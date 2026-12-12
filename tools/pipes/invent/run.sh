@@ -67,6 +67,10 @@ while read id c size tris; do
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
   MATID=$R/props/$id/raw_$c.matid.png METAL_OK=$MO DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
   grep -h "DELIGHT" $d/delight.log | tail -1
+  if grep -q '"pipeline": "works"' $R/props/$id/item.json; then   # machines: drive the moving parts together (wheel turns the lantern, drum winds the load), check every step part against frame and part against part, write the clips (works/rig.json) into the glb
+    $BL -b -P $(dirname $P)/works/rig.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/rig.json > $d/rig.log 2>&1 || echo "RIG FAIL $id $c"
+    grep -h "^RIG" $d/rig.log | tail -1
+  fi
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   # boats are photographed afloat at their empty draft (fit_vehicle's function.draft_empty_m)
@@ -192,7 +196,8 @@ for it in json.load(open(R + '/items.json'))['props']:
     cis = ['material crop %s: rank %.2f' % (x['render'], x['rank'] or 0) for x in cro if (x['rank'] or 0) < 0.3] + \
           ['material crop %s: %s z %.1f' % (x['render'], k_, v_) for x in cro for k_, v_ in (x['z'] or {}).items() if abs(v_) > 1.5]
     if novel and not cro: cis.append('material crops missing')
-    issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pis] + (cis if novel else [])
+    rg = json.load(open(d + '/fit/rig.json')) if os.path.exists(d + '/fit/rig.json') else None   # works machines: the rig step's gates
+    issues = ['fit: ' + i for i in fit.get('issues', [])] + (['rig: ' + i for i in rg.get('issues', [])] if rg else []) + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pis] + (cis if novel else [])
     cr = next((x for x in col.get(it['id'], {}).get('renders', []) if x['render'] == d + '/shot.png'), None)
     issues += ['colour: ' + i for i in (cr or {}).get('issues', [])]
     tp = next((x for x in col.get(it['id'], {}).get('tops', []) if x['render'] == d + '/field.png'), None)
@@ -232,7 +237,7 @@ for it in json.load(open(R + '/items.json'))['props']:
   out[it['id']] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
   if rows:
     b = rows[0]['cand']; d = '%s/props/%s/c%d' % (R, it['id'], b)
-    for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png', 'field.png', 'theory.md', 'fit/assembly.json'):
+    for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png', 'field.png', 'theory.md', 'fit/assembly.json', 'fit/rig.json'):
       if os.path.exists(d + '/' + f): shutil.copy(d + '/' + f, R + '/final/' + os.path.basename(f))
 for k, v in out.items():   # white-patch audit of the chosen candidate (albedo blotch, gloss, metal shares)
   if v['best']:

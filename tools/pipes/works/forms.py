@@ -27,6 +27,24 @@ _src = open(_VEHF).read()
 exec(compile(_src[:_src.rindex("\n{'travois'")], _VEHF, 'exec'))   # helpers only, not the vehicles' dispatch
 
 MOVERS = []   # dicts: name, motion (rotate|slide), axis, pivot, regions [{'cyl': [p0, p1], 'r': r} | {'box': [lo, hi]}], use, reach_from
+# Rig (works/rig.py, duet 12 Dec): how the moving parts drive each other, so the game turns one thing and the rest follows
+#   couple={'to': driver, 'kind': ...} on a follower mover:
+#     gear   - a lantern/pinion turned by the driver's cogs: |ratio| = cogs / staves; rig.py finds the turning sense where
+#              the two meshes meet and sweeps them together (a wrong ratio or phase shows as cogs through staves)
+#     rope   - a slide hung on rope from the driver's drum (driver declares rope={'r', 'leave_at', 'toward_at'}): offset
+#              along the follower's axis = sign x rope paid out; after_leg: hand-moved path legs come first (windlass)
+#     sheave - a pulley the rope runs over: turns by rope speed / r, sense from at/toward_at (where the rope runs on it)
+#     slider_crank - a crosshead driven by a crank pin (pin_at) through a rigid rod: exact rod-length law
+#     lever  - a rod lifted by a point (at) on a swinging handle: follows that point's travel along the rod's axis
+#   parent='body': the mover rides on another mover (post mill sails and stones turn with the body)
+#   whole=True: take whole loose parts (islands) that sit mostly in the regions, not single faces (a sheave under its rope)
+# LINKS - parts carried between two points that move apart (a rope paying out, a connecting rod, bellows leather): cut
+#   out as their own nodes before the movers (loose parts lying wholly inside the regions), local +Z from a to b at rest. kind rope (stretches), rigid
+#   (keeps its length: a length change is a rig failure), fold (leather between a fixed board and a hinged one).
+LINKS = []
+def link(name, regions, a, b, kind, **kw):
+  """a, b: (mover name or None for the fixed frame, point in the build frame)"""
+  LINKS.append(dict(name=name, regions=regions, a=[a[0], V3(a[1])], b=[b[0], V3(b[1]) if b[1] is not None else None], kind=kind, **kw))
 MASSES = []   # (part object, density) filled by _weigh()
 DENS = {k: v.get('density', 700) for k, v in (E.get('materials') or {}).items()}
 
@@ -168,12 +186,14 @@ def well_windlass():
   mover('drum', 'rotate', (0, 1, 0), (0, 0, zax), [cyl_r((0, -yd - 0.02, zax), (0, yd + 0.02, zax), rd + 0.04), cyl_r((0, -yp - 0.12, zax), (0, yp + 0.12, zax), 0.05),
                                                      cyl_r((0, yc - 0.04, zax), (0, yc + 0.34, zax), Rc + 0.05)],
         'turn', reach_from='crank', drum_r=rd + rr_, crank_r=Rc, journal_r=0.035,
+        rope={'r': rd + rr_, 'leave_at': V3((0, 0, zax - rd - rr_)), 'toward_at': V3((1.0, 0, zax - rd - rr_))},   # off the drum's underside, out over the shaft
         flex=[box_r((0.0, -0.1, Hw), (Ri + (Ro - Ri) * 0.5 + 0.02, 0.05, zax - rd + 0.04))])   # the rope leaving the drum winds on
   USE.append(('crank', 0.0, yc + 0.55, 0.0)); USE.append(('draw', Ro + 0.45, 0.0, 0.0))
   feat('crank_handle', 'control', V3((0, yc + 0.15, zax - Rc)), reach_from='crank', does='turn to wind the bucket up or let it down')
   # the rope drops from the drum to a stave bucket resting on the cap stones
   bx = Ri + (Ro - Ri) * 0.5; bz = Htop; br, bh = F['bucket_r'], F['bucket_h']
-  tube([V3((0.03, -0.06, zax - rd + 0.01)), V3((bx * 0.55, -0.03, zax - rd - 0.04)), V3((bx, 0, bz + bh + 0.16))], rr_, rope, taper=0.0, seg=6)
+  rope_pts = [V3((0.03, -0.06, zax - rd + 0.01)), V3((bx * 0.55, -0.03, zax - rd - 0.04)), V3((bx, 0, bz + bh + 0.16))]
+  tube(rope_pts, rr_, rope, taper=0.0, seg=6)
   # bucket: staves (open vessel) with two hoops and a bail of bent wood
   open_vessel(V3((bx, 0, bz + bh)), (br, br, bh), 'oak', wall=0.016, round_=True)
   for z_ in (bz + bh * 0.2, bz + bh * 0.8): ring(V3((bx, 0, z_)), br + 0.018, 0.008, 'oak_log', seg=36, rseg=5, axis='x').matrix_world = Matrix.Translation(V3((bx, 0, z_))) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Translation(-V3((bx, 0, z_)))
@@ -182,7 +202,9 @@ def well_windlass():
   # the bucket and its hanging rope move together: lifted off the cap stones, swung over the shaft, let down (rope pays out)
   # (the hanging rope is 'flex': it pays out and gives way, so the sweep does not count touching it as a jam)
   mover('bucket', 'slide', (0, 0, -1), (bx, 0, bz), [cyl_r((bx, 0, bz - 0.01), (bx, 0, bz + bh + 0.2), br + 0.04)],
-        'lower', reach_from='draw', flex=[box_r((0.0, -0.1, bz + bh + 0.05), (bx + 0.02, 0.05, zax - rd + 0.04))], path=[[0, 0, 0.06], [-bx, 0, 0], [0, 0, -(bz - 0.12)]], travel_m=F['well_depth_m'], water_l=round(math.pi * br * br * bh * 1000 * 0.85, 1))
+        'lower', reach_from='draw', flex=[box_r((0.0, -0.1, bz + bh + 0.05), (bx + 0.02, 0.05, zax - rd + 0.04))], path=[[0, 0, 0.06], [-bx, 0, 0], [0, 0, -(bz - 0.12)]], travel_m=F['well_depth_m'], water_l=round(math.pi * br * br * bh * 1000 * 0.85, 1),
+        couple={'to': 'drum', 'kind': 'rope', 'sign': 1, 'after_leg': 2})   # lifted and swung over the shaft by hand, then let down on the crank
+  link('hang', [cyl_r(rope_pts[0], rope_pts[1], 0.03), cyl_r(rope_pts[1], rope_pts[2], 0.03)], (None, rope_pts[0]), ('bucket', rope_pts[2]), 'rope')
   print('WORKS_WELL wall top %.2f drum r %.3f crank %.2f bucket %.1f L' % (Htop, rd + rr_, Rc, math.pi * br * br * bh * 1000 * 0.85))
 
 
@@ -371,9 +393,11 @@ def forge_bellows():
   me.uv_layers.new(); log_uv(lo); finish(lo, hide)
   tube([V3((0, y0 + 0.03, zb + 0.04)), V3((0, -hy / 2 - 0.12, tz - 0.05))], 0.025, 'oak', taper=0.2, seg=8)   # wooden nozzle into the tuyere
   mover('bellows', 'rotate', (1, 0, 0), (0, y0, hz), [box_r((-W_ / 2 - 0.03, y0 - L_ - 0.06, hz - 0.012 + 0.0), (W_ / 2 + 0.03, y0 + 0.005, hz_ + 0.4))], 'pump', reach_from='blow',
-        range_deg=[-int(F['open_deg']) + 1, 0],   # shut is 0: the top board cannot go past the bottom one
+        range_deg=[0, int(F['open_deg']) - 1],   # built open; a +x turn presses it shut (duet 12 Dec: [-13, 0] swept it wider open, never down)
         flex=[box_r((-W_ / 2, y0 - L_, zb + 0.03), (W_ / 2, y0, hz_)), box_r((-0.06, y0 - 0.03, zb), (0.06, y0 + 0.1, hz + 0.08))], journal_r=0.02,   # flex: leather sides and the hide-lashed nozzle joint
         board_l=L_, board_w=W_, open_deg=F['open_deg'])
+  link('leather', [box_r((-W_ / 2 + 0.005, y0 - L_ + 0.01, zb + 0.025), (W_ / 2 - 0.005, y0 - 0.01, hz_))], (None, (0, y0, hz)), ('bellows', None), 'fold',
+       open_deg=F['open_deg'], hinge_axis=[1, 0, 0])   # the hide sides fan from the bottom board (0) to the top board (1)
   feat('bellows_handle', 'control', V3((0, hy_ - 0.03, hz_ + 0.3)), reach_from='blow', does='pump: lift and press the top board')
   # stone anvil, hammerstone, wooden tongs, a hollowed-log quench trough with water
   ax_ = hx / 2 + 0.45
@@ -439,6 +463,7 @@ def treadwheel_crane():
          cyl_r((0, -yA + 0.105, zax), (0, yA - 0.105, zax), ra + 0.03), cyl_r((0, yA + 0.105, zax), (0, yo - 0.105, zax), rd + 0.06),
          cyl_r((0, yo + 0.105, zax), (0, yo + 0.2, zax), ra + 0.03)],
         'tread', reach_from='tread', journal_r=ra, wheel_r=R, drum_r=rd + rr_, rpm_work=[1, 6],
+        rope={'r': rd + rr_, 'leave_at': V3((0.0, yr, zax + rd + rr_)), 'toward_at': V3((xm * 0.5, yr, (zax + zm) / 2 + 0.8))},
         flex=[box_r((0.0, yr0 - 0.02, zax), (xm - 0.1, yr1 + 0.02, zm + 0.3))])   # the rope paying off the drum
   # mast, jib and strut in the drum's plane; back stay to the pad by the wheel
   bm_, bj = F['mast_b'], F['jib_b']
@@ -448,14 +473,25 @@ def treadwheel_crane():
   bar(V3((xm - bm_ / 2, yr, zm - 0.5)), V3((0.55, yr, ztop - 0.05)), 0.075, 'oak', sides=8)   # back stay
   stone((0.45, yr, 0.0), (0.42, 0.36, ztop - 0.04), yaw=0.1)
   # sheaves: one at the mast head, one at the jib tip (discs on pins), the rope over them and down to the hook
-  for x_ in (xm - 0.05, xt):
+  rs_ = 0.14 + F['rope_d'] / 2 + 0.003; zsh = zm + bj + 0.14   # rope over the sheaves: 3 mm air to their rims
+  for k_, x_ in enumerate((xm - 0.05, xt)):
     disc(V3((x_, yr, zm + bj + 0.14)), 0.14, 0.07, 'oak', seg=24, axis='y')
+    # each sheave turns on a fixed hardwood pin between two oak cheeks pegged to the jib top (it sat loose on the jib: rig.py's pivot gate)
+    bar(V3((x_, yr - 0.1, zm + bj + 0.14)), V3((x_, yr + 0.1, zm + bj + 0.14)), 0.026, 'oak', sides=10)
+    for sy_ in (-1, 1): panel(V3((x_, yr + sy_ * 0.075, zm + bj + 0.11)), (0.34, 0.025, 0.22), 'oak', bevel=0.12)
+    # the sheaves turn under the running rope (whole: the rope lies on the rim, a region alone can't part them)
+    mover('sheave_%s' % ('mast', 'jib')[k_], 'rotate', (0, 1, 0), (x_, yr, zm + bj + 0.14), [cyl_r((x_, yr - 0.06, zm + bj + 0.14), (x_, yr + 0.06, zm + bj + 0.14), 0.16)],
+          'lift', whole=True, journal_r=0.03, flex=[box_r((xm - 0.3, yr - 0.05, zsh + 0.1), (xt + 0.3, yr + 0.05, zsh + rs_ + 0.03)),
+                                                                    box_r((xm * 0.5 - 0.1, yr - 0.05, (zax + zm) / 2 + 0.7), (xm - 0.05, yr + 0.05, zsh + 0.05))],   # the rope running onto and over them
+          couple={'to': 'wheel', 'kind': 'sheave', 'r': 0.14, 'at': V3((x_, yr, zm + bj + 0.14 + 0.14)), 'toward_at': V3((x_ + 1.0, yr, zm + bj + 0.28))})
   zh = F['load_h'] + 0.55
-  tube([V3((0.0, yr, zax + rd + rr_)), V3((xm * 0.5, yr, (zax + zm) / 2 + 0.8)), V3((xm - 0.19, yr, zm + bj + 0.14))], rr_, rope, taper=0.0, seg=6)
-  tube([V3((xm - 0.05, yr, zm + bj + 0.28)), V3((xt, yr, zm + bj + 0.28))], rr_, rope, taper=0.0, seg=6)
-  tube([V3((xt + 0.14, yr, zm + bj + 0.14)), V3((xt + 0.14, yr, (zm + zh) / 2)), V3((xt + 0.14, yr, zh + 0.12))], rr_, rope, taper=0.0, seg=6)
+  # the rope lies ON the sheaves (3 mm air to their rims: a rope end resting against a turning rim reads as a jam)
+  rs_ = 0.14 + rr_ + 0.003; zsh = zm + bj + 0.14
+  tube([V3((0.0, yr, zax + rd + rr_)), V3((xm * 0.5, yr, (zax + zm) / 2 + 0.8)), V3((xm - 0.05 - rs_, yr, zsh))], rr_, rope, taper=0.0, seg=6)
+  tube([V3((xm - 0.05, yr, zsh + rs_)), V3((xt, yr, zsh + rs_))], rr_, rope, taper=0.0, seg=6)
+  tube([V3((xt + rs_, yr, zsh)), V3((xt + rs_, yr, (zm + zh) / 2)), V3((xt + rs_, yr, zh + 0.12))], rr_, rope, taper=0.0, seg=6)
   # the load: a dressed stone block in a rope sling, the hook a forked oak crook
-  lx, ly, lh = F['load_l'], F['load_w'], F['load_h']; xl = xt + 0.14
+  lx, ly, lh = F['load_l'], F['load_w'], F['load_h']; xl = xt + rs_
   stone((xl, yr, 0.0), (lx, ly, lh), yaw=0.03, mat=FIELD[1])
   for sx in (-1, 1):
     tube([V3((xl + sx * lx * 0.3, yr - ly / 2 - 0.02, 0.06)), V3((xl + sx * lx * 0.3, yr - ly / 2 - 0.03, lh)), V3((xl + sx * 0.05, yr, zh - 0.02))], rr_, rope, taper=0.0, seg=6)
@@ -463,7 +499,9 @@ def treadwheel_crane():
   tube([V3((xl, yr, zh + 0.14)), V3((xl, yr, zh - 0.04)), V3((xl + 0.07, yr, zh - 0.1)), V3((xl + 0.12, yr, zh - 0.02))], 0.025, 'oak', taper=0.1, seg=8)
   mover('load', 'slide', (0, 0, 1), (xl, yr, 0.0), [box_r((xl - lx / 2 - 0.1, yr - ly / 2 - 0.1, -0.01), (xl + lx / 2 + 0.1, yr + ly / 2 + 0.1, zh + 0.16))],
         'lift', reach_from='rig', path=[[0, 0, F['lift_m']]], travel_m=F['lift_m'], load_kg=round(lx * ly * lh * 2700 * 0.9),
-        flex=[box_r((xl - 0.05, yr - 0.05, zh + 0.16), (xl + 0.05, yr + 0.05, zm + bj + 0.3))])
+        flex=[box_r((xl - 0.05, yr - 0.05, zh + 0.16), (xl + 0.05, yr + 0.05, zm + bj + 0.3))],
+        couple={'to': 'wheel', 'kind': 'rope', 'sign': -1})   # rope paid out lets the load down; wound in lifts it
+  link('fall', [cyl_r((xl, yr, zh + 0.09), (xl, yr, zsh + 0.02), 0.03)], (None, (xl, yr, zsh)), ('load', (xl, yr, zh + 0.12)), 'rope')
   feat('treads', 'control', V3((0, 0, zax - R + 0.05)), reach_from='tread', does='walk the treads and the wheel turns, winding the rope on the axle')
   feat('hook', 'control', V3((xl, yr, zh)), reach_from='rig', tags=['hook'], does='the sling goes on the crook; the load rises when the wheel is walked')
   feat('jib', 'control', V3((xt, yr, zm)), tags=['jib'], does='carries the rope out over the load')
@@ -522,12 +560,16 @@ def water_mill():
     panel(V3((math.cos(a) * (Rg - 0.06), yg + 0.085, zax + math.sin(a) * (Rg - 0.06))), (0.045, 0.09, 0.07), 'oak', pitch=math.pi / 2 - a, bevel=0.2)
   # the stones' mover is declared first: its stave-thin regions take the staves before the wheel's cog region
   # (the cogs and staves interleave, so the two can't be told apart by a solid region alone)
-  st_regs = [cyl_r((math.cos(2 * math.pi * k / nst) * rl, yl + math.sin(2 * math.pi * k / nst) * rl, zl0 - 0.01), (math.cos(2 * math.pi * k / nst) * rl, yl + math.sin(2 * math.pi * k / nst) * rl, zl1 + 0.01), 0.03) for k in range(nst)]
+  # a stave stands at the lantern's near point (toward the face wheel, -y), centred between the two top cogs: 2 cm air
+  # each side at rest (staves at 2 pi k / n left the near pair 1 cm into the cogs; works/rig.py's coupled turn caught it)
+  sa = [2 * math.pi * k / nst - math.pi / 2 for k in range(nst)]
+  st_regs = [cyl_r((math.cos(a) * rl, yl + math.sin(a) * rl, zl0 - 0.01), (math.cos(a) * rl, yl + math.sin(a) * rl, zl1 + 0.01), 0.03) for a in sa]
   st_regs += [cyl_r((0, yl, z_ - 0.03), (0, yl, z_ + 0.03), rl + 0.04) for z_ in (zl0, zl1)]
   mover('stones', 'rotate', (0, 0, 1), (0, yl, 0), st_regs + [cyl_r((0, yl, zl0 - 0.03), (0, yl, zf - 0.01), rsft + 0.02),
         cyl_r((0, yl, zfl + ts + 0.004), (0, yl, ztop + 0.04), Rs + 0.02), cyl_r((0, yl, zbt + 0.07), (0, yl, zl0 - 0.03), rsft + 0.02),
         cyl_r((0, yl, zfl - 0.04), (0, yl, zfl + ts + 0.004), 0.09)],
-        'grind', reach_from='grind', journal_r=rsft, lantern_r=rl, staves=nst, stone_r=Rs, stone_t=ts)
+        'grind', reach_from='grind', journal_r=rsft, lantern_r=rl, staves=nst, stone_r=Rs, stone_t=ts,
+        couple={'to': 'wheel', 'kind': 'gear', 'ratio': ncog / nst})
   rimR = R + 0.04
   mover('wheel', 'rotate', (0, 1, 0), (0, 0, zax),
         [cyl_r((0, -W / 2 - 0.06, zax), (0, W / 2 + 0.06, zax), rimR + 0.03), cyl_r((0, y0a - 0.02, zax), (0, -W / 2 - 0.3 - 0.115, zax), ra + 0.03),
@@ -557,8 +599,7 @@ def water_mill():
   panel(V3((0, yl, zfl + ts + 0.008 + ts / 2)), (0.24, 0.06, 0.05), 'oak', bevel=0.2)   # the rynd across the runner's eye
   # lantern pinion: two discs and staves round the shaft
   for z_ in (zl0, zl1): disc(V3((0, yl, z_)), rl + 0.02, 0.05, 'oak', seg=24)
-  for k in range(nst):
-    a = 2 * math.pi * k / nst; bar(V3((math.cos(a) * rl, yl + math.sin(a) * rl, zl0)), V3((math.cos(a) * rl, yl + math.sin(a) * rl, zl1)), 0.018, 'oak', sides=8)
+  for a in sa: bar(V3((math.cos(a) * rl, yl + math.sin(a) * rl, zl0)), V3((math.cos(a) * rl, yl + math.sin(a) * rl, zl1)), 0.018, 'oak', sides=8)
 
   # hopper on a light frame over the runner's eye, grain in it; a meal sack by the stones
   zh = ztop + 0.35; hr = F['hopper_r']
@@ -868,11 +909,14 @@ def steam_engine():
   # is the linkage between them (flex in both sweeps; the game drives it from the two)
   rodflex = box_r((xh_now - 0.02, -0.05, zax - 0.05), (xp + 0.05, 0.05, zax + 0.05))   # the connecting rod and the pin in its eye
   mover('flywheel', 'rotate', (0, 1, 0), (xs, 0, zax), [cyl_r((xs, -0.13, zax), (xs, -0.05, zax), crank + 0.1), cyl_r((xs, -0.4, zax), (xs, -0.26 - 0.085, zax), F['shaft_r'] + 0.02),
-        cyl_r((xs, -0.26 + 0.085, zax), (xs, -0.13, zax), F['shaft_r'] + 0.02), cyl_r((xs, -0.05, zax), (xs, 0.26 - 0.085, zax), F['shaft_r'] + 0.02), cyl_r((xs, 0.4, zax), (xs, yf + 0.12, zax), Rf + 0.03)],
-        'run', reach_from='drive', journal_r=F['shaft_r'], fly_r=Rf, stroke=Ls, flex=[rodflex])
+        cyl_r((xs, -0.26 + 0.085, zax), (xs, -0.13, zax), F['shaft_r'] + 0.02), cyl_r((xs, -0.05, zax), (xs, 0.26 - 0.085, zax), F['shaft_r'] + 0.02), cyl_r((xs, 0.4, zax), (xs, yf + 0.12, zax), Rf + 0.03),
+        cyl_r((xp, -0.05, zax), (xp, 0.06, zax), 0.045)],   # the crank pin's outer half, where the rod's big end runs: it turns with the web (it stayed with the frame; works/rig.py caught the rod on it, 12 Dec)
+        'run', reach_from='drive', journal_r=F['shaft_r'], fly_r=Rf, stroke=Ls, flex=[rodflex], rpm_work=[50, 120])
   # rod region r 0.036: the rod's built faces reach r 0.031 (12-sided tube jitter); 0.029 left strips fixed that 'jammed'
   mover('crosshead', 'slide', (-1, 0, 0), (xh_now, 0, zax), [box_r((xh_now - 0.09, -0.06, zax - 0.07), (xh_now + 0.09, 0.06, zax + 0.07)),
-        cyl_r((xc1 - 0.01, 0, zax), (xh_now - 0.07, 0, zax), 0.036)], 'run', reach_from='drive', path=[[-Ls, 0, 0]], travel_m=Ls, flex=[rodflex])   # the rod region starts inside the bore so the rod's end cap is surely in it
+        cyl_r((xc1 - 0.01, 0, zax), (xh_now - 0.07, 0, zax), 0.036)], 'run', reach_from='drive', path=[[-Ls, 0, 0]], travel_m=Ls, flex=[rodflex],
+        couple={'to': 'flywheel', 'kind': 'slider_crank', 'pin_at': V3((xp, 0, zax))})
+  link('conrod', [cyl_r((xh_now, 0, zax), (xp, 0, zax), 0.06)], ('crosshead', (xh_now, 0, zax)), ('flywheel', (xp, 0, zax)), 'rigid')   # the rod region starts inside the bore so the rod's end cap is surely in it
   feat('firebox_door', 'control', V3((xb_ + Rb * 0.97 + 0.03, 0, 0.35)), reach_from='stoke', tags=['firebox'], does='coal goes on the grate through here')
   feat('pressure_gauge', 'control', V3((xb_ + Rb + 0.05, -0.2, Hb * 0.78)), reach_from='stoke', tags=['gauge'], does='shows the boiler\'s steam pressure')
   feat('flywheel', 'control', V3((xs, yf, zax - Rf + 0.03)), reach_from='oil', tags=['flywheel'], does='stores the strokes\' energy and evens the turning')
@@ -1004,8 +1048,8 @@ def post_mill():
     tube([V3((xl_tail, 0, 0)), V3(((xl_tail + 0.3) / 2, 0, 0)), V3((0.3, 0, 0))], rsh, 'oak', taper=0.0, seg=14, wide=1.0, tall=1.0)
     disc(V3((0, 0, 0)), 0.34, 0.5, 'oak', seg=24, axis='y').matrix_world = Matrix.Translation(V3((0.12, 0, 0))) @ Matrix.Rotation(math.pi / 2, 4, 'Z')   # the poll end (canister) that holds the stocks
     disc(V3((0, 0, 0)), Rg, 0.08, 'oak', seg=64, axis='y').matrix_world = Matrix.Translation(V3((xl_w, 0, 0))) @ Matrix.Rotation(math.pi / 2, 4, 'Z')   # brake wheel
-    for k in range(ncog):   # face cogs out of the wheel's back face near the rim, half a pitch off the bottom
-      a = 2 * math.pi * (k + 0.5) / ncog
+    for k in range(ncog):   # face cogs out of the wheel's back face near the rim, one at the very bottom (the lantern's two
+      a = 2 * math.pi * k / ncog   # near staves straddle it, 14 mm and 21 mm air; half a pitch off left a stave 4 mm from a cog: rig.py)
       panel(V3((0, 0, 0)), (0.09, 0.045, 0.07), 'oak', bevel=0.2).matrix_world = Matrix.Translation(V3((xl_w - 0.085, math.cos(a) * (Rg - 0.06), math.sin(a) * (Rg - 0.06)))) @ Matrix.Rotation(a - math.pi / 2, 4, 'X')
     for k in range(4):   # four sails: a stock through the poll end, a lattice of sail bars and hemlaths, the cloth spread on it
       a = math.pi / 4 + k * math.pi / 2; u = V3((0, math.cos(a), math.sin(a))); v = V3((0, -math.sin(a), math.cos(a)))
@@ -1076,12 +1120,17 @@ def post_mill():
   ztop_r = zb0 + 2 * ts + 0.008
   tube([V3((xn, 0, zb0 + 0.005)), V3((xn, 0, (zb0 + zl1) / 2)), V3((xn, 0, zl1 + 0.06))], 0.035, 'oak', taper=0.0, seg=10, wide=1.0, tall=1.0)
   for z_ in (zl0, zl1): disc(V3((xn, 0, z_)), rl + 0.02, 0.05, 'oak', seg=24)
-  for k in range(nst):
-    a = 2 * math.pi * k / nst; bar(V3((xn + math.cos(a) * rl, math.sin(a) * rl, zl0)), V3((xn + math.cos(a) * rl, math.sin(a) * rl, zl1)), 0.018, 'oak', sides=8)
+  sa = [2 * math.pi * (k + 0.5) / nst for k in range(nst)]   # two staves either side of the near point (+x, toward the cogs)
+  for a in sa: bar(V3((xn + math.cos(a) * rl, math.sin(a) * rl, zl0)), V3((xn + math.cos(a) * rl, math.sin(a) * rl, zl1)), 0.018, 'oak', sides=8)
   # hopper beside the brake wheel feeding the runner's eye; a meal bin on the spout floor; a brake lever
   hx, hy = xn - 0.25, -0.55
   open_vessel(V3((hx, hy, ztop_r + 0.75)), (0.22, 0.22, 0.35), 'pine', wall=0.02)
-  for (dx, dy) in ((-0.2, -0.2), (0.2, -0.2), (-0.2, 0.2), (0.2, 0.2)): bar(V3((hx + dx, hy + dy, zsf)), V3((hx + dx, hy + dy, ztop_r + 0.4)), 0.02, 'pine', sides=6)
+  # the frame: its two outer legs stand on the floor; the two inner ones stand on a horse, a bar laid across the tun's rim
+  # (standing on the floor they went down through the turning runner stone: rig.py)
+  z_tun = zb0 + 0.5
+  panel(V3((xn, hy + 0.2, z_tun + 0.02)), (0.96, 0.06, 0.04), 'pine', bevel=0.1)
+  for (dx, dy) in ((-0.2, -0.2), (0.2, -0.2), (-0.2, 0.2), (0.2, 0.2)):
+    bar(V3((hx + dx, hy + dy, z_tun + 0.04 if dy > 0 else zsf)), V3((hx + dx, hy + dy, ztop_r + 0.4)), 0.02, 'pine', sides=6)
   grain = _mat('grain', None, 'brown_mud_02', 10.0, target=(0.33, 0.25, 0.13), contrast=0.5)
   disc(V3((hx, hy, ztop_r + 0.75 - 0.12)), 0.2, 0.02, grain, seg=24)
   open_vessel(V3((xn - 0.2, 0.6, zf + 0.55)), (0.25, 0.25, 0.5), 'pine', wall=0.02)   # meal bin under the spout
@@ -1097,14 +1146,18 @@ def post_mill():
   bar(V3((-Bx + 0.05, 0, zs - 0.05)), V3((xt1, 0, zt1)), 0.11, 'oak', sides=10)
   bar(V3((xt1 + 0.1, -0.45, zt1 + 0.05)), V3((xt1 + 0.1, 0.45, zt1 + 0.05)), 0.04, 'oak', sides=8)
   # movers. Stones first (thin stave regions take the staves before the sails' cog region), then the sails, then the body
-  st_regs = [cyl_r((xn + math.cos(2 * math.pi * k / nst) * rl, math.sin(2 * math.pi * k / nst) * rl, zl0 - 0.01), (xn + math.cos(2 * math.pi * k / nst) * rl, math.sin(2 * math.pi * k / nst) * rl, zl1 + 0.01), 0.03) for k in range(nst)]
+  st_regs = [cyl_r((xn + math.cos(a) * rl, math.sin(a) * rl, zl0 - 0.01), (xn + math.cos(a) * rl, math.sin(a) * rl, zl1 + 0.01), 0.03) for a in sa]
   st_regs += [cyl_r((xn, 0, z_ - 0.03), (xn, 0, z_ + 0.03), rl + 0.04) for z_ in (zl0, zl1)]
   mover('stones', 'rotate', (0, 0, 1), (xn, 0, 0), st_regs + [cyl_r((xn, 0, zb0 + ts + 0.004), (xn, 0, ztop_r + 0.02), Rst + 0.02), cyl_r((xn, 0, zb0 - 0.04), (xn, 0, zl1 + 0.1), 0.045)],
-        'grind', reach_from='grind', journal_r=0.035, lantern_r=rl, staves=nst, stone_r=Rst, stone_t=ts)
+        'grind', reach_from='grind', journal_r=0.035, lantern_r=rl, staves=nst, stone_r=Rst, stone_t=ts,
+        couple={'to': 'sails', 'kind': 'gear', 'ratio': ncog / nst}, parent='body')
   ax = V3((math.cos(tilt), 0, math.sin(tilt))); P0 = M_sh @ V3((xl_tail - 0.05, 0, 0)); Pw0 = M_sh @ V3((xl_w - 0.15, 0, 0)); Pw1 = M_sh @ V3((xl_w + 0.06, 0, 0))
-  Pf0 = M_sh @ V3((xl_front + 0.06, 0, 0)); Pf1 = M_sh @ V3((0.5, 0, 0))
-  mover('sails', 'rotate', tuple(ax), (xh, 0, zh), [cyl_r(P0, Pf1, rsh + 0.015), cyl_r(Pw0, Pw1, Rg + 0.03), cyl_r(Pf0, Pf1, Rs_ + 0.1)],
-        'work', reach_from='tail', journal_r=rsh, sail_r=Rs_, cogs=ncog, brake_r=Rg)
+  # the sails' wide region starts at the hub plane and the poll end gets its own narrow one: the region's back face is square
+  # to the tilted shaft, so one starting at the breast beam leaned back over the roof's front overhang (rig.py: the sails
+  # carried off the beam's and the roof's front edges)
+  Pf0 = M_sh @ V3((0.0, 0, 0)); Pf1 = M_sh @ V3((0.5, 0, 0)); Pp0 = M_sh @ V3((-0.14, 0, 0))
+  mover('sails', 'rotate', tuple(ax), (xh, 0, zh), [cyl_r(P0, Pf1, rsh + 0.015), cyl_r(Pw0, Pw1, Rg + 0.03), cyl_r(Pp0, Pf1, 0.36), cyl_r(Pf0, Pf1, Rs_ + 0.1)],
+        'work', reach_from='tail', journal_r=rsh, sail_r=Rs_, cogs=ncog, brake_r=Rg, parent='body')
   zt_ = zpt - 0.01
   body = [box_r((-Bx - 0.35, -By - 0.35, zt_), (Bx + 0.35, By + 0.35, zr + 0.3))]   # roof eaves overhang 0.15
   for (lo_, hi_) in (((-Bx - 0.1, -By - 0.1), (-c_, By + 0.1)), ((c_, -By - 0.1), (Bx + 0.1, By + 0.1)), ((-c_, -By - 0.1), (c_, -c_)), ((-c_, c_), (c_, By + 0.1))):
@@ -1154,11 +1207,12 @@ def lift_pump():
   xr = px + Ls - 0.02   # the rod's eye at the short arm's end
   bar(V3((xr, 0, hz - 0.03)), V3((xr, 0, zs_ + Hc - 0.25)), 0.012, iron, sides=8)   # pump rod (its bucket hangs out of sight in the barrel)
   # movers: the handle swings on its pin; the rod slides with it (the linkage at the eye is flex in both sweeps)
-  link = box_r((xr - 0.04, -0.03, hz - 0.06), (xr + 0.04, 0.03, hz + 0.03))
+  eye = box_r((xr - 0.04, -0.03, hz - 0.06), (xr + 0.04, 0.03, hz + 0.03))
   mover('rod', 'slide', (0, 0, 1), (xr, 0, hz), [cyl_r((xr, 0, zs_ + Hc - 0.27), (xr, 0, hz - 0.02), 0.017)], 'pump', reach_from='pump', path=[[0, 0, Ls * math.sin(math.radians(F['swing_deg']))], [0, 0, -2 * Ls * math.sin(math.radians(F['swing_deg']))]],
-        travel_m=2 * Ls * math.sin(math.radians(F['swing_deg'])), flex=[link])
-  mover('handle', 'rotate', (0, 1, 0), (px, 0, hz), [box_r((px - La - 0.2, -0.02, hz - 0.1), (xr + 0.035, 0.02, hz + 0.03))], 'pump', reach_from='pump',
-        range_deg=[-F['swing_deg'], F['swing_deg']], journal_r=0.012, flex=[link])
+        travel_m=2 * Ls * math.sin(math.radians(F['swing_deg'])), flex=[eye], couple={'to': 'handle', 'kind': 'lever', 'at': V3((xr, 0, hz))})
+  # region y +-0.026: the grip bar (r 0.02 plus hand jitter) left side faces at y -0.0207 with the frame (rig.py), cheeks start at 0.029
+  mover('handle', 'rotate', (0, 1, 0), (px, 0, hz), [box_r((px - La - 0.2, -0.026, hz - 0.1), (xr + 0.035, 0.026, hz + 0.03))], 'pump', reach_from='pump',
+        range_deg=[-F['swing_deg'], F['swing_deg']], journal_r=0.012, flex=[eye])
   feat('handle', 'control', V3((px - La - 0.08, 0, hz - 0.03)), reach_from='pump', tags=['handle'], does='press down to lift the rod and the water')
   feat('spout', 'control', V3((rc + 0.5, 0, zsp - 0.05)), reach_from='fill', tags=['spout'], does='water runs out over the trough or into a bucket')
   feat('trough', 'holder', V3((tx + 0.25 + tw / 2, 0, th)), r=min(tw, tl) / 2 - 0.1, depth=th - 0.09, reach_from='fill', tags=['trough'], does='holds water for drinking animals and washing')
@@ -1180,13 +1234,20 @@ def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in rang
 masses = []
 for o in parts:
   mn = o.data.materials[0].name if o.data.materials else 'oak'; v, c = _vol(o); masses.append({'mat': mn, 'rho': RHO.get(mn, 700), 'v_m3': round(v, 6), 'frac': _fr(c)})
+def _frv(x):   # V3 points inside couple/rope dicts and links -> box fractions (same frame as pivots)
+  if isinstance(x, V3): return {'frac': _fr(x)}
+  if isinstance(x, dict): return {k: _frv(v) for k, v in x.items()}
+  if isinstance(x, (list, tuple)): return [_frv(v) for v in x]
+  return x
+def _regs(rs): return [{'cyl': [_fr(r_['cyl'][0]), _fr(r_['cyl'][1])], 'r': r_['r']} if 'cyl' in r_ else {'box': [_fr(r_['box'][0]), _fr(r_['box'][1])]} for r_ in rs]
 mv = []
 for m in MOVERS:
   regs = []
   for r_ in m['regions']:
     if 'cyl' in r_: regs.append({'cyl': [_fr(r_['cyl'][0]), _fr(r_['cyl'][1])], 'r': r_['r']})
     else: regs.append({'box': [_fr(r_['box'][0]), _fr(r_['box'][1])]})
-  d_ = {k: v for k, v in m.items() if k not in ('regions', 'pivot', 'flex')}; d_['pivot'] = _fr(m['pivot']); d_['regions'] = regs
+  d_ = {k: _frv(v) for k, v in m.items() if k not in ('regions', 'pivot', 'flex')}; d_['pivot'] = _fr(m['pivot']); d_['regions'] = regs
   d_['flex'] = [{'box': [_fr(r_['box'][0]), _fr(r_['box'][1])]} if 'box' in r_ else {'cyl': [_fr(r_['cyl'][0]), _fr(r_['cyl'][1])], 'r': r_['r']} for r_ in m.get('flex', [])]; mv.append(d_)
-json.dump({'extent_m': [round(x, 5) for x in ext_], 'movers': mv, 'masses': masses}, open(OUT[:-4] + '.works.json', 'w'), indent=1)
-print('WORKS_SIDECAR movers', len(mv), 'parts', len(masses), 'mass %.1f kg' % sum(x['rho'] * x['v_m3'] for x in masses))
+lk = [{**{k: _frv(v) for k, v in l_.items() if k != 'regions'}, 'regions': _regs(l_['regions'])} for l_ in LINKS]
+json.dump({'extent_m': [round(x, 5) for x in ext_], 'movers': mv, 'links': lk, 'masses': masses}, open(OUT[:-4] + '.works.json', 'w'), indent=1)
+print('WORKS_SIDECAR movers', len(mv), 'links', len(lk), 'parts', len(masses), 'mass %.1f kg' % sum(x['rho'] * x['v_m3'] for x in masses))

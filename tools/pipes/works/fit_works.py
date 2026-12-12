@@ -45,34 +45,73 @@ for x in side['masses']: by_mat[x['mat']] = by_mat.get(x['mat'], 0.0) + x['rho']
 if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.0f kg vs spec %.0f kg' % (mass, F['mass_kg']))
 
 # ---------------------------------------------------------------- movers: regions -> their own nodes
-def in_region(p, mv):
+def in_region(p, mv, pad=0.0):
   for r in mv['regions']:
     if 'cyl' in r:
       a0, a1 = P_(r['cyl'][0]), P_(r['cyl'][1]); ax = a1 - a0; L = ax.length; u = ax / max(L, 1e-9); t = (p - a0).dot(u)
-      if -1e-4 <= t <= L + 1e-4 and (p - a0 - u * t).length <= r['r'] * ks: return True
+      if -1e-4 - pad <= t <= L + 1e-4 + pad and (p - a0 - u * t).length <= r['r'] * ks + pad: return True
     else:
       b0, b1 = P_(r['box'][0]), P_(r['box'][1])
-      if all(min(b0[k], b1[k]) <= p[k] <= max(b0[k], b1[k]) for k in range(3)): return True
+      if all(min(b0[k], b1[k]) - pad <= p[k] <= max(b0[k], b1[k]) + pad for k in range(3)): return True
   return False
-def split(o, mv):
-  """move the faces inside the mover's regions into a new object whose origin is the pivot"""
+def islands(bm):
+  """loose parts: lists of faces joined by shared corners (by position: the glTF import splits vertices along hard
+  edges, so a faceted rope arrives as loose strips)"""
+  key = {}; par = list(range(len(bm.faces)))
+  def root(i):
+    while par[i] != i: par[i] = par[par[i]]; i = par[i]
+    return i
+  for f in bm.faces:
+    for v in f.verts:
+      k = (round(v.co.x * 2e4), round(v.co.y * 2e4), round(v.co.z * 2e4))
+      if k in key: par[root(f.index)] = root(key[k])
+      else: key[k] = f.index
+  groups = {}
+  for f in bm.faces: groups.setdefault(root(f.index), []).append(f)
+  return list(groups.values())
+def pick(bm, mv, mode):
+  """faces to cut: 'faces' every face whose centre is in a region; 'whole' loose parts with most faces in the regions
+  (a sheave whose rim the rope lies on); 'contain' loose parts lying wholly inside (rig links: ropes, rods, leather)"""
+  if mode == 'faces': return [f for f in bm.faces if in_region(f.calc_center_median(), mv)]
+  sel = []
+  for comp in islands(bm):
+    if mode == 'whole': ok = sum(in_region(f.calc_center_median(), mv) for f in comp) * 2 > len(comp)
+    else: ok = all(in_region(v.co, mv, pad=0.01) for f in comp for v in f.verts)   # 1 cm: a tube's end cap
+    if ok: sel += comp
+  return sel
+def split(o, mv, mode=None, frame=None, tag=None):
+  """move the faces inside the mover's regions into a new object whose origin is the pivot (frame: a full matrix for
+  the new node's rest pose, links' +Z along a -> b)"""
   bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
-  sel = [f for f in bm.faces if in_region(f.calc_center_median(), mv)]
+  sel = pick(bm, mv, mode or ('whole' if mv.get('whole') else 'faces'))
   if not sel: bm.free(); return None
   bm2 = bm.copy(); keep = {f.index for f in sel}
   bmesh.ops.delete(bm2, geom=[f for f in bm2.faces if f.index not in keep], context='FACES')
   bmesh.ops.delete(bm, geom=sel, context='FACES')
   for v in [v for v in bm.verts if not v.link_faces]: bm.verts.remove(v)
   bm.to_mesh(o.data); bm.free()
-  piv = P_(mv['pivot']); bm2.transform(Matrix.Translation(-piv))
-  me = bpy.data.meshes.new(o.name + '_' + mv['name']); bm2.to_mesh(me); bm2.free()
+  M0 = frame if frame is not None else Matrix.Translation(P_(mv['pivot'])); bm2.transform(M0.inverted())
+  nm = tag or mv['name']; me = bpy.data.meshes.new(o.name + '_' + nm); bm2.to_mesh(me); bm2.free()
   for m in o.data.materials: me.materials.append(m)
-  ob = bpy.data.objects.new(o.name.replace('_LOD', '_%s_LOD' % mv['name']) if '_LOD' in o.name else o.name + '_' + mv['name'], me)
-  bpy.context.scene.collection.objects.link(ob); ob.location = piv; ob.parent = o; return ob
+  ob = bpy.data.objects.new(o.name.replace('_LOD', '_%s_LOD' % nm) if '_LOD' in o.name else o.name + '_' + nm, me)
+  bpy.context.scene.collection.objects.link(ob); ob.matrix_world = M0; ob.parent = o; return ob
+def link_frame(lk):
+  """a link's rest node frame: origin at a, +Z toward b (ropes stretch and rods turn along their own Z)"""
+  a = P_(lk['a'][1]['frac']); d = (P_(lk['b'][1]['frac']) - a) if lk['b'][1] else V3((0, 0, 1))
+  return Matrix.Translation(a) @ d.normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
+links = {}   # rig links first (works/rig.py): whole ropes, rods and leather, before a mover's region takes part of one
+for lk in side.get('links', []):
+  links[lk['name']] = [split(o, lk, mode='contain', frame=link_frame(lk)) for o in lods]
+  if links[lk['name']][0] is None: issues.append('link %s: no loose part lies wholly in its regions' % lk['name'])
 movers = {}
 for mv in side['movers']:
   movers[mv['name']] = [split(o, mv) for o in lods]
   if movers[mv['name']][0] is None: issues.append('mover %s: nothing built in its regions' % mv['name'])
+bpy.context.view_layer.update()
+for mv in side['movers']:   # a mover riding on another (post mill sails and stones on the body) hangs under its node
+  if mv.get('parent') in movers:
+    for o, p_ in zip(movers[mv['name']], movers[mv['parent']]):
+      if o is not None and p_ is not None: mw = o.matrix_world.copy(); o.parent = p_; o.matrix_world = mw
 bpy.context.view_layer.update()   # mover nodes' matrix_world (pivot location) before any BVH is built from them
 
 def bvh_of(obj, M=None):
@@ -426,11 +465,30 @@ use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} fo
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
 gl = lambda v: [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]   # Blender z-up -> glTF y-up
+def gpts(x):   # sidecar points ({'frac': [...]}) in couple/rope dicts -> glTF metres
+  if isinstance(x, dict): return gl(P_(x['frac'])) if set(x) == {'frac'} else {k: gpts(v) for k, v in x.items()}
+  if isinstance(x, list): return [gpts(v) for v in x]
+  return x
+def greg(r):   # a region in glTF metres (box corners re-sorted: y-up swaps and flips axes)
+  if 'cyl' in r: return {'cyl': [gl(P_(r['cyl'][0])), gl(P_(r['cyl'][1]))], 'r': round(r['r'] * ks, 4)}
+  a_, b_ = gl(P_(r['box'][0])), gl(P_(r['box'][1])); return {'box': [[min(x, y) for x, y in zip(a_, b_)], [max(x, y) for x, y in zip(a_, b_)]]}
+LENK = ('travel_m', 'journal_r', 'lantern_r', 'gear_r', 'brake_r', 'drum_r', 'wheel_r', 'fly_r', 'stroke', 'crank_r')
+def rlen(k, v):   # rig values in model metres (the build is scaled to the spec's box by ks, positions already are)
+  if k == 'path': return [[round(x * ks, 4) for x in p] for p in v]
+  if k in LENK: return round(v * ks, 4)
+  if k in ('rope', 'couple'): v = gpts(v); return {**v, **({'r': round(v['r'] * ks, 4)} if 'r' in v else {})}
+  return gpts(v)
+RIGK = ('travel_m', 'rpm_work', 'path', 'range_deg', 'journal_r', 'couple', 'rope', 'parent', 'cogs', 'staves', 'lantern_r', 'gear_r', 'brake_r',
+        'drum_r', 'wheel_r', 'fly_r', 'stroke', 'crank_r', 'open_deg')
 tw = {'kind': F.get('kind', 'works'), 'type': F.get('item_type', form), 'uses': tw_uses, 'features': sorted({f['name'] for f in feat_rep} | {t for f in feats for t in f.get('tags', [])}),
       'contents': F.get('contents', []), 'feature_detail': feat_rep,
       **({'planted_m': F['planted_m']} if F.get('planted_m') else {}),   # set into the ground (pole butt, driven piles): world_rules stable
       'movers': [{'name': mv['name'], 'motion': mv['motion'], 'axis_gltf': gl(mv['axis']), 'pivot_gltf': gl(P_(mv['pivot'])), 'use': mv['use'],
-                  **{k: mv[k] for k in ('travel_m', 'rpm_work', 'path') if k in mv}} for mv in side['movers']]}
+                  **{k: rlen(k, mv[k]) for k in RIGK if k in mv},
+                  **({'flex_gltf': [greg(r) for r in mv['flex']]} if mv.get('flex') else {})} for mv in side['movers']],
+      'links': [{'name': lk['name'], 'kind': lk['kind'], 'a': {'mover': lk['a'][0], 'pos_gltf': gl(P_(lk['a'][1]['frac']))},
+                 'b': {'mover': lk['b'][0], **({'pos_gltf': gl(P_(lk['b'][1]['frac']))} if lk['b'][1] else {})},
+                 **{k: gpts(v) for k, v in lk.items() if k not in ('name', 'kind', 'a', 'b', 'regions')}} for lk in side.get('links', [])]}
 extras = {'works': {'id': it['id'], 'name': it['name'], 'form': form},
           'physics': {'mass_kg': round(mass, 1), 'mass_by_material_kg': fitrep['mass_by_material_kg'],
                       'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
@@ -441,6 +499,9 @@ for o in lods: o.parent = root
 for mv in side['movers']:   # each mover node says how it moves and what a person does with it
   for o in movers.get(mv['name'], []):
     if o is not None: o['tw'] = json.dumps({'use': mv['use'], 'moving': {'type': mv['motion'], 'axis_gltf': gl(mv['axis'])}, 'mover': mv['name']})
+for lk in side.get('links', []):   # rig links: what carries them (works/rig.py drives them from their two ends)
+  for o in links.get(lk['name'], []):
+    if o is not None: o['tw'] = json.dumps({'link': lk['name'], 'kind': lk['kind'], 'a': lk['a'][0], 'b': lk['b'][0]})
 for k, v in extras.items(): root[k] = json.dumps(v)
 json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, it['id'] + '_bl.glb'), export_format='GLB', export_extras=True, export_image_format='WEBP')

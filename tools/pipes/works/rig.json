@@ -1,0 +1,287 @@
+{
+ "_doc": "works/rig.py clips per form. keys: per driving mover, [[seconds, value], ...] (rotate: degrees about its axis_gltf, slide: metres along its path); followers come from the couplings in tw.movers. loop: the clip's last pose must equal its first (whole turns of every part). ease: smooth start and stop (hand work): true for every driver, or a list of the drivers that ease; constant speed otherwise. A value 'rope:X' turns a drum until X m of rope is paid out (negative: wound in); 'travel:X' until the part on its rope has gone X of its rope travel. reverse_of: the same clip run backwards. Speeds are the real machines': a potter kicks a wheel at 80-120 rpm, a windlass crank turns at 30-40 rpm, a treadwheel crane at 2-4 rpm, an overshot wheel at 6-10 rpm, common sails at 10-15 rpm, a mill engine at 50-80 rpm.",
+ "forms": {
+  "kick_wheel": {
+   "clips": [
+    {
+     "name": "spin",
+     "loop": true,
+     "keys": {
+      "wheel": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        360
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "warp_loom": {
+   "clips": [
+    {
+     "name": "shed",
+     "loop": true,
+     "ease": true,
+     "keys": {
+      "heddle": [
+       [
+        0,
+        0
+       ],
+       [
+        0.8,
+        0.1
+       ],
+       [
+        1.6,
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "name": "roll",
+     "ease": true,
+     "keys": {
+      "cloth_beam": [
+       [
+        0,
+        0
+       ],
+       [
+        3.0,
+        30
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "wattle_fence": {
+   "clips": [
+    {
+     "name": "open",
+     "ease": true,
+     "keys": {
+      "gate": [
+       [
+        0,
+        0
+       ],
+       [
+        2.0,
+        90
+       ]
+      ]
+     }
+    },
+    {
+     "name": "close",
+     "reverse_of": "open"
+    }
+   ]
+  },
+  "well_windlass": {
+   "clips": [
+    {
+     "name": "lower",
+     "keys": {
+      "bucket": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        0.06
+       ],
+       [
+        1.8,
+        0.69
+       ]
+      ],
+      "drum": [
+       [
+        0,
+        0
+       ],
+       [
+        1.8,
+        0
+       ],
+       [
+        14.8,
+        "travel:1"
+       ]
+      ]
+     },
+     "ease": [
+      "bucket"
+     ]
+    },
+    {
+     "name": "raise",
+     "reverse_of": "lower"
+    }
+   ]
+  },
+  "forge_bellows": {
+   "clips": [
+    {
+     "name": "pump",
+     "loop": true,
+     "ease": true,
+     "keys": {
+      "bellows": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        13
+       ],
+       [
+        1.4,
+        0
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "post_mill": {
+   "clips": [
+    {
+     "name": "work",
+     "loop": true,
+     "keys": {
+      "sails": [
+       [
+        0,
+        0
+       ],
+       [
+        45.0,
+        3240
+       ]
+      ]
+     }
+    },
+    {
+     "name": "wind_round",
+     "ease": true,
+     "keys": {
+      "body": [
+       [
+        0,
+        0
+       ],
+       [
+        15.0,
+        20
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "treadwheel_crane": {
+   "clips": [
+    {
+     "name": "lift",
+     "keys": {
+      "wheel": [
+       [
+        0,
+        0
+       ],
+       [
+        41.0,
+        "travel:-1"
+       ]
+      ]
+     }
+    },
+    {
+     "name": "lower",
+     "reverse_of": "lift"
+    }
+   ]
+  },
+  "water_mill": {
+   "clips": [
+    {
+     "name": "work",
+     "loop": true,
+     "keys": {
+      "wheel": [
+       [
+        0,
+        0
+       ],
+       [
+        7.5,
+        360
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "lift_pump": {
+   "clips": [
+    {
+     "name": "pump",
+     "loop": true,
+     "ease": true,
+     "keys": {
+      "handle": [
+       [
+        0,
+        0
+       ],
+       [
+        0.4,
+        22
+       ],
+       [
+        1.2,
+        -22
+       ],
+       [
+        1.6,
+        0
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "steam_engine": {
+   "clips": [
+    {
+     "name": "run",
+     "loop": true,
+     "keys": {
+      "flywheel": [
+       [
+        0,
+        0
+       ],
+       [
+        1.0,
+        360
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
