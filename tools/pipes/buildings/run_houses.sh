@@ -6,7 +6,7 @@
 # verdict -> use_gate (ITEM_CHECKLIST.md). final/ holds only buildings whose use_gate passes.
 #   bash run_houses.sh RESULTS_DIR "ID ID ..." [SEEDS]
 # env: TEXRES (default 2k), BLD_BP (backplate HDRI for outside shots), IN_ROOMS (interiors per building, default 2), WORKS + WORKS_MAP (works-thread machines as items: kind=id,...), DEV (devices branch checkout for DEV_KINDS)
-export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec night: Commons 429s pods for hours; Openverse fallback (photo_ref 3a80f0b)
+export REF_SOURCE=${REF_SOURCE:-openimages}   # 12 Dec: Commons AND Openverse refuse the pods; Open Images oi:/oil: alternatives only
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; IDS=${2:-"e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block"}; N=${3:-1}
 B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B (pod setup not finished?) - nothing built"; exit 3; }   # bld15 on p42 ran before setup installed Blender and reported rc=0 (12 Dec)
@@ -49,17 +49,29 @@ python3 - $R $P/buildings.json "$IDS" $N > $R/photo_items.json <<'PY'
 import json, sys, os, glob
 R, S, IDS, N = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3].split(), int(sys.argv[4])
 by = {b['id']: b for b in S['buildings']}; out = []
+# 12 Dec: Commons + Openverse refuse the pods; Open Images alternatives (shared photo_ref): 'oi:' = boxes of that class,
+# 'oil:' = whole photos with that human-verified image label (rooms have no box class)
+def oi_out(id):
+  for k, a in (('lighthouse', 'oi:Lighthouse | oil:Lighthouse'), ('castle', 'oi:Castle | oil:Castle'), ('keep', 'oi:Castle | oil:Castle'), ('factory', 'oil:Factory | oi:Building'),
+               ('airport', 'oil:Airport | oi:Building'), ('office_tower', 'oi:Office building | oi:Skyscraper'), ('highward', 'oi:Skyscraper | oi:Office building'), ('tower', 'oi:Tower | oi:Building'),
+               ('flat', 'oi:Building | oi:Office building'), ('cottage', 'oil:Cottage | oi:House'), ('hut', 'oil:Hut | oi:House'), ('shrine', 'oi:Building | oil:Cottage')):
+    if k in id: return a
+  return 'oi:House | oi:Building'
+OIL_IN = {'living': 'oil:Living room', 'kitchen': 'oil:Kitchen', 'bed': 'oil:Bedroom', 'bath': 'oil:Bathroom', 'ward': 'oil:Hospital', 'main': 'oil:Living room | oil:Kitchen'}
+def q_(q, alt): return q if 'oi:' in q or 'oil:' in q else q + ' | ' + alt
 X_OUT = {'not': ['the inside of a room', 'a scale model', 'a drawing or map', 'a painting'], 'not_title': ['interior', 'inside', 'modell', 'model ', '.png', 'map', 'plan']}
 X_IN = {'not': ['the outside of a house', 'a scale model', 'a drawing or plan', 'a painting'], 'not_title': ['exterior', 'facade', 'modell', '.png', 'plan']}
 for id in IDS:
   ph = by[id].get('photo', {})
   for s in range(1, N + 1):
     f = '%s/shots/%s_%d_field.png' % (R, id, s)
-    if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': ph.get('out', by[id]['type']), 'n': 30, **X_OUT, 'renders': [f]})
+    if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT, 'renders': [f]})
     ins = sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s)))
+    try: rt = {os.path.basename(d['render']): d['type'] for d in json.load(open('%s/shots/%s_%d_in_interiors.json' % (R, id, s)))}
+    except Exception: rt = {}
     for k, r in enumerate(ins):   # one item per room: each room has its own real-scan control (same room, same camera), listed first
       c = r.replace('_%d_in_f' % s, '_%d_ctrl_f' % s)
-      it = {'id': '%s_%d_in%d' % (id, s, k), 'query': ph.get('in', by[id]['type'] + ' interior'), 'n': 30, **X_IN, 'renders': [r]}
+      it = {'id': '%s_%d_in%d' % (id, s, k), 'query': q_(ph.get('in', by[id]['type'] + ' interior'), OIL_IN.get(rt.get(os.path.basename(r)), 'oil:Room | oil:Interior design')), 'n': 30, **X_IN, 'renders': [r]}
       if os.path.exists(c): it.update(renders=[c, r], control=c)
       out.append(it)
 print(json.dumps(out))

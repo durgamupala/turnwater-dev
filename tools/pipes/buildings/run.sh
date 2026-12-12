@@ -2,7 +2,7 @@
 # Buildings pipeline (era I roundhouse) on the pod: build N seeds -> usability gate (qa/usable.py) -> exterior shot
 # -> photo bar vs real reconstructed roundhouses -> final/ (only seeds that pass usability)
 #   bash run.sh RESULTS_DIR [N_SEEDS]
-export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec night: Commons 429s pods for hours; Openverse fallback (photo_ref 3a80f0b)
+export REF_SOURCE=${REF_SOURCE:-openimages}   # 12 Dec: Commons AND Openverse refuse the pods; Open Images oi:/oil: alternatives only
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; N=${2:-3}
 B=$W/blender/blender; mkdir -p $R/final $R/shots; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B - nothing built"; exit 3; }
@@ -38,13 +38,13 @@ import json, sys, os
 R, N = sys.argv[1], int(sys.argv[2])
 # our shots are outside views: 9 of 29 roundhouse refs were interiors (11 Dec), which dragged the centroid to dark rooms
 X = {'not': ['the dark inside of a hut or house', 'a scale model', 'a standing stone'], 'not_title': ['interior', 'inside', 'sleeping area', 'modell', 'model ', '.png']}
-print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n': 30, **X,
+print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse | oil:Hut | oil:Thatching', 'n': 30, **X,
   'renders': ['%s/shots/hut_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/hut_%d_field.png' % (R, s))]
-  + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse', 'n': 30, **X,
+  + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse | oil:Hut | oil:Thatching | oil:Log cabin', 'n': 30, **X,
   'renders': ['%s/shots/long_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/long_%d_field.png' % (R, s))]
-  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent | hide tent | lavvu | reindeer skin tent', 'n': 30, **X,
+  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent | hide tent | lavvu | reindeer skin tent | oi:Tent | oil:Yurt', 'n': 30, **X,
   'renders': ['%s/shots/tent_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/tent_%d_field.png' % (R, s))]
-  + [{'id': 'rock_shelter_camp_%d' % s, 'query': 'prehistoric rock shelter | abri sous roche | rock overhang shelter | rock shelter camp', 'n': 30, **X,
+  + [{'id': 'rock_shelter_camp_%d' % s, 'query': 'prehistoric rock shelter | abri sous roche | rock overhang shelter | rock shelter camp | oil:Cave', 'n': 30, **X,
   'renders': ['%s/shots/rock_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/rock_%d_field.png' % (R, s))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
