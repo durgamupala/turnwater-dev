@@ -15,7 +15,7 @@ def _k1_smooth(g, n, k):
   ty, tx = yy - y0, xx - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
   return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
 def _k1_srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
-def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.34, 0.25, 0.135)):
+def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.37, 0.30, 0.20)):
   """dried rawhide: amber-cream, cloudy where it dried thinner, faint vein network, scattered follicle pits, darker
   handled rim. paint(n) -> (mask, rgb) adds red-ochre painting (matte, worn). Returns rgba (sRGB), rough, normal."""
   g = np.random.default_rng(seed); base = np.array(base, np.float32)
@@ -23,29 +23,33 @@ def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.34, 0.25, 0.135))
   vein = np.clip(1 - np.abs(_k1_smooth(g, n, 9) + 0.5 * _k1_smooth(g, n, 23)) * 3.0, 0, 1) ** 3
   pits = (g.random((n, n)) > 0.9965).astype(np.float32); pits = np.maximum(pits, np.roll(pits, 1, 0) * 0.6)
   fine = g.normal(0, 1, (n, n)).astype(np.float32); fine = (fine + np.roll(fine, 1, 1) + np.roll(fine, 1, 0)) / 3
-  col = base[None, None, :] * (1 + cloud[..., None] - 0.07 * vein[..., None] - 0.25 * pits[..., None] + 0.025 * fine[..., None])
+  col = base[None, None, :] * (1 + cloud[..., None] - 0.03 * vein[..., None] - 0.25 * pits[..., None] + 0.025 * fine[..., None])
+  # dev3b (12 Dec): the head read as an even orange disc with puzzle-like vein lines, real heads are grey-cream with
+  # big brown blotches where fat and blood dried in, so: paler, less saturated base, weak veins, warm blotch stains
+  blot = np.clip(_k1_smooth(g, n, 3) * 1.4 + 0.5 * _k1_smooth(g, n, 8) - 0.15, 0, 1) ** 1.3
+  col *= (1 - 0.42 * blot[..., None]) * np.array((1.0, 0.93, 0.80), np.float32)[None, None, :] ** blot[..., None]
   col *= np.array((1.0, 1.0, 1.0 - 0.15 * 0), np.float32)
   if rim is not None: col *= (1 - 0.22 * rim(n))[..., None]
-  rough = np.clip(0.58 - 0.6 * cloud + 0.12 * pits, 0.42, 0.85).astype(np.float32)
-  h = 0.6 * cloud - 0.4 * vein - 1.2 * pits + 0.15 * fine
+  rough = np.clip(0.62 - 0.6 * cloud + 0.12 * pits + 0.08 * blot, 0.48, 0.88).astype(np.float32)
+  h = 0.6 * cloud - 0.2 * vein - 1.2 * pits + 0.15 * fine + 0.25 * blot
   if paint is not None:
     mk, rgb = paint(n, g); col = col * (1 - mk[..., None]) + np.array(rgb, np.float32)[None, None, :] * (1 + 0.08 * fine[..., None]) * mk[..., None]
     rough = np.maximum(rough, 0.75 * mk + rough * (1 - mk)); h = h + 0.3 * mk
   return np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), rough, height_to_normal(h, 1.2).astype(np.float32)
 def _k1_rawhide():
   def mk():
-    rgba, r, nm = _k1_hide_image(SEED + 11, 1024); m = image_mat('rawhide', rgba, r, spec=0.35, nrm=nm); m['tile'] = 0.35; return m
+    rgba, r, nm = _k1_hide_image(SEED + 11, 1024); m = image_mat('rawhide', rgba, r, spec=0.2, nrm=nm); m['tile'] = 0.35; return m
   return mat_once('rawhide', mk)
 def _k1_bone_aged():
   """old bird bone: warm ivory, fibre streaks along the shaft (texture V), brown staining from hands and earth"""
   def mk():
-    n = 1024; g = np.random.default_rng(SEED + 23); base = np.array((0.40, 0.335, 0.225), np.float32)
+    n = 1024; g = np.random.default_rng(SEED + 23); base = np.array((0.25, 0.195, 0.125), np.float32)   # dev3b: 0.40 read near-white in the hut shot; aged bone is tan
     st = g.normal(0, 1, (n, n)).astype(np.float32); k = 64; c = np.cumsum(np.pad(st, ((k, 0), (0, 0)), mode='wrap'), 0); st = (c[k:] - c[:-k]) / math.sqrt(k)
     st = (st - st.mean()) / (st.std() + 1e-6)
     stain = np.clip(_k1_smooth(g, n, 4) * 0.9 + 0.35 * _k1_smooth(g, n, 12), -1, 1)
     col = base[None, None, :] * (1 + 0.035 * st[..., None]) * (1 - 0.22 * np.clip(stain, 0, 1)[..., None]) * np.array((1, 0.97, 0.9), np.float32)[None, None, :] ** np.clip(stain, 0, 1)[..., None]
     rough = np.clip(0.5 + 0.08 * stain - 0.03 * st, 0.4, 0.7).astype(np.float32)
-    m = image_mat('aged bone', np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), rough, spec=0.3, nrm=height_to_normal(0.3 * st + 0.2 * stain, 1.0).astype(np.float32))
+    m = image_mat('aged bone', np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), rough, spec=0.15, nrm=height_to_normal(0.3 * st + 0.2 * stain, 1.0).astype(np.float32))
     m['tile'] = 0.12; return m
   return mat_once('bone_aged', mk)
 def _k1_buckskin():
@@ -231,7 +235,7 @@ def frame_drum():
     return np.clip((r_ - 0.86) / 0.14, 0, 1) ** 1.5
   def headmat():
     rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim)
-    m = image_mat('rawhide drum head, red ochre paint', rgba, r_, spec=0.35, nrm=nm); m['tile'] = 1.0; return m
+    m = image_mat('rawhide drum head, red ochre paint', rgba, r_, spec=0.2, nrm=nm); m['tile'] = 1.0; return m
   uvh = hb.loops.layers.uv.verify(); S = 2 * (Rh + 0.03)   # planar from above: the painting sits true on the head
   for f in hb.faces:
     for l in f.loops: l[uvh].uv = (l.vert.co.x / S + 0.5, l.vert.co.y / S + 0.5)

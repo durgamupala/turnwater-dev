@@ -7,7 +7,7 @@
 def _e1_flint(name='flint'):
   return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.45, target=(0.30, 0.27, 0.235), spec=0.18))   # fresh flint: waxy grey-brown (spec 0.4 exported as factor 0.8: wet film, glb_audit)
 def _e1_bark(): return mat_once('twigbark', lambda: flat_mat('thin branch bark', (0.10, 0.08, 0.06), rough=0.8, spec=0.25))   # trunk bark scans at real tile size read as stripes on a 2 cm branch
-def _e1_wood(): return mat_once('shaftwood', lambda: scan_mat('stripped ash wood', 'ash_veneer', '1k', rough_min=0.55, sat=0.75, tint=(0.86, 0.80, 0.70), spec=0.25))
+def _e1_wood(): return mat_once('shaftwood', lambda: scan_mat('stripped ash wood', 'ash_veneer', '1k', rough_min=0.55, sat=0.85, tint=(0.74, 0.63, 0.50), spec=0.12))   # dev3b: bow stave read white, tops lost colour to sky sheen
 def _e1_sinew(): return mat_once('sinew', lambda: flat_mat('dried sinew binding', (0.20, 0.13, 0.06), rough=0.45, spec=0.4))
 def _e1_pitch(): return mat_once('pitch', lambda: flat_mat('birch tar pitch', (0.018, 0.015, 0.012), rough=0.35, spec=0.45))
 def _e1_char(): return mat_once('char', lambda: flat_mat('charred wood', (0.025, 0.02, 0.018), rough=0.8, spec=0.2))
@@ -194,7 +194,7 @@ def hunting_bow():
   for k in range(3):
     y0 = -0.06 - k * 0.03; n = content('arrow%d' % k, 'reed arrow with flint head', 'tool', ['nock', 'shoot', 'retrieve'], ROOT, (-0.36 + k * 0.03, y0, 0.0035), (0, 0, 0.03 * (k - 1)))
     ra = 0.0042
-    mesh_obj(n.name + '_shaft', bm_tube([Vector((0, 0, ra)), Vector((0.76, 0, ra))], ra, 10), mat_once('reed', lambda: flat_mat('reed shaft', (0.30, 0.25, 0.14), rough=0.55, spec=0.35)), parent=n)
+    mesh_obj(n.name + '_shaft', bm_tube([Vector((0, 0, ra)), Vector((0.76, 0, ra))], ra, 10), mat_once('reed', lambda: flat_mat('reed shaft', (0.26, 0.20, 0.11), rough=0.6, spec=0.15)), parent=n)
     knapped('arrowhead%d' % k, 0.028, 0.014, 0.004, _e1_flint(), at=(0.755, 0, ra), base=0.1, scars=8, parent=n)
     for v_ in range(3):   # fletching: three split-feather vanes
       # cock vane up: the arrow lies on two vanes, not one stabbed into the ground
