@@ -365,14 +365,17 @@ def build(name, W=4096):
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
     # rays only read on a crater at least 3 map cells wide. Clipping the draw to that floor stacked every small one on
-    # exactly 3 x Dmin at coarse maps (great moon at 1024: 19 of 22 rayed craters all 118 km, a row of twins); draw
-    # again instead, and spread any that still fall short evenly (in log size) between the floor and the cap
+    # exactly 3 x Dmin at coarse maps (great moon at 1024: 19 of 22 rayed craters all 118 km, a row of twins); spreading
+    # them over the floor..cap window still left a 118-128 km band at 1024 (window under a factor 1.1). A rayed crater
+    # smaller than the map can resolve is simply not drawn (the real map at that scale would not show its rays either);
+    # draws above the cap are redrawn, so sizes keep the lognormal shape wherever the window allows
     lo_r, hi_r = Dmin * 3, b.R * 0.06; D = float(rng.lognormal(math.log(b.R * 0.02), 0.5))
     for _t in range(12):
-      if lo_r <= D <= hi_r or lo_r >= hi_r: break
+      if D <= hi_r: break
       D = float(rng.lognormal(math.log(b.R * 0.02), 0.5))
-    if not lo_r <= D <= hi_r: D = lo_r if lo_r >= hi_r else float(lo_r * (hi_r / lo_r) ** rng.random())
-    big_ = i < 3 and not p.get('atmosphere') and p.get('kind') == 'rocky_airless'   # air and dust wipe rays fast: only airless rock keeps great ray systems
+    big_ = i < 3 and not p.get('atmosphere') and p.get('kind') == 'rocky_airless'
+    if not big_ and not lo_r <= D <= hi_r: continue
+    # big_: air and dust wipe rays fast, so only airless rock keeps great ray systems
     if big_: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
     ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
     b.crater(D, *ll, fresh=1.0 if big_ else float(rng.uniform(0.6, 1.0)), rays=True)
