@@ -43,8 +43,8 @@ gp = bpy.data.meshes.new('ground'); gp.from_pydata([(-300, -300, -0.3), (300, -3
 go = bpy.data.objects.new('ground', gp); sc.collection.objects.link(go); gm = bpy.data.materials.new('ground_grass'); gm.use_nodes = True
 gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.09, 0.12, 0.05, 1); gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.95; gp.materials.append(gm)
 bpy.context.view_layer.update()
-rooms = [tw(o) for o in sc.objects if tw(o) and tw(o).get('use') == 'room' and tw(o).get('habitable')]
-PRI = os.environ.get('ROOM_TYPES', 'living,kitchen,main,shop,office,workshop,bed,study').split(',')   # rooms people photograph first
+PRI = os.environ.get('ROOM_TYPES', 'living,kitchen,main,shop,office,workshop,bed,study,shrine,forge_room,granary,store').split(',')   # rooms people photograph first
+rooms = [tw(o) for o in sc.objects if tw(o) and tw(o).get('use') == 'room' and (tw(o).get('habitable') or tw(o).get('type') in PRI)]   # a shrine or granary is photographed too
 seen = set(); rooms.sort(key=lambda r: (PRI.index(r['type']) if r['type'] in PRI else 99, -r.get('glazing_m2', 0) / max(1, r['area_m2'])))
 rooms = [r for r in rooms if not (r['type'] in seen or seen.add(r['type']))] + [r for r in rooms if r['type'] in seen and False]
 N = int(os.environ.get('ROOMS', '2')); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
@@ -106,6 +106,13 @@ for r in rooms[:N]:
     sc.view_settings.exposure += max(-3, min(3, math.log2(max(1e-3, tgt) / max(1e-3, m)) * 1.6))
   sc.render.resolution_percentage = 100; sc.cycles.samples = S0
   out = '%s_%s.png' % (OUTP, r['room']); sc.render.filepath = out; bpy.ops.render.render(write_still=True)
+  if float(os.environ.get('CAMERA_POST', '1')) > 0:   # 12 Dec: interiors never got what a real camera adds (prop_shot: +0.2..0.5 realness on controls);
+    # phones white-balance every indoor photo: skylight through windows turned walls cold (household room lab), so AWB 0.6 by default here
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import camera_post
+    os.environ.setdefault('AWB', os.environ.get('INT_AWB', '0.6'))
+    im_ = bpy.data.images.load(out); W_, H_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(H_, W_, 4)
+    a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
+    im_.pixels.foreach_set(a_.ravel()); im_.filepath_raw = out; im_.file_format = 'PNG'; im_.save(); bpy.data.images.remove(im_)
   done.append({'room': r['room'], 'type': r['type'], 'render': out, 'exposure': round(sc.view_settings.exposure, 2)})
   try: os.remove(tmp)
   except Exception: pass
