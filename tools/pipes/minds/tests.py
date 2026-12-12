@@ -264,6 +264,20 @@ def _(d): pt(d, 'band')['material'] = 'steel'
 def _(d): _door(d)['crossing'].update(metal=[{'material': 'aluminium', 't_m': 0.003, 'm3': 0.03}], push_N=500.0)
 @case('door: copper block rammed through at 10 m/s, eddy drag beats the push', 'eraB_door_ring', 'FAIL', 'eddy drag')
 def _(d): _door(d)['crossing'].update(metal=[{'material': 'copper', 't_m': 0.15, 'm3': 0.1}], speed_m_s=10.0, push_N=2000.0)
+@case('ground-current station passes', 'era7_ground_station', 'PASS')
+def _(d): pass
+@case('ground station on molten-rock soil 5 S/m', 'era7_ground_station', 'FAIL', 'outside real soils')
+def _(d): d['site']['soil_S_m'] = 5.0
+@case('ground station buzzer glued: steady current', 'era7_ground_station', 'FAIL', 'cannot move')
+def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'arm']
+@case('ground station earphone core of clay', 'era7_ground_station', 'FAIL', 'no standing magnet')
+def _(d): pt(d, 'phone_core')['material'] = 'fired_clay'
+@case('ground station claims 5 km', 'era7_ground_station', 'FAIL', 'ground.reach_km')
+def _(d): d['claims']['ground.reach_km'] = 5.0
+@case('ground station with one cell and a 0.2 m plate: not past its own plates', 'era7_ground_station', 'FAIL', 'not a signal')
+def _(d):
+  n = d['nets'][0]; n['cells'] = n['cells'][-1:]; n['path'] = [p for p in n['path'] if not any(p == '%s%d' % (a, k) for a in ('iron', 'brine', 'copper', 'link') for k in range(5))]
+  pt(d, 'earth_plate')['shape'].update(x=0.2, y=0.2)
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2
