@@ -21,7 +21,8 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
   except Exception as e_: notes.append('engines not loaded (%s): ISA/beam formulas used directly' % e_)
 
 # ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
-bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
+# (seams under 0.1 mm are welded first, so a solid slab the LOD left with hairline seams still weighs as solid)
+bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.faces.ensure_lookup_table()
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
 seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
@@ -189,9 +190,13 @@ elif form == 'skyplaza':
   zd = (F['keel_d'] + F.get('deck_t', 0.6)) * sc_; Rr = F['deck_r'] * sc_
   rail = ray((-(Rr - 0.12), 0.0, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
-  # gate clear width between its posts, along the balustrade bay it stands in (the leaves are their own nodes, not here)
-  ga_ = math.radians(F.get('gate_a_deg', 0.0)); gr_ = (Rr - 0.12) * math.cos(math.pi / 24 if F.get('gate_a_deg') else 0.0)
-  gc_ = (gr_ * math.cos(ga_), gr_ * math.sin(ga_), zd + 0.9); gt_ = (-math.sin(ga_), math.cos(ga_), 0.0)
+  # gate clear width between its posts, along the balustrade bay it stands in. The leaves are measured shut (joined into
+  # the model), so the probe runs just over their top rails (1.10 m) and under the post tops (1.15 m); walk.py checks a
+  # person passes with them open
+  ga_ = math.radians(F.get('gate_a_deg', 0.0)); gr_ = (Rr - 0.12 * sc_) * math.cos(math.pi / 24 if F.get('gate_a_deg') else 0.0)
+  gd_ = ray(((gr_ - 0.8 * sc_) * math.cos(ga_), (gr_ - 0.8 * sc_) * math.sin(ga_), zd + 3.0), (0, 0, -1))   # the deck just inside the gate
+  gz_ = gd_[0].z if gd_ else zd   # (the built deck can sit a few dm off zd after the LOD resize)
+  gc_ = (gr_ * math.cos(ga_), gr_ * math.sin(ga_), gz_ + 1.13 * sc_); gt_ = (-math.sin(ga_), math.cos(ga_), 0.0)
   g1 = ray(gc_, gt_); g2 = ray(gc_, tuple(-x for x in gt_)); gw_ = (g1[0] - g2[0]).length if (g1 and g2) else 99
   if gw_ < 1.2: issues.append('dock gate clear width %.2f m < 1.2 m' % gw_)
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
