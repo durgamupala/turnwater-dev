@@ -83,7 +83,11 @@
     ]
    }
   ],
-  "ladder_y": -0.98
+  "ladder_y": -0.98,
+  "walk": {
+   "barrier": "operate",
+   "openings": 1
+  }
  },
  "engine": {
   "need": "structure",

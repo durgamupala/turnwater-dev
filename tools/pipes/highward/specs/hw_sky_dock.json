@@ -71,7 +71,11 @@
      "tap"
     ]
    }
-  ]
+  ],
+  "walk": {
+   "barrier": "walk",
+   "openings": 2
+  }
  },
  "engine": {
   "need": "structure",

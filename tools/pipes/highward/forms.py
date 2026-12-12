@@ -178,7 +178,7 @@ def skytram():
   # steel slabs with glass stuck on, floated 4 cm under their rail with nothing holding them, left a 5 cm slot between
   # them and sat on the belt-line trim. Now each leaf is a stainless frame with a tinted glass light and a kick panel,
   # meets its partner seal to seal (6 mm), laps the jambs, stands clear of the trims, and hangs from two rollers that
-  # ride the rail (1 mm off it) on hanger plates outboard of it; rail brackets come from the skin side under the rollers'
+  # ride the rail (3 mm off it) on hanger plates outboard of it; rail brackets come from the skin side under the rollers'
   # path and rubber end stops stop the leaves at full open.
   yo_ = max(side_y(xq_ / 10.0, zfl + 0.03 + 2.08 * zq_ / 8.0) for xq_ in range(int((xd0 - 0.9) * 10), int((xd1 + 0.9) * 10) + 1) for zq_ in range(9))
   e0_, e1_, sl_ = 0.003, (xd1 - xd0) / 2 + 0.03, (xd1 - xd0) / 2 + 0.04   # leaf meeting edge, jamb edge (3 cm lap), travel
@@ -198,7 +198,7 @@ def skytram():
       for hx_ in (0.15, e1_ - 0.16):   # hangers: plate outboard of the rail, roller on top of it
         hc_ = V3((s_ * hx_, yy, 0))
         panel(hc_ + V3((0, sgn * 0.03, zlt + 0.045)), (0.05, 0.01, 0.11), steel, bevel=0.2)
-        zq_ = zrl + rr_ + rq_ + 0.001
+        zq_ = zrl + rr_ + rq_ + 0.003
         bar(hc_ + V3((0, -sgn * 0.008, zq_)), hc_ + V3((0, sgn * 0.008, zq_)), rq_, dark, sides=16)       # roller
         bar(hc_ + V3((0, 0, zq_)), hc_ + V3((0, sgn * 0.03, zq_)), 0.006, steel, sides=8)                   # axle
       feat(nm_, 'openable', V3((s_ * (e0_ + e1_) / 2, yy, zfl + 1.0)), hinge=[1, 0, 0], slide=[s_ * sl_, 0, 0], does='slides open along the cabin side at the dock')
@@ -568,19 +568,22 @@ def mooringmast():
   for sy in (-1, 1): steel_tube(V3((lx, ly0 + sy * 0.22, 0.6)), V3((lx, ly0 + sy * 0.22, zl1 - 0.06)), 0.025, galv, sides=8)
   z = 0.9
   while z < zl1: steel_tube(V3((lx, ly0 - 0.22, z)), V3((lx, ly0 + 0.22, z)), 0.012, galv, sides=6); z += 0.3
-  z = 2.3
+  # cage (walk test 12 Dec: it was a half hoop 0.36 m deep from the rungs, too tight for a climber's body, who met the
+  # back straps under the hatch): hoops 0.8 m across centred 0.4 m behind the rungs, the usual cage, joined to the rails
+  z = 2.3; cr_ = 0.4; cx_ = lx - cr_; a0_ = math.asin(0.22 / cr_)
+  arc_ = [a0_ + (2 * math.pi - 2 * a0_) * q / 12 for q in range(13)]
   while z < zl1:
-    pts = [V3((lx + 0.36 * math.cos(a_), ly0 + 0.36 * math.sin(a_), z)) for a_ in [math.pi * (0.5 + 1.0 * q / 8) for q in range(9)]]
-    for q in range(8): steel_tube(pts[q], pts[q + 1], 0.01, galv, sides=5)
+    pts = [V3((lx, ly0 + 0.22, z))] + [V3((cx_ + cr_ * math.cos(a_), ly0 + cr_ * math.sin(a_), z)) for a_ in arc_] + [V3((lx, ly0 - 0.22, z))]
+    for q in range(len(pts) - 1): steel_tube(pts[q], pts[q + 1], 0.01, galv, sides=5)
     z += 1.0
-  for q in range(5):
-    a_ = math.pi * (0.5 + q / 4); steel_tube(V3((lx + 0.36 * math.cos(a_), ly0 + 0.36 * math.sin(a_), 2.3)), V3((lx + 0.36 * math.cos(a_), ly0 + 0.36 * math.sin(a_), zl1 - 0.06)), 0.01, galv, sides=5)
+  for a_ in [math.pi * k / 3 for k in range(1, 6)]:   # five vertical straps round the back
+    c_ = V3((cx_ + cr_ * math.cos(a_), ly0 + cr_ * math.sin(a_), 0)); steel_tube(c_ + V3((0, 0, 2.3)), c_ + V3((0, 0, zl1 - 0.06)), 0.01, galv, sides=5)
   for zr_ in (zp / 3, 2 * zp / 3):   # rest landings: a grated platform with a rail where the ladder is offset
     panel(V3((0.55, ly0, zr_)), (0.9, 1.1, 0.05), grate, bevel=0.1)
     for q in (0, 1): steel_tube(V3((1.0, ly0 - 0.55, zr_ + 0.5 + q * 0.6)), V3((1.0, ly0 + 0.55, zr_ + 0.5 + q * 0.6)), 0.02, galv, sides=8)
     USE.append(('rest', 0.55, ly0, zr_ + 0.03))
   # head platform: grating with the hatch opening, posts, top + knee rails, toe boards
-  pw = b1 + 1.6; hx0, hx1, hy0, hy1 = lx - 0.5, lx + 0.12, ly0 - 0.38, ly0 + 0.38   # hatch opening over the climber's cage
+  pw = b1 + 1.6; hx0, hx1, hy0, hy1 = lx - 2 * 0.4 - 0.05, lx + 0.12, ly0 - 0.38, ly0 + 0.38   # hatch opening over the climber's cage
   for cx_, cy_, sx_, sy_ in (((-pw / 2 + hx0) / 2, 0.0, hx0 + pw / 2, pw), ((hx1 + pw / 2) / 2, 0.0, pw / 2 - hx1, pw),
                              ((hx0 + hx1) / 2, (-pw / 2 + hy0) / 2, hx1 - hx0, hy0 + pw / 2), ((hx0 + hx1) / 2, (hy1 + pw / 2) / 2, hx1 - hx0, pw / 2 - hy1)):
     panel(V3((cx_, cy_, zp)), (sx_, sy_, 0.08), grate, bevel=0.1)
@@ -590,21 +593,29 @@ def mooringmast():
   # its outer edge (knuckles on a short stub above the deck) so it swings up 95 deg and stands clear of the opening
   ov_ = 0.03; lz0, lz1 = zp + 0.04 + 0.005, zp + 0.04 + 0.035; hgy, hgz = hy0 - ov_ - 0.03, lz1 + 0.006
   for q_ in (-1, 1):   # hinge cheeks on the deck either side of each knuckle, outboard of the lid's swing
-    for e_ in (-1, 1): panel(V3(((hx0 + hx1) / 2 + q_ * 0.24 + e_ * 0.05, hgy - 0.02, zp + 0.07)), (0.025, 0.03, 0.06), galv, bevel=0.1)
+    for e_ in (-1, 1): panel(V3(((hx0 + hx1) / 2 + q_ * 0.3 + e_ * 0.05, hgy - 0.02, zp + 0.07)), (0.025, 0.03, 0.06), galv, bevel=0.1)
   n0_ = len(parts)
   panel(V3(((hx0 + hx1) / 2 - 0.005, (hy0 + hy1) / 2, (lz0 + lz1) / 2)), (hx1 - hx0 + 2 * ov_ - 0.01, hy1 - hy0 + 2 * ov_, lz1 - lz0), grate, bevel=0.1)
   for (ax_, ay_), (bx_, by_) in (((hx0 - ov_, hy0 - ov_), (hx1 + ov_ - 0.01, hy0 - ov_)), ((hx1 + ov_ - 0.01, hy0 - ov_), (hx1 + ov_ - 0.01, hy1 + ov_)),
                                  ((hx1 + ov_ - 0.01, hy1 + ov_), (hx0 - ov_, hy1 + ov_)), ((hx0 - ov_, hy1 + ov_), (hx0 - ov_, hy0 - ov_))):
     steel_tube(V3((ax_, ay_, (lz0 + lz1) / 2)), V3((bx_, by_, (lz0 + lz1) / 2)), 0.014, galv, sides=6)
   for q_ in (-1, 1):   # knuckles and the hinge leaves that carry the lid out to them
-    kx_ = (hx0 + hx1) / 2 + q_ * 0.24
+    kx_ = (hx0 + hx1) / 2 + q_ * 0.3
     steel_tube(V3((kx_ - 0.03, hgy, hgz)), V3((kx_ + 0.03, hgy, hgz)), 0.011, galv, sides=8)
     panel(V3((kx_, (hgy + hy0 - ov_) / 2 + 0.004, hgz - 0.008)), (0.055, hy0 - ov_ - hgy + 0.008, 0.006), galv, bevel=0.1)
   steel_tube(V3((hx0 + 0.05, hy1 + ov_ - 0.06, lz1)), V3((hx1 - 0.05, hy1 + ov_ - 0.06, lz1)), 0.01, paint, sides=6)   # lifting bar, painted
   mover('head_hatch', n0_, kind='door', pivot=(0.0, hgy, hgz), axis=(1, 0, 0), open_deg=95.0)
   feat('head_hatch', 'openable', V3(((hx0 + hx1) / 2, (hy0 + hy1) / 2, lz1)), hinge=[1, 0, 0], does='hatch the caged ladder comes up through; lifts on its outer hinge and stays up')
-  for q_ in (-1, 1): steel_tube(V3((hx1 + 0.07, ly0 + q_ * 0.22, zp + 0.04)), V3((hx1 + 0.07, ly0 + q_ * 0.22, zp + 1.1)), 0.022, paint, sides=8)   # grab posts
-  steel_tube(V3((hx1 + 0.07, ly0 - 0.22, zp + 1.1)), V3((hx1 + 0.07, ly0 + 0.22, zp + 1.1)), 0.022, paint, sides=8)
+  for q_ in (-1, 1):   # grab posts either side of the step-off, each topped with a gooseneck to hold (no bar to duck under)
+    gp_ = V3((hx1 + 0.07, ly0 + q_ * 0.32, zp + 0.04))
+    steel_tube(gp_, gp_ + V3((0, 0, 1.06)), 0.022, paint, sides=8); steel_tube(gp_ + V3((0, 0, 1.06)), gp_ + V3((0, q_ * 0.12, 1.06)), 0.022, paint, sides=8)
+    steel_tube(gp_ + V3((0, q_ * 0.12, 1.06)), gp_ + V3((0, q_ * 0.12, 0.86)), 0.022, paint, sides=8)
+  # guard rail round the two open sides of the hatchway (behind the climber and towards the turntable), so nobody walks
+  # into it while the lid is up; the lid itself guards the hinge side when open, and the step-off is between the posts
+  gr_ = [V3((-0.27, hy1 + 0.08, zp + 0.04)), V3((hx0 - 0.09, hy1 + 0.08, zp + 0.04)), V3((hx0 - 0.09, hy0 - 0.06, zp + 0.04))]
+  for c_ in gr_: steel_tube(c_, c_ + V3((0, 0, 1.1)), 0.022, galv, sides=8)
+  for q_ in range(2):
+    for zz, rr in ((1.1, 0.024), (0.55, 0.018)): steel_tube(gr_[q_] + V3((0, 0, zz)), gr_[q_ + 1] + V3((0, 0, zz)), rr, paint if zz > 1 else galv, sides=10)
   USE.append(('climb_out', (hx0 + hx1) / 2, (hy0 + hy1) / 2, zp + 0.04))
   for i in range(4):
     (ax, ay), (bx, by) = C[i], C[(i + 1) % 4]; pa, pb = V3((ax * pw / 2, ay * pw / 2, zp)), V3((bx * pw / 2, by * pw / 2, zp))
@@ -621,7 +632,7 @@ def mooringmast():
   w0 = V3((-0.9, 0.7, zp + 0.04)); panel(w0 + V3((0, 0, 0.25)), (0.7, 0.5, 0.5), paint, bevel=0.1)   # winch for the nose line
   revolve(w0 + V3((0, 0, 0.55)), [(0.0, -0.18), (0.22, -0.18), (0.22, 0.18), (0.0, 0.18)], galv, n=24, name='winch_drum')
   feat('winch', 'control', w0 + V3((0.12, 0, 0.55)), reach_from='operate', tags=['winch'], does='hauls the nose line in to bring the hull down to the cup')
-  USE.append(('operate', w0.x + 0.6, w0.y - 0.3, zp + 0.04))
+  USE.append(('operate', w0.x - 0.1, w0.y - 0.55, zp + 0.04))   # walk test 12 Dec: was inside the turntable drum
   lt = V3((0, 0, zp + 2.35)); steel_tube(V3((0, 0, zp + 2.07)), lt, 0.03, galv, sides=8)   # red obstruction light on top
   revolve(lt, [(0.0, 0.0), (0.09, 0.0), (0.09, 0.12), (0.05, 0.18), (0.0, 0.19)], lens, n=24, name='obstruction_light')
   feat('obstruction_light', 'light', lt + V3((0, 0, 0.1)), dir=V3((0, 0, 1)), colour=[1.0, 0.1, 0.05], lumens=400, source='led', tags=['light'], does='steady red light so fliers see the mast at night')
@@ -731,7 +742,10 @@ def skydock():
   panel(V3((0, ye + 0.75, zp + 0.003)), (Lp - 0.2, 0.6, 0.012), tact, bevel=0.2)   # tactile warning strip behind the screen line
   # screen-door line 0.35 m in from the edge: fixed glass panes, two door pairs at the cabin's door positions
   ys = ye + 0.35; hdr = zp + 2.2; doors = F.get('doors_x', [-2.6, 2.6]); dw = F.get('door_w', 1.7)
-  xs = [-Lp / 2 + 0.1] + [e for d in doors for e in (d - dw / 2 - 0.08, d + dw / 2 + 0.08)] + [Lp / 2 - 0.1]
+  # walk test 12 Dec: the line stopped 10 cm short of each platform end, so a person could walk round its end onto the
+  # 35 cm strip at the dock edge with the doors shut. It now runs to end posts flush with the platform ends.
+  xs = [-Lp / 2 + 0.08] + [e for d in doors for e in (d - dw / 2 - 0.08, d + dw / 2 + 0.08)] + [Lp / 2 - 0.08]
+  for e_ in (-1, 1): panel(V3((e_ * (Lp / 2 - 0.04), ys, (zp + hdr) / 2)), (0.08, 0.12, hdr - zp), steel, bevel=0.15)   # end posts
   for i in range(0, len(xs), 2):
     x0, x1 = xs[i], xs[i + 1]; n_ = max(1, int((x1 - x0) / 1.4 + 0.5))
     for k in range(n_):
@@ -739,7 +753,7 @@ def skydock():
       sheet_grid([[V3((a_, ys, zp + 0.05)), V3((a_, ys, hdr - 0.02))], [V3((b_, ys, zp + 0.05)), V3((b_, ys, hdr - 0.02))]], gl, 0.02, 'screen_pane')
   # door leaves stowed open behind the fixed panes, posts either side, a light over each door. Door tests 12 Dec: the
   # leaves were loose glass sheets 5 cm under the header with nothing to hang from and a 2 cm slot between them. Now
-  # each is a frameless glass leaf on a stainless top bar that hangs from a rail under the header by two rollers (1 mm
+  # each is a frameless glass leaf on a stainless top bar that hangs from a rail under the header by two rollers (3 mm
   # off it) on plates on the platform side; rail brackets drop from the header on the track side; the pair meets seal to
   # seal (6 mm), laps the posts and stops on a rubber end stop when stowed.
   yl = ys + 0.09; zlt = hdr - 0.1; zrl = zlt + 0.03; rr_ = 0.012; rq_ = 0.02   # leaf plane, leaf top, rail centre, radii
@@ -753,7 +767,7 @@ def skydock():
       panel(V3(((lx(e0_) + lx(e1_)) / 2, yl, zlt - 0.03)), (e1_ - e0_, 0.024, 0.06), steel, bevel=0.2)   # top bar
       panel(V3((lx(e0_ + 0.006), yl, (zp + 0.06 + zlt) / 2)), (0.012, 0.026, zlt - zp - 0.06), steel, bevel=0.3)   # seal edge
       for hx_ in (0.15, e1_ - 0.15):
-        hc_ = V3((lx(hx_), yl, 0)); zq_ = zrl + rr_ + rq_ + 0.001
+        hc_ = V3((lx(hx_), yl, 0)); zq_ = zrl + rr_ + rq_ + 0.003
         panel(hc_ + V3((0, 0.025, zlt + 0.04)), (0.04, 0.01, 0.1), steel, bevel=0.2)   # hanger plate (platform side)
         bar(hc_ + V3((0, -0.007, zq_)), hc_ + V3((0, 0.007, zq_)), rq_, steel, sides=16)   # roller
         bar(hc_ + V3((0, 0, zq_)), hc_ + V3((0, 0.025, zq_)), 0.005, steel, sides=8)       # axle
@@ -768,7 +782,7 @@ def skydock():
     feat('door_light_%d' % doors.index(d), 'light', V3((d, ys + 0.09, hdr + 0.1)), dir=V3((0, 1, -0.3)), colour=[0.4, 1.0, 0.5], lumens=120, source='led', tags=['light'], does='green when the cabin is coupled and the doors may open')
     feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.09, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))
-  panel(V3((0, ys, hdr + 0.14)), (Lp - 0.2, 0.16, 0.28), paint, bevel=0.1)   # header
+  panel(V3((0, ys, hdr + 0.14)), (Lp, 0.16, 0.28), paint, bevel=0.1)   # header, end to end
   # canopy: steel columns at the back, cantilevered glass roof over the platform
   zc = zp + F.get('canopy_h', 3.1); yb = Wp / 2 - 0.4
   for k in range(4):
