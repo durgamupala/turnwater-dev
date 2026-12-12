@@ -496,3 +496,21 @@ class CometGateFaults(unittest.TestCase):
   def test_coma_too_big(self): self.assertEqual(self._g(coma_half_km=3e5)['coma']['verdict'], 'FAIL')
   def test_ion_off_wind(self): self.assertEqual(self._g(ion_angle_deg=15.0)['ion']['verdict'], 'FAIL')
   def test_dust_straight(self): self.assertEqual(self._g(dust_y_far=3e6)['dust']['verdict'], 'FAIL')
+
+
+class SystemGateFaults(unittest.TestCase):
+  """Star system gates (system_gates.py) must fail on broken layouts, not only pass the clean one."""
+  def _r(self, edit=None, bodies_edit=None):
+    import copy, system as SY, system_gates as YG
+    S = copy.deepcopy(SY.load('system.json')); B = copy.deepcopy(SY.load('bodies.json')['bodies'])
+    if edit: edit(S)
+    if bodies_edit: bodies_edit(B)
+    return YG.run(SY.derive(S, B), S)
+  def _p(self, S, pid): return next(p for p in S['planets'] if p['id'] == pid)
+  def test_clean(self): self.assertTrue(all(v['ok'] for v in self._r().values()))
+  def test_giants_crowded(self): self.assertFalse(self._r(lambda S: self._p(S, 'giant_ringed').update(a_au=7.0))['hill']['ok'])
+  def test_giant_too_warm(self): self.assertFalse(self._r(lambda S: self._p(S, 'giant_warm').update(a_au=2.2))['giants_cold']['ok'])
+  def test_moon_period_off(self): self.assertFalse(self._r(bodies_edit=lambda B: B['warm_giant_ice_moon'].update(period_days=3.4))['moons']['ok'])
+  def test_moon_inside_roche(self): self.assertFalse(self._r(bodies_edit=lambda B: B['warm_giant_fire_moon'].update(orbit_km=90000, period_days=0.62))['moons']['ok'])
+  def test_belt_without_gaps(self): self.assertFalse(self._r(lambda S: S['belt'].update(gap_half_width_au=0.0))['belt']['ok'])
+  def test_belt_into_ember(self): self.assertFalse(self._r(lambda S: S['belt'].update(inner_au=1.5))['belt']['ok'])
