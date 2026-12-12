@@ -1,0 +1,14 @@
+{
+ "_why": "items whose real stuff is white/pale (salt, lime, limestone, bone, white paint): glb_audit skips the albedo-too-pale rule for them. Owner thread confirms each entry.",
+ "ids": {
+  "era7_lightjet": "white jet paint (build)",
+  "v2_dry_plain_lema": "rock salt (build)",
+  "v2_salt_shore_paka": "salt (build)",
+  "v2_reed_mere_hukuze": "limestone body (build)",
+  "v2_rocky_hill_mazobi": "limestone (build, probable)",
+  "v2_salt_shore_bonofe": "lime mortar (build, probable)",
+  "v3_dry_plain_nimi": "bone-heavy (build, probable)",
+  "v2_dry_plain_mevube": "bone-heavy (build, probable)",
+  "v2_salt_shore_derure": "bone-heavy (build, probable)"
+ }
+}
