@@ -259,6 +259,14 @@ if True:
   for r in fr_[::2]:
     nn = sd(r)[2]; d = unit(np.cross(nn, [1.0, 0, 0]) * np.sign(rng.random() - 0.5) * 0.3 + np.array([0, 0.3, 0.9]) + (r - C) * 0); g = np.array([clear(r + d * 0.012 * t, 0.002 + 0.002 * t) for t in np.linspace(0, 1, 3)])
     hair.strip(g, 0.006, (0.865, 0.925), lambda t: 0.9, 'card')
+  # hairline veil (12 Dec): fine short strands lying back along the scalp from just in front of every front root, so the
+  # square ends of the big cards are hidden under a soft edge (close-ups showed a stepped hairline)
+  HV = np.random.default_rng(23); fr2 = roots[np.argsort(roots[:, 1])[:min(len(roots), 140)]]
+  for r in fr2:
+    nn = sd(r)[2]; back = unit(T - r); back = unit(back - nn * back.dot(nn)); st = r - back * (0.003 + 0.004 * HV.random()) + nn * 0.0008
+    g = [st]
+    for k in range(1, 5): g.append(clear(g[-1] + unit(back + nn * 0.08 + np.cross(nn, back) * HV.normal(0, 0.15)) * (0.006 + 0.003 * HV.random()), 0.0012 + 0.0006 * k))
+    hair.strip(np.array(g), [0.004, 0.006, 0.007, 0.007, 0.006], (0.865, 0.925), lambda t: 0.85 + 0.1 * t, 'card')
 # ---- beard (Walker): short cards + shadow tint, from eye landmarks; moustache off the lips
 if BEARD > 0 and EYE is not None:
   # landmarks from the face profile (x ~ 0): nose tip = most forward point under the eyes, subnasale = the dip under it,
