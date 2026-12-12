@@ -1016,6 +1016,26 @@
      "reverse_of": "stow"
     }
    ]
+  },
+  "line_shaft": {
+   "clips": [
+    {
+     "name": "run",
+     "loop": true,
+     "keys": {
+      "motor": [
+       [
+        0,
+        0
+       ],
+       [
+        9.0,
+        3240
+       ]
+      ]
+     }
+    }
+   ]
   }
  }
 }

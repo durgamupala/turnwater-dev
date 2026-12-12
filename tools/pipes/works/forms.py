@@ -2573,6 +2573,97 @@ def dish_antenna():
   print('WORKS_DISH %.0f m f/D %.2f, elevation axis %.1f m, rest elevation %.0f deg' % (Dd, fl / Dd, ze, F['el_rest_deg']))
 
 
+# era V workshop line shaft (original layout): an electric motor on the floor drives, by a flat leather belt, a line
+# shaft hung from a steel beam on two cast-iron columns; pulleys on the shaft belt down to a lathe (stepped cone
+# pulley between its headstock standards, chuck, work, tailstock) and a double-ended grinding stand. Each belt is two
+# straight strands tangent to its pulleys; each pulley turns as fast as the belt allows (rig couple 'belt').
+_mat('shop_iron', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.05, 0.06, 0.055), contrast=0.4, rough=0.5)   # machinery paint, dark green-black
+_mat('shop_steel', None, 'metal_plate', 6.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35)
+_mat('belt_leather', None, 'brown_mud_02', 3.0, target=(0.12, 0.065, 0.035), contrast=0.4, rough=0.6)
+_mat('grind_stone', None, 'rock_boulder_dry', 4.0, target=(0.3, 0.28, 0.25), contrast=0.5)
+_mat('pulley_iron', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.05, 0.06, 0.055), contrast=0.4, rough=0.5)   # rim + arms + hub of a cast pulley built as a solid drum: RHO = its metal share (~1/7)
+_mat('shop_hollow', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.05, 0.06, 0.055), contrast=0.4, rough=0.5)   # cored castings built solid: RHO = their metal share
+
+def _ring_x(c, loop, mat, seg=40):
+  """a solid of revolution about the x axis through c from a closed (r, x-offset) loop (stepped cone pulleys)"""
+  o = ring_lathe([(r_, z_) for r_, z_ in loop], mat, seg=seg); o.matrix_world = Matrix.Translation(V3(c)) @ Matrix.Rotation(math.pi / 2, 4, 'Y'); return o
+
+def _belt(xp, c1, r1, c2, r2, w, t=0.008):
+  """an open flat belt in the plane x = xp between pulley circles c1 (y, z) r1 and c2 r2: its two straight strands"""
+  c1, c2 = mathutils.Vector(c1), mathutils.Vector(c2); d = c2 - c1; L = d.length; u = d / L; n = mathutils.Vector((-u.y, u.x)); k = (r1 - r2) / L
+  for sg in (-1, 1):
+    nv = u * k + n * sg * math.sqrt(max(0.0, 1 - k * k)); off = nv * (t / 2 + 0.002)
+    a, b = c1 + nv * r1 + off, c2 + nv * r2 + off
+    slab(V3((xp, a.x, a.y)), V3((xp, b.x, b.y)), w, t, (0, nv.x, nv.y), 'belt_leather')
+  return math.pi - 2 * math.asin(min(1.0, abs(r2 - r1) / L)), L   # wrap on the smaller pulley, centre distance
+
+def line_shaft():
+  zs, rs = F['shaft_z'], F['shaft_d'] / 2; hx = F['hanger_x']; x0s, x1s = F['shaft_x']
+  # columns and beam
+  for xc in (0.2, 5.8):
+    lathe([(0.001, 0.0), (0.2, 0.0), (0.2, 0.05), (0.11, 0.09), (0.09, 0.3), (0.09, 3.45), (0.15, 3.55), (0.15, 3.6), (0.001, 3.6)], 'shop_hollow', seg=24, c=(xc, 0.0))   # hollow cast column
+  prism_yz([(p_[0], 3.753 + p_[1]) for p_ in _hsec(0.15, 0.3, 0.014, 0.009)], 0.05, 5.95, 'shop_iron')
+  # hangers: plate down from the beam to a bored bearing box
+  for xh in hx:
+    slab(V3((xh, 0, zs + 0.103)), V3((xh, 0, 3.6)), 0.12, 0.03, (1, 0, 0), 'shop_iron')
+    bore(panel(V3((xh, 0, zs)), (0.16, 0.22, 0.2), 'shop_iron', bevel=0.05), (xh - 0.1, 0, zs), (xh + 0.1, 0, zs), rs + 0.005)
+  # line shaft and its pulleys
+  annulus(((x0s + x1s) / 2, 0, zs), 0.004, rs, x1s - x0s, 'shop_steel', seg=20, axis='x')
+  PL = F['pulleys']   # name: [x, r, w]
+  for nm, (xp, rp, wp) in PL.items(): annulus((xp, 0, zs), rs + 0.002, rp, wp, 'pulley_iron', seg=48, axis='x')
+  regs = [cyl_r((x0s - 0.01, 0, zs), (x1s + 0.01, 0, zs), rs + 0.002)] + [cyl_r((xp - wp / 2 - 0.001, 0, zs), (xp + wp / 2 + 0.001, 0, zs), rp + 0.003) for (xp, rp, wp) in PL.values()]
+  # motor on the floor, its pulley in line with the drive pulley
+  ym, zm, rm = F['motor_y'], 0.4, F['motor_r']; xd = PL['drive'][0]
+  annulus((xd - 0.36, ym, zm), 0.004, 0.26, 0.5, 'shop_hollow', seg=32, axis='x')   # frame (stator, windings inside: RHO ~1/5 of iron)
+  for sy in (-1, 1): panel(V3((xd - 0.36, ym + sy * 0.15, 0.065)), (0.5, 0.08, 0.13), 'shop_iron', bevel=0.05)   # feet
+  annulus((xd - 0.0635, ym, zm), 0.004, 0.025, 0.087, 'shop_steel', seg=16, axis='x')   # rotor shaft end
+  annulus((xd, ym, zm), 0.027, rm, 0.12, 'pulley_iron', seg=32, axis='x')
+  mover('motor', 'rotate', (1, 0, 0), V3((xd, ym, zm)), [cyl_r((xd - 0.108, ym, zm), (xd + 0.061, ym, zm), rm + 0.003)], 'start', reach_from='start', journal_r=0.025)
+  th_m, C_m = _belt(xd, (ym, zm), rm, (0.0, zs), PL['drive'][1], PL['drive'][2] - 0.02)
+  mover('line_shaft', 'rotate', (1, 0, 0), V3((x0s, 0, zs)), regs, 'start', reach_from='start', journal_r=rs + 0.005,
+        couple={'to': 'motor', 'kind': 'belt', 'ratio': rm / PL['drive'][1], 'r_from': rm, 'r_to': PL['drive'][1]})
+  # lathe: legs, bed, two bored headstock standards with the stepped cone pulley between, chuck and work, tailstock
+  yl, zc = F['lathe_y'], F['lathe_z']; xl = PL['lathe'][0]; steps = F['cone_r']; cw = F['cone_w']; xc0 = xl - cw / 2 - cw * (len(steps) - 1)
+  for xg in (xc0 - 0.35, xc0 + 1.55): panel(V3((xg, yl, 0.4485)), (0.12, 0.42, 0.897), 'shop_hollow', bevel=0.05)
+  for sy in (-1, 1): slab(V3((xc0 - 0.45, yl + sy * 0.11, 0.93)), V3((xc0 + 1.65, yl + sy * 0.11, 0.93)), 0.07, 0.06, (0, 0, 1), 'shop_iron')
+  for xs_ in (xc0 - 0.08, xc0 + cw * len(steps) + 0.08):
+    bore(panel(V3((xs_, yl, (0.963 + zc + 0.12) / 2)), (0.04, 0.3, zc + 0.12 - 0.963), 'shop_iron', bevel=0.05), (xs_ - 0.03, yl, zc), (xs_ + 0.03, yl, zc), 0.033)
+  loop = [(0.033, 0.0)] + sum(([(r_, cw * i), (r_, cw * (i + 1))] for i, r_ in enumerate(steps)), []) + [(0.033, cw * len(steps))]
+  _ring_x((xc0, yl, zc), loop[::-1], 'shop_iron')
+  xsp1 = xc0 + cw * len(steps) + 0.3; annulus(((xc0 - 0.13 + xsp1) / 2, yl, zc), 0.004, 0.03, xsp1 - (xc0 - 0.13), 'shop_steel', seg=16, axis='x')   # spindle
+  annulus((xsp1 + 0.035, yl, zc), 0.032, 0.1, 0.07, 'shop_steel', seg=32, axis='x')   # chuck
+  xw1 = xsp1 + 0.72; annulus(((xsp1 + 0.07 + xw1) / 2, yl, zc), 0.004, F['work_d'] / 2, xw1 - xsp1 - 0.07, 'shop_steel', seg=24, axis='x')   # the work
+  panel(V3((xw1 + 0.003 + 0.16, yl, (0.963 + zc + 0.07) / 2)), (0.32, 0.22, zc + 0.07 - 0.963), 'shop_hollow', bevel=0.05)   # tailstock
+  panel(V3((xsp1 + 0.35, yl - 0.02, 0.963 + 0.06)), (0.24, 0.36, 0.12), 'shop_iron', bevel=0.05)   # carriage
+  annulus((xsp1 + 0.35, yl - 0.2 - 0.003 - 0.01, 1.02), 0.005, 0.07, 0.02, 'shop_steel', seg=20, axis='y')   # carriage handwheel
+  feat('lathe', 'control', V3((xsp1 + 0.35, yl - 0.22, 1.02)), reach_from='turn', tags=['lathe'], does='turn metal: wind the carriage along the work')
+  rc = steps[-1]; xcb = xc0 + cw * (len(steps) - 0.5)
+  _belt(xl, (0.0, zs), PL['lathe'][1], (yl, zc), rc, PL['lathe'][2] - 0.02)
+  mover('lathe_spindle', 'rotate', (1, 0, 0), V3((xc0, yl, zc)), [cyl_r((xc0 - 0.131, yl, zc), (xc0 - 0.111, yl, zc), 0.031), cyl_r((xc0 - 0.049, yl, zc), (xc0 + cw * len(steps) + 0.049, yl, zc), rc + 0.003),
+        cyl_r((xc0 + cw * len(steps) + 0.111, yl, zc), (xsp1 - 0.0005, yl, zc), 0.031), cyl_r((xsp1 - 0.0005, yl, zc), (xsp1 + 0.071, yl, zc), 0.103),
+        cyl_r((xsp1 + 0.071, yl, zc), (xw1 + 0.001, yl, zc), F['work_d'] / 2 + 0.003)], 'turn', reach_from='turn', journal_r=0.033,
+        couple={'to': 'line_shaft', 'kind': 'belt', 'ratio': PL['lathe'][1] / rc, 'r_from': PL['lathe'][1], 'r_to': rc})
+  # grinding stand: pedestal, two bored bearing blocks, the pulley between, a wheel at each end
+  xg, yg, zg, rg, rw = PL['grinder'][0], F['grinder_y'], F['grinder_z'], F['grinder_pulley_r'], F['wheel_r']
+  lathe([(0.001, 0.0), (0.22, 0.0), (0.22, 0.05), (0.08, 0.12), (0.07, zg - 0.22), (0.001, zg - 0.22)], 'shop_hollow', seg=24, c=(xg, yg))
+  panel(V3((xg, yg, zg - 0.202)), (0.44, 0.16, 0.03), 'shop_iron', bevel=0.05)
+  for xb in (xg - 0.12, xg + 0.12): bore(panel(V3((xb, yg, (zg - 0.184 + zg + 0.06) / 2)), (0.06, 0.12, zg + 0.06 - (zg - 0.184)), 'shop_iron', bevel=0.05), (xb - 0.04, yg, zg), (xb + 0.04, yg, zg), 0.022)
+  annulus((xg, yg, zg), 0.004, 0.019, 0.62, 'shop_steel', seg=16, axis='x')
+  annulus((xg, yg, zg), 0.021, rg, 0.06, 'pulley_iron', seg=24, axis='x')
+  for sx in (-1, 1): annulus((xg + sx * 0.26, yg, zg), 0.021, rw, 0.04, 'grind_stone', seg=40, axis='x')
+  for sx in (-1, 1): slab(V3((xg + sx * 0.26, yg - rw - 0.06, zg - 0.12)), V3((xg + sx * 0.26, yg - rw - 0.06, zg - 0.01)), 0.06, 0.012, (0, 1, 0), 'shop_iron')   # tool rests
+  feat('grinder', 'control', V3((xg + 0.26, yg - rw - 0.06, zg - 0.01)), reach_from='grind', tags=['grinder'], does='grind and sharpen tools on the wheels')
+  _belt(xg, (0.0, zs), PL['grinder'][1], (yg, zg), rg, PL['grinder'][2] - 0.02)
+  mover('grinder', 'rotate', (1, 0, 0), V3((xg, yg, zg)), [cyl_r((xg - 0.311, yg, zg), (xg - 0.161, yg, zg), rw + 0.003), cyl_r((xg - 0.079, yg, zg), (xg + 0.079, yg, zg), rg + 0.003),
+        cyl_r((xg + 0.161, yg, zg), (xg + 0.311, yg, zg), rw + 0.003)], 'grind', reach_from='grind', journal_r=0.022,
+        couple={'to': 'line_shaft', 'kind': 'belt', 'ratio': PL['grinder'][1] / rg, 'r_from': PL['grinder'][1], 'r_to': rg})
+  # switch on the near column
+  panel(V3((0.2, -0.09 - 0.003 - 0.06, 1.4)), (0.18, 0.12, 0.26), 'shop_iron', bevel=0.05)
+  feat('switch', 'control', V3((0.2, -0.22, 1.4)), reach_from='start', tags=['switch'], does='start and stop the motor, and with it the whole line')
+  USE.append(('start', 0.5, -0.8, 0.0)); USE.append(('turn', xsp1 + 0.35, yl - 0.6, 0.0)); USE.append(('grind', xg + 0.26, yg - 0.5, 0.0))
+  print('WORKS_LINESHAFT shaft %.0f mm at %.2f m, motor belt wrap %.0f deg over %.2f m' % (F['shaft_d'] * 1000, zs, math.degrees(th_m), C_m))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2848,13 +2939,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

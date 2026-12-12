@@ -572,5 +572,26 @@
   "concrete_ft_pa": 1500000.0,
   "concrete_note": "ESTIMATE: plain concrete flexural tension ~1.5-3 MPa (pedestals are reinforced; this is the uncracked check)",
   "boltzmann": 1.380649e-23
+ },
+ "line_shaft": {
+  "belt_mu": 0.3,
+  "belt_mu_note": "leather on cast iron ~0.3 (Marks' handbook, belting)",
+  "belt_sigma_pa": 2000000.0,
+  "belt_sigma_note": "ESTIMATE: working tension of single-ply oak-tanned leather belting ~2 MPa (~300 psi) of section",
+  "belt_t": 0.006,
+  "shaft_tau_pa": 28000000.0,
+  "shaft_note": "line shafting with keyways: allowable shear ~28 MPa (4000 psi, Marks)",
+  "twist_deg_m": 0.26,
+  "twist_note": "line shafts twist <= 0.08 deg per foot (Marks)",
+  "defl_per_m": 0.00083,
+  "defl_note": "line-shaft sag <= 0.01 in per foot between hangers (Marks)",
+  "cut_min_m_min": 20,
+  "cut_max_m_min": 45,
+  "cut_note": "ESTIMATE: high-speed steel tools turning mild steel ~25-40 m/min (Taylor's era)",
+  "wheel_min_ms": 15,
+  "wheel_max_ms": 30,
+  "wheel_note": "vitrified grinding wheels run ~25 m/s; above ~33 m/s they can burst (ESTIMATE floor: below 15 m/s they glaze and cut slowly)",
+  "losses": 0.1,
+  "losses_note": "ESTIMATE: bearings and belt slip take ~10% of a line's power"
  }
 }

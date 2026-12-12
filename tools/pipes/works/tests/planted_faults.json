@@ -724,5 +724,41 @@
   "footing_half",
   0.3,
   "ground gives"
+ ],
+ [
+  "era5_line_shaft",
+  "shaft_d",
+  0.3,
+  "twists too far"
+ ],
+ [
+  "era5_line_shaft",
+  "span_m",
+  3.0,
+  "sags"
+ ],
+ [
+  "era5_line_shaft",
+  "w_lathe",
+  0.3,
+  "lathe belt slips"
+ ],
+ [
+  "era5_line_shaft",
+  "w_drive",
+  0.3,
+  "motor belt slips"
+ ],
+ [
+  "era5_line_shaft",
+  "r_cone",
+  0.3,
+  "wrong cone step"
+ ],
+ [
+  "era5_line_shaft",
+  "r_grinder",
+  0.3,
+  "can burst"
  ]
 ]

@@ -2373,6 +2373,19 @@
     "controls"
    ],
    "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
+  },
+  "line_shaft": {
+   "uses": [
+    "start",
+    "turn",
+    "grind"
+   ],
+   "features": [
+    "switch",
+    "lathe",
+    "grinder"
+   ],
+   "note": "works: start the motor and the whole line turns; turn metal on the lathe, sharpen tools on the grinder"
   }
  },
  "brands": [

@@ -159,6 +159,12 @@ for m in order:
   elif cp['kind'] == 'rocker':   # a beam rocked by a crank through a rigid coupler (four-bar crank-rocker)
     gate('rocker', abs(abs(RM.dot(RM.unit(tuple(mm['axis_gltf'])), RM.unit(tuple(dm['axis_gltf'])))) - 1) < 1e-3, '%s: rocker and crank axes not parallel' % m)
     report['couplings'].append({'part': m, 'from': d, 'kind': 'rocker', 'pin_gltf': cp['pin_at'], 'at_gltf': cp['at']})
+  elif cp['kind'] == 'belt':   # a flat belt between two pulleys: speed ratio = driver pulley r / follower pulley r; open belt turns both the same way, crossed opposite
+    gate('belt', abs(abs(RM.dot(RM.unit(tuple(mm['axis_gltf'])), RM.unit(tuple(dm['axis_gltf'])))) - 1) < 1e-3, '%s: belt pulleys not on parallel shafts' % m)
+    gate('belt', abs(cp['ratio'] - cp['r_from'] / cp['r_to']) <= 0.01 * cp['ratio'], '%s: belt ratio %.3f but pulleys %.3f / %.3f m' % (m, cp['ratio'], cp['r_from'], cp['r_to']))
+    sense[m] = (1 if RM.dot(tuple(mm['axis_gltf']), tuple(dm['axis_gltf'])) > 0 else -1) * (-1 if cp.get('crossed') else 1)
+    if MUT == 'belt_crossed': sense[m] = -sense[m]
+    report['couplings'].append({'part': m, 'from': d, 'kind': 'belt', 'ratio': round(cp['ratio'], 4), 'sense': sense[m]})
   elif cp['kind'] == 'cord':   # a spindle turned by a thong wrapped on it: its rim moves with the driver
     sv = RM.surface_velocity(tuple(mm['axis_gltf']), tuple(mm['pivot_gltf']), tuple(cp['at'])); sense[m] = 1 if RM.dot(sv, tuple(RM.unit(dm['axis_gltf']))) > 0 else -1
     report['couplings'].append({'part': m, 'from': d, 'kind': 'cord', 'r': cp['r'], 'sense': sense[m]})
@@ -205,6 +211,7 @@ def resolve(qd):
       sg_ = 1.0 if RM.dot(tuple(MV[m]['axis_gltf']), tuple(dm['axis_gltf'])) > 0 else -1.0
       q[m] = sg_ * math.degrees(RM.rocker(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['pin_at']), tuple(MV[m]['pivot_gltf']), tuple(cp['at']), th + (math.pi / 2 if MUT == 'crank_phase' else 0.0)))
     elif cp['kind'] == 'lever': q[m] = RM.lever(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['at']), tuple(MV[m]['axis_gltf']), th)[0]
+    elif cp['kind'] == 'belt': q[m] = sense[m] * cp['ratio'] * q.get(d, 0.0)
     elif cp['kind'] == 'cord': q[m] = math.degrees(sense[m] * q.get(d, 0.0) / cp['r']) * (0.6 if MUT == 'cord_slip' else 1.0)
     elif cp['kind'] == 'twist': q[m] = twist_drop(m, th)
   if MUT == 'flywheel_still':   # the flywheel loose on its spindle: it stays where it is while the spindle turns

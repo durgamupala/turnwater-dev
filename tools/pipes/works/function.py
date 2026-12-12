@@ -1170,7 +1170,42 @@ def dish_antenna(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna}
+def line_shaft(m, spec):
+  """m: motor/drive/lathe/cone/grinder pulley radii and wheel radius, the three belts' centre distances and widths,
+  shaft_d, span_m (longest between hangers), heavy_kg (the heaviest pulley). Speeds down the line from the motor
+  through each open belt (speed ratio = pulley radii); the lathe's cutting speed on its work and the grinding wheels'
+  rim speed; each belt carries its machine's power without passing its working tension (capstan T1/T2 = e^(mu theta)
+  on the smaller pulley's wrap); the motor carries both machines plus the line's losses; the shaft carries the
+  torque within its allowed shear and twist and does not sag between hangers."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['line_shaft']; E = P.prop('steel', 'youngs_modulus'); G = E / 2.6
+  n_m = spec['motor_rpm']; n_s = n_m * m['r_motor'] / m['r_drive']; n_l = n_s * m['r_lathe_p'] / m['r_cone']; n_g = n_s * m['r_grind_p'] / m['r_grinder']
+  vcut = math.pi * spec['work_d'] * n_l; vw = 2 * math.pi * m['wheel_r'] * n_g / 60
+  Pl, Pg = spec['lathe_kw'] * 1000, spec['grinder_kw'] * 1000; Pline = (Pl + Pg) / (1 - K_['losses'])
+  def belt(Pw, r1, r2, C, w, n1):
+    th = math.pi - 2 * math.asin(min(1.0, abs(r2 - r1) / C)); e = math.exp(K_['belt_mu'] * th); v = 2 * math.pi * r1 * n1 / 60
+    T1 = Pw / v * e / (e - 1); return T1, K_['belt_sigma_pa'] * w * K_['belt_t'], math.degrees(th), v
+  bm = belt(Pline, m['r_motor'], m['r_drive'], m['C_motor'], m['w_drive'], n_m); bl = belt(Pl, m['r_lathe_p'], m['r_cone'], m['C_lathe'], m['w_lathe'], n_s)
+  bg = belt(Pg, m['r_grind_p'], m['r_grinder'], m['C_grinder'], m['w_grinder'], n_s)
+  d = m['shaft_d']; T = Pline / (2 * math.pi * n_s / 60); tau = 16 * T / (math.pi * d ** 3); J = math.pi * d ** 4 / 32; tw = math.degrees(T / (G * J))
+  I = math.pi * d ** 4 / 64; L = m['span_m']; w = P.prop('steel', 'density') * math.pi * d * d / 4 * g
+  sag = 5 * w * L ** 4 / (384 * E * I) + m['heavy_kg'] * g * L ** 3 / (48 * E * I)
+  f = {'how': 'drives a workshop', 'engine': 'physics.g0, prop(steel E, density); belt capstan, shaft torsion/twist/sag (Marks), cutting and wheel speeds',
+       'shaft_rpm': round(n_s), 'lathe_rpm': round(n_l), 'grinder_rpm': round(n_g), 'cut_m_min': round(vcut, 1), 'wheel_ms': round(vw, 1), 'line_kw': round(Pline / 1000, 2),
+       'motor_belt_n': [round(bm[0]), round(bm[1])], 'lathe_belt_n': [round(bl[0]), round(bl[1])], 'grinder_belt_n': [round(bg[0]), round(bg[1])], 'wraps_deg': [round(bm[2]), round(bl[2]), round(bg[2])],
+       'shaft_mpa': round(tau / 1e6, 1), 'twist_deg_m': round(tw, 3), 'sag_mm': round(sag * 1000, 2)}
+  iss = []
+  if not K_['cut_min_m_min'] <= vcut <= K_['cut_max_m_min']: iss.append('the lathe cuts at %.0f m/min (sensible %.0f-%.0f): wrong cone step' % (vcut, K_['cut_min_m_min'], K_['cut_max_m_min']))
+  if vw > K_['wheel_max_ms']: iss.append('the grinding wheels run at %.0f m/s: they can burst' % vw)
+  if vw < K_['wheel_min_ms']: iss.append('the grinding wheels run at %.0f m/s: too slow to cut' % vw)
+  for nm, b in (('motor', bm), ('lathe', bl), ('grinder', bg)):
+    if b[0] > b[1]: iss.append('the %s belt slips or tears: needs %.0f N tight side (allows %.0f)' % (nm, b[0], b[1]))
+  if Pline > spec['motor_kw'] * 1000: iss.append('the motor is too small: the line takes %.1f kW (motor %.1f)' % (Pline / 1000, spec['motor_kw']))
+  if tau > K_['shaft_tau_pa'] or tw > K_['twist_deg_m']: iss.append('the line shaft twists too far: %.0f MPa, %.2f deg/m' % (tau / 1e6, tw))
+  if sag > K_['defl_per_m'] * L: iss.append('the shaft sags %.1f mm between hangers (allowed %.1f)' % (sag * 1000, K_['defl_per_m'] * L * 1000))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

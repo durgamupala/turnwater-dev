@@ -1,0 +1,100 @@
+{
+ "id": "era5_line_shaft",
+ "name": "workshop line shaft with lathe and grinder",
+ "size": 6.0,
+ "tris": 70000,
+ "prompt": "an early electric workshop: a dark green cast-iron electric motor on the floor drives a brown leather flat belt up to an overhead steel line shaft hung from an iron beam on two cast-iron columns; pulleys on the shaft belt down to a metal-turning lathe with a stepped cone pulley and to a double-ended grinding stand",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "modern"
+ ],
+ "photo": {
+  "query": "line shaft workshop belts | belt driven lathe line shaft",
+  "control_query": "old lathe",
+  "control_scan": "old_drill_press",
+  "cam_elev": 12
+ },
+ "engine": {
+  "need": "make",
+  "kind": "workshop",
+  "name": "line shaft workshop",
+  "materials": {
+   "iron": {
+    "cells": 1,
+    "density": 7200
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "line_shaft",
+  "form": "line_shaft",
+  "bbox_m": [
+   6.0,
+   2.373,
+   3.903
+  ],
+  "shaft_z": 3.2,
+  "shaft_d": 0.07,
+  "shaft_x": [
+   0.4,
+   5.2
+  ],
+  "hanger_x": [
+   0.6,
+   2.4,
+   4.2,
+   5.1
+  ],
+  "pulleys": {
+   "drive": [
+    1.0,
+    0.45,
+    0.12
+   ],
+   "lathe": [
+    3.1,
+    0.2,
+    0.14
+   ],
+   "grinder": [
+    4.9,
+    0.3,
+    0.08
+   ]
+  },
+  "motor_y": -1.6,
+  "motor_r": 0.1,
+  "motor_rpm": 960,
+  "motor_kw": 7.5,
+  "lathe_y": -1.7,
+  "lathe_z": 1.15,
+  "cone_r": [
+   0.12,
+   0.16,
+   0.2
+  ],
+  "cone_w": 0.12,
+  "work_d": 0.05,
+  "lathe_kw": 3.0,
+  "grinder_y": -1.2,
+  "grinder_z": 1.0,
+  "grinder_pulley_r": 0.06,
+  "wheel_r": 0.15,
+  "grinder_kw": 1.5,
+  "mass_kg": 2000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "metal",
+   "grime=0.5"
+  ]
+ }
+}
