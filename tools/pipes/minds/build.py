@@ -153,7 +153,7 @@ def make_shape(kind, d, name):
     raise SystemExit('BUILD_FAIL shape %s not buildable' % kind)
   if kind in ('rod_path', 'coil'):     # the wire itself (for a winding: its outer layer, so the turns show)
     pts = S.path_points('rod_path', d) if kind == 'rod_path' else None
-    rw = d['r'] if kind == 'rod_path' else d['r_wire']
+    rw = d['r'] if kind == 'rod_path' else S.wire_r(d)   # a covered winding shows its thread
     if kind == 'coil':
       ro = S.winding(d)[1]; L = d['pitch'] * d['turns']; n = int(d['turns'] * 16) + 1
       t = np.linspace(0, d['turns'] * 2 * math.pi, n); pts = np.stack([ro * np.cos(t), ro * np.sin(t), -L / 2 + L * t / t[-1]], 1)
@@ -221,7 +221,20 @@ def fastener(j, parts, root):
     P = parts[j['a']]; m = material(f['material']); d = f['d_m']; wr = f.get('wraps', 6)
     ax = P.R[:, 2] if P.kind in ('cylinder', 'tube', 'disc', 'ring', 'rod_path') else P.R[:, 0]
     r = (P.d.get('r') or P.d.get('r_out') or 0.5 * min(P.d.get('y', 0.02), P.d.get('z', 0.02))) + d / 2
-    at = np.asarray(j['at'], float); c0 = P.at + ax * float((at - P.at) @ ax)
+    at = np.asarray(j['at'], float); t0 = float((at - P.at) @ ax)
+    span = float((P.hi - P.lo) @ np.abs(ax)) / 2; half = wr / 2 * d * 1.05   # keep the whole binding on the part (never below the ground)
+    if span > half: t0 = min(max(t0, -span + half), span - half)
+    c0 = P.at + ax * t0
+    if P.kind == 'rod_path':   # a rod laid along points: bind round the segment nearest the joint (12 Dec: wraps sat at the
+      # origin, hidden inside whatever stood there, for every brace, guy and thong given in absolute points)
+      pts = S.path_points(P.kind, P.d) @ P.R.T + P.at; best = None
+      for i_ in range(len(pts) - 1):
+        a_, b_ = pts[i_], pts[i_ + 1]; L_ = float(np.linalg.norm(b_ - a_))
+        if L_ < 1e-9: continue
+        u_ = (b_ - a_) / L_; t_ = min(max(float((at - a_) @ u_), half), max(half, L_ - half))
+        q_ = a_ + u_ * t_; dd_ = float(np.linalg.norm(at - q_))
+        if best is None or dd_ < best[0]: best = (dd_, u_, q_)
+      if best is not None: ax, c0 = best[1], best[2]
     for i in range(wr):
       bm = bmesh.new(); seg = 24; R2 = r
       vs = []
@@ -253,6 +266,12 @@ for p in D['parts']:
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
     m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+  elif cov and P.kind == 'coil':     # a winding of covered magnet wire: the thread shows (P.d carries cover_t for its size)
+    m = material(cov['material'])
+  if p.get('role') == 'coating' and P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.0012:
+    # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
+    # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
+    dd = dict(P.d, r_out=P.d['r_in'] + 0.0012)
   bm, me = make_shape(P.kind, dd, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
@@ -279,6 +298,10 @@ def cut(target, cutters):
   target.modifiers.clear(); old = target.data; target.data = me
   for m_ in old.materials:
     if m_.name not in [x.name for x in me.materials if x]: me.materials.append(m_)
+  # the bore's inner faces come from the cutter, which has no UVs (a long pintle hole read as a 1e12 UV-stretch smear
+  # in qa/glb_audit, 12 Dec): box-project the whole cut mesh again at the material's tile size
+  m0 = next((x for x in me.materials if x), None); bm = bmesh.new(); bm.from_mesh(me)
+  box_uv(bm, (m0.get('tile_m') if m0 is not None and m0.get('tile_m') else 1.0)); bm.to_mesh(me); bm.free()
 def bore(name, p0, p1, r):
   o = cyl_between(name, p0, p1, r, seg=16); o.hide_render = True; return o
 tmp = []; cuts = {}

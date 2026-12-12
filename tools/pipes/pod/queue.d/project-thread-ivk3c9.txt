@@ -1,2 +1,3 @@
 # minds pipeline (thread "Build thinking machines and dimensions pipeline"): jobs run with SRC = this branch's checkout
-minds3@p41: bash $SRC/tools/pipes/minds/run.sh $SRC/tools/pipes/minds/designs /workspace/results/minds3 && bash $SRC/tools/pipes/minds/run.sh $SRC/tools/pipes/minds/designs/engine_day60 /workspace/results/minds3 && bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds3
+minds7a: bash $SRC/tools/pipes/minds/run.sh $SRC/tools/pipes/minds/designs /workspace/results/minds7a && bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds7a
+minds7b: bash $SRC/tools/pipes/minds/run.sh $SRC/tools/pipes/minds/designs/engine_day90 /workspace/results/minds7b && bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds7b

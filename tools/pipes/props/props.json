@@ -38,7 +38,8 @@
      ]
     }
    ],
-   "use_check": "container"
+   "use_check": "container",
+   "weather": "stone soot=0.5 soot_h=0.5"
   },
   {
    "id": "clay_pot",
@@ -83,7 +84,8 @@
     "sherd",
     "drawing",
     "fragment"
-   ]
+   ],
+   "weather": "clay"
   },
   {
    "id": "reed_basket",
@@ -103,21 +105,31 @@
    ],
    "contents": [
     {
+     "id": "hazelnuts",
+     "kind": "food",
+     "name": "hazel nuts",
+     "uses": [
+      "eat",
+      "crack"
+     ]
+    },
+    {
      "id": "berries",
      "kind": "food",
-     "name": "berries",
+     "name": "sloe and elder berries",
      "uses": [
       "eat",
       "cook"
      ]
     },
     {
-     "id": "nuts",
+     "id": "roots",
      "kind": "food",
-     "name": "hazel nuts",
+     "name": "dug roots (burdock, wild parsnip)",
      "uses": [
       "eat",
-      "crack"
+      "peel",
+      "cook"
      ]
     }
    ]
@@ -189,10 +201,20 @@
       "eat",
       "cook"
      ]
+    },
+    {
+     "id": "meal",
+     "kind": "food",
+     "name": "ground meal",
+     "uses": [
+      "eat",
+      "cook"
+     ]
     }
    ],
    "use_check": "grind",
-   "shot_env": "SINK=0.02"
+   "shot_env": "SINK=0.02",
+   "weather": "stone lichen_up=0.55"
   },
   {
    "id": "firewood",
@@ -211,7 +233,8 @@
     "carry",
     "burn"
    ],
-   "use_check": "carry"
+   "use_check": "carry",
+   "weather": "wood"
   },
   {
    "id": "water_skin",
@@ -263,7 +286,8 @@
     "flight bag",
     "hand bag",
     "Bagpipe"
-   ]
+   ],
+   "weather": "leather"
   },
   {
    "id": "fire_stones",
@@ -310,7 +334,8 @@
     "scale"
    ],
    "backplate": "dalkey_view",
-   "shot_env": "GROUND_PATCH_TEX=dry_river_pebbles"
+   "shot_env": "GROUND_PATCH_TEX=dry_river_pebbles",
+   "weather": "stone soot=0.6 soot_h=0.6"
   },
   {
    "id": "drying_rack",
@@ -338,6 +363,80 @@
      ]
     }
    ]
+  },
+  {
+   "id": "offering_stone",
+   "name": "cup-marked offering stone",
+   "size": 0.8,
+   "tris": 8000,
+   "prompt": "a low flat-topped field boulder with round pecked cup-marks, berries and hazelnuts laid in two of the hollows",
+   "photo_query": "cup marked stone | cup and ring marked rock | cup marks boulder",
+   "use": "none",
+   "density": 2600,
+   "control": "boulder_01",
+   "shot": "field",
+   "gen": "assemble:offering_stone",
+   "field_elev": 40,
+   "type": "offering_stone",
+   "uses": [
+    "place",
+    "touch"
+   ],
+   "contents": [
+    {
+     "id": "berries",
+     "kind": "food",
+     "name": "offered berries",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    },
+    {
+     "id": "hazelnuts",
+     "kind": "food",
+     "name": "offered hazel nuts",
+     "uses": [
+      "eat",
+      "crack"
+     ]
+    }
+   ],
+   "shot_env": "SINK=0.02",
+   "weather": "stone"
+  },
+  {
+   "id": "grain_bin",
+   "name": "wattle and daub grain bin",
+   "size": 0.7,
+   "tris": 10000,
+   "prompt": "a prehistoric wattle and daub grain storage bin, clay-plastered woven stakes, filled with grain, a woven lid leaning against it",
+   "photo_query": "wattle and daub | daub storage bin | prehistoric granary basket clay",
+   "use": "container",
+   "density": 1400,
+   "control": "wicker_basket_01",
+   "shot": "field",
+   "gen": "assemble:grain_bin",
+   "field_elev": 35,
+   "type": "grain_bin",
+   "uses": [
+    "store",
+    "open"
+   ],
+   "contents": [
+    {
+     "id": "grain",
+     "kind": "food",
+     "name": "stored wild grain (emmer)",
+     "uses": [
+      "eat",
+      "cook",
+      "grind"
+     ]
+    }
+   ],
+   "use_check": "store",
+   "weather": "plaster"
   }
  ],
  "moved": {

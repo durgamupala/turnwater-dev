@@ -3,6 +3,7 @@
 #   bash run.sh RESULTS_DIR [--only id,id] [--cands N] [--model pixal3d|trellis2]
 # For every prop: concept photo -> 3D (generate.py) -> real size + LOD0/1/2 + renders (lod.py, Blender)
 # -> webp textures + meshopt (gltf-transform) -> CLIP quality check (qa/score.py) -> best candidate to final/.
+F=0; trap 'F=$((F+1)); echo "STEP_FAILED line $LINENO"' ERR   # lint S7: a failed step must not end in a clean DONE (pod would log rc=0)
 BP0=$BACKPLATE; set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/props $R/final
@@ -62,6 +63,14 @@ python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000
   done
   [ -f $R/assembled/s1/${id}_bl.glb ] || continue
   cp $R/assembled/s1/${id}_bl.glb $R/final/${id}_bl.glb
+  $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
+done
+# shared wear layer (12 Dec owner gap sheet: quern too clean, pot plastic-even): common/weathering.py bakes crevice grime,
+# edge wear, colour variation, soot / lichen into each LOD0's colour texture. props.json "weather": "PRESET k=v ..." ; WEATHER=0 skips
+[ "${WEATHER:-1}" = 1 ] && python3 -c "import json;[print(p['id'],p['weather']) for p in json.load(open('$P/props.json'))['props'] if p.get('weather') and (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id wx; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  $W/blender/blender -b -P $(dirname $P)/common/weathering.py -- $R/final/${id}_bl.glb $R/final/${id}_wx_bl.glb $wx 2>&1 | grep '^WEATHER' && [ -s $R/final/${id}_wx_bl.glb ] || { echo "WEATHER FAIL $id"; continue; }
+  mv $R/final/${id}_wx_bl.glb $R/final/${id}_bl.glb; mv -f $R/final/${id}_wx_bl.glb.weather.json $R/final/${id}.weather.json 2>/dev/null
   $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
 done
 # containers: open end found by rays, flipped if mouth-down, mouth cut if image-to-3D capped it (props/hollow.py);
@@ -154,9 +163,9 @@ done
 mkdir -p $R/final/world
 python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use; do
   [ -f $R/final/${id}_bl.glb ] || continue
-  case $use in container|bag) k=container;; *) k=item;; esac
+  case $use in container|bag|store) k=container;; *) k=item;; esac
   ss=''; case $(python3 -c "import json;print([p.get('gen','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'][0])") in assemble:branch_pile|assemble:stone_ring) [ -f $R/assembled/s1/${id}_bl.glb ] && ss=$R/assembled/s1/${id}_bl.glb;; esac   # piles: judge stacking on the pre-join pieces
-  WR_STACK_SRC=$ss BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
+  WR_CONTAIN_USE=$use WR_STACK_SRC=$ss BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done
 # ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
 # result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)
@@ -190,4 +199,4 @@ for p in cfg['props']:
   json.dump(v, open('%s/final/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', '%s/final/%s.glb' % (R, i), '--type', p.get('type', '_default'), '--verdict', '%s/final/verdict/%s.json' % (R, i), '--json', '%s/final/verdict/%s.use_gate.json' % (R, i)])
 EOF
-echo PROPS_DONE
+trap - ERR; if [ $F = 0 ]; then echo PROPS_DONE; else echo PROPS_DONE "with $F failed step(s)"; exit 1; fi

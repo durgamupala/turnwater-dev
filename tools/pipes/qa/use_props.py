@@ -21,7 +21,12 @@ def lod_of(o):
     o = o.parent
   return None
 # LOD0 only (LOD nodes may be empties with the meshes as children; overlaying all LODs breaks the inside test)
-ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0')]
+def is_content(o):   # modelled contents (water in a skin, grain in a pot) are not the vessel: never fill the cavity test with them
+  while o:
+    if '"content": true' in str(o.get('tw', '')): return True
+    o = o.parent
+  return False
+ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0') and not is_content(o)]
 vs, fs = [], []
 for o in ms:
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(vs)
@@ -63,7 +68,7 @@ if PAR.sum() < 0.3 * solid.sum():
   WALL = float(__import__('os').environ.get('SHELL_WALL', '0.01'))
   rep['thin_shell'] = True; rep['surface_m2'] = round(area, 3); rep['mass_kg'] = round(area * WALL * DENS, 2); rep['solid_l'] = round(area * WALL * 1000, 2)
 gates = {}
-if USE == 'container':
+if USE in ('container', 'store'):   # store: a container that stays put (a daub grain bin, ~50 kg empty), no carry gate
   # water held: pour from above; an empty voxel drains if it can reach the grid's sides or bottom moving only down or
   # sideways. Held = empty voxels that can't drain. (An upside-down pot holds nothing; a solid lump holds nothing.)
   E = ~solid; D = np.zeros_like(solid)

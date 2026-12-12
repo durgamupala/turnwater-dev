@@ -97,7 +97,10 @@
      "tie"
     ]
    }
-  ]
+  ],
+  "walk": {
+   "openings": 1
+  }
  },
  "engine": {
   "need": "vehicle",

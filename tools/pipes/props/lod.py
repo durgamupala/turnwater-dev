@@ -24,6 +24,26 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
   if o != ob and o not in MV: bpy.data.objects.remove(o)
 XF = mathutils.Matrix.Identity(4)   # everything done to the body's mesh, done to the panels and hinges too
+# normal maps from image-to-3D lean green-flipped (job 43 audit 12 Dec: gen clay_pot/basket/fire_stones read 1.26-1.35,
+# 0.74-0.79 once G is inverted; real OpenGL maps 0.35-1.13): bumps lit from the wrong side. Measure each one (qa/glb_audit
+# normal_flip, top-down rows) and invert G when the flipped reading is clearly the integrable one.
+try:
+  import numpy as _npn
+  def _nflip(n):   # same measure as qa/glb_audit.normal_flip (that module needs PIL, which Blender's python lacks)
+    x = n[..., 0] * 2 - 1; y = n[..., 1] * 2 - 1; z = _npn.clip(n[..., 2] * 2 - 1, 0.2, 1); p = -x / z; q = y / z
+    dp = (p[2:, 1:-1] - p[:-2, 1:-1]) / 2; dq = (q[1:-1, 2:] - q[1:-1, :-2]) / 2
+    a_ = float(_npn.abs(dp - dq).mean()); b_ = float(_npn.abs(dp + dq).mean()); return a_ / max(b_, 1e-9), max(a_, b_)
+  for _m in {m for o in [ob] + MV for m in o.data.materials if m and m.node_tree}:
+    for _nd in _m.node_tree.nodes:
+      if _nd.type == 'NORMAL_MAP' and _nd.inputs['Color'].links and _nd.inputs['Color'].links[0].from_node.type == 'TEX_IMAGE':
+        _im = _nd.inputs['Color'].links[0].from_node.image
+        if not _im or _im.get('tw_g_fixed'): continue
+        _w, _h = _im.size; _px = _npn.array(_im.pixels[:], _npn.float32).reshape(_h, _w, 4)
+        _r1, _sig = _nflip(_px[::-1, :, :3]); _f = _px[::-1, :, :3].copy(); _f[..., 1] = 1 - _f[..., 1]; _r2, _ = _nflip(_f)
+        if _sig >= 0.004 and _r1 > float(os.environ.get('NORMAL_FIX_AT', '1.15')) and _r2 < 1.0:
+          _px[..., 1] = 1 - _px[..., 1]; _im.pixels[:] = _px.ravel(); _im.pack(); _im['tw_g_fixed'] = 1
+        print('NORMAL_FLIP', _im.name, round(_r1, 2), '->', round(_r2, 2), 'fixed' if _im.get('tw_g_fixed') else 'kept')
+except Exception as _e: print('NORMAL_FLIP_SKIP', repr(_e)[:80])
 # stand it on the ground the way it would really rest. Pixal3D keeps the photo's camera tilt, so every convex-hull
 # support plane is a candidate rest pose. Default: the biggest flat base within 55 degrees of the photo's "down".
 # But if another rest pose is far more stable (support area / centre-of-mass height), the object would topple onto it
@@ -69,9 +89,13 @@ mn = mathutils.Vector([min(v[i] for v in vs) for i in range(3)]); mx = mathutils
 s = SIZE / max(mx - mn)
 _S = mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))); ob.data.transform(_S); XF = _S @ XF
 for o in MV: o.data.transform(XF)
-for d_ in MVJ: d_['pivot'] = list(XF @ mathutils.Vector(d_['pivot'])); d_['axis'] = list((XF.to_3x3() @ mathutils.Vector(d_['axis'])).normalized())
-for d_ in MVJ:
+for d_ in MVJ:   # points move with the model, directions turn with it (wheels: steer_pivot, steer_axis, bump_dir too)
+  for k_ in ('pivot', 'steer_pivot'):
+    if d_.get(k_): d_[k_] = list(XF @ mathutils.Vector(d_[k_]))
+  for k_ in ('axis', 'steer_axis', 'bump_dir'):
+    if d_.get(k_): d_[k_] = list((XF.to_3x3() @ mathutils.Vector(d_[k_])).normalized())
   if d_.get('slide'): d_['slide'] = list(XF.to_3x3() @ mathutils.Vector(d_['slide']))   # sliding leaves: the track vector turns and scales with the model
+  if d_.get('R'): d_['R'] = d_['R'] * XF.to_scale()[0]
 dims = (mx - mn) * s
 # drop floating crumbs: remove loose parts smaller than 0.5% of the vertex count
 for o_ in [ob] + MV:
@@ -144,14 +168,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 # ---------- quality renders ----------
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-try:
-  pr = bpy.context.preferences.addons['cycles'].preferences
-  for t in ('OPTIX', 'CUDA'):
-    try: pr.compute_device_type = t; pr.get_devices(); break
-    except Exception: pass
-  for dv in pr.devices: dv.use = True
-  sc.cycles.device = 'GPU'
-except Exception: pass
+try:   # real GPU or an honest CPU (12 Dec: the old loop enabled only the CPU when no OPTIX device listed): qa/cycles_gpu.py
+  import os as _o, sys as _s; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'qa')); _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+  from cycles_gpu import use_gpu; use_gpu(sc)
+except Exception as _e: print('CYCLES_DEVICE_ERR', repr(_e)[:80])
 sc.cycles.samples = 96; sc.cycles.use_denoising = True
 sc.render.resolution_x = sc.render.resolution_y = 768
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'

@@ -15,12 +15,12 @@
    "material": "flint",
    "shape": {
     "kind": "sphere",
-    "r": 0.029
+    "r": 0.036
    },
    "at": [
     0.0,
     0.0,
-    0.029
+    0.036
    ],
    "role": "lump",
    "engine_mass_kg": 0.5
@@ -29,28 +29,21 @@
    "id": "P2",
    "material": "grass",
    "shape": {
-    "kind": "rod_path",
-    "points": [
-     [
-      -2.0,
-      0,
-      0
-     ],
-     [
-      2.0,
-      0,
-      0
-     ]
-    ],
-    "r": 0.0025
+    "kind": "coil",
+    "r_coil": 0.02,
+    "r_wire": 0.0025,
+    "pitch": 0.005026548245743669,
+    "turns": 7.96,
+    "layers": 4
    },
    "at": [
     0.0,
-    0.0,
-    0.0605
+    -0.074,
+    0.02251
    ],
    "role": "fibre",
    "engine_mass_kg": 0.008,
+   "length_m": 4.0,
    "twisted": true,
    "efficiency": 0.25
   },
@@ -59,12 +52,12 @@
    "material": "animal_fat",
    "shape": {
     "kind": "sphere",
-    "r": 0.065
+    "r": 0.0806
    },
    "at": [
-    0.08789,
     0.0,
-    0.065
+    0.0,
+    0.1526
    ],
    "role": "fuel",
    "engine_mass_kg": 2.0
@@ -76,12 +69,12 @@
     "kind": "box",
     "x": 0.058,
     "y": 0.058,
-    "z": 0.0005
+    "z": 0.00016845025762980576
    },
    "at": [
-    -0.0374,
+    0.03713,
     0.0,
-    0.00025
+    8e-05
    ],
    "role": "coating",
    "engine_mass_kg": 0.0017
@@ -94,9 +87,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    -0.00033,
-    -0.00017,
-    0.058
+    0.0,
+    -0.036,
+    0.03067
    ],
    "fastener": {
     "material": "grass",
@@ -113,10 +106,10 @@
    },
    "axis": [
     0,
-    0,
-    1
+    -1,
+    0
    ],
-   "layout": "on top"
+   "layout": "against its side"
   },
   {
    "id": "J2",
@@ -124,20 +117,20 @@
    "a": "P1",
    "b": "P3",
    "at": [
-    0.02763,
-    0.0,
-    0.03933
+    -0.00036,
+    -0.00036,
+    0.072
    ],
    "fastener": {},
    "detail": {
     "kind": "held inside or set on (contents, not fastened)"
    },
    "axis": [
-    1,
     0,
-    0
+    0,
+    1
    ],
-   "layout": "against its side"
+   "layout": "on top"
   },
   {
    "id": "J3",
@@ -145,9 +138,9 @@
    "a": "P1",
    "b": "P4",
    "at": [
-    -0.00833,
-    0.0,
-    0.0007
+    0.00767,
+    -0.00026,
+    0.00032
    ],
    "fastener": {
     "material": "animal_fat",
@@ -159,7 +152,7 @@
     "stuff": "animal_fat"
    },
    "axis": [
-    -1,
+    1,
     0,
     0
    ],

@@ -45,28 +45,21 @@
    "id": "P2",
    "material": "reed",
    "shape": {
-    "kind": "rod_path",
-    "points": [
-     [
-      -2.0,
-      0,
-      0
-     ],
-     [
-      2.0,
-      0,
-      0
-     ]
-    ],
-    "r": 0.0025
+    "kind": "coil",
+    "r_coil": 0.02,
+    "r_wire": 0.0025,
+    "pitch": 0.005026548245743669,
+    "turns": 7.96,
+    "layers": 4
    },
    "at": [
     0.0,
-    0.0,
-    0.1035
+    -0.115,
+    0.02251
    ],
    "role": "fibre",
    "engine_mass_kg": 0.024,
+   "length_m": 4.0,
    "twisted": true,
    "efficiency": 0.25
   },
@@ -76,7 +69,7 @@
    "shape": {
     "kind": "tube",
     "r_in": 0.077,
-    "r_out": 0.0775,
+    "r_out": 0.07702251130736802,
     "h": 0.10099999999999999
    },
    "at": [
@@ -92,12 +85,12 @@
    "material": "animal_fat",
    "shape": {
     "kind": "sphere",
-    "r": 0.065
+    "r": 0.0806
    },
    "at": [
-    0.142,
     0.0,
-    0.065
+    0.0,
+    0.16752
    ],
    "role": "fuel",
    "engine_mass_kg": 2.0
@@ -110,9 +103,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    -0.07672,
-    -0.00135,
-    0.10122
+    -0.00037,
+    -0.077,
+    0.00023
    ],
    "fastener": {
     "material": "reed",
@@ -129,10 +122,10 @@
    },
    "axis": [
     0,
-    0,
-    1
+    -1,
+    0
    ],
-   "layout": "on top"
+   "layout": "against its side"
   },
   {
    "id": "J2",
@@ -140,7 +133,7 @@
    "a": "P1",
    "b": "P3",
    "at": [
-    0.07725,
+    0.07701,
     0.0,
     0.0505
    ],
@@ -166,20 +159,20 @@
    "a": "P1",
    "b": "P4",
    "at": [
-    0.0774,
-    -0.00049,
-    0.05536
+    -0.04584,
+    -0.00878,
+    0.10119
    ],
    "fastener": {},
    "detail": {
     "kind": "held inside or set on (contents, not fastened)"
    },
    "axis": [
-    1,
     0,
-    0
+    0,
+    1
    ],
-   "layout": "against its side"
+   "layout": "on top"
   },
   {
    "id": "P1_floor_J",

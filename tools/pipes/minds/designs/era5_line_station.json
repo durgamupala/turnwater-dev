@@ -1,6 +1,6 @@
 {
- "id": "era6_line_station",
- "era": "VI",
+ "id": "era5_line_station",
+ "era": "V",
  "name": "(engine names it)",
  "mount": "ground",
  "parts": [
@@ -40,15 +40,19 @@
     "kind": "coil",
     "r_coil": 0.0105,
     "r_wire": 0.0002,
-    "pitch": 0.0004,
-    "turns": 110,
+    "pitch": 0.0005,
+    "turns": 88,
     "layers": 10
    },
    "at": [
     0.25,
     0,
     0.045
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 5e-05
+   }
   },
   {
    "id": "post",

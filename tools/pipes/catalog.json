@@ -1,7 +1,7 @@
 {
  "version": 1,
- "updated": "2026-12-11",
- "how_to_use": "Every pipeline reads this before new work. When an item passes qa/use_gate.py (ITEM_CHECKLIST.md) add it to its category's 'passing' list and update 'status'. Add new items under the right era. Owner key -> OWNERS. Run tools/pipes/catalog.py to validate and list gaps.",
+ "updated": "2026-12-12",
+ "how_to_use": "Every pipeline reads this before new work. When an item passes qa/use_gate.py (ITEM_CHECKLIST.md) add it to its category's 'passing' list and update 'status'. Add new items under the right era. Owner key -> OWNERS. Run tools/pipes/catalog.py to validate and list gaps, and tools/pipes/catalog.py --md to regenerate CATALOG.md (never edit CATALOG.md by hand).",
  "gates_all": [
   "ITEM_CHECKLIST.md (qa/use_gate.py last)",
   "qa/photo_ref.py real-photo bar with a real control passing first",
@@ -11,6 +11,12 @@
   "pipeline use check",
   "no brand names, no number 13",
   "LESSONS.md read first"
+ ],
+ "rules": [
+  "Read this catalog and `LESSONS.md` before starting an asset type. Make only what your category lists, and add items you find missing.",
+  "An item counts as made only when it passes every shared gate: {gates_all}.",
+  "When an item passes, add it to its category's `passing` list in `catalog.json`, move `status` on, then run `python3 tools/pipes/catalog.py --md` to regenerate CATALOG.md. Plain `python3 tools/pipes/catalog.py` fails on unknown owners, bad statuses, brand names, any count of 13, and a CATALOG.md that is out of date.",
+  "Era I and the prologue come first (priority 1). Later eras follow the release order in the design plan."
  ],
  "priority_legend": {
   "1": "first release: real planet + Fall of Highward + era I ch1-4",
@@ -75,6 +81,16 @@
    "name": "Beyond (Open Sky)",
    "what": "moons, sister planets, universe, other dimensions"
   }
+ ],
+ "groups": [
+  "World",
+  "Living",
+  "Built world",
+  "Things",
+  "Vehicles",
+  "Materials and effects",
+  "Space and beyond",
+  "Sound"
  ],
  "owners": {
   "assets": {
@@ -377,6 +393,43 @@
    "passing": [],
    "note": "sky/ (Poly Haven puresky day cycle, era night skies, sun yaw). Volumetric storms, lightning, falling rain/snow and moving clouds have no pipeline; weather is driven by engines, visuals are assets.",
    "gates_extra": []
+  },
+  {
+   "id": "life_behaviour",
+   "group": "Living",
+   "name": "Life and behaviour (people and animals)",
+   "owner": "life",
+   "also": [
+    "people",
+    "animals_plants"
+   ],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "camp daily routines from needs, body clock, light and food",
+     "moods, quarrels, friendships, grief",
+     "families, births, ageing, deaths over centuries",
+     "skills by practice; camp tinkering drives the open invention engine, discoveries credited to people",
+     "crowd walking (collision-free speed model)",
+     "herds (grazing, watch, flight, fission-fusion, seasonal moves) and wolf packs"
+    ],
+    "II": [
+     "villages, markets, trade, work roles"
+    ],
+    "IV": [
+     "towns, crowds, shifts and clocks"
+    ],
+    "VII": [
+     "cities, people traffic, screens and networks in daily life"
+    ]
+   },
+   "passing": [],
+   "note": "agole claude/project-thread-vm8lds tools/turnwater/life (run.sh -> verdict.json). Checked against field data: forager sleep and time use, Gurven & Kaplan mortality, natural fertility, Weidmann crowds, Koster skill ages, red deer/horse/wolf ethology. Clips from people (cmu_motion.json) and nature (species.json extra_clips).",
+   "gates_extra": [
+    "life/checks.py behaviour verdict",
+    "life/anim.py clip coverage"
+   ]
   },
   {
    "id": "plants",
@@ -775,11 +828,11 @@
      "butter churn, spinning wheel"
     ],
     "IV": [
-     "rug, washstand"
+     "rug, washstand",
+     "cast-iron range stove"
     ],
     "V": [
      "dining chair, dining table",
-     "stove",
      "cupboard, coat stand, wall picture",
      "fireplace",
      "shop counter"
@@ -1104,9 +1157,7 @@
    "status": "in_progress",
    "priority": 2,
    "items": {
-    "P": [
-     "sky-skiffs"
-    ],
+    "P": [],
     "I": [
      "(glider glimpse in chapter 4 Echo)"
     ],
@@ -1156,7 +1207,7 @@
     ]
    },
    "passing": [],
-   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts).",
+   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts.",
    "gates_extra": []
   },
   {
@@ -1291,10 +1342,11 @@
      "dust, footprints",
      "water splash, ripples",
      "sparks (flint)",
-     "lightning strike frozen"
+     "lightning strike frozen",
+     "natural ground steam vents (fumaroles, hot springs)"
     ],
     "IV": [
-     "steam"
+     "engine and boiler steam"
     ],
     "V": [
      "exhaust, headlights"
@@ -1337,8 +1389,12 @@
      "giant planets and their moons"
     ]
    },
-   "passing": [],
-   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod.",
+   "passing": [
+    "small_moon: gates + photo bar PASS (p40, p41)",
+    "giant_ringed: giant gates + photo bar PASS (p40 space7)",
+    "star sky core view: star gates + photo bar PASS (p42 space2)"
+   ],
+   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod. 12 Dec: crater-size gate by likelihood + one-law check (PR 89/102); giants palette + limb darkening (PR 104); emission nebulae nebula.py (Stromgren front, line layers, dust) + nebula_gates.py, photo bar space13.",
    "gates_extra": []
   },
   {
@@ -1406,43 +1462,6 @@
    ],
    "note": "Sound pipeline: real CC0/CC-BY recordings route + own synthesis + original music; gates vs held-out real recordings (loudness, seams, spectrum, CLAP) plus sheet eye check. Passing = round12 gates + eye check, 11 Dec. ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound.",
    "gates_extra": []
-  },
-  {
-   "id": "life_behaviour",
-   "group": "World",
-   "name": "Life and behaviour (people and animals)",
-   "owner": "life",
-   "also": [
-    "people",
-    "animals_plants"
-   ],
-   "status": "in_progress",
-   "priority": 1,
-   "items": {
-    "I": [
-     "camp daily routines from needs, body clock, light and food",
-     "moods, quarrels, friendships, grief",
-     "families, births, ageing, deaths over centuries",
-     "skills by practice; camp tinkering drives the open invention engine, discoveries credited to people",
-     "crowd walking (collision-free speed model)",
-     "herds (grazing, watch, flight, fission-fusion, seasonal moves) and wolf packs"
-    ],
-    "II": [
-     "villages, markets, trade, work roles"
-    ],
-    "IV": [
-     "towns, crowds, shifts and clocks"
-    ],
-    "VII": [
-     "cities, people traffic, screens and networks in daily life"
-    ]
-   },
-   "passing": [],
-   "note": "agole claude/project-thread-vm8lds tools/turnwater/life (run.sh -> verdict.json). Checked against field data: forager sleep and time use, Gurven & Kaplan mortality, natural fertility, Weidmann crowds, Koster skill ages, red deer/horse/wolf ethology. Clips from people (cmu_motion.json) and nature (species.json extra_clips).",
-   "gates_extra": [
-    "life/checks.py behaviour verdict",
-    "life/anim.py clip coverage"
-   ]
   }
  ]
 }

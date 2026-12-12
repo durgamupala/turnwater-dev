@@ -1,5 +1,14 @@
 {
  "note": "What every item type must offer (owner 11 Dec: every thing usable in its own real way, with what belongs in/with it). uses = use-point kinds the glb must carry (root tw 'uses' or nodes with tw 'use'); any = at least one of these; contents = kinds of contained/accompanying items required (root tw 'contents' list, each with its own 'uses'); content_kinds_any lists alternatives. Types not listed fall back to '_default'. Add a type here the first time a pipeline makes one.",
+ "contents_modelled_note": "types whose pipelines model every content as its own node with geometry (props/assemble.py CONTENTS): a listed content with no modelled node FAILS use_gate 'modelled'; other types get a WARN until their pipeline models them (Duet job 32, 12 Dec)",
+ "contents_modelled": [
+  "pot",
+  "basket",
+  "quern",
+  "water_skin",
+  "offering_stone",
+  "grain_bin"
+ ],
  "verbs": {
   "drink": [
    "open",
@@ -95,6 +104,30 @@
    },
    "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"
   },
+  "rope_tower": {
+   "uses": [
+    "climb",
+    "stand",
+    "inspect"
+   ],
+   "features": [
+    "saddle",
+    "ladder",
+    "light"
+   ],
+   "note": "Highward sky-tram rope tower (highward/): carries the track ropes that catch a cabin if its lift hull fails"
+  },
+  "lift_cell": {
+   "uses": [
+    "inspect",
+    "release"
+   ],
+   "features": [
+    "valve_port",
+    "tie_down"
+   ],
+   "note": "Highward lift-mineral vacuum cell (highward/): a spare in its ground cradle, strapped down because it floats"
+  },
   "lift_hull": {
    "uses": [
     "couple",
@@ -183,6 +216,51 @@
    ],
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
+  },
+  "standing_stone": {
+   "uses": [
+    "touch",
+    "lean",
+    "watch"
+   ],
+   "note": "Era I standing stone (buildings/stones.py): touch the worn face, lean on it, watch the land from it; world rule planted checks the socket"
+  },
+  "stone_circle": {
+   "uses": [
+    "enter",
+    "walk",
+    "gather",
+    "watch",
+    "touch",
+    "lean",
+    "sit"
+   ],
+   "note": "Era I stone circle (buildings/stones.py): enter by the passage, walk the worn ring, gather at the centre, watch the year-turn sunrise through the portals"
+  },
+  "offering_stone": {
+   "uses": [
+    "place",
+    "touch"
+   ],
+   "contents_any": {
+    "food": [
+     "berries",
+     "nuts"
+    ]
+   },
+   "note": "Era I cup-marked offering stone (props assemble:offering_stone): gifts laid in pecked hollows"
+  },
+  "grain_bin": {
+   "uses": [
+    "store",
+    "open"
+   ],
+   "contents_any": {
+    "food": [
+     "grain"
+    ]
+   },
+   "note": "Era I wattle-and-daub grain bin (props assemble:grain_bin): lift the woven lid, take grain"
   },
   "_default": {
    "uses_any": [
@@ -762,6 +840,37 @@
     ]
    }
   },
+  "spacecraft_transfer": {
+   "uses": [
+    "board",
+    "sleep",
+    "eat",
+    "drink",
+    "look_out",
+    "dock",
+    "open",
+    "shelter"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "air_supply",
+    "galley",
+    "toilet",
+    "storm_shelter"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
   "space_station": {
    "uses": [
     "board",
@@ -817,6 +926,685 @@
     ]
    },
    "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
+  },
+  "sofa": {
+   "uses": [
+    "sit",
+    "lie"
+   ],
+   "contents_any": {
+    "tool": [
+     "cushion",
+     "throw",
+     "blanket"
+    ]
+   }
+  },
+  "wardrobe": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "shirt",
+     "coat",
+     "jumper",
+     "shoes",
+     "hanger"
+    ]
+   }
+  },
+  "chest": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "blanket",
+     "cloth",
+     "fleece",
+     "tools"
+    ]
+   }
+  },
+  "washbasin": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
+  },
+  "toilet": {
+   "uses": [
+    "sit",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "toilet paper",
+     "roll"
+    ]
+   }
+  },
+  "washing_machine": {
+   "uses": [
+    "open",
+    "switch",
+    "wash"
+   ],
+   "contents_any": {
+    "tool": [
+     "washing powder",
+     "detergent"
+    ]
+   }
+  },
+  "hammer": {
+   "uses": [
+    "hold",
+    "strike",
+    "pull"
+   ],
+   "contents_any": {
+    "part": [
+     "nail"
+    ]
+   }
+  },
+  "axe": {
+   "uses": [
+    "hold",
+    "chop",
+    "split"
+   ],
+   "contents_any": {
+    "tool": [
+     "whetstone",
+     "sharpening stone"
+    ]
+   }
+  },
+  "saw": {
+   "uses": [
+    "hold",
+    "cut"
+   ],
+   "contents_any": {
+    "tool": [
+     "pencil"
+    ]
+   }
+  },
+  "clock": {
+   "uses": [
+    "read",
+    "wind",
+    "open",
+    "set"
+   ],
+   "contents_any": {
+    "tool": [
+     "key"
+    ]
+   },
+   "features": [
+    "chime"
+   ]
+  },
+  "radio": {
+   "uses": [
+    "switch",
+    "tune",
+    "volume",
+    "listen",
+    "power"
+   ],
+   "contents_any": {
+    "part": [
+     "cord",
+     "plug"
+    ]
+   },
+   "features": [
+    "speaker",
+    "dial_lamp"
+   ]
+  },
+  "phone": {
+   "uses": [
+    "switch",
+    "touch",
+    "watch",
+    "call",
+    "photo",
+    "charge",
+    "volume"
+   ],
+   "contents_any": {
+    "tool": [
+     "charger"
+    ],
+    "part": [
+     "cable"
+    ]
+   },
+   "features": [
+    "screen",
+    "camera",
+    "speaker",
+    "microphone"
+   ]
+  },
+  "laptop": {
+   "uses": [
+    "open",
+    "switch",
+    "type",
+    "touch",
+    "watch",
+    "charge"
+   ],
+   "contents_any": {
+    "tool": [
+     "charger"
+    ],
+    "part": [
+     "cable"
+    ]
+   },
+   "features": [
+    "screen",
+    "keyboard",
+    "touchpad",
+    "camera",
+    "speaker"
+   ]
+  },
+  "console": {
+   "uses": [
+    "switch",
+    "play",
+    "watch",
+    "charge",
+    "video_out",
+    "power"
+   ],
+   "contents_any": {
+    "tool": [
+     "controller"
+    ],
+    "part": [
+     "display cable",
+     "power cord"
+    ]
+   },
+   "features": [
+    "controller",
+    "video_out"
+   ]
+  },
+  "bath_tub": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "towel",
+     "soap"
+    ]
+   }
+  },
+  "shower": {
+   "uses": [
+    "wash",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "shampoo",
+     "shower gel",
+     "soap"
+    ]
+   }
+  },
+  "counter": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "chopping board",
+     "fruit"
+    ]
+   }
+  },
+  "side_table": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "book"
+    ]
+   }
+  },
+  "desk": {
+   "uses": [
+    "place",
+    "work"
+   ],
+   "contents_any": {
+    "tool": [
+     "notebook",
+     "pen",
+     "books"
+    ]
+   }
+  },
+  "shelves": {
+   "uses": [
+    "place",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "jars"
+    ]
+   }
+  },
+  "office_chair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "trestle_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "cup",
+     "bowl",
+     "trencher",
+     "plate"
+    ]
+   }
+  },
+  "bench": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "cupboard": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "mug",
+     "cup"
+    ]
+   }
+  },
+  "filing_cabinet": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "meeting_table": {
+   "uses": [
+    "place",
+    "meet"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "straw_bed": {
+   "uses": [
+    "lie"
+   ]
+  },
+  "water_jar": {
+   "uses": [
+    "open"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "fireplace": {
+   "uses": [
+    "switch",
+    "warm"
+   ]
+  },
+  "range_hearth": {
+   "uses": [
+    "switch",
+    "cook",
+    "open",
+    "warm"
+   ]
+  },
+  "shop_counter": {
+   "uses": [
+    "trade",
+    "place"
+   ]
+  },
+  "loom": {
+   "uses": [
+    "weave",
+    "beat",
+    "shed",
+    "roll"
+   ],
+   "features": [
+    "heddle",
+    "weights",
+    "cloth_beam"
+   ],
+   "contents_any": {
+    "tool": [
+     "yarn",
+     "sword"
+    ]
+   }
+  },
+  "armchair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "chest_of_drawers": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "coat_stand": {
+   "uses": [
+    "hang"
+   ]
+  },
+  "cradle": {
+   "uses": [
+    "lay_baby",
+    "rock"
+   ]
+  },
+  "bar_stool": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "butter_churn": {
+   "uses": [
+    "churn",
+    "open"
+   ]
+  },
+  "floor_lamp": {
+   "uses": [
+    "switch"
+   ]
+  },
+  "bread_oven": {
+   "uses": [
+    "switch",
+    "open",
+    "bake"
+   ]
+  },
+  "coffee_table": {
+   "uses": [
+    "place"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "magazine",
+     "mug"
+    ]
+   }
+  },
+  "tv_unit": {
+   "uses": [
+    "place",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books"
+    ]
+   }
+  },
+  "rug": {
+   "uses": [
+    "walk",
+    "sit"
+   ]
+  },
+  "hide_rug": {
+   "uses": [
+    "walk",
+    "sit"
+   ]
+  },
+  "wall_picture": {
+   "uses": [
+    "look"
+   ]
+  },
+  "wall_mirror": {
+   "uses": [
+    "look"
+   ]
+  },
+  "low_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "bowl",
+     "cup"
+    ]
+   }
+  },
+  "microwave": {
+   "uses": [
+    "open",
+    "switch",
+    "heat"
+   ],
+   "contents": {
+    "food": 1
+   }
+  },
+  "dishwasher": {
+   "uses": [
+    "open",
+    "switch",
+    "wash",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "glass",
+     "cutlery"
+    ]
+   }
+  },
+  "laundry_hamper": {
+   "uses": [
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "clothes",
+     "laundry"
+    ]
+   }
+  },
+  "spinning_wheel": {
+   "uses": [
+    "spin",
+    "press"
+   ],
+   "contents_any": {
+    "tool": [
+     "wool",
+     "yarn"
+    ]
+   }
+  },
+  "oil_lamp": {
+   "uses": [
+    "switch",
+    "carry"
+   ],
+   "contents_any": {
+    "ingredient": [
+     "oil"
+    ]
+   }
+  },
+  "washstand": {
+   "uses": [
+    "wash"
+   ],
+   "contents_any": {
+    "drink": [
+     "ewer",
+     "water"
+    ],
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
+  },
+  "bathroom_cabinet": {
+   "uses": [
+    "open",
+    "look",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "toothbrush",
+     "toothpaste"
+    ]
+   }
+  },
+  "kettle": {
+   "uses": [
+    "switch",
+    "pour",
+    "fill",
+    "open",
+    "hold"
+   ]
+  },
+  "toaster": {
+   "uses": [
+    "cook",
+    "switch"
+   ],
+   "contents": {
+    "food": 1
+   }
+  },
+  "roast_spit": {
+   "uses": [
+    "cook",
+    "turn"
+   ],
+   "contents_any": {
+    "food": [
+     "meat",
+     "haunch",
+     "ribs"
+    ]
+   }
+  },
+  "smoking_rack": {
+   "uses": [
+    "hang",
+    "smoke"
+   ],
+   "contents_any": {
+    "food": [
+     "fish",
+     "meat"
+    ]
+   }
+  },
+  "fish_catch": {
+   "uses": [
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "fish"
+    ]
+   }
+  },
+  "honeycomb": {
+   "uses": [
+    "eat",
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "honey"
+    ]
+   }
+  },
+  "knapping_kit": {
+   "uses": [
+    "knap",
+    "hold"
+   ],
+   "contents_any": {
+    "tool": [
+     "core",
+     "hammerstone",
+     "flake",
+     "blade"
+    ]
+   }
+  },
+  "tally_stick": {
+   "uses": [
+    "count",
+    "hold"
+   ]
   },
   "bridge": {
    "uses": [
@@ -969,25 +1757,6 @@
     "rails",
     "sleepers"
    ]
-  },
-  "loom": {
-   "uses": [
-    "weave",
-    "beat",
-    "shed",
-    "roll"
-   ],
-   "features": [
-    "heddle",
-    "weights",
-    "cloth_beam"
-   ],
-   "contents_any": {
-    "tool": [
-     "yarn",
-     "sword"
-    ]
-   }
   },
   "steam_engine": {
    "uses": [

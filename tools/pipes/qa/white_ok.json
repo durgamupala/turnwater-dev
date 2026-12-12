@@ -12,10 +12,12 @@
   "v2_salt_shore_derure": "bone-heavy (build, probable)",
   "era7_crew_launcher": "white thermal paint on the capsule + bare aluminium-lithium tanks (space)",
   "era6_suborbital_hop": "white thermal paint + bare aluminium-lithium tanks (space)",
+  "eraB_transfer_ship": "white thermal-control paint, white radiators and a white fuel tank: they reflect sunlight to keep the crew and the cold propellant cool (space)",
   "era8_orbital_station": "white thermal-control paint and white radiators: they must reflect sunlight to stay cool (space)",
   "era7_moon_lander": "white paint + bare aluminium alloy frame (space)",
   "era7_relay_satellite": "white radiators + bare alloy bus (space)",
   "era7_moon_rover": "bare aluminium alloy wire wheels and chassis (space)",
-  "v2_salt_shore_rolami": "bone shaft fills most of the atlas (build)"
+  "v2_salt_shore_rolami": "bone shaft fills most of the atlas (build)",
+  "hw_paper_glider": "white printer paper, albedo ~0.7 (highward)"
  }
 }

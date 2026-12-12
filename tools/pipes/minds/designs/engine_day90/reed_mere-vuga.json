@@ -1,0 +1,1072 @@
+{
+ "id": "reed_mere-vuga",
+ "era": "I",
+ "place": "reed_mere",
+ "name": "vuga",
+ "for": "sound_dB",
+ "mount": "ground",
+ "gaps_closed": {
+  "reach": 0.075
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.0,
+    0.0,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_2",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    -0.02,
+    -0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_2_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    -0.02,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_3",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.02,
+    -0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_3_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.02,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_4",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.04,
+    0.0,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_4_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.04,
+    0.0,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_5",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.02,
+    0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_5_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.02,
+    0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_6",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    -0.02,
+    0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_6_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    -0.02,
+    0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_7",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    -0.04,
+    0.0,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_7_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    -0.04,
+    0.0,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_8",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    -0.06,
+    -0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_8_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    -0.06,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_9",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.0,
+    -0.06928203230275509,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_9_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.0,
+    -0.06928203230275509,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_10",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.06,
+    -0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_10_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.06,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_11",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.06,
+    0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_11_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.06,
+    0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_12",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.0,
+    0.06928203230275509,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_12_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.0,
+    0.06928203230275509,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_13",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    -0.06,
+    0.034641016151377546,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_13_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    -0.06,
+    0.034641016151377546,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_14",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    -0.04,
+    -0.06928203230275509,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_14_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    -0.04,
+    -0.06928203230275509,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_15",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.04,
+    -0.06928203230275509,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_15_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.04,
+    -0.06928203230275509,
+    0.0012
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1_16",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0176,
+    "r_out": 0.02,
+    "h": 2.0024
+   },
+   "at": [
+    0.08,
+    0.0,
+    1.0012
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.1701
+  },
+  {
+   "id": "P1_16_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0181,
+    "h": 0.0024
+   },
+   "at": [
+    0.08,
+    0.0,
+    0.0012
+   ],
+   "role": "floor"
+  }
+ ],
+ "joints": [
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.0176,
+    0.0,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_2_floor_J",
+   "kind": "fused",
+   "a": "P1_2",
+   "b": "P1_2_floor",
+   "at": [
+    -0.0023999999999999994,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_2_bound",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P1_2",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.01,
+    -0.017320508075688773,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_3_floor_J",
+   "kind": "fused",
+   "a": "P1_3",
+   "b": "P1_3_floor",
+   "at": [
+    0.0376,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_3_bound",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P1_3",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.01,
+    -0.017320508075688773,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_4_floor_J",
+   "kind": "fused",
+   "a": "P1_4",
+   "b": "P1_4_floor",
+   "at": [
+    0.0576,
+    0.0,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_4_bound",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P1_4",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.02,
+    0.0,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_5_floor_J",
+   "kind": "fused",
+   "a": "P1_5",
+   "b": "P1_5_floor",
+   "at": [
+    0.0376,
+    0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_5_bound",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P1_5",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.01,
+    0.017320508075688773,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_6_floor_J",
+   "kind": "fused",
+   "a": "P1_6",
+   "b": "P1_6_floor",
+   "at": [
+    -0.0023999999999999994,
+    0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_6_bound",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P1_6",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.01,
+    0.017320508075688773,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_7_floor_J",
+   "kind": "fused",
+   "a": "P1_7",
+   "b": "P1_7_floor",
+   "at": [
+    -0.0224,
+    0.0,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_7_bound",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P1_7",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.02,
+    0.0,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_8_floor_J",
+   "kind": "fused",
+   "a": "P1_8",
+   "b": "P1_8_floor",
+   "at": [
+    -0.04239999999999999,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_8_bound",
+   "kind": "lash",
+   "a": "P1_2",
+   "b": "P1_8",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.04,
+    -0.034641016151377546,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_9_floor_J",
+   "kind": "fused",
+   "a": "P1_9",
+   "b": "P1_9_floor",
+   "at": [
+    0.0176,
+    -0.06928203230275509,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_9_bound",
+   "kind": "lash",
+   "a": "P1_2",
+   "b": "P1_9",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.01,
+    -0.05196152422706632,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_10_floor_J",
+   "kind": "fused",
+   "a": "P1_10",
+   "b": "P1_10_floor",
+   "at": [
+    0.0776,
+    -0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_10_bound",
+   "kind": "lash",
+   "a": "P1_3",
+   "b": "P1_10",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.04,
+    -0.034641016151377546,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_11_floor_J",
+   "kind": "fused",
+   "a": "P1_11",
+   "b": "P1_11_floor",
+   "at": [
+    0.0776,
+    0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_11_bound",
+   "kind": "lash",
+   "a": "P1_5",
+   "b": "P1_11",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.04,
+    0.034641016151377546,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_12_floor_J",
+   "kind": "fused",
+   "a": "P1_12",
+   "b": "P1_12_floor",
+   "at": [
+    0.0176,
+    0.06928203230275509,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_12_bound",
+   "kind": "lash",
+   "a": "P1_5",
+   "b": "P1_12",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.01,
+    0.05196152422706632,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_13_floor_J",
+   "kind": "fused",
+   "a": "P1_13",
+   "b": "P1_13_floor",
+   "at": [
+    -0.04239999999999999,
+    0.034641016151377546,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_13_bound",
+   "kind": "lash",
+   "a": "P1_6",
+   "b": "P1_13",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.04,
+    0.034641016151377546,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_14_floor_J",
+   "kind": "fused",
+   "a": "P1_14",
+   "b": "P1_14_floor",
+   "at": [
+    -0.0224,
+    -0.06928203230275509,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_14_bound",
+   "kind": "lash",
+   "a": "P1_2",
+   "b": "P1_14",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    -0.03,
+    -0.05196152422706632,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_15_floor_J",
+   "kind": "fused",
+   "a": "P1_15",
+   "b": "P1_15_floor",
+   "at": [
+    0.0576,
+    -0.06928203230275509,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_15_bound",
+   "kind": "lash",
+   "a": "P1_3",
+   "b": "P1_15",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.03,
+    -0.05196152422706632,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  },
+  {
+   "id": "P1_16_floor_J",
+   "kind": "fused",
+   "a": "P1_16",
+   "b": "P1_16_floor",
+   "at": [
+    0.0976,
+    0.0,
+    0.0012
+   ],
+   "layout": "made in one piece"
+  },
+  {
+   "id": "P1_16_bound",
+   "kind": "lash",
+   "a": "P1_4",
+   "b": "P1_16",
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.003,
+    "wraps": 3
+   },
+   "at": [
+    0.06,
+    0.0,
+    1.0012
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "bound side by side"
+  }
+ ],
+ "nets": [
+  {
+   "kind": "sound",
+   "path": [
+    "P1"
+   ],
+   "id": "sound"
+  }
+ ],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "float_kg": 6.0
+ },
+ "uses": [
+  {
+   "use": "blow"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[reed_mere].works[vuga].theory",
+ "engine_mass_kg": 2.72,
+ "source": "world.json"
+}

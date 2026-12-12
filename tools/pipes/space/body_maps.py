@@ -132,7 +132,11 @@ class Body:
 def build(name, W=4096):
   b = Body(name, W); p = b.p; rng = b.rng; H = b.H
   # 1. crust: long-wavelength relief (a few km) and composition patches
-  sub = lambda f: np.asarray(__import__('PIL.Image', fromlist=['Image']).fromarray(f).resize((W, H), 2), np.float32)
+  def sub(f):   # 1/4-size field -> full map; wraps at the date line (a plain resize made each edge its own: 70-100 m seam on
+    # the red sister and the fire moon, duet space-gate-faults 12 Dec)
+    f = np.asarray(f, np.float32); k = W // f.shape[1]; fp = np.concatenate([f[:, -2:], f, f[:, :2]], 1)
+    big = np.asarray(__import__('PIL.Image', fromlist=['Image']).fromarray(fp).resize((fp.shape[1] * k, H), 2), np.float32)
+    return big[:, 2 * k:2 * k + W]
   la4, lo4 = sph_grid(H // 4, W // 4)    # smooth fields: computed at 1/4 size on the sphere, then upsampled
   b.h += sub(sph_noise(la4, lo4, rng, 3.6, 1, 40) * 0.0012 * b.R)
   comp = sub(sph_noise(la4, lo4, rng, 3.0, 2, 80))
@@ -188,7 +192,7 @@ def build(name, W=4096):
     av = np.cross(rv, [0, 0, 1]); av /= np.linalg.norm(av); nv = np.cross(rv, av)
     wig = sub(sph_noise(la4, lo4, rng, 3.0, 4, 120))
     for j in range(1 + int(p.get('rift_branches', 3))):
-      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 110.0, p.get('rift_km', 6.0)
+      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 170.0, p.get('rift_km', 6.0)
       else:
         off = rng.uniform(-0.06, 0.06); n_ = nv + off * rv; s0 = rng.uniform(0.4, 1.0); s1 = s0 + rng.uniform(0.12, 0.3); wk = rng.uniform(20, 45); dk = p.get('rift_km', 6.0) * rng.uniform(0.4, 0.8)
       n_ = n_ / np.linalg.norm(n_)
@@ -264,7 +268,9 @@ def build(name, W=4096):
     # the buried, broken pre-mare ground: lobes, bays, islands. Fractal ground under the lava sets the shore.
     score = score + 0.3 * relief * fbm((H, W), 2.3, rng).astype(np.float32)
     # lava stays inside basins and spills only a little past their rims (round seas, not one continental flood)
-    pool = inb > 0.05
+    # owner gap sheet 12 Dec: one continent-sized dark blob; real seas are separate round basins joined by narrow straits,
+    # so the lava stays well inside the basins (rim spill only where the ground outside is lower)
+    pool = inb > 0.35
     hn = np.where(pool, score, np.inf); w = np.cos(b.lat)[:, None] * np.ones((1, W))
     from scipy import ndimage
     order = np.argsort(hn, axis=None); cw = np.cumsum(w.ravel()[order]); tot = (w * near).sum()
@@ -360,19 +366,39 @@ def build(name, W=4096):
       lin[m] = np.maximum(lin[m] * (1 - band * fade * 0.6), band * fade * (0.5 + 0.5 * (k / max(1, p['lineae']))))
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
-    D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
-    if i < 3: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
-    ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
-    b.crater(D, *ll, fresh=float(rng.uniform(0.6, 1.0)) if i >= 3 else 1.0, rays=True)
-  for i in range(p['young_rayed'] * 30):   # small fresh craters (bright halos, no long rays)
-    b.crater(float(Dmin * rng.uniform(1.2, 4)), fresh=float(rng.uniform(0.2, 0.6)))
+    # rays only read on a crater at least 3 map cells wide. Clipping the draw to that floor stacked every small one on
+    # exactly 3 x Dmin at coarse maps (great moon at 1024: 19 of 22 rayed craters all 118 km, a row of twins); spreading
+    # them over the floor..cap window still left a 118-128 km band at 1024 (window under a factor 1.1). A rayed crater
+    # smaller than the map can resolve is simply not drawn (the real map at that scale would not show its rays either);
+    # draws above the cap are redrawn, so sizes keep the lognormal shape wherever the window allows
+    lo_r, hi_r = Dmin * 3, b.R * 0.06; D = float(rng.lognormal(math.log(b.R * 0.02), 0.5))
+    for _t in range(12):
+      if D <= hi_r: break
+      D = float(rng.lognormal(math.log(b.R * 0.02), 0.5))
+    big_ = i < 3 and not p.get('atmosphere') and p.get('kind') == 'rocky_airless'
+    if not big_ and not lo_r <= D <= hi_r: continue
+    # big_: air and dust wipe rays fast, so only airless rock keeps great ray systems
+    if big_: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
+    ll = (float(rng.uniform(-0.6, 0.6)), float(rng.uniform(-0.7, 0.7))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
+    b.crater(D, *ll, fresh=1.0 if big_ else float(rng.uniform(0.6, 1.0)), rays=True)
+  # small fresh craters (bright halos, no long rays): the newest slice of the same impact flux, so their sizes follow
+  # the production law N(>D) ~ D^-2 from Dmin up to the young cut-off. They were drawn evenly between 1.2 and 4 x Dmin:
+  # a pile of mid-size craters with none above 4 x Dmin, a kink in the size curve that outnumbered the real population
+  # on sparsely cratered bodies (ice moon at 1024: ~64 of the ~113 craters the slope gate reads; binned slope -3.2)
+  hi_f = max(b.R * 0.12, 4 * Dmin)
+  for i in range(p['young_rayed'] * 30):
+    D = Dmin * (1 - rng.random() * (1 - (Dmin / hi_f) ** 2)) ** -0.5
+    b.crater(float(D), fresh=float(rng.uniform(0.2, 0.6)))
   # albedo (normal albedo): highlands vary by composition; mare basalt about half; fresh material brighter
   # slopes expose fresher, brighter material (crater walls and rims read brighter than level ground)
   gy, gx = np.gradient(b.h, math.pi * b.R / H, 2 * math.pi * b.R / W)
   slope = np.hypot(gy, gx / np.maximum(np.cos(b.lat), 0.05)[:, None])
   hi = np.exp(0.18 * comp) * (1 + 0.35 * np.clip(slope / 0.25, 0, 1)); # mare basalt: separate lava flows of different iron/titanium content, sharp-edged patches of a few tens of km
   flows = fbm((H, W), 2.9, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5   # flow units tens to hundreds of km
-  ma = 0.32 * np.exp(0.2 * flows + 0.08 * fbm((H, W), 2.4, rng).astype(np.float32) + 0.1 * fbm((H, W), 1.7, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
+  # owner gap sheet 12 Dec: our seas were flat even blobs. Real ones vary 0.05-0.09 by titanium in visible patches,
+  # and their later craters show as bright rims and walls (fresh basalt and highland rock dug up through the lava)
+  ma = 0.32 * np.exp(0.32 * flows + 0.1 * fbm((H, W), 2.4, rng).astype(np.float32) + 0.16 * fbm((H, W), 1.7, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
+  ma = ma * (1 + 0.9 * np.clip(slope / 0.2, 0, 1))
   a = hi * (1 - b.mare) + ma * b.mare
   if p.get('grooved'): a = a * (0.5 + 1.0 * b.groove) * (1 + 0.06 * b.gridge * b.groove)   # ridge crests clean, troughs dusty   # clean ice lanes about twice the dusty old crust (real: 0.4 vs 0.2)
   if p.get('lineae'):
@@ -434,7 +460,7 @@ if __name__ == '__main__':
   # 4096: a small crater stamped at the pole left the top row varying, poles FAIL on two moons that pass at 2048)
   circ = 2 * np.pi * b.R * np.cos(b.lat) / b.px_km
   for i in np.where(circ < 8)[0]:
-    k_ = float(1 - circ[i] / 8)
+    k_ = 1.0 if i in (0, len(circ) - 1) else float(1 - circ[i] / 8)   # the edge rows ARE the pole: at 1024 the top row is ~3 px round and k 0.6 left a groove lane's spread in it (dark moon poles FAIL)
     b.h[i] = b.h[i] * (1 - k_) + b.h[i].mean() * k_; rgb[i] = rgb[i] * (1 - k_) + rgb[i].mean(0) * k_
   hm = b.h * 1000.0
   np.save(os.path.join(OUT, name + '_height.npy'), hm.astype(np.float32))

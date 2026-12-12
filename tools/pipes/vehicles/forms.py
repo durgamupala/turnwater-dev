@@ -50,11 +50,21 @@ def anchor_stone(c, r, rope_to):
 
 
 MOVERS = []   # moving groups for the 60 fps motion check (vehicles/motion_check.py), declared by the forms
-def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None):
+def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None,
+          steer_pivot=None, bump_dir=None, phase=None, carries=None):
   """the parts made since len(parts) == n0 (or objs) move together: a wheel rolls (and steers, rides the suspension);
   a door / hatch / bonnet swings about its hinge (pivot, axis, signed open_deg) and stays its own node in the glb
-  (craft.py splits it out after the bake, props/lod.py and fit_vehicle.py keep it, the game swings it)"""
-  m_ = {'name': name, 'objs': list(objs if objs is not None else parts[n0:]), 'kind': kind, 'steer_axis': [0, 0, 1] if steer else None, 'suspended': suspended}
+  (craft.py splits it out after the bake, props/lod.py and fit_vehicle.py keep it, the game swings it).
+  steer: True turns a car's wheel about a vertical kingpin through its centre; a vector (with steer_pivot, a point on the
+  axis) is a raked steering head (a motorcycle's), and everything on it steers about that one line. kind 'steer': parts
+  that steer and ride the suspension with a wheel but do not roll (fork, handlebar, mudguard). bump_dir: the line the
+  suspension moves the wheel along (default straight up); phase: shared by a wheel and the parts that ride with it"""
+  sa_ = (list(V3(steer).normalized()) if not isinstance(steer, bool) else [0, 0, 1]) if steer is not False and steer is not None else None
+  m_ = {'name': name, 'objs': list(objs if objs is not None else parts[n0:]), 'kind': kind, 'steer_axis': sa_, 'suspended': suspended}
+  if steer_pivot is not None: m_['steer_pivot'] = list(steer_pivot)
+  if bump_dir is not None: m_['bump_dir'] = list(V3(bump_dir).normalized())
+  if phase is not None: m_['phase'] = float(phase)
+  if carries: m_['carries'] = list(carries)   # parts that steer and ride with a wheel but don't roll (a castering fork); the motion check turns them with it
   if kind == 'door': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), open_deg=float(open_deg), suspended=False, rest=rest)   # rest 'open': built deployed (an airstair), open_deg swings it shut
   if kind == 'door' and slide is not None: m_['slide'] = [float(x) for x in slide]   # sliding leaf (highward 12 Dec): moves by slide (m, model axes) instead of swinging; open_deg 0
   MOVERS.append(m_); return m_
@@ -72,6 +82,9 @@ def feat_xf(M_):
   for m_ in MOVERS:   # hinges move with the build too
     if m_.get('pivot'): m_['pivot'] = list(M_ @ V3(m_['pivot'])); m_['axis'] = list((M_.to_3x3() @ V3(m_['axis'])).normalized())
     if m_.get('slide'): m_['slide'] = list(M_.to_3x3() @ V3(m_['slide']))
+    if m_.get('steer_pivot'): m_['steer_pivot'] = list(M_ @ V3(m_['steer_pivot']))   # a raked steering head leans with the build
+    if m_.get('steer_axis') and m_.get('steer_pivot'): m_['steer_axis'] = list((M_.to_3x3() @ V3(m_['steer_axis'])).normalized())
+    if m_.get('bump_dir'): m_['bump_dir'] = list((M_.to_3x3() @ V3(m_['bump_dir'])).normalized())
 
 
 def log_uv(o):
@@ -572,7 +585,7 @@ def _ship_rig(sec, nx):
 
 from mathutils import Matrix
 
-def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=None, smooth=False):
+def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=None, smooth=False, spec=None):
   """scanned-material helper for non-wood parts (metal, rubber, leather). Metalness is carried as a material property
   (tw_metal) and baked separately: a metallic node would bake a black diffuse colour. target = the part's real mean linear
   albedo: the tint is solved from the scan's own mean (green_metal_rust averages 0.05, so a plain tint painted the frame black)"""
@@ -584,6 +597,7 @@ def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=Non
     tint = tuple(t / max(1e-3, lum) for t in target)   # scan made grey first: per-channel gains (x40 blue on metal_plate) turned its noise purple
   if name not in M:
     M[name] = wood_mat(name, tint, 0.0, tex, scale); M[name]['tw_metal'] = metal
+    if spec is not None: M[name]['tw_spec'] = spec   # glTF specularFactor; clear coat / varnish = 1.0 (craft bakes a per-part map)
     if rough is not None:   # finished surfaces (clear coat, glass, chrome): their own roughness, not the scan's
       nt = M[name].node_tree; b_ = nt.nodes['Principled BSDF']
       for l_ in list(b_.inputs['Roughness'].links): nt.links.remove(l_)
@@ -634,8 +648,10 @@ def bicycle():
   R = F.get('wheel_r', 0.35); wb = F.get('wheelbase_m', 1.05); frame = _mat('frame_paint', None, 'green_metal_rust', 2.0, target=tuple(F.get('paint', (0.07, 0.1, 0.06))))
   steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3); rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   leather = _mat('saddle_leather', (0.85, 0.6, 0.42), 'brown_leather', 4.0)
-  ra = V3((-wb * 0.42, 0, R)); fa = V3((wb * 0.58, 0, R))                    # rear / front axle
-  bb_ = V3((0.0, 0, R - 0.07)); st = V3((-0.11, 0, R + 0.46)); ht = V3((wb * 0.46, 0, R + 0.52)); hb = V3((wb * 0.5, 0, R + 0.36))
+  ra = V3((-wb * 0.42, 0, R)); fa = V3((wb * 0.6, 0, R))                     # rear / front axle
+  # head tube 14 cm long, its foot well above the tyre, the front axle out ahead: the down tube clears the front tyre by 2 cm
+  # (wheel fit tests 12 Dec: the old down tube ran 2 cm into the tyre's crown, a frame no wheel could turn in)
+  bb_ = V3((0.0, 0, R - 0.07)); st = V3((-0.11, 0, R + 0.46)); ht = V3((wb * 0.46, 0, R + 0.58)); hb = V3((wb * 0.5, 0, R + 0.44))
   tr = 0.0145
   for a, b in ((bb_, st), (st, ht), (bb_, hb), (hb, ht)): bar(a, b, tr, frame, sides=12)          # seat, top, down, head tubes
   for sgn in (-1, 1):
@@ -706,7 +722,7 @@ def motorcar():
   under a hinged bonnet behind an upright radiator, wooden dash, a lacquered wooden body tub with a buttoned leather bench,
   raked steering column, mudguards on running boards, two lamps"""
   R = F.get('wheel_r', 0.42); wb = F.get('wheelbase_m', 2.0); tr = F.get('track_m', 1.32)
-  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
+  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
   steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
   brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.26, 0.17, 0.07), contrast=0.6)   # aged brass
@@ -924,7 +940,7 @@ def biplane():
   for i in range(st):
     for k in range(16): bm.faces.new((rows[i][k], rows[i][(k + 1) % 16], rows[i + 1][(k + 1) % 16], rows[i + 1][k]))
   bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-  me = bpy.data.meshes.new('fuselage'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('fuselage', me); bpy.context.collection.objects.link(o); log_uv(o); finish(o, body)
+  me = bpy.data.meshes.new('fuselage'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('fuselage', me); bpy.context.collection.objects.link(o); log_uv(o); finish(o, body); fus_ = o
   # engine cowling and propeller
   tube([V3((xn - 0.62, 0, zf + 0.5)), V3((xn - 0.2, 0, zf + 0.52)), V3((xn, 0, zf + 0.52))], 0.48, steel, taper=0.25, seg=20, wide=1.0, tall=1.05)
   for k in range(3): bar(V3((xn - 0.5 + k * 0.12, -0.3, zf + 1.02)), V3((xn - 0.5 + k * 0.12, 0.3, zf + 1.02)), 0.012, black, sides=6)   # cowl louvres
@@ -955,8 +971,12 @@ def biplane():
     for dx in (0.45, -0.25): bar(wc + V3((0, -sgn * 0.08, 0)), V3((xg + dx, sgn * 0.35, zf + 0.05)), 0.024, 'pine', sides=8)
   bar(V3((xg, -0.95, R)), V3((xg, 0.95, R)), 0.025, steel, sides=8)
   # cockpits: dark openings with leather coamings, two seats in tandem
+  # (seat fit tests 12 Dec: the openings were black lids on a closed fuselage, the two crew sat sealed inside it, no seats)
   for xc in (xl - 0.9, xl - 2.1):
-    panel(V3((xc, 0, zf + 1.0)), (0.7, 0.6, 0.04), black, bevel=0.3); tube([V3((xc + 0.38, -0.32, zf + 1.02)), V3((xc + 0.38, 0.32, zf + 1.02))], 0.035, leather, taper=0.0, seg=6)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(xc, 0, zf + 1.1)); cw_ = bpy.context.object; cw_.scale = (0.66, 0.56, 1.1); bpy.ops.object.transform_apply(scale=True); _cut(fus_, cw_)   # the well, its floor 55 cm up
+    panel(V3((xc, 0, zf + 0.56)), (0.64, 0.54, 0.02), black, bevel=0.3)                                            # dark floorboards
+    panel(V3((xc - 0.08, 0, zf + 0.62)), (0.36, 0.44, 0.1), leather, bevel=0.4); panel(V3((xc - 0.28, 0, zf + 0.85)), (0.06, 0.44, 0.4), leather, pitch=-0.15, bevel=0.4)   # seat and back
+    tube([V3((xc + 0.38, -0.32, zf + 1.02)), V3((xc + 0.38, 0.32, zf + 1.02))], 0.035, leather, taper=0.0, seg=6)
     panel(V3((xc + 0.45, 0, zf + 1.12)), (0.04, 0.4, 0.2), black, bevel=0.1)    # small windscreen frame
   feat('control_stick', 'control', V3((xl - 1.75, 0, zf + 0.9)), reach_from='pilot', tags=['stick'], does='elevator and wing warping by cable')
   feat('throttle', 'control', V3((xl - 2.0, -0.38, zf + 1.0)), reach_from='pilot', does='engine speed')
@@ -969,7 +989,15 @@ def biplane():
   # parked: pitched tail-down about the wheels until the skid touches
   bpy.context.view_layer.update()
   def zmin_(sel): return min((o.matrix_world @ v.co).z for o in sel for v in o.data.vertices)
-  piv = V3((xg, 0, 0)); xs_ = xt + 0.2; th = math.atan2(0.12 - 0.035, xg - xs_)
+  # pitch about the wheel contact line until the skid's lowest point meets the ground (12 Dec: the old closed-form angle
+  # left the skid 3.5 cm up, so it sat on its wheels alone and world_rules stable failed: tail would drop)
+  piv = V3((xg, 0, 0)); xs_ = xt + 0.2
+  skid = [o for o in parts if o.type == 'MESH' and len(o.data.vertices) and max((o.matrix_world @ v.co).x for v in o.data.vertices) < xs_ + 0.6 and min((o.matrix_world @ v.co).z for v in o.data.vertices) < 0.2]
+  SV = [o.matrix_world @ v.co for o in skid for v in o.data.vertices]; th = 0.0
+  for k_ in range(1, 400):
+    t_ = math.radians(0.02 * k_); Rk = Matrix.Translation(piv) @ Matrix.Rotation(-t_, 4, 'Y') @ Matrix.Translation(-piv)
+    if min((Rk @ v).z for v in SV) <= 0.0: th = t_; break
+  print('BIPLANE_PARK pitch deg', round(math.degrees(th), 2), 'skid parts', len(skid))
   Rp = Matrix.Translation(piv) @ Matrix.Rotation(-th, 4, 'Y') @ Matrix.Translation(-piv)
   for o in parts: o.matrix_world = Rp @ o.matrix_world
   feat_xf(Rp)
@@ -1001,7 +1029,7 @@ def hatchback():
   alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
-  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
   glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
@@ -1071,17 +1099,20 @@ def hatchback():
     for xh_, fr_ in ((0.25, True), (-0.85, False)):
       zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)], panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
   # floor, seats, dash, console
-  zfl = zs + 0.12; panel(V3((-0.35, 0, zfl)), (2.1, W_ - 0.32, 0.03), trim, bevel=0.2)   # floor stops short of the door skins
+  zfl = zs + 0.07; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.38, 0.03), trim, bevel=0.2)   # floor stops short of the door skins; 5 cm lower than first built (headroom 0.9 m, 12 Dec)
+  # rear floor between the wheel tubs (wheel fit tests 12 Dec: one full-width floor ran 6 cm into both rear tyres at the axle)
+  panel(V3((-1.175, 0, zfl)), (0.45, min(W_ - 0.32, tr - 0.32), 0.03), trim, bevel=0.2)
   xd = 0.72; panel(V3((xd, 0, zbelt - 0.05)), (0.35, 2 * (yf_in - 0.012), 0.3), plastic, bevel=0.3)       # dash, its top inboard of the front door frames
   zl_, zh_ = zbelt - 0.215, zbelt - 0.07   # (door frame tests 12 Dec: a full-width dash top ran 19 cm into each shut front door; bottom 1.5 cm below the upper dash's: coplanar bottoms z-fought)
   ydl_ = min(side_y(x_, z_, 0) for x_ in (xd - 0.175, xd, xd + 0.175) for z_ in (zl_, zh_)) - 0.07
   panel(V3((xd, 0, (zl_ + zh_) / 2)), (0.35, 2 * ydl_, zh_ - zl_), plastic, bevel=0.3)                   # dash ends under the beltline, out to the door cards
   seats = {}
   for nm_, y_ in (('drive', -0.38), ('sit_front', 0.38)):
-    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.3)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.65)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
-    panel(V3((sx - 0.32, y_, zfl + 1.02)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
-    seats[nm_] = V3((sx, y_, zfl + 0.42))
-  bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.3)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.62)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
+    # cushion top 25 cm over a floor 5 cm lower (headroom 0.9 m like real compacts, 12 Dec); was 28 cm (seat fit tests 12 Dec: at 36 cm a seated adult had 0.74 m to the roof lining, not the 0.78 a small adult needs)
+    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.19)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
+    panel(V3((sx - 0.32, y_, zfl + 0.94)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
+    seats[nm_] = V3((sx, y_, zfl + 0.31))
+  bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.16)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.54)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
   con = panel(V3((xd - 0.75, 0, zfl + 0.2)), (0.7, 0.2, 0.22), plastic, bevel=0.3)                           # centre console
   for k_, dx in enumerate((-0.12, 0.08)):   # cup holders recessed into the console top (a holder sitting inside solid plastic holds nothing)
     cp = V3((xd - 0.6 + dx, 0, zfl + 0.31))
@@ -1233,7 +1264,8 @@ def hatchback():
   feat('bonnet', 'openable', V3((xn - 0.5, 0, 0.95)), hinge=[0, 1, 0], node='bonnet', does='opens 60 deg to the engine bay')
   feat('fuel_flap', 'openable', V3((xr - 0.1, -(W2 - 0.02), 0.85)), hinge=[0, 0, 1])
   USE.append(('drive', seats['drive'].x, seats['drive'].y, seats['drive'].z)); USE.append(('sit_front', seats['sit_front'].x, seats['sit_front'].y, seats['sit_front'].z))
-  USE.append(('sit', -1.15, 0.0, zfl + 0.42)); USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
+  USE.append(('sit', -1.15, 0.0, zfl + 0.28))   # rear bench 3 cm lower than the fronts: the roof falls toward the tailgate
+  USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
 
 
 def swept_wing(y0, y1, c0, c1, t, x_le0, sweep, z, mat, dihedral=0.0, st=12, name='wing'):
@@ -1253,8 +1285,8 @@ def lightjet():
   pilot seats with yokes and throttles, four club seats with belts, cup holders in the side ledges, reading lights,
   cabin audio, a refreshment cabinet. Parked with the cabin door's airstair folded down."""
   Rf = F.get('fuse_r', 0.8); xn, xt = L_ / 2, -L_ / 2; zc = F.get('fuse_zc', 1.35)
-  paint = _mat('jet_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.62, 0.62, 0.61))), contrast=0.0, rough=0.3, smooth=True)
-  stripe = _mat('stripe_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('stripe', (0.05, 0.08, 0.14))), contrast=0.0, rough=0.3, smooth=True)
+  paint = _mat('jet_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.62, 0.62, 0.61))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)
+  stripe = _mat('stripe_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('stripe', (0.05, 0.08, 0.14))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)
   glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.05, rough=0.3, smooth=True)
   dark = _mat('intake_dark', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.2, rough=0.6)
@@ -1285,7 +1317,7 @@ def lightjet():
   dskin = fus.copy(); dskin.data = fus.data.copy(); dskin.name = 'cabin_door'; bpy.context.collection.objects.link(dskin); parts.append(dskin)
   _cut(dskin, _box(xd0 + GJ, xd1 - GJ, yb0 + GJ, Rf + 0.2, zds + GJ, zds + 1.2 - GJ), 'INTERSECT')
   _cut(fus, _box(xd0 - GJ, xd1 + GJ, yb0 - GJ, Rf + 0.2, zds - GJ, zds + 1.2 + GJ))
-  zfl = zc - 0.5; panel(V3((0.9, 0, zfl)), (7.4, 1.2, 0.03), trim, bevel=0.2)       # cabin floor
+  zfl = zc - 0.56; panel(V3((0.9, 0, zfl)), (7.4, 1.0, 0.03), trim, bevel=0.2)       # cabin floor (6 cm lower, narrower: 0.9 m headroom over the seats, 12 Dec)
   door_shut = []   # parts riding on the cabin door, made shut and deployed with it
   for sgn in (-1, 1):   # cheatline stripe along the cabin; on the door side it is cut at the shut lines and the door carries its own piece
     ys_ = sgn * (Rf * 0.97 * math.cos(math.asin(0.3 / Rf)) + 0.004); xa0, xa1 = x_tb + 0.3, x_nb - 0.3
@@ -1352,20 +1384,30 @@ def lightjet():
   Rn, Rm = 0.2, 0.28; xng = xn - 1.4; xmg = xw0 - c0 * 0.62 - 1.9 * math.tan(sw); ymg = 1.9
   def wheel(c_, R_, w_):
     ring(c_, R_ - w_ / 2, w_ / 2, rubber, seg=48, rseg=12); bar(c_ + V3((0, -w_ * 0.45, 0)), c_ + V3((0, w_ * 0.45, 0)), R_ * 0.55, alloy, sides=24)
-  n0_ = len(parts); wheel(V3((xng, 0, Rn)), Rn, 0.14); mover('nose_wheel', n0_, steer=True, suspended=False); bar(V3((xng, 0, Rn)), V3((xng + 0.1, 0, sect(xng)[2] - Rf * 0.8)), 0.045, alloy, sides=12)
+  # nose leg ends in a fork over the tyre: crown 5 cm over the tread, a blade down each side to the axle (wheel fit tests
+  # 12 Dec: the leg came straight down through the tyre's crown into the hub). The fork turns with the wheel in life.
+  n0_ = len(parts); wheel(V3((xng, 0, Rn)), Rn, 0.14); nw_ = parts[n0_:]
+  cr_ = V3((xng, 0, 2 * Rn + 0.05)); n1_ = len(parts); bar(cr_ + V3((0, -0.12, 0)), cr_ + V3((0, 0.12, 0)), 0.03, alloy, sides=10)
+  for sy_ in (-1, 1): bar(V3((xng, sy_ * 0.1, Rn)), cr_ + V3((0, sy_ * 0.1, 0)), 0.02, alloy, sides=10)
+  bar(V3((xng, -0.1, Rn)), V3((xng, 0.1, Rn)), 0.025, alloy, sides=10)   # axle through the hub
+  mover('nose_wheel', n0_, steer=True, suspended=False, objs=nw_, carries=parts[n1_:])
+  bar(cr_, V3((xng + 0.1, 0, sect(xng)[2] - Rf * 0.8)), 0.045, alloy, sides=12)
   for sgn in (-1, 1):
     c_ = V3((xmg, sgn * ymg, Rm)); n0_ = len(parts); wheel(c_, Rm, 0.18); mover('main_wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
-    bar(c_ + V3((0, -sgn * 0.12, 0)), V3((xmg + 0.15, sgn * (ymg - 0.15), zw + (ymg - 0.5) * math.tan(dh) + 0.02)), 0.055, alloy, sides=12)
+    # leg stands 18 cm inboard on a stub axle, clear of the tyre's shoulder (wheel fit tests 12 Dec: at 12 cm it ran 2.5 cm into the tyre)
+    bar(c_, c_ + V3((0, -sgn * 0.18, 0)), 0.03, alloy, sides=10)
+    bar(c_ + V3((0, -sgn * 0.18, 0)), V3((xmg + 0.15, sgn * (ymg - 0.17), zw + (ymg - 0.5) * math.tan(dh) + 0.02)), 0.055, alloy, sides=12)
   # cockpit: two seats, yokes, panel, throttle quadrant on the pedestal
   xps = x_nb - 0.35; panel(V3((x_nb + 0.25, 0, zc + 0.05)), (0.25, 1.1, 0.4), dark, bevel=0.3)   # instrument panel
   seats = {}
   for nm_, y_ in (('pilot', -0.3), ('copilot', 0.3)):
-    panel(V3((xps, y_, zfl + 0.38)), (0.45, 0.45, 0.1), leather, bevel=0.4); panel(V3((xps - 0.25, y_, zfl + 0.75)), (0.1, 0.45, 0.65), leather, pitch=-0.2, bevel=0.4)
+    # cushions 32 cm over a floor dropped 6 cm (0.9 m headroom, 12 Dec); first 36 cm (seat fit tests 12 Dec: at 43 cm the round cabin left 0.72-0.76 m over a seated adult)
+    panel(V3((xps, y_, zfl + 0.27)), (0.45, 0.45, 0.1), leather, bevel=0.4); panel(V3((xps - 0.25, y_, zfl + 0.68)), (0.1, 0.45, 0.65), leather, pitch=-0.2, bevel=0.4)
     yk = V3((xps + 0.45, y_, zfl + 0.85)); bar(yk + V3((0.25, 0, -0.05)), yk, 0.02, dark, sides=8); panel(yk, (0.03, 0.28, 0.08), dark, bevel=0.4)
     feat('yoke_%s' % nm_, 'control', yk, reach_from=nm_, tags=['yoke'], does='pitch and roll; trim and radio buttons on the horns')
-    a_ = V3((xps - 0.28, y_ + 0.2, zfl + 1.05)); b_ = V3((xps + 0.05, y_ - 0.15, zfl + 0.45)); bar(a_, b_, 0.012, dark, sides=4)
+    a_ = V3((xps - 0.28, y_ + 0.2, zfl + 0.98)); b_ = V3((xps + 0.05, y_ - 0.15, zfl + 0.38)); bar(a_, b_, 0.012, dark, sides=4)
     feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='four-point harness')
-    seats[nm_] = V3((xps, y_, zfl + 0.48))
+    seats[nm_] = V3((xps, y_, zfl + 0.37))
   pd = V3((xps + 0.25, 0, zfl + 0.55)); panel(pd, (0.35, 0.16, 0.25), dark, bevel=0.3)
   for k in range(2): bar(pd + V3((0, -0.03 + 0.06 * k, 0.12)), pd + V3((0.05, -0.03 + 0.06 * k, 0.24)), 0.012, alloy, sides=6)
   feat('throttle_quadrant', 'control', pd + V3((0.03, 0, 0.2)), reach_from='pilot', tags=['throttle'], does='two engine thrust levers, start and cut-off')
@@ -1373,10 +1415,10 @@ def lightjet():
   # cabin: four club seats facing in pairs, side ledges with cup holders, a fold-out table, reading lights, cabin audio
   for x_, face, nm_ in ((2.05, -1, 'sit'), (0.75, 1, 'sit_aft')):
     for y_ in (-0.36, 0.36):
-      panel(V3((x_, y_, zfl + 0.38)), (0.5, 0.5, 0.12), leather, bevel=0.4); panel(V3((x_ - face * 0.27, y_, zfl + 0.75)), (0.12, 0.5, 0.65), leather, pitch=face * 0.15, bevel=0.4)
-      a_ = V3((x_ - face * 0.2, y_ + 0.22, zfl + 0.46)); b_ = V3((x_ - face * 0.2, y_ - 0.22, zfl + 0.46)); bar(a_, b_, 0.01, dark, sides=4)
+      panel(V3((x_, y_, zfl + 0.255)), (0.5, 0.5, 0.12), leather, bevel=0.4); panel(V3((x_ - face * 0.27, y_, zfl + 0.68)), (0.12, 0.5, 0.65), leather, pitch=face * 0.15, bevel=0.4)
+      a_ = V3((x_ - face * 0.2, y_ + 0.22, zfl + 0.39)); b_ = V3((x_ - face * 0.2, y_ - 0.22, zfl + 0.39)); bar(a_, b_, 0.01, dark, sides=4)
       feat('seat_belt_%s_%s' % (nm_, 'port' if y_ > 0 else 'starboard'), 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='lap belt')
-    USE.append((nm_, x_, -0.36 if face < 0 else 0.36, zfl + 0.5))   # forward seat starboard, aft seat port: each ledge holder within reach of one
+    USE.append((nm_, x_, -0.36 if face < 0 else 0.36, zfl + 0.375))   # club seats sit lower than the pilots': the cabin wall curves in over them   # forward seat starboard, aft seat port: each ledge holder within reach of one
   for sgn in (-1, 1):   # ledges under the windows, each with a recessed cup holder
     led = panel(V3((1.4, sgn * 0.66, zfl + 0.6)), (2.0, 0.16, 0.1), trim, bevel=0.3)
     cp = V3((1.4 + 0.35 * (-sgn), sgn * 0.66, zfl + 0.65))
@@ -1432,5 +1474,7 @@ def lightjet():
   USE.append(('board', tip.x, tip.y + 0.25, 0.05)); USE.append(('door', piv.x, piv.y - 0.1, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet,
+exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

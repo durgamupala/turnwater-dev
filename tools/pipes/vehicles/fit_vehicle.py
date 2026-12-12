@@ -123,7 +123,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -188,6 +188,10 @@ if kind == 'boat':
     return b_
   rim = sorted(envtop[c] for c in occ if envtop[c] > 0)
   gun = rim[len(rim) // 10] * step if F['form'] in ('dugout', 'plankboat') else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
+  if F['form'] == 'cargoship':   # a decked ship: the deck at the side over the middle half of the length (low quarter: hatch coamings, cranes and the house stand above it)
+    jc = sum(c[1] for c in occ) / len(occ); jw = max(c[1] for c in occ) - min(c[1] for c in occ)
+    side = sorted(top[c[0]][c[1]] for c in occ if 0.25 * n[0] <= c[0] <= 0.75 * n[0] and abs(c[1] - jc) > 0.4 * jw)
+    if side: gun = side[len(side) // 4] * step
   d0 = draft(mass); d1 = draft(mass + F['payload_kg']); cap = disp(gun) * 1000 - mass
   func = {'how': 'floats', 'draft_empty_m': round(d0, 3) if d0 else None, 'draft_loaded_m': round(d1, 3) if d1 else None,
           'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),
@@ -231,7 +235,21 @@ elif F['form'] == 'bicycle':
   func = {'how': 'ridden', 'ground_contacts': clusters, 'saddle_m': round(sad.z - lo.z, 3), 'payload_kg': F['payload_kg']}
   if clusters not in (2, 3) or (gxs and gxs[-1] - gxs[0] < 0.6 * size[0]): issues.append('%d ground contacts spanning %.2f m: two tyres (and a stand foot) must touch' % (clusters, (gxs[-1] - gxs[0]) if gxs else 0))
   if not (0.78 <= sad.z - lo.z <= 1.05): issues.append('saddle at %.2f m: an adult rides at 0.78-1.05 m' % (sad.z - lo.z))
-elif F['form'] in ('motorcar', 'hatchback'):
+elif F['form'] == 'motorcycle':
+  # parked on its side stand: two tyres and the stand foot touch, nothing else; the rider's seat (the 'ride' use point)
+  # at a height a grown rider can put a foot down from
+  g = [v for v in V if v.z < lo.z + 0.01]; gxs = sorted(v.x for v in g)
+  clusters = 0; prev = None
+  for x in gxs:
+    if prev is None or x - prev > 0.15: clusters += 1
+    prev = x
+  _uj = os.environ.get('USE_JSON'); _ride = [u for u in json.load(open(_uj)) if u['kind'] == 'ride'] if _uj and os.path.exists(_uj) else []
+  sad_z = _ride[0]['frac'][2] * size[2] if _ride else None; zlo_, zhi_ = F.get('saddle_z', [0.68, 0.86])
+  func = {'how': 'ridden', 'ground_contacts': clusters, 'saddle_m': round(sad_z, 3) if sad_z is not None else None, 'payload_kg': F['payload_kg']}
+  if clusters != 3 or (gxs and gxs[-1] - gxs[0] < 0.6 * size[0]): issues.append('%d ground contacts spanning %.2f m: two tyres and the stand foot must touch' % (clusters, (gxs[-1] - gxs[0]) if gxs else 0))
+  if sad_z is None: issues.append('no ride use point to measure the seat from')
+  elif not (zlo_ <= sad_z <= zhi_): issues.append('seat at %.2f m: a rider sits at %.2f-%.2f m' % (sad_z, zlo_, zhi_))
+elif F['form'] in ('motorcar', 'hatchback', 'bus', 'truck', 'coach'):
   # four tyres touch (one per corner) and nothing else; a seated driver's eye sits where a person can see over the bonnet
   g = [v for v in V if v.z < lo.z + 0.01]; cx_, cy_ = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
   quads = {(v.x > cx_, v.y > cy_) for v in g}
@@ -275,6 +293,7 @@ if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, s
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
 UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
 feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
+SEAT_KINDS_ = set(F.get('seat_kinds', ['drive', 'sit', 'sit_front', 'sit_aft', 'pilot', 'copilot', 'passenger', 'ride']))
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
 bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
@@ -305,7 +324,11 @@ for f in feats:
     u = next((u for u in uses_ if u['kind'] == f['reach_from']), None)
     if u is None: bad.append('no %s point to reach from' % f['reach_from'])
     else:
-      dd = (P_(u['frac']) - p).length; lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
+      # a seated person reaches with hands from the shoulder (~0.45 m over the seat point) and with feet from the hip:
+      # judging an overhead mirror from the hip failed a real 0.9 m-headroom cabin (12 Dec)
+      o_ = P_(u['frac']); dd = (o_ - p).length
+      if u['kind'] in SEAT_KINDS_: dd = min(dd, (o_ + mathutils.Vector((0, 0, 0.45)) - p).length)
+      lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
       if dd > lim: bad.append('%.2f m from the %s point (reach %.2f)' % (dd, f['reach_from'], lim))
   feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad,
                    **{k: f[k] for k in ('dir', 'cue', 'colour', 'lumens', 'source', 'does', 'hinge', 'r', 'depth', 'reach_from') if k in f}})
@@ -353,8 +376,17 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
     for o in PANELS:
       if o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] == d_['node'][3:]:
         o.data.transform(mathutils.Matrix.Translation(-pv)); o.location = pv
-        o['tw_hinge'] = json.dumps({'panel': d_['name'], 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None})
-    tw['movers'].append({'name': d_['name'], 'kind': 'door', 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})
+        _h = {'panel': d_['name'], 'kind': d_.get('kind', 'door'), 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None}
+        if d_.get('kind') in ('wheel', 'steer'):   # the game rolls a wheel about axis_gltf (R m) and steers it about steer_axis_gltf through steer_offset_gltf (from the node origin); suspension moves it along bump_gltf
+          _g = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
+          _sa = (ACC.to_3x3() @ mathutils.Vector(d_['steer_axis'])).normalized() if d_.get('steer_axis') else None
+          _so = (ACC @ mathutils.Vector(d_['steer_pivot']) - pv) if d_.get('steer_pivot') else None
+          _bd = (ACC.to_3x3() @ mathutils.Vector(d_.get('bump_dir') or (0, 0, 1))).normalized()
+          _h.update(roll=d_['kind'] == 'wheel', R_m=round(d_['R'] * ACC.to_scale()[0], 4) if d_.get('R') else None, steer_axis_gltf=_g(_sa) if _sa else None,
+                    steer_offset_gltf=_g(_so) if _so is not None else None, suspended=d_.get('suspended', True), bump_gltf=_g(_bd), phase=d_.get('phase'))
+        o['tw_hinge'] = json.dumps(_h)
+        if sl is not None and sl.length > 1e-4: o['tw'] = json.dumps({'use': 'door', 'slide_axis': [round(x, 4) for x in sl.normalized()], 'travel_m': round(sl.length, 4)})   # qa/usable.py sliding-door format (buildings 12 Dec)
+    tw['movers'].append({'name': d_['name'], 'kind': d_.get('kind', 'door'), 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})
   extras['tw'] = tw
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)

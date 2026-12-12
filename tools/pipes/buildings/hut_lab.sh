@@ -1,6 +1,7 @@
 #!/bin/bash
 # Why does the roundhouse read as a render (realness ~ -11) when the longhouse with the same shot reads -4.5?
 # One hut, many shot variants, one photo_ref pass:  bash hut_lab.sh OUT_DIR
+F=0; trap 'F=$((F+1)); echo "STEP_FAILED line $LINENO"' ERR   # lint S7: a failed step must not end in a clean DONE (pod would log rc=0)
 W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$P/../qa; O=$1; mkdir -p $O/tex
 B=$W/blender/blender; [ -x $B ] || B=blender
 $B -b -P $P/hut.py -- $O/hut.glb $O/tex 2 6.5 > $O/hut.log 2>&1
@@ -21,4 +22,4 @@ r = json.load(open(sys.argv[1]))
 for k, x in r.items():
   for v in x.get('renders', []): print('LAB', k, v['render'].split('/')[-1], 'realness_z', v.get('realness_z'), 'rank', v['clip_rank'], v['stat_z'])
 PY
-echo HUT_LAB_DONE
+trap - ERR; if [ $F = 0 ]; then echo HUT_LAB_DONE; else echo HUT_LAB_DONE "with $F failed step(s)"; exit 1; fi

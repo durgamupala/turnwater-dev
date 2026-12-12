@@ -117,7 +117,7 @@ print('PEN_BODIES', {k: [o.name for o in v] for k, v in bodies.items()}, 'skinne
 def is_cutout(m):
   if m is None: return False
   if getattr(m, 'blend_method', 'OPAQUE') in ('CLIP', 'HASHED', 'BLEND'): return True
-  return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
+  return bool(m.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked for n in m.node_tree.nodes))   # BSDF Alpha only: a sheen map's alpha feeds Specular (12 Dec)
 def frame_bodies():
   dg = bpy.context.evaluated_depsgraph_get(); out = {}
   for k, os_ in bodies.items():

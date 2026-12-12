@@ -1,5 +1,6 @@
 {
  "id": "era7_lightjet",
+ "era": "VI",
  "name": "light business jet",
  "size": 13.0,
  "tris": 120000,

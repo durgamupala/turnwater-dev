@@ -9,9 +9,9 @@ beyond the build itself.
 Never a likeness check: the classes judge surfaces, not the craft's shape.
    python3 finish_specs.py specs/*.json     (in place; designers also call finish(out))"""
 import json, sys
-CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel'],
+CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel', 'water_tank'],
                  'queries': ['painted metal tank', 'white painted steel', 'painted metal surface'], 'control_scan': 'propane_tank', 'control_query': 'propane tank'},
-       'metal': {'mats': ['steel', 'al_li', 'al_li_frost', 'alloy', 'truss', 'nozzle_alloy'],
+       'metal': {'mats': ['steel', 'al_li', 'al_li_frost', 'alloy', 'truss', 'nozzle_alloy', 'tank_foil'],
                  'queries': ['galvanized sheet metal', 'brushed aluminium', 'stainless steel surface'], 'control_scan': 'modular_airduct_rectangular_01', 'control_query': 'air duct'},
        'cloth': {'mats': ['seat_fabric', 'fabric', 'strap'],
                  'queries': ['upholstery fabric', 'canvas fabric texture', 'woven fabric'], 'control_scan': 'Ottoman_01', 'control_query': 'ottoman'}}
@@ -19,6 +19,7 @@ NEED = {'spacecraft_crewed': ('carry people up out of the air and bring them hom
         'space_station': ('a place to live and work above the air for months', 'Keeps a crew alive in orbit: air, water, food, power from the sun, and a way in for visiting craft.'),
         'spacecraft_lander': ('set people down on the great moon and bring them back up', 'Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit.'),
         'satellite': ('talk across the whole face of Veyra at once', 'Hangs over one spot of the turning planet and passes radio between places that cannot see each other.'),
+        'spacecraft_transfer': ('carry a crew across to the red sister world and stop there', 'Leaves orbit round Veyra with one long burn, coasts round the sun for most of a year, and burns again to be caught by the sister world, with a water-walled shelter for solar storms.'),
         'vehicle_rover': ('travel further on the moon than a suited walker can', 'Carries two suited people over loose moon dust on wide wire wheels, on battery power.')}
 def finish(out):
   f_ = out['fit']; parts = f_['assembly']['parts']; ph = out.setdefault('photo', {})
@@ -27,6 +28,8 @@ def finish(out):
     ids = [p['id'] for p in parts if p['material'] in c['mats']]
     if ids: mats[k] = {'query': c['queries'][0], 'queries': c['queries'], 'control_scan': c['control_scan'], 'control_query': c['control_query'], 'parts': ids}
   ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; ph['material_query'] = 'white painted steel'   # colour gate reads this: our hulls are white
+  # game era (catalog): suborbital hops in VII Signal; orbit from VII; moon landing and rovers in Open Sky (B)
+  out['era'] = {'era6_suborbital_hop': 'VII', 'era7_moon_lander': 'B', 'era7_moon_rover': 'B'}.get(out['id'], out.get('era') or 'VII' if out['id'].startswith('era7') else out.get('era'))
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:
     out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)
