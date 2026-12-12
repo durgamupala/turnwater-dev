@@ -11,12 +11,15 @@
 #   * physics: trunk capsule collider + mass; herbs are walk-through (soft)
 #   * use check (geometry): stands upright on its base, fruit attached (within 6 cm of foliage), some fruit reachable
 #     from the ground (<= 2.1 m) or by climbing, wind attribute on every LOD, budget
+#     The checks themselves are numpy-only in nature/plant_checks.py (planted-fault tests: plant_checks_test.py and
+#     plant_faults_test.sh, 12 Dec); this script gathers the arrays from the built LODs and calls them.
 #   blender -b -P plant.py -- SPECIES.json ID BASE.glb PHDIR OUT_DIR
 #   -> OUT_DIR/ID_bl.glb (LOD0/LOD1 + fruit), OUT_DIR/fit.json {"fit": {"verdict", "issues", ...}}
 import bpy, bmesh, sys, os, json, math, random
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import plant_checks as pc
 A = sys.argv[sys.argv.index('--') + 1:]; SPEC, ID, BASE, PH, OUT = A[:5]
 cfg = json.load(open(SPEC)); S = next(p for p in cfg['plants'] if p['id'] == ID)
 os.makedirs(OUT, exist_ok=True); rng = random.Random(1207)
@@ -54,46 +57,32 @@ for i in li0:
   m = L0.data.materials[i]; im = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.outputs['Alpha'].links), None)
   if im is None: continue
   px = np.array(im.pixels[:], np.float32)[3::4]
-  if len(px) and (px > 0.95).mean() > 0.9: issues.append('leaf material %s has no cut-out (%.0f%% opaque)' % (m.name, 100 * (px > 0.95).mean()))
+  issues += pc.cutout(px, m.name)
   notes.setdefault('leaf_opaque_share', {})[m.name] = round(float((px > 0.95).mean()), 3) if len(px) else None
-if not lf0 and S.get('kind') in ('tree', 'herb', 'crop', 'fern', 'flower'): issues.append('no foliage: LOD0 has no leaf faces (a bare tree passed, 11 Dec)')
+issues += pc.foliage(len(lf0), S.get('kind'))
 notes['leaf_faces_lod0'] = len(lf0); notes['height_m'] = round(H, 3); notes['scale_applied'] = round(k, 3)
 
 # ---- trunk: section near the ground from bark (non-leaf) verts
-def trunk_of(o, li):
-  vs = verts(o); mi = np.zeros(len(o.data.polygons), np.int32); o.data.polygons.foreach_get('material_index', mi)
-  bark_v = set()
+def bark_verts(o, li):
+  vs = verts(o); bark_v = set()
   for p in o.data.polygons:
     if p.material_index not in li: bark_v.update(p.vertices)
-  if not bark_v: return None
-  B = vs[sorted(bark_v)]; band = B[(B[:, 2] > 0.05 * H) & (B[:, 2] < 0.12 * H)]
-  if len(band) < 6: return None
-  c = band[:, :2].mean(0); r = float(np.percentile(np.linalg.norm(band[:, :2] - c, axis=1), 80))
-  top = float(B[:, 2].max()); return {'x': float(c[0]), 'y': float(c[1]), 'r': r, 'bark_top': top, 'bark_verts': B}
-T = trunk_of(L0, li0) if S['kind'] == 'tree' else None
+  return vs[sorted(bark_v)] if bark_v else np.zeros((0, 3), np.float32)
+B0 = bark_verts(L0, li0); LC0 = np.array([p.center[:] for p in lf0], np.float64).reshape(-1, 3)
+T = pc.trunk_of(B0, H) if S['kind'] == 'tree' else None
 
 # ---- wind attribute _SWAY on every LOD: x height share, y flex (distance from trunk axis vs crown radius), z phase
 cx, cy = (T['x'], T['y']) if T else (0.0, 0.0)
 crownR = float(np.percentile(np.linalg.norm(V0[:, :2] - np.array([cx, cy]), axis=1), 95)) or 0.1
+PARTS = {}
 def sway(o):
   vs = verts(o); a = o.data.attributes.new('_SWAY', 'FLOAT_VECTOR', 'POINT')
-  hs = np.clip(vs[:, 2] / max(H, 1e-3), 0, 1); fl = np.clip(np.linalg.norm(vs[:, :2] - np.array([cx, cy]), axis=1) / crownR, 0, 1)
-  ph = np.zeros(len(vs), np.float32)
-  bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()   # one phase per loose part (card / leaf cluster)
-  seen = np.full(len(vs), -1, np.int32); part = 0
-  for v in bm.verts:
-    if seen[v.index] >= 0: continue
-    st = [v]; seen[v.index] = part
-    while st:
-      u = st.pop()
-      for e in u.link_edges:
-        w = e.other_vert(u)
-        if seen[w.index] < 0: seen[w.index] = part; st.append(w)
-    part += 1
-  bm.free(); rp = np.random.default_rng(5).random(part).astype(np.float32); ph = rp[seen]
-  if S['kind'] == 'tree': fl = np.where(hs < 0.25, fl * hs / 0.25, fl)   # the trunk foot never bends
-  else: fl = np.maximum(fl, hs)                                        # herbs bend from the ground up
-  a.data.foreach_set('vector', np.stack([hs, fl, ph], 1).astype(np.float32).ravel()); return part
+  seen = pc.parts(vs, [tuple(p.vertices) for p in o.data.polygons]); part = int(seen.max()) + 1 if len(seen) else 0
+  PARTS[o.as_pointer()] = seen
+  li = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}; wood = np.zeros(len(vs), bool)
+  for p in o.data.polygons:
+    if p.material_index not in li: wood[list(p.vertices)] = True
+  a.data.foreach_set('vector', pc.sway_values(vs, H, cx, cy, crownR, S['kind'], seen, wood).ravel()); return part
 notes['sway_parts'] = [sway(o) for o in (L0, L1) if o]
 
 root = bpy.data.objects.new(ID, None); sc.collection.objects.link(root)
@@ -143,14 +132,20 @@ if F:
   bpy.data.objects.remove(fr, do_unlink=True)
   reach = [p for p in picked if p[2] < 2.1]
   notes['fruit'] = len(picked); notes['fruit_reachable_ground'] = len(reach)
-  if len(picked) < F['count'] * 0.6: issues.append('only %d of %d fruit found a hanging place' % (len(picked), F['count']))
-  if not reach: issues.append('no fruit reachable from the ground (<= 2.1 m): lower the crown band or add shake')
-  # fruit attached: every fruit's top within 6 cm of foliage
   # judged on the fruit OBJECTS as built (11 Dec: a trailing comment swallowed the placement line and every fruit sat
-  # at the origin while the planned positions passed)
+  # at the origin while the planned positions passed), against FOLIAGE faces only (12 Dec: the old check measured to
+  # any surface, so fruit stuck on the bark passed as attached) and against bark for fruit sunk in the wood
+  mw = L0.matrix_world; LV = [mw @ v.co for v in L0.data.vertices]
+  def sub_bvh(keep):
+    ps = [tuple(p.vertices) for p in L0.data.polygons if keep(p.material_index)]
+    return BVHTree.FromPolygons(LV, ps) if ps else None
+  bv_leaf = sub_bvh(lambda mi: mi in li0); bv_bark = sub_bvh(lambda mi: mi not in li0)
+  def dist(bv, p):
+    if bv is None: return float('inf')
+    r_ = bv.find_nearest(p); return float('inf') if r_[3] is None else float(r_[3])
   fobs = [o for o in sc.objects if '_fruit_' in o.name]
-  far = [o.name for o in fobs if (lambda r: r[3] is None or r[3] > 0.06 + F['diam_m'])(bvh.find_nearest(o.location))]
-  if far: issues.append('%d fruit float away from the foliage' % len(far))
+  FP = np.array([o.location[:] for o in fobs], np.float64).reshape(-1, 3)
+  issues += pc.fruit(F, FP, [dist(bv_leaf, o.location) for o in fobs], [dist(bv_bark, o.location) for o in fobs])
   for p in (reach[:4] or picked[:2]): use('pick', p, content=F['id'])
   contents.append({'id': F['id'], 'kind': 'food', 'name': F['name'], 'uses': F['uses'], 'count': len(picked), 'kg_each': F['kg'], 'ripe_days': F.get('ripe_days')})
 
@@ -165,7 +160,6 @@ if T:
   use('shake', (T['x'], T['y'] + r + 0.4, 0.0), drops=S.get('fruit', {}).get('id'))
   use('gather', (cx + crownR * 0.7, cy, 0.0), radius=round(crownR, 2))
   use('rest_under', (cx - crownR * 0.6, cy + crownR * 0.3, 0.0), shade_r=round(crownR, 2))
-  if r < 0.03: issues.append('trunk section not found (r %.3f m)' % r)
 else:
   phys = {'collider': {'shape': 'none', 'note': 'soft, walk-through, bends under feet'}, 'kg': round(0.25 * H, 3)}
   for u in S['uses']:
@@ -177,15 +171,27 @@ for y in S.get('yields', []):
   y = dict(y)
   if y['id'].endswith('_log') and phys.get('wood_kg'): y['kg'] = phys['wood_kg']
   yields.append(y)
-# use check: upright (crown centre over the base), on the ground, budget
-foot = V0[V0[:, 2] < 0.04 * H]
-if T and len(foot) and np.linalg.norm(V0[:, :2].mean(0) - foot[:, :2].mean(0)) > 0.35 * crownR + 0.1: issues.append('leans: crown centre far from its base')
+# use check (nature/plant_checks.py): trunk (girth, proportions, on the ground), upright, height, crown, leaves on the
+# wood, growth stages, crop stand (on the ground, height, density, rows), wind values per LOD, budget and LODs
+issues += pc.trunk(T, S['kind'], H, S.get('grow'))
+issues += pc.lean(V0, H, crownR, T)
+issues += pc.height(H, S)
+if S.get('grow') and S['kind'] == 'tree':
+  issues += pc.crown(LC0, H, S['grow'])
+  issues += pc.leaves_on_wood(LC0, B0, S['grow'].get('sprig_m', 0.3) + 0.1)
+issues += pc.stages(S.get('stages'), S['kind'])
+if S['kind'] == 'crop' and S.get('crop'):
+  issues += pc.crop_stand(V0, PARTS.get(L0.as_pointer(), np.zeros(len(V0), np.int64)), S['crop'], 'LOD0', 2)
+  if L1: issues += pc.crop_stand(verts(L1), PARTS.get(L1.as_pointer(), np.zeros(len(L1.data.vertices), np.int64)), S['crop'], 'LOD1', 0)
 tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == 'MESH' and o.name.endswith(('LOD0', 'LOD1'))}
-ftris = sum(len(p.vertices) - 2 for p in L0.data.polygons) if False else (F['tris'] * notes.get('fruit', 0) if F else 0)
+ftris = F['tris'] * notes.get('fruit', 0) if F else 0
 notes['tris'] = tris; notes['fruit_tris'] = ftris
-if tris.get(ID + '_LOD0', 0) > 2.2 * S['src']['tris']: issues.append('LOD0 over budget: %d vs %d' % (tris[ID + '_LOD0'], S['src']['tris']))
+issues += pc.budget(tris, S['src']['tris'], ID + '_LOD0', ID + '_LOD1' if L1 else None)
 for o in (L0, L1):
-  if o and '_SWAY' not in o.data.attributes: issues.append('no wind attribute on ' + o.name)
+  if not o: continue
+  at = o.data.attributes.get('_SWAY'); sv = None
+  if at is not None: sv = np.zeros(len(o.data.vertices) * 3, np.float32); at.data.foreach_get('vector', sv)
+  issues += pc.sway(verts(o), H, sv, S['kind'], PARTS.get(o.as_pointer(), []), o.name)
 tw = {'kind': S['kind'], 'type': S['type'], 'name': S['name'], 'species': ID, 'uses': uses, 'contents': contents + yields,
       'yields': [y['id'] for y in yields], 'stages': [{'stage': s, 'day': d, 'scale': sc_} for s, d, sc_ in S.get('stages', [])],
       'seasons': S.get('seasons'), 'hazard': S.get('hazard'), 'physics': phys, 'wind': {'attr': '_SWAY', 'x': 'height share', 'y': 'flex', 'z': 'phase'},
