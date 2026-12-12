@@ -90,6 +90,27 @@ def satellite(S, design_p):
   return out
 
 
+def transfer(S, design_p):
+  # the transfer ship, re-derived from its BUILT tanks, shelter, wings and radiators: the mission dv comes from the
+  # orbits (ship.mission), the propellant from the tank shells actually built, so a short tank fails here
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ship as SH
+  D = json.load(open(design_p)); P_ = {p['id']: p for p in S['fit']['assembly']['parts']}; th = S['fit']['assembly']['theory']['numbers']; out = {}
+  M = SH.mission(D); V = {k: SH.tank_volume(P_[k]['profile']) for k in ('ox_tank', 'fuel_tank') if k in P_}
+  OF = th['OF']; mp = min(V.get('ox_tank', 0) * th['rho_ox'] * (1 + 1 / OF), V.get('fuel_tank', 0) * th['rho_fuel'] * (1 + OF)) / 1.03
+  dv = th['exhaust_m_s'] * math.log((th['dry_kg'] + mp) / th['dry_kg'])
+  out['dv'] = (dv >= M['dv'], round(dv), '>= %.0f m/s (Hohmann depart %.0f + capture %.0f, +%d%% margin)' % (M['dv'], M['dv1'], M['dv2'], round(100 * D.get('margin', 0.1))))
+  sh = P_.get('shelter'); kgm2 = sh['wall'] * 1000.0 if sh else 0.0
+  out['shelter'] = (kgm2 >= 200, round(kgm2), '>= 200 kg/m2 water wall round the sleep shelter (solar storms)')
+  sol = sum(p['size'][0] * p['size'][1] for p in P_.values() if p.get('material') == 'solar_cells' and p['shape'] == 'plate')
+  need = D['crew'] * D.get('kw_per_person', 5.0) * 1000; S_far = 1361.0 / D['to_au'] ** 2
+  gen = sol * S_far * D.get('cell_efficiency', 0.24) * 0.8
+  out['power'] = (gen >= need * 0.98, round(gen), '>= %.0f W at the far end (%.0f W/m2 of sunlight at %.2f)' % (need, S_far, D['to_au']))
+  rad = sum(p['size'][0] * p['size'][2] for p in P_.values() if p.get('material') == 'radiator_white' and p['shape'] == 'plate')
+  T = D.get('radiator_K', 290.0); rn = need / (2 * 0.88 * SIGMA * (T ** 4 - 200.0 ** 4))
+  out['heat'] = (rad >= rn * 0.98, round(rad, 1), '>= %.1f m2 (both faces at %.0f K)' % (rn, T))
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
@@ -109,6 +130,8 @@ def run(spec_p, asm_p):
   if typ == 'satellite':
     g_ = satellite(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json'))
     for k, v in g_.items(): g(k, *v)
+  if typ == 'spacecraft_transfer':
+    for k, v in transfer(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))
   return {'item': S['id'], 'type': typ, 'gates': res, 'verdict': 'PASS' if ok else 'FAIL'}
 

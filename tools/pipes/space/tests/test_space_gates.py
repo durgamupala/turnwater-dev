@@ -437,3 +437,38 @@ class NebulaGateFaults(unittest.TestCase):
   def test_glow_too_big(self): self.assertEqual(self._st(ha_profile=[1.0] * 24)['size']['verdict'], 'FAIL')
   def test_o3_outside(self): self.assertEqual(self._st(o3_profile=[0.0] * 12 + [1.0] * 12)['layers']['verdict'], 'FAIL')
   def test_no_dust(self): self.assertEqual(self._st(tau_median=0.1)['dust']['verdict'], 'FAIL')
+
+
+class TransferShipFaults(unittest.TestCase):
+  """craft_gates.py transfer ship: gates re-derive dv, shelter, power and heat from the built parts"""
+  def _g(self, edit=None):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    S = json.load(open(os.path.join(here, 'specs', 'eraB_transfer_ship.json')))
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    d = os.path.join(here, 'specs', '_t_ship'); os.makedirs(d, exist_ok=True)
+    sp = os.path.join(here, 'specs', 'eraB_transfer_ship_t.json'); json.dump(S, open(sp, 'w'))
+    dp = os.path.join(here, 'designs', 'eraB_transfer_ship_t.json')
+    import shutil; shutil.copy(os.path.join(here, 'designs', 'eraB_transfer_ship.json'), dp)
+    S['id'] = 'eraB_transfer_ship_t'; json.dump(S, open(sp, 'w'))
+    try:
+      sys.path.insert(0, here); import craft_gates as CG; return CG.run(sp, sp)['gates']
+    finally:
+      os.remove(sp); os.remove(dp); shutil.rmtree(d, ignore_errors=True)
+
+  def test_clean_passes(self): self.assertTrue(all(v['verdict'] == 'PASS' for k, v in self._g().items() if not k.startswith('_')))
+
+  def test_short_fuel_tank_fails_dv(self):   # a tank cut 20 % short: the built shell holds too little
+    def e(p):
+      if p['id'] == 'fuel_tank': L = p['profile'][-1][1]; p['profile'] = [[r, z * 0.8] for r, z in p['profile']]
+    self.assertEqual(self._g(e)['dv']['verdict'], 'FAIL')
+
+  def test_thin_shelter_fails(self):
+    def e(p):
+      if p['id'] == 'shelter': p['wall'] = 0.08
+    self.assertEqual(self._g(e)['shelter']['verdict'], 'FAIL')
+
+  def test_wings_sized_for_home_sunlight_fail_power(self):   # sized at 1.0 instead of 1.46: (1/1.46)^2 = 47 % short
+    def e(p):
+      if p.get('material') == 'solar_cells': p['size'][1] *= 0.47
+    self.assertEqual(self._g(e)['power']['verdict'], 'FAIL')

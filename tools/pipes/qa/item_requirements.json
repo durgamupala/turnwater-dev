@@ -799,6 +799,7 @@
     ]
    }
   },
+  "spacecraft_transfer": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open", "shelter"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet", "storm_shelter"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
   "space_station": {
    "uses": [
     "board",
