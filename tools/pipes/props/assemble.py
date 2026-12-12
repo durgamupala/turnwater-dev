@@ -903,6 +903,12 @@ for nm_, tw_, objs_ in [('c_' + c_, t_, o_) for c_, t_, o_ in CONTENTS] + MOVERS
   e_ = bpy.data.objects.new(ID + '_' + nm_, None); sc.collection.objects.link(e_); e_.parent = L0_; e_['tw'] = json.dumps(tw_); e_.select_set(True)
   for i_, o_ in enumerate(objs_): o_.name = '%s_%s_m%d' % (ID, nm_, i_); o_.parent = e_; o_.select_set(True)
   if tw_.get('content'): clist.append(dict({k: v for k, v in tw_.items() if k != 'content'}, node=e_.name))
+for li_, fr_ in ((1, 0.35), (2, 0.1)):   # lower LODs carry their own lighter copies (coordinator 12 Dec: LOD1/2 showed empty pots)
+  for nm_, tw_, objs_ in [('c_' + c_, t_, o_) for c_, t_, o_ in CONTENTS] + MOVERS:
+    e_ = bpy.data.objects.new('%s_%s_LOD%d' % (ID, nm_, li_), None); sc.collection.objects.link(e_); e_.parent = lods[li_][0]; e_['tw'] = json.dumps(tw_); e_.select_set(True)
+    for i_, o_ in enumerate(objs_):
+      c_ = o_.copy(); c_.data = o_.data.copy(); sc.collection.objects.link(c_); c_.name = '%s_%s_m%d_LOD%d' % (ID, nm_, i_, li_); c_.parent = e_
+      decimate(c_, max(40, int(sum(len(p.vertices) - 2 for p in c_.data.polygons) * fr_))); c_.select_set(True)
 info['contents'] = [c['id'] for c in clist]; info['movers'] = [m_[0] for m_ in MOVERS]
 L0_['tw'] = json.dumps(dict({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']}, **({'contents': clist} if clist else {})))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
