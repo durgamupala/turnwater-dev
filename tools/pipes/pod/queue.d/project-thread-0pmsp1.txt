@@ -1,9 +1,8 @@
 # electronics + tools pipeline (thread "Build electronics and tools pipeline"); run by the shared pod via pod/branches.txt
-# split in 4 so the round-robin pod interleaves them with other queues (one 28-item job never fit a pod's life)
-dev2b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2b digging_stick,iron_hatchet,smartphone,hunting_bow,bronze_knife,hand_plane,screwdriver
-dev2c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2c bow_drill,hand_saw,laptop,flint_sickle,wood_chisel,flashlight,pliers
-dev2d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2d hide_scraper,mantel_clock,game_console,desk_telephone,spanner,pocket_watch,tape_measure
-dev2a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2a2 hunting_spear,claw_hammer,valve_radio,throwing_stick,camera,fire_extinguisher,pocket_compass
-dev2e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2e stone_adze,fish_leister,spear_thrower,sewing_kit,bone_flute,frame_drum,rawhide_rattle
-dev2f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2f antler_hoe,smith_tongs,cordless_drill
-dev2g: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2g first_aid_kit,pinwheel_reckoner,ink_brayer
+# 12 Dec 11:55: dev3* = every item with the shared wear layer (common/weathering.py); era I/II first (first release), <= 8 ids per job (JOB_TIMEOUT 1 h)
+dev3a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a hunting_spear,digging_stick,bow_drill,hide_scraper,throwing_stick,stone_adze,fish_leister,spear_thrower
+dev3b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b sewing_kit,bone_flute,frame_drum,rawhide_rattle,hunting_bow,flint_sickle,antler_hoe
+dev3c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
+dev3d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d iron_hatchet,pinwheel_reckoner,game_console,wood_chisel,first_aid_kit,pocket_watch,tape_measure
+dev3e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3e smith_tongs,valve_radio,desk_telephone,spanner,hand_plane,pocket_compass
+dev3f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3f hand_saw,smartphone,camera,fire_extinguisher,ink_brayer,screwdriver
