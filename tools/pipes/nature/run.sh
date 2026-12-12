@@ -128,7 +128,8 @@ for g in $R/items/*/c*/fit/*_bl.glb; do
   [ -s "$g" ] || continue   # no glb built: the unmatched glob made d='items/*/c*' (p42: 'ambiguous redirect', 12 Dec)
   d=$(dirname $(dirname $g)); id=$(basename $g _bl.glb); k=item; [ "$(J $id "['kind']")" = animal ] && k=figure
   # the exported animal played the way the game plays it (skin, weights, clips, feet, hinges, behaviour; animal_check.py)
-  [ $k = figure ] && [ "$(J $id "['plan']")" != fish ] && [ "$(J $id "['plan']")" != bird ] && { python3 $P/animal_check.py $g $d/animal_check.json | cut -c1-300 || echo "ANIMAL_CHECK ERROR $id"; }
+  if [ $k = figure ] && [ "$(J $id "['plan']")" != fish ] && [ "$(J $id "['plan']")" != bird ]; then
+    python3 $P/animal_check.py $g $d/animal_check.json > $d/animal_check.log 2>&1 || echo "ANIMAL_CHECK ERROR $id"; cut -c1-300 $d/animal_check.log; fi
   BLENDER_CMD=$BL timeout 2400 $BL -b -P $Q/world_rules.py -- $d/world.json $g $k > $d/world.log 2>&1 || echo "WORLD_RULES ERROR $id"
   grep -h "^WORLD_RULES" $d/world.log | cut -c1-300 || true
   python3 $Q/glb_audit.py $g --json $d/glb_audit.json > $d/glb_audit.log 2>&1 || echo "GLB_AUDIT FAIL $id $(basename $d)"   # shared material audit (spec, sheen, metal, rough, albedo)

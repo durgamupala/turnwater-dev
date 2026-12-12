@@ -15,3 +15,4 @@ nature9: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature9 grey_wil
 nature10a: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10a wild_rooibos glossy_currant
 nature10b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10b ice_plant quiver_tree
 nature11: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature11 karee_tree gazania
+nature6c2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6c2 mouflon_sheep red_fox
