@@ -134,10 +134,10 @@ def spec(D):
       # real launchers never stand free: hold-down clamps bolt the skirt to a concrete mount until the engines reach
       # full thrust). A concrete slab under the skirt, four clamps bolted to slab and skirt between the fins.
       ms = 2 * Rb + 3.0
-      P(id='mount_slab', name='launch mount', shape='plank', material='concrete', c=[0, 0, -0.4], size=[ms, ms, 0.8], bevel=0.04)
+      P(id='mount_slab', name='launch mount', shape='plank', material='concrete', c=[0, 0, -0.4], size=[ms, ms, 0.8], bevel=0.04, ground=True)
       for k in range(4):
         a = k * math.pi / 2; ca, sa = math.cos(a), math.sin(a)
-        P(id='clamp%d' % (k + 1), name='hold-down clamp %d' % (k + 1), shape='plank', material='steel', c=[ca * (Rb + 0.15), sa * (Rb + 0.15), 0.3], size=[0.3, 0.4, 0.6], yaw=math.degrees(a))
+        P(id='clamp%d' % (k + 1), name='hold-down clamp %d' % (k + 1), shape='plank', material='steel', c=[ca * (Rb + 0.15), sa * (Rb + 0.15), 0.3], size=[0.3, 0.4, 0.6], yaw=math.degrees(a), ground=True)
         J(id='clamp%d_base' % (k + 1), a='clamp%d' % (k + 1), b='mount_slab', kind='bolt', at=[ca * (Rb + 0.22), sa * (Rb + 0.22), 0.0], axis=[0, 0, 1], d=0.03)
         J(id='clamp%d_hold' % (k + 1), a='clamp%d' % (k + 1), b='s1_skirt', kind='bolt', at=[ca * Rb, sa * Rb, 0.12], axis=[ca, sa, 0], d=0.03)
     z = zt + 0.06

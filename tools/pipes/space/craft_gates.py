@@ -112,6 +112,20 @@ def transfer(S, design_p):
   return out
 
 
+def sounder(S, design_p):
+  # the rail-launched sounding rocket, re-flown from its BUILT fins, grain, case, nose and rail (railcraft.measured)
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import railcraft as RC
+  D = json.load(open(design_p)); m = RC.measured(S, D); out = {}
+  out['apogee'] = (m['apogee_km'] >= 0.95 * D['apogee_km'], round(m['apogee_km'], 1), '>= %.0f km with the propellant the built grain holds (%.1f kg)' % (0.95 * D['apogee_km'], m['mp']))
+  out['stability'] = (D['margin_min'] <= m['margin_liftoff'] <= 3.0 and m['margin_burnout'] >= D['margin_min'], [round(m['margin_liftoff'], 2), round(m['margin_burnout'], 2)],
+                      'Barrowman static margin %.1f..3 calibers at lift-off, >= %.1f at burn-out' % (D['margin_min'], D['margin_min']))
+  out['flutter'] = (m['flutter_ratio'] <= 1 / 1.5, round(m['flutter_ratio'], 2), '<= 0.67 of the fins\' flutter speed all the way up (NACA TN 4197)')
+  out['rail_exit'] = (m['v_exit'] >= m['v_need'], round(m['v_exit'], 1), '>= %.1f m/s off the rail (5 m/s gust, 10 deg)' % m['v_need'])
+  out['case'] = (m['hoop_MPa'] <= m['hoop_allow'], round(m['hoop_MPa'], 1), '<= %.0f MPa hoop stress in the built case wall' % m['hoop_allow'])
+  out['max_q'] = (m['qmax_kPa'] <= 250, round(m['qmax_kPa']), '<= 250 kPa dynamic pressure (fins, nose heating)')
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
@@ -134,6 +148,9 @@ def run(spec_p, asm_p):
   if typ == 'satellite':
     g_ = satellite(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json'))
     for k, v in g_.items(): g(k, *v)
+  if typ == 'sounding_rocket':
+    for k, v in sounder(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
+    if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
   if typ == 'spacecraft_transfer':
     for k, v in transfer(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))

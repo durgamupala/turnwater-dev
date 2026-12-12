@@ -457,7 +457,7 @@ Owner: Build space and planets pipeline. Status: **in_progress**. Priority P3.
 | VIII Highward Returns | orbital stations |
 | B Beyond (Open Sky) | moon landers, interplanetary ships, dimension-door craft, moon rovers |
 
-space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts.
+space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts. 12 Dec: launch-rail sounding rocket (railcraft.py: solid motor sized to a 60 km apogee by flight sim, Barrowman stability, fin flutter, rail exit speed, case hoop stress, all re-flown from the built parts in craft_gates 'sounder'; ASSEMBLY PASS 21 parts), pod job space16. Pads and launch mounts now count in the spec mass (finish_specs ground_kg).
 
 ### Open inventions from the World Clock (`inventions_open`)
 
