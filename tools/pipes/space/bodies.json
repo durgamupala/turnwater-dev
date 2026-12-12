@@ -168,8 +168,8 @@
    ],
    "dark_tint": [
     1.0,
-    0.7,
-    0.52
+    0.62,
+    0.43
    ],
    "cap_rgb": [
     0.66,
@@ -186,7 +186,7 @@
    "volcanoes": 5,
    "rift_km": 6.0,
    "rift_branches": 3,
-   "cap_lat": 79.0,
+   "cap_lat": 76.0,
    "atmosphere": {
     "scale_height_km": 11.0,
     "dust_tau": 0.22,
@@ -197,7 +197,9 @@
     ]
    },
    "note": "Veyra's red sister world, next one out from the sun: thin cold air, dust plains, a volcanic rise with great shield volcanoes, a rift canyon, ice caps. Invented, not a copy of any real planet.",
-   "view_yaw_deg": 100
+   "view_yaw_deg": 100,
+   "view_tilt_deg": 20,
+   "view_fill": 0.62
   },
   "warm_giant_fire_moon": {
    "kind": "volcanic",

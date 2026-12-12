@@ -207,7 +207,7 @@ def build(name, W=4096):
     # on slopes the wind sweeps (patchy provinces hundreds of km across, with ragged edges)
     hn_ = (b.h - np.percentile(b.h, 5)) / max(1e-6, float(np.percentile(b.h, 95) - np.percentile(b.h, 5)))
     prov = sub(sph_noise(la4, lo4, rng, 2.8, 2, 90)) + 0.45 * sub(sph_noise(la4, lo4, rng, 2.2, 12, 220))
-    b.dust = np.clip(0.5 + 0.5 * prov + 0.7 * (hn_ - 0.5) + 0.5 * rise / max(1e-6, rise.max()), 0, 1).astype(np.float32)
+    b.dust = np.clip(0.62 + 0.55 * prov + 0.45 * (hn_ - 0.5) + 0.5 * rise / max(1e-6, rise.max()), 0, 1).astype(np.float32)
     # polar caps: water ice under a seasonal frost; edges cut by spiral troughs the katabatic winds carve
     for sgn, latc in ((1, p.get('cap_lat', 80.0)), (-1, p.get('cap_lat', 80.0) + 3)):
       colat = (math.pi / 2 - sgn * b.lat)[:, None] * np.ones((1, W))
