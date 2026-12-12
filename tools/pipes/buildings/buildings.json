@@ -614,6 +614,72 @@
     0.55,
     0.56
    ]
+  },
+  "stone_slate_e3": {
+   "ext": "stone_wall_04",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "old_planks_02",
+   "floor_wet": "floor_tiles_06",
+   "ceiling": "white_plaster_02",
+   "roof": "roof_slates_02",
+   "roof_kind": "gable",
+   "pitch": 38,
+   "roof_t": 0.2,
+   "eave": 0.25,
+   "joinery": "dark_wood",
+   "door_panel": "rough_pine_door",
+   "glass": true,
+   "panes": [
+    3,
+    4
+   ],
+   "window_kind": "casement",
+   "frame_paint": null,
+   "light": "candle",
+   "plinth": null,
+   "chimney": "stone_wall_04",
+   "ceiling_paint": [
+    0.8,
+    0.79,
+    0.76
+   ],
+   "lintel": "white_sandstone_blocks_02",
+   "tints": {
+    "roof": [
+     0.55,
+     0.57,
+     0.6
+    ]
+   },
+   "course": 0.23,
+   "course_t": 0.018,
+   "variants": [
+    {
+     "ext": "stone_wall_04"
+    },
+    {
+     "ext": "stacked_stone_wall"
+    },
+    {
+     "ext": "old_stone_wall"
+    },
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "roof": [
+       0.55,
+       0.57,
+       0.6
+      ],
+      "ext": [
+       0.95,
+       0.93,
+       0.88
+      ]
+     }
+    }
+   ]
   }
  },
  "room_kits": {
@@ -694,8 +760,9 @@
    ],
    "store": [
     "shelves",
-    "plank_chest",
-    "water_jar"
+    "plank_chest*2",
+    "water_jar",
+    "grain_bin?"
    ]
   },
   "era4": {
@@ -1543,6 +1610,82 @@
     "in": "ancient shrine interior | small stone shrine interior | old chapel interior simple",
     "backplate": "hausdorf_meadow"
    }
+  },
+  {
+   "id": "e3_stone_house",
+   "era": "III",
+   "type": "stone town house",
+   "plan": "hall",
+   "W": 8.0,
+   "D": 9.0,
+   "storeys": 2,
+   "storey_h": 2.9,
+   "wall_ext": 0.45,
+   "wall_int": 0.15,
+   "hall_side": "right",
+   "hall_w": 2.3,
+   "kit": "stone_slate_e3",
+   "room_kit": "era3",
+   "window": [
+    0.8,
+    1.1,
+    0.9
+   ],
+   "back_door": true,
+   "floors": [
+    [
+     "L/kitchen:1.0",
+     "L/living:1.2"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "medieval stone house | old stone town house | historic stone house slate roof",
+    "in": "medieval house interior hearth | old stone house interior | historic cottage interior",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e3_harbour_warehouse",
+   "era": "III",
+   "type": "harbour warehouse",
+   "plan": "row",
+   "W": 14.0,
+   "D": 8.0,
+   "storeys": 1,
+   "storey_h": 3.6,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.4,
+    2.3
+   ],
+   "window": [
+    0.7,
+    0.8,
+    1.6
+   ],
+   "daylight": 0.01,
+   "kit": "stone_slate_e3",
+   "room_kit": "era3",
+   "floors": [
+    [
+     "store:2.0",
+     "store:1.2",
+     "store:0.9"
+    ]
+   ],
+   "photo": {
+    "out": "old harbour warehouse stone | historic stone warehouse quay | old granary warehouse harbour",
+    "in": "old warehouse interior timber | historic warehouse interior beams",
+    "backplate": "cobblestone_parish_road"
+   },
+   "entry_types": [
+    "store"
+   ]
   }
  ]
 }
