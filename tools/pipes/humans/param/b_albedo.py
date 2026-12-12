@@ -1,13 +1,16 @@
 # Skin albedo for a parametric body (B) on the MakeHuman UVs: tone from the ancestry mix, low mottling, warmer cheeks,
 # nose and ears, lips, brows (B used to be one flat beige: the 'mannequin' on the 12 Dec gap sheet). skin_fill.py then
 # adds the underclothes exactly as for D.  python3 b_albedo.py BODY_bl.glb OUT.png --african f --asian f --caucasian f
-#   [--size 2048] [--brow 0.12,0.08,0.06] [--seed 5]
+#   [--size 2048] [--brow 0.12,0.08,0.06] [--seed 5] [--age 30]
+# --age: older skin = more uneven tone, age spots, paler lips, greyer brows, and OUT_height.png wrinkles (forehead lines,
+# crow's feet, nasolabial folds, neck rings) that skin_detail.py --height turns into the normal map (12 Dec: elder75f
+# looked 30 years old)
 import argparse, json, struct
 import numpy as np
 from PIL import Image, ImageDraw
 ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('out'); ap.add_argument('--size', type=int, default=2048)
 for k in ('african', 'asian', 'caucasian'): ap.add_argument('--' + k, type=float, default=1 / 3)
-ap.add_argument('--brow', default='0.12,0.08,0.06'); ap.add_argument('--seed', type=int, default=5); a = ap.parse_args()
+ap.add_argument('--brow', default='0.12,0.08,0.06'); ap.add_argument('--age', type=float, default=30); ap.add_argument('--seed', type=int, default=5); a = ap.parse_args()
 S = a.size; rng = np.random.default_rng(a.seed)
 b = open(a.glb, 'rb').read(); nj = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + nj]); bb = b[20 + nj + 8:]
 def acc(i, n):
@@ -32,8 +35,12 @@ tone = sum(wi * np.array(REF[k]) for wi, k in zip(w, ('african', 'asian', 'cauca
 def blur_noise(n, s):
   g = np.fft.fftfreq(S); k = np.exp(-2 * (np.pi * s) ** 2 * (g[:, None] ** 2 + g[None, :] ** 2))
   r = np.real(np.fft.ifft2(np.fft.fft2(rng.standard_normal((S, S))) * k)); return r / (r.std() + 1e-9)
-mott = blur_noise(S, 12)[ys, xs] * 0.03 + blur_noise(S, 3)[ys, xs] * 0.015
+AG = float(np.clip((a.age - 30) / 45, 0, 1))   # 0 at 30, 1 at 75+
+mott = (blur_noise(S, 12)[ys, xs] * 0.03 + blur_noise(S, 3)[ys, xs] * 0.015) * (1 + 1.2 * AG)
 col = tone[None] * (1 + mott[:, None])
+if AG > 0:   # a little greyer/yellower with age
+  col = col * (1 - 0.07 * AG) + col.mean(1, keepdims=True) * 0.07 * AG
+HGT = np.zeros(len(ys))   # wrinkle height (negative = groove), filled on the face below
 # face landmarks from the helper eyes: eye height, centres, head scale
 H = V[:, 1].max() - V[:, 1].min(); top = V[:, 1].max(); rep = {'tone': [round(c, 3) for c in tone]}
 if E is not None and len(E):
@@ -57,11 +64,41 @@ if E is not None and len(E):
   tl = np.zeros(len(x)); tl[lp] = 0.85 * np.clip(1 - (np.abs(x[lp]) / (0.024 * s)) ** 4, 0, 1) * np.clip(1 - (np.abs(y[lp] - my) / (0.011 * s)) ** 4, 0, 1); mix(lp, lip_c, tl)
   # brows: an arch above each eye, sparse strokes in the hair colour
   brow = np.array([float(c) for c in a.brow.split(',')]); hair_n = (blur_noise(S, 0.6)[ys, xs] > 0.2).astype(float)
+  BRM = np.zeros(len(x), bool)
   for ex in (exL, exR):
     dx = (x - ex) * np.sign(ex); arch = ey + (0.018 - 0.006 * (dx / (0.024 * s)) ** 2) * s
     br = head & (np.abs(dx) < 0.024 * s) & (np.abs(y - arch) < 0.0045 * s * (1 - 0.4 * np.clip(dx / (0.024 * s), 0, 1))) & (z > zf - 0.03 * s)
-    tb = np.zeros(len(x)); tb[br] = (0.55 + 0.4 * hair_n[br]) * np.clip(1 - np.abs(dx[br]) / (0.026 * s), 0, 1) ** 0.5; mix(br, brow, tb)
+    tb = np.zeros(len(x)); tb[br] = (0.55 + 0.4 * hair_n[br]) * np.clip(1 - np.abs(dx[br]) / (0.026 * s), 0, 1) ** 0.5; mix(br, brow, tb); BRM |= tb > 0
+  if AG > 0:
+    # age spots (solar lentigines): on the face, back of the hands, forearms, shoulders
+    sun = (head & (z > zf - 0.05 * s)) | (np.abs(x) > 0.25 * H / 1.7) | ((y > top - 0.25 * H) & (y < top - 0.17 * H))
+    nsp = int(150 * AG * (S / 1024) ** 2); idx = rng.choice(np.nonzero(sun)[0], min(nsp, int(sun.sum())), replace=False) if sun.any() else []
+    spot = np.zeros((S, S)); spot[ys[idx], xs[idx]] = rng.uniform(0.5, 1.0, len(idx))
+    g = np.fft.fftfreq(S); kk = np.exp(-2 * (np.pi * 1.6) ** 2 * (g[:, None] ** 2 + g[None, :] ** 2)); sp = np.real(np.fft.ifft2(np.fft.fft2(spot) * kk))
+    sp = np.clip(sp / (sp.max() + 1e-9) * 2.2, 0, 1)[ys, xs]; col *= (1 - 0.14 * sp[:, None] * np.array([0.8, 1.0, 1.15]))
+    lipm = np.zeros(len(x)); lipm[lp] = 1; col[lp] = col[lp] * (1 - 0.25 * AG) + col[lp].mean(1, keepdims=True) * 0.25 * AG   # paler lips
+    def groove(d, w): return -np.exp(-(d / w) ** 2)
+    fr = head & (z > zf - 0.03 * s)
+    # forehead: 4-5 wavy horizontal lines between brows and hairline
+    fh = fr & (y > ey + 0.03 * s) & (y < ey + 0.075 * s) & (np.abs(x) < 0.045 * s)
+    yy_ = (y - ey - 0.03 * s + 0.002 * s * np.sin(x / (0.02 * s) * 3.1)) / (0.009 * s); HGT[fh] += 0.9 * groove(yy_[fh] - np.round(yy_[fh]), 0.12) * np.clip(1 - (np.abs(x[fh]) / (0.045 * s)) ** 2, 0, 1)
+    for ex in (exL, exR):   # crow's feet: 4 rays from the outer eye corner
+      cx_ = ex + np.sign(ex) * 0.016 * s; dx = (x - cx_) * np.sign(ex); dy = y - ey; r_ = np.hypot(dx, dy); th = np.arctan2(dy, dx)
+      cf = fr & (dx > 0.002 * s) & (r_ < 0.022 * s)
+      HGT[cf] += 0.8 * groove(np.sin((th[cf] + 0.5) * 6.5), 0.18) * np.clip(1 - r_[cf] / (0.022 * s), 0, 1)
+      # nasolabial fold: nose wing -> mouth corner
+      p0 = np.array([np.sign(ex) * 0.017 * s, ey - 0.047 * s]); p1 = np.array([np.sign(ex) * 0.03 * s, ey - 0.082 * s]); dv = p1 - p0; L2 = dv @ dv
+      t_ = np.clip(((x - p0[0]) * dv[0] + (y - p0[1]) * dv[1]) / L2, 0, 1); dd = np.hypot(x - (p0[0] + t_ * dv[0]), y - (p0[1] + t_ * dv[1]))
+      nl = fr & (dd < 0.006 * s); HGT[nl] += 1.4 * groove(dd[nl], 0.0022 * s) * np.sin(np.pi * t_[nl]) ** 0.5
+    nk = (y < ey - 0.12 * s) & (y > ey - 0.2 * s) & (z > 0)   # neck rings
+    yk = (y - ey) / (0.018 * s); HGT[nk] += 0.6 * groove(yk[nk] - np.round(yk[nk]), 0.1)
+    HGT *= AG
+    if AG > 0.6:   # grey brows
+      col[BRM] = col[BRM] * 0.5 + np.array([0.55, 0.53, 0.5]) * 0.5
   rep.update({'eye_y': round(ey, 3), 'head_scale': round(s, 3), 'lips_px': int(lp.sum()), 'brow_px': int((tb > 0).sum())})
 img = np.zeros((S, S, 3)); img[ys, xs] = np.clip(col, 0, 1)
 Image.fromarray((img * 255).round().astype(np.uint8)).save(a.out)
+if AG > 0:
+  hm = np.full((S, S), 0.5); hm[ys, xs] = np.clip(0.5 + 0.5 * HGT, 0, 1)
+  Image.fromarray((hm * 255).round().astype(np.uint8)).save(a.out.replace('.png', '_height.png')); rep['age_f'] = round(AG, 2)
 print('B_ALBEDO', a.out, json.dumps(rep))

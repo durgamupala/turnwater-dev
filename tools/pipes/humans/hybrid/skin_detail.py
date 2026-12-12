@@ -9,7 +9,7 @@ import argparse, json
 import numpy as np
 from PIL import Image, ImageFilter
 ap = argparse.ArgumentParser(); ap.add_argument('parts'); ap.add_argument('out'); ap.add_argument('--size', type=int, default=2048)
-ap.add_argument('--under', help="skin_fill's *_under.png: underclothes get a fine weave and cloth roughness, no pores"); ap.add_argument('--strength', type=float, default=1.0); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args()
+ap.add_argument('--under', help="skin_fill's *_under.png: underclothes get a fine weave and cloth roughness, no pores"); ap.add_argument('--strength', type=float, default=1.0); ap.add_argument('--height', help="b_albedo.py's *_height.png (0.5 = flat): wrinkles added to the relief"); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args()
 S = a.size; rng = np.random.default_rng(a.seed)
 P = np.asarray(Image.open(a.parts).convert('L').resize((S, S), Image.NEAREST)).astype(np.int32)
 # spread part ids a few texels past the islands so mip/bilinear lookups at seams read the right region
@@ -25,6 +25,9 @@ dens = np.choose(np.clip(G, 0, 9), [0.06, 0.03, 0.025, 0.02, 0.02, 0.02, 0.015, 
 pores = (rng.random((S, S)) < dens).astype(np.float32); h -= 2.2 * blur(pores, 0.7) / (blur(pores, 0.7).max() + 1e-8)
 amp = np.choose(np.clip(G, 0, 9), [0.8, 0.7, 0.55, 0.5, 0.75, 0.85, 1.3, 0.75, 0.85, 1.2]) * a.strength
 h = h * amp
+if a.height:   # wrinkles (age): grooves deeper than pores; blur 1 texel so they shade as soft folds, not cuts
+  W_ = np.asarray(Image.open(a.height).convert('L').resize((S, S), Image.BILINEAR)).astype(np.float32) / 255 - 0.5
+  h = h + 20.0 * blur(W_, 0.8)
 U = None
 if a.under:
   U = np.asarray(Image.open(a.under).convert('L').resize((S, S), Image.NEAREST)) > 127

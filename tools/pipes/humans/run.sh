@@ -63,9 +63,9 @@ while read id scan g age h af as ca mu we ur; do
   if [ -f $d/B/${id}_base_bl.glb ]; then
     top=$(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')")
     $BL -b -P $H/param/b_parts.py -- $d/B/${id}_base_bl.glb $d/B/uvparts.npz 2>&1 | grep '^B_PARTS' || true
-    python3 $H/param/b_albedo.py $d/B/${id}_base_bl.glb $d/B/alb.png --size $TEX --african $af --asian $as --caucasian $ca | cut -c1-200 || true
+    python3 $H/param/b_albedo.py $d/B/${id}_base_bl.glb $d/B/alb.png --size $TEX --african $af --asian $as --caucasian $ca --age $age | cut -c1-200 || true
     python3 $H/hybrid/skin_fill.py $d/B/alb.png $d/B/uvparts.npz $d/B/skin.png --mesh $d/B/${id}_base_bl.glb --under-rgb $ur $top | cut -c1-250 || true
-    python3 $H/hybrid/skin_detail.py $d/B/skin_parts.png $d/B/sd --size $TEX --under $d/B/skin_under.png | cut -c1-200 || true
+    ht=""; [ -f $d/B/alb_height.png ] && ht="--height $d/B/alb_height.png"; python3 $H/hybrid/skin_detail.py $d/B/skin_parts.png $d/B/sd --size $TEX --under $d/B/skin_under.png $ht | cut -c1-200 || true
     [ -f $d/B/skin.png ] && $BL -b -P $H/hybrid/set_tex.py -- $d/B/${id}_base_bl.glb $d/B/skin.png $d/B/tex.glb $d/B/sd_n.png $d/B/sd_r.png 2>&1 | grep '^SET_TEX' || true
     [ -f $d/B/tex.glb ] && python3 $H/qa/rig_check.py $d/B/tex.glb --quiet >/dev/null && mv $d/B/tex.glb $d/B/${id}_base_bl.glb && echo "B_SKIN $id"
   fi
