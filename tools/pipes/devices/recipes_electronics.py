@@ -55,7 +55,7 @@ def mantel_clock():
   for sx in (-1, 1):
     for sy in (-1, 1):
       b = bm_lathe([(0, 0), (0.011, 0), (0.013, 0.004), (0.011, fz), (0, fz)], 24); bmesh.ops.translate(b, verts=b.verts, vec=(sx * 0.13, sy * 0.045, 0)); parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), b, brass))
-  b = rrect_slab(0.32, 0.135, pz - fz + 0.0005, 0.006, 0.004, (0, 0, fz)); parts.append(mesh_obj(ID + '_plinth', b, wood, grain=0))
+  b = rrect_slab(0.32, 0.135, pz - fz + 0.0015, 0.006, 0.004, (0, 0, fz)); parts.append(mesh_obj(ID + '_plinth', b, wood, grain=0))
   xs = np.linspace(-W_ / 2, W_ / 2, 41); top = [(x, pz + 0.118 + 0.085 * math.exp(-(x / 0.075) ** 2) + 0.012 * (1 - (2 * x / W_) ** 2)) for x in xs]
   outl = [(-W_ / 2, pz), (W_ / 2, pz)] + top[::-1]
   cb = xz_extrude(outl, -D_ / 2, D_ / 2); parts.append(mesh_obj(ID + '_case', cb, wood, grain=0))
@@ -92,11 +92,14 @@ def mantel_clock():
 R_['mantel_clock'] = mantel_clock
 
 # ---------------------------------------------------------------- era V: tabletop valve radio
+# screens (buildings thread 12 Dec): glass 1.2 mm thick and the lit display a 1.2 mm slab on it, so case front, glass
+# front and display front are >= 1.2 mm apart: 0.3 mm layers fell into one mm bin of qa/coincident.py once the item
+# was placed at room coordinates (46 pairs per departures board)
 def _el_plate(nm, c, n, up, w, h, face, label='sticker label print paper', rough=0.6):
-  """rating plate / service sticker: a 0.4 mm slab whose back lies on the surface at c (normal n, text upright along up),
+  """rating plate / service sticker: a 1.2 mm slab whose back lies on the surface at c (normal n, text upright along up),
   printed with a faces.py label; returned for the caller's static parts (realism pass 12 Dec: no device carried one)"""
   n, up = Vector(n).normalized(), Vector(up).normalized(); rt = up.cross(n)
-  bm = rrect_slab(w, h, 0.0004, min(w, h) * 0.06, 0.0, (0, 0, 0))
+  bm = rrect_slab(w, h, 0.0012, min(w, h) * 0.06, 0.0, (0, 0, 0))   # 1.2 mm: a 0.4 mm label's face binned with the surface under it once placed in a room
   o = mesh_obj(ID + '_' + nm, bm, face_mat(label + ' ' + nm, face, rough=rough, spec=0.3), uv=False)
   map_uv(o, -w / 2, w / 2, -h / 2, h / 2, (0, 1))
   for v in o.data.vertices: v.co = Vector(c) + rt * v.co.x + up * v.co.y + n * v.co.z
@@ -135,7 +138,7 @@ def valve_radio():
     mesh_obj(kn.name + '_cap', kb, bake, parent=kn); knobs.append(kn)
   # back: hardboard panel with vent holes over the valves, four screws, the label glued on it
   bp_ = _el_plate('back', (0, D_ / 2 + 0.0012, z0 + 0.1575), (0, 1, 0), (0, 0, 1), 0.37, 0.195, 'hardboard_back', 'hardboard back panel print', 0.75)
-  for v in bp_.data.vertices: v.co.y = D_ / 2 + 0.0012 + (v.co.y - D_ / 2 - 0.0012) * 7.5   # 3 mm board on battens 1.2 mm off the cabinet (flush, its back binned with the two-sided cabinet back as coplanar); stops above the mains inlet
+  for v in bp_.data.vertices: v.co.y = D_ / 2 + 0.0012 + (v.co.y - D_ / 2 - 0.0012) * 2.5   # 3 mm board on battens 1.2 mm off the cabinet (flush, its back binned with the two-sided cabinet back as coplanar); stops above the mains inlet
   parts.append(bp_)
   for sx_, sz_ in ((-0.172, z0 + 0.068), (0.172, z0 + 0.068), (-0.172, z0 + 0.247), (0.172, z0 + 0.247)):
     sc2 = bm_lathe([(0, 0), (0.0045, 0), (0.0045, 0.0008), (0.003, 0.0022), (0, 0.0024)], 16)
@@ -227,11 +230,11 @@ def laptop():
   for sx in (-1, 1):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.05, 0.008, 0.0015, (sx * 0.1, sy * 0.09, 0.00075), bevel=0.0006), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
   zt = 0.0015 + H_; kw, kh = 0.0185, 0.0172; KW = 14.5 * kw; KH = 6 * kh; ky1 = D_ / 2 - 0.018; ky0 = ky1 - KH; kx0 = -KW / 2
-  well = bm_box(KW + 0.004, KH + 0.004, 0.0003, (0, (ky0 + ky1) / 2, zt - 0.0001)); parts.append(mesh_obj(ID + '_kbwell', well, plastic('kbwell', (0.02, 0.02, 0.022), 0.7)))
+  well = bm_box(KW + 0.004, KH + 0.004, 0.0014, (0, (ky0 + ky1) / 2, zt + 0.0005))   # top 1.2 mm above the deck: thinner layers binned with the deck once placed in a room; parts.append(mesh_obj(ID + '_kbwell', well, plastic('kbwell', (0.02, 0.02, 0.022), 0.7)))
   keys = bmesh.new(); nkeys = 0
   def key(u0, u1, row):   # u in key units across, row 0 = top (function row) .. 5 = space row
     nonlocal nkeys; x0, x1 = kx0 + u0 * kw + 0.0015, kx0 + u1 * kw - 0.0015; yc = ky1 - (row + 0.5) * kh; nkeys += 1
-    bm_merge(keys, bm_box(x1 - x0, kh - 0.003 - (0.004 if row == 0 else 0), 0.0012, ((x0 + x1) / 2, yc, zt + 0.0004), bevel=0.0007))
+    bm_merge(keys, bm_box(x1 - x0, kh - 0.003 - (0.004 if row == 0 else 0), 0.0012, ((x0 + x1) / 2, yc, zt + 0.0018), bevel=0.0007))
   for k in range(14): key(0.15 + k * 1.016, 0.15 + (k + 1) * 1.016, 0)
   for r, n_ in enumerate((12, 12, 11, 10)):
     first = 1.0 + r * 0.5 + 0.3 - 0.5; key(0.1, first, r + 1)
@@ -239,7 +242,7 @@ def laptop():
     key(first + n_, 14.4, r + 1)
   for u0, u1 in ((0.1, 1.3), (1.3, 2.5), (2.5, 3.7), (3.7, 9.6), (9.6, 10.8), (10.8, 12.0), (12.0, 13.2), (13.2, 14.4)): key(u0, u1, 5)
   ko = mesh_obj(ID + '_keys', keys, face_mat('keycaps', 'keycaps', rough=0.55, spec=0.3), uv=False); map_uv(ko, kx0, kx0 + KW, ky0, ky1); parts.append(ko)
-  tp = bm_loft([rrect_ring(0, -0.062, 0.118, 0.074, 0.006, zt + 0.00005, 8), rrect_ring(0, -0.062, 0.118, 0.074, 0.006, zt + 0.0002, 8)])
+  tp = bm_loft([rrect_ring(0, -0.062, 0.118, 0.074, 0.006, zt - 0.0002, 8), rrect_ring(0, -0.062, 0.118, 0.074, 0.006, zt + 0.0012, 8)])
   parts.append(mesh_obj(ID + '_touchpad', tp, mat_once('tpad', lambda: flat_mat('touchpad glass', (0.38, 0.39, 0.40), rough=0.3, spec=0.45))))
   for sx in (-1, 1):
     g = bmesh.new()
@@ -248,8 +251,8 @@ def laptop():
     parts.append(mesh_obj(ID + '_speaker%d' % (sx + 1), g, plastic('port', (0.02, 0.02, 0.02), 0.6)))
   parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.0090, 0.0032, (-W_ / 2 + 0.0002, 0.03, 0.0015 + H_ / 2), bevel=0.0012), plastic('port', (0.02, 0.02, 0.02), 0.6)))
   # lid on its hinge (built closed over the base, opened 110 deg about x at the back edge)
-  # hinge axis through the lid's mid-plane, 4.5 mm up: the closed display clears the keys and no corner dips into the base
-  hy = D_ / 2 - 0.006; lz = 0.0045; lid = node('lid', (0, hy, zt + lz), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -112, 'state': 'open'})
+  # hinge axis through the lid's mid-plane, 6.2 mm up: the closed display clears the keys (raised 1.4 mm with the well) and no corner dips into the base
+  hy = D_ / 2 - 0.006; lz = 0.0062; lid = node('lid', (0, hy, zt + lz), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -112, 'state': 'open'})
   ld = 0.212; mesh_obj(lid.name + '_shell', rrect_slab(W_, ld, 0.0058, 0.009, 0.002, (0, -ld / 2 + 0.002, -0.0029)), body, parent=lid)
   mesh_obj(lid.name + '_bezel', rrect_slab(W_ - 0.002, ld - 0.002, 0.0003, 0.008, 0.0, (0, -ld / 2 + 0.002, -0.0031)), dark_glass(), parent=lid)
   sw, sl = 0.296, 0.185; scy = -ld / 2 + 0.002 + 0.004
@@ -259,7 +262,7 @@ def laptop():
   lid.rotation_euler = (math.radians(-112), 0, 0)
   finish_static(parts); info['parts'] += ['base', 'keys', 'touchpad', 'lid', 'display', 'webcam', 'speakers']
   empty(ID + '_light_screen', (0, hy + 0.0, zt + 0.12), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 60, 'kelvin': 6500, 'emitter': ID + '_lid_display', 'screen': True, 'aspect': '16:10', 'emit_strength': 1.2})
-  use_point('switch', (kx0 + 13.9 * kw, ky1 - 0.5 * kh, zt + 0.0018), 'switch', target=ID + '_light_screen', press='power key')
+  use_point('switch', (kx0 + 13.9 * kw, ky1 - 0.5 * kh, zt + 0.0032), 'switch', target=ID + '_light_screen', press='power key')
   use_point('type', (0, (ky0 + ky1) / 2, zt + 0.002), 'type', target=ID + '_keys', keys=nkeys, layout='qwerty')
   use_point('touch', (0, -0.062, zt + 0.0004), 'touch', target=ID + '_touchpad', gestures=['point', 'click', 'scroll'])
   use_point('watch', (0, -0.55, 0.42), 'watch', target=ID + '_lid_display', facing=[0, 1])
@@ -443,7 +446,7 @@ def camera():
   for v in zb.verts: v.co -= zr.location
   mesh_obj(zr.name + '_ring', zb, blk, parent=zr)
   # rear screen (+y face), lit live view
-  sb = bm_loft([rrect_ring(0, 0, 0.075, 0.050, 0.002, 0, 6), rrect_ring(0, 0, 0.075, 0.050, 0.002, 0.0004, 6)])
+  sb = bm_loft([rrect_ring(0, 0, 0.075, 0.050, 0.002, 0, 6), rrect_ring(0, 0, 0.075, 0.050, 0.002, 0.0012, 6)])   # front 1.7 mm off the body back
   for v in sb.verts: v.co = Vector((v.co.x - 0.012, D_ / 2 + 0.0005 + v.co.z, v.co.y + 0.036))
   so = mesh_obj(ID + '_screen', sb, screen_mat('camera screen', 'camera_view'), uv=False); map_uv(so, 0.0255, -0.0495, 0.011, 0.061, (0, 2)); parts.append(so)
   parts.append(mesh_obj(ID + '_eyecup', bm_box(0.022, 0.012, 0.016, (-0.005, D_ / 2 + 0.008, H_ + 0.004), bevel=0.004), blk))
@@ -870,9 +873,9 @@ def desktop_computer():
   mesh_obj(sc_.name + '_arm', bm_box(0.05, back - 0.0095 + 0.001, 0.024, (0, -(back + 0.0095) / 2 - 0.0005, 0), bevel=0.002), body, parent=sc_)   # hinge arm: screen back to 9.5 mm from the axis (knuckle 7.2)
   # front: black glass panel, display flush inside its border (laptop pattern: display 0.02 mm proud of the glass)
   yF = -back - 0.014
-  gl = rrect_slab(Ws - 0.002, Hs - 0.002, 0.0003, 0.009, 0.0, (0, z_lo + Hs / 2, 0)); mesh_obj(sc_.name + '_glass', _el_stand_up(gl, yF), dark_glass(), parent=sc_)
+  gl = rrect_slab(Ws - 0.002, Hs - 0.002, 0.0012, 0.009, 0.0, (0, z_lo + Hs / 2, 0)); mesh_obj(sc_.name + '_glass', _el_stand_up(gl, yF), dark_glass(), parent=sc_)
   dw, dh = 0.527, 0.2965; dzc = z_lo + Hs / 2 + 0.010
-  db = bm_loft([rrect_ring(0, dzc, dw, dh, 0.002, 0.00030 + 0.00002, 6), rrect_ring(0, dzc, dw, dh, 0.002, 0.00030 + 0.00004, 6)])
+  db = bm_loft([rrect_ring(0, dzc, dw, dh, 0.002, 0.0012, 6), rrect_ring(0, dzc, dw, dh, 0.002, 0.0024, 6)])
   do = mesh_obj(sc_.name + '_display', _el_stand_up(db, yF), screen_mat('desktop display', 'laptop_screen'), uv=False, parent=sc_)
   map_uv(do, -dw / 2, dw / 2, dzc - dh / 2, dzc + dh / 2, (0, 2))   # standing: v up the screen
   # power key under the bottom edge, right; it presses up
@@ -948,11 +951,11 @@ def patient_monitor():
   parts.append(mesh_obj(ID + '_body', _el_stand_up(bd, Dm / 2 + 0.0), shell))
   for v in parts[-1].data.vertices: v.co.z += mz + 0.03
   yF = -Dm / 2
-  gl = rrect_slab(0.29, 0.19, 0.0003, 0.008, 0.0, (0, 0.135, 0)); g_ = mesh_obj(ID + '_glass', _el_stand_up(gl, yF), dark_glass())
+  gl = rrect_slab(0.29, 0.19, 0.0012, 0.008, 0.0, (0, 0.135, 0)); g_ = mesh_obj(ID + '_glass', _el_stand_up(gl, yF), dark_glass())
   for v in g_.data.vertices: v.co.z += mz + 0.03
   parts.append(g_)
   dw, dh = 0.261, 0.163; dzc = 0.135 + 0.006
-  db = bm_loft([rrect_ring(0, dzc, dw, dh, 0.002, 0.00032, 6), rrect_ring(0, dzc, dw, dh, 0.002, 0.00034, 6)])
+  db = bm_loft([rrect_ring(0, dzc, dw, dh, 0.002, 0.0012, 6), rrect_ring(0, dzc, dw, dh, 0.002, 0.0024, 6)])
   do = mesh_obj(ID + '_display', _el_stand_up(db, yF), screen_mat('vitals display', 'vitals_screen'), uv=False)
   for v in do.data.vertices: v.co.z += mz + 0.03
   map_uv(do, -dw / 2, dw / 2, mz + 0.03 + dzc - dh / 2, mz + 0.03 + dzc + dh / 2, (0, 2))   # kept out of the weld: it is the light's emitter
@@ -961,12 +964,12 @@ def patient_monitor():
   parts.append(mesh_obj(ID + '_handle', hb, shell))
   parts = [weld(parts), do]
   # power key: bottom right of the glass, its own pressing part
-  pk = node('key_power', (0.125, yF - 0.0003, mz + 0.03 + 0.035), {'use': 'press', 'joint': 'slide', 'axis': [0, 1, 0], 'travel_m': 0.0005})
+  pk = node('key_power', (0.125, yF - 0.0012, mz + 0.03 + 0.035), {'use': 'press', 'joint': 'slide', 'axis': [0, 1, 0], 'travel_m': 0.0005})
   mesh_obj(pk.name + '_cap', bm_loft([sec_ring((0, -0.0016 * t, 0), Y, Z, 0.006, 0.006, 2.0, 24) for t in (0, 1)]), plastic('key white', (0.80, 0.80, 0.78), 0.45), parent=pk)
   parts.append(_el_plate('label', (0.085, Dm / 2, mz + 0.03 + 0.12), (0, 1, 0), (0, 0, 1), 0.095, 0.065, 'plate_monitor'))   # back of the monitor
   finish_static(parts); info['parts'] += ['caster base', 'pole', 'basket', 'monitor', 'display', 'handle', 'power key']
   empty(ID + '_light_screen', (0, yF - 0.05, mz + 0.17), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 40, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '16:10', 'emit_strength': 1.2})
-  use_point('switch', (0.125, yF - 0.0019, mz + 0.03 + 0.035), 'switch', target=ID + '_light_screen', press=ID + '_key_power', by='other hand')   # it stands on its base: the handle is for wheeling/carrying
+  use_point('switch', (0.125, yF - 0.0028, mz + 0.03 + 0.035), 'switch', target=ID + '_light_screen', press=ID + '_key_power', by='other hand')   # it stands on its base: the handle is for wheeling/carrying
   use_point('watch', (0, -0.9, 1.35), 'watch', target=ID + '_display', facing=[0, 1])
   use_point('hold', (0, -0.01, mz + 0.03 + Hm + 0.035), 'hold', grip_axis=[1, 0, 0], grip='carry')   # carried by the handle, worked at the screen
   # accessories in the basket: the cuff rolled on its hose, the finger clip on its lead
@@ -992,17 +995,17 @@ def departures_board():
   cs = rrect_slab(W, H, D, 0.012, 0.004, (0, 0, 0)); bmesh.ops.translate(cs, verts=cs.verts, vec=(0, top - H / 2, 0))
   parts.append(mesh_obj(ID + '_case', _el_stand_up(cs, 0.0), case))
   yF = -D
-  gl = rrect_slab(W - 0.06, H - 0.06, 0.0003, 0.006, 0.0, (0, top - H / 2, 0)); parts.append(mesh_obj(ID + '_glass', _el_stand_up(gl, yF), dark_glass()))
+  gl = rrect_slab(W - 0.06, H - 0.06, 0.0012, 0.006, 0.0, (0, top - H / 2, 0)); parts.append(mesh_obj(ID + '_glass', _el_stand_up(gl, yF), dark_glass()))
   # one display mesh: the header strip and the two screens (black mullion between them is the glass)
   z0, z1 = top - 0.03, top - H + 0.03          # picture area, 2.46 x 0.86 m
   db = bmesh.new()
   for cx, cz, w_, h_ in ((0, z0 - 0.08, 2.46, 0.16), (-0.625, z0 - 0.18 - 0.34 - 0.0, 1.21, 0.68), (0.625, z0 - 0.18 - 0.34, 1.21, 0.68)):
-    bm_merge(db, bm_loft([rrect_ring(cx, cz, w_ - 0.004, h_ - 0.004, 0.002, 0.00032, 6), rrect_ring(cx, cz, w_ - 0.004, h_ - 0.004, 0.002, 0.00034, 6)]))
+    bm_merge(db, bm_loft([rrect_ring(cx, cz, w_ - 0.004, h_ - 0.004, 0.002, 0.0012, 6), rrect_ring(cx, cz, w_ - 0.004, h_ - 0.004, 0.002, 0.0024, 6)]))
   do = mesh_obj(ID + '_display', _el_stand_up(db, yF), screen_mat('board display', 'departures_board'), uv=False)
   map_uv(do, -1.23, 1.23, z1, z0, (0, 2))
   # service vents along the bottom edge
   for k in range(8):
-    parts.append(mesh_obj(ID + '_vent%d' % k, bm_box(0.20, 0.03, 0.0012, (-1.05 + k * 0.3, -D / 2, top - H - 0.0004), bevel=0.0), plastic('vent black', (0.02, 0.02, 0.02), 0.7)))
+    parts.append(mesh_obj(ID + '_vent%d' % k, bm_box(0.20, 0.03, 0.003, (-1.05 + k * 0.3, -D / 2, top - H - 0.0005), bevel=0.0), plastic('vent black', (0.02, 0.02, 0.02), 0.7)))
   parts = [weld(parts), do]
   finish_static(parts); info['parts'] += ['case', 'glass', 'header + 2 screens', 'vents']
   empty(ID + '_light_screen', (0, yF - 0.1, top - H / 2), ROOT, {'use': 'light', 'on_by': 'flight_info_system', 'lumen': 1400, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '2.86:1', 'emit_strength': 1.2})
@@ -1048,9 +1051,9 @@ def launch_console():
   scr = plastic('screen bezel black', (0.03, 0.03, 0.035), 0.4); db = bmesh.new()
   for cx in (-0.58, 0.0, 0.58):
     bd = rrect_slab(Ws, Hs, Dd, 0.008, 0.003, (cx, zb + Hs / 2, 0)); parts.append(mesh_obj(ID + '_scr%d' % len(parts), _el_stand_up(bd, yB), scr))
-    gl = rrect_slab(Ws - 0.002, Hs - 0.002, 0.0003, 0.007, 0.0, (cx, zb + Hs / 2, 0)); parts.append(mesh_obj(ID + '_gl%d' % len(parts), _el_stand_up(gl, yF), dark_glass()))
+    gl = rrect_slab(Ws - 0.002, Hs - 0.002, 0.0012, 0.007, 0.0, (cx, zb + Hs / 2, 0)); parts.append(mesh_obj(ID + '_gl%d' % len(parts), _el_stand_up(gl, yF), dark_glass()))
     parts.append(mesh_obj(ID + '_stem%d' % len(parts), bm_box(0.06, 0.025, zb - (zt + 0.105) + 0.02, (cx, yB + 0.010, (zb + zt + 0.105) / 2), bevel=0.003), steel))
-    bm_merge(db, bm_loft([rrect_ring(cx, zb + Hs / 2 + 0.004, Ws - 0.02, Hs - 0.03, 0.002, 0.00032, 6), rrect_ring(cx, zb + Hs / 2 + 0.004, Ws - 0.02, Hs - 0.03, 0.002, 0.00034, 6)]))
+    bm_merge(db, bm_loft([rrect_ring(cx, zb + Hs / 2 + 0.004, Ws - 0.02, Hs - 0.03, 0.002, 0.0012, 6), rrect_ring(cx, zb + Hs / 2 + 0.004, Ws - 0.02, Hs - 0.03, 0.002, 0.0024, 6)]))
   do = mesh_obj(ID + '_display', _el_stand_up(db, yF), screen_mat('console display', 'console_screens'), uv=False)
   dz0 = zb + Hs / 2 + 0.004 - (Hs - 0.03) / 2; map_uv(do, -0.86, 0.86, dz0, dz0 + Hs - 0.03, (0, 2))
   # key panel on the worktop in front of the riser: top at 0.755
@@ -1190,7 +1193,7 @@ def satellite_dish():
   pts = [(0.62 + 0.11 * math.cos(t), -0.15 + 0.11 * math.sin(t), r_ + 0.0072 * (t / (2 * math.pi))) for t in np.linspace(0, 4 * math.pi * 0.98, 40)]
   c_cable('coax', 'coax cable 20 m with F plugs', [(p[0], p[1], r_ if p[2] < r_ + 0.004 else p[2]) for p in pts][:20] + [(0.62 + 0.11, 0.05, r_), (0.62, 0.2, r_)], r_, cm, ['f_connector'],
           ends=((1, 0.012, 0.030, 0.012, gal),), port='f_connector')
-  n = content('receiver', 'satellite receiver with remote, in its carton', 'tool', ['unpack', 'plug_in', 'watch'], ROOT, (0.66, 0.42, 0.0), (0, 0, 0.3))
+  n = content('receiver', 'satellite receiver with remote, in its carton', 'tool', ['unpack', 'plug_in', 'watch'], ROOT, (0.80, 0.40, 0.0), (0, 0, 0.3))   # clear of the frame's corner pad (bottoms shared the roof plane)
   mesh_obj(n.name + '_carton', bm_box(0.30, 0.22, 0.08, (0, 0, 0.04), bevel=0.004), mat_once('sdbox', lambda: flat_mat('carton kraft card', (0.46, 0.34, 0.21), rough=0.85, spec=0.3)), parent=n)
   KIND = 'device'; era_meta(era='VII', type='satellite_dish', mass_kg=95.0, dish_m=0.8, band='Ku', features=['azimuth', 'elevation', 'lnb', 'ballast_mount'], sounds=['clamp_ratchet'], front=[0, -1], rest='roof')
 R_['satellite_dish'] = satellite_dish

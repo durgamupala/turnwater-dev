@@ -480,3 +480,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Liquid follows the inner wall a hair (0.4 mm) inside, top at the stated fill; volume_l matches the mesh (kettle 1.2 L, level window line set from the same number). Drinks need open, pour, drink; food stores need open plus a prep verb.
 - Liquids are dielectric: material names with "liquid" (not label/bottle/soap) are now dielectric in material_words.json, else glb_audit calls them dry and fails their low roughness. Do not put "water" in a non-liquid material name (a water skin's hide read as dielectric and "dulled").
 - SCAN_OFFLINE stand-ins apply the colour target in linear space, real scans in sRGB, so mid-tone wood/leather targets (0.3-0.56) fail albedo only offline. Judge those on the real scans.
+- (devices + buildings, 12 Dec) Thin layers pass coincident.py at the origin and fail once placed: it bins faces by whole
+  mm, so a screen 0.3 mm on its glass, a sticker 0.4 mm on a case or a keyboard well 0.05 mm over a deck fell into one bin
+  at room coordinates (46 pairs per departures board in the terminal). Keep same-facing layers >= 1.2 mm apart (glass
+  1.2 mm, display a 1.2 mm slab on it, labels 1.2 mm), and run the item placed: devices/placed.py (4 copies at odd
+  offsets, 0/180 deg) + qa/coincident.py, now in devices/smoke.sh.

@@ -16,6 +16,8 @@ for r in $(python3 -c "import json;print(' '.join(i['recipe'] for i in json.load
   run $P/use_check.py -- $OUT/${r}_bl.glb $OUT/${r}_use.json 2>&1 | grep '^USE_CHECK' | cut -c1-400 | sed "s/^/$r /"
   BLENDER_CMD=${BLENDER_CMD:-$([ -n "$BL" ] && echo $P/blwrap.sh || echo blender)} run $P/../qa/world_rules.py -- $OUT/${r}_world.json $OUT/${r}_bl.glb $(python3 -c "import json;print(next((i.get('world_kind','item') for i in json.load(open('$P/devices.json'))['items'] if i['recipe']=='$r'),'item'))") 2>&1 | grep '^WORLD_RULES' | cut -c1-300 | sed "s/^/$r /"
   python3 $P/../qa/use_gate.py $OUT/${r}_bl.glb | cut -c1-300
+  run $P/placed.py -- $OUT/${r}_bl.glb $OUT/${r}_placed.glb > /dev/null 2>&1; run $P/../qa/coincident.py -- $OUT/${r}_placed.glb $OUT/${r}_placed.json > /dev/null 2>&1
+  python3 -c "import json;d=json.load(open('$OUT/${r}_placed.json'));print('$r PLACED', d.get('verdict'), d.get('pairs'), d.get('by_objects', [])[:2])" 2>/dev/null | grep -v 'PLACED PASS' && fail=1
 done
 # planted faults: each must fail the gate for its own reason, untouched copies must pass (use_faults.py)
 BL=${BL:-blender} python3 $P/use_faults.py $OUT $OUT/faults | tail -1; [ ${PIPESTATUS[0]} -eq 0 ] || fail=1
