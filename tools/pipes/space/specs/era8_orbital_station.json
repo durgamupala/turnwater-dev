@@ -1869,5 +1869,6 @@
    }
   }
  },
- "era": null
+ "era": null,
+ "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }
