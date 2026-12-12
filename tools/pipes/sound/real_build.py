@@ -62,7 +62,8 @@ def events(x, maxlen, minlen=0.06, impact=False):
      tl = ev[q:q + L]
      while len(tl) < L: tl = np.concatenate([tl, tl[::-1]])[:L] if len(tl) else np.zeros(L)  # short of floor: mirror it (it is quiet noise)
      ev = np.concatenate([ev[:q], tl * 10 ** (-66 / 20 * np.arange(L) / L)])
-     if (db[p + int(0.2 / 0.005):] > -3).any(): continue  # a second hit as loud as the first: two steps, not one
+     far = np.abs(np.arange(len(db)) - p) >= int(0.2 / 0.005)
+     if (db[far] > -3).any(): continue  # a second hit as loud as the first, before or after it: two steps, not one
     if len(ev) < int(minlen * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))

@@ -52,6 +52,10 @@ def check(glb, typ=None, verdict=None):
   food_words = {w for c in cont if c.get('kind') in ('food', 'drink', 'ingredient') for w in re.findall(r'[a-z]+', (c.get('name', '') + ' ' + c.get('id', '')).lower())}   # an apple is a fruit, not a brand
   hit = [b for b in REQ['brands'] if b.strip() not in food_words and re.search(r'\b' + re.escape(b.strip()) + r'\b', text)]
   if hit: fails.append('brand names: %s' % ', '.join(hit))
+  try:   # material audit on the shipped file itself (qa/glb_audit.py, shortcuts thread 12 Dec): no wiring per pipeline
+    sys.path.insert(0, HERE); import glb_audit as _ga; av, ao = _ga.audit(glb)
+    if av == 'FAIL': fails.append('material audit: ' + '; '.join('%s %s' % (o.get('rule', ''), o.get('msg', o.get('detail', '')))[:80] for o in ao if o.get('sev') == 'FAIL')[:300])
+  except Exception as e: print('GLB_AUDIT_SKIP', repr(e)[:80])
   gate = {}
   if verdict is not None:
     for g in GATES:
