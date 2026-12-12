@@ -128,6 +128,13 @@ yS, yP = yH + f_sh * Lb, yH + f_hip * Lb; yN = yH + f_head * Lb; yC = yH + (f_he
 # the neck roots over the shoulders (C7/T1 just behind the shoulder joint), not in front of them: a root at 0.3 of the
 # body left a 45 cm neck-and-head on a wolf and no grazer could reach the grass
 yC = max(yC, yS + 0.06 * Lb)
+ANT_SIDE = None; ANT = None
+# antlers grown from anatomy (image-to-3D webs the tines into a chunky palm, owner gap sheet 12 Dec): nature/antlers.py
+if B.get('antlers') and 'antlers' not in _done:
+  try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import antlers as _ant
+    ANT_SIDE = _ant.cut(body, yN, H, notes)   # grown after weighting, rigid on the head bone
+  except Exception as e: issues.append('antler rebuild failed: %r' % e)
 # ---- roughness per region: fur keeps the dry floor, eyes / wet nose / lips keep their gloss (qa/gloss_regions.py;
 # delight.py defers the floor to here because it does not know where the head is)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions
@@ -326,6 +333,11 @@ for j, g_ in enumerate(body.vertex_groups):
   nz = np.where(W[:, j] > 1e-4)[0]
   for i in nz: g_.add([int(i)], float(W[i, j]), 'REPLACE')
 body.parent = rig; md = body.modifiers.new('arm', 'ARMATURE'); md.object = rig
+if ANT_SIDE:
+  try:
+    ANT = _ant.grow(ANT_SIDE, B['antlers'] if isinstance(B['antlers'], dict) else {}, ID + '_antlers', notes)
+    mw_ = ANT.matrix_world.copy(); ANT.parent = rig; ANT.parent_type = 'BONE'; ANT.parent_bone = 'head'; ANT.matrix_world = mw_
+  except Exception as e: issues.append('antler growth failed: %r' % e); ANT = None
 # ---- clips: IK targets + poles, keyed per gait, baked to bones
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='POSE'); PB = rig.pose.bones
 tg = {}
@@ -683,13 +695,17 @@ except Exception as e: notes['poses'] = 'contact sheet failed: %s' % e
 # static rest-pose copy for shots and texture gates (Blender's glTF importer adds a 2 m Icosphere bone shape to rigged
 # files, which made prop_shot frame a 36 cm rat as a speck)
 st = body.copy(); st.data = body.data.copy(); sc.collection.objects.link(st); st.parent = None; st.matrix_world = Matrix.Identity(4); st.name = ID + '_LOD0'
+if ANT is not None:   # the shots and texture gates see the new antlers too
+  bpy.context.view_layer.update(); a2_ = ANT.copy(); a2_.data = ANT.data.copy(); sc.collection.objects.link(a2_); mwa_ = ANT.matrix_world.copy(); a2_.parent = None; a2_.matrix_world = mwa_
+  bpy.ops.object.select_all(action='DESELECT'); a2_.select_set(True); bpy.context.view_layer.objects.active = a2_; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+  st.select_set(True); bpy.context.view_layer.objects.active = st; bpy.ops.object.join()
 for m_ in list(st.modifiers): st.modifiers.remove(m_)
 st.vertex_groups.clear(); bpy.ops.object.select_all(action='DESELECT'); st.select_set(True)
 st['tw_done'] = ','.join(sorted(_done | {'soften'} | ({'coat'} if 'coat' in notes and 'skipped' not in notes['coat'] else set())))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_static_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 bpy.data.objects.remove(st, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
-for o in (root, rig, body): o.select_set(True)
+for o in (root, rig, body) + ((ANT,) if ANT is not None else ()): o.select_set(True)
 for o in [o for o in sc.objects if o.type in ('CAMERA', 'LIGHT')]: o.select_set(False)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, export_animations=True,
                           export_animation_mode='NLA_TRACKS', export_skins=True, export_def_bones=True, export_force_sampling=True)

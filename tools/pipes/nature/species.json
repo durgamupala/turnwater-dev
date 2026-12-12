@@ -1438,7 +1438,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    },
    "scale_to_total_m": 0.36,
    "speeds_mps": {
@@ -1601,7 +1602,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -1741,7 +1743,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -1873,7 +1876,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2031,7 +2035,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2150,7 +2155,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2300,7 +2306,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2544,7 +2551,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2652,7 +2660,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2807,7 +2816,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2925,7 +2935,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -3047,7 +3058,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -3185,7 +3197,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -3382,7 +3395,8 @@
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
-    ]
+    ],
+    "ground_patch": 0
    }
   }
  ],
