@@ -660,3 +660,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: scans are captured propped or on a stand: the branch set balanced on two tips (world_rules stable+settle FAIL); open scan shells gave no volume, so the 0.55 x box fallback made 1.3 m of dry branches weigh 33 kg.
 - Fix: nature/plant.py kind 'deadwood': 1 cm voxel fill (3D fill + slices across the long axis for open log ends) gives volume, mass (species wood_density) and centre of mass; rest pose = turn about the long axis / tilt a little to the lowest centre of mass that its footprint holds. Branches now 1.5 kg, log 45 kg; both pass world_rules. No wind attr, collider + sit/split/roll/lift use points from the mesh.
 - Gate: world_rules stable/settle on every loose natural thing; item_requirements type 'deadwood'.
+
+## Shared shot/scan/world fixes found on plants (12 Dec, nature)
+- Horizon seam / dark ground disc behind every backplate subject: prop_shot's camera-invisible ground_bounce disc sat 0.2 mm ABOVE the shadow catcher, so it shadowed the catcher's sky inside 6 m. Now 1 cm below, and the catcher is invisible to diffuse/glossy rays (it only takes shadows for the camera). Willow + red deer shots: seam gone.
+- Newer Poly Haven scans name the cut-out map 'opacity' (periwinkle_plant) or give no hint at all (shrub_02, MASK material on a plain diffuse): leaves rendered as solid rectangles. nature/phfetch.py and scatter/fetch.py now merge 'opacity' too; phfetch also uses the asset's alpha/opacity for MASK materials.
+- world_rules crashed (empty vertex array) on plants whose only material is the leaf+stem alpha atlas (all meshes skipped as cut-outs). It now judges the cut-out meshes when nothing else is left.

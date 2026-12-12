@@ -1633,6 +1633,198 @@
     "control_query": "dry fallen branches on forest floor | dead branch on the ground"
    },
    "note": "dry_branches_medium_01_a scan (1.3 m), real scale"
+  },
+  {
+   "id": "grey_willow",
+   "name": "young willow shrub",
+   "type": "shrub",
+   "kind": "shrub",
+   "src": {
+    "scan": "shrub_02",
+    "path": "prep",
+    "tris": 8000,
+    "split": 0,
+    "object": "shrub_02_a"
+   },
+   "height_m": 1.7,
+   "uses": [
+    "cut",
+    "gather",
+    "coppice",
+    "peel",
+    "rest_under"
+   ],
+   "contents": [
+    {
+     "id": "willow_withies",
+     "kind": "material",
+     "name": "willow withies (long flexible shoots)",
+     "uses": [
+      "weave",
+      "bind",
+      "fence",
+      "build",
+      "carry"
+     ]
+    },
+    {
+     "id": "willow_bark",
+     "kind": "medicine",
+     "name": "willow bark (eases pain and fever)",
+     "uses": [
+      "peel",
+      "dry",
+      "brew",
+      "chew"
+     ]
+    },
+    {
+     "id": "willow_leaves",
+     "kind": "material",
+     "name": "leafy browse",
+     "uses": [
+      "feed",
+      "bed"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "cutting",
+     15,
+     0.1
+    ],
+    [
+     "sapling",
+     120,
+     0.4
+    ],
+    [
+     "shrub",
+     400,
+     0.8
+    ],
+    [
+     "mature",
+     900,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "catkins, then narrow green leaves",
+    "summer": "grey-green leaves",
+    "autumn": "yellow leaves",
+    "winter": "bare red-brown shoots"
+   },
+   "habitat": "wet ground: stream banks, marsh edges; regrows from the stool when cut (coppice)",
+   "grazed_by": [
+    "red_deer",
+    "wild_goat",
+    "donkey",
+    "aurochs_ox"
+   ],
+   "photo": {
+    "query": "willow shrub | young willow bush by water | salix shrub",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "weeping willow",
+     "basket",
+     "furniture",
+     "wallpaper"
+    ],
+    "control_scan": "shrub_02",
+    "backplate": "hausdorf_meadow",
+    "cam_elev": 15,
+    "control_query": "willow shrub | young willow bush",
+    "ground_patch": 0
+   },
+   "note": "shrub_02_a scan (1.7 m, narrow lanceolate leaves, red-brown shoots: a young Salix), real scale"
+  },
+  {
+   "id": "rosy_periwinkle",
+   "name": "rosy periwinkle",
+   "type": "herb_medicine",
+   "kind": "flower",
+   "src": {
+    "scan": "periwinkle_plant",
+    "path": "prep",
+    "tris": 5000,
+    "split": 0,
+    "object": "periwinkle_plant_02_LOD0"
+   },
+   "height_m": 0.41,
+   "uses": [
+    "pick",
+    "dry",
+    "brew"
+   ],
+   "contents": [
+    {
+     "id": "periwinkle_leaves",
+     "kind": "medicine",
+     "name": "periwinkle leaves (strong medicine: poisonous in any large dose)",
+     "uses": [
+      "pick",
+      "dry",
+      "brew"
+     ]
+    },
+    {
+     "id": "periwinkle_flowers",
+     "kind": "material",
+     "name": "pink flowers",
+     "uses": [
+      "pick",
+      "wear",
+      "offer",
+      "dye"
+     ]
+    }
+   ],
+   "hazard": {
+    "poison": "whole plant toxic if eaten; healers use tiny doses"
+   },
+   "stages": [
+    [
+     "seedling",
+     10,
+     0.15
+    ],
+    [
+     "young",
+     40,
+     0.55
+    ],
+    [
+     "flowering",
+     75,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "warm": "flowers all year in warm, dry places",
+    "cold": "dies back in frost"
+   },
+   "habitat": "warm, dry, sandy ground; coasts and clearings in hot lands",
+   "photo": {
+    "query": "catharanthus roseus plant | madagascar periwinkle plant flowering",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "molecule",
+     "pills",
+     "wallpaper",
+     "vinca minor"
+    ],
+    "control_scan": "periwinkle_plant",
+    "backplate": "dry_hay_field",
+    "cam_elev": 30,
+    "control_query": "catharanthus roseus plant | madagascar periwinkle plant"
+   },
+   "note": "periwinkle_plant_02 scan (0.41 m, pink five-petal flowers = Catharanthus roseus), real scale"
   }
  ],
  "animals": [

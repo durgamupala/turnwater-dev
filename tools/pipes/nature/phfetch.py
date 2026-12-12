@@ -15,11 +15,20 @@ for rel, inc in f.get('include', {}).items():
   p = os.path.join(O, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
   if not os.path.exists(p): open(p, 'wb').write(get(inc['url']))
 g = json.load(open(gp)); n = 0
-for im in g.get('images', []):
+# 12 Dec: newer scans name the map 'opacity' (periwinkle_plant_diff-periwinkle_plant_opacity), and some MASK materials
+# point at a plain diffuse with no hint at all (shrub_02): use the asset's own alpha/opacity map for those
+masked = {m['pbrMetallicRoughness']['baseColorTexture']['index'] for m in g.get('materials', [])
+          if m.get('alphaMode') in ('MASK', 'BLEND') and m.get('pbrMetallicRoughness', {}).get('baseColorTexture')}
+masked = {g['textures'][t]['source'] for t in masked}
+for ii, im in enumerate(g.get('images', [])):
   nm = im.get('name', '')
-  if '-' not in nm or not nm.endswith('alpha'): continue
-  a = nm.split('-', 1)[1]; key = a[len(I) + 1:] if a.startswith(I + '_') else a
-  key = next((k for k in F if k.lower() == key.lower()), None)
+  if '-' in nm and nm.endswith(('alpha', 'opacity')):
+    a = nm.split('-', 1)[1]; key = a[len(I) + 1:] if a.startswith(I + '_') else a
+    key = next((k for k in F if k.lower() == key.lower()), None)
+  elif ii in masked and '-' not in nm:
+    key = next((k for k in F if k.lower() in ('alpha', 'opacity')), None)
+    if not key: continue
+  else: continue
   if not key: print('PH_ALPHA_MISSING', I, nm); continue
   amap = Image.open(io.BytesIO(get(F[key][RES]['png']['url']))).convert('L')
   dp = os.path.join(O, im['uri']); d = Image.open(dp).convert('RGB')

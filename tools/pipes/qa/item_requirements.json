@@ -1790,6 +1790,31 @@
     "clips:gallop",
     "clips:lie_rest"
    ]
+  },
+  "shrub": {
+   "uses": [
+    "cut",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "herb_medicine": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "medicine": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
   }
  },
  "brands": [
