@@ -78,7 +78,7 @@ def spec(D):
   deck = cz - D['car_h_m'] / 2; Y0 = -Ld / 2
   parts, joints = [], []
   def Pt(**k): parts.append(k); return k['id']
-  def J(**k): joints.append(k)
+  def J(**k): k.setdefault('material', 'stainless'); joints.append(k)   # non-magnetic fastenings: the field yanks iron bolts
   # foundation slab under the whole gate, the approach deck the car drives along (through the bore), ramps at each end
   deck_len = Ld + 2 * D.get('approach_m', 6.0); th = math.radians(D.get('ramp_deg', 8.0)); rise_ = deck - 0.3; Lr = rise_ / math.tan(th)
   slab_len = deck_len + 2 * Lr * math.cos(th) + 1.0
@@ -99,7 +99,7 @@ def spec(D):
   # the winding: covered copper bar, wound into a short thick coil round the bore, resin-faced, inside a steel band
   Pt(id='winding', name='door winding (%d turns, %.0f mm covered copper bar)' % (S['N'], 2 * rw * 1000), shape='tube', material='winding',
      p0=[0, Y0, cz], p1=[0, Y0 + Ld, cz], r=ro, wall=ro - ri)
-  Pt(id='band', name='steel band', shape='tube', material='steel', p0=[0, Y0 - 0.03, cz], p1=[0, Y0 + Ld + 0.03, cz], r=Rb, wall=band_t)
+  Pt(id='band', name='stainless steel band', shape='tube', material='stainless', p0=[0, Y0 - 0.03, cz], p1=[0, Y0 + Ld + 0.03, cz], r=Rb, wall=band_t)
   J(id='band_glue', a='winding', b='band', kind='glue', at=[0, 0, cz + ro])
   Pt(id='liner', name='bore liner', shape='tube', material='liner', p0=[0, Y0 - 0.02, cz], p1=[0, Y0 + Ld + 0.02, cz], r=ri, wall=0.012)
   J(id='liner_glue', a='liner', b='winding', kind='glue', at=[0, 0, cz - ri])
@@ -129,11 +129,11 @@ def spec(D):
     J(id=sid + '_clamp', a=sid, b=bid, kind='glue', at=[xp, yb, cz - 0.05])
   # cooling: the winding stores each crossing's heat; a water loop carries it to a cooler between crossings
   for k, y in enumerate((Y0 + Ld * 0.3, Y0 + Ld * 0.7)):
-    pid = Pt(id='coolant_%d' % k, name='coolant pipe %d' % k, shape='rod', material='steel', p0=[-Rb + 0.02, y, cz + 0.3], p1=[-Rb - 1.6, y, cz + 0.3], r=0.05)
-    J(id=pid + '_weld', a=pid, b='band', kind='weld', at=[-Rb + 0.01, y, cz + 0.3], axis=[1, 0, 0], d=0.03, material='steel')
+    pid = Pt(id='coolant_%d' % k, name='coolant pipe %d' % k, shape='rod', material='stainless', p0=[-Rb + 0.02, y, cz + 0.3], p1=[-Rb - 1.6, y, cz + 0.3], r=0.05)
+    J(id=pid + '_weld', a=pid, b='band', kind='weld', at=[-Rb + 0.01, y, cz + 0.3], axis=[1, 0, 0], d=0.03, material='stainless')
   Pt(id='cooler', name='water cooler', shape='block', material='steel_deck', c=[-Rb - 2.3, 0, 0.3 + 1.3], size=[1.4, Ld + 1.2, 2.6], bevel=0.03)
   J(id='cooler_seat', a='cooler', b='slab', kind='glue', at=[-Rb - 2.3, 0, 0.3])
-  for k in range(2): J(id='coolant_%d_in' % k, a='coolant_%d' % k, b='cooler', kind='weld', at=[-Rb - 1.6, Y0 + Ld * (0.3 + 0.4 * k), cz + 0.3], axis=[1, 0, 0], d=0.03, material='steel')
+  for k in range(2): J(id='coolant_%d_in' % k, a='coolant_%d' % k, b='cooler', kind='weld', at=[-Rb - 1.6, Y0 + Ld * (0.3 + 0.4 * k), cz + 0.3], axis=[1, 0, 0], d=0.03, material='stainless')
   # warning lamps on posts at both ends: the field (2 T) pulls loose iron; nobody on the deck unless crossing
   for k, s_ in enumerate((-1, 1)):
     y = s_ * (Ld / 2 + 3.4)
@@ -142,7 +142,7 @@ def spec(D):
     lid = Pt(id='lamp_%d' % k, name='warning lamp %d' % k, shape='lathe', material='lamp_amber', p0=[D['car_w_m'] / 2 + 0.5, y, 3.2], axis=[0, 0, 1], profile=[[0.002, 0.0], [0.14, 0.0], [0.14, 0.18], [0.002, 0.24]], wall=0.01)
     J(id=lid + '_weld', a=lid, b=pid, kind='weld', at=[D['car_w_m'] / 2 + 0.5, y, 3.2], axis=[0, 0, 1], d=0.03, material='steel')
   mats = {'winding': ['metal_plate', [0.30, 0.16, 0.08], 0.4, 0.0, 8000],     # resin-faced copper pack (amber varnish over copper)
-          'copper': ['metal_plate', [0.72, 0.42, 0.28], 0.3, 1.0, 8960], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+          'copper': ['metal_plate', [0.72, 0.42, 0.28], 0.3, 1.0, 8960], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850], 'stainless': ['metal_plate', [0.46, 0.46, 0.45], 0.25, 1.0, 7900],
           'steel_deck': ['metal_plate', [0.32, 0.32, 0.31], 0.5, 1.0, 7850], 'alloy_deck': ['metal_plate', [0.5, 0.5, 0.5], 0.5, 1.0, 2700], 'concrete': ['rock_face', [0.33, 0.32, 0.30], 0.4, 0.0, 2400],
           'liner': ['metal_plate', [0.40, 0.39, 0.35], 0.3, 0.0, 1800], 'insulator': ['rock_face', [0.55, 0.32, 0.22], 0.3, 0.0, 2400],
           'lamp_amber': ['metal_plate', [0.75, 0.45, 0.08], 0.2, 0.0, 2500],
