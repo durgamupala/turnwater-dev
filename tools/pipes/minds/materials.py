@@ -54,4 +54,5 @@ def get(name):
   r['hollow'] = bool(oi.get('hollow'))   # grows as a tube (bone, reed): a tube of it is the grown thing, so it is only as big as one grows
   r['grown_max_d_m'] = pick('grown_max_d_m'); r['grown_max_bore'] = pick('grown_max_bore')
   r['rectifies'] = bool(ex.get('rectifies') or oi.get('rectifies'))   # a point contact on it passes current one way
+  r['diode'] = ex.get('diode')   # its point contact as a circuit part: Shockley Is, n, reverse leakage, burn-out current
   return r
