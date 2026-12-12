@@ -685,7 +685,7 @@
    "recipe": "bench",
    "name": "wooden plank bench",
    "era": "II",
-   "photo_query": "rustic wooden bench | plank bench | farmhouse bench",
+   "photo_query": "rustic wooden bench | plank bench | farmhouse bench | oil:Bench",
    "not": [
     "a park bench",
     "a metal bench",
@@ -760,7 +760,7 @@
    "recipe": "straw_bed",
    "name": "plank box bed with straw mattress",
    "era": "II",
-   "photo_query": "medieval bed straw mattress | rustic wooden bed | box bed",
+   "photo_query": "medieval bed straw mattress | rustic wooden bed | box bed | oil:Straw",
    "not": [
     "a cartoon",
     "a toy"
@@ -985,7 +985,7 @@
    "recipe": "bread_oven",
    "name": "clay bread oven",
    "era": "II",
-   "photo_query": "clay bread oven | cob oven | earthen dome oven",
+   "photo_query": "clay bread oven | cob oven | earthen dome oven | oil:Masonry oven",
    "not": [
     "a cartoon",
     "a toy"
@@ -1020,7 +1020,7 @@
    "recipe": "tv_unit",
    "name": "low oak media console",
    "era": "VI",
-   "photo_query": "low wooden tv console | media unit sideboard",
+   "photo_query": "low wooden tv console | media unit sideboard | oil:Television",
    "not": [
     "a cartoon",
     "a toy"
@@ -1194,7 +1194,7 @@
    "recipe": "oil_lamp",
    "name": "clay oil lamp",
    "era": "II",
-   "photo_query": "ancient clay oil lamp lit | terracotta oil lamp with wick",
+   "photo_query": "ancient clay oil lamp lit | terracotta oil lamp with wick | oil:Lamp",
    "not": [
     "a cartoon",
     "a toy"
@@ -1302,7 +1302,7 @@
    "recipe": "roast_spit",
    "name": "meat roasting on a wooden spit",
    "era": "I",
-   "photo_query": "meat roasting on wooden spit over fire | spit roast campfire | roasting meat on a stick",
+   "photo_query": "meat roasting on wooden spit over fire | spit roast campfire | roasting meat on a stick | oil:Spit",
    "not": [
     "a metal rotisserie",
     "a kebab",
@@ -1328,7 +1328,7 @@
    "recipe": "smoking_rack",
    "name": "wooden fish and meat smoking rack",
    "era": "I",
-   "photo_query": "fish drying rack wooden poles | smoking fish on poles | drying fish rack traditional",
+   "photo_query": "fish drying rack wooden poles | smoking fish on poles | drying fish rack traditional | oil:Smoked fish",
    "not": [
     "a smokehouse building",
     "a metal smoker",
@@ -1426,7 +1426,7 @@
    "recipe": "knapping_kit",
    "name": "flint knapping kit on a hide pad",
    "era": "I",
-   "photo_query": "flint knapping core and flakes | flintknapping hammerstone antler billet | flint flakes on leather",
+   "photo_query": "flint knapping core and flakes | flintknapping hammerstone antler billet | flint flakes on leather | oil:Stone tool",
    "not": [
     "a museum case",
     "a polished gemstone",
@@ -1523,7 +1523,7 @@
    "recipe": "grain_bin",
    "name": "oak grain bin full of barley",
    "era": "II",
-   "photo_query": "wooden grain bin | antique grain chest | wooden corn bin",
+   "photo_query": "wooden grain bin | antique grain chest | wooden corn bin | oil:Barley",
    "not": [
     "a metal silo",
     "a plastic bin"
@@ -1570,7 +1570,7 @@
    "recipe": "bread_board",
    "name": "oak board with a round loaf, slices, cheese and a bronze knife",
    "era": "II",
-   "photo_query": "rustic bread board loaf | round loaf on wooden board | bread and cheese on board",
+   "photo_query": "rustic bread board loaf | round loaf on wooden board | bread and cheese on board | oil:Cutting board",
    "not": [
     "a cartoon",
     "a supermarket"
@@ -1720,7 +1720,7 @@
    "recipe": "brazier",
    "name": "iron charcoal brazier",
    "era": "III",
-   "photo_query": "iron brazier charcoal | fire brazier tripod",
+   "photo_query": "iron brazier charcoal | fire brazier tripod | oil:Charcoal",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1888,7 +1888,7 @@
    "recipe": "wash_tub",
    "name": "wooden wash tub and washboard",
    "era": "IV",
-   "photo_query": "wooden wash tub washboard | antique laundry tub",
+   "photo_query": "wooden wash tub washboard | antique laundry tub | oil:Laundry",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1908,7 +1908,7 @@
    "recipe": "cauldron_tripod",
    "name": "iron cauldron on a tripod over a fire",
    "era": "III",
-   "photo_query": "cauldron tripod fire cooking | iron cauldron chain",
+   "photo_query": "cauldron tripod fire cooking | iron cauldron chain | oil:Fire",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1930,7 +1930,7 @@
    "recipe": "cheese_press",
    "name": "wooden cheese press",
    "era": "IV",
-   "photo_query": "antique wooden cheese press | farmhouse cheese press screw",
+   "photo_query": "antique wooden cheese press | farmhouse cheese press screw | oil:Cheese",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1950,7 +1950,7 @@
    "recipe": "bronze_mirror",
    "name": "bronze mirror on a stand",
    "era": "III",
-   "photo_query": "ancient bronze mirror stand | polished bronze mirror museum",
+   "photo_query": "ancient bronze mirror stand | polished bronze mirror museum | oil:Mirror",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1970,7 +1970,7 @@
    "recipe": "icebox",
    "name": "oak icebox",
    "era": "V",
-   "photo_query": "antique oak icebox | wooden ice box refrigerator",
+   "photo_query": "antique oak icebox | wooden ice box refrigerator | oil:Ice",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1991,7 +1991,7 @@
    "recipe": "hip_bath",
    "name": "painted tin hip bath",
    "era": "V",
-   "photo_query": "antique tin hip bath | victorian hip bath",
+   "photo_query": "antique tin hip bath | victorian hip bath | oil:Bathtub",
    "not": [
     "a cartoon",
     "a drawing"
