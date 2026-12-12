@@ -622,14 +622,19 @@
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
-    "mm": 6,
+    "mm": 3,
     "col": [
      0.09,
      0.06,
      0.04
     ],
     "rough": 0.85,
-    "name": "rawhide"
+    "name": "rawhide",
+    "mode": "outsole",
+    "rise_mm": 2,
+    "welt_mm": -4,
+    "spring_mm": 3,
+    "bevel_mm": 1.0
    },
    "tie": {
     "drop": 0.025,
@@ -1110,7 +1115,7 @@
    "pieces": 2,
    "tris": 4000,
    "sole": {
-    "mm": 20,
+    "mm": 16,
     "heel_mm": 8,
     "col": [
      0.7,
@@ -1118,7 +1123,12 @@
      0.64
     ],
     "rough": 0.7,
-    "name": "foam"
+    "name": "foam",
+    "mode": "outsole",
+    "rise_mm": 10,
+    "welt_mm": 3,
+    "spring_mm": 8,
+    "bevel_mm": 3
    },
    "shell": {
     "bones": [
@@ -1155,7 +1165,9 @@
       "ball_r",
       "calf_r"
      ]
-    ]
+    ],
+    "last": "skin",
+    "voxel": 0.004
    },
    "photo_query": "white leather sneakers worn | white trainers on feet",
    "focus_z": 0.04,
@@ -1423,7 +1435,7 @@
    "warmth_clo": 0.02,
    "uses": [
     "wear",
-   "walk"
+    "walk"
    ],
    "features": [
     "ribbed_cuff"
@@ -1837,14 +1849,20 @@
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
-    "mm": 5,
+    "mm": 8,
     "col": [
      0.08,
      0.05,
      0.035
     ],
     "rough": 0.8,
-    "name": "turned leather"
+    "name": "turned leather",
+    "mode": "outsole",
+    "heel_mm": 14,
+    "rise_mm": 5,
+    "welt_mm": 3,
+    "spring_mm": 5,
+    "bevel_mm": 1.5
    }
   }
  ]
