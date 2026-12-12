@@ -22,6 +22,7 @@ def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 def check(r, surface=None):
   surface = surface or os.environ.get('PASTE_SURFACE', 'ground')   # 'water': afloat, judged at the waterline
+  if surface == 'air': return {'render': r, 'surface': 'air', 'issues': [], 'verdict': 'PASS', 'note': 'hangs from a rope (prop_shot HANG): no surface under it to judge contact on'}
   m_ = r + '.up.png'
   mj = r + '.meta.json'; META_ = json.load(open(mj)) if os.path.exists(mj) else {}; HARD = META_.get('surface') == 'hard'   # room_shot: floor/table
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
@@ -36,14 +37,25 @@ def check(r, surface=None):
   base = np.full(W, -1);
   for x in cols: base[x] = np.where(obj[:, x])[0].max()
   ys, xs = np.where(obj); hgt = ys.max() - ys.min() + 1
+  # touching columns only: a raised body (car between its tyres, a pot's overhanging belly, a table top) casts a real sun
+  # shadow on the ground under it, not contact occlusion; judge contact where the base is near the local lowest point
+  # (within PASTE_TOUCH of the deepest base inside +-PASTE_TOUCH_WIN of the subject height)
+  if len(cols) > 10:
+    w_ = max(3, int(hgt * E('PASTE_TOUCH_WIN', '0.6'))); t_ = max(2, int(hgt * E('PASTE_TOUCH', '0.06')))
+    bc = base[cols]; keep = np.array([bc[i] >= bc[max(0, i - w_):i + w_ + 1].max() - t_ for i in range(len(cols))])
+    if keep.sum() >= max(10, 0.1 * len(cols)): touch = cols[keep]
+    else: touch = cols
+  else: touch = cols
   b1 = max(2, int(hgt * E('PASTE_NEAR', '0.04'))); b2 = max(b1 + 3, int(hgt * E('PASTE_FAR', '0.16')))
-  near, far = [], []
-  for x in cols:
-    y = base[x]
-    for yy in range(y + 1, min(H, y + 1 + b1)):
-      if not obj[yy, x]: near.append(L[yy, x])
-    for yy in range(y + 1 + b1 * 2, min(H, y + 1 + b2)):
-      if not obj[yy, x]: far.append(L[yy, x])
+  def contact(cs_):
+    near, far = [], []
+    for x in cs_:
+      y = base[x]
+      for yy in range(y + 1, min(H, y + 1 + b1)):
+        if not obj[yy, x]: near.append(L[yy, x])
+      for yy in range(y + 1 + b1 * 2, min(H, y + 1 + b2)):
+        if not obj[yy, x]: far.append(L[yy, x])
+    if len(near) > 50 and len(far) > 50: return 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4)
   res = {'render': r}; iss = []
   # reference ground for interiors: beside the base at the same image rows (same surface, same depth). Below the base a
   # small thing on a table often reaches the table edge or the dark floor (radio -76%, telephone -24%). Brighter side wins
@@ -53,16 +65,25 @@ def check(r, surface=None):
   for x0, x1 in ((cols.min() - b2, cols.min() - b1), (cols.max() + b1, cols.max() + b2)):
     x0, x1 = max(0, int(x0)), min(W, int(x1)); band = L[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1][~obj[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1]] if x1 > x0 else np.zeros(0)
     if band.size > 30: sides.append(float(np.median(band)))
-  if HARD and sides: far = [max(sides)] * 60; res['contact_ref'] = 'side'
   fh = hgt / H; res['subject_frame_h'] = round(float(fh), 3)
   # flat = lying low: real height under 4 cm when the shot says it (meta size_m), else under 12% of the frame height
   flat = (META_['size_m'][2] < E('PASTE_FLAT_M', '0.04')) if META_.get('size_m') else fh < E('PASTE_FLAT_H', '0.12')   # flat/low things lying down (sticks, phones, tools)
-  if len(near) > 50 and len(far) > 50:
-    c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
-    # flat things: the occluded strip under a 25 mm shaft really is near black, and the 1-2 px band under a phone is
-    # mostly its own anti-aliased edge (devices 11 Dec: spear 89%, phone -21%) -> report, judge only the black limit loosely
-    if c > E('PASTE_CONTACT_MAX', '0.95' if flat else '0.85'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
-    if c < E('PASTE_CONTACT_MIN', '0.08') and not flat: iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
+  if HARD and sides:   # interiors: the ground beside the base is the reference (hard floors/tables)
+    def contact(cs_):
+      near = [L[yy, x] for x in cs_ for yy in range(base[x] + 1, min(H, base[x] + 1 + b1)) if not obj[yy, x]]
+      if len(near) > 50: return 1 - float(np.median(near)) / max(max(sides), 1e-4)
+    res['contact_ref'] = 'side'
+  lo_ = E('PASTE_CONTACT_MIN', '0.0' if flat else '0.08'); hi_ = E('PASTE_CONTACT_MAX', '0.95' if flat else '0.85')
+  # flat things: the occluded strip under a 25 mm shaft really is near black, and the 1-2 px band under a phone is
+  # mostly its own anti-aliased edge (devices 11 Dec: spear 89%, phone -21%) -> judge only the black limit loosely
+  c = contact(cols)
+  if c is not None and not (lo_ <= c <= hi_) and len(touch) < len(cols):
+    c2 = contact(touch)   # only if the whole footprint fails: retry on the touching columns (raised body shadow)
+    if c2 is not None: res['contact_full'] = round(c, 3); res['touch_cols'] = round(len(touch) / len(cols), 2); c = c2
+  if c is not None:
+    res['contact_darkening'] = round(c, 3)
+    if c > hi_: iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
+    if c < lo_ and not flat: iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, lo_ * 100))
   # focus: Laplacian energy inside the subject vs in the ground band beside/below the base (same depth)
   lap = np.abs(np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES), np.float32)) / 255
   er = np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5)), np.float32) > 0   # subject interior
@@ -75,8 +96,10 @@ def check(r, surface=None):
     # floor did not move a ladle's x3.9), so compare strong-edge steepness relative to each region's own contrast range
     def sharp(mk): v = L[mk]; return float(np.percentile(lap[mk], 95)) / (float(np.percentile(v, 95) - np.percentile(v, 5)) + 0.03)
     f = sharp(er) / max(sharp(ring), 1e-4); res['focus_ratio'] = round(f, 2)
+    # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x2.24 there
+    # (sunlit scan rock vs a shadowed drop), so a span is held to the control x 1.4, as photo_ref holds items to theirs
     # small subjects are all edge (a watch is mostly outline at this size): allow more, growing as the subject shrinks
-    fmax = E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
+    fmax = E('PASTE_SPAN_FOCUS_MAX', '3.1') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
     if surface != 'water' and f > fmax and f0 > fmax: iss.append('subject far sharper than the ground beside it (x%.1f, edge energy x%.1f): reads as a cut-out' % (f, f0))   # both measures must agree: energy alone blamed smooth floors, steepness alone is noisy
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
@@ -136,7 +159,9 @@ def check(r, surface=None):
     if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
-    if surface != 'water' and not HARD and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(   # a waterline on calm water, or contact on a table/polished floor, is a clean line
+    # span: over a drop the lowest pixel of most columns is the free underside, not a contact (the real-scan log control
+    # reads 16% like the bridge), so the base edge is reported, not judged; a waterline or contact on a table/polished floor is a clean line
+    if surface not in ('water', 'span') and not HARD and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(
       'base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res

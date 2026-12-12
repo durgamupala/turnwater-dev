@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Last step of every space designer (rocket, station, lander, satellite, rover): what the shared invention run needs
+beyond the build itself.
+ - photo.materials: each material CLASS of the craft against close-up photos of that class, with a Poly Haven scan of
+   the same class as the control (invent/run.sh keeps the first query whose control ranks real). Thin films (foil,
+   solar cell blankets), glass and ablative are not framed (crop_targets skips < 8 mm, and no real scan exists).
+ - photo.control_scan: a real painted-metal scan for the field shot (was a wooden ladder vs 'industrial metal tank').
+ - engine.need + theory.does: the need it answers, for the theory page.
+Never a likeness check: the classes judge surfaces, not the craft's shape.
+   python3 finish_specs.py specs/*.json     (in place; designers also call finish(out))"""
+import json, sys
+CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel'],
+                 'queries': ['painted metal tank', 'white painted steel', 'painted metal surface'], 'control_scan': 'propane_tank', 'control_query': 'propane tank'},
+       'metal': {'mats': ['steel', 'al_li', 'al_li_frost', 'alloy', 'truss', 'nozzle_alloy'],
+                 'queries': ['galvanized sheet metal', 'brushed aluminium', 'stainless steel surface'], 'control_scan': 'modular_airduct_rectangular_01', 'control_query': 'air duct'},
+       'cloth': {'mats': ['seat_fabric', 'fabric', 'strap'],
+                 'queries': ['upholstery fabric', 'canvas fabric texture', 'woven fabric'], 'control_scan': 'Ottoman_01', 'control_query': 'ottoman'}}
+NEED = {'spacecraft_crewed': ('carry people up out of the air and bring them home', 'Lifts a crew capsule above the air on stacked rocket stages, then brings the crew back through the air under its heat shield.'),
+        'space_station': ('a place to live and work above the air for months', 'Keeps a crew alive in orbit: air, water, food, power from the sun, and a way in for visiting craft.'),
+        'spacecraft_lander': ('set people down on the great moon and bring them back up', 'Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit.'),
+        'satellite': ('talk across the whole face of Veyra at once', 'Hangs over one spot of the turning planet and passes radio between places that cannot see each other.'),
+        'vehicle_rover': ('travel further on the moon than a suited walker can', 'Carries two suited people over loose moon dust on wide wire wheels, on battery power.')}
+def finish(out):
+  f_ = out['fit']; parts = f_['assembly']['parts']; ph = out.setdefault('photo', {})
+  mats = {}
+  for k, c in CLS.items():
+    ids = [p['id'] for p in parts if p['material'] in c['mats']]
+    if ids: mats[k] = {'query': c['queries'][0], 'queries': c['queries'], 'control_scan': c['control_scan'], 'control_query': c['control_query'], 'parts': ids}
+  ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; ph['material_query'] = 'white painted steel'   # colour gate reads this: our hulls are white
+  n, d = NEED.get(f_.get('item_type'), (None, None))
+  if n:
+    out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)
+  return out
+if __name__ == '__main__':
+  for p in sys.argv[1:]:
+    o = finish(json.load(open(p))); json.dump(o, open(p, 'w'), indent=1); print('FINISHED', p, sorted(o['photo']['materials']))

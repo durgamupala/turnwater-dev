@@ -295,7 +295,7 @@ if RECIPE == 'log_stool':
 
 elif RECIPE == 'carved_bowl':
   # era I/II bowl adzed and scraped from a half log: thick, slightly oval, grain across, gouge facets inside, flat foot.
-  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.40, 0.45); wall = 0.009; foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)   # hh1: held share 0.28 < 0.3 (too shallow for a food bowl); foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)
+  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.40, 0.45); wall = 0.009; foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)   # hh1: held share 0.28 < 0.3 (too shallow for a food bowl), so deeper
   wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '2k', rough_min=0.5, sat=0.9, tint=(0.82, 0.78, 0.74))
   ph = [rnd.uniform(0, 6.28) for _ in range(4)]
   def rf(t, z, r):
@@ -2361,6 +2361,17 @@ else:
   raise SystemExit('unknown recipe ' + RECIPE)
 
 # ---------------------------------------------------------------- bevel weld, LODs, export
+# specular sanity (shortcuts thread glb_audit 12 Dec): glTF KHR specular = 2 x Principled 'Specular IOR Level'. A dielectric
+# above 0.5 reads as a plastic film (oiled oak 0.7, apple 0.9, cheese wax 0.8); dry paper/cloth ~0.3. Metals/glass untouched.
+DRY = ('paper', 'card', 'label', 'print', 'cloth', 'linen', 'cotton', 'wool', 'fabric', 'towel', 'book', 'magazine', 'notepad', 'kraft', 'jersey', 'denim', 'terry', 'poplin', 'fleece', 'hide', 'straw', 'rush', 'clay', 'plaster', 'brick', 'stone', 'bark', 'wick', 'roving', 'yarn')
+for m_ in bpy.data.materials:
+  if not m_.use_nodes: continue
+  for n_ in m_.node_tree.nodes:
+    if n_.type != 'BSDF_PRINCIPLED': continue
+    if n_.inputs['Metallic'].default_value > 0.5 or n_.inputs['Transmission Weight'].default_value > 0.5: continue
+    cap = 0.15 if any(w in m_.name.lower() for w in DRY) else 0.25
+    sp = n_.inputs['Specular IOR Level']
+    if not sp.is_linked and sp.default_value > cap: sp.default_value = cap
 meshes = [o for o in sc.objects if o.type == 'MESH']
 for o in meshes: o.name = o.name + '_LOD0'
 def decimated(o, frac, lvl):

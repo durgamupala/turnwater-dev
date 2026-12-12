@@ -5,6 +5,7 @@ usage: python clap_score.py cues.json SYNTH_OUT REFS_OUT -> SYNTH_OUT/clap.json"
 import json, sys, glob, os
 import numpy as np, librosa, torch
 from transformers import ClapModel, ClapProcessor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 cues = json.load(open(sys.argv[1]))['cues']; OUT = sys.argv[2]; R = sys.argv[3]
 Z = np.load(R + '/clap_refs.npz'); dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 M = ClapModel.from_pretrained('laion/larger_clap_general').to(dev).eval(); P = ClapProcessor.from_pretrained('laion/larger_clap_general')
@@ -24,7 +25,7 @@ def realm(e): s = e @ RT.T; return s[:, 0] - s[:, 1:].max(1)
 for c in cues:
   fs = sorted(glob.glob('%s/%s/*.wav' % (OUT, c['id'])))
   if not fs or c['id'] + '/audio' not in Z.files: continue
-  ea = emb_audio([librosa.load(f, sr=48000, mono=True)[0][:48000 * 10] for f in fs])
+  import gates; ea = emb_audio([y[:48000 * 10] for y in gates.judged(fs, c)])  # footsteps judged as walks
   ra = Z[c['id'] + '/audio']; et = Z[c['id'] + '/text']
   s = ea @ et.T; margin = s[:, 0] - (s[:, 1:].max(1) if s.shape[1] > 1 else 0)
   rs = ra @ et.T if len(ra) else np.zeros((0, et.shape[0])); rmargin = rs[:, 0] - (rs[:, 1:].max(1) if rs.shape[1] > 1 else 0)
@@ -45,6 +46,6 @@ for c in cues:
   res[c['id']] = {'fails': fails, 'prompt': round(float(np.median(s[:, 0])), 3), 'margin': round(float(np.median(margin)), 3),
                   'real_prompt_p10': round(float(np.percentile(rs[:, 0], 10)), 3) if len(rs) else None,
                   'realness': round(float(np.median(realm(ea))), 3), 'dist': round(float(np.median(1 - ea @ (ra.mean(0) / np.linalg.norm(ra.mean(0))))), 3) if len(ra) else None, 'real_realness': round(float(np.median(realm(ra))), 3) if len(ra) else None,
-                  'per_file': {os.path.basename(f): round(float(m), 3) for f, m in zip(fs, margin)}}
+                  'per_judged': [round(float(m), 3) for m in margin]}
   print(c['id'], 'PASS' if not fails else fails, flush=True)
 json.dump(res, open(OUT + '/clap.json', 'w'), indent=1)

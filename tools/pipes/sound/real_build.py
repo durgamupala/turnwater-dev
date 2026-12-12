@@ -23,7 +23,7 @@ def chain(clips, n, rng, xf=int(SR * 1.5)):
     if not order: order = list(rng.permutation(len(clips)))
     x = clips[order.pop()]
     if len(out) == 0: out = x.copy(); continue
-    k = min(xf, len(x) // 3, len(out) // 3); a, b = out[-k:], x[:k]; t = np.linspace(0, 1, k)
+    k = min(xf, len(x) // 3, len(out)); a, b = out[-k:], x[:k]; t = np.linspace(0, 1, k)
     rho = np.dot(a, b) / (np.sqrt(np.dot(a, a) * np.dot(b, b)) + 1e-12); g = 1 / np.sqrt(np.maximum((1 - t) ** 2 + t ** 2 + 2 * rho * t * (1 - t), 0.25))
     out = np.concatenate([out[:-k], (a * (1 - t) + b * t) * g, x[k:]])
   return out
@@ -31,20 +31,58 @@ def chain(clips, n, rng, xf=int(SR * 1.5)):
 def steady(x):
   """drop handling noise at the ends and level the clip to its median short-term loudness"""
   x = x[int(0.5 * SR):-int(0.5 * SR)] if len(x) > 4 * SR else x
-  r = np.sqrt(np.convolve(x ** 2, np.ones(SR) / SR, 'same')) + 1e-9; return x / np.median(r)
+  from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
+  r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
-def events(x, maxlen):
-  on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=int(0.08 * SR / 512))
+MINLEN = {'surface': 0.28, 'knap_flint': 0.15}
+def events(x, maxlen, minlen=0.06, impact=False):
+  """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
+  20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
+  on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=max(1, int(minlen * SR / 512)))
   floor = np.percentile(np.abs(x), 30) + 1e-6; out = []
+  hf = int(0.005 * SR); xf = x[:len(x) // hf * hf].reshape(-1, hf); bg = np.percentile(np.sqrt(np.mean(xf ** 2, 1)), 10) + 1e-9  # the recording's own quiet floor
   for i, s in enumerate(on):
-    s = max(0, s - int(0.004 * SR)); e = min(len(x), s + int(maxlen * SR), on[i + 1] - int(0.002 * SR) if i + 1 < len(on) else len(x))
-    ev = x[s:e]
-    if len(ev) < int(0.05 * SR): continue
+    s = max(0, s - int(0.004 * SR)); nxt = on[i + 1] - int(0.02 * SR) if i + 1 < len(on) else len(x)
+    e = min(len(x), s + int(maxlen * SR), nxt); ev = x[s:e]
+    if len(ev) > int(0.03 * SR):  # start at the main hit (game triggers it when the foot lands): 15 ms before the first -12 dB point
+      env = np.sqrt(np.convolve(ev ** 2, np.ones(96) / 96, 'same')); k = int(np.argmax(env > env.max() * 0.25))
+      s2 = max(0, k - int(0.015 * SR)); ev = ev[s2:]
+    if len(ev) < int(minlen * SR): continue
+    # end where the hit has really died away (35 dB under its peak), not where the window or the next onset forces it:
+    # round10 sheet showed steps sliced off at -10..-20 dB and faded in 30 ms, which sounds chopped
+    if impact:  # steps/knaps only: a whistle or horn holds its tone and stops on purpose
+     h = int(0.005 * SR); fr = np.array([np.sqrt(np.mean(ev[j:j + h] ** 2)) for j in range(0, len(ev) - h + 1, h)]) + 1e-9
+     db = 20 * np.log10(fr / fr.max()); p = int(np.argmax(db))
+     quiet = min(-20, max(-35, 20 * np.log10(bg / fr.max()) + 4))  # died away = 35 dB down, or back to the recording's floor (gravel walks never fall silent)
+     below = np.nonzero(db[p:] < quiet)[0]  # (and at least 60 ms of ring after the peak, or it is a click / a floor too loud to cut from)
+     if not len(below) or below[0] < 12: continue  # still sounding when the window or the next step forces an end: it would be chopped
+     q = (p + below[0]) * h; L = int(0.2 * SR); db = db[:p + below[0] + 1]
+     # from the point it has died away, the floor fades on an exponential tail, 66 dB over 200 ms (dB falls in a straight line
+     # like a real decay). Truncating there and fading (rounds 10-12) still fell 45 dB in 40-55 ms; real steps take 80 ms+.
+     tl = ev[q:q + L]
+     while len(tl) < L: tl = np.concatenate([tl, tl[::-1]])[:L] if len(tl) else np.zeros(L)  # short of floor: mirror it (it is quiet noise)
+     ev = np.concatenate([ev[:q], tl * 10 ** (-66 / 20 * np.arange(L) / L)])
+     if (db[p + int(0.2 / 0.005):] > -3).any(): continue  # a second hit as loud as the first: two steps, not one
+    if len(ev) < int(minlen * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
     if pk > 0.99 or snr < 18 or crest > 24: continue  # clipped, buried in the floor, or a lone click with no body
     tail = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)); decay = 20 * np.log10(tail / pk + 1e-9)
     out.append((snr + min(0, decay + 30), ev))
+  return out
+
+def eq_match(clips):
+  """level every clip's low background (< 400 Hz) to the clips' median, so chained loops don't jump in rumble where one
+  recording hands over to the next"""
+  import scipy.signal as ss
+  f = np.fft.rfftfreq(8192, 1 / SR); specs = []
+  for x in clips:
+    _, P = ss.welch(x, SR, nperseg=8192); specs.append(10 * np.log10(P + 1e-14))
+  med = np.median(specs, 0); out = []
+  for x, sp in zip(clips, specs):
+    g = np.clip(med - sp, -12, 12); g = np.convolve(g, np.ones(31) / 31, 'same')  # smooth across ~180 Hz
+    g = g * np.clip((400 - f) / 200, 0, 1)  # only the low background (rumble, wind on the mic) is matched: full-band matching blurred what makes wind and crickets sound like themselves (round7: both stopped passing)
+    h = ss.firwin2(2047, f / (SR / 2), 10 ** (g / 20)); out.append(ss.fftconvolve(x, h, 'same'))
   return out
 
 for c in cues:
@@ -56,24 +94,39 @@ for c in cues:
   for f in glob.glob(d + '/*.wav'): os.remove(f)
   used = set(); rng = np.random.default_rng(1209)
   if c['kind'] == 'loop':
-    ids = [k for k, x in clips.items() if len(x) > 3 * SR]
+    ids = [k for k, x in clips.items() if len(x) > 9 * SR]  # every hand-over gets the full 3 s crossfade
+    import scipy.signal as _ss
+    lowb = {k: 10 * np.log10(np.mean(_ss.sosfilt(_ss.butter(2, 400 / (SR / 2), output='sos'), clips[k]) ** 2) / (np.mean(clips[k] ** 2) + 1e-12) + 1e-12) for k in ids}
+    if len(ids) >= 3:  # same kind of background only: a clip with no low rumble next to one full of it reads as a cut (birds, round8)
+      m = np.median(list(lowb.values())); ids = [k for k in ids if abs(lowb[k] - m) < 6] or ids
     if len(ids) < 2: print(c['id'], 'no long clips'); continue
+    if os.environ.get('LOOP_MODE') == 'single':  # one whole recording looped on itself: keeps one place's character intact
+      best = sorted(ids, key=lambda i: -(info.get(i, {}).get('clap_prompt') or 0) - 0.002 * len(clips[i]) / SR)[:c.get('n', 1)]
+      for k, i in enumerate(best):
+        x = steady(clips[i]); xf = int(SR * 2); n = min(int(SR * c['dur']), len(x) - xf)
+        y = loopify(x[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)
+        sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used.add(i)
+      json.dump([info.get(i, {'fsd_id': i}) for i in sorted(used)], open(d + '/credits.json', 'w'), indent=1)
+      print(c['id'], 'single-recording loop from', best, flush=True); continue
     for k in range(c.get('n', 1)):
-      n = int(SR * c['dur']); xf = int(SR * 2); y = chain([steady(clips[i]) for i in ids], n + xf, np.random.default_rng(1209 + k))
+      n = int(SR * c['dur']); xf = int(SR * 2); y = chain(eq_match([steady(clips[i]) for i in ids]), n + xf, np.random.default_rng(1209 + k), xf=int(SR * 3))
       y = loopify(y[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)
       sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used |= set(ids)
   else:
     pool = []
     for i, x in clips.items():
-      for score, ev in events(x, LONG.get(c['id'], WIN['shot'])): pool.append((score, i, ev))
+      for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06), impact=bool(c.get('surface')) or c['id'].startswith('knap')): pool.append((score, i, ev))
     pool.sort(key=lambda p: -p[0]); pick = []; per = {}
     for score, i, ev in pool:  # spread across recordings: at most ceil(n / clips) + 1 events from one clip
       if per.get(i, 0) >= max(1, c.get('n', 1) // max(1, len(clips)) + 1): continue
       pick.append((i, ev)); per[i] = per.get(i, 0) + 1
       if len(pick) >= c.get('n', 1): break
+    for score, i, ev in pool:  # still short of variations: take more from any recording (different events, never the same one twice)
+      if len(pick) >= c.get('n', 1): break
+      if not any(e is ev for _, e in pick): pick.append((i, ev)); per[i] = per.get(i, 0) + 1
     if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
     for k, (i, ev) in enumerate(pick):
-      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, min(60, len(ev) / SR * 300))
+      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, max(25, min(80, len(ev) / SR * 300)))
       if not np.isfinite(y).all() or np.max(np.abs(y)) < 1e-4: continue
       y = normalise(y, c['lufs']); y = fade(y - np.mean(y) * np.hanning(len(y)) / np.mean(np.hanning(len(y))), 0.5, 40)
       if not np.isfinite(y).all(): continue

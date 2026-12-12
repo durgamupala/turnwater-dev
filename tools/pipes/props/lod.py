@@ -1,13 +1,19 @@
 # Props pipeline, Blender half: raw image-to-3D glb -> real-world size, 3 LODs sharing one PBR material,
 # textures resized, and quality renders (Cycles, daylight sky) for the automatic check.
 #   blender -b -P lod.py -- RAW.glb OUT_DIR ID SIZE_M TRIS [TEX]
-import bpy, sys, os, math, mathutils
+import bpy, sys, os, math, mathutils, json
 a = sys.argv[sys.argv.index('--') + 1:]
 RAW, OUT, ID, SIZE, TRIS = a[0], a[1], a[2], float(a[3]), int(a[4]); TEX = int(a[5]) if len(a) > 5 else 1024
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=RAW)
 ms = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+# opening panels (craft.py nodes mv_*: doors, tailgate, bonnet) stay their own meshes: same steps, own LOD nodes,
+# hinge moved with them (RAW.movers.json -> OUT/movers.json)
+MV = [o for o in ms if o.name.startswith('mv_')]; ms = [o for o in ms if o not in MV]
+MVJ = json.load(open(RAW[:-4] + '.movers.json')) if MV and os.path.exists(RAW[:-4] + '.movers.json') else []
+for o in MV:
+  o.data = o.data.copy(); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = mathutils.Matrix.Identity(4)
 bpy.ops.object.select_all(action='DESELECT')
 for o in ms: o.select_set(True)
 bpy.context.view_layer.objects.active = ms[0]
@@ -16,7 +22,8 @@ ob = bpy.context.view_layer.objects.active
 ob.parent = None
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
-  if o != ob: bpy.data.objects.remove(o)
+  if o != ob and o not in MV: bpy.data.objects.remove(o)
+XF = mathutils.Matrix.Identity(4)   # everything done to the body's mesh, done to the panels and hinges too
 # stand it on the ground the way it would really rest. Pixal3D keeps the photo's camera tilt, so every convex-hull
 # support plane is a candidate rest pose. Default: the biggest flat base within 55 degrees of the photo's "down".
 # But if another rest pose is far more stable (support area / centre-of-mass height), the object would topple onto it
@@ -52,7 +59,7 @@ if planes:
   # at the crossing; lying it on its poles reads as more stable but is wrong). No rest rotation at all.
   q = pick[2].rotation_difference(mathutils.Vector((0, 0, -1))); ang = math.degrees(q.angle)
   if os.environ.get('KEEP_POSE') == '1': ang = 0.0
-  if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4())
+  if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4()); XF = q.to_matrix().to_4x4() @ XF
   REST = {'rotated_deg': round(ang, 1), 'default_stand_ratio': round(default[4], 3), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),
           'toppled_to_stable': pick is stablest and pick is not default}
   print('LEVELLED', REST)
@@ -60,12 +67,17 @@ if planes:
 vs = [v.co for v in ob.data.vertices]
 mn = mathutils.Vector([min(v[i] for v in vs) for i in range(3)]); mx = mathutils.Vector([max(v[i] for v in vs) for i in range(3)])
 s = SIZE / max(mx - mn)
-ob.data.transform(mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))))
+_S = mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))); ob.data.transform(_S); XF = _S @ XF
+for o in MV: o.data.transform(XF)
+for d_ in MVJ: d_['pivot'] = list(XF @ mathutils.Vector(d_['pivot'])); d_['axis'] = list((XF.to_3x3() @ mathutils.Vector(d_['axis'])).normalized())
 dims = (mx - mn) * s
 # drop floating crumbs: remove loose parts smaller than 0.5% of the vertex count
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4)
-bpy.ops.object.mode_set(mode='OBJECT')
+for o_ in [ob] + MV:
+  bpy.ops.object.select_all(action='DESELECT'); o_.select_set(True); bpy.context.view_layer.objects.active = o_
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+  bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4)
+  bpy.ops.object.mode_set(mode='OBJECT')
+bpy.context.view_layer.objects.active = ob
 raw_tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
 # colour match: the baked albedo comes out paler than the photo it came from; match its colour statistics
 # (mean, contrast per channel, used texels only) to the object pixels of the concept photo
@@ -101,7 +113,7 @@ if CONCEPT and os.path.exists(CONCEPT):
 # textures: resize every image to TEX (keeps aspect)
 for im in bpy.data.images:
   if im.size[0] > TEX: im.scale(TEX, max(1, int(im.size[1] * TEX / im.size[0])))
-lods = []
+lods = []; MVL = {}
 for i, frac in enumerate((1.0, 0.35, 0.1)):
   o = ob.copy(); o.data = ob.data.copy(); bpy.context.collection.objects.link(o)
   o.name = '%s_LOD%d' % (ID, i)
@@ -110,10 +122,21 @@ for i, frac in enumerate((1.0, 0.35, 0.1)):
     d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = want / n; d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
   lods.append((o, sum(len(p.vertices) - 2 for p in o.data.polygons)))
+  for m_ in MV:   # panel LODs at the same share: ID_mv_<panel>_LOD<i> (every LOD0 reader sees the whole vehicle)
+    p_ = m_.copy(); p_.data = m_.data.copy(); bpy.context.collection.objects.link(p_); p_.name = '%s_%s_LOD%d' % (ID, m_.name, i)
+    n_ = len(p_.data.polygons) * 2; w_ = max(40, int(n_ * min(1.0, want / max(n, 1))))
+    if n_ > w_:
+      d = p_.modifiers.new('dec', 'DECIMATE'); d.ratio = w_ / n_; d.use_collapse_triangulate = True
+      bpy.context.view_layer.objects.active = p_; bpy.ops.object.modifier_apply(modifier='dec')
+    MVL.setdefault(i, []).append(p_)
 bpy.data.objects.remove(ob)
+for m_ in MV: bpy.data.objects.remove(m_)
+if MVJ: json.dump(MVJ, open(os.path.join(OUT, 'movers.json'), 'w'), indent=1); print('LOD_PANELS', [d_['name'] for d_ in MVJ])
 for i, (o, n) in enumerate(lods): o.location.x = 0
 bpy.ops.object.select_all(action='DESELECT')
 for o, _ in lods: o.select_set(True)
+for ps_ in MVL.values():
+  for p_ in ps_: p_.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '.glb'), use_selection=True, export_format='GLB', export_image_format='AUTO')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '.glb')))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 
@@ -149,7 +172,9 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 cam.data.lens = 50
 c = mathutils.Vector((0, 0, dims.z / 2)); R = max(dims) * 1.75
 def shot(name, az, el, dist=1.0, show=0):
-  for i, (o, _) in enumerate(lods): o.hide_render = (i != show)
+  for i, (o, _) in enumerate(lods):
+    o.hide_render = (i != show)
+    for p_ in MVL.get(i, []): p_.hide_render = (i != show)
   d = mathutils.Vector((math.cos(math.radians(el)) * math.sin(math.radians(az)), -math.cos(math.radians(el)) * math.cos(math.radians(az)), math.sin(math.radians(el))))
   cam.location = c + d * R * dist
   cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()

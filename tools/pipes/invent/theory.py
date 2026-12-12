@@ -6,7 +6,7 @@ Everything comes from the engine's own spec and what the build measured; nothing
 import json, sys, math
 spec, asm, fit, out = sys.argv[1:5]
 S = json.load(open(spec)); A = json.load(open(asm)); Fj = json.load(open(fit)); Fj = Fj.get('fit', Fj)
-T = S.get('theory', {}); E = S.get('engine', {}); AS = S['fit']['assembly']; g = 9.81
+AS = S['fit']['assembly']; T = dict(AS.get('theory') or {}, **S.get('theory', {})); E = S.get('engine', {}); g = 9.81   # designers (space/*.py) keep it in fit.assembly.theory
 L = ['# %s' % S.get('name', S['id']), '']
 L += ['*Need it answers:* %s.  *Made by:* %s.' % (E.get('need', 'not given'), E.get('people', 'the people of Veyra')), '']
 L += ['## What it does', T.get('does') or (AS.get('features') or [{}])[0].get('does', 'see how it works below'), '']
@@ -27,7 +27,7 @@ if T.get('arm_m') and T.get('drum_r_m'):
   nums += [('Mechanical advantage', '%.1f (arm %.2f m over drum radius %.2f m)' % (ma, T['arm_m'], T['drum_r_m'])),
            ('Force at the handle for %g kg' % ld, '%.0f N (%.0f kg-force), friction not counted' % (ld * g / ma, ld / ma)),
            ('Rope per turn', '%.2f m' % (2 * math.pi * T['drum_r_m']))]
-for k, v in T.items():
+for k, v in list(T.items()) + list((T.get('numbers') or {}).items()):
   if isinstance(v, (int, float)) and k not in ('arm_m', 'drum_r_m'): nums.append((k.replace('_', ' '), v))
 L += ['## The numbers', '| | |', '|---|---|'] + ['| %s | %s |' % (a, b) for a, b in nums] + ['']
 L += ['## Parts', '| Part | Shape | Material | Volume (l) | Mass (kg) |', '|---|---|---|---|---|'] + ['| %s | %s | %s | %.2f | %.2f |' % (p['name'], p['shape'], p['material'], p['volume_l'], p['mass_kg']) for p in A['parts']] + ['']
@@ -35,7 +35,7 @@ L += ['## Joints and fasteners', '| Joint | Kind | Joins | Through (mm) | Size (
      ['| %s | %s | %s + %s | %.0f | %.0f | %s |' % (f['joint'], f['kind'], f['a'], f['b'], f['grip_m'] * 1000, f['d_m'] * 1000, f['material']) for f in A['fasteners']] + ['']
 # assembly order: start from the heaviest part, add parts as joints reach them
 pm = {p['id']: p for p in A['parts']}
-def _z(q): return (q['c'][2] if 'c' in q else (q['p0'][2] + q['p1'][2]) / 2 if 'p0' in q else min(x[2] for x in q['pts']) if 'pts' in q else 9)
+def _z(q): return (q['c'][2] if 'c' in q else (q['p0'][2] + q.get('p1', q['p0'])[2]) / 2 if 'p0' in q else min(x[2] for x in q['pts']) if 'pts' in q else 9)
 start = min(AS['parts'], key=lambda q: (round(_z(q), 2), -pm[q['id']]['mass_kg']))['id']   # build up from the ground
 done = {start}; steps = ['Lay out the %s.' % pm[start]['name']]
 left = list(A['fasteners'])

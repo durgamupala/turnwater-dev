@@ -12,15 +12,25 @@
   "control_scan": "boulder_01",
   "materials": {
    "metal": {
-    "query": "old metal surface close up",
-    "control_scan": "boulder_01",
-    "control_query": "boulder rock",
+    "query": "rusty iron",
+    "queries": [
+     "rusty iron",
+     "old iron tool",
+     "rusted metal surface"
+    ],
+    "control_scan": "rusted_wheel_rim_01",
+    "control_query": "rusty wheel rim",
     "parts": [
      "P1"
     ]
    },
    "wood": {
-    "query": "weathered wood grain close up",
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [

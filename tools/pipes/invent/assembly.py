@@ -216,6 +216,21 @@ for p in A['parts']:
     p0, p1 = v(p['p0']), v(p['p1']); o = cyl(p0, p1, p['r'], mt, sides=24)
     if p.get('wall'):
       bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=p['r'] - p['wall'], depth=(p1 - p0).length + 0.02, location=(p0 + p1) / 2); cu = _new(); cu.rotation_euler = (p1 - p0).to_track_quat('Z', 'Y').to_euler(); _cut(o, cu)
+  elif s_ == 'cord' and p['r'] >= 0.004 and not p.get('wound'):
+    # a laid rope: three strands twisted round each other (asm4 crops: one smooth tube read as a pale plastic rod).
+    # Strands of 0.55 r on a 0.48 r helix, one turn per ~7 r of length; frames carried along the path (no flips)
+    P_ = [v(q) for q in p['pts']]; D_ = []
+    for i in range(len(P_) - 1):
+      a_, b_ = P_[i], P_[i + 1]; n_ = max(1, int((b_ - a_).length / max(p['r'] * 0.8, 0.002)))
+      D_ += [a_.lerp(b_, t / n_) for t in range(n_)]
+    D_.append(P_[-1]); T0 = (D_[1] - D_[0]).normalized(); N0 = T0.orthogonal().normalized(); L_ = 0.0; FR = []
+    for i, q in enumerate(D_):
+      T_ = (D_[min(i + 1, len(D_) - 1)] - D_[max(i - 1, 0)]).normalized()
+      N0 = (N0 - T_ * N0.dot(T_)).normalized(); FR.append((q, N0, T_.cross(N0), L_))
+      if i + 1 < len(D_): L_ += (D_[i + 1] - q).length
+    for k_ in range(3):
+      pts_ = [q + (n * math.cos(2 * math.pi * (l / (7 * p['r']) + k_ / 3)) + b * math.sin(2 * math.pi * (l / (7 * p['r']) + k_ / 3))) * p['r'] * 0.48 for q, n, b, l in FR]
+      tube(pts_, p['r'] * 0.55, mt, taper=0.0, seg=6)
   elif s_ == 'cord': tube([v(q) for q in p['pts']], p['r'], mt, taper=0.0, seg=6)
   elif s_ == 'cone': cone(v(p['p0']), v(p['p1']), p['r'], mt)
   elif s_ == 'lathe':   # a profile [[r, z], ...] turned round the axis p0 -> p1 (nozzle bells, domes, fairings, bells)
@@ -349,7 +364,7 @@ for q in A['parts']:
   if q['shape'] not in ('rod', 'tube') or q.get('courses'): continue
   zs_ = [(o.matrix_world @ x.co).z for o in built[q['id']] for x in o.data.vertices]; L_ = max(zs_) - min(zs_)
   d_ = (v(q['p1']) - v(q['p0'])).normalized()
-  if abs(d_.z) > 0.95 and L_ >= 1.5 and min(zs_) <= gz0 + 0.003:
+  if abs(d_.z) > 0.95 and L_ >= 1.5 and min(zs_) <= gz0 + 0.02:   # on the ground, or on a ground sheet/mat under it (gatisa 12 Dec: a 3 m mast stood on a hide, world_rules settle)
     xs_ = [(o.matrix_world @ x.co) for o in built[q['id']] for x in o.data.vertices]; cx_ = sum(p_.x for p_ in xs_) / len(xs_); cy_ = sum(p_.y for p_ in xs_) / len(xs_)
     pd = max(0.35, L_ * 0.15); n0 = len(parts); cyl(V3((cx_, cy_, gz0 - pd)), V3((cx_, cy_, gz0 + 0.01)), q['r'], amat(q['material']), sides=14)
     for o in parts[n0:]: o['asm_part'] = q['id']
@@ -615,6 +630,9 @@ def vol(o):
   b = _bm.new(); b.from_mesh(o.data); b.transform(o.matrix_world); r_ = abs(b.calc_volume(signed=True)); b.free(); return r_
 bom = []
 bpy.context.view_layer.update(); _all = [o.matrix_world @ x.co for o in parts for x in o.data.vertices]; _lo = [min(q[k] for q in _all) for k in range(3)]
+def _samp(os_, n=12):   # points on the part's surface (relative, as bbox_rel): crops aim at them (a rope is a thin diagonal in its box)
+  vs_ = [o.matrix_world @ x.co for o in os_ for x in o.data.vertices]
+  return [[round(q[k] - _lo[k], 4) for k in range(3)] for q in vs_[::max(1, len(vs_) // n)][:n]]
 def _rel(os_):   # part bounds relative to the whole build's min corner (fit moves the build, never turns or scales it): crops aim by it
   vs_ = [o.matrix_world @ x.co for o in os_ for x in o.data.vertices]
   return [[round(min(q[k] for q in vs_) - _lo[k], 4) for k in range(3)], [round(max(q[k] for q in vs_) - _lo[k], 4) for k in range(3)]] if vs_ else None
@@ -623,7 +641,7 @@ for p in A['parts']:
   if p['shape'] == 'cord' and p.get('true_length_m'):   # the engine draws long cords/wires capped at 2 m: weigh the true length
     dl = sum((v(p['pts'][i + 1]) - v(p['pts'][i])).length for i in range(len(p['pts']) - 1)); k_ *= max(1.0, p['true_length_m'] / max(dl, 1e-6))
   mk = vv * dens(p['material']) * k_
-  bom.append({'id': p['id'], 'name': p.get('name', p['id']), 'shape': p['shape'], 'material': p['material'], 'volume_l': round(vv * 1000, 3), 'mass_kg': round(mk, 3), 'bbox_rel': _rel(built[p['id']]),
+  bom.append({'id': p['id'], 'name': p.get('name', p['id']), 'shape': p['shape'], 'material': p['material'], 'volume_l': round(vv * 1000, 3), 'mass_kg': round(mk, 3), 'bbox_rel': _rel(built[p['id']]), 'samples_rel': _samp(built[p['id']]),
               **({'engine_mass_kg': p['mass_kg'], 'vs_engine': round(mk / max(p['mass_kg'], 1e-9), 2)} if p.get('mass_kg') else {})})
 for f in fast_rec:
   vv = sum(vol(o) for o in fast_objs[f['joint']]); f['mass_kg'] = round(vv * dens(f['material']), 4)

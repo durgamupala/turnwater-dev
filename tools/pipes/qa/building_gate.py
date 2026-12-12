@@ -2,7 +2,8 @@
 # GEOMETRY in the glb (never the plan): rooms, doors, stairs and slots are read from tw extras, then checked by rays and
 # a walker on a grid. Generalises usable.py (one-room huts) to houses, shops, flats and towers.
 #   enclosure  - all doors and windows shut: a walker outside reaches no room (no gaps in the shell at body height)
-#   doors      - every hinged leaf (door, casement, shutter) swings from 0 to its open angle in 10 deg steps without
+#   doors      - every hinged leaf (door, casement, shutter) swings from 0 to its open angle, every in-between frame
+#                (no point of the leaf moves > SWING_MM, default 15 mm, between checks) without
 #                touching walls, floors, frames or stairs; sashes slide up inside their frame
 #   reach      - doors open: from outside, through the front door, a walker reaches every room on every storey
 #                (>= 50% of each room's free floor; stairs link storeys)
@@ -65,17 +66,56 @@ for l in leaves:
   t = tw(l)
   if not t.get('open_deg'): continue
   kids = [o for o in meshes if leaf_of[o] is l]; worst = 0; at = None; shut = None
-  for k in range(0, 11):
-    for o in leaves:
-      if '_base' not in o: o['_base'] = list(o.rotation_euler)
-    l.rotation_euler = (l['_base'][0], l['_base'][1], l['_base'][2] + math.radians(t['open_deg']) * k / 10); bpy.context.view_layer.update()
-    n = len(bvh(kids).overlap(B_static)) if kids else 0
+  for o in leaves:
+    if '_base' not in o: o['_base'] = list(o.rotation_euler)
+  # every in-between frame of the animation: steps small enough that no point of the leaf moves more than SWING_MM
+  # (default 15 mm) between two checks, so nothing thinner than that can slip between frames
+  Li = l.matrix_world.inverted(); loc_v, loc_f = [], []
+  for o in kids:
+    e = o.evaluated_get(dg); me = e.to_mesh(); Mo = Li @ o.matrix_world; b0 = len(loc_v)
+    loc_v += [Mo @ v.co for v in me.vertices]; loc_f += [[b0 + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+  rad = max((Vector((v.x, v.y, 0)).length for v in loc_v), default=0.0)
+  nst = max(10, int(math.ceil(math.radians(t['open_deg']) * rad / (float(os.environ.get('SWING_MM', '15')) / 1000))))
+  for k in range(0, nst + 1):
+    l.rotation_euler = (l['_base'][0], l['_base'][1], l['_base'][2] + math.radians(t['open_deg']) * k / nst); bpy.context.view_layer.update()
+    Mw = l.matrix_world
+    n = len(BVHTree.FromPolygons([Mw @ v for v in loc_v], loc_f, epsilon=0.0).overlap(B_static)) if loc_f else 0
     if shut is None: shut = n
-    if n > worst: worst, at = n, round(t['open_deg'] * k / 10)
+    if n > worst: worst, at = n, round(t['open_deg'] * k / nst, 1)
+  frames_ = nst + 1
   l.rotation_euler = tuple(l['_base']); bpy.context.view_layer.update()
-  swing.append({'leaf': l.name, 'use': t.get('use'), 'what': t.get('what', 'door'), 'clash_faces': worst, 'at_deg': at, 'shut_contacts': shut})
+  swing.append({'leaf': l.name, 'use': t.get('use'), 'what': t.get('what', 'door'), 'clash_faces': worst, 'at_deg': at, 'shut_contacts': shut, 'frames': frames_})
+# ---- sliding leaves (sash windows): every in-between frame of the slide, against the building AND the other leaves
+# at rest (the lower sash passes the fixed upper one); contacts already there when shut (sash in its runners) don't count
+sl_leaves = [l for l in leaves if tw(l).get('slide_axis') and tw(l).get('travel_m') and tw(l).get('use') != 'fixed']
+if sl_leaves:
+  set_leaves(0.0); vs_, fs_, own_, own_names = [], [], [], []
+  for o in meshes:
+    e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world; b0 = len(vs_)
+    vs_ += [M_ @ v.co for v in me.vertices]
+    for p_ in me.polygons: fs_.append([b0 + i for i in p_.vertices]); own_.append(leaf_of[o]); own_names.append(o.name)
+    e.to_mesh_clear()
+  B_all = BVHTree.FromPolygons(vs_, fs_, epsilon=0.0)
+  for l in sl_leaves:
+    t = tw(l); kids = [o for o in meshes if leaf_of[o] is l]; ax = Vector(t['slide_axis']).normalized(); tr = float(t['travel_m'])
+    Li = l.matrix_world.inverted(); loc_v, loc_f = [], []
+    for o in kids:
+      e = o.evaluated_get(dg); me = e.to_mesh(); Mo = Li @ o.matrix_world; b0 = len(loc_v)
+      loc_v += [Mo @ v.co for v in me.vertices]; loc_f += [[b0 + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+    if not loc_f: continue
+    lo_ = Vector([min(v[i] for v in loc_v) for i in range(3)]); hi_ = Vector([max(v[i] for v in loc_v) for i in range(3)]); cc = (lo_ + hi_) / 2
+    loc_v = [Vector([cc[i] + (v[i] - cc[i]) * (1 - 0.003 / max(hi_[i] - lo_[i], 0.01)) for i in range(3)]) for v in loc_v]   # 1.5 mm inset: a sash runs touching its runners; only real overlaps count
+    nst = max(10, int(math.ceil(tr / (float(os.environ.get('SWING_MM', '15')) / 1000)))); base_pairs = None; worst = 0; at = None; hit_by = []
+    for k in range(nst + 1):
+      Mw = Matrix.Translation(ax * tr * k / nst) @ l.matrix_world   # axis in world (sashes slide straight up)
+      pairs = {(i, j) for i, j in BVHTree.FromPolygons([Mw @ v for v in loc_v], loc_f, epsilon=0.0).overlap(B_all) if own_[j] is not l}
+      hit = {j for i, j in pairs}
+      if base_pairs is None: base_pairs = hit; continue
+      new = len(hit - base_pairs)
+      if new > worst: worst, at = new, round(tr * k / nst, 3); hit_by = sorted({own_names[j] for j in hit - base_pairs})[:4]
+    swing.append({'leaf': l.name, 'use': t.get('use'), 'what': t.get('what', 'sash'), 'clash_faces': worst, 'at_m': at, 'hits': hit_by, 'frames': nst + 1, 'slides': True})
 bad = [s for s in swing if s['clash_faces'] > 0]
-rep['doors'] = {'checked': len(swing), 'clashing': bad[:12]}; gates['doors_swing_clear'] = not bad
+rep['doors'] = {'checked': len(swing), 'frames_checked': sum(x['frames'] for x in swing), 'max_step_mm': float(os.environ.get('SWING_MM', '15')), 'clashing': bad[:12]}; gates['doors_swing_clear'] = not bad
 # ---- grids per storey
 STEP = float(os.environ.get('GRID', '0.1')); RAD = 0.25; HS = (0.3, 0.9, 1.5)
 allv = np.array([list(o.matrix_world @ Vector(c)) for o in static for c in o.bound_box]); lo, hi = allv.min(0), allv.max(0)

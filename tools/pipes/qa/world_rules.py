@@ -62,13 +62,21 @@ def lod0(o):
     if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1] == '0'
     o = o.parent
   return True
-V = []; T = []; extras = {}
+V = []; T = []; extras = {}; OBJ_SPAN = []   # (first vert, end vert, end tri, declared mass)
 for o in sc.objects:
   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
   if o.type != 'MESH' or not lod0(o) or len(o.data.vertices) < 8: continue
   if KIND == 'figure' and len(o.data.vertices) < 200: continue   # rigged glbs carry a stray Icosphere helper
+  def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
+    if m is None: return False
+    # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
+    return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
+  if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
+  try: tw_o = json.loads(o['tw']) if isinstance(o.get('tw'), str) else dict(o.get('tw') or {})
+  except Exception: tw_o = {}
+  OBJ_SPAN.append((b, len(V), len(T), tw_o.get('mass_kg')))
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
 if sink_ok > SINK and rep['rules'].get('solids', {}).get('verdict') == 'FAIL':   # a declared bedded/planted foot is meant to be in the ground
@@ -83,6 +91,17 @@ a_, b_, c_ = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; vol6 = np.einsum('ij,ij->i', a_
 if abs(vol6.sum()) > 1e-9 and abs(vol6.sum()) / (np.abs(vol6).sum() + 1e-12) > 0.5: com = ((a_ + b_ + c_) * vol6[:, None]).sum(0) / (4 * vol6.sum())
 else:
   ar = np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1); com = ((a_ + b_ + c_) / 3 * ar[:, None]).sum(0) / ar.sum()
+# objects that declare their real mass (tw.mass_kg: a loaded pack is ~5 kg, not 20 L of flesh) weigh that much; the rest
+# weigh 1000 kg/m3 of their closed volume (a backpack box counted as flesh tipped a figure over backwards)
+if any(m_ is not None for _, _, _, m_ in OBJ_SPAN):
+  t0 = 0; acc = np.zeros(3); mt = 0.0
+  for v0, v1, t1, m_ in OBJ_SPAN:
+    a2, b2, c2 = V[T[t0:t1, 0]], V[T[t0:t1, 1]], V[T[t0:t1, 2]]; v6 = np.einsum('ij,ij->i', a2, np.cross(b2, c2)); t0 = t1
+    vol = v6.sum() / 6.0
+    if abs(vol) < 1e-9: continue
+    c_ = ((a2 + b2 + c2) * v6[:, None]).sum(0) / (4 * v6.sum()); m2 = float(m_) if m_ is not None else abs(vol) * 1000.0
+    acc += c_ * m2; mt += m2
+  if mt > 0: com = acc / mt
 foot = V[V[:, 2] < max(zmin, 0.0) + (0.03 if KIND == 'figure' else 0.01)][:, :2]   # figures: feet/hooves 1-2 cm apart in height (nature); bedded parts below ground don't shrink the contact to a point (buildings)
 def hull(P):
   P = sorted(set(map(tuple, np.round(P, 4))))
@@ -111,12 +130,17 @@ if len(H) >= 3:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'tip_deg': round(tip, 1), 'footprint_pts': len(H), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 else:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'issues': ['touches the ground at a point or line only'], 'verdict': 'FAIL' if KIND != 'figure' else 'NOTE'}
+# settle (owner 12 Dec: things must sit on the ground the way people now do, not look pasted): how far the thing sinks
+# into soil/litter before it bears on enough of its underside (qa/settle.py); FAIL = balanced on a point or edge
+if KIND in ('item', 'container') and not (isinstance(extras, dict) and (extras.get('rooted') or float(extras.get('planted_m', 0) or 0) >= 0.3)):   # roots/posts hold those
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from settle import settle as _settle
+  rep['rules']['settle'] = _settle(V, com, cap=float(os.environ.get('SETTLE_MAX', '0.02')) + (float(extras.get('bedded_m', 0) or 0) if isinstance(extras, dict) else 0))
 # held aloft (highward thread 11 Dec): a thing that floats by a checked physical cause (tw.held_by: 'buoyancy' =
 # vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
 # the ground: rest/stable become NOTE. Anything else that floats still FAILS.
 HB = extras.get('held_by') if isinstance(extras, dict) else None
 if HB in ('buoyancy',) and extras.get('held_by_checked'):
-  for k_ in ('rest', 'stable'):
+  for k_ in [k for k in ('rest', 'stable', 'settle') if k in rep['rules']]:
     if rep['rules'][k_]['verdict'] == 'FAIL': rep['rules'][k_]['verdict'] = 'NOTE'; rep['rules'][k_]['issues'] = ['held aloft by %s (%s)' % (HB, extras.get('held_by_checked'))] + rep['rules'][k_]['issues']
 # rooted plants (extras tw.rooted): roots, not the footprint, carry the moment (a 16 m oak 'touches the ground at a
 # point' and its crown overhangs the trunk); still fail an absurd lean: COM more than 25% of the height off the base
@@ -144,6 +168,11 @@ if KIND == 'wall':
   if float(V[:, 2].max()) > 0.001: iss.append('reaches %.0f mm above its hook' % (float(V[:, 2].max()) * 1000))
   rep['rules'].pop('rest', None); rep['rules'].pop('stable', None)
   rep['rules']['hang'] = {'behind_wall_mm': round(behind * 1000, 1), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
+# coincident faces (buildings 11 Dec: black squares at every frame corner): visible coplanar same-facing overlaps
+# render black in Cycles and z-fight in the game (qa/coincident.py)
+cj = OUT + '.coincident.json'; log = run('coincident.py', [G, cj])
+try: c_ = json.load(open(cj)); rep['rules']['surfaces'] = {'verdict': 'PASS' if c_.get('verdict') == 'PASS' else 'FAIL', 'overlaps': c_.get('pairs'), 'worst': c_.get('by_objects', [])[:5], 'issues': ['%d coplanar overlapping face pairs (render black / z-fight)' % c_.get('pairs', 0)] if c_.get('verdict') != 'PASS' else []}
+except Exception: rep['rules']['surfaces'] = {'verdict': 'ERROR', 'log': log[-400:]}
 # --- buildings and containers reuse their own gates
 multi = any(isinstance(json.loads(o['tw']) if isinstance(o.get('tw'), str) else o.get('tw'), dict) and 'storeys' in (json.loads(o['tw']) if isinstance(o['tw'], str) else o['tw']) for o in sc.objects if o.get('tw'))
 if KIND == 'building' and multi:   # plan-built houses (buildings/house.py): building_gate walks every storey with every door open, climbs stairs, swings every leaf
