@@ -115,7 +115,7 @@
     "winter": "bare"
    },
    "photo": {
-    "query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree",
+    "query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree | oi:Tree | oi:Apple",
     "not_title": [
      "blossom",
      "map",
@@ -127,7 +127,7 @@
     "control_scan": "tree_small_02",
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
-    "control_query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree"
+    "control_query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree | oi:Tree | oi:Apple"
    },
    "grow": {
     "crown_base_m": 1.4,
@@ -201,7 +201,7 @@
     ]
    ],
    "photo": {
-    "query": "wood sorrel plant | oxalis plant leaves | sorrel plant",
+    "query": "wood sorrel plant | oxalis plant leaves | sorrel plant | oi:Plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -213,7 +213,7 @@
     "control_scan": "shrub_sorrel_01",
     "backplate": "forest_grove",
     "cam_elev": 30,
-    "control_query": "wood sorrel plant | oxalis plant leaves | sorrel plant"
+    "control_query": "wood sorrel plant | oxalis plant leaves | sorrel plant | oi:Plant"
    }
   },
   {
@@ -271,7 +271,7 @@
     ]
    ],
    "photo": {
-    "query": "dandelion plant flower | taraxacum officinale plant",
+    "query": "dandelion plant flower | taraxacum officinale plant | oi:Flower",
     "not_title": [
      "drawing",
      "illustration",
@@ -284,7 +284,7 @@
     "control_scan": "dandelion_01",
     "backplate": "dry_hay_field",
     "cam_elev": 35,
-    "control_query": "dandelion plant flower | taraxacum officinale plant"
+    "control_query": "dandelion plant flower | taraxacum officinale plant | oi:Flower"
    }
   },
   {
@@ -396,7 +396,7 @@
     "summer": "ripe gold, harvest"
    },
    "photo": {
-    "query": "emmer wheat field | ripe wheat field close | einkorn wheat plants",
+    "query": "emmer wheat field | ripe wheat field close | einkorn wheat plants | oi:Plant",
     "not_title": [
      "map",
      "drawing",
@@ -408,7 +408,7 @@
      "sign"
     ],
     "control_scan": "grass_medium_01",
-    "control_query": "tall grass meadow close up",
+    "control_query": "tall grass meadow close up | oi:Plant",
     "backplate": "dry_hay_field",
     "cam_elev": 22
    }
@@ -501,7 +501,7 @@
     ]
    ],
    "photo": {
-    "query": "flax field flowering | linum usitatissimum plants",
+    "query": "flax field flowering | linum usitatissimum plants | oi:Flower",
     "not_title": [
      "map",
      "drawing",
@@ -512,7 +512,7 @@
      "logo"
     ],
     "control_scan": "grass_medium_01",
-    "control_query": "tall grass meadow close up",
+    "control_query": "tall grass meadow close up | oi:Flower",
     "backplate": "dry_hay_field",
     "cam_elev": 22
    }
@@ -621,7 +621,7 @@
     "winter": "bare, dead leaves hang on"
    },
    "photo": {
-    "query": "pedunculate oak tree quercus robur | old oak tree in a field",
+    "query": "pedunculate oak tree quercus robur | old oak tree in a field | oi:Tree",
     "not_title": [
      "map",
      "drawing",
@@ -635,7 +635,7 @@
     "control_scan": "tree_small_02",
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
-    "control_query": "pedunculate oak tree quercus robur | old oak tree in a field"
+    "control_query": "pedunculate oak tree quercus robur | old oak tree in a field | oi:Tree"
    },
    "grow": {
     "crown_base_m": 3.5,
@@ -768,7 +768,7 @@
     "winter": "bare white trunk"
    },
    "photo": {
-    "query": "silver birch tree betula pendula | birch tree white trunk",
+    "query": "silver birch tree betula pendula | birch tree white trunk | oi:Tree",
     "not_title": [
      "map",
      "drawing",
@@ -782,7 +782,7 @@
     "control_scan": "tree_small_02",
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
-    "control_query": "silver birch tree betula pendula | birch tree white trunk"
+    "control_query": "silver birch tree betula pendula | birch tree white trunk | oi:Tree"
    },
    "grow": {
     "crown_base_m": 3.0,
@@ -920,7 +920,7 @@
     "winter": "bare field"
    },
    "photo": {
-    "query": "barley field ripe | barley ears close up field | hordeum vulgare field",
+    "query": "barley field ripe | barley ears close up field | hordeum vulgare field | oi:Plant",
     "not_title": [
      "map",
      "drawing",
@@ -934,7 +934,7 @@
      "malt"
     ],
     "control_scan": "grass_medium_01",
-    "control_query": "tall grass meadow close up",
+    "control_query": "tall grass meadow close up | oi:Plant",
     "backplate": "dry_hay_field",
     "cam_elev": 22
    }
@@ -1008,7 +1008,7 @@
     "winter": "dead fronds"
    },
    "photo": {
-    "query": "lady fern athyrium filix-femina | fern fronds in forest | woodland fern plant",
+    "query": "lady fern athyrium filix-femina | fern fronds in forest | woodland fern plant | oi:Plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -1020,7 +1020,7 @@
     "control_scan": "fern_02",
     "backplate": "forest_grove",
     "cam_elev": 25,
-    "control_query": "fern fronds in forest | woodland fern plant"
+    "control_query": "fern fronds in forest | woodland fern plant | oi:Plant"
    },
    "note": "fern_02 scan (0.43 m, real scale) reads as a young woodland fern; bracken needs a taller scan"
   },
@@ -1131,7 +1131,7 @@
     "winter": "evergreen, snow on boughs"
    },
    "photo": {
-    "query": "scots pine tree pinus sylvestris | scots pine forest trees",
+    "query": "scots pine tree pinus sylvestris | scots pine forest trees | oi:Tree",
     "not_title": [
      "map",
      "drawing",
@@ -1150,7 +1150,7 @@
     "control_scan": "tree_small_02",
     "backplate": "forest_grove",
     "cam_elev": 8,
-    "control_query": "scots pine tree pinus sylvestris | scots pine forest trees"
+    "control_query": "scots pine tree pinus sylvestris | scots pine forest trees | oi:Tree"
    }
   },
   {
@@ -1246,7 +1246,7 @@
     "winter": "evergreen"
    },
    "photo": {
-    "query": "silver fir tree abies alba | fir trees in forest",
+    "query": "silver fir tree abies alba | fir trees in forest | oi:Tree",
     "not_title": [
      "map",
      "drawing",
@@ -1265,7 +1265,7 @@
     "control_scan": "tree_small_02",
     "backplate": "forest_grove",
     "cam_elev": 8,
-    "control_query": "silver fir tree abies alba | fir trees in forest"
+    "control_query": "silver fir tree abies alba | fir trees in forest | oi:Tree"
    }
   },
   {
@@ -1332,7 +1332,7 @@
     "winter": "first leaves late winter"
    },
    "photo": {
-    "query": "lesser celandine ficaria verna flowers | celandine plant in woodland",
+    "query": "lesser celandine ficaria verna flowers | celandine plant in woodland | oi:Flower",
     "not_title": [
      "drawing",
      "illustration",
@@ -1343,7 +1343,7 @@
     "control_scan": "celandine_01",
     "backplate": "forest_grove",
     "cam_elev": 25,
-    "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland"
+    "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland | oi:Flower"
    }
   },
   {
@@ -1429,7 +1429,7 @@
     "greylag_goose"
    ],
    "photo": {
-    "query": "grass tussock in meadow | tufted grass clump | tussock grass",
+    "query": "grass tussock in meadow | tufted grass clump | tussock grass | oi:Plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -1442,7 +1442,7 @@
     "control_scan": "grass_medium_02",
     "backplate": "dry_hay_field",
     "cam_elev": 30,
-    "control_query": "grass tussock in meadow | tufted grass clump"
+    "control_query": "grass tussock in meadow | tufted grass clump | oi:Plant"
    },
    "note": "grass_medium_02_e scan (0.40 m, real scale); animals graze it (grazed_by feeds the life thread's herds)"
   },
@@ -1724,7 +1724,7 @@
     "aurochs_ox"
    ],
    "photo": {
-    "query": "willow shrub | young willow bush by water | salix shrub",
+    "query": "willow shrub | young willow bush by water | salix shrub | oi:Willow | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -1737,7 +1737,7 @@
     "control_scan": "shrub_02",
     "backplate": "hausdorf_meadow",
     "cam_elev": 15,
-    "control_query": "willow shrub | young willow bush"
+    "control_query": "willow shrub | young willow bush | oi:Willow | oi:Tree"
    },
    "note": "shrub_02_a scan (1.7 m, narrow lanceolate leaves, red-brown shoots: a young Salix), real scale"
   },
@@ -1808,7 +1808,7 @@
    },
    "habitat": "warm, dry, sandy ground; coasts and clearings in hot lands",
    "photo": {
-    "query": "catharanthus roseus plant | madagascar periwinkle plant flowering",
+    "query": "catharanthus roseus plant | madagascar periwinkle plant flowering | oi:Flower",
     "not_title": [
      "drawing",
      "illustration",
@@ -1821,7 +1821,7 @@
     "control_scan": "periwinkle_plant",
     "backplate": "dry_hay_field",
     "cam_elev": 30,
-    "control_query": "catharanthus roseus plant | madagascar periwinkle plant"
+    "control_query": "catharanthus roseus plant | madagascar periwinkle plant | oi:Flower"
    },
    "note": "periwinkle_plant_02 scan (0.41 m, pink five-petal flowers = Catharanthus roseus), real scale"
   },
@@ -1891,7 +1891,7 @@
    },
    "habitat": "sandy, acid, dry mountain slopes; winter rain, hot dry summers",
    "photo": {
-    "query": "aspalathus linearis bush | rooibos plant in the wild | wild rooibos",
+    "query": "aspalathus linearis bush | rooibos plant in the wild | wild rooibos | oi:Plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -1907,7 +1907,7 @@
     "control_scan": "wild_rooibos_bush",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 25,
-    "control_query": "aspalathus linearis bush | wild rooibos",
+    "control_query": "aspalathus linearis bush | wild rooibos | oi:Plant",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -1995,7 +1995,7 @@
     "red_deer"
    ],
    "photo": {
-    "query": "searsia lucida shrub | glossy currant bush | rhus lucida",
+    "query": "searsia lucida shrub | glossy currant bush | rhus lucida | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -2007,7 +2007,7 @@
     "control_scan": "searsia_lucida",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 15,
-    "control_query": "searsia lucida shrub | rhus lucida",
+    "control_query": "searsia lucida shrub | rhus lucida | oi:Tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2098,7 +2098,7 @@
    },
    "habitat": "salty, sandy ground: coasts, dry flats",
    "photo": {
-    "query": "mesembryanthemum crystallinum plant | ice plant on sand",
+    "query": "mesembryanthemum crystallinum plant | ice plant on sand | oi:Plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -2112,7 +2112,7 @@
     "control_scan": "crystalline_iceplant",
     "backplate": "goegap",
     "cam_elev": 35,
-    "control_query": "mesembryanthemum crystallinum plant | ice plant on sand",
+    "control_query": "mesembryanthemum crystallinum plant | ice plant on sand | oi:Plant",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2201,7 +2201,7 @@
    },
    "habitat": "hot rocky desert slopes; stores water in its fibrous trunk",
    "photo": {
-    "query": "aloidendron dichotomum tree | quiver tree in the desert | kokerboom",
+    "query": "aloidendron dichotomum tree | quiver tree in the desert | kokerboom | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -2215,7 +2215,7 @@
     "control_scan": "quiver_tree_01",
     "backplate": "goegap",
     "cam_elev": 10,
-    "control_query": "aloidendron dichotomum tree | quiver tree in the desert",
+    "control_query": "aloidendron dichotomum tree | quiver tree in the desert | oi:Tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2313,7 +2313,7 @@
     "red_deer"
    ],
    "photo": {
-    "query": "searsia burchellii tree | karee tree | rhus burchellii",
+    "query": "searsia burchellii tree | karee tree | rhus burchellii | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -2325,7 +2325,7 @@
     "control_scan": "searsia_burchellii",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 10,
-    "control_query": "searsia burchellii tree | karee tree",
+    "control_query": "searsia burchellii tree | karee tree | oi:Tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2402,7 +2402,7 @@
    },
    "habitat": "sandy and stony open ground in dry and coastal lands",
    "photo": {
-    "query": "gazania krebsiana flower plant | gazania wildflower | treasure flower plant",
+    "query": "gazania krebsiana flower plant | gazania wildflower | treasure flower plant | oi:Flower",
     "not_title": [
      "drawing",
      "illustration",
@@ -2415,7 +2415,7 @@
     "control_scan": "flower_gazania",
     "backplate": "goegap",
     "cam_elev": 35,
-    "control_query": "gazania krebsiana flower plant | gazania wildflower",
+    "control_query": "gazania krebsiana flower plant | gazania wildflower | oi:Flower",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2491,7 +2491,7 @@
    },
    "habitat": "sandy desert flats; flowers in masses after winter rain",
    "photo": {
-    "query": "ursinia flowers in namaqualand | ursinia daisy plant",
+    "query": "ursinia flowers in namaqualand | ursinia daisy plant | oi:Flower",
     "not_title": [
      "drawing",
      "illustration",
@@ -2505,7 +2505,7 @@
     "control_scan": "flower_ursinia",
     "backplate": "goegap",
     "cam_elev": 35,
-    "control_query": "ursinia flowers in namaqualand | ursinia daisy plant",
+    "control_query": "ursinia flowers in namaqualand | ursinia daisy plant | oi:Flower",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2580,7 +2580,7 @@
    },
    "habitat": "sandy desert flats and slopes after winter rain",
    "photo": {
-    "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand",
+    "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand | oi:Flower",
     "not_title": [
      "drawing",
      "illustration",
@@ -2594,7 +2594,7 @@
     "control_scan": "flower_heliophila",
     "backplate": "goegap",
     "cam_elev": 30,
-    "control_query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand",
+    "control_query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand | oi:Flower",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2665,7 +2665,7 @@
    },
    "habitat": "tropical swamps and river banks; grows into an 18 m tree with large edible nuts (the mature tree is a later stage)",
    "photo": {
-    "query": "pachira aquatica young tree | malabar chestnut plant",
+    "query": "pachira aquatica young tree | malabar chestnut plant | oi:Houseplant | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -2679,7 +2679,7 @@
     "control_scan": "pachira_aquatica_01",
     "backplate": "forest_grove",
     "cam_elev": 15,
-    "control_query": "pachira aquatica young tree | malabar chestnut plant"
+    "control_query": "pachira aquatica young tree | malabar chestnut plant | oi:Houseplant | oi:Tree"
    },
    "note": "pachira_aquatica_01 plant d (bark_d + leaves_d, 1.65 m), real scale"
   },
@@ -2773,7 +2773,7 @@
    },
    "habitat": "warm, dry-season lands; open woodland and valleys",
    "photo": {
-    "query": "jacaranda mimosifolia tree | jacaranda tree in bloom | jacaranda tree",
+    "query": "jacaranda mimosifolia tree | jacaranda tree in bloom | jacaranda tree | oi:Tree",
     "not_title": [
      "map",
      "drawing",
@@ -2785,7 +2785,7 @@
     "control_scan": "jacaranda_tree",
     "backplate": "hausdorf_meadow",
     "cam_elev": 8,
-    "control_query": "jacaranda mimosifolia tree | jacaranda tree"
+    "control_query": "jacaranda mimosifolia tree | jacaranda tree | oi:Tree"
    },
    "note": "jacaranda_tree scan (19.8 m), real scale, cards path",
    "_cls": "plant"
@@ -2861,7 +2861,7 @@
     }
    ],
    "photo": {
-    "query": "brown rat | rattus norvegicus",
+    "query": "brown rat | rattus norvegicus | oi:Mouse",
     "not_title": [
      "drawing",
      "illustration",
@@ -2878,7 +2878,7 @@
     "control_scan": "street_rat",
     "backplate": "forest_grove",
     "cam_elev": 25,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3023,7 +3023,7 @@
     }
    ],
    "photo": {
-    "query": "wild goat capra aegagrus | bezoar ibex | domestic goat standing",
+    "query": "wild goat capra aegagrus | bezoar ibex | domestic goat standing | oi:Goat",
     "not_title": [
      "drawing",
      "illustration",
@@ -3042,7 +3042,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3164,7 +3164,7 @@
     }
    ],
    "photo": {
-    "query": "red deer stag cervus elaphus",
+    "query": "red deer stag cervus elaphus | oi:Deer",
     "not_title": [
      "drawing",
      "illustration",
@@ -3183,7 +3183,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3297,7 +3297,7 @@
     }
    ],
    "photo": {
-    "query": "przewalski horse | wild horse standing",
+    "query": "przewalski horse | wild horse standing | oi:Horse",
     "not_title": [
      "drawing",
      "illustration",
@@ -3316,7 +3316,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3456,7 +3456,7 @@
     }
    ],
    "photo": {
-    "query": "aurochs heck cattle bull | ox standing in field",
+    "query": "aurochs heck cattle bull | ox standing in field | oi:Cattle | oi:Bull",
     "not_title": [
      "drawing",
      "illustration",
@@ -3475,7 +3475,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3576,7 +3576,7 @@
     }
    ],
    "photo": {
-    "query": "grey wolf canis lupus standing",
+    "query": "grey wolf canis lupus standing | oi:Dog",
     "not_title": [
      "drawing",
      "illustration",
@@ -3595,7 +3595,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3727,7 +3727,7 @@
     }
    ],
    "photo": {
-    "query": "wild boar sus scrofa standing",
+    "query": "wild boar sus scrofa standing | oi:Pig",
     "not_title": [
      "drawing",
      "illustration",
@@ -3746,7 +3746,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -3801,7 +3801,7 @@
     }
    ],
    "photo": {
-    "query": "brown trout salmo trutta | brown trout fish",
+    "query": "brown trout salmo trutta | brown trout fish | oi:Fish",
     "not_title": [
      "drawing",
      "illustration",
@@ -3817,7 +3817,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "none",
     "cam_elev": 10,
     "shot": "studio",
@@ -3875,7 +3875,7 @@
     }
    ],
    "photo": {
-    "query": "common carp cyprinus carpio | wild carp fish",
+    "query": "common carp cyprinus carpio | wild carp fish | oi:Fish",
     "not_title": [
      "drawing",
      "illustration",
@@ -3889,7 +3889,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "none",
     "cam_elev": 10,
     "shot": "studio",
@@ -3973,7 +3973,7 @@
     }
    ],
    "photo": {
-    "query": "red junglefowl gallus gallus | rooster standing",
+    "query": "red junglefowl gallus gallus | rooster standing | oi:Chicken",
     "not_title": [
      "drawing",
      "illustration",
@@ -3989,7 +3989,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "forest_grove",
     "cam_elev": 10,
     "not": [
@@ -4083,7 +4083,7 @@
     }
    ],
    "photo": {
-    "query": "greylag goose anser anser standing",
+    "query": "greylag goose anser anser standing | oi:Goose",
     "not_title": [
      "drawing",
      "illustration",
@@ -4098,7 +4098,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "hausdorf_meadow",
     "cam_elev": 10,
     "not": [
@@ -4238,7 +4238,7 @@
     }
    ],
    "photo": {
-    "query": "mouflon ovis gmelini | mouflon sheep standing | wild sheep ram",
+    "query": "mouflon ovis gmelini | mouflon sheep standing | wild sheep ram | oi:Sheep",
     "not_title": [
      "drawing",
      "illustration",
@@ -4257,7 +4257,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -4357,7 +4357,7 @@
     }
    ],
    "photo": {
-    "query": "red fox vulpes vulpes standing",
+    "query": "red fox vulpes vulpes standing | oi:Fox",
     "not_title": [
      "drawing",
      "illustration",
@@ -4376,7 +4376,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -4480,7 +4480,7 @@
     }
    ],
    "photo": {
-    "query": "european brown hare lepus europaeus | brown hare in field",
+    "query": "european brown hare lepus europaeus | brown hare in field | oi:Rabbit",
     "not_title": [
      "drawing",
      "illustration",
@@ -4499,7 +4499,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -4619,7 +4619,7 @@
     }
    ],
    "photo": {
-    "query": "brown bear ursus arctos standing",
+    "query": "brown bear ursus arctos standing | oi:Brown bear | oi:Bear",
     "not_title": [
      "drawing",
      "illustration",
@@ -4638,7 +4638,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -4715,7 +4715,7 @@
     }
    ],
    "photo": {
-    "query": "atlantic salmon salmo salar | salmon fish swimming",
+    "query": "atlantic salmon salmo salar | salmon fish swimming | oi:Fish",
     "not_title": [
      "drawing",
      "illustration",
@@ -4734,7 +4734,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "none",
     "cam_elev": 10,
     "shot": "studio",
@@ -4817,7 +4817,7 @@
     }
    ],
    "photo": {
-    "query": "mallard duck anas platyrhynchos standing | mallard drake on grass",
+    "query": "mallard duck anas platyrhynchos standing | mallard drake on grass | oi:Duck",
     "not_title": [
      "drawing",
      "illustration",
@@ -4834,7 +4834,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "hausdorf_meadow",
     "cam_elev": 10,
     "not": [
@@ -4915,7 +4915,7 @@
     "tame": "descends from wolves that lived beside camps"
    },
    "photo": {
-    "query": "village dog standing | free-ranging dog | pariah dog standing",
+    "query": "village dog standing | free-ranging dog | pariah dog standing | oi:Dog",
     "not_title": [
      "drawing",
      "illustration",
@@ -4938,7 +4938,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -5016,7 +5016,7 @@
     "temper": "stops and stands when afraid instead of bolting; brays to call"
    },
    "photo": {
-    "query": "donkey standing | equus asinus standing in field",
+    "query": "donkey standing | equus asinus standing in field | oi:Mule | oi:Horse",
     "not_title": [
      "drawing",
      "illustration",
@@ -5039,7 +5039,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -5140,7 +5140,7 @@
     "tame": "descends from wildcats drawn to grain stores"
    },
    "photo": {
-    "query": "tabby cat standing | domestic cat walking outdoors",
+    "query": "tabby cat standing | domestic cat walking outdoors | oi:Cat",
     "not_title": [
      "drawing",
      "illustration",
@@ -5163,7 +5163,7 @@
     "control_scan": "street_rat",
     "backplate": "hausdorf_meadow",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
      "a stuffed museum specimen"
@@ -5245,7 +5245,7 @@
     }
    ],
    "photo": {
-    "query": "rock pigeon columba livia standing | feral pigeon on ground",
+    "query": "rock pigeon columba livia standing | feral pigeon on ground | oi:Bird",
     "not_title": [
      "drawing",
      "illustration",
@@ -5261,7 +5261,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "control_query": "brown rat | rattus norvegicus",
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "backplate": "hausdorf_meadow",
     "cam_elev": 10,
     "not": [
