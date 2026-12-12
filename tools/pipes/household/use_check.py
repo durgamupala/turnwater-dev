@@ -4,7 +4,7 @@
 #   sit     - a level (< 8 deg) seat area >= 0.07 m2 (a 0.30 m round stool) within 3 cm of seat_h, 0.30-0.55 m above the floor, reachable from
 #             its facing side (no part in the way of the legs: ray from 0.45 m in front at knee height)
 #   lie     - a level area >= 1.6 x 0.6 m (in the long direction) within 6 cm of the lie point height, <= 0.7 m high
-#   open    - every hinge node turns to its open angle in 10 deg steps without its parts passing through the static
+#   open    - every hinge node turns to its open angle in fine steps (<= 2 deg, <= 1 cm at the far edge; every in-between pose) without its parts passing through the static
 #             parts (surface intersection, BVH overlap), and once open the inside is visible: rays from the open-use
 #             point hit liner/shelf geometry, not the door
 #   switch  - the target light node exists, its emitter mesh exists and its material has an emission input (the game
@@ -66,7 +66,11 @@ if len(idx):
     up_h.append(p)
   H = lo_h[:-1] + up_h[:-1]
   margin = min(((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / max(1e-9, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(H, H[1:] + H[:1])) if len(H) >= 3 else -1
-  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}   # utensils lying on two contacts (bowl + handle end) declare a smaller margin
+  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}
+  if meta.get('mount') == 'wall':   # hung on a wall (pictures, mirrors): flat against the wall plane, nothing behind it, hangs below its hook
+    wy = float(meta.get('wall_plane_y', 0.0)); back = V[V[:, 1] > hi[1] - 0.004]
+    rep['checks']['stable'] = {'mount': 'wall', 'behind_wall_m': round(float(hi[1] - wy), 4), 'back_span_m': [round(float(np.ptp(back[:, 0])), 3), round(float(np.ptp(back[:, 2])), 3)],
+                               'pass': bool(hi[1] - wy <= 0.001 and hi[1] - wy >= -0.01 and np.ptp(back[:, 0]) > 0.6 * (hi[0] - lo[0]) and np.ptp(back[:, 2]) > 0.6 * (hi[2] - lo[2]) and hi[2] <= 0.0)}   # utensils lying on two contacts (bowl + handle end) declare a smaller margin
 def level_area(zc, tol, pt=None, need_dims=None):
   """level top area near height zc: cells whose top surface (ray down) lies within tol of zc with normal z > cos 8 deg"""
   s = 0.02; xs = np.arange(lo[0], hi[0], s); ys = np.arange(lo[1], hi[1], s); ok = np.zeros((len(xs), len(ys)), bool)
@@ -88,7 +92,7 @@ for u in meta.get('uses', []):
       p0 = Vector((u_ for u_ in (0, 0, 0))); pt = next(o for o in objs if o.name == key).matrix_world.translation
       start = pt + Vector((f[0], f[1], 0)) * 0.45; start.z = 0.45
       h = AB.ray_cast(start, (pt - start).normalized() * Vector((1, 1, 0)), 0.3); clear = h[0] is None
-    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.15 if u.get('low') else 0.28) <= sh <= 0.6 and clear)   # low: floor-level seating (era I beds, benches)
+    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.0 if u.get('floor') else 0.15 if u.get('low') else 0.28) <= sh <= (0.85 if u.get('high') else 0.6) and clear)   # high: bar/counter stools with a foot rest   # low: floor-level seating (era I beds, benches)
     rep['checks'][key] = r
   elif kind == 'lie':
     pt = next(o for o in objs if o.name == key).matrix_world.translation; r = level_area(pt.z - 0.04, 0.06, need_dims=True)
@@ -98,9 +102,15 @@ for u in meta.get('uses', []):
     if not tgt: rep['checks'][key] = {'pass': False, 'why': 'no hinge node ' + u.get('target', '')}; continue
     t = tw(tgt); parts = [o for o in lod0 if under(o, tgt)]; base = tgt.matrix_world.copy(); hits = []
     ax = Vector(t.get('axis', [0, 0, 1])); a1 = t.get('open_deg', 90) if t.get('joint') not in ('slide', 'lift') else 100
-    for a in range(0, int(abs(a1)) + 1, 10):
+    # every in-between pose, not just keyframes (11 Dec, animals thread: clips checked at 60 fps): steps of <= 2 deg and
+    # <= 1 cm of travel at the farthest point of the moving part (a door swept in 10 deg steps could pass through a jamb)
+    pv_ = np.array([v[:] for v in tris(parts)[0]]) if parts else np.zeros((1, 3)); loc0 = np.array(base.translation[:]); axn = np.array(ax[:]) / max(1e-9, np.linalg.norm(ax[:]))
+    rr_ = float(np.max(np.linalg.norm(np.cross(pv_ - loc0, axn), axis=1))) if t.get('joint') not in ('slide', 'lift') else 0.0
+    trav = t.get('travel_m', 0.3) if t.get('joint') in ('slide', 'lift') else rr_ * math.radians(abs(a1))
+    nst = int(min(240, max(math.ceil(abs(a1) / 2.0) if t.get('joint') not in ('slide', 'lift') else 10, math.ceil(trav / 0.01))))
+    for a in [abs(a1) * i / nst for i in range(nst + 1)]:
       ang = math.radians(math.copysign(a, a1)); loc = base.translation.copy()
-      if t.get('joint') in ('slide', 'lift'): tgt.matrix_world = Matrix.Translation(ax * t.get('travel_m', 0.3) * a / max(1, abs(a1))) @ base   # drawers: step along the slide, same 10 steps
+      if t.get('joint') in ('slide', 'lift'): tgt.matrix_world = Matrix.Translation(ax * t.get('travel_m', 0.3) * a / max(1, abs(a1))) @ base   # drawers: step along the slide
       else: tgt.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-loc) @ base
       bpy.context.view_layer.update()
       if a == 0 and not os.environ.get("CHECK0"): continue
@@ -152,6 +162,7 @@ for c in cn:
   for q in base[:: max(1, len(base) // 24)]:
     h = OB.ray_cast(Vector((q[0], q[1], q[2] + 0.003)), Vector((0, 0, -1)), 0.5); gaps.append((q[2] + 0.003 - h[0].z) if h[0] is not None else 0.5)
   gap = float(np.median(gaps)) if gaps else 0.5
+  if tw(c).get('support') == 'wire' and gaps: gap = float(min(gaps))   # on a wire rack (dishwasher, oven shelf): it touches the wires at points, the rays between them fall through
   if abs(zmin - lo[2]) < 0.004: gap = 0.003   # stands on the same floor/counter as the item itself
   # sunk: points of the content's own mesh deep inside a host part (ray up from inside hits host back-faces)
   r = {'rest_gap_m': round(gap - 0.003, 4), 'pass': bool(-0.004 <= gap - 0.003 <= 0.006)}
@@ -167,6 +178,9 @@ for c in cn:
   if tw(c).get('hangs'):   # hung or draped things: their top must touch what holds them (hook on the rail, throw on the arm)
     top = P[P[:, 2] > P[:, 2].max() - 0.01]; ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in top[:: max(1, len(top) // 24)]]
     r = {'hang_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
+  if tw(c).get('threaded'):   # threaded on a stick/shaft (wool on a distaff, yarn on a flyer bobbin): it must touch its holder somewhere
+    ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in P[:: max(1, len(P) // 400)]]
+    r = {'hold_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
   rep['checks']['content_' + tw(c)['id']] = r
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])

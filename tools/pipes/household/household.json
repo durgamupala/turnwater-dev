@@ -800,6 +800,383 @@
    "density": 700,
    "room": "hut",
    "place": "floor"
+  },
+  {
+   "id": "armchair",
+   "recipe": "armchair",
+   "name": "upholstered armchair",
+   "era": "VI",
+   "photo_query": "fabric armchair | living room armchair",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "chest_of_drawers",
+   "recipe": "chest_of_drawers",
+   "name": "oak chest of drawers",
+   "era": "VI",
+   "photo_query": "wooden chest of drawers | oak dresser",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "coat_stand",
+   "recipe": "coat_stand",
+   "name": "wooden coat stand with coats",
+   "era": "V",
+   "photo_query": "wooden coat stand | coat rack with coats",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "cradle",
+   "recipe": "cradle",
+   "name": "wooden rocking cradle",
+   "era": "II",
+   "photo_query": "wooden rocking cradle | antique baby cradle",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "bar_stool",
+   "recipe": "bar_stool",
+   "name": "kitchen bar stool",
+   "era": "VI",
+   "photo_query": "wooden bar stool | kitchen counter stool",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "butter_churn",
+   "recipe": "butter_churn",
+   "name": "wooden butter churn",
+   "era": "III",
+   "photo_query": "wooden butter churn | antique plunger churn",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "floor_lamp",
+   "recipe": "floor_lamp",
+   "name": "floor lamp with linen shade",
+   "era": "VI",
+   "photo_query": "floor lamp linen shade | standing lamp",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "bread_oven",
+   "recipe": "bread_oven",
+   "name": "clay bread oven",
+   "era": "II",
+   "photo_query": "clay bread oven | cob oven | earthen dome oven",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "coffee_table",
+   "recipe": "coffee_table",
+   "name": "oak coffee table",
+   "era": "VI",
+   "photo_query": "oak coffee table living room | wooden coffee table",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "tv_unit",
+   "recipe": "tv_unit",
+   "name": "low oak media console",
+   "era": "VI",
+   "photo_query": "low wooden tv console | media unit sideboard",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "rug",
+   "recipe": "rug",
+   "name": "flat-woven wool rug",
+   "era": "IV",
+   "photo_query": "flat woven wool kilim rug on floor | handwoven wool rug",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "hide_rug",
+   "recipe": "hide_rug",
+   "name": "hair-on hide rug",
+   "era": "I",
+   "photo_query": "hair on hide rug on floor | deer hide rug",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "wall_picture",
+   "recipe": "wall_picture",
+   "name": "framed oil landscape painting",
+   "era": "V",
+   "photo_query": "framed oil landscape painting on wall | oil painting in wooden frame",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall",
+   "world_kind": "wall"
+  },
+  {
+   "id": "wall_mirror",
+   "recipe": "wall_mirror",
+   "name": "wall mirror in painted frame",
+   "era": "VI",
+   "photo_query": "wall mirror white frame | hanging rectangular mirror",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall",
+   "world_kind": "wall"
+  },
+  {
+   "id": "low_table",
+   "recipe": "low_table",
+   "name": "low plank table on log stubs",
+   "era": "I",
+   "photo_query": "low rustic plank table on logs | primitive wooden low table",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "microwave",
+   "recipe": "microwave",
+   "name": "countertop microwave oven",
+   "era": "VI",
+   "photo_query": "countertop microwave oven kitchen | microwave oven",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "table"
+  },
+  {
+   "id": "dishwasher",
+   "recipe": "dishwasher",
+   "name": "freestanding dishwasher",
+   "era": "VI",
+   "photo_query": "freestanding dishwasher kitchen | dishwasher open racks",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall"
+  },
+  {
+   "id": "laundry_hamper",
+   "recipe": "laundry_hamper",
+   "name": "woven laundry hamper",
+   "era": "VI",
+   "photo_query": "wicker laundry hamper with lid | woven laundry basket",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall"
+  },
+  {
+   "id": "spinning_wheel",
+   "recipe": "spinning_wheel",
+   "name": "treadle spinning wheel",
+   "era": "III",
+   "photo_query": "antique treadle spinning wheel | saxony spinning wheel",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "oil_lamp",
+   "recipe": "oil_lamp",
+   "name": "clay oil lamp",
+   "era": "II",
+   "photo_query": "ancient clay oil lamp lit | terracotta oil lamp with wick",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "table"
+  },
+  {
+   "id": "washstand",
+   "recipe": "washstand",
+   "name": "pine washstand with jug and basin",
+   "era": "IV",
+   "photo_query": "antique washstand with jug and basin | victorian pine washstand",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall"
+  },
+  {
+   "id": "bathroom_cabinet",
+   "recipe": "bathroom_cabinet",
+   "name": "bathroom mirror cabinet",
+   "era": "VI",
+   "photo_query": "bathroom mirror cabinet open | medicine cabinet mirror door",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "bath",
+   "place": "wall",
+   "world_kind": "wall"
   }
  ]
 }

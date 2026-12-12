@@ -144,6 +144,7 @@ if PLACE == 'table':   # a plain oak table (0.75 m) under the item
   for sx in (-1, 1):
     for sy in (-1, 1): slab('table_leg', (sx * (TW / 2 - 0.08) - 0.03, sy * (TD / 2 - 0.08) + 0.22 - 0.03, 0), (sx * (TW / 2 - 0.08) + 0.03, sy * (TD / 2 - 0.08) + 0.22 + 0.03, TH - 0.035), tm)
   table_top = TH
+if meta.get('mount') == 'wall': table_top = float(meta.get('hang_h', 1.5)) + lo.z; PLACE = 'wall'   # hung: hook at its hang height, back on the wall
 back = hi.y - (lo.y + hi.y) / 2 + (0.02 if PLACE == 'wall' else 0.75 if PLACE == 'table' else 0.45)
 # move the item: bottom centre to (0, 0, table_top)
 off = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, table_top - lo.z))
@@ -203,7 +204,7 @@ flat = math.sqrt(max(0.05, dist * dist - (camh - c.z) ** 2))
 cam.location = Vector((math.sin(az) * flat, -math.cos(az) * flat, camh))
 cam.location.y = max(cam.location.y, -RW + 0.3); cam.location.x = min(max(cam.location.x, left + 0.3), 2.4)
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
-cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5.6'))
+cam.data.clip_start = min(0.1, 0.02 * (c - cam.location).length); cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5.6'))
 
 # ---- meter + render + camera post (same camera model as prop_shot)
 METER = float(os.environ.get('METER', '0.48' if ROOM != 'hut' else '0.4'))   # hh1: real home photos are bright (fridge luma z -1.6 at 0.42)

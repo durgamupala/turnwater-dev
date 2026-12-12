@@ -320,6 +320,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Blender 4.4+ slotted actions: assigning an action without action_slot plays NOTHING (every frame = rest pose, every motion gate passes silently). Set ad.action_slot = ad.action_suitable_slots[0]. First run on the game cast found: ama Idle_FoldArms_Loop puts hands and forearms 3-4 cm through the other arm and the torso; LayToIdle sinks the body into the ground.
 - Rigged glbs carry a stray Icosphere helper (2 m, centred at origin): figure checks skip meshes < 200 verts or every figure 'sinks 1 m'.
 - (11 Dec, devices) World rules on 25 tools/devices: 6 failed solids/stable. Parts fixed INTO each other (saw blade in handle kerf, flint blades in haft groove, crystal in bezel rebate, moulded handset/controller shells) are one rigid solid: devices/make.py weld(objs) joins them (materials kept per face) instead of leaving overlapping separate meshes. Arrows lay with one fletching vane stabbed 11 mm into the ground (cock vane must point up). Cables must start AT a surface, not inside the part they plug into. CPU: devices/blwrap.sh stands in for `blender -b -P` (BLENDER_CMD) so world_rules runs on the bpy venv.
+- (household, 11 Dec) bmesh.ops.solidify on NEW bmesh faces gave ZERO thickness (face normals are zero until
+  bm.normal_update()): two coincident layers, invisible in renders but world_rules/penetrate read the sheet as open
+  and everything under it as "inside". Always bm.normal_update() before solidify. Also for world_rules solids:
+  containers must be HOLLOW with a real wall (lathe outer up + inner down), or contents count as inside them; a cabinet
+  shell and its liner must be ONE mesh reaching the front frame; resting logs/cushions must clear (radii sum), not cross.
 - Worn clothes (wear thread, 11 Dec): penetrate.py only keeps the worst 60 hits, so a garment-vs-bare-body comparison was noise. PEN_ALL=1 adds 'hits_all' (every hit). Wear run.sh runs the BARE body once, then blames a garment only for hits it ADDS (same clip + region pair), pair hits always count, and rest/stable fail only when the garment makes them worse. A limb pressed on a clothed limb or the ground sinks into the cloth stack the gate counts as solid: added self/ground hits no deeper than 1 cm + 2 x (ease + layer gaps + shell + fur pile), capped 4 cm (+fur), are soft contact. Footwear: the worn figure must stand on its soles; lift = max(declared sole+heel, how far worn soles reach below bare skin in Idle) -> tw.lift_m (game raises the root), else every shoe 'sinks' 2-3 cm.
 
 ### Real-world rules on crafted vehicles/structures (highward, 11 Dec)
@@ -341,6 +346,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
 - Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
 - Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
+- (household, 11 Dec) Moving parts must be checked at EVERY in-between pose, like animation clips at 60 fps: use_check
+  now sweeps hinges/slides in steps of <= 2 deg and <= 1 cm at the far edge (was 10 deg). It found two misses the
+  coarse sweep skipped: the fridge door's inner panel grazing the cavity's bevelled front edge in the first degrees, and
+  a dishwasher button fixed to the cabinet where the door swings (controls on a moving door must ride ON the door).
 
 ## Thin bare copper wire reads pale (minds, 11 Dec)
 - Problem: hook-up wires (r <= 1 mm) rendered pinkish-white at any distance.

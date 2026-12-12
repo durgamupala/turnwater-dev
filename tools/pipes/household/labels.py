@@ -73,3 +73,72 @@ for k in range(9): d.ellipse([80 + k * 95, 560 + (k % 3) * 40, 150 + k * 95, 630
 d.text((70, 120), 'WASHING', fill=(30, 110, 180), font=font(120)); d.text((70, 260), 'POWDER', fill=(30, 110, 180), font=font(120))
 d.text((70, 760), 'bio  ·  40 washes', fill=(255, 255, 255), font=font(64, False)); d.text((70, 1080), '2.6 kg', fill=(255, 255, 255), font=font(80))
 finish(im, 'detergent_box')
+
+# ---- living room (11 Dec, buildings thread): an ORIGINAL oil landscape for the framed picture, and an original
+# flat-woven rug design (stepped diamonds + border bands, natural dyes, row-to-row dye variation "abrash")
+def fbm(h, w, seed, oct_=5, base=4):
+  g = np.random.default_rng(seed); out = np.zeros((h, w), np.float32); amp = 1.0
+  for o in range(oct_):
+    n = base * 2 ** o; a = g.normal(0, 1, (n + 1, int(n * w / h) + 2)).astype(np.float32)
+    out += amp * np.asarray(Image.fromarray(a).resize((w, h), Image.BICUBIC), np.float32); amp *= 0.5
+  return out / 2
+def painting():
+  W, H = 1200, 900; y = np.arange(H)[:, None] / H; x = np.arange(W)[None, :] / W
+  sky = np.dstack([110 + 115 * y ** 0.7 + 0 * x, 145 + 75 * y ** 0.7 + 0 * x, 195 + 5 * y + 0 * x]) + (25 * np.exp(-((x - 0.7) / 0.22) ** 2) * np.exp(-((y - 0.42) / 0.12) ** 2))[..., None] * np.array([1.0, 0.8, 0.4])
+  cl = fbm(H, W, 11, 6, 3); cl = np.clip((cl - 0.1) * 1.6, 0, 1) * np.clip((0.42 - y) / 0.2, 0, 1); sky = sky * (1 - 0.8 * cl[..., None]) + 0.8 * cl[..., None] * np.array([245, 240, 232]) - (20 * cl * np.clip(cl - 0.5, 0, 1))[..., None]
+  img = sky.astype(np.float32)
+  r1 = 0.44 - 0.10 * np.abs(fbm(1, W, 21, 6, 3)[0]) - 0.06 * np.exp(-((x[0] - 0.62) / 0.12) ** 2)                              # far ridge (blue-grey)
+  r2 = 0.55 + 0.06 * fbm(1, W, 22, 5, 2)[0] - 0.05 * np.exp(-((x[0] - 0.35) / 0.2) ** 2)   # wooded hills
+  lake = (y > 0.66) & (y < 0.76) & (np.abs(x - 0.5) < 0.45 - 0.2 * np.abs(y - 0.71) / 0.05)
+  tex = fbm(H, W, 23, 6, 8)[..., None]
+  for ridge, col, dk in ((r1, (110, 120, 140), 8), (r2, (70, 92, 55), 25)):
+    m = (y > ridge[None, :]); img = np.where(m[..., None], np.array(col, np.float32) + dk * tex, img)
+  fg = (y > 0.74 + 0.03 * fbm(1, W, 24, 4, 2)[0][None, :]); img = np.where(fg[..., None], np.array((120, 105, 60), np.float32) + 30 * tex + 20 * (y - 0.74)[..., None], img)
+  ref = sky[::-1][:H]; img = np.where(lake[..., None], 0.55 * ref + np.array((30, 45, 60)) + 6 * tex, img)
+  im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); g = random.Random(5)
+  a = np.asarray(im)
+  for _ in range(26000):   # brush strokes: short dabs in the local colour, slightly varied, along the land/sky flow
+    px, py = g.randrange(W), g.randrange(H); c = a[py, px].astype(int) + np.array([g.randint(-14, 14)] * 3) + np.array([g.randint(-6, 6) for _ in range(3)])
+    L = g.uniform(6, 22); ang = g.uniform(-0.35, 0.35) + (0 if py < H * 0.6 else g.uniform(-0.4, 0.4))
+    d.line([px, py, px + L * math.cos(ang), py + L * math.sin(ang)], fill=tuple(int(v) for v in np.clip(c, 0, 255)), width=g.randint(3, 7))
+  for _ in range(22):   # dark conifers on the near shore, built from dabs like the rest
+    tx, ty = g.randrange(40, W - 40), int(H * g.uniform(0.73, 0.8)); th = g.randint(50, 150)
+    for k in range(int(th * 1.2)):
+      f_ = g.random(); yy = ty - f_ * th; ww = (1 - f_) * th * 0.22
+      c = (30 + g.randint(0, 25), 48 + g.randint(0, 25), 30 + g.randint(0, 12)); d.line([tx + g.uniform(-ww, ww) - 5, yy, tx + g.uniform(-ww, ww) + 5, yy + g.uniform(-3, 3)], fill=c, width=g.randint(3, 6))
+  canvas = fbm(H, W, 31, 2, 200)[..., None] * 6; a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.8)), np.float32) + canvas
+  Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'painting_landscape.png')); print('LABEL painting_landscape')
+def rug():
+  W, H = 2000, 1400; img = np.zeros((H, W, 3), np.float32); red, ind, och, cre, brn = (np.array(c, np.float32) for c in ((150, 45, 35), (45, 55, 90), (190, 140, 60), (225, 212, 185), (70, 45, 30)))
+  y, x = np.mgrid[0:H, 0:W]; e = np.minimum.reduce([x, W - 1 - x, y, H - 1 - y])
+  img[:] = red
+  for lo, hi, c in ((0, 70, brn), (70, 95, cre), (95, 190, ind), (190, 210, cre)): img[(e >= lo) & (e < hi)] = c
+  bx = (((x // 40) + (y // 40)) % 2 == 0) & (e >= 110) & (e < 175); img[bx] = och          # running checker motif in the border
+  cx, cy = W / 2, H / 2
+  for k, (sx, c) in enumerate(((520, ind), (420, cre), (330, och), (240, red), (150, ind), (70, cre))):   # stepped central diamond
+    dmd = (np.floor(np.abs(x - cx) / 20) * 20 / 1.3 + np.floor(np.abs(y - cy) / 20) * 20) < sx * 0.9; img[dmd & (e >= 210)] = c
+  for sx_ in (-1, 1):
+    for sy_ in (-1, 1):   # small hooked diamonds in the field corners
+      ccx, ccy = cx + sx_ * 640, cy + sy_ * 340; dm = (np.abs(x - ccx) + np.abs(y - ccy)) < 90; img[dm] = ind; img[(np.abs(x - ccx) + np.abs(y - ccy)) < 40] = och
+  ab = fbm(H, 1, 41, 4, 6)[:, :1].reshape(H, 1, 1) * 10                     # abrash: dye lots vary row to row
+  weave = ((y % 6) < 3) * 6.0 - 3 + ((x % 8) < 4) * 2.0                     # weft rows + warp ribs
+  fib = np.random.default_rng(42).normal(0, 7, (H, W)); img = img * (1 + ab / 120) + (weave + fib)[..., None]
+  img = img * (0.92 + 0.08 * np.clip(fbm(H, W, 43, 3, 3), -1, 1))[..., None]   # gentle wear / soiling
+  Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(os.path.join(OUT, 'rug_weave.png')); print('LABEL rug_weave')
+painting(); rug()
+def wicker():
+  # over-under basket weave of round willow/rattan strands, 1024 px = one tile; strands shaded round, gaps dark
+  N = 1024; S = 64; img = np.zeros((N, N, 3), np.float32); y, x = np.mgrid[0:N, 0:N].astype(np.float32)
+  base = np.array((176, 140, 92), np.float32); g = np.random.default_rng(9)
+  u = (x % S) / S; v = (y % S) / S; cu = (x // S).astype(int); cv = (y // S).astype(int)
+  horiz = ((cu + cv) % 2 == 0)                                   # which strand is on top in this cell
+  prof_h = np.sin(np.pi * v) ** 0.6; prof_v = np.sin(np.pi * u) ** 0.6
+  along_h = 0.85 + 0.15 * np.sin(np.pi * u); along_v = 0.85 + 0.15 * np.sin(np.pi * v)   # strand dips where it goes under
+  sh = np.where(horiz, prof_h * along_h, prof_v * along_v)
+  gap = np.where(horiz, v < 0.06, u < 0.06) | np.where(horiz, v > 0.94, u > 0.94)
+  tone = 1 + 0.12 * np.asarray(Image.fromarray(g.normal(0, 1, (N // S, N // S)).astype(np.float32)).resize((N, N), Image.NEAREST))
+  grain = g.normal(0, 1, (N, N)).astype(np.float32); grain = (grain + np.roll(grain, 1, 1) + np.roll(grain, -1, 1) + np.roll(grain, 2, 1)) / 2   # streaks along the strand
+  img = base[None, None, :] * (0.35 + 0.65 * sh)[..., None] * tone[..., None] + 8 * grain[..., None]
+  img[gap] *= 0.35
+  Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)).save(os.path.join(OUT, 'wicker_weave.png')); print('LABEL wicker_weave')
+wicker()

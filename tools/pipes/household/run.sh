@@ -32,7 +32,10 @@ while read id rec room place dens uses; do
   [ -n "$ust" ] && USE_STATE=$ust VIEW_AZ=$([ "$ust" = open ] && echo -38 || echo 32) ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_inuse.png 720 > $R/final/shots/${id}_inuse.log 2>&1 || true
   ls $R/final/shots/${id}_*.png 2>/dev/null | tr '\n' ' '; echo
   # usable
-  $BL -b -P $P/use_check.py -- $R/final/${id}_bl.glb $R/final/use/${id}_check.json 2>&1 | grep '^USE_CHECK' | cut -c1-300 || echo "USE_CHECK FAIL $id"
+  $BL -b -P $P/use_check.py -- $R/final/${id}_bl.glb $R/final/use/${id}_check.json 2>&1 | grep '^USE_CHECK' | cut -c1-300; [ "${PIPESTATUS[1]}" = 0 ] || echo "USE_CHECK FAIL $id (no verdict line)"
+  # real-world rules (shared, qa/world_rules.py): no solid through another, rests on the floor, stays standing
+  wk=$(python3 -c "import json;print(next((i.get('world_kind','item') for i in json.load(open('$P/household.json'))['items'] if i['id']=='$id'),'item'))")
+  BLENDER_CMD=$BL $BL -b -P $Q/world_rules.py -- $R/final/use/${id}_world.json $R/final/${id}_bl.glb $wk 2>&1 | grep '^WORLD_RULES' | cut -c1-300; [ "${PIPESTATUS[1]}" = 0 ] || echo "WORLD_RULES FAIL $id (no verdict line)"
   case ",$uses," in *,container,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb container $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
 done < $R/items.txt
 # controls: real scanned objects of the same kind, same shots (if a control fails, the shot is wrong, not the item)
@@ -114,6 +117,7 @@ for line in open(R + '/items.txt'):
   if not line.strip(): continue
   i = line.split()[0]; v = {'id': i}
   v['use'] = jl(F + '/use/%s_check.json' % i).get('verdict', 'MISSING')
+  v['world'] = jl(F + '/use/%s_world.json' % i).get('verdict', 'MISSING')
   pr = ph.get(i, {}) if isinstance(ph, dict) else {}
   room = [x for x in pr.get('renders', []) if isinstance(x, dict) and str(x.get('render', '')).endswith('_room.png') and '/control_' not in str(x.get('render', ''))]
   v['photo'] = v_(room and all(x.get('verdict') == 'PASS' for x in room)); v['photo_detail'] = room or pr.get('verdict', 'MISSING')
