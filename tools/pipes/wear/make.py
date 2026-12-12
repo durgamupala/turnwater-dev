@@ -1561,6 +1561,7 @@ def plain_mat(name, col, rough=0.6, spec=0.2):
   b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough
   try: b.inputs['Specular IOR Level'].default_value = spec
   except KeyError: pass
+  if 'metal' in name: b.inputs['Metallic'].default_value = 1.0
   # surface grain so it isn't a CG-flat colour: noise bump (shading only in Blender; glTF keeps colour + roughness)
   nt = m.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 180; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.15
   nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
