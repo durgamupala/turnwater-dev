@@ -544,7 +544,41 @@ def fire_plough(m, spec):
   if not 20 <= m['shaft_deg'] <= 40: iss.append('shaft at %.0f deg: the stroke skids out of the groove or stabs it (20-40)' % m['shaft_deg'])
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough}
+def hand_drill(m, spec):
+  """m: spindle_r (the stalk the palms roll), tip_r (the foreshaft's foot in the socket), spindle_l, run_m (how far the
+  palms run down it, top to a hand's width above the board), hand_w, socket_r, socket_edge_m, notch_deg, spindle_kg.
+  spec: press_n (down force through the palms), slide_m (each palm's travel a pass), pass_s, passes (a run down the
+  spindle), reset_s (the hands jump back to the top: the spindle stops)"""
+  _, gsrc = _g(); FI = ST['fire']; N = spec['press_n']; mu_s = ST['friction']['wood_socket_charred']['mu']; mu_p = ST['friction']['skin_on_wood']['mu']
+  r, rt = m['spindle_r'], m['tip_r']
+  w = (spec['slide_m'] / spec['pass_s']) / r   # mean spindle speed while rubbing (no slip: the rim moves with each palm)
+  T_tip = mu_s * N * (2.0 / 3.0) * rt; P_socket = T_tip * w
+  duty = spec['passes'] * spec['pass_s'] / (spec['passes'] * spec['pass_s'] + spec['reset_s'])
+  flux = P_socket * duty / (math.pi * rt * rt)   # heat into the socket floor, averaged over a whole run with its reset
+  F_t = T_tip / r   # the two palms together drive the rim this hard
+  squeeze = math.hypot(F_t, N) / (2 * mu_p)   # each palm presses in this hard to carry the turn and the down push by friction
+  turns = spec['slide_m'] / (2 * math.pi * r); drop = m['run_m'] / spec['passes']
+  rho_h, rho_s, rho_f = _rho(spec, spec.get('hearth_wood', 'cedar')), _rho(spec, spec.get('spindle_wood', 'stalk')), _rho(spec, spec.get('fore_wood', spec.get('hearth_wood', 'cedar')))
+  f = {'how': 'makes fire', 'engine': 'friction here; ' + gsrc, 'rpm_mean': round(w * 60 / (2 * math.pi)), 'turns_per_pass': round(turns, 2),
+       'socket_torque_nm': round(T_tip, 4), 'socket_power_w': round(P_socket, 1), 'duty': round(duty, 2), 'socket_flux_kw_m2': round(flux / 1000, 1),
+       'flux_min_kw_m2': round(FI['socket_flux_min_w_m2'] / 1000, 1), 'palm_drive_n': round(F_t, 1), 'palm_squeeze_n': round(squeeze, 1),
+       'palm_run_m': round(m['run_m'], 3), 'drop_per_pass_m': round(drop, 3), 'slenderness': round(m['spindle_l'] / (2 * r), 1),
+       'hearth_density': rho_h, 'spindle_density': rho_s, 'foreshaft_density': rho_f, 'spindle_kg': round(m['spindle_kg'], 4)}
+  iss = []
+  if flux < FI['socket_flux_min_w_m2']: iss.append('%.0f kW/m2 into the socket: too little for an ember (%.0f)' % (flux / 1000, FI['socket_flux_min_w_m2'] / 1000))
+  if squeeze > ST['people']['palm_squeeze_sustained_n']: iss.append('each palm must squeeze %.0f N to drive it and push down (%.0f N kept up)' % (squeeze, ST['people']['palm_squeeze_sustained_n']))
+  if m['run_m'] < FI['hand_run_min_m']: iss.append('spindle too short for two hands: the palms get %.2f m of run, want %.2f m' % (m['run_m'], FI['hand_run_min_m']))
+  if not 0.008 <= 2 * r <= 0.02: iss.append('stalk %.0f mm thick: a hand drill spindle is 8-20 mm' % (2000 * r))
+  if rt > r * 1.05: iss.append('the foreshaft is thicker than the stalk: the palms ride on the joint')
+  if not 25 <= m['spindle_l'] / (2 * r) <= 80: iss.append('spindle %.0f diameters long: it whips or gives the palms no run (25-80)' % (m['spindle_l'] / (2 * r)))
+  if turns < 1.5: iss.append('%.1f turns a pass: the stalk is too thick for the palms\' travel' % turns)
+  if rho_h > 650: iss.append('hearth of %s (%.0f kg/m3): too hard to char into dust' % (spec.get('hearth_wood'), rho_h))
+  if rho_f > rho_h * 1.4: iss.append('foreshaft much harder than the hearth: it polishes the socket instead of wearing it to dust')
+  if m['socket_edge_m'] > m['socket_r'] + FI['socket_rim_to_edge_max_m']: iss.append('socket %.0f mm from the edge: the notch cannot reach its middle' % (m['socket_edge_m'] * 1000))
+  if not 40 <= m['notch_deg'] <= 65: iss.append('notch %.0f deg: too narrow to gather dust or too wide to hold the ember (45-60)' % m['notch_deg'])
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

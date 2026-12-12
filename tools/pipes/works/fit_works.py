@@ -466,6 +466,11 @@ try:
     sh_ = next(x for x in side['movers'] if x['name'] == 'shaft')
     m = {'groove_w': F['groove_w'] * ks, 'groove_d': F['groove_d'] * ks, 'groove_l': (F['groove_x'][1] - F['groove_x'][0]) * ks, 'tip_r': sh_['tip_r'] * ks,
          'stroke_m': sh_['travel_m'] * ks, 'shaft_deg': F['shaft_deg'], 'shaft_kg': mesh_kg_I(movers['shaft'][0], sh_['axis'], sh_)[0]}
+  if form == 'hand_drill':
+    sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
+    m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,
+         'run_m': (P_(pa['top']['frac']) - P_(pa['low']['frac'])).length, 'hand_w': pa['hand_w'] * ks, 'spindle_kg': mesh_kg_I(movers['spindle'][0], sm['axis'], sm)[0],
+         'notch_deg': F['notch_deg'], 'board_t': F['board_t'] * ks}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -495,11 +500,13 @@ def rlen(k, v):   # rig values in model metres (the build is scaled to the spec'
   if k in ('rope', 'couple'): v = gpts(v); return {**v, **({'r': round(v['r'] * ks, 4)} if 'r' in v else {})}
   return gpts(v)
 RIGK = ('travel_m', 'rpm_work', 'path', 'range_deg', 'journal_r', 'couple', 'rope', 'parent', 'cogs', 'staves', 'lantern_r', 'gear_r', 'brake_r',
-        'drum_r', 'wheel_r', 'fly_r', 'stroke', 'crank_r', 'open_deg', 'tip', 'tip_r', 'groove', 'momentum', 'flywheel', 'wind')
+        'drum_r', 'wheel_r', 'fly_r', 'stroke', 'crank_r', 'open_deg', 'tip', 'tip_r', 'groove', 'momentum', 'flywheel', 'wind', 'socket', 'palms')
 def gkey(k, v):   # era I hand machines: groove width and tip/sink radii are lengths too
   if k == 'groove': v = gpts(v); return {**v, 'w': round(v['w'] * ks, 4)}
   if k == 'tip_r': return round(v * ks, 4)
   if k == 'wind': return {**v, 'sink_r': round(v['sink_r'] * ks, 5)}
+  if k == 'socket': v = gpts(v); return {**v, 'r': round(v['r'] * ks, 5)}   # hand drill: the socket the spindle's foot turns in
+  if k == 'palms': v = gpts(v); return {**v, 'r': round(v['r'] * ks, 5), 'hand_w': round(v['hand_w'] * ks, 4)}   # where the palms run
   return rlen(k, v)
 # every mover's mass and its moment of inertia about its own axis (the rig's momentum gate: a pump drill's flywheel)
 KGI = {mv['name']: mesh_kg_I(movers[mv['name']][0], mv['axis'], mv) for mv in side['movers'] if movers.get(mv['name']) and movers[mv['name']][0] is not None}

@@ -48,6 +48,10 @@
   "rawhide_on_wood": {
    "mu": 0.4,
    "note": "ESTIMATE: leather on dry wood 0.3-0.5 (Engineering ToolBox friction tables, leather-wood); a bow drill thong grips by the capstan law T1/T2 <= e^(mu theta)"
+  },
+  "skin_on_wood": {
+   "mu": 0.5,
+   "note": "ESTIMATE: dry palm skin on smooth dry wood 0.4-0.6 (skin friction reviews give 0.2-0.8 for skin on materials; palms dry and a little rough here)"
   }
  },
  "people": {
@@ -61,7 +65,9 @@
   "arm_power_sustained_w": 60.0,
   "arm_power_note": "ESTIMATE from sustained arm-cranking work rates ~50-100 W for a few minutes (Kroemer ch. 9, as crank_force_sustained_n x hand speed)",
   "two_arm_power_burst_w": 150.0,
-  "two_arm_burst_note": "ESTIMATE: a minute of hard two-armed pushing (rowing-like effort, 100-200 W); a fire plough is the hardest of the friction fires"
+  "two_arm_burst_note": "ESTIMATE: a minute of hard two-armed pushing (rowing-like effort, 100-200 W); a fire plough is the hardest of the friction fires",
+  "palm_squeeze_sustained_n": 80.0,
+  "palm_squeeze_note": "ESTIMATE: each palm pressing inward on a thin rod, kept up for a minute of rubbing (two-hand squeeze well below grip maxima of 300-500 N)"
  },
  "kiln": {
   "flue_share": 0.6,
@@ -199,8 +205,16 @@
    "willow": 420,
    "oak": 750,
    "ash": 670,
-   "hazel": 600
+   "hazel": 600,
+   "stalk": 300
   },
-  "wood_density_note": "dry kg/m3, rounded from specific gravities in the Wood Handbook (FPL-GTR-282, 2021, table 5-3a); pine here is a soft pine"
+  "wood_density_note": "dry kg/m3, rounded from specific gravities in the Wood Handbook (FPL-GTR-282, 2021, table 5-3a); pine here is a soft pine",
+  "socket_flux_min_w_m2": 20000.0,
+  "socket_flux_note": "ESTIMATE from one measurement: Duncan, The Physics of Fire by Friction (U. Dayton, 2021) measured a bow drill at ~21 W on a 0.5 in (12.7 mm) radius spindle, ember in 23-24 s, i.e. ~41 kW/m2 of socket floor; half of that still makes an ember in about a minute",
+  "hand_run_min_m": 0.25,
+  "hand_run_note": "ESTIMATE: the palms need a run of several passes before they jump back to the top; hand drill spindles are 16-24 in (41-61 cm) long (Wilderness College, 'Hand Drill Fire'), less a hand's width and the board's clearance",
+  "socket_rim_to_edge_max_m": 0.005,
+  "socket_edge_note": "the socket's rim sits about 1/8 in (3 mm) from the board's edge so the notch reaches almost to its centre; the notch is 1/8-1/6 of the circle, 45-60 deg (Wilderness College, 'Hand Drill Fire')",
+  "stalk_note": "ESTIMATE: dry pithy flower stalks (mullein, cattail, elder shoots) are very light; the easiest hand drill spindle woods average specific gravity 0.42, poison hemlock 0.14 (primitiveways.com, 'A Friction Fire Inquiry: Hand Drill')"
  }
 }

@@ -21,9 +21,16 @@
 #   track     a fire plough: the shaft's tip stays in its groove (sideways within the groove, on its floor, inside its ends)
 #   momentum  a pump drill: at the bottom of the stroke the turning parts (sum of 1/2 I w^2, I from the built meshes)
 #             carry 1.5 x the energy that winds the bar back up (bar weight x stroke + cord drag x turns)
+#   palm      a hand drill: the spindle's rim moves with each palm as they rub it (no slip, both ways): |r theta - s| <= 2 mm,
+#             from the spindle's measured angle; the palms stay within their run on the stalk (top to a hand's width
+#             above the board)
+#   socket    a hand drill: the spindle's foot stays in its socket (sideways within the socket's clearance, on its floor)
+# A hand drill's clip is written from its 'palms' block (passes, pass_s, slide_m, reset_s): the palms rub back and forth
+# while they slide down the stalk, then jump back to the top while it stands still. Two palm nodes (palm_left,
+# palm_right: hand targets for the people who use it) are added and animated with them.
 # Hand machines also write a morph on a 'wind' part (the pump drill's wound cord): weight 1 = unwound, sunk into the
 # spindle, following the turns left on it.
-# RIG_MUTATE (tests only): gear_sense | crank_phase | range | cord_slip | flywheel_still | off_groove  -- break one
+# RIG_MUTATE (tests only): gear_sense | crank_phase | range | cord_slip | flywheel_still | off_groove | tip_wander  -- break one
 # coupling on purpose; the gates must catch it.
 import bpy, sys, os, json, math
 import numpy as np
@@ -112,6 +119,7 @@ def rope_r(m): return MV[m]['rope']['r']
 def rope_sense_of(m):
   r = MV[m]['rope']; return RM.rope_sense(tuple(MV[m]['axis_gltf']), tuple(MV[m]['pivot_gltf']), tuple(r['leave_at']), tuple(r['toward_at']))
 for m in order:
+  if MV[m].get('palms'): report['couplings'].append({'part': m, 'from': 'palms', 'kind': 'palm', 'r': MV[m]['palms']['r']})
   cp = MV[m].get('couple')
   if not cp: continue
   d = cp['to']; dm = MV[d]; mm = MV[m]
@@ -174,6 +182,8 @@ def resolve(qd):
   """driver values (deg for rotates, m for slides) -> every mover's value"""
   q = dict(qd)
   for m in order:
+    if MV[m].get('palms'):   # a hand drill: the palms roll the spindle, its rim moving with them (q['palms_s']: m)
+      q[m] = math.degrees(q.get('palms_s', 0.0) / MV[m]['palms']['r']); continue
     cp = MV[m].get('couple')
     if not cp: q.setdefault(m, 0.0); continue
     d = cp['to']; dm = MV[d]; th = math.radians(q.get(d, 0.0))
@@ -203,6 +213,19 @@ def twist_drop(m, th):
   d = V(lk['a']['pos_gltf']) - b; du = d.dot(u); L = twist_len(m, th)
   return -du + math.sqrt(max(0.0, du * du - d.length_squared + L * L))
 
+def palm_point(m, h):
+  """a hand drill's palm height on its axis: h 0 = the top of the run, 1 = its foot"""
+  pa = MV[m]['palms']; return V(pa['top']) + (V(pa['low']) - V(pa['top'])) * h
+def palm_frame(m):
+  """(axis, left, toward): the spindle's axis, the user's left (palm_left's side of the stalk), and from the user
+  toward the stalk (horizontal)"""
+  pa = MV[m]['palms']; u = V(MV[m]['axis_gltf']).normalized(); f = V(pa['top']) - V(pa['face']); f = (f - u * f.dot(u)).normalized()
+  return u, u.cross(f).normalized(), f
+def palm_world(m, side, q):
+  """where a palm's centre is (glTF world) for the drivers q: on the stalk's side, slid along its tangent with the rim"""
+  u, left, _ = palm_frame(m); e = left if side == 'left' else -left; r = MV[m]['palms']['r']
+  return palm_point(m, q.get('palms_h', 0.0)) + e * r + u.cross(e) * q.get('palms_s', 0.0)
+
 def motions(q):
   """glTF world motion of every mover (rest world -> posed world), parents first"""
   Mw = {}
@@ -210,6 +233,9 @@ def motions(q):
     mm = MV[m]
     if mm['motion'] == 'rotate':
       p = V(mm['pivot_gltf']); own = Matrix.Translation(p) @ Matrix.Rotation(math.radians(q.get(m, 0.0)), 4, V(mm['axis_gltf']).normalized()) @ Matrix.Translation(-p)
+      if MUT == 'tip_wander' and mm.get('palms'):   # the hands drift toward the body as they slide down: the stalk leans about the palms and its foot skates
+        ph = palm_point(m, q.get('palms_h', 0.0)); side = palm_frame(m)[1]
+        own = Matrix.Translation(ph) @ Matrix.Rotation(math.radians(6.0 * max(0.0, min(1.0, q.get('palms_h', 0.0)))), 4, side) @ Matrix.Translation(-ph) @ own
     else:
       cp = mm.get('couple') or {}
       off = V(mm['axis_gltf']).normalized() * q.get(m, 0.0) if cp.get('kind') in ('lever', 'slider_crank') else along(m, q.get(m, 0.0))
@@ -245,7 +271,11 @@ def clip_keys(c):
     src = next(x for x in fs['clips'] if x['name'] == c['reverse_of']); k, dur, ease = clip_keys(src)
     return {m: [[dur - t, v] for t, v in reversed(kk)] for m, kk in k.items()}, dur, src.get('ease', False)
   keys = {}
-  for m, kk in c['keys'].items():
+  if c.get('palms'):   # a hand drill: passes of the palms back and forth while they run down the stalk, then back up
+    pc = c['palms']; n = int(pc['passes']); ps = float(pc['pass_s']); S = float(pc['slide_m']); T = n * ps
+    keys['palms_s'] = [[k * ps, S if k % 2 else 0.0] for k in range(n + 1)] + [[T + float(pc['reset_s']), 0.0]]
+    keys['palms_h'] = [[0.0, 0.0], [T, 1.0], [T + float(pc['reset_s']), 0.0]]
+  for m, kk in c.get('keys', {}).items():
     out = []
     for t, v in kk:
       if isinstance(v, str) and v.startswith('rope:'): v = math.degrees(float(v[5:]) / (rope_sense_of(m) * rope_r(m)))   # metres paid out -> drum degrees
@@ -369,8 +399,10 @@ def check_clip(c, keys, dur, ease):
   jams = []; rodmax = {}; qrange = {}; hand = {}; prev_a = {}; unw = {}
   for t in steps:
     q = resolve(drivers_at(keys, ease, t)); Mw = motions(q)
-    hand_step(Mw, hand, prev_a, unw)
-    for m, v in q.items(): lo_, hi_ = qrange.get(m, (v, v)); qrange[m] = (min(lo_, v), max(hi_, v))
+    hand_step(Mw, hand, prev_a, unw, q)
+    for m, v in q.items():
+      if m not in MV: continue   # the palms' drivers are not parts
+      lo_, hi_ = qrange.get(m, (v, v)); qrange[m] = (min(lo_, v), max(hi_, v))
     for l in LK:
       if LK[l]['kind'] == 'rigid':
         _, _, L0, L = link_world(l, Mw); rodmax[l] = max(rodmax.get(l, 0.0), abs(L - L0))
@@ -394,7 +426,7 @@ def turned_now(m, Mw):
   mm = MV[m]; a = V(mm['axis_gltf']).normalized(); e = a.cross(V3((1, 0, 0)))
   e = (e if e.length > 0.1 else a.cross(V3((0, 1, 0)))).normalized(); d = Mw[m].to_3x3() @ e
   return math.atan2(e.cross(d).dot(a), e.dot(d))
-def hand_step(Mw, hand, prev_a, unw):
+def hand_step(Mw, hand, prev_a, unw, q=None):
   """cord / twist / track: measured from the posed parts at one step (worst case kept in hand)"""
   def ang(m):   # unwrapped through the clip's steps
     a_ = turned_now(m, Mw)
@@ -410,6 +442,15 @@ def hand_step(Mw, hand, prev_a, unw):
       th = ang(cp['to']); L = twist_len(m, th)
       for l in cp['links']:
         _, _, _, Ln = link_world(l, Mw); hand['twist_off_m'] = max(hand.get('twist_off_m', 0.0), abs(Ln - L))
+    if mm.get('palms') and q is not None:
+      pa = mm['palms']; hand['palm_slip_m'] = max(hand.get('palm_slip_m', 0.0), abs(pa['r'] * ang(m) - q.get('palms_s', 0.0)))
+      h = q.get('palms_h', 0.0); hand['palm_out_m'] = max(hand.get('palm_out_m', 0.0), max(-h, h - 1.0) * (V(pa['top']) - V(pa['low'])).length)
+      hand['palm_run_m'] = (V(pa['top']) - V(pa['low'])).length
+    if mm.get('socket'):
+      sk = mm['socket']; u = (Mw[m].to_3x3() @ V(mm['axis_gltf'])).normalized(); u0 = V(mm['axis_gltf']).normalized()
+      d = Mw[m] @ V(mm['tip']) - V(sk['c']); al = d.dot(u0); side = (d - u0 * al).length
+      hand['socket_side_m'] = max(hand.get('socket_side_m', 0.0), side - (sk['r'] - mm['tip_r']))
+      hand['socket_floor_m'] = max(hand.get('socket_floor_m', 0.0), abs(al))
     if mm.get('groove'):
       g = mm['groove']; a_, b_ = V(g['a']), V(g['b']); Lg = (b_ - a_).length; u = (b_ - a_).normalized(); up = V3((0, 1, 0))
       d = Mw[m] @ V(mm['tip']) - a_; s_ = d.dot(u); h = d.dot(up); side = (d - u * s_ - up * h).length; r = mm['tip_r']
@@ -472,6 +513,13 @@ for c in fs['clips']:
     gate('track', hand['track_side_m'] <= 0.001 and hand['track_floor_m'] <= 0.002 and hand['track_end_m'] <= 0.001,
          '%s: the tip leaves its groove (%.1f mm sideways, %.1f mm off the floor, %.1f mm past an end)'
          % (c['name'], 1000 * max(0, hand['track_side_m']), 1000 * hand['track_floor_m'], 1000 * max(0, hand['track_end_m'])))
+  if 'palm_slip_m' in hand:
+    gate('palm', hand['palm_slip_m'] <= 0.002 and hand['palm_out_m'] <= 0.001,
+         '%s: the palms slip %.1f mm on the stalk or run %.1f mm past their run' % (c['name'], hand['palm_slip_m'] * 1000, hand['palm_out_m'] * 1000))
+  if 'socket_side_m' in hand:
+    gate('socket', hand['socket_side_m'] <= 0.001 and hand['socket_floor_m'] <= 0.002,
+         '%s: the spindle\'s foot leaves its socket (%.1f mm sideways past its clearance, %.1f mm off the floor)'
+         % (c['name'], 1000 * max(0, hand['socket_side_m']), 1000 * hand['socket_floor_m']))
   momentum_check(c, keys, ease, dur, rc)
   if window < dur - 1e-6: rc['note'] = 'checked the first %.1f s of %.1f s (step budget)' % (window, dur)
   if window < dur - 1e-6:
@@ -552,13 +600,22 @@ def morph_wind(m):
   cp = MV[mm['wind']['of']]['couple']; return cp['to'], cp['wound_rad']
 WIND = {m: morph_wind(m) for m in MV if MV[m].get('wind')}
 
+# hand targets: a node for each palm of a hand drill (no mesh), animated with the palms, for the people who use it
+PALMN = {}
+for m in MV:
+  if not MV[m].get('palms'): continue
+  for side in ('left', 'right'):
+    p_ = W0[root_i].inverted() @ palm_world(m, side, {}); j['nodes'].append({'name': 'palm_' + side, 'translation': list(p_),
+        'extras': {'tw': json.dumps({'palm': side, 'of': m, 'note': 'centre of the %s palm on the stalk: a hand target' % side})}})
+    PALMN[len(j['nodes']) - 1] = (m, side); root.setdefault('children', []).append(len(j['nodes']) - 1)
+
 def local_of(i, Wt):
   """node local matrix from posed worlds (Wt: node -> world now)"""
   p = parent.get(i); Wp = Wt.get(p, W0.get(p, Matrix())) if p is not None else Matrix(); return Wp.inverted() @ Wt[i]
 for c, keys, dur, ease in ANIMS:
   peak = 0.0; n = max(2, int(dur * 200)); prevq = resolve(drivers_at(keys, ease, 0.0))
   for k in range(1, n + 1):
-    q = resolve(drivers_at(keys, ease, dur * k / n)); peak = max(peak, max((abs(q[m] - prevq.get(m, 0)) * n / dur for m in q if MV[m]['motion'] == 'rotate'), default=0.0)); prevq = q
+    q = resolve(drivers_at(keys, ease, dur * k / n)); peak = max(peak, max((abs(q[m] - prevq.get(m, 0)) * n / dur for m in q if m in MV and MV[m]['motion'] == 'rotate'), default=0.0)); prevq = q
   fps = max(30.0, peak / 20.0); N = max(2, int(math.ceil(dur * fps))); times = [dur * k / N for k in range(N + 1)]
   rows = {}; wrows = {}
   for t in times:
@@ -575,6 +632,8 @@ for c, keys, dur, ease in ANIMS:
       th = q.get(LK[l]['b']['mover'], 0.0); h = th_max / 2; th = max(0.0, min(th_max, th))
       w = (th / h, 0.0) if th <= h else ((th_max - th) / h, (th - h) / h)
       for i in lnodes[l]: wrows.setdefault(i, []).append(w)
+    for i, (m, side) in PALMN.items():
+      r_ = rows.setdefault(i, ([], [], [])); r_[0].append(tuple(W0[root_i].inverted() @ palm_world(m, side, q))); r_[1].append((0.0, 0.0, 0.0, 1.0)); r_[2].append((1.0, 1.0, 1.0))
     for m, (sp, T) in WIND.items():   # turns left on the spindle: wound at 0 and 2T, straight at T
       th = math.radians(q.get(sp, 0.0)); w = max(0.0, min(1.0, 1.0 - abs(T - th) / T))
       for i in mnodes[m]: wrows.setdefault(i, []).append((w,))

@@ -4,7 +4,7 @@
 glb as named clips (`works/rig.json`). These tests build every machine and check that motion on CPU.
 
     python3 -m unittest tools/pipes/works/tests/test_rig_math.py -v          # seconds, no Blender
-    python3 -m unittest tools/pipes/works/tests/test_rig.py -v               # builds all 12 machines (bpy)
+    python3 -m unittest tools/pipes/works/tests/test_rig.py -v               # builds all 13 machines (bpy)
     TEST_MACHINES=era4_water_mill,era6_steam_engine python3 -m unittest tools/pipes/works/tests/test_rig.py -v
 
 Environment: `BPY_PYTHON` (a python with `bpy`, default this one) or `BLENDER=/path/to/blender`; `TEST_OUT` keeps the
@@ -26,6 +26,8 @@ rig.py's gates, every step of every clip (the fastest point moves at most 2 cm b
 | cord | bow drill: the spindle's rim does not move with the bow (> 2 mm of thong slip) |
 | twist | pump drill: a cord's free length is not its rest length + r x the turns unwound (> 2 mm) |
 | track | fire plough: the shaft's tip leaves its groove (sideways, off the floor, past an end) |
+| palm | hand drill: the spindle's rim does not move with the palms (> 2 mm slip), or the palms leave their run (> 1 mm) |
+| socket | hand drill: the spindle's foot leaves its socket (> 1 mm sideways past its clearance, > 2 mm off the floor) |
 | momentum | pump drill: at the bottom of the stroke the turning parts (1/2 I w^2, I from the built meshes) carry less than 1.5 x the energy that winds the bar back up |
 
 Then the written clips are read back in plain Python (`test_rig.py`, no rig.py code) and checked against the laws:
@@ -36,12 +38,17 @@ every clip starting at rest, every loop closing, every part moving in some clip.
 spindle turns r x its angle = the bow's travel, over 2 turns a stroke, with the thong tied to the bow tip; the pump drill's
 cords keep rest length + r x turns unwound with their ends on the bar and spindle, the bar lowest when they hang straight
 and back up after the flywheel winds them the other way, the wound-cord morph full at the ends and gone at the bottom,
-the flywheel carrying most of the energy; the fire plough's tip stays sideways in its groove, on its floor, inside its ends.
+the flywheel carrying most of the energy; the fire plough's tip stays sideways in its groove, on its floor, inside its ends; the hand drill's two palm nodes stay on
+the stalk's surface at one height, slide opposite ways by r x the spindle's angle (both ways, over 2 turns a pass), work
+down the whole run without going back up, return to the top with the spindle where it began, and the spindle's foot
+stays in its socket on its floor. The hand drill's fit is PASS with enough heat at the socket and 25 cm of palm run, and
+the works check (`function.hand_drill`, no Blender) flags a 28 cm spindle as too short for two hands.
 
 Broken on purpose (`RIG_MUTATE`): the water mill's lantern turned the wrong way must jam; the steam engine's crank half a
 turn out must break the rod; the pump's and bellows' travel tripled must leave their range; the bow drill's thong
 slipping on the spindle must fail cord; the pump drill's flywheel loose and still must fail momentum; the fire plough
-driven 10 degrees off its groove must fail track.
+driven 10 degrees off its groove must fail track; the hand drill's foot tilted out of its socket (`tip_wander`)
+must fail socket.
 
 ## Clips per machine
 
@@ -60,3 +67,4 @@ driven 10 degrees off its groove must fail track.
 | bow drill (era I) | drill (bow saws the thong's length, spindle at ~670 rpm both ways) |
 | pump drill (era I) | drill (spindle 3 turns down and back, bar on its cords, flywheel, wound-cord morph) |
 | fire plough (era I) | plough (shaft tip up the groove and back, ~3 strokes a second) |
+| hand drill (era I) | drill (12 palm passes down the spindle, ~2.9 turns each way per pass, ~820 rpm; `palm_left`/`palm_right` hand targets; palms back to the top) |
