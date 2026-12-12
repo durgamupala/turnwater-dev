@@ -52,10 +52,12 @@ def numbers(cls, room, item_id, recipe):
   for k in ('soot', 'lichen', 'grey'): p[k] = 0.0   # off unless the item's life says so
   modern = room in MODERN_ROOMS
   if not modern and FIRE.search(item_id + ' ' + recipe) and cls in ('clay', 'stone', 'metal'): p['soot'] = 1.0 if cls == 'clay' else 0.5
+  elif not modern and cls in ('wood', 'stone', 'clay', 'leather', 'fabric'):   # floor dirt: earth floors splash and scuff the bottom 10-15 cm
+    p['soot'] = 0.55; p['soot_col'] = (0.12, 0.09, 0.065); p['soot_h'] = 0.14
   if item_id in OUTDOOR:
     if cls == 'wood': p['grey'] = W.PRESETS['wood'].get('grey', 0.45)
     if cls == 'stone': p['lichen'] = 0.35
-  s = (0.6 if modern else 1.0) * float(os.environ.get('WEATHER_SCALE', '1'))
+  s = (0.7 if modern else 1.6) * float(os.environ.get('WEATHER_SCALE', '1'))
   for k in ('grime', 'edge', 'var', 'hue', 'soot', 'lichen', 'grey'): p[k] = p[k] * s
   return p
 
@@ -134,6 +136,7 @@ def weather_item(sc, root, item_id, recipe, room, px_per_m=1100, samples=None):
         outc = W._graph(nt, colour, p, box)
         for n in nt.nodes:   # every part in one space (the item root) so blotches and soot run across joints
           if n.name not in before and n.type == 'TEX_COORD' and root is not None: n.object = root
+          if n.name not in before and n.type == 'AMBIENT_OCCLUSION': n.only_local = False   # grime where parts meet (board on post, seat on rail), not only inside one part
         out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
         old = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].is_linked else None
         em = W._np(nt, 'ShaderNodeEmission'); nt.links.new(outc, em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
