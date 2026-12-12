@@ -556,6 +556,7 @@
      "kind": "food",
      "name": "acorns",
      "uses": [
+      "eat",
       "leach",
       "roast",
       "grind",
@@ -711,12 +712,14 @@
     },
     {
      "id": "birch_sap",
-     "kind": "food",
+     "kind": "drink",
      "name": "birch sap",
      "uses": [
+      "tap",
+      "open",
       "drink",
-      "boil",
       "pour",
+      "boil",
       "store"
      ],
      "from": "tap"
@@ -4408,7 +4411,7 @@
    },
    "body": {
     "legs": 4,
-    "tail": true,
+    "tail": "stub",
     "gaits": [
      "walk",
      "gallop"
@@ -4532,7 +4535,7 @@
    },
    "body": {
     "legs": 4,
-    "tail": true,
+    "tail": "stub",
     "gaits": [
      "walk",
      "trot",
@@ -4588,6 +4591,7 @@
      "kind": "food",
      "name": "bear fat",
      "uses": [
+      "eat",
       "cook",
       "burn",
       "waterproof",

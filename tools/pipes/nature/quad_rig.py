@@ -104,6 +104,8 @@ if face != 'auto': flip = face == '+y'
 # a clearly higher end is the head (raised head and neck): a horse's head and neck are thinner than 35% of its
 # barrel, so the 'thin run' was the neck and the hanging tail hair read as body (horse grazed with its rump, 11 Dec)
 elif abs(tf_ - tb_) > 0.15 * max(tf_, tb_): flip = tb_ > tf_
+# stub tails (bear, hare: 12 Dec p51 bear was rigged back to front): no tail to find, the long thin end is the MUZZLE
+elif B.get('tail') == 'stub' and abs(rf - rb) >= 3: flip = rb > rf
 elif abs(rf - rb) >= 3: flip = rf > rb          # tail at -Y: turn round
 else: flip = tb_ > tf_                          # higher end at +Y: turn round
 notes['facing'] = {'thin_run_front': rf, 'thin_run_back': rb, 'top_front': round(tf_, 3), 'top_back': round(tb_, 3)}
@@ -115,7 +117,7 @@ P = V(); tf(Matrix.Translation((0, 0, -float(P[:, 2].min())))); P = V(); mn, mx 
 H = float(mx[2]); TOT = float(mx[1] - mn[1])
 # tail: from the back end, bins thinner than 35% of the biggest section
 it = NB
-if B.get('tail', True):
+if B.get('tail', True) is True:   # 'stub': too short to be its own bones
   while it > NB // 2 and sz[it - 1] < 0.35 * sz.max(): it -= 1
 if os.environ.get('QR_DEBUG5'): print('QRD5', [(i, round(R[i]['y'], 2), round(R[i]['z0'], 2), round(R[i]['z1'], 2), round(R[i]['zt'], 2), round(R[i]['x1'] - R[i]['x0'], 2), round(float(sz[i] / sz.max()), 2)) for i in range(NB - 9, NB)])
 yH, yT = R[0]['y'] - (R[1]['y'] - R[0]['y']) / 2, R[it - 1]['y'] + (R[1]['y'] - R[0]['y']) / 2   # snout tip, rump end

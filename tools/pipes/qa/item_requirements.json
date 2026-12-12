@@ -26,7 +26,21 @@
    "crack",
    "spread",
    "unwrap",
-   "open"
+   "open",
+   "roast",
+   "boil",
+   "bake",
+   "fry",
+   "grill",
+   "grind",
+   "mash",
+   "press",
+   "salt",
+   "dry",
+   "smoke",
+   "leach",
+   "soak",
+   "pluck"
   ],
   "tool": [
    "hold"
