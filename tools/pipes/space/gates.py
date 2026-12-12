@@ -67,7 +67,10 @@ def run(D, name):
   lo_, hi_ = (0.25, 1.0) if (p.get('ice') or p.get('eroded')) else (0.45, 1.15)   # wind and dust soften craters on worlds with air   # ice: relaxed craters must come out shallower than fresh rock ones
   if not volc: g('depth', lo_ <= med <= hi_ and len(ratios) >= 8, round(med, 2), '%.2f..%.2f of fresh Pike depth (%d craters)' % (lo_, hi_, len(ratios)))
   nb = np.abs(np.diff(h, axis=1)); step = np.abs(h[:, 0] - h[:, -1])
-  g('seam', float(np.percentile(step, 99)) <= 3 * float(np.percentile(nb, 99)) + 1, round(float(np.percentile(step, 99)), 1), '<= 3 x neighbour step')
+  # p99 alone let a 3 km date-line cliff through on a cratered body (crater walls make the neighbour p99 huge): the
+  # TYPICAL step at the date line must also match a typical neighbour step (a cliff moves the median, craters don't)
+  ok_ = float(np.percentile(step, 99)) <= 3 * float(np.percentile(nb, 99)) + 1 and float(np.median(step)) <= 3 * float(np.median(nb)) + 1
+  g('seam', ok_, round(float(np.percentile(step, 99)), 1), '<= 3 x neighbour step (p99 and median; median %.1f vs %.1f)' % (float(np.median(step)), float(np.median(nb))))
   relief = float(h.max() - h.min()); pole = max(float(h[0].std()), float(h[-1].std()))
   g('poles', pole <= 0.02 * relief, round(pole, 1), '<= 2%% of relief %.0f m' % relief)
   lim = 0.012 if R > 800 else (0.18 if R > 120 else 1.2)   # rubble piles hold any shape (Eros 34 x 11 km: relief ~1.3 of its mean radius)

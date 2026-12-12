@@ -5,7 +5,7 @@ real pipeline's own output must pass. CPU only, no Blender (numpy, scipy, Pillow
 
 Clean cases are made by the pipeline itself at a small size (body_maps.py, giants.py at 1024; stars.py with no sky map),
 then each fault is planted in a copy: a map changed, a number in the stats changed, a file removed.
-Gates covered (one known gap is marked expectedFailure: the moon seam rule misses a 3 km date-line cliff on the small moon):
+Gates covered (the seam rule now also compares the median step, so the 3 km date-line cliff on the small moon goes red):
   gates.py        albedo maria sfd resurfaced paterae depth seam poles relief volcano caps
   giant_gates.py  bands zonal albedo spin roche seam poles
   star_gates.py   naked_eye slope flatten plane views
@@ -155,8 +155,7 @@ class MoonGates(Gate):
     for b in ('small_moon', 'ember_sister'):
       with self.subTest(body=b): self.red(self.heights(b, step), 'seam')
 
-  @unittest.expectedFailure
-  def test_seam_blind_spot_3km_cliff_small_moon(self):   # KNOWN GAP (reported, not changed): the p99 rule scales with the
+  def test_seam_blind_spot_3km_cliff_small_moon(self):   # was a known gap (fixed 12 Dec: median step too): the p99 rule scales with the
     # body's steepest crater walls, so a 3 km cliff along the whole date line of the small moon still passes
     def step(h): h = h.copy(); h[:, h.shape[1] // 2:] += 3000.0; return h
     self.red(self.heights('small_moon', step), 'seam')
@@ -331,3 +330,43 @@ class ScriptsParse(unittest.TestCase):
 
 if __name__ == '__main__':
   unittest.main()
+
+
+class CraftGateFaults(unittest.TestCase):
+  """craft_gates.py on synthetic built records (no Blender): a lander on stilts, a narrow rover, a fat station module"""
+  def _asm(self, half_span, cg_h, foot_parts=4):
+    parts = [{'id': 'body', 'mass_kg': 1000.0, 'bbox_rel': [[half_span - 1, half_span - 1, cg_h - 0.5], [half_span + 1, half_span + 1, cg_h + 0.5]]}]
+    for k in range(foot_parts):
+      a = 2 * math.pi * k / foot_parts; x, y = half_span + half_span * math.cos(a), half_span + half_span * math.sin(a)
+      parts.append({'id': 'pad%d' % k, 'mass_kg': 5.0, 'bbox_rel': [[x - 0.1, y - 0.1, 0.0], [x + 0.1, y + 0.1, 0.05]], 'samples_rel': [[x, y, 0.0]]})
+    return {'parts': parts}
+
+  def _run(self, typ, asm, extra=None):
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import craft_gates as CG
+    d = tempfile.mkdtemp(); sp = {'id': 't', 'fit': {'item_type': typ, 'assembly': {'parts': [], 'theory': {}}}}
+    if extra: sp['fit'].update(extra)
+    json.dump(sp, open(d + '/s.json', 'w')); json.dump(asm, open(d + '/a.json', 'w'))
+    return CG.run(d + '/s.json', d + '/a.json')
+
+  def test_lander_wide_footprint_passes(self):
+    self.assertEqual(self._run('spacecraft_lander', self._asm(3.0, 2.0))['verdict'], 'PASS')
+
+  def test_lander_on_stilts_fails_tip(self):   # same feet, centre of mass 6 m up: tips on a 27 deg slope
+    self.assertEqual(self._run('spacecraft_lander', self._asm(3.0, 6.0))['gates']['tip']['verdict'], 'FAIL')
+
+  def test_rover_narrow_track_fails_rollover(self):
+    self.assertEqual(self._run('vehicle_rover', self._asm(0.4, 0.9))['gates']['rollover']['verdict'], 'FAIL')
+
+  def test_station_module_wider_than_launcher_fails(self):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    S = json.load(open(os.path.join(here, 'specs', 'era8_orbital_station.json')))
+    for p in S['fit']['assembly']['parts']:
+      if p['id'].startswith('module') and p['shape'] == 'lathe': p['profile'] = [[x * 1.6, z] for x, z in p['profile']]
+    import tempfile; d = tempfile.mkdtemp(); sp = os.path.join(here, 'specs', '_t_station.json')
+    json.dump(S, open(sp, 'w')); json.dump({'parts': []}, open(d + '/a.json', 'w'))
+    try:
+      sys.path.insert(0, here); import craft_gates as CG
+      self.assertEqual(CG.run(sp, d + '/a.json')['gates']['fits']['verdict'], 'FAIL')
+      self.assertEqual(CG.run(os.path.join(here, 'specs', 'era8_orbital_station.json'), d + '/a.json')['gates']['fits']['verdict'], 'PASS')
+    finally: os.remove(sp)
