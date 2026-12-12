@@ -114,9 +114,30 @@ for m in leaves.data.materials:
   al = bs.inputs['Alpha']
   if al.is_linked: nt.links.new(al.links[0].from_socket, mx_.inputs['Fac'])
   nt.links.new(tr.outputs[0], mx_.inputs[1]); nt.links.new(em.outputs[0], mx_.inputs[2]); nt.links.new(mx_.outputs[0], out.inputs['Surface'])
+CROSS = float(os.environ.get('CARDS_CROSS', '0.45'))   # 0 = off; cluster depth/width ratio above which a crossed card is added
 tmp = '/tmp/cards_%s' % NAME; os.makedirs(tmp, exist_ok=True)
 
+CROWN_ON = os.environ.get('CARDS_CROWN_GATE', '1') == '1'; SIDE_RES = 160; SRC_SIDE = None
+def side_render(objs, k):
+  """alpha mask (SIDE_RES^2) of objs seen from side view k of 4; camera and render settings restored after"""
+  keep = (cam.matrix_world.copy(), cam.data.ortho_scale, cam.data.clip_end, sc.render.resolution_x, sc.cycles.samples, sc.render.filepath)
+  hid = {o: o.hide_render for o in sc.objects if o.type == 'MESH'}
+  for o in hid: o.hide_render = o not in objs
+  Hh = float(mx[2] - mn[2]); Wd = float(max(mx[0] - mn[0], mx[1] - mn[1])); cam.data.ortho_scale = max(Hh, Wd) * 1.05
+  sc.render.resolution_x = sc.render.resolution_y = SIDE_RES; sc.cycles.samples = 16
+  a_ = k * math.pi / 2 + 0.4; d_ = Vector((math.cos(a_), math.sin(a_), 0))
+  cam.matrix_world = Matrix.Translation(Vector((0, 0, Hh / 2)) + d_ * (Hh + Wd + 5)) @ d_.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+  cam.data.clip_end = 4 * (Hh + Wd) + 20
+  sc.render.filepath = tmp + '/side.png'; bpy.ops.render.render(write_still=True)
+  im = bpy.data.images.load(sc.render.filepath); px = np.array(im.pixels[:], np.float32).reshape(SIDE_RES, SIDE_RES, 4)[..., 3]; bpy.data.images.remove(im)
+  cam.matrix_world, cam.data.ortho_scale, cam.data.clip_end, _r, sc.cycles.samples, sc.render.filepath = keep
+  sc.render.resolution_x = sc.render.resolution_y = _r
+  for o, h in hid.items(): o.hide_render = h
+  return np.clip(px, 0, 1)   # fractional cover: sub-pixel needles at game distance still darken the pixel
+def side_alpha(objs): return [float(side_render(objs, k).mean()) for k in range(4)]
+
 def cards(parts, tag):
+  global SRC_SIDE
   quads = []
   for o in parts: o.hide_render = True
   for n, o in enumerate(parts):
@@ -128,20 +149,29 @@ def cards(parts, tag):
     if S[2] / (S[1] + 1e-6) > 0.5: nrm = 0.6 * out + 0.4 * np.sign(nrm @ out + 1e-6) * nrm; nrm[2] *= 0.5
     if nrm @ out < 0: nrm = -nrm
     nrm = nrm / np.linalg.norm(nrm)
-    up = np.array([0, 0, 1.0]); ax_u = np.cross(up, nrm); ax_u = ax_u / (np.linalg.norm(ax_u) + 1e-9) if np.linalg.norm(ax_u) > 1e-3 else np.array([1.0, 0, 0])
-    ax_v = np.cross(nrm, ax_u)
-    pu, pv = (P - c) @ ax_u, (P - c) @ ax_v
-    cu, cv = (pu.max() + pu.min()) / 2, (pv.max() + pv.min()) / 2
-    half = max(pu.max() - pu.min(), pv.max() - pv.min()) / 2 * 1.04
-    ctr = c + cu * ax_u + cv * ax_v
-    o.hide_render = False
-    cam.data.ortho_scale = 2 * half
-    R = Matrix(((ax_u[0], ax_v[0], nrm[0]), (ax_u[1], ax_v[1], nrm[1]), (ax_u[2], ax_v[2], nrm[2])))
-    cam.matrix_world = Matrix.Translation(Vector(ctr) + Vector(nrm) * (half * 4 + 1)) @ R.to_4x4()
-    cam.data.clip_end = half * 10 + 10
-    sc.render.filepath = '%s/%s_%03d.png' % (tmp, tag, n); bpy.ops.render.render(write_still=True)
-    o.hide_render = True
-    quads.append((ctr, ax_u, ax_v, nrm, half, sc.render.filepath))
+    views = [nrm]
+    # deep clusters (conifer whorls, round crowns) get a crossed second card at 90 deg about the vertical: one flat
+    # card is a sliver edge-on and the crown read sparse from most yaw angles (scots pine / fir, 12 Dec)
+    if CROSS and S[2] / (S[1] + 1e-6) > CROSS:
+      n2 = np.array([-nrm[1], nrm[0], nrm[2]]); views.append(n2 / (np.linalg.norm(n2) + 1e-9))
+    for vi, nrm in enumerate(views):
+      up = np.array([0, 0, 1.0]); ax_u = np.cross(up, nrm); ax_u = ax_u / (np.linalg.norm(ax_u) + 1e-9) if np.linalg.norm(ax_u) > 1e-3 else np.array([1.0, 0, 0])
+      ax_v = np.cross(nrm, ax_u)
+      pu, pv = (P - c) @ ax_u, (P - c) @ ax_v
+      cu, cv = (pu.max() + pu.min()) / 2, (pv.max() + pv.min()) / 2
+      half = max(pu.max() - pu.min(), pv.max() - pv.min()) / 2 * 1.04
+      ctr = c + cu * ax_u + cv * ax_v
+      o.hide_render = False
+      cam.data.ortho_scale = 2 * half
+      R = Matrix(((ax_u[0], ax_v[0], nrm[0]), (ax_u[1], ax_v[1], nrm[1]), (ax_u[2], ax_v[2], nrm[2])))
+      cam.matrix_world = Matrix.Translation(Vector(ctr) + Vector(nrm) * (half * 4 + 1)) @ R.to_4x4()
+      cam.data.clip_end = half * 10 + 10
+      sc.render.filepath = '%s/%s_%03d%s.png' % (tmp, tag, n, 'x' if vi else ''); bpy.ops.render.render(write_still=True)
+      o.hide_render = True
+      quads.append((ctr, ax_u, ax_v, nrm, half, sc.render.filepath))
+    if CROWN_ON and tag == 'a':
+      if SRC_SIDE is None: SRC_SIDE = np.ones((4, SIDE_RES, SIDE_RES), np.float32)   # transmittance, multiplied per cluster
+      for k in range(4): SRC_SIDE[k] *= 1 - side_render([o], k)
   return quads
 
 # ---- bark: keep the big wood, drop the twigs (12 Dec, jacaranda). One global collapse ratio cannot shrink thousands of
@@ -222,6 +252,7 @@ bs.inputs['Roughness'].default_value = 0.8
 try: mat.blend_method = 'CLIP'
 except Exception: pass
 
+NORM_BAD = [0]   # gate: card loop normals facing against their face (render black in Cycles and in game)
 def card_obj(qs, base, nm):
   me = bpy.data.meshes.new(nm); b = bmesh.new(); uv = b.loops.layers.uv.new('UVMap')
   for i, (ctr, au, av, nrm, half, _) in enumerate(qs):
@@ -232,9 +263,17 @@ def card_obj(qs, base, nm):
     for l, (cx, cy) in zip(f.loops, corners): l[uv].uv = (x0 + (cx + 1) / 2 / g, y0 + (cy + 1) / 2 / g)
   b.to_mesh(me); b.free(); me.materials.append(mat)
   o = bpy.data.objects.new(nm, me); sc.collection.objects.link(o)
-  # card normals bent outward from the crown centre: crowns shade as a volume, not as flat planes
-  cc = Vector((0, 0, float(np.mean([q[0][2] for q in qs]))))
-  me.normals_split_custom_set_from_vertices([((v.co - cc).normalized() * 0.7 + Vector((0, 0, 0.3))).normalized() for v in me.vertices]) if hasattr(me, 'normals_split_custom_set_from_vertices') else None
+  # card normals: the card's own face normal, bent 40% toward the crown's outward direction ON THE FACE'S SIDE.
+  # Pure outward vertex normals pointed against half the cards' faces and rendered them black (pine/fir clumps,
+  # 12 Dec); crowns still shade a little as a volume
+  cc = Vector((0, 0, float(np.mean([q[0][2] for q in qs])))); ln = []
+  for p in me.polygons:
+    f = p.normal.copy()
+    for li in p.loop_indices:
+      b = ((me.vertices[me.loops[li].vertex_index].co - cc).normalized() * 0.7 + Vector((0, 0, 0.3))).normalized()
+      ln.append((f + 0.4 * b * (1 if f.dot(b) >= 0 else -1)).normalized())
+  me.normals_split_custom_set(ln)
+  NORM_BAD[0] += sum(1 for n, p in ((n, p) for p in me.polygons for n in [ln[i] for i in p.loop_indices]) if n.dot(p.normal) <= 0)
   return o
 
 b0 = decimated_bark(TRIS * 0.7 / max(1, nb), NAME + '_bark0'); b1 = decimated_bark(TRIS * 0.15 / max(1, nb), NAME + '_bark1')
@@ -251,6 +290,16 @@ for o_, k_ in ((b0, 'LOD0'), (b1, 'LOD1')):
 TRUNK['verdict'] = 'PASS' if r_src == 0 or min(TRUNK['LOD0'], TRUNK['LOD1']) >= 0.6 * r_src else 'FAIL'
 print('CARDS_TRUNK', json.dumps(TRUNK), flush=True)
 c0 = card_obj(q0, 0, NAME + '_cards0'); c1 = card_obj(q1, len(q0), NAME + '_cards1')
+# crown gate: from 4 side views the LOD0 cards must cover about what the scanned leaves cover. A sparse card
+# crown (needles as slivers) or a solid blob both read wrong at game distance (12 Dec). The scanned side is the union
+# of per-cluster renders made inside cards() (one 6 M-face pine crown in one render ran out of memory)
+if CROWN_ON:
+  cc_ = side_alpha([c0]); cs = (1 - SRC_SIDE).reshape(4, -1).mean(1) if SRC_SIDE is not None else np.zeros(4)
+  cs = [float(x) for x in cs]; ratio_ = sum(cc_) / max(1e-6, sum(cs))
+  CROWN = {'src': [round(x, 3) for x in cs], 'cards': [round(x, 3) for x in cc_], 'ratio': round(ratio_, 3)}
+  CROWN['verdict'] = 'PASS' if 0.7 <= ratio_ <= 1.6 else 'FAIL'
+else: CROWN = {'verdict': 'SKIP'}
+print('CARDS_CROWN', json.dumps(CROWN), flush=True)
 def join(objs, nm):
   for o in sc.objects: o.select_set(o in objs)
   bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = nm; return o
@@ -264,7 +313,8 @@ bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 dims = [round(float(x), 2) for x in (mx - mn)]
 if n0 > TRIS * 2: print('BUDGET_FAIL', NAME, n0, 'want', TRIS)
-print('CARDS', json.dumps({'id': NAME, 'leaf_faces': nl, 'bark_tris': nb, 'lod_tris': [n0, n1], 'cards': [len(q0), len(q1)], 'atlas_cover': round(cover, 3), 'trunk': TRUNK, 'albedo': ALB}))
+print('CARDS', json.dumps({'id': NAME, 'leaf_faces': nl, 'bark_tris': nb, 'lod_tris': [n0, n1], 'cards': [len(q0), len(q1)], 'atlas_cover': round(cover, 3), 'trunk': TRUNK, 'albedo': ALB, 'crown': CROWN, 'normals_against_face': NORM_BAD[0]}))
 print('PREP', NAME, 'variants', 1, 'sizes', [dims])
-json.dump({'trunk': TRUNK, 'albedo': ALB}, open(OUT + '.gate.json', 'w'))   # nature/plant.py turns FAILs into build issues
-if TRUNK['verdict'] == 'FAIL' or ALB['verdict'] == 'FAIL': print('CARDS_GATE FAIL', NAME, TRUNK, ALB)
+json.dump({'trunk': TRUNK, 'albedo': ALB, 'crown': CROWN, 'normals_against_face': NORM_BAD[0]}, open(OUT + '.gate.json', 'w'))   # nature/plant.py turns FAILs into build issues
+if NORM_BAD[0]: print('CARDS_GATE FAIL', NAME, 'card normals against face', NORM_BAD[0])
+if 'FAIL' in (TRUNK['verdict'], ALB['verdict'], CROWN['verdict']): print('CARDS_GATE FAIL', NAME, TRUNK, ALB, CROWN)

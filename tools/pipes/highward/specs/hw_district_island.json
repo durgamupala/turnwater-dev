@@ -13,8 +13,8 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "tall concrete tower against sky | industrial chimney | concrete silo tower",
-  "control_query": "wooden ladder",
+  "query": "tall concrete tower against sky | industrial chimney | concrete silo tower | oi:Tower | oi:Skyscraper",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
   "hang": true,
@@ -119,7 +119,13 @@
    "barrier": "walk",
    "openings": 0,
    "edges": "all"
-  }
+  },
+  "keel_bands": [
+   1.0,
+   1.0,
+   1.0,
+   0.78
+  ]
  },
  "engine": {
   "need": "structure",

@@ -18,8 +18,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "vintage lorry parked",
-  "control_query": "truck",
+  "query": "vintage lorry parked | oi:Truck",
+  "control_query": "truck | oi:Truck",
   "control_scan": "wooden_ladder",
   "backplate": "urban_street_01",
   "side_on": 25,

@@ -774,7 +774,7 @@ def skydock():
   a bench and a departures screen. Door widths, canopy headroom and the edge gap are checked in physics.py."""
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ye = -Wp / 2   # dock edge on -y
   stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.17, 0.165, 0.15), contrast=0.9, rough=0.75)   # weathered concrete plinth: 0.28 read chalk-white in sun and lit the ground band under it (paste contact -8%, hw9b)
-  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.3, 0.29, 0.27), contrast=0.8, rough=0.55)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.19, 0.18, 0.165), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c)
   tact = _mat('hw_tactile', None, 'anti_slip_concrete', 1.0, target=(0.45, 0.33, 0.05), contrast=0.7, rough=0.7)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   paint = _mat('hw_dock_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.05, 0.05, 0.055))), contrast=0.15, rough=0.4, smooth=True)
@@ -1040,64 +1040,106 @@ def districtisland():
   soil = _mat('hw_soil', None, 'brown_mud_02', 1.0, target=(0.07, 0.055, 0.04), contrast=0.8, rough=0.9)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
   gl = glass_mat(); N = 48
-  # keel (12 Dec owner look: "a plain shiny silo"): a dark structural backing shell, then the skin as separate clad
-  # panels, one per cell bay (32 round x 20 m high on the drum, following the tip's curve below), three panel batches
-  # of slightly different tone with open joints between them, as real large clad structures (gas holders, airship
-  # hulls, stadium roofs) read; 32 frame ribs over the joints, ring girders every 60 m, two service galleries with
-  # grating and rails under the deck, access hatches, red obstruction lights on the ribs and at the tip.
-  Rk = R * F.get('keel_r_share', 0.95); NB = 32; HB = 20.0
-  prof = [(0.0, 0.0)] + [(Rk * math.sqrt(z_ / Dt), z_) for z_ in [Dt * (k / 30) ** 2 for k in range(1, 31)]] + [(Rk, D), (0.0, D)]
+  # keel (12 Dec owner looks: "a plain shiny silo", then "tall pale columns, vary them"): its outline comes from
+  # hw_rules.keel_r, the same rule the lift physics integrates (tip para/cone/bowl, stepped tiers, lobes round the drum),
+  # so a keel can only look different by being a different, weighed envelope. Dark structural backing shell; the skin as
+  # flat clad panels, one per cell bay, three batch tones with open joints, optional colour bands (keel_bands: tone per
+  # panel row, repeating); frame ribs over the joints, ring girders (keel_ring_m), two service galleries with grating and
+  # rails under the deck, hatches, red obstruction lights on the ribs and the tip lamp (the item's lowest point).
+  import sys as _sys, os as _os
+  _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'highward')); import hw_rules as _hr
+  Rk = R * F.get('keel_r_share', 0.95); nl_ = int(F.get('keel_lobes', 0)); NB = max(32, 4 * nl_) if nl_ else 32; HB = float(F.get('keel_panel_m', 20.0))
+  def kr(z_, a_=0.0): return _hr.keel_r(F, Rk, z_, a_)
   back = _mat('hw_keel_back', None, 'rusty_painted_metal', 2.0, target=(0.07, 0.07, 0.07), contrast=0.5, rough=0.7)
-  kframe = _mat('hw_keel_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.35, smooth=True)
-  revolve(V3((0, 0, 0)), [(0.0, 0.3)] + [(r_ - 0.25, z_) for r_, z_ in prof if r_ > 0.3] + [(0.0, D)], back, n=NB * 2, name='keel')   # no clamped r = 0 runs on the axis (they collapse to lines)
-  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = [1.0, 0.9, 1.1]
-  skins = [_mat('hw_cellskin%s' % ('' if q == 0 else str(q)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] for c_ in sk), contrast=0.12, rough=0.5, smooth=True) for q in range(3)]
-  def r_at(z_): return Rk if z_ >= Dt else Rk * math.sqrt(max(z_, 0.0) / Dt)
-  zs = [Dt * (k / 8) ** 2 for k in range(2, 9)] + [Dt + HB * k for k in range(1, int((D - Dt) / HB) + 1)]
+  kframe = _mat('hw_keel_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=tuple(F.get('keel_frame', (0.5, 0.5, 0.51))), contrast=0.1, rough=0.35, smooth=True)
+  # heights: tip rows, tier steps (just under/over each step), panel rows on the drum
+  tz_ = sorted({Dt + zf * (D - Dt) for zf, _ in (F.get('keel_tiers') or []) if zf > 0})
+  zs = [Dt * (k / 8) ** 2 for k in range(2, 9)]
+  for z_ in [Dt + HB * k for k in range(1, int((D - Dt) / HB) + 1)] + tz_:
+    zs.append(z_)
   if zs[-1] < D - 1.0: zs.append(D - 1.0)
-  for m_ in [back, kframe] + skins: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
-  bms = [bmesh.new() for _ in range(3)]; gap = 0.06
+  zs = sorted(set(round(z_, 3) for z_ in zs))
+  NA = NB * 2
+  def loft(rows, mat, name, off=0.0):   # closed surface through rings of (z, offset): r = kr(z, a) + off
+    bm = bmesh.new(); vv = []
+    for z_, o_ in rows:
+      vv.append([bm.verts.new(V3(((kr(z_, 2 * math.pi * i / NA) + o_) * math.cos(2 * math.pi * i / NA), (kr(z_, 2 * math.pi * i / NA) + o_) * math.sin(2 * math.pi * i / NA), z_))) for i in range(NA)])
+    for j in range(len(vv) - 1):
+      for i in range(NA): bm.faces.new((vv[j][i], vv[j][(i + 1) % NA], vv[j + 1][(i + 1) % NA], vv[j + 1][i]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); return finish(o, mat)
+  # backing shell 0.25 m inside the skin; a step gets two rows (just under and over) so its ledge is a real shelf
+  brow = [(0.3, -0.25)]
+  for z_ in [Dt * (k / 30) ** 2 for k in range(2, 31)] + [z2_ for t_ in tz_ for z2_ in (t_ - 0.01, t_ + 0.01)] + [D - 0.01]:
+    brow.append((z_, -0.25))
+  brow.sort(); loft(brow, back, 'keel')
+  # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
+  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = [1.0, 0.9, 1.1]; bands = F.get('keel_bands') or [1.0]
+  skins = {}
+  def skin_mat(q, b_):
+    k_ = (q, round(b_, 3))
+    if k_ not in skins:
+      skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=0.5, smooth=True)
+      M[skins[k_]]['tw_texel'] = 0.1
+    return skins[k_]
+  for m_ in [back, kframe]: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
+  bms = {}; gap = 0.06
   for j in range(len(zs) - 1):
     z0, z1 = zs[j] + gap, zs[j + 1] - gap
+    if z1 - z0 < 0.5: continue
+    b_ = bands[(len(zs) - 2 - j) % len(bands)] if zs[j] >= Dt else 1.0   # bands counted down from the deck
     for i in range(NB):
-      bm = bms[rnd.randrange(3)]
+      key_ = (rnd.randrange(3), b_); bm = bms.setdefault(key_, bmesh.new())
       a0 = 2 * math.pi * i / NB; a1 = 2 * math.pi * (i + 1) / NB; ring_ = []
       for zz in (z0, z1):
-        rr = r_at(zz) + 0.02; da = gap / max(rr, 0.5)
-        ring_.append([V3((rr * math.cos(a_), rr * math.sin(a_), zz)) for a_ in (a0 + da, a1 - da)])
+        pts_ = []
+        for a_ in (a0, a1):
+          rr = kr(zz, a_) + 0.02; da = gap / max(rr, 0.5) * (1 if a_ == a0 else -1)
+          pts_.append(V3(((kr(zz, a_ + da) + 0.02) * math.cos(a_ + da), (kr(zz, a_ + da) + 0.02) * math.sin(a_ + da), zz)))
+        ring_.append(pts_)
       vs = [[bm.verts.new(p_) for p_ in r_] for r_ in ring_]
       bm.faces.new((vs[0][0], vs[0][1], vs[1][1], vs[1][0]))   # one flat plate per bay
-  for q in range(3):
-    bm = bms[q]   # isolated quads wound outward (ccw then up): no recalc, it guesses for open faces
-    me = bpy.data.meshes.new('keel_panels%d' % q); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_panels%d' % q, me); bpy.context.collection.objects.link(o)
+  for n_, (key_, bm) in enumerate(sorted(bms.items())):
+    # isolated quads wound outward (ccw then up): no recalc, it guesses for open faces
+    me = bpy.data.meshes.new('keel_panels%d' % n_); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_panels%d' % n_, me); bpy.context.collection.objects.link(o)
     for p_ in me.polygons: p_.use_smooth = False   # clad panels are flat plates (smooth shading read as crumpled foil)
     md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.08; md.offset = 1.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
-    me.uv_layers.new(); log_uv(o); finish(o, skins[q])
+    me.uv_layers.new(); log_uv(o); finish(o, skin_mat(*key_))
   for k in range(NB):   # frame ribs over the vertical joints
     a_ = 2 * math.pi * k / NB; c_ = V3((math.cos(a_), math.sin(a_), 0))
-    pts = [c_ * (r_at(z_) + 0.16) + V3((0, 0, z_)) for z_ in [Dt * (q / 20) ** 2 for q in range(2, 21)]] + [c_ * (Rk + 0.16) + V3((0, 0, D - 0.5))]
+    rz_ = sorted(set([Dt * (q / 20) ** 2 for q in range(2, 21)] + [z2_ for t_ in tz_ for z2_ in (t_ - 0.3, t_ + 0.3)] + [D - 0.5]))
+    pts = [c_ * (kr(z_, a_) + 0.16) + V3((0, 0, z_)) for z_ in rz_]
     tube(pts, 0.2, kframe, taper=0.0, seg=6, wide=1.0, tall=1.0)
     if k % 4 == 0:
-      lp_ = c_ * (Rk + 0.45) + V3((0, 0, D - 3.0)); panel(lp_, (0.2, 0.2, 0.3), lens, yaw=a_, bevel=0.2)
+      lp_ = c_ * (kr(D - 3.0, a_) + 0.45) + V3((0, 0, D - 3.0)); panel(lp_, (0.2, 0.2, 0.3), lens, yaw=a_, bevel=0.2)
       feat('obstruction_light_%d' % k, 'light', lp_ + c_ * 0.12, dir=c_, colour=[1.0, 0.1, 0.05], lumens=2000, source='led', tags=['light', 'warning'])
-  for zr in [Dt + 60.0 * k for k in range(int((D - Dt) / 60.0) + 1)]:
-    revolve(V3((0, 0, zr)), [(Rk + 0.02, -0.35), (Rk + 0.32, -0.35), (Rk + 0.32, 0.35), (Rk + 0.02, 0.35)], kframe, n=NB * 2, name='keel_ring')
-  tip_ = V3((0, 0, 0.0)); panel(tip_ + V3((0, 0, 0.25)), (0.5, 0.5, 0.5), lens, bevel=0.3)   # the lamp housing IS the tip's lowest point (z 0: the item frame stands on it); the needle-thin paraboloid point is dropped
+  def band_ring(z_, o0, o1, th, mat, name):   # a flat ring following the keel outline at z_, from r+o0 to r+o1
+    g_ = [[V3(((kr(z_, a_) + o_) * math.cos(a_), (kr(z_, a_) + o_) * math.sin(a_), z_)) for o_ in (o0, o1)] for a_ in [2 * math.pi * i / NA for i in range(NA + 1)]]
+    return sheet_grid(g_, mat, th, name)
+  rm_ = float(F.get('keel_ring_m', 60.0))
+  for zr in [Dt + rm_ * k for k in range(int((D - Dt) / rm_) + 1)]:
+    if any(abs(zr - t_) < 1.0 for t_ in tz_): continue
+    band_ring(zr, 0.02, 0.32, 0.7, kframe, 'keel_ring')
+  for t_ in tz_: band_ring(t_ + 0.36, 0.02, 0.32, 0.7, kframe, 'keel_ring')   # a girder at every step
+  tip_ = V3((0, 0, 0.0)); panel(tip_ + V3((0, 0, 0.25)), (0.5, 0.5, 0.5), lens, bevel=0.3)   # the lamp housing IS the tip's lowest point (z 0: the item frame stands on it)
   feat('obstruction_light_tip', 'light', tip_, dir=V3((0, 0, -1)), colour=[1.0, 0.1, 0.05], lumens=4000, source='led', tags=['light', 'warning'])
   # service galleries round the drum (inspection of the cell bays): steel grating on brackets, posts, two rails
   grate = _mat('hw_grating', None, 'metal_plate_02', 3.0, target=(0.2, 0.2, 0.2), contrast=0.6, rough=0.55)
   for zg in (D - 6.0, D - 46.0):
-    revolve(V3((0, 0, zg)), [(Rk + 0.36, 0.0), (Rk + 1.3, 0.0), (Rk + 1.3, 0.05), (Rk + 0.36, 0.05)], grate, n=NB * 4, name='gallery')
-    for k in range(NB * 2):
-      a_ = 2 * math.pi * (k + 0.5) / (NB * 2); c_ = V3((math.cos(a_), math.sin(a_), 0))
-      bar(c_ * (Rk + 0.34) + V3((0, 0, zg - 0.6)), c_ * (Rk + 1.2) + V3((0, 0, zg - 0.02)), 0.04, truss, sides=6)
-      steel_tube(c_ * (Rk + 1.25) + V3((0, 0, zg + 0.05)), c_ * (Rk + 1.25) + V3((0, 0, zg + 1.1)), 0.025, frame, sides=8)
+    band_ring(zg + 0.025, 0.36, 1.3, 0.05, grate, 'gallery')
+    for k in range(NA):
+      a_ = 2 * math.pi * (k + 0.5) / NA; c_ = V3((math.cos(a_), math.sin(a_), 0)); r_ = kr(zg, a_)
+      bar(c_ * (r_ + 0.34) + V3((0, 0, zg - 0.6)), c_ * (r_ + 1.2) + V3((0, 0, zg - 0.02)), 0.04, truss, sides=6)
+      steel_tube(c_ * (r_ + 1.25) + V3((0, 0, zg + 0.05)), c_ * (r_ + 1.25) + V3((0, 0, zg + 1.1)), 0.025, frame, sides=8)
     for zh in (0.55, 1.1):
-      revolve(V3((0, 0, zg + zh)), [(Rk + 1.22, -0.02), (Rk + 1.28, -0.02), (Rk + 1.28, 0.02), (Rk + 1.22, 0.02)], frame, n=NB * 4, name='gallery_rail')
+      for k in range(NA):
+        a0_, a1_ = 2 * math.pi * (k + 0.5) / NA, 2 * math.pi * (k + 1.5) / NA
+        bar(V3(((kr(zg, a0_) + 1.25) * math.cos(a0_), (kr(zg, a0_) + 1.25) * math.sin(a0_), zg + zh)), V3(((kr(zg, a1_) + 1.25) * math.cos(a1_), (kr(zg, a1_) + 1.25) * math.sin(a1_), zg + zh)), 0.022, frame, sides=8)
     for k in range(0, NB, 8):   # hatches into the cell bays
       a_ = 2 * math.pi * (k + 0.5) / NB; c_ = V3((math.cos(a_), math.sin(a_), 0))
-      panel(c_ * (Rk + 0.12) + V3((0, 0, zg + 1.0)), (0.12, 0.9, 1.9), truss, yaw=a_, bevel=0.2)
-  USE.append(('walk', Rk + 0.8, 0.0, D - 6.0 + 0.05))
+      panel(c_ * (kr(zg, a_) + 0.12) + V3((0, 0, zg + 1.0)), (0.12, 0.9, 1.9), truss, yaw=a_, bevel=0.2)
+  USE.append(('walk', kr(D - 6.0) + 0.8, 0.0, D - 6.0 + 0.05))
   # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
   for k in range(N):

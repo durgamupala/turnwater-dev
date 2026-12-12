@@ -6,7 +6,7 @@
  "tris": 140000,
  "prompt": "a modern light utility helicopter, original design, no lettering or emblems: a rounded cabin pod in pale grey with a deep teal stripe, a wide curved windscreen, hinged pilot doors and sliding cabin doors, an engine cowling on the roof under a four-blade main rotor, a tapered tail boom with a stabiliser, a swept fin and a two-blade tail rotor, aluminium skids on arched cross tubes, parked on a helipad",
  "avoid": ["logo", "lettering", "an emblem", "a military helicopter", "weapons", "a toy", "a cartoon"],
- "photo": {"query": "light helicopter", "control_query": "helicopter", "control_scan": "wooden_ladder", "backplate": "derelict_highway_midday", "side_on": 25, "env": {"GROUND_PATCH_TEX": "asphalt"}},
+ "photo": {"query": "light helicopter | oi:Helicopter", "control_query": "helicopter | oi:Helicopter", "control_scan": "wooden_ladder", "backplate": "derelict_highway_midday", "side_on": 25, "env": {"GROUND_PATCH_TEX": "asphalt"}},
  "fit": {
   "form": "helicopter",
   "item_type": "aircraft_helicopter",

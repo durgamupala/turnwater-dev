@@ -1,0 +1,137 @@
+{
+ "id": "hw_district_island_lobed",
+ "name": "Highward district island, lobed keel",
+ "size": 828.0,
+ "tris": 240000,
+ "prompt": "original design floating city district: a round paved deck with one glass residential tower and a small park, held aloft by a fluted keel of dark bronze-clad cells with a rounded end, hanging down into the clouds",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "science fiction neon"
+ ],
+ "photo": {
+  "query": "tall concrete tower against sky | industrial chimney | concrete silo tower | oi:Tower | oi:Skyscraper",
+  "control_query": "wooden ladder | oi:Ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "kloofendal_48d_partly_cloudy",
+  "hang": true,
+  "cam_elev": -4,
+  "env": {
+   "HANG_ROPE_R": "0"
+  }
+ },
+ "fit": {
+  "form": "districtisland",
+  "forms": "highward",
+  "item_type": "district_island",
+  "bbox_m": [
+   96.0,
+   96.0,
+   828.0
+  ],
+  "deck_r": 48.0,
+  "keel_d": 820.0,
+  "tip_d": 120.0,
+  "deck_t": 3.0,
+  "keel_r_share": 0.95,
+  "towers": [
+   {
+    "id": "e8_highward_tower",
+    "x": 0.0,
+    "y": 15.0,
+    "w": 24.0,
+    "d": 18.0
+   }
+  ],
+  "trees": 8,
+  "skin": [
+   0.11,
+   0.085,
+   0.06
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 1600,
+  "solid_share": 0.035,
+  "shell_kg_m2": 0.8,
+  "skin_ratio": 0.2,
+  "envelope_min_m3": 500,
+  "altitude_m": 2000,
+  "cell_share": 0.92,
+  "crowd_people": 400,
+  "deck_kpa": 60.0,
+  "extra_kg": [
+   {
+    "what": "truss deck 3 m deep, aluminium chords and diagonals, 150 kg/m2 over 7,238 m2",
+    "kg": 1085700
+   },
+   {
+    "what": "paving and screed 100 kg/m2",
+    "kg": 723800
+   },
+   {
+    "what": "8 tree planters, 3.5 m3 substrate at 600 kg/m3",
+    "kg": 16800
+   }
+  ],
+  "mass_kg": 2050000.0,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.5
+  },
+  "features_required": [
+   "tower_pad_0",
+   "lamp_0"
+  ],
+  "contents": [
+   {
+    "id": "life_ring",
+    "kind": "tool",
+    "name": "rescue line reel",
+    "uses": [
+     "hold",
+     "throw"
+    ]
+   },
+   {
+    "id": "litter_bin",
+    "kind": "container",
+    "name": "litter bin",
+    "uses": [
+     "open",
+     "drop"
+    ]
+   }
+  ],
+  "walk": {
+   "barrier": "walk",
+   "openings": 0,
+   "edges": "all"
+  },
+  "keel_tip": "bowl",
+  "keel_lobes": 8,
+  "keel_lobe_depth": 0.14,
+  "keel_frame": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "keel_ring_m": 40.0
+ },
+ "engine": {
+  "need": "structure",
+  "kind": "island",
+  "name": "district island",
+  "materials": {
+   "composite": {
+    "cells": 1,
+    "density": 1600
+   }
+  }
+ },
+ "weather": "stone lichen=0"
+}

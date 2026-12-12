@@ -1,0 +1,38 @@
+{
+ "id": "era4_balloon",
+ "era": "IV",
+ "name": "gas balloon",
+ "size": 20.18,
+ "tris": 160000,
+ "prompt": "a nineteenth-century style gas balloon, original design, no lettering or emblems: a large spherical envelope of varnished golden-brown cotton gores held in a hemp net, the net's leading lines gathered to a wooden load ring, a square wicker basket hung below on ropes with sand ballast sacks on its rim, a grapnel and a coiled trail rope, standing just above a meadow before an ascent",
+ "avoid": ["logo", "lettering", "an emblem", "a flag", "a modern hot-air balloon", "a burner", "a cartoon", "a toy"],
+ "photo": {"query": "gas balloon | oil:Hot air balloon", "control_query": "balloon basket", "control_scan": "wicker_basket_01", "backplate": "forest_grove", "side_on": 0, "cam_elev": 10},
+ "fit": {
+  "form": "balloon",
+  "item_type": "aircraft_balloon",
+  "bbox_m": [15.06, 15.06, 20.18],
+  "envelope_r": 7.5,
+  "envelope_z": 12.6,
+  "envelope": [0.42, 0.3, 0.13],
+  "gas": "coal gas",
+  "gas_density": 0.55,
+  "wood": "oak",
+  "density": 600,
+  "shell_kg_m2": 0.32,
+  "shell_min_m3": 1.0,
+  "mass_kg": 600.0,
+  "payload_kg": 410.0,
+  "shape_bar": "real",
+  "tol": {"size": 0.1, "mass": 0.35},
+  "density_note": "solid parts (wicker walls, cords, ash ring and runners, sand sacks) at one mean density; the fabric envelope and neck weigh by area (varnished cotton ~0.32 kg/m2)",
+  "seat_kinds": [],
+  "features_required": ["valve", "valve_line", "barometer", "trail_rope", "ballast", "grapnel"],
+  "contents": [
+   {"id": "sand_ballast", "kind": "tool", "name": "sand ballast sacks", "uses": ["hold", "pour"]},
+   {"id": "barometer", "kind": "tool", "name": "aneroid barometer", "uses": ["hold", "read"]},
+   {"id": "provisions", "kind": "tool", "name": "provisions hamper", "uses": ["hold", "open"]}
+  ]
+ },
+ "engine": {"need": "travel", "kind": "aircraft", "name": "gas balloon", "materials": {"cotton": {"cells": 2, "density": 600}, "coal_gas": {"cells": 1, "density": 0.55}}},
+ "weather": "wood grime=0.2 edge=0.1"
+}

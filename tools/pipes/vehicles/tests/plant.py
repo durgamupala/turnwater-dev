@@ -168,6 +168,15 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'heli_main_rotor_low': ('era7_helicopter', door_proud, ('main_rotor', (0, 0, -0.3))),
   'heli_tail_rotor_into_fin': ('era7_helicopter', door_proud, ('tail_rotor', (0, -0.3, 0))),
   'heli_pilot_door_swings_in': ('era7_helicopter', door_flip, ('pilot_door_left',)),
+  'balloon_valve_opens_up': ('era4_balloon', door_flip, ('valve',)),
+  'balloon_valve_jammed_in_seat': ('era4_balloon', door_proud, ('valve', (0, 0, 0.01))),
+  'speedboat_prop_into_leg': ('era7_speedboat', door_proud, ('propeller', (0.07, 0, 0))),
+  'speedboat_engine_hatch_lifted': ('era7_speedboat', door_proud, ('engine_hatch', (0, 0, 0.02))),
+  'speedboat_locker_swings_in': ('era7_speedboat', door_flip, ('fore_hatch',)),
+  'propplane_door_swings_in': ('era7_propplane', door_flip, ('cabin_door_left',)),
+  'propplane_prop_in_cowl': ('era7_propplane', door_proud, ('propeller', (-0.17, 0, 0))),
+  'sub_hatch_swings_in': ('era7_submersible', door_flip, ('hatch',)),
+  'sub_thruster_off_centre': ('era7_submersible', door_proud, ('stern_thruster_port', (0, 0.06, 0))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')

@@ -11,7 +11,7 @@ done
 $PY - $R > $R/photo_items.json <<'PY'
 import json, sys, os; R = sys.argv[1]
 ex = lambda L: [x for x in L if os.path.exists(x)]
-it = [{'id': 'emission_nebula', 'query': 'emission nebula telescope photograph | H II region nebula astrophotography | star forming nebula Hubble true colour', 'n': 30,
+it = [{'id': 'emission_nebula', 'query': 'emission nebula telescope photograph | H II region nebula astrophotography | star forming nebula Hubble true colour | nasa:emission nebula Hubble', 'n': 30,
        'renders': ex(['%s/neb/nebula_blister.png' % R, '%s/neb/nebula_shell.png' % R]), 'not': ['an artist impression', 'a diagram', 'a planetarium']}]
 print(json.dumps([x for x in it if x['renders']]))
 PY

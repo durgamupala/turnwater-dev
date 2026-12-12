@@ -11,7 +11,11 @@
 import re, json, os, sys, io, urllib.request, urllib.parse, hashlib
 import numpy as np, torch, open_clip
 from PIL import Image, ImageDraw, ImageFont
-UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
+# Wikimedia's robot policy (https://w.wiki/4wJS) requires a contact in the User-Agent: without one, every request from the
+# pods and dev containers got 429 'does not comply with our robot policy' (12 Dec). REF_CONTACT = a URL or address the
+# owner approved; never put a personal detail here without their OK.
+REF_CONTACT = os.environ.get('REF_CONTACT', '')
+UA = {'User-Agent': 'TidewrightPipelines/1.0 (%sasset quality check; low-rate reference fetch)' % (REF_CONTACT + '; ' if REF_CONTACT else '')}
 CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
 # shared reference cache (10 Dec: Commons hard-rate-limited pods with Retry-After 600 s): every pod also writes what it
@@ -25,7 +29,7 @@ def _shared(name):
     f = os.path.join(d, name)
     if os.path.exists(f):
       try:
-        if not name.endswith('.json'): Image.open(f).verify()   # query caches are json: verify() called them bad and every pod re-asked Commons
+        if not name.endswith(('.json', '.csv')): Image.open(f).verify()   # query caches are json: verify() called them bad and every pod re-asked Commons
         return f
       except Exception: print('REFCACHE_BAD', f, flush=True)   # an error page cached as .jpg: refetch instead of failing forever
   return None
@@ -75,6 +79,7 @@ def commons(q, n):
 def _commons1(q, n):
   # fewer than 8 hits: retry with the query shortened from the front ("replica prehistoric wooden wheel" ->
   # "prehistoric wooden wheel" -> "wooden wheel"), so every pipeline gets a reference set
+  if q.startswith(('oi:', 'nasa:')): return _commons(q, n)   # source-tagged alternatives are never shortened into a Commons search
   words = q.split(); best = []
   for k in range(0, max(1, len(words) - 1)):
     r = _commons(' '.join(words[k:]), n)
@@ -115,7 +120,87 @@ def _openverse(q, n):
   for r in d.get('results', []):
     if (r.get('width') or 0) >= 400 and r.get('thumbnail'): out.append(('OV ' + (r.get('title') or r.get('id', '')), r['thumbnail']))
   return out[:n]
+_OI = {}
+def _oi_index():
+  """Open Images V7 boxes (validation + test, human-verified, CC-BY photos on S3): class MID -> [(area, split, image,
+  box)], largest first. 12 Dec: Commons AND Openverse answer 429/401 to every pod, so household items had no refs."""
+  if _OI: return _OI
+  base = 'https://storage.googleapis.com/openimages/'
+  names = {}
+  for line in _cached_text(base + 'v7/oidv7-class-descriptions-boxable.csv', 'oi_classes.csv').splitlines():
+    mid, _, nm = line.partition(','); names[nm.strip().lower()] = mid
+  idx = {}
+  for split, f in (('validation', 'v5/validation-annotations-bbox.csv'), ('test', 'v5/test-annotations-bbox.csv')):
+    for line in _cached_text(base + f, 'oi_' + split + '_bbox.csv').splitlines()[1:]:
+      c = line.split(',')
+      if len(c) < 13 or c[10] != '0' or c[11] != '0' or c[12] != '0': continue   # not group-of, not a depiction (drawing/toy), not seen from inside
+      if c[9] != '0': continue   # not truncated by the frame edge: the whole thing is in the picture, like our shots
+      x0, x1, y0, y1 = map(float, c[4:8]); a = (x1 - x0) * (y1 - y0)
+      if not 0.08 <= a <= 0.75: continue   # big in the frame, with some of its room around it (full-frame boxes were close-up interiors)
+      idx.setdefault(c[2], []).append((a, split, c[0], (x0, y0, x1, y1)))
+  # validation+test hold 1-4 usable boxes for most hand tools (hammer 1, wrench 4, drill 3, screwdriver 1): add the
+  # train split, pre-filtered by the same rules (whole, not group/depiction/inside, area 0.08-0.75), 40 largest per
+  # class, built once from oidv6-train-annotations-bbox.csv into oi_train_boxes.csv (1.4 MB, devices 12 Dec)
+  extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'oi_train_boxes.csv')
+  if os.path.exists(extra):
+    for line in open(extra).read().splitlines()[1:]:
+      c = line.split(',')
+      if len(c) == 7: idx.setdefault(c[0], []).append((float(c[2]), 'train', c[1], (float(c[3]), float(c[5]), float(c[4]), float(c[6]))))
+  for v in idx.values(): v.sort(reverse=True)
+  _OI['names'] = names; _OI['idx'] = idx; return _OI
+def _cached_text(url, nm):
+  p = _shared(nm)
+  if not p:
+    p = os.path.join(CACHE, nm); tmp = p + '.part%d' % os.getpid(); open(tmp, 'wb').write(_get_plain(url)); os.replace(tmp, p)
+  return open(p, encoding='utf-8').read()
+def _openimages(cls, n):
+  oi = _oi_index(); mid = oi['names'].get(cls.strip().lower())
+  if not mid: print('OI_NO_CLASS', cls, flush=True); return []
+  out = []
+  for a, split, iid, b in oi['idx'].get(mid, [])[:2 * n]:
+    out.append(('OI %s %s' % (cls, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg#crop=%.4f,%.4f,%.4f,%.4f' % ((split, iid) + b)))
+  return out[:2 * n]
+def _nasa(q, n):
+  """NASA Image and Video Library (images-api.nasa.gov, public domain): spacecraft and telescope photographs of
+  real moons, planets, comets, nebulae and spacecraft, which Open Images has no class for (12 Dec: Commons and
+  Openverse refuse the pods). 'nasa:<search words>' alternative in a photo query; the medium-size rendition."""
+  u = 'https://images-api.nasa.gov/search?' + urllib.parse.urlencode({'q': q, 'media_type': 'image', 'page_size': min(100, n * 3)})
+  nm = 'nasa_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)
+  if qc: d = json.load(open(qc))
+  else: qc = os.path.join(CACHE, nm); d = json.loads(_get_plain(u)); json.dump(d, open(qc, 'w'))
+  _keep(nm, qc)
+  out = []
+  for it in d.get('collection', {}).get('items', []):
+    href = next((l.get('href') for l in it.get('links', []) if l.get('render') == 'image' and l.get('href')), None)
+    meta = (it.get('data') or [{}])[0]
+    if href: out.append(('NASA ' + (meta.get('title') or meta.get('nasa_id', ''))[:80], href.replace('~thumb.', '~medium.').replace(' ', '%20')))
+  return out[:2 * n]
+_OIL = {}
+def _openimages_label(lab, n):
+  """'oil:<label>': WHOLE Open Images photos with a human-verified image-level label (validation + test). Boxes can't
+  give rooms (no 'living room' box class; inside-of boxes are excluded), but image labels have Living room, Kitchen,
+  Bedroom, Bathroom, Classroom, Hospital, Hut, Cottage... (buildings thread 12 Dec, interiors)."""
+  if not _OIL:
+    base = 'https://storage.googleapis.com/openimages/v7/'
+    _OIL['names'] = {}
+    for line in _cached_text(base + 'oidv7-class-descriptions.csv', 'oi_classes_all.csv').splitlines():
+      mid, _, nm = line.partition(','); _OIL['names'][nm.strip().strip('"').lower()] = mid
+    _OIL['idx'] = {}
+    for split, f in (('validation', 'oidv7-val-annotations-human-imagelabels.csv'), ('test', 'oidv7-test-annotations-human-imagelabels.csv')):
+      for line in _cached_text(base + f, 'oil_' + split + '.csv').splitlines()[1:]:
+        c = line.split(',')
+        if len(c) >= 4 and c[3] not in ('0', '0.0'): _OIL['idx'].setdefault(c[2], []).append((split, c[0]))
+  mid = _OIL['names'].get(lab.strip().lower())
+  if not mid: print('OIL_NO_LABEL', lab, flush=True); return []
+  return [('OIL %s %s' % (lab, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg' % (split, iid)) for split, iid in _OIL['idx'].get(mid, [])[:2 * n]]
 def _commons(q, n):
+  if q.startswith('oil:'): return _openimages_label(q[4:], n)
+  if q.startswith('nasa:'):
+    try: return _nasa(q[5:], n)
+    except Exception as e: print('NASA_FAIL', q[:40], type(e).__name__, str(e)[:60], flush=True); return []
+  # 'oi:<Open Images class>' alternatives in a photo query: crops of that class from Open Images (S3, no rate limit)
+  if q.startswith('oi:'): return _openimages(q[3:], n)
+  if os.environ.get('REF_SOURCE') == 'openimages': return []   # Commons/Openverse rate-limit the pods: Open Images alternatives only
   # Commons first; when it rate-limits (or REF_SOURCE=openverse), Openverse photographs instead
   if os.environ.get('REF_SOURCE', 'commons') != 'openverse' and _waited[0] < 1e9:   # breaker open: straight to Openverse
     try:
@@ -136,10 +221,14 @@ def fetch(url):
   p = next((q for q in (_shared(n) for n in names) if q), None)
   if not p:
     # standard widths only (a 640 px thumbnail now answers 400 'Use thumbnail sizes listed'); the query string dropped
-    data = _get_plain(url) if 'openverse.org' in url else _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
+    if 'open-images-dataset' in url: data = _get_plain(url.split('#')[0])
+    else: data = _get_plain(url) if 'openverse.org' in url else _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
     try: im_ = Image.open(io.BytesIO(data)); im_.load()   # an HTML error page / 429 body saved as .jpg used to stay in the cache and fail silently on every later run (sound refs had 367 silent skips this way)
     except Exception as e: raise RuntimeError('not an image (%d bytes, starts %r): %s' % (len(data), data[:20], type(e).__name__))
     p = os.path.join(CACHE, nm)
+    if '#crop=' in url:   # Open Images box, 15 % margin each side, inside the frame
+      x0, y0, x1, y1 = map(float, url.split('#crop=')[1].split(',')); W_, H_ = im_.size; mx_, my_ = 0.15 * (x1 - x0), 0.15 * (y1 - y0)
+      im_ = im_.crop((int(max(0, x0 - mx_) * W_), int(max(0, y0 - my_) * H_), int(min(1, x1 + mx_) * W_), int(min(1, y1 + my_) * H_)))
     im_ = im_.convert('RGB'); im_.resize((640, max(1, int(640 * im_.size[1] / im_.size[0])))).save(p, quality=85)   # small enough to share via git
   _keep(nm, p)
   return Image.open(p).convert('RGB')

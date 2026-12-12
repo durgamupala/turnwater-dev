@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -296,6 +296,20 @@ elif F['form'] in ('motorcar', 'hatchback', 'bus', 'truck', 'coach', 'locomotive
   if F['form'] in ('goodsvan', 'carriage'): func['how'] = 'hauled'   # a rail wagon: drawn by a locomotive
   low = [v for v in V if v.z < lo.z + F.get('clearance_min', 0.2) and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
   if low and min(v.z for v in low) - lo.z < F.get('clearance_min', 0.2) - 0.0: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
+elif F['form'] == 'balloon':
+  # lighter than air: the gas inside the built envelope (rasterised + flooded like a boat's hull, vehicles/stability.py)
+  # times the density difference with air must carry the balloon, its crew and ballast
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stability as _ST
+  _tris = []
+  for p_ in L0.data.polygons:
+    vs_ = [tuple(L0.data.vertices[i_].co) for i_ in p_.vertices]
+    for t_ in range(1, len(vs_) - 1): _tris.append((vs_[0], vs_[t_], vs_[t_ + 1]))
+  _pts, _w, _env = _ST.envelope_points(_tris, tuple(lo), tuple(hi), F.get('lift_step_m', 0.12))
+  gas_m3 = float(_w.sum()) * F.get('lift_step_m', 0.12) ** 3; rho_air = F.get('air_density', 1.205); rho_gas = F['gas_density']
+  lift = gas_m3 * (rho_air - rho_gas); spare = lift - mass - F['payload_kg']   # the measured mass, not the spec's
+  func = {'how': 'floats_in_air', 'gas': F.get('gas', 'coal gas'), 'envelope_m3': round(gas_m3, 1), 'lift_kg': round(lift, 1), 'spare_kg': round(spare, 1),
+          'payload_kg': F['payload_kg'], 'altitude_m': 0}
+  if spare <= 0: issues.append('the gas lifts %.0f kg: %.0f kg short of the balloon, crew and ballast' % (lift, -spare))
 elif F['form'] == 'helicopter':
   # parked on both skids (each bearing along its length), the main rotor's tips high enough to walk under, disc loading
   # (all-up mass over the rotor disc) in the range light helicopters fly at
@@ -327,6 +341,25 @@ elif F['form'] == 'biplane':
           'rests_on': '%d wheels + %s' % (len(sides), 'tailskid' if aft else 'no tailskid')}
   if len(sides) != 2 or not aft or len(g) != len(fwd) + len(aft): issues.append('not parked on two wheels and the tailskid (%s)' % func['rests_on'])
   if not (15.0 <= load <= 50.0): issues.append('wing loading %.1f kg/m2: early aeroplanes flew at 15-50' % load)
+elif F['form'] == 'propplane':
+  # parked on a tricycle gear (nose wheel + both mains touch); wing loading of a light single (50-95 kg/m2 at max
+  # take-off); the propeller's swept disc (lowest tip over a whole turn) clear of the ground by prop_clear_m
+  g = [v for v in V if v.z < lo.z + 0.03]; cy_ = (lo.y + hi.y) / 2; nose = [v for v in g if v.x > lo.x + 0.6 * size[0]]
+  mains = [v for v in g if lo.x + 0.25 * size[0] < v.x < lo.x + 0.6 * size[0] and abs(v.y - cy_) > 0.8]
+  sides = {v.y > cy_ for v in mains}
+  area = F['wing_area_m2']; load = (F['mass_kg'] + F['payload_kg']) / area
+  pp_ = [o for o in PANELS if 'propeller' in o.name and o.name.endswith('LOD0')]
+  sweep_ = None
+  if pp_:
+    PV_ = [o.matrix_world @ v.co for o in pp_ for v in o.data.vertices]
+    cyp, czp = (min(p.y for p in PV_) + max(p.y for p in PV_)) / 2, (min(p.z for p in PV_) + max(p.z for p in PV_)) / 2
+    rp_ = max(math.hypot(p.y - cyp, p.z - czp) for p in PV_); sweep_ = czp - rp_ - lo.z
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': area, 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%s nose wheel + %d main sides' % ('a' if nose else 'no', len(sides)), 'prop_tip_clear_m': round(sweep_, 3) if sweep_ is not None else None}
+  if not nose or len(sides) != 2: issues.append('not parked on its nose wheel and both main wheels (%s)' % func['rests_on'])
+  if not (50.0 <= load <= 95.0): issues.append('wing loading %.1f kg/m2: light singles fly at 50-95' % load)
+  if sweep_ is None: issues.append('no propeller node to measure')
+  elif sweep_ < F.get('prop_clear_m', 0.18): issues.append('propeller disc %.2f m off the ground: a tip strikes on a bump (need %.2f)' % (sweep_, F.get('prop_clear_m', 0.18)))
 elif F['form'] == 'lightjet':
   # parked on a tricycle gear: the nose wheel and both main wheels touch (the airstair foot may too); wing loading of a
   # light jet at max take-off (~150-350 kg/m2); cabin floor reachable from the stair
@@ -345,6 +378,7 @@ if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, s
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
 UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
 feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
+STAND_KINDS_ = set(F.get('stand_kinds', ['aeronaut', 'stand']))
 SEAT_KINDS_ = set(F.get('seat_kinds', ['drive', 'sit', 'sit_front', 'sit_aft', 'pilot', 'copilot', 'passenger', 'ride']))
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
@@ -380,6 +414,7 @@ for f in feats:
       # judging an overhead mirror from the hip failed a real 0.9 m-headroom cabin (12 Dec)
       o_ = P_(u['frac']); dd = (o_ - p).length
       if u['kind'] in SEAT_KINDS_: dd = min(dd, (o_ + mathutils.Vector((0, 0, 0.45)) - p).length)
+      if u['kind'] in STAND_KINDS_: dd = min((o_ + mathutils.Vector((0, 0, h_)) - p).length for h_ in (0.95, 1.4))   # a standing person: point at the feet, hands from the hip to the shoulder
       lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
       if dd > lim: bad.append('%.2f m from the %s point (reach %.2f)' % (dd, f['reach_from'], lim))
   feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad,
@@ -388,6 +423,42 @@ for f in feats:
 have_ = {f['name'] for f in feats}
 for need in F.get('features_required', []):
   if need not in have_: issues.append('missing feature %s' % need)
+if F['form'] == 'submersible':
+  # the crew sphere's wall, measured: rays from the sphere centre (its feature point) out through the steel, skipping the
+  # viewport (+x) and trunk (+z) bores; inner radius and wall = medians. Rated depth needs both: no yield (thin-shell
+  # membrane stress p r / 2t <= yield / SF) and no buckling (p <= 0.37 E (t/r)^2 / SF, the knocked-down classical
+  # sphere value real deep spheres reach). Then the dive: the sealed envelope (sphere, foam, pods) must float the boat
+  # + crew with a small reserve the soft ballast tanks take up when flooded (2-15 %).
+  ph_ = [f for f in feats if 'pressure_hull' in f.get('tags', [])]
+  if not ph_: issues.append('no pressure sphere declared to measure')
+  else:
+    c_ = P_(ph_[0]['frac']) + mathutils.Vector(ph_[0].get('to_centre', (0, 0, 0))); ts_, rs_ = [], []
+    for i_ in range(400):
+      zz_ = 1 - 2 * (i_ + 0.5) / 400; rr_ = math.sqrt(max(0.0, 1 - zz_ * zz_)); ph2_ = i_ * math.pi * (3 - math.sqrt(5))
+      d_ = mathutils.Vector((rr_ * math.cos(ph2_), rr_ * math.sin(ph2_), zz_))
+      if d_.x > 0.7 or d_.z > 0.7: continue
+      h1 = bvh.ray_cast(c_, d_, 3.0)
+      if h1[0] is None: continue
+      h2 = bvh.ray_cast(h1[0] + d_ * 1e-4, d_, 0.5)
+      if h2[0] is None: continue
+      rs_.append(h1[3]); ts_.append(h2[3] + 1e-4)
+    if rs_:   # rays that met crew gear first (seats, scrubber, floor) stop short of the wall: keep the ones that reached it
+      r90_ = sorted(rs_)[int(len(rs_) * 0.9)]; kp_ = [(r__, t__) for r__, t__ in zip(rs_, ts_) if r__ >= 0.93 * r90_]; rs_ = [a__ for a__, _ in kp_]; ts_ = [b__ for _, b__ in kp_]
+    if len(ts_) < 50: issues.append('pressure sphere wall: only %d rays found it' % len(ts_))
+    else:
+      ts_.sort(); rs_.sort(); t_ = ts_[len(ts_) // 2]; r_ = rs_[len(rs_) // 2] + t_ / 2
+      D_ = F['depth_m']; SF_ = F.get('sphere_sf', 1.5); p_ = 1025 * 9.81 * D_; E_ = F.get('sphere_E_gpa', 200) * 1e9; Y_ = F.get('sphere_yield_mpa', 690) * 1e6
+      t_y = SF_ * p_ * r_ / (2 * Y_); t_b = r_ * math.sqrt(SF_ * p_ / (0.37 * E_)); spread_ = ts_[int(len(ts_) * 0.9)] - ts_[int(len(ts_) * 0.1)]
+      func['pressure_sphere'] = {'r_mid_m': round(r_, 3), 'wall_m': round(t_, 4), 'wall_spread_m': round(spread_, 4), 'rated_depth_m': D_, 'wall_needed_yield_m': round(t_y, 4), 'wall_needed_buckling_m': round(t_b, 4), 'rays': len(ts_),
+                                  'crush_depth_m': round(min(2 * Y_ * t_ / r_, 0.37 * E_ * (t_ / r_) ** 2) / (1025 * 9.81)), 'note': 'thin-shell yield + knocked-down buckling, SF %.1f' % SF_}
+      if t_ < max(t_y, t_b): issues.append('pressure sphere wall %.0f mm: %d m needs %.0f mm (yield) / %.0f mm (buckling)' % (t_ * 1000, D_, t_y * 1000, t_b * 1000))
+      if spread_ > 0.25 * t_: issues.append('pressure sphere wall uneven (%.0f mm spread): not one true sphere' % (spread_ * 1000))
+  if F.get('stability'):
+    env_ = func.get('stability', {}).get('envelope_m3')
+    if env_:
+      res_ = (env_ * 1025 - mass - F['payload_kg']) / (mass + F['payload_kg'])
+      func['dive'] = {'sealed_envelope_m3': env_, 'reserve_buoyancy': round(res_, 3), 'ballast_to_flood_m3': round(max(0.0, res_) * (mass + F['payload_kg']) / 1025, 2)}
+      if not (0.02 <= res_ <= 0.15): issues.append('reserve buoyancy %.0f %% with crew aboard: a submersible dives by flooding 2-15 %% of ballast' % (res_ * 100))
 func['features'] = feat_rep
 AJ = UJ_[:-len('.use.json')] + '.assembly.json' if UJ_ and UJ_.endswith('.use.json') else None
 asm = json.load(open(AJ)) if AJ and os.path.exists(AJ) else None
@@ -406,7 +477,7 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
           'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
 # one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
-VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive'], 'driver': ['drive'], 'fireman': ['stoke'], 'lead': ['lead']}
+VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive'], 'driver': ['drive'], 'fireman': ['stoke'], 'lead': ['lead'], 'aeronaut': ['fly', 'stand'], 'drive': ['drive', 'sit']}
 FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]

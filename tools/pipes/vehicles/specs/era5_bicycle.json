@@ -14,8 +14,8 @@
   "a modern bicycle"
  ],
  "photo": {
-  "query": "antique bicycle",
-  "control_query": "old bicycle",
+  "query": "antique bicycle | oi:Bicycle",
+  "control_query": "old bicycle | oi:Bicycle",
   "control_scan": "wooden_ladder",
   "side_on": 20,
   "backplate": "urban_street_01",
