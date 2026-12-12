@@ -1157,6 +1157,35 @@ class Gate:
       if worst is None or F / max(held, 1e-9) > worst[0]: worst = (F / max(held, 1e-9), pid, F, held, Bm)
       if F > held: ok &= self.add('door', False, '%s: the field (%.2f T there) pulls iron part %s with %.0f N; it is held for %.0f N' % (nid, Bm, pid, F, held))
     if worst: self.computed[nid + '.iron_pull_N'] = worst[2]
+    # eddy currents (real induction). (a) A closed metal ring round the winding (a band) is a shorted turn: while the
+    # field rises, EMF = pi r^2 dB/dt drives I = EMF / R_ring round it; it heats I^2 R over the rise on its own heat
+    # capacity (c ~ 500 J/kgK for steels, 900 aluminium, 385 copper). (b) Metal carried through crosses the face
+    # gradient at speed v: dB/dt = v |dB/dz|; a plate of thickness t heats sigma (dB/dt)^2 t^2 / 12 per m3 while in the
+    # gradient (~ (L + 2a) / v), and that power is a drag F = P / v it must be pushed against.
+    CP = {'copper': 385.0, 'aluminium': 900.0, 'aluminum': 900.0, 'bronze': 380.0, 'brass': 380.0}
+    t_rise = 3 * Lind / (R + Rs); B0 = MU0 * N * I / math.sqrt(Ld ** 2 + 4 * a ** 2)   # centre field
+    for pid, Pp in self.parts.items():
+      mt = self.mat[pid]
+      if pid == c or Pp.kind not in ('tube', 'ring') or (mt['sigma'] or 0) < 1e5: continue
+      ax_ = Pp.R[:, 2] / np.linalg.norm(Pp.R[:, 2])
+      if abs(float(ax_ @ (C.R[:, 2] / np.linalg.norm(C.R[:, 2])))) < 0.9 or np.linalg.norm(np.cross(Pp.at - C.at, C.R[:, 2])) > 0.05: continue   # not round the door
+      rr_ = (Pp.d['r_out'] + Pp.d['r_in']) / 2; wall = (Pp.d['r_out'] - Pp.d['r_in']) * Pp.d['h']
+      Rr = 2 * math.pi * rr_ / (mt['sigma'] * wall); emf = math.pi * a ** 2 * B0 / max(t_rise, 1e-6)
+      Er = emf ** 2 / Rr * t_rise; dTr = Er / (self.part_kg[pid] * CP.get(mt['name'], 500.0))
+      ok &= self.add('door', dTr <= 100, '%s: %s is a shorted turn round the door: %.0f V drives %.0f kA in it while the field rises; it heats %.0f K' % (nid, pid, emf, emf / Rr / 1000, dTr))
+    v = max(cr.get('speed_m_s', 1.0), 1e-3)
+    zs = np.linspace(-(Ld / 2 + 2 * a), Ld / 2 + 2 * a, 201)
+    def Bax(z): return MU0 * N * I / (2 * Ld) * ((z + Ld / 2) / np.sqrt((z + Ld / 2) ** 2 + a ** 2) - (z - Ld / 2) / np.sqrt((z - Ld / 2) ** 2 + a ** 2))
+    G = float(np.max(np.abs(np.gradient(Bax(zs), zs)))); dBdt = v * G; t_in = (Ld + 2 * a) / v; Fd = 0.0
+    for k, mtl in enumerate(cr.get('metal', [])):
+      mm = M.get(mtl['material']); s_ = mm['sigma'] or 0; vol_ = mtl['m3']
+      w_ = 2 * math.pi * v / (Ld + 2 * a); skin = math.sqrt(2 / max(w_ * MU0 * max(s_, 1e-9), 1e-30)); t_ = min(mtl['t_m'], skin)   # thicker than the skin depth: only a skin carries eddies
+      P_ = s_ * dBdt ** 2 * t_ ** 2 / 12 * vol_; dT_ = P_ * t_in / (vol_ * (mm['density'] or 7900) * CP.get(mm['name'], 500.0)); Fd += P_ / v
+      ok &= self.add('door', dT_ <= 100, '%s: %s plate %.0f mm thick (eddies in %.0f mm) crossing at %.1f m/s (%.1f T/s) heats %.1f K' % (nid, mm['name'], mtl['t_m'] * 1000, t_ * 1000, v, dBdt, dT_))
+    if cr.get('metal'):
+      self.computed[nid + '.eddy_drag_N'] = Fd
+      if cr.get('push_N') is not None:
+        ok &= self.add('door', Fd <= cr['push_N'], '%s: eddy drag %.0f N on the crossing thing; it pushes %.0f N' % (nid, Fd, cr['push_N']))
     ik = cr.get('iron_kg', 0.0)
     if ik:
       zf = np.asarray(C.at, float) + C.R[:, 2] * (Ld / 2 + 0.3)   # 30 cm before the face, on the axis
