@@ -1412,3 +1412,72 @@ def locomotive():
   USE.append(('driver', xbp - 0.45, -0.5, zrp + 0.95)); USE.append(('fireman', xbp - 0.45, 0.5, zrp + 0.95))
   USE.append(('board', (xg0 + xg1) / 2, Wc / 2 + 0.6, 0.02)); USE.append(('board', (xg0 + xg1) / 2, -Wc / 2 - 0.6, 0.02))
   USE.append(('couple', xn + 0.3, 0, 0.02)); USE.append(('couple', xb - 0.3, 0, 0.02)); USE.append(('water', xt1 - 0.35, 1.6, 0.02))
+
+
+def packsaddle():
+  """era II sawbuck pack saddle (original design) as it is kept in camp: on its rack (a rail on two A-legs, the height
+  and crest of a pack animal's back). A shaped felt-and-hide pad over the crest, two side boards on the pad, a crossbuck
+  of two pegged and lashed bars at each end, two wooden pannier boxes hung from the bucks on rawhide loops, each with a
+  lid hinged on its outer edge on leather straps (it opens away from the animal), a girth with a wooden cinch ring and a
+  coiled lead rope. Loaded evenly, one pannier each side"""
+  wood = F.get('wood', 'oak'); zr = F.get('rack_z', 0.62); rr = 0.06; xl = L_ / 2 - 0.04
+  pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.09, 0.07, 0.05), contrast=0.5, rough=0.8)
+  strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.07, 0.04, 0.02), contrast=0.6, rough=0.55)
+  # the rack: rail on two A-legs, lashed
+  bar(V3((-xl, 0, zr - rr)), V3((xl, 0, zr - rr)), rr, wood, sides=12)
+  for xe in (-xl + 0.07, xl - 0.07):
+    for sgn in (-1, 1): bar(V3((xe, 0, zr - rr)), V3((xe, sgn * 0.32, 0.035)), 0.035, wood, sides=8)
+    lash(V3((xe, 0, zr - rr)), V3((1, 0, 0)), rr * 1.05)
+  # the pad: stiffened felt under hide, shaped to the back (crest arc over the rail, then the sides)
+  a = math.radians(F.get('bar_angle_deg', 55.0)); R = rr + 0.013; zc = zr - rr; Ls = 0.32; tp = 0.022; xp = 0.33
+  prof = [V3((0, R * math.sin(t_), zc + R * math.cos(t_))) for t_ in [-a + 2 * a * i / 10 for i in range(11)]]
+  def side(s, d):   # point on the straight side s, d along it from the crest
+    return V3((0, s * R * math.sin(a), zc + R * math.cos(a))) + V3((0, s * math.cos(a), -math.sin(a))) * d
+  prof = [side(-1, Ls * (1 - k / 4)) for k in range(4)] + prof + [side(1, Ls * k / 4) for k in range(1, 5)]
+  bm = bmesh.new(); rows = []
+  for x_ in (-xp, xp): rows.append([bm.verts.new(p_ + V3((x_, 0, 0))) for p_ in prof])
+  for i in range(len(prof) - 1): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+  me = bpy.data.meshes.new('pad'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pad', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; md = o.modifiers.new('w', 'SOLIDIFY'); md.thickness = tp; md.offset = 0.0
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w')
+  me.uv_layers.new(); log_uv(o); finish(o, pad)
+  # side boards on the pad, crossbucks at both ends
+  bt = 0.025; bw = 0.15; nrm = lambda s: V3((0, s * math.sin(a), math.cos(a)))
+  for sgn in (-1, 1):
+    c_ = side(sgn, 0.16) + nrm(sgn) * (tp / 2 + bt / 2 + 0.003)
+    o = panel(V3((0, 0, 0)), (0.6, bw, bt), wood, bevel=0.2); o.data.transform(Matrix.Translation(c_) @ Matrix.Rotation(-sgn * a, 4, 'X')); o.data.update()
+  xb_ = F.get('buck_x', 0.27); top_ = {}
+  for xs in (-xb_, xb_):
+    for sgn in (-1, 1):   # each buck bar runs from one board's upper part up across the crest; the two cross over it
+      x_ = xs + sgn * 0.027; p0 = side(sgn, 0.12) + nrm(sgn) * (tp / 2 + bt + 0.003 + 0.022)
+      p1 = V3((x_, -sgn * 0.11, zr + 0.24)); p0 = V3((x_, p0.y, p0.z)); bar(p0, p1, 0.024, wood, sides=8); top_[(xs, -sgn)] = p1
+    sbar(V3((xs - 0.07, 0, zr + 0.135)), V3((xs + 0.07, 0, zr + 0.135)), 0.011, wood, sides=6)   # peg through the crossing
+    lash(V3((xs, 0, zr + 0.135)), V3((1, 0, 0)), 0.04)
+  # panniers: wooden boxes hung from the bucks, lids hinged on the outer edge
+  pl, pw, pd = F.get('pannier_l', 0.5), F.get('pannier_w', 0.28), F.get('pannier_d', 0.42); yi = F.get('pannier_in_y', 0.30); zt = F.get('pannier_top_z', 0.58); wl = 0.012
+  for sgn in (-1, 1):
+    sd_ = 'left' if sgn > 0 else 'right'; yc = sgn * (yi + pw / 2)
+    open_vessel(V3((0, yc, zt)), (pl, pw, pd), wood, wall=wl)
+    for xs in (-1, 1):   # rawhide loop from the end wall up over the buck's top
+      xr_ = xs * (pl / 2 + wl + 0.022); tt = top_[(xs * xb_, sgn)]
+      tube([V3((xr_, yc - sgn * 0.06, zt - 0.12)), V3((xr_, sgn * (yi - 0.01), zt + 0.1)), V3((tt.x, tt.y + sgn * 0.03, tt.z + 0.03)), V3((tt.x, tt.y - sgn * 0.03, tt.z - 0.01))], 0.011, 'hide', taper=0.0, seg=8)
+    yo = sgn * (yi + pw + wl)   # outer face of the box
+    lid = [panel(V3((0, yc + sgn * wl / 2, zt + 0.003 + 0.01)), (pl + 2 * wl + 0.006, pw + wl + 0.006, 0.02), wood, bevel=0.2)]
+    for xh in (-0.15, 0.15):
+      lid.append(panel(V3((xh, yo + sgn * 0.006, zt + 0.013)), (0.05, 0.006, 0.02), strap, bevel=0.2))       # strap hinge, lid leaf (on the lid's edge only)
+      panel(V3((xh, yo + sgn * 0.004, zt - 0.034)), (0.05, 0.006, 0.04), strap, bevel=0.2)                    # strap hinge, box leaf (clear of the lid's edge when it hangs open)
+    lid.append(panel(V3((0, sgn * (yi - wl - 0.004), zt + 0.0)), (0.05, 0.006, 0.04), strap, bevel=0.2))       # tab over the inner wall
+    nm_ = 'pannier_lid_%s' % sd_
+    mover(nm_, 0, kind='door', objs=lid, pivot=(0, yo + sgn * 0.003, zt), axis=(1, 0, 0), open_deg=-sgn * 92.0)
+    feat(nm_, 'openable', V3((0, yc, zt + 0.03)), hinge=[1, 0, 0], node=nm_, does='lid lifts away from the animal to load the box')
+    feat('pannier_%s' % sd_, 'holder', V3((0, yc, zt)), r=0.17, depth=pd, does='carries the load, one box each side, matched in weight')
+    USE.append(('load', 0.0, yc, zt + 0.03))
+  # girth with a cinch ring, hanging from the right board's foot; lead rope coiled on the front buck
+  gp = side(-1, 0.25) + nrm(-1) * (tp / 2 + bt + 0.004)
+  tube([gp, gp + V3((0, -0.01, -0.06)), gp + V3((0, -0.004, -0.14))], 0.006, strap, taper=0.0, seg=6)
+  ring(gp + V3((0, -0.004, -0.17)), 0.03, 0.007, wood, seg=20, rseg=6, axis='x')
+  feat('girth', 'control', gp + V3((0, 0, -0.1)), does='girth passes under the belly and cinches through the ring')
+  cl = V3((xl - 0.03, 0, zc - 0.002))   # hung round the rail's end, resting on its top
+  for k in range(2): ring(cl + V3((k * 0.017, 0, 0)), 0.07, 0.008, 'hide', seg=24, rseg=5, axis='x')
+  feat('lead_rope', 'control', cl, does='lead rope: the drover walks at the animal\'s head')
+  USE.append(('lead', L_ / 2 + 0.5, 0.0, 0.02))

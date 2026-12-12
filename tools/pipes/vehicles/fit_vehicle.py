@@ -123,7 +123,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -214,6 +214,16 @@ elif F['form'] == 'sledge':
   if run_ < 0.55: issues.append('runners touch the ground over %.0f%% of the length (need 55%%)' % (run_ * 100))
   if front.z - lo.z < 0.18: issues.append('front rises %.2f m: it digs in (need 0.18 m)' % (front.z - lo.z))
   if not (0.15 <= deck <= 0.5): issues.append('deck at %.2f m (0.15-0.5)' % deck)
+elif F['form'] == 'packsaddle':
+  # kept on its rack: rack legs (and nothing else) on the ground, the two panniers hung clear of it at one height and
+  # evenly either side of the crest (an uneven pack slips and galls the animal), the crest at a pack animal's back height
+  _uj = os.environ.get('USE_JSON'); _ld = [u for u in json.load(open(_uj)) if u['kind'] == 'load'] if _uj and os.path.exists(_uj) else []
+  g = [v for v in V if v.z < lo.z + 0.01]; crest = max(V, key=lambda v: v.z if abs(v.y - (lo.y + hi.y) / 2) < 0.02 and abs(v.x - (lo.x + hi.x) / 2) < 0.1 else -1)
+  pz = [u['frac'][2] * size[2] for u in _ld]; py = [u['frac'][1] * size[1] - size[1] / 2 for u in _ld]
+  func = {'how': 'carried', 'payload_kg': F['payload_kg'], 'panniers': len(_ld), 'pannier_y_m': [round(y_, 3) for y_ in py], 'crest_m': round(crest.z - lo.z, 3), 'ground_points': len(g)}
+  if len(_ld) != 2 or py[0] * py[1] >= 0: issues.append('needs one pannier each side of the crest (%d load points)' % len(_ld))
+  elif abs(abs(py[0]) - abs(py[1])) > 0.03 or abs(pz[0] - pz[1]) > 0.03: issues.append('panniers hang unevenly (%.2f / %.2f m out, %.2f / %.2f m up)' % (abs(py[0]), abs(py[1]), pz[0], pz[1]))
+  if any(v.z < lo.z + 0.05 and abs(v.y - (lo.y + hi.y) / 2) > 0.42 for v in V): issues.append('a pannier rests on the ground: it must hang from the bucks')
 elif F['form'] == 'cart':
   # stands on its two wheels only (pole held up at the yoke when hitched), the yoke at an ox's neck, both wheels down
   g = [v for v in V if v.z < lo.z + 0.02]; gxs = [v.x for v in g]; gys = [v.y for v in g]
@@ -354,7 +364,7 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
           'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
 # one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
-VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive'], 'driver': ['drive'], 'fireman': ['stoke']}
+VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive'], 'driver': ['drive'], 'fireman': ['stoke'], 'lead': ['lead']}
 FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]

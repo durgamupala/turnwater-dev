@@ -657,3 +657,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: those pods had been terminated (p44 stuck in Commons 429, p45 CPU-bound). Dead pods' dirs stay on the branch. The live pods were p46/p47, which report every 5 min.
 - Fix: agole pipes/LIVE.txt names the live pods; always read that first. A pod is hung only if its OWN status.txt is more than 15 min old while the pod is still listed live (RunPod GraphQL myself.pods). Check with: git show origin/claude/project-thread-hukg42:pipes/<pod>/status.txt | head -2.
 - (space, 12 Dec) Problem: the crew launcher was photographed lying on its side (p46 space3), yet its stand gate passed. Cause: a slender stack free-standing tips under 6 deg, so assembly.py's rest settle laid it down (rest_turn 92 deg); the stand gate then measured the lying record. Fix: launchers stand on a concrete launch mount with hold-down clamps (as real ones do); craft_gates adds 'upright' (rest_turn <= 5 deg) and reads flat slabs/pads by their whole base. Gate: any gate measured on a built record must first check the record rests as designed.
+
+## Pack saddle (vehicles, 12 Dec)
+- A carried thing with no animal is shown as kept: on its camp rack (rail at a back's height). fit 'packsaddle' checks panniers one each side, even, hung clear of the ground.
+- Lid hinged on an outer edge: put the pivot on the box rim's outer corner, keep the lid's strap leaf on the lid edge only and the box leaf >= 1 cm under the rim, open a little past 90 deg (92): a strap leaf hanging below the lid or a 100 deg swing digs the lid edge into the box leaf. Gate: motion/doors.
+- Rope loops beside a lid need >= 1 cm clear of the lid's end (the doors check flags a rope touching a shut lid as 'hits ... (shut)').

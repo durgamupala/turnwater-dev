@@ -150,6 +150,8 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'smokebox_door_swings_in': ('era4_locomotive', door_flip, ('smokebox_door',)),
   'fire_door_off_its_frame': ('era4_locomotive', door_proud, ('fire_door', (-0.03, 0, 0))),
   'cab_gate_swings_in': ('era4_locomotive', door_flip, ('cab_gate_left',)),
+  'pannier_lid_swings_in': ('era2_packsaddle', door_flip, ('pannier_lid_left',)),
+  'pannier_lid_lifted': ('era2_packsaddle', door_proud, ('pannier_lid_right', (0, 0, 0.04))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')
