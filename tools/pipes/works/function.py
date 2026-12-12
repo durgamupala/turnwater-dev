@@ -1005,7 +1005,23 @@ def oil_derrick(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick}
+def anvil(m, spec):
+  """m: anvil_kg, stump_kg, face_z, stump_r. The blow: of a hammer's energy a share m/(m+M) goes into moving the anvil
+  instead of the work (inelastic momentum, engine g only for weight); the face at the smith's knuckle height; a sideways
+  shove at the face against the anvil and stump's weight about the stump's foot edge."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['anvil']; mh = spec['hammer_kg']; M = m['anvil_kg']
+  kept = M / (M + mh); Wt = (M + m['stump_kg']) * g; sf = Wt * m['stump_r'] / (300.0 * m['face_z'])
+  f = {'how': 'takes the blows', 'engine': 'momentum (blow energy kept), weight vs a side shove (physics.g0)', 'anvil_kg': round(M, 1), 'hammer_kg': mh,
+       'mass_ratio': round(M / mh, 1), 'energy_to_work': round(kept, 3), 'face_z_m': round(m['face_z'], 3), 'tip_sf': round(sf, 2)}
+  iss = []
+  if M / mh < K_['mass_ratio_min']: iss.append('anvil only %.0fx the hammer: it bounces and soaks the blow' % (M / mh))
+  lo, hi = K_['face_z']
+  if not lo <= m['face_z'] <= hi: iss.append('the face is %.2f m up: not at the smith\'s knuckle height' % m['face_z'])
+  if sf < K_['tip_sf']: iss.append('a side blow tips anvil and stump over: safety %.2f' % sf)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

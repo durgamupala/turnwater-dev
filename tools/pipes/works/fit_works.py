@@ -545,6 +545,10 @@ try:
     m = {'head_arm': F['head_arm'] * ks, 'tail_arm': F['tail_arm'] * ks, 'crank_r': F['crank_r'] * ks, 'beam_b': F['beam_b'] * ks, 'beam_h': F['beam_h'] * ks, 'leg_b': F['leg_b'] * ks,
          'girt_gap': max(b_ - a_ for a_, b_ in zip(gz_, gz_[1:])) * ks, 'derrick_h': F['derrick_h'] * ks, 'base_half': F['base_half'] * ks, 'top_half': F['top_half'] * ks, 'total_kg': tk_,
          'guy_z': F['guy_z'] * ks, 'guy_d': F['guy_d'] * ks, 'n_guys': 4}
+  if form == 'anvil':
+    hf_ = bvh.ray_cast(V3((0.1 * ks, (F['stump_r'] + 0.035) * ks, size[2] + 0.5)), V3((0, 0, -1)), size[2] + 1.0)   # over the heel (model min corner at 0; the stump foot sets min y)
+    ir_ = sum(x['rho'] * x['v_m3'] for x in side['masses'] if x['rho'] >= 7000) * ks ** 3; wd_ = sum(x['rho'] * x['v_m3'] for x in side['masses'] if x['rho'] < 7000) * ks ** 3
+    m = {'anvil_kg': ir_ - F['hammer_kg'] * 0.95, 'stump_kg': wd_, 'face_z': hf_[0].z if hf_[0] is not None else 0.0, 'stump_r': F['stump_r'] * ks}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,

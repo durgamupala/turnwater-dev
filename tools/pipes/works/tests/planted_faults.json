@@ -520,5 +520,29 @@
   "n_guys",
   0.3,
   "gale overturns"
+ ],
+ [
+  "era4_anvil",
+  "anvil_kg",
+  0.3,
+  "bounces"
+ ],
+ [
+  "era4_anvil",
+  "face_z",
+  0.3,
+  "knuckle"
+ ],
+ [
+  "era4_anvil",
+  "face_z",
+  3.0,
+  "knuckle"
+ ],
+ [
+  "era4_anvil",
+  "stump_r",
+  0.3,
+  "tips"
  ]
 ]

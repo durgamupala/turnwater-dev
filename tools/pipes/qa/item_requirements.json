@@ -1959,6 +1959,16 @@
     "crank"
    ],
    "note": "works: the band wheel's crank rocks the walking beam; its head lifts and drops the drilling tools on the line; the driller lets out the temper screw"
+  },
+  "anvil": {
+   "uses": [
+    "smith"
+   ],
+   "features": [
+    "anvil",
+    "hammer"
+   ],
+   "note": "works: the smith stands at the face and hammers hot iron; horn for bending, hardy hole for cutting tools"
   }
  },
  "brands": [

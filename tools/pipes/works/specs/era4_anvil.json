@@ -1,0 +1,58 @@
+{
+ "id": "era4_anvil",
+ "name": "smith's anvil",
+ "size": 0.801,
+ "tris": 20000,
+ "prompt": "a blacksmith's forged iron anvil on a thick oak stump in a smithy: flat worn face, round horn, square hardy hole in the heel, black scale on the body, a hammer lying on the face",
+ "avoid": [
+  "brand",
+  "logo",
+  "cartoon",
+  "shiny chrome"
+ ],
+ "photo": {
+  "query": "blacksmith anvil on stump",
+  "control_query": "old iron tools",
+  "control_scan": "old_drill_press",
+  "cam_elev": 20
+ },
+ "engine": {
+  "need": "tools",
+  "kind": "anvil",
+  "name": "anvil",
+  "materials": {
+   "wrought_iron": {
+    "cells": 1,
+    "density": 7800
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "item",
+  "item_type": "anvil",
+  "form": "anvil",
+  "bbox_m": [
+   0.795,
+   0.67,
+   0.801
+  ],
+  "stump_h": 0.46,
+  "stump_r": 0.3,
+  "body_w": 0.11,
+  "heel_x": -0.33,
+  "body_x": 0.21,
+  "face_h": 0.3,
+  "horn_l": 0.27,
+  "horn_r": 0.043,
+  "hammer_kg": 1.6,
+  "density": 7800,
+  "mass_kg": 190.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": "metal"
+ }
+}
