@@ -104,8 +104,8 @@
   "verdict": "PASS"
  },
  "Idle_Loop": {
-  "worst_depth_m": 0.0136,
-  "pair": "fore_r in thigh_r",
+  "worst_depth_m": 0.0,
+  "pair": null,
   "bad_frames": 0,
   "frames_tested": 121,
   "fps_tested": 60.0,
@@ -328,8 +328,8 @@
   "verdict": "PASS"
  },
  "Walk_Loop": {
-  "worst_depth_m": 0.0135,
-  "pair": "fore_r in thigh_r",
+  "worst_depth_m": 0.0,
+  "pair": null,
   "bad_frames": 0,
   "frames_tested": 65,
   "fps_tested": 60.0,

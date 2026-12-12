@@ -136,3 +136,4 @@ Clean clips: tall30f 43, teen14 42, heavy45m 41, elder75f 41, child8 40, child4 
 Roll, NinjaJump_*, Jump_Land, Slide_Exit, Farm_Harvest, Crouch_Fwd_Loop on some types; the game should use the body's
 own set and avoid those clips on those types until fixed. self_hit NOLIFT=1 skips the floor lift (shared-clip chains).
 elder75f: Idle_Loop upper arms opened 6 deg, Walk_Loop 4 deg (constant, about the parent z axis): arm-in-torso 8-10 mm -> 0 (qa/armpit.py), so sleeves and side seams have room (wear thread, 12 Dec). OverhandThrow still crosses the torso (54 mm).
+elder75f Jump_Land: upperarm_l +6 deg about x (arm off her side, armpit 30 -> 5.5 mm), then self_hit SWIVEL repair so the forearm clears the thigh (wear thread: coat side panel).
