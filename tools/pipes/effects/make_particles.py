@@ -22,6 +22,21 @@ Ts, BB = blackbody_table(); Yb = BB @ np.array([0.2126, 0.7152, 0.0722]); Tref =
 BBn = BB / Yb[np.searchsorted(Ts, Tref)]
 def bb(T): i = np.clip((T - Ts[0]) / (Ts[1] - Ts[0]), 0, len(Ts) - 1.001); i0 = i.astype(int); f = (i - i0)[:, None]; return BBn[i0] * (1 - f) + BBn[i0 + 1] * f
 
+# world rule, nothing below ground (owner 11 Dec), judged three independent ways so a fault in any one place shows:
+#   state : every particle at birth and after every substep, warm-up and closed shutter included (the old check only
+#           saw particles while the shutter was open, so an emitter buried in the ground passed if it fired then)
+#   drawn : every streak end the shutter actually draws
+#   image : the raw radiance the splat wrote into rows below the ground line (catches projection bugs the
+#           positions can't see). An effect with no particle checked fails: a check that saw nothing proves nothing.
+GTOL = 0.01
+GW = {'n': 0, 'min': math.inf, 'below': 0, 'first': None, 'drawn_min': math.inf, 'img_px': 0}
+def ground_watch(where, p, t):
+  if not len(p): return
+  z = p[:, 2]; GW['n'] += len(z); GW['min'] = min(GW['min'], float(z.min())); b = int((z < -GTOL).sum())
+  if b:
+    GW['below'] += b
+    if GW['first'] is None: GW['first'] = {'where': where, 't_s': round(t, 4), 'z_m': round(float(z.min()), 4)}
+
 def spawn(k, t, S=None):
   # emitter: a burst (strike) or continuous (embers), cone of directions, speed/size distributions from effects.json
   S = S or P['emit']; n = k
@@ -32,14 +47,15 @@ def spawn(k, t, S=None):
   dirs = ct[:, None] * d + st[:, None] * (np.cos(ph)[:, None] * u + np.sin(ph)[:, None] * v)
   sp = np.exp(rng.normal(math.log(S['speed']), S.get('speed_sigma', 0.4), n))
   dia = np.exp(rng.normal(math.log(S['dia_m']), S.get('dia_sigma', 0.5), n))
-  pos = np.array(S.get('at', [0, 0, 0.1]), float) + rng.normal(0, S.get('spread_m', 0.01), (n, 3))
+  at = np.array(S.get('at', [0, 0, 0.1]), float); pos = at + rng.normal(0, S.get('spread_m', 0.01), (n, 3))
+  if at[2] >= 0: pos[:, 2] = np.abs(pos[:, 2])   # a source on the ground (splash jet) throws from the surface, not from inside it
   if S.get('box'): b = np.array(S['box'], float); pos = b[0] + rng.random((n, 3)) * (b[1] - b[0])     # area emitter (rain from above)
   if S.get('ring_r'):
     # crown: a ring rising from the rim of the cavity, each drop thrown outward-up at elev_deg (splash crowns)
     a = rng.random(n) * 2 * math.pi; el = math.radians(S.get('elev_deg', 60)) + rng.normal(0, math.radians(S.get('cone_deg', 10)), n)
     pos = np.array(S.get('at', [0, 0, 0]), float) + np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1) * S['ring_r']
     dirs = np.stack([np.cos(a) * np.cos(el), np.sin(a) * np.cos(el), np.sin(el)], 1)
-  T0 = rng.normal(S['T0'], S.get('T0_sigma', 80), n)
+  T0 = rng.normal(S['T0'], S.get('T0_sigma', 80), n); ground_watch('birth', pos, t)
   return {'p': pos, 'pp': pos.copy(), 'v': dirs * sp[:, None], 'd': dia, 'T': T0, 'age': np.zeros(n), 'born': np.full(n, t), 'burst': np.zeros(n, bool)}
 
 def plume_vel(p, t):
@@ -76,6 +92,7 @@ def step(S, t):
       new = {'p': S['p'][idx].copy(), 'pp': S['p'][idx].copy(), 'v': S['v'][idx] * 0.4 + rng.normal(0, 1.2, (len(idx), 3)), 'd': S['d'][idx] * 0.4, 'T': S['T'][idx] + 100,
              'age': S['age'][idx].copy(), 'born': S['born'][idx].copy(), 'burst': np.ones(len(idx), bool)}
       for k in S: S[k] = np.concatenate([S[k], new[k]])
+  ground_watch('step', S['p'], t)
   alive = ((S['T'] > P.get('T_dead', 850)) | bool(P.get('lit'))) & (np.abs(S['p'][:, :2]).max(1) < 5)
   if P.get('tile_x'):                     # sheet effects (rain) wrap sideways so the card tiles across the sky
     w = P['view_m'][0]; S['p'][:, 0] = (S['p'][:, 0] + w / 2) % w - w / 2
@@ -85,7 +102,7 @@ def step(S, t):
 # camera: ortho front view for the flipbook, same view for the shot over a backplate
 ext = P.get('view_m', [1.0, 1.0]); base_z = P.get('view_z0', 0.0); res = int(R.get('cell', 256)); Wp = res; Hp = int(res * ext[1] / ext[0])
 def splat(img, p0, p1, rad):
-  if len(p0): MINZ[0] = min(MINZ[0], float(p0[:, 2].min()), float(p1[:, 2].min()))   # world rule: nothing drawn below ground
+  if len(p0): GW['drawn_min'] = min(GW['drawn_min'], float(p0[:, 2].min()), float(p1[:, 2].min()))   # world rule: nothing drawn below ground
   # draw the exposure path p0->p1 (x,z in metres) as a line of radiance; brightness divided over the path length
   x0 = (p0[:, 0] / ext[0] + 0.5) * Wp; y0 = (1 - (p0[:, 2] - base_z) / ext[1]) * Hp; x1 = (p1[:, 0] / ext[0] + 0.5) * Wp; y1 = (1 - (p1[:, 2] - base_z) / ext[1]) * Hp
   x0 = np.where(np.abs(x1 - x0) > Wp / 2, x1, x0); y0 = np.where(x0 == x1, np.where(np.abs(x1 - x0) > 0, y1, y0), y0)   # wrapped: no streak across the card
@@ -96,7 +113,10 @@ def splat(img, p0, p1, rad):
     k = (xs >= 0) & (xs < Wp) & (ys >= 0) & (ys < Hp)
     np.add.at(img, (ys[k], xs[k]), rad[i] / (ns[i] + 1))
 
-S = None; frames = []; t = 0.0; MINZ = [0.0]
+S = None; frames = []; t = 0.0
+ZTOP = base_z + ext[1] * (1 - np.arange(Hp) / Hp); UNDER = ZTOP < -GTOL   # card rows wholly below ground (top edge under it)
+def image_watch(img):
+  if UNDER.any(): GW['img_px'] += int((img[UNDER].max(-1) > 0).sum())
 emit = P['emit']; warm = float(P.get('warm_s', 0.0)); total = int((n_fr / fps + warm) * fps)
 # continuous emitters loop EXACTLY: emit only during one period of n_fr frames, simulate until every particle is dead,
 # then fold (frame i = sum of frames i, i+n, i+2n ...). The result is periodic by construction, no crossfade pop.
@@ -126,13 +146,14 @@ for f in range(total):
         rad = (np.array(P['lit_rgb'], np.float32)[None] if P.get('lit') else bb(S['T'])) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) / sub
         splat(img, S['pp'], S['p'], rad)
     t += dt
+  image_watch(img)
   if f >= int(warm * fps): frames.append(img)
   # FREEZE still (time power): the same particles at the middle of the clip seen with a ~1/100000 s shutter: no
   # streaks, each drop/spark a crisp point (what high-speed photographs of rain and sparks show)
   if S is not None and f == int(warm * fps) + int(P.get('freeze_at', 0.5) * n_fr) and len(S['d']):
     fz = np.zeros((Hp, Wp, 3), np.float32)
     rad = (np.array(P['lit_rgb'], np.float32)[None] if P.get('lit') else bb(S['T'])) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) * shutter
-    splat(fz, S['p'], S['p'], rad); FROZEN = fz; FROZEN_STATE = {'p': S['p'].round(4).tolist(), 'd': S['d'].round(6).tolist(), 'T': S['T'].round(1).tolist()}
+    splat(fz, S['p'], S['p'], rad); image_watch(fz); FROZEN = fz; FROZEN_STATE = {'p': S['p'].round(4).tolist(), 'd': S['d'].round(6).tolist(), 'T': S['T'].round(1).tolist()}
 if FOLD:
   fo = [np.zeros_like(frames[0]) for _ in range(n_fr)]
   for i, fr in enumerate(frames): fo[i % n_fr] += fr
@@ -155,6 +176,12 @@ if 'FROZEN' in globals():
   json.dump(FROZEN_STATE, open('%s/game/%s_frozen_state.json' % (OUT, ID), 'w'))
 recipe = {'emit': emit, 'rho': P.get('rho'), 'cp': P.get('cp'), 'T_dead': P.get('T_dead', 850), 'burst_rate': P.get('burst_rate', 0),
           'drag': 'Schiller-Naumann sphere', 'cooling': 'eps*sigma*T^4 + Ranz-Marshall convection', 'colour': 'blackbody(T)', 'plume': P.get('plume')}
-meta = {'world': {'solids': {'min_z_m': round(MINZ[0], 4), 'pass': MINZ[0] >= -0.01}}, 'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': True,
+lo = min(GW['min'], GW['drawn_min'])
+solids = {'min_z_m': round(lo, 4) if GW['n'] else None, 'drawn_min_z_m': round(GW['drawn_min'], 4) if GW['drawn_min'] < math.inf else None,
+          'checked': GW['n'], 'below': GW['below'], 'first_below': GW['first'], 'image_px_below': GW['img_px'], 'tol_m': GTOL}
+solids['pass'] = bool(GW['n'] > 0 and GW['below'] == 0 and lo >= -GTOL and GW['img_px'] == 0)
+if not solids['pass']: print('WORLD_SOLIDS_FAIL', ID, json.dumps(solids), flush=True)
+# ground_cut tells atlas.py the card's bottom edge is the ground (so it may touch); true only when the view starts at z=0
+meta = {'world': {'solids': solids}, 'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': abs(base_z) < 1e-9,
         'blend': 'additive', 'loop': False, 'loop_exact': FOLD, 'ev': EV, 'particles': recipe, 'sim': P, 'render': R}
 json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('PARTICLES_DONE', ID, len(frames), 'frames ev %.1f' % EV, flush=True)

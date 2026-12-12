@@ -759,6 +759,53 @@ def _():
   assert m['world']['solids']['pass'] and m['world']['solids']['min_z_m'] >= -0.01, m['world']
   assert len(glob.glob(os.path.join(d, 'out', 'flip', '*.png'))) == 6 and m['ground_cut'] and m['blend'] == 'additive'
 
+# planted faults for the ground rule: each must turn world.solids red, the clean runs beside them must stay green.
+# Before 12 Dec the check sampled positions only while the shutter was open, so 4 of these 6 faults passed.
+PSIM = {'fps': 25, 'frames': 6, 'substeps': 4, 'shutter': 0.5, 'rho': 7000, 'cp': 650, 'eps': 0.9, 'T_dead': 950, 'burn_w_m2': 1.6e6, 'burn_above': 1300, 'burn_tau': 0.35,
+        'emit': {'bursts': [0.0], 'count': 30, 'at': [0, 0, 0.3], 'dir': [0.3, 0, -1], 'cone_deg': 20, 'speed': 4.0, 'dia_m': 0.00015, 'T0': 1750}, 'view_m': [1.2, 0.9], 'gain': 4e5}
+def particles_solids(name, emit=None, patch=None, **sim):
+  # run make_particles on PSIM changed by emit/sim; patch = [(old, new)] edits a copy of the script (a planted code fault)
+  d = tmp(name); P = json.loads(json.dumps(PSIM)); P['emit'].update(emit or {}); P.update(sim); script = os.path.join(HERE, 'make_particles.py')
+  if patch:
+    src = open(script).read()
+    for a, b in patch: assert a in src, 'planted fault no longer matches make_particles.py: ' + a; src = src.replace(a, b)
+    script = os.path.join(d, 'make_particles.py'); open(script, 'w').write(src); shutil.copy(os.path.join(HERE, 'vrender.py'), d)
+  sp = spec_file(d, [{'id': 'g', 'kind': 'sparks', 'maker': 'particles', 'sim': P, 'render': {'cell': 64}}])
+  p = subprocess.run([sys.executable, script, sp, 'g', os.path.join(d, 'out')], capture_output=True, text=True, env=env(), timeout=120)
+  assert p.returncode == 0, p.stderr[-600:]
+  return json.load(open(os.path.join(d, 'out', 'fx_meta.json')))
+
+@case('make_particles ground rule: clean sparks pass, also on a card that shows some ground (view_z0 < 0)')
+def _():
+  needs_torch()
+  for kw in ({}, {'view_z0': -0.2}):
+    m = particles_solids('ground_clean', **kw); w = m['world']['solids']
+    assert w['pass'] and w['checked'] > 100 and w['below'] == 0 and w['image_px_below'] == 0 and w['min_z_m'] == 0.0, (kw, w)
+    assert m['ground_cut'] == (not kw), m['ground_cut']   # a card whose bottom row is not the ground must not claim it
+  w = particles_solids('ground_high', emit={'dir': [0, 0, 1]})['world']['solids']   # thrown up, never lands: lowest is reported, not 0
+  assert w['pass'] and w['min_z_m'] > 0.2, w
+  w = particles_solids('ground_source', emit={'at': [0, 0, 0], 'spread_m': 0.01, 'dir': [0, 0, 1]})['world']['solids']   # a jet from the surface
+  assert w['pass'] and w['below'] == 0, w
+
+@case('make_particles ground rule: planted faults each fail (negative)')
+def _():
+  needs_torch(); buried = {'at': [0, 0, -0.05], 'dir': [0, 0, 1]}
+  faults = {
+    'ground bounce removed': (dict(patch=[("S['p'][hit, 2] = 0; S['v'][hit] *= np.array([0.3, 0.3, -0.25])", 'pass')]), 'step'),
+    'emitter buried, fires with the shutter open': (dict(emit=buried), 'birth'),
+    'emitter buried, fires with the shutter closed': (dict(emit=dict(buried, bursts=[0.025])), 'birth'),     # substep 2 of 4: shutter shut
+    'emitter buried, fires during warm-up': (dict(emit=dict(buried, bursts=[-0.05]), warm_s=0.1), 'birth'),
+    'projection draws everything 0.4 m low': (dict(view_z0=-0.2, patch=[('(p0[:, 2] - base_z)', '(p0[:, 2] + base_z)'), ('(p1[:, 2] - base_z)', '(p1[:, 2] + base_z)')]), 'image'),
+    'nothing emitted': (dict(emit={'count': 0}), 'empty')}
+  passed = []
+  for name, (kw, how) in faults.items():
+    w = particles_solids('ground_fault', **kw)['world']['solids']
+    if w['pass']: passed.append(name); continue
+    if how in ('step', 'birth'): assert w['below'] > 0 and w['first_below']['where'] == how and w['min_z_m'] < -0.01, (name, w)
+    if how == 'image': assert w['image_px_below'] > 0 and w['below'] == 0, (name, w)
+    if how == 'empty': assert w['checked'] == 0 and w['min_z_m'] is None, (name, w)
+  assert not passed, 'planted faults that still pass: %s' % passed
+
 @case('make_lightning: the main channel runs from cloud to ground and is written as 3D geometry')
 def _():
   needs_torch(); d = tmp('lightning')

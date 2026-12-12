@@ -71,7 +71,8 @@ look settings and their gates).
   optional buoyant plume, radiation and convection cooling, burning heat, blackbody colour, and a shutter that draws
   each particle's path in a frame as a streak. Particles that reach the ground bounce and lose most of their speed; lit drops (`sim.lit`) end there.
   Steady emitters (`emit.rate`) emit for one period and the frames are folded, so the loop is exact. `sim.tile_x`
-  sheets (rain, snow) wrap sideways. Writes flip, shot, `fx_meta.json` with `world.solids` (lowest particle height),
+  sheets (rain, snow) wrap sideways. A source on or above the ground throws from the surface (its spread never starts a
+  particle inside the ground). Writes flip, shot, `fx_meta.json` with `world.solids` (the ground rule, see Gates),
   and, when particles are alive at mid-clip, `game/<id>_frozen.png` and `game/<id>_frozen_state.json`.
 - `make_lightning.py EFFECTS.json ID OUT [--quick]`: grows a leader by Laplacian growth (`sim.eta`), lights the
   cloud-to-ground path at full current and branches by the charge that drained through them, and plays
@@ -178,7 +179,12 @@ more clips, within 2 standard deviations of their mean. With fewer than 2 clips 
   prompts) is below `judge.realz_min` (default -2.5). If torch or open_clip is missing or there are no clips, "CLIP check not
   run" is itself an issue, so a run without CLIP never passes
 - any failed gate in `atlas_gates.json`
-- a failed rule in `fx_meta.world` (particles: `solids` passes when the lowest particle is >= -0.01 m)
+- a failed rule in `fx_meta.world`. Particles: `solids` checks every particle at birth and after every substep
+  (warm-up and closed shutter included), every streak end drawn, and the raw radiance in card rows wholly below the
+  ground line. It passes only when at least one particle was checked, none was more than 1 cm below ground and no
+  pixel below the ground line was lit; it records `min_z_m` (true lowest, not capped at 0), `drawn_min_z_m`,
+  `checked`, `below`, `first_below` (birth or step, sim time, depth) and `image_px_below`. `ground_cut` is true only
+  when the card starts at the ground (`view_z0` 0)
 - a failed `fx_meta.physics` (fire and torch from bake_gas): mean flame height L must be 0.6 to 1.6 x Heskestad
   L_H = max(0.05, 0.235 Q^0.4 - 1.02 D), and the puffing rate 0.5 to 2 x f = 1.5 / sqrt(D), with D = `sim.ring` when
   `sim.source` is "logs", else 2 x `sim.bed_r`
