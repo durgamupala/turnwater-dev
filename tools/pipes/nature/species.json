@@ -1023,6 +1023,328 @@
     "control_query": "fern fronds in forest | woodland fern plant"
    },
    "note": "fern_02 scan (0.43 m, real scale) reads as a young woodland fern; bracken needs a taller scan"
+  },
+  {
+   "id": "scots_pine",
+   "name": "Scots pine",
+   "type": "tree",
+   "kind": "tree",
+   "src": {
+    "scan": "pine_tree_01",
+    "object": "pine_tree_01_c_LOD0",
+    "path": "cards",
+    "tris": 30000
+   },
+   "height_m": 17.5,
+   "wood_density": 520,
+   "uses": [
+    "fell",
+    "climb",
+    "gather",
+    "tap",
+    "peel"
+   ],
+   "yields": [
+    {
+     "id": "pine_log",
+     "kind": "material",
+     "name": "pine log",
+     "uses": [
+      "carry",
+      "split",
+      "carve",
+      "burn",
+      "build"
+     ],
+     "from": "fell"
+    },
+    {
+     "id": "pine_resin",
+     "kind": "material",
+     "name": "pine resin",
+     "uses": [
+      "collect",
+      "heat",
+      "glue",
+      "seal",
+      "kindle",
+      "burn"
+     ],
+     "from": "tap"
+    },
+    {
+     "id": "pine_cones",
+     "kind": "material",
+     "name": "pine cones",
+     "uses": [
+      "carry",
+      "kindle",
+      "burn",
+      "open_for_seeds"
+     ],
+     "from": "gather"
+    },
+    {
+     "id": "pine_inner_bark",
+     "kind": "food",
+     "name": "pine inner bark (famine food, dried and ground)",
+     "uses": [
+      "dry",
+      "grind",
+      "cook",
+      "eat"
+     ],
+     "from": "peel"
+    }
+   ],
+   "stages": [
+    [
+     "seed",
+     0,
+     0.0
+    ],
+    [
+     "seedling",
+     60,
+     0.02
+    ],
+    [
+     "sapling",
+     1500,
+     0.15
+    ],
+    [
+     "young",
+     5400,
+     0.5
+    ],
+    [
+     "mature",
+     18250,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "pollen cones",
+    "summer": "blue-green needles",
+    "autumn": "cones open",
+    "winter": "evergreen, snow on boughs"
+   },
+   "photo": {
+    "query": "scots pine tree pinus sylvestris | scots pine forest trees",
+    "not_title": [
+     "map",
+     "drawing",
+     "logo",
+     "furniture",
+     "forest fire",
+     "christmas",
+     "decoration",
+     "lumber",
+     "timber",
+     "cone",
+     "needle",
+     "bark",
+     "seedling"
+    ],
+    "control_scan": "tree_small_02",
+    "backplate": "forest_grove",
+    "cam_elev": 8,
+    "control_query": "scots pine tree pinus sylvestris | scots pine forest trees"
+   }
+  },
+  {
+   "id": "silver_fir",
+   "name": "silver fir",
+   "type": "tree",
+   "kind": "tree",
+   "src": {
+    "scan": "fir_tree_01",
+    "object": "fir_tree_01_a_LOD0",
+    "path": "cards",
+    "tris": 30000
+   },
+   "height_m": 19.0,
+   "wood_density": 450,
+   "uses": [
+    "fell",
+    "climb",
+    "gather",
+    "tap"
+   ],
+   "yields": [
+    {
+     "id": "fir_log",
+     "kind": "material",
+     "name": "fir log",
+     "uses": [
+      "carry",
+      "split",
+      "carve",
+      "burn",
+      "build"
+     ],
+     "from": "fell"
+    },
+    {
+     "id": "fir_boughs",
+     "kind": "material",
+     "name": "fir boughs",
+     "uses": [
+      "carry",
+      "bed",
+      "roof",
+      "shelter",
+      "burn"
+     ],
+     "from": "gather"
+    },
+    {
+     "id": "fir_resin",
+     "kind": "material",
+     "name": "fir resin",
+     "uses": [
+      "collect",
+      "glue",
+      "seal",
+      "kindle"
+     ],
+     "from": "tap"
+    }
+   ],
+   "stages": [
+    [
+     "seed",
+     0,
+     0.0
+    ],
+    [
+     "seedling",
+     60,
+     0.02
+    ],
+    [
+     "sapling",
+     1800,
+     0.12
+    ],
+    [
+     "young",
+     7300,
+     0.45
+    ],
+    [
+     "mature",
+     21900,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "pale new shoots",
+    "summer": "dark needles",
+    "autumn": "upright cones break up",
+    "winter": "evergreen"
+   },
+   "photo": {
+    "query": "silver fir tree abies alba | fir trees in forest",
+    "not_title": [
+     "map",
+     "drawing",
+     "logo",
+     "furniture",
+     "forest fire",
+     "christmas",
+     "decoration",
+     "lumber",
+     "timber",
+     "cone",
+     "needle",
+     "bark",
+     "seedling"
+    ],
+    "control_scan": "tree_small_02",
+    "backplate": "forest_grove",
+    "cam_elev": 8,
+    "control_query": "silver fir tree abies alba | fir trees in forest"
+   }
+  },
+  {
+   "id": "lesser_celandine",
+   "name": "lesser celandine",
+   "type": "herb_food",
+   "kind": "herb",
+   "src": {
+    "scan": "celandine_01",
+    "path": "prep",
+    "tris": 5000,
+    "split": 0,
+    "object": "celandine_01_c_LOD0"
+   },
+   "height_m": 0.18,
+   "uses": [
+    "pick",
+    "gather",
+    "dig"
+   ],
+   "contents": [
+    {
+     "id": "celandine_leaves",
+     "kind": "food",
+     "name": "young celandine leaves (cooked only; raw they irritate)",
+     "uses": [
+      "cook",
+      "eat"
+     ]
+    },
+    {
+     "id": "celandine_tubers",
+     "kind": "food",
+     "name": "small root tubers (cooked)",
+     "uses": [
+      "wash",
+      "cook",
+      "eat",
+      "store"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "shoot",
+     10,
+     0.3
+    ],
+    [
+     "leaf",
+     30,
+     0.8
+    ],
+    [
+     "flower",
+     60,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "glossy leaves, yellow star flowers",
+    "summer": "dies back underground",
+    "autumn": "dormant",
+    "winter": "first leaves late winter"
+   },
+   "photo": {
+    "query": "lesser celandine ficaria verna flowers | celandine plant in woodland",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "greater celandine",
+     "stamp"
+    ],
+    "control_scan": "celandine_01",
+    "backplate": "forest_grove",
+    "cam_elev": 25,
+    "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland"
+   }
   }
  ],
  "animals": [

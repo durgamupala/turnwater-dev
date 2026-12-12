@@ -25,7 +25,11 @@ vs = np.zeros(len(tree.data.vertices) * 3, np.float32); tree.data.vertices.forea
 tree.data.transform(Matrix.Translation((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2])))
 def is_leaf(m):
   b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF'); return bool(b and b.inputs['Alpha'].is_linked)
+import re as _re
 leaf_idx = [i for i, m in enumerate(tree.data.materials) if is_leaf(m)]
+# modelled needles (Poly Haven pine_tree_01 / fir_tree_01 'twig' material: real geometry, no alpha) are foliage too;
+# without this the split selected nothing and the build died (nature, 12 Dec)
+if not leaf_idx: leaf_idx = [i for i, m in enumerate(tree.data.materials) if m and _re.search(r'twig|needle|leaf|leaves|foliage', m.name, _re.I)]
 
 # ---- split leaves from bark
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
