@@ -1,0 +1,11 @@
+{
+ "I_turning_kgm2": 0.0029,
+ "I_flywheel_kgm2": 0.0029,
+ "flywheel_kg": 1.1149,
+ "bar_kg": 0.1976,
+ "turning_kg": 1.1998,
+ "stroke_m": 0.1346,
+ "wound_rad": 9.4248,
+ "wrap_r": 0.011,
+ "spindle_r": 0.0095
+}

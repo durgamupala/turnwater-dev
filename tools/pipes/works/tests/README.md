@@ -67,3 +67,11 @@ must fail socket.
 | pump drill (era I) | drill (spindle 3 turns down and back, bar on its cords, flywheel, wound-cord morph) |
 | fire plough (era I) | plough (shaft tip up the groove and back, ~3 strokes a second) |
 | hand drill (era I) | drill (12 palm passes down the spindle, ~2.9 turns each way per pass, ~820 rpm; `palm_left`/`palm_right` hand targets; palms back to the top) |
+
+## Works checks with planted faults (plain Python)
+
+Every item's works check (`function.py`) runs on the values `fit_works.py` measured off its built model
+(`tests/measured/<id>.json`, regenerate from a CPU fit's `fit.json` `function.measured`). The as-built values must
+pass; each line of `tests/planted_faults.json` scales one measured value by 0.3 or 3 and names the words its issue must
+contain, so a check that silently stops catching a fault fails the suite. The newer items (canal lock, brick kiln,
+stone bridge, street lamp, press, bloomery, palisade, dynamo) have hand-written fault tests in `test_rig.py`.

@@ -1,0 +1,19 @@
+{
+ "deck_l": 7.9995,
+ "deck_w": 2.3999,
+ "bent_sp": 1.9999,
+ "pile_r": 0.14,
+ "pile_free_m": 2.2999,
+ "stringers": 4,
+ "stringer_b": 0.12,
+ "stringer_h": 0.2,
+ "plank_w": 0.16,
+ "plank_t": 0.05,
+ "headstock_span": 2.1599,
+ "bollard_r": 0.11,
+ "bollard_h": 0.45,
+ "deck_above_water": 1.3264,
+ "cover": 0.931,
+ "max_gap": 0.014,
+ "waterline_m": 1.5199
+}

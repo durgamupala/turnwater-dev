@@ -1,0 +1,15 @@
+{
+ "wheel_r": 1.1739,
+ "wheel_w": 0.6848,
+ "bucket_depth": 0.2739,
+ "buckets": 32,
+ "axle_r": 0.1467,
+ "gear_r": 0.675,
+ "cogs": 36,
+ "lantern_r": 0.1683,
+ "staves": 9,
+ "stone_r": 0.4891,
+ "head_m": 2.5141,
+ "engage_m": 0.047,
+ "rotor_kg": 537.3439
+}

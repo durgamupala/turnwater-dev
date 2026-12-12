@@ -1,0 +1,9 @@
+{
+ "I_rail": 1.6605e-05,
+ "A_rail_cm2": 60.38,
+ "c_head": 0.069614,
+ "gauge_m": 1.4333,
+ "sleeper_sp": 0.64925,
+ "sleeper_l": 2.597,
+ "sleeper_w": 0.23972
+}

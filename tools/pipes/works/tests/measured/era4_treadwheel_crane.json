@@ -1,0 +1,18 @@
+{
+ "wheel_r": 2.2001,
+ "drum_r": 0.175,
+ "journal_r": 0.12,
+ "axle_r": 0.12,
+ "rotor_kg": 729.5109,
+ "load_kg": 289.7119,
+ "crane_kg": 3020.0517,
+ "com_x": 3.3618,
+ "front_x": 5.8231,
+ "hook_x": 7.681,
+ "mast_b": 0.3,
+ "mast_h": 5.9001,
+ "jib_b": 0.28,
+ "jib_arm": 0.64,
+ "drum_len": 0.44,
+ "rope_d": 0.03
+}

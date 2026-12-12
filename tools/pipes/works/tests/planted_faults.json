@@ -1,0 +1,392 @@
+[
+ [
+  "era1_bow_drill",
+  "spindle_r",
+  0.3,
+  "W in the socket: too slow for an ember"
+ ],
+ [
+  "era1_bow_drill",
+  "spindle_r",
+  3.0,
+  "diameters long: it wobbles or burns through"
+ ],
+ [
+  "era1_bow_drill",
+  "socket_edge_m",
+  3.0,
+  "mm from the edge: the notch cannot reach it"
+ ],
+ [
+  "era1_fire_plough",
+  "groove_w",
+  0.3,
+  "mm groove: it rattles or binds"
+ ],
+ [
+  "era1_fire_plough",
+  "groove_l",
+  0.3,
+  "m stroke: no room for the dust heap"
+ ],
+ [
+  "era1_fire_plough",
+  "stroke_m",
+  0.3,
+  "W in the groove: too little to char the dust"
+ ],
+ [
+  "era1_fire_plough",
+  "stroke_m",
+  3.0,
+  "W from both arms: more than a minute of hard work gives"
+ ],
+ [
+  "era1_log_bridge",
+  "clear_span_m",
+  0.3,
+  "m: it does not bridge anything (need"
+ ],
+ [
+  "era1_pump_drill",
+  "I_turning_kgm2",
+  3.0,
+  "J: too heavy to drive"
+ ],
+ [
+  "era1_pump_drill",
+  "wound_rad",
+  0.3,
+  "J winds the bar back up: it stalls (want"
+ ],
+ [
+  "era2_dry_stone_wall",
+  "height_m",
+  0.3,
+  "per face (dry walls lean in"
+ ],
+ [
+  "era2_dry_stone_wall",
+  "height_m",
+  3.0,
+  "overturns: safety"
+ ],
+ [
+  "era2_dry_stone_wall",
+  "tread_h",
+  0.3,
+  "a stile tread cracks under a person"
+ ],
+ [
+  "era2_dry_stone_wall",
+  "coping_top_m",
+  3.0,
+  "m step from the top tread over the coping (max"
+ ],
+ [
+  "era2_kick_wheel",
+  "I_kgm2",
+  0.3,
+  "rpm (a kick wheel runs on"
+ ],
+ [
+  "era2_kick_wheel",
+  "I_kgm2",
+  3.0,
+  "rpm (a working wheel"
+ ],
+ [
+  "era2_kick_wheel",
+  "head_top_m",
+  0.3,
+  "m above the seat (a seated potter works at"
+ ],
+ [
+  "era2_kick_wheel",
+  "foot_reach_m",
+  0.3,
+  "m from the seat front: the foot cannot kick it"
+ ],
+ [
+  "era2_updraught_kiln",
+  "wall_t_m",
+  0.3,
+  "C: too thin, it would crack and burn the stoker"
+ ],
+ [
+  "era2_updraught_kiln",
+  "stoke_w_m",
+  0.3,
+  "m wide (split logs need"
+ ],
+ [
+  "era2_updraught_kiln",
+  "flue_r_m",
+  0.3,
+  "m: it would not draw"
+ ],
+ [
+  "era2_wattle_fence",
+  "height_m",
+  0.3,
+  "m high (a stock fence is"
+ ],
+ [
+  "era2_wattle_fence",
+  "height_m",
+  3.0,
+  "stakes overstressed in a"
+ ],
+ [
+  "era2_wattle_fence",
+  "solidity",
+  0.3,
+  "woven: it does not keep animals in"
+ ],
+ [
+  "era2_wattle_fence",
+  "gate_clear_m",
+  0.3,
+  "m: a person with a load needs"
+ ],
+ [
+  "era2_well_windlass",
+  "drum_r",
+  0.3,
+  "m of rope on the drum for a"
+ ],
+ [
+  "era2_well_windlass",
+  "drum_r",
+  3.0,
+  "N to raise a full bucket (a person keeps up"
+ ],
+ [
+  "era2_well_windlass",
+  "bucket_l",
+  0.3,
+  "L: too small to be worth the turns"
+ ],
+ [
+  "era2_well_windlass",
+  "wall_top_m",
+  0.3,
+  "m high: people lean over it safely at"
+ ],
+ [
+  "era3_forge_bellows",
+  "board_l",
+  0.3,
+  "kg charcoal/h (a working hearth burns"
+ ],
+ [
+  "era3_forge_bellows",
+  "board_l",
+  3.0,
+  "N: too hard to keep up"
+ ],
+ [
+  "era3_forge_bellows",
+  "hearth_top_m",
+  0.3,
+  "m: a smith works at"
+ ],
+ [
+  "era3_timber_jetty",
+  "bent_sp",
+  3.0,
+  "mm (limit span"
+ ],
+ [
+  "era3_timber_jetty",
+  "pile_r",
+  0.3,
+  "piles buckle at"
+ ],
+ [
+  "era3_timber_jetty",
+  "stringers",
+  0.3,
+  "stringers stressed"
+ ],
+ [
+  "era3_timber_jetty",
+  "plank_t",
+  0.3,
+  "planks stressed"
+ ],
+ [
+  "era4_post_mill",
+  "sail_r",
+  0.3,
+  "stones turn at"
+ ],
+ [
+  "era4_post_mill",
+  "hub_z",
+  3.0,
+  "m/s gale: safety"
+ ],
+ [
+  "era4_post_mill",
+  "clear_m",
+  0.3,
+  "m over the ground (need"
+ ],
+ [
+  "era4_post_mill",
+  "brake_r",
+  0.3,
+  "m: the gears do not mesh"
+ ],
+ [
+  "era4_rail_track",
+  "I_rail",
+  0.3,
+  "rail stressed"
+ ],
+ [
+  "era4_rail_track",
+  "gauge_m",
+  0.3,
+  "m vs"
+ ],
+ [
+  "era4_rail_track",
+  "sleeper_l",
+  0.3,
+  "ballast under the sleepers at"
+ ],
+ [
+  "era4_steam_engine",
+  "cyl_r",
+  0.3,
+  "kW at the shaft"
+ ],
+ [
+  "era4_steam_engine",
+  "cyl_r",
+  3.0,
+  "kg coal/h; the grate burns"
+ ],
+ [
+  "era4_steam_engine",
+  "rpm",
+  0.3,
+  "each turn: flywheel too light"
+ ],
+ [
+  "era4_steam_engine",
+  "boiler_r",
+  3.0,
+  "boiler shell at"
+ ],
+ [
+  "era4_treadwheel_crane",
+  "wheel_r",
+  0.3,
+  "walkers raise only"
+ ],
+ [
+  "era4_treadwheel_crane",
+  "wheel_r",
+  3.0,
+  "the load rises at"
+ ],
+ [
+  "era4_treadwheel_crane",
+  "axle_r",
+  3.0,
+  "m from the bottom tread to the axle: walkers hit their heads"
+ ],
+ [
+  "era4_treadwheel_crane",
+  "com_x",
+  3.0,
+  "kN m from the load (need x"
+ ],
+ [
+  "era4_water_mill",
+  "wheel_r",
+  0.3,
+  "stones turn at"
+ ],
+ [
+  "era4_water_mill",
+  "wheel_w",
+  0.3,
+  "full: they spill before the bottom"
+ ],
+ [
+  "era4_water_mill",
+  "axle_r",
+  0.3,
+  "axle shear"
+ ],
+ [
+  "era4_water_mill",
+  "gear_r",
+  0.3,
+  "m: the gears do not mesh"
+ ],
+ [
+  "era5_lift_pump",
+  "bore_r",
+  0.3,
+  "L a minute"
+ ],
+ [
+  "era5_lift_pump",
+  "bore_r",
+  3.0,
+  "N on the handle (a person keeps up"
+ ],
+ [
+  "era5_lift_pump",
+  "water_depth_m",
+  3.0,
+  "m down: a lift pump draws"
+ ],
+ [
+  "era5_power_pole",
+  "pole_h",
+  3.0,
+  "m/s wind (allow"
+ ],
+ [
+  "era5_power_pole",
+  "attach_z",
+  0.3,
+  "m at mid-span (road clearance"
+ ],
+ [
+  "era5_power_pole",
+  "wire_d",
+  0.3,
+  "of the power"
+ ],
+ [
+  "era5_sett_road",
+  "crown_z",
+  0.3,
+  "a sett road sheds water at"
+ ],
+ [
+  "era5_sett_road",
+  "kerb_top",
+  0.3,
+  "m (keeps wheels out at"
+ ],
+ [
+  "era5_sett_road",
+  "footway_near",
+  3.0,
+  "footway does not fall to the kerb (water stands on it"
+ ],
+ [
+  "era5_sett_road",
+  "max_gap_m",
+  3.0,
+  "m gap in the setts: a heel or hoof catches (max"
+ ]
+]

@@ -416,6 +416,16 @@ class BrokenOnPurpose(unittest.TestCase):
     for sk, kw, says in (({'field_a': 0.8}, {}, 'too weak'), ({'rpm': 800}, {}, 'short of'), ({'conductor_mm2': 3.0}, {}, 'overheats'), ({'rpm': 2400}, {'arm_r': 0.2}, 'burst'),
                          ({}, {'pulley_r': 0.3}, 'flaps'), ({'belt_w_mm': 40}, {}, 'leather allows'), ({}, {'shaft_r': 0.006}, 'twists'), ({}, {'gap': 0.03}, 'too weak')):
       with self.subTest(fault=(sk, kw)): self.assertTrue(any(says in i for i in self.dyn(sk, **kw)), (sk, kw, self.dyn(sk, **kw)))
+  # every older machine: its works check on the values measured off the built model (tests/measured/<id>.json, from a
+  # CPU fit) must pass, and each planted fault in tests/planted_faults.json (one measured value scaled x0.3 or x3) must
+  # be caught with its own message (12 Dec: coordinator asked for planted-fault tests on every item)
+  def test_measured_items_pass_and_planted_faults_caught(self):
+    import function as FN, copy
+    for id_, key, fac, says in load(os.path.join(WORKS, 'tests', 'planted_faults.json')):
+      sp = load(os.path.join(WORKS, 'specs', id_ + '.json'))['fit']; m = load(os.path.join(WORKS, 'tests', 'measured', id_ + '.json'))
+      with self.subTest(item=id_, ok=True): self.assertEqual(FN.FORMS[sp['form']](copy.deepcopy(m), sp)[1], [])
+      mm = copy.deepcopy(m); mm[key] = mm[key] * fac; iss = FN.FORMS[sp['form']](mm, sp)[1]
+      with self.subTest(item=id_, fault=(key, fac)): self.assertTrue(any(says in i for i in iss), (id_, key, fac, iss))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

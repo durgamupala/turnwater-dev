@@ -1,0 +1,13 @@
+{
+ "crown_z": 0.2702,
+ "channel_z": 0.1997,
+ "half_w": 2.4306,
+ "kerb_top": 0.3084,
+ "footway_near": 0.3147,
+ "footway_far": 0.3272,
+ "footway_w": 0.8442,
+ "max_gap_m": 0.017,
+ "max_step_m": 0.0028,
+ "sett_d": 0.1205,
+ "base_t": 0.1506
+}

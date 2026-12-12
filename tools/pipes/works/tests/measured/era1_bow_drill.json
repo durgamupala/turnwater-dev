@@ -1,0 +1,10 @@
+{
+ "spindle_r": 0.0108,
+ "wrap_r": 0.0131,
+ "stroke_m": 0.3291,
+ "spindle_kg": 0.0409,
+ "spindle_I_kgm2": 0.0,
+ "spindle_l": 0.2262,
+ "socket_edge_m": 0.0195,
+ "bow_kg": 0.1505
+}

@@ -527,7 +527,7 @@ try:
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
-func['measured'] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}; func['sweep'] = sweep
+func['measured'] = {k: (float('%.5g' % v) if isinstance(v, float) else v) for k, v in m.items()}   # significant figures: an I in m^4 rounded to 4 places was 0; func['sweep'] = sweep
 fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'mass_kg': round(mass, 1), 'mass_by_material_kg': {k: round(v, 1) for k, v in by_mat.items()},
           'mass_spec': F['mass_kg'], 'function': func, 'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
 print('FIT', json.dumps(fitrep)[:3000])

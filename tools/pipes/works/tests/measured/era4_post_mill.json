@@ -1,0 +1,19 @@
+{
+ "sail_r": 5.56,
+ "hub_z": 7.0075,
+ "clear_m": 1.5291,
+ "cogs": 40,
+ "staves": 9,
+ "brake_r": 0.8009,
+ "lantern_r": 0.1602,
+ "mass_total_kg": 7347.1806,
+ "mass_turning_kg": 3672.5759,
+ "pier_r": 2.7029,
+ "body_area_m2": 14.7193,
+ "body_z": 5.3557,
+ "sail_frames_m2": 24.4603,
+ "post_r": 0.2503,
+ "quarter_top_z": 2.3024,
+ "post_top_z": 4.2545,
+ "tail_arm_m": 5.7145
+}

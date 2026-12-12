@@ -1,0 +1,14 @@
+{
+ "drum_r": 0.1112,
+ "crank_r": 0.3407,
+ "journal_r": 0.0351,
+ "rotor_kg": 41.3525,
+ "bucket_l": 11.7737,
+ "bucket_kg": 3.2248,
+ "rope_turns": 12,
+ "wall_top_m": 0.8122,
+ "opening_r_m": 0.4877,
+ "bucket_r": 0.1303,
+ "drum_span_m": 1.8038,
+ "drum_d_m": 0.2004
+}
