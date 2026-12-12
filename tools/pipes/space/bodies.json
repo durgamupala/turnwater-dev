@@ -21,7 +21,8 @@
    "tidally_locked": true,
    "basins": 12,
    "young_rayed": 22,
-   "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters."
+   "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters.",
+   "era": "VII"
   },
   "small_moon": {
    "kind": "rocky_airless",
@@ -40,7 +41,8 @@
    "basins": 2,
    "young_rayed": 3,
    "shape_lumps_km": 9.0,
-   "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy."
+   "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy.",
+   "era": "VII"
   },
   "warm_giant_ice_moon": {
    "kind": "icy",
@@ -161,8 +163,8 @@
    "maria": 0.0,
    "tint": [
     1.0,
-    0.6,
-    0.38
+    0.5,
+    0.28
    ],
    "dark_tint": [
     1.0,
@@ -189,9 +191,9 @@
     "scale_height_km": 11.0,
     "dust_tau": 0.22,
     "haze_rgb": [
-     0.95,
-     0.62,
-     0.4
+     1.0,
+     0.58,
+     0.34
     ]
    },
    "note": "Veyra's red sister world, next one out from the sun: thin cold air, dust plains, a volcanic rise with great shield volcanoes, a rift canyon, ice caps. Invented, not a copy of any real planet.",

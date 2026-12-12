@@ -56,6 +56,11 @@ PY
   python3 -c "import json,sys; S=json.load(open(sys.argv[1])); [s.update(tops=s['renders'], glbs=[s['renders'][0].replace('field.png', s['id'].rsplit('_',1)[0] + '_bl.glb')], renders=[]) for s in S]; print(json.dumps(S))" $R/photo_items.json > $R/colour_items.json
   python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || true
   python3 $Q/paste_gate.py $R/*/*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1 || true
+  # visual defects (qa/defects.py, VLM on the pod GPU): each item x body pose sheet + field shot, garment checklist
+  for o in $R/*/*/; do id=$(basename $o); [ -f $o/${id}_sheet.jpg ] || continue
+    python3 $Q/defects.py $o/defects.json garment "$(python3 -c "import json; print(next(i.get('photo_query', i['name']) for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id'))")" $o/${id}_sheet.jpg $([ -f $o/field.png ] && echo $o/field.png) > $o/defects.log 2>&1 || true
+    grep -h '^DEFECTS' $o/defects.log | head -1 || true
+  done
 fi
 # verdicts + the one checklist gate
 python3 - "$P/wear.json" "$R" "$Q" <<'PY'
@@ -111,7 +116,7 @@ for it in cat['items']:
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans
     json.dump(v, open(o + '/verdict.json', 'w'), indent=1)
     r = subprocess.run(['python3', Q + '/use_gate.py', o + '/%s_bl.glb' % it['id'], '--verdict', o + '/verdict.json', '--json', o + '/use_gate.json'], capture_output=True, text=True)
-    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict')}
+    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict'), 'defects': load(o + '/defects.json').get('verdict')}
 json.dump(summary, open(R + '/summary.json', 'w'), indent=1)
 PY
 echo WEAR_RUN_DONE

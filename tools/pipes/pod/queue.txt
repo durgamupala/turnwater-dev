@@ -315,12 +315,17 @@ worksbranch@p40: d=/workspace/br/project-thread-an5ipy; [ -d $d ] || git clone -
 bldbranch@p40: d=/workspace/br/project-thread-u3aduz; [ -d $d ] || git clone -q --depth 1 -b claude/project-thread-u3aduz https://github.com/durgamupala/turnwater-dev.git $d; cd $d && git fetch -q --depth 1 origin claude/project-thread-u3aduz && git reset -q --hard FETCH_HEAD && export SRC=$d && grep '@p40:' tools/pipes/pod/queue.d/project-thread-u3aduz.txt | while IFS= read -r l; do n=${l%%:*}; grep -qx "project-thread-u3aduz.$n" /workspace/.jobs-done && continue; echo "project-thread-u3aduz.$n" >> /workspace/.jobs-done; echo "== buildings $n $(date -u +%T)"; (bash -c "${l#*: }") < /dev/null > /workspace/job-project-thread-u3aduz.$n.log 2>&1; echo "== buildings $n rc=$? $(date -u +%T)"; done
 asm5@p40: rm -rf /workspace/results/asm5 && cp -r /workspace/results/asm4 /workspace/results/asm5 && rm -rf /workspace/results/asm5/photo /workspace/results/asm5/final && PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm5
 # vehicles with hinged doors/tailgate/bonnet/airstair + 60 fps motion gate (13e0f3b..), and inventions with per-material real-photo crops + three-strand ropes: any pod
-vehicles50: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles50 era7_hatchback era5_motorcar era7_lightjet era5_bicycle
-asm6: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm6
-deftest2@p41: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
-firelab5@p41: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
-quernlab10@p41: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab10/ && rm -rf /workspace/results/qlab10/final/shots /workspace/results/qlab10/final/photo /workspace/results/qlab10/final/use && METER=0.5 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab10 --shots-only
 # coordinator 02:53: works1 (an5ipy) missed three pods; p41's rotation order was fixed at boot, so this line takes the
 # next slot (nature's turn, right after household) and marks works1 done so it doesn't run twice
 project-thread-flb540.works1x@p41: echo project-thread-an5ipy.works1 >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && bash $SRC/tools/pipes/works/run.sh /workspace/results/works1
-pilelab1@p41: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
+# p42 booted after p41 had run setup, so its skip-others logic skipped setup (no Blender, no open_clip)
+setup2@p42: bash /workspace/src/tools/pipes/pod/setup.sh
+scipy@p42: pip install -q scipy
+# p41 ended 04:23 before these ran; moved to p42
+deftest2@p42: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
+firelab5@p42: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
+quernlab10@p42: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab10/ && rm -rf /workspace/results/qlab10/final/shots /workspace/results/qlab10/final/photo /workspace/results/qlab10/final/use && METER=0.5 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab10 --shots-only
+pilelab1@p42: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
+vehicles51@p42: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles51 era7_hatchback era5_motorcar era7_lightjet era5_bicycle era1_travois
+asm7@p42: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm7
+contents1@p42: ONLY=clay_pot,reed_basket,water_skin,quern METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/contents1

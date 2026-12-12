@@ -261,7 +261,8 @@
    "items": [
     "effects: campfire flames, embers",
     "household: stone hearth",
-    "audio: fire crackle"
+    "audio: fire crackle",
+    "household: fire pit"
    ],
    "uses": [
     "cook",
@@ -667,7 +668,8 @@
     "tools: hand axe",
     "small_props: flint cores, flakes",
     "motion: knap stone",
-    "audio: stone knapping"
+    "audio: stone knapping",
+    "household: flint knapping"
    ],
    "uses": [
     "knap",
@@ -1280,6 +1282,1098 @@
     "old time radio music"
    ],
    "only_commons": true
+  },
+  {
+   "id": "amb_sea_shore",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "all",
+   "lufs": -24,
+   "prompt": "waves breaking gently on a beach, sea shore field recording",
+   "not_title": [
+    "boat",
+    "motor",
+    "storm",
+    "underwater",
+    "people",
+    "kids",
+    "city"
+   ],
+   "ref": [
+    "Waves_and_surf",
+    "Ocean"
+   ],
+   "ref_kw": [
+    "wave",
+    "sea",
+    "beach",
+    "shore",
+    "surf"
+   ],
+   "items": [
+    "water: ocean and shore",
+    "terrain: coast"
+   ],
+   "uses": [],
+   "not": [
+    "traffic noise",
+    "white noise",
+    "applause"
+   ]
+  },
+  {
+   "id": "thunder",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "all",
+   "lufs": -18,
+   "prompt": "a distant roll of thunder outdoors",
+   "not_title": [
+    "rain only",
+    "indoor",
+    "car",
+    "fireworks"
+   ],
+   "ref": [
+    "Thunder",
+    "Thunderstorm"
+   ],
+   "ref_kw": [
+    "thunder",
+    "storm"
+   ],
+   "need_title": [
+    "thunder"
+   ],
+   "items": [
+    "sky_weather: storms"
+   ],
+   "uses": [],
+   "not": [
+    "explosion",
+    "fireworks",
+    "truck passing"
+   ]
+  },
+  {
+   "id": "splash_water",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "all",
+   "lufs": -22,
+   "prompt": "a stone dropped into a pond, water splash",
+   "not_title": [
+    "toilet",
+    "pee",
+    "piss",
+    "sink",
+    "shower",
+    "pool party"
+   ],
+   "ref": [
+    "Splash_and_splatter"
+   ],
+   "ref_kw": [
+    "splash",
+    "water",
+    "pond",
+    "drop",
+    "stone"
+   ],
+   "items": [
+    "water: river and lake",
+    "props: stones",
+    "tools: fish leister (spear into the shallows)"
+   ],
+   "uses": [
+    "throw",
+    "drop",
+    "spear"
+   ],
+   "not": [
+    "toilet flush",
+    "glass breaking",
+    "rain"
+   ]
+  },
+  {
+   "id": "door_wood",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -24,
+   "prompt": "an old wooden door creaking open",
+   "not_title": [
+    "car",
+    "metal",
+    "sliding",
+    "glass",
+    "fridge",
+    "cabinet",
+    "elevator",
+    "bus"
+   ],
+   "ref": [
+    "Door",
+    "Squeak"
+   ],
+   "ref_kw": [
+    "wood",
+    "wooden",
+    "door",
+    "creak",
+    "old"
+   ],
+   "need_title": [
+    "door",
+    "creak",
+    "gate"
+   ],
+   "items": [
+    "buildings: hinged doors"
+   ],
+   "uses": [
+    "open",
+    "close"
+   ],
+   "not": [
+    "car door",
+    "metal gate",
+    "sliding glass door"
+   ]
+  },
+  {
+   "id": "amb_crowd_market",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "II",
+   "lufs": -26,
+   "prompt": "a busy outdoor market, many people talking at a distance",
+   "not_title": [
+    "stadium",
+    "applause",
+    "cheer",
+    "concert",
+    "football",
+    "protest"
+   ],
+   "ref": [
+    "Crowd",
+    "Chatter"
+   ],
+   "ref_kw": [
+    "market",
+    "crowd",
+    "people",
+    "chatter",
+    "bazaar",
+    "square"
+   ],
+   "items": [
+    "buildings: markets",
+    "life_behaviour: crowds"
+   ],
+   "uses": [],
+   "not": [
+    "stadium cheering",
+    "applause",
+    "music concert"
+   ]
+  },
+  {
+   "id": "dog_bark",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "all",
+   "lufs": -20,
+   "prompt": "a dog barking outdoors",
+   "not_title": [
+    "toy",
+    "imitat",
+    "cartoon",
+    "squeak"
+   ],
+   "ref": [
+    "Bark",
+    "Dog"
+   ],
+   "ref_kw": [
+    "dog",
+    "bark"
+   ],
+   "items": [
+    "animals: dogs"
+   ],
+   "uses": [],
+   "not": [
+    "wolf howling",
+    "seal",
+    "person imitating a dog"
+   ]
+  },
+  {
+   "id": "car_engine_idle",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "V",
+   "lufs": -24,
+   "prompt": "a petrol car engine idling, close recording",
+   "not_title": [
+    "motorcycle",
+    "motorbike",
+    "truck",
+    "bus",
+    "lawn",
+    "mower",
+    "boat",
+    "plane",
+    "start"
+   ],
+   "ref": [
+    "Idling",
+    "Engine"
+   ],
+   "ref_kw": [
+    "car",
+    "engine",
+    "idle",
+    "idling"
+   ],
+   "need_title": [
+    "idl",
+    "engine",
+    "car"
+   ],
+   "items": [
+    "vehicles_land: cars"
+   ],
+   "uses": [
+    "drive"
+   ],
+   "not": [
+    "lawn mower",
+    "motorcycle",
+    "truck"
+   ]
+  },
+  {
+   "id": "roast_sizzle",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "I",
+   "lufs": -26,
+   "prompt": "meat sizzling and dripping fat over an open wood fire",
+   "not": [
+    "rain on a roof",
+    "radio static",
+    "frying in a modern pan with a fan"
+   ],
+   "not_title": [
+    "rain",
+    "bacon in pan",
+    "microwave",
+    "oven",
+    "kitchen fan"
+   ],
+   "ref": [
+    "Sizzle",
+    "Frying_(food)"
+   ],
+   "ref_kw": [
+    "sizzle",
+    "fry",
+    "meat",
+    "grill",
+    "fire",
+    "roast"
+   ],
+   "need_title": [
+    "sizzl",
+    "fry",
+    "grill",
+    "roast",
+    "bbq",
+    "barbecue",
+    "meat"
+   ],
+   "items": [
+    "household: roast spit over the fire pit"
+   ],
+   "uses": [
+    "cook"
+   ]
+  },
+  {
+   "id": "fire_smolder",
+   "kind": "loop",
+   "dur": 20,
+   "source": "real",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "quiet smouldering embers under a smoking rack, soft crackle and hiss",
+   "not": [
+    "vinyl record crackle",
+    "rain",
+    "loud bonfire"
+   ],
+   "not_title": [
+    "vinyl",
+    "record",
+    "rain",
+    "bonfire",
+    "forest fire",
+    "fireplace with music"
+   ],
+   "ref": [
+    "Fire",
+    "Crackle"
+   ],
+   "ref_kw": [
+    "ember",
+    "smoulder",
+    "smolder",
+    "fire",
+    "coal",
+    "crackle"
+   ],
+   "items": [
+    "household: smoking rack over embers",
+    "household: fire pit (banked)"
+   ],
+   "uses": [
+    "cook"
+   ]
+  },
+  {
+   "id": "bees_hive",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "honey bees buzzing around a wild hive",
+   "not": [
+    "electric shaver",
+    "mosquito",
+    "motor drone"
+   ],
+   "not_title": [
+    "drone",
+    "shaver",
+    "mosquito",
+    "fly",
+    "wasp nest attack"
+   ],
+   "ref": [
+    "Insect",
+    "Buzz"
+   ],
+   "ref_kw": [
+    "bee",
+    "bees",
+    "hive",
+    "honey",
+    "buzz"
+   ],
+   "need_title": [
+    "bee",
+    "hive",
+    "honey"
+   ],
+   "items": [
+    "household: honeycomb",
+    "animals: bees"
+   ],
+   "uses": [
+    "gather"
+   ]
+  },
+  {
+   "id": "frame_drum",
+   "kind": "shot",
+   "n": 6,
+   "source": "synth",
+   "era": "I",
+   "lufs": -20,
+   "impact": true,
+   "prompt": "a large hand frame drum with a rawhide head struck with a soft beater, a deep boom",
+   "not": [
+    "a kick drum in a drum kit",
+    "an electronic drum machine",
+    "a snare drum"
+   ],
+   "not_title": [
+    "kit",
+    "kick",
+    "snare",
+    "machine",
+    "electronic",
+    "808",
+    "loop",
+    "beat",
+    "song",
+    "cymbal",
+    "hi-hat",
+    "hihat"
+   ],
+   "ref": [
+    "Drum",
+    "Bass_drum",
+    "Percussion"
+   ],
+   "ref_kw": [
+    "frame drum",
+    "hand drum",
+    "bodhran",
+    "shaman",
+    "daf",
+    "tar",
+    "drum",
+    "skin",
+    "hide",
+    "frame",
+    "hand",
+    "tambourine"
+   ],
+   "need_title": [
+    "frame drum",
+    "hand drum",
+    "bodhran",
+    "shaman",
+    "daf",
+    "tar drum",
+    "tambour",
+    "drum",
+    "frame",
+    "tar",
+    "tom",
+    "drum hit"
+   ],
+   "commons": [
+    "frame drum",
+    "shaman drum",
+    "bodhran"
+   ],
+   "items": [
+    "instruments: frame drum (rawhide head, ochre sign)",
+    "household: frame drum",
+    "life_behaviour: camp music"
+   ],
+   "uses": [
+    "strike",
+    "play"
+   ],
+   "tuning": {
+    "f01_hz_ideal": 64.2,
+    "air_loading": 0.85,
+    "from": "devices frame_drum (acoustics.drum_f01: R 0.207 m, T 1800 N/m, rawhide 1150 kg/m3 x 1.3 mm)"
+   }
+  },
+  {
+   "id": "bone_flute",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a short breathy melody on a bone flute played outdoors",
+   "not": [
+    "an orchestral flute",
+    "a recorder in a classroom",
+    "a tea kettle whistle"
+   ],
+   "not_title": [
+    "orchestra",
+    "concert",
+    "recorder",
+    "piccolo",
+    "synth",
+    "kettle",
+    "song with",
+    "band",
+    "referee"
+   ],
+   "ref": [
+    "Flute",
+    "Wind_instrument_and_woodwind_instrument"
+   ],
+   "ref_kw": [
+    "bone",
+    "flute",
+    "ney",
+    "kaval",
+    "shepherd",
+    "pipe",
+    "rim",
+    "end-blown",
+    "breath",
+    "recorder",
+    "wooden",
+    "ocarina"
+   ],
+   "need_title": [
+    "flute",
+    "ney",
+    "kaval",
+    "pipe",
+    "whistle",
+    "ocarina",
+    "recorder"
+   ],
+   "commons": [
+    "bone flute",
+    "end-blown flute",
+    "ney flute",
+    "kaval"
+   ],
+   "items": [
+    "instruments: bone flute (rim-blown, Veyra five-step scale)",
+    "household: bone flute",
+    "life_behaviour: camp music"
+   ],
+   "uses": [
+    "blow",
+    "play"
+   ],
+   "tuning": {
+    "f0_hz": 551.7,
+    "scale_cents": [
+     0,
+     231,
+     471,
+     702,
+     933,
+     1200
+    ],
+    "from": "devices bone_flute (acoustics.design_flute, 300 mm ulna, bore 12.4 mm)"
+   }
+  },
+  {
+   "id": "rattle",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a rawhide rattle filled with pebbles shaken in rhythm",
+   "not": [
+    "a baby rattle made of plastic",
+    "a maraca in a salsa band",
+    "a rattlesnake"
+   ],
+   "not_title": [
+    "baby",
+    "plastic",
+    "snake",
+    "salsa",
+    "band",
+    "kit",
+    "spray can",
+    "spray",
+    "can",
+    "window"
+   ],
+   "ref": [
+    "Rattle_(instrument)",
+    "Rattle",
+    "Shaker",
+    "Percussion"
+   ],
+   "ref_kw": [
+    "rattle",
+    "shaker",
+    "seed",
+    "gourd",
+    "rawhide",
+    "pebble",
+    "shake",
+    "shell",
+    "maraca"
+   ],
+   "need_title": [
+    "rattle",
+    "shaker",
+    "gourd",
+    "maraca",
+    "seed"
+   ],
+   "commons": [
+    "rawhide rattle",
+    "gourd rattle",
+    "shaker rattle"
+   ],
+   "items": [
+    "instruments: rawhide rattle (river pebbles)",
+    "household: rattle",
+    "life_behaviour: camp music"
+   ],
+   "uses": [
+    "shake",
+    "play"
+   ]
+  },
+  {
+   "id": "boil_stones",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -24,
+   "prompt": "a hot stone dropped into water, a violent hiss and bubbling that dies away",
+   "not": [
+    "frying in a pan",
+    "rain",
+    "a toilet flushing"
+   ],
+   "not_title": [
+    "pan",
+    "oil",
+    "rain",
+    "toilet",
+    "kettle whistle",
+    "blacksmith quench"
+   ],
+   "ref": [
+    "Sizzle",
+    "Boiling",
+    "Splash_and_splatter",
+    "Hiss"
+   ],
+   "ref_kw": [
+    "stone",
+    "rock",
+    "hot",
+    "water",
+    "hiss",
+    "sizzle",
+    "steam",
+    "boil"
+   ],
+   "need_title": [
+    "hot stone",
+    "hot rock",
+    "stone",
+    "rock",
+    "sizzl",
+    "steam",
+    "hiss",
+    "quench"
+   ],
+   "commons": [
+    "hot stone in water",
+    "stone boiling",
+    "hot rock water sizzle"
+   ],
+   "items": [
+    "household: fire pit (boiling stones, tongs)",
+    "food_drink: water in skins and bowls"
+   ],
+   "uses": [
+    "heat",
+    "cook",
+    "boil"
+   ]
+  },
+  {
+   "id": "adze_chop",
+   "kind": "shot",
+   "n": 6,
+   "source": "synth",
+   "era": "I",
+   "lufs": -22,
+   "impact": true,
+   "prompt": "a stone adze chopping into a green log, a dull wooden thock",
+   "not": [
+    "a metal axe splitting dry firewood",
+    "a hammer on a nail",
+    "a door knock"
+   ],
+   "not_title": [
+    "metal",
+    "nail",
+    "door",
+    "kitchen",
+    "knife",
+    "chainsaw",
+    "machine"
+   ],
+   "ref": [
+    "Wood",
+    "Chopping_(food)",
+    "Knock",
+    "Thump_and_thud"
+   ],
+   "ref_kw": [
+    "wood",
+    "log",
+    "chop",
+    "axe",
+    "adze",
+    "hew",
+    "carv"
+   ],
+   "need_title": [
+    "chop",
+    "axe",
+    "adze",
+    "log",
+    "hew",
+    "wood"
+   ],
+   "commons": [
+    "wood chopping axe",
+    "hewing wood",
+    "adze"
+   ],
+   "items": [
+    "tools: stone adze (knee-hafted, greenstone)",
+    "motion: chop, hollow, dress wood"
+   ],
+   "uses": [
+    "chop",
+    "hold"
+   ]
+  },
+  {
+   "id": "beads_clack",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "a string of shell beads clicking together as it is picked up",
+   "not": [
+    "glass beads poured into a bowl",
+    "coins jingling",
+    "keys jingling"
+   ],
+   "not_title": [
+    "glass",
+    "coin",
+    "key",
+    "money",
+    "bowl"
+   ],
+   "ref": [
+    "Chink_and_clink",
+    "Rattle"
+   ],
+   "ref_kw": [
+    "bead",
+    "beads",
+    "shell",
+    "necklace",
+    "tooth",
+    "teeth",
+    "click"
+   ],
+   "need_title": [
+    "bead",
+    "shell",
+    "necklace"
+   ],
+   "commons": [
+    "shell beads",
+    "bead necklace",
+    "shell necklace"
+   ],
+   "items": [
+    "small_props: shell and tooth bead string"
+   ],
+   "uses": [
+    "wear",
+    "take_off"
+   ]
+  },
+  {
+   "id": "spear_throw",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -26,
+   "prompt": "a light spear thrown hard, a swing and a whoosh flying away",
+   "not": [
+    "a sword swoosh in a film",
+    "a jet passing",
+    "wind gust"
+   ],
+   "not_title": [
+    "sword",
+    "lightsaber",
+    "film",
+    "cinematic",
+    "transition",
+    "jet",
+    "car",
+    "wind"
+   ],
+   "ref": [
+    "Whoosh_and_swoosh_and_swish"
+   ],
+   "ref_kw": [
+    "spear",
+    "javelin",
+    "arrow",
+    "stick",
+    "throw",
+    "whoosh",
+    "swish",
+    "atlatl"
+   ],
+   "need_title": [
+    "spear",
+    "javelin",
+    "arrow",
+    "throw",
+    "atlatl",
+    "stick",
+    "whoosh",
+    "swish"
+   ],
+   "commons": [
+    "atlatl throw",
+    "javelin throw",
+    "arrow flyby"
+   ],
+   "items": [
+    "tools: spear-thrower and darts"
+   ],
+   "uses": [
+    "nock",
+    "throw"
+   ]
+  },
+  {
+   "id": "tally_notch",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "a stone blade sawing a notch into a small wooden stick",
+   "not": [
+    "a hand saw cutting a plank",
+    "scratching a chalkboard",
+    "a zipper"
+   ],
+   "not_title": [
+    "saw ",
+    "handsaw",
+    "chalk",
+    "zip",
+    "metal",
+    "file",
+    "machine"
+   ],
+   "ref": [
+    "Sawing",
+    "Scratching_(performance_technique)",
+    "Wood"
+   ],
+   "ref_kw": [
+    "wood",
+    "stick",
+    "carv",
+    "whittl",
+    "scrap",
+    "knife",
+    "notch"
+   ],
+   "need_title": [
+    "whittl",
+    "carv",
+    "scrap",
+    "notch",
+    "stick",
+    "wood"
+   ],
+   "commons": [
+    "whittling wood",
+    "carving wood knife",
+    "scraping wood"
+   ],
+   "items": [
+    "small_props: tally sticks (notched hazel)",
+    "tools: flint knapping kit (flakes)"
+   ],
+   "uses": [
+    "count",
+    "cut"
+   ]
+  },
+  {
+   "id": "honey_comb",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "wild honeycomb broken apart by hand, sticky wax crackling and honey dripping",
+   "not": [
+    "crumpling a plastic bag",
+    "frying",
+    "rain on leaves"
+   ],
+   "not_title": [
+    "plastic",
+    "bag",
+    "paper",
+    "fry",
+    "rain",
+    "cereal"
+   ],
+   "ref": [
+    "Tearing",
+    "Crumpling_and_crinkling",
+    "Drip",
+    "Squish"
+   ],
+   "ref_kw": [
+    "honey",
+    "comb",
+    "wax",
+    "sticky",
+    "drip",
+    "tear"
+   ],
+   "need_title": [
+    "honey",
+    "comb",
+    "wax",
+    "sticky"
+   ],
+   "commons": [
+    "honeycomb",
+    "honey dripping",
+    "breaking honeycomb"
+   ],
+   "items": [
+    "household: honeycomb on leaves",
+    "food_drink: honey"
+   ],
+   "uses": [
+    "eat",
+    "carry"
+   ]
+  },
+  {
+   "id": "awl_hide",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "a bone awl pushed through thick leather with a creak, then thread pulled through",
+   "not": [
+    "a sewing machine",
+    "a door creaking",
+    "a balloon squeak"
+   ],
+   "not_title": [
+    "machine",
+    "door",
+    "balloon",
+    "shoe",
+    "sofa",
+    "chair"
+   ],
+   "ref": [
+    "Squeak",
+    "Rub",
+    "Tearing"
+   ],
+   "ref_kw": [
+    "leather",
+    "hide",
+    "awl",
+    "sew",
+    "stitch",
+    "creak",
+    "thread"
+   ],
+   "need_title": [
+    "leather",
+    "hide",
+    "awl",
+    "stitch",
+    "sew"
+   ],
+   "commons": [
+    "leather stitching",
+    "awl leather",
+    "leather creak"
+   ],
+   "items": [
+    "tools: sewing kit (bone awl and needles, sinew)",
+    "wear: hide clothing"
+   ],
+   "uses": [
+    "pierce",
+    "sew",
+    "thread"
+   ]
+  },
+  {
+   "id": "spit_turn",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "a wooden pole turned in a forked branch, a low wooden creak",
+   "not": [
+    "a door creaking",
+    "a ship mast creaking at sea",
+    "a rocking chair"
+   ],
+   "not_title": [
+    "door",
+    "ship",
+    "boat",
+    "chair",
+    "floor",
+    "stair",
+    "bed"
+   ],
+   "ref": [
+    "Creak",
+    "Squeak",
+    "Wood"
+   ],
+   "ref_kw": [
+    "wood",
+    "creak",
+    "branch",
+    "pole",
+    "twist",
+    "rub"
+   ],
+   "need_title": [
+    "creak",
+    "wood",
+    "branch",
+    "pole"
+   ],
+   "commons": [
+    "wood creak",
+    "branch creaking",
+    "wooden pole creak"
+   ],
+   "items": [
+    "household: roast spit over the fire pit"
+   ],
+   "uses": [
+    "turn"
+   ]
   }
  ]
 }

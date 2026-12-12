@@ -12,7 +12,9 @@ def write(glb, meta):
   tw.setdefault('kind', 'item'); tw['type'] = meta.get('type', tw.get('type'))
   have = {u.get('use') for u in tw.get('uses', []) if isinstance(u, dict)}
   tw['uses'] = [u for u in tw.get('uses', []) if isinstance(u, dict)] + [{'use': u} for u in meta.get('uses', []) if u not in have]
-  if meta.get('contents'): tw['contents'] = meta['contents']
+  if meta.get('contents'):   # modelled contents already in the glb (with their node) win; listed ones only add what is missing
+    have_c = {c.get('id') for c in tw.get('contents', []) or [] if isinstance(c, dict)}
+    tw['contents'] = [c for c in tw.get('contents', []) or [] if isinstance(c, dict)] + [c for c in meta['contents'] if c.get('id') not in have_c]
   if meta.get('features'): tw['features'] = sorted(set(tw.get('features', []) or []) | set(meta['features']))
   ex['tw'] = json.dumps(tw)       # same string form the Blender exporter writes
   js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)

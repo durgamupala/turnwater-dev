@@ -207,6 +207,81 @@ def _():
   assert 'fs_sand 1 files' in out and 'amb_birds_dawn' not in out, out
   assert not os.path.exists(os.path.join(d, 'o', 'amb_birds_dawn'))
 
+# ================================================================ synth.make: era I camp and tool sounds
+ERA1 = ['boil_stones', 'adze_chop', 'frame_drum', 'rattle', 'beads_clack', 'bone_flute', 'spear_throw', 'tally_notch',
+        'honey_comb', 'awl_hide', 'spit_turn']
+
+@case('synth.make: era I camp and tool one-shots (boiling stones .. spit) pass every technical gate')
+def _():
+  bad = {}
+  for cid in ERA1:
+    c, ps = made(cid, n=2); assert len(ps) == 2, (cid, ps); b = gates.technical(ps, c)
+    if b: bad[cid] = b
+  assert not bad, bad
+
+@case('cues.json: bone flute and frame drum tuning match the instruments (devices acoustics) and synth.py')
+def _():
+  fl, dr = cue('bone_flute')['tuning'], cue('frame_drum')['tuning']
+  assert abs(fl['f0_hz'] - synth.FLUTE_F0) < 0.05 and fl['scale_cents'] == synth.FLUTE_CENTS, (fl, synth.FLUTE_F0, synth.FLUTE_CENTS)
+  # membrane (0,1): f01 = 2.405 / (2 pi a) sqrt(T / sigma), the numbers the devices recipe uses
+  f01 = 2.405 / (2 * np.pi * 0.207) * np.sqrt(1800.0 / (1150.0 * 0.0013)); assert abs(f01 - dr['f01_hz_ideal']) < 0.2, f01
+  import inspect; dflt = inspect.signature(synth.drum_frame).parameters['f01'].default
+  assert abs(dflt - dr['f01_hz_ideal'] * dr['air_loading']) < 0.05, (dflt, dr)
+
+def _pitch_track(y, lo, hi, hop=0.02, win=4096):
+  """strongest peak in [lo, hi] per frame, parabolic interpolation; frames under -30 dB of the loudest are unvoiced"""
+  out, lv = [], []
+  for s in range(0, len(y) - win, int(SR * hop)):
+    X = np.abs(np.fft.rfft(y[s:s + win] * np.hanning(win))); f = np.fft.rfftfreq(win, 1 / SR); m = (f >= lo) & (f <= hi)
+    i = np.nonzero(m)[0][np.argmax(X[m])]; a, b, c = np.log(X[i - 1:i + 2] + 1e-12); p = 0.5 * (a - c) / (a - 2 * b + c + 1e-12)
+    out.append((i + p) * SR / win); lv.append(20 * np.log10(np.sqrt(np.mean(y[s:s + win] ** 2)) + 1e-12))
+  lv = np.array(lv); return np.array(out)[lv > lv.max() - 30]
+
+@case('synth.flute_bone: the phrase is played on the bone flute\'s own notes (within 30 cents, vibrato included)')
+def _():
+  scale = np.array([synth.FLUTE_F0 * 2 ** (c / 1200) for c in synth.FLUTE_CENTS])
+  for seed in (3, 4):
+    y = synth.flute_bone(np.random.default_rng(seed)); tr = _pitch_track(y, scale[0] * 0.9, scale[-1] * 1.1)
+    off = np.min(np.abs(1200 * np.log2(tr[:, None] / scale[None, :])), 1)
+    assert np.mean(off < 30) > 0.85, (seed, np.round(np.percentile(off, [50, 80, 95]), 1))
+
+@case('synth.drum_frame: the lowest strong partial is the loaded head\'s (0,1) mode; it rings longer than the top')
+def _():
+  f0 = synth.drum_frame.__defaults__[0]
+  for seed in (5, 6, 7):
+    y = synth.drum_frame(np.random.default_rng(seed))
+    X = np.abs(np.fft.rfft(y[:SR])); f = np.fft.rfftfreq(SR, 1 / SR); m = (f > 30) & (f < 400)
+    pk = f[m][np.argmax(X[m])]; assert abs(pk - f0) / f0 < 0.06, (seed, pk, f0)
+    def lv(a, b, lo, hi):   # absolute band level (dB) in a time window; Hann: no leakage from the loud low mode
+      s_ = y[int(a * SR):int(b * SR)]; ff = np.fft.rfftfreq(len(s_), 1 / SR); P = np.abs(np.fft.rfft(s_ * np.hanning(len(s_)))) ** 2 / len(s_)
+      return 10 * np.log10(P[(ff >= lo) & (ff < hi)].sum() + 1e-30)
+    # the top also carries the open air's reflections of the stroke (outdoor_ir), so the margin is small but must hold
+    low, top = lv(0.01, 0.06, 30, 120) - lv(0.12, 0.17, 30, 120), lv(0.01, 0.06, 1000, 5000) - lv(0.12, 0.17, 1000, 5000)
+    assert low < top - 3, (seed, 'low fell %.0f dB, top %.0f dB' % (low, top))
+
+@case('synth.boil_stones: dies away as the stone cools (late second at least 15 dB under the first)')
+def _():
+  for seed in (6, 7):
+    y = synth.boil_stones(np.random.default_rng(seed)); lv = lambda a, b: 20 * np.log10(np.sqrt(np.mean(y[int(a * SR):int(b * SR)] ** 2)) + 1e-12)
+    assert lv(0.05, 0.5) - lv(2.4, 2.9) > 15, (seed, lv(0.05, 0.5), lv(2.4, 2.9))
+
+@case('synth.spear_throw: the dart gets quieter (1/r) and duller (air absorption) as it flies off')
+def _():
+  for seed in (8, 9, 10):
+    y = synth.spear_throw(np.random.default_rng(seed)); r = []
+    for a, b in [(0.35, 0.75), (1.1, 1.5)]:
+      s_ = y[int(a * SR):int(b * SR)]; P = np.abs(np.fft.rfft(s_)) ** 2; f = np.fft.rfftfreq(len(s_), 1 / SR)
+      r.append((10 * np.log10(P.sum()), 10 * np.log10(P[(f > 2000) & (f < 6000)].sum() / P[(f > 250) & (f < 1000)].sum())))
+    assert r[0][0] - r[1][0] > 8 and r[0][1] - r[1][1] > 2, (seed, np.round(r, 1))
+
+@case('gates.technical: a cue marked impact (adze, drum) fails when faded off instead of dying away')
+def _():
+  d = tmp('tech_impact'); rng = np.random.default_rng(15)
+  y = thump(rng, dec=0.8); cut = int(0.12 * SR); y[cut:cut + int(0.02 * SR)] *= np.linspace(1, 0, int(0.02 * SR)) ** 2; y[cut + int(0.02 * SR):] = 0
+  y = synth.normalise(y, -24); y[cut + int(0.02 * SR):] = 0; p = write(d + '/cut.wav', y)
+  assert any('cut short' in x for x in gates.technical([p], shot_cue(id='adze_chop', impact=True)))
+  assert not any('cut short' in x for x in gates.technical([p], shot_cue(id='beads_clack')))   # not an impact: not judged so
+
 # ================================================================ gates.technical: what it must fail
 def shot_cue(**k): return dict({'id': 'test_shot', 'kind': 'shot', 'lufs': -24, 'n': 2}, **k)
 def two_shots(d, rng=None, **mut):

@@ -4525,5 +4525,6 @@
     "does": "Lifts a crew capsule above the air on stacked rocket stages, then brings the crew back through the air under its heat shield."
    }
   }
- }
+ },
+ "era": "VII"
 }

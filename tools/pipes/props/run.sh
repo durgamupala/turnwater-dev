@@ -3,6 +3,7 @@
 #   bash run.sh RESULTS_DIR [--only id,id] [--cands N] [--model pixal3d|trellis2]
 # For every prop: concept photo -> 3D (generate.py) -> real size + LOD0/1/2 + renders (lod.py, Blender)
 # -> webp textures + meshopt (gltf-transform) -> CLIP quality check (qa/score.py) -> best candidate to final/.
+F=0; trap 'F=$((F+1)); echo "STEP_FAILED line $LINENO"' ERR   # lint S7: a failed step must not end in a clean DONE (pod would log rc=0)
 BP0=$BACKPLATE; set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/props $R/final
@@ -156,7 +157,7 @@ python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) f
   [ -f $R/final/${id}_bl.glb ] || continue
   case $use in container|bag) k=container;; *) k=item;; esac
   ss=''; case $(python3 -c "import json;print([p.get('gen','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'][0])") in assemble:branch_pile|assemble:stone_ring) [ -f $R/assembled/s1/${id}_bl.glb ] && ss=$R/assembled/s1/${id}_bl.glb;; esac   # piles: judge stacking on the pre-join pieces
-  WR_STACK_SRC=$ss BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
+  WR_CONTAIN_USE=$use WR_STACK_SRC=$ss BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done
 # ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
 # result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)
@@ -190,4 +191,4 @@ for p in cfg['props']:
   json.dump(v, open('%s/final/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', '%s/final/%s.glb' % (R, i), '--type', p.get('type', '_default'), '--verdict', '%s/final/verdict/%s.json' % (R, i), '--json', '%s/final/verdict/%s.use_gate.json' % (R, i)])
 EOF
-echo PROPS_DONE
+trap - ERR; if [ $F = 0 ]; then echo PROPS_DONE; else echo PROPS_DONE "with $F failed step(s)"; exit 1; fi
