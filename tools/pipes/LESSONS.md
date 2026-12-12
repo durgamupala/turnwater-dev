@@ -469,3 +469,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   far too bright (glb_audit albedo). Real cloth book covers, crust, fired clay, birch sit at linear 0.1-0.3; only
   genuinely white things (cotton, enamel, cream, white paint) go above, and their names say so. Black glass-ceramic is
   linear ~0.02, not 0.001 (read as a failed bake).
+
+## Contents are real things, listed, at a real fill (household, 12 Dec)
+- A jar, mug, kettle or skin that the gate passes because its type has no contents rule is still empty to a player. Every vessel shown holding something carries it as a content node (contents.py `content(...)`) with kind, uses and liquid/fill, and the type in qa/item_requirements.json names it in contents_any so the gate fails if it goes missing.
+- Liquid follows the inner wall a hair (0.4 mm) inside, top at the stated fill; volume_l matches the mesh (kettle 1.2 L, level window line set from the same number). Drinks need open, pour, drink; food stores need open plus a prep verb.
+- Liquids are dielectric: material names with "liquid" (not label/bottle/soap) are now dielectric in material_words.json, else glb_audit calls them dry and fails their low roughness. Do not put "water" in a non-liquid material name (a water skin's hide read as dielectric and "dulled").
+- SCAN_OFFLINE stand-ins apply the colour target in linear space, real scans in sRGB, so mid-tone wood/leather targets (0.3-0.56) fail albedo only offline. Judge those on the real scans.

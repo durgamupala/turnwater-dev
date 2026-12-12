@@ -284,6 +284,10 @@
     "ingredient": [
      "coffee beans",
      "ground coffee"
+    ],
+    "drink": [
+     "espresso",
+     "coffee"
     ]
    }
   },
@@ -1114,6 +1118,16 @@
     "tool": [
      "books",
      "jars"
+    ],
+    "ingredient": [
+     "rice",
+     "lentils",
+     "almonds",
+     "beans",
+     "oats",
+     "pasta",
+     "flour",
+     "sugar"
     ]
    }
   },
@@ -1307,6 +1321,11 @@
     "tool": [
      "bowl",
      "cup"
+    ],
+    "drink": [
+     "water",
+     "milk",
+     "broth"
     ]
    }
   },
@@ -1406,7 +1425,12 @@
     "fill",
     "open",
     "hold"
-   ]
+   ],
+   "contents_any": {
+    "ingredient": [
+     "water"
+    ]
+   }
   },
   "toaster": {
    "uses": [

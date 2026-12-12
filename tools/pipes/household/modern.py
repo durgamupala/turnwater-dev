@@ -467,7 +467,8 @@ def r_coffee_machine():
   tank = mo_open_box(tkw, tkd, tkh, 0.0028, r=0.012); bmesh.ops.translate(tank, verts=tank.verts, vec=(0, tyc2, 0.040 + tkh / 2))
   parts.append(mesh_obj(ID + '_tank', tank, mo_glass('water tank clear plastic', (0.86, 0.9, 0.92), rough=0.04)))
   wt = mo_rbox(tkw - 0.0065, tkd - 0.0065, tkh * 0.62, (0, tyc2, 0.040 + 0.0035 + tkh * 0.31), r=0.009, axis='z')
-  parts.append(mesh_obj(ID + '_tank_water', wt, mat_once('mo_water', lambda: flat_mat('tank water glass', (0.92, 0.97, 1.0), rough=0.02, spec=0.5, transmission=1.0))))
+  tn = content('tank_water', 'water in the tank', 'ingredient', ['fill', 'brew', 'pour'], ROOT, (0, 0, 0), liquid='water', volume_l=round((tkw - 0.0065) * (tkd - 0.0065) * tkh * 0.62 * 1000, 2), fill=0.62)
+  mesh_obj(ID + '_tank_water', wt, mat_once('mo_water', lambda: flat_mat('tank water glass', (0.92, 0.97, 1.0), rough=0.02, spec=0.5, transmission=1.0)), parent=tn)
   parts.append(mesh_obj(ID + '_tank_seat', bm_box(tkw + 0.01, tkd + 0.012, 0.040, (0, tyc2 + 0.002, 0.020), bevel=0.004), oat))
   finish_static(parts)
   lid = empty(ID + '_tank_lid', (0, D_ / 2 + tkd + 0.004, 0.040 + tkh + 0.0015), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -100})
@@ -488,7 +489,7 @@ def r_coffee_machine():
   use_point('fill', (0, tyc2, 0.040 + tkh + 0.05), 'fill', target=ID + '_tank_lid', volume_l=round((tkw - 0.006) * (tkd - 0.006) * (tkh - 0.003) * 1000, 2))
   use_point('open_tank', (0, tyc2, 0.040 + tkh + 0.55), 'open', target='tank_lid', reach=0.5, look='down', look_at=[0, tyc2, 0.05])
   use_point('hold', (0, gy - 0.16, ghz - 0.06), 'hold', target=ID + '_portafilter', grip='one_hand')
-  c_cup('cup', ROOT, (0, gy, zt + 0.021), (0, 0, math.radians(-60)), espresso=True)
+  c_cup('cup', ROOT, (0, gy, zt + 0.021), (0, 0, math.radians(-60)), espresso=True, liquid='espresso', level=0.62)   # a shot just pulled under the spouts
   c_cup('cup_warm', ROOT, (-0.045, 0.02, H_), (0, 0, math.radians(30)), espresso=True); c_cup('cup_warm2', ROOT, (0.05, 0.05, H_), (0, 0, math.radians(150)), espresso=True)
   c_bean_jar('beans', ROOT, (W_ / 2 + 0.085, -0.03, 0.0))
   n = content('tamper', 'coffee tamper', 'tool', ['hold', 'tamp'], ROOT, (-W_ / 2 - 0.07, yf + 0.04, 0.0), diameter_m=0.058)
@@ -571,10 +572,11 @@ def r_kettle():
   inner = [(0.060, zb + H), (0.0625, zb + H - 0.006), (0.0695, zb + 0.15), (0.0795, zb + 0.06), (0.0820, zb + 0.026), (0.0820, zb + 0.012), (0, zb + 0.012)]
   body = mesh_obj(ID + '_body', bm_lathe(outer + inner, 72), oat); parts.append(mo_flat_shade(body, 40))
   parts.append(mesh_obj(ID + '_band', bm_lathe([(0.0858, zb + 0.004), (0.0862, zb + 0.004), (0.0862, zb + 0.022), (0.0858, zb + 0.022)], 72), brz))
-  wl = bm_lathe([(0, zb + 0.013), (0.0812, zb + 0.013), (0.0812, zb + 0.026), (0.0787, zb + 0.06), (0.0709, zb + 0.13), (0, zb + 0.13)], 72)
-  parts.append(mesh_obj(ID + '_water', wl, mat_once('mo_water', lambda: flat_mat('tank water glass', (0.92, 0.97, 1.0), rough=0.02, spec=0.5, transmission=1.0))))
+  wl = bm_lathe([(0, zb + 0.013), (0.0812, zb + 0.013), (0.0812, zb + 0.026), (0.0787, zb + 0.06), (0.0770, zb + 0.0756), (0, zb + 0.0756)], 72)   # 1.2 l: the level the window shows
+  wn = content('water', 'water for boiling', 'ingredient', ['fill', 'boil', 'pour'], ROOT, (0, 0, 0), liquid='water', volume_l=1.2)
+  mesh_obj(ID + '_water', wl, mat_once('mo_water', lambda: flat_mat('tank water glass', (0.92, 0.97, 1.0), rough=0.02, spec=0.5, transmission=1.0)), parent=wn)
   # level window facing the viewer, on the handle side: a tinted lens with printed marks, the water line behind it
-  Wn = np.zeros((256, 64, 3), np.float32) + np.array([0.06, 0.08, 0.09]); Wn[int(256 * 0.42):] = np.array([0.10, 0.20, 0.27])
+  Wn = np.zeros((256, 64, 3), np.float32) + np.array([0.06, 0.08, 0.09]); Wn[int(256 * 0.676):] = np.array([0.10, 0.20, 0.27])   # water line = the water inside (1.2 l, zb + 0.0756)
   for k, f in enumerate((0.25, 0.42, 0.6, 0.78)): Wn[int(256 * f) - 1:int(256 * f) + 1, 4:28 if k % 2 == 0 else 18] = 0.6
   wm = image_mat('level window tinted glass', _rgba(Wn), 0.06, spec=0.5)
   wa = math.radians(35); wb = mo_rbox(0.016, 0.003, 0.11, (0, 0, 0), r=0.007, axis='y', bevel=0.001); uvl = wb.loops.layers.uv.verify()
