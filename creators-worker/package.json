@@ -1,0 +1,10 @@
+{
+  "name": "turnwater-creators",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "keys": "node scripts/make-keys.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

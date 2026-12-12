@@ -1,0 +1,46 @@
+# Turnwater creator access Worker (Cloudflare free plan).
+# Deploy steps: see README.md. Secrets are set with `npx wrangler secret put NAME`, never written here.
+name = "turnwater-creators"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Serve the API on the game's own domain once turnwater.app's DNS is on Cloudflare.
+# Until then the Worker answers on its free *.workers.dev address.
+# routes = [ { pattern = "turnwater.app/api/*", zone_name = "turnwater.app" } ]
+
+[[kv_namespaces]]
+binding = "KV"
+id = "REPLACE_WITH_KV_ID"   # printed by: npx wrangler kv namespace create turnwater-creators
+
+# Free rate limiting per IP (no KV writes). 20 calls a minute per IP and step.
+[[ratelimits]]
+name = "RL"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[vars]
+PROGRAM_LIVE = "false"            # flip to "true" on launch day
+MIN_YOUTUBE_SUBS = "1000"         # auto-approve at or above; smaller channels go to the review queue
+MIN_TWITCH_FOLLOWERS = "500"
+DAILY_AUTO_CAP = "50"             # most auto codes per day; the rest queue
+MAX_DEVICES_PER_CODE = "3"
+SKU = "turnwater_full"
+PLAY_URL = "https://turnwater.app/play/"
+PRESS_URL = "https://turnwater.app/press/"
+ADMIN_URL = "https://turnwater.app/creators/admin.html"
+ALLOWED_ORIGINS = "https://turnwater.app,https://www.turnwater.app,https://durgamupala.github.io"
+FROM_EMAIL = "Turnwater <creators@turnwater.app>"
+REPLY_TO = "creators@turnwater.app"
+ENTITLEMENT_PUBLIC_JWK = ""       # paste the public key printed by scripts/make-keys.mjs
+# TURNSTILE_SITE_KEY = ""         # optional bot check (free)
+
+# Secrets (wrangler secret put ...):
+#   ADMIN_TOKEN               long random string, for the review page
+#   ENTITLEMENT_PRIVATE_JWK   from scripts/make-keys.mjs
+#   YOUTUBE_API_KEY           Google Cloud, YouTube Data API v3 (free 10,000 units/day; one check costs 1)
+#   TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET   dev.twitch.tv app (free)
+#   RESEND_API_KEY            resend.com free plan (100 emails/day, 3,000/month)
+#   OWNER_EMAIL               where "creator waiting" alerts go
+#   TURNSTILE_SECRET          optional
