@@ -481,3 +481,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - CPU without Poly Haven: ASSEMBLE_OFFLINE=1 gives stand-in textures (listed in the assemble json as offline_stand_ins; never ship).
 - Tests: `python3 tools/pipes/qa/tests/contents_faults.py` (label, tw_meta label, empty node, 0 tris, 1 mm speck; clean twins).
 - (wear, 12 Dec) PLANTED-FAULT TESTS find blind spots no clean run can: wear/fault_test.sh builds items with a known fault (make.py WEAR_FAULT=shrink|hole|onebone|scramble) and expects the matching gate to FAIL, plus clean controls that must pass. First run: a tee sunk 2 cm into the body PASSED, because the 'skin fold' excuse cast its parity ray from the skin TOWARD the garment point, so every skin point under a sunk garment read as buried (28k points excused). Fix: test from 0.5 mm outside the skin along its own normal with 3 fixed rays (2 of 3 odd = inside another part). The stricter gate then caught a real fault the old one hid: the flat backpack top cut 3-4.6 cm into the shoulder blades (fix: conform_rigid pushes a rigid item's points out of the Idle-posed back). Any pipeline with "excused" points should plant a fault inside each excuse and check it still fails.
+
+## Sleeves into the armpit (12 Dec, Duet job 44)
+- Problem: the Walker's sweatshirt and tunic sleeves went into the armpit in throws, jumps and rolls; smoother weights didn't help, and make.py's clip gate passed them.
+- Cause:
+  - Shells were shaped in the full Idle pose, where the body rig's own armpit skin folds into the chest. bridge/push on that folded skin tied the underarm cloth into a closed ~4 cm tube; taken back to the bind pose it sat in the crease with mixed arm/torso weights and was dragged ~3 cm into the arm and chest in every move. Weights can't remove a knot.
+  - The inner sleeve and the side panel each kept the full ease (19 mm + 3 mm for the sweatshirt), wider than the arm-to-side gap with arms down, so they passed 17-20 mm into each other.
+  - The clip gate excused both: "pinched" into another part up to 24 mm, and "body_fold" over the folded skin.
+- Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
+- Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
+- Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.

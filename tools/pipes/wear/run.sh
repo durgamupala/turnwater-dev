@@ -36,6 +36,9 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
     [ -f $o/${id}_bl.glb ] || continue
     python3 $Q/low_spec.py $o/${id}_bl.glb $o/${id}_worn_bl.glb $o/${id}_idle_posed.glb > /dev/null 2>&1 || true   # the worn + idle-posed copies feed world_rules and the photo shot: same low specular
     python3 $Q/glb_audit.py $o/${id}_bl.glb --json $o/audit.json | grep -v '^glb_audit:' || true   # shared material audit (qa/glb_audit.py) on the shipped garment
+    # sleeves into the armpit (qa/sleeve_pit.py, Duet job 44): every upper garment with sleeves, over the throw, jumps and roll
+    python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('type','').startswith('garment_upper') and i.get('kind')=='shell'] else 1)" && \
+      { $BL $Q/sleeve_pit.py -- $o/${id}_worn_bl.glb $MOTION $o/sleeve_pit.json --clips rest,Idle_Loop,OverhandThrow,Jump_Start,Jump_Loop,Jump_Land,Roll > $o/sleeve_pit.log 2>&1 || true; grep -E '^SLEEVE_PIT' $o/sleeve_pit.log || true; }
     [ $CA = 1 ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $MOTION > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
@@ -75,6 +78,8 @@ for it in cat['items']:
   for wj in sorted(glob.glob('%s/*/%s/%s_wear.json' % (R, it['id'], it['id']))):
     o = os.path.dirname(wj); bn = o.split('/')[-2]; w = load(wj); key = '%s_%s' % (it['id'], bn)
     v = {'use': w.get('verdict')}
+    sp_ = load(o + '/sleeve_pit.json')
+    if sp_: v['sleeve_pit'] = sp_.get('verdict')   # reported, not yet one of use_gate's GATES
     if key in ph: v['photo'] = ph[key].get('verdict')
     for k in ('colour', 'top', 'sheen'):
       c = col.get(key, {}); v[k] = c.get(k, {}).get('verdict') if isinstance(c.get(k), dict) else c.get(k)
@@ -116,7 +121,7 @@ for it in cat['items']:
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans
     json.dump(v, open(o + '/verdict.json', 'w'), indent=1)
     r = subprocess.run(['python3', Q + '/use_gate.py', o + '/%s_bl.glb' % it['id'], '--verdict', o + '/verdict.json', '--json', o + '/use_gate.json'], capture_output=True, text=True)
-    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict'), 'defects': load(o + '/defects.json').get('verdict')}
+    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict'), 'defects': load(o + '/defects.json').get('verdict'), 'sleeve_pit': v.get('sleeve_pit')}
 json.dump(summary, open(R + '/summary.json', 'w'), indent=1)
 PY
 echo WEAR_RUN_DONE

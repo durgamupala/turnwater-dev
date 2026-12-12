@@ -503,6 +503,25 @@ def rest_pose():
   arm.animation_data.action = None
   for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
   dg.update()
+def pose_spec(spec):
+  """'Clip@fraction[*amount]' -> (clip, fraction, amount). amount < 1 = that share of the way from the bind pose to
+  the clip's pose (bone rotations slerped from identity, locations scaled): 'Idle_Loop@0.5*0.6' = arms 60% of the way
+  down from the A rest to Idle"""
+  nm, _, am = spec.partition('*'); nm, fr = (nm.split('@') + ['0.5'])[:2]
+  return nm, float(fr), float(am or 1.0)
+def set_pose(spec):
+  """pose the skeleton at a build-pose spec (see pose_spec); returns the action or None (left in the bind pose)"""
+  nm, fr, am = pose_spec(spec); a = play(nm)
+  if not a: rest_pose(); return None
+  sc.frame_set(int(a.frame_range[0] + fr * (a.frame_range[1] - a.frame_range[0]))); dg.update()
+  if am < 1.0:
+    vals = {pb.name: (pb.rotation_quaternion.copy(), pb.location.copy()) for pb in arm.pose.bones}
+    arm.animation_data.action = None
+    from mathutils import Quaternion
+    for pb in arm.pose.bones:
+      q, l = vals[pb.name]; pb.rotation_quaternion = Quaternion((1, 0, 0, 0)).slerp(q.normalized(), am); pb.location = l * am
+    dg.update()
+  return a
 def clip_gate(parts, frames=5):
   """parts: garment objects (skinned/rigid). Returns per-clip poke share, depth p99, worst per-vertex depth (rest
   vertex index order of the first part), stretch p99 of soft parts."""
@@ -554,7 +573,7 @@ def clip_gate(parts, frames=5):
     # cloth: every clip starts from the settled Idle drape and blends into the clip's first pose, as the game does
     # (a cape started in a clip's first pose took that skinned, already stretched shape as its rest: 'stretch 4.7')
     act = arm.animation_data.action; arm.animation_data.action = None
-    nm_i, fr_i = (BUILD_POSE.split('@') + ['0.5'])[:2]; ia = next((x for n_, x in acts.items() if n_.startswith(nm_i)), None)
+    nm_i, fr_i = (BUILD_POSE.split('*')[0].split('@') + ['0.5'])[:2]; ia = next((x for n_, x in acts.items() if n_.startswith(nm_i)), None)
     v_idle = pose_at(ia, ia.frame_range[0] + float(fr_i) * (ia.frame_range[1] - ia.frame_range[0])) if ia else {}
     v_0 = pose_at(act, f0); K = PRE_SETTLE + PRE_BLEND
     for p in CLOTHP:
@@ -572,9 +591,7 @@ def clip_gate(parts, frames=5):
   # are judged against how the cloth hangs when worn
   def ref_pose():
     rest_pose()
-    if BUILD_POSE and BUILD_POSE != 'rest':
-      nm_, fr_ = (BUILD_POSE.split('@') + ['0.5'])[:2]; a_ = play(nm_)
-      if a_: sc.frame_set(int(a_.frame_range[0] + float(fr_) * (a_.frame_range[1] - a_.frame_range[0]))); dg.update()
+    if BUILD_POSE and BUILD_POSE != 'rest': set_pose(BUILD_POSE)
   ref_pose(); rest = {}
   for p in parts:
     e = p.evaluated_get(dg); me = e.to_mesh(); rest[p.name] = np.array([p.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
@@ -877,6 +894,7 @@ def fit_loop(parts, soft, base_ease):
 
 OUTN = {}; TARGET = {}; LEGC = {}; COVER = {}; MISS = []; HIDE = {}
 BUILD_POSE = R.get('build_pose', os.environ.get('BUILD_POSE', 'Idle_Loop@0.5'))
+PIT_POSE = os.environ.get('PIT_POSE', 'Idle_Loop@0.5,Walk_Loop@0.25,Walk_Loop@0.75,Jump_Start@0.05')   # arms-down poses the underarm ease is fitted to
 COVER_SPECS = []
 CALM_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sitting_Idle_Loop', 'Idle_FoldArms_Loop', 'Walk_Carry_Loop'}
 DANGLE_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sprint_Loop', 'Walk_Carry_Loop', 'Idle_FoldArms_Loop', 'TreeChopping_Loop'}   # sitting pushes a hip pouch aside too
@@ -963,9 +981,7 @@ if R.get('off_for'):   # moves the wearer can't do with it on: the game takes it
   tw['off_for'] = R['off_for']
 def bone_mats(pose):
   """per-bone skinning matrices (world) for 'Clip@fraction' (None = rest)"""
-  if pose:
-    nm, fr = (pose.split('@') + ['0.5'])[:2]; a = play(nm)
-    if a: sc.frame_set(int(a.frame_range[0] + float(fr) * (a.frame_range[1] - a.frame_range[0]))); dg.update()
+  if pose: set_pose(pose)
   W_ = arm.matrix_world; Wi = W_.inverted()
   M = {pb.name: W_ @ pb.matrix @ pb.bone.matrix_local.inverted() @ Wi for pb in arm.pose.bones}
   rest_pose(); return M
@@ -1025,11 +1041,53 @@ def plant_fault(g):
       for n_, w_ in ws.items(): vgs[n_].add([i], w_, 'REPLACE')
   me.update(); print('FAULT planted', f, IID, flush=True)
 
+def pit_gap_ease(g, ease, thick):
+  """UNDERARM EASE (Wavecairn job 44, 12 Dec): cloth over the torso near a hanging arm, and sleeve cloth near the
+  torso, may take at most half the free gap between the two body parts (less its own thickness) in the arms-down
+  poses (PIT_POSE, comma list; the gap is the smallest over them). The inner sleeve and the side panel then meet in
+  the middle instead of passing through each other: a layer-2 sweatshirt's 19 mm ease is wider than Walker's
+  arm-to-side gap, and its inner sleeve went up to 20 mm into the chest (and its side panel into the arm) in Idle,
+  throws, jumps and rolls. Gap = distance from the garment point to the nearest skin of the OTHER part (arm <-> torso
+  only; legs keep their ease). The cap fades smoothly over the surface (no step in the cloth)."""
+  e = np.full(len(g.data.vertices), float(ease))
+  if os.environ.get('PIT_GAP', '1') != '1' or not acts or ease <= 0: return e
+  own = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
+  if not (own == 'core').any() or not np.isin(own, ['arm_l', 'arm_r']).any(): return e
+  gpart = np.array([chain(top_bone(GATE, v.index)) for v in GATE.data.vertices])
+  fpart = gpart[[p_.vertices[0] for p_ in GATE.data.polygons]]
+  gap = np.full(len(e), 9.0)
+  for spec in PIT_POSE.split(','):
+    Mi = bone_mats(spec)
+    t = g.copy(); t.data = g.data.copy(); sc.collection.objects.link(t)
+    for mo_ in list(t.modifiers): t.modifiers.remove(mo_)
+    lbs(t, Mi); X = np.array([t.matrix_world @ v.co for v in t.data.vertices]); bpy.data.objects.remove(t, do_unlink=True)
+    set_pose(spec); _, PV = body_bvh(True, GATE); rest_pose()
+    for part in ('core', 'arm_l', 'arm_r'):
+      fs = [tuple(p_.vertices) for p_, fp in zip(GATE.data.polygons, fpart) if fp == part]
+      if not fs: continue
+      bt = BVHTree.FromPolygons([Vector(x) for x in PV], fs)
+      who = np.nonzero((own == 'core') if part != 'core' else np.isin(own, ['arm_l', 'arm_r']))[0]
+      for i in who:
+        loc, n_, fi, d = bt.find_nearest(Vector(X[i]), 0.2)
+        if fi is not None: gap[i] = min(gap[i], d)
+  cap = np.maximum(float(os.environ.get('PIT_MIN', '0.002')), 0.5 * gap - thick)
+  e = np.minimum(e, cap); capped = int((cap < ease).sum())
+  # soften the edge of the capped patch: a point takes at most its neighbours' mean + 30% of the step
+  adj = [[] for _ in g.data.vertices]
+  for ed in g.data.edges: a_, b_ = ed.vertices; adj[a_].append(b_); adj[b_].append(a_)
+  for _ in range(int(os.environ.get('PIT_SOFT', '6'))):
+    m_ = np.array([e[a].mean() if len(a) else e[i] for i, a in enumerate(adj)])
+    e = np.minimum(e, m_ + 0.3 * np.abs(e - m_))
+  lo = e < ease - 1e-4
+  print('PIT_GAP', g.name, 'capped', capped, 'eased less', int(lo.sum()), 'ease mm p5/p50 there', np.round(np.percentile(e[lo] * 1000, [5, 50]), 1).tolist() if lo.any() else [], flush=True)
+  return e
+
 def build_shell(R):
   # layers stack outward: a mantle (layer 2) cut from the same skin as the coat (layer 1) sat 39% INSIDE it (outfit
   # check, 11 Dec). ease = the garment's own fit + LAYER_GAP per layer under it
   g = shell(R['shell']); ease = R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
+  if not R['shell'].get('hull') and R['shell'].get('last') != 'designed': ease = pit_gap_ease(g, ease, R.get('thickness', 0.003))
   # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
   # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
   BP_ = BUILD_POSE
@@ -1340,7 +1398,7 @@ def build_cape(R):
   body skin under each point, kept to the shoulder girdle and spine (a hanging panel must not follow the thighs);
   points over the upper arm follow it near the shoulder. The game can re-simulate it from tw.cloth (pin group)."""
   C = R['cape']; s = H / 1.75
-  nm, fr = (BUILD_POSE.split('@') + ['0.5'])[:2]; a_ = play(nm)
+  nm, fr = (BUILD_POSE.split('*')[0].split('@') + ['0.5'])[:2]; a_ = play(nm)
   if a_: sc.frame_set(int(a_.frame_range[0] + float(fr) * (a_.frame_range[1] - a_.frame_range[0])))
   dg.update(); M = {pb.name: arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ arm.matrix_world.inverted() for pb in arm.pose.bones}
   e = GATE.evaluated_get(dg); cme = bpy.data.meshes.new_from_object(e, depsgraph=dg); col = bpy.data.objects.new('cape_collider', cme)
