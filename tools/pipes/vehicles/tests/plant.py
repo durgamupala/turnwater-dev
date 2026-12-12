@@ -141,6 +141,9 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'seat_point_in_bench': ('era7_hatchback', seat_point, ('sit', (0, 0, -0.12))),
   'shelf_over_seat': ('era7_lightjet', seat_shelf, ('sit', 0.5)),
   'glider_seat_point_under_floor': ('era5_glider', seat_point, ('sit', (0, 0, -0.08))),
+  'drop_side_hinged_on_deck': ('era5_truck', door_pivot, ('drop_side_left', (0, -0.012, 0.03))),   # hinge on the deck corner: the straps swing into the board ends
+  'drop_side_swings_in': ('era5_truck', door_flip, ('drop_side_right',)),
+  'tailgate_off_its_posts': ('era5_truck', door_proud, ('tailgate', (-0.02, 0, 0))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')
