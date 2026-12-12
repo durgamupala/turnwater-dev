@@ -2421,6 +2421,96 @@
     "ground_patch": 0
    },
    "note": "flower_gazania_h scan (0.23 m, Namaqualand), real scale"
+  },
+  {
+   "id": "ursinia",
+   "name": "ursinia (desert daisy)",
+   "type": "herb_flower",
+   "kind": "flower",
+   "src": {
+    "scan": "flower_ursinia",
+    "path": "prep",
+    "tris": 5000,
+    "split": 0,
+    "object": "flower_ursinia_a_LOD0"
+   },
+   "height_m": 0.16,
+   "uses": [
+    "pick",
+    "gather"
+   ],
+   "contents": [
+    {
+     "id": "ursinia_flowers",
+     "kind": "material",
+     "name": "orange daisy flowers (dye, garlands, offerings)",
+     "uses": [
+      "pick",
+      "wear",
+      "offer",
+      "dye",
+      "dry"
+     ]
+    },
+    {
+     "id": "ursinia_seed",
+     "kind": "material",
+     "name": "seeds (sow after rain)",
+     "uses": [
+      "collect",
+      "store",
+      "sow"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     8,
+     0.2
+    ],
+    [
+     "leafy",
+     30,
+     0.6
+    ],
+    [
+     "flowering",
+     55,
+     1.0
+    ],
+    [
+     "seeding",
+     75,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "after_rain": "carpets of orange flowers, bees and beetles",
+    "dry": "dies; only seeds wait in the sand"
+   },
+   "habitat": "sandy desert flats; flowers in masses after winter rain",
+   "photo": {
+    "query": "ursinia flowers in namaqualand | ursinia daisy plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "bouquet",
+     "pot",
+     "seed packet"
+    ],
+    "control_scan": "flower_ursinia",
+    "backplate": "goegap",
+    "cam_elev": 35,
+    "control_query": "ursinia flowers in namaqualand | ursinia daisy plant",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "flower_ursinia_a scan (0.16 m), real scale"
   }
  ],
  "animals": [
@@ -4905,6 +4995,10 @@
   {
    "id": "nettle",
    "why": "Poly Haven nettle_plant is a 1 m row of 22 cm cut sprigs; real nettle photos show 1-1.5 m stands. Needs a stand assembled from sprigs (or another scan) before it can face the photo bar."
+  },
+  {
+   "id": "heliophila",
+   "why": "flower_heliophila_medium measures 0.73 m (species 0.2-0.6 m) and its alpha map cuts only 6%, so the cut-out gate reads it as solid cards; needs the small clump or a gate exemption for modelled petals"
   }
  ],
  "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text",
