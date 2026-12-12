@@ -83,3 +83,32 @@ def weighed_issues(F):
 def spec_issues(F, E):
   """every Blender-free rule on one spec's fit/engine blocks"""
   return limit_issues(F) + altitude_issues(F, E) + weighed_issues(F)
+
+
+# ---- district island keels (12 Dec, owner: "tall pale columns", vary them). ONE shape rule used by the build (forms.py)
+# and the lift physics (physics.py), so a keel can only look different by being a different, weighed envelope:
+#   keel_tip:   'para' (paraboloid point) | 'cone' (straight taper) | 'bowl' (short rounded end, half-ellipsoid)
+#   keel_lobes: n lobes round the drum (0 = round), keel_lobe_depth: how far a valley sits in from the lobe crest
+#   keel_tiers: [[z_from_share, r_share], ...]: the drum steps in to r_share of Rk above z_from_share of the drum
+def keel_r(F, Rk, z, a=0.0):
+  """outer radius of the cell envelope at height z (0 = tip, D = deck underside) and bearing a (rad)"""
+  D, Dt = F['keel_d'], F['tip_d']; tip = F.get('keel_tip', 'para')
+  tiers = F.get('keel_tiers') or []; rs = 1.0
+  for zf, s in tiers:
+    if z >= Dt + zf * (D - Dt): rs = s
+  if z >= Dt: r = Rk * rs
+  else:
+    s0 = Rk * (tiers[0][1] if tiers and tiers[0][0] <= 0 else 1.0)
+    t = max(z, 0.0) / Dt
+    r = s0 * (math.sqrt(t) if tip == 'para' else t if tip == 'cone' else math.sqrt(max(0.0, 1 - (1 - t) ** 2)))
+  n, dp = int(F.get('keel_lobes', 0)), float(F.get('keel_lobe_depth', 0.0))
+  if n and dp: r *= 1.0 - dp * 0.5 * (1.0 - math.cos(n * a))
+  return r
+
+def keel_volume(F, Rk, nz=600, na=96):
+  """cell envelope volume (m3) of that shape, integrated in slices"""
+  D = F['keel_d']; V = 0.0
+  for i in range(nz):
+    z = D * (i + 0.5) / nz
+    V += sum(0.5 * keel_r(F, Rk, z, 2 * math.pi * k / na) * keel_r(F, Rk, z, 2 * math.pi * (k + 1) / na) * math.sin(2 * math.pi / na) for k in range(na)) * D / nz
+  return V

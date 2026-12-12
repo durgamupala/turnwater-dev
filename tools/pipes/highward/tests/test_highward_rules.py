@@ -146,6 +146,10 @@ FAULTS = [
   ('island_unweighed_tower', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], id='e8_unbuilt_tower')] + t[1:]}, None, ['no weighed result']),
   ('island_tower_on_small_pad', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], w=8.0, d=6.0)] + t[1:]}, None, ['kN/m2']),
   ('island_rail_cut_down', 'hw_district_island', {}, [{'op': 'drop_faces', 'box': [[-48.5, -48.5, 1093.6], [-45, 48.5, 1095]]}], ['edge handrail']),
+  # keel variants (12 Dec): lift is reckoned from the spec's keel shape (hw_rules.keel_r) and must match the keel drawn
+  ('lobed_keel_claimed_round', 'hw_district_island_lobed', {'fit.keel_lobe_depth': 0.0}, None, ['envelope drawn']),
+  ('tiered_keel_claimed_round', 'hw_district_island_tiered', {'fit.keel_tiers': []}, None, ['envelope drawn']),
+  ('tiered_keel_drawn_thin', 'hw_district_island_tiered', {}, [{'op': 'scale', 'box': [[-50, -50, 0], [50, 50, 1480]], 'k': [0.9, 0.9, 1.0], 'about': [0, 0, 0]}], ['envelope drawn']),
   # sky skiff: hover, disk loading, battery
   ('skiff_small_battery', 'hw_sky_skiff', {'fit.battery_kg': 60, 'fit.extra_kg': [{'what': 'battery', 'kg': 60}, {'what': 'four motors + controllers', 'kg': 60}]}, None, ['hover endurance']),
   ('skiff_small_fans', 'hw_sky_skiff', {'fit.duct_r': 0.4}, None, ['disk loading']),

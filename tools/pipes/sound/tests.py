@@ -766,6 +766,10 @@ class _R:
   def json(self): return self._j
 def get(url, params=None, **k):
   if os.environ.get('STUB_COMMONS') != '1': raise OSError('no network in tests')
+  if 'openverse' in url:  # Openverse audio search: wind recordings in mixed licences (only cc0/by/pdm, never Wikimedia-hosted)
+    rs = [{'id': 'a%d' % i, 'title': 'Wind %d' % i, 'license': ['cc0', 'by', 'by-nc', 'by-sa'][i % 4], 'license_version': '4.0', 'url': 'https://cdn.example/w%d.ogg' % i,
+           'source': 'wikimedia_audio' if i == 4 else 'freesound', 'creator': 'c', 'foreign_landing_url': 'x', 'duration': 3000, 'tags': [{'name': 'wind'}]} for i in range(40)]
+    return _R({'results': rs[:params['page_size']]})
   if 'api.php' in url:  # a search answer with many files; every download is then refused (429 page)
     return _R({'query': {'pages': {str(i): {'title': 'File:Wind %d.ogg' % i, 'imageinfo': [{'url': 'https://upload.example/w%d.ogg' % i,
               'size': 1000, 'descriptionurl': 'x', 'extmetadata': {'LicenseShortName': {'value': 'CC0'}}}]} for i in range(60)}}})
@@ -785,16 +789,27 @@ def _():
   kw = dict(PYTHONPATH=st, FSD_CACHE=os.path.join(d, 'fsd'), SHIP=os.path.join(d, 'ship'), REF_PUSHED=os.path.join(d, 'none'), timeout=600)
   p = run('refs_pod.py', cf, out, 4, 10, **kw)
   assert "WARNING amb_y ref classes not in FSD50K: ['Not_a_class']" in p.stdout, p.stdout
-  assert 'commons search failed' in p.stdout and 'own_z' not in p.stdout, p.stdout
+  assert 'openverse search failed' in p.stdout and 'own_z' not in p.stdout, p.stdout
   f = json.load(open(os.path.join(out, 'ref_feats.json'))); assert set(f) == {'amb_x', 'amb_y'} and len(f['amb_x']) >= 1, {k: len(v) for k, v in f.items()}
   assert os.path.exists(os.path.join(out, 'refs', 'amb_x', 'done.json'))
   p = run('refs_pod.py', cf, out, 4, 10, **kw); assert 'amb_x reused here' in p.stdout, p.stdout
   assert json.load(open(os.path.join(out, 'ref_feats.json'))) == f
   # Commons answering every download with a 429 page: the cue stops after 3 failures in a row, not 60 x retries
   c['cues'] = [dict(c['cues'][1], id='amb_c')]; json.dump(c, open(cf, 'w'))
-  p = run('refs_pod.py', cf, out, 4, 10, STUB_COMMONS='1', COMMONS_WAIT='0', COMMONS_CACHE=os.path.join(d, 'cc'), **kw)
+  p = run('refs_pod.py', cf, out, 4, 10, STUB_COMMONS='1', REF_SOURCE='commons', COMMONS_WAIT='0', COMMONS_CACHE=os.path.join(d, 'cc'), **kw)
   assert p.stdout.count('skip c_') == 3 and 'commons budget used amb_c failures in a row 3' in p.stdout, p.stdout[-1500:]
   assert 'amb_c candidates' in p.stdout, p.stdout[-800:]
+  # default source is Openverse: only CC0 / CC-BY / PDM and nothing Wikimedia-hosted reaches the download step
+  import importlib.util; old = sys.modules.get('requests')
+  sp = importlib.util.spec_from_file_location('requests', os.path.join(st, 'requests.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+  try:
+    os.environ['STUB_COMMONS'] = '1'; sys.modules['requests'] = m
+    ns = pure_funcs('refs_pod.py', {'openverse'}, {'os': os}); o = ns['openverse'](['wind'])
+  finally:
+    os.environ.pop('STUB_COMMONS', None)
+    if old: sys.modules['requests'] = old
+    else: sys.modules.pop('requests', None)
+  assert len(o) == 9 and all(v['license'] in ('CC0-1.0', 'CC-BY-4.0') for v in o.values()) and 'o_a4' not in o, sorted(o)
 
 @case('refs_pod / clap_score with CLAP (needs torch, transformers and CLAP weights: pod only)')
 def _():

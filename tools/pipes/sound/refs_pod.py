@@ -57,6 +57,28 @@ def emb_audio(ys):
 REAL_T = ['a real field recording made with a microphone', 'a synthesized computer generated sound effect',
           'an electronic synthesizer tone', 'a retro 8-bit video game sound']
 
+def openverse(queries, limit=20):
+  """real recordings found through Openverse audio search (Freesound, Jamendo, ccMixter...; CC0 / CC-BY / public domain
+  mark only). 12 Dec: Commons answered 429 to the pods for hours; other pipelines' photo refs moved to Openverse too.
+  Wikimedia-hosted results are left out (same rate limit). Same record shape as commons()."""
+  import requests, re as _re
+  H = {'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}; out = {}
+  for q in queries:
+    try:
+      r = requests.get('https://api.openverse.org/v1/audio/', params=dict(q=q, license='cc0,by,pdm', page_size=limit, mature='false'), headers=H, timeout=60).json()
+    except Exception as e:
+      print('openverse search failed', q, type(e).__name__, e); continue
+    for x in r.get('results', []):
+      lic = (x.get('license') or '').lower(); src = (x.get('source') or x.get('provider') or '').lower()
+      if lic not in ('cc0', 'by', 'pdm') or 'wikimedia' in src or not x.get('url'): continue
+      if (x.get('duration') or 0) > 600000: continue  # > 10 min: long mixes, slow to fetch
+      name = {'cc0': 'CC0-1.0', 'pdm': 'PDM-1.0'}.get(lic, 'CC-BY-%s' % (x.get('license_version') or '4.0'))
+      fid = 'o_' + _re.sub(r'[^A-Za-z0-9]+', '_', str(x.get('id', '')))[:40]
+      out[fid] = {'title': x.get('title') or '', 'uploader': (x.get('creator') or '')[:80], 'license': name, 'url': x['url'],
+                  'page': x.get('foreign_landing_url'), 'tags': [t.get('name', '') for t in (x.get('tags') or []) if isinstance(t, dict)], 'description': ''}
+  return out
+REF_SOURCE = os.environ.get('REF_SOURCE', 'openverse')  # 'commons' to try Wikimedia Commons search first
+
 def commons(queries, limit=40):
   """real recordings from Wikimedia Commons (pod only: the cloud container gets 429). Reference use; shipping needs CC0/PD/CC-BY."""
   import requests, urllib.parse
@@ -125,9 +147,12 @@ for cue in cues:
   cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
   if not cand and not cue.get('only_commons'): print('WARNING', cue['id'], 'no FSD50K candidates: check ref class names', cue['ref'], flush=True)
   if cue.get('commons'):
-    for fid, v in commons(cue['commons']).items():
+    found = commons(cue['commons']) if REF_SOURCE == 'commons' else {}
+    found = found or openverse(cue['commons'])
+    for fid, v in found.items():
+      tt = (v['title'] + ' ' + ' '.join(v.get('tags', []))).lower()
       if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue
-      if cue.get('need_title') and not any(w in v['title'].lower() for w in cue['need_title']): continue
+      if cue.get('need_title') and not any(w in tt for w in cue['need_title']): continue
       if sum(c[1][0] == 'commons' for c in cand) < COMMONS_MAX: cand.append((9, ('commons', fid), v))
   ys, full, keep = [], [], []; t_c, c_fail = None, 0
   for _, (split, fid), v in cand:
