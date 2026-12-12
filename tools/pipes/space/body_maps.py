@@ -137,6 +137,11 @@ def build(name, W=4096):
   b.h += sub(sph_noise(la4, lo4, rng, 3.6, 1, 40) * 0.0012 * b.R)
   comp = sub(sph_noise(la4, lo4, rng, 3.0, 2, 80))
   if p.get('shape_lumps_km'): b.h += sub(sph_noise(la4, lo4, rng, 4.4, 1, 6, 200) * p['shape_lumps_km'])
+  if p.get('axes'):   # bodies under ~100 km are too weak to pull themselves round: a triaxial rubble pile (space4: ours
+    # was a ball, every real flyby shows an elongated, saddled body); same volume as the sphere of radius R
+    ax_ = np.array(p['axes'], float); ax_ = ax_ / np.prod(ax_) ** (1 / 3)
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    b.h += (b.R * (1 / np.sqrt((X / ax_[0]) ** 2 + (Y / ax_[1]) ** 2 + (Z / ax_[2]) ** 2) - 1)).astype(np.float32); del X, Y, Z
   Dmin = max(3 * b.px_km, 0.5)
   # 2. basins
   basins = []
