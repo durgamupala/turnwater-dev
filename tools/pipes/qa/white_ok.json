@@ -9,6 +9,12 @@
   "v2_salt_shore_bonofe": "lime mortar (build, probable)",
   "v3_dry_plain_nimi": "bone-heavy (build, probable)",
   "v2_dry_plain_mevube": "bone-heavy (build, probable)",
-  "v2_salt_shore_derure": "bone-heavy (build, probable)"
+  "v2_salt_shore_derure": "bone-heavy (build, probable)",
+  "era7_crew_launcher": "white thermal paint on the capsule + bare aluminium-lithium tanks (space)",
+  "era6_suborbital_hop": "white thermal paint + bare aluminium-lithium tanks (space)",
+  "era8_orbital_station": "white thermal-control paint and white radiators: they must reflect sunlight to stay cool (space)",
+  "era7_moon_lander": "white paint + bare aluminium alloy frame (space)",
+  "era7_relay_satellite": "white radiators + bare alloy bus (space)",
+  "era7_moon_rover": "bare aluminium alloy wire wheels and chassis (space)"
  }
 }
