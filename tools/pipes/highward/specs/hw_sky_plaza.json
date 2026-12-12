@@ -85,7 +85,8 @@
      "drop"
     ]
    }
-  ]
+  ],
+  "gate_a_deg": 7.5
  },
  "engine": {
   "need": "structure",

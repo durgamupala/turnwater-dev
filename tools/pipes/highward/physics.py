@@ -172,7 +172,7 @@ elif form == 'mooringmast':
   if rail_h < 1.05: issues.append('head platform rail %.2f m < 1.10 m' % rail_h)
   rung = []; z = 0.95   # ladder: rungs found every 0.3 m (+-30 mm), hoops overhead from 2.3 m
   for k_ in range(6):
-    h_ = ray((0.0, -0.2, 0.9 + k_ * 0.3 + 0.15), (0, 0, -1), 0.3); rung.append(round(0.9 + k_ * 0.3 + 0.15 - h_[0].z, 3) if h_ else None)
+    h_ = ray((0.0, F.get('ladder_y', -0.2), 0.9 + k_ * 0.3 + 0.15), (0, 0, -1), 0.3); rung.append(round(0.9 + k_ * 0.3 + 0.15 - h_[0].z, 3) if h_ else None)
   if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
   func.update({'how': 'stands', 'height_m': H, 'design_pull_kN': round(P / 1000, 1), 'air_density_kg_m3': round(rho, 4), 'gust_ms': v,
                'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
@@ -189,7 +189,10 @@ elif form == 'skyplaza':
   zd = (F['keel_d'] + F.get('deck_t', 0.6)) * sc_; Rr = F['deck_r'] * sc_
   rail = ray((-(Rr - 0.12), 0.0, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
-  g1 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, 1, 0)); g2 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, -1, 0)); gw_ = (g1[0].y - g2[0].y) if (g1 and g2) else 99
+  # gate clear width between its posts, along the balustrade bay it stands in (the leaves are their own nodes, not here)
+  ga_ = math.radians(F.get('gate_a_deg', 0.0)); gr_ = (Rr - 0.12) * math.cos(math.pi / 24 if F.get('gate_a_deg') else 0.0)
+  gc_ = (gr_ * math.cos(ga_), gr_ * math.sin(ga_), zd + 0.9); gt_ = (-math.sin(ga_), math.cos(ga_), 0.0)
+  g1 = ray(gc_, gt_); g2 = ray(gc_, tuple(-x for x in gt_)); gw_ = (g1[0] - g2[0]).length if (g1 and g2) else 99
   if gw_ < 1.2: issues.append('dock gate clear width %.2f m < 1.2 m' % gw_)
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
                'lift_kg': round(lift), 'plaza_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
