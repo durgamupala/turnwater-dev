@@ -933,4 +933,74 @@ def liftcell():
   USE.append(('inspect', 0.0, -ap_ - 0.8, 0.0)); USE.append(('release', 0.45, -ap_ - 0.4, 0.0))
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider, 'liftcell': liftcell}[F['form']]()
+# ----------------------------------------------------------------------------------------------------------- rope tower
+def ropetower():
+  """sky-tram rope tower (original design; real type: a tubular aerial-tramway tower). One tapered steel tube column on
+  a concrete pad with holding-down bolts, a box crossarm on top carrying a rocking saddle for each of the two track
+  ropes (rope stubs run out both ways), a grated maintenance ring with handrails round the head, a caged ladder up the
+  column coming through the ring, an obstruction light. In Highward the lift hulls carry the cabins and the ropes only
+  guide them: but the ropes are sized to CATCH a cabin if its hull's cells fail (physics.py), which is the Unmaking."""
+  H = F['tower_h']; D0, D1 = F['col_d0'], F['col_d1']; yr = F['rope_y']; dr = F['rope_d_mm'] / 1000.0
+  conc = _mat('hw_concrete', None, 'smooth_concrete_floor', 1.0, target=(0.3, 0.29, 0.27), contrast=0.7, rough=0.8)
+  paint = _mat('hw_tower_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.32, 0.33, 0.33))), contrast=0.2, rough=0.4, smooth=True)
+  galv = _mat('hw_galvanised', None, 'metal_plate_02', 3.0, metal=1.0, target=(0.42, 0.43, 0.44), contrast=0.35, rough=0.45)
+  rope = _mat('hw_rope', None, 'metal_plate_02', 3.0, metal=1.0, target=(0.3, 0.31, 0.32), contrast=0.4, rough=0.5)
+  grate = _mat('hw_grating', None, 'anti_slip_concrete', 2.0, target=(0.2, 0.2, 0.2), contrast=0.6, rough=0.6)
+  lens = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.5, 0.04, 0.03), contrast=0.05, rough=0.15, smooth=True)
+  zf = 0.8
+  panel(V3((0, 0, zf / 2)), (F['pad_w'], F['pad_w'], zf), conc, bevel=0.03)   # pad, top 0.8 m above grade
+  bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
+  for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
+    a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
+    bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
+    bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
+    bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+  zt = H - 1.0   # column top / crossarm underside
+  revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
+  for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
+    r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
+  # crossarm: a box beam across y carrying a saddle at each rope line
+  wa = 2 * yr + 1.2
+  panel(V3((0, 0, zt + 0.35)), (0.7, wa, 0.7), paint, bevel=0.05)
+  zs_ = zt + 0.7 + 0.25   # rope centre over the saddle
+  for sy in (-1, 1):
+    y_ = sy * yr
+    panel(V3((0, y_, zt + 0.7 + 0.06)), (0.5, 0.36, 0.12), galv, bevel=0.1)   # saddle pedestal
+    pts = [V3((x_, y_, zs_ - dr / 2 - 0.03 - 0.06 * (x_ / 1.2) ** 2)) for x_ in [-1.2 + 2.4 * q / 16 for q in range(17)]]
+    tube(pts, 0.05, galv, taper=0.0, seg=8, wide=1.0, tall=1.0)   # the saddle shoe: a curved steel shoe the rope lies in
+    for sx in (-1, 1):   # rope stub out each way, sloping down in its catenary
+      rp = [V3((sx * (0.0 + 6.0 * q / 12), y_, zs_ - 0.06 * (6.0 * q / 12 / 1.2) ** 2 * (1 if 6.0 * q / 12 <= 1.2 else 0) - (0.06 + 0.11 * (6.0 * q / 12 - 1.2)) * (0 if 6.0 * q / 12 <= 1.2 else 1))) for q in range(13)]
+      tube(rp, dr / 2, rope, taper=0.0, seg=10, wide=1.0, tall=1.0)
+    feat('saddle_%s' % ('port' if sy > 0 else 'starboard'), 'control', V3((0, y_, zs_)), tags=['saddle'], does='carries the track rope over the tower; the cabin carriage rolls over it')
+  # maintenance ring round the head, 1.1 m rails, a toe board; ladder comes up through an opening on -x
+  zr = zt - 0.05; Ro = D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
+  for k in range(16):
+    a0_, a1_ = 2 * math.pi * k / 16, 2 * math.pi * (k + 1) / 16
+    pts_ = [(D1 / 2 + 0.03) * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), (D1 / 2 + 0.03) * V3((math.cos(a1_), math.sin(a1_), 0))]
+    if abs(math.atan2(math.sin((a0_ + a1_) / 2), math.cos((a0_ + a1_) / 2))) > math.pi - 0.2: continue   # the ladder opening at -x
+    sheet_grid([[pts_[0] + V3((0, 0, zr)), pts_[3] + V3((0, 0, zr))], [pts_[1] + V3((0, 0, zr)), pts_[2] + V3((0, 0, zr))]], grate, 0.05, 'ring_grating')
+  for k in range(16):   # posts + top and knee rails all round (the ladder cage closes the opening's sides)
+    a_ = 2 * math.pi * k / 16; p_ = V3((math.cos(a_), math.sin(a_), 0)) * (Ro - 0.04)
+    steel_tube(p_ + V3((0, 0, zr)), p_ + V3((0, 0, zr + 1.12)), 0.024, galv, sides=8)
+  for zq in (0.55, 1.1):
+    ring_ = [V3((math.cos(2 * math.pi * k / 48), math.sin(2 * math.pi * k / 48), 0)) * (Ro - 0.04) + V3((0, 0, zr + zq)) for k in range(49)]
+    for q in range(48): steel_tube(ring_[q], ring_[q + 1], 0.022, galv, sides=8)
+  USE.append(('stand', Ro - 0.5, 0.0, zr + 0.03)); USE.append(('inspect', Ro - 0.5, yr * 0.5, zr + 0.03))
+  # ladder up the -x face: rails, rungs every 0.3 m, cage hoops from 2.3 m, through the opening to rail height
+  lx = -(D0 / 2) - 0.25
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  for sy in (-1, 1): steel_tube(V3((lxz(zf + 0.1), sy * 0.22, zf + 0.1)), V3((lxz(zr + 1.1), sy * 0.22, zr + 1.1)), 0.025, galv, sides=8)
+  z = zf + 0.3
+  while z < zr: steel_tube(V3((lxz(z), -0.22, z)), V3((lxz(z), 0.22, z)), 0.012, galv, sides=6); z += 0.3
+  for z in [zf + 2.3 + 1.0 * q for q in range(int((zr + 1.1 - zf - 2.3) / 1.0) + 1)]:
+    cx_ = lxz(z) - 0.4; arc_ = [math.asin(0.22 / 0.4) + (2 * math.pi - 2 * math.asin(0.22 / 0.4)) * q / 12 for q in range(13)]
+    pts = [V3((lxz(z), 0.22, z))] + [V3((cx_ - 0.4 * math.cos(a_) * -1, 0.4 * math.sin(a_), z)) for a_ in arc_] + [V3((lxz(z), -0.22, z))]
+    for q in range(len(pts) - 1): steel_tube(pts[q], pts[q + 1], 0.01, galv, sides=5)
+  feat('ladder', 'control', V3((lxz(zf + 1.5), 0, zf + 1.5)), tags=['ladder'], does='caged ladder up to the maintenance ring')
+  USE.append(('climb', lxz(zf + 1.0) - 0.4, 0.0, zf))
+  # obstruction light on a short mast over the crossarm
+  steel_tube(V3((0, 0, zt + 0.7)), V3((0, 0, H - 0.1)), 0.03, galv, sides=8); panel(V3((0, 0, H - 0.06)), (0.12, 0.12, 0.12), lens, bevel=0.4)
+  feat('obstruction_light', 'light', V3((0, 0, H - 0.06)), dir=V3((0, 0, 1)), colour=[1, 0, 0], lumens=300, source='led', tags=['light'])
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider, 'liftcell': liftcell, 'ropetower': ropetower}[F['form']]()
