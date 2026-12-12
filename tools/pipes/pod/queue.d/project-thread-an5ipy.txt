@@ -20,3 +20,5 @@ works4p: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4p 
 works4q: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4q era3_quay_wall
 works4r: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4r era1_log_bridge era2_kick_wheel era2_palisade era3_timber_jetty
 works4s: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4s era6_oil_pipeline
+works4t: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4t era2_well_windlass era3_bloomery era3_forge_bellows
+works4u: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4u era1_bow_drill era1_fire_plough era1_hand_drill era1_pump_drill

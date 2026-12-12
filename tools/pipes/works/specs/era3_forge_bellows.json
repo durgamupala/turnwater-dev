@@ -77,8 +77,7 @@
   "bellows_gap": 0.45,
   "weather": [
    "stone",
-   "soot=0.7",
-   "soot_h=0.6"
+   "lichen=0"
   ]
  },
  "engine": {

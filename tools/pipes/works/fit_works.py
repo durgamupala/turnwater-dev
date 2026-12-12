@@ -672,7 +672,7 @@ for mv in side['movers']:   # each mover node says how it moves and what a perso
     if o is not None: o['tw'] = json.dumps({'use': mv['use'], 'moving': {'type': mv['motion'], 'axis_gltf': gl(mv['axis'])}, 'mover': mv['name']})
 for lk in side.get('links', []):   # rig links: what carries them (works/rig.py drives them from their two ends)
   for o in links.get(lk['name'], []):
-    if o is not None: o['tw'] = json.dumps({'link': lk['name'], 'kind': lk['kind'], 'a': lk['a'][0], 'b': lk['b'][0]})
+    if o is not None: o['tw'] = json.dumps({'link': lk['name'], 'link_kind': lk['kind'], 'a': lk['a'][0], 'b': lk['b'][0]})
 for k, v in extras.items(): root[k] = json.dumps(v)
 json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, it['id'] + '_bl.glb'), export_format='GLB', export_extras=True, export_image_format='WEBP')
