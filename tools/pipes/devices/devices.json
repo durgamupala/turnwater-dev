@@ -948,6 +948,35 @@
    ]
   },
   {
+   "id": "first_aid_kit",
+   "recipe": "first_aid_kit",
+   "name": "first-aid kit in a carry case, stocked",
+   "era": "VI",
+   "photo_query": "first aid kit case | first aid box open | green first aid kit",
+   "not": [
+    "a pharmacy shelf",
+    "a hospital"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "sign"
+   ],
+   "control": "metal_toolbox",
+   "density": 300,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "ELEV": "45"
+   },
+   "use": [
+    "open",
+    "hold"
+   ],
+   "use_state": "open"
+  },
+  {
    "id": "hand_plane",
    "recipe": "hand_plane",
    "name": "wooden hand plane",

@@ -1724,6 +1724,12 @@
     "switch",
     "turn"
    ]
+  },
+  "first_aid_kit": {
+   "uses": [
+    "open",
+    "hold"
+   ]
   }
  },
  "brands": [

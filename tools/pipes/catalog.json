@@ -865,7 +865,7 @@
     ]
    },
    "passing": [],
-   "note": "Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe. Era I adze, leister, spear-thrower and sewing kit: devices/recipes_era1_kit.py (duet/era1-tools-instruments). Era II antler hoe: devices/recipes_era2.py. Era III smith's tongs: devices/recipes_tools.py. Era VI cordless drill (battery, charger, bits): devices/recipes_electronics.py.",
+   "note": "Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe. Era I adze, leister, spear-thrower and sewing kit: devices/recipes_era1_kit.py (duet/era1-tools-instruments). Era II antler hoe: devices/recipes_era2.py. Era III smith's tongs: devices/recipes_tools.py. Era VI cordless drill (battery, charger, bits): devices/recipes_electronics.py. Era VI first-aid kit (stocked): devices/recipes_tools.py.",
    "gates_extra": []
   },
   {

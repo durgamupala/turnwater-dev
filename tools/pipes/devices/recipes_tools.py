@@ -426,3 +426,53 @@ def smith_tongs():
   mesh_obj(n.name + '_bar', bm_box(0.26, 0.020, 0.012, (0, 0, 0.006), bevel=0.0015), iron, parent=n)
   KIND = 'tool'; era_meta(era='III', type='tongs', stable_margin_m=0.005, mass_kg=0.9, front=[0, -1], rest='flat')
 R_['smith_tongs'] = smith_tongs
+
+# ---------------------------------------------------------------- era VI: first-aid kit (hinged case, stocked)
+def first_aid_kit():
+  # carry case first-aid kit: 260 x 180 x 90 mm moulded green case, hinged lid with the white first-aid cross (the
+  # ISO safety-sign cross, not any society's emblem), fold-flat carry handle on the front, two snap latches. Stocked:
+  # roll bandages, sterile pads, a box of plasters, scissors, gloves. Lies flat, lid down.
+  global KIND; parts = []; W_, D_, Ht = 0.26, 0.18, 0.045; w = 0.0025
+  case = plastic('first aid case', (0.04, 0.24, 0.10), 0.5); white = plastic('first aid cross', (0.80, 0.80, 0.78), 0.45)
+  def tray(z0, h, up):   # open box: floor (top or bottom) + four walls, rounded corners outside
+    o = rrect_slab(W_, D_, h, 0.014, 0.003, (0, 0, z0))
+    inner = rrect_slab(W_ - 2 * w, D_ - 2 * w, h, 0.012, 0.0, (0, 0, z0 + (w if up else -w)))
+    return o, inner
+  o, inner = tray(0.0, Ht, True)
+  base = mesh_obj(ID + '_base', o, case); _k1_cut(base, [inner]); parts.append(base)
+  for sx in (-1, 1):   # hinge knuckles on the back edge (fixed halves)
+    parts.append(mesh_obj(ID + '_knuckle%d' % (sx + 1), _k1_cyl((sx * 0.085 - 0.012, D_ / 2 + 0.003, Ht), (sx * 0.085 + 0.012, D_ / 2 + 0.003, Ht), 0.0035, 16), case))
+  # carry handle on the front: a fold-flat bar on two lugs
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_lug%d' % (sx + 1), bm_box(0.012, 0.010, 0.014, (sx * 0.055, -D_ / 2 - 0.004, Ht * 0.5), bevel=0.002), case))
+  hb = _k1_rod([Vector((-0.06, -D_ / 2 - 0.004, Ht * 0.5)), Vector((-0.052, -D_ / 2 - 0.030, Ht * 0.5)), Vector((0.052, -D_ / 2 - 0.030, Ht * 0.5)), Vector((0.06, -D_ / 2 - 0.004, Ht * 0.5))], [0.0065, 0.0085, 0.0085, 0.0065], 16)   # 17 mm bar, 21 mm of finger room
+  parts.append(mesh_obj(ID + '_handle', hb, case))
+  finish_static(parts); info['parts'] += ['case', 'lid', 'handle', 'latches', 'hinges']
+  # lid: same shell upside down, hinged on the back edge at its top
+  ld = node('lid', (0, D_ / 2 + 0.003, Ht), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -105})
+  lo_, li_ = tray(Ht + 0.0005, Ht - 0.008, False)
+  for v in lo_.verts: v.co -= ld.location   # lid part is local to its hinge node; the cutter stays in world space
+  lid = mesh_obj(ld.name + '_shell', lo_, case, parent=ld); _k1_cut(lid, [li_])
+  zt = Ht + 0.0005 + Ht - 0.008 - ld.location.z
+  for (sx, sy) in ((0.050, 0.016), (0.016, 0.050)):
+    mesh_obj(ld.name + '_cross%d' % int(sx * 1000), bm_box(sx, sy, 0.0008, (0, -D_ / 2 - 0.003, zt + 0.0003)), white, parent=ld)
+  for sx in (-1, 1):   # latch tabs on the lid's front edge
+    mesh_obj(ld.name + '_latch%d' % (sx + 1), bm_box(0.022, 0.004, 0.012, (sx * 0.095, -D_ - 0.003 - 0.0028, -0.002), bevel=0.001), white, parent=ld)
+  use_point('open', (0, -D_ / 2 + 0.01, 2 * Ht - 0.004), 'open', target='lid')
+  use_point('hold', (0, -D_ / 2 - 0.030, Ht * 0.5), 'hold', grip_axis=[1, 0, 0], grip='carry', grip_across=[0, 1, 0], grip_min_mm=6)
+  # stock, resting on the floor of the case
+  fl = w; cloth = mat_once('bandage', lambda: flat_mat('cotton bandage cloth', (0.80, 0.78, 0.72), rough=0.9, spec=0.2))
+  for k in range(2):
+    n = content('bandage%d' % k, 'roll bandage 8 cm', 'medical', ['unroll', 'wrap'], ROOT, (-0.085 + k * 0.045, 0.035, fl))
+    mesh_obj(n.name + '_roll', _k1_cyl((0, -0.04, 0.019), (0, 0.04, 0.019), 0.019, 24), cloth, parent=n)
+  n = content('pads', 'sterile gauze pads (10)', 'medical', ['open', 'apply'], ROOT, (0.055, 0.040, fl))
+  mesh_obj(n.name + '_pack', bm_box(0.10, 0.075, 0.016, (0, 0, 0.008), bevel=0.002), mat_once('padpk', lambda: flat_mat('pad pack paper', (0.86, 0.88, 0.90), rough=0.7, spec=0.25)), parent=n)
+  n = content('plasters', 'box of plasters, assorted', 'medical', ['open', 'apply'], ROOT, (-0.07, -0.045, fl))
+  mesh_obj(n.name + '_box', bm_box(0.09, 0.055, 0.022, (0, 0, 0.011), bevel=0.0015), mat_once('plbox', lambda: flat_mat('plaster box card', (0.75, 0.35, 0.30), rough=0.6, spec=0.25)), parent=n)
+  n = content('gloves', 'pair of nitrile gloves in a pouch', 'medical', ['wear'], ROOT, (0.0, -0.045, fl))
+  mesh_obj(n.name + '_pouch', bm_box(0.045, 0.06, 0.008, (0, 0, 0.004), bevel=0.002), mat_once('glpk', lambda: flat_mat('glove pouch print', (0.30, 0.45, 0.70), rough=0.6, spec=0.3)), parent=n)
+  n = content('scissors', 'blunt-tip bandage scissors', 'tool', ['hold', 'cut'], ROOT, (0.085, -0.045, fl), (0, 0, 0.0))
+  st_ = mat_once('scis', lambda: flat_mat('scissor steel metal', (0.6, 0.6, 0.62), rough=0.3, metal=1.0))
+  mesh_obj(n.name + '_blades', bm_box(0.075, 0.010, 0.003, (0.0, 0, 0.0015), bevel=0.0008), st_, parent=n)
+  mesh_obj(n.name + '_bows', bm_box(0.030, 0.034, 0.004, (-0.045, 0, 0.002), bevel=0.002), plastic('scissor bows', (0.05, 0.05, 0.05), 0.6), parent=n)
+  KIND = 'household'; era_meta(era='VI', type='first_aid_kit', mass_kg=0.9, front=[0, -1], rest='flat', note='each item usable: bandages wrap, pads apply, plasters apply, gloves wear, scissors cut')
+R_['first_aid_kit'] = first_aid_kit
