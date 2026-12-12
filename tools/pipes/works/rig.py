@@ -15,7 +15,16 @@
 #   sheave    a sheave's rope point is not on its rim; lever: the rod eye's sideways miss > 15 mm
 #   budget    past RIG_MAX_STEPS a looping clip is checked over its first part only: every turning part must make a
 #             whole turn in it; a one-way clip is checked to its end (up to 8x the budget, else this fails)
-# RIG_MUTATE (tests only): gear_sense | crank_phase | range  -- break one coupling on purpose; the gates must catch it.
+#   cord      a bow drill: the spindle's rim must move with the bow (thong wrapped once, no slip): |r theta - s| <= 2 mm
+#   twist     a pump drill: each cord's free length = its rest length + r x (turns unwound), from the spindle's measured
+#             angle (<= 2 mm); the bar hangs on the cords at that length
+#   track     a fire plough: the shaft's tip stays in its groove (sideways within the groove, on its floor, inside its ends)
+#   momentum  a pump drill: at the bottom of the stroke the turning parts (sum of 1/2 I w^2, I from the built meshes)
+#             carry 1.5 x the energy that winds the bar back up (bar weight x stroke + cord drag x turns)
+# Hand machines also write a morph on a 'wind' part (the pump drill's wound cord): weight 1 = unwound, sunk into the
+# spindle, following the turns left on it.
+# RIG_MUTATE (tests only): gear_sense | crank_phase | range | cord_slip | flywheel_still | off_groove  -- break one
+# coupling on purpose; the gates must catch it.
 import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Vector as V3, Matrix, Quaternion
@@ -135,6 +144,11 @@ for m in order:
     report['couplings'].append({'part': m, 'from': d, 'kind': 'slider_crank', 'pin_gltf': cp['pin_at']})
   elif cp['kind'] == 'lever':
     report['couplings'].append({'part': m, 'from': d, 'kind': 'lever', 'at_gltf': cp['at']})
+  elif cp['kind'] == 'cord':   # a spindle turned by a thong wrapped on it: its rim moves with the driver
+    sv = RM.surface_velocity(tuple(mm['axis_gltf']), tuple(mm['pivot_gltf']), tuple(cp['at'])); sense[m] = 1 if RM.dot(sv, tuple(RM.unit(dm['axis_gltf']))) > 0 else -1
+    report['couplings'].append({'part': m, 'from': d, 'kind': 'cord', 'r': cp['r'], 'sense': sense[m]})
+  elif cp['kind'] == 'twist':
+    report['couplings'].append({'part': m, 'from': d, 'kind': 'twist', 'r': cp['r'], 'wound_rad': cp['wound_rad'], 'cords': cp['links']})
 
 # path of a slide: legs (Blender metres) -> glTF; a rope-driven slide continues along its rope leg for travel_m
 def polyline(m):
@@ -144,6 +158,9 @@ def polyline(m):
     k = cp.get('after_leg', 0); legs = legs[:k] + [legs[min(k, len(legs) - 1)].normalized() * mm['travel_m']]
   return legs
 PL = {m: polyline(m) for m in MV if MV[m]['motion'] == 'slide'}
+if MUT == 'off_groove':
+  for m in PL:
+    if MV[m].get('groove'): PL[m] = [Matrix.Rotation(math.radians(10), 3, V3((0, 1, 0))) @ q_ for q_ in PL[m]]
 def along(m, s):
   legs = PL[m]; off = V3(); left = s
   if s <= 0: return legs[0].normalized() * s
@@ -168,7 +185,23 @@ def resolve(qd):
       q[m] = RM.slider_crank(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['pin_at']), tuple(MV[m]['pivot_gltf']), tuple(MV[m]['axis_gltf']), ph) \
              - (RM.slider_crank(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['pin_at']), tuple(MV[m]['pivot_gltf']), tuple(MV[m]['axis_gltf']), math.pi) if MUT == 'crank_phase' else 0.0)
     elif cp['kind'] == 'lever': q[m] = RM.lever(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['at']), tuple(MV[m]['axis_gltf']), th)[0]
+    elif cp['kind'] == 'cord': q[m] = math.degrees(sense[m] * q.get(d, 0.0) / cp['r']) * (0.6 if MUT == 'cord_slip' else 1.0)
+    elif cp['kind'] == 'twist': q[m] = twist_drop(m, th)
+  if MUT == 'flywheel_still':   # the flywheel loose on its spindle: it stays where it is while the spindle turns
+    for m in MV:
+      if MV[m].get('flywheel') and MV[m].get('parent') in q: q[m] = -q[MV[m]['parent']]
   return q
+
+def twist_len(m, th):
+  """a pump drill cord's free length with the spindle at th (rad): rest length + r x the turns unwound off it"""
+  cp = MV[m]['couple']; T = cp['wound_rad']; lk = LK[cp['links'][0]]
+  return (V(lk['b']['pos_gltf']) - V(lk['a']['pos_gltf'])).length + cp['r'] * (T - abs(T - th))
+def twist_drop(m, th):
+  """how far the bar hangs down its axis when its cords (bar end a, spindle end b turning with the spindle) are twist_len"""
+  cp = MV[m]['couple']; dm = MV[cp['to']]; lk = LK[cp['links'][0]]; u = V(MV[m]['axis_gltf']).normalized()
+  c = V(dm['pivot_gltf']); R = Matrix.Rotation(th, 3, V(dm['axis_gltf']).normalized()); b = c + R @ (V(lk['b']['pos_gltf']) - c)
+  d = V(lk['a']['pos_gltf']) - b; du = d.dot(u); L = twist_len(m, th)
+  return -du + math.sqrt(max(0.0, du * du - d.length_squared + L * L))
 
 def motions(q):
   """glTF world motion of every mover (rest world -> posed world), parents first"""
@@ -219,6 +252,10 @@ def clip_keys(c):
       if isinstance(v, str) and v.startswith('travel:'):   # whole travels of the part on this drum's rope (+: paid out)
         f_ = next(x for x in MV if (MV[x].get('couple') or {}).get('to') == m and MV[x]['couple']['kind'] == 'rope')
         v = math.degrees(float(v[7:]) * PL[f_][-1].length / (rope_sense_of(m) * rope_r(m)))
+      if isinstance(v, str) and v.startswith('twist:'):   # a pump drill spindle: K x the turns wound on its cords
+        f_ = next(x for x in MV if (MV[x].get('couple') or {}).get('to') == m and MV[x]['couple']['kind'] == 'twist')
+        v = math.degrees(float(v[6:]) * MV[f_]['couple']['wound_rad'])
+      if isinstance(v, str) and v.startswith('stroke:'): v = float(v[7:]) * sum(q_.length for q_ in PL[m])   # K x a slide's whole path
       out.append([float(t), float(v)])
     keys[m] = out
   return keys, max(kk[-1][0] for kk in keys.values()), c.get('ease', False)
@@ -329,9 +366,10 @@ def check_clip(c, keys, dur, ease):
   # a looping clip repeats: past the budget its first part is checked (the budget gate wants every turning part a whole
   # turn in it; cogs and staves are all alike, so each meshing phase recurs every tooth). A one-way clip goes to its end.
   if len(steps) > (MAX_STEPS if c.get('loop') else 8 * MAX_STEPS): steps = steps[:MAX_STEPS if c.get('loop') else 8 * MAX_STEPS]; window = steps[-1]
-  jams = []; rodmax = {}; qrange = {}
+  jams = []; rodmax = {}; qrange = {}; hand = {}; prev_a = {}; unw = {}
   for t in steps:
     q = resolve(drivers_at(keys, ease, t)); Mw = motions(q)
+    hand_step(Mw, hand, prev_a, unw)
     for m, v in q.items(): lo_, hi_ = qrange.get(m, (v, v)); qrange[m] = (min(lo_, v), max(hi_, v))
     for l in LK:
       if LK[l]['kind'] == 'rigid':
@@ -349,7 +387,54 @@ def check_clip(c, keys, dur, ease):
         if os.environ.get('RIG_DEBUG') and len(jams) < 6 and key[1] != 'static':
           c1 = next(v[1] for kk, v in tr.items() if kk[1] == key[0]); c2 = next(v[1] for kk, v in tr.items() if kk[1] == key[1])
           print('JAM', t, key, [([round(x, 3) for x in c1[ii]], [round(x, 3) for x in c2[jj]]) for ii, jj in list(new)[:5]])
-  return steps, window, total, jams, rodmax, qrange
+  return steps, window, total, jams, rodmax, qrange, hand
+
+def turned_now(m, Mw):
+  """signed angle (rad, -pi..pi) a rotate mover's posed matrix has turned about its own axis"""
+  mm = MV[m]; a = V(mm['axis_gltf']).normalized(); e = a.cross(V3((1, 0, 0)))
+  e = (e if e.length > 0.1 else a.cross(V3((0, 1, 0)))).normalized(); d = Mw[m].to_3x3() @ e
+  return math.atan2(e.cross(d).dot(a), e.dot(d))
+def hand_step(Mw, hand, prev_a, unw):
+  """cord / twist / track: measured from the posed parts at one step (worst case kept in hand)"""
+  def ang(m):   # unwrapped through the clip's steps
+    a_ = turned_now(m, Mw)
+    if m in prev_a: unw[m] += (a_ - prev_a[m] + math.pi) % (2 * math.pi) - math.pi
+    else: unw[m] = a_
+    prev_a[m] = a_; return unw[m]
+  for m, mm in MV.items():
+    cp = mm.get('couple') or {}
+    if cp.get('kind') == 'cord':
+      dm = MV[cp['to']]; u = V(dm['axis_gltf']).normalized(); s_ = (Mw[cp['to']] @ V(dm['pivot_gltf']) - V(dm['pivot_gltf'])).dot(u)
+      hand['cord_slip_m'] = max(hand.get('cord_slip_m', 0.0), abs(sense[m] * cp['r'] * ang(m) - s_))
+    if cp.get('kind') == 'twist':
+      th = ang(cp['to']); L = twist_len(m, th)
+      for l in cp['links']:
+        _, _, _, Ln = link_world(l, Mw); hand['twist_off_m'] = max(hand.get('twist_off_m', 0.0), abs(Ln - L))
+    if mm.get('groove'):
+      g = mm['groove']; a_, b_ = V(g['a']), V(g['b']); Lg = (b_ - a_).length; u = (b_ - a_).normalized(); up = V3((0, 1, 0))
+      d = Mw[m] @ V(mm['tip']) - a_; s_ = d.dot(u); h = d.dot(up); side = (d - u * s_ - up * h).length; r = mm['tip_r']
+      hand['track_side_m'] = max(hand.get('track_side_m', 0.0), side - (g['w'] / 2 - r))
+      hand['track_floor_m'] = max(hand.get('track_floor_m', 0.0), abs(h - r))
+      hand['track_end_m'] = max(hand.get('track_end_m', 0.0), r - s_, s_ - (Lg - r))
+
+def omega(m, q0, q1, dt):
+  """|w| (rad/s) of mover m between two resolved poses dt apart, from its posed matrices"""
+  R0 = motions(q0)[m].to_quaternion(); R1 = motions(q1)[m].to_quaternion(); a_ = R0.rotation_difference(R1).angle % (2 * math.pi)
+  return min(a_, 2 * math.pi - a_) / dt   # q and -q are the same turn
+def momentum_check(c, keys, ease, dur, rc):
+  for m, mm in MV.items():
+    mo = mm.get('momentum')
+    if not mo: continue
+    lift = mo['lift']; n = 400; ts = [dur * k / n for k in range(n + 1)]; qs = [resolve(drivers_at(keys, ease, t)) for t in ts]
+    k_ = max(range(len(ts)), key=lambda k: qs[k].get(lift, 0.0)); drop = qs[k_].get(lift, 0.0)
+    if drop < 1e-4: continue
+    t = min(max(ts[k_], 1e-3), dur - 1e-3); dt = 1e-3; qa, qb = resolve(drivers_at(keys, ease, t - dt / 2)), resolve(drivers_at(keys, ease, t + dt / 2))
+    ke = {x: 0.5 * MV[x].get('I_kgm2', 0.0) * omega(x, qa, qb, dt) ** 2 for x in MV if MV[x]['motion'] == 'rotate'}
+    T = (MV[lift].get('couple') or {}).get('wound_rad', 0.0); need = MV[lift].get('kg', 0.0) * 9.80665 * drop + mo.get('drag_nm', 0.0) * T
+    rc['momentum'] = {'at_s': round(t, 3), 'drop_m': round(drop, 4), 'energy_j': round(sum(ke.values()), 3), 'by_part_j': {x: round(v, 4) for x, v in ke.items() if v > 0},
+                      'to_rewind_j': round(need, 3)}
+    gate('momentum', sum(ke.values()) >= 1.5 * need, '%s: the turning parts carry %.2f J at the bottom of the stroke, %.2f J winds %s back up (want 1.5 x)'
+         % (c['name'], sum(ke.values()), need, lift))
 
 def rates(keys, ease, dur, m):
   """peak and mean (over moving time) |deg/s| of mover m through the clip"""
@@ -378,8 +463,16 @@ for c in fs['clips']:
                         '%s: %s turns at %.1f rpm (peak %.1f), works at %s' % (c['name'], m, mean / 6, pk / 6, mm['rpm_work']))
       rc.setdefault('rpm', {})[m] = round(mean / 6, 2)
   if CLIPS_ONLY and c['name'] not in CLIPS_ONLY.split(','): report['clips'].append(rc); ANIMS.append((c, keys, dur, ease)); continue
-  steps, window, total, jams, rodmax, qrange = check_clip(c, keys, dur, ease)
+  steps, window, total, jams, rodmax, qrange, hand = check_clip(c, keys, dur, ease)
   rc.update({'checked_steps': len(steps), 'checked_s': round(window, 3), 'step_m': STEP_M, 'jams': jams[:8]})
+  if hand: rc['hand'] = {k: round(v, 5) for k, v in hand.items()}
+  if 'cord_slip_m' in hand: gate('cord', hand['cord_slip_m'] <= 0.002, '%s: the thong slips %.1f mm on the spindle' % (c['name'], hand['cord_slip_m'] * 1000))
+  if 'twist_off_m' in hand: gate('twist', hand['twist_off_m'] <= 0.002, '%s: a cord is %.1f mm off its wound length' % (c['name'], hand['twist_off_m'] * 1000))
+  if 'track_side_m' in hand:
+    gate('track', hand['track_side_m'] <= 0.001 and hand['track_floor_m'] <= 0.002 and hand['track_end_m'] <= 0.001,
+         '%s: the tip leaves its groove (%.1f mm sideways, %.1f mm off the floor, %.1f mm past an end)'
+         % (c['name'], 1000 * max(0, hand['track_side_m']), 1000 * hand['track_floor_m'], 1000 * max(0, hand['track_end_m'])))
+  momentum_check(c, keys, ease, dur, rc)
   if window < dur - 1e-6: rc['note'] = 'checked the first %.1f s of %.1f s (step budget)' % (window, dur)
   if window < dur - 1e-6:
     for m, (lo_, hi_) in qrange.items():
@@ -442,6 +535,22 @@ def morph_fold(l):
     mesh['weights'] = [0.0, 0.0]; mesh.setdefault('extras', {})['targetNames'] = ['fold_half', 'fold_shut']; made[mi] = True
   return math.degrees(th_max)
 FOLD = {l: morph_fold(l) for l, d in LK.items() if d['kind'] == 'fold'}
+def morph_wind(m):
+  """one morph target on a wound cord's node(s): every vertex sunk radially to wind.sink_r inside the spindle (unwound)"""
+  mm = MV[m]; c = V(mm['pivot_gltf']); u = V(mm['axis_gltf']).normalized(); sr = mm['wind']['sink_r']; made = set()
+  for i in mnodes[m]:
+    mi = j['nodes'][i].get('mesh')
+    if mi is None or mi in made: continue
+    W = W0[i]; Wi = W.inverted(); mesh = j['meshes'][mi]
+    for pr in mesh['primitives']:
+      dl = []
+      for p in RM.accessor_floats(j, binc, pr['attributes']['POSITION']):
+        p = V3(p); d = W @ p - c; al = d.dot(u); rad = d - u * al
+        new = c + u * al + (rad.normalized() * sr if rad.length > 1e-9 else rad); dl.append(tuple(Wi @ new - p))
+      pr['targets'] = [{'POSITION': RM.add_accessor(j, binc, dl, 'VEC3', minmax=True)}]
+    mesh['weights'] = [0.0]; mesh.setdefault('extras', {})['targetNames'] = ['unwound']; made.add(mi)
+  cp = MV[mm['wind']['of']]['couple']; return cp['to'], cp['wound_rad']
+WIND = {m: morph_wind(m) for m in MV if MV[m].get('wind')}
 
 def local_of(i, Wt):
   """node local matrix from posed worlds (Wt: node -> world now)"""
@@ -466,6 +575,9 @@ for c, keys, dur, ease in ANIMS:
       th = q.get(LK[l]['b']['mover'], 0.0); h = th_max / 2; th = max(0.0, min(th_max, th))
       w = (th / h, 0.0) if th <= h else ((th_max - th) / h, (th - h) / h)
       for i in lnodes[l]: wrows.setdefault(i, []).append(w)
+    for m, (sp, T) in WIND.items():   # turns left on the spindle: wound at 0 and 2T, straight at T
+      th = math.radians(q.get(sp, 0.0)); w = max(0.0, min(1.0, 1.0 - abs(T - th) / T))
+      for i in mnodes[m]: wrows.setdefault(i, []).append((w,))
   ch = []
   for i, (T, R_, S) in rows.items():
     ch += [(i, 'translation', T), (i, 'rotation', R_)]

@@ -7,7 +7,11 @@
 #   - the clips written into the glb are read back here, in plain Python, and checked against the coupling laws
 #     independently of rig.py: lantern turns ratio x the wheel, crosshead follows the exact slider-crank law, pump rod
 #     follows the handle's eye, rope payout = drum radius x turn, rod and rope ends stay on their pins, loops close
-#   - rig.py is broken on purpose (gear turned the wrong way, crank half a turn out, ranges tripled) and must say FIX
+#     bow drill spindle rim moves with the bow, pump drill cords keep their wound length and the bar hangs on them,
+#     the flywheel carries the energy to wind the bar back up, the fire plough's tip stays in its groove
+#   - rig.py is broken on purpose (gear turned the wrong way, crank half a turn out, ranges tripled, the bow's thong
+#     slipping on the spindle, the pump drill's flywheel loose and still, the plough driven 10 deg off its groove) and
+#     must say FIX
 #   python3 -m unittest discover -s tools/pipes/works/tests -v
 # Needs Blender: the bpy module importable by BPY_PYTHON (default: this python), or BLENDER=/path/to/blender.
 # TEST_OUT=dir keeps the built glbs and reports (default: a temp dir). TEST_MACHINES=a,b picks machines (spec ids).
@@ -19,7 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); WORKS = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
-       'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine']
+       'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -207,6 +212,46 @@ class Couplings(unittest.TestCase):
     R = P[C.lnode['hang']]
     self.assertLess(np.linalg.norm(np.subtract(apply(R, hang['b']['pos_gltf']), apply(P[C.mnode['bucket']], hang['b']['pos_gltf']))), 0.002)
 
+  # ---- era I hand machines
+  def test_bow_drill_spindle_rim_moves_with_the_bow(self):
+    C = rigged('era1_bow_drill'); sp, bw = C.MV['spindle'], C.MV['bow']; r = sp['couple']['r']; ts = C.times('drill')
+    P = [C.pose('drill', t) for t in ts]; th = unwrap([turned(C, p[C.mnode['spindle']], 'spindle') for p in P])
+    s = [slid(C, p[C.mnode['bow']], 'bow') for p in P]
+    for a, b in zip(th, s): self.assertAlmostEqual(abs(a) * r, abs(b), delta=0.0015)   # the thong does not slip
+    self.assertGreater(max(abs(x) for x in th) / (2 * math.pi), 2.0)   # turns a stroke: a long bow on a thin spindle
+    a, z = th[0], th[-1]; self.assertLess(abs(z - a), 1e-2)   # back the other way on the return: ends where it began
+    lk = C.LK['thong_near']   # the thong's end stays tied to the bow tip
+    for p in P[::max(1, len(P) // 12)]:
+      self.assertLess(np.linalg.norm(np.subtract(apply(p[C.lnode['thong_near']], lk['a']['pos_gltf']), apply(p[C.mnode['bow']], lk['a']['pos_gltf']))), 0.002)
+  def test_pump_drill_cords_and_flywheel(self):
+    C = rigged('era1_pump_drill'); cp = C.MV['bar']['couple']; T, r = cp['wound_rad'], cp['r']; ts = C.times('drill')
+    P = [C.pose('drill', t) for t in ts]; th = unwrap([turned(C, p[C.mnode['spindle']], 'spindle') for p in P])
+    drop = [slid(C, p[C.mnode['bar']], 'bar') for p in P]
+    for l in cp['links']:   # each cord: free length = rest + r x the turns unwound, its ends on the bar and the spindle
+      lk = C.LK[l]; L0 = float(np.linalg.norm(np.subtract(lk['b']['pos_gltf'], lk['a']['pos_gltf'])))
+      for p, a in zip(P, th):
+        A = apply(p[C.mnode['bar']], lk['a']['pos_gltf']); B = apply(p[C.mnode['spindle']], lk['b']['pos_gltf'])
+        self.assertAlmostEqual(float(np.linalg.norm(np.subtract(B, A))), L0 + r * (T - abs(T - abs(a))), delta=0.002)
+    k = max(range(len(drop)), key=lambda i: drop[i])
+    self.assertAlmostEqual(abs(th[k]), T, delta=0.3)   # the bar is lowest when the cords hang straight (within ~15 deg: their ends turn with the spindle)
+    self.assertGreater(drop[k], 0.08); self.assertLess(abs(drop[-1]), 1e-3)   # a real stroke, and back up
+    self.assertAlmostEqual(abs(th[len(th) // 2]), 2 * T, delta=0.1)   # the flywheel winds them the other way, as far
+    mesh = C.j['meshes'][C.j['nodes'][C.mnode['wound']]['mesh']]   # the wound cord: a morph to unwound
+    self.assertEqual(mesh['extras']['targetNames'], ['unwound'])
+    w = lambda t: RM.sample_animation(C.j, C.b, C.anim['drill'], t)[(C.mnode['wound'], 'weights')][0]
+    self.assertLess(w(0.0), 0.01); self.assertGreater(w(ts[k]), 0.95); self.assertLess(w(ts[len(ts) // 2]), 0.05)
+    rep, _ = rig('era1_pump_drill'); mo = rep['clips'][0]['momentum']
+    self.assertGreaterEqual(mo['energy_j'], 1.5 * mo['to_rewind_j']); self.assertGreater(mo['by_part_j']['flywheel'], 0.9 * mo['energy_j'])
+  def test_fire_plough_tip_stays_in_its_groove(self):
+    C = rigged('era1_fire_plough'); sh = C.MV['shaft']; g = sh['groove']; a, b = np.array(g['a']), np.array(g['b'])
+    u = (b - a) / np.linalg.norm(b - a); up = np.array([0, 1.0, 0]); ss = []
+    for t in C.times('plough'):
+      d = np.array(apply(C.pose('plough', t)[C.mnode['shaft']], sh['tip'])) - a; s_ = d @ u; h = d @ up
+      self.assertLessEqual(np.linalg.norm(d - s_ * u - h * up), g['w'] / 2 - sh['tip_r'] + 1e-3)   # sideways
+      self.assertAlmostEqual(h, sh['tip_r'], delta=0.002); ss.append(s_)   # on the floor
+      self.assertGreaterEqual(s_, sh['tip_r'] - 1e-3); self.assertLessEqual(s_, np.linalg.norm(b - a) - sh['tip_r'] + 1e-3)
+    self.assertGreater(max(ss) - min(ss), 0.9 * sh['travel_m'])   # the whole stroke
+
 class BrokenOnPurpose(unittest.TestCase):
   """rig.py must catch a real fault, not just pass"""
   def test_gear_turned_the_wrong_way_jams(self):
@@ -223,5 +268,18 @@ class BrokenOnPurpose(unittest.TestCase):
       with self.subTest(machine=mid):
         rep, _ = rig(mid, 'range'); self.assertEqual(rep['verdict'], 'FIX')
         self.assertTrue(any(i.startswith(('range', 'jam')) for i in rep['issues']), rep['issues'])
+
+  def test_bow_thong_slipping_on_the_spindle(self):
+    if 'era1_bow_drill' not in MACHINES: self.skipTest('bow drill not built')
+    rep, _ = rig('era1_bow_drill', 'cord_slip'); self.assertEqual(rep['verdict'], 'FIX')
+    self.assertTrue(any(i.startswith('cord') for i in rep['issues']), rep['issues'])
+  def test_pump_drill_flywheel_not_turning(self):
+    if 'era1_pump_drill' not in MACHINES: self.skipTest('pump drill not built')
+    rep, _ = rig('era1_pump_drill', 'flywheel_still'); self.assertEqual(rep['verdict'], 'FIX')
+    self.assertTrue(any(i.startswith('momentum') for i in rep['issues']), rep['issues'])
+  def test_plough_driven_off_its_groove(self):
+    if 'era1_fire_plough' not in MACHINES: self.skipTest('fire plough not built')
+    rep, _ = rig('era1_fire_plough', 'off_groove'); self.assertEqual(rep['verdict'], 'FIX')
+    self.assertTrue(any(i.startswith(('track', 'jam')) for i in rep['issues']), rep['issues'])
 
 if __name__ == '__main__': unittest.main()

@@ -1,0 +1,97 @@
+{
+ "id": "era1_pump_drill",
+ "name": "pump drill",
+ "size": 0.55,
+ "tris": 30000,
+ "prompt": "an ancient pump drill boring a shell bead: an upright oak spindle with a flint point lashed into its foot, a round ground stone flywheel low on the spindle, an oak crossbar riding on the spindle with a rawhide cord from each end up to the spindle head, wound round it, standing on a hewn oak block, finished shell beads on a thong and blanks beside it, no metal",
+ "avoid": [
+  "metal",
+  "electric drill",
+  "plastic",
+  "paint",
+  "a modern workshop"
+ ],
+ "photo": {
+  "query": "pump drill | primitive pump drill flywheel",
+  "control_query": "drill press",
+  "control_scan": "old_drill_press"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "pump_drill",
+  "form": "pump_drill",
+  "bbox_m": [
+   0.36,
+   0.2,
+   0.51
+  ],
+  "spindle_r": 0.0095,
+  "cord_r": 0.0015,
+  "bar_half": 0.18,
+  "bar_z": 0.39,
+  "wound_turns": 1.5,
+  "wrap_pitch": 0.006,
+  "leave_z": 0.48,
+  "block_l": 0.3,
+  "block_w": 0.2,
+  "block_h": 0.1,
+  "bead_r": 0.016,
+  "bead_t": 0.005,
+  "bored_m": 0.002,
+  "fly_z": 0.2,
+  "fly_r": 0.072,
+  "fly_t": 0.026,
+  "shaft_foot_z": 0.128,
+  "coast_drag_nm": 0.03,
+  "press_n": 40.0,
+  "stroke_s": 0.55,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 5.9,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "shell_beads",
+    "name": "shell beads on a thong",
+    "kind": "goods",
+    "uses": [
+     "wear",
+     "trade"
+    ]
+   },
+   {
+    "id": "bead_blanks",
+    "name": "shell bead blanks",
+    "kind": "material",
+    "uses": [
+     "drill"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "making",
+  "kind": "machine",
+  "name": "pump drill",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 750
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   },
+   "hide": {
+    "cells": 1,
+    "density": 860
+   }
+  }
+ }
+}

@@ -4,7 +4,7 @@
 glb as named clips (`works/rig.json`). These tests build every machine and check that motion on CPU.
 
     python3 -m unittest tools/pipes/works/tests/test_rig_math.py -v          # seconds, no Blender
-    python3 -m unittest tools/pipes/works/tests/test_rig.py -v               # builds all 10 machines (bpy)
+    python3 -m unittest tools/pipes/works/tests/test_rig.py -v               # builds all 12 machines (bpy)
     TEST_MACHINES=era4_water_mill,era6_steam_engine python3 -m unittest tools/pipes/works/tests/test_rig.py -v
 
 Environment: `BPY_PYTHON` (a python with `bpy`, default this one) or `BLENDER=/path/to/blender`; `TEST_OUT` keeps the
@@ -23,15 +23,25 @@ rig.py's gates, every step of every clip (the fastest point moves at most 2 cm b
 | range | a part turns past `range_deg` or slides past its path; the pump rod's eye swings > 15 mm sideways |
 | rpm | a driven part turns outside its `rpm_work` |
 | loop | a looping clip does not end where it starts |
+| cord | bow drill: the spindle's rim does not move with the bow (> 2 mm of thong slip) |
+| twist | pump drill: a cord's free length is not its rest length + r x the turns unwound (> 2 mm) |
+| track | fire plough: the shaft's tip leaves its groove (sideways, off the floor, past an end) |
+| momentum | pump drill: at the bottom of the stroke the turning parts (1/2 I w^2, I from the built meshes) carry less than 1.5 x the energy that winds the bar back up |
 
 Then the written clips are read back in plain Python (`test_rig.py`, no rig.py code) and checked against the laws:
 lantern = ratio x wheel (water mill), stones and sails ride the post mill's body round, crosshead on the exact
 slider-crank law with both rod eyes on their pins (steam engine), pump rod on the handle's eye, crane hook rising by
 drum radius x turn with the fall rope's ends on the jib sheave and the hook, the well bucket down the shaft on its rope,
-every clip starting at rest, every loop closing, every part moving in some clip.
+every clip starting at rest, every loop closing, every part moving in some clip. Era I hand machines: the bow drill's
+spindle turns r x its angle = the bow's travel, over 2 turns a stroke, with the thong tied to the bow tip; the pump drill's
+cords keep rest length + r x turns unwound with their ends on the bar and spindle, the bar lowest when they hang straight
+and back up after the flywheel winds them the other way, the wound-cord morph full at the ends and gone at the bottom,
+the flywheel carrying most of the energy; the fire plough's tip stays sideways in its groove, on its floor, inside its ends.
 
 Broken on purpose (`RIG_MUTATE`): the water mill's lantern turned the wrong way must jam; the steam engine's crank half a
-turn out must break the rod; the pump's and bellows' travel tripled must leave their range.
+turn out must break the rod; the pump's and bellows' travel tripled must leave their range; the bow drill's thong
+slipping on the spindle must fail cord; the pump drill's flywheel loose and still must fail momentum; the fire plough
+driven 10 degrees off its groove must fail track.
 
 ## Clips per machine
 
@@ -47,3 +57,6 @@ turn out must break the rod; the pump's and bellows' travel tripled must leave t
 | water mill | work (wheel, lantern and stones) |
 | lift pump | pump (handle, rod) |
 | steam engine | run (flywheel, crosshead, connecting rod) |
+| bow drill (era I) | drill (bow saws the thong's length, spindle at ~670 rpm both ways) |
+| pump drill (era I) | drill (spindle 3 turns down and back, bar on its cords, flywheel, wound-cord morph) |
+| fire plough (era I) | plough (shaft tip up the groove and back, ~3 strokes a second) |

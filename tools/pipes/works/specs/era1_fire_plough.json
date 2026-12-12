@@ -1,0 +1,96 @@
+{
+ "id": "era1_fire_plough",
+ "name": "fire plough",
+ "size": 0.86,
+ "tris": 25000,
+ "prompt": "a fire plough making fire: a split soft wood board lying on the ground with a long straight groove rubbed along it, polished and charred black, a heap of dark wood dust at the far end of the groove, a hardwood shaft with a blunt rubbed tip resting in the groove at a low angle, a tinder bundle beside, no metal",
+ "avoid": [
+  "metal",
+  "matches",
+  "a lighter",
+  "paint",
+  "plastic"
+ ],
+ "photo": {
+  "query": "fire plough | fire plow friction fire",
+  "control_query": "fire pit",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "fire_plough",
+  "form": "fire_plough",
+  "bbox_m": [
+   0.86,
+   0.21,
+   0.24
+  ],
+  "board_l": 0.62,
+  "board_w": 0.1,
+  "board_t": 0.035,
+  "groove_w": 0.016,
+  "groove_d": 0.008,
+  "groove_x": [
+   -0.22,
+   0.12
+  ],
+  "tip_r": 0.0075,
+  "tip_back_m": 0.03,
+  "stroke_m": 0.2,
+  "stroke_s": 0.18,
+  "shaft_l": 0.42,
+  "shaft_deg": 28,
+  "shaft_r": 0.013,
+  "board_wood": "pine",
+  "shaft_wood": "oak",
+  "press_n": 90.0,
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 1.1,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "tinder_bundle",
+    "name": "tinder bundle",
+    "kind": "tool",
+    "uses": [
+     "light",
+     "blow"
+    ]
+   },
+   {
+    "id": "ember",
+    "name": "ember in char dust",
+    "kind": "fire",
+    "uses": [
+     "light"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "fire",
+  "kind": "machine",
+  "name": "fire plough",
+  "materials": {
+   "pine": {
+    "cells": 1,
+    "density": 500
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   },
+   "hide": {
+    "cells": 1,
+    "density": 860
+   }
+  }
+ }
+}
