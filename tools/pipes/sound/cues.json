@@ -1010,7 +1010,8 @@
    "uses": [
     "play"
    ],
-   "dur": 16
+   "dur": 16,
+   "loop_single": true
   },
   {
    "id": "cabin_chime",
@@ -1141,7 +1142,8 @@
     "refrigerator",
     "fridge",
     "kitchen fridge running"
-   ]
+   ],
+   "loop_single": true
   },
   {
    "id": "kettle_boil",
@@ -1590,7 +1592,8 @@
     "lawn mower",
     "motorcycle",
     "truck"
-   ]
+   ],
+   "loop_single": true
   },
   {
    "id": "roast_sizzle",
@@ -1722,7 +1725,8 @@
    ],
    "uses": [
     "gather"
-   ]
+   ],
+   "loop_single": true
   },
   {
    "id": "frame_drum",
@@ -3565,7 +3569,8 @@
     "generator",
     "tractor"
    ],
-   "dur": 16
+   "dur": 16,
+   "loop_single": true
   },
   {
    "id": "helicopter_hover",
@@ -3608,7 +3613,8 @@
    "commons": [
     "helicopter sound"
    ],
-   "dur": 16
+   "dur": 16,
+   "loop_single": true
   },
   {
    "id": "hospital_monitor",

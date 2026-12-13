@@ -13,8 +13,9 @@ import soundfile as sf
 
 PUSHED = os.environ.get('REF_PUSHED', '/workspace/out')
 
-def stamp(cue, KEEP, CAND):  # ref_drop is applied after the cache (curate), so editing it keeps the saved refs
-  cue = {k: v for k, v in cue.items() if k != 'ref_drop'}
+BUILD_ONLY = {'ref_drop', 'loop_single', 'garble'}  # keys that change how a sound is built from refs, not which refs: editing them keeps the saved refs
+def stamp(cue, KEEP, CAND):
+  cue = {k: v for k, v in cue.items() if k not in BUILD_ONLY}
   return hashlib.sha1((json.dumps(cue, sort_keys=True) + '|%s|%s' % (KEEP, CAND)).encode()).hexdigest()[:16]
 
 def curate(st, cue, SHIP=None):
