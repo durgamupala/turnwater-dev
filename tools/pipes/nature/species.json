@@ -644,7 +644,9 @@
     "control_query": "pedunculate oak tree quercus robur | old oak tree in a field | oi:Tree",
     "not": [
      "a bonsai tree in a pot",
-     "a potted plant indoors"
+     "a potted plant indoors",
+     "a palm tree",
+     "a conifer"
     ],
     "ground_patch": 0
    },
@@ -799,7 +801,9 @@
     "ground_patch": 0,
     "not": [
      "a bonsai tree in a pot",
-     "a potted plant indoors"
+     "a potted plant indoors",
+     "a palm tree",
+     "a conifer"
     ]
    },
    "grow": {
@@ -1181,7 +1185,9 @@
     "control_query": "scots pine tree pinus sylvestris | scots pine forest trees | oi:Tree",
     "not": [
      "a bonsai tree in a pot",
-     "a potted plant indoors"
+     "a potted plant indoors",
+     "a palm tree",
+     "a broadleaf tree in leaf"
     ],
     "ground_patch": 0
    }
@@ -1301,7 +1307,9 @@
     "control_query": "silver fir tree abies alba | fir trees in forest | oi:Tree",
     "not": [
      "a bonsai tree in a pot",
-     "a potted plant indoors"
+     "a potted plant indoors",
+     "a palm tree",
+     "a broadleaf tree in leaf"
     ],
     "ground_patch": 0
    }
@@ -3368,7 +3376,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a sheep",
+     "a deer"
     ],
     "ground_patch": 0
    }
@@ -3509,7 +3519,10 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a reindeer",
+     "a moose",
+     "a fallow deer with spots"
     ],
     "ground_patch": 0
    }
@@ -3642,7 +3655,10 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a donkey",
+     "a zebra",
+     "a pony with a saddle"
     ],
     "ground_patch": 0
    }
@@ -3801,7 +3817,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a dairy cow with black and white patches",
+     "a water buffalo"
     ],
     "ground_patch": 0
    }
@@ -4072,7 +4090,8 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a pink farm pig"
     ],
     "ground_patch": 0
    }
@@ -4426,7 +4445,9 @@
     "cam_elev": 10,
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a duck",
+     "a swan"
     ],
     "ground_patch": 0
    }
@@ -4583,7 +4604,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a goat",
+     "a woolly white sheep"
     ],
     "ground_patch": 0
    }
@@ -4702,7 +4725,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a dog",
+     "a cat"
     ],
     "ground_patch": 0
    }
@@ -4825,7 +4850,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a pet rabbit",
+     "a white rabbit"
     ],
     "ground_patch": 0
    }
@@ -4965,7 +4992,10 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a teddy bear",
+     "a polar bear",
+     "a black panda"
     ],
     "ground_patch": 0
    }
@@ -5163,7 +5193,9 @@
     "cam_elev": 10,
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a goose",
+     "a swan"
     ],
     "ground_patch": 0
    }
@@ -5265,7 +5297,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a wolf",
+     "a fox"
     ],
     "ground_patch": 0
    },
@@ -5366,7 +5400,9 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a horse with a saddle",
+     "a zebra"
     ],
     "ground_patch": 0
    },
@@ -5490,7 +5526,10 @@
     "control_query": "brown rat | rattus norvegicus | oi:Mouse",
     "not": [
      "an animal skull or skeleton",
-     "a stuffed museum specimen"
+     "a stuffed museum specimen",
+     "a lion",
+     "a tiger",
+     "a dog"
     ],
     "ground_patch": 0
    },
