@@ -1,0 +1,45 @@
+{
+ "note": "13 Dec WIP fire_scar 3D scene for fire_bed.py (pit stones, ground_tex = make_scorch game maps with render.ash_scan moon_dusted_03 + ash_rgb 0.26, look AgX High Contrast). CPU photo pre-check z -6.1; bare ground control -3.1.",
+ "context": {
+  "hdri": "rocky_ridge",
+  "ev": 1.5,
+  "W": 1024,
+  "H": 768,
+  "ortho_m": 1.8,
+  "bed": {
+   "pit": "stones",
+   "pit_d": 1.0,
+   "logs": "dry_branches_medium_01",
+   "n_logs": 4,
+   "log_len": 0.55,
+   "log_tilt_deg": 4,
+   "r_in": 0.1,
+   "log_thick": 1.1,
+   "ember_strength": 0,
+   "fire_W": 0,
+   "char": 1.0,
+   "ash_r": 0,
+   "ash_rgb": [
+    0.42,
+    0.41,
+    0.39
+   ],
+   "samples": 64,
+   "n_stones": 14,
+   "stone_d": 0.24,
+   "stones": [
+    "namaqualand_boulder_02",
+    "stone_01",
+    "namaqualand_boulder_04"
+   ]
+  },
+  "ground_tex": "OUT/game/fire_scar",
+  "ground_m": 1.8,
+  "view": {
+   "pitch": 55,
+   "dist": 1.25,
+   "fov": 55
+  },
+  "look": "AgX - High Contrast"
+ }
+}

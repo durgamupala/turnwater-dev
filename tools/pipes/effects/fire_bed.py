@@ -39,6 +39,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; CYG.us
 W, H = C.get('W', 640), C.get('H', 640)
 sc.cycles.samples = int(B.get('samples', 64)); sc.cycles.use_denoising = True; sc.render.film_transparent = True
 sc.render.resolution_x, sc.render.resolution_y = W, H; sc.view_settings.view_transform = 'AgX'
+if C.get('look'): sc.view_settings.look = C['look']   # e.g. 'AgX - Medium High Contrast' (13 Dec: flat AgX read as a render)
 # world: the place's HDR, darkened by the plate's ev (night plates are long exposures, footage is not)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr_file(C['hdri']))
@@ -60,9 +61,32 @@ if STAKE:
 else:
   # stone ring, scaled to pit_d across, base on z = 0, centred
   # pit 'none': logs straight on the plate's ground (a stone ring seen from above read as an orange bowl, 13 Dec)
-  pit = model(B.get('pit', 'stone_fire_pit')) if B.get('pit', 'stone_fire_pit') != 'none' else []
+  # pit 'stones' (13 Dec): a ring of LOOSE stones, each a separate Poly Haven rock scan scaled to stone_d (jittered),
+  # set into the ground on a circle of pit_d. The stone_fire_pit scan is one fused stone dish with its own floor: it
+  # read as an orange bowl beside a fire and as a stone dish in the fire-scar view.
+  ring = []
+  if B.get('pit') == 'stones':
+    import random; rg = random.Random(B.get('seed', 1209)); kinds = B.get('stones', ['namaqualand_boulder_02', 'namaqualand_boulder_04', 'rock_07', 'rock_09', 'stone_01'])
+    lib = {kd: model(kd) for kd in kinds}
+    for kd, objs in lib.items():
+      for o in objs: o.hide_render = True
+    ns = int(B.get('n_stones', 12)); Rr = B.get('pit_d', 1.0) / 2
+    for i in range(ns):
+      src_o = rg.choice(lib[rg.choice(kinds)]); o = src_o.copy(); o.data = src_o.data.copy(); o.hide_render = False; sc.collection.objects.link(o)
+      bb = [mathutils.Vector(c) for c in src_o.bound_box]; ext = max(max(c[j] for c in bb) - min(c[j] for c in bb) for j in range(3))
+      d = B.get('stone_d', 0.22) * rg.uniform(0.7, 1.3); kk = d / ext
+      cx, cy_, cz = (sum(c[j] for c in bb) / 8 for j in range(3)); zmin = min(c[2] for c in bb)
+      a = 2 * math.pi * (i + rg.uniform(-0.25, 0.25)) / ns; rr = Rr * rg.uniform(0.92, 1.08)
+      o.matrix_world = (mathutils.Matrix.Translation((rr * math.cos(a), rr * math.sin(a), -B.get('sink', 0.25) * d)) @ mathutils.Matrix.Rotation(rg.uniform(0, 2 * math.pi), 4, 'Z')
+                        @ mathutils.Matrix.Scale(kk, 4) @ mathutils.Matrix.Translation((-cx, -cy_, -zmin)))
+      ring.append(o)
+    for objs in lib.values():
+      for o in objs: bpy.data.objects.remove(o)
+    pit = []
+  else:
+    pit = model(B.get('pit', 'stone_fire_pit')) if B.get('pit', 'stone_fire_pit') != 'none' else []
   if not pit: floor = 0.0; k = 1.0
-  PIT_NAMES = {o.name for o in pit}
+  PIT_NAMES = {o.name for o in pit} | {o.name for o in ring}
   pts = [o.matrix_world @ mathutils.Vector(c) for o in pit for c in o.bound_box]
   if pit:
     lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
@@ -134,7 +158,22 @@ if B.get('char', 0):
     else: mx.inputs['A'].default_value = bsdf.inputs['Base Color'].default_value
     t.links.new(mx.outputs['Result'], bsdf.inputs['Base Color'])
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-if C.get('ortho_m'):
+if C.get('ground_tex'):
+  # ground_tex (13 Dec, fire_scar): make_scorch's game maps (albedo + height) on a ground plane under the stones and logs,
+  # so ground, ash, stones and logs share one Cycles light (a numpy-shaded ground under Cycles stones read as a render)
+  gd = C['ground_tex']; gm = C.get('ground_m', 1.8)
+  bpy.ops.mesh.primitive_plane_add(size=gm, location=(0, 0, 0)); gp = bpy.context.active_object
+  mt = bpy.data.materials.new('ground'); mt.use_nodes = True; t = mt.node_tree; bs = t.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = 0.95
+  ia = t.nodes.new('ShaderNodeTexImage'); ia.image = bpy.data.images.load(gd + '_albedo.png'); ia.image.alpha_mode = 'CHANNEL_PACKED'; t.links.new(ia.outputs['Color'], bs.inputs['Base Color'])
+  ih = t.nodes.new('ShaderNodeTexImage'); ih.image = bpy.data.images.load(gd + '_height.png'); ih.image.colorspace_settings.name = 'Non-Color'
+  bmp = t.nodes.new('ShaderNodeBump'); bmp.inputs['Distance'].default_value = C.get('ground_relief_m', 0.06); t.links.new(ih.outputs['Color'], bmp.inputs['Height'])
+  t.links.new(bmp.outputs['Normal'], bs.inputs['Normal']); gp.data.materials.append(mt)
+  sc.render.film_transparent = False
+if C.get('view'):
+  # oblique photo view: a person standing looking down at the hearth (pitch degrees below horizontal, distance to centre)
+  V = C['view']; pdv = math.radians(V.get('pitch', 50)); dv = V.get('dist', 1.6)
+  cam.data.angle = math.radians(V.get('fov', 50)); cam.location = (0, -dv * math.cos(pdv), dv * math.sin(pdv)); cam.rotation_euler = (math.pi / 2 - pdv, 0, math.radians(0))
+elif C.get('ortho_m'):
   # top-down orthographic over ortho_m (the fire_scar decal: the cold hearth laid over make_scorch's ground, same scale)
   cam.data.type = 'ORTHO'; cam.data.ortho_scale = C['ortho_m']; cam.location = (0, 0, 4); cam.rotation_euler = (0, 0, 0); cam.data.clip_end = 10
 else:
@@ -145,7 +184,7 @@ else:
 sc.render.filepath = os.path.abspath(OUTP); bpy.ops.render.render(write_still=True)
 # front pass: the logs between the flame and the camera hide its base (a flame card standing on a flat cut line read
 # as a glowing box, 13 Dec). Same render with every other object as holdout -> OUT_front.png, composited OVER the card.
-if B.get('front', True) and B.get('kind', 'ring') != 'stake' and not C.get('ortho_m'):
+if B.get('front', True) and B.get('kind', 'ring') != 'stake' and not C.get('ortho_m') and not C.get('view'):
   fr = 0
   for o in sc.objects:
     if o.type != 'MESH': continue
@@ -154,4 +193,4 @@ if B.get('front', True) and B.get('kind', 'ring') != 'stake' and not C.get('orth
     fr += 0 if o.is_holdout else 1
   sc.render.filepath = os.path.abspath(OUTP[:-4] + '_front.png'); bpy.ops.render.render(write_still=True)
   print('FIRE_BED_FRONT', ID, fr, 'objects in front', flush=True)
-print('FIRE_BED', ID, json.dumps({'D_m': round(D, 3) if not C.get('ortho_m') else None, 'eye_h_m': round(h, 3) if not C.get('ortho_m') else None, 'floor_m': round(floor, 3), 'pit_scale': round(k, 3)}), flush=True)
+print('FIRE_BED', ID, json.dumps({'D_m': round(D, 3) if 'D' in globals() else None, 'eye_h_m': round(h, 3) if 'D' in globals() else None, 'floor_m': round(floor, 3), 'pit_scale': round(k, 3)}), flush=True)

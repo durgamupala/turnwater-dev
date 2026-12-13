@@ -76,6 +76,11 @@ lum = lambda c: (c @ np.array([0.2126, 0.7152, 0.0722]))[..., None]
 # ash is powder: its own fine mottling, not the char scan's straw (the scan's bright strands read as glitter)
 mot = (0.85 + 0.12 * noise(0.006) + 0.08 * noise(0.03))[..., None]
 Ash = ash_rgb * mot * (0.8 + 0.2 * gaussian_filter(lum(Ca)[..., 0], 3)[..., None] / max(float(lum(Ca).mean()), 1e-4)); AshW = ash_w * mot
+if R.get('ash_scan'):
+  # ash_scan (13 Dec): a real powder scan (Poly Haven moon_dusted_*: grey dust with clods) for the ash grain; procedural
+  # mottling read as a blurred cloud / salt with pepper in a Cycles render of the hearth (photo realness z -6.5)
+  As = scan(R['ash_scan'], 'Diffuse', R.get('ash_m', 2.0)) ** 2.2; As = As / max(float(lum(As).mean()), 1e-4)
+  Ash = ash_rgb * lum(As) ** R.get('ash_contrast', 1.0); AshW = ash_w * lum(As) ** R.get('ash_contrast', 1.0)
 Brown = Ga * np.array([0.72, 0.6, 0.48])                                           # dried, scorched litter
 Red = np.array([0.36, 0.13, 0.06]) * (0.7 + 0.6 * lum(Ga) / max(float(lum(Ga).mean()), 1e-4))
 # char: the burnt-ground scan, its unburnt straw strands taken down to black (at 280-450 C litter is fully charred)
