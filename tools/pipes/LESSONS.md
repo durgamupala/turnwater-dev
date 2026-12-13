@@ -853,3 +853,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Tall superstructure on a uniform-density envelope put G high: loaded GZ went negative at 5 deg. Real ships carry machinery and ballast low: extra_kg 300 t at z 0.06 with lower density keeps the same mass and gives GZ > 0 to 50 deg.
 - Davit arms turning about their own root: the root's cap circle sweeps inward by r*sin(angle); keep the root r + 3 cm off the wall (fixed foot plate fills the gap, made BEFORE the mover's n0 so it doesn't move).
 - A wall at |y| > 0.4 x beam inside the middle half is read as the ship's side by the freeboard check: keep the superstructure inset.
+
+### Wearables, 13 Dec: hole filling by side count capped sleeves; colours from scans
+- Problem: every long sleeve was closed at the wrist, so cuffs had no edge and hands came out through a lid. Cause: `holes_fill(sides=24)`, meant for pin holes, also matched the coarse envelope's wrist ring, which has fewer than 24 sides. Fix: fill a hole only when its perimeter is small (`fill_perim`, 8 cm). Gate: cuff_gather prints its point count; 0 means the edge is missing. Applies to any pipeline that fills holes after a cut.
+- Problem: jeans and tee read as electric-blue felt outdoors. Cause: the denim scan colour was used as-is, and the tee was given a light slate albedo. Fix: grade the scans to measured real garment colours (worn indigo ~0.046,0.058,0.092 linear; navy ~0.032,0.036,0.052). The pod colour_gate is the check.
+- Pod jobs: the pod kills any job after 1 h (JOB_TIMEOUT). Wear photo jobs use PHOTO_FAST=1 (2 clips, no world or sleeve gates; those pass on CPU first).
