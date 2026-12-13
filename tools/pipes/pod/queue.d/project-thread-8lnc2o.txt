@@ -5,3 +5,5 @@
 # 13 Dec 02:20 UTC: wph*b = reruns (pod Blender had no scipy: tops/trousers died; field shots now framed on the garment, FRAME_EXCLUDE ^body).
 # 12 Dec 23:30 UTC: photo jobs use PHOTO_FAST=1 (2 clips, no world/sleeve gates: those pass on CPU) and are split so each fits the 1 h JOB_TIMEOUT (wearshoes3 timed out at 60 fps before any photo verdict).
 wph2d: PHOTO_FAST=1 REF_SOURCE=openimages BODIES="walker=$SRC/tools/pipes/wear/bodies/walker_base_bl.glb ama=$SRC/tools/pipes/wear/bodies/ama_base_bl.glb" SHEET_SPP=32 bash $SRC/tools/pipes/wear/run.sh /workspace/results/wph2 --only fleece_sweatshirt,wool_pullover,corduroy_trousers,chino_shorts,linen_tunic --photo
+# 13 Dec 21:45 UTC: era I-III wear refs (Commons answers only pods; containers get 429). Background, no GPU: fills the shared refcache so the CPU pre-check can judge pouch/leggings/coat/shoes against reenactment photos
+wearrefs1: mkdir -p /workspace/results/refcache && setsid nohup python3 $SRC/tools/pipes/qa/ref_prefetch.py $SRC/tools/pipes/wear/refs_queries.jsonl /workspace/results/refcache > /workspace/results/wearrefs1.log 2>&1 < /dev/null & sleep 5; echo WEARREFS_STARTED
