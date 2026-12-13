@@ -106,6 +106,14 @@
    "sheet": "p40/results/space7/photo/OWNER_giant_ringed_giant_ringed_full.jpg",
    "review_image": "/mnt/project-files/turnwater/review/giant_ringed.jpg",
    "decided": "2026-12-13T02:36Z"
+  },
+  "redplanet_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space6",
+   "sheet": "p49/results/space6/photo/OWNER_redplanet_full_ember_sister_gibbous.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/redplanet_full.jpg",
+   "decided": "2026-12-13T02:40Z"
   }
  }
 }
