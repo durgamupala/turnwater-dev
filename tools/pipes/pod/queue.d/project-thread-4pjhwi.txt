@@ -31,3 +31,6 @@ hw15c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15c hw_distric
 hw15d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15d hw_sky_plaza
 hw14b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw14b hw_sky_dock
 hw11g: IN_ROOMS=1 IN_CONTROL=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11g e8_highward_tower
+hw15e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15e hw_district_island
+hw15f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15f hw_district_island_lobed
+hw15g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15g hw_district_island_tiered
