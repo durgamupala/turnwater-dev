@@ -100,8 +100,12 @@ def iron_hatchet():
   tool_point('split', (hx, ey, zc), 'split', wedge_deg=round(math.degrees(2 * math.atan(0.012 / 0.1)), 1))
   # what comes with it: a whetstone to keep the edge (sandstone bar)
   n = content('whetstone', 'sandstone whetstone', 'tool', ['hold', 'sharpen', 'wet'], ROOT, (0.20, -0.10, 0.0), (0, 0, 0.35), grit='medium')
-  st = flat_mat('whetstone sandstone', (0.15, 0.14, 0.125), rough=0.85, spec=0.2)
-  mesh_obj(n.name + '_stone', bm_box(0.15, 0.038, 0.022, (0, 0, 0.011), bevel=0.004, seg=3), st, parent=n)
+  st = mat_once('whetstone', lambda: scan_mat('whetstone sandstone', 'rock_04', '1k', rough_min=0.7, sat=0.6, target=(0.17, 0.155, 0.13), spec=0.2))   # precheck 13 Dec: flat grey box read as CG
+  wb = bm_box(0.15, 0.038, 0.022, (0, 0, 0.011), bevel=0.004, seg=3)
+  bmesh.ops.subdivide_edges(wb, edges=[e for e in wb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and min(e.verts[0].co.z, e.verts[1].co.z) > 0.02], cuts=8, use_grid_fill=True)
+  for v in wb.verts:   # sharpening hollow worn into the top face, deepest mid-length (2 mm)
+    if v.co.z > 0.0215: v.co.z -= 0.002 * max(0.0, 1 - (v.co.x / 0.075) ** 2) * max(0.0, 1 - (v.co.y / 0.019) ** 2)
+  mesh_obj(n.name + '_stone', wb, st, parent=n)
   KIND = 'tool'; era_meta(era='III', type='axe', mass_kg=0.95, head_kg=0.7, front=[0, -1], rest='side')
 R_['iron_hatchet'] = iron_hatchet
 

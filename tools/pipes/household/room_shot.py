@@ -132,7 +132,7 @@ if ROOM == 'hut':
   wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=float(os.environ.get('HUT_SAT', '0.38')) * 0.75)   # 13 Dec devices thread: hut frames saturation z +2..+4.9 (orange daub + ember light), real controls failed too
   H_room = 2.2
 else:
-  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'large_grey_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'), sat=float(os.environ.get('FLOOR_SAT', '0.7')))   # hh6: chair/table/bowl failed only on image saturation z +1.6..+2.9 (orange floor)   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
+  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'large_grey_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'), sat=float(os.environ.get('FLOOR_SAT', '0.5')))   # hh6: chair/table/bowl failed only on image saturation z +1.6..+2.9 (orange floor)   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
   wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=tuple(float(v) for v in os.environ.get('WALL_TINT', '0.95,0.94,0.92').split(',')))   # painted_plaster_wall read pink-purple (hh1)
   # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
   # derelict room beside real home photos, which have clean bright walls)
