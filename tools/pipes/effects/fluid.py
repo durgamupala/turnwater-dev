@@ -41,7 +41,14 @@ class Gas:
       m = ((R < cone_r + 0.5 * dx) & (R > cone_r - P.get('shell', 0.06)) & (Z < h)).float()
       # gaps between logs: azimuthal pattern of n logs (flames come through the gaps and over the log tops)
       a = torch.atan2(Y, X); n = P.get('logs', 6)
-      m = m * (0.55 + 0.45 * torch.cos(n * a).abs())
+      # gap_floor: fuel share between gaps (0.55 = old near-uniform shell -> a flame column with straight sides, 13 Dec);
+      # gap_sharp sharpens the gaps so separate tongues rise; log_jitter gives each log its own burning height
+      gf = P.get('gap_floor', 0.55); g = torch.cos(n * a / 2).abs() ** P.get('gap_sharp', 1.0) if 'gap_sharp' in P else torch.cos(n * a).abs()
+      m = m * (gf + (1 - gf) * g)
+      if P.get('log_jitter', 0):
+        k = torch.floor(((a + math.pi) / (2 * math.pi)) * n) % n
+        hj = 1 - P['log_jitter'] * (0.5 + 0.5 * torch.sin(k * 2.39996 + 1.3))
+        m = m * (Z < h * hj).float()
       core = ((R < r0 * 0.6) & (Z < h * 0.45)).float()   # glowing ember core at the base
       return (m + core).clamp(max=1)
     if kind == 'disc':   # pool / ember bed / torch head

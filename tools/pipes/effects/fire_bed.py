@@ -66,9 +66,10 @@ else:
   pts = [o.matrix_world @ mathutils.Vector(c) for o in pit for c in o.bound_box]
   if pit:
     lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
+    # pit_h_scale: squash the ring's height (the scan's tall walls, seen from a crouch, read as a bowl, 13 Dec)
     k = B.get('pit_d', 1.0) / max(hi.x - lo.x, hi.y - lo.y); ctr = (lo + hi) / 2
     for o in pit:
-      o.matrix_world = mathutils.Matrix.Translation((0, 0, 0)) @ mathutils.Matrix.Scale(k, 4) @ mathutils.Matrix.Translation((-ctr.x, -ctr.y, -lo.z)) @ o.matrix_world
+      o.matrix_world = mathutils.Matrix.Translation((0, 0, 0)) @ mathutils.Matrix.Diagonal((k, k, k * B.get('pit_h_scale', 1.0), 1)) @ mathutils.Matrix.Translation((-ctr.x, -ctr.y, -lo.z)) @ o.matrix_world
     bpy.context.view_layer.update()
     hit = sc.ray_cast(bpy.context.view_layer.depsgraph, (0, 0, 3), (0, 0, -1)); floor = hit[1].z if hit[0] else 0.0
   # the log ring: branch scans laid radially, inner ends raised and meeting over the centre (a star / lean-to fire)
@@ -87,6 +88,16 @@ else:
          @ mathutils.Matrix.Rotation(tilt, 4, 'X') @ mathutils.Matrix.Diagonal((th * Ll / ly, Ll / ly, th * Ll / ly, 1)) @ mathutils.Matrix.Translation((-sx, -cy, -sz)))
     o.matrix_world = M
   for s in src: bpy.data.objects.remove(s)
+  # ash bed: real hearths are grey-black ash and charcoal inside the ring, not the pit scan's sand lit orange (which read
+  # as a glowing bowl, 13 Dec); the ember shader below makes its centre glow as coals
+  if B.get('ash_r', 0):
+    bpy.ops.mesh.primitive_circle_add(vertices=64, radius=B['ash_r'], fill_type='TRIFAN', location=(0, 0, floor + 0.004))
+    ash = bpy.context.active_object; am = bpy.data.materials.new('ash'); am.use_nodes = True
+    bs = am.node_tree.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = 1.0
+    an = am.node_tree.nodes.new('ShaderNodeTexNoise'); an.inputs['Scale'].default_value = 40.0; an.inputs['Detail'].default_value = 8.0
+    ar = am.node_tree.nodes.new('ShaderNodeValToRGB'); ar.color_ramp.elements[0].color = (0.02, 0.02, 0.02, 1); ar.color_ramp.elements[1].color = tuple(B.get('ash_rgb', [0.22, 0.21, 0.2])) + (1,)
+    am.node_tree.links.new(an.outputs['Fac'], ar.inputs['Fac']); am.node_tree.links.new(ar.outputs['Color'], bs.inputs['Base Color'])
+    ash.data.materials.append(am); mats.add(am)
 # embers: where the logs meet (r < ember_r) the wood glows; noise breaks it into coals and cracks
 for m in mats:
   t = m.node_tree; out = next(nd for nd in t.nodes if nd.type == 'OUTPUT_MATERIAL'); surf = out.inputs['Surface'].links[0].from_socket

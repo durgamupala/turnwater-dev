@@ -42,7 +42,10 @@
      1.97,
      0.25,
      2.0
-    ]
+    ],
+    "gap_floor": 0.3,
+    "gap_sharp": 2,
+    "log_jitter": 0.3
    },
    "quick": {
     "nx": 40,
@@ -140,7 +143,8 @@
       "fire_K": 1900,
       "fire_z": 0.3,
       "samples": 64,
-      "log_thick": 2.2
+      "log_thick": 2.2,
+      "ash_r": 0.42
      },
      "bed_png": "beds/campfire.png"
     },
