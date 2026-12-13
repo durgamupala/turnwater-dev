@@ -377,6 +377,15 @@
    "review_image": "/mnt/project-files/turnwater/review/hand_axe.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): blotchy flat texture, needs real flake scars"
+  },
+  "era2_cart": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles45",
+   "sheet": "p37/results/vehicles45/photo/OWNER_era2_cart_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era2_cart.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): cartoon-flat wood"
   }
  }
 }
