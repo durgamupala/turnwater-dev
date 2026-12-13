@@ -189,6 +189,14 @@
    "review_image": "/mnt/project-files/turnwater/review/wild_horse.jpg",
    "decided": "2026-12-13T02:46Z",
    "note": "owner: OK now, redo pre-launch"
+  },
+  "giant_banded": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p51/results/space7/photo/OWNER_giant_banded_giant_warm_crescent.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_banded.jpg",
+   "decided": "2026-12-13T02:46Z"
   }
  }
 }
