@@ -1391,7 +1391,13 @@
     "backplate": "forest_grove",
     "cam_elev": 25,
     "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland | oi:Flower"
-   }
+   },
+   "leaf_srgb": [
+    52,
+    82,
+    34
+   ],
+   "leaf_note": "lesser celandine leaves: dark glossy green heart-shaped (field photos ~ sRGB 52,82,34); the scan was photographed pale yellow-green"
   },
   {
    "id": "tussock_grass",

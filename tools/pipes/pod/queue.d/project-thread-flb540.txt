@@ -26,3 +26,4 @@ nature6e2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e2 silv
 nature17: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature17 empodium othonna dead_stump
 nature1ox: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1ox aurochs_ox
 nature2e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2e wild_apple_tree
+nature2f: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2f lesser_celandine

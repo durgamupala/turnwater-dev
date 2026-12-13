@@ -99,6 +99,18 @@ def leaf_faces(o):
   if not li and S.get('kind') in ('herb', 'flower', 'fern', 'shrub'): li = set(range(len(o.data.materials)))
   return [p for p in o.data.polygons if p.material_index in li], li
 lf0, li0 = leaf_faces(L0)
+# leaf colour to the living species (species leaf_srgb): a scan photographed pale / yellow-green (celandine_01: real
+# leaves are dark glossy green) moves its green texels to the real hue and lightness; flowers and bark keep theirs
+if S.get('leaf_srgb'):
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import coat as _coat; _seen = set()
+  for i in li0:
+    m = L0.data.materials[i]; im = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.outputs['Color'].links), None)
+    if im is None or im.name in _seen: continue
+    _seen.add(im.name); W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(H_, W_, 4); rgb = px[..., :3]
+    green = ((px[..., 3] > 0.5) & (rgb[..., 1] > 1.05 * rgb[..., 2]) & (rgb[..., 1] > 0.85 * rgb[..., 0]) & (rgb[..., 0] < 1.05 * rgb[..., 1] - 0.02)).astype(np.float32)
+    new, _h, st = _coat.recolour_mask(rgb, green, S['leaf_srgb'], grain_c=0.0, l_keep=float(S.get('leaf_l_keep', 0.8)))
+    px[..., :3] = new; im.pixels[:] = px.ravel(); im.pack()
+    notes.setdefault('leaf_tint', {})[im.name] = st
 # cut-out gate: a leaf material whose image alpha is (nearly) all opaque renders every card as a full rectangle
 # (Poly Haven glTF downloads drop the alpha map, 11 Dec; phfetch.py merges it back)
 for i in li0:
