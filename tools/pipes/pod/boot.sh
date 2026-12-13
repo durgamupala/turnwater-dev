@@ -39,7 +39,7 @@ which rsync > /dev/null || apt-get install -y -qq rsync > /dev/null 2>&1 || (apt
 report started
 ( while sleep 300; do if [ -s $W/.current ]; then report "start $(cat $W/.current)"; else report running; fi; done ) &   # 12 Dec: 'running' overwrote the 'start NAME' claim after 5 min and two pods ran bld21 at once
 # 13 Dec: p58-p60 outlived KILL (report hung on a slow push): cap the last report at 5 min, then remove
-( sleep ${KILL:-10800}; export -f report GG 2>/dev/null; timeout 300 bash -c "report timeout" 2>/dev/null; runpodctl remove pod $RUNPOD_POD_ID || runpodctl stop pod $RUNPOD_POD_ID ) &
+( sleep ${KILL:-10800}; ( report timeout ) & rp=$!; for i in $(seq 60); do kill -0 $rp 2>/dev/null || break; sleep 5; done; kill $rp 2>/dev/null; runpodctl remove pod $RUNPOD_POD_ID || runpodctl stop pod $RUNPOD_POD_ID ) &
 touch $W/.jobs-done; idle=0
 while true; do
   ( cd $W/src && git fetch -q --depth 1 origin $SRC_BRANCH && git reset -q --hard FETCH_HEAD )
