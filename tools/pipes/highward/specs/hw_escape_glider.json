@@ -13,14 +13,15 @@
   "paraglider"
  ],
  "photo": {
-  "query": "hang glider on ground | hang glider launch | hang glider | oi:Kite",
+  "query": "hang glider launch | hang glider landing field | hang glider on hill | hang glider rigging | hang gliding",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
   "cam_elev": 14,
   "not": [
    "a kite flying in the sky",
-   "a paraglider canopy"
+   "a paraglider canopy",
+   "a museum display or catalogue photo on a plain backdrop"
   ],
   "control_not": [
    "a step stool",
@@ -42,9 +43,9 @@
   "keel_z": 1.75,
   "sail_m2": 19.3,
   "sail": [
-   0.36,
-   0.26,
-   0.05
+   0.06,
+   0.11,
+   0.26
   ],
   "spec_level": 0.4,
   "rough_min": 0.35,
