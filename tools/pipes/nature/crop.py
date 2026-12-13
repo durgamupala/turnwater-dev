@@ -36,14 +36,19 @@ for _c in range(cells * cells):
 def card(bm, uvl, base, h, w, yaw, lean, bend, cell, uvr=None):
   # one cut-out card, 3 segments high, bending more toward the tip (stalks are stiff at the foot)
   cu, cv = (cell % cells) / cells, (cell // cells) / cells; side = Vector((math.cos(yaw), math.sin(yaw), 0)); lv = Vector((-math.sin(yaw), math.cos(yaw), 0))
-  prev = None
+  prev = None; first = None
   for k in range(4):
     t = k / 3; off = lv * (lean * t + bend * t * t) * h
     c = base + Vector((0, 0, h * t)) + off; vs = (bm.verts.new(c - side * w / 2), bm.verts.new(c + side * w / 2))
     if prev:
       f = bm.faces.new((prev[0], prev[1], vs[1], vs[0]))
       for lo, (uu, vv) in zip(f.loops, ((0, (k - 1) / 3), (1, (k - 1) / 3), (1, t), (0, t))): lo[uvl].uv = (cu + (UR[cell][0] + uu * (UR[cell][1] - UR[cell][0])) / cells, cv + vv / cells) if uvr is None else (cu + (uvr[0] + uu * (uvr[1] - uvr[0])) / cells, cv + (uvr[2] + vv * (uvr[3] - uvr[2])) / cells)
+    if first is None: first = vs
     prev = vs
+  return first, prev
+def join(bm, uvl, a, b, cell):   # zero-height band: straw and sprig become ONE connected stalk (plant_checks counts parts)
+  f = bm.faces.new((a[0], a[1], b[1], b[0]))
+  for lo in f.loops: lo[uvl].uv = ((cell % cells + (SR[cell][0] + SR[cell][1]) / 2) / cells, (cell // cells + SR[cell][3]) / cells)
 def patch(thin):
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); n = 0; wind = rng.normal(0, 0.03)
   for y in rows:
@@ -58,10 +63,10 @@ def patch(thin):
         SP = C.get('sprig_m')   # 13 Dec: the grain sprig photos show only the top ~40 cm (ear + flag leaves); stretched to the whole
         if SP:                  # 1.1 m stalk they made giant ears and 40 cm leaves (field read as bristles). Straw below, sprig on top.
           hs = min(h * 0.8, float(SP) * rng.uniform(0.9, 1.1)); hb = h - hs; w = float(hs * (UR[cell][1] - UR[cell][0])); lv_ = Vector((-math.sin(yaw), math.cos(yaw), 0))
-          card(bm, uvl, b0, hb, float(C.get('straw_m', 0.006)), yaw, lean * 0.6, 0.0, cell, SR[cell]); top = b0 + Vector((0, 0, hb)) + lv_ * lean * 0.6 * hb
-          if not thin: card(bm, uvl, b0, hb, float(C.get('straw_m', 0.006)), yaw + math.pi / 2, lean * 0.6, 0.0, cell, SR[cell])
-          card(bm, uvl, top, hs, w, yaw, lean, bend, cell)
-          if not thin: card(bm, uvl, top, hs, w, yaw + math.pi / 2, lean, bend, cell)
+          top = b0 + Vector((0, 0, hb)) + lv_ * lean * 0.6 * hb
+          for yy in ((yaw,) if thin else (yaw, yaw + math.pi / 2)):
+            _, st_top = card(bm, uvl, b0, hb, float(C.get('straw_m', 0.006)), yy, lean * 0.6, 0.0, cell, SR[cell])
+            sp_bot, _ = card(bm, uvl, top, hs, w, yy, lean, bend, cell); join(bm, uvl, st_top, sp_bot, cell)
           continue
         card(bm, uvl, b0, h, w, yaw, lean, bend, cell)
         if not thin: card(bm, uvl, b0, h, w, yaw + math.pi / 2, lean, bend, cell)
