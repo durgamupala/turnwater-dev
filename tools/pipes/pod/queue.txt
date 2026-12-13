@@ -355,8 +355,8 @@ vehicles68: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 # (our textured model painted photo-real at low denoise, then image-to-3D) beside the crafted c5/c6; tagged @p61 so the vehicle-only pod (ONLY regex) takes them
 vehicles67@p61: IMG=1 BLK_GLB=tex DENOISE=0.45 CANDS=2 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles89 era7_hatchback
 vehicles68@p61: IMG=1 BLK_GLB=tex DENOISE=0.45 CANDS=2 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles90 era5_motorcar
-vehicles82@p61: IMG=1 BLK_GLB=clay CANDS=2 CRAFTS=0 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles91 era7_hatchback
-vehicles84@p61: IMG=1 BLK_GLB=clay CANDS=2 CRAFTS=0 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles92 era5_motorcar
+# dropped 13 Dec 08:15 (image-to-3D over clay lost clearly in vehicles89): vehicles82@p61: IMG=1 BLK_GLB=clay CANDS=2 CRAFTS=0 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles91 era7_hatchback
+# dropped 13 Dec 08:15 (image-to-3D over clay lost clearly in vehicles89): vehicles84@p61: IMG=1 BLK_GLB=clay CANDS=2 CRAFTS=0 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles92 era5_motorcar
 vehicles85: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles85 era2_packsaddle
 vehicles86: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles86 era4_goodsvan
 vehicles87: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles87 era4_locomotive
