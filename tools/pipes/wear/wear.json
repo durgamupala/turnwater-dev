@@ -4,9 +4,9 @@
   "buckskin": {
    "scan": "scuba_suede",
    "albedo": [
-    0.25,
-    0.15,
-    0.085
+    0.2156,
+    0.1568,
+    0.1186
    ],
    "contrast": 1.6,
    "colour_var": 0.0,
@@ -19,9 +19,9 @@
   "smoked_hide": {
    "scan": "brown_leather",
    "albedo": [
-    0.16,
-    0.095,
-    0.055
+    0.1379,
+    0.0995,
+    0.0758
    ],
    "contrast": 1.2,
    "colour_var": 0.4,
@@ -105,9 +105,9 @@
   "smoked_buckskin": {
    "scan": "scuba_suede",
    "albedo": [
-    0.15,
-    0.092,
-    0.055
+    0.1319,
+    0.0956,
+    0.0725
    ],
    "contrast": 1.6,
    "colour_var": 0.0,
@@ -905,7 +905,7 @@
          0,
          1
         ],
-        "offset": -0.1
+        "offset": -0.105
        },
        {
         "at": [
@@ -917,27 +917,30 @@
          0,
          -1
         ],
-        "offset": 0.14
+        "offset": 0.135
        }
       ]
-     }
+     },
+     "material": "boot_leather"
     },
     {
      "kind": "pouch",
-     "material": "buckskin",
+     "material": "smoked_hide",
      "size": [
       0.13,
       0.05,
       0.12
      ],
      "yaw": 125,
-     "belt_dz": 0.12000000000000001
+     "belt_dz": 0.12000000000000001,
+     "loop_up": 0.03
     }
    ],
    "belt_out": 0.04,
    "photo_query": "leather drawstring pouch | medieval leather belt pouch | oi:Belt",
    "focus_z": 0.55,
-   "cam_dist": 1.0
+   "cam_dist": 1.0,
+   "photo_side_on": -140
   },
   {
    "id": "bone_necklace",
