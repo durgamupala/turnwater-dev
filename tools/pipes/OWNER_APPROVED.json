@@ -138,6 +138,14 @@
    "sheet": "p37/results/vehicles43/photo/OWNER_era5_glider_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/era5_glider.jpg",
    "decided": "2026-12-13T02:43Z"
+  },
+  "hw_lift_hull": {
+   "status": "final",
+   "pipeline": "highward",
+   "job": "hw10b",
+   "sheet": "p51/results/hw10b/photo/OWNER_hw_lift_hull_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hw_lift_hull.jpg",
+   "decided": "2026-12-13T02:44Z"
   }
  }
 }
