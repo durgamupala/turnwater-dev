@@ -43,11 +43,25 @@ from mathutils import Vector
 bvb = BVHTree.FromPolygons([Vector(p) for p in PB], [list(p.vertices) for p in body.data.polygons])
 z0 = float(PH[:, 2].min()); BAND = 0.03; n_blend = 0
 kbs = head.data.shape_keys.key_blocks if head.data.shape_keys else []
+# band = distance from the stub's own open rim (a tilted head puts the back rim far above the lowest point: a flap
+# stood out at the back of tall30f's neck, 13 Dec)
+ec = {}
+for p_ in head.data.polygons:
+  for e in p_.edge_keys: ec[e] = ec.get(e, 0) + 1
+bnd = [e for e, c in ec.items() if c == 1]; adj = {}
+for a_, b_ in bnd: adj.setdefault(a_, []).append(b_); adj.setdefault(b_, []).append(a_)
+st = [min(adj, key=lambda v: PH[v, 2])]; rim = set(st)   # only the neck loop (the mouth/eye openings are boundaries too)
+while st:
+  for u in adj[st.pop()]:
+    if u not in rim: rim.add(u); st.append(u)
+rim = sorted(rim)
+krim = KDTree(len(rim)); [krim.insert(PH[v], k) for k, v in enumerate(rim)]; krim.balance()
 for i, p in enumerate(PH):
-  t = (p[2] - z0) / BAND
+  if p[2] > z0 + 0.12: continue
+  t = min(krim.find(p)[2], p[2] - z0) / BAND   # height band (front, sides) or distance from the rim (tilted back)
   if t >= 1: continue
   loc, nrm, fi, d = bvb.find_nearest(Vector(p))
-  if loc is None or d > 0.04: continue
+  if loc is None or d > 0.08: continue
   w = 1 - t * t * (3 - 2 * t); off = 0.0005 if t > 0.3 else -0.0015 + 0.002 * t / 0.3   # rim's stair-stepped edge dips 1.5 mm under the body skin
   dv = (loc + nrm * off - Vector(p)) * w
   head.data.vertices[i].co += dv
@@ -66,7 +80,7 @@ Mbi = body.matrix_world.inverted(); Mbm = body.matrix_world; n_tuck = 0
 bkb = body.data.shape_keys.key_blocks if body.data.shape_keys else []
 for v in body.data.vertices:
   w_ = Mbm @ v.co
-  if w_.z < z0 + 0.012: continue   # leave the band where the stub rim sinks under the body skin
+  if w_.z < z0 + 0.012 or krim.find(w_)[2] < 0.012: continue   # leave the band where the stub rim sinks under the body skin
   loc, nrm, fi, d = hbv.find_nearest(w_)
   if loc is None or d > 0.03 or (w_ - loc).dot(nrm) < -0.002: continue
   dl = (Mbi @ (loc - nrm * 0.002)) - v.co; v.co += dl; n_tuck += 1
