@@ -37,7 +37,10 @@ def grain(h, w, rng, width=3.0, length=9, contrast=0.16):
   n = rng.standard_normal((h, w)).astype(np.float32)
   try:
     from scipy.ndimage import gaussian_filter; n = gaussian_filter(n, width / 3.0)
-  except Exception: pass
+  except Exception:   # pod Blender has no scipy (13 Dec): separable gaussian in numpy, same sigma
+    sg = width / 3.0; r = max(1, int(3 * sg)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sg) ** 2); k /= k.sum()
+    for ax in (0, 1): n = sum(k[i] * np.roll(n, i - r, axis=ax) for i in range(2 * r + 1))
+    n = n.astype(np.float32)
   cs = 48; th = rng.uniform(0, np.pi, ((h + cs - 1) // cs, (w + cs - 1) // cs)); th = np.kron(th, np.ones((cs, cs)))[:h, :w]
   dx, dy = np.cos(th), np.sin(th); yy, xx = np.mgrid[0:h, 0:w]; acc = np.zeros_like(n)
   for t in range(-length, length + 1):
