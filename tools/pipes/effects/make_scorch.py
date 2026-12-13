@@ -87,6 +87,21 @@ Red = np.array([0.36, 0.13, 0.06]) * (0.7 + 0.6 * lum(Ga) / max(float(lum(Ga).me
 Char = (0.35 * Ca + 0.65 * lum(Ca)) * 0.5 * (0.8 + 0.4 * np.clip(noise(0.02), -1, 1)[..., None]) + 0.003
 alb = Ga * (1 - brown - char - grey - white)[..., None] + Brown * brown[..., None] + Char * char[..., None] + Ash * grey[..., None] + AshW * white[..., None]
 alb = alb * (1 - red[..., None]) + Red * red[..., None]
+if R.get('shared_ash'):
+  # tools/pipes/common/ash.py (shared with the hearth + campfire, 13 Dec): the burnt-ground scan kept at its own contrast,
+  # moved in hue/mean per severity (soil -> char -> grey ash drifts -> white ash)
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common')); import ash as ASH
+  import bpy; ASH.bpy = bpy
+  sev = np.clip(0.15 * brown + 0.3 * char + 0.62 * grey + 0.97 * white, 0, 1)
+  sd = R.get('ash_scan_dir') or os.path.join(cd, 'burned_ground_01_dir')
+  if not os.path.exists(os.path.join(sd, 'Diffuse_2k.jpg')):
+    os.makedirs(sd, exist_ok=True); scan(C, 'Diffuse', 2.0)
+    for k_ in ('Diffuse', 'nor_gl'):
+      src_ = os.path.join(cd, '%s_%s_2k.jpg' % (C, k_))
+      if os.path.exists(src_) and not os.path.exists(os.path.join(sd, k_ + '_2k.jpg')): os.symlink(src_, os.path.join(sd, k_ + '_2k.jpg'))
+  a_alb, a_h, a_r = ASH.ash_maps(sev, px, P.get('seed', 1209), sd)
+  wv = np.clip((brown + char + grey + white) * 2, 0, 1)[..., None]
+  alb = alb * (1 - wv) + np.clip(a_alb, 0, 1) ** 2.2 * wv
 cracks = np.clip(np.abs(noise(0.012)) * 3 - 2.2, 0, 1)                             # charcoal alligator cracking (glowing seams went dark)
 stub_col = Ca * 0.4 * (1 - 0.6 * cracks[..., None]) + 0.004
 alb = alb * (1 - stubs[..., None]) + stub_col * stubs[..., None]
