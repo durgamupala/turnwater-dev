@@ -359,6 +359,15 @@
    "review_image": "/mnt/project-files/turnwater/review/bed_double.jpg",
    "decided": "2026-12-13T02:52Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): flat, plain bedding"
+  },
+  "hide_bed": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_hide_bed_hide_bed_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hide_bed.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): odd log frame, harsh room light"
   }
  }
 }
