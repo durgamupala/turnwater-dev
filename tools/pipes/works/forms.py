@@ -1705,9 +1705,9 @@ def street_lamp():
 # ------------------------------------------------------------------------------------------------ era IV iron hand press
 _mat('press_iron', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.5)   # cast iron, blacked
 _mat('press_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.10, 0.10, 0.098), contrast=0.4, rough=0.74)   # wrought, oiled and dulled by use: platen face, bed, toggle, spindle (13 Dec works5o: bright bed/platen tops still read as sky mirrors, top luma 0.55 vs sides 0.19)
-_mat('type_metal', None, 'green_metal_rust', 6.0, metal=0.0, target=(0.05, 0.05, 0.05), contrast=0.8, rough=0.62)   # inked type (lead-tin-antimony); 13 Dec works5k: bare metal tops mirrored the sky (top luma 0.55 vs 0.19), the type wears a dull ink film
+_mat('type_metal', None, 'green_metal_rust', 6.0, metal=0.0, target=(0.012, 0.012, 0.012), contrast=0.8, rough=0.62)   # inked type (lead-tin-antimony); 13 Dec works5k: bare metal tops mirrored the sky (top luma 0.55 vs 0.19), the type wears a dull ink film
 _mat('parchment', None, 'hessian_230', 8.0, target=(0.46, 0.42, 0.33), contrast=0.25)   # the tympan's parchment and paper
-_mat('ink_slab', None, 'rock_face_03', 3.0, target=(0.05, 0.05, 0.055), contrast=0.5, rough=0.6)
+_mat('ink_slab', None, 'rock_face_03', 3.0, target=(0.015, 0.015, 0.016), contrast=0.5, rough=0.6)   # 13 Dec CPU pre-check: type + ink slab at 0.05 baked pale and set the top check (0.55 vs 0.19); at 0.005 it passes
 
 def hand_press():
   """an iron hand press (original design): two cast cheeks on long feet, a heavy head across their tops; under it the
@@ -1721,9 +1721,12 @@ def hand_press():
   # feet and cheeks: one cast piece each side (cheek on a foot running fore and aft), the winter across under the bed
   for sy in (-1, 1):
     panel(V3((0.25, sy * cy, 0.05)), (1.5, 0.1, 0.1), 'press_iron', bevel=0.12)
-    panel(V3((0, sy * cy, (0.103 + cz) / 2)), (0.16, 0.1, cz - 0.103), 'press_iron', bevel=0.1)
+    # 13 Dec CPU pre-check vs real Albion photos (realness z -7.5): square cheeks and a box head read as a timber frame;
+    # real iron presses stand on round cast columns with a flared base and a capital, under an arched crown
+    lathe([(0.105, 0.103), (0.085, 0.16), (0.062, 0.24), (0.058, cz - 0.09), (0.075, cz - 0.05), (0.09, cz - 0.003)], 'press_iron', 20, (0.0, sy * cy))
   panel(V3((0, 0, zb - 0.2)), (0.3, 2 * cy - 0.1 - 0.006, 0.16), 'press_iron', bevel=0.1)   # the winter (the bed's ribs bear on it)
-  panel(V3((0, 0, cz + 0.1)), (0.24, 2 * cy + 0.22, 0.2), 'press_iron', bevel=0.12)   # the head
+  yh = cy + 0.11; prism_yz([(-yh, cz), (yh, cz), (yh, cz + 0.12)] + [(yh * math.cos(math.pi * k / 10), cz + 0.12 + 0.16 * math.sin(math.pi * k / 10)) for k in range(1, 10)] + [(-yh, cz + 0.12)], -0.11, 0.11, 'press_iron')   # the arched crown
+  lathe([(0.05, cz + 0.275), (0.035, cz + 0.33), (0.05, cz + 0.37), (0.012, cz + 0.42)], 'press_iron', 16, (0.0, 0.0))   # finial on the crown
   # ribs: two iron rails from behind the press out to the front stay; the stay's leg
   xr0, xr1 = -0.45, xo + bl / 2 + 0.25
   for sy in (-1, 1): panel(V3(((xr0 + xr1) / 2, sy * 0.16, zb - 0.083)), (xr1 - xr0, 0.04, 0.06), 'press_steel', bevel=0.1)

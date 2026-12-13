@@ -19,7 +19,11 @@
   "not": [
    "an engraving or line drawing of a machine",
    "a printed page of text"
-  ]
+  ],
+  "room": {
+   "room": "modern",
+   "place": "floor"
+  }
  },
  "engine": {
   "need": "record",
@@ -39,8 +43,8 @@
   "form": "hand_press",
   "bbox_m": [
    1.73,
-   1.787,
-   1.75
+   1.78967,
+   1.97
   ],
   "cheek_y": 0.33,
   "head_z": 1.55,
