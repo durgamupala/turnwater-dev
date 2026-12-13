@@ -1,7 +1,7 @@
 {
  "id": "hw_sky_plaza",
  "name": "Highward pocket plaza",
- "size": 384.6,
+ "size": 79.4,
  "tris": 60000,
  "prompt": "original design small public plaza deck held aloft by a long tapering keel of pale ceramic cells: terrazzo paving, glass balustrade with stainless handrail, hardwood benches, concrete planters, slim lamp posts, photographed in daylight",
  "avoid": [
@@ -16,9 +16,8 @@
   "query": "rooftop terrace glass railing | observation deck | public plaza benches planters | oi:Bench",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "rooftop_day",
-  "cam_elev": 10,
-  "gap": "0:1",
+  "backplate": "harties_cliff_view",
+  "cam_elev": 45,
   "not": [
    "a park bench in a garden",
    "a restaurant interior"
@@ -26,21 +25,24 @@
   "control_not": [
    "a step stool",
    "a staircase"
-  ]
+  ],
+  "hang": true,
+  "hang_drop": 0.0,
+  "side_on": 0
  },
  "fit": {
   "form": "skyplaza",
   "forms": "highward",
   "item_type": "sky_plaza",
   "bbox_m": [
-   24.0,
-   24.0,
-   384.6
+   48.3,
+   48.3,
+   79.4
   ],
   "deck_r": 12.0,
-  "keel_d": 380.0,
+  "keel_d": 75.0,
   "deck_t": 0.6,
-  "keel_r_share": 0.76,
+  "keel_r_share": 2.0,
   "gate_w": 1.8,
   "skin": [
    0.26,
@@ -62,9 +64,13 @@
    {
     "what": "lightweight planting substrate, 4 x 1.5 m3 at 600 kg/m3",
     "kg": 3600
+   },
+   {
+    "what": "solar array on the keel roof: 464 panels x 1.7 m2 x 12 kg/m2 with rails",
+    "kg": 9500
    }
   ],
-  "mass_kg": 36000.0,
+  "mass_kg": 46000.0,
   "tol": {
    "size": 0.08,
    "mass": 0.5
