@@ -309,7 +309,7 @@ if RECIPE == 'stone_ring':
   bs_ = ma.node_tree.nodes['Principled BSDF']
   for l_ in list(bs_.inputs['Roughness'].links): ma.node_tree.links.remove(l_)
   bs_.inputs['Roughness'].default_value = 0.97                 # ash is dead matte (the scan's roughness read wet)
-  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal,sticks').split(',')   # lab: which part costs realness
+  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal').split(',')   # 13 Dec CPU field z at 55 deg: stones -2.1, +ash -3.45, +ash+charcoal(shared) -1.0, +sticks -4.4 (half-burnt sticks off; firewood is its own item). Real fire pit -2.7
   SHARED_ = AS_[0] == 'shared'   # common/ash.py: one ash bed + charcoal look for hearth, fire scar and campfire (effects thread)
   if SHARED_:
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'ash.py')).read(), globals())
@@ -321,8 +321,11 @@ if RECIPE == 'stone_ring':
   elif 'ash' in HP_: me.materials.append(ma); parts.append(ash)
   else: bpy.data.objects.remove(ash)
   # charcoal lumps on the ash
-  cm = None
-  for k in range(rnd.randint(9, 14) if ('charcoal' in HP_ and not SHARED_) else 0):
+  cm = None; CHS_ = os.environ.get('HEARTH_CHAR', 'shared') == 'shared' and not SHARED_ and 'charcoal' in HP_
+  if CHS_:   # 13 Dec lab: the matte charred-rock lumps render as black squares (holes) from 55 deg; common/ash.py cracked chunks
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'ash.py')).read(), globals())
+    for o in charcoal(rnd.randint(9, 14), spread=0.12, seed=SEED, z0=0.02): parts.append(o)
+  for k in range(rnd.randint(9, 14) if ('charcoal' in HP_ and not SHARED_ and not CHS_) else 0):
     s_ = rnd.choice(pool); o = place(s_, Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), 0.02)), Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 6))), rnd.uniform(0.03, 0.06) / max(dims(s_)))
     if cm is None:
       cm = charred(pbr('charbark', 'bark_brown_01') if os.environ.get('HEARTH_CHAR_MATTE', '1') == '1' else o.data.materials[0], 0.09)   # 13 Dec lab: charred rock scans read as glossy black pebbles; charcoal is charred wood, dead matte
