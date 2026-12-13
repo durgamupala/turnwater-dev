@@ -357,12 +357,12 @@ def screwdriver():
   # 6 mm flat-blade screwdriver (era V/VI): two-tone moulded handle with flats so it does not roll, chrome-vanadium
   # shaft, hardened flat tip 6.0 x 1.0 mm; lies on the handle's belly with the tip touching; three wood screws with it.
   global KIND; parts = []; zc = 0.016
-  hp = plastic('screwdriver handle', (0.42, 0.06, 0.03), 0.45); hb = plastic('handle band', (0.03, 0.03, 0.03), 0.6)
+  hp = plastic('screwdriver handle', (0.24, 0.03, 0.02), 0.3); hb = plastic('handle band', (0.03, 0.03, 0.03), 0.6)
   st = _metal('screwdriver shaft', (0.62, 0.62, 0.63), 0.3)
   def hr(x): return 0.012 + 0.004 * min(1.0, x / 0.03) - 0.001 * max(0.0, (x - 0.03) / 0.05) - 0.006 * max(0.0, (x - 0.08) / 0.02)
   rows = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x), hr(x), 2.8, 24) for x in [0.1 * j / 30 for j in range(31)]]
   parts.append(mesh_obj(ID + '_handle', bm_loft(rows), hp))
-  parts.append(mesh_obj(ID + '_band', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x) + 0.0004, hr(x) + 0.0004, 2.8, 24) for x in (0.045, 0.05, 0.055, 0.06)]), hb))
+  parts.append(mesh_obj(ID + '_band', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x) + 0.0004, hr(x) + 0.0004, 2.8, 24) for x in (0.038, 0.048, 0.058, 0.068)]), hb))
   srows = []
   for j in range(25):
     x = 0.095 + 0.105 * j / 24; s = max(0.0, (x - 0.185) / 0.015)
