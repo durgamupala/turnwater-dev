@@ -1017,7 +1017,9 @@
     "sink_unit",
     "dining_table",
     "dining_chair*4",
-    "cupboard"
+    "cupboard",
+    "fruit_bowl?",
+    "wall_clock?"
    ],
    "living": [
     "fireplace",
@@ -1029,7 +1031,10 @@
     "shelves",
     "floor_lamp",
     "wall_mirror",
-    "wall_picture"
+    "wall_picture",
+    "book_stack?",
+    "potted_plant?",
+    "vase_flowers?"
    ],
    "bed": [
     "bed_double",
@@ -1084,7 +1089,9 @@
     "coffee_machine",
     "dining_table",
     "dining_chair*4",
-    "wall_picture"
+    "wall_picture",
+    "fruit_bowl?",
+    "wall_clock?"
    ],
    "living": [
     "sofa",
@@ -1097,7 +1104,10 @@
     "table_lamp",
     "shelves",
     "floor_lamp",
-    "wall_picture"
+    "wall_picture",
+    "book_stack?",
+    "potted_plant?",
+    "vase_flowers?"
    ],
    "bed": [
     "bed_double",
@@ -1174,7 +1184,11 @@
     "table_lamp",
     "coffee_table?",
     "rug?",
-    "wall_picture"
+    "wall_picture",
+    "vase_flowers?",
+    "book_stack?",
+    "potted_plant?",
+    "wall_clock?"
    ],
    "bed": [
     "bed_double/bed_single",
