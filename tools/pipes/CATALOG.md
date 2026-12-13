@@ -35,7 +35,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 1 | Sky, light and weather (`sky_weather`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Life and behaviour (people and animals) (`life_behaviour`) | Build life and behaviour pipeline (with Build realistic people pipeline, Build animals and plants pipeline) | in_progress | - |
 | 1 | Plants, trees and crops (`plants`) | Build animals and plants pipeline (with Build realistic asset pipelines) | in_progress | - |
-| 1 | Animals (`animals`) | Build animals and plants pipeline | in_progress | - |
+| 1 | Animals (`animals`) | Build animals and plants pipeline | in_progress | wild_horse: photo bar PASS (p49 nature1r2b, realness -3.71, rank 0.64); owner OK 13 Dec "OK now, redo pre-launch" (OWNER_APPROVED.json); rerun nature1r4 with coat fix |
 | 1 | People bodies, faces and hair (`people`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
 | 1 | Motion and animation (`motion`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
 | 1 | Clothing and wearables (`clothing`) | Build clothing and wearables pipeline | in_progress | - |
@@ -194,6 +194,8 @@ Owner: Build animals and plants pipeline. Status: **in_progress**. Priority P1.
 | II The Long Road | pack animals, livestock, dogs, messenger birds |
 | V Bright Wire | pets in homes |
 | B Beyond (Open Sky) | life on other worlds |
+
+Gate-passed: wild_horse: photo bar PASS (p49 nature1r2b, realness -3.71, rank 0.64); owner OK 13 Dec "OK now, redo pre-launch" (OWNER_APPROVED.json); rerun nature1r4 with coat fix.
 
 nature/ (branch claude/project-thread-flb540, species.json): rigged quadrupeds, birds and fish (quad_rig.py, bird_rig.py, fish_rig.py). Must be rigged + animated, usable (ride, pack, milk, herd). Procedural beasts looked bad before (Stampede dropped).
 

@@ -498,7 +498,9 @@
      "life on other worlds"
     ]
    },
-   "passing": [],
+   "passing": [
+    "wild_horse: photo bar PASS (p49 nature1r2b, realness -3.71, rank 0.64); owner OK 13 Dec \"OK now, redo pre-launch\" (OWNER_APPROVED.json); rerun nature1r4 with coat fix"
+   ],
    "note": "nature/ (branch claude/project-thread-flb540, species.json): rigged quadrupeds, birds and fish (quad_rig.py, bird_rig.py, fish_rig.py). Must be rigged + animated, usable (ride, pack, milk, herd). Procedural beasts looked bad before (Stampede dropped).",
    "gates_extra": []
   },
