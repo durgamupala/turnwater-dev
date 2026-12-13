@@ -231,6 +231,7 @@ c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.g
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
 _fill_def = '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55'
 if ROOM == 'hut' and _fill_place == 'floor' and dims.z < 0.35 * max(dims.x, dims.y) and max(dims.x, dims.y) > 1.0: _fill_def = '0.75'   # 13 Dec: long low things in a small hut (beds, hides) are photographed close; at 0.55 the bed sat 5.6 m off, lost in the room
+if _fill_place == 'floor' and max(dims.x, dims.y) < 0.75 and dims.z < 0.3 * max(dims.x, dims.y) and 'ELEV' not in os.environ: os.environ['ELEV'] = '50'; _fill_def = '0.7'   # 13 Dec: small flat kits on the floor (knapping pad, tally sticks) are photographed close from above, not as a speck at 0.55
 dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', _fill_def)))   # tall things against a wall are photographed filling the frame
 camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
 if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
@@ -254,7 +255,9 @@ sc.render.resolution_percentage = 25; sc.cycles.samples = 24; tmp_ = OUT + '.met
 for _ in range(4):
   sc.render.filepath = tmp_; bpy.ops.render.render(write_still=True)
   im_ = bpy.data.images.load(tmp_); px_ = np.array(im_.pixels[:], np.float32).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im_)
-  lum = float((px_ @ np.array([0.2126, 0.7152, 0.0722])).mean()); step = max(-2.0, min(2.0, 1.6 * math.log2(METER / max(lum, 1e-3))))
+  _l = px_ @ np.array([0.2126, 0.7152, 0.0722]); _n = int(round(math.sqrt(_l.size))); _l2 = _l.reshape(_n, -1); _q = _n // 4
+  _cw = float(os.environ.get('METER_CENTRE', '0.6'))   # 13 Dec CPU prechecks: centre_luma z -2.5..-2.9 on items AND real controls in every room: expose for the subject (centre half), not the whole frame
+  lum = float((1 - _cw) * _l.mean() + _cw * _l2[_q:_n - _q, _q:_n - _q].mean()); step = max(-2.0, min(2.0, 1.6 * math.log2(METER / max(lum, 1e-3))))
   if abs(step) < 0.08: break
   sc.view_settings.exposure += step
 print('METER', round(lum, 3), 'exposure', round(sc.view_settings.exposure, 2))

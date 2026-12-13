@@ -1121,28 +1121,40 @@ def r_offering_stone():
   # trodden floor of the shrine.
   SX, SY, H, nx, ny = 1.0, 0.6, 0.7, 40, 24; parts = []
   rng_ = random.Random(SEED + 11)
-  stone = cp_scan('dressed altar stone', 'rock_face_03', rough_min=0.6, sat=0.4, target=(0.43, 0.40, 0.36))
+  stone = cp_scan('dressed altar stone', 'rock_face_03', rough_min=0.6, sat=0.3, target=(0.40, 0.39, 0.37))
   hx, hy, hd = 0.21, 0.13, 0.05
   def top_z(x, y):
     q = (x / hx) ** 2 + (y / hy) ** 2; dish = hd * (1 - q) ** 1.4 if q < 1 else 0.0
-    ex = max(0, abs(x) - (SX / 2 - 0.03)) + max(0, abs(y) - (SY / 2 - 0.03))
-    return H - dish - 0.6 * ex + 0.0025 * noise.noise(Vector((x * 9, y * 9, 1.3)))
-  bm = bmesh.new(); grid = [[bm.verts.new((-SX / 2 + SX * i / nx, -SY / 2 + SY * j / ny, 0)) for j in range(ny + 1)] for i in range(nx + 1)]
-  for i in range(nx + 1):
-    for j in range(ny + 1): v = grid[i][j]; v.co.z = top_z(v.co.x, v.co.y)
-  for i in range(nx):
-    for j in range(ny): bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
-  ring = [grid[i][0] for i in range(nx + 1)] + [grid[nx][j] for j in range(1, ny + 1)] + [grid[i][ny] for i in range(nx - 1, -1, -1)] + [grid[0][j] for j in range(ny - 1, 0, -1)]
-  prev = ring; zs = [0.55, 0.4, 0.25, 0.1, -0.04]
-  for z in zs:   # sides: pick-dressed (small dents), a little out of true, bedded 4 cm below ground
-    cur = []
-    for v in ring:
-      n_ = Vector((v.co.x / (SX / 2) if abs(v.co.x) >= SX / 2 - 1e-6 else 0, v.co.y / (SY / 2) if abs(v.co.y) >= SY / 2 - 1e-6 else 0, 0))
-      d = 0.004 * noise.noise(Vector((v.co.x * 11, v.co.y * 11, z * 11))) + 0.006 * (z / H)
-      cur.append(bm.verts.new((v.co.x + n_.x * d, v.co.y + n_.y * d, z)))
-    for k in range(len(ring)): bm.faces.new((prev[k], prev[(k + 1) % len(ring)], cur[(k + 1) % len(ring)], cur[k]))
-    prev = cur
-  bm.faces.new(list(reversed(prev))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return H - dish + 0.0025 * noise.noise(Vector((x * 9, y * 9, 1.3)))
+  # 13 Dec: the old block was a crisp cuboid (read as a box, not a worked stone). Now a squared superellipse
+  # outline (n 5), a little out of true, arrises rounded off r 5.5 cm by years of hands, sides batter in 3 cm to the top
+  RA, NE, seg, nr = 0.055, 5.0, 112, 14
+  def outline(a, z):
+    c, s_ = math.cos(a), math.sin(a); bat = 0.03 * (z / H)
+    ex = (SX / 2 - bat) * math.copysign(abs(c) ** (2 / NE), c); ey = (SY / 2 - bat) * math.copysign(abs(s_) ** (2 / NE), s_)
+    w = 1 + 0.018 * noise.noise(Vector((math.cos(a) * 2.1, math.sin(a) * 2.1, z * 3 + 0.7)))
+    return ex * w, ey * w
+  def round_in(z):   # inset of the rounded arris at height z
+    t = z - (H - RA); return 0.0 if t <= 0 else RA - math.sqrt(max(0.0, RA * RA - t * t))
+  bm = bmesh.new(); rows = []
+  for z in [-0.04, 0.1, 0.25, 0.4, 0.55, H - RA] + [H - RA + RA * math.sin(math.pi / 2 * k / 5) for k in range(1, 5)]:
+    row = []
+    for k in range(seg):
+      a = 2 * math.pi * k / seg; x, y = outline(a, z); L_ = math.hypot(x, y); ins = round_in(z) + 0.004 * noise.noise(Vector((x * 11, y * 11, z * 11)))
+      row.append(bm.verts.new((x * (1 - ins / L_), y * (1 - ins / L_), z)))
+    rows.append(row)
+  zt = H - RA + RA * math.sin(math.pi / 2 * 4 / 5); f0 = 1 - (RA - math.sqrt(max(0, RA * RA - (zt - H + RA) ** 2))) / (SY / 2)
+  for j in range(1, nr + 1):   # the top: rings in to the middle, following the worn crown and the worked hollow
+    f = f0 * (1 - j / (nr + 0.5)); row = []
+    for k in range(seg):
+      a = 2 * math.pi * k / seg; x, y = outline(a, H); x, y = x * f, y * f
+      row.append(bm.verts.new((x, y, top_z(x, y))))
+    rows.append(row)
+  for j in range(len(rows) - 1):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  ctr = bm.verts.new((0, 0, top_z(0, 0)))
+  for k in range(seg): bm.faces.new((rows[-1][k], rows[-1][(k + 1) % seg], ctr))
+  bm.faces.new(list(reversed(rows[0]))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
   parts.append(mesh_obj(ID + '_block', bm, stone, grain=None)); finish_static(parts)
   # the offering: barley in the hollow, a clay cup of milk beside it on the top
   off = content('offering_grain', 'offering of barley', 'ingredient', ['take', 'add', 'eat'], ROOT, (-0.03, 0, H - hd + 0.0))
@@ -1220,8 +1232,9 @@ def r_pottage_pot():
   soot = mat_once('pot soot', lambda: cp_scan('sooted clay pot', 'clay_floor_001', rough_min=0.75, sat=0.08, target=(0.15, 0.14, 0.13)))
   R, Hp, T, z0 = 0.15, 0.26, 0.009, 0.07   # pot radius, height, wall, stand height under the pot
   out = [(0.0, 0.0), (0.06, 0.004), (0.12, 0.04), (R, 0.11), (R * 0.93, 0.19), (R * 0.78, 0.235), (R * 0.82, Hp - 0.006), (R * 0.84, Hp)]
-  out = [(out[i][0] + (out[i + 1][0] - out[i][0]) * u / 5, out[i][1] + (out[i + 1][1] - out[i][1]) * u / 5) for i in range(len(out) - 1) for u in range(5)] + [out[-1]]   # fine rows: the soot line can be ragged
+  out = cr_profile(out[:-1], 5) + out[-1:]   # fine smooth rows (13 Dec: linear rows read faceted); rim kept crisp
   inn = [(R * 0.84 - T, Hp), (R * 0.80 - T, Hp - 0.008), (R * 0.76 - T, 0.235), (R * 0.93 - T, 0.19), (R - T, 0.11), (0.12 - T, 0.04 + T * 0.5), (0.06, 0.004 + T), (0.0, T)]
+  inn = inn[:1] + cr_profile(inn[1:], 3)
   def _wall(t, z, r):   # hand-coiled: a little out of round, shallow coil ridges, thumb-smoothed unevenness
     return r * (1 + 0.012 * math.sin(3 * t + 0.7) * min(1, z / 0.1) + (0.0035 * math.sin(z * 2 * math.pi / 0.012) if 0.03 < z < Hp - 0.02 else 0)
                 + 0.006 * noise.noise(Vector((math.cos(t) * 2.5, math.sin(t) * 2.5, z * 9))))

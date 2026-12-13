@@ -230,6 +230,14 @@ def bm_lathe(prof, seg=64, rfun=None, closed_top=False):
       bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
   bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
   return bm
+
+def cr_profile(P, n):   # 13 Dec: Catmull-Rom through lathe profile points, n rows per span (straight rows read as a faceted pot in the precheck shots)
+  out = []
+  for i in range(len(P) - 1):
+    p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+    for k in range(n):
+      t = k / n; out.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in (0, 1)))
+  return out + [P[-1]]
 def empty(name, loc=(0, 0, 0), parent=None, tw=None):
   e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.location = loc
   if parent: e.parent = parent
@@ -1698,8 +1706,8 @@ elif RECIPE == 'straw_bed':
 elif RECIPE == 'water_jar':
   # era II-IV fired clay storage jar 0.45 dia x 0.60, wooden lid lifts off, two thirds full of drinking water,
   # carved dipper resting on the lid.
-  parts = []; clay = scan_mat('fired clay jar', os.environ.get('CLAY', 'clay_plaster'), '1k', rough_min=0.75, sat=0.8, target=(0.38, 0.19, 0.11))   # unglazed terracotta: a real clay scan graded to fired red (flat 0.55 read as plaster)
-  pr = [(0, 0), (0.12, 0), (0.18, 0.08), (0.215, 0.25), (0.2, 0.42), (0.15, 0.52), (0.13, 0.56), (0.145, 0.58), (0.145, 0.6), (0.125, 0.6), (0.112, 0.56), (0.135, 0.52), (0.186, 0.42), (0.2, 0.25), (0.165, 0.085), (0.11, 0.02), (0, 0.02)]
+  parts = []; clay = scan_mat('fired clay jar', os.environ.get('CLAY', 'clay_plaster'), '1k', rough_min=0.75, sat=0.6, target=(0.42, 0.25, 0.16))   # unglazed terracotta: a real clay scan graded to fired red (flat 0.55 read as plaster)
+  pr = [(0, 0), (0.12, 0)] + cr_profile([(0.12, 0), (0.17, 0.05), (0.205, 0.15), (0.215, 0.27), (0.2, 0.40), (0.165, 0.49), (0.135, 0.545), (0.13, 0.56)], 6)[1:] + [(0.145, 0.575), (0.148, 0.59), (0.14, 0.6), (0.125, 0.6), (0.112, 0.56)] + cr_profile([(0.112, 0.56), (0.12, 0.53), (0.15, 0.49), (0.186, 0.40), (0.2, 0.27), (0.19, 0.15), (0.155, 0.06), (0.11, 0.02)], 4)[1:] + [(0, 0.02)]
   parts.append(mesh_obj(ID + '_jar', bm_lathe(pr, 64, lambda t, z, r: r * (1 + 0.008 * math.sin(3 * t + 11 * z))), clay)); finish_static(parts)
   n = content('water', 'drinking water', 'drink', ['open', 'pour', 'drink', 'scoop'], ROOT, (0, 0, 0), volume_l=40)
   mesh_obj(n.name + '_body', bm_lathe([(0, 0.021), (0.107, 0.021), (0.16, 0.085), (0.19, 0.25), (0.182, 0.4), (0, 0.4)], 64), mat_once('water', m_water), parent=n)

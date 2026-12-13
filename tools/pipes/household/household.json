@@ -1454,7 +1454,7 @@
    "recipe": "knapping_kit",
    "name": "flint knapping kit on a hide pad",
    "era": "I",
-   "photo_query": "flint knapping core and flakes | flintknapping hammerstone antler billet | flint flakes on leather | oil:Stone tool",
+   "photo_query": "flintknapping | knapping flint demonstration | flint knapper hammerstone | flint flakes debitage | oil:Stone tool",
    "not": [
     "a museum case",
     "a polished gemstone",
@@ -1462,8 +1462,11 @@
    ],
    "not_title": [
     "DPLA",
-    "museum",
-    "arrowhead jewelry"
+    "FindID",
+    "PAS ",
+    "arrowhead jewelry",
+    "core rejuvenation",
+    "museum"
    ],
    "density": 2500,
    "room": "hut",
@@ -1532,13 +1535,16 @@
    "recipe": "offering_stone",
    "name": "dressed stone altar with an offering hollow",
    "era": "II",
-   "photo_query": "stone altar | ancient stone altar | prehistoric altar stone | oil:Altar",
+   "photo_query": "stone altar | ancient stone altar outdoor | celtic stone altar | prehistoric altar stone | oil:Altar",
    "not": [
     "a church altar",
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "Dura-Europos",
+    "archival photograph",
+    "negative number"
    ],
    "density": 2500,
    "room": "hut",
