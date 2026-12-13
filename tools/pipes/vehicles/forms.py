@@ -1100,13 +1100,17 @@ def hatchback():
     return P[jm][1] + lift
   def tumble(x, z): return side_y(x, z, 0) / max(1e-6, hwid(x))
   sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
-  secs = []
-  for i in range(48):
-    u = i / 47; x = xb + 0.01 + (L_ - 0.02) * (1 - math.cos(math.pi * u)) / 2; P = half_prof(x)
-    secs.append([(x, y_, z_) for y_, z_ in P] + [(x, -y_, z_) for y_, z_ in reversed(P[1:-1])])
-  body = _loft(secs, paint, 'body')
-  md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True   # thinner than the tight edges' radii (a 3 cm skin folded inside the 3 cm roof edge: doors cut as solid slabs, 12 Dec)
-  bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
+  if F.get('body') == 'panelled':   # 13 Dec: shared panelled body (vehicles/carbody.py): feature lines, arch flares, shut gaps
+    exec(open(os.path.join(os.path.dirname(VEH), 'carbody.py')).read(), globals())
+    body, side_y, top_z, half_prof = carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R, wb)
+  else:
+    secs = []
+    for i in range(48):
+      u = i / 47; x = xb + 0.01 + (L_ - 0.02) * (1 - math.cos(math.pi * u)) / 2; P = half_prof(x)
+      secs.append([(x, y_, z_) for y_, z_ in P] + [(x, -y_, z_) for y_, z_ in reversed(P[1:-1])])
+    body = _loft(secs, paint, 'body')
+    md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True   # thinner than the tight edges' radii (a 3 cm skin folded inside the 3 cm roof edge: doors cut as solid slabs, 12 Dec)
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
   for xa in (xr, xf):   # wheel arches: room for the tyre on full bump and full lock (motion check, 60 fps)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + float(F.get('arch_gap', 0.09)), depth=W_ + 0.4, location=(xa, 0, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
   def sheet(pts_grid, mat):
