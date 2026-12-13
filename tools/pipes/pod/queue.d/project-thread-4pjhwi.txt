@@ -20,3 +20,6 @@ hw12: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12 hw_district_
 hw10d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10d hw_skytram_cabin hw_glass_bridge
 hw12b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12b hw_sky_plaza hw_sky_skiff
 hw12c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12c hw_district_island_lobed hw_district_island_tiered
+hw10e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10e hw_sky_dock hw_paper_glider
+hw12d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12d hw_district_island hw_sky_plaza
+hw11p: FURNISH=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11p e8_highward_tower

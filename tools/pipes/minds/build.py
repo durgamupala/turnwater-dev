@@ -32,7 +32,9 @@ def scan_path(scan, suffix):
 def graded(scan, target, contrast, tag):
   """The scan made grey, its detail scaled by contrast around its mean, then scaled to the target mean linear albedo."""
   from PIL import Image
-  out = os.path.join(TEXDIR, '%s_%s_d.png' % (tag, scan))
+  import hashlib   # the grade is in the name: a looks.json change must not reuse an old grade (13 Dec: it silently did)
+  h = hashlib.sha1(json.dumps([scan, [round(float(c), 4) for c in target], round(float(contrast), 3)]).encode()).hexdigest()[:8]
+  out = os.path.join(TEXDIR, '%s_%s_%s_d.png' % (tag, scan, h))
   if os.path.exists(out): return out
   im = np.asarray(Image.open(scan_path(scan, '_d.webp')).convert('RGB'), np.float32) / 255
   lin = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4)
@@ -44,6 +46,17 @@ def graded(scan, target, contrast, tag):
   return out
 
 
+
+def insul(m):
+  """The thread over a covered wire, as its own material named '<stuff>_insul': weathering names its per-part copy
+  '<material>_<part>_wx', and a part called 'wire_*' then reads as bare metal to qa/glb_audit (pod minds8a, 12 Dec)."""
+  n = m.name + '_insul'
+  return bpy.data.materials.get(n) or _named_copy(m, n)
+
+
+def _named_copy(m, n):
+  c = m.copy(); c.name = n; return c
+
 def material(stuff, finish=None):
   key = stuff + ('|' + finish if finish else '')
   if key in MATS: return MATS[key]
@@ -52,6 +65,11 @@ def material(stuff, finish=None):
   if finish == 'corroded':   # iron eaten by an electrolyte (a cell's anode): a crust of iron oxide-hydroxide, the ochre
     O = LOOKS['looks']['ochre']   # look (goethite's orange-brown); rust is not metal. NOT rusty_metal_02's raw colour: that scan is white paint
     L = dict(L, scan=O['scan'], albedo=O['albedo'], metal=0.0, rough=0.9, contrast=0.4, name=L.get('name', stuff) + ' corroded')
+  if finish == 'tarnished':   # cuprite (Cu2O) skin: reflectance falls most in the blue (darker, redder), the surface less smooth
+    tgt = L.get('albedo'); L = dict(L, rough=max(L.get('rough', 0.4), 0.5), contrast=max(L.get('contrast', 0.2), 0.35), name=L.get('name', stuff) + ' tarnished')
+    if tgt == 'f0':
+      import materials as MM
+      L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.62, 0.48, 0.42))]
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
     L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
@@ -267,12 +285,16 @@ moving = {mv['part']: mv for mv in D.get('moves', [])}
 anodes = {c['anode'] for n in D.get('nets', []) for c in n.get('cells', [])}   # a cell's anode dissolves: iron ones rust
 for p in D['parts']:
   fin = p.get('finish') or ('corroded' if p['id'] in anodes and p['material'] in ('iron', 'steel') else None)
+  # copper and its alloys in air grow a cuprite skin within weeks: dull reddish brown, not the pink-white of fresh metal
+  # (12 Dec close-up: a ground-station earth plate read near white under the sky). 'bright' keeps fresh metal.
+  if fin is None and p['material'] in ('copper', 'bronze', 'brass'): fin = 'tarnished'
+  if fin == 'bright': fin = None
   P = S.Part(p); parts[p['id']] = P; m = material(p['material'], fin); dd = P.d
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
-    m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+    m = insul(material(cov['material'])); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
   elif cov and P.kind == 'coil':     # a winding of covered magnet wire: the thread shows (P.d carries cover_t for its size)
-    m = material(cov['material'])
+    m = insul(material(cov['material']))
   if p.get('role') == 'coating' and P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.0012:
     # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
     # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.

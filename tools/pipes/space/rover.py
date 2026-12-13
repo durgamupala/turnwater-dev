@@ -27,18 +27,18 @@ def spec(D):
   def Pt(**k): parts.append(k); return k['id']
   def J(**k): joints.append(k)
   zf = zax + 0.12                                                     # chassis frame height
-  Pt(id='chassis', name='chassis floor', shape='plank', material='alloy', c=[0, 0, zf], size=[wb + 0.5, track - 2 * (bw + 0.12), 0.08])
+  Pt(id='chassis', name='chassis floor (aluminium honeycomb)', shape='plank', material='honeycomb', c=[0, 0, zf], size=[wb + 0.5, track - 2 * (bw + 0.12), 0.08])
   for i, (x, y) in enumerate(((wb / 2, 1), (wb / 2, -1), (-wb / 2, 1), (-wb / 2, -1))):
     yo = y * (track / 2); ys = y * (track / 2 - bw / 2 - 0.06)
     # stub axle housing (hub motor) welded to the chassis edge, the wheel turns on it
-    hub = Pt(id='hub%d' % (i + 1), name='hub motor %d' % (i + 1), shape='rod', material='steel', p0=[x, ys - y * 0.25, zax], p1=[x, yo, zax], r=0.09)
+    hub = Pt(id='hub%d' % (i + 1), name='hub motor %d' % (i + 1), shape='rod', material='hub', p0=[x, ys - y * 0.25, zax], p1=[x, yo, zax], r=0.09)
     arm = Pt(id='arm%d' % (i + 1), name='suspension arm %d' % (i + 1), shape='rod', material='alloy', p0=[x, ys - y * 0.25, zax + 0.02], p1=[x, ys - y * 0.25, zf], r=0.04)
     J(id='arm%d_weld' % (i + 1), a=arm, b='chassis', kind='weld', at=[x, ys - y * 0.25, zf - 0.04], axis=[0, 0, 1], d=0.03, material='steel')
     J(id='hub%d_weld' % (i + 1), a=hub, b=arm, kind='weld', at=[x, ys - y * 0.25, zax + 0.06], axis=[0, 0, 1], d=0.03, material='steel')
     # wheel: a woven-wire tyre with chevron treads (lathe ring) on a rim; it turns on the hub
     wid = Pt(id='wheel%d' % (i + 1), name='mesh wheel %d' % (i + 1), shape='lathe', material='wire_mesh', p0=[x, yo - y * bw / 2, zax], axis=[0, y, 0], sides=40,
-             profile=[[0.092, 0.0], [Dw / 2 - 0.03, 0.0], [Dw / 2, 0.04], [Dw / 2, bw - 0.04], [Dw / 2 - 0.03, bw], [0.092, bw]], wall=0.012)
-    J(id='wheel%d_axle' % (i + 1), a=hub, b=wid, kind='axle', at=[x, yo - y * 0.06, zax], axis=[0, 1, 0], d=0.18, material='steel', moves={'range_deg': [0, 360]})
+             profile=[[0.022, 0.0], [Dw / 2 - 0.03, 0.0], [Dw / 2, 0.04], [Dw / 2, bw - 0.04], [Dw / 2 - 0.03, bw], [0.022, bw]], wall=0.012)
+    J(id='wheel%d_axle' % (i + 1), a=hub, b=wid, kind='axle', at=[x, yo - y * 0.06, zax], axis=[0, 1, 0], d=0.045, material='steel', moves={'range_deg': [0, 360]})
     # fender over each wheel (curved plate approximated by a thin plank arc segment) on a strut
     fz = zax + Dw / 2 + 0.07
     fd = Pt(id='fender%d' % (i + 1), name='dust fender %d' % (i + 1), shape='plate', material='fender_blue', c=[x, yo, fz], size=[Dw * 0.8, bw + 0.08, 0.02])
@@ -62,17 +62,20 @@ def spec(D):
   Pt(id='stick', name='drive stick', shape='rod', material='steel', p0=[0.42, 0, zf + 0.56], p1=[0.42, 0, zf + 0.72], r=0.015)
   J(id='stick_pivot', a='console', b='stick', kind='hinge', at=[0.42, 0, zf + 0.56], axis=[0, 1, 0], d=0.012, material='steel', moves={'range_deg': [-20, 20]})
   bl = max(0.4, Wh / 150.0 / (0.5 * 0.25))                            # ~150 Wh per litre packs
-  Pt(id='battery', name='battery pack %.0f Wh' % Wh, shape='plank', material='foil_gold', c=[wb / 2 - 0.1, 0, zf + 0.04 + 0.13], size=[min(bl, 0.6), 0.6, 0.25])
+  Pt(id='battery', name='battery pack %.0f Wh' % Wh, shape='plank', material='battery', c=[wb / 2 - 0.1, 0, zf + 0.04 + 0.13], size=[min(bl, 0.6), 0.6, 0.25])
   J(id='battery_bolt', a='battery', b='chassis', kind='bolt', at=[wb / 2 - 0.1, 0.2, zf + 0.06], axis=[0, 0, 1], d=0.01)
   Pt(id='mast', name='antenna mast', shape='rod', material='alloy', p0=[wb / 2 + 0.05, 0.2, zf + 0.29], p1=[wb / 2 + 0.05, 0.2, zf + 1.3], r=0.02)
   J(id='mast_weld', a='mast', b='battery', kind='weld', at=[wb / 2 + 0.05, 0.2, zf + 0.29], axis=[0, 0, 1], d=0.02, material='steel')
   Pt(id='dish', name='radio dish', shape='lathe', material='hull_white', p0=[wb / 2 + 0.05, 0.2, zf + 1.3], axis=[0, 0, 1], profile=[[0.002, 0.0], [0.2, 0.04], [0.4, 0.14]], wall=0.008)
   J(id='dish_weld', a='dish', b='mast', kind='weld', at=[wb / 2 + 0.07, 0.2, zf + 1.31], axis=[0, 0, 1], d=0.02, material='steel')
-  mats = {'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+  # mean densities, not solid metal (p52 space8 lesson: solid blocks weighed 13x the design): honeycomb floor, a hub
+  # motor is a hollow aluminium can round its windings
+  mats = {'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'honeycomb': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 250],
+          'hub': ['metal_plate', [0.42, 0.41, 0.39], 0.3, 1.0, 1300], 'battery': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 1000],   # foil-wrapped pack: cells + case + air gaps 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
           'wire_mesh': ['metal_plate', [0.45, 0.44, 0.42], 0.6, 1.0, 900], 'fender_blue': ['metal_plate', [0.12, 0.2, 0.35], 0.3, 0.0, 1600],
           'seat_fabric': ['brown_leather', [0.35, 0.34, 0.30], 0.5, 0.0, 300], 'strap': ['brown_leather', [0.2, 0.18, 0.14], 0.4, 0.0, 600],
-          'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000], 'foil_gold': ['metal_plate', [0.62, 0.45, 0.16], 0.25, 1.0, 1800],
-          'hull_white': ['metal_plate', [0.70, 0.70, 0.68], 0.35, 0.0, 1600]}
+          'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000], 'foil_gold': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 1800],
+          'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 1600]}
   theory = {'principle': 'On the moon everything weighs a sixth or less, so a light open frame carries two suited people; the danger is soft dust, so the wheels are wide woven tyres that spread the load, and speed stays low because a small bump throws a car far in weak gravity.',
             'how': 'Four hub motors fed by a %.0f Wh battery; ground pressure %.1f kPa on dust that bears about %.0f kPa.' % (Wh, W / 4 / (0.25 * Dw * bw) / 1000, p_ok / 1000),
             'numbers': {'moon': D['moon'], 'gravity_m_s2': round(g, 3), 'loaded_kg': m, 'weight_N': round(W), 'wheel_d_m': Dw, 'wheel_width_m': round(bw, 3),

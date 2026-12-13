@@ -221,18 +221,7 @@
      ],
      0.5,
      1.0,
-     2700
-    ],
-    "solar_cells": [
-     "metal_plate",
-     [
-      0.08,
-      0.1,
-      0.18
-     ],
-     0.5,
-     0.0,
-     2300
+     140
     ],
     "radiator_white": [
      "metal_plate",

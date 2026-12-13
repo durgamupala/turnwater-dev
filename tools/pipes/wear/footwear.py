@@ -392,7 +392,7 @@ def trims(g, R):
           ring = []; t1 = nrm.cross(Vector((0, 0, 1)) if abs(nrm.z) < 0.9 else Vector((1, 0, 0))).normalized(); t2 = nrm.cross(t1)
           for k in range(13):
             a = 2 * math.pi * k / 12; ring.append(loc + nrm * 0.0008 + (t1 * math.cos(a) + t2 * math.sin(a)) * La.get('eyelet_r', 0.0028))
-          outs.append(_tube('eyelet_%s_%d_%d' % (side, i, len(outs)), ring, 0.0007, La.get('eyelet_col', (0.05, 0.05, 0.05)), 0.4))
+          outs.append(_tube('eyeletmetal_%s_%d_%d' % (side, i, len(outs)), ring, 0.0007, La.get('eyelet_col', (0.45, 0.42, 0.38)), 0.4))   # metal grommets: 'eye' alone reads as a dielectric to the shared material words (glb_audit 'dulled')
       pts = []   # criss-cross lace: over the throat from pair to pair, arched a little off the surface
       for i in range(n - 1):
         for (a_, b_) in ((ey[i][0], ey[i + 1][1]), (ey[i][1], ey[i + 1][0])):
@@ -434,7 +434,7 @@ def trims(g, R):
       if len(hits) > 24:
         P = [h[1] + h[2] * (th_ / 2 + 0.0008) for h in hits]; N = [h[2] for h in hits]
         P = [P[i - 1] * 0.25 + P[i] * 0.5 + P[(i + 1) % len(P)] * 0.25 for i in range(len(P))]
-        outs.append(_band('strap_%s' % side, P, N, wd, th_, St.get('col', (0.08, 0.05, 0.03)), 0.75, closed=True))
+        outs.append(_band('strap_%s' % side, P, N, wd, th_, St.get('col', (0.2, 0.13, 0.08)), 0.75, closed=True))
         bth = math.radians(St.get('buckle_deg', 65))   # angle from the front toward the outer side (+v)
         bi = min(range(len(hits)), key=lambda i: abs(math.atan2(math.sin(hits[i][0] - bth), math.cos(hits[i][0] - bth))))
         q = P[bi]; nn = N[bi]; t = (P[(bi + 1) % len(P)] - P[bi - 1]).normalized(); up = nn.cross(t).normalized()
@@ -445,9 +445,9 @@ def trims(g, R):
         outs.append(_tube('buckle_%s_frame' % side, fr_, br, St.get('buckle_col', (0.42, 0.33, 0.18)), 0.35))
         outs.append(_tube('buckle_%s_prong' % side, [qb - t * bw * 0.45 + nn * br * 0.4, qb + t * bw * 0.2 + nn * br * 0.8], br * 0.6, St.get('buckle_col', (0.42, 0.33, 0.18)), 0.35))
         tail = [qb + nn * (br * 0.5) + t * bw * (0.4 + 0.5 * k / 5) - nn * 0.0015 * (k / 5) for k in range(6)]
-        outs.append(_band('strap_%s_tail' % side, tail, [nn] * len(tail), wd * 0.92, th_, St.get('col', (0.08, 0.05, 0.03)), 0.75))
+        outs.append(_band('strap_%s_tail' % side, tail, [nn] * len(tail), wd * 0.92, th_, St.get('col', (0.2, 0.13, 0.08)), 0.75))
         kp = q + t * (bw * 1.25)   # keeper: a narrow loop across the strap
-        outs.append(_band('strap_%s_keeper' % side, [kp - up * wd * 0.62 + nn * th_ * 0.9, kp + up * wd * 0.62 + nn * th_ * 0.9], [nn, nn], 0.005, 0.0016, St.get('col', (0.08, 0.05, 0.03)), 0.75))
+        outs.append(_band('strap_%s_keeper' % side, [kp - up * wd * 0.62 + nn * th_ * 0.9, kp + up * wd * 0.62 + nn * th_ * 0.9], [nn, nn], 0.005, 0.0016, St.get('col', (0.2, 0.13, 0.08)), 0.75))
     if S.get('pull_loop'):   # leather pull loop stitched to the back of the shaft
       Pl = S['pull_loop']; degs = [c[0] for c in S['collar']]; dz = [c[1] for c in S['collar']]
       top = A + float(np.interp(180, degs, dz))
@@ -462,7 +462,7 @@ def trims(g, R):
         top_p = inner[-1] + upv * rise
         arc = [top_p + nrm_ * rr * (1 - math.cos(math.pi * k / 8)) + upv * rr * math.sin(math.pi * k / 8) for k in range(9)]
         path = inner + [inner[-1].lerp(top_p, k / 3) for k in (1, 2)] + arc + [top_p + nrm_ * 2 * rr - upv * (rise * k / 3) for k in (1, 2, 3)]
-        outs.append(_band('strap_%s_pull' % side, path, [nrm_] * len(path), Pl.get('width', 0.011), 0.002, Pl.get('col', S.get('strap', {}).get('col', (0.08, 0.05, 0.03))), 0.75))
+        outs.append(_band('strap_%s_pull' % side, path, [nrm_] * len(path), Pl.get('width', 0.011), 0.002, Pl.get('col', S.get('strap', {}).get('col', (0.2, 0.13, 0.08))), 0.75))
     if S.get('collar_roll') and fr.get('collar_pts'):   # padded collar: a soft roll laid on the collar edge
       Cr = S['collar_roll']; rr = Cr.get('r', 0.004); pts = []
       cp = fr['collar_pts'][::max(1, len(fr['collar_pts']) // 90)]

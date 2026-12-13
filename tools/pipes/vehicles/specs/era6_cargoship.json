@@ -17,8 +17,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "general cargo ship coaster",
-  "control_query": "cargo ship",
+  "query": "general cargo ship coaster | oil:Cargo ship | oi:Boat",
+  "control_query": "cargo ship | oi:Boat",
   "control_scan": "wooden_ladder",
   "backplate": "derelict_highway_midday",
   "side_on": 25

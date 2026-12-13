@@ -12,8 +12,8 @@
   "a kayak"
  ],
  "photo": {
-  "query": "dugout canoe",
-  "control_query": "wooden ladder",
+  "query": "dugout canoe | oi:Canoe",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder"
  },
  "fit": {

@@ -7,11 +7,11 @@ $PY $P/star_gates.py $R --json $R/stars_gates.json
 $PY - $R > $R/photo_items.json <<'PY'
 import json, sys; R = sys.argv[1]
 print(json.dumps([
-  {'id': 'sky_core', 'query': 'Milky Way galactic center long exposure | Milky Way core astrophotography', 'n': 30, 'renders': [R + '/stars_core.png'],
+  {'id': 'sky_core', 'query': 'Milky Way galactic center long exposure | Milky Way core astrophotography | nasa:Milky Way center', 'n': 30, 'renders': [R + '/stars_core.png'],
    'not': ['a landscape with trees or mountains at night', 'a city at night']},
-  {'id': 'sky_band', 'query': 'Milky Way astrophotography wide field | Milky Way band night sky', 'n': 30, 'renders': [R + '/stars_band.png', R + '/stars_anticentre.png'],
+  {'id': 'sky_band', 'query': 'Milky Way astrophotography wide field | Milky Way band night sky | nasa:Milky Way', 'n': 30, 'renders': [R + '/stars_band.png', R + '/stars_anticentre.png'],
    'not': ['a landscape with trees or mountains at night', 'a city at night']},
-  {'id': 'sky_field', 'query': 'star field long exposure | starry sky constellation photograph', 'n': 30, 'renders': [R + '/stars_field.png'],
+  {'id': 'sky_field', 'query': 'star field long exposure | starry sky constellation photograph | nasa:star field', 'n': 30, 'renders': [R + '/stars_field.png'],
    'not': ['a landscape with trees or mountains at night', 'star trails']}]))
 PY
 $PY $Q/photo_ref.py $R/photo_items.json $R/photo || true

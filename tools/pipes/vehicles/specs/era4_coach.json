@@ -16,8 +16,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "horse drawn carriage coach",
-  "control_query": "carriage",
+  "query": "horse drawn carriage coach | oil:Carriage",
+  "control_query": "carriage | oi:Cart",
   "control_scan": "wooden_ladder",
   "backplate": "cobblestone_parish_road",
   "side_on": 25,
@@ -120,5 +120,5 @@
    }
   }
  },
- "weather": "paint grime=0.4 edge=0.2"
+ "weather": "paint grime=0.3 edge=0.15"
 }

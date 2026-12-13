@@ -59,10 +59,18 @@ def _drot(m, ang):
 def _dslide(m): return _dn.array(m['slide'], dtype=float) if m.get('slide') else None
 
 
+PLUG_K = 0.25   # a plug door (airliner): the first quarter of its travel pushes it straight out of its opening (plug), then it swings
+
+
 def _dpose(m, s):
-  """the panel's pose at s of its travel from the built pose: s = 1 is a full swing (open_deg) or a full slide"""
+  """the panel's pose at s of its travel from the built pose: s = 1 is a full swing (open_deg) or a full slide; a plug
+  door (mover plug=(dx, dy, dz)) first moves out by plug, then swings about its hinge carried out with it"""
   sl = _dslide(m)
   if sl is not None: return _DX.Translation(_DV(tuple(sl * s)))
+  if m.get('plug'):
+    pl_ = _dn.array(m['plug'], dtype=float)
+    if s <= PLUG_K: return _DX.Translation(_DV(tuple(pl_ * (s / PLUG_K))))
+    return _DX.Translation(_DV(tuple(pl_))) @ _drot(m, _dm.radians(m['open_deg']) * (s - PLUG_K) / (1 - PLUG_K))
   return _drot(m, _dm.radians(m['open_deg']) * s)
 
 
@@ -142,7 +150,7 @@ def _drun():
     sl = _dslide(m)
     if sl is not None: return float(_dn.linalg.norm(sl))
     r = float(_from_axis(m, DV[m['name']][0]).max()) if len(DV[m['name']][0]) else 0.0
-    return abs(_dm.radians(m['open_deg'])) * r
+    return abs(_dm.radians(m['open_deg'])) * r + (float(_dn.linalg.norm(m['plug'])) if m.get('plug') else 0.0)
 
   def cycle(m):
     """(frame, share of the travel from the built pose) for one cycle at 60 fps, with in-between samples wherever a
@@ -159,6 +167,7 @@ def _drun():
     """static parts whose box can meet the panel anywhere in its swing (a sphere about the hinge)"""
     X = DV[m['name']][0]; p_ = _dn.array(m['pivot']); R_ = float(_dn.linalg.norm(X - p_, axis=1).max()) + pad
     if _dslide(m) is not None: R_ += float(_dn.linalg.norm(_dslide(m)))   # a slider reaches its whole track
+    if m.get('plug'): R_ += float(_dn.linalg.norm(m['plug']))   # a plug door is carried out of its opening first
     return [n for n, (lo, hi) in SB.items() if _dn.linalg.norm(_dn.clip(p_, lo, hi) - p_) <= R_]
 
   def hits(m, t_, Vm, Pm, o_, Vo, Po, M_):
@@ -241,7 +250,7 @@ def _drun():
     # default for vehicles, spec fit.slide_stops false to leave it off, Highward sliders opt in with slide_stops true)
     _sls = sl is not None and (F.get('slide_stops', F.get('forms') != 'highward') if 'F' in globals() else False) and m.get('rest', 'shut') != 'open' and nm not in FREE_SWING
     if (sl is None and m.get('rest', 'shut') != 'open' and nm not in FREE_SWING and abs(m['open_deg']) > 1e-6) or _sls:
-      R_ = max(info[nm]['reach_m'], 0.05); per = (0.001 / float(_dn.linalg.norm(sl))) if sl is not None else 0.001 / R_ / abs(_dm.radians(m['open_deg'])); stop = None
+      R_ = max(info[nm]['reach_m'], 0.05); per = (0.001 / float(_dn.linalg.norm(sl))) if sl is not None else (0.001 * PLUG_K / float(_dn.linalg.norm(m['plug']))) if m.get('plug') else 0.001 / R_ / abs(_dm.radians(m['open_deg'])); stop = None   # a plug door is pushed on inward: it seats against its stops
       for k in range(1, int(round(STOP_M * 1000)) + 1):
         Mk = _dpose(m, -k * per); Vk = _dapply(Mk, V0); tk = _dtree(Vk, P0)
         if any(hits(m, tk, Vk, P0, ST[n], *SV[n], Mk) for n in near(m, 0)): stop = k; break
