@@ -303,7 +303,7 @@ def relevance(P, s, titles):
             'hall', 'street', 'city', 'bridge', 'apartment', 'office', 'temple', 'block', 'cottage', 'hut', 'tent', 'ship', 'boat', 'aircraft', 'plane',
             'locomotive', 'train', 'crane', 'dock', 'harbour', 'harbor', 'sea', 'river', 'shore', 'beach', 'sky', 'moon', 'planet', 'star', 'galaxy', 'forest'))
   neg = ['a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a 3D render or computer graphics image',
-         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people'] + ([] if big else ['people holding or using ' + subj]))
+         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people'] + ([] if big else ['a close-up of a person or of hands']))   # 13 Dec household hh8c/hh9c: 'people holding or using <subject>' names the subject, so CLIP gave it plain photos of the subject (log stool 0 refs left, trestle table, tally sticks)
   T = temb(pos + neg + list(s.get('not', [])))
   sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   ps = pr[:, :len(pos)].sum(1); bl = pr[:, len(pos) + 1]
