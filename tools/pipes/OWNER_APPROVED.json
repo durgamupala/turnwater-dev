@@ -171,6 +171,14 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_fridge_fridge_room.jpg",
    "review_image": "/mnt/project-files/turnwater/review/fridge.jpg",
    "decided": "2026-12-13T02:45Z"
+  },
+  "dining_table": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_dining_table_dining_table_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/dining_table.jpg",
+   "decided": "2026-12-13T02:45Z"
   }
  }
 }
