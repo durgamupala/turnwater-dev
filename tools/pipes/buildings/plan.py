@@ -26,7 +26,7 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
   'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (1.9, 0.79, 0.97, 'wall'), 'printing_press': (1.73, 1.79, 1.75, 'wall'), 'ink_brayer': (0.45, 0.37, 0.1, 'on:workbench'), 'patient_monitor': (0.6, 0.6, 1.35, 'near:hospital_bed|wall'), 'departures_board': (2.52, 0.06, 0.92, 'hang:shop_counter,beam_seating'), 'desktop_computer': (0.6, 0.5, 0.5, 'on:shop_counter|on:desk'), 'launch_console': (1.8, 0.9, 1.1, 'wall'), 'workbench_hewn': (1.82, 0.52, 0.88, 'wall'), 'hospital_bed': (0.95, 2.24, 0.95, 'wall_head'), 'beam_seating': (1.85, 0.53, 0.85, 'wall'),
   'forge': (1.86, 2.59, 1.29, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'), 'cradle': (0.682, 0.952, 0.57, 'near:straw_bed|wall'), 'bread_oven': (1.13, 1.285, 1.08, 'wall'), 'offering_stone': (1.01, 0.61, 0.82, 'wall'), 'grain_bin': (1.06, 0.85, 1.06, 'wall'), 'potters_wheel': (1.34, 0.76, 0.75, 'wall'),
   'log_stool': (0.4, 0.4, 0.45, 'near:hearth|front:workbench|front:workbench_hewn|front:loom|around:trestle_table'), 'trestle_table': (1.8, 0.8, 0.75, 'centre|wall'), 'bench': (1.6, 0.35, 0.45, 'wall'),
-  'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'), 'potted_plant': (0.46, 0.41, 0.98, 'near:sofa|wall'), 'potted_plant_small': (0.35, 0.33, 0.33, 'on:shelves|on:desk'), 'vase_flowers': (0.27, 0.27, 0.58, 'on:dining_table|on:shelves'), 'book_stack': (0.24, 0.18, 0.11, 'on:coffee_table|on:desk'), 'fruit_bowl': (0.28, 0.28, 0.1, 'on:dining_table|on:counter'), 'wall_clock': (0.32, 0.04, 0.32, 'hang:dining_table,counter,stove'),  'oil_lamp': (0.15, 0.1, 0.07, 'on:offering_stone'),
+  'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'), 'clay_store_pot': (0.32, 0.32, 0.47, 'near:hearth|near:range_hearth|wall'), 'woven_basket': (0.43, 0.32, 0.41, 'on:trestle_table|on:bench|wall'), 'herb_bunch': (0.15, 0.07, 0.34, 'hang:hearth,range_hearth,fireplace,trestle_table'), 'clay_jug': (0.17, 0.14, 0.22, 'on:trestle_table|on:low_table'), 'dish_rack': (0.47, 0.32, 0.3, 'on:counter'), 'storage_jars': (0.29, 0.1, 0.2, 'on:counter|on:shelves'), 'chopping_board': (0.42, 0.26, 0.04, 'on:counter'), 'tea_towel': (0.22, 0.06, 0.42, 'hang:sink_unit,counter'), 'magazine_pile': (0.25, 0.31, 0.02, 'on:coffee_table'), 'table_runner': (1.4, 0.35, 0.004, 'on:dining_table'), 'potted_plant': (0.46, 0.41, 0.98, 'near:sofa|wall'), 'potted_plant_small': (0.35, 0.33, 0.33, 'on:shelves|on:desk'), 'vase_flowers': (0.27, 0.27, 0.58, 'on:dining_table|on:shelves'), 'book_stack': (0.24, 0.18, 0.11, 'on:coffee_table|on:desk'), 'fruit_bowl': (0.28, 0.28, 0.1, 'on:dining_table|on:counter'), 'wall_clock': (0.32, 0.04, 0.32, 'hang:dining_table,counter,stove'),  'oil_lamp': (0.15, 0.1, 0.07, 'on:offering_stone'),
   'cupboard': (1.04, 0.52, 1.92, 'wall'), 'filing_cabinet': (0.47, 0.67, 1.32, 'wall'), 'meeting_table': (2.4, 1.1, 0.75, 'centre'),
   'armchair': (0.92, 0.95, 0.87, 'wall'), 'floor_lamp': (0.55, 0.44, 1.58, 'wall'),
   'tv_unit': (1.6, 0.46, 1.7, 'wall'), 'coffee_table': (1.1, 0.6, 0.55, 'front:sofa|front:bench|centre'), 'low_table': (1.0, 0.5, 0.43, 'near:hearth|centre'),
@@ -44,7 +44,7 @@ USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth':
        'washing_machine': ['open', 'switch', 'wash'], 'desk': ['place', 'work'], 'office_chair': ['sit'], 'shelves': ['place', 'store'],
        'shop_counter': ['trade', 'place'], 'workbench': ['work', 'place', 'clamp'], 'workbench_hewn': ['work', 'place'], 'hospital_bed': ['lie', 'sit', 'sleep', 'raise'], 'beam_seating': ['sit'], 'printing_press': ['print', 'pull', 'ink'], 'ink_brayer': ['ink', 'hold'], 'patient_monitor': ['switch', 'look'], 'departures_board': ['look'], 'desktop_computer': ['switch', 'type', 'look'], 'launch_console': ['switch', 'look', 'work'], 'forge': ['heat', 'work'], 'anvil': ['work'], 'plank_chest': ['open', 'store', 'sit'], 'cradle': ['rock', 'lie'], 'bread_oven': ['bake', 'open'], 'offering_stone': ['place', 'pray'], 'grain_bin': ['open', 'store', 'scoop'], 'potters_wheel': ['throw', 'sit'],
        'log_stool': ['sit'], 'trestle_table': ['place', 'eat'], 'bench': ['sit'], 'straw_bed': ['lie', 'sleep'], 'loom': ['weave'],
-       'water_jar': ['pour', 'hold'], 'potted_plant': ['water', 'look'], 'potted_plant_small': ['water', 'carry'], 'vase_flowers': ['carry', 'look'], 'book_stack': ['read', 'carry'], 'fruit_bowl': ['eat', 'carry'], 'wall_clock': ['look'], 'oil_lamp': ['light', 'carry'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet'], 'armchair': ['sit'], 'floor_lamp': ['switch', 'light'], 'tv_unit': ['place', 'open', 'store'],
+       'water_jar': ['pour', 'hold'], 'potted_plant': ['water', 'look'], 'potted_plant_small': ['water', 'carry'], 'vase_flowers': ['carry', 'look'], 'book_stack': ['read', 'carry'], 'fruit_bowl': ['eat', 'carry'], 'wall_clock': ['look'], 'dish_rack': ['dry', 'place'], 'storage_jars': ['open', 'pour'], 'chopping_board': ['cut', 'carry'], 'tea_towel': ['dry', 'hang'], 'magazine_pile': ['read', 'carry'], 'table_runner': ['look'], 'clay_store_pot': ['open', 'scoop', 'store'], 'woven_basket': ['carry', 'take'], 'herb_bunch': ['take', 'hang'], 'clay_jug': ['pour', 'drink', 'carry'], 'oil_lamp': ['light', 'carry'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet'], 'armchair': ['sit'], 'floor_lamp': ['switch', 'light'], 'tv_unit': ['place', 'open', 'store'],
        'coffee_table': ['place'], 'low_table': ['place', 'eat'], 'rug': ['walk', 'sit'], 'hide_rug': ['walk', 'sit', 'lie'], 'wall_picture': ['look'], 'wall_mirror': ['look']}
 HABITABLE = {'temple_hall', 'check_in_hall', 'departure_lounge', 'control_room', 'press_room', 'ward', 'waiting_hall', 'ticket_office', 'works_floor', 'lamp_watch', 'keep_hall', 'classroom', 'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room', 'potter_room', 'weave_room', 'trade_room', 'meeting_hall', 'bake_room', 'guard', 'watch'}
 
@@ -343,13 +343,23 @@ class Plan:
       return True
     def mk(box, face, **kw): return dict(room=rid, kind=kind, box=[round(v, 3) for v in box] + [h], face=face, uses=USE.get(kind, []), **kw)
     if mode.startswith('on:'):
-      used_ = [tuple(q['box'][:4]) for q in placed if q['kind'] == kind and q.get('on') == mode[3:]]
-      def _on(p_, bx_): return bx_[0] < (p_['box'][0] + p_['box'][2]) / 2 < bx_[2] and bx_[1] < (p_['box'][1] + p_['box'][3]) / 2 < bx_[3]
-      host = next((p for p in placed if p['kind'] == mode[3:] and not any(_on(p, u_) for u_ in used_)), None)   # one per host: three check-in computers stacked on one counter (12 Dec)
-      if not host: return None
-      b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-      ww, dd = (d, w) if host['face'] in ('+x', '-x') else (w, d)   # turn with the host (a TV on a unit along a y wall)
-      return mk((cx - ww / 2, cy - dd / 2, cx + ww / 2, cy + dd / 2), host['face'], z=TOP.get(host['kind'], b[4]), on=host['kind'])
+      def _on(p_, q_): bb_ = p_['box']; cx_, cy_ = (q_['box'][0] + q_['box'][2]) / 2, (q_['box'][1] + q_['box'][3]) / 2; return bb_[0] < cx_ < bb_[2] and bb_[1] < cy_ < bb_[3]   # q sits on host p
+      # 13 Dec decor: several things share a top (coffee machine + dish rack + jars on one counter): slide along the
+      # host's long side to the nearest free spot on its top; still one of each kind per host (stacked computers)
+      for host in [p for p in placed if p['kind'] == mode[3:] and not any(q['kind'] == kind and q.get('on') == mode[3:] and _on(p, q) for q in placed)]:
+        b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        ww, dd = (d, w) if host['face'] in ('+x', '-x') else (w, d)   # turn with the host (a TV on a unit along a y wall)
+        others = [] if kind == 'table_runner' else [q['box'] for q in placed if q.get('on') == host['kind'] and _on(host, q) and q['kind'] != 'table_runner']   # things stand ON a runner
+        alx = (b[2] - b[0]) >= (b[3] - b[1])
+        for k in sorted(range(-40, 41), key=abs):
+          ox, oy = (k * 0.05, 0.0) if alx else (0.0, k * 0.05)
+          bx = (cx + ox - ww / 2, cy + oy - dd / 2, cx + ox + ww / 2, cy + oy + dd / 2)
+          if bx[0] < b[0] - 1e-3 or bx[1] < b[1] - 1e-3 or bx[2] > b[2] + 1e-3 or bx[3] > b[3] + 1e-3:
+            if k == 0 and not others: pass   # an item wider than its host's top (a TV on a unit) still sits centred, as before
+            else: continue
+          if any(s._ov(bx, o_, 0.02) for o_ in others): continue
+          return mk(bx, host['face'], z=TOP.get(host['kind'], b[4]), on=host['kind'])
+      return None
     if mode.startswith('under:'):   # centred under the host, long sides together; clear of door swings, inside the room
       host = next((p for p in placed if p['kind'] == mode[6:]), None)
       if not host: return None

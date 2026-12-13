@@ -850,7 +850,11 @@
     "water_jar",
     "plank_chest",
     "hide_rug?",
-    "bread_oven?"
+    "bread_oven?",
+    "clay_store_pot?",
+    "woven_basket?",
+    "herb_bunch?",
+    "clay_jug?"
    ],
    "sleep": [
     "straw_bed",
@@ -909,7 +913,9 @@
     "bench",
     "plank_chest",
     "water_jar*2",
-    "shelves?"
+    "shelves?",
+    "woven_basket?",
+    "clay_store_pot?"
    ],
    "warehouse": [
     "grain_bin*2",
@@ -931,7 +937,8 @@
     "trestle_table",
     "grain_bin",
     "water_jar*2",
-    "shelves?"
+    "shelves?",
+    "woven_basket?"
    ],
    "guard": [
     "hearth",
@@ -965,14 +972,19 @@
     "trestle_table",
     "bench",
     "water_jar",
-    "cupboard"
+    "cupboard",
+    "clay_store_pot?",
+    "herb_bunch?",
+    "clay_jug?",
+    "woven_basket?"
    ],
    "living": [
     "fireplace",
     "bench",
     "plank_chest",
     "low_table",
-    "hide_rug"
+    "hide_rug",
+    "clay_jug?"
    ],
    "bed": [
     "straw_bed",
@@ -1018,8 +1030,11 @@
     "dining_table",
     "dining_chair*4",
     "cupboard",
+    "table_runner?",
     "fruit_bowl?",
-    "wall_clock?"
+    "wall_clock?",
+    "tea_towel?",
+    "herb_bunch?"
    ],
    "living": [
     "fireplace",
@@ -1034,7 +1049,8 @@
     "wall_picture",
     "book_stack?",
     "potted_plant?",
-    "vase_flowers?"
+    "vase_flowers?",
+    "magazine_pile?"
    ],
    "bed": [
     "bed_double",
@@ -1090,8 +1106,13 @@
     "dining_table",
     "dining_chair*4",
     "wall_picture",
+    "table_runner?",
     "fruit_bowl?",
-    "wall_clock?"
+    "wall_clock?",
+    "dish_rack?",
+    "storage_jars?",
+    "chopping_board?",
+    "tea_towel?"
    ],
    "living": [
     "sofa",
@@ -1107,7 +1128,8 @@
     "wall_picture",
     "book_stack?",
     "potted_plant?",
-    "vase_flowers?"
+    "vase_flowers?",
+    "magazine_pile?"
    ],
    "bed": [
     "bed_double",
@@ -1185,10 +1207,14 @@
     "coffee_table?",
     "rug?",
     "wall_picture",
+    "table_runner?",
     "vase_flowers?",
     "book_stack?",
     "potted_plant?",
-    "wall_clock?"
+    "wall_clock?",
+    "dish_rack?",
+    "storage_jars?",
+    "magazine_pile?"
    ],
    "bed": [
     "bed_double/bed_single",
