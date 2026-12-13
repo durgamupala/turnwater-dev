@@ -1743,6 +1743,7 @@ def packsaddle():
   lid hinged on its outer edge on leather straps (it opens away from the animal), a girth with a wooden cinch ring and a
   coiled lead rope. Loaded evenly, one pannier each side"""
   wood = F.get('wood', 'oak'); zr = F.get('rack_z', 0.62); rr = 0.06; xl = L_ / 2 - 0.04
+  if F.get('timber'): wood = _mat('saddle_timber', None, 'rough_wood', 2.2, target=tuple(F['timber']), contrast=0.45, rough=0.75)   # weathered grey-brown, not the orange oak tint (pod p56: luma 0.06 vs real 0.17)
   pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.2, 0.17, 0.125), contrast=0.5, rough=0.8)
   strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.12, 0.075, 0.042), contrast=0.6, rough=0.55)
   # the rack: rail on two A-legs, lashed

@@ -28,7 +28,8 @@
    1.22,
    0.9
   ],
-  "wood": "pine",
+  "wood": "oak",
+  "timber": [0.3, 0.25, 0.2],
   "rack_z": 0.62,
   "bar_angle_deg": 55.0,
   "density": 650,
@@ -74,5 +75,5 @@
    }
   }
  },
- "weather": "wood"
+ "weather": "wood grime=0.3"
 }
