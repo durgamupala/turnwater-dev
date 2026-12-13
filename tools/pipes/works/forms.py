@@ -1242,10 +1242,10 @@ def canal_lock():
   yh = Wc / 2 + dr - 0.22   # heel axes: in the recess, the open leaf (paddles outward) clear of the chamber line
   Lg = (yh - 0.037) / math.cos(m); Lt = 2 * yh - 0.03   # the mitre posts' downstream corners meet 3-4 mm off the centre line   # bottom leaves meet at the mitre; the top leaf spans into a quoin notch
   x0, x1 = -F['upper_l'], Lc + F['lower_l']   # model ends: upper approach, lower tail
-  ash = [_mat('ashlar_a', None, 'rock_face', 1.6, target=(0.36, 0.33, 0.28), contrast=0.7), _mat('ashlar_b', None, 'rock_face_03', 1.6, target=(0.33, 0.31, 0.27), contrast=0.7),
-         _mat('ashlar_c', None, 'rock_face', 1.6, target=(0.38, 0.34, 0.28), contrast=0.7)]
+  ash = [_mat('ashlar_a', None, 'rock_face', 1.6, target=(0.42, 0.39, 0.34), contrast=0.7), _mat('ashlar_b', None, 'rock_face_03', 1.6, target=(0.39, 0.37, 0.33), contrast=0.7),
+         _mat('ashlar_c', None, 'rock_face', 1.6, target=(0.44, 0.40, 0.34), contrast=0.7)]
   ashw = _mat('ashlar_wet', None, 'mossy_rock', 1.4, target=(0.13, 0.13, 0.10), contrast=0.7)   # below the upper water line: wet, slimed
-  grass = _mat('towpath', None, 'sparse_grass', 2.5, target=(0.15, 0.15, 0.105))   # 13 Dec works5k: lock object luma 0.17 vs real 0.28   # 13 Dec works4e: object saturation 0.45 vs real 0.41
+  grass = _mat('towpath', None, 'sparse_grass', 2.5, target=(0.17, 0.17, 0.12))   # 13 Dec works5o: luma 0.23 vs 0.28; works5k: lock object luma 0.17 vs real 0.28   # 13 Dec works4e: object saturation 0.45 vs real 0.41
   iron = _mat('lock_iron', None, 'green_metal_rust', 2.0, metal=1.0, target=(0.07, 0.06, 0.05), contrast=0.6, rough=0.6)
   wm = _mat('canal_water', None, 'brown_mud_02', 3.0, target=(0.02, 0.025, 0.02), rough=0.06, smooth=True)
   xr_b = (Lc - Lg - 0.2, Lc + 0.18); xr_t = (-Lt - 0.2, 0.18); xq = (-1.4, 0.2)   # the top leaf's head swings upstream along its arc: the +y wall is set back until the head is inside the chamber line
@@ -1404,7 +1404,7 @@ def canal_lock():
 
 # ------------------------------------------------------------------------------------------------ era IV Scotch-type brick kiln
 _BT = 1 / 2.25   # brick scans: medieval_red_brick tiles 30 courses of 75 mm (2.25 m)
-_mat('kiln_brick', None, 'medieval_red_brick', _BT, target=(0.31, 0.2, 0.155), contrast=0.85)   # 13 Dec works5k: object luma 0.08 vs real 0.17, sat 0.67 vs 0.61; weathered red brick walls, mortar joints in the scan
+_mat('kiln_brick', None, 'medieval_red_brick', _BT, target=(0.38, 0.26, 0.21), contrast=0.85)   # 13 Dec works5o: luma 0.11 vs 0.17, sat 0.63 vs 0.61; works5k: object luma 0.08 vs real 0.17, sat 0.67 vs 0.61; weathered red brick walls, mortar joints in the scan
 _mat('kiln_brick_sooty', None, 'medieval_red_brick', _BT, target=(0.06, 0.04, 0.03), contrast=0.7)   # round the fire holes and the clammed wicket
 _mat('green_brick', None, 'factory_brick', 1 / 1.2, target=(0.30, 0.20, 0.14), contrast=0.6)   # the setting: dried, unfired bricks (paler, browner than fired)
 _mat('setting_core', None, 'factory_brick', 1 / 1.2, target=(0.30, 0.20, 0.14), contrast=0.6)   # the stacked setting inside: half voids (set_share 0.5)
@@ -1704,7 +1704,7 @@ def street_lamp():
 
 # ------------------------------------------------------------------------------------------------ era IV iron hand press
 _mat('press_iron', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.5)   # cast iron, blacked
-_mat('press_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.17, 0.17, 0.165), contrast=0.4, rough=0.68)   # wrought and polished: platen face, toggle, spindle
+_mat('press_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.10, 0.10, 0.098), contrast=0.4, rough=0.74)   # wrought, oiled and dulled by use: platen face, bed, toggle, spindle (13 Dec works5o: bright bed/platen tops still read as sky mirrors, top luma 0.55 vs sides 0.19)
 _mat('type_metal', None, 'green_metal_rust', 6.0, metal=0.0, target=(0.05, 0.05, 0.05), contrast=0.8, rough=0.62)   # inked type (lead-tin-antimony); 13 Dec works5k: bare metal tops mirrored the sky (top luma 0.55 vs 0.19), the type wears a dull ink film
 _mat('parchment', None, 'hessian_230', 8.0, target=(0.46, 0.42, 0.33), contrast=0.25)   # the tympan's parchment and paper
 _mat('ink_slab', None, 'rock_face_03', 3.0, target=(0.05, 0.05, 0.055), contrast=0.5, rough=0.6)

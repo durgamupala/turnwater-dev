@@ -1,4 +1,4 @@
-works5o: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5o era4_canal_lock era4_brick_kiln era4_hand_press
+works5p: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5p era4_canal_lock era4_brick_kiln era4_hand_press
 # works thread (infrastructure + machines): lines "name@pN: cmd"; boot.sh runs them with cwd/SRC = this branch's checkout
 # works3 (all 25 in one job) hit boot.sh's 1 h JOB_TIMEOUT on p47 while still crafting. works4*: 3-4 items per job,
 # one crafted candidate each (CRAFTS=1), with the shared weathering bake (24a3846)
