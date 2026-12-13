@@ -9,14 +9,14 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.31,
-    0.22,
-    0.15
+    0.34,
+    0.245,
+    0.17
    ],
    "contrast": 1.0,
    "rough": 0.72,
    "tile_m": 0.8,
-   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma"
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma; CPU pre-check 13 Dec: heliograph/relays luma 0.16-0.24 vs >= 0.24 -> lighter again (still under the 0.3 audit cap)"
   },
   "pine": {
    "scan": "rough_wood",
@@ -61,13 +61,14 @@
   "fired_clay": {
    "scan": "rock_face_03",
    "albedo": [
-    0.3,
-    0.135,
-    0.065
+    0.36,
+    0.23,
+    0.155
    ],
    "contrast": 0.7,
    "rough": 0.85,
-   "tile_m": 0.6
+   "tile_m": 0.25,
+   "why": "13 Dec CPU pre-check (tally store judged as clay at last): luma 0.13 vs >= 0.15, sat 0.82 vs <= 0.70 in real pottery photos -> lighter, less red (open-fired earthenware is brown-orange, not brick red); step 2: 0.32/0.18/0.11 gave luma 0.15 vs 0.17, sat 0.72 vs 0.69; CPU pre-check 2: sat 0.69 at the limit -> a little less chroma; tile 0.6 -> 0.25 m: rock_face_03 at 0.6 m drew rock-sized relief, and a hand-sized pot's 7 cm crop upsampled the texels (soft)"
   },
   "stoneware": {
    "scan": "rock_face_03",
@@ -179,14 +180,14 @@
   "hide": {
    "scan": "brown_leather",
    "albedo": [
-    0.25,
-    0.2,
-    0.15
+    0.22,
+    0.16,
+    0.1
    ],
    "contrast": 1.0,
    "rough": 0.7,
    "tile_m": 0.4,
-   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things; minds12a: luma 0.11 vs 0.13, sat 0.84 vs 0.66 -> lighter, much less chroma (the render adds saturation: linear chroma 0.55 read as 0.84)"
+   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things; minds12a 'hide' colour fails were the tally store's red CLAY pot judged as hide (main_stuff bbox bug), not hide"
   },
   "glass": {
    "clear": true,

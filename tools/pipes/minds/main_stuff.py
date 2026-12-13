@@ -6,7 +6,16 @@ import shapes as S
 
 
 def area(p):
-  he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'})
+  # true outer surface for round forms: the bounding box of a thin rod_path ring (tally store's 3 mm hide thong round
+  # an 18 cm pot) counted as a 0.19 x 0.19 m slab, so the build was judged as hide while it shows red clay (13 Dec)
+  import math
+  sh = p['shape']; k = sh['kind']
+  if k == 'rod_path':
+    pts = sh['points']; L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:])); return 2 * math.pi * sh['r'] * L
+  if k == 'sphere': return 4 * math.pi * sh['r'] ** 2
+  if k == 'cylinder': return 2 * math.pi * sh['r'] * (sh['h'] + sh['r'])
+  if k == 'tube': return 2 * math.pi * (sh['r_out'] + sh['r_in']) * sh['h'] + 2 * math.pi * (sh['r_out'] ** 2 - sh['r_in'] ** 2)
+  he = S.half_extent_local(k, {a: v for a, v in sh.items() if a != 'kind'})
   return 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
 
 

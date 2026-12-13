@@ -1015,16 +1015,43 @@ def ropetower():
   lens = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.5, 0.04, 0.03), contrast=0.05, rough=0.15, smooth=True)
   zf = 0.8
   panel(V3((0, 0, zf / 2)), (F['pad_w'], F['pad_w'], zf), conc, bevel=0.03)   # pad, top 0.8 m above grade
-  bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
-  for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
-    a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
-    bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
-    bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
-    bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
   zt = H - 1.0   # column top / crossarm underside
-  revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
-  for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
-    r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
+  if F.get('lattice'):
+    # 13 Dec: real aerial-tramway towers (Sandia, Palm Springs, Tianmen) are LATTICE steel: four tapered legs, X-braced
+    # faces, struts at each panel. D0/D1 are then the face widths at the pad and the head; legs on the corners.
+    ld, lt_, np_ = F['leg_d'], F['leg_t'], F.get('panels', 8); bd = F.get('brace_d', 0.09)
+    def cw(z): return D0 + (D1 - D0) * (z - zf) / (zt - zf)
+    zs = [zf + 0.05 + (zt - zf - 0.05) * q / np_ for q in range(np_ + 1)]
+    cor = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+    def P(c, z): return V3((c[0] * cw(z) / 2, c[1] * cw(z) / 2, z))
+    for c in cor:
+      steel_tube(P(c, zf + 0.05), P(c, zt), ld / 2, galv, sides=12)
+      bp_ = P(c, zf); panel(bp_ + V3((0, 0, 0.025)), (ld + 0.5, ld + 0.5, 0.05), galv, bevel=0.05)   # leg base plate
+      for k in range(F.get('anchor', {}).get('bolts', 16) // 4):   # holding-down bolts round each leg's plate
+        o_ = V3(((1 if k in (0, 3) else -1) * (ld / 2 + 0.15), (1 if k < 2 else -1) * (ld / 2 + 0.15), 0))
+        bar(bp_ + o_ + V3((0, 0, 0.045)), bp_ + o_ + V3((0, 0, 0.056)), 0.045, galv, sides=16)
+        bar(bp_ + o_ + V3((0, 0, 0.056)), bp_ + o_ + V3((0, 0, 0.096)), 0.036, galv, sides=6)
+        bar(bp_ + o_ + V3((0, 0, 0.096)), bp_ + o_ + V3((0, 0, 0.125)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+    for f_ in range(4):
+      c0, c1 = cor[f_], cor[(f_ + 1) % 4]
+      for q in range(np_):
+        za, zb = zs[q], zs[q + 1]
+        steel_tube(P(c0, za), P(c1, za), bd / 2, galv, sides=8)   # strut
+        steel_tube(P(c0, za), P(c1, zb), bd / 2.4, galv, sides=8)   # X bracing (the two diagonals cross 1 cm apart, never through)
+        n_ = (P(c0, za) + P(c1, za)) / 2; n_.z = 0; n_ = n_.normalized() * 0.01 if n_.length else V3((0, 0, 0))
+        steel_tube(P(c1, za) + n_, P(c0, zb) + n_, bd / 2.4, galv, sides=8)
+      steel_tube(P(c0, zt), P(c1, zt), bd / 2, galv, sides=8)
+    panel(V3((0, 0, zt - 0.06)), (D1 + 0.1, D1 + 0.1, 0.12), galv, bevel=0.1)   # head plate the crossarm bolts to
+  else:
+    bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
+    for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
+      a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
+      bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
+      bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
+      bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+    revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
+    for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
+      r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
   # crossarm: a box beam across y carrying a saddle at each rope line
   wa = 2 * yr + 1.2
   panel(V3((0, 0, zt + 0.35)), (0.7, wa, 0.7), paint, bevel=0.05)
@@ -1039,10 +1066,11 @@ def ropetower():
       tube(rp, dr / 2, rope, taper=0.0, seg=10, wide=1.0, tall=1.0)
     feat('saddle_%s' % ('port' if sy > 0 else 'starboard'), 'control', V3((0, y_, zs_)), tags=['saddle'], does='carries the track rope over the tower; the cabin carriage rolls over it')
   # maintenance ring round the head, 1.1 m rails, a toe board; ladder comes up through an opening on -x
-  zr = zt - 0.05; Ro = D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
+  zr = zt - 0.05; Ro = (D1 * 0.71 + F['leg_d'] / 2 + 1.0) if F.get('lattice') else D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
   for k in range(16):
     a0_, a1_ = 2 * math.pi * k / 16, 2 * math.pi * (k + 1) / 16
-    pts_ = [(D1 / 2 + 0.03) * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), (D1 / 2 + 0.03) * V3((math.cos(a1_), math.sin(a1_), 0))]
+    rin_ = (D1 * 0.71 + F['leg_d'] / 2 + 0.03) if F.get('lattice') else (D1 / 2 + 0.03)   # lattice head: clear the corner legs
+    pts_ = [rin_ * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), rin_ * V3((math.cos(a1_), math.sin(a1_), 0))]
     if abs(math.atan2(math.sin((a0_ + a1_) / 2), math.cos((a0_ + a1_) / 2))) > math.pi - 0.2: continue   # the ladder opening at -x
     sheet_grid([[pts_[0] + V3((0, 0, zr)), pts_[3] + V3((0, 0, zr))], [pts_[1] + V3((0, 0, zr)), pts_[2] + V3((0, 0, zr))]], grate, 0.05, 'ring_grating')
   for k in range(16):   # posts + top and knee rails all round (the ladder cage closes the opening's sides)
@@ -1054,8 +1082,11 @@ def ropetower():
   USE.append(('stand', Ro - 0.5, 0.0, zr + 0.03)); USE.append(('inspect', Ro - 0.5, yr * 0.5, zr + 0.03))
   # ladder up the -x face: rails, rungs every 0.3 m, cage hoops from 2.3 m, through the opening to rail height
   lx = -(D0 / 2) - 0.25
-  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - F.get('ladder_off', 0.25)
   for sy in (-1, 1): steel_tube(V3((lxz(zf + 0.1), sy * 0.22, zf + 0.1)), V3((lxz(zr + 1.1), sy * 0.22, zr + 1.1)), 0.025, galv, sides=8)
+  if F.get('lattice'):   # standoff brackets from the ladder rails to the face struts at every panel point
+    for z_ in zs[1:-1]:
+      for sy in (-1, 1): steel_tube(V3((lxz(z_) + 0.02, sy * 0.22, z_)), V3((lxz(z_) + F.get('ladder_off', 0.25) + 0.03, sy * 0.22, z_)), 0.02, galv, sides=6)
   z = zf + 0.3
   while z < zr: steel_tube(V3((lxz(z), -0.22, z)), V3((lxz(z), 0.22, z)), 0.012, galv, sides=6); z += 0.3
   for z in [zf + 2.3 + 1.0 * q for q in range(int((zr + 1.1 - zf - 2.3) / 1.0) + 1)]:
@@ -1075,8 +1106,9 @@ def districtisland():
   vacuum cells in a keel hanging under it. Real physics sets its shape: at Highward's height vacuum lifts about 0.93 kg
   per cubic metre, so every square metre of deck needs a column of cells under it, and a tower (~1,500 t with its design
   load, weighed from the built model by towers/tower_physics.py) needs over a million cubic metres. The keel is a drum
-  as wide as the deck allows, ending in a rounded paraboloid tip, about a kilometre deep: the city's islands hang their
-  keels down into the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
+  twice the deck's width (13 Dec: a deck-wide keel hangs ~1 km, a pencil in the sky; every m2 of deck needs ~270 m of
+  cells, so width is the only way to make it shallow), a broad bowl 200-380 m deep with a clad cell roof round the deck, hanging
+  down toward the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
   tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
   a stainless handrail round the edge."""
   R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
@@ -1192,7 +1224,58 @@ def districtisland():
   USE.append(('walk', kr(D - 6.0) + 0.8, 0.0, D - 6.0 + 0.05))
   # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
-  for k in range(N):
+  if Rk > R:
+    # 13 Dec: WIDE keel (keel_r_share > 1). Cells give ~0.93 kg per m3, so every m2 of deck needs ~270 m of cells under
+    # it whatever its width: a keel the width of the deck is a km-deep pencil. A keel wider than the deck spreads the
+    # same volume into a broad, shallow bowl; its top outside the deck is a cell roof: clad roof slab with a parapet.
+    bm = bmesh.new(); ri_, ro_ = [], []
+    for i in range(NA):
+      a_ = 2 * math.pi * i / NA; c_ = V3((math.cos(a_), math.sin(a_), 0)); rr_ = kr(D - 0.01, a_) + 0.15
+      ri_.append((bm.verts.new(c_ * (R - 0.3) + V3((0, 0, D + 0.05))), bm.verts.new(c_ * (R - 0.3) + V3((0, 0, D - 0.35)))))
+      ro_.append((bm.verts.new(c_ * rr_ + V3((0, 0, D + 0.05))), bm.verts.new(c_ * rr_ + V3((0, 0, D - 0.35)))))
+    for i in range(NA):
+      j = (i + 1) % NA
+      bm.faces.new((ri_[i][0], ro_[i][0], ro_[j][0], ri_[j][0])); bm.faces.new((ri_[j][1], ro_[j][1], ro_[i][1], ri_[i][1]))
+      bm.faces.new((ro_[i][0], ro_[i][1], ro_[j][1], ro_[j][0])); bm.faces.new((ri_[j][0], ri_[j][1], ri_[i][1], ri_[i][0]))
+    me = bpy.data.meshes.new('keel_roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_roof', me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); finish(o, skin_mat(1, 1.0))
+    # roof garden (13 Dec, the roof read as a blank drum top): an extensive green roof, sedum/grass on a thin light
+    # substrate (green_t, weighed at roof_density saturated by physics.py: the keel is sized to carry it), a gravel
+    # maintenance ring path, shrub clumps (real scans). Nothing deep-rooted: no trees on an 8 cm roof.
+    gt_ = F.get('green_t', 0.08); zg0_ = D + 0.05
+    green = _mat('hw_green_roof', None, 'leafy_grass', 1.0, target=(0.09, 0.12, 0.045), contrast=0.9, rough=0.85)
+    (bpy.data.materials.get(green) if isinstance(green, str) else green)['tw_keep'] = 1   # kept out of the atlas bake: its name is how physics.py finds and weighs the substrate
+    gravel = _mat('hw_roof_gravel', None, 'river_small_rocks', 1.0, target=(0.22, 0.21, 0.19), contrast=0.9, rough=0.8)
+    def ring_slab(rin, rout, z0, z1, mat, name):   # rin/rout: functions of bearing
+      bm = bmesh.new(); a0, b0 = [], []
+      for i in range(NA):
+        a_ = 2 * math.pi * i / NA; c_ = V3((math.cos(a_), math.sin(a_), 0))
+        a0.append((bm.verts.new(c_ * rin(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rin(a_) + V3((0, 0, z0)))))
+        b0.append((bm.verts.new(c_ * rout(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rout(a_) + V3((0, 0, z0)))))
+      for i in range(NA):
+        j = (i + 1) % NA
+        bm.faces.new((a0[i][0], b0[i][0], b0[j][0], a0[j][0])); bm.faces.new((a0[j][1], b0[j][1], b0[i][1], a0[i][1]))
+        bm.faces.new((b0[i][0], b0[i][1], b0[j][1], b0[j][0])); bm.faces.new((a0[j][0], a0[j][1], a0[i][1], a0[i][0]))
+      me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+      me.uv_layers.new(); log_uv(o); return finish(o, mat)
+    def rpath(a_): return (R + kr(D - 0.01, a_)) / 2
+    ring_slab(lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, zg0_, zg0_ + gt_, green, 'green_roof')
+    ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
+    ring_slab(lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, zg0_, zg0_ + gt_, green, 'green_roof')
+    import random as _rnd
+    rg_ = _rnd.Random(F.get('seed', 7))
+    for k in range(F.get('roof_clumps', 16)):   # shrub clumps either side of the path
+      a_ = 2 * math.pi * (k + rg_.uniform(-0.3, 0.3)) / F.get('roof_clumps', 16); side_ = 1 if k % 2 else -1
+      rr2_ = rpath(a_) + side_ * rg_.uniform(5.0, 0.4 * (kr(D - 0.01, a_) - R) - 3.0)
+      for q_ in range(2):
+        pp_ = V3((math.cos(a_), math.sin(a_), 0)) * rr2_ + V3((rg_.uniform(-2, 2), rg_.uniform(-2, 2), zg0_ + gt_ - 0.03))
+        plant('shrub_0%d_bl.glb' % (1 + (k + q_) % 4), pp_, rg_.uniform(0.7, 1.3), yaw=rg_.uniform(0, 6.28))
+    USE.append(('walk', rpath(0.0), 0.0, zg0_ + gt_ - 0.02))
+    for i in range(NA):   # parapet at the roof's edge (fascia stone), bolted to the cell frame
+      a0_, a1_ = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
+      p0 = V3((math.cos(a0_), math.sin(a0_), 0)) * (kr(D - 0.01, a0_) - 0.05) + V3((0, 0, D + 0.32)); p1 = V3((math.cos(a1_), math.sin(a1_), 0)) * (kr(D - 0.01, a1_) - 0.05) + V3((0, 0, D + 0.32))
+      bar(p0, p1, 0.25, fascia, sides=6)
+  for k in range(N if Rk <= R else 0):
     a0, a1 = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N
     p0 = V3(((R - 0.5) * math.cos(a0), (R - 0.5) * math.sin(a0), D - 0.25)); p1 = V3(((R - 0.5) * math.cos(a1), (R - 0.5) * math.sin(a1), D - 0.25))
     bar(p0, p1, 0.12, truss, sides=8); bar(p0, (p0 + p1) / 2 + V3((0, 0, 0.24)), 0.06, truss, sides=6)

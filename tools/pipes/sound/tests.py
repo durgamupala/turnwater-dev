@@ -168,6 +168,24 @@ def _():
   for cid in ('knap_flint', 'car_horn'):
     c, ps = made(cid, n=3); b = gates.technical(ps, c); assert not b, (cid, b)
 
+@case('gates.technical flags a variation cut far shorter than its siblings (0.25 s ship bell beside 4 s ones)')
+def _():
+  c, ps = made('ship_bell', n=3); assert not [b for b in gates.technical(ps, c) if 'cut off' in b]
+  y, _ = sf.read(ps[0]); n = int(0.25 * SR); y = y[:n] * np.hanning(2 * n)[n:]
+  b = gates.technical([write(os.path.join(tmp('cutbell'), 'ship_bell_1.wav'), y)] + ps[1:], c); assert any('cut off' in x for x in b), b
+
+@case('ref_cache.curate drops refs and build clips by ref_drop title words; ref_drop does not change the stamp')
+def _():
+  import ref_cache
+  c = dict(cue('bulb_horn')); st = {'feats': [{'a': 1}, {'a': 2}, {'a': 3}], 'audio': [[1.0], [2.0], [3.0]], 'text': [[0.0]],
+       'meta': {'refs': [{'title': 'Bike Horn'}, {'title': 'Trainwhistle with delay'}, {'title': 'Clown horn'}],
+                'build': [{'fsd_id': '9', 'title': 'Bicycle Bell.wav'}, {'fsd_id': '8', 'title': 'Horn 2'}]}}
+  s0 = ref_cache.stamp(c, 12, 120); c['ref_drop'] = ['whistle', 'bell']; assert ref_cache.stamp(c, 12, 120) == s0
+  out, gone = ref_cache.curate(st, c)
+  assert [r['title'] for r in out['meta']['refs']] == ['Bike Horn', 'Clown horn'] and out['audio'] == [[1.0], [3.0]], out
+  assert out['feats'] == [{'a': 1}, {'a': 3}] and [b['fsd_id'] for b in out['meta']['build']] == ['8'] and len(gone) == 2, gone
+  assert len(st['meta']['refs']) == 3                         # the saved state is untouched (curate runs on use)
+
 @case('synth.make: wind and fridge hum loops pass every technical gate (level, peak, seam, length)')
 def _():
   for cid in ('amb_wind_meadow', 'fridge_hum'):
@@ -478,6 +496,44 @@ def _():
   cr = json.load(open(os.path.join(d, 'o', 'fs_test', 'credits.json'))); assert cr and all(r['licence'] == 'CC0-1.0' for r in cr), cr
   assert len({r['fsd_id'] for r in cr}) >= 2, 'variations should come from more than one recording'
 
+def syllables(rng, n=10, f0=None):
+  """speech-like: n voiced syllables (harmonic tone, own pitch, 120-260 ms) with 40-90 ms dips between them"""
+  f0 = f0 or [rng.uniform(110, 260) for _ in range(n)]; out = []
+  for f in f0:
+    L = int(SR * rng.uniform(0.12, 0.26)); t = np.arange(L) / SR
+    out += [sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, 6)) * np.hanning(L) * 0.3, 0.002 * rng.standard_normal(int(SR * rng.uniform(0.04, 0.09)))]
+  return np.concatenate(out), f0
+
+@case('real_build.garble: syllables come back in a new order (no Earth words), same voice and length, no clicks at the joins')
+def _():
+  tree = ast.parse(open(os.path.join(HERE, 'real_build.py')).read()); ns = {}  # real_build runs at import: take its imports + defs only
+  tree.body = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+  sys.path.insert(0, HERE); exec(compile(tree, 'real_build_defs', 'exec'), ns)
+  rng = np.random.default_rng(7); x, f0 = syllables(rng)
+  def pitches(y):  # dominant pitch of each loud 100 ms stretch
+    h = int(0.1 * SR); P = []
+    for j in range(0, len(y) - h, h):
+      w = y[j:j + h]
+      if np.sqrt(np.mean(w ** 2)) < 0.05: continue
+      sp = np.abs(np.fft.rfft(w * np.hanning(h))); P.append(round(np.fft.rfftfreq(h, 1 / SR)[np.argmax(sp)] / 10))
+    return P
+  y = ns['garble'](x, np.random.default_rng(1), 0.09)
+  assert abs(len(y) - len(x)) < 0.05 * len(x), (len(y), len(x))
+  assert pitches(y) != pitches(x) and sorted(set(pitches(y))) == sorted(set(pitches(x))), (pitches(x), pitches(y))
+  assert gates.click_ratio(y) < 3 * gates.click_ratio(x) + 5, (gates.click_ratio(x), gates.click_ratio(y))
+  z = ns['garble'](x, np.random.default_rng(1), 0.09, keep_ends=True)
+  assert pitches(z)[0] == pitches(x)[0] and pitches(z)[-1] == pitches(x)[-1], (pitches(x), pitches(z))
+
+@case('real_build.typical: drops a muffled build clip from a set of bright ones, keeps them all when none stands out')
+def _():
+  tree = ast.parse(open(os.path.join(HERE, 'real_build.py')).read()); ns = {}
+  tree.body = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+  sys.path.insert(0, HERE); exec(compile(tree, 'real_build_defs', 'exec'), ns)
+  rng = np.random.default_rng(4); clips = {str(k): synth.pink(rng, SR * 10) * 0.1 for k in range(5)}
+  assert set(ns['typical'](dict(clips))) == set(clips)
+  import scipy.signal as _ss; clips['inside'] = _ss.sosfilt(_ss.butter(4, 300 / (SR / 2), output='sos'), synth.pink(rng, SR * 10)) * 0.1
+  assert set(ns['typical'](dict(clips))) == set(clips) - {'inside'}
+
 def two_hits(y, sr=SR):
   """two moments within 3 dB of the loudest that are 200 ms or more apart: two steps in one file"""
   h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12
@@ -723,6 +779,12 @@ def _():
   bad = {c['id']: [r for r in c.get('ref', []) if r not in K] for c in cues()}; bad = {k: v for k, v in bad.items() if v}
   assert not bad, bad
   assert all(c.get('ref') or c.get('source') == 'synth_only' for c in cues()), [c['id'] for c in cues() if not c.get('ref') and c.get('source') != 'synth_only']
+
+@case('gates.click_ratio: the last inaudible corner of a fade into digital silence is not a click; a real click still is')
+def _():
+  t = np.arange(SR) / SR; y = 0.2 * np.sin(2 * np.pi * 440 * t) + 0.05 * np.sin(2 * np.pi * 1320 * t)
+  y = np.r_[synth.fade(y, 1.0, 40), np.zeros(int(0.05 * SR))]; assert gates.click_ratio(y) < 30, gates.click_ratio(y)
+  z = y.copy(); z[SR // 2] += 0.5; assert gates.click_ratio(z) > 100, gates.click_ratio(z)
 
 @case('refs_pod licence filter: only CC0 / public domain / CC-BY, never NC or Sampling+')
 def _():

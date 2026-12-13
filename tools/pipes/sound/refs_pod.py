@@ -131,6 +131,8 @@ for cue in cues:
   src = ref_cache.find(cue, OUT + '/refs', KEEP, CAND)
   if src:  # finished on this or an earlier pod for the same cue entry: reuse (pods often stop part way)
     st, nb = ref_cache.restore(src, OUT + '/refs', SHIP, cue)
+    st, gone = ref_cache.curate(st, cue, SHIP)
+    if gone: print(cue['id'], 'dropped off-topic refs:', '; '.join(map(str, gone)), flush=True)
     feats[cue['id']] = st['feats']; meta['cues'][cue['id']] = st['meta']
     store[cue['id'] + '/audio'] = np.array(st['audio'], dtype=np.float32).reshape(-1, len(st['text'][0])); store[cue['id'] + '/text'] = np.array(st['text'], dtype=np.float32)
     print(cue['id'], 'reused', src.split('/pipes/')[-1].split('/')[0] if '/pipes/' in src else 'here', 'kept', len(st['meta']['refs']), 'build', nb, flush=True); continue
@@ -205,8 +207,13 @@ for cue in cues:
                   'source': v.get('page') or 'https://freesound.org/s/%s/' % fid, 'clap_prompt': round(float(s[i, 0]), 4), 'secs': round(len(full[i]) / 48000, 2)})
   store[cue['id'] + '/audio'] = ea[chosen] if chosen else np.zeros((0, ea.shape[1])); store[cue['id'] + '/text'] = et
   meta['cues'][cue['id']] = {'candidates': len(ys), 'kept': len(rows), 'refs': rows, 'build': brows}
-  ref_cache.save(OUT + '/refs', SHIP, cue, {'stamp': ref_cache.stamp(cue, KEEP, CAND), 'feats': feats[cue['id']], 'meta': meta['cues'][cue['id']],
-                                            'audio': store[cue['id'] + '/audio'].tolist(), 'text': et.tolist()})
+  st = {'stamp': ref_cache.stamp(cue, KEEP, CAND), 'feats': feats[cue['id']], 'meta': meta['cues'][cue['id']],
+        'audio': store[cue['id'] + '/audio'].tolist(), 'text': et.tolist()}
+  ref_cache.save(OUT + '/refs', SHIP, cue, st)  # saved whole: curate() runs on use, so a ref_drop edit never needs the pod again
+  st, gone = ref_cache.curate(st, cue, SHIP)
+  if gone: print(cue['id'], 'dropped off-topic refs:', '; '.join(map(str, gone)), flush=True)
+  feats[cue['id']] = st['feats']; meta['cues'][cue['id']] = st['meta']
+  store[cue['id'] + '/audio'] = np.array(st['audio'], dtype=np.float32).reshape(-1, len(st['text'][0]))
   print(cue['id'], 'candidates', len(ys), 'kept', len(rows), flush=True)
   # pods run near full disks (12 Dec p54: 'No space left' in the FSD50K download): drop this cue's downloaded clips once
   # its refs and build material are saved (a clip is rarely a candidate for two cues; hf_hub_download fetches it again if so)

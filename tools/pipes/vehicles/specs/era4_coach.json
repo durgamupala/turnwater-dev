@@ -103,7 +103,8 @@
      "eat"
     ]
    }
-  ]
+  ],
+  "weighted_normals": true
  },
  "engine": {
   "need": "travel",

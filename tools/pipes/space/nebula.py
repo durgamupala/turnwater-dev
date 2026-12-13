@@ -83,7 +83,7 @@ def build(name, N=160):
   rim = B.get('rim', 1.0) * smooth3(dens, 0.5 * N / 256) ** 2 * np.exp(-((x - 1.0) / 0.05) ** 2) * cavity
   ha = ne ** 2 + rim
   oiii = ne ** 2 * np.clip(1 - x / B.get('o3_reach', 0.6), 0, 1) ** 1.5 * B.get('o3_strength', 0.5)   # hard photons: inner part only
-  sii = ne ** 2 * np.exp(-((x - 0.95) / 0.08) ** 2) * 0.35 + rim * 0.3        # low ionisation: just inside the front
+  sii = ne ** 2 * np.exp(-((x - 0.97) / 0.06) ** 2) * 0.35 + rim * 0.6        # low ionisation: the partly ionised skin at the front (photo-evaporating rims are S II bright)
   dust = dens * (1 - ion) * B.get('dust', 2.0)                     # neutral gas outside the front carries the dust
   # box faces: rays clipped at the box wall left a bright one-voxel sheet at its edge; fade the last 15 % to nothing (a dense side met the wall as a straight cut)
   edge = np.clip((0.5 - np.maximum(np.maximum(np.abs(X), np.abs(Y)), np.abs(Z)) / box) / 0.15, 0, 1) ** 1.5
@@ -91,8 +91,9 @@ def build(name, N=160):
   return B, Rs, box, ha, oiii, sii, dust, c
 
 
-SUBGRID = float(os.environ.get('NEB_SUBGRID', '0.25'))
-STRETCH = float(os.environ.get('NEB_STRETCH', '0.06')); WHITE = float(os.environ.get('NEB_WHITE', '0.7'))
+SAT = float(os.environ.get('NEB_SAT', '0.55')); NOISE = float(os.environ.get('NEB_NOISE', '0.015'))
+SUBGRID = float(os.environ.get('NEB_SUBGRID', '0.15'))
+STRETCH = float(os.environ.get('NEB_STRETCH', '0.1')); HALO = float(os.environ.get('NEB_HALO', '0.15')); SPIKES = float(os.environ.get('NEB_SPIKES', '1.0')); WHITE = float(os.environ.get('NEB_WHITE', '0.8'))
 def render(B, box, ha, oiii, sii, dust, c, res, rng):
   k_ = 1.0
   N = ha.shape[0]; dl = box / N
@@ -121,8 +122,9 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
     img = img * np.exp(SUBGRID * (n2 / (n2.std() + 1e-12)))[..., None]
   # stars: the cluster (a few dozen bright, concentrated) + field stars (power-law brightness), seeing blur
   st = np.zeros((res, res, 3), np.float32)
+  pts = []
   def put(x, y, f, col):
-    if 0 <= x < res and 0 <= y < res: st[int(y), int(x)] += f * np.array(col, np.float32)
+    if 0 <= x < res and 0 <= y < res: st[int(y), int(x)] += f * np.array(col, np.float32); pts.append((f, int(y), int(x), col))
   cx = (c[0] / box + 0.5) * res; cy = (c[1] / box + 0.5) * res
   for _ in range(B.get('cluster_stars', 40)):
     rr_ = abs(rng.normal(0, 0.03 * res)); a_ = rng.uniform(0, 2 * np.pi); put(cx + rr_ * math.cos(a_), cy + rr_ * math.sin(a_), rng.pareto(1.3) * 3 + 1, (0.8, 0.88, 1.0))
@@ -139,14 +141,33 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   # field stars behind the cloud are dimmed by its dust (same column)
   tot = np.asarray(Image.fromarray(np.exp(-tau[:, :, -1] - 0.5 * dust[:, :, -1] * dl * k_).T.astype(np.float32)).resize((res, res), Image.BICUBIC))
   st *= 0.08 + 0.92 * np.clip(tot, 0, 1)[..., None] ** 0.7   # a few foreground stars stay in front of any dark cloud
-  lin = img / np.percentile(img.max(-1), float(os.environ.get('NEB_PCT', '98.5'))) * 0.9 + st   # gas bright enough that its cores clip to white, as real stretched photos do
+  # diffraction spikes on the bright stars (secondary-mirror spider of a reflector: 4 thin rays, length ~ sqrt flux)
+  if SPIKES > 0:
+    pts.sort(key=lambda p_: -p_[0]); top = pts[:int(B.get('spike_stars', 10))]; thr = top[-1][0] if top else 1
+    L_ = np.arange(2, int(0.05 * res))
+    for f_, y0, x0, col_ in top:
+      ln = 0.006 * res * math.sqrt(f_ / thr)
+      w = (np.exp(-L_ / max(ln, 1)) * 0.04 * f_ * SPIKES)[:, None] * np.array(col_, np.float32)[None, :]
+      for dy, dx in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        yy = y0 + dy * L_; xx = x0 + dx * L_; ok = (yy >= 0) & (yy < res) & (xx >= 0) & (xx < res)
+        st[yy[ok], xx[ok]] += w[ok]
+  lin = img / np.percentile(img.max(-1), float(os.environ.get('NEB_PCT', '98.5'))) * 0.9 + st
+  # optics + atmosphere scatter a few per cent of all light into wide power-law wings (every real photo: a glow round
+  # the bright core and haloes round bright stars; without it the gas reads as hard-edged render clumps)
+  if HALO > 0:
+    fy = np.fft.fftfreq(res)[:, None]; fx = np.fft.rfftfreq(res)[None, :]; f = np.sqrt(fx ** 2 + fy ** 2) * res
+    otf = (1 + (f / 4.0) ** 2) ** -0.75                               # Moffat-like wide wing, ~res/25 core
+    wing = np.stack([np.fft.irfft2(np.fft.rfft2(lin[..., k]) * otf, s=(res, res)) for k in range(3)], -1)
+    lin = (1 - HALO) * lin + HALO * np.maximum(wing, 0)   # gas bright enough that its cores clip to white, as real stretched photos do
   # display stretch as astrophotographers do (asinh), sky background ~0.04
   y = lin.mean(-1, keepdims=True); s = np.arcsinh(y / STRETCH) / np.arcsinh(1 / STRETCH)
   out = lin / np.maximum(y, 1e-6) * s
   # bright gas saturates the sensor towards white, as in every stretched nebula photo (p62 space13: ours stayed
   # flat saturated pink even at its brightest, 'reads as a 3D render')
   out = out + (s - out.mean(-1, keepdims=True)) * np.clip((s - 0.35) / 0.65, 0, 1) ** 1.5 * WHITE
-  out = np.clip(out + 0.035, 0, 1)
+  g_ = out.mean(-1, keepdims=True); out = g_ + (out - g_) * SAT                   # line colours through a broadband camera are less pure than the line ratios
+  out = out + 0.035 + NOISE * rng.standard_normal(out.shape[:2] + (1,)).astype(np.float32) * (0.5 + 0.5 * rng.random((1, 1, 3)).astype(np.float32))   # sensor grain
+  out = np.clip(out, 0, 1)
   return (out * 255 + 0.5).astype(np.uint8), tau
 
 

@@ -30,7 +30,7 @@ def build(C, res, view, rng):
   hx = C.get('head_frac', [0.15, 0.5])[view == 'head']                              # nucleus position in the frame
   xs = (np.arange(Wd) - Wd * hx) * kpp; ys = (np.arange(Hd) - Hd * 0.42) * kpp
   X, Y = np.meshgrid(xs, ys); rho = np.hypot(X, Y) + kpp * 0.5
-  coma = C['Q'] / 5e28 / rho * np.exp(-rho / Rc)
+  coma = C['Q'] / 5e28 * (Rc / rho) * np.exp(-rho / Rc)   # Haser column ~ 1/rho, in units of its value at Rc (13 Dec: was 1/rho in km, ~1e-4 of the dust: no visible gas coma)
   # ion tail along +x (anti-sunward), aberrated by atan(v_orb / v_wind)
   ab = math.atan(math.sqrt(GM_SUN / (rh * AU)) / 4e5) * C.get('aberration_sign', 1)
   xi = X * math.cos(ab) + Y * math.sin(ab); yi = -X * math.sin(ab) + Y * math.cos(ab); xp = np.maximum(xi, 0)
@@ -59,7 +59,7 @@ def build(C, res, view, rng):
   dust = np.zeros((Hd, Wd), np.float64); np.add.at(dust, (iy[ok], ix[ok]), wgt[ok])
   dust = blur2(dust, max(1.5, Wd / 220)) / max(n, 1) * Wd * Hd * C.get('dust_strength', 0.05)
   dust += coma * C.get('dust_coma', 0.3)                                           # the head also scatters sunlight off dust
-  return dict(coma=coma, ion=ion, dust=dust, kpp=kpp, Rc=Rc, ab=ab, hx=hx, Wd=Wd, Hd=Hd, X=X, Y=Y)
+  return dict(coma_gain=C.get('coma_gain', 1.0), coma=coma, ion=ion, dust=dust, kpp=kpp, Rc=Rc, ab=ab, hx=hx, Wd=Wd, Hd=Hd, X=X, Y=Y)
 
 
 def blur2(a, sig):
@@ -71,9 +71,12 @@ def blur2(a, sig):
 
 
 def image(B, rng):
-  col = {'dust': (1.0, 0.88, 0.70), 'ion': (0.35, 0.55, 1.0), 'coma': (0.6, 1.0, 0.8)}
-  lin = sum(B[k][..., None] * np.array(c) for k, c in col.items()) * np.array([1, 1, 1])
-  lin = lin / np.percentile(lin.max(-1), 99.8) * 0.8
+  # true-colour cameras: dust = reddened sunlight; CO+ ion tail = blue but faint and seen through the broad filters
+  # (13 Dec CPU check: a saturated blue bar); C2 Swan bands make the gas coma green round a white dust core
+  col = {'dust': (1.0, 0.88, 0.70), 'ion': (0.45, 0.62, 0.95), 'coma': (0.55, 1.0, 0.7)}
+  wt = {'dust': 1.0, 'ion': 1.0, 'coma': B.get('coma_gain', 1.0)}
+  lin = sum(B[k][..., None] * wt[k] * np.array(c) for k, c in col.items()) * np.array([1, 1, 1])
+  lin = lin / np.percentile(lin.max(-1), 99.8) * 0.9
   Hd, Wd = lin.shape[:2]
   # stars (counts per magnitude like the real sky), seeing blur; comet photos tracked on the comet show short trails
   st = np.zeros((Hd, Wd, 3)); nst = int(Wd * Hd / 900)
@@ -83,8 +86,8 @@ def image(B, rng):
     np.add.at(st, (sy, np.clip(sx + k, 0, Wd - 1)), (pk / 4)[:, None] * np.array([1.0, 0.95, 0.9]))
   st = np.stack([blur2(st[..., c], 0.9) for c in range(3)], -1) * 6
   out = lin + st
-  y = out.mean(-1, keepdims=True); s = np.arcsinh(y / 0.03) / np.arcsinh(1 / 0.03)
-  out = np.clip(out / np.maximum(y, 1e-6) * s + 0.02 + 0.006 * rng.standard_normal((Hd, Wd, 1)), 0, 1)
+  y = out.mean(-1, keepdims=True); s = np.arcsinh(y / 0.03) / np.arcsinh(1 / 0.03)   # 13 Dec CPU check: luma z -1.6 vs real long exposures: lift the sky glow, keep the stretch
+  out = np.clip(out / np.maximum(y, 1e-6) * s + 0.03 + 0.006 * rng.standard_normal((Hd, Wd, 1)), 0, 1)
   return (out * 255 + 0.5).astype(np.uint8)
 
 

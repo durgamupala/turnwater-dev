@@ -154,7 +154,8 @@
   "clearance_min": 0.22,
   "density_note": "seats, floor, poles, glass, steel wheels and tyres modelled solid; body skin by area",
   "steer_deg": 48,
-  "bump_m": 0.08
+  "bump_m": 0.08,
+  "weighted_normals": true
  },
  "engine": {
   "need": "travel",

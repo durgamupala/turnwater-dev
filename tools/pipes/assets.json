@@ -5734,6 +5734,71 @@
    "fills": null,
    "why": "sound cue kind=loop, source=real",
    "review": true
+  },
+  {
+   "key": "sound/voice_call_man",
+   "id": "voice_call_man",
+   "name": "voice call man",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "I",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=shot, source=real",
+   "review": true
+  },
+  {
+   "key": "sound/voice_call_woman",
+   "id": "voice_call_woman",
+   "name": "voice call woman",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "I",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=shot, source=real",
+   "review": true
+  },
+  {
+   "key": "sound/voice_laugh",
+   "id": "voice_laugh",
+   "name": "voice laugh",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "all",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=shot, source=real",
+   "review": true
+  },
+  {
+   "key": "sound/amb_band_talk",
+   "id": "amb_band_talk",
+   "name": "amb band talk",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "I",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=loop, source=real",
+   "review": true
+  },
+  {
+   "key": "sound/amb_children_play",
+   "id": "amb_children_play",
+   "name": "amb children play",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "all",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=loop, source=real",
+   "review": true
   }
  ],
  "files": [
