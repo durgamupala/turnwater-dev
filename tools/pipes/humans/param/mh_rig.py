@@ -190,7 +190,7 @@ for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
 arm['tw'] = json.dumps({'pelvis_scale': PSC, 'rig': 'makehuman_game_engine_weights', 'note': 'MakeHuman CC0 joints + artist weights on the game skeleton directions'})
 for o in bpy.data.objects: o.select_set(o in (arm, body))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import eyes; eyes.apply(body)   # eye UVs/material on the rigged mesh (B UVs win here)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import eyes; eyes.apply(body); eyes.tuck(body)   # eye UVs/material on the rigged mesh (B UVs win here)
 bpy.ops.export_scene.gltf(filepath=OUT + '/%s_bl.glb' % ID, use_selection=True, export_format='GLB', export_animations=False,
                           export_skins=True, export_yup=True, export_extras=True)
 json.dump(rep, open(OUT + '/rig.json', 'w'), indent=1)
