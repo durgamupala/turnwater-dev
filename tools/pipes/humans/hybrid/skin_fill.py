@@ -133,6 +133,12 @@ if a.mesh:
   rep['under_cut'] = '3d'; rep['under_top_m'] = round(float(top - y0), 3); rep['crotch_m'] = round(float(cr - y0), 3)
 n = rng.normal(0, 0.035, im.shape[:2]); n = np.asarray(Image.fromarray(((n + 0.5) * 255).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255 - 0.5
 out[hips] = (ur[None] * (1 + 1.6 * n[hips][:, None])).clip(0, 1)
+if a.mesh:   # scan hair baked on the scalp: one even dark hair tone (12 Dec: the scan's grey highlight streaks showed through
+  # gaps in the hair cards as a bright bald wedge). Head texels high on the skull that are not skin.
+  hdm = (P == GN.index('head')) & ~np.isnan(X3[..., 0]); ytop = np.nanmax(X3[hdm][:, 1]) if hdm.any() else 9
+  scalp = hdm & (yy > ytop - 0.09 * H / 1.75) & ~skin & baked
+  if scalp.sum() > 500:
+    hc = np.percentile(out[scalp], 30, axis=0); out[scalp] = (hc[None] * (1 + 0.8 * n[scalp][:, None])).clip(0, 1); rep['scalp_hair_px'] = int(scalp.sum())
 rep['hips_share'] = float(hips.sum() / max(1, covered.sum()))
 Image.fromarray((hips * 255).astype(np.uint8)).save(a.out.replace('.png', '_under.png'))   # cloth mask for skin_detail.py (no pores on cloth)
 # bleed the body colours past the UV island edges (the bake margin kept old clothing colours there; mip levels and

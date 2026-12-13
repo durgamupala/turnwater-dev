@@ -9,7 +9,7 @@ import argparse, json
 import numpy as np
 from PIL import Image, ImageFilter
 ap = argparse.ArgumentParser(); ap.add_argument('parts'); ap.add_argument('out'); ap.add_argument('--size', type=int, default=2048)
-ap.add_argument('--under', help="skin_fill's *_under.png: underclothes get a fine weave and cloth roughness, no pores"); ap.add_argument('--strength', type=float, default=1.0); ap.add_argument('--height', help="b_albedo.py's *_height.png (0.5 = flat): wrinkles added to the relief"); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args()
+ap.add_argument('--under', help="skin_fill's *_under.png: underclothes get a fine weave and cloth roughness, no pores"); ap.add_argument('--strength', type=float, default=1.0); ap.add_argument('--albedo', help='the albedo: baked scan HAIR on the head (dark texels) gets hair roughness, no pores (12 Dec: it read as a glossy bald wedge below the card hairline)'); ap.add_argument('--height', help="b_albedo.py's *_height.png (0.5 = flat): wrinkles added to the relief"); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args()
 S = a.size; rng = np.random.default_rng(a.seed)
 P = np.asarray(Image.open(a.parts).convert('L').resize((S, S), Image.NEAREST)).astype(np.int32)
 # spread part ids a few texels past the islands so mip/bilinear lookups at seams read the right region
@@ -41,6 +41,12 @@ v, u = np.mgrid[0:S, 0:S]
 r = base + 0.04 * noise(6.0) - 0.06 * np.clip(-h, 0, 2) * 0   # (pores do not change gloss at this texel size)
 r = np.clip(r, 0.3, 0.9)
 if U is not None: r = np.where(U, 0.82, r)
+if a.albedo:
+  Al = np.asarray(Image.open(a.albedo).convert('L').resize((S, S), Image.BILINEAR)).astype(np.float32) / 255
+  hd = (G == 0) & (P != 255); med = np.median(Al[hd]) if hd.any() else 0.5
+  HR = hd & (Al < 0.55 * med); HRb = blur(HR.astype(np.float32), 1.5) > 0.3
+  r = np.where(HRb, 0.85, r)
+  print('SKIN_DETAIL hair_texels', int(HRb.sum()))
 rm = np.zeros((S, S, 3), np.uint8); rm[..., 0] = 255; rm[..., 1] = (r * 255).round(); rm[..., 2] = 0   # R occlusion 1, G rough, B metal 0
 Image.fromarray(rm).save(a.out + '_r.png')
 rep = {'size': S, 'normal_tilt_deg_p95': round(float(np.degrees(np.arccos(np.percentile(n[..., 2], 5)))), 1),

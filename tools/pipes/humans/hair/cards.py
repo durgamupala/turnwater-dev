@@ -58,7 +58,7 @@ tris = np.array([(p[0], p[k], p[k + 1]) for p in polys for k in range(1, len(p) 
 ta, tb, tc = P[tris[:, 0]], P[tris[:, 1]], P[tris[:, 2]]; cen = (ta + tb + tc) / 3
 area = 0.5 * np.linalg.norm(np.cross(tb - ta, tc - ta), axis=1)
 headtri = (wH[tris].min(1) > 0.5); radial = ((cen - C) * np.cross(tb - ta, tc - ta)).sum(1) > 0
-wt = area * keep(cen) * headtri * radial
+wt = area * keep(cen) ** (0.5 if STYLE == 'coils' else 1.0) * headtri * radial   # coils: dense right to the hairline
 rep['scalp_m2'] = round(float((area * (keep(cen) > 0.5) * headtri).sum()), 4)
 def sample(n):
   pick = rng.choice(len(tris), n, p=wt / wt.sum()); u, v = rng.random(n), rng.random(n); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]
@@ -83,7 +83,7 @@ def guide(r, nn, layer):
       d = away * (1 - lift) + nn * lift + rng.normal(0, 0.12 if STYLE == 'coils' else 0.05, 3); d /= np.linalg.norm(d)
       if STYLE == 'coils': d += 0.5 * np.cross(nn, away) * math.sin(k * 2.4 + rng.random() * 6.3); d /= np.linalg.norm(d)
       q = p + d * (Lr / n); q, nrm2 = clear(q, cl * (0.5 + t))
-      if keep(q[None])[0] < 0.4 and k > 1: break   # short hair ends at the hairline, never over forehead/ears/nape
+      if keep(q[None])[0] < (0.15 if STYLE == 'coils' else 0.4) and k > 1: break   # coils stand up and may overhang the line a little (12 Dec: a bare wedge at the front parting)   # short hair ends at the hairline, never over forehead/ears/nape
       p = q; pts.append(p)
     if len(pts) < 3: pts.append(p + d * 0.004)
     return resample(np.array(pts), 6)
