@@ -291,13 +291,14 @@ if BEARD > 0 and EYE is not None:
     upper = np.where(ax > ear_x * 0.8, ez + 0.005, upper)
     lower = (cz + 0.001) + ((ez - 0.075) - (cz + 0.001)) * f ** 1.5   # chin edge -> behind the jaw angle; none under the chin, where a
                                                                        # chin tucked to the chest (Slide, Crouch) folds the skin onto the throat
-    w = np.clip((upper - p[:, 2]) / 0.006, 0, 1) * np.clip((p[:, 2] - lower) / 0.006, 0, 1)
+    BF = float(os.environ.get('BEARD_FEATHER', '0.016'))   # 12 Dec: a 6 mm edge read as a painted black patch; real beards thin out over 1-2 cm
+    w = np.clip((upper - p[:, 2]) / BF, 0, 1) * np.clip((p[:, 2] - lower) / BF, 0, 1)
     lips = (ax < 0.027) & (p[:, 2] > mz - 0.015) & (p[:, 2] < mz + 0.009)
     mous = (ax < 0.033) & (p[:, 2] >= mz + 0.009) & (p[:, 2] < sub - 0.002)
     return np.where(lips, 0, np.maximum(w, mous.astype(float))) * front
   hdw = np.array([max(w.get('Head', 0), w.get('neck_01', 0)) for w in VW])
   mo_t = (np.abs(cen[:, 0]) < 0.033) & (cen[:, 2] > mz + 0.009)
-  bw = area * beard_w(cen) ** 2 * (hdw[tris].min(1) > 0.4) * np.where(mo_t, 3.0, 1.0)   # moustache: short and dense
+  bw = area * beard_w(cen) ** 3 * (hdw[tris].min(1) > 0.4) * np.where(mo_t, 3.0, 1.0)   # moustache: short and dense
   if bw.sum() > 0:
     NB = int(opt('--beard-cards', 1050)); br, bn = sample(NB, bw)
     for r, nn in zip(br, bn):

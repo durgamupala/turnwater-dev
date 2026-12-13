@@ -24,7 +24,14 @@
    },
    "scan_alt": [
     "HSR0042-Body-043"
-   ]
+   ],
+   "hair_D": {
+    "style": "coils",
+    "length": 0.05,
+    "rgb": "0.04,0.03,0.022",
+    "grey": 0,
+    "_note": "D is the scan person (short coils, light moustache, no beard): the story look (long hair + beard) on his face read as a painted mask (12 Dec)"
+   }
   },
   {
    "id": "ama",
