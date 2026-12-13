@@ -42,8 +42,8 @@ class SkyTram(unittest.TestCase):
   def test_leaf_missing_leaves_the_doorway_open(self):
     f = failed(mutant(self.I, 'nodoor', 'nodoor', 'door_port_fwd'))   # the other leaf alone is a whole opening of its own size
     self.assertIn('enclosed_shut', f); self.assertIn('openables_move', f)
-  def test_hole_in_the_end_wall_lets_a_walker_in(self):
-    self.assertIn('enclosed_shut', failed(mutant(self.I, 'hole', 'hole', '0.97', '0.3', '0.16', '1.0', '0.7', '0.36')))
+  def test_hole_in_the_side_wall_lets_a_walker_in(self):   # 13 Dec: the nose is now a rounded fan and a full-width bench stands across each end, so an end-wall hole sits behind the bench back (no way in, rightly); the person-sized hole goes in a side window bay
+    self.assertIn('enclosed_shut', failed(mutant(self.I, 'hole', 'hole', '0.62', '0.0', '0.0', '0.78', '0.08', '0.45')))
   def test_overslide_runs_into_the_end_stops(self):
     rep = mutant(self.I, 'over', 'travel', 'door_port_fwd', '1.5'); o = next(x for x in rep['openings'] if 'door_port_fwd' in x['panels'])
     self.assertGreater(o['swing']['clashes'], 0)

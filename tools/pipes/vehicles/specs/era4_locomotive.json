@@ -38,11 +38,7 @@
   "wheel_r": 0.6,
   "wheelbase_m": 2.3,
   "gauge_m": 1.435,
-  "paint": [
-   0.06,
-   0.11,
-   0.07
-  ],
+  "paint": [0.1, 0.17, 0.11],
   "wood": "oak",
   "density": 2400,
   "mass_kg": 30000.0,
@@ -95,10 +91,7 @@
     "id": "tea_can",
     "kind": "drink",
     "name": "enamel tea can",
-    "uses": [
-     "hold",
-     "drink"
-    ]
+    "uses": ["hold", "open", "pour", "drink"]
    }
   ]
  },

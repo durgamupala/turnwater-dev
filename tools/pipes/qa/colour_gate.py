@@ -148,7 +148,16 @@ def sheen_check(glb):
     c = _MW.classify(nm) if _MW else 'dry'
     if c in ('dielectric', 'metal'): continue
     lim = 0.5 if c == 'semi' else SPEC_MAX
-    f = float(m.get('extensions', {}).get('KHR_materials_specular', {}).get('specularFactor', 1.0))
+    ks = m.get('extensions', {}).get('KHR_materials_specular', {}); f = float(ks.get('specularFactor', 1.0))
+    if 'specularTexture' in ks:   # craft's per-part sheen map (13 Dec): glTF specular = factor x texture ALPHA; the exporter
+      try:                         # writes factor 1.0 beside the map, so a dry painted van (map 0.3) read as 1.0
+        import io
+        tx = j['textures'][ks['specularTexture']['index']]; src = tx.get('source', tx.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
+        bv = j['bufferViews'][j['images'][src]['bufferView']]; bin_ = b[20 + jl + 8:]
+        im_ = Image.open(io.BytesIO(bin_[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]))
+        al = np.asarray(im_.convert('RGBA'), np.float32)[..., 3] / 255 if 'A' in im_.getbands() else np.ones((1,), np.float32)
+        f *= float(np.percentile(al, 99))
+      except Exception: pass
     if f > lim + 1e-3: iss.append('material %s: sheen too high for a %s surface (specularFactor %.2f > %.2f)' % (nm, 'soft/natural-sheen' if c == 'semi' else 'dry natural', f, lim))
   return {'glb': glb, 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'}
 
