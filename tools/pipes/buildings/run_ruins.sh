@@ -3,7 +3,7 @@
 # surfaces) + coincident + glb_audit -> field shot (prop_shot) -> photo bar vs real photos of ruins (Open Images
 # 'Ruins' / 'Archaeological site' labels) -> verdict -> final/.
 #   bash run_ruins.sh RESULTS_DIR ["ID ID ..."]
-export REF_SOURCE=${REF_SOURCE:-openimages}
+export REF_SOURCE=${REF_SOURCE:-commons}   # 13 Dec: Commons with the turnwater.app contact (owner OK) for text alternatives, Open Images for oi:/oil: ones
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1
 IDS=${2:-$(python3 -c "import json;print(' '.join(r['id'] for r in json.load(open('$P/ruins.json'))['ruins']))")}
 B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B

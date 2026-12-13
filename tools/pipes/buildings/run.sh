@@ -2,7 +2,7 @@
 # Buildings pipeline (era I roundhouse) on the pod: build N seeds -> usability gate (qa/usable.py) -> exterior shot
 # -> photo bar vs real reconstructed roundhouses -> final/ (only seeds that pass usability)
 #   bash run.sh RESULTS_DIR [N_SEEDS]
-export REF_SOURCE=${REF_SOURCE:-openimages}   # 12 Dec: Commons AND Openverse refuse the pods; Open Images oi:/oil: alternatives only
+export REF_SOURCE=${REF_SOURCE:-commons}   # 13 Dec: Commons with the turnwater.app contact (owner OK) for text alternatives, Open Images for oi:/oil: ones
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; N=${2:-3}
 B=$W/blender/blender; mkdir -p $R/final $R/shots; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B - nothing built"; exit 3; }
