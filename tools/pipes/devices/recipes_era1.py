@@ -11,7 +11,7 @@ def _e1_wood(): return mat_once('shaftwood', lambda: scan_mat('stripped ash wood
 def _e1_sinew(): return mat_once('sinew', lambda: flat_mat('dried sinew binding', (0.20, 0.13, 0.06), rough=0.45, spec=0.4))
 def _e1_pitch(): return mat_once('pitch', lambda: flat_mat('birch tar pitch', (0.018, 0.015, 0.012), rough=0.35, spec=0.45))
 def _e1_char(): return mat_once('char', lambda: flat_mat('charred wood', (0.025, 0.02, 0.018), rough=0.8, spec=0.2))
-def _e1_bone(): return mat_once('bone', lambda: flat_mat('polished bone', (0.62, 0.56, 0.44), rough=0.5, spec=0.2))
+def _e1_bone(): return mat_once('bone', lambda: flat_mat('polished bone', (0.40, 0.34, 0.24), rough=0.5, spec=0.15))
 
 def shaft(name, L, r0, r1, mat, z=None, bend=0.01, seg=16, tip=None, x0=0.0, parent=None):
   """a wooden shaft along +x: radius r0 at x0 to r1 at x0+L, a gentle natural bend, lying with its underside on z=0.

@@ -155,7 +155,7 @@ def bronze_knife():
   bl = knapped('blade', 0.14, 0.032, 0.0055, bronze, at=(0.11, 0, zc), base=0.18, scars=0)
   for p in bl.data.polygons: p.use_smooth = True
   parts.append(bl)
-  hb = rrect_slab(0.11, 0.022, 0.018, 0.008, 0.005, (0.055, 0, 0)); parts.append(mesh_obj(ID + '_grip', hb, mat_once('bonegrip', lambda: flat_mat('bone grip plates', (0.55, 0.49, 0.37), rough=0.5, spec=0.35))))
+  hb = rrect_slab(0.11, 0.022, 0.018, 0.008, 0.005, (0.055, 0, 0)); parts.append(mesh_obj(ID + '_grip', hb, mat_once('bonegrip', lambda: flat_mat('bone grip plates', (0.44, 0.38, 0.27), rough=0.5, spec=0.35))))
   for k, x in enumerate((0.035, 0.08)):
     rv = bm_lathe([(0, 0), (0.0032, 0), (0.0032, 0.0195), (0, 0.0195)], 16); bmesh.ops.translate(rv, verts=rv.verts, vec=(x, 0, -0.0007)); parts.append(mesh_obj(ID + '_rivet%d' % k, rv, bronze))
   finish_static(parts); info['parts'] += ['blade', 'grip', 'rivets']
