@@ -246,14 +246,14 @@
   "bone": {
    "scan": "rock_face_03",
    "albedo": [
-    0.22,
-    0.18,
-    0.12
+    0.4,
+    0.34,
+    0.24
    ],
    "contrast": 1.4,
    "rough": 0.6,
    "tile_m": 0.3,
-   "why": "Worked, handled bone ages tan, not chalk-white. At framing-matched stats against 40 Open Images 'Bone' photos (13 Dec, CPU, WEATHER=0): albedo (0.36,0.31,0.22) with contrast 0.35 read luma +1.5, contrast -2.8, detail -1.4; albedo (0.22,0.18,0.12) with contrast 1.4 reads luma +0.5, contrast -1.9, detail -0.1 (all within 2 sd)."
+   "why": "Pod colour gate (studio object colour vs real bone things, 13 Dec minds10e): albedo 0.22 read luma 0.13 vs real 0.32. The colour gate measures the object directly, so it wins over the frame-stat tuning of PR 191 (which liked tan 0.22); contrast 1.4 kept for detail."
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",
