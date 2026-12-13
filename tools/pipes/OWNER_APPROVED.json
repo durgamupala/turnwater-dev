@@ -350,6 +350,87 @@
    "review_image": "/mnt/project-files/turnwater/review/sink_unit.jpg",
    "decided": "2026-12-13T02:52Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "bed_double": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bed_double_bed_double_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bed_double.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): flat, plain bedding"
+  },
+  "hide_bed": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_hide_bed_hide_bed_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hide_bed.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): odd log frame, harsh room light"
+  },
+  "hand_axe": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "job": "axe2",
+   "sheet": "p40/results/axe2/final/photo/OWNER_hand_axe_hand_axe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hand_axe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blotchy flat texture, needs real flake scars"
+  },
+  "era2_cart": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles45",
+   "sheet": "p37/results/vehicles45/photo/OWNER_era2_cart_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era2_cart.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): cartoon-flat wood"
+  },
+  "wild_goat": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "nature1r2b",
+   "sheet": "p49/results/nature1r2b/photo/OWNER_wild_goat_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wild_goat.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands"
+  },
+  "wardrobe": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_wardrobe_wardrobe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wardrobe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware"
+  },
+  "era4_coach": {
+   "status": "rethink",
+   "pipeline": "vehicles",
+   "job": "vehicles55",
+   "sheet": "p56/results/vehicles55/photo/OWNER_era4_coach_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_coach.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
+  },
+  "aurochs_ox": {
+   "status": "rethink",
+   "pipeline": "nature",
+   "job": "nature1",
+   "sheet": "p39/results/nature1/photo/OWNER_aurochs_ox_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
+  },
+  "bath_tub": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bath_tub_bath_tub_studio.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bath_tub.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): concrete box, no enamel or rolled rim"
   }
  }
 }

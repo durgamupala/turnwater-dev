@@ -300,21 +300,33 @@ def features(g, R):
   S = R.get('shoe', {}); seams = S.get('seams', [])
   if not seams: return
   bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table(); W = g.matrix_world; Wi = W.inverted()
-  moved = 0
+  moved = 0; shade = {}   # seam shading into vertex colour 'Col' (13 Dec close-up: 2 mm grooves on a 4 mm mesh read as nothing)
   for v in bm.verts:
-    p = W @ v.co; fr = FRAMES[_side_of(p)]; u, vv, w = to_local(fr, p); L = fr['L']; un = u / L; d = 0.0
+    p = W @ v.co; fr = FRAMES[_side_of(p)]; u, vv, w = to_local(fr, p); L = fr['L']; un = u / L; d = 0.0; sh = 1.0
     for s in seams:
       depth, width = s.get('depth', 0.0008), s.get('width', 0.0016); lift = s.get('lift', 0.0004)
       f = seam_f(s, un, vv, w, L)
       if f is None: continue
       g_ = math.exp(-(f / width) ** 2)
       d += -depth * g_ + lift * (1 / (1 + math.exp(-f / (0.6 * width))))   # over side (f > 0) sits proud
+      sh *= 1.0 - S.get('seam_shade', 0.3) * math.exp(-(f / max(width, 0.004)) ** 2)   # grime + shadow in the groove, wide enough to land on vertices
+      if s.get('stitch'): sh *= 1.0 - S.get('stitch_shade', 0.18) * math.exp(-((f - s['stitch']) / 0.0025) ** 2)   # thread row
       if s.get('stitch'):   # a stitch row s.stitch m off the groove on the over side, pitch 3.5 mm
         sd = math.exp(-((f - s['stitch']) / 0.0006) ** 2); ph = (u * 1000 / 3.5 + w * 1000 / 3.5)
         d += 0.00035 * sd * max(0.0, math.sin(ph * 2 * math.pi))
+    if sh < 0.999: shade[v.index] = sh
     if d:
       v.co = Wi @ (p + (W.to_3x3() @ v.normal).normalized() * d); moved += 1
-  bm.to_mesh(g.data); bm.free(); g.data.update(); print('SHOE seams', moved, flush=True)
+  bm.to_mesh(g.data); bm.free(); g.data.update()
+  if shade:   # make.py's ensure_col keeps an existing 'Col'; weathering.apply_vc multiplies into it
+    me = g.data; ca = me.color_attributes.get('Col') or me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    import numpy as _np2
+    c = _np2.ones((len(me.loops), 4), _np2.float32)
+    lv = _np2.empty(len(me.loops), _np2.int64); me.loops.foreach_get('vertex_index', lv)
+    for li, vi in enumerate(lv):
+      if vi in shade: c[li, :3] = shade[vi]
+    ca.data.foreach_set('color', c.ravel())
+  print('SHOE seams', moved, 'shaded', len(shade), flush=True)
 
 def _tube(name, pts, r, col, rough=0.7):
   cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 2

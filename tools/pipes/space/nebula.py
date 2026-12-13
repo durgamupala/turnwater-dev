@@ -23,6 +23,13 @@ def fbm3(n, beta, rng):
   return ((f - f.mean()) / f.std()).astype(np.float32)
 
 
+def smooth3(f, sig):
+  """Gaussian blur of a periodic 3D field (FFT), sigma in voxels"""
+  if sig <= 0: return f
+  n = f.shape[0]; k = np.fft.fftfreq(n); kx, ky, kz = np.meshgrid(k, k, k, indexing='ij')
+  return np.fft.ifftn(np.fft.fftn(f) * np.exp(-2 * (np.pi * sig) ** 2 * (kx ** 2 + ky ** 2 + kz ** 2))).real.astype(np.float32)
+
+
 def stromgren_pc(Q, n): return (3 * Q / (4 * math.pi * n ** 2 * ALPHA_B)) ** (1 / 3) / PC
 
 
@@ -38,10 +45,14 @@ def build(name, N=160):
   r = np.sqrt((X - c[0]) ** 2 + (Y - c[1]) ** 2 + (Z - c[2]) ** 2)
   grad = np.exp(np.clip((X * B.get('gradient', [0.4, 0.2, 0.0])[0] + Y * B.get('gradient', [0.4, 0.2, 0.0])[1] + Z * B.get('gradient', [0.4, 0.2, 0.0])[2]) / Rs, -3, 3))
   dens = dens * grad
+  # the cloud is finite: it thins out to the dark sky well inside the frame (13 Dec, by eye: the gas filled the whole
+  # box like cotton wool; real H II photos show the glowing region framed by darker, emptier space)
+  rc = np.sqrt(X ** 2 + Y ** 2 + Z ** 2) / (box / 2)
+  dens = dens * np.exp(-(rc / B.get('cloud_r', 0.85)) ** 4)
   # ionisation front: each ray from the cluster is ionised out to where its column of n^2 uses up the photons;
   # approximate per voxel by the local Stromgren radius for the smoothed density along that direction
   # (ray-by-ray: accumulate n^2 r^2 dr in shells along 600 directions)
-  nd = 600; g_ = (1 + 5 ** 0.5) / 2; i_ = np.arange(nd) + 0.5
+  nd = 2400; g_ = (1 + 5 ** 0.5) / 2; i_ = np.arange(nd) + 0.5
   th = np.arccos(1 - 2 * i_ / nd); ph = 2 * np.pi * i_ / g_
   dirs = np.stack([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)], 1)
   rr = np.linspace(0, box * 0.9, 220); dr = rr[1] - rr[0]
@@ -52,6 +63,9 @@ def build(name, N=160):
   # photons used per steradian along each ray: n^2 alpha r^2 dr (in units where the uniform cloud ends at Rs)
   use = np.cumsum(nr ** 2 * rr[None] ** 2 * dr, 1) / (Rs ** 3 / 3)
   rf = np.array([rr[min(int(np.searchsorted(u, 1.0)), len(rr) - 1)] for u in use])   # front radius per direction
+  # diffuse light (recombination photons, scattering) and the finite ray grid: soften the front across ~6 deg of
+  # neighbouring directions, so shadows behind clumps have soft edges instead of the grid's straight facets
+  cosn = dirs @ dirs.T; wn = np.exp((cosn - 1) / (1 - math.cos(math.radians(B.get('front_soft_deg', 3.0))))); rf = (wn @ rf) / wn.sum(1)
   # per voxel: front radius in its direction (nearest of the 600)
   v = np.stack([X - c[0], Y - c[1], Z - c[2]], -1).reshape(-1, 3); vn = v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
   near = np.empty(len(vn), np.int32)
@@ -60,14 +74,20 @@ def build(name, N=160):
   x = r / np.maximum(Rf, 1e-3)                                     # 0 at cluster, 1 at the front
   ion = 1 / (1 + np.exp((x - 1) / 0.04))                           # sharp front (mean free path << R_s)
   cavity = 1 - B.get('cavity', 0.8) * np.exp(-(r / (0.2 * Rs)) ** 2)   # wind-blown bubble round the cluster
-  ne = dens * ion * cavity
+  # ionised gas is ~10^4 K: its pressure (sound speed ~10 km/s) smooths the turbulent clumps that the cold neutral
+  # gas keeps, so the glow is soft inside the front while the dust and the rims stay sharp (the cold clumps' log-normal
+  # n^2 made every photo of ours a field of red cotton balls)
+  ne = smooth3(dens, B.get('ion_smooth_vox', 1.5) * N / 256) * ion * cavity
   # bright rims: dense neutral gas at the front is photo-evaporated into a thin dense ionised skin (the bright edges of
   # pillars and dark bays in every H II photo); its emission ~ density of the cloud behind it
-  rim = B.get('rim', 1.5) * dens ** 2 * np.exp(-((x - 1.0) / 0.05) ** 2) * cavity
+  rim = B.get('rim', 1.0) * smooth3(dens, 0.5 * N / 256) ** 2 * np.exp(-((x - 1.0) / 0.05) ** 2) * cavity
   ha = ne ** 2 + rim
   oiii = ne ** 2 * np.clip(1 - x / B.get('o3_reach', 0.6), 0, 1) ** 1.5 * B.get('o3_strength', 0.5)   # hard photons: inner part only
   sii = ne ** 2 * np.exp(-((x - 0.95) / 0.08) ** 2) * 0.35 + rim * 0.3        # low ionisation: just inside the front
   dust = dens * (1 - ion) * B.get('dust', 2.0)                     # neutral gas outside the front carries the dust
+  # box faces: rays clipped at the box wall left a bright one-voxel sheet at its edge; fade the last 6 % to nothing
+  edge = np.clip((0.5 - np.maximum(np.maximum(np.abs(X), np.abs(Y)), np.abs(Z)) / box) / 0.06, 0, 1)
+  ha, oiii, sii, dust = ha * edge, oiii * edge, sii * edge, dust * edge
   return B, Rs, box, ha, oiii, sii, dust, c
 
 
@@ -77,7 +97,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   # observer looks along +z: integrate back to front with extinction (dust optical depth per pc per unit density)
   # observer at z = -inf: dust in front = cells with smaller z. Scale: the median full column through the cloud gets the
   # body's tau_V (dark clouds round H II regions: A_V ~ 2-10 mag, tau ~ 2-9); the turbulent density sets the spread
-  col = dust.sum(2) * dl; k_ = B.get('tau_median', 2.5) / max(float(np.median(col[col > 0])) if (col > 0).any() else 1.0, 1e-9)
+  col = dust.sum(2) * dl; cc_ = col[col > 0.2 * col.max()]; k_ = B.get('tau_median', 2.5) / max(float(np.median(cc_)) if cc_.size else 1.0, 1e-9)   # median over the cloud, not the empty sky round it
   tau = (np.cumsum(dust, 2) - dust * 0.5) * dl * k_
   att = np.exp(-tau)
   # line colours as photographed in true colour (hydrogen: H-alpha red plus the H-beta/gamma blue lines read pink-magenta, [O III] teal, [S II] red) + scattered blue starlight off dust
@@ -99,9 +119,14 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
     rr_ = abs(rng.normal(0, 0.03 * res)); a_ = rng.uniform(0, 2 * np.pi); put(cx + rr_ * math.cos(a_), cy + rr_ * math.sin(a_), rng.pareto(1.3) * 3 + 1, (0.8, 0.88, 1.0))
   for _ in range(int(B.get('field_stars', 1800) * (res / 1024) ** 2)):
     t_ = rng.uniform(3500, 9000); col = (1.0, min(1, 0.55 + t_ / 20000), min(1, 0.2 + t_ / 11000))
-    put(rng.uniform(0, res), rng.uniform(0, res), (rng.pareto(1.6) + 0.05) * 0.6, col)
-  from scipy.ndimage import gaussian_filter
-  st = np.stack([gaussian_filter(st[..., k], 1.1) for k in range(3)], -1) * 7
+    put(rng.uniform(0, res), rng.uniform(0, res), (rng.pareto(1.25) + 0.02) * 0.12, col)   # most field stars faint, a few bright (13 Dec: an even snow of white dots)
+  try:
+    from scipy.ndimage import gaussian_filter
+    st = np.stack([gaussian_filter(st[..., k], 1.1) for k in range(3)], -1) * 7
+  except ImportError:   # same blur without scipy (separable 7-tap, sigma 1.1 px)
+    w_ = np.exp(-np.arange(-3, 4) ** 2 / (2 * 1.1 ** 2)); w_ /= w_.sum()
+    for a_ in (0, 1): st = sum(w * np.roll(st, d, a_) for d, w in zip(range(-3, 4), w_))
+    st = st * 7
   # field stars behind the cloud are dimmed by its dust (same column)
   tot = np.asarray(Image.fromarray(np.exp(-tau[:, :, -1] - 0.5 * dust[:, :, -1] * dl * k_).T.astype(np.float32)).resize((res, res), Image.BICUBIC))
   st *= 0.08 + 0.92 * np.clip(tot, 0, 1)[..., None] ** 0.7   # a few foreground stars stay in front of any dark cloud
@@ -126,6 +151,6 @@ if __name__ == '__main__':
   prof = lambda m: [float(m[(rp >= bins[k]) & (rp < bins[k + 1])].mean()) if ((rp >= bins[k]) & (rp < bins[k + 1])).any() else 0.0 for k in range(len(bins) - 1)]
   st = {'name': name, 'stromgren_pc': Rs, 'box_pc': box, 'n_cm3': B['n_cm3'], 'Q_per_s': B['Q_per_s'], 'bins_rs': bins.tolist(),
         'ha_profile': prof(H_), 'o3_profile': prof(O_), 's2_profile': prof(S_), 'tau_max': float(tau[:, :, -1].max()),
-        'tau_median': float(np.median(tau[:, :, -1])), 'ionised_share': float((ha > 0).mean())}
+        'tau_median': float(np.median(tau[:, :, -1][dust.sum(2) > 0.2 * dust.sum(2).max()])), 'ionised_share': float((ha > 0).mean())}
   json.dump(st, open(os.path.join(OUT, name + '_stats.json'), 'w'), indent=1)
   print('NEBULA', name, 'R_s %.1f pc' % Rs, 'box %.1f pc' % box, 'tau max %.1f' % st['tau_max'])

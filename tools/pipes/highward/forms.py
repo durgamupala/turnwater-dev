@@ -470,7 +470,7 @@ def skyskiff():
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   seat = _mat('hw_seat_leather', None, 'brown_leather', 3.0, target=(0.07, 0.045, 0.03), contrast=0.7, rough=0.55)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat('hw_glass_tinted', (0.5, 0.58, 0.58), 0.02)
+  gl = glass_mat('hw_glass_tinted', (0.56, 0.575, 0.58), 0.02)   # near-neutral smoke: the old cyan tint read green on the field shot
   xb, xn = -Ls / 2, Ls / 2; zk = zs + 0.08
   def hw_(x):   # plan: square-ish transom aft, full beam amidships, fine bow forward
     t = (x - xb) / Ls
@@ -499,7 +499,8 @@ def skyskiff():
   dp = V3((1.25, 0, zt_(1.25) - 0.05)); panel(dp, (0.12, 0.6, 0.2), carbon, pitch=0.5, bevel=0.3)
   feat('flight_display', 'light', dp + V3((-0.07, 0, 0)), dir=V3((-1, 0, 0.3)), colour=[0.9, 0.95, 1.0], lumens=150, source='screen', tags=['screen'], does='height, charge, route home')
   # windscreen: real glass on two struts
-  g = [[(1.35 + 0.02 * j, -0.5 + 0.1 * i, zt_(1.35) + 0.02 + 0.07 * j) for j in range(7)] for i in range(11)]
+  # curved in plan (ends sweep back 0.22 m) and raked 35 deg: a flat upright sheet read as a green board (hw10b review)
+  g = [[(1.35 - 0.22 * (-0.5 + 0.1 * i) ** 2 / 0.25 - 0.055 * j, (-0.5 + 0.1 * i) * (1 - 0.06 * j / 6), zt_(1.35) + 0.02 + 0.06 * j) for j in range(7)] for i in range(11)]
   sheet_grid(g, gl, 0.01, 'screen_glass')
   # outrigger beams + four ducted fans (duct ring, hub motor, five blades, stator)
   for sx in (1, -1):
@@ -507,7 +508,7 @@ def skyskiff():
     bar(V3((xf, -Ws / 2 - R - 0.25, zt_(xf) - 0.12)), V3((xf, Ws / 2 + R + 0.25, zt_(xf) - 0.12)), 0.06, carbon, sides=12)
     for sy in (1, -1):
       c_ = V3((xf, sy * (Ws / 2 + R + 0.2), zt_(xf) - 0.12))
-      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R), ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet
+      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R, chord=0.32, t=0.17), ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet; thin crisp shroud (hw10b review: t 0.3 read as a soft torus)
       revolve(c_ + V3((0, 0, 0.04)), [(0.0, 0.11), (0.06, 0.1), (0.1, 0.07), (0.12, 0.03), (0.12, -0.02), (0.0, -0.02)], carbon, n=32, name='spinner')
       revolve(c_ - V3((0, 0, 0.12)), [(0.0, 0.1), (0.1, 0.1), (0.1, -0.06), (0.06, -0.12), (0.0, -0.13)], carbon, n=32, name='motor')
       for q in range(5):   # twisted blades: wide steep root, narrow flat tip
@@ -523,6 +524,32 @@ def skyskiff():
       feat('fan_%s_%s' % ('fwd' if sx > 0 else 'aft', 'port' if sy > 0 else 'starboard'), 'control', c_ + V3((0, 0, 0.06)), does='ducted electric fan: lift and control')
   for sy in (1, -1):   # rubbing strake along the sheer: a real edge where deck meets side
     tube([V3((x_, sy * (hw_(x_) + 0.01), zt_(x_) - 0.05)) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 15 for k in range(16)]], 0.028, carbon, taper=0.0, seg=8, wide=1.0, tall=1.6)
+  # hw10b review (asset thread): one even white with no seams, hatches, stripes or small parts read as CG. Real composite
+  # prototypes show panel joints, a cheat line, access hatches with fasteners, nav lights, an antenna and a pitot probe.
+  seam = _mat('hw_seam', None, 'rubber_tiles', 4.0, target=(0.1, 0.1, 0.105), contrast=0.2, rough=0.6)
+  accent = _mat('hw_paint_accent', None, 'blue_metal_plate', 1.5, target=tuple(F.get('accent', (0.05, 0.07, 0.1))), contrast=0.15, rough=0.4, smooth=True)
+  def hp_(x, a, off):   # point on the hull skin at station x, section angle a (0 = port sheer, pi/2 = keel), off proud of it
+    hw = hw_(x); top = zt_(x); y = -hw * math.cos(a); z = top - (top - zk) * math.sin(a) ** 0.55
+    n_ = V3((0, y, (z - (top + zk) / 2) * 0.4)).normalized(); return V3((x, y, z)) + n_ * off
+  for x_ in (-1.55, 1.45):   # panel joints round the hull
+    tube([hp_(x_, math.pi * (0.04 + 0.92 * k / 20), 0.005) for k in range(21)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  for a_ in (0.3, math.pi - 0.3):   # longitudinal joint below the strake
+    tube([hp_(xb + 0.15 + (Ls - 0.6) * k / 15, a_, 0.005) for k in range(16)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  for a_ in (0.62, math.pi - 0.62):   # cheat line: a dark stripe along each side
+    tube([hp_(xb + 0.1 + (Ls - 0.5) * k / 15, a_, 0.006) for k in range(16)], 0.03, accent, taper=0.0, seg=8, wide=0.25, tall=1.0)
+  for sy in (1, -1):   # battery access hatch, four fasteners
+    hc = hp_(-1.1, 0.45 if sy < 0 else math.pi - 0.45, 0.006); panel(hc, (0.4, 0.012, 0.2), paint, bevel=0.3)
+    for dx, dz in ((-0.17, -0.07), (0.17, -0.07), (-0.17, 0.07), (0.17, 0.07)): panel(hc + V3((dx, sy * 0.008, dz)), (0.014, 0.008, 0.014), steel, bevel=0.4)
+  red = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.45, 0.02, 0.02), contrast=0.05, rough=0.15, smooth=True)
+  grn = _mat('hw_lens_green', None, 'metal_plate_02', 3.0, target=(0.02, 0.35, 0.08), contrast=0.05, rough=0.15, smooth=True)
+  xf0 = Ls * 0.36
+  for sy, m_, nm_ in ((1, red, 'port'), (-1, grn, 'starboard')):   # nav lights on the forward beam tips: red port, green starboard
+    np_ = V3((xf0, sy * (Ws / 2 + R + 0.29), zt_(xf0) - 0.12)); panel(np_, (0.07, 0.05, 0.05), m_, bevel=0.45)
+    feat('nav_light_%s' % nm_, 'light', np_ + V3((0, sy * 0.03, 0)), dir=V3((0, sy, 0)), colour=[1, 0.1, 0.1] if sy > 0 else [0.1, 1, 0.3], lumens=40, source='led', tags=['light'])
+  sp = V3((xb + 0.06, 0, zt_(xb + 0.06) - 0.15)); panel(sp, (0.04, 0.08, 0.04), lens, bevel=0.45)
+  feat('strobe', 'light', sp + V3((-0.03, 0, 0)), dir=V3((-1, 0, 0)), colour=[1, 1, 1], lumens=200, source='led', tags=['light'])
+  bar(V3((xb + 0.45, 0, zt_(xb + 0.45) - 0.02)), V3((xb + 0.38, 0, zt_(xb + 0.45) + 0.4)), 0.005, carbon, sides=6)   # whip antenna
+  bar(V3((xn - 0.12, 0, zt_(xn - 0.12) - 0.18)), V3((xn + 0.2, 0, zt_(xn - 0.12) - 0.18)), 0.007, steel, sides=8)   # pitot probe
   for sy in (1, -1):   # skids on struts
     tube([V3((xb + 0.5 + (xn - 1.3 - xb) * q / 6, sy * 0.57, 0.035)) for q in range(7)] + [V3((xn - 0.55, sy * 0.53, 0.08)), V3((xn - 0.4, sy * 0.5, 0.18))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)   # flat skids: the whole run rests on the pad
     for x_ in (-0.9, 0.9): bar(V3((x_, sy * 0.58, 0.05)), V3((x_, sy * 0.35, zk + 0.05)), 0.03, steel, sides=8)

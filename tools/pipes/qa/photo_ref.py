@@ -198,7 +198,8 @@ def _met(q, n):
   and early industrial things (querns, adzes, looms, lamps) have no Open Images label; museum photos of real objects
   do. Search + object records are cached in the refcache like Commons searches; QA references only, never shipped."""
   base = 'https://collectionapi.metmuseum.org/public/collection/v1/'
-  u = base + 'search?' + urllib.parse.urlencode({'hasImages': 'true', 'q': q})
+  # /v1/search was retired 1 Oct 2026 (pods got HTTP 410, 13 Dec): paginated /v1.1/search, same filters + offset/limit
+  u = 'https://collectionapi.metmuseum.org/public/collection/v1.1/search?' + urllib.parse.urlencode({'hasImages': 'true', 'q': q, 'limit': max(30, 3 * n)})
   nm = 'met_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)
   if qc: d = json.load(open(qc))
   else:

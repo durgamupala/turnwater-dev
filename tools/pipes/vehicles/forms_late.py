@@ -1470,58 +1470,97 @@ def coach():
   zu = Rf + 0.146; sbar(V3((xf, 0, zu)), V3((xf, 0, zu + 0.016)), 0.36, black, sides=48)
   panel(V3((xf, 0, zu + 0.016 + 0.045)), (0.12, 0.9, 0.09), gear, bevel=0.15)
   zp = zu + 0.106; panel(V3(((xf + 0.06 - 0.2) / 2, 0, zp + 0.04)), (xf + 0.06 + 0.2, 0.12, 0.08), gear, bevel=0.15)   # perch
+  # cabin: a curved, panelled body (not a box): the sides swell out to the waist rail and tuck in under it, the
+  # underside sweeps up at both ends (the coach's belly), the roof is arched across; one shell, doors cut each side
   Wc = F.get('cab_w', 1.4); xc0, xc1 = F.get('cab_x', [-1.85, 0.0]); zcf = F.get('cab_floor_z', 1.05); zr = F.get('cab_roof_z', 2.5); tw = 0.03
   for sgn in (-1, 1): sbar(V3((-0.12, sgn * 0.05, zp + 0.08)), V3((0.04 - 0.12, sgn * 0.3, zcf - tw - 0.002)), 0.018, black, sides=6)   # front hangers, perch to cabin
   panel(V3((xr + 0.1, 0, Rr + 0.08)), (0.4, 1.1, 0.08), gear, bevel=0.15)                                     # hind bed on the rear axle
   for sgn in (-1, 1):   # elliptic springs, hind bed to the cabin's rear bottom rail
     ell = [V3((xr + 0.12 + 0.24 * math.cos(a), sgn * 0.45, (Rr + 0.12 + zcf - tw) / 2 + ((zcf - tw - Rr - 0.12) / 2 - 0.01) * math.sin(a))) for a in [2 * math.pi * k / 24 for k in range(25)]]
     tube(ell, 0.012, black, taper=0.0, seg=8, wide=3.0, tall=1.0)
-  # cabin: one panelled shell, a door cut each side between the benches
-  bpy.ops.mesh.primitive_cube_add(size=1, location=((xc0 + xc1) / 2, 0, (zcf - tw + zr) / 2)); cab = bpy.context.object
-  cab.scale = (xc1 - xc0, Wc, zr - zcf + tw); bpy.ops.object.transform_apply(scale=True)
-  md = cab.modifiers.new('bv', 'BEVEL'); md.width = 0.07; md.segments = 5; bpy.ops.object.modifier_apply(modifier='bv')
-  box_cut(cab, (xc0 + tw, -Wc / 2 + tw, zcf), (xc1 - tw, Wc / 2 - tw, zr - tw))
+  zw_ = F.get('waist_z', 1.62); crown = 0.07; tuck = 0.13; lean = 0.05
+  def zbo(x):   # outer underside: flat over the middle, sweeping up 16 cm at the ends
+    u = abs(2 * (x - xc0) / (xc1 - xc0) - 1); return zcf - tw + 0.16 * max(0.0, (u - 0.45) / 0.55) ** 2
+  def wo(z, zb):   # outer half-width at height z
+    if z <= zw_: return Wc / 2 - tuck * ((zw_ - z) / max(0.05, zw_ - zb)) ** 1.6
+    return Wc / 2 - lean * (z - zw_) / (zr - zw_)
+  def section(x, inset):
+    zb = zbo(x) + inset if inset == 0 else max(zcf, zbo(x) + tw); ztop_ = zr - inset
+    def w(z): return wo(z, zbo(x)) - inset
+    zs = [zb + (ztop_ - zb) * (k / 13.0) for k in range(14)]
+    rs = [(w(z), z) for z in zs]; wt = rs[-1][0]
+    roof = [(wt * (1 - 2 * j / 10.0), ztop_ + crown * (1 - (1 - 2 * j / 10.0) ** 2)) for j in range(1, 10)]
+    ls_ = [(-y_, z_) for (y_, z_) in rs[::-1]]; wb = rs[0][0]
+    bot = [(-wb * (1 - 2 * j / 6.0), zb) for j in range(1, 6)]
+    return [(x, y_, z_) for (y_, z_) in rs + roof + ls_ + bot]
+  nxs = 24
+  outer = [section(xc0 + (xc1 - xc0) * k / (nxs - 1), 0.0) for k in range(nxs)]
+  cab = _loft(outer, paint, 'cabin')
+  inner = [section(xc0 + tw + (xc1 - xc0 - 2 * tw) * k / (nxs - 1), tw) for k in range(nxs)]
+  ib = _loft(inner, paint, 'cabin_inner'); parts.remove(ib)
+  md = cab.modifiers.new('hollow', 'BOOLEAN'); md.object = ib; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
+  bpy.context.view_layer.objects.active = cab; bpy.ops.object.modifier_apply(modifier='hollow'); bpy.data.objects.remove(ib, do_unlink=True)
   xd0, xd1 = F.get('door_x', [-1.1, -0.55]); zd0, zd1 = zcf + 0.06, zr - 0.18
-  holes = [((xc0 - 0.05, -0.35, 1.85), (xc0 + 0.05, 0.35, 2.2))]                                              # back light
+  holes = [((xc0 - 0.08, -0.35, 1.85), (xc0 + 0.08, 0.35, 2.2))]                                              # back light
   for sgn in (-1, 1):
-    holes += [((xd0 + 0.07, sgn * Wc / 2 - 0.05, 1.75), (xd1 - 0.07, sgn * Wc / 2 + 0.05, zd1 - 0.07)),       # door glass
-              ((xc0 + 0.15, sgn * Wc / 2 - 0.05, 1.75), (xd0 - 0.12, sgn * Wc / 2 + 0.05, 2.2)),               # quarter lights
-              ((xd1 + 0.12, sgn * Wc / 2 - 0.05, 1.75), (xc1 - 0.12, sgn * Wc / 2 + 0.05, 2.2))]
+    y0_, y1_ = (Wc / 2 - 0.12, Wc / 2 + 0.05) if sgn > 0 else (-Wc / 2 - 0.05, -Wc / 2 + 0.12)
+    holes += [((xd0 + 0.07, y0_, 1.75), (xd1 - 0.07, y1_, zd1 - 0.07)),                                      # door glass
+              ((xc0 + 0.15, y0_, 1.75), (xd0 - 0.12, y1_, 2.2)),                                              # quarter lights
+              ((xd1 + 0.12, y0_, 1.75), (xc1 - 0.12, y1_, 2.2))]
   boxes_cut(cab, holes); log_uv(cab); finish(cab, paint)
+  def wmid(z): return wo(z, zbo((xd0 + xd1) / 2)) - tw / 2
   panel(V3((xc0 + tw / 2, 0, 2.025)), (0.006, 0.696, 0.346), glass, bevel=0.05)
   for (lo, hi) in holes[1:]:
     if lo[0] > xd0 and hi[0] < xd1: continue
-    sg_ = 1 if lo[1] > 0 else -1; panel(V3(((lo[0] + hi[0]) / 2, sg_ * (Wc / 2 - tw / 2), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+    sg_ = 1 if lo[1] > 0 else -1; panel(V3(((lo[0] + hi[0]) / 2, sg_ * wmid((lo[2] + hi[2]) / 2), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  # waist moulding (black beading) round the body, broken at the door shut lines; the doors carry their own piece
+  ym_ = wo(zw_, zcf) + 0.008
+  for sgn in (-1, 1):
+    for a_, b_ in ((xc0 + 0.03, xd0 - 0.006), (xd1 + 0.045, xc1 - 0.03)): sbar(V3((a_, sgn * ym_, zw_)), V3((b_, sgn * ym_, zw_)), 0.012, black, sides=8)
+  for x_ in (xc0 - 0.008, xc1 + 0.008): sbar(V3((x_, -(ym_ - 0.03), zw_)), V3((x_, ym_ - 0.03, zw_)), 0.012, black, sides=8)
   for sgn in (-1, 1):
     nm_ = 'door_%s' % ('left' if sgn > 0 else 'right')
-    d_ = cut_panel(cab, nm_, (xd0, Wc / 2 - 0.06 if sgn > 0 else -Wc / 2 - 0.01, zd0), (xd1, Wc / 2 + 0.01 if sgn > 0 else -Wc / 2 + 0.06, zd1))
+    d_ = cut_panel(cab, nm_, (xd0, Wc / 2 - 0.2 if sgn > 0 else -Wc / 2 - 0.02, zd0), (xd1, Wc / 2 + 0.02 if sgn > 0 else -Wc / 2 + 0.2, zd1))
     hl = holes[1 if sgn < 0 else 4]
-    gp_ = panel(V3(((hl[0][0] + hl[1][0]) / 2, sgn * (Wc / 2 - tw / 2), (hl[0][2] + hl[1][2]) / 2)), (hl[1][0] - hl[0][0] - 0.004, 0.006, hl[1][2] - hl[0][2] - 0.004), glass, bevel=0.05)
-    hd_ = sbar(V3((xd0 + 0.08, sgn * (Wc / 2 + 0.03), 1.55)), V3((xd0 + 0.17, sgn * (Wc / 2 + 0.03), 1.55)), 0.011, brass, sides=8)
-    st_ = [sbar(V3((xd0 + x_, sgn * Wc / 2, 1.55)), V3((xd0 + x_, sgn * (Wc / 2 + 0.03), 1.55)), 0.007, brass, sides=6) for x_ in (0.09, 0.16)]
-    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_] + st_, pivot=(xd1 + 0.003, sgn * Wc / 2, (zd0 + zd1) / 2), axis=(0, 0, 1), open_deg=-sgn * 95.0)
-    panel(V3((xd0, sgn * (Wc / 2 - tw - 0.003 - 0.015), (zd0 + zd1) / 2)), (0.07, 0.03, zd1 - zd0 - 0.04), wood, bevel=0.2)   # stop post: the door shuts against it
-    panel(V3(((xd0 + xd1) / 2, sgn * (Wc / 2 - tw - 0.003 - 0.015), zd0 + 0.03)), (xd1 - xd0 - 0.12, 0.03, 0.04), wood, bevel=0.2)
-    feat(nm_, 'openable', V3((xd0 + 0.12, sgn * (Wc / 2 + 0.01), 1.55)), hinge=[0, 0, 1], node=nm_, does='cabin door, opens 95 deg on its front edge')
+    gp_ = panel(V3(((hl[0][0] + hl[1][0]) / 2, sgn * wmid((hl[0][2] + hl[1][2]) / 2), (hl[0][2] + hl[1][2]) / 2)), (hl[1][0] - hl[0][0] - 0.004, 0.006, hl[1][2] - hl[0][2] - 0.004), glass, bevel=0.05)
+    yh_ = wo(1.55, zcf)
+    hd_ = sbar(V3((xd0 + 0.08, sgn * (yh_ + 0.03), 1.55)), V3((xd0 + 0.17, sgn * (yh_ + 0.03), 1.55)), 0.011, brass, sides=8)
+    st_ = [sbar(V3((xd0 + x_, sgn * (yh_ - 0.004), 1.55)), V3((xd0 + x_, sgn * (yh_ + 0.03), 1.55)), 0.007, brass, sides=6) for x_ in (0.09, 0.16)]
+    dm_ = sbar(V3((xd0 + 0.01, sgn * ym_, zw_)), V3((xd1 - 0.045, sgn * ym_, zw_)), 0.012, black, sides=8)
+    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_, dm_] + st_, pivot=(xd1 + 0.003, sgn * (wo(1.6, zcf) - 0.0), (zd0 + zd1) / 2), axis=(0, 0, 1), open_deg=-sgn * 95.0)
+    # stop: rods down the door's front edge inside the body, each placed by a ray onto the door's own inner face, 12 mm in
+    for k_ in range(10):
+      za_, zb_ = zd0 + 0.04 + k_ * (zd1 - zd0 - 0.08) / 10 + 0.002, zd0 + 0.04 + (k_ + 1) * (zd1 - zd0 - 0.08) / 10 - 0.002
+      def yin_(z_, d_=d_, sgn=sgn):
+        Mi_ = d_.matrix_world.inverted(); ok_, hp_, _n, _i = d_.ray_cast(Mi_ @ V3((xd0 + 0.02, 0.0, z_)), (Mi_.to_3x3() @ V3((0, sgn, 0))).normalized())
+        return (d_.matrix_world @ hp_).y - sgn * 0.012 if ok_ else sgn * (wo(z_, zcf) - tw - 0.02)
+      sbar(V3((xd0 + 0.012, yin_(za_), za_)), V3((xd0 + 0.012, yin_(zb_), zb_)), 0.008, wood, sides=8)
+    feat(nm_, 'openable', V3((xd0 + 0.12, sgn * (yh_ + 0.01), 1.55)), hinge=[0, 0, 1], node=nm_, does='cabin door, opens 95 deg on its front edge')
     # iron step under the door
     xs_ = (xd0 + xd1) / 2; panel(V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.38)), (0.3, 0.16, 0.02), black, bevel=0.2)
-    sbar(V3((xs_, sgn * (Wc / 2 - 0.1), zcf - tw - 0.002)), V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.37)), 0.014, black, sides=6)
+    sbar(V3((xs_, sgn * (Wc / 2 - 0.2), zcf - tw - 0.002)), V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.37)), 0.014, black, sides=6)
     # coach lamps on the front corners
     lp = V3((xc1 + 0.06, sgn * (Wc / 2 + 0.09), 1.95))
     sbar(lp + V3((0, 0, -0.14)), lp + V3((0, 0, 0.14)), 0.065, black, sides=12); panel(lp + V3((0.065, 0, 0)), (0.01, 0.09, 0.16), lens, bevel=0.4)
-    sbar(lp + V3((0, 0, 0.14)), lp + V3((0, 0, 0.2)), 0.025, brass, sides=10); sbar(lp + V3((-0.065, -sgn * 0.0, 0)), V3((xc1 + 0.003, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
+    sbar(lp + V3((0, 0, 0.14)), lp + V3((0, 0, 0.2)), 0.025, brass, sides=10); sbar(lp + V3((-0.065, -sgn * 0.0, 0)), V3((xc1 - 0.01, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
     feat('lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', lp + V3((0.072, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.78, 0.5], lumens=40, source='candle', tags=['light'])
   # inside: floor cloth, two facing benches with backs against the end walls
-  panel(V3(((xc0 + xc1) / 2, 0, zcf + 0.004)), (xc1 - xc0 - 0.1, Wc - 0.12, 0.006), cloth, bevel=0.3)
+  panel(V3(((xc0 + xc1) / 2, 0, zcf + 0.004)), (xc1 - xc0 - 0.1, Wc - 0.36, 0.006), cloth, bevel=0.3)
   bz = zcf + F.get('seat_h', 0.42)
   for x0_, dirn, kind in ((xc0 + tw, 1, 'sit'), (xc1 - tw, -1, 'passenger')):
-    xm_ = x0_ + dirn * 0.25; panel(V3((xm_, 0, zcf + 0.15)), (0.4, Wc - 0.12, 0.3), wood, bevel=0.15)
-    panel(V3((xm_ + dirn * 0.02, 0, bz - 0.06)), (0.46, Wc - 0.12, 0.12), leather, bevel=0.4)
+    xm_ = x0_ + dirn * 0.25; panel(V3((xm_, 0, zcf + 0.152)), (0.4, Wc - 0.36, 0.3), wood, bevel=0.15)
+    panel(V3((xm_ + dirn * 0.02, 0, bz - 0.06)), (0.46, Wc - 0.18, 0.12), leather, bevel=0.4)
     panel(V3((x0_ + dirn * 0.07, 0, bz + 0.33)), (0.08, Wc - 0.12, 0.6), leather, pitch=dirn * 0.12, bevel=0.4)
     for y_ in (-0.32, 0.32): USE.append((kind, xm_ + dirn * 0.04, y_, bz + 0.06))
   # driver's box over the front boot; footboard over the front wheels
   xb0, xb1 = xc1 + 0.003, xc1 + 0.85; zb0, zb1 = F.get('box_z', [1.3, 1.85])
-  panel(V3(((xb0 + xb1) / 2, 0, (zb0 + zb1) / 2)), (xb1 - xb0, 1.2, zb1 - zb0), paint, bevel=0.06)
+  bsec = []   # the front boot under the box: wider at the top, its underside sweeping up toward the front, the top edge rounded over
+  for k in range(10):
+    u = k / 9.0; x_ = xb0 + (xb1 - xb0) * u; zl_ = zb0 + 0.14 * u ** 2; zt_ = zb1 - 0.05 * max(0.0, (u - 0.75) / 0.25) ** 2
+    pr_ = [(0.6 - 0.12 * (1 - t_) ** 1.5, zl_ + (zt_ - zl_) * t_) for t_ in [m_ / 7.0 for m_ in range(8)]]
+    ring_ = pr_ + [(0.6 * (1 - 2 * q_ / 6.0), zt_ + 0.02 * (1 - (1 - 2 * q_ / 6.0) ** 2)) for q_ in range(1, 6)] + [(-y_, z_) for (y_, z_) in pr_[::-1]] + [(-0.48 * (1 - 2 * q_ / 4.0), zl_) for q_ in range(1, 4)]
+    bsec.append([(x_, y_, z_) for (y_, z_) in ring_])
+  _loft(bsec, paint, 'front_boot')
   for sgn in (-1, 1): sbar(V3((xb1 - 0.08, sgn * 0.45, zb0 + 0.01)), V3((xf - 0.18, sgn * 0.04, zp + 0.08)), 0.016, black, sides=6)   # box stays to the perch
   panel(V3((xb0 + 0.42, 0, zb1 + 0.06)), (0.44, 1.0, 0.12), leather, bevel=0.4)
   panel(V3((xb0 + 0.12, 0, zb1 + 0.32)), (0.06, 1.0, 0.36), leather, pitch=-0.2, bevel=0.4)                  # driver's backrest
@@ -1704,8 +1743,8 @@ def packsaddle():
   lid hinged on its outer edge on leather straps (it opens away from the animal), a girth with a wooden cinch ring and a
   coiled lead rope. Loaded evenly, one pannier each side"""
   wood = F.get('wood', 'oak'); zr = F.get('rack_z', 0.62); rr = 0.06; xl = L_ / 2 - 0.04
-  pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.09, 0.07, 0.05), contrast=0.5, rough=0.8)
-  strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.07, 0.04, 0.02), contrast=0.6, rough=0.55)
+  pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.2, 0.17, 0.125), contrast=0.5, rough=0.8)
+  strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.12, 0.075, 0.042), contrast=0.6, rough=0.55)
   # the rack: rail on two A-legs, lashed
   bar(V3((-xl, 0, zr - rr)), V3((xl, 0, zr - rr)), rr, wood, sides=12)
   for xe in (-xl + 0.07, xl - 0.07):
@@ -1810,7 +1849,7 @@ def goodsvan():
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
   red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
   steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
-  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.035, 0.035, 0.032), contrast=0.4, rough=0.85)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.11, 0.11, 0.103), contrast=0.4, rough=0.85)
   wood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
   xr, xf = _rail_wheelsets(R, wb, g2, steel, black)
   # underframe: solebars (1 cm into the body floor), headstocks, axleguards, axleboxes, leaf springs
@@ -1827,7 +1866,7 @@ def goodsvan():
   panel(V3((lv0.x, -1.005, lv0.z)), (0.1, 0.03, 0.12), black, bevel=0.2); sbar(lv0 + V3((0.05, 0, 0)), lv1, 0.018, black, sides=8)   # hand-brake lever on its fulcrum
   panel(V3((lv1.x + 0.2, -1.005, 0.62)), (0.04, 0.03, 0.3), black, bevel=0.2)                                  # pin rack
   feat('hand_brake', 'control', lv1, reach_from='stand', tags=['brake'], does='lever down and pinned: the blocks bear on the tyres')
-  USE.append(('stand', lv1.x, -1.6, 0.95))
+  USE.append(('stand', lv1.x, -1.6, 0.0))   # feet on the ground beside the lever (was 0.95: hands 1.9 m up, reach FIX on p59)
   # body: plank box with an arched top, hollowed, two doorways
   bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zb0 + zs + rise) / 2)); body = bpy.context.object
   body.scale = (Lb, Wb, zs + rise - zb0); bpy.ops.object.transform_apply(scale=True)
@@ -1900,7 +1939,7 @@ def carriage():
   red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
   steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
   brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
-  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.05, 0.05, 0.048), contrast=0.4, rough=0.85)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.12, 0.12, 0.112), contrast=0.4, rough=0.85)
   cloth = _mat('seat_cloth', None, 'brown_leather', 4.0, target=(0.08, 0.02, 0.02), contrast=0.3, rough=0.9)
   bwood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
   glass = clear_glass('carriage_glass', (0.6, 0.62, 0.6))
@@ -2061,7 +2100,7 @@ def roller():
     pb = V3((xk + 0.5, sgn * 0.5, zb))
     panel(V3((pb.x, sgn * 0.465, zb)), (0.08, 0.09, 0.08), black, bevel=0.2)                                  # post bracket on the boiler side
     sbar(V3((pb.x, sgn * 0.5, zb)), V3((pb.x, sgn * 0.5, zcr)), 0.03, black, sides=10)
-  panel(V3(((xbk + xk + 0.7) / 2, 0, zcr + 0.012)), (xk + 0.7 - xbk + 0.1, 2.0, 0.024), black, bevel=0.2)
+  panel(V3(((xbk + xk + 0.7) / 2, 0, zcr + 0.012)), (xk + 0.7 - xbk + 0.1, 2.0, 0.024), paint, bevel=0.2)   # canopy sheet painted like the body (a black slab read as a hole from above)
   # crew controls
   xbp = xfb0 - 0.003
   fd0 = V3((xbp, 0, zfp + 0.6))
