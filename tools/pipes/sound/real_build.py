@@ -37,7 +37,7 @@ def steady(x):
   from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
   r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
-MINLEN = {'voice_call_man': 0.5, 'voice_call_woman': 0.5, 'voice_laugh': 0.8, 'surface': 0.28, 'knap_flint': 0.15, 'thunder': 1.5, 'door_wood': 0.5, 'pour_water': 1.2, 'splash_water': 0.4, 'ship_whistle': 0.6}  # onsets closer than this are one event (a rumble, a creak-then-shut)
+MINLEN = {'klaxon': 0.6, 'voice_call_man': 0.5, 'voice_call_woman': 0.5, 'voice_laugh': 0.8, 'surface': 0.28, 'knap_flint': 0.15, 'thunder': 1.5, 'door_wood': 0.5, 'pour_water': 1.2, 'splash_water': 0.4, 'ship_whistle': 0.6}  # onsets closer than this are one event (a rumble, a creak-then-shut)
 def events(x, maxlen, minlen=0.06, impact=False):
   """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
   20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
@@ -103,6 +103,28 @@ def garble(x, rng, min_s=0.12, keep_ends=False):
     else: out = np.concatenate([out, y])
   return out
 
+def typical(clips):
+  """the build clips that sound like their own set: third-octave profile of each clip (first 12 s) vs the set's median,
+  drop clips over 1.5x the set's median distance (and 6 dB); at least 3 stay, all if fewer than 4. Judged against the BUILD set only, never the bar.
+  13 Dec: car idle was chained from engines heard inside the car (-15 dB above 1 kHz), leaf steps from floorboards and
+  dragging feet (+17 dB under 200 Hz): they passed by < 5%. Set TYPICAL=0 to use every clip."""
+  if len(clips) < 4 or os.environ.get('TYPICAL') == '0': return clips
+  import scipy.signal as _ss
+  f = np.fft.rfftfreq(4096, 1 / SR); prof = {}
+  for k, x in clips.items():
+    _, P = _ss.welch(x[:SR * 12], SR, nperseg=4096); b = []
+    for lo in [50 * 2 ** (i / 3) for i in range(26)]:
+      m = (f >= lo) & (f < lo * 2 ** (1 / 3)); b.append(P[m].sum() if m.any() else 1e-14)
+    b = 10 * np.log10(np.array(b) / sum(b) + 1e-14); prof[k] = b
+  med = np.median(list(prof.values()), 0); dist = {k: np.sqrt(np.mean((v - med) ** 2)) for k, v in prof.items()}
+  lim = max(1.5 * np.median(list(dist.values())), 6.0)  # an outlier, not just the far half: shots need enough events, loops enough long clips
+  best = [k for k in sorted(dist, key=dist.get) if dist[k] <= lim]
+  if len(best) < 3: best = sorted(dist, key=dist.get)[:3]
+  n = len(best)
+  if n == len(clips): return clips
+  print('typical clips: kept %d of %d (dropped %s)' % (n, len(clips), ', '.join('%s %.1f dB' % (k, dist[k]) for k in sorted(set(clips) - set(best)))), flush=True)
+  return {k: clips[k] for k in best}
+
 def eq_match(clips):
   """level every clip's low background (< 400 Hz) to the clips' median, so chained loops don't jump in rumble where one
   recording hands over to the next"""
@@ -132,6 +154,7 @@ for c in cues:
     lowb = {k: 10 * np.log10(np.mean(_ss.sosfilt(_ss.butter(2, 400 / (SR / 2), output='sos'), clips[k]) ** 2) / (np.mean(clips[k] ** 2) + 1e-12) + 1e-12) for k in ids}
     if len(ids) >= 3:  # same kind of background only: a clip with no low rumble next to one full of it reads as a cut (birds, round8)
       m = np.median(list(lowb.values())); ids = [k for k in ids if abs(lowb[k] - m) < 6] or ids
+    ids = list(typical({k: clips[k] for k in ids}))  # judged among the long clips only (car idle: 2 of 12 were long)
     if len(ids) < 2: print(c['id'], 'no long clips'); continue
     if os.environ.get('LOOP_MODE') == 'single':  # one whole recording looped on itself: keeps one place's character intact
       best = sorted(ids, key=lambda i: -(info.get(i, {}).get('clap_prompt') or 0) - 0.002 * len(clips[i]) / SR)[:c.get('n', 1)]
@@ -146,7 +169,7 @@ for c in cues:
       y = loopify(y[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)
       sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used |= set(ids)
   else:
-    pool = []
+    pool = []; clips = typical(clips)
     for i, x in clips.items():
       for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06), impact=bool(c.get('surface')) or c['id'].startswith('knap')): pool.append((score, i, ev))
     if pool:  # an event far shorter than the cue's usual length was cut off (a bell's next strike, a horn's second toot)
