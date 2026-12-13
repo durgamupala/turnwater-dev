@@ -16,6 +16,9 @@ for o in hair:
   for m in list(o.modifiers): o.modifiers.remove(m)
   o.vertex_groups.clear(); g = o.vertex_groups.new(name='Head'); g.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
   o.parent = arm; o.matrix_parent_inverse = arm.matrix_world.inverted()
+  if len(o.data.vertices) > 0.85 * nb:   # wear/make.py + outfit.py take the LARGEST mesh as the body (13 Dec: garments fitted to the hair)
+    bpy.context.view_layer.objects.active = o; dm = o.modifiers.new('dec', 'DECIMATE'); dm.ratio = 0.55 * nb / len(o.data.vertices)   # export re-splits seams: leave room
+    bpy.ops.object.modifier_apply(modifier=dm.name)
   md = o.modifiers.new('Armature', 'ARMATURE'); md.object = arm; n += 1
 for o in new:
   if o not in hair: bpy.data.objects.remove(o, do_unlink=True)
