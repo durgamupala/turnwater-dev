@@ -404,6 +404,15 @@
    "review_image": "/mnt/project-files/turnwater/review/wardrobe.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware"
+  },
+  "era4_coach": {
+   "status": "rethink",
+   "pipeline": "vehicles",
+   "job": "vehicles55",
+   "sheet": "p56/results/vehicles55/photo/OWNER_era4_coach_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_coach.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
   }
  }
 }
