@@ -130,7 +130,8 @@
    "not": [
     "a sledgehammer",
     "a gavel",
-    "a drawing of a hammer"
+    "a drawing of a hammer",
+    "a judge gavel"
    ],
    "not_title": [
     "logo",
@@ -161,7 +162,9 @@
    "photo_query": "hand forged hatchet | hatchet with wooden handle | small axe | oi:Axe",
    "not": [
     "a chainsaw",
-    "a drawing of an axe"
+    "a drawing of an axe",
+    "a felling axe in a log",
+    "a tomahawk toy"
    ],
    "not_title": [
     "logo",
@@ -280,7 +283,8 @@
    "photo_query": "pinwheel calculator | mechanical calculator | arithmometer | oi:Calculator | met:calculating machine",
    "not": [
     "an electronic calculator",
-    "a cash register"
+    "a cash register",
+    "a pocket calculator"
    ],
    "not_title": [
     "logo",
@@ -608,7 +612,9 @@
    "not": [
     "a metal flute",
     "a plastic recorder",
-    "a drawing"
+    "a drawing",
+    "a clarinet",
+    "a wooden recorder"
    ],
    "not_title": [
     "logo",
@@ -640,7 +646,9 @@
    "not": [
     "a snare drum",
     "a plastic drum",
-    "a drum kit"
+    "a drum kit",
+    "a large wooden barrel drum",
+    "a drummer playing"
    ],
    "not_title": [
     "logo",
@@ -672,7 +680,8 @@
    "not": [
     "a plastic maraca",
     "a baby rattle",
-    "a drawing"
+    "a drawing",
+    "a painted wooden maraca"
    ],
    "not_title": [
     "logo",
@@ -703,7 +712,9 @@
    "not": [
     "a compound bow",
     "an archer",
-    "a crossbow"
+    "a crossbow",
+    "archers shooting",
+    "a person drawing a bow"
    ],
    "not_title": [
     "compound",
@@ -1231,7 +1242,8 @@
    "not": [
     "a wrist watch",
     "a wall clock",
-    "a drawing"
+    "a drawing",
+    "a smartwatch"
    ],
    "not_title": [
     "logo",
