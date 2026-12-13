@@ -407,9 +407,7 @@ slim57@p57: df -h /workspace | tail -1; (cd /workspace/src && git fetch -q --dep
 # 01:45 13 Dec: can pods reach the Met open-access API (photo_ref 'met:' source)?
 metcheck2: for u in 'https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&q=quern&limit=5' 'https://collectionapi.metmuseum.org/public/collection/v1/objects/544320' 'https://images.metmuseum.org/CRDImages/eg/web-large/DT207823.jpg'; do echo "$(curl -s -m 30 -o /dev/null -w '%{http_code} %{size_download}' "$u") $u"; done
 # 03:10 13 Dec: water_skin rework (owner 'keep working'): folds, sewn seam + stitches, finer oiled-hide grain
-wskin1: ONLY=water_skin METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/wskin1
 # 03:20: hand_axe rework (coordinator for owner: blotchy flat texture, needs real flake scars): wider scars (lens-shaped, no centre hump), conchoidal ripples, no per-face flecks, glassier flint
-axe3: ONLY=hand_axe METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/axe3
 # 03:12 works has had no photo results since 12 Dec (works4a died with p52): jump works4e on p60 (u3aduz turn) and works5h on p58 (j3sr4e turn)
 # 04:58 minds has had no turn since 00:20: jump lines on the next turn of p56 / p58 / p59
 # 05:58 minds10a/minds10e on fresh p62/p63: a fresh pod's first queue turn is unknown, so guarded copies on the first keys; the first to run marks the job done and the rest exit
