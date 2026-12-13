@@ -122,6 +122,7 @@ rig.animation_data.action = None; bpy.ops.object.mode_set(mode='OBJECT')
 tw = {'kind': 'animal', 'type': S['type'], 'name': S['name'], 'species': ID, 'uses': [{'use': u, 'at': [0, 0, 0]} for u in S['uses']], 'contents': S.get('yields', []),
       'yields': [y['id'] for y in S.get('yields', [])], 'behaviour': S.get('behaviour'), 'clips': clips, 'features': ['clips:' + n for n in clips] + ['skinned'],
       'physics': {'mass_kg': S.get('mass_kg'), 'medium': 'water', 'neutral_buoyancy': True, 'collider': {'shape': 'capsule', 'axis': 'y', 'r': round(notes['height_m'] / 2, 3), 'length': round(L, 3)}}, 'source': S['src']}
+tw['held_by'] = 'swim'; tw['held_by_checked'] = 'fish: neutral buoyancy (swim bladder), clips swim mid-water; the game keeps it in water'   # world_rules: no ground rest/solids (13 Dec p60: every fish 'sank' into the ground)
 root = bpy.data.objects.new(ID, None); sc.collection.objects.link(root); rig.parent = root; root['tw'] = json.dumps(tw)
 st = body.copy(); st.data = body.data.copy(); sc.collection.objects.link(st); st.parent = None; st.matrix_world = Matrix.Identity(4); st.name = ID + '_LOD0'
 for m_ in list(st.modifiers): st.modifiers.remove(m_)

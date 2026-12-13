@@ -56,7 +56,7 @@ while read cls id scan; do
       # the photo is of a field, not of one tile: a 7 m patch with a thinned margin, built the same way, for shots only
       PATCH=7 FEATHER=1.5 $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base_shot.glb > $d/base_shot.log 2>&1 \
         && $BL -b -P $P/plant.py -- $P/species.json $id $d/base_shot.glb $PH $d/shotfit > $d/shotfit.log 2>&1 || echo "CROP SHOT FAIL $id"
-    elif [ "$(J $id "['src']['path']")" = cards ]; then $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
+    elif [ "$(J $id "['src']['path']")" = cards ]; then env $(J $id ".get('src',{}).get('env',{})" | python3 -c "import sys,ast; d=ast.literal_eval(sys.stdin.read().strip() or '{}'); print(' '.join('%s=%s' % kv for kv in d.items()))") $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
     else $BL -b -P $(dirname $P)/scatter/prep.py -- $src $d/base.glb $tris $id $split > $d/base.log 2>&1 || echo "PREP FAIL $id"; fi
     $BL -b -P $P/plant.py -- $P/species.json $id $d/base.glb $PH $d/fit > $d/build.log 2>&1 || true
     grep -h "^PLANT" $d/build.log || { echo "PLANT FAIL $id"; tail -3 $d/build.log; }

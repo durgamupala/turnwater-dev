@@ -1066,7 +1066,11 @@
     "scan": "pine_tree_01",
     "object": "pine_tree_01_c_LOD0",
     "path": "cards",
-    "tris": 30000
+    "tris": 30000,
+    "env": {
+     "CARDS_LEAF_SRGB": "64,84,62",
+     "CARDS_AO": "0.4"
+    }
    },
    "height_m": 17.5,
    "wood_density": 520,
@@ -1202,7 +1206,11 @@
     "scan": "fir_tree_01",
     "object": "fir_tree_01_a_LOD0",
     "path": "cards",
-    "tris": 30000
+    "tris": 30000,
+    "env": {
+     "CARDS_LEAF_SRGB": "62,92,64",
+     "CARDS_AO": "0.6"
+    }
    },
    "height_m": 19.0,
    "wood_density": 450,
