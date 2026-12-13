@@ -100,7 +100,9 @@
    "photo_query": "hafted flint scraper | flint end scraper with handle | stone age hide scraper | met:scraper",
    "not": [
     "a paint scraper",
-    "a metal knife"
+    "a metal knife",
+    "a loose flint flake with no handle",
+    "a drawing"
    ],
    "not_title": [
     "logo",
@@ -119,7 +121,8 @@
     "hold",
     "scrape"
    ],
-   "weather": "leather use=0.5"
+   "weather": "leather use=0.5",
+   "subject": "a flint scraper set in a wooden or antler handle"
   },
   {
    "id": "claw_hammer",
@@ -480,11 +483,12 @@
    "recipe": "stone_adze",
    "name": "knee-hafted greenstone adze with whetstone",
    "era": "I",
-   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | oi:Axe | met:adze",
+   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | met:adze",
    "not": [
     "a metal adze",
     "a steel axe",
-    "a drawing"
+    "a drawing",
+    "a modern axe"
    ],
    "not_title": [
     "logo",
@@ -505,7 +509,8 @@
     "chop",
     "hollow"
    ],
-   "weather": "wood grey=0 use=0.5"
+   "weather": "wood grey=0 use=0.5",
+   "subject": "a stone adze blade lashed to a bent wooden handle"
   },
   {
    "id": "fish_leister",
