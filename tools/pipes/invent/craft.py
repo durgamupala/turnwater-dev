@@ -702,6 +702,33 @@ def _split_strips(me, layer, aspect=8.0, piece=4.0):
     for fs, lo_, ext in big: print('UVDBG island', [round(float(x), 2) for x in ext], 'faces', len(fs), 'mat', me.materials[fs[0].material_index].name if me.materials else None, 'area', round(sum(f.calc_area() for f in fs), 3))
     print('UVDBG islands', len(ISL), 'G', round(G, 2), 'total area', round(tot, 1))
   bm_.to_mesh(me); bm_.free(); return n_cut
+def _uv_repair(me, layer, k=1e-3):
+  """13 Dec (shared glb_audit 'uvcollapse'; household make.py uv_repair, reused): faces with real area whose UVs collapse
+  to a line or point (thin cone/tube/lathe sides: 8 of 11 space crafts) read as a flat smear. Per material, box-project
+  those faces in metres at the material's own median texel density on this layer; good faces are untouched."""
+  bm_ = bmesh.new(); bm_.from_mesh(me); uvl = bm_.loops.layers.uv[layer]; bym = {}
+  for f in bm_.faces:
+    a3 = f.calc_area()
+    if a3 < 1e-9: continue
+    uv = [l[uvl].uv for l in f.loops]; au = 0.0
+    for i in range(1, len(uv) - 1): au += 0.5 * abs((uv[i].x - uv[0].x) * (uv[i + 1].y - uv[0].y) - (uv[i + 1].x - uv[0].x) * (uv[i].y - uv[0].y))
+    bym.setdefault(f.material_index, []).append((f, au / a3))
+  n_fix = 0
+  for mi, L_ in bym.items():
+    d_ = _np.array([d for _, d in L_]); live = d_[d_ > 1e-3 * d_.max()] if d_.max() > 0 else d_
+    med = float(_np.median(live)) if len(live) else 0.0
+    if med <= 0 or (d_ < k * med).all(): continue
+    sc_ = math.sqrt(med)
+    for f, d in L_:
+      if d >= k * med: continue
+      n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); u_, v_ = [i for i in range(3) if i != ax]
+      for l in f.loops: l[uvl].uv = (l.vert.co[u_] * sc_, l.vert.co[v_] * sc_)
+      n_fix += 1
+  if n_fix: bm_.to_mesh(me)
+  bm_.free(); return n_fix
+if os.environ.get('CRAFT_UV_REPAIR', '1') == '1':
+  print('CRAFT_UV_REPAIR', _uv_repair(ob.data, 'src'), _uv_repair(ob.data, 'bake'))
+  bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']
 if os.environ.get('CRAFT_SPLIT_STRIPS', '1') == '1':
   print('CRAFT_STRIPS split', _split_strips(ob.data, 'bake'))
   bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']
