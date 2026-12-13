@@ -89,6 +89,24 @@ if os.environ.get('OUTFIT_IDLE'):
     for o in [g for g, l, i in garments] + furs + extras + [body]:
       e = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=True, depsgraph=dg)
       c_ = bpy.data.objects.new(o.name + '_idle', me); sc.collection.objects.link(c_); c_.matrix_world = o.matrix_world.copy(); st_.append(c_)
+      c_['tw_type'] = (json.loads(o['tw']) if isinstance(o.get('tw'), str) else (o.get('tw') or {})).get('type', '') if o.get('tw') else ''
+    # tops over bottoms for the picture (wear photo_with shots, 13 Dec: the shorts' waistband poked through the tee in
+    # patches). Lower-garment points above the top's hem that sit OUTSIDE the top (a ray toward the body axis meets the
+    # top within 4 cm) go 6 mm under it. Static photo copy only: the layer gate above judged the real garments.
+    ups = [c for c in st_ if str(c.get('tw_type', '')).startswith('garment_upper')]; los = [c for c in st_ if str(c.get('tw_type', '')).startswith('garment_lower')]
+    for U in ups:
+      uv = [U.matrix_world @ v.co for v in U.data.vertices]; uz = min(v.z for v in uv)
+      bu = BVHTree.FromPolygons(uv, [tuple(f.vertices) for f in U.data.polygons])
+      for L in los:
+        Wl = L.matrix_world; Wi = Wl.inverted(); P_ = [Wl @ v.co for v in L.data.vertices]; moved = 0
+        for k, p in enumerate(P_):
+          if p.z < uz + 0.005: continue
+          band = [q for q in P_[::7] if abs(q.z - p.z) < 0.012] or [p]
+          c = Vector((sum(q.x for q in band) / len(band), sum(q.y for q in band) / len(band), p.z)); r = p - c
+          if r.length < 1e-4: continue
+          r.normalize(); h = bu.ray_cast(p, -r, 0.04)
+          if h[0] is not None: L.data.vertices[k].co = Wi @ (h[0] - r * 0.006); moved += 1
+        L.data.update(); print('PHOTO_TUCK', L.name, 'under', U.name, moved, flush=True)
     for o in bpy.data.objects: o.select_set(o in st_)
     bpy.ops.export_scene.gltf(filepath=os.environ['OUTFIT_IDLE'], export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
     for o in st_: bpy.data.objects.remove(o, do_unlink=True)

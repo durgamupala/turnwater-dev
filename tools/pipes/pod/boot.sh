@@ -97,11 +97,13 @@ for l in open(qa).read().split('\n'):
   if n in ('setup', 'comfy') or '@' in n: skip = n in mine   # comfy too (12 Dec p48/p49: skipped as another pod's, no ComfyUI -> every image-to-3D job failed)
   else: skip = n in done
   if not l.strip() or l.startswith('#') or ': ' not in l or skip or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
-  k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'
+  k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'jump' if n.startswith('jump.') else 'main'   # 13 Dec: 'jump.' = its own lane, never a thread's turn
   if k in busy and k.split('-')[-1] in ONE_AT_A_TIME: continue   # long CPU batches (buildings) on one pod at a time
   src.setdefault(k, []).append(l)
 ks = list(src)   # all queues ever seen keep their order (main first, then branches.txt order)
 order = open(rl + '.order').read().split() if os.path.exists(rl + '.order') else []
+if not order and ks:   # 13 Dec: every fresh pod began at main/5p68ll, so the last branches waited ~4 h on all pods at once; start each pod at its own offset
+  import zlib; o_ = zlib.crc32(pod.encode()) % len(ks); ks = ks[o_:] + ks[:o_]
 for k in ks:
   if k not in order: order.append(k)
 open(rl + '.order', 'w').write('\n'.join(order))

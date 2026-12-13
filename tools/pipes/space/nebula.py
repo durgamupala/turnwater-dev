@@ -85,12 +85,14 @@ def build(name, N=160):
   oiii = ne ** 2 * np.clip(1 - x / B.get('o3_reach', 0.6), 0, 1) ** 1.5 * B.get('o3_strength', 0.5)   # hard photons: inner part only
   sii = ne ** 2 * np.exp(-((x - 0.95) / 0.08) ** 2) * 0.35 + rim * 0.3        # low ionisation: just inside the front
   dust = dens * (1 - ion) * B.get('dust', 2.0)                     # neutral gas outside the front carries the dust
-  # box faces: rays clipped at the box wall left a bright one-voxel sheet at its edge; fade the last 6 % to nothing
-  edge = np.clip((0.5 - np.maximum(np.maximum(np.abs(X), np.abs(Y)), np.abs(Z)) / box) / 0.06, 0, 1)
+  # box faces: rays clipped at the box wall left a bright one-voxel sheet at its edge; fade the last 15 % to nothing (a dense side met the wall as a straight cut)
+  edge = np.clip((0.5 - np.maximum(np.maximum(np.abs(X), np.abs(Y)), np.abs(Z)) / box) / 0.15, 0, 1) ** 1.5
   ha, oiii, sii, dust = ha * edge, oiii * edge, sii * edge, dust * edge
   return B, Rs, box, ha, oiii, sii, dust, c
 
 
+SUBGRID = float(os.environ.get('NEB_SUBGRID', '0.25'))
+STRETCH = float(os.environ.get('NEB_STRETCH', '0.06')); WHITE = float(os.environ.get('NEB_WHITE', '0.7'))
 def render(B, box, ha, oiii, sii, dust, c, res, rng):
   k_ = 1.0
   N = ha.shape[0]; dl = box / N
@@ -102,7 +104,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   att = np.exp(-tau)
   # line colours as photographed in true colour (hydrogen: H-alpha red plus the H-beta/gamma blue lines read pink-magenta, [O III] teal, [S II] red) + scattered blue starlight off dust
   img = np.zeros((N, N, 3), np.float32)
-  for em, col in ((ha, (1.0, 0.28, 0.42)), (oiii, (0.15, 0.8, 0.75)), (sii, (0.8, 0.08, 0.08))):
+  for em, col in ((ha, (1.0, 0.2, 0.3)), (oiii, (0.15, 0.8, 0.75)), (sii, (0.8, 0.08, 0.08))):
     img += (em * att).sum(2)[..., None] * np.array(col, np.float32)
   refl = (dust * att * np.exp(-0.5 * np.maximum(0, 0))).sum(2) * B.get('reflection', 0.02)
   img += refl[..., None] * np.array((0.35, 0.5, 1.0), np.float32)
@@ -110,6 +112,13 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   from PIL import Image
   img = np.stack([np.asarray(Image.fromarray(img[..., k].T).resize((res, res), Image.BICUBIC)) for k in range(3)], -1)
   img = np.maximum(img, 0)
+  # sub-grid turbulence: the cascade goes on far below one voxel (filaments and wisps in every real photo), so the
+  # projected brightness keeps its power-law spectrum past the grid scale: modulate by the missing high frequencies
+  if SUBGRID > 0:
+    fy = np.fft.fftfreq(res)[:, None]; fx = np.fft.rfftfreq(res)[None, :]; f = np.sqrt(fx ** 2 + fy ** 2); f[0, 0] = 1
+    hp = np.clip((f * N - 0.5) / 0.5, 0, 1)                         # only scales finer than ~1 voxel
+    n2 = np.fft.irfft2(hp * f ** (-1.4) * (rng.standard_normal(f.shape) + 1j * rng.standard_normal(f.shape)), s=(res, res))
+    img = img * np.exp(SUBGRID * (n2 / (n2.std() + 1e-12)))[..., None]
   # stars: the cluster (a few dozen bright, concentrated) + field stars (power-law brightness), seeing blur
   st = np.zeros((res, res, 3), np.float32)
   def put(x, y, f, col):
@@ -130,10 +139,14 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   # field stars behind the cloud are dimmed by its dust (same column)
   tot = np.asarray(Image.fromarray(np.exp(-tau[:, :, -1] - 0.5 * dust[:, :, -1] * dl * k_).T.astype(np.float32)).resize((res, res), Image.BICUBIC))
   st *= 0.08 + 0.92 * np.clip(tot, 0, 1)[..., None] ** 0.7   # a few foreground stars stay in front of any dark cloud
-  lin = img / np.percentile(img.max(-1), 99.7) * 0.9 + st
+  lin = img / np.percentile(img.max(-1), float(os.environ.get('NEB_PCT', '98.5'))) * 0.9 + st   # gas bright enough that its cores clip to white, as real stretched photos do
   # display stretch as astrophotographers do (asinh), sky background ~0.04
-  y = lin.mean(-1, keepdims=True); s = np.arcsinh(y / 0.12) / np.arcsinh(1 / 0.12)
-  out = np.clip(lin / np.maximum(y, 1e-6) * s + 0.035, 0, 1)
+  y = lin.mean(-1, keepdims=True); s = np.arcsinh(y / STRETCH) / np.arcsinh(1 / STRETCH)
+  out = lin / np.maximum(y, 1e-6) * s
+  # bright gas saturates the sensor towards white, as in every stretched nebula photo (p62 space13: ours stayed
+  # flat saturated pink even at its brightest, 'reads as a 3D render')
+  out = out + (s - out.mean(-1, keepdims=True)) * np.clip((s - 0.35) / 0.65, 0, 1) ** 1.5 * WHITE
+  out = np.clip(out + 0.035, 0, 1)
   return (out * 255 + 0.5).astype(np.uint8), tau
 
 
