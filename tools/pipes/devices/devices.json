@@ -155,7 +155,7 @@
     "strike",
     "pull"
    ],
-   "weather": "metal grime=0.35 edge=0.2 use=0.5"
+   "weather": "metal grime=0.15 edge=0.15 use=0.4"
   },
   {
    "id": "iron_hatchet",

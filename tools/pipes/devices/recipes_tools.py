@@ -21,7 +21,7 @@ def claw_hammer():
   # 16 oz curved-claw hammer: 330 mm overall, head 130 mm face to claw tip, 30 mm face, hickory handle 34 x 25 mm oval.
   # Lies on its side: x = handle (butt at 0), y = head axis (face toward -y), z = up.
   global KIND; L = 0.33; xh = L - 0.02; zc = 0.0135
-  steel = flat_mat('drop forged steel metal', (0.42, 0.42, 0.43), rough=0.32, metal=1.0)
+  steel = flat_mat('drop forged steel metal', (0.30, 0.30, 0.31), rough=0.4, metal=1.0)   # precheck: bright grimed head read as cast
   face_m = flat_mat('polished face steel metal', (0.62, 0.62, 0.63), rough=0.16, metal=1.0)
   wood = _wood('hickory handle', 'ash_veneer', tint=(0.68, 0.53, 0.38), sat=0.9)   # oiled hickory is amber, not raw ash (dev3d: handles read white)
   X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
