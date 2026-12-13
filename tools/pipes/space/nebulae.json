@@ -28,7 +28,7 @@
    "cluster_stars": 45,
    "field_stars": 1800,
    "box_rs": 3.0,
-   "ion_smooth_vox": 1.5
+   "ion_smooth_vox": 2.0
   },
   "nebula_shell": {
    "era": "B",
@@ -57,7 +57,7 @@
    "cluster_stars": 25,
    "field_stars": 2200,
    "box_rs": 2.4,
-   "ion_smooth_vox": 1.5
+   "ion_smooth_vox": 4.0
   }
  }
 }
