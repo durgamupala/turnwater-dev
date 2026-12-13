@@ -1632,12 +1632,21 @@
      0.12
     ],
     "ground_scan": "brown_mud_02",
-    "wet_sheen": 0.35,
+    "wet_sheen": 0.8,
     "sun_dir": [
      -0.6,
      -0.3,
-     0.35
-    ]
+     0.9
+    ],
+    "scan_res": "4k",
+    "shot_m": [
+     0.5,
+     0.36
+    ],
+    "px_mm": 0.4,
+    "scan_gain": 1.8,
+    "keep_floor": 0.5,
+    "floor_blur": 1.0
    },
    "real": null,
    "photo": {
@@ -1660,7 +1669,8 @@
    "loop": false,
    "sim": {
     "soil": "sand",
-    "depth_m": 0.02
+    "depth_m": 0.02,
+    "wall_px": 5
    },
    "render": {
     "ground_rgb": [
@@ -1668,7 +1678,15 @@
      0.52,
      0.38
     ],
-    "ground_scan": "sand_01"
+    "ground_scan": "damp_beach_sand",
+    "scan_res": "4k",
+    "keep_floor": 0.5,
+    "shot_m": [
+     0.5,
+     0.36
+    ],
+    "px_mm": 0.4,
+    "scan_gain": 1.8
    },
    "real": null,
    "photo": {

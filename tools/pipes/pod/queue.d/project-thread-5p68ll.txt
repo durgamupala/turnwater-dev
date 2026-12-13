@@ -3,6 +3,7 @@
 # 13 Dec 12:20: fx40 campfire FIX (rank 0.25 ok, realness -4.1 vs plate -2.5: glowing-bowl hearth, fire a speck): closer crouched framing + dimmer hearth -> fx42. fx36 decals done (snow photo-bar PASS)
 # 13 Dec 13:45: CPU CLIP judge (photo bar, pod fx40 flames) picks fx42 hearth: ring 1.3 m, 3 logs, front-log pass over the flame base -> realness z -1.66 rank 0.2 (was -3.8 with the close framing)
 # 13 Dec 15:20: fx42 FIX (footage bar z -3.5, plate -2.73). fx44: tongue fuel (gap_floor 0.3, gap_sharp 2, log_jitter 0.3: CPU physics PASS h_ratio 0.97, area_cv 0.22) + ash bed (CPU photo z -1.45). fx43 decals dropped: CPU precheck (qa/precheck.sh) says FIX for mud/sand/fire_scar, no pod turn until they pass on CPU
+# 13 Dec 16:40: footprint_sand PASSES the CPU precheck (z -1.39, rank 0.66: 4k damp_beach_sand, wide 0.5 m shot at 0.4 mm/px, wall_px 5); mud improved -6.2 -> -4.1 (floor_blur 1, wet sheen), still FIX. fx45 = decals pod verdict
 fx44: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx44 campfire
 fx41: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/real looks_motion && (python3 $SRC/tools/pipes/effects/make_lightning.py $SRC/tools/pipes/effects/effects.json lightning_strike /workspace/results/fx41/bolt && python3 $SRC/tools/pipes/effects/frozen_bolt.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/bolt /workspace/results/fx41/real/frozen_bolt || true) && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/real /workspace/results/fx41/looks
 fx37: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx37 steam_vent explosion_small campfire_smoke
@@ -13,3 +14,4 @@ fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
 fx27: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx27 boiler_steam
+fx45: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx45

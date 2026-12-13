@@ -14,6 +14,12 @@ E = next(e for e in SPEC['effects'] if e['id'] == ID); P = dict(E['sim']); R = d
 rng = np.random.default_rng(P.get('seed', 1209))
 for d in ('game', 'shot', 'flip'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
 W, H = 512, 256; Lm = 0.32; px = Lm / W
+# shot_m [w, h] (13 Dec): the photo bar compares with photos that show a print IN a stretch of ground at full camera
+# resolution; a 512 px close crop blown up read as a blurred render. The shot then covers shot_m at px_mm per pixel
+# (the print centred); the game decal is still the centre 0.32 x 0.16 m at 512 x 256.
+GW, GH = W, H
+if R.get('shot_m'):
+  px = R.get('px_mm', 0.4) / 1000; W, H = int(R['shot_m'][0] / px) // 2 * 2, int(R['shot_m'][1] / px) // 2 * 2; Lm = W * px
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X = (xx - W * 0.5) * px; Y = (yy - H * 0.5) * px
 def ell(cx, cy, rx, ry, w=1.0): return w * np.clip(1 - ((X - cx) / rx) ** 2 - ((Y - cy) / ry) ** 2, 0, 1) ** 0.5
 # pressure map of a bare foot, heel at -x, toes at +x (metres); arch carries little
@@ -81,11 +87,12 @@ if R.get('ground_scan'):
   def _get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'tw-pipes/1.0'}), timeout=120).read()
   cd = os.path.expanduser('~/.cache/tw_scans'); os.makedirs(cd, exist_ok=True); sid = R['ground_scan']; tile_m = R.get('scan_m', 2.0)
   def _map(key):
-    p = os.path.join(cd, '%s_%s_2k.jpg' % (sid, key))
+    # scan_res '4k' (13 Dec): a 0.32 m crop of a 2 m 2k scan is ~330 px blown up to 512 -> the print read soft/blurred
+    rs = R.get('scan_res', '2k'); p = os.path.join(cd, '%s_%s_%s.jpg' % (sid, key, rs))
     if not os.path.exists(p):
-      info = json.loads(_get('https://api.polyhaven.com/files/' + sid)); open(p, 'wb').write(_get(info[key]['2k']['jpg']['url']))
+      info = json.loads(_get('https://api.polyhaven.com/files/' + sid)); open(p, 'wb').write(_get(info[key][rs]['jpg']['url']))
     im = Image.open(p).convert('RGB'); n = im.size[0]; cw = int(n * Lm / tile_m); ch = cw // 2
-    return np.asarray(im.crop((n // 3, n // 3, n // 3 + cw, n // 3 + ch)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    return np.asarray(im.crop((n // 3, n // 3, n // 3 + cw, n // 3 + ch)).resize((W, H), Image.LANCZOS), np.float32) / 255
   GA = _map('Diffuse') ** 2.2 * R.get('scan_gain', 1.0)
   sn = _map('nor_gl') * 2 - 1; sn[..., 1] *= -1                                  # GL normal (y up) -> our image rows (y down)
   # the sole flattens the ground it presses: scan relief fades with compression, floor albedo is the smoothed scan
@@ -94,7 +101,7 @@ if R.get('ground_scan'):
   # sets how much relief and albedo detail survive the press (mud 0.6, snow 0.3, sand 0.5)
   kf = R.get('keep_floor', 0.6 if soil == 'mud' else 0.15)
   flat = np.clip(gaussian_filter(comp, 1.5) * 1.6, 0, 1)[..., None] * (1 - kf)
-  GA_s = np.stack([gaussian_filter(GA[..., c], 6) for c in range(3)], -1)
+  GA_s = np.stack([gaussian_filter(GA[..., c], R.get('floor_blur', 6)) for c in range(3)], -1)   # floor_blur 6 px read as a blurred sticker on mud (13 Dec)
   n_all = nrm + np.stack([sn[..., 0], sn[..., 1], np.zeros_like(sn[..., 0])], -1) * R.get('scan_normal', 1.0) * (1 - 0.85 * flat)
   n_all /= np.linalg.norm(n_all, axis=-1, keepdims=True); GA = GA * (1 - flat) + GA_s * flat
 # cast shadow: the print's wall shades its own floor under a low sun -- the main cue that it is a HOLE (without it the
@@ -118,7 +125,11 @@ if soil == 'mud' and R.get('wet_sheen', 0):
   lin = lin * (1 - 0.25 * wet[..., None]) + wet[..., None] * (np.clip(n_all @ Hh, 0, 1)[..., None] ** 60) * SH[..., None] * 0.4
 img = np.clip(lin, 0, 1) ** (1 / 2.2)
 Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(OUT, 'shot', '0000.png'))
-Image.fromarray((np.dstack([img, np.ones((H, W))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
-meta = {'id': ID, 'kind': 'decal', 'soil': soil, 'fps': 1, 'frames': 1, 'size_m': [Lm, Lm / 2], 'pivot': 'centre', 'blend': 'decal', 'loop': False,
+dec = img
+if (W, H) != (GW, GH):
+  cw, ch = int(0.32 / px), int(0.16 / px); x0, y0 = (W - cw) // 2, (H - ch) // 2
+  dec = np.asarray(Image.fromarray((img[y0:y0 + ch, x0:x0 + cw] * 255).astype(np.uint8)).resize((GW, GH), Image.LANCZOS), np.float32) / 255
+Image.fromarray((np.dstack([dec, np.ones((GH, GW))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
+meta = {'id': ID, 'kind': 'decal', 'soil': soil, 'fps': 1, 'frames': 1, 'size_m': [0.32, 0.16], 'pivot': 'centre', 'blend': 'decal', 'loop': False,
         'depth_m': depth, 'height_range_m': [float(h.min()), float(h.max())], 'sim': P, 'render': R}
 json.dump(meta, open(os.path.join(OUT, 'fx_meta.json'), 'w'), indent=1); print('FOOTPRINT_DONE', ID, soil, 'depth %.1f mm rim %.1f mm' % (-h.min() * 1000, h.max() * 1000))
