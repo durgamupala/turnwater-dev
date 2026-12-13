@@ -20,11 +20,22 @@ for o in obs:
   if o not in lod0: o.hide_render = True
 dg = bpy.context.evaluated_depsgraph_get()
 import bmesh
-bm = bmesh.new()
+bm = bmesh.new(); _obl = bm.faces.layers.int.new('tw_ob'); OBN = []   # which object each face came from (target 'parts')
 for o in lod0:
-  m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
+  m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); n0 = len(bm.faces); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
+  bm.faces.ensure_lookup_table(); OBN.append(o.name)
+  for f in bm.faces[n0:]: f[_obl] = len(OBN) - 1
 bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.faces.ensure_lookup_table()
 tree = BVHTree.FromBMesh(bm); vs = [v.co.copy() for v in bm.verts]
+def sub_tree(prefixes):
+  # rays that see only the named parts (the other parts are hidden from the crop render too): a material crop of a
+  # board is the board's own surface, as the raw-scan slab control is, not the coils and their shadows standing on it
+  bm.verts.ensure_lookup_table(); fs = [f for f in bm.faces if OBN[f[_obl]].split('.')[0].startswith(prefixes)]
+  t = BVHTree.FromPolygons([v.co for v in bm.verts], [[v.index for v in f.verts] for f in fs]); mp = [f.index for f in fs]
+  class _T:
+    def ray_cast(self, o, d):
+      h = t.ray_cast(o, d); return (h[0], h[1], mp[h[2]], h[3]) if h[0] is not None else h
+  return _T()
 # material-ID map (craft raw_N.matid.png, same UV as the baked textures): which material a hit point is
 MID = None; _uvl = bm.loops.layers.uv.active
 if os.environ.get('CROP_MATID') and os.path.exists(os.environ['CROP_MATID']) and _uvl is not None:
@@ -55,12 +66,17 @@ TG = json.load(open(os.environ['CROP_TARGETS'])) if os.environ.get('CROP_TARGETS
 for tg in TG:
   BX = (tg.get('boxes') or [tg]) if tg else [None]
   def setbox(b_):
-    global tlo, thi, tc, tsz, tfr, tsm, tel
-    tlo = lo + mathutils.Vector(b_['lo']) - mathutils.Vector((0.01,) * 3); thi = lo + mathutils.Vector(b_['hi']) + mathutils.Vector((0.01,) * 3); tc = (tlo + thi) / 2; tsz = max(thi - tlo); tfr = b_.get('frame'); tsm = [lo + mathutils.Vector(q) for q in (b_.get('samples') or [])]; tel = b_.get('el')   # [min, max] deg: flat boards are seen from above (minds count wheels: 5-45 deg showed only edges + sky)
+    global tlo, thi, tc, tsz, tfr, tsm, tel, tpa
+    tlo = lo + mathutils.Vector(b_['lo']) - mathutils.Vector((0.01,) * 3); thi = lo + mathutils.Vector(b_['hi']) + mathutils.Vector((0.01,) * 3); tc = (tlo + thi) / 2; tsz = max(thi - tlo); tfr = b_.get('frame'); tsm = [lo + mathutils.Vector(q) for q in (b_.get('samples') or [])]; tel = b_.get('el'); tpa = tuple(b_.get('parts') or ())
+    global TREE; TREE = sub_tree(tpa) if tpa else tree   # [min, max] deg: flat boards are seen from above (minds count wheels: 5-45 deg showed only edges + sky)
   if tg: setbox(BX[0])
   inbox_ = (lambda q: all(tlo[k] <= q[k] <= thi[k] for k in range(3))) if tg else (lambda q: True)
   ids_ = (tg or {}).get('ids') if MID else None
-  def is_mat(fi, q): return ids_ is None or any(sum(abs(a - b) for a, b in zip(MID(fi, q), col)) < 0.1 for col in ids_)
+  def is_mat(fi, q):
+    # a box may name its parts (object-name prefixes): the frame must show only those (minds 13 Dec: crops of a relay
+    # board from above were full of coils, wires and their hard shadows, contrast z +5, read as the board's wood)
+    if tg and tpa and not OBN[bm.faces[fi][_obl]].split('.')[0].startswith(tpa): return False
+    return ids_ is None or any(sum(abs(a - b) for a, b in zip(MID(fi, q), col)) < 0.1 for col in ids_)
   rnd = random.Random(7); done = 0; tries = 0
   while done < N and tries < 400:
     tries += 1
@@ -70,7 +86,7 @@ for tg in TG:
     if tg:
       if tsm: aim = rnd.choice(tsm); start = aim + d * max(tsz, 0.2) * 3   # aim at the part's own surface points
       else: start = tc + d * max(tsz, 0.2) * 3; aim = tc + mathutils.Vector([rnd.uniform(-.3, .3) * (thi[k] - tlo[k]) for k in range(3)])
-      hit, nrm, idx, dist = tree.ray_cast(start, (aim - start).normalized())
+      hit, nrm, idx, dist = TREE.ray_cast(start, (aim - start).normalized())
       if hit is None or not inbox_(hit) or not is_mat(idx, hit) or nrm.dot(-(aim - start).normalized()) < 0.4 or nrm.z < -0.3: continue   # never the face it stands on
       # the frame shows the part only: a hand's width on a rod, up to the usual close-up on a big part
       ext_ = sorted(thi - tlo); frame = max(0.03, min(tfr or 9, min(min(size * 0.4, 1.0) if size < 4 else min(size * 0.22, 3.2), ext_[1] * 0.6)))
@@ -88,15 +104,18 @@ for tg in TG:
     side = nrm.cross(mathutils.Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-3 else mathutils.Vector((1, 0, 0))
     sun.rotation_euler = (nrm * 0.5 + side * 0.6 + mathutils.Vector((0, 0, 0.6))).normalized().to_track_quat('Z', 'Y').to_euler()
     # nothing between camera and surface
-    h2 = tree.ray_cast(cam.location, (hit - cam.location).normalized())
+    h2 = (TREE if tg else tree).ray_cast(cam.location, (hit - cam.location).normalized())
     if h2[0] is None or (h2[0] - hit).length > frame * 0.1: continue
     # the surface must fill the frame: rays through the corners and edge middles all land on the object (on the part) near the aim point
     q_ = cam.rotation_euler.to_quaternion(); rx = q_ @ mathutils.Vector((1, 0, 0)); ry = q_ @ mathutils.Vector((0, 1, 0)); fw = q_ @ mathutils.Vector((0, 0, -1))
     miss = 0
     for u_, v_ in ((-1, -1), (1, -1), (-1, 1), (1, 1), (0, -1), (0, 1), (-1, 0), (1, 0)):
       r_ = (fw * back + rx * u_ * frame * 0.46 + ry * v_ * frame * 0.46).normalized()
-      h3 = tree.ray_cast(cam.location, r_)
+      h3 = (TREE if tg else tree).ray_cast(cam.location, r_)
       if h3[0] is None or (h3[0] - cam.location).length > back * 2.5 or not inbox_(h3[0]) or not is_mat(h3[2], h3[0]): miss += 1
-    if miss > 1 and tries < 360: continue
+    if (miss > (0 if tg and tpa and tries < 240 else 1)) and tries < 360: continue
+    _hid = [o for o in lod0 if tg and tpa and not o.name.split('.')[0].startswith(tpa)]
+    for o in _hid: o.hide_render = True
     sc.render.filepath = ('%s_%s_%d.png' % (OUT, tg['tag'], done)) if tg else ('%s_%d.png' % (OUT, done)); bpy.ops.render.render(write_still=True); done += 1
+    for o in _hid: o.hide_render = False
   print('CROPS_DONE', tg['tag'] if tg else '', done)

@@ -161,7 +161,8 @@ for c in cues:
       m = np.median(list(lowb.values())); ids = [k for k in ids if abs(lowb[k] - m) < 6] or ids
     ids = list(typical({k: clips[k] for k in ids}))  # judged among the long clips only (car idle: 2 of 12 were long)
     if len(ids) < 2: print(c['id'], 'no long clips'); continue
-    if os.environ.get('LOOP_MODE') == 'single':  # one whole recording looped on itself: keeps one place's character intact
+    if os.environ.get('LOOP_MODE') == 'single' or c.get('loop_single'):  # one whole recording looped on itself: keeps one place's character intact
+      # (loop_single: tonal loops (sirens, engines, hums): chaining two recordings crossfades two pitches = two sirens at once)
       best = sorted(ids, key=lambda i: -(info.get(i, {}).get('clap_prompt') or 0) - 0.002 * len(clips[i]) / SR)[:c.get('n', 1)]
       for k, i in enumerate(best):
         x = steady(clips[i]); xf = int(SR * 2); n = min(int(SR * c['dur']), len(x) - xf)
