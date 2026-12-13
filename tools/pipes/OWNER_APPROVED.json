@@ -122,6 +122,14 @@
    "sheet": "p40/results/space11/photo/OWNER_firemoon_full_warm_giant_fire_moon_full.jpg",
    "review_image": "/mnt/project-files/turnwater/review/firemoon_full.jpg",
    "decided": "2026-12-13T02:43Z"
+  },
+  "asteroid": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space4",
+   "sheet": "p40/results/space4/photo/OWNER_asteroid_asteroid_rubble_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/asteroid.jpg",
+   "decided": "2026-12-13T02:43Z"
   }
  }
 }
