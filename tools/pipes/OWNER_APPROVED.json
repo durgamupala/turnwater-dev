@@ -368,6 +368,15 @@
    "review_image": "/mnt/project-files/turnwater/review/hide_bed.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): odd log frame, harsh room light"
+  },
+  "hand_axe": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "job": "axe2",
+   "sheet": "p40/results/axe2/final/photo/OWNER_hand_axe_hand_axe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hand_axe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blotchy flat texture, needs real flake scars"
   }
  }
 }
