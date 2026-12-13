@@ -167,7 +167,7 @@ for it in json.load(open(R + '/items.json'))['props']:
   # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
   k = os.environ.get('SHOT', 'field')   # field = real photographed backplate; realness judged relative to the control's field shot
   # inventions are never compared with known objects (owner 11 Dec 12:55): only their materials go against real photos
-  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
+  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k))), **{x_: it['photo'][x_] for x_ in ('not', 'not_title', 'subject') if x_ in it['photo']}})   # look-alike captions for photo_ref's relevance gate
   if it['fit'].get('shape_bar') == 'novel':   # every surface must read as real: crops vs close-up photos of the material
     cs0 = it['photo']['control_scan']; mats = it['photo'].get('materials') or {}
     tagged = {k: sorted(glob.glob('%s/props/%s/c*/crop_%s_*.png' % (R, it['id'], k))) for k in mats}

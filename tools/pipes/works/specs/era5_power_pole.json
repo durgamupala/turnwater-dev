@@ -15,7 +15,11 @@
  "photo": {
   "query": "wooden utility pole insulators | old wooden telegraph pole crossarm | oil:Overhead power line",
   "control_query": "wooden power pole",
-  "control_scan": "modular_electricity_poles"
+  "control_scan": "modular_electricity_poles",
+  "not": [
+   "a steel lattice pylon",
+   "a wind turbine"
+  ]
  },
  "engine": {
   "need": "power",

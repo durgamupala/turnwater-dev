@@ -15,7 +15,11 @@
   "query": "satellite ground station dish antenna | parabolic antenna tracking station | oil:Radio telescope",
   "control_query": "radio telescope dish",
   "control_scan": "modular_electricity_poles",
-  "cam_elev": 14
+  "cam_elev": 14,
+  "not": [
+   "a satellite TV dish on a house wall",
+   "a dish of food"
+  ]
  },
  "engine": {
   "need": "signal",

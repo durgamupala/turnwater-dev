@@ -16,7 +16,11 @@
   "query": "launch tower launch pad | rocket service structure | nasa:launch pad tower",
   "control_query": "lattice tower",
   "control_scan": "modular_electricity_poles",
-  "cam_elev": 10
+  "cam_elev": 10,
+  "not": [
+   "a rocket in flight in the sky",
+   "an astronaut"
+  ]
  },
  "engine": {
   "need": "travel",

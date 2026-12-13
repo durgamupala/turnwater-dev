@@ -17,7 +17,11 @@
   "query": "victorian railway platform canopy | heritage railway station platform | oil:Train station",
   "control_query": "railway platform",
   "control_scan": "modular_wooden_pier",
-  "cam_elev": 8
+  "cam_elev": 8,
+  "not": [
+   "an underground metro station interior",
+   "a modern glass station hall"
+  ]
  },
  "engine": {
   "need": "travel",

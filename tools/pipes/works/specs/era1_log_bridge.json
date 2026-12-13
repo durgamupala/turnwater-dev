@@ -15,7 +15,10 @@
  "photo": {
   "query": "log bridge | log footbridge | oil:Beam bridge",
   "control_query": "fallen tree trunk",
-  "control_scan": "dead_tree_trunk"
+  "control_scan": "dead_tree_trunk",
+  "not": [
+   "a fallen tree lying in a forest"
+  ]
  },
  "fit": {
   "pipeline": "works",

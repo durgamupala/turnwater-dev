@@ -16,7 +16,10 @@
   "query": "single arch stone bridge river | packhorse bridge sandstone | oil:Arch bridge",
   "control_query": "old stone wall",
   "control_scan": "modular_wooden_pier",
-  "cam_elev": 18
+  "cam_elev": 18,
+  "not": [
+   "a steel suspension bridge"
+  ]
  },
  "engine": {
   "need": "travel",

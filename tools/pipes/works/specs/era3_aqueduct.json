@@ -16,7 +16,10 @@
   "query": "roman aqueduct arches | stone aqueduct bridge | oil:Aqueduct",
   "control_query": "old stone wall",
   "control_scan": "modular_wooden_pier",
-  "cam_elev": 14
+  "cam_elev": 14,
+  "not": [
+   "a modern road viaduct of concrete"
+  ]
  },
  "engine": {
   "need": "water",

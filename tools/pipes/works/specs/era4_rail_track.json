@@ -15,7 +15,11 @@
  "photo": {
   "query": "railway track ballast sleepers | railroad track wooden ties | oil:Railway",
   "control_query": "railway track",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "not": [
+   "a model railway layout",
+   "a tram track in a city street"
+  ]
  },
  "engine": {
   "need": "transport",

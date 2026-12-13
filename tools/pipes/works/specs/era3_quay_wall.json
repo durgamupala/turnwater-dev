@@ -15,7 +15,10 @@
   "query": "old harbour quay wall stone | stone quay bollard | oil:Harbor",
   "control_query": "old stone wall",
   "control_scan": "modular_wooden_pier",
-  "cam_elev": 10
+  "cam_elev": 10,
+  "not": [
+   "a modern container port with cranes"
+  ]
  },
  "engine": {
   "need": "travel",

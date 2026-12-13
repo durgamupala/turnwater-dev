@@ -14,7 +14,11 @@
   "query": "tower crane construction site | lattice tower crane | oil:Crane (machine)",
   "control_query": "steel lattice tower",
   "control_scan": "overhead_crane",
-  "cam_elev": 8
+  "cam_elev": 8,
+  "not": [
+   "a crane bird",
+   "a mobile crane truck"
+  ]
  },
  "engine": {
   "need": "build",

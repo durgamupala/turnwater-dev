@@ -15,7 +15,10 @@
  "photo": {
   "query": "wooden jetty piles | old wooden pier harbour | oil:Pier",
   "control_query": "wooden pier",
-  "control_scan": "modular_wooden_pier"
+  "control_scan": "modular_wooden_pier",
+  "not": [
+   "a concrete pier with a ferris wheel"
+  ]
  },
  "engine": {
   "need": "landing",

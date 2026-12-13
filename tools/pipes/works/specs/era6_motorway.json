@@ -16,7 +16,10 @@
   "query": "motorway concrete median barrier guardrail | empty highway asphalt lanes | oil:Freeway",
   "control_query": "asphalt road",
   "control_scan": "modular_wooden_pier",
-  "cam_elev": 8
+  "cam_elev": 8,
+  "not": [
+   "a city street with buildings"
+  ]
  },
  "engine": {
   "need": "travel",

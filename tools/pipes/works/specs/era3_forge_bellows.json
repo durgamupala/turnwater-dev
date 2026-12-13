@@ -15,7 +15,11 @@
  "photo": {
   "query": "reconstruction ancient forge bellows | bronze age smithing hearth | oil:Forge",
   "control_query": "stone fire pit ring",
-  "control_scan": "stone_fire_pit"
+  "control_scan": "stone_fire_pit",
+  "not": [
+   "a modern gas forge",
+   "a fireplace in a living room"
+  ]
  },
  "fit": {
   "pipeline": "works",

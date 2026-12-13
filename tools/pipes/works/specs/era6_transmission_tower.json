@@ -15,7 +15,12 @@
   "query": "electricity pylon lattice tower | high voltage transmission tower | oil:Transmission tower",
   "control_query": "electricity pylon",
   "control_scan": "modular_electricity_poles",
-  "cam_elev": 10
+  "cam_elev": 10,
+  "not": [
+   "a wooden utility pole",
+   "a radio mast with antennas",
+   "the Eiffel Tower"
+  ]
  },
  "engine": {
   "need": "power",

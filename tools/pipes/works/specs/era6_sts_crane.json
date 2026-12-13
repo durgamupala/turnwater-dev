@@ -16,7 +16,11 @@
   "query": "ship to shore container crane | quay crane port | oil:Crane (machine)",
   "control_query": "port crane",
   "control_scan": "overhead_crane",
-  "cam_elev": 10
+  "cam_elev": 10,
+  "not": [
+   "a crane bird",
+   "a construction tower crane"
+  ]
  },
  "engine": {
   "need": "carry",

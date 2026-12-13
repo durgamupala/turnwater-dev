@@ -14,7 +14,11 @@
  "photo": {
   "query": "bow drill fire | bow drill friction fire | met:bow drill",
   "control_query": "fire pit",
-  "control_scan": "stone_fire_pit"
+  "control_scan": "stone_fire_pit",
+  "not": [
+   "a violin bow",
+   "an archery bow and arrows"
+  ]
  },
  "fit": {
   "pipeline": "works",

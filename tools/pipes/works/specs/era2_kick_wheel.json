@@ -14,7 +14,11 @@
  "photo": {
   "query": "potter's kick wheel | kick wheel pottery | oil:Potter's wheel",
   "control_query": "spinning wheel",
-  "control_scan": "spinning_wheel_01"
+  "control_scan": "spinning_wheel_01",
+  "not": [
+   "an electric pottery wheel",
+   "a spinning wheel for wool"
+  ]
  },
  "fit": {
   "pipeline": "works",

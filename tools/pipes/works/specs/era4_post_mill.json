@@ -15,7 +15,11 @@
  "photo": {
   "query": "post mill windmill | wooden post mill sails | oil:Windmill",
   "control_query": "old wooden pier",
-  "control_scan": "modular_wooden_pier"
+  "control_scan": "modular_wooden_pier",
+  "not": [
+   "a modern wind turbine",
+   "a brick tower windmill"
+  ]
  },
  "fit": {
   "pipeline": "works",
