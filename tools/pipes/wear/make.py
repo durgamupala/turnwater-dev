@@ -342,13 +342,24 @@ def reweight_bridged(g, pose, min_shift=0.003):
   sel([g]); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
   print('REWEIGHT', g.name, n, 'bridged points', flush=True)
 
+def hull2d(Q):
+  """indices of the 2D convex hull of Q (n x 2), counter-clockwise (monotone chain). Own code: the pods' Blender
+  Python has no scipy (wph1 on p56, 13 Dec: every convex() garment died there)."""
+  o = np.lexsort((Q[:, 1], Q[:, 0])); cr = lambda a, b, c: (Q[b, 0] - Q[a, 0]) * (Q[c, 1] - Q[a, 1]) - (Q[b, 1] - Q[a, 1]) * (Q[c, 0] - Q[a, 0])
+  lo, up = [], []
+  for i in o:
+    while len(lo) >= 2 and cr(lo[-2], lo[-1], i) <= 0: lo.pop()
+    lo.append(i)
+  for i in o[::-1]:
+    while len(up) >= 2 and cr(up[-2], up[-1], i) <= 0: up.pop()
+    up.append(i)
+  return np.array(lo[:-1] + up[:-1], int)
 def convex(g, amt, dz=0.02, M_CV=None):
   """PATTERN SILHOUETTE (12 Dec): a cut garment is flat panels sewn into tubes; across any horizontal slice of a leg
   or the torso it is convex (it spans the gap between the breasts, the hollow above the knee, the small of the back)
   where the skin is not. Each 2 cm slice of each tube (torso above the crotch, each leg below it; sleeves left as
   they are) is pushed OUT toward its 2D convex hull by amt (0..1). Outward only: never closer to the skin."""
   if not amt: return
-  from scipy.spatial import ConvexHull
   W = g.matrix_world; Wi = W.inverted(); P = np.array([W @ v.co for v in g.data.vertices])
   ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
   zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
@@ -368,9 +379,9 @@ def convex(g, amt, dz=0.02, M_CV=None):
       idx = m[(zb >= b - 0) & (zb <= b + 0)]; ring = m[np.abs(zb - b) <= 1]
       if len(ring) < 8: continue
       Q = P[ring, :2]
-      try: hull = ConvexHull(Q)
-      except Exception: continue
-      c = Q.mean(0); H_ = Q[hull.vertices]; E_ = np.roll(H_, -1, 0)
+      hv = hull2d(Q)
+      if len(hv) < 3: continue
+      c = Q.mean(0); H_ = Q[hv]; E_ = np.roll(H_, -1, 0)
       for i in idx:
         d = P[i, :2] - c; r = np.linalg.norm(d)
         if r < 1e-4: continue
