@@ -9,7 +9,7 @@ for m in bpy.data.materials:
   if not m.node_tree or m.name.lower().startswith('eye'): continue
   nt = m.node_tree; hit = False
   for n in list(nt.nodes):
-    if n.type == 'TEX_IMAGE' and n.outputs['Color'].is_linked: n.image = img; hit = True
+    if n.type == 'TEX_IMAGE' and n.outputs['Color'].is_linked and not (n.image and n.image.colorspace_settings.name == 'Non-Color'): n.image = img; hit = True   # albedo only (13 Dec: normal/roughness maps were overwritten when no NR given)
   bs = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
   if not hit and bs and m.name.lower().startswith('skin'):   # parametric body (B): flat colour until now -> albedo map
     tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = img; nt.links.new(tn.outputs['Color'], bs.inputs['Base Color']); hit = True

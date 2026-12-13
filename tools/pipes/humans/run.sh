@@ -66,6 +66,10 @@ while read id scan g age h af as ca mu we ur; do
     $BL -b -P $H/param/b_parts.py -- $d/B/${id}_base_bl.glb $d/B/uvparts.npz 2>&1 | grep '^B_PARTS' || true
     python3 $H/param/b_albedo.py $d/B/${id}_base_bl.glb $d/B/alb.png --size $TEX --african $af --asian $as --caucasian $ca --age $age | cut -c1-200 || true
     python3 $H/hybrid/skin_fill.py $d/B/alb.png $d/B/uvparts.npz $d/B/skin.png --mesh $d/B/${id}_base_bl.glb --under-rgb $ur $top | cut -c1-250 || true
+    # real skin detail on the built face, blended from >= 2 scan bakes on the same UVs (param/face_detail.py; 13 Dec owner:
+    # "lot to improve on people"): donors = this run's D bakes of OTHER people, else the committed blend
+    dn=$(ls $R/*/D/fit/*_base.png 2>/dev/null | grep -v "/$id/" | head -4 | tr '\n' ' '); fdd=""; [ $(echo $dn | wc -w) -ge 2 ] || { dn=""; fdd="--detail $H/param/face_detail_maps"; }
+    [ -f $d/B/skin.png ] && python3 $H/param/face_detail.py $d/B/skin.png $d/B/uvparts.npz $d/B/skin.png $dn $fdd 2>&1 | grep -E '^FACE_DETAIL|Error' | cut -c1-200 || true
     ht=""; [ -f $d/B/alb_height.png ] && ht="--height $d/B/alb_height.png"; python3 $H/hybrid/skin_detail.py $d/B/skin_parts.png $d/B/sd --size $TEX --under $d/B/skin_under.png $ht | cut -c1-200 || true
     [ -f $d/B/skin.png ] && $BL -b -P $H/hybrid/set_tex.py -- $d/B/${id}_base_bl.glb $d/B/skin.png $d/B/tex.glb $d/B/sd_n.png $d/B/sd_r.png 2>&1 | grep '^SET_TEX' || true
     [ -f $d/B/tex.glb ] && python3 $H/qa/rig_check.py $d/B/tex.glb --quiet >/dev/null && mv $d/B/tex.glb $d/B/${id}_base_bl.glb && echo "B_SKIN $id"
