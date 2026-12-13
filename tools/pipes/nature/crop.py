@@ -24,7 +24,16 @@ for _c in range(cells * cells):
   _cols = np.where((_a > 0.1).sum(0) > 2)[0]; _n = _a.shape[1]
   UR[_c] = ((_cols.min() - 2) / _n, (_cols.max() + 3) / _n) if len(_cols) else (0.0, 1.0)
 UR = {k: (max(0.0, u0), min(1.0, u1)) for k, (u0, u1) in UR.items()}
-def card(bm, uvl, base, h, w, yaw, lean, bend, cell):
+# stem texels: the sprig's own stem at the cell bottom (a thin straw under a cropped sprig picture)
+SR = {}
+for _c in range(cells * cells):
+  _cu, _cv = _c % cells, _c // cells; _a = _px[_cv * _ih // cells:(_cv + 1) * _ih // cells, _cu * _iw // cells:(_cu + 1) * _iw // cells]
+  _rows = np.where((_a > 0.5).sum(1) > 0)[0]; _n = _a.shape[1]
+  if len(_rows):
+    _r0 = _rows.min(); _band = _a[_r0 + 2:_r0 + 30]; _cols = np.where((_band > 0.5).sum(0) > 10)[0]
+    _uc = (np.median(_cols) if len(_cols) else _n / 2) / _n; SR[_c] = (_uc - 0.6 / _n, _uc + 0.6 / _n, (_r0 + 4) / _n, (_r0 + 26) / _n)
+  else: SR[_c] = (0.49, 0.51, 0.01, 0.03)
+def card(bm, uvl, base, h, w, yaw, lean, bend, cell, uvr=None):
   # one cut-out card, 3 segments high, bending more toward the tip (stalks are stiff at the foot)
   cu, cv = (cell % cells) / cells, (cell // cells) / cells; side = Vector((math.cos(yaw), math.sin(yaw), 0)); lv = Vector((-math.sin(yaw), math.cos(yaw), 0))
   prev = None
@@ -33,7 +42,7 @@ def card(bm, uvl, base, h, w, yaw, lean, bend, cell):
     c = base + Vector((0, 0, h * t)) + off; vs = (bm.verts.new(c - side * w / 2), bm.verts.new(c + side * w / 2))
     if prev:
       f = bm.faces.new((prev[0], prev[1], vs[1], vs[0]))
-      for lo, (uu, vv) in zip(f.loops, ((0, (k - 1) / 3), (1, (k - 1) / 3), (1, t), (0, t))): lo[uvl].uv = (cu + (UR[cell][0] + uu * (UR[cell][1] - UR[cell][0])) / cells, cv + vv / cells)
+      for lo, (uu, vv) in zip(f.loops, ((0, (k - 1) / 3), (1, (k - 1) / 3), (1, t), (0, t))): lo[uvl].uv = (cu + (UR[cell][0] + uu * (UR[cell][1] - UR[cell][0])) / cells, cv + vv / cells) if uvr is None else (cu + (uvr[0] + uu * (uvr[1] - uvr[0])) / cells, cv + (uvr[2] + vv * (uvr[3] - uvr[2])) / cells)
     prev = vs
 def patch(thin):
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); n = 0; wind = rng.normal(0, 0.03)
@@ -46,6 +55,14 @@ def patch(thin):
         if thin and n % 3: continue
         h = float(C['height_m'] * rng.uniform(0.85, 1.08)); yaw = float(rng.uniform(0, math.pi)); cell = int(rng.integers(cells * cells)); w = float(h * (UR[cell][1] - UR[cell][0]))
         lean = float(wind + rng.normal(0, 0.05)); bend = float(rng.normal(0.04, 0.03)); b0 = p + Vector((float(rng.normal(0, 0.015)), float(rng.normal(0, 0.015)), 0))
+        SP = C.get('sprig_m')   # 13 Dec: the grain sprig photos show only the top ~40 cm (ear + flag leaves); stretched to the whole
+        if SP:                  # 1.1 m stalk they made giant ears and 40 cm leaves (field read as bristles). Straw below, sprig on top.
+          hs = min(h * 0.8, float(SP) * rng.uniform(0.9, 1.1)); hb = h - hs; w = float(hs * (UR[cell][1] - UR[cell][0])); lv_ = Vector((-math.sin(yaw), math.cos(yaw), 0))
+          card(bm, uvl, b0, hb, float(C.get('straw_m', 0.006)), yaw, lean * 0.6, 0.0, cell, SR[cell]); top = b0 + Vector((0, 0, hb)) + lv_ * lean * 0.6 * hb
+          if not thin: card(bm, uvl, b0, hb, float(C.get('straw_m', 0.006)), yaw + math.pi / 2, lean * 0.6, 0.0, cell, SR[cell])
+          card(bm, uvl, top, hs, w, yaw, lean, bend, cell)
+          if not thin: card(bm, uvl, top, hs, w, yaw + math.pi / 2, lean, bend, cell)
+          continue
         card(bm, uvl, b0, h, w, yaw, lean, bend, cell)
         if not thin: card(bm, uvl, b0, h, w, yaw + math.pi / 2, lean, bend, cell)
   o = bpy.data.objects.new(ID + ('_v0_LOD1' if thin else '_v0_LOD0'), bpy.data.meshes.new('crop')); bm.to_mesh(o.data); bm.free(); sc.collection.objects.link(o); return o, n

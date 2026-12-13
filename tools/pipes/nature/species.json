@@ -317,7 +317,8 @@
      1.6
     ],
     "card_aspect": 0.22,
-    "atlas_cells": 2
+    "atlas_cells": 2,
+    "sprig_m": 0.42
    },
    "uses": [
     "reap",
@@ -415,7 +416,7 @@
     ],
     "control_scan": "grass_medium_01",
     "control_query": "tall grass meadow close up | oi:Plant",
-    "backplate": "dry_hay_field",
+    "backplate": "autumn_hilly_field",
     "cam_elev": 20,
     "field_inside": 1.0,
     "ground_patch": 0
@@ -875,7 +876,8 @@
      1.6
     ],
     "card_aspect": 0.22,
-    "atlas_cells": 2
+    "atlas_cells": 2,
+    "sprig_m": 0.42
    },
    "uses": [
     "reap",
@@ -976,7 +978,7 @@
     ],
     "control_scan": "grass_medium_01",
     "control_query": "tall grass meadow close up | oi:Plant",
-    "backplate": "dry_hay_field",
+    "backplate": "autumn_hilly_field",
     "cam_elev": 20,
     "field_inside": 1.0,
     "ground_patch": 0

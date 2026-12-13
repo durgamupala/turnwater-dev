@@ -46,6 +46,6 @@ for k in range(int(os.environ.get('LEAF_CANDS', 12))):
   except Exception as ex: print('LEAFFAIL', k, repr(ex)[:300])
 best = sorted([p for p in pool if p['ok']], key=lambda p: -p['clip'])[:4]
 if len(best) < 4: best += sorted([p for p in pool if not p['ok']], key=lambda p: -p['clip'])[:4 - len(best)]
-build_atlas(best, OUT, ID)
+build_atlas(best, OUT, ID, S.get('kind'))
 json.dump([{k: v for k, v in p.items() if k not in ('rgb', 'al')} for p in pool], open(OUT + '/leafgen.json', 'w'), indent=1)
 print('LEAFGEN', ID, 'picked', [p['k'] for p in best], 'ok', sum(p['ok'] for p in pool), 'of', len(pool))

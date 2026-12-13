@@ -997,3 +997,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: crop.py mapped the whole square atlas cell onto a card card_aspect (0.22) wide: every stalk picture squeezed ~4.5x sideways.
 - Fix: per-cell alpha column extent -> card UV range and card width = height x picture width fraction. CPU pre-check: detail z -0.5 -> +1.1.
 - Gate idea: compare texel aspect on cards (UV span / world span ratio) ~1 for any card generator.
+- (13 Dec, crops cont.) Sprig photos of grains show only the top ~40 cm (ear + flag leaves): stretched over a 1.1 m stalk they gave giant ears and 40 cm leaves (field read as stubble/bristles). crop.py species crop.sprig_m: straw card (the sprig's own stem texels) below, real-size sprig on top. Leaf grade per kind (crops brighter/more golden). Sunny field backplate autumn_hilly_field. CPU pre-check emmer: -7.6 -> -1.7 rank 0.36 PASS.

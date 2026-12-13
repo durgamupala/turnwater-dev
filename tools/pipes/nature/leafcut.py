@@ -31,14 +31,16 @@ def stem_down(im):
   if max(wt, wb) > 1.3 * max(1, min(wt, wb)): flip = wt < wb
   else: flip = A[: h // 5].sum() < A[-h // 5:].sum()
   return im.rotate(180) if flip else im
-def build_atlas(best, OUT, ID):
+def build_atlas(best, OUT, ID, kind=None):
   cells = []
   # colour: real broadleaf foliage in daylight sits around sRGB luma 0.25-0.40, saturation 0.25-0.45 (leaf albedo
   # 0.05-0.12 linear); generated leaves tend to be lusher. Grade toward the band without changing hue.
   for p in best:
     al = p['al']; rgb = p['rgb']; m = al > 0.5
     lum = (rgb[m] @ np.array([0.2126, 0.7152, 0.0722])).mean(); s = (rgb[m].max(1) - rgb[m].min(1)).mean()
-    g = np.clip(0.32 / max(lum, 1e-3), 0.75, 1.15); ks = np.clip(0.38 / max(s, 1e-3), 0.7, 1.0)
+    if kind == 'crop':   # ripe grain / flowering crop fields photograph brighter and more golden than foliage (13 Dec CPU pre-check: emmer luma z -1, colourfulness z -1.7)
+      g = np.clip(0.44 / max(lum, 1e-3), 0.9, 1.35); ks = np.clip(0.42 / max(s, 1e-3), 1.0, 1.35)
+    else: g = np.clip(0.32 / max(lum, 1e-3), 0.75, 1.15); ks = np.clip(0.38 / max(s, 1e-3), 0.7, 1.0)
     mean = rgb[m].mean(0); rgb = np.clip(((rgb - rgb.mean(2, keepdims=True)) * ks + rgb.mean(2, keepdims=True)) * g, 0, 1)
     ys, xs = np.where(m); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     im = Image.fromarray((np.dstack([rgb, al]) * 255).astype(np.uint8), 'RGBA').crop((x0, y0, x1 + 1, y1 + 1))
@@ -56,8 +58,8 @@ def build_atlas(best, OUT, ID):
 
   return cells
 if __name__ == '__main__':
-  SPEC, ID, CD, KS, OUT = sys.argv[1:6]; os.makedirs(OUT, exist_ok=True)
+  SPEC, ID, CD, KS, OUT = sys.argv[1:6]; os.makedirs(OUT, exist_ok=True); KIND = next(p for p in json.load(open(SPEC))['plants'] if p['id'] == ID).get('kind')
   best = []
   for k in KS.split(','):
     rgb, al = cutout(os.path.join(CD, k + '.png')); best.append({'k': int(k), 'rgb': rgb, 'al': al})
-  build_atlas(best, OUT, ID); print('LEAFCUT', ID, KS, '->', OUT)
+  build_atlas(best, OUT, ID, KIND); print('LEAFCUT', ID, KS, '->', OUT)
