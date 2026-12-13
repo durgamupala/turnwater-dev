@@ -4,3 +4,4 @@ minds9a: bash $SRC/tools/pipes/minds/pod_job.sh minds9a $SRC/tools/pipes/minds/d
 minds9b: bash $SRC/tools/pipes/minds/pod_job.sh minds9b $SRC/tools/pipes/minds/designs era4_heliograph era5_line_station era5_relay_adder era5_relay_memory
 minds9c: bash $SRC/tools/pipes/minds/pod_job.sh minds9c $SRC/tools/pipes/minds/designs era5_wire_relay era6_crystal_vote era6_knock_station era6_light_relay
 minds9d: bash $SRC/tools/pipes/minds/pod_job.sh minds9d $SRC/tools/pipes/minds/designs era6_sky_cable era7_ground_station era7_spark_station eraB_door_ring
+minds9h@p56: bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds8b

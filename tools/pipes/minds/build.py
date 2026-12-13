@@ -70,6 +70,8 @@ def material(stuff, finish=None):
     if tgt == 'f0':
       import materials as MM
       L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.62, 0.48, 0.42))]
+  if finish == 'raw':   # the scan as captured (its own colour, ungraded): the real-material CONTROL that pod_gates.sh
+    L = dict(L, albedo=None, contrast=1.0, name=L.get('name', stuff) + ' raw scan')   # renders through the same crops as the build
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
     L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']

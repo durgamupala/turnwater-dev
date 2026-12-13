@@ -273,6 +273,164 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_carved_ladle_carved_ladle_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/carved_ladle.jpg",
    "decided": "2026-12-13T02:49Z"
+  },
+  "log_stool": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_log_stool_log_stool_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/log_stool.jpg",
+   "decided": "2026-12-13T02:50Z",
+   "note": "owner: rethink fully; rebuild against real log stools (seat-height round sections with flat sawn top, bark or debarked, often carved seat/handhold), not tree stumps"
+  },
+  "water_skin": {
+   "status": "rework",
+   "pipeline": "props",
+   "job": "pot2",
+   "sheet": "p39/results/pot2/final/photo/OWNER_water_skin_water_skin_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/water_skin.jpg",
+   "decided": "2026-12-13T02:50Z",
+   "note": "owner: keep working. Ours reads as a smooth bloated blob; real skins show stitched seams, folds/wrinkles, worn darker leather, a cord/strap and a tied or stoppered neck"
+  },
+  "table_lamp": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_table_lamp_table_lamp_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/table_lamp.jpg",
+   "decided": "2026-12-13T02:50Z"
+  },
+  "era5_bicycle": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era5_bicycle_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era5_bicycle.jpg",
+   "decided": "2026-12-13T02:51Z"
+  },
+  "era1_dugout_oak": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era1_dugout_oak_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era1_dugout_oak.jpg",
+   "decided": "2026-12-13T02:51Z"
+  },
+  "era4_locomotive": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles56",
+   "sheet": "p58/results/vehicles56/photo/OWNER_era4_locomotive_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_locomotive.jpg",
+   "decided": "2026-12-13T02:51Z",
+   "note": "owner: OK now, redo pre-launch"
+  },
+  "chest_of_drawers": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh11b",
+   "sheet": "p56/results/hh11b/final/photo/OWNER_chest_of_drawers_chest_of_drawers_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/chest_of_drawers.jpg",
+   "decided": "2026-12-13T02:52Z"
+  },
+  "dining_chair": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_dining_chair_dining_chair_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/dining_chair.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "sink_unit": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_sink_unit_sink_unit_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sink_unit.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "bed_double": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bed_double_bed_double_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bed_double.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): flat, plain bedding"
+  },
+  "hide_bed": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_hide_bed_hide_bed_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hide_bed.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): odd log frame, harsh room light"
+  },
+  "hand_axe": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "job": "axe2",
+   "sheet": "p40/results/axe2/final/photo/OWNER_hand_axe_hand_axe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hand_axe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blotchy flat texture, needs real flake scars"
+  },
+  "era2_cart": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles45",
+   "sheet": "p37/results/vehicles45/photo/OWNER_era2_cart_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era2_cart.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): cartoon-flat wood"
+  },
+  "wild_goat": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "nature1r2b",
+   "sheet": "p49/results/nature1r2b/photo/OWNER_wild_goat_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wild_goat.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands"
+  },
+  "wardrobe": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_wardrobe_wardrobe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wardrobe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware"
+  },
+  "era4_coach": {
+   "status": "rethink",
+   "pipeline": "vehicles",
+   "job": "vehicles55",
+   "sheet": "p56/results/vehicles55/photo/OWNER_era4_coach_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_coach.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
+  },
+  "aurochs_ox": {
+   "status": "rethink",
+   "pipeline": "nature",
+   "job": "nature1",
+   "sheet": "p39/results/nature1/photo/OWNER_aurochs_ox_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
+  },
+  "bath_tub": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bath_tub_bath_tub_studio.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bath_tub.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): concrete box, no enamel or rolled rim"
   }
  }
 }
