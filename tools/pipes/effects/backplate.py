@@ -77,6 +77,10 @@ def composite(fl, P, S):
     flux = im[..., :3].reshape(-1, 3).mean(0) * S['cast_light']; yy, xx = np.mgrid[0:H, 0:W]
     r2 = ((xx - (x0 + ww / 2)) / ww) ** 2 + ((yy - (y0 + hh * 0.9)) / ww) ** 2
     out = np.clip(out * (1 + flux[None, None] / (r2[..., None] + 0.08)), 0, 1)
+  if S.get('sky_flash', 0):
+    # a lightning stroke lights the whole sky and land at once (light scattered by the rain-filled air and the cloud
+    # base): every real strike clip shows the scene flash with the bolt (fx35: our bolt over an unlit scene, rank 0.12)
+    fl_ = float(im[..., :3].mean()) * S['sky_flash']; out = np.clip(out * (1 + fl_ * np.array(S.get('flash_rgb', [0.85, 0.88, 1.0]), np.float32)), 0, 1)
   reg = out[y0:y0 + hh, x0:x0 + ww]
   out[y0:y0 + hh, x0:x0 + ww] = np.clip(im[..., :3] + a * amb * S.get('albedo', 0.35) + (1 - a) * reg, 0, 1)
   return out

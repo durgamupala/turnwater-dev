@@ -484,17 +484,15 @@
     "crosstalk": 1.0
    },
    "real": {
-    "query": "campfire night | bonfire night | embers | sparks fire | fire sparks | bonfire | campfire",
+    "query": "sparks rising from campfire | bonfire sparks | funkenflug | fire sparks night | embers rising | campfire sparks",
     "title_any": [
      "ember",
      "spark",
-     "fire",
-     "bonfire",
-     "glut",
-     "feu",
      "funken",
-     "hoguera",
-     "kokko"
+     "glut",
+     "brasa",
+     "chispa",
+     "\u00e9tincelle"
     ],
     "not_title": [
      "holi",
@@ -507,7 +505,20 @@
      "firefighter",
      "truck",
      "forest fire",
-     "wildfire"
+     "wildfire",
+     "electrical",
+     "utility",
+     "wire",
+     "gun",
+     "shootout",
+     "officer",
+     "train",
+     "commutator",
+     "gap",
+     "counter",
+     "souls",
+     "attack",
+     "aftermath"
     ],
     "clips": 8,
     "secs": 4,
@@ -595,12 +606,14 @@
     "rank_min": 0.2,
     "realz_min": -2.5,
     "context": {
-     "hdri": "kloppenheim_02",
+     "hdri": "kloppenheim_07",
      "pitch": 8,
      "fov": 80,
      "height": 0.95,
      "bottom": 0.97,
-     "ev": -2
+     "ev": -5,
+     "cast_light": 8,
+     "sky_flash": 90
     },
     "photo_query": "oil:Lightning | oil:Thunderstorm",
     "photo_subject": "a lightning bolt in a stormy night sky over a landscape",
@@ -819,21 +832,26 @@
     "ev": 0.0
    },
    "real": {
-    "query": "dust cloud ground | dust kicked up | dust impact slow motion | dusty footstep | dust rising horse",
+    "query": "dust cloud | dust kicked up | dusty road | dust rising | staub | polvo | dust devil small | dust behind car",
     "title_any": [
      "dust",
      "staub",
      "poussi\u00e8re",
-     "dusty"
+     "dusty",
+     "polvo",
+     "p\u00f3"
     ],
     "not_title": [
      "storm",
-     "devil",
      "mars",
      "space",
      "cosmic",
      "haboob",
-     "nebula"
+     "nebula",
+     "diamond",
+     "jacket",
+     "bowl",
+     "vacuum"
     ],
     "clips": 8,
     "secs": 2,

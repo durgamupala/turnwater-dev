@@ -28,6 +28,8 @@ fx36: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/
 fx37: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx37 steam_vent explosion_small campfire_smoke
 # 13 Dec 04:30: rain/snow realness z -5: judge now also scores the bare plate (PLATE_REALNESS) to tell plate fault from effect fault
 fx38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx38 rain_heavy snow_fall
+# 13 Dec 08:50: fx35 lightning realness passed, rank 0.12 -> cloudy night plate + sky flash; embers/dust footage queries tightened (embers refs were coal beds + power-line sparks)
+fx39: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx39 lightning_strike campfire_embers dust_puff
 fx26: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx26 campfire_smoke dust_puff steam_vent rain_heavy explosion_small
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
