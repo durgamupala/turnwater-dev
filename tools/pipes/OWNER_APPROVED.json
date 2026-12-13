@@ -257,6 +257,14 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_sofa_sofa_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/sofa.jpg",
    "decided": "2026-12-13T02:49Z"
+  },
+  "coffee_machine": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_coffee_machine_coffee_machine_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/coffee_machine.jpg",
+   "decided": "2026-12-13T02:49Z"
   }
  }
 }
