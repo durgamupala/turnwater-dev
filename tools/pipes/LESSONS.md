@@ -920,3 +920,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: at sigma < ~1.5 px the Gaussian is still ~2 % at Nyquist: the cut spectrum rings, and an asinh stretch on a dark sky lifts the 1e-3 lobes into view.
 - Fix: separable spatial kernel (3 sigma, edge-padded) for small sigmas; FFT only for wide blurs.
 - Gate: look at a full-res crop round bright stars after the display stretch.
+- (sound, 13 Dec) The per-cue refs cache looked in results/sound/refs/<cue> but the pod job writes $R/refs/refs/<cue>: the unit test had used the path I THOUGHT the pod used, so it passed while the next pod would have reused nothing. Fix: search both; the test now builds the pushed tree with the real layout. Rule: check a pushed pod result tree (git ls-tree) before trusting a cache path.

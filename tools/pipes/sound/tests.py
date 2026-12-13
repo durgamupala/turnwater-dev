@@ -372,7 +372,7 @@ def _():
 def _():
   import ref_cache
   d = tmp('refcache'); pushed = os.path.join(d, 'out'); ref_cache.PUSHED = pushed
-  out1 = os.path.join(pushed, 'pipes', 'p1', 'results', 'sound', 'refs'); ship = os.path.join(d, 'ship')
+  out1 = os.path.join(pushed, 'pipes', 'p1', 'results', 'sound', 'refs', 'refs'); ship = os.path.join(d, 'ship')  # where the pod job really writes ($R/refs + /refs)
   cue = {'id': 'amb_x', 'kind': 'loop', 'ref': ['Wind']}
   rng = np.random.default_rng(50); y = synth.bp(rng.standard_normal(SR * 3), 200, 5000) * 0.1
   os.makedirs(os.path.join(ship, 'amb_x')); sf.write(os.path.join(ship, 'amb_x', '123.flac'), y, SR)
