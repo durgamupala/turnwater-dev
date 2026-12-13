@@ -35,6 +35,25 @@ eyem = [i for i, m in enumerate(body.data.materials) if m and 'eye' in m.name.lo
 cut = float(np.percentile(PH[:, 2], 1.5)) + 0.015   # just above the bottom of the GNM neck stub: the seam hides under its rim
 ctr = PH.mean(0); rad = np.linalg.norm(PH - ctr, axis=1).max()
 rm = set(i for i, v in enumerate(PB) if v[2] > cut and np.linalg.norm(v - ctr) < rad * 1.05 and (wH[i] > 0.05 or v[2] > cut + 0.03))
+# blend the GNM neck stub onto the body's own neck: a parametric (B) neck is thinner than the scan-fitted D neck the
+# head was cut for, and the stub's rim stood out as a jagged collar (13 Dec B+G test). Bottom 3 cm eased onto the
+# original body surface (+0.5 mm), same offset on every expression key.
+from mathutils.bvhtree import BVHTree
+from mathutils import Vector
+bvb = BVHTree.FromPolygons([Vector(p) for p in PB], [list(p.vertices) for p in body.data.polygons])
+z0 = float(PH[:, 2].min()); BAND = 0.03; n_blend = 0
+kbs = head.data.shape_keys.key_blocks if head.data.shape_keys else []
+for i, p in enumerate(PH):
+  t = (p[2] - z0) / BAND
+  if t >= 1: continue
+  loc, nrm, fi, d = bvb.find_nearest(Vector(p))
+  if loc is None or d > 0.04: continue
+  w = 1 - t * t * (3 - 2 * t); dv = (loc + nrm * 0.0005 - Vector(p)) * w
+  head.data.vertices[i].co += dv
+  for kb in kbs: kb.data[i].co += dv
+  n_blend += 1
+PH = np.array([v.co[:] for v in head.data.vertices])
+print('NECK_BLEND', n_blend)
 bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
 dead = [f for f in bm.faces if f.material_index in eyem or all(v.index in rm for v in f.verts)]
 n_dead = len(dead); bmesh.ops.delete(bm, geom=dead, context='FACES')
