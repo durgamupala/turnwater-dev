@@ -28,7 +28,7 @@ def spec(D):
   def Pt_(**k): parts.append(k); return k['id']
   def J(**k): joints.append(k)
   z0 = 3.0; zc = z0 + bh / 2
-  Pt_(id='bus', name='satellite body', shape='plank', material='foil_gold', c=[0, 0, zc], size=[bw, bw, bh])
+  Pt_(id='bus', name='satellite body', shape='plank', material='foil_gold', c=[0, 0, zc], size=[bw, bw, bh], bevel=0.02)   # foil-wrapped box: a few cm round its edges (default 0.15 x 1.8 m read as a soap bar)
   # radiators on the two faces that never see the sun (+-x in this frame), bolted at their corners
   rh = min(bh * 0.9, max(0.5, A_rad / 2 / (bw * 0.9)))              # radiator height: just the area the heat needs
   for k, sx in enumerate((1, -1)):
@@ -63,6 +63,14 @@ def spec(D):
   J(id='arm_weld', a='feed_arm', b='dish', kind='weld', at=[xs, 0, fz - Dd * 0.42], axis=[1, 0, 0], d=0.03, material='steel')
   Pt_(id='feed', name='feed horn', shape='lathe', material='steel', p0=[fx - 0.12, 0, fz], axis=[1, 0, 0], profile=[[0.04, 0.0], [0.09, 0.15]], wall=0.005)
   J(id='feed_weld', a='feed', b='feed_arm', kind='weld', at=[fx, 0.078, fz], axis=[1, 0, 0], d=0.03, material='steel')
+  # launch adapter ring under the body: the clamp band holds it on the launcher's cone, it stays with the relay after
+  # separation and rings the thruster bell, so the relay stands on it on the ground (it stood on the bell tip and fell
+  # 98 deg in the rest settle: p56 space9 shot lying on its side)
+  ar = 0.6; Pt_(id='adapter_ring', name='launch adapter ring', shape='lathe', material='alloy', p0=[0, 0, z0 - 0.4], axis=[0, 0, 1],
+                profile=[[ar, 0.0], [ar, 0.404], [ar + 0.08, 0.404]], wall=0.008)
+  for m in range(8):
+    an = 2 * math.pi * (m + 0.5) / 8
+    J(id='ring_bolt%d' % (m + 1), a='adapter_ring', b='bus', kind='bolt', at=[(ar + 0.04) * math.cos(an), (ar + 0.04) * math.sin(an), z0], axis=[0, 0, 1], d=0.01)
   # station-keeping thruster under the body
   Pt_(id='thruster', name='station-keeping thruster', shape='lathe', material='nozzle_alloy', p0=[0, 0, z0 - 0.3], axis=[0, 0, 1], profile=[[0.12, 0.0], [0.05, 0.22], [0.06, 0.3]], wall=0.004)
   Pt_(id='thruster_plate', name='thruster mount', shape='disc', material='steel', c=[0, 0, z0 - 0.0], r=0.18, t=0.03, axis=[0, 0, 1])
@@ -70,8 +78,8 @@ def spec(D):
   for m in range(3):
     an = 2 * math.pi * m / 3
     J(id='thr_bolt%d' % (m + 1), a='thruster_plate', b='bus', kind='bolt', at=[0.12 * math.cos(an), 0.12 * math.sin(an), z0], axis=[0, 0, 1], d=0.01)
-  mats = {'hull_white': ['metal_plate', [0.70, 0.70, 0.68], 0.35, 0.0, 1600], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
-          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.62, 0.45, 0.16], 0.25, 1.0, 800],
+  mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 1600], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 220],   # foil over a hollow bus box: mean density of frame + tanks + boxes
           'nozzle_alloy': ['metal_plate', [0.22, 0.21, 0.2], 0.45, 1.0, 8500], 'solar_cells': ['metal_plate', [0.03, 0.04, 0.09], 0.6, 0.0, 2300],
           'radiator_white': ['metal_plate', [0.78, 0.78, 0.77], 0.2, 0.0, 2700]}
   theory = {'principle': 'Far enough out, an orbit takes exactly one day, so the relay seems to hang still over one place and ground dishes never need to turn. Its dish gathers the faint signals from below and its transmitters send them back to a whole region at once.',
@@ -81,7 +89,7 @@ def spec(D):
   span = bw + 2 * (0.25 + 0.9 + wl)
   out = {'id': D['id'], 'name': D['name'], 'size': round(span, 2), 'tris': 60000, 'engine': {},
          'prompt': '(invention: built from its own parts; no concept photo, no real-world look-alike)', 'avoid': [],
-         'photo': {'material_query': 'gold insulation foil spacecraft close up', 'control_query': 'industrial metal tank', 'control_scan': 'wooden_ladder', 'invention': True},
+         'photo': {'material_query': 'gold insulation foil spacecraft close up | nasa:multi-layer insulation blanket', 'control_query': 'industrial metal tank', 'control_scan': 'wooden_ladder', 'invention': True},
          'fit': {'form': 'assembly', 'item_type': 'satellite', 'world_kind': 'orbital', 'shape_bar': 'novel', 'bbox_m': [round(bw + Dd, 2), round(span, 2), round(bh + 1.2 + Dd / 2, 2)],
                  'density': 1200, 'mass_kg': D.get('mass_kg', 2500), 'payload_kg': 0, 'tol': {'size': 0.25, 'mass': 0.9},
                  'uses': ['send', 'receive', 'turn'], 'features': ['radio', 'solar_power', 'antenna'], 'contents': [],

@@ -57,7 +57,9 @@
    "tensile_MPa": 10,
    "shear_Pa": 15000000.0,
    "electrical_conductivity": 1e-08,
-   "source": "granite tensile 7-25 MPa, shear 15-30 MPa (Goodman 1989)"
+   "source": "granite tensile 7-25 MPa, shear 15-30 MPa (Goodman 1989)",
+   "poisson": 0.25,
+   "poisson_source": "Typical granite 0.2-0.3 (Gercek 2007, Poisson's ratio values for rocks, Int J Rock Mech Min Sci 44:1-13); 0.25 used"
   },
   "cord": {
    "electrical_conductivity": 1e-10,

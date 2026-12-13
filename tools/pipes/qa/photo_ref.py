@@ -138,6 +138,14 @@ def _oi_index():
       x0, x1, y0, y1 = map(float, c[4:8]); a = (x1 - x0) * (y1 - y0)
       if not 0.08 <= a <= 0.75: continue   # big in the frame, with some of its room around it (full-frame boxes were close-up interiors)
       idx.setdefault(c[2], []).append((a, split, c[0], (x0, y0, x1, y1)))
+  # validation+test hold 1-4 usable boxes for most hand tools (hammer 1, wrench 4, drill 3, screwdriver 1): add the
+  # train split, pre-filtered by the same rules (whole, not group/depiction/inside, area 0.08-0.75), 40 largest per
+  # class, built once from oidv6-train-annotations-bbox.csv into oi_train_boxes.csv (1.4 MB, devices 12 Dec)
+  extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'oi_train_boxes.csv')
+  if os.path.exists(extra):
+    for line in open(extra).read().splitlines()[1:]:
+      c = line.split(',')
+      if len(c) == 7: idx.setdefault(c[0], []).append((float(c[2]), 'train', c[1], (float(c[3]), float(c[5]), float(c[4]), float(c[6]))))
   for v in idx.values(): v.sort(reverse=True)
   _OI['names'] = names; _OI['idx'] = idx; return _OI
 def _cached_text(url, nm):
@@ -185,8 +193,29 @@ def _openimages_label(lab, n):
   mid = _OIL['names'].get(lab.strip().lower())
   if not mid: print('OIL_NO_LABEL', lab, flush=True); return []
   return [('OIL %s %s' % (lab, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg' % (split, iid)) for split, iid in _OIL['idx'].get(mid, [])[:2 * n]]
+def _met(q, n):
+  """'met:<words>': CC0 open-access photos from the Metropolitan Museum's collection API (no key). 13 Dec works: era I
+  and early industrial things (querns, adzes, looms, lamps) have no Open Images label; museum photos of real objects
+  do. Search + object records are cached in the refcache like Commons searches; QA references only, never shipped."""
+  base = 'https://collectionapi.metmuseum.org/public/collection/v1/'
+  u = base + 'search?' + urllib.parse.urlencode({'hasImages': 'true', 'q': q})
+  nm = 'met_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)
+  if qc: d = json.load(open(qc))
+  else:
+    ids = (json.loads(_get_plain(u)).get('objectIDs') or [])[:3 * n]; d = []
+    for i in ids:
+      try: o = json.loads(_get_plain(base + 'objects/%d' % i))
+      except Exception: continue
+      if o.get('isPublicDomain') and o.get('primaryImageSmall'): d.append(('MET %s %s' % (o.get('title', ''), i), o['primaryImageSmall']))
+      if len(d) >= 2 * n: break
+    qc = os.path.join(CACHE, nm); json.dump(d, open(qc, 'w'))
+  _keep(nm, qc)
+  return [tuple(x) for x in d][:2 * n]
 def _commons(q, n):
   if q.startswith('oil:'): return _openimages_label(q[4:], n)
+  if q.startswith('met:'):
+    try: return _met(q[4:], n)
+    except Exception as e: print('MET_FAIL', q[:40], type(e).__name__, str(e)[:60], flush=True); return []
   if q.startswith('nasa:'):
     try: return _nasa(q[5:], n)
     except Exception as e: print('NASA_FAIL', q[:40], type(e).__name__, str(e)[:60], flush=True); return []
@@ -194,7 +223,7 @@ def _commons(q, n):
   if q.startswith('oi:'): return _openimages(q[3:], n)
   if os.environ.get('REF_SOURCE') == 'openimages': return []   # Commons/Openverse rate-limit the pods: Open Images alternatives only
   # Commons first; when it rate-limits (or REF_SOURCE=openverse), Openverse photographs instead
-  if os.environ.get('REF_SOURCE', 'commons') != 'openverse' and _waited[0] < 1e9:   # breaker open: straight to Openverse
+  if os.environ.get('REF_SOURCE', 'commons') != 'openverse':   # 13 Dec works: no breaker test here, so cached Commons searches in the pushed refcache still count (_get raises once the breaker is open)
     try:
       r = _commons_api(q, n)
       if r: return r
@@ -213,7 +242,7 @@ def fetch(url):
   p = next((q for q in (_shared(n) for n in names) if q), None)
   if not p:
     # standard widths only (a 640 px thumbnail now answers 400 'Use thumbnail sizes listed'); the query string dropped
-    if 'open-images-dataset' in url: data = _get_plain(url.split('#')[0])
+    if 'open-images-dataset' in url or 'metmuseum.org' in url: data = _get_plain(url.split('#')[0])
     else: data = _get_plain(url) if 'openverse.org' in url else _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
     try: im_ = Image.open(io.BytesIO(data)); im_.load()   # an HTML error page / 429 body saved as .jpg used to stay in the cache and fail silently on every later run (sound refs had 367 silent skips this way)
     except Exception as e: raise RuntimeError('not an image (%d bytes, starts %r): %s' % (len(data), data[:20], type(e).__name__))
@@ -251,7 +280,7 @@ def on_topic(P, query, neg=()):
   pavilions and drawings for 'ancient wooden trough'). Zero-shot: the photo must match 'a photo of <query>' better
   than generic off-topic captions."""
   query = query.split(' | ')[0]   # the first alternative names the subject
-  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people'] + list(neg))   # neg: item-specific look-alikes (frozen sea for open sea)
+  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people', 'a 3D render or computer graphics image'] + list(neg))   # 12 Dec hh11b: Open Images 'Chair' gave a CG armchair as a REAL reference   # neg: item-specific look-alikes (frozen sea for open sea)
   sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   return [i for i in range(len(P)) if pr[i, 0] >= 0.5 or ('building' in query or 'house' in query or 'landscape' in query or 'aerial' in query or 'valley' in query) and pr[i, 0] + pr[i, 2] >= 0.6]
 def dedupe(P):
@@ -305,7 +334,14 @@ if __name__ == '__main__':
    if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
-   st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
+   # 13 Dec minds (LESSONS, PR 187): frame-filling material crops ('crops_*') scored contrast z -3.6..-4.3 against WHOLE
+   # photos of the same stuff; stats on each ref's centre square (35% of the short side) put leather within 2 sd.
+   # Per item 'ref_crop' or env REF_CROP overrides; CLIP typicality still uses the whole photo.
+   rc_ = float(s.get('ref_crop') or os.environ.get('REF_CROP') or (0.35 if str(s['id']).startswith('crops_') else 0))
+   def _cc(i):
+     if not rc_: return i
+     w_, h_ = i.size; e_ = max(8, int(min(w_, h_) * rc_)); x_, y_ = (w_ - e_) // 2, (h_ - e_) // 2; return i.crop((x_, y_, x_ + e_, y_ + e_))
+   st = np.array([stats(_cc(i)) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
    # historic subjects (skin tents, early houses) are mostly black-and-white archive photos: judging a colour render
    # against them penalises colour, not realism. If most references are greyscale, compare a greyscale render and
    # skip the colour stats (10 Dec: hide tents ranked 0.00 against 1900s plates).

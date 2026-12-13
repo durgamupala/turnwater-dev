@@ -1,0 +1,550 @@
+{
+ "id": "era6_knock_station",
+ "era": "VI",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "site": {
+  "place": "rocky_hill",
+  "rock": "granite",
+  "rock_Q": 40
+ },
+ "parts": [
+  {
+   "id": "anvil",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.8,
+    "y": 0.8,
+    "z": 0.5
+   },
+   "at": [
+    0,
+    0,
+    0.25
+   ]
+  },
+  {
+   "id": "head",
+   "material": "oak",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.12,
+    "h": 0.9
+   },
+   "at": [
+    0,
+    0,
+    0.95
+   ]
+  },
+  {
+   "id": "beam",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 4.8,
+    "y": 0.16,
+    "z": 0.16
+   },
+   "at": [
+    2.2,
+    0,
+    1.48
+   ]
+  },
+  {
+   "id": "sill",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.44,
+    "y": 1.0,
+    "z": 0.16
+   },
+   "at": [
+    2.0,
+    0,
+    0.08
+   ]
+  },
+  {
+   "id": "post_a",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.16,
+    "y": 0.12,
+    "z": 1.6
+   },
+   "at": [
+    2.0,
+    0.14,
+    0.96
+   ]
+  },
+  {
+   "id": "cleat_a0",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.1,
+    "y": 0.12,
+    "z": 0.3
+   },
+   "at": [
+    1.87,
+    0.14,
+    0.31
+   ]
+  },
+  {
+   "id": "cleat_a1",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.1,
+    "y": 0.12,
+    "z": 0.3
+   },
+   "at": [
+    2.13,
+    0.14,
+    0.31
+   ]
+  },
+  {
+   "id": "post_b",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.16,
+    "y": 0.12,
+    "z": 1.6
+   },
+   "at": [
+    2.0,
+    -0.14,
+    0.96
+   ]
+  },
+  {
+   "id": "cleat_b0",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.1,
+    "y": 0.12,
+    "z": 0.3
+   },
+   "at": [
+    1.87,
+    -0.14,
+    0.31
+   ]
+  },
+  {
+   "id": "cleat_b1",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.1,
+    "y": 0.12,
+    "z": 0.3
+   },
+   "at": [
+    2.13,
+    -0.14,
+    0.31
+   ]
+  },
+  {
+   "id": "haul_cord",
+   "material": "cord",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.008,
+    "points": [
+     [
+      4.4,
+      0,
+      1.392
+     ],
+     [
+      4.5,
+      0,
+      0.5
+     ],
+     [
+      4.6,
+      0,
+      1.392
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "bowl_wall",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.16,
+    "r_in": 0.14,
+    "h": 0.14
+   },
+   "at": [
+    -0.9,
+    0.8,
+    0.07
+   ]
+  },
+  {
+   "id": "bowl_top",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.16,
+    "h": 0.015
+   },
+   "at": [
+    -0.9,
+    0.8,
+    0.1475
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "peg_cleat_a0",
+   "kind": "peg",
+   "a": "cleat_a0",
+   "b": "sill",
+   "at": [
+    1.87,
+    0.14,
+    0.16
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.5
+   }
+  },
+  {
+   "id": "peg_cleat_a1",
+   "kind": "peg",
+   "a": "cleat_a1",
+   "b": "sill",
+   "at": [
+    2.13,
+    0.14,
+    0.16
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.5
+   }
+  },
+  {
+   "id": "peg_foot_a0",
+   "kind": "peg",
+   "a": "post_a",
+   "b": "cleat_a0",
+   "at": [
+    1.92,
+    0.14,
+    0.3
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.4
+   }
+  },
+  {
+   "id": "peg_foot_a1",
+   "kind": "peg",
+   "a": "post_a",
+   "b": "cleat_a1",
+   "at": [
+    2.08,
+    0.14,
+    0.3
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.4
+   }
+  },
+  {
+   "id": "pin_a",
+   "kind": "pin",
+   "a": "beam",
+   "b": "post_a",
+   "at": [
+    2.0,
+    0.08,
+    1.48
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.04,
+    "l_m": 0.3
+   }
+  },
+  {
+   "id": "peg_cleat_b0",
+   "kind": "peg",
+   "a": "cleat_b0",
+   "b": "sill",
+   "at": [
+    1.87,
+    -0.14,
+    0.16
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.5
+   }
+  },
+  {
+   "id": "peg_cleat_b1",
+   "kind": "peg",
+   "a": "cleat_b1",
+   "b": "sill",
+   "at": [
+    2.13,
+    -0.14,
+    0.16
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.5
+   }
+  },
+  {
+   "id": "peg_foot_b0",
+   "kind": "peg",
+   "a": "post_b",
+   "b": "cleat_b0",
+   "at": [
+    1.92,
+    -0.14,
+    0.3
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.4
+   }
+  },
+  {
+   "id": "peg_foot_b1",
+   "kind": "peg",
+   "a": "post_b",
+   "b": "cleat_b1",
+   "at": [
+    2.08,
+    -0.14,
+    0.3
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.03,
+    "l_m": 0.4
+   }
+  },
+  {
+   "id": "pin_b",
+   "kind": "pin",
+   "a": "beam",
+   "b": "post_b",
+   "at": [
+    2.0,
+    -0.08,
+    1.48
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.04,
+    "l_m": 0.3
+   }
+  },
+  {
+   "id": "lash_head",
+   "kind": "lash",
+   "a": "head",
+   "b": "beam",
+   "at": [
+    0,
+    0,
+    1.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.01,
+    "wraps": 10
+   }
+  },
+  {
+   "id": "lash_cord_a",
+   "kind": "lash",
+   "a": "haul_cord",
+   "b": "beam",
+   "at": [
+    4.4,
+    0,
+    1.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "lash_cord_b",
+   "kind": "lash",
+   "a": "haul_cord",
+   "b": "beam",
+   "at": [
+    4.6,
+    0,
+    1.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "fire_bowl",
+   "kind": "glue",
+   "a": "bowl_top",
+   "b": "bowl_wall",
+   "at": [
+    -0.9,
+    0.95,
+    0.14
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  }
+ ],
+ "moves": [
+  {
+   "part": "beam",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "about": [
+    2.0,
+    0,
+    1.48
+   ],
+   "range": [
+    0,
+    25
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "id": "knock",
+   "kind": "knock",
+   "head": "head",
+   "anvil": "anvil",
+   "arm": "beam",
+   "pivot": "post_a",
+   "moving": [
+    "beam",
+    "head"
+   ],
+   "lift_deg": 25,
+   "pull_at": [
+    4.5,
+    0,
+    1.4
+   ],
+   "haulers": 1,
+   "bowl": "bowl_wall"
+  }
+ ],
+ "uses": [
+  {
+   "use": "pull",
+   "part": "haul_cord"
+  },
+  {
+   "use": "listen",
+   "part": "bowl_top"
+  }
+ ],
+ "claims": {
+  "knock.reach_km": 0.24
+ }
+}

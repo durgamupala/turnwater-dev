@@ -1,0 +1,168 @@
+{
+ "id": "era7_submersible",
+ "era": "VII",
+ "name": "three-person deep submersible",
+ "size": 6.8,
+ "tris": 140000,
+ "prompt": "a modern three-person deep-sea research submersible, original design, no lettering or logos: a signal-orange free-flooding fairing over a steel crew sphere with a round acrylic viewport in the bow, a short white sail with a round hatch on top, two ducted stern thrusters and two vertical thrusters on outriggers, a manipulator arm and a sample basket at the bow, bright lamps, landing skids, weathered, on its cradle on a ship's deck",
+ "avoid": [
+  "logo",
+  "lettering",
+  "an emblem",
+  "a flag",
+  "a cartoon",
+  "a toy",
+  "a military submarine",
+  "a torpedo"
+ ],
+ "photo": {
+  "query": "research submersible | oi:Submarine",
+  "control_query": "submersible | oi:Submarine",
+  "control_scan": "wooden_ladder",
+  "backplate": "bell_park_pier",
+  "side_on": 25,
+  "cam_elev": 12
+ },
+ "fit": {
+  "form": "submersible",
+  "item_type": "submersible",
+  "bbox_m": [
+   6.8,
+   3.8,
+   4.2
+  ],
+  "paint": [
+   0.6,
+   0.3,
+   0.02
+  ],
+  "depth_m": 4000,
+  "sphere_wall_m": 0.06,
+  "density": 1360,
+  "mass_kg": 8300.0,
+  "payload_kg": 400.0,
+  "freeboard_m": 0.2,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: the steel sphere, foam, pods and frame are summed as closed parts at one density; heavy items placed in extra_kg",
+  "extra_kg": [
+   {
+    "name": "battery_port",
+    "kg": 450,
+    "at": [
+     0.382,
+     0.645,
+     0.07
+    ]
+   },
+   {
+    "name": "battery_starboard",
+    "kg": 450,
+    "at": [
+     0.382,
+     0.355,
+     0.07
+    ]
+   },
+   {
+    "name": "drop_weight_port",
+    "kg": 150,
+    "at": [
+     0.596,
+     0.645,
+     0.042
+    ]
+   },
+   {
+    "name": "drop_weight_starboard",
+    "kg": 150,
+    "at": [
+     0.596,
+     0.355,
+     0.042
+    ]
+   }
+  ],
+  "stability": {
+   "range_deg": 45,
+   "payload_at": [
+    0.6,
+    0.5,
+    0.42
+   ],
+   "note": "surfaced: GZ > 0 to 45 deg heel, light and with crew"
+  },
+  "seat_kinds": [
+   "pilot",
+   "observer"
+  ],
+  "features_required": [
+   "hatch",
+   "viewport",
+   "joystick",
+   "sonar_display",
+   "underwater_telephone",
+   "co2_scrubber",
+   "oxygen_valve",
+   "drop_weights",
+   "manipulator",
+   "sample_basket",
+   "lamp_port",
+   "lamp_starboard",
+   "strobe",
+   "antenna",
+   "stern_thruster_port",
+   "stern_thruster_starboard",
+   "lift_thruster_port",
+   "lift_thruster_starboard"
+  ],
+  "free_swing": [
+   "stern_thruster_port",
+   "stern_thruster_starboard",
+   "lift_thruster_port",
+   "lift_thruster_starboard"
+  ],
+  "contents": [
+   {
+    "id": "sample_jars",
+    "kind": "tool",
+    "name": "sample jars",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "warm_clothes",
+    "kind": "tool",
+    "name": "warm clothes",
+    "uses": [
+     "wear"
+    ]
+   },
+   {
+    "id": "rebreather_masks",
+    "kind": "tool",
+    "name": "emergency breathing masks",
+    "uses": [
+     "wear"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "boat",
+  "name": "submersible",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   }
+  }
+ },
+ "weather": "paint grime=0.2 edge=0.12"
+}
