@@ -853,3 +853,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Tall superstructure on a uniform-density envelope put G high: loaded GZ went negative at 5 deg. Real ships carry machinery and ballast low: extra_kg 300 t at z 0.06 with lower density keeps the same mass and gives GZ > 0 to 50 deg.
 - Davit arms turning about their own root: the root's cap circle sweeps inward by r*sin(angle); keep the root r + 3 cm off the wall (fixed foot plate fills the gap, made BEFORE the mover's n0 so it doesn't move).
 - A wall at |y| > 0.4 x beam inside the middle half is read as the ship's side by the freeboard check: keep the superstructure inset.
+
+## 13 Dec: atlas mostly empty on big crafted items; audit judged tiny parts on their texture's empty space (highward)
+- Problem: island/plaza atlases used 8-12 % of the image (CRAFT_ATLAS area); the plaza's weathered dock gate failed glb_audit 'dark' (69 %).
+- Cause: pack_islands scales all islands by one factor, so the longest island (a 1 km rib, a 96 m paving disc) sets the texel density. Separately, glb_audit fell back to the WHOLE image when a material's UV mask covered < 2 % of it: a weathered mover gets its own copy of the atlas, so its tiny mask was dropped and the copy's empty space was judged.
+- Fix: craft.py spec fit.uv_cell (metres) regroups faces into cell-sized islands before packing (island 0.12 -> 0.58, plaza 0.08 -> 0.55); glb_audit keeps any mask with >= 16 texels.
+- Gate: CRAFT_ATLAS_FILL LOW in craft.log means set uv_cell (or tw_texel on huge plain surfaces).
