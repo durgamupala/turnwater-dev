@@ -139,7 +139,7 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   g.data.materials[0] = mw
   # no water inside the hull: cut the boat's waterline outline (2D convex hull of the hull points at the waterline) out of
   # the water sheet (vehicles4: the dugout's floor sat below the waterline and the boat read as flooded and black inside)
-  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, dims.z * 0.04)]
+  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, min(dims.z * 0.04, 0.1))]   # capped: on a 13 m-tall tug 4 % was a 0.5 m band that took in the propeller and the counter's aperture (vehicles93)
   if len(band_) >= 3 and os.environ.get('WATER_CUT', '1') == '1':   # only hulls that hold water (a raft's logs must sit IN the water: vehicles6)
     band_ = sorted(set((round(x, 4), round(y, 4)) for x, y in band_))
     def cross_(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
