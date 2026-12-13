@@ -284,13 +284,13 @@
    "note": "owner: rethink fully; rebuild against real log stools (seat-height round sections with flat sawn top, bark or debarked, often carved seat/handhold), not tree stumps"
   },
   "water_skin": {
-   "status": "rework",
+   "status": "prelaunch",
    "pipeline": "props",
-   "job": "pot2",
-   "sheet": "p39/results/pot2/final/photo/OWNER_water_skin_water_skin_field.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/water_skin.jpg",
-   "decided": "2026-12-13T02:50Z",
-   "note": "owner: keep working. Ours reads as a smooth bloated blob; real skins show stitched seams, folds/wrinkles, worn darker leather, a cord/strap and a tied or stoppered neck"
+   "job": "cpu_precheck",
+   "sheet": "/mnt/project-files/turnwater/gap/water_skin_cpu_precheck_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/gap/water_skin_cpu_precheck_field.jpg",
+   "decided": "2026-12-13T14:13Z",
+   "note": "owner 14:13 \"Mark as ok\" on the CPU pre-check sheet (folds, seam welt, stitches; field z -4.4, rank 0.35). Redo before launch."
   },
   "table_lamp": {
    "status": "final",
@@ -372,11 +372,11 @@
   "hand_axe": {
    "status": "prelaunch",
    "pipeline": "props",
-   "job": "axe2",
-   "sheet": "p40/results/axe2/final/photo/OWNER_hand_axe_hand_axe_field.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/hand_axe.jpg",
-   "decided": "2026-12-13T02:53Z",
-   "note": "coordinator under owner delegation (13 Dec 02:52): blotchy flat texture, needs real flake scars"
+   "job": "cpu_precheck",
+   "sheet": "/mnt/project-files/turnwater/gap/hand_axe_cpu_precheck_studio.jpg",
+   "review_image": "/mnt/project-files/turnwater/gap/hand_axe_cpu_precheck_studio.jpg",
+   "decided": "2026-12-13T14:13Z",
+   "note": "owner 14:13 \"Mark as ok\" on the CPU pre-check sheet (4524e0a: remeshed ridges, baked flint bands; studio z -7.4 / field -5.5 vs real-rock control -6.8 / -5.9). Redo before launch."
   },
   "era2_cart": {
    "status": "prelaunch",

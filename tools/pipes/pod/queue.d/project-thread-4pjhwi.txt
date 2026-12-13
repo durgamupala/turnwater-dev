@@ -17,8 +17,8 @@ hw10b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10b hw_lift_hu
 hw10c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10c hw_sky_dock hw_paper_glider
 hw11: bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11 e8_highward_tower
 hw12: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12 hw_district_island
-hw10d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10d hw_skytram_cabin hw_glass_bridge
-hw12b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12b hw_sky_plaza hw_sky_skiff
+# hw10d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10d hw_skytram_cabin hw_glass_bridge
+# hw12b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12b hw_sky_plaza hw_sky_skiff
 hw12c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12c hw_district_island_lobed hw_district_island_tiered
 hw10e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10e hw_sky_dock hw_paper_glider
 hw12d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12d hw_district_island hw_sky_plaza
@@ -28,10 +28,15 @@ hw14a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw14a hw_sky_doc
 hw15a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15a hw_district_island
 hw15b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15b hw_district_island_lobed
 hw15c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15c hw_district_island_tiered
-hw15d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15d hw_sky_plaza
-hw14b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw14b hw_sky_dock
-hw11g: IN_ROOMS=1 IN_CONTROL=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11g e8_highward_tower
-hw15e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15e hw_district_island
-hw15f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15f hw_district_island_lobed
-hw15g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15g hw_district_island_tiered
-hw16a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw16a hw_paper_glider
+# hw15d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15d hw_sky_plaza
+# hw14b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw14b hw_sky_dock
+# hw11g: IN_ROOMS=1 IN_CONTROL=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11g e8_highward_tower
+# hw15e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15e hw_district_island
+# hw15f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15f hw_district_island_lobed
+# hw15g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15g hw_district_island_tiered
+# hw16a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw16a hw_paper_glider
+# 13 Dec 13:30 UTC: CPU photo pre-check first (highward/precheck.sh); queue only PASS/NO_REFS. Islands (hw15e-g) read as a
+# pencil from below (hw15c -7.9), dock (hw14b) reads as a shelter on a plinth: parked until their models change.
+# Pre-check 13 Dec 14:20 UTC: PASS skiff, mast (owner FINAL), tram (cliff-view shot); FIX glider -7.1, plaza -10.0, bridge -5.1,
+# escape glider + cell (typicality), rope tower -4.6, dock, islands; hw10d/hw12b/hw15d/hw16a/hw11g parked.
+hw17a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw17a hw_skytram_cabin hw_sky_skiff
