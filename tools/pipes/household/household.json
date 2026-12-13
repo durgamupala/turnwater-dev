@@ -26,7 +26,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "carved_bowl",
@@ -61,7 +62,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "hide_bed",
@@ -90,7 +92,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "dining_chair",
@@ -420,7 +423,8 @@
    "use": [
     "hold",
     "pour"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "sofa",
@@ -505,7 +509,8 @@
     "open",
     "store",
     "sit"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "washbasin",
@@ -866,7 +871,8 @@
    "use": [
     "place",
     "eat"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "bench",
@@ -894,7 +900,8 @@
    "use": [
     "sit"
    ],
-   "control": "painted_wooden_bench"
+   "control": "painted_wooden_bench",
+   "photo_room": "modern"
   },
   {
    "id": "cupboard",
@@ -988,7 +995,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "water_jar",
@@ -1012,7 +1020,8 @@
    "density": 650,
    "room": "hut",
    "place": "floor",
-   "control": "ceramic_pot"
+   "control": "ceramic_pot",
+   "photo_room": "modern"
   },
   {
    "id": "fireplace",
@@ -1058,7 +1067,8 @@
    ],
    "density": 700,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "shop_counter",
@@ -1104,7 +1114,8 @@
    ],
    "density": 700,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "armchair",
@@ -1202,7 +1213,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "bar_stool",
@@ -1249,7 +1261,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "floor_lamp",
@@ -1295,7 +1308,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "field"
   },
   {
    "id": "coffee_table",
@@ -1388,7 +1402,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "wall_picture",
@@ -1462,7 +1477,8 @@
    "density": 650,
    "room": "hut",
    "place": "floor",
-   "control": "small_wooden_table_01"
+   "control": "small_wooden_table_01",
+   "photo_room": "modern"
   },
   {
    "id": "microwave",
@@ -1555,7 +1571,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "photo_room": "modern"
   },
   {
    "id": "oil_lamp",
@@ -1579,7 +1596,8 @@
    "density": 650,
    "room": "hut",
    "place": "table",
-   "control": "brass_diya_lantern"
+   "control": "brass_diya_lantern",
+   "photo_room": "modern"
   },
   {
    "id": "washstand",
@@ -1660,7 +1678,8 @@
     "warm",
     "sit"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "fire_ring",
@@ -1693,7 +1712,8 @@
     "light",
     "warm"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "roast_spit",
@@ -1728,7 +1748,8 @@
     "turn",
     "cut"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "smoking_rack",
@@ -1764,7 +1785,8 @@
     "hang",
     "smoke"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "fish_catch",
@@ -1794,7 +1816,8 @@
     "carry",
     "cut"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "forage_tray",
@@ -1825,7 +1848,8 @@
     "store",
     "eat"
    ],
-   "world_kind": "container"
+   "world_kind": "container",
+   "photo_room": "field"
   },
   {
    "id": "honeycomb",
@@ -1863,7 +1887,8 @@
     "eat",
     "carry"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "knapping_kit",
@@ -1897,7 +1922,8 @@
     "hold",
     "cut"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "bead_string",
@@ -1928,7 +1954,8 @@
     "wear",
     "take_off"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "modern"
   },
   {
    "id": "tally_sticks",
@@ -1961,7 +1988,8 @@
     "count",
     "hold"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "modern"
   },
   {
    "id": "offering_stone",
@@ -1990,7 +2018,8 @@
     "place",
     "pray"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "field"
   },
   {
    "id": "grain_bin",
@@ -2021,7 +2050,8 @@
     "store",
     "scoop"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "modern"
   },
   {
    "id": "pottage_pot",
@@ -2051,7 +2081,8 @@
     "cook",
     "carry"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "photo_room": "modern"
   },
   {
    "id": "bread_board",
@@ -2081,7 +2112,8 @@
     "place"
    ],
    "world_kind": "item",
-   "control": "carved_wooden_plate"
+   "control": "carved_wooden_plate",
+   "photo_room": "modern"
   },
   {
    "id": "workbench",
@@ -2139,7 +2171,8 @@
    "use": [
     "work",
     "place"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "hospital_bed",
@@ -2278,7 +2311,8 @@
     "switch",
     "warm",
     "cook"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "settle",
@@ -2359,7 +2393,8 @@
    "use": [
     "open",
     "store"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "mortar_pestle",
@@ -2386,7 +2421,8 @@
    "place": "floor",
    "use": [
     "grind"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "dining_couch",
@@ -2497,7 +2533,8 @@
    "place": "floor",
    "use": [
     "wash"
-   ]
+   ],
+   "photo_room": "field"
   },
   {
    "id": "cauldron_tripod",
@@ -2525,7 +2562,8 @@
     "cook",
     "stir",
     "eat"
-   ]
+   ],
+   "photo_room": "field"
   },
   {
    "id": "cheese_press",
@@ -2551,7 +2589,8 @@
    "place": "floor",
    "use": [
     "press"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "bronze_mirror",
@@ -2577,7 +2616,8 @@
    "place": "floor",
    "use": [
     "look"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "icebox",
@@ -3000,7 +3040,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "woven_basket",
@@ -3025,7 +3066,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "herb_bunch",
@@ -3050,7 +3092,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   },
   {
    "id": "clay_jug",
@@ -3074,7 +3117,8 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "photo_room": "modern"
   }
  ]
 }

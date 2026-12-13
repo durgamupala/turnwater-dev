@@ -18,7 +18,7 @@ python3 -c "
 import json; I=json.load(open('$P/household.json'))['items']; only='$ONLY'.split(',') if '$ONLY' else None
 for it in I:
   if only and it['id'] not in only: continue
-  print(it['id'], it['recipe'], it.get('room','modern'), it.get('place','floor'), it.get('density',700), ','.join(it.get('use',[])))
+  print(it['id'], it['recipe'], it.get('photo_room', it.get('room','modern')), it.get('place','floor'), it.get('density',700), ','.join(it.get('use',[])))
 " > $R/items.txt
 while read id rec room place dens uses; do
   echo "== $id"
@@ -28,7 +28,8 @@ while read id rec room place dens uses; do
   # shots
   $BL -b -P $Q/prop_shot.py -- $R/final/${id}_bl.glb $TEX $SKY $R/final/shots/${id}_studio.png late_afternoon 640 studio > $R/final/shots/${id}_studio.log 2>&1 || true
   UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/final/${id}_bl.glb $TEX $SKY $R/final/shots/${id}_field.png late_afternoon 640 > $R/final/shots/${id}_field.log 2>&1 || true
-  UPMASK=1 ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_room.png 720 > $R/final/shots/${id}_room.log 2>&1 || true
+  # photo_room (household.json, 13 Dec): era items are judged where their real photos are taken: 'field' = the outdoor field shot above, else a room
+  [ "$room" = field ] || UPMASK=1 ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_room.png 720 > $R/final/shots/${id}_room.log 2>&1 || true
   # in-use shot for the owner sheet (not gated): doors open / lights on, contents visible
   ust=$(python3 -c "import json;u={x.get('use') for x in json.load(open('$R/final/${id}_make.json')).get('uses',[])};print('open' if 'open' in u else ('on' if 'switch' in u else ''))" 2>/dev/null)
   [ -n "$ust" ] && USE_STATE=$ust VIEW_AZ=$([ "$ust" = open ] && echo -38 || echo 32) ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_inuse.png 720 > $R/final/shots/${id}_inuse.log 2>&1 || true
@@ -110,14 +111,14 @@ for p in cfg['items']:
   it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs, 'not': p.get('not', []), 'not_title': p.get('not_title', [])}
   # photo_ref takes one control: the room shot (real home photos are in situ; hh1 studio controls failed image stats
   # against them: 'fix the renderer first'), studio if no room shot
-  ctl = '%s/final/shots/control_%s_room.png' % (R, p.get('control', '-'))
+  ctl = '%s/final/shots/control_%s_%s.png' % (R, p.get('control', '-'), 'field' if p.get('photo_room') == 'field' else 'room')
   if not os.path.exists(ctl): ctl = '%s/final/shots/control_%s_studio.png' % (R, p.get('control', '-'))
   if p.get('control') and os.path.exists(ctl): it['renders'] = [ctl] + rs; it['control'] = ctl
   out.append(it)
 print(json.dumps(out))
 EOF
 python3 $Q/photo_ref.py $R/final/photo_items.json $R/final/photo || true
-python3 -c "import json,os;print(json.dumps([dict(id=i['id'],query=i['query'],renders=([r for r in i['renders'] if r.endswith('_room.png') and '/control_' not in r] or [r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r]),tops=[r for r in i['renders'] if (r.endswith('_field.png') or r.endswith('_room.png')) and '/control_' not in r],top_control=next((c for c in (i.get('control','').replace('_room.png','_field.png').replace('_studio.png','_field.png'),) if c and os.path.exists(c)),None),glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json   # 13 Dec: tops judged against the real-scan control's field shot (skylight cools real tops too); absolute ratios only without a control
+python3 -c "import json,os;print(json.dumps([dict(id=i['id'],query=i['query'],renders=([r for r in i['renders'] if r.endswith('_room.png') and '/control_' not in r] or [r for r in i['renders'] if r.endswith('_field.png') and '/control_' not in r] or [r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r]),tops=[r for r in i['renders'] if (r.endswith('_field.png') or r.endswith('_room.png')) and '/control_' not in r],top_control=next((c for c in (i.get('control','').replace('_room.png','_field.png').replace('_studio.png','_field.png'),) if c and os.path.exists(c)),None),glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json   # 13 Dec: tops judged against the real-scan control's field shot (skylight cools real tops too); absolute ratios only without a control
 python3 $Q/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
 grep -h '^COLOUR\|^TOP\|^SHEEN' $R/final/colour.log | cut -c1-220 || true
 python3 $Q/paste_gate.py $R/final/shots/*_field.png $R/final/shots/*_room.png --json $R/final/photo/paste.json | cut -c1-260 || true
@@ -155,18 +156,18 @@ def v_(ok): return 'PASS' if ok else 'FAIL'
 ph = jl(F + '/photo/photo_ref.json'); co = jl(F + '/photo/colour.json'); pa = jl(F + '/photo/paste.json'); pt = jl(F + '/photo/patches.json')
 for line in open(R + '/items.txt'):
   if not line.strip(): continue
-  i = line.split()[0]; v = {'id': i}
+  i = line.split()[0]; v = {'id': i}; home = '_field.png' if line.split()[2] == 'field' else '_room.png'
   v['use'] = jl(F + '/use/%s_check.json' % i).get('verdict', 'MISSING')
   v['world'] = jl(F + '/use/%s_world.json' % i).get('verdict', 'MISSING')
   pr = ph.get(i, {}) if isinstance(ph, dict) else {}
-  room = [x for x in pr.get('renders', []) if isinstance(x, dict) and str(x.get('render', '')).endswith('_room.png') and '/control_' not in str(x.get('render', ''))]
+  room = [x for x in pr.get('renders', []) if isinstance(x, dict) and str(x.get('render', '')).endswith(home) and '/control_' not in str(x.get('render', ''))]
   v['photo'] = v_(room and all(x.get('verdict') == 'PASS' for x in room)); v['photo_detail'] = room or pr.get('verdict', 'MISSING')
   c = co.get(i, {}) if isinstance(co, dict) else {}
   rr = c.get('renders', []); v['colour'] = v_(rr and all(x.get('verdict') == 'PASS' for x in rr))
-  tp = [x for x in c.get('tops', []) if str(x.get('render', '')).endswith('_room.png')]
+  tp = [x for x in c.get('tops', []) if str(x.get('render', '')).endswith(home)]
   v['top'] = v_(tp and all(x.get('verdict') in ('PASS', 'NO_TOPS') for x in tp))
   sh = c.get('sheen', []); v['sheen'] = v_(sh and all(x.get('verdict') == 'PASS' for x in sh))
-  pp = [x for x in (pa if isinstance(pa, list) else []) if os.path.basename(x.get('render', '')) == i + '_room.png']
+  pp = [x for x in (pa if isinstance(pa, list) else []) if os.path.basename(x.get('render', '')) == i + home]
   v['paste'] = v_(pp and all(x.get('verdict') == 'PASS' for x in pp)); v['paste_detail'] = pp
   ptx = pt.get(i + '_bl.glb', {}); v['patches'] = v_(ptx and all(0 <= float(m.get('patches', -1)) <= 0.005 for m in ptx.values()))
   json.dump(v, open(F + '/%s_verdict.json' % i, 'w'), indent=1, default=str)
