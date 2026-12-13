@@ -16,3 +16,5 @@ dev3a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a2 hunting_s
 dev3c2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c2 claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
 dev3d2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d2 iron_hatchet,wood_chisel
 dev3b3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b3 sewing_kit,rawhide_rattle,flint_sickle,antler_hoe,ard_plough
+devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
+dev3d3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d3 tape_measure,first_aid_kit,game_console,pocket_watch,pinwheel_reckoner

@@ -11,7 +11,7 @@
 # sit, lie, open, switch; qa/use_props.py: water held, grip, carry) -> final/verdict.json + owner sheets.
 # reference photos: Openverse photographs while Commons rate-limits every pod (12 Dec, household 09ac3d1; dev3a got
 # NO_REFS for 7 of 8 items); then Openverse 401s too: Open Images only ('oi:<Class>' alternatives in photo_query, hukg42 71c6fec)
-export REF_SOURCE=${REF_SOURCE:-openimages}
+export REF_SOURCE=${REF_SOURCE:-commons}   # 13 Dec: Commons answers again with a contact User-Agent (owner OK); oi:/met: alternatives still add to it
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; ONLY=$2
 BL=$W/blender/blender; GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; TEX=$W/src/public/tex/pbr; SKY=$W/src/public/sky
 [ -x $BL ] || { echo "NO_BLENDER at $BL (pod setup not finished?)"; exit 3; }
