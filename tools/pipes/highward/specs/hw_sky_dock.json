@@ -16,7 +16,7 @@
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
-  "side_on": 50,
+  "side_on": 0,
   "cam_elev": 5,
   "not": [
    "a train at a railway platform",
@@ -25,7 +25,14 @@
   "control_not": [
    "a step stool",
    "a staircase"
-  ]
+  ],
+  "env": {
+   "FIELD_AXIS": "x",
+   "FIELD_INSIDE": "0.6",
+   "FIELD_EYE_Z": "2.15",
+   "FIELD_Y": "0.4",
+   "FIELD_YAW": "-20"
+  }
  },
  "fit": {
   "form": "skydock",
