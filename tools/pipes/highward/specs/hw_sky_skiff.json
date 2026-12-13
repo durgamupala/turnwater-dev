@@ -21,7 +21,10 @@
   "cam_elev": 16,
   "not": [
    "a small toy quadcopter drone",
-   "a passenger airliner"
+   "a passenger airliner",
+   "a small propeller airplane",
+   "a motorcycle or car",
+   "an engine in a wind tunnel"
   ],
   "control_not": [
    "a step stool",
