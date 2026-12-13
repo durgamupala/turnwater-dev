@@ -38,11 +38,7 @@
   "gauge_m": 1.435,
   "body_w": 2.5,
   "compartments": 3,
-  "paint": [
-   0.24,
-   0.13,
-   0.075
-  ],
+  "paint": [0.19, 0.135, 0.105],
   "wood": "oak",
   "density": 1100,
   "mass_kg": 10000.0,

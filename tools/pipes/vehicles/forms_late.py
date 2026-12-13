@@ -1743,8 +1743,8 @@ def packsaddle():
   lid hinged on its outer edge on leather straps (it opens away from the animal), a girth with a wooden cinch ring and a
   coiled lead rope. Loaded evenly, one pannier each side"""
   wood = F.get('wood', 'oak'); zr = F.get('rack_z', 0.62); rr = 0.06; xl = L_ / 2 - 0.04
-  pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.09, 0.07, 0.05), contrast=0.5, rough=0.8)
-  strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.07, 0.04, 0.02), contrast=0.6, rough=0.55)
+  pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.2, 0.17, 0.125), contrast=0.5, rough=0.8)
+  strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.12, 0.075, 0.042), contrast=0.6, rough=0.55)
   # the rack: rail on two A-legs, lashed
   bar(V3((-xl, 0, zr - rr)), V3((xl, 0, zr - rr)), rr, wood, sides=12)
   for xe in (-xl + 0.07, xl - 0.07):
@@ -1849,7 +1849,7 @@ def goodsvan():
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
   red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
   steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
-  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.035, 0.035, 0.032), contrast=0.4, rough=0.85)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.11, 0.11, 0.103), contrast=0.4, rough=0.85)
   wood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
   xr, xf = _rail_wheelsets(R, wb, g2, steel, black)
   # underframe: solebars (1 cm into the body floor), headstocks, axleguards, axleboxes, leaf springs
@@ -1866,7 +1866,7 @@ def goodsvan():
   panel(V3((lv0.x, -1.005, lv0.z)), (0.1, 0.03, 0.12), black, bevel=0.2); sbar(lv0 + V3((0.05, 0, 0)), lv1, 0.018, black, sides=8)   # hand-brake lever on its fulcrum
   panel(V3((lv1.x + 0.2, -1.005, 0.62)), (0.04, 0.03, 0.3), black, bevel=0.2)                                  # pin rack
   feat('hand_brake', 'control', lv1, reach_from='stand', tags=['brake'], does='lever down and pinned: the blocks bear on the tyres')
-  USE.append(('stand', lv1.x, -1.6, 0.95))
+  USE.append(('stand', lv1.x, -1.6, 0.0))   # feet on the ground beside the lever (was 0.95: hands 1.9 m up, reach FIX on p59)
   # body: plank box with an arched top, hollowed, two doorways
   bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zb0 + zs + rise) / 2)); body = bpy.context.object
   body.scale = (Lb, Wb, zs + rise - zb0); bpy.ops.object.transform_apply(scale=True)
@@ -1939,7 +1939,7 @@ def carriage():
   red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
   steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
   brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
-  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.05, 0.05, 0.048), contrast=0.4, rough=0.85)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.12, 0.12, 0.112), contrast=0.4, rough=0.85)
   cloth = _mat('seat_cloth', None, 'brown_leather', 4.0, target=(0.08, 0.02, 0.02), contrast=0.3, rough=0.9)
   bwood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
   glass = clear_glass('carriage_glass', (0.6, 0.62, 0.6))
@@ -2100,7 +2100,7 @@ def roller():
     pb = V3((xk + 0.5, sgn * 0.5, zb))
     panel(V3((pb.x, sgn * 0.465, zb)), (0.08, 0.09, 0.08), black, bevel=0.2)                                  # post bracket on the boiler side
     sbar(V3((pb.x, sgn * 0.5, zb)), V3((pb.x, sgn * 0.5, zcr)), 0.03, black, sides=10)
-  panel(V3(((xbk + xk + 0.7) / 2, 0, zcr + 0.012)), (xk + 0.7 - xbk + 0.1, 2.0, 0.024), black, bevel=0.2)
+  panel(V3(((xbk + xk + 0.7) / 2, 0, zcr + 0.012)), (xk + 0.7 - xbk + 0.1, 2.0, 0.024), paint, bevel=0.2)   # canopy sheet painted like the body (a black slab read as a hole from above)
   # crew controls
   xbp = xfb0 - 0.003
   fd0 = V3((xbp, 0, zfp + 0.6))

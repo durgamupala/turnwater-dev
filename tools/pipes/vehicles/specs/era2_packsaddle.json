@@ -28,7 +28,7 @@
    1.22,
    0.9
   ],
-  "wood": "oak",
+  "wood": "pine",
   "rack_z": 0.62,
   "bar_angle_deg": 55.0,
   "density": 650,
@@ -53,19 +53,13 @@
     "id": "grain_sack",
     "kind": "food",
     "name": "sack of grain",
-    "uses": [
-     "carry",
-     "eat"
-    ]
+    "uses": ["carry", "open", "cook", "eat"]
    },
    {
     "id": "water_skin",
     "kind": "drink",
     "name": "water skin",
-    "uses": [
-     "hold",
-     "drink"
-    ]
+    "uses": ["hold", "open", "pour", "drink"]
    }
   ]
  },
