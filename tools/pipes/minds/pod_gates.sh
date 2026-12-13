@@ -14,7 +14,7 @@ for d in $R/*/; do
   id=$(basename $d); g=$d/$id.glb; [ -f $g ] || continue
   # shots already rendered by an earlier job on this pod (a job that hit JOB_TIMEOUT in the photo step): judge only
   if [ -z "${RESHOOT:-}" ] && [ -f $d/shot.png ] && [ -f $d/field.png.up.png ] && ls $d/crop_*.png >/dev/null 2>&1; then echo "SHOTS $id kept"; continue; fi
-  $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
+  UPMASK=1 UPMASK_SKIP="$(python3 -c "import sys,json; sys.path.insert(0,'$H'); import top_mask as t; print(t.main_regex(json.load(open('$d/design.json'))))")" $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
   UPMASK=1 UPMASK_SKIP="$(python3 $H/top_mask.py skip $d/design.json)" $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
   rm -f $d/crop_targets.json; [ "$(python3 $H/crop_targets.py $d/design.json $d/crop_targets.json)" = "0" ] || export CROP_TARGETS=$d/crop_targets.json   # crops on the main stuff's broad parts
   $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"; unset CROP_TARGETS
@@ -58,7 +58,7 @@ else for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 python3 -c "
 import json,sys,glob,os; R=sys.argv[1]; sys.path.insert(0, sys.argv[2]); import top_mask as tm; it=json.load(open(R+'/photo_items.json'))
-print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': glob.glob('%s/%s/shot.png' % (R, x['id'][6:])), 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **({'top_control': R + '/_control_%s/field.png' % x['stuff']} if os.path.exists(R + '/_control_%s/field.png.up.png' % x.get('stuff')) else {})} for x in it]))" $R $H > $R/colour_items.json
+print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': [tm.main_shot('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/shot.png' % (R, x['id'][6:])) else [], 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **({'top_control': R + '/_control_%s/field.png' % x['stuff']} if os.path.exists(R + '/_control_%s/field.png.up.png' % x.get('stuff')) else {})} for x in it]))" $R $H > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 python3 - $R $Q <<'PY'
 import json, sys, os, glob
