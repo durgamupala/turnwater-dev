@@ -458,3 +458,5 @@ project-thread-0pmsp1.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.s
 project-thread-8lnc2o.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
 project-thread-an5ipy.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
 vehicles99: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles99 era4_coach
+# 13:58 owner-approved 8 h window ended: every pod stops after its current job (p65 after wph2d). REMOVE this line before launching the next pod.
+stop
