@@ -17,7 +17,11 @@
   "control_query": "fallen tree trunk",
   "control_scan": "dead_tree_trunk",
   "not": [
-   "a fallen tree lying in a forest"
+   "a fallen tree lying in a forest",
+   "a painting or engraving of a bridge",
+   "a covered wooden bridge",
+   "a timber trestle railway bridge",
+   "a steel or concrete bridge"
   ]
  },
  "fit": {
