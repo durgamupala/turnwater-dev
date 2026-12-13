@@ -9,24 +9,26 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.16,
-    0.1,
-    0.055
+    0.27,
+    0.18,
+    0.1
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade"
   },
   "pine": {
    "scan": "rough_wood",
    "albedo": [
-    0.26,
-    0.17,
-    0.09
+    0.4,
+    0.27,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: pine bird loft luma 0.13 vs real 0.24; pine/spruce wood reflects ~0.4 in the red"
   },
   "bark": {
    "scan": "bark_brown_01",
