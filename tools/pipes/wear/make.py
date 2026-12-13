@@ -85,6 +85,7 @@ def body_bvh(evaluated=True, proxy=None):
 def envelope(voxel=0.012, smooth=8):
   me = body.data.copy(); env = bpy.data.objects.new('envelope', me); sc.collection.objects.link(env); env.matrix_world = BW
   env.modifiers.clear(); env.vertex_groups.clear()
+  if env.data.shape_keys: env.shape_key_clear()   # G bodies (GNM face keys): modifier_apply refuses meshes with shape keys (people thread 5a9cf49)
   r = env.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True
   # volume-preserving smooth (a plain Smooth shrinks the shoulders and chest inside the real body)
   s = env.modifiers.new('s', 'LAPLACIANSMOOTH'); s.iterations = smooth; s.lambda_factor = 0.5; s.use_volume_preserve = True; s.use_normalized = True
@@ -1650,21 +1651,41 @@ def build_pouch(P):
   at, n = surface_point(zb, P.get('yaw', 35), out=R.get('belt_out', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
   bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
   bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
+  hang = P.get('hang', 0.05)   # pouch top sits this far (x h) below its belt point; the thong loops up over the belt
+  lup = P.get('loop_up', 0.05)   # thong loop top above the belt point (belt band ~3 cm sits a little above it)
   for v in bm.verts:
     x, y, z = v.co
-    # sack: round the box, bulge the belly, sag the bottom, gather the neck
-    r = Vector((x, y, z)); r = r.normalized() * 0.5 * 0.6 + r * 0.4
-    g_ = 1.0 - 0.45 * max(0.0, z + 0.2) / 0.7            # neck gathered
-    v.co = Vector((r.x * w * g_, r.y * d_ * (1.15 - 0.3 * abs(z)) * g_, r.z * h - 0.02 * (x * x) * 8))
+    # sack: round belly and bottom, gathered at a drawstring neck (z 0.3), short pleated ruffle above it
+    r = Vector((x, y, z)); r = r.normalized() * 0.5 * 0.8 + r * 0.2
+    g_ = float(np.interp(z, [-0.5, -0.1, 0.2, 0.3, 0.36, 0.5], [0.9, 1.0, 0.55, 0.32, 0.34, 0.5]))
+    if z > 0.3: g_ *= 1 + 0.18 * math.sin(9 * math.atan2(y, x)) * (z - 0.3) / 0.2   # pleats of the gathered hide
+    v.co = Vector((r.x * w * g_, r.y * d_ * (1.15 - 0.3 * abs(z)) * g_, r.z * h - 0.012 * max(0.0, 1 - 4 * x * x) * max(0.0, -2 * z)))   # weight sags the middle of the bottom
     v.co += Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))) * 0.0015
   me = bpy.data.meshes.new('pouch'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(IID + '_pouch', me); sc.collection.objects.link(o)
-  # thong: a thin loop from the gathered neck up over the belt (torus)
-  bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=0.004, radius2=0.004, depth=0.07, matrix=Matrix.Translation((0, -d_ * 0.2, h * 0.55)))
+  # drawstring round the neck + the thong: a loop up from the neck and over the belt (lies in the body-normal plane)
+  bm = bmesh.new(); zn = 0.3 * h; rn = 0.5 * 0.32 * w * 0.95
+  def _ring(bm_, cen, ax, ra, rb, r_, seg=24, ss=6):
+    """elliptic tube ring: semi-axes ra, rb in the plane normal to ax ('z' or 'x'), tube radius r_"""
+    vs_ = []
+    for i_ in range(seg):
+      a_ = 2 * math.pi * i_ / seg; c_ = Vector((ra * math.cos(a_), rb * math.sin(a_))); rd = Vector((rb * math.cos(a_), ra * math.sin(a_))).normalized()
+      row = []
+      for j_ in range(ss):
+        b_ = 2 * math.pi * j_ / ss; u_ = c_ + rd * r_ * math.cos(b_); k_ = r_ * math.sin(b_)
+        p_ = Vector((u_.x, u_.y, k_)) if ax == 'z' else Vector((k_, u_.y, u_.x))   # 'x': ra along z, rb along y
+        row.append(bm_.verts.new(cen + p_))
+      vs_.append(row)
+    for i_ in range(seg):
+      for j_ in range(ss):
+        bm_.faces.new((vs_[i_][j_], vs_[(i_ + 1) % seg][j_], vs_[(i_ + 1) % seg][(j_ + 1) % ss], vs_[i_][(j_ + 1) % ss]))
+  _ring(bm, Vector((0, 0, zn)), 'z', rn, rn * d_ / w * 1.1, 0.0025)
+  lz = h * (0.5 + hang) + lup   # loop top above the pouch centre
+  _ring(bm, Vector((0, d_ * 0.2, (zn + lz) / 2)), 'x', (lz - zn) / 2, d_ * 0.5 + 0.012, 0.003, seg=28)
   me2 = bpy.data.meshes.new('thong'); bm.to_mesh(me2); bm.free(); t = bpy.data.objects.new(IID + '_thong', me2); sc.collection.objects.link(t)
   # orient: pouch back against the body normal, hanging down from the belt
   rot = (-n).to_track_quat('Y', 'Z').to_matrix().to_4x4()
   for ob_ in (o, t):
-    ob_.matrix_world = Matrix.Translation(at + n * (d_ * 0.5 + 0.004) - Vector((0, 0, h * 0.45))) @ rot
+    ob_.matrix_world = Matrix.Translation(at + n * (d_ * 0.5 + 0.004) - Vector((0, 0, h * (0.5 + hang)))) @ rot
     sel([ob_]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
   uv_real_scale(o, MATS[P['material']].get('tex_m', 0.5)); o.data.materials.append(material(P['material'])); sel([o]); bpy.ops.object.shade_smooth()
   t.data.materials.append(o.data.materials[0])
