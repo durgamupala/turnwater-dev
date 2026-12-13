@@ -4,6 +4,8 @@
 # (branch j3sr4e). Our specs (towers.json) are merged into its buildings.json; then tower_physics.py weighs the built
 # model as a Highward building (lift-cell volume its island must give, wind at 2,000 m, bearing on the island deck).
 #   bash run.sh RESULTS_DIR [IDS]
+# FURNISH=0: build + gates + tower physics without household items (13 Dec: the furnished 712-slot tower hit the pod's 1 h
+# JOB_TIMEOUT inside furnish.py before physics ran; physics needs only the shell, so it gets its own quick job).
 set -e; W=/workspace; H=$(cd "$(dirname "$0")" && pwd); R=$1; IDS=${2:-e8_highward_tower}; mkdir -p $R/verdict
 B=${BLENDER:-$W/blender/blender}; BS=${BSRC:-$W/bsrc}; HS=${HHSRC:-$W/hhsrc}
 for x in "$BS claude/project-thread-u3aduz" "$HS claude/project-thread-j3sr4e"; do set -- $x
@@ -11,7 +13,7 @@ for x in "$BS claude/project-thread-u3aduz" "$HS claude/project-thread-j3sr4e"; 
 done
 BP=$BS/tools/pipes/buildings
 python3 $H/merge.py $BP/buildings.json $H/towers.json $BP/buildings.json   # the clone is ours to change
-HH=$HS bash $BP/run_houses.sh $R "$IDS" 1
+if [ "${FURNISH:-1}" = 0 ]; then HH= bash $BP/run_houses.sh $R "$IDS" 1; else HH=$HS bash $BP/run_houses.sh $R "$IDS" 1; fi
 for id in $IDS; do
   g=$R/${id}_1.glb; [ -s $g ] || { echo "NO_BUILD $id"; continue; }
   $B -b -P $H/tower_physics.py -- $g $H/towers.json $id $R/verdict/${id}_1.tower_physics.json > $R/verdict/${id}_1.tower_physics.log 2>&1 || true
