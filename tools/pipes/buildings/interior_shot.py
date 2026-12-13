@@ -66,8 +66,11 @@ for r in rooms[:N]:
   # foreground (a leaf a metre from the lens fills a third of the frame), as far back as the room allows
   cand = [Vector((x0 + 0.35 + i * 0.25, yy, 0)) for i in range(int((x1 - x0 - 0.7) / 0.25) + 1) for yy in (y0 + 0.35, y1 - 0.35)] + [Vector((xx, y0 + 0.35 + j * 0.25, 0)) for j in range(int((y1 - y0 - 0.7) / 0.25) + 1) for xx in (x0 + 0.35, x1 - 0.35)]
   cand = [p for p in cand if clear_(p)] or [Vector((cx, cy, 0))]
-  def score(p):
-    look = Vector((cx * 0.55 + wc.x * 0.45, cy * 0.55 + wc.y * 0.45, 0)); f = (look - p); f.z = 0
+  def depth_(p, f):   # free run from p along f to the room's clear box
+    t = [((x1 if f.x > 0 else x0) - p.x) / f.x if abs(f.x) > 1e-6 else 99, ((y1 if f.y > 0 else y0) - p.y) / f.y if abs(f.y) > 1e-6 else 99]
+    return min(t)
+  def score(p, look=None):
+    look = look or Vector((cx * 0.55 + wc.x * 0.45, cy * 0.55 + wc.y * 0.45, 0)); f = (look - p); f.z = 0
     if f.length < 0.5: return -99, look
     f.normalize(); sc_ = 0.0
     def inview(q, near=0.9):
@@ -76,12 +79,25 @@ for r in rooms[:N]:
     for c, s_ in sl_:
       v, L = inview(c); sc_ += (1.0 + 0.15 * min(s_[0] * s_[1], 4)) if v else 0
     if gs: sc_ += 1.5 * sum(1 for g in gs if inview(g)[0]) / len(gs)
+    for c, s_ in sl_:   # tall furniture beside the lens fills a side of the frame (fridge in the e7 kitchen, 13 Dec)
+      if len(s_) > 2 and s_[2] < 0.9: continue
+      cs_ = [Vector((c.x + sx * s_[0] / 2, c.y + sy * s_[1] / 2, 0)) for sx in (-1, 0, 1) for sy in (-1, 0, 1)]
+      if any(inview(q, 0.0)[0] and Vector((q.x - p.x, q.y - p.y, 0)).length < 1.8 for q in cs_): sc_ -= 2.5
     for P in LP:   # open leaf in the foreground
       if any(inview(q, 0.0)[0] and (Vector((q.x - p.x, q.y - p.y, 0))).length < 1.6 for q in P): sc_ -= 3.0
     return sc_ + 0.25 * (p - look).length, look
-  best = max(cand, key=lambda p: score(p)[0]); far = best
+  # 13 Dec bld30: the look was fixed (room centre toward the window), so a corner camera framed one wall and missed half
+  # the furniture (e7 living: 6 of 15 items in frame, a bare floor). Also try headings every 15 deg; a heading must
+  # look across at least 2.5 m of room; the window-centred look keeps a small bonus (light toward the camera side)
+  opts = [(score(p)[0] + 0.5, p, None) for p in cand]
+  for p in cand:
+    for k in range(24):
+      a = math.radians(k * 15); f = Vector((math.cos(a), math.sin(a), 0))
+      if depth_(p, f) < 2.5: continue
+      lk = Vector((p.x + f.x * 2.5, p.y + f.y * 2.5, 0)); opts.append((score(p, lk)[0], p, lk))
+  _, best, blook = max(opts, key=lambda o: o[0]); far = best
   cam.location = (far.x, far.y, z + float(os.environ.get('CAM_H', '1.45')))
-  look = score(best)[1]; look.z = z + 1.15
+  look = score(best, blook)[1]; look.z = z + 1.15
   if os.environ.get('CAM_XYZ'): cam.location = tuple(map(float, os.environ['CAM_XYZ'].split(','))); look = Vector(tuple(map(float, os.environ['LOOK_XYZ'].split(','))))   # close-up checks
   if CF and r['room'] in CF and 'cam' in CF[r['room']]: cam.location = tuple(CF[r['room']]['cam']); look = Vector(CF[r['room']]['look'])
   cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()

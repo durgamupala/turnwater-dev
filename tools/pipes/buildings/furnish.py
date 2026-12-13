@@ -17,7 +17,7 @@ def tw(o):
 FACE = {'+x': 0.0, '+y': 90.0, '-x': 180.0, '-y': -90.0, 'all': -90.0}
 slots = [(o, tw(o)) for o in list(sc.objects) if tw(o) and tw(o).get('use') == 'slot']
 root = next(o for o in sc.objects if tw(o) and tw(o).get('kind') == 'building')
-rep = []; tops = {}; PROTO = {}; PW = {}; BB = {}
+rep = []; tops = {}; PROTO = {}; PW = {}; BB = {}; PH = {}
 for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   kind = t['holds']; nm_ = ALIAS.get(kind, kind); f = next((p for p in (os.path.join(DIR, nm_), os.path.join(DIR, nm_ + '.glb'), os.path.join(DIR, nm_ + '_bl.glb')) if os.path.isfile(p)), os.path.join(DIR, nm_ + '.glb'))
   if t.get('on') and t['on'] not in tops: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'host %s not placed' % t['on']}); continue
@@ -28,6 +28,10 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
     PROTO[f] = new; PW[f] = {x: x.matrix_world.copy() for x in new}
     pts = [PW[f][x] @ Vector(c) for x in new if x.type == 'MESH' for c in x.bound_box]   # bounds in the import pose, shared by every copy
     BB[f] = (Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])) if pts else None
+    # 13 Dec bld30: things set ON a host sit on its 'place' surface (root tw uses height), not its bounding top: the dining
+    # table's 0.86 m bound includes its glasses, so the runner and fruit bowl floated 11 cm above the top
+    ph_ = [u.get('height') for x in new for u in ((tw(x) or {}).get('uses') or []) if isinstance(u, dict) and u.get('use') == 'place' and u.get('height')]
+    PH[f] = max(ph_) if ph_ else None
   else:   # linked duplicates (mesh data, materials, images shared) of the first import, in its pose before placement
     mp = {}
     for x in PROTO[f]: c = x.copy(); sc.collection.objects.link(c); mp[x] = c   # copy() keeps tw extras, local basis, parent inverse
@@ -55,7 +59,7 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
     fa_ = math.radians(FACE[t['face']]); off_ = Vector((math.cos(fa_), math.sin(fa_), 0)) * float(os.environ.get('WALL_GAP', '0.006'))
   grp.matrix_world = Matrix.Translation(Vector((o.matrix_world.translation.x, o.matrix_world.translation.y, z0)) + off_) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-ctr)
   grp.parent = root; grp.matrix_parent_inverse = root.matrix_world.inverted()
-  tops[kind] = z0 + wd.z
+  tops[kind] = z0 + (PH[f] - lo.z if PH.get(f) and PH[f] - lo.z <= wd.z + 1e-3 else wd.z)
   rep.append({'slot': o.name, 'kind': kind, 'placed': True, 'fits_slot': fits, 'item_size': [round(rw, 2), round(rd, 2), round(wd.z, 2)], 'slot_size': t['size']})
 for x in sc.objects: x.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')

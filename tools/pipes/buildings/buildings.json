@@ -941,7 +941,7 @@
     "woven_basket?"
    ],
    "guard": [
-    "hearth",
+    "hearth?",
     "bench",
     "plank_chest",
     "water_jar"

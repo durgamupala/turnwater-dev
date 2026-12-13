@@ -301,7 +301,7 @@ class Plan:
         if st['floor'] == f or st['floor'] == f - 1: blocked.append((st['x0'] - 0.1, st['y0'] - 0.9, st['x1'] + 0.1, st['y1'] + 0.9, 0))
       best = None
       for attempt in range(40):   # several packings; keep the first that fits everything (else the fullest)
-        placed, miss = [], []
+        placed, miss = [], []; s._attempt = attempt
         for kind in want:
           n = 1; opt = kind.endswith('?'); kind = kind.rstrip('?')   # 'kind?' = only if the room has space (small open-plan flats)
           if '*' in kind: kind, n = kind.split('*'); n = int(n)
@@ -349,6 +349,7 @@ class Plan:
       for host in [p for p in placed if p['kind'] == mode[3:] and not any(q['kind'] == kind and q.get('on') == mode[3:] and _on(p, q) for q in placed)]:
         b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
         ww, dd = (d, w) if host['face'] in ('+x', '-x') else (w, d)   # turn with the host (a TV on a unit along a y wall)
+        if host['face'] not in ('+x', '-x', '+y', '-y'): ww, dd = (max(w, d), min(w, d)) if (b[2] - b[0]) >= (b[3] - b[1]) else (min(w, d), max(w, d))   # free-standing host: long side along its long side (runner ran across the table, 13 Dec)
         others = [] if kind == 'table_runner' else [q['box'] for q in placed if q.get('on') == host['kind'] and _on(host, q) and q['kind'] != 'table_runner']   # things stand ON a runner
         alx = (b[2] - b[0]) >= (b[3] - b[1])
         for k in sorted(range(-40, 41), key=abs):
@@ -389,6 +390,8 @@ class Plan:
         for i in range(-12, 13):
           for j in range(-12, 13):
             cands.append((math.hypot(i, j) + (0.5 if rot != ((x1 - x0) < (y1 - y0)) else 0), cx + i * 0.2, cy + j * 0.2, ww, dd))
+      jit = min(getattr(s, '_attempt', 0), 20) * 0.15   # later packings let centre items (hearth) drift off dead centre: a 1.4x1.75 fire ring in the
+      if jit: cands = [(c_[0] + s.rnd.uniform(0, jit),) + c_[1:] for c_ in cands]   # middle of a 3.6 m room left no wall run for the chest (era II tests 13 Dec)
       for _, px, py, ww, dd in sorted(cands):
         bx = (px - ww / 2, py - dd / 2, px + ww / 2, py + dd / 2)
         if ok(bx, (bx[0] - 0.6, bx[1] - 0.6, bx[2] + 0.6, bx[3] + 0.6)): return mk(bx, 'all')
