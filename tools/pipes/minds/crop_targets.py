@@ -1,0 +1,34 @@
+# Where the material crops should look (13 Dec, CPU pre-check): invent/crops.py without targets frames ~0.4 x the whole
+# build and, after 360 failed tries, takes whatever it hits. On the bird loft (3 m tall) all 3 crops were a 7 cm post
+# against grey studio sky (realness z -5 vs the raw-scan slab control -1.2): the photo bar judged the framing, not the
+# wood. This writes crops.py's CROP_TARGETS: the main stuff's broad parts (world boxes from the design, relative to
+# the build's min corner), biggest first, so every crop is filled by that stuff's surface.
+#   python3 crop_targets.py DESIGN.json OUT.json   (prints the number of boxes; 0 -> no file, crops.py's default)
+import json, sys, os
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shapes as S
+from main_stuff import main_stuff, area
+
+def world_box(p):
+  sh = p['shape']; k = sh['kind']; d = {a: v for a, v in sh.items() if a != 'kind'}
+  R = S.euler(p.get('rot')); at = np.asarray(p.get('at', (0, 0, 0)), float)
+  if k == 'rod_path':   # points are in the part's frame; never mirror them about the origin
+    P = (R @ np.asarray(S.path_points(k, d), float).T).T + at; return P.min(0) - d['r'], P.max(0) + d['r']
+  he = np.abs(R) @ np.asarray(S.half_extent_local(k, d), float); return at - he, at + he
+
+def targets(D, min_mid=0.08):
+  m = main_stuff(D); boxes = []; lo_all = None
+  for p in D['parts']:
+    try: lo, hi = world_box(p)
+    except Exception: continue
+    lo_all = lo if lo_all is None else np.minimum(lo_all, lo)
+    ext = np.sort(hi - lo)
+    if p['material'] == m and ext[1] >= min_mid: boxes.append((area(p), lo, hi))
+  boxes.sort(key=lambda b: -b[0])
+  return m, [{'lo': (lo - lo_all).round(4).tolist(), 'hi': (hi - lo_all).round(4).tolist()} for _, lo, hi in boxes[:4]]
+
+if __name__ == '__main__':
+  D = json.load(open(sys.argv[1])); m, bx = targets(D)
+  if bx: json.dump([{'tag': 'main', 'boxes': bx}], open(sys.argv[2], 'w'))
+  print(len(bx))
