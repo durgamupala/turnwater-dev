@@ -46,7 +46,11 @@
   },
   "cotton_jersey": {
    "scan": "cotton_jersey",
-   "albedo": [0.032, 0.036, 0.052],
+   "albedo": [
+    0.032,
+    0.036,
+    0.052
+   ],
    "contrast": 1.0,
    "colour_var": 0.2,
    "tex_m": 0.3,
@@ -57,7 +61,11 @@
   },
   "denim": {
    "scan": "denim_fabric_03",
-   "albedo": [0.046, 0.058, 0.092],
+   "albedo": [
+    0.046,
+    0.058,
+    0.092
+   ],
    "colour_var": 0.35,
    "contrast": 1.0,
    "tex_m": 0.3,
@@ -68,7 +76,11 @@
   },
   "white_leather": {
    "scan": "leather_white",
-   "albedo": [0.7, 0.7, 0.68],
+   "albedo": [
+    0.7,
+    0.7,
+    0.68
+   ],
    "colour_var": 0.15,
    "contrast": 1.0,
    "tex_m": 0.4,
@@ -671,7 +683,11 @@
     "mm": 5,
     "overhang": 0.0015,
     "bevel": 0.002,
-    "col": [0.2, 0.14, 0.09],
+    "col": [
+     0.2,
+     0.14,
+     0.09
+    ],
     "rough": 0.85,
     "name": "rawhide"
    },
@@ -680,7 +696,11 @@
     "r": 0.0022,
     "turns": 2,
     "end": 0.07,
-    "col": [0.24, 0.16, 0.1]
+    "col": [
+     0.24,
+     0.16,
+     0.1
+    ]
    },
    "pucker": {
     "w": 0.62,
@@ -1060,14 +1080,60 @@
    "cam_dist": 1.9,
    "bridge": 30,
    "drape": 0.3,
-  "drape_low": 1.0,
-  "smooth_out": 8,
+   "drape_low": 1.0,
+   "smooth_out": 8,
    "convex": 0.9,
    "hem_band": {
     "h": 0.02,
     "raise": 0.0012,
     "crease": 0.0008
-   }
+   },
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "neck",
+     "h": 0.018,
+     "out": 0.001,
+     "th": 0.0012,
+     "subdiv": 1,
+     "rib": 0.0028,
+     "rib_depth": 0.0005
+    },
+    {
+     "k": "band",
+     "edge": "arm",
+     "h": 0.022,
+     "out": 0.0008,
+     "th": 0.001,
+     "stitch": {
+      "col": [
+       0.03,
+       0.035,
+       0.06
+      ],
+      "rows": [
+       0.004
+      ]
+     }
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.022,
+     "out": 0.0008,
+     "th": 0.001,
+     "stitch": {
+      "col": [
+       0.03,
+       0.035,
+       0.06
+      ],
+      "rows": [
+       0.004
+      ]
+     }
+    }
+   ]
   },
   {
    "id": "denim_jeans",
@@ -1194,7 +1260,93 @@
     "h": 0.015,
     "raise": 0.0012,
     "crease": 0.0008
-   }
+   },
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "waist",
+     "h": 0.038,
+     "out": 0.0012,
+     "th": 0.0016,
+     "stitch": {
+      "col": [
+       0.78,
+       0.55,
+       0.22
+      ],
+      "rows": [
+       0.003
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "loops",
+     "h": 0.046,
+     "out": 0.0034
+    },
+    {
+     "k": "patch",
+     "stitch": {
+      "col": [
+       0.78,
+       0.55,
+       0.22
+      ],
+      "rows": [
+       0.003,
+       0.008
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "fly",
+     "stitch": {
+      "col": [
+       0.78,
+       0.55,
+       0.22
+      ],
+      "rows": [
+       0.003
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "scoop",
+     "stitch": {
+      "col": [
+       0.78,
+       0.55,
+       0.22
+      ],
+      "rows": [
+       0.003
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.02,
+     "out": 0.001,
+     "th": 0.0012,
+     "stitch": {
+      "col": [
+       0.78,
+       0.55,
+       0.22
+      ],
+      "rows": [
+       0.004
+      ],
+      "r": 0.0005
+     }
+    }
+   ]
   },
   {
    "id": "trainers",
@@ -1344,7 +1496,11 @@
       "lift": 0.0006,
       "stitch": 0.0025,
       "panel": {
-       "tint": [0.5, 0.52, 0.55]
+       "tint": [
+        0.5,
+        0.52,
+        0.55
+       ]
       },
       "fade": 0.09
      },
@@ -1358,7 +1514,11 @@
       "lift": 0.0006,
       "stitch": 0.0022,
       "panel": {
-       "tint": [0.5, 0.52, 0.55]
+       "tint": [
+        0.5,
+        0.52,
+        0.55
+       ]
       }
      }
     ],
@@ -1779,7 +1939,82 @@
     "h": 0.02,
     "raise": 0.0012,
     "crease": 0.0008
-   }
+   },
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "waist",
+     "h": 0.036,
+     "out": 0.0012,
+     "th": 0.0016,
+     "stitch": {
+      "col": [
+       0.42,
+       0.36,
+       0.22
+      ],
+      "rows": [
+       0.003
+      ]
+     }
+    },
+    {
+     "k": "loops",
+     "h": 0.044,
+     "out": 0.0034
+    },
+    {
+     "k": "fly",
+     "stitch": {
+      "col": [
+       0.42,
+       0.36,
+       0.22
+      ],
+      "rows": [
+       0.003
+      ]
+     }
+    },
+    {
+     "k": "scoop",
+     "x": [
+      0.1,
+      0.13
+     ],
+     "z": [
+      0.04,
+      0.17
+     ],
+     "stitch": {
+      "col": [
+       0.42,
+       0.36,
+       0.22
+      ],
+      "rows": [
+       0.004
+      ]
+     }
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.03,
+     "out": 0.001,
+     "th": 0.0012,
+     "stitch": {
+      "col": [
+       0.42,
+       0.36,
+       0.22
+      ],
+      "rows": [
+       0.005
+      ]
+     }
+    }
+   ]
   },
   {
    "id": "fleece_sweatshirt",
@@ -1893,15 +2128,47 @@
    "cam_dist": 1.9,
    "bridge": 30,
    "drape": 0.35,
-  "drape_low": 1.0,
-  "sleeve_ease": 0.0135,
-  "smooth_out": 8,
+   "drape_low": 1.0,
+   "sleeve_ease": 0.0135,
+   "smooth_out": 8,
    "convex": 0.9,
    "hem_band": {
     "h": 0.02,
     "raise": 0.0012,
     "crease": 0.0008
-   }
+   },
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "neck",
+     "h": 0.025,
+     "out": 0.0012,
+     "th": 0.0015,
+     "subdiv": 2,
+     "rib": 0.0045,
+     "rib_depth": 0.0012
+    },
+    {
+     "k": "band",
+     "edge": "arm",
+     "h": 0.06,
+     "out": 0.0012,
+     "th": 0.0015,
+     "subdiv": 2,
+     "rib": 0.0045,
+     "rib_depth": 0.0012
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.055,
+     "out": 0.0012,
+     "th": 0.0015,
+     "subdiv": 2,
+     "rib": 0.0045,
+     "rib_depth": 0.0012
+    }
+   ]
   },
   {
    "id": "linen_tunic",
@@ -2075,7 +2342,11 @@
     "heel_mm": 3,
     "overhang": 0.0015,
     "bevel": 0.002,
-    "col": [0.19, 0.13, 0.085],
+    "col": [
+     0.19,
+     0.13,
+     0.085
+    ],
     "rough": 0.8,
     "name": "turned leather"
    },
@@ -2148,14 +2419,22 @@
     ],
     "collar_roll": {
      "r": 0.0025,
-     "col": [0.22, 0.14, 0.09]
+     "col": [
+      0.22,
+      0.14,
+      0.09
+     ]
     },
     "strap": {
      "h": 0.028,
      "width": 0.015,
      "thick": 0.0024,
      "buckle_deg": 70,
-     "col": [0.22, 0.14, 0.09],
+     "col": [
+      0.22,
+      0.14,
+      0.09
+     ],
      "buckle_col": [
       0.4,
       0.31,
@@ -2523,17 +2802,67 @@
    "cam_dist": 1.9,
    "bridge": 30,
    "drape": 0.35,
-  "drape_low": 1.0,
-  "cuffs": [{"h": 0.06, "ease": 0.004, "bones": ["lowerarm", "hand"]}, {"h": 0.06, "ease": 0.014, "bones": ["pelvis", "thigh", "spine_01"]}],
-  "sleeve_ease": 0.0135,
-  "smooth_out": 8,
+   "drape_low": 1.0,
+   "cuffs": [
+    {
+     "h": 0.06,
+     "ease": 0.004,
+     "bones": [
+      "lowerarm",
+      "hand"
+     ]
+    },
+    {
+     "h": 0.06,
+     "ease": 0.014,
+     "bones": [
+      "pelvis",
+      "thigh",
+      "spine_01"
+     ]
+    }
+   ],
+   "sleeve_ease": 0.0135,
+   "smooth_out": 8,
    "convex": 0.9,
    "hem_band": {
     "refine": 0,
     "h": 0.02,
     "raise": 0.0012,
     "crease": 0.0008
-   }
+   },
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "neck",
+     "h": 0.025,
+     "out": 0.0012,
+     "th": 0.0015,
+     "subdiv": 2,
+     "rib": 0.0045,
+     "rib_depth": 0.0012
+    },
+    {
+     "k": "band",
+     "edge": "arm",
+     "h": 0.06,
+     "out": 0.0012,
+     "th": 0.0015,
+     "subdiv": 2,
+     "rib": 0.0045,
+     "rib_depth": 0.0012
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.055,
+     "out": 0.0012,
+     "th": 0.0015,
+     "subdiv": 2,
+     "rib": 0.0045,
+     "rib_depth": 0.0012
+    }
+   ]
   }
  ]
 }

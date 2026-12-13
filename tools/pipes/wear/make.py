@@ -1471,6 +1471,8 @@ def build_shell(R):
   if R.get('shoe'): import footwear; footwear.features(g, R)
   g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
   if R.get('shoe'): import footwear; footwear.panels(g, R)
+  if R.get('sewn') and os.environ.get('SEWN', '1') == '1':   # waistbands, loops, pockets, fly, rib bands, top-stitching (wear/sewn.py, 13 Dec)
+    import sewn; sewn.G = globals(); FURS.extend(sewn.details(g, R))
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
@@ -1938,7 +1940,8 @@ def ensure_col(o):
   if 'Col' not in me.color_attributes:
     ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); ca.data.foreach_set('color', [1.0] * (4 * len(me.loops)))
   me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = me.color_attributes.active_color_index
-for p in parts:
+DETAILS = [f for f in FURS if f.get('tw_detail')]   # sewn strips: same fabric as their garment, weathered with it
+for p in parts + DETAILS:
   if p.type == 'MESH': ensure_col(p)
 WX = R.get('weather', {})
 if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
@@ -1947,7 +1950,7 @@ if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
     FABRIC = dict(grime=0.35, gtint=(0.50, 0.46, 0.42), edge=0.14, etint=(1.12, 1.10, 1.07), var=0.14, vscale=5.0, hue=0.03)
     LEATHER_W = ('hide', 'buckskin', 'leather', 'suede', 'boot', 'lace', 'thong', 'strap')
     rep['weather'] = []
-    for p in parts:
+    for p in parts + DETAILS:
       mn = ' '.join(m.name.lower() for m in p.data.materials if m)
       if 'fur' in mn or not p.data.materials: continue
       pre = (WX.get('preset') if isinstance(WX, dict) else None) or ('leather' if any(w in mn for w in LEATHER_W) else 'fabric')
