@@ -25,7 +25,9 @@ SIG = 5.67e-8; Ta = P.get('T_air', 288.0)
 a_bed = P.get('bed_r', 0.3)                                    # radius of the burning bed (m)
 def noise(s): n = gaussian_filter(rng.standard_normal((N, N)), s / px); return n / max(float(n.std()), 1e-9)   # unit std at any scale
 def wob(s, amp): return 1 + amp * noise(s)
-rb = a_bed * np.clip(wob(0.12, 0.18), 0.6, 1.4)                                    # a real bed is not a circle: logs pushed in from different sides
+# bed_wobble / log_heat / red (13 Dec): a round disc with a white-ash star along the logs and pink oxide bands read as a
+# render (CPU photo pre-check z -6); real scars are ragged grey ash with no clear log pattern
+rb = a_bed * np.clip(wob(0.12, P.get('bed_wobble', 0.18)), 0.5, 1.6)                                    # a real bed is not a circle: logs pushed in from different sides
 logs = int(P.get('logs', 6)); ang0 = rng.random() * 2 * math.pi; lines = np.zeros((N, N), np.float32); stubs = np.zeros((N, N), np.float32)
 for k in range(logs):
   th = ang0 + 2 * math.pi * k / logs + rng.normal(0, 0.25); ux, uy = math.cos(th), math.sin(th)
@@ -35,7 +37,7 @@ for k in range(logs):
   # stub: burnt end is narrow and ragged (charred away), outer end full width, round in section
   tap = np.clip((t - (a_bed - 0.04)) / max(L_out - a_bed + 0.04, 1e-3), 0, 1); rr = rad * (0.45 + 0.55 * tap) * (1 + 0.15 * noise(0.01))
   stubs = np.maximum(stubs, np.clip(1 - (d / rr) ** 2, 0, 1) ** 0.5 * np.clip((t - (a_bed - 0.04)) / 0.02, 0, 1) * np.clip((L_out - t) / 0.01, 0, 1) * (rng.random() < P.get('stub_share', 0.6)))
-T_bed = P.get('bed_T', 950.0) * (0.85 + 0.25 * gaussian_filter(lines, 0.03 / px) / max(gaussian_filter(lines, 0.03 / px).max(), 1e-6))
+T_bed = P.get('bed_T', 950.0) * (1.1 - P.get('log_heat', 0.25) + P.get('log_heat', 0.25) * gaussian_filter(lines, 0.03 / px) / max(gaussian_filter(lines, 0.03 / px).max(), 1e-6))
 Q = P.get('Q_kW', 60.0) * 1e3; chi = P.get('chi_r', 0.3); zf = P.get('flame_mid_m', 0.45)
 q = chi * Q / (4 * math.pi * (r ** 2 + zf ** 2))               # radiant flux reaching the ground (W/m2)
 eps, hc = 0.9, P.get('h_conv', 12.0)
@@ -50,7 +52,7 @@ Tc = T - 273.15
 # ---- severity bands -> material weights ----
 def band(lo, hi): return np.clip((Tc - lo) / (hi - lo), 0, 1)
 brown = band(120, 280) * (1 - band(280, 450)); char = band(280, 450) * (1 - band(450, 650)); grey = band(450, 650) * (1 - band(650, 760)); white = band(650, 760)
-red = band(600, 800) * np.clip(gaussian_filter(rng.random((N, N)), 0.05 / px) * 6 - 2.5, 0, 1)   # oxidised soil shows only through thin ash
+red = P.get('red', 1.0) * band(600, 800) * np.clip(gaussian_filter(rng.random((N, N)), 0.05 / px) * 6 - 2.5, 0, 1)   # oxidised soil shows only through thin ash
 
 # ---- scans ----
 def _get(u):
@@ -83,6 +85,10 @@ alb = alb * (1 - red[..., None]) + Red * red[..., None]
 cracks = np.clip(np.abs(noise(0.012)) * 3 - 2.2, 0, 1)                             # charcoal alligator cracking (glowing seams went dark)
 stub_col = Ca * 0.4 * (1 - 0.6 * cracks[..., None]) + 0.004
 alb = alb * (1 - stubs[..., None]) + stub_col * stubs[..., None]
+# charcoal flecks + small lumps through the ash (real ash beds are speckled with unburnt bits, not a smooth cloud, 13 Dec)
+fl = gaussian_filter((rng.random((N, N)) < P.get('flecks', 0.0)).astype(np.float32), 0.0015 / px)
+fl = np.clip(fl / max(float(fl.max()), 1e-6) * 2.5, 0, 1) * np.clip(grey + white + char, 0, 1)
+alb = alb * (1 - 0.85 * fl[..., None]) + 0.01 * fl[..., None]
 
 # ---- relief ----
 mound = P.get('ash_mound_m', 0.03) * np.clip(1 - (r / (a_bed * 0.9)) ** 2, 0, 1) ** 1.5 * wob(0.05, 0.3)
@@ -102,7 +108,16 @@ hm = (h - h.min()) / max(h.max() - h.min(), 1e-9); Image.fromarray((hm * 65535).
 
 # ---- shot: daylight from a low sun over the real ground, a person looking down at the old fire ----
 L = np.array(R.get('sun_dir', [-0.5, -0.4, 0.6])); L = L / np.linalg.norm(L)
-sh = np.clip(n_all @ L, 0, 1)[..., None] * 0.9 + R.get('sky', 0.3)
+def _shadow(hf, L, px, reach=0.15):
+  # sun shadow of the relief (stubs, lumps, mound): without it the charcoal stubs read as flat cut-outs (13 Dec)
+  hz = math.hypot(L[0], L[1]); tanE = L[2] / max(hz, 1e-6); dx, dy = L[0] / hz, L[1] / hz; lit = np.ones_like(hf)
+  yy, xx = np.mgrid[0:hf.shape[0], 0:hf.shape[1]].astype(np.float32)
+  for k in range(1, int(reach / px)):
+    ys = np.clip(yy + dy * k, 0, hf.shape[0] - 1).astype(int); xs = np.clip(xx + dx * k, 0, hf.shape[1] - 1).astype(int)
+    lit = np.minimum(lit, np.clip(1 - (hf[ys, xs] - (hf + k * px * tanE)) / 0.003, 0, 1))
+  return gaussian_filter(lit, 1.0)
+SH = _shadow(h, L, px) if R.get('cast_shadow', False) else 1.0
+sh = (np.clip(n_all @ L, 0, 1) * SH)[..., None] * 0.9 + R.get('sky', 0.3)
 img = np.clip(alb * sh * R.get('exposure', 1.0), 0, 1) ** (1 / 2.2)
 Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(OUT, 'shot', '0000.png'))
 Image.fromarray((np.dstack([img, np.ones((N, N))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
