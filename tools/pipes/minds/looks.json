@@ -244,13 +244,14 @@
   "bone": {
    "scan": "rock_face_03",
    "albedo": [
-    0.36,
-    0.31,
-    0.22
+    0.22,
+    0.18,
+    0.12
    ],
-   "contrast": 0.35,
+   "contrast": 1.4,
    "rough": 0.6,
-   "tile_m": 0.3
+   "tile_m": 0.3,
+   "why": "Worked, handled bone ages tan, not chalk-white. At framing-matched stats against 40 Open Images 'Bone' photos (13 Dec, CPU, WEATHER=0): albedo (0.36,0.31,0.22) with contrast 0.35 read luma +1.5, contrast -2.8, detail -1.4; albedo (0.22,0.18,0.12) with contrast 1.4 reads luma +0.5, contrast -1.9, detail -0.1 (all within 2 sd)."
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",
@@ -520,27 +521,29 @@
   }
  },
  "photo_query": {
-  "oak": "weathered oak wood surface close up | old oak plank texture | oi:Barrel | oi:Bench",
-  "pine": "pine wood plank surface close up | old pine board | oi:Bench | oi:Ladder",
-  "bronze": "bronze casting surface close up | patinated bronze | oi:Bronze sculpture",
-  "copper": "copper wire coil close up | copper sheet surface",
-  "iron": "wrought iron surface close up | forged iron bar | oi:Hammer | oi:Nail (Construction)",
-  "tin": "tin solder joint close up | oi:Tin can",
-  "granite": "granite block surface close up | oi:Sculpture",
-  "fired_clay": "terracotta pot surface close up | unglazed earthenware | oi:Flowerpot | oi:Vase",
-  "hide": "rawhide drum head close up | rawhide leather | oi:Drum",
-  "leather": "leather surface close up",
-  "bone": "bone flute close up | carved bone | oi:Flute",
+  "oak": "weathered oak wood surface close up | old oak plank texture | oil:Hardwood | oil:Plank",
+  "pine": "pine wood plank surface close up | old pine board | oil:Lumber | oil:Plank",
+  "bronze": "bronze casting surface close up | patinated bronze | oil:Bronze",
+  "copper": "copper wire coil close up | copper sheet surface | oil:Copper",
+  "iron": "wrought iron surface close up | forged iron bar | oil:Rust",
+  "granite": "granite block surface close up | oil:Granite | oil:Boulder",
+  "fired_clay": "terracotta pot surface close up | unglazed earthenware | oil:Earthenware",
+  "hide": "rawhide drum head close up | rawhide leather | oil:Leather",
+  "leather": "leather surface close up | oil:Leather",
+  "bone": "carved bone close up | animal bone | oil:Bone",
   "obsidian": "obsidian surface close up | polished obsidian",
-  "glass": "glass lens close up | oi:Wine glass | oi:Bottle",
+  "glass": "glass surface close up | oil:Glass",
   "rock_salt": "rock salt block close up | halite crystal block",
-  "charcoal": "charcoal lumps close up",
-  "cord": "twisted plant fibre rope close up",
-  "bast_fibre": "plant fibre cordage close up",
-  "reed": "dry reed stems close up",
+  "charcoal": "charcoal lumps close up | oil:Charcoal",
+  "cord": "twisted plant fibre rope close up | oil:Rope | oil:Twine",
+  "bast_fibre": "plant fibre cordage close up | oil:Twine | oil:Rope",
+  "reed": "dry reed stems close up | oil:Phragmites",
   "beeswax": "raw beeswax block | oi:Candle",
-  "resin": "pine resin close up",
+  "resin": "pine resin close up | oil:Amber",
   "ochre": "red ochre pigment close up",
-  "shell": "sea shell surface close up"
- }
+  "shell": "sea shell surface close up",
+  "grass": "grass surface close up | oil:Grass",
+  "tin": "tin solder joint close up | tin metal surface"
+ },
+ "photo_query_about": "Material close-ups only (owner 11 Dec: inventions are never compared with known objects). Pods can't reach Commons, so each stuff has 'oil:<Open Images image label>' alternatives naming the MATERIAL (whole photos with a human-verified label: Bone, Leather, Hardwood, Rust...), not object classes ('oi:Flute' and 'oi:Drum' brought clarinets and drum kits, pod minds8b 12 Dec). A stuff with no label of its own keeps text queries only (NO_REFS on a pod is honest)."
 }

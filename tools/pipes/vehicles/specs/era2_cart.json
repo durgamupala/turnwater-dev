@@ -13,8 +13,8 @@
   "four wheels"
  ],
  "photo": {
-  "query": "bullock cart",
-  "control_query": "wooden cart wheel",
+  "query": "bullock cart | oi:Cart",
+  "control_query": "wooden cart wheel | oi:Wheel",
   "control_scan": "wooden_ladder"
  },
  "fit": {

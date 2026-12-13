@@ -187,7 +187,20 @@ def shell(spec):
   bmesh.ops.delete(bm, geom=[v for v in bm.verts if sc_[v] < 0.5], context='VERTS')
   # fill pin holes left inside the region (small boundary loops), keep the real openings (neck, cuffs, hem)
   bm.edges.ensure_lookup_table()
-  bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=spec.get('fill_sides', 24))
+  # by PERIMETER, not side count (13 Dec): a wrist opening of the coarse envelope has < 24 sides, so every long
+  # sleeve was capped shut at the wrist (pullover cuffs found no edge to gather; hands came out through a lid)
+  be = [e for e in bm.edges if e.is_boundary]; seen_e = set(); small = []
+  for e0 in be:
+    if e0 in seen_e: continue
+    loop = []; st = [e0]
+    while st:
+      e = st.pop()
+      if e in seen_e: continue
+      seen_e.add(e); loop.append(e)
+      for v in e.verts:
+        st.extend(x for x in v.link_edges if x.is_boundary and x not in seen_e)
+    if sum(e.calc_length() for e in loop) < spec.get('fill_perim', 0.08): small.extend(loop)
+  if small: bmesh.ops.holes_fill(bm, edges=small, sides=0)
   bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
   # keep the biggest connected piece(s) (stray islands from ownership noise)
   bm.verts.ensure_lookup_table(); seen = set(); comps = []
@@ -226,6 +239,29 @@ def bridge(g, iters):
     for v, x in zip(bm.verts, new): v.co = x
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
+def smooth_out(g, n, ease):
+  """CLOTH BRIDGES SMALL BUMPS (12 Dec field shot: the tee showed the body's nipples and every small skin dip,
+  an offset surface reads as a sculpt). n Laplacian passes over the torso cloth (sleeves, hems kept); a point may sink
+  at most ease - 3 mm along its normal, so it stays >= ~3 mm off the skin it was pushed out from."""
+  if n <= 0: return
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table()
+  P0 = np.array([v.co[:] for v in bm.verts]); N = np.array([v.normal[:] for v in bm.verts])
+  armw = np.zeros(len(P0)); dl = bm.verts.layers.deform.active
+  if dl:
+    ai = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
+    for v in bm.verts: armw[v.index] = sum(w for k, w in v[dl].items() if k in ai)
+  w = np.clip(1 - armw / 0.3, 0, 1) * np.array([0.0 if v.is_boundary else 1.0 for v in bm.verts])
+  adj = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]
+  P = P0.copy(); lim = np.maximum(0.0, np.broadcast_to(np.asarray(ease, float), (len(P0),)) - 0.003) if np.size(ease) in (1, len(P0)) else max(0.0, float(np.min(ease)) - 0.003)
+  for _ in range(n):
+    M_ = np.array([P[a].mean(0) if a else P[i] for i, a in enumerate(adj)])
+    P = P + 0.5 * w[:, None] * (M_ - P)
+    d = ((P - P0) * N).sum(1); sink = np.minimum(0, d + lim)   # sank deeper than lim: lift back along the normal
+    P = P - N * sink[:, None]
+  for v in bm.verts: v.co = Vector(P[v.index])
+  bm.to_mesh(g.data); bm.free(); g.data.update()
+  print('SMOOTH_OUT', g.name, n, 'moved mm p50/p99', np.round(np.percentile(np.linalg.norm(P - P0, axis=1) * 1000, [50, 99]), 1).tolist(), flush=True)
+
 def drape(g, slope, col=0.012):
   """cloth hangs from what is above it: going DOWN the front, the cloth may come back toward the body by at most
   slope per metre, so a tunic falls from the bust and the belly instead of tracing them (Ama's coat read as body
@@ -238,16 +274,24 @@ def drape(g, slope, col=0.012):
     ai = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
     for v in bm.verts: armw[v.index] = sum(w for k, w in v[dl].items() if k in ai)
   wfr = np.clip((-N[:, 1] - 0.25) / 0.35, 0, 1) * np.clip(1 - armw / 0.3, 0, 1)   # fades in from the sides, not on sleeves
+  # the UNDERSIDE of the bust (cloth facing down, on the front half) hangs too: left out, it traced the bust's
+  # underside and made a shelf with a hard shadow line under it (tee/sweatshirt close-ups, 12 Dec)
+  wdn = np.clip((-N[:, 2] - 0.15) / 0.3, 0, 1) * (P[:, 1] < np.median(P[:, 1])) * np.clip(1 - armw / 0.3, 0, 1)
+  wfr = np.maximum(wfr, wdn)
   fr = np.nonzero(wfr > 0)[0]; P0 = P.copy()
   cols = {}
   for i in fr: cols.setdefault(int(math.floor(P[i, 0] / col)), []).append(i)
   moved = 0
+  # below the waist the cloth may come back faster (item key drape_low): a tee hanging straight from the chest all
+  # the way down stood off the belly and folded into the lap when sitting (Walker, 12 Dec)
+  lo_ = R.get('drape_low', slope); zw = bh('spine_01').z
+  S = lambda z: slope * z if z >= zw else slope * zw + lo_ * (z - zw)
   for idx in cols.values():
     idx = sorted(idx, key=lambda i: -P[i, 2]); m = 1e9
     for i in idx:
-      env = m - slope * P[i, 2]
+      env = m - S(P[i, 2])
       if P[i, 1] > env: P[i, 1] = env; moved += 1
-      m = min(m, P[i, 1] + slope * P[i, 2])
+      m = min(m, P[i, 1] + S(P[i, 2]))
   P[:, 1] = P0[:, 1] + (P[:, 1] - P0[:, 1]) * wfr
   ci = R.get('cinch')   # belted: the cloth is pulled back in to the body at the belt line, then hangs again below it
   if ci:
@@ -298,13 +342,24 @@ def reweight_bridged(g, pose, min_shift=0.003):
   sel([g]); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
   print('REWEIGHT', g.name, n, 'bridged points', flush=True)
 
+def hull2d(Q):
+  """indices of the 2D convex hull of Q (n x 2), counter-clockwise (monotone chain). Own code: the pods' Blender
+  Python has no scipy (wph1 on p56, 13 Dec: every convex() garment died there)."""
+  o = np.lexsort((Q[:, 1], Q[:, 0])); cr = lambda a, b, c: (Q[b, 0] - Q[a, 0]) * (Q[c, 1] - Q[a, 1]) - (Q[b, 1] - Q[a, 1]) * (Q[c, 0] - Q[a, 0])
+  lo, up = [], []
+  for i in o:
+    while len(lo) >= 2 and cr(lo[-2], lo[-1], i) <= 0: lo.pop()
+    lo.append(i)
+  for i in o[::-1]:
+    while len(up) >= 2 and cr(up[-2], up[-1], i) <= 0: up.pop()
+    up.append(i)
+  return np.array(lo[:-1] + up[:-1], int)
 def convex(g, amt, dz=0.02, M_CV=None):
   """PATTERN SILHOUETTE (12 Dec): a cut garment is flat panels sewn into tubes; across any horizontal slice of a leg
   or the torso it is convex (it spans the gap between the breasts, the hollow above the knee, the small of the back)
   where the skin is not. Each 2 cm slice of each tube (torso above the crotch, each leg below it; sleeves left as
   they are) is pushed OUT toward its 2D convex hull by amt (0..1). Outward only: never closer to the skin."""
   if not amt: return
-  from scipy.spatial import ConvexHull
   W = g.matrix_world; Wi = W.inverted(); P = np.array([W @ v.co for v in g.data.vertices])
   ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
   zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
@@ -324,9 +379,9 @@ def convex(g, amt, dz=0.02, M_CV=None):
       idx = m[(zb >= b - 0) & (zb <= b + 0)]; ring = m[np.abs(zb - b) <= 1]
       if len(ring) < 8: continue
       Q = P[ring, :2]
-      try: hull = ConvexHull(Q)
-      except Exception: continue
-      c = Q.mean(0); H_ = Q[hull.vertices]; E_ = np.roll(H_, -1, 0)
+      hv = hull2d(Q)
+      if len(hv) < 3: continue
+      c = Q.mean(0); H_ = Q[hv]; E_ = np.roll(H_, -1, 0)
       for i in idx:
         d = P[i, :2] - c; r = np.linalg.norm(d)
         if r < 1e-4: continue
@@ -336,7 +391,7 @@ def convex(g, amt, dz=0.02, M_CV=None):
           if abs(np.linalg.det(M_)) < 1e-9: continue
           t, s_ = np.linalg.solve(M_, a_ - c)
           if t > 0 and -1e-6 <= s_ <= 1 + 1e-6: best = max(best, t) if t < r * 3 else best; break
-        if part == 'core': a_k = amt * min(1.0, max(0.0, (P[i, 2] - ZP) / (0.08 * H / 1.75))) * min(1.0, max(0.0, (min(np.linalg.norm(P[i] - SH_[0]), np.linalg.norm(P[i] - SH_[1])) - 0.11 * H / 1.75) / (0.06 * H / 1.75)))   # and near the armpits: side cloth pushed out met the hanging arm (sleeve_pit, 12 Dec)   # fades out over the hips: a seat or hem spanning the hip crease stood off the lap and tore (sitting, 12 Dec)
+        if part == 'core': a_k = amt * min(1.0, max(0.0, (P[i, 2] - ZP) / (0.08 * H / 1.75))) * min(1.0, max(0.0, (min(np.linalg.norm(P[i] - SH_[0]), np.linalg.norm(P[i] - SH_[1])) - 0.14 * H / 1.75) / (0.08 * H / 1.75)))   # and near the armpits: side cloth pushed out met the hanging arm (sleeve_pit, 12 Dec)   # fades out over the hips: a seat or hem spanning the hip crease stood off the lap and tore (sitting, 12 Dec)
         else: a_k = amt
         if best > r and a_k > 0: out[i, :2] = c + u * (r + (best - r) * a_k); moved += 1
       # straight leg (jeans, chinos): from the knee down a cut leg is a near-cylinder that falls from the knee, not a
@@ -358,6 +413,95 @@ def convex(g, amt, dz=0.02, M_CV=None):
   for v, x in zip(g.data.vertices, out): v.co = Wi @ Vector(x)
   CONVEX_SHIFT[g.name] = np.linalg.norm(out - P, axis=1)
   g.data.update(); print('CONVEX', g.name, moved, 'points out, mm p95', round(float(np.percentile(np.linalg.norm(out - P, axis=1), 95) * 1000), 1), flush=True)
+
+def edge_smooth(g, n):
+  """CLEAN CUT EDGES (12 Dec): sewn cloth has a smooth neckline/cuff/hem line; the envelope cut + decimation left
+  a saw-toothed edge that read as torn paper on the tee (elder sheet). Boundary points relax along their own loop
+  (n passes, half toward the mean of their two loop neighbours), then the first inner ring follows half the move.
+  Cut hide edges (hem_amp > 0) keep their wander: not called for them."""
+  if n <= 0: return
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.verts.ensure_lookup_table()
+  B = [v for v in bm.verts if v.is_boundary]
+  nb = {v.index: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in B}
+  orig = {v.index: v.co.copy() for v in B}
+  for _ in range(n):
+    new = {}
+    for v in B:
+      o = nb[v.index]
+      if len(o) == 2: new[v.index] = v.co * 0.5 + (o[0].co + o[1].co) * 0.25
+    for v in B:
+      if v.index in new: v.co = new[v.index]
+  for v in B:
+    d = v.co - orig[v.index]
+    for e in v.link_edges:
+      w = e.other_vert(v)
+      if not w.is_boundary: w.co += d * 0.5
+  bm.to_mesh(g.data); bm.free(); g.data.update()
+
+def cuff_gather(g, C, ease0):
+  """RIBBED CUFFS / WAISTBAND GATHER (13 Dec field shot: the pullover's sleeves ended as wide open tubes and read
+  puffy; a knit sleeve is gathered into a rib at the wrist). Cloth within h of a sleeve-end edge (edge points weighted
+  to C['bones'] prefixes) comes in toward the skin by up to ease0 - C['ease'], smoothly over the length."""
+  if not C: return
+  import heapq
+  h = C.get('h', 0.05); keep = C.get('ease', 0.004); pull = max(0.0, ease0 - keep)
+  pre = tuple(C.get('bones', ['lowerarm', 'hand']))
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table()
+  dl = bm.verts.layers.deform.active; gi = {vg.index for vg in g.vertex_groups if vg.name.startswith(pre)}
+  seeds = [v for v in bm.verts if v.is_boundary and dl and sum(w for k, w in v[dl].items() if k in gi) > 0.5]
+  if os.environ.get('CUFF_DEBUG'):
+    B_ = [v for v in bm.verts if v.is_boundary]; W_ = g.matrix_world
+    xs = sorted([(round(abs((W_ @ v.co).x), 2), round((W_ @ v.co).z, 2)) for v in B_])[-5:]
+    print('CUFF_DBG', len(B_), 'widest boundary pts', xs, 'lowerarm-weighted verts', sum(1 for v in bm.verts if dl and sum(w for k, w in v[dl].items() if k in gi) > 0.5), flush=True)
+  D = {v.index: 0.0 for v in seeds}; pq = [(0.0, v.index) for v in seeds]; heapq.heapify(pq)
+  while pq:
+    d, i = heapq.heappop(pq)
+    if d > D.get(i, 9) or d > h: continue
+    v = bm.verts[i]
+    for e in v.link_edges:
+      o = e.other_vert(v); nd = d + e.calc_length()
+      if nd < D.get(o.index, 9): D[o.index] = nd; heapq.heappush(pq, (nd, o.index))
+  n = 0
+  for i, d in D.items():
+    if d > h: continue
+    v = bm.verts[i]; v.co -= v.normal * pull * (1.0 - smooth01(d / h)); n += 1
+  bm.to_mesh(g.data); bm.free(); g.data.update(); print('CUFF', g.name, n, 'points pull mm', round(pull * 1000, 1), flush=True)
+
+def hem_band(g, H_):
+  """SEWN HEMS (12 Dec, tops read CG: real hems, cuffs and necklines are folded back and top-stitched, a band
+  slightly proud of the cloth with a stitch crease above it). Near every open edge the mesh is refined, then the
+  band (width h) is raised by 'raise', a narrow crease (stitch line) sits at its top, and the very edge rolls in a
+  little (the fold). H_: {h, raise, crease, refine} (m)."""
+  if not H_: return
+  import heapq
+  h = H_.get('h', 0.018); rs = H_.get('raise', 0.0012); cr = H_.get('crease', 0.0008)
+  bm = bmesh.new(); bm.from_mesh(g.data)
+  def dist():
+    bm.verts.ensure_lookup_table(); D = {v.index: 0.0 for v in bm.verts if v.is_boundary}; pq = [(0.0, i) for i in D]; heapq.heapify(pq)
+    while pq:
+      d, i = heapq.heappop(pq)
+      if d > D.get(i, 9) or d > 3 * h: continue
+      v = bm.verts[i]
+      for e in v.link_edges:
+        o = e.other_vert(v); nd = d + e.calc_length()
+        if nd < D.get(o.index, 9): D[o.index] = nd; heapq.heappush(pq, (nd, o.index))
+    return D
+  for _ in range(int(os.environ.get('HEM_REFINE', H_.get('refine', 2)))):   # edges near the hem split until ~h/4 long
+    D = dist(); es = [e for e in bm.edges if D.get(e.verts[0].index, 9) < 1.6 * h and D.get(e.verts[1].index, 9) < 1.6 * h and e.calc_length() > h / 4]
+    if not es: break
+    bmesh.ops.subdivide_edges(bm, edges=es, cuts=1, use_grid_fill=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+  D = dist(); bm.normal_update(); bm.verts.ensure_lookup_table(); n = 0
+  for v in bm.verts:
+    d = D.get(v.index)
+    if d is None or d > 1.5 * h: continue
+    band = rs * (1.0 - smooth01((d - 0.75 * h) / (0.25 * h)))      # proud band, eases out at its top
+    roll = -rs * H_.get('roll', 0.0) * max(0.0, 1.0 - d / 0.003)    # edge roll-in: off by default (rolled hems poked into the lap when sitting, 12 Dec)
+    stitch = -cr * math.exp(-((d - 0.8 * h) / 0.0025) ** 2)        # stitch crease near the band's top
+    v.co += v.normal * (band + roll + stitch); n += 1
+  bm.to_mesh(g.data); bm.free(); g.data.update(); print('HEM_BAND', g.name, n, 'points', len(g.data.vertices), 'verts', flush=True)
+def smooth01(x):
+  x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
 
 def settle(g, S, pose):
   """CLOTH SETTLE (12 Dec, clothing still read CG: an offset of the skin with noise folds is a wetsuit). The eased
@@ -408,6 +552,7 @@ def settle(g, S, pose):
   print('SETTLE', g.name, len(P1), 'verts', NF, 'frames', round(time.time() - t0, 1), 's moved mm p50/p95/max', np.round(np.percentile(d * 1000, [50, 95, 100]), 1).tolist(), flush=True)
 
 def folds(g, spec, M=None):
+  if os.environ.get('FOLDS', '1') != '1': return
   """soft folds of real worn cloth: bunching rings around each limb (strongest near the listed joints: knees, ankles,
   elbows, waist) plus a few long drape lines, as surface displacement along the normal. Cloth that is an exact offset
   of the skin reads as paint or a wetsuit (leggings, 11 Dec)."""
@@ -431,7 +576,7 @@ def folds(g, spec, M=None):
     r = r * r
     lumpy = mnoise.noise(q * (1.0 / (wave * 4)))
     near = max([math.exp(-((v.co - j).length / 0.10) ** 2) for j in J] or [0.0])
-    v.co += v.normal * amp * (r * (0.25 + 1.1 * near) + 0.35 * lumpy)
+    v.co += v.normal * amp * (r * (0.25 + 1.1 * near) + spec.get('lumpy', 0.35) * lumpy)
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
 def pucker(g, Pk):
@@ -488,13 +633,34 @@ def fetch(i):
     f = json.loads(u.urlopen(u.Request('https://api.polyhaven.com/files/' + i, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())
     open(p, 'wb').write(u.urlopen(u.Request(f[k]['2k']['jpg']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
   return out
+def img_read(path):
+  """uint8 H x W x 3 (sRGB, top row first). PIL when there, else Blender's own loader: the pod's Blender 4.5 Python
+  has no PIL and every make.py died on it (wearshoes2 on p49, 12 Dec)."""
+  try:
+    from PIL import Image
+    return np.asarray(Image.open(path).convert('RGB'))
+  except ImportError: pass
+  im = bpy.data.images.load(path, check_existing=False); im.colorspace_settings.name = 'Non-Color'
+  w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im)
+  return (np.clip(px.reshape(h, w, 4)[::-1, :, :3], 0, 1) * 255 + 0.5).astype(np.uint8)
+def img_write(path, a, quality=90):
+  """a: uint8 H x W x 3|4, top row first. Format from the extension (png / jpg)."""
+  try:
+    from PIL import Image
+    Image.fromarray(a, 'RGBA' if a.shape[2] == 4 else 'RGB').save(path, **({'quality': quality} if path.endswith('.jpg') else {})); return
+  except ImportError: pass
+  h, w, c = a.shape; f = np.ones((h, w, 4), np.float32); f[..., :c] = a / 255.
+  im = bpy.data.images.new('tw_out', w, h, alpha=(c == 4)); im.colorspace_settings.name = 'Non-Color'
+  im.pixels.foreach_set(f[::-1].ravel()); im.filepath_raw = path
+  im.file_format = 'JPEG' if path.endswith('.jpg') else 'PNG'
+  if path.endswith('.jpg'): bpy.context.scene.render.image_settings.quality = quality
+  im.save(); bpy.data.images.remove(im)
 def graded(i, m):
   """scan albedo -> its own pattern around the target mean linear colour (contrast keeps the scan's grain)"""
-  from PIL import Image
   src = fetch(i); key = '%s_%s' % (i, '_'.join('%.3f' % c for c in m.get('albedo', [0, 0, 0])) + '_%.2f' % m.get('contrast', 1))
   p = '%s/%s_g.png' % (TEX, key)
   if not os.path.exists(p):
-    a = srgb2lin(np.asarray(Image.open(src['d']).convert('RGB'), np.float32) / 255.)
+    a = srgb2lin(img_read(src['d']).astype(np.float32) / 255.)
     if 'albedo' in m:
       lum = a @ np.array([0.2126, 0.7152, 0.0722]); rel = lum / max(1e-4, lum.mean())
       rel = 1 + (rel - 1) * m.get('contrast', 1.0)
@@ -502,7 +668,7 @@ def graded(i, m):
       # keep a share of the scan's own colour variation (hide is never one flat tint)
       cv = a / np.maximum(1e-4, lum[..., None]); cv = cv / np.maximum(1e-4, cv.reshape(-1, 3).mean(0))
       a = rel[..., None] * t * (1 + (cv - 1) * m.get('colour_var', 0.3))
-    Image.fromarray((np.clip(lin2srgb(np.clip(a, 0, 1)), 0, 1) * 255).astype(np.uint8)).save(p)
+    img_write(p, (np.clip(lin2srgb(np.clip(a, 0, 1)), 0, 1) * 255).astype(np.uint8))
   return p, src
 def material(name):
   m = MATS[name]; mat = bpy.data.materials.new('wear_' + name); mat.use_nodes = True; nt = mat.node_tree
@@ -637,7 +803,7 @@ acts = {a.name: a for a in bpy.data.actions}
 # tw.pelvis_scale on the armature; the pelvis translation track is scaled by it (people thread, 12 Dec)
 try: PELVIS_S = float(json.loads(arm.get('tw', '{}')).get('pelvis_scale', 1.0))
 except Exception: PELVIS_S = 1.0
-if abs(PELVIS_S - 1.0) > 1e-4:
+if abs(PELVIS_S - 1.0) > 1e-4 and os.environ.get('PELVIS_PRESCALED', '0') != '1':
   for a_ in acts.values():
     for fc in a_.fcurves:
       if fc.data_path == 'pose.bones["pelvis"].location':
@@ -1055,7 +1221,7 @@ def fit_loop(parts, soft, base_ease):
   return per, it
 
 OUTN = {}; TARGET = {}; LEGC = {}; COVER = {}; MISS = []; HIDE = {}
-BUILD_POSE = R.get('build_pose', os.environ.get('BUILD_POSE', 'Idle_Loop@0.5'))
+BUILD_POSE = os.environ.get('BUILD_POSE_ALL') or R.get('build_pose', os.environ.get('BUILD_POSE', 'Idle_Loop@0.5'))
 PIT_POSE = os.environ.get('PIT_POSE', 'Idle_Loop@0.5,Walk_Loop@0.25,Walk_Loop@0.75,Jump_Start@0.05')   # arms-down poses the underarm ease is fitted to
 COVER_SPECS = []
 CALM_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sitting_Idle_Loop', 'Idle_FoldArms_Loop', 'Walk_Carry_Loop'}
@@ -1076,7 +1242,6 @@ GATE_POKE = float(os.environ.get('GATE_POKE', '0.005'))   # <= 0.5% of points ev
 # on a dome read as a helmet, not a fur cap (outfit sheet, 11 Dec). Strand map + colours are made here (no scan of
 # fur exists on Poly Haven); colour per strand around the material's target albedo, tips lighter.
 def fur_texture(name, F, alb):
-  from PIL import Image
   p = '%s/fur_%s_%d.png' % (TEX, name, F.get('seed', 7))
   if os.path.exists(p): return p
   rng = np.random.default_rng(F.get('seed', 7)); N = 1024; A = np.zeros((N, N), np.float32); C = np.zeros((N, N, 3), np.float32)
@@ -1090,7 +1255,7 @@ def fur_texture(name, F, alb):
     m = a > A[ys, xs]; A[ys[m], xs[m]] = a[m]; C[ys[m], xs[m]] = tint
   C[A <= 0] = base * 0.5     # skin between strands (only the first shell shows it)
   rgb = np.clip(lin2srgb(np.clip(C, 0, 1)), 0, 1)
-  Image.fromarray(np.dstack([(rgb * 255).astype(np.uint8), (np.clip(A, 0, 1) * 255).astype(np.uint8)]), 'RGBA').save(p)
+  img_write(p, np.dstack([(rgb * 255).astype(np.uint8), (np.clip(A, 0, 1) * 255).astype(np.uint8)]))
   return p
 def fur_mat(name, tex_p, cutoff, k):
   mat = bpy.data.materials.new('fur_%s_%d' % (name, k)); mat.use_nodes = True; nt = mat.node_tree; b = nt.nodes['Principled BSDF']
@@ -1240,7 +1405,7 @@ def pit_gap_ease(g, ease, thick):
       for i in who:
         loc, n_, fi, d = bt.find_nearest(Vector(X[i]), 0.2)
         if fi is not None: gap[i] = min(gap[i], d)
-  cap = np.maximum(float(os.environ.get('PIT_MIN', '0.002')), float(R.get('pit_frac', 0.5)) * gap - thick)
+  cap = np.maximum(float(os.environ.get('PIT_MIN', '0.002')), float(os.environ.get('PIT_FRAC', R.get('pit_frac', 0.5))) * gap - thick)
   e = np.minimum(e, cap); capped = int((cap < ease).sum())
   # soften the edge of the capped patch: a point takes at most its neighbours' mean + 30% of the step
   adj = [[] for _ in g.data.vertices]
@@ -1276,8 +1441,9 @@ def build_shell(R):
   if M: lbs(g, M)
   bridge(g, R.get('bridge', 12))
   push(g, ease)
-  drape(g, R.get('drape', 0))
   convex(g, R.get('convex', 0) if os.environ.get('CONVEX', '1') == '1' else 0, M_CV=M)
+  drape(g, float(os.environ.get('DRAPE', R.get('drape', 0))))   # after the silhouette: cloth falls straight from the bust (drape before it left a shelf + shadow under the bust, 12 Dec)
+  smooth_out(g, int(os.environ.get('SMOOTH_OUT', R.get('smooth_out', 0))), ease)   # after the drape: relaxes the kink where the hang starts (under the bust, 12 Dec)
   if os.environ.get('REWEIGHT', '1') == '1' and R.get('reweight', R.get('type', '').startswith('garment_upper')): reweight_bridged(g, BP_)   # tops only: on trousers it made the seat tear when sitting (2.5)
   folds(g, R.get('folds') if not (R.get('settle') and os.environ.get('SETTLE', '1') == '1') else None, M)   # settled cloth: folds after the settle
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
@@ -1287,6 +1453,9 @@ def build_shell(R):
   nt_ = sum(len(f.vertices) - 2 for f in g.data.polygons)
   if nt_ > tris:
     dm = g.modifiers.new('dm', 'DECIMATE'); dm.ratio = tris / nt_; sel([g]); bpy.ops.object.modifier_apply(modifier='dm')
+  if R.get('hem_amp', 0.0) <= 0: edge_smooth(g, int(R.get('edge_smooth', os.environ.get('EDGE_SMOOTH', '12'))))
+  for C_ in R.get('cuffs', []): cuff_gather(g, C_, R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
+  if os.environ.get('HEM', '1') == '1': hem_band(g, R.get('hem_band'))
   if R.get('settle') and os.environ.get('SETTLE', '1') == '1':
     settle(g, R['settle'], BP_)
     if R.get('folds'): folds(g, dict(R['folds'], amp=R['folds'].get('amp', 0.006) * R['settle'].get('fold_gain', 1.0)), M)
@@ -1446,6 +1615,7 @@ def plain_mat(name, col, rough=0.6, spec=0.2):
   b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough
   try: b.inputs['Specular IOR Level'].default_value = spec
   except KeyError: pass
+  if 'metal' in name: b.inputs['Metallic'].default_value = 1.0
   # surface grain so it isn't a CG-flat colour: noise bump (shading only in Blender; glTF keeps colour + roughness)
   nt = m.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 180; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.15
   nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
@@ -1706,10 +1876,7 @@ def sheet():
     p = '%s/pose_%s_%d.png' % (OUT, nm, yaw); sc.render.filepath = p; bpy.ops.render.render(write_still=True); shots.append(p)
   rest_pose()
   try:
-    from PIL import Image
-    ims = [Image.open(s).convert('RGB') for s in shots]; W_, H_ = ims[0].size; s = Image.new('RGB', (W_ * len(ims), H_))
-    for i, im in enumerate(ims): s.paste(im, (i * W_, 0))
-    s.save('%s/%s_sheet.jpg' % (OUT, IID), quality=88)
+    img_write('%s/%s_sheet.jpg' % (OUT, IID), np.concatenate([img_read(s_) for s_ in shots], 1), 88)
   except Exception as e: print('sheet', e)
 def hide_in_render(on):
   if HIDE.get('mask') is None: return

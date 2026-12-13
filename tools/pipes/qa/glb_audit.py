@@ -242,7 +242,7 @@ def audit(path):
       a = bc[..., 3] > 0.5
       if mi in masks:
         mk = np.asarray(Image.fromarray(masks[mi].astype(np.uint8) * 255).resize(a.shape[::-1])) > 0
-        if mk.mean() > 0.02: a = a & mk
+        if mk.mean() > 0.02 or mk.sum() >= 16: a = a & mk   # a small part with its own copy of the atlas (a weathered mover: plaza gate, <1 % of the image) is judged on its own texels, not the copy's empty space (highward 13 Dec)
       if a.mean() > 0.05:
         l = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = l[a]
         w, d = float((l > 0.3).mean()), float((l < 0.01).mean())

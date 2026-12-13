@@ -15,8 +15,8 @@
   "a warship"
  ],
  "photo": {
-  "query": "steam coaster",
-  "control_query": "old steamship",
+  "query": "steam coaster | oil:Steamship | oi:Boat",
+  "control_query": "old steamship | oi:Boat",
   "control_scan": "wooden_ladder",
   "backplate": "bell_park_pier",
   "side_on": 30,

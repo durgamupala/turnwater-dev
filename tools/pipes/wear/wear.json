@@ -46,11 +46,7 @@
   },
   "cotton_jersey": {
    "scan": "cotton_jersey",
-   "albedo": [
-    0.08,
-    0.11,
-    0.16
-   ],
+   "albedo": [0.032, 0.036, 0.052],
    "contrast": 1.0,
    "colour_var": 0.2,
    "tex_m": 0.3,
@@ -61,6 +57,8 @@
   },
   "denim": {
    "scan": "denim_fabric_03",
+   "albedo": [0.046, 0.058, 0.092],
+   "colour_var": 0.35,
    "contrast": 1.0,
    "tex_m": 0.3,
    "rough_min": 0.75,
@@ -276,7 +274,19 @@
    "rough_min": 0.75,
    "spec": 0.1,
    "sheen": 0.2,
-   "mottle": 0.08
+   "mottle": 0.08,
+   "fur": {
+    "len_mm": 1.4,
+    "shells": 3,
+    "albedo": [
+     0.14,
+     0.13,
+     0.12
+    ],
+    "strands": 3500,
+    "tex_m": 0.03,
+    "seed": 11
+   }
   }
  },
  "items": [
@@ -372,7 +382,7 @@
      }
     ]
    },
-   "photo_query": "buckskin cape | deerskin poncho reenactment",
+   "photo_query": "buckskin cape | deerskin poncho reenactment | oi:Coat",
    "focus_z": 0.72,
    "cam_dist": 1.6,
    "folds": {
@@ -405,7 +415,7 @@
    "build_pose": "Idle_Loop@0.5*0.65",
    "material": "smoked_buckskin",
    "ease": 0.009,
-   "thickness": 0.003,
+   "thickness": 0.002,
    "hem_amp": 0.02,
    "hem_freq": 5.0,
    "weight_smooth": 2,
@@ -489,7 +499,7 @@
      }
     ]
    },
-   "photo_query": "buckskin shirt reenactment | prehistoric leather tunic",
+   "photo_query": "buckskin shirt reenactment | prehistoric leather tunic | oi:Shirt",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "folds": {
@@ -571,7 +581,7 @@
      }
     ]
    },
-   "photo_query": "leather leggings reenactment | buckskin leggings",
+   "photo_query": "leather leggings reenactment | buckskin leggings | oi:Trousers",
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "folds": {
@@ -652,18 +662,14 @@
     ],
     "last": "designed"
    },
-   "photo_query": "prehistoric leather shoes reconstruction | moccasins",
+   "photo_query": "prehistoric leather shoes reconstruction | moccasins | oi:Footwear",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
     "mm": 5,
     "overhang": 0.0015,
     "bevel": 0.002,
-    "col": [
-     0.1,
-     0.068,
-     0.045
-    ],
+    "col": [0.2, 0.14, 0.09],
     "rough": 0.85,
     "name": "rawhide"
    },
@@ -672,11 +678,7 @@
     "r": 0.0022,
     "turns": 2,
     "end": 0.07,
-    "col": [
-     0.13,
-     0.085,
-     0.05
-    ]
+    "col": [0.24, 0.16, 0.1]
    },
    "pucker": {
     "w": 0.62,
@@ -784,7 +786,7 @@
      }
     ]
    },
-   "photo_query": "fur hat bearskin cap",
+   "photo_query": "fur hat bearskin cap | oi:Hat",
    "focus_z": 0.92,
    "cam_dist": 0.9,
    "cover_margin": 0.03,
@@ -911,7 +913,7 @@
     }
    ],
    "belt_out": 0.04,
-   "photo_query": "leather drawstring pouch | medieval leather belt pouch",
+   "photo_query": "leather drawstring pouch | medieval leather belt pouch | oi:Belt",
    "focus_z": 0.55,
    "cam_dist": 1.0
   },
@@ -943,7 +945,7 @@
      "out": 0.03
     }
    ],
-   "photo_query": "bone bead necklace | prehistoric necklace bone beads",
+   "photo_query": "bone bead necklace | prehistoric necklace bone beads | oi:Necklace",
    "focus_z": 0.78,
    "cam_dist": 0.8
   },
@@ -971,6 +973,7 @@
    ],
    "folds": {
     "amp": 0.0065,
+    "lumpy": 0.12,
     "wave": 0.06,
     "joints": [
      "spine_01",
@@ -1050,12 +1053,19 @@
      }
     ]
    },
-   "photo_query": "plain t-shirt worn | navy t-shirt man",
+   "photo_query": "plain t-shirt worn | navy t-shirt man | oi:Shirt",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "bridge": 30,
-   "drape": 0.7,
-   "convex": 0.9
+   "drape": 0.3,
+  "drape_low": 1.0,
+  "smooth_out": 8,
+   "convex": 0.9,
+   "hem_band": {
+    "h": 0.02,
+    "raise": 0.0012,
+    "crease": 0.0008
+   }
   },
   {
    "id": "denim_jeans",
@@ -1171,13 +1181,18 @@
      }
     ]
    },
-   "photo_query": "blue jeans worn | denim jeans legs",
+   "photo_query": "blue jeans worn | denim jeans legs | oi:Jeans",
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "cover_margin": 0.04,
    "convex": 0.9,
    "straight_leg": 0.92,
-   "convex_legs": false
+   "convex_legs": false,
+   "hem_band": {
+    "h": 0.015,
+    "raise": 0.0012,
+    "crease": 0.0008
+   }
   },
   {
    "id": "trainers",
@@ -1250,7 +1265,7 @@
     ],
     "last": "designed"
    },
-   "photo_query": "white leather sneakers worn | white trainers on feet",
+   "photo_query": "white leather sneakers worn | white trainers on feet | oi:Footwear",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "build_pose": "rest",
@@ -1565,7 +1580,7 @@
      }
     }
    ],
-   "photo_query": "backpack worn hiking day pack | rucksack on back",
+   "photo_query": "backpack worn hiking day pack | rucksack on back | oi:Backpack",
    "focus_z": 0.7,
    "cam_dist": 1.6,
    "cover_margin": 0.02,
@@ -1617,7 +1632,7 @@
      }
     ]
    },
-   "photo_query": "knit beanie hat worn | wool beanie on head",
+   "photo_query": "knit beanie hat worn | wool beanie on head | oi:Hat",
    "focus_z": 0.92,
    "cam_dist": 0.9,
    "cover_margin": 0.02
@@ -1629,6 +1644,7 @@
    "era": 6,
    "slot": "feet",
    "layer": 1,
+   "edge_smooth": 0,
    "kind": "shell",
    "material": "sock_knit",
    "ease": 0.003,
@@ -1668,7 +1684,7 @@
      }
     ]
    },
-   "photo_query": "crew socks worn on feet | grey socks feet",
+   "photo_query": "crew socks worn on feet | grey socks feet | oi:Sock",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "cover_margin": 0.02
@@ -1759,11 +1775,17 @@
      }
     ]
    },
-   "photo_query": "khaki shorts worn | chino shorts legs",
+   "photo_query": "khaki shorts worn | chino shorts legs | oi:Shorts",
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "cover_margin": 0.04,
-   "tris": 14000
+   "tris": 14000,
+   "hem_band": {
+    "refine": 0,
+    "h": 0.02,
+    "raise": 0.0012,
+    "crease": 0.0008
+   }
   },
   {
    "id": "fleece_sweatshirt",
@@ -1872,12 +1894,19 @@
      }
     ]
    },
-   "photo_query": "grey sweatshirt worn | crew neck sweatshirt man",
+   "photo_query": "grey sweatshirt worn | crew neck sweatshirt man | oi:Shirt",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "bridge": 30,
-   "drape": 0.7,
-   "convex": 0.9
+   "drape": 0.35,
+  "drape_low": 1.0,
+  "smooth_out": 8,
+   "convex": 0.9,
+   "hem_band": {
+    "h": 0.02,
+    "raise": 0.0012,
+    "crease": 0.0008
+   }
   },
   {
    "id": "linen_tunic",
@@ -1973,7 +2002,7 @@
      }
     ]
    },
-   "photo_query": "linen tunic reenactment | medieval linen tunic worn",
+   "photo_query": "linen tunic reenactment | medieval linen tunic worn | oi:Shirt",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "folds": {
@@ -2043,7 +2072,7 @@
     ],
     "last": "designed"
    },
-   "photo_query": "medieval ankle boots reenactment | turnshoe boots",
+   "photo_query": "medieval ankle boots reenactment | turnshoe boots | oi:Boot",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
@@ -2051,11 +2080,7 @@
     "heel_mm": 3,
     "overhang": 0.0015,
     "bevel": 0.002,
-    "col": [
-     0.075,
-     0.048,
-     0.032
-    ],
+    "col": [0.19, 0.13, 0.085],
     "rough": 0.8,
     "name": "turned leather"
    },
@@ -2128,22 +2153,14 @@
     ],
     "collar_roll": {
      "r": 0.0025,
-     "col": [
-      0.1,
-      0.062,
-      0.04
-     ]
+     "col": [0.22, 0.14, 0.09]
     },
     "strap": {
      "h": 0.028,
      "width": 0.015,
      "thick": 0.0024,
      "buckle_deg": 70,
-     "col": [
-      0.085,
-      0.052,
-      0.034
-     ],
+     "col": [0.22, 0.14, 0.09],
      "buckle_col": [
       0.4,
       0.31,
@@ -2250,7 +2267,7 @@
      }
     ]
    },
-   "photo_query": "wool cloak reenactment | medieval wool cloak worn",
+   "photo_query": "wool cloak reenactment | medieval wool cloak worn | oi:Coat",
    "focus_z": 0.72,
    "cam_dist": 1.6,
    "folds": {
@@ -2387,13 +2404,18 @@
      }
     ]
    },
-   "photo_query": "brown corduroy trousers worn | corduroy work trousers",
+   "photo_query": "brown corduroy trousers worn | corduroy work trousers | oi:Trousers",
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "cover_margin": 0.04,
    "convex": 0.9,
    "straight_leg": 0.92,
-   "convex_legs": false
+   "convex_legs": false,
+   "hem_band": {
+    "h": 0.02,
+    "raise": 0.0012,
+    "crease": 0.0008
+   }
   },
   {
    "id": "wool_pullover",
@@ -2501,12 +2523,21 @@
      }
     ]
    },
-   "photo_query": "wool pullover worn | herringbone wool sweater man",
+   "photo_query": "wool pullover worn | herringbone wool sweater man | oi:Shirt",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "bridge": 30,
-   "drape": 0.7,
-   "convex": 0.9
+   "drape": 0.35,
+  "drape_low": 1.0,
+  "cuffs": [{"h": 0.06, "ease": 0.004, "bones": ["lowerarm", "hand"]}, {"h": 0.06, "ease": 0.014, "bones": ["pelvis", "thigh", "spine_01"]}],
+  "smooth_out": 8,
+   "convex": 0.9,
+   "hem_band": {
+    "refine": 0,
+    "h": 0.02,
+    "raise": 0.0012,
+    "crease": 0.0008
+   }
   }
  ]
 }

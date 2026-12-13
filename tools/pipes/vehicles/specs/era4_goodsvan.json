@@ -15,8 +15,8 @@
   "a modern wagon"
  ],
  "photo": {
-  "query": "wooden goods van railway",
-  "control_query": "railway wagon",
+  "query": "wooden goods van railway | oi:Train",
+  "control_query": "railway wagon | oi:Train",
   "control_scan": "wooden_ladder",
   "backplate": "abandoned_parking",
   "side_on": 25,
@@ -95,5 +95,5 @@
    }
   }
  },
- "weather": "wood grime=0.5 edge=0.2"
+ "weather": "wood grime=0.3 edge=0.15"
 }

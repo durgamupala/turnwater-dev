@@ -12,8 +12,8 @@
   "paint"
  ],
  "photo": {
-  "query": "wooden sled",
-  "control_query": "wooden ladder",
+  "query": "wooden sled | oil:Sled",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder"
  },
  "fit": {

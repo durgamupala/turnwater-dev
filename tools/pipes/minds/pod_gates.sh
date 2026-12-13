@@ -3,6 +3,7 @@
 # with known objects (owner 11 Dec): only their MATERIALS go against real photos (close-up crops of each surface vs
 # real close-ups of that stuff), plus object colour vs that stuff, tops, and not-pasted in a real photographed place.
 #   bash tools/pipes/minds/pod_gates.sh RUN_DIR          (RUN_DIR = run.sh OUT; items with a built <id>.glb)
+#   Shots an earlier job left are kept (RESHOOT=1 renders again): a timed-out job is re-queued as gates-only.
 # Writes <id>/shot.png (studio), field.png (+ .up.png), crop_*.png, and updates <id>/verdict.json with
 # photo (material crops), colour, top, paste, then use_gate (the item checklist).
 set -u
@@ -11,6 +12,8 @@ SRC=${SRC:-$(cd $H/../../.. && pwd)}
 for s in $H/*.py; do python3 -m py_compile $s || exit 1; done
 for d in $R/*/; do
   id=$(basename $d); g=$d/$id.glb; [ -f $g ] || continue
+  # shots already rendered by an earlier job on this pod (a job that hit JOB_TIMEOUT in the photo step): judge only
+  if [ -z "${RESHOOT:-}" ] && [ -f $d/shot.png ] && [ -f $d/field.png.up.png ] && ls $d/crop_*.png >/dev/null 2>&1; then echo "SHOTS $id kept"; continue; fi
   $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
   UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
   $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"

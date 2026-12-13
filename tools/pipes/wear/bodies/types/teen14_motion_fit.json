@@ -1,0 +1,346 @@
+{
+ "ClimbUp_1m_RM": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 25,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Consume": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 51,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Crouch_Fwd_Loop": {
+  "worst_depth_m": 0.0128,
+  "pair": "fore_r in shin_r",
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Crouch_Idle_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 143,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Dance_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 49,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Death01": {
+  "worst_depth_m": 0.0145,
+  "pair": "fore_r in thigh_r",
+  "bad_frames": 0,
+  "frames_tested": 117,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Farm_Harvest": {
+  "worst_depth_m": 0.0113,
+  "pair": "fore_r in thigh_r",
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Farm_PlantSeed": {
+  "worst_depth_m": 0.0122,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 105,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Fixing_Kneeling": {
+  "worst_depth_m": 0.0134,
+  "pair": "fore_l in thigh_l",
+  "bad_frames": 0,
+  "frames_tested": 251,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Hit_Chest": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 17,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Hit_Knockback": {
+  "worst_depth_m": 0.0042,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 33,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Idle_FoldArms_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Idle_Lantern_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Idle_Loop": {
+  "worst_depth_m": 0.0109,
+  "pair": "fore_r in thigh_r",
+  "bad_frames": 0,
+  "frames_tested": 121,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Idle_No_Loop": {
+  "worst_depth_m": 0.0102,
+  "pair": "fore_r in thigh_r",
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Idle_Talking_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 141,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Interact": {
+  "worst_depth_m": 0.0149,
+  "pair": "fore_l in thigh_l",
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Jog_Fwd_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 45,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Jump_Land": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 63,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Jump_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 121,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Jump_Start": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 65,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "LayToIdle": {
+  "worst_depth_m": 0.0046,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 57,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "NinjaJump_Idle_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 77,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "NinjaJump_Land": {
+  "worst_depth_m": 0.012,
+  "pair": "fore_l in thigh_l",
+  "bad_frames": 0,
+  "frames_tested": 49,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "NinjaJump_Start": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 37,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "OverhandThrow": {
+  "worst_depth_m": 0.0126,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 51,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "PickUp_Table": {
+  "worst_depth_m": 0.0148,
+  "pair": "fore_l in thigh_l",
+  "bad_frames": 0,
+  "frames_tested": 41,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Push_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 129,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Roll": {
+  "worst_depth_m": 0.0402,
+  "pair": "fore_r in thigh_r",
+  "bad_frames": 1,
+  "frames_tested": 73,
+  "fps_tested": 60.0,
+  "verdict": "FIX"
+ },
+ "Sitting_Idle_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 81,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Sitting_Talking_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 141,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Slide_Exit": {
+  "worst_depth_m": 0.0126,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 19,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Slide_Loop": {
+  "worst_depth_m": 0.0111,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 77,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Slide_Start": {
+  "worst_depth_m": 0.0074,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 33,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Spell_Simple_Enter": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 25,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Spell_Simple_Exit": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 21,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Spell_Simple_Idle_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 101,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Spell_Simple_Shoot": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 25,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Sprint_Loop": {
+  "worst_depth_m": 0.0093,
+  "pair": "body in ground",
+  "bad_frames": 0,
+  "frames_tested": 31,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "TreeChopping_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 37,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Walk_Carry_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 77,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Walk_Loop": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 65,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ },
+ "Yes": {
+  "worst_depth_m": 0.0,
+  "pair": null,
+  "bad_frames": 0,
+  "frames_tested": 97,
+  "fps_tested": 60.0,
+  "verdict": "PASS"
+ }
+}

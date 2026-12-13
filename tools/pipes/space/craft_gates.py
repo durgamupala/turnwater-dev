@@ -299,6 +299,13 @@ def run(spec_p, asm_p):
     for k, v in crossing(S, A, spec_p).items(): g(k, *v)
   if typ == 'spacecraft_transfer':
     for k, v in transfer(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
+  # built mass vs the design's (p52 space8: a solid descent block made the lander 13x its design): every part is
+  # massed as solid volume x density, so hollow or lattice things must carry a mean density
+  ms = S['fit'].get('mass_kg')
+  if ms and A.get('mass_kg'): r_ = A['mass_kg'] / ms; g('mass', 0.4 <= r_ <= 2.0, round(r_, 2), 'built mass 0.4-2x the design mass (%.0f kg)' % ms)
+  # every craft is photographed and placed as it rests after the build's settle: one that falls over is shot lying on its
+  # side (p56 space9: the relay stood on its thruster bell tip, turned 98 deg) and every other number was measured on it
+  if 'rest_turn_deg' in A and 'upright' not in res: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))
   return {'item': S['id'], 'type': typ, 'gates': res, 'verdict': 'PASS' if ok else 'FAIL'}
 

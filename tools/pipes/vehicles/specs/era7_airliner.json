@@ -1,0 +1,167 @@
+{
+ "id": "era7_airliner",
+ "era": "VII",
+ "name": "short-haul airliner",
+ "size": 38.0,
+ "tris": 200000,
+ "prompt": "a modern short-haul twin-engine airliner, original design, no logo, no registration letters, no airline livery: white painted aluminium fuselage with a thin dark cheatline, low swept wing with winglets, two underwing turbofans on pylons, conventional tail, oval cabin windows, tricycle gear with twin nose wheels, parked on a concrete apron",
+ "avoid": [
+  "logo",
+  "registration",
+  "airline livery",
+  "a business jet",
+  "a fighter jet",
+  "propellers",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "airliner parked | oi:Airplane",
+  "control_query": "parked aircraft | oi:Airplane",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 215,
+  "cam_elev": 12
+ },
+ "fit": {
+  "form": "airliner",
+  "item_type": "aircraft_airliner",
+  "bbox_m": [
+   38.5,
+   34.5,
+   12.0
+  ],
+  "span_m": 34.0,
+  "root_chord_m": 6.6,
+  "tip_chord_m": 1.6,
+  "wing_area_m2": 122.0,
+  "fuse_r": 1.98,
+  "paint": [
+   0.62,
+   0.62,
+   0.61
+  ],
+  "stripe": [
+   0.05,
+   0.08,
+   0.14
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.05,
+  "wood": "oak",
+  "density": 500,
+  "shell_kg_m2": 12.0,
+  "shell_min_m3": 2.0,
+  "mass_kg": 42000.0,
+  "payload_kg": 20000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "extra_kg": [
+   {
+    "what": "turbofan cores, fuel system, wing box spars and ribs, avionics, wiring, hydraulics, pressurisation, gear and actuators, insulation, galley and cabin trim (not modelled)",
+    "kg": 10000
+   }
+  ],
+  "features_required": [
+   "door_fwd",
+   "door_aft",
+   "cargo_door",
+   "fan_port",
+   "fan_starboard",
+   "nav_light_port",
+   "nav_light_starboard",
+   "landing_light_port",
+   "landing_light_starboard",
+   "beacon_top",
+   "tail_light",
+   "displays",
+   "thrust_levers",
+   "radio",
+   "galley",
+   "lavatory",
+   "seat_belt",
+   "overhead_bins",
+   "reading_light",
+   "cabin_speaker"
+  ],
+  "contents": [
+   {
+    "id": "water_bottle",
+    "kind": "drink",
+    "name": "bottle of water",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "blanket",
+    "kind": "textile",
+    "name": "cabin blanket",
+    "uses": [
+     "hold",
+     "wrap"
+    ]
+   },
+   {
+    "id": "first_aid_kit",
+    "kind": "tool",
+    "name": "first aid kit",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "snack_box",
+    "kind": "food",
+    "name": "box of snacks",
+    "uses": [
+     "open",
+     "eat"
+    ]
+   },
+   {
+    "id": "meal_tray",
+    "kind": "food",
+    "name": "meal tray",
+    "uses": [
+     "open",
+     "eat"
+    ]
+   }
+  ],
+  "seat_kinds": [
+   "pilot",
+   "copilot",
+   "passenger"
+  ],
+  "free_swing": [
+   "fan_port",
+   "fan_starboard"
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "aircraft",
+  "name": "airliner",
+  "materials": {
+   "aluminium": {
+    "cells": 4,
+    "density": 2700
+   },
+   "titanium": {
+    "cells": 1,
+    "density": 4500
+   },
+   "composite": {
+    "cells": 1,
+    "density": 1600
+   }
+  }
+ },
+ "weather": "paint grime=0.12 edge=0.04 var=0.03"
+}

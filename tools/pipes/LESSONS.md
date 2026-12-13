@@ -815,3 +815,83 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Wells under hatch coamings: inset 15 mm (flush walls = coplanar faces). Consoles/boxes standing on a floor start 5 mm inside the sole, never at the floor height.
 - motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
 - bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.
+
+## Fresh-metal copper reads white under the sky (minds, 12 Dec)
+- Problem: a large copper earth plate on the ground rendered pink-white in a close-up (sky reflection on f0 copper).
+- Cause: copper/bronze drawn with fresh-metal reflectance; real copper in air grows a cuprite skin within weeks.
+- Fix: minds build.py default finish 'tarnished' for copper/bronze/brass (f0 x (0.62, 0.48, 0.42), rough >= 0.5); finish 'bright' opts out.
+- Gate: closeup.py eye check; whole-object colour gate on the pod.
+## Multi-vehicle pod jobs hit JOB_TIMEOUT (12 Dec)
+- vehicles51b/52 (4-5 vehicles each) were killed at the 1 h JOB_TIMEOUT mid-run: queue ONE vehicle per job line.
+- Photo refs: Commons/Openverse refuse the pods; every vehicle spec's photo query and control_query now ends in Open Images alternatives (' | oi:Boat', ' | oil:Biplane ...').
+
+## Propeller plane (12 Dec)
+- Rotor strike rule v2: a rotor may touch its mount only within 0.22 x its radius of the shaft (ROTOR_HUB_FRAC); any blade face farther out touching anything, at rest or turning, is a strike (a loft's end cap is ONE polygon, so "faces touched at rest" exempted the whole cowl front).
+- Lay a blade along +y, then rotate it to its angle: offsetting by the angle AND rotating by it doubles the angle.
+- Wheeled vehicles with a wide footprint (wings) pass settle only by com margin >= 3% of the extent inside the wheel triangle: mains well behind the centre of mass.
+- Lift struts must start outside the door's swing (ahead of the front hinge), not on the door side.
+- Long flat stripes on a tapering body stand off the skin: lay short pieces that follow the taper.
+
+## Submersible (12 Dec)
+- Pressure-hull gate (fit, form submersible): rays from the sphere centre measure the steel wall (median; rays stopped by crew gear dropped: keep first hits >= 0.93 x the 90th percentile) vs rated depth: yield p r/2t and knocked-down buckling 0.37 E (t/r)^2, SF 1.5. Feature point on the wall + to_centre offset (a feature at an empty centre fails "nothing built").
+- Free-flooding fairing = open-bottom skin, so only the sphere, foam and pods count as envelope; dive check = reserve buoyancy 2-15 % (ballast to flood).
+- extra_kg 'at' fractions are of the FIT model's bbox (mover nodes excluded), not the craft dump's.
+- A '# comment' added in the middle of a one-line statement swallowed the rest of the line (strobe never built): put comments only at line ends.
+- Thruster blades must turn INSIDE the duct ring, motor pod behind them.
+## Solid blocks weigh like solid metal (space, 12 Dec, p52 space8)
+- Problem: moon lander built at 53 t vs 4 t design (descent stage = solid 17.8 m3 lathe); rover x8.9 (solid plank floor, 18 cm axles), relay satellite x2.7 (solid bus), station truss 41 t. Cause: assembly.py masses every part as solid volume x density. Fix: hollow shells get 'wall'; floors, trusses, buses, packs carry their MEAN density (honeycomb 250, lattice truss 140, bus 220, battery 1000); axles sized to real shafts with wheel bores to match. Gate: craft_gates 'mass' (built 0.4-2x design) on every craft.
+
+## Photo queries must name the material, not an object (minds, 13 Dec)
+- Problem: pod minds8b judged bone crops against black clarinets and hide crops against drum kits.
+- Cause: the 'oi:Flute' and 'oi:Drum' alternatives I added in PR 170 are Open Images object classes, so they return whole modern objects.
+- Fix: use 'oil:<label>' image labels that name the stuff itself (Bone 94 photos, Leather 812, Hardwood 584, Rust 98, Granite 47, Bronze 82, Copper 48, Rope 538, Glass 3368). Hide, Wax, Resin and Salt have no label: use the nearest real stuff (Leather, Amber) or text only.
+- Gate: none automatic. Look at an OWNER_ sheet once before trusting a new query.
+
+## Weathered copies are named after the part (minds, 13 Dec)
+- Problem: common/weathering.py names each copy '<material>_<part>_wx'.
+- Effect: a thread-covered wire part called 'wire_back' became 'bast_fibre_wire_back_wx', and glb_audit failed it as bare metal at metalness 0.
+- Fix: give a dielectric cover its own material name holding a NONMETAL_OK word ('<stuff>_insul').
+## Airliner: plug doors, curved stops, fan tip gap (vehicles, 12 Dec)
+- Plug doors: mover(plug=(dx,dy,dz)) pushes the door straight out for the first 25 % of the travel, then swings it (open_deg) about its hinge carried out with it; hinge line on the door's outer face, swing ~170 deg so it lies along the fuselage. motion_check, door_frames, craft movers.json and fit tw_hinge (plug_gltf) all read it.
+- Stops inside a CURVED skin: flat strips placed from the analytic circle cut through the door at top/bottom (solidify thickness is along the normal, so the y-offset grows with slope; the loft is a polygon). Place each stop by a ray from the cabin centre line onto the door's own inner face, then 12 mm in, as short straight rods that chord the curve.
+- Windows on a sloping skin must be tilted to the skin normal, or the lower half sinks in (half-moon windows).
+- Nose realism: a circular nose put the windscreen on the roof. The crown must break steeply at the windscreen (monotone-cubic crown drop), keel low, cabin floor ~1/3 up, pilot eye mid-windscreen; the tip needs a minimum section radius or the loft ends in a flat slit.
+- A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
+## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
+- Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.
+
+## Frame-filling material crops vs whole real photos (minds, 13 Dec)
+- Problem: every minds material crop scored contrast z -3.6 to -4.3 against real photos of its stuff (Open Images labels Bone, Leather, Glass). Whole-object shots of the same build scored about 0.
+- Cause: invent/crops.py fills the frame with surface, but real photos show the thing with its edges and surroundings.
+- Measured effect of matching the framing (each ref cut to its centre 35% square): leather moves to within 2 sd, bone to -2.6, glass to -2.4.
+- What is left is the build's own flatness. Bone look contrast 0.35 -> 1.0 brought detail from -1.4 to -0.7.
+- Proposed for qa/photo_ref.py (asset thread): judge crop items against centre-cropped refs.
+## Cruise ship (vehicles, 13 Dec)
+- Built from the coaster's hull code (cruiseship() generated from cargoship(): holds/cranes out, three passenger decks + sun-deck house + pool + bridge forward). Boot topping must follow the NEW loaded draft (cargo boot_z 5.6 painted most of a 2.8 m-draft hull red).
+- Tall superstructure on a uniform-density envelope put G high: loaded GZ went negative at 5 deg. Real ships carry machinery and ballast low: extra_kg 300 t at z 0.06 with lower density keeps the same mass and gives GZ > 0 to 50 deg.
+- Davit arms turning about their own root: the root's cap circle sweeps inward by r*sin(angle); keep the root r + 3 cm off the wall (fixed foot plate fills the gap, made BEFORE the mover's n0 so it doesn't move).
+- A wall at |y| > 0.4 x beam inside the middle half is read as the ship's side by the freeboard check: keep the superstructure inset.
+
+### Wearables, 13 Dec: hole filling by side count capped sleeves; colours from scans
+- Problem: every long sleeve was closed at the wrist, so cuffs had no edge and hands came out through a lid. Cause: `holes_fill(sides=24)`, meant for pin holes, also matched the coarse envelope's wrist ring, which has fewer than 24 sides. Fix: fill a hole only when its perimeter is small (`fill_perim`, 8 cm). Gate: cuff_gather prints its point count; 0 means the edge is missing. Applies to any pipeline that fills holes after a cut.
+- Problem: jeans and tee read as electric-blue felt outdoors. Cause: the denim scan colour was used as-is, and the tee was given a light slate albedo. Fix: grade the scans to measured real garment colours (worn indigo ~0.046,0.058,0.092 linear; navy ~0.032,0.036,0.052). The pod colour_gate is the check.
+- Pod jobs: the pod kills any job after 1 h (JOB_TIMEOUT). Wear photo jobs use PHOTO_FAST=1 (2 clips, no world or sleeve gates; those pass on CPU first).
+## Colour sweep before pods (vehicles, 13 Dec)
+- Studio obj_stats on all 25 local vehicles: tipper had the truck's exact failing colours (paint 0.03/0.07/0.045 + grime 0.5) -> given the truck fix. Grime >= 0.5 on dark paints is what crushed the truck's luma: goods van, roller, coach grime cut to 0.3-0.35; motorcar maroon raised to (0.16,0.045,0.035). Queued jobs pick these up (boot.sh re-fetches src per job). Sweep: /tmp/lv/sweep/one.sh (prop_shot studio + colour_gate.obj_stats).
+
+## 13 Dec: atlas mostly empty on big crafted items; audit judged tiny parts on their texture's empty space (highward)
+- Problem: island/plaza atlases used 8-12 % of the image (CRAFT_ATLAS area); the plaza's weathered dock gate failed glb_audit 'dark' (69 %).
+- Cause: pack_islands scales all islands by one factor, so the longest island (a 1 km rib, a 96 m paving disc) sets the texel density. Separately, glb_audit fell back to the WHOLE image when a material's UV mask covered < 2 % of it: a weathered mover gets its own copy of the atlas, so its tiny mask was dropped and the copy's empty space was judged.
+- Fix: craft.py spec fit.uv_cell (metres) regroups faces into cell-sized islands before packing (island 0.12 -> 0.58, plaza 0.08 -> 0.55); glb_audit keeps any mask with >= 16 texels.
+- Gate: CRAFT_ATLAS_FILL LOW in craft.log means set uv_cell (or tw_texel on huge plain surfaces).
+
+## Furnishing big buildings timed out (13 Dec, Highward tower, 712 slots)
+- Problem: buildings/furnish.py ran past the pod's 1 h JOB_TIMEOUT on an 8-storey tower; tower physics never ran.
+- Cause: one glTF import per slot, plus `view_layer.update()` twice per slot: each update re-evaluates the whole scene, so the loop went quadratic (~1 s a slot at 11k objects).
+- Fix: import each item once, place linked copies (`obj.copy()` shares mesh/material/image), take bounds from the import pose, no per-slot depsgraph update: 712 slots in 55 s on CPU (patch handed to the buildings thread). Split the tower job: FURNISH=0 (shell + gates + physics) runs on its own.
+- Rule: never call `view_layer.update()` inside a loop over hundreds of objects; compute what you need from stored matrices.
+## Orbital craft fell over in their photo (space, 13 Dec)
+- Problem: p56 space9 relay satellite shot lying on its side (passed every physics gate); the transfer ship also tipped 103 deg locally.
+- Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
+- Fix: relay gets its launch adapter ring (real flight hardware round the bell); ship gets ground=True handling stands. craft_gates now applies 'upright' (rest_turn_deg <= 5) to every craft. Also: finish_specs no longer overwrites the relay's own colour query (gold foil judged against white painted steel), and a big panel's default bevel (0.15 x min size) made a 1.8 m box a soap bar: set bevel per part.
+- Gate: craft_gates 'upright' on all crafts.
