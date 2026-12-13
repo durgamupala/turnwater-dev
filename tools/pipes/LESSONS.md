@@ -977,6 +977,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Pre-check photos on CPU before queueing pods (13 Dec)
 - Problem: pod time went on items that were clearly going to fail the photo bar.
 - Fix: qa/precheck.sh SUBJECTS.json OUT runs the same photo_ref.py on CPU (CLIP ViT-L/14 loads in ~10 s) with refs from every pod's pushed refcache (sparse agole clone, ~3 GB, 30 s). Queue only PASS (and NO_REFS). Render the CPU shot with the same qa/prop_shot.py/room_shot.py as the pod, or the verdict is about a different picture. First run: hand_axe CPU preview FIX realness z -7.1 (pod not needed to know that).
+- Wearables realness lab (13 Dec, CPU qa/precheck.sh, jeans subjects): real scan control (people thread HSRD walker C/scan.glb, legs framed, same prop_shot) -0.15; same scan painted one flat colour -4.8; our jeans -8.3. Within noise (+-0.3): folds x2 / no folds, faded denim, strong grime, scan-luminance detail at vertex resolution, wider/narrower framing. Body removed: -7.7. So the gap is surface detail finer than the mesh (needs texture-space detail) plus shape/pose. Use the scan as the control for worn-garment photo bars.
 
 ## Nebula precheck (space, 13 Dec)
 - Problem: nebulae kept "reading as a render" (realness z -7) and ranked below every real photo.
