@@ -177,6 +177,15 @@ def bm_box(sx, sy, sz, c=(0, 0, 0), bevel=0.0, seg=2):
   for v in bm.verts: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) + Vector(c)
   if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=seg, profile=0.5, affect='EDGES', clamp_overlap=True)
   return bm
+def bm_round_box(sx, sy, sz, c=(0, 0, 0), r=0.03, n=8):
+  """rounded box with an even grid over every face (bm_box keeps big flat quads, so cushion crowns and sags had no
+  vertices to move: 13 Dec, armchair/sofa cushions read as hard slabs)"""
+  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=n, use_grid_fill=True)
+  h = Vector((sx / 2, sy / 2, sz / 2)); r = min(r, *(h * 0.95)); inner = h - Vector((r, r, r))
+  for v in bm.verts:
+    p_ = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)); q_ = Vector([max(-inner[i], min(inner[i], p_[i])) for i in range(3)]); d_ = p_ - q_
+    v.co = (q_ + d_.normalized() * r if d_.length > 1e-9 else p_) + Vector(c)
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bm.normal_update(); return bm
 def bm_merge(dst, src):
   me = bpy.data.meshes.new('tmp'); src.to_mesh(me); src.free(); dst.from_mesh(me); bpy.data.meshes.remove(me); return dst
 def bm_taper_leg(p0, p1, w0, w1, bevel=0.003, round_=False, seg=12):
@@ -808,25 +817,38 @@ elif RECIPE in ('sofa', 'armchair'):
   parts.append(mesh_obj(ID + '_backframe', bm_box(W_ - 2 * aw + 0.02, 0.16, BH - base_z - 0.1, (0, D_ / 2 - 0.08, base_z + (BH - base_z - 0.1) / 2), bevel=0.04, seg=4), fab))
   cw = (W_ - 2 * aw) / NS; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
   for k in range(NS):   # seat cushions: thick, soft, a shallow dip where people sit
-    x = -cw * (NS - 1) / 2 + k * cw; b = bm_box(cw - 0.008, seat_d, SH - cz0, (x, -D_ / 2 + seat_d / 2 + 0.005, cz0 + (SH - cz0) / 2), bevel=0.035, seg=5)
-    for v in b.verts:
-      if v.co.z > SH - 0.03:
-        u = (v.co.x - x) / (cw / 2); w_ = (v.co.y + D_ / 2 - seat_d / 2) / (seat_d / 2); v.co.z -= 0.012 * max(0, 1 - u * u) * max(0, 1 - w_ * w_) + 0.002 * noise.noise(v.co * 30)
+    x = -cw * (NS - 1) / 2 + k * cw; yc_ = -D_ / 2 + seat_d / 2 + 0.005; ch_ = SH - cz0 - 0.012
+    b = bm_round_box(cw - 0.008, seat_d, ch_, (x, yc_, cz0 + ch_ / 2), r=0.04, n=10)
+    for v in b.verts:   # filled cushion: crowned top, sides bulge at mid height, a soft dip where people sit, fabric ripple
+      u = (v.co.x - x) / (cw / 2); w_ = (v.co.y - yc_) / (seat_d / 2); t_ = (v.co.z - cz0) / ch_
+      if t_ > 0.5: v.co.z += (0.018 * max(0, 1 - u ** 4) * max(0, 1 - w_ ** 4) - 0.010 * max(0, 1 - u * u) * max(0, 1 - (w_ + 0.15) ** 2)) * min(1, (t_ - 0.5) * 2.5)
+      bul = 0.008 * math.sin(math.pi * min(1, max(0, t_)))
+      if abs(u) > 0.9: v.co.x += math.copysign(bul, u) * max(0, 1 - w_ ** 6)
+      if abs(w_) > 0.9: v.co.y += math.copysign(bul, w_) * max(0, 1 - u ** 6)
+      v.co += 0.0018 * Vector((noise.noise(v.co * 22), noise.noise(v.co * 22 + Vector((3, 0, 0))), noise.noise(v.co * 22 + Vector((0, 7, 0)))))
     parts.append(mesh_obj(ID + '_seat%d' % k, b, fab))
-    bb = bm_box(cw - 0.01, 0.17, BH - SH + 0.02, (x, D_ / 2 - 0.16 - 0.085, SH + (BH - SH) / 2), bevel=0.05, seg=5)
-    yb_ = D_ / 2 - 0.16 - 0.085
-    for v in bb.verts: v.co.y += (v.co.z - SH) * 0.18 * min(1, max(0, (yb_ - v.co.y) / 0.17 + 0.5)); v.co += Vector((0, 0, 0.003 * noise.noise(v.co * 25)))   # front leans back, the back face stays on the frame (it went 2.4 cm into it)
+    pz_ = cz0 + ch_ * 0.88; py_ = yc_ - seat_d / 2 - 0.004   # piped seam along the cushion front
+    parts.append(mesh_obj(ID + '_pipe%d' % k, bm_tube([Vector((x + (cw / 2 - 0.05) * (i / 10 - 0.5) * 2, py_ + 0.0015 * noise.noise(Vector((i, k, 0))), pz_ + 0.004 * (1 - abs(i / 5 - 1) ** 4))) for i in range(11)], 0.0045, 8), fab))
+    bb = bm_round_box(cw - 0.01, 0.17, BH - SH + 0.02, (x, D_ / 2 - 0.16 - 0.085, SH + (BH - SH) / 2), r=0.05, n=10)
+    yb_ = D_ / 2 - 0.16 - 0.085; bz_ = SH + (BH - SH) / 2; bh_ = (BH - SH + 0.02) / 2
+    for v in bb.verts:   # front leans back, the back face stays on the frame (it went 2.4 cm into it); filled front belly
+      u = (v.co.x - x) / (cw / 2); vz = (v.co.z - bz_) / bh_; fr = min(1, max(0, (yb_ - v.co.y) / 0.17 + 0.5))
+      v.co.y += (v.co.z - SH) * 0.18 * fr - 0.02 * fr * max(0, 1 - u ** 4) * max(0, 1 - vz ** 4)
+      v.co += 0.0018 * Vector((noise.noise(v.co * 22), noise.noise(v.co * 22 + Vector((3, 0, 0))), noise.noise(v.co * 22 + Vector((0, 7, 0)))))
     parts.append(mesh_obj(ID + '_back%d' % k, bb, fab))
   for sx in (-1, 1):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.07), sy * (D_ / 2 - 0.07), base_z), (sx * (W_ / 2 - 0.06), sy * (D_ / 2 - 0.06), 0), 0.045, 0.03, bevel=0.003), oak, grain=2))
   finish_static(parts); info['parts'] += ['base', 'arms', 'cushions', 'feet']
   for k in range(NS): use_point('sit%d' % k, (-cw * (NS - 1) / 2 + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
   if NS > 1: use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
-  lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.62, 0.52, 0.38))
+  lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.58, 0.52, 0.42))
   for k, x in enumerate((-(W_ / 2 - aw - 0.25), W_ / 2 - aw - 0.25) if NS == 3 else (0.04,)):   # scatter cushions leaning in the corners
-    n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.40, SH + 0.213), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
-    c = bm_box(0.45, 0.14, 0.45, (0, 0, 0), bevel=0.06, seg=5)
-    for v in c.verts: v.co.y *= 1 - 0.55 * (abs(v.co.x) / 0.225) ** 2 * (abs(v.co.z) / 0.225) ** 2   # pinched corners
+    n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.40, SH + 0.2195), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
+    c = bm_round_box(0.45, 0.14, 0.45, (0, 0, 0), r=0.05, n=10)
+    for v in c.verts:   # plump: pinched corners, full belly, slack fabric ripple
+      ax_, az_ = min(1, abs(v.co.x) / 0.225), min(1, abs(v.co.z) / 0.225)
+      v.co.y *= (1 - 0.55 * ax_ ** 2 * az_ ** 2) * (1 + 0.12 * (1 - ax_ ** 2) * (1 - az_ ** 2) * (v.co.y < 0))
+      v.co += 0.002 * Vector((noise.noise(v.co * 18), noise.noise(v.co * 18 + Vector((3, 0, 0))), noise.noise(v.co * 18 + Vector((0, 7, 0)))))
     mesh_obj(n.name + '_pad', c, lin, parent=n)
   kn = scan_mat('throw knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.7, target=(0.70, 0.66, 0.58))
   if NS == 3:   # the throw drape fits the sofa arm only
