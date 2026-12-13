@@ -730,9 +730,9 @@ def motorcar():
   paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
   steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
-  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.26, 0.17, 0.07), contrast=0.6)   # aged brass
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.36, 0.13), contrast=0.35, rough=0.28, smooth=True)   # polished brass (13 Dec: the real cars and the photo repaint shine; aged 0.26 read brown)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
-  leather = _mat('seat_leather', (0.85, 0.6, 0.42), 'brown_leather', 3.0)
+  leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.15, 0.035, 0.028), contrast=0.5, rough=0.45)   # oxblood buttoned leather (real veteran cars, photo repaint)
   wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=tuple(F.get('varnish', (0.1, 0.055, 0.028))), contrast=0.6, rough=0.4)   # dark varnished ash/mahogany, not raw pale oak (v32 dash read as a crate)
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
@@ -782,7 +782,8 @@ def motorcar():
   tube([V3((xb0, -bw / 2, zf + hs)), V3((xb0, bw / 2, zf + hs))], 0.022, leather, taper=0.0, seg=8)
   panel(V3((xb0 + 0.4, 0, zf + 0.3)), (0.6, bw - 0.1, 0.1), leather, bevel=0.45)                        # seat cushion
   panel(V3((xb0 + 0.1, 0, zf + 0.6)), (0.1, bw - 0.1, 0.48), leather, pitch=-0.22, bevel=0.45)          # backrest
-  for k in range(5): panel(V3((xb0 + 0.16, (k - 2) * (bw - 0.3) / 4, zf + 0.62)), (0.03, 0.03, 0.03), black, bevel=0.4)   # buttons
+  for r_ in range(3):   # deep buttoning: staggered rows of buttons pulled into the backrest
+    for k in range(6 - r_ % 2): panel(V3((xb0 + 0.155 - 0.04 * r_, (k - (5 - r_ % 2) / 2) * (bw - 0.3) / 5, zf + 0.46 + 0.13 * r_)), (0.03, 0.025, 0.025), leather, bevel=0.45)
   bar(V3((xrad + 0.06, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc + 0.1)), 0.012, black, sides=6); bar(V3((xrad + 0.16, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc - 0.08)), 0.012, black, sides=6)   # starting crank
   # steering: column raked back from the dash to a wooden rim
   sc0 = V3((xd - 0.05, -0.25, zf + 0.15)); sc1 = V3((xs - 0.12, -0.25, zf + 0.72)); bar(sc0, sc1, 0.022, black, sides=10)

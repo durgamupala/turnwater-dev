@@ -432,3 +432,4 @@ jump.minds11a@p62: grep -qx project-thread-ivk3c9.minds11a /workspace/.jobs-done
 jump.works5k@p63: grep -qx project-thread-an5ipy.works5k /workspace/.jobs-done && exit 0; echo project-thread-an5ipy.works5k >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5k era4_canal_lock era4_brick_kiln era4_hand_press
 jump.works5l@p64: grep -qx project-thread-an5ipy.works5l /workspace/.jobs-done && exit 0; echo project-thread-an5ipy.works5l >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5l era1_pump_drill
 vehicles95: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles95 era7_hatchback
+vehicles96: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles96 era5_motorcar
