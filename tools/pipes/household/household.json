@@ -79,7 +79,8 @@
    "photo_query": "dining chair | wooden chair | kitchen chair | oi:Chair",
    "not": [
     "a sofa",
-    "an office chair"
+    "an office chair",
+    "a throne"
    ],
    "density": 700,
    "room": "modern",
@@ -869,7 +870,8 @@
    "photo_query": "fabric armchair | living room armchair | oi:Chair",
    "not": [
     "a cartoon",
-    "a toy"
+    "a toy",
+    "an office chair"
    ],
    "not_title": [
     "DPLA"
@@ -887,7 +889,8 @@
    "photo_query": "wooden chest of drawers | oak dresser | oi:Chest of drawers",
    "not": [
     "a cartoon",
-    "a toy"
+    "a toy",
+    "a cabinet with doors"
    ],
    "not_title": [
     "DPLA"
@@ -905,7 +908,8 @@
    "photo_query": "wooden coat stand | coat rack with coats | met:hall stand",
    "not": [
     "a cartoon",
-    "a toy"
+    "a toy",
+    "a clothes rail in a shop"
    ],
    "not_title": [
     "DPLA"
@@ -922,7 +926,8 @@
    "photo_query": "wooden rocking cradle | antique baby cradle | oil:Cradle | met:cradle",
    "not": [
     "a cartoon",
-    "a toy"
+    "a toy",
+    "a modern baby crib with metal bars"
    ],
    "not_title": [
     "DPLA"
@@ -1184,7 +1189,8 @@
    "photo_query": "antique treadle spinning wheel | saxony spinning wheel | met:spinning wheel",
    "not": [
     "a cartoon",
-    "a toy"
+    "a toy",
+    "a ship's steering wheel"
    ],
    "not_title": [
     "DPLA"
@@ -1685,7 +1691,8 @@
    "photo_query": "four poster bed antique oak | tester bed | oi:Bed",
    "not": [
     "a cartoon",
-    "a drawing"
+    "a drawing",
+    "a modern bed without posts"
    ],
    "not_title": [
     "DPLA"
@@ -1814,7 +1821,8 @@
    "photo_query": "stone mortar pestle grain | basalt mortar | oil:Mortar and pestle | met:mortar and pestle",
    "not": [
     "a cartoon",
-    "a drawing"
+    "a drawing",
+    "a flower pot"
    ],
    "not_title": [
     "DPLA"
@@ -1877,7 +1885,8 @@
    "photo_query": "longcase clock oak | grandfather clock antique | oi:Clock | oil:Longcase clock | met:tall clock",
    "not": [
     "a cartoon",
-    "a drawing"
+    "a drawing",
+    "a wall clock"
    ],
    "not_title": [
     "DPLA"
