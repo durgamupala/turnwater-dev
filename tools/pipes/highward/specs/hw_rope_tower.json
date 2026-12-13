@@ -19,7 +19,16 @@
   "backplate": "dry_hay_field",
   "side_on": 30,
   "cam_elev": 12,
-  "material_query": "painted steel"
+  "material_query": "painted steel",
+  "not": [
+   "a ski chairlift",
+   "an electricity pylon",
+   "a phone mast with antennas"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "engine": {
   "need": "vehicle",

@@ -1,0 +1,111 @@
+{
+ "_doc": "Owner decisions from one-item review cards (13 Dec). status: final (approved, stop polishing; counts as passed in the catalog), prelaunch, postlaunch, rethink, rework (owner wants changes). Keyed by photo_ref item id; job = the pod job whose render was shown.",
+ "items": {
+  "icymoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space4",
+   "sheet": "p40/results/space4/photo/OWNER_icymoon_full_warm_giant_ice_moon_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/icymoon_full.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "smallbody_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space1",
+   "sheet": "p41/results/space1/photo/OWNER_smallbody_full_small_moon_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/smallbody_full.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "bone_flute": {
+   "status": "final",
+   "pipeline": "devices",
+   "job": "dev3b",
+   "sheet": "p52/results/dev3b/final/photo/OWNER_bone_flute_bone_flute_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bone_flute.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "moon_crescent": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space1",
+   "sheet": "p41/results/space1/photo/OWNER_moon_crescent_great_moon_crescent.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/moon_crescent.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "giant_ice": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p40/results/space7/photo/OWNER_giant_ice_giant_ice_crescent.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_ice.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "hw_mooring_mast": {
+   "status": "final",
+   "pipeline": "highward",
+   "job": "hw9g",
+   "sheet": "p47/results/hw9g/photo/OWNER_hw_mooring_mast_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hw_mooring_mast.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "moon_half": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space1",
+   "sheet": "p41/results/space1/photo/OWNER_moon_half_great_moon_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/moon_half.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "darkmoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space4",
+   "sheet": "p40/results/space4/photo/OWNER_darkmoon_full_warm_giant_dark_moon_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/darkmoon_full.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "hide_tent": {
+   "status": "final",
+   "pipeline": "props/buildings",
+   "job": "era1v30",
+   "sheet": "p37/results/era1v30/final/photo/OWNER_hide_tent_hide_tent_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hide_tent.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "sky_field": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space2",
+   "sheet": "p42/results/space2/photo/OWNER_sky_field_stars_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sky_field.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "era6_steamer": {
+   "status": "rework",
+   "pipeline": "vehicles",
+   "job": "vehicles45",
+   "sheet": "p37/results/vehicles45/photo/OWNER_era6_steamer_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era6_steamer.jpg",
+   "decided": "2026-12-13T02:34Z",
+   "note": "rework with proper reference photos"
+  },
+  "ama": {
+   "status": "invalid_review",
+   "pipeline": "people",
+   "job": "humans3",
+   "sheet": "p56/results/humans3/photo/OWNER_ama_field_C.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/ama.jpg",
+   "decided": "2026-12-13T02:34Z",
+   "note": "the OURS image was the real-scan control (humans3 approach C), not our Ama: owner feedback (hair) still useful; re-review with our render"
+  },
+  "giant_ringed": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p40/results/space7/photo/OWNER_giant_ringed_giant_ringed_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_ringed.jpg",
+   "decided": "2026-12-13T02:36Z"
+  }
+ }
+}
