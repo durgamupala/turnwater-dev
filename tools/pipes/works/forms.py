@@ -97,12 +97,16 @@ def bore(o, p0, p1, r):
   p0, p1 = V3(p0), V3(p1); d = p1 - p0
   bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=r, depth=d.length, location=(p0 + p1) / 2)
   cu = bpy.context.object; cu.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.context.view_layer.update()
-  # the hole's wall takes the cutter's UVs: give the cutter the part's metre box projection under the part's UV layer
-  # name, or the wall comes out with collapsed UVs (one texel) and glb_audit 'uvstretch' fails its neighbours
-  # (13 Dec: pump drill bar 20%, bow/hand drill, fire plough)
+  _cut_uv(o, cu); return o
+
+def _cut_uv(o, cu, op='DIFFERENCE'):
+  """boolean cut whose new walls get UVs: the walls take the cutter's UVs, so the cutter gets the part's metre box
+  projection under the part's UV layer name, or the walls come out with collapsed UVs (one texel) and glb_audit
+  'uvstretch' fails their neighbours (13 Dec: pump drill bar 20%, bow/hand drill sockets and notches, fire plough)"""
   if o.data.uv_layers:
-    log_uv(cu); cu.data.uv_layers[0].name = o.data.uv_layers[0].name
-  _cut(o, cu); return o
+    if not cu.data.uv_layers: cu.data.uv_layers.new()
+    st_ = rnd.getstate(); log_uv(cu); rnd.setstate(st_); cu.data.uv_layers[0].name = o.data.uv_layers[0].name   # log_uv draws random offsets: keep the build's random stream (jitter) unchanged
+  _cut(o, cu, op)
 
 def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
   """a turned or dressed disc (flywheel, wheelhead) centred at c, axis along z (or y), optionally with a shaft hole"""
@@ -336,9 +340,9 @@ def updraught_kiln():
   daub = _mat('kiln_clay', None, 'brown_mud_02', 5.0, target=(0.22, 0.15, 0.105), contrast=0.6)
   # stoke hole: an arched mouth low on the front (x+), cut through the wall
   bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=F['stoke_w'] / 2, depth=0.6, location=(ro - t / 2, 0, zb + F['stoke_h'] - F['stoke_w'] / 2), rotation=(0, math.pi / 2, 0)); c1 = bpy.context.object
-  _cut(o, c1)
+  _cut_uv(o, c1)
   bpy.ops.mesh.primitive_cube_add(size=1, location=(ro - t / 2, 0, zb + (F['stoke_h'] - F['stoke_w'] / 2) / 2 - 0.01)); c2 = bpy.context.object; c2.scale = (0.6, F['stoke_w'], F['stoke_h'] - F['stoke_w'] / 2 + 0.02); bpy.ops.object.transform_apply(scale=True)
-  _cut(o, c2)
+  _cut_uv(o, c2)
   o.data.uv_layers.new(); log_uv(o); finish(o, daub)
   # the floor inside (the ware stands on a clay grate over the fire; only its edge shows through the stoke hole)
   disc((0, 0, zb + 0.32), ro - t - 0.005, 0.05, daub, seg=40)
@@ -1450,24 +1454,24 @@ def brick_kiln():
   bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, H / 2)); sh = bpy.context.object; sh.scale = (Lo, Wo, H); bpy.ops.object.transform_apply(scale=True)
   md = sh.modifiers.new('bv', 'BEVEL'); md.width = 0.02; md.segments = 1; bpy.ops.object.modifier_apply(modifier='bv')
   bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, H / 2 + 0.3)); inn = bpy.context.object; inn.scale = (Li, Wi, H + 0.2); bpy.ops.object.transform_apply(scale=True)
-  _cut(sh, inn)
-  for x_ in xf: _cut(sh, arch_cutter((x_, 0), fw, fh, Wo + 0.4, 'y'))
-  for sx in (-1, 1): _cut(sh, arch_cutter((sx * (Li / 2 + t / 2), 0), ww, wh, t + 0.4, 'x'))
+  _cut_uv(sh, inn)
+  for x_ in xf: _cut_uv(sh, arch_cutter((x_, 0), fw, fh, Wo + 0.4, 'y'))
+  for sx in (-1, 1): _cut_uv(sh, arch_cutter((sx * (Li / 2 + t / 2), 0), ww, wh, t + 0.4, 'x'))
   sh.data.uv_layers.new(); log_uv(sh); brick_uv(sh); finish(sh, 'kiln_brick')
   # soot: a blackened brick lining round each fire hole's mouth (thin, set 4 mm proud of the face, the hole left clear)
   for x_ in xf:
     for sy in (-1, 1):
       bpy.ops.mesh.primitive_cube_add(size=1, location=(x_, sy * (Wo / 2 + 0.006), (fh + 0.2) / 2)); so = bpy.context.object
       so.scale = (fw + 0.1, 0.008, fh + 0.2); bpy.ops.object.transform_apply(scale=True)
-      _cut(so, arch_cutter((x_, sy * (Wo / 2 + 0.006)), fw + 0.02, fh + 0.01, 0.2, 'y'))
+      _cut_uv(so, arch_cutter((x_, sy * (Wo / 2 + 0.006)), fw + 0.02, fh + 0.01, 0.2, 'y'))
       so.data.uv_layers.new(); log_uv(so); brick_uv(so); finish(so, 'kiln_brick_sooty')
   # the setting: green bricks stacked over the tunnels (a solid core the tunnels are cut through; its faces are the lattice in
   # the brick scan), set back 3 cm from the walls (the setting never touches the walls: it shrinks in the fire)
   g_ = 0.03; zs0 = 0.005; bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, zs0 + hs / 2)); st = bpy.context.object;   # on a skim of sand, 5 mm
   st.scale = (Li - 2 * g_, Wi - 2 * g_, hs); bpy.ops.object.transform_apply(scale=True)
-  for x_ in xf: _cut(st, arch_cutter((x_, 0), fw + 0.012, fh + 0.006, Wi + 0.4, 'y'))   # the tunnels a little wider than the holes (no shared planes)
+  for x_ in xf: _cut_uv(st, arch_cutter((x_, 0), fw + 0.012, fh + 0.006, Wi + 0.4, 'y'))   # the tunnels a little wider than the holes (no shared planes)
   bpy.ops.mesh.primitive_cube_add(size=1, location=(Li / 2 - g_, 0, wh / 2)); cv = bpy.context.object; cv.scale = (0.26, ww + 0.1, wh + 0.02); bpy.ops.object.transform_apply(scale=True)
-  _cut(st, cv)   # a bay at the open wicket, filled below with a true lattice of bricks on edge
+  _cut_uv(st, cv)   # a bay at the open wicket, filled below with a true lattice of bricks on edge
   st.data.uv_layers.new(); log_uv(st); brick_uv(st); finish(st, 'setting_core')
   x_l = Li / 2 - g_ - 0.13 + 0.004 + bt / 2; pit = bl + 0.04; yb_ = (ww + 0.1) / 2 - 0.01
   for k in range(int((wh + 0.01) / (bw + 0.004))):   # bricks on edge, a hand's gap between them for the fire, alternate courses half a brick over
@@ -1652,7 +1656,7 @@ def street_lamp():
   lathe(prof, 'lamp_iron', seg=40, flutes=12, depth=0.06)
   # the post passes down through a hole in the flags (cut the four slabs round it)
   for o in [p_ for p_ in parts if p_.data.materials and p_.data.materials[0].name == 'lamp_flag']:
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rs * 0.95 + 0.004, depth=0.4, location=(0, 0, 0.04)); _cut(o, bpy.context.object)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rs * 0.95 + 0.004, depth=0.4, location=(0, 0, 0.04)); _cut_uv(o, bpy.context.object)
   # ladder bar through the shaft, ball ends
   za = hp - 0.3
   for sx in (-1, 1):
@@ -1857,7 +1861,7 @@ def bloomery():
       rr = math.hypot(v.co.x, v.co.y); k = 1 + 0.035 * mathutils.noise.noise(v.co * 4.0 + ph); v.co.x *= k; v.co.y *= k
   bore(fu, (0, 0, zf), (0, 0, H + 0.2), ri)
   wa, ta = F['tap_w'], F['tap_h']   # tapping arch: square-sided, round head
-  cu = prism([(ri - 0.03, -wa / 2), (Rb + 0.08, -wa / 2), (Rb + 0.08, wa / 2), (ri - 0.03, wa / 2)], zf + 0.003, zf + ta - wa / 2); _cut(fu, cu)
+  cu = prism([(ri - 0.03, -wa / 2), (Rb + 0.08, -wa / 2), (Rb + 0.08, wa / 2), (ri - 0.03, wa / 2)], zf + 0.003, zf + ta - wa / 2); _cut_uv(fu, cu)
   bore(fu, (ri - 0.03, 0, zf + ta - wa / 2), (Rb + 0.08, 0, zf + ta - wa / 2), wa / 2)
   ad = math.radians(F['tuyere_deg']); tz = zf + F['tuyere_z']; du = V3((0, -math.cos(ad), math.sin(ad)))
   tip = V3((0, -ri - 0.002, tz)); out = tip + du * F['tuyere_l']
@@ -1971,10 +1975,10 @@ def dynamo():
   rp = ra + g   # pole face
   for sz in (-1, 1):
     z0, z1 = (zc + rp, zc + Ri + 0.025) if sz > 0 else (zc - Ri - 0.025, zc - rp)
-    _cut(yk, prism([(-0.08, -Ly / 2 + 0.02), (0.08, -Ly / 2 + 0.02), (0.08, Ly / 2 - 0.02), (-0.08, Ly / 2 - 0.02)], z0, z1), op='UNION')
+    _cut_uv(yk, prism([(-0.08, -Ly / 2 + 0.02), (0.08, -Ly / 2 + 0.02), (0.08, Ly / 2 - 0.02), (-0.08, Ly / 2 - 0.02)], z0, z1), op='UNION')
     cz0, cz1 = (zc + rp + 0.025, zc + rp + 0.11) if sz > 0 else (zc - rp - 0.11, zc - rp - 0.025)
     co = panel(V3((0, 0, (cz0 + cz1) / 2)), (0.25, Ly - 0.04 + 0.09, cz1 - cz0), 'dyn_coil', bevel=0.15)
-    _cut(co, prism([(-0.083, -Ly / 2 + 0.017), (0.083, -Ly / 2 + 0.017), (0.083, Ly / 2 - 0.017), (-0.083, Ly / 2 - 0.017)], cz0 - 0.01, cz1 + 0.01))
+    _cut_uv(co, prism([(-0.083, -Ly / 2 + 0.017), (0.083, -Ly / 2 + 0.017), (0.083, Ly / 2 - 0.017), (-0.083, Ly / 2 - 0.017)], cz0 - 0.01, cz1 + 0.01))
   for yf in (-0.11, 0.11): panel(V3((0, yf, (0.083 + zc - Ro - 0.003) / 2)), (0.4, 0.09, zc - Ro - 0.003 - 0.083), 'dyn_iron', bevel=0.1)   # feet
   # pedestals (bored for the shaft), wide at the top for the brush spindles on the commutator side
   yb0, yb1 = F['ped_y']
@@ -2024,7 +2028,7 @@ def stepping_stones():
     st = stone((x, rnd.uniform(-0.03, 0.03), zbed + 0.003), (sw * rnd.uniform(0.95, 1.05), sl * rnd.uniform(0.95, 1.05), h), yaw=rnd.uniform(-0.25, 0.25), mat=rnd.choice(FIELD[:2] + FIELD[3:]), round_=0.1)
     cu = st.copy(); cu.data = st.data.copy(); bpy.context.collection.objects.link(cu)   # its hole in the water sheet, a little wider than the stone
     bpy.context.view_layer.update(); c_ = sum((cu.matrix_world @ v.co for v in cu.data.vertices), V3()) / len(cu.data.vertices)
-    cu.matrix_world = Matrix.Translation(c_) @ Matrix.Scale(1.04, 4) @ Matrix.Translation(-c_) @ cu.matrix_world; _cut(wt, cu)
+    cu.matrix_world = Matrix.Translation(c_) @ Matrix.Scale(1.04, 4) @ Matrix.Translation(-c_) @ cu.matrix_world; _cut_uv(wt, cu)
   feat('ford', 'control', V3((xs[0], 0, zw + F['top_above'])), reach_from='step', tags=['crossing'], does='step from stone to stone across the stream')
   USE.append(('step', -L - 0.15, 0.0, zb)); USE.append(('step_far', L + 0.15, 0.0, zb))
   print('WORKS_STONES %d stones, stream %.1f m, water %.2f m deep' % (len(xs), 2 * L, zw - zbed))
@@ -2237,10 +2241,10 @@ def anvil():
   pr = [(-0.17, 0.0), (0.17, 0.0), (0.17, 0.035), (0.08, 0.065), (0.07, 0.17), (0.14, zf - 0.1), (L1, zf - 0.085), (L1, zf), (L0, zf), (L0, zf - 0.055),
         (-0.12, zf - 0.1), (-0.07, 0.17), (-0.08, 0.065), (-0.17, 0.035)]
   body = prism_xz([(x, z0 + z) for x, z in pr], -w / 2, w / 2, 'anvil_iron')
-  ft = prism([(-0.17, -0.1), (0.17, -0.1), (0.17, 0.1), (-0.17, 0.1)], z0, z0 + 0.035); _cut(body, ft, op='UNION')
+  ft = prism([(-0.17, -0.1), (0.17, -0.1), (0.17, 0.1), (-0.17, 0.1)], z0, z0 + 0.035); _cut_uv(body, ft, op='UNION')
   hr = F['horn_r']; bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=hr, radius2=0.006, depth=F['horn_l'], location=(L1 - 0.02 + F['horn_l'] / 2, 0, z0 + zf - hr - 0.002), rotation=(0, math.pi / 2, 0))
-  _cut(body, bpy.context.object, op='UNION')
-  hx = L0 + 0.06; _cut(body, prism([(hx - 0.0125, -0.0125), (hx + 0.0125, -0.0125), (hx + 0.0125, 0.0125), (hx - 0.0125, 0.0125)], z0 + zf - 0.07, z0 + zf + 0.01))   # hardy hole
+  _cut_uv(body, bpy.context.object, op='UNION')
+  hx = L0 + 0.06; _cut_uv(body, prism([(hx - 0.0125, -0.0125), (hx + 0.0125, -0.0125), (hx + 0.0125, 0.0125), (hx - 0.0125, 0.0125)], z0 + zf - 0.07, z0 + zf + 0.01))   # hardy hole
   # the hammer: head on the face, handle bored through it
   zh = z0 + zf + 0.003 + 0.0175; hc = V3((0.02, -0.01, zh))
   hd = panel(hc, (0.11, 0.035, 0.035), 'anvil_iron', bevel=0.12); bore(hd, hc - V3((0, 0.03, 0)), hc + V3((0, 0.03, 0)), 0.0165)
@@ -2288,8 +2292,8 @@ def town_gate():
   # drawbar in its pocket (left jamb), socket in the right jamb
   bb, bh, zb = F['bar_b'], F['bar_h'], F['bar_z']; yb = ya + 0.045 + 0.012 + bb / 2; bl = Wg + 0.3; D = Wg + 0.1
   xb1 = -R + 0.01; xb0 = xb1 - bl
-  _cut(wall, prism([(xb0 - 0.05, yb - bb / 2 - 0.012), (-R + 0.02, yb - bb / 2 - 0.012), (-R + 0.02, yb + bb / 2 + 0.012), (xb0 - 0.05, yb + bb / 2 + 0.012)], zb - bh / 2 - 0.012, zb + bh / 2 + 0.012))
-  _cut(wall, prism([(R - 0.02, yb - bb / 2 - 0.012), (R + 0.17, yb - bb / 2 - 0.012), (R + 0.17, yb + bb / 2 + 0.012), (R - 0.02, yb + bb / 2 + 0.012)], zb - bh / 2 - 0.012, zb + bh / 2 + 0.012))
+  _cut_uv(wall, prism([(xb0 - 0.05, yb - bb / 2 - 0.012), (-R + 0.02, yb - bb / 2 - 0.012), (-R + 0.02, yb + bb / 2 + 0.012), (xb0 - 0.05, yb + bb / 2 + 0.012)], zb - bh / 2 - 0.012, zb + bh / 2 + 0.012))
+  _cut_uv(wall, prism([(R - 0.02, yb - bb / 2 - 0.012), (R + 0.17, yb - bb / 2 - 0.012), (R + 0.17, yb + bb / 2 + 0.012), (R - 0.02, yb + bb / 2 + 0.012)], zb - bh / 2 - 0.012, zb + bh / 2 + 0.012))
   panel(V3(((xb0 + xb1) / 2, yb, zb - 0.006)), (bl, bb, bh), 'oak', bevel=0.08)
   for side, xa in leaves:
     lo_, hi_ = sorted((xa, xa - side * (lw + 0.01)))
@@ -2465,7 +2469,7 @@ def oil_pipeline():
   for (a_, b_) in ((0.0, xv - 0.603), (xv + 0.603, L)): annulus(((a_ + b_) / 2, 0, zc), R0, R1, b_ - a_, 'pipe_paint', seg=48, axis='x')
   for sx in (-1, 1): annulus((xv + sx * 0.54, 0, zc), R0, Rf, 0.12, 'valve_paint', seg=48, axis='x')
   body = annulus((xv, 0, zc), R0, Rb, 0.954, 'valve_paint', seg=48, axis='x')
-  _cut(body, prism([(xv - 0.22, -0.22), (xv + 0.22, -0.22), (xv + 0.22, 0.22), (xv - 0.22, 0.22)], zc + 0.45, zc + 0.85), 'UNION')   # stem housing, one casting with the body
+  _cut_uv(body, prism([(xv - 0.22, -0.22), (xv + 0.22, -0.22), (xv + 0.22, 0.22), (xv - 0.22, 0.22)], zc + 0.45, zc + 0.85), 'UNION')   # stem housing, one casting with the body
   panel(V3((xv, 0, zc + 1.023)), (0.5, 0.45, 0.34), 'valve_paint', bevel=0.05)   # gear operator
   # handwheel on the operator's side (it turns the ball a quarter turn through the gearing)
   zw = zc + 1.02; yw = -0.35
@@ -3293,7 +3297,7 @@ def socket(board, c, r, depth, top, notch_to=None, charred=True, notch_deg=50, b
   bore(board, (c[0], c[1], top - depth), (c[0], c[1], top + 0.01), r)
   if notch_to is not None:
     h = math.tan(math.radians(notch_deg / 2)); d_ = notch_to - c[1]; L_ = abs(d_) + 0.004; s_ = 1 if d_ > 0 else -1
-    _cut(board, prism([(c[0], c[1]), (c[0] - L_ * h, c[1] + s_ * L_), (c[0] + L_ * h, c[1] + s_ * L_)], -0.002, top + 0.01))
+    _cut_uv(board, prism([(c[0], c[1]), (c[0] - L_ * h, c[1] + s_ * L_), (c[0] + L_ * h, c[1] + s_ * L_)], -0.002, top + 0.01))
   if charred:   # the burn: a thin black ring lying on the board round the socket, broken where the notch is
     n_ = 28; pts = []
     for k in range(n_ + 1):
@@ -3441,7 +3445,7 @@ def fire_plough():
   board = panel(V3((0, 0, bt / 2)), (bl, bw, bt), F.get('board_wood', 'pine'), bevel=0.1)
   zg = bt - gd
   # the groove: straight, round-ended, U-bottomed (a cut box and a round cutter along it)
-  _cut(board, prism([(g0 + gw / 2, -gw / 2), (g1 - gw / 2, -gw / 2), (g1 - gw / 2, gw / 2), (g0 + gw / 2, gw / 2)], zg, bt + 0.01))
+  _cut_uv(board, prism([(g0 + gw / 2, -gw / 2), (g1 - gw / 2, -gw / 2), (g1 - gw / 2, gw / 2), (g0 + gw / 2, gw / 2)], zg, bt + 0.01))
   for x_ in (g0 + gw / 2, g1 - gw / 2): bore(board, (x_, 0, zg), (x_, 0, bt + 0.01), gw / 2)
   # polished black floor of the groove, and the burn spreading onto the board round its far end
   panel(V3(((g0 + g1) / 2, 0, zg + 0.0004)), (g1 - g0 - 0.01, gw - 0.0025, 0.0008), 'char', bevel=0.3)
