@@ -1,11 +1,11 @@
 # effects pipeline (thread "Build effects pipeline"); lines run with cwd/SRC = this branch checkout
 # 13 Dec 10:00: queue cleaned (finished lines dropped). fx29/fx30 never reported (their pods died on full disks): rerun as fx40/fx41
-fx40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx40 campfire
+# 13 Dec 12:20: fx40 campfire FIX (rank 0.25 ok, realness -4.1 vs plate -2.5: glowing-bowl hearth, fire a speck): closer crouched framing + dimmer hearth -> fx42. fx36 decals done (snow photo-bar PASS)
+fx42: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx42 campfire
 fx41: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/real looks_motion && (python3 $SRC/tools/pipes/effects/make_lightning.py $SRC/tools/pipes/effects/effects.json lightning_strike /workspace/results/fx41/bolt && python3 $SRC/tools/pipes/effects/frozen_bolt.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/bolt /workspace/results/fx41/real/frozen_bolt || true) && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/real /workspace/results/fx41/looks
 fx37: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx37 steam_vent explosion_small campfire_smoke
 fx38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx38 rain_heavy snow_fall
 fx39: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx39 lightning_strike campfire_embers dust_puff
-fx36: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx36
 fx25: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx25 hand_torch
 fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
