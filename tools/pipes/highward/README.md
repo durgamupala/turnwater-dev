@@ -141,3 +141,8 @@ Each spec's `photo.not` lists look-alikes that must not count as reference photo
 mooring mast, hot-air balloons for the lift hull, chairlifts for the tram). invent/run.sh passes `photo.subject`,
 `photo.not` and `photo.control_not` to qa/photo_ref.py's shared ref-relevance gate; read `photo_titles` and
 `refs_dropped` (REF_DROP lines) in the report before tuning anything to a score.
+
+## CPU photo pre-check (13 Dec)
+`BLENDER_CMD=... BUILT=/tmp/hw/run bash tools/pipes/highward/precheck.sh OUT id ...` weathers the local CPU build, shoots the
+same field/room shot the pod shoots (env from the spec's photo block) and runs the shared qa/precheck.sh (cached refs).
+Queue only PASS / NO_REFS items. CLIP realness swings +-3 with framing: a pass at the bar is weak, the pod still decides.

@@ -1,6 +1,6 @@
 {
  "id": "hw_district_one",
- "about": "A Highward district: four district islands (three keel styles: round drum, stepped terracotta, fluted bronze) with their towers, two small sky plazas, glass footbridges across the gaps, a sky-tram line to the far island, skiffs in the air. Islands are separate floating bodies at the same height; each bridge lands on a deck at both ends on sliding bearings (the cast-stone landings), and the islands hold station on each other through tension struts in the deck trusses, so a bridge never carries the gap's movement.",
+ "about": "A Highward district: four district islands (three keel styles: round drum, stepped terracotta, fluted bronze) with their towers, two small sky plazas, sky-tram lines between the islands, skiffs in the air. Islands are separate floating bodies at the same height. 13 Dec: keels are twice the deck's width (a deck-wide keel would hang ~1 km), so deck edges sit ~145 m apart: too far for the 24 m glass footbridge; islands are linked by sky-tram lines and skiffs, plazas float clear of the keels.",
  "deck_z": 2000.0,
  "islands": [
   {
@@ -14,14 +14,14 @@
   {
    "key": "P1",
    "item": "hw_sky_plaza",
-   "x": 84,
-   "y": 0,
+   "x": 125,
+   "y": 105,
    "yaw": 0
   },
   {
    "key": "B",
    "item": "hw_district_island_tiered",
-   "x": 168,
+   "x": 250,
    "y": 0,
    "yaw": 90,
    "towers": "pads"
@@ -29,71 +29,68 @@
   {
    "key": "P2",
    "item": "hw_sky_plaza",
-   "x": 0,
-   "y": -84,
+   "x": -120,
+   "y": -125,
    "yaw": 0
   },
   {
    "key": "C",
    "item": "hw_district_island_lobed",
    "x": 0,
-   "y": -168,
+   "y": -250,
    "yaw": 30,
    "towers": "pads"
   },
   {
    "key": "D",
    "item": "hw_district_island",
-   "x": 150,
-   "y": -330,
+   "x": 260,
+   "y": -290,
    "yaw": 60,
    "towers": "pads"
   }
  ],
- "bridges": [
-  [
-   "A",
-   "P1"
-  ],
-  [
-   "P1",
-   "B"
-  ],
-  [
-   "A",
-   "P2"
-  ],
-  [
-   "P2",
-   "C"
-  ]
- ],
+ "bridges": [],
  "trams": [
+  {
+   "from": "A",
+   "to": "B",
+   "cabins": [
+    0.35
+   ]
+  },
   {
    "from": "B",
    "to": "D",
    "cabins": [
-    0.45
+    0.55
+   ]
+  },
+  {
+   "from": "A",
+   "to": "C",
+   "cabins": [
+    0.7
    ]
   },
   {
    "from": "C",
    "to": "D",
    "cabins": [
-    0.7
+    0.4
    ]
   }
  ],
  "skiffs": [
   {
-   "x": 90,
-   "y": -150,
+   "x": 125,
+   "y": 60,
    "dz": 18,
    "yaw": 40
   },
   {
-   "x": 230,
-   "y": -120,
+   "x": 130,
+   "y": -150,
    "dz": 35,
    "yaw": 200
   }

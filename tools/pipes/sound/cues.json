@@ -633,7 +633,8 @@
     "door",
     "gun",
     "knuckle",
-    "table"
+    "table",
+    "gathering"
    ],
    "kind": "shot",
    "n": 8,
@@ -889,7 +890,10 @@
    ],
    "not_title": [
     "alarm",
-    "beep"
+    "beep",
+    "whistle",
+    "bicycle bell",
+    "ring bicycle"
    ],
    "need_title": [
     "bulb",
@@ -933,7 +937,8 @@
    ],
    "not_title": [
     "alarm",
-    "beep"
+    "beep",
+    "key fob"
    ]
   },
   {
@@ -1040,7 +1045,12 @@
     "chime",
     "ding dong chime",
     "doorbell chime",
-    "two tone chime"
+    "two tone chime",
+    "airplane chime",
+    "seat belt chime",
+    "cabin chime",
+    "aircraft PA chime",
+    "airport chime"
    ],
    "not_title": [
     "wind",
@@ -1050,14 +1060,24 @@
     "pottery",
     "marimba",
     "phone",
-    "mobile"
+    "mobile",
+    "church",
+    "train",
+    "chimes",
+    "bfx"
    ],
    "need_title": [
     "chime",
     "ding",
     "dong",
     "pa ",
-    "tone"
+    "tone",
+    "seat",
+    "cabin",
+    "airplane",
+    "aircraft",
+    "plane",
+    "airport"
    ]
   },
   {
@@ -1082,7 +1102,9 @@
     "close",
     "disposal",
     "sink",
-    "door"
+    "door",
+    "stirring",
+    "dining"
    ],
    "ref": [
     "Mechanical_fan",
@@ -1115,7 +1137,10 @@
     "refrigerator hum",
     "fridge hum",
     "freezer hum",
-    "refrigerator compressor"
+    "refrigerator compressor",
+    "refrigerator",
+    "fridge",
+    "kitchen fridge running"
    ]
   },
   {
@@ -1134,7 +1159,10 @@
    "not_title": [
     "fry",
     "rain",
-    "pan"
+    "pan",
+    "cafe",
+    "quinoa",
+    "coffee"
    ],
    "ref": [
     "Boiling"
@@ -4342,6 +4370,239 @@
     "sea waves",
     "jet engine"
    ]
+  },
+  {
+   "id": "voice_call_man",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "garble": true,
+   "era": "I",
+   "lufs": -18,
+   "prompt": "a man shouting a call across open ground",
+   "not": [
+    "screaming in fear",
+    "crowd cheering",
+    "singing"
+   ],
+   "ref": [
+    "Shout",
+    "Yell",
+    "Male_speech_and_man_speaking"
+   ],
+   "ref_kw": [
+    "shout",
+    "call",
+    "yell",
+    "man",
+    "hey"
+   ],
+   "not_title": [
+    "scream",
+    "horror",
+    "goal",
+    "stadium",
+    "cartoon",
+    "crowd",
+    "cheer",
+    "zombie",
+    "monster",
+    "announcer"
+   ],
+   "items": [
+    "life_behaviour: band, camp life",
+    "people: era I band"
+   ],
+   "uses": [
+    "call"
+   ]
+  },
+  {
+   "id": "voice_call_woman",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "garble": true,
+   "era": "I",
+   "lufs": -18,
+   "prompt": "a woman calling out loudly outdoors",
+   "not": [
+    "screaming in fear",
+    "crowd cheering",
+    "singing"
+   ],
+   "ref": [
+    "Shout",
+    "Yell",
+    "Female_speech_and_woman_speaking"
+   ],
+   "ref_kw": [
+    "shout",
+    "call",
+    "yell",
+    "woman",
+    "female"
+   ],
+   "not_title": [
+    "scream",
+    "horror",
+    "goal",
+    "stadium",
+    "cartoon",
+    "crowd",
+    "cheer",
+    "zombie",
+    "monster"
+   ],
+   "need_title": [
+    "woman",
+    "female",
+    "girl",
+    "lady",
+    "her "
+   ],
+   "items": [
+    "life_behaviour: band, camp life",
+    "people: era I band"
+   ],
+   "uses": [
+    "call"
+   ]
+  },
+  {
+   "id": "voice_laugh",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "all",
+   "lufs": -20,
+   "prompt": "a person laughing warmly",
+   "not": [
+    "evil laugh",
+    "laugh track audience",
+    "baby giggling"
+   ],
+   "ref": [
+    "Laughter"
+   ],
+   "ref_kw": [
+    "laugh",
+    "laughing",
+    "giggle",
+    "chuckle"
+   ],
+   "not_title": [
+    "evil",
+    "cartoon",
+    "sitcom",
+    "track",
+    "audience",
+    "maniac",
+    "witch",
+    "toy",
+    "baby"
+   ],
+   "items": [
+    "life_behaviour: band, camp life",
+    "people: era I band"
+   ],
+   "uses": [
+    "talk"
+   ]
+  },
+  {
+   "id": "amb_band_talk",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "garble": true,
+   "era": "I",
+   "lufs": -28,
+   "prompt": "a small group of people talking quietly around a campfire",
+   "not": [
+    "crowd in a stadium",
+    "phone call",
+    "radio broadcast"
+   ],
+   "ref": [
+    "Conversation",
+    "Chatter",
+    "Speech"
+   ],
+   "ref_kw": [
+    "conversation",
+    "talking",
+    "chatter",
+    "people",
+    "group",
+    "voices"
+   ],
+   "not_title": [
+    "phone",
+    "radio",
+    "tv",
+    "television",
+    "lecture",
+    "stadium",
+    "crowd",
+    "announc",
+    "reading",
+    "podcast",
+    "interview",
+    "speech synth"
+   ],
+   "items": [
+    "life_behaviour: band, camp life",
+    "people: era I band"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_children_play",
+   "kind": "loop",
+   "dur": 20,
+   "source": "real",
+   "garble": true,
+   "era": "all",
+   "lufs": -27,
+   "prompt": "children playing and calling to each other outdoors",
+   "not": [
+    "school bell",
+    "crying baby",
+    "playground swings creaking"
+   ],
+   "ref": [
+    "Child_speech_and_kid_speaking",
+    "Chatter"
+   ],
+   "ref_kw": [
+    "children",
+    "kids",
+    "playing",
+    "playground",
+    "child"
+   ],
+   "not_title": [
+    "cry",
+    "crying",
+    "baby",
+    "toy",
+    "cartoon",
+    "tv"
+   ],
+   "need_title": [
+    "child",
+    "kid",
+    "play",
+    "school",
+    "boy",
+    "girl"
+   ],
+   "items": [
+    "life_behaviour: band, camp life",
+    "people: era I band"
+   ],
+   "uses": []
   }
  ]
 }
