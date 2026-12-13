@@ -265,6 +265,14 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_coffee_machine_coffee_machine_room.jpg",
    "review_image": "/mnt/project-files/turnwater/review/coffee_machine.jpg",
    "decided": "2026-12-13T02:49Z"
+  },
+  "carved_ladle": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_carved_ladle_carved_ladle_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/carved_ladle.jpg",
+   "decided": "2026-12-13T02:49Z"
   }
  }
 }
