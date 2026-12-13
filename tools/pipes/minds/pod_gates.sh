@@ -23,7 +23,7 @@ done
 python3 - $R $H > $R/photo_items.json <<'PY'
 import json, sys, os, glob
 R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
-Q = json.load(open(os.path.join(H, 'looks.json'))).get('photo_query', {})
+LK = json.load(open(os.path.join(H, 'looks.json'))); Q = LK.get('photo_query', {}); NOT = LK.get('photo_not', {})
 out = []
 for d in sorted(glob.glob(R + '/*/design.json')):
   D = json.load(open(d)); i = D['id']; area = {}
@@ -32,7 +32,7 @@ for d in sorted(glob.glob(R + '/*/design.json')):
     area[p['material']] = area.get(p['material'], 0) + a
   m = max(area, key=area.get); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
   crops = sorted(glob.glob('%s/%s/crop_*.png' % (R, i)))
-  if crops: out.append({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops, 'stuff': m})
+  if crops: out.append(dict({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops, 'stuff': m}, **({'not': NOT[m]} if m in NOT else {})))
 print(json.dumps(out))
 PY
 for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; sleep $((t * 120)); done
