@@ -15,7 +15,8 @@
  "photo": {
   "query": "treadwheel crane | medieval treadwheel crane | met:treadwheel",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "backplate": "cobblestone_parish_road"
  },
  "engine": {
   "need": "lifting",
@@ -89,5 +90,11 @@
    }
   ],
   "weather": "wood"
- }
+ },
+ "weather": [
+  "wood",
+  "grime=0.45",
+  "grey=0.7",
+  "hue=0.0"
+ ]
 }
