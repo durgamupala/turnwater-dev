@@ -21,8 +21,8 @@ for id in "$@"; do
   cp $src $d/fit/${id}_bl.glb
   WX=$(python3 -c "import json,sys; w=json.load(open(sys.argv[1])).get('weather',''); print(' '.join(w) if isinstance(w, list) else w)" $S)
   if [ -n "$WX" ]; then
-    $BL -b -P $P/common/weathering.py -- $d/fit/${id}_bl.glb $d/fit/${id}_wx_bl.glb $WX > $d/weather.log 2>&1 && [ -s $d/fit/${id}_wx_bl.glb ] \
-      && mv $d/fit/${id}_wx_bl.glb $d/fit/${id}_bl.glb || echo "PRECHECK $id WEATHER FAIL"
+    $BL -b -P $P/common/weathering.py -- $d/fit/${id}_bl.glb $d/fit/${id}_wx_bl.glb $WX > $d/weather.log 2>&1   # bpy may segfault at exit after writing: judge by the output file
+    { grep -q '^WEATHER' $d/weather.log && [ -s $d/fit/${id}_wx_bl.glb ] && mv $d/fit/${id}_wx_bl.glb $d/fit/${id}_bl.glb; } || echo "PRECHECK $id WEATHER FAIL"
   fi
   python3 $P/works/rest_pose.py $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $S > $d/rest.log 2>&1 || true
   # the spec's photo settings, as invent/run.sh sets them
