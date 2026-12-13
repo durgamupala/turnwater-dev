@@ -724,6 +724,12 @@ def _():
   assert not bad, bad
   assert all(c.get('ref') or c.get('source') == 'synth_only' for c in cues()), [c['id'] for c in cues() if not c.get('ref') and c.get('source') != 'synth_only']
 
+@case('gates.click_ratio: the last inaudible corner of a fade into digital silence is not a click; a real click still is')
+def _():
+  t = np.arange(SR) / SR; y = 0.2 * np.sin(2 * np.pi * 440 * t) + 0.05 * np.sin(2 * np.pi * 1320 * t)
+  y = np.r_[synth.fade(y, 1.0, 40), np.zeros(int(0.05 * SR))]; assert gates.click_ratio(y) < 30, gates.click_ratio(y)
+  z = y.copy(); z[SR // 2] += 0.5; assert gates.click_ratio(z) > 100, gates.click_ratio(z)
+
 @case('refs_pod licence filter: only CC0 / public domain / CC-BY, never NC or Sampling+')
 def _():
   ns = pure_funcs('refs_pod.py', {'lic_ok', 'lic_name'}, {'re': re})

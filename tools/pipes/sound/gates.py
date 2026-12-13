@@ -22,6 +22,7 @@ def click_ratio(y, sr=48000):
   c = np.cumsum(np.r_[0, d]); i = np.arange(n); lo = np.clip(i - w, 0, n); hi = np.clip(i + w, 0, n); i3 = np.minimum(i + 3, n)
   side = np.maximum((c[i] - c[lo]) / np.maximum(1, i - lo), (c[hi] - c[i3]) / np.maximum(1, hi - i3))
   r = d / (side + 1e-9); r[:w] = 0; r[-w:] = 0
+  r[d < 1e-3 * (np.max(np.abs(y)) + 1e-12)] = 0  # inaudible (< -60 dB of the peak): the last corner of a fade into digital silence scored 119x (13 Dec)
   return float(r.max())
 
 def dropout_db(y, sr=48000):
