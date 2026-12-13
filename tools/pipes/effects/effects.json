@@ -1631,7 +1631,7 @@
      0.17,
      0.12
     ],
-    "ground_scan": "brown_mud_02",
+    "ground_scan": "brown_mud",
     "wet_sheen": 0.8,
     "sun_dir": [
      -0.6,
@@ -1644,8 +1644,8 @@
      0.36
     ],
     "px_mm": 0.4,
-    "scan_gain": 1.8,
-    "keep_floor": 0.5,
+    "scan_gain": 2.2,
+    "keep_floor": 0.3,
     "floor_blur": 1.0
    },
    "real": null,
@@ -1656,7 +1656,25 @@
      "print",
      "track"
     ],
-    "subject": "a bare footprint in mud"
+    "subject": "a bare footprint in mud",
+    "not_title": [
+     "badger",
+     "peafowl",
+     "racoon",
+     "raccoon",
+     "bird",
+     "nodosaur",
+     "hippopotamus",
+     "deer",
+     "wild",
+     "car park",
+     "road",
+     "elephant",
+     "tiger",
+     "squirrel",
+     "iguanodon",
+     "gull"
+    ]
    },
    "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   },
@@ -1696,7 +1714,25 @@
      "print",
      "track"
     ],
-    "subject": "a bare footprint in sand"
+    "subject": "a bare footprint in sand",
+    "not_title": [
+     "badger",
+     "peafowl",
+     "racoon",
+     "raccoon",
+     "bird",
+     "nodosaur",
+     "hippopotamus",
+     "deer",
+     "wild",
+     "car park",
+     "road",
+     "elephant",
+     "tiger",
+     "squirrel",
+     "iguanodon",
+     "gull"
+    ]
    },
    "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   },
@@ -1728,7 +1764,25 @@
      "print",
      "track"
     ],
-    "subject": "a bare footprint in snow"
+    "subject": "a bare footprint in snow",
+    "not_title": [
+     "badger",
+     "peafowl",
+     "racoon",
+     "raccoon",
+     "bird",
+     "nodosaur",
+     "hippopotamus",
+     "deer",
+     "wild",
+     "car park",
+     "road",
+     "elephant",
+     "tiger",
+     "squirrel",
+     "iguanodon",
+     "gull"
+    ]
    },
    "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   },

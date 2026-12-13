@@ -94,6 +94,8 @@ if R.get('ground_scan'):
     im = Image.open(p).convert('RGB'); n = im.size[0]; cw = int(n * Lm / tile_m); ch = cw // 2
     return np.asarray(im.crop((n // 3, n // 3, n // 3 + cw, n // 3 + ch)).resize((W, H), Image.LANCZOS), np.float32) / 255
   GA = _map('Diffuse') ** 2.2 * R.get('scan_gain', 1.0)
+  if R.get('scan_contrast', 1.0) != 1.0:   # 13 Dec: wet mud photos are contrastier than the scan under our flat sky term
+    gm = float(GA.mean()); GA = gm * (GA / gm) ** R['scan_contrast']
   sn = _map('nor_gl') * 2 - 1; sn[..., 1] *= -1                                  # GL normal (y up) -> our image rows (y down)
   # the sole flattens the ground it presses: scan relief fades with compression, floor albedo is the smoothed scan
   # 12 Dec owner gap sheet ("a shiny flat sole sitting on top of the soil"): a fully smoothed floor reads as an OBJECT
