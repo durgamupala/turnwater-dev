@@ -657,10 +657,10 @@
    ],
    "control": "wooden_axe",
    "density": 450,
-   "room": "hut",
-   "place": "floor",
+   "room": "modern",
+   "place": "table",
    "shot": {
-    "FILL": "0.8",
+    "FILL": "0.6",
     "MIN_DIST": "0.3",
     "ELEV": "55"
    },
