@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'steamtug', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -197,7 +197,7 @@ if kind == 'boat':
     return b_
   rim = sorted(envtop[c] for c in occ if envtop[c] > 0)
   gun = rim[len(rim) // 10] * step if F['form'] in ('dugout', 'plankboat') else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
-  if F['form'] in ('cargoship', 'cruiseship'):   # a decked ship: the deck at the side over the middle half of the length (low quarter: hatch coamings, cranes and the house stand above it)
+  if F['form'] in ('cargoship', 'cruiseship', 'steamtug'):   # a decked ship: the deck at the side over the middle half of the length (low quarter: hatch coamings, cranes and the house stand above it)
     jc = sum(c[1] for c in occ) / len(occ); jw = max(c[1] for c in occ) - min(c[1] for c in occ)
     side = sorted(top[c[0]][c[1]] for c in occ if 0.25 * n[0] <= c[0] <= 0.75 * n[0] and abs(c[1] - jc) > 0.4 * jw)
     if side: gun = side[len(side) // 4] * step
