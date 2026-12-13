@@ -332,6 +332,15 @@
    "sheet": "p56/results/hh11b/final/photo/OWNER_chest_of_drawers_chest_of_drawers_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/chest_of_drawers.jpg",
    "decided": "2026-12-13T02:52Z"
+  },
+  "dining_chair": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_dining_chair_dining_chair_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/dining_chair.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok"
   }
  }
 }
