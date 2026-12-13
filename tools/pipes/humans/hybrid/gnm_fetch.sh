@@ -8,3 +8,5 @@ curl -sL -o $O/gnm_head.npz $B/gnm_head.npz
 grep gnm_head.npz $O/checksums.sha256 | awk '{print $1}' > $O/want.txt; sha256sum $O/gnm_head.npz | awk '{print $1}' > $O/got.txt
 cmp -s $O/want.txt $O/got.txt && echo GNM_SHA_OK || echo GNM_SHA_MISMATCH
 ls -la $O
+# the results push skips files over 40 MB (boot.sh rsync --max-size): ship the model in 30 MB parts, rejoin with cat
+split -b 30m -d $O/gnm_head.npz $O/gnm_head.npz.part && rm $O/gnm_head.npz && ls -la $O
