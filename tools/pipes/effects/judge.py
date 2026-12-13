@@ -100,6 +100,14 @@ try:
   rr = np.concatenate(Rall) @ T[0] - (np.concatenate(Rall) @ T[1:].T).mean(1); rm, rs = float(rr.mean()), float(rr.std() + 1e-4)
   ro = oa @ T[0] - (oa @ T[1:].T).mean(1); rz = (float(ro.mean()) - rm) / rs
   V['clip'] = {'rank': round(rank, 2), 'sim': round(sim, 3), 'real_loo_sim': [round(float(x), 3) for x in loo], 'realness_z': round(rz, 2)}
+  if clip_fr is not ours_fr:
+    # baseline: the same realness measure on the bare plate (no effect). If the plate alone already reads as CGI, the
+    # fault is the plate/framing, not the effect (13 Dec: rain/snow sat at z -5 with the effect looking plausible)
+    try:
+      pp = os.path.join(FD, 'ctx', 'plate.jpg'); Image.fromarray((np.clip(backplate.context_plate(J['context']), 0, 1) * 255).astype(np.uint8)).save(pp, quality=92)
+      pe = emb([pp]); pz = (float((pe @ T[0] - (pe @ T[1:].T).mean(1)).mean()) - rm) / rs; V['clip']['plate_realness_z'] = round(pz, 2)
+      print('PLATE_REALNESS', ID, round(pz, 2), 'ours', round(rz, 2), flush=True)
+    except Exception as ex: print('plate realness failed:', ex, flush=True)
   if rank < J.get('rank_min', 0.2): issues.append('less typical than %d%% of real clips (CLIP)' % round((1 - rank) * 100))
   if rz < J.get('realz_min', -2.5): issues.append('reads as CGI, not footage (realness z %+.1f)' % rz)
 except StopIteration: pass
