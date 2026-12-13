@@ -37,7 +37,7 @@
   "bbox_m": [
    4.0,
    1.95,
-   1.48
+   1.44
   ],
   "wheel_r": 0.31,
   "wheelbase_m": 2.55,
@@ -138,11 +138,18 @@
   "density_note": "seats (foam), plastics, glass, alloy wheels and tyres modelled solid; body skin by area",
   "steer_deg": 38,
   "bump_m": 0.08,
-  "clearcoat": false, "smooth_deg": 20,
+  "clearcoat": false,
+  "smooth_deg": 20,
+  "weighted_normals": true,
   "grime": 0.12,
   "grime_h": 0.3,
   "paint_rough": 0.32,
-  "paint_metal": 0.35
+  "paint_metal": 0.35,
+  "nose_taper_m": 0.8,
+  "nose_w": 0.78,
+  "tail_taper_m": 0.4,
+  "roof_w0": 0.9,
+  "roof_wg": 0.18
  },
  "engine": {
   "need": "travel",

@@ -55,8 +55,8 @@ TG = json.load(open(os.environ['CROP_TARGETS'])) if os.environ.get('CROP_TARGETS
 for tg in TG:
   BX = (tg.get('boxes') or [tg]) if tg else [None]
   def setbox(b_):
-    global tlo, thi, tc, tsz, tfr, tsm
-    tlo = lo + mathutils.Vector(b_['lo']) - mathutils.Vector((0.01,) * 3); thi = lo + mathutils.Vector(b_['hi']) + mathutils.Vector((0.01,) * 3); tc = (tlo + thi) / 2; tsz = max(thi - tlo); tfr = b_.get('frame'); tsm = [lo + mathutils.Vector(q) for q in (b_.get('samples') or [])]
+    global tlo, thi, tc, tsz, tfr, tsm, tel
+    tlo = lo + mathutils.Vector(b_['lo']) - mathutils.Vector((0.01,) * 3); thi = lo + mathutils.Vector(b_['hi']) + mathutils.Vector((0.01,) * 3); tc = (tlo + thi) / 2; tsz = max(thi - tlo); tfr = b_.get('frame'); tsm = [lo + mathutils.Vector(q) for q in (b_.get('samples') or [])]; tel = b_.get('el')   # [min, max] deg: flat boards are seen from above (minds count wheels: 5-45 deg showed only edges + sky)
   if tg: setbox(BX[0])
   inbox_ = (lambda q: all(tlo[k] <= q[k] <= thi[k] for k in range(3))) if tg else (lambda q: True)
   ids_ = (tg or {}).get('ids') if MID else None
@@ -65,7 +65,7 @@ for tg in TG:
   while done < N and tries < 400:
     tries += 1
     if tg and len(BX) > 1: setbox(BX[min(len(BX) - 1, (tries - 1) // 60)])   # 60 tries a part, biggest first
-    az = rnd.uniform(0, 2 * math.pi); el = rnd.uniform(math.radians(-10 if not tg else 5), math.radians(45))   # a part's crop is seen from above the ground, as a person sees it
+    az = rnd.uniform(0, 2 * math.pi); el = rnd.uniform(math.radians(tel[0]), math.radians(tel[1])) if tg and tel else rnd.uniform(math.radians(-10 if not tg else 5), math.radians(45))   # a part's crop is seen from above the ground, as a person sees it
     d = mathutils.Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
     if tg:
       if tsm: aim = rnd.choice(tsm); start = aim + d * max(tsz, 0.2) * 3   # aim at the part's own surface points

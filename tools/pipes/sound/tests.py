@@ -496,6 +496,44 @@ def _():
   cr = json.load(open(os.path.join(d, 'o', 'fs_test', 'credits.json'))); assert cr and all(r['licence'] == 'CC0-1.0' for r in cr), cr
   assert len({r['fsd_id'] for r in cr}) >= 2, 'variations should come from more than one recording'
 
+def syllables(rng, n=10, f0=None):
+  """speech-like: n voiced syllables (harmonic tone, own pitch, 120-260 ms) with 40-90 ms dips between them"""
+  f0 = f0 or [rng.uniform(110, 260) for _ in range(n)]; out = []
+  for f in f0:
+    L = int(SR * rng.uniform(0.12, 0.26)); t = np.arange(L) / SR
+    out += [sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, 6)) * np.hanning(L) * 0.3, 0.002 * rng.standard_normal(int(SR * rng.uniform(0.04, 0.09)))]
+  return np.concatenate(out), f0
+
+@case('real_build.garble: syllables come back in a new order (no Earth words), same voice and length, no clicks at the joins')
+def _():
+  tree = ast.parse(open(os.path.join(HERE, 'real_build.py')).read()); ns = {}  # real_build runs at import: take its imports + defs only
+  tree.body = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+  sys.path.insert(0, HERE); exec(compile(tree, 'real_build_defs', 'exec'), ns)
+  rng = np.random.default_rng(7); x, f0 = syllables(rng)
+  def pitches(y):  # dominant pitch of each loud 100 ms stretch
+    h = int(0.1 * SR); P = []
+    for j in range(0, len(y) - h, h):
+      w = y[j:j + h]
+      if np.sqrt(np.mean(w ** 2)) < 0.05: continue
+      sp = np.abs(np.fft.rfft(w * np.hanning(h))); P.append(round(np.fft.rfftfreq(h, 1 / SR)[np.argmax(sp)] / 10))
+    return P
+  y = ns['garble'](x, np.random.default_rng(1), 0.09)
+  assert abs(len(y) - len(x)) < 0.05 * len(x), (len(y), len(x))
+  assert pitches(y) != pitches(x) and sorted(set(pitches(y))) == sorted(set(pitches(x))), (pitches(x), pitches(y))
+  assert gates.click_ratio(y) < 3 * gates.click_ratio(x) + 5, (gates.click_ratio(x), gates.click_ratio(y))
+  z = ns['garble'](x, np.random.default_rng(1), 0.09, keep_ends=True)
+  assert pitches(z)[0] == pitches(x)[0] and pitches(z)[-1] == pitches(x)[-1], (pitches(x), pitches(z))
+
+@case('real_build.typical: drops a muffled build clip from a set of bright ones, keeps them all when none stands out')
+def _():
+  tree = ast.parse(open(os.path.join(HERE, 'real_build.py')).read()); ns = {}
+  tree.body = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+  sys.path.insert(0, HERE); exec(compile(tree, 'real_build_defs', 'exec'), ns)
+  rng = np.random.default_rng(4); clips = {str(k): synth.pink(rng, SR * 10) * 0.1 for k in range(5)}
+  assert set(ns['typical'](dict(clips))) == set(clips)
+  import scipy.signal as _ss; clips['inside'] = _ss.sosfilt(_ss.butter(4, 300 / (SR / 2), output='sos'), synth.pink(rng, SR * 10)) * 0.1
+  assert set(ns['typical'](dict(clips))) == set(clips) - {'inside'}
+
 def two_hits(y, sr=SR):
   """two moments within 3 dB of the loudest that are 200 ms or more apart: two steps in one file"""
   h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12

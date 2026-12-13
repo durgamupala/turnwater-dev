@@ -362,6 +362,10 @@ if __name__ == '__main__':
    except Exception as e: print('COMMONS_FAIL', s['id'], repr(e)[:80]); ph = []
    ims = []; used = []
    NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
+   # shared defaults (household 13 Dec, 39 hut items): archive find sheets, negatives, watercolours and design drawings
+   # are not photos of the thing; REF_NOT_TITLE_DEFAULT=0 turns them off for a subject that IS such a record
+   if os.environ.get('REF_NOT_TITLE_DEFAULT', '1') != '0' and not s.get('keep_archive_titles'):
+     NT += [w for w in ('findid', 'dura-europos', 'archival photograph', ', nga', 'design for a', 'index of american design') if w not in NT]
    ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
    TA = [w.lower() for w in s.get('title_any', [])]    # optional: the title must name the subject (effects footprints)
    if TA: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in TA)]
