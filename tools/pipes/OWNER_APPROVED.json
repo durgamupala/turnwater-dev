@@ -215,6 +215,15 @@
    "review_image": "/mnt/project-files/turnwater/review/era6_biplane.jpg",
    "decided": "2026-12-13T02:47Z",
    "note": "owner: OK now, redo later (pre-launch)"
+  },
+  "era2_plankboat": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles43",
+   "sheet": "p37/results/vehicles43/photo/OWNER_era2_plankboat_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era2_plankboat.jpg",
+   "decided": "2026-12-13T02:48Z",
+   "note": "owner: OK now, redo pre-launch"
   }
  }
 }
