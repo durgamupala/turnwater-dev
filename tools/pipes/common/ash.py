@@ -16,6 +16,8 @@ ground; charcoal is matte black split wood cracked into small rectangles (alliga
 Look knobs (env, for labs): ASH_GREY (0.5: ash = scan grain x this), ASH_CHAR (0.14; 0.05 fails glb_audit dark), ASH_ZONES '0.55,0.8'
 (ash/char/soil radii as fractions of the radius), ASH_TILE_M (2.0 m: the scan's real size)."""
 import os as _ao, math as _am
+try: import bpy   # plain-Python importers (effects make_scorch) get bpy without setting ASH.bpy
+except ImportError: pass
 import numpy as _an
 
 

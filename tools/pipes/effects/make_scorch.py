@@ -91,7 +91,6 @@ if R.get('shared_ash'):
   # tools/pipes/common/ash.py (shared with the hearth + campfire, 13 Dec): the burnt-ground scan kept at its own contrast,
   # moved in hue/mean per severity (soil -> char -> grey ash drifts -> white ash)
   sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common')); import ash as ASH
-  import bpy; ASH.bpy = bpy
   sev = np.clip(0.15 * brown + 0.3 * char + 0.62 * grey + 0.97 * white, 0, 1)
   sd = R.get('ash_scan_dir') or os.path.join(cd, 'burned_ground_01_dir')
   if not os.path.exists(os.path.join(sd, 'Diffuse_2k.jpg')):
