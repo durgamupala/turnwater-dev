@@ -158,7 +158,7 @@ def uv_project(bm, tile, grain=None, off=None, rot=0.0):
   uvl = bm.loops.layers.uv.verify(); off = off or (rnd.random(), rnd.random()); c_, s_ = math.cos(rot), math.sin(rot)
   for f in bm.faces:
     n = f.normal; a = max(range(3), key=lambda i: abs(n[i]))
-    if grain is None: ax = [i for i in range(3) if i != a]
+    if grain is None or a == grain: ax = [i for i in range(3) if i != a]   # 13 Dec (devices 8033d957): end faces across the grain got V = grain (constant): UVs collapsed to a line (glb_audit uvstretch)
     else:
       others = [i for i in range(3) if i != grain]; ax = [max(others, key=lambda i: 1 - abs(n[i])), grain]
     for l in f.loops:
@@ -424,6 +424,12 @@ elif RECIPE == 'hide_bed':
       for l in f.loops:
         loc = q.inverted() @ (l.vert.co - c0); a = math.atan2(loc.y, loc.x)
         l[uvl].uv = (((a + math.pi) * r_ / bark['tile'], loc.z / bark['tile']) if f.material_index == 0 else (loc.x / 0.3 + 0.5, loc.y / 0.3 + 0.5))
+    for f in bm.faces:   # 13 Dec glb_audit uvstretch: the atan2 seam face ran u from the far end back to 0: unwrap it by one turn
+      if f.material_index == 0:
+        us_ = [l[uvl].uv[0] for l in f.loops]; per = 2 * math.pi * r_ / bark['tile']
+        if max(us_) - min(us_) > per / 2:
+          for l in f.loops:
+            if l[uvl].uv[0] < per / 2: l[uvl].uv = (l[uvl].uv[0] + per, l[uvl].uv[1])
     me = bpy.data.meshes.new('log'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(ID + '_log%d' % len(parts), me); sc.collection.objects.link(o); me.materials.append(bark); me.materials.append(cutw)
     for p in me.polygons: p.use_smooth = True
     parts.append(o)
@@ -711,6 +717,10 @@ elif RECIPE == 'table_lamp':
   uvl = bm.loops.layers.uv.verify()
   for f in bm.faces:
     for l in f.loops: l[uvl].uv = ((math.atan2(l.vert.co.y, l.vert.co.x) + math.pi) * Rs / linen['tile'], l.vert.co.z / linen['tile'])
+    us_ = [l[uvl].uv[0] for l in f.loops]; per_ = 2 * math.pi * Rs / linen['tile']   # 13 Dec glb_audit uvstretch: unwrap the atan2 seam face by one turn
+    if max(us_) - min(us_) > per_ / 2:
+      for l in f.loops:
+        if l[uvl].uv[0] < per_ / 2: l[uvl].uv = (l[uvl].uv[0] + per_, l[uvl].uv[1])
   parts.append(mesh_obj(ID + '_shade', bm, linen, uv=False))
   # bound edges: a folded linen band top and bottom, slightly proud (how drum shades are finished), and the back seam
   for zb, rb in ((zs0 + 0.006, Rs + 0.0015), (zs1 - 0.006, Rs * 0.97 + 0.0015)):
@@ -1086,7 +1096,7 @@ elif RECIPE == 'plank_chest':
   # era II-III storage chest of split/adzed planks with forged iron straps and a hinged lid; wool blankets inside.
   L, Wc, Hc, T = 0.90, 0.50, 0.48, 0.03; parts = []
   wood = scan_mat('chest planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.42, 0.32, 0.22))
-  iron = flat_mat('strap iron', (0.07, 0.065, 0.06), rough=0.7, metal=0.0)   # forged, blackened with oil and soot: not bright metal
+  iron = flat_mat('strap iron black oxide', (0.07, 0.065, 0.06), rough=0.7, metal=0.0)   # forged, blackened with oil and soot: not bright metal
   for (sx_, sy_, sz_, c_, g_) in ((L, T, Hc, (0, -Wc / 2 + T / 2, Hc / 2), 0), (L, T, Hc, (0, Wc / 2 - T / 2, Hc / 2), 0), (T, Wc - 2 * T, Hc, (-L / 2 + T / 2, 0, Hc / 2), 1), (T, Wc - 2 * T, Hc, (L / 2 - T / 2, 0, Hc / 2), 1), (L - 2 * T, Wc - 2 * T, T, (0, 0, 0.05 + T / 2), 0)):
     b = bm_box(sx_, sy_, sz_, c_, bevel=0.004, seg=2)
     for v in b.verts: v.co += Vector((0, 0, 0)) + 0.0025 * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))   # hand-worked, not machine-true
@@ -1427,7 +1437,7 @@ elif RECIPE == 'shower':
   META.update(era='VI', type='shower', mass_kg=55, front=[0, -1])
 
 elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
-  oak = scan_mat('oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); steel = flat_mat('frame black steel', (0.04, 0.04, 0.045), rough=0.45, metal=0.0)
+  oak = scan_mat('oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); steel = flat_mat('frame black powder coat steel', (0.04, 0.04, 0.045), rough=0.45, metal=0.0)
   paint = flat_mat('door paint', (0.20, 0.26, 0.23), rough=0.45, spec=0.4, bump=0.25); carc = flat_mat('carcass board', (0.78, 0.77, 0.74), rough=0.5, bump=0.25); parts = []   # sprayed/laminated boards are smooth: full bump read as hammered metal
   if RECIPE == 'counter':
     Wd, Dp, Hc, T = 1.2, 0.6, 0.9, 0.038
@@ -1723,7 +1733,7 @@ elif RECIPE == 'water_jar':
   META.update(era='II', type='water_jar', mass_kg=58, holds_l=40, front=[0, -1])
 
 elif RECIPE in ('fireplace', 'range_hearth'):
-  iron = flat_mat('cast iron blackened', (0.05, 0.048, 0.045), rough=0.7, bump=0.6); fireb = flat_mat('firebrick sooted', (0.1, 0.07, 0.055), rough=0.9)
+  iron = flat_mat('cast iron stove-black coat', (0.05, 0.048, 0.045), rough=0.7, bump=0.6); fireb = flat_mat('firebrick sooted', (0.1, 0.07, 0.055), rough=0.9)
   brick = scan_mat('hearth brick', os.environ.get('BRICK', 'brick_wall_02'), '2k', rough_min=0.7, sat=0.8)
   flame = flat_mat('fire flame', (1.0, 0.45, 0.12), emit=((1.0, 0.45, 0.12), 6.0)); bark = scan_mat('log bark', 'bark_brown_01', '1k', rough_min=0.7, sat=0.8)
   def fire(cx, cy, z0, w, ID_=ID):   # logs on the grate + flame tongues: the flame mesh is '_stream' (shown only when lit, like a tap's water)
@@ -2028,7 +2038,7 @@ elif RECIPE == 'cradle':
 
 elif RECIPE == 'bar_stool':
   # kitchen bar stool (era VI): oak round seat 0.36 dia at 0.75, four splayed black steel legs with a foot ring.
-  parts = []; oak = scan_mat('stool oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35); st = flat_mat('stool black steel', (0.04, 0.04, 0.045), rough=0.45)
+  parts = []; oak = scan_mat('stool oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35); st = flat_mat('stool black powder coat steel', (0.04, 0.04, 0.045), rough=0.45)
   sh = 0.75; parts.append(mesh_obj(ID + '_seat', bm_lathe([(0, sh - 0.035), (0.17, sh - 0.035), (0.18, sh - 0.02), (0.178, sh - 0.004), (0.15, sh + 0.0), (0, sh - 0.004)], 48), oak, grain=0))
   for k in range(4):
     a_ = math.pi / 4 + k * math.pi / 2; parts.append(mesh_obj(ID + '_leg%d' % k, bm_taper_leg((0.11 * math.cos(a_), 0.11 * math.sin(a_), sh - 0.035), (0.2 * math.cos(a_), 0.2 * math.sin(a_), 0), 0.022, 0.022, round_=True, seg=10), st))
@@ -2038,7 +2048,7 @@ elif RECIPE == 'bar_stool':
 
 elif RECIPE == 'butter_churn':
   # era III-IV plunge churn: coopered oak staves with iron hoops, lid with a dasher through it, cream inside.
-  parts = []; wood = scan_mat('churn staves', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.45, 0.33, 0.2)); iron = flat_mat('hoop iron', (0.06, 0.055, 0.05), rough=0.7)
+  parts = []; wood = scan_mat('churn staves', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.45, 0.33, 0.2)); iron = flat_mat('hoop iron black rust', (0.06, 0.055, 0.05), rough=0.7)
   NSt = 14; H_ = 0.62
   for k in range(NSt):
     a0 = 2 * math.pi * k / NSt; a1 = 2 * math.pi * (k + 1) / NSt - 0.003; st_ = bmesh.new(); rows = []
@@ -2142,7 +2152,7 @@ elif RECIPE in ('coffee_table', 'tv_unit'):
     parts.append(mesh_obj(ID + '_back', bk, carc))
     parts.append(mesh_obj(ID + '_grommet', bm_lathe([(0.03, -0.004), (0.035, -0.004), (0.035, 0.004), (0.03, 0.004)], 24), flat_mat('grommet black', (0.03, 0.03, 0.03), rough=0.5))); parts[-1].rotation_euler = (math.radians(90), 0, 0); parts[-1].location = (0, Dp / 2 - 0.008, 0.38)
     parts.append(mesh_obj(ID + '_mid', bm_box(0.5 - T, Dp - 0.03, T, (0, 0.0, 0.29), bevel=0.0015), oak, grain=0))
-    st = flat_mat('feet black steel', (0.04, 0.04, 0.045), rough=0.45)
+    st = flat_mat('feet black powder coat steel', (0.04, 0.04, 0.045), rough=0.45)
     for sx in (-1, 1):
       for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (Wd / 2 - 0.08), sy * (Dp / 2 - 0.06), 0.1), (sx * (Wd / 2 - 0.08), sy * (Dp / 2 - 0.06), 0), 0.03, 0.022, bevel=0.003), st))
     finish_static(parts)
@@ -2421,7 +2431,7 @@ elif RECIPE == 'spinning_wheel':
   # legs, spoked drive wheel on a crank axle, treadle + footman, flyer and bobbin between the maidens, drive band,
   # distaff dressed with wool, yarn on the bobbin. The spinner sits on a stool at the treadle.
   parts = []; wood = scan_mat('wheel wood', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.42, 0.29, 0.17))
-  iron = flat_mat('crank iron', (0.08, 0.075, 0.07), rough=0.6, metal=0.0)
+  iron = flat_mat('crank iron black rust', (0.08, 0.075, 0.07), rough=0.6, metal=0.0)
   wool = scan_mat('wool roving fleece', 'curly_teddy_natural', '1k', rough_min=0.85, sat=0.5, target=(0.82, 0.78, 0.68)); yarnm = scan_mat('spun yarn', 'wool_boucle', '1k', rough_min=0.85, sat=0.5, target=(0.75, 0.70, 0.60))
   zb = 0.40; WX = 0.2; WZ = 0.66; RW = 0.27
   for sy in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sy, bm_box(0.92, 0.04, 0.04, (0, sy * 0.06, zb + 0.02), bevel=0.006), wood, grain=0))
@@ -2706,6 +2716,7 @@ meta = META
 ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, contents=CONTENTS, made_by='household/make.py', sources=sorted(set(info['sources'])), **({'offline_stand_ins': sorted(set(info['offline']))} if info.get('offline') else {}), **meta))
 info['meta'] = meta; info['uses'] = USES; info['contents'] = [c['id'] for c in CONTENTS]
 for o in sc.objects: o.select_set(True)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa', 'vcol_active.py')).read()); vcol_active(list(sc.objects))   # 13 Dec shared fix: any colour layer ships as COLOR_0, never a white COLOR_0 beside it
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
 json.dump(info, open(os.path.join(OUT, ID + '_make.json'), 'w'), indent=1)

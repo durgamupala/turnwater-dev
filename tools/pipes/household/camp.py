@@ -297,6 +297,10 @@ def r_fire_pit(ring_only=False):
       c = f.calc_center_median(); u = c.x * d.x + c.y * d.y
       if f.material_index == 0 and u < r0 + 0.17 + 0.05 * noise.noise(c * 25): f.material_index = 2
       if f.material_index == 1 and u < 0.2: f.material_index = 2   # the burning end is char, not clean end grain
+    uvl_ = bm.loops.layers.uv.verify()
+    for f in bm.faces:   # 13 Dec glb_audit uvstretch: char ends kept the end-grain disc mapping (whole image on the cut, x22 its neighbours): rescale to char's real 0.25 m tile
+      if f.material_index == 2 and abs(f.normal.dot(d)) > 0.6:
+        for l in f.loops: l[uvl_].uv = ((l[uvl_].uv[0] - 0.5) * 2.1 * rlog / 0.25, (l[uvl_].uv[1] - 0.5) * 2.1 * rlog / 0.25)
     parts.append(mesh_multi(ID + '_log%d' % j, bm, [bark, eg, ch], uv=False))
   # coal bed: a heap of lumps between the log tips
   cb = bmesh.new()
@@ -821,6 +825,10 @@ def r_honeycomb():
   for v in pool.verts: v.co.x *= 1.4
   for f in pool.faces: f.material_index = 1
   place_bm(pool, (0.03, 0.065, zt + 0.0003), rz=0.4); bm_merge(bm, pool)
+  uvh = bm.loops.layers.uv.verify()
+  for f in bm.faces:   # 13 Dec glb_audit uvstretch: honey faces had no real UVs (one point stretched over the pool): planar at 5 cm
+    if f.material_index == 1:
+      for l in f.loops: l[uvh].uv = (l.vert.co.x / 0.05, l.vert.co.y / 0.05)
   mesh_multi(comb.name + '_comb', bm, [m_comb(), mat_once('cp_honey', lambda: flat_mat('honey gloss', (0.21, 0.075, 0.006), rough=0.1, spec=0.5))], parent=comb, uv=False)
   c_use(comb, 'cut', (0, 0, zt + 0.04), tool='flint blade'); c_use(comb, 'eat', (0, -0.08, zt + 0.04))
   use_point('eat', (0, -0.1, zt + 0.04), 'eat', target=comb.name); use_point('carry', (0, 0, zt + 0.05), 'carry', target=comb.name, grip='two_hands', on='leaves')

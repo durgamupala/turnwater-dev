@@ -613,7 +613,7 @@ def r_writing_bureau():
   mesh_obj(n.name + '_sheets', bm_box(0.21, 0.3, 0.004, (0, 0, 0.002)), mat_once('paperlaid', lambda: flat_mat('laid writing paper print', (0.80, 0.76, 0.66), rough=0.85, spec=0.3)), parent=n)
   n = content('inkwell', 'glass inkwell of iron-gall ink', 'tool', ['open', 'dip'], ROOT, (0.38, -0.02, Hb + 0.0005), holds='ink')
   mesh_obj(n.name + '_glass', bm_lathe([(0, 0), (0.03, 0), (0.03, 0.04), (0.012, 0.05), (0.012, 0.058), (0.009, 0.058), (0.009, 0.048), (0.026, 0.04), (0.026, 0.004), (0, 0.004)], 24), mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0)), parent=n)
-  mesh_obj(n.name + '_ink', bm_lathe([(0, 0.0045), (0.0255, 0.0045), (0.0255, 0.025), (0, 0.025)], 24), mat_once('ink', lambda: flat_mat('iron gall ink liquid', (0.015, 0.012, 0.02), rough=0.05, spec=0.5, micro=False)), parent=n)
+  mesh_obj(n.name + '_ink', bm_lathe([(0, 0.0045), (0.0255, 0.0045), (0.0255, 0.025), (0, 0.025)], 24), mat_once('ink', lambda: flat_mat('oak gall ink liquid', (0.015, 0.012, 0.02), rough=0.05, spec=0.5, micro=False)), parent=n)
   n = content('pen', 'dip pen with steel nib', 'tool', ['hold', 'write', 'dip'], ROOT, (0.26, -0.06, Hb + 0.0005), (0, 0, 1.5708))
   mesh_obj(n.name + '_holder', bm_tube([Vector((-0.08, 0, 0.005)), Vector((0.08, 0, 0.005))], 0.005, 10), mat_once('penwood', lambda: flat_mat('pen holder ebonised wood', (0.04, 0.03, 0.025), rough=0.4)), parent=n)
   mesh_obj(n.name + '_nib', bm_tube([Vector((0.08, 0, 0.005)), Vector((0.1, 0, 0.003))], 0.002, 8), mat_once('nib', lambda: flat_mat('nib steel metal', (0.5, 0.5, 0.5), rough=0.3, metal=1.0)), parent=n)

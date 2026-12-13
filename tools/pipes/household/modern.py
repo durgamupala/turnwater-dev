@@ -266,7 +266,7 @@ def r_stove():
   fasc = image_mat('control fascia glass', _rgba(fc_), 0.08, spec=0.5); o = mesh_obj(ID + '_fascia', fb, fasc)
   def fuv(v, n):
     if n.y < -0.5: return ((v.x + Wd / 2) / Wd, 1 - (v.z - zf0) / fh)
-    return (0.995, 0.995)
+    return ((v.x + Wd / 2 + (v.y - fy0)) / Wd, 1 - (v.z - zf0 + (v.y - fy0)) / fh)   # 13 Dec glb_audit uvstretch: edges were one UV point (zero area); same scale as the front, the black margin
   mo_face_uv(o, fuv); parts.append(o)
   fn = Vector((0, -math.cos(tilt), math.sin(tilt)))   # fascia outward normal
   def on_fascia(x, z, out=0.0): return Vector((x, fy0 + (z - zf0) * math.tan(tilt), z)) + fn * out
@@ -502,7 +502,7 @@ def r_coffee_machine():
 def r_toaster():
   W_, D_, H_ = 0.30, 0.175, 0.19; parts = []
   oat = mo_enamel(); brz = mo_bronze(); gph = mo_graphite()
-  dark = mat_once('mo_slot', lambda: flat_mat('slot liner dark steel', (0.05, 0.05, 0.052), rough=0.45, spec=0.4))
+  dark = mat_once('mo_slot', lambda: flat_mat('slot liner dark oxide steel', (0.05, 0.05, 0.052), rough=0.45, spec=0.4))
   prof = mo_round_poly([(-D_ / 2, 0.0), (D_ / 2, 0.0), (D_ / 2, H_), (-D_ / 2, H_)], [0.012, 0.012, 0.055, 0.055], 10)
   body = mesh_obj(ID + '_body', mo_prism(prof, -W_ / 2 + 0.004, W_ / 2 - 0.004, 'x', bevel=0.014, seg=5), oat)
   sl, sw_, sd = 0.245, 0.034, 0.15; sy = (-0.042, 0.042)
