@@ -5279,13 +5279,16 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a lean medium-sized village dog standing side-on, short sandy tan coat, pale chest and belly, upright pointed ears, curled tail held over the back, long slender legs",
+    "prompt": "a lean medium-sized village dog standing side-on, short smooth glossy sandy tan coat with fine hairs lying flat, pale chest and belly, upright pointed ears, curled tail held over the back, long slender legs, a living dog with bright wet eyes",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
      "an animal lying down",
-     "a collar, harness, saddle or lead"
+     "a collar, harness, saddle or lead",
+     "a carved wooden statue",
+     "a clay or stone sculpture",
+     "wet matted fur"
     ]
    },
    "scale_to_total_m": 1.3,
@@ -5513,13 +5516,16 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a short-haired grey-brown tabby cat standing side-on, dark stripes on the body and legs, ringed tail with a dark tip, pale chin, green eyes",
+    "prompt": "a short-haired silver-grey tabby cat standing side-on, soft fine dense fur, crisp black mackerel stripes on the body and legs, ringed tail with a dark tip, white chin and chest, pink nose, green eyes, long whiskers, a living cat",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
      "an animal lying down",
-     "a collar, harness, saddle or lead"
+     "a collar, harness, saddle or lead",
+     "a carved stone statue",
+     "a clay or wooden sculpture",
+     "a cat wearing a collar"
     ]
    },
    "scale_to_total_m": 0.85,

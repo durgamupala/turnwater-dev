@@ -34,6 +34,14 @@ J() { python3 -c "import json,sys; x=next(i for i in json.load(open('$R/items.js
 for gp in quad fish bird; do
   if grep -q '"props":\[{' <(tr -d '\n ' < $R/gen_$gp.json) && [ "${NOGEN:-0}" != 1 ]; then
     python3 $(dirname $P)/props/generate.py $R/gen_$gp.json $W/ComfyUI $R/gen --model ${MODEL3D:-trellis2} --cands ${CANDS:-2} --faces 80000 || echo "GEN FAIL $gp"
+    # keep the concept photos with the results (13 Dec: dog/cat came out statue-like and the concepts were not pushed)
+    python3 -c "
+import glob, os, sys
+from PIL import Image
+for f in glob.glob('$R/gen/*/concept_*.png'):
+  o = f[:-4] + '_small.jpg'
+  if not os.path.exists(o): Image.open(f).convert('RGB').resize((384, 384)).save(o, quality=85)
+" 2>/dev/null || true
   fi
 done
 while read cls id scan; do

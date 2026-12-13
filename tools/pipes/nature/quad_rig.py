@@ -43,7 +43,7 @@ if (S.get('src') or {}).get('gen') == 'image' and S.get('soften', True) and 'sof
   _zs = np.array([v_.co.z for v_ in body.data.vertices]); _z0, _hz = float(_zs.min()), float(np.ptp(_zs)) or 1.0
   _vg = body.vertex_groups.new(name='soften')
   for _i, _z in enumerate(_zs): _vg.add([_i], float(np.clip(((_z - _z0) / _hz - 0.10) / 0.08, 0, 1)), 'REPLACE')
-  m_ = body.modifiers.new('s', 'LAPLACIANSMOOTH'); m_.lambda_factor = 0.8; m_.iterations = 4; m_.use_volume_preserve = True; m_.vertex_group = 'soften'
+  m_ = body.modifiers.new('s', 'LAPLACIANSMOOTH'); m_.lambda_factor = 0.8; m_.iterations = int(S.get('soften_iter', 4)); m_.use_volume_preserve = True; m_.vertex_group = 'soften'   # short smooth coats (dog, cat: p63 statues) take more
   bpy.ops.object.modifier_apply(modifier='s'); body.vertex_groups.remove(body.vertex_groups['soften'])
 for o in list(sc.objects):
   if o != body: bpy.data.objects.remove(o, do_unlink=True)

@@ -31,3 +31,4 @@ nature4c: STATIC_FROM=/workspace/out/pipes/p60/results/nature4b NOGEN=1 bash $SR
 nature5c: STATIC_FROM=/workspace/out/pipes/p63/results/nature5b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5c jungle_fowl greylag_goose mallard
 nature3c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3c emmer_wheat flax barley
 nature7b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature7b fallen_log dry_branches
+nature8c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8c village_dog domestic_cat
