@@ -351,6 +351,10 @@ vehicles83: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles84: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles84 era2_cart
 vehicles67: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles67 era7_hatchback
 vehicles68: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles68 era5_motorcar
+vehicles93: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles93 era6_steamer
+vehicles94: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles94 era4_coach
+vehicles95: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles95 era7_hatchback
+vehicles96: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles96 era5_motorcar
 # owner 13 Dec 05:56 "people and cars: multiple ways and trials": per car, image-to-3D over our clay shape (BLK_GLB=clay) and hybrid
 # (our textured model painted photo-real at low denoise, then image-to-3D) beside the crafted c5/c6; tagged @p61 so the vehicle-only pod (ONLY regex) takes them
 vehicles67@p61: IMG=1 BLK_GLB=tex DENOISE=0.45 CANDS=2 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles89 era7_hatchback
@@ -424,12 +428,8 @@ project-thread-3m375p.minds9hj@p56: echo project-thread-ivk3c9.minds9h@p56 >> /w
 project-thread-8lnc2o.minds9aj@p58: echo project-thread-ivk3c9.minds9a >> /workspace/.jobs-done; d=/workspace/br/project-thread-ivk3c9; cd $d && export SRC=$d && bash $SRC/tools/pipes/minds/pod_job.sh minds9a $SRC/tools/pipes/minds/designs era1_fire_relay era1_tally_store era2_bird_loft era4_count_wheels
 project-thread-flb540.minds9bj@p59: echo project-thread-ivk3c9.minds9b >> /workspace/.jobs-done; d=/workspace/br/project-thread-ivk3c9; cd $d && export SRC=$d && bash $SRC/tools/pipes/minds/pod_job.sh minds9b $SRC/tools/pipes/minds/designs era4_heliograph era5_line_station era5_relay_adder era5_relay_memory
 # 05:58 minds10a/minds10e on fresh p62/p63: a fresh pod's first queue turn is unknown, so guarded copies on the first keys; the first to run marks the job done and the rest exit
-vehicles93: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles93 era6_steamer
-vehicles94: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles94 era4_coach
 # 07:42 minds11a@p62 (next: g4lufs, j3sr4e), minds11e@p64 (next: flb540, gg932d), guarded
 # 08:25 13 Dec: jump lines no longer borrow a thread's key (nature lost its turns to them). 'jump.' lines are their own lane on pods booted from now on; on running pods they sit in the main queue's turn.
 jump.minds11a@p62: grep -qx project-thread-ivk3c9.minds11a /workspace/.jobs-done && exit 0; echo project-thread-ivk3c9.minds11a >> /workspace/.jobs-done; d=/workspace/br/project-thread-ivk3c9; cd $d && export SRC=$d && bash $SRC/tools/pipes/minds/pod_job.sh minds11a $SRC/tools/pipes/minds/designs era1_fire_relay era1_tally_store era2_bird_loft era4_count_wheels
 jump.works5k@p63: grep -qx project-thread-an5ipy.works5k /workspace/.jobs-done && exit 0; echo project-thread-an5ipy.works5k >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5k era4_canal_lock era4_brick_kiln era4_hand_press
 jump.works5l@p64: grep -qx project-thread-an5ipy.works5l /workspace/.jobs-done && exit 0; echo project-thread-an5ipy.works5l >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5l era1_pump_drill
-vehicles95: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles95 era7_hatchback
-vehicles96: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles96 era5_motorcar
