@@ -252,7 +252,9 @@ def audit(path):
       if a.mean() > 0.05:
         l = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = l[a]
         w, d = float((l > 0.3).mean()), float((l < 0.01).mean())
-        if w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)' % (100 * w, l.mean()))
+        skin_ = bool(re.search(r'skin|body|face|head', name, re.I)) and not re.search(r'water_?skin|animal|hide|leather', name, re.I)   # people 13 Dec: fair human skin is linear luma ~0.32-0.45 (measured skin reflectance), above the 0.3 dry-material line
+        if skin_ and w >= 0.5 and l.mean() <= float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)): pass
+        elif w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)%s' % (100 * w, l.mean(), ' (skin cap %.2f)' % float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)) if skin_ else ''))
         if d >= 0.5: add('dark', 'FAIL' if mi in masks else 'WARN', '%.0f%% texels near black (mean %.3f): failed bake?' % (100 * d, l.mean()))
     elif bc is None and nonmetal and not emissive and pbr.get('baseColorTexture') is None:
       l = float(lin(f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32))

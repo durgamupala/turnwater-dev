@@ -295,7 +295,7 @@ if RECIPE == 'stone_ring':
     rr = RR * j / NR; row = []
     for k in range(NS):
       a_ = 2 * math.pi * k / NS; x, y = math.cos(a_) * rr, math.sin(a_) * rr
-      z = 0.025 * (1 - (rr / RR) ** 2) + 0.012 * _nz.noise(Vector((x * 14, y * 14, SEED))) * (1 - rr / RR) + 0.003   # low lumpy ash heap, rim at the turf
+      z = (0.025 * (1 - (rr / RR) ** 2) + 0.012 * _nz.noise(Vector((x * 14, y * 14, SEED))) * (1 - rr / RR)) * float(os.environ.get('HEARTH_ASH_H', 0.5)) + 0.003   # low lumpy ash heap, rim at the turf
       row.append(bm.verts.new((x, y, z)))
     rows_.append(row)
   for k in range(NS): bm.faces.new((cen, rows_[0][k], rows_[0][(k + 1) % NS]))
@@ -304,7 +304,9 @@ if RECIPE == 'stone_ring':
   for f in bm.faces:
     for l in f.loops: l[uv].uv = (l.vert.co.x / 2.0 + 0.5, l.vert.co.y / 2.0 + 0.5)   # scan at its real scale
   me = bpy.data.meshes.new('ash'); bm.to_mesh(me); ash = bpy.data.objects.new('ash', me); sc.collection.objects.link(ash)
-  ma = charred(pbr('ash', 'burned_ground_01', '1k'), 0.45); bs_ = ma.node_tree.nodes['Principled BSDF']
+  AS_ = os.environ.get('HEARTH_ASH', 'raw').split(':')   # lab 13 Dec: stones alone -3.8, + charred (0.45) ash bed -7.2, + the raw burned-ground scan at half height -5.15
+  ma = charred(pbr('ash', 'burned_ground_01', '1k'), float(AS_[1])) if AS_[0] == 'char' else weathered(pbr('ash', 'burned_ground_01', '1k'), float(AS_[1]), float(AS_[2])) if AS_[0] == 'grey' else pbr('ash', 'burned_ground_01', '1k')
+  bs_ = ma.node_tree.nodes['Principled BSDF']
   for l_ in list(bs_.inputs['Roughness'].links): ma.node_tree.links.remove(l_)
   bs_.inputs['Roughness'].default_value = 0.97                 # ash is dead matte (the scan's roughness read wet)
   HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal,sticks').split(',')   # lab: which part costs realness
@@ -314,7 +316,13 @@ if RECIPE == 'stone_ring':
   cm = None
   for k in range(rnd.randint(9, 14) if 'charcoal' in HP_ else 0):
     s_ = rnd.choice(pool); o = place(s_, Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), 0.02)), Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 6))), rnd.uniform(0.03, 0.06) / max(dims(s_)))
-    cm = cm or charred(o.data.materials[0], 0.09); o.data.materials[0] = cm; parts.append(o)
+    if cm is None:
+      cm = charred(pbr('charbark', 'bark_brown_01') if os.environ.get('HEARTH_CHAR_MATTE', '1') == '1' else o.data.materials[0], 0.09)   # 13 Dec lab: charred rock scans read as glossy black pebbles; charcoal is charred wood, dead matte
+      if os.environ.get('HEARTH_CHAR_MATTE', '1') == '1':
+        b_ = cm.node_tree.nodes['Principled BSDF']
+        for l_ in list(b_.inputs['Roughness'].links): cm.node_tree.links.remove(l_)
+        b_.inputs['Roughness'].default_value = 0.95
+    o.data.materials[0] = cm; parts.append(o)
   # half-burnt sticks laid in toward the middle, tips charred
   bark = weathered(pbr('bark', 'bark_brown_01')); grain = weathered(pbr('grain', 'rough_wood'), 0.5, 0.8); cb = charred(bark, 0.22); cg = charred(grain, 0.15)
   for k in range(rnd.randint(4, 6) if 'sticks' in HP_ else 0):
