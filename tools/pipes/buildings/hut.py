@@ -346,6 +346,11 @@ root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.03, 'era': 'I', 'type
                          'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'riet_01', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed roundhouses'})
 for o in sc.objects: o.select_set(True)
+# bmesh colour layers come out with NO active colour attribute; export_vertex_color='ACTIVE' then writes a white COLOR_0
+# and our weathering as COLOR_1, which every importer ignores (13 Dec: all building weathering was invisible since 12 Dec)
+for _o in bpy.data.objects:
+  if _o.type == 'MESH' and len(_o.data.color_attributes) and not _o.data.color_attributes.active_color:
+    _ca = _o.data.color_attributes; _ca.active_color = _ca.get('Col') or _ca[0]; _ca.render_color_index = _ca.active_color_index
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 print('HUT_DONE', OUT, json.dumps({'R': R, 'wall_h': HW, 'ridge': zA}))

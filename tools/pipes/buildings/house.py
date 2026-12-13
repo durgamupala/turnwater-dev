@@ -156,7 +156,8 @@ def weather_rgb(p, n, name):
       if a0 - 0.05 < u < a1 + 0.05 and z < zs and abs(w_ - c_) < 0.08:
         st = 0.5 + 0.5 * _nz.noise(Vector((u * 9.0, SEED, 0.0)))
         k *= 1.0 - 0.16 * st * math.exp(-(zs - z) / 0.9)
-  return (k * tint[0], k * tint[1], k * tint[2], 1.0)
+  k = 1.0 - (1.0 - k) * WEATHER; tint = [1.0 - (1.0 - t_) * WEATHER for t_ in tint]   # WEATHER scales the strength (1 = as tuned)
+  return (max(0.05, k * tint[0]), max(0.05, k * tint[1]), max(0.05, k * tint[2]), 1.0)
 WEATHER_GROUPS = ('walls_ext', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels')
 def finish_groups():
   for name, g in GROUPS.items():
@@ -886,6 +887,11 @@ root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.26, 'era': sp.get('er
                          'unplaced': P['unplaced'], 'sources': 'Poly Haven CC0 scans; original plans from plan.py (no copied buildings)'})
 for o in sc.objects: o.select_set(True)
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+# bmesh colour layers come out with NO active colour attribute; export_vertex_color='ACTIVE' then writes a white COLOR_0
+# and our weathering as COLOR_1, which every importer ignores (13 Dec: all building weathering was invisible since 12 Dec)
+for _o in bpy.data.objects:
+  if _o.type == 'MESH' and len(_o.data.color_attributes) and not _o.data.color_attributes.active_color:
+    _ca = _o.data.color_attributes; _ca.active_color = _ca.get('Col') or _ca[0]; _ca.render_color_index = _ca.active_color_index
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
 json.dump(P, open(OUT.replace('.glb', '.plan.json'), 'w'), indent=1)
 sys.path.insert(0, os.path.join(HERE, '..', 'qa'))

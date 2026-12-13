@@ -536,6 +536,11 @@ root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'rock_shelter_c
                          'materials': ['rock_face_03', 'mossy_rock', 'brown_mud_02', 'forest_ground_04', 'burned_ground_01', 'bark_brown_01', 'rough_wood', 'brown_leather', 'leather_white', 'thatch_roof_angled'],
                          'sources': 'Poly Haven CC0 scans; form from how real shelters weather (soft beds cut back under a hard cap bed)'})
 for o in sc.objects: o.select_set(True)
+# bmesh colour layers come out with NO active colour attribute; export_vertex_color='ACTIVE' then writes a white COLOR_0
+# and our weathering as COLOR_1, which every importer ignores (13 Dec: all building weathering was invisible since 12 Dec)
+for _o in bpy.data.objects:
+  if _o.type == 'MESH' and len(_o.data.color_attributes) and not _o.data.color_attributes.active_color:
+    _ca = _o.data.color_attributes; _ca.active_color = _ca.get('Col') or _ca[0]; _ca.render_color_index = _ca.active_color_index
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 print('ROCK_SHELTER_DONE', OUT, json.dumps({'W': WM, 'D': round(D, 2), 'brow': round(ZB, 2), 'back': round(ZW, 2), 'stakes': len(STAKES), 'rods': len(RODS)}))
