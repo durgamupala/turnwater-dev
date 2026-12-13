@@ -149,7 +149,8 @@
   "nose_w": 0.78,
   "tail_taper_m": 0.4,
   "roof_w0": 0.9,
-  "roof_wg": 0.18
+  "roof_wg": 0.18,
+  "body": "panelled"
  },
  "engine": {
   "need": "travel",
