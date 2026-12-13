@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 # Wikimedia's robot policy (https://w.wiki/4wJS) requires a contact in the User-Agent: without one, every request from the
 # pods and dev containers got 429 'does not comply with our robot policy' (12 Dec). REF_CONTACT = a URL or address the
 # owner approved; never put a personal detail here without their OK.
-REF_CONTACT = os.environ.get('REF_CONTACT', '')
+REF_CONTACT = os.environ.get('REF_CONTACT', 'https://turnwater.app')   # owner OK 13 Dec 02:14 UTC (decision card)
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (%sasset quality check; low-rate reference fetch)' % (REF_CONTACT + '; ' if REF_CONTACT else '')}
 CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
