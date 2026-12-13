@@ -14,7 +14,8 @@
  "photo": {
   "query": "fire plough | fire plow friction fire | met:fire drill",
   "control_query": "fire pit",
-  "control_scan": "stone_fire_pit"
+  "control_scan": "stone_fire_pit",
+  "cam_elev": 40
  },
  "fit": {
   "pipeline": "works",
