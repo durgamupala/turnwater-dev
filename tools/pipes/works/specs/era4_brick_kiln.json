@@ -15,7 +15,12 @@
   "query": "Scotch kiln brick | brick kiln historic | met:brick kiln",
   "control_query": "old brick wall",
   "control_scan": "modular_wooden_pier",
-  "cam_elev": 24
+  "cam_elev": 24,
+  "not": [
+   "a brick factory building with a red metal roof",
+   "a road or lane sign",
+   "a canal lock"
+  ]
  },
  "fit": {
   "pipeline": "works",
@@ -56,7 +61,7 @@
   },
   "weather": [
    "clay",
-   "soot=0.6"
+   "soot=0.25"
   ]
  },
  "engine": {

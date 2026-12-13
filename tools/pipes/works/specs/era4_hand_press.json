@@ -15,7 +15,12 @@
   "query": "iron hand printing press | albion press | met:printing press",
   "control_query": "old cast iron machine",
   "control_scan": "old_drill_press",
-  "cam_elev": 14
+  "cam_elev": 14,
+  "not": [
+   "an engraving or line drawing of a machine",
+   "a modern offset printing machine",
+   "a printed page of text"
+  ]
  },
  "engine": {
   "need": "record",

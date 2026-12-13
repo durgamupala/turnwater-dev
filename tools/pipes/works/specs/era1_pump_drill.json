@@ -14,7 +14,11 @@
  "photo": {
   "query": "pump drill | primitive pump drill flywheel | met:pump drill",
   "control_query": "drill press",
-  "control_scan": "old_drill_press"
+  "control_scan": "old_drill_press",
+  "not": [
+   "a close-up of a metal drill bit",
+   "an electric drill press"
+  ]
  },
  "fit": {
   "pipeline": "works",

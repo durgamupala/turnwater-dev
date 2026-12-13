@@ -1245,7 +1245,7 @@ def canal_lock():
   ash = [_mat('ashlar_a', None, 'rock_face', 1.6, target=(0.27, 0.24, 0.20), contrast=0.7), _mat('ashlar_b', None, 'rock_face_03', 1.6, target=(0.24, 0.22, 0.19), contrast=0.7),
          _mat('ashlar_c', None, 'rock_face', 1.6, target=(0.29, 0.25, 0.20), contrast=0.7)]
   ashw = _mat('ashlar_wet', None, 'mossy_rock', 1.4, target=(0.13, 0.13, 0.10), contrast=0.7)   # below the upper water line: wet, slimed
-  grass = _mat('towpath', None, 'sparse_grass', 2.5, target=(0.11, 0.12, 0.07))
+  grass = _mat('towpath', None, 'sparse_grass', 2.5, target=(0.11, 0.115, 0.08))   # 13 Dec works4e: object saturation 0.45 vs real 0.41
   iron = _mat('lock_iron', None, 'green_metal_rust', 2.0, metal=1.0, target=(0.07, 0.06, 0.05), contrast=0.6, rough=0.6)
   wm = _mat('canal_water', None, 'brown_mud_02', 3.0, target=(0.02, 0.025, 0.02), rough=0.06, smooth=True)
   xr_b = (Lc - Lg - 0.2, Lc + 0.18); xr_t = (-Lt - 0.2, 0.18); xq = (-1.4, 0.2)   # the top leaf's head swings upstream along its arc: the +y wall is set back until the head is inside the chamber line
@@ -1283,8 +1283,11 @@ def canal_lock():
           inset = rnd.uniform(-0.004, 0.004)
           panel(V3((xm_, sy * ((yi + yo) / 2 + inset / 2), zb_ + hh_ / 2)), (b_ - a_ - 2 * jx, yo - yi - abs(inset), hh_ - 2 * jz), mat, bevel=0.05 if not cop else 0.12)
   # towpaths: earth banks behind the walls, grassed, a little below the coping
+  # (13 Dec works4e: boxed banks read as a green block standing on the field; the banks now fall to the ground in a grassed batter)
+  yi, yo, Zt = Wc / 2 + wt + 0.002, Wc / 2 + wt + pw - 0.002, Zc - 0.04; ys = yo + 0.004 + F.get('bank_batter', 1.2) * (Zt - 0.003)
   for sy in (-1, 1):
-    panel(V3(((x0 + x1) / 2, sy * (Wc / 2 + wt + pw / 2 + 0.002), (Zf + Zc - 0.04) / 2)), (x1 - x0, pw - 0.004, Zc - 0.04 - Zf), grass, bevel=0.01)
+    pts = [(yi, Zf + 0.003), (yo + 0.004, Zf + 0.003), (yo + 0.004, 0.003), (ys, 0.003), (yo, Zt), (yi, Zt)]
+    prism_yz([(sy * y_, z_) for y_, z_ in pts], x0 + 0.004, x1 - 0.004, grass)
   # ---------------------------------------------------------------- gate leaves (built along +x from the heel axis, then placed)
   def leaf(name, heel, yaw, s, zb, Lleaf, paddles, beam_len, fx):
     """s: which local side (+1/-1 y) is upstream (the planked face). Returns the leaf's matrix."""
@@ -1401,7 +1404,7 @@ def canal_lock():
 
 # ------------------------------------------------------------------------------------------------ era IV Scotch-type brick kiln
 _BT = 1 / 2.25   # brick scans: medieval_red_brick tiles 30 courses of 75 mm (2.25 m)
-_mat('kiln_brick', None, 'medieval_red_brick', _BT, target=(0.20, 0.085, 0.05), contrast=0.85)   # weathered red brick walls, mortar joints in the scan
+_mat('kiln_brick', None, 'medieval_red_brick', _BT, target=(0.25, 0.145, 0.11), contrast=0.85)   # weathered red brick walls, mortar joints in the scan
 _mat('kiln_brick_sooty', None, 'medieval_red_brick', _BT, target=(0.06, 0.04, 0.03), contrast=0.7)   # round the fire holes and the clammed wicket
 _mat('green_brick', None, 'factory_brick', 1 / 1.2, target=(0.30, 0.20, 0.14), contrast=0.6)   # the setting: dried, unfired bricks (paler, browner than fired)
 _mat('setting_core', None, 'factory_brick', 1 / 1.2, target=(0.30, 0.20, 0.14), contrast=0.6)   # the stacked setting inside: half voids (set_share 0.5)
@@ -1701,9 +1704,9 @@ def street_lamp():
 
 # ------------------------------------------------------------------------------------------------ era IV iron hand press
 _mat('press_iron', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.5)   # cast iron, blacked
-_mat('press_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.3, 0.3, 0.29), contrast=0.4, rough=0.35)   # wrought and polished: platen face, toggle, spindle
+_mat('press_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.17, 0.17, 0.165), contrast=0.4, rough=0.5)   # wrought and polished: platen face, toggle, spindle
 _mat('type_metal', None, 'green_metal_rust', 6.0, metal=1.0, target=(0.12, 0.12, 0.12), contrast=0.8, rough=0.4)   # inked type (lead-tin-antimony)
-_mat('parchment', None, 'hessian_230', 8.0, target=(0.62, 0.58, 0.48), contrast=0.2)   # the tympan's parchment and paper
+_mat('parchment', None, 'hessian_230', 8.0, target=(0.46, 0.42, 0.33), contrast=0.25)   # the tympan's parchment and paper
 _mat('ink_slab', None, 'rock_face_03', 3.0, target=(0.05, 0.05, 0.055), contrast=0.5, rough=0.3)
 
 def hand_press():
