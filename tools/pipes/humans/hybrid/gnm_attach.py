@@ -112,10 +112,25 @@ for v in head.data.vertices: v.co = bi @ v.co
 head.matrix_world = mb_
 for o in bpy.data.objects: o.select_set(o in (body, head))
 bpy.context.view_layer.objects.active = body; bpy.ops.object.join(); head = body
-n_h = 0
+n_h = 0; springs = 0
 if HAIR:
   b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=HAIR); hn = [o for o in bpy.data.objects if o not in b0]
   nb = len(body.data.vertices)
+  harm = next((o for o in hn if o.type == 'ARMATURE' and any(b.name.startswith('hair_c') for b in o.data.bones)), None)
+  if harm is not None and any(b.name not in harm.data.bones for b in arm.data.bones): harm = None   # must hold the whole body skeleton
+  if harm is not None:
+    # spring hair (scan_hair.py / groom chains): its armature = the body skeleton + hair_cK_J chains + tw_springs extras.
+    # Rebinding the hair to Head (as before) dropped the chains -> no air movement on the winner (13 Dec). The whole
+    # figure moves onto the hair armature instead; same bone names, so body weights stay valid.
+    springs = sum(b.name.startswith('hair_c') for b in harm.data.bones)
+    for o in list(bpy.data.objects):
+      if o.type == 'MESH' and o not in hn:
+        for m in o.modifiers:
+          if m.type == 'ARMATURE' and m.object == arm: m.object = harm
+        if o.parent == arm: mw = o.matrix_world.copy(); o.parent = harm; o.matrix_world = mw
+    for k in arm.keys():
+      if k not in harm.keys(): harm[k] = arm[k]   # keep body extras (tw.pelvis_scale ...)
+    bpy.data.objects.remove(arm, do_unlink=True); arm = harm
   for o in hn:
     if o.type == 'MESH' and len(o.data.vertices) >= 200 and abs(len(o.data.vertices) - len(RW)) > 0.02 * len(RW):   # not the hair file's copy of the body
       mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
@@ -129,9 +144,13 @@ if HAIR:
         if loc is None or d > 0.04: continue
         if (w_ - loc).dot(nrm) < 0.0025: v.co = Mi @ (loc + nrm * 0.0025); moved += 1
       print('HAIR_PUSHED', moved)
-      o.vertex_groups.clear(); g = o.vertex_groups.new(name='Head'); g.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
+      if not springs:
+        o.vertex_groups.clear(); g = o.vertex_groups.new(name='Head'); g.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
+      if len(o.data.vertices) > 0.85 * nb:   # wear/make.py + outfit.py take the LARGEST mesh as the body (13 Dec: scan hair 34.7k > body 27.6k)
+        bpy.context.view_layer.objects.active = o; dm = o.modifiers.new('dec', 'DECIMATE'); dm.ratio = 0.55 * nb / len(o.data.vertices)
+        bpy.ops.object.modifier_apply(modifier=dm.name)
       o.parent = arm; o.matrix_parent_inverse = arm.matrix_world.inverted(); m_ = o.modifiers.new('Armature', 'ARMATURE'); m_.object = arm; n_h += 1
-    else: bpy.data.objects.remove(o, do_unlink=True)
+    elif o.type == 'MESH' or (o.type != 'ARMATURE') or o != arm: bpy.data.objects.remove(o, do_unlink=True)
 for o in bpy.data.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_morph=True)
-print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'skin_verts': len(body.data.vertices), 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h, 'morphs': [k.name for k in body.data.shape_keys.key_blocks[1:]] if body.data.shape_keys else []}))
+print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'skin_verts': len(body.data.vertices), 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h, 'spring_bones': springs, 'morphs': [k.name for k in body.data.shape_keys.key_blocks[1:]] if body.data.shape_keys else []}))

@@ -41,6 +41,18 @@ rep = {'id': IID, 'body': os.path.basename(BODY), 'slot': R.get('slot'), 'era': 
 random.seed(R.get('seed', 7))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
 
+def vcol_pick(objs):
+  """ship the colour layer that carries the colour (hukg42 qa/vcol_active.py, 13 Dec: bmesh-made layers left no
+  active attribute, so glTF wrote a WHITE COLOR_0 and the real weathering as an ignored COLOR_1; fur shells and
+  necklace beads had two layers). With several layers, the one that varies most wins."""
+  for o in objs:
+    if getattr(o, 'type', '') != 'MESH' or not len(o.data.color_attributes): continue
+    ca = o.data.color_attributes
+    def spread(c):
+      a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
+      return float(a.std()) + float(1.0 - a.mean()) * 0.01
+    want = max(ca, key=spread) if len(ca) > 1 else ca[0]
+    ca.active_color = want; ca.render_color_index = ca.active_color_index
 def imp(p):
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); return [o for o in bpy.data.objects if o not in before]
 def sel(objs, active=None):
@@ -73,6 +85,7 @@ def body_bvh(evaluated=True, proxy=None):
 def envelope(voxel=0.012, smooth=8):
   me = body.data.copy(); env = bpy.data.objects.new('envelope', me); sc.collection.objects.link(env); env.matrix_world = BW
   env.modifiers.clear(); env.vertex_groups.clear()
+  if env.data.shape_keys: env.shape_key_clear()   # bodies with face morphs (people G head, 13 Dec): modifier_apply refuses shape keys
   r = env.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True
   # volume-preserving smooth (a plain Smooth shrinks the shoulders and chest inside the real body)
   s = env.modifiers.new('s', 'LAPLACIANSMOOTH'); s.iterations = smooth; s.lambda_factor = 0.5; s.use_volume_preserve = True; s.use_normalized = True
@@ -1424,6 +1437,12 @@ def build_shell(R):
   g = shell(R['shell']); ease = R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
   if not R['shell'].get('hull') and R['shell'].get('last') != 'designed': ease = pit_gap_ease(g, ease, R.get('thickness', 0.003))
+  if R.get('sleeve_ease') is not None:   # knit sleeves sit closer than the body of the garment (13 Dec: the layer-2 pullover's 19 mm sleeves read as a puffer)
+    ai_ = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
+    aw_ = np.array([sum(x.weight for x in v.groups if x.group in ai_) for v in g.data.vertices])
+    ease = np.broadcast_to(np.asarray(ease, float), (len(aw_),)).copy()
+    ease = np.where(aw_ > 0.5, np.minimum(ease, ease * (1 - aw_) + R['sleeve_ease'] * aw_), ease)
+    print('SLEEVE_EASE', R['sleeve_ease'], 'arm points', int((aw_ > 0.5).sum()), flush=True)
   # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
   # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
   BP_ = BUILD_POSE
@@ -1465,6 +1484,8 @@ def build_shell(R):
   if R.get('shoe'): import footwear; footwear.features(g, R)
   g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
   if R.get('shoe'): import footwear; footwear.panels(g, R)
+  if R.get('sewn') and os.environ.get('SEWN', '1') == '1':   # waistbands, loops, pockets, fly, rib bands, top-stitching (wear/sewn.py, 13 Dec)
+    import sewn; sewn.G = globals(); FURS.extend(sewn.details(g, R))
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
@@ -1932,7 +1953,8 @@ def ensure_col(o):
   if 'Col' not in me.color_attributes:
     ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); ca.data.foreach_set('color', [1.0] * (4 * len(me.loops)))
   me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = me.color_attributes.active_color_index
-for p in parts:
+DETAILS = [f for f in FURS if f.get('tw_detail')]   # sewn strips: same fabric as their garment, weathered with it
+for p in parts + DETAILS:
   if p.type == 'MESH': ensure_col(p)
 WX = R.get('weather', {})
 if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
@@ -1941,7 +1963,7 @@ if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
     FABRIC = dict(grime=0.35, gtint=(0.50, 0.46, 0.42), edge=0.14, etint=(1.12, 1.10, 1.07), var=0.14, vscale=5.0, hue=0.03)
     LEATHER_W = ('hide', 'buckskin', 'leather', 'suede', 'boot', 'lace', 'thong', 'strap')
     rep['weather'] = []
-    for p in parts:
+    for p in parts + DETAILS:
       mn = ' '.join(m.name.lower() for m in p.data.materials if m)
       if 'fur' in mn or not p.data.materials: continue
       pre = (WX.get('preset') if isinstance(WX, dict) else None) or ('leather' if any(w in mn for w in LEATHER_W) else 'fabric')
@@ -1970,7 +1992,7 @@ if a_:
   # how far worn soles reach below the bare skin when standing (Idle): the worn figure is lifted by this
   zmin_ = lambda L: min([min((c.matrix_world @ v.co).z for v in c.data.vertices) for c in L if len(c.data.vertices)] or [9])
   IDLE_DROP = max(0.0, zmin_([st_[-1]]) - zmin_(st_[:len(parts)])) if R.get('sole') else 0.0
-  sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
+  vcol_pick(st_); sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=False)
   for o in st_: bpy.data.objects.remove(o, do_unlink=True)
 rest_pose(); arm.animation_data.action = None
 # footwear lifts the wearer by its sole (or by how far the worn soles reach below the bare skin in Idle, if more):
@@ -1981,10 +2003,11 @@ if LIFT: tw['lift_m'] = LIFT; arm['tw'] = json.dumps(tw); rep['lift_m'] = LIFT
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.data.objects.remove(ENV, do_unlink=True)
 sel(parts + FURS + [arm], parts[0])
-bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+vcol_pick([o for o in bpy.data.objects if o.type == 'MESH'])
+bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=True, export_yup=True)
 if LIFT:
   arm.location.z += LIFT; dg.update()
 sel(parts + FURS + [arm, body], parts[0])
-bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=True, export_yup=True)
 json.dump(rep, open('%s/%s_wear.json' % (OUT, IID), 'w'), indent=1)
 print('WEAR_DONE', IID, flush=True)

@@ -89,8 +89,37 @@ if os.environ.get('OUTFIT_IDLE'):
     for o in [g for g, l, i in garments] + furs + extras + [body]:
       e = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=True, depsgraph=dg)
       c_ = bpy.data.objects.new(o.name + '_idle', me); sc.collection.objects.link(c_); c_.matrix_world = o.matrix_world.copy(); st_.append(c_)
+      c_['tw_type'] = (json.loads(o['tw']) if isinstance(o.get('tw'), str) else (o.get('tw') or {})).get('type', '') if o.get('tw') else ''
+    # tops over bottoms for the picture (wear photo_with shots, 13 Dec: the shorts' waistband poked through the tee in
+    # patches). Lower-garment points above the top's hem that sit OUTSIDE the top (a ray toward the body axis meets the
+    # top within 4 cm) go 6 mm under it. Static photo copy only: the layer gate above judged the real garments.
+    ups = [c for c in st_ if str(c.get('tw_type', '')).startswith('garment_upper')]; los = [c for c in st_ if str(c.get('tw_type', '')).startswith('garment_lower')]
+    for U in ups:
+      uv = [U.matrix_world @ v.co for v in U.data.vertices]; uz = min(v.z for v in uv)
+      bu = BVHTree.FromPolygons(uv, [tuple(f.vertices) for f in U.data.polygons])
+      AX = [L.matrix_world @ v.co for L in los for v in list(L.data.vertices)[::3]]   # body axis from ALL lower garments: a sewn
+      CB = {}
+      for q in AX: CB.setdefault(int(q.z // 0.012), []).append((q.x, q.y))
+      CB = {kz: (sum(a for a, b in v) / len(v), sum(b for a, b in v) / len(v)) for kz, v in CB.items()}
+      for L in los:                                                              # pocket strip alone has its centroid in front
+        Wl = L.matrix_world; Wi = Wl.inverted(); P_ = [Wl @ v.co for v in L.data.vertices]; moved = 0
+        for k, p in enumerate(P_):
+          if p.z < uz + 0.005: continue
+          cb = CB.get(int(p.z // 0.012))
+          if cb is None: continue
+          c = Vector((cb[0], cb[1], p.z)); r = p - c
+          if r.length < 1e-4: continue
+          r.normalize(); h = bu.ray_cast(p, -r, 0.04)
+          if h[0] is not None: L.data.vertices[k].co = Wi @ (h[0] - r * 0.006); moved += 1
+        L.data.update(); print('PHOTO_TUCK', L.name, 'under', U.name, moved, flush=True)
+    for c_ in st_:   # ship the colour layer that varies (white COLOR_0 + real COLOR_1 bug, hukg42 qa/vcol_active.py)
+      ca_ = c_.data.color_attributes
+      if len(ca_) > 1:
+        def _sp(c):
+          a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get('color', a); return float(a.reshape(-1, 4)[:, :3].std())
+        w_ = max(ca_, key=_sp); ca_.active_color = w_; ca_.render_color_index = ca_.active_color_index
     for o in bpy.data.objects: o.select_set(o in st_)
-    bpy.ops.export_scene.gltf(filepath=os.environ['OUTFIT_IDLE'], export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
+    bpy.ops.export_scene.gltf(filepath=os.environ['OUTFIT_IDLE'], export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=False)
     for o in st_: bpy.data.objects.remove(o, do_unlink=True)
     print('OUTFIT_IDLE', os.environ['OUTFIT_IDLE'], len(st_), 'meshes', flush=True)
   if os.environ.get('OUTFIT_SHEET', '1') == '0': print('OUTFIT_DONE', OUT); sys.exit(0)
