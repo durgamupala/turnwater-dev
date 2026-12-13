@@ -9,7 +9,7 @@
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "white painted steel",
+  "material_query": "space station in orbit | nasa:International Space Station",
   "control_query": "propane tank",
   "control_scan": "propane_tank",
   "invention": true,
