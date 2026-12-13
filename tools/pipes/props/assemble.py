@@ -664,6 +664,14 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
     from mathutils.bvhtree import BVHTree as _BV
     if os.environ.get('QUERN_RUBBER', '0') != '1':
+      rs_ = os.environ.get('QUERN_RUB_SCAN', '')
+      if rs_:   # 13 Dec lab: a real scanned cobble as the handstone (the procedural loaf costs ~4 z points)
+        pool_ = scan(rs_); d_ = lambda o: sorted(dims(o)); s_ = max(pool_, key=lambda o: d_(o)[2] / max(d_(o)[0], 1e-6))
+        rub = place(s_, Vector((0, 0, 0)), Euler((0, 0, 0)), Wq * 0.85 / max(dims(s_))); rub.name = 'rubber'
+        bpy.context.view_layer.update(); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25) + (math.pi / 2 if dims(s_)[1] > dims(s_)[0] else 0)))
+        rub.location = Vector((rnd.uniform(-0.05, 0.05), -(Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004); info['sources'].append(rs_)
+        content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
+    if os.environ.get('QUERN_RUBBER', '0') != '1' and not os.environ.get('QUERN_RUB_SCAN', ''):
       rub = blob('rubber', (Wq * 0.85, Lq * 0.24, 0.07), 5, 0.07, flat_bottom=0.25)
       if os.environ.get('QUERN_RUB_SPLIT', '0') == '1': _split(rub, 4, 6, 0.82, 0.93, 2)   # 13 Dec CPU pre-check: a smooth loaf beside the slab cost the field shot 4 z points (-8.1 vs base alone -4.2); broken-faced handstone -8.3, handstone in the saddle -7.7: no gain, off
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25)))
@@ -847,13 +855,20 @@ elif RECIPE == 'coil_pot':
     def mul(a, b):
       m_ = N_.new('ShaderNodeMix'); m_.data_type = 'RGBA'; m_.blend_type = 'MULTIPLY'; m_.inputs['Factor'].default_value = 1.0
       Lk.new(a, _ms(m_, 'A')) if not isinstance(a, tuple) else setattr(_ms(m_, 'A'), 'default_value', a); Lk.new(b, _ms(m_, 'B')); return _ms(m_, 'Result', True)
-    MOT = float(os.environ.get('POT_MOTTLE', 1.5))   # bk6 -5.7 (bk3 1.0: -6.3; orange clay colourfulness z +4); CL = float(os.environ.get('POT_CLOUD', 1.0))
+    MOT = float(os.environ.get("POT_MOTTLE", 1.5)); CL = float(os.environ.get("POT_CLOUD", 1.0))   # bk6 -5.7 (bk3 1.0: -6.3; orange clay colourfulness z +4)
     # noise Fac sits in ~0.35-0.65: stops are tight around 0.5 or the patches vanish (bk1: mottle invisible)
     mot = ramp(noise(5.0, 4, 0.55), [(0.4, (1.12, 0.98 - 0.1 * MOT, 0.82 - 0.1 * MOT)), (0.5, (1.0, 1.0, 1.0)), (0.6, (1 - 0.35 * MOT, 1 - 0.37 * MOT, 1 - 0.35 * MOT))])
     cld = ramp(noise(3.2, 3, 0.6, 5.0), [(0.53, (1, 1, 1)), (0.57, (1 - 0.5 * CL, 1 - 0.52 * CL, 1 - 0.53 * CL)), (0.63, (1 - 0.8 * CL, 1 - 0.8 * CL, 1 - 0.8 * CL))])
     vo = N_.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = float(os.environ.get('POT_GRIT_SCALE', 260)); Lk.new(tc.outputs['Object'], vo.inputs['Vector'])
     grit = ramp(vo.outputs['Distance'], [(0.0, (1.5, 1.42, 1.3)), (0.12, (1, 1, 1))])
     col = mul(base if base else (0.6, 0.45, 0.33, 1), mot); col = mul(col, cld); col = mul(col, grit)
+    BAND = float(os.environ.get('POT_BAND', 0.0)); FINE = float(os.environ.get('POT_FINE', 0.0))
+    if BAND > 0:   # 13 Dec lab: the real planter scan reads by horizontal smoothing/coil bands; ours was blank between relief rings
+      wv = N_.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = float(os.environ.get('POT_BAND_SCALE', 9.0))
+      wv.inputs['Distortion'].default_value = 6.0; wv.inputs['Detail'].default_value = 4.0; Lk.new(tc.outputs['Object'], wv.inputs['Vector'])
+      col = mul(col, ramp(wv.outputs['Fac'], [(0.3, (1 - 0.12 * BAND, 1 - 0.13 * BAND, 1 - 0.14 * BAND)), (0.7, (1 + 0.06 * BAND, 1 + 0.05 * BAND, 1 + 0.04 * BAND))]))
+    if FINE > 0:   # fine multi-scale clay grain (bk6 looked blurred next to the scan)
+      col = mul(col, ramp(noise(70.0, 8, 0.7, 9.0), [(0.4, (1 - 0.15 * FINE,) * 3), (0.6, (1 + 0.08 * FINE,) * 3)]))
     Lk.new(col, bsdf.inputs['Base Color'])
     # bake onto a packed copy of the UVs (the lathe UVs tile the scan past 0-1; the scan keeps the old layer)
     uv0 = me.uv_layers[0].name; ub = me.uv_layers.new(name='bake'); me.uv_layers.active = ub
