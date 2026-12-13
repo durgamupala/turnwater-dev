@@ -79,7 +79,7 @@
    "control": "wooden_axe",
    "density": 500,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.25",
@@ -109,7 +109,7 @@
    "control": "wooden_axe",
    "density": 900,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.2",
@@ -203,7 +203,7 @@
    "control": "pliers",
    "density": 7800,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.3",
@@ -463,7 +463,7 @@
    "control": "wooden_axe",
    "density": 800,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.85",
     "MIN_DIST": "0.25",
@@ -494,7 +494,7 @@
    "control": "wooden_axe",
    "density": 900,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.25",
@@ -558,7 +558,7 @@
    "control": "wooden_axe",
    "density": 650,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.85",
     "MIN_DIST": "0.4",
@@ -589,7 +589,7 @@
    "control": "wooden_axe",
    "density": 800,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.2",
@@ -692,7 +692,7 @@
    "control": "wooden_axe",
    "density": 500,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.2",
@@ -756,7 +756,7 @@
    "control": "wooden_axe",
    "density": 800,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.25",
@@ -972,7 +972,7 @@
    "control": "cross_pein_hammer",
    "density": 1500,
    "room": "modern",
-   "place": "floor",
+   "place": "table",
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.3",
