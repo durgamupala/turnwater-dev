@@ -28,7 +28,9 @@ R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff
 LK = json.load(open(os.path.join(H, 'looks.json')))['looks']; seen = set()
 for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
   D = json.load(open(d)); m = main_stuff(D); L = LK.get(m, {})
-  if m not in seen and L.get('scan') and not L.get('clear') and L.get('albedo') != 'f0': seen.add(m); print(m)
+  for m in (m, __import__('top_mask').top_stuff(D)):   # main stuff (crops, colour) and the tops' stuff (top control)
+    L = LK.get(m, {})
+    if m not in seen and L.get('scan') and not L.get('clear') and L.get('albedo') != 'f0': seen.add(m); print(m)
 PY
 for m in $(cat $R/stuffs.txt); do
   c=$R/_control_$m; [ -z "${RESHOOT:-}" ] && ls $c/control_crop_*.png >/dev/null 2>&1 && [ -f $c/field.png.up.png ] && continue; mkdir -p $c
@@ -58,7 +60,7 @@ else for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 python3 -c "
 import json,sys,glob,os; R=sys.argv[1]; sys.path.insert(0, sys.argv[2]); import top_mask as tm; it=json.load(open(R+'/photo_items.json'))
-print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': [tm.main_shot('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/shot.png' % (R, x['id'][6:])) else [], 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **({'top_control': R + '/_control_%s/field.png' % x['stuff']} if os.path.exists(R + '/_control_%s/field.png.up.png' % x.get('stuff')) else {})} for x in it]))" $R $H > $R/colour_items.json
+print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': [tm.main_shot('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/shot.png' % (R, x['id'][6:])) else [], 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **tm.top_ctl(R, x['id'][6:])} for x in it]))" $R $H > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 python3 - $R $Q <<'PY'
 import json, sys, os, glob

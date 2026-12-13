@@ -14,6 +14,24 @@ import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3, Matrix
 
 
+
+def _keep_tint(m, target):
+  """Kept (tw_keep) materials skip the atlas bake, so craft's colour target never reaches them. Multiply the scan's
+  albedo by target / scan mean (linear) with a Mix node: the glTF exporter writes it as baseColorFactor."""
+  nt = m.node_tree; bs = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+  if bs is None or not bs.inputs['Base Color'].is_linked: return
+  src = bs.inputs['Base Color'].links[0].from_socket
+  img = next((n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB'), None)
+  if img is None: return
+  import numpy as _np
+  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+  if not img.is_float: px = _np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)   # byte images hold sRGB values
+  mean = _np.maximum(px.mean(0), 1e-3)
+  f = [min(1.0, t / c) for t, c in zip(target, mean)]
+  mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
+  mx.inputs[7].default_value = (*f, 1.0); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
+  m['tw_keep_tint'] = [round(x, 3) for x in f]
+
 def glass_mat(name='hw_glass', tint=(0.86, 0.93, 0.91), rough=0.02):
   """laminated soda-lime glass: clear, faint green edge tint (iron), IOR 1.52"""
   if name in M: return name
@@ -936,15 +954,19 @@ def hangglider():
     for t_ in tips + [V3((xn, 0, zk)), V3((xn - c0, 0, zk))]: steel_tube(p_, t_, 0.002, dark, sides=4)
   feat('control_bar', 'control', (bb[0] + bb[1]) / 2, reach_from='fly', tags=['control', 'stick'], does='push out to slow and climb, pull in to speed up, shift to turn')
   # sail: from the leading edges back to a trailing edge with billow, a little sag between battens
-  g_ = []
-  for i in range(13):
-    u = i / 12; y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2)
+  # real sails are panelled: a white leading-edge pocket (mylar insert) round the front, the coloured body behind it, a
+  # pale trailing-edge hem; one flat colour over the whole wing read as a toy (CPU pre-check saturation z +2.5)
+  le_c = _mat('hw_sail_le', None, 'rough_linen', 2.0, target=tuple(F.get('sail_le', (0.62, 0.62, 0.6))), contrast=0.2, rough=0.6)
+  vs_ = [0.0, 0.18] + [0.18 + (0.92 - 0.18) * k / 5 for k in range(1, 6)] + [1.0]   # chord stations: LE pocket | body | hem
+  def srow(u, v):
+    y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2)
     xl = xn - (le * math.cos(half)) * ay; xt = xn - c0 - (0.2 * c0) * ay ** 1.5; zl = zk + 0.25 * ay + 0.02
-    row = []
-    for j in range(6):
-      v = j / 5; row.append(V3((xl + (xt - xl) * v, y_, zl + 0.12 * math.sin(math.pi * v) * (1 - ay) - 0.05 * v)))
-    g_.append(row)
-  sheet_grid(g_, sail, 0.004, 'sail')
+    return V3((xl + (xt - xl) * v, y_, zl + 0.12 * math.sin(math.pi * v) * (1 - ay) - 0.05 * v))
+  us_ = [i / 16 for i in range(17)]
+  for (v0_, v1_), m_, nm_ in (((0, 1), le_c, 'sail_le'), ((1, 6), sail, 'sail'), ((6, 7), le_c, 'sail_hem')):   # strips share edges, never overlap
+    sheet_grid([[srow(u, vs_[j]) for j in range(v0_, v1_ + 1)] for u in us_], m_, 0.004, nm_)
+  for i in (2, 4, 6, 8, 10, 12, 14):   # top-surface battens: shaped tubes in sleeves, a darker line each
+    u = i / 16; steel_tube(srow(u, 0.2) + V3((0, 0, 0.006)), srow(u, 0.9) + V3((0, 0, 0.006)), 0.006, dark, sides=4)
   # prone harness hanging from the hang point
   hp = V3((xa - 0.05, 0, zk - 0.95)); steel_tube(V3((xa, 0, zk)), hp, 0.008, dark, sides=4)
   g2_ = [[hp - V3((0.1, 0, 0.18)) + V3((-0.85 + 1.7 * u, 0.21 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.cos(a_), 0.13 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.sin(a_))) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 8 for k in range(9)]]
@@ -1291,8 +1313,9 @@ def districtisland():
     # planting varies (13 Dec: one lawn read as a golf green): sedum mats in three real-scan mixes by sector, inner and
     # outer bands offset, radial gravel paths between sectors (all names carry 'green_roof': physics weighs every mix)
     mixes = [green]
-    for nm_, tx_, tg_ in (('hw_green_roof_sedum', 'sparse_grass', (0.095, 0.1, 0.045)), ('hw_green_roof_meadow', 'forest_ground_04', (0.065, 0.085, 0.035))):   # close tones: a 12-way tan/green split read as a board game
-      m_ = _mat(nm_, None, tx_, 1.0, target=tg_, contrast=0.9, rough=0.85); (bpy.data.materials.get(m_) if isinstance(m_, str) else m_)['tw_keep'] = 1; mixes.append(m_)
+    for nm_, tx_, tg_ in (('hw_green_roof_sedum', 'mossy_rock', (0.095, 0.1, 0.045)), ('hw_green_roof_meadow', 'lichen_rock', (0.065, 0.085, 0.035))):   # close tones, green scans only: kept (tw_keep) materials skip the bake, so _keep_tint multiplies the scan to the target (exported as glTF baseColorFactor) (a tan sparse_grass/forest_ground split read as a board game)
+      m_ = _mat(nm_, None, tx_, 1.0, target=tg_, contrast=0.9, rough=0.85); mo_ = bpy.data.materials.get(m_) if isinstance(m_, str) else m_
+      mo_['tw_keep'] = 1; _keep_tint(mo_, tg_); mixes.append(m_)
     ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
     ns_ = int(F.get('roof_sectors', 12))
     for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, 0.5))):
