@@ -874,6 +874,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: craft.py spec fit.uv_cell (metres) regroups faces into cell-sized islands before packing (island 0.12 -> 0.58, plaza 0.08 -> 0.55); glb_audit keeps any mask with >= 16 texels.
 - Gate: CRAFT_ATLAS_FILL LOW in craft.log means set uv_cell (or tw_texel on huge plain surfaces).
 
+## Furnishing big buildings timed out (13 Dec, Highward tower, 712 slots)
+- Problem: buildings/furnish.py ran past the pod's 1 h JOB_TIMEOUT on an 8-storey tower; tower physics never ran.
+- Cause: one glTF import per slot, plus `view_layer.update()` twice per slot: each update re-evaluates the whole scene, so the loop went quadratic (~1 s a slot at 11k objects).
+- Fix: import each item once, place linked copies (`obj.copy()` shares mesh/material/image), take bounds from the import pose, no per-slot depsgraph update: 712 slots in 55 s on CPU (patch handed to the buildings thread). Split the tower job: FURNISH=0 (shell + gates + physics) runs on its own.
+- Rule: never call `view_layer.update()` inside a loop over hundreds of objects; compute what you need from stored matrices.
 ## Orbital craft fell over in their photo (space, 13 Dec)
 - Problem: p56 space9 relay satellite shot lying on its side (passed every physics gate); the transfer ship also tipped 103 deg locally.
 - Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
