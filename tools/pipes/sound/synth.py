@@ -191,8 +191,10 @@ def footstep(rng, surface):
       for _ in range(rng.integers(2, 5)):
         fs = rng.uniform(*P['squeak']); L = int(SR * rng.uniform(0.01, 0.03)); tt = np.arange(L) / SR
         add(y, w * 0.12 * np.sin(TAU * fs * tt * (1 + rng.uniform(-0.2, 0.2) * tt / 0.03)) * np.sin(np.pi * tt / tt[-1]) * rng.uniform(0.5, 1), at + int(rng.uniform(0.01, 0.12) * SR))
-    lo, hi, d, am = P['tn']; L = int(SR * d)
-    env = np.sin(np.linspace(0, np.pi, L)) ** 1.5 * np.exp(-np.linspace(0, 2.5, L))
+    lo, hi, d, am = P['tn']; L = min(int(SR * d * 2.5), n - at - int(SR * 0.004)); x = np.arange(L) / SR
+    # rise, then a plain exponential decay to ~-75 dB (the old sin-window closed from -40 dB to silence in 30 ms: the
+    # 13 Dec CPU pre-check sheet showed every synth step with a hard edge at ~0.3 s)
+    env = (1 - np.exp(-x / (0.15 * d))) * np.exp(-x / (d / 3.5))
     add(y, w * am * bp(rng.standard_normal(L), lo, hi) * env, at + int(SR * 0.004))
   y = conv(y, outdoor_ir(rng, tail=0.12 if surface != 'wood' else 0.25, ground_ms=0, wet=0.05))
   return fade(y, 0.3, 120)
