@@ -3,7 +3,7 @@
  "name": "Highward sky-tram rope tower",
  "size": 28.0,
  "tris": 60000,
- "prompt": "original design tubular steel aerial tramway tower: one tapered grey painted steel column on a concrete pad, box crossarm with two rope saddles and track ropes, grated maintenance ring with handrails, caged ladder, daylight on open ground",
+ "prompt": "original design lattice steel aerial tramway tower: four tapered galvanised steel legs with X-braced faces on a concrete pad, box crossarm with two rope saddles and track ropes, grated maintenance ring with handrails, caged ladder, daylight on open ground",
  "avoid": [
   "logo",
   "brand",
@@ -16,7 +16,7 @@
   "query": "aerial tramway tower | cable car tower | aerial tramway support | oi:Tower",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "dry_hay_field",
+  "backplate": "drakensberg_solitary_mountain",
   "side_on": 30,
   "cam_elev": 12,
   "material_query": "painted steel",
@@ -40,8 +40,8 @@
   "forms": "highward",
   "item_type": "rope_tower",
   "tower_h": 28.0,
-  "col_d0": 1.4,
-  "col_d1": 0.9,
+  "col_d0": 5.0,
+  "col_d1": 1.6,
   "col_t": 0.02,
   "rope_y": 1.8,
   "rope_d_mm": 46,
@@ -53,9 +53,9 @@
   "cabin_side_m2": 29.0,
   "gust_ms": 25.0,
   "altitude_m": 0,
-  "pad_w": 4.5,
+  "pad_w": 6.2,
   "anchor": {
-   "bolts": 12,
+   "bolts": 16,
    "bolt_d_mm": 36,
    "bolt_fub_MPa": 800,
    "pile_d_m": 0.9,
@@ -64,7 +64,7 @@
   },
   "bbox_m": [
    12.0,
-   4.8,
+   6.2,
    28.0
   ],
   "paint": [
@@ -89,7 +89,13 @@
    "ladder",
    "obstruction_light"
   ],
-  "contents": []
+  "contents": [],
+  "lattice": true,
+  "leg_d": 0.273,
+  "leg_t": 0.0125,
+  "brace_d": 0.114,
+  "panels": 8,
+  "ladder_off": 0.75
  },
  "weather": "paint"
 }

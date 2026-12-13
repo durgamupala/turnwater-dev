@@ -1015,16 +1015,43 @@ def ropetower():
   lens = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.5, 0.04, 0.03), contrast=0.05, rough=0.15, smooth=True)
   zf = 0.8
   panel(V3((0, 0, zf / 2)), (F['pad_w'], F['pad_w'], zf), conc, bevel=0.03)   # pad, top 0.8 m above grade
-  bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
-  for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
-    a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
-    bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
-    bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
-    bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
   zt = H - 1.0   # column top / crossarm underside
-  revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
-  for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
-    r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
+  if F.get('lattice'):
+    # 13 Dec: real aerial-tramway towers (Sandia, Palm Springs, Tianmen) are LATTICE steel: four tapered legs, X-braced
+    # faces, struts at each panel. D0/D1 are then the face widths at the pad and the head; legs on the corners.
+    ld, lt_, np_ = F['leg_d'], F['leg_t'], F.get('panels', 8); bd = F.get('brace_d', 0.09)
+    def cw(z): return D0 + (D1 - D0) * (z - zf) / (zt - zf)
+    zs = [zf + 0.05 + (zt - zf - 0.05) * q / np_ for q in range(np_ + 1)]
+    cor = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+    def P(c, z): return V3((c[0] * cw(z) / 2, c[1] * cw(z) / 2, z))
+    for c in cor:
+      steel_tube(P(c, zf + 0.05), P(c, zt), ld / 2, galv, sides=12)
+      bp_ = P(c, zf); panel(bp_ + V3((0, 0, 0.025)), (ld + 0.5, ld + 0.5, 0.05), galv, bevel=0.05)   # leg base plate
+      for k in range(F.get('anchor', {}).get('bolts', 16) // 4):   # holding-down bolts round each leg's plate
+        o_ = V3(((1 if k in (0, 3) else -1) * (ld / 2 + 0.15), (1 if k < 2 else -1) * (ld / 2 + 0.15), 0))
+        bar(bp_ + o_ + V3((0, 0, 0.045)), bp_ + o_ + V3((0, 0, 0.056)), 0.045, galv, sides=16)
+        bar(bp_ + o_ + V3((0, 0, 0.056)), bp_ + o_ + V3((0, 0, 0.096)), 0.036, galv, sides=6)
+        bar(bp_ + o_ + V3((0, 0, 0.096)), bp_ + o_ + V3((0, 0, 0.125)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+    for f_ in range(4):
+      c0, c1 = cor[f_], cor[(f_ + 1) % 4]
+      for q in range(np_):
+        za, zb = zs[q], zs[q + 1]
+        steel_tube(P(c0, za), P(c1, za), bd / 2, galv, sides=8)   # strut
+        steel_tube(P(c0, za), P(c1, zb), bd / 2.4, galv, sides=8)   # X bracing (the two diagonals cross 1 cm apart, never through)
+        n_ = (P(c0, za) + P(c1, za)) / 2; n_.z = 0; n_ = n_.normalized() * 0.01 if n_.length else V3((0, 0, 0))
+        steel_tube(P(c1, za) + n_, P(c0, zb) + n_, bd / 2.4, galv, sides=8)
+      steel_tube(P(c0, zt), P(c1, zt), bd / 2, galv, sides=8)
+    panel(V3((0, 0, zt - 0.06)), (D1 + 0.1, D1 + 0.1, 0.12), galv, bevel=0.1)   # head plate the crossarm bolts to
+  else:
+    bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
+    for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
+      a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
+      bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
+      bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
+      bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+    revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
+    for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
+      r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
   # crossarm: a box beam across y carrying a saddle at each rope line
   wa = 2 * yr + 1.2
   panel(V3((0, 0, zt + 0.35)), (0.7, wa, 0.7), paint, bevel=0.05)
@@ -1039,10 +1066,11 @@ def ropetower():
       tube(rp, dr / 2, rope, taper=0.0, seg=10, wide=1.0, tall=1.0)
     feat('saddle_%s' % ('port' if sy > 0 else 'starboard'), 'control', V3((0, y_, zs_)), tags=['saddle'], does='carries the track rope over the tower; the cabin carriage rolls over it')
   # maintenance ring round the head, 1.1 m rails, a toe board; ladder comes up through an opening on -x
-  zr = zt - 0.05; Ro = D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
+  zr = zt - 0.05; Ro = (D1 * 0.71 + F['leg_d'] / 2 + 1.0) if F.get('lattice') else D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
   for k in range(16):
     a0_, a1_ = 2 * math.pi * k / 16, 2 * math.pi * (k + 1) / 16
-    pts_ = [(D1 / 2 + 0.03) * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), (D1 / 2 + 0.03) * V3((math.cos(a1_), math.sin(a1_), 0))]
+    rin_ = (D1 * 0.71 + F['leg_d'] / 2 + 0.03) if F.get('lattice') else (D1 / 2 + 0.03)   # lattice head: clear the corner legs
+    pts_ = [rin_ * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), rin_ * V3((math.cos(a1_), math.sin(a1_), 0))]
     if abs(math.atan2(math.sin((a0_ + a1_) / 2), math.cos((a0_ + a1_) / 2))) > math.pi - 0.2: continue   # the ladder opening at -x
     sheet_grid([[pts_[0] + V3((0, 0, zr)), pts_[3] + V3((0, 0, zr))], [pts_[1] + V3((0, 0, zr)), pts_[2] + V3((0, 0, zr))]], grate, 0.05, 'ring_grating')
   for k in range(16):   # posts + top and knee rails all round (the ladder cage closes the opening's sides)
@@ -1054,8 +1082,11 @@ def ropetower():
   USE.append(('stand', Ro - 0.5, 0.0, zr + 0.03)); USE.append(('inspect', Ro - 0.5, yr * 0.5, zr + 0.03))
   # ladder up the -x face: rails, rungs every 0.3 m, cage hoops from 2.3 m, through the opening to rail height
   lx = -(D0 / 2) - 0.25
-  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - F.get('ladder_off', 0.25)
   for sy in (-1, 1): steel_tube(V3((lxz(zf + 0.1), sy * 0.22, zf + 0.1)), V3((lxz(zr + 1.1), sy * 0.22, zr + 1.1)), 0.025, galv, sides=8)
+  if F.get('lattice'):   # standoff brackets from the ladder rails to the face struts at every panel point
+    for z_ in zs[1:-1]:
+      for sy in (-1, 1): steel_tube(V3((lxz(z_) + 0.02, sy * 0.22, z_)), V3((lxz(z_) + F.get('ladder_off', 0.25) + 0.03, sy * 0.22, z_)), 0.02, galv, sides=6)
   z = zf + 0.3
   while z < zr: steel_tube(V3((lxz(z), -0.22, z)), V3((lxz(z), 0.22, z)), 0.012, galv, sides=6); z += 0.3
   for z in [zf + 2.3 + 1.0 * q for q in range(int((zr + 1.1 - zf - 2.3) / 1.0) + 1)]:
