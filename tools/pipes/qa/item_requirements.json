@@ -1749,6 +1749,50 @@
    "features": [
     "time"
    ]
+  },
+  "dish_rack": {
+   "uses": [
+    "take",
+    "place"
+   ]
+  },
+  "storage_jars": {
+   "uses": [
+    "take"
+   ],
+   "contents": {
+    "ingredient": 2
+   }
+  },
+  "chopping_board": {
+   "uses": [
+    "cut"
+   ],
+   "contents_any": {
+    "tool": [
+     "knife"
+    ]
+   }
+  },
+  "tea_towel": {
+   "uses": [
+    "take"
+   ],
+   "contents_any": {
+    "tool": [
+     "towel"
+    ]
+   }
+  },
+  "magazine_pile": {
+   "uses": [
+    "read"
+   ]
+  },
+  "table_runner": {
+   "uses": [
+    "place"
+   ]
   }
  },
  "brands": [

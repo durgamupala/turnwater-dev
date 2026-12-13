@@ -241,3 +241,160 @@ def r_wall_clock():
   mesh_obj(ID + '_movement', bm_box(0.056, 0.016, 0.056, (0, -0.012, zc - 0.03), bevel=0.002), flat_mat('movement case plastic', (0.04, 0.04, 0.04), rough=0.5), parent=ROOT)
   use_point('read', (0, -1.5, zc), 'read', look_at=[0, -0.04, zc]); use_point('set', (0, -0.5, zc), 'set', target=ID + '_hand_minute')
   META.update(era='VI', type='wall_clock', mass_kg=0.9, decor=True, front=[0, -1], mount='wall', hang_h=1.9 - zc, wall_plane_y=0.0)
+
+#   batch 2 (kitchen and more): dish_rack, storage_jars, chopping_board, tea_towel, magazine_pile, table_runner
+
+@room_recipe
+def r_dish_rack():
+  # stainless wire dish drainer (0.46 x 0.32) on a drip tray: plates standing in the tines, two bowls, a mug, a
+  # cutlery cup. Washed things dry here; take them out to use.
+  parts = []
+  st = flat_mat('drainer stainless steel metal', (0.72, 0.72, 0.72), rough=0.3, metal=1.0)
+  tray = flat_mat('drip tray grey plastic', (0.20, 0.21, 0.21), rough=0.45, spec=0.4)
+  tb = bm_round_box(0.46, 0.32, 0.018, (0, 0, 0.009), r=0.008, n=6); parts.append(mesh_obj(ID + '_tray', tb, tray))
+  W2, D2, H2, z0 = 0.44, 0.30, 0.13, 0.026; wire = bmesh.new()
+  for z in (z0, z0 + 0.06, z0 + H2):   # rectangular wire hoops
+    pts = [Vector((x, y, z)) for x, y in ((-W2 / 2, -D2 / 2), (W2 / 2, -D2 / 2), (W2 / 2, D2 / 2), (-W2 / 2, D2 / 2), (-W2 / 2, -D2 / 2))]
+    bm_merge(wire, bm_tube(pts, 0.0022, 6, caps=False))
+  for x in np.linspace(-W2 / 2 + 0.02, W2 / 2 - 0.02, 9): bm_merge(wire, bm_tube([Vector((x, -D2 / 2, z0)), Vector((x, D2 / 2, z0))], 0.0022, 6))   # floor rods
+  for k in range(7):   # plate tines: pairs of upright loops along the back half
+    y = -0.02 + k * 0.022
+    for x in (-0.16, -0.06): bm_merge(wire, bm_tube([Vector((x, y, z0)), Vector((x, y, z0 + 0.09)), Vector((x + 0.02, y, z0 + 0.09)), Vector((x + 0.02, y, z0))], 0.0018, 6, caps=False))
+  for sx in (-1, 1):
+    for sy in (-1, 1): bm_merge(wire, bm_tube([Vector((sx * W2 / 2, sy * D2 / 2, 0.018)), Vector((sx * W2 / 2, sy * D2 / 2, z0 + H2))], 0.0025, 6))   # corner posts stand on the tray
+  parts.append(mesh_obj(ID + '_wire', wire, st))
+  cup = bm_lathe([(0, 0), (0.035, 0), (0.038, 0.11), (0.035, 0.11), (0.032, 0.004), (0, 0.004)], 32)
+  parts.append(mesh_obj(ID + '_cutlery_cup', cup, st)); parts[-1].location = (0.15, 0.08, z0 + 0.0022)
+  finish_static(parts)
+  for k in range(4):   # plates on edge between the tines, leaning a little
+    y = -0.009 + k * 0.044; n = content('plate%d' % k, 'washed dinner plate', 'tool', ['hold', 'place', 'eat'], ROOT, (-0.10, y, z0 + 0.0022 + 0.135), (math.radians(90 - 6), 0, 0), support='wire')
+    pl = bm_lathe([(0, 0.0), (0.08, 0.0), (0.085, 0.006), (0.1, 0.008), (0.135, 0.02), (0.133, 0.022), (0.098, 0.011), (0.08, 0.009), (0, 0.009)], 64)
+    mesh_obj(n.name + '_plate', pl, mat_once('ceramic', m_ceramic), parent=n)
+  n = content('mug', 'washed mug, upside down', 'tool', ['hold', 'drink_from'], ROOT, (0.07, -0.08, z0 + 0.0022), support='wire')
+  mg = bm_lathe([(0, 0.0), (0.04, 0.0), (0.042, 0.095), (0.037, 0.095), (0.035, 0.006), (0, 0.006)], 40)
+  for v in mg.verts: v.co.z = 0.095 - v.co.z   # upside down
+  mesh_obj(n.name + '_body', mg, m_glaze('stone blue', (0.10, 0.16, 0.24), rough=0.3), parent=n)
+  n = content('cutlery', 'forks, knives and spoons', 'tool', ['hold', 'cut', 'eat'], ROOT, (0.15, 0.08, z0 + 0.0062))
+  cs = mat_once('cutlery', lambda: flat_mat('cutlery steel metal', (0.8, 0.8, 0.8), rough=0.25, metal=1.0)); cb = bmesh.new()
+  for k in range(6):
+    a = 2 * math.pi * k / 6; bm_merge(cb, bm_box(0.012, 0.003, 0.19, (math.cos(a) * 0.015, math.sin(a) * 0.015, 0.095), bevel=0.001))
+  mesh_obj(n.name + '_set', cb, cs, parent=n)
+  use_point('take', (0, -0.5, 0.0), 'take', from_='rack'); use_point('place', (0, 0, z0 + H2), 'place', what='washed dishes')
+  META.update(era='VI', type='dish_rack', mass_kg=2.5, decor=True)
+
+@room_recipe
+def r_storage_jars():
+  # three pantry jars in a row (rice, red lentils, almonds) with beech lids: open, scoop, pour.
+  for k, (kind_, r, h) in enumerate((('rice', 0.05, 0.18), ('lentils', 0.045, 0.15), ('almonds', 0.04, 0.12))):
+    c_store_jar('jar%d' % k, kind_, ROOT, (-0.105 + k * 0.1, 0, 0), fill=0.72 - 0.08 * k, r=r, h=h)
+  use_point('take', (0, -0.5, 0.0), 'take', from_='jars')
+  META.update(era='VI', type='storage_jars', mass_kg=2.4, decor=True)
+
+@room_recipe
+def r_chopping_board():
+  # end-worn beech chopping board (0.42 x 0.26 x 0.022) with a juice groove, a cook's knife and half an onion's worth of
+  # chopped pieces pushed to one side.
+  parts = []
+  wood = scan_mat('chopping board beech', 'fine_grained_wood', '1k', rough_min=0.6, sat=0.8, target=(0.52, 0.38, 0.24))
+  b = bm_round_box(0.42, 0.26, 0.022, (0, 0, 0.011), r=0.006, n=12)
+  for v in b.verts:   # knife-worn dip in the middle
+    if v.co.z > 0.018: v.co.z -= 0.0012 * max(0, 1 - (v.co.x / 0.15) ** 2) * max(0, 1 - (v.co.y / 0.09) ** 2)
+  parts.append(mesh_obj(ID + '_board', b, wood, grain=0))
+  finish_static(parts)
+  n = content('knife', "cook's knife", 'tool', ['hold', 'cut'], ROOT, (0.02, -0.07, 0.022), (0, 0, 0.12))
+  steel = mat_once('cutlery', lambda: flat_mat('cutlery steel metal', (0.8, 0.8, 0.8), rough=0.25, metal=1.0))
+  bl = bmesh.new(); vs = [bl.verts.new((x, y, 0.0)) for x, y in ((-0.11, 0.0), (0.07, 0.0), (0.09, 0.006), (0.07, 0.042), (-0.11, 0.04))]; f = bl.faces.new(vs)
+  r_ = bmesh.ops.extrude_face_region(bl, geom=[f]); bmesh.ops.translate(bl, vec=(0, 0, 0.0022), verts=[e for e in r_['geom'] if isinstance(e, bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(bl, faces=bl.faces[:])
+  mesh_obj(n.name + '_blade', bl, steel, parent=n)
+  mesh_obj(n.name + '_handle', bm_round_box(0.12, 0.024, 0.018, (-0.17, 0.02, 0.009), r=0.006, n=4), mat_once('dc_hdl', lambda: flat_mat('knife handle dark wood', (0.07, 0.045, 0.03), rough=0.45)), parent=n)
+  n = content('onion', 'chopped onion', 'food', ['cut', 'cook', 'eat'], ROOT, (0.12, 0.05, 0.022))
+  on = flat_mat('onion flesh food', (0.26, 0.24, 0.17), rough=0.5, spec=0.4); ob = bmesh.new(); g = random.Random(5)
+  for i in range(14):
+    x, y = g.uniform(-0.04, 0.04), g.uniform(-0.03, 0.03); s_ = g.uniform(0.006, 0.011)
+    bm_merge(ob, bm_round_box(s_, s_ * 0.8, 0.005, (x, y, 0.0025), r=0.0015, n=2))
+  mesh_obj(n.name + '_pieces', ob, on, parent=n)
+  use_point('cut', (0, -0.45, 0.0), 'cut', surface=[0.38, 0.22]); use_point('hold', (0.22, 0, 0.0), 'hold', grip=[0.2, 0, 0.011])
+  META.update(era='VI', type='chopping_board', mass_kg=1.3, decor=True)
+
+@room_recipe
+def r_tea_towel():
+  # cotton tea towel over a turned-wood wall peg (hook point = root, back on the wall plane y=0): the long half falls
+  # behind against the wall, the short half hangs in front of the peg.
+  parts = []
+  oak = scan_mat('hook oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.34, 0.22, 0.12))
+  parts.append(mesh_obj(ID + '_plate', bm_round_box(0.05, 0.012, 0.07, (0, -0.006, -0.035), r=0.004, n=4), oak, grain=2))
+  peg = bm_lathe([(0, 0), (0.007, 0), (0.0065, 0.024), (0.010, 0.028), (0.010, 0.033), (0, 0.035)], 20)
+  for v in peg.verts: v.co = Vector((v.co.x, -0.012 - v.co.z, -0.035 + v.co.y))
+  parts.append(mesh_obj(ID + '_peg', peg, oak, grain=1))
+  finish_static(parts)
+  n = content('towel', 'cotton tea towel', 'tool', ['dry', 'wipe', 'hold'], ROOT, (0, 0, 0), hangs=True)
+  cl = mat_once('dc_teatowel', lambda: _img_cp('tea towel cotton linen', _check_img(), 0.85, h=None, spec=0.3, tile=0.44))
+  path = [(-0.0025, -0.42), (-0.0025, -0.30), (-0.0025, -0.18), (-0.003, -0.12), (-0.010, -0.09), (-0.0135, -0.06), (-0.0135, -0.035), (-0.016, -0.0275), (-0.024, -0.0255), (-0.034, -0.0255), (-0.044, -0.0275), (-0.0495, -0.035), (-0.0505, -0.07), (-0.0505, -0.12), (-0.052, -0.165)]
+  L_ = [0.0]
+  for i in range(1, len(path)): L_.append(L_[-1] + math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]))
+  t = bmesh.new(); uvl = t.loops.layers.uv.new(); xs = np.linspace(-0.11, 0.11, 11); rows = []
+  for j, (y, z) in enumerate(path):
+    dz = 0.003 * math.sin(j * 1.3) * (z < -0.12)
+    rows.append([t.verts.new((x, y - 0.0015 * (1 + math.sin(x * 40 + j)) * (z < -0.13 and y < -0.04), z + dz * math.cos(x * 20))) for x in xs])
+  for j in range(len(path) - 1):
+    for i in range(len(xs) - 1):
+      fc = t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+      for l, (ii, jj) in zip(fc.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l[uvl].uv = (ii / (len(xs) - 1), L_[jj] / L_[-1])
+  t.normal_update(); bmesh.ops.solidify(t, geom=t.faces[:], thickness=0.0025)
+  mesh_obj(n.name + '_cloth', t, cl, parent=n, uv=False)
+  use_point('take', (0, -0.5, -0.2), 'take', from_='hook')
+  META.update(era='VI', type='tea_towel', mass_kg=0.12, decor=True, front=[0, -1], mount='wall', hang_h=1.35, wall_plane_y=0.0)
+
+def _check_img(n=256):
+  """woven check: cream ground, two faded red stripes each way (original pattern)"""
+  y, x = np.mgrid[0:n, 0:n] / n; col = np.ones((n, n, 3), np.float32) * np.array((0.70, 0.66, 0.56), np.float32)
+  st = lambda u: ((np.abs(u - 0.18) < 0.035) | (np.abs(u - 0.26) < 0.012) | (np.abs(u - 0.82) < 0.035) | (np.abs(u - 0.74) < 0.012)).astype(np.float32)
+  s = np.clip(st(x) + st(y), 0, 1)[..., None]; col = col * (1 - 0.75 * s) + s * 0.75 * np.array((0.34, 0.06, 0.05), np.float32)
+  weave = 0.04 * np.sin(x * n * 1.6)[..., None] * np.sin(y * n * 1.6)[..., None]
+  return np.clip(col * (1 + weave), 0, 1)
+
+def _cover_img(seed, n=256):
+  """an original magazine cover: block colour ground, a masthead bar, an abstract photo panel, coverline bars"""
+  g = np.random.default_rng(seed); y, x = np.mgrid[0:n, 0:n] / n
+  base = np.array(g.choice([(0.60, 0.55, 0.45), (0.10, 0.20, 0.30), (0.55, 0.10, 0.08), (0.80, 0.78, 0.72)]), np.float32)
+  col = np.ones((n, n, 3), np.float32) * base
+  photo = (x > 0.08) & (x < 0.92) & (y > 0.30) & (y < 0.88)
+  hz = 0.58 + 0.06 * np.sin(x * 7 + seed)   # a muted photo: sky over hills, grain from fbm (no rainbow gradients)
+  gg = np.random.default_rng(seed + 1); fb = _fbm(n, gg, ks=(4, 12, 36))[..., None]
+  sky = np.array((0.42, 0.52, 0.62)) * (0.8 + 0.4 * (1 - y[..., None])) ; land = np.array((0.16, 0.20, 0.10)) * (1 + 0.6 * fb)
+  pc = np.where((y < hz)[..., None], sky * (1 + 0.1 * fb), land)
+  col[photo] = pc[photo]
+  col[(y > 0.06) & (y < 0.18) & (x > 0.08) & (x < 0.92)] = (0.95, 0.94, 0.90) if base.mean() < 0.5 else (0.08, 0.08, 0.08)
+  for k in range(3): col[(y > 0.205 + 0.03 * k) & (y < 0.22 + 0.03 * k) & (x > 0.08) & (x < 0.5 + 0.12 * k)] = (0.9, 0.9, 0.85)
+  return np.clip(col, 0, 1).astype(np.float32)
+
+@room_recipe
+def r_magazine_pile():
+  # four magazines in a loose pile (0.30 x 0.23), original covers (no titles, no brands). Pick one up and read it.
+  pages = mat_once('dc_mpages', lambda: flat_mat('magazine paper pages gloss print', (0.70, 0.68, 0.62), rough=0.4, spec=0.4))
+  z = 0.0
+  for k in range(4):
+    n = content('mag%d' % k, 'magazine', 'tool', ['hold', 'read'], ROOT, (0.004 * math.sin(k * 2.1), 0.003 * math.cos(k * 1.7), z), (0, 0, 0.05 * math.sin(k * 2.7)))
+    t = 0.006 if k % 2 == 0 else 0.004
+    cv = image_mat('magazine cover gloss print %d' % k, _rgba(_cover_img(SEED * 10 + k)), 0.35, spec=0.4); cv['tile'] = 1.0
+    top = bmesh.new(); vs = [top.verts.new((x, y, t)) for x, y in ((-0.105, -0.14), (0.105, -0.14), (0.105, 0.14), (-0.105, 0.14))]; f = top.faces.new(vs); uvl = top.loops.layers.uv.verify()
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.21 + 0.5, l.vert.co.y / 0.28 + 0.5)
+    mesh_obj(n.name + '_cover', top, cv, parent=n, uv=False)
+    blk = bm_box(0.21, 0.28, t - 0.0012, (0, 0, (t - 0.0012) / 2)); fb = next(f for f in blk.faces if f.normal.z < -0.99)
+    bmesh.ops.subdivide_edges(blk, edges=fb.edges[:], cuts=6, use_grid_fill=True)   # grid underside only: rest rays start from the bottom, not the thin sides
+    mesh_obj(n.name + '_block', blk, pages, parent=n)
+    z += t
+  use_point('read', (0, -0.6, 0.0), 'read', pick='top')
+  META.update(era='VI', type='magazine_pile', mass_kg=1.2, decor=True)
+
+@room_recipe
+def r_table_runner():
+  # woven linen table runner 1.40 x 0.35, hemmed, lies flat down the middle of a table (3 mm with soft creases).
+  ln = scan_mat('table runner linen', 'rough_linen', '1k', rough_min=0.85, sat=0.7, target=(0.48, 0.44, 0.36))
+  b = bm_round_box(1.40, 0.35, 0.003, (0, 0, 0.0015), r=0.0012, n=16)
+  for v in b.verts:
+    if v.co.z > 0.0015: v.co.z += 0.0008 * (1 + math.sin(v.co.x * 9.0)) * (abs(math.sin(v.co.x * 2.3)) > 0.97)
+  parts = [mesh_obj(ID + '_cloth', b, ln)]
+  finish_static(parts)
+  use_point('place', (0, 0, 0.003), 'place', surface=[1.36, 0.31]); use_point('fold', (0, -0.5, 0.0), 'fold')
+  META.update(era='VI', type='table_runner', mass_kg=0.25, decor=True)

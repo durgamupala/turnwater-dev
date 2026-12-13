@@ -2160,6 +2160,104 @@
    "decor": true,
    "world_kind": "wall",
    "control": "wall_clock"
+  },
+  {
+   "id": "dish_rack",
+   "recipe": "dish_rack",
+   "name": "dish drainer with plates",
+   "era": "VI",
+   "photo_query": "dish drying rack with plates | dish drainer on counter",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a dishwasher"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true
+  },
+  {
+   "id": "storage_jars",
+   "recipe": "storage_jars",
+   "name": "pantry jars with wooden lids",
+   "era": "VI",
+   "photo_query": "glass storage jars with wooden lids | pantry jars rice lentils | oi:Jar",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a shop shelf"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true
+  },
+  {
+   "id": "chopping_board",
+   "recipe": "chopping_board",
+   "name": "chopping board with knife",
+   "era": "VI",
+   "photo_query": "wooden chopping board with knife | cutting board onion | oi:Cutting board",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a restaurant kitchen"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true,
+   "control": "wooden_cutting_board"
+  },
+  {
+   "id": "tea_towel",
+   "recipe": "tea_towel",
+   "name": "tea towel on a wall hook",
+   "era": "VI",
+   "photo_query": "tea towel hanging on hook | kitchen towel on peg | oi:Towel",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a beach towel"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "decor": true,
+   "world_kind": "wall"
+  },
+  {
+   "id": "magazine_pile",
+   "recipe": "magazine_pile",
+   "name": "pile of magazines",
+   "era": "VI",
+   "photo_query": "pile of magazines on table | stack of magazines",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a newsstand"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true
+  },
+  {
+   "id": "table_runner",
+   "recipe": "table_runner",
+   "name": "linen table runner",
+   "era": "VI",
+   "photo_query": "linen table runner on table | table runner",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a tablecloth on a restaurant table"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true
   }
  ]
 }
