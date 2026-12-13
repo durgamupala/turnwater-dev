@@ -53,13 +53,15 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   rw, rd = (abs(w_ * math.cos(ang)) + abs(d_ * math.sin(ang)), abs(w_ * math.sin(ang)) + abs(d_ * math.cos(ang)))
   sw, sd, sh = t['size']; fits = rw <= sw + 0.08 and rd <= sd + 0.08 and wd.z <= sh + 0.15
   z0 = o.matrix_world.translation.z
-  if t.get('on'): z0 = tops.get(t['on'], z0)
+  if t.get('on'):   # its own host: the one of that kind under it (13 Dec: tops was keyed by kind, so every lamp sat at the LAST side table's height, floor-0 lamps floated on floor 1)
+    p_ = o.matrix_world.translation; hs_ = [h_ for h_ in tops.get(t['on'], []) if abs(h_[0] - p_.x) <= h_[2] / 2 + 0.05 and abs(h_[1] - p_.y) <= h_[3] / 2 + 0.05]
+    if hs_: z0 = min(hs_, key=lambda h_: abs(h_[4] - p_.z))[4]
   off_ = Vector((0, 0, 0))
   if t.get('face', 'all') in ('+x', '+y', '-x', '-y') and not t.get('on') and t.get('mount') != 'wall':   # 6 mm off the wall it backs onto: a strap or back panel flush with the plaster shares its plane (renders black; copper workshop chest 12 Dec)
     fa_ = math.radians(FACE[t['face']]); off_ = Vector((math.cos(fa_), math.sin(fa_), 0)) * float(os.environ.get('WALL_GAP', '0.006'))
   grp.matrix_world = Matrix.Translation(Vector((o.matrix_world.translation.x, o.matrix_world.translation.y, z0)) + off_) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-ctr)
   grp.parent = root; grp.matrix_parent_inverse = root.matrix_world.inverted()
-  tops[kind] = z0 + (PH[f] - lo.z if PH.get(f) and PH[f] - lo.z <= wd.z + 1e-3 else wd.z)
+  tops.setdefault(kind, []).append((o.matrix_world.translation.x, o.matrix_world.translation.y, rw, rd, z0 + (PH[f] - lo.z if PH.get(f) and PH[f] - lo.z <= wd.z + 1e-3 else wd.z)))
   rep.append({'slot': o.name, 'kind': kind, 'placed': True, 'fits_slot': fits, 'item_size': [round(rw, 2), round(rd, 2), round(wd.z, 2)], 'slot_size': t['size']})
 for x in sc.objects: x.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')

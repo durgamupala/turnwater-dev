@@ -529,6 +529,32 @@ for r in P['rooms']:
       for s0, s1 in segs:
         if o_ == 'x': box('f%d_joinery' % f, s0, fixed, z + 0.004, s1, fixed + 0.015, z + 0.1, M['joinery'])   # on the floor finish (its top is z + 4 mm)
         else: box('f%d_joinery' % f, fixed, s0, z + 0.004, fixed + 0.015, s1, z + 0.1, M['joinery'])
+# hot-water radiators under windows (plan fixtures, era V-VII): twin panel on wall brackets, pressed vertical channels,
+# flow/return pipes from the floor with valves. Plan keeps a 0.25 m zone in front clear of furniture.
+if P.get('fixtures'):
+  M['radiator'] = flat('radiator_enamel', (0.82, 0.82, 0.8), rough=0.3, spec=0.5)
+  for fx in P['fixtures']:
+    if fx['kind'] != 'radiator': continue
+    r = next(q for q in P['rooms'] if q['id'] == fx['room']); cx0, cy0, cx1, cy1 = r['clear']; z = fx['floor'] * H; g_ = 'f%d_radiators' % fx['floor']
+    a0, a1, za, zb = fx['at'] - fx['w'] / 2, fx['at'] + fx['w'] / 2, z + fx['z0'], z + fx['z1']
+    if fx['orient'] == 'x':
+      wf, sg = (cy0, 1) if fx['face_lo'] else (cy1, -1)
+      def bx(u0, u1, d0, d1, z0_, z1_): box(g_, u0, min(wf + sg * d0, wf + sg * d1), z0_, u1, max(wf + sg * d0, wf + sg * d1), z1_, M['radiator'])
+    else:
+      wf, sg = (cx0, 1) if fx['face_lo'] else (cx1, -1)
+      def bx(u0, u1, d0, d1, z0_, z1_): box(g_, min(wf + sg * d0, wf + sg * d1), u0, z0_, max(wf + sg * d0, wf + sg * d1), u1, z1_, M['radiator'])
+    bx(a0, a1, 0.035, 0.05, za, zb)            # back panel
+    bx(a0, a1, 0.062, 0.077, za, zb)           # front panel
+    bx(a0 + 0.02, a1 - 0.02, 0.05, 0.062, zb - 0.012, zb - 0.004)   # top grille rail between the panels
+    nrib = int((a1 - a0 - 0.06) / 0.055)
+    for k in range(nrib + 1):                  # pressed channels on the front face
+      u = a0 + 0.03 + k * (a1 - a0 - 0.06) / max(nrib, 1); bx(u - 0.009, u + 0.009, 0.077, 0.081, za + 0.035, zb - 0.035)
+    for u in (a0 + 0.12, a1 - 0.12):           # wall brackets
+      bx(u - 0.02, u + 0.02, 0.0, 0.035, za + 0.25 * (zb - za), za + 0.25 * (zb - za) + 0.05)
+    for u, vh in ((a0 - 0.045, 0.06), (a1 + 0.045, 0.05)):   # flow/return pipe up from the floor, valve body, elbow into the panel end
+      bx(u - 0.011, u + 0.011, 0.045, 0.067, z + 0.004, za + 0.03)
+      bx(u - 0.02, u + 0.02, 0.04, 0.072, za - 0.02 - vh, za - 0.02)
+      bx(u + 0.011, a0, 0.048, 0.064, za + 0.012, za + 0.03) if u < a0 else bx(a1, u - 0.011, 0.048, 0.064, za + 0.012, za + 0.03)
 if M.get('plinth'):   # plinth skin on the outside face of the ground-floor walls, broken at door openings
   ph = 0.45; d_ = 0.03
   for wl in P['walls']:

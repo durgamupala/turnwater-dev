@@ -12,7 +12,7 @@
 #           (town houses, terraces, family houses)
 #   core  - apartments/offices: central corridor along the width, stair core at one end, units both sides
 #   python3 plan.py buildings.json ID [SEED]   -> prints the plan JSON
-import json, math, random, sys
+import json, math, os, random, sys
 
 ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; furnish.py swaps in the real glbs
   'hearth': (1.4, 1.75, 0.4, 'centre'), 'fireplace': (1.32, 0.78, 1.36, 'wall'), 'range_hearth': (1.42, 0.66, 1.09, 'wall'),
@@ -46,6 +46,7 @@ USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth':
        'log_stool': ['sit'], 'trestle_table': ['place', 'eat'], 'bench': ['sit'], 'straw_bed': ['lie', 'sleep'], 'loom': ['weave'],
        'water_jar': ['pour', 'hold'], 'potted_plant': ['water', 'look'], 'potted_plant_small': ['water', 'carry'], 'vase_flowers': ['carry', 'look'], 'book_stack': ['read', 'carry'], 'fruit_bowl': ['eat', 'carry'], 'wall_clock': ['look'], 'dish_rack': ['dry', 'place'], 'storage_jars': ['open', 'pour'], 'chopping_board': ['cut', 'carry'], 'tea_towel': ['dry', 'hang'], 'magazine_pile': ['read', 'carry'], 'table_runner': ['look'], 'clay_store_pot': ['open', 'scoop', 'store'], 'woven_basket': ['carry', 'take'], 'herb_bunch': ['take', 'hang'], 'clay_jug': ['pour', 'drink', 'carry'], 'oil_lamp': ['light', 'carry'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet'], 'armchair': ['sit'], 'floor_lamp': ['switch', 'light'], 'tv_unit': ['place', 'open', 'store'],
        'coffee_table': ['place'], 'low_table': ['place', 'eat'], 'rug': ['walk', 'sit'], 'hide_rug': ['walk', 'sit', 'lie'], 'wall_picture': ['look'], 'wall_mirror': ['look']}
+RADIATOR_ROOMS = {'living', 'bed', 'dining', 'study', 'office', 'classroom', 'ward', 'hall_room', 'waiting_hall', 'kitchen', 'control_room', 'ticket_office'}
 HABITABLE = {'temple_hall', 'check_in_hall', 'departure_lounge', 'control_room', 'press_room', 'ward', 'waiting_hall', 'ticket_office', 'works_floor', 'lamp_watch', 'keep_hall', 'classroom', 'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room', 'potter_room', 'weave_room', 'trade_room', 'meeting_hall', 'bake_room', 'guard', 'watch'}
 
 def lines_to_cells(xs, ys):
@@ -55,7 +56,7 @@ class Plan:
   def __init__(s, spec, seed):
     s.sp = spec; s.rnd = random.Random(seed); s.W, s.D = spec['W'], spec['D']; s.te = spec.get('wall_ext', 0.3); s.ti = spec.get('wall_int', 0.12)
     s.H = spec.get('storey_h', 3.0); s.slab = spec.get('slab', 0.2); s.N = spec.get('storeys', 1)
-    s.dw, s.dh = spec.get('door', [0.9, 2.05]); s.rooms, s.opens, s.stairs, s.slots, s.walls = [], [], [], [], []
+    s.dw, s.dh = spec.get('door', [0.9, 2.05]); s.rooms, s.opens, s.stairs, s.slots, s.walls = [], [], [], [], []; s.fixtures = []
     s.ex = {'x0': s.te / 2, 'x1': s.W - s.te / 2, 'y0': s.te / 2, 'y1': s.D - s.te / 2}
   def thick(s, orient, c):
     ext = (orient == 'x' and (abs(c - s.ex['y0']) < 1e-6 or abs(c - s.ex['y1']) < 1e-6)) or (orient == 'y' and (abs(c - s.ex['x0']) < 1e-6 or abs(c - s.ex['x1']) < 1e-6))
@@ -288,7 +289,7 @@ class Plan:
     for r in s.rooms:
       want = kits.get(r['type'])
       if not want: continue
-      x0, y0, x1, y1 = r['clear']; f = r['floor']; blocked = []
+      x0, y0, x1, y1 = r['clear']; f = r['floor']; blocked = []; rad_c = []
       for op in s.opens:
         if op['floor'] != f or r['id'] not in op['rooms']: continue
         lo, hi = op['at'] - op['w'] / 2 - 0.1, op['at'] + op['w'] / 2 + 0.1
@@ -297,20 +298,38 @@ class Plan:
           blocked.append(s._zone(op, lo, hi, dep, r, h=0))   # nothing stands in a door's swing
         else:
           blocked.append(s._zone(op, lo, hi, op['w'] + 0.15 if op['kind'] == 'shutter' else 0.25, r, h=op['sill']))   # under a window: only things lower than the sill; an inward shutter sweeps a leaf-wide quarter circle (potter's house 12 Dec: shelves in its swing)
+          # 13 Dec: a hot-water radiator under each window of a heated room, era V-VII (real rooms have one; ours had bare
+          # walls and detail z -1.5..-3.4 on every interior). Nothing stands in front of it (zone h=0).
+          if os.environ.get('RADIATORS', '1') != '0' and era in ('V', 'VI', 'VII') and r['type'] in RADIATOR_ROOMS and op['kind'] in ('casement', 'sash') and op['sill'] >= 0.7:
+            rw = round(min(op['w'] - 0.1, 1.4), 3); ztop = round(min(0.75, op['sill'] - 0.1), 3)
+            if rw >= 0.4: rad_c.append((op, rw, ztop))
+      rads, rzones = [], []
+      for op, rw, ztop in rad_c:   # never where a door leaf swings (e5: four leaves hit radiators beside their hinges)
+        foot = s._zone(op, op['at'] - rw / 2 - 0.1, op['at'] + rw / 2 + 0.1, 0.12, r, h=0)
+        doors_ = [s._zone(o2, o2['at'] - o2['w'] / 2 - 0.1, o2['at'] + o2['w'] / 2 + 0.1, o2['w'] + 0.25, r, h=0) for o2 in s.opens
+                  if o2['floor'] == f and r['id'] in o2['rooms'] and o2['kind'] in ('door', 'front_door', 'back_door', 'flat_door', 'balcony_door')]
+        if any(s._ov(foot, d_) for d_ in doors_): continue
+        rzones.append(s._zone(op, op['at'] - rw / 2 - 0.05, op['at'] + rw / 2 + 0.05, 0.25, r, h=0))
+        rads.append(dict(kind='radiator', room=r['id'], floor=f, orient=op['orient'], at=op['at'], w=rw, z0=0.15, z1=ztop,
+                         face_lo=bool(abs(op['c'] - (r['cell'][1] if op['orient'] == 'x' else r['cell'][0])) < 1e-6)))
       for st in s.stairs:
         if st['floor'] == f or st['floor'] == f - 1: blocked.append((st['x0'] - 0.1, st['y0'] - 0.9, st['x1'] + 0.1, st['y1'] + 0.9, 0))
       best = None
-      for attempt in range(40):   # several packings; keep the first that fits everything (else the fullest)
-        placed, miss = [], []; s._attempt = attempt
-        for kind in want:
-          n = 1; opt = kind.endswith('?'); kind = kind.rstrip('?')   # 'kind?' = only if the room has space (small open-plan flats)
-          if '*' in kind: kind, n = kind.split('*'); n = int(n)
-          for _ in range(n):
-            sl = s._place(r, kind, blocked, placed)
-            if sl: placed.append(sl)
-            elif not opt: miss.append(kind)
-        if best is None or len(miss) < len(best[1]): best = (placed, miss)
-        if not miss: break
+      for use_r in ((True, False) if rads else (False,)):   # radiators only where the room's furniture still fits (small open-plan flat kitchens need that wall)
+        bl_ = blocked + (rzones if use_r else [])
+        for attempt in range(40):   # several packings; keep the first that fits everything (else the fullest)
+          placed, miss = [], []; s._attempt = attempt
+          for kind in want:
+            n = 1; opt = kind.endswith('?'); kind = kind.rstrip('?')   # 'kind?' = only if the room has space (small open-plan flats)
+            if '*' in kind: kind, n = kind.split('*'); n = int(n)
+            for _ in range(n):
+              sl = s._place(r, kind, bl_, placed)
+              if sl: placed.append(sl)
+              elif not opt: miss.append(kind)
+          if best is None or len(miss) < len(best[1]): best = (placed, miss, use_r)
+          if not miss: break
+        if not best[1]: break
+      if best[2]: s.fixtures += rads
       s.slots += best[0]
       if best[1]: r['unplaced'] = best[1]
   def _zone(s, op, lo, hi, dep, r, h):
@@ -484,7 +503,7 @@ class Plan:
     s.build_walls(); s.furnish()
     for sl in s.slots: sl.pop('by_id', None)
     return dict(id=s.sp['id'], era=s.sp.get('era'), type=s.sp.get('type'), W=s.W, D=s.D, storeys=s.N, storey_h=s.H, slab=s.slab, wall_ext=s.te,
-                wall_int=s.ti, rooms=s.rooms, walls=s.walls, opens=s.opens, stairs=s.stairs, slots=s.slots,
+                wall_int=s.ti, rooms=s.rooms, walls=s.walls, opens=s.opens, stairs=s.stairs, slots=s.slots, fixtures=s.fixtures,
                 unplaced={r['id']: r['unplaced'] for r in s.rooms if r.get('unplaced')})
 
 def vary(sp, seed):
