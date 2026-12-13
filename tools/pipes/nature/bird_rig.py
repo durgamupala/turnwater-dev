@@ -69,7 +69,8 @@ for s_, f in feet.items():
   ank = Vector((float(f[0]), float(f[1]) + 0.04 * H, 0.08 * H)); toe = Vector((float(f[0]), float(f[1]) - 0.1 * H, 0.0))
   bone('thigh_' + s_, hip, knee, 'trunk'); bone('shank_' + s_, knee, ank + Vector((0, 0.06 * H, 0.12 * H)), 'thigh_' + s_, True)
   bone('tarsus_' + s_, ank + Vector((0, 0.06 * H, 0.12 * H)), ank, 'shank_' + s_, True); bone('toes_' + s_, ank, toe, 'tarsus_' + s_, True)
-  legs[s_] = {'ank': ank.copy(), 'len': (hip - knee).length + (knee - ank).length, 'hip': hip.copy()}
+  _mid = ank + Vector((0, 0.06 * H, 0.12 * H))   # 13 Dec: length = the real 3-bone chain (knee->ank straight cut the tarsus kink: stride limit 48-57%)
+  legs[s_] = {'ank': ank.copy(), 'len': (hip - knee).length + (knee - _mid).length + (_mid - ank).length, 'hip': hip.copy()}
   sh = Vector((sd * 0.9 * hw, ty0 + 0.25 * (ty1 - ty0), tz + 0.15 * H)); el = Vector((sd * 0.95 * hw, yc + 0.05 * (ty1 - ty0), tz + 0.05 * H)); wr = Vector((sd * 0.9 * hw, ty1, tz + 0.08 * H))
   bone('wing1_' + s_, sh, el, 'trunk'); bone('wing2_' + s_, el, wr, 'wing1_' + s_, True)
 for b in E: b.roll = 0
@@ -113,23 +114,62 @@ for s_, L in legs.items():
 for pb in PB: pb.rotation_mode = 'XYZ'
 HH = float(np.mean([L['hip'].z for L in legs.values()])); LEG = float(np.mean([L['len'] for L in legs.values()]))
 clips = {}; bakes = {}
+# balance (13 Dec p63: rooster and mallard 'would topple' in idle): image-to-3D birds often stand with the feet behind
+# the body's centre of mass. A standing bird keeps its COM over its feet, so every clip shifts the body (root) until
+# the volume centroid sits above the midpoint of the two feet; the planted feet (IK targets) stay where they are.
+_me = body.data; _me.calc_loop_triangles(); _P = np.array([v.co[:] for v in _me.vertices]); _T = np.array([t.vertices[:] for t in _me.loop_triangles])
+_a, _b, _c = _P[_T[:, 0]], _P[_T[:, 1]], _P[_T[:, 2]]; _vol = np.einsum('ij,ij->i', _a, np.cross(_b, _c)) / 6.0
+COM = (((_a + _b + _c) / 4.0) * _vol[:, None]).sum(0) / _vol.sum() if abs(_vol.sum()) > 1e-9 else _P.mean(0)
+FM = np.mean([np.array(L['ank'][:]) for L in legs.values()], axis=0)
+# the rig's ankle points can sit well off the real toes (p63 rooster: toes 4-16 cm ahead of 'ank'): use the ground-contact
+# verts (lowest 2% of height) when there are enough of them; this is the footprint world_rules tests the COM against
+_gz = _P[:, 2].min(); _gc = _P[_P[:, 2] < _gz + 0.02 * H]
+if len(_gc) >= 8: FM = np.array([(_gc[:, 0].min() + _gc[:, 0].max()) / 2, (_gc[:, 1].min() + _gc[:, 1].max()) / 2, _gz]); notes['balance_from'] = 'ground_verts'
+_RB = arm.bones['root'].matrix_local.to_3x3().inverted()
+BAL = Vector((float(FM[0] - COM[0]), float(FM[1] - COM[1]), 0.0)); notes['balance_shift_m'] = [round(BAL.x, 3), round(BAL.y, 3)]
+if BAL.length > 0.25 * H: issues.append('body centre %.2f m off the feet: mesh stands badly' % BAL.length); BAL = BAL * (0.25 * H / BAL.length)
+CROUCH = [0.0]   # birds run crouched (hip lowered): that is where their stride comes from
 def keyall(f):
   for t in tg.values(): t.keyframe_insert('location', frame=f); t.keyframe_insert('rotation_quaternion', frame=f)
   for pb in PB: pb.keyframe_insert('rotation_euler', frame=f); pb.keyframe_insert('location', frame=f)
 def reset():
   for s_, t in tg.items(): t.location = legs[s_]['ank']
   for pb in PB: pb.rotation_euler = (0, 0, 0); pb.location = (0, 0, 0)
+  PB['root'].location = _RB @ (BAL + Vector((0, 0, -CROUCH[0])))
+# toe verts are partly weighted to the body, so the rest-pose estimate is only a start: measure the POSED stance (as
+# world_rules does: volume COM vs contact verts within 3 cm of the lowest) and correct BAL a few times
+def _posed():
+  reset(); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg); m = e.to_mesh()
+  Q = np.array([(body.matrix_world @ v.co)[:] for v in m.vertices]); e.to_mesh_clear()
+  a, b, c = Q[_T[:, 0]], Q[_T[:, 1]], Q[_T[:, 2]]; v6 = np.einsum('ij,ij->i', a, np.cross(b, c))
+  # same centre as world_rules: solid centroid for a closed mesh, AREA centroid for an open shell (p63 rooster: open
+  # image-to-3D shell with a big tail sheet -> area centroid 7 cm behind the solid one; we balanced the wrong point)
+  if abs(v6.sum()) / (np.abs(v6).sum() + 1e-12) > 0.5: com = ((a + b + c) * v6[:, None]).sum(0) / (4 * v6.sum())
+  else: ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); com = ((a + b + c) / 3 * ar[:, None]).sum(0) / ar.sum()
+  g = Q[Q[:, 2] < Q[:, 2].min() + 0.03][:, :2]; return np.array([(g[:, 0].min() + g[:, 0].max()) / 2, (g[:, 1].min() + g[:, 1].max()) / 2]) - com[:2]
+for _i in range(4):
+  _r = _posed()
+  if np.linalg.norm(_r) < 0.005: break
+  BAL = BAL + Vector((float(_r[0]), float(_r[1]), 0.0))
+  if BAL.length > 0.25 * H: BAL = BAL * (0.25 * H / BAL.length); break
+notes['balance_shift_m'] = [round(BAL.x, 3), round(BAL.y, 3)]; notes['balance_residual_m'] = round(float(np.linalg.norm(_posed())), 3)
 def gait(name, Fr, duty, bob=True):
   v = math.sqrt(Fr * 9.81 * HH); lam_r = 2.3 * Fr ** 0.3 * HH; T = lam_r / v; nF = max(8, int(round(T * FPS))); T = nF / FPS
-  hh_ = HH - legs['L']['ank'].z; lam = min(lam_r, 2 * math.sqrt(max(1e-9, (0.95 * LEG) ** 2 - hh_ ** 2)))   # what the legs can reach
+  CROUCH[0] = 0.12 * LEG * min(1.0, Fr)   # running birds lower the hip ~10-15% of leg length
+  hh_ = HH - CROUCH[0] - legs['L']['ank'].z; smax = 2 * math.sqrt(max(1e-9, (0.95 * LEG) ** 2 - hh_ ** 2))   # what the legs can sweep
+  # 13 Dec (quad_rig lesson): a planted foot sweeps only duty x stride (the body's travel while it is down); sweeping the whole
+  # stride made stance feet move 1/duty faster than speed_mps (skating). Running birds shorten stance (aerial phase) when
+  # the legs can't sweep duty x stride.
+  if duty * lam_r > smax and name == 'run': duty = max(0.3, smax / lam_r)
+  st = min(duty * lam_r, smax); speed = st / (duty * T); lam = speed * T   # lam = real stride now
   act = bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action = act
   for t in tg.values(): t.animation_data_create(); t.animation_data.action = bpy.data.actions.new(name + '_ik_' + t.name)
   for f in range(nF + 1):
     u = f / nF; reset()
     for s_, ph0 in (('L', 0.0), ('R', 0.5)):
       ph = (u - ph0) % 1; a0 = legs[s_]['ank']
-      if ph < duty: y = -lam / 2 + lam * ph / duty; z = a0.z
-      else: q = (ph - duty) / (1 - duty); y = lam / 2 - lam * q; z = a0.z + 0.25 * LEG * math.sin(math.pi * q)
+      if ph < duty: y = -st / 2 + st * ph / duty; z = a0.z
+      else: q = (ph - duty) / (1 - duty); y = st / 2 - st * q; z = a0.z + 0.25 * LEG * math.sin(math.pi * q)
       tg[s_].location = (a0.x, a0.y + y, z)
     PB['trunk'].rotation_euler = (0, 0.06 * math.sin(2 * math.pi * u), 0)   # waddle roll
     if bob:   # head-bob: during each half step the head holds still in space (moves back relative to the body at body speed), then thrusts
@@ -137,9 +177,10 @@ def gait(name, Fr, duty, bob=True):
       off = -(-lam / 4 + (lam / 2) * hp / hold) if hp < hold else -(lam / 4 - (lam / 2) * (hp - hold) / (1 - hold))
       PB['neck_3'].location = (0, -off * 0.5, 0); PB['head'].location = (0, -off * 0.5, 0)
     keyall(f)
-  clips[name] = {'frames': nF + 1, 'seconds': round(T, 3), 'speed_mps': round(lam / T, 3), 'speed_real_mps': round(v, 3), 'loop': True, 'head_bob': bob}; bakes[name] = act
+  clips[name] = {'frames': nF + 1, 'seconds': round(T, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v, 3), 'stride_m': round(lam, 4), 'stride_real_m': round(lam_r, 4), 'stance_sweep_m': round(st, 4), 'duty': round(duty, 3), 'loop': True, 'head_bob': bob, 'root_motion': 'in place; move the bird at speed_mps'}; bakes[name] = act
   if lam < 0.6 * lam_r: issues.append('%s: legs reach only %.0f%% of the real stride' % (name, 100 * lam / lam_r))
 def still(name, secs, fn):
+  CROUCH[0] = 0.0
   nF = int(secs * FPS); act = bpy.data.actions.new(name); rig.animation_data.action = act
   for t in tg.values(): t.animation_data.action = bpy.data.actions.new(name + '_ik_' + t.name)
   for f in range(nF + 1): reset(); fn(f / nF, f / FPS); keyall(f)

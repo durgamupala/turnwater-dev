@@ -88,7 +88,8 @@ while read cls id scan; do
     $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null 2>&1 || echo "PACK FAIL $id"
     export BACKPLATE=$(J $id "['photo']['backplate']") CAM_ELEV=$(J $id "['photo']['cam_elev']") GROUND_PATCH=$(J $id "['photo'].get('ground_patch', 1)")
     # habitat ground: arid species get desert ground under them and stones (not moss) as contact cover
-    unset GROUND_PATCH_TEX FIELD_CONTACT_SET; gt_=$(J $id "['photo'].get('ground_tex')"); cs_=$(J $id "['photo'].get('contact_set')")
+    unset GROUND_PATCH_TEX FIELD_CONTACT_SET FIELD_CONTACT; gt_=$(J $id "['photo'].get('ground_tex')"); cs_=$(J $id "['photo'].get('contact_set')"); fc_=$(J $id "['photo'].get('contact')")
+    [ -n "$fc_" ] && export FIELD_CONTACT=$fc_   # birds: 0 (13 Dec p63: contact grass clumps hid the rooster's and mallard's feet like a staged tuft)
     [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_; [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_   # animals: 0 (the patch edge read as a dark ring round the deer, owner gap sheet 12 Dec)
     $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
     UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
@@ -102,7 +103,7 @@ mkdir -p $R/ctl
   python3 $P/phfetch.py $cs $PH/$cs 1k > /dev/null 2>&1; BP=$(python3 -c "import json; print(next(i['photo']['backplate'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
   CE=$(python3 -c "import json; print(next(i['photo']['cam_elev'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
   export GROUND_PATCH=$(python3 -c "import json; print(next(i['photo'].get('ground_patch', 1) for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
-  unset GROUND_PATCH_TEX FIELD_CONTACT_SET   # the control gets its species' habitat ground too
+  unset GROUND_PATCH_TEX FIELD_CONTACT_SET FIELD_CONTACT   # the control gets its species' habitat ground too
   gt_=$(python3 -c "import json; print(next(i['photo'].get('ground_tex') or '' for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))"); [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_
   cs_=$(python3 -c "import json; print(next(i['photo'].get('contact_set') or '' for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))"); [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_
   $BL -b -P $(dirname $P)/invent/ctl.py -- $PH/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \

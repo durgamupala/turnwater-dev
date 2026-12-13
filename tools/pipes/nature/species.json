@@ -4383,7 +4383,8 @@
      "an animal skull or skeleton",
      "a stuffed museum specimen"
     ],
-    "ground_patch": 0
+    "ground_patch": 0,
+    "contact": 0
    }
   },
   {
@@ -4494,7 +4495,8 @@
      "a duck",
      "a swan"
     ],
-    "ground_patch": 0
+    "ground_patch": 0,
+    "contact": 0
    }
   },
   {
@@ -5254,7 +5256,8 @@
      "a goose",
      "a swan"
     ],
-    "ground_patch": 0
+    "ground_patch": 0,
+    "contact": 0
    }
   },
   {
@@ -5688,7 +5691,8 @@
      "an animal skull or skeleton",
      "a stuffed museum specimen"
     ],
-    "ground_patch": 0
+    "ground_patch": 0,
+    "contact": 0
    }
   }
  ],
