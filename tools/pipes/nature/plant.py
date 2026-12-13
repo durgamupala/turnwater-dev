@@ -49,7 +49,28 @@ DEAD = S['kind'] == 'deadwood'   # fallen log, dry branches: no leaves, no wind;
 WOOD_VOX = None
 if DEAD:
   # solid occupancy on a 1 cm grid (scan shells are open: fill the inside slice by slice), for mass and centre of mass
-  import scipy.ndimage as ndi
+  try: import scipy.ndimage as ndi
+  except ImportError:   # 13 Dec p64 nature7: the pod's Blender python has no scipy (fallen_log/dry_branches built nothing)
+    class ndi:
+      @staticmethod
+      def _shift_or(g, inv=False):
+        o = g.copy() if not inv else g.copy()
+        for ax in range(g.ndim):
+          for d in (1, -1):
+            r = np.roll(g, d, axis=ax); sl = [slice(None)] * g.ndim; sl[ax] = 0 if d == 1 else -1; r[tuple(sl)] = inv
+            o = (o & r) if inv else (o | r)
+        return o
+      @staticmethod
+      def binary_closing(g, iterations=1):
+        p = np.pad(g, 1); d = ndi._shift_or(p); e = ndi._shift_or(d, inv=True); return e[tuple([slice(1, -1)] * g.ndim)]
+      @staticmethod
+      def binary_fill_holes(g):
+        p = np.pad(g, 1); out = np.zeros_like(p); out[tuple([0] * p.ndim)] = True; free = ~p
+        while True:   # flood the background from the border; whatever it can't reach is inside
+          n = ndi._shift_or(out) & free
+          if (n == out).all(): break
+          out = n
+        return (~out)[tuple([slice(1, -1)] * g.ndim)]
   def vox(V, step=0.01):
     lo = V.min(0) - 2 * step; idx = np.floor((V - lo) / step).astype(int); g = np.zeros(idx.max(0) + 3, bool)
     bm_ = bmesh.new(); bm_.from_mesh(L0.data); bmesh.ops.triangulate(bm_, faces=bm_.faces[:])
@@ -62,6 +83,18 @@ if DEAD:
     f2 = np.stack([ndi.binary_fill_holes(np.take(g, i, axis=ax)) for i in range(g.shape[ax])], axis=ax)
     g = f3 | f2
     return g, lo, step
+  def _in_hull(F, q):   # monotone-chain hull + same-side test (no scipy on the pod)
+    P = sorted(set(map(tuple, np.round(F, 4))))
+    if len(P) < 3: return False
+    cr = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in P:
+      while len(lo) >= 2 and cr(lo[-2], lo[-1], p) <= 0: lo.pop()
+      lo.append(p)
+    for p in reversed(P):
+      while len(up) >= 2 and cr(up[-2], up[-1], p) <= 0: up.pop()
+      up.append(p)
+    Hh = lo[:-1] + up[:-1]; return len(Hh) >= 3 and all(cr(Hh[i], Hh[(i + 1) % len(Hh)], q) >= 0 for i in range(len(Hh)))
   g_, lo_, st_ = vox(V0); WOOD_VOX = float(g_.sum()) * st_ ** 3
   C_ = (np.argwhere(g_) + 0.5) * st_ + lo_
   # lay it the way it rests: turn about its long axis (and tilt a little) to the pose with the lowest centre of mass
@@ -74,10 +107,7 @@ if DEAD:
       Vr = V0 @ Rn.T; Cr = C_ @ Rn.T; z0 = Vr[:, 2].min(); com = Cr.mean(0)
       F = Vr[Vr[:, 2] < z0 + 0.012][:, :2]
       if len(F) < 3: continue
-      try:
-        from scipy.spatial import ConvexHull, Delaunay
-        inside = Delaunay(F[ConvexHull(F).vertices]).find_simplex(com[:2]) >= 0
-      except Exception: inside = False
+      inside = _in_hull(F, com[:2])
       sc_ = (0 if inside else 1, com[2] - z0)
       if best is None or sc_ < best[0]: best = (sc_, a1, a2, R)
   notes['rest_pose'] = {'turn_deg': best[1], 'tilt_deg': best[2], 'com_inside': best[0][0] == 0, 'com_h_m': round(best[0][1], 3)}

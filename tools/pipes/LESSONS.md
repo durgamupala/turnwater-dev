@@ -986,3 +986,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: (1) leafgen's white key used plain distance from paper, so grey drop shadows were cut out as plant (dark halos); (2) stem-end rule by leaf mass flips stems with long basal leaves; (3) framing: real crop photos are taken from inside/at the edge of a field; (4) flax prompt gave 6-8 flowers per stem.
 - Fix: nature/leafcut.py (shared by leafgen; CPU re-cut of old cands): key on chroma vs paper + 'darker than any shadow'; stem end = the narrower extremity. qa/prop_shot.py FIELD_INSIDE=<m>: camera inside the field at stand top + 0.45 m looking down CAM_ELEV. Crop species photo.field_inside 1.0, cam_elev 20, 10 m shot patch.
 - Gate: photo bar on the inside-field shot; read the OWNER sheet.
+
+## Pod Blender has no scipy (nature, 13 Dec, p64 nature7)
+- Problem: fallen_log and dry_branches built nothing on the pod (plant.py 'No module named scipy'); local bpyenv HAS scipy so CPU runs passed.
+- Fix: numpy fallbacks (binary_closing, binary_fill_holes by border flood, monotone-chain hull) when scipy is missing; tested equal to scipy.
+- Gate: run new CPU code once with PYTHONPATH=/tmp/noscipy (a fake scipy that raises ImportError) before queueing.
