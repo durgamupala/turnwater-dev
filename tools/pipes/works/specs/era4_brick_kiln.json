@@ -61,7 +61,7 @@
   },
   "weather": [
    "clay",
-   "soot=0.25"
+   "soot=0.15"
   ]
  },
  "engine": {
