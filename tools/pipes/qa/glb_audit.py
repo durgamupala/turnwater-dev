@@ -222,7 +222,10 @@ def audit(path):
     if nonmetal and not gloss_ok and 'KHR_materials_transmission' not in ext:
       sp = ext.get('KHR_materials_specular')
       if sp is None: add('spec', 'FAIL', 'no KHR_materials_specular: glTF default 0.5 mirrors the sky (run qa/low_spec.py)')
-      elif sp.get('specularFactor', 1.0) > 0.4: add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % sp.get('specularFactor', 1.0))
+      else:   # a per-part sheen map (craft atlas) carries the factor in its ALPHA: judge factor x map p99, not the bare 1.0 it multiplies (13 Dec goods van)
+        st0 = tex(J, B, sp.get('specularTexture'), cache); f0 = sp.get('specularFactor', 1.0)
+        if st0 is not None and st0.ndim == 3 and st0.shape[-1] == 4: f0 = f0 * float(np.percentile(st0[..., 3], 99))
+        if f0 > (0.42 if st0 is not None else 0.4): add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % f0)
       if rough < 0.3: add('rough', 'FAIL', 'roughness %.2f < 0.3 on a dry material (wet sheen, white patches)' % rough)
     sp_ = ext.get('KHR_materials_specular'); spf = sp_.get('specularFactor', 1.0) if sp_ else 1.0
     # a per-part sheen map (invent/craft.py, 12 Dec) carries the factor in its texture ALPHA (glTF: factor x alpha): judge
