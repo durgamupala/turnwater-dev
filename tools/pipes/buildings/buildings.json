@@ -1429,7 +1429,7 @@
    "photo": {
     "out": "detached house | suburban house | family house rendered walls",
     "in": "house interior living room | modern kitchen interior | bedroom interior",
-    "backplate": "greenwich_park_03",
+    "backplate": "german_town_street",
     "env": "GROUND_PATCH_TEX=sparse_grass"
    }
   },
@@ -1666,7 +1666,7 @@
    "photo": {
     "out": "bungalow house | single storey house | suburban bungalow",
     "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
-    "backplate": "greenwich_park_03",
+    "backplate": "german_town_street",
     "env": "GROUND_PATCH_TEX=sparse_grass"
    }
   },
