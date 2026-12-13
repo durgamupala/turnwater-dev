@@ -114,6 +114,14 @@
    "sheet": "p49/results/space6/photo/OWNER_redplanet_full_ember_sister_gibbous.jpg",
    "review_image": "/mnt/project-files/turnwater/review/redplanet_full.jpg",
    "decided": "2026-12-13T02:40Z"
+  },
+  "firemoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space11",
+   "sheet": "p40/results/space11/photo/OWNER_firemoon_full_warm_giant_fire_moon_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/firemoon_full.jpg",
+   "decided": "2026-12-13T02:43Z"
   }
  }
 }
