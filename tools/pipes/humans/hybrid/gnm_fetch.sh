@@ -1,0 +1,10 @@
+#!/bin/bash
+# Track G (GNM Head v3, Apache-2.0, google/gnm-v3): HF LFS is blocked in containers, so a pod fetches the head model
+# and the results push brings it back for CPU fitting (gnm_head.py). Checks the published sha256.
+#   bash gnm_fetch.sh OUT_DIR
+set -e; O=$1; mkdir -p $O; B=https://huggingface.co/google/gnm-v3/resolve/main/v3_0
+curl -sL -o $O/checksums.sha256 $B/checksums.sha256; curl -sL -o $O/README_gnm.md $B/README.md
+curl -sL -o $O/gnm_head.npz $B/gnm_head.npz
+grep gnm_head.npz $O/checksums.sha256 | awk '{print $1}' > $O/want.txt; sha256sum $O/gnm_head.npz | awk '{print $1}' > $O/got.txt
+cmp -s $O/want.txt $O/got.txt && echo GNM_SHA_OK || echo GNM_SHA_MISMATCH
+ls -la $O

@@ -1,0 +1,57 @@
+{
+ "_note": "13 Dec (owner: try several people approaches side by side): approach A on the same modern cast as B/C/D (hybrid/cast.json), so the photo bar compares like with like. Run by imgto3d/run_a.sh (copies people/ with this file; people/ is the build thread's).",
+ "style": "full body photograph of one whole person standing in a T-pose: arms held straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, facing the camera, head to feet fully in frame and centred, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin, no text, clothing fitted close to the body, upper garment ending at the waist belt (never below the hips), hips and both legs in fitted modern trousers or jeans from the waist down to the ankles, nothing carried, no cape, nothing on the back, hands empty (rigs cleanly for animation)",
+ "props": [
+  {
+   "id": "ama",
+   "name": "young woman",
+   "height": 1.66,
+   "prompt": "a 22-year-old African woman with shoulder-length natural curly hair and a printed cotton headband, dark brown skin, wearing a plain fitted cotton t-shirt tucked in at the waist, slim blue jeans, white trainers",
+   "photo_query": "woman walking in park | woman standing in street photograph | oi:Woman",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a 3D render",
+    "a person carrying a bag or phone",
+    "a person with arms down at the sides",
+    "a person wearing a coat that reaches the thighs",
+    "a person in a skirt or dress",
+    "a logo or text on clothing"
+   ]
+  },
+  {
+   "id": "walker",
+   "name": "man",
+   "height": 1.8,
+   "prompt": "a 30-year-old African man with short black coily hair and a light moustache, dark skin, wearing a plain fitted grey crew-neck t-shirt, dark straight jeans, brown leather boots",
+   "photo_query": "man walking in street photograph | man standing outdoors | oi:Man",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a 3D render",
+    "a person carrying a bag or phone",
+    "a person with arms down at the sides",
+    "a person wearing a coat that reaches the thighs",
+    "a person in a skirt or dress",
+    "a logo or text on clothing"
+   ]
+  },
+  {
+   "id": "elder",
+   "name": "older woman",
+   "height": 1.6,
+   "prompt": "a 70-year-old woman with short grey hair, lined face, wearing a fitted knitted cardigan buttoned to the waist over a blouse, straight dark trousers, flat walking shoes",
+   "photo_query": "elderly woman walking outdoors | old woman standing in street | oi:Woman",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a 3D render",
+    "a person carrying a bag or phone",
+    "a person with arms down at the sides",
+    "a person wearing a coat that reaches the thighs",
+    "a person in a skirt or dress",
+    "a logo or text on clothing"
+   ]
+  }
+ ]
+}
