@@ -27,7 +27,7 @@ done
 python3 - $R $P/ruins.json "$IDS" > $R/photo_items.json <<'PY'
 import json, sys, os
 R, S, IDS = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3].split(); by = {r['id']: r for r in S['ruins']}
-X = {'not': ['a scale model', 'a drawing or map', 'a painting', 'the inside of a room'], 'not_title': ['modell', '.png', 'map', 'plan']}
+X = {'not': ['a scale model', 'a drawing or map', 'a painting', 'the inside of a room', 'a ruined cathedral or abbey', 'a castle ruin', 'a whole city skyline'], 'not_title': ['modell', '.png', 'map', 'plan']}
 print(json.dumps([{'id': i, 'query': by[i]['photo']['out'], 'n': 30, **X, 'renders': ['%s/shots/%s_field.png' % (R, i)]} for i in IDS if os.path.exists('%s/shots/%s_field.png' % (R, i))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true

@@ -60,7 +60,7 @@ def oi_out(id):
 OIL_IN = {'living': 'oil:Living room', 'kitchen': 'oil:Kitchen', 'bed': 'oil:Bedroom', 'bath': 'oil:Bathroom', 'ward': 'oil:Hospital', 'main': 'oil:Living room | oil:Kitchen'}
 def q_(q, alt): return q if 'oi:' in q or 'oil:' in q else q + ' | ' + alt
 X_OUT = {'not': ['the inside of a room', 'a scale model', 'a drawing or map', 'a painting'], 'not_title': ['interior', 'inside', 'modell', 'model ', '.png', 'map', 'plan']}
-X_IN = {'not': ['the outside of a house', 'a scale model', 'a drawing or plan', 'a painting'], 'not_title': ['exterior', 'facade', 'modell', '.png', 'plan']}
+X_IN = {'not': ['the outside of a house', 'a scale model', 'a drawing or plan', 'a painting', 'a furniture store showroom', 'an architectural 3D visualization', 'a close-up of one piece of furniture'], 'not_title': ['exterior', 'facade', 'modell', '.png', 'plan']}
 for id in IDS:
   ph = by[id].get('photo', {})
   for s in range(1, N + 1):
