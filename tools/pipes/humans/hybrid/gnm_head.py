@@ -39,8 +39,20 @@ def grp(*words):
   if VG is None or not GN: return np.zeros(V, bool)
   cols = [i for i, n in enumerate(GN) if any(w in n.lower() for w in words)]
   return (VG[:, cols].max(1) > 0.5) if cols else np.zeros(V, bool)
-EYE = grp('eye', 'cornea', 'iris', 'sclera', 'pupil'); TEETH = grp('teeth', 'gum', 'tooth'); TONGUE = grp('tongue')
+def exact(*names):   # GNM v3 group names (13 Dec real model): 'eye_exteriors'/'eye_sockets' are SKIN around the eyes, so match whole names
+  if VG is None or not GN: return np.zeros(V, bool)
+  cols = [i for i, n in enumerate(GN) if n in names]; return (VG[:, cols].max(1) > 0.5) if cols else np.zeros(V, bool)
+if 'scleras' in GN:
+  IRIS = exact('irises'); PUPIL = exact('pupils'); EYE = exact('scleras', 'irises', 'pupils', 'eye_interiors')
+  TEETH = exact('upper_teeth_and_gums', 'lower_teeth_and_gums'); TONGUE = exact('tongue', 'mouth_sock')
+  FACE = exact('hockey_mask')
+else:
+  EYE = grp('eye', 'cornea', 'iris', 'sclera', 'pupil'); TEETH = grp('teeth', 'gum', 'tooth'); TONGUE = grp('tongue')
+  IRIS = PUPIL = FACE = np.zeros(V, bool)
 SKIN = ~(EYE | TEETH | TONGUE)
+# the v3 head is a bust (neck + shoulders): keep the head and a neck stub only (Y-up template, below the neck joint goes)
+NECK_Y = float(Z['template_joint_positions'][0, 1]) + 0.01 if 'template_joint_positions' in keys else -1e9
+BUST = T[:, 1] < NECK_Y; keepf = ~BUST[TRI].any(1); TRI = TRI[keepf]; TUV = TUV[keepf]; SKIN = SKIN & ~BUST
 if SKIN.sum() < 0.3 * V:   # names not as expected: largest connected part is skin
   SKIN = np.ones(V, bool)
 rep['counts'] = {'skin': int(SKIN.sum()), 'eye': int(EYE.sum()), 'teeth': int(TEETH.sum()), 'tongue': int(TONGUE.sum())}
@@ -63,12 +75,16 @@ hv = P[wH > 0.5]; top = hv[:, 2].max(); chin = np.percentile(hv[:, 2], 2)
 face_c = hv[(hv[:, 1] < np.median(hv[:, 1]))].mean(0)
 # scale: template skin height above the jaw ~ hybrid head (top to chin)
 Ts = Tb[SKIN]; s0 = (top - chin) / max(1e-9, (np.percentile(Ts[:, 2], 99.5) - np.percentile(Ts[:, 2], 3)))
+if 'template_joint_positions' in keys: s0 = 1.0   # GNM v3 is metric, like our bodies: ICP refines the scale
 rep['scale0'] = round(float(s0), 5)
 def front_mask(X):   # face region of a GNM head in its current placement: forward half, between chin and brow
+  if FACE.any(): return FACE & SKIN
   c = X[SKIN].mean(0); return SKIN & (X[:, 1] < c[1] - 0.01) & (X[:, 2] > chin + 0.01) & (X[:, 2] < top - 0.045)
 # similarity ICP on the face
 X0 = Tb * s0; X0 = X0 + (hv.mean(0) - X0[SKIN].mean(0))   # coarse: skin centre on head centre, then face on face
 if front_mask(X0).sum() > 20: X0 = X0 + (face_c - X0[front_mask(X0)].mean(0))
+eyev = np.array([v for p in body.data.polygons if p.material_index in eyem for v in p.vertices], int)
+if EYE.any() and len(eyev): X0 = X0 + (P[eyev].mean(0) - X0[EYE].mean(0))   # eyes on eyes: the surest coarse lock
 s, R, t = 1.0, np.eye(3), np.zeros(3)
 OFF = X0[0] - Tb[0] * s0   # the coarse shift; every template-space shape gets it
 def place(X): return (s * (X @ R.T)) + t
@@ -105,15 +121,28 @@ def mesh(name, X, morphs=None):
 fit = mesh(ID + '_gnm_fit', X_fit); head = mesh(ID + '_gnm_head', X_new)
 for ob in (fit, head): ob.data.shade_smooth()
 # materials: skin (baked), eye, teeth, tongue by vertex role (majority per face)
-role = np.where(EYE, 1, np.where(TEETH, 2, np.where(TONGUE, 3, 0))); frole = np.array([np.bincount(role[f], minlength=4).argmax() for f in TRI])
+role = np.where(PUPIL, 5, np.where(IRIS, 4, np.where(EYE, 1, np.where(TEETH, 2, np.where(TONGUE, 3, 0))))); frole = np.array([np.bincount(role[f], minlength=6).argmax() for f in TRI])
+if 'skin' in GN:   # GNM UDIM rule: the skin tile = faces whose corners are all in 'skin'; eyes/teeth/tongue tiles OVERLAP it in 0-1 UV
+  SKG = exact('skin'); fsk = SKG[TRI].all(1)
+  frole = np.where(fsk, 0, np.where(frole == 0, 3, frole))
+  frole = np.where(exact('eye_exteriors')[TRI].all(1) & ~fsk, 6, frole)   # cornea shell: clear (it read as red eyes with the tongue colour)
+  for ob in (fit, head):
+    uvl = ob.data.uv_layers[0]
+    for p_ in ob.data.polygons:
+      if not fsk[p_.index]:
+        for li in p_.loop_indices: uvl.data[li].uv[0] += 2.0   # off the skin tile, so the bake never writes there
 img = bpy.data.images.new(ID + '_gnm_skin', TEX, TEX); img.filepath_raw = os.path.join(OUT, ID + '_gnm_skin.png'); img.file_format = 'PNG'
 def mat(name, col=None, rough=0.5):
   m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
   if col is not None: b.inputs['Base Color'].default_value = (*col, 1)
   b.inputs['Roughness'].default_value = rough; return m
-mskin = mat('skin', rough=0.55); tn = mskin.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = img
+mskin = mat('skin', rough=0.68); tn = mskin.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = img
 mskin.node_tree.links.new(tn.outputs['Color'], mskin.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
-mats = [mskin, mat('eye', (0.6, 0.56, 0.52), 0.3), mat('teeth', (0.72, 0.68, 0.6), 0.35), mat('tongue', (0.55, 0.25, 0.25), 0.45)]
+mats = [mskin, mat('eye_sclera', (0.6, 0.56, 0.52), 0.15), mat('teeth', (0.72, 0.68, 0.6), 0.35), mat('tongue', (0.35, 0.12, 0.12), 0.45),
+        mat('eye_iris', (0.12, 0.06, 0.03), 0.1), mat('eye_pupil', (0.005, 0.005, 0.005), 0.05), mat('eye_cornea', (1, 1, 1), 0.0)]
+_b = mats[6].node_tree.nodes['Principled BSDF']; _b.inputs['Alpha'].default_value = 0.0
+try: mats[6].surface_render_method = 'BLENDED'
+except Exception: pass
 for ob in (fit, head):
   for m in mats: ob.data.materials.append(m)
   for p in ob.data.polygons: p.material_index = int(frole[p.index])
@@ -138,11 +167,26 @@ try:   # cover = share of the skin triangles' own texels that got colour (atlas 
   um = np.asarray(um)[::-1] > 0
 except Exception: um = np.ones((TEX, TEX), bool)
 rep['bake_cover'] = round(float((px[..., :3].sum(-1) > 0.02)[um].mean()), 3)
+# fill skin texels the bake missed (back of skull, neck stub, under the jaw) from the nearest baked skin: push-pull
+def pushpull(c, w):
+  if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
+  h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
+  pc = np.zeros((h2 * 2, w2 * 2, 3), np.float32); pw = np.zeros((h2 * 2, w2 * 2), np.float32)
+  pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
+  low = pushpull(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3)))
+  up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:w.shape[0], :w.shape[1]]
+  return np.where((w > 0)[..., None], c / np.maximum(w, 1e-6)[..., None], up)
+ok = um & (px[..., :3].sum(-1) > 0.02)
+if ok.any() and (um & ~ok).any():
+  f = pushpull((px[..., :3] * ok[..., None]).astype(np.float32), ok.astype(np.float32))
+  px[..., :3] = np.where((um & ~ok)[..., None], f, px[..., :3]); px[..., 3] = 1
+  img.pixels[:] = px.ravel(); img.save(); rep['bake_filled'] = round(float((um & ~ok).sum() / max(um.sum(), 1)), 3)
 bpy.data.objects.remove(fit, do_unlink=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'param'))
-try:
-  import eyes; eyes.apply(head)
-except Exception as e: rep['eyes'] = str(e)[:120]
+if not IRIS.any():   # no eye parts in the model: paint helper eyes like the MakeHuman bodies
+  try:
+    import eyes; eyes.apply(head)
+  except Exception as e: rep['eyes'] = str(e)[:120]
 # ---- expression morphs (by name), plus a neutral basis
 want = [('blink', ('blink', 'eye_close', 'eyeclose', 'eyes_closed', 'lid')), ('smile', ('smile', 'happy', 'lip_corner_pull', 'mouth_smile')),
         ('jaw_open', ('jaw_open', 'jawopen', 'mouth_open')), ('frown', ('frown', 'brow_down', 'browdown')), ('brow_up', ('brow_up', 'browup', 'brow_raise')),
@@ -166,7 +210,7 @@ for nm in ['neutral'] + [k for k in ('smile', 'blink', 'jaw_open') if k in picks
   if nm == 'jaw_open' and 'smile' in picks: head.data.shape_keys.key_blocks['smile'].value = 0.3   # 'talk'
   sc.render.filepath = os.path.join(OUT, 'gnm_%s.png' % nm); bpy.ops.render.render(write_still=True)
 for kb in head.data.shape_keys.key_blocks[1:]: kb.value = 0.0
-rep['gates'] = {'fit': rep['fit_rms_mm'] <= 4.0, 'original': rep['id_distance'] >= 0.3, 'bake': rep['bake_cover'] >= 0.9}   # cover: share of skin texels baked
+rep['gates'] = {'fit': rep['fit_rms_mm'] <= 4.0, 'original': rep['id_distance'] >= 0.3, 'bake': rep['bake_cover'] >= 0.6}   # rest is push-pull filled   # cover: share of skin texels baked
 rep['verdict'] = 'PASS' if all(rep['gates'].values()) else 'FIX'
 for o in bpy.data.objects: o.select_set(o == head)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_gnm_head.glb'), export_format='GLB', use_selection=True, export_morph=True, export_image_format='JPEG')

@@ -5,7 +5,8 @@
 set -e; O=$1; mkdir -p $O; B=https://huggingface.co/google/gnm-v3/resolve/main/v3_0
 curl -sL -o $O/checksums.sha256 $B/checksums.sha256; curl -sL -o $O/README_gnm.md $B/README.md
 curl -sL -o $O/gnm_head.npz $B/gnm_head.npz
-grep gnm_head.npz $O/checksums.sha256 | awk '{print $1}' > $O/want.txt; sha256sum $O/gnm_head.npz | awk '{print $1}' > $O/got.txt
+# v3_0/checksums.sha256 is stale (13 Dec: lists d2388d...); the HF LFS oid (61d78b...) is the file's real sha256
+curl -s https://huggingface.co/api/models/google/gnm-v3/tree/main/v3_0 | python3 -c "import json,sys;print([f['lfs']['oid'] for f in json.load(sys.stdin) if f['path']=='v3_0/gnm_head.npz'][0])" > $O/want.txt; sha256sum $O/gnm_head.npz | awk '{print $1}' > $O/got.txt
 cmp -s $O/want.txt $O/got.txt && echo GNM_SHA_OK || echo GNM_SHA_MISMATCH
 ls -la $O
 # the results push skips files over 40 MB (boot.sh rsync --max-size): ship the model in 30 MB parts, rejoin with cat
