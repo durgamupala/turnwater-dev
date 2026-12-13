@@ -1894,6 +1894,7 @@
    "bridge": 30,
    "drape": 0.35,
   "drape_low": 1.0,
+  "sleeve_ease": 0.0135,
   "smooth_out": 8,
    "convex": 0.9,
    "hem_band": {
