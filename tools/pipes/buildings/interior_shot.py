@@ -13,7 +13,7 @@ UA = {'User-Agent': 'tidewright-pipeline'}
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import cycles_gpu; cycles_gpu.use_gpu(sc)
-sc.cycles.samples = int(os.environ.get('SAMPLES', '256')); sc.cycles.use_denoising = True
+sc.cycles.samples = int(os.environ.get('SAMPLES', '256')); sc.cycles.use_denoising = os.environ.get('DENOISE', '1') == '1'
 sc.cycles.max_bounces = 10; sc.cycles.diffuse_bounces = 6; sc.cycles.transmission_bounces = 8; sc.cycles.transparent_max_bounces = 8
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 sc.render.resolution_x = RES; sc.render.resolution_y = int(RES * 2 / 3)
