@@ -347,6 +347,17 @@ from bpy_extras.object_utils import world_to_camera_view as w2c
 FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
 if BUILDING and 'FILL' not in os.environ: FILL = 0.62 if not os.environ.get('BACKPLATE') else 0.85   # real photos of houses fill the frame     # buildings are photographed with their setting around them
 ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') and not o.get('tw_ground')]   # helpers (contact decal) never count as the subject
+if os.environ.get('FRAME_EXCLUDE'):   # frame only part of the scene (wear thread 13 Dec: a worn shoe shot showed the whole bare
+  # body and the photo bar judged the body against footwear photos). Regex on object names, e.g. '^body' for worn garments.
+  import re as _re_f
+  msf_ = [o for o in ms if not _re_f.search(os.environ['FRAME_EXCLUDE'], o.name)]
+  if msf_:
+    ms = msf_; pf_ = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+    lof_ = mathutils.Vector([min(p[i] for p in pf_) for i in range(3)]); hif_ = mathutils.Vector([max(p[i] for p in pf_) for i in range(3)])
+    dv_ = (cam.location - c).normalized(); c = (lof_ + hif_) / 2; size = max(hif_ - lof_)
+    cam.location = c + dv_ * (size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3)
+    cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.shift_x = cam.data.shift_y = 0
+    print('FRAME_EXCLUDE', os.environ['FRAME_EXCLUDE'], 'framing', [o.name for o in ms], 'size', round(size, 3), flush=True)
 P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
 for it in range(7):
   bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]
