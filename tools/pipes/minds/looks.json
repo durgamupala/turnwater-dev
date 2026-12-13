@@ -545,5 +545,48 @@
   "grass": "grass surface close up | oil:Grass",
   "tin": "tin solder joint close up | tin metal surface"
  },
- "photo_query_about": "Material close-ups only (owner 11 Dec: inventions are never compared with known objects). Pods can't reach Commons, so each stuff has 'oil:<Open Images image label>' alternatives naming the MATERIAL (whole photos with a human-verified label: Bone, Leather, Hardwood, Rust...), not object classes ('oi:Flute' and 'oi:Drum' brought clarinets and drum kits, pod minds8b 12 Dec). A stuff with no label of its own keeps text queries only (NO_REFS on a pod is honest)."
+ "photo_query_about": "Material close-ups only (owner 11 Dec: inventions are never compared with known objects). Pods can't reach Commons, so each stuff has 'oil:<Open Images image label>' alternatives naming the MATERIAL (whole photos with a human-verified label: Bone, Leather, Hardwood, Rust...), not object classes ('oi:Flute' and 'oi:Drum' brought clarinets and drum kits, pod minds8b 12 Dec). A stuff with no label of its own keeps text queries only (NO_REFS on a pod is honest).",
+ "photo_not": {
+  "bone": [
+   "a plastic or painted skull decoration",
+   "a flag, poster or printed picture of a skull",
+   "a robot or metal skull"
+  ],
+  "glass": [
+   "a glass-walled building",
+   "eyeglasses worn on a face",
+   "a drink being poured"
+  ],
+  "hide": [
+   "a leather sofa or car seat"
+  ],
+  "granite": [
+   "a polished kitchen countertop"
+  ]
+ },
+ "photo_not_about": "Per-stuff CLIP negatives for qa/photo_ref ('not' captions): look-alikes the Open Images labels bring in (decorative skulls under 'Bone', glass towers under 'Glass'). Read photo_titles and refs_dropped in photo_ref.json before adding more.",
+ "photo_subject": {
+  "bone": "bone, an animal bone or a thing carved from bone",
+  "hide": "leather or rawhide",
+  "leather": "leather",
+  "iron": "rusty or forged iron",
+  "glass": "glass",
+  "granite": "granite stone",
+  "fired_clay": "unglazed terracotta pottery",
+  "oak": "weathered wood",
+  "pine": "wooden planks",
+  "bronze": "bronze metal",
+  "copper": "copper metal",
+  "rock_salt": "rock salt crystals",
+  "ochre": "red ochre earth",
+  "obsidian": "obsidian stone",
+  "reed": "dry reed stems",
+  "cord": "rope or twine",
+  "bast_fibre": "twine or plant-fibre cord",
+  "charcoal": "charcoal lumps",
+  "resin": "tree resin or amber",
+  "animal_fat": "animal fat or lard",
+  "grass": "grass"
+ },
+ "photo_subject_about": "What the relevance gate (qa/photo_ref 'subject') must see in a reference photo: the stuff, broad enough that a real photo of it in any shape counts (the first query alternative alone threw out leather goods for 'rawhide drum head close up' and rusty iron for 'wrought iron surface close up': hide, iron and glass got NO_REFS on minds9g, 13 Dec)."
 }

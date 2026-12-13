@@ -135,3 +135,9 @@ One shape rule, `hw_rules.keel_r` / `keel_volume`, serves both the build and the
 - `hw_district_island_tiered`: two towers, 1,500 m stepped terracotta keel with dark bands and a cone tip.
 
 Planted faults check that a spec claiming a rounder or fuller keel than the one drawn fails the lift check.
+
+## Photo refs: subject and 'not' captions
+Each spec's `photo.not` lists look-alikes that must not count as reference photos (phone masts and pylons for the
+mooring mast, hot-air balloons for the lift hull, chairlifts for the tram). invent/run.sh passes `photo.subject`,
+`photo.not` and `photo.control_not` to qa/photo_ref.py's shared ref-relevance gate; read `photo_titles` and
+`refs_dropped` (REF_DROP lines) in the report before tuning anything to a score.

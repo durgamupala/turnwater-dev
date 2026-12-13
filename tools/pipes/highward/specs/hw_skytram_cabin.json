@@ -21,7 +21,16 @@
   "material_query": "painted aluminium panel",
   "hang": true,
   "hang_drop": 0.596,
-  "cam_elev": -18
+  "cam_elev": -18,
+  "not": [
+   "a ski chairlift",
+   "a city bus",
+   "a train carriage"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "skytram",
