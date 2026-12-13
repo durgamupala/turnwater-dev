@@ -914,3 +914,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: invent/run.sh routes forms to fit_vehicle.py / KEEP_POSE by a hard-coded regex; 'steamtug' and 'cruiseship' were missing, so fit_body.py ran and crashed (KeyError solid_share).
 - Fix: added both; vehicles/tests/test_run_forms.py fails when any forms.py dispatch name is missing from run.sh or fit_vehicle.py.
 - Also: bpy transform_apply(scale=True) still applies LOCATION (default True): pass location=False, rotation=False or parts land rotated about the origin (cart boards).
+
+## FFT blur rings round point sources (space, 13 Dec)
+- Problem: a scipy-free FFT Gaussian (sigma 0.9 px) on comet star fields gave dashed bars round every star after the asinh stretch.
+- Cause: at sigma < ~1.5 px the Gaussian is still ~2 % at Nyquist: the cut spectrum rings, and an asinh stretch on a dark sky lifts the 1e-3 lobes into view.
+- Fix: separable spatial kernel (3 sigma, edge-padded) for small sigmas; FFT only for wide blurs.
+- Gate: look at a full-res crop round bright stars after the display stretch.
