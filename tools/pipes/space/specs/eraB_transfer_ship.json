@@ -179,9 +179,14 @@
       0.58,
       0.56
      ],
-     0.35,
+     0.06,
      0.0,
-     2700
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0
+     }
     ],
     "steel": [
      "metal_plate",
@@ -223,9 +228,14 @@
       0.035,
       0.04
      ],
-     0.1,
+     0.06,
      0.0,
-     2500
+     2500,
+     {
+      "smooth": true,
+      "rough": 0.05,
+      "metal": 0.0
+     }
     ],
     "fabric": [
      "brown_leather",
@@ -267,9 +277,14 @@
       0.04,
       0.09
      ],
-     0.6,
+     0.06,
      0.0,
-     2300
+     2300,
+     {
+      "smooth": true,
+      "rough": 0.15,
+      "metal": 0.0
+     }
     ],
     "radiator_white": [
      "metal_plate",
@@ -278,9 +293,14 @@
       0.78,
       0.77
      ],
-     0.2,
+     0.06,
      0.0,
-     2700
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.55,
+      "metal": 0.0
+     }
     ],
     "water_tank": [
      "metal_plate",
