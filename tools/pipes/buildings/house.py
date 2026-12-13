@@ -63,7 +63,7 @@ def flat(name, rgb, rough=0.5, metal=0.0, transmission=0.0, spec=0.5):
   m['tile'] = 1.0; MATS[name] = m; return m
 paint = K.get('frame_paint'); TN = K.get('tints', {})
 def tsc(key, asset, name=None): return scan(asset, tint=TN.get(key), name=name or (key + '_' + asset if key in TN else None))
-WP = K.get('wall_paint')   # modern rooms: smooth emulsion walls (a plaster scan read as mottled concrete indoors)
+WP = [float(v) for v in os.environ['WALL_PAINT'].split(',')] if os.environ.get('WALL_PAINT') else K.get('wall_paint')   # modern rooms: smooth emulsion walls (a plaster scan read as mottled concrete indoors)
 M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('ext_in', K['ext_in']), 'int': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('int', K['int']), 'floor': tsc('floor', K['floor']), 'floor_wet': tsc('floor_wet', K['floor_wet']),
      'floor_core': scan(K.get('floor_core', K['floor'])),
      'ceiling': flat('ceiling_paint_matte', tuple(K['ceiling_paint']), rough=0.85, spec=0.3) if K.get('ceiling_paint') else tsc('ceiling', K['ceiling']),
@@ -555,6 +555,28 @@ if P.get('fixtures'):
       bx(u - 0.011, u + 0.011, 0.045, 0.067, z + 0.004, za + 0.03)
       bx(u - 0.02, u + 0.02, 0.04, 0.072, za - 0.02 - vh, za - 0.02)
       bx(u + 0.011, a0, 0.048, 0.064, za + 0.012, za + 0.03) if u < a0 else bx(a1, u - 0.011, 0.048, 0.064, za + 0.012, za + 0.03)
+# cornice / coving where wall meets ceiling (era III-VI rooms): a stepped profile, two boxes per wall. Real rooms all
+# have this line; ours were a bare white box (detail z -1.5..-3.4 on every interior, worst in the top quarter of the
+# frame). x-wall runs butt the y-wall runs (overlapping corner tops would be coplanar same-facing = black).
+if sp.get('era') in ('III', 'IV', 'V', 'VI') and os.environ.get('CORNICE', '1') == '1':
+  for r in P['rooms']:
+    if r['type'] in ('hall', 'landing', 'core', 'store', 'byre', 'warehouse', 'stall_byre') or not r.get('habitable', r['type'] in PL.HABITABLE): continue
+    f = r['floor']; zc = (f + 1) * H - SL; cx0, cy0, cx1, cy1 = r['clear']
+    if cx1 - cx0 < 1.2 or cy1 - cy0 < 1.2: continue
+    big = sp.get('era') in ('III', 'IV')
+    prof = ((0.03, 0.06), (0.06, 0.035)) if not big else ((0.045, 0.1), (0.09, 0.05), (0.12, 0.022))   # (depth from wall, drop below ceiling), outermost last
+    # stay above the curtain rails/blinds of tall windows (townhouse sashes: rail at head + 0.125 touched the cornice)
+    heads_ = [op['head'] for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms']]
+    room_ = zc - (f * H + max(heads_ + [0.0]) + 0.15)
+    if room_ < 0.025: continue
+    sc_ = min(1.0, room_ / prof[0][1]); prof = tuple((d_, dr_ * sc_) for d_, dr_ in prof)
+    D_ = prof[-1][0]; d0 = 0.0
+    for dep, drop in prof:   # side-by-side strips (never overlapping: stacked boxes would share their top plane)
+      box('f%d_cornice' % f, cx0, cy0 + d0, zc - drop, cx1, cy0 + dep, zc, M['ceiling'])
+      box('f%d_cornice' % f, cx0, cy1 - dep, zc - drop, cx1, cy1 - d0, zc, M['ceiling'])
+      box('f%d_cornice' % f, cx0 + d0, cy0 + D_, zc - drop, cx0 + dep, cy1 - D_, zc, M['ceiling'])
+      box('f%d_cornice' % f, cx1 - dep, cy0 + D_, zc - drop, cx1 - d0, cy1 - D_, zc, M['ceiling'])
+      d0 = dep
 if M.get('plinth'):   # plinth skin on the outside face of the ground-floor walls, broken at door openings
   ph = 0.45; d_ = 0.03
   for wl in P['walls']:
