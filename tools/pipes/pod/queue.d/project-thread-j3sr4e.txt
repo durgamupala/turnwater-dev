@@ -31,3 +31,5 @@ hh25: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh25 kitchen_dre
 hh26: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh26 spinning_wheel,butter_churn,mortar_pestle,washstand,coat_stand
 hh27: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh27 hide_bed,shop_counter,low_table,forage_tray,tally_sticks
 hh28: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh28 log_stool,bath_tub
+hh29: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh29 potted_plant,potted_plant_small,vase_flowers,book_stack
+hh30: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh30 fruit_bowl,cushion,throw_blanket,wall_clock

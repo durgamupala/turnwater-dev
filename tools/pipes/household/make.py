@@ -284,6 +284,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modern.py'))
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'camp.py')).read())   # CAMP_RECIPES: the era I camp family (hearth, food, flint, beads)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rooms.py')).read())   # ROOM_RECIPES: items the buildings' room kits ask for (workbench, ward bed, waiting seats)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'decor.py')).read())   # decor (13 Dec, buildings: rooms read empty): plants, vases, books, fruit bowl, cushions, clocks
 
 if RECIPE in MODERN_RECIPES:
   MODERN_RECIPES[RECIPE]()

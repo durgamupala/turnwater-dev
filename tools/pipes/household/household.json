@@ -2025,6 +2025,141 @@
    "use": [
     "wash"
    ]
+  },
+  {
+   "id": "potted_plant",
+   "recipe": "potted_plant",
+   "name": "floor plant in a stoneware planter",
+   "era": "VI",
+   "photo_query": "indoor potted snake plant | potted houseplant floor | oi:Houseplant",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a forest",
+    "a garden"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "floor",
+   "decor": true,
+   "control": "potted_plant_02"
+  },
+  {
+   "id": "potted_plant_small",
+   "recipe": "potted_plant_small",
+   "name": "small potted plant",
+   "era": "VI",
+   "photo_query": "small potted houseplant on table | terracotta pot plant | oi:Flowerpot",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a garden"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true
+  },
+  {
+   "id": "vase_flowers",
+   "recipe": "vase_flowers",
+   "name": "vase of tulips",
+   "era": "VI",
+   "photo_query": "tulips in a vase | flowers in ceramic vase | oi:Vase",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a flower field"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true,
+   "control": "ceramic_vase_01"
+  },
+  {
+   "id": "book_stack",
+   "recipe": "book_stack",
+   "name": "stack of books",
+   "era": "VI",
+   "photo_query": "stack of hardback books on table | pile of books | oi:Book",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a library shelf"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true
+  },
+  {
+   "id": "fruit_bowl",
+   "recipe": "fruit_bowl",
+   "name": "fruit bowl",
+   "era": "VI",
+   "photo_query": "wooden fruit bowl with apples and oranges | fruit bowl on table | oi:Bowl",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a market stall"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "decor": true,
+   "control": "wooden_bowl_01"
+  },
+  {
+   "id": "cushion",
+   "recipe": "cushion",
+   "name": "scatter cushion",
+   "era": "VI",
+   "photo_query": "linen scatter cushion | throw pillow | oi:Pillow | oil:Throw pillow",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a bed"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "floor",
+   "decor": true
+  },
+  {
+   "id": "throw_blanket",
+   "recipe": "throw_blanket",
+   "name": "folded knitted throw",
+   "era": "VI",
+   "photo_query": "folded knitted throw blanket | folded wool blanket | oil:Blanket",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a person wrapped in a blanket"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "floor",
+   "decor": true
+  },
+  {
+   "id": "wall_clock",
+   "recipe": "wall_clock",
+   "name": "round wall clock",
+   "era": "VI",
+   "photo_query": "round wall clock oak | wall clock on wall | oi:Clock",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a clock tower",
+    "a wristwatch"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "decor": true,
+   "world_kind": "wall",
+   "control": "wall_clock"
   }
  ]
 }

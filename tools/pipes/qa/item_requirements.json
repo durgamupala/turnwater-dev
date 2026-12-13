@@ -1698,6 +1698,57 @@
      "towel"
     ]
    }
+  },
+  "potted_plant": {
+   "uses": [
+    "water",
+    "carry"
+   ]
+  },
+  "vase": {
+   "uses": [
+    "water"
+   ],
+   "contents_any": {
+    "tool": [
+     "flower",
+     "tulip"
+    ]
+   }
+  },
+  "book_stack": {
+   "uses": [
+    "read"
+   ]
+  },
+  "fruit_bowl": {
+   "uses": [
+    "take"
+   ],
+   "contents": {
+    "food": 3
+   }
+  },
+  "cushion": {
+   "uses": [
+    "rest",
+    "hold"
+   ]
+  },
+  "throw_blanket": {
+   "uses": [
+    "cover",
+    "hold"
+   ]
+  },
+  "wall_clock": {
+   "uses": [
+    "read",
+    "set"
+   ],
+   "features": [
+    "time"
+   ]
   }
  },
  "brands": [
