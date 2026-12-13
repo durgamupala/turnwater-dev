@@ -161,7 +161,7 @@ def spec(D):
   for k, side in enumerate((1, -1)):
     Pt(id='radiator%d' % (k + 1), name='radiator %d' % (k + 1), shape='plate', material='radiator_white', c=[Lh + 0.6 + rw / 2, 0, Z0 + side * (0.7 + rl / 2)], size=[rw, 0.04, rl])
     J(id='radiator%d_mount' % (k + 1), a='radiator%d' % (k + 1), b='spine1', kind='weld', at=[Lh + 0.6 + rw / 2, 0, Z0 + side * 0.7], axis=[0, 0, side], d=0.05, material='steel')
-  mats = {'hull_white': ['metal_plate', [0.70, 0.70, 0.68], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+  mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
           'tank_foil': ['metal_plate', [0.62, 0.48, 0.2], 0.25, 1.0, 2700], 'nozzle_alloy': ['metal_plate', [0.22, 0.21, 0.2], 0.45, 1.0, 8500],
           'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500], 'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300],
           'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000], 'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 2700],

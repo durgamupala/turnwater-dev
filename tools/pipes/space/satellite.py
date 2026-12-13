@@ -70,8 +70,8 @@ def spec(D):
   for m in range(3):
     an = 2 * math.pi * m / 3
     J(id='thr_bolt%d' % (m + 1), a='thruster_plate', b='bus', kind='bolt', at=[0.12 * math.cos(an), 0.12 * math.sin(an), z0], axis=[0, 0, 1], d=0.01)
-  mats = {'hull_white': ['metal_plate', [0.70, 0.70, 0.68], 0.35, 0.0, 1600], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
-          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.62, 0.45, 0.16], 0.25, 1.0, 220],   # foil over a hollow bus box: mean density of frame + tanks + boxes
+  mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 1600], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 220],   # foil over a hollow bus box: mean density of frame + tanks + boxes
           'nozzle_alloy': ['metal_plate', [0.22, 0.21, 0.2], 0.45, 1.0, 8500], 'solar_cells': ['metal_plate', [0.03, 0.04, 0.09], 0.6, 0.0, 2300],
           'radiator_white': ['metal_plate', [0.78, 0.78, 0.77], 0.2, 0.0, 2700]}
   theory = {'principle': 'Far enough out, an orbit takes exactly one day, so the relay seems to hang still over one place and ground dishes never need to turn. Its dish gathers the faint signals from below and its transmitters send them back to a whole region at once.',
