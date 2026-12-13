@@ -453,17 +453,22 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # inside a sphere is pushed onto its surface, so neighbouring scars meet in sharp ridges like conchoidal fracture
     L = rnd.uniform(0.14, 0.19); Wd = L * rnd.uniform(0.6, 0.68); Th = L * rnd.uniform(0.4, 0.46)
     o = blob('axe', (L, Wd, Th), 6, 0.03, 0.0, taper=0.8)   # real bifaces are pointed teardrops, not eggs
-    me = o.data; vs = me.vertices
+    me = o.data; vs = me.vertices; scar_ = {}; AXE_RIP = float(os.environ.get('AXE_RIP', 0.0016))
     for sgn in (1, -1):
-      for k in range(rnd.randint(int(os.environ.get('AXE_N', 55)), int(os.environ.get('AXE_N', 55)) + 12)):
+      for k in range(rnd.randint(int(os.environ.get('AXE_N', 70)), int(os.environ.get('AXE_N', 70)) + 12)):
         a_ = rnd.uniform(0, 2 * math.pi); ex = Vector((math.cos(a_) * L * 0.5, math.sin(a_) * Wd * 0.5 * (1 - 0.5 * max(0, math.cos(a_))), 0))
-        Rs = L * rnd.uniform(float(os.environ.get('AXE_R0', 0.11)), float(os.environ.get('AXE_R1', 0.24))); d_in = Rs * rnd.uniform(0.55, 0.8)   # broad shallow scars that reach the midline: the whole face is facets
+        Rs = L * rnd.uniform(float(os.environ.get('AXE_R0', 0.11)), float(os.environ.get('AXE_R1', 0.32))); d_in = Rs * rnd.uniform(0.55, 0.8)   # broad shallow scars that reach the midline: the whole face is facets
         inward = Vector((-ex.x, -ex.y, 0)).normalized()
         # sphere passes just above the edge and scoops inward: the scar starts at the edge, as a struck flake does
         cen = ex + inward * Rs * rnd.uniform(0.3, 0.6) + Vector((0, 0, sgn * (Rs + Th * rnd.uniform(float(os.environ.get('AXE_Z0', 0.03)), float(os.environ.get('AXE_Z1', 0.12))))))   # scar floor stays above the midplane
         for v in vs:
           d = v.co - cen
-          if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs
+          if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs; scar_[v.index] = (cen, Rs, ex)
+    # conchoidal ripples (rework 13 Dec, 'needs real flake scars'): each scar floor carries faint concentric waves
+    # spreading from its strike point on the edge, as fractured flint does
+    for vi_, (cen, Rs, ex) in scar_.items():
+      v = vs[vi_]; d = v.co - cen; r_ = (v.co - ex).length
+      v.co = cen + d.normalized() * (Rs + L * AXE_RIP * math.sin(r_ / Rs * 2 * math.pi * 2.6) * min(1.0, r_ / (Rs * 0.3)))
     # edge retouch: many small, steep removals right on the rim make the sinuous, nibbled edge of real bifaces
     # (sheet 10 Dec: our edge was one smooth curve, the photos' edges zigzag)
     for k in range(rnd.randint(70, 90)):
@@ -482,12 +487,12 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # concentric bands (grey-brown core to honey rim) and darker patina in scar hollows; 4 extra graded flint levels
     BANDS = [(0.56, 0.48, 0.38), (0.64, 0.54, 0.41), (0.52, 0.46, 0.38), (0.67, 0.56, 0.42)]   # subtle: strong bands read as tiger stripes
     for b_ in BANDS:
-      m_ = soften(pbr('flintb', 'rock_boulder_dry', '1k'), 0.6, b_); m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4; me.materials.append(m_)
+      m_ = soften(pbr('flintb', 'rock_boulder_dry', '1k'), 0.6, b_); m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.32; me.materials.append(m_)   # knapped flint is glassy-waxy
     bo = Vector((rnd.uniform(-0.3, 0.3) * L, rnd.uniform(-0.2, 0.2) * Wd, 0))
     for f in me.polygons:
       c = f.center; rr = ((c - bo) * Vector((1 / L, 1 / Wd, 1 / Th))).length
-      bv = math.sin(rr * 9 + _nz.noise(c * 30 + Vector((SEED, 7, 7))) * 2.5)   # wavy concentric bands
-      f.material_index = (2 + (0 if bv > 0.55 else 1 if bv > 0.0 else 2 if bv > -0.6 else 3)) if rnd.random() > 0.08 else 0
+      bv = math.sin(rr * 9 + _nz.noise(c * 12 + Vector((SEED, 7, 7))) * 2.0)   # wavy concentric bands (lower-frequency wobble: no speckle)
+      f.material_index = 2 + (0 if bv > 0.55 else 1 if bv > 0.0 else 2 if bv > -0.6 else 3)   # 13 Dec: the 8 % random per-face flecks read as blotches
     for f in me.polygons:
       c = f.center
       if c.x < -L * 0.38 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > 0.1: f.material_index = 1   # chalky cortex left on the butt
