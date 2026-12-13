@@ -932,3 +932,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Gate bug: colour_gate.sheen_check read specularFactor 1.0 beside craft's per-part sheen map; it now multiplies by the map alpha (p99).
 - Use points: a 'stand' point's z is the FEET (ground), not hip height.
 - (sound, 13 Dec) The per-cue refs cache looked in results/sound/refs/<cue> but the pod job writes $R/refs/refs/<cue>: the unit test had used the path I THOUGHT the pod used, so it passed while the next pod would have reused nothing. Fix: search both; the test now builds the pushed tree with the real layout. Rule: check a pushed pod result tree (git ls-tree) before trusting a cache path.
+
+## Several ways per car (owner 13 Dec 05:56)
+- invent/run.sh BLK_GLB=clay|tex: the image-to-3D concept is painted over a render of our own crafted model (invent/blk_glb.py) instead of the cylinder blockout (vehicles have no diameter_m, so blockout.py never worked for them). tex + DENOISE~0.45 = hybrid (our design, photo surface); clay = image model invents the surface. vehicles/run.sh honours IMG=1.
+- boot.sh ONLY is fixed at pod launch; new lines for an ONLY pod must reuse a matching base name with a pod tag (vehicles67@p61).

@@ -29,8 +29,14 @@ for it in json.load(open(sys.argv[1] + '/items.json'))['props']:
 PY
 if [ "${PHOTO_ONLY:-0}" != 1 ]; then   # PHOTO_ONLY=1: re-judge an existing run (models, shots and crops kept)
 if [ "${IMG:-1}" = 1 ]; then   # image-to-3D path (IMG=0 runs the crafted path only)
+if [ -n "$BLK_GLB" ]; then   # BLK_GLB=clay|tex (13 Dec, owner: several ways per car, keep the most real): the blockout is our crafted model
+  # (clay = shape only, the image model invents the surface; tex = hybrid: our materials, low DENOISE keeps our design)
+  while read id; do $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/blk/${id}_craft.glb 1 $(texres $R/blk/$id.json) $R/blk/${id}_craftref.png > $R/blk/${id}_craft.log 2>&1 || { echo "BLK CRAFT FAIL $id"; continue; }
+    $BL -b -P $P/blk_glb.py -- $R/blk/${id}_craft.glb $R/blk/$id.png $BLK_GLB > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
+else
 while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
-python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
+fi
+python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3} $([ -n "$DENOISE" ] && echo --denoise $DENOISE)
 python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3} --skip-images
 fi
 # second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
