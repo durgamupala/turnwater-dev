@@ -15,10 +15,11 @@ echo "token ok: $([ -n "$TOK" ] && echo yes || echo no)"
 GG() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK" git "$@"; }
 git config --global user.name Claude; git config --global user.email noreply@anthropic.com
 GG clone -q --depth 1 -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"
-git -C $W/out config gc.auto 0; git -C $W/out config core.logAllRefUpdates false
+bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1 || git -C $W/out config gc.auto 0   # sparse: status/refs/own dir only (src is cloned below; rerun after)
 # shrink the out clone: every report fetches the shared branch tip, and old tips pile up as packs (12 Dec p54: 91 GB, disk full)
-outgc() { ( cd $W/out && git reflog expire --expire=now --all && git repack -adq && git prune --expire=now ) > /dev/null 2>&1; }
+outgc() { bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1; }
 git clone -q --depth 1 -b $SRC_BRANCH https://github.com/durgamupala/turnwater-dev $W/src; echo "src clone $?"
+outgc
 report() {
   # each pod owns pipes/$POD only: start from the branch tip every time, copy our files, commit, push (no rebases)
   for i in 1 2 3 4 5; do
