@@ -9,14 +9,30 @@ for f in [BODY] + EXTRA: bpy.ops.import_scene.gltf(filepath=f)
 mine = [o for o in bpy.data.objects]
 b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=MOT)
 for o in [o for o in bpy.data.objects if o not in b0]: bpy.data.objects.remove(o, do_unlink=True)
-idle = next(a for a in bpy.data.actions if a.name.startswith('Idle_Loop'))
+import os
+CLIP = os.environ.get('POSE_CLIP', 'Idle_Loop'); FRAC = float(os.environ.get('POSE_FRAC', '0.5'))   # 13 Dec: mocap idle reads less stiff
+idle = next(a for a in bpy.data.actions if a.name.startswith(CLIP))
 for o in [o for o in mine if o.type == 'ARMATURE']:
   o.animation_data_create(); o.animation_data.action = idle
   if hasattr(idle, 'slots') and len(idle.slots): o.animation_data.action_slot = idle.slots[0]
-sc.frame_set(int(sum(idle.frame_range) / 2)); dg = bpy.context.evaluated_depsgraph_get(); out = []
+f0, f1 = idle.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC)); dg = bpy.context.evaluated_depsgraph_get(); out = []
 for o in [o for o in mine if o.type == 'MESH' and len(o.data.vertices) >= 200]:
   me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); t = bpy.data.objects.new(o.name + '_posed', me); sc.collection.objects.link(t)
   t.matrix_world = o.matrix_world.copy(); out.append(t)
+# mocap clips carry the performer's heading (CMU 18_08 faces away): turn the posed copy back so the pelvis faces as at rest
+import math
+from mathutils import Matrix, Vector
+am = next((o for o in mine if o.type == 'ARMATURE'), None)
+if am is not None and os.environ.get('POSE_FACE', '1') == '1':
+  pb = am.pose.bones.get('pelvis') or am.pose.bones[0]; bb = am.data.bones[pb.name]
+  def yaw(M):
+    f = (am.matrix_world.to_3x3() @ M.to_3x3()) @ Vector((0, 1, 0)); f.z = 0
+    return math.atan2(f.y, f.x)
+  dy = yaw(bb.matrix_local) - yaw(pb.matrix)
+  piv = am.matrix_world @ pb.head; piv.z = 0
+  R = Matrix.Translation(piv) @ Matrix.Rotation(dy, 4, 'Z') @ Matrix.Translation(-piv)
+  for t in out: t.matrix_world = R @ t.matrix_world
+  print('POSE_FACE turned %.0f deg' % math.degrees(dy))
 for o in bpy.data.objects: o.select_set(o in out)
 bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB', export_skins=False, export_animations=False, export_image_format='JPEG', export_jpeg_quality=92)
 print('POSE_IDLE', OUT, len(out), 'meshes')
