@@ -307,15 +307,17 @@ if RECIPE == 'stone_ring':
   ma = charred(pbr('ash', 'burned_ground_01', '1k'), 0.45); bs_ = ma.node_tree.nodes['Principled BSDF']
   for l_ in list(bs_.inputs['Roughness'].links): ma.node_tree.links.remove(l_)
   bs_.inputs['Roughness'].default_value = 0.97                 # ash is dead matte (the scan's roughness read wet)
-  me.materials.append(ma); parts.append(ash)
+  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal,sticks').split(',')   # lab: which part costs realness
+  if 'ash' in HP_: me.materials.append(ma); parts.append(ash)
+  else: bpy.data.objects.remove(ash)
   # charcoal lumps on the ash
   cm = None
-  for k in range(rnd.randint(9, 14)):
+  for k in range(rnd.randint(9, 14) if 'charcoal' in HP_ else 0):
     s_ = rnd.choice(pool); o = place(s_, Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), 0.02)), Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 6))), rnd.uniform(0.03, 0.06) / max(dims(s_)))
     cm = cm or charred(o.data.materials[0], 0.09); o.data.materials[0] = cm; parts.append(o)
   # half-burnt sticks laid in toward the middle, tips charred
   bark = weathered(pbr('bark', 'bark_brown_01')); grain = weathered(pbr('grain', 'rough_wood'), 0.5, 0.8); cb = charred(bark, 0.22); cg = charred(grain, 0.15)
-  for k in range(rnd.randint(4, 6)):
+  for k in range(rnd.randint(4, 6) if 'sticks' in HP_ else 0):
     a = rnd.uniform(0, 6.28); L = rnd.uniform(0.4, 0.6); o = stick(L, rnd.uniform(0.015, 0.03), cb if rnd.random() < 0.6 else bark, cg)
     o.rotation_euler = Euler((0, math.radians(rnd.uniform(-14, -6)), a + math.pi)); o.location = Vector((math.cos(a) * (R - 0.08), math.sin(a) * (R - 0.08), 0.04 + 0.1))
     parts.append(o)
@@ -637,9 +639,10 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     parts.append(slab); bpy.context.view_layer.update()
     zc = max((v.co.z + slab.location.z for v in slab.data.vertices if abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03 and v.co.z > 0), default=Hq * 0.7)
     if os.environ.get('QUERN_RUBBER', '0') == '1':   # props25: the smooth loaf on top read as a blob; most real quern photos show the base stone alone
-      rub = blob('rubber', (Wq * 0.92, Lq * 0.26, 0.075), 5, 0.07, flat_bottom=0.2)
-      rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
-      rub.location = Vector((rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
+      RK_ = float(os.environ.get('QUERN_RUB_K', 1.0))
+      rub = blob('rubber', (Wq * 0.92 * RK_, Lq * 0.26 * RK_, 0.075 * RK_), 5, 0.07, flat_bottom=0.2)
+      rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3) + float(os.environ.get('QUERN_RUB_TURN', 0.0))))
+      rub.location = Vector((float(os.environ.get('QUERN_RUB_X', 0.0)) * Lq + rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
     info['sources'] += [os.environ.get('QUERN_STONE', 'rock_04'), 'mossy_rock']
     # what belongs with it (props.json type quern): the rubbing stone lying beside it (props25: a loaf ON the saddle
     # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
