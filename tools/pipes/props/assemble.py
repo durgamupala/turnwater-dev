@@ -717,6 +717,7 @@ elif RECIPE == 'water_skin':
   # goatskin water bag (era1v29 image-to-3D: a round orange-blue blob): bulging hide body lying on its side, two
   # tied-off leg stumps, a neck gathered and bound with cord, seams; brown_leather scan graded to old oiled hide
   from mathutils import noise as _nz
+  SKIN_FOLD = float(os.environ.get('SKIN_FOLD', 0.5)); SKIN_UV = float(os.environ.get('SKIN_UV', 3.2))   # 1.0 crumpled it into bark/rock on CPU
   L_ = rnd.uniform(0.42, 0.5); W_ = L_ * 0.66; H_ = L_ * 0.34   # pot2: a round smooth hippo; real skins are pear-shaped, slumped, creased
   bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=80, radius=0.5)
   for v in bm.verts:
@@ -728,7 +729,11 @@ elif RECIPE == 'water_skin':
     c.y *= 1 + 0.35 * max(0.0, -x - 0.05)                           # pear: the full end spreads wide, the neck end narrows
     rid = 1 - abs(_nz.noise(Vector((c.x * 3.5, c.y * 9, c.z * 9)) + Vector((SEED, 5, 5))))   # ridged noise = soft folds across the bag
     rid2 = 1 - abs(_nz.noise(Vector((c.x * 8, c.y * 20, c.z * 20)) + Vector((5, SEED, 5))))
-    c *= 1 + 0.035 * rid ** 3 + 0.012 * rid2 ** 4 * (1 if c.z > -0.2 else 0.3)
+    # owner 13 Dec (rework): 'smooth bloated blob'. Real goatskins show deep slack folds, wrinkle networks near the
+    # neck and legs, and a sewn belly seam; fold depth up ~2x, fine wrinkles up, plus a pinched welt along the seam (y~0, top)
+    nk_ = 1 + 1.6 * max(0.0, x - 0.1) + 1.2 * max(0.0, -x - 0.25)
+    c *= 1 + SKIN_FOLD * (0.07 * rid ** 3 + 0.03 * rid2 ** 4 * nk_ * (1 if c.z > -0.2 else 0.3))
+    if c.z > 0: c.z *= 1 + 0.035 * math.exp(-(c.y / 0.035) ** 2) * (1 - min(1.0, abs(x) / 0.42))   # seam welt ridge
     v.co = Vector((c.x * L_, c.y * W_, c.z * H_))
     if v.co.z < -H_ * 0.4: v.co.z = -H_ * 0.4 + (v.co.z + H_ * 0.4) * 0.2
   me = bpy.data.meshes.new('skin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('skin', me); sc.collection.objects.link(o)
@@ -736,10 +741,12 @@ elif RECIPE == 'water_skin':
   bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01); bpy.ops.object.mode_set(mode='OBJECT')
   for f in me.polygons: f.use_smooth = True
   hide = grade(pbr('skin_hide', os.environ.get('SKIN_HIDE', 'brown_leather'), '2k'), 0.7, tuple(float(x) for x in os.environ.get('SKIN_TINT', '0.6,0.48,0.4').split(',')))   # old oiled goat hide is dark brown (pot1: tan read as plastic); 0.4,0.28,0.19 made it near-black (glb_audit 12 Dec: mean 0.006)
-  hide.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.55
+  hide.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.45   # oiled hide keeps a soft sheen
+  for n_ in hide.node_tree.nodes:   # the scan's pebbled grain at bag scale read as pitted bark (rework 13 Dec): soften the normal map
+    if n_.type == 'NORMAL_MAP': n_.inputs['Strength'].default_value = 0.35
   cordm = grade(pbr('skin_cord', 'rough_wood', '1k'), 0.5, (0.5, 0.42, 0.33))
   me.materials.append(hide)
-  for l in me.uv_layers.active.data: l.uv = (l.uv[0] * 1.6, l.uv[1] * 1.6)
+  for l in me.uv_layers.active.data: l.uv = (l.uv[0] * SKIN_UV, l.uv[1] * SKIN_UV)   # 1.6 made the scan's pores coarse pits at bag scale
   zmin = min(v.co.z for v in me.vertices); o.location.z = -zmin - 0.004
   def tube(pts, r, mat, seg=10):
     bt = bmesh.new()
@@ -792,6 +799,10 @@ elif RECIPE == 'water_skin':
     q_ = on_hide(x_, y_, 0.0042) if 0.06 < t_ < 0.94 else None
     th_.append(q_ if q_ is not None else a0_.lerp(a1_, t_))
   parts.append(tube(th_, 0.004, cordm, 6))
+  # sewn seam: sinew stitches every ~11 mm across the welt, from behind the neck to the tail end (owner rework 13 Dec)
+  for i_ in range(int(L_ * 0.78 / 0.011)):
+    xs_ = -L_ * 0.4 + i_ * 0.011; q0_ = on_hide(xs_, -0.006, 0.0008); q1_ = on_hide(xs_ + 0.004, 0.006, 0.0008)
+    if q0_ is not None and q1_ is not None: parts.append(tube([q0_, q0_.lerp(q1_, 0.5) + Vector((0, 0, 0.0012)), q1_], 0.0011, cordm, 5))
   # what it holds (props.json type water_skin): drinking water filling ~85 % of the bag, 4 mm inside the hide, free
   # surface level; and a carved wooden stopper in the bound neck (lifts out to pour / drink)
   bw_ = bmesh.new(); bw_.from_mesh(me); bw_.normal_update()

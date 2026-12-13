@@ -433,3 +433,5 @@ project-thread-ivk3c9.slim57x@p57: [ $(df --output=pcent /workspace | tail -1 | 
 sndw56m@p56: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 # 01:45 13 Dec: can pods reach the Met open-access API (photo_ref 'met:' source)?
 metcheck1: for u in 'https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&q=quern' 'https://collectionapi.metmuseum.org/public/collection/v1/objects/544320' 'https://images.metmuseum.org/CRDImages/eg/web-large/DT207823.jpg'; do echo "$(curl -s -m 30 -o /dev/null -w '%{http_code} %{size_download}' "$u") $u"; done
+# 03:10 13 Dec: water_skin rework (owner 'keep working'): folds, sewn seam + stitches, finer oiled-hide grain
+wskin1: ONLY=water_skin METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/wskin1
