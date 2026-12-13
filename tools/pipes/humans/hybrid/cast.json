@@ -167,6 +167,57 @@
    "african": 0,
    "asian": 0,
    "caucasian": 1
+  },
+  {
+   "muscle": 0.5,
+   "weight": 0.6,
+   "under_rgb": "200,190,180",
+   "query": "man portrait outdoors | oi:Man",
+   "donor": true,
+   "hair": {
+    "style": "crop",
+    "rgb": "0.12,0.08,0.05",
+    "grey": 0,
+    "hair_query": "man portrait outdoors | oi:Human face"
+   },
+   "_note": "13 Dec: face-skin DONOR only (Track G original skin needs >=2 same-sex donors): D bake + GNM head, no hair/shots",
+   "id": "donM1",
+   "scan": "HSR0040-Body-074",
+   "scan_alt": [
+    "HSR0040-Body-086",
+    "HSR0040-Body-032"
+   ],
+   "gender": 1,
+   "age": 50,
+   "height": 1.8,
+   "african": 0,
+   "asian": 0,
+   "caucasian": 1
+  },
+  {
+   "muscle": 0.5,
+   "weight": 0.3,
+   "under_rgb": "200,190,180",
+   "query": "man portrait outdoors | oi:Man",
+   "donor": true,
+   "hair": {
+    "style": "crop",
+    "rgb": "0.12,0.08,0.05",
+    "grey": 0,
+    "hair_query": "man portrait outdoors | oi:Human face"
+   },
+   "_note": "13 Dec: face-skin DONOR only (Track G original skin needs >=2 same-sex donors): D bake + GNM head, no hair/shots",
+   "id": "donM2",
+   "scan": "HSR0081-Body-014",
+   "scan_alt": [
+    "HSR0081-Body-020"
+   ],
+   "gender": 1,
+   "age": 25,
+   "height": 1.75,
+   "african": 0,
+   "asian": 1,
+   "caucasian": 0
   }
  ],
  "_picks": "humans2 (11 Dec): picked from pose_meta (no hat, relaxed standing): walker 0042-018 (045 had a swim cap), ama 0102-052 (034 had a hand at the chin), elder 0023-053 kept (passed in humans1)",
