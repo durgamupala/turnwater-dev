@@ -122,15 +122,30 @@ li = bpy.data.lights.new('fire', 'POINT'); li.energy = B.get('fire_W', 120.0); l
 li.use_nodes = True; lbb = li.node_tree.nodes.new('ShaderNodeBlackbody'); lbb.inputs[0].default_value = B.get('fire_K', 1500)
 li.node_tree.links.new(lbb.outputs[0], li.node_tree.nodes['Emission'].inputs['Color'])
 lo_ = bpy.data.objects.new('fire', li); lo_.location = (0, 0, floor + B.get('fire_z', 0.3)); sc.collection.objects.link(lo_)
-# camera matched to the card
-Hm = E['sim']['domain_m'][2]; D, h, pd = camera_solve(C, Hm)
+# char (0..1): burnt-out logs of a cold hearth (fire_scar decal): wood albedo darkened toward charcoal
+if B.get('char', 0):
+  for m in mats:
+    t = m.node_tree; bsdf = next((nd for nd in t.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+    if bsdf is None: continue
+    mx = t.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
+    mx.inputs['B'].default_value = (1 - B['char'] * 0.92,) * 3 + (1,)
+    lk = bsdf.inputs['Base Color'].links
+    if lk: t.links.new(lk[0].from_socket, mx.inputs['A'])
+    else: mx.inputs['A'].default_value = bsdf.inputs['Base Color'].default_value
+    t.links.new(mx.outputs['Result'], bsdf.inputs['Base Color'])
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.sensor_fit = 'HORIZONTAL'; cam.data.clip_start = min(0.1, 0.02 * D); cam.data.angle = math.radians(C.get('fov', 60))
-cam.location = (0, -D, h); cam.rotation_euler = (math.pi / 2 - pd, 0, 0)
+if C.get('ortho_m'):
+  # top-down orthographic over ortho_m (the fire_scar decal: the cold hearth laid over make_scorch's ground, same scale)
+  cam.data.type = 'ORTHO'; cam.data.ortho_scale = C['ortho_m']; cam.location = (0, 0, 4); cam.rotation_euler = (0, 0, 0); cam.data.clip_end = 10
+else:
+  # camera matched to the card
+  Hm = E['sim']['domain_m'][2]; D, h, pd = camera_solve(C, Hm)
+  cam.data.sensor_fit = 'HORIZONTAL'; cam.data.clip_start = min(0.1, 0.02 * D); cam.data.angle = math.radians(C.get('fov', 60))
+  cam.location = (0, -D, h); cam.rotation_euler = (math.pi / 2 - pd, 0, 0)
 sc.render.filepath = os.path.abspath(OUTP); bpy.ops.render.render(write_still=True)
 # front pass: the logs between the flame and the camera hide its base (a flame card standing on a flat cut line read
 # as a glowing box, 13 Dec). Same render with every other object as holdout -> OUT_front.png, composited OVER the card.
-if B.get('front', True) and B.get('kind', 'ring') != 'stake':
+if B.get('front', True) and B.get('kind', 'ring') != 'stake' and not C.get('ortho_m'):
   fr = 0
   for o in sc.objects:
     if o.type != 'MESH': continue
@@ -139,4 +154,4 @@ if B.get('front', True) and B.get('kind', 'ring') != 'stake':
     fr += 0 if o.is_holdout else 1
   sc.render.filepath = os.path.abspath(OUTP[:-4] + '_front.png'); bpy.ops.render.render(write_still=True)
   print('FIRE_BED_FRONT', ID, fr, 'objects in front', flush=True)
-print('FIRE_BED', ID, json.dumps({'D_m': round(D, 3), 'eye_h_m': round(h, 3), 'floor_m': round(floor, 3), 'pit_scale': round(k, 3)}), flush=True)
+print('FIRE_BED', ID, json.dumps({'D_m': round(D, 3) if not C.get('ortho_m') else None, 'eye_h_m': round(h, 3) if not C.get('ortho_m') else None, 'floor_m': round(floor, 3), 'pit_scale': round(k, 3)}), flush=True)

@@ -119,6 +119,13 @@ def _shadow(hf, L, px, reach=0.15):
 SH = _shadow(h, L, px) if R.get('cast_shadow', False) else 1.0
 sh = (np.clip(n_all @ L, 0, 1) * SH)[..., None] * 0.9 + R.get('sky', 0.3)
 img = np.clip(alb * sh * R.get('exposure', 1.0), 0, 1) ** (1 / 2.2)
+if R.get('hearth_png'):
+  # the cold hearth around the scar (fire_bed.py top-down: stone ring + charred logs, judge.context of this effect), laid
+  # over the shot only: in the game the ring and logs are props standing on this decal (13 Dec: procedural stubs and a
+  # bare ash disc stayed at photo realness z -6.5; real burnt-out campfires are rings of stones with charred sticks)
+  hp = os.path.join(os.path.dirname(os.path.abspath(__file__)), R['hearth_png'])
+  hb = np.asarray(Image.open(hp).convert('RGBA').resize((N, N), Image.LANCZOS), np.float32) / 255
+  img = hb[..., :3] * hb[..., 3:] + img * (1 - hb[..., 3:])
 Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(OUT, 'shot', '0000.png'))
 Image.fromarray((np.dstack([img, np.ones((N, N))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
 share = {k: round(float(v.mean()), 4) for k, v in (('brown', brown), ('char', char), ('grey_ash', grey), ('white_ash', white), ('red_soil', red), ('stubs', stubs))}
