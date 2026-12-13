@@ -19,7 +19,7 @@
    ],
    "control": "wooden_axe",
    "density": 700,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -49,7 +49,7 @@
    ],
    "control": "wooden_axe",
    "density": 750,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -78,7 +78,7 @@
    ],
    "control": "wooden_axe",
    "density": 500,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -108,7 +108,7 @@
    ],
    "control": "wooden_axe",
    "density": 900,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -172,7 +172,7 @@
    ],
    "control": "hatchet",
    "density": 2500,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -202,7 +202,7 @@
    ],
    "control": "pliers",
    "density": 7800,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -462,7 +462,7 @@
    ],
    "control": "wooden_axe",
    "density": 800,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -493,7 +493,7 @@
    ],
    "control": "wooden_axe",
    "density": 900,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -525,7 +525,7 @@
    ],
    "control": "wooden_axe",
    "density": 650,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -557,7 +557,7 @@
    ],
    "control": "wooden_axe",
    "density": 650,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -588,7 +588,7 @@
    ],
    "control": "wooden_axe",
    "density": 800,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -623,7 +623,7 @@
    ],
    "control": "wooden_axe",
    "density": 1100,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -691,7 +691,7 @@
    ],
    "control": "wooden_axe",
    "density": 500,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -724,7 +724,7 @@
    ],
    "control": "wooden_axe",
    "density": 700,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -755,7 +755,7 @@
    ],
    "control": "wooden_axe",
    "density": 800,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -785,7 +785,7 @@
    ],
    "control": "picke_dirty_01",
    "density": 800,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -814,7 +814,7 @@
    ],
    "control": "wooden_ladder",
    "density": 750,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.85",
@@ -938,7 +938,7 @@
    ],
    "control": "ornate_medieval_dagger",
    "density": 8800,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
@@ -971,7 +971,7 @@
    ],
    "control": "cross_pein_hammer",
    "density": 1500,
-   "room": "hut",
+   "room": "modern",
    "place": "floor",
    "shot": {
     "FILL": "0.8",
