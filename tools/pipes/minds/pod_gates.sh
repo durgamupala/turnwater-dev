@@ -23,14 +23,10 @@ done
 # control that fails the photo bar says the RENDERER is off (qa/photo_ref: 'fix the renderer first'), not the build.
 python3 - $R $H > $R/stuffs.txt <<'PY'
 import json, sys, glob, os
-R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff import main_stuff
 LK = json.load(open(os.path.join(H, 'looks.json')))['looks']; seen = set()
 for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
-  D = json.load(open(d)); area = {}
-  for p in D['parts']:
-    he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'}); a = 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
-    area[p['material']] = area.get(p['material'], 0) + a
-  m = max(area, key=area.get); L = LK.get(m, {})
+  D = json.load(open(d)); m = main_stuff(D); L = LK.get(m, {})
   if m not in seen and L.get('scan') and not L.get('clear') and L.get('albedo') != 'f0': seen.add(m); print(m)
 PY
 for m in $(cat $R/stuffs.txt); do
@@ -43,15 +39,11 @@ done
 # real close-up photos of each item's main stuff (the part with the most surface)
 python3 - $R $H > $R/photo_items.json <<'PY'
 import json, sys, os, glob
-R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff import main_stuff
 LK = json.load(open(os.path.join(H, 'looks.json'))); Q = LK.get('photo_query', {}); NOT = LK.get('photo_not', {}); SUBJ = LK.get('photo_subject', {})
 out = []
 for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
-  D = json.load(open(d)); i = D['id']; area = {}
-  for p in D['parts']:
-    he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'}); a = 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
-    area[p['material']] = area.get(p['material'], 0) + a
-  m = max(area, key=area.get); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
+  D = json.load(open(d)); i = D['id']; m = main_stuff(D); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
   crops = sorted(glob.glob('%s/%s/crop_*.png' % (R, i)))
   ctl = sorted(glob.glob('%s/_control_%s/control_crop_*.png' % (R, m)))[:1]
   if crops: out.append(dict({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops + ctl, 'stuff': m}, **({'control': ctl[0]} if ctl else {}), **({'not': NOT[m]} if m in NOT else {}), **({'subject': SUBJ[m]} if m in SUBJ else {})))
