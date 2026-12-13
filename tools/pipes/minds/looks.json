@@ -65,10 +65,10 @@
     0.23,
     0.155
    ],
-   "contrast": 0.7,
+   "contrast": 1.2,
    "rough": 0.85,
    "tile_m": 0.5,
-   "why": "13 Dec CPU pre-check (tally store judged as clay at last): luma 0.13 vs >= 0.15, sat 0.82 vs <= 0.70 in real pottery photos -> lighter, less red (open-fired earthenware is brown-orange, not brick red); step 2: 0.32/0.18/0.11 gave luma 0.15 vs 0.17, sat 0.72 vs 0.69; CPU pre-check 2: sat 0.69 at the limit -> a little less chroma; tile 0.6 -> 0.25 m: rock_face_03 at 0.6 m drew rock-sized relief, and a hand-sized pot's 7 cm crop upsampled the texels (soft); scan rock_face_03 -> clay_floor_001 (Poly Haven CC0, hand-smoothed clay with tool marks): even the raw rock-cliff control read -5.6 vs pottery photos"
+   "why": "13 Dec CPU pre-check (tally store judged as clay at last): luma 0.13 vs >= 0.15, sat 0.82 vs <= 0.70 in real pottery photos -> lighter, less red (open-fired earthenware is brown-orange, not brick red); step 2: 0.32/0.18/0.11 gave luma 0.15 vs 0.17, sat 0.72 vs 0.69; CPU pre-check 2: sat 0.69 at the limit -> a little less chroma; tile 0.6 -> 0.25 m: rock_face_03 at 0.6 m drew rock-sized relief, and a hand-sized pot's 7 cm crop upsampled the texels (soft); scan rock_face_03 -> clay_floor_001 (Poly Haven CC0, hand-smoothed clay with tool marks): even the raw rock-cliff control read -5.6 vs pottery photos; clay_floor_001 is low-contrast already: 0.7 left the pot crops a flat pale wash (line station -5..-7 vs control -1.25) -> 1.2"
   },
   "stoneware": {
    "scan": "rock_face_03",
