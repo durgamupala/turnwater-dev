@@ -15,7 +15,7 @@ def _k1_smooth(g, n, k):
   ty, tx = yy - y0, xx - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
   return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
 def _k1_srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
-def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.38, 0.29, 0.17)):   # dev3b4: tops sat ratio 0.19 vs real scan 0.33: a touch more amber
+def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.35, 0.29, 0.21)):   # dev3b5 (real heads in refs): pale beige-grey; 0.38/0.29/0.17 gave centre saturation z +4.9 under the warm hut light
   """dried rawhide: amber-cream, cloudy where it dried thinner, faint vein network, scattered follicle pits, darker
   handled rim. paint(n) -> (mask, rgb) adds red-ochre painting (matte, worn). Returns rgba (sRGB), rough, normal."""
   g = np.random.default_rng(seed); base = np.array(base, np.float32)
@@ -28,11 +28,16 @@ def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.38, 0.29, 0.17)):
   # big brown blotches where fat and blood dried in, so: paler, less saturated base, weak veins, warm blotch stains
   # owner review 13 Dec: blotches at 3 cells read as camouflage clouds; real heads mottle at a few cm with fine fat spots
   blot = np.clip(_k1_smooth(g, n, 7) * 1.1 + 0.6 * _k1_smooth(g, n, 19) + 0.35 * _k1_smooth(g, n, 47) - 0.25, 0, 1) ** 1.2
-  col *= (1 - 0.32 * blot[..., None]) * np.array((1.0, 0.93, 0.80), np.float32)[None, None, :] ** blot[..., None]
+  col *= (1 - 0.26 * blot[..., None]) * np.array((1.0, 0.95, 0.86), np.float32)[None, None, :] ** blot[..., None]
+  # dried fibre: short wavy streaks and pale scuffs (real heads show the dermis grain; ours read smooth: centre detail z -1.6)
+  fb = g.normal(0, 1, (n, n)).astype(np.float32); kf = max(3, n // 128)
+  c_ = np.cumsum(np.pad(fb, ((kf, 0), (0, 0)), mode='wrap'), 0); fb = (c_[kf:] - c_[:-kf]) / math.sqrt(kf)   # streaks along one axis
+  fb = (fb - fb.mean()) / (fb.std() + 1e-6); scuff = np.clip(_k1_smooth(g, n, 31) * 1.6 - 1.0, 0, 1)
+  col *= (1 + 0.05 * fb[..., None] + 0.10 * scuff[..., None])
   col *= np.array((1.0, 1.0, 1.0 - 0.15 * 0), np.float32)
   if rim is not None: col *= (1 - 0.22 * rim(n))[..., None]
   rough = np.clip(0.62 - 0.6 * cloud + 0.12 * pits + 0.08 * blot, 0.48, 0.88).astype(np.float32)
-  h = 0.6 * cloud - 0.2 * vein - 1.2 * pits + 0.15 * fine + 0.25 * blot
+  h = 0.6 * cloud - 0.2 * vein - 1.2 * pits + 0.15 * fine + 0.25 * blot + 0.35 * fb
   if paint is not None:
     mk, rgb = paint(n, g); col = col * (1 - mk[..., None]) + np.array(rgb, np.float32)[None, None, :] * (1 + 0.08 * fine[..., None]) * mk[..., None]
     rough = np.maximum(rough, 0.75 * mk + rough * (1 - mk)); h = h + 0.3 * mk
