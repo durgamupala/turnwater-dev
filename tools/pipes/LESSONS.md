@@ -941,3 +941,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Muted coach reds (R ~0.11, G/B ~0.035) read PINK in the sky-lit field shot; muted greens read MINT (vehicles82). Real coaches are black/very dark with lined beading: paint [0.025,0.026,0.03] + gold lining on the waist moulding.
 - KHR clearcoat on a low-poly crafted body mirrors the sky over every panel (black went grey-blue) and shows every crease: use spec 1.0 varnish, no clearcoat, unless the surface is smooth.
 - More body tuck (0.13 -> 0.19) made the doors strike the body mid-swing (door_frames FAIL): shape changes need the doors gate.
+
+## Delight roughness floor frosted cars (13 Dec)
+- Problem: vehicles67 hatchback final glb roughness >= 0.45 everywhere (craft gave glass 0.05, lacquer 0.08).
+- Cause: qa/delight.py ROUGH_MIN 0.45 (an era-I "no wet look" rule) ran on every candidate, cars included.
+- Fix: invent/run.sh passes ROUGH_MIN=0 when MO=1 (vehicles/Highward: authored per-material roughness). Natural crafted items keep the floor.
+- Also seen: under the suburban_parking_area HDRI car windows reflect a flat white overcast sky (no interior, no reflected scene): reads frosted even at roughness 0.05.
