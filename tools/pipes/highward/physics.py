@@ -320,7 +320,10 @@ elif form == 'skyplaza':
   # missing rail between posts still read 1.09 m); the lowest counts
   NP_ = 24; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
   for b_ in (math.pi + math.pi / NP_, math.pi / 2 + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
-    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 2.0), (0, 0, -1)); rail_hs.append((h_[0].z - zd) if h_ else 0)
+    hs_ = [ray(((rr_ + e_) * math.cos(b_), (rr_ + e_) * math.sin(b_), zd + 2.0), (0, 0, -1)) for e_ in (-0.08, -0.04, 0.0, 0.04, 0.08)]   # 16 cm radial window (13 Dec: plan scale read off a wide keel)
+    hs_ = [x_ for x_ in hs_ if x_]; h_ = max(hs_, key=lambda x_: x_[0].z) if hs_ else None
+    dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 2.0), (0, 0, -1))   # the deck as built beside it
+    rail_hs.append((h_[0].z - (dk_[0].z if dk_ else zd)) if h_ else 0)
   rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
   # gate clear width between its posts, along the balustrade bay it stands in. The leaves are measured shut (joined into
