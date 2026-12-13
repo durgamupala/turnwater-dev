@@ -149,14 +149,18 @@ def bed_front(S, shape):
   if not os.path.exists(b): return None
   return np.asarray(Image.open(b).convert('RGBA').resize((shape[1], shape[0]), Image.LANCZOS), np.float32) / 255
 
-def context_frames(flip_dir, out_dir, S, every=1):
+def context_frames(flip_dir, out_dir, S, every=1, base=None):
+  # base = (flip_dir, S) of an effect this one rides on (embers over the campfire, 13 Dec: real photos of rising
+  # sparks always show the fire they come from; embers alone over a dark field were 'less typical than 100%')
   import glob
   os.makedirs(out_dir, exist_ok=True)
-  P = context_plate(S); F = bed_front(S, P.shape)
+  P = context_plate(base[1] if base else S); F = bed_front(base[1] if base else S, P.shape)
+  bfl = sorted(glob.glob(os.path.join(base[0], '*.png'))) if base else []
   outs = []
   for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
     fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
-    c = composite(fl, P, S)
+    Pi = composite(np.asarray(Image.open(bfl[i % len(bfl)]).convert('RGBA'), np.float32) / 255, P, base[1]) if bfl else P
+    c = composite(fl, Pi, S)
     if F is not None: c = F[..., :3] * F[..., 3:] + c * (1 - F[..., 3:])
     o = os.path.join(out_dir, '%04d.jpg' % i); Image.fromarray((c * 255).astype(np.uint8)).save(o, quality=92); outs.append(o)
   return outs

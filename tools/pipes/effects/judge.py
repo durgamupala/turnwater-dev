@@ -19,7 +19,14 @@ ours = measure.measure(ours_fr, fps, kind)
 clip_fr = ours_fr
 if J.get('context'):
   try:
-    import backplate; clip_fr = backplate.context_frames(os.path.join(FD, 'flip'), os.path.join(FD, 'ctx'), J['context'])
+    import backplate; base = None
+    if J['context'].get('base_effect'):
+      # ride on another effect baked in the same results dir (its flipbook and its own context: plate, bed, card)
+      bid = J['context']['base_effect']; bd = os.path.join(os.path.dirname(FD.rstrip('/')), bid, 'flip')
+      bE = next(e for e in json.load(open(SPEC))['effects'] if e['id'] == bid)
+      if os.path.isdir(bd): base = (bd, bE['judge']['context'])
+      else: print('BASE_MISSING', ID, 'rides on', bid, '(not baked in this run): judged alone', flush=True)
+    clip_fr = backplate.context_frames(os.path.join(FD, 'flip'), os.path.join(FD, 'ctx'), J['context'], base=base)
   except Exception as ex: print('context plate failed, judging on black:', ex, flush=True)
 issues = []; V = {'id': ID, 'kind': kind, 'real_clips': [{'title': c['title'], 'page': c['page']} for c in clips]}
 if clip_fr is not ours_fr:
@@ -63,7 +70,13 @@ if PHOTO_BAR:
     V['photo_titles'] = titles; V['refs_dropped'] = [{'title': t_, 'why': w_} for t_, w_ in dropped]
     if len(P) < 8: raise RuntimeError('only %d on-topic real photos of %r' % (len(P), J['photo_query']))
     c = P.mean(0); ref = {'P': P, 'cn': c / np.linalg.norm(c), 'loo': np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)}
-    pick = [clip_fr[int(i)] for i in np.linspace(0, len(clip_fr) - 1, 6)]
+    # a photo is a still OF the event: judge the 6 frames where the effect is most visible (13 Dec: lightning's even
+    # spread included the dark frames between strokes, which no photo of lightning shows -> rank 0.07)
+    fl6 = sorted(glob.glob(os.path.join(FD, 'flip', '*.png')))
+    if len(fl6) == len(clip_fr) and len(fl6) > 6:
+      en = [float((lambda a: (a[..., 3] * a[..., :3].max(-1)).mean())(np.asarray(Image.open(f_).convert('RGBA'), np.float32) / 255)) for f_ in fl6]
+      top = sorted(np.argsort(en)[-6:]); pick = [clip_fr[int(i)] for i in top]
+    else: pick = [clip_fr[int(i)] for i in np.linspace(0, len(clip_fr) - 1, 6)]
     oe = PR.emb([Image.open(p).convert('RGB') for p in pick]); om = oe.mean(0); om /= np.linalg.norm(om)
     sim = float(om @ ref['cn']); rank = float((ref['loo'] < sim).mean())
     T = PR.temb(['a photograph of %s' % subj, 'a 3D render of %s' % subj, 'a CGI visual effect of %s' % subj, 'a video game effect of %s' % subj, 'a digital painting of %s' % subj])

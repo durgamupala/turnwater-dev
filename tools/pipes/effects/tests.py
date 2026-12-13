@@ -1124,7 +1124,7 @@ def _():
     K = keys_read(*src); KR = K | (keys_read('vrender.py') if mk == 'gas' else set())
     sec = [('sim', e.get('sim'), K), ('quick', e.get('quick'), K), ('emit', (e.get('sim') or {}).get('emit'), K), ('plume', (e.get('sim') or {}).get('plume'), K),
            ('render', e.get('render'), KR), ('quick_render', e.get('quick_render'), KR), ('real', e.get('real'), keys_read('ref_footage.py')),
-           ('judge', e.get('judge'), keys_read('judge.py')), ('judge.context', (e.get('judge') or {}).get('context'), keys_read('backplate.py', 'fire_bed.py')),
+           ('judge', e.get('judge'), keys_read('judge.py')), ('judge.context', (e.get('judge') or {}).get('context'), keys_read('backplate.py', 'fire_bed.py', 'judge.py')),
            ('judge.context.bed', ((e.get('judge') or {}).get('context') or {}).get('bed'), keys_read('fire_bed.py')),
            ('atlas', e.get('atlas'), keys_read('bake_gas.py'))]
     for em in (e.get('sim') or {}).get('more_emits', []): sec.append(('more_emits', em, K))

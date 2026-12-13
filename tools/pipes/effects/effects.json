@@ -534,12 +534,13 @@
     "realz_min": -2.5,
     "context": {
      "hdri": "dikhololo_night",
-     "pitch": -4,
+     "pitch": -6,
      "fov": 70,
-     "height": 0.75,
+     "height": 0.9,
      "bottom": 0.9,
      "ev": -3,
-     "cast_light": 1.0
+     "cast_light": 0,
+     "base_effect": "campfire"
     },
     "photo_query": "oil:Campfire | oil:Bonfire",
     "photo_not": [
@@ -562,7 +563,7 @@
     "eta": 6,
     "field": 0.12,
     "height_m": 900,
-    "branch_gain": 0.5,
+    "branch_gain": 0.8,
     "branch_pow": 0.8,
     "visible": 0.08
    },
@@ -613,11 +614,11 @@
      "hdri": "kloppenheim_07",
      "pitch": 8,
      "fov": 80,
-     "height": 0.95,
-     "bottom": 0.97,
+     "height": 0.56,
+     "bottom": 0.58,
      "ev": -5,
-     "cast_light": 8,
-     "sky_flash": 90
+     "cast_light": 0.0,
+     "sky_flash": 60
     },
     "photo_query": "oil:Lightning | oil:Thunderstorm",
     "photo_subject": "a lightning bolt in a stormy night sky over a landscape",
