@@ -23,20 +23,34 @@ MOTION=${MOTION:-$P/bodies/game_motion_fit.glb}
 case "$BL" in *bpy_run*) export BLENDER_CMD=${BLENDER_CMD:-$P/bpy_blender.sh};; *) export BLENDER_CMD=${BLENDER_CMD:-${BL%% *}};; esac
 [ -n "$VERDICT_ONLY" ] && IDS=""   # VERDICT_ONLY=1: recompute verdicts from the files already in RESULTS_DIR
 for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
-  mkdir -p $R/$bn; [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $MOTION > $R/$bn/_body_world.log 2>&1 || true
+  # a body type with its own repaired clip set (people thread: bodies/types/<name>_motion_fit.glb) uses it; its
+  # pelvis_scale is baked into a copy once so every gate plays the clips at that body's hip height
+  BM=$MOTION; [ -f "$(dirname $bg)/${bn}_motion_fit.glb" ] && BM="$(dirname $bg)/${bn}_motion_fit.glb"
+  mkdir -p $R/$bn; if [ ! -f $R/$bn/_motion.glb ] && [ ! -f $R/$bn/_motion.unscaled ]; then
+    $BL $P/scale_motion.py -- $bg $BM $R/$bn/_motion.glb > $R/$bn/_motion.log 2>&1 || true
+    [ -f $R/$bn/_motion.glb ] || touch $R/$bn/_motion.unscaled
+  fi
+  [ -f $R/$bn/_motion.glb ] && BM=$R/$bn/_motion.glb && export PELVIS_PRESCALED=1 || export PELVIS_PRESCALED=0
+  mkdir -p $R/$bn; [ -n "$PHOTO_FAST" ] || [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $BM > $R/$bn/_body_world.log 2>&1 || true
   # the same with NO share floor: every frame/region pair where any bare-body sample is deep, with its depth. A garment
   # adds samples to the region it covers, so a bare-body contact just under the 0.3% share floor crossed it once
   # socks were on (a dying body's heel 3 cm in the ground 'added' by socks): compare depths, not hit lists
-  [ -f $R/$bn/_body_world0.json ] || PEN_SHARE=0 $BL $Q/world_rules.py -- $R/$bn/_body_world0.json $bg figure --motion $MOTION > $R/$bn/_body_world0.log 2>&1 || true
+  # PHOTO_FAST=1 (pod photo jobs, 12 Dec: wearshoes3 hit the pod's 1 h JOB_TIMEOUT before any photo verdict): one
+  # clip, no cloth-over-all-clips, no world/sleeve gates; fit gates come from the CPU runs. Only the photo bar counts.
+  [ -n "$PHOTO_FAST" ] && export CLIPS=Idle_Loop,Walk_Loop CLIP_FPS=0
+  [ -n "$PHOTO_FAST" ] || [ -f $R/$bn/_body_world0.json ] || PEN_SHARE=0 $BL $Q/world_rules.py -- $R/$bn/_body_world0.json $bg figure --motion $BM > $R/$bn/_body_world0.log 2>&1 || true
   for id in $IDS; do o=$R/$bn/$id; mkdir -p $o
     CA=0; python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('kind')=='cape'] else 1)" && CA=1
-    CLOTH_ALL_CLIPS=$CA $BL $P/make.py -- $bg $P/wear.json $id $o $MOTION > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
+    CLOTH_ALL_CLIPS=$([ -n "$PHOTO_FAST" ] && echo 0 || echo $CA) $BL $P/make.py -- $bg $P/wear.json $id $o $BM > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
     grep -q '^WEAR_DONE' $o/make.log || echo "MAKE FAIL $bn $id"
     grep -E '^WEAR ' $o/make.log | cut -c1-240 || true
     [ -f $o/${id}_bl.glb ] || continue
     python3 $Q/low_spec.py $o/${id}_bl.glb $o/${id}_worn_bl.glb $o/${id}_idle_posed.glb > /dev/null 2>&1 || true   # the worn + idle-posed copies feed world_rules and the photo shot: same low specular
     python3 $Q/glb_audit.py $o/${id}_bl.glb --json $o/audit.json | grep -v '^glb_audit:' || true   # shared material audit (qa/glb_audit.py) on the shipped garment
-    [ $CA = 1 ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $MOTION > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
+    # sleeves into the armpit (qa/sleeve_pit.py, Duet job 44): every upper garment with sleeves, over the throw, jumps and roll
+    [ -z "$PHOTO_FAST" ] && python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('type','').startswith('garment_upper') and i.get('kind')=='shell'] else 1)" && \
+      { $BL $Q/sleeve_pit.py -- $o/${id}_worn_bl.glb $BM $o/sleeve_pit.json --clips rest,Idle_Loop,OverhandThrow,Jump_Start,Jump_Loop,Jump_Land,Roll > $o/sleeve_pit.log 2>&1 || true; grep -E '^SLEEVE_PIT' $o/sleeve_pit.log || true; }
+    [ $CA = 1 ] || [ -n "$PHOTO_FAST" ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $BM > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
@@ -56,6 +70,11 @@ PY
   python3 -c "import json,sys; S=json.load(open(sys.argv[1])); [s.update(tops=s['renders'], glbs=[s['renders'][0].replace('field.png', s['id'].rsplit('_',1)[0] + '_bl.glb')], renders=[]) for s in S]; print(json.dumps(S))" $R/photo_items.json > $R/colour_items.json
   python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || true
   python3 $Q/paste_gate.py $R/*/*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1 || true
+  # visual defects (qa/defects.py, VLM on the pod GPU): each item x body pose sheet + field shot, garment checklist
+  for o in $R/*/*/; do id=$(basename $o); [ -f $o/${id}_sheet.jpg ] || continue
+    python3 $Q/defects.py $o/defects.json garment "$(python3 -c "import json; print(next(i.get('photo_query', i['name']) for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id'))")" $o/${id}_sheet.jpg $([ -f $o/field.png ] && echo $o/field.png) > $o/defects.log 2>&1 || true
+    grep -h '^DEFECTS' $o/defects.log | head -1 || true
+  done
 fi
 # verdicts + the one checklist gate
 python3 - "$P/wear.json" "$R" "$Q" <<'PY'
@@ -70,6 +89,8 @@ for it in cat['items']:
   for wj in sorted(glob.glob('%s/*/%s/%s_wear.json' % (R, it['id'], it['id']))):
     o = os.path.dirname(wj); bn = o.split('/')[-2]; w = load(wj); key = '%s_%s' % (it['id'], bn)
     v = {'use': w.get('verdict')}
+    sp_ = load(o + '/sleeve_pit.json')
+    if sp_ or (it.get('type', '').startswith('garment_upper') and it.get('kind') == 'shell'): v['sleeve_pit'] = sp_.get('verdict', 'MISSING') if sp_ else 'MISSING'   # sleeved tops: use_gate requires it (OPTIONAL_GATES)
     if key in ph: v['photo'] = ph[key].get('verdict')
     for k in ('colour', 'top', 'sheen'):
       c = col.get(key, {}); v[k] = c.get(k, {}).get('verdict') if isinstance(c.get(k), dict) else c.get(k)
@@ -111,7 +132,7 @@ for it in cat['items']:
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans
     json.dump(v, open(o + '/verdict.json', 'w'), indent=1)
     r = subprocess.run(['python3', Q + '/use_gate.py', o + '/%s_bl.glb' % it['id'], '--verdict', o + '/verdict.json', '--json', o + '/use_gate.json'], capture_output=True, text=True)
-    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict')}
+    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict'), 'defects': load(o + '/defects.json').get('verdict'), 'sleeve_pit': v.get('sleeve_pit')}
 json.dump(summary, open(R + '/summary.json', 'w'), indent=1)
 PY
 echo WEAR_RUN_DONE

@@ -12,9 +12,9 @@ for d in sorted(glob.glob(R + '/*/')):
   i = os.path.basename(d.rstrip('/')); 
   if not os.path.exists(d + 'C'): continue
   row = {}
-  for a in 'CBD':
+  for a in ('C', 'B', 'D', 'Dd'):
     f = d + 'field_%s.png' % a; r = {}
-    rg = J(d + '%s/rig/rig.json' % a); r['rig'] = rg.get('verdict')
+    rg = J(d + '%s/rig/rig.json' % a[0]); r['rig'] = rg.get('verdict')
     if rg.get('motion'): r['stretch'] = round(max(m['stretch_p995'] for m in rg['motion'].values()), 2)
     x = [y for y in (ph.get(i, {}).get('renders') or []) if os.path.basename(y['render']) == os.path.basename(f)]
     if x: r.update(photo=x[0]['verdict'], realness_z=x[0]['p_photo'], clip_sim=x[0]['clip_sim'], issues=x[0]['issues'][:3])
@@ -24,12 +24,12 @@ for d in sorted(glob.glob(R + '/*/')):
     if fj: r['fit_median_mm'] = round(fj.get('median_m', 0) * 1000, 1); r['baked_cover'] = round(fj.get('baked_cover', 0), 2)
     row[a] = r
   out[i] = row
-  ims = [(a, d + 'field_%s.png' % a) for a in 'CBD' if os.path.exists(d + 'field_%s.png' % a)]
+  ims = [(a, d + 'field_%s.png' % a) for a in ('C', 'B', 'D', 'Dd') if os.path.exists(d + 'field_%s.png' % a)]
   if ims:
     ii = [Image.open(f).convert('RGB') for _, f in ims]; w, h = ii[0].size; s = Image.new('RGB', (w * len(ii), h + 28), (20, 20, 20))
     dr = ImageDraw.Draw(s)
     for k, ((a, _), im) in enumerate(zip(ims, ii)):
-      s.paste(im, (k * w, 28)); lab = {'C': 'real scan (control)', 'B': 'parametric', 'D': 'hybrid'}[a]
+      s.paste(im, (k * w, 28)); lab = {'C': 'real scan (control)', 'B': 'parametric', 'D': 'hybrid', 'Dd': 'hybrid dressed'}[a]
       r = row.get(a, {}); dr.text((k * w + 6, 6), '%s %s  photo %s  realness %s' % (a, lab, r.get('photo', '-'), r.get('realness_z', '-')), fill=(255, 255, 255))
     s.save(R + '/compare_%s.jpg' % i, quality=88)
 json.dump(out, open(R + '/compare.json', 'w'), indent=1)

@@ -118,6 +118,13 @@ for c in C:
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
+# dressed D (clothing pipeline, wear/dress_shot.sh: tee, jeans, trainers): the base layer is underwear, the photo refs are
+# clothed people, so the bar is fair only dressed (13 Dec: bare B/D realness -9 vs scan control -3)
+for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not '$ONLY' or c['id'] in '$ONLY'.split(',')))"); do d=$R/$id
+  [ -f $d/D/${id}_base_bl.glb ] || continue
+  BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $d/D/${id}_base_bl.glb $id $d/dress 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
+  [ -f $d/dress/$id/dressed_field.png ] && cp $d/dress/$id/dressed_field.png $d/field_Dd.png
+done
 # visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
 while read id scan g age h af as ca mu we ur; do d=$R/$id
   fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null || true)
@@ -128,7 +135,7 @@ import json, sys, os
 J = json.load(open(sys.argv[1])); C = J['cast']; NOT = {k: v for k, v in J.get('photo_not', {}).items() if not k.startswith('_')}; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
 for c in C:
   if only and c['id'] not in only: continue
-  fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in 'CBD']; fs = [f for f in fs if os.path.exists(f)]
+  fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in ('C', 'B', 'D', 'Dd')]; fs = [f for f in fs if os.path.exists(f)]
   if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': 'field_C.png', **NOT})   # C = real scan
 print(json.dumps(out))
 PY

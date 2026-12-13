@@ -12,8 +12,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; dg = b
 def imp(p):
   b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); return [o for o in bpy.data.objects if o not in b]
 ob = imp(BODY); arm = next(o for o in ob if o.type == 'ARMATURE'); body = max((o for o in ob if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
+extras = []   # hair, brows, eyes, top band of a textured people body (people thread humans3 D bodies, 13 Dec): kept, shot
 for o in ob:
-  if o not in (arm, body): bpy.data.objects.remove(o, do_unlink=True)
+  if o in (arm, body): continue
+  if o.type == 'MESH' and len(o.data.vertices) >= 200 and any(m.type == 'ARMATURE' for m in o.modifiers): extras.append(o); continue
+  bpy.data.objects.remove(o, do_unlink=True)
 garments = []
 furs = []
 for it in ITEMS:
@@ -77,8 +80,25 @@ for k, (v, at) in sorted(res.items(), key=lambda x: -x[1][0]): print('LAYER', k,
 bad = {k: v for k, v in res.items() if v[0] > LAYER_MAX}
 json.dump({'pairs': {k: {'share': round(v[0], 4), 'worst': v[1]} for k, v in res.items()}, 'layer_max': LAYER_MAX, 'verdict': 'FAIL' if bad else 'PASS'}, open(OUT + '_layers.json', 'w'), indent=1)
 print('OUTFIT_LAYERS', 'FAIL' if bad else 'PASS', len(bad), flush=True)
+# OUTFIT_IDLE=path.glb: static Idle-posed copy of body + extras + every garment, for qa/prop_shot.py field shots
+# (the people photo bar shoots dressed bodies; make.py's idle copy holds one garment only)
+if os.environ.get('OUTFIT_IDLE'):
+  a_ = play('Idle_Loop')
+  if a_:
+    sc.frame_set(int(sum(a_.frame_range) / 2)); dg.update(); st_ = []
+    for o in [g for g, l, i in garments] + furs + extras + [body]:
+      e = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=True, depsgraph=dg)
+      c_ = bpy.data.objects.new(o.name + '_idle', me); sc.collection.objects.link(c_); c_.matrix_world = o.matrix_world.copy(); st_.append(c_)
+    for o in bpy.data.objects: o.select_set(o in st_)
+    bpy.ops.export_scene.gltf(filepath=os.environ['OUTFIT_IDLE'], export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
+    for o in st_: bpy.data.objects.remove(o, do_unlink=True)
+    print('OUTFIT_IDLE', os.environ['OUTFIT_IDLE'], len(st_), 'meshes', flush=True)
+  if os.environ.get('OUTFIT_SHEET', '1') == '0': print('OUTFIT_DONE', OUT); sys.exit(0)
 # sheet
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SHEET_SPP', '24')); sc.cycles.use_denoising = True
+try:   # GPU for real on pods (hukg42 qa/cycles_gpu.py: logs CYCLES_DEVICE; the sheets ran on CPU before, 12 Dec)
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
+except ImportError: print('CYCLES_DEVICE CPU (qa/cycles_gpu.py missing)')
 sc.render.resolution_x, sc.render.resolution_y = 520, 760
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.3, 0.3, 0.3, 1)
 s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(s); s.data.energy = 3.5; s.rotation_euler = (math.radians(50), 0, math.radians(-30))
@@ -91,7 +111,10 @@ for nm, fr, yaw in [('Idle_Loop', 0.5, 20), ('Idle_Loop', 0.5, 160), ('Walk_Loop
   foc = Vector((0, 0, 0.52 * H)); d = 2.5 * H / 1.7; y = math.radians(yaw)
   c.location = foc + Vector((math.sin(y) * d, -math.cos(y) * d, 0.08 * H)); c.rotation_euler = (foc - c.location).to_track_quat('-Z', 'Y').to_euler()
   p = '%s_%s_%d.png' % (OUT, nm, yaw); sc.render.filepath = p; bpy.ops.render.render(write_still=True); shots.append(p)
-from PIL import Image
-ims = [Image.open(p).convert('RGB') for p in shots]; W_, H_ = ims[0].size; S = Image.new('RGB', (W_ * len(ims), H_))
-for i, im in enumerate(ims): S.paste(im, (i * W_, 0))
-S.save(OUT + '_outfit.jpg', quality=88); print('OUTFIT_DONE', OUT)
+try:
+  from PIL import Image
+  ims = [Image.open(p).convert('RGB') for p in shots]; W_, H_ = ims[0].size; S = Image.new('RGB', (W_ * len(ims), H_))
+  for i, im in enumerate(ims): S.paste(im, (i * W_, 0))
+  S.save(OUT + '_outfit.jpg', quality=88)
+except ImportError: print('OUTFIT no PIL: per-pose pngs only', flush=True)   # the pods' Blender has no PIL
+print('OUTFIT_DONE', OUT)

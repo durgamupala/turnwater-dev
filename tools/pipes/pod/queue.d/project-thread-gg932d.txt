@@ -8,3 +8,4 @@ humans3d: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2
 humans3e: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
 humans3f: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
 humans3g: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
+humans3h: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
