@@ -128,11 +128,11 @@ if PLACE == 'floor' and front: PLACE = 'wall'
 # subject (devices 11 Dec: watch/spanner x1.8-2.4, bow x4.1 on the hut floor). Small subject -> 8k scans for what it sits on.
 SMALL = max(dims.x, dims.y, dims.z) < 0.4; NEAR_RES = os.environ.get('NEAR_RES', '8k' if SMALL else '4k')
 if ROOM == 'hut':
-  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'dirt_floor'), os.environ.get('FLOOR_RES', NEAR_RES if PLACE != 'table' else '4k'), tint=(0.62, 0.58, 0.54), sat=0.55)   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
-  wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
+  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'dirt_floor'), os.environ.get('FLOOR_RES', NEAR_RES if PLACE != 'table' else '4k'), tint=(0.62, 0.58, 0.54), sat=float(os.environ.get('HUT_SAT', '0.38')))   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
+  wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=float(os.environ.get('HUT_SAT', '0.38')) * 0.75)   # 13 Dec devices thread: hut frames saturation z +2..+4.9 (orange daub + ember light), real controls failed too
   H_room = 2.2
 else:
-  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'interior_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'), sat=float(os.environ.get('FLOOR_SAT', '0.7')))   # hh6: chair/table/bowl failed only on image saturation z +1.6..+2.9 (orange floor)   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
+  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'large_grey_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'), sat=float(os.environ.get('FLOOR_SAT', '0.7')))   # hh6: chair/table/bowl failed only on image saturation z +1.6..+2.9 (orange floor)   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
   wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=tuple(float(v) for v in os.environ.get('WALL_TINT', '0.95,0.94,0.92').split(',')))   # painted_plaster_wall read pink-purple (hh1)
   # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
   # derelict room beside real home photos, which have clean bright walls)
@@ -175,6 +175,27 @@ if ROOM != 'hut':
   for (a, b) in (((left - 0.15, WX0 - 0.06, WZ0 - 0.06), (left + 0.02, WX0, WZ1 + 0.06)), ((left - 0.15, WX1, WZ0 - 0.06), (left + 0.02, WX1 + 0.06, WZ1 + 0.06)),
                  ((left - 0.15, WX0, WZ0 - 0.06), (left + 0.06, WX1, WZ0)), ((left - 0.15, WX0, WZ1), (left + 0.02, WX1, WZ1 + 0.06))):
     slab('window_frame', a, b, skirt_m)
+if ROOM == 'bath' and float(os.environ.get('BATH_TILE_H', '1.25')) > 0:   # 13 Dec CPU precheck: bare painted walls read as a render (bath tub -6.0); real bathrooms are tiled to shoulder height
+  tz = float(os.environ.get('BATH_TILE_H', '1.25')); tm_ = scan_mat('wall tiles glazed', os.environ.get('BATH_TILE', 'long_white_tiles'), '2k')
+  slab('wall_tiles', (-RW, back - 0.012, 0.09), (2.6, back, tz), tm_)
+  for (a, b) in (((left, -RW, 0.09), (left + 0.012, WX0, tz)), ((left, WX1, 0.09), (left + 0.012, back, tz)), ((left, WX0, 0.09), (left + 0.012, WX1, min(tz, WZ0)))):
+    if b[2] - a[2] > 0.01: slab('wall_tiles_l', a, b, tm_)
+if ROOM == 'hut' and os.environ.get('HUT_DRESS', '1') == '1':   # 13 Dec CPU precheck: a real scanned stump read -7.6 in the bare daub box; real hut interiors show the timber frame
+  pm_ = scan_mat('hut post bark', 'bark_brown_01', '2k', sat=0.45, tint=(0.85, 0.83, 0.82))
+  def post(name, p0, p1, r):
+    bm = bmesh.new(); d = Vector(p1) - Vector(p0); q = d.to_track_quat('Z', 'Y'); n = 24; L_ = d.length; rows = []
+    for j in range(9):
+      z = L_ * j / 8; rr = r * (1 + 0.06 * math.sin(j * 1.7 + r * 40)); rows.append([bm.verts.new(Vector(p0) + q @ Vector((math.cos(2 * math.pi * k / n) * rr, math.sin(2 * math.pi * k / n) * rr, z))) for k in range(n)])
+    uvl = bm.loops.layers.uv.new('UVMap'); tile = pm_.get('tile', 1.0)
+    for j in range(8):
+      for k in range(n):
+        f = bm.faces.new((rows[j][k], rows[j][(k + 1) % n], rows[j + 1][(k + 1) % n], rows[j + 1][k]))
+        for l, (jj, kk) in zip(f.loops, ((j, k), (j, k + 1), (j + 1, k + 1), (j + 1, k))): l[uvl].uv = (kk / n * 2 * math.pi * r / tile, L_ * jj / 8 / tile)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); me.materials.append(pm_); o['tw_aux'] = 1
+    for p_ in me.polygons: p_.use_smooth = True
+  for x_ in (-1.25, 1.35): post('hut_post', (x_, back - 0.06, 0.0), (x_ + 0.03, back - 0.06, H_room), 0.07)
+  post('hut_post_l', (left + 0.06, back - 1.9, 0.0), (left + 0.06, back - 1.92, H_room), 0.065)
+  post('hut_plate', (-RW, back - 0.08, H_room - 0.35), (2.6, back - 0.08, H_room - 0.33), 0.06)
 # behind the camera: closed (a real room); camera sits inside
 slab('front_wall', (-RW, -RW - 0.15, 0), (RW, -RW, H_room), wall_m)
 
@@ -202,7 +223,7 @@ if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the he
   # + daylight from the smoke hole / thatch gaps: a big soft overhead area light, so the door beam is not the only key
   sk = bpy.data.objects.new('smokehole', bpy.data.lights.new('smokehole', 'AREA')); sc.collection.objects.link(sk); sk.data.shape = 'DISK'; sk.data.size = 1.6
   sk.data.energy = float(os.environ.get('HUT_SKY_W', '15')); sk.data.color = (0.95, 0.97, 1.0); sk.location = (0.2, -0.6, H_room - 0.05)
-  fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '40')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
+  fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '20')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 
 # ---- camera: a person standing (modern) or crouching (hut), three-quarter from the front
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '50'))

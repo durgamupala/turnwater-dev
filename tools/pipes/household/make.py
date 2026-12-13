@@ -299,14 +299,16 @@ elif RECIPE == 'log_stool':
   # pale sapwood ring shows, a carved hand-hold on one side to lift and carry it, flat underside. Bark on, drying checks
   # in the end grain. Seat 0.42-0.45 m, 0.34-0.40 m across.
   R = rnd.uniform(0.18, 0.205); H = rnd.uniform(0.42, 0.45); seg = 128; nz = 64; CH = 0.02   # CH: chamfer height at the rim
-  bark = scan_mat('bark', os.environ.get('BARK', 'bark_brown_01'), '2k', rough_min=0.6, sat=0.55, tint=(0.94, 0.94, 0.96))   # hh1: bark centre saturation z +4.3 vs real stump seats (grey-brown)
-  eg_rgba, eg_r, eg_n = end_grain(); top = image_mat('end_grain', eg_rgba, eg_r, spec=0.25, nrm=eg_n); top['tile'] = 2 * R * 1.04
+  bark = scan_mat('bark', os.environ.get('BARK', 'jolcham_oak_bark_01')   # 13 Dec CPU precheck: -8.1 vs bark_brown_01 -8.6, pine -9.4
+                   , '2k', rough_min=0.6, sat=0.55, tint=(0.94, 0.94, 0.96))   # hh1: bark centre saturation z +4.3 vs real stump seats (grey-brown)
+  eg_rgba, eg_r, eg_n = end_grain(heart=(0.40, 0.31, 0.22), sap=(0.47, 0.41, 0.32), grey=0.65, checks=8);   # 13 Dec CPU precheck -8.6: the pale fresh-sawn top read as CG; a seat in use is grey and checked
+  top = image_mat('end_grain', eg_rgba, eg_r, spec=0.25, nrm=eg_n); top['tile'] = 2 * R * 1.04
   carve = scan_mat('carved log wood', 'rough_wood', '1k', rough_min=0.6, sat=0.7, target=(0.34, 0.25, 0.16))   # handled, darkened by hands and smoke
   ov = rnd.uniform(0.94, 1.0); ph = [rnd.uniform(0, 6.28) for _ in range(6)]; t0 = -math.pi / 2 + 0.55   # t0: hand-hold side, front right (seen in the shots)
   def dang(t): return math.atan2(math.sin(t - t0), math.cos(t - t0))
   def grip(t, z):   # carved hand-hold: a rounded pocket 0.16 m wide, 0.07 m tall, 0.035 m deep, 0.06-0.13 m below the seat
     u = dang(t) / 0.42; w = (z - (H - 0.095)) / 0.045
-    if abs(u) >= 1 or abs(w) >= 1: return 0.0
+    if os.environ.get('LOG_GRIP', '0') != '1' or abs(u) >= 1 or abs(w) >= 1: return 0.0   # 13 Dec: the carved pocket read as a pasted square hole; off by default
     lip = (1 - w * w) ** 0.7 * (1 + 0.6 * max(0, w))   # deepest just under the top lip, where fingers hook in
     return 0.04 * max(0, 1 - u * u) ** 1.2 * min(1, lip) + 0.0015 * noise.noise(Vector((t * 9, z * 60, 0)))
   def rad(t, z):   # oval, slightly lumpy trunk, nearly straight (a cut section, no root flare)
@@ -351,9 +353,9 @@ elif RECIPE == 'log_stool':
     for l in f.loops: l[uvl].uv = (0.5 + l.vert.co.x / s_, 0.5 + l.vert.co.y / s_)
   me = bpy.data.meshes.new('stool_top'); bm.to_mesh(me); bm.free(); to = bpy.data.objects.new(ID + '_top', me); sc.collection.objects.link(to); me.materials.append(top)
   for p in me.polygons: p.use_smooth = True
-  finish_static([side, to]); info['parts'] += ['bark', 'top', 'hand-hold']
+  finish_static([side, to]); info['parts'] += ['bark', 'top']
   use_point('sit', (0, 0, H - 0.004), 'sit', seat_h=round(H - 0.004, 3), facing=None, radius=0.3)
-  use_point('carry', (math.cos(t0) * (R + 0.25), math.sin(t0) * (R + 0.25), 0.0), 'carry', grip=[round(math.cos(t0) * (R - 0.02), 3), round(math.sin(t0) * (R - 0.02), 3), round(H - 0.095, 3)])
+  use_point('carry', (math.cos(t0) * (R + 0.25), math.sin(t0) * (R + 0.25), 0.0), 'carry', grip=[round(math.cos(t0) * (R - 0.01), 3), round(math.sin(t0) * (R - 0.01), 3), round(H - 0.01, 3)])
   META.update(era='I', type='stool', mass_kg=round(math.pi * R * R * H * 650, 1))
 
 elif RECIPE == 'carved_bowl':
