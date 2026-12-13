@@ -936,3 +936,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Several ways per car (owner 13 Dec 05:56)
 - invent/run.sh BLK_GLB=clay|tex: the image-to-3D concept is painted over a render of our own crafted model (invent/blk_glb.py) instead of the cylinder blockout (vehicles have no diameter_m, so blockout.py never worked for them). tex + DENOISE~0.45 = hybrid (our design, photo surface); clay = image model invents the surface. vehicles/run.sh honours IMG=1.
 - boot.sh ONLY is fixed at pod launch; new lines for an ONLY pod must reuse a matching base name with a pod tag (vehicles67@p61).
+
+## Coach paint (13 Dec)
+- Muted coach reds (R ~0.11, G/B ~0.035) read PINK in the sky-lit field shot; muted greens read MINT (vehicles82). Real coaches are black/very dark with lined beading: paint [0.025,0.026,0.03] + gold lining on the waist moulding.
+- KHR clearcoat on a low-poly crafted body mirrors the sky over every panel (black went grey-blue) and shows every crease: use spec 1.0 varnish, no clearcoat, unless the surface is smooth.
+- More body tuck (0.13 -> 0.19) made the doors strike the body mid-swing (door_frames FAIL): shape changes need the doors gate.
