@@ -9,14 +9,14 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.34,
-    0.245,
-    0.17
+    0.36,
+    0.26,
+    0.18
    ],
-   "contrast": 1.0,
+   "contrast": 0.75,
    "rough": 0.72,
    "tile_m": 0.8,
-   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma; CPU pre-check 13 Dec: heliograph/relays luma 0.16-0.24 vs >= 0.24 -> lighter again (still under the 0.3 audit cap)"
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma; CPU pre-check 13 Dec: heliograph/relays luma 0.16-0.24 vs >= 0.24 -> lighter again (still under the 0.3 audit cap); CPU pre-check 13 Dec (part-only crops): contrast z +2..+5 vs real oak photos, heliograph/wire relay luma 0.18-0.19 vs 0.24 -> contrast 0.75, a touch lighter"
   },
   "pine": {
    "scan": "rough_wood",
