@@ -324,6 +324,14 @@
    "review_image": "/mnt/project-files/turnwater/review/era4_locomotive.jpg",
    "decided": "2026-12-13T02:51Z",
    "note": "owner: OK now, redo pre-launch"
+  },
+  "chest_of_drawers": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh11b",
+   "sheet": "p56/results/hh11b/final/photo/OWNER_chest_of_drawers_chest_of_drawers_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/chest_of_drawers.jpg",
+   "decided": "2026-12-13T02:52Z"
   }
  }
 }
