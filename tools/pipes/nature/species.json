@@ -3272,7 +3272,8 @@
       55
      ],
      "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
-     "l_keep": 0.85
+     "l_keep": 0.45,
+     "head_cut": 0.45
     }
    },
    "uses": [
@@ -3351,6 +3352,18 @@
       "carry"
      ],
      "from": "hunt"
+    },
+    {
+     "id": "goat_cheese",
+     "kind": "food",
+     "name": "soft goat cheese (milk curdled and pressed)",
+     "uses": [
+      "eat",
+      "cut",
+      "salt",
+      "store"
+     ],
+     "from": "milk"
     }
    ],
    "photo": {
@@ -3797,6 +3810,18 @@
       "plaster"
      ],
      "from": "herd"
+    },
+    {
+     "id": "cow_butter_cheese",
+     "kind": "food",
+     "name": "butter and cheese churned and pressed from the milk",
+     "uses": [
+      "eat",
+      "cut",
+      "salt",
+      "store"
+     ],
+     "from": "milk"
     }
    ],
    "photo": {
@@ -4584,6 +4609,18 @@
       "carry"
      ],
      "from": "hunt"
+    },
+    {
+     "id": "sheep_cheese",
+     "kind": "food",
+     "name": "sheep cheese (milk curdled, salted, pressed)",
+     "uses": [
+      "eat",
+      "cut",
+      "salt",
+      "store"
+     ],
+     "from": "milk"
     }
    ],
    "photo": {

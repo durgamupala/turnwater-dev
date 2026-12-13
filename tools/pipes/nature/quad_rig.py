@@ -144,7 +144,7 @@ _GF = float(os.environ['GLOSS_FLOOR']) if os.environ.get('GLOSS_FLOOR') else Non
 # coat colour + hair grain (owner gap sheet 12 Dec, red deer: coat too pale and smooth): nature/coat.py
 if B.get('coat') and 'coat' not in _done and os.environ.get('QR_COAT', '1') == '1':
   try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import coat as _coat; _zw = float(at(yS)['z1']); _keep = lambda c_: ~(((c_[:, 2] > _zw) & (c_[:, 1] < yS)) | (c_[:, 2] < 0.03 * H))   # antlers/horns (above the withers, head end) and hooves keep their own colour
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import coat as _coat; _zw = float(at(yS)['z1']); _zc = _zw + float(B['coat'].get('head_cut', 0.0)) * (H - _zw); _keep = lambda c_: ~(((c_[:, 2] > _zc) & (c_[:, 1] < yS)) | (c_[:, 2] < 0.03 * H))   # coat.head_cut > 0: the face is coat too, only the top share (horns) keeps its colour (goat face stayed pink, 13 Dec)   # antlers/horns (above the withers, head end) and hooves keep their own colour
     _coat.apply_blender(body, B['coat'], notes, _keep)
     if (notes.get('coat') or {}).get('dE_after', 0) > 6: issues.append('coat colour %.1f dE from the real coat after recolour' % notes['coat']['dE_after'])
   except Exception as e: issues.append('coat recolour failed: %r' % e)
