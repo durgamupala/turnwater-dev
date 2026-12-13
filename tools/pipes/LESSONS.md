@@ -848,3 +848,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
 ## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
 - Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.
+
+## Frame-filling material crops vs whole real photos (minds, 13 Dec)
+- Problem: every minds material crop scored contrast z -3.6 to -4.3 against real photos of its stuff (Open Images labels Bone, Leather, Glass). Whole-object shots of the same build scored about 0.
+- Cause: invent/crops.py fills the frame with surface, but real photos show the thing with its edges and surroundings.
+- Measured effect of matching the framing (each ref cut to its centre 35% square): leather moves to within 2 sd, bone to -2.6, glass to -2.4.
+- What is left is the build's own flatness. Bone look contrast 0.35 -> 1.0 brought detail from -1.4 to -0.7.
+- Proposed for qa/photo_ref.py (asset thread): judge crop items against centre-cropped refs.

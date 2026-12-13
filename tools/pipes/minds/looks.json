@@ -248,9 +248,10 @@
     0.31,
     0.22
    ],
-   "contrast": 0.35,
+   "contrast": 1.0,
    "rough": 0.6,
-   "tile_m": 0.3
+   "tile_m": 0.3,
+   "why": "contrast 1.0 (was 0.35): crops of a bone tube read flat against Open Images 'Bone' photos (detail z -1.4 -> -0.7 at the same framing, 13 Dec)"
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",
