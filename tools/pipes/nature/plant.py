@@ -149,6 +149,16 @@ for i in li0:
   px = np.array(im.pixels[:], np.float32)[3::4]
   issues += pc.cutout(px, m.name)
   notes.setdefault('leaf_opaque_share', {})[m.name] = round(float((px > 0.95).mean()), 3) if len(px) else None
+# texel aspect of the foliage (unsquashed card pictures)
+_me = L0.data; _me.calc_loop_triangles(); _uv = _me.uv_layers.active
+if _uv is not None:
+  for i in li0:
+    m = _me.materials[i]; im = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.outputs['Color'].links), None) if m and m.use_nodes else None
+    if im is None: continue
+    tr = [t for t in _me.loop_triangles if t.material_index == i]
+    if not tr: continue
+    wt = [[_me.vertices[v].co[:] for v in t.vertices] for t in tr]; ut = [[_uv.data[l].uv[:] for l in t.loops] for t in tr]
+    issues += pc.texel_aspect(wt, ut, im.size, m.name)
 issues += pc.foliage(len(lf0), S.get('kind'))
 if os.path.exists(BASE + '.gate.json'):   # scatter/cards.py gates: trunk girth kept through reduction, leaf card albedo
   _cg = json.load(open(BASE + '.gate.json')); notes['cards_gate'] = _cg

@@ -244,3 +244,18 @@ def budget(tris, src_tris, lod0, lod1=None):
     if t1 is None: iss.append('no LOD1')
     elif t1 >= t0: iss.append('LOD1 not lighter than LOD0 (%d vs %d tris)' % (t1, t0))
   return iss
+def texel_aspect(world_tris, uv_tris, img_wh, name='leaf', limit=1.6):
+  """Cut-out cards must show their picture unsquashed (13 Dec: crop.py mapped square sprig cells onto cards 0.22 as wide:
+  every stalk squeezed 4.5x, fields read as smears at any camera). Per triangle: the uv->world map's singular-value
+  ratio (texel anisotropy), area-weighted median over the foliage. 1 = true aspect."""
+  import numpy as np
+  if not len(world_tris): return []
+  W = np.asarray(world_tris, np.float64); U = np.asarray(uv_tris, np.float64) * np.asarray(img_wh, np.float64)
+  e1, e2 = W[:, 1] - W[:, 0], W[:, 2] - W[:, 0]; d1, d2 = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]
+  det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; ok = np.abs(det) > 1e-9
+  if not ok.any(): return []
+  inv = np.stack([np.stack([d2[:, 1], -d2[:, 0]], 1), np.stack([-d1[:, 1], d1[:, 0]], 1)], 1) / np.where(ok, det, 1)[:, None, None]   # [[d1 d2]]^-1
+  J = np.einsum('nij,njk->nik', np.stack([e1, e2], 2), inv)   # 3x2: world per texel
+  s = np.linalg.svd(J[ok], compute_uv=False); an = s[:, 0] / np.maximum(s[:, 1], 1e-12)
+  area = np.linalg.norm(np.cross(e1, e2), axis=1)[ok]; o = np.argsort(an); c = np.cumsum(area[o]); med = float(an[o][np.searchsorted(c, c[-1] / 2)])
+  return ['%s: card pictures squashed %.1fx (texel aspect; true shape = 1.0)' % (name, med)] if med > limit else []
