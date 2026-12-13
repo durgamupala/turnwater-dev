@@ -37,7 +37,7 @@ def steady(x):
   from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
   r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
-MINLEN = {'surface': 0.28, 'knap_flint': 0.15}
+MINLEN = {'surface': 0.28, 'knap_flint': 0.15, 'thunder': 1.5, 'door_wood': 0.5}  # onsets closer than this are one event (a rumble, a creak-then-shut)
 def events(x, maxlen, minlen=0.06, impact=False):
   """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
   20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
@@ -130,7 +130,9 @@ for c in cues:
       if not any(e is ev for _, e in pick): pick.append((i, ev)); per[i] = per.get(i, 0) + 1
     if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
     for k, (i, ev) in enumerate(pick):
-      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, max(25, min(80, len(ev) / SR * 300)))
+      # fade the EVENT, then pad: fading after the 50 ms pad (rounds up to 18) faded only the silence, so every event that
+      # ends at the next onset (thunder, splash, door, horns...) stopped dead -> a click (13 Dec CPU pre-check: 179-655x)
+      y = np.pad(fade(hp(ev, 25), 1.0, max(25, min(80, len(ev) / SR * 300))), (0, int(0.05 * SR)))
       if not np.isfinite(y).all() or np.max(np.abs(y)) < 1e-4: continue
       y = normalise(y, c['lufs']); y = fade(y - np.mean(y) * np.hanning(len(y)) / np.mean(np.hanning(len(y))), 0.5, 40)
       if not np.isfinite(y).all(): continue
