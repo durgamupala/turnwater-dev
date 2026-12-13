@@ -15,7 +15,7 @@ def _k1_smooth(g, n, k):
   ty, tx = yy - y0, xx - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
   return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
 def _k1_srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
-def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.37, 0.30, 0.20)):
+def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.38, 0.29, 0.17)):   # dev3b4: tops sat ratio 0.19 vs real scan 0.33: a touch more amber
   """dried rawhide: amber-cream, cloudy where it dried thinner, faint vein network, scattered follicle pits, darker
   handled rim. paint(n) -> (mask, rgb) adds red-ochre painting (matte, worn). Returns rgba (sRGB), rough, normal."""
   g = np.random.default_rng(seed); base = np.array(base, np.float32)
@@ -39,7 +39,7 @@ def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.37, 0.30, 0.20)):
   return np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), rough, height_to_normal(h, 1.2).astype(np.float32)
 def _k1_rawhide():
   def mk():
-    rgba, r, nm = _k1_hide_image(SEED + 11, 1024); m = image_mat('rawhide', rgba, r, spec=0.2, nrm=nm); m['tile'] = 0.35; return m
+    rgba, r, nm = _k1_hide_image(SEED + 11, 1024); m = image_mat('rawhide', rgba, r, spec=0.12, nrm=nm); m['tile'] = 0.35; return m
   return mat_once('rawhide', mk)
 def _k1_bone_aged():
   """old bird bone: warm ivory, fibre streaks along the shaft (texture V), brown staining from hands and earth"""
@@ -236,7 +236,7 @@ def frame_drum():
     return np.clip((r_ - 0.86) / 0.14, 0, 1) ** 1.5
   def headmat():
     rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim)
-    m = image_mat('rawhide drum head, red ochre paint', rgba, r_, spec=0.2, nrm=nm); m['tile'] = 1.0; return m
+    m = image_mat('rawhide drum head, red ochre paint', rgba, r_, spec=0.12, nrm=nm); m['tile'] = 1.0; return m
   uvh = hb.loops.layers.uv.verify(); S = 2 * (Rh + 0.03)   # planar from above: the painting sits true on the head
   for f in hb.faces:
     for l in f.loops: l[uvh].uv = (l.vert.co.x / S + 0.5, l.vert.co.y / S + 0.5)

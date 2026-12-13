@@ -647,13 +647,8 @@
     "a bass drum",
     "a drum kit",
     "a drummer on stage",
-    "a drummer playing",
-    "a large barrel drum",
     "a large wooden barrel drum",
-    "a marching drum",
-    "a plastic drum",
-    "a snare drum",
-    "a tambourine with metal jingles"
+    "a plastic drum"
    ],
    "not_title": [
     "logo",
@@ -675,7 +670,7 @@
     "play"
    ],
    "weather": "leather use=0.5",
-   "subject": "a round hand-held frame drum: a shallow wooden hoop with a skin head"
+   "subject": "a hand frame drum"
   },
   {
    "id": "rawhide_rattle",
