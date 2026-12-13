@@ -642,13 +642,18 @@
    "recipe": "frame_drum",
    "name": "rawhide frame drum with painted head and beater",
    "era": "I",
-   "photo_query": "rawhide frame drum | hand drum rawhide back lacing | frame drum painted hide | oi:Drum | met:frame drum",
+   "photo_query": "hand frame drum rawhide | frame drum with beater | shaman frame drum | bodhran | tar frame drum | met:frame drum",
    "not": [
-    "a snare drum",
-    "a plastic drum",
+    "a bass drum",
     "a drum kit",
+    "a drummer on stage",
+    "a drummer playing",
+    "a large barrel drum",
     "a large wooden barrel drum",
-    "a drummer playing"
+    "a marching drum",
+    "a plastic drum",
+    "a snare drum",
+    "a tambourine with metal jingles"
    ],
    "not_title": [
     "logo",
@@ -669,7 +674,8 @@
     "strike",
     "play"
    ],
-   "weather": "leather use=0.5"
+   "weather": "leather use=0.5",
+   "subject": "a round hand-held frame drum: a shallow wooden hoop with a skin head"
   },
   {
    "id": "rawhide_rattle",

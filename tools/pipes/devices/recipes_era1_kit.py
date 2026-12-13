@@ -26,8 +26,9 @@ def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.37, 0.30, 0.20)):
   col = base[None, None, :] * (1 + cloud[..., None] - 0.03 * vein[..., None] - 0.25 * pits[..., None] + 0.025 * fine[..., None])
   # dev3b (12 Dec): the head read as an even orange disc with puzzle-like vein lines, real heads are grey-cream with
   # big brown blotches where fat and blood dried in, so: paler, less saturated base, weak veins, warm blotch stains
-  blot = np.clip(_k1_smooth(g, n, 3) * 1.4 + 0.5 * _k1_smooth(g, n, 8) - 0.15, 0, 1) ** 1.3
-  col *= (1 - 0.42 * blot[..., None]) * np.array((1.0, 0.93, 0.80), np.float32)[None, None, :] ** blot[..., None]
+  # owner review 13 Dec: blotches at 3 cells read as camouflage clouds; real heads mottle at a few cm with fine fat spots
+  blot = np.clip(_k1_smooth(g, n, 7) * 1.1 + 0.6 * _k1_smooth(g, n, 19) + 0.35 * _k1_smooth(g, n, 47) - 0.25, 0, 1) ** 1.2
+  col *= (1 - 0.32 * blot[..., None]) * np.array((1.0, 0.93, 0.80), np.float32)[None, None, :] ** blot[..., None]
   col *= np.array((1.0, 1.0, 1.0 - 0.15 * 0), np.float32)
   if rim is not None: col *= (1 - 0.22 * rim(n))[..., None]
   rough = np.clip(0.62 - 0.6 * cloud + 0.12 * pits + 0.08 * blot, 0.48, 0.88).astype(np.float32)
@@ -239,7 +240,14 @@ def frame_drum():
   uvh = hb.loops.layers.uv.verify(); S = 2 * (Rh + 0.03)   # planar from above: the painting sits true on the head
   for f in hb.faces:
     for l in f.loops: l[uvh].uv = (l.vert.co.x / S + 0.5, l.vert.co.y / S + 0.5)
-  parts.append(mesh_obj(ID + '_head', hb, mat_once('drumhead', headmat), uv=False))
+  def innermat():   # flesh side of the hide: never painted, rougher, a little greyer and darker (owner review 13 Dec:
+    # the painting showed through on the inside of the hoop because one planar map served both faces)
+    rgba, r_, nm = _k1_hide_image(SEED + 37, 1024, rim=rim, base=(0.31, 0.26, 0.19))
+    m = image_mat('rawhide drum head flesh side', rgba, np.clip(r_ + 0.12, 0, 0.92), spec=0.2, nrm=nm); m['tile'] = 1.0; return m
+  for f in hb.faces:
+    f.normal_update(); c_ = f.calc_center_median()
+    f.material_index = 1 if (f.normal.z < -0.3 and math.hypot(c_.x, c_.y) < Rh - 0.001) else 0
+  parts.append(mesh_obj(ID + '_head', hb, mat_once('drumhead', headmat), uv=False, mats=[mat_once('drumhead', headmat), mat_once('drumhead_in', innermat)]))
   # back lacing: 16 thongs through holes in the head's edge, down the bare hoop, under the back rim (the drum rests on
   # them there) and in to the cross grip at the centre
   gz = z0 + 0.022; nl = 16; th_r = 0.0016; Ro = Rh + g + tk + th_r; Rw = Rh + th_r + 0.0003
@@ -283,7 +291,7 @@ def frame_drum():
   mesh_obj(n.name + '_stick', bm_tube([Vector((x, 0, 0.018)) for x in np.linspace(0, lb, 12)], rr, 12), _e1_wood(), parent=n, grain=0)
   kn = bmesh.new(); bmesh.ops.create_uvsphere(kn, u_segments=24, v_segments=14, radius=1.0)
   for v in kn.verts: v.co = Vector((lb + 0.012 + v.co.x * 0.026, v.co.y * 0.018, 0.018 + v.co.z * 0.018))
-  mesh_obj(n.name + '_knob', kn, _k1_rawhide(), parent=n)
+  mesh_obj(n.name + '_knob', kn, _k1_buckskin(), parent=n)   # smoked hide cover over the pad (pale rawhide read as a white ball)
   mesh_obj(n.name + '_tie', bm_tube([Vector((lb - 0.012, math.cos(i * 0.9) * 0.0086, 0.018 + math.sin(i * 0.9) * 0.0086)) + Vector((i * 0.0011, 0, 0)) for i in range(28)], 0.0008, 5), _e1_sinew(), parent=n)
   c_use(n, 'hold', (0.07, 0, 0.018), grip_axis=[1, 0, 0]); c_use(n, 'strike', (lb + 0.038, 0, 0.018), normal=[1, 0, 0])
   KIND = 'tool'; era_meta(era='I', type='drum', stable_margin_m=0.02, mass_kg=0.75, front=[0, -1], rest='ground', f01_hz=round(f01, 1), painting='red ochre: a river that turns back on itself (our own sign)')

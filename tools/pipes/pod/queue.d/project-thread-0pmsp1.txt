@@ -18,3 +18,4 @@ dev3d2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d2 iron_hatc
 dev3b3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b3 sewing_kit,rawhide_rattle,flint_sickle,antler_hoe,ard_plough
 devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
 dev3d3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d3 tape_measure,first_aid_kit,game_console,pocket_watch,pinwheel_reckoner
+dev3b4: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b4 frame_drum

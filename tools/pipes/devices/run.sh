@@ -83,7 +83,7 @@ cfg = json.load(open(sys.argv[1])); R = sys.argv[2]; out = []
 for p in cfg['items']:
   if not os.path.exists('%s/final/%s_bl.glb' % (R, p['id'])): continue
   rs = [f for f in ('%s/final/shots/%s_%s.png' % (R, p['id'], k) for k in ('studio', 'field', 'room')) if os.path.exists(f)]
-  it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs, 'not': p.get('not', []), 'not_title': p.get('not_title', [])}
+  it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs, 'not': p.get('not', []), 'not_title': p.get('not_title', []), 'subject': p.get('subject') or p['name']}
   # photo_ref takes one control: the room shot (real home photos are in situ; hh1 studio controls failed image stats
   # against them: 'fix the renderer first'), studio if no room shot
   ctl = '%s/final/shots/control_%s_room.png' % (R, p.get('control', '-'))
