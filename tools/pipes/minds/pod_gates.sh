@@ -52,7 +52,8 @@ for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basena
   if crops: out.append(dict({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops + ctl, 'stuff': m}, **({'control': ctl[0]} if ctl else {}), **({'not': NOT[m]} if m in NOT else {}), **({'subject': SUBJ[m]} if m in SUBJ else {})))
 print(json.dumps(out))
 PY
-for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; sleep $((t * 120)); done
+if [ -n "${PRECHECK:-}" ]; then bash $Q/precheck.sh $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1   # CPU pre-check (cpu_precheck.sh): cached pod refs, no rate limits
+else for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; sleep $((t * 120)); done; fi
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 python3 -c "
 import json,sys,glob,os; R=sys.argv[1]; sys.path.insert(0, sys.argv[2]); import top_mask as tm; it=json.load(open(R+'/photo_items.json'))
