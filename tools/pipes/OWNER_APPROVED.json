@@ -241,6 +241,14 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_plank_chest_plank_chest_room.jpg",
    "review_image": "/mnt/project-files/turnwater/review/plank_chest.jpg",
    "decided": "2026-12-13T02:48Z"
+  },
+  "stove": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_stove_stove_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/stove.jpg",
+   "decided": "2026-12-13T02:48Z"
   }
  }
 }
