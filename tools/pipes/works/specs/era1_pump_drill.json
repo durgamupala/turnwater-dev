@@ -30,7 +30,7 @@
    0.2,
    0.51
   ],
-  "spindle_r": 0.0095,
+  "spindle_r": 0.0075,
   "cord_r": 0.0015,
   "bar_half": 0.18,
   "bar_z": 0.39,
@@ -44,8 +44,8 @@
   "bead_t": 0.005,
   "bored_m": 0.002,
   "fly_z": 0.2,
-  "fly_r": 0.072,
-  "fly_t": 0.026,
+  "fly_r": 0.085,
+  "fly_t": 0.014,
   "shaft_foot_z": 0.128,
   "coast_drag_nm": 0.03,
   "press_n": 40.0,
@@ -98,7 +98,10 @@
   "weather": [
    "wood",
    "grey=0"
-  ]
+  ],
+  "fly_mat": "slate",
+  "bar_w": 0.024,
+  "bar_t": 0.016
  },
  "engine": {
   "need": "making",

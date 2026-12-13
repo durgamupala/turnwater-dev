@@ -3390,12 +3390,12 @@ def pump_drill():
   tube([V3((0, 0, zt0 + 0.0015)), V3((0, 0, zt0 + 0.012)), V3((0, 0, zb0 + 0.008))], 0.0045, 'flint', taper=0.0, seg=8, wide=0.75, tall=1.0)   # the point, knapped flat
   tube([V3((0, 0, zb0 + k * (ztop - zb0) / 15)) for k in range(16)], rs, oak, taper=0.0, seg=12, wide=1.0, tall=1.0)
   lash(V3((0, 0, zb0 + 0.012)), V3((0, 0, 1)), rs * 1.05)
-  fly = disc(V3((0, 0, zf)), F['fly_r'], F['fly_t'], 'granite_b', seg=48); bore(fly, (0, 0, zf - 0.03), (0, 0, zf + 0.03), rs + 0.0004)
+  fly = disc(V3((0, 0, zf)), F['fly_r'], F['fly_t'], F.get('fly_mat', 'granite_b'), seg=48); bore(fly, (0, 0, zf - 0.03), (0, 0, zf + 0.03), rs + 0.0004)
   lash(V3((0, 0, zf + F['fly_t'] / 2 + 0.006)), V3((0, 0, 1)), rs * 1.05)   # a wrap of sinew holding the stone up
   lash(V3((0, 0, zh + 0.013)), V3((0, 0, 1)), rs * 1.05)   # the cords' tie at the head (clear of the wound turns' region)
   # crossbar: oak, thicker at the middle where it is bored for the spindle, ends drilled for the cords
-  zb = F['bar_z']; bar_ = panel(V3((0, 0, zb)), (2 * F['bar_half'], 0.03, 0.022), oak, bevel=0.2)
-  boss = panel(V3((0, 0, zb)), (0.055, 0.042, 0.03), oak, bevel=0.25)
+  zb = F['bar_z']; bar_ = panel(V3((0, 0, zb)), (2 * F['bar_half'], F.get('bar_w', 0.03), F.get('bar_t', 0.022)), oak, bevel=0.2)
+  boss = panel(V3((0, 0, zb)), (0.055, F.get('bar_w', 0.03) + 0.012, F.get('bar_t', 0.022) + 0.008), oak, bevel=0.25)
   for o_ in (bar_, boss): bore(o_, (0, 0, zb - 0.03), (0, 0, zb + 0.03), rs + 0.0035)
   for sx in (-1, 1): bore(bar_, (sx * a_, 0, zb - 0.03), (sx * a_, 0, zb + 0.03), cr + 0.0008)
   # cords: wound F['wound_turns'] round the head (two interleaved helices, opposite sides), leaving at zl on +x and -x
