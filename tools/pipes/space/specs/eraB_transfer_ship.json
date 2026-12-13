@@ -103,7 +103,7 @@
    19.21
   ],
   "density": 600,
-  "mass_kg": 52531.0,
+  "mass_kg": 71009.1,
   "payload_kg": 400,
   "tol": {
    "size": 0.2,
@@ -161,6 +161,17 @@
   ],
   "assembly": {
    "materials": {
+    "stand": [
+     "metal_plate",
+     [
+      0.3,
+      0.31,
+      0.32
+     ],
+     0.5,
+     1.0,
+     400
+    ],
     "hull_white": [
      "metal_plate",
      [
@@ -1564,6 +1575,40 @@
       0.04,
       9.154512645704948
      ]
+    },
+    {
+     "id": "stand1",
+     "name": "handling stand 1",
+     "shape": "block",
+     "material": "stand",
+     "c": [
+      9.549296585513721,
+      0,
+      4.01
+     ],
+     "size": [
+      0.8,
+      3.6,
+      8.02
+     ],
+     "ground": true
+    },
+    {
+     "id": "stand2",
+     "name": "handling stand 2",
+     "shape": "block",
+     "material": "stand",
+     "c": [
+      37.06805169336032,
+      0,
+      4.01
+     ],
+     "size": [
+      0.8,
+      3.6,
+      8.02
+     ],
+     "ground": true
     }
    ],
    "joints": [
@@ -2461,6 +2506,40 @@
      ],
      "d": 0.05,
      "material": "steel"
+    },
+    {
+     "id": "stand1_bolt",
+     "a": "stand1",
+     "b": "hab",
+     "kind": "bolt",
+     "at": [
+      9.549296585513721,
+      0,
+      8.01
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "stand2_bolt",
+     "a": "stand2",
+     "b": "fuel_tank",
+     "kind": "bolt",
+     "at": [
+      37.06805169336032,
+      0,
+      8.01
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03
     }
    ],
    "touch_mm": 15.0,
@@ -2499,7 +2578,8 @@
     "does": "Leaves orbit round Veyra with one long burn, coasts round the sun for most of a year, and burns again to be caught by the sister world, with a water-walled shelter for solar storms."
    }
   },
-  "mass_craft_kg": 52531
+  "mass_craft_kg": 52531,
+  "mass_ground_kg": 18478.1
  },
  "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }

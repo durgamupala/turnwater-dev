@@ -161,7 +161,16 @@ def spec(D):
   for k, side in enumerate((1, -1)):
     Pt(id='radiator%d' % (k + 1), name='radiator %d' % (k + 1), shape='plate', material='radiator_white', c=[Lh + 0.6 + rw / 2, 0, Z0 + side * (0.7 + rl / 2)], size=[rw, 0.04, rl])
     J(id='radiator%d_mount' % (k + 1), a='radiator%d' % (k + 1), b='spine1', kind='weld', at=[Lh + 0.6 + rw / 2, 0, Z0 + side * 0.7], axis=[0, 0, side], d=0.05, material='steel')
-  mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+  # ground: the ship is shown (and placed) on a pair of steel handling stands under the hab and the fuel tank, the cradles
+  # its parts ride in before launch; without them it stood on its lower radiator's edge and fell 103 deg in the rest
+  # settle. ground=True: finish_specs adds them to the fit mass, the ship's own numbers leave them out
+  xf = [p for p in parts if p['id'] == 'fuel_tank'][0]['p0'][0] + Lf / 2
+  for k, (xs, R_) in enumerate(((Lh / 2, Rh), (xf, Rt))):
+    hz = Z0 - R_ + 0.02
+    Pt(id='stand%d' % (k + 1), name='handling stand %d' % (k + 1), shape='block', material='stand', c=[xs, 0, hz / 2], size=[0.8, 1.8 * R_, hz], ground=True)
+    J(id='stand%d_bolt' % (k + 1), a='stand%d' % (k + 1), b='hab' if k == 0 else 'fuel_tank', kind='bolt', at=[xs, 0, Z0 - R_ + 0.01], axis=[0, 0, 1], d=0.03)
+  mats = {'stand': ['metal_plate', [0.30, 0.31, 0.32], 0.5, 1.0, 400],   # welded steel lattice: mean density
+          'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
           'tank_foil': ['metal_plate', [0.62, 0.48, 0.2], 0.25, 1.0, 2700], 'nozzle_alloy': ['metal_plate', [0.22, 0.21, 0.2], 0.45, 1.0, 8500],
           'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500], 'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300],
           'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000], 'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 2700],
