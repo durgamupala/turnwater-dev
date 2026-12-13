@@ -1,0 +1,6 @@
+{
+ "_note": "13 Dec (owner: 'lot to improve on people'): motion-capture clips (CMU, see cmu_motion.json) beat the stock game walk on naturalness (turnwater/people/walk_stock_vs_mocap.mp4). These five pass qa/self_hit.py at 60 fps (STEP=1 SUBF=2) on ama, walker and elder: Walk_Loop_cmu07_01 has a constant upperarm z offset (+6 l / -6 r, forearm off the hip); Jog and Sprint repaired with SWIVEL + LIMBS + floor lift, chained ama -> walker -> elder, then re-verified on all three. Use these first, stock clips (game_motion_fit.glb) as fallback.",
+ "game_name": {"Walk_Loop": "Walk_Loop_cmu07_01", "Walk_Loop_b": "Walk_Loop_cmu02_01", "Jog_Fwd_Loop": "Jog_Loop_cmu02_03", "Sprint_Loop": "Sprint_Loop_cmu09_01", "Idle_Talking_Loop": "Idle_Talk_Loop_cmu18_08"},
+ "self_hit_60fps": {"ama": "5/5", "walker": "5/5", "elder": "5/5"},
+ "licence": "CMU Graphics Lab Motion Capture Database: free to use, including in commercial products; raw data not to be resold"
+}

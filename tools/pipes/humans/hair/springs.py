@@ -4,7 +4,7 @@
 # + wind), bone length kept, capsule colliders on head/neck/chest/upper arms; loops are simulated twice and the second
 # pass kept, so a looping clip's hair loops too.
 #   blender -b -P springs.py -- BODY_bl.glb HAIR_bl.glb MOTION.glb OUT_DIR [--clips A,B] [--wind M_S] [--fps 60]
-#           [--render CLIP[,CLIP2]] [--res 480x600] [--samples 24] [--view back|side|front]
+#           [--render CLIP[,CLIP2]] [--res 480x600] [--samples 24] [--view back|side|front] [--frame head|body] [--lens MM]
 # Out: OUT/<hair id>_hair_motion.glb (hair armature + one action per clip: body tracks + baked hair tracks),
 #      OUT/springs.json (per clip: tip swing p95, max speed, collider hits, stretch), OUT/frames_<CLIP>/####.png (render)
 # Gates (springs.json): tips move (swing p95 >= 10 mm walking, 15 mm jog/sprint: hair that doesn't move reads as a helmet), no
@@ -149,6 +149,6 @@ if RENDER:
     fd = os.path.join(OUT, 'frames_' + clip); os.makedirs(fd, exist_ok=True)
     for i in range(len(rec)):
       sc.frame_set(f0 + i); pel = Matrix(posed('pelvis').tolist()).translation; hd = Matrix(posed('Head').tolist()).translation
-      tgt = Vector((pel.x, pel.y, hd.z - 0.06)); cam.location = tgt + OFF; cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+      body_ = opt('--frame', 'head') == 'body'; tgt = Vector((pel.x, pel.y, (pel.z + 0.05) if body_ else hd.z - 0.06)); cam.location = tgt + OFF * (2.6 if body_ else 1.0); cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
       sc.render.filepath = os.path.join(fd, '%04d.png' % i); bpy.ops.render.render(write_still=True)
     print('SPRINGS_RENDER', clip, len(rec), fd)
