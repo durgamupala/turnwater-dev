@@ -54,8 +54,9 @@
     "hair_query": "woman with braided hair portrait outdoors | woman braid hairstyle portrait | oi:Human face | oi:Human hair"
    },
    "hair_D": {
-    "style": "curls",
+    "style": "scan",
     "rgb": "0.13,0.09,0.062",
+    "_alt": "style curls = groomed cards (hair/groom.py), kept as fallback",
     "grey": 0,
     "_note": "13 Dec owner: the scan woman's own look (shoulder-length curls + printed headband) with hair that moves (hair/springs.py)"
    },

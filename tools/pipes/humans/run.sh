@@ -90,7 +90,9 @@ while read id scan g age h af as ca mu we ur; do
   [ -f $d/D/${id}_base_bl.glb ] && { python3 $H/qa/rig_check.py $d/D/${id}_base_bl.glb --json $d/D/rig_check.json --quiet || echo "RIG CHECK FIX D $id (see $d/D/rig_check.json)"; }
   hargsD=$(python3 -c "import json;x=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0];c=x.get('hair_D',x['hair']);print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []),*(['--beard',str(c['beard'])] if 'beard' in c else []))")
   HSD=cards.py; case "$hargsD" in *"--style braid"*|*"--style loose"*|*"--style curls"*) HSD=groom.py;; esac   # D wears the scan person's own hair (cast hair_D)
-  [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hair/$HSD -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargsD 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true
+  case "$hargsD" in *"--style scan"*) HSD=scan_hair.py; hargsD="";; esac   # the scan person's own hair + headband (13 Dec), on spring chains
+  [ -f $d/D/${id}_base_bl.glb ] && { if [ "$HSD" = scan_hair.py ]; then $BL -b -P $H/hair/scan_hair.py -- $d/D/${id}_base_bl.glb $d/C/scan.glb $d/hair_D $id 2>&1 | grep -E '^SCAN_HAIR|Error' | cut -c1-250 || true
+    else $BL -b -P $H/hair/$HSD -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargsD 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true; fi
     $BL -b -P $H/hair/solids.py -- $d/D/${id}_base_bl.glb $d/hair_D/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_D/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true
     # spring hair (owner 13 Dec: hair must move in the air): bake the chains through the main clips + gates (hair/springs.py)
     grep -q tw_springs $d/hair_D/${id}_hair_bl.glb && { $BL -b -P $H/hair/springs.py -- $d/D/${id}_base_bl.glb $d/hair_D/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_D/springs 2>&1 | grep -E '^SPRINGS|Error' | cut -c1-300 || true; }; }   # D scalp differs (scan shape)

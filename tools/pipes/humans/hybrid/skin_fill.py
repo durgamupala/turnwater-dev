@@ -138,7 +138,12 @@ if a.mesh:   # scan hair baked on the scalp: one even dark hair tone (12 Dec: th
   hdm = (P == GN.index('head')) & ~np.isnan(X3[..., 0]); ytop = np.nanmax(X3[hdm][:, 1]) if hdm.any() else 9
   scalp = hdm & (yy > ytop - 0.09 * H / 1.75) & ~skin & baked
   if scalp.sum() > 500:
-    hc = np.percentile(out[scalp], 30, axis=0); out[scalp] = (hc[None] * (1 + 0.8 * n[scalp][:, None])).clip(0, 1); rep['scalp_hair_px'] = int(scalp.sum())
+    hc = np.percentile(out[scalp], 30, axis=0)
+    # 13 Dec: a per-texel ~skin test left a toothed hairline (triangle teeth read as a jagged fringe on the forehead):
+    # close + open the mask, then blend the hair tone in over a soft ~3 texel edge
+    m8 = Image.fromarray((scalp * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    al = np.asarray(m8.filter(ImageFilter.GaussianBlur(2.0))).astype(np.float32)[..., None] / 255 * (hdm & baked)[..., None]
+    out = out * (1 - al) + (hc[None, None] * (1 + 0.8 * n[..., None])).clip(0, 1) * al; rep['scalp_hair_px'] = int(scalp.sum())
 rep['hips_share'] = float(hips.sum() / max(1, covered.sum()))
 Image.fromarray((hips * 255).astype(np.uint8)).save(a.out.replace('.png', '_under.png'))   # cloth mask for skin_detail.py (no pores on cloth)
 # bleed the body colours past the UV island edges (the bake margin kept old clothing colours there; mip levels and

@@ -115,6 +115,11 @@ def ringlets(x0, x1, nr):
   # distance): each ringlet is a helix seen from the side, ~14 fibres following it with jitter, the near half of every
   # turn lit and the far half shaded, so the coil has depth; frizz hairs around; tips thin out
   RG = np.random.default_rng(41 + x0); xg = np.arange(x0, x1)[None, :]
+  # under-coat: an opaque mottled core down the card (coily hair is dense; sparse fibres read as black wire, 13 Dec)
+  w_ = x1 - x0; bell = np.clip(1.25 - np.abs(np.arange(w_) - w_ / 2) / (w_ * 0.36), 0, 1)[None, :]; tt = (yy / TX)[:, None]
+  mott = 0.5 + 0.5 * np.sin(yy[:, None] / 9.0 + np.sin(np.arange(w_)[None, :] / 6.0) * 2.5 + RG.random() * 6.3)
+  core = bell * (1 - tt ** 2.2) * np.clip(yy[:, None] / (0.06 * TX), 0, 1)
+  sl = img[:, x0:x1]; sl[..., :3] = (tone(yy / TX) * 0.75)[:, None, :] * (0.7 + 0.5 * mott[..., None]); sl[..., 3] = np.maximum(sl[..., 3], core)
   for _ in range(nr):
     xc = x0 + 18 + RG.random() * (x1 - x0 - 36); amp = 9 + 8 * RG.random(); lam = 38 + 26 * RG.random(); ph = RG.random() * 6.283
     ln = TX * (0.6 + 0.4 * RG.random()); y0 = RG.random() ** 1.5 * 0.1 * TX; on = (yy >= y0) & (yy < ln); t = np.clip((yy - y0) / max(ln - y0, 1), 0, 1)
@@ -133,7 +138,7 @@ def ringlets(x0, x1, nr):
       xi = int(round(x_))
       if x0 <= xi < x1: img[y_, xi, :3] = tone(np.array([y_ / TX]))[0] * 1.2; img[y_, xi, 3] = max(img[y_, xi, 3], 0.8)
 for col in range(4):
-  if CURLS: ringlets(col * CW, (col + 1) * CW, 7)
+  if CURLS: ringlets(col * CW, (col + 1) * CW, 11)
   else: strands(col * CW, (col + 1) * CW, 150 if STYLE == 'braid' else 170)
 BX0, BX1 = int(0.72 * TX), int(0.86 * TX); strands(BX0, BX1, 260, tip_alpha=False, tile=True, wav=1.5, conv=0.0); img[:, BX0:BX1, 3] = 1.0
 SX0, SX1 = int(0.86 * TX), int(0.93 * TX)
@@ -181,7 +186,7 @@ class Mesh:
         i0 = base + k * (sides + 1) + j; s.F.append((i0, i0 + 1, i0 + sides + 2, i0 + sides + 1))
   def tris(s): return sum(len(f) - 2 for f in s.F)
 hair, ties, beard, band = Mesh(), Mesh(), Mesh(), Mesh()
-LAYER_SHADE = (0.5, 0.72, 0.95)
+LAYER_SHADE = (0.75, 0.88, 1.0) if CURLS else (0.5, 0.72, 0.95)
 ROOT_TAPER = os.environ.get('ROOT_TAPER', '0') == '1'   # off: pod humans3f Ama loft fell to 7.9 mm (gate 8); card is 40% wide at the root, full by the 3rd ring (the root rings were full width: a straight card end at the hairline)
 # ---- scalp roots
 wt = area * keep(cen) * headtri * radial
@@ -205,12 +210,12 @@ if STYLE == 'braid':
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=1))]; g = g[s <= s[-1] - 0.012] if s[-1] > 0.03 else g   # ends under the cord
     return resample(g, 8)
 else:
-  PUFF = float(os.environ.get('PUFF', '0.026')); BAND_N = unit(np.cross([1.0, 0, 0], unit(np.array([0.0, float(os.environ.get('BAND_TILT', '-0.1')), 1.0]))))   # band plane normal (forward)
+  PUFF = float(os.environ.get('PUFF', '0.026')); BAND_N = unit(np.cross([1.0, 0, 0], unit(np.array([0.0, float(os.environ.get('BAND_TILT', '-0.28')), 1.0]))))   # band plane normal (forward)
   HF = []   # per guide: arc fraction where the hair leaves the skull and starts to hang (helix + spring chains start there)
   def guide(r, nn, layer):
     # swept back with a little lift off the forehead, over the skull to behind the ear, then hangs in clumped hanks
     cl = ((0.005, 0.015, 0.027) if CURLS else (0.003, 0.008, 0.014))[layer] + 0.003 * rng.random(); front = np.clip((C[1] - 0.02 - r[1]) / 0.06, 0, 1)
-    az = math.atan2(r[0], r[1] - C[1]); ea = math.copysign(min(abs(az) * 0.8 + math.radians(6) * rng.random(), math.radians(68 if CURLS else 82)), r[0] if abs(r[0]) > 1e-4 else rng.random() - 0.5)
+    az = math.atan2(r[0], r[1] - C[1]); ea = math.copysign(min(abs(az) * 0.8 + math.radians(6) * rng.random(), math.radians(float(os.environ.get('SIDE_DEG', '88')) if CURLS else 82)), r[0] if abs(r[0]) > 1e-4 else rng.random() - 0.5)
     ex = skull(np.array([math.sin(ea), math.cos(ea), -0.5 - 0.25 * rng.random()]), cl)
     pts = []
     for t in np.linspace(0, 1, 9):
@@ -355,7 +360,7 @@ if BEARD > 0 and EYE is not None:
 # ---- headband (curls): a printed cloth band from behind one ear over the top to the other, a little behind the front
 # hairline, hair under it pressed flat (tied look); its ends tuck into the hanging hair behind the ears
 if CURLS and os.environ.get('HEADBAND', '1') == '1':
-  HVt = np.array(hair.V); hb = BVHTree.FromPolygons([Vector(p) for p in HVt], hair.F); u_ = unit(np.array([0.0, float(os.environ.get('BAND_TILT', '-0.1')), 1.0])); xs_ = np.array([1.0, 0, 0])
+  HVt = np.array(hair.V); hb = BVHTree.FromPolygons([Vector(p) for p in HVt], hair.F); u_ = unit(np.array([0.0, float(os.environ.get('BAND_TILT', '-0.28')), 1.0])); xs_ = np.array([1.0, 0, 0])
   BW = 0.042; pts, ups = [], []
   BA = math.radians(96)
   for ph_ in np.linspace(-BA, BA, 41):
@@ -440,6 +445,11 @@ def push(M, cl):
       s, loc, nrm = sd(q)
       if s >= c_ - 1e-4: break
       q = loc + nrm * c_
+    if sd(q)[0] < c_ - 5e-4:   # still inside (ear crease, cheek fold): walk out from the head centre until clear
+      du = unit(q - C)
+      for _ in range(30):
+        q = q + du * 0.001
+        if sd(q)[0] >= c_: break
     M.V[i] = q; moved += 1
   return moved
 rep['pushed'] = push(hair, 0.002) + push(ties, 0.002) + push(beard, 0.0006) + push(band, 0.002)
