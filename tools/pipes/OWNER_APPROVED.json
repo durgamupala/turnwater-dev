@@ -249,6 +249,14 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_stove_stove_room.jpg",
    "review_image": "/mnt/project-files/turnwater/review/stove.jpg",
    "decided": "2026-12-13T02:48Z"
+  },
+  "sofa": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_sofa_sofa_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sofa.jpg",
+   "decided": "2026-12-13T02:49Z"
   }
  }
 }
