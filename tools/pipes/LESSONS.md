@@ -895,3 +895,16 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: on_topic only asked "photo of <first query alternative>" vs a few generic captions; no outlier check; drops were silent.
 - Fix: qa/photo_ref.py relevance() runs before scoring: the item's own name counts as the subject, and renders, scale models, giant monuments, and people using the thing count as off-topic. Refs far outside the rest of the set (robust z < REF_OUTLIER_Z, -2.5) are dropped. Every drop is logged as REF_DROP and saved under refs_dropped in photo_ref.json. REF_RELEVANCE=0 restores the old filter.
 - Gate: before tuning anything to a photo score, read photo_titles and refs_dropped. Add item 'not' captions for known look-alikes (e.g. 'the Andromeda galaxy' for sky_band).
+## Steam tug rebuilt against real refs (owner review, 13 Dec)
+- Owner: the era VI "steam tug" failed (realness -1.7): it was the plankboat form stretched to a 30 m cargo steamer (thin L/B 4.5+, wooden-looking houses, a funnel whose buff scan read as cloth). Rebuilt as form 'steamtug': short beamy riveted steel hull (28 x 7.6 m), strong bow sheer, rounded counter, solid bulwark with teak capping, rope fenders and bow pudding, painted steel casing with portholes, small teak wheelhouse, tall raked buff funnel with black top on smooth painted metal, cowl vents, boat on davits, towing hook (mover) and two towing arches, pole foremast.
+- Refs: spec photo 'subject' + 'not' captions (toy boat, model ship, modern diesel tug, cargo ship, sailing ship, painting...) feed photo_ref's relevance gate; read refs_dropped/photo_titles before tuning to a score.
+- Boat lofts: put the gunwale line at the section centre and drop the hull with min(0, sin a); (0.5+0.5 sin a) made a flat raised blob.
+## Coach rethink (review: toy-like box body, 13 Dec)
+- The cabin was a bevelled cube. Now a loft: sides swell to a waist rail and tuck in below it, the underside sweeps up at both ends, the roof arches across; hollowed by an inner loft (EXACT boolean), windows/doors cut with y ranges deep enough for the curved wall, glass placed at the wall's local y, door stops by ray onto the door's inner face. Waist moulding split at shut lines with 4.5 cm clear of the hinge (the door's piece swings back through the fixed piece otherwise). Front boot is a loft too.
+- Muted bright reds read PINK under sky light; a coach green (0.07,0.13,0.09) gave luma 0.105 / sat 0.30. Interiors inside a tucked body must be narrower (benches/floor cloth poked through at the floor line).
+
+## Pod fit used the wrong script for new vehicle forms (13 Dec)
+- Problem: steam tug pod run (vehicles81) got FIX "fit: no fit"; refs were right (relevance gate dropped sailing ships, diesel tugs, models).
+- Cause: invent/run.sh routes forms to fit_vehicle.py / KEEP_POSE by a hard-coded regex; 'steamtug' and 'cruiseship' were missing, so fit_body.py ran and crashed (KeyError solid_share).
+- Fix: added both; vehicles/tests/test_run_forms.py fails when any forms.py dispatch name is missing from run.sh or fit_vehicle.py.
+- Also: bpy transform_apply(scale=True) still applies LOCATION (default True): pass location=False, rotation=False or parts land rotated about the origin (cart boards).
