@@ -26,9 +26,9 @@ def targets(D, min_mid=0.08):
     ext = np.sort(hi - lo)
     if p['material'] == m and ext[1] >= min_mid:
       dz = hi[2] - lo[2]; flat = dz < 0.3 * ext[1]   # a flat board or deck: its face is up, look from above
-      boxes.append((area(p), lo, hi, [50, 85] if flat else None))
+      boxes.append((area(p), lo, hi, [50, 85] if flat else None, p['id']))
   boxes.sort(key=lambda b: -b[0])
-  return m, [dict({'lo': (lo - lo_all).round(4).tolist(), 'hi': (hi - lo_all).round(4).tolist()}, **({'el': el} if el else {})) for _, lo, hi, el in boxes[:4]]
+  return m, [dict({'lo': (lo - lo_all).round(4).tolist(), 'hi': (hi - lo_all).round(4).tolist(), 'parts': [pid]}, **({'el': el} if el else {})) for _, lo, hi, el, pid in boxes[:4]]
 
 if __name__ == '__main__':
   D = json.load(open(sys.argv[1])); m, bx = targets(D)

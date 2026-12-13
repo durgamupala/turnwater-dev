@@ -24,9 +24,10 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
 # ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
 # (seams under 0.1 mm are welded first, so a solid slab the LOD left with hairline seams still weighs as solid)
 bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.faces.ensure_lookup_table()
+roof_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and 'green_roof' in m_.name.lower()}   # 13 Dec: green roof substrate, weighed saturated
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
 env_v = []   # closed envelopes (lift hull, plaza keel): the volume actually drawn, for the lift-mineral rule
-comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0, 'roof': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'roof': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
 for f0 in bm.faces:
@@ -45,7 +46,9 @@ for f0 in bm.faces:
     vs_ = [v.co for v in f.verts]
     for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
   vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp); kg0_ = sum(kg.values())
-  if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
+  if roof_idx and sum(1 for f in comp if f.material_index in roof_idx) > len(comp) / 2:   # closed: its volume; opened by the LOD: half its area x green_t
+    kg['roof'] += (vol_ if closed else area_ / 2 * F.get('green_t', 0.08)) * F.get('roof_density', 1100.0); parts_n['roof'] += 1   # extensive green roof substrate + plants, saturated
+  elif sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
   elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
     if closed and vol_ > F.get('envelope_min_m3', 1e9): env_v.append(vol_)
