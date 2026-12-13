@@ -25,7 +25,7 @@ SHARE_W = '/workspace/results/refcache' if os.path.isdir('/workspace/results') e
 if SHARE_W: os.makedirs(SHARE_W, exist_ok=True)
 import glob as _glob, shutil as _sh, time as _time
 def _shared(name):
-  for d in [CACHE] + sorted(_glob.glob('/workspace/out/pipes/*/results/refcache')):
+  for d in [CACHE] + sorted(_glob.glob(os.environ.get('REFCACHE_GLOB', '/workspace/out/pipes/*/results/refcache'))):   # CPU pre-check: qa/precheck.sh points this at a sparse agole clone
     f = os.path.join(d, name)
     if os.path.exists(f):
       try:
