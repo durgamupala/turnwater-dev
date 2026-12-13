@@ -16,7 +16,8 @@ for d in $R/*/; do
   if [ -z "${RESHOOT:-}" ] && [ -f $d/shot.png ] && [ -f $d/field.png.up.png ] && ls $d/crop_*.png >/dev/null 2>&1; then echo "SHOTS $id kept"; continue; fi
   $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
   UPMASK=1 UPMASK_SKIP="$(python3 $H/top_mask.py skip $d/design.json)" $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
-  $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
+  rm -f $d/crop_targets.json; [ "$(python3 $H/crop_targets.py $d/design.json $d/crop_targets.json)" = "0" ] || export CROP_TARGETS=$d/crop_targets.json   # crops on the main stuff's broad parts
+  $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"; unset CROP_TARGETS
   echo "SHOTS $id $(ls $d/*.png 2>/dev/null | wc -l) images"
 done
 # real-material controls: the stuff's own photo scan, ungraded, on a 0.6 m slab, through the same crop camera. A
