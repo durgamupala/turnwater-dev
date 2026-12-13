@@ -895,6 +895,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: on_topic only asked "photo of <first query alternative>" vs a few generic captions; no outlier check; drops were silent.
 - Fix: qa/photo_ref.py relevance() runs before scoring: the item's own name counts as the subject, and renders, scale models, giant monuments, and people using the thing count as off-topic. Refs far outside the rest of the set (robust z < REF_OUTLIER_Z, -2.5) are dropped. Every drop is logged as REF_DROP and saved under refs_dropped in photo_ref.json. REF_RELEVANCE=0 restores the old filter.
 - Gate: before tuning anything to a photo score, read photo_titles and refs_dropped. Add item 'not' captions for known look-alikes (e.g. 'the Andromeda galaxy' for sky_band).
+
+## Nebulae read as red cotton wool (space, 13 Dec)
+- Problem: by eye our emission nebulae were an even field of pink clumps filling the frame, unlike any H II photo.
+- Cause: emission used the cold gas's log-normal density squared (huge clump contrast); the cloud filled the box; dust normalised by a median that included empty sky; 600-direction front gave faceted shadow cones; field stars all similar.
+- Fix (nebula.py): ionised gas pressure-smoothed (smooth3, ~1.5 vox) while dust and rims stay sharp; finite cloud (cloud_r 0.85); dust tau scaled on cloud columns only; 2400 directions + 3 deg soft front; box-edge fade; faint-heavy field star brightness.
+- Gate: nebula_gates (size, layers, dust on cloud columns) PASS both; photo bar on the pod (space13).
 ## Steam tug rebuilt against real refs (owner review, 13 Dec)
 - Owner: the era VI "steam tug" failed (realness -1.7): it was the plankboat form stretched to a 30 m cargo steamer (thin L/B 4.5+, wooden-looking houses, a funnel whose buff scan read as cloth). Rebuilt as form 'steamtug': short beamy riveted steel hull (28 x 7.6 m), strong bow sheer, rounded counter, solid bulwark with teak capping, rope fenders and bow pudding, painted steel casing with portholes, small teak wheelhouse, tall raked buff funnel with black top on smooth painted metal, cowl vents, boat on davits, towing hook (mover) and two towing arches, pole foremast.
 - Refs: spec photo 'subject' + 'not' captions (toy boat, model ship, modern diesel tug, cargo ship, sailing ship, painting...) feed photo_ref's relevance gate; read refs_dropped/photo_titles before tuning to a score.
