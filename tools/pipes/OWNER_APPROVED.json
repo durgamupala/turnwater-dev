@@ -233,6 +233,14 @@
    "review_image": "/mnt/project-files/turnwater/review/iron_hatchet.jpg",
    "decided": "2026-12-13T02:48Z",
    "note": "owner: OK now, redo pre-launch"
+  },
+  "plank_chest": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_plank_chest_plank_chest_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/plank_chest.jpg",
+   "decided": "2026-12-13T02:48Z"
   }
  }
 }
