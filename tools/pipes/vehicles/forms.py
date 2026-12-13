@@ -1050,10 +1050,13 @@ def hatchback():
   # the beltline, hollowed; glass laid on the skin (vehicles37: separate roof slab on bar pillars read as a toy)
   zr = F.get('roof_z', H_ - 0.02); xa_, xc_ = 0.75, -1.55; PY, PZ = 0.3, 0.42
   def ztop(x):
-    if x > 0.95: u = (x - 0.95) / (xn - 0.95); return 0.97 - 0.25 * u ** 1.6                       # bonnet falls to the nose
-    if x > 0.2: u = (0.95 - x) / 0.75; return 0.97 + (zr - 0.97) * (1 - (1 - u) ** 1.4)             # raked windscreen
-    if x > -1.45: return zr - 0.04 * ((0.2 - x) / 1.65) ** 2                                         # roof, slight fall aft
-    u = (-1.45 - x) / (-1.45 - xb); return (zr - 0.04) - (zr - 0.04 - 0.95) * u ** 0.8               # steep hatch
+    # 13 Dec: the photo-real repaint of this car (vehicles89 hybrid concept) read real where ours read boxy: longer, flatter
+    # windscreen (base further forward, top further back), a lower nose and a raked hatch. Spec keys keep the old car reachable.
+    s0, s1, hx = F.get('screen_base_x', 0.95), F.get('screen_top_x', 0.2), F.get('hatch_x', -1.45); nd_ = F.get('nose_drop', 0.25)
+    if x > s0: u = (x - s0) / (xn - s0); return 0.97 - nd_ * u ** 1.6                              # bonnet falls to the nose
+    if x > s1: u = (s0 - x) / (s0 - s1); return 0.97 + (zr - 0.97) * (1 - (1 - u) ** 1.4)          # raked windscreen
+    if x > hx: return zr - 0.04 * ((s1 - x) / (s1 - hx)) ** 2                                        # roof, slight fall aft
+    u = (hx - x) / (hx - xb); return (zr - 0.04) - (zr - 0.04 - 0.95) * u ** F.get('hatch_pow', 0.8)   # hatch
   def zbot(x): e = min(1.0, min(x - xb, xn - x) / 0.35); return zs + 0.14 * (1 - e) ** 1.5
   def hwid(x): e = min(1.0, min(x - xb, xn - x) / 0.4); return W2 * (0.84 + 0.16 * e ** 0.5)
   def zb_(x): return zbelt + 0.05 * max(0.0, -x) / 2.0
@@ -1182,6 +1185,8 @@ def hatchback():
   from mathutils.bvhtree import BVHTree as _HB
   housing = _mat('lamp_housing', None, 'metal_plate', 3.0, metal=1.0, target=(0.35, 0.35, 0.36), contrast=0.05, rough=0.12, smooth=True)
   lensc = clear_glass('lamp_glass', (0.92, 0.93, 0.95)); redc = clear_glass('tail_glass', (0.55, 0.03, 0.03))
+  smoke_ = _mat('lamp_smoke', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.032), contrast=0.05, rough=0.15, smooth=True)
+  led_ = _mat('led_strip', None, 'metal_plate', 3.0, target=(0.8, 0.8, 0.78), contrast=0.0, rough=0.2, smooth=True)
   _bv = _HB.FromObject(body, bpy.context.evaluated_depsgraph_get())
   def on_skin(y, z, front):
     d_ = V3((-1, 0, 0)) if front else V3((1, 0, 0)); h = _bv.ray_cast(V3(((xn + 1.0) if front else (xb - 1.0), y, z)), d_, 3.0)
@@ -1189,9 +1194,11 @@ def hatchback():
   def cols(y0, y1, n, front): return [(((xn + 1.0) if front else (xb - 1.0), y0 + (y1 - y0) * i / (n - 1)), ((-1, 0) if front else (1, 0))) for i in range(n)]
   for sgn in (-1, 1):
     y0_, y1_ = sgn * (W2 - 0.44), sgn * (W2 - 0.17)   # on the front face (a sheet wrapped round the corner crumpled)
-    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.66, 0.77, 5, 0.003, housing, 0.004, name='lamp')
-    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.655, 0.775, 5, 0.008, lensc, 0.004, name='lens')
-    hp = on_skin(sgn * (W2 - 0.22), 0.715, True)
+    # 13 Dec (hybrid repaint read real): slim smoked lamps with a white LED strip, not a tall silver slab
+    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.605, 0.655, 4, 0.003, smoke_, 0.004, name='lamp')
+    skin_sheet(body, cols(min(y0_, y1_) + 0.03 * (sgn < 0), max(y0_, y1_) - 0.03 * (sgn > 0), 9, True), 0.633, 0.643, 2, 0.006, led_, 0.003, name='led')
+    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.6, 0.66, 4, 0.01, lensc, 0.004, name='lens')
+    hp = on_skin(sgn * (W2 - 0.22), 0.63, True)
     feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.012, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=1500, source='led', tags=['light'])
     t0_, t1_ = sgn * (W2 - 0.3 + 0.022), sgn * (W2 - 0.05)
     skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.8, 0.96, 5, 0.003, housing, 0.004, name='lamp')
@@ -1202,7 +1209,8 @@ def hatchback():
   for front in (True, False):
     skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 15, front), 0.34, 0.56, 6, 0.006, paint, 0.03, name='bumper')
     skin_sheet(body, cols(-(W2 - 0.38), W2 - 0.38, 9, front), 0.37, 0.46, 3, 0.04, trim, 0.012, name='intake')
-  skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.585, 0.645, 3, 0.006, trim, 0.012, name='grille')   # slim upper grille under the bonnet's leading edge
+  skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.52, 0.585, 3, 0.006, trim, 0.012, name='grille')
+  # slim upper grille under the bonnet's leading edge
   # wheels (owner gap sheet 12 Dec: "toy wheels"): a 195/55 R16-size tyre with square shoulders and real sidewall height
   # (tyre(), forms_late), three tread grooves, a machined alloy: barrel, flange lip, ten straight dished spokes in
   # five pairs, centre cap, five wheel nuts, a brake disc behind (round torus tyres and bent hand-made bars read as toys)
