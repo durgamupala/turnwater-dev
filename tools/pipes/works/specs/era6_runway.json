@@ -19,7 +19,10 @@
   "cam_elev": 8,
   "not": [
    "a fashion show runway"
-  ]
+  ],
+  "env": {
+   "METER": 0.55
+  }
  },
  "engine": {
   "need": "travel",

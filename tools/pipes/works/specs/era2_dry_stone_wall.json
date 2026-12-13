@@ -20,7 +20,10 @@
    "a castle wall",
    "a brick wall",
    "a mortared stone house wall"
-  ]
+  ],
+  "env": {
+   "METER": 0.55
+  }
  },
  "fit": {
   "pipeline": "works",

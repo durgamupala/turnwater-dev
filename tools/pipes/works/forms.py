@@ -64,6 +64,8 @@ FIELD = [_mat('field_a', None, 'rock_boulder_dry', 0.9, target=(0.25, 0.23, 0.20
 MOSS = _mat('field_moss', None, 'mossy_rock', 1.0, target=(0.16, 0.165, 0.125), contrast=0.8)
 # hazel rods for wattle: smooth grey-brown bark (bark scan greyed to the rods' own colour, fine scale)
 _mat('hazel', None, 'bark_brown_02', 6.0, target=(0.16, 0.12, 0.085), contrast=0.8); _mat('hazel_b', None, 'bark_brown_02', 6.0, target=(0.12, 0.10, 0.075), contrast=0.8)
+_mat('wattle_stake', None, 'bark_brown_02', 4.0, target=(0.12, 0.10, 0.08), contrast=0.8); _mat('wattle_post', None, 'bark_brown_02', 3.0, target=(0.10, 0.085, 0.07), contrast=0.85)   # 13 Dec CPU pre-check: pine_log/oak_log posts read as smooth yellow poles (realness -4.7): barked, darker
+_mat('gate_oak_grey', None, 'rough_wood', 3.0, target=(0.17, 0.15, 0.12), contrast=0.8)   # a field gate's frame, weathered silver-brown, not fresh orange oak
 def stone(c, size, yaw=0.0, mat=None, round_=0.08):
   """one rough field stone (craft.block, faceted, canted) with its centre at c (x, y) sitting on z = c.z"""
   # built in bmesh with no operators: craft.block's edit-mode ops sometimes hit another active object (11 Dec: bridge
@@ -273,7 +275,7 @@ def kick_wheel():
 def wattle_fence():
   Lp = F['panel_l']; H = F['height_m']; sp = F['stake_sp']; rs_ = F['stake_r']; rw = F['withy_r']; gw = F['gate_w']; rp = F['post_r']
   xs = [k * sp for k in range(int(Lp / sp) + 1)]
-  for x in xs: tube([V3((x + rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.0)), V3((x, 0, H * 0.5)), V3((x + rnd.uniform(-0.02, 0.02), rnd.uniform(-0.015, 0.015), H + rnd.uniform(0.02, 0.08)))], rs_, 'pine_log', taper=0.2, seg=8)
+  for x in xs: tube([V3((x + rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.0)), V3((x, 0, H * 0.5)), V3((x + rnd.uniform(-0.02, 0.02), rnd.uniform(-0.015, 0.015), H + rnd.uniform(0.02, 0.08)))], rs_, 'wattle_stake', taper=0.2, seg=8)
   def weave(x0, x1, stakes, z, k, mat, r_):
     """one withy row woven in and out of the stakes (alternating side per stake and per row)"""
     pts = []
@@ -288,14 +290,14 @@ def wattle_fence():
     weave(-0.04, Lp + 0.03, xs, z, k, rnd.choice(('hazel', 'hazel', 'hazel_b')), rw); z += 1.75 * rw * rnd.uniform(0.95, 1.08); k += 1   # rods beaten down tight on each other
   # gate posts: stout, set deeper, a little taller
   xh, xl = Lp + 0.12, Lp + 0.12 + 2 * rp + gw + 0.04
-  for x in (xh, xl): tube([V3((x, 0, 0)), V3((x, 0, (H + 0.15) / 2)), V3((x, 0, H + 0.15))], rp, 'oak_log', taper=0.12, seg=10)
-  bar(V3((Lp - 0.02, 0, H * 0.35)), V3((xh, 0, H * 0.35)), 0.025, 'pine', sides=7)   # the panel tied back to the hinge post
+  for x in (xh, xl): tube([V3((x, 0, 0)), V3((x, 0, (H + 0.15) / 2)), V3((x, 0, H + 0.15))], rp, 'wattle_post', taper=0.12, seg=10)
+  bar(V3((Lp - 0.02, 0, H * 0.35)), V3((xh, 0, H * 0.35)), 0.025, 'hazel_b', sides=7)   # the panel tied back to the hinge post
   lash(V3((xh - rp * 0.6, 0, H * 0.35)), V3((1, 0, 0)), 0.03)
   # hurdle gate: two uprights, top and bottom rails, woven body, a diagonal brace (hinge side low to latch side high)
   g0, g1 = xh + rp + 0.02, xl - rp - 0.02; gz0, gz1 = 0.06, H - 0.02
-  for x in (g0 + 0.03, g1 - 0.03): tube([V3((x, 0, gz0)), V3((x, 0, (gz0 + gz1) / 2)), V3((x, 0, gz1))], 0.03, 'oak', taper=0.0, seg=8)
-  for zz in (gz0 + 0.05, gz1 - 0.04): tube([V3((g0, 0.035, zz)), V3(((g0 + g1) / 2, 0.035, zz)), V3((g1, 0.035, zz))], 0.025, 'oak', taper=0.0, seg=8)
-  tube([V3((g0 + 0.05, -0.035, gz0 + 0.08)), V3(((g0 + g1) / 2, -0.035, (gz0 + gz1) / 2)), V3((g1 - 0.05, -0.035, gz1 - 0.08))], 0.022, 'oak', taper=0.0, seg=8)
+  for x in (g0 + 0.03, g1 - 0.03): tube([V3((x, 0, gz0)), V3((x, 0, (gz0 + gz1) / 2)), V3((x, 0, gz1))], 0.03, 'gate_oak_grey', taper=0.0, seg=8)
+  for zz in (gz0 + 0.05, gz1 - 0.04): tube([V3((g0, 0.035, zz)), V3(((g0 + g1) / 2, 0.035, zz)), V3((g1, 0.035, zz))], 0.025, 'gate_oak_grey', taper=0.0, seg=8)
+  tube([V3((g0 + 0.05, -0.035, gz0 + 0.08)), V3(((g0 + g1) / 2, -0.035, (gz0 + gz1) / 2)), V3((g1 - 0.05, -0.035, gz1 - 0.08))], 0.022, 'gate_oak_grey', taper=0.0, seg=8)
   gst = [g0 + 0.03 + q * (g1 - g0 - 0.06) / 4 for q in range(5)]
   for q in gst[1:-1]: tube([V3((q, 0, gz0 + 0.05)), V3((q, 0, gz1 - 0.04))], 0.014, 'hazel', taper=0.0, seg=6)
   z = gz0 + 0.1; k = 0
@@ -3523,7 +3525,7 @@ def hand_drill():
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
-RHO = {'bearing_cobble': 2600, 'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
+RHO = {'bearing_cobble': 2600, 'wattle_stake': 650, 'wattle_post': 750, 'gate_oak_grey': 750, 'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'platform_flag': 2400, 'coping_stone': 2500, 'station_brick': 1900, 'cast_green': 7200, 'canopy_roof': 7850, 'valance_cream': 500, 'bench_wood': 650, 'tower_leg': 1270, 'tower_steel': 7850, 'tower_arm': 2400, 'insulator_glass': 2500, 'acsr': 2600, 'footing_concrete': 2400, 'danger_plate': 7850, 'fish_smoked': 900, 'ash': 600, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
