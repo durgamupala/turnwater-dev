@@ -840,3 +840,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: common/weathering.py names each copy '<material>_<part>_wx'.
 - Effect: a thread-covered wire part called 'wire_back' became 'bast_fibre_wire_back_wx', and glb_audit failed it as bare metal at metalness 0.
 - Fix: give a dielectric cover its own material name holding a NONMETAL_OK word ('<stuff>_insul').
+## Airliner: plug doors, curved stops, fan tip gap (vehicles, 12 Dec)
+- Plug doors: mover(plug=(dx,dy,dz)) pushes the door straight out for the first 25 % of the travel, then swings it (open_deg) about its hinge carried out with it; hinge line on the door's outer face, swing ~170 deg so it lies along the fuselage. motion_check, door_frames, craft movers.json and fit tw_hinge (plug_gltf) all read it.
+- Stops inside a CURVED skin: flat strips placed from the analytic circle cut through the door at top/bottom (solidify thickness is along the normal, so the y-offset grows with slope; the loft is a polygon). Place each stop by a ray from the cabin centre line onto the door's own inner face, then 12 mm in, as short straight rods that chord the curve.
+- Windows on a sloping skin must be tilted to the skin normal, or the lower half sinks in (half-moon windows).
+- Nose realism: a circular nose put the windscreen on the roof. The crown must break steeply at the windscreen (monotone-cubic crown drop), keel low, cabin floor ~1/3 up, pilot eye mid-windscreen; the tip needs a minimum section radius or the loft ends in a flat slit.
+- A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
+## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
+- Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.

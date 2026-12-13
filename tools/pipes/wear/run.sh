@@ -31,23 +31,26 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
     [ -f $R/$bn/_motion.glb ] || touch $R/$bn/_motion.unscaled
   fi
   [ -f $R/$bn/_motion.glb ] && BM=$R/$bn/_motion.glb && export PELVIS_PRESCALED=1 || export PELVIS_PRESCALED=0
-  mkdir -p $R/$bn; [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $BM > $R/$bn/_body_world.log 2>&1 || true
+  mkdir -p $R/$bn; [ -n "$PHOTO_FAST" ] || [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $BM > $R/$bn/_body_world.log 2>&1 || true
   # the same with NO share floor: every frame/region pair where any bare-body sample is deep, with its depth. A garment
   # adds samples to the region it covers, so a bare-body contact just under the 0.3% share floor crossed it once
   # socks were on (a dying body's heel 3 cm in the ground 'added' by socks): compare depths, not hit lists
-  [ -f $R/$bn/_body_world0.json ] || PEN_SHARE=0 $BL $Q/world_rules.py -- $R/$bn/_body_world0.json $bg figure --motion $BM > $R/$bn/_body_world0.log 2>&1 || true
+  # PHOTO_FAST=1 (pod photo jobs, 12 Dec: wearshoes3 hit the pod's 1 h JOB_TIMEOUT before any photo verdict): one
+  # clip, no cloth-over-all-clips, no world/sleeve gates; fit gates come from the CPU runs. Only the photo bar counts.
+  [ -n "$PHOTO_FAST" ] && export CLIPS=Idle_Loop,Walk_Loop CLIP_FPS=0
+  [ -n "$PHOTO_FAST" ] || [ -f $R/$bn/_body_world0.json ] || PEN_SHARE=0 $BL $Q/world_rules.py -- $R/$bn/_body_world0.json $bg figure --motion $BM > $R/$bn/_body_world0.log 2>&1 || true
   for id in $IDS; do o=$R/$bn/$id; mkdir -p $o
     CA=0; python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('kind')=='cape'] else 1)" && CA=1
-    CLOTH_ALL_CLIPS=$CA $BL $P/make.py -- $bg $P/wear.json $id $o $BM > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
+    CLOTH_ALL_CLIPS=$([ -n "$PHOTO_FAST" ] && echo 0 || echo $CA) $BL $P/make.py -- $bg $P/wear.json $id $o $BM > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
     grep -q '^WEAR_DONE' $o/make.log || echo "MAKE FAIL $bn $id"
     grep -E '^WEAR ' $o/make.log | cut -c1-240 || true
     [ -f $o/${id}_bl.glb ] || continue
     python3 $Q/low_spec.py $o/${id}_bl.glb $o/${id}_worn_bl.glb $o/${id}_idle_posed.glb > /dev/null 2>&1 || true   # the worn + idle-posed copies feed world_rules and the photo shot: same low specular
     python3 $Q/glb_audit.py $o/${id}_bl.glb --json $o/audit.json | grep -v '^glb_audit:' || true   # shared material audit (qa/glb_audit.py) on the shipped garment
     # sleeves into the armpit (qa/sleeve_pit.py, Duet job 44): every upper garment with sleeves, over the throw, jumps and roll
-    python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('type','').startswith('garment_upper') and i.get('kind')=='shell'] else 1)" && \
+    [ -z "$PHOTO_FAST" ] && python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('type','').startswith('garment_upper') and i.get('kind')=='shell'] else 1)" && \
       { $BL $Q/sleeve_pit.py -- $o/${id}_worn_bl.glb $BM $o/sleeve_pit.json --clips rest,Idle_Loop,OverhandThrow,Jump_Start,Jump_Loop,Jump_Land,Roll > $o/sleeve_pit.log 2>&1 || true; grep -E '^SLEEVE_PIT' $o/sleeve_pit.log || true; }
-    [ $CA = 1 ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $BM > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
+    [ $CA = 1 ] || [ -n "$PHOTO_FAST" ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $BM > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
