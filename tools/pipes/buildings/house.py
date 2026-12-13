@@ -550,7 +550,7 @@ if P.get('fixtures'):
     for k in range(nrib + 1):                  # pressed channels on the front face
       u = a0 + 0.03 + k * (a1 - a0 - 0.06) / max(nrib, 1); bx(u - 0.009, u + 0.009, 0.077, 0.081, za + 0.035, zb - 0.035)
     for u in (a0 + 0.12, a1 - 0.12):           # wall brackets
-      bx(u - 0.02, u + 0.02, 0.0, 0.035, za + 0.25 * (zb - za), za + 0.25 * (zb - za) + 0.05)
+      bx(u - 0.02, u + 0.02, 0.006, 0.035, za + 0.25 * (zb - za), za + 0.25 * (zb - za) + 0.05)
     for u, vh in ((a0 - 0.045, 0.06), (a1 + 0.045, 0.05)):   # flow/return pipe up from the floor, valve body, elbow into the panel end
       bx(u - 0.011, u + 0.011, 0.045, 0.067, z + 0.004, za + 0.03)
       bx(u - 0.02, u + 0.02, 0.04, 0.072, za - 0.02 - vh, za - 0.02)
@@ -577,6 +577,23 @@ if sp.get('era') in ('III', 'IV', 'V', 'VI') and os.environ.get('CORNICE', '1') 
       box('f%d_cornice' % f, cx0 + d0, cy0 + D_, zc - drop, cx0 + dep, cy1 - D_, zc, M['ceiling'])
       box('f%d_cornice' % f, cx1 - dep, cy0 + D_, zc - drop, cx1 - d0, cy1 - D_, zc, M['ceiling'])
       d0 = dep
+# dado (era IV-V habitable rooms, DADO=1 opt-in: CPU precheck A/B 13 Dec scored it WORSE, living -3.17 -> -3.53, detail unchanged): lower wall in a darker paint 3 mm proud from skirting top to
+# 0.9 m, capped by a 5 mm rail. Kept under 6 mm so wall-backed furniture (furnish sets it 6 mm off the wall) never meets it.
+if sp.get('era') in ('IV', 'V') and os.environ.get('DADO', '0') == '1':
+  M['dado'] = flat('wall_paint_dado', tuple(K.get('dado_paint', (0.33, 0.36, 0.30))), rough=0.85, spec=0.3)
+  for r in P['rooms']:
+    if r['type'] in ('hall', 'landing', 'core', 'store', 'byre', 'warehouse', 'stall_byre') or not r.get('habitable', r['type'] in PL.HABITABLE): continue
+    f = r['floor']; z = f * H; cx0, cy0, cx1, cy1 = r['clear']; zt = z + 0.9
+    gaps = [(op['orient'], op['c'], op['at'] - op['w'] / 2 - 0.03, op['at'] + op['w'] / 2 + 0.03) for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] < 0.93]
+    for o_, c_, a0, a1, fixed, sg in (('x', r['cell'][1], cx0 + 0.005, cx1 - 0.005, cy0, 1), ('x', r['cell'][3], cx0 + 0.005, cx1 - 0.005, cy1, -1), ('y', r['cell'][0], cy0, cy1, cx0, 1), ('y', r['cell'][2], cy0, cy1, cx1, -1)):
+      segs = [(a0, a1)]
+      for g_ in gaps:
+        if g_[0] == o_ and abs(g_[1] - c_) < 1e-6: segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], g_[2])), (max(s_[0], g_[3]), s_[1])) if s2[1] - s2[0] > 0.05]
+      for s0, s1 in segs:
+        for d0_, d1_, za_, zb_, m_ in ((0.0, 0.003, z + 0.1, zt - 0.03, M['dado']), (0.0, 0.005, zt - 0.03, zt, M['joinery'])):
+          lo_, hi_ = sorted((fixed + sg * d0_, fixed + sg * d1_))
+          if o_ == 'x': box('f%d_dado' % f, s0, lo_, za_, s1, hi_, zb_, m_)
+          else: box('f%d_dado' % f, lo_, s0, za_, hi_, s1, zb_, m_)
 if M.get('plinth'):   # plinth skin on the outside face of the ground-floor walls, broken at door openings
   ph = 0.45; d_ = 0.03
   for wl in P['walls']:
