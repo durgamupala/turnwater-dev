@@ -422,6 +422,15 @@
    "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
+  },
+  "bath_tub": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bath_tub_bath_tub_studio.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bath_tub.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): concrete box, no enamel or rolled rim"
   }
  }
 }
