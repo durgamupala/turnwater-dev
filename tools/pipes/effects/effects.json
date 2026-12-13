@@ -144,7 +144,13 @@
      },
      "bed_png": "beds/campfire.png"
     },
-    "photo_query": "oil:Campfire | oil:Bonfire"
+    "photo_query": "oil:Campfire | oil:Bonfire",
+    "photo_not": [
+     "a fireplace indoors",
+     "a barbecue grill",
+     "a forest fire seen from far away",
+     "a candle"
+    ]
    },
    "atlas": {
     "fill_min": 0.08
@@ -293,7 +299,12 @@
      },
      "bed_png": "beds/hand_torch.png"
     },
-    "photo_query": "oil:Torch | oil:Flame"
+    "photo_query": "oil:Torch | oil:Flame",
+    "photo_not": [
+     "an electric flashlight",
+     "an olympic torch ceremony",
+     "a welding torch"
+    ]
    },
    "atlas": {
     "fill_min": 0.08
@@ -400,7 +411,12 @@
      "ev": -2,
      "cast_light": 1.0
     },
-    "photo_query": "oil:Sparkler"
+    "photo_query": "oil:Sparkler",
+    "photo_subject": "sparks flying from a sparkler in the dark",
+    "photo_not": [
+     "a fireworks display in the sky",
+     "a birthday cake with candles"
+    ]
    }
   },
   {
@@ -510,7 +526,12 @@
      "ev": -3,
      "cast_light": 1.0
     },
-    "photo_query": "oil:Campfire | oil:Bonfire"
+    "photo_query": "oil:Campfire | oil:Bonfire",
+    "photo_not": [
+     "a fireworks display in the sky",
+     "a fireplace indoors",
+     "a barbecue grill"
+    ]
    }
   },
   {
@@ -581,7 +602,13 @@
      "bottom": 0.97,
      "ev": -2
     },
-    "photo_query": "oil:Lightning | oil:Thunderstorm"
+    "photo_query": "oil:Lightning | oil:Thunderstorm",
+    "photo_subject": "a lightning bolt in a stormy night sky over a landscape",
+    "photo_not": [
+     "a plasma ball lamp",
+     "fireworks",
+     "a city at night with lights"
+    ]
    }
   },
   {
@@ -697,7 +724,12 @@
      "bottom": 0.95,
      "albedo": 0.3
     },
-    "photo_query": "oil:Smoke"
+    "photo_query": "oil:Smoke",
+    "photo_not": [
+     "a factory chimney",
+     "a cigarette",
+     "a forest fire seen from far away"
+    ]
    }
   },
   {
@@ -819,7 +851,13 @@
      "bottom": 0.85,
      "albedo": 0.5
     },
-    "photo_query": "oil:Dust"
+    "photo_query": "oil:Dust",
+    "photo_subject": "a cloud of dust kicked up from dry ground",
+    "photo_not": [
+     "a dust storm covering a whole city",
+     "dusty furniture indoors",
+     "a vacuum cleaner"
+    ]
    }
   },
   {
@@ -939,7 +977,13 @@
      "albedo": 0.95,
      "light_gain": 0.45
     },
-    "photo_query": "oil:Geyser | oil:Hot spring"
+    "photo_query": "oil:Geyser | oil:Hot spring",
+    "photo_subject": "white steam rising from a geyser vent in a landscape",
+    "photo_not": [
+     "a steam locomotive",
+     "a kettle or cooking pot",
+     "an indoor sauna"
+    ]
    }
   },
   {
@@ -1067,7 +1111,11 @@
       ]
      ]
     },
-    "photo_query": "oil:Rain"
+    "photo_query": "oil:Rain",
+    "photo_not": [
+     "an umbrella in a shop",
+     "raindrops on a window close up"
+    ]
    }
   },
   {
@@ -1190,7 +1238,12 @@
       ]
      ]
     },
-    "photo_query": "oil:Snow"
+    "photo_query": "oil:Snow",
+    "photo_not": [
+     "a snow-covered mountain with clear sky",
+     "a ski resort",
+     "snow on the ground with no falling snow"
+    ]
    }
   },
   {
@@ -1397,7 +1450,11 @@
      "animation",
      "war",
      "attack",
-     "bomb"
+     "bomb",
+     "cctv",
+     "bridge",
+     "missile",
+     "military"
     ],
     "clips": 8,
     "secs": 2,
@@ -1416,7 +1473,12 @@
      "bottom": 0.85,
      "albedo": 0.3
     },
-    "photo_query": "oil:Explosion"
+    "photo_query": "oil:Explosion",
+    "photo_not": [
+     "a fireworks display in the sky",
+     "a nuclear mushroom cloud",
+     "a war scene with soldiers"
+    ]
    }
   },
   {

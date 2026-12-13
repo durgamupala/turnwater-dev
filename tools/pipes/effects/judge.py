@@ -46,12 +46,21 @@ if PHOTO_BAR:
   V['bar'] = 'photos (no footage: motion not judged)'
   try:
     sys.path.insert(0, os.path.join(HERE, '..', 'qa')); sys.path.insert(0, os.environ.get('FX_PHOTO_REF_DIR', os.path.join(HERE, '..', 'qa'))); import photo_ref as PR   # tests stub it
-    subj = J.get('subject', E.get('catalog', ID)); ims = []
+    subj = J.get('subject', E.get('catalog', ID)); ims = []; titles = []
     for t, u in PR.commons(J['photo_query'], int(J.get('photo_n', 30))):
-      try: ims.append(PR.fetch(u))
+      try: ims.append(PR.fetch(u)); titles.append(t)
       except Exception as ex_: print('PHOTO_SKIP', t[:40], str(ex_)[:60], flush=True)
-    P = PR.emb(ims) if ims else np.zeros((0, 768)); P = P[PR.dedupe(P)] if len(P) else P
-    P = P[PR.on_topic(P, subj)] if len(P) else P          # on topic by the effect's own subject words, not 'oil:...'
+    P = PR.emb(ims) if ims else np.zeros((0, 768))
+    if len(P): kk = PR.dedupe(P); P = P[kk]; titles = [titles[i] for i in kk]
+    # shared ref-relevance gate (photo_ref.relevance, 13 Dec): off-subject, renders, models, outliers dropped and
+    # logged; judge.photo_subject names the phenomenon as photographed (a geyser landscape for a steam vent),
+    # judge.photo_not the look-alikes to refuse
+    dropped = []
+    if len(P):
+      kk, dropped = PR.relevance(P, {'id': ID, 'query': J['photo_query'], 'subject': J.get('photo_subject', subj), 'not': J.get('photo_not', [])}, titles)
+      P = P[kk]; titles = [titles[i] for i in kk]
+    for t_, why_ in dropped: print('REF_DROP', ID, why_, '|', t_[:90], flush=True)
+    V['photo_titles'] = titles; V['refs_dropped'] = [{'title': t_, 'why': w_} for t_, w_ in dropped]
     if len(P) < 8: raise RuntimeError('only %d on-topic real photos of %r' % (len(P), J['photo_query']))
     c = P.mean(0); ref = {'P': P, 'cn': c / np.linalg.norm(c), 'loo': np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)}
     pick = [clip_fr[int(i)] for i in np.linspace(0, len(clip_fr) - 1, 6)]

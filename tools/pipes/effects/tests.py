@@ -729,6 +729,7 @@ def emb(ims):
   return _n(np.array(out))
 def dedupe(P): return list(range(len(P)))
 def on_topic(P, q, neg=()): return list(range(len(P)))
+def relevance(P, s, titles): return list(range(len(P))), []
 def temb(ts): return _n(np.array([v + 0.01 * w] + [w + 0.1 * i * v for i in range(1, len(ts))]))
 """
 def photo_bar_case(name, mode):
