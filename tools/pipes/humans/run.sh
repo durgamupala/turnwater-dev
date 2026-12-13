@@ -130,7 +130,10 @@ python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
 # clothed people, so the bar is fair only dressed (13 Dec: bare B/D realness -9 vs scan control -3)
 for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not '$ONLY' or c['id'] in '$ONLY'.split(',')))"); do d=$R/$id
   [ -f $d/D/${id}_base_bl.glb ] || continue
-  BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $d/D/${id}_base_bl.glb $id $d/dress 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
+  DB=$d/D/${id}_base_bl.glb   # dressed shot with the person's hair (13 Dec: dressed D was bald)
+  [ -f $d/hair_D/${id}_hair_bl.glb ] && $BL -b -P $H/hair/with_hair.py -- $DB $d/hair_D/${id}_hair_bl.glb $d/D/${id}_hair_body_bl.glb 2>&1 | grep -E '^WITH_HAIR|Error' || true
+  [ -f $d/D/${id}_hair_body_bl.glb ] && DB=$d/D/${id}_hair_body_bl.glb
+  BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $DB $id $d/dress 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
   [ -f $d/dress/$id/dressed_field.png ] && cp $d/dress/$id/dressed_field.png $d/field_Dd.png
 done
 # visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
