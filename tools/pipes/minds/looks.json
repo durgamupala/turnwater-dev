@@ -9,14 +9,14 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.27,
-    0.18,
-    0.1
+    0.28,
+    0.19,
+    0.12
    ],
    "contrast": 1.0,
    "rough": 0.72,
    "tile_m": 0.8,
-   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade"
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated"
   },
   "pine": {
    "scan": "rough_wood",
@@ -179,13 +179,14 @@
   "hide": {
    "scan": "brown_leather",
    "albedo": [
-    0.2,
-    0.135,
-    0.08
+    0.22,
+    0.16,
+    0.1
    ],
    "contrast": 1.0,
    "rough": 0.7,
-   "tile_m": 0.4
+   "tile_m": 0.4,
+   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things"
   },
   "glass": {
    "clear": true,
