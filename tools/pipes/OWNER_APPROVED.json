@@ -299,6 +299,14 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_table_lamp_table_lamp_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/table_lamp.jpg",
    "decided": "2026-12-13T02:50Z"
+  },
+  "era5_bicycle": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era5_bicycle_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era5_bicycle.jpg",
+   "decided": "2026-12-13T02:51Z"
   }
  }
 }
