@@ -3468,7 +3468,7 @@ def fire_plough():
 
 
 _mat('stalk', None, 'bark_brown_02', 9.0, target=(0.30, 0.27, 0.19), contrast=0.45)   # a dry, peeled flower stalk: pale straw-grey
-_mat('cedar', None, 'rough_wood', 3.0, target=(0.22, 0.14, 0.095), contrast=0.8)       # a split of soft red cedar-like wood
+_mat('cedar', None, 'rough_wood', 3.0, target=(0.21, 0.16, 0.12), contrast=0.8)       # a split of soft cedar-like wood, weathered (13 Dec CPU pre-check: 0.22/0.14/0.095 read sat 0.58 vs real 0.43)
 _mat('sinew', None, 'brown_leather', 10.0, target=(0.33, 0.25, 0.15), contrast=0.5)  # dried sinew: amber, a little translucent-looking
 
 def hand_drill():

@@ -18,7 +18,8 @@
   "not": [
    "a violin bow",
    "an archery bow and arrows"
-  ]
+  ],
+  "cam_elev": 30
  },
  "fit": {
   "pipeline": "works",
