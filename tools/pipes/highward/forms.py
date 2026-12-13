@@ -14,6 +14,24 @@ import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3, Matrix
 
 
+
+def _keep_tint(m, target):
+  """Kept (tw_keep) materials skip the atlas bake, so craft's colour target never reaches them. Multiply the scan's
+  albedo by target / scan mean (linear) with a Mix node: the glTF exporter writes it as baseColorFactor."""
+  nt = m.node_tree; bs = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+  if bs is None or not bs.inputs['Base Color'].is_linked: return
+  src = bs.inputs['Base Color'].links[0].from_socket
+  img = next((n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB'), None)
+  if img is None: return
+  import numpy as _np
+  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+  if not img.is_float: px = _np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)   # byte images hold sRGB values
+  mean = _np.maximum(px.mean(0), 1e-3)
+  f = [min(1.0, t / c) for t, c in zip(target, mean)]
+  mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
+  mx.inputs[7].default_value = (*f, 1.0); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
+  m['tw_keep_tint'] = [round(x, 3) for x in f]
+
 def glass_mat(name='hw_glass', tint=(0.86, 0.93, 0.91), rough=0.02):
   """laminated soda-lime glass: clear, faint green edge tint (iron), IOR 1.52"""
   if name in M: return name
@@ -1291,8 +1309,9 @@ def districtisland():
     # planting varies (13 Dec: one lawn read as a golf green): sedum mats in three real-scan mixes by sector, inner and
     # outer bands offset, radial gravel paths between sectors (all names carry 'green_roof': physics weighs every mix)
     mixes = [green]
-    for nm_, tx_, tg_ in (('hw_green_roof_sedum', 'sparse_grass', (0.095, 0.1, 0.045)), ('hw_green_roof_meadow', 'forest_ground_04', (0.065, 0.085, 0.035))):   # close tones: a 12-way tan/green split read as a board game
-      m_ = _mat(nm_, None, tx_, 1.0, target=tg_, contrast=0.9, rough=0.85); (bpy.data.materials.get(m_) if isinstance(m_, str) else m_)['tw_keep'] = 1; mixes.append(m_)
+    for nm_, tx_, tg_ in (('hw_green_roof_sedum', 'mossy_rock', (0.095, 0.1, 0.045)), ('hw_green_roof_meadow', 'lichen_rock', (0.065, 0.085, 0.035))):   # close tones, green scans only: kept (tw_keep) materials skip the bake, so _keep_tint multiplies the scan to the target (exported as glTF baseColorFactor) (a tan sparse_grass/forest_ground split read as a board game)
+      m_ = _mat(nm_, None, tx_, 1.0, target=tg_, contrast=0.9, rough=0.85); mo_ = bpy.data.materials.get(m_) if isinstance(m_, str) else m_
+      mo_['tw_keep'] = 1; _keep_tint(mo_, tg_); mixes.append(m_)
     ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
     ns_ = int(F.get('roof_sectors', 12))
     for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, 0.5))):
