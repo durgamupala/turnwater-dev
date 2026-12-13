@@ -284,12 +284,13 @@
    "note": "owner: rethink fully; rebuild against real log stools (seat-height round sections with flat sawn top, bark or debarked, often carved seat/handhold), not tree stumps"
   },
   "water_skin": {
-   "status": "final",
+   "status": "rework",
    "pipeline": "props",
    "job": "pot2",
    "sheet": "p39/results/pot2/final/photo/OWNER_water_skin_water_skin_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/water_skin.jpg",
-   "decided": "2026-12-13T02:50Z"
+   "decided": "2026-12-13T02:50Z",
+   "note": "owner: keep working. Ours reads as a smooth bloated blob; real skins show stitched seams, folds/wrinkles, worn darker leather, a cord/strap and a tied or stoppered neck"
   }
  }
 }
