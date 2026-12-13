@@ -41,6 +41,18 @@ rep = {'id': IID, 'body': os.path.basename(BODY), 'slot': R.get('slot'), 'era': 
 random.seed(R.get('seed', 7))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
 
+def vcol_pick(objs):
+  """ship the colour layer that carries the colour (hukg42 qa/vcol_active.py, 13 Dec: bmesh-made layers left no
+  active attribute, so glTF wrote a WHITE COLOR_0 and the real weathering as an ignored COLOR_1; fur shells and
+  necklace beads had two layers). With several layers, the one that varies most wins."""
+  for o in objs:
+    if getattr(o, 'type', '') != 'MESH' or not len(o.data.color_attributes): continue
+    ca = o.data.color_attributes
+    def spread(c):
+      a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
+      return float(a.std()) + float(1.0 - a.mean()) * 0.01
+    want = max(ca, key=spread) if len(ca) > 1 else ca[0]
+    ca.active_color = want; ca.render_color_index = ca.active_color_index
 def imp(p):
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); return [o for o in bpy.data.objects if o not in before]
 def sel(objs, active=None):
@@ -1979,7 +1991,7 @@ if a_:
   # how far worn soles reach below the bare skin when standing (Idle): the worn figure is lifted by this
   zmin_ = lambda L: min([min((c.matrix_world @ v.co).z for v in c.data.vertices) for c in L if len(c.data.vertices)] or [9])
   IDLE_DROP = max(0.0, zmin_([st_[-1]]) - zmin_(st_[:len(parts)])) if R.get('sole') else 0.0
-  sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
+  vcol_pick(st_); sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=False)
   for o in st_: bpy.data.objects.remove(o, do_unlink=True)
 rest_pose(); arm.animation_data.action = None
 # footwear lifts the wearer by its sole (or by how far the worn soles reach below the bare skin in Idle, if more):
@@ -1990,10 +2002,11 @@ if LIFT: tw['lift_m'] = LIFT; arm['tw'] = json.dumps(tw); rep['lift_m'] = LIFT
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.data.objects.remove(ENV, do_unlink=True)
 sel(parts + FURS + [arm], parts[0])
-bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+vcol_pick([o for o in bpy.data.objects if o.type == 'MESH'])
+bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=True, export_yup=True)
 if LIFT:
   arm.location.z += LIFT; dg.update()
 sel(parts + FURS + [arm, body], parts[0])
-bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=True, export_yup=True)
 json.dump(rep, open('%s/%s_wear.json' % (OUT, IID), 'w'), indent=1)
 print('WEAR_DONE', IID, flush=True)

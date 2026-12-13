@@ -67,6 +67,15 @@ def finish(out):
         'sounding_rocket': 'paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15',
         'dimension_door': 'paint grime=0.3 edge=0.12 var=0.12', 'crossing_car': 'paint grime=0.3 edge=0.15 var=0.1'}
   if f_.get('item_type') in WX: out['weather'] = WX[f_['item_type']]
+  # surface finish (13 Dec, by eye: every white hull read as quilted plaster, the metal_plate scan's tread relief under
+  # white paint): paint, enamel and cell cover glass are smooth dielectric coats with their own sheen; foil, bare alloy,
+  # concrete and fabric keep their scan relief
+  FIN = {'hull_white': {'smooth': True, 'rough': 0.45, 'metal': 0.0}, 'hull_paint': {'smooth': True, 'rough': 0.45, 'metal': 0.0},
+         'radiator_white': {'smooth': True, 'rough': 0.55, 'metal': 0.0}, 'rail_yellow': {'smooth': True, 'rough': 0.5, 'metal': 0.0},
+         'fender_blue': {'smooth': True, 'rough': 0.45, 'metal': 0.0}, 'solar_cells': {'smooth': True, 'rough': 0.15, 'metal': 0.0},
+         'window_glass': {'smooth': True, 'rough': 0.05, 'metal': 0.0}, 'lamp_glass': {'smooth': True, 'rough': 0.05, 'metal': 0.0}}
+  for k_, m_ in f_['assembly']['materials'].items():
+    if k_ in FIN and isinstance(m_, list): f_['assembly']['materials'][k_] = m_[:2] + [min(m_[2], 0.06)] + m_[3:5] + [FIN[k_]]   # scan albedo mottle too (contrast 0.3 still blotched the paint)
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:
     out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)
