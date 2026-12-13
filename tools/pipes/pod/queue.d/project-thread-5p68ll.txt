@@ -11,3 +11,4 @@ fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
 fx27: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx27 boiler_steam
+fx43: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx43
