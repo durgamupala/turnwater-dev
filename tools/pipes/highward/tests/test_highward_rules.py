@@ -145,7 +145,7 @@ FAULTS = [
   ('island_tower_over_street', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], y=30.0)] + t[1:]}, None, ['ring street']),
   ('island_unweighed_tower', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], id='e8_unbuilt_tower')] + t[1:]}, None, ['no weighed result']),
   ('island_tower_on_small_pad', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], w=8.0, d=6.0)] + t[1:]}, None, ['kN/m2']),
-  ('island_rail_cut_down', 'hw_district_island', {}, [{'op': 'drop_faces', 'box': [[-48.5, -48.5, 1093.6], [-45, 48.5, 1095]]}], ['edge handrail']),
+  ('island_rail_cut_down', 'hw_district_island', {}, [{'op': 'drop_faces', 'box': [[-48.5, -48.5, 283.6], [-45, 48.5, 285]]}], ['edge handrail']),
   # keel variants (12 Dec): lift is reckoned from the spec's keel shape (hw_rules.keel_r) and must match the keel drawn
   ('lobed_keel_claimed_round', 'hw_district_island_lobed', {'fit.keel_lobe_depth': 0.0}, None, ['envelope drawn']),
   ('tiered_keel_claimed_round', 'hw_district_island_tiered', {'fit.keel_tiers': []}, None, ['envelope drawn']),

@@ -1106,8 +1106,9 @@ def districtisland():
   vacuum cells in a keel hanging under it. Real physics sets its shape: at Highward's height vacuum lifts about 0.93 kg
   per cubic metre, so every square metre of deck needs a column of cells under it, and a tower (~1,500 t with its design
   load, weighed from the built model by towers/tower_physics.py) needs over a million cubic metres. The keel is a drum
-  as wide as the deck allows, ending in a rounded paraboloid tip, about a kilometre deep: the city's islands hang their
-  keels down into the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
+  twice the deck's width (13 Dec: a deck-wide keel hangs ~1 km, a pencil in the sky; every m2 of deck needs ~270 m of
+  cells, so width is the only way to make it shallow), a broad bowl 200-380 m deep with a clad cell roof round the deck, hanging
+  down toward the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
   tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
   a stainless handrail round the edge."""
   R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
@@ -1223,7 +1224,26 @@ def districtisland():
   USE.append(('walk', kr(D - 6.0) + 0.8, 0.0, D - 6.0 + 0.05))
   # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
-  for k in range(N):
+  if Rk > R:
+    # 13 Dec: WIDE keel (keel_r_share > 1). Cells give ~0.93 kg per m3, so every m2 of deck needs ~270 m of cells under
+    # it whatever its width: a keel the width of the deck is a km-deep pencil. A keel wider than the deck spreads the
+    # same volume into a broad, shallow bowl; its top outside the deck is a cell roof: clad roof slab with a parapet.
+    bm = bmesh.new(); ri_, ro_ = [], []
+    for i in range(NA):
+      a_ = 2 * math.pi * i / NA; c_ = V3((math.cos(a_), math.sin(a_), 0)); rr_ = kr(D - 0.01, a_) + 0.15
+      ri_.append((bm.verts.new(c_ * (R - 0.3) + V3((0, 0, D + 0.05))), bm.verts.new(c_ * (R - 0.3) + V3((0, 0, D - 0.35)))))
+      ro_.append((bm.verts.new(c_ * rr_ + V3((0, 0, D + 0.05))), bm.verts.new(c_ * rr_ + V3((0, 0, D - 0.35)))))
+    for i in range(NA):
+      j = (i + 1) % NA
+      bm.faces.new((ri_[i][0], ro_[i][0], ro_[j][0], ri_[j][0])); bm.faces.new((ri_[j][1], ro_[j][1], ro_[i][1], ri_[i][1]))
+      bm.faces.new((ro_[i][0], ro_[i][1], ro_[j][1], ro_[j][0])); bm.faces.new((ri_[j][0], ri_[j][1], ri_[i][1], ri_[i][0]))
+    me = bpy.data.meshes.new('keel_roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_roof', me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); finish(o, skin_mat(1, 1.0))
+    for i in range(NA):   # parapet at the roof's edge (fascia stone), bolted to the cell frame
+      a0_, a1_ = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
+      p0 = V3((math.cos(a0_), math.sin(a0_), 0)) * (kr(D - 0.01, a0_) - 0.05) + V3((0, 0, D + 0.32)); p1 = V3((math.cos(a1_), math.sin(a1_), 0)) * (kr(D - 0.01, a1_) - 0.05) + V3((0, 0, D + 0.32))
+      bar(p0, p1, 0.25, fascia, sides=6)
+  for k in range(N if Rk <= R else 0):
     a0, a1 = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N
     p0 = V3(((R - 0.5) * math.cos(a0), (R - 0.5) * math.sin(a0), D - 0.25)); p1 = V3(((R - 0.5) * math.cos(a1), (R - 0.5) * math.sin(a1), D - 0.25))
     bar(p0, p1, 0.12, truss, sides=8); bar(p0, (p0 + p1) / 2 + V3((0, 0, 0.24)), 0.06, truss, sides=6)
