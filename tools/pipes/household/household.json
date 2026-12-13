@@ -18,7 +18,15 @@
    "use": [
     "sit"
    ],
-   "control_dropped": "tree_stump_01"
+   "control_dropped": "tree_stump_01",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "carved_bowl",
@@ -46,7 +54,13 @@
     "afterbirth",
     "divination",
     "ritual",
-    "png"
+    "png",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ]
   },
   {
@@ -69,7 +83,13 @@
    "not_title": [
     "hotel",
     "modern",
-    "bedroom"
+    "bedroom",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ]
   },
   {
@@ -94,7 +114,13 @@
     "office",
     "armchair",
     "sofa",
-    "stool"
+    "stool",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control_dropped": "WoodenChair_01 (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)",
    "control": "dining_chair_02"
@@ -120,7 +146,13 @@
     "badge",
     "inside",
     "spec",
-    "IFA"
+    "IFA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ]
   },
   {
@@ -144,7 +176,13 @@
     "shattered",
     "staircase",
     "street",
-    "fixture"
+    "fixture",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control_dropped": "desk_lamp_arm_01 (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)"
   },
@@ -160,7 +198,13 @@
    ],
    "not_title": [
     "DPLA",
-    "restaurant"
+    "restaurant",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control": "WoodenTable_01",
    "density": 700,
@@ -183,7 +227,13 @@
    ],
    "not_title": [
     "badge",
-    "logo"
+    "logo",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control": "electric_stove",
    "density": 300,
@@ -208,7 +258,13 @@
    "not_title": [
     "studio",
     "logo",
-    "screenshot"
+    "screenshot",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 200,
    "room": "modern",
@@ -231,7 +287,13 @@
    ],
    "not_title": [
     "cafe",
-    "latte"
+    "latte",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "modern",
@@ -254,7 +316,13 @@
    ],
    "not_title": [
     "toast recipe",
-    "logo"
+    "logo",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 300,
    "room": "modern",
@@ -276,7 +344,13 @@
    ],
    "not_title": [
     "tea",
-    "logo"
+    "logo",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 250,
    "room": "modern",
@@ -302,7 +376,13 @@
    ],
    "not_title": [
     "bathroom",
-    "logo"
+    "logo",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 400,
    "room": "modern",
@@ -325,7 +405,13 @@
    ],
    "not_title": [
     "DPLA",
-    "love spoon"
+    "love spoon",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control": "wooden_spoon",
    "density": 650,
@@ -347,7 +433,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control": "sofa_02",
    "density": 250,
@@ -369,7 +461,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -391,7 +489,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control": "vintage_wooden_drawer_01",
    "density": 600,
@@ -414,7 +518,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 2300,
    "room": "bath",
@@ -436,7 +546,13 @@
     "a portable toilet"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 2300,
    "room": "bath",
@@ -458,7 +574,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 400,
    "room": "bath",
@@ -480,7 +602,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "bed",
@@ -502,7 +630,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "bed",
@@ -525,7 +659,13 @@
     "a concrete trough"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "bath",
@@ -546,7 +686,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "bath",
@@ -568,7 +714,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -589,7 +741,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -611,7 +769,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -633,7 +797,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -655,7 +825,13 @@
     "a hotel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -675,7 +851,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "control": "WoodenTable_01",
    "density": 650,
@@ -698,7 +880,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -719,7 +907,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -737,7 +931,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -754,7 +954,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -772,7 +978,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -789,7 +1001,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -807,7 +1025,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "modern",
@@ -824,7 +1048,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "hut",
@@ -841,7 +1071,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "modern",
@@ -858,7 +1094,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "hut",
@@ -876,7 +1118,13 @@
     "an office chair"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -895,7 +1143,13 @@
     "a cabinet with doors"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -914,7 +1168,13 @@
     "a clothes rail in a shop"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -932,7 +1192,13 @@
     "a modern baby crib with metal bars"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -949,7 +1215,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -967,7 +1239,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -984,7 +1262,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1001,7 +1285,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -1018,7 +1308,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1036,7 +1332,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1053,7 +1355,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1070,7 +1378,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -1087,7 +1401,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1106,7 +1426,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1125,7 +1451,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -1143,7 +1475,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1160,7 +1498,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1177,7 +1521,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1195,7 +1545,13 @@
     "a ship's steering wheel"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -1212,7 +1568,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "hut",
@@ -1230,7 +1592,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1247,7 +1615,13 @@
     "a toy"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "bath",
@@ -1268,7 +1642,13 @@
    "not_title": [
     "DPLA",
     "patio",
-    "propane"
+    "propane",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 1500,
    "room": "hut",
@@ -1296,7 +1676,13 @@
    "not_title": [
     "DPLA",
     "patio",
-    "propane"
+    "propane",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 1500,
    "room": "hut",
@@ -1326,7 +1712,13 @@
     "kebab",
     "sprouts",
     "kalács",
-    "UMUSANGIRA"
+    "UMUSANGIRA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 900,
    "room": "hut",
@@ -1357,7 +1749,13 @@
     "Wendy's",
     "railway",
     "Brewing",
-    "report"
+    "report",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "hut",
@@ -1381,7 +1779,13 @@
    ],
    "not_title": [
     "DPLA",
-    "recipe"
+    "recipe",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 1000,
    "room": "hut",
@@ -1405,7 +1809,13 @@
    ],
    "not_title": [
     "DPLA",
-    "recipe"
+    "recipe",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "hut",
@@ -1438,7 +1848,13 @@
     "AEDC",
     "Rock",
     "Light Echo",
-    "structure"
+    "structure",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 1200,
    "room": "hut",
@@ -1466,7 +1882,12 @@
     "PAS ",
     "arrowhead jewelry",
     "core rejuvenation",
-    "museum"
+    "museum",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 2500,
    "room": "hut",
@@ -1492,7 +1913,13 @@
    "not_title": [
     "DPLA",
     "museum",
-    "jewelry store"
+    "jewelry store",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 1800,
    "room": "hut",
@@ -1519,7 +1946,13 @@
     "museum",
     "EB1911",
     "diagram",
-    "Portrait"
+    "Portrait",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "hut",
@@ -1544,7 +1977,11 @@
     "DPLA",
     "Dura-Europos",
     "archival photograph",
-    "negative number"
+    "negative number",
+    "FindID",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 2500,
    "room": "hut",
@@ -1568,7 +2005,13 @@
    "not_title": [
     "DPLA",
     "field",
-    "harvest"
+    "harvest",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "hut",
@@ -1591,7 +2034,13 @@
     "a cartoon"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 1800,
    "room": "hut",
@@ -1615,7 +2064,13 @@
     "a supermarket"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "hut",
@@ -1639,7 +2094,13 @@
     "a power tool"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 650,
    "room": "modern",
@@ -1654,13 +2115,23 @@
    "recipe": "workbench_hewn",
    "name": "hewn log workbench",
    "era": "II",
-   "photo_query": "rustic log workbench | split log bench | hewn wooden workbench | oil:Workbench",
+   "photo_query": "old carpenter workbench | rustic wooden workbench | antique woodworking bench | log workbench",
    "not": [
     "a cartoon",
     "a park bench"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design",
+    "Megasquirt",
+    "høvl",
+    "Fileklemmer",
+    "Roubo"
    ],
    "density": 650,
    "room": "hut",
@@ -1682,7 +2153,13 @@
     "a nurse"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 400,
    "room": "modern",
@@ -1703,7 +2180,13 @@
     "people sitting"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 400,
    "room": "modern",
@@ -1724,7 +2207,13 @@
     "a modern bed without posts"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "modern",
@@ -1746,7 +2235,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -1768,7 +2263,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 800,
    "room": "hut",
@@ -1790,7 +2291,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "modern",
@@ -1812,7 +2319,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 800,
    "room": "modern",
@@ -1832,7 +2345,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 700,
    "room": "hut",
@@ -1854,7 +2373,13 @@
     "a flower pot"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 2600,
    "room": "hut",
@@ -1874,7 +2399,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -1896,7 +2427,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "modern",
@@ -1918,7 +2455,13 @@
     "a wall clock"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -1941,7 +2484,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "hut",
@@ -1961,7 +2510,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 900,
    "room": "hut",
@@ -1977,13 +2532,19 @@
    "recipe": "cheese_press",
    "name": "wooden cheese press",
    "era": "IV",
-   "photo_query": "antique wooden cheese press | farmhouse cheese press screw | oil:Cheese",
+   "photo_query": "cheese press | wooden cheese press | antique cheese press screw | cheese press museum",
    "not": [
     "a cartoon",
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 600,
    "room": "hut",
@@ -2003,7 +2564,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 900,
    "room": "hut",
@@ -2023,7 +2590,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 500,
    "room": "modern",
@@ -2044,7 +2617,13 @@
     "a drawing"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
    ],
    "density": 300,
    "room": "modern",
@@ -2069,7 +2648,15 @@
    "room": "modern",
    "place": "floor",
    "decor": true,
-   "control": "potted_plant_02"
+   "control": "potted_plant_02",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "potted_plant_small",
@@ -2085,7 +2672,15 @@
    "density": 500,
    "room": "modern",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "vase_flowers",
@@ -2102,7 +2697,15 @@
    "room": "modern",
    "place": "table",
    "decor": true,
-   "control": "ceramic_vase_01"
+   "control": "ceramic_vase_01",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "book_stack",
@@ -2118,7 +2721,15 @@
    "density": 500,
    "room": "modern",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "fruit_bowl",
@@ -2135,7 +2746,15 @@
    "room": "modern",
    "place": "table",
    "decor": true,
-   "control": "wooden_bowl_01"
+   "control": "wooden_bowl_01",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "cushion",
@@ -2151,7 +2770,15 @@
    "density": 500,
    "room": "modern",
    "place": "floor",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "throw_blanket",
@@ -2167,7 +2794,15 @@
    "density": 500,
    "room": "modern",
    "place": "floor",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "wall_clock",
@@ -2186,7 +2821,15 @@
    "place": "wall",
    "decor": true,
    "world_kind": "wall",
-   "control": "wall_clock"
+   "control": "wall_clock",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "dish_rack",
@@ -2202,7 +2845,15 @@
    "density": 500,
    "room": "modern",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "storage_jars",
@@ -2218,7 +2869,15 @@
    "density": 500,
    "room": "modern",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "chopping_board",
@@ -2235,7 +2894,15 @@
    "room": "modern",
    "place": "table",
    "decor": true,
-   "control": "wooden_cutting_board"
+   "control": "wooden_cutting_board",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "tea_towel",
@@ -2252,7 +2919,15 @@
    "room": "modern",
    "place": "wall",
    "decor": true,
-   "world_kind": "wall"
+   "world_kind": "wall",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "magazine_pile",
@@ -2268,7 +2943,15 @@
    "density": 500,
    "room": "modern",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "table_runner",
@@ -2284,7 +2967,15 @@
    "density": 500,
    "room": "modern",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "clay_store_pot",
@@ -2301,7 +2992,15 @@
    "room": "hut",
    "place": "floor",
    "decor": true,
-   "control": "ceramic_pot"
+   "control": "ceramic_pot",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "woven_basket",
@@ -2318,7 +3017,15 @@
    "room": "hut",
    "place": "table",
    "decor": true,
-   "control": "wicker_basket_02"
+   "control": "wicker_basket_02",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "herb_bunch",
@@ -2335,7 +3042,15 @@
    "room": "hut",
    "place": "wall",
    "decor": true,
-   "world_kind": "wall"
+   "world_kind": "wall",
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   },
   {
    "id": "clay_jug",
@@ -2351,7 +3066,15 @@
    "density": 600,
    "room": "hut",
    "place": "table",
-   "decor": true
+   "decor": true,
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   }
  ]
 }

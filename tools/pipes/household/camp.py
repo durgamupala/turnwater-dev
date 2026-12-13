@@ -222,6 +222,23 @@ def m_char():
     em = (crack * (cr < 0.03) * np.clip(_wn(n, 5, g), 0, 1))[..., None] * np.array((1.0, 0.3, 0.04), np.float32)
     return cp_mat('charred wood ember emissive', col, np.full((n, n), 0.8, np.float32), h=-crack + 0.3 * f, bump=2.0, spec=0.2, tile=0.25, emit=(em, 2.5))
   return mat_once('cp_char', mk)
+def m_fired_clay(name, target, seed=140, tile=0.14):
+  # 13 Dec: hand-made fired clay at real scale (the floor scans gave a 0.3 m pot a smooth balloon look, realness -11):
+  # fine grit specks (temper), pits, mottled firing clouds and a little burnish, 1 px ~ 0.27 mm
+  def mk():
+    n = 512; g = _cg(seed); f = _fbm(n, g, ks=(3, 8, 24, 64)); cloud = _wn(n, 3, g) * 0.6 + _wn(n, 7, g) * 0.4
+    r_ = g.random((n, n)).astype(np.float32); grit_l = (r_ > 0.9965).astype(np.float32); grit_d = (r_ < 0.004).astype(np.float32)
+    k_ = np.ones((3, 3), np.float32) / 9.0
+    def blur(a): return sum(np.roll(np.roll(a, i, 0), j, 1) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9.0
+    gl, gd = np.clip(blur(grit_l) * 4, 0, 1), np.clip(blur(grit_d) * 4, 0, 1)
+    pits = np.clip(blur((g.random((n, n)) < 0.002).astype(np.float32)) * 5, 0, 1)
+    t = np.array(target, np.float32)[None, None]
+    col = t * (1 + 0.10 * f[..., None] + 0.16 * cloud[..., None]) * (1 - 0.35 * gd[..., None] - 0.25 * pits[..., None]) + gl[..., None] * np.array((0.18, 0.16, 0.13))
+    rough = np.clip(0.82 + 0.08 * f - 0.12 * np.clip(cloud, 0, 1), 0.6, 0.95).astype(np.float32)
+    h = 0.35 * f + 0.5 * gl + 0.3 * gd - 0.8 * pits
+    return cp_mat(name, col.astype(np.float32), rough, h=h.astype(np.float32), bump=1.2, spec=0.3, tile=tile)
+  return mat_once('cp_fclay_' + name, mk)
+
 def m_stone(tone):
   T = {'warm': (0.44, 0.39, 0.33), 'grey': (0.40, 0.39, 0.37), 'dark': (0.31, 0.30, 0.28), 'soot': (0.15, 0.14, 0.13)}   # display values, as scan_mat's target
   return mat_once('cp_st_' + tone, lambda: cp_scan('river stone %s' % tone if tone != 'soot' else 'river stone sooted', 'rock_face_03', rough_min=0.6, sat=0.35, target=T[tone]))
@@ -1228,7 +1245,7 @@ def r_pottage_pot():
   parts = []
   # 13 Dec (hh17 photo: realness -10..-12, read as an orange plastic pot on peg legs): duller reduced-fired brown-grey
   # ware, coil ridges + hand irregularity in the wall, and the pot rests on three hearth stones instead of clay pegs
-  clay = cp_scan('fired clay pot', 'clay_floor_001', rough_min=0.7, sat=0.42, target=(0.33, 0.25, 0.18))
+  clay = cp_scan('fired clay pot', 'clay_floor_001', rough_min=0.7, sat=0.42, target=(0.33, 0.25, 0.18))   # m_fired_clay (procedural grit) tried 13 Dec: read paler and scored worse (-12.6 vs -11.5 outdoors)
   soot = mat_once('pot soot', lambda: cp_scan('sooted clay pot', 'clay_floor_001', rough_min=0.75, sat=0.08, target=(0.15, 0.14, 0.13)))
   R, Hp, T, z0 = 0.15, 0.26, 0.009, 0.07   # pot radius, height, wall, stand height under the pot
   out = [(0.0, 0.0), (0.06, 0.004), (0.12, 0.04), (R, 0.11), (R * 0.93, 0.19), (R * 0.78, 0.235), (R * 0.82, Hp - 0.006), (R * 0.84, Hp)]
