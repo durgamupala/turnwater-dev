@@ -390,3 +390,4 @@ outgc56@p56: df -h /workspace | tail -1; (cd /workspace/out && git config gc.aut
 vehicles79: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles79 era5_truck
 # 23:35 p54 hung on a full disk (no report after 22:17, GPU 0%): terminated, p57 replaces it to ~05:40. Sound worker starts there
 sndw57@p57: (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; (cd /workspace/sndsrc && git fetch -q --depth 1 origin claude/project-thread-3m375p && git reset -q --hard FETCH_HEAD); mkdir -p /workspace/results/sound; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker2.out 2>&1 &)
+vehicles80: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles80 era7_cruiseship
