@@ -389,12 +389,16 @@ if FI_ > 0:
   # FIELD_AXIS=x (13 Dec, Highward dock): stand FIELD_INSIDE m in from the -x end looking along +x (platforms are
   # photographed down their length); FIELD_EYE_Z=<m> puts the eye at that height (deck + 1.6 m) instead of over the top;
   # FIELD_Y=<m> offsets the eye sideways from the centre line
-  if os.environ.get('FIELD_AXIS', 'y') == 'x':
-    cam.location = mathutils.Vector((lo_.x + FI_, (lo_.y + hi_.y) / 2 + float(os.environ.get('FIELD_Y', '0')), cam.location.z)); cam.rotation_euler = (math.radians(90 - ELEV), 0, math.radians(-90 + float(os.environ.get('FIELD_YAW', '0'))))
+  if os.environ.get('FIELD_AXIS', 'y') == 'x':   # in the subject's own frame: the shot may have turned it (SIDE_ON / front_az)
+    _rt = next((o for o in bpy.data.objects if o.parent is None and o.get('tw') is not None), None); yw_ = _rt.matrix_world.to_euler().z if _rt else 0.0
+    R_ = mathutils.Matrix.Rotation(yw_, 3, 'Z'); Ri_ = R_.transposed(); pl_ = [Ri_ @ p for p in pf_]
+    lo2_ = mathutils.Vector([min(p[i] for p in pl_) for i in range(3)]); hi2_ = mathutils.Vector([max(p[i] for p in pl_) for i in range(3)])
+    cam.location = R_ @ mathutils.Vector((lo2_.x + FI_, (lo2_.y + hi2_.y) / 2 + float(os.environ.get('FIELD_Y', '0')), 0)); cam.location.z = zt_ + float(os.environ.get('FIELD_EYE', '0.45'))
+    cam.rotation_euler = (math.radians(90 - ELEV), 0, yw_ + math.radians(-90 + float(os.environ.get('FIELD_YAW', '0')))); lo_, hi_ = lo2_, hi2_
   if os.environ.get('FIELD_EYE_Z'): cam.location.z = float(os.environ['FIELD_EYE_Z']); zt_ = cam.location.z
   sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
   c = cam.location + (mathutils.Vector((math.cos(cam.rotation_euler.z + math.pi / 2), math.sin(cam.rotation_euler.z + math.pi / 2), 0)) * max(1.0, (hi_.x - lo_.x) * 0.4) if os.environ.get('FIELD_AXIS', 'y') == 'x' else mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5))))
-  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), flush=True)
+  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), 'box', [round(x, 2) for x in lo_], [round(x, 2) for x in hi_], flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
 if FI_ > 0: pass
 else:
