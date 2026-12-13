@@ -113,7 +113,7 @@ for r in rooms[:N]:
     sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(tmp); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)
     lum = (0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]); lum = lum[lum < 0.97]
-    m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.40'))
+    m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.60'))   # 13 Dec CPU precheck: 0.40 left rooms dark (luma z -2.0); 0.60 = e7 living -6.37 -> -5.32, e4 living -3.07 -> -2.40, kitchen -3.08 -> -2.52
     if abs(m - tgt) < 0.03: break
     sc.view_settings.exposure += max(-3, min(3, math.log2(max(1e-3, tgt) / max(1e-3, m)) * 1.6))
   sc.render.resolution_percentage = 100; sc.cycles.samples = S0
