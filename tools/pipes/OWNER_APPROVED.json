@@ -413,6 +413,15 @@
    "review_image": "/mnt/project-files/turnwater/review/era4_coach.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
+  },
+  "aurochs_ox": {
+   "status": "rethink",
+   "pipeline": "nature",
+   "job": "nature1",
+   "sheet": "p39/results/nature1/photo/OWNER_aurochs_ox_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
   }
  }
 }
