@@ -90,7 +90,31 @@ def _k1_cut(o, cutters):
     m = o.modifiers.new('cut%d' % k, 'BOOLEAN'); m.object = c; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.use_self = True
     _k1_evaluated(o)   # one cut at a time: a later cutter never sees a half-made result
   for c in cs: bpy.data.objects.remove(c)
+  # faces the cut made carry the cutter's (empty) UVs: zero UV area = a smeared texture strip (glb_audit uvstretch,
+  # 13 Dec bone flute 3.8%). Box-project just those faces at the material's tile.
+  bm_ = bmesh.new(); bm_.from_mesh(o.data); uvl = bm_.loops.layers.uv.verify(); bm_.normal_update()
+  m_ = o.data.materials[0] if o.data.materials else None; tile = m_.get('tile', 1.0) if m_ else 1.0
+  for f in bm_.faces:
+    uv = [l[uvl].uv for l in f.loops]; ua = sum(abs((uv[i] - uv[0]).cross(uv[i + 1] - uv[0])) for i in range(1, len(uv) - 1)) / 2
+    if ua < 1e-4 * f.calc_area() / tile ** 2:
+      a = max(range(3), key=lambda i: abs(f.normal[i])); ax = [i for i in range(3) if i != a]
+      for l in f.loops: l[uvl].uv = (l.vert.co[ax[0]] / tile, l.vert.co[ax[1]] / tile)
+  bm_.to_mesh(o.data); bm_.free()
   return o
+def _k1_uv_cyl(o, ax, c):
+  """cylindrical UVs for a long thin rod along axis ax (centre line through c in the other two axes): u = arc length
+  round the rod, v = length. Box projection gave a 5 mm rod ~0 u spread, so its decimated LOD slivers collapsed in UV
+  (13 Dec glb_audit uvstretch on 1.6 m dart shafts)."""
+  bm_ = bmesh.new(); bm_.from_mesh(o.data); uvl = bm_.loops.layers.uv.verify(); o_ = [i for i in range(3) if i != ax]
+  m_ = o.data.materials[0] if o.data.materials else None; tile = m_.get('tile', 1.0) if m_ else 1.0
+  for f in bm_.faces:
+    pts = [(math.atan2(l.vert.co[o_[1]] - c[1], l.vert.co[o_[0]] - c[0]), math.hypot(l.vert.co[o_[0]] - c[0], l.vert.co[o_[1]] - c[1]), l.vert.co[ax]) for l in f.loops]
+    a0 = pts[0][0]; R = max(1e-4, sum(p[1] for p in pts) / len(pts))
+    for l, (a, r, x) in zip(f.loops, pts):
+      while a - a0 > math.pi: a -= 2 * math.pi   # keep a face on one side of the wrap seam
+      while a0 - a > math.pi: a += 2 * math.pi
+      l[uvl].uv = (a * R / tile, x / tile)
+  bm_.to_mesh(o.data); bm_.free(); return o
 def _k1_cyl(p0, p1, r, seg=24):
   bm = bmesh.new(); d = Vector(p1) - Vector(p0); q = d.to_track_quat('Z', 'Y'); L = d.length
   rows = [[bm.verts.new(Vector(p0) + q @ Vector((math.cos(2 * math.pi * k / seg) * r, math.sin(2 * math.pi * k / seg) * r, z))) for k in range(seg)] for z in (0, L)]
@@ -549,7 +573,7 @@ def spear_thrower():
     for j in range(41):
       t = j / 40; rr = rd * (1 - 0.18 * abs(t - 0.45)) ; rows.append(sec_ring(Vector((Ld * t, 0, rd)), Vector((0, 1, 0)), Z, rr, rr, 2.0, 12))
     db = bm_loft(rows)
-    mesh_obj(n.name + '_shaft', db, _e1_wood(), parent=n, grain=0)
+    _k1_uv_cyl(mesh_obj(n.name + '_shaft', db, _e1_wood(), parent=n, grain=0), 0, (0, rd))
     # cupped butt: a short collar of hide-wrapped wood, hollowed (the spur's tip sits in it)
     cup = bm_lathe([(0.0047, 0.0), (0.0068, 0.0), (0.0070, 0.018), (0.0062, 0.022), (0.0, 0.022)] + [(0.0, 0.006), (0.0040, 0.006), (0.0040, 0.0003)][::-1][::-1], 20)
     cup = _k1_revolve([(0.0, 0.006), (0.0040, 0.006), (0.0040, 0.0), (0.0069, 0.0), (0.0071, 0.016), (0.0063, 0.022), (0.0, 0.022)], 20)

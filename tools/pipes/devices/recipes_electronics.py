@@ -563,7 +563,7 @@ def pocket_compass():
   # brass pocket compass (era IV/V): 56 mm bowl, printed card on a jewelled pivot (turns freely to north) under glass,
   # hinged brass lid standing open, ring for a cord; with its leather pouch. Lies flat.
   global KIND; parts = []; R = 0.028; H = 0.016
-  brass = flat_mat('compass brass metal', (0.70, 0.54, 0.27), rough=0.28, metal=1.0); glass = flat_mat('compass glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
+  brass = flat_mat('compass brass metal', (0.58, 0.44, 0.22), rough=0.4, metal=1.0); glass = flat_mat('compass glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
   parts.append(mesh_obj(ID + '_bowl', bm_lathe([(0.0, 0.0), (R - 0.003, 0.0), (R, 0.003), (R, H), (R - 0.0016, H + 0.0008), (R - 0.0022, H + 0.0008), (R - 0.0022, 0.003), (0.0, 0.003)], 64), brass))
   parts.append(mesh_obj(ID + '_glass', bm_lathe([(0.0, H - 0.0012), (R - 0.0021, H - 0.0012), (R - 0.0021, H - 0.0002), (0.0, H - 0.0002)], 64), glass))
   parts.append(mesh_obj(ID + '_pivot', bm_lathe([(0.0, 0.003), (0.0012, 0.003), (0.0004, H - 0.0051), (0.0, H - 0.0049)], 12), brass))
@@ -602,7 +602,7 @@ def tape_measure():
   # blade: flat strip leaving the mouth at the front-bottom (+x side), lying on the table, slightly cupped
   bl = node('blade', (S / 2, 0, 0.0), {'use': 'pull', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.3], 'length_m': 5.0, 'locked_by': ID + '_lock'})
   bb = bm_box(0.040, 0.019, 0.0004, (0.020, 0, 0.0012))
-  bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
+  bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade yellow lacquer', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
   mesh_obj(bl.name + '_hook', bm_box(0.0012, 0.021, 0.008, (0.0406, 0, 0.004), bevel=0.0003), steel, parent=bl)
   lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.004]})   # thumb slide on top: forward 4 mm locks the blade
   mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.02, 0, T + 0.0013)), rub, parent=lk)
@@ -761,7 +761,9 @@ def light_bulb():
     inside = abs(n_.z) > 0.5 or (n_.x * c_.x < 0 if abs(n_.x) > abs(n_.y) else n_.y * c_.y < 0)   # faces looking toward the middle = inner walls
     for li in p_.loop_indices:
       v_ = me.vertices[me.loops[li].vertex_index].co
-      if inside: uvl.data[li].uv = (0.5, 0.62)
+      if inside:   # plain cream strip left of the drawing (u 0.01-0.07, v 0.45-0.85): one point UV was a zero-area smear (glb_audit uvstretch)
+        a_ = (v_.x if abs(n_.y) >= abs(n_.x) else v_.y) if abs(n_.z) <= 0.5 else v_.x; b_ = v_.z / Hc if abs(n_.z) <= 0.5 else (v_.y + Wc / 2) / Wc
+        uvl.data[li].uv = (0.01 + 0.06 * (a_ + Wc / 2) / Wc, 0.45 + 0.4 * b_)
       elif abs(n_.x) > abs(n_.y): uvl.data[li].uv = ((v_.y * math.copysign(1, n_.x) + Wc / 2) / Wc, v_.z / Hc)
       else: uvl.data[li].uv = ((-v_.x * math.copysign(1, n_.y) + Wc / 2) / Wc, v_.z / Hc)
   parts.append(co)

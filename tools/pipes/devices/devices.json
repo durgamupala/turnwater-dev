@@ -1013,7 +1013,7 @@
     "a stone carving",
     "a drawing"
    ],
-   "weather": "metal grime=0.35 edge=0.2 use=0.5"
+   "weather": "metal grime=0.2 edge=0.15 use=0.3"
   },
   {
    "id": "spanner",
@@ -1291,7 +1291,7 @@
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.15",
-    "ELEV": "55"
+    "ELEV": "68"
    },
    "use": [
     "hold",

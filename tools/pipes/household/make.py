@@ -156,7 +156,7 @@ def uv_project(bm, tile, grain=None, off=None, rot=0.0):
   uvl = bm.loops.layers.uv.verify(); off = off or (rnd.random(), rnd.random()); c_, s_ = math.cos(rot), math.sin(rot)
   for f in bm.faces:
     n = f.normal; a = max(range(3), key=lambda i: abs(n[i]))
-    if grain is None: ax = [i for i in range(3) if i != a]
+    if grain is None or a == grain: ax = [i for i in range(3) if i != a]   # 13 Dec: end faces across the grain got V = grain (constant): UVs collapsed to a line (glb_audit uvstretch on flute/spear-thrower ends)
     else:
       others = [i for i in range(3) if i != grain]; ax = [max(others, key=lambda i: 1 - abs(n[i])), grain]
     for l in f.loops:

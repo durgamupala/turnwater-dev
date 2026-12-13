@@ -211,7 +211,7 @@ R_['bronze_hammer'] = bronze_hammer
 def wood_chisel():
   # bevel-edged firmer chisel (era IV): 25 mm steel blade 120 mm long, 25 deg ground bevel, brass ferrule, ash
   # handle with a leather washer; 290 mm overall. Lies on its back, bevel up.
-  global KIND; parts = []; zc = 0.014; st = _metal('chisel steel', (0.40, 0.40, 0.41), 0.3)
+  global KIND; parts = []; zc = 0.014; st = _metal('chisel steel', (0.46, 0.46, 0.47), 0.38)
   bw, bt, bl0, bl1 = 0.025, 0.005, 0.165, 0.285
   prof = [(bl0, -bw / 2), (bl1 - 0.0005, -bw / 2), (bl1, -bw / 2 + 0.002), (bl1, bw / 2 - 0.002), (bl1 - 0.0005, bw / 2), (bl0, bw / 2)]
   bb = bm_extrude_outline(prof, zc - 0.0125, zc - 0.0125 + bt)   # lies on its back: flat face down on the surface
