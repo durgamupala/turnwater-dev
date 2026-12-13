@@ -726,9 +726,10 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(gt.outputs[0], inv.inputs[1])
   cc = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(gt.outputs[0], cc.inputs[0]); nt.links.new(inv.outputs[0], cc.inputs[1])
   em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cc.outputs[0], em.inputs[0]); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out_.inputs[0])
+  _orig = {}   # (object, slot) -> material name before the mask, for UPMASK_SKIP below
   for o in subj:
     if True:
-      for k in range(len(o.material_slots)): o.material_slots[k].material = mm
+      for k in range(len(o.material_slots)): _orig[(o.name, k)] = (o.material_slots[k].material.name if o.material_slots[k].material else ''); o.material_slots[k].material = mm
       if not o.material_slots: o.data.materials.append(mm)
   w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
   for o in bpy.data.objects:
@@ -737,4 +738,18 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   try: sc.render.film_transparent = False
   except Exception: pass
   sc.render.filepath = OUT + '.up.png'; bpy.ops.render.render(write_still=True); print('UPMASK', OUT + '.up.png')
+  if os.environ.get('UPMASK_SKIP'):   # minds, 13 Dec: a second mask without the materials named by this regex (black, so
+    # neither top nor side): colour_gate top_check on a mixed object (bird loft: grey granite footing under a brown
+    # wooden loft) read the footing's honestly grey top as 'tops lose colour'. The caller passes the stuffs that have no
+    # colour to lose (achromatic stone, iron); OUT.upc.png then judges the coloured stuffs' tops against their sides.
+    import re as _re
+    _rx = _re.compile(os.environ['UPMASK_SKIP']); mk = bpy.data.materials.new('tw_upmask_skip'); mk.use_nodes = True
+    mk.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
+    try: mk.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
+    except Exception: pass
+    _n = 0
+    for o in subj:
+      for k in range(len(o.material_slots)):
+        if _rx.search(_orig.get((o.name, k), '')): o.material_slots[k].material = mk; _n += 1
+    sc.render.filepath = OUT + '.upc.png'; bpy.ops.render.render(write_still=True); print('UPMASK_SKIP', _n, 'slots', OUT + '.upc.png')
 print('PROP_SHOT_DONE')

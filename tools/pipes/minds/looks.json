@@ -9,14 +9,14 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.28,
-    0.19,
-    0.12
+    0.31,
+    0.22,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.72,
    "tile_m": 0.8,
-   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated"
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma"
   },
   "pine": {
    "scan": "rough_wood",
@@ -28,7 +28,7 @@
    "contrast": 1.0,
    "rough": 0.72,
    "tile_m": 0.8,
-   "why": "pod minds9a 13 Dec: pine bird loft luma 0.13 vs real 0.24; pine/spruce wood reflects ~0.4 in the red"
+   "why": "pod minds9a 13 Dec: pine bird loft luma 0.13 vs real 0.24; pine/spruce wood reflects ~0.4 in the red; minds12a: fire relay luma 0.20 vs 0.21, but 0.44/0.31/0.18 puts 55% of texels over the shared glb_audit 0.3 cap: kept"
   },
   "bark": {
    "scan": "bark_brown_01",
@@ -179,14 +179,14 @@
   "hide": {
    "scan": "brown_leather",
    "albedo": [
-    0.22,
-    0.16,
-    0.1
+    0.25,
+    0.2,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.7,
    "tile_m": 0.4,
-   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things"
+   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things; minds12a: luma 0.11 vs 0.13, sat 0.84 vs 0.66 -> lighter, much less chroma (the render adds saturation: linear chroma 0.55 read as 0.84)"
   },
   "glass": {
    "clear": true,
