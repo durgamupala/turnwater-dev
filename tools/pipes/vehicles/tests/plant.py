@@ -185,6 +185,8 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'airliner_door_unplugged': ('era7_airliner', door_no_plug, ('door_aft',)),
   'airliner_fan_off_centre': ('era7_airliner', door_proud, ('fan_port', (0, 0.05, 0))),
   'airliner_cargo_door_swings_in': ('era7_airliner', door_flip, ('cargo_door',)),
+  'cruise_lifeboat_swings_in': ('era7_cruiseship', door_flip, ('lifeboat_port_aft',)),
+  'cruise_davit_into_house': ('era7_cruiseship', door_proud, ('lifeboat_starboard_fwd', (0, -0.1, 0))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')

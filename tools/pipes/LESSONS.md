@@ -829,6 +829,17 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Thruster blades must turn INSIDE the duct ring, motor pod behind them.
 ## Solid blocks weigh like solid metal (space, 12 Dec, p52 space8)
 - Problem: moon lander built at 53 t vs 4 t design (descent stage = solid 17.8 m3 lathe); rover x8.9 (solid plank floor, 18 cm axles), relay satellite x2.7 (solid bus), station truss 41 t. Cause: assembly.py masses every part as solid volume x density. Fix: hollow shells get 'wall'; floors, trusses, buses, packs carry their MEAN density (honeycomb 250, lattice truss 140, bus 220, battery 1000); axles sized to real shafts with wheel bores to match. Gate: craft_gates 'mass' (built 0.4-2x design) on every craft.
+
+## Photo queries must name the material, not an object (minds, 13 Dec)
+- Problem: pod minds8b judged bone crops against black clarinets and hide crops against drum kits.
+- Cause: the 'oi:Flute' and 'oi:Drum' alternatives I added in PR 170 are Open Images object classes, so they return whole modern objects.
+- Fix: use 'oil:<label>' image labels that name the stuff itself (Bone 94 photos, Leather 812, Hardwood 584, Rust 98, Granite 47, Bronze 82, Copper 48, Rope 538, Glass 3368). Hide, Wax, Resin and Salt have no label: use the nearest real stuff (Leather, Amber) or text only.
+- Gate: none automatic. Look at an OWNER_ sheet once before trusting a new query.
+
+## Weathered copies are named after the part (minds, 13 Dec)
+- Problem: common/weathering.py names each copy '<material>_<part>_wx'.
+- Effect: a thread-covered wire part called 'wire_back' became 'bast_fibre_wire_back_wx', and glb_audit failed it as bare metal at metalness 0.
+- Fix: give a dielectric cover its own material name holding a NONMETAL_OK word ('<stuff>_insul').
 ## Airliner: plug doors, curved stops, fan tip gap (vehicles, 12 Dec)
 - Plug doors: mover(plug=(dx,dy,dz)) pushes the door straight out for the first 25 % of the travel, then swings it (open_deg) about its hinge carried out with it; hinge line on the door's outer face, swing ~170 deg so it lies along the fuselage. motion_check, door_frames, craft movers.json and fit tw_hinge (plug_gltf) all read it.
 - Stops inside a CURVED skin: flat strips placed from the analytic circle cut through the door at top/bottom (solidify thickness is along the normal, so the y-offset grows with slope; the loft is a polygon). Place each stop by a ray from the cabin centre line onto the door's own inner face, then 12 mm in, as short straight rods that chord the curve.
@@ -837,3 +848,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
 ## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
 - Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.
+## Cruise ship (vehicles, 13 Dec)
+- Built from the coaster's hull code (cruiseship() generated from cargoship(): holds/cranes out, three passenger decks + sun-deck house + pool + bridge forward). Boot topping must follow the NEW loaded draft (cargo boot_z 5.6 painted most of a 2.8 m-draft hull red).
+- Tall superstructure on a uniform-density envelope put G high: loaded GZ went negative at 5 deg. Real ships carry machinery and ballast low: extra_kg 300 t at z 0.06 with lower density keeps the same mass and gives GZ > 0 to 50 deg.
+- Davit arms turning about their own root: the root's cap circle sweeps inward by r*sin(angle); keep the root r + 3 cm off the wall (fixed foot plate fills the gap, made BEFORE the mover's n0 so it doesn't move).
+- A wall at |y| > 0.4 x beam inside the middle half is read as the ship's side by the freeboard check: keep the superstructure inset.
