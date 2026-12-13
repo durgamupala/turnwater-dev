@@ -207,6 +207,43 @@ for nm, words in want:
   D = np.zeros((V, 3))
   for i in idx: D += s * s0 * (Eb[i] @ R.T)
   kb = head.shape_key_add(name=nm); kb.data.foreach_set('co', (X_new + D).ravel().astype(np.float32)); picks[nm] = [ENAMES[i] for i in idx]
+# GNM v3 expression basis is region PCA with no semantic names (left/right_eye_region_NNN, lower_face_region_NNN):
+# solve each expression from 68 landmark goals (iBUG order, hybrid/gnm_landmarks68.txt from the GNM repo, Apache-2.0)
+LMF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gnm_landmarks68.txt')
+if not picks and os.path.exists(LMF) and any(e.startswith('lower_face_region') for e in ENAMES):
+  L_ = np.loadtxt(LMF); li_ = L_[:, 0::2].astype(int); lw_ = L_[:, 1::2]
+  def at(Bv): return (Bv[..., li_, :] * lw_[..., None]).sum(-2)   # (..., 68, 3) in template (Y-up) space
+  LM = at(T + np.tensordot(id_new, BID, 1))
+  def solve(goal, wgt, regions, lam=2e-3):
+    ks = [i for i, e in enumerate(ENAMES) if any(e.startswith(r) for r in regions)]
+    Bk = at(BEX[ks])                                   # (K, 68, 3)
+    A_ = (Bk * wgt[None, :, None]).reshape(len(ks), -1).T; b_ = (goal * wgt[:, None]).ravel()
+    AtA = A_.T @ A_; c = np.linalg.solve(AtA + lam * np.trace(AtA) / len(ks) * np.eye(len(ks)), A_.T @ b_)   # ridge relative to the basis scale
+    c = np.clip(c, -3.5, 3.5)   # PCA coefficients past ~3.5 sd make faces no one has
+    res = np.linalg.norm(np.tensordot(c, Bk, 1) - goal, axis=1)   # unweighted, metres
+    return ks, c, float(res[wgt > 1].mean()) if (wgt > 1).any() else 0.0
+  def goals():
+    g = np.zeros((68, 3)); w = np.ones(68); return g, w
+  ex = {}
+  g, w = goals()   # blink: upper lids onto the lower lids
+  for u, l in ((37, 41), (38, 40), (43, 47), (44, 46)): g[u] = 0.9 * (LM[l] - LM[u]); w[u] = 4
+  ex['blink'] = (g, w, ('left_eye_region', 'right_eye_region'))
+  g, w = goals()   # smile: corners up/out/back, cheeks follow
+  for k_, sx in ((48, -1), (54, 1)): g[k_] = (sx * 0.005, 0.006, -0.002); w[k_] = 4
+  for k_ in (49, 53, 59, 55): g[k_] = (0.0, 0.002, 0.0)
+  w[[50, 51, 52, 56, 57, 58] + list(range(60, 68))] = 0.3
+  ex['smile'] = (g, w, ('lower_face_region',))
+  g, w = goals()   # jaw open: lower lip and chin down, upper lip stays
+  for k_ in (56, 57, 58, 65, 66, 67): g[k_] = (0.0, -0.012, -0.002); w[k_] = 4
+  for k_ in range(5, 12): g[k_] = (0.0, -0.010, -0.003); w[k_] = 3
+  ex['jaw_open'] = (g, w, ('lower_face_region',))
+  g, w = goals()   # brow raise
+  for k_ in range(17, 27): g[k_] = (0.0, 0.006, 0.0); w[k_] = 4
+  ex['brow_up'] = (g, w, ('left_eye_region', 'right_eye_region'))
+  for nm, (g, w, regs) in ex.items():
+    ks, c, err = solve(g, w, regs)
+    D = s * s0 * (np.tensordot(c, Eb[ks], 1) @ R.T)
+    kb = head.shape_key_add(name=nm); kb.data.foreach_set('co', (X_new + D).ravel().astype(np.float32)); picks[nm] = {'basis': len(ks), 'goal_err_mm': round(err * 1000, 2)}
 rep['morphs'] = picks
 # ---- stills
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 100
