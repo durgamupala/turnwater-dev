@@ -70,6 +70,7 @@ while read id scan g age h af as ca mu we ur dn_; do
     # "lot to improve on people"): donors = this run's D bakes of OTHER people, else the committed blend
     dn=$(ls $R/*/D/fit/*_base.png 2>/dev/null | grep -v "/$id/" | head -4 | tr '\n' ' '); fdd=""; [ $(echo $dn | wc -w) -ge 2 ] || { dn=""; fdd="--detail $H/param/face_detail_maps"; }
     [ -f $d/B/skin.png ] && python3 $H/param/face_detail.py $d/B/skin.png $d/B/uvparts.npz $d/B/skin.png $dn $fdd 2>&1 | grep -E '^FACE_DETAIL|Error' | cut -c1-200 || true
+    [ -f $d/B/skin.png ] && { python3 $H/hybrid/skin_mottle.py $d/B/skin.png $d/B/skin.png --under $d/B/skin_under.png 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true; }
     ht=""; [ -f $d/B/alb_height.png ] && ht="--height $d/B/alb_height.png"; python3 $H/hybrid/skin_detail.py $d/B/skin_parts.png $d/B/sd --size $TEX --under $d/B/skin_under.png $ht | cut -c1-200 || true
     [ -f $d/B/skin.png ] && $BL -b -P $H/hybrid/set_tex.py -- $d/B/${id}_base_bl.glb $d/B/skin.png $d/B/tex.glb $d/B/sd_n.png $d/B/sd_r.png 2>&1 | grep '^SET_TEX' || true
     [ -f $d/B/tex.glb ] && python3 $H/qa/rig_check.py $d/B/tex.glb --quiet >/dev/null && mv $d/B/tex.glb $d/B/${id}_base_bl.glb && echo "B_SKIN $id"
@@ -84,6 +85,7 @@ while read id scan g age h af as ca mu we ur dn_; do
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
   python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb $(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')") || true   # top band as on B (12 Dec: D women had none)
+  python3 $H/hybrid/skin_mottle.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png --under $d/D/fit/${id}_base_under.png 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true   # even tone read CG (CPU pre-check 13 Dec)
   # skin micro-relief + regional gloss (owner review 12 Dec: waxy skin), on the MakeHuman UVs (hybrid/skin_detail.py)
   python3 $H/hybrid/skin_detail.py $d/D/fit/${id}_base_parts.png $d/D/fit/${id}_sd --size $TEX --albedo $d/D/fit/${id}_base.png --under $d/D/fit/${id}_base_under.png 2>&1 | grep -E '^SKIN_DETAIL|Error' || true
   sd=""; [ -f $d/D/fit/${id}_sd_n.png ] && sd="$d/D/fit/${id}_sd_n.png $d/D/fit/${id}_sd_r.png"
