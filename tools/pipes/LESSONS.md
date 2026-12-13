@@ -947,3 +947,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: qa/delight.py ROUGH_MIN 0.45 (an era-I "no wet look" rule) ran on every candidate, cars included.
 - Fix: invent/run.sh passes ROUGH_MIN=0 when MO=1 (vehicles/Highward: authored per-material roughness). Natural crafted items keep the floor.
 - Also seen: under the suburban_parking_area HDRI car windows reflect a flat white overcast sky (no interior, no reflected scene): reads frosted even at roughness 0.05.
+
+## Car hybrid trials (13 Dec, vehicles89)
+- Hatchback three ways: image-to-3D (Pixal3D over our clay/tex render) = blobby pale shell, wrong size, floats; procedural = right shape/doors but reads as a render; img2img repaint of our textured render (BLK_GLB=tex, denoise 0.45) = reads REAL, but only 2D.
+- invent/photo_skin.py projects that repaint's fine detail (photo / blurred photo) onto our albedo atlas from blk_glb's camera + its mirror: works, but changes only ~9% of texels by x0.8-1.16; the realness of the repaint is its SHAPE (low swept nose, sculpted lamps, creases) and studio reflections, not albedo. Use the repaint as the design target for the procedural body, not as a texture.
+- Gotcha: a trailing '; return im' that ended up inside a comment made a helper return None: Blender then samples a missing image as magenta (the whole bake turned purple).
