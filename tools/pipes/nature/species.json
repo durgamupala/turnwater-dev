@@ -1513,9 +1513,11 @@
      "aerial"
     ],
     "control_scan": "grass_medium_02",
-    "backplate": "dry_hay_field",
-    "cam_elev": 30,
-    "control_query": "grass tussock in meadow | tufted grass clump | oi:Plant"
+    "backplate": "autumn_hilly_field",
+    "cam_elev": 20,
+    "control_query": "grass tussock in meadow | tufted grass clump | oi:Plant",
+    "contact": 0,
+    "ground_patch": 0
    },
    "note": "grass_medium_02_e scan (0.40 m, real scale); animals graze it (grazed_by feeds the life thread's herds)"
   },
