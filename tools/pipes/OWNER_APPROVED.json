@@ -341,6 +341,15 @@
    "review_image": "/mnt/project-files/turnwater/review/dining_chair.jpg",
    "decided": "2026-12-13T02:52Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "sink_unit": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_sink_unit_sink_unit_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sink_unit.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok"
   }
  }
 }
