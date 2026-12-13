@@ -395,6 +395,15 @@
    "review_image": "/mnt/project-files/turnwater/review/wild_goat.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands"
+  },
+  "wardrobe": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_wardrobe_wardrobe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wardrobe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware"
   }
  }
 }
