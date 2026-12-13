@@ -110,6 +110,22 @@ def visible_share(flips, S, thr=0.15):
     sh.append(card * float(((a[..., 3] > thr) | (a[..., :3].max(-1) > thr)).mean()))
   return float(np.mean(sh)) if sh else 0.0
 
+def visible_extent(flips, S, thr=0.15):
+  # for SPARSE effects (sparks, embers, chips, a bolt): share of the view inside the bounding box of every pixel the
+  # effect ever covers or lights, over all frames. Their coverage is tiny by nature (points, a thin channel), so the
+  # coverage share would fail a real spark shower; what must hold is that the event spans enough of the view.
+  W, H = S.get('W', 640), S.get('H', 640); U = None
+  for f in flips:
+    a = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255; m = (a[..., 3] > thr) | (a[..., :3].max(-1) > thr)
+    U = m if U is None else (U | m)
+  if U is None or not U.any(): return 0.0
+  if S.get('tile'): return 1.0
+  ys, xs = np.nonzero(U); h_, w_ = U.shape
+  ch = H * S.get('height', 0.55); cw = w_ * ch / h_
+  if cw > W: cw = W; ch = h_ * W / w_
+  card = min(1.0, cw * min(ch, H * S.get('bottom', 0.88)) / (W * H))
+  return card * float((ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1)) / (h_ * w_)
+
 def context_frames(flip_dir, out_dir, S, every=1):
   import glob
   os.makedirs(out_dir, exist_ok=True)

@@ -8,6 +8,7 @@ import sys, os, json, glob, numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import measure
+SPARSE_KINDS = {'sparks', 'embers', 'debris', 'lightning', 'rain', 'splash'}
 SPEC, ID, FD, RD = sys.argv[1:5]
 E = next(e for e in json.load(open(SPEC))['effects'] if e['id'] == ID); kind = E['kind']; J = E.get('judge', {})
 ours_fr = sorted(glob.glob(os.path.join(FD, 'shot', '*.png'))); fps = json.load(open(os.path.join(FD, 'fx_meta.json')))['fps']
@@ -23,9 +24,12 @@ if J.get('context'):
 issues = []; V = {'id': ID, 'kind': kind, 'real_clips': [{'title': c['title'], 'page': c['page']} for c in clips]}
 if clip_fr is not ours_fr:
   # the effect must be big enough in its context view for CLIP to be judging IT (real footage frames the event)
-  vs = backplate.visible_share(sorted(glob.glob(os.path.join(FD, 'flip', '*.png'))), J['context']); vmin = J.get('visible_min', 0.02)
-  V['visible_share'] = {'value': round(vs, 4), 'min': vmin, 'pass': vs >= vmin}
-  if vs < vmin: issues.append('effect too small in its context view (%.1f%% of the frame, need %.0f%%): CLIP would judge the plate' % (vs * 100, vmin * 100))
+  # dense media (fire, smoke, steam, dust, explosion): frame-averaged coverage; sparse ones (points, a channel, a
+  # sheet of drops): the extent of the event in the view
+  fl_ = sorted(glob.glob(os.path.join(FD, 'flip', '*.png'))); sparse = kind in SPARSE_KINDS
+  vs = (backplate.visible_extent if sparse else backplate.visible_share)(fl_, J['context']); vmin = J.get('visible_min', 0.05 if sparse else 0.02)
+  V['visible_share'] = {'value': round(vs, 4), 'min': vmin, 'measure': 'extent' if sparse else 'coverage', 'pass': vs >= vmin}
+  if vs < vmin: issues.append('effect too small in its context view (%s %.1f%% of the frame, need %.0f%%): CLIP would judge the plate' % ('extent' if sparse else 'coverage', vs * 100, vmin * 100))
 if len(clips) < 3: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
 ok, st = measure.judge(ours, clips, kind); V['stats'] = st
 for k, v in st.items():

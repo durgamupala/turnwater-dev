@@ -347,6 +347,16 @@ def _():
   assert backplate.visible_share([flip(0, 0.02)], S) == 0, 'faint card noise is not an effect'
   assert backplate.visible_share([flip(4)], {**S, 'height': 1.0, 'bottom': 1.0}) > small, 'a bigger card in the view must count more'
 
+@case('backplate.visible_extent: a spark shower spread over the view passes, the same sparks bunched in a corner fail')
+def _():
+  d = tempfile.mkdtemp(); S = {'height': 0.6, 'bottom': 0.9, 'W': 640, 'H': 640}; rng = np.random.default_rng(2)
+  def flip(name, spread):
+    a = np.zeros((100, 100, 4), np.float32); ys = rng.integers(50 - spread, 50 + spread, 40); xs = rng.integers(50 - spread, 50 + spread, 40)
+    a[ys, xs] = 1.0; f = os.path.join(d, name + '.png'); Image.fromarray((a * 255).astype(np.uint8)).save(f); return f
+  wide = backplate.visible_extent([flip('w1', 40), flip('w2', 40)], S); tight = backplate.visible_extent([flip('t1', 4)], S)
+  assert tight < 0.05 <= wide, (tight, wide)
+  assert backplate.visible_share([flip('w3', 40)], S) < 0.02, 'sparse points: coverage alone would fail a real shower (why extent exists)'
+
 @case('timelook.align cache follows the frames, not the list object')
 def _():
   # _AL is keyed by id(F): a list refilled in place (or a new list that reuses a freed id) gets the old shift back

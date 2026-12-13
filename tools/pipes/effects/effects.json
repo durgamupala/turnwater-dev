@@ -376,8 +376,8 @@
      "hdri": "moonless_golf",
      "pitch": -5,
      "fov": 60,
-     "height": 0.35,
-     "bottom": 0.7,
+     "height": 0.6,
+     "bottom": 0.8,
      "ev": -2,
      "cast_light": 1.0
     }
@@ -1145,7 +1145,24 @@
      "tile": true,
      "ev": -0.7,
      "gain": 0.8,
-     "tile_scale": 0.5
+     "tile_scale": 0.5,
+     "tile_layers": [
+      [
+       0.9,
+       0.7,
+       2.0
+      ],
+      [
+       0.45,
+       0.6,
+       0.6
+      ],
+      [
+       0.2,
+       0.4,
+       0
+      ]
+     ]
     }
    }
   },
