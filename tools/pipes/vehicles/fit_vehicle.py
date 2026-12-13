@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -360,6 +360,16 @@ elif F['form'] == 'propplane':
   if not (50.0 <= load <= 95.0): issues.append('wing loading %.1f kg/m2: light singles fly at 50-95' % load)
   if sweep_ is None: issues.append('no propeller node to measure')
   elif sweep_ < F.get('prop_clear_m', 0.18): issues.append('propeller disc %.2f m off the ground: a tip strikes on a bump (need %.2f)' % (sweep_, F.get('prop_clear_m', 0.18)))
+elif F['form'] == 'airliner':
+  # parked on its nose gear and both main gears; wing loading of a short-haul airliner at max take-off (500-750 kg/m2)
+  g = [v for v in V if v.z < lo.z + 0.03]; cy_ = (lo.y + hi.y) / 2; nose = [v for v in g if v.x > lo.x + 0.75 * size[0]]
+  mains = [v for v in g if lo.x + 0.3 * size[0] < v.x < lo.x + 0.6 * size[0] and abs(v.y - cy_) > 2.0]
+  sides = {v.y > cy_ for v in mains}
+  area = F['wing_area_m2']; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': area, 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%s nose gear + %d main sides' % ('a' if nose else 'no', len(sides))}
+  if not nose or len(sides) != 2: issues.append('not parked on its nose gear and both main gears (%s)' % func['rests_on'])
+  if not (500.0 <= load <= 750.0): issues.append('wing loading %.1f kg/m2: short-haul airliners fly at 500-750' % load)
 elif F['form'] == 'lightjet':
   # parked on a tricycle gear: the nose wheel and both main wheels touch (the airstair foot may too); wing loading of a
   # light jet at max take-off (~150-350 kg/m2); cabin floor reachable from the stair
@@ -502,6 +512,8 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
       if o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] == d_['node'][3:]:
         o.data.transform(mathutils.Matrix.Translation(-pv)); o.location = pv
         _h = {'panel': d_['name'], 'kind': d_.get('kind', 'door'), 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None}
+        if d_.get('plug'):   # plug door: the game first moves the node straight out by plug_gltf (first quarter of the travel), then turns it about its hinge
+          _pl = ACC.to_3x3() @ mathutils.Vector(d_['plug']); _h.update(plug_gltf=[round(_pl.x, 4), round(_pl.z, 4), round(-_pl.y, 4)], plug_share=0.25)
         if d_.get('kind') in ('wheel', 'steer'):   # the game rolls a wheel about axis_gltf (R m) and steers it about steer_axis_gltf through steer_offset_gltf (from the node origin); suspension moves it along bump_gltf
           _g = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
           _sa = (ACC.to_3x3() @ mathutils.Vector(d_['steer_axis'])).normalized() if d_.get('steer_axis') else None
