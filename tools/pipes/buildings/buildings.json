@@ -170,6 +170,11 @@
    "ext": "brick_wall_10",
    "ext_in": "painted_plaster_wall",
    "int": "painted_plaster_wall",
+   "wall_paint": [
+    0.72,
+    0.65,
+    0.52
+   ],
    "floor": "plank_flooring",
    "floor_wet": "floor_tiles_06",
    "ceiling": "white_plaster_02",
