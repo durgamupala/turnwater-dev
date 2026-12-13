@@ -829,6 +829,17 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Thruster blades must turn INSIDE the duct ring, motor pod behind them.
 ## Solid blocks weigh like solid metal (space, 12 Dec, p52 space8)
 - Problem: moon lander built at 53 t vs 4 t design (descent stage = solid 17.8 m3 lathe); rover x8.9 (solid plank floor, 18 cm axles), relay satellite x2.7 (solid bus), station truss 41 t. Cause: assembly.py masses every part as solid volume x density. Fix: hollow shells get 'wall'; floors, trusses, buses, packs carry their MEAN density (honeycomb 250, lattice truss 140, bus 220, battery 1000); axles sized to real shafts with wheel bores to match. Gate: craft_gates 'mass' (built 0.4-2x design) on every craft.
+
+## Photo queries must name the material, not an object (minds, 13 Dec)
+- Problem: pod minds8b judged bone crops against black clarinets and hide crops against drum kits.
+- Cause: the 'oi:Flute' and 'oi:Drum' alternatives I added in PR 170 are Open Images object classes, so they return whole modern objects.
+- Fix: use 'oil:<label>' image labels that name the stuff itself (Bone 94 photos, Leather 812, Hardwood 584, Rust 98, Granite 47, Bronze 82, Copper 48, Rope 538, Glass 3368). Hide, Wax, Resin and Salt have no label: use the nearest real stuff (Leather, Amber) or text only.
+- Gate: none automatic. Look at an OWNER_ sheet once before trusting a new query.
+
+## Weathered copies are named after the part (minds, 13 Dec)
+- Problem: common/weathering.py names each copy '<material>_<part>_wx'.
+- Effect: a thread-covered wire part called 'wire_back' became 'bast_fibre_wire_back_wx', and glb_audit failed it as bare metal at metalness 0.
+- Fix: give a dielectric cover its own material name holding a NONMETAL_OK word ('<stuff>_insul').
 ## Airliner: plug doors, curved stops, fan tip gap (vehicles, 12 Dec)
 - Plug doors: mover(plug=(dx,dy,dz)) pushes the door straight out for the first 25 % of the travel, then swings it (open_deg) about its hinge carried out with it; hinge line on the door's outer face, swing ~170 deg so it lies along the fuselage. motion_check, door_frames, craft movers.json and fit tw_hinge (plug_gltf) all read it.
 - Stops inside a CURVED skin: flat strips placed from the analytic circle cut through the door at top/bottom (solidify thickness is along the normal, so the y-offset grows with slope; the loft is a polygon). Place each stop by a ray from the cabin centre line onto the door's own inner face, then 12 mm in, as short straight rods that chord the curve.

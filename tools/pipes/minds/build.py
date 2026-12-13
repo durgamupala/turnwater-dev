@@ -44,6 +44,17 @@ def graded(scan, target, contrast, tag):
   return out
 
 
+
+def insul(m):
+  """The thread over a covered wire, as its own material named '<stuff>_insul': weathering names its per-part copy
+  '<material>_<part>_wx', and a part called 'wire_*' then reads as bare metal to qa/glb_audit (pod minds8a, 12 Dec)."""
+  n = m.name + '_insul'
+  return bpy.data.materials.get(n) or _named_copy(m, n)
+
+
+def _named_copy(m, n):
+  c = m.copy(); c.name = n; return c
+
 def material(stuff, finish=None):
   key = stuff + ('|' + finish if finish else '')
   if key in MATS: return MATS[key]
@@ -279,9 +290,9 @@ for p in D['parts']:
   P = S.Part(p); parts[p['id']] = P; m = material(p['material'], fin); dd = P.d
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
-    m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+    m = insul(material(cov['material'])); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
   elif cov and P.kind == 'coil':     # a winding of covered magnet wire: the thread shows (P.d carries cover_t for its size)
-    m = material(cov['material'])
+    m = insul(material(cov['material']))
   if p.get('role') == 'coating' and P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.0012:
     # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
     # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
