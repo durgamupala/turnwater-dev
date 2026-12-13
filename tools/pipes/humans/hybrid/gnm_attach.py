@@ -49,8 +49,13 @@ for i, p in enumerate(PH):
     if x / s < 0.01: continue
     if g not in groups: groups[g] = head.vertex_groups.new(name=g)
     groups[g].add([i], x / s, 'REPLACE')
-head.parent = arm; head.matrix_parent_inverse = arm.matrix_world.inverted()
-md = head.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+# one skin object (body + GNM head): wear/make.py and outfit.py take the LARGEST mesh as the body, and the 17k-vertex
+# head alone outnumbers the headless body (13 Dec)
+mb_ = body.matrix_world.copy(); bi = mb_.inverted()
+for v in head.data.vertices: v.co = bi @ v.co
+head.matrix_world = mb_
+for o in bpy.data.objects: o.select_set(o in (body, head))
+bpy.context.view_layer.objects.active = body; bpy.ops.object.join(); head = body
 n_h = 0
 if HAIR:
   b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=HAIR); hn = [o for o in bpy.data.objects if o not in b0]
@@ -73,4 +78,4 @@ if HAIR:
     else: bpy.data.objects.remove(o, do_unlink=True)
 for o in bpy.data.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_animations=False)
-print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h}))
+print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'skin_verts': len(body.data.vertices), 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h}))

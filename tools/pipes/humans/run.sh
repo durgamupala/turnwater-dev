@@ -147,6 +147,8 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
   [ -f $d/G/${id}_G_bl.glb ] || continue
   $BL -b -P $H/hair/head_shot.py -- $d/head_G.png $d/G/${id}_G_bl.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true
   $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_G_bl.glb $H/motion/game_motion_fit.glb $d/G/idle_tex.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
+  BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $d/G/${id}_G_bl.glb $id $d/dressG 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
+  [ -f $d/dressG/$id/dressed_field.png ] && cp $d/dressG/$id/dressed_field.png $d/field_Gd.png
   [ -f $d/G/idle_tex.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_tex.glb $S/public/tex/pbr $S/public/sky $d/field_G.png late_afternoon 640 > $d/G/field.log 2>&1 || echo "FIELD FAIL $id G"; }
 done
 [ -f $GNPZ ] && python3 $Q/photo_ref.py <(python3 -c "
@@ -165,7 +167,7 @@ import json, sys, os
 J = json.load(open(sys.argv[1])); C = J['cast']; NOT = {k: v for k, v in J.get('photo_not', {}).items() if not k.startswith('_')}; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
 for c in C:
   if only and c['id'] not in only: continue
-  fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in ('C', 'B', 'D', 'Dd', 'G')]; fs = [f for f in fs if os.path.exists(f)]
+  fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in ('C', 'B', 'D', 'Dd', 'G', 'Gd')]; fs = [f for f in fs if os.path.exists(f)]
   if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': 'field_C.png', **NOT})   # C = real scan
 print(json.dumps(out))
 PY
