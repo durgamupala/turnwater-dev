@@ -11,6 +11,7 @@
  "avoid": [],
  "photo": {
   "invention": true,
+  "material_query": "solar panel array | nasa:spacecraft solar array",
   "materials": {
    "paint": {
     "query": "painted metal tank",
@@ -89,8 +90,7 @@
    }
   },
   "control_scan": "propane_tank",
-  "control_query": "propane tank",
-  "material_query": "white painted steel"
+  "control_query": "propane tank"
  },
  "fit": {
   "form": "assembly",
