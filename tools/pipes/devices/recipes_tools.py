@@ -479,7 +479,7 @@ def first_aid_kit():
   # ISO safety-sign cross, not any society's emblem), fold-flat carry handle on the front, two snap latches. Stocked:
   # roll bandages, sterile pads, a box of plasters, scissors, gloves. Lies flat, lid down.
   global KIND; parts = []; W_, D_, Ht = 0.26, 0.18, 0.045; w = 0.0025
-  case = plastic('first aid case', (0.04, 0.24, 0.10), 0.5); white = plastic('first aid cross', (0.80, 0.80, 0.78), 0.45)
+  case = plastic('first aid case', (0.055, 0.125, 0.075), 0.45); white = plastic('first aid cross', (0.80, 0.80, 0.78), 0.45)   # precheck: green (0.04,0.24,0.10) was saturation z +2.7
   def tray(z0, h, up):   # open box: floor (top or bottom) + four walls, rounded corners outside
     o = rrect_slab(W_, D_, h, 0.014, 0.003, (0, 0, z0))
     inner = rrect_slab(W_ - 2 * w, D_ - 2 * w, h, 0.012, 0.0, (0, 0, z0 + (w if up else -w)))
@@ -499,8 +499,10 @@ def first_aid_kit():
   for v in lo_.verts: v.co -= ld.location   # lid part is local to its hinge node; the cutter stays in world space
   lid = mesh_obj(ld.name + '_shell', lo_, case, parent=ld); _k1_cut(lid, [li_])
   zt = Ht + 0.0005 + Ht - 0.008 - ld.location.z
-  for (sx, sy) in ((0.050, 0.016), (0.016, 0.050)):
-    mesh_obj(ld.name + '_cross%d' % int(sx * 1000), bm_box(sx, sy, 0.0008, (0, -D_ / 2 - 0.003, zt + 0.0003)), white, parent=ld)
+  # one plus-shaped plate (two crossed boxes shared a top plane: the overlap rendered black)
+  a_, b_ = 0.025, 0.008; cy_ = -D_ / 2 - 0.003
+  plus = [(b_, b_), (a_, b_), (a_, -b_), (b_, -b_), (b_, -a_), (-b_, -a_), (-b_, -b_), (-a_, -b_), (-a_, b_), (-b_, b_), (-b_, a_), (b_, a_)]
+  mesh_obj(ld.name + '_cross', bm_extrude_outline([(x, y + cy_) for x, y in plus], zt - 0.0001, zt + 0.0007), white, parent=ld)
   for sx in (-1, 1):   # latch tabs on the lid's front edge
     mesh_obj(ld.name + '_latch%d' % (sx + 1), bm_box(0.022, 0.004, 0.012, (sx * 0.095, -D_ - 0.003 - 0.0028, -0.002), bevel=0.001), white, parent=ld)
   use_point('open', (0, -D_ / 2 + 0.01, 2 * Ht - 0.004), 'open', target='lid')
