@@ -6,7 +6,9 @@
 #   python3 ref_footage.py EFFECTS.json OUT [ids...]
 import json, os, sys, subprocess, time, urllib.request, urllib.parse, urllib.error, hashlib, glob
 import numpy as np
-UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check; effects reference footage)'}
+# Wikimedia robot policy needs a contact in the User-Agent (else 429): owner approved https://turnwater.app (13 Dec card)
+REF_CONTACT = os.environ.get('REF_CONTACT', 'https://turnwater.app')
+UA = {'User-Agent': 'TidewrightPipelines/1.0 (%s; asset quality check; effects reference footage, low rate)' % REF_CONTACT}
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.environ.get('FX_REFCACHE', '/workspace/fx_refcache' if os.path.isdir('/workspace') else '/tmp/fx_refcache')
 os.makedirs(CACHE, exist_ok=True)
