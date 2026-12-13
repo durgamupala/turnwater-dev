@@ -132,12 +132,12 @@ FAULTS = [
   ('hull_drawn_slimmer', 'hw_lift_hull', {}, [{'op': 'scale', 'box': [[-40, -20, 0], [40, 20, 40]], 'k': [1, 0.8, 0.8], 'about': [0, 0, 16.2]}], ['envelope']),
   # pocket plaza: lift mineral, rim rail, gate
   ('plaza_crowded', 'hw_sky_plaza', {'fit.crowd_people': 400}, None, ['lift']),
-  ('plaza_shallow_keel', 'hw_sky_plaza', {'fit.keel_d': 150.0}, None, ['lift']),
+  ('plaza_shallow_keel', 'hw_sky_plaza', {'fit.keel_d': 40.0}, None, ['lift']),
   ('plaza_cells_fill_keel', 'hw_sky_plaza', {'fit.cell_share': 0.99}, None, ['cell_share']),
-  ('plaza_keel_wider_than_deck', 'hw_sky_plaza', {'fit.keel_r_share': 1.2}, None, ['keel_r_share']),
+  ('plaza_keel_wider_than_deck', 'hw_sky_plaza', {'fit.keel_r_share': 3.0}, None, ['keel_r_share']),   # 13 Dec: up to 2.5 decks wide is allowed (cell roof drawn)
   ('plaza_judged_low', 'hw_sky_plaza', {'fit.altitude_m': 1000}, None, ['below Highward']),
-  ('plaza_keel_drawn_slimmer', 'hw_sky_plaza', {}, [{'op': 'scale', 'box': [[-20, -20, 0], [20, 20, 379]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['keel envelope drawn']),
-  ('plaza_rim_rail_cut_down', 'hw_sky_plaza', {}, [{'op': 'drop_faces', 'box': [[-13, -13, 381.55], [-10, 13, 383]]}], ['rim handrail']),
+  ('plaza_keel_drawn_slimmer', 'hw_sky_plaza', {}, [{'op': 'scale', 'box': [[-30, -30, 0], [30, 30, 74]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['keel envelope drawn']),
+  ('plaza_rim_rail_cut_down', 'hw_sky_plaza', {}, [{'op': 'drop_faces', 'box': [[-13, -13, 76.15], [-10, 13, 77.6]]}], ['rim handrail']),
   # district island: lift for deck + towers (weighed from their built model) + crowd, towers on the deck, edge rail
   ('island_third_tower', 'hw_district_island', {'fit.towers': lambda t: t + [{'id': 'e8_highward_tower', 'x': 0.0, 'y': 0.0, 'w': 24.0, 'd': 8.0}]}, None, ['lift']),
   ('island_shallow_keel', 'hw_district_island', {'fit.keel_d': 800.0}, None, ['lift']),
