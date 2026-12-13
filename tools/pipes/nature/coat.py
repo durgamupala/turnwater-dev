@@ -47,7 +47,7 @@ def grain(h, w, rng, width=3.0, length=9, contrast=0.16):
     acc += n[np.clip((yy + t * dy).astype(int), 0, h - 1), np.clip((xx + t * dx).astype(int), 0, w - 1)]
   acc /= acc.std() + 1e-6; return np.clip(acc / 2.5, -1, 1) * contrast
 
-def recolour_mask(rgb, mask, target_srgb, seed=7, grain_c=0.16, l_keep=0.6):
+def recolour_mask(rgb, mask, target_srgb, seed=7, grain_c=0.16, l_keep=0.6, l_cap=None):
   """Coat texels (mask: 0..1 per texel, from the mesh: not antlers, horns, hooves) take the real coat's hue and mean
   lightness; their own lightness variation is kept at l_keep (markings, shading baked by image-to-3D, pale smears
   shrink) and their chroma follows the target, scaled by sqrt of their own relative chroma."""
@@ -56,6 +56,7 @@ def recolour_mask(rgb, mask, target_srgb, seed=7, grain_c=0.16, l_keep=0.6):
   C = np.hypot(lab[..., 1], lab[..., 2]); Cm = float(np.median(C[m])) if m.any() else float(C.mean()) + 1e-6
   tC = np.hypot(tgt[1], tgt[2]); th = np.arctan2(tgt[2], tgt[1])
   newC = tC * np.sqrt(np.clip(C / max(Cm, 1e-6), 0.25, 4.0)); newL = tgt[0] + (lab[..., 0] - cen[0]) * l_keep
+  if l_cap is not None: newL = np.minimum(newL, tgt[0] + float(l_cap))   # pale smears (goat's white muzzle blob, 13 Dec) no lighter than coat + l_cap
   g = grain(*rgb.shape[:2], rng=rng, contrast=grain_c) if grain_c > 0 else np.zeros(rgb.shape[:2], np.float32)
   newL = newL * (1 + g)
   out = lab.copy(); w = mask
@@ -155,7 +156,7 @@ def apply_blender(body, coat, notes, keep_face=None):
     lin = im.colorspace_settings.name != 'sRGB'
     rgb = lin2srgb(px[..., :3]) if lin else px[..., :3]
     mk = uv_mask(body, keep_face, (W_, H_)) if keep_face is not None else None
-    if mk is not None: new, hgt, st = recolour_mask(rgb, mk, coat['srgb'], grain_c=float(coat.get('grain', 0.16)), l_keep=float(coat.get('l_keep', 0.6)))
+    if mk is not None: new, hgt, st = recolour_mask(rgb, mk, coat['srgb'], grain_c=float(coat.get('grain', 0.16)), l_keep=float(coat.get('l_keep', 0.6)), l_cap=coat.get('l_cap'))
     else: new, hgt, st = recolour(rgb, coat['srgb'], grain_c=float(coat.get('grain', 0.16)))
     px[..., :3] = srgb2lin(new) if lin else new; im.pixels[:] = px.ravel(); im.pack() if im.packed_file else None
     nm = bs.inputs['Normal'].links[0].from_node if bs.inputs['Normal'].is_linked else None
