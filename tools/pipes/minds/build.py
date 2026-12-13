@@ -143,6 +143,27 @@ def bevel(prof_r, prof_z, r, h, e):
   return prof_r, prof_z
 
 
+def _kind(stuff):
+  try:
+    import materials as _M; return _M.get(stuff).get('kind')
+  except Exception: return None
+
+def log_shape(bm, d, seed):
+  """A pole or log is never a lathe-perfect cylinder (13 Dec CPU pre-check: fire relay log crib read as a render, z -5
+  vs the same scan on a slab -1.2): slow swell and taper along the length, a little ovality, and fine knobbly relief.
+  Inward only (radius x 0.95..1.0), so a log never grows into the logs or pegs it touches."""
+  import math, random
+  rnd = random.Random(seed); r, h = d['r'], d['h']
+  ph = [rnd.uniform(0, 6.283) for _ in range(6)]; k1 = rnd.uniform(0.7, 1.4); k2 = rnd.uniform(2.0, 3.5)
+  for v in bm.verts:
+    rr = math.hypot(v.co.x, v.co.y)
+    if rr < 0.5 * r: continue
+    t = (v.co.z / h + 0.5); a = math.atan2(v.co.y, v.co.x)
+    w = (0.5 + 0.5 * math.sin(6.283 * k1 * t + ph[0])) * 0.022 + (0.5 + 0.5 * math.sin(6.283 * k2 * t + ph[1])) * 0.01 \
+        + (0.5 + 0.5 * math.cos(2 * a + ph[2])) * 0.012 + (0.5 + 0.5 * math.sin(3 * a + 6.283 * 4 * t + ph[3])) * 0.006
+    f = 1 - w   # 0.95..1.0
+    v.co.x *= f; v.co.y *= f
+
 def make_shape(kind, d, name):
   bm = bmesh.new()
   if kind in ('box', 'plate', 'sheet'):
@@ -151,7 +172,8 @@ def make_shape(kind, d, name):
     if e > 2e-4: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=e, segments=2, affect='EDGES', profile=0.5)
   elif kind in ('cylinder', 'disc'):
     r, h = d['r'], d['h']; e = min(0.002, 0.1 * min(r, h))
-    lathe(bm, [(0, -h / 2), (r - e, -h / 2), (r, -h / 2 + e), (r, h / 2 - e), (r - e, h / 2), (0, h / 2)], seg_for(r))
+    mid = [(r, -h / 2 + e + (h - 2 * e) * k / 16) for k in range(1, 16)] if d.get('_log') else []   # rings for log_shape
+    lathe(bm, [(0, -h / 2), (r - e, -h / 2), (r, -h / 2 + e)] + mid + [(r, h / 2 - e), (r - e, h / 2), (0, h / 2)], seg_for(r))
   elif kind in ('tube', 'ring'):
     ro, ri, h = d['r_out'], d['r_in'], d['h']
     e = min(0.002, 0.25 * (ro - ri), 0.1 * h)   # eased rims: no knife edges (a thrown pot's lip is rounded)
@@ -316,7 +338,10 @@ for p in D['parts']:
     # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
     # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
     dd = dict(P.d, r_out=P.d['r_in'] + 0.0012)
+  islog = P.kind == 'cylinder' and dd['h'] > 4 * dd['r'] and _kind(p['material']) in ('wood', 'plant')
+  if islog: dd = dict(dd, _log=True)
   bm, me = make_shape(P.kind, dd, p['id'])
+  if islog: log_shape(bm, dd, p['id'])
   box_uv(bm, m['tile_m'], P.kind in ('cylinder', 'tube', 'ring', 'disc', 'cone')); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
   ob = bpy.data.objects.new(p['id'], me); bpy.context.collection.objects.link(ob); me.materials.append(m)

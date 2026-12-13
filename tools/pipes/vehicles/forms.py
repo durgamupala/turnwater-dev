@@ -1059,7 +1059,10 @@ def hatchback():
     if x > hx: return zr - 0.04 * ((s1 - x) / (s1 - hx)) ** 2                                        # roof, slight fall aft
     u = (hx - x) / (hx - xb); return (zr - 0.04) - (zr - 0.04 - 0.95) * u ** F.get('hatch_pow', 0.8)   # hatch
   def zbot(x): e = min(1.0, min(x - xb, xn - x) / 0.35); return zs + 0.14 * (1 - e) ** 1.5
-  def hwid(x): e = min(1.0, min(x - xb, xn - x) / 0.4); return W2 * (0.84 + 0.16 * e ** 0.5)
+  def hwid(x):   # plan: 13 Dec split (asset thread) - a square slab nose read toy-like; spec nose_taper_m/nose_w round the front in plan
+    if F.get('nose_taper_m') and x > 0:
+      e = min(1.0, (xn - x) / F['nose_taper_m']); return W2 * (F.get('nose_w', 0.8) + (1 - F.get('nose_w', 0.8)) * (1 - (1 - e) ** 2))
+    e = min(1.0, min(x - xb, xn - x) / F.get('tail_taper_m', 0.4)); return W2 * (0.84 + 0.16 * e ** 0.5)
   def zb_(x): return zbelt + 0.05 * max(0.0, -x) / 2.0
   # section (gap sheet 12 Dec, owner: "blobby body"): one superellipse per station made a pillow. Real pressed bodies:
   # near-flat sides with a slight bulge, a crisp shoulder crease at the beltline, a straight tumbled-home greenhouse, a
@@ -1070,7 +1073,7 @@ def hatchback():
     if k_ in _PC: return _PC[k_]
     t_, b_, hw = ztop(x), zbot(x), hwid(x); zsh = max(b_ + 0.16, min(zb_(x), t_ - 0.045))
     g = max(0.0, min(1.0, (t_ - zsh - 0.04) / 0.25))            # how much greenhouse rises above the shoulder here
-    ye = hw * (0.9 - 0.18 * g); ze = t_ - 0.012 - 0.05 * g          # roof / bonnet edge
+    ye = hw * (F.get('roof_w0', 0.9) - F.get('roof_wg', 0.18) * g); ze = t_ - 0.012 - 0.05 * g          # roof / bonnet edge
     P = [(hw * 0.9 * j / 3, b_) for j in range(4)]                  # flat floor pan
     for j in (1, 2, 3):                                             # sill corner
       a = math.pi / 2 * j / 3; P.append((hw * 0.9 + hw * 0.07 * math.sin(a), b_ + 0.07 * (1 - math.cos(a))))
