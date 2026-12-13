@@ -2844,6 +2844,274 @@
    },
    "note": "jacaranda_tree scan (19.8 m), real scale, cards path",
    "_cls": "plant"
+  },
+  {
+   "id": "empodium",
+   "name": "yellow star (empodium)",
+   "type": "herb_flower",
+   "kind": "flower",
+   "src": {
+    "scan": "flower_empodium",
+    "path": "prep",
+    "tris": 500,
+    "split": 0,
+    "object": "flower_empodium_a_LOD0"
+   },
+   "height_m": 0.26,
+   "uses": [
+    "pick",
+    "dig",
+    "gather"
+   ],
+   "contents": [
+    {
+     "id": "empodium_flowers",
+     "kind": "material",
+     "name": "yellow star flowers (garlands, dye)",
+     "uses": [
+      "pick",
+      "wear",
+      "dye",
+      "offer"
+     ]
+    },
+    {
+     "id": "empodium_corm",
+     "kind": "medicine",
+     "name": "underground corm (boiled by healers)",
+     "uses": [
+      "dig",
+      "boil",
+      "brew",
+      "store"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "sprout",
+     10,
+     0.2
+    ],
+    [
+     "leafy",
+     30,
+     0.6
+    ],
+    [
+     "flowering",
+     60,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "yellow star flowers after autumn rain",
+    "dry": "dies back to the corm underground until the next rains"
+   },
+   "habitat": "sandy and stony flats in winter-rain dry lands",
+   "photo": {
+    "query": "empodium flowers namaqualand | yellow star wildflower hypoxidaceae | oi:Flower",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "pattern",
+     "pot",
+     "bouquet"
+    ],
+    "control_scan": "flower_empodium",
+    "backplate": "goegap",
+    "cam_elev": 35,
+    "control_query": "empodium flowers namaqualand | oi:Flower",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "flower_empodium_a scan (0.26 m, Namaqualand), real scale"
+  },
+  {
+   "id": "othonna",
+   "name": "othonna succulent bush",
+   "type": "shrub",
+   "kind": "shrub",
+   "src": {
+    "scan": "othonna_cerarioides",
+    "path": "prep",
+    "tris": 6000,
+    "split": 0,
+    "object": "othonna_cerarioides_d"
+   },
+   "height_m": 1.06,
+   "uses": [
+    "cut",
+    "gather",
+    "browse"
+   ],
+   "contents": [
+    {
+     "id": "othonna_stems",
+     "kind": "material",
+     "name": "fleshy stems (goat fodder in drought)",
+     "uses": [
+      "cut",
+      "carry",
+      "feed"
+     ]
+    },
+    {
+     "id": "othonna_wood",
+     "kind": "material",
+     "name": "dry woody stems",
+     "uses": [
+      "gather",
+      "kindle",
+      "burn"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     30,
+     0.1
+    ],
+    [
+     "young",
+     365,
+     0.4
+    ],
+    [
+     "bush",
+     1500,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "leathery green leaves, yellow daisy heads",
+    "dry": "leaves drop, stems store water"
+   },
+   "habitat": "rocky slopes in winter-rain dry lands",
+   "photo": {
+    "query": "othonna cerarioides | othonna succulent shrub karoo | oi:Plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "pattern",
+     "pot",
+     "bouquet"
+    ],
+    "control_scan": "othonna_cerarioides",
+    "backplate": "aarfontein_dirt_road",
+    "cam_elev": 20,
+    "control_query": "othonna cerarioides | oi:Plant",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "othonna_cerarioides_d scan (1.06 m), real scale"
+  },
+  {
+   "id": "dead_stump",
+   "name": "dead broken trunk",
+   "type": "deadwood",
+   "kind": "deadwood",
+   "src": {
+    "scan": "dead_tree_trunk_02",
+    "path": "prep",
+    "tris": 8000,
+    "split": 0
+   },
+   "height_m": 1.06,
+   "wood_density": 450,
+   "uses": [
+    "sit",
+    "split",
+    "search",
+    "gather"
+   ],
+   "contents": [
+    {
+     "id": "stump_firewood",
+     "kind": "material",
+     "name": "split firewood",
+     "uses": [
+      "split",
+      "carry",
+      "stack",
+      "burn",
+      "dry"
+     ]
+    },
+    {
+     "id": "stump_lichen",
+     "kind": "material",
+     "name": "lichen (tinder, dye)",
+     "uses": [
+      "scrape",
+      "kindle",
+      "dye"
+     ]
+    },
+    {
+     "id": "stump_grubs",
+     "kind": "food",
+     "name": "beetle grubs in the rotten wood",
+     "uses": [
+      "dig",
+      "cook",
+      "eat",
+      "bait"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "fresh_fall",
+     0,
+     1.0
+    ],
+    [
+     "seasoned",
+     180,
+     1.0
+    ],
+    [
+     "mossy",
+     700,
+     1.0
+    ],
+    [
+     "rotten",
+     1800,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "dark, lichen green",
+    "dry": "grey, cracked"
+   },
+   "photo": {
+    "query": "dead tree trunk lying in forest | broken dead tree trunk with lichen | fallen trunk",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "sawmill",
+     "lumber",
+     "furniture"
+    ],
+    "control_scan": "dead_tree_trunk_02",
+    "backplate": "forest_grove",
+    "cam_elev": 25,
+    "control_query": "dead tree trunk lying in forest | fallen trunk"
+   },
+   "note": "dead_tree_trunk_02 scan (4.05 m long, 1.06 m high), real scale",
+   "bedded_m": 0.08
   }
  ],
  "animals": [
@@ -5332,7 +5600,8 @@
   {
    "id": "nettle",
    "why": "Poly Haven nettle_plant is a 1 m row of 22 cm cut sprigs; real nettle photos show 1-1.5 m stands. Needs a stand assembled from sprigs (or another scan) before it can face the photo bar."
-  }
+  },
+  "cheiridopsis_succulent scan: each plant sits on its own quartz rock with loose debris pieces and faceted leaves at game budget; skipped 13 Dec (needs the rock split off)"
  ],
  "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, the coat lying smooth and flat against the body (no shaggy tufts or clumps), nothing else in the picture, no people, no harness, no text",
  "fish_style": "side view photograph of one whole fish lying flat, the entire body from snout to tail fin in frame, fins spread, isolated on a plain light grey background, soft even light, sharp focus, photorealistic natural history specimen photograph, true colours, nothing else in the picture, no text",

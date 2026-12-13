@@ -266,6 +266,9 @@ tw = {'kind': S['kind'], 'type': S['type'], 'name': S['name'], 'species': ID, 'u
       'seasons': S.get('seasons'), 'hazard': S.get('hazard'), 'physics': phys, 'wind': None if DEAD else {'attr': '_SWAY', 'x': 'height share', 'y': 'flex', 'z': 'phase'},
       'features': ([] if DEAD else ['wind_sway']) + ['growth_stages'] + (['fruit'] if F else []), 'height_m': round(H, 3), 'source': ('Poly Haven CC0 scans: ' + S['src']['scan'] if S['src'].get('scan') else ('grown (space colonisation) with scanned bark ' + S['grow']['bark'] + ' and photographed leaf sprigs' if S.get('grow') else 'field patch of photographed stalks sown at real density')) + ((', fruit scan ' + F['scan']) if F else '')}
 tw['rooted'] = not DEAD
+if DEAD and S.get('bedded_m'):   # a heavy trunk lies IN the litter: lower the mesh so the ground line runs through it (12 Dec dead_stump sat on two knots)
+  for o in (L0, L1):
+    if o: o.data.transform(Matrix.Translation((0, 0, -float(S['bedded_m'])))); o.data.update()
 if DEAD: tw['bedded_m'] = S.get('bedded_m', 0.0)   # sinks into leaf litter by this much   # anchored by roots: world_rules judges lean, not footprint balance
 root['tw'] = json.dumps(tw)
 for o in sc.objects: o.select_set(True)
