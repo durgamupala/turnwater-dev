@@ -17,7 +17,15 @@
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
-  "cam_elev": 14
+  "cam_elev": 14,
+  "not": [
+   "a kite flying in the sky",
+   "a paraglider canopy"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "hangglider",
