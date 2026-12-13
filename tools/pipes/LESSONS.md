@@ -885,8 +885,44 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: relay gets its launch adapter ring (real flight hardware round the bell); ship gets ground=True handling stands. craft_gates now applies 'upright' (rest_turn_deg <= 5) to every craft. Also: finish_specs no longer overwrites the relay's own colour query (gold foil judged against white painted steel), and a big panel's default bevel (0.15 x min size) made a 1.8 m box a soap bar: set bevel per part.
 - Gate: craft_gates 'upright' on all crafts.
 
+## A "pass" against the wrong subject (space, 13 Dec)
+- Problem: the Milky Way core passed the photo bar (p42), but the owner sheet showed its REAL refs were Andromeda/nebula photos, and ours read as smoke beside real core photos.
+- Cause: Commons 'Milky Way' hits include other galaxies; on_topic had no negative captions for them. Our glow was smooth fbm: real wide-field photos resolve most of the glow into faint stars (grainy clouds), with strong dust complexes and a flattened bulge.
+- Fix: run_stars.sh 'not' captions (the Andromeda galaxy, spiral galaxy seen from outside, nebula close-up). stars.py: STAR_GRAIN 0.45 of the glow as Poisson-counted faint stars per pixel (flux kept), stronger off-lane dust, boxy bulge 12 x 6.5 deg.
+- Gate: always LOOK at the OWNER sheet's REAL panels before reporting a pass; a ref set of the wrong subject makes any verdict meaningless.
 ## Wrong reference photos (13 Dec, owner: "some times you are comparing with wrong photos")
 - Problem: REAL sets held Andromeda for the Milky Way, a 2.27 m throne for a dining chair, a CG armchair, archers for a bow, clarinets for bone.
 - Cause: on_topic only asked "photo of <first query alternative>" vs a few generic captions; no outlier check; drops were silent.
 - Fix: qa/photo_ref.py relevance() runs before scoring: the item's own name counts as the subject, and renders, scale models, giant monuments, and people using the thing count as off-topic. Refs far outside the rest of the set (robust z < REF_OUTLIER_Z, -2.5) are dropped. Every drop is logged as REF_DROP and saved under refs_dropped in photo_ref.json. REF_RELEVANCE=0 restores the old filter.
 - Gate: before tuning anything to a photo score, read photo_titles and refs_dropped. Add item 'not' captions for known look-alikes (e.g. 'the Andromeda galaxy' for sky_band).
+
+## Nebulae read as red cotton wool (space, 13 Dec)
+- Problem: by eye our emission nebulae were an even field of pink clumps filling the frame, unlike any H II photo.
+- Cause: emission used the cold gas's log-normal density squared (huge clump contrast); the cloud filled the box; dust normalised by a median that included empty sky; 600-direction front gave faceted shadow cones; field stars all similar.
+- Fix (nebula.py): ionised gas pressure-smoothed (smooth3, ~1.5 vox) while dust and rims stay sharp; finite cloud (cloud_r 0.85); dust tau scaled on cloud columns only; 2400 directions + 3 deg soft front; box-edge fade; faint-heavy field star brightness.
+- Gate: nebula_gates (size, layers, dust on cloud columns) PASS both; photo bar on the pod (space13).
+## Steam tug rebuilt against real refs (owner review, 13 Dec)
+- Owner: the era VI "steam tug" failed (realness -1.7): it was the plankboat form stretched to a 30 m cargo steamer (thin L/B 4.5+, wooden-looking houses, a funnel whose buff scan read as cloth). Rebuilt as form 'steamtug': short beamy riveted steel hull (28 x 7.6 m), strong bow sheer, rounded counter, solid bulwark with teak capping, rope fenders and bow pudding, painted steel casing with portholes, small teak wheelhouse, tall raked buff funnel with black top on smooth painted metal, cowl vents, boat on davits, towing hook (mover) and two towing arches, pole foremast.
+- Refs: spec photo 'subject' + 'not' captions (toy boat, model ship, modern diesel tug, cargo ship, sailing ship, painting...) feed photo_ref's relevance gate; read refs_dropped/photo_titles before tuning to a score.
+- Boat lofts: put the gunwale line at the section centre and drop the hull with min(0, sin a); (0.5+0.5 sin a) made a flat raised blob.
+## Coach rethink (review: toy-like box body, 13 Dec)
+- The cabin was a bevelled cube. Now a loft: sides swell to a waist rail and tuck in below it, the underside sweeps up at both ends, the roof arches across; hollowed by an inner loft (EXACT boolean), windows/doors cut with y ranges deep enough for the curved wall, glass placed at the wall's local y, door stops by ray onto the door's inner face. Waist moulding split at shut lines with 4.5 cm clear of the hinge (the door's piece swings back through the fixed piece otherwise). Front boot is a loft too.
+- Muted bright reds read PINK under sky light; a coach green (0.07,0.13,0.09) gave luma 0.105 / sat 0.30. Interiors inside a tucked body must be narrower (benches/floor cloth poked through at the floor line).
+
+## Pod fit used the wrong script for new vehicle forms (13 Dec)
+- Problem: steam tug pod run (vehicles81) got FIX "fit: no fit"; refs were right (relevance gate dropped sailing ships, diesel tugs, models).
+- Cause: invent/run.sh routes forms to fit_vehicle.py / KEEP_POSE by a hard-coded regex; 'steamtug' and 'cruiseship' were missing, so fit_body.py ran and crashed (KeyError solid_share).
+- Fix: added both; vehicles/tests/test_run_forms.py fails when any forms.py dispatch name is missing from run.sh or fit_vehicle.py.
+- Also: bpy transform_apply(scale=True) still applies LOCATION (default True): pass location=False, rotation=False or parts land rotated about the origin (cart boards).
+
+## FFT blur rings round point sources (space, 13 Dec)
+- Problem: a scipy-free FFT Gaussian (sigma 0.9 px) on comet star fields gave dashed bars round every star after the asinh stretch.
+- Cause: at sigma < ~1.5 px the Gaussian is still ~2 % at Nyquist: the cut spectrum rings, and an asinh stretch on a dark sky lifts the 1e-3 lobes into view.
+- Fix: separable spatial kernel (3 sigma, edge-padded) for small sigmas; FFT only for wide blurs.
+- Gate: look at a full-res crop round bright stars after the display stretch.
+
+## Vehicles too dark on pods; colour sweep round 2 (13 Dec)
+- Problem: pod colour gate: loco 0.06 < 0.11, pack saddle 0.06 < 0.17 (sat 0.54), goods van 0.05 < 0.13.
+- Fix: muted paints (keep R/B <= ~1.7 in linear: R/B 2.2+ still reads sat 0.55-0.6), light weathered roofs (canvas 0.11-0.12, not 0.035-0.05), canopies painted not black, orange 'oak' tint swapped for a grey-brown _mat timber. Local studio obj_stats now: loco 0.121, goods van 0.129, carriage 0.125, pack saddle 0.163, motorcycle 0.120, roller 0.099, motorcar 0.081 (still low).
+- Gate bug: colour_gate.sheen_check read specularFactor 1.0 beside craft's per-part sheen map; it now multiplies by the map alpha (p99).
+- Use points: a 'stand' point's z is the FEET (ground), not hip height.

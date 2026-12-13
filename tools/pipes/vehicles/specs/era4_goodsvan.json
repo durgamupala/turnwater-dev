@@ -37,11 +37,7 @@
   "wheelbase_m": 3.0,
   "gauge_m": 1.435,
   "body_w": 2.5,
-  "paint": [
-   0.1,
-   0.035,
-   0.022
-  ],
+  "paint": [0.19, 0.145, 0.12],
   "wood": "oak",
   "density": 2400,
   "mass_kg": 8000.0,

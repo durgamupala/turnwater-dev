@@ -5,15 +5,47 @@
  "size": 14.29,
  "tris": 160000,
  "prompt": "a modern all-weather self-righting rescue lifeboat, original design, no lettering or emblems: a 14 m deep-V hull painted deep sea-teal over red antifouling, hard chines with spray rails, a black rubber fender along the deck edge, a signal-yellow watertight wheelhouse with a raked windscreen and a white roof, a white tripod mast with radar, lights and a blue beacon, stainless guard rails, an open aft deck with a towing post, weathered by salt",
- "avoid": ["logo", "lettering", "an emblem", "a flag", "a cartoon", "a toy", "a fishing boat", "a yacht"],
- "photo": {"query": "all-weather lifeboat | oi:Boat", "control_query": "rescue boat | oi:Boat", "control_scan": "wooden_ladder", "backplate": "bell_park_pier", "side_on": 25, "cam_elev": 12},
+ "avoid": [
+  "logo",
+  "lettering",
+  "an emblem",
+  "a flag",
+  "a cartoon",
+  "a toy",
+  "a fishing boat",
+  "a yacht"
+ ],
+ "photo": {
+  "query": "all-weather lifeboat | oi:Boat",
+  "control_query": "rescue boat | oi:Boat",
+  "control_scan": "wooden_ladder",
+  "backplate": "bell_park_pier",
+  "side_on": 25,
+  "cam_elev": 12
+ },
  "fit": {
   "form": "lifeboat",
   "item_type": "rescue_lifeboat",
-  "bbox_m": [14.29, 4.81, 6.85],
-  "paint": [0.012, 0.04, 0.045],
-  "paint_low": [0.12, 0.03, 0.02],
-  "house_paint": [0.62, 0.42, 0.03],
+  "bbox_m": [
+   14.29,
+   4.81,
+   6.85
+  ],
+  "paint": [
+   0.03,
+   0.07,
+   0.11
+  ],
+  "paint_low": [
+   0.12,
+   0.03,
+   0.02
+  ],
+  "house_paint": [
+   0.62,
+   0.42,
+   0.03
+  ],
   "boot_z": 0.95,
   "wood": "oak",
   "density": 150,
@@ -21,24 +53,129 @@
   "payload_kg": 2200.0,
   "freeboard_m": 0.5,
   "shape_bar": "real",
-  "tol": {"size": 0.1, "mass": 0.35},
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
   "density_note": "effective: the hull below the deck is one closed solid in the count; density is hull structure, tanks and fittings over that solid (engines, fuel and the wheelhouse fit-out are placed weights in extra_kg)",
   "extra_kg": [
-   {"name": "engine_port", "kg": 1500, "at": [0.176, 0.656, 0.11]},
-   {"name": "engine_starboard", "kg": 1500, "at": [0.176, 0.344, 0.11]},
-   {"name": "fuel", "kg": 1800, "at": [0.429, 0.5, 0.1]},
-   {"name": "wheelhouse_fitout", "kg": 1800, "at": [0.478, 0.5, 0.45]}
+   {
+    "name": "engine_port",
+    "kg": 1500,
+    "at": [
+     0.176,
+     0.656,
+     0.11
+    ]
+   },
+   {
+    "name": "engine_starboard",
+    "kg": 1500,
+    "at": [
+     0.176,
+     0.344,
+     0.11
+    ]
+   },
+   {
+    "name": "fuel",
+    "kg": 1800,
+    "at": [
+     0.429,
+     0.5,
+     0.1
+    ]
+   },
+   {
+    "name": "wheelhouse_fitout",
+    "kg": 1800,
+    "at": [
+     0.478,
+     0.5,
+     0.45
+    ]
+   }
   ],
-  "stability": {"range_deg": 180, "payload_at": [0.358, 0.5, 0.38], "note": "self-righting: GZ > 0 from 5 to 175 deg both ways, light and with survivors aboard"},
-  "seat_kinds": ["drive", "passenger"],
-  "features_required": ["masthead_light", "port_light", "starboard_light", "stern_light", "blue_beacon", "searchlight", "siren", "radio", "radar_display", "helm_wheel", "throttles", "towing_post", "aft_door", "fore_hatch", "engine_hatch", "lifebuoy"],
+  "stability": {
+   "range_deg": 180,
+   "payload_at": [
+    0.358,
+    0.5,
+    0.38
+   ],
+   "note": "self-righting: GZ > 0 from 5 to 175 deg both ways, light and with survivors aboard"
+  },
+  "seat_kinds": [
+   "drive",
+   "passenger"
+  ],
+  "features_required": [
+   "masthead_light",
+   "port_light",
+   "starboard_light",
+   "stern_light",
+   "blue_beacon",
+   "searchlight",
+   "siren",
+   "radio",
+   "radar_display",
+   "helm_wheel",
+   "throttles",
+   "towing_post",
+   "aft_door",
+   "fore_hatch",
+   "engine_hatch",
+   "lifebuoy"
+  ],
   "contents": [
-   {"id": "lifejackets", "kind": "tool", "name": "lifejackets", "uses": ["hold", "wear"]},
-   {"id": "throw_line", "kind": "tool", "name": "throw line bag", "uses": ["hold", "throw"]},
-   {"id": "first_aid", "kind": "tool", "name": "casualty care kit", "uses": ["hold", "open"]},
-   {"id": "tow_rope", "kind": "tool", "name": "tow rope", "uses": ["hold", "carry"]}
+   {
+    "id": "lifejackets",
+    "kind": "tool",
+    "name": "lifejackets",
+    "uses": [
+     "hold",
+     "wear"
+    ]
+   },
+   {
+    "id": "throw_line",
+    "kind": "tool",
+    "name": "throw line bag",
+    "uses": [
+     "hold",
+     "throw"
+    ]
+   },
+   {
+    "id": "first_aid",
+    "kind": "tool",
+    "name": "casualty care kit",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "tow_rope",
+    "kind": "tool",
+    "name": "tow rope",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   }
   ]
  },
- "engine": {"need": "travel", "kind": "boat", "name": "rescue lifeboat", "materials": {"aluminium": {"cells": 3, "density": 2700}}},
+ "engine": {
+  "need": "travel",
+  "kind": "boat",
+  "name": "rescue lifeboat",
+  "materials": {
+   "aluminium": {
+    "cells": 3,
+    "density": 2700
+   }
+  }
+ },
  "weather": "paint grime=0.25 edge=0.15"
 }

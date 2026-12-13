@@ -19,20 +19,34 @@ for d in $R/*/; do
   $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
   echo "SHOTS $id $(ls $d/*.png 2>/dev/null | wc -l) images"
 done
+# real-material controls: the stuff's own photo scan, ungraded, on a 0.6 m slab, through the same crop camera. A
+# control that fails the photo bar says the RENDERER is off (qa/photo_ref: 'fix the renderer first'), not the build.
+python3 - $R $H > $R/stuffs.txt <<'PY'
+import json, sys, glob, os
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff import main_stuff
+LK = json.load(open(os.path.join(H, 'looks.json')))['looks']; seen = set()
+for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
+  D = json.load(open(d)); m = main_stuff(D); L = LK.get(m, {})
+  if m not in seen and L.get('scan') and not L.get('clear') and L.get('albedo') != 'f0': seen.add(m); print(m)
+PY
+for m in $(cat $R/stuffs.txt); do
+  c=$R/_control_$m; [ -n "${RESHOOT:-}" ] || ! ls $c/control_crop_*.png >/dev/null 2>&1 || continue; mkdir -p $c
+  echo "{\"id\": \"control_$m\", \"parts\": [{\"id\": \"slab\", \"material\": \"$m\", \"finish\": \"raw\", \"shape\": {\"kind\": \"box\", \"x\": 0.6, \"y\": 0.6, \"z\": 0.3}, \"at\": [0, 0, 0.15]}], \"joints\": []}" > $c/design.json
+  if [[ "$BL" == *python* ]]; then $BL $H/build.py $c/design.json $c/slab.glb > $c/build.log 2>&1; else WEATHER=0 $BL -b -P $H/build.py -- $c/design.json $c/slab.glb > $c/build.log 2>&1; fi
+  $BL -b -P $P/crops.py -- $c/slab.glb $c/control_crop 2 512 > $c/crops.log 2>&1 || echo "CONTROL CROPS FAIL $m"
+  echo "CONTROL $m $(ls $c/control_crop_*.png 2>/dev/null | wc -l) crops"
+done
 # real close-up photos of each item's main stuff (the part with the most surface)
 python3 - $R $H > $R/photo_items.json <<'PY'
 import json, sys, os, glob
-R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
-Q = json.load(open(os.path.join(H, 'looks.json'))).get('photo_query', {})
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff import main_stuff
+LK = json.load(open(os.path.join(H, 'looks.json'))); Q = LK.get('photo_query', {}); NOT = LK.get('photo_not', {}); SUBJ = LK.get('photo_subject', {})
 out = []
-for d in sorted(glob.glob(R + '/*/design.json')):
-  D = json.load(open(d)); i = D['id']; area = {}
-  for p in D['parts']:
-    he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'}); a = 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
-    area[p['material']] = area.get(p['material'], 0) + a
-  m = max(area, key=area.get); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
+for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
+  D = json.load(open(d)); i = D['id']; m = main_stuff(D); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
   crops = sorted(glob.glob('%s/%s/crop_*.png' % (R, i)))
-  if crops: out.append({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops, 'stuff': m})
+  ctl = sorted(glob.glob('%s/_control_%s/control_crop_*.png' % (R, m)))[:1]
+  if crops: out.append(dict({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops + ctl, 'stuff': m}, **({'control': ctl[0]} if ctl else {}), **({'not': NOT[m]} if m in NOT else {}), **({'subject': SUBJ[m]} if m in SUBJ else {})))
 print(json.dumps(out))
 PY
 for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; sleep $((t * 120)); done
