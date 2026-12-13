@@ -34,3 +34,4 @@ works5d: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5d 
 works5e: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5e era2_dry_stone_wall era3_stone_bridge
 works5f: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5f era6_transmission_tower
 works5g: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5g era1_smoking_rack
+works5h: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5h era1_bow_drill era1_fire_plough era1_hand_drill era1_pump_drill
