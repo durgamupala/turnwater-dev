@@ -937,6 +937,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - invent/run.sh BLK_GLB=clay|tex: the image-to-3D concept is painted over a render of our own crafted model (invent/blk_glb.py) instead of the cylinder blockout (vehicles have no diameter_m, so blockout.py never worked for them). tex + DENOISE~0.45 = hybrid (our design, photo surface); clay = image model invents the surface. vehicles/run.sh honours IMG=1.
 - boot.sh ONLY is fixed at pod launch; new lines for an ONLY pod must reuse a matching base name with a pod tag (vehicles67@p61).
 
+## Weathering bake on huge meshes ran past the pod's 1 h cap (13 Dec, Highward islands ~500k faces)
+- Problem: common/weathering.py texture bake (4k, AO+bevel nodes) on the islands never finished inside JOB_TIMEOUT, even at samples=4; a capped 2k bake took >10 min on CPU for just part of it.
+- Fix: weathering.py CLI key `vc=1` runs apply_vc (wear multiplier baked to vertex colour COLOR_0, exported with export_vertex_color='ACTIVE'): 14 s on CPU for the island. `size_max=N` caps texture bakes for other big items.
+- Rule: for very large items use vc=1 (or size_max); check a new weathering mode keeps its output in the exported glb (the default glTF export drops colour attributes no material reads).
 ## Coach paint (13 Dec)
 - Muted coach reds (R ~0.11, G/B ~0.035) read PINK in the sky-lit field shot; muted greens read MINT (vehicles82). Real coaches are black/very dark with lined beading: paint [0.025,0.026,0.03] + gold lining on the waist moulding.
 - KHR clearcoat on a low-poly crafted body mirrors the sky over every panel (black went grey-blue) and shows every crease: use spec 1.0 varnish, no clearcoat, unless the surface is smooth.
