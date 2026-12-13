@@ -736,8 +736,9 @@ def mooringmast():
 # ---------------------------------------------------------------------------------------------------------- sky plaza
 def skyplaza():
   """Highward pocket plaza (original design): a small public deck held up only by a keel of lift-mineral vacuum cells
-  hanging under it. Real physics makes the keel long: vacuum lift is about 1 kg per cubic metre at Highward's height, so a
-  24 m deck needs a keel some 150 m deep (physics.py checks lift against the deck, fittings and a crowd). Paved deck
+  hanging under it. Vacuum lift is about 1 kg per cubic metre at Highward's height: a keel the deck's width would hang
+  ~380 m (a pencil in the sky, 13 Dec), so the keel is twice the deck's width and ~60 m deep, a clad cell roof round
+  the deck (physics.py checks lift against the deck, fittings and a crowd). Paved deck
   with a fascia, glass balustrade and stainless handrail round the rim, a dock gate for the sky-tram, benches, planters,
   lamp posts and a wayfinding screen."""
   R = F['deck_r']; D = F['keel_d']; Td = F.get('deck_t', 0.6); zd = D + Td   # deck top: the keel tip stands on the ground
@@ -759,6 +760,21 @@ def skyplaza():
   # deck: slab with cast-stone fascia, paving on top, dock gate on +x
   rim = [V3((R * math.cos(2 * math.pi * k / N), R * math.sin(2 * math.pi * k / N), 0)) for k in range(N)]
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R * 0.97, 0.0), (R, 0.08), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
+  if Rk > R:   # 13 Dec: keel wider than the deck (a deck-wide one hangs ~380 m): its top outside the deck is a clad cell roof, a parapet at its edge
+    revolve(V3((0, 0, D - 0.3)), [(R + 0.05, 0.0), (Rk + 0.1, 0.0), (Rk + 0.1, 0.34), (R + 0.05, 0.34)], skin, n=48, name='keel_roof')
+    revolve(V3((0, 0, D + 0.04)), [(Rk - 0.25, 0.0), (Rk + 0.05, 0.0), (Rk + 0.05, 0.45), (Rk - 0.25, 0.45)], fascia, n=48, name='roof_parapet')
+    # the roof carries a solar array (light, ~12 kg/m2 with frames: spec extra_kg; a green roof would need ~150 m more keel):
+    # panels 1.0 x 1.7 m in rings on low aluminium rails, 0.2 m apart, a service gap at the deck and the parapet
+    cell = _mat('hw_solar_cell', None, 'metal_plate_02', 6.0, target=(0.018, 0.025, 0.045), contrast=0.15, rough=0.12, smooth=True)
+    alu = _mat('hw_solar_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.56, 0.57), contrast=0.1, rough=0.35, smooth=True)
+    r_ = R + 1.4; npn_ = 0
+    while r_ + 1.0 < Rk - 1.2:
+      n_ = int(2 * math.pi * r_ / 1.9)
+      for k in range(n_):
+        a_ = 2 * math.pi * (k + 0.5 * (npn_ % 2)) / n_; c_ = V3((math.cos(a_), math.sin(a_), 0)) * (r_ + 0.5)
+        panel(c_ + V3((0, 0, D + 0.04 + 0.08)), (1.0, 1.7, 0.04), cell, yaw=a_, bevel=0.05)
+        panel(c_ + V3((0, 0, D + 0.04 + 0.035)), (0.06, 1.6, 0.05), alu, yaw=a_, bevel=0.2)   # rail under each panel
+      r_ += 1.2; npn_ += 1
   revolve(V3((0, 0, zd - 0.05)), [(0.0, 0.0), (R - 0.15, 0.0), (R - 0.15, 0.05), (0.0, 0.05)], pave, n=N, name='paving')
   # dock gate (door tests 12 Dec): the gate was two posts standing 12 cm outside a balustrade that ran on unbroken
   # behind them, with no leaf; there was no way through, and taking the pane away would have left an open edge 380 m up.
@@ -1259,9 +1275,32 @@ def districtisland():
       me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
       me.uv_layers.new(); log_uv(o); return finish(o, mat)
     def rpath(a_): return (R + kr(D - 0.01, a_)) / 2
-    ring_slab(lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, zg0_, zg0_ + gt_, green, 'green_roof')
+    def sector_slab(rin, rout, a0, a1, z0, z1, mat, name, n=8):   # closed slab between two bearings
+      bm = bmesh.new(); A, B = [], []
+      for i in range(n + 1):
+        a_ = a0 + (a1 - a0) * i / n; c_ = V3((math.cos(a_), math.sin(a_), 0))
+        A.append((bm.verts.new(c_ * rin(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rin(a_) + V3((0, 0, z0)))))
+        B.append((bm.verts.new(c_ * rout(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rout(a_) + V3((0, 0, z0)))))
+      for i in range(n):
+        j = i + 1
+        bm.faces.new((A[i][0], B[i][0], B[j][0], A[j][0])); bm.faces.new((A[j][1], B[j][1], B[i][1], A[i][1]))
+        bm.faces.new((B[i][0], B[i][1], B[j][1], B[j][0])); bm.faces.new((A[j][0], A[j][1], A[i][1], A[i][0]))
+      bm.faces.new((A[0][0], A[0][1], B[0][1], B[0][0])); bm.faces.new((B[n][0], B[n][1], A[n][1], A[n][0]))
+      me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+      me.uv_layers.new(); log_uv(o); return finish(o, mat)
+    # planting varies (13 Dec: one lawn read as a golf green): sedum mats in three real-scan mixes by sector, inner and
+    # outer bands offset, radial gravel paths between sectors (all names carry 'green_roof': physics weighs every mix)
+    mixes = [green]
+    for nm_, tx_, tg_ in (('hw_green_roof_sedum', 'sparse_grass', (0.095, 0.1, 0.045)), ('hw_green_roof_meadow', 'forest_ground_04', (0.065, 0.085, 0.035))):   # close tones: a 12-way tan/green split read as a board game
+      m_ = _mat(nm_, None, tx_, 1.0, target=tg_, contrast=0.9, rough=0.85); (bpy.data.materials.get(m_) if isinstance(m_, str) else m_)['tw_keep'] = 1; mixes.append(m_)
     ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
-    ring_slab(lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, zg0_, zg0_ + gt_, green, 'green_roof')
+    ns_ = int(F.get('roof_sectors', 12))
+    for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, 0.5))):
+      nsb_ = ns_ + 5 * band_   # the bands split differently: no spokes lining up
+      for k in range(nsb_):
+        a0_ = 2 * math.pi * (k + off_) / nsb_; a1_ = 2 * math.pi * (k + 1 + off_) / nsb_; rm_ = (ri_f(a0_) + ro_f(a0_)) / 2; g_ = 1.2 / rm_
+        sector_slab(ri_f, ro_f, a0_ + g_, a1_ - g_, zg0_, zg0_ + gt_, mixes[(k + band_) % 3], 'green_roof')
+        sector_slab(ri_f, ro_f, a1_ - g_, a1_ + g_, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path', n=1)   # radial path
     import random as _rnd
     rg_ = _rnd.Random(F.get('seed', 7))
     for k in range(F.get('roof_clumps', 16)):   # shrub clumps either side of the path

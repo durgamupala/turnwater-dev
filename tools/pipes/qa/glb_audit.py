@@ -4,6 +4,8 @@
 Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.md); this runs all of them on all glbs.
   python3 qa/glb_audit.py A.glb [B.glb ...] [--json out.json]     exit 1 if any glb FAILs
 
+  uvcollapse  faces with real 3D area whose UVs collapse to a point (boolean cut walls keep the cutter's UVs; works
+          13 Dec): > 0.5 % of a material's area FAIL, > 0.2 % WARN. Fix: common/cut_uv.py cut_uv().
   vcol    a mesh exported with COLOR_1+ beside a WHITE (or no) COLOR_0: the intended wear/dirt colours were not the
           active colour attribute, so nothing reads them: FAIL. Extra layers beside a coloured (or compressed,
           unreadable) COLOR_0, or COLOR_0 all white alone: WARN.
@@ -171,7 +173,14 @@ def stretch_outliers(P, T, s1, ok):
 def uv_stretch(J, B):
   """material index -> share of its area on faces stretched across a UV seam, worst ratio"""
   acc_ = {}
-  for me in J.get('meshes', []):
+  lodn = {}   # mesh index -> LOD number from its node name (props/lod.py packs _LOD0/1/2 in one file)
+  for nd in J.get('nodes', []):
+    if 'mesh' in nd and '_LOD' in nd.get('name', ''):
+      t_ = nd['name'].rsplit('_LOD', 1)[1][:1]
+      if t_.isdigit(): lodn[nd['mesh']] = int(t_)
+  for me_i, me in enumerate(J.get('meshes', [])):
+    nm_ = me.get('name', '')
+    lod_ = lodn.get(me_i, int(nm_.rsplit('_LOD', 1)[1][:1]) if '_LOD' in nm_ and nm_.rsplit('_LOD', 1)[1][:1].isdigit() else 0)
     for pr in me['primitives']:
       at = pr['attributes']; mi = pr.get('material')
       if mi is None or 'TEXCOORD_0' not in at or pr.get('mode', 4) != 4: continue
@@ -185,8 +194,18 @@ def uv_stretch(J, B):
       # stretched > UVSTRETCH_X x the material's median face. Real Poly Haven trees: <= 0.2% of a material.
       med_ = float(np.median(s1[ok])) if ok.any() else 1.0
       bad |= ok & (np.ptp(UV[T], axis=1).max(1) > E('UVSTRETCH_SPAN', '0.5')) & (s1 > E('UVSTRETCH_X', '8') * med_)
-      a0, a1, w0 = acc_.get(mi, (0.0, 0.0, 0.0)); acc_[mi] = (a0 + float(area[ok].sum()), a1 + float(area[bad].sum()), max(w0, float(np.nanmax(np.where(ok, r, np.nan))) if ok.any() else 0.0))
-  return {k: (b / max(a, 1e-12), w) for k, (a, b, w) in acc_.items()}
+      # uvcollapse (works 13 Dec, ecc5176c): boolean cut walls take the CUTTER's UVs; a cutter without the part's UV
+      # layer name leaves them collapsed to one texel (a flat smear). Face with real 3D area, UV area ~0 (< 1e-4 of the
+      # material's median texel density).
+      ua_ = UV[T]; uva = 0.5 * np.abs((ua_[:, 1, 0] - ua_[:, 0, 0]) * (ua_[:, 2, 1] - ua_[:, 0, 1]) - (ua_[:, 2, 0] - ua_[:, 0, 0]) * (ua_[:, 1, 1] - ua_[:, 0, 1]))
+      dens = uva / np.maximum(area, 1e-12); mdens = float(np.median(dens[ok])) if ok.any() else 0.0
+      col_ = ok & (area > 1e-8) & (dens < E('UVCOLLAPSE_K', '1e-4') * max(mdens, 1e-12))
+      # a whole primitive on one texel is a flat colour by design (Poly Haven tree_small_02 branches): not a cut wall
+      if ok.any() and area[col_].sum() > 0.9 * area[ok].sum(): col_ = np.zeros_like(col_)
+      # LOD0 only (highward 13 Dec: lod.py decimation collapses UVs on huge far-LOD triangles; never seen up close)
+      if lod_ > 0: col_ = np.zeros_like(col_)
+      a0, a1, w0, c0 = acc_.get(mi, (0.0, 0.0, 0.0, 0.0)); acc_[mi] = (a0 + float(area[ok].sum()), a1 + float(area[bad].sum()), max(w0, float(np.nanmax(np.where(ok, r, np.nan))) if ok.any() else 0.0), c0 + float(area[col_].sum()))
+  return {k: (b / max(a, 1e-12), w, c / max(a, 1e-12)) for k, (a, b, w, c) in acc_.items()}
 
 def audit(path):
   import os
@@ -219,6 +238,8 @@ def audit(path):
         fr, sig = normal_flip(nm_[..., :3])
         if sig >= 0.004 and fr > E('NORMAL_FLIP_FAIL', '1.6'): add('normal', 'FAIL', 'normal map green channel flipped (DirectX): curl ratio %.2f (> %.1f; real OpenGL maps 0.35-1.13): bumps lit from the wrong side, invert G' % (fr, E('NORMAL_FLIP_FAIL', '1.6')))
         elif sig >= 0.004 and fr > E('NORMAL_FLIP_WARN', '1.2'): add('normal', 'WARN', 'normal map reads as green-flipped (curl ratio %.2f > %.1f): check it against a lit preview' % (fr, E('NORMAL_FLIP_WARN', '1.2')))
+    if mi in stretch and stretch[mi][2] > E('UVCOLLAPSE_SHARE', '0.002'):
+      add('uvcollapse', 'FAIL' if stretch[mi][2] > E('UVCOLLAPSE_FAIL', '0.005') else 'WARN', '%.2f%% of the surface on faces whose UVs collapse to a point or line (boolean cut walls with the cutter\'s UVs?): a flat smear. Cut with common/cut_uv.py' % (100 * stretch[mi][2]))
     if mi in stretch and stretch[mi][0] > E('UVSTRETCH_SHARE', '0.02'):
       add('uvstretch', 'FAIL', '%.1f%% of the surface on faces stretched across a UV seam (UV stretch up to x%.0f its neighbours): a smeared strip of texture' % (100 * stretch[mi][0], stretch[mi][1]))
     nonmetal = metal < 0.5
@@ -252,7 +273,9 @@ def audit(path):
       if a.mean() > 0.05:
         l = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = l[a]
         w, d = float((l > 0.3).mean()), float((l < 0.01).mean())
-        if w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)' % (100 * w, l.mean()))
+        skin_ = bool(re.search(r'skin|body|face|head', name, re.I)) and not re.search(r'water_?skin|animal|hide|leather', name, re.I)   # people 13 Dec: fair human skin is linear luma ~0.32-0.45 (measured skin reflectance), above the 0.3 dry-material line
+        if skin_ and w >= 0.5 and l.mean() <= float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)): pass
+        elif w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)%s' % (100 * w, l.mean(), ' (skin cap %.2f)' % float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)) if skin_ else ''))
         if d >= 0.5: add('dark', 'FAIL' if mi in masks else 'WARN', '%.0f%% texels near black (mean %.3f): failed bake?' % (100 * d, l.mean()))
     elif bc is None and nonmetal and not emissive and pbr.get('baseColorTexture') is None:
       l = float(lin(f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32))

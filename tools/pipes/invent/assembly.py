@@ -46,11 +46,17 @@ MATS = {   # engine material -> scanned look (Poly Haven scans via _mat) + densi
 }
 # a spec may add its own materials (space/rocket.py: aluminium-lithium, ablative shield, foil...):
 #   fit.assembly.materials = {name: [scan, [r, g, b] linear target, contrast, metal, density]}
-for _k, _m in (A.get('materials') or {}).items(): MATS[_k] = ((_m[0], tuple(_m[1]), _m[2], _m[3]), _m[4])
+#   optional 6th item {"smooth": true, "rough": 0.5, "metal": 0.0}: painted / coated / glazed surfaces carry no scan
+#   relief and their own roughness (13 Dec: white paint on the metal_plate scan read as quilted plaster on every craft)
+MOPT = {}
+for _k, _m in (A.get('materials') or {}).items():
+  MATS[_k] = ((_m[0], tuple(_m[1]), _m[2], _m[3]), _m[4])
+  if len(_m) > 5 and isinstance(_m[5], dict): MOPT[_k] = _m[5]
 def amat(name):
   m = MATS.get(name, MATS['wood'])[0]
   if isinstance(m, str): return m
-  if 'asm_' + name not in M: _mat('asm_' + name, None, m[0], 3.0, metal=m[3], target=m[1], contrast=m[2], rough=0.45 if m[3] else None)
+  o_ = MOPT.get(name, {}); mt_ = o_.get('metal', m[3])
+  if 'asm_' + name not in M: _mat('asm_' + name, None, m[0], o_.get('scale', 3.0), metal=mt_, target=m[1], contrast=m[2], rough=o_.get('rough', 0.45 if mt_ else None), smooth=bool(o_.get('smooth', False)))
   return 'asm_' + name
 def dens(name): return (A.get('densities') or {}).get(name) or MATS.get(name, MATS['wood'])[1]   # the engine's own densities win (from_world.py)
 def v(x): return V3(tuple(x))

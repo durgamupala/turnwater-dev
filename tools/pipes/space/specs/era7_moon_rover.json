@@ -201,9 +201,14 @@
       0.2,
       0.35
      ],
-     0.3,
+     0.06,
      0.0,
-     1600
+     1600,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0
+     }
     ],
     "seat_fabric": [
      "brown_leather",
@@ -239,15 +244,20 @@
      2000
     ],
     "foil_gold": [
-     "metal_plate",
+     "brown_leather",
      [
       0.58,
       0.5,
       0.34
      ],
-     0.25,
+     0.5,
      1.0,
-     1800
+     1800,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "hull_white": [
      "metal_plate",
@@ -256,9 +266,14 @@
       0.58,
       0.56
      ],
-     0.35,
+     0.06,
      0.0,
-     1600
+     1600,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0
+     }
     ]
    },
    "parts": [
