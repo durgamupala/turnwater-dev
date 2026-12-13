@@ -224,6 +224,15 @@
    "review_image": "/mnt/project-files/turnwater/review/era2_plankboat.jpg",
    "decided": "2026-12-13T02:48Z",
    "note": "owner: OK now, redo pre-launch"
+  },
+  "iron_hatchet": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "job": "dev3d",
+   "sheet": "p56/results/dev3d/final/photo/OWNER_iron_hatchet_iron_hatchet_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/iron_hatchet.jpg",
+   "decided": "2026-12-13T02:48Z",
+   "note": "owner: OK now, redo pre-launch"
   }
  }
 }
