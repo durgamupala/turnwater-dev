@@ -1,34 +1,19 @@
-nature1r3: STATIC_FROM=/workspace/out/pipes/p39/results/nature1 NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1r2b wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
-nature6c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6c mouflon_sheep red_fox
-nature6d: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6d brown_hare brown_bear
-nature6e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e pedunculate_oak silver_birch
-nature6f: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6f barley lady_fern
-nature2c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2c wild_apple_tree lesser_celandine
-nature2d: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2d scots_pine silver_fir
-nature4b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4b brown_trout common_carp atlantic_salmon
-nature5b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5b jungle_fowl greylag_goose mallard
-nature3b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3b emmer_wheat flax
-nature7: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature7 tussock_grass fallen_log dry_branches
-nature8a: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8a village_dog domestic_cat
+nature3c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3c emmer_wheat flax barley
+nature5c: STATIC_FROM=/workspace/out/pipes/p63/results/nature5b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5c jungle_fowl greylag_goose mallard
+nature1ox: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1ox aurochs_ox
+nature1r4: STATIC_FROM=/workspace/out/pipes/p39/results/nature1 NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1r4 wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
+nature7b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature7b fallen_log dry_branches
+nature8c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8c village_dog domestic_cat
+nature4c: STATIC_FROM=/workspace/out/pipes/p60/results/nature4b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4c brown_trout common_carp atlantic_salmon
+nature6d2: STATIC_FROM=/workspace/out/pipes/p51/results/nature6d NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6d2 brown_bear brown_hare
+nature16: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature16 scots_pine silver_fir
+nature6e2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e2 silver_birch pedunculate_oak
+nature2e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2e wild_apple_tree
 nature8b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8b donkey rock_pigeon
-nature9: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature9 grey_willow rosy_periwinkle
-nature10a: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10a wild_rooibos glossy_currant
-nature10b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10b ice_plant quiver_tree
-nature11: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature11 karee_tree gazania
 nature6c2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6c2 mouflon_sheep red_fox
+nature17: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature17 empodium othonna dead_stump
+nature10b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10b ice_plant quiver_tree
 nature12: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature12 ursinia heliophila
 nature14: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature14 malabar_chestnut
 nature15: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15 jacaranda
-nature1r4: STATIC_FROM=/workspace/out/pipes/p39/results/nature1 NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1r4 wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
-nature16: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature16 scots_pine silver_fir
-nature6d2: STATIC_FROM=/workspace/out/pipes/p51/results/nature6d NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6d2 brown_bear brown_hare
-nature6e2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e2 silver_birch pedunculate_oak
-nature17: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature17 empodium othonna dead_stump
-nature1ox: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1ox aurochs_ox
-nature2e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2e wild_apple_tree
-nature2f: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2f lesser_celandine
-nature4c: STATIC_FROM=/workspace/out/pipes/p60/results/nature4b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4c brown_trout common_carp atlantic_salmon
-nature5c: STATIC_FROM=/workspace/out/pipes/p63/results/nature5b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5c jungle_fowl greylag_goose mallard
-nature3c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3c emmer_wheat flax barley
-nature7b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature7b fallen_log dry_branches
-nature8c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8c village_dog domestic_cat
+nature6g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6g lady_fern
