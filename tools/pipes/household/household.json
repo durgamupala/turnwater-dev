@@ -1314,7 +1314,7 @@
    "recipe": "roast_spit",
    "name": "meat roasting on a wooden spit",
    "era": "I",
-   "photo_query": "meat roasting on wooden spit over fire | spit roast campfire | roasting meat on a stick | oil:Spit",
+   "photo_query": "spit roasting over campfire | meat on a spit over open fire | spit roast campfire | oil:Spit",
    "not": [
     "a metal rotisserie",
     "a kebab",
@@ -1323,7 +1323,10 @@
    "not_title": [
     "DPLA",
     "rotisserie",
-    "kebab"
+    "kebab",
+    "sprouts",
+    "kalács",
+    "UMUSANGIRA"
    ],
    "density": 900,
    "room": "hut",
@@ -1340,7 +1343,7 @@
    "recipe": "smoking_rack",
    "name": "wooden fish and meat smoking rack",
    "era": "I",
-   "photo_query": "fish drying rack wooden poles | smoking fish on poles | drying fish rack traditional | oil:Smoked fish",
+   "photo_query": "fish drying on wooden racks | stockfish drying racks | salmon drying rack | fish hanging on pole | oil:Smoked fish",
    "not": [
     "a smokehouse building",
     "a metal smoker",
@@ -1348,7 +1351,13 @@
    ],
    "not_title": [
     "DPLA",
-    "smoker grill"
+    "smoker grill",
+    "Trailer",
+    "Pizza",
+    "Wendy's",
+    "railway",
+    "Brewing",
+    "report"
    ],
    "density": 600,
    "room": "hut",
@@ -1413,7 +1422,7 @@
    "recipe": "honeycomb",
    "name": "wild honeycomb on leaves",
    "era": "I",
-   "photo_query": "wild honeycomb piece | raw honeycomb chunk | comb honey on a leaf | oil:Honeycomb",
+   "photo_query": "honeycomb with honey | cut comb honey | wild honeycomb dripping honey | oil:Honeycomb",
    "not": [
     "a beehive frame",
     "a honey jar",
@@ -1422,7 +1431,14 @@
    "not_title": [
     "DPLA",
     "jar",
-    "logo"
+    "logo",
+    "quilt",
+    "bedcover",
+    "SN 1987A",
+    "AEDC",
+    "Rock",
+    "Light Echo",
+    "structure"
    ],
    "density": 1200,
    "room": "hut",
@@ -1489,7 +1505,7 @@
    "recipe": "tally_sticks",
    "name": "notched tally sticks and incised rib",
    "era": "I",
-   "photo_query": "notched tally stick | split hazel tally stick | incised bone tally marks | met:tally stick",
+   "photo_query": "medieval tally sticks | notched tally stick | split tally stick | Kerbholz | met:tally stick",
    "not": [
     "a ruler",
     "a pencil",
@@ -1497,7 +1513,10 @@
    ],
    "not_title": [
     "DPLA",
-    "museum"
+    "museum",
+    "EB1911",
+    "diagram",
+    "Portrait"
    ],
    "density": 700,
    "room": "hut",
@@ -1535,13 +1554,15 @@
    "recipe": "grain_bin",
    "name": "oak grain bin full of barley",
    "era": "II",
-   "photo_query": "wooden grain bin | antique grain chest | wooden corn bin | oil:Barley",
+   "photo_query": "wooden grain bin | antique grain chest | wooden corn bin | meal chest | oil:Chest",
    "not": [
     "a metal silo",
     "a plastic bin"
    ],
    "not_title": [
-    "DPLA"
+    "DPLA",
+    "field",
+    "harvest"
    ],
    "density": 700,
    "room": "hut",
