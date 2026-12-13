@@ -40,7 +40,7 @@ PRI = os.environ.get('ROOM_TYPES', 'living,kitchen,main,temple_hall,shop,office,
 rooms = [tw(o) for o in sc.objects if tw(o) and tw(o).get('use') == 'room' and (tw(o).get('habitable') or tw(o).get('type') in PRI)]   # a shrine or granary is photographed too
 seen = set(); rooms.sort(key=lambda r: (PRI.index(r['type']) if r['type'] in PRI else 99, -r.get('glazing_m2', 0) / max(1, r['area_m2'])))
 rooms = [r for r in rooms if not (r['type'] in seen or seen.add(r['type']))] + [r for r in rooms if r['type'] in seen and False]
-N = int(os.environ.get('ROOMS', '2')); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+N = int(os.environ.get('ROOMS', '2')); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.05   # rooms: walls and items can sit close to the lens
 cam.data.lens = float(os.environ.get('LENS', '20')); cam.data.sensor_width = 36
 # sun from the side the windows face, low enough to come in
 glass = [o for o in sc.objects if o.type == 'MESH' and any(m and 'glass' in m.name for m in o.data.materials)]
