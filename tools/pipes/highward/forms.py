@@ -782,7 +782,7 @@ def skyplaza():
     gp = gc_ + gt_ * (sy * hh_); steel_tube(gp + V3((0, 0, zd)), gp + V3((0, 0, zd + 1.15)), 0.045, frame, sides=12)
     ax_ = gc_ + gt_ * (sy * (hh_ - 0.045 - 0.006 - 0.02)); tip_ = gc_ + gt_ * (sy * 0.025); n0_ = len(parts)   # hinge stile axis; meeting stile
     for c_, top_ in ((ax_, 1.1), (tip_, 1.1)): steel_tube(c_ + V3((0, 0, zd + 0.06)), c_ + V3((0, 0, zd + top_)), 0.02, frame, sides=10)
-    for z_ in (0.1, 1.08): steel_tube(ax_ + V3((0, 0, zd + z_)), tip_ + V3((0, 0, zd + z_)), 0.02, frame, sides=10)
+    for z_ in (0.045, 1.08): steel_tube(ax_ + V3((0, 0, zd + z_)), tip_ + V3((0, 0, zd + z_)), 0.02, frame, sides=10)   # bottom rail low: it meets the floor stop (13 Dec)
     for z_ in (0.25, 0.95): steel_tube(ax_ + V3((0, 0, zd + z_ - 0.05)), ax_ + V3((0, 0, zd + z_ + 0.05)), 0.024, frame, sides=12)   # hinge knuckles
     ga_, gb_ = ax_ - gt_ * (sy * 0.012), tip_ + gt_ * (sy * 0.012)
     sheet_grid([[ga_ + V3((0, 0, zd + 0.11)), ga_ + V3((0, 0, zd + 1.07))], [gb_ + V3((0, 0, zd + 0.11)), gb_ + V3((0, 0, zd + 1.07))]], gl, 0.012, 'gate_glass')
@@ -790,7 +790,8 @@ def skyplaza():
     mover('dock_gate_%s' % ('a' if sy > 0 else 'b'), n0_, kind='door', pivot=tuple(ax_ + V3((0, 0, zd))), axis=(0, 0, 1), open_deg=rot_)
   # gate stop: a steel block on the deck at the meeting stiles, sky side, that both leaves shut against (door frame tests
   # 12 Dec: pushed past shut, the leaves swung on out over the drop with nothing to meet; a gate at an edge stops at shut)
-  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.065)), (0.03, 0.16, 0.13), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
+  # 13 Dec walk test: a 13 cm block in the gateway was a sill nobody could walk over upright; real floor stops are low humps
+  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.018)), (0.03, 0.16, 0.042), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
   panel(gc_ + n_in * 0.38 + V3((0, 0, zd - 0.02)), (0.5, gw, 0.03), lens, yaw=gate_a, bevel=0.2)
   feat('dock_gate', 'openable', gc_ + gt_ * hh_ + V3((0, 0, zd + 0.6)), hinge=[0, 0, 1], does='gate to the sky-tram dock: swings in when a cabin is coupled, closes itself')
   bo_ = gc_ + n_in * 0.48; USE.append(('board', bo_.x, bo_.y, zd))
