@@ -315,6 +315,15 @@
    "sheet": "p40/results/vehicles49/photo/OWNER_era1_dugout_oak_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/era1_dugout_oak.jpg",
    "decided": "2026-12-13T02:51Z"
+  },
+  "era4_locomotive": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles56",
+   "sheet": "p58/results/vehicles56/photo/OWNER_era4_locomotive_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_locomotive.jpg",
+   "decided": "2026-12-13T02:51Z",
+   "note": "owner: OK now, redo pre-launch"
   }
  }
 }
