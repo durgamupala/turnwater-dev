@@ -293,29 +293,34 @@ elif RECIPE in ROOM_RECIPES:
   ROOM_RECIPES[RECIPE]()
 
 elif RECIPE == 'log_stool':
-  # era I seat: a log section cut with a stone axe (chopped, faceted top, not sawn), bark left on, drying checks.
-  # Proportions: seat height 0.40-0.45 m, 0.32-0.40 m across (people sat on rounds of trunk everywhere wood grew).
-  R = rnd.uniform(0.165, 0.19); H = rnd.uniform(0.40, 0.44); seg = 72; nz = 14
+  # era I seat (13 Dec owner "Rethink fully": the old chopped-top round read as a tree stump in the ground). A log
+  # section cut to seat height: flat-dressed top with a shallow sitting dish, the bark edge trimmed to a chamfer so the
+  # pale sapwood ring shows, a carved hand-hold on one side to lift and carry it, flat underside. Bark on, drying checks
+  # in the end grain. Seat 0.42-0.45 m, 0.34-0.40 m across.
+  R = rnd.uniform(0.18, 0.205); H = rnd.uniform(0.42, 0.45); seg = 128; nz = 64; CH = 0.02   # CH: chamfer height at the rim
   bark = scan_mat('bark', os.environ.get('BARK', 'bark_brown_01'), '2k', rough_min=0.6, sat=0.55, tint=(0.94, 0.94, 0.96))   # hh1: bark centre saturation z +4.3 vs real stump seats (grey-brown)
   eg_rgba, eg_r, eg_n = end_grain(); top = image_mat('end_grain', eg_rgba, eg_r, spec=0.25, nrm=eg_n); top['tile'] = 2 * R * 1.04
-  ov = rnd.uniform(0.93, 1.0); ph = [rnd.uniform(0, 6.28) for _ in range(6)]
-  def rad(t, z):   # oval, lumpy trunk with a little root flare at the base
-    return R * (1 + 0.035 * math.sin(3 * t + ph[0]) + 0.02 * math.sin(5 * t + ph[1]) + 0.06 * max(0, 1 - z / 0.08) ** 2) * (ov if abs(math.sin(t)) > 0.5 else 1)
-  # chopped top: a few planar axe facets, each tilted a little; top z(x,y) = min over facets (cut from above)
-  facets = [(Vector((rnd.uniform(-0.6, 0.6) * R, rnd.uniform(-0.6, 0.6) * R, H)), Vector((rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), 1)).normalized()) for _ in range(5)]
-  def ztop(x, y):
-    zs = [p.z - (n.x * (x - p.x) + n.y * (y - p.y)) / n.z for p, n in facets]; return min(min(zs), H + 0.01)
+  carve = scan_mat('carved log wood', 'rough_wood', '1k', rough_min=0.6, sat=0.7, target=(0.34, 0.25, 0.16))   # handled, darkened by hands and smoke
+  ov = rnd.uniform(0.94, 1.0); ph = [rnd.uniform(0, 6.28) for _ in range(6)]; t0 = -math.pi / 2 + 0.55   # t0: hand-hold side, front right (seen in the shots)
+  def dang(t): return math.atan2(math.sin(t - t0), math.cos(t - t0))
+  def grip(t, z):   # carved hand-hold: a rounded pocket 0.16 m wide, 0.07 m tall, 0.035 m deep, 0.06-0.13 m below the seat
+    u = dang(t) / 0.42; w = (z - (H - 0.095)) / 0.045
+    if abs(u) >= 1 or abs(w) >= 1: return 0.0
+    lip = (1 - w * w) ** 0.7 * (1 + 0.6 * max(0, w))   # deepest just under the top lip, where fingers hook in
+    return 0.04 * max(0, 1 - u * u) ** 1.2 * min(1, lip) + 0.0015 * noise.noise(Vector((t * 9, z * 60, 0)))
+  def rad(t, z):   # oval, slightly lumpy trunk, nearly straight (a cut section, no root flare)
+    return R * (1 + 0.03 * math.sin(3 * t + ph[0]) + 0.018 * math.sin(5 * t + ph[1]) + 0.012 * math.sin(2 * t + ph[2]) * z / H) * (ov if abs(math.sin(t)) > 0.5 else 1)
   bm = bmesh.new(); rows = []
   for j in range(nz + 1):
     row = []
     for k in range(seg):
-      t = 2 * math.pi * k / seg; z0 = j / nz; rr_ = rad(t, z0 * H); x, y = math.cos(t) * rr_, math.sin(t) * rr_
-      z = z0 * ztop(x, y); row.append(bm.verts.new((x, y, z)))
+      t = 2 * math.pi * k / seg; z = j / nz * (H - CH); rr_ = rad(t, z) - grip(t, z); row.append(bm.verts.new((math.cos(t) * rr_, math.sin(t) * rr_, z)))
     rows.append(row)
   for j in range(nz):
-    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
-  bm.faces.new(rows[0][::-1])   # the sawn-off underside: closed, so volume/mass/stability can be measured
-  # bark sides: cylindrical UV in metres (bark furrows run up the trunk)
+    for k in range(seg):
+      f = bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+      tc = 2 * math.pi * (k + 0.5) / seg; zc = (j + 0.5) / nz * (H - CH); f.material_index = 1 if grip(tc, zc) > 0.012 else 0   # carved pocket shows wood, not bark (bark rim left round it)
+  bm.faces.new(rows[0][::-1])   # sawn underside: closed, so volume/mass/stability can be measured
   uvl = bm.loops.layers.uv.verify(); tile = bark['tile']; C = 2 * math.pi * R
   for f in bm.faces:
     ks = [int(round(math.atan2(l.vert.co.y, l.vert.co.x) / (2 * math.pi) * seg)) % seg for l in f.loops]
@@ -323,14 +328,19 @@ elif RECIPE == 'log_stool':
     for l, k in zip(f.loops, ks):
       kk = k + seg if wrap and k < seg / 2 else k
       l[uvl].uv = (kk / seg * C / tile, l.vert.co.z / tile)
-  me = bpy.data.meshes.new('stool_bark'); bm.to_mesh(me); bm.free(); side = bpy.data.objects.new(ID + '_bark', me); sc.collection.objects.link(side); me.materials.append(bark)
+  me = bpy.data.meshes.new('stool_bark'); bm.to_mesh(me); bm.free(); side = bpy.data.objects.new(ID + '_bark', me); sc.collection.objects.link(side); me.materials.append(bark); me.materials.append(carve)
   for p in me.polygons: p.use_smooth = True
-  # top: radial grid following the facets
-  bm = bmesh.new(); NR = 24; cen = bm.verts.new((0, 0, ztop(0, 0))); rws = []
+  # top: flat-dressed, a 7 mm sitting dish, and the chamfer down to the bark (sapwood ring) at the rim
+  bm = bmesh.new(); NR = 30; rws = []
+  def ztop(fr, rr, rim):   # fr = r / rim radius
+    z = H - 0.007 * max(0, 1 - (fr / 0.7) ** 2) ** 2 + 0.0008 * noise.noise(Vector((rr * 9, fr * 9, 0)))
+    d = rim - rr
+    return z - (CH - d / 0.018 * CH) if d < 0.018 else z
+  cen = bm.verts.new((0, 0, ztop(0, 0, R)))
   for j in range(1, NR + 1):
     row = []
     for k in range(seg):
-      t = 2 * math.pi * k / seg; rr_ = rad(t, H) * j / NR; x, y = math.cos(t) * rr_, math.sin(t) * rr_; row.append(bm.verts.new((x, y, ztop(x, y))))
+      t = 2 * math.pi * k / seg; rim = rad(t, H - CH); fr = j / NR; rr_ = rim * fr; row.append(bm.verts.new((math.cos(t) * rr_, math.sin(t) * rr_, ztop(fr, rr_, rim))))
     rws.append(row)
   for k in range(seg): bm.faces.new((cen, rws[0][k], rws[0][(k + 1) % seg]))
   for j in range(NR - 1):
@@ -339,9 +349,10 @@ elif RECIPE == 'log_stool':
   for f in bm.faces:
     for l in f.loops: l[uvl].uv = (0.5 + l.vert.co.x / s_, 0.5 + l.vert.co.y / s_)
   me = bpy.data.meshes.new('stool_top'); bm.to_mesh(me); bm.free(); to = bpy.data.objects.new(ID + '_top', me); sc.collection.objects.link(to); me.materials.append(top)
-  for p in me.polygons: p.use_smooth = False   # axe facets stay crisp
-  finish_static([side, to]); info['parts'] += ['bark', 'top']
-  use_point('sit', (0, 0, H), 'sit', seat_h=round(H, 3), facing=None, radius=0.3)
+  for p in me.polygons: p.use_smooth = True
+  finish_static([side, to]); info['parts'] += ['bark', 'top', 'hand-hold']
+  use_point('sit', (0, 0, H - 0.004), 'sit', seat_h=round(H - 0.004, 3), facing=None, radius=0.3)
+  use_point('carry', (math.cos(t0) * (R + 0.25), math.sin(t0) * (R + 0.25), 0.0), 'carry', grip=[round(math.cos(t0) * (R - 0.02), 3), round(math.sin(t0) * (R - 0.02), 3), round(H - 0.095, 3)])
   META.update(era='I', type='stool', mass_kg=round(math.pi * R * R * H * 650, 1))
 
 elif RECIPE == 'carved_bowl':
@@ -805,7 +816,50 @@ elif RECIPE == 'carved_ladle':
   META['rest_tilt_deg'] = round(math.degrees(a_), 1); META['stable_margin_m'] = 0.005   # a spoon on a table rests on a line of two contacts
   META.update(era='I', type='ladle', mass_kg=0.09)
 
-elif RECIPE in ('sofa', 'armchair'):
+elif RECIPE == 'sofa':   # owner marked the sofa FINAL 13 Dec: this build is frozen (armchair below has the softer cushions)
+  # armchair = the same build with one seat (0.92 m wide)
+  # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
+  # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
+  NS = 3 if RECIPE == 'sofa' else 1; W_, D_, SH, AH, BH = (2.10 if NS == 3 else 0.92), 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
+  fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'poly_wool_herringbone'), '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
+  oak = scan_mat('feet oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35)
+  base_z = 0.14; parts.append(mesh_obj(ID + '_base', bm_box(W_ - 2 * aw + 0.04, D_ - 0.01, 0.24, (0, 0.005, base_z + 0.12), bevel=0.02, seg=3), fab))   # between the arms: coplanar overlap rendered as black patches
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_arm%d' % sx, bm_box(aw, D_, AH - base_z, (sx * (W_ / 2 - aw / 2), 0, base_z + (AH - base_z) / 2), bevel=0.05, seg=5), fab))
+  parts.append(mesh_obj(ID + '_backframe', bm_box(W_ - 2 * aw + 0.02, 0.16, BH - base_z - 0.1, (0, D_ / 2 - 0.08, base_z + (BH - base_z - 0.1) / 2), bevel=0.04, seg=4), fab))
+  cw = (W_ - 2 * aw) / NS; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
+  for k in range(NS):   # seat cushions: thick, soft, a shallow dip where people sit
+    x = -cw * (NS - 1) / 2 + k * cw; b = bm_box(cw - 0.008, seat_d, SH - cz0, (x, -D_ / 2 + seat_d / 2 + 0.005, cz0 + (SH - cz0) / 2), bevel=0.035, seg=5)
+    for v in b.verts:
+      if v.co.z > SH - 0.03:
+        u = (v.co.x - x) / (cw / 2); w_ = (v.co.y + D_ / 2 - seat_d / 2) / (seat_d / 2); v.co.z -= 0.012 * max(0, 1 - u * u) * max(0, 1 - w_ * w_) + 0.002 * noise.noise(v.co * 30)
+    parts.append(mesh_obj(ID + '_seat%d' % k, b, fab))
+    bb = bm_box(cw - 0.01, 0.17, BH - SH + 0.02, (x, D_ / 2 - 0.16 - 0.085, SH + (BH - SH) / 2), bevel=0.05, seg=5)
+    yb_ = D_ / 2 - 0.16 - 0.085
+    for v in bb.verts: v.co.y += (v.co.z - SH) * 0.18 * min(1, max(0, (yb_ - v.co.y) / 0.17 + 0.5)); v.co += Vector((0, 0, 0.003 * noise.noise(v.co * 25)))   # front leans back, the back face stays on the frame (it went 2.4 cm into it)
+    parts.append(mesh_obj(ID + '_back%d' % k, bb, fab))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.07), sy * (D_ / 2 - 0.07), base_z), (sx * (W_ / 2 - 0.06), sy * (D_ / 2 - 0.06), 0), 0.045, 0.03, bevel=0.003), oak, grain=2))
+  finish_static(parts); info['parts'] += ['base', 'arms', 'cushions', 'feet']
+  for k in range(NS): use_point('sit%d' % k, (-cw * (NS - 1) / 2 + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  if NS > 1: use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
+  lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.62, 0.52, 0.38))
+  for k, x in enumerate((-(W_ / 2 - aw - 0.25), W_ / 2 - aw - 0.25) if NS == 3 else (0.04,)):   # scatter cushions leaning in the corners
+    n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.40, SH + 0.213), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
+    c = bm_box(0.45, 0.14, 0.45, (0, 0, 0), bevel=0.06, seg=5)
+    for v in c.verts: v.co.y *= 1 - 0.55 * (abs(v.co.x) / 0.225) ** 2 * (abs(v.co.z) / 0.225) ** 2   # pinched corners
+    mesh_obj(n.name + '_pad', c, lin, parent=n)
+  kn = scan_mat('throw knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.7, target=(0.70, 0.66, 0.58))
+  if NS == 3:   # the throw drape fits the sofa arm only
+    n = content('throw', 'knitted throw blanket', 'tool', ['cover', 'hold'], ROOT, (W_ / 2 - aw / 2, 0.05, AH), hangs=True)
+    t = bmesh.new(); rows = []
+    for j, (xx, zz) in enumerate([(-0.105, -0.15), (-0.1, -0.06), (-0.085, -0.012), (-0.05, 0.0), (0.0, 0.0), (0.05, 0.0), (0.085, -0.012), (0.1, -0.12), (0.105, -0.3)]):   # draped across the arm: short fall to the seat side, long fall outside
+      rows.append([t.verts.new((xx + 0.003 * math.sin(i * 1.3 + j), -0.25 + 0.5 * i / 8, zz + 0.0005 + 0.003 * math.sin(i * 1.7 + j) * (abs(zz) > 0.01))) for i in range(9)])
+    for j in range(len(rows) - 1):
+      for i in range(8): t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    t.normal_update(); bmesh.ops.solidify(t, geom=t.faces[:], thickness=-0.012); bmesh.ops.recalc_face_normals(t, faces=t.faces[:]); mesh_obj(n.name + '_cloth', t, kn, parent=n)
+  META.update(era='VI', type=RECIPE, mass_kg=55 if NS == 3 else 28, front=[0, -1])
+
+elif RECIPE == 'armchair':
   # armchair = the same build with one seat (0.92 m wide)
   # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
   # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
@@ -1668,12 +1722,10 @@ elif RECIPE == 'loom':
 elif RECIPE == 'chest_of_drawers':
   # oak chest of three drawers 0.90 x 0.46 x 0.86: drawers slide on runners, folded clothes inside; key bowl on top.
   Wd, Dp, Ht, T = 0.9, 0.46, 0.86, 0.02; parts = []
-  # 13 Dec hh11b: raw oak_veneer_01 read orange laminate and its top washed white in sun (top saturation 0.21 vs sides 0.62):
-  # oiled mid oak, satin not gloss
-  oak = scan_mat('chest oak', 'oak_veneer_01', '2k', rough_min=0.58, spec=0.3, sat=0.8, target=(0.38, 0.26, 0.15)); carc = flat_mat('drawer box birch', (0.33, 0.24, 0.15), rough=0.5, bump=0.25)
-  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2), 2), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2), 2), (Wd + 0.03, Dp + 0.02, 0.03, (0, -0.01, Ht - 0.015), 0),
+  oak = scan_mat('chest oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); carc = flat_mat('drawer box birch', (0.33, 0.24, 0.15), rough=0.5, bump=0.25)   # owner APPROVED 13 Dec: frozen
+  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2), 2), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2), 2), (Wd + 0.02, Dp + 0.015, 0.03, (0, -0.0075, Ht - 0.015), 0),
                                  (Wd - 2 * T, Dp, 0.02, (0, 0, 0.07), 0), (Wd - 2 * T, 0.008, Ht - 0.1, (0, Dp / 2 - 0.004, 0.05 + (Ht - 0.1) / 2), 0), (Wd - 2 * T, 0.02, 0.06, (0, -Dp / 2 + 0.03, 0.03), 0)):
-    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.008 if sz_ == 0.03 else 0.0015, seg=3 if sz_ == 0.03 else 2), oak, grain=g_))
+    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=g_))
   finish_static(parts)
   dh = (Ht - 0.03 - 0.08) / 3; bw, bd = Wd - 2 * T - 0.006, Dp - 0.04
   kn = scan_mat('folded knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.8, target=(0.30, 0.34, 0.45)); tee = scan_mat('folded cotton', 'cotton_jersey', '1k', rough_min=0.8, sat=0.6, target=(0.85, 0.85, 0.82))

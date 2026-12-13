@@ -6,18 +6,19 @@
    "recipe": "log_stool",
    "name": "log stool",
    "era": "I",
-   "photo_query": "tree stump seat | log stool | wooden stump stool | oil:Tree stump",
+   "photo_query": "log stool | wooden log seat | tree trunk stool | log section seat | oil:Stool",
    "not": [
     "a drawing",
-    "a forest landscape"
+    "a forest landscape",
+    "a tree stump in the ground"
    ],
-   "control": "tree_stump_01",
    "density": 650,
    "room": "hut",
    "place": "floor",
    "use": [
     "sit"
-   ]
+   ],
+   "control_dropped": "tree_stump_01"
   },
   {
    "id": "carved_bowl",

@@ -25,8 +25,8 @@ hh23: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh23 icebox,hip_
 # 12 Dec 22:00: hh10b ran old code (Openverse waits) and hit the 1 h job timeout in the photo stage: rerun split, Open Images refs
 hh10c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10c cupboard,filing_cabinet,meeting_table,straw_bed,water_jar
 hh10d: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10d fireplace,range_hearth,shop_counter,loom
-hh11c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11c armchair,sofa,chest_of_drawers,cradle
-hh24: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh24 dining_chair,kettle,bed_single,low_table,four_poster_bed
+hh11c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11c armchair,chest_of_drawers,cradle
+hh24: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh24 kettle,bed_single,low_table,four_poster_bed
 hh25: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh25 kitchen_dresser,settle,dining_couch,longcase_clock
 hh26: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh26 spinning_wheel,butter_churn,mortar_pestle,washstand,coat_stand
-hh27: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh27 hide_bed,plank_chest,shop_counter,low_table,forage_tray,tally_sticks
+hh27: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh27 hide_bed,shop_counter,low_table,forage_tray,tally_sticks
