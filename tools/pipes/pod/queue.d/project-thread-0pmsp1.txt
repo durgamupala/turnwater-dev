@@ -3,4 +3,4 @@
 # Older dev3* lines removed (their results are on agole hukg42 pipes/<pod>/results); a new pod reruns every line, so keep this short.
 devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
 dev4a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4a frame_drum,laptop,camera,bronze_knife,screwdriver,pliers,wood_chisel,spanner
-dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b tape_measure,game_console,bow_drill,throwing_stick
+dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b tape_measure,game_console,bow_drill,throwing_stick,rawhide_rattle
