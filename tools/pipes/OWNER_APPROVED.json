@@ -180,6 +180,15 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_dining_table_dining_table_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/dining_table.jpg",
    "decided": "2026-12-13T02:45Z"
+  },
+  "wild_horse": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "nature1r2b",
+   "sheet": "p49/results/nature1r2b/photo/OWNER_wild_horse_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wild_horse.jpg",
+   "decided": "2026-12-13T02:46Z",
+   "note": "owner: OK now, redo pre-launch"
   }
  }
 }
