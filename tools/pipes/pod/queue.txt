@@ -436,3 +436,17 @@ jump.minds10f@p65: grep -qx project-thread-ivk3c9.minds10f /workspace/.jobs-done
 jump.vehicles98@p62: grep -qx vehicles98 /workspace/.jobs-done && exit 0; echo vehicles98 >> /workspace/.jobs-done; bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles98 era6_steamer
 jump.vehicles95@p63: grep -qx vehicles95 /workspace/.jobs-done && exit 0; echo vehicles95 >> /workspace/.jobs-done; bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles95 era7_hatchback
 jump.vehicles96@p64: grep -qx vehicles96 /workspace/.jobs-done && exit 0; echo vehicles96 >> /workspace/.jobs-done; bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles96 era5_motorcar
+# 11:45 p65 jump-first daemon (p65 booted before jump-first boot.sh): whichever key's turn comes first starts it; it marks the other copies done
+jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-5p68ll.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-u3aduz.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-ivk3c9.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-4pjhwi.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-g4lufs.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-j3sr4e.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-flb540.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-gg932d.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-3m375p.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-0pmsp1.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-8lnc2o.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
+project-thread-an5ipy.jumpd@p65: bash /workspace/src/tools/pipes/pod/jumpfirst.sh p65
