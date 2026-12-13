@@ -1170,37 +1170,74 @@ elif RECIPE in ('bed_double', 'bed_single'):
   META.update(era='VI', type='bed', mass_kg=60 if W_ > 1 else 38, front=[0, -1], sleeps=2 if W_ > 1 else 1)
 
 elif RECIPE == 'bath_tub':
-  # acrylic built-in bath 0.75 x 1.70, rim 0.58 m, panel front, wall mixer with spout at the head end, plug.
-  W_, L_, H_ = 0.75, 1.7, 0.58; parts = []
-  acr = flat_mat('bath acrylic glaze', (0.90, 0.90, 0.88), rough=0.12, spec=0.5); chrome = flat_mat('mixer chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
+  # 13 Dec owner "Rethink fully" (the panel bath read as a concrete box): freestanding double-ended roll-top bath in
+  # enamelled cast iron, 1.70 x 0.76 m, rim 0.62 m. One shell: outer wall flares out toward a rolled rim, glossy white
+  # enamel inside sloping to both ends, painted outside, four bun feet. Floor-standing bath filler at the head end,
+  # wooden bath caddy across the rim holding a folded towel and a soap bottle.
+  H_ = 0.62; Z0 = 0.11; WALL = 0.032; RR = 0.022; NS_ = 96; parts = []
+  ena = flat_mat('bath enamel glaze', (0.86, 0.86, 0.84), rough=0.07, spec=0.5)
+  paint = flat_mat('bath outside painted enamel', (0.075, 0.10, 0.095), rough=0.3, spec=0.5)   # deep green-grey, so the white enamel rim reads
+  chrome = flat_mat('filler chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
   water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
-  ob = bm_box(W_, L_, H_, (0, 0, H_ / 2), bevel=0.01, seg=2); bmesh.ops.delete(ob, geom=[f for f in ob.faces if f.normal.z > 0.99], context='FACES')
-  parts.append(mesh_obj(ID + '_panel', ob, acr))
-  ib = bm_box(W_ - 0.12, L_ - 0.12, H_ - 0.07, (0, 0, 0.07 + (H_ - 0.07) / 2), bevel=0.08, seg=5); bmesh.ops.delete(ib, geom=[f for f in ib.faces if f.calc_center_median().z > H_ - 0.02], context='FACES')
-  for v in ib.verts:   # sloped back at the foot end (-y) to lie against
-    if v.co.y < -L_ / 2 + 0.3 and v.co.z > 0.12: v.co.y += 0.12 * (v.co.z - 0.12) / (H_ - 0.12)
-  bmesh.ops.reverse_faces(ib, faces=ib.faces[:]); parts.append(mesh_obj(ID + '_basin', ib, acr))
-  rim = bmesh.new(); iw, il = W_ - 0.12, L_ - 0.12
-  for (sx_, sy_, c_) in ((W_, 0.06, (0, L_ / 2 - 0.03)), (W_, 0.06, (0, -L_ / 2 + 0.03)), (0.06, L_ - 0.12, (W_ / 2 - 0.03, 0)), (0.06, L_ - 0.12, (-W_ / 2 + 0.03, 0))):
-    bm_merge(rim, bm_box(sx_, sy_, 0.012, (c_[0], c_[1], H_ - 0.006), bevel=0.004))
-  parts.append(mesh_obj(ID + '_rim', rim, acr))
-  parts.append(mesh_obj(ID + '_plug', bm_lathe([(0, 0.07), (0.025, 0.07), (0.025, 0.074), (0, 0.075)], 24), chrome)); parts[-1].location = (0, L_ / 2 - 0.25, 0)
-  parts.append(mesh_obj(ID + '_spout', bm_tube([Vector((0, L_ / 2 - 0.01, H_ + 0.12)), Vector((0, L_ / 2 - 0.1, H_ + 0.12)), Vector((0, L_ / 2 - 0.14, H_ + 0.08))], 0.014, 16), chrome))
+  def ao(z): return 0.335 + 0.045 * ((z - Z0) / (H_ - Z0)) ** 1.4   # outer half width: flares toward the rim
+  def bo(z): return 0.80 + 0.05 * ((z - Z0) / (H_ - Z0)) ** 1.4      # outer half length
+  def ring(a_, b_, z, n_=2.8):   # oval tub plan (n 5 read as a box)
+    out = []
+    for k in range(NS_):
+      t = 2 * math.pi * k / NS_; c, s_ = math.cos(t), math.sin(t)
+      out.append((a_ * math.copysign(abs(c) ** (2 / n_), c), b_ * math.copysign(abs(s_) ** (2 / n_), s_), z))
+    return out
+  R_ = []   # (ring, material): 1 painted outside, 0 enamel (rim + inside)
+  for k in range(4):   # underside rounding into the outer wall
+    th = (k + 1) / 4 * math.pi / 2; d_ = 0.05 * (1 - math.sin(th)); R_.append((ring(ao(Z0) - d_, bo(Z0) - d_, Z0 - 0.05 * math.cos(th) + 0.05 - 0.05), 1))
+  for k in range(1, 13): z = Z0 + (H_ - RR - Z0) * k / 12; R_.append((ring(ao(z), bo(z), z), 1))
+  zt = H_ - RR; at, bt = ao(zt), bo(zt)
+  for k in range(1, 13):   # rolled rim: a round bead, outside over the top to the inside face
+    th = math.pi * k / 12; ov_ = 0.012 * math.sin(th) ** 0.5; R_.append((ring(at + RR * math.cos(th) - RR + ov_, bt + RR * math.cos(th) - RR + ov_, zt + RR * math.sin(th)), 0))   # bead rolls out over the wall
+  ai0, bi0 = at - 2 * RR, bt - 2 * RR; zf = Z0 + 0.06   # inner floor height
+  for k in range(1, 19):   # inside: wall down, both ends slope (lie at either end), rounded into the floor
+    f = k / 18; z = zt - (zt - zf) * f
+    rb = 0.10; sh = rb - math.sqrt(max(0, rb * rb - max(0, (zf + rb) - z) ** 2)) if z < zf + rb else 0.0
+    R_.append((ring(ai0 - 0.03 * f - sh, bi0 - 0.20 * f ** 1.3 - sh, z), 0))
+  bm = bmesh.new(); vr = [[bm.verts.new(p_) for p_ in r] for r, _ in R_]
+  for j in range(len(vr) - 1):
+    for k in range(NS_):
+      fc = bm.faces.new((vr[j][k], vr[j][(k + 1) % NS_], vr[j + 1][(k + 1) % NS_], vr[j + 1][k])); fc.material_index = R_[j + 1][1] if R_[j][1] == R_[j + 1][1] else 0
+  cb = bm.verts.new((0, 0, R_[0][0][0][2])); ct = bm.verts.new((0, 0, zf))
+  for k in range(NS_):
+    fc = bm.faces.new((cb, vr[0][(k + 1) % NS_], vr[0][k])); fc.material_index = 1
+    fc = bm.faces.new((ct, vr[-1][k], vr[-1][(k + 1) % NS_])); fc.material_index = 0
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+  parts.append(mesh_obj(ID + '_shell', bm, ena, mats=[ena, paint]))
+  for sx in (-1, 1):   # bun feet under the corners, painted like the outside
+    for sy in (-1, 1):
+      ft = bm_lathe([(0, 0), (0.035, 0), (0.05, 0.03), (0.042, 0.07), (0.03, Z0 - 0.045), (0.034, Z0 - 0.04), (0, Z0 - 0.04)], 24)
+      parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), ft, paint)); parts[-1].location = (sx * (ao(Z0) - 0.09), sy * (bo(Z0) - 0.17), 0)
+  parts.append(mesh_obj(ID + '_plug', bm_lathe([(0, zf + 0.0005), (0.024, zf + 0.0005), (0.024, zf + 0.004), (0, zf + 0.005)], 24), chrome)); parts[-1].location = (0, 0.28, 0)
+  # floor-standing filler at the head end: riser from a floor plate, gooseneck over the rim
+  fy = bt + 0.13
+  parts.append(mesh_obj(ID + '_filler_base', bm_lathe([(0, 0), (0.05, 0), (0.05, 0.012), (0.02, 0.02), (0, 0.02)], 24), chrome)); parts[-1].location = (0, fy, 0)
+  parts.append(mesh_obj(ID + '_filler', bm_tube([Vector((0, fy, 0.015)), Vector((0, fy, H_ + 0.16)), Vector((0, fy - 0.06, H_ + 0.23)), Vector((0, fy - 0.15, H_ + 0.22)), Vector((0, fy - 0.19, H_ + 0.15))], 0.0135, 16), chrome))
   finish_static(parts)
-  kn = empty(ID + '_mixer', (0.12, L_ / 2 - 0.01, H_ + 0.14), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 90], 'target': ID + '_water'})
-  km = bm_lathe([(0, 0), (0.025, 0), (0.025, 0.04), (0, 0.045)], 24)
-  for v in km.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  kn = empty(ID + '_mixer', (0.03, fy, H_ + 0.06), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 90], 'target': ID + '_water'})
+  km = bm_lathe([(0, 0), (0.022, 0), (0.022, 0.035), (0, 0.04)], 24)
+  for v in km.verts: v.co = Vector((v.co.z, v.co.y, v.co.x))
   mesh_obj(ID + '_mixer_knob', km, chrome, parent=kn)
-  ws = empty(ID + '_water', (0, L_ / 2 - 0.14, H_ + 0.07), ROOT, {'use': 'water', 'flow_l_min': 12, 'on_by': 'use_mixer', 'visible_when_on': True, 'fills_l': 150})
-  mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.45), 0.012, 0.01, round_=True, seg=12), water, parent=ws)
-  use_point('wash', (0, 0, 0.25), 'wash', basin_l=round(iw * il * (H_ - 0.12) * 1000 * 0.8)); use_point('mixer', (0.12, L_ / 2 - 0.06, H_ + 0.14), 'switch', target=ID + '_mixer', press='turn')
-  use_point('bathe', (0, -0.1, 0.12), 'bathe', recline=[0, -1])
+  ws = empty(ID + '_water', (0, fy - 0.19, H_ + 0.135), ROOT, {'use': 'water', 'flow_l_min': 14, 'on_by': 'use_mixer', 'visible_when_on': True, 'fills_l': 180})
+  mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -(H_ + 0.135 - zf - 0.05)), 0.011, 0.009, round_=True, seg=12), water, parent=ws)
+  use_point('wash', (0, 0, 0.3), 'wash', basin_l=180); use_point('mixer', (0.05, fy, H_ + 0.06), 'switch', target=ID + '_mixer', press='turn')
+  use_point('bathe', (0, -0.1, zf + 0.05), 'bathe', recline=[0, -1])
+  # caddy across the rim (oiled teak slats), towel and soap on it
+  teak = scan_mat('caddy teak', 'oak_veneer_01', '1k', rough_min=0.5, spec=0.3, sat=0.8, target=(0.30, 0.19, 0.10))
+  cw_ = 2 * (at + RR) + 0.10; cad = bmesh.new()
+  for q in range(3): bm_merge(cad, bm_box(cw_, 0.05, 0.018, (0, -0.2 + (q - 1) * 0.062, H_ + 0.009), bevel=0.003))
+  for sx in (-1, 1): bm_merge(cad, bm_box(0.018, 0.17, 0.03, (sx * (at + RR + 0.02), -0.2, H_ - 0.006), bevel=0.003))   # end lips keep it from sliding
+  parts2 = [mesh_obj(ID + '_caddy', cad, teak, grain=0)]; finish_static(parts2)
   tw_ = scan_mat('towel terry', 'terry_cloth', '1k', rough_min=0.85, sat=0.8, target=(0.78, 0.74, 0.66))
-  n = content('towel', 'folded bath towel', 'tool', ['hold', 'dry'], ROOT, (W_ / 2 - 0.03, -L_ / 2 + 0.35, H_))
-  t = bm_box(0.055, 0.34, 0.05, (0, 0, 0.025), bevel=0.012, seg=3)   # folded towel lying along the rim
-  mesh_obj(n.name + '_fold', t, tw_, parent=n)
-  c_bottle_wash('soapbottle', 'bottle of bath soap', ROOT, (-W_ / 2 + 0.03, L_ / 2 - 0.03, H_), (0.55, 0.70, 0.62))
-  META.update(era='VI', type='bath_tub', mass_kg=35, front=[-1, 0], holds_l=150)
+  n = content('towel', 'folded bath towel', 'tool', ['hold', 'dry'], ROOT, (-0.15, -0.2, H_ + 0.018))
+  mesh_obj(n.name + '_fold', bm_round_box(0.26, 0.17, 0.06, (0, 0, 0.03), r=0.018, n=6), tw_, parent=n)
+  c_bottle_wash('soapbottle', 'bottle of bath soap', ROOT, (0.15, -0.2, H_ + 0.018), (0.55, 0.70, 0.62))
+  META.update(era='VI', type='bath_tub', mass_kg=110, front=[-1, 0], holds_l=180)
 
 elif RECIPE == 'shower':
   # corner shower 0.90 x 0.90: stone-resin tray with a drain, two clear glass screens with a pivot door, riser rail

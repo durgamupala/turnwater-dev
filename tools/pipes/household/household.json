@@ -516,12 +516,13 @@
   {
    "id": "bath_tub",
    "recipe": "bath_tub",
-   "name": "built-in bath",
+   "name": "freestanding roll-top bath",
    "era": "VI",
-   "photo_query": "bathtub bathroom | built in bath | oi:Bathtub",
+   "photo_query": "freestanding roll top bath | cast iron bathtub | clawfoot bathtub | oi:Bathtub",
    "not": [
     "a cartoon",
-    "a hotel"
+    "a hotel",
+    "a concrete trough"
    ],
    "not_title": [
     "DPLA"

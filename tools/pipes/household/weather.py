@@ -58,6 +58,7 @@ def numbers(cls, room, item_id, recipe):
     if cls == 'wood': p['grey'] = W.PRESETS['wood'].get('grey', 0.45)
     if cls == 'stone': p['lichen'] = 0.35
   s = (0.7 if modern else 1.6) * float(os.environ.get('WEATHER_SCALE', '1'))
+  if room == 'bath' and cls == 'paint': s *= 0.35   # 13 Dec owner: the bath read as concrete; glazed bathroom ware is wiped daily, grime stays faint
   for k in ('grime', 'edge', 'var', 'hue', 'soot', 'lichen', 'grey'): p[k] = p[k] * s
   return p
 
