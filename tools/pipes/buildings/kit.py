@@ -1,6 +1,7 @@
 # Shared parts kit for the buildings pipeline (Poly Haven CC0 scan materials, mesh helpers, poles, use markers).
 # Use: import kit; K = kit.Kit(TEX, SEED) ; K.mat(...), K.obj(...), K.pole(...), K.marker(...), K.door(...)
 import bpy, bmesh, os, math, json, random, urllib.request
+import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import uvfix
 from mathutils import Vector, Matrix, noise
 class Kit:
   def __init__(self, TEX, SEED):
@@ -49,6 +50,7 @@ class Kit:
     nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
     return m
   def obj(self, name, bm, material, parent=None):
+    uvfix.fix_collapsed(bm)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(material)
     o = bpy.data.objects.new(name, me); self.sc.collection.objects.link(o)
     if parent: o.parent = parent

@@ -7,6 +7,7 @@
 # glTF extras: root {"tw": {"kind": "building", "enterable": true, ...}}, door {"tw": {"use": "door", "hinge": ...}},
 # use points {"tw": {"use": "hearth"|"bed"|"store"|"sit"}}. qa/usable.py checks them.
 import bpy, bmesh, sys, os, math, json, random, io, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import uvfix
 from mathutils import Vector, Matrix, noise
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
@@ -66,6 +67,7 @@ M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), tuple(float(v) 
      'splash': tint(mat('splash', 'rough_plaster_03', breakup=True), (0.62, 0.52, 0.42))}
 
 def obj(name, bm, material, parent=None):
+  uvfix.fix_collapsed(bm)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(material)
   o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
   if parent: o.parent = parent
