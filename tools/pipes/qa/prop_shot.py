@@ -386,8 +386,14 @@ if FI_ > 0:
   zt_ = sorted(p.z for p in pf_)[int(0.97 * (len(pf_) - 1))]   # stand top (97th percentile: no stray awn sets the eye)
   cam.location = mathutils.Vector(((lo_.x + hi_.x) / 2, lo_.y + FI_, zt_ + float(os.environ.get('FIELD_EYE', '0.45'))))
   cam.rotation_euler = (math.radians(90 - ELEV), 0, 0); cam.data.shift_x = cam.data.shift_y = 0; cam.data.lens = float(os.environ.get('FIELD_LENS', '35'))
+  # FIELD_AXIS=x (13 Dec, Highward dock): stand FIELD_INSIDE m in from the -x end looking along +x (platforms are
+  # photographed down their length); FIELD_EYE_Z=<m> puts the eye at that height (deck + 1.6 m) instead of over the top;
+  # FIELD_Y=<m> offsets the eye sideways from the centre line
+  if os.environ.get('FIELD_AXIS', 'y') == 'x':
+    cam.location = mathutils.Vector((lo_.x + FI_, (lo_.y + hi_.y) / 2 + float(os.environ.get('FIELD_Y', '0')), cam.location.z)); cam.rotation_euler = (math.radians(90 - ELEV), 0, math.radians(-90 + float(os.environ.get('FIELD_YAW', '0'))))
+  if os.environ.get('FIELD_EYE_Z'): cam.location.z = float(os.environ['FIELD_EYE_Z']); zt_ = cam.location.z
   sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
-  c = cam.location + mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5)))
+  c = cam.location + (mathutils.Vector((math.cos(cam.rotation_euler.z + math.pi / 2), math.sin(cam.rotation_euler.z + math.pi / 2), 0)) * max(1.0, (hi_.x - lo_.x) * 0.4) if os.environ.get('FIELD_AXIS', 'y') == 'x' else mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5))))
   print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
 if FI_ > 0: pass
