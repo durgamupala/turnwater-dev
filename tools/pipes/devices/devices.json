@@ -1291,7 +1291,7 @@
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.15",
-    "ELEV": "68"
+    "ELEV": "55"
    },
    "use": [
     "hold",

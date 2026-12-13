@@ -598,21 +598,27 @@ def tape_measure():
   steel = _metal('tape hook', (0.62, 0.62, 0.63), 0.35)
   parts.append(mesh_obj(ID + '_case', rrect_slab(S, S, T, 0.016, 0.004, (0, 0, 0.0)), body))
   parts.append(mesh_obj(ID + '_grip', rrect_slab(S - 0.02, S - 0.02, 0.0015, 0.012, 0.0006, (0, -0.002, T - 0.0004)), rub))
+  for k_, (sx_, sy_) in enumerate(((0.017, 0.015), (0.017, -0.019))):   # case screws through the over-moulded side, clear of clip and lock
+    parts.append(mesh_obj(ID + '_screw%d' % k_, bm_box(0.004, 0.004, 0.0008, (sx_, sy_, T + 0.0012), bevel=0.0012, seg=3), steel))
   parts.append(mesh_obj(ID + '_clip', rrect_slab(0.018, 0.05, 0.0025, 0.004, 0.001, (-0.012, 0.0, T + 0.0011)), steel))
   # blade: flat strip leaving the mouth at the front-bottom (+x side), lying on the table, slightly cupped
   bl = node('blade', (S / 2, 0, 0.0), {'use': 'pull', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.3], 'length_m': 5.0, 'locked_by': ID + '_lock'})
-  bb = bm_box(0.040, 0.019, 0.0004, (0.020, 0, 0.0012))
+  BL = 0.11   # 11 cm pulled out: the printed scale is what tells a tape measure (4 cm read as a yellow box)
+  bb = bm_box(BL, 0.019, 0.0004, (BL / 2, 0, 0.0012))
   bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade yellow lacquer', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
-  mesh_obj(bl.name + '_hook', bm_box(0.0012, 0.021, 0.008, (0.0406, 0, 0.004), bevel=0.0003), steel, parent=bl)
+  mesh_obj(bl.name + '_hook', bm_box(0.0012, 0.021, 0.008, (BL + 0.0006, 0, 0.004), bevel=0.0003), steel, parent=bl)
   lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.004]})   # thumb slide on top: forward 4 mm locks the blade
   mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.02, 0, T + 0.0013)), rub, parent=lk)
   finish_static(parts); info['parts'] += ['case', 'grip', 'clip', 'blade', 'hook', 'lock']
   use_point('hold', (0, 0, T / 2), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
   use_point('read', (0.02, -0.25, 0.3), 'read', target=ID + '_blade_strip', facing=[0, 0, -1])
-  use_point('pull', (S / 2 + 0.0406, 0, 0.004), 'pull_out', target='blade')
+  use_point('pull', (S / 2 + BL + 0.0006, 0, 0.004), 'pull_out', target='blade')
   use_point('lock', (S / 2 - 0.02, 0, T + 0.0055), 'lock', target='lock')
   n = content('pencil', "carpenter's pencil, flat", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.0, -0.065, 0.0), (0, 0, 0.15))
-  mesh_obj(n.name + '_wood', rrect_slab(0.175, 0.012, 0.0065, 0.002, 0.0008, (0, 0, 0)), plastic('pencil red', (0.45, 0.06, 0.04), 0.5), parent=n)
+  mesh_obj(n.name + '_wood', rrect_slab(0.165, 0.012, 0.0065, 0.002, 0.0008, (-0.005, 0, 0)), plastic('pencil red lacquer', (0.26, 0.035, 0.022), 0.4), parent=n)
+  # knife-sharpened end: bare cedar taper and the flat graphite lead
+  ce = bm_box(0.012, 0.0115, 0.006, (0.0835, 0, 0.0032), bevel=0.0012); mesh_obj(n.name + '_cedar', ce, mat_once('pcedar', lambda: flat_mat('pencil cedar wood', (0.42, 0.27, 0.16), rough=0.7, spec=0.2)), parent=n)
+  mesh_obj(n.name + '_lead', bm_box(0.006, 0.0045, 0.0018, (0.0925, 0, 0.0032), bevel=0.0004), mat_once('plead', lambda: flat_mat('graphite pencil core', (0.05, 0.05, 0.055), rough=0.35, spec=0.5)), parent=n)
   KIND = 'tool'; era_meta(era='VI', type='tape_measure', mass_kg=0.32, features=['blade', 'lock', 'clip'], front=[0, -1], rest='side')
 R_['tape_measure'] = tape_measure
 
