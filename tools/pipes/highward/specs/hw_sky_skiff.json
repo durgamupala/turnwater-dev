@@ -18,7 +18,15 @@
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
   "side_on": 30,
-  "cam_elev": 16
+  "cam_elev": 16,
+  "not": [
+   "a small toy quadcopter drone",
+   "a passenger airliner"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "skyskiff",
