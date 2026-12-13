@@ -147,7 +147,7 @@ def mat(name, col=None, rough=0.5):
   b.inputs['Roughness'].default_value = rough; return m
 mskin = mat('skin', rough=0.68); tn = mskin.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = img
 mskin.node_tree.links.new(tn.outputs['Color'], mskin.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
-mats = [mskin, mat('eye_sclera', (0.6, 0.56, 0.52), 0.15), mat('teeth', (0.72, 0.68, 0.6), 0.35), mat('tongue', (0.35, 0.12, 0.12), 0.45),
+mats = [mskin, mat('eye_sclera', (0.6, 0.56, 0.52), 0.15), mat('teeth', (0.72, 0.68, 0.6), 0.35), mat('tongue_wet', (0.35, 0.12, 0.12), 0.45),
         mat('eye_iris', (0.12, 0.06, 0.03), 0.1), mat('eye_pupil', (0.005, 0.005, 0.005), 0.05), mat('eye_cornea', (1, 1, 1), 0.0)]
 _b = mats[6].node_tree.nodes['Principled BSDF']; _b.inputs['Alpha'].default_value = 0.0
 try: mats[6].surface_render_method = 'BLENDED'

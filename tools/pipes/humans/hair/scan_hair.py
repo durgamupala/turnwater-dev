@@ -235,6 +235,23 @@ deep = max(0.0, max(-sd(p)[0] for p in V))
 rep.update({'cover': round(hit / max(1, len(scalp)), 3), 'tris': sum(len(p.vertices) - 2 for p in scan.data.polygons), 'rest_inside_mm': round(deep * 1000, 2)})
 rep['gates'] = {'cover': rep['cover'] >= 0.9, 'budget': rep['tris'] <= TRIS * 1.05, 'clear': rep['rest_inside_mm'] <= 2.0, 'align': rep['align_rms_mm'] <= 4.0, 'hang': len(CH) > 0}
 rep['verdict'] = 'PASS' if all(rep['gates'].values()) else 'FIX'
+# the scan's colour lives in its texture; its imported vertex-colour layers (white 'Color' + near-black scan
+# 'Color.001') exported as a white COLOR_0 + COLOR_1 (glb_audit vcol FAIL, 13 Dec): drop them and the attribute
+# multiply. Name the material as hair so the shared sheen rules treat it as hair (not a dry default-0.5 surface).
+for m in scan.data.materials:
+  if not m or not m.node_tree: continue
+  nt = m.node_tree
+  for n in [n for n in nt.nodes if n.type == 'ATTRIBUTE']:
+    for l in list(n.outputs['Color'].links):
+      mx = l.to_node
+      if mx.type == 'MIX':   # importer's texture x vertex colour: pass the texture straight through
+        src = [x.from_socket for i in mx.inputs if i.is_linked and i.links[0].from_node != n for x in i.links]
+        outs = [x.to_socket for o_ in mx.outputs for x in o_.links]
+        if src: [nt.links.new(src[0], t) for t in outs]
+        nt.nodes.remove(mx)
+    nt.nodes.remove(n)
+  m.name = ID + '_scan_hair'
+while len(scan.data.color_attributes): scan.data.color_attributes.remove(scan.data.color_attributes[0])
 for o in bpy.data.objects: o.select_set(o in (arm, scan))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_hair_bl.glb'), export_format='GLB', use_selection=True, export_animations=False, export_extras=True, export_image_format='JPEG', export_jpeg_quality=90)
 json.dump(rep, open(os.path.join(OUT, 'hair.json'), 'w'), indent=1)
