@@ -46,11 +46,7 @@
   },
   "cotton_jersey": {
    "scan": "cotton_jersey",
-   "albedo": [
-    0.08,
-    0.11,
-    0.16
-   ],
+   "albedo": [0.032, 0.036, 0.052],
    "contrast": 1.0,
    "colour_var": 0.2,
    "tex_m": 0.3,
@@ -61,6 +57,8 @@
   },
   "denim": {
    "scan": "denim_fabric_03",
+   "albedo": [0.046, 0.058, 0.092],
+   "colour_var": 0.35,
    "contrast": 1.0,
    "tex_m": 0.3,
    "rough_min": 0.75,
