@@ -921,6 +921,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: separable spatial kernel (3 sigma, edge-padded) for small sigmas; FFT only for wide blurs.
 - Gate: look at a full-res crop round bright stars after the display stretch.
 
+## Comment swallowed a material, again (space station, 13 Dec)
+- Problem: station solar wings had no 'solar_cells' material (fell back to a default); found while adding hull detail.
+- Cause: a dict entry written after a trailing '#' comment on the same line (same class as the 12 Dec stars bug).
+- Fix: one material per line. Station also gains blanket seam straps, wing hinge battens and radiator coolant tubes (p48: plain white tubes, detail z -2.3).
+- Gate: space tests SpecMaterials (every part/fastener material defined in the spec or assembly MATS).
 ## Vehicles too dark on pods; colour sweep round 2 (13 Dec)
 - Problem: pod colour gate: loco 0.06 < 0.11, pack saddle 0.06 < 0.17 (sat 0.54), goods van 0.05 < 0.13.
 - Fix: muted paints (keep R/B <= ~1.7 in linear: R/B 2.2+ still reads sat 0.55-0.6), light weathered roofs (canvas 0.11-0.12, not 0.035-0.05), canopies painted not black, orange 'oak' tint swapped for a grey-brown _mat timber. Local studio obj_stats now: loco 0.121, goods van 0.129, carriage 0.125, pack saddle 0.163, motorcycle 0.120, roller 0.099, motorcar 0.081 (still low).
