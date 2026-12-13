@@ -347,6 +347,12 @@ vehicles81: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles82: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles82 era4_coach
 vehicles83: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles83 era6_steamer
 vehicles84: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles84 era2_cart
+vehicles67: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles67 era7_hatchback
+vehicles68: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles68 era5_motorcar
+vehicles85: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles85 era2_packsaddle
+vehicles86: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles86 era4_goodsvan
+vehicles87: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles87 era4_locomotive
+vehicles88: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles88 era5_motorcycle
 vehicles57: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles57 era2_packsaddle
 vehicles58: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles58 era4_goodsvan
 vehicles59: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles59 era4_carriage
@@ -370,8 +376,6 @@ vehicles63: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles64: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles64 era4_balloon
 vehicles65: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles65 era6_biplane
 vehicles66: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles66 era7_speedboat
-vehicles67: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles67 era7_hatchback
-vehicles68: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles68 era5_motorcar
 vehicles69: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles69 era7_lightjet
 vehicles70: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles70 era5_bicycle
 vehicles71: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles71 era1_travois
