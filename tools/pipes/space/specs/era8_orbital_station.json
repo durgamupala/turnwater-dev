@@ -58,7 +58,23 @@
      "joint1",
      "wing1_mast",
      "joint2",
-     "wing2_mast"
+     "wing2_mast",
+     "radiator1_tube1a",
+     "radiator1_tube1b",
+     "radiator1_tube2a",
+     "radiator1_tube2b",
+     "radiator1_tube3a",
+     "radiator1_tube3b",
+     "radiator1_tube4a",
+     "radiator1_tube4b",
+     "radiator2_tube1a",
+     "radiator2_tube1b",
+     "radiator2_tube2a",
+     "radiator2_tube2b",
+     "radiator2_tube3a",
+     "radiator2_tube3b",
+     "radiator2_tube4a",
+     "radiator2_tube4b"
     ]
    },
    "cloth": {
@@ -222,6 +238,39 @@
      0.5,
      1.0,
      140
+    ],
+    "solar_cells": [
+     "metal_plate",
+     [
+      0.08,
+      0.1,
+      0.18
+     ],
+     0.5,
+     0.0,
+     2300
+    ],
+    "blanket_seam": [
+     "metal_plate",
+     [
+      0.4,
+      0.4,
+      0.39
+     ],
+     0.3,
+     0.0,
+     400
+    ],
+    "cell_frame": [
+     "metal_plate",
+     [
+      0.62,
+      0.62,
+      0.6
+     ],
+     0.3,
+     1.0,
+     2700
     ],
     "radiator_white": [
      "metal_plate",
@@ -434,6 +483,96 @@
      "r": 0.025
     },
     {
+     "id": "seam1_1",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      3.6999999999999997,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      3.78,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam1_2",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      5.18,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      5.26,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam1_3",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      6.66,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      6.74,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam1_4",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      8.14,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      8.22,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam1_5",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      9.620000000000001,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      9.700000000000001,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
      "id": "window1",
      "name": "window 1",
      "shape": "disc",
@@ -553,6 +692,96 @@
      "r": 0.025
     },
     {
+     "id": "seam2_1",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      -3.6999999999999997,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      -3.78,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam2_2",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      -5.18,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      -5.26,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam2_3",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      -6.66,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      -6.74,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam2_4",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      -8.14,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      -8.22,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam2_5",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      -9.620000000000001,
+      0.0,
+      12.0
+     ],
+     "p1": [
+      -9.700000000000001,
+      0.0,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
      "id": "window2",
      "name": "window 2",
      "shape": "disc",
@@ -670,6 +899,96 @@
       14.03
      ],
      "r": 0.025
+    },
+    {
+     "id": "seam3_1",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      0.0,
+      3.6999999999999997,
+      12.0
+     ],
+     "p1": [
+      0.0,
+      3.78,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam3_2",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      0.0,
+      5.18,
+      12.0
+     ],
+     "p1": [
+      0.0,
+      5.26,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam3_3",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      0.0,
+      6.66,
+      12.0
+     ],
+     "p1": [
+      0.0,
+      6.74,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam3_4",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      0.0,
+      8.14,
+      12.0
+     ],
+     "p1": [
+      0.0,
+      8.22,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
+    },
+    {
+     "id": "seam3_5",
+     "name": "blanket seam strap",
+     "shape": "tube",
+     "material": "blanket_seam",
+     "p0": [
+      0.0,
+      9.620000000000001,
+      12.0
+     ],
+     "p1": [
+      0.0,
+      9.700000000000001,
+      12.0
+     ],
+     "r": 2.012,
+     "wall": 0.03
     },
     {
      "id": "window3",
@@ -871,6 +1190,125 @@
      ]
     },
     {
+     "id": "wing1a_batten1",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      14.98152292760029,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1a_batten2",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      17.41304585520058,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1a_batten3",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      19.84456878280087,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1a_batten4",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      22.27609171040116,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1a_batten5",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      24.70761463800145,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1a_batten6",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      27.13913756560174,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1a_batten7",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      29.570660493202027,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
      "id": "wing1b",
      "name": "solar wing",
      "shape": "plate",
@@ -885,6 +1323,125 @@
       19.452183420802317,
       0.03
      ]
+    },
+    {
+     "id": "wing1b_batten1",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      14.98152292760029,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1b_batten2",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      17.41304585520058,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1b_batten3",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      19.84456878280087,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1b_batten4",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      22.27609171040116,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1b_batten5",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      24.70761463800145,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1b_batten6",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      27.13913756560174,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing1b_batten7",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      29.570660493202027,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
     },
     {
      "id": "joint2",
@@ -937,6 +1494,125 @@
      ]
     },
     {
+     "id": "wing2a_batten1",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -14.98152292760029,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2a_batten2",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -17.41304585520058,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2a_batten3",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -19.84456878280087,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2a_batten4",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -22.27609171040116,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2a_batten5",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -24.70761463800145,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2a_batten6",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -27.13913756560174,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2a_batten7",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      2.325,
+      -29.570660493202027,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
      "id": "wing2b",
      "name": "solar wing",
      "shape": "plate",
@@ -951,6 +1627,125 @@
       19.452183420802317,
       0.03
      ]
+    },
+    {
+     "id": "wing2b_batten1",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -14.98152292760029,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2b_batten2",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -17.41304585520058,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2b_batten3",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -19.84456878280087,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2b_batten4",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -22.27609171040116,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2b_batten5",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -24.70761463800145,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2b_batten6",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -27.13913756560174,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "wing2b_batten7",
+     "name": "panel hinge batten",
+     "shape": "plank",
+     "material": "cell_frame",
+     "c": [
+      -2.325,
+      -29.570660493202027,
+      14.92
+     ],
+     "size": [
+      4.5,
+      0.05,
+      0.02
+     ],
+     "bevel": 0.05
     },
     {
      "id": "radiator1",
@@ -969,6 +1764,142 @@
      ]
     },
     {
+     "id": "radiator1_tube1a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      4.28,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      4.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube1b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      4.28,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      4.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube2a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      4.946666666666667,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      4.946666666666667,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube2b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      4.946666666666667,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      4.946666666666667,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube3a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      5.613333333333333,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      5.613333333333333,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube3b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      5.613333333333333,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      5.613333333333333,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube4a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      6.28,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      6.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator1_tube4b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      6.28,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      6.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
      "id": "radiator2",
      "name": "radiator 2",
      "shape": "plate",
@@ -983,6 +1914,142 @@
       3.0,
       18.664807415115174
      ]
+    },
+    {
+     "id": "radiator2_tube1a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      -6.28,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      -6.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube1b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      -6.28,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      -6.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube2a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      -5.613333333333333,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      -5.613333333333333,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube2b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      -5.613333333333333,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      -5.613333333333333,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube3a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      -4.946666666666667,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      -4.946666666666667,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube3b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      -4.946666666666667,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      -4.946666666666667,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube4a",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.03,
+      -4.28,
+      15.35
+     ],
+     "p1": [
+      0.03,
+      -4.28,
+      33.91480741511518
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "radiator2_tube4b",
+     "name": "coolant tube",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.03,
+      -4.28,
+      15.35
+     ],
+     "p1": [
+      -0.03,
+      -4.28,
+      33.91480741511518
+     ],
+     "r": 0.015
     }
    ],
    "joints": [
@@ -1146,6 +2213,61 @@
      ],
      "d": 0.04,
      "material": "steel"
+    },
+    {
+     "id": "seam1_1_glue",
+     "a": "seam1_1",
+     "b": "module1",
+     "kind": "glue",
+     "at": [
+      3.7399999999999998,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam1_2_glue",
+     "a": "seam1_2",
+     "b": "module1",
+     "kind": "glue",
+     "at": [
+      5.220000000000001,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam1_3_glue",
+     "a": "seam1_3",
+     "b": "module1",
+     "kind": "glue",
+     "at": [
+      6.699999999999999,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam1_4_glue",
+     "a": "seam1_4",
+     "b": "module1",
+     "kind": "glue",
+     "at": [
+      8.18,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam1_5_glue",
+     "a": "seam1_5",
+     "b": "module1",
+     "kind": "glue",
+     "at": [
+      9.66,
+      0.0,
+      13.995
+     ]
     },
     {
      "id": "window1_seal",
@@ -1320,6 +2442,61 @@
      "material": "steel"
     },
     {
+     "id": "seam2_1_glue",
+     "a": "seam2_1",
+     "b": "module2",
+     "kind": "glue",
+     "at": [
+      -3.7399999999999998,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam2_2_glue",
+     "a": "seam2_2",
+     "b": "module2",
+     "kind": "glue",
+     "at": [
+      -5.220000000000001,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam2_3_glue",
+     "a": "seam2_3",
+     "b": "module2",
+     "kind": "glue",
+     "at": [
+      -6.699999999999999,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam2_4_glue",
+     "a": "seam2_4",
+     "b": "module2",
+     "kind": "glue",
+     "at": [
+      -8.18,
+      0.0,
+      13.995
+     ]
+    },
+    {
+     "id": "seam2_5_glue",
+     "a": "seam2_5",
+     "b": "module2",
+     "kind": "glue",
+     "at": [
+      -9.66,
+      0.0,
+      13.995
+     ]
+    },
+    {
      "id": "window2_seal",
      "a": "window2",
      "b": "module2",
@@ -1490,6 +2667,61 @@
      ],
      "d": 0.04,
      "material": "steel"
+    },
+    {
+     "id": "seam3_1_glue",
+     "a": "seam3_1",
+     "b": "module3",
+     "kind": "glue",
+     "at": [
+      0.0,
+      3.7399999999999998,
+      13.995
+     ]
+    },
+    {
+     "id": "seam3_2_glue",
+     "a": "seam3_2",
+     "b": "module3",
+     "kind": "glue",
+     "at": [
+      0.0,
+      5.220000000000001,
+      13.995
+     ]
+    },
+    {
+     "id": "seam3_3_glue",
+     "a": "seam3_3",
+     "b": "module3",
+     "kind": "glue",
+     "at": [
+      0.0,
+      6.699999999999999,
+      13.995
+     ]
+    },
+    {
+     "id": "seam3_4_glue",
+     "a": "seam3_4",
+     "b": "module3",
+     "kind": "glue",
+     "at": [
+      0.0,
+      8.18,
+      13.995
+     ]
+    },
+    {
+     "id": "seam3_5_glue",
+     "a": "seam3_5",
+     "b": "module3",
+     "kind": "glue",
+     "at": [
+      0.0,
+      9.66,
+      13.995
+     ]
     },
     {
      "id": "window3_seal",
@@ -1678,6 +2910,83 @@
      "material": "steel"
     },
     {
+     "id": "wing1a_batten1_glue",
+     "a": "wing1a_batten1",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      14.98152292760029,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1a_batten2_glue",
+     "a": "wing1a_batten2",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      17.41304585520058,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1a_batten3_glue",
+     "a": "wing1a_batten3",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      19.84456878280087,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1a_batten4_glue",
+     "a": "wing1a_batten4",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      22.27609171040116,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1a_batten5_glue",
+     "a": "wing1a_batten5",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      24.70761463800145,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1a_batten6_glue",
+     "a": "wing1a_batten6",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      27.13913756560174,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1a_batten7_glue",
+     "a": "wing1a_batten7",
+     "b": "wing1a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      29.570660493202027,
+      14.912
+     ]
+    },
+    {
      "id": "wing1b_root",
      "a": "wing1b",
      "b": "wing1_mast",
@@ -1694,6 +3003,83 @@
      ],
      "d": 0.05,
      "material": "steel"
+    },
+    {
+     "id": "wing1b_batten1_glue",
+     "a": "wing1b_batten1",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      14.98152292760029,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1b_batten2_glue",
+     "a": "wing1b_batten2",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      17.41304585520058,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1b_batten3_glue",
+     "a": "wing1b_batten3",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      19.84456878280087,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1b_batten4_glue",
+     "a": "wing1b_batten4",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      22.27609171040116,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1b_batten5_glue",
+     "a": "wing1b_batten5",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      24.70761463800145,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1b_batten6_glue",
+     "a": "wing1b_batten6",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      27.13913756560174,
+      14.912
+     ]
+    },
+    {
+     "id": "wing1b_batten7_glue",
+     "a": "wing1b_batten7",
+     "b": "wing1b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      29.570660493202027,
+      14.912
+     ]
     },
     {
      "id": "wing1_turn",
@@ -1756,6 +3142,83 @@
      "material": "steel"
     },
     {
+     "id": "wing2a_batten1_glue",
+     "a": "wing2a_batten1",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -14.98152292760029,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2a_batten2_glue",
+     "a": "wing2a_batten2",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -17.41304585520058,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2a_batten3_glue",
+     "a": "wing2a_batten3",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -19.84456878280087,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2a_batten4_glue",
+     "a": "wing2a_batten4",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -22.27609171040116,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2a_batten5_glue",
+     "a": "wing2a_batten5",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -24.70761463800145,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2a_batten6_glue",
+     "a": "wing2a_batten6",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -27.13913756560174,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2a_batten7_glue",
+     "a": "wing2a_batten7",
+     "b": "wing2a",
+     "kind": "glue",
+     "at": [
+      2.325,
+      -29.570660493202027,
+      14.912
+     ]
+    },
+    {
      "id": "wing2b_root",
      "a": "wing2b",
      "b": "wing2_mast",
@@ -1772,6 +3235,83 @@
      ],
      "d": 0.05,
      "material": "steel"
+    },
+    {
+     "id": "wing2b_batten1_glue",
+     "a": "wing2b_batten1",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -14.98152292760029,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2b_batten2_glue",
+     "a": "wing2b_batten2",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -17.41304585520058,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2b_batten3_glue",
+     "a": "wing2b_batten3",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -19.84456878280087,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2b_batten4_glue",
+     "a": "wing2b_batten4",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -22.27609171040116,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2b_batten5_glue",
+     "a": "wing2b_batten5",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -24.70761463800145,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2b_batten6_glue",
+     "a": "wing2b_batten6",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -27.13913756560174,
+      14.912
+     ]
+    },
+    {
+     "id": "wing2b_batten7_glue",
+     "a": "wing2b_batten7",
+     "b": "wing2b",
+     "kind": "glue",
+     "at": [
+      -2.325,
+      -29.570660493202027,
+      14.912
+     ]
     },
     {
      "id": "wing2_turn",
@@ -1816,6 +3356,150 @@
      "material": "steel"
     },
     {
+     "id": "radiator1_tube1a_weld",
+     "a": "radiator1_tube1a",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      0.018,
+      4.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube1b_weld",
+     "a": "radiator1_tube1b",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      4.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube2a_weld",
+     "a": "radiator1_tube2a",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      0.018,
+      4.946666666666667,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube2b_weld",
+     "a": "radiator1_tube2b",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      4.946666666666667,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube3a_weld",
+     "a": "radiator1_tube3a",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      0.018,
+      5.613333333333333,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube3b_weld",
+     "a": "radiator1_tube3b",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      5.613333333333333,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube4a_weld",
+     "a": "radiator1_tube4a",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      0.018,
+      6.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator1_tube4b_weld",
+     "a": "radiator1_tube4b",
+     "b": "radiator1",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      6.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
      "id": "radiator2_mount",
      "a": "radiator2",
      "b": "truss",
@@ -1831,6 +3515,150 @@
       1
      ],
      "d": 0.05,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube1a_weld",
+     "a": "radiator2_tube1a",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      0.018,
+      -6.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube1b_weld",
+     "a": "radiator2_tube1b",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      -6.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube2a_weld",
+     "a": "radiator2_tube2a",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      0.018,
+      -5.613333333333333,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube2b_weld",
+     "a": "radiator2_tube2b",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      -5.613333333333333,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube3a_weld",
+     "a": "radiator2_tube3a",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      0.018,
+      -4.946666666666667,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube3b_weld",
+     "a": "radiator2_tube3b",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      -4.946666666666667,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube4a_weld",
+     "a": "radiator2_tube4a",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      0.018,
+      -4.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "radiator2_tube4b_weld",
+     "a": "radiator2_tube4b",
+     "b": "radiator2",
+     "kind": "weld",
+     "at": [
+      -0.018,
+      -4.28,
+      24.632403707557586
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
      "material": "steel"
     }
    ],

@@ -1423,6 +1423,12 @@ def build_shell(R):
   g = shell(R['shell']); ease = R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
   if not R['shell'].get('hull') and R['shell'].get('last') != 'designed': ease = pit_gap_ease(g, ease, R.get('thickness', 0.003))
+  if R.get('sleeve_ease') is not None:   # knit sleeves sit closer than the body of the garment (13 Dec: the layer-2 pullover's 19 mm sleeves read as a puffer)
+    ai_ = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
+    aw_ = np.array([sum(x.weight for x in v.groups if x.group in ai_) for v in g.data.vertices])
+    ease = np.broadcast_to(np.asarray(ease, float), (len(aw_),)).copy()
+    ease = np.where(aw_ > 0.5, np.minimum(ease, ease * (1 - aw_) + R['sleeve_ease'] * aw_), ease)
+    print('SLEEVE_EASE', R['sleeve_ease'], 'arm points', int((aw_ > 0.5).sum()), flush=True)
   # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
   # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
   BP_ = BUILD_POSE
