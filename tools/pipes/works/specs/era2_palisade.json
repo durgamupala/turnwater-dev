@@ -14,7 +14,7 @@
   "barbed wire"
  ],
  "photo": {
-  "query": "reconstructed palisade wooden gate | log palisade wall reconstruction",
+  "query": "reconstructed palisade wooden gate | log palisade wall reconstruction | met:stockade",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder"
  },

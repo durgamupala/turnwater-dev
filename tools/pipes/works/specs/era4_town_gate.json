@@ -12,7 +12,7 @@
   "cars"
  ],
  "photo": {
-  "query": "medieval town gate stone arch | old city wall gate",
+  "query": "medieval town gate stone arch | old city wall gate | met:city gate",
   "control_query": "old stone wall",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 10

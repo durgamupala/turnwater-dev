@@ -12,7 +12,7 @@
   "a bread oven door"
  ],
  "photo": {
-  "query": "pottery kiln reconstruction | updraught kiln clay",
+  "query": "pottery kiln reconstruction | updraught kiln clay | met:pottery kiln",
   "control_query": "stone fire pit ring",
   "control_scan": "stone_fire_pit"
  },

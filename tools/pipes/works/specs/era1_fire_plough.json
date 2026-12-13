@@ -12,7 +12,7 @@
   "plastic"
  ],
  "photo": {
-  "query": "fire plough | fire plow friction fire",
+  "query": "fire plough | fire plow friction fire | met:fire drill",
   "control_query": "fire pit",
   "control_scan": "stone_fire_pit"
  },
@@ -80,7 +80,10 @@
    "flat": true,
    "clear_m": 0.03
   },
-  "weather": ["wood", "grey=0"]
+  "weather": [
+   "wood",
+   "grey=0"
+  ]
  },
  "engine": {
   "need": "fire",

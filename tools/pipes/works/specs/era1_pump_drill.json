@@ -12,7 +12,7 @@
   "a modern workshop"
  ],
  "photo": {
-  "query": "pump drill | primitive pump drill flywheel",
+  "query": "pump drill | primitive pump drill flywheel | met:pump drill",
   "control_query": "drill press",
   "control_scan": "old_drill_press"
  },
@@ -91,7 +91,10 @@
    ],
    "clear_m": 0.05
   },
-  "weather": ["wood", "grey=0"]
+  "weather": [
+   "wood",
+   "grey=0"
+  ]
  },
  "engine": {
   "need": "making",

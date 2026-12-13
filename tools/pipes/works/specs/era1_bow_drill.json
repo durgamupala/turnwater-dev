@@ -12,7 +12,7 @@
   "matches"
  ],
  "photo": {
-  "query": "bow drill fire | bow drill friction fire",
+  "query": "bow drill fire | bow drill friction fire | met:bow drill",
   "control_query": "fire pit",
   "control_scan": "stone_fire_pit"
  },
@@ -110,7 +110,10 @@
     }
    ]
   },
-  "weather": ["wood", "grey=0"]
+  "weather": [
+   "wood",
+   "grey=0"
+  ]
  },
  "engine": {
   "need": "fire",

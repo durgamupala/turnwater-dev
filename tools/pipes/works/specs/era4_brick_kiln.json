@@ -12,7 +12,7 @@
   "steel cladding"
  ],
  "photo": {
-  "query": "Scotch kiln brick | brick kiln historic",
+  "query": "Scotch kiln brick | brick kiln historic | met:brick kiln",
   "control_query": "old brick wall",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 24

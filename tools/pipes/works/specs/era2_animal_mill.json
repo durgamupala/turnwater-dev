@@ -11,7 +11,7 @@
   "brand"
  ],
  "photo": {
-  "query": "pompeii bakery mill | hourglass mill lava stone",
+  "query": "pompeii bakery mill | hourglass mill lava stone | met:millstones Pompeii",
   "control_query": "old stone wall",
   "control_scan": "stone_fire_pit",
   "cam_elev": 16

@@ -13,7 +13,7 @@
   "a building"
  ],
  "photo": {
-  "query": "stationary steam engine flywheel | horizontal steam engine",
+  "query": "stationary steam engine flywheel | horizontal steam engine | met:steam engine",
   "control_query": "old drill press",
   "control_scan": "old_drill_press"
  },

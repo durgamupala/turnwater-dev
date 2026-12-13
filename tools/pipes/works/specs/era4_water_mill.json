@@ -13,7 +13,7 @@
   "a waterfall"
  ],
  "photo": {
-  "query": "overshot water wheel | mill water wheel wooden",
+  "query": "overshot water wheel | mill water wheel wooden | met:water mill",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder"
  },

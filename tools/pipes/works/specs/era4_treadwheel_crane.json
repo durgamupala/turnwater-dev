@@ -13,7 +13,7 @@
   "a windmill"
  ],
  "photo": {
-  "query": "treadwheel crane | medieval treadwheel crane",
+  "query": "treadwheel crane | medieval treadwheel crane | met:treadwheel",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder"
  },

@@ -13,7 +13,7 @@
   "boats"
  ],
  "photo": {
-  "query": "canal lock gates balance beam | narrow canal lock chamber",
+  "query": "canal lock gates balance beam | narrow canal lock chamber | met:canal lock",
   "control_query": "wooden pier on water",
   "control_scan": "modular_wooden_pier",
   "side_on": "",

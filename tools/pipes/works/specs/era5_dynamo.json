@@ -13,7 +13,7 @@
   "decorative eagle"
  ],
  "photo": {
-  "query": "antique dynamo generator | victorian dc dynamo",
+  "query": "antique dynamo generator | victorian dc dynamo | met:dynamo",
   "control_query": "old cast iron machine",
   "control_scan": "old_drill_press"
  },

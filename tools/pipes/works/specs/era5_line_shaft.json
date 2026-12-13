@@ -12,7 +12,7 @@
   "modern"
  ],
  "photo": {
-  "query": "line shaft workshop belts | belt driven lathe line shaft",
+  "query": "line shaft workshop belts | belt driven lathe line shaft | met:machine shop",
   "control_query": "old lathe",
   "control_scan": "old_drill_press",
   "cam_elev": 12

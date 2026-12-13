@@ -12,7 +12,7 @@
   "bright colours"
  ],
  "photo": {
-  "query": "old cast iron village water pump | hand water pump trough",
+  "query": "old cast iron village water pump | hand water pump trough | met:water pump",
   "control_query": "stone fire pit ring",
   "control_scan": "stone_fire_pit"
  },

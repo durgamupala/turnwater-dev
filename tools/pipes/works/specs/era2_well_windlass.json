@@ -14,7 +14,7 @@
   "a wishing well ornament"
  ],
  "photo": {
-  "query": "well windlass | old stone well with windlass",
+  "query": "well windlass | old stone well with windlass | met:well",
   "control_query": "stone fire pit ring",
   "control_scan": "stone_fire_pit"
  },

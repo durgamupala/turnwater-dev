@@ -11,7 +11,7 @@
   "shiny chrome"
  ],
  "photo": {
-  "query": "blacksmith anvil on stump",
+  "query": "blacksmith anvil on stump | met:anvil",
   "control_query": "old iron tools",
   "control_scan": "old_drill_press",
   "cam_elev": 20

@@ -13,7 +13,7 @@
   "metal"
  ],
  "photo": {
-  "query": "fish smoking rack traditional | drying fish over fire wooden rack",
+  "query": "fish smoking rack traditional | drying fish over fire wooden rack | met:drying fish",
   "control_query": "wooden rack",
   "control_scan": "dead_tree_trunk",
   "cam_elev": 12

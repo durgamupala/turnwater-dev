@@ -13,7 +13,7 @@
   "paint"
  ],
  "photo": {
-  "query": "experimental archaeology bloomery furnace | iron smelting clay furnace reconstruction",
+  "query": "experimental archaeology bloomery furnace | iron smelting clay furnace reconstruction | met:iron furnace",
   "control_query": "clay oven outdoor",
   "control_scan": "stone_fire_pit"
  },

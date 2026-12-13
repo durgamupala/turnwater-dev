@@ -12,7 +12,7 @@
   "logo"
  ],
  "photo": {
-  "query": "wooden oil derrick 1900 | cable tool drilling rig walking beam",
+  "query": "wooden oil derrick 1900 | cable tool drilling rig walking beam | met:oil derrick",
   "control_query": "old wooden barn",
   "control_scan": "modular_electricity_poles",
   "cam_elev": 12

@@ -12,7 +12,7 @@
   "electric motor"
  ],
  "photo": {
-  "query": "iron hand printing press | albion press",
+  "query": "iron hand printing press | albion press | met:printing press",
   "control_query": "old cast iron machine",
   "control_scan": "old_drill_press",
   "cam_elev": 14
