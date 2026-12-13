@@ -973,3 +973,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: real human footprints dropped as 'animal tracks'; a real Albion press dropped as 'modern offset'.
 - Cause: the relevance gate put item 'not' captions in the same softmax as the subject; near-synonyms split the mass ~50/50 so the subject fell under 0.5.
 - Fix/gate: qa/photo_ref.py relevance(): generic off-topic captions decide as before; an item 'not' drops a photo only when it wins >= REF_NOT_P (0.75) against the subject alone.
+
+## Pre-check photos on CPU before queueing pods (13 Dec)
+- Problem: pod time went on items that were clearly going to fail the photo bar.
+- Fix: qa/precheck.sh SUBJECTS.json OUT runs the same photo_ref.py on CPU (CLIP ViT-L/14 loads in ~10 s) with refs from every pod's pushed refcache (sparse agole clone, ~3 GB, 30 s). Queue only PASS (and NO_REFS). Render the CPU shot with the same qa/prop_shot.py/room_shot.py as the pod, or the verdict is about a different picture. First run: hand_axe CPU preview FIX realness z -7.1 (pod not needed to know that).

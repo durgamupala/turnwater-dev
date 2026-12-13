@@ -29,6 +29,7 @@ The owner set this list on 11 Dec. An item ships only when every line holds. The
 ## 3. Looks real (the shared gates)
 - [ ] Real-photo bar (qa/photo_ref.py): judged beside real photos of the thing. A real scanned control goes through
       the same shot and must pass first.
+- [ ] CPU photo pre-check before any pod job (qa/precheck.sh SUBJECTS.json OUT): queue only items it marks PASS or NO_REFS.
 - [ ] Object colour against real objects (qa/colour_gate.py).
 - [ ] Tops against sides: the tops do not go white or grey (UPMASK shot).
 - [ ] Sheen: dry materials have low specular in the glb (qa/low_spec.py).
