@@ -991,3 +991,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: fallen_log and dry_branches built nothing on the pod (plant.py 'No module named scipy'); local bpyenv HAS scipy so CPU runs passed.
 - Fix: numpy fallbacks (binary_closing, binary_fill_holes by border flood, monotone-chain hull) when scipy is missing; tested equal to scipy.
 - Gate: run new CPU code once with PYTHONPATH=/tmp/noscipy (a fake scipy that raises ImportError) before queueing.
+
+## Crop stalk cards squeezed 4.5x (nature, 13 Dec)
+- Problem: wheat/flax stands read as vertical smears, ears never resolved, at any camera angle.
+- Cause: crop.py mapped the whole square atlas cell onto a card card_aspect (0.22) wide: every stalk picture squeezed ~4.5x sideways.
+- Fix: per-cell alpha column extent -> card UV range and card width = height x picture width fraction. CPU pre-check: detail z -0.5 -> +1.1.
+- Gate idea: compare texel aspect on cards (UV span / world span ratio) ~1 for any card generator.

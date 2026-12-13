@@ -388,6 +388,7 @@ if FI_ > 0:
   cam.rotation_euler = (math.radians(90 - ELEV), 0, 0); cam.data.shift_x = cam.data.shift_y = 0; cam.data.lens = float(os.environ.get('FIELD_LENS', '35'))
   sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
   c = cam.location + mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5)))
+  if os.environ.get('FIELD_FOCUS'): c = cam.location + mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * float(os.environ['FIELD_FOCUS'])   # focus on the near ears (close crop photos)
   print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
 if FI_ > 0: pass

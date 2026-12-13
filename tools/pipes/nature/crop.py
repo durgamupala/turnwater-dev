@@ -15,6 +15,15 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 # thinned out over FEATHER m the way a field margin is
 W_, L_ = [float(os.environ['PATCH'])] * 2 if os.environ.get('PATCH') else C.get('patch_m', [1.6, 1.6]); FEATHER = float(os.environ.get('FEATHER', '0')); rows = np.arange(-L_ / 2 + C['row_m'] / 2, L_ / 2, C['row_m'])
 per_row = max(1, int(round(C['plants_m2'] * C['row_m'] * W_))); cells = C.get('atlas_cells', 2)
+# 13 Dec (p62 emmer/flax smeared): the whole square cell used to map onto a card card_aspect (0.22) as wide as it is
+# high, so every stalk picture was squeezed ~4.5x sideways into vertical streaks. Each card now takes only its cell's
+# sprig columns (alpha extent) and is as wide as that picture really is.
+_im = bpy.data.images.load(ATLAS); _iw, _ih = _im.size; _px = np.array(_im.pixels[:], np.float32).reshape(_ih, _iw, 4)[..., 3]; UR = {}
+for _c in range(cells * cells):
+  _cu, _cv = _c % cells, _c // cells; _a = _px[_cv * _ih // cells:(_cv + 1) * _ih // cells, _cu * _iw // cells:(_cu + 1) * _iw // cells]
+  _cols = np.where((_a > 0.1).sum(0) > 2)[0]; _n = _a.shape[1]
+  UR[_c] = ((_cols.min() - 2) / _n, (_cols.max() + 3) / _n) if len(_cols) else (0.0, 1.0)
+UR = {k: (max(0.0, u0), min(1.0, u1)) for k, (u0, u1) in UR.items()}
 def card(bm, uvl, base, h, w, yaw, lean, bend, cell):
   # one cut-out card, 3 segments high, bending more toward the tip (stalks are stiff at the foot)
   cu, cv = (cell % cells) / cells, (cell // cells) / cells; side = Vector((math.cos(yaw), math.sin(yaw), 0)); lv = Vector((-math.sin(yaw), math.cos(yaw), 0))
@@ -24,7 +33,7 @@ def card(bm, uvl, base, h, w, yaw, lean, bend, cell):
     c = base + Vector((0, 0, h * t)) + off; vs = (bm.verts.new(c - side * w / 2), bm.verts.new(c + side * w / 2))
     if prev:
       f = bm.faces.new((prev[0], prev[1], vs[1], vs[0]))
-      for lo, (uu, vv) in zip(f.loops, ((0, (k - 1) / 3), (1, (k - 1) / 3), (1, t), (0, t))): lo[uvl].uv = (cu + uu / cells, cv + vv / cells)
+      for lo, (uu, vv) in zip(f.loops, ((0, (k - 1) / 3), (1, (k - 1) / 3), (1, t), (0, t))): lo[uvl].uv = (cu + (UR[cell][0] + uu * (UR[cell][1] - UR[cell][0])) / cells, cv + vv / cells)
     prev = vs
 def patch(thin):
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); n = 0; wind = rng.normal(0, 0.03)
@@ -35,13 +44,13 @@ def patch(thin):
       for t_ in range(int(rng.integers(C['tillers'][0], C['tillers'][1] + 1))):
         n += 1
         if thin and n % 3: continue
-        h = float(C['height_m'] * rng.uniform(0.85, 1.08)); w = float(h * C.get('card_aspect', 0.28)); yaw = float(rng.uniform(0, math.pi)); cell = int(rng.integers(cells * cells))
+        h = float(C['height_m'] * rng.uniform(0.85, 1.08)); yaw = float(rng.uniform(0, math.pi)); cell = int(rng.integers(cells * cells)); w = float(h * (UR[cell][1] - UR[cell][0]))
         lean = float(wind + rng.normal(0, 0.05)); bend = float(rng.normal(0.04, 0.03)); b0 = p + Vector((float(rng.normal(0, 0.015)), float(rng.normal(0, 0.015)), 0))
         card(bm, uvl, b0, h, w, yaw, lean, bend, cell)
         if not thin: card(bm, uvl, b0, h, w, yaw + math.pi / 2, lean, bend, cell)
   o = bpy.data.objects.new(ID + ('_v0_LOD1' if thin else '_v0_LOD0'), bpy.data.meshes.new('crop')); bm.to_mesh(o.data); bm.free(); sc.collection.objects.link(o); return o, n
 m = bpy.data.materials.new(ID + '_stalks'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(ATLAS); nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+t = nt.nodes.new('ShaderNodeTexImage'); t.image = _im; nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
 b.inputs['Roughness'].default_value = 0.7
 l0, n0 = patch(False); l1, _ = patch(True)
 for o in (l0, l1): o.data.materials.append(m)
