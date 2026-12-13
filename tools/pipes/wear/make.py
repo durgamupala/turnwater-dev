@@ -364,7 +364,8 @@ def convex(g, amt, dz=0.02, M_CV=None):
   ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
   zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
   lab = ch.copy(); low = (lab == 'core') & (P[:, 2] < zc)
-  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape; lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
+  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape
+  lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
   # which side is _l: decide from the thigh bone itself
   if float(bh('thigh_l').x) < 0: lab[low] = np.where(P[low, 0] < 0, 'leg_l', 'leg_r')
   out = P.copy(); moved = 0
