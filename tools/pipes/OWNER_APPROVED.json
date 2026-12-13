@@ -130,6 +130,14 @@
    "sheet": "p40/results/space4/photo/OWNER_asteroid_asteroid_rubble_half.jpg",
    "review_image": "/mnt/project-files/turnwater/review/asteroid.jpg",
    "decided": "2026-12-13T02:43Z"
+  },
+  "era5_glider": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles43",
+   "sheet": "p37/results/vehicles43/photo/OWNER_era5_glider_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era5_glider.jpg",
+   "decided": "2026-12-13T02:43Z"
   }
  }
 }
