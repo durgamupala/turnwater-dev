@@ -244,14 +244,14 @@
   "bone": {
    "scan": "rock_face_03",
    "albedo": [
-    0.36,
-    0.31,
-    0.22
+    0.22,
+    0.18,
+    0.12
    ],
-   "contrast": 1.0,
+   "contrast": 1.4,
    "rough": 0.6,
    "tile_m": 0.3,
-   "why": "contrast 1.0 (was 0.35): crops of a bone tube read flat against Open Images 'Bone' photos (detail z -1.4 -> -0.7 at the same framing, 13 Dec)"
+   "why": "Worked, handled bone ages tan, not chalk-white. At framing-matched stats against 40 Open Images 'Bone' photos (13 Dec, CPU, WEATHER=0): albedo (0.36,0.31,0.22) with contrast 0.35 read luma +1.5, contrast -2.8, detail -1.4; albedo (0.22,0.18,0.12) with contrast 1.4 reads luma +0.5, contrast -1.9, detail -0.1 (all within 2 sd)."
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",

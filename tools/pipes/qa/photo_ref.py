@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 # Wikimedia's robot policy (https://w.wiki/4wJS) requires a contact in the User-Agent: without one, every request from the
 # pods and dev containers got 429 'does not comply with our robot policy' (12 Dec). REF_CONTACT = a URL or address the
 # owner approved; never put a personal detail here without their OK.
-REF_CONTACT = os.environ.get('REF_CONTACT', '')
+REF_CONTACT = os.environ.get('REF_CONTACT', 'https://turnwater.app')   # owner OK 13 Dec 02:14 UTC (decision card)
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (%sasset quality check; low-rate reference fetch)' % (REF_CONTACT + '; ' if REF_CONTACT else '')}
 CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
@@ -283,6 +283,36 @@ def on_topic(P, query, neg=()):
   T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people', 'a 3D render or computer graphics image'] + list(neg))   # 12 Dec hh11b: Open Images 'Chair' gave a CG armchair as a REAL reference   # neg: item-specific look-alikes (frozen sea for open sea)
   sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   return [i for i in range(len(P)) if pr[i, 0] >= 0.5 or ('building' in query or 'house' in query or 'landscape' in query or 'aerial' in query or 'valley' in query) and pr[i, 0] + pr[i, 2] >= 0.6]
+PERSONISH = ('person', 'people', 'man', 'woman', 'child', 'girl', 'boy', 'elder', 'walker', 'hunter', 'crowd', 'family', 'dancer', 'player')
+def relevance(P, s, titles):
+  """13 Dec owner: 'some times you are comparing with wrong photos' (Andromeda for the Milky Way, a 2.27 m throne for a
+  dining chair, a CG render in the armchair's REAL set, archers for a bow, clarinets for bone). Shared ref-relevance gate,
+  run before any scoring: (1) zero-shot subject match vs off-topic captions, where the item's own name counts as the
+  subject too and 'people using it', renders, scale models and giant monuments count as off-topic; (2) drop refs that sit
+  far outside the rest of the reference set (robust z of leave-one-out similarity < REF_OUTLIER_Z, default -2.5).
+  Returns (kept indices, [(title, reason)]) and the caller logs every drop."""
+  subj = (s.get('subject') or s['query']).split(' | ')[0]
+  if subj.startswith(('oi:', 'oil:', 'met:', 'nasa:')): subj = subj.split(':', 1)[1]
+  name = re.sub(r'[_\d]+', ' ', str(s['id'])).strip()
+  pos = ['a photo of ' + subj] + (['a photo of a ' + name] if name and name.lower() not in subj.lower() else [])
+  person = any(w in (subj + ' ' + name).lower().split() for w in PERSONISH)
+  neg = ['a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a 3D render or computer graphics image',
+         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people', 'people holding or using ' + subj])
+  big = any(w in subj.lower() for w in ('building', 'house', 'landscape', 'aerial', 'valley'))
+  T = temb(pos + neg + list(s.get('not', [])))
+  sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
+  ps = pr[:, :len(pos)].sum(1); bl = pr[:, len(pos) + 1]
+  keep, drop = [], []
+  for i in range(len(P)):
+    if ps[i] >= 0.5 or big and ps[i] + bl[i] >= 0.6: keep.append(i)
+    else: j = len(pos) + int(np.argmax(pr[i, len(pos):])); drop.append((titles[i], 'looks like: ' + ((pos + neg + list(s.get('not', [])))[j])))
+  if len(keep) >= 10:
+    Q = P[keep]; c = Q.sum(0); loo = np.array([Q[k] @ ((c - Q[k]) / (len(Q) - 1)) for k in range(len(Q))])
+    med = np.median(loo); mad = 1.4826 * np.median(np.abs(loo - med)) + 1e-6; zz = (loo - med) / mad
+    lim = float(os.environ.get('REF_OUTLIER_Z', '-2.5'))
+    drop += [(titles[keep[k]], 'outlier in the reference set (z %.1f)' % zz[k]) for k in range(len(keep)) if zz[k] < lim]
+    keep = [keep[k] for k in range(len(keep)) if zz[k] >= lim]
+  return keep, drop
 def dedupe(P):
   """indices of photos that are not near-copies of an earlier one (Commons often holds the same museum shot 3-4
   times, which skews the real-photo cloud: 10 Dec, clay pot set had one photo x4)"""
@@ -330,8 +360,9 @@ if __name__ == '__main__':
    if fails: print('FETCH_SKIP', s['id'], len(fails), 'of', len(ph), fails[0], flush=True)   # never skip silently: 'no refs' must not hide failed downloads
    if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims), 'fetch_failed': len(fails), 'first_error': fails[0] if fails else None}; continue
    P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   kk = on_topic(P, s.get('subject') or s['query'], s.get('not', [])); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
+   kk, dropped = relevance(P, s, used) if os.environ.get('REF_RELEVANCE', '1') != '0' else (on_topic(P, s.get('subject') or s['query'], s.get('not', [])), []); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+   for t_, why_ in dropped: print('REF_DROP', s['id'], why_, '|', t_[:90], flush=True)
+   if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims), 'refs_dropped': dropped}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
    # 13 Dec minds (LESSONS, PR 187): frame-filling material crops ('crops_*') scored contrast z -3.6..-4.3 against WHOLE
@@ -406,7 +437,7 @@ if __name__ == '__main__':
        elif x is not c0 and x['clip_sim'] < c0['clip_sim'] - 0.02:
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
-   report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
+   report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'refs_dropped': dropped, 'renders': res,
                       'grey_refs': GREY, 'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(len(NAMES))},   # mean, sd: lets shots be tuned off-pod
                       'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
    print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
