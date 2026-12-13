@@ -165,12 +165,13 @@
    "decided": "2026-12-13T02:44Z"
   },
   "fridge": {
-   "status": "final",
+   "status": "prelaunch",
    "pipeline": "household",
    "job": "hh8b",
    "sheet": "p41/results/hh8b/final/photo/OWNER_fridge_fridge_room.jpg",
    "review_image": "/mnt/project-files/turnwater/review/fridge.jpg",
-   "decided": "2026-12-13T02:45Z"
+   "decided": "2026-12-13T02:45Z",
+   "note": "owner: OK now, redo later (before launch)"
   },
   "dining_table": {
    "status": "final",
