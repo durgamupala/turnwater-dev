@@ -91,13 +91,13 @@
    "note": "rework with proper reference photos"
   },
   "ama": {
-   "status": "rework",
+   "status": "invalid_review",
    "pipeline": "people",
    "job": "humans3",
    "sheet": "p56/results/humans3/photo/OWNER_ama_field_C.jpg",
    "review_image": "/mnt/project-files/turnwater/review/ama.jpg",
    "decided": "2026-12-13T02:34Z",
-   "note": "almost good; fix hair and hair movement in air"
+   "note": "the OURS image was the real-scan control (humans3 approach C), not our Ama: owner feedback (hair) still useful; re-review with our render"
   }
  }
 }
