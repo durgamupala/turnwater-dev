@@ -53,6 +53,12 @@
     "grey": 0,
     "hair_query": "woman with braided hair portrait outdoors | woman braid hairstyle portrait | oi:Human face | oi:Human hair"
    },
+   "hair_D": {
+    "style": "curls",
+    "rgb": "0.13,0.09,0.062",
+    "grey": 0,
+    "_note": "13 Dec owner: the scan woman's own look (shoulder-length curls + printed headband) with hair that moves (hair/springs.py)"
+   },
    "scan_alt": [
     "HSR0102-Body-034"
    ]

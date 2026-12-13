@@ -1,5 +1,5 @@
 # Groomed game hair: the story's own looks (people/people.json), as alpha cards + a little real geometry.
-#   blender -b -P groom.py -- BODY_bl.glb OUT_DIR ID --style braid|loose [--length M] [--rgb r,g,b] [--grey 0..1]
+#   blender -b -P groom.py -- BODY_bl.glb OUT_DIR ID --style braid|loose|curls [--length M] [--rgb r,g,b] [--grey 0..1]
 #                             [--beard M] [--cards N] [--seed S]
 #   braid: Ama, "dark braided hair tied back". Hair combed back in a few soft sections from a centre part to a tie at
 #          the occiput, a three-strand plait down the spine (real tubes, so it reads in silhouette), a fibre cord at the
@@ -7,6 +7,10 @@
 #   loose: the Walker, "shoulder-length hair, short dark beard". Swept back off the forehead with a little lift,
 #          tucked behind the ears, falling in clumped hanks behind the shoulders (never in front of the neck), uneven tips; --beard M adds a
 #          short beard (short cards, skin showing between them at the edges) and a moustache that stays off the lips.
+#   curls: the hybrid Ama (13 Dec owner: the scan woman's own look): shoulder-length ringlets (ringlet atlas, helix cards,
+#          volume bursting out behind a printed headband, hair under the band pressed flat), on spring bone chains.
+#   loose/curls hang on K spring chains hair_cK_J (SPRINGS=1 default): solver settings in the armature extras tw_springs,
+#          baked by springs.py.
 # Out: OUT/ID_hair_bl.glb (armature + skinned meshes ID_hair, ID_hair_ties, ID_beard), OUT/ID_hair_tex.png, OUT/hair.json
 # Why this and not cards.py's long/coils (Wavecairn 12 Dec): a uniform shell reads as a helmet and long loose hair skinned
 # only to the head swings through the shoulders (hair/solids.py: long hair inside the clavicles in all 43 clips).
@@ -29,9 +33,10 @@ from mathutils.kdtree import KDTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, OUT, ID = A[:3]
 def opt(k, d):
   return A[A.index(k) + 1] if k in A else d
-STYLE = opt('--style', 'loose'); L = float(opt('--length', {'braid': 0.42, 'loose': 0.27}[STYLE]))
+STYLE = opt('--style', 'loose'); L = float(opt('--length', {'braid': 0.42, 'loose': 0.27, 'curls': 0.36}[STYLE]))
+CURLS = STYLE == 'curls'; HANGS = STYLE in ('loose', 'curls')   # curls = loose hanging hair with coils, volume and a headband
 RGB = np.array([float(x) for x in opt('--rgb', '0.035,0.025,0.018').split(',')]); GREY = float(opt('--grey', '0'))
-BEARD = float(opt('--beard', '0')); NC = int(opt('--cards', {'braid': 520, 'loose': 440}[STYLE]))
+BEARD = float(opt('--beard', '0')); NC = int(opt('--cards', {'braid': 520, 'loose': 440, 'curls': 400}[STYLE]))
 rng = np.random.default_rng(int(opt('--seed', '7'))); os.makedirs(OUT, exist_ok=True)
 rep = {'id': ID, 'style': STYLE, 'length_m': L, 'beard_m': BEARD}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -91,11 +96,11 @@ def tone(t, bright=1.0):
   if GREY > 0 and rng.random() < GREY: base = np.array([0.58, 0.56, 0.53]) * (0.8 + 0.4 * rng.random())
   return base[None, :] * (0.72 + 0.4 * t[:, None]) + np.array([0.012, 0.006, 0.0]) * t[:, None] * (GREY == 0)   # roots dark, tips a touch warmer
 RAG = np.random.default_rng(11)   # own stream: ragged roots must not reshuffle the card layout (gates)
-def strands(x0, x1, ns, tip_alpha=True, tile=False, wav=2.5, conv=0.55, ln_min=0.55):
+def strands(x0, x1, ns, tip_alpha=True, tile=False, wav=2.5, conv=0.55, ln_min=0.55, frm=1.0):
   w = x1 - x0; nclump = 7; cl = x0 + 8 + rng.random(nclump) * (w - 16)
   for s in range(ns):
     cx = x0 + 4 + (rng.beta(2.2, 2.2) if not tile else rng.random()) * (w - 8); c = cl[np.argmin(np.abs(cl - cx))]   # denser in the middle, wispy edges
-    ln = TX * (1.0 if tile else ln_min + (1 - ln_min) * rng.random()); ph = rng.random() * 6.3; fr = (0.006 + 0.01 * rng.random()) * (2 if tile else 1)
+    ln = TX * (1.0 if tile else ln_min + (1 - ln_min) * rng.random()); ph = rng.random() * 6.3; fr = (0.006 + 0.01 * rng.random()) * (2 if tile else 1) * frm
     t = np.clip(yy / ln, 0, 1)
     xs = cx + (c - cx) * conv * t ** 1.6 + wav * rng.random() * np.sin(yy * fr + ph)
     y0 = 0.0 if tile else RAG.random() ** 1.5 * 0.14 * TX   # ragged root line: every strand starts at its own depth (square card roots read as steps, 12 Dec)
@@ -105,7 +110,31 @@ def strands(x0, x1, ns, tip_alpha=True, tile=False, wav=2.5, conv=0.55, ln_min=0
     col = tone(t, 1.7 if rng.random() < 0.08 else 1.0); sl = img[:, x0:x1]; aa = a[..., None]
     sl[..., :3] = sl[..., :3] * (1 - aa) + col[:, None, :] * aa; sl[..., 3] = np.maximum(sl[..., 3], a)
 CW = int(0.18 * TX)
-for col in range(4): strands(col * CW, (col + 1) * CW, 150 if STYLE == 'braid' else 170)
+def ringlets(x0, x1, nr):
+  # coily hair reads as clumped ringlets, not single wavy hairs (13 Dec: fine curls blurred to a black sheet at game
+  # distance): each ringlet is a helix seen from the side, ~14 fibres following it with jitter, the near half of every
+  # turn lit and the far half shaded, so the coil has depth; frizz hairs around; tips thin out
+  RG = np.random.default_rng(41 + x0); xg = np.arange(x0, x1)[None, :]
+  for _ in range(nr):
+    xc = x0 + 18 + RG.random() * (x1 - x0 - 36); amp = 9 + 8 * RG.random(); lam = 38 + 26 * RG.random(); ph = RG.random() * 6.283
+    ln = TX * (0.6 + 0.4 * RG.random()); y0 = RG.random() ** 1.5 * 0.1 * TX; on = (yy >= y0) & (yy < ln); t = np.clip((yy - y0) / max(ln - y0, 1), 0, 1)
+    th = 6.283 * yy / lam + ph; drift = 4 * np.sin(yy / 170 + ph)
+    for f in range(14):
+      jit = RG.normal(0, 1.6); jp = RG.normal(0, 0.25)
+      xs = xc + drift + (amp * (1 - 0.25 * t)) * np.sin(th + jp) + jit; front = np.cos(th + jp)
+      a = np.clip(1.15 - np.abs(xg - xs[:, None]) / 1.25, 0, 1) * on[:, None] * (1 - t[:, None] ** 3)
+      sh = (0.55 + 0.75 * np.clip(front, 0, 1) ** 1.5) * (0.85 + 0.3 * RG.random())
+      col = tone(t) * sh[:, None]; sl = img[:, x0:x1]; aa = a[..., None]
+      sl[..., :3] = sl[..., :3] * (1 - aa) + col[:, None, :] * aa; sl[..., 3] = np.maximum(sl[..., 3], a)
+  for _ in range(40):   # frizz
+    xc = x0 + RG.random() * (x1 - x0); y0 = RG.random() * 0.8 * TX; ln = 40 + 120 * RG.random(); yy_ = np.arange(int(y0), min(TX, int(y0 + ln)))
+    xs = xc + 6 * np.sin(yy_ / (5 + 6 * RG.random()) + RG.random() * 6.283)
+    for y_, x_ in zip(yy_, xs):
+      xi = int(round(x_))
+      if x0 <= xi < x1: img[y_, xi, :3] = tone(np.array([y_ / TX]))[0] * 1.2; img[y_, xi, 3] = max(img[y_, xi, 3], 0.8)
+for col in range(4):
+  if CURLS: ringlets(col * CW, (col + 1) * CW, 7)
+  else: strands(col * CW, (col + 1) * CW, 150 if STYLE == 'braid' else 170)
 BX0, BX1 = int(0.72 * TX), int(0.86 * TX); strands(BX0, BX1, 260, tip_alpha=False, tile=True, wav=1.5, conv=0.0); img[:, BX0:BX1, 3] = 1.0
 SX0, SX1 = int(0.86 * TX), int(0.93 * TX)
 for s in range(240):   # short hair (beard / baby hairs): short slightly curved strands, root at v=1
@@ -151,7 +180,7 @@ class Mesh:
       for j in range(sides):
         i0 = base + k * (sides + 1) + j; s.F.append((i0, i0 + 1, i0 + sides + 2, i0 + sides + 1))
   def tris(s): return sum(len(f) - 2 for f in s.F)
-hair, ties, beard = Mesh(), Mesh(), Mesh()
+hair, ties, beard, band = Mesh(), Mesh(), Mesh(), Mesh()
 LAYER_SHADE = (0.5, 0.72, 0.95)
 ROOT_TAPER = os.environ.get('ROOT_TAPER', '0') == '1'   # off: pod humans3f Ama loft fell to 7.9 mm (gate 8); card is 40% wide at the root, full by the 3rd ring (the root rings were full width: a straight card end at the hairline)
 # ---- scalp roots
@@ -176,22 +205,28 @@ if STYLE == 'braid':
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=1))]; g = g[s <= s[-1] - 0.012] if s[-1] > 0.03 else g   # ends under the cord
     return resample(g, 8)
 else:
+  PUFF = float(os.environ.get('PUFF', '0.026')); BAND_N = unit(np.cross([1.0, 0, 0], unit(np.array([0.0, float(os.environ.get('BAND_TILT', '-0.1')), 1.0]))))   # band plane normal (forward)
+  HF = []   # per guide: arc fraction where the hair leaves the skull and starts to hang (helix + spring chains start there)
   def guide(r, nn, layer):
     # swept back with a little lift off the forehead, over the skull to behind the ear, then hangs in clumped hanks
-    cl = (0.003, 0.008, 0.014)[layer] + 0.003 * rng.random(); front = np.clip((C[1] - 0.02 - r[1]) / 0.06, 0, 1)
-    az = math.atan2(r[0], r[1] - C[1]); ea = math.copysign(min(abs(az) * 0.8 + math.radians(6) * rng.random(), math.radians(82)), r[0] if abs(r[0]) > 1e-4 else rng.random() - 0.5)
+    cl = ((0.005, 0.015, 0.027) if CURLS else (0.003, 0.008, 0.014))[layer] + 0.003 * rng.random(); front = np.clip((C[1] - 0.02 - r[1]) / 0.06, 0, 1)
+    az = math.atan2(r[0], r[1] - C[1]); ea = math.copysign(min(abs(az) * 0.8 + math.radians(6) * rng.random(), math.radians(68 if CURLS else 82)), r[0] if abs(r[0]) > 1e-4 else rng.random() - 0.5)
     ex = skull(np.array([math.sin(ea), math.cos(ea), -0.5 - 0.25 * rng.random()]), cl)
     pts = []
     for t in np.linspace(0, 1, 9):
       lift = cl + 0.012 * front * math.sin(math.pi * min(1, t * 1.6)) * (1 - t)
+      if CURLS:   # flat under the band, then the coils burst out behind it (the scan look: big volume behind a headband)
+        qq = r + (ex - r) * t - C; lift += PUFF * float(np.clip((-(qq @ BAND_N) - 0.012) / 0.04, 0, 1)) * (0.7 + 0.6 * layer / 2)
       pts.append(skull(r + (ex - r) * t - C, lift * (0.3 + 0.7 * min(1, t * 2.5))))
     pts[0] = r + nn * 0.0015; pts = np.array(pts)
     rest = max(0.02, L * (0.78 + 0.35 * rng.random()) - np.linalg.norm(np.diff(pts, axis=0), axis=1).sum())
-    out = ex - C; out[2] = 0; out = unit(out); p = ex.copy(); d = unit(0.18 * out + np.array([0, 0.3, -1.0]))
+    sk = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
+    out = ex - C; out[2] = 0; out = unit(out); p = ex.copy(); d = unit((0.5 if CURLS else 0.18) * out + np.array([0, 0.3, -1.0]))
     for k in range(8):   # tucked behind the shoulders: hanks never hang in front of the neck plane (crouch knees, chin tucks)
-      q = p + d * (rest / 8); q[1] = max(q[1], NY); q = clear(q, cl + 0.004 + 0.002 * k); q[1] = max(q[1], NY)
+      ny_ = NY - (0.035 if CURLS and abs(p[0]) > 0.075 else 0.0)   # curls may fall over the shoulders at the sides (still never in front of the neck)
+      q = p + d * (rest / 8); q[1] = max(q[1], ny_); q = clear(q, cl + 0.004 + 0.002 * k + (PUFF * 0.8 * (1 - k / 10) if CURLS else 0)); q[1] = max(q[1], ny_)
       d = unit(0.6 * d + 0.4 * unit(q - p) + np.array([0, 0, -0.15])); p = q; pts = np.vstack([pts, p])
-    return resample(pts, 12)
+    HF.append(sk / max(1e-6, sk + rest)); return resample(pts, 18 if CURLS else 12)
 G = []
 if STYLE == 'braid':   # pulled-back hair: the cards from the hairline (farthest from the tie) lie on top and run the whole way,
   # so no card starts mid-scalp on the outside (that showed as scales from the front); short cards near the tie go underneath
@@ -199,15 +234,23 @@ if STYLE == 'braid':   # pulled-back hair: the cards from the hairline (farthest
   LAY = np.where(rank > 0.6, 2, np.where(rank > 0.3, 1, 0))
 else: LAY = np.arange(len(roots)) % 3
 for i, (r, nn) in enumerate(zip(roots, nrms)): G.append((guide(r, nn, int(LAY[i])), int(LAY[i])))
-if STYLE == 'loose':   # clump the hanks: tips pull towards the mean tip of their clump (hanks, not a sheet)
+if HANGS:   # clump the hanks: tips pull towards the mean tip of their clump (hanks, not a sheet)
   tips = np.array([g[-1] for g, _ in G]); K = 46; cc = tips[rng.choice(len(tips), K, replace=False)]
   lab = np.argmin(((tips[:, None] - cc[None]) ** 2).sum(-1), 1)
   for i, (g, l) in enumerate(G):
     m = tips[lab == lab[i]].mean(0); n = len(g)
     for k in range(n):
-      t = max(0, (k - 6) / (n - 7)); g[k] = clear(g[k] + (m - g[-1]) * 0.45 * t ** 1.5, 0.003 + 0.004 * l)
+      t = max(0, (k - 6) / (n - 7)); g[k] = clear(g[k] + (m - g[-1]) * (0.1 if CURLS else 0.45) * t ** 1.5, 0.003 + 0.004 * l)
+if CURLS:   # ringlets: each card spirals round its own hang line (pitch ~6 cm, radius growing to ~1 cm), own phase
+  CR = np.random.default_rng(31)
+  for i, (g, l) in enumerate(G):
+    n = len(g); h0 = int(HF[i] * (n - 1)); ph = CR.random() * 6.283; pitch = 0.05 + 0.025 * CR.random(); rc = 0.007 + 0.006 * CR.random(); base = g.copy(); s_ = 0.0
+    for k in range(h0 + 1, n):
+      s_ += np.linalg.norm(base[k] - base[k - 1]); tg = unit(base[min(k + 1, n - 1)] - base[k - 1]); o_ = base[k] - C; o_[2] = 0
+      a_ = unit(np.cross(tg, unit(o_))); b_ = np.cross(tg, a_); th_ = 6.283 * s_ / pitch + ph
+      g[k] = clear(base[k] + rc * min(1, s_ / 0.04) * (math.cos(th_) * a_ + math.sin(th_) * b_), 0.004 + 0.004 * l)
 for i, (g, layer) in enumerate(G):
-  n = len(g); WID = 0.019 if STYLE == 'loose' else 0.016; var = int(rng.integers(4))
+  n = len(g); WID = {'loose': 0.019, 'curls': 0.024}.get(STYLE, 0.016); var = int(rng.integers(4))
   wid = [WID * (1 - 0.5 * k / (n - 1)) * (0.8 + 0.4 * rng.random()) * (min(1.0, 0.4 + 0.3 * k) if ROOT_TAPER else 1.0) for k in range(n)]   # pointed roots: square card ends read as a stepped hairline (12 Dec)
   tn_ = 0.85 + 0.3 * rng.random(); hair.strip(g, wid, cardUV(var), lambda t, l=layer, tn_=tn_: min(1.0, LAYER_SHADE[l] * tn_ * (0.78 + 0.22 * min(1, t * 3))), 'card')
 # scalp layer: hair-coloured skin copy 1.2 mm out where hair grows (stops bald patches between cards); SCALP_CORE (0.3)
@@ -309,6 +352,80 @@ if BEARD > 0 and EYE is not None:
       tn_ = 0.6 + 0.5 * rng.random(); beard.strip(g, 0.0038 * (0.8 + 0.4 * rng.random()), (0.865, 0.925), lambda t, tn_=tn_: min(1.0, tn_ * (0.75 + 0.25 * t)), 'beard', norm=[nn] * 2)
     # no skin tint: a solid dark patch read as painted on; the skin showing between short hairs is what a real beard does
     rep['beard_cards'] = NB
+# ---- headband (curls): a printed cloth band from behind one ear over the top to the other, a little behind the front
+# hairline, hair under it pressed flat (tied look); its ends tuck into the hanging hair behind the ears
+if CURLS and os.environ.get('HEADBAND', '1') == '1':
+  HVt = np.array(hair.V); hb = BVHTree.FromPolygons([Vector(p) for p in HVt], hair.F); u_ = unit(np.array([0.0, float(os.environ.get('BAND_TILT', '-0.1')), 1.0])); xs_ = np.array([1.0, 0, 0])
+  BW = 0.042; pts, ups = [], []
+  BA = math.radians(96)
+  for ph_ in np.linspace(-BA, BA, 41):
+    d = unit(math.sin(ph_) * xs_ + math.cos(ph_) * u_ + np.array([0, 0.02 + 0.5 * math.sin(ph_) ** 4, -0.12 * math.sin(ph_) ** 4])); o = Vector(C); far = None   # ends sweep back behind the ears
+    while True:
+      h, _, _, _ = hb.ray_cast(o, Vector(d), 0.25)
+      if h is None: break
+      far = np.array(h); o = h + Vector(d) * 0.0003
+    sk_ = skull(d, 0.0); depth = np.linalg.norm(far - C) if far is not None else np.linalg.norm(sk_ - C)
+    end = min(1.0, (BA - abs(ph_)) / math.radians(30))   # ends sink into the hair
+    r_ = np.linalg.norm(sk_ - C) + 0.003 + (min(depth - np.linalg.norm(sk_ - C), 0.006) + 0.001) * end   # sits low on the hair, hair under it pressed down
+    pts.append(d); ups.append(r_)
+  rr = np.convolve(np.pad(np.array(ups), 3, mode='edge'), np.ones(7) / 7, 'valid'); rr = np.maximum(rr, np.array(ups) - 0.002)   # no kinks over cards
+  ups = [unit(d) for d in pts]; pts = np.array([C + d * r for d, r in zip(pts, rr)])
+  BAND = []
+  for i_, p in enumerate(pts):   # press: hair vertices under the band's width sink below it
+    BAND.append((p, unit(pts[min(i_ + 1, 40)] - pts[max(i_ - 1, 0)])))
+  press = 0
+  for i_, (p, tg) in enumerate(zip(hair.V, hair.TAG)):
+    if tg == 'scalp': continue
+    q = np.asarray(p); d = q - C; dn = np.linalg.norm(d); du = d / max(dn, 1e-9)
+    k_ = int(np.argmin(np.linalg.norm(pts - (C + du * np.linalg.norm(pts - C, axis=1).mean()), axis=1))); bp, btg = BAND[k_]
+    off = (q - bp) - btg * np.dot(q - bp, btg); bn = unit(bp - C); along = off - bn * np.dot(off, bn)
+    if np.linalg.norm(along) < BW * 0.9:
+      rb = np.linalg.norm(bp - C) - 0.002; fall = 1 - max(0.0, np.linalg.norm(along) - BW * 0.55) / (BW * 0.85)
+      if dn > rb: hair.V[i_] = C + du * (dn - (dn - rb) * min(1.0, fall)); press += 1
+  band.tube(pts, BW / 2, 10, (0.0, 1.0), lambda t, th: 0.8 + 0.2 * math.sin(th), 'band', vrep=7, flat=0.16, up=ups)
+  rep['headband'] = {'pressed': press, 'width_m': BW}
+# ---- spring chains (loose/curls): the hanging hair rides K bone chains off the Head (hair_cK_J) that the game swings with
+# a spring solver (settings in the armature's extras tw_springs, VRM-like: stiffness, drag, gravity, wind; capsule
+# colliders on head/neck/chest/shoulders) and springs.py bakes into clips for renders and checks (owner 13 Dec: hair
+# must move in the air)
+CH = []
+SPRINGS = HANGS and os.environ.get('SPRINGS', '1') == '1'
+if SPRINGS:
+  NJ = 4; K = int(os.environ.get('CHAINS', '10')); exs, hangs = [], []
+  for i, (g, l) in enumerate(G):
+    n = len(g); h0 = int(HF[i] * (n - 1)); seg = g[h0:]
+    if len(seg) >= 3: exs.append(seg[0]); hangs.append(resample(seg, NJ + 1))
+  exs = np.array(exs); hangs = np.array(hangs); az = np.arctan2(exs[:, 0], exs[:, 1] - C[1]); order = np.argsort(az)
+  for grp in np.array_split(order, K):
+    path = hangs[grp].mean(0); path[0] = exs[grp].mean(0)
+    path = np.array([path[0]] + [clear(q, 0.008) for q in path[1:]])
+    rad = [float(np.median(np.linalg.norm(hangs[grp][:, j] - path[j], axis=1))) for j in range(NJ + 1)]
+    CH.append({'path': path, 'rad': rad})
+  rep['chains'] = len(CH)
+  def chain_weights(V):
+    """per vertex: {bone: w} for hanging hair (nearest 2 chains, linear across joints, Head near the roots)"""
+    V = np.asarray(V); best = []
+    for c, ch in enumerate(CH):
+      P_ = ch['path']; dbest = np.full(len(V), 9.0); jb = np.zeros(len(V), int); tb = np.zeros(len(V)); sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))]
+      for j in range(NJ):
+        a, b = P_[j], P_[j + 1]; ab = b - a; t = np.clip(((V - a) @ ab) / (ab @ ab), -0.5 if j == 0 else 0, 1.0); dd = np.linalg.norm(V - (a + t[:, None] * ab), axis=1)
+        m = dd < dbest; dbest[m] = dd[m]; jb[m] = j; tb[m] = t[m]
+      best.append((dbest, jb, tb, sl[jb] + np.clip(tb, 0, 1) * (sl[jb + 1] - sl[jb]) + np.minimum(tb, 0) * (sl[1] - sl[0])))
+    D_ = np.array([b_[0] for b_ in best]); out = []
+    for i in range(len(V)):
+      o2 = np.argsort(D_[:, i])[:2]; c0 = o2[0]; s_along = best[c0][3][i]; wc = float(np.clip(s_along / 0.05, 0, 1))
+      if D_[c0, i] > 0.09 or wc <= 0: out.append(None); continue
+      cw = {c0: 1.0}
+      if D_[o2[1], i] < 1.6 * D_[c0, i] + 0.01: w0, w1 = 1 / (D_[c0, i] + 0.005) ** 2, 1 / (D_[o2[1], i] + 0.005) ** 2; cw = {c0: w0 / (w0 + w1), o2[1]: w1 / (w0 + w1)}
+      w = {'Head': 1 - wc}
+      for c, f in cw.items():
+        j, t = int(best[c][1][i]), float(np.clip(best[c][2][i], 0, 1))
+        if t < 0.5 and j > 0: parts = {j: 0.5 + t, j - 1: 0.5 - t}
+        elif t >= 0.5 and j < NJ - 1: parts = {j: 1.5 - t, j + 1: t - 0.5}
+        else: parts = {j: 1.0}
+        for jj, f2 in parts.items(): nm_ = 'hair_c%d_%d' % (c, jj); w[nm_] = w.get(nm_, 0) + wc * f * f2
+      out.append(w)
+    return out
 # ---- clearance pass (rest pose): no hair vertex inside or touching the body (scalp copies sit 1.2 mm out by design)
 NAPE = float(os.environ.get('NAPE', '0.007'))
 def push(M, cl):
@@ -325,7 +442,7 @@ def push(M, cl):
       q = loc + nrm * c_
     M.V[i] = q; moved += 1
   return moved
-rep['pushed'] = push(hair, 0.002) + push(ties, 0.002) + push(beard, 0.0006)
+rep['pushed'] = push(hair, 0.002) + push(ties, 0.002) + push(beard, 0.0006) + push(band, 0.002)
 # ---- objects, material, skin weights
 def material(name, tex, alpha):
   mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; bs = nt.nodes['Principled BSDF']
@@ -337,13 +454,14 @@ def material(name, tex, alpha):
     rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'; nt.links.new(tn.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], bs.inputs['Alpha'])
     try: mat.surface_render_method = 'DITHERED'
     except Exception: pass
-  bs.inputs['Roughness'].default_value = float(os.environ.get('HAIR_ROUGH', '0.5')) if alpha else 0.8; bs.inputs['Specular IOR Level'].default_value = float(os.environ.get('HAIR_SPEC', '0.35')) if alpha else 0.2
+  bs.inputs['Roughness'].default_value = float(os.environ.get('HAIR_ROUGH', '0.6' if CURLS else '0.5')) if alpha else 0.8; bs.inputs['Specular IOR Level'].default_value = float(os.environ.get('HAIR_SPEC', '0.3' if CURLS else '0.35')) if alpha else 0.2
   mat.use_backface_culling = False; return mat
 MAT = material('hair', tex_path, True); MATC = material('hair_tie', cord_path, False)
 RISE = float(os.environ.get('RISE', '0.03'))   # hair this far above the head joint starts to ride the neck (head tipped back: Slide clips)
 RIDE = {'Head', 'neck_01', 'spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'}
-def make(M, name, mat, bent=True, skin=False):
+def make(M, name, mat, bent=True, skin=False, chains=False):
   if not M.F: return None
+  CWS = chain_weights([p for p in M.V]) if chains and CH else None
   V = np.array(M.V); me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], M.F); me.update()
   uvl = me.uv_layers.new(name='UVMap')
   for lp in me.loops: uvl.data[lp.index].uv = M.UV[lp.vertex_index]
@@ -374,6 +492,13 @@ def make(M, name, mat, bent=True, skin=False):
         if gname not in groups: groups[gname] = ob.vertex_groups.new(name=gname)
         groups[gname].add([i], gw / s_, 'REPLACE')
       continue
+    if CWS is not None:   # springs: hanging hair on its chains, everything else on the Head (no body ride: the solver collides)
+      w = CWS[i] if (CWS[i] is not None and M.TAG[i] == 'card') else {'Head': 1.0}
+      for gname, gw in w.items():
+        if gw < 0.02: continue
+        if gname not in groups: groups[gname] = ob.vertex_groups.new(name=gname)
+        groups[gname].add([i], gw / sum(w.values()), 'REPLACE')
+      continue
     b = float(np.clip((HZ + RISE - p[2]) / 0.08, 0, 1)) if p[1] > C[1] - 0.04 or p[2] < HZ - 0.03 else 0.0
     w = {'Head': 1 - b}
     if b > 0:
@@ -390,7 +515,25 @@ def make(M, name, mat, bent=True, skin=False):
       if gname not in groups: groups[gname] = ob.vertex_groups.new(name=gname)
       groups[gname].add([i], gw / s_, 'REPLACE')
   ob.parent = arm; md = ob.modifiers.new('arm', 'ARMATURE'); md.object = arm; return ob
-objs = [make(hair, ID + '_hair', MAT), make(ties, ID + '_hair_ties', MATC, bent=False), make(beard, ID + '_beard', MAT, skin=True)]
+if CH:   # bones: chain J runs from path[J] to path[J+1], parented Head -> J0 -> J1 ...
+  bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); Ai = np.array(arm.matrix_world.inverted()); eb_ = arm.data.edit_bones
+  def lc(p): return Vector((Ai @ np.r_[p, 1])[:3])
+  for c, ch in enumerate(CH):
+    par = eb_['Head']
+    for j in range(len(ch['path']) - 1):
+      e = eb_.new('hair_c%d_%d' % (c, j)); e.head = lc(ch['path'][j]); e.tail = lc(ch['path'][j + 1]); e.parent = par; e.use_connect = j > 0
+      e.align_roll(Vector((Ai[:3, :3] @ unit(ch['path'][j] - C)))); e.use_deform = True; par = e
+  bpy.ops.object.mode_set(mode='OBJECT')
+MATB = None
+if band.F:   # printed cotton band: ochre/rust/cream wave print, tiles along the band
+  bt = np.zeros((128, 512, 3)); yy_, xx_ = np.mgrid[0:128, 0:512] / np.array([128.0, 512.0])[:, None, None]
+  wave = np.sin((xx_ * 6 + 0.15 * np.sin(yy_ * 6.283 * 2)) * 6.283); spot = np.sin(xx_ * 6.283 * 24) * np.sin(yy_ * 6.283 * 3)
+  col = np.where(wave[..., None] > 0.35, [0.78, 0.52, 0.12], np.where(wave[..., None] < -0.5, [0.45, 0.16, 0.06], [0.86, 0.78, 0.6]))
+  col = np.where((spot[..., None] > 0.85) & (wave[..., None] < 0.35), [0.2, 0.12, 0.08], col)
+  bt = col * (0.9 + 0.1 * np.random.default_rng(5).random((128, 512, 1))); band_path = os.path.join(OUT, ID + '_band_tex.png')
+  Image.fromarray((bt.clip(0, 1) * 255).astype(np.uint8), 'RGB').save(band_path); MATB = material('hair_band', band_path, False)
+objs = [make(hair, ID + '_hair', MAT, chains=bool(CH)), make(ties, ID + '_hair_ties', MATC, bent=False), make(beard, ID + '_beard', MAT, skin=True),
+        make(band, ID + '_hairband', MATB, bent=False) if band.F else None]
 objs = [o for o in objs if o]
 # ---- gates
 HV = np.array(hair.V); hbvh = BVHTree.FromPolygons([Vector(p) for p in HV], hair.F)
@@ -404,16 +547,39 @@ for p in samp:
   if far is not None: hit += 1; th.append((far - Vector(p)).length)
 th = np.array(th) if th else np.zeros(1)
 fr = np.nonzero((np.abs(roots[:, 0]) < 0.03) & (roots[:, 1] < np.percentile(roots[:, 1], 10)))[0]
-deep = [-sd(p)[0] for M in (hair, ties, beard) for p, tg in zip(M.V, M.TAG) if tg != 'scalp']
+deep = [-sd(p)[0] for M in (hair, ties, beard, band) for p, tg in zip(M.V, M.TAG) if tg != 'scalp']
+dtag = [(round(-sd(p)[0] * 1000, 1), tg, [round(float(x), 3) for x in p]) for M in (hair, ties, beard, band) for p, tg in zip(M.V, M.TAG) if tg != 'scalp' and -sd(p)[0] > 0.002]
+rep['deep_examples'] = sorted(dtag, key=lambda x: -x[0])[:6]; rep['deep_count'] = len(dtag)
 rep.update({'cover': round(hit / max(1, len(samp)), 3), 'loft_p50_mm': round(float(np.median(th)) * 1000, 1), 'loft_spread_mm': round(float(np.std(th)) * 1000, 1),
             'hairline_below_top_mm': round(float(top - roots[fr, 2].min()) * 1000, 1) if len(fr) else None,
-            'tris': hair.tris() + ties.tris(), 'beard_tris': beard.tris(), 'cards': NC, 'rest_inside_mm': round(max(0.0, max(deep)) * 1000, 2)})
+            'tris': hair.tris() + ties.tris() + band.tris(), 'beard_tris': beard.tris(), 'cards': NC, 'rest_inside_mm': round(max(0.0, max(deep)) * 1000, 2)})
 lmin = 8 if STYLE == 'braid' else 12
 rep['gates'] = {'cover': rep['cover'] >= 0.95, 'loft': rep['loft_p50_mm'] >= lmin and rep['loft_spread_mm'] >= 2,
                 'hairline': rep['hairline_below_top_mm'] is not None and rep['hairline_below_top_mm'] <= 75,
-                'budget': rep['tris'] <= 14000 and rep['beard_tris'] <= 4500, 'clear': rep['rest_inside_mm'] <= 2.0}
+                'budget': rep['tris'] <= (20000 if CURLS else 14000) and rep['beard_tris'] <= 4500, 'clear': rep['rest_inside_mm'] <= 2.0}
 rep['verdict'] = 'PASS' if all(rep['gates'].values()) else 'FIX'
+if CH:   # solver settings for the game (armature node extras) and springs.py; colliders = capsules on body bones, radius
+  # = 35th percentile distance of that bone's skin to the bone (inside the surface, so hair at rest touches but isn't pushed)
+  cols = []; Aw = np.array(arm.matrix_world)
+  for bn_ in ('Head', 'neck_01', 'spine_03', 'spine_02', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r'):
+    if bn_ not in arm.data.bones: continue
+    bb = arm.data.bones[bn_]; h_ = (Aw @ np.r_[np.array(bb.head_local), 1])[:3]; t_ = (Aw @ np.r_[np.array(bb.tail_local), 1])[:3]
+    if bn_.startswith('upperarm'): t_ = h_ + (t_ - h_) * 0.4
+    wv = np.array([w.get(bn_, 0) for w in VW]) > 0.5; pts_ = P[wv]
+    if len(pts_) < 20: continue
+    ab = t_ - h_; tt = np.clip(((pts_ - h_) @ ab) / (ab @ ab), 0, 1); dd = np.linalg.norm(pts_ - (h_ + tt[:, None] * ab), axis=1)
+    r_ = float(np.percentile(dd, 35)); HR_ = [max(0.008, min(0.03, r)) for r in np.mean([c['rad'] for c in CH], 0)]
+    for ch in CH:   # no chain joint may start inside a collider: the solver would shove the rest pose out (13 Dec: hanks stuck out sideways like wings)
+      for j, q in enumerate(ch['path'][1:], 1):
+        tq = np.clip(((q - h_) @ ab) / (ab @ ab), 0, 1); r_ = min(r_, float(np.linalg.norm(q - (h_ + tq * ab))) - HR_[j] - 0.002)
+    if r_ < 0.02: continue
+    cols.append({'bone': bn_, 'head': [round(float(x), 4) for x in h_], 'tail': [round(float(x), 4) for x in t_], 'r': round(r_, 4)})
+  arm['tw_springs'] = json.dumps({'version': 1, 'space': 'rest positions in metres, glTF Y-up after export (Blender Z-up here)',
+    'stiffness': float(os.environ.get('SPRING_STIFF', '0.55')), 'drag': float(os.environ.get('SPRING_DRAG', '0.22')),
+    'gravity': float(os.environ.get('SPRING_GRAV', '0.35')), 'wind_gain': 1.0, 'hit_radius': [round(max(0.008, min(0.03, r)), 4) for r in np.mean([c['rad'] for c in CH], 0)],
+    'chains': [['hair_c%d_%d' % (c, j) for j in range(len(ch['path']) - 1)] for c, ch in enumerate(CH)], 'colliders': cols})
+  rep['springs'] = {'chains': len(CH), 'bones': sum(len(ch['path']) - 1 for ch in CH), 'colliders': [c['bone'] for c in cols]}
 for o in bpy.data.objects: o.select_set(o == arm or o in objs)
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_hair_bl.glb'), export_format='GLB', use_selection=True, export_animations=False)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_hair_bl.glb'), export_format='GLB', use_selection=True, export_animations=False, export_extras=True)
 json.dump(rep, open(os.path.join(OUT, 'hair.json'), 'w'), indent=1)
 print('GROOM', ID, rep['verdict'], json.dumps({k: rep[k] for k in ('cover', 'loft_p50_mm', 'loft_spread_mm', 'hairline_below_top_mm', 'tris', 'beard_tris', 'rest_inside_mm', 'pushed')}), rep['gates'])
