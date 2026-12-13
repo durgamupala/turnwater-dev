@@ -16,12 +16,12 @@
   "query": "aerial tramway cabin | cable car gondola cabin",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "fouriesburg_mountain_cloudy",
+  "backplate": "harties_cliff_view",
   "side_on": 30,
   "material_query": "painted aluminium panel",
   "hang": true,
   "hang_drop": 0.596,
-  "cam_elev": -18,
+  "cam_elev": 12,
   "not": [
    "a ski chairlift",
    "a city bus",
@@ -30,7 +30,10 @@
   "control_not": [
    "a step stool",
    "a staircase"
-  ]
+  ],
+  "env": {
+   "FILL": "0.25"
+  }
  },
  "fit": {
   "form": "skytram",

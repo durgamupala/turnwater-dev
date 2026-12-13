@@ -22,6 +22,7 @@ def click_ratio(y, sr=48000):
   c = np.cumsum(np.r_[0, d]); i = np.arange(n); lo = np.clip(i - w, 0, n); hi = np.clip(i + w, 0, n); i3 = np.minimum(i + 3, n)
   side = np.maximum((c[i] - c[lo]) / np.maximum(1, i - lo), (c[hi] - c[i3]) / np.maximum(1, hi - i3))
   r = d / (side + 1e-9); r[:w] = 0; r[-w:] = 0
+  r[d < 1e-3 * (np.max(np.abs(y)) + 1e-12)] = 0  # inaudible (< -60 dB of the peak): the last corner of a fade into digital silence scored 119x (13 Dec)
   return float(r.max())
 
 def dropout_db(y, sr=48000):
@@ -202,6 +203,8 @@ def technical(files, cue):
     m = min(len(x) for x in fe); cs = [abs(np.corrcoef(fe[i][:m], fe[j][:m])[0, 1]) for i in range(len(fe)) for j in range(i + 1, len(fe))]
     if max(cs) > 0.9: bad.append('variations nearly identical (corr %.2f): repeats will be heard' % max(cs))
     if len(fe) < cue.get('n', 1): bad.append('only %d of %d variations' % (len(fe), cue['n']))
+    ln = [len(x) for x in fe]  # one variation far shorter than the others was cut off (gates passed 0.25 s ship bells beside 4 s ones)
+    if min(ln) < 0.3 * max(ln) and max(ln) > 0.5 * 48000: bad.append('a variation is %.2f s beside %.2f s: cut off' % (min(ln) / 48000, max(ln) / 48000))
   return bad
 
 if __name__ == '__main__':
