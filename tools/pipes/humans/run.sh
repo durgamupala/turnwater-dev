@@ -81,7 +81,7 @@ while read id scan g age h af as ca mu we ur; do
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
   python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb $(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')") || true   # top band as on B (12 Dec: D women had none)
   # skin micro-relief + regional gloss (owner review 12 Dec: waxy skin), on the MakeHuman UVs (hybrid/skin_detail.py)
-  python3 $H/hybrid/skin_detail.py $d/D/fit/${id}_base_parts.png $d/D/fit/${id}_sd --size $TEX --albedo $d/D/fit/${id}_base.png 2>&1 | grep -E '^SKIN_DETAIL|Error' || true
+  python3 $H/hybrid/skin_detail.py $d/D/fit/${id}_base_parts.png $d/D/fit/${id}_sd --size $TEX --albedo $d/D/fit/${id}_base.png --under $d/D/fit/${id}_base_under.png 2>&1 | grep -E '^SKIN_DETAIL|Error' || true
   sd=""; [ -f $d/D/fit/${id}_sd_n.png ] && sd="$d/D/fit/${id}_sd_n.png $d/D/fit/${id}_sd_r.png"
   $BL -b -P $H/hybrid/set_tex.py -- $d/D/fit/${id}_rest.glb $d/D/fit/${id}_base.png $d/D/base.glb $sd 2>&1 | grep '^SET_TEX' || true
   GPU=1 $BL -b -P $H/param/mh_rig.py -- $d/B/body.glb $d/B/body_mhw.npz $d/B/body.json $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $d/D/base.glb > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
