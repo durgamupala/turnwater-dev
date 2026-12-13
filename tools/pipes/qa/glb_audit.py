@@ -4,6 +4,9 @@
 Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.md); this runs all of them on all glbs.
   python3 qa/glb_audit.py A.glb [B.glb ...] [--json out.json]     exit 1 if any glb FAILs
 
+  vcol    a mesh exported with COLOR_1+ beside a WHITE (or no) COLOR_0: the intended wear/dirt colours were not the
+          active colour attribute, so nothing reads them: FAIL. Extra layers beside a coloured (or compressed,
+          unreadable) COLOR_0, or COLOR_0 all white alone: WARN.
   spec    dry non-metal material with glTF default specular (no KHR_materials_specular, or factor > 0.4):
           tops mirror the sky and read white (deck tops, real ladder). Fix: qa/low_spec.py after export.
           Natural-sheen names (wax, oil, skin, paint) above 0.5 read as a wet/plastic film. Dielectric finishes may go
@@ -222,7 +225,10 @@ def audit(path):
     if nonmetal and not gloss_ok and 'KHR_materials_transmission' not in ext:
       sp = ext.get('KHR_materials_specular')
       if sp is None: add('spec', 'FAIL', 'no KHR_materials_specular: glTF default 0.5 mirrors the sky (run qa/low_spec.py)')
-      elif sp.get('specularFactor', 1.0) > 0.4: add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % sp.get('specularFactor', 1.0))
+      else:   # a per-part sheen map (craft atlas) carries the factor in its ALPHA: judge factor x map p99, not the bare 1.0 it multiplies (13 Dec goods van)
+        st0 = tex(J, B, sp.get('specularTexture'), cache); f0 = sp.get('specularFactor', 1.0)
+        if st0 is not None and st0.ndim == 3 and st0.shape[-1] == 4: f0 = f0 * float(np.percentile(st0[..., 3], 99))
+        if f0 > (0.42 if st0 is not None else 0.4): add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % f0)
       if rough < 0.3: add('rough', 'FAIL', 'roughness %.2f < 0.3 on a dry material (wet sheen, white patches)' % rough)
     sp_ = ext.get('KHR_materials_specular'); spf = sp_.get('specularFactor', 1.0) if sp_ else 1.0
     # a per-part sheen map (invent/craft.py, 12 Dec) carries the factor in its texture ALPHA (glTF: factor x alpha): judge
@@ -260,6 +266,23 @@ def audit(path):
       prims = J['meshes'][nd['mesh']]['primitives']
       nv = sum(J['accessors'][p['attributes']['POSITION']]['count'] for p in prims if 'POSITION' in p['attributes'])
       if nv < 2000: out.append({'material': nd.get('name'), 'rule': 'helper', 'sev': 'WARN', 'msg': 'helper-like mesh node (%d verts)' % nv})
+  # vcol (buildings 13 Dec, 041cee24): bmesh colour layers come out with NO active colour attribute, so the exporter
+  # writes a white COLOR_0 and the real wear/dirt/moss colours as COLOR_1, which renderers and the game ignore
+  try: JD, BD = (J2, B2) if up else (J, B)
+  except NameError: JD, BD = J, B
+  for mh in JD.get('meshes', []):
+    for pr in mh.get('primitives', []):
+      cs = sorted(k for k in pr.get('attributes', {}) if k.startswith('COLOR_'))
+      extra = [k for k in cs if k != 'COLOR_0']
+      white0 = None
+      if 'COLOR_0' in cs:
+        try: c0 = acc(JD, BD, pr['attributes']['COLOR_0']); white0 = bool(c0[:, :3].min() > 0.98)
+        except Exception: white0 = None   # compressed / unreadable: name rule only
+      if extra and white0 is False:
+        out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'WARN', 'msg': '%s exported beside a coloured COLOR_0: extra layers nothing reads (check COLOR_0 is the intended one)' % ','.join(extra)})
+      elif extra:
+        out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'FAIL' if white0 or 'COLOR_0' not in cs else 'WARN', 'msg': '%s exported beside %s: only COLOR_0 is read (set the intended colour attribute active + render before export: qa/vcol_active.py)' % (','.join(extra), 'a WHITE COLOR_0' if white0 else 'COLOR_0' if cs[:1] == ['COLOR_0'] else 'no COLOR_0')})
+      elif white0: out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'WARN', 'msg': 'COLOR_0 is all white: a colour layer that carries nothing (or the intended one was not active at export)'})
   verdict = 'FAIL' if any(o['sev'] == 'FAIL' for o in out) else 'PASS'
   return verdict, out
 

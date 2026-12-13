@@ -46,9 +46,10 @@ def card(bm, uvl, base, h, w, yaw, lean, bend, cell, uvr=None):
     if first is None: first = vs
     prev = vs
   return first, prev
-def join(bm, uvl, a, b, cell):   # zero-height band: straw and sprig become ONE connected stalk (plant_checks counts parts)
-  f = bm.faces.new((a[0], a[1], b[1], b[0]))
-  for lo in f.loops: lo[uvl].uv = ((cell % cells + (SR[cell][0] + SR[cell][1]) / 2) / cells, (cell // cells + SR[cell][3]) / cells)
+def join(bm, uvl, a, b, cell):   # 2 cm neck: straw and sprig become ONE connected stalk (plant_checks counts parts); a real
+  # face from the straw's stem texels to the sprig's bottom row (a zero-height band was a degenerate UV strip: glb_audit uvstretch)
+  f = bm.faces.new((a[0], a[1], b[1], b[0])); cu, cv = cell % cells, cell // cells
+  for lo, (u_, v_) in zip(f.loops, ((SR[cell][0], SR[cell][3]), (SR[cell][1], SR[cell][3]), (UR[cell][1], 0.0), (UR[cell][0], 0.0))): lo[uvl].uv = ((cu + u_) / cells, (cv + v_) / cells)
 def patch(thin):
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); n = 0; wind = rng.normal(0, 0.03)
   for y in rows:
@@ -65,7 +66,7 @@ def patch(thin):
           hs = min(h * 0.8, float(SP) * rng.uniform(0.9, 1.1)); hb = h - hs; w = float(hs * (UR[cell][1] - UR[cell][0])); lv_ = Vector((-math.sin(yaw), math.cos(yaw), 0))
           top = b0 + Vector((0, 0, hb)) + lv_ * lean * 0.6 * hb
           for yy in ((yaw,) if thin else (yaw, yaw + math.pi / 2)):
-            _, st_top = card(bm, uvl, b0, hb, float(C.get('straw_m', 0.006)), yy, lean * 0.6, 0.0, cell, SR[cell])
+            _, st_top = card(bm, uvl, b0, hb - 0.02, float(C.get('straw_m', 0.006)), yy, lean * 0.6, 0.0, cell, SR[cell])
             sp_bot, _ = card(bm, uvl, top, hs, w, yy, lean, bend, cell); join(bm, uvl, st_top, sp_bot, cell)
           continue
         card(bm, uvl, b0, h, w, yaw, lean, bend, cell)

@@ -39,7 +39,7 @@ def build_atlas(best, OUT, ID, kind=None):
     al = p['al']; rgb = p['rgb']; m = al > 0.5
     lum = (rgb[m] @ np.array([0.2126, 0.7152, 0.0722])).mean(); s = (rgb[m].max(1) - rgb[m].min(1)).mean()
     if kind == 'crop':   # ripe grain / flowering crop fields photograph brighter and more golden than foliage (13 Dec CPU pre-check: emmer luma z -1, colourfulness z -1.7)
-      g = np.clip(0.44 / max(lum, 1e-3), 0.9, 1.35); ks = np.clip(0.42 / max(s, 1e-3), 1.0, 1.35)
+      g = np.clip(0.36 / max(lum, 1e-3), 0.8, 1.15); ks = np.clip(0.42 / max(s, 1e-3), 1.0, 1.35)
     else: g = np.clip(0.32 / max(lum, 1e-3), 0.75, 1.15); ks = np.clip(0.38 / max(s, 1e-3), 0.7, 1.0)
     mean = rgb[m].mean(0); rgb = np.clip(((rgb - rgb.mean(2, keepdims=True)) * ks + rgb.mean(2, keepdims=True)) * g, 0, 1)
     ys, xs = np.where(m); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()

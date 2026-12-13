@@ -324,6 +324,22 @@ if DEAD and S.get('bedded_m'):   # a heavy trunk lies IN the litter: lower the m
 if DEAD: tw['bedded_m'] = S.get('bedded_m', 0.0)   # sinks into leaf litter by this much   # anchored by roots: world_rules judges lean, not footprint balance
 root['tw'] = json.dumps(tw)
 for o in sc.objects: o.select_set(True)
+# colour layers (13 Dec, hukg42 glb_audit 'vcol'): scans carry baked COLOR masks no material reads; a mesh with two layers
+# exported a white COLOR_0 + the real one as COLOR_1 (gazania, periwinkle). Layers no material uses are dropped, the rest
+# get the intended one active (qa/vcol_active.py).
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa', 'vcol_active.py')).read())
+for o_ in [o for o in sc.objects if o.type == 'MESH']:
+  refs = set()
+  for m in o_.data.materials:
+    if m and m.use_nodes:
+      for n in m.node_tree.nodes:
+        if n.type == 'VERTEX_COLOR': refs.add(n.layer_name or '*')
+        if n.type == 'ATTRIBUTE': refs.add(n.attribute_name or '*')
+  ca = o_.data.color_attributes; keep = None
+  if refs: keep = next((c.name for c in ca if c.name in refs), ca[0].name if len(ca) and '*' in refs else None)
+  for c_ in [c for c in ca if c.name != keep]: ca.remove(c_)   # only the layer a material reads ships (one COLOR_0)
+  if keep and ca.get(keep): ca.active_color = ca[keep]; ca.render_color_index = ca.active_color_index
+vcol_active([o for o in sc.objects if o.type == 'MESH'])
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, export_attributes=True, export_apply=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
 try:
