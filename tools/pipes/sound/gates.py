@@ -203,6 +203,8 @@ def technical(files, cue):
     m = min(len(x) for x in fe); cs = [abs(np.corrcoef(fe[i][:m], fe[j][:m])[0, 1]) for i in range(len(fe)) for j in range(i + 1, len(fe))]
     if max(cs) > 0.9: bad.append('variations nearly identical (corr %.2f): repeats will be heard' % max(cs))
     if len(fe) < cue.get('n', 1): bad.append('only %d of %d variations' % (len(fe), cue['n']))
+    ln = [len(x) for x in fe]  # one variation far shorter than the others was cut off (gates passed 0.25 s ship bells beside 4 s ones)
+    if min(ln) < 0.3 * max(ln) and max(ln) > 0.5 * 48000: bad.append('a variation is %.2f s beside %.2f s: cut off' % (min(ln) / 48000, max(ln) / 48000))
   return bad
 
 if __name__ == '__main__':
