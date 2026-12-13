@@ -51,7 +51,7 @@ while read cls id scan; do
   if [ $cls = plant ]; then
     d=$R/items/$id/c0; mkdir -p $d; src=$SD_/$scan.gltf; obj=$(J $id "['src'].get('object')")
     F_=$(J $id "['fruit']['scan']"); [ -n "$F_" ] && python3 $P/phfetch.py $F_ $PH/$F_ 1k > /dev/null 2>&1
-    if [ -n "$obj" ]; then $BL -b -P $P/pick.py -- $src $d/pick.glb $obj > $d/pick.log 2>&1; src=$d/pick.glb; fi
+    if [ -n "$obj" ]; then env $(J $id ".get('src',{}).get('env',{})" | python3 -c "import sys,ast; d=ast.literal_eval(sys.stdin.read().strip() or '{}'); print(' '.join('%s=%s' % kv for kv in d.items()))") $BL -b -P $P/pick.py -- $src $d/pick.glb $obj > $d/pick.log 2>&1; src=$d/pick.glb; fi
     tris=$(J $id "['src']['tris']"); split=$(J $id "['src'].get('split', 0)")
     if [ "$(J $id "['src']['path']")" = grow ]; then   # grown form + photographed leaf sprigs (leafgen.py on the GPU)
       [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }

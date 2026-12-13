@@ -1427,11 +1427,14 @@
    "src": {
     "scan": "grass_medium_02",
     "path": "prep",
-    "tris": 3000,
+    "tris": 8000,
     "split": 0,
-    "object": "grass_medium_02_e"
+    "object": "grass_medium_02_c,grass_medium_02_d,grass_medium_02_e",
+    "env": {
+     "PICK_CLUSTER": "3,0.07"
+    }
    },
-   "height_m": 0.4,
+   "height_m": 0.6,
    "uses": [
     "cut",
     "gather",
