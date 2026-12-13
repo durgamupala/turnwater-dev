@@ -398,3 +398,96 @@ def r_table_runner():
   finish_static(parts)
   use_point('place', (0, 0, 0.003), 'place', surface=[1.36, 0.31]); use_point('fold', (0, -0.5, 0.0), 'fold')
   META.update(era='VI', type='table_runner', mass_kg=0.25, decor=True)
+
+#   batch 3 (eras II-IV): clay_store_pot, woven_basket, herb_bunch, clay_jug
+
+def m_clay():
+  return mat_once('dc_clay', lambda: scan_mat('fired clay pot', os.environ.get('CLAY', 'clay_plaster'), '1k', rough_min=0.75, sat=0.6, target=(0.30, 0.18, 0.115)))   # weathered unglazed clay (0.38 red read as new terracotta under hut light)
+
+@room_recipe
+def r_clay_store_pot():
+  # era II-IV storage pot of fired clay (0.32 dia x 0.42), a flat clay lid with a knob that lifts off, two thirds full of
+  # barley; a finger-incised band round the shoulder.
+  parts = []
+  pr = [(0, 0), (0.09, 0), (0.14, 0.06), (0.16, 0.20), (0.15, 0.32), (0.115, 0.38), (0.105, 0.40), (0.112, 0.415), (0.105, 0.42), (0.094, 0.42), (0.09, 0.40), (0.10, 0.38), (0.136, 0.32), (0.146, 0.20), (0.126, 0.065), (0.08, 0.016), (0, 0.016)]
+  def rf(t, z, r):   # hand-built wobble + incised band at the shoulder
+    return r * (1 + 0.01 * math.sin(3 * t + 9 * z) + 0.006 * math.sin(7 * t)) - (0.0025 if abs(z - 0.30) < 0.012 and r > 0.13 and (int(t * 40 / 6.283) % 2 == 0) else 0.0)
+  parts.append(mesh_obj(ID + '_pot', bm_lathe(pr, 72, rf), m_clay()))
+  finish_static(parts)
+  n = content('barley', 'store of barley', 'ingredient', ['open', 'scoop', 'cook'], ROOT, (0, 0, 0.016), fill=0.66)
+  bm = bm_lathe([(0, 0.0005), (0.075, 0.0005), (0.12, 0.05), (0.14, 0.17), (0.138, 0.24), (0.07, 0.252), (0, 0.255)], 48)
+  mesh_obj(n.name + '_grain', bm, mat_once('barley', lambda: flat_mat('barley grains', (0.30, 0.22, 0.11), rough=0.75, spec=0.3, bump=0.5)), parent=n)
+  ld = empty(ID + '_lid', (0, 0, 0.42), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.2, 'detach': True})
+  mesh_obj(ld.name + '_disc', bm_lathe([(0, 0), (0.118, 0), (0.12, 0.012), (0.04, 0.018), (0.03, 0.04), (0.035, 0.045), (0, 0.047)], 48, lambda t, z, r: r * (1 + 0.008 * math.sin(4 * t))), m_clay(), parent=ld)
+  use_point('scoop', (0, -0.5, 0.0), 'scoop', from_='pot')
+  META.update(era='III', type='store_pot', mass_kg=9, decor=True)
+
+@room_recipe
+def r_woven_basket():
+  # oval willow basket (0.42 x 0.32 x 0.20) with a bent-wood handle hoop, holding apples and onions: carry it, take food.
+  parts = []
+  wk = mat_once('dc_wicker', lambda: label_mat('basket wicker weave', 'wicker_weave', rough=0.7, spec=0.3)); wk['tile'] = 0.15
+  def oval(a, b, z, n_=56): return [Vector((a * math.cos(2 * math.pi * k / n_), b * math.sin(2 * math.pi * k / n_), z)) for k in range(n_)]
+  rings = [(0.15, 0.11, 0.0), (0.17, 0.125, 0.01), (0.19, 0.14, 0.06), (0.205, 0.152, 0.14), (0.21, 0.157, 0.2), (0.198, 0.147, 0.2), (0.192, 0.142, 0.14), (0.178, 0.132, 0.06), (0.16, 0.118, 0.018), (0.14, 0.104, 0.012)]
+  bm = bmesh.new(); vr = [[bm.verts.new(p) for p in oval(*r)] for r in rings]
+  for j in range(len(vr) - 1):
+    for k in range(56): bm.faces.new((vr[j][k], vr[j][(k + 1) % 56], vr[j + 1][(k + 1) % 56], vr[j + 1][k]))
+  cb = bm.verts.new((0, 0, 0)); ct = bm.verts.new((0, 0, 0.012))
+  for k in range(56): bm.faces.new((cb, vr[0][(k + 1) % 56], vr[0][k])); bm.faces.new((ct, vr[-1][k], vr[-1][(k + 1) % 56]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); parts.append(mesh_obj(ID + '_body', bm, wk))
+  rim = oval(0.204, 0.152, 0.2); rim.append(rim[0]); parts.append(mesh_obj(ID + '_rim', bm_tube(rim, 0.009, 8, caps=False), wk))
+  hoop = [Vector((0, 0.15 * math.cos(t), 0.2 + 0.20 * math.sin(t))) for t in np.linspace(0, math.pi, 17)]
+  parts.append(mesh_obj(ID + '_handle', bm_tube(hoop, 0.009, 8), mat_once('dc_hoop', lambda: scan_mat('bent willow', 'rough_wood', '1k', rough_min=0.6, sat=0.7, target=(0.40, 0.30, 0.19))), grain=1))
+  finish_static(parts)
+  for k, (x, y) in enumerate(((-0.08, -0.04), (0.0, 0.05), (0.08, -0.03))):
+    c_fruit('fruit_apple%d' % k, 'apple', ROOT, (x, y, 0.008))
+  oni = mat_once('dc_onion', lambda: flat_mat('onion skin food', (0.42, 0.20, 0.06), rough=0.5, spec=0.35))
+  for k, (x, y) in enumerate(((-0.06, 0.06), (0.09, 0.07))):
+    n = content('onion%d' % k, 'onion', 'food', ['peel', 'cut', 'cook', 'eat'], ROOT, (x, y, 0.012))
+    mesh_obj(n.name + '_bulb', bm_lathe([(0, 0), (0.02, 0.004), (0.034, 0.025), (0.03, 0.045), (0.012, 0.06), (0.003, 0.075), (0, 0.075)], 24), oni, parent=n)
+  use_point('carry', (0, -0.5, 0.0), 'carry', grip=[0, 0, 0.4]); use_point('take', (0, -0.45, 0.0), 'take', from_='basket'); use_point('store', (0, 0, 0.1), 'store', volume_l=12)
+  META.update(era='III', type='basket', mass_kg=1.9, decor=True)
+
+@room_recipe
+def r_herb_bunch():
+  # bunches of drying herbs tied with twine, hung from a wooden wall peg (root = peg hook, back on the wall plane y=0).
+  parts = []
+  wd = scan_mat('peg wood', 'rough_wood', '1k', rough_min=0.6, sat=0.7, target=(0.30, 0.22, 0.14))
+  parts.append(mesh_obj(ID + '_peg', bm_taper_leg((0, -0.002, -0.016), (0, -0.07, -0.009), 0.022, 0.016, round_=True, seg=10), wd, grain=1))
+  finish_static(parts)
+  st = mat_once('dc_dried', lambda: flat_mat('dried herb stems', (0.10, 0.085, 0.045), rough=0.8, spec=0.3))
+  lf = mat_once('dc_driedleaf', lambda: flat_mat('dried herb leaves', (0.065, 0.075, 0.035), rough=0.85, spec=0.3, bump=0.5))
+  tw_ = mat_once('dc_twine', lambda: flat_mat('hemp twine', (0.26, 0.21, 0.13), rough=0.85, spec=0.3))
+  for b_, (x, nstem) in enumerate(((-0.025, 14), (0.03, 11))):
+    n = content('bunch%d' % b_, 'bunch of drying herbs', 'tool', ['hold', 'cook', 'smell'], ROOT, (x, -0.03, -0.022), hangs=True)   # stems fall back against the wall
+    sb = bmesh.new(); lb = bmesh.new(); g = random.Random(b_)
+    for i in range(nstem):   # stems hang head-down, fanning out from the tie
+      a = g.uniform(-0.45, 0.45); L = g.uniform(0.22, 0.30); yb = g.uniform(0.004, 0.0262)
+      p0 = Vector((0, 0, -0.01)); p1 = Vector((math.sin(a) * 0.03, yb * 0.5, -0.06)); p2 = Vector((math.sin(a) * L * 0.35, yb, -L))
+      bm_merge(sb, bm_tube([p0, p1, p2], 0.0016, 5))
+      for q in range(9):   # small dried leaves along the lower two thirds, each a thin curled blade at its own angle
+        f = 0.35 + 0.075 * q; c = p1.lerp(p2, min(1.0, f))
+        lfb = bm_round_box(0.007, 0.0015, 0.022, (0, 0, 0), r=0.0006, n=1)
+        bmesh.ops.rotate(lfb, verts=lfb.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(g.uniform(-0.9, 0.9), 3, 'Y') @ Matrix.Rotation(g.uniform(-0.5, 0.5), 3, 'X'))
+        bmesh.ops.translate(lfb, vec=(c.x + g.uniform(-0.004, 0.004), c.y, c.z), verts=lfb.verts); bm_merge(lb, lfb)
+    mesh_obj(n.name + '_stems', sb, st, parent=n); mesh_obj(n.name + '_leaves', lb, lf, parent=n)
+    tie = bm_lathe([(0.0, -0.025), (0.009, -0.025), (0.009, -0.012), (0.0, -0.012)], 12); mesh_obj(n.name + '_tie', tie, tw_, parent=n)
+    mesh_obj(n.name + '_loop', bm_tube([Vector((0, 0, -0.012)), Vector((-x * 0.5, 0, -0.002)), Vector((-x, 0.0, 0.006))], 0.0012, 4), tw_, parent=n)   # twine loop up onto the peg
+  parts2 = [mesh_obj(ID + '_backboard', bm_round_box(0.10, 0.008, 0.05, (0, -0.004, -0.03), r=0.003, n=3), wd, grain=0)]; finish_static(parts2)
+  use_point('take', (0, -0.5, -0.15), 'take', from_='peg')
+  META.update(era='III', type='herb_bunch', mass_kg=0.2, decor=True, front=[0, -1], mount='wall', hang_h=1.7, wall_plane_y=0.0)
+
+@room_recipe
+def r_clay_jug():
+  # era II-IV clay water jug with a pulled handle and a pinched spout (0.22 m), filled with drinking water.
+  parts = []
+  pr = [(0, 0), (0.05, 0), (0.07, 0.04), (0.072, 0.10), (0.055, 0.16), (0.04, 0.19), (0.045, 0.22), (0.04, 0.222), (0.035, 0.195), (0.048, 0.16), (0.064, 0.10), (0.062, 0.045), (0.045, 0.012), (0, 0.012)]
+  def rf(t, z, r):   # pinched spout at +x near the lip
+    return r * (1 + 0.35 * max(0, math.cos(t)) ** 6 * max(0, (z - 0.19) / 0.032)) * (1 + 0.006 * math.sin(5 * t))
+  parts.append(mesh_obj(ID + '_jug', bm_lathe(pr, 64, rf), m_clay()))
+  parts.append(mesh_obj(ID + '_handle', bm_tube([Vector((-0.04, 0, 0.19)), Vector((-0.085, 0, 0.18)), Vector((-0.09, 0, 0.12)), Vector((-0.068, 0, 0.08))], 0.009, 8), m_clay()))
+  finish_static(parts)
+  n = content('water', 'drinking water', 'drink', ['open', 'pour', 'drink'], ROOT, (0, 0, 0), volume_l=1.2, close='none (open jug)')
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.0125), (0.044, 0.0125), (0.061, 0.045), (0.063, 0.10), (0.05, 0.15), (0, 0.15)], 48), mat_once('water', m_water), parent=n)
+  use_point('pour', (0.3, 0, 0.0), 'pour', spout=[0.06, 0, 0.21]); use_point('carry', (-0.3, 0, 0.0), 'carry', grip=[-0.085, 0, 0.15])
+  META.update(era='III', type='jug', mass_kg=1.9, decor=True)

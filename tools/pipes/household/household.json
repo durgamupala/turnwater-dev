@@ -2166,7 +2166,7 @@
    "recipe": "dish_rack",
    "name": "dish drainer with plates",
    "era": "VI",
-   "photo_query": "dish drying rack with plates | dish drainer on counter",
+   "photo_query": "dish drying rack with plates | dish drainer on counter | oil:Dish rack",
    "not": [
     "a cartoon",
     "a toy",
@@ -2232,7 +2232,7 @@
    "recipe": "magazine_pile",
    "name": "pile of magazines",
    "era": "VI",
-   "photo_query": "pile of magazines on table | stack of magazines",
+   "photo_query": "pile of magazines on table | stack of magazines | oil:Magazine",
    "not": [
     "a cartoon",
     "a toy",
@@ -2248,7 +2248,7 @@
    "recipe": "table_runner",
    "name": "linen table runner",
    "era": "VI",
-   "photo_query": "linen table runner on table | table runner",
+   "photo_query": "linen table runner on table | table runner | oil:Tablecloth",
    "not": [
     "a cartoon",
     "a toy",
@@ -2256,6 +2256,73 @@
    ],
    "density": 500,
    "room": "modern",
+   "place": "table",
+   "decor": true
+  },
+  {
+   "id": "clay_store_pot",
+   "recipe": "clay_store_pot",
+   "name": "lidded clay storage pot",
+   "era": "III",
+   "photo_query": "lidded clay storage jar | ancient clay storage pot | met:storage jar",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a modern vase"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "floor",
+   "decor": true,
+   "control": "ceramic_pot"
+  },
+  {
+   "id": "woven_basket",
+   "recipe": "woven_basket",
+   "name": "willow basket with apples and onions",
+   "era": "III",
+   "photo_query": "willow basket with handle | wicker basket with apples | oi:Basket",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a picnic hamper"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "table",
+   "decor": true,
+   "control": "wicker_basket_02"
+  },
+  {
+   "id": "herb_bunch",
+   "recipe": "herb_bunch",
+   "name": "herbs drying on a wall peg",
+   "era": "III",
+   "photo_query": "bunch of drying herbs hanging | dried herbs hanging on wall",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a bouquet of fresh flowers"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "wall",
+   "decor": true,
+   "world_kind": "wall"
+  },
+  {
+   "id": "clay_jug",
+   "recipe": "clay_jug",
+   "name": "clay water jug",
+   "era": "III",
+   "photo_query": "terracotta water jug with handle | clay pitcher | met:jug",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a teapot"
+   ],
+   "density": 600,
+   "room": "hut",
    "place": "table",
    "decor": true
   }

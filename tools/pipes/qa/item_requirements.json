@@ -1793,6 +1793,34 @@
    "uses": [
     "place"
    ]
+  },
+  "store_pot": {
+   "uses": [
+    "open",
+    "scoop"
+   ],
+   "contents": {
+    "ingredient": 1
+   }
+  },
+  "herb_bunch": {
+   "uses": [
+    "take"
+   ],
+   "contents_any": {
+    "tool": [
+     "herb"
+    ]
+   }
+  },
+  "jug": {
+   "uses": [
+    "pour",
+    "carry"
+   ],
+   "contents": {
+    "drink": 1
+   }
   }
  },
  "brands": [
