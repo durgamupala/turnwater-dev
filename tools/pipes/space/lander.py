@@ -113,7 +113,7 @@ def spec(D):
   # p52 space8 photo: metal crops luma z +2 and the whole object over-saturated (0.80 vs 0.47 in real photos): white
   # a shade down, foil the amber-brown of real aluminised polyimide blankets rather than bright gold
   mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
-          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 2700],
+          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.61, 0.56, 0.44], 0.25, 1.0, 2700],
           'nozzle_alloy': ['metal_plate', [0.22, 0.21, 0.2], 0.45, 1.0, 8500], 'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500],
           'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300], 'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000]}
   isp = ve / G0
