@@ -109,6 +109,7 @@ for k in ks:
 open(rl + '.order', 'w').write('\n'.join(order))
 if last in order: i = order.index(last) + 1; order = order[i:] + order[:i]
 src = collections.OrderedDict((k, src[k]) for k in order if k in src)
+if 'jump' in src: src.move_to_end('jump', last=False)   # 13 Dec: the jump lane goes first while it has lines (as one key of ~13 it ran once per ~4 h)
 out = []
 while any(src.values()):
   for k in list(src):
@@ -135,7 +136,7 @@ PY
     else
       : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
     fi
-    case "$name" in setup|comfy) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
+    case "$name" in setup|comfy) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; jump.*) ;; *) echo main > $W/.rr-last;; esac   # a jump job keeps the branch rotation where it was
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
   done < $W/queue.all

@@ -26,13 +26,18 @@
    "a sailing ship",
    "a painting of a ship",
    "a cruise ship",
-   "a rowing boat"
+   "a rowing boat",
+   "a paddle steamer with side wheels",
+   "a drawing or engraving of a ship"
   ],
   "control_query": "old steamship | oi:Boat",
   "control_scan": "wooden_ladder",
   "backplate": "bell_park_pier",
   "side_on": 30,
-  "cam_elev": 15
+  "cam_elev": 15,
+  "env": {
+   "WATER_CUT": "0"
+  }
  },
  "fit": {
   "form": "steamtug",
