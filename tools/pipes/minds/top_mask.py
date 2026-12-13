@@ -42,3 +42,22 @@ def pick(d):
 if __name__ == '__main__':
   if sys.argv[1] == 'skip': print(skip(json.load(open(sys.argv[2]))))
   else: print(pick(sys.argv[2]))
+
+# --- main-stuff colour (13 Dec): the colour gate compares the WHOLE object with photos of its main stuff. On mixed
+# builds that judged a clay jar and thin shaded legs as oak (wire relay, heliograph luma 0.19 vs 0.24). The studio shot
+# gets a mask of the main stuff only (prop_shot UPMASK_SKIP = every other material); shot_main.png keeps those pixels
+# and paints the rest with the studio backdrop, so colour_gate's object finder sees only the main stuff.
+def main_regex(design):
+  from main_stuff import main_stuff
+  return '^(?!(%s)(_|$))' % main_stuff(design)
+
+def main_shot(d, min_px=3000):
+  import numpy as np
+  from PIL import Image
+  s, full, mo = (os.path.join(d, n) for n in ('shot.png', 'shot.png.up.png', 'shot.png.upc.png'))
+  if not all(os.path.exists(p) for p in (s, full, mo)): return s
+  im = np.asarray(Image.open(s).convert('RGB')).copy(); F = np.asarray(Image.open(full).convert('RGB')).max(2) > 127
+  M = np.asarray(Image.open(mo).convert('RGB')).max(2) > 127
+  if M.sum() < min_px or (~F).sum() < 100: return s
+  bg = np.median(im[~F], 0).astype(np.uint8); im[F & ~M] = bg
+  out = os.path.join(d, 'shot_main.png'); Image.fromarray(im).save(out); return out
