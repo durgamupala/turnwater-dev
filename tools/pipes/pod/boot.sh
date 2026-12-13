@@ -38,14 +38,18 @@ report() {
 which rsync > /dev/null || apt-get install -y -qq rsync > /dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq rsync > /dev/null 2>&1)
 report started
 ( while sleep 300; do if [ -s $W/.current ]; then report "start $(cat $W/.current)"; else report running; fi; done ) &   # 12 Dec: 'running' overwrote the 'start NAME' claim after 5 min and two pods ran bld21 at once
-( sleep ${KILL:-10800}; report timeout; runpodctl remove pod $RUNPOD_POD_ID ) &
+# 13 Dec: p58-p60 outlived KILL (report hung on a slow push): cap the last report at 5 min, then remove
+( sleep ${KILL:-10800}; ( report timeout ) & rp=$!; for i in $(seq 60); do kill -0 $rp 2>/dev/null || break; sleep 5; done; kill $rp 2>/dev/null; runpodctl remove pod $RUNPOD_POD_ID || runpodctl stop pod $RUNPOD_POD_ID ) &
 touch $W/.jobs-done; idle=0
 while true; do
   ( cd $W/src && git fetch -q --depth 1 origin $SRC_BRANCH && git reset -q --hard FETCH_HEAD )
   # other threads' queues: each branch listed in pod/branches.txt keeps its own lines in tools/pipes/pod/queue.d/<slug>.txt
   # on its OWN branch; its jobs run with SRC=/workspace/br/<slug> (a fresh checkout of that branch tip) as cwd
   cp $W/src/tools/pipes/pod/queue.txt $W/queue.all
-  for b in $(grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
+  # ONLY (13 Dec, owner-approved single-purpose pods): a regex of job names; the pod skips other branches' queues and runs
+  # only main-queue lines whose name matches it exactly
+  [ -n "$ONLY" ] && { grep -E "^($ONLY)(@[a-z0-9]+)?: " $W/src/tools/pipes/pod/queue.txt > $W/queue.all || true; }
+  for b in $( [ -n "$ONLY" ] || grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
     sl=${b##*/}; d=$W/br/$sl; mkdir -p $W/br
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all

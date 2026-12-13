@@ -1,7 +1,7 @@
 {
  "id": "era7_crew_launcher",
  "name": "two-stage crew launcher with capsule",
- "size": 50.85,
+ "size": 51.65,
  "tris": 220000,
  "engine": {
   "need": "carry people up out of the air and bring them home"
@@ -112,7 +112,8 @@
      "seat2_leg",
      "panel_post",
      "tower",
-     "tower_motor"
+     "tower_motor",
+     "tower_nose"
     ]
    },
    "cloth": {
@@ -138,7 +139,7 @@
   "bbox_m": [
    7.98,
    7.98,
-   50.85
+   51.65
   ],
   "density": 2700,
   "mass_kg": 148383.8,
@@ -3026,20 +3027,37 @@
     },
     {
      "id": "tower_motor",
-     "name": "escape motor",
+     "name": "escape motor case",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0,
+      0,
+      50.200524583265505
+     ],
+     "p1": [
+      0,
+      0,
+      51.1505245832655
+     ],
+     "r": 0.2
+    },
+    {
+     "id": "tower_nose",
+     "name": "escape motor nose",
      "shape": "cone",
      "material": "steel",
      "p0": [
       0,
       0,
-      50.8505245832655
+      51.130524583265505
      ],
      "p1": [
       0,
       0,
-      50.2505245832655
+      51.6505245832655
      ],
-     "r": 0.22
+     "r": 0.2
     }
    ],
    "joints": [
@@ -4721,6 +4739,24 @@
      ],
      "d": 0.03,
      "material": "steel"
+    },
+    {
+     "id": "tower_nose_weld",
+     "a": "tower_nose",
+     "b": "tower_motor",
+     "kind": "weld",
+     "at": [
+      0,
+      0,
+      51.1405245832655
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
     }
    ],
    "touch_mm": 12.0,
@@ -4734,7 +4770,7 @@
     "numbers": {
      "propellant": "kerosene_lox",
      "lift_off_mass_t": 538.0,
-     "height_m": 50.9,
+     "height_m": 51.7,
      "diameter_m": 4.2,
      "stages": [
       {
