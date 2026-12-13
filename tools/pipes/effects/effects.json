@@ -1886,7 +1886,18 @@
      "hearth",
      "camp"
     ],
-    "subject": "the ashes and charred ground left by a campfire"
+    "subject": "the ashes and charred ground left by a campfire",
+    "not_title": [
+     "pile burn",
+     "wildfire",
+     "bonfire",
+     "kettle",
+     "dpla",
+     "1908",
+     "lapland",
+     "fire and ashes",
+     "cave"
+    ]
    },
    "status": "testing: CPU build, photo bar on pod"
   },

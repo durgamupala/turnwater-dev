@@ -15,7 +15,7 @@ for e in json.load(open(S))['effects']:
     fp = e['maker'] == 'footprint'
     ph = e['photo']; out.append({'id': e['id'], 'query': ph['query'], 'subject': ph.get('subject'), 'title_any': ph.get('title_any', []), 'n': 30,
                                  'not': ['a drawing or illustration'] + (['a shoe or boot print', 'a dinosaur track', 'an animal track'] if fp else ['a burning fire with flames', 'a forest fire seen from far away', 'a fireplace indoors']),
-                                 'not_title': ['logo', 'icon'] + (['dinosaur', 'fossil', 'shoe', 'boot', 'tyre', 'tire', 'paw'] if fp else ['map', 'satellite', 'diagram']), 'renders': ['%s/%s/shot/0000.png' % (R, e['id'])]})
+                                 'not_title': ['logo', 'icon'] + (['dinosaur', 'fossil', 'shoe', 'boot', 'tyre', 'tire', 'paw'] if fp else ['map', 'satellite', 'diagram']) + ph.get('not_title', []), 'renders': ['%s/%s/shot/0000.png' % (R, e['id'])]})
 print(json.dumps(out))
 PY
 REF_SOURCE=${REF_SOURCE:-openimages} python3 $P/../qa/photo_ref.py $R/photo_items.json $R/photo || { echo PHOTO_BAR_FAIL; rc=1; }
