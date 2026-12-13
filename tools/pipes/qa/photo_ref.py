@@ -25,7 +25,7 @@ SHARE_W = '/workspace/results/refcache' if os.path.isdir('/workspace/results') e
 if SHARE_W: os.makedirs(SHARE_W, exist_ok=True)
 import glob as _glob, shutil as _sh, time as _time
 def _shared(name):
-  for d in [CACHE] + sorted(_glob.glob('/workspace/out/pipes/*/results/refcache')):
+  for d in [CACHE] + sorted(_glob.glob(os.environ.get('REFCACHE_GLOB', '/workspace/out/pipes/*/results/refcache'))):   # CPU pre-check: qa/precheck.sh points this at a sparse agole clone
     f = os.path.join(d, name)
     if os.path.exists(f):
       try:
@@ -303,14 +303,23 @@ def relevance(P, s, titles):
             'hall', 'street', 'city', 'bridge', 'apartment', 'office', 'temple', 'block', 'cottage', 'hut', 'tent', 'ship', 'boat', 'aircraft', 'plane',
             'locomotive', 'train', 'crane', 'dock', 'harbour', 'harbor', 'sea', 'river', 'shore', 'beach', 'sky', 'moon', 'planet', 'star', 'galaxy', 'forest'))
   neg = ['a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a 3D render or computer graphics image',
-         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people'] + ([] if big else ['people holding or using ' + subj]))
-  T = temb(pos + neg + list(s.get('not', [])))
-  sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
+         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people'] + ([] if big else ['a close-up of a person or of hands']))   # names no subject: 'people holding or using a <item>' won on plain shots of the item itself (hh8c log stool all dropped, tally sticks, trestle table)
+  # 13 Dec (effects footprints dropped as 'animal tracks', works Albion press as 'modern offset'): an item's own 'not'
+  # captions are near-twins of its subject, so in one softmax they split the mass ~50/50 and pushed true refs under 0.5.
+  # Now the generic off-topic captions decide as before, and an item 'not' drops a photo only when it clearly wins
+  # (>= REF_NOT_P, default 0.75) in a softmax of the subject against the item's 'not' captions alone.
+  nots = list(s.get('not', []))
+  T = temb(pos + neg); sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   ps = pr[:, :len(pos)].sum(1); bl = pr[:, len(pos) + 1]
+  if nots:
+    Tn = temb(pos + nots); sn_ = 100 * P @ Tn.T; pn = np.exp(sn_ - sn_.max(1, keepdims=True)); pn /= pn.sum(1, keepdims=True)
+  NP_ = float(os.environ.get('REF_NOT_P', '0.75'))
   keep, drop = [], []
   for i in range(len(P)):
-    if ps[i] >= 0.5 or big and ps[i] + bl[i] >= 0.6: keep.append(i)
-    else: j = len(pos) + int(np.argmax(pr[i, len(pos):])); drop.append((titles[i], 'looks like: ' + ((pos + neg + list(s.get('not', [])))[j])))
+    top_ = (pos + neg)[len(pos) + int(np.argmax(pr[i, len(pos):]))]
+    if nots and pn[i, len(pos):].max() >= NP_: drop.append((titles[i], 'looks like: ' + nots[int(np.argmax(pn[i, len(pos):]))])); continue
+    if ps[i] >= 0.5 or big and ps[i] + bl[i] >= 0.6 or ps[i] >= 0.3 and top_.startswith('a close-up of a person'): keep.append(i)   # the thing in use is still the thing, unless it barely shows
+    else: drop.append((titles[i], 'looks like: ' + top_))
   if len(keep) >= 10:
     Q = P[keep]; c = Q.sum(0); loo = np.array([Q[k] @ ((c - Q[k]) / (len(Q) - 1)) for k in range(len(Q))])
     med = np.median(loo); mad = 1.4826 * np.median(np.abs(loo - med)) + 1e-6; zz = (loo - med) / mad

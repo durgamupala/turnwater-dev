@@ -1,7 +1,7 @@
 {
  "id": "era6_suborbital_hop",
  "name": "single-stage suborbital crew rocket",
- "size": 7.96,
+ "size": 8.76,
  "tris": 220000,
  "engine": {
   "need": "carry people up out of the air and bring them home"
@@ -66,7 +66,8 @@
      "seat2_leg",
      "panel_post",
      "tower",
-     "tower_motor"
+     "tower_motor",
+     "tower_nose"
     ]
    },
    "cloth": {
@@ -92,7 +93,7 @@
   "bbox_m": [
    3.42,
    3.42,
-   7.96
+   8.76
   ],
   "density": 2700,
   "mass_kg": 46940.7,
@@ -1181,20 +1182,37 @@
     },
     {
      "id": "tower_motor",
-     "name": "escape motor",
+     "name": "escape motor case",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0,
+      0,
+      7.310450678765911
+     ],
+     "p1": [
+      0,
+      0,
+      8.260450678765912
+     ],
+     "r": 0.2
+    },
+    {
+     "id": "tower_nose",
+     "name": "escape motor nose",
      "shape": "cone",
      "material": "steel",
      "p0": [
       0,
       0,
-      7.960450678765911
+      8.240450678765912
      ],
      "p1": [
       0,
       0,
-      7.360450678765911
+      8.760450678765912
      ],
-     "r": 0.22
+     "r": 0.2
     }
    ],
    "joints": [
@@ -1865,6 +1883,24 @@
      ],
      "d": 0.03,
      "material": "steel"
+    },
+    {
+     "id": "tower_nose_weld",
+     "a": "tower_nose",
+     "b": "tower_motor",
+     "kind": "weld",
+     "at": [
+      0,
+      0,
+      8.250450678765912
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
     }
    ],
    "touch_mm": 12.0,
@@ -1878,7 +1914,7 @@
     "numbers": {
      "propellant": "alcohol_lox",
      "lift_off_mass_t": 5.6,
-     "height_m": 8.0,
+     "height_m": 8.8,
      "diameter_m": 1.8,
      "stages": [
       {

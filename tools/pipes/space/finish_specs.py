@@ -50,7 +50,9 @@ def finish(out):
     if ids: mats[k] = {'query': c['queries'][0], 'queries': c['queries'], 'control_scan': c['control_scan'], 'control_query': c['control_query'], 'parts': ids}
   ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; # colour gate reads this: most hulls are white (designers' own close-up queries often find no refs); the relay is
   # mostly gold foil and dark cells, so 'white painted steel' judged it darker + more saturated (p56 space9): it keeps its own
-  if f_.get('item_type') != 'satellite' or not ph.get('material_query'): ph['material_query'] = 'white painted steel'
+  # the transfer ship is mostly its 163 m2 of dark cell wings (p64 space14: 'darker than the real ones', luma 0.09 vs
+  # white-steel photos), so it is judged against photos of what most of it is
+  if f_.get('item_type') not in ('satellite', 'spacecraft_transfer') or not ph.get('material_query'): ph['material_query'] = 'white painted steel'
   # game era (catalog): suborbital hops in VII Signal; orbit from VII; moon landing and rovers in Open Sky (B)
   out['era'] = {'era6_suborbital_hop': 'VII', 'era7_moon_lander': 'B', 'era7_moon_rover': 'B'}.get(out['id'], out.get('era') or 'VII' if out['id'].startswith('era7') else out.get('era'))
   # shared wear layer (common/weathering.py via invent/run.sh 'weather'): launch vehicles carry exhaust soot up from the

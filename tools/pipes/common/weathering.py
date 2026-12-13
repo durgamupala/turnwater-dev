@@ -284,6 +284,7 @@ def apply(objs, preset='stone', **over):
         _, _, im_ = _base_src(m)
         if im_ is not None: size = max(size, *im_.image.size)
     size = int(min(4096, max(1024, size or 1024)))
+    if p.get('size_max'): size = int(min(size, p['size_max']))   # cap for very large items: a 4k bake over ~500k faces ran past the pod's 1 h job cap (Highward islands, 13 Dec)
     if relay:   # own layout for the baked colour; LOD siblings get it by nearest-face transfer
       render_uv = o.data.uv_layers.active.name if o.data.uv_layers.active else None
       wx = o.data.uv_layers.new(name='wx'); o.data.uv_layers.active = wx
@@ -297,6 +298,7 @@ def apply(objs, preset='stone', **over):
         dim = max(o.dimensions); cap = 4096 if dim > 1.0 else 2048
         want = math.sqrt(src_tex / new_area); floor = 256 if dim < 0.03 else 512 if dim < 0.1 else 1024   # small parts (knobs, pins) need no 1k image: bake time and texture memory go with texels (37-part reckoner: 10 min CPU at 1k each)
         size = int(min(cap, max(floor, 2 ** math.ceil(math.log2(max(1.0, want)) - 0.25))))
+        if p.get("size_max"): size = int(min(size, p["size_max"]))
       report['relayout'].append(o.name)
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
@@ -425,7 +427,8 @@ if __name__ == '__main__':
     k, v = kv.split('=', 1); over[k] = tuple(float(x) for x in v.split(',')) if ',' in v else float(v)
   bpy.ops.wm.read_factory_settings(use_empty=True)
   bpy.ops.import_scene.gltf(filepath=src)
-  info = apply(list(bpy.context.scene.objects), preset, **over)
-  bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='AUTO', export_extras=True)
+  vc = over.pop('vc', 0)   # vc=1: weathering as vertex colour (apply_vc), no texture bake: for very large meshes (Highward islands ~500k faces ran past the pod's 1 h cap baking 4k images, 13 Dec)
+  info = (apply_vc if vc else apply)(list(bpy.context.scene.objects), preset, **over)
+  bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='AUTO', export_extras=True, **({'export_vertex_color': 'ACTIVE'} if vc else {}))   # vc: the default 'MATERIAL' drops a colour attribute no material node reads
   json.dump(info, open(dst + '.weather.json', 'w'), indent=1, default=str)
-  print('WEATHER', preset, 'baked', [b['object'] for b in info.get('baked', [])], 'relayout', info.get('relayout'))
+  print('WEATHER', preset, 'baked', [b['object'] for b in info.get('baked', [])] or [v['object'] for v in info.get('vc', [])], 'relayout', info.get('relayout'))

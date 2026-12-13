@@ -100,7 +100,8 @@ def skytram():
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
   silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
-  roofp = _mat('hw_roof', None, 'rusty_painted_metal', 2.0, target=(0.32, 0.32, 0.31), contrast=0.5, rough=0.6)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a)
+  roofp = _mat('hw_roof', None, 'blue_metal_plate', 1.5, target=(0.32, 0.32, 0.31), contrast=0.15, rough=0.55, smooth=True)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a); rusty_painted_metal at contrast 0.5 read as blotchy concrete (13 Dec)
+  carr = _mat('hw_carriage', None, 'blue_metal_plate', 1.5, target=(0.16, 0.17, 0.18), contrast=0.15, rough=0.4, smooth=True)   # carriage + hanger: dark grey painted steel, like real tram carriages
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
   dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   floor = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.2, 0.19, 0.17), contrast=0.8, rough=0.55)
@@ -111,7 +112,7 @@ def skytram():
   gl = glass_mat('hw_glass_tinted', (0.72, 0.78, 0.78), 0.02)   # cabins use solar-tinted laminated glass
   PY, PZ = 0.22, 0.3   # boxy superellipse section: flat sides, well rounded corners
   def hwid(x):   # plan: full width over the middle, ends drawn in to a rounded nose (both ends alike: it runs both ways)
-    e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.06 + 0.94 * math.sin(e * math.pi / 2) ** 0.5)
+    e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.03 + 0.97 * math.sin(e * math.pi / 2) ** 0.5)
   def zt(x): e = min(1.0, min(x - xb, xn - x) / 1.2); return zr - 0.35 * (1 - e) ** 2
   def zbt(x): e = min(1.0, min(x - xb, xn - x) / 1.2); return zs + 0.25 * (1 - e) ** 2
   sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
@@ -135,8 +136,9 @@ def skytram():
   ang = sorted(ang)
   def P(x, a):
     t_, b_ = zt(x), zbt(x); return V3((x, hwid(x) * sq(math.cos(a), PY), (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(a), PZ)))
-  def hole(c):
+  def hole(c, am=None):
     x, y, z = c
+    if am is not None: z = zc_ + h_ * sq(math.sin(am), PZ)   # band test by ring angle, not height: where the roof draws down at the ends the window edge follows the ring rows instead of stepping across them (13 Dec)
     if abs(y) > W2 * 0.55:
       if zw0 < z < zw1 and any(x0 < x < x1 for x0, x1 in bays): return 'win'
       if xd0 < x < xd1 and zfl + 0.02 < z < zfl + 2.12: return 'door'
@@ -145,11 +147,14 @@ def skytram():
   bm = bmesh.new(); G = [[bm.verts.new(P(x, a)) for a in ang] for x in xs]; na = len(ang); glazing = []
   for i in range(len(xs) - 1):
     for k in range(na):
-      q = (G[i][k], G[i + 1][k], G[i + 1][(k + 1) % na], G[i][(k + 1) % na]); h = hole(sum((v.co for v in q), V3()) / 4)
+      q = (G[i][k], G[i + 1][k], G[i + 1][(k + 1) % na], G[i][(k + 1) % na]); a2 = ang[(k + 1) % na] + (2 * math.pi if k + 1 == na else 0); h = hole(sum((v.co for v in q), V3()) / 4, (ang[k] + a2) / 2)
       if h is None:
         f_ = bm.faces.new(q); f_.material_index = 1 if sum(v.co.z for v in q) / 4 > zw0 - 0.06 else 0   # two-tone livery: silver window band + roof sides above the belt line
       elif h == 'win': glazing.append([v.co.copy() for v in q])
-  for row, sgn in ((G[0], -1), (G[-1], 1)): bm.faces.new(row if sgn > 0 else row[::-1])
+  for row, sgn in ((G[0], -1), (G[-1], 1)):   # ends: a shallow fan to a nose point, livery by height (13 Dec: a flat cap read as a wide red pillar up the nose)
+    xc0 = row[0].co.x; tip = bm.verts.new(V3((xc0 + sgn * 0.06, 0, zc_)))
+    for k in range(na):
+      a_, b_ = row[k], row[(k + 1) % na]; f_ = bm.faces.new((a_, b_, tip) if sgn > 0 else (b_, a_, tip)); f_.material_index = 1 if (a_.co.z + b_.co.z) / 2 > zw0 - 0.06 else 0
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
@@ -162,6 +167,9 @@ def skytram():
       n_ = V3((0, co.y, (co.z - zc_) * 0.6)).normalized(); vmap[k_] = gb.verts.new(co - n_ * 0.03)
     return vmap[k_]
   for q in glazing: gb.faces.new([gv(c) for c in q])
+  for e_ in [e_ for e_ in gb.edges if len(e_.link_faces) == 1]:   # rubber gasket round the nose panes: hides the stepped hole edge where the ends draw in (13 Dec)
+    a_, b_ = e_.verts[0].co, e_.verts[1].co
+    if min(abs(a_.x), abs(b_.x)) > min(abs(xe_f), abs(xe_b)) - 0.01: bar(a_.copy(), b_.copy(), 0.022, dark, sides=6)
   gme = bpy.data.meshes.new('glazing'); gb.to_mesh(gme); gb.free(); go = bpy.data.objects.new('glazing', gme); bpy.context.collection.objects.link(go)
   md = go.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.012; md.offset = 0.0; bpy.context.view_layer.objects.active = go; bpy.ops.object.modifier_apply(modifier='sh')
   gme.uv_layers.new(); log_uv(go); finish(go, gl)
@@ -252,18 +260,32 @@ def skytram():
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
   # roof: cover panel, hanger (two swept tubes) to the carriage, sheaves, lift-hull coupling
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
+  panel(V3((0, 0, zr + 0.15)), (3.4, 1.7, 0.34), roofp, bevel=0.45)   # equipment fairing round the hanger foot (radio, brake accumulators)
+  for sy in (-1, 1):   # roof walkway grating strips with toe rails, for line staff
+    panel(V3((sy * 2.85, 0, zr + 0.045)), (1.5, 0.6, 0.03), steel, bevel=0.2)
+    for yq in (-0.32, 0.32): bar(V3((sy * 2.1, yq, zr + 0.08)), V3((sy * 3.6, yq, zr + 0.08)), 0.012, steel, sides=8)
   # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
-  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling)
+  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling).
+  # 13 Dec: the old carriage was a closed rusty box: real ones are open painted frames with the wheel rows in sight, on
+  # two rocker bogies pinned to a beam the hanger hangs from.
   zc = F['bbox_m'][2] - 0.8
   for s_ in (-1, 1):
-    tube([V3((s_ * 0.9, 0, zr)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.11, roofp, taper=0.25, seg=16, wide=1.0, tall=1.4)
-  panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), roofp, bevel=0.3)
-  for sy in (-1, 1): panel(V3((0, sy * 0.24, zc + 0.3)), (3.0, 0.04, 0.9), roofp, bevel=0.3)   # side plates carry the axles
+    tube([V3((s_ * 0.9, 0, zr + 0.3)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.1, carr, taper=0.25, seg=16, wide=1.0, tall=1.4)
+  panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), carr, bevel=0.3)   # carriage beam
+  for bx in (-0.8, 0.8):   # rocker bogies: pin on the beam, two wheels each
+    bar(V3((bx, -0.3, zc + 0.06)), V3((bx, 0.3, zc + 0.06)), 0.05, steel, sides=12)   # bogie pin
+    for sy in (-1, 1):
+      sheet_grid([[(bx - 0.62, sy * 0.24, zc + 0.36), (bx - 0.62, sy * 0.24, zc + 0.56)], [(bx, sy * 0.24, zc + 0.02), (bx, sy * 0.24, zc + 0.56)], [(bx + 0.62, sy * 0.24, zc + 0.36), (bx + 0.62, sy * 0.24, zc + 0.56)]], carr, 0.03, 'bogie_plate')
   for x_ in (-1.2, -0.4, 0.4, 1.2):
     ring(V3((x_, 0, zc + 0.5)), 0.22, 0.05, dark, seg=40, rseg=8)
-    bar(V3((x_, -0.2, zc + 0.5)), V3((x_, 0.2, zc + 0.5)), 0.045, steel, sides=12)
-  panel(V3((0, 0, zc + 0.73)), (3.0, 0.43, 0.04), roofp, bevel=0.3)   # top cover over the sheaves
-  hex_prism(V3((0, 0, zc + 0.75)), 0.22, 0.1, steel)
+    bar(V3((x_, -0.025, zc + 0.5)), V3((x_, 0.025, zc + 0.5)), 0.18, steel, sides=24)   # sheave web
+    bar(V3((x_, -0.27, zc + 0.5)), V3((x_, 0.27, zc + 0.5)), 0.04, steel, sides=12)
+    for sy in (-1, 1): bar(V3((x_, sy * 0.27, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.5)), 0.06, steel, sides=6)   # axle nuts
+  panel(V3((0, 0, zc + 0.78)), (3.0, 0.5, 0.03), carr, bevel=0.3)   # rain cover over the sheaves, standing on the bogie plates
+  for x_ in (-1.45, 1.45):
+    for sy in (-1, 1): bar(V3((x_, sy * 0.24, zc + 0.56)), V3((x_, sy * 0.24, zc + 0.765)), 0.015, steel, sides=6)   # cover posts
+  panel(V3((0, 0.33, zc + 0.15)), (0.5, 0.14, 0.22), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
+  hex_prism(V3((0, 0, zc + 0.8)), 0.22, 0.1, steel)
   feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
   for sx in (-1, 1):   # head and marker lamps at both noses
     for sy in (-1, 1):
@@ -760,7 +782,7 @@ def skyplaza():
     gp = gc_ + gt_ * (sy * hh_); steel_tube(gp + V3((0, 0, zd)), gp + V3((0, 0, zd + 1.15)), 0.045, frame, sides=12)
     ax_ = gc_ + gt_ * (sy * (hh_ - 0.045 - 0.006 - 0.02)); tip_ = gc_ + gt_ * (sy * 0.025); n0_ = len(parts)   # hinge stile axis; meeting stile
     for c_, top_ in ((ax_, 1.1), (tip_, 1.1)): steel_tube(c_ + V3((0, 0, zd + 0.06)), c_ + V3((0, 0, zd + top_)), 0.02, frame, sides=10)
-    for z_ in (0.1, 1.08): steel_tube(ax_ + V3((0, 0, zd + z_)), tip_ + V3((0, 0, zd + z_)), 0.02, frame, sides=10)
+    for z_ in (0.045, 1.08): steel_tube(ax_ + V3((0, 0, zd + z_)), tip_ + V3((0, 0, zd + z_)), 0.02, frame, sides=10)   # bottom rail low: it meets the floor stop (13 Dec)
     for z_ in (0.25, 0.95): steel_tube(ax_ + V3((0, 0, zd + z_ - 0.05)), ax_ + V3((0, 0, zd + z_ + 0.05)), 0.024, frame, sides=12)   # hinge knuckles
     ga_, gb_ = ax_ - gt_ * (sy * 0.012), tip_ + gt_ * (sy * 0.012)
     sheet_grid([[ga_ + V3((0, 0, zd + 0.11)), ga_ + V3((0, 0, zd + 1.07))], [gb_ + V3((0, 0, zd + 0.11)), gb_ + V3((0, 0, zd + 1.07))]], gl, 0.012, 'gate_glass')
@@ -768,7 +790,8 @@ def skyplaza():
     mover('dock_gate_%s' % ('a' if sy > 0 else 'b'), n0_, kind='door', pivot=tuple(ax_ + V3((0, 0, zd))), axis=(0, 0, 1), open_deg=rot_)
   # gate stop: a steel block on the deck at the meeting stiles, sky side, that both leaves shut against (door frame tests
   # 12 Dec: pushed past shut, the leaves swung on out over the drop with nothing to meet; a gate at an edge stops at shut)
-  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.065)), (0.03, 0.16, 0.13), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
+  # 13 Dec walk test: a 13 cm block in the gateway was a sill nobody could walk over upright; real floor stops are low humps
+  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.018)), (0.03, 0.16, 0.042), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
   panel(gc_ + n_in * 0.38 + V3((0, 0, zd - 0.02)), (0.5, gw, 0.03), lens, yaw=gate_a, bevel=0.2)
   feat('dock_gate', 'openable', gc_ + gt_ * hh_ + V3((0, 0, zd + 0.6)), hinge=[0, 0, 1], does='gate to the sky-tram dock: swings in when a cabin is coupled, closes itself')
   bo_ = gc_ + n_in * 0.48; USE.append(('board', bo_.x, bo_.y, zd))
@@ -801,14 +824,14 @@ def skydock():
   a bench and a departures screen. Door widths, canopy headroom and the edge gap are checked in physics.py."""
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ye = -Wp / 2   # dock edge on -y
   stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.17, 0.165, 0.15), contrast=0.9, rough=0.75)   # weathered concrete plinth: 0.28 read chalk-white in sun and lit the ground band under it (paste contact -8%, hw9b)
-  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.19, 0.18, 0.165), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.21, 0.185, 0.15), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c); warmer: tops lost colour vs the control (sat x0.72 vs x1.00) and object luma 0.15 < 0.16 (hw14a)
   tact = _mat('hw_tactile', None, 'anti_slip_concrete', 1.0, target=(0.45, 0.33, 0.05), contrast=0.7, rough=0.7)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   paint = _mat('hw_dock_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.05, 0.05, 0.055))), contrast=0.15, rough=0.4, smooth=True)
   wood = _mat('hw_bench_wood', None, 'rough_wood', 1.0, target=(0.12, 0.08, 0.05), contrast=0.8, rough=0.6)
   screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat()
+  gl = glass_mat('hw_glass_screen', (0.9, 0.92, 0.92), 0.02)   # platform screens: low-iron glass, near neutral (default tint read green through stacked panes, hw10e)
   panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); panel(V3((0, 0, zp - 0.03)), (Lp, Wp, 0.06), pave, bevel=0.05)
   panel(V3((0, ye + 0.75, zp + 0.003)), (Lp - 0.2, 0.6, 0.012), tact, bevel=0.2)   # tactile warning strip behind the screen line
   # screen-door line 0.35 m in from the edge: fixed glass panes, two door pairs at the cabin's door positions

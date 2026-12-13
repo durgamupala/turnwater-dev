@@ -205,6 +205,8 @@ if kind == 'boat':
   func = {'how': 'floats', 'draft_empty_m': round(d0, 3) if d0 else None, 'draft_loaded_m': round(d1, 3) if d1 else None,
           'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),
           'held_l': round(held * step ** 3 * 1000, 1)}
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from waterline import boot_issues as _bi
+  issues += _bi(None if F.get('boot_z') is None else F['boot_z'] - F.get('keel_z', 0.0), d0, d1)   # bottom paint (boot_z is in craft z; keel_z = craft z of the lowest point, e.g. a drive leg) must end in the light-to-load band (vehicles/waterline.py)
   if d1 is None or gun - d1 < F.get('freeboard_m', 0.08): issues.append('freeboard %s m with %d kg aboard (need %.2f)' % (func['freeboard_m'], F['payload_kg'], F.get('freeboard_m', 0.08)))
   if F.get('stability'):   # floats upright / rights itself from any heel (vehicles/stability.py), measured on the built envelope
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stability as _ST, numpy as _np

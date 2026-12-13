@@ -431,6 +431,23 @@
    "review_image": "/mnt/project-files/turnwater/review/bath_tub.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): concrete box, no enamel or rolled rim"
+  },
+  "era1_pump_drill": {
+   "status": "prelaunch",
+   "pipeline": "works",
+   "job": "works5h",
+   "sheet": "p58/results/works5h/photo/OWNER_era1_pump_drill_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/works/pump_drill_ours_vs_real.jpg",
+   "decided": "2026-12-13T04:56Z",
+   "note": "coordinator review on the owner's pattern: OK for now, redo before launch: crossbar and shaft too chunky, flywheel too thick and too white; real ones are slender dark worn wood with a thin disc flywheel"
+  },
+  "sky_core": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space2b",
+   "sheet": "p64/results/space2b/photo/OWNER_sky_core_stars_core.jpg",
+   "decided": "2026-12-13T08:20Z",
+   "note": "coordinator decision under the owner's 02:52 delegation (confirmed 08:20); PASS rank 0.88 vs 33 Milky Way photos, Andromeda filtered"
   }
  }
 }

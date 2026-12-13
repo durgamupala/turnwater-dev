@@ -28,6 +28,11 @@
  },
  "fit": {
   "form": "hatchback",
+  "screen_base_x": 1.08,
+  "screen_top_x": -0.02,
+  "hatch_x": -1.32,
+  "hatch_pow": 1.0,
+  "nose_drop": 0.31,
   "item_type": "car",
   "bbox_m": [
    4.0,

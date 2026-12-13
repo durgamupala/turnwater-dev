@@ -52,7 +52,27 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
       { $BL $Q/sleeve_pit.py -- $o/${id}_worn_bl.glb $BM $o/sleeve_pit.json --clips rest,Idle_Loop,OverhandThrow,Jump_Start,Jump_Loop,Jump_Land,Roll > $o/sleeve_pit.log 2>&1 || true; grep -E '^SLEEVE_PIT' $o/sleeve_pit.log || true; }
     [ $CA = 1 ] || [ -n "$PHOTO_FAST" ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $BM > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
-      FRAME_EXCLUDE=${FRAME_EXCLUDE-^body} FIELD_CONTACT=${FIELD_CONTACT:-0} UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
+      # dressed shot (photo_with.py): the item worn with its era's other garments, framed on the item only.
+      # A lone garment on a bare mannequin read as a render (wph2, 13 Dec). PHOTO_WITH=0: old single-garment shot.
+      shot=$o/${id}_idle_posed.glb; FX=${FRAME_EXCLUDE-^body}
+      if [ "${PHOTO_WITH:-1}" = 1 ]; then cg=()
+        for c in $(python3 $P/photo_with.py $P/wear.json $id); do
+          if [ -f $R/$bn/$c/${c}_bl.glb ]; then cg+=($R/$bn/$c/${c}_bl.glb); continue; fi
+          co=$R/$bn/_with/$c; mkdir -p $co
+          [ -f $co/${c}_bl.glb ] || CLIPS=Idle_Loop,Walk_Loop CLIP_FPS=0 CLOTH_ALL_CLIPS=0 $BL $P/make.py -- $bg $P/wear.json $c $co $BM > $co/make.log 2>&1 || true
+          [ -f $co/${c}_bl.glb ] && cg+=($co/${c}_bl.glb) || echo "WITH FAIL $bn $c"
+        done
+        if [ ${#cg[@]} -gt 0 ]; then
+          OUTFIT_IDLE=$o/${id}_dressed_idle.glb OUTFIT_SHEET=0 LAYER_MAX=1 $BL $P/outfit.py -- $bg $BM $o/_dressed $o/${id}_bl.glb ${cg[@]} > $o/dressed.log 2>&1 || true
+          if [ -f $o/${id}_dressed_idle.glb ]; then shot=$o/${id}_dressed_idle.glb
+            FX="^(body$(for g in ${cg[@]}; do printf '|%s' $(basename $g _bl.glb); done))"; fi
+        fi
+      fi
+      # framing per item (wear.json photo_fill / photo_elev; footwear default 0.5 / 22): wph1c shoes filled the frame
+      # from ankle height, typicality rank 0 and auto-exposure turned dark brown leather pale tan (13 Dec)
+      read PF PE < <(python3 -c "import json; i=next(i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id'); f=i.get('type','').startswith('footwear'); print(i.get('photo_fill', 0.5 if f else 0.86), i.get('photo_elev', 22 if f else 6))")
+      echo "PHOTO_SHOT $bn $id $(basename $shot) exclude $FX fill $PF elev $PE"
+      FILL=${WEAR_FILL:-$PF} FRAME_EXCLUDE=$FX FIELD_CONTACT=${FIELD_CONTACT:-0} UPMASK=1 CAM_ELEV=${WEAR_ELEV:-$PE} $BL $Q/prop_shot.py -- $shot $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
   done
 done

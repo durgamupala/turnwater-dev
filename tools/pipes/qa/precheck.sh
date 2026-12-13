@@ -1,0 +1,39 @@
+#!/bin/bash
+# CPU photo pre-check (13 Dec, coordinator: pre-check on CPU, send only passers to pods). Same photo_ref.py verdict as a
+# pod (CLIP ViT-L/14 on CPU, ~10 s load, a few s per image), references from EVERY pod's pushed refcache (sparse agole
+# clone, ~3 GB, refreshed when older than REFCACHE_MAX_AGE_S) so no Commons/Openverse/Open Images rate limits.
+#   bash tools/pipes/qa/precheck.sh SUBJECTS.json OUT_DIR      (SUBJECTS = the same list a pod job gives photo_ref.py)
+# Writes OUT_DIR/photo_ref.json + sheets + OUT_DIR/precheck.txt ('PASS id' / 'FIX id realness_z issues' /
+# 'NO_REFS id'), prints PRECHECK_PASS <ids>, and exits 0. Queue only PASS (and NO_REFS: refs only a pod can fetch).
+# A CPU pass is a pre-check, not the verdict: the pod run (GPU render + fresh refs) still decides.
+set -e
+Q=$(cd "$(dirname "$0")" && pwd)
+ENV=${CLIP_ENV:-/tmp/clipenv}
+if ! $ENV/bin/python -c 'import torch, open_clip, PIL, numpy' 2>/dev/null; then
+  python3 -m venv $ENV && $ENV/bin/pip -q install torch open_clip_torch pillow numpy scipy
+fi
+RC=${REFCACHE_ROOT:-/tmp/refcache_agole}
+if [ ! -d $RC/.git ]; then
+  mkdir -p $RC && ( cd $RC && git init -q && git remote add origin https://github.com/durgamupala/agole && git config core.sparseCheckout true && git config gc.auto 0 \
+    && printf '/pipes/*/results/refcache/\n' > .git/info/sparse-checkout )
+fi
+if [ ! -f $RC/.stamp ] || [ $(( $(date +%s) - $(stat -c %Y $RC/.stamp) )) -gt ${REFCACHE_MAX_AGE_S:-3600} ]; then
+  ( cd $RC && git fetch -q --depth 1 --filter=blob:none origin ${REFCACHE_BRANCH:-claude/project-thread-hukg42} && git checkout -q -f FETCH_HEAD && touch .stamp ) \
+    || echo "PRECHECK refcache refresh failed: using what is there"
+fi
+mkdir -p "$2"
+REFCACHE_GLOB="$RC/pipes/*/results/refcache" COMMONS_BUDGET_S=${COMMONS_BUDGET_S:-60} $ENV/bin/python "$Q/photo_ref.py" "$1" "$2"
+python3 - "$2/photo_ref.json" "$2/precheck.txt" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); out = []; ok = []
+for k, v in r.items():
+  if not isinstance(v, dict): continue
+  vd = v.get('verdict', '?')
+  if vd == 'PASS': ok.append(k); out.append('PASS %s' % k)
+  elif vd == 'NO_REFS': out.append('NO_REFS %s' % k)
+  else:
+    rs = v.get('results') or v.get('renders') or []
+    b = max(rs, key=lambda x: x.get('realness_z', -99)) if rs and isinstance(rs, list) and isinstance(rs[0], dict) else {}
+    out.append('FIX %s %s %s' % (k, b.get('realness_z', '?'), '; '.join(b.get('issues', []))[:200]))
+open(sys.argv[2], 'w').write('\n'.join(out) + '\n'); print('\n'.join(out)); print('PRECHECK_PASS', ' '.join(ok))
+PY
