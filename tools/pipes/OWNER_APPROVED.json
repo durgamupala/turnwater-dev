@@ -307,6 +307,14 @@
    "sheet": "p40/results/vehicles49/photo/OWNER_era5_bicycle_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/era5_bicycle.jpg",
    "decided": "2026-12-13T02:51Z"
+  },
+  "era1_dugout_oak": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era1_dugout_oak_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era1_dugout_oak.jpg",
+   "decided": "2026-12-13T02:51Z"
   }
  }
 }
