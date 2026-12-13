@@ -112,8 +112,14 @@ if os.environ.get('OUTFIT_IDLE'):
           r.normalize(); h = bu.ray_cast(p, -r, 0.04)
           if h[0] is not None: L.data.vertices[k].co = Wi @ (h[0] - r * 0.006); moved += 1
         L.data.update(); print('PHOTO_TUCK', L.name, 'under', U.name, moved, flush=True)
+    for c_ in st_:   # ship the colour layer that varies (white COLOR_0 + real COLOR_1 bug, hukg42 qa/vcol_active.py)
+      ca_ = c_.data.color_attributes
+      if len(ca_) > 1:
+        def _sp(c):
+          a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get('color', a); return float(a.reshape(-1, 4)[:, :3].std())
+        w_ = max(ca_, key=_sp); ca_.active_color = w_; ca_.render_color_index = ca_.active_color_index
     for o in bpy.data.objects: o.select_set(o in st_)
-    bpy.ops.export_scene.gltf(filepath=os.environ['OUTFIT_IDLE'], export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
+    bpy.ops.export_scene.gltf(filepath=os.environ['OUTFIT_IDLE'], export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=False)
     for o in st_: bpy.data.objects.remove(o, do_unlink=True)
     print('OUTFIT_IDLE', os.environ['OUTFIT_IDLE'], len(st_), 'meshes', flush=True)
   if os.environ.get('OUTFIT_SHEET', '1') == '0': print('OUTFIT_DONE', OUT); sys.exit(0)
