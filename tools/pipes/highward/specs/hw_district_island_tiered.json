@@ -21,7 +21,16 @@
   "cam_elev": -4,
   "env": {
    "HANG_ROPE_R": "0"
-  }
+  },
+  "not": [
+   "a church spire or clock tower",
+   "an electricity pylon",
+   "a lighthouse"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "districtisland",

@@ -152,7 +152,7 @@ for it in json.load(open(R + '/items.json'))['props']:
   # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
   k = os.environ.get('SHOT', 'field')   # field = real photographed backplate; realness judged relative to the control's field shot
   # inventions are never compared with known objects (owner 11 Dec 12:55): only their materials go against real photos
-  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
+  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append(dict({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))}, **{x: it['photo'][x] for x in ('subject', 'not') if x in it['photo']}))   # photo.subject / photo.not feed photo_ref's ref-relevance gate
   if it['fit'].get('shape_bar') == 'novel':   # every surface must read as real: crops vs close-up photos of the material
     cs0 = it['photo']['control_scan']; mats = it['photo'].get('materials') or {}
     tagged = {k: sorted(glob.glob('%s/props/%s/c*/crop_%s_*.png' % (R, it['id'], k))) for k in mats}
@@ -166,7 +166,7 @@ for it in json.load(open(R + '/items.json'))['props']:
                 'control': '%s/ctl/%s_crop_0.png' % (R, cs0)})
   cs = it['photo']['control_scan']; ck = cs + ('_field' if k == 'field' else '')
   if ck not in seen:
-    seen.add(ck); out.append({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)})
+    seen.add(ck); out.append(dict({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)}, **({'not': it['photo']['control_not']} if 'control_not' in it['photo'] else {})))
 print(json.dumps(out))
 PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done

@@ -848,11 +848,25 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
 ## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
 - Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.
+
+## Frame-filling material crops vs whole real photos (minds, 13 Dec)
+- Problem: every minds material crop scored contrast z -3.6 to -4.3 against real photos of its stuff (Open Images labels Bone, Leather, Glass). Whole-object shots of the same build scored about 0.
+- Cause: invent/crops.py fills the frame with surface, but real photos show the thing with its edges and surroundings.
+- Measured effect of matching the framing (each ref cut to its centre 35% square): leather moves to within 2 sd, bone to -2.6, glass to -2.4.
+- What is left is the build's own flatness. Bone look contrast 0.35 -> 1.0 brought detail from -1.4 to -0.7.
+- Proposed for qa/photo_ref.py (asset thread): judge crop items against centre-cropped refs.
 ## Cruise ship (vehicles, 13 Dec)
 - Built from the coaster's hull code (cruiseship() generated from cargoship(): holds/cranes out, three passenger decks + sun-deck house + pool + bridge forward). Boot topping must follow the NEW loaded draft (cargo boot_z 5.6 painted most of a 2.8 m-draft hull red).
 - Tall superstructure on a uniform-density envelope put G high: loaded GZ went negative at 5 deg. Real ships carry machinery and ballast low: extra_kg 300 t at z 0.06 with lower density keeps the same mass and gives GZ > 0 to 50 deg.
 - Davit arms turning about their own root: the root's cap circle sweeps inward by r*sin(angle); keep the root r + 3 cm off the wall (fixed foot plate fills the gap, made BEFORE the mover's n0 so it doesn't move).
 - A wall at |y| > 0.4 x beam inside the middle half is read as the ship's side by the freeboard check: keep the superstructure inset.
+
+### Wearables, 13 Dec: hole filling by side count capped sleeves; colours from scans
+- Problem: every long sleeve was closed at the wrist, so cuffs had no edge and hands came out through a lid. Cause: `holes_fill(sides=24)`, meant for pin holes, also matched the coarse envelope's wrist ring, which has fewer than 24 sides. Fix: fill a hole only when its perimeter is small (`fill_perim`, 8 cm). Gate: cuff_gather prints its point count; 0 means the edge is missing. Applies to any pipeline that fills holes after a cut.
+- Problem: jeans and tee read as electric-blue felt outdoors. Cause: the denim scan colour was used as-is, and the tee was given a light slate albedo. Fix: grade the scans to measured real garment colours (worn indigo ~0.046,0.058,0.092 linear; navy ~0.032,0.036,0.052). The pod colour_gate is the check.
+- Pod jobs: the pod kills any job after 1 h (JOB_TIMEOUT). Wear photo jobs use PHOTO_FAST=1 (2 clips, no world or sleeve gates; those pass on CPU first).
+## Colour sweep before pods (vehicles, 13 Dec)
+- Studio obj_stats on all 25 local vehicles: tipper had the truck's exact failing colours (paint 0.03/0.07/0.045 + grime 0.5) -> given the truck fix. Grime >= 0.5 on dark paints is what crushed the truck's luma: goods van, roller, coach grime cut to 0.3-0.35; motorcar maroon raised to (0.16,0.045,0.035). Queued jobs pick these up (boot.sh re-fetches src per job). Sweep: /tmp/lv/sweep/one.sh (prop_shot studio + colour_gate.obj_stats).
 
 ## 13 Dec: atlas mostly empty on big crafted items; audit judged tiny parts on their texture's empty space (highward)
 - Problem: island/plaza atlases used 8-12 % of the image (CRAFT_ATLAS area); the plaza's weathered dock gate failed glb_audit 'dark' (69 %).
@@ -860,6 +874,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: craft.py spec fit.uv_cell (metres) regroups faces into cell-sized islands before packing (island 0.12 -> 0.58, plaza 0.08 -> 0.55); glb_audit keeps any mask with >= 16 texels.
 - Gate: CRAFT_ATLAS_FILL LOW in craft.log means set uv_cell (or tw_texel on huge plain surfaces).
 
+## Furnishing big buildings timed out (13 Dec, Highward tower, 712 slots)
+- Problem: buildings/furnish.py ran past the pod's 1 h JOB_TIMEOUT on an 8-storey tower; tower physics never ran.
+- Cause: one glTF import per slot, plus `view_layer.update()` twice per slot: each update re-evaluates the whole scene, so the loop went quadratic (~1 s a slot at 11k objects).
+- Fix: import each item once, place linked copies (`obj.copy()` shares mesh/material/image), take bounds from the import pose, no per-slot depsgraph update: 712 slots in 55 s on CPU (patch handed to the buildings thread). Split the tower job: FURNISH=0 (shell + gates + physics) runs on its own.
+- Rule: never call `view_layer.update()` inside a loop over hundreds of objects; compute what you need from stored matrices.
 ## Orbital craft fell over in their photo (space, 13 Dec)
 - Problem: p56 space9 relay satellite shot lying on its side (passed every physics gate); the transfer ship also tipped 103 deg locally.
 - Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
@@ -871,3 +890,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: Commons 'Milky Way' hits include other galaxies; on_topic had no negative captions for them. Our glow was smooth fbm: real wide-field photos resolve most of the glow into faint stars (grainy clouds), with strong dust complexes and a flattened bulge.
 - Fix: run_stars.sh 'not' captions (the Andromeda galaxy, spiral galaxy seen from outside, nebula close-up). stars.py: STAR_GRAIN 0.45 of the glow as Poisson-counted faint stars per pixel (flux kept), stronger off-lane dust, boxy bulge 12 x 6.5 deg.
 - Gate: always LOOK at the OWNER sheet's REAL panels before reporting a pass; a ref set of the wrong subject makes any verdict meaningless.
+## Wrong reference photos (13 Dec, owner: "some times you are comparing with wrong photos")
+- Problem: REAL sets held Andromeda for the Milky Way, a 2.27 m throne for a dining chair, a CG armchair, archers for a bow, clarinets for bone.
+- Cause: on_topic only asked "photo of <first query alternative>" vs a few generic captions; no outlier check; drops were silent.
+- Fix: qa/photo_ref.py relevance() runs before scoring: the item's own name counts as the subject, and renders, scale models, giant monuments, and people using the thing count as off-topic. Refs far outside the rest of the set (robust z < REF_OUTLIER_Z, -2.5) are dropped. Every drop is logged as REF_DROP and saved under refs_dropped in photo_ref.json. REF_RELEVANCE=0 restores the old filter.
+- Gate: before tuning anything to a photo score, read photo_titles and refs_dropped. Add item 'not' captions for known look-alikes (e.g. 'the Andromeda galaxy' for sky_band).

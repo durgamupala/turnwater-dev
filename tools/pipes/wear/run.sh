@@ -52,7 +52,7 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
       { $BL $Q/sleeve_pit.py -- $o/${id}_worn_bl.glb $BM $o/sleeve_pit.json --clips rest,Idle_Loop,OverhandThrow,Jump_Start,Jump_Loop,Jump_Land,Roll > $o/sleeve_pit.log 2>&1 || true; grep -E '^SLEEVE_PIT' $o/sleeve_pit.log || true; }
     [ $CA = 1 ] || [ -n "$PHOTO_FAST" ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $BM > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
-      UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
+      FRAME_EXCLUDE=${FRAME_EXCLUDE-^body} FIELD_CONTACT=${FIELD_CONTACT:-0} UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
   done
 done
@@ -63,7 +63,15 @@ import json, sys, os, glob
 cat = json.load(open(sys.argv[1])); R = sys.argv[2]; out = []
 for it in cat['items']:
   for f in sorted(glob.glob('%s/*/%s/field.png' % (R, it['id']))):
-    bn = f.split('/')[-3]; out.append({'id': '%s_%s' % (it['id'], bn), 'query': it.get('photo_query', it['name']), 'n': 30, 'renders': [f]})
+    bn = f.split('/')[-3]
+    # ref relevance (shared photo_ref, hukg42 44ecaea): subject = the garment worn by a person; 'not' = look-alikes per slot
+    NOT = {'feet': ['shoes on a store shelf or in a box', 'a pile of shoes', 'a shoe product photo on a white background'],
+           'torso': ['a shirt on a hanger or folded', 'clothes on a shop rack', 'a mannequin or dress form'],
+           'legs': ['trousers on a hanger or folded', 'clothes on a shop rack', 'a mannequin or dress form'],
+           'head': ['a hat on a shelf or hook', 'a helmet', 'a mannequin head'], 'neck': ['jewellery in a shop display', 'a necklace on a stand'],
+           'back': ['a backpack on the ground or in a shop'], 'shoulders': ['a blanket or rug', 'a curtain'], 'waist': ['a belt or bag in a shop display']}
+    out.append({'id': '%s_%s' % (it['id'], bn), 'query': it.get('photo_query', it['name']), 'n': 30, 'renders': [f],
+                'subject': it.get('photo_subject', 'a person wearing ' + it['name']), 'not': it.get('photo_not', NOT.get(it.get('slot', ''), []))})
 print(json.dumps(out))
 PY
   python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
