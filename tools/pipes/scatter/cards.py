@@ -230,6 +230,13 @@ for i, q in enumerate(allq):
   if m.any(): rgb[~m] = rgb[m].mean(0)
   im = Image.fromarray(np.concatenate([rgb, a[..., 3:4]], -1).astype(np.uint8))
   atlas.paste(im, ((i % g) * T, (i // g) * T))
+# leaf hue of the living species (CARDS_LEAF_SRGB="r,g,b", species src.env): scans photographed yellow-green (fir_tree_01
+# cards read lime next to real dark blue-green firs, p56 13 Dec) move their green texels to the real colour
+if os.environ.get('CARDS_LEAF_SRGB'):
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'nature')); import coat as _coat
+  _a = np.asarray(atlas).astype(np.float32) / 255; _g = ((_a[..., 3] > 0.5) & (_a[..., 1] > 0.85 * _a[..., 0]) & (_a[..., 1] > 1.02 * _a[..., 2])).astype(np.float32)
+  _new, _h, _st = _coat.recolour_mask(_a[..., :3], _g, [int(x) for x in os.environ['CARDS_LEAF_SRGB'].split(',')], grain_c=0.0, l_keep=float(os.environ.get('CARDS_LEAF_LKEEP', '1.0')))
+  _a[..., :3] = _new; atlas = Image.fromarray((np.clip(_a, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA'); print('CARDS_LEAF_TINT', json.dumps(_st), flush=True)
 # leaf albedo to measured range: green leaves reflect ~4-12% of visible light (linear luminance; field spectra, and
 # Poly Haven leaf scans 0.05-0.10). A card brighter than that reads as a pale plastic crown under game light.
 LEAF_MAX = float(os.environ.get('LEAF_ALBEDO_MAX', '0.11'))
@@ -245,7 +252,7 @@ print('CARDS_ALBEDO', json.dumps(ALB), flush=True)
 atlas_p = tmp + '/atlas.png'; atlas.save(atlas_p)
 cover = float((np.asarray(atlas)[..., 3] > 128).mean())
 
-mat = bpy.data.materials.new(NAME + '_cards'); mat.use_nodes = True; nt = mat.node_tree
+mat = bpy.data.materials.new('leaf_cards'); mat.use_nodes = True; nt = mat.node_tree   # not NAME: 'silver_fir_cards' read as bare metal to the material audit (13 Dec)
 bs = nt.nodes['Principled BSDF']; tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(atlas_p)
 nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); nt.links.new(tx.outputs['Alpha'], bs.inputs['Alpha'])
 bs.inputs['Roughness'].default_value = 0.8

@@ -161,7 +161,10 @@ if KIND in ('item', 'container') and (os.environ.get('WR_STACK_SRC') or (isinsta
 # vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
 # the ground: rest/stable become NOTE. Anything else that floats still FAILS.
 HB = extras.get('held_by') if isinstance(extras, dict) else None
-if HB in ('buoyancy', 'water') and extras.get('held_by_checked'):   # 'water': a boat whose fit proved it floats upright (vehicles/stability.py); the game floats it at tw.draft_m
+if HB == 'swim' and extras.get('held_by_checked') and rep['rules'].get('solids', {}).get('verdict') == 'FAIL':   # fish (nature 13 Dec): they swim mid-water, the ground is not under them
+  hs_ = [h for h in pr.get('hits', []) if h.get('kind') != 'ground']
+  rep['rules']['solids'] = {'verdict': 'FAIL' if hs_ else 'PASS', 'frames': pr['frames'], 'worst': hs_[:5], 'ground_ignored': 'swims'}
+if HB in ('buoyancy', 'water', 'swim') and extras.get('held_by_checked'):   # 'water': a boat whose fit proved it floats upright (vehicles/stability.py); the game floats it at tw.draft_m
   for k_ in [k for k in ('rest', 'stable', 'settle') if k in rep['rules']]:
     if rep['rules'][k_]['verdict'] == 'FAIL': rep['rules'][k_]['verdict'] = 'NOTE'; rep['rules'][k_]['issues'] = ['held aloft by %s (%s)' % (HB, extras.get('held_by_checked'))] + rep['rules'][k_]['issues']
 # rooted plants (extras tw.rooted): roots, not the footprint, carry the moment (a 16 m oak 'touches the ground at a
