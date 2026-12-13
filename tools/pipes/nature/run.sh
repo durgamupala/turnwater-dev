@@ -9,7 +9,7 @@
 #          photos with a real-scan control through the same renderer -> colour, top, sheen, paste, patches -> use_gate
 #          (ITEM_CHECKLIST.md) -> final/verdict.json
 set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR
-export REF_SOURCE=${REF_SOURCE:-openimages}   # 12 Dec: Commons 429s and Openverse is blocked on pods; Open Images V7 boxes via oi:<Class> alternatives (hukg42 71c6fec)
+export REF_SOURCE=${REF_SOURCE:-commons}   # 13 Dec: Commons answers again with a named contact (hukg42); species photos from Commons + oi:<Class> Open Images alternatives
 W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; shift; IDS="$*"
 for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
 n1=$(grep -c "<<'PY'$" $0); n2=$(grep -c '^PY$' $0); [ $n1 = $n2 ] || { echo "HEREDOC MISMATCH $n1 $n2"; exit 1; }
