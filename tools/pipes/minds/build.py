@@ -42,7 +42,7 @@ def graded(scan, target, contrast, tag):
   rel = 1 + contrast * (lum / max(m, 1e-4) - 1)
   col = np.clip(rel[..., None] * np.asarray(target, np.float32)[None, None], 0, 1)
   srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - 0.055)
-  Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).resize((1024, 1024)).save(out)
+  Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).save(out)   # native scan size (2k): a 1k grade gave 4x upsampled texels in 10 cm close-ups of logs (fire relay, CPU 13 Dec)
   return out
 
 
