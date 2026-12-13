@@ -273,6 +273,15 @@
    "sheet": "p41/results/hh8b/final/photo/OWNER_carved_ladle_carved_ladle_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/carved_ladle.jpg",
    "decided": "2026-12-13T02:49Z"
+  },
+  "log_stool": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_log_stool_log_stool_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/log_stool.jpg",
+   "decided": "2026-12-13T02:50Z",
+   "note": "owner: rethink fully; rebuild against real log stools (seat-height round sections with flat sawn top, bark or debarked, often carved seat/handhold), not tree stumps"
   }
  }
 }
