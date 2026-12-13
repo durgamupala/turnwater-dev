@@ -274,30 +274,33 @@ def plank_wheel(c, R, t, mat):
 
 
 def cart():
+  def board(p0, p1, w, t, mat):   # a hewn board: a box with broken edges, grain running along it (local Z), thickness t upward
+    d_ = p1 - p0; bpy.ops.mesh.primitive_cube_add(size=1, location=(p0 + p1) / 2); o = bpy.context.object
+    o.scale = (w, t, d_.length); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(w, t) * 0.18; md.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=3); bpy.ops.object.mode_set(mode='OBJECT')
+    grain_uv(o, 'bar'); jitter(o, min(w, t) * 0.1)
+    o.rotation_euler = d_.to_track_quat('Z', 'Y').to_euler(); return finish(o, mat)
   R = F.get('wheel_r', 0.45); t = F.get('wheel_t', 0.08); track = F.get('track_m', 1.3); bedL = F.get('bed_l', 1.6); bedW = F.get('bed_w', 1.0)
   wood = F.get('wood', 'oak'); x0 = -L_ / 2; xa = x0 + bedL * 0.45            # axle a little behind the bed's middle
   zb = R + 0.12                                                               # bed underside: axle + bolsters
   for sgn in (-1, 1): n0_ = len(parts); plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood); mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
-  bar(V3((xa, -track / 2 - t * 2.2, R)), V3((xa, track / 2 + t * 2.2, R)), 0.05, wood, sides=10)   # axle
+  bar(V3((xa, -track / 2 - t * 2.2, R)), V3((xa, track / 2 + t * 2.2, R)), 0.05, wood, sides=14)   # axle
   for sgn in (-1, 1):   # bolster blocks on the axle under each beam
-    bar(V3((xa - 0.06, sgn * bedW * 0.32, R + 0.04)), V3((xa + 0.06, sgn * bedW * 0.32, R + 0.04)), 0.06, wood, sides=8)
+    board(V3((xa - 0.08, sgn * bedW * 0.32, R + 0.05)), V3((xa + 0.08, sgn * bedW * 0.32, R + 0.05)), 0.12, 0.1, wood)
   tip = V3((L_ / 2 - 0.05, 0, H_ - 0.08))
   for sgn in (-1, 1):   # two beams under the bed, converging forward into the pole (A-frame)
     a_ = V3((x0, sgn * bedW * 0.32, zb + 0.04)); m_ = V3((x0 + bedL, sgn * bedW * 0.3, zb + 0.04))
-    bar(a_, m_, 0.05, wood, sides=8); bar(m_, tip + V3((-0.25, sgn * 0.03, 0)), 0.045, wood, sides=8)
-  bar(tip + V3((-0.5, 0, 0)), tip, 0.05, wood, sides=8); lash(tip + V3((-0.3, 0, 0)), V3((1, 0, 0)), 0.06)
-  bar(tip + V3((0, -F.get('yoke_w', 1.2) / 2, 0.06)), tip + V3((0, F.get('yoke_w', 1.2) / 2, 0.06)), 0.045, wood, sides=8)   # yoke
+    bar(a_, m_, 0.05, wood, sides=14); bar(m_, tip + V3((-0.25, sgn * 0.03, 0)), 0.045, wood, sides=14)
+  bar(tip + V3((-0.5, 0, 0)), tip, 0.05, wood, sides=14); lash(tip + V3((-0.3, 0, 0)), V3((1, 0, 0)), 0.06)
+  bar(tip + V3((0, -F.get('yoke_w', 1.2) / 2, 0.06)), tip + V3((0, F.get('yoke_w', 1.2) / 2, 0.06)), 0.045, wood, sides=14)   # yoke
   lash(tip + V3((0, 0, 0.03)), V3((0, 1, 0)), 0.06)
   n = int(bedL / 0.2); pw = bedL / n
   for q in range(n):   # cross planks of the bed
-    x = x0 + pw * (q + 0.5); o = bar(V3((x, -bedW / 2, zb + 0.11)), V3((x + rnd.uniform(-.01, .01), bedW / 2, zb + 0.11)), pw * 0.47, wood, sides=6)
-    o.data.transform(o.matrix_world); o.matrix_world = mathutils.Matrix()
-    for v in o.data.vertices: v.co.z = zb + 0.11 + (v.co.z - zb - 0.11) * 0.4
+    x = x0 + pw * (q + 0.5); board(V3((x, -bedW / 2, zb + 0.11)), V3((x + rnd.uniform(-.01, .01), bedW / 2, zb + 0.11)), pw * rnd.uniform(0.88, 0.95), 0.04, wood)
   for sgn in (-1, 1):   # low side boards on stakes
-    for fx in (0.1, 0.5, 0.9): bar(V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.08)), V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.42)), 0.025, wood, sides=6)
-    o = bar(V3((x0 + 0.03, sgn * (bedW / 2 - 0.0), zb + 0.3)), V3((x0 + bedL - 0.03, sgn * (bedW / 2 - 0.0), zb + 0.3)), 0.09, wood, sides=6)
-    o.data.transform(o.matrix_world); o.matrix_world = mathutils.Matrix()
-    for v in o.data.vertices: v.co.y = sgn * (bedW / 2) + (v.co.y - sgn * bedW / 2) * 0.3
+    for fx in (0.1, 0.5, 0.9): bar(V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.08)), V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.42)), 0.025, wood, sides=10)
+    board(V3((x0 + 0.03, sgn * (bedW / 2 + 0.002), zb + 0.3)), V3((x0 + bedL - 0.03, sgn * (bedW / 2 + 0.002), zb + 0.3)), 0.045, 0.18, wood)   # side board on edge, outside the stakes
   USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
   feat('yoke', 'control', tip + V3((0, 0, 0.06)), does='the yoke rests on the oxen necks, tied by rawhide')
   feat('axle', 'control', V3((xa, track / 2 + t * 2.0, R)), does='wheels turn on the fixed axle; greased with fat')
@@ -1541,5 +1544,5 @@ def lightjet():
 
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(),
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

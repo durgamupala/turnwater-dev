@@ -901,3 +901,16 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: emission used the cold gas's log-normal density squared (huge clump contrast); the cloud filled the box; dust normalised by a median that included empty sky; 600-direction front gave faceted shadow cones; field stars all similar.
 - Fix (nebula.py): ionised gas pressure-smoothed (smooth3, ~1.5 vox) while dust and rims stay sharp; finite cloud (cloud_r 0.85); dust tau scaled on cloud columns only; 2400 directions + 3 deg soft front; box-edge fade; faint-heavy field star brightness.
 - Gate: nebula_gates (size, layers, dust on cloud columns) PASS both; photo bar on the pod (space13).
+## Steam tug rebuilt against real refs (owner review, 13 Dec)
+- Owner: the era VI "steam tug" failed (realness -1.7): it was the plankboat form stretched to a 30 m cargo steamer (thin L/B 4.5+, wooden-looking houses, a funnel whose buff scan read as cloth). Rebuilt as form 'steamtug': short beamy riveted steel hull (28 x 7.6 m), strong bow sheer, rounded counter, solid bulwark with teak capping, rope fenders and bow pudding, painted steel casing with portholes, small teak wheelhouse, tall raked buff funnel with black top on smooth painted metal, cowl vents, boat on davits, towing hook (mover) and two towing arches, pole foremast.
+- Refs: spec photo 'subject' + 'not' captions (toy boat, model ship, modern diesel tug, cargo ship, sailing ship, painting...) feed photo_ref's relevance gate; read refs_dropped/photo_titles before tuning to a score.
+- Boat lofts: put the gunwale line at the section centre and drop the hull with min(0, sin a); (0.5+0.5 sin a) made a flat raised blob.
+## Coach rethink (review: toy-like box body, 13 Dec)
+- The cabin was a bevelled cube. Now a loft: sides swell to a waist rail and tuck in below it, the underside sweeps up at both ends, the roof arches across; hollowed by an inner loft (EXACT boolean), windows/doors cut with y ranges deep enough for the curved wall, glass placed at the wall's local y, door stops by ray onto the door's inner face. Waist moulding split at shut lines with 4.5 cm clear of the hinge (the door's piece swings back through the fixed piece otherwise). Front boot is a loft too.
+- Muted bright reds read PINK under sky light; a coach green (0.07,0.13,0.09) gave luma 0.105 / sat 0.30. Interiors inside a tucked body must be narrower (benches/floor cloth poked through at the floor line).
+
+## Pod fit used the wrong script for new vehicle forms (13 Dec)
+- Problem: steam tug pod run (vehicles81) got FIX "fit: no fit"; refs were right (relevance gate dropped sailing ships, diesel tugs, models).
+- Cause: invent/run.sh routes forms to fit_vehicle.py / KEEP_POSE by a hard-coded regex; 'steamtug' and 'cruiseship' were missing, so fit_body.py ran and crashed (KeyError solid_share).
+- Fix: added both; vehicles/tests/test_run_forms.py fails when any forms.py dispatch name is missing from run.sh or fit_vehicle.py.
+- Also: bpy transform_apply(scale=True) still applies LOCATION (default True): pass location=False, rotation=False or parts land rotated about the origin (cart boards).

@@ -1,0 +1,436 @@
+{
+ "_doc": "Owner decisions from one-item review cards (13 Dec). status: final (approved, stop polishing; counts as passed in the catalog), prelaunch, postlaunch, rethink, rework (owner wants changes). Keyed by photo_ref item id; job = the pod job whose render was shown.",
+ "items": {
+  "icymoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space4",
+   "sheet": "p40/results/space4/photo/OWNER_icymoon_full_warm_giant_ice_moon_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/icymoon_full.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "smallbody_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space1",
+   "sheet": "p41/results/space1/photo/OWNER_smallbody_full_small_moon_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/smallbody_full.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "bone_flute": {
+   "status": "final",
+   "pipeline": "devices",
+   "job": "dev3b",
+   "sheet": "p52/results/dev3b/final/photo/OWNER_bone_flute_bone_flute_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bone_flute.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "moon_crescent": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space1",
+   "sheet": "p41/results/space1/photo/OWNER_moon_crescent_great_moon_crescent.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/moon_crescent.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "giant_ice": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p40/results/space7/photo/OWNER_giant_ice_giant_ice_crescent.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_ice.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "hw_mooring_mast": {
+   "status": "final",
+   "pipeline": "highward",
+   "job": "hw9g",
+   "sheet": "p47/results/hw9g/photo/OWNER_hw_mooring_mast_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hw_mooring_mast.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "moon_half": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space1",
+   "sheet": "p41/results/space1/photo/OWNER_moon_half_great_moon_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/moon_half.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "darkmoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space4",
+   "sheet": "p40/results/space4/photo/OWNER_darkmoon_full_warm_giant_dark_moon_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/darkmoon_full.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "hide_tent": {
+   "status": "final",
+   "pipeline": "props/buildings",
+   "job": "era1v30",
+   "sheet": "p37/results/era1v30/final/photo/OWNER_hide_tent_hide_tent_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hide_tent.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "sky_field": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space2",
+   "sheet": "p42/results/space2/photo/OWNER_sky_field_stars_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sky_field.jpg",
+   "decided": "2026-12-13T02:34Z"
+  },
+  "era6_steamer": {
+   "status": "rework",
+   "pipeline": "vehicles",
+   "job": "vehicles45",
+   "sheet": "p37/results/vehicles45/photo/OWNER_era6_steamer_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era6_steamer.jpg",
+   "decided": "2026-12-13T02:34Z",
+   "note": "rework with proper reference photos"
+  },
+  "ama": {
+   "status": "invalid_review",
+   "pipeline": "people",
+   "job": "humans3",
+   "sheet": "p56/results/humans3/photo/OWNER_ama_field_C.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/ama.jpg",
+   "decided": "2026-12-13T02:34Z",
+   "note": "the OURS image was the real-scan control (humans3 approach C), not our Ama: owner feedback (hair) still useful; re-review with our render"
+  },
+  "giant_ringed": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p40/results/space7/photo/OWNER_giant_ringed_giant_ringed_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_ringed.jpg",
+   "decided": "2026-12-13T02:36Z"
+  },
+  "redplanet_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space6",
+   "sheet": "p49/results/space6/photo/OWNER_redplanet_full_ember_sister_gibbous.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/redplanet_full.jpg",
+   "decided": "2026-12-13T02:40Z"
+  },
+  "firemoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space11",
+   "sheet": "p40/results/space11/photo/OWNER_firemoon_full_warm_giant_fire_moon_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/firemoon_full.jpg",
+   "decided": "2026-12-13T02:43Z"
+  },
+  "asteroid": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space4",
+   "sheet": "p40/results/space4/photo/OWNER_asteroid_asteroid_rubble_half.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/asteroid.jpg",
+   "decided": "2026-12-13T02:43Z"
+  },
+  "era5_glider": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles43",
+   "sheet": "p37/results/vehicles43/photo/OWNER_era5_glider_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era5_glider.jpg",
+   "decided": "2026-12-13T02:43Z"
+  },
+  "hw_lift_hull": {
+   "status": "final",
+   "pipeline": "highward",
+   "job": "hw10b",
+   "sheet": "p51/results/hw10b/photo/OWNER_hw_lift_hull_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hw_lift_hull.jpg",
+   "decided": "2026-12-13T02:44Z"
+  },
+  "frame_drum": {
+   "status": "rework",
+   "pipeline": "devices",
+   "job": "dev3b",
+   "sheet": "p52/results/dev3b/final/photo/OWNER_frame_drum_frame_drum_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/frame_drum.jpg",
+   "decided": "2026-12-13T02:44Z",
+   "note": "owner: keep working; improve vs proper real frame-drum photos and re-review"
+  },
+  "reed_basket": {
+   "status": "final",
+   "pipeline": "props",
+   "job": "era1v30",
+   "sheet": "p37/results/era1v30/final/photo/OWNER_reed_basket_reed_basket_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/reed_basket.jpg",
+   "decided": "2026-12-13T02:44Z"
+  },
+  "fridge": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_fridge_fridge_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/fridge.jpg",
+   "decided": "2026-12-13T02:45Z",
+   "note": "owner: OK now, redo later (before launch)"
+  },
+  "dining_table": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_dining_table_dining_table_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/dining_table.jpg",
+   "decided": "2026-12-13T02:45Z"
+  },
+  "wild_horse": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "nature1r2b",
+   "sheet": "p49/results/nature1r2b/photo/OWNER_wild_horse_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wild_horse.jpg",
+   "decided": "2026-12-13T02:46Z",
+   "note": "owner: OK now, redo pre-launch"
+  },
+  "giant_banded": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p51/results/space7/photo/OWNER_giant_banded_giant_warm_crescent.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_banded.jpg",
+   "decided": "2026-12-13T02:46Z"
+  },
+  "era7_lightjet": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era7_lightjet_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era7_lightjet.jpg",
+   "decided": "2026-12-13T02:46Z",
+   "note": "owner: OK now, redo pre-launch"
+  },
+  "era6_biplane": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles53",
+   "sheet": "p54/results/vehicles53/photo/OWNER_era6_biplane_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era6_biplane.jpg",
+   "decided": "2026-12-13T02:47Z",
+   "note": "owner: OK now, redo later (pre-launch)"
+  },
+  "era2_plankboat": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles43",
+   "sheet": "p37/results/vehicles43/photo/OWNER_era2_plankboat_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era2_plankboat.jpg",
+   "decided": "2026-12-13T02:48Z",
+   "note": "owner: OK now, redo pre-launch"
+  },
+  "iron_hatchet": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "job": "dev3d",
+   "sheet": "p56/results/dev3d/final/photo/OWNER_iron_hatchet_iron_hatchet_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/iron_hatchet.jpg",
+   "decided": "2026-12-13T02:48Z",
+   "note": "owner: OK now, redo pre-launch"
+  },
+  "plank_chest": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_plank_chest_plank_chest_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/plank_chest.jpg",
+   "decided": "2026-12-13T02:48Z"
+  },
+  "stove": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_stove_stove_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/stove.jpg",
+   "decided": "2026-12-13T02:48Z"
+  },
+  "sofa": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_sofa_sofa_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sofa.jpg",
+   "decided": "2026-12-13T02:49Z"
+  },
+  "coffee_machine": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_coffee_machine_coffee_machine_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/coffee_machine.jpg",
+   "decided": "2026-12-13T02:49Z"
+  },
+  "carved_ladle": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_carved_ladle_carved_ladle_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/carved_ladle.jpg",
+   "decided": "2026-12-13T02:49Z"
+  },
+  "log_stool": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_log_stool_log_stool_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/log_stool.jpg",
+   "decided": "2026-12-13T02:50Z",
+   "note": "owner: rethink fully; rebuild against real log stools (seat-height round sections with flat sawn top, bark or debarked, often carved seat/handhold), not tree stumps"
+  },
+  "water_skin": {
+   "status": "rework",
+   "pipeline": "props",
+   "job": "pot2",
+   "sheet": "p39/results/pot2/final/photo/OWNER_water_skin_water_skin_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/water_skin.jpg",
+   "decided": "2026-12-13T02:50Z",
+   "note": "owner: keep working. Ours reads as a smooth bloated blob; real skins show stitched seams, folds/wrinkles, worn darker leather, a cord/strap and a tied or stoppered neck"
+  },
+  "table_lamp": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_table_lamp_table_lamp_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/table_lamp.jpg",
+   "decided": "2026-12-13T02:50Z"
+  },
+  "era5_bicycle": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era5_bicycle_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era5_bicycle.jpg",
+   "decided": "2026-12-13T02:51Z"
+  },
+  "era1_dugout_oak": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era1_dugout_oak_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era1_dugout_oak.jpg",
+   "decided": "2026-12-13T02:51Z"
+  },
+  "era4_locomotive": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles56",
+   "sheet": "p58/results/vehicles56/photo/OWNER_era4_locomotive_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_locomotive.jpg",
+   "decided": "2026-12-13T02:51Z",
+   "note": "owner: OK now, redo pre-launch"
+  },
+  "chest_of_drawers": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh11b",
+   "sheet": "p56/results/hh11b/final/photo/OWNER_chest_of_drawers_chest_of_drawers_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/chest_of_drawers.jpg",
+   "decided": "2026-12-13T02:52Z"
+  },
+  "dining_chair": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_dining_chair_dining_chair_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/dining_chair.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "sink_unit": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_sink_unit_sink_unit_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/sink_unit.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "bed_double": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bed_double_bed_double_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bed_double.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): flat, plain bedding"
+  },
+  "hide_bed": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_hide_bed_hide_bed_room.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hide_bed.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): odd log frame, harsh room light"
+  },
+  "hand_axe": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "job": "axe2",
+   "sheet": "p40/results/axe2/final/photo/OWNER_hand_axe_hand_axe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/hand_axe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blotchy flat texture, needs real flake scars"
+  },
+  "era2_cart": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles45",
+   "sheet": "p37/results/vehicles45/photo/OWNER_era2_cart_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era2_cart.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): cartoon-flat wood"
+  },
+  "wild_goat": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "nature1r2b",
+   "sheet": "p49/results/nature1r2b/photo/OWNER_wild_goat_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wild_goat.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands"
+  },
+  "wardrobe": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_wardrobe_wardrobe_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wardrobe.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware"
+  },
+  "era4_coach": {
+   "status": "rethink",
+   "pipeline": "vehicles",
+   "job": "vehicles55",
+   "sheet": "p56/results/vehicles55/photo/OWNER_era4_coach_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era4_coach.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
+  },
+  "aurochs_ox": {
+   "status": "rethink",
+   "pipeline": "nature",
+   "job": "nature1",
+   "sheet": "p39/results/nature1/photo/OWNER_aurochs_ox_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
+  },
+  "bath_tub": {
+   "status": "rethink",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bath_tub_bath_tub_studio.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bath_tub.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): concrete box, no enamel or rolled rim"
+  }
+ }
+}
