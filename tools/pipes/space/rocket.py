@@ -203,10 +203,15 @@ def spec(D):
   J(id='panel_mount', a='panel', b='panel_post', kind='bolt', at=[0.45, 0, zf + 0.9], axis=[1, 0, 0], d=0.01)
   J(id='panel_foot', a='panel_post', b='deck', kind='weld', at=[0.45, 0, zf + 0.03], axis=[0, 0, 1], d=0.02, material='steel')
   P(id='tower', name='escape tower', shape='rod', material='steel', p0=[0, 0, z + 0.25 + ch], p1=[0, 0, z + 0.25 + ch + cap.get('tower_m', 3.0)], r=0.11)
-  P(id='tower_motor', name='escape motor', shape='cone', material='steel', p0=[0, 0, z + 0.25 + ch + cap.get('tower_m', 3.0) + 0.6], p1=[0, 0, z + 0.25 + ch + cap.get('tower_m', 3.0)], r=0.22)
+  # escape motor: a solid-motor case on top of the tower with a pointed nose (p56 space12: the old cone had its wide base
+  # at the top, an upturned funnel on a pole)
+  zt_ = z + 0.25 + ch + cap.get('tower_m', 3.0)
+  P(id='tower_motor', name='escape motor case', shape='rod', material='steel', p0=[0, 0, zt_ - 0.05], p1=[0, 0, zt_ + 0.9], r=0.2)
+  P(id='tower_nose', name='escape motor nose', shape='cone', material='steel', p0=[0, 0, zt_ + 0.88], p1=[0, 0, zt_ + 1.4], r=0.2)
   J(id='tower_base', a='tower', b='hull', kind='weld', at=[0, 0, z + 0.25 + ch], axis=[0, 0, 1], d=0.03, material='steel')
-  J(id='tower_top', a='tower_motor', b='tower', kind='weld', at=[0, 0, z + 0.25 + ch + cap.get('tower_m', 3.0)], axis=[0, 0, 1], d=0.03, material='steel')
-  height = z + 0.25 + ch + cap.get('tower_m', 3.0) + 0.6
+  J(id='tower_top', a='tower_motor', b='tower', kind='weld', at=[0, 0, zt_], axis=[0, 0, 1], d=0.03, material='steel')
+  J(id='tower_nose_weld', a='tower_nose', b='tower_motor', kind='weld', at=[0, 0, zt_ + 0.89], axis=[0, 0, 1], d=0.03, material='steel')
+  height = zt_ + 1.4
   m0 = st[0]['m0']; dry = sum(s['dry'] for s in st)
   mats = {   # name: [scan, linear albedo target, contrast, metal, density]
     'concrete': ['rock_face', [0.42, 0.41, 0.39], 0.4, 0.0, 2400],
