@@ -36,7 +36,7 @@ def spec(D):
   gate = json.load(open(os.path.join(HERE, 'specs', D['gate'] + '.json'))); N = numbers(D, gate); car = N['car']
   W_, H_, L_ = car['car_w_m'], car['car_h_m'], car['car_len_m']
   Dw = D['wheel_d_m']; bw = 0.24; zax = Dw / 2; wb = L_ - Dw - 0.2; track = W_ - bw
-  zf = zax + 0.12; Rc = (H_ - zf - 0.1) / 2; zc = zf + 0.1 + Rc       # cabin: a sealed shell on the chassis, top = car height
+  zf = zax + 0.12; Rc = (H_ - zf - 0.1 - 0.03) / 2; zc = zf + 0.1 + Rc   # cabin: a sealed shell on the chassis, its panel joins (+20 mm) reach the car height
   Lc = L_ - 0.3
   parts, joints = [], []
   def Pt(**k): parts.append(k); return k['id']
@@ -62,6 +62,14 @@ def spec(D):
   J(id='window_seal', a='window', b='cabin', kind='glue', at=[Lc / 2 - 0.003, 0, zc + 0.05])
   Pt(id='hatch', name='rear hatch', shape='disc', material='alloy', c=[-Lc / 2 - 0.012, 0, zc], r=0.36, t=0.03, axis=[1, 0, 0])
   J(id='hatch_hinge', a='cabin', b='hatch', kind='hinge', at=[-Lc / 2 - 0.012, -0.36, zc], axis=[0, 0, 1], d=0.025, material='bronze', moves={'range_deg': [0, 100]})
+  # shell panel joins (rolled sheet sections) and side portholes so the crew can see the ground beside the wheels
+  # (13 Dec, by eye: one seamless blank cylinder read as a toy)
+  for q, x in enumerate((-Lc / 6, Lc / 6)):
+    Pt(id='cjoin%d' % (q + 1), name='cabin panel join %d' % (q + 1), shape='tube', material='seam', p0=[x - 0.02, 0, zc], p1=[x + 0.02, 0, zc], r=Rc + 0.02, wall=0.02)
+    J(id='cjoin%d_weld' % (q + 1), a='cjoin%d' % (q + 1), b='cabin', kind='weld', at=[x, 0, zc + Rc + 0.002], axis=[0, 0, 1], d=0.01, material='stainless')
+  for q, y in enumerate((1, -1)):
+    Pt(id='port%d' % (q + 1), name='side porthole %d' % (q + 1), shape='disc', material='glass', c=[Lc / 6 + 0.45, y * (Rc + 0.01), zc + 0.12], r=0.14, t=0.025, axis=[0, 1, 0])
+    J(id='port%d_seal' % (q + 1), a='port%d' % (q + 1), b='cabin', kind='glue', at=[Lc / 6 + 0.45, y * (Rc - 0.002), zc + 0.12])
   # inside: two seats, controls, oxygen bottles and the CO2 absorber
   for k, y in enumerate((0.33, -0.33)):
     s_ = Pt(id='seat%d' % (k + 1), name='seat %d' % (k + 1), shape='plank', material='seat_fabric', c=[0.2, y, zc - Rc + 0.45], size=[0.5, 0.48, 0.08])
@@ -89,7 +97,7 @@ def spec(D):
   for k, y in enumerate((0.55, -0.55)):
     lid = Pt(id='lamp%d' % (k + 1), name='head lamp %d' % (k + 1), shape='lathe', material='lamp_glass', p0=[wb / 2 + 0.25, y, zf + 0.05], axis=[1, 0, 0], profile=[[0.002, 0.0], [0.1, 0.0], [0.1, 0.1], [0.002, 0.14]], wall=0.01)
     J(id=lid + '_bolt', a=lid, b='chassis', kind='glue', at=[wb / 2 + 0.25, y, zf + 0.05])
-  mats = {'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'stainless': ['metal_plate', [0.5, 0.5, 0.49], 0.25, 1.0, 7900],
+  mats = {'seam': ['metal_plate', [0.40, 0.40, 0.39], 0.2, 0.0, 2700], 'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'stainless': ['metal_plate', [0.5, 0.5, 0.49], 0.25, 1.0, 7900],
           'tyre': ['brown_leather', [0.035, 0.035, 0.035], 0.5, 0.0, 1150], 'composite': ['metal_plate', [0.12, 0.12, 0.13], 0.4, 0.0, 1600], 'gfrp': ['metal_plate', [0.30, 0.31, 0.28], 0.45, 0.0, 1850],
           'hull_white': ['metal_plate', [0.30, 0.33, 0.36], 0.35, 0.0, 2700], 'seat_fabric': ['brown_leather', [0.35, 0.34, 0.30], 0.5, 0.0, 300],
           'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000], 'console': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 450],
