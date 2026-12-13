@@ -296,6 +296,22 @@
       "rough": 0.05,
       "metal": 0.0
      }
+    ],
+    "glass": [
+     "metal_plate",
+     [
+      0.05,
+      0.06,
+      0.06
+     ],
+     0.0,
+     0.0,
+     2500,
+     {
+      "smooth": true,
+      "rough": 0.05,
+      "metal": 0.0
+     }
     ]
    },
    "parts": [

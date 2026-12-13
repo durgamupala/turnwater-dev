@@ -79,6 +79,9 @@ def finish(out):
   for k_, m_ in f_['assembly']['materials'].items():
     if k_.startswith('foil') or k_ == 'tank_foil':
       if isinstance(m_, list): f_['assembly']['materials'][k_] = ['brown_leather', m_[1], 0.5, 1.0, m_[4], {'rough': 0.28, 'metal': 1.0, 'scale': 0.8}]
+  if any(p_['material'] == 'glass' for p_ in parts) and 'glass' not in f_['assembly']['materials']:   # shared MATS glass kept the scan relief: a blotchy grey window (crossing car, 13 Dec)
+    f_['assembly']['materials']['glass'] = ['metal_plate', [0.05, 0.06, 0.06], 0.0, 0.0, 2500]
+  FIN['glass'] = {'smooth': True, 'rough': 0.05, 'metal': 0.0}
   for k_, m_ in f_['assembly']['materials'].items():
     if k_ in FIN and isinstance(m_, list): f_['assembly']['materials'][k_] = m_[:2] + [min(m_[2], 0.06)] + m_[3:5] + [FIN[k_]]   # scan albedo mottle too (contrast 0.3 still blotched the paint)
   n, d = NEED.get(f_.get('item_type'), (None, None))
