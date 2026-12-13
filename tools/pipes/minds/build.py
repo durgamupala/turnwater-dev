@@ -42,7 +42,7 @@ def graded(scan, target, contrast, tag):
   rel = 1 + contrast * (lum / max(m, 1e-4) - 1)
   col = np.clip(rel[..., None] * np.asarray(target, np.float32)[None, None], 0, 1)
   srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - 0.055)
-  Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).resize((1024, 1024)).save(out)
+  Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).save(out)   # native scan size (2k): a 1k grade gave 4x upsampled texels in 10 cm close-ups of logs (fire relay, CPU 13 Dec)
   return out
 
 
@@ -97,10 +97,25 @@ def material(stuff, finish=None):
   m['tile_m'] = L.get('tile_m', 1.0); MATS[key] = m; return m
 
 
-def box_uv(bm, tile):
+def box_uv(bm, tile, round_=False):
+  # round_ (shapes turned about local z: cylinders, tubes, rings, discs, cones): side faces get a cylinder wrap
+  # (u = arc length, v = height) so the grain runs round unbroken. Box projection switched axis every 90 deg and drew
+  # four vertical seams down a pot wall (13 Dec CPU pre-check: tally store crops read as render, z -4 vs control -2).
+  import math
   uv = bm.loops.layers.uv.verify()
   for f in bm.faces:
-    n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); u, v = [i for i in range(3) if i != ax]
+    n = f.normal
+    if round_ and abs(n.z) < 0.7:
+      us = []
+      for l in f.loops:
+        co = l.vert.co; a = math.atan2(co.y, co.x); r = math.hypot(co.x, co.y)
+        if us and a - us[0][0] > math.pi: a -= 2 * math.pi   # one face never straddles the wrap
+        elif us and us[0][0] - a > math.pi: a += 2 * math.pi
+        us.append((a, r, co.z))
+      rm = max(sum(r for _, r, _ in us) / len(us), 1e-4)
+      for l, (a, r, z) in zip(f.loops, us): l[uv].uv = (a * rm / tile, z / tile)
+      continue
+    ax = max(range(3), key=lambda i: abs(n[i])); u, v = [i for i in range(3) if i != ax]
     for l in f.loops: l[uv].uv = (l.vert.co[u] / tile, l.vert.co[v] / tile)
 
 
@@ -302,7 +317,7 @@ for p in D['parts']:
     # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
     dd = dict(P.d, r_out=P.d['r_in'] + 0.0012)
   bm, me = make_shape(P.kind, dd, p['id'])
-  box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
+  box_uv(bm, m['tile_m'], P.kind in ('cylinder', 'tube', 'ring', 'disc', 'cone')); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
   ob = bpy.data.objects.new(p['id'], me); bpy.context.collection.objects.link(ob); me.materials.append(m)
   place(ob, P.at, p.get('rot'))

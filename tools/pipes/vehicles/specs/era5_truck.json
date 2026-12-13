@@ -123,7 +123,8 @@
     ]
    }
   ],
-  "bed_w": 2.2
+  "bed_w": 2.2,
+  "weighted_normals": true
  },
  "engine": {
   "need": "travel",
