@@ -90,6 +90,7 @@ for k in range(rnd.randint(1, 2)):   # build25 refs: daub mostly intact, small w
     ac = (DOOR_AZ + rnd.choice((-1, 1)) * rnd.uniform(0.55, 0.9)) if k == 0 else a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.5, 1.1) / RW; z0 = rnd.uniform(0.2, 0.6); z1 = min(HW - 0.1, z0 + rnd.uniform(0.35, 0.7))   # first patch in the front quarter, where people look
     if all(abs(((ac - q[0] + math.pi) % (2 * math.pi)) - math.pi) > (wa + q[1]) / 2 + 0.1 for q in patches): break
   patches.append((ac, wa, z0, z1))
+DAMP = float(os.environ.get('HUT_DAUB_AMP', '1'))   # hand-smeared daub relief scale
 def daub_r(a, z):
   q = Vector((a * R * 0.9, z * 1.1, SEED)); q2 = Vector((a * R * 3.1, z * 3.4, SEED + 5)); q3 = Vector((a * R * 9, z * 7, SEED + 9))
   foot = 0.07 * max(0.0, 1 - z / 0.35) ** 2
@@ -98,7 +99,7 @@ def daub_r(a, z):
     da_ = abs(((a - ac_ + math.pi) % (2 * math.pi)) - math.pi) * R; hw_ = wa_ * RW / 2 + 0.06
     rag = 0.07 * noise.noise(Vector((a * 9, z * 9, SEED + 11)))
     if da_ < hw_ + rag and z0_ - 0.06 + rag < z < z1_ + 0.06 - rag: dent = max(dent, 0.075)
-  return R + T - dent + noise.noise(q) * 0.03 + noise.noise(q2) * 0.012 + noise.noise(q3) * 0.004 + foot
+  return R + T - dent + (noise.noise(q) * 0.03 + noise.noise(q2) * 0.012 + noise.noise(q3) * 0.004) * DAMP + foot
 prof = [('i', 0.0), ('i', None)] + [('o', None)] + [('o', HW * (1 - k / NZ) ** 1.15) for k in range(1, NZ + 1)]
 ring = []
 for i in range(N + 1):
