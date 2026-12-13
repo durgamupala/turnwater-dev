@@ -114,7 +114,7 @@ def hand_saw():
   # 8 points per inch, closed beech handle with three brass saw screws. Lies flat; heel on the handle, toe on the table.
   global KIND; Lb = 0.55; t = 0.0009; pitch = 0.0254 / 8; toothh = 0.0026
   blade = brushed_mat('saw blade steel', base=(0.58, 0.58, 0.58))
-  wood = _wood('beech handle', 'fine_grained_wood', tint=(1.0, 0.86, 0.68), sat=0.9, gain=1.7)
+  wood = _wood('beech handle', 'ash_veneer', tint=(0.62, 0.45, 0.30), sat=0.7)   # varnished, aged beech (fine_grained_wood read orange and rough)
   brass = flat_mat('brass screw metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0)
   # blade outline (x along blade, y up): teeth along y=0, straight back tapering heel -> toe, nib near the toe
   outl = [(0.0, 0.115), (0.0, toothh)]
@@ -126,6 +126,10 @@ def hand_saw():
   parts = [mesh_obj(ID + '_blade', bm_extrude_outline(outl, zc - t / 2, zc + t / 2), blade)]
   hd = [(0.025, -0.004), (-0.02, -0.014), (-0.09, -0.012), (-0.125, 0.008), (-0.134, 0.04), (-0.118, 0.07), (-0.112, 0.10), (-0.118, 0.128), (-0.094, 0.152), (-0.04, 0.150), (0.025, 0.125)]
   hole = [(-0.022, 0.03), (-0.074, 0.032), (-0.088, 0.05), (-0.076, 0.085), (-0.066, 0.108), (-0.036, 0.108), (-0.022, 0.084)]
+  def _chaikin(pts, n=2):   # cut corners twice: a real handle is all curves (the straight polygon read as a cut-out)
+    for _ in range(n): pts = [q for i in range(len(pts)) for a_, b_ in [(pts[i], pts[(i + 1) % len(pts)])] for q in ((0.75 * a_[0] + 0.25 * b_[0], 0.75 * a_[1] + 0.25 * b_[1]), (0.25 * a_[0] + 0.75 * b_[0], 0.25 * a_[1] + 0.75 * b_[1]))]
+    return pts
+  hd = _chaikin(hd); hole = _chaikin(hole)
   hb = bm_extrude_outline(hd, zc - 0.011, zc + 0.011, holes=[hole])
   bmesh.ops.bevel(hb, geom=[e for e in hb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6], offset=0.004, segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
   parts.append(mesh_obj(ID + '_handle', hb, wood, grain=1))
@@ -142,7 +146,7 @@ def hand_saw():
   ang = math.atan2(zc - t / 2, Lb - 0.025)   # pivot on the handle's front-bottom edge (x 0.025, z 0)
   place_all(Matrix.Translation((0.025, 0, 0)) @ Matrix.Rotation(ang, 4, 'Y') @ Matrix.Translation((-0.025, 0, 0)))
   n = content('pencil', "carpenter's pencil", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.22, 0.14, 0.0), (0, 0, 0.12), lead='graphite')
-  red = flat_mat('pencil lacquer', (0.42, 0.05, 0.035), rough=0.35, spec=0.4)
+  red = flat_mat('pencil lacquer', (0.26, 0.035, 0.022), rough=0.35, spec=0.4)
   pb = bm_box(0.175, 0.012, 0.0065, (0, 0, 0.00325), bevel=0.0015, seg=2); mesh_obj(n.name + '_body', pb, red, parent=n)
   tipb = bm_box(0.014, 0.004, 0.0018, (0.0945, 0, 0.00325), bevel=0.0005); mesh_obj(n.name + '_lead', tipb, flat_mat('graphite', (0.05, 0.05, 0.055), rough=0.4, metal=0.3), parent=n)
   KIND = 'tool'; era_meta(era='V', type='saw', mass_kg=0.6, front=[0, -1], rest='side')

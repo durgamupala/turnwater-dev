@@ -134,4 +134,32 @@ if RECIPE not in R_: raise SystemExit('unknown recipe ' + RECIPE + ' (have: ' + 
 R_[RECIPE]()
 KIND = META.pop('kind', KIND)
 
+def _uv_uncollapse():
+  """13 Dec glb_audit 'uvcollapse': faces with real 3D area whose UVs are a point or a line (printed slabs projected
+  from the top leave their thin side walls as a line; boolean walls take the cutter's empty UVs). Re-project each such
+  face in place: box projection at the mesh+material's median texel density, centred on the spot it sampled, so its
+  colour stays the same and the smear goes."""
+  import statistics as _st
+  for o_ in [o for o in bpy.data.objects if o.type == 'MESH' and o.data.uv_layers]:
+    bm_ = bmesh.new(); bm_.from_mesh(o_.data); uvl = bm_.loops.layers.uv.active; bm_.normal_update(); dens = {}; info_ = []
+    for f in bm_.faces:
+      A = f.calc_area(); uv = [l[uvl].uv.copy() for l in f.loops]; co = [l.vert.co for l in f.loops]
+      ua = sum(abs((uv[i] - uv[0]).cross(uv[i + 1] - uv[0])) for i in range(1, len(uv) - 1)) / 2
+      # worst fan triangle (export triangulates: a quad can be fine as a whole with one half collapsed)
+      tr = [(abs((uv[i] - uv[0]).cross(uv[i + 1] - uv[0])) / 2, ((co[i] - co[0]).cross(co[i + 1] - co[0])).length / 2) for i in range(1, len(uv) - 1)]
+      tw = min((u_ / a_ for u_, a_ in tr if a_ > 1e-11), default=(ua / A if A > 0 else 0))
+      info_.append((f, A, min(ua, tw * A)))
+      if A > 1e-10 and ua > 0: dens.setdefault(f.material_index, []).append((ua / A) ** 0.5)
+    n_fix = 0
+    for f, A, ua in info_:
+      d = _st.median(dens[f.material_index]) if dens.get(f.material_index) else 1.0   # all-collapsed mesh: 1 UV unit per metre
+      if A < 1e-10 or ua >= 1e-4 * d * d * A: continue
+      a = max(range(3), key=lambda i: abs(f.normal[i])); ax = [i for i in range(3) if i != a]
+      cu = sum((l[uvl].uv for l in f.loops), Vector((0, 0))) / len(f.loops); cp = f.calc_center_median()
+      for l in f.loops: l[uvl].uv = (cu.x + (l.vert.co[ax[0]] - cp[ax[0]]) * d, cu.y + (l.vert.co[ax[1]] - cp[ax[1]]) * d)
+      n_fix += 1
+    if n_fix: bm_.to_mesh(o_.data); print('UV_UNCOLLAPSE', o_.name, n_fix)
+    bm_.free()
+_uv_uncollapse()
+_tail = _tail.replace('bpy.ops.export_scene.gltf(', '_uv_uncollapse(); bpy.ops.export_scene.gltf(', 1)   # again after LOD decimation
 exec(compile(_tail, HH, 'exec'))
