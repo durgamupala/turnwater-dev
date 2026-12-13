@@ -16,7 +16,7 @@
   "a toy"
  ],
  "photo": {
-  "query": "steam tug | oi:Boat",
+  "query": "steam tug | steam tugboat | preserved steam tug | historic steam tug | tugboat funnel steam | oi:Boat",
   "subject": "a steam tugboat",
   "not": [
    "a toy boat",
@@ -26,13 +26,18 @@
    "a sailing ship",
    "a painting of a ship",
    "a cruise ship",
-   "a rowing boat"
+   "a rowing boat",
+   "a paddle steamer with side wheels",
+   "a drawing or engraving of a ship"
   ],
   "control_query": "old steamship | oi:Boat",
   "control_scan": "wooden_ladder",
   "backplate": "bell_park_pier",
   "side_on": 30,
-  "cam_elev": 15
+  "cam_elev": 15,
+  "env": {
+   "WATER_CUT": "0"
+  }
  },
  "fit": {
   "form": "steamtug",
@@ -46,10 +51,10 @@
    7.6,
    3.8
   ],
-  "boot_z": 2.6,
+  "boot_z": 3.0,
   "wood": "oak",
   "density": 375,
-  "mass_kg": 280000.0,
+  "mass_kg": 400000.0,
   "payload_kg": 60000.0,
   "freeboard_m": 0.5,
   "shape_bar": "real",
@@ -96,34 +101,34 @@
    "lifeboat"
   ],
   "paint": [
-   0.03,
-   0.03,
-   0.03
+   0.095,
+   0.095,
+   0.1
   ],
   "paint_low": [
-   0.2,
-   0.04,
-   0.03
-  ],
-  "house_paint": [
-   0.36,
-   0.31,
-   0.24
-  ],
-  "teak": [
-   0.16,
-   0.09,
+   0.17,
+   0.07,
    0.05
   ],
+  "house_paint": [
+   0.52,
+   0.46,
+   0.36
+  ],
+  "teak": [
+   0.17,
+   0.11,
+   0.07
+  ],
   "funnel_paint": [
-   0.42,
-   0.31,
-   0.15
+   0.4,
+   0.32,
+   0.2
   ],
   "deck_timber": [
-   0.22,
-   0.18,
-   0.13
+   0.16,
+   0.14,
+   0.115
   ],
   "funnel_h": 5.2,
   "rake_deg": 6.0,
@@ -140,7 +145,19 @@
   "free_swing": [
    "towing_hook"
   ],
-  "density_note": "effective: hull and casing are closed solids in the voxel count, so density is lightship mass (riveted plating, frames, boiler, engine, coal bunkers) over that envelope"
+  "density_note": "effective: hull and casing are closed solids in the voxel count, so density is lightship mass (riveted plating, frames, boiler, engine, coal bunkers) over that envelope",
+  "extra_kg": [
+   {
+    "name": "boiler_coal_ballast",
+    "what": "Scotch boiler full of water, compound engine, coal in the side bunkers and pig-iron ballast low in the hull (not modelled)",
+    "kg": 120000,
+    "at": [
+     0.45,
+     0.5,
+     0.12
+    ]
+   }
+  ]
  },
  "engine": {
   "need": "travel",

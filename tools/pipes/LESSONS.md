@@ -941,3 +941,29 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: every garment photo read as a render (realness -5.9..-8.2). Cause: lone garment on a bare mannequin, and cloth with no construction (no waistband, pockets, fly, bands, ribbing). Fix: wear/photo_with.py dresses the item with its era's other clothes (framed on the item); wear/sewn.py adds sewn details as strips copied from the garment's own faces, cut exactly along a field's zero line (_iso_cut: face-selected strips had stair-step edges), lifted and solidified. Gate: photo_ref on pods.
 - Problem: details made as separate meshes stayed in rest pose in the idle shot. Cause: not bound to the armature. Fix: adopt() every new trim. Gate: compare z range of trims vs garment in *_idle_posed.glb.
 - Problem: qa/sleeve_pit.py passed with 0.0 everywhere. Cause: it took the largest non-garment mesh as the body and a sewn strip had more verts. Fix: body = largest mesh without a tw property. Gate: a known-touching tee must report touch > 0.
+## Weathering bake on huge meshes ran past the pod's 1 h cap (13 Dec, Highward islands ~500k faces)
+- Problem: common/weathering.py texture bake (4k, AO+bevel nodes) on the islands never finished inside JOB_TIMEOUT, even at samples=4; a capped 2k bake took >10 min on CPU for just part of it.
+- Fix: weathering.py CLI key `vc=1` runs apply_vc (wear multiplier baked to vertex colour COLOR_0, exported with export_vertex_color='ACTIVE'): 14 s on CPU for the island. `size_max=N` caps texture bakes for other big items.
+- Rule: for very large items use vc=1 (or size_max); check a new weathering mode keeps its output in the exported glb (the default glTF export drops colour attributes no material reads).
+## Coach paint (13 Dec)
+- Muted coach reds (R ~0.11, G/B ~0.035) read PINK in the sky-lit field shot; muted greens read MINT (vehicles82). Real coaches are black/very dark with lined beading: paint [0.025,0.026,0.03] + gold lining on the waist moulding.
+- KHR clearcoat on a low-poly crafted body mirrors the sky over every panel (black went grey-blue) and shows every crease: use spec 1.0 varnish, no clearcoat, unless the surface is smooth.
+- More body tuck (0.13 -> 0.19) made the doors strike the body mid-swing (door_frames FAIL): shape changes need the doors gate.
+
+## Delight roughness floor frosted cars (13 Dec)
+- Problem: vehicles67 hatchback final glb roughness >= 0.45 everywhere (craft gave glass 0.05, lacquer 0.08).
+- Cause: qa/delight.py ROUGH_MIN 0.45 (an era-I "no wet look" rule) ran on every candidate, cars included.
+- Fix: invent/run.sh passes ROUGH_MIN=0 when MO=1 (vehicles/Highward: authored per-material roughness). Natural crafted items keep the floor.
+- Also seen: under the suburban_parking_area HDRI car windows reflect a flat white overcast sky (no interior, no reflected scene): reads frosted even at roughness 0.05.
+
+## Car hybrid trials (13 Dec, vehicles89)
+- Hatchback three ways: image-to-3D (Pixal3D over our clay/tex render) = blobby pale shell, wrong size, floats; procedural = right shape/doors but reads as a render; img2img repaint of our textured render (BLK_GLB=tex, denoise 0.45) = reads REAL, but only 2D.
+- invent/photo_skin.py projects that repaint's fine detail (photo / blurred photo) onto our albedo atlas from blk_glb's camera + its mirror: works, but changes only ~9% of texels by x0.8-1.16; the realness of the repaint is its SHAPE (low swept nose, sculpted lamps, creases) and studio reflections, not albedo. Use the repaint as the design target for the procedural body, not as a texture.
+- Gotcha: a trailing '; return im' that ended up inside a comment made a helper return None: Blender then samples a missing image as magenta (the whole bake turned purple).
+
+## Nebula "reads as a 3D render" (space, p62 space13, 13 Dec)
+- Problem: photo bar realness z -7 against real nebula photos; by eye: flat candy-pink everywhere, dark empty centre, smooth 256^3 blobs upsampled.
+- Fix (nebula.py): highlight roll-off to white (WHITE 0.7) and normalise at p98.5 so cores clip like stretched photos; softer asinh (0.06); deeper H-alpha red; cavity 0.5 + O III x2 so the centre glows teal-white; sub-grid turbulence (2D power-law high frequencies past the voxel scale, SUBGRID 0.25); 15 % box-edge fade.
+- Gate: re-judge space13b; always compare OWNER sheet by eye.
+- Tug afloat too high (13 Dec, vehicles83): problem = field shot showed 0.6 m of red bottom and the propeller breaking the surface; cause = 280 t light ship for a 28 m hull (draft 2.0 m) and boot_z set without looking at the draft; fix = extra_kg boiler/coal/ballast 120 t low (draft 2.77 m, real 27-30 m steam tugs draw ~3 m) and boot_z just above the loaded waterline; gate = vehicles/waterline.py in fit_vehicle: bottom paint (boot_z - keel_z) must end between the light waterline and load waterline + 0.35 m; it caught cruise ship (1.2 m red showing), lifeboat and speedboat (topside paint under water), all fixed.
+- Ship field shot "dark disc under the hull" (13 Dec, tug vehicles83/93): problem = a black round shape below the hull in every tug sheet; cause = prop_shot WATER_CUT cuts the waterline's CONVEX hull out of the water sheet (meant for open dugouts), and on a tug with a propeller aperture and counter stern that hole shows the dark underwater hull; fix = band capped at 0.1 m and decked ships set photo.env WATER_CUT=0 (tug, cargo ship, cruise ship); run.sh now unsets WATER_CUT between items.
