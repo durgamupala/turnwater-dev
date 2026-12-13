@@ -664,18 +664,24 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
     from mathutils.bvhtree import BVHTree as _BV
     if os.environ.get('QUERN_RUBBER', '0') != '1':
-      rs_ = os.environ.get('QUERN_RUB_SCAN', '')
-      if rs_:   # 13 Dec lab: a real scanned cobble as the handstone (the procedural loaf costs ~4 z points)
+      rs_ = os.environ.get('QUERN_RUB_SCAN', 'stone_01')
+      if rs_:   # 13 Dec CPU field z: loaf in front -8.1, scanned cobble (stone_01, quern stone, lying flat) BEHIND the slab -7.1 (loaf behind -7.3); base alone -4.2. QUERN_RUB_SCAN= (empty) for the loaf
         pool_ = scan(rs_); d_ = lambda o: sorted(dims(o)); s_ = max(pool_, key=lambda o: d_(o)[2] / max(d_(o)[0], 1e-6))
         rub = place(s_, Vector((0, 0, 0)), Euler((0, 0, 0)), Wq * 0.85 / max(dims(s_))); rub.name = 'rubber'
-        bpy.context.view_layer.update(); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25) + (math.pi / 2 if dims(s_)[1] > dims(s_)[0] else 0)))
-        rub.location = Vector((rnd.uniform(-0.05, 0.05), -(Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004); info['sources'].append(rs_)
+        dd_ = dims(s_); ax_ = min(range(3), key=lambda k: dd_[k])   # lie it flat: smallest extent up, longest along x
+        if ax_ != 2: rub.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Y' if ax_ == 0 else 'X'))
+        if dims(rub)[1] > dims(rub)[0]: rub.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Z'))
+        if os.environ.get('QUERN_RUB_SCAN_MAT', '1') == '1':   # the quern's own stone (a handstone is the same hard stone)
+          rub.data.materials.clear(); rub.data.materials.append(stone)
+          exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'cut_uv.py')).read(), globals()); bpy.context.view_layer.update(); box_uv(rub, [u.name for u in rub.data.uv_layers] or ['UVMap'], 0.35)
+        bpy.context.view_layer.update(); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25)))
+        rub.location = Vector((rnd.uniform(-0.05, 0.05), float(os.environ.get('QUERN_RUB_SIDE', 1)) * (Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004); info['sources'].append(rs_)
         content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
-    if os.environ.get('QUERN_RUBBER', '0') != '1' and not os.environ.get('QUERN_RUB_SCAN', ''):
+    if os.environ.get('QUERN_RUBBER', '0') != '1' and not os.environ.get('QUERN_RUB_SCAN', 'stone_01'):
       rub = blob('rubber', (Wq * 0.85, Lq * 0.24, 0.07), 5, 0.07, flat_bottom=0.25)
       if os.environ.get('QUERN_RUB_SPLIT', '0') == '1': _split(rub, 4, 6, 0.82, 0.93, 2)   # 13 Dec CPU pre-check: a smooth loaf beside the slab cost the field shot 4 z points (-8.1 vs base alone -4.2); broken-faced handstone -8.3, handstone in the saddle -7.7: no gain, off
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25)))
-      rub.location = Vector((rnd.uniform(-0.05, 0.05), -(Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004)
+      rub.location = Vector((rnd.uniform(-0.05, 0.05), float(os.environ.get('QUERN_RUB_SIDE', 1)) * (Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004)
       content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
     bpy.context.view_layer.update(); Ms = slab.matrix_world
     gx = rnd.uniform(-0.3, -0.15) * Lq
@@ -804,8 +810,12 @@ elif RECIPE == 'coil_pot':
       for k in range(NS):
         q = (rows[i][k], rows[i][(k + 1) % NS], rows[i + 1][(k + 1) % NS], rows[i + 1][k])
         f = bm.faces.new(q[::-1] if flip else q); f.material_index = mi
+        a0_ = math.atan2(q[0].co.y, q[0].co.x)   # unwrap: the face that crosses +-pi took a full-turn UV span (uvstretch 4.5%, x60)
         for l in f.loops:
-          v = l.vert.co; l[uvl].uv = (math.atan2(v.y, v.x) * Rb / 0.35 + u0, v.z / 0.35)
+          v = l.vert.co; a_ = math.atan2(v.y, v.x)
+          if a_ < a0_ - math.pi: a_ += 2 * math.pi
+          elif a_ > a0_ + math.pi: a_ -= 2 * math.pi
+          l[uvl].uv = (a_ * Rb / 0.35 + u0, v.z / 0.35)
   strip(outer, False, 0, 0); strip(inner, True, 0, 0.5)
   rim = bm.faces.new; 
   for k in range(NS):   # rim top joins outer and inner last rows
@@ -862,8 +872,8 @@ elif RECIPE == 'coil_pot':
     vo = N_.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = float(os.environ.get('POT_GRIT_SCALE', 260)); Lk.new(tc.outputs['Object'], vo.inputs['Vector'])
     grit = ramp(vo.outputs['Distance'], [(0.0, (1.5, 1.42, 1.3)), (0.12, (1, 1, 1))])
     col = mul(base if base else (0.6, 0.45, 0.33, 1), mot); col = mul(col, cld); col = mul(col, grit)
-    BAND = float(os.environ.get('POT_BAND', 0.0)); FINE = float(os.environ.get('POT_FINE', 0.0))
-    if BAND > 0:   # 13 Dec lab: the real planter scan reads by horizontal smoothing/coil bands; ours was blank between relief rings
+    BAND = float(os.environ.get('POT_BAND', 1.0)); FINE = float(os.environ.get('POT_FINE', 0.0))
+    if BAND > 0:   # 13 Dec CPU field z: bk6 -5.7 -> bands -5.5 (+ fine grain POT_FINE=1: -7.1, off); the real planter scan reads by horizontal smoothing/coil bands; ours was blank between relief rings
       wv = N_.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = float(os.environ.get('POT_BAND_SCALE', 9.0))
       wv.inputs['Distortion'].default_value = 6.0; wv.inputs['Detail'].default_value = 4.0; Lk.new(tc.outputs['Object'], wv.inputs['Vector'])
       col = mul(col, ramp(wv.outputs['Fac'], [(0.3, (1 - 0.12 * BAND, 1 - 0.13 * BAND, 1 - 0.14 * BAND)), (0.7, (1 + 0.06 * BAND, 1 + 0.05 * BAND, 1 + 0.04 * BAND))]))
@@ -897,7 +907,7 @@ elif RECIPE == 'coil_pot':
   def r_in(a, z):
     t = z / Hp; return prof(t) - T + 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED))) - 0.0015
   zf = Hp * float(os.environ.get('POT_FILL', 0.75))
-  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.44, 0.31, 0.17)]   # emmer/einkorn: golden-tan, some darker
+  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.46, 0.33, 0.2)]   # emmer/einkorn: golden-tan, some darker
   gm = seed_tex('pot_grain', 1024, 9000, 22, gcols, (0.3, 0.22, 0.13), 0.45, 1)
   fill = lathe_fill('pot_grain_fill', r_in, T * 1.2 + 0.0015, zf, [gm], dome=0.012)
   from mathutils.bvhtree import BVHTree as _BV
