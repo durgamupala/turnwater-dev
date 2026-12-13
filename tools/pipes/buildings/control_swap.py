@@ -41,9 +41,14 @@ for gn in groups:
   before = set(sc.objects); bpy.ops.import_scene.gltf(filepath=path); new = [o for o in sc.objects if o not in before]
   for o in new:   # Poly Haven COLOR_0 is a bake mask, not a tint: the importer multiplies it into base colour (turquoise table rendered black)
     if o.type == 'MESH':
-      for a in list(o.data.color_attributes): o.data.color_attributes.remove(a)
+      while len(o.data.color_attributes): o.data.color_attributes.remove(o.data.color_attributes[0])   # by index: a stale ref after the first removal left COLOR_0 in on 4.5
       for m in o.data.materials:   # newer importers wire it through a Color Attribute node: with the attribute gone that reads BLACK; feed white instead
         if not (m and m.use_nodes): continue
+        nt_ = m.node_tree; bs = next((n for n in nt_.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        dif = next((n for n in nt_.nodes if n.type == 'TEX_IMAGE' and n.image and ('diff' in n.image.name.lower() or 'basecolor' in n.image.name.lower() or 'albedo' in n.image.name.lower())), None)
+        if bs and dif:   # 13 Dec: on the pods' Blender 4.5 the scan still rendered black through the importer's colour-mix chain: wire the diffuse image straight in
+          for l in list(bs.inputs['Base Color'].links): nt_.links.remove(l)
+          nt_.links.new(dif.outputs['Color'], bs.inputs['Base Color'])
         for n in [n for n in m.node_tree.nodes if n.type in ('VERTEX_COLOR', 'ATTRIBUTE')]:
           for l in list(n.outputs[0].links) + (list(n.outputs[1].links) if len(n.outputs) > 1 else []):
             s_ = l.to_socket; m.node_tree.links.remove(l)
