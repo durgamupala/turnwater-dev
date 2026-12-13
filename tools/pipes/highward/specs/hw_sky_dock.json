@@ -16,8 +16,8 @@
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
-  "side_on": 20,
-  "cam_elev": 12,
+  "side_on": 50,
+  "cam_elev": 5,
   "not": [
    "a train at a railway platform",
    "the inside of a subway car"
