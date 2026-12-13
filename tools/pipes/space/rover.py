@@ -71,11 +71,11 @@ def spec(D):
   # mean densities, not solid metal (p52 space8 lesson: solid blocks weighed 13x the design): honeycomb floor, a hub
   # motor is a hollow aluminium can round its windings
   mats = {'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'honeycomb': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 250],
-          'hub': ['metal_plate', [0.42, 0.41, 0.39], 0.3, 1.0, 1300], 'battery': ['metal_plate', [0.62, 0.45, 0.16], 0.25, 1.0, 1000],   # foil-wrapped pack: cells + case + air gaps 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+          'hub': ['metal_plate', [0.42, 0.41, 0.39], 0.3, 1.0, 1300], 'battery': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 1000],   # foil-wrapped pack: cells + case + air gaps 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
           'wire_mesh': ['metal_plate', [0.45, 0.44, 0.42], 0.6, 1.0, 900], 'fender_blue': ['metal_plate', [0.12, 0.2, 0.35], 0.3, 0.0, 1600],
           'seat_fabric': ['brown_leather', [0.35, 0.34, 0.30], 0.5, 0.0, 300], 'strap': ['brown_leather', [0.2, 0.18, 0.14], 0.4, 0.0, 600],
-          'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000], 'foil_gold': ['metal_plate', [0.62, 0.45, 0.16], 0.25, 1.0, 1800],
-          'hull_white': ['metal_plate', [0.70, 0.70, 0.68], 0.35, 0.0, 1600]}
+          'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000], 'foil_gold': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 1800],
+          'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 1600]}
   theory = {'principle': 'On the moon everything weighs a sixth or less, so a light open frame carries two suited people; the danger is soft dust, so the wheels are wide woven tyres that spread the load, and speed stays low because a small bump throws a car far in weak gravity.',
             'how': 'Four hub motors fed by a %.0f Wh battery; ground pressure %.1f kPa on dust that bears about %.0f kPa.' % (Wh, W / 4 / (0.25 * Dw * bw) / 1000, p_ok / 1000),
             'numbers': {'moon': D['moon'], 'gravity_m_s2': round(g, 3), 'loaded_kg': m, 'weight_N': round(W), 'wheel_d_m': Dw, 'wheel_width_m': round(bw, 3),

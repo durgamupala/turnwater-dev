@@ -65,7 +65,7 @@ while read id c size tris; do
   # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
   # baked light, so only image-to-3D candidates get their albedo delit
   # metal parts (crafted bicycle steel: craft.py bakes a metal map) keep their metalness; everything else is forced to 0
-  MO=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('fit',{}); print(1 if f.get('form') in ('bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') or f.get('forms') == 'highward' else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
+  MO=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('fit',{}); print(1 if f.get('form') in ('bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') or f.get('forms') == 'highward' else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
   # bicycles/cars are photographed in profile, turned three-quarter (photo.side_on degrees)
   export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
   # ships are photographed where ships are (spec photo.backplate, e.g. bell_park_pier: open water from a jetty); else prop_shot's default

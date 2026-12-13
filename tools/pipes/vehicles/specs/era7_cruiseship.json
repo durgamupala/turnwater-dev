@@ -1,0 +1,167 @@
+{
+ "id": "era7_cruiseship",
+ "name": "small expedition cruise ship",
+ "size": 89.5,
+ "tris": 250000,
+ "prompt": "a small modern expedition cruise ship, original design, no logo, no name, no funnel livery: navy steel hull on a red bottom, three long white passenger decks with picture windows and balcony doors, a sun-deck house with a raked funnel, bridge forward with wings, orange tender lifeboats on davits, moored at a quay",
+ "avoid": [
+  "logo",
+  "ship name",
+  "livery",
+  "a cargo ship",
+  "a giant cruise liner",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "expedition cruise ship | oil:Cruise ship | oi:Boat",
+  "control_query": "ship | oi:Boat",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 25
+ },
+ "fit": {
+  "form": "cruiseship",
+  "item_type": "ship_cruise",
+  "bbox_m": [
+   89.5,
+   15.55,
+   26.76
+  ],
+  "hull_m": [
+   88.0,
+   14.4,
+   7.6
+  ],
+  "paint": [
+   0.012,
+   0.022,
+   0.06
+  ],
+  "paint_low": [
+   0.2,
+   0.035,
+   0.025
+  ],
+  "boot_z": 3.4,
+  "crane_paint": [
+   0.5,
+   0.38,
+   0.12
+  ],
+  "wood": "oak",
+  "density": 175,
+  "mass_kg": 2000000.0,
+  "payload_kg": 600000.0,
+  "freeboard_m": 1.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: hull, house decks and funnel are closed solids in the voxel count, so density is lightship mass over that envelope",
+  "features_required": [
+   "masthead_light_fore",
+   "masthead_light_aft",
+   "port_light",
+   "starboard_light",
+   "stern_light",
+   "ship_whistle",
+   "ship_bell",
+   "radio",
+   "intercom",
+   "ships_wheel",
+   "engine_telegraph",
+   "radar_display",
+   "anchor_port",
+   "anchor_starboard",
+   "windlass",
+   "mooring_winch",
+   "gangway",
+   "pool",
+   "lifeboat_port_aft",
+   "lifeboat_port_fwd",
+   "lifeboat_starboard_aft",
+   "lifeboat_starboard_fwd"
+  ],
+  "contents": [
+   {
+    "id": "steel_coils",
+    "kind": "tool",
+    "name": "steel coils",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   },
+   {
+    "id": "timber_bundles",
+    "kind": "tool",
+    "name": "sawn timber bundles",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   },
+   {
+    "id": "project_crate",
+    "kind": "tool",
+    "name": "machinery crate",
+    "uses": [
+     "hold",
+     "carry",
+     "open"
+    ]
+   },
+   {
+    "id": "lifejackets",
+    "kind": "tool",
+    "name": "lifejackets",
+    "uses": [
+     "hold",
+     "wear"
+    ]
+   }
+  ],
+  "free_swing": [
+   "accommodation_ladder",
+   "lifeboat_port_aft",
+   "lifeboat_port_fwd",
+   "lifeboat_starboard_aft",
+   "lifeboat_starboard_fwd"
+  ],
+  "stability": {
+   "range_deg": 50,
+   "payload_at": [
+    0.5,
+    0.5,
+    0.25
+   ],
+   "note": "upright stability: GZ > 0 to 50 deg heel, light and loaded"
+  },
+  "extra_kg": [
+   {
+    "name": "machinery_and_ballast",
+    "what": "diesel-electric engines, generators, tanks and fixed ballast low in the hull (not modelled)",
+    "kg": 300000,
+    "at": [
+     0.45,
+     0.5,
+     0.06
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "boat",
+  "name": "cargo ship",
+  "materials": {
+   "steel": {
+    "cells": 4,
+    "density": 7850
+   }
+  }
+ },
+ "weather": "paint grime=0.6 edge=0.4",
+ "era": "VII"
+}
