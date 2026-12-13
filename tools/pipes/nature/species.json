@@ -18,10 +18,10 @@
     "scan": "food_apple_01",
     "name": "wild apple",
     "id": "wild_apple",
-    "diam_m": 0.062,
-    "count": 110,
-    "tris": 240,
-    "kg": 0.09,
+    "diam_m": 0.035,
+    "count": 320,
+    "tris": 60,
+    "kg": 0.025,
     "uses": [
      "pick",
      "eat",
@@ -34,7 +34,8 @@
     "ripe_days": [
      200,
      280
-    ]
+    ],
+    "note": "wild crab apple: 2.5-4 cm fruit, a fruiting tree carries hundreds (p58 sheet: 110 cultivated-size apples read as nearly bare next to real laden trees)"
    },
    "uses": [
     "pick",

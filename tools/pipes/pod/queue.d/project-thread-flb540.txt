@@ -25,3 +25,4 @@ nature6d2: STATIC_FROM=/workspace/out/pipes/p51/results/nature6d NOGEN=1 bash $S
 nature6e2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e2 silver_birch pedunculate_oak
 nature17: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature17 empodium othonna dead_stump
 nature1ox: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1ox aurochs_ox
+nature2e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2e wild_apple_tree
