@@ -22,9 +22,8 @@ fx33: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx33 rain_heavy
 fx34: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx34 snow_fall
 # 13 Dec 02:40: no footage (Commons 429) -> judge falls back to Open Images photos (judge.photo_query)
 fx35: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx35 dust_puff flint_sparks campfire_embers lightning_strike
-# 13 Dec 02:20: Wikimedia contact (owner OK): footage for the no-clip effects, and the decal photo bar with Commons photos
+# 13 Dec 02:20: Wikimedia contact (owner OK): fx35 now also gets footage; the decal photo bar with Commons photos
 fx36: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx36
-fx37: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx37 dust_puff flint_sparks campfire_embers lightning_strike
 fx26: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx26 campfire_smoke dust_puff steam_vent rain_heavy explosion_small
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
