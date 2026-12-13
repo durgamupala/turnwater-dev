@@ -97,12 +97,17 @@ if os.environ.get('OUTFIT_IDLE'):
     for U in ups:
       uv = [U.matrix_world @ v.co for v in U.data.vertices]; uz = min(v.z for v in uv)
       bu = BVHTree.FromPolygons(uv, [tuple(f.vertices) for f in U.data.polygons])
-      for L in los:
+      AX = [L.matrix_world @ v.co for L in los for v in list(L.data.vertices)[::3]]   # body axis from ALL lower garments: a sewn
+      CB = {}
+      for q in AX: CB.setdefault(int(q.z // 0.012), []).append((q.x, q.y))
+      CB = {kz: (sum(a for a, b in v) / len(v), sum(b for a, b in v) / len(v)) for kz, v in CB.items()}
+      for L in los:                                                              # pocket strip alone has its centroid in front
         Wl = L.matrix_world; Wi = Wl.inverted(); P_ = [Wl @ v.co for v in L.data.vertices]; moved = 0
         for k, p in enumerate(P_):
           if p.z < uz + 0.005: continue
-          band = [q for q in P_[::7] if abs(q.z - p.z) < 0.012] or [p]
-          c = Vector((sum(q.x for q in band) / len(band), sum(q.y for q in band) / len(band), p.z)); r = p - c
+          cb = CB.get(int(p.z // 0.012))
+          if cb is None: continue
+          c = Vector((cb[0], cb[1], p.z)); r = p - c
           if r.length < 1e-4: continue
           r.normalize(); h = bu.ray_cast(p, -r, 0.04)
           if h[0] is not None: L.data.vertices[k].co = Wi @ (h[0] - r * 0.006); moved += 1

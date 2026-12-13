@@ -937,6 +937,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - invent/run.sh BLK_GLB=clay|tex: the image-to-3D concept is painted over a render of our own crafted model (invent/blk_glb.py) instead of the cylinder blockout (vehicles have no diameter_m, so blockout.py never worked for them). tex + DENOISE~0.45 = hybrid (our design, photo surface); clay = image model invents the surface. vehicles/run.sh honours IMG=1.
 - boot.sh ONLY is fixed at pod launch; new lines for an ONLY pod must reuse a matching base name with a pod tag (vehicles67@p61).
 
+### Wearables, 13 Dec (photo bar wph2)
+- Problem: every garment photo read as a render (realness -5.9..-8.2). Cause: lone garment on a bare mannequin, and cloth with no construction (no waistband, pockets, fly, bands, ribbing). Fix: wear/photo_with.py dresses the item with its era's other clothes (framed on the item); wear/sewn.py adds sewn details as strips copied from the garment's own faces, cut exactly along a field's zero line (_iso_cut: face-selected strips had stair-step edges), lifted and solidified. Gate: photo_ref on pods.
+- Problem: details made as separate meshes stayed in rest pose in the idle shot. Cause: not bound to the armature. Fix: adopt() every new trim. Gate: compare z range of trims vs garment in *_idle_posed.glb.
+- Problem: qa/sleeve_pit.py passed with 0.0 everywhere. Cause: it took the largest non-garment mesh as the body and a sewn strip had more verts. Fix: body = largest mesh without a tw property. Gate: a known-touching tee must report touch > 0.
 ## Weathering bake on huge meshes ran past the pod's 1 h cap (13 Dec, Highward islands ~500k faces)
 - Problem: common/weathering.py texture bake (4k, AO+bevel nodes) on the islands never finished inside JOB_TIMEOUT, even at samples=4; a capped 2k bake took >10 min on CPU for just part of it.
 - Fix: weathering.py CLI key `vc=1` runs apply_vc (wear multiplier baked to vertex colour COLOR_0, exported with export_vertex_color='ACTIVE'): 14 s on CPU for the island. `size_max=N` caps texture bakes for other big items.
