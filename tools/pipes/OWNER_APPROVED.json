@@ -282,6 +282,14 @@
    "review_image": "/mnt/project-files/turnwater/review/log_stool.jpg",
    "decided": "2026-12-13T02:50Z",
    "note": "owner: rethink fully; rebuild against real log stools (seat-height round sections with flat sawn top, bark or debarked, often carved seat/handhold), not tree stumps"
+  },
+  "water_skin": {
+   "status": "final",
+   "pipeline": "props",
+   "job": "pot2",
+   "sheet": "p39/results/pot2/final/photo/OWNER_water_skin_water_skin_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/water_skin.jpg",
+   "decided": "2026-12-13T02:50Z"
   }
  }
 }
