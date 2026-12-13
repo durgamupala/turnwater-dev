@@ -865,3 +865,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
 - Fix: relay gets its launch adapter ring (real flight hardware round the bell); ship gets ground=True handling stands. craft_gates now applies 'upright' (rest_turn_deg <= 5) to every craft. Also: finish_specs no longer overwrites the relay's own colour query (gold foil judged against white painted steel), and a big panel's default bevel (0.15 x min size) made a 1.8 m box a soap bar: set bevel per part.
 - Gate: craft_gates 'upright' on all crafts.
+
+## A "pass" against the wrong subject (space, 13 Dec)
+- Problem: the Milky Way core passed the photo bar (p42), but the owner sheet showed its REAL refs were Andromeda/nebula photos, and ours read as smoke beside real core photos.
+- Cause: Commons 'Milky Way' hits include other galaxies; on_topic had no negative captions for them. Our glow was smooth fbm: real wide-field photos resolve most of the glow into faint stars (grainy clouds), with strong dust complexes and a flattened bulge.
+- Fix: run_stars.sh 'not' captions (the Andromeda galaxy, spiral galaxy seen from outside, nebula close-up). stars.py: STAR_GRAIN 0.45 of the glow as Poisson-counted faint stars per pixel (flux kept), stronger off-lane dust, boxy bulge 12 x 6.5 deg.
+- Gate: always LOOK at the OWNER sheet's REAL panels before reporting a pass; a ref set of the wrong subject makes any verdict meaningless.
