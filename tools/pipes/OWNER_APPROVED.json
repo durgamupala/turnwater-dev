@@ -350,6 +350,15 @@
    "review_image": "/mnt/project-files/turnwater/review/sink_unit.jpg",
    "decided": "2026-12-13T02:52Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): ok"
+  },
+  "bed_double": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "job": "hh9b",
+   "sheet": "p46/results/hh9b/final/photo/OWNER_bed_double_bed_double_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/bed_double.jpg",
+   "decided": "2026-12-13T02:52Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): flat, plain bedding"
   }
  }
 }
