@@ -291,6 +291,14 @@
    "review_image": "/mnt/project-files/turnwater/review/water_skin.jpg",
    "decided": "2026-12-13T02:50Z",
    "note": "owner: keep working. Ours reads as a smooth bloated blob; real skins show stitched seams, folds/wrinkles, worn darker leather, a cord/strap and a tied or stoppered neck"
+  },
+  "table_lamp": {
+   "status": "final",
+   "pipeline": "household",
+   "job": "hh8b",
+   "sheet": "p41/results/hh8b/final/photo/OWNER_table_lamp_table_lamp_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/table_lamp.jpg",
+   "decided": "2026-12-13T02:50Z"
   }
  }
 }
