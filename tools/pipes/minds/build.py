@@ -32,7 +32,9 @@ def scan_path(scan, suffix):
 def graded(scan, target, contrast, tag):
   """The scan made grey, its detail scaled by contrast around its mean, then scaled to the target mean linear albedo."""
   from PIL import Image
-  out = os.path.join(TEXDIR, '%s_%s_d.png' % (tag, scan))
+  import hashlib   # the grade is in the name: a looks.json change must not reuse an old grade (13 Dec: it silently did)
+  h = hashlib.sha1(json.dumps([scan, [round(float(c), 4) for c in target], round(float(contrast), 3)]).encode()).hexdigest()[:8]
+  out = os.path.join(TEXDIR, '%s_%s_%s_d.png' % (tag, scan, h))
   if os.path.exists(out): return out
   im = np.asarray(Image.open(scan_path(scan, '_d.webp')).convert('RGB'), np.float32) / 255
   lin = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4)
