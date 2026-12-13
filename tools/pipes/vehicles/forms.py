@@ -712,6 +712,21 @@ def panel(c, size, mat, yaw=0.0, pitch=0.0, bevel=0.25):
   log_uv(o); return finish(o, mat)
 
 
+def wire_wheel(c, R, mat_rim, mat_tyre, mat_hub, mat_spoke, n=32, tyre_r=0.045):
+  """veteran-car wire wheel in the x-z plane, axis along y (13 Dec, asset-thread split: chunky artillery spokes read as a
+  toy; real veteran cars have thin tangent-laced steel spokes): beaded pneumatic tyre, a thin steel rim, n spokes laced
+  tangentially from two hub flanges to the rim, alternating sides, a domed brass hub cap"""
+  ring(c, R - tyre_r, tyre_r, mat_tyre, seg=72, rseg=12)
+  rr = R - 2 * tyre_r - 0.006; ring(c, rr, 0.012, mat_rim, seg=72, rseg=6)
+  for sg in (-1, 1): sbar(c + V3((0, sg * 0.047, 0)), c + V3((0, sg * 0.024, 0)), 0.055, mat_hub, sides=16)   # hub flanges (ends staggered: no coplanar faces)
+  sbar(c + V3((0, -0.03, 0)), c + V3((0, 0.03, 0)), 0.035, mat_hub, sides=16)
+  for sg in (-1, 1): sbar(c + V3((0, sg * 0.041, 0)), c + V3((0, sg * 0.085, 0)), 0.03, mat_hub, sides=16)  # hub caps
+  for k in range(n):
+    a = 2 * math.pi * k / n; sd = 1 if k % 2 else -1; tw = sd * 0.35   # tangent lacing: the hub end leads or trails
+    h_ = c + V3((math.cos(a + tw) * 0.05, sd * 0.04, math.sin(a + tw) * 0.05)); r_ = c + V3((math.cos(a) * (rr - 0.006), sd * 0.008, math.sin(a) * (rr - 0.006)))
+    sbar(h_, r_, 0.0035, mat_spoke, sides=5)
+
+
 def wood_wheel(c, R, mat_wood, mat_tyre, mat_hub, n=12, tyre_r=0.045):
   """artillery wheel in the x-z plane, axis along y: turned wooden spokes into a felloe, solid rubber tyre, steel hub"""
   ring(c, R - tyre_r, tyre_r, mat_tyre, seg=72, rseg=12)
@@ -734,9 +749,11 @@ def motorcar():
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.15, 0.035, 0.028), contrast=0.5, rough=0.45)   # oxblood buttoned leather (real veteran cars, photo repaint)
   wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=tuple(F.get('varnish', (0.1, 0.055, 0.028))), contrast=0.6, rough=0.4)   # dark varnished ash/mahogany, not raw pale oak (v32 dash read as a crate)
+  lens_ = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.48), contrast=0.05, rough=0.06, smooth=True)   # bevelled clear lens over a silvered reflector
+  wheelp = _mat('wheel_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('wheel_paint', (0.03, 0.03, 0.03))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
-    for sgn in (-1, 1): n0_ = len(parts); wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
+    for sgn in (-1, 1): n0_ = len(parts); (wire_wheel(V3((xa, sgn * tr / 2, R)), R, wheelp, rubber, brass, steel) if F.get('wire_wheels') else wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
     bar(V3((xa, -tr / 2, R)), V3((xa, tr / 2, R)), 0.03, black, sides=10)                       # axle beam
   zc = R + 0.16; cw = F.get('chassis_w', 0.8)
   for sgn in (-1, 1):
@@ -803,11 +820,11 @@ def motorcar():
     bar(hl + V3((-0.12, 0, 0)), hl + V3((0.06, 0, 0)), 0.08, brass, sides=18); bar(hl + V3((-0.05, 0, -0.08)), V3((xrad - 0.03, sgn * 0.3, zc + 0.3)), 0.012, black, sides=6)
   # working features (owner 11 Dec: every thing comes with what belongs to it, each used its own way)
   hp = V3((xs + 0.05, -(bw / 2 + 0.07), zf + 0.5))                                                   # bulb horn on the body side by the driver's hand
-  tube([hp, hp + V3((0.25, 0, 0.02)), hp + V3((0.45, -0.03, 0.1)), hp + V3((0.55, -0.05, 0.18))], 0.03, brass, taper=-1.6, seg=12, wide=1.0, tall=1.0)
+  tube([hp, hp + V3((0.2, 0, 0.02)), hp + V3((0.34, -0.03, 0.08)), hp + V3((0.4, -0.05, 0.13))], 0.012 if F.get('wire_wheels') else 0.03, brass, taper=-1.6, seg=12, wide=1.0, tall=1.0)
   tube([hp + V3((-0.05, 0, 0)), hp + V3((-0.12, 0, 0)), hp + V3((-0.17, 0, 0.0))], 0.045, rubber, taper=-0.3, seg=12, wide=1.0, tall=1.0)
   feat('horn', 'sound', hp + V3((-0.12, 0, 0)), cue='bulb_horn', reach_from='drive')
   for sgn in (-1, 1):
-    hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5)); panel(hl + V3((0.062, 0, 0)), (0.012, 0.13, 0.13), steel, bevel=0.45)   # lens
+    hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5)); (disc(hl + V3((0.062, 0, 0)), 0.068, 0.012, lens_, sides=32, axis='x') if F.get('wire_wheels') else panel(hl + V3((0.062, 0, 0)), (0.012, 0.13, 0.13), steel, bevel=0.45))   # lens
     feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hl + V3((0.07, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.86, 0.62], lumens=500, source='acetylene')
     feat('side_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', V3((xd + 0.065, sgn * (bw / 2 + 0.08), zf + 0.5)), dir=V3((1, 0, 0)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil')
   feat('starting_crank', 'control', V3((xrad + 0.16, 0, zc - 0.08)), does='turns the engine over to start it')
@@ -816,7 +833,7 @@ def motorcar():
     a_ = V3((xs + xo, -(bw / 2 + 0.06), zf + 0.02)); b_ = a_ + V3((0.08, 0, 0.62)); bar(a_, b_, 0.016, black, sides=8); bar(b_, b_ + V3((0, 0, 0.06)), 0.024, wood, sides=10)
     feat(nm_, 'control', b_ + V3((0, 0, 0.04)), reach_from='drive', does=ds, tags=['brake'] if 'brake' in nm_ else [])
   xm_ = (xr + xf) / 2; zrb = zc - 0.08 + 0.013
-  bt = V3((xm_ + 0.15, tr / 2 + 0.02, zrb + 0.3)); open_vessel(bt, (0.22, 0.15, 0.3), wood, wall=0.012)     # luggage basket on the running board
+  bt = V3((xm_ + 0.15, tr / 2 + 0.02, zrb + 0.297)); open_vessel(bt, (0.22, 0.15, 0.3), wood, wall=0.012)     # luggage basket on the running board
   feat('luggage_basket', 'holder', bt, r=0.14, depth=0.28, does='carries bags, a hamper, tools')
   cp = V3((xs - 0.12, bw / 2 - 0.08, zf + 0.5)); open_vessel(cp, (0.045, 0.045, 0.12), brass, wall=0.004, round_=True)   # cup / flask holder inside the body side by the passenger
   feat('cup_holder', 'holder', cp, r=0.04, depth=0.11, reach_from='sit', does='holds a flask or cup')

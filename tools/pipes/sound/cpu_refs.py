@@ -14,6 +14,9 @@ feats, meta, miss = {}, {'cues': {}}, []
 KEEP, CAND = int(os.environ.get('KEEP', 12)), int(os.environ.get('CAND', 120))
 for c in cues:
   src = ref_cache.find(c, os.path.join(base, 'refs'), KEEP, CAND)
+  if not src and os.environ.get('STALE_OK') == '1':  # cue edited since its refs were fetched: reuse them, dropping titles the new filter refuses
+    src = ref_cache.find(c, os.path.join(base, 'refs'), KEEP, CAND, stale=True)
+    if src: c = dict(c, ref_drop=c.get('ref_drop', []) + c.get('not_title', [])); print(c['id'], 'stale refs (cue edited since): pre-check only')
   if not src: miss.append(c['id']); continue
   st, nb = ref_cache.restore(src, os.path.join(base, 'refs'), SHIP, c)
   st, gone = ref_cache.curate(st, c, SHIP)

@@ -105,7 +105,13 @@
   ],
   "steer_deg": 28,
   "steer_note": "period lock ~28 deg: the front wheels clear the chassis rails and springs (60 fps motion check)",
-  "weighted_normals": true
+  "weighted_normals": true,
+  "wire_wheels": true,
+  "wheel_paint": [
+   0.03,
+   0.03,
+   0.03
+  ]
  },
  "engine": {
   "need": "vehicle",

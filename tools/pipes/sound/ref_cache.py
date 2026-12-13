@@ -42,13 +42,13 @@ def curate(st, cue, SHIP=None):
         except OSError: pass
   return st, gone
 
-def find(cue, OUT, KEEP, CAND):
-  want = stamp(cue, KEEP, CAND); best = None
+def find(cue, OUT, KEEP, CAND, stale=False):
+  want = stamp(cue, KEEP, CAND); best = None  # stale=True (CPU pre-check only): any saved copy for this cue id
   G = lambda *a: glob.glob(os.path.join(PUSHED, 'pipes', '*', 'results', 'sound', *a, cue['id'], 'done.json'))
   for f in [os.path.join(OUT, cue['id'], 'done.json')] + sorted(G('refs') + G('refs', 'refs')):  # the pod job writes $R/refs/refs/<cue>
     try: st = json.load(open(f))
     except Exception: continue
-    if st.get('stamp') != want: continue
+    if st.get('stamp') != want and not stale: continue
     d = os.path.dirname(f); nb = len(glob.glob(os.path.join(d, 'build', '*.ogg')))
     if nb < len(st['meta'].get('build', [])): continue  # build material not all pushed yet
     if best is None or nb > best[1]: best = (d, nb)
