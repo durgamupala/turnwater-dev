@@ -925,4 +925,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: station solar wings had no 'solar_cells' material (fell back to a default); found while adding hull detail.
 - Cause: a dict entry written after a trailing '#' comment on the same line (same class as the 12 Dec stars bug).
 - Fix: one material per line. Station also gains blanket seam straps, wing hinge battens and radiator coolant tubes (p48: plain white tubes, detail z -2.3).
-- Gate: a spec test that every part material is in the spec's materials or assembly MATS would catch it (todo).
+- Gate: space tests SpecMaterials (every part/fastener material defined in the spec or assembly MATS).
