@@ -208,12 +208,13 @@
    "note": "owner: OK now, redo pre-launch"
   },
   "era6_biplane": {
-   "status": "final",
+   "status": "prelaunch",
    "pipeline": "vehicles",
    "job": "vehicles53",
    "sheet": "p54/results/vehicles53/photo/OWNER_era6_biplane_field.jpg",
    "review_image": "/mnt/project-files/turnwater/review/era6_biplane.jpg",
-   "decided": "2026-12-13T02:47Z"
+   "decided": "2026-12-13T02:47Z",
+   "note": "owner: OK now, redo later (pre-launch)"
   }
  }
 }
