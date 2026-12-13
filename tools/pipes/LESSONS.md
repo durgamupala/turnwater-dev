@@ -572,3 +572,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: explosion_small PASSED (realness z -1.3) with a fireball ~15 px across in a 640 px field and near-invisible smoke: CLIP judged the real photo plate.
 - Fix: backplate.visible_share = card pixels with coverage/glow > 0.15, scaled by the card's size in the view, averaged over frames (cast light on the plate does not count); judge.py fails under judge.visible_min (default 2%). Explosion re-sized (fuel 75, src_r 0.8, domain 7 m tall): 5.4% on CPU.
 - Gate: any judge that composites over a real plate must check the subject is actually visible (photo_ref pipelines too).
+
+## No reference footage must not mean no bar (effects, 13 Dec)
+- Problem: Commons 429s on the pods left flint_sparks, campfire_embers, lightning_strike and dust_puff with 0 clips: every run ended "bar not trustworthy", for days.
+- Fix: judge.py photo-bar fallback when < 3 clips and judge.photo_query is set: Open Images human-labelled photos (photo_ref 'oil:Sparkler', 'oil:Lightning', 'oil:Dust'...), CLIP typicality rank + realness z on the context stills; motion stats reported unjudged and the verdict says bar = photos.
+- Gate: tests stub photo_ref (FX_PHOTO_REF_DIR) and check near passes / far fails.

@@ -143,7 +143,8 @@
       "log_thick": 2.2
      },
      "bed_png": "beds/campfire.png"
-    }
+    },
+    "photo_query": "oil:Campfire | oil:Bonfire"
    },
    "atlas": {
     "fill_min": 0.08
@@ -291,7 +292,8 @@
       "stake_top_z": 0.08
      },
      "bed_png": "beds/hand_torch.png"
-    }
+    },
+    "photo_query": "oil:Torch | oil:Flame"
    },
    "atlas": {
     "fill_min": 0.08
@@ -397,7 +399,8 @@
      "bottom": 0.8,
      "ev": -2,
      "cast_light": 1.0
-    }
+    },
+    "photo_query": "oil:Sparkler"
    }
   },
   {
@@ -506,7 +509,8 @@
      "bottom": 0.9,
      "ev": -3,
      "cast_light": 1.0
-    }
+    },
+    "photo_query": "oil:Campfire | oil:Bonfire"
    }
   },
   {
@@ -566,7 +570,7 @@
     "fps": 25
    },
    "judge": {
-    "subject": "a lightning bolt striking the ground at night",
+    "subject": "a lightning bolt striking the ground in a night landscape",
     "rank_min": 0.2,
     "realz_min": -2.5,
     "context": {
@@ -576,7 +580,8 @@
      "height": 0.95,
      "bottom": 0.97,
      "ev": -2
-    }
+    },
+    "photo_query": "oil:Lightning | oil:Thunderstorm"
    }
   },
   {
@@ -691,7 +696,8 @@
      "height": 0.8,
      "bottom": 0.95,
      "albedo": 0.3
-    }
+    },
+    "photo_query": "oil:Smoke"
    }
   },
   {
@@ -812,7 +818,8 @@
      "height": 0.3,
      "bottom": 0.85,
      "albedo": 0.5
-    }
+    },
+    "photo_query": "oil:Dust"
    }
   },
   {
@@ -931,7 +938,8 @@
      "bottom": 0.95,
      "albedo": 0.95,
      "light_gain": 0.45
-    }
+    },
+    "photo_query": "oil:Geyser | oil:Hot spring"
    }
   },
   {
@@ -1058,7 +1066,8 @@
        0
       ]
      ]
-    }
+    },
+    "photo_query": "oil:Rain"
    }
   },
   {
@@ -1180,7 +1189,8 @@
        0
       ]
      ]
-    }
+    },
+    "photo_query": "oil:Snow"
    }
   },
   {
@@ -1405,7 +1415,8 @@
      "height": 0.6,
      "bottom": 0.85,
      "albedo": 0.3
-    }
+    },
+    "photo_query": "oil:Explosion"
    }
   },
   {

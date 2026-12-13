@@ -667,7 +667,7 @@ def _():
   assert not G2['edge_leak']['pass'], G2['edge_leak']
 
 # ================================================================ judge.py (gate logic with fake measurements)
-def judge_case(name, n_clips=4, shift=None, gates=None, world=None, physics=None, transition=None):
+def judge_case(name, n_clips=4, shift=None, gates=None, world=None, physics=None, transition=None, judge=None):
   d = tmp(name); fd = os.path.join(d, 'fx'); rd = os.path.join(d, 'real'); os.makedirs(os.path.join(fd, 'shot')); os.makedirs(os.path.join(rd, 'tfire'))
   paths = []
   for i, a in enumerate(fire_frames(n=32, H=48, W=64)): p = os.path.join(fd, 'shot', '%04d.png' % i); save_rgb(p, a); paths.append(p)
@@ -685,7 +685,7 @@ def judge_case(name, n_clips=4, shift=None, gates=None, world=None, physics=None
       if shift and k in shift: st[k] = ours[k] + shift[k] * (1 + 0.1 * c)
     clips.append({'tag': 'c%02d' % c, 'title': 'File:Test fire %d.webm' % c, 'page': 'https://example.invalid/%d' % c, **st})
   json.dump({'id': 'tfire', 'clips': clips}, open(os.path.join(rd, 'tfire', 'footage.json'), 'w'))
-  sp = spec_file(d, [{'id': 'tfire', 'kind': 'fire', 'judge': {}}])
+  sp = spec_file(d, [{'id': 'tfire', 'kind': 'fire', 'judge': judge or {}}])
   p = run('judge.py', sp, 'tfire', fd, rd)
   V = json.load(open(os.path.join(fd, 'verdict.json'))); assert os.path.exists(os.path.join(fd, 'sheet.jpg'))
   return V, p
@@ -712,6 +712,42 @@ def _():
   V, _ = judge_case('judge_two_clips', n_clips=2)
   assert any('only 2 real clips' in i for i in V['issues']), V['issues']
   assert V['real_self_pass'] is None
+
+FAKE_PR = """
+import os, numpy as np
+from PIL import Image
+D = 16; rng = np.random.default_rng(0)
+v = np.zeros(D); v[0] = 1.0; w = np.zeros(D); w[1] = 1.0
+def _n(x): return x / np.linalg.norm(x, axis=-1, keepdims=True)
+def commons(q, n): return [('OIL fake %d' % i, 'fake://%d' % i) for i in range(12)]
+def fetch(u): return Image.new('RGB', (8, 8), (int(u.split('//')[1]) * 9, 50, 50))
+def emb(ims):
+  out = []
+  for im in ims:
+    if im.size == (8, 8): out.append(v + rng.normal(0, 0.15, D))                      # real photos: a cloud around v
+    else: out.append(v + rng.normal(0, 0.05, D) if os.environ.get('FAKE_MODE') == 'near' else w + rng.normal(0, 0.05, D))
+  return _n(np.array(out))
+def dedupe(P): return list(range(len(P)))
+def on_topic(P, q, neg=()): return list(range(len(P)))
+def temb(ts): return _n(np.array([v + 0.01 * w] + [w + 0.1 * i * v for i in range(1, len(ts))]))
+"""
+def photo_bar_case(name, mode):
+  d = tmp(name + '_pr'); open(os.path.join(d, 'photo_ref.py'), 'w').write(FAKE_PR)
+  old = {k: os.environ.get(k) for k in ('FX_PHOTO_REF_DIR', 'FAKE_MODE')}
+  os.environ['FX_PHOTO_REF_DIR'] = d; os.environ['FAKE_MODE'] = mode
+  try: return judge_case(name, n_clips=0, judge={'photo_query': 'oil:Campfire', 'subject': 'a campfire'})[0]
+  finally:
+    for k, v_ in old.items():
+      if v_ is None: os.environ.pop(k, None)
+      else: os.environ[k] = v_
+
+@case('judge photo bar: with no footage, stills that sit in the real-photo cloud pass the CLIP part; far ones fail (negative)')
+def _():
+  V = photo_bar_case('judge_photo_near', 'near')
+  assert V.get('bar', '').startswith('photos') and V['clip'].get('bar') == 'photos', V.get('clip')
+  assert not any('CLIP' in i or 'not a photo' in i or 'bar not trustworthy' in i for i in V['issues']), V['issues']
+  F = photo_bar_case('judge_photo_far', 'far')
+  txt = ' '.join(F['issues']); assert 'real photos' in txt and 'not a photo' in txt and F['verdict'] == 'FIX', F['issues']
 
 @case('judge: failed atlas gates, the ground rule and fire physics each become issues (negative)')
 def _():

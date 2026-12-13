@@ -30,15 +30,44 @@ if clip_fr is not ours_fr:
   vs = (backplate.visible_extent if sparse else backplate.visible_share)(fl_, J['context']); vmin = J.get('visible_min', 0.05 if sparse else 0.02)
   V['visible_share'] = {'value': round(vs, 4), 'min': vmin, 'measure': 'extent' if sparse else 'coverage', 'pass': vs >= vmin}
   if vs < vmin: issues.append('effect too small in its context view (%s %.1f%% of the frame, need %.0f%%): CLIP would judge the plate' % ('extent' if sparse else 'coverage', vs * 100, vmin * 100))
-if len(clips) < 3: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
+PHOTO_BAR = len(clips) < 3 and bool(J.get('photo_query'))
+if len(clips) < 3 and not PHOTO_BAR: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
 ok, st = measure.judge(ours, clips, kind); V['stats'] = st
 for k, v in st.items():
   if v.get('pass') is False: issues.append('%s %.3g outside real %.3g..%.3g' % (k, v['ours'], v['real_min'], v['real_max']))
 # bar sanity: leave-one-out over real clips
 self_ok = [measure.judge(c, [d for d in clips if d is not c], kind)[0] for c in clips] if len(clips) >= 3 else []
 V['real_self_pass'] = round(float(np.mean(self_ok)), 2) if self_ok else None
+# photo bar fallback: when footage can't be fetched (Commons rate-limits the pods; 12 Dec flint_sparks, embers,
+# lightning, dust_puff got 0 clips), judge the stills by CLIP against real PHOTOS of the phenomenon (Open Images
+# human-verified labels via qa/photo_ref.py, 'oil:Sparkler | oil:Lightning'): typicality rank + realness z, same
+# measures as the photo bar of every other pipeline. Motion stats are then reported unjudged (V['bar'] says so).
+if PHOTO_BAR:
+  V['bar'] = 'photos (no footage: motion not judged)'
+  try:
+    sys.path.insert(0, os.path.join(HERE, '..', 'qa')); sys.path.insert(0, os.environ.get('FX_PHOTO_REF_DIR', os.path.join(HERE, '..', 'qa'))); import photo_ref as PR   # tests stub it
+    subj = J.get('subject', E.get('catalog', ID)); ims = []
+    for t, u in PR.commons(J['photo_query'], int(J.get('photo_n', 30))):
+      try: ims.append(PR.fetch(u))
+      except Exception as ex_: print('PHOTO_SKIP', t[:40], str(ex_)[:60], flush=True)
+    P = PR.emb(ims) if ims else np.zeros((0, 768)); P = P[PR.dedupe(P)] if len(P) else P
+    P = P[PR.on_topic(P, subj)] if len(P) else P          # on topic by the effect's own subject words, not 'oil:...'
+    if len(P) < 8: raise RuntimeError('only %d on-topic real photos of %r' % (len(P), J['photo_query']))
+    c = P.mean(0); ref = {'P': P, 'cn': c / np.linalg.norm(c), 'loo': np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)}
+    pick = [clip_fr[int(i)] for i in np.linspace(0, len(clip_fr) - 1, 6)]
+    oe = PR.emb([Image.open(p).convert('RGB') for p in pick]); om = oe.mean(0); om /= np.linalg.norm(om)
+    sim = float(om @ ref['cn']); rank = float((ref['loo'] < sim).mean())
+    T = PR.temb(['a photograph of %s' % subj, 'a 3D render of %s' % subj, 'a CGI visual effect of %s' % subj, 'a video game effect of %s' % subj, 'a digital painting of %s' % subj])
+    rr = ref['P'] @ T[0] - (ref['P'] @ T[1:].T).mean(1); rm, rs = float(rr.mean()), float(rr.std() + 1e-4)
+    rz = (float((oe @ T[0] - (oe @ T[1:].T).mean(1)).mean()) - rm) / rs
+    V['clip'] = {'bar': 'photos', 'photos': int(len(ref['P'])), 'rank': round(rank, 2), 'sim': round(sim, 3), 'realness_z': round(rz, 2)}
+    if rank < J.get('rank_min', 0.2): issues.append('less typical than %d%% of real photos (CLIP)' % round((1 - rank) * 100))
+    if rz < J.get('realz_min', -2.5): issues.append('reads as CGI, not a photo (realness z %+.1f)' % rz)
+  except Exception as ex:
+    V['clip'] = {'note': 'photo bar failed: %s' % str(ex)[:120]}; issues.append('no real footage and no real photos: bar not trustworthy')
 # CLIP
 try:
+  if PHOTO_BAR: raise StopIteration
   if not clips: raise ImportError('no real clips fetched')
   import torch, open_clip
   dev = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -64,6 +93,7 @@ try:
   V['clip'] = {'rank': round(rank, 2), 'sim': round(sim, 3), 'real_loo_sim': [round(float(x), 3) for x in loo], 'realness_z': round(rz, 2)}
   if rank < J.get('rank_min', 0.2): issues.append('less typical than %d%% of real clips (CLIP)' % round((1 - rank) * 100))
   if rz < J.get('realz_min', -2.5): issues.append('reads as CGI, not footage (realness z %+.1f)' % rz)
+except StopIteration: pass
 except ImportError as e:
   V['clip'] = {'note': 'open_clip not installed: %s' % e}; issues.append('CLIP check not run')
 G = json.load(open(os.path.join(FD, 'atlas_gates.json'))) if os.path.exists(os.path.join(FD, 'atlas_gates.json')) else {}
