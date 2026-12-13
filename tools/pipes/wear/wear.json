@@ -1644,6 +1644,7 @@
    "era": 6,
    "slot": "feet",
    "layer": 1,
+   "edge_smooth": 0,
    "kind": "shell",
    "material": "sock_knit",
    "ease": 0.003,
@@ -2528,6 +2529,7 @@
    "bridge": 30,
    "drape": 0.35,
   "drape_low": 1.0,
+  "cuffs": [{"h": 0.06, "ease": 0.004, "bones": ["lowerarm", "hand"]}, {"h": 0.06, "ease": 0.014, "bones": ["pelvis", "thigh", "spine_01"]}],
   "smooth_out": 8,
    "convex": 0.9,
    "hem_band": {
