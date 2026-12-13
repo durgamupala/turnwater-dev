@@ -1239,6 +1239,38 @@ def districtisland():
       bm.faces.new((ro_[i][0], ro_[i][1], ro_[j][1], ro_[j][0])); bm.faces.new((ri_[j][0], ri_[j][1], ri_[i][1], ri_[i][0]))
     me = bpy.data.meshes.new('keel_roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_roof', me); bpy.context.collection.objects.link(o)
     me.uv_layers.new(); log_uv(o); finish(o, skin_mat(1, 1.0))
+    # roof garden (13 Dec, the roof read as a blank drum top): an extensive green roof, sedum/grass on a thin light
+    # substrate (green_t, weighed at roof_density saturated by physics.py: the keel is sized to carry it), a gravel
+    # maintenance ring path, shrub clumps (real scans). Nothing deep-rooted: no trees on an 8 cm roof.
+    gt_ = F.get('green_t', 0.08); zg0_ = D + 0.05
+    green = _mat('hw_green_roof', None, 'leafy_grass', 1.0, target=(0.09, 0.12, 0.045), contrast=0.9, rough=0.85)
+    (bpy.data.materials.get(green) if isinstance(green, str) else green)['tw_keep'] = 1   # kept out of the atlas bake: its name is how physics.py finds and weighs the substrate
+    gravel = _mat('hw_roof_gravel', None, 'river_small_rocks', 1.0, target=(0.22, 0.21, 0.19), contrast=0.9, rough=0.8)
+    def ring_slab(rin, rout, z0, z1, mat, name):   # rin/rout: functions of bearing
+      bm = bmesh.new(); a0, b0 = [], []
+      for i in range(NA):
+        a_ = 2 * math.pi * i / NA; c_ = V3((math.cos(a_), math.sin(a_), 0))
+        a0.append((bm.verts.new(c_ * rin(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rin(a_) + V3((0, 0, z0)))))
+        b0.append((bm.verts.new(c_ * rout(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rout(a_) + V3((0, 0, z0)))))
+      for i in range(NA):
+        j = (i + 1) % NA
+        bm.faces.new((a0[i][0], b0[i][0], b0[j][0], a0[j][0])); bm.faces.new((a0[j][1], b0[j][1], b0[i][1], a0[i][1]))
+        bm.faces.new((b0[i][0], b0[i][1], b0[j][1], b0[j][0])); bm.faces.new((a0[j][0], a0[j][1], a0[i][1], a0[i][0]))
+      me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+      me.uv_layers.new(); log_uv(o); return finish(o, mat)
+    def rpath(a_): return (R + kr(D - 0.01, a_)) / 2
+    ring_slab(lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, zg0_, zg0_ + gt_, green, 'green_roof')
+    ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
+    ring_slab(lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, zg0_, zg0_ + gt_, green, 'green_roof')
+    import random as _rnd
+    rg_ = _rnd.Random(F.get('seed', 7))
+    for k in range(F.get('roof_clumps', 16)):   # shrub clumps either side of the path
+      a_ = 2 * math.pi * (k + rg_.uniform(-0.3, 0.3)) / F.get('roof_clumps', 16); side_ = 1 if k % 2 else -1
+      rr2_ = rpath(a_) + side_ * rg_.uniform(5.0, 0.4 * (kr(D - 0.01, a_) - R) - 3.0)
+      for q_ in range(2):
+        pp_ = V3((math.cos(a_), math.sin(a_), 0)) * rr2_ + V3((rg_.uniform(-2, 2), rg_.uniform(-2, 2), zg0_ + gt_ - 0.03))
+        plant('shrub_0%d_bl.glb' % (1 + (k + q_) % 4), pp_, rg_.uniform(0.7, 1.3), yaw=rg_.uniform(0, 6.28))
+    USE.append(('walk', rpath(0.0), 0.0, zg0_ + gt_ - 0.02))
     for i in range(NA):   # parapet at the roof's edge (fascia stone), bolted to the cell frame
       a0_, a1_ = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
       p0 = V3((math.cos(a0_), math.sin(a0_), 0)) * (kr(D - 0.01, a0_) - 0.05) + V3((0, 0, D + 0.32)); p1 = V3((math.cos(a1_), math.sin(a1_), 0)) * (kr(D - 0.01, a1_) - 0.05) + V3((0, 0, D + 0.32))
