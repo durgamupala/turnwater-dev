@@ -6,7 +6,7 @@
    "recipe": "hunting_spear",
    "name": "flint-tipped hunting spear",
    "era": "I",
-   "photo_query": "flint spear head hafted | stone age spear replica | hafted flint spear point",
+   "photo_query": "flint spear head hafted | stone age spear replica | hafted flint spear point | met:spear",
    "not": [
     "a metal spear",
     "a drawing",
@@ -38,7 +38,7 @@
    "recipe": "digging_stick",
    "name": "fire-hardened digging stick",
    "era": "I",
-   "photo_query": "digging stick | wooden digging stick | sharpened wooden stick",
+   "photo_query": "digging stick | wooden digging stick | sharpened wooden stick | met:digging stick",
    "not": [
     "a garden fork",
     "a shovel"
@@ -67,7 +67,7 @@
    "recipe": "bow_drill",
    "name": "bow drill fire kit",
    "era": "I",
-   "photo_query": "bow drill fire kit | bow drill fire starting set | friction fire bow drill",
+   "photo_query": "bow drill fire kit | bow drill fire starting set | friction fire bow drill | met:bow drill",
    "not": [
     "a power drill",
     "a lighter"
@@ -97,7 +97,7 @@
    "recipe": "hide_scraper",
    "name": "hafted flint hide scraper with bone awl",
    "era": "I",
-   "photo_query": "hafted flint scraper | flint end scraper with handle | stone age hide scraper",
+   "photo_query": "hafted flint scraper | flint end scraper with handle | stone age hide scraper | met:scraper",
    "not": [
     "a paint scraper",
     "a metal knife"
@@ -188,7 +188,7 @@
    "recipe": "smith_tongs",
    "name": "smith's flat-jaw tongs",
    "era": "III",
-   "photo_query": "blacksmith tongs | forge tongs | flat jaw tongs",
+   "photo_query": "blacksmith tongs | forge tongs | flat jaw tongs | met:tongs",
    "not": [
     "kitchen tongs",
     "barbecue tongs"
@@ -247,7 +247,7 @@
    "recipe": "mantel_clock",
    "name": "wooden mantel clock",
    "era": "IV",
-   "photo_query": "mantel clock | antique mantel clock | wooden mantel clock | oi:Clock",
+   "photo_query": "mantel clock | antique mantel clock | wooden mantel clock | oi:Clock | met:mantel clock",
    "not": [
     "a wall clock",
     "a wristwatch",
@@ -277,7 +277,7 @@
    "recipe": "pinwheel_reckoner",
    "name": "pinwheel reckoner (desk calculating machine)",
    "era": "IV",
-   "photo_query": "pinwheel calculator | mechanical calculator | arithmometer | oi:Calculator",
+   "photo_query": "pinwheel calculator | mechanical calculator | arithmometer | oi:Calculator | met:calculating machine",
    "not": [
     "an electronic calculator",
     "a cash register"
@@ -308,7 +308,7 @@
    "recipe": "valve_radio",
    "name": "1940s valve table radio",
    "era": "V",
-   "photo_query": "vintage tube radio | antique wooden radio | valve radio receiver",
+   "photo_query": "vintage tube radio | antique wooden radio | valve radio receiver | met:radio",
    "not": [
     "a modern radio",
     "a walkie talkie",
@@ -445,7 +445,7 @@
    "recipe": "throwing_stick",
    "name": "hunting throwing stick",
    "era": "I",
-   "photo_query": "hunting throwing stick | rabbit stick wooden | aboriginal hunting stick non returning",
+   "photo_query": "hunting throwing stick | rabbit stick wooden | aboriginal hunting stick non returning | met:throwing stick",
    "not": [
     "a boomerang toy",
     "a drawing",
@@ -476,7 +476,7 @@
    "recipe": "stone_adze",
    "name": "knee-hafted greenstone adze with whetstone",
    "era": "I",
-   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | oi:Axe",
+   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | oi:Axe | met:adze",
    "not": [
     "a metal adze",
     "a steel axe",
@@ -508,7 +508,7 @@
    "recipe": "fish_leister",
    "name": "three-pronged fish leister",
    "era": "I",
-   "photo_query": "fish leister replica | three pronged fish spear bone | leister barbed prongs",
+   "photo_query": "fish leister replica | three pronged fish spear bone | leister barbed prongs | met:fish spear",
    "not": [
     "a metal trident",
     "a garden fork",
@@ -540,7 +540,7 @@
    "recipe": "spear_thrower",
    "name": "spear-thrower with two darts",
    "era": "I",
-   "photo_query": "atlatl replica with darts | spear thrower atlatl wooden | atlatl antler hook",
+   "photo_query": "atlatl replica with darts | spear thrower atlatl wooden | atlatl antler hook | met:spear-thrower",
    "not": [
     "a modern carbon atlatl",
     "a drawing",
@@ -571,7 +571,7 @@
    "recipe": "sewing_kit",
    "name": "sewing kit: bone needles, needle case, sinew thread on a hide wrap",
    "era": "I",
-   "photo_query": "bone needles sinew thread | bone needle case replica | prehistoric sewing kit bone needle",
+   "photo_query": "bone needles sinew thread | bone needle case replica | prehistoric sewing kit bone needle | met:bone needle",
    "not": [
     "steel needles",
     "a sewing machine",
@@ -604,7 +604,7 @@
    "recipe": "bone_flute",
    "name": "bone flute, tuned to Veyra's five-step scale",
    "era": "I",
-   "photo_query": "bone flute replica | prehistoric bone flute finger holes | bird bone flute | oi:Flute",
+   "photo_query": "bone flute replica | prehistoric bone flute finger holes | bird bone flute | oi:Flute | met:bone flute",
    "not": [
     "a metal flute",
     "a plastic recorder",
@@ -636,7 +636,7 @@
    "recipe": "frame_drum",
    "name": "rawhide frame drum with painted head and beater",
    "era": "I",
-   "photo_query": "rawhide frame drum | hand drum rawhide back lacing | frame drum painted hide | oi:Drum",
+   "photo_query": "rawhide frame drum | hand drum rawhide back lacing | frame drum painted hide | oi:Drum | met:frame drum",
    "not": [
     "a snare drum",
     "a plastic drum",
@@ -668,7 +668,7 @@
    "recipe": "rawhide_rattle",
    "name": "rawhide rattle with river pebbles",
    "era": "I",
-   "photo_query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle | oi:Maraca",
+   "photo_query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle | oi:Maraca | met:rattle",
    "not": [
     "a plastic maraca",
     "a baby rattle",
@@ -699,7 +699,7 @@
    "recipe": "hunting_bow",
    "name": "self bow with arrows",
    "era": "II",
-   "photo_query": "wooden self bow and arrows | primitive longbow with arrows | traditional wooden bow arrows | oi:Bow and arrow",
+   "photo_query": "wooden self bow and arrows | primitive longbow with arrows | traditional wooden bow arrows | oi:Bow and arrow | met:bow",
    "not": [
     "a compound bow",
     "an archer",
@@ -731,7 +731,7 @@
    "recipe": "flint_sickle",
    "name": "flint-bladed harvest sickle",
    "era": "II",
-   "photo_query": "neolithic flint sickle | flint sickle reconstruction | stone age sickle",
+   "photo_query": "neolithic flint sickle | flint sickle reconstruction | stone age sickle | met:sickle",
    "not": [
     "a metal sickle",
     "a hammer and sickle symbol"
@@ -762,7 +762,7 @@
    "recipe": "antler_hoe",
    "name": "antler hoe with ash handle",
    "era": "II",
-   "photo_query": "antler hoe | antler mattock | neolithic antler pick",
+   "photo_query": "antler hoe | antler mattock | neolithic antler pick | met:hoe",
    "not": [
     "a metal hoe",
     "a garden hoe"
@@ -791,7 +791,7 @@
    "recipe": "ard_plough",
    "name": "oak crook ard (scratch plough)",
    "era": "II",
-   "photo_query": "ard plough | scratch plough wooden | ancient wooden plough",
+   "photo_query": "ard plough | scratch plough wooden | ancient wooden plough | met:plow",
    "not": [
     "a steel plough",
     "a tractor plough"
@@ -821,7 +821,7 @@
    "recipe": "desk_telephone",
    "name": "rotary desk telephone",
    "era": "V",
-   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone | oi:Corded phone | oi:Telephone",
+   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone | oi:Corded phone | oi:Telephone | met:telephone",
    "not": [
     "a mobile phone",
     "a payphone",
@@ -918,7 +918,7 @@
    "recipe": "bronze_knife",
    "name": "bronze knife",
    "era": "III",
-   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger | oi:Knife",
+   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger | oi:Knife | met:bronze knife",
    "not_title": [
     "logo",
     "icon",
@@ -948,7 +948,7 @@
    "recipe": "bronze_hammer",
    "name": "cast bronze smith hammer with sheet blank and rivets",
    "era": "III",
-   "photo_query": "bronze age hammer | bronze hammer head socketed | ancient bronze hammer | oi:Hammer",
+   "photo_query": "bronze age hammer | bronze hammer head socketed | ancient bronze hammer | oi:Hammer | met:bronze hammer",
    "not": [
     "a modern hammer",
     "a toy hammer"
@@ -1134,7 +1134,7 @@
    "recipe": "hand_plane",
    "name": "wooden hand plane",
    "era": "IV",
-   "photo_query": "wooden hand plane | wooden smoothing plane | antique wood plane",
+   "photo_query": "wooden hand plane | wooden smoothing plane | antique wood plane | met:plane woodworking",
    "not": [
     "an aircraft",
     "a metal bench plane drawing"
@@ -1227,7 +1227,7 @@
    "recipe": "pocket_watch",
    "name": "pocket watch",
    "era": "IV",
-   "photo_query": "antique pocket watch | open face pocket watch | pocket watch with chain | oi:Watch",
+   "photo_query": "antique pocket watch | open face pocket watch | pocket watch with chain | oi:Watch | met:pocket watch",
    "not": [
     "a wrist watch",
     "a wall clock",
@@ -1259,7 +1259,7 @@
    "recipe": "pocket_compass",
    "name": "brass pocket compass",
    "era": "IV",
-   "photo_query": "brass pocket compass | antique compass | hinged lid compass",
+   "photo_query": "brass pocket compass | antique compass | hinged lid compass | met:compass",
    "not": [
     "a drawing compass",
     "a compass rose map",

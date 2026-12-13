@@ -15,3 +15,4 @@ dev3j: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3j light_switc
 dev3a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a2 hunting_spear,digging_stick,bow_drill,hide_scraper,throwing_stick,stone_adze,fish_leister,spear_throwerdev3b2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b2 frame_drum,bone_flute,hunting_bow
 dev3c2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c2 claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
 dev3d2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d2 iron_hatchet,wood_chisel
+dev3b3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b3 sewing_kit,rawhide_rattle,flint_sickle,antler_hoe,ard_plough
