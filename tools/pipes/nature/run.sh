@@ -54,7 +54,7 @@ while read cls id scan; do
       [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
       $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base.glb > $d/base.log 2>&1 || echo "CROP FAIL $id"; grep -h "^CROP" $d/base.log | cut -c1-300 || true
       # the photo is of a field, not of one tile: a 7 m patch with a thinned margin, built the same way, for shots only
-      PATCH=7 FEATHER=1.5 $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base_shot.glb > $d/base_shot.log 2>&1 \
+      PATCH=10 FEATHER=1.5 $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base_shot.glb > $d/base_shot.log 2>&1 \
         && $BL -b -P $P/plant.py -- $P/species.json $id $d/base_shot.glb $PH $d/shotfit > $d/shotfit.log 2>&1 || echo "CROP SHOT FAIL $id"
     elif [ "$(J $id "['src']['path']")" = cards ]; then env $(J $id ".get('src',{}).get('env',{})" | python3 -c "import sys,ast; d=ast.literal_eval(sys.stdin.read().strip() or '{}'); print(' '.join('%s=%s' % kv for kv in d.items()))") $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
     else $BL -b -P $(dirname $P)/scatter/prep.py -- $src $d/base.glb $tris $id $split > $d/base.log 2>&1 || echo "PREP FAIL $id"; fi
@@ -92,7 +92,8 @@ while read cls id scan; do
     [ -n "$fc_" ] && export FIELD_CONTACT=$fc_   # birds: 0 (13 Dec p63: contact grass clumps hid the rooster's and mallard's feet like a staged tuft)
     [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_; [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_   # animals: 0 (the patch edge read as a dark ring round the deer, owner gap sheet 12 Dec)
     $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
-    UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+    fi_=$(J $id "['photo'].get('field_inside', 0)")   # crops: camera stands inside the field (13 Dec p62: a field patch shot from outside read as a carpet tile, -10)
+    FIELD_INSIDE=$fi_ UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     $BL -b -P $Q/blotch_audit.py -- $d/audit.json $g > $d/audit.log 2>&1 || echo "AUDIT FAIL $id"
     echo "OK $id $(basename $d) $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | head -1)"
   done

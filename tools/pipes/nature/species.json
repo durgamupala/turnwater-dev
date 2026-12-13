@@ -301,7 +301,7 @@
    "src": {
     "path": "crop",
     "tris": 40000,
-    "leaf_prompt": "one whole ripe emmer wheat stalk with its bearded golden ear, long awns and two dry leaves, from the cut base to the tip of the awns, laid flat on a pure white background, seen from directly above, botanical specimen photograph, soft even light, sharp focus, true colours"
+    "leaf_prompt": "one whole ripe emmer wheat stalk with its bearded golden ear, long awns and two dry leaves, from the cut base to the tip of the awns, laid flat on a pure white background, seen from directly above, botanical specimen photograph, flat even light with no cast shadow, sharp focus, true colours"
    },
    "height_m": 1.1,
    "crop": {
@@ -416,7 +416,9 @@
     "control_scan": "grass_medium_01",
     "control_query": "tall grass meadow close up | oi:Plant",
     "backplate": "dry_hay_field",
-    "cam_elev": 22
+    "cam_elev": 20,
+    "field_inside": 1.0,
+    "ground_patch": 0
    }
   },
   {
@@ -427,7 +429,7 @@
    "src": {
     "path": "crop",
     "tris": 40000,
-    "leaf_prompt": "one whole flax plant stem with narrow leaves, a few small sky-blue five-petal flowers and green seed bolls at the top, from the root end to the tip, laid flat on a pure white background, seen from directly above, botanical specimen photograph, soft even light, sharp focus, true colours"
+    "leaf_prompt": "one whole cultivated flax plant (Linum usitatissimum), a single slender unbranched green stem densely covered from bottom to top with many small narrow pointed grey-green leaves, branching only at the very top into a few thin stalks carrying one or two small pale sky-blue five-petal flowers and several round green seed bolls, from the root end to the tip, laid flat on a pure white background, seen from directly above, botanical specimen photograph, flat even light with no cast shadow, sharp focus, true colours"
    },
    "height_m": 0.8,
    "crop": {
@@ -520,7 +522,13 @@
     "control_scan": "grass_medium_01",
     "control_query": "tall grass meadow close up | oi:Flower",
     "backplate": "dry_hay_field",
-    "cam_elev": 22
+    "cam_elev": 20,
+    "not": [
+     "forget-me-not flowers",
+     "a bouquet of blue flowers"
+    ],
+    "field_inside": 1.0,
+    "ground_patch": 0
    }
   },
   {
@@ -851,7 +859,7 @@
    "src": {
     "path": "crop",
     "tris": 40000,
-    "leaf_prompt": "one whole ripe barley stalk with its nodding golden ear, long awns and two dry leaves, from the cut base to the tip of the awns, laid flat on a pure white background, seen from directly above, botanical specimen photograph, soft even light, sharp focus, true colours"
+    "leaf_prompt": "one whole ripe barley stalk with its nodding golden ear, long awns and two dry leaves, from the cut base to the tip of the awns, laid flat on a pure white background, seen from directly above, botanical specimen photograph, flat even light with no cast shadow, sharp focus, true colours"
    },
    "height_m": 0.9,
    "crop": {
@@ -969,7 +977,9 @@
     "control_scan": "grass_medium_01",
     "control_query": "tall grass meadow close up | oi:Plant",
     "backplate": "dry_hay_field",
-    "cam_elev": 22
+    "cam_elev": 20,
+    "field_inside": 1.0,
+    "ground_patch": 0
    }
   },
   {

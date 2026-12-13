@@ -980,3 +980,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: (1) balance used the rig's ankle points, not the real toe contact verts; (2) the rig's COM was the solid centroid while world_rules uses the AREA centroid for open image-to-3D shells (rooster tail sheet: 7 cm apart); (3) leg length skipped the tarsus kink; (4) the stance foot swept the whole stride (feet 1/duty faster than speed_mps = skating; quad_rig had fixed this, bird_rig had not).
 - Fix: bird_rig measures the POSED stance with world_rules' own COM rule and moves the root until the COM sits over the contact verts (4 iterations); 3-bone leg length; stance sweep = duty x stride, run duty may drop to 0.3.
 - Gate: world_rules stable + bird_rig reach/stride. Lesson: a rig that balances a body must measure it the way the gate does.
+
+## Crop fields read as a carpet tile (nature, 13 Dec, p62 nature3b emmer -10.4, flax -8.7)
+- Problem: field patch photographed from outside as a block on a lawn; stand dark (luma 0.09 vs real 0.22); one ear hung upside down; flax looked like forget-me-nots.
+- Cause: (1) leafgen's white key used plain distance from paper, so grey drop shadows were cut out as plant (dark halos); (2) stem-end rule by leaf mass flips stems with long basal leaves; (3) framing: real crop photos are taken from inside/at the edge of a field; (4) flax prompt gave 6-8 flowers per stem.
+- Fix: nature/leafcut.py (shared by leafgen; CPU re-cut of old cands): key on chroma vs paper + 'darker than any shadow'; stem end = the narrower extremity. qa/prop_shot.py FIELD_INSIDE=<m>: camera inside the field at stand top + 0.45 m looking down CAM_ELEV. Crop species photo.field_inside 1.0, cam_elev 20, 10 m shot patch.
+- Gate: photo bar on the inside-field shot; read the OWNER sheet.

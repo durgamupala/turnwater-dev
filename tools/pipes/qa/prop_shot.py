@@ -376,13 +376,28 @@ for it in range(7):
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
 print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
+# FIELD_INSIDE=<m> (nature crops, 13 Dec): a crop is photographed from INSIDE its field, not as a block from outside
+# (p62 emmer/flax read as a carpet tile on a lawn: realness -10). The camera stands FIELD_INSIDE m in from the near
+# edge at eye height above the stand (FIELD_EYE m over its top, default 0.45), looking down CAM_ELEV into the field.
+FI_ = float(os.environ.get('FIELD_INSIDE', '0') or 0)
+if FI_ > 0:
+  pf_ = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 20000)]]
+  lo_ = mathutils.Vector([min(p[i] for p in pf_) for i in range(3)]); hi_ = mathutils.Vector([max(p[i] for p in pf_) for i in range(3)])
+  zt_ = sorted(p.z for p in pf_)[int(0.97 * (len(pf_) - 1))]   # stand top (97th percentile: no stray awn sets the eye)
+  cam.location = mathutils.Vector(((lo_.x + hi_.x) / 2, lo_.y + FI_, zt_ + float(os.environ.get('FIELD_EYE', '0.45'))))
+  cam.rotation_euler = (math.radians(90 - ELEV), 0, 0); cam.data.shift_x = cam.data.shift_y = 0; cam.data.lens = float(os.environ.get('FIELD_LENS', '35'))
+  sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
+  c = cam.location + mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5)))
+  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
-bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
-ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
-if inn < 0.6 or ar_ < 0.03:
-  print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
-  if os.path.exists(OUT): os.remove(OUT)
-  sys.exit(3)
+if FI_ > 0: pass
+else:
+ bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
+ ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
+ if inn < 0.6 or ar_ < 0.03:
+   print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
+   if os.path.exists(OUT): os.remove(OUT)
+   sys.exit(3)
 # near clip scales with the subject: at the default 0.1 m a 15 cm rat's camera (~0.3 m away, looking down) clipped
 # the ground under the lens, so the backplate showed as a band below a floating ground 'slab' (nature control, 11 Dec)
 cam.data.clip_start = min(0.1, 0.02 * max((c - cam.location).length, 0.05))

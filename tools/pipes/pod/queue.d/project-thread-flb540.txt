@@ -29,3 +29,4 @@ nature2e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2e wild_a
 nature2f: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2f lesser_celandine
 nature4c: STATIC_FROM=/workspace/out/pipes/p60/results/nature4b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4c brown_trout common_carp atlantic_salmon
 nature5c: STATIC_FROM=/workspace/out/pipes/p63/results/nature5b NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5c jungle_fowl greylag_goose mallard
+nature3c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3c emmer_wheat flax barley
