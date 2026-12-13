@@ -386,6 +386,15 @@
    "review_image": "/mnt/project-files/turnwater/review/era2_cart.jpg",
    "decided": "2026-12-13T02:53Z",
    "note": "coordinator under owner delegation (13 Dec 02:52): cartoon-flat wood"
+  },
+  "wild_goat": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "nature1r2b",
+   "sheet": "p49/results/nature1r2b/photo/OWNER_wild_goat_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/wild_goat.jpg",
+   "decided": "2026-12-13T02:53Z",
+   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands"
   }
  }
 }
