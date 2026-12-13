@@ -212,12 +212,23 @@ def r_throw_blanket():
   use_point('cover', (0, -0.5, 0.0), 'cover', unfolded=[1.5, 1.2]); use_point('hold', (0, -0.4, 0.0), 'hold', grip=[0, 0, 0.05])
   META.update(era='VI', type='throw_blanket', mass_kg=1.1, decor=True)
 
+def _wall_dial_img(n=512):
+  yy, xx = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / n * 2 - 1; rr = np.sqrt(xx * xx + yy * yy); a = np.arctan2(yy, xx)
+  col = np.ones((n, n, 3), np.float32) * np.array((0.84, 0.83, 0.80), np.float32)   # off-white printed dial
+  mins = (rr > 0.86) & (rr < 0.93) & (np.abs(((a / (2 * np.pi) * 60) + 0.5) % 1 - 0.5) < 0.05)
+  hours = (rr > 0.74) & (rr < 0.93) & (np.abs(((a / (2 * np.pi) * 12) + 0.5) % 1 - 0.5) < 0.022)
+  col[mins | hours] = (0.06, 0.06, 0.06)
+  col *= (1 + 0.02 * np.random.default_rng(6).normal(0, 1, (n, n)))[..., None]
+  return np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)])
+
 @room_recipe
 def r_wall_clock():
   # round wall clock 0.32 m: turned oak bezel, printed ivory dial, three hands that move, a battery movement behind.
   # Hangs like wall_picture: back = plane y=0 (the wall), the root is the hook.
   parts = []
-  oak = scan_mat('clock bezel oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.34, 0.22, 0.12))
+  # 13 Dec (buildings bld30: read as a dark porthole in the e4 kitchen): light beech bezel, plain white dial without
+  # the longcase's painted corners, and no cover glass (its reflection of the room read as a dark hole)
+  oak = scan_mat('clock bezel beech', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.50, 0.38, 0.25))
   zc = -0.03 - 0.16
   bz = bm_lathe([(0, 0), (0.16, 0), (0.162, 0.012), (0.155, 0.04), (0.14, 0.045), (0.138, 0.038), (0.0, 0.038)], 64)
   for v in bz.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y + zc))
@@ -225,12 +236,8 @@ def r_wall_clock():
   dial = bmesh.new(); ring = [dial.verts.new((0.138 * math.cos(2 * math.pi * k / 64), -0.0385, zc + 0.138 * math.sin(2 * math.pi * k / 64))) for k in range(64)]
   f = dial.faces.new(ring[::-1]); uvl = dial.loops.layers.uv.verify()
   for l in f.loops: l[uvl].uv = (0.5 + l.vert.co.x / 0.276, 0.5 + (l.vert.co.z - zc) / 0.276)
-  dm = mat_once('dial', lambda: image_mat('painted clock dial print', _dial_img(), 0.5, spec=0.4)); dm['tile'] = 0.276
+  dm = mat_once('wdial', lambda: image_mat('painted clock dial print', _wall_dial_img(), 0.55, spec=0.4)); dm['tile'] = 0.276
   parts.append(mesh_obj(ID + '_dial', dial, dm, uv=False))
-  glass = flat_mat('clock cover glass', (0.95, 0.97, 0.97), rough=0.02, transmission=1.0)
-  gb = bm_lathe([(0, 0.0), (0.139, 0.0), (0.139, 0.002), (0, 0.002)], 64)
-  for v in gb.verts: v.co = Vector((v.co.x, -0.0405 - v.co.z, v.co.y + zc))
-  parts.append(mesh_obj(ID + '_glass', gb, glass))
   finish_static(parts)
   blk = mat_once('dc_hand', lambda: flat_mat('clock hand black paint', (0.02, 0.02, 0.02), rough=0.4))
   for nm_, L_, w_, dy, ang in (('hour', 0.07, 0.007, -0.0395, 300), ('minute', 0.11, 0.005, -0.0400, 50), ('second', 0.12, 0.0015, -0.0405, 160)):

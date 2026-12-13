@@ -1214,22 +1214,36 @@ def r_pottage_pot():
   # standing in a three-legged clay pot stand over the embers' edge; inside, thick barley pottage two-thirds up with a
   # carved wooden spoon resting across the rim. Pot 0.30 m across, 0.26 m tall.
   parts = []
-  clay = cp_scan('fired clay pot', 'clay_floor_001', rough_min=0.65, sat=0.6, target=(0.42, 0.28, 0.19))
+  # 13 Dec (hh17 photo: realness -10..-12, read as an orange plastic pot on peg legs): duller reduced-fired brown-grey
+  # ware, coil ridges + hand irregularity in the wall, and the pot rests on three hearth stones instead of clay pegs
+  clay = cp_scan('fired clay pot', 'clay_floor_001', rough_min=0.7, sat=0.42, target=(0.33, 0.25, 0.18))
   soot = mat_once('pot soot', lambda: cp_scan('sooted clay pot', 'clay_floor_001', rough_min=0.75, sat=0.08, target=(0.15, 0.14, 0.13)))
   R, Hp, T, z0 = 0.15, 0.26, 0.009, 0.07   # pot radius, height, wall, stand height under the pot
   out = [(0.0, 0.0), (0.06, 0.004), (0.12, 0.04), (R, 0.11), (R * 0.93, 0.19), (R * 0.78, 0.235), (R * 0.82, Hp - 0.006), (R * 0.84, Hp)]
   out = [(out[i][0] + (out[i + 1][0] - out[i][0]) * u / 5, out[i][1] + (out[i + 1][1] - out[i][1]) * u / 5) for i in range(len(out) - 1) for u in range(5)] + [out[-1]]   # fine rows: the soot line can be ragged
   inn = [(R * 0.84 - T, Hp), (R * 0.80 - T, Hp - 0.008), (R * 0.76 - T, 0.235), (R * 0.93 - T, 0.19), (R - T, 0.11), (0.12 - T, 0.04 + T * 0.5), (0.06, 0.004 + T), (0.0, T)]
-  pb = bm_lathe(out + inn, 96, lambda t, z, r: r * (1 + 0.012 * math.sin(3 * t + 0.7) * min(1, z / 0.1)))   # hand-coiled, a little out of round
+  def _wall(t, z, r):   # hand-coiled: a little out of round, shallow coil ridges, thumb-smoothed unevenness
+    return r * (1 + 0.012 * math.sin(3 * t + 0.7) * min(1, z / 0.1) + (0.0035 * math.sin(z * 2 * math.pi / 0.012) if 0.03 < z < Hp - 0.02 else 0)
+                + 0.006 * noise.noise(Vector((math.cos(t) * 2.5, math.sin(t) * 2.5, z * 9))))
+  pb = bm_lathe(out + inn, 128, _wall)
   for f in pb.faces:   # fire-blackened below the shoulder on the outside
     c = f.calc_center_median()
     a_ = math.atan2(c.y, c.x)
     if os.environ.get('WEATHER', '1') == '0' and c.z < 0.12 + 0.045 * math.sin(3 * a_ + 1.1) + 0.03 * noise.noise(c * 14) + 0.012 * noise.noise(c * 45) and math.hypot(c.x, c.y) > R * 0.55: f.material_index = 1
   place_bm(pb, (0, 0, z0)); parts.append(mesh_multi(ID + '_pot', pb, [clay, soot]))
-  # pot stand: a ring on three stubby legs (fired clay), the pot sits in the ring
+  # three hearth stones carry the pot (their tops follow the pot's underside where it bears on them)
+  prof_ = out[:]
+  def zpot(r):
+    for (r0, z0_), (r1, z1_) in zip(prof_, prof_[1:]):
+      if r0 <= r <= r1 and r1 > r0: return z0 + z0_ + (z1_ - z0_) * (r - r0) / (r1 - r0)
+    return None
   for k in range(3):
-    a = 2 * math.pi * k / 3 + 0.3; x, y = 0.085 * math.cos(a), 0.085 * math.sin(a)
-    lg = bm_lathe([(0, 0), (0.024, 0), (0.019, z0 + 0.02), (0, z0 + 0.02)], 20); place_bm(lg, (x, y, 0)); parts.append(mesh_multi(ID + '_leg%d' % k, lg, [clay]))
+    a = 2 * math.pi * k / 3 + 0.3; x, y = 0.1 * math.cos(a), 0.1 * math.sin(a)
+    st = cp_rock(0.055, 0.045, 0.06, 7 + k * 3, lump=0.18, sub=3); place_bm(st, (x, y, 0), rz=a)
+    for v in st.verts:
+      zp = zpot(math.hypot(v.co.x, v.co.y))
+      if zp is not None and v.co.z > zp - 0.0005: v.co.z = zp - 0.0005
+    parts.append(mesh_multi(ID + '_stone%d' % k, st, [m_stone('soot' if k == 1 else 'dark')]))
   finish_static(parts)
   # pottage: fills to 2/3, surface slightly domed, follows the inner wall
   zl = Hp * 0.62; rl = (R - T) * 0.95
