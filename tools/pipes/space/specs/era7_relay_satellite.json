@@ -9,7 +9,7 @@
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "white painted steel",
+  "material_query": "gold insulation foil spacecraft close up | nasa:multi-layer insulation blanket",
   "control_query": "propane tank",
   "control_scan": "propane_tank",
   "invention": true,
@@ -47,6 +47,7 @@
      "boom_mount",
      "feed_arm",
      "feed",
+     "adapter_ring",
      "thruster",
      "thruster_plate"
     ]
@@ -176,7 +177,8 @@
       1.8,
       1.8,
       2.4
-     ]
+     ],
+     "bevel": 0.02
     },
     {
      "id": "radiator1",
@@ -429,6 +431,37 @@
       ]
      ],
      "wall": 0.005
+    },
+    {
+     "id": "adapter_ring",
+     "name": "launch adapter ring",
+     "shape": "lathe",
+     "material": "alloy",
+     "p0": [
+      0,
+      0,
+      2.6
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.6,
+       0.0
+      ],
+      [
+       0.6,
+       0.404
+      ],
+      [
+       0.6799999999999999,
+       0.404
+      ]
+     ],
+     "wall": 0.008
     },
     {
      "id": "thruster",
@@ -832,6 +865,142 @@
      ],
      "d": 0.03,
      "material": "steel"
+    },
+    {
+     "id": "ring_bolt1",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.5912829008072236,
+      0.24491739671365748,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt2",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.2449173967136575,
+      0.5912829008072236,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt3",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.24491739671365742,
+      0.5912829008072236,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt4",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.5912829008072236,
+      0.24491739671365753,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt5",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.5912829008072236,
+      -0.2449173967136574,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt6",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.2449173967136578,
+      -0.5912829008072233,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt7",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.24491739671365761,
+      -0.5912829008072235,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "ring_bolt8",
+     "a": "adapter_ring",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.5912829008072233,
+      -0.24491739671365786,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
     },
     {
      "id": "thruster_weld",

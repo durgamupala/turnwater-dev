@@ -859,3 +859,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: pack_islands scales all islands by one factor, so the longest island (a 1 km rib, a 96 m paving disc) sets the texel density. Separately, glb_audit fell back to the WHOLE image when a material's UV mask covered < 2 % of it: a weathered mover gets its own copy of the atlas, so its tiny mask was dropped and the copy's empty space was judged.
 - Fix: craft.py spec fit.uv_cell (metres) regroups faces into cell-sized islands before packing (island 0.12 -> 0.58, plaza 0.08 -> 0.55); glb_audit keeps any mask with >= 16 texels.
 - Gate: CRAFT_ATLAS_FILL LOW in craft.log means set uv_cell (or tw_texel on huge plain surfaces).
+
+## Orbital craft fell over in their photo (space, 13 Dec)
+- Problem: p56 space9 relay satellite shot lying on its side (passed every physics gate); the transfer ship also tipped 103 deg locally.
+- Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
+- Fix: relay gets its launch adapter ring (real flight hardware round the bell); ship gets ground=True handling stands. craft_gates now applies 'upright' (rest_turn_deg <= 5) to every craft. Also: finish_specs no longer overwrites the relay's own colour query (gold foil judged against white painted steel), and a big panel's default bevel (0.15 x min size) made a 1.8 m box a soap bar: set bevel per part.
+- Gate: craft_gates 'upright' on all crafts.
