@@ -168,6 +168,12 @@ def _():
   for cid in ('knap_flint', 'car_horn'):
     c, ps = made(cid, n=3); b = gates.technical(ps, c); assert not b, (cid, b)
 
+@case('gates.technical flags a variation cut far shorter than its siblings (0.25 s ship bell beside 4 s ones)')
+def _():
+  c, ps = made('ship_bell', n=3); assert not [b for b in gates.technical(ps, c) if 'cut off' in b]
+  y, _ = sf.read(ps[0]); n = int(0.25 * SR); y = y[:n] * np.hanning(2 * n)[n:]
+  b = gates.technical([write(os.path.join(tmp('cutbell'), 'ship_bell_1.wav'), y)] + ps[1:], c); assert any('cut off' in x for x in b), b
+
 @case('synth.make: wind and fridge hum loops pass every technical gate (level, peak, seam, length)')
 def _():
   for cid in ('amb_wind_meadow', 'fridge_hum'):
@@ -723,6 +729,12 @@ def _():
   bad = {c['id']: [r for r in c.get('ref', []) if r not in K] for c in cues()}; bad = {k: v for k, v in bad.items() if v}
   assert not bad, bad
   assert all(c.get('ref') or c.get('source') == 'synth_only' for c in cues()), [c['id'] for c in cues() if not c.get('ref') and c.get('source') != 'synth_only']
+
+@case('gates.click_ratio: the last inaudible corner of a fade into digital silence is not a click; a real click still is')
+def _():
+  t = np.arange(SR) / SR; y = 0.2 * np.sin(2 * np.pi * 440 * t) + 0.05 * np.sin(2 * np.pi * 1320 * t)
+  y = np.r_[synth.fade(y, 1.0, 40), np.zeros(int(0.05 * SR))]; assert gates.click_ratio(y) < 30, gates.click_ratio(y)
+  z = y.copy(); z[SR // 2] += 0.5; assert gates.click_ratio(z) > 100, gates.click_ratio(z)
 
 @case('refs_pod licence filter: only CC0 / public domain / CC-BY, never NC or Sampling+')
 def _():

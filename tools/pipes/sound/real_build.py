@@ -37,7 +37,7 @@ def steady(x):
   from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
   r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
-MINLEN = {'surface': 0.28, 'knap_flint': 0.15}
+MINLEN = {'surface': 0.28, 'knap_flint': 0.15, 'thunder': 1.5, 'door_wood': 0.5, 'pour_water': 1.2, 'splash_water': 0.4, 'ship_whistle': 0.6}  # onsets closer than this are one event (a rumble, a creak-then-shut)
 def events(x, maxlen, minlen=0.06, impact=False):
   """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
   20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
@@ -68,6 +68,9 @@ def events(x, maxlen, minlen=0.06, impact=False):
      far = np.abs(np.arange(len(db)) - p) >= int(0.2 / 0.005)
      if (db[far] > -3).any(): continue  # a second hit as loud as the first, before or after it: two steps, not one
     if len(ev) < int(minlen * SR): continue
+    if not impact and e == nxt and e < len(x):  # a bell/whistle/horn cut by the next onset while still sounding is chopped
+      tl = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)) / (np.max(np.abs(ev)) + 1e-9)  # (13 Dec sheet: ship bells of 0.25 s beside 4 s ones)
+      if 20 * np.log10(tl + 1e-9) > -26: continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
     if pk > 0.99 or snr < 18 or crest > 24: continue  # clipped, buried in the floor, or a lone click with no body
@@ -120,6 +123,9 @@ for c in cues:
     pool = []
     for i, x in clips.items():
       for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06), impact=bool(c.get('surface')) or c['id'].startswith('knap')): pool.append((score, i, ev))
+    if pool:  # an event far shorter than the cue's usual length was cut off (a bell's next strike, a horn's second toot)
+      ln = np.percentile([len(e) for _, _, e in pool], 75); ok = [p for p in pool if len(p[2]) >= 0.3 * ln]
+      if len(ok) >= c.get('n', 1): pool = ok
     pool.sort(key=lambda p: -p[0]); pick = []; per = {}
     for score, i, ev in pool:  # spread across recordings: at most ceil(n / clips) + 1 events from one clip
       if per.get(i, 0) >= max(1, c.get('n', 1) // max(1, len(clips)) + 1): continue
@@ -130,7 +136,9 @@ for c in cues:
       if not any(e is ev for _, e in pick): pick.append((i, ev)); per[i] = per.get(i, 0) + 1
     if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
     for k, (i, ev) in enumerate(pick):
-      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, max(25, min(80, len(ev) / SR * 300)))
+      # fade the EVENT, then pad: fading after the 50 ms pad (rounds up to 18) faded only the silence, so every event that
+      # ends at the next onset (thunder, splash, door, horns...) stopped dead -> a click (13 Dec CPU pre-check: 179-655x)
+      y = np.pad(fade(hp(ev, 25), 1.0, max(25, min(80, len(ev) / SR * 300))), (0, int(0.05 * SR)))
       if not np.isfinite(y).all() or np.max(np.abs(y)) < 1e-4: continue
       y = normalise(y, c['lufs']); y = fade(y - np.mean(y) * np.hanning(len(y)) / np.mean(np.hanning(len(y))), 0.5, 40)
       if not np.isfinite(y).all(): continue
