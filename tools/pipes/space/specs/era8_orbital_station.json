@@ -3710,7 +3710,8 @@
     "does": "Keeps a crew alive in orbit: air, water, food, power from the sun, and a way in for visiting craft."
    }
   },
-  "mass_craft_kg": 75000
+  "mass_craft_kg": 75000,
+  "rough_min": 0.25
  },
  "era": null,
  "weather": "paint grime=0.12 edge=0.08 var=0.08"

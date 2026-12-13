@@ -1191,7 +1191,8 @@
    }
   },
   "mass_craft_kg": 60.9,
-  "mass_ground_kg": 12493.1
+  "mass_ground_kg": 12493.1,
+  "rough_min": 0.25
  },
  "weather": "paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15"
 }
