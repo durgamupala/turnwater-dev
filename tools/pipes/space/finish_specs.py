@@ -51,8 +51,9 @@ def finish(out):
   ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; # colour gate reads this: most hulls are white (designers' own close-up queries often find no refs); the relay is
   # mostly gold foil and dark cells, so 'white painted steel' judged it darker + more saturated (p56 space9): it keeps its own
   # the transfer ship is mostly its 163 m2 of dark cell wings (p64 space14: 'darker than the real ones', luma 0.09 vs
-  # white-steel photos), so it is judged against photos of what most of it is
-  if f_.get('item_type') not in ('satellite', 'spacecraft_transfer') or not ph.get('material_query'): ph['material_query'] = 'white painted steel'
+  # white-steel photos), so it is judged against photos of what most of it is; the station likewise (CPU colour check
+  # 13 Dec: luma 0.16 vs white steel 0.24 floor; PASS against photos of stations in orbit, white modules + dark wings)
+  if f_.get('item_type') not in ('satellite', 'spacecraft_transfer', 'space_station') or not ph.get('material_query'): ph['material_query'] = 'white painted steel'
   # game era (catalog): suborbital hops in VII Signal; orbit from VII; moon landing and rovers in Open Sky (B)
   out['era'] = {'era6_suborbital_hop': 'VII', 'era7_moon_lander': 'B', 'era7_moon_rover': 'B'}.get(out['id'], out.get('era') or 'VII' if out['id'].startswith('era7') else out.get('era'))
   # shared wear layer (common/weathering.py via invent/run.sh 'weather'): launch vehicles carry exhaust soot up from the
@@ -66,6 +67,15 @@ def finish(out):
         'sounding_rocket': 'paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15',
         'dimension_door': 'paint grime=0.3 edge=0.12 var=0.12', 'crossing_car': 'paint grime=0.3 edge=0.15 var=0.1'}
   if f_.get('item_type') in WX: out['weather'] = WX[f_['item_type']]
+  # surface finish (13 Dec, by eye: every white hull read as quilted plaster, the metal_plate scan's tread relief under
+  # white paint): paint, enamel and cell cover glass are smooth dielectric coats with their own sheen; foil, bare alloy,
+  # concrete and fabric keep their scan relief
+  FIN = {'hull_white': {'smooth': True, 'rough': 0.45, 'metal': 0.0}, 'hull_paint': {'smooth': True, 'rough': 0.45, 'metal': 0.0},
+         'radiator_white': {'smooth': True, 'rough': 0.55, 'metal': 0.0}, 'rail_yellow': {'smooth': True, 'rough': 0.5, 'metal': 0.0},
+         'fender_blue': {'smooth': True, 'rough': 0.45, 'metal': 0.0}, 'solar_cells': {'smooth': True, 'rough': 0.15, 'metal': 0.0},
+         'window_glass': {'smooth': True, 'rough': 0.05, 'metal': 0.0}, 'lamp_glass': {'smooth': True, 'rough': 0.05, 'metal': 0.0}}
+  for k_, m_ in f_['assembly']['materials'].items():
+    if k_ in FIN and isinstance(m_, list): f_['assembly']['materials'][k_] = m_[:2] + [min(m_[2], 0.06)] + m_[3:5] + [FIN[k_]]   # scan albedo mottle too (contrast 0.3 still blotched the paint)
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:
     out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)

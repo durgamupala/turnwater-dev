@@ -617,6 +617,12 @@ for l in list(ob.data.uv_layers):
 # hand-made wood is smooth between facets, crisp at real edges
 try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
 except Exception: bpy.ops.object.shade_smooth()
+# boolean cuts (wheel arches, door shut lines) leave long thin triangles that the 50 deg smoothing blends into the flat
+# panel round them: dark spikes round every car's wheel arch (13 Dec, hatchback vehicles67/95). Spec fit.smooth_deg
+# re-smooths at a tighter angle (a WEIGHTED_NORMAL modifier here segfaulted craft later on: custom normals + split)
+if it.get('fit', {}).get('smooth_deg'):
+  try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(float(it['fit']['smooth_deg']))); print('CRAFT_SMOOTH_DEG', it['fit']['smooth_deg'])
+  except Exception as e_: print('CRAFT_SMOOTH_DEG failed', e_)
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
 # bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
 for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv

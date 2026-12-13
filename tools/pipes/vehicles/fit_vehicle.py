@@ -531,5 +531,15 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)
 json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
+if F.get('weighted_normals'):   # 13 Dec (asset-thread split): boolean slivers round arch/door cuts shade as smears and dents;
+  # smooth + sharp from 69 deg + face-area weighted normals here, after the build (the same modifier inside craft segfaults)
+  for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    try:
+      bpy.ops.object.shade_smooth_by_angle(angle=math.radians(69), keep_sharp_edges=True)
+      wn = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.mode = 'FACE_AREA'; wn.weight = 50; wn.keep_sharp = True
+      bpy.ops.object.modifier_apply(modifier='wn')
+    except Exception as e_: print('FIT_WN failed', o.name, e_)
+  print('FIT_WEIGHTED_NORMALS done')
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, it['id'] + '_bl.glb'), export_format='GLB', export_extras=True, export_image_format='WEBP')
 print('FIT_DONE', fitrep['verdict'])
