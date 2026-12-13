@@ -22,7 +22,7 @@ for id in $IDS; do
   $B -b -P $Q/world_rules.py -- $R/verdict/$id.world.json $R/$id.glb item > /dev/null 2>&1 || true
   $B -b -P $Q/coincident.py -- $R/$id.glb $R/verdict/$id.coincident.json > /dev/null 2>&1 || true
   python3 $Q/glb_audit.py $R/$id.glb > $R/verdict/$id.audit.txt 2>&1 || true
-  METER=${HOUSE_METER:-0.55} BACKPLATE=$bp GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $R/$id.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_field.png late_afternoon 960 > $R/shots/${id}_field.log 2>&1 || true
+  SINK=${HOUSE_SINK:-0.255} METER=${HOUSE_METER:-0.55} BACKPLATE=$bp GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $R/$id.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_field.png late_afternoon 960 > $R/shots/${id}_field.log 2>&1 || true
 done
 python3 - $R $P/ruins.json "$IDS" > $R/photo_items.json <<'PY'
 import json, sys, os
