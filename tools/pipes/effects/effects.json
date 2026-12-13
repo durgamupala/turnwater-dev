@@ -1109,7 +1109,12 @@
        0.35,
        0
       ]
-     ]
+     ],
+     "wet": {
+      "darken": 0.7,
+      "sat": 1.2,
+      "mirror": 0.08
+     }
     },
     "photo_query": "oil:Rain",
     "photo_not": [

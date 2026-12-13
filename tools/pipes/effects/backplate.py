@@ -86,6 +86,17 @@ def context_plate(S):
   P = plate(S['hdri'], S.get('yaw', 0), S.get('pitch', 0), S.get('fov', 60), S.get('W', 640), S.get('H', 640))
   if S.get('ev'):   # plates are tonemapped photos: darken in linear (night plates are long exposures, footage is not)
     P = np.clip(((P ** 2.2) * 2 ** S['ev']) ** (1 / 2.2), 0, 1)
+  if S.get('wet'):
+    # rain wets the ground: below the horizon (row from pitch and fov) wet surfaces are darker (water fills the pores,
+    # albedo drops ~30-50 %) and more saturated, with a faint mirror of the sky. A dry park under a rain sheet is what
+    # no real rain clip shows (13 Dec rain_heavy: rank 0, realness z -5.4)
+    Wd = S['wet']; Hh, Ww = P.shape[:2]; f = 0.5 * Ww / math.tan(math.radians(S.get('fov', 60)) / 2)
+    hz = int(np.clip(Hh / 2 + f * math.tan(math.radians(S.get('pitch', 0))), 0, Hh))
+    g = P[hz:]; lum = g.mean(-1, keepdims=True); g = lum + (g - lum) * Wd.get('sat', 1.2); g = g * Wd.get('darken', 0.7)
+    sky = P[max(0, 2 * hz - Hh):hz][::-1]
+    if len(sky) == len(g): g = g + Wd.get('mirror', 0.08) * sky
+    ramp = np.clip((np.arange(len(g)) / max(1, Wd.get('blend_px', 12))), 0, 1)[:, None, None]
+    P = P.copy(); P[hz:] = P[hz:] * (1 - ramp) + np.clip(g, 0, 1) * ramp
   if S.get('bed_png'):
     # the fuel under a fire (fire_bed.py: stone ring + log scans, same camera as the card), alpha-over the plate
     b = os.path.join(os.path.dirname(os.path.abspath(__file__)), S['bed_png'])
