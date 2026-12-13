@@ -298,10 +298,29 @@ def c_books(nm, parent, loc, width, rot=(0, 0, 0), lean=0.0):
   d_ = json.loads(n['tw']); d_['count'] = k; n['tw'] = json.dumps(d_); CONTENTS[-1]['count'] = k
   return n
 def c_pillow(nm, parent, loc, w=0.66, d=0.44, rot=(0, 0, 0)):
+  # 13 Dec: plump pillow (was a bevelled box that read as a slab): domed top, flattened underside that it rests on,
+  # thin seamed edge, sides drawn in where it is thickest, corners pulled out into ears, soft surface rumple
   n = content(nm, 'pillow', 'tool', ['rest', 'hold'], parent, loc, rot)
-  c = bm_box(w, d, 0.15, (0, 0, 0.075), bevel=0.06, seg=5)
-  for v in c.verts:
-    v.co.z = 0.075 + (v.co.z - 0.075) * (1 - 0.6 * (abs(v.co.x) / (w / 2)) ** 3) * (1 - 0.5 * (abs(v.co.y) / (d / 2)) ** 3); v.co.z += 0.004 * noise.noise(v.co * 20)
+  NX, NY = 28, 20; c = bmesh.new(); grids = []
+  for sgn in (1, -1):
+    g_ = []
+    for j in range(NY + 1):
+      v_ = -1 + 2 * j / NY; row = []
+      for i in range(NX + 1):
+        u_ = -1 + 2 * i / NX
+        h = 0.068 * ((1 - abs(u_) ** 2.4) * (1 - abs(v_) ** 2.4)) ** 0.5
+        h *= 1.0 if sgn > 0 else 0.32
+        h += (0.003 * noise.noise(Vector((u_ * 2.5, v_ * 2.5, 0.7 if sgn > 0 else 3.1)))) * min(1.0, h / 0.02)
+        pull = 1 - 0.07 * (1 - abs(v_) ** 2) * abs(u_) ** 3; pullv = 1 - 0.09 * (1 - abs(u_) ** 2) * abs(v_) ** 3
+        row.append(c.verts.new((u_ * w / 2 * pull, v_ * d / 2 * pullv, sgn * max(0.0, h))))
+      g_.append(row)
+    grids.append(g_)
+  for k, g_ in enumerate(grids):
+    for j in range(NY):
+      for i in range(NX):
+        q = (g_[j][i], g_[j][i + 1], g_[j + 1][i + 1], g_[j + 1][i])
+        c.faces.new(q if k == 0 else q[::-1])
+  bmesh.ops.remove_doubles(c, verts=c.verts[:], dist=1e-5); c.normal_update()
   zmin = min(v.co.z for v in c.verts)
   for v in c.verts: v.co.z -= zmin
   mesh_obj(n.name + '_pad', c, mat_once('pillowcase', lambda: scan_mat('pillowcase cotton', 'stretch_poplin', '1k', rough_min=0.75, sat=0.3, target=(0.88, 0.88, 0.86))), parent=n); return n

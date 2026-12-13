@@ -184,7 +184,7 @@ hp = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), HD + '_2k.hdr')
 if not os.path.exists(hp): get(api('files/' + HD)['hdri']['2k']['hdr']['url'], hp)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp)
 nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = float(os.environ.get('SKY_GAIN', '1.0'))
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '1.6')); sun.data.angle = math.radians(1.0)
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '1.6' if ROOM != 'hut' else '0.7')); sun.data.angle = math.radians(1.0 if ROOM != 'hut' else 4.0)   # 13 Dec owner: hut light read harsh (hard door beam across the bed): weaker, softer sun in the smoky hut
 # sun comes in through the window, falls on the floor short of the item (a patch of sun beside things, as in photos)
 win_c = Vector((left, (WX0 + WX1) / 2, (WZ0 + WZ1) / 2)); target = Vector((0.35 if ROOM != 'hut' else 0.0, -0.5, table_top))
 d = (target - win_c).normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
@@ -199,13 +199,18 @@ if ROOM != 'hut' and float(os.environ.get('FILL_LIGHT', '1')) > 0:
   fy_ = float(os.environ.get('FILL_Y', '-0.6'))   # hh4 paste gate: a fill right behind the camera flattened contact shadows under every base
   fa.location = (0.6, fy_ if fy_ > -RW + 0.6 else -RW + 0.6, H_room - 0.05); fa.rotation_euler = (0, 0, 0)
 if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the hearth), warm, weak
-  fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '25')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
+  # + daylight from the smoke hole / thatch gaps: a big soft overhead area light, so the door beam is not the only key
+  sk = bpy.data.objects.new('smokehole', bpy.data.lights.new('smokehole', 'AREA')); sc.collection.objects.link(sk); sk.data.shape = 'DISK'; sk.data.size = 1.6
+  sk.data.energy = float(os.environ.get('HUT_SKY_W', '70')); sk.data.color = (0.95, 0.97, 1.0); sk.location = (0.2, -0.6, H_room - 0.05)
+  fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '40')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 
 # ---- camera: a person standing (modern) or crouching (hut), three-quarter from the front
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '50'))
 c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
-dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
+_fill_def = '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55'
+if ROOM == 'hut' and _fill_place == 'floor' and dims.z < 0.35 * max(dims.x, dims.y) and max(dims.x, dims.y) > 1.0: _fill_def = '0.75'   # 13 Dec: long low things in a small hut (beds, hides) are photographed close; at 0.55 the bed sat 5.6 m off, lost in the room
+dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', _fill_def)))   # tall things against a wall are photographed filling the frame
 camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
 if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
 if os.environ.get('ELEV'): camh = c.z + dist * math.sin(math.radians(float(os.environ['ELEV'])))   # small flat things (tools, phones) are photographed from above (LESSONS)
@@ -214,7 +219,7 @@ cam.location = Vector((math.sin(az) * flat, -math.cos(az) * flat, camh))
 _d0 = (c - cam.location).length
 cam.location.y = max(cam.location.y, -RW + 0.3); cam.location.x = min(max(cam.location.x, left + 0.3), 2.4)
 cam.location.z = min(cam.location.z, H_room - 0.12)   # never above the ceiling (ELEV on a 3 m ard put the hut camera at 4.2 m: frame = roof, spear frame black)
-_d = (c - cam.location).length; _fill = float(os.environ.get('FILL', '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55'))
+_d = (c - cam.location).length; _fill = float(os.environ.get('FILL', _fill_def))
 _lens_fit = 36 * min(_fill, 0.7) * _d / max(size, 1e-3)   # the room walls held the camera closer than the framing wanted: widen the lens instead
 if _d < _d0 * 0.98 and _lens_fit < cam.data.lens and 'LENS' not in os.environ: cam.data.lens = max(18.0, _lens_fit); print('ROOM_SHOT lens widened to %.0f mm (camera held %.2f m from the subject by the room)' % (cam.data.lens, _d))
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
