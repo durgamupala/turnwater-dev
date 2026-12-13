@@ -2,7 +2,7 @@
 # photos, stability and contact checks see it as real ones are seen. Measured proportions in the comments.
 
 def _wood(name, asset, tint=None, sat=None, gain=1.0):
-  return scan_mat(name, asset, '2k', rough_min=0.45, tint=tint, sat=sat, gain=gain, spec=0.3)
+  return scan_mat(name, asset, '2k', rough_min=0.45, tint=tint, sat=sat, gain=gain, spec=0.18)   # dev3d: 0.3 turned handle tops grey in sun
 
 def _nail(nm, parent, loc, yaw, L=0.075, r=0.00165):
   # common wire nail: 3.3 mm shank, 7 mm flat head, diamond point; lies on its side (head keeps it slightly tilted)
@@ -23,7 +23,7 @@ def claw_hammer():
   global KIND; L = 0.33; xh = L - 0.02; zc = 0.0135
   steel = flat_mat('drop forged steel metal', (0.42, 0.42, 0.43), rough=0.32, metal=1.0)
   face_m = flat_mat('polished face steel metal', (0.62, 0.62, 0.63), rough=0.16, metal=1.0)
-  wood = _wood('hickory handle', 'ash_veneer', tint=(1.02, 0.93, 0.80), sat=1.05)
+  wood = _wood('hickory handle', 'ash_veneer', tint=(0.68, 0.53, 0.38), sat=0.9)   # oiled hickory is amber, not raw ash (dev3d: handles read white)
   X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
   # head body: rings along y; a = half size along x (eye length), b = half width (z)
   prof = [(-0.066, 0.0125, 0.0125, 2.0), (-0.064, 0.0148, 0.0148, 2.0), (-0.050, 0.0150, 0.0150, 2.0), (-0.044, 0.0128, 0.0128, 2.0),
@@ -62,7 +62,7 @@ def iron_hatchet():
   global KIND; Lh = 0.38; zc = 0.0125; hx = Lh - 0.028
   iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.22, 0.20, 0.18), spec=0.3)
   edge_m = flat_mat('ground iron edge metal', (0.47, 0.45, 0.42), rough=0.45, metal=1.0)
-  wood = _wood('ash haft', 'ash_veneer', tint=(0.92, 0.86, 0.76), sat=0.9)
+  wood = _wood('ash haft', 'ash_veneer', tint=(0.55, 0.42, 0.30), sat=0.8)   # dev3d: haft read near-white beside real hatchets (old oiled ash, hand-darkened)
   # head plate: v along -y from poll (y=+0.035) to the edge (y=-0.115 - beard bulge); u across x
   NU, NV = 14, 26
   def xr(v):   # half width along x at depth v (0 poll .. 1 edge): eye 0.034, neck 0.026, flaring bit 0.088 wide
@@ -177,7 +177,7 @@ def bronze_hammer():
   global KIND; L = 0.30; xh = L - 0.022; zc = 0.016
   bronze = _metal('cast bronze metal', (0.44, 0.30, 0.15), 0.38)
   bright = _metal('worked bronze face metal', (0.62, 0.45, 0.25), 0.22)
-  wood = _wood('ash haft', 'ash_veneer', tint=(0.98, 0.90, 0.78), sat=0.9)
+  wood = _wood('ash haft', 'ash_veneer', tint=(0.68, 0.53, 0.38), sat=0.9)
   X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
   # head: rings along y (a = half size along x, b = half size along z): broad face at -y, swell round the eye, peen at +y
   prof = [(-0.046, 0.0150, 0.0150, 2.2), (-0.0445, 0.0172, 0.0168, 2.6), (-0.040, 0.0160, 0.0155, 3.0), (-0.024, 0.0148, 0.0150, 3.2),
@@ -218,7 +218,7 @@ def wood_chisel():
   parts.append(mesh_obj(ID + '_ferrule', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0125, 0.0125, 2, 24) for x in (0.118, 0.132)]), _metal('ferrule brass', (0.62, 0.47, 0.22), 0.3)))
   parts.append(mesh_obj(ID + '_washer', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0128, 0.0128, 2, 24) for x in (0.110, 0.118)]), mat_once('washer', lambda: flat_mat('leather washer', (0.20, 0.12, 0.07), rough=0.6))))
   hr = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), r, r, 2.3, 24) for x, r in ((0.0, 0.010), (0.006, 0.0135), (0.04, 0.0140), (0.08, 0.0128), (0.110, 0.0118))]
-  parts.append(uv_rot90(mesh_obj(ID + '_handle', bm_loft(hr), _wood('chisel ash handle', 'ash_veneer', tint=(0.95, 0.85, 0.70)), grain=0)))
+  parts.append(uv_rot90(mesh_obj(ID + '_handle', bm_loft(hr), _wood('chisel ash handle', 'ash_veneer', tint=(0.68, 0.53, 0.38), sat=0.9), grain=0)))
   finish_static(parts); info['parts'] += ['blade', 'neck', 'ferrule', 'washer', 'handle']
   tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
   tool_point('cut', (bl1, 0, zc - 0.0125 + 0.0003), 'cut', edge=[[bl1, -0.01, zc - 0.0125 + 0.0002], [bl1, 0.01, zc - 0.0125 + 0.0002]], blade_normal=[0, 0, 1], cut_dir=[1, 0, 0])
