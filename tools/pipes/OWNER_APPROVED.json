@@ -197,6 +197,15 @@
    "sheet": "p51/results/space7/photo/OWNER_giant_banded_giant_warm_crescent.jpg",
    "review_image": "/mnt/project-files/turnwater/review/giant_banded.jpg",
    "decided": "2026-12-13T02:46Z"
+  },
+  "era7_lightjet": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "job": "vehicles49",
+   "sheet": "p40/results/vehicles49/photo/OWNER_era7_lightjet_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/era7_lightjet.jpg",
+   "decided": "2026-12-13T02:46Z",
+   "note": "owner: OK now, redo pre-launch"
   }
  }
 }
