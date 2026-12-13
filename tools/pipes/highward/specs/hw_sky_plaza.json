@@ -91,7 +91,8 @@
    "barrier": "board",
    "openings": 1,
    "edges": "all"
-  }
+  },
+  "uv_cell": 5.0
  },
  "engine": {
   "need": "structure",

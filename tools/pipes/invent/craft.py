@@ -620,6 +620,17 @@ except Exception: bpy.ops.object.shade_smooth()
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
 # bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
 for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv
+# UV cells (spec fit.uv_cell, metres; off by default): pack_islands scales every island by one factor, so the LONGEST
+# island sets it; a 1 km keel rib or a 96 m paving disc left ~88 % of the atlas empty (highward island 13 Dec,
+# CRAFT_ATLAS area 0.116). Faces are regrouped into islands no bigger than a cell before packing.
+_cell = float(F.get('uv_cell') or 0)
+if _cell > 0:
+  _w = [float(m_.get('tw_texel', 1.0)) if m_ is not None else 1.0 for m_ in ob.data.materials]
+  for p_ in ob.data.polygons:
+    _ls = list(p_.loop_indices); _c = sum((bake_uv.data[li].uv for li in _ls), bake_uv.data[_ls[0]].uv * 0) / len(_ls)
+    _k = _cell / (_w[p_.material_index] if p_.material_index < len(_w) else 1.0)   # cells in metres on the part (tw_texel shrinks UVs later)
+    _cx, _cy = math.floor(_c.x / _k), math.floor(_c.y / _k)
+    for li in _ls: bake_uv.data[li].uv = bake_uv.data[li].uv + mathutils.Vector((_cx * 3.0 * _k, _cy * 3.0 * _k))   # cells 3 apart: no two overlap
 # texel weight per material (tw_texel, default 1): huge plain surfaces (highward island keel: ~250,000 m2 of clad panels
 # under a 7,000 m2 street deck) took the whole atlas at one density, leaving ~1 px per metre on the deck (benches,
 # planters baked to mush, 12 Dec); their UVs shrink by the weight before packing, so the atlas goes where detail is

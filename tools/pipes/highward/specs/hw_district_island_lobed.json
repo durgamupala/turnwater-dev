@@ -120,7 +120,8 @@
    0.3,
    0.3
   ],
-  "keel_ring_m": 40.0
+  "keel_ring_m": 40.0,
+  "uv_cell": 6.0
  },
  "engine": {
   "need": "structure",
