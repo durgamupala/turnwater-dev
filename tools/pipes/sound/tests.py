@@ -524,6 +524,16 @@ def _():
   z = ns['garble'](x, np.random.default_rng(1), 0.09, keep_ends=True)
   assert pitches(z)[0] == pitches(x)[0] and pitches(z)[-1] == pitches(x)[-1], (pitches(x), pitches(z))
 
+@case('real_build.typical: drops a muffled build clip from a set of bright ones, keeps them all when none stands out')
+def _():
+  tree = ast.parse(open(os.path.join(HERE, 'real_build.py')).read()); ns = {}
+  tree.body = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+  sys.path.insert(0, HERE); exec(compile(tree, 'real_build_defs', 'exec'), ns)
+  rng = np.random.default_rng(4); clips = {str(k): synth.pink(rng, SR * 10) * 0.1 for k in range(5)}
+  assert set(ns['typical'](dict(clips))) == set(clips)
+  import scipy.signal as _ss; clips['inside'] = _ss.sosfilt(_ss.butter(4, 300 / (SR / 2), output='sos'), synth.pink(rng, SR * 10)) * 0.1
+  assert set(ns['typical'](dict(clips))) == set(clips) - {'inside'}
+
 def two_hits(y, sr=SR):
   """two moments within 3 dB of the loudest that are 200 ms or more apart: two steps in one file"""
   h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12

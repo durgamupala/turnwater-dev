@@ -1,7 +1,7 @@
 {
  "id": "hw_district_island_tiered",
  "name": "Highward district island, stepped keel",
- "size": 1508.0,
+ "size": 388.0,
  "tris": 240000,
  "prompt": "original design floating city district: a round paved deck with two glass residential towers, street trees, benches and lamps, held aloft by a stepped keel of terracotta-clad cells with dark bands, narrowing in tiers to a long cone",
  "avoid": [
@@ -40,15 +40,15 @@
   "forms": "highward",
   "item_type": "district_island",
   "bbox_m": [
-   96.0,
-   96.0,
-   1508.0
+   194.6,
+   194.6,
+   388.0
   ],
   "deck_r": 48.0,
-  "keel_d": 1500.0,
-  "tip_d": 260.0,
+  "keel_d": 380.0,
+  "tip_d": 150.0,
   "deck_t": 3.0,
-  "keel_r_share": 0.95,
+  "keel_r_share": 2.0,
   "towers": [
    {
     "id": "e8_highward_tower",
