@@ -17,7 +17,15 @@
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
   "side_on": 20,
-  "cam_elev": 12
+  "cam_elev": 12,
+  "not": [
+   "a train at a railway platform",
+   "the inside of a subway car"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "skydock",

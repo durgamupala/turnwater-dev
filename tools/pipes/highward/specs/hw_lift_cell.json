@@ -19,7 +19,15 @@
   "backplate": "dry_hay_field",
   "side_on": 30,
   "cam_elev": 12,
-  "material_query": "ceramic panel"
+  "material_query": "ceramic panel",
+  "not": [
+   "a beehive or honeycomb",
+   "a hexagonal tile floor"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "engine": {
   "need": "vehicle",

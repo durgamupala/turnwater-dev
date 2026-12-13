@@ -23,3 +23,4 @@ hw12c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12c hw_distric
 hw10e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10e hw_sky_dock hw_paper_glider
 hw12d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12d hw_district_island hw_sky_plaza
 hw11p: FURNISH=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11p e8_highward_tower
+hw11f: bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11f e8_highward_tower

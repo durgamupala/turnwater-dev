@@ -20,7 +20,11 @@
   "room": {
    "room": "modern",
    "place": "table"
-  }
+  },
+  "not": [
+   "a folded origami animal",
+   "a fighter jet"
+  ]
  },
  "fit": {
   "form": "paperglider",

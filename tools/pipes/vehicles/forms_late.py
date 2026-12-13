@@ -3201,3 +3201,208 @@ def airliner():
   feat('cabin_speaker', 'sound', sp + V3((0, 0, -0.012)), cue='cabin_chime', does='chimes and announcements')
   USE.append(('pilot', *seats['pilot'])); USE.append(('copilot', *seats['copilot']))
   xd1_ = DOORS_[0][1]; USE.append(('door', xd1_, side_y(zfl + 0.95, xd1_) - 0.4, zfl + 0.05)); USE.append(('board', xd1_, Rf + 0.8, zfl)); USE.append(('cargo', xc_, -Rf - 0.6, 0.0))
+
+
+# ---------------------------------------------------------------------------------------------------------- steam tug
+def steamtug():
+  """era VI harbour and coastal steam tug (original design, Turnwater's own): a short, beamy riveted steel hull with a
+  high sheered bow, a rounded counter stern, black topsides over a red bottom and a rope fender round the stem; a steel
+  engine casing amidships carrying a varnished teak wheelhouse forward and one tall raked buff funnel with a black top,
+  cowl ventilators and a ship's boat on davits; a pole foremast; the towing hook on its beam and two towing arches over
+  the low after deck so the tow line can't foul anything as it sweeps across. Working parts: the towing hook swings
+  across the stern, the wheelhouse door opens."""
+  H = F.get('hull_m', [28.0, 7.6, 3.8]); L2, B2, D = H[0] / 2, H[1] / 2, H[2]
+  hullp = _mat('hull_paint', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('paint', (0.03, 0.03, 0.03))), contrast=0.2, rough=0.4)
+  _hp, _lp = F.get('paint', (0.03, 0.03, 0.03)), F.get('paint_low', (0.2, 0.04, 0.03))
+  _boot(M[hullp], F.get('boot_z', 2.9), tuple(0.03 * t / max(c, 1e-3) for t, c in zip(_lp, _hp)))
+  housep = _mat('house_paint', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('house_paint', (0.42, 0.38, 0.3))), contrast=0.2, rough=0.45)
+  teak = _mat('wheelhouse_teak', None, 'rough_wood', 2.5, target=tuple(F.get('teak', (0.16, 0.09, 0.05))), contrast=0.4, rough=0.45)
+  buff = _mat('funnel_buff', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('funnel_paint', (0.42, 0.31, 0.15))), contrast=0.15, rough=0.4)
+  black = _mat('black_paint', None, 'metal_plate', 3.0, target=(0.025, 0.025, 0.025), contrast=0.2, rough=0.5)
+  deckw = _mat('deck_planks', None, 'rough_wood', 2.2, target=tuple(F.get('deck_timber', (0.22, 0.18, 0.13))), contrast=0.45, rough=0.8)
+  steel = _mat('bare_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.33, 0.33, 0.32), contrast=0.25, rough=0.5)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.45, 0.33, 0.12), contrast=0.15, rough=0.3, smooth=True)
+  rope = _mat('rope_fender', None, 'rough_linen', 3.0, target=(0.2, 0.16, 0.1), contrast=0.6, rough=0.9)
+  white = _mat('boat_white', None, 'rusty_painted_metal', 2.0, target=(0.55, 0.55, 0.52), contrast=0.15, rough=0.4)
+  dglass = _mat('window_glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  lensw = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.6, 0.6, 0.55), contrast=0.0, rough=0.08, smooth=True)
+  lensr = _mat('port_lens', None, 'metal_plate', 3.0, target=(0.35, 0.01, 0.01), contrast=0.0, rough=0.08, smooth=True)
+  lensg = _mat('stbd_lens', None, 'metal_plate', 3.0, target=(0.01, 0.3, 0.06), contrast=0.0, rough=0.08, smooth=True)
+  bronze = _mat('prop_bronze', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.33, 0.14), contrast=0.1, rough=0.3, smooth=True)
+
+  # ---- hull: one half-breadth function, sheer rising strongly to the bow and a little to the counter
+  def ztop(x): return D + 1.0 * max(0.0, (x - 1.0) / (L2 - 1.0)) ** 2 + 0.35 * max(0.0, (-x - 4.0) / (L2 - 4.0)) ** 2
+  def zbot(x):
+    if x > 8.0: return 2.4 * ((x - 8.0) / (L2 - 8.0)) ** 2.2            # cutaway forefoot
+    if x < -7.0: return 2.3 * ((-7.0 - x) / (L2 - 7.0)) ** 1.4           # the run lifts into the counter
+    return 0.0
+  def xstem(z): return L2 - 0.6 + 0.6 * min(1.0, z / (D + 1.0))           # slightly raked straight stem
+  def hb(x, z):
+    zb = zbot(x); r = 1.1; dz = z - zb
+    y = B2 - r + math.sqrt(max(0.0, r * r - (r - dz) ** 2)) if dz < r else B2
+    y *= 1.0 + 0.03 * min(1.0, max(0.0, (z - 2.0) / 2.0))                    # a little flare above the waterline
+    if x > 2.0:
+      s = min(1.0, max(0.0, (x - 2.0) / max(0.5, xstem(z) - 2.0))); y *= max(0.0, 1.0 - s ** (1.7 + 0.5 * min(1.0, z / D))) ** 0.6
+    if x < -4.0:   # rounded counter: elliptic in plan at the deck, finer below the water
+      s = min(1.0, (-4.0 - x) / (L2 - 4.0)); k_ = 0.55 + 0.45 * min(1.0, max(0.0, z / D))
+      y *= max(0.0, 1.0 - s ** (2.0 * k_ + 0.6)) ** 0.5
+    return max(0.0, y)
+  def ring_at(x, z0, z1, nz=14, ny=9):
+    zs = [z0 + (z1 - z0) * (k / (nz - 1)) ** 0.85 for k in range(nz)]
+    st = [(x, max(0.004, hb(x, z)), z) for z in zs]; yt, yb = st[-1][1], st[0][1]
+    top = [(x, yt * (1 - 2 * j / (ny - 1)), z1) for j in range(1, ny - 1)]
+    po = [(x, -y_, z_) for (x_, y_, z_) in st[::-1]]
+    bot = [(x, -yb * (1 - 2 * j / (ny - 1)), z0) for j in range(1, ny - 1)]
+    return st + top + po + bot
+  xs = []; x_ = -L2 + 0.05
+  while x_ < L2 - 0.75:
+    xs.append(x_); x_ += 0.25 if (x_ < -11.0 or x_ > 9.0) else 0.8
+  xs += [L2 - 0.6, L2 - 0.4, L2 - 0.2, L2 - 0.05]
+  secs = []
+  for x_ in xs:
+    z0 = zbot(x_); z1 = ztop(x_)
+    if x_ > L2 - 0.6: z0 = max(z0, (x_ - (L2 - 0.6)) / 0.6 * (D + 1.0))
+    secs.append(ring_at(x_, min(z0, z1 - 0.3), z1))
+  hull = _loft(secs, hullp, 'hull')
+  def edge(x): return hb(x, ztop(x))
+  # planked deck laid over the steel deck, 4 cm thick, inside the bulwark
+  dsecs = []
+  for x_ in [-L2 + 0.6 + 0.4 * k for k in range(int((2 * L2 - 1.6) / 0.4))]:
+    y_ = max(0.05, edge(x_) - 0.14); z_ = ztop(x_)
+    dsecs.append([(x_, y_, z_ - 0.02), (x_, y_, z_ + 0.04), (x_, -y_, z_ + 0.04), (x_, -y_, z_ - 0.02)])
+  _loft(dsecs, deckw, 'deck')
+  # bulwark: a steel plate rising 1.0 m along the sheer, solid from the stem to the counter, with a capping rail
+  bx = [-L2 + 0.25 + 0.3 * k for k in range(int((2 * L2 - 1.0) / 0.3))] + [xstem(D) - 0.35]
+  for sgn in (-1, 1):
+    bm = bmesh.new(); lo_ = [bm.verts.new(V3((x_, sgn * (edge(x_) - 0.004), ztop(x_) - 0.06))) for x_ in bx]; hi_ = [bm.verts.new(V3((x_, sgn * (edge(x_) - 0.004), ztop(x_) + 1.0))) for x_ in bx]
+    for i in range(len(lo_) - 1): bm.faces.new((lo_[i], lo_[i + 1], hi_[i + 1], hi_[i]) if sgn > 0 else (hi_[i], hi_[i + 1], lo_[i + 1], lo_[i]))
+    me = bpy.data.meshes.new('bulwark'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('bulwark', me); bpy.context.collection.objects.link(o)
+    md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.08; md.offset = 1.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(o); finish(o, hullp)
+    stube([V3((x_, sgn * (edge(x_) - 0.04), ztop(x_) + 1.04)) for x_ in bx[::2]], 0.06, teak, seg=8, sub=2)            # teak capping rail
+    stube([V3((x_, sgn * (edge(x_) + 0.03), D - 0.35 + (ztop(x_) - D))) for x_ in bx[1:-1:2]], 0.07, black, seg=8, sub=2)   # rubbing strake
+    for x_ in (-8.0, -4.0, 0.0, 4.0):   # rope fenders hung over the bulwark
+      yf_ = sgn * (edge(x_) + 0.17); zf_ = ztop(x_) + 0.2; sbar(V3((x_, yf_, zf_ - 0.5)), V3((x_, yf_, zf_ + 0.3)), 0.16, rope, sides=14)
+      stube([V3((x_, yf_, zf_ + 0.3)), V3((x_, sgn * (edge(x_) + 0.02), ztop(x_) + 1.0)), V3((x_, sgn * (edge(x_) - 0.25), ztop(x_) + 1.0))], 0.02, rope, seg=6, sub=2)
+  # bow fender: a thick rope pudding down the stem
+  stube([V3((xstem(z_) + 0.12, 0, z_)) for z_ in (D + 0.9, D + 0.3, D - 0.4, D - 1.1)], 0.22, rope, seg=12, sub=3)
+  # ---- engine casing amidships (steel, painted), wheelhouse forward on top, funnel, skylight, vents, boat
+  cx0, cx1, chw, zc0 = -4.2, 3.2, 2.1, D + 0.04; zc1 = zc0 + 2.1
+  panel(V3(((cx0 + cx1) / 2, 0, (zc0 + zc1) / 2)), (cx1 - cx0, 2 * chw, zc1 - zc0), housep, bevel=0.01)
+  panel(V3(((cx0 + cx1) / 2, 0, zc1 + 0.05)), (cx1 - cx0 + 0.24, 2 * chw + 0.24, 0.1), housep, bevel=0.2)      # casing top overhang
+  for sgn in (-1, 1):
+    for x_ in (-3.2, -1.6, 0.6, 2.2): disc(V3((x_, sgn * (chw + 0.012), zc0 + 1.45)), 0.17, 0.04, brass, sides=20, axis='y'); disc(V3((x_, sgn * (chw + 0.03), zc0 + 1.45)), 0.13, 0.012, dglass, sides=20, axis='y')   # portholes
+    panel(V3((-1.0 + sgn * 0.0, sgn * (chw + 0.012), zc0 + 0.95)), (0.75, 0.04, 1.8), teak, bevel=0.1)                     # casing doors (fixed)
+  zw0 = zc1 + 0.1; zw1 = zw0 + 2.1; wx0, wx1, whw = 1.0, 3.0, 1.45
+  panel(V3(((wx0 + wx1) / 2, 0, (zw0 + zw1) / 2)), (wx1 - wx0, 2 * whw, zw1 - zw0), teak, bevel=0.02)
+  panel(V3(((wx0 + wx1) / 2 + 0.05, 0, zw1 + 0.06)), (wx1 - wx0 + 0.5, 2 * whw + 0.4, 0.12), housep, bevel=0.2)   # roof with a lip
+  for k in range(5): panel(V3((wx1 + 0.012, -whw + 0.3 + k * (2 * whw - 0.6) / 4, zw0 + 1.45)), (0.04, 0.42, 0.75), dglass, bevel=0.1)   # front windows
+  for (sgn, x_) in ((1, wx0 + 0.55), (1, wx0 + 1.45), (-1, wx0 + 1.45)): panel(V3((x_, sgn * (whw + 0.012), zw0 + 1.45)), (0.55, 0.04, 0.7), dglass, bevel=0.1)
+  # wheelhouse door (port, aft end of the side), hinged on its aft edge
+  n0 = len(parts); dpx = wx0 + 0.12; panel(V3((dpx + 0.33, -(whw + 0.03), zw0 + 0.95)), (0.66, 0.05, 1.8), teak, bevel=0.1)
+  disc(V3((dpx + 0.55, -(whw + 0.07), zw0 + 1.0)), 0.03, 0.04, brass, sides=10, axis='y')
+  mover('wheelhouse_door', n0, kind='door', pivot=(dpx, -(whw + 0.055), zw0 + 0.95), axis=(0, 0, 1), open_deg=-95.0)
+  feat('wheelhouse_door', 'openable', V3((dpx + 0.33, -(whw + 0.06), zw0 + 1.0)), hinge=[0, 0, 1], node='wheelhouse_door', does='sliding-bolt teak door into the wheelhouse')
+  for sgn, nm_, ln_, col_ in ((-1, 'port_light', lensr, [1.0, 0.05, 0.03]), (1, 'starboard_light', lensg, [0.05, 1.0, 0.3])):   # sidelights in boards on the wheelhouse sides
+    sl = V3((wx1 - 0.35, sgn * (whw + 0.2), zw0 + 1.0)); panel(sl + V3((-0.2, 0, 0)), (0.8, 0.04, 0.45), black, bevel=0.1)
+    panel(V3((wx1 - 0.35, sgn * (whw + 0.1), zw0 + 0.76)), (0.8, 0.18, 0.04), black, bevel=0.1)
+    sbar(sl + V3((0, sgn * 0.02, -0.16)), sl + V3((0, sgn * 0.02, 0.16)), 0.1, brass, sides=12); disc(sl + V3((0.08, sgn * 0.02, 0)), 0.07, 0.04, ln_, sides=16, axis='x')
+    feat(nm_, 'light', sl + V3((0.11, sgn * 0.02, 0)), dir=V3((1, 0, 0)), colour=col_, lumens=200, source='oil')
+  # wheel, telegraph, voice pipe, helmsman's stool inside
+  wl = V3((wx1 - 0.5, 0, zw0 + 1.1)); ring(wl, 0.42, 0.025, teak, seg=36, rseg=6, axis='x')
+  for k in range(8):
+    a_ = 2 * math.pi * k / 8; sbar(wl, wl + V3((0, 0.55 * math.cos(a_), 0.55 * math.sin(a_))), 0.018, teak, sides=6)
+  sbar(wl + V3((0.04, 0, 0)), V3((wx1 - 0.15, 0, zw0 + 1.1)), 0.05, brass, sides=10); panel(V3((wx1 - 0.15, 0, zw0 + 0.6)), (0.2, 0.3, 1.1), teak, bevel=0.1)
+  feat('ships_wheel', 'control', wl + V3((0, 0.42, 0)), reach_from='drive', tags=['helm'], does='spoked wheel to the steam steering gear')
+  et = V3((wx1 - 0.85, 0.55, zw0)); sbar(et, et + V3((0, 0, 1.0)), 0.07, brass, sides=12); disc(et + V3((0, 0, 1.12)), 0.2, 0.12, brass, sides=24, axis='x')
+  feat('engine_telegraph', 'control', et + V3((-0.08, 0, 1.12)), reach_from='drive', does='engine-room telegraph: full / half / slow ahead, stop, astern')
+  st_ = V3((wx1 - 1.15, 0, zw0)); sbar(st_, st_ + V3((0, 0, 0.72)), 0.04, steel, sides=8); disc(st_ + V3((0, 0, 0.75)), 0.2, 0.06, teak, sides=16, axis='z')
+  dr = st_ + V3((0, 0, 0.8))
+  # funnel: tall, oval, raked, buff with a black top; steam pipe and whistle on its forward face
+  fx_, fz0 = -0.9, zc1 + 0.1; fh_ = F.get('funnel_h', 5.2); rk_ = math.radians(F.get('rake_deg', 6.0)); fs = []
+  for k in range(9):
+    u = k / 8; z_ = fz0 + fh_ * u; c_ = fx_ - (z_ - fz0) * math.tan(rk_)
+    fs.append([(c_ + 0.85 * math.cos(a), 0.68 * math.sin(a), z_) for a in [2 * math.pi * j / 28 for j in range(28)]])
+  _loft(fs, buff, 'funnel')
+  def fgrow(rg, k_, dz):
+    mx = sum(p_[0] for p_ in rg) / len(rg); return [(mx + (x_ - mx) * k_, y_ * k_, z_ + dz) for (x_, y_, z_) in rg]
+  _loft([fgrow(fs[7], 1.012, 0.0), fgrow(fs[8], 1.012, 0.02)], black, 'funnel_top')
+  _loft([fgrow(fs[1], 1.06, -0.05), fgrow(fs[1], 1.06, 0.2)], black, 'funnel_collar')
+  sp_ = fz0 + fh_ * 0.7; xp_ = fx_ - (sp_ - fz0) * math.tan(rk_) + 0.95
+  sbar(V3((xp_, 0, fz0)), V3((xp_ - fh_ * 0.75 * math.tan(rk_), 0, fz0 + fh_ * 0.75)), 0.06, steel, sides=8)
+  wh = V3((xp_ - fh_ * 0.75 * math.tan(rk_), 0, fz0 + fh_ * 0.75)); sbar(wh, wh + V3((0, 0, 0.45)), 0.09, brass, sides=12)
+  feat('ship_whistle', 'sound', wh + V3((0, 0, 0.5)), cue='ship_whistle', does='steam whistle, pulled by a lanyard from the wheelhouse')
+  for sgn in (-1, 1):   # cowl ventilators either side of the funnel
+    vb = V3((-2.3, sgn * 1.25, zc1 + 0.1)); sbar(vb, vb + V3((0, 0, 1.6)), 0.16, housep, sides=14)
+    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=0.38, radius2=0.18, depth=0.55, location=tuple(vb + V3((0.18, 0, 1.75))), rotation=(0, -math.radians(70), 0)); co_ = bpy.context.object; log_uv(co_); finish(co_, housep)
+  panel(V3((-3.4, 0, zc1 + 0.35)), (1.2, 1.6, 0.5), teak, bevel=0.1)                                            # engine-room skylight
+  # ship's boat on chocks on the casing top aft, with radial davits
+  ls = []
+  for k in range(11):
+    u = k / 10; w_ = 0.72 * math.sin(math.pi * (0.06 + 0.88 * u)) ** 0.6; h_ = 0.62 * math.sin(math.pi * (0.04 + 0.92 * u)) ** 0.35
+    c_ = V3((-1.8 - 2.6 * u, 1.3, zc1 + 0.95))   # gunwale line; the hull falls to the keel below it
+    ls.append([tuple(c_ + V3((0, w_ * math.cos(a), h_ * min(0.0, math.sin(a))))) for a in [2 * math.pi * j / 16 for j in range(16)]])
+  _loft(ls, white, 'ships_boat')
+  for x_ in (-2.3, -3.9): panel(V3((x_, 1.3, zc1 + 0.22)), (0.15, 1.1, 0.24), teak, bevel=0.2)                   # chocks
+  for x_ in (-1.5, -4.7):
+    stube([V3((x_, chw - 0.1, zc1 + 0.1)), V3((x_, chw - 0.1, zc1 + 2.0)), V3((x_, 1.3, zc1 + 2.4))], 0.05, steel, seg=8, sub=4)
+    sbar(V3((x_, 1.3, zc1 + 2.35)), V3((x_, 1.3, zc1 + 0.95)), 0.012, rope, sides=6)
+  feat('lifeboat', 'openable', V3((-3.1, 1.3, zc1 + 0.9)), hinge=[1, 0, 0], does="clinker ship's boat, swung out on its davits")
+  # pole foremast with stays, steaming light, bell on the forecastle
+  mz0 = ztop(7.0) + 0.04; mt = V3((7.0, 0, mz0 + F.get('mast_h', 9.0)))
+  sbar(V3((7.0, 0, mz0)), mt, 0.12, teak, sides=12)
+  for sgn in (-1, 1): sbar(mt + V3((-0.05, 0, -0.6)), V3((6.0, sgn * (edge(6.0) - 0.1), ztop(6.0) + 0.95)), 0.012, steel, sides=6)
+  sbar(mt + V3((0.05, 0, -0.6)), V3((xstem(D + 0.9) - 0.4, 0, ztop(L2 - 0.6) + 0.95)), 0.012, steel, sides=6)
+  ml = mt + V3((0.18, 0, -2.4)); sbar(ml + V3((0, 0, -0.16)), ml + V3((0, 0, 0.16)), 0.1, brass, sides=12); disc(ml + V3((0.08, 0, 0)), 0.07, 0.04, lensw, sides=16, axis='x')
+  sbar(ml + V3((-0.12, 0, 0)), ml + V3((-0.05, 0, 0)), 0.04, steel, sides=8)
+  feat('masthead_light', 'light', ml + V3((0.11, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.9, 0.7], lumens=300, source='oil')
+  bl = V3((9.6, 0.0, ztop(9.6) + 1.3)); sbar(V3((9.6, -0.35, ztop(9.6) + 0.04)), V3((9.6, -0.35, bl.z + 0.4)), 0.04, steel, sides=8); sbar(V3((9.6, -0.35, bl.z + 0.4)), bl + V3((0, 0, 0.4)), 0.03, steel, sides=6)
+  _loft([[tuple(bl + V3((r_ * math.cos(a), r_ * math.sin(a), z_))) for a in [2 * math.pi * j / 16 for j in range(16)]] for r_, z_ in ((0.05, 0.35), (0.12, 0.2), (0.17, 0.0))], brass, 'ship_bell')
+  feat('ship_bell', 'sound', bl + V3((0, 0, 0.1)), cue='ship_bell', does='rung for anchor watch and in fog')
+  # windlass and anchors forward
+  wz_ = ztop(10.6) + 0.04; sbar(V3((10.6, -1.0, wz_ + 0.45)), V3((10.6, 1.0, wz_ + 0.45)), 0.28, black, sides=18); panel(V3((10.6, 0, wz_ + 0.2)), (0.8, 1.4, 0.4), black, bevel=0.1)
+  feat('windlass', 'control', V3((10.6, 0, wz_ + 0.8)), does='hand-and-steam windlass for the anchors')
+  for sgn in (-1, 1):
+    ap = V3((12.0, sgn * (hb(12.0, D + 0.3) + 0.1), D + 0.3))
+    sbar(ap + V3((0, 0, -0.05)), ap + V3((0, 0, -1.3)), 0.07, black, sides=10); panel(ap + V3((0, 0, -1.4)), (0.6, 0.2, 0.22), black, bevel=0.2)
+    for s2 in (-1, 1): panel(ap + V3((s2 * 0.28, 0, -1.15)), (0.22, 0.18, 0.6), black, pitch=s2 * 0.35, bevel=0.2)
+    feat('anchor' if sgn > 0 else 'anchor_port', 'control', ap + V3((0, sgn * 0.05, -0.7)), tags=['anchor'], does='stocked anchor stowed at the bow')
+  # bitts fore and aft
+  for (bx_, by_) in ((9.0, 1.8), (-9.0, 2.0), (-12.0, 1.0)):
+    for sgn in (-1, 1):
+      zb_ = ztop(bx_) + 0.04
+      for dx_ in (-0.25, 0.25): sbar(V3((bx_ + dx_, sgn * by_, zb_ + 0.03)), V3((bx_ + dx_, sgn * by_, zb_ + 0.55)), 0.11, black, sides=12)
+      panel(V3((bx_, sgn * by_, zb_ + 0.04)), (0.8, 0.3, 0.1), black, bevel=0.2)   # base plate let 1 cm into the deck
+  # towing gear: the hook on a beam across the deck behind the casing, two arched towing bows over the after deck
+  hz = D + 1.35; hx = -5.0
+  for sgn in (-1, 1): sbar(V3((hx, sgn * 1.2, D + 0.04)), V3((hx, sgn * 1.2, hz + 0.25)), 0.12, black, sides=12)
+  sbar(V3((hx, -1.3, hz + 0.25)), V3((hx, 1.3, hz + 0.25)), 0.11, black, sides=12)
+  n0 = len(parts); sbar(V3((hx - 0.22, 0, hz + 0.25)), V3((hx - 0.95, 0, hz + 0.05)), 0.07, steel, sides=10)
+  ring(V3((hx - 1.05, 0, hz - 0.08)), 0.16, 0.05, steel, seg=24, rseg=8, axis='y')
+  mover('towing_hook', n0, kind='door', pivot=(hx - 0.22, 0, hz + 0.25), axis=(0, 0, 1), open_deg=70.0)
+  feat('towing_hook', 'openable', V3((hx - 1.05, 0, hz - 0.08)), hinge=[0, 0, 1], node='towing_hook', does='quick-release towing hook: swings across the stern with the tow, tripped from the deck')
+  for ax_ in (-7.6, -10.4):
+    yb_ = edge(ax_) - 0.2; zb_ = ztop(ax_) + 0.04
+    stube([V3((ax_, -yb_, zb_)), V3((ax_, -yb_ * 0.9, zb_ + 1.2)), V3((ax_, -yb_ * 0.55, zb_ + 1.75)), V3((ax_, 0, zb_ + 1.9)), V3((ax_, yb_ * 0.55, zb_ + 1.75)), V3((ax_, yb_ * 0.9, zb_ + 1.2)), V3((ax_, yb_, zb_))], 0.07, black, seg=10, sub=4)
+  # stern light on a post at the counter
+  stx = -L2 + 0.7; stl = V3((stx, 0, ztop(stx) + 1.25)); sbar(V3((stx, 0, ztop(stx) + 0.04)), stl + V3((0, 0, -0.15)), 0.04, steel, sides=8)
+  sbar(stl + V3((0, 0, -0.15)), stl + V3((0, 0, 0.15)), 0.09, brass, sides=12); disc(stl + V3((-0.07, 0, 0)), 0.06, 0.04, lensw, sides=16, axis='x')
+  feat('stern_light', 'light', stl + V3((-0.1, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.9, 0.7], lumens=200, source='oil')
+  # keel, propeller (four blades) in its aperture, rudder hung on the sternpost
+  pc = V3((-L2 + 2.6, 0, 1.2)); sbar(pc + V3((1.6, 0, 0)), pc + V3((-0.3, 0, 0)), 0.22, bronze, sides=16)
+  for k in range(4):
+    a = 2 * math.pi * k / 4 + 0.4; rows = []
+    for r_, ch_, pt_ in ((0.2, 0.45, 0.8), (0.55, 0.7, 0.6), (0.9, 0.55, 0.45), (1.05, 0.22, 0.4)):
+      ra_ = a + 0.2 * (r_ - 0.2); d_ = V3((0, math.cos(ra_), math.sin(ra_))); t_ = V3((0, -math.sin(ra_), math.cos(ra_)))
+      cd = t_ * math.cos(pt_) + V3((1, 0, 0)) * math.sin(pt_); nd = V3((1, 0, 0)) * math.cos(pt_) - t_ * math.sin(pt_); c_ = pc + d_ * r_
+      rows.append([tuple(c_ + cd * (ch_ / 2) * u_ + nd * 0.035 * w_) for u_, w_ in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+    _loft(rows, bronze, 'blade')
+  rx_ = -L2 + 1.25; rz0 = 0.12; rz1 = zbot(rx_) + 0.15
+  _loft([[(rx_ + 0.12, 0.0, rz0), (rx_ + 0.12, 0.0, rz1), (rx_ + 0.12, 0.0, rz1), (rx_ + 0.12, 0.0, rz0)],
+         [(rx_ - 0.2, 0.11, rz0), (rx_ - 0.2, 0.11, rz1), (rx_ - 0.2, -0.11, rz1), (rx_ - 0.2, -0.11, rz0)],
+         [(rx_ - 0.9, 0.0, rz0), (rx_ - 0.9, 0.0, rz1), (rx_ - 0.9, 0.0, rz1), (rx_ - 0.9, 0.0, rz0)]], hullp, 'rudder')
+  sk = []
+  for k in range(7):
+    x_ = -6.5 - (L2 - 6.5 - 1.1) * k / 6; sk.append([(x_, 0.14, 0.005), (x_, 0.14, zbot(x_) + 0.5), (x_, -0.14, zbot(x_) + 0.5), (x_, -0.14, 0.005)])
+  _loft(sk, hullp, 'skeg')
+  USE.append(('drive', dr.x, dr.y, dr.z)); USE.append(('stand', -6.5, 0.0, D + 0.06)); USE.append(('stand', 9.0, 0.0, ztop(9.0) + 0.06))
+  USE.append(('board', 0.0, -(edge(0.0) - 0.4), D + 0.06))
