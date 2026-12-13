@@ -28,3 +28,4 @@ hh10d: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10d fireplace
 hh11c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11c armchair,sofa,chest_of_drawers,cradle
 hh24: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh24 dining_chair,kettle,bed_single,low_table,four_poster_bed
 hh25: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh25 kitchen_dresser,settle,dining_couch,longcase_clock
+hh26: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh26 spinning_wheel,butter_churn,mortar_pestle,washstand,coat_stand

@@ -383,7 +383,7 @@
    "recipe": "plank_chest",
    "name": "wooden storage chest with iron straps",
    "era": "II",
-   "photo_query": "wooden chest iron bands | medieval chest | antique wooden trunk",
+   "photo_query": "wooden chest iron bands | medieval chest | antique wooden trunk | met:blanket chest",
    "not": [
     "a treasure chest toy",
     "a cartoon"
@@ -902,7 +902,7 @@
    "recipe": "coat_stand",
    "name": "wooden coat stand with coats",
    "era": "V",
-   "photo_query": "wooden coat stand | coat rack with coats",
+   "photo_query": "wooden coat stand | coat rack with coats | met:hall stand",
    "not": [
     "a cartoon",
     "a toy"
@@ -919,7 +919,7 @@
    "recipe": "cradle",
    "name": "wooden rocking cradle",
    "era": "II",
-   "photo_query": "wooden rocking cradle | antique baby cradle | oil:Cradle",
+   "photo_query": "wooden rocking cradle | antique baby cradle | oil:Cradle | met:cradle",
    "not": [
     "a cartoon",
     "a toy"
@@ -954,7 +954,7 @@
    "recipe": "butter_churn",
    "name": "wooden butter churn",
    "era": "III",
-   "photo_query": "wooden butter churn | antique plunger churn",
+   "photo_query": "wooden butter churn | antique plunger churn | met:butter churn",
    "not": [
     "a cartoon",
     "a toy"
@@ -1112,7 +1112,7 @@
    "recipe": "low_table",
    "name": "low plank table on log stubs",
    "era": "I",
-   "photo_query": "low rustic plank table on logs | primitive wooden low table",
+   "photo_query": "low rustic plank table on logs | primitive wooden low table | met:low table",
    "not": [
     "a cartoon",
     "a toy"
@@ -1181,7 +1181,7 @@
    "recipe": "spinning_wheel",
    "name": "treadle spinning wheel",
    "era": "III",
-   "photo_query": "antique treadle spinning wheel | saxony spinning wheel",
+   "photo_query": "antique treadle spinning wheel | saxony spinning wheel | met:spinning wheel",
    "not": [
     "a cartoon",
     "a toy"
@@ -1216,7 +1216,7 @@
    "recipe": "washstand",
    "name": "pine washstand with jug and basin",
    "era": "IV",
-   "photo_query": "antique washstand with jug and basin | victorian pine washstand",
+   "photo_query": "antique washstand with jug and basin | victorian pine washstand | met:washstand",
    "not": [
     "a cartoon",
     "a toy"
@@ -1481,7 +1481,7 @@
    "recipe": "tally_sticks",
    "name": "notched tally sticks and incised rib",
    "era": "I",
-   "photo_query": "notched tally stick | split hazel tally stick | incised bone tally marks",
+   "photo_query": "notched tally stick | split hazel tally stick | incised bone tally marks | met:tally stick",
    "not": [
     "a ruler",
     "a pencil",
@@ -1726,7 +1726,7 @@
    "recipe": "brazier",
    "name": "iron charcoal brazier",
    "era": "III",
-   "photo_query": "iron brazier charcoal | fire brazier tripod | oil:Charcoal",
+   "photo_query": "iron brazier charcoal | fire brazier tripod | oil:Charcoal | met:brazier",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1748,7 +1748,7 @@
    "recipe": "settle",
    "name": "oak settle bench",
    "era": "IV",
-   "photo_query": "antique oak settle bench | high back settle",
+   "photo_query": "antique oak settle bench | high back settle | met:settle",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1770,7 +1770,7 @@
    "recipe": "candle_stand",
    "name": "wrought iron candle stand",
    "era": "IV",
-   "photo_query": "wrought iron floor candle stand | pricket candlestick | oi:Candle | oil:Candle holder",
+   "photo_query": "wrought iron floor candle stand | pricket candlestick | oi:Candle | oil:Candle holder | met:candlestand",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1811,7 +1811,7 @@
    "recipe": "mortar_pestle",
    "name": "stone mortar and pestle",
    "era": "III",
-   "photo_query": "stone mortar pestle grain | basalt mortar | oil:Mortar and pestle",
+   "photo_query": "stone mortar pestle grain | basalt mortar | oil:Mortar and pestle | met:mortar and pestle",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1853,7 +1853,7 @@
    "recipe": "writing_bureau",
    "name": "slope-front writing bureau",
    "era": "V",
-   "photo_query": "antique writing bureau slope front | mahogany bureau desk | oi:Desk",
+   "photo_query": "antique writing bureau slope front | mahogany bureau desk | oi:Desk | met:slant-front desk",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1874,7 +1874,7 @@
    "recipe": "longcase_clock",
    "name": "oak longcase clock",
    "era": "V",
-   "photo_query": "longcase clock oak | grandfather clock antique | oi:Clock | oil:Longcase clock",
+   "photo_query": "longcase clock oak | grandfather clock antique | oi:Clock | oil:Longcase clock | met:tall clock",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1959,7 +1959,7 @@
    "recipe": "bronze_mirror",
    "name": "bronze mirror on a stand",
    "era": "III",
-   "photo_query": "ancient bronze mirror stand | polished bronze mirror museum | oil:Mirror",
+   "photo_query": "ancient bronze mirror stand | polished bronze mirror museum | oil:Mirror | met:bronze mirror",
    "not": [
     "a cartoon",
     "a drawing"
