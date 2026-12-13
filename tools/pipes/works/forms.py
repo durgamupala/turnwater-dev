@@ -97,6 +97,11 @@ def bore(o, p0, p1, r):
   p0, p1 = V3(p0), V3(p1); d = p1 - p0
   bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=r, depth=d.length, location=(p0 + p1) / 2)
   cu = bpy.context.object; cu.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.context.view_layer.update()
+  # the hole's wall takes the cutter's UVs: give the cutter the part's metre box projection under the part's UV layer
+  # name, or the wall comes out with collapsed UVs (one texel) and glb_audit 'uvstretch' fails its neighbours
+  # (13 Dec: pump drill bar 20%, bow/hand drill, fire plough)
+  if o.data.uv_layers:
+    log_uv(cu); cu.data.uv_layers[0].name = o.data.uv_layers[0].name
   _cut(o, cu); return o
 
 def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
