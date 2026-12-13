@@ -848,6 +848,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
 ## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
 - Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.
+
+## Frame-filling material crops vs whole real photos (minds, 13 Dec)
+- Problem: every minds material crop scored contrast z -3.6 to -4.3 against real photos of its stuff (Open Images labels Bone, Leather, Glass). Whole-object shots of the same build scored about 0.
+- Cause: invent/crops.py fills the frame with surface, but real photos show the thing with its edges and surroundings.
+- Measured effect of matching the framing (each ref cut to its centre 35% square): leather moves to within 2 sd, bone to -2.6, glass to -2.4.
+- What is left is the build's own flatness. Bone look contrast 0.35 -> 1.0 brought detail from -1.4 to -0.7.
+- Proposed for qa/photo_ref.py (asset thread): judge crop items against centre-cropped refs.
 ## Cruise ship (vehicles, 13 Dec)
 - Built from the coaster's hull code (cruiseship() generated from cargoship(): holds/cranes out, three passenger decks + sun-deck house + pool + bridge forward). Boot topping must follow the NEW loaded draft (cargo boot_z 5.6 painted most of a 2.8 m-draft hull red).
 - Tall superstructure on a uniform-density envelope put G high: loaded GZ went negative at 5 deg. Real ships carry machinery and ballast low: extra_kg 300 t at z 0.06 with lower density keeps the same mass and gives GZ > 0 to 50 deg.
@@ -855,3 +862,15 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - A wall at |y| > 0.4 x beam inside the middle half is read as the ship's side by the freeboard check: keep the superstructure inset.
 ## Colour sweep before pods (vehicles, 13 Dec)
 - Studio obj_stats on all 25 local vehicles: tipper had the truck's exact failing colours (paint 0.03/0.07/0.045 + grime 0.5) -> given the truck fix. Grime >= 0.5 on dark paints is what crushed the truck's luma: goods van, roller, coach grime cut to 0.3-0.35; motorcar maroon raised to (0.16,0.045,0.035). Queued jobs pick these up (boot.sh re-fetches src per job). Sweep: /tmp/lv/sweep/one.sh (prop_shot studio + colour_gate.obj_stats).
+
+## 13 Dec: atlas mostly empty on big crafted items; audit judged tiny parts on their texture's empty space (highward)
+- Problem: island/plaza atlases used 8-12 % of the image (CRAFT_ATLAS area); the plaza's weathered dock gate failed glb_audit 'dark' (69 %).
+- Cause: pack_islands scales all islands by one factor, so the longest island (a 1 km rib, a 96 m paving disc) sets the texel density. Separately, glb_audit fell back to the WHOLE image when a material's UV mask covered < 2 % of it: a weathered mover gets its own copy of the atlas, so its tiny mask was dropped and the copy's empty space was judged.
+- Fix: craft.py spec fit.uv_cell (metres) regroups faces into cell-sized islands before packing (island 0.12 -> 0.58, plaza 0.08 -> 0.55); glb_audit keeps any mask with >= 16 texels.
+- Gate: CRAFT_ATLAS_FILL LOW in craft.log means set uv_cell (or tw_texel on huge plain surfaces).
+
+## Orbital craft fell over in their photo (space, 13 Dec)
+- Problem: p56 space9 relay satellite shot lying on its side (passed every physics gate); the transfer ship also tipped 103 deg locally.
+- Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
+- Fix: relay gets its launch adapter ring (real flight hardware round the bell); ship gets ground=True handling stands. craft_gates now applies 'upright' (rest_turn_deg <= 5) to every craft. Also: finish_specs no longer overwrites the relay's own colour query (gold foil judged against white painted steel), and a big panel's default bevel (0.15 x min size) made a 1.8 m box a soap bar: set bevel per part.
+- Gate: craft_gates 'upright' on all crafts.

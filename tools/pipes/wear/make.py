@@ -187,7 +187,20 @@ def shell(spec):
   bmesh.ops.delete(bm, geom=[v for v in bm.verts if sc_[v] < 0.5], context='VERTS')
   # fill pin holes left inside the region (small boundary loops), keep the real openings (neck, cuffs, hem)
   bm.edges.ensure_lookup_table()
-  bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=spec.get('fill_sides', 24))
+  # by PERIMETER, not side count (13 Dec): a wrist opening of the coarse envelope has < 24 sides, so every long
+  # sleeve was capped shut at the wrist (pullover cuffs found no edge to gather; hands came out through a lid)
+  be = [e for e in bm.edges if e.is_boundary]; seen_e = set(); small = []
+  for e0 in be:
+    if e0 in seen_e: continue
+    loop = []; st = [e0]
+    while st:
+      e = st.pop()
+      if e in seen_e: continue
+      seen_e.add(e); loop.append(e)
+      for v in e.verts:
+        st.extend(x for x in v.link_edges if x.is_boundary and x not in seen_e)
+    if sum(e.calc_length() for e in loop) < spec.get('fill_perim', 0.08): small.extend(loop)
+  if small: bmesh.ops.holes_fill(bm, edges=small, sides=0)
   bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
   # keep the biggest connected piece(s) (stray islands from ownership noise)
   bm.verts.ensure_lookup_table(); seen = set(); comps = []
@@ -413,6 +426,35 @@ def edge_smooth(g, n):
       w = e.other_vert(v)
       if not w.is_boundary: w.co += d * 0.5
   bm.to_mesh(g.data); bm.free(); g.data.update()
+
+def cuff_gather(g, C, ease0):
+  """RIBBED CUFFS / WAISTBAND GATHER (13 Dec field shot: the pullover's sleeves ended as wide open tubes and read
+  puffy; a knit sleeve is gathered into a rib at the wrist). Cloth within h of a sleeve-end edge (edge points weighted
+  to C['bones'] prefixes) comes in toward the skin by up to ease0 - C['ease'], smoothly over the length."""
+  if not C: return
+  import heapq
+  h = C.get('h', 0.05); keep = C.get('ease', 0.004); pull = max(0.0, ease0 - keep)
+  pre = tuple(C.get('bones', ['lowerarm', 'hand']))
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table()
+  dl = bm.verts.layers.deform.active; gi = {vg.index for vg in g.vertex_groups if vg.name.startswith(pre)}
+  seeds = [v for v in bm.verts if v.is_boundary and dl and sum(w for k, w in v[dl].items() if k in gi) > 0.5]
+  if os.environ.get('CUFF_DEBUG'):
+    B_ = [v for v in bm.verts if v.is_boundary]; W_ = g.matrix_world
+    xs = sorted([(round(abs((W_ @ v.co).x), 2), round((W_ @ v.co).z, 2)) for v in B_])[-5:]
+    print('CUFF_DBG', len(B_), 'widest boundary pts', xs, 'lowerarm-weighted verts', sum(1 for v in bm.verts if dl and sum(w for k, w in v[dl].items() if k in gi) > 0.5), flush=True)
+  D = {v.index: 0.0 for v in seeds}; pq = [(0.0, v.index) for v in seeds]; heapq.heapify(pq)
+  while pq:
+    d, i = heapq.heappop(pq)
+    if d > D.get(i, 9) or d > h: continue
+    v = bm.verts[i]
+    for e in v.link_edges:
+      o = e.other_vert(v); nd = d + e.calc_length()
+      if nd < D.get(o.index, 9): D[o.index] = nd; heapq.heappush(pq, (nd, o.index))
+  n = 0
+  for i, d in D.items():
+    if d > h: continue
+    v = bm.verts[i]; v.co -= v.normal * pull * (1.0 - smooth01(d / h)); n += 1
+  bm.to_mesh(g.data); bm.free(); g.data.update(); print('CUFF', g.name, n, 'points pull mm', round(pull * 1000, 1), flush=True)
 
 def hem_band(g, H_):
   """SEWN HEMS (12 Dec, tops read CG: real hems, cuffs and necklines are folded back and top-stitched, a band
@@ -1401,6 +1443,7 @@ def build_shell(R):
   if nt_ > tris:
     dm = g.modifiers.new('dm', 'DECIMATE'); dm.ratio = tris / nt_; sel([g]); bpy.ops.object.modifier_apply(modifier='dm')
   if R.get('hem_amp', 0.0) <= 0: edge_smooth(g, int(R.get('edge_smooth', os.environ.get('EDGE_SMOOTH', '12'))))
+  for C_ in R.get('cuffs', []): cuff_gather(g, C_, R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
   if os.environ.get('HEM', '1') == '1': hem_band(g, R.get('hem_band'))
   if R.get('settle') and os.environ.get('SETTLE', '1') == '1':
     settle(g, R['settle'], BP_)
