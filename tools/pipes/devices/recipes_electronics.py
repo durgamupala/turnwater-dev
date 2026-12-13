@@ -348,7 +348,7 @@ def desk_telephone():
   # 1950s-style desk set, original shape: 230 x 200 x 120 mm phenolic body with a sloped face, rotary finger wheel
   # (ten holes, number ring, finger stop, centre card), handset lying in a two-fork cradle (hook switch under it),
   # coiled handset cord, line cord to a wall plug. Rings (bell inside).
-  blk = flat_mat('phenolic body', (0.02, 0.02, 0.022), rough=0.32, spec=0.5); chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)
+  blk = flat_mat('phenolic body', (0.02, 0.02, 0.022), rough=0.42, spec=0.5); chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)   # dev3e: phenolic 0.32 top took the whole sky (luma 0.70 vs sides 0.10)
   W_, D_, parts = 0.22, 0.20, []
   # body: side profile (y, z) extruded across x: low front, sloped dial face, raised cradle block at the back
   prof = [(-D_ / 2, 0.0), (D_ / 2, 0.0), (D_ / 2, 0.085), (D_ / 2 - 0.03, 0.098), (0.02, 0.098), (-0.02, 0.075), (-D_ / 2 + 0.01, 0.042), (-D_ / 2, 0.035)]

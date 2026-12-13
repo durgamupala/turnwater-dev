@@ -93,7 +93,22 @@ for p in cfg['items']:
 print(json.dumps(out))
 EOF
 python3 $Q/photo_ref.py $R/final/photo_items.json $R/final/photo || true
-python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=([r for r in i['renders'] if r.endswith('_room.png') and '/control_' not in r] or [r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r]),tops=[r for r in i['renders'] if (r.endswith('_field.png') or r.endswith('_room.png')) and '/control_' not in r],glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
+# tops: with a real scan's field shot (same sky, also UPMASK) the item's field-shot tops are judged against it (chrome,
+# glossy phenolic and enamel really do take the sky on top: dev3e spanner/telephone failed the absolute ratios while
+# their photo bar passed); without one, the absolute ratios on field + room shots
+python3 - $R > $R/final/colour_items.json <<'EOF2'
+import json, os, sys
+R = sys.argv[1]; out = []
+for i in json.load(open(R + '/final/photo_items.json')):
+  own = [r for r in i['renders'] if '/control_' not in r]
+  d = dict(id=i['id'], query=i['query'], glbs=['%s/final/%s.glb' % (R, i['id'])],
+           renders=[r for r in own if r.endswith('_room.png')] or [r for r in own if r.endswith('_studio.png')])
+  cf = (i.get('control') or '').replace('_room.png', '_field.png').replace('_studio.png', '_field.png')
+  if cf and os.path.exists(cf): d['tops'] = [r for r in own if r.endswith('_field.png')]; d['top_control'] = cf
+  else: d['tops'] = [r for r in own if r.endswith('_field.png') or r.endswith('_room.png')]
+  out.append(d)
+print(json.dumps(out))
+EOF2
 python3 $Q/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
 grep -h '^COLOUR\|^TOP\|^SHEEN' $R/final/colour.log | cut -c1-220 || true
 python3 $Q/paste_gate.py $R/final/shots/*_field.png $R/final/shots/*_room.png --json $R/final/photo/paste.json | cut -c1-260 || true
