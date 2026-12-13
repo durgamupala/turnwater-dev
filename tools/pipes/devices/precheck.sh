@@ -5,6 +5,7 @@
 #   BL=/tmp/bpyenv/bin/python bash tools/pipes/devices/precheck.sh id[,id...] [OUT=/tmp/devpre]
 # The Blender here is the bpy module (python), so scripts run as `$BL script.py -- args` (segfault at exit is harmless).
 P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; BL=${BL:-/tmp/bpyenv/bin/python}; R=${2:-/tmp/devpre}; S=${PRE_SAMPLES:-64}
+export TABLE_SAT=${TABLE_SAT:-0.75}   # same as devices/run.sh (oak table saturation)
 mkdir -p $R/final/shots $R/controls
 python3 - "$P/devices.json" "$1" > $R/items.txt <<'PY'
 import json, sys

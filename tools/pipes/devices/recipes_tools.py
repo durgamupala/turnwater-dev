@@ -60,7 +60,7 @@ def iron_hatchet():
   # hand-forged iron hatchet (era III, first iron): 380 mm haft, 150 mm head, 85 mm bearded bit, 24 mm thick at the eye
   # tapering to a ground edge. Lies flat: x = haft (butt at 0), head at the far end, bit toward -y, z up.
   global KIND; Lh = 0.38; zc = 0.0125; hx = Lh - 0.028
-  iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.22, 0.20, 0.18), spec=0.3)
+  iron = scan_mat('forged iron rust scale', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.22, 0.20, 0.18), spec=0.3)
   edge_m = flat_mat('ground iron edge metal', (0.47, 0.45, 0.42), rough=0.45, metal=1.0)
   wood = _wood('ash haft', 'ash_veneer', tint=(0.55, 0.42, 0.30), sat=0.8)   # dev3d: haft read near-white beside real hatchets (old oiled ash, hand-darkened)
   # head plate: v along -y from poll (y=+0.035) to the edge (y=-0.115 - beard bulge); u across x
@@ -304,7 +304,7 @@ def hand_plane():
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
   # a closed tote behind the iron for the hand. With wood shavings and a board edge to plane. Sole down, front +x.
   global KIND; parts = []; W = 0.064; ch = 0.009; H = 0.062; ex = 0.09
-  wood = _wood('plane beech', 'fine_grained_wood', tint=(1.0, 0.86, 0.68), sat=0.7, gain=1.8)
+  wood = _wood('plane beech', 'ash_veneer', tint=(0.66, 0.49, 0.34), sat=0.65)   # dev precheck: fine_grained_wood read dark red-brown and coarse
   steel = _metal('plane iron', (0.50, 0.50, 0.52), 0.3)
   c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
   # rear block: sole to the 45 deg bed (its front face carries the iron), top falling to the heel
@@ -319,6 +319,9 @@ def hand_plane():
   for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))):
     cb_ = xz_extrude(cheek, y0, y1); yo = y0 if k == 0 else y1
     # chamfered sole arris (every used plane has one): a dead-sharp bottom edge left no contact line on the table
+    # worn, rounded top outline on the outer face (hands wear every upper arris round; sharp box edges read as CG)
+    eo = [e for e in cb_.edges if all(abs(v.co.y - yo) < 1e-5 for v in e.verts) and not all(abs(v.co.z) < 1e-5 for v in e.verts)]
+    bmesh.ops.bevel(cb_, geom=eo, offset=0.0035, segments=3, affect='EDGES', profile=0.5)
     ed = [e for e in cb_.edges if all(abs(v.co.z) < 1e-5 and abs(v.co.y - yo) < 1e-5 for v in e.verts)]
     bmesh.ops.bevel(cb_, geom=ed, offset=0.0025, segments=2, affect='EDGES', profile=0.5)
     parts.append(mesh_obj(ID + '_cheek%d' % k, cb_, wood))
@@ -345,11 +348,11 @@ def hand_plane():
   for k in range(4):
     sb = bmesh.new(); rows = []
     for j in range(9):
-      a = 1.15 * math.pi * j / 8; rr = 0.014 * (1 - 0.04 * j); rows.append([Vector((k * 0.026 + rr * math.sin(a), y + 0.012 * (k % 2), rr * (1 - math.cos(a)) + 0.0004)) for y in (-0.012, 0.012)])
+      a = (0.62 + 0.08 * (k % 3)) * math.pi * j / 8; rr = 0.02 * (1 - 0.05 * j); rows.append([Vector((k * 0.034 + rr * math.sin(a), y + 0.012 * (k % 2) + 0.004 * j * (k - 1.5) / 8, rr * (1 - math.cos(a)) + 0.0004)) for y in (-0.011, 0.011)])   # loose open curls: closed tubes read black inside
     for j in range(8):
       vs = [sb.verts.new(p) for p in (rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0])]; sb.faces.new(vs)
-    bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004)
-    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.38, 0.27, 0.16), rough=0.6, spec=0.3)), parent=n, smooth=True, uv=False)
+    bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004); bmesh.ops.recalc_face_normals(sb, faces=sb.faces[:])   # inner side rendered black (flipped)
+    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.34, 0.245, 0.15), rough=0.7, spec=0.2)), parent=n, smooth=True, uv=False)
   KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
 R_['hand_plane'] = hand_plane
 
@@ -387,7 +390,7 @@ def pliers():
   # thickness inside the joint, so nothing passes through anything), serrated flat jaws, dipped grips; lies flat.
   # The lower half is fixed; the upper half turns on the rivet (squeeze closes, open spreads the jaws 25 deg).
   global KIND; t = 0.010; z0 = 0.002; rp = 0.011; g = 0.00005
-  steel = _metal('pliers steel', (0.50, 0.50, 0.52), 0.38); grip = plastic('pliers grip', (0.55, 0.08, 0.04), 0.55)
+  steel = _metal('pliers steel', (0.50, 0.50, 0.52), 0.38); grip = plastic('pliers grip', (0.30, 0.04, 0.025), 0.35)
   hw = 0.005   # half width of a handle bar
   def jaw_w(x): return 0.009 - 0.005 * max(0.0, x - rp) / (0.05 - rp)
   def yc(x): return 0.0057 + 0.17 * max(0.0, -x - rp)
@@ -431,7 +434,7 @@ def smith_tongs():
   # the hand so the fist closes round both. Lies flat. The lower half is fixed, the upper turns on the rivet: squeezing
   # the reins closes the jaws on a bar; opened they spread 20 deg. Comes with the iron bar it holds at the forge.
   global KIND; t = 0.011; z0 = 0.0; rp = 0.013; g = 0.00005; hw = 0.0055; LJ = 0.075; LH = 0.395
-  iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.20, 0.18, 0.165), spec=0.3)
+  iron = scan_mat('forged iron rust scale', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.20, 0.18, 0.165), spec=0.3)
   def jaw_w(x): return 0.010 - 0.004 * max(0.0, x - rp) / (LJ - rp)
   def yc(x): return 0.0062 + 0.012 * max(0.0, -x - rp) / LH   # reins open ~25 mm over their length: one fist closes round both
   def arc(a0, a1, n=8): return [(rp * math.cos(a0 + (a1 - a0) * k / n), rp * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]

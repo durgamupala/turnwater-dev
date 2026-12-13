@@ -147,7 +147,7 @@ else:
 z0 = lo.z
 table_top = 0.0
 if PLACE == 'table':   # a plain oak table (0.75 m) under the item
-  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'), NEAR_RES)
+  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'), NEAR_RES, sat=float(os.environ['TABLE_SAT']) if os.environ.get('TABLE_SAT') else None)   # 13 Dec devices: real controls on the oak table score saturation z +1.4..+1.9 (opt-in)
   TW, TD, TH = max(1.2, dims.x * 3), max(0.7, dims.y * 2.2), 0.75 if ROOM != 'hut' else 0.5
   slab('table_top', (-TW / 2, -TD / 2 + 0.22, TH - 0.035), (TW / 2, TD / 2 + 0.22, TH), tm)
   for sx in (-1, 1):

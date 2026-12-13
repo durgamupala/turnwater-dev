@@ -310,7 +310,7 @@ def apply(objs, preset='stone', **over):
     copies = {}; restore = []; skip = []
     for i, m in enumerate(o.data.materials):
       if not m or not m.use_nodes: continue
-      if m.name not in copies: copies[m.name] = m.copy(); copies[m.name].name = m.name + '_' + o.name + '_wx'
+      if m.name not in copies: copies[m.name] = m.copy(); copies[m.name].name = m.name + ' wx'   # 13 Dec: no object name (iron_hatchet put 'iron' into the haft's material name; material gates read names)
       mc = copies[m.name]; o.data.materials[i] = mc
       nt = mc.node_tree; bs, src, im_ = _base_src(mc)
       if not bs: continue

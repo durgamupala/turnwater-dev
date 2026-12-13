@@ -4,6 +4,9 @@
 Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.md); this runs all of them on all glbs.
   python3 qa/glb_audit.py A.glb [B.glb ...] [--json out.json]     exit 1 if any glb FAILs
 
+  vcol    a mesh exported with COLOR_1+ beside a WHITE (or no) COLOR_0: the intended wear/dirt colours were not the
+          active colour attribute, so nothing reads them: FAIL. Extra layers beside a coloured (or compressed,
+          unreadable) COLOR_0, or COLOR_0 all white alone: WARN.
   spec    dry non-metal material with glTF default specular (no KHR_materials_specular, or factor > 0.4):
           tops mirror the sky and read white (deck tops, real ladder). Fix: qa/low_spec.py after export.
           Natural-sheen names (wax, oil, skin, paint) above 0.5 read as a wet/plastic film. Dielectric finishes may go
@@ -18,6 +21,19 @@ Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.m
   dark    >= 50% texels below linear 0.01 on non-metal: black bakes (UV layer not 'src', metallic node baked).
   blend   alphaMode BLEND on a material with no transparency in it (sorting/fade bugs in game). WARN.
   helper  stray helper mesh (Icosphere/Cube/Empty-like names, < 200 verts): 'figure sinks 1 m'. WARN.
+  normal  normal map with its green channel flipped (DirectX convention; glTF is OpenGL, +Y up): every bump lit from
+          the wrong side. Read from the map itself: the slopes a real height field gives are integrable (curl 0); a
+          flipped green makes the flipped twin integrable instead. FAIL when the map is clearly flipped
+          (NORMAL_FLIP_FAIL 1.6), WARN when it leans that way (NORMAL_FLIP_WARN 1.2). Poly Haven / MakeHuman maps read
+          0.35-1.13. Maps with no slope signal (flat, or noise with no height field behind it) are not judged.
+  nonmetal  material named as bare metal (iron, steel, bronze, blade, nail ...) with metalness < 0.5: reads as grey
+          plastic or painted stone. Painted, rusted, oxidised, coated or enamelled names are allowed (they are dielectrics).
+  uvstretch  faces whose UVs jump across a seam (the texture squeezed into a smear across the face): a face whose
+          largest UV stretch is > UVSTRETCH_X (8) x its neighbours' (faces sharing a corner, seams welded by position),
+          or a face spanning > half the texture (UVSTRETCH_SPAN) at > UVSTRETCH_X x the material's median stretch (a seam
+          never split), over > UVSTRETCH_SHARE (2%) of the material's area. Poly Haven trees (bark tiled down thin
+          branches): <= 0.75%.
+  albedo/dark on a material with no base-colour texture (baseColorFactor only): WARN, same limits.
 Allowed by name: qa/material_words.json (metal / dielectric / dry / semi, shared with low_spec and glb_fix), white stuff
 (albedo), hair/fur (blend).
 """
@@ -26,7 +42,8 @@ import numpy as np
 from PIL import Image
 import os as _os; sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import material_words as MW
 METAL = MW.METAL   # pyrite and galena have metallic lustre (opaque, high extinction coefficient): metallic 1 is the right PBR for them
-WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
+# straw, reed, thatch, rush: dry stems are really pale (VIS albedo about 0.3-0.4, as bright as dry sand)
+WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|straw|reed|thatch|rush|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
 TRANSP = re.compile(r'hair|fur|leaf|leaves|grass|glass|water|card|alpha|fern|plant|lash|brow|feather|smoke|decal|foam|net', re.I)
 HELPER = re.compile(r'^(icosphere|sphere|cube|empty|plane|helper|proxy|collider|bbox)(\.\d+)?$', re.I)
 
@@ -86,8 +103,13 @@ def uv_masks(J, B, res=256):
   for me in J.get('meshes', []):
     for pr in me['primitives']:
       mi = pr.get('material'); at = pr['attributes']
-      if mi is None or 'TEXCOORD_0' not in at: continue
-      uv = acc(J, B, at['TEXCOORD_0']) * res
+      if mi is None: continue
+      # the UV set the base colour is read through (a baked layer such as common/weathering.py's 'wx' is TEXCOORD_1;
+      # masking it with TEXCOORD_0 judged the empty atlas space as a black bake, minds 12 Dec)
+      tc = 'TEXCOORD_%d' % (J['materials'][mi].get('pbrMetallicRoughness', {}).get('baseColorTexture') or {}).get('texCoord', 0)
+      if tc not in at: tc = 'TEXCOORD_0'
+      if tc not in at: continue
+      uv = acc(J, B, at[tc]) * res
       ix = acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) if 'indices' in pr else np.arange(len(uv)).reshape(-1, 3)
       if mi not in ms: ms[mi] = Image.new('L', (res, res), 0)
       d = ImageDraw.Draw(ms[mi])
@@ -103,6 +125,69 @@ def _white_ok():
   except Exception: return set()
 WHITE_IDS = _white_ok()
 
+E = lambda k, d: float(_os.environ.get(k, d))
+NONMETAL_OK = re.compile(r'paint|rust|oxid|patina|verdigris|corro|coat|enamel|lacquer|varnish|plastic|rubber|wood|handle|grip|leather|cloth|insul|jacket|sleeve|label|print|ceramic|stone|blade.*(?:grass|leaf)|grass|leaf|leaves|wire.?grass', re.I)
+DARK_OK = re.compile(r'char|coal|soot|burn|black|obsidian|ink|tar\b|pitch|tyre|tire|rubber|neoprene|hair|fur|brow|lash|iris|pupil|eye|mouth|shadow|hole|void|inside|interior|cavity|asphalt|bitumen|glass|visor|oil|grease', re.I)
+
+def normal_flip(n):
+  """n: HxWx3 normal map in 0..1. Returns (ratio, signal): ratio = curl of the slopes as read (OpenGL, +Y up) over the
+  curl of the green-flipped reading. A real map of a height field reads < 1 (it IS integrable as read), a flipped one > 1.
+  signal = mean curl magnitude; under 0.004 the map has no slope structure to judge."""
+  x = n[..., 0] * 2 - 1; y = n[..., 1] * 2 - 1; z = np.clip(n[..., 2] * 2 - 1, 0.2, 1)
+  p = -x / z; q = y / z   # dh/dcolumn, dh/drow (image rows run down, +Y up in tangent space)
+  dp_dr = (p[2:, 1:-1] - p[:-2, 1:-1]) / 2; dq_dc = (q[1:-1, 2:] - q[1:-1, :-2]) / 2
+  a = float(np.abs(dp_dr - dq_dc).mean()); b = float(np.abs(dp_dr + dq_dc).mean())
+  return a / max(b, 1e-9), max(a, b)
+
+def tri_stretch(P, UV, T):
+  """per triangle: 3D area, ok (non-degenerate in 3D), largest singular value of the 3D->UV map (UV units per metre)"""
+  a = P[T[:, 0]]; e1, e2 = P[T[:, 1]] - a, P[T[:, 2]] - a
+  nrm = np.cross(e1, e2); A2 = np.linalg.norm(nrm, axis=1); ok = A2 > 1e-12
+  u = e1 / np.maximum(np.linalg.norm(e1, axis=1, keepdims=True), 1e-12); w = np.cross(nrm / np.maximum(A2[:, None], 1e-12), u)
+  X = np.stack([np.stack([(e1 * u).sum(1), (e2 * u).sum(1)], 1), np.stack([(e1 * w).sum(1), (e2 * w).sum(1)], 1)], 1)
+  ua = UV[T[:, 0]]; d1, d2 = UV[T[:, 1]] - ua, UV[T[:, 2]] - ua
+  Uv = np.stack([np.stack([d1[:, 0], d2[:, 0]], 1), np.stack([d1[:, 1], d2[:, 1]], 1)], 1)
+  det = X[:, 0, 0] * X[:, 1, 1] - X[:, 0, 1] * X[:, 1, 0]; det = np.where(np.abs(det) < 1e-18, 1e-18, det)
+  Xi = np.stack([np.stack([X[:, 1, 1], -X[:, 0, 1]], 1), np.stack([-X[:, 1, 0], X[:, 0, 0]], 1)], 1) / det[:, None, None]
+  s1 = np.linalg.svd(Uv @ Xi, compute_uv=False)[:, 0]
+  return A2 / 2, ok, s1
+
+def stretch_outliers(P, T, s1, ok):
+  """each face's largest UV stretch over the median of its neighbours' (faces sharing a corner position)"""
+  key = np.round(P / max(float(np.ptp(P, 0).max()), 1e-9) * 2e5).astype(np.int64)
+  _, vid = np.unique(key, axis=0, return_inverse=True); vid = vid.ravel(); TV = vid[T]
+  ls = np.where(ok, np.log(np.maximum(s1, 1e-12)), np.nan); flat = TV.ravel(); vals = np.repeat(ls, 3)
+  o = np.lexsort((vals, flat)); fs, vs = flat[o], vals[o]; med = np.full(vid.max() + 1, np.nan)
+  st = np.r_[0, np.flatnonzero(np.diff(fs)) + 1]; en = np.r_[st[1:], len(fs)]
+  for s_, e_ in zip(st, en):
+    v = vs[s_:e_]; v = v[~np.isnan(v)]
+    if len(v): med[fs[s_]] = np.median(v)
+  with np.errstate(all='ignore'):
+    import warnings
+    with warnings.catch_warnings():
+      warnings.simplefilter('ignore'); nb = np.nanmedian(med[TV], axis=1)
+  return np.exp(ls - nb)
+
+def uv_stretch(J, B):
+  """material index -> share of its area on faces stretched across a UV seam, worst ratio"""
+  acc_ = {}
+  for me in J.get('meshes', []):
+    for pr in me['primitives']:
+      at = pr['attributes']; mi = pr.get('material')
+      if mi is None or 'TEXCOORD_0' not in at or pr.get('mode', 4) != 4: continue
+      P = acc(J, B, at['POSITION']); UV = acc(J, B, at['TEXCOORD_0'])
+      T = acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) if 'indices' in pr else np.arange(len(P)).reshape(-1, 3)
+      if len(T) == 0: continue
+      area, ok, s1 = tri_stretch(P, UV, T); r = stretch_outliers(P, T, s1, ok)
+      bad = ok & (np.nan_to_num(r, nan=0.0) > E('UVSTRETCH_X', '8'))
+      # a seam left unsplit: the whole strip along it is stretched, so its neighbours are too and the outlier test above
+      # misses it (planted fault 12 Dec: x5.4). Such a face spans most of the texture in one face (UV span > 0.5) and is
+      # stretched > UVSTRETCH_X x the material's median face. Real Poly Haven trees: <= 0.2% of a material.
+      med_ = float(np.median(s1[ok])) if ok.any() else 1.0
+      bad |= ok & (np.ptp(UV[T], axis=1).max(1) > E('UVSTRETCH_SPAN', '0.5')) & (s1 > E('UVSTRETCH_X', '8') * med_)
+      a0, a1, w0 = acc_.get(mi, (0.0, 0.0, 0.0)); acc_[mi] = (a0 + float(area[ok].sum()), a1 + float(area[bad].sum()), max(w0, float(np.nanmax(np.where(ok, r, np.nan))) if ok.any() else 0.0))
+  return {k: (b / max(a, 1e-12), w) for k, (a, b, w) in acc_.items()}
+
 def audit(path):
   import os
   J, B = load(path); cache = {}; out = []; masks = {}
@@ -111,6 +196,9 @@ def audit(path):
   if up:
     try: J2, B2 = load(up); masks = uv_masks(J2, B2) if len(J2.get('materials', [])) == len(J.get('materials', [])) else {}
     except Exception: masks = {}
+    try: stretch = uv_stretch(J2, B2) if masks else {}
+    except Exception: stretch = {}
+  else: stretch = {}
   for mi, m in enumerate(J.get('materials', [])):
     name = m.get('name', '?'); pbr = m.get('pbrMetallicRoughness', {}); ext = m.get('extensions', {})
     is_metal_name = bool(METAL.search(name)); cls = MW.classify(name); gloss_ok = cls != 'dry'
@@ -122,14 +210,32 @@ def audit(path):
     def add(rule, sev, msg): out.append({'material': name, 'rule': rule, 'sev': sev, 'msg': msg})
     if metal >= 0.5 and not is_metal_name:
       add('metal', 'FAIL', 'metalness %.2f on a non-metal' % metal)
+    if metal < 0.5 and is_metal_name and not NONMETAL_OK.search(name):
+      add('nonmetal', 'FAIL', 'named as bare metal but metalness %.2f: reads as grey plastic (paint/rust/coat in the name if it really is a dielectric)' % metal)
+    nt = m.get('normalTexture')
+    if nt:
+      nm_ = tex(J, B, nt, cache)
+      if nm_ is not None and min(nm_.shape[:2]) >= 32:
+        fr, sig = normal_flip(nm_[..., :3])
+        if sig >= 0.004 and fr > E('NORMAL_FLIP_FAIL', '1.6'): add('normal', 'FAIL', 'normal map green channel flipped (DirectX): curl ratio %.2f (> %.1f; real OpenGL maps 0.35-1.13): bumps lit from the wrong side, invert G' % (fr, E('NORMAL_FLIP_FAIL', '1.6')))
+        elif sig >= 0.004 and fr > E('NORMAL_FLIP_WARN', '1.2'): add('normal', 'WARN', 'normal map reads as green-flipped (curl ratio %.2f > %.1f): check it against a lit preview' % (fr, E('NORMAL_FLIP_WARN', '1.2')))
+    if mi in stretch and stretch[mi][0] > E('UVSTRETCH_SHARE', '0.02'):
+      add('uvstretch', 'FAIL', '%.1f%% of the surface on faces stretched across a UV seam (UV stretch up to x%.0f its neighbours): a smeared strip of texture' % (100 * stretch[mi][0], stretch[mi][1]))
     nonmetal = metal < 0.5
     if nonmetal and not gloss_ok and 'KHR_materials_transmission' not in ext:
       sp = ext.get('KHR_materials_specular')
       if sp is None: add('spec', 'FAIL', 'no KHR_materials_specular: glTF default 0.5 mirrors the sky (run qa/low_spec.py)')
-      elif sp.get('specularFactor', 1.0) > 0.4: add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % sp.get('specularFactor', 1.0))
+      else:   # a per-part sheen map (craft atlas) carries the factor in its ALPHA: judge factor x map p99, not the bare 1.0 it multiplies (13 Dec goods van)
+        st0 = tex(J, B, sp.get('specularTexture'), cache); f0 = sp.get('specularFactor', 1.0)
+        if st0 is not None and st0.ndim == 3 and st0.shape[-1] == 4: f0 = f0 * float(np.percentile(st0[..., 3], 99))
+        if f0 > (0.52 if st0 is not None else 0.4): add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % f0)   # a craft atlas map legitimately holds 0.5 natural-sheen parts (varnish, leather): same 0.52 as the sheen cap below (8-bit 0.5)
       if rough < 0.3: add('rough', 'FAIL', 'roughness %.2f < 0.3 on a dry material (wet sheen, white patches)' % rough)
     sp_ = ext.get('KHR_materials_specular'); spf = sp_.get('specularFactor', 1.0) if sp_ else 1.0
-    if nonmetal and sp_ and spf > 0.5 and cls != 'dielectric':
+    # a per-part sheen map (invent/craft.py, 12 Dec) carries the factor in its texture ALPHA (glTF: factor x alpha): judge
+    # the glossiest part the map really has (p99), not the bare factor the map multiplies
+    st_ = tex(J, B, sp_.get('specularTexture'), cache) if sp_ else None
+    if st_ is not None and st_.ndim == 3 and st_.shape[-1] == 4: spf = spf * float(np.percentile(st_[..., 3], 99))
+    if nonmetal and sp_ and spf > (0.52 if st_ is not None else 0.5) and cls != 'dielectric':   # 8-bit map: 0.5 bakes as 0.502-0.51
       add('spec', 'FAIL', 'specularFactor %.2f above the natural-sheen cap 0.5: reads as a wet/plastic film' % spf)
     if nonmetal and cls == 'dielectric' and spf < 0.8:
       add('dulled', 'WARN', 'specularFactor %.2f on a dielectric finish: a real one is 1.0 (IOR 1.5), this reads dull' % spf)
@@ -142,12 +248,16 @@ def audit(path):
       a = bc[..., 3] > 0.5
       if mi in masks:
         mk = np.asarray(Image.fromarray(masks[mi].astype(np.uint8) * 255).resize(a.shape[::-1])) > 0
-        if mk.mean() > 0.02: a = a & mk
+        if mk.mean() > 0.02 or mk.sum() >= 16: a = a & mk   # a small part with its own copy of the atlas (a weathered mover: plaza gate, <1 % of the image) is judged on its own texels, not the copy's empty space (highward 13 Dec)
       if a.mean() > 0.05:
         l = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = l[a]
         w, d = float((l > 0.3).mean()), float((l < 0.01).mean())
         if w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)' % (100 * w, l.mean()))
         if d >= 0.5: add('dark', 'FAIL' if mi in masks else 'WARN', '%.0f%% texels near black (mean %.3f): failed bake?' % (100 * d, l.mean()))
+    elif bc is None and nonmetal and not emissive and pbr.get('baseColorTexture') is None:
+      l = float(lin(f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32))
+      if l > 0.3 and not WHITE.search(name) and not item_white: add('albedo', 'WARN', 'base colour factor brighter than linear 0.3 (%.2f), no texture' % l)
+      if l < 0.01 and not DARK_OK.search(name): add('dark', 'WARN', 'base colour factor near black (linear %.4f, no texture): darker than any real dry material (charcoal ~0.02)' % l)
     if m.get('alphaMode') == 'BLEND' and not TRANSP.search(name):
       opaque = f[3] >= 0.99 and (bc is None or float(bc[..., 3].min()) > 0.98)
       if opaque: add('blend', 'WARN', 'alphaMode BLEND but nothing is transparent')
@@ -156,6 +266,23 @@ def audit(path):
       prims = J['meshes'][nd['mesh']]['primitives']
       nv = sum(J['accessors'][p['attributes']['POSITION']]['count'] for p in prims if 'POSITION' in p['attributes'])
       if nv < 2000: out.append({'material': nd.get('name'), 'rule': 'helper', 'sev': 'WARN', 'msg': 'helper-like mesh node (%d verts)' % nv})
+  # vcol (buildings 13 Dec, 041cee24): bmesh colour layers come out with NO active colour attribute, so the exporter
+  # writes a white COLOR_0 and the real wear/dirt/moss colours as COLOR_1, which renderers and the game ignore
+  try: JD, BD = (J2, B2) if up else (J, B)
+  except NameError: JD, BD = J, B
+  for mh in JD.get('meshes', []):
+    for pr in mh.get('primitives', []):
+      cs = sorted(k for k in pr.get('attributes', {}) if k.startswith('COLOR_'))
+      extra = [k for k in cs if k != 'COLOR_0']
+      white0 = None
+      if 'COLOR_0' in cs:
+        try: c0 = acc(JD, BD, pr['attributes']['COLOR_0']); white0 = bool(c0[:, :3].min() > 0.98)
+        except Exception: white0 = None   # compressed / unreadable: name rule only
+      if extra and white0 is False:
+        out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'WARN', 'msg': '%s exported beside a coloured COLOR_0: extra layers nothing reads (check COLOR_0 is the intended one)' % ','.join(extra)})
+      elif extra:
+        out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'FAIL' if white0 or 'COLOR_0' not in cs else 'WARN', 'msg': '%s exported beside %s: only COLOR_0 is read (set the intended colour attribute active + render before export: qa/vcol_active.py)' % (','.join(extra), 'a WHITE COLOR_0' if white0 else 'COLOR_0' if cs[:1] == ['COLOR_0'] else 'no COLOR_0')})
+      elif white0: out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'WARN', 'msg': 'COLOR_0 is all white: a colour layer that carries nothing (or the intended one was not active at export)'})
   verdict = 'FAIL' if any(o['sev'] == 'FAIL' for o in out) else 'PASS'
   return verdict, out
 
