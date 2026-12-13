@@ -19,8 +19,8 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
   'stove': (0.62, 0.74, 1.15, 'wall'), 'sink_unit': (1.0, 0.68, 1.2, 'wall'), 'fridge': (0.72, 0.66, 1.88, 'wall'),
   'counter': (1.2, 0.6, 0.9, 'wall'), 'coffee_machine': (0.52, 0.42, 0.4, 'on:counter'), 'dining_table': (1.62, 0.92, 0.88, 'centre'),
   'dining_chair': (0.45, 0.5, 0.9, 'around:dining_table|around:trestle_table'), 'sofa': (2.2, 0.98, 0.9, 'wall'), 'tv': (1.3, 0.48, 1.2, 'on:tv_unit|wall'),
-  'table_lamp': (0.35, 0.35, 0.5, 'on:side_table'), 'side_table': (0.5, 0.45, 0.55, 'wall'), 'bed_double': (1.69, 2.12, 1.05, 'wall_head'),
-  'bed_single': (1.0, 2.1, 0.5, 'wall_head'), 'wardrobe': (1.2, 0.68, 2.05, 'wall'), 'washbasin': (0.6, 0.5, 1.0, 'wall'),
+  'table_lamp': (0.35, 0.35, 0.5, 'on:side_table'), 'side_table': (0.5, 0.45, 0.55, 'wall'), 'bed_double': (1.73, 2.19, 1.13, 'wall_head'),
+  'bed_single': (1.08, 2.14, 1.13, 'wall_head'), 'wardrobe': (1.09, 0.66, 2.0, 'wall'), 'washbasin': (0.6, 0.5, 1.0, 'wall'),
   'toilet': (0.46, 0.7, 0.95, 'wall'), 'bath_tub': (0.75, 1.7, 0.78, 'wall_head'), 'shower': (0.9, 0.9, 2.0, 'corner'),
   'washing_machine': (0.62, 0.66, 1.08, 'wall'), 'desk': (1.4, 0.7, 1.01, 'wall'), 'office_chair': (0.6, 0.6, 1.0, 'front:desk|front:launch_console|around:meeting_table'),
   'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (1.9, 0.79, 0.97, 'wall'), 'printing_press': (1.73, 1.79, 1.75, 'wall'), 'ink_brayer': (0.45, 0.37, 0.1, 'on:workbench'), 'patient_monitor': (0.6, 0.6, 1.35, 'near:hospital_bed|wall'), 'departures_board': (2.52, 0.06, 0.92, 'hang:shop_counter,beam_seating'), 'desktop_computer': (0.6, 0.5, 0.5, 'on:shop_counter|on:desk'), 'launch_console': (1.8, 0.9, 1.1, 'wall'), 'workbench_hewn': (1.82, 0.52, 0.88, 'wall'), 'hospital_bed': (0.95, 2.24, 0.95, 'wall_head'), 'beam_seating': (1.85, 0.53, 0.85, 'wall'),
@@ -402,6 +402,7 @@ class Plan:
     for face_wall, c in walls:
       along_x = face_wall in ('-y', '+y'); a0, a1 = (x0, x1) if along_x else (y0, y1)
       ww, dd = (w, d) if mode != 'wall_head' else (w, d)
+      fd = 0.55 if mode == 'wall_head' else 0.75   # beds: a 0.55 m walk past the foot is normal in a small bedroom (13 Dec: household beds grew to 2.14-2.19 m with duvet overhang + 1.12 m headboards that no longer fit under a sill)
       face = {'-y': '+y', '+y': '-y', '-x': '+x', '+x': '-x'}[face_wall]
       steps = int(max(0, (a1 - a0 - ww)) / 0.1) + 1
       order = list(range(steps)); s.rnd.shuffle(order)
@@ -410,11 +411,11 @@ class Plan:
         if along_x:
           ya = c + off if face_wall == '-y' else c - off - dd
           box = (a, ya, a + ww, ya + dd)
-          front = (a, ya + dd, a + ww, ya + dd + 0.75) if face_wall == '-y' else (a, ya - 0.75, a + ww, ya)
+          front = (a, ya + dd, a + ww, ya + dd + fd) if face_wall == '-y' else (a, ya - fd, a + ww, ya)
         else:
           xa = c + off if face_wall == '-x' else c - off - dd
           box = (xa, a, xa + dd, a + ww)
-          front = (xa + dd, a, xa + dd + 0.75, a + ww) if face_wall == '-x' else (xa - 0.75, a, xa, a + ww)
+          front = (xa + dd, a, xa + dd + fd, a + ww) if face_wall == '-x' else (xa - fd, a, xa, a + ww)
         if ok(box, front) and ok(front): return mk(box, face)
     return None
 
