@@ -168,6 +168,12 @@ def _():
   for cid in ('knap_flint', 'car_horn'):
     c, ps = made(cid, n=3); b = gates.technical(ps, c); assert not b, (cid, b)
 
+@case('gates.technical flags a variation cut far shorter than its siblings (0.25 s ship bell beside 4 s ones)')
+def _():
+  c, ps = made('ship_bell', n=3); assert not [b for b in gates.technical(ps, c) if 'cut off' in b]
+  y, _ = sf.read(ps[0]); n = int(0.25 * SR); y = y[:n] * np.hanning(2 * n)[n:]
+  b = gates.technical([write(os.path.join(tmp('cutbell'), 'ship_bell_1.wav'), y)] + ps[1:], c); assert any('cut off' in x for x in b), b
+
 @case('synth.make: wind and fridge hum loops pass every technical gate (level, peak, seam, length)')
 def _():
   for cid in ('amb_wind_meadow', 'fridge_hum'):

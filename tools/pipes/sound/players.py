@@ -11,14 +11,16 @@ def gramophone(rng, x):
   x = x.mean(1) if x.ndim > 1 else x; n = len(x); t = np.arange(n) / SR
   rpm_hz = 78 / 60; rate = 1 + 0.0035 * np.sin(2 * np.pi * rpm_hz * t + rng.uniform(0, 6)) + 0.0008 * smooth_noise(rng, n, 9) - 0.006 * t / t[-1]
   y = warp(x, rate)
-  y = bp(y, 220, 4200, 3); y = resonate(y, [(650, 1.2, 0.7), (1150, 2.0, 0.6), (2400, 2.5, 0.45), (3300, 3, 0.2)]) + 0.25 * y
+  y = bp(y, 150, 5000, 3); y = resonate(y, [(650, 1.2, 0.7), (1150, 2.0, 0.6), (2400, 2.5, 0.45), (3300, 3, 0.2)]) + 0.25 * y
   y = np.tanh(2.2 * y / (np.abs(y).max() + 1e-9)) * 0.6
   m = len(y); cr = np.zeros(m)
-  for at in rng.integers(0, m, rng.poisson(22 * m / SR)): add(cr, rng.pareto(2.0) * 0.04 * burst(rng, int(SR * 0.0012), 1500, 9000, 0.0005), at)
+  for at in rng.integers(0, m, rng.poisson(22 * m / SR)): add(cr, min(rng.pareto(2.0), 2.5) * 0.04 * burst(rng, int(SR * 0.0012), 1500, 9000, 0.0005), at)
+  # (pareto pops capped at 2.5: the uncapped tail made a lone pop 174x its surroundings, real 78s at most ~53x)
   rev = 1 / rpm_hz  # a scratch that ticks once per turn
   for k in np.arange(rng.uniform(0, rev), m / SR, rev): add(cr, 0.05 * burst(rng, int(SR * 0.002), 800, 6000, 0.0008), int(k * SR))
-  hiss = bp(pink(rng, m), 1500, 6000) * 0.012 * (1 + 0.3 * np.sin(2 * np.pi * rpm_hz * np.arange(m) / SR))
-  return y + cr + hiss
+  hiss = bp(pink(rng, m), 1500, 12000) * 0.012 * (1 + 0.3 * np.sin(2 * np.pi * rpm_hz * np.arange(m) / SR))
+  rumble = bp(pink(rng, m), 30, 140) * 0.02  # turntable motor + platter rumble: real 78 transfers carry it (pre-check: 13 dB short under 200 Hz)
+  return y + cr + hiss + rumble
 def radio(rng, x, fm=True):
   x = x.mean(1) if x.ndim > 1 else x
   lo, hi = (120, 9000) if fm else (180, 4500)
