@@ -1668,10 +1668,12 @@ elif RECIPE == 'loom':
 elif RECIPE == 'chest_of_drawers':
   # oak chest of three drawers 0.90 x 0.46 x 0.86: drawers slide on runners, folded clothes inside; key bowl on top.
   Wd, Dp, Ht, T = 0.9, 0.46, 0.86, 0.02; parts = []
-  oak = scan_mat('chest oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); carc = flat_mat('drawer box birch', (0.33, 0.24, 0.15), rough=0.5, bump=0.25)
-  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2), 2), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2), 2), (Wd + 0.02, Dp + 0.015, 0.03, (0, -0.0075, Ht - 0.015), 0),
+  # 13 Dec hh11b: raw oak_veneer_01 read orange laminate and its top washed white in sun (top saturation 0.21 vs sides 0.62):
+  # oiled mid oak, satin not gloss
+  oak = scan_mat('chest oak', 'oak_veneer_01', '2k', rough_min=0.58, spec=0.3, sat=0.8, target=(0.38, 0.26, 0.15)); carc = flat_mat('drawer box birch', (0.33, 0.24, 0.15), rough=0.5, bump=0.25)
+  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2), 2), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2), 2), (Wd + 0.03, Dp + 0.02, 0.03, (0, -0.01, Ht - 0.015), 0),
                                  (Wd - 2 * T, Dp, 0.02, (0, 0, 0.07), 0), (Wd - 2 * T, 0.008, Ht - 0.1, (0, Dp / 2 - 0.004, 0.05 + (Ht - 0.1) / 2), 0), (Wd - 2 * T, 0.02, 0.06, (0, -Dp / 2 + 0.03, 0.03), 0)):
-    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=g_))
+    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.008 if sz_ == 0.03 else 0.0015, seg=3 if sz_ == 0.03 else 2), oak, grain=g_))
   finish_static(parts)
   dh = (Ht - 0.03 - 0.08) / 3; bw, bd = Wd - 2 * T - 0.006, Dp - 0.04
   kn = scan_mat('folded knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.8, target=(0.30, 0.34, 0.45)); tee = scan_mat('folded cotton', 'cotton_jersey', '1k', rough_min=0.8, sat=0.6, target=(0.85, 0.85, 0.82))
