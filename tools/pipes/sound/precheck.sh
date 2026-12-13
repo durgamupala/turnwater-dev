@@ -9,7 +9,8 @@ python3 $S/cpu_refs.py $S/cues.json $P $O $SHIP
 C=${*:-$(python3 -c "import json;print(' '.join(json.load(open('$O/refs/ref_feats.json'))))")}
 python3 $S/synth.py $S/cues.json $O/synth $C > /dev/null
 python3 $S/real_build.py $S/cues.json $O/refs $O/real $C > /dev/null
-LOOP_MODE=single python3 $S/real_build.py $S/cues.json $O/refs $O/real1 $(python3 -c "import json;L={c['id'] for c in json.load(open('$S/cues.json'))['cues'] if c['kind']=='loop'};print(' '.join(x for x in '$C'.split() if x in L))") > /dev/null
-for v in synth real real1; do python3 $S/gates.py $S/cues.json $O/$v $O/refs/ref_feats.json > $O/gates_$v.log; done
-python3 $S/pick.py $S/cues.json $O/final $O/synth $O/real $O/real1
+LP=$(python3 -c "import json;L={c['id'] for c in json.load(open('$S/cues.json'))['cues'] if c['kind']=='loop'};print(' '.join(x for x in '$C'.split() if x in L))")
+[ -n "$LP" ] && LOOP_MODE=single python3 $S/real_build.py $S/cues.json $O/refs $O/real1 $LP > /dev/null   # no cue list = every cue
+for v in synth real real1; do [ -d $O/$v ] && python3 $S/gates.py $S/cues.json $O/$v $O/refs/ref_feats.json > $O/gates_$v.log; done
+python3 $S/pick.py $S/cues.json $O/final $(for v in real real1 synth; do [ -d $O/$v ] && echo $O/$v; done)   # ties without CLAP go to the real route (CLAP on the pods never heard our synth as real)
 python3 $S/sheet.py $S/cues.json $O/final $O/refs $O/sheet.jpg > /dev/null 2>&1 || echo "sheet failed"
