@@ -920,3 +920,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: at sigma < ~1.5 px the Gaussian is still ~2 % at Nyquist: the cut spectrum rings, and an asinh stretch on a dark sky lifts the 1e-3 lobes into view.
 - Fix: separable spatial kernel (3 sigma, edge-padded) for small sigmas; FFT only for wide blurs.
 - Gate: look at a full-res crop round bright stars after the display stretch.
+
+## Comment swallowed a material, again (space station, 13 Dec)
+- Problem: station solar wings had no 'solar_cells' material (fell back to a default); found while adding hull detail.
+- Cause: a dict entry written after a trailing '#' comment on the same line (same class as the 12 Dec stars bug).
+- Fix: one material per line. Station also gains blanket seam straps, wing hinge battens and radiator coolant tubes (p48: plain white tubes, detail z -2.3).
+- Gate: a spec test that every part material is in the spec's materials or assembly MATS would catch it (todo).
