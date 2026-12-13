@@ -52,7 +52,7 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
       { $BL $Q/sleeve_pit.py -- $o/${id}_worn_bl.glb $BM $o/sleeve_pit.json --clips rest,Idle_Loop,OverhandThrow,Jump_Start,Jump_Loop,Jump_Land,Roll > $o/sleeve_pit.log 2>&1 || true; grep -E '^SLEEVE_PIT' $o/sleeve_pit.log || true; }
     [ $CA = 1 ] || [ -n "$PHOTO_FAST" ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $BM > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
-      UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
+      FRAME_EXCLUDE=${FRAME_EXCLUDE-^body} FIELD_CONTACT=${FIELD_CONTACT:-0} UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
   done
 done
