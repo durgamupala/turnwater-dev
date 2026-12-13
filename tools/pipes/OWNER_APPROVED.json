@@ -155,6 +155,14 @@
    "review_image": "/mnt/project-files/turnwater/review/frame_drum.jpg",
    "decided": "2026-12-13T02:44Z",
    "note": "owner: keep working; improve vs proper real frame-drum photos and re-review"
+  },
+  "reed_basket": {
+   "status": "final",
+   "pipeline": "props",
+   "job": "era1v30",
+   "sheet": "p37/results/era1v30/final/photo/OWNER_reed_basket_reed_basket_field.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/reed_basket.jpg",
+   "decided": "2026-12-13T02:44Z"
   }
  }
 }
