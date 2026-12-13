@@ -27,8 +27,8 @@ SIG = float(opt('--sigma', '40')); SELF = float(opt('--self', '0.0'))
 PERSON, OUT, DON = A[0], A[1], A[2:]
 def load(p): return np.asarray(Image.open(p).convert('RGB')).astype(np.float64) / 255.0 + 1e-3
 P = load(PERSON); H, W = P.shape[:2]; s = SIG * W / 2048.0
-def low(x):   # normalised blur over baked texels only: unbaked black around the tile darkened the neck rim (13 Dec)
-  m = (x.max(-1) > 0.012).astype(np.float64); den = np.maximum(gaussian_filter(m, s), 1e-6)
+def low(x, keep=None):   # normalised blur over baked texels only: unbaked black around the tile darkened the neck rim (13 Dec)
+  m = (x.max(-1) > 0.012).astype(np.float64) * (1.0 if keep is None else keep); den = np.maximum(gaussian_filter(m, s), 1e-6)
   o = np.stack([gaussian_filter(x[..., c] * m, s) for c in range(3)], -1) / den[..., None]
   return np.where(m[..., None] > 0, o, x)
 def lum(x): return x @ np.array([0.2126, 0.7152, 0.0722])
@@ -40,7 +40,6 @@ for i, p in enumerate(DON):
   D = load(p)
   if D.shape != P.shape: D = np.asarray(Image.fromarray((np.clip(D, 0, 1) * 255).astype(np.uint8)).resize((W, H))).astype(np.float64) / 255 + 1e-3
   # detail in luminance and a little chroma: ratio to the donor's own low-pass, so the donor's skin tone never travels
-  r = np.log(D) - np.log(low(D)); r_l = lum(r)[..., None]; r = r_l + 0.35 * (r - r_l)
   same = np.abs(D - P).mean() < 1e-4   # the person itself among the donors
   # the donor's hair/scalp (texels far darker than that donor's own skin level) must not travel: a dark hairline
   # patch landed on a bald B scalp (13 Dec). Those texels get no vote; where no donor votes, only the tone remains.
@@ -48,6 +47,8 @@ for i, p in enumerate(DON):
   ch = np.abs(D - lum(D)[..., None]).sum(-1); fm = lit & (FM > 0.5)
   ok = lit & (lD > 0.6 * np.median(lD[fm])) & (ch > 0.35 * np.median(ch[fm]))   # dark hair; grey hair / grey fill
   ok = gaussian_filter(ok.astype(np.float64), max(1.0, s / 6)) > 0.98   # grow the hair mask a little: low-pass bleeds
+  # ratio to the donor's own skin low-pass with its hair left out (hair darkened it -> light arc on the forehead, 13 Dec)
+  r = np.log(D) - np.log(low(D, ok.astype(np.float64))); r_l = lum(r)[..., None]; r = r_l + 0.35 * (r - r_l)
   logd.append(r); wts.append((SELF if same else 1.0) * ok * FM)
 WS = sum(wts); R = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]
 R *= np.clip(WS / (0.5 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade out where too few donors vote

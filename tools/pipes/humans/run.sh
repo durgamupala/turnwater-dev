@@ -171,6 +171,19 @@ for c in J['cast']:
   fs=[f for f in ['$R/%s/head_%s.png'%(c['id'],a) for a in 'CDG'] if os.path.exists(f)]
   if len(fs)>1: o.append({'id':c['id']+'_headG','query':c['hair']['hair_query'],'n':30,'renders':fs,'control':'head_C.png',**NOT})
 print(json.dumps(o))") $R/photo_headG 2>&1 | tail -5 || true
+# crowd bodies (13 Dec): adult parametric B types get a GNM head too, seeded identity (fit to the B head, mix 0.3),
+# face skin = the B skin's tone x same-sex donors' detail (face+ears mask only). Children/teen keep their B heads.
+for f in $H/bodies/types/*_base_bl.glb; do [ -f $GNPZ ] || break; t=$(basename $f _base_bl.glb)
+  case $t in child*|teen*) continue;; esac
+  case $t in *f) g_=0;; *) g_=1;; esac; o=$R/types_G/$t; mkdir -p $o
+  $BL -b -P $H/hybrid/gnm_head.py -- $GNPZ $f $o $t --mix 0.3 --seed $(( $(printf %s $t | cksum | cut -d' ' -f1) % 997 )) --tex $TEX 2>&1 | grep -E '^GNM_HEAD|Error' | cut -c1-300 || true
+  [ -f $o/${t}_gnm_head.glb ] || continue
+  dons=$(awk -v g=$g_ '(($3<0.5)==(g<0.5)) {print $1}' $R/gnm_people.txt | while read x; do ls $R/$x/G/${x}_gnm_skin.png 2>/dev/null; done | tr '\n' ' ')
+  [ $(echo $dons | wc -w) -ge 2 ] && python3 $H/hybrid/gnm_skin_mix.py $o/${t}_gnm_skin.png $o/${t}_mix_skin.png $dons 2>&1 | grep -E '^SKIN_MIX|Error' | cut -c1-300
+  $BL -b -P $H/hybrid/gnm_attach.py -- $f $o/${t}_gnm_head.glb $o/${t}_G_bl.glb 2>&1 | grep -E '^GNM_ATTACH|Error' || true
+  [ -f $o/${t}_mix_skin.png ] && [ -f $o/${t}_G_bl.glb ] && $BL -b -P $H/hybrid/gnm_swap_tex.py -- $o/${t}_G_bl.glb $o/${t}_mix_skin.png $o/${t}_G_bl.glb 2>&1 | grep -E '^SWAP|Error' || true
+  [ -f $o/${t}_G_bl.glb ] && $BL -b -P $H/hair/head_shot.py -- $o/head_G.png $o/${t}_G_bl.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true
+done
 # visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
 while read id scan g age h af as ca mu we ur dn_; do d=$R/$id; [ "$dn_" = 1 ] && continue
   fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null || true)

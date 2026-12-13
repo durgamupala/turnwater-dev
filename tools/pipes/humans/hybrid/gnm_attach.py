@@ -48,7 +48,8 @@ for i, p in enumerate(PH):
   if t >= 1: continue
   loc, nrm, fi, d = bvb.find_nearest(Vector(p))
   if loc is None or d > 0.04: continue
-  w = 1 - t * t * (3 - 2 * t); dv = (loc + nrm * 0.0005 - Vector(p)) * w
+  w = 1 - t * t * (3 - 2 * t); off = 0.0005 if t > 0.3 else -0.0015 + 0.002 * t / 0.3   # rim's stair-stepped edge dips 1.5 mm under the body skin
+  dv = (loc + nrm * off - Vector(p)) * w
   head.data.vertices[i].co += dv
   for kb in kbs: kb.data[i].co += dv
   n_blend += 1
@@ -58,6 +59,19 @@ bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
 dead = [f for f in bm.faces if f.material_index in eyem or all(v.index in rm for v in f.verts)]
 n_dead = len(dead); bmesh.ops.delete(bm, geom=dead, context='FACES')
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(body.data); bm.free()
+# tuck the body's cut edge (and any body skin overlapping the stub) 2 mm UNDER the GNM neck: where the body neck
+# is wider than the stub it poked out as dark slits under the chin (13 Dec heavy45m)
+hbv = BVHTree.FromPolygons([Vector(p) for p in PH], [list(p.vertices) for p in head.data.polygons])
+Mbi = body.matrix_world.inverted(); Mbm = body.matrix_world; n_tuck = 0
+bkb = body.data.shape_keys.key_blocks if body.data.shape_keys else []
+for v in body.data.vertices:
+  w_ = Mbm @ v.co
+  if w_.z < z0 + 0.012: continue   # leave the band where the stub rim sinks under the body skin
+  loc, nrm, fi, d = hbv.find_nearest(w_)
+  if loc is None or d > 0.03 or (w_ - loc).dot(nrm) < -0.002: continue
+  dl = (Mbi @ (loc - nrm * 0.002)) - v.co; v.co += dl; n_tuck += 1
+  for kb in bkb: kb.data[v.index].co += dl
+print('NECK_TUCK', n_tuck)
 # weights for the head from the nearest (remaining + original) body skin
 kd = KDTree(len(PB)); [kd.insert(p, i) for i, p in enumerate(PB)]; kd.balance()
 bpy.ops.import_scene.gltf(filepath=BODY); ref = max([o for o in bpy.data.objects if o.type == 'MESH' and o not in (body, head)], key=lambda o: len(o.data.vertices))
