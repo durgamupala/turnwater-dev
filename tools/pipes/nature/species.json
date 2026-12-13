@@ -1808,9 +1808,11 @@
      "wallpaper"
     ],
     "control_scan": "shrub_02",
-    "backplate": "hausdorf_meadow",
+    "backplate": "autumn_hilly_field",
     "cam_elev": 15,
-    "control_query": "willow shrub | young willow bush | oi:Willow | oi:Tree"
+    "control_query": "willow shrub | young willow bush | oi:Willow | oi:Tree",
+    "contact": 0,
+    "ground_patch": 0
    },
    "note": "shrub_02_a scan (1.7 m, narrow lanceolate leaves, red-brown shoots: a young Salix), real scale"
   },

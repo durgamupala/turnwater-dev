@@ -17,3 +17,4 @@ nature12: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature12 ursini
 nature14: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature14 malabar_chestnut
 nature15: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15 jacaranda
 nature6g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6g lady_fern
+nature9b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature9b grey_willow
