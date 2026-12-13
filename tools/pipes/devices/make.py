@@ -150,16 +150,34 @@ def _uv_uncollapse():
       tw = min((u_ / a_ for u_, a_ in tr if a_ > 1e-11), default=(ua / A if A > 0 else 0))
       info_.append((f, A, min(ua, tw * A)))
       if A > 1e-10 and ua > 0: dens.setdefault(f.material_index, []).append((ua / A) ** 0.5)
+    allu = [l[uvl].uv for f in bm_.faces for l in f.loops]; inside = bool(allu) and min(min(u.x, u.y) for u in allu) >= -0.01 and max(max(u.x, u.y) for u in allu) <= 1.01
     n_fix = 0
     for f, A, ua in info_:
       d = _st.median(dens[f.material_index]) if dens.get(f.material_index) else 1.0   # all-collapsed mesh: 1 UV unit per metre
       if A < 1e-10 or ua >= 1e-4 * d * d * A: continue
       a = max(range(3), key=lambda i: abs(f.normal[i])); ax = [i for i in range(3) if i != a]
       cu = sum((l[uvl].uv for l in f.loops), Vector((0, 0))) / len(f.loops); cp = f.calc_center_median()
-      for l in f.loops: l[uvl].uv = (cu.x + (l.vert.co[ax[0]] - cp[ax[0]]) * d, cu.y + (l.vert.co[ax[1]] - cp[ax[1]]) * d)
+      nu = [(cu.x + (l.vert.co[ax[0]] - cp[ax[0]]) * d, cu.y + (l.vert.co[ax[1]] - cp[ax[1]]) * d) for l in f.loops]
+      if inside:   # a part mapped inside 0..1 stays inside (UVs past 0..1 make the wear bake re-lay it out at low res: radio scale lost its print)
+        du = max(0.0, -min(u for u, _ in nu)) - max(0.0, max(u for u, _ in nu) - 1.0); dv = max(0.0, -min(v for _, v in nu)) - max(0.0, max(v for _, v in nu) - 1.0)
+        nu = [(u + du, v + dv) for u, v in nu]
+      for l, q in zip(f.loops, nu): l[uvl].uv = q
       n_fix += 1
     if n_fix: bm_.to_mesh(o_.data); print('UV_UNCOLLAPSE', o_.name, n_fix)
     bm_.free()
-_uv_uncollapse()
+def _glass_sharp(deg=35.0):
+  """flat glass / screen panes are smooth-shaded boxes: vertex normals average across their 1 mm edges and the flat
+  pane renders as a lens (13 Dec: radio dial glass showed a swirled oval of reflections). Mark edges sharper than
+  `deg` on glass-like parts so flat faces shade flat; curved glass (domes, bulbs) keeps its smooth facets."""
+  import re as _r
+  pat = _r.compile(r'glass|screen|display|lens|crystal', _r.I)
+  for o_ in [o for o in bpy.data.objects if o.type == 'MESH']:
+    if not any(m and (pat.search(m.name) or (m.use_nodes and m.node_tree.nodes.get('Principled BSDF') and m.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value > 0.5)) for m in o_.data.materials): continue
+    bm_ = bmesh.new(); bm_.from_mesh(o_.data); n_ = 0
+    for e in bm_.edges:
+      if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(deg): e.smooth = False; n_ += 1
+    if n_: bm_.to_mesh(o_.data); print('GLASS_SHARP', o_.name, n_)
+    bm_.free()
+_uv_uncollapse(); _glass_sharp()
 _tail = _tail.replace('bpy.ops.export_scene.gltf(', '_uv_uncollapse(); bpy.ops.export_scene.gltf(', 1)   # again after LOD decimation
 exec(compile(_tail, HH, 'exec'))
