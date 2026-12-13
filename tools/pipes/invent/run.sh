@@ -166,7 +166,7 @@ for it in json.load(open(R + '/items.json'))['props']:
                 'control': '%s/ctl/%s_crop_0.png' % (R, cs0)})
   cs = it['photo']['control_scan']; ck = cs + ('_field' if k == 'field' else '')
   if ck not in seen:
-    seen.add(ck); out.append({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)})
+    seen.add(ck); out.append(dict({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)}, **({'not': it['photo']['control_not']} if 'control_not' in it['photo'] else {})))
 print(json.dumps(out))
 PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done

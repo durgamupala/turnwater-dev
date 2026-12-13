@@ -18,7 +18,16 @@
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
   "cam_elev": 14,
-  "material_query": "galvanized steel"
+  "material_query": "galvanized steel",
+  "not": [
+   "a phone mast with antennas",
+   "an electricity pylon",
+   "a radio tower"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "mooringmast",
