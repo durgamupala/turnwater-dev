@@ -187,7 +187,20 @@ def shell(spec):
   bmesh.ops.delete(bm, geom=[v for v in bm.verts if sc_[v] < 0.5], context='VERTS')
   # fill pin holes left inside the region (small boundary loops), keep the real openings (neck, cuffs, hem)
   bm.edges.ensure_lookup_table()
-  bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=spec.get('fill_sides', 24))
+  # by PERIMETER, not side count (13 Dec): a wrist opening of the coarse envelope has < 24 sides, so every long
+  # sleeve was capped shut at the wrist (pullover cuffs found no edge to gather; hands came out through a lid)
+  be = [e for e in bm.edges if e.is_boundary]; seen_e = set(); small = []
+  for e0 in be:
+    if e0 in seen_e: continue
+    loop = []; st = [e0]
+    while st:
+      e = st.pop()
+      if e in seen_e: continue
+      seen_e.add(e); loop.append(e)
+      for v in e.verts:
+        st.extend(x for x in v.link_edges if x.is_boundary and x not in seen_e)
+    if sum(e.calc_length() for e in loop) < spec.get('fill_perim', 0.08): small.extend(loop)
+  if small: bmesh.ops.holes_fill(bm, edges=small, sides=0)
   bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
   # keep the biggest connected piece(s) (stray islands from ownership noise)
   bm.verts.ensure_lookup_table(); seen = set(); comps = []
@@ -329,13 +342,24 @@ def reweight_bridged(g, pose, min_shift=0.003):
   sel([g]); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
   print('REWEIGHT', g.name, n, 'bridged points', flush=True)
 
+def hull2d(Q):
+  """indices of the 2D convex hull of Q (n x 2), counter-clockwise (monotone chain). Own code: the pods' Blender
+  Python has no scipy (wph1 on p56, 13 Dec: every convex() garment died there)."""
+  o = np.lexsort((Q[:, 1], Q[:, 0])); cr = lambda a, b, c: (Q[b, 0] - Q[a, 0]) * (Q[c, 1] - Q[a, 1]) - (Q[b, 1] - Q[a, 1]) * (Q[c, 0] - Q[a, 0])
+  lo, up = [], []
+  for i in o:
+    while len(lo) >= 2 and cr(lo[-2], lo[-1], i) <= 0: lo.pop()
+    lo.append(i)
+  for i in o[::-1]:
+    while len(up) >= 2 and cr(up[-2], up[-1], i) <= 0: up.pop()
+    up.append(i)
+  return np.array(lo[:-1] + up[:-1], int)
 def convex(g, amt, dz=0.02, M_CV=None):
   """PATTERN SILHOUETTE (12 Dec): a cut garment is flat panels sewn into tubes; across any horizontal slice of a leg
   or the torso it is convex (it spans the gap between the breasts, the hollow above the knee, the small of the back)
   where the skin is not. Each 2 cm slice of each tube (torso above the crotch, each leg below it; sleeves left as
   they are) is pushed OUT toward its 2D convex hull by amt (0..1). Outward only: never closer to the skin."""
   if not amt: return
-  from scipy.spatial import ConvexHull
   W = g.matrix_world; Wi = W.inverted(); P = np.array([W @ v.co for v in g.data.vertices])
   ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
   zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
@@ -355,9 +379,9 @@ def convex(g, amt, dz=0.02, M_CV=None):
       idx = m[(zb >= b - 0) & (zb <= b + 0)]; ring = m[np.abs(zb - b) <= 1]
       if len(ring) < 8: continue
       Q = P[ring, :2]
-      try: hull = ConvexHull(Q)
-      except Exception: continue
-      c = Q.mean(0); H_ = Q[hull.vertices]; E_ = np.roll(H_, -1, 0)
+      hv = hull2d(Q)
+      if len(hv) < 3: continue
+      c = Q.mean(0); H_ = Q[hv]; E_ = np.roll(H_, -1, 0)
       for i in idx:
         d = P[i, :2] - c; r = np.linalg.norm(d)
         if r < 1e-4: continue
@@ -413,6 +437,35 @@ def edge_smooth(g, n):
       w = e.other_vert(v)
       if not w.is_boundary: w.co += d * 0.5
   bm.to_mesh(g.data); bm.free(); g.data.update()
+
+def cuff_gather(g, C, ease0):
+  """RIBBED CUFFS / WAISTBAND GATHER (13 Dec field shot: the pullover's sleeves ended as wide open tubes and read
+  puffy; a knit sleeve is gathered into a rib at the wrist). Cloth within h of a sleeve-end edge (edge points weighted
+  to C['bones'] prefixes) comes in toward the skin by up to ease0 - C['ease'], smoothly over the length."""
+  if not C: return
+  import heapq
+  h = C.get('h', 0.05); keep = C.get('ease', 0.004); pull = max(0.0, ease0 - keep)
+  pre = tuple(C.get('bones', ['lowerarm', 'hand']))
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table()
+  dl = bm.verts.layers.deform.active; gi = {vg.index for vg in g.vertex_groups if vg.name.startswith(pre)}
+  seeds = [v for v in bm.verts if v.is_boundary and dl and sum(w for k, w in v[dl].items() if k in gi) > 0.5]
+  if os.environ.get('CUFF_DEBUG'):
+    B_ = [v for v in bm.verts if v.is_boundary]; W_ = g.matrix_world
+    xs = sorted([(round(abs((W_ @ v.co).x), 2), round((W_ @ v.co).z, 2)) for v in B_])[-5:]
+    print('CUFF_DBG', len(B_), 'widest boundary pts', xs, 'lowerarm-weighted verts', sum(1 for v in bm.verts if dl and sum(w for k, w in v[dl].items() if k in gi) > 0.5), flush=True)
+  D = {v.index: 0.0 for v in seeds}; pq = [(0.0, v.index) for v in seeds]; heapq.heapify(pq)
+  while pq:
+    d, i = heapq.heappop(pq)
+    if d > D.get(i, 9) or d > h: continue
+    v = bm.verts[i]
+    for e in v.link_edges:
+      o = e.other_vert(v); nd = d + e.calc_length()
+      if nd < D.get(o.index, 9): D[o.index] = nd; heapq.heappush(pq, (nd, o.index))
+  n = 0
+  for i, d in D.items():
+    if d > h: continue
+    v = bm.verts[i]; v.co -= v.normal * pull * (1.0 - smooth01(d / h)); n += 1
+  bm.to_mesh(g.data); bm.free(); g.data.update(); print('CUFF', g.name, n, 'points pull mm', round(pull * 1000, 1), flush=True)
 
 def hem_band(g, H_):
   """SEWN HEMS (12 Dec, tops read CG: real hems, cuffs and necklines are folded back and top-stitched, a band
@@ -1401,6 +1454,7 @@ def build_shell(R):
   if nt_ > tris:
     dm = g.modifiers.new('dm', 'DECIMATE'); dm.ratio = tris / nt_; sel([g]); bpy.ops.object.modifier_apply(modifier='dm')
   if R.get('hem_amp', 0.0) <= 0: edge_smooth(g, int(R.get('edge_smooth', os.environ.get('EDGE_SMOOTH', '12'))))
+  for C_ in R.get('cuffs', []): cuff_gather(g, C_, R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
   if os.environ.get('HEM', '1') == '1': hem_band(g, R.get('hem_band'))
   if R.get('settle') and os.environ.get('SETTLE', '1') == '1':
     settle(g, R['settle'], BP_)

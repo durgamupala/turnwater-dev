@@ -110,8 +110,10 @@ def spec(D):
   Pt(id='panel_post', name='panel post', shape='rod', material='steel', p0=[0.6, 0, zc + 0.02], p1=[0.6, 0, zc + Hc - 1.0], r=0.04)
   J(id='panel_bolt', a='panel', b='panel_post', kind='bolt', at=[0.6, 0, zc + Hc - 1.1], axis=[0, 0, 1], d=0.012)
   J(id='post_weld', a='panel_post', b='cabin', kind='weld', at=[0.64, 0, zc + 0.02], axis=[0, 0, 1], d=0.04, material='steel')
-  mats = {'hull_white': ['metal_plate', [0.70, 0.70, 0.68], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
-          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.62, 0.45, 0.16], 0.25, 1.0, 2700],
+  # p52 space8 photo: metal crops luma z +2 and the whole object over-saturated (0.80 vs 0.47 in real photos): white
+  # a shade down, foil the amber-brown of real aluminised polyimide blankets rather than bright gold
+  mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.35, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
+          'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'foil_gold': ['metal_plate', [0.54, 0.41, 0.23], 0.25, 1.0, 2700],
           'nozzle_alloy': ['metal_plate', [0.22, 0.21, 0.2], 0.45, 1.0, 8500], 'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500],
           'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300], 'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000]}
   isp = ve / G0
