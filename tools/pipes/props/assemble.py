@@ -455,9 +455,9 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     o = blob('axe', (L, Wd, Th), 6, 0.03, 0.0, taper=0.8)   # real bifaces are pointed teardrops, not eggs
     me = o.data; vs = me.vertices; scar_ = {}; AXE_RIP = float(os.environ.get('AXE_RIP', 0.0016))
     for sgn in (1, -1):
-      for k in range(rnd.randint(int(os.environ.get('AXE_N', 70)), int(os.environ.get('AXE_N', 70)) + 12)):
+      for k in range(rnd.randint(int(os.environ.get('AXE_N', 110)), int(os.environ.get('AXE_N', 110)) + 12)):
         a_ = rnd.uniform(0, 2 * math.pi); ex = Vector((math.cos(a_) * L * 0.5, math.sin(a_) * Wd * 0.5 * (1 - 0.5 * max(0, math.cos(a_))), 0))
-        Rs = L * rnd.uniform(float(os.environ.get('AXE_R0', 0.11)), float(os.environ.get('AXE_R1', 0.32))); d_in = Rs * rnd.uniform(0.55, 0.8)   # broad shallow scars that reach the midline: the whole face is facets
+        Rs = L * rnd.uniform(float(os.environ.get('AXE_R0', 0.07)), float(os.environ.get('AXE_R1', 0.2))); d_in = Rs * rnd.uniform(0.55, 0.8)   # broad shallow scars that reach the midline: the whole face is facets
         inward = Vector((-ex.x, -ex.y, 0)).normalized()
         # sphere passes just above the edge and scoops inward: the scar starts at the edge, as a struck flake does
         cen = ex + inward * Rs * rnd.uniform(0.3, 0.6) + Vector((0, 0, sgn * (Rs + Th * rnd.uniform(float(os.environ.get('AXE_Z0', 0.03)), float(os.environ.get('AXE_Z1', 0.12))))))   # scar floor stays above the midplane
@@ -480,6 +480,15 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         d = v.co - cen
         if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs
     me.update()
+    if float(os.environ.get('AXE_VOXEL', 0.0005)) > 0:
+      # 13 Dec CPU pre-check: pushing every vertex inside a strike sphere onto its surface bunches them, so the ridge
+      # between two scars was bridged by long slivers: saw-tooth 'teeth' ~8 mm along every ridge (not decimation: the
+      # same at 60k tris). A voxel remesh gives even triangles that follow the ridges; UVs are redone after it.
+      rm_ = o.modifiers.new('vox', 'REMESH'); rm_.mode = 'VOXEL'; rm_.voxel_size = float(os.environ.get('AXE_VOXEL', 0.0005)); rm_.adaptivity = 0.0
+      bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='vox')
+      me = o.data; vs = me.vertices
+      bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01); bpy.ops.object.mode_set(mode='OBJECT')
+      for f in me.polygons: f.use_smooth = True
     fl = soften(pbr('flint', 'rock_boulder_dry', '1k'), 0.6, (0.6, 0.5, 0.38)); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4   # patinated flint: cream-tan, waxy
     cortex = soften(pbr('cortex', 'rock_boulder_dry', '1k'), 0.6, (0.82, 0.76, 0.64))   # weathered cortex: buff, not white (a white cap read as a white patch)
     me.materials.append(fl); me.materials.append(cortex)
@@ -489,17 +498,87 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     for b_ in BANDS:
       m_ = soften(pbr('flintb', 'rock_boulder_dry', '1k'), 0.6, b_); m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.32; me.materials.append(m_)   # knapped flint is glassy-waxy
     bo = Vector((rnd.uniform(-0.3, 0.3) * L, rnd.uniform(-0.2, 0.2) * Wd, 0))
-    for f in me.polygons:
+    if os.environ.get('AXE_SHADER_BANDS', '1') == '1':
+      # 13 Dec CPU pre-check (realness z -7.4): bands and cortex set per FACE baked as saw-tooth edges along the
+      # stretched scar triangles. Now ONE flint material whose colour bands + cortex come from a shader on the
+      # vertex's original position (attribute, survives the join), so the bake gives soft band edges.
+      at_ = me.attributes.new('axe_p', 'FLOAT_VECTOR', 'POINT')
+      for v in vs: at_.data[v.index].vector = v.co
+      flb = soften(pbr('flintsb', 'rock_boulder_dry', '1k'), float(os.environ.get('AXE_SOFT', 0.3)), (1.25, 1.25, 1.25)); nt = flb.node_tree; N_ = nt.nodes; Lk = nt.links   # the scan's lichen blotches read as mould: low contrast
+      bsdf = N_['Principled BSDF']; bsdf.inputs['Roughness'].default_value = float(os.environ.get('AXE_ROUGH', 0.26))   # knapped flint is waxy-glossy: facets catch highlights
+      for n_ in N_:
+        if n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name != 'sRGB' and any(l.to_socket.name == 'Roughness' for l in n_.outputs[0].links): nt.links.remove(n_.outputs[0].links[0])   # scan roughness map is rock-dry
+      base = bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].links else None
+      atn = N_.new('ShaderNodeAttribute'); atn.attribute_name = 'axe_p'
+      sub = N_.new('ShaderNodeVectorMath'); sub.operation = 'SUBTRACT'; sub.inputs[1].default_value = bo
+      mul = N_.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = (1 / L, 1 / Wd, 1 / Th)
+      ln = N_.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'
+      Lk.new(atn.outputs['Vector'], sub.inputs[0]); Lk.new(sub.outputs[0], mul.inputs[0]); Lk.new(mul.outputs[0], ln.inputs[0])
+      nz = N_.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 12.0; nz.inputs['Detail'].default_value = 3
+      Lk.new(atn.outputs['Vector'], nz.inputs['Vector'])
+      ph = N_.new('ShaderNodeMath'); ph.operation = 'MULTIPLY_ADD'; ph.inputs[1].default_value = 9.0
+      Lk.new(ln.outputs['Value'], ph.inputs[0]); nzc = N_.new('ShaderNodeMath'); nzc.operation = 'MULTIPLY_ADD'; nzc.inputs[1].default_value = 4.0; nzc.inputs[2].default_value = -2.0
+      Lk.new(nz.outputs['Fac'], nzc.inputs[0]); Lk.new(nzc.outputs[0], ph.inputs[2])
+      sn = N_.new('ShaderNodeMath'); sn.operation = 'SINE'; Lk.new(ph.outputs[0], sn.inputs[0])
+      m01 = N_.new('ShaderNodeMath'); m01.operation = 'MULTIPLY_ADD'; m01.inputs[1].default_value = 0.5; m01.inputs[2].default_value = 0.5; Lk.new(sn.outputs[0], m01.inputs[0])
+      cr = N_.new('ShaderNodeValToRGB'); E_ = cr.color_ramp; E_.interpolation = 'EASE'
+      AB_ = [tuple(float(x) for x in c.split(',')) for c in os.environ.get('AXE_BANDS', '0.42,0.27,0.13;0.56,0.38,0.2;0.47,0.33,0.2;0.62,0.45,0.26').split(';')]   # honey-brown patinated flint (nearest refs), not cream
+      E_.elements.new(0.5); E_.elements.new(0.75)   # new() re-sorts the list: set every stop by index afterwards (v8: a default white stop made a bullseye)
+      for k_, (pos_, c_) in enumerate([(0.1, AB_[0]), (0.4, AB_[1]), (0.65, AB_[2]), (0.9, AB_[3])]):
+        E_.elements[k_].position = pos_
+      for k_, (pos_, c_) in enumerate(sorted([(0.1, AB_[0]), (0.4, AB_[1]), (0.65, AB_[2]), (0.9, AB_[3])])):
+        E_.elements[k_].color = (c_[0], c_[1], c_[2], 1)
+      Lk.new(m01.outputs[0], cr.inputs['Fac'])
+      # cortex on the butt: soft-edged by noise, buff
+      sx = N_.new('ShaderNodeSeparateXYZ'); Lk.new(atn.outputs['Vector'], sx.inputs[0])
+      nz2 = N_.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 60.0; Lk.new(atn.outputs['Vector'], nz2.inputs['Vector'])
+      cx = N_.new('ShaderNodeMath'); cx.operation = 'MULTIPLY_ADD'; cx.inputs[1].default_value = 0.04; Lk.new(nz2.outputs['Fac'], cx.inputs[0]); Lk.new(sx.outputs['X'], cx.inputs[2])
+      mr = N_.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -L * 0.36; mr.inputs['From Max'].default_value = -L * 0.44
+      Lk.new(cx.outputs[0], mr.inputs['Value'])
+      def _ms(n_, nm, out=False):   # Mix node: several sockets share a name (float/vector/colour); pick the colour one
+        return [x for x in (n_.outputs if out else n_.inputs) if x.name == nm and x.type == 'RGBA'][0]
+      mixc = N_.new('ShaderNodeMix'); mixc.data_type = 'RGBA'; _ms(mixc, 'B').default_value = (0.82, 0.76, 0.64, 1)
+      Lk.new(mr.outputs['Result'], mixc.inputs['Factor']); Lk.new(cr.outputs['Color'], _ms(mixc, 'A'))
+      mm = N_.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1.0
+      if base: Lk.new(base, _ms(mm, 'A'))
+      else: _ms(mm, 'A').default_value = (1, 1, 1, 1)
+      Lk.new(_ms(mixc, 'Result', True), _ms(mm, 'B')); Lk.new(_ms(mm, 'Result', True), bsdf.inputs['Base Color'])
+      me.materials.clear(); me.materials.append(flb)
+      for f in me.polygons: f.material_index = 0
+    for f in (me.polygons if os.environ.get('AXE_SHADER_BANDS', '1') != '1' else []):
       c = f.center; rr = ((c - bo) * Vector((1 / L, 1 / Wd, 1 / Th))).length
       bv = math.sin(rr * 9 + _nz.noise(c * 12 + Vector((SEED, 7, 7))) * 2.0)   # wavy concentric bands (lower-frequency wobble: no speckle)
       f.material_index = 2 + (0 if bv > 0.55 else 1 if bv > 0.0 else 2 if bv > -0.6 else 3)   # 13 Dec: the 8 % random per-face flecks read as blotches
-    for f in me.polygons:
+    for f in (me.polygons if os.environ.get('AXE_SHADER_BANDS', '1') != '1' else []):
       c = f.center
       if c.x < -L * 0.38 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > 0.1: f.material_index = 1   # chalky cortex left on the butt
     bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(8))   # flake ridges stay crisp, scar floors stay smooth
     except Exception as e: print('SMOOTH_ANGLE_SKIP', repr(e)[:60])
-    uv_scale(o, 0.35); o.rotation_euler = Euler((math.radians(rnd.uniform(-5, 5)), 0, 0)); drop(o, -0.001)
+    if os.environ.get('AXE_SHADER_BANDS', '1') != '1': uv_scale(o, 0.35)
+    if os.environ.get('AXE_SHADER_BANDS', '1') == '1':
+      # shader colour is lost at glTF export (v6: the glb carried only the pale scan): bake it into the albedo on the
+      # unscaled smart-project UVs (islands inside 0-1); the scan's 0.35 tiling moves into a Mapping node (glTF
+      # KHR_texture_transform for the normal map that stays)
+      for n_ in N_:
+        if n_.type == 'TEX_IMAGE':
+          mp_ = N_.new('ShaderNodeMapping'); mp_.inputs['Scale'].default_value = (0.35, 0.35, 1); uvm_ = N_.new('ShaderNodeUVMap'); uvm_.uv_map = me.uv_layers[0].name
+          Lk.new(uvm_.outputs['UV'], mp_.inputs['Vector']); Lk.new(mp_.outputs['Vector'], n_.inputs['Vector'])
+      sc.render.engine = 'CYCLES'; sc.cycles.samples = 4; sc.cycles.device = 'CPU'
+      bim = bpy.data.images.new('axe_albedo', 2048, 2048); bim.colorspace_settings.name = 'sRGB'
+      bn = N_.new('ShaderNodeTexImage'); bn.image = bim
+      for n_ in N_: n_.select = False
+      bn.select = True; N_.active = bn
+      sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
+      bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+      bpy.ops.object.bake(type='DIFFUSE', margin=8)
+      bim.pack()
+      Lk.new(bn.outputs['Color'], bsdf.inputs['Base Color'])   # baked colour replaces the procedural chain
+      for n_ in [mm, mixc, cr, m01, sn, ph, nzc, nz, ln, mul, sub, nz2, cx, mr, sx, atn]: N_.remove(n_)
+      for n_ in list(N_):   # the scan colour image now feeds nothing
+        if n_.type == 'TEX_IMAGE' and n_ is not bn and n_.image and n_.image.colorspace_settings.name == 'sRGB' and not n_.outputs['Color'].links: N_.remove(n_)
+      info['bake'] = 'albedo 2k (flint bands + cortex)'
+    o.rotation_euler = Euler((math.radians(rnd.uniform(-5, 5)), 0, 0)); drop(o, -0.001)
     parts.append(o); info['note'] = 'flake scars procedural (sphere strikes); flint/cortex colour from rock scans'
     info['sources'] += ['dark_rock', 'rock_surface']
   elif RECIPE == 'quern':
