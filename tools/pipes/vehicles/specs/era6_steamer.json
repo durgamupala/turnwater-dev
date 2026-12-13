@@ -46,10 +46,10 @@
    7.6,
    3.8
   ],
-  "boot_z": 2.6,
+  "boot_z": 3.0,
   "wood": "oak",
   "density": 375,
-  "mass_kg": 280000.0,
+  "mass_kg": 400000.0,
   "payload_kg": 60000.0,
   "freeboard_m": 0.5,
   "shape_bar": "real",
@@ -95,12 +95,36 @@
    "wheelhouse_door",
    "lifeboat"
   ],
-  "paint": [0.095, 0.095, 0.1],
-  "paint_low": [0.17, 0.07, 0.05],
-  "house_paint": [0.52, 0.46, 0.36],
-  "teak": [0.17, 0.11, 0.07],
-  "funnel_paint": [0.4, 0.32, 0.2],
-  "deck_timber": [0.16, 0.14, 0.115],
+  "paint": [
+   0.095,
+   0.095,
+   0.1
+  ],
+  "paint_low": [
+   0.17,
+   0.07,
+   0.05
+  ],
+  "house_paint": [
+   0.52,
+   0.46,
+   0.36
+  ],
+  "teak": [
+   0.17,
+   0.11,
+   0.07
+  ],
+  "funnel_paint": [
+   0.4,
+   0.32,
+   0.2
+  ],
+  "deck_timber": [
+   0.16,
+   0.14,
+   0.115
+  ],
   "funnel_h": 5.2,
   "rake_deg": 6.0,
   "mast_h": 9.0,
@@ -116,7 +140,19 @@
   "free_swing": [
    "towing_hook"
   ],
-  "density_note": "effective: hull and casing are closed solids in the voxel count, so density is lightship mass (riveted plating, frames, boiler, engine, coal bunkers) over that envelope"
+  "density_note": "effective: hull and casing are closed solids in the voxel count, so density is lightship mass (riveted plating, frames, boiler, engine, coal bunkers) over that envelope",
+  "extra_kg": [
+   {
+    "name": "boiler_coal_ballast",
+    "what": "Scotch boiler full of water, compound engine, coal in the side bunkers and pig-iron ballast low in the hull (not modelled)",
+    "kg": 120000,
+    "at": [
+     0.45,
+     0.5,
+     0.12
+    ]
+   }
+  ]
  },
  "engine": {
   "need": "travel",

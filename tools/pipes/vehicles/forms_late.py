@@ -1847,7 +1847,7 @@ def goodsvan():
   beam and a long hand-brake lever on one side worked from the ground"""
   R = F.get('wheel_r', 0.48); wb = F.get('wheelbase_m', 3.0); g2 = F.get('gauge_m', 1.435) / 2 + 0.035
   Lb = L_ - 0.96; Wb = F.get('body_w', 2.5); zb0 = F.get('body_z', 1.05); tw = 0.04; zfl = zb0 + tw; zs = zb0 + 2.25; rise = 0.28
-  boards = _mat('van_boards', None, 'rough_wood', 1.0, target=tuple(F.get('paint', (0.1, 0.035, 0.022))), contrast=0.5, rough=0.6, spec=0.3)   # oxide-painted planks: the grain shows through
+  boards = _mat('van_boards', None, 'rough_wood', 2.0, target=tuple(F.get('paint', (0.1, 0.035, 0.022))), contrast=0.25, rough=0.6, spec=0.3)   # oxide-painted planks: the grain shows through
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
   red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
   steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
