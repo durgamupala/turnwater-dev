@@ -1119,7 +1119,7 @@
    "room": "modern",
    "place": "table",
    "shot": {
-    "FILL": "0.8",
+    "FILL": "0.6",
     "ELEV": "45"
    },
    "use": [

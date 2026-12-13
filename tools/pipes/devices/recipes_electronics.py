@@ -314,7 +314,7 @@ def game_console():
   # original home console: 300 x 240 x 64 mm, matte charcoal body with a pale ceramic-grey top plate, a light line in
   # the front groove, touch power key, two front USB ports, rear vents. Comes with a controller, display cable, power cord.
   W_, D_, H_ = 0.300, 0.240, 0.056; parts = []; blk = plastic('console', (0.028, 0.028, 0.030), 0.55)
-  top = mat_once('ctop', lambda: flat_mat('console top plate', (0.20, 0.20, 0.19), rough=0.5, spec=0.4))
+  top = mat_once('ctop', lambda: flat_mat('console top plate', (0.06, 0.06, 0.063), rough=0.55, spec=0.4))
   parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, H_, 0.012, 0.004, (0, 0, 0.004)), blk))
   parts.append(mesh_obj(ID + '_top', rrect_slab(W_ - 0.008, D_ - 0.026, 0.008, 0.010, 0.003, (0, 0.009, 0.004 + H_)), top))
   # recessed rubber plinth (not four corner feet): a lit gap under the body read as floating (paste contact 5%)

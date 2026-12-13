@@ -99,7 +99,7 @@ grep -h '^COLOUR\|^TOP\|^SHEEN' $R/final/colour.log | cut -c1-220 || true
 python3 $Q/paste_gate.py $R/final/shots/*_field.png $R/final/shots/*_room.png --json $R/final/photo/paste.json | cut -c1-260 || true
 # white patches on every texture in the glb (qa/patches.py measure)
 QDIR=$Q python3 - $R/final <<'EOF' || true
-import sys, os, io, json, struct, glob
+import sys, os, io, re, json, struct, glob
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.environ['QDIR'])   # this branch's own qa/ (cwd-relative paths broke when run from another checkout)
@@ -112,6 +112,9 @@ for g in sorted(glob.glob(sys.argv[1] + '/*_bl.glb')):
   for m in j.get('materials', []):
     t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture')
     if not t: continue
+    # drawn artwork (faces.py dials, screens, printed labels, register digits) is meant to hold white figures: the
+    # white-patch measure is for scanned/baked surfaces (dev3d: reckoner register digits scored 0.029)
+    if re.search(r'print|dial|screen|label|plate|register|keycap|tuning scale', m.get('name', ''), re.I): continue
     im = j['images'][j['textures'][t['index']]['source']]; bv = j['bufferViews'][im['bufferView']]
     a = np.asarray(Image.open(io.BytesIO(bin_[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB'), np.float32) / 255
     a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((512, 512)), np.float32) / 255
