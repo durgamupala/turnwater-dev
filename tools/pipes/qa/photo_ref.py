@@ -313,7 +313,14 @@ if __name__ == '__main__':
    if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
-   st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
+   # 13 Dec minds (LESSONS, PR 187): frame-filling material crops ('crops_*') scored contrast z -3.6..-4.3 against WHOLE
+   # photos of the same stuff; stats on each ref's centre square (35% of the short side) put leather within 2 sd.
+   # Per item 'ref_crop' or env REF_CROP overrides; CLIP typicality still uses the whole photo.
+   rc_ = float(s.get('ref_crop') or os.environ.get('REF_CROP') or (0.35 if str(s['id']).startswith('crops_') else 0))
+   def _cc(i):
+     if not rc_: return i
+     w_, h_ = i.size; e_ = max(8, int(min(w_, h_) * rc_)); x_, y_ = (w_ - e_) // 2, (h_ - e_) // 2; return i.crop((x_, y_, x_ + e_, y_ + e_))
+   st = np.array([stats(_cc(i)) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
    # historic subjects (skin tents, early houses) are mostly black-and-white archive photos: judging a colour render
    # against them penalises colour, not realism. If most references are greyscale, compare a greyscale render and
    # skip the colour stats (10 Dec: hide tents ranked 0.00 against 1900s plates).
