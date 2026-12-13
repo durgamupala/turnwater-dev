@@ -37,11 +37,16 @@ def steady(x):
   from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
   r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
+CREST = {'knap_flint': 34}  # a knap IS a sharp click with a tiny body: real ones measure 22-32 dB crest; 24 threw most away
+TAIL = {'knap_flint': 0.1}  # floor fade after the die-away point (and min ring = tail/3, 15-60 ms): stone on stone rings out in ~40 ms (real knaps decay30 40 ms; 200 ms gave 85-325)
 MINLEN = {'klaxon': 0.6, 'voice_call_man': 0.5, 'voice_call_woman': 0.5, 'voice_laugh': 0.8, 'surface': 0.28, 'knap_flint': 0.15, 'thunder': 1.5, 'door_wood': 0.5, 'pour_water': 1.2, 'splash_water': 0.4, 'ship_whistle': 0.6}  # onsets closer than this are one event (a rumble, a creak-then-shut)
-def events(x, maxlen, minlen=0.06, impact=False):
+def events(x, maxlen, minlen=0.06, impact=False, tail=0.2, crest_max=24, first_hit=False):
   """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
   20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
   on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=max(1, int(minlen * SR / 512)))
+  pk0 = max(0, int(np.argmax(np.abs(x))) - int(0.01 * SR))  # the loudest hit is always an event: onset_detect misses a hit at
+  if first_hit and (not len(on) or pk0 < on[0] - minlen * SR):  # the very start of a clip (no frames before it): only a peak BEFORE every onset,
+    on = np.sort(np.append(on, pk0)).astype(int)  # which left short knap clips with only their flakes (knaps only: on footsteps it cut steps short at the next onset)
   floor = np.percentile(np.abs(x), 30) + 1e-6; out = []
   hf = int(0.005 * SR); xf = x[:len(x) // hf * hf].reshape(-1, hf); bg = np.percentile(np.sqrt(np.mean(xf ** 2, 1)), 10) + 1e-9  # the recording's own quiet floor
   for i, s in enumerate(on):
@@ -58,8 +63,8 @@ def events(x, maxlen, minlen=0.06, impact=False):
      db = 20 * np.log10(fr / fr.max()); p = int(np.argmax(db))
      quiet = min(-20, max(-35, 20 * np.log10(bg / fr.max()) + 4))  # died away = 35 dB down, or back to the recording's floor (gravel walks never fall silent)
      below = np.nonzero(db[p:] < quiet)[0]  # (and at least 60 ms of ring after the peak, or it is a click / a floor too loud to cut from)
-     if not len(below) or below[0] < 12: continue  # still sounding when the window or the next step forces an end: it would be chopped
-     q = (p + below[0]) * h; L = int(0.2 * SR); db = db[:p + below[0] + 1]
+     if not len(below) or below[0] < round(max(0.015, min(0.06, tail / 3)) / 0.005): continue  # still sounding when the window or the next step forces an end: it would be chopped
+     q = (p + below[0]) * h; L = int(tail * SR); db = db[:p + below[0] + 1]
      # from the point it has died away, the floor fades on an exponential tail, 66 dB over 200 ms (dB falls in a straight line
      # like a real decay). Truncating there and fading (rounds 10-12) still fell 45 dB in 40-55 ms; real steps take 80 ms+.
      tl = ev[q:q + L]
@@ -73,8 +78,8 @@ def events(x, maxlen, minlen=0.06, impact=False):
       if 20 * np.log10(tl + 1e-9) > -26: continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
-    if pk > 0.99 or snr < 18 or crest > 24: continue  # clipped, buried in the floor, or a lone click with no body
-    tail = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)); decay = 20 * np.log10(tail / pk + 1e-9)
+    if pk > 0.99 or snr < 18 or crest > crest_max: continue  # clipped, buried in the floor, or a lone click with no body
+    end_rms = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)); decay = 20 * np.log10(end_rms / pk + 1e-9)
     out.append((snr + min(0, decay + 30), ev))
   return out
 
@@ -171,7 +176,7 @@ for c in cues:
   else:
     pool = []; clips = typical(clips)
     for i, x in clips.items():
-      for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06), impact=bool(c.get('surface')) or c['id'].startswith('knap')): pool.append((score, i, ev))
+      for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06), impact=bool(c.get('surface')) or c['id'].startswith('knap'), tail=TAIL.get(c['id'], 0.2), crest_max=CREST.get(c['id'], 24), first_hit=c['id'].startswith('knap')): pool.append((score, i, ev))
     if pool:  # an event far shorter than the cue's usual length was cut off (a bell's next strike, a horn's second toot)
       ln = np.percentile([len(e) for _, _, e in pool], 75); ok = [p for p in pool if len(p[2]) >= 0.3 * ln]
       if len(ok) >= c.get('n', 1): pool = ok
