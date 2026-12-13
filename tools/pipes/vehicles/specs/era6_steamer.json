@@ -16,7 +16,7 @@
   "a toy"
  ],
  "photo": {
-  "query": "steam tug | oi:Boat",
+  "query": "steam tug | steam tugboat | preserved steam tug | historic steam tug | tugboat funnel steam | oi:Boat",
   "subject": "a steam tugboat",
   "not": [
    "a toy boat",
@@ -95,36 +95,12 @@
    "wheelhouse_door",
    "lifeboat"
   ],
-  "paint": [
-   0.03,
-   0.03,
-   0.03
-  ],
-  "paint_low": [
-   0.2,
-   0.04,
-   0.03
-  ],
-  "house_paint": [
-   0.36,
-   0.31,
-   0.24
-  ],
-  "teak": [
-   0.16,
-   0.09,
-   0.05
-  ],
-  "funnel_paint": [
-   0.42,
-   0.31,
-   0.15
-  ],
-  "deck_timber": [
-   0.22,
-   0.18,
-   0.13
-  ],
+  "paint": [0.095, 0.095, 0.1],
+  "paint_low": [0.17, 0.07, 0.05],
+  "house_paint": [0.52, 0.46, 0.36],
+  "teak": [0.17, 0.11, 0.07],
+  "funnel_paint": [0.4, 0.32, 0.2],
+  "deck_timber": [0.16, 0.14, 0.115],
   "funnel_h": 5.2,
   "rake_deg": 6.0,
   "mast_h": 9.0,

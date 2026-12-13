@@ -378,7 +378,7 @@ if os.environ.get('WEATHER', '1') != '0':
     groups.setdefault((pre, big), []).append(o)
   for (pre, big), obs_ in groups.items():
     over = {'size': 1024 if big else 512}
-    if pre == 'wood' and not outdoor: over['grey'] = 0
+    if pre == 'wood': over['grey'] = 0.2 if outdoor else 0   # pod minds10a 13 Dec: preset 0.45 silvered a new loft roof fully grey (top sat 0.02 vs sides 0.35); a season out leaves wood silver-brown
     if pre == 'stone' and not outdoor: over['lichen'] = 0
     if pre == 'clay' and not fire: over['soot'] = 0
     r_ = WX.apply(obs_, pre, **over); print('WEATHER', pre, len(obs_), len(r_.get('baked', [])))

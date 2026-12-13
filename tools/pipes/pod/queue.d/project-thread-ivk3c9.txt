@@ -1,7 +1,9 @@
 # minds pipeline (thread "Build thinking machines and dimensions pipeline"): jobs run with SRC = this branch's checkout
-minds9g@p56: bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds8b
-minds9a: bash $SRC/tools/pipes/minds/pod_job.sh minds9a $SRC/tools/pipes/minds/designs era1_fire_relay era1_tally_store era2_bird_loft era4_count_wheels
-minds9b: bash $SRC/tools/pipes/minds/pod_job.sh minds9b $SRC/tools/pipes/minds/designs era4_heliograph era5_line_station era5_relay_adder era5_relay_memory
-minds9c: bash $SRC/tools/pipes/minds/pod_job.sh minds9c $SRC/tools/pipes/minds/designs era5_wire_relay era6_crystal_vote era6_knock_station era6_light_relay
-minds9d: bash $SRC/tools/pipes/minds/pod_job.sh minds9d $SRC/tools/pipes/minds/designs era6_sky_cable era7_ground_station era7_spark_station eraB_door_ring
-minds9h@p56: bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds8b
+minds11a: bash $SRC/tools/pipes/minds/pod_job.sh minds11a $SRC/tools/pipes/minds/designs era1_fire_relay era1_tally_store era2_bird_loft era4_count_wheels
+minds10b: bash $SRC/tools/pipes/minds/pod_job.sh minds10b $SRC/tools/pipes/minds/designs era4_heliograph era5_line_station era5_relay_adder era5_relay_memory
+minds10c: bash $SRC/tools/pipes/minds/pod_job.sh minds10c $SRC/tools/pipes/minds/designs era5_wire_relay era6_crystal_vote era6_knock_station era6_light_relay
+minds10d: bash $SRC/tools/pipes/minds/pod_job.sh minds10d $SRC/tools/pipes/minds/designs era6_sky_cable era7_ground_station era7_spark_station eraB_door_ring
+minds11e: bash $SRC/tools/pipes/minds/pod_job.sh minds11e $SRC/tools/pipes/minds/designs/engine_day90 dry_plain-hezu dry_plain-kusate dry_plain-lota dry_plain-pule forest_flats-fite
+minds10f: bash $SRC/tools/pipes/minds/pod_job.sh minds10f $SRC/tools/pipes/minds/designs/engine_day90 forest_flats-hesu frost_steppe-begu frost_steppe-fobi frost_steppe-tebema frost_steppe-zobadi
+minds10g: bash $SRC/tools/pipes/minds/pod_job.sh minds10g $SRC/tools/pipes/minds/designs/engine_day90 reed_mere-lolige reed_mere-mimo reed_mere-vuga rocky_hill-fivo rocky_hill-rosa
+minds10h: bash $SRC/tools/pipes/minds/pod_job.sh minds10h $SRC/tools/pipes/minds/designs/engine_day90 rocky_hill-zemele salt_shore-difebu salt_shore-rohi salt_shore-vogelu salt_shore-voku

@@ -931,3 +931,24 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: muted paints (keep R/B <= ~1.7 in linear: R/B 2.2+ still reads sat 0.55-0.6), light weathered roofs (canvas 0.11-0.12, not 0.035-0.05), canopies painted not black, orange 'oak' tint swapped for a grey-brown _mat timber. Local studio obj_stats now: loco 0.121, goods van 0.129, carriage 0.125, pack saddle 0.163, motorcycle 0.120, roller 0.099, motorcar 0.081 (still low).
 - Gate bug: colour_gate.sheen_check read specularFactor 1.0 beside craft's per-part sheen map; it now multiplies by the map alpha (p99).
 - Use points: a 'stand' point's z is the FEET (ground), not hip height.
+- (sound, 13 Dec) The per-cue refs cache looked in results/sound/refs/<cue> but the pod job writes $R/refs/refs/<cue>: the unit test had used the path I THOUGHT the pod used, so it passed while the next pod would have reused nothing. Fix: search both; the test now builds the pushed tree with the real layout. Rule: check a pushed pod result tree (git ls-tree) before trusting a cache path.
+
+## Several ways per car (owner 13 Dec 05:56)
+- invent/run.sh BLK_GLB=clay|tex: the image-to-3D concept is painted over a render of our own crafted model (invent/blk_glb.py) instead of the cylinder blockout (vehicles have no diameter_m, so blockout.py never worked for them). tex + DENOISE~0.45 = hybrid (our design, photo surface); clay = image model invents the surface. vehicles/run.sh honours IMG=1.
+- boot.sh ONLY is fixed at pod launch; new lines for an ONLY pod must reuse a matching base name with a pod tag (vehicles67@p61).
+
+## Coach paint (13 Dec)
+- Muted coach reds (R ~0.11, G/B ~0.035) read PINK in the sky-lit field shot; muted greens read MINT (vehicles82). Real coaches are black/very dark with lined beading: paint [0.025,0.026,0.03] + gold lining on the waist moulding.
+- KHR clearcoat on a low-poly crafted body mirrors the sky over every panel (black went grey-blue) and shows every crease: use spec 1.0 varnish, no clearcoat, unless the surface is smooth.
+- More body tuck (0.13 -> 0.19) made the doors strike the body mid-swing (door_frames FAIL): shape changes need the doors gate.
+
+## Delight roughness floor frosted cars (13 Dec)
+- Problem: vehicles67 hatchback final glb roughness >= 0.45 everywhere (craft gave glass 0.05, lacquer 0.08).
+- Cause: qa/delight.py ROUGH_MIN 0.45 (an era-I "no wet look" rule) ran on every candidate, cars included.
+- Fix: invent/run.sh passes ROUGH_MIN=0 when MO=1 (vehicles/Highward: authored per-material roughness). Natural crafted items keep the floor.
+- Also seen: under the suburban_parking_area HDRI car windows reflect a flat white overcast sky (no interior, no reflected scene): reads frosted even at roughness 0.05.
+
+## Car hybrid trials (13 Dec, vehicles89)
+- Hatchback three ways: image-to-3D (Pixal3D over our clay/tex render) = blobby pale shell, wrong size, floats; procedural = right shape/doors but reads as a render; img2img repaint of our textured render (BLK_GLB=tex, denoise 0.45) = reads REAL, but only 2D.
+- invent/photo_skin.py projects that repaint's fine detail (photo / blurred photo) onto our albedo atlas from blk_glb's camera + its mirror: works, but changes only ~9% of texels by x0.8-1.16; the realness of the repaint is its SHAPE (low swept nose, sculpted lamps, creases) and studio reflections, not albedo. Use the repaint as the design target for the procedural body, not as a texture.
+- Gotcha: a trailing '; return im' that ended up inside a comment made a helper return None: Blender then samples a missing image as magenta (the whole bake turned purple).

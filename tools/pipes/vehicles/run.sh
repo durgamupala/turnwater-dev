@@ -4,4 +4,4 @@
 # lod -> fit_vehicle.py (floats with payload / freeboard, mass from density, pulling height) -> delight -> meshopt ->
 # studio + field shots -> white-patch audit -> photo bar vs real photos with a real scanned control.
 #   bash run.sh RESULTS_DIR [id ...]
-SPECS=$(cd "$(dirname "$0")" && pwd)/specs IMG=0 CRAFTS=${CRAFTS:-2} exec bash "$(cd "$(dirname "$0")" && pwd)/../invent/run.sh" "$@"
+SPECS=$(cd "$(dirname "$0")" && pwd)/specs IMG=${IMG:-0} CRAFTS=${CRAFTS:-2} exec bash "$(cd "$(dirname "$0")" && pwd)/../invent/run.sh" "$@"

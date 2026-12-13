@@ -9,24 +9,26 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.16,
-    0.1,
-    0.055
+    0.27,
+    0.18,
+    0.1
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade"
   },
   "pine": {
    "scan": "rough_wood",
    "albedo": [
-    0.26,
-    0.17,
-    0.09
+    0.4,
+    0.27,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: pine bird loft luma 0.13 vs real 0.24; pine/spruce wood reflects ~0.4 in the red"
   },
   "bark": {
    "scan": "bark_brown_01",
@@ -244,14 +246,14 @@
   "bone": {
    "scan": "rock_face_03",
    "albedo": [
-    0.22,
-    0.18,
-    0.12
+    0.4,
+    0.34,
+    0.24
    ],
    "contrast": 1.4,
    "rough": 0.6,
    "tile_m": 0.3,
-   "why": "Worked, handled bone ages tan, not chalk-white. At framing-matched stats against 40 Open Images 'Bone' photos (13 Dec, CPU, WEATHER=0): albedo (0.36,0.31,0.22) with contrast 0.35 read luma +1.5, contrast -2.8, detail -1.4; albedo (0.22,0.18,0.12) with contrast 1.4 reads luma +0.5, contrast -1.9, detail -0.1 (all within 2 sd)."
+   "why": "Pod colour gate (studio object colour vs real bone things, 13 Dec minds10e): albedo 0.22 read luma 0.13 vs real 0.32. The colour gate measures the object directly, so it wins over the frame-stat tuning of PR 191 (which liked tan 0.22); contrast 1.4 kept for detail."
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",

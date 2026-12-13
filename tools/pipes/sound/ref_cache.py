@@ -17,7 +17,8 @@ def stamp(cue, KEEP, CAND): return hashlib.sha1((json.dumps(cue, sort_keys=True)
 
 def find(cue, OUT, KEEP, CAND):
   want = stamp(cue, KEEP, CAND); best = None
-  for f in [os.path.join(OUT, cue['id'], 'done.json')] + sorted(glob.glob(os.path.join(PUSHED, 'pipes', '*', 'results', 'sound', 'refs', cue['id'], 'done.json'))):
+  G = lambda *a: glob.glob(os.path.join(PUSHED, 'pipes', '*', 'results', 'sound', *a, cue['id'], 'done.json'))
+  for f in [os.path.join(OUT, cue['id'], 'done.json')] + sorted(G('refs') + G('refs', 'refs')):  # the pod job writes $R/refs/refs/<cue>
     try: st = json.load(open(f))
     except Exception: continue
     if st.get('stamp') != want: continue
