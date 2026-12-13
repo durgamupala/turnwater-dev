@@ -17,20 +17,29 @@ def tw(o):
 FACE = {'+x': 0.0, '+y': 90.0, '-x': 180.0, '-y': -90.0, 'all': -90.0}
 slots = [(o, tw(o)) for o in list(sc.objects) if tw(o) and tw(o).get('use') == 'slot']
 root = next(o for o in sc.objects if tw(o) and tw(o).get('kind') == 'building')
-rep = []; tops = {}
+rep = []; tops = {}; PROTO = {}; PW = {}; BB = {}
 for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   kind = t['holds']; nm_ = ALIAS.get(kind, kind); f = next((p for p in (os.path.join(DIR, nm_), os.path.join(DIR, nm_ + '.glb'), os.path.join(DIR, nm_ + '_bl.glb')) if os.path.isfile(p)), os.path.join(DIR, nm_ + '.glb'))
   if t.get('on') and t['on'] not in tops: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'host %s not placed' % t['on']}); continue
   if not os.path.exists(f): rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'no item glb'}); continue
-  before = set(sc.objects); bpy.ops.import_scene.gltf(filepath=f); new = [x for x in sc.objects if x not in before]
-  for x in [x for x in new if x.type == 'MESH' and ('_LOD1' in x.name or '_LOD2' in x.name)]: new.remove(x); bpy.data.objects.remove(x)   # the building keeps LOD0 only
+  if f not in PROTO:   # import each item glb once; later slots get linked copies (13 Dec: 712 slots x ~16 s imports in a growing scene timed out the Highward tower)
+    before = set(sc.objects); bpy.ops.import_scene.gltf(filepath=f); new = [x for x in sc.objects if x not in before]
+    for x in [x for x in new if x.type == 'MESH' and ('_LOD1' in x.name or '_LOD2' in x.name)]: new.remove(x); bpy.data.objects.remove(x)   # the building keeps LOD0 only
+    PROTO[f] = new; PW[f] = {x: x.matrix_world.copy() for x in new}
+    pts = [PW[f][x] @ Vector(c) for x in new if x.type == 'MESH' for c in x.bound_box]   # bounds in the import pose, shared by every copy
+    BB[f] = (Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])) if pts else None
+  else:   # linked duplicates (mesh data, materials, images shared) of the first import, in its pose before placement
+    mp = {}
+    for x in PROTO[f]: c = x.copy(); sc.collection.objects.link(c); mp[x] = c   # copy() keeps tw extras, local basis, parent inverse
+    for x, c in mp.items():
+      if x.parent in mp: c.parent = mp[x.parent]
+      else: c.parent = None; c.matrix_parent_inverse.identity(); c.matrix_world = PW[f][x]
+    new = list(mp.values())
   tops_ = [x for x in new if x.parent is None or x.parent not in new]
   grp = bpy.data.objects.new('item_%s_%s' % (kind, o.name), None); sc.collection.objects.link(grp)
   for x in tops_: x.parent = grp
-  bpy.context.view_layer.update()
-  pts = [x.matrix_world @ Vector(c) for x in new if x.type == 'MESH' for c in x.bound_box]
-  if not pts: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'empty glb'}); continue
-  lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
+  if BB[f] is None: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'empty glb'}); continue
+  lo, hi = BB[f]   # no view_layer.update() per slot: it re-evaluates the whole scene, so the loop went quadratic (~1 s a slot at 11k objects)
   ctr = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
   ang = math.radians(FACE.get(t.get('face', 'all'), -90.0) - FRONT)
   if t.get('face', 'all') == 'all':   # free-standing (tables): long side along the slot's long side
@@ -46,7 +55,7 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
     fa_ = math.radians(FACE[t['face']]); off_ = Vector((math.cos(fa_), math.sin(fa_), 0)) * float(os.environ.get('WALL_GAP', '0.006'))
   grp.matrix_world = Matrix.Translation(Vector((o.matrix_world.translation.x, o.matrix_world.translation.y, z0)) + off_) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-ctr)
   grp.parent = root; grp.matrix_parent_inverse = root.matrix_world.inverted()
-  bpy.context.view_layer.update(); tops[kind] = z0 + wd.z
+  tops[kind] = z0 + wd.z
   rep.append({'slot': o.name, 'kind': kind, 'placed': True, 'fits_slot': fits, 'item_size': [round(rw, 2), round(rd, 2), round(wd.z, 2)], 'slot_size': t['size']})
 for x in sc.objects: x.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
