@@ -369,7 +369,9 @@ elif form == 'districtisland':
   zd = (F['keel_d'] + F.get('deck_t', 3.0)) * sc_; Rr = F['deck_r'] * sx_
   NP_ = 96; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
   for b_ in (math.pi / NP_, math.pi / 2 + math.pi / NP_, math.pi + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
-    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 3.0), (0, 0, -1)); dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 3.0), (0, 0, -1))   # rail over the deck as built beside it
+    hs_ = [ray(((rr_ + e_) * math.cos(b_), (rr_ + e_) * math.sin(b_), zd + 3.0), (0, 0, -1)) for e_ in (-0.08, -0.04, 0.0, 0.04, 0.08)]   # a 16 cm radial window: the plan scale is read off the keel (13 Dec: a wide keel 0.1 % off moved the probe off a 56 mm rail)
+    hs_ = [x_ for x_ in hs_ if x_]; h_ = max(hs_, key=lambda x_: x_[0].z) if hs_ else None
+    dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 3.0), (0, 0, -1))   # rail over the deck as built beside it
     rail_hs.append((h_[0].z - (dk_[0].z if dk_ else zd)) if h_ else 0)
   rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('edge handrail %.2f m above the deck < 1.10 m' % rail_h)

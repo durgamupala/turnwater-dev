@@ -110,7 +110,7 @@ sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium H
 A = isl['A']; cx = sum(i['x'] for i in isl.values()) / len(isl); cy = sum(i['y'] for i in isl.values()) / len(isl)
 shots = {
   'wide': (V((cx + 520, cy + 330, ZD + 210)), V((cx, cy, ZD - 120)), 30),
-  'bridge': (V((42, 30, ZD + 9)), V((84, -4, ZD + 2)), 24),
+  'bridge': (V((42, 30, ZD + 9)), V((84, -4, ZD + 2)), 24),   # only when the layout has bridges (13 Dec layout has none)
   'tram': (V((isl['B']['x'] + 70, isl['B']['y'] - 90, ZD + 14)), V((isl['B']['x'] - 10, isl['B']['y'] - 140, ZD + 4)), 28),
 }
 for v in VIEWS:

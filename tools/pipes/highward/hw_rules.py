@@ -22,7 +22,7 @@ def vacuum_lift_kg(rho, volume_m3, cell_share):
 # key: (lowest, highest, why). Only keys a spec sets are judged (physics.py's defaults lie inside these).
 REAL_LIMITS = {
   'cell_share': (0.0, 0.95, 'vacuum cells fill at most 95 % of an envelope: frames, walkways and fan ducts take the rest'),
-  'keel_r_share': (0.0, 1.0, 'a keel cannot be wider than the deck it carries'),
+  'keel_r_share': (0.0, 2.5, 'a keel wider than 2.5 decks is a roof the city does not use (13 Dec: wider than the deck is allowed: the cell roof outside the deck is drawn)'),
   'figure_of_merit': (0.0, 0.80, 'the best real rotors and ducted fans reach a figure of merit of about 0.8'),
   'duct_gain': (1.0, 1.41, 'an ideal duct with no wake contraction saves at most sqrt(2) of the open-rotor hover power'),
   'wh_per_kg': (0.0, 500.0, 'the best lithium cells shipping today hold about 500 Wh/kg'),
