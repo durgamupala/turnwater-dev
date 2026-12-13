@@ -157,6 +157,22 @@
   ],
   "assembly": {
    "materials": {
+    "seam": [
+     "metal_plate",
+     [
+      0.4,
+      0.4,
+      0.39
+     ],
+     0.06,
+     0.0,
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.5,
+      "metal": 0.0
+     }
+    ],
     "hull_white": [
      "metal_plate",
      [
@@ -196,15 +212,20 @@
      2700
     ],
     "foil_gold": [
-     "metal_plate",
+     "brown_leather",
      [
       0.61,
       0.56,
       0.44
      ],
-     0.25,
+     0.5,
      1.0,
-     2700
+     2700,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "nozzle_alloy": [
      "metal_plate",
@@ -677,6 +698,42 @@
       ]
      ],
      "wall": 0.03
+    },
+    {
+     "id": "cjoin2",
+     "name": "cabin panel join 2",
+     "shape": "tube",
+     "material": "seam",
+     "p0": [
+      0,
+      0,
+      4.999963454154532
+     ],
+     "p1": [
+      0,
+      0,
+      5.0359634541545315
+     ],
+     "r": 1.32,
+     "wall": 0.02
+    },
+    {
+     "id": "cjoin3",
+     "name": "cabin panel join 3",
+     "shape": "tube",
+     "material": "seam",
+     "p0": [
+      0,
+      0,
+      5.758952092833197
+     ],
+     "p1": [
+      0,
+      0,
+      5.794952092833197
+     ],
+     "r": 1.32,
+     "wall": 0.02
     },
     {
      "id": "hatch",
@@ -1459,6 +1516,42 @@
       1
      ],
      "d": 0.04,
+     "material": "steel"
+    },
+    {
+     "id": "cjoin2_weld",
+     "a": "cjoin2",
+     "b": "cabin",
+     "kind": "weld",
+     "at": [
+      1.302,
+      0,
+      5.017963454154532
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "cjoin3_weld",
+     "a": "cjoin3",
+     "b": "cabin",
+     "kind": "weld",
+     "at": [
+      1.302,
+      0,
+      5.776952092833197
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
      "material": "steel"
     },
     {
