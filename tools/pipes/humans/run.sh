@@ -30,12 +30,12 @@ import json, sys
 only = [x for x in sys.argv[2].split(',') if x]
 for c in json.load(open(sys.argv[1]))['cast']:
   if only and c['id'] not in only: continue
-  print(c['id'], ','.join([c['scan']] + c.get('scan_alt', [])), c['gender'], c['age'], c['height'], c['african'], c['asian'], c['caucasian'], c['muscle'], c['weight'], c['under_rgb'])
+  print(c['id'], ','.join([c['scan']] + c.get('scan_alt', [])), c['gender'], c['age'], c['height'], c['african'], c['asian'], c['caucasian'], c['muscle'], c['weight'], c['under_rgb'], int(bool(c.get('donor'))))
 PY
 python3 -c "
 import json,sys; c=json.load(open('$H/hybrid/cast.json'))['cast']; o=[x for x in '$ONLY'.split(',') if x]
 json.dump({'scans':[{'id':x['scan'],'height':x['height'],'query':x['query']} for x in c if not o or x['id'] in o]}, open('$R/scans.json','w'))"
-while read id scan g age h af as ca mu we ur; do
+while read id scan g age h af as ca mu we ur dn_; do
   d=$R/$id; mkdir -p $d/B $d/C $d/D
   echo "== $id ($scan)"
   # C: the real scan, same orientation rules; first candidate that passes the pose gate (standing, arms down, hands off the face)
@@ -61,7 +61,7 @@ while read id scan g age h af as ca mu we ur; do
   [ -f $d/B/${id}_base_bl.glb ] && { python3 $H/qa/rig_check.py $d/B/${id}_base_bl.glb --json $d/B/rig_check.json --quiet || echo "RIG CHECK FIX B $id (see $d/B/rig_check.json)"; }   # qa/rig_check.py: game semantics
   # B skin: ancestry tone + brows/lips (param/b_albedo.py), fitted underclothes cut in 3D (+ top band for women and girls 10+),
   # pores/roughness (cloth gets weave). Replaces the flat-colour B base layer for the clothing pipeline.
-  if [ -f $d/B/${id}_base_bl.glb ]; then
+  if [ -f $d/B/${id}_base_bl.glb ] && [ "$dn_" != 1 ]; then
     top=$(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')")
     $BL -b -P $H/param/b_parts.py -- $d/B/${id}_base_bl.glb $d/B/uvparts.npz 2>&1 | grep '^B_PARTS' || true
     python3 $H/param/b_albedo.py $d/B/${id}_base_bl.glb $d/B/alb.png --size $TEX --african $af --asian $as --caucasian $ca --age $age | cut -c1-200 || true
@@ -77,9 +77,9 @@ while read id scan g age h af as ca mu we ur; do
   # hair cards on the MakeHuman topology (fits B and D), from the cast's hair entry
   hargs=$(python3 -c "import json;c=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0]['hair'];print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []),*(['--beard',str(c['beard'])] if 'beard' in c else []))")
   HS=cards.py; case "$hargs" in *"--style braid"*|*"--style loose"*) HS=groom.py;; esac   # groomed looks from people.json (hair/groom.py)
-  $BL -b -P $H/hair/$HS -- $d/B/${id}_base_bl.glb $d/hair_B $id $hargs 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true
+  [ "$dn_" = 1 ] || $BL -b -P $H/hair/$HS -- $d/B/${id}_base_bl.glb $d/hair_B $id $hargs 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true
   # hair never inside the body, every frame of every game clip (hair/solids.py)
-  [ -f $d/hair_B/${id}_hair_bl.glb ] && { $BL -b -P $H/hair/solids.py -- $d/B/${id}_base_bl.glb $d/hair_B/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_B/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true; }
+  [ -f $d/hair_B/${id}_hair_bl.glb ] && [ "$dn_" != 1 ] && { $BL -b -P $H/hair/solids.py -- $d/B/${id}_base_bl.glb $d/hair_B/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_B/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true; }
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
@@ -95,6 +95,7 @@ while read id scan g age h af as ca mu we ur; do
   hargsD=$(python3 -c "import json;x=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0];c=x.get('hair_D',x['hair']);print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []),*(['--beard',str(c['beard'])] if 'beard' in c else []))")
   HSD=cards.py; case "$hargsD" in *"--style braid"*|*"--style loose"*|*"--style curls"*) HSD=groom.py;; esac   # D wears the scan person's own hair (cast hair_D)
   case "$hargsD" in *"--style scan"*) HSD=scan_hair.py; hargsD="";; esac   # the scan person's own hair + headband (13 Dec), on spring chains
+  [ "$dn_" = 1 ] && { echo "DONOR $id: D bake only (face-skin donor for Track G)"; continue; }   # donors: no hair, shots, dress
   [ -f $d/D/${id}_base_bl.glb ] && { if [ "$HSD" = scan_hair.py ]; then $BL -b -P $H/hair/scan_hair.py -- $d/D/${id}_base_bl.glb $d/C/scan.glb $d/hair_D $id 2>&1 | grep -E '^SCAN_HAIR|Error' | cut -c1-250 || true
     else $BL -b -P $H/hair/$HSD -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargsD 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true; fi
     $BL -b -P $H/hair/solids.py -- $d/D/${id}_base_bl.glb $d/hair_D/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_D/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true
@@ -111,7 +112,7 @@ while read id scan g age h af as ca mu we ur; do
   done
 done < $R/cast.txt
 # head-and-shoulders shots for the hair/face bar: C (real scan) is the control, B and D wear the hair cards
-while read id scan g age h af as ca mu we ur; do d=$R/$id
+while read id scan g age h af as ca mu we ur dn_; do d=$R/$id; [ "$dn_" = 1 ] && continue
   $BL -b -P $H/hair/head_shot.py -- $d/head_C.png $d/C/scan.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true
   for k in B:$d/B/${id}_base_bl.glb D:$d/D/${id}_base_bl.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] && [ -f $d/hair_$a/${id}_hair_bl.glb ] || continue
     $BL -b -P $H/hair/head_shot.py -- $d/head_$a.png $g $d/hair_$a/${id}_hair_bl.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true; done
@@ -128,7 +129,7 @@ PY
 python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
 # dressed D (clothing pipeline, wear/dress_shot.sh: tee, jeans, trainers): the base layer is underwear, the photo refs are
 # clothed people, so the bar is fair only dressed (13 Dec: bare B/D realness -9 vs scan control -3)
-for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not '$ONLY' or c['id'] in '$ONLY'.split(',')))"); do d=$R/$id
+for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not c.get('donor') and (not '$ONLY' or c['id'] in '$ONLY'.split(','))))"); do d=$R/$id
   [ -f $d/D/${id}_base_bl.glb ] || continue
   DB=$d/D/${id}_base_bl.glb   # dressed shot with the person's hair (13 Dec: dressed D was bald)
   [ -f $d/hair_D/${id}_hair_bl.glb ] && $BL -b -P $H/hair/with_hair.py -- $DB $d/hair_D/${id}_hair_bl.glb $d/D/${id}_hair_body_bl.glb 2>&1 | grep -E '^WITH_HAIR|Error' || true
@@ -139,12 +140,23 @@ done
 # Track G (13 Dec): GNM Head v3 (Apache-2.0) fitted to the D head, original face shape, D skin, real eyes; hair kept
 GNPZ=${GNM_NPZ:-$W/gnm/gnm_head.npz}
 [ -f $GNPZ ] || { mkdir -p $(dirname $GNPZ); curl -sL -o $GNPZ https://huggingface.co/google/gnm-v3/resolve/main/v3_0/gnm_head.npz || rm -f $GNPZ; }
-for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not '$ONLY' or c['id'] in '$ONLY'.split(',')))"); do d=$R/$id
+for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if c.get('donor') or not '$ONLY' or c['id'] in '$ONLY'.split(',')))"); do d=$R/$id
+  [ -f $GNPZ ] && [ -f $d/D/${id}_base_bl.glb ] && [ ! -f $d/G/${id}_gnm_head.glb ] && { $BL -b -P $H/hybrid/gnm_head.py -- $GNPZ $d/D/${id}_base_bl.glb $d/G $id --tex $TEX 2>&1 | grep -E '^GNM_HEAD|Error' | cut -c1-300 || true; }
+done
+# original face skin (consent): person's broad tone x the log-mean detail of OTHER people of the same sex (GNM UVs line up)
+python3 -c "
+import json; c=json.load(open('$H/hybrid/cast.json'))['cast']
+for x in c: print(x['id'], int(bool(x.get('donor'))), x['gender'])" > $R/gnm_people.txt
+while read id dn_ g_; do d=$R/$id; [ "$dn_" = 1 ] && continue; [ -f $d/G/${id}_gnm_skin.png ] || continue
+  dons=$(awk -v me=$id -v g=$g_ '$1!=me && (($3<0.5)==(g<0.5)) {print $1}' $R/gnm_people.txt | while read o; do ls $R/$o/G/${o}_gnm_skin.png 2>/dev/null; done | tr '\n' ' ')
+  [ $(echo $dons | wc -w) -ge 2 ] && { python3 $H/hybrid/gnm_skin_mix.py $d/G/${id}_gnm_skin.png $d/G/${id}_mix_skin.png $dons 2>&1 | grep -E '^SKIN_MIX|Error' | cut -c1-300 || true; } || echo "SKIN_MIX $id: fewer than 2 same-sex donors, face skin stays the scan person's"
+done < $R/gnm_people.txt
+for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not c.get('donor') and (not '$ONLY' or c['id'] in '$ONLY'.split(','))))"); do d=$R/$id
   [ -f $GNPZ ] && [ -f $d/D/${id}_base_bl.glb ] || continue
-  $BL -b -P $H/hybrid/gnm_head.py -- $GNPZ $d/D/${id}_base_bl.glb $d/G $id --tex $TEX 2>&1 | grep -E '^GNM_HEAD|Error' | cut -c1-300 || true
   [ -f $d/G/${id}_gnm_head.glb ] || continue
   $BL -b -P $H/hybrid/gnm_attach.py -- $d/D/${id}_base_bl.glb $d/G/${id}_gnm_head.glb $d/G/${id}_G_bl.glb $(ls $d/hair_D/${id}_hair_bl.glb 2>/dev/null || true) 2>&1 | grep -E '^GNM_ATTACH|Error' || true
   [ -f $d/G/${id}_G_bl.glb ] || continue
+  [ -f $d/G/${id}_mix_skin.png ] && $BL -b -P $H/hybrid/gnm_swap_tex.py -- $d/G/${id}_G_bl.glb $d/G/${id}_mix_skin.png $d/G/${id}_G_bl.glb 2>&1 | grep -E '^SWAP|Error' || true
   $BL -b -P $H/hair/head_shot.py -- $d/head_G.png $d/G/${id}_G_bl.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true
   $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_G_bl.glb $H/motion/game_motion_fit.glb $d/G/idle_tex.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
   BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $d/G/${id}_G_bl.glb $id $d/dressG 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
@@ -158,7 +170,7 @@ for c in J['cast']:
   if len(fs)>1: o.append({'id':c['id']+'_headG','query':c['hair']['hair_query'],'n':30,'renders':fs,'control':'head_C.png',**NOT})
 print(json.dumps(o))") $R/photo_headG 2>&1 | tail -5 || true
 # visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
-while read id scan g age h af as ca mu we ur; do d=$R/$id
+while read id scan g age h af as ca mu we ur dn_; do d=$R/$id; [ "$dn_" = 1 ] && continue
   fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null || true)
   [ -n "$fs" ] && { python3 $Q/defects.py $d/defects.json person "$(python3 -c "import json;print([c for c in json.load(open('$H/hybrid/cast.json'))['cast'] if c['id']=='$id'][0]['hair']['hair_query'].split('|')[0].strip())")" $fs 2>&1 | grep -E '^DEFECT|Error' | cut -c1-250 || true; }
 done < $R/cast.txt

@@ -90,6 +90,83 @@
     "HSR0023-Body-029",
     "HSR0023-Body-071"
    ]
+  },
+  {
+   "muscle": 0.5,
+   "weight": 0.4,
+   "under_rgb": "200,190,180",
+   "query": "woman portrait outdoors | oi:Woman",
+   "donor": true,
+   "hair": {
+    "style": "crop",
+    "rgb": "0.12,0.08,0.05",
+    "grey": 0,
+    "hair_query": "woman portrait outdoors | oi:Human face"
+   },
+   "_note": "13 Dec: face-skin DONOR only (Track G original skin needs >=2 same-sex donors): D bake + GNM head, no hair/shots",
+   "id": "donF1",
+   "scan": "HSR0015-Body-032",
+   "scan_alt": [
+    "HSR0015-Body-035",
+    "HSR0015-Body-054"
+   ],
+   "gender": 0,
+   "age": 23,
+   "height": 1.63,
+   "african": 0,
+   "asian": 0,
+   "caucasian": 1
+  },
+  {
+   "muscle": 0.5,
+   "weight": 0.3,
+   "under_rgb": "200,190,180",
+   "query": "woman portrait outdoors | oi:Woman",
+   "donor": true,
+   "hair": {
+    "style": "crop",
+    "rgb": "0.12,0.08,0.05",
+    "grey": 0,
+    "hair_query": "woman portrait outdoors | oi:Human face"
+   },
+   "_note": "13 Dec: face-skin DONOR only (Track G original skin needs >=2 same-sex donors): D bake + GNM head, no hair/shots",
+   "id": "donF2",
+   "scan": "HSR0028-Body-058",
+   "scan_alt": [
+    "HSR0028-Body-093"
+   ],
+   "gender": 0,
+   "age": 21,
+   "height": 1.63,
+   "african": 0,
+   "asian": 1,
+   "caucasian": 0
+  },
+  {
+   "muscle": 0.5,
+   "weight": 0.4,
+   "under_rgb": "200,190,180",
+   "query": "woman portrait outdoors | oi:Woman",
+   "donor": true,
+   "hair": {
+    "style": "crop",
+    "rgb": "0.12,0.08,0.05",
+    "grey": 0,
+    "hair_query": "woman portrait outdoors | oi:Human face"
+   },
+   "_note": "13 Dec: face-skin DONOR only (Track G original skin needs >=2 same-sex donors): D bake + GNM head, no hair/shots",
+   "id": "donF3",
+   "scan": "HSR0112-Body-018",
+   "scan_alt": [
+    "HSR0112-Body-062",
+    "HSR0112-Body-036"
+   ],
+   "gender": 0,
+   "age": 60,
+   "height": 1.65,
+   "african": 0,
+   "asian": 0,
+   "caucasian": 1
   }
  ],
  "_picks": "humans2 (11 Dec): picked from pose_meta (no hat, relaxed standing): walker 0042-018 (045 had a swim cap), ama 0102-052 (034 had a hand at the chin), elder 0023-053 kept (passed in humans1)",

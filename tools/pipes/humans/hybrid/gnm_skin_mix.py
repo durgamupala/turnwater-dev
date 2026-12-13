@@ -7,7 +7,16 @@
 #   (--self = weight of the person's own detail among the donors; 0 = none of it)
 import sys, json, numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+try:
+  from scipy.ndimage import gaussian_filter
+except ImportError:   # pods' python may lack scipy: three box passes ~ a gaussian
+  def gaussian_filter(x, s):
+    r = max(1, int(round(s * 0.9)))
+    for _ in range(3):
+      for ax in (0, 1):
+        c = np.cumsum(np.pad(x, [(r + 1, r) if a == ax else (0, 0) for a in range(2)], mode='edge'), axis=ax)
+        x = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
+    return x
 A = [a for a in sys.argv[1:]]
 def opt(k, d):
   if k in A: i = A.index(k); v = A[i + 1]; del A[i:i + 2]; return v
