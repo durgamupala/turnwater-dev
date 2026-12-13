@@ -17,8 +17,14 @@ for o in new:
   if o != head: bpy.data.objects.remove(o, do_unlink=True)
 bpy.context.view_layer.objects.active = head
 for o in bpy.data.objects: o.select_set(o == head)
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-if head.data.shape_keys: head.shape_key_clear()
+# bake the object transform into the mesh AND every expression key by hand (transform_apply refuses meshes with shape keys)
+M_ = head.matrix_world.copy()
+if head.data.shape_keys:
+  for kb in head.data.shape_keys.key_blocks:
+    for d_ in kb.data: d_.co = M_ @ d_.co
+for v in head.data.vertices: v.co = M_ @ v.co
+head.matrix_world = M_.__class__.Identity(4)
+KEYS = [kb.name for kb in head.data.shape_keys.key_blocks[1:]] if head.data.shape_keys else []
 # drop GNM loose vertices (the bust below the cut is kept as unconnected points by gnm_head.py)
 bm = bmesh.new(); bm.from_mesh(head.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(head.data); bm.free()
 Mb = np.array(body.matrix_world); PB = (Mb @ np.c_[np.array([v.co[:] for v in body.data.vertices]), np.ones(len(body.data.vertices))].T).T[:, :3]
@@ -52,6 +58,9 @@ for i, p in enumerate(PH):
 # one skin object (body + GNM head): wear/make.py and outfit.py take the LARGEST mesh as the body, and the 17k-vertex
 # head alone outnumbers the headless body (13 Dec)
 mb_ = body.matrix_world.copy(); bi = mb_.inverted()
+if head.data.shape_keys:
+  for kb in head.data.shape_keys.key_blocks:
+    for d_ in kb.data: d_.co = bi @ d_.co
 for v in head.data.vertices: v.co = bi @ v.co
 head.matrix_world = mb_
 for o in bpy.data.objects: o.select_set(o in (body, head))
@@ -77,5 +86,5 @@ if HAIR:
       o.parent = arm; o.matrix_parent_inverse = arm.matrix_world.inverted(); m_ = o.modifiers.new('Armature', 'ARMATURE'); m_.object = arm; n_h += 1
     else: bpy.data.objects.remove(o, do_unlink=True)
 for o in bpy.data.objects: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_animations=False)
-print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'skin_verts': len(body.data.vertices), 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h}))
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_morph=True)
+print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'skin_verts': len(body.data.vertices), 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h, 'morphs': [k.name for k in body.data.shape_keys.key_blocks[1:]] if body.data.shape_keys else []}))
