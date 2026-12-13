@@ -45,37 +45,51 @@ env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load
 mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, math.radians(-C.get('yaw', 0)))
 nt.links.new(nt.nodes.new('ShaderNodeTexCoord').outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0])
 bg = nt.nodes['Background']; nt.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 2 ** C.get('ev', 0)
-# stone ring, scaled to pit_d across, base on z = 0, centred
-pit = model(B.get('pit', 'stone_fire_pit'))
-pts = [o.matrix_world @ mathutils.Vector(c) for o in pit for c in o.bound_box]
-lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
-k = B.get('pit_d', 1.0) / max(hi.x - lo.x, hi.y - lo.y); ctr = (lo + hi) / 2
-for o in pit:
-  o.matrix_world = mathutils.Matrix.Translation((0, 0, 0)) @ mathutils.Matrix.Scale(k, 4) @ mathutils.Matrix.Translation((-ctr.x, -ctr.y, -lo.z)) @ o.matrix_world
-bpy.context.view_layer.update()
-hit = sc.ray_cast(bpy.context.view_layer.depsgraph, (0, 0, 3), (0, 0, -1)); floor = hit[1].z if hit[0] else 0.0
-# the log ring: branch scans laid radially, inner ends raised and meeting over the centre (a star / lean-to fire)
-src = model(B.get('logs', 'dry_branches_medium_01')); n = int(B.get('n_logs', 6)); Ll = B.get('log_len', 0.6); tilt = math.radians(B.get('log_tilt_deg', 18))
-th = B.get('log_thick', 1.0)   # the branch scans are thin; firewood is split thicker (girth factor, length kept)
-mats = set()
-for i in range(n):
-  s = src[i % len(src)]
-  o = s.copy(); sc.collection.objects.link(o); mats |= {m.material for m in o.material_slots if m.material}
-  bb = [mathutils.Vector(c) for c in s.bound_box]; ly = max(c.y for c in bb) - min(c.y for c in bb); cy = sum(c.y for c in bb) / 8
-  sx = sum(c.x for c in bb) / 8; sz = min(c.z for c in bb)
-  rz = 2 * math.pi * i / n + (0.21 * ((i * 7) % 5 - 2)); r_in = B.get('r_in', 0.06)
-  # local Y = log axis; put its middle at radius r_in + Ll/2 cos(tilt), inner end (+Y) towards the centre, raised
-  M = (mathutils.Matrix.Translation((0, 0, floor)) @ mathutils.Matrix.Rotation(rz, 4, 'Z')
-       @ mathutils.Matrix.Translation((0, -(r_in + 0.5 * Ll * math.cos(tilt)), 0.5 * Ll * math.sin(tilt)))
-       @ mathutils.Matrix.Rotation(tilt, 4, 'X') @ mathutils.Matrix.Diagonal((th * Ll / ly, Ll / ly, th * Ll / ly, 1)) @ mathutils.Matrix.Translation((-sx, -cy, -sz)))
-  o.matrix_world = M
-for s in src: bpy.data.objects.remove(s)
+STAKE = B.get('kind') == 'stake'
+if STAKE:
+  # a staked torch (era I): one branch scan stood upright, its top where the flame card starts (card bottom = torch
+  # head, not the ground), the top ember_r of it glowing; the ground is the plate's, stake_len below the head
+  src = model(B.get('logs', 'dry_branches_medium_01')); s = next((o for o in src if o.name.endswith(B.get('stake_piece', '_b'))), src[0]); Ll = B.get('stake_len', 0.9); th = B.get('log_thick', 1.0)
+  o = s.copy(); sc.collection.objects.link(o); mats = {m.material for m in o.material_slots if m.material}
+  bb = [mathutils.Vector(c) for c in s.bound_box]; ly = max(c.y for c in bb) - min(c.y for c in bb); cy = min(c.y for c in bb)
+  sx = sum(c.x for c in bb) / 8; sz0 = sum(c.z for c in bb) / 8
+  o.matrix_world = (mathutils.Matrix.Translation((0, 0, B.get('stake_top_z', 0.0))) @ mathutils.Matrix.Rotation(math.radians(B.get('stake_lean_deg', 6)), 4, 'Y') @ mathutils.Matrix.Rotation(-math.pi / 2, 4, 'X')
+                    @ mathutils.Matrix.Diagonal((th * Ll / ly, Ll / ly, th * Ll / ly, 1)) @ mathutils.Matrix.Translation((-sx, -cy, -sz0)))
+  for s_ in src: bpy.data.objects.remove(s_)
+  floor = 0.0; k = 1.0
+else:
+  # stone ring, scaled to pit_d across, base on z = 0, centred
+  pit = model(B.get('pit', 'stone_fire_pit'))
+  pts = [o.matrix_world @ mathutils.Vector(c) for o in pit for c in o.bound_box]
+  lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
+  k = B.get('pit_d', 1.0) / max(hi.x - lo.x, hi.y - lo.y); ctr = (lo + hi) / 2
+  for o in pit:
+    o.matrix_world = mathutils.Matrix.Translation((0, 0, 0)) @ mathutils.Matrix.Scale(k, 4) @ mathutils.Matrix.Translation((-ctr.x, -ctr.y, -lo.z)) @ o.matrix_world
+  bpy.context.view_layer.update()
+  hit = sc.ray_cast(bpy.context.view_layer.depsgraph, (0, 0, 3), (0, 0, -1)); floor = hit[1].z if hit[0] else 0.0
+  # the log ring: branch scans laid radially, inner ends raised and meeting over the centre (a star / lean-to fire)
+  src = model(B.get('logs', 'dry_branches_medium_01')); n = int(B.get('n_logs', 6)); Ll = B.get('log_len', 0.6); tilt = math.radians(B.get('log_tilt_deg', 18))
+  th = B.get('log_thick', 1.0)   # the branch scans are thin; firewood is split thicker (girth factor, length kept)
+  mats = set()
+  for i in range(n):
+    s = src[i % len(src)]
+    o = s.copy(); sc.collection.objects.link(o); mats |= {m.material for m in o.material_slots if m.material}
+    bb = [mathutils.Vector(c) for c in s.bound_box]; ly = max(c.y for c in bb) - min(c.y for c in bb); cy = sum(c.y for c in bb) / 8
+    sx = sum(c.x for c in bb) / 8; sz = min(c.z for c in bb)
+    rz = 2 * math.pi * i / n + (0.21 * ((i * 7) % 5 - 2)); r_in = B.get('r_in', 0.06)
+    # local Y = log axis; put its middle at radius r_in + Ll/2 cos(tilt), inner end (+Y) towards the centre, raised
+    M = (mathutils.Matrix.Translation((0, 0, floor)) @ mathutils.Matrix.Rotation(rz, 4, 'Z')
+         @ mathutils.Matrix.Translation((0, -(r_in + 0.5 * Ll * math.cos(tilt)), 0.5 * Ll * math.sin(tilt)))
+         @ mathutils.Matrix.Rotation(tilt, 4, 'X') @ mathutils.Matrix.Diagonal((th * Ll / ly, Ll / ly, th * Ll / ly, 1)) @ mathutils.Matrix.Translation((-sx, -cy, -sz)))
+    o.matrix_world = M
+  for s in src: bpy.data.objects.remove(s)
 # embers: where the logs meet (r < ember_r) the wood glows; noise breaks it into coals and cracks
 for m in mats:
   t = m.node_tree; out = next(nd for nd in t.nodes if nd.type == 'OUTPUT_MATERIAL'); surf = out.inputs['Surface'].links[0].from_socket
   geo = t.nodes.new('ShaderNodeNewGeometry'); sep = t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(geo.outputs['Position'], sep.inputs[0])
   vx = t.nodes.new('ShaderNodeVectorMath'); vx.operation = 'LENGTH'; cmb = t.nodes.new('ShaderNodeCombineXYZ')
-  t.links.new(sep.outputs[0], cmb.inputs[0]); t.links.new(sep.outputs[1], cmb.inputs[1]); t.links.new(cmb.outputs[0], vx.inputs[0])
+  t.links.new(sep.outputs[0], cmb.inputs[0]); t.links.new(sep.outputs[1], cmb.inputs[1])
+  t.links.new((geo.outputs['Position'] if STAKE else cmb.outputs[0]), vx.inputs[0])   # stake: distance from the head (3D), ring: from the axis
   mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = B.get('ember_r', 0.18); mr.inputs['From Max'].default_value = 0.0
   t.links.new(vx.outputs['Value'], mr.inputs['Value'])
   nz = t.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 60.0; nz.inputs['Detail'].default_value = 6.0

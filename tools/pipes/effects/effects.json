@@ -269,11 +269,28 @@
      "hdri": "dikhololo_night",
      "pitch": -2,
      "fov": 50,
-     "height": 0.55,
-     "bottom": 0.7,
+     "height": 0.7,
+     "bottom": 0.72,
      "ev": -3,
      "cast_light": 2.0,
-     "albedo": 0.3
+     "albedo": 0.3,
+     "bed": {
+      "kind": "stake",
+      "logs": "dry_branches_medium_01",
+      "stake_len": 0.9,
+      "log_thick": 1.6,
+      "stake_lean_deg": 3,
+      "ember_r": 0.1,
+      "ember_K": 1050,
+      "ember_strength": 3.0,
+      "fire_W": 0.5,
+      "fire_K": 1500,
+      "fire_z": 0.12,
+      "samples": 48,
+      "stake_piece": "_b",
+      "stake_top_z": 0.08
+     },
+     "bed_png": "beds/hand_torch.png"
     }
    },
    "atlas": {

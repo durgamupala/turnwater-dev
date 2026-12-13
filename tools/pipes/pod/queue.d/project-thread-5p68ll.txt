@@ -19,6 +19,7 @@ fx30: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy 
 fx31: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx31 explosion_small campfire_smoke
 fx32: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx32 steam_vent
 fx33: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx33 rain_heavy
+fx34: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx34 snow_fall
 fx26: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx26 campfire_smoke dust_puff steam_vent rain_heavy explosion_small
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
