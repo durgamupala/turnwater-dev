@@ -94,7 +94,8 @@
     "sofa",
     "stool"
    ],
-   "control_dropped": "WoodenChair_01 (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)"
+   "control_dropped": "WoodenChair_01 (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)",
+   "control": "dining_chair_02"
   },
   {
    "id": "fridge",
@@ -284,7 +285,8 @@
     "fill",
     "open",
     "hold"
-   ]
+   ],
+   "control": "vintage_electric_kettle"
   },
   {
    "id": "sink_unit",
@@ -506,7 +508,8 @@
    "use": [
     "lie",
     "sit"
-   ]
+   ],
+   "control": "old_bed_frame"
   },
   {
    "id": "bath_tub",
@@ -892,7 +895,7 @@
    "density": 650,
    "room": "modern",
    "place": "floor",
-   "control": "drawer_cabinet"
+   "control": "GothicCommode_01"
   },
   {
    "id": "coat_stand",
@@ -1119,7 +1122,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "control": "small_wooden_table_01"
   },
   {
    "id": "microwave",
@@ -1692,7 +1696,8 @@
    "use": [
     "lie",
     "sit"
-   ]
+   ],
+   "control": "GothicBed_01"
   },
   {
    "id": "kitchen_dresser",
@@ -1713,7 +1718,8 @@
    "use": [
     "open",
     "store"
-   ]
+   ],
+   "control": "painted_wooden_cabinet_02"
   },
   {
    "id": "brazier",
@@ -1756,7 +1762,8 @@
    "use": [
     "sit",
     "open"
-   ]
+   ],
+   "control": "painted_wooden_bench"
   },
   {
    "id": "candle_stand",
@@ -1838,7 +1845,8 @@
    "use": [
     "lie",
     "sit"
-   ]
+   ],
+   "control": "chinese_sofa"
   },
   {
    "id": "writing_bureau",
@@ -1881,7 +1889,8 @@
     "read",
     "open",
     "wind"
-   ]
+   ],
+   "control": "vintage_grandfather_clock_01"
   },
   {
    "id": "wash_tub",
