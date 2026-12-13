@@ -6,16 +6,16 @@ dev3b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b sewing_kit,
 dev3c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
 dev3d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d iron_hatchet,pinwheel_reckoner,game_console,wood_chisel,first_aid_kit,pocket_watch,tape_measure
 dev3e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3e smith_tongs,valve_radio,desk_telephone,spanner,hand_plane,pocket_compass,bronze_hammer
+dev3b4: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b4 frame_drum
+devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
+dev3b2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b2 bone_flute,hunting_bow
 dev3f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3f hand_saw,smartphone,camera,fire_extinguisher,ink_brayer,screwdriver,light_bulb
 dev3g: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3g smart_speaker,desktop_computer
 dev3h: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3h patient_monitor
 dev3i: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3i departures_board,launch_console
 dev3j: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3j light_switch,corded_drill,satellite_dish
-
-dev3a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a2 hunting_spear,digging_stick,bow_drill,hide_scraper,throwing_stick,stone_adze,fish_leister,spear_throwerdev3b2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b2 frame_drum,bone_flute,hunting_bow
+dev3a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a2 hunting_spear,digging_stick,bow_drill,hide_scraper,throwing_stick,stone_adze,fish_leister,spear_thrower
 dev3c2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c2 claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
 dev3d2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d2 iron_hatchet,wood_chisel
 dev3b3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b3 sewing_kit,rawhide_rattle,flint_sickle,antler_hoe,ard_plough
-devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
 dev3d3: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d3 tape_measure,first_aid_kit,game_console,pocket_watch,pinwheel_reckoner
-dev3b4: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b4 frame_drum
