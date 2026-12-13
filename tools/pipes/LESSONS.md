@@ -977,3 +977,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Pre-check photos on CPU before queueing pods (13 Dec)
 - Problem: pod time went on items that were clearly going to fail the photo bar.
 - Fix: qa/precheck.sh SUBJECTS.json OUT runs the same photo_ref.py on CPU (CLIP ViT-L/14 loads in ~10 s) with refs from every pod's pushed refcache (sparse agole clone, ~3 GB, 30 s). Queue only PASS (and NO_REFS). Render the CPU shot with the same qa/prop_shot.py/room_shot.py as the pod, or the verdict is about a different picture. First run: hand_axe CPU preview FIX realness z -7.1 (pod not needed to know that).
+
+## Nebula precheck (space, 13 Dec)
+- Problem: nebulae kept "reading as a render" (realness z -7) and ranked below every real photo.
+- Cause: cold-gas clumps smoothed too little in the ionised gas (pink cauliflower with dark holes), no optics (no glow round the core, no star spikes), pure line colours, no sensor grain.
+- Fix: ion_smooth_vox 3-4, Moffat-wing halo (15 %), spikes on the 10 brightest stars only (spikes on every pixel above a percentile drew a starburst of crosses), desaturate 0.55, grain. Rank went 0.07 -> 0.2-0.27, realness -7.4 -> -5.0..-5.6; still FIX (bar -4), so not queued.
+- Gate: run qa/precheck.sh on CPU before any pod line; queue only PASS/NO_REFS.
