@@ -128,7 +128,7 @@ if PLACE == 'floor' and front: PLACE = 'wall'
 # subject (devices 11 Dec: watch/spanner x1.8-2.4, bow x4.1 on the hut floor). Small subject -> 8k scans for what it sits on.
 SMALL = max(dims.x, dims.y, dims.z) < 0.4; NEAR_RES = os.environ.get('NEAR_RES', '8k' if SMALL else '4k')
 if ROOM == 'hut':
-  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'clay_floor_001'), os.environ.get('FLOOR_RES', NEAR_RES if PLACE != 'table' else '4k'), tint=(0.62, 0.58, 0.54), sat=0.55)   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
+  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'dirt_floor'), os.environ.get('FLOOR_RES', NEAR_RES if PLACE != 'table' else '4k'), tint=(0.62, 0.58, 0.54), sat=0.55)   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
   wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
   H_room = 2.2
 else:
@@ -184,7 +184,7 @@ hp = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), HD + '_2k.hdr')
 if not os.path.exists(hp): get(api('files/' + HD)['hdri']['2k']['hdr']['url'], hp)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp)
 nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = float(os.environ.get('SKY_GAIN', '1.0'))
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '1.6' if ROOM != 'hut' else '0.7')); sun.data.angle = math.radians(1.0 if ROOM != 'hut' else 4.0)   # 13 Dec owner: hut light read harsh (hard door beam across the bed): weaker, softer sun in the smoky hut
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '1.6' if ROOM != 'hut' else '1.0')); sun.data.angle = math.radians(1.0 if ROOM != 'hut' else 4.0)   # 13 Dec owner: hut light read harsh (hard door beam across the bed): weaker, softer sun in the smoky hut. Local A/B (knapping kit, hide bed): skylight 70 W killed contact shadows (paste 3%), 15 W + sun 1.0 keeps them (9%, 84%); dirt_floor scan has the detail clay_floor_001 lacked (hide bed read x1.6 sharper than the floor)
 # sun comes in through the window, falls on the floor short of the item (a patch of sun beside things, as in photos)
 win_c = Vector((left, (WX0 + WX1) / 2, (WZ0 + WZ1) / 2)); target = Vector((0.35 if ROOM != 'hut' else 0.0, -0.5, table_top))
 d = (target - win_c).normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
@@ -201,7 +201,7 @@ if ROOM != 'hut' and float(os.environ.get('FILL_LIGHT', '1')) > 0:
 if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the hearth), warm, weak
   # + daylight from the smoke hole / thatch gaps: a big soft overhead area light, so the door beam is not the only key
   sk = bpy.data.objects.new('smokehole', bpy.data.lights.new('smokehole', 'AREA')); sc.collection.objects.link(sk); sk.data.shape = 'DISK'; sk.data.size = 1.6
-  sk.data.energy = float(os.environ.get('HUT_SKY_W', '70')); sk.data.color = (0.95, 0.97, 1.0); sk.location = (0.2, -0.6, H_room - 0.05)
+  sk.data.energy = float(os.environ.get('HUT_SKY_W', '15')); sk.data.color = (0.95, 0.97, 1.0); sk.location = (0.2, -0.6, H_room - 0.05)
   fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '40')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 
 # ---- camera: a person standing (modern) or crouching (hut), three-quarter from the front
