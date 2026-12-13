@@ -44,11 +44,7 @@
    "mass": 0.35
   },
   "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real",
-  "paint": [
-   0.16,
-   0.045,
-   0.035
-  ],
+  "paint": [0.1, 0.17, 0.11],
   "features_required": [
    "horn",
    "head_lamp_left",

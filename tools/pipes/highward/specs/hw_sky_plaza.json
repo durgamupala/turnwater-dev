@@ -18,7 +18,15 @@
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
   "cam_elev": 10,
-  "gap": "0:1"
+  "gap": "0:1",
+  "not": [
+   "a park bench in a garden",
+   "a restaurant interior"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "skyplaza",

@@ -42,11 +42,7 @@
   "rake_deg": 26.0,
   "trail_m": 0.1,
   "lean_deg": 8.0,
-  "paint": [
-   0.16,
-   0.022,
-   0.026
-  ],
+  "paint": [0.26, 0.11, 0.11],
   "wood": "oak",
   "density": 1600,
   "mass_kg": 150.0,

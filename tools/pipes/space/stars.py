@@ -65,13 +65,13 @@ class Galaxy:
     lw = np.cos(l)  # 1 at the centre, -1 at the anticentre
     disk_h = np.radians(5.5 + 2.5 * (1 - lw))                       # thicker-looking towards the anticentre (nearer stars)
     disk = np.exp(-np.abs(b) / disk_h) * (0.35 + 0.65 * ((1 + lw) / 2) ** 1.5)
-    bulge = np.exp(-(np.degrees(np.arccos(np.clip(np.cos(b) * np.cos(l), -1, 1))) / 11.0) ** 2) * 1.6
-    mott = np.exp(0.7 * bl(s.clouds) + 0.25 * bl(s.fine))         # star clouds
+    lw_ = np.degrees(np.arctan2(np.sin(l), np.cos(l))); bulge = np.exp(-(lw_ / 12.0) ** 2 - (np.degrees(b) / 6.5) ** 2) * 1.6   # boxy bulge, flatter than round (13 Dec: the round 11 deg glow read as a smoke ball)
+    mott = np.exp(0.8 * bl(s.clouds) + 0.4 * bl(s.fine))         # star clouds
     mu = 19.9 - 2.5 * np.log10(np.maximum((disk + bulge) * mott, 1e-6))   # mag / arcsec^2 (brightest clouds ~19.5-20)
     sb = 10 ** (-0.4 * mu)
     bw = b - bl1(s.wander)
     lane = np.exp(-(bw / (bl1(s.width) * (1 + 0.5 * (1 - lw)))) ** 2) * (0.3 + 0.7 * bl(s.lanes)) * bl1(s.breaks) * ((1 + lw) / 2) ** 0.5
-    A = 3.0 * lane * (0.6 + 0.6 * bl(s.lanes2)) + 0.9 * np.exp(-np.abs(b) / np.radians(9)) * bl(s.lanes2)
+    A = 4.0 * lane * (0.6 + 0.6 * bl(s.lanes2)) + 2.2 * np.exp(-np.abs(b) / np.radians(7)) * bl(s.lanes2) ** 0.7 * (0.5 + 0.5 * (1 + lw) / 2)   # 13 Dec: dust complexes off the main lane (rift, dark nebulae) were too faint to read
     return sb, A
 
 def to_gal(v):  # world directions (N,3) -> galactic b, l
@@ -106,6 +106,7 @@ def redden(rgb, A):
 SKY_MU = 21.6   # dark-site sky background, mag/arcsec^2
 SKY_RGB = np.array([0.80, 0.95, 1.25], np.float32)   # airglow + zodiacal: slightly blue-green in photos
 
+GRAIN = float(os.environ.get('STAR_GRAIN', '0.45'))
 def photo(cam_dir, up, fov_deg, Wpx, Hpx, gal, st, seed=0, exposure=None, horizon=None):
   """a night-sky photograph: pinhole lens, Gaussian star images with a faint halo (lens + atmosphere), the galaxy's
   glow, the sky background, sensor noise. Returns linear RGB, scaled so the sky background reads like real photos."""
@@ -117,6 +118,18 @@ def photo(cam_dir, up, fov_deg, Wpx, Hpx, gal, st, seed=0, exposure=None, horizo
   b, l = to_gal(d.reshape(-1, 3)); sb, A = gal.sample(b, l); sb = sb.reshape(Hpx, Wpx); A = A.reshape(Hpx, Wpx)
   pix_as2 = (math.degrees(1 / f) * 3600) ** 2                    # arcsec^2 per pixel at the centre
   glow = np.ones((Hpx, Wpx, 3), np.float32) * (np.array([1.0, 0.93, 0.80], np.float32) * sb[..., None] * pix_as2)   # old disk stars: warm
+  # star clouds are stars (13 Dec, owner sheet: our core read as smoke beside real core photos): most of the glow in a
+  # real wide-field photo is resolved into faint stars down to ~mag 14-16, so the clouds are grainy, not smooth. Split
+  # GRAIN of the glow into Poisson-counted faint stars per pixel (flux kept on average), the rest stays unresolved.
+  if GRAIN > 0:
+    rg = np.random.default_rng(1000 + seed); Lg = glow.mean(-1); s0 = max(float(np.percentile(Lg, 99.5)) / 8.0, 1e-30)
+    nbar = GRAIN * Lg / s0; N = rg.poisson(nbar).astype(np.float32)
+    fl = rg.gamma(np.maximum(N, 1e-3), 1.0).astype(np.float32) * (N > 0) * s0          # sum of N stars, each ~ exp(s0)
+    tint = np.exp(0.18 * rg.standard_normal((Hpx, Wpx, 1)).astype(np.float32) * np.array([1.0, 0.0, -1.0], np.float32))   # warm and blue stars
+    pts = fl[..., None] * tint * (glow / np.maximum(Lg, 1e-30)[..., None])
+    for ax_ in (0, 1):   # sigma ~0.6 px star image (3-tap, no scipy on every machine)
+      pts = 0.78 * pts + 0.11 * (np.roll(pts, 1, ax_) + np.roll(pts, -1, ax_))
+    glow = glow * (1 - GRAIN) + pts
   glow = redden(glow, A)
   img = glow + SKY_RGB * 10 ** (-0.4 * SKY_MU) * pix_as2
   # stars

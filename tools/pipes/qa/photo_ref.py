@@ -198,7 +198,8 @@ def _met(q, n):
   and early industrial things (querns, adzes, looms, lamps) have no Open Images label; museum photos of real objects
   do. Search + object records are cached in the refcache like Commons searches; QA references only, never shipped."""
   base = 'https://collectionapi.metmuseum.org/public/collection/v1/'
-  u = base + 'search?' + urllib.parse.urlencode({'hasImages': 'true', 'q': q})
+  # /v1/search was retired 1 Oct 2026 (pods got HTTP 410, 13 Dec): paginated /v1.1/search, same filters + offset/limit
+  u = 'https://collectionapi.metmuseum.org/public/collection/v1.1/search?' + urllib.parse.urlencode({'hasImages': 'true', 'q': q, 'limit': max(30, 3 * n)})
   nm = 'met_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)
   if qc: d = json.load(open(qc))
   else:
@@ -296,9 +297,13 @@ def relevance(P, s, titles):
   name = re.sub(r'[_\d]+', ' ', str(s['id'])).strip()
   pos = ['a photo of ' + subj] + (['a photo of a ' + name] if name and name.lower() not in subj.lower() else [])
   person = any(w in (subj + ' ' + name).lower().split() for w in PERSONISH)
+  # 13 Dec pods: 'people holding or using residential tower' and 'a building or landscape' dropped the right refs for
+  # buildings and room/interior shots (hw11p 137 drops). Big subjects keep building/landscape refs and get no 'people using'.
+  big = any(w in (subj + ' ' + name).lower() for w in ('building', 'house', 'landscape', 'aerial', 'valley', 'tower', 'interior', 'room', 'kitchen',
+            'hall', 'street', 'city', 'bridge', 'apartment', 'office', 'temple', 'block', 'cottage', 'hut', 'tent', 'ship', 'boat', 'aircraft', 'plane',
+            'locomotive', 'train', 'crane', 'dock', 'harbour', 'harbor', 'sea', 'river', 'shore', 'beach', 'sky', 'moon', 'planet', 'star', 'galaxy', 'forest'))
   neg = ['a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a 3D render or computer graphics image',
-         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people', 'people holding or using ' + subj])
-  big = any(w in subj.lower() for w in ('building', 'house', 'landscape', 'aerial', 'valley'))
+         'a small scale model or toy', 'a giant statue or monument'] + ([] if person else ['a group of people'] + ([] if big else ['people holding or using ' + subj]))
   T = temb(pos + neg + list(s.get('not', [])))
   sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   ps = pr[:, :len(pos)].sum(1); bl = pr[:, len(pos) + 1]

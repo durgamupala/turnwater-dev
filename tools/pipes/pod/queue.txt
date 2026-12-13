@@ -1,6 +1,7 @@
 # Pipeline pod job queue: "name: shell command", run once each, in order. "name@pod: ..." runs only on that pod.
 # A line "stop" ends every pod.
 # 12 Dec 11:30 (coordinator): sound had no pod time for 16 h; first queue line so p48 starts its worker right after setup
+sndw56t@p56: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 project-thread-3m375p.sndw48@p48: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 setup: bash /workspace/src/tools/pipes/pod/setup.sh
 comfy: cd /workspace/ComfyUI && (nohup python3 main.py --listen 127.0.0.1 --port 8188 > /workspace/comfy.log 2>&1 &) && sleep 5 && python3 -c "import sys; sys.path.insert(0,'/workspace/src/tools/pipes/props'); import comfy; comfy.wait_up(); print('COMFY_UP')"
@@ -342,6 +343,16 @@ vehicles55: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 project-thread-5p68ll.sndw47@p47: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 project-thread-5p68ll.sndw46@p46: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 vehicles56: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles56 era4_locomotive
+vehicles81: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles81 era6_steamer
+vehicles82: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles82 era4_coach
+vehicles83: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles83 era6_steamer
+vehicles84: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles84 era2_cart
+vehicles67: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles67 era7_hatchback
+vehicles68: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles68 era5_motorcar
+vehicles85: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles85 era2_packsaddle
+vehicles86: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles86 era4_goodsvan
+vehicles87: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles87 era4_locomotive
+vehicles88: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles88 era5_motorcycle
 vehicles57: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles57 era2_packsaddle
 vehicles58: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles58 era4_goodsvan
 vehicles59: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles59 era4_carriage
@@ -365,8 +376,6 @@ vehicles63: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles64: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles64 era4_balloon
 vehicles65: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles65 era6_biplane
 vehicles66: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles66 era7_speedboat
-vehicles67: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles67 era7_hatchback
-vehicles68: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles68 era5_motorcar
 vehicles69: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles69 era7_lightjet
 vehicles70: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles70 era5_bicycle
 vehicles71: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles71 era1_travois
@@ -429,6 +438,12 @@ project-thread-0pmsp1.slim57x@p57: [ $(df --output=pcent /workspace | tail -1 | 
 project-thread-8lnc2o.slim57x@p57: [ $(df --output=pcent /workspace | tail -1 | tr -dc 0-9) -gt 85 ] || exit 0; (cd /workspace/src && git fetch -q --depth 1 origin claude/project-thread-hukg42 && git reset -q --hard FETCH_HEAD); bash /workspace/src/tools/pipes/pod/outslim.sh p57; find /workspace/results /workspace/br -xdev \( -name "raw_*.glb" -o -name "*.blend" -o -name "*.blend1" -o -name "*.npy" -o -name "*.w.glb" \) -mmin +20 -delete 2>/dev/null; du -sh /workspace/* 2>/dev/null | sort -h | tail -5; df -h /workspace | tail -1
 project-thread-an5ipy.slim57x@p57: [ $(df --output=pcent /workspace | tail -1 | tr -dc 0-9) -gt 85 ] || exit 0; (cd /workspace/src && git fetch -q --depth 1 origin claude/project-thread-hukg42 && git reset -q --hard FETCH_HEAD); bash /workspace/src/tools/pipes/pod/outslim.sh p57; find /workspace/results /workspace/br -xdev \( -name "raw_*.glb" -o -name "*.blend" -o -name "*.blend1" -o -name "*.npy" -o -name "*.w.glb" \) -mmin +20 -delete 2>/dev/null; du -sh /workspace/* 2>/dev/null | sort -h | tail -5; df -h /workspace | tail -1
 project-thread-ivk3c9.slim57x@p57: [ $(df --output=pcent /workspace | tail -1 | tr -dc 0-9) -gt 85 ] || exit 0; (cd /workspace/src && git fetch -q --depth 1 origin claude/project-thread-hukg42 && git reset -q --hard FETCH_HEAD); bash /workspace/src/tools/pipes/pod/outslim.sh p57; find /workspace/results /workspace/br -xdev \( -name "raw_*.glb" -o -name "*.blend" -o -name "*.blend1" -o -name "*.npy" -o -name "*.w.glb" \) -mmin +20 -delete 2>/dev/null; du -sh /workspace/* 2>/dev/null | sort -h | tail -5; df -h /workspace | tail -1
-sndw56m@p56: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 # 01:45 13 Dec: can pods reach the Met open-access API (photo_ref 'met:' source)?
-metcheck1: for u in 'https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&q=quern' 'https://collectionapi.metmuseum.org/public/collection/v1/objects/544320' 'https://images.metmuseum.org/CRDImages/eg/web-large/DT207823.jpg'; do echo "$(curl -s -m 30 -o /dev/null -w '%{http_code} %{size_download}' "$u") $u"; done
+metcheck2: for u in 'https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&q=quern&limit=5' 'https://collectionapi.metmuseum.org/public/collection/v1/objects/544320' 'https://images.metmuseum.org/CRDImages/eg/web-large/DT207823.jpg'; do echo "$(curl -s -m 30 -o /dev/null -w '%{http_code} %{size_download}' "$u") $u"; done
+# 03:10 13 Dec: water_skin rework (owner 'keep working'): folds, sewn seam + stitches, finer oiled-hide grain
+wskin1: ONLY=water_skin METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/wskin1
+# 03:20: hand_axe rework (coordinator for owner: blotchy flat texture, needs real flake scars): wider scars (lens-shaped, no centre hump), conchoidal ripples, no per-face flecks, glassier flint
+axe3: ONLY=hand_axe METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/axe3
+# 03:12 works has had no photo results since 12 Dec (works4a died with p52): jump works4e on p60 (u3aduz turn) and works5h on p58 (j3sr4e turn)
+project-thread-u3aduz.works4ej@p60: echo project-thread-an5ipy.works4e >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4e era4_brick_kiln era4_canal_lock era4_hand_press
+project-thread-j3sr4e.works5hj@p58: echo project-thread-an5ipy.works5h >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5h era1_bow_drill era1_fire_plough era1_hand_drill era1_pump_drill

@@ -18,7 +18,18 @@
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
   "side_on": 30,
-  "cam_elev": 16
+  "cam_elev": 16,
+  "not": [
+   "a small toy quadcopter drone",
+   "a passenger airliner",
+   "a small propeller airplane",
+   "a motorcycle or car",
+   "an engine in a wind tunnel"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "skyskiff",
@@ -76,7 +87,10 @@
    "fan_aft_starboard",
    "landing_light_port",
    "chime",
-   "locker"
+   "locker",
+   "nav_light_port",
+   "nav_light_starboard",
+   "strobe"
   ],
   "contents": [
    {
