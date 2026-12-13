@@ -1580,7 +1580,8 @@
     "does": "A short thick coil of copper bar round a hole: switched on, it fills the hole with a field strong enough that a way opens there; a sealed car drives through before the copper gets too hot."
    }
   },
-  "mass_craft_kg": 415109
+  "mass_craft_kg": 415109,
+  "rough_min": 0.25
  },
  "era": null,
  "weather": "paint grime=0.3 edge=0.12 var=0.12"

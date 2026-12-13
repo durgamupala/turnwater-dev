@@ -157,7 +157,8 @@
      {
       "smooth": true,
       "rough": 0.5,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "ablative": [
@@ -184,7 +185,8 @@
      {
       "smooth": true,
       "rough": 0.45,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "steel": [
@@ -222,7 +224,8 @@
      {
       "smooth": true,
       "rough": 0.05,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "seat_fabric": [
@@ -1428,7 +1431,8 @@
     "does": "Burns briefly to drop out of orbit, rides the heat of the air down behind a charring shield, then lands under big canopies with a last kick from small rockets."
    }
   },
-  "mass_craft_kg": 5200
+  "mass_craft_kg": 5200,
+  "rough_min": 0.25
  },
  "weather": "paint grime=0.25 edge=0.12 var=0.12 soot=0.7 soot_h=0.35"
 }

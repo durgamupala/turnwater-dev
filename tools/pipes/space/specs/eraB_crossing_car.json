@@ -1806,7 +1806,8 @@
     "does": "A sealed car with no iron in it, running on compressed air, that drives through an open door into the unknown and keeps its crew breathing on the other side."
    }
   },
-  "mass_craft_kg": 1250
+  "mass_craft_kg": 1250,
+  "rough_min": 0.25
  },
  "era": null,
  "weather": "paint grime=0.3 edge=0.15 var=0.1"

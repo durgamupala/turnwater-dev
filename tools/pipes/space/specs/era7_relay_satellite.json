@@ -1115,7 +1115,8 @@
     "does": "Hangs over one spot of the turning planet and passes radio between places that cannot see each other."
    }
   },
-  "mass_craft_kg": 2500
+  "mass_craft_kg": 2500,
+  "rough_min": 0.25
  },
  "era": "VII",
  "weather": "paint grime=0.1 edge=0.08 var=0.06"
