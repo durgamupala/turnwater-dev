@@ -96,7 +96,7 @@ lo_ = bpy.data.objects.new('fire', li); lo_.location = (0, 0, floor + B.get('fir
 # camera matched to the card
 Hm = E['sim']['domain_m'][2]; D, h, pd = camera_solve(C, Hm)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.sensor_fit = 'HORIZONTAL'; cam.data.angle = math.radians(C.get('fov', 60))
+cam.data.sensor_fit = 'HORIZONTAL'; cam.data.clip_start = min(0.1, 0.02 * D); cam.data.angle = math.radians(C.get('fov', 60))
 cam.location = (0, -D, h); cam.rotation_euler = (math.pi / 2 - pd, 0, 0)
 sc.render.filepath = os.path.abspath(OUTP); bpy.ops.render.render(write_still=True)
 print('FIRE_BED', ID, json.dumps({'D_m': round(D, 3), 'eye_h_m': round(h, 3), 'floor_m': round(floor, 3), 'pit_scale': round(k, 3)}), flush=True)

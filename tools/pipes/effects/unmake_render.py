@@ -42,7 +42,7 @@ for o in OBJ:
   # camera: a person photographing the object, eye a little above, object ~60 % of the frame
   fov = o.get('fov', 40); pitch = math.radians(o.get('pitch', -12)); dist = size * 0.5 / math.tan(math.radians(fov) / 2) / 0.62
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-  cam.data.angle = math.radians(fov)
+  cam.data.angle = math.radians(fov); cam.data.clip_start = min(0.1, 0.02 * dist)
   d = mathutils.Vector((0, -math.cos(pitch), math.sin(pitch))); cam.location = ctr - d * dist
   cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
   # three renders, same camera: A the object alone as an RGBA cut-out; B the place with no object (the plate);
