@@ -138,7 +138,7 @@
   "density_note": "seats (foam), plastics, glass, alloy wheels and tyres modelled solid; body skin by area",
   "steer_deg": 38,
   "bump_m": 0.08,
-  "clearcoat": false,
+  "clearcoat": false, "smooth_deg": 20,
   "grime": 0.12,
   "grime_h": 0.3,
   "paint_rough": 0.32,
