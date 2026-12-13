@@ -895,3 +895,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: assembly.py's rest settle drops every build on the ground: the relay stood on its thruster bell tip, the ship on its lower radiator edge. Only rockets/landers had an 'upright' gate.
 - Fix: relay gets its launch adapter ring (real flight hardware round the bell); ship gets ground=True handling stands. craft_gates now applies 'upright' (rest_turn_deg <= 5) to every craft. Also: finish_specs no longer overwrites the relay's own colour query (gold foil judged against white painted steel), and a big panel's default bevel (0.15 x min size) made a 1.8 m box a soap bar: set bevel per part.
 - Gate: craft_gates 'upright' on all crafts.
+
+## Wrong reference photos (13 Dec, owner: "some times you are comparing with wrong photos")
+- Problem: REAL sets held Andromeda for the Milky Way, a 2.27 m throne for a dining chair, a CG armchair, archers for a bow, clarinets for bone.
+- Cause: on_topic only asked "photo of <first query alternative>" vs a few generic captions; no outlier check; drops were silent.
+- Fix: qa/photo_ref.py relevance() runs before scoring: the item's own name counts as the subject, and renders, scale models, giant monuments, and people using the thing count as off-topic. Refs far outside the rest of the set (robust z < REF_OUTLIER_Z, -2.5) are dropped. Every drop is logged as REF_DROP and saved under refs_dropped in photo_ref.json. REF_RELEVANCE=0 restores the old filter.
+- Gate: before tuning anything to a photo score, read photo_titles and refs_dropped. Add item 'not' captions for known look-alikes (e.g. 'the Andromeda galaxy' for sky_band).
