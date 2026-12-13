@@ -46,9 +46,10 @@ for f in glob.glob('$R/gen/*/concept_*.png'):
 done
 while read cls id scan; do
   [ -z "$id" ] && continue; mkdir -p $R/items/$id
-  if [ "$scan" != image ] && [ "$scan" != None ]; then python3 $P/phfetch.py $scan $PH/$scan 1k > $R/items/$id/fetch.log 2>&1 || { echo "FETCH FAIL $id"; continue; }; fi
+  TR_=$(J $id "['src'].get('tex_res', '1k')"); [ -z "$TR_" ] && TR_=1k; SD_=$PH/$scan; [ "$TR_" != 1k ] && SD_=$PH/${scan}_$TR_   # 13 Dec: close deadwood shots read soft at 1k (detail z -2)
+  if [ "$scan" != image ] && [ "$scan" != None ]; then python3 $P/phfetch.py $scan $SD_ $TR_ > $R/items/$id/fetch.log 2>&1 || { echo "FETCH FAIL $id"; continue; }; fi
   if [ $cls = plant ]; then
-    d=$R/items/$id/c0; mkdir -p $d; src=$PH/$scan/$scan.gltf; obj=$(J $id "['src'].get('object')")
+    d=$R/items/$id/c0; mkdir -p $d; src=$SD_/$scan.gltf; obj=$(J $id "['src'].get('object')")
     F_=$(J $id "['fruit']['scan']"); [ -n "$F_" ] && python3 $P/phfetch.py $F_ $PH/$F_ 1k > /dev/null 2>&1
     if [ -n "$obj" ]; then $BL -b -P $P/pick.py -- $src $d/pick.glb $obj > $d/pick.log 2>&1; src=$d/pick.glb; fi
     tris=$(J $id "['src']['tris']"); split=$(J $id "['src'].get('split', 0)")
@@ -69,7 +70,7 @@ while read cls id scan; do
     $BL -b -P $P/plant.py -- $P/species.json $id $d/base.glb $PH $d/fit > $d/build.log 2>&1 || true
     grep -h "^PLANT" $d/build.log || { echo "PLANT FAIL $id"; tail -3 $d/build.log; }
   else
-    if [ "$scan" = image ]; then cands=$(ls $R/gen/$id/raw_*.glb 2>/dev/null || true); else cands=$PH/$scan/$scan.gltf; fi
+    if [ "$scan" = image ]; then cands=$(ls $R/gen/$id/raw_*.glb 2>/dev/null || true); else cands=$SD_/$scan.gltf; fi
     # STATIC_FROM=<old results dir>: re-rig the rest-pose meshes an earlier pod already generated and delit (no GPU
     # generation; image-to-3D raw glbs are never pushed, the static rest meshes are)
     if [ -n "${STATIC_FROM:-}" ] && ls $STATIC_FROM/items/$id/c*/fit/${id}_static_bl.glb > /dev/null 2>&1; then
