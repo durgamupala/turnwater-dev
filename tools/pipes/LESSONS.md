@@ -1030,3 +1030,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: thin cone/tube/lathe sides got one-point UVs on the craft 'src'/'bake' layers (no boolean involved).
 - Fix: invent/craft.py _uv_repair on both layers before strip split + pack (household make.py uv_repair, reused): collapsed faces are box-projected at their material's median texel density. Opt out with CRAFT_UV_REPAIR=0.
 - Gate: glb_audit uvcollapse.
+- ONE BUILD IS NOT A SCORE (13 Dec, hearth): identical settings rebuilt five times (physics settle differs per run) gave CPU field z -1.0, -3.8, -2.1, -1.9, -1.7. One run can move a verdict by 2+ points; judge a change on 3+ builds (mean) before keeping or dropping it. Hearth now stones + raw ash + common/ash.py cracked charcoal, no half-burnt sticks (they cost ~3): mean -2.1 vs the real fire pit -2.7 at 55 deg.

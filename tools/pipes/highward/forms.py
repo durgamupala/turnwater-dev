@@ -858,18 +858,23 @@ def skydock():
   a bench and a departures screen. Door widths, canopy headroom and the edge gap are checked in physics.py."""
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ye = -Wp / 2   # dock edge on -y
   stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.17, 0.165, 0.15), contrast=0.9, rough=0.75)   # weathered concrete plinth: 0.28 read chalk-white in sun and lit the ground band under it (paste contact -8%, hw9b)
-  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.21, 0.185, 0.15), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c); warmer: tops lost colour vs the control (sat x0.72 vs x1.00) and object luma 0.15 < 0.16 (hw14a)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=tuple(F.get('floor', (0.21, 0.185, 0.15))), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c); warmer: tops lost colour vs the control (sat x0.72 vs x1.00) and object luma 0.15 < 0.16 (hw14a)
   tact = _mat('hw_tactile', None, 'anti_slip_concrete', 1.0, target=(0.45, 0.33, 0.05), contrast=0.7, rough=0.7)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   paint = _mat('hw_dock_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.05, 0.05, 0.055))), contrast=0.15, rough=0.4, smooth=True)
   wood = _mat('hw_bench_wood', None, 'rough_wood', 1.0, target=(0.12, 0.08, 0.05), contrast=0.8, rough=0.6)
   screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat('hw_glass_screen', (0.9, 0.92, 0.92), 0.02)   # platform screens: low-iron glass, near neutral (default tint read green through stacked panes, hw10e)
+  gl = glass_mat('hw_glass_screen', (0.9, 0.92, 0.92), 0.02)
+  kick = _mat('hw_kick_panel', None, 'blue_metal_plate', 1.5, target=tuple(F.get('kick', (0.42, 0.41, 0.37))), contrast=0.15, rough=0.45, smooth=True)   # painted steel base band   # platform screens: low-iron glass, near neutral (default tint read green through stacked panes, hw10e)
   panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); panel(V3((0, 0, zp - 0.03)), (Lp, Wp, 0.06), pave, bevel=0.05)
   panel(V3((0, ye + 0.75, zp + 0.003)), (Lp - 0.2, 0.6, 0.012), tact, bevel=0.2)   # tactile warning strip behind the screen line
   # screen-door line 0.35 m in from the edge: fixed glass panes, two door pairs at the cabin's door positions
-  ys = ye + 0.35; hdr = zp + 2.2; doors = F.get('doors_x', [-2.6, 2.6]); dw = F.get('door_w', 1.7)
+  ys = ye + 0.35; hdr = zp + 2.2; dw = F.get('door_w', 1.7)
+  # berths (13 Dec): real station platforms are long rows of door units (a 12 m one-door stop matched no real photo set:
+  # rank 0). doors_x are the doors of ONE cabin (cross_check ties them to the built tram); berths_x repeats that cabin
+  # stop along the platform
+  berths = F.get('berths_x', [0.0]); doors = [b + d for b in berths for d in F.get('doors_x', [-2.6, 2.6])]
   # walk test 12 Dec: the line stopped 10 cm short of each platform end, so a person could walk round its end onto the
   # 35 cm strip at the dock edge with the doors shut. It now runs to end posts flush with the platform ends.
   xs = [-Lp / 2 + 0.08] + [e for d in doors for e in (d - dw / 2 - 0.08, d + dw / 2 + 0.08)] + [Lp / 2 - 0.08]
@@ -879,6 +884,7 @@ def skydock():
     for k in range(n_):
       a_, b_ = x0 + (x1 - x0) * k / n_ + 0.01, x0 + (x1 - x0) * (k + 1) / n_ - 0.01
       sheet_grid([[V3((a_, ys, zp + 0.05)), V3((a_, ys, hdr - 0.02))], [V3((b_, ys, zp + 0.05)), V3((b_, ys, hdr - 0.02))]], gl, 0.02, 'screen_pane')
+      if F.get('kick_h'): panel(V3(((a_ + b_) / 2, ys + 0.03, zp + 0.06 + F['kick_h'] / 2)), (b_ - a_ - 0.01, 0.03, F['kick_h']), kick, bevel=0.2)   # solid base band on the platform side of the fixed pane
   # door leaves stowed open behind the fixed panes, posts either side, a light over each door. Door tests 12 Dec: the
   # leaves were loose glass sheets 5 cm under the header with nothing to hang from and a 2 cm slot between them. Now
   # each is a frameless glass leaf on a stainless top bar that hangs from a rail under the header by two rollers (3 mm
@@ -892,13 +898,13 @@ def skydock():
       n0_ = len(parts)   # leaf: its own node, stowed open, slides shut over the opening (motion_check at 60 fps)
       def lx(a): return d + sg * (a + sl_)   # leaf-local run out from the door centre, built stowed (open)
       sheet_grid([[V3((lx(e0_ + 0.01), yl, zp + 0.06)), V3((lx(e0_ + 0.01), yl, zlt - 0.04))], [V3((lx(e1_), yl, zp + 0.06)), V3((lx(e1_), yl, zlt - 0.04))]], gl, 0.02, 'door_leaf')
-      panel(V3(((lx(e0_) + lx(e1_)) / 2, yl, zlt - 0.03)), (e1_ - e0_, 0.024, 0.06), steel, bevel=0.2)   # top bar
-      panel(V3((lx(e0_ + 0.006), yl, (zp + 0.06 + zlt) / 2)), (0.012, 0.026, zlt - zp - 0.06), steel, bevel=0.3)   # seal edge
+      panel(V3(((lx(e0_ + 0.006) + lx(e1_)) / 2, yl, zlt - 0.03)), (e1_ - e0_ - 0.006, 0.036, 0.06), steel, bevel=0.2)   # top bar (faces 8 mm off the glass: lod welds at up to 4 mm, 2 mm folded them coplanar on the 36 m dock)
+      panel(V3((lx(e0_ + 0.006), yl, (zp + 0.06 + zlt) / 2)), (0.012, 0.036, zlt - zp - 0.06), steel, bevel=0.3)   # seal edge
       for hx_ in (0.15, e1_ - 0.15):
         hc_ = V3((lx(hx_), yl, 0)); zq_ = zrl + rr_ + rq_ + 0.003
         panel(hc_ + V3((0, 0.025, zlt + 0.04)), (0.04, 0.01, 0.1), steel, bevel=0.2)   # hanger plate (platform side)
         bar(hc_ + V3((0, -0.007, zq_)), hc_ + V3((0, 0.007, zq_)), rq_, steel, sides=16)   # roller
-        bar(hc_ + V3((0, 0, zq_)), hc_ + V3((0, 0.025, zq_)), 0.005, steel, sides=8)       # axle
+        bar(hc_ + V3((0, 0, zq_)), hc_ + V3((0, 0.025, zq_)), 0.009, steel, sides=8)       # axle (r 9 mm: lod welds at size x 1e-4 = 3.6 mm on the 36 m dock and folded the 5 mm axle flat)
       mover('screen_door_%d_%s' % (doors.index(d), 'r' if sg > 0 else 'l'), n0_, kind='door', pivot=(d, yl, zrl), axis=(0, 0, 1), open_deg=0, rest='open', slide=(-sg * sl_, 0, 0))
       xe_ = d + sg * (sl_ + e1_ - 0.15 + rq_ + 0.012)   # rubber end stop just past the outer roller when stowed
       panel(V3((xe_ + sg * 0.02, yl + 0.008, zrl + 0.025)), (0.04, 0.04, 0.05), paint, bevel=0.3)
@@ -913,18 +919,24 @@ def skydock():
   panel(V3((0, ys, hdr + 0.14)), (Lp, 0.16, 0.28), paint, bevel=0.1)   # header, end to end
   # canopy: steel columns at the back, cantilevered glass roof over the platform
   zc = zp + F.get('canopy_h', 3.1); yb = Wp / 2 - 0.4
-  for k in range(4):
-    x_ = -Lp / 2 + 1.0 + (Lp - 2.0) * k / 3; steel_tube(V3((x_, yb, zp)), V3((x_, yb, zc)), 0.09, paint, sides=16)
+  nc_ = max(4, int(round((Lp - 2.0) / 5.0)) + 1); xc_ = [-Lp / 2 + 1.0 + (Lp - 2.0) * k / (nc_ - 1) for k in range(nc_)]   # a column every ~5 m
+  for x_ in xc_:
+    steel_tube(V3((x_, yb, zp)), V3((x_, yb, zc)), 0.09, paint, sides=16)
     steel_tube(V3((x_, yb, zc)), V3((x_, ye + 0.2, zc + 0.15)), 0.06, paint, sides=12)
-  sheet_grid([[V3((-Lp / 2 + 0.2, yb + 0.2, zc + 0.08)), V3((-Lp / 2 + 0.2, ye + 0.15, zc + 0.23))], [V3((Lp / 2 - 0.2, yb + 0.2, zc + 0.08)), V3((Lp / 2 - 0.2, ye + 0.15, zc + 0.23))]], gl, 0.024, 'canopy_glass')
+  bx_ = [-Lp / 2 + 0.2] + [(xc_[k] + xc_[k + 1]) / 2 for k in range(nc_ - 1)] + [Lp / 2 - 0.2]   # glass in bays, seams between columns
+  for k in range(len(bx_) - 1):
+    a_, b2_ = bx_[k] + (0.01 if k else 0), bx_[k + 1] - (0.01 if k < len(bx_) - 2 else 0)
+    sheet_grid([[V3((a_, yb + 0.2, zc + 0.08)), V3((a_, ye + 0.15, zc + 0.23))], [V3((b2_, yb + 0.2, zc + 0.08)), V3((b2_, ye + 0.15, zc + 0.23))]], gl, 0.024, 'canopy_glass')
+  for k in range(len(bx_) - 2): panel(V3((bx_[k + 1], (yb + 0.2 + ye + 0.15) / 2, zc + 0.155 + 0.03)), (0.05, yb + 0.05 - ye, 0.03), paint, bevel=0.2)   # glazing bar over each seam
   # bench and a departures screen at the back
-  b_ = V3((-1.2, yb - 0.35, zp))
-  for q in range(4): panel(b_ + V3((0, -0.2 + 0.133 * q, 0.44)), (2.0, 0.11, 0.04), wood, bevel=0.2)
-  for e_ in (-0.8, 0.8): panel(b_ + V3((e_, 0, 0.21)), (0.06, 0.45, 0.42), steel, bevel=0.2)
-  USE.append(('sit', b_.x, b_.y, zp + 0.46))
-  ds = V3((2.0, yb - 0.1, zp)); steel_tube(ds, ds + V3((0, 0, 1.3)), 0.05, paint, sides=12)
-  panel(ds + V3((0, 0, 1.65)), (1.0, 0.08, 0.7), paint, bevel=0.1); panel(ds + V3((0, -0.05, 1.65)), (0.92, 0.03, 0.62), screen, bevel=0.1)
-  feat('departures', 'light', ds + V3((0, -0.08, 1.65)), dir=V3((0, -1, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabins, times, platform')
+  for i_, bb_ in enumerate(berths):   # every berth: a bench and a departures screen at the back
+    b_ = V3((bb_ - 1.2, yb - 0.35, zp))
+    for q in range(4): panel(b_ + V3((0, -0.2 + 0.133 * q, 0.44)), (2.0, 0.11, 0.04), wood, bevel=0.2)
+    for e_ in (-0.8, 0.8): panel(b_ + V3((e_, 0, 0.21)), (0.06, 0.45, 0.42), steel, bevel=0.2)
+    USE.append(('sit', b_.x, b_.y, zp + 0.46))
+    ds = V3((bb_ + 2.0, yb - 0.1, zp)); steel_tube(ds, ds + V3((0, 0, 1.3)), 0.05, paint, sides=12)
+    panel(ds + V3((0, 0, 1.65)), (1.0, 0.08, 0.7), paint, bevel=0.1); panel(ds + V3((0, -0.05, 1.65)), (0.92, 0.03, 0.62), screen, bevel=0.1)
+    feat('departures' + ('_%d' % i_ if i_ else ''), 'light', ds + V3((0, -0.08, 1.65)), dir=V3((0, -1, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabins, times, platform')
   USE.append(('walk', 0.0, 0.3, zp)); USE.append(('wait', 0.5, 0.6, zp)); USE.append(('look', 0.0, ys - 0.0 + 0.5, zp))
 
 

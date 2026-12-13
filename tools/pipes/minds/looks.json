@@ -532,7 +532,7 @@
   "copper": "copper wire coil close up | copper sheet surface | oil:Copper",
   "iron": "wrought iron surface close up | forged iron bar | oil:Rust",
   "granite": "granite block surface close up | oil:Granite | oil:Boulder",
-  "fired_clay": "terracotta pot surface close up | unglazed earthenware | oil:Earthenware",
+  "fired_clay": "terracotta flower pot close up | clay pot texture | unglazed terracotta surface | oil:Earthenware",
   "hide": "rawhide drum head close up | rawhide leather | oil:Leather",
   "leather": "leather surface close up | oil:Leather",
   "bone": "carved bone close up | animal bone | oil:Bone",
@@ -571,7 +571,8 @@
   "reed": [
    "green reeds or grass growing in a marsh or field",
    "a bird among reeds"
-  ]
+  ],
+  "fired_clay": "a potter shaping clay on a wheel, with hands | a painted figurine or statue | a museum display case with labels"
  },
  "photo_not_about": "Per-stuff CLIP negatives for qa/photo_ref ('not' captions): look-alikes the Open Images labels bring in (decorative skulls under 'Bone', glass towers under 'Glass'). Read photo_titles and refs_dropped in photo_ref.json before adding more.",
  "photo_subject": {
