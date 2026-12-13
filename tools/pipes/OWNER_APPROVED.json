@@ -98,6 +98,14 @@
    "review_image": "/mnt/project-files/turnwater/review/ama.jpg",
    "decided": "2026-12-13T02:34Z",
    "note": "the OURS image was the real-scan control (humans3 approach C), not our Ama: owner feedback (hair) still useful; re-review with our render"
+  },
+  "giant_ringed": {
+   "status": "final",
+   "pipeline": "space",
+   "job": "space7",
+   "sheet": "p40/results/space7/photo/OWNER_giant_ringed_giant_ringed_full.jpg",
+   "review_image": "/mnt/project-files/turnwater/review/giant_ringed.jpg",
+   "decided": "2026-12-13T02:36Z"
   }
  }
 }
