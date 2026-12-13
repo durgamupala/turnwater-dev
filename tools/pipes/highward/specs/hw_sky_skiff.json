@@ -87,7 +87,10 @@
    "fan_aft_starboard",
    "landing_light_port",
    "chime",
-   "locker"
+   "locker",
+   "nav_light_port",
+   "nav_light_starboard",
+   "strobe"
   ],
   "contents": [
    {
