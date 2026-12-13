@@ -2686,6 +2686,40 @@ def _deoverlap(min_area=0.0004, step=0.002):
   if moved: print('DEOVERLAP', len(moved), 'faces pushed', step * 1000, 'mm into their parts')
 if os.environ.get('DEOVERLAP', '1') != '0': _deoverlap()
 # use history (owner gap sheet 12 Dec: "too clean"): grime, edge wear, colour variation, soot by fire, baked into one
+def uv_repair(objs, k=1e-3):
+  # 13 Dec (shared glb_audit 'uvcollapse'): faces with real area whose UVs collapse to a line or point (bevels, end caps,
+  # one-point UVs on hidden faces) read as a flat smear. Per mesh and material, box-project those faces in local metres at
+  # the material's own median texel density, so the texture continues at real scale. Faces with good UVs are untouched.
+  import numpy as _np
+  for o in objs:
+    if o.type != 'MESH' or not o.data.uv_layers: continue
+    bm = bmesh.new(); bm.from_mesh(o.data); n_fix = 0
+    for uvl in list(bm.loops.layers.uv.values()):   # every layer: weathering adds a baked 'wx' layer beside the texture UVs
+      n_fix += _uv_repair_layer(bm, uvl, k)
+    if n_fix: bm.to_mesh(o.data); print('UV_REPAIR', o.name, n_fix)
+    bm.free()
+def _uv_repair_layer(bm, uvl, k):
+    import numpy as _np
+    bym = {}
+    for f in bm.faces:
+      a3 = f.calc_area()
+      if a3 < 1e-9: continue
+      uv = [l[uvl].uv for l in f.loops]; au = 0.0
+      for i in range(1, len(uv) - 1): au += 0.5 * abs((uv[i].x - uv[0].x) * (uv[i + 1].y - uv[0].y) - (uv[i + 1].x - uv[0].x) * (uv[i].y - uv[0].y))
+      bym.setdefault(f.material_index, []).append((f, au / a3))
+    n_fix = 0
+    for mi, L_ in bym.items():
+      d_ = _np.array([d for _, d in L_]); live = d_[d_ > 1e-3 * d_.max()] if d_.max() > 0 else d_   # reference = faces that really carry the texture (a print's many edge faces can be most of its faces)
+      med = float(_np.median(live)) if len(live) else 0.0
+      if med <= 0 or (d_ < k * med).all(): continue   # the whole material on one texel: flat colour by design
+      sc_ = math.sqrt(med)   # UV units per metre
+      for f, d in L_:
+        if d >= k * med: continue
+        n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); u_, v_ = [i for i in range(3) if i != ax]
+        for l in f.loops: l[uvl].uv = (l.vert.co[u_] * sc_, l.vert.co[v_] * sc_)
+        n_fix += 1
+    return n_fix
+uv_repair(list(sc.objects))   # before the weather bake, so the baked wear follows real texture UVs
 # atlas per item (household/weather.py over the shared common/weathering.py graph); before the LOD copies so they share it
 try:
   _room = next((i.get('room', 'modern') for i in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'household.json')))['items'] if i['id'] == ID), 'modern')
@@ -2716,6 +2750,7 @@ meta = META
 ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, contents=CONTENTS, made_by='household/make.py', sources=sorted(set(info['sources'])), **({'offline_stand_ins': sorted(set(info['offline']))} if info.get('offline') else {}), **meta))
 info['meta'] = meta; info['uses'] = USES; info['contents'] = [c['id'] for c in CONTENTS]
 for o in sc.objects: o.select_set(True)
+uv_repair(list(sc.objects))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa', 'vcol_active.py')).read()); vcol_active(list(sc.objects))   # 13 Dec shared fix: any colour layer ships as COLOR_0, never a white COLOR_0 beside it
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
