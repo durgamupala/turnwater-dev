@@ -111,6 +111,15 @@ dd = np.array([bvh.find_nearest(Vector(q))[3] for q in X_fit[fm][::2]]); rep['fi
 rnd = rng.standard_normal(I); rnd *= np.linalg.norm(idv) / max(np.linalg.norm(rnd), 1e-9)
 id_new = MIX * idv + (1 - MIX) * rnd; rep['id_norm_fit'] = round(float(np.linalg.norm(idv)), 3); rep['id_distance'] = round(float(np.linalg.norm(id_new - idv) / max(np.linalg.norm(idv), 1e-9)), 3)
 X_new = shape(id_new)
+if FACE.any():   # originality only where a face is read (hockey mask, softened over the mesh): the skull keeps the fit,
+  # so the person's hair (scan_hair, groomed on the hybrid scalp) still sits on it (13 Dec: mixed skull pushed through it)
+  w = FACE.astype(np.float64); nb_ = [[] for _ in range(V)]
+  for a, b, c in TRI: nb_[a] += [b, c]; nb_[b] += [a, c]; nb_[c] += [a, b]
+  nbi = [np.array(n_, int) if n_ else np.array([i], int) for i, n_ in enumerate(nb_)]
+  for _ in range(int(opt('--face-soft', '12'))): w = np.array([0.5 * w[i] + 0.5 * w[nbi[i]].mean() for i in range(V)])
+  w = np.clip(w * 1.6, 0, 1); w[~SKIN] = np.maximum(w[~SKIN], 1.0 * (EYE | TEETH | TONGUE)[~SKIN])
+  X_new = X_fit + w[:, None] * (X_new - X_fit)
+  rep['id_distance_face'] = rep['id_distance']; rep['skull_kept'] = round(float((w < 0.05).mean()), 3)
 # ---- meshes
 def mesh(name, X, morphs=None):
   me = bpy.data.meshes.new(name); me.from_pydata(X.tolist(), [], TRI.tolist()); me.update()

@@ -1,0 +1,76 @@
+# Track G: put the fitted GNM head (gnm_head.py) on the rigged hybrid body in place of its MakeHuman head.
+# The GNM head was fitted in the body's own rest space, so it drops straight in: body faces above the GNM neck cut
+# (and inside the head) go, every GNM vertex takes the skin weights of the nearest body vertex (head -> Head,
+# neck stub -> the body's own neck blend), and the GNM skin texture rides along. Optional hair glb is bound too.
+#   blender -b -P gnm_attach.py -- BODY_bl.glb GNM_HEAD.glb OUT_bl.glb [HAIR_bl.glb]
+import bpy, bmesh, sys, json
+import numpy as np
+from mathutils.kdtree import KDTree
+A = sys.argv[sys.argv.index('--') + 1:]; BODY, HEAD, OUT = A[:3]; HAIR = A[3] if len(A) > 3 else ''
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=BODY); mine = set(bpy.data.objects)
+for o in [o for o in list(mine) if o.type == 'MESH' and len(o.data.vertices) < 200]: mine.discard(o); bpy.data.objects.remove(o, do_unlink=True)
+arm = [o for o in mine if o.type == 'ARMATURE'][0]; body = max([o for o in mine if o.type == 'MESH'], key=lambda o: len(o.data.vertices))
+bpy.ops.import_scene.gltf(filepath=HEAD); new = [o for o in bpy.data.objects if o not in mine]
+head = max([o for o in new if o.type == 'MESH'], key=lambda o: len(o.data.vertices))
+for o in new:
+  if o != head: bpy.data.objects.remove(o, do_unlink=True)
+bpy.context.view_layer.objects.active = head
+for o in bpy.data.objects: o.select_set(o == head)
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+if head.data.shape_keys: head.shape_key_clear()
+# drop GNM loose vertices (the bust below the cut is kept as unconnected points by gnm_head.py)
+bm = bmesh.new(); bm.from_mesh(head.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(head.data); bm.free()
+Mb = np.array(body.matrix_world); PB = (Mb @ np.c_[np.array([v.co[:] for v in body.data.vertices]), np.ones(len(body.data.vertices))].T).T[:, :3]
+PH = np.array([v.co[:] for v in head.data.vertices])
+gi = {g.index: g.name for g in body.vertex_groups}
+wH = np.array([max([g.weight for g in v.groups if gi.get(g.group) == 'Head'] or [0]) for v in body.data.vertices])
+eyem = [i for i, m in enumerate(body.data.materials) if m and 'eye' in m.name.lower()]
+cut = float(np.percentile(PH[:, 2], 1.5)) + 0.015   # just above the bottom of the GNM neck stub: the seam hides under its rim
+ctr = PH.mean(0); rad = np.linalg.norm(PH - ctr, axis=1).max()
+rm = set(i for i, v in enumerate(PB) if v[2] > cut and np.linalg.norm(v - ctr) < rad * 1.05 and (wH[i] > 0.05 or v[2] > cut + 0.03))
+bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
+dead = [f for f in bm.faces if f.material_index in eyem or all(v.index in rm for v in f.verts)]
+n_dead = len(dead); bmesh.ops.delete(bm, geom=dead, context='FACES')
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(body.data); bm.free()
+# weights for the head from the nearest (remaining + original) body skin
+kd = KDTree(len(PB)); [kd.insert(p, i) for i, p in enumerate(PB)]; kd.balance()
+bpy.ops.import_scene.gltf(filepath=BODY); ref = max([o for o in bpy.data.objects if o.type == 'MESH' and o not in (body, head)], key=lambda o: len(o.data.vertices))
+rgi = {g.index: g.name for g in ref.vertex_groups}; RW = [{rgi[g.group]: g.weight for g in v.groups} for v in ref.data.vertices]
+for o in [o for o in bpy.data.objects if o not in (body, head, arm) and o not in mine]: bpy.data.objects.remove(o, do_unlink=True)
+head.vertex_groups.clear(); groups = {}
+for i, p in enumerate(PH):
+  near = kd.find_n(p, 4); tot = {}
+  for co, j, d in near:
+    w = 1.0 / max(d, 1e-4)
+    for g, x in RW[j].items(): tot[g] = tot.get(g, 0) + w * x
+  s = sum(tot.values()) or 1
+  for g, x in tot.items():
+    if x / s < 0.01: continue
+    if g not in groups: groups[g] = head.vertex_groups.new(name=g)
+    groups[g].add([i], x / s, 'REPLACE')
+head.parent = arm; head.matrix_parent_inverse = arm.matrix_world.inverted()
+md = head.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+n_h = 0
+if HAIR:
+  b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=HAIR); hn = [o for o in bpy.data.objects if o not in b0]
+  nb = len(body.data.vertices)
+  for o in hn:
+    if o.type == 'MESH' and len(o.data.vertices) >= 200 and abs(len(o.data.vertices) - len(RW)) > 0.02 * len(RW):   # not the hair file's copy of the body
+      mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+      for m in list(o.modifiers): o.modifiers.remove(m)
+      # the GNM skull is not the hybrid scalp the hair was groomed on: push hair that is inside / on the GNM head out to 2.5 mm
+      from mathutils.bvhtree import BVHTree
+      hb = BVHTree.FromPolygons([v.co for v in head.data.vertices], [list(p.vertices) for p in head.data.polygons])
+      Mo = o.matrix_world; Mi = Mo.inverted(); moved = 0
+      for v in o.data.vertices:
+        w_ = Mo @ v.co; loc, nrm, fi, d = hb.find_nearest(w_)
+        if loc is None or d > 0.04: continue
+        if (w_ - loc).dot(nrm) < 0.0025: v.co = Mi @ (loc + nrm * 0.0025); moved += 1
+      print('HAIR_PUSHED', moved)
+      o.vertex_groups.clear(); g = o.vertex_groups.new(name='Head'); g.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
+      o.parent = arm; o.matrix_parent_inverse = arm.matrix_world.inverted(); m_ = o.modifiers.new('Armature', 'ARMATURE'); m_.object = arm; n_h += 1
+    else: bpy.data.objects.remove(o, do_unlink=True)
+for o in bpy.data.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_animations=False)
+print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h}))
