@@ -174,6 +174,18 @@ def _():
   y, _ = sf.read(ps[0]); n = int(0.25 * SR); y = y[:n] * np.hanning(2 * n)[n:]
   b = gates.technical([write(os.path.join(tmp('cutbell'), 'ship_bell_1.wav'), y)] + ps[1:], c); assert any('cut off' in x for x in b), b
 
+@case('ref_cache.curate drops refs and build clips by ref_drop title words; ref_drop does not change the stamp')
+def _():
+  import ref_cache
+  c = dict(cue('bulb_horn')); st = {'feats': [{'a': 1}, {'a': 2}, {'a': 3}], 'audio': [[1.0], [2.0], [3.0]], 'text': [[0.0]],
+       'meta': {'refs': [{'title': 'Bike Horn'}, {'title': 'Trainwhistle with delay'}, {'title': 'Clown horn'}],
+                'build': [{'fsd_id': '9', 'title': 'Bicycle Bell.wav'}, {'fsd_id': '8', 'title': 'Horn 2'}]}}
+  s0 = ref_cache.stamp(c, 12, 120); c['ref_drop'] = ['whistle', 'bell']; assert ref_cache.stamp(c, 12, 120) == s0
+  out, gone = ref_cache.curate(st, c)
+  assert [r['title'] for r in out['meta']['refs']] == ['Bike Horn', 'Clown horn'] and out['audio'] == [[1.0], [3.0]], out
+  assert out['feats'] == [{'a': 1}, {'a': 3}] and [b['fsd_id'] for b in out['meta']['build']] == ['8'] and len(gone) == 2, gone
+  assert len(st['meta']['refs']) == 3                         # the saved state is untouched (curate runs on use)
+
 @case('synth.make: wind and fridge hum loops pass every technical gate (level, peak, seam, length)')
 def _():
   for cid in ('amb_wind_meadow', 'fridge_hum'):

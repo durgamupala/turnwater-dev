@@ -16,6 +16,8 @@ for c in cues:
   src = ref_cache.find(c, os.path.join(base, 'refs'), KEEP, CAND)
   if not src: miss.append(c['id']); continue
   st, nb = ref_cache.restore(src, os.path.join(base, 'refs'), SHIP, c)
+  st, gone = ref_cache.curate(st, c, SHIP)
+  if gone: print(c['id'], 'dropped', len(gone), 'off-topic refs:', '; '.join(map(str, gone)))
   feats[c['id']] = st['feats']; meta['cues'][c['id']] = st['meta']
 json.dump(feats, open(os.path.join(base, 'ref_feats.json'), 'w')); json.dump(meta, open(os.path.join(base, 'refs.json'), 'w'), indent=1)
 print('cpu_refs: %d cues with refs, %d without: %s' % (len(feats), len(miss), ' '.join(miss)))

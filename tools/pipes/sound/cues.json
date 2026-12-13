@@ -633,7 +633,8 @@
     "door",
     "gun",
     "knuckle",
-    "table"
+    "table",
+    "gathering"
    ],
    "kind": "shot",
    "n": 8,
@@ -889,7 +890,10 @@
    ],
    "not_title": [
     "alarm",
-    "beep"
+    "beep",
+    "whistle",
+    "bicycle bell",
+    "ring bicycle"
    ],
    "need_title": [
     "bulb",
@@ -933,7 +937,8 @@
    ],
    "not_title": [
     "alarm",
-    "beep"
+    "beep",
+    "key fob"
    ]
   },
   {
@@ -1040,7 +1045,12 @@
     "chime",
     "ding dong chime",
     "doorbell chime",
-    "two tone chime"
+    "two tone chime",
+    "airplane chime",
+    "seat belt chime",
+    "cabin chime",
+    "aircraft PA chime",
+    "airport chime"
    ],
    "not_title": [
     "wind",
@@ -1050,14 +1060,24 @@
     "pottery",
     "marimba",
     "phone",
-    "mobile"
+    "mobile",
+    "church",
+    "train",
+    "chimes",
+    "bfx"
    ],
    "need_title": [
     "chime",
     "ding",
     "dong",
     "pa ",
-    "tone"
+    "tone",
+    "seat",
+    "cabin",
+    "airplane",
+    "aircraft",
+    "plane",
+    "airport"
    ]
   },
   {
@@ -1082,7 +1102,9 @@
     "close",
     "disposal",
     "sink",
-    "door"
+    "door",
+    "stirring",
+    "dining"
    ],
    "ref": [
     "Mechanical_fan",
@@ -1115,7 +1137,10 @@
     "refrigerator hum",
     "fridge hum",
     "freezer hum",
-    "refrigerator compressor"
+    "refrigerator compressor",
+    "refrigerator",
+    "fridge",
+    "kitchen fridge running"
    ]
   },
   {
@@ -1134,7 +1159,10 @@
    "not_title": [
     "fry",
     "rain",
-    "pan"
+    "pan",
+    "cafe",
+    "quinoa",
+    "coffee"
    ],
    "ref": [
     "Boiling"
