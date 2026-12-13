@@ -1254,7 +1254,7 @@
    "cam_dist": 2.0,
    "cover_margin": 0.04,
    "convex": 0.9,
-   "straight_leg": 0.92,
+   "straight_leg": 1.12,
    "convex_legs": false,
    "hem_band": {
     "h": 0.015,
