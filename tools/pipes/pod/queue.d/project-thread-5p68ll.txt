@@ -1,40 +1,13 @@
 # effects pipeline (thread "Build effects pipeline"); lines run with cwd/SRC = this branch checkout
-fx8: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx8 campfire
-fx9: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx9 flint_sparks campfire_embers lightning_strike
-fx10: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx10 campfire_smoke dust_puff steam_vent rain_heavy snow_fall stone_splash explosion_small
-fx11: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx11
-fx12: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx12/real looks_motion && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx12/real /workspace/results/fx12/looks
-fx13: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx13 stone_ripples rain_on_pond
-fx14: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx14 campfire
-fx16: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx16 steam_vent rain_heavy
-fx17: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx17 campfire_smoke dust_puff explosion_small
-# 12 Dec 17:35: pending lines in priority order (fx18 dropped: fx23 reruns the same decals with the mud fix + fire scar)
-fx23: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx23
-fx21: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx21 campfire
-fx19: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx19/real looks_motion && (python3 $SRC/tools/pipes/effects/make_lightning.py $SRC/tools/pipes/effects/effects.json lightning_strike /workspace/results/fx19/bolt && python3 $SRC/tools/pipes/effects/frozen_bolt.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx19/bolt /workspace/results/fx19/real/frozen_bolt || true) && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx19/real /workspace/results/fx19/looks
-# 12 Dec 22:10: fx29 campfire (out-of-step puffing, stone ring + logs under it), fx30 looks (char-edge unmaking, rain + uneven frozen bolt)
-fx29: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx29 campfire
-fx30: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx30/real looks_motion && (python3 $SRC/tools/pipes/effects/make_lightning.py $SRC/tools/pipes/effects/effects.json lightning_strike /workspace/results/fx30/bolt && python3 $SRC/tools/pipes/effects/frozen_bolt.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx30/bolt /workspace/results/fx30/real/frozen_bolt || true) && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx30/real /workspace/results/fx30/looks
-# 12 Dec 23:20: fx31 explosion (fills its view now; new visible_share gate) + campfire smoke (was invisible)
-fx31: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx31 explosion_small campfire_smoke
-fx32: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx32 steam_vent
-fx33: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx33 rain_heavy
-fx34: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx34 snow_fall
-# 13 Dec 02:40: no footage (Commons 429) -> judge falls back to Open Images photos (judge.photo_query)
-fx35: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx35 dust_puff flint_sparks campfire_embers lightning_strike
-# 13 Dec 02:20: Wikimedia contact (owner OK): fx35 now also gets footage; the decal photo bar with Commons photos
-fx36: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx36
-# 13 Dec 03:50: fx32 steam left the domain at full res (jet src_up 4) -> src_up 1.3; explosion glow-out 1107 K -> T_max 1450; smoke moves more
+# 13 Dec 10:00: queue cleaned (finished lines dropped). fx29/fx30 never reported (their pods died on full disks): rerun as fx40/fx41
+fx40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx40 campfire
+fx41: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/real looks_motion && (python3 $SRC/tools/pipes/effects/make_lightning.py $SRC/tools/pipes/effects/effects.json lightning_strike /workspace/results/fx41/bolt && python3 $SRC/tools/pipes/effects/frozen_bolt.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/bolt /workspace/results/fx41/real/frozen_bolt || true) && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx41/real /workspace/results/fx41/looks
 fx37: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx37 steam_vent explosion_small campfire_smoke
-# 13 Dec 04:30: rain/snow realness z -5: judge now also scores the bare plate (PLATE_REALNESS) to tell plate fault from effect fault
 fx38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx38 rain_heavy snow_fall
-# 13 Dec 08:50: fx35 lightning realness passed, rank 0.12 -> cloudy night plate + sky flash; embers/dust footage queries tightened (embers refs were coal beds + power-line sparks)
 fx39: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx39 lightning_strike campfire_embers dust_puff
-fx26: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx26 campfire_smoke dust_puff steam_vent rain_heavy explosion_small
-fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
-fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
-fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
+fx36: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx36
 fx25: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx25 hand_torch
+fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
+fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
+fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
 fx27: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx27 boiler_steam
-fx15: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx15 flint_sparks campfire_embers lightning_strike
-fx28: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx28
