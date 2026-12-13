@@ -245,7 +245,7 @@
    "recipe": "toaster",
    "name": "pop-up toaster",
    "era": "VI",
-   "photo_query": "pop-up toaster | two slice toaster",
+   "photo_query": "pop-up toaster | two slice toaster | oil:Toaster",
    "not": [
     "a toaster oven",
     "a slice of toast"
@@ -1598,7 +1598,7 @@
    "recipe": "workbench",
    "name": "joiner's workbench",
    "era": "III",
-   "photo_query": "woodworking workbench | joiner's bench | carpenter workbench",
+   "photo_query": "woodworking workbench | joiner's bench | carpenter workbench | oil:Workbench",
    "not": [
     "a cartoon",
     "a power tool"
@@ -1619,7 +1619,7 @@
    "recipe": "workbench_hewn",
    "name": "hewn log workbench",
    "era": "II",
-   "photo_query": "rustic log workbench | split log bench | hewn wooden workbench",
+   "photo_query": "rustic log workbench | split log bench | hewn wooden workbench | oil:Workbench",
    "not": [
     "a cartoon",
     "a park bench"
@@ -1811,7 +1811,7 @@
    "recipe": "mortar_pestle",
    "name": "stone mortar and pestle",
    "era": "III",
-   "photo_query": "stone mortar pestle grain | basalt mortar",
+   "photo_query": "stone mortar pestle grain | basalt mortar | oil:Mortar and pestle",
    "not": [
     "a cartoon",
     "a drawing"
