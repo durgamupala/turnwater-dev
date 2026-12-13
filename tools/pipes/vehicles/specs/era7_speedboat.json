@@ -15,7 +15,7 @@
   "paint_low": [0.3, 0.3, 0.29],
   "deck_paint": [0.36, 0.36, 0.34],
   "seat": [0.36, 0.33, 0.27],
-  "boot_z": 0.42,
+  "boot_z": 0.62, "keel_z": -0.13,
   "wood": "oak",
   "density": 150,
   "mass_kg": 1900.0,

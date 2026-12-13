@@ -15,7 +15,7 @@
   "a modern wagon"
  ],
  "photo": {
-  "query": "wooden goods van railway | oi:Train",
+  "query": "covered goods wagon | wooden box van railway | heritage railway goods van | vintage freight wagon wooden | oi:Train",
   "control_query": "railway wagon | oi:Train",
   "control_scan": "wooden_ladder",
   "backplate": "abandoned_parking",
@@ -23,7 +23,17 @@
   "env": {
    "GROUND_PATCH_TEX": "gravel_road",
    "FIELD_CONTACT": "0"
-  }
+  },
+  "subject": "a small wooden railway goods wagon",
+  "not": [
+   "a passenger coach",
+   "a locomotive",
+   "a steel stainless passenger car",
+   "a railcar or draisine",
+   "a toy train",
+   "a model railway",
+   "a tram"
+  ]
  },
  "fit": {
   "form": "goodsvan",
@@ -38,9 +48,9 @@
   "gauge_m": 1.435,
   "body_w": 2.5,
   "paint": [
-   0.22,
-   0.09,
-   0.065
+   0.19,
+   0.145,
+   0.12
   ],
   "wood": "oak",
   "density": 2400,

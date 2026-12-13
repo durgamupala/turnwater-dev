@@ -17,7 +17,10 @@
   "control_query": "ship | oi:Boat",
   "control_scan": "wooden_ladder",
   "backplate": "derelict_highway_midday",
-  "side_on": 25
+  "side_on": 25,
+  "env": {
+   "WATER_CUT": "0"
+  }
  },
  "fit": {
   "form": "cruiseship",
@@ -42,7 +45,7 @@
    0.035,
    0.025
   ],
-  "boot_z": 3.4,
+  "boot_z": 3.0,
   "crane_paint": [
    0.5,
    0.38,

@@ -139,7 +139,7 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   g.data.materials[0] = mw
   # no water inside the hull: cut the boat's waterline outline (2D convex hull of the hull points at the waterline) out of
   # the water sheet (vehicles4: the dugout's floor sat below the waterline and the boat read as flooded and black inside)
-  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, dims.z * 0.04)]
+  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, min(dims.z * 0.04, 0.1))]   # capped: on a 13 m-tall tug 4 % was a 0.5 m band that took in the propeller and the counter's aperture (vehicles93)
   if len(band_) >= 3 and os.environ.get('WATER_CUT', '1') == '1':   # only hulls that hold water (a raft's logs must sit IN the water: vehicles6)
     band_ = sorted(set((round(x, 4), round(y, 4)) for x, y in band_))
     def cross_(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -376,13 +376,28 @@ for it in range(7):
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
 print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
+# FIELD_INSIDE=<m> (nature crops, 13 Dec): a crop is photographed from INSIDE its field, not as a block from outside
+# (p62 emmer/flax read as a carpet tile on a lawn: realness -10). The camera stands FIELD_INSIDE m in from the near
+# edge at eye height above the stand (FIELD_EYE m over its top, default 0.45), looking down CAM_ELEV into the field.
+FI_ = float(os.environ.get('FIELD_INSIDE', '0') or 0)
+if FI_ > 0:
+  pf_ = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 20000)]]
+  lo_ = mathutils.Vector([min(p[i] for p in pf_) for i in range(3)]); hi_ = mathutils.Vector([max(p[i] for p in pf_) for i in range(3)])
+  zt_ = sorted(p.z for p in pf_)[int(0.97 * (len(pf_) - 1))]   # stand top (97th percentile: no stray awn sets the eye)
+  cam.location = mathutils.Vector(((lo_.x + hi_.x) / 2, lo_.y + FI_, zt_ + float(os.environ.get('FIELD_EYE', '0.45'))))
+  cam.rotation_euler = (math.radians(90 - ELEV), 0, 0); cam.data.shift_x = cam.data.shift_y = 0; cam.data.lens = float(os.environ.get('FIELD_LENS', '35'))
+  sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
+  c = cam.location + mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5)))
+  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
-bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
-ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
-if inn < 0.6 or ar_ < 0.03:
-  print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
-  if os.path.exists(OUT): os.remove(OUT)
-  sys.exit(3)
+if FI_ > 0: pass
+else:
+ bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
+ ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
+ if inn < 0.6 or ar_ < 0.03:
+   print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
+   if os.path.exists(OUT): os.remove(OUT)
+   sys.exit(3)
 # near clip scales with the subject: at the default 0.1 m a 15 cm rat's camera (~0.3 m away, looking down) clipped
 # the ground under the lens, so the backplate showed as a band below a floating ground 'slab' (nature control, 11 Dec)
 cam.data.clip_start = min(0.1, 0.02 * max((c - cam.location).length, 0.05))
@@ -711,9 +726,10 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(gt.outputs[0], inv.inputs[1])
   cc = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(gt.outputs[0], cc.inputs[0]); nt.links.new(inv.outputs[0], cc.inputs[1])
   em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cc.outputs[0], em.inputs[0]); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out_.inputs[0])
+  _orig = {}   # (object, slot) -> material name before the mask, for UPMASK_SKIP below
   for o in subj:
     if True:
-      for k in range(len(o.material_slots)): o.material_slots[k].material = mm
+      for k in range(len(o.material_slots)): _orig[(o.name, k)] = (o.material_slots[k].material.name if o.material_slots[k].material else ''); o.material_slots[k].material = mm
       if not o.material_slots: o.data.materials.append(mm)
   w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
   for o in bpy.data.objects:
@@ -722,4 +738,18 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   try: sc.render.film_transparent = False
   except Exception: pass
   sc.render.filepath = OUT + '.up.png'; bpy.ops.render.render(write_still=True); print('UPMASK', OUT + '.up.png')
+  if os.environ.get('UPMASK_SKIP'):   # minds, 13 Dec: a second mask without the materials named by this regex (black, so
+    # neither top nor side): colour_gate top_check on a mixed object (bird loft: grey granite footing under a brown
+    # wooden loft) read the footing's honestly grey top as 'tops lose colour'. The caller passes the stuffs that have no
+    # colour to lose (achromatic stone, iron); OUT.upc.png then judges the coloured stuffs' tops against their sides.
+    import re as _re
+    _rx = _re.compile(os.environ['UPMASK_SKIP']); mk = bpy.data.materials.new('tw_upmask_skip'); mk.use_nodes = True
+    mk.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
+    try: mk.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
+    except Exception: pass
+    _n = 0
+    for o in subj:
+      for k in range(len(o.material_slots)):
+        if _rx.search(_orig.get((o.name, k), '')): o.material_slots[k].material = mk; _n += 1
+    sc.render.filepath = OUT + '.upc.png'; bpy.ops.render.render(write_still=True); print('UPMASK_SKIP', _n, 'slots', OUT + '.upc.png')
 print('PROP_SHOT_DONE')

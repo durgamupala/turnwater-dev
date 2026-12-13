@@ -9,24 +9,26 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.16,
-    0.1,
-    0.055
+    0.31,
+    0.22,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma"
   },
   "pine": {
    "scan": "rough_wood",
    "albedo": [
-    0.26,
-    0.17,
-    0.09
+    0.4,
+    0.27,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: pine bird loft luma 0.13 vs real 0.24; pine/spruce wood reflects ~0.4 in the red; minds12a: fire relay luma 0.20 vs 0.21, but 0.44/0.31/0.18 puts 55% of texels over the shared glb_audit 0.3 cap: kept"
   },
   "bark": {
    "scan": "bark_brown_01",
@@ -92,13 +94,14 @@
   "ochre": {
    "scan": "rock_face_03",
    "albedo": [
-    0.3,
-    0.09,
-    0.035
+    0.32,
+    0.15,
+    0.08
    ],
    "contrast": 0.6,
    "rough": 0.9,
-   "tile_m": 0.2
+   "tile_m": 0.2,
+   "why": "minds11e: ochre-painted pot read luma 0.10 vs 0.15, sat 0.88 vs 0.65 in real ochre-painted things"
   },
   "copper": {
    "scan": "rusty_metal_02",
@@ -176,13 +179,14 @@
   "hide": {
    "scan": "brown_leather",
    "albedo": [
+    0.25,
     0.2,
-    0.135,
-    0.08
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.7,
-   "tile_m": 0.4
+   "tile_m": 0.4,
+   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things; minds12a: luma 0.11 vs 0.13, sat 0.84 vs 0.66 -> lighter, much less chroma (the render adds saturation: linear chroma 0.55 read as 0.84)"
   },
   "glass": {
    "clear": true,
@@ -244,14 +248,14 @@
   "bone": {
    "scan": "rock_face_03",
    "albedo": [
-    0.22,
-    0.18,
-    0.12
+    0.5,
+    0.45,
+    0.35
    ],
    "contrast": 1.4,
-   "rough": 0.6,
+   "rough": 0.75,
    "tile_m": 0.3,
-   "why": "Worked, handled bone ages tan, not chalk-white. At framing-matched stats against 40 Open Images 'Bone' photos (13 Dec, CPU, WEATHER=0): albedo (0.36,0.31,0.22) with contrast 0.35 read luma +1.5, contrast -2.8, detail -1.4; albedo (0.22,0.18,0.12) with contrast 1.4 reads luma +0.5, contrast -1.9, detail -0.1 (all within 2 sd)."
+   "why": "Pod colour gate (studio object colour vs real bone things, 13 Dec minds10e): albedo 0.22 read luma 0.13 vs real 0.32. The colour gate measures the object directly, so it wins over the frame-stat tuning of PR 191 (which liked tan 0.22); contrast 1.4 kept for detail. minds11e: 0.40 read luma 0.23 vs 0.32, sat 0.47 vs 0.45, tops sat 0.09 vs sides 0.27 -> paler, less saturated, rougher (less sky sheen on tops)."
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",
@@ -537,7 +541,7 @@
   "charcoal": "charcoal lumps close up | oil:Charcoal",
   "cord": "twisted plant fibre rope close up | oil:Rope | oil:Twine",
   "bast_fibre": "plant fibre cordage close up | oil:Twine | oil:Rope",
-  "reed": "dry reed stems close up | oil:Phragmites",
+  "reed": "dry reed stems close up | bundle of cut reeds | reed thatch close up",
   "beeswax": "raw beeswax block | oi:Candle",
   "resin": "pine resin close up | oil:Amber",
   "ochre": "red ochre pigment close up",
@@ -562,6 +566,10 @@
   ],
   "granite": [
    "a polished kitchen countertop"
+  ],
+  "reed": [
+   "green reeds or grass growing in a marsh or field",
+   "a bird among reeds"
   ]
  },
  "photo_not_about": "Per-stuff CLIP negatives for qa/photo_ref ('not' captions): look-alikes the Open Images labels bring in (decorative skulls under 'Bone', glass towers under 'Glass'). Read photo_titles and refs_dropped in photo_ref.json before adding more.",
@@ -580,7 +588,7 @@
   "rock_salt": "rock salt crystals",
   "ochre": "red ochre earth",
   "obsidian": "obsidian stone",
-  "reed": "dry reed stems",
+  "reed": "cut, dry reed stems",
   "cord": "rope or twine",
   "bast_fibre": "twine or plant-fibre cord",
   "charcoal": "charcoal lumps",

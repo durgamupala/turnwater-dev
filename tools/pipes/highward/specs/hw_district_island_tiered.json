@@ -18,14 +18,17 @@
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
   "hang": true,
-  "cam_elev": -4,
+  "cam_elev": -18,
   "env": {
    "HANG_ROPE_R": "0"
   },
   "not": [
    "a church spire or clock tower",
    "an electricity pylon",
-   "a lighthouse"
+   "a lighthouse",
+   "an abandoned construction site",
+   "a low-rise apartment or office building",
+   "a tower crane"
   ],
   "control_not": [
    "a step stool",
@@ -163,5 +166,5 @@
    }
   }
  },
- "weather": "stone lichen=0"
+ "weather": "stone lichen=0 vc=1"
 }

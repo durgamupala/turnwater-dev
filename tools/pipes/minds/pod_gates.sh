@@ -15,7 +15,7 @@ for d in $R/*/; do
   # shots already rendered by an earlier job on this pod (a job that hit JOB_TIMEOUT in the photo step): judge only
   if [ -z "${RESHOOT:-}" ] && [ -f $d/shot.png ] && [ -f $d/field.png.up.png ] && ls $d/crop_*.png >/dev/null 2>&1; then echo "SHOTS $id kept"; continue; fi
   $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
-  UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+  UPMASK=1 UPMASK_SKIP="$(python3 $H/top_mask.py skip $d/design.json)" $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
   $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
   echo "SHOTS $id $(ls $d/*.png 2>/dev/null | wc -l) images"
 done
@@ -23,35 +23,30 @@ done
 # control that fails the photo bar says the RENDERER is off (qa/photo_ref: 'fix the renderer first'), not the build.
 python3 - $R $H > $R/stuffs.txt <<'PY'
 import json, sys, glob, os
-R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff import main_stuff
 LK = json.load(open(os.path.join(H, 'looks.json')))['looks']; seen = set()
 for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
-  D = json.load(open(d)); area = {}
-  for p in D['parts']:
-    he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'}); a = 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
-    area[p['material']] = area.get(p['material'], 0) + a
-  m = max(area, key=area.get); L = LK.get(m, {})
+  D = json.load(open(d)); m = main_stuff(D); L = LK.get(m, {})
   if m not in seen and L.get('scan') and not L.get('clear') and L.get('albedo') != 'f0': seen.add(m); print(m)
 PY
 for m in $(cat $R/stuffs.txt); do
-  c=$R/_control_$m; [ -n "${RESHOOT:-}" ] || ! ls $c/control_crop_*.png >/dev/null 2>&1 || continue; mkdir -p $c
+  c=$R/_control_$m; [ -z "${RESHOOT:-}" ] && ls $c/control_crop_*.png >/dev/null 2>&1 && [ -f $c/field.png.up.png ] && continue; mkdir -p $c
   echo "{\"id\": \"control_$m\", \"parts\": [{\"id\": \"slab\", \"material\": \"$m\", \"finish\": \"raw\", \"shape\": {\"kind\": \"box\", \"x\": 0.6, \"y\": 0.6, \"z\": 0.3}, \"at\": [0, 0, 0.15]}], \"joints\": []}" > $c/design.json
   if [[ "$BL" == *python* ]]; then $BL $H/build.py $c/design.json $c/slab.glb > $c/build.log 2>&1; else WEATHER=0 $BL -b -P $H/build.py -- $c/design.json $c/slab.glb > $c/build.log 2>&1; fi
   $BL -b -P $P/crops.py -- $c/slab.glb $c/control_crop 2 512 > $c/crops.log 2>&1 || echo "CONTROL CROPS FAIL $m"
+  # the same scan's field shot (+ UPMASK) is the top check's control: skylight really cools and greys a real
+  # surface's tops (raw oak scan, CPU 13 Dec: top/side sat 0.18), so tops are judged against it, not absolute ratios
+  UPMASK=1 $BL -b -P $Q/prop_shot.py -- $c/slab.glb $SRC/public/tex/pbr $SRC/public/sky $c/field.png late_afternoon 640 > $c/field.log 2>&1 || echo "CONTROL FIELD FAIL $m"
   echo "CONTROL $m $(ls $c/control_crop_*.png 2>/dev/null | wc -l) crops"
 done
 # real close-up photos of each item's main stuff (the part with the most surface)
 python3 - $R $H > $R/photo_items.json <<'PY'
 import json, sys, os, glob
-R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S; from main_stuff import main_stuff
 LK = json.load(open(os.path.join(H, 'looks.json'))); Q = LK.get('photo_query', {}); NOT = LK.get('photo_not', {}); SUBJ = LK.get('photo_subject', {})
 out = []
 for d in sorted(x for x in glob.glob(R + '/*/design.json') if not os.path.basename(os.path.dirname(x)).startswith('_')):
-  D = json.load(open(d)); i = D['id']; area = {}
-  for p in D['parts']:
-    he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'}); a = 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
-    area[p['material']] = area.get(p['material'], 0) + a
-  m = max(area, key=area.get); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
+  D = json.load(open(d)); i = D['id']; m = main_stuff(D); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
   crops = sorted(glob.glob('%s/%s/crop_*.png' % (R, i)))
   ctl = sorted(glob.glob('%s/_control_%s/control_crop_*.png' % (R, m)))[:1]
   if crops: out.append(dict({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops + ctl, 'stuff': m}, **({'control': ctl[0]} if ctl else {}), **({'not': NOT[m]} if m in NOT else {}), **({'subject': SUBJ[m]} if m in SUBJ else {})))
@@ -60,8 +55,8 @@ PY
 for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; sleep $((t * 120)); done
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 python3 -c "
-import json,sys,glob; R=sys.argv[1]; it=json.load(open(R+'/photo_items.json'))
-print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': glob.glob('%s/%s/shot.png' % (R, x['id'][6:])), 'tops': glob.glob('%s/%s/field.png' % (R, x['id'][6:])), 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:]))} for x in it]))" $R > $R/colour_items.json
+import json,sys,glob,os; R=sys.argv[1]; sys.path.insert(0, sys.argv[2]); import top_mask as tm; it=json.load(open(R+'/photo_items.json'))
+print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': glob.glob('%s/%s/shot.png' % (R, x['id'][6:])), 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **({'top_control': R + '/_control_%s/field.png' % x['stuff']} if os.path.exists(R + '/_control_%s/field.png.up.png' % x.get('stuff')) else {})} for x in it]))" $R $H > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 python3 - $R $Q <<'PY'
 import json, sys, os, glob

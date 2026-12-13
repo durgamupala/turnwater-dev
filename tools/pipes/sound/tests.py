@@ -372,7 +372,7 @@ def _():
 def _():
   import ref_cache
   d = tmp('refcache'); pushed = os.path.join(d, 'out'); ref_cache.PUSHED = pushed
-  out1 = os.path.join(pushed, 'pipes', 'p1', 'results', 'sound', 'refs'); ship = os.path.join(d, 'ship')
+  out1 = os.path.join(pushed, 'pipes', 'p1', 'results', 'sound', 'refs', 'refs'); ship = os.path.join(d, 'ship')  # where the pod job really writes ($R/refs + /refs)
   cue = {'id': 'amb_x', 'kind': 'loop', 'ref': ['Wind']}
   rng = np.random.default_rng(50); y = synth.bp(rng.standard_normal(SR * 3), 200, 5000) * 0.1
   os.makedirs(os.path.join(ship, 'amb_x')); sf.write(os.path.join(ship, 'amb_x', '123.flac'), y, SR)
@@ -716,6 +716,13 @@ def pure_funcs(file, names, ns):
   tree = ast.parse(open(os.path.join(HERE, file)).read())
   mod = ast.Module([n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names], [])
   exec(compile(mod, file, 'exec'), ns); return ns
+
+@case('cues: every ref class is a real FSD50K class (fsd50k_classes.txt, dumped on the pod) and only synth_only cues lack refs')
+def _():
+  K = set(open(os.path.join(HERE, 'fsd50k_classes.txt')).read().split()); assert len(K) == 200, len(K)
+  bad = {c['id']: [r for r in c.get('ref', []) if r not in K] for c in cues()}; bad = {k: v for k, v in bad.items() if v}
+  assert not bad, bad
+  assert all(c.get('ref') or c.get('source') == 'synth_only' for c in cues()), [c['id'] for c in cues() if not c.get('ref') and c.get('source') != 'synth_only']
 
 @case('refs_pod licence filter: only CC0 / public domain / CC-BY, never NC or Sampling+')
 def _():

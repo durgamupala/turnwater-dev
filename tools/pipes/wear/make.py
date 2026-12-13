@@ -364,7 +364,8 @@ def convex(g, amt, dz=0.02, M_CV=None):
   ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
   zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
   lab = ch.copy(); low = (lab == 'core') & (P[:, 2] < zc)
-  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape; lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
+  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape
+  lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
   # which side is _l: decide from the thigh bone itself
   if float(bh('thigh_l').x) < 0: lab[low] = np.where(P[low, 0] < 0, 'leg_l', 'leg_r')
   out = P.copy(); moved = 0
@@ -1423,6 +1424,12 @@ def build_shell(R):
   g = shell(R['shell']); ease = R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
   if not R['shell'].get('hull') and R['shell'].get('last') != 'designed': ease = pit_gap_ease(g, ease, R.get('thickness', 0.003))
+  if R.get('sleeve_ease') is not None:   # knit sleeves sit closer than the body of the garment (13 Dec: the layer-2 pullover's 19 mm sleeves read as a puffer)
+    ai_ = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
+    aw_ = np.array([sum(x.weight for x in v.groups if x.group in ai_) for v in g.data.vertices])
+    ease = np.broadcast_to(np.asarray(ease, float), (len(aw_),)).copy()
+    ease = np.where(aw_ > 0.5, np.minimum(ease, ease * (1 - aw_) + R['sleeve_ease'] * aw_), ease)
+    print('SLEEVE_EASE', R['sleeve_ease'], 'arm points', int((aw_ > 0.5).sum()), flush=True)
   # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
   # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
   BP_ = BUILD_POSE
@@ -1464,6 +1471,8 @@ def build_shell(R):
   if R.get('shoe'): import footwear; footwear.features(g, R)
   g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
   if R.get('shoe'): import footwear; footwear.panels(g, R)
+  if R.get('sewn') and os.environ.get('SEWN', '1') == '1':   # waistbands, loops, pockets, fly, rib bands, top-stitching (wear/sewn.py, 13 Dec)
+    import sewn; sewn.G = globals(); FURS.extend(sewn.details(g, R))
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
@@ -1931,7 +1940,8 @@ def ensure_col(o):
   if 'Col' not in me.color_attributes:
     ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); ca.data.foreach_set('color', [1.0] * (4 * len(me.loops)))
   me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = me.color_attributes.active_color_index
-for p in parts:
+DETAILS = [f for f in FURS if f.get('tw_detail')]   # sewn strips: same fabric as their garment, weathered with it
+for p in parts + DETAILS:
   if p.type == 'MESH': ensure_col(p)
 WX = R.get('weather', {})
 if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
@@ -1940,7 +1950,7 @@ if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
     FABRIC = dict(grime=0.35, gtint=(0.50, 0.46, 0.42), edge=0.14, etint=(1.12, 1.10, 1.07), var=0.14, vscale=5.0, hue=0.03)
     LEATHER_W = ('hide', 'buckskin', 'leather', 'suede', 'boot', 'lace', 'thong', 'strap')
     rep['weather'] = []
-    for p in parts:
+    for p in parts + DETAILS:
       mn = ' '.join(m.name.lower() for m in p.data.materials if m)
       if 'fur' in mn or not p.data.materials: continue
       pre = (WX.get('preset') if isinstance(WX, dict) else None) or ('leather' if any(w in mn for w in LEATHER_W) else 'fabric')

@@ -400,6 +400,18 @@ class CrossingCarFaults(unittest.TestCase):
         if p['id'] == 'cabin': p['mass_kg'] *= 30; p['bbox_rel'][0][2] += 1.5; p['bbox_rel'][1][2] += 1.5
     self.assertFalse(self._g(e)['rollover'])
 
+
+class SpecMaterials(unittest.TestCase):
+  """every part and fastener material of every craft spec is defined (13 Dec: a trailing comment swallowed the station's
+  'solar_cells' entry and its wings fell back to a default material)"""
+  def test_all_defined(self):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    base = set(re.findall(r"'(\w+)': \(\('", open(os.path.join(here, '..', 'invent', 'assembly.py')).read()))
+    for f in sorted(glob.glob(os.path.join(here, 'specs', '*.json'))):
+      A = json.load(open(f))['fit']['assembly']; M = set(A['materials']) | base
+      miss = {p['material'] for p in A['parts'] if p['material'] not in M} | {j['material'] for j in A['joints'] if j.get('material') and j['material'] not in M}
+      self.assertFalse(miss, '%s: undefined materials %s' % (os.path.basename(f), sorted(miss)))
+
 if __name__ == '__main__':
   unittest.main()
 
