@@ -59,14 +59,18 @@ if STAKE:
   floor = 0.0; k = 1.0
 else:
   # stone ring, scaled to pit_d across, base on z = 0, centred
-  pit = model(B.get('pit', 'stone_fire_pit'))
+  # pit 'none': logs straight on the plate's ground (a stone ring seen from above read as an orange bowl, 13 Dec)
+  pit = model(B.get('pit', 'stone_fire_pit')) if B.get('pit', 'stone_fire_pit') != 'none' else []
+  if not pit: floor = 0.0; k = 1.0
+  PIT_NAMES = {o.name for o in pit}
   pts = [o.matrix_world @ mathutils.Vector(c) for o in pit for c in o.bound_box]
-  lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
-  k = B.get('pit_d', 1.0) / max(hi.x - lo.x, hi.y - lo.y); ctr = (lo + hi) / 2
-  for o in pit:
-    o.matrix_world = mathutils.Matrix.Translation((0, 0, 0)) @ mathutils.Matrix.Scale(k, 4) @ mathutils.Matrix.Translation((-ctr.x, -ctr.y, -lo.z)) @ o.matrix_world
-  bpy.context.view_layer.update()
-  hit = sc.ray_cast(bpy.context.view_layer.depsgraph, (0, 0, 3), (0, 0, -1)); floor = hit[1].z if hit[0] else 0.0
+  if pit:
+    lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)])
+    k = B.get('pit_d', 1.0) / max(hi.x - lo.x, hi.y - lo.y); ctr = (lo + hi) / 2
+    for o in pit:
+      o.matrix_world = mathutils.Matrix.Translation((0, 0, 0)) @ mathutils.Matrix.Scale(k, 4) @ mathutils.Matrix.Translation((-ctr.x, -ctr.y, -lo.z)) @ o.matrix_world
+    bpy.context.view_layer.update()
+    hit = sc.ray_cast(bpy.context.view_layer.depsgraph, (0, 0, 3), (0, 0, -1)); floor = hit[1].z if hit[0] else 0.0
   # the log ring: branch scans laid radially, inner ends raised and meeting over the centre (a star / lean-to fire)
   src = model(B.get('logs', 'dry_branches_medium_01')); n = int(B.get('n_logs', 6)); Ll = B.get('log_len', 0.6); tilt = math.radians(B.get('log_tilt_deg', 18))
   th = B.get('log_thick', 1.0)   # the branch scans are thin; firewood is split thicker (girth factor, length kept)
@@ -113,4 +117,15 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 cam.data.sensor_fit = 'HORIZONTAL'; cam.data.clip_start = min(0.1, 0.02 * D); cam.data.angle = math.radians(C.get('fov', 60))
 cam.location = (0, -D, h); cam.rotation_euler = (math.pi / 2 - pd, 0, 0)
 sc.render.filepath = os.path.abspath(OUTP); bpy.ops.render.render(write_still=True)
+# front pass: the logs between the flame and the camera hide its base (a flame card standing on a flat cut line read
+# as a glowing box, 13 Dec). Same render with every other object as holdout -> OUT_front.png, composited OVER the card.
+if B.get('front', True) and B.get('kind', 'ring') != 'stake':
+  fr = 0
+  for o in sc.objects:
+    if o.type != 'MESH': continue
+    cy = sum((o.matrix_world @ mathutils.Vector(c)).y for c in o.bound_box) / 8
+    o.is_holdout = not (cy < -B.get('front_y', 0.05) and o.name not in PIT_NAMES)
+    fr += 0 if o.is_holdout else 1
+  sc.render.filepath = os.path.abspath(OUTP[:-4] + '_front.png'); bpy.ops.render.render(write_still=True)
+  print('FIRE_BED_FRONT', ID, fr, 'objects in front', flush=True)
 print('FIRE_BED', ID, json.dumps({'D_m': round(D, 3), 'eye_h_m': round(h, 3), 'floor_m': round(floor, 3), 'pit_scale': round(k, 3)}), flush=True)

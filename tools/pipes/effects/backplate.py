@@ -141,14 +141,24 @@ def visible_extent(flips, S, thr=0.15):
   card = min(1.0, cw * min(ch, H * S.get('bottom', 0.88)) / (W * H))
   return card * float((ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1)) / (h_ * w_)
 
+def bed_front(S, shape):
+  # fire_bed.py's front pass (<bed>_front.png): the logs nearer the camera than the flame, laid OVER the card so they
+  # hide its flat base (without it the flame stood on a cut line and read as a glowing box, 13 Dec)
+  if not S.get('bed_png'): return None
+  b = os.path.join(os.path.dirname(os.path.abspath(__file__)), S['bed_png'])[:-4] + '_front.png'
+  if not os.path.exists(b): return None
+  return np.asarray(Image.open(b).convert('RGBA').resize((shape[1], shape[0]), Image.LANCZOS), np.float32) / 255
+
 def context_frames(flip_dir, out_dir, S, every=1):
   import glob
   os.makedirs(out_dir, exist_ok=True)
-  P = context_plate(S)
+  P = context_plate(S); F = bed_front(S, P.shape)
   outs = []
   for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
     fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
-    o = os.path.join(out_dir, '%04d.jpg' % i); Image.fromarray((composite(fl, P, S) * 255).astype(np.uint8)).save(o, quality=92); outs.append(o)
+    c = composite(fl, P, S)
+    if F is not None: c = F[..., :3] * F[..., 3:] + c * (1 - F[..., 3:])
+    o = os.path.join(out_dir, '%04d.jpg' % i); Image.fromarray((c * 255).astype(np.uint8)).save(o, quality=92); outs.append(o)
   return outs
 
 if __name__ == '__main__':
