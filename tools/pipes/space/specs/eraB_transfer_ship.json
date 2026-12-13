@@ -200,15 +200,20 @@
      7850
     ],
     "tank_foil": [
-     "metal_plate",
+     "brown_leather",
      [
       0.62,
       0.48,
       0.2
      ],
-     0.25,
+     0.5,
      1.0,
-     2700
+     2700,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "nozzle_alloy": [
      "metal_plate",
