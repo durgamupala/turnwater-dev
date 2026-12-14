@@ -80,6 +80,12 @@ G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'domain_lost': DM.get('
      'fill': {'value': round(fill, 3), 'min': meta.get('fill_min', 0.12), 'sparse_kind': meta['kind'] in SPARSE, 'pass': fill >= meta.get('fill_min', 0.12) or meta['kind'] in SPARSE},
      'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
      'alive': {'value': round(med / max(float(np.mean([REF(f) for f in F])), 1e-6), 3), 'min': ALIVE, 'pass': med / max(float(np.mean([REF(f) for f in F])), 1e-6) >= ALIVE}}
+# a gas sim that blew up (low drag + vorticity: umax in the km/s while real plumes and fireballs stay under ~60 m/s)
+# flushes all its smoke out of the domain in a frame or two and renders as nothing; the domain check is off for
+# looping smoke, so catch it from the solver's own velocity record (fx_meta.stats, bake_gas)
+ST = meta.get('stats') if isinstance(meta.get('stats'), dict) else {}
+UM = float(ST.get('umax_max', ST.get('umax', 0.0)))
+if 'umax' in ST: G['stable'] = {'value': round(UM, 1), 'max': 60.0, 'pass': UM <= 60.0}
 G['pass'] = all(v['pass'] for v in G.values() if isinstance(v, dict))
 json.dump(G, open(os.path.join(D, 'atlas_gates.json'), 'w'), indent=1)
 print('ATLAS', ID, 'frames', n, 'px', im.size, '%.2f MB' % mb, 'PASS' if G['pass'] else 'FAIL', json.dumps({k: v for k, v in G.items() if k != 'pass'}))

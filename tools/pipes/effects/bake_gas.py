@@ -65,7 +65,7 @@ src_on_ground = P.get('source', 'logs') in ('logs', 'disc') or (P.get('source') 
 GCUT = E.get('ground_cut', E['kind'] in ('fire', 'torch', 'smoke', 'steam', 'dust') or src_on_ground)
 meta = {'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': n, 'grid': list(g.shape), 'dx_m': g.dx, 'domain_m': P['domain_m'],
         'loop': E.get('loop', True), 'fill_min': E.get('atlas', {}).get('fill_min', 0.12), 'pivot': 'bottom_centre', 'ground_cut': bool(GCUT), 'size_m': [P['domain_m'][0], P['domain_m'][2]], 'device': dev, 'secs': round(time.time() - t0, 1),
-        'blend': R.get('blend', 'premultiplied_emissive'), 'smoke_albedo': R.get('albedo', 0.35), 'light': 'emissive rgb + ambient*smoke_albedo*alpha', 'sim': P, 'render': R, 'stats': stats[-1], 'ev': EV}
+        'blend': R.get('blend', 'premultiplied_emissive'), 'smoke_albedo': R.get('albedo', 0.35), 'light': 'emissive rgb + ambient*smoke_albedo*alpha', 'sim': P, 'render': R, 'stats': dict(stats[-1], umax_max=max(st['umax'] for st in stats)), 'ev': EV}
 # domain: the share of the smoke the open boundary deleted (fluid.Gas lost_side / lost_top), out of all the smoke that
 # was in the domain or deleted so far: lost / (lost + present), the worst frame. (Not lost / made: the advection is not
 # conservative and the smoke total can grow past what was made.) The atlas edge_leak gate can't see a too-small domain:
