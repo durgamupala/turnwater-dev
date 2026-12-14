@@ -165,7 +165,7 @@ def spec(D):
   J(id='nozzle_bolts', a='nozzle', b='aft_closure', kind='bolt', at=[rc_ * 0.95, 0, za + tb_ * 0.5], axis=[0, 0, 1], d=0.005)
   for k in range(4):
     a = math.pi / 4 + k * math.pi / 2; ca, sa = math.cos(a), math.sin(a)
-    P(id='fin%d' % (k + 1), name='fin %d' % (k + 1), shape='plate', material='al_li', c=[ca * (R + s / 2), sa * (R + s / 2), za + cr / 2], size=[s, tf, cr], yaw=math.degrees(a), bevel=0.05)
+    P(id='fin%d' % (k + 1), name='fin %d' % (k + 1), shape='plate', material='fin_paint', c=[ca * (R + s / 2), sa * (R + s / 2), za + cr / 2], size=[s, tf, cr], yaw=math.degrees(a), bevel=0.05)
     J(id='fin%d_root' % (k + 1), a='fin%d' % (k + 1), b='case', kind='weld', at=[ca * R * 1.01, sa * R * 1.01, za + cr * 0.4], axis=[0, 0, 1], d=0.008, material='al_li')
   for k, xb in enumerate((Ln + Lp + Lm * 0.15, Lb - cr - 0.05)):   # Lb - cr - 0.05 sits at zb_aft   # two rail buttons on the +x side, shear-pinned to the rail until it lifts
     zb = z(xb)
@@ -175,7 +175,8 @@ def spec(D):
   height = max(top, z_rail_top)
   mats = {'concrete': ['rock_face', [0.42, 0.41, 0.39], 0.4, 0.0, 2400], 'steel': ['metal_plate', [0.35, 0.35, 0.36], 0.3, 1.0, 7850],
           'rail_yellow': ['metal_plate', [0.55, 0.42, 0.08], 0.35, 0.0, 7850], 'hull_white': ['metal_plate', [0.62, 0.62, 0.6], 0.25, 0.0, 1850],
-          'al_li': ['metal_plate', [0.6, 0.6, 0.6], 0.25, 0.0, 2700], 'nozzle_alloy': ['metal_plate', [0.07, 0.07, 0.07], 0.5, 0.0, 1800],
+          'al_li': ['metal_plate', [0.6, 0.6, 0.6], 0.25, 0.0, 2700], 'fin_paint': ['metal_plate', [0.6, 0.6, 0.58], 0.25, 0.0, 2700],   # painted aluminium fins (14 Dec: bare scan relief read as quilted paper)
+          'nozzle_alloy': ['metal_plate', [0.07, 0.07, 0.07], 0.5, 0.0, 1800],
           'grain': ['brown_mud_02', [0.25, 0.22, 0.2], 0.4, 0.0, L['pp']['rho_grain']], 'fabric': ['brown_leather', [0.6, 0.25, 0.08], 0.4, 0.0, 600],
           'panel': ['metal_plate', [0.1, 0.12, 0.1], 0.4, 0.0, 1900]}
   num = {'propellant': D['propellant'], 'propellant_kg': round(L['mp'], 1), 'lift_off_kg': round(L['m0'], 1), 'length_m': round(Lb, 2), 'diameter_m': L['d'],
@@ -214,8 +215,21 @@ def measured(S, D):
   return dict(mp=mp, apogee_km=f['apogee_m'] / 1000, margin_liftoff=sm0, margin_burnout=smb, flutter_ratio=f['flutter_ratio'],
               v_exit=v_exit, v_need=need, hoop_MPa=hoop, hoop_allow=D['case_yield_MPa'] / D['safety_factor'], qmax_kPa=f['qmax'] / 1000, Mmax=f['Mmax'])
 
+def flight_photo(out):
+  """Photo-only copy: the flight vehicle without its pad, rail and tower (14 Dec CPU colour check: the 10.5 m rail
+  tower left the 3 m x 0.16 m rocket under 4 % of the frame, NO_OBJECT). Judged on materials only, never flown."""
+  import copy; o = copy.deepcopy(out); A = o['fit']['assembly']
+  drop = {p_['id'] for p_ in A['parts'] if p_.get('ground')}
+  A['parts'] = [p_ for p_ in A['parts'] if p_['id'] not in drop]; A['joints'] = [j for j in A['joints'] if j['a'] not in drop and j['b'] not in drop]
+  ln = A['theory']['numbers']['length_m'] + 0.1   # nozzle below the aft closure
+  o['id'] = o['id'] + '_flight'; o['name'] = o['name'] + ' (flight vehicle, photo check)'; o['size'] = round(ln, 2)
+  o['fit']['bbox_m'] = [0.5, 0.5, round(ln, 2)]; o['fit']['mass_kg'] = o['fit'].get('mass_craft_kg', o['fit']['mass_kg']); o['fit'].pop('mass_ground_kg', None); o['fit']['photo_only'] = True
+  o['fit']['features'] = [f_ for f_ in o['fit']['features'] if f_ != 'launch_rail']
+  return o
+
 if __name__ == '__main__':
   D = json.load(open(sys.argv[1])); out, L = spec(D)
   from finish_specs import finish; out = finish(out)
   json.dump(out, open(sys.argv[2], 'w'), indent=1)
+  json.dump(flight_photo(out), open(sys.argv[2].replace('.json', '_flight.json'), 'w'), indent=1)
   print('RAILCRAFT', D['id'], json.dumps(out['fit']['assembly']['theory']['numbers']))
