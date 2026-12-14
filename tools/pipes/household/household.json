@@ -2302,10 +2302,13 @@
    "recipe": "brazier",
    "name": "iron charcoal brazier",
    "era": "III",
-   "photo_query": "iron brazier charcoal | fire brazier tripod | oil:Charcoal | met:brazier",
+   "photo_query": "iron brazier | iron fire bowl on legs | roman bronze brazier | met:brazier",
    "not": [
     "a cartoon",
-    "a drawing"
+    "a drawing",
+    "a barbecue grill",
+    "charcoal briquettes",
+    "a gas patio heater"
    ],
    "not_title": [
     "DPLA",
