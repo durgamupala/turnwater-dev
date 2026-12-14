@@ -66,10 +66,10 @@ def material(stuff, finish=None):
     O = LOOKS['looks']['ochre']   # look (goethite's orange-brown); rust is not metal. NOT rusty_metal_02's raw colour: that scan is white paint
     L = dict(L, scan=O['scan'], albedo=O['albedo'], metal=0.0, rough=0.9, contrast=0.4, name=L.get('name', stuff) + ' corroded')
   if finish == 'tarnished':   # cuprite (Cu2O) skin: reflectance falls most in the blue (darker, redder), the surface less smooth
-    tgt = L.get('albedo'); L = dict(L, rough=max(L.get('rough', 0.4), 0.5), contrast=max(L.get('contrast', 0.2), 0.35), name=L.get('name', stuff) + ' tarnished')
+    tgt = L.get('albedo'); L = dict(L, rough=max(L.get('rough', 0.4), 0.6), contrast=max(L.get('contrast', 0.2), 0.35), name=L.get('name', stuff) + ' tarnished')
     if tgt == 'f0':
       import materials as MM
-      L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.62, 0.48, 0.42))]
+      L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.54, 0.50, 0.51))]
   if finish == 'raw':   # the scan as captured (its own colour, ungraded): the real-material CONTROL that pod_gates.sh
     L = dict(L, albedo=None, contrast=1.0, name=L.get('name', stuff) + ' raw scan')   # renders through the same crops as the build
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
