@@ -333,7 +333,11 @@
    "use": [
     "cook",
     "switch"
-   ]
+   ],
+   "room_env": {
+    "FILL": 0.9,
+    "MIN_DIST": 0.2
+   }
   },
   {
    "id": "kettle",
@@ -566,7 +570,11 @@
     "sit",
     "switch",
     "open"
-   ]
+   ],
+   "room_env": {
+    "USE_STATE": "open",
+    "FILL": 0.9
+   }
   },
   {
    "id": "washing_machine",
@@ -1735,7 +1743,7 @@
     "rotisserie",
     "kebab",
     "sprouts",
-    "kalács",
+    "kal\u00e1cs",
     "UMUSANGIRA",
     "FindID",
     "Dura-Europos",
@@ -2165,7 +2173,7 @@
     "Design for a",
     "Index of American Design",
     "Megasquirt",
-    "høvl",
+    "h\u00f8vl",
     "Fileklemmer",
     "Roubo"
    ],
