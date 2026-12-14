@@ -810,7 +810,7 @@ elif RECIPE == 'coil_pot':
       dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15)                                 # finger pinches
       lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
       wav = float(os.environ.get('POT_WAV', 0.004)) * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
-      r = r0 + (0 if inner else coil + dent) + lump
+      RL_ = float(os.environ.get('POT_RELIEF', 1.0)); r = r0 + ((0 if inner else coil + dent) + lump) * RL_   # 14 Dec lab: lumps/dents read as plasticine?
       out.append(bm.verts.new((c.x * r, c.y * r, z + wav + (0.0 if t > 0 else 0))))
     return out
   ts = [i / NR for i in range(NR + 1)]
