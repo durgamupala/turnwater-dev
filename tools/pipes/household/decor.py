@@ -396,12 +396,29 @@ def r_magazine_pile():
 
 @room_recipe
 def r_table_runner():
-  # woven linen table runner 1.40 x 0.35, hemmed, lies flat down the middle of a table (3 mm with soft creases).
-  ln = scan_mat('table runner linen', 'rough_linen', '1k', rough_min=0.85, sat=0.7, target=(0.48, 0.44, 0.36))
-  b = bm_round_box(1.40, 0.35, 0.003, (0, 0, 0.0015), r=0.0012, n=16)
-  for v in b.verts:
-    if v.co.z > 0.0015: v.co.z += 0.0008 * (1 + math.sin(v.co.x * 9.0)) * (abs(math.sin(v.co.x * 2.3)) > 0.97)
-  parts = [mesh_obj(ID + '_cloth', b, ln)]
+  # woven linen table runner 1.40 x 0.35, lies flat down the middle of a table. 14 Dec rethink (buildings e5 kitchen:
+  # the flat 3 mm slab cost ~0.4 realness): real linen never lies dead flat: a 2 cm turned hem stands a little proud,
+  # the cloth keeps soft fold lines from storage (one long, two across) and a low random rumple, and the weave is an
+  # undyed grey-oat with a dark woven stripe near each end.
+  ln = scan_mat('table runner linen', 'rough_linen', '1k', rough_min=0.85, sat=0.55, target=(0.36, 0.33, 0.27))
+  st = scan_mat('runner stripe linen', 'rough_linen', '1k', rough_min=0.85, sat=0.5, target=(0.10, 0.12, 0.15))
+  L_, W_ = 1.40, 0.35
+  def zf(x, y):
+    dh = min(L_ / 2 - abs(x), W_ / 2 - abs(y)); z = 0.0032 + (0.001 if dh < 0.02 else 0.0)
+    z += 0.0012 * math.exp(-(y / 0.012) ** 2) + 0.001 * (math.exp(-((x - 0.233) / 0.01) ** 2) + math.exp(-((x + 0.233) / 0.01) ** 2))
+    z += 0.0008 * (noise.noise(Vector((x * 6, y * 6, 0.4))) + 0.5 * noise.noise(Vector((x * 17, y * 17, 2.2))))
+    return max(0.0031, z)
+  def sheet(x0, x1, nx, ny=36):
+    t = bmesh.new(); gv = [[t.verts.new((x0 + (x1 - x0) * i_ / nx, y, zf(x0 + (x1 - x0) * i_ / nx, y))) for i_ in range(nx + 1)] for y in [-W_ / 2 + 0.002 + (W_ - 0.004) * j_ / ny for j_ in range(ny + 1)]]
+    for j_ in range(ny):
+      for i_ in range(nx): t.faces.new((gv[j_][i_], gv[j_][i_ + 1], gv[j_ + 1][i_ + 1], gv[j_ + 1][i_]))
+    return t
+  e = L_ / 2 - 0.002; s0, s1 = L_ / 2 - 0.1025, L_ / 2 - 0.0775   # stripe 2.5 cm wide, 8-10 cm from each end
+  parts = [mesh_obj(ID + '_cloth', bm_round_box(L_, W_, 0.003, (0, 0, 0.0015), r=0.0012, n=16), ln)]
+  parts.append(mesh_obj(ID + '_weave', sheet(-s0, s0, 120), ln))
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_end%d' % sx, sheet(min(sx * s1, sx * e), max(sx * s1, sx * e), 8), ln))
+    parts.append(mesh_obj(ID + '_stripe%d' % sx, sheet(min(sx * s0, sx * s1), max(sx * s0, sx * s1), 3), st))
   finish_static(parts)
   use_point('place', (0, 0, 0.003), 'place', surface=[1.36, 0.31]); use_point('fold', (0, -0.5, 0.0), 'fold')
   META.update(era='VI', type='table_runner', mass_kg=0.25, decor=True)
