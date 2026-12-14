@@ -315,6 +315,12 @@ def fire_extinguisher():
   KIND = 'tool'; era_meta(era='VI', type='fire_extinguisher', mass_kg=9.5, front=[0, -1], rest='upright', service='check gauge in green')
 R_['fire_extinguisher'] = fire_extinguisher
 
+def _xcuts(bm, step=0.008):
+  """slice a prism across x every step (the coffin taper bends long faces: with no verts along them they shaded as facets)"""
+  for k in range(1, int(0.23 / step)):
+    g = bm.verts[:] + bm.edges[:] + bm.faces[:]; bmesh.ops.bisect_plane(bm, geom=g, plane_co=(k * step, 0, 0), plane_no=(1, 0, 0))
+  return bm
+
 def hand_plane():
   # wooden smoothing plane (era IV): beech body 220 x 64 x 62 mm, steel iron bedded at 45 deg, bevel down (25 deg),
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
@@ -326,10 +332,10 @@ def hand_plane():
   # rear block: sole to the 45 deg bed (its front face carries the iron), top falling to the heel
   bed = lambda z: ex - z   # x of the bed face at height z
   rear = [(0.004, 0.0), (bed(0.0), 0.0), (bed(H - 0.012), H - 0.012), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
-  parts.append(mesh_obj(ID + '_rear', xz_extrude(rear, -W / 2 + ch, W / 2 - ch), wood))
+  parts.append(mesh_obj(ID + '_rear', _xcuts(xz_extrude(rear, -W / 2 + ch, W / 2 - ch)), wood))
   # front block: mouth 1 mm in front of the edge, escapement rising forward
   front = [(ex + 0.0012, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (ex + 0.03, 0.038), (ex + 0.0012, 0.004)]
-  parts.append(mesh_obj(ID + '_front', xz_extrude(front, -W / 2 + ch, W / 2 - ch), wood))
+  parts.append(mesh_obj(ID + '_front', _xcuts(xz_extrude(front, -W / 2 + ch, W / 2 - ch)), wood))
   # cheeks: full-length sides; the wedge and iron rise out of the throat opening between them
   cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.09, H - 0.003), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]   # 14 Dec: full-height cheeks, flat top; the throat is an opening in the top (the dipped cheeks read as a swoop, -7.3)
   for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))):
@@ -340,7 +346,7 @@ def hand_plane():
     bmesh.ops.bevel(cb_, geom=eo, offset=0.0035, segments=3, affect='EDGES', profile=0.5)
     ed = [e for e in cb_.edges if all(abs(v.co.z) < 1e-5 and abs(v.co.y - yo) < 1e-5 for v in e.verts)]
     bmesh.ops.bevel(cb_, geom=ed, offset=0.0025, segments=2, affect='EDGES', profile=0.5)
-    parts.append(mesh_obj(ID + '_cheek%d' % k, cb_, wood))
+    parts.append(mesh_obj(ID + '_cheek%d' % k, _xcuts(cb_), wood))
   # coffin plan: the sides swell at the throat and taper to both ends (a straight box read as a block of wood)
   for o_ in parts:
     for v in o_.data.vertices:
@@ -350,8 +356,16 @@ def hand_plane():
   ib = bm_extrude_outline(io, -0.022, 0.022)
   for v in ib.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
   bmesh.ops.recalc_face_normals(ib, faces=ib.faces[:]); parts.append(mesh_obj(ID + '_iron', ib, steel))
-  # wedge on the iron's face, in the throat
-  wo = [(0.035, 0.0028), (0.10, 0.0028), (0.10, 0.016), (0.06, 0.008)]
+  # cap iron (chip breaker) on the iron, its screw head showing above the wedge (14 Dec: a bare plate read as CG)
+  co_ = [(0.004, 0.0028), (0.108, 0.0028), (0.108, 0.0046), (0.012, 0.0046), (0.006, 0.0040)]
+  cb2 = bm_extrude_outline(co_, -0.021, 0.021)
+  for v in cb2.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
+  bmesh.ops.recalc_face_normals(cb2, faces=cb2.faces[:]); parts.append(mesh_obj(ID + '_capiron', cb2, steel))
+  sc_ = bm_lathe([(0, 0), (0.0062, 0), (0.0062, 0.0012), (0.0045, 0.0028), (0, 0.0031)], 20)
+  for v in sc_.verts: v.co = E + U * (0.1035 + v.co.x) + N * (0.0046 + v.co.z) + Vector((0, -v.co.y, 0))
+  bmesh.ops.recalc_face_normals(sc_, faces=sc_.faces[:]); parts.append(mesh_obj(ID + '_capscrew', sc_, _metal('cap screw brass', (0.55, 0.42, 0.20), 0.35)))
+  # wedge on the cap iron, in the throat: tapered, its top cut to a rounded finial
+  wo = [(0.035, 0.0046), (0.096, 0.0046), (0.101, 0.008), (0.100, 0.0135), (0.096, 0.0175), (0.088, 0.019), (0.06, 0.0105)]
   wb = bm_extrude_outline(wo, -0.02, 0.02)
   for v in wb.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
   bmesh.ops.recalc_face_normals(wb, faces=wb.faces[:]); parts.append(mesh_obj(ID + '_wedge', wb, wood))

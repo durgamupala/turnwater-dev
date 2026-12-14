@@ -425,18 +425,32 @@ def stone_adze():
   f = Vector((-math.cos(ang), -math.sin(ang), 0)); n_in = Vector((-f.y, f.x, 0))
   if n_in.dot(Vector((-1, 0, 0))) < 0: n_in = -n_in
   K = Vector((Lh, 0, zc)); Z = Vector((0, 0, 1))
-  # haft: handle straight, swelling into the knee, then the flattened foot (one lofted branch)
-  rows = []
+  # haft: a cut branch, not a turned dowel (14 Dec: the straight handle read as a broom stick, -5.4 vs ctl -2.1): a slight
+  # bow and twist, knots, thicker toward the knee, a swollen butt
+  rows = []; cen = []
+  def hy(t): return 0.011 * math.sin(math.pi * t) * (1 - 0.45 * math.sin(2 * math.pi * t))
   for j in range(30):
-    t = j / 29; x = Lh * t; r_ = rh * (1 + 0.05 * math.sin(t * 17)) + 0.004 * max(0.0, (t - 0.8) / 0.2) ** 2
-    rows.append(sec_ring(Vector((x, 0.002 * math.sin(math.pi * t), zc)), Vector((0, 1, 0)), Z, r_, r_, 2.0, 18))
-  for j in range(1, 9):   # the knee: the branch turns into the limb
-    u = j / 8; d_ = (Vector((1, 0, 0)) * (1 - u) + f * u).normalized(); c_ = K + Vector((1, 0, 0)) * 0.012 * math.sin(math.pi * u) + f * 0.018 * u
-    nrm = Vector((-d_.y, d_.x, 0)); rows.append(sec_ring(c_, nrm, Z, 0.0185 - 0.003 * u, 0.0175 - 0.001 * u, 2.0 + 0.8 * u, 18))
+    t = j / 29; x = Lh * t
+    r_ = rh * (0.90 + 0.12 * t) * (1 + 0.10 * math.exp(-((t - 0.28) / 0.025) ** 2) + 0.08 * math.exp(-((t - 0.61) / 0.02) ** 2) + 0.07 * max(0.0, 1 - t / 0.05)) + 0.004 * max(0.0, (t - 0.8) / 0.2) ** 2
+    if j == 0: r_ *= 0.55
+    c_ = Vector((x, hy(t), zc)); cen.append((c_, Vector((0, 1, 0)), r_))
+    rows.append(sec_ring(c_, Vector((0, 1, 0)), Z, r_, r_ * (0.93 + 0.04 * math.sin(t * 11)), 2.0, 18, rot=0.4 * t))
+  for j in range(1, 9):   # the knee: the branch turns into the limb, swollen where they join
+    u = j / 8; d_ = (Vector((1, 0, 0)) * (1 - u) + f * u).normalized(); c_ = K + Vector((1, 0, 0)) * 0.014 * math.sin(math.pi * u) + f * 0.020 * u
+    nrm = Vector((-d_.y, d_.x, 0)); rr_ = (0.0205 + 0.003 * math.sin(math.pi * u)) - 0.004 * u; cen.append((c_, nrm, rr_))
+    rows.append(sec_ring(c_, nrm, Z, rr_, 0.0185 - 0.001 * u, 2.0 + 0.8 * u, 18, rot=0.4))
   for j in range(1, 12):
-    u = j / 11; c_ = K + f * (0.018 + 0.092 * u); w_ = 0.0155 - 0.003 * u; h_ = 0.0165 - 0.002 * u
-    rows.append(sec_ring(c_, Vector((-f.y, f.x, 0)), Z, w_ * (1 - 0.6 * max(0.0, u - 0.9) / 0.1), h_ * (1 - 0.5 * max(0.0, u - 0.9) / 0.1), 2.8, 18))
-  parts.append(mesh_obj(ID + '_haft', bm_loft(rows), wood, grain=0))
+    u = j / 11; c_ = K + f * (0.020 + 0.115 * u); w_ = 0.0160 - 0.003 * u; h_ = 0.0170 - 0.002 * u
+    rows.append(sec_ring(c_, Vector((-f.y, f.x, 0)), Z, w_ * (1 - 0.6 * max(0.0, u - 0.9) / 0.1), h_ * (1 - 0.5 * max(0.0, u - 0.9) / 0.1), 2.8, 18, rot=0.4))
+  hb_ = bm_loft(rows); hb_.verts.ensure_lookup_table(); uvh = hb_.loops.layers.uv.verify()
+  cum = [0.0]
+  for j in range(1, len(rows)): cum.append(cum[-1] + (sum(rows[j], Vector()) / 18 - sum(rows[j - 1], Vector()) / 18).length)
+  for fc in hb_.faces:   # U along the branch (ash_veneer grain), V round it: box UVs ran across the knee and foot
+    ii = [lp.vert.index % 18 for lp in fc.loops]; wrap = 17 in ii and 0 in ii
+    for lp in fc.loops:
+      j_, i_ = divmod(lp.vert.index, 18); lp[uvh].uv = (cum[j_] + 0.05, (18 if (wrap and i_ == 0) else i_) / 18 * 0.10 + 0.3)
+  parts.append(mesh_obj(ID + '_haft', hb_, wood, uv=False))
+  # (bark patches tried 14 Dec: thin lofted strips rendered as pale tape; left off)
   # blade: plano-convex greenstone; flat face against the foot's inside face, convex outside; edge ground sharp
   bl0, bl1 = 0.030, 0.165; nb_ = 40; seats = Vector((-f.y, f.x, 0)) * (1 if Vector((-f.y, f.x, 0)).dot(n_in) > 0 else -1)
   foot_face = 0.0155 - 0.003 * 0.5   # half width of the foot where the blade sits

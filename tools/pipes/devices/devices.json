@@ -500,9 +500,9 @@
    "room": "modern",
    "place": "table",
    "shot": {
-    "FILL": "0.8",
+    "FILL": "0.95",
     "MIN_DIST": "0.25",
-    "ELEV": "50"
+    "ELEV": "75"
    },
    "use": [
     "hold",
