@@ -41,7 +41,7 @@ rm = set(i for i, v in enumerate(PB) if v[2] > cut and np.linalg.norm(v - ctr) <
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 bvb = BVHTree.FromPolygons([Vector(p) for p in PB], [list(p.vertices) for p in body.data.polygons])
-z0 = float(PH[:, 2].min()); BAND = 0.03; n_blend = 0
+z0 = float(PH[:, 2].min()); BAND = 0.05; n_blend = 0
 kbs = head.data.shape_keys.key_blocks if head.data.shape_keys else []
 # band = distance from the stub's own open rim (a tilted head puts the back rim far above the lowest point: a flap
 # stood out at the back of tall30f's neck, 13 Dec)
