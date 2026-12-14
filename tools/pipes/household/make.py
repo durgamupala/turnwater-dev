@@ -1643,14 +1643,23 @@ elif RECIPE == 'cupboard':
       mesh_obj(h.name + '_rail%d' % k, bm_box(pw, T, rh, (cx, -T / 2, zb + rh / 2), bevel=0.003, seg=2), paint, parent=h)
     for k, (z_a, z_b) in enumerate(((Z0 + RB, zm), (zm + RM, Z0 + Dh - RT))):
       ph = z_b - z_a
+      if k == 1:   # 14 Dec: glazed upper panel (real cupboard photos show the crockery): a pane in the frame + putty bead
+        mesh_obj(h.name + '_pane', bm_box(pw + 0.01, 0.004, ph + 0.01, (cx, -T * 0.5, z_a + ph / 2), bevel=0.0008), mat_once('cbglass', lambda: flat_mat('door pane glass', (0.92, 0.95, 0.94), rough=0.03, spec=0.5, transmission=1.0)), parent=h)
+        continue
       mesh_obj(h.name + '_pboard%d' % k, bm_box(pw + 0.01, 0.008, ph + 0.01, (cx, -T * 0.55, z_a + ph / 2)), paint, parent=h)
       mesh_obj(h.name + '_field%d' % k, bm_box(pw - 0.05, 0.01, ph - 0.05, (cx, -T * 0.55 - 0.005, z_a + ph / 2), bevel=0.0045, seg=3), paint, parent=h)
     kb = mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.01, 0), (0.012, 0.022), (0, 0.025)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=h)
     kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.035), -T - 0.002, zm + RM / 2)
   use_point('open_doors', (0, -Dp / 2 - 0.5, 1.2), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.2, -Dp / 2 - 0.5, 1.2), 'open', target='door_r', reach=0.6)
   use_point('store', (0, 0, 1.0), 'store', shelves=len(zs), volume_l=round((Wd - 2 * T) * (Dp - 0.03) * 1.7 * 1000))
-  for k in range(2): c_plate('plate%d' % k, ROOT, (-0.29 + k * 0.28, -0.02, zs[1] + T / 2))
-  for k in range(3): c_glass('glass%d' % k, ROOT, (0.18 + k * 0.09, -0.03, zs[1] + T / 2))
+  # behind the glazed upper doors: plates stood up against the back in a groove rail (as dressers show them), glasses in front
+  ybk, a78 = Dp / 2 - 0.006, math.radians(78); zt = zs[3] + T / 2; yf = ybk - 0.135 * math.cos(a78) * 2
+  finish_static([mesh_obj(ID + '_plate_rail', bm_box(Wd - 2 * T - 0.004, 0.012, 0.012, (0, yf - 0.012, zt + 0.006), bevel=0.002), inner)])
+  for k in range(3):
+    x = (k - 1) * 0.29; p_ = c_plate('plate%d' % k, ROOT, (x, ybk - 0.035, zt))
+    p_.rotation_euler = (a78, 0, 0); p_.location = (x, ybk - 0.135 * math.cos(a78) - 0.001, zt + 0.135 * math.sin(a78) - 0.0055)
+  for k in range(3): c_glass('glass%d' % k, ROOT, (-0.18 + k * 0.18, -0.12, zt))
+  for k in range(2): c_plate('plate%d' % (k + 3), ROOT, (-0.29 + k * 0.28, -0.02, zs[1] + T / 2))
   for k in range(2): c_cup('mug%d' % k, ROOT, (-0.3 + k * 0.13, 0.0, zs[2] + T / 2), (0, 0, 2.6 + k))
   c_bean_jar('beans', ROOT, (0.1, 0.02, zs[2] + T / 2))
   n = content('rice', 'jar of rice', 'ingredient', ['open', 'pour', 'cook'], ROOT, (0.28, 0.02, zs[2] + T / 2), mass_kg=0.8)
