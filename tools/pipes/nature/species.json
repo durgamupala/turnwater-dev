@@ -2197,14 +2197,7 @@
     "contact_set": "stone_01",
     "ground_patch": 0
    },
-   "note": "crystalline_iceplant_a scan (0.28 m wide, 0.08 m tall), real scale",
-   "leaf_srgb": [
-    78,
-    104,
-    74
-   ],
-   "leaf_l_keep": 0.6,
-   "leaf_mask": "all"
+   "note": "crystalline_iceplant_a scan (0.28 m wide, 0.08 m tall), real scale"
   },
   {
    "id": "quiver_tree",
