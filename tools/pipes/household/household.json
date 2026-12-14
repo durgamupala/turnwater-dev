@@ -955,7 +955,7 @@
    "recipe": "meeting_table",
    "name": "wooden meeting table",
    "era": "VI",
-   "photo_query": "conference table | boardroom table | meeting room table | oi:Table",
+   "photo_query": "boardroom table | meeting room interior | conference room table and chairs | office meeting room",
    "not": [
     "a cartoon",
     "a toy"
@@ -967,7 +967,11 @@
     "archival photograph",
     ", NGA",
     "Design for a",
-    "Index of American Design"
+    "Index of American Design",
+    "Youth Conference",
+    "Exchange table",
+    "display",
+    "Wikimedia"
    ],
    "density": 650,
    "room": "modern",

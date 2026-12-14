@@ -1652,17 +1652,32 @@ elif RECIPE == 'filing_cabinet':
 elif RECIPE == 'meeting_table':
   # 2.40 x 1.10 boardroom table: oak top with rounded ends on two slab pedestals; water carafe, glasses, notepads.
   Wd, Dp, Ht = 2.4, 1.1, 0.75; parts = []
-  oak = scan_mat('meeting oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); dk = flat_mat('pedestal dark', (0.08, 0.075, 0.07), rough=0.45, bump=0.25)
-  tp = bm_box(Wd - Dp, Dp, 0.035, (0, 0, Ht - 0.0175), bevel=0.003)
-  for sx in (-1, 1):
-    cap = bm_lathe([(0, 0), (Dp / 2, 0), (Dp / 2, 0.035), (0, 0.035)], 48)
-    bmesh.ops.delete(cap, geom=[v for v in cap.verts if sx * v.co.x < -1e-4], context='VERTS'); bmesh.ops.translate(cap, verts=cap.verts, vec=(sx * (Wd - Dp) / 2, 0, Ht - 0.035)); bm_merge(tp, cap)
+  # 14 Dec rebuild (CPU precheck -8.6: orange flat top on black slabs read as CG): mid oak veneer, 45 mm top with a soft
+  # eased edge and a racetrack outline, two oak panel ends with a recessed dark plinth, a modesty panel between them.
+  oak = scan_mat('meeting oak', 'oak_veneer_01', '2k', rough_min=0.4, spec=0.35, sat=0.75, target=(0.38, 0.27, 0.17))
+  dk = flat_mat('plinth dark oxide steel', (0.05, 0.048, 0.045), rough=0.5, bump=0.2)
+  T_, ER, seg = 0.045, 0.012, 160
+  def outline(k, inset):
+    # racetrack: straight sides, half-circle ends of radius Dp/2, inset inward by `inset`
+    per = 2 * (Wd - Dp) + math.pi * Dp; s_ = per * k / seg; R_ = Dp / 2 - inset; hx = (Wd - Dp) / 2
+    if s_ < Wd - Dp: return (-hx + s_, -R_)
+    s_ -= Wd - Dp
+    if s_ < math.pi * Dp / 2: a_ = -math.pi / 2 + s_ / (Dp / 2); return (hx + R_ * math.cos(a_), R_ * math.sin(a_))
+    s_ -= math.pi * Dp / 2
+    if s_ < Wd - Dp: return (hx - s_, R_)
+    s_ -= Wd - Dp; a_ = math.pi / 2 + s_ / (Dp / 2); return (-hx + R_ * math.cos(a_), R_ * math.sin(a_))
+  tp = bmesh.new(); rows = []
+  prof = [(0.003, 0.0), (0.0, 0.004), (0.0, T_ - ER)] + [(ER - ER * math.cos(math.pi / 2 * j / 5), T_ - ER + ER * math.sin(math.pi / 2 * j / 5)) for j in range(1, 6)] + [(0.03, T_)]
+  for ins, zz in prof: rows.append([tp.verts.new((*outline(k, ins), Ht - T_ + zz)) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg): tp.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  tp.faces.new(rows[-1]); tp.faces.new(rows[0][::-1]); bmesh.ops.recalc_face_normals(tp, faces=tp.faces[:])
   parts.append(mesh_obj(ID + '_top', tp, oak, grain=0))
-  for sx in (-1, 1):
-    parts.append(mesh_obj(ID + '_ped%d' % sx, bm_box(0.06, Dp - 0.4, Ht - 0.05, (sx * 0.7, 0, (Ht - 0.05) / 2 + 0.015), bevel=0.004), dk))
-    parts.append(mesh_obj(ID + '_foot%d' % sx, bm_box(0.12, Dp - 0.3, 0.015, (sx * 0.7, 0, 0.0075), bevel=0.003), dk))
-    parts.append(mesh_obj(ID + '_cleat%d' % sx, bm_box(0.1, Dp - 0.35, 0.035, (sx * 0.7, 0, Ht - 0.0525), bevel=0.003), dk))
-  parts.append(mesh_obj(ID + '_rail', bm_box(1.34, 0.04, 0.12, (0, 0, Ht - 0.13), bevel=0.003), dk))
+  for sx in (-1, 1):   # oak panel ends set 0.6 m in from the ends, on a recessed dark plinth
+    parts.append(mesh_obj(ID + '_end%d' % sx, bm_box(0.05, Dp - 0.36, Ht - T_ - 0.04, (sx * 0.62, 0, 0.04 + (Ht - T_ - 0.04) / 2), bevel=0.004), oak, grain=2))
+    parts.append(mesh_obj(ID + '_plinth%d' % sx, bm_box(0.04, Dp - 0.42, 0.04, (sx * 0.62, 0, 0.02), bevel=0.002), dk))
+    parts.append(mesh_obj(ID + '_bearer%d' % sx, bm_box(0.08, Dp - 0.3, 0.03, (sx * 0.62, 0, Ht - T_ - 0.015), bevel=0.003), oak, grain=1))
+  parts.append(mesh_obj(ID + '_modesty', bm_box(1.19, 0.018, 0.30, (0, 0, Ht - T_ - 0.17), bevel=0.002), oak, grain=0))
   finish_static(parts)
   use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.1, Dp - 0.04], height=Ht)
   for k, (x, sy) in enumerate([(x, sy) for sy in (-1, 1) for x in (-0.75, 0.0, 0.75)]): use_point('meet%d' % k, (x, sy * (Dp / 2 + 0.3), 0), 'meet', facing=[0, -sy], chair_slot=True)
