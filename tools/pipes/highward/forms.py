@@ -969,16 +969,20 @@ def hangglider():
   # real sails are panelled: a white leading-edge pocket (mylar insert) round the front, the coloured body behind it, a
   # pale trailing-edge hem; one flat colour over the whole wing read as a toy (CPU pre-check saturation z +2.5)
   le_c = _mat('hw_sail_le', None, 'rough_linen', 2.0, target=tuple(F.get('sail_le', (0.62, 0.62, 0.6))), contrast=0.2, rough=0.6)
-  vs_ = [0.0, 0.18] + [0.18 + (0.92 - 0.18) * k / 5 for k in range(1, 6)] + [1.0]   # chord stations: LE pocket | body | hem
+  # 14 Dec (field shot read as a flat board): real flex wings billow (cloth sags 0.2-0.3 m between the tubes), wash out
+  # at the tips (trailing edge rises) and the trailing edge scallops between battens; the LE pocket is a narrow band
+  vs_ = [0.0, 0.09] + [0.09 + (0.955 - 0.09) * k / 6 for k in range(1, 7)] + [1.0]   # chord stations: LE pocket | body | hem
+  bil_ = F.get('billow_m', 0.28); wo_ = F.get('washout_m', 0.3)
   def srow(u, v):
-    y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2)
-    xl = xn - (le * math.cos(half)) * ay; xt = xn - c0 - (0.2 * c0) * ay ** 1.5; zl = zk + 0.25 * ay + 0.02
-    return V3((xl + (xt - xl) * v, y_, zl + 0.12 * math.sin(math.pi * v) * (1 - ay) - 0.05 * v))
-  us_ = [i / 16 for i in range(17)]
-  for (v0_, v1_), m_, nm_ in (((0, 1), le_c, 'sail_le'), ((1, 6), sail, 'sail'), ((6, 7), le_c, 'sail_hem')):   # strips share edges, never overlap
+    y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2); sc_ = 0.07 * c0 * abs(math.sin(8 * math.pi * u)) * (1 - 0.5 * ay)   # scallop
+    xl = xn - (le * math.cos(half)) * ay; xt = xn - c0 - (0.2 * c0) * ay ** 1.5 + sc_ * v ** 3; zl = zk + 0.25 * ay + 0.02
+    return V3((xl + (xt - xl) * v, y_, zl - bil_ * math.sin(math.pi * min(1.0, v * 1.15)) * (1 - ay ** 2) * min(1.0, 5 * ay) + wo_ * ay * v ** 1.5 - 0.05 * v))
+  us_ = [i / 32 for i in range(33)]
+  for (v0_, v1_), m_, nm_ in (((0, 1), le_c, 'sail_le'), ((1, 7), sail, 'sail'), ((7, 8), le_c, 'sail_hem')):   # strips share edges, never overlap
     sheet_grid([[srow(u, vs_[j]) for j in range(v0_, v1_ + 1)] for u in us_], m_, 0.004, nm_)
   for i in (2, 4, 6, 8, 10, 12, 14):   # top-surface battens: shaped tubes in sleeves, a darker line each
-    u = i / 16; steel_tube(srow(u, 0.2) + V3((0, 0, 0.006)), srow(u, 0.9) + V3((0, 0, 0.006)), 0.006, dark, sides=4)
+    u = i / 16
+    for v0b_ in (0.1, 0.3, 0.5, 0.7): steel_tube(srow(u, v0b_) + V3((0, 0, 0.008)), srow(u, v0b_ + 0.2) + V3((0, 0, 0.008)), 0.006, dark, sides=4)   # follows the billowed sail in four pieces
   # prone harness hanging from the hang point
   hp = V3((xa - 0.05, 0, zk - 0.95)); steel_tube(V3((xa, 0, zk)), hp, 0.008, dark, sides=4)
   g2_ = [[hp - V3((0.1, 0, 0.18)) + V3((-0.85 + 1.7 * u, 0.21 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.cos(a_), 0.13 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.sin(a_))) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 8 for k in range(9)]]
