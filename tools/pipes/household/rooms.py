@@ -380,7 +380,7 @@ def r_settle():
   # Era IV oak settle 1.40 x 0.50: high panelled back (1.45 m) that keeps the draught off a fireside, shaped arms,
   # the seat is a hinged lid over a box (blankets kept dry by the fire); seat 0.44 m.
   parts = []
-  oak = scan_mat('settle oak', 'oak_veneer_01', '2k', rough_min=0.5, spec=0.35, sat=0.6, target=(0.19, 0.12, 0.07))   # 14 Dec: dark aged oak, as surviving settles in photos (was mid oak: typicality 0)
+  oak = scan_mat('settle oak', os.environ.get('OAKSCAN', 'medieval_wood'), '2k', rough_min=0.5, spec=0.35, sat=0.6, target=(0.19, 0.12, 0.07))   # 14 Dec: dark aged oak, as surviving settles in photos (was mid oak: typicality 0)
   inner = mat_once('settleinside', lambda: flat_mat('box inside oak wood', (0.30, 0.21, 0.12), rough=0.6, bump=0.3))
   iron = mat_once('settleiron', lambda: flat_mat('hand forged iron metal', (0.12, 0.11, 0.10), rough=0.55, metal=1.0))
   wool = scan_mat('settle blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.38, 0.22, 0.12))
