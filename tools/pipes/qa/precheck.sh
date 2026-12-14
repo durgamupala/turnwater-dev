@@ -4,7 +4,7 @@
 # clone, ~3 GB, refreshed when older than REFCACHE_MAX_AGE_S) so no Commons/Openverse/Open Images rate limits.
 #   bash tools/pipes/qa/precheck.sh SUBJECTS.json OUT_DIR      (SUBJECTS = the same list a pod job gives photo_ref.py)
 # Writes OUT_DIR/photo_ref.json + sheets + OUT_DIR/precheck.txt ('PASS id' / 'FIX id realness_z issues' /
-# 'NO_REFS id'), prints PRECHECK_PASS <ids>, and exits 0. Queue only PASS (and NO_REFS: refs only a pod can fetch).
+# 'NO_REFS id' / 'INVALID id floating': RENDER.grounding.json from prop_shot), prints PRECHECK_PASS <ids>, and exits 0. Queue only PASS (and NO_REFS: refs only a pod can fetch).
 # A CPU pass is a pre-check, not the verdict: the pod run (GPU render + fresh refs) still decides.
 set -e
 Q=$(cd "$(dirname "$0")" && pwd)
@@ -23,12 +23,24 @@ if [ ! -f $RC/.stamp ] || [ $(( $(date +%s) - $(stat -c %Y $RC/.stamp) )) -gt ${
 fi
 mkdir -p "$2"
 REFCACHE_GLOB="$RC/pipes/*/results/refcache" COMMONS_BUDGET_S=${COMMONS_BUDGET_S:-60} $ENV/bin/python "$Q/photo_ref.py" "$1" "$2"
-python3 - "$2/photo_ref.json" "$2/precheck.txt" <<'PY'
+python3 - "$2/photo_ref.json" "$2/precheck.txt" "$1" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1])); out = []; ok = []
+# 14 Dec: prop_shot writes RENDER.grounding.json; a floating grounded subject (no settle, < CONTACT_MIN contact points) is
+# INVALID whatever it scored (nature thread: a goat 1 m above its shadow scored -2.5)
+import os
+S = {s_.get('id'): s_ for s_ in json.load(open(sys.argv[3]))} if len(sys.argv) > 3 else {}
+def floating(k):
+  for p_ in (S.get(k) or {}).get('renders', []):
+    g_ = p_ + '.grounding.json'
+    if os.path.exists(g_):
+      d_ = json.load(open(g_))
+      if d_.get('floating'): return 'settle %s contact_pts %s' % (d_.get('settle_m'), d_.get('contact_pts'))
+  return None
 for k, v in r.items():
   if not isinstance(v, dict): continue
-  vd = v.get('verdict', '?')
+  vd = v.get('verdict', '?'); fl = floating(k)
+  if fl: out.append('INVALID %s floating (%s): fix placement/pose, then re-run' % (k, fl)); continue
   if vd == 'PASS': ok.append(k); out.append('PASS %s' % k)
   elif vd == 'NO_REFS': out.append('NO_REFS %s' % k)
   else:
