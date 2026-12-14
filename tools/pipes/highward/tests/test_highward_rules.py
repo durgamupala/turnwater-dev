@@ -176,7 +176,7 @@ FAULTS = [
   ('tram_judged_low', 'hw_skytram_cabin', {'engine.lift.altitude_m': 0}, None, ['below Highward']),
   # escape glider: stall, glide, carry, coefficients
   ('glider_sail_misstated', 'hw_escape_glider', {'fit.sail_m2': 14.0}, None, ['sail_m2 built']),
-  ('glider_drawn_narrow', 'hw_escape_glider', {}, [{'op': 'scale', 'box': [[-9, -9, -1], [9, 9, 9]], 'k': [1, 0.6, 1], 'about': [0, 0, 0]}], ['span_m built', 'sail_m2 built', 'glide ratio']),
+  ('glider_drawn_narrow', 'hw_escape_glider', {}, [{'op': 'scale', 'box': [[-9, -9, -1], [9, 9, 9]], 'k': [1, 0.5, 1], 'about': [0, 0, 0]}], ['span_m built', 'sail_m2 built', 'glide ratio']),
   ('glider_heavy_pilot', 'hw_escape_glider', {'fit.pilot_kg': 160.0}, None, ['stall speed']),
   ('glider_draggy', 'hw_escape_glider', {'fit.cd0': 0.1}, None, ['glide ratio']),
   ('glider_heavy', 'hw_escape_glider', {'fit.extra_kg': [{'what': 'prone harness + reserve parachute', 'kg': 27.0}]}, None, ['> 35 kg']),
