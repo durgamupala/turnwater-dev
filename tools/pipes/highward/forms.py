@@ -77,7 +77,7 @@ def duct_profile(R, chord=0.36, t=0.3, lip=0.06, steps=14):
   return outer + inner
 
 
-def plant(glb, pos, height, yaw=0.0):
+def plant(glb, pos, height, yaw=0.0, lod=0, var=None):
   """a real scanned plant from our own scatter set (assets/scatter_bl: Poly Haven scans, alpha leaf cards fixed): LOD0
   only, scaled to height, its scan materials kept out of the atlas bake (tw_keep)"""
   import os as _os
@@ -88,6 +88,14 @@ def plant(glb, pos, height, yaw=0.0):
   b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f_); new_ = [o for o in set(bpy.data.objects) - b0]
   import re as _re
   ms_ = [o for o in new_ if o.type == 'MESH' and ('_LOD' not in o.name or _re.search(r'_LOD0(\.\d+)?$', o.name))]   # second imports get .001 names
+  # 14 Dec: a scatter glb holds several variants (shrub_03 v0-v3): joined they stacked 4 shrubs in one spot, and on the
+  # 194 m island ~100 such clumps were 500k of 785k tris, so lod.py's decimation to the budget shredded the keel plates
+  # into sawtooth bands. var= keeps one variant, lod= takes that LOD (callers that pass neither are unchanged).
+  if var is not None or lod:
+    vs_ = sorted(set(_re.sub(r'_LOD\d+(\.\d+)?$', '', o.name) for o in new_ if o.type == 'MESH' and '_LOD' in o.name))
+    if vs_:
+      v_ = vs_[(var or 0) % len(vs_)]; pick_ = [o for o in new_ if o.type == 'MESH' and _re.sub(r'_LOD\d+(\.\d+)?$', '', o.name) == v_ and _re.search(r'_LOD%d(\.\d+)?$' % lod, o.name)]
+      ms_ = pick_ or [o for o in ms_ if _re.sub(r'_LOD\d+(\.\d+)?$', '', o.name) == v_] or ms_
   for o in new_:
     if o not in ms_: bpy.data.objects.remove(o)
   bpy.ops.object.select_all(action='DESELECT')
@@ -1194,6 +1202,7 @@ def districtisland():
   down toward the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
   tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
   a stainless handrail round the edge."""
+  def _pl(v_): return {'var': v_, 'lod': int(F.get('plant_lod', 0))} if F.get('plant_one') else {}   # one scan variant per plant, optional lighter LOD (see plant())
   R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
   skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.05, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
   frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
@@ -1217,6 +1226,8 @@ def districtisland():
   def kr(z_, a_=0.0): return _hr.keel_r(F, Rk, z_, a_)
   back = _mat('hw_keel_back', None, 'rusty_painted_metal', 2.0, target=(0.07, 0.07, 0.07), contrast=0.5, rough=0.7)
   kframe = _mat('hw_keel_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=tuple(F.get('keel_frame', (0.5, 0.5, 0.51))), contrast=0.1, rough=0.35, smooth=True)
+  if F.get('keel_frame_paint'):   # 14 Dec: bare-metal ribs mirrored the sky as bright stripes over the cladding; real big tanks are painted all over
+    kframe = _mat('hw_keel_frame_paint', None, 'blue_metal_plate', 2.0, target=tuple(F['keel_frame_paint']), contrast=0.15, rough=0.55, smooth=True)
   # heights: tip rows, tier steps (just under/over each step), panel rows on the drum
   tz_ = sorted({Dt + zf * (D - Dt) for zf, _ in (F.get('keel_tiers') or []) if zf > 0})
   zs = [Dt * (k / 8) ** 2 for k in range(2, 9)]
@@ -1240,12 +1251,12 @@ def districtisland():
     brow.append((z_, -0.25))
   brow.sort(); loft(brow, back, 'keel')
   # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
-  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = [1.0, 0.9, 1.1]; bands = F.get('keel_bands') or [1.0]
+  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = F.get('keel_tones', [1.0, 0.9, 1.1]); bands = F.get('keel_bands') or [1.0]
   skins = {}
   def skin_mat(q, b_):
     k_ = (q, round(b_, 3))
     if k_ not in skins:
-      skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=0.5, smooth=True)
+      skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=F.get('keel_rough', 0.5), smooth=True)
       M[skins[k_]]['tw_texel'] = 0.1
     return skins[k_]
   for m_ in [back, kframe]: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
@@ -1257,14 +1268,15 @@ def districtisland():
     for i in range(NB):
       key_ = (rnd.randrange(3), b_); bm = bms.setdefault(key_, bmesh.new())
       a0 = 2 * math.pi * i / NB; a1 = 2 * math.pi * (i + 1) / NB; ring_ = []
+      ns_ = int(F.get('keel_strips', 1))   # 14 Dec: one flat plate per bay faceted the drum into bright/dark stripes (each facet mirrored a different patch of sky); real tank shells are rolled plates: the bay bends across ns_ facets
       for zz in (z0, z1):
         pts_ = []
-        for a_ in (a0, a1):
-          rr = kr(zz, a_) + 0.02; da = gap / max(rr, 0.5) * (1 if a_ == a0 else -1)
-          pts_.append(V3(((kr(zz, a_ + da) + 0.02) * math.cos(a_ + da), (kr(zz, a_ + da) + 0.02) * math.sin(a_ + da), zz)))
+        for t_ in range(ns_ + 1):
+          da0 = gap / max(kr(zz, a0) + 0.02, 0.5); a_ = (a0 + da0) + ((a1 - da0) - (a0 + da0)) * t_ / ns_
+          pts_.append(V3(((kr(zz, a_) + 0.02) * math.cos(a_), (kr(zz, a_) + 0.02) * math.sin(a_), zz)))
         ring_.append(pts_)
       vs = [[bm.verts.new(p_) for p_ in r_] for r_ in ring_]
-      bm.faces.new((vs[0][0], vs[0][1], vs[1][1], vs[1][0]))   # one flat plate per bay
+      for t_ in range(ns_): bm.faces.new((vs[0][t_], vs[0][t_ + 1], vs[1][t_ + 1], vs[1][t_]))   # the bay's plate (ns_ 1: one flat plate)
   for n_, (key_, bm) in enumerate(sorted(bms.items())):
     # isolated quads wound outward (ccw then up): no recalc, it guesses for open faces
     me = bpy.data.meshes.new('keel_panels%d' % n_); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_panels%d' % n_, me); bpy.context.collection.objects.link(o)
@@ -1376,7 +1388,7 @@ def districtisland():
       rr2_ = rpath(a_) + side_ * rg_.uniform(5.0, 0.4 * (kr(D - 0.01, a_) - R) - 3.0)
       for q_ in range(2):
         pp_ = V3((math.cos(a_), math.sin(a_), 0)) * rr2_ + V3((rg_.uniform(-2, 2), rg_.uniform(-2, 2), zg0_ + gt_ - 0.03))
-        plant('shrub_0%d_bl.glb' % (1 + (k + q_) % 4), pp_, rg_.uniform(0.7, 1.3), yaw=rg_.uniform(0, 6.28))
+        plant('shrub_0%d_bl.glb' % (1 + (k + q_) % 4), pp_, rg_.uniform(0.7, 1.3), yaw=rg_.uniform(0, 6.28), **_pl(k + q_))
     USE.append(('walk', rpath(0.0), 0.0, zg0_ + gt_ - 0.02))
     for i in range(NA):   # parapet at the roof's edge (fascia stone), bolted to the cell frame
       a0_, a1_ = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
@@ -1418,7 +1430,7 @@ def districtisland():
       for q in range(nn):
         pp = bc + ax * (-ln / 2 + 0.8 + (ln - 1.6) * q / max(nn - 1, 1)) + V3((0, 0, zd + 0.445))
         tr_ = bi > 0 and q in (0, nn - 1)   # a tree at each end of the end beds
-        plant('tree_small_02_bl.glb' if tr_ else 'shrub_0%d_bl.glb' % (1 + (q + bi + i) % 4), pp, (3.8 if tr_ else 1.1) * rnd.uniform(0.9, 1.1), yaw=rnd.uniform(0, 6.28))
+        plant('tree_small_02_bl.glb' if tr_ else 'shrub_0%d_bl.glb' % (1 + (q + bi + i) % 4), pp, (3.8 if tr_ else 1.1) * rnd.uniform(0.9, 1.1), yaw=rnd.uniform(0, 6.28), **_pl(q + bi + i))
       st_ = V3((bc.x, bc.y - oy * (bd / 2 - 0.12), 0)) if bi == 0 else V3((bc.x - math.copysign(bw / 2 - 0.12, bc.x - cx), bc.y, 0))
       USE.append(('sit', st_.x, st_.y, zd + 0.45))   # on the kerb, facing the tower
   # street trees in planters, benches, lamp posts on the ring street's inner side
@@ -1426,7 +1438,7 @@ def districtisland():
   for k in range(NT):
     a_ = 2 * math.pi * (k + 0.5) / NT; c_ = V3((R * 0.66 * math.cos(a_), R * 0.66 * math.sin(a_), zd)); t_ = V3((-math.sin(a_), math.cos(a_), 0))
     panel(c_ + V3((0, 0, 0.4)), (2.4, 2.4, 0.8), fascia, yaw=a_, bevel=0.03); panel(c_ + V3((0, 0, 0.765)), (2.2, 2.2, 0.06), soil, yaw=a_, bevel=0.05)   # soil 5 mm under the planter rim
-    plant('tree_small_02_bl.glb' if k % 2 == 0 else 'shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 4.0 if k % 2 == 0 else 2.6, yaw=a_ * 3)   # street trees: real scanned small tree / shrub (the item's top stays the spec size: lod.py scales the whole build to it)
+    plant('tree_small_02_bl.glb' if k % 2 == 0 else 'shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 4.0 if k % 2 == 0 else 2.6, yaw=a_ * 3, **_pl(k))   # street trees: real scanned small tree / shrub (the item's top stays the spec size: lod.py scales the whole build to it)
     b_ = c_ + t_ * 2.4
     for q in range(4): panel(b_ + V3((0, 0, 0.44)) + V3((math.cos(a_), math.sin(a_), 0)) * (-0.2 + 0.133 * q), (0.11, 1.8, 0.04), wood, yaw=a_, bevel=0.2)
     for e_ in (-0.75, 0.75): panel(b_ + V3((0, 0, 0.21)) + t_ * e_, (0.45, 0.06, 0.42), frame, yaw=a_, bevel=0.2)

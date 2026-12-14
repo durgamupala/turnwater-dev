@@ -2,7 +2,7 @@
  "id": "hw_district_island",
  "name": "Highward district island",
  "size": 375.0,
- "tris": 240000,
+ "tris": 360000,
  "prompt": "original design floating city district: a round paved deck with two glass residential towers, street trees, benches and lamps, held aloft by a deep drum keel of pale ceramic cells hanging down into the clouds",
  "avoid": [
   "logo",
@@ -13,7 +13,7 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "tall concrete tower against sky | industrial chimney | concrete silo tower | oi:Tower | oi:Skyscraper",
+  "query": "elevated steel water tank | water tower tank | spheroid water tower | oil:Water tower",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
@@ -25,11 +25,13 @@
    "FIELD_LOOK": "AgX_-_Very_High_Contrast"
   },
   "not": [
+   "a beach or coastal scene",
+   "a city skyline",
    "a church spire or clock tower",
    "an electricity pylon",
    "a lighthouse",
-   "an abandoned construction site",
-   "a low-rise apartment or office building",
+   "a brick chimney",
+   "a tank farm seen from far away",
    "a tower crane"
   ],
   "control_not": [
@@ -143,7 +145,21 @@
   "uv_cell": 12.0,
   "green_t": 0.08,
   "roof_density": 1100.0,
-  "keel_tip": "bowl"
+  "keel_tip": "bowl",
+  "keel_frame_paint": [
+   0.24,
+   0.235,
+   0.22
+  ],
+  "keel_tones": [
+   1.0,
+   0.96,
+   1.04
+  ],
+  "keel_strips": 4,
+  "keel_rough": 0.75,
+  "plant_one": true,
+  "plant_lod": 1
  },
  "engine": {
   "need": "structure",
