@@ -268,9 +268,9 @@ def fire_extinguisher():
   # 6 kg dry-powder fire extinguisher (era VI), original label: red steel cylinder 160 mm x 480 mm, squeeze-grip
   # valve with carry handle, safety pin with tamper seal, pressure gauge, hose and nozzle clipped to the side; stands on
   # the floor with its wall bracket beside it.
-  global KIND; parts = []; R0, Hc = 0.08, 0.48; red = flat_mat('red powder-coated steel', (0.42, 0.025, 0.02), rough=0.38, spec=0.5)
+  global KIND; parts = []; R0, Hc = 0.08, 0.48; red = flat_mat('red gloss enamel steel', (0.40, 0.022, 0.018), rough=0.2, spec=0.5)
   blk = plastic('valve', (0.03, 0.03, 0.032), 0.45); chrome = _metal('valve chrome', (0.75, 0.75, 0.76), 0.15)
-  prof = [(0.0, 0.0), (R0 - 0.012, 0.0), (R0 - 0.002, 0.008), (R0, 0.03), (R0, Hc - 0.07), (R0 * 0.82, Hc - 0.02), (0.028, Hc), (0.0, Hc)]
+  prof = [(0.0, 0.0), (R0 - 0.012, 0.0), (R0 - 0.002, 0.008), (R0, 0.03), (R0 + 0.0015, 0.034), (R0, 0.038), (R0, Hc - 0.09)] + [(R0 * math.cos(t), Hc - 0.09 + 0.075 * math.sin(t)) for t in np.linspace(0.15, 1.25, 8)] + [(0.028, Hc), (0.0, Hc)]   # rolled seam bead near the foot, round dome
   parts.append(mesh_obj(ID + '_cylinder', bm_lathe(prof, 64), red))
   lab = bm_lathe([(R0 + 0.0004, 0.12), (R0 + 0.0004, 0.32)], 64); lo = mesh_obj(ID + '_label', lab, face_mat('extinguisher label', 'extinguisher_label', rough=0.4), uv=False)
   uvl = lo.data.uv_layers.new()
@@ -297,7 +297,7 @@ def fire_extinguisher():
   use_point('squeeze', (0.05, 0, Hc + 0.075), 'squeeze', target=ID + '_lever')
   use_point('aim', (0.086, 0.035, 0.14), 'aim', target=ID + '_nozzle', agent='dry powder ABC', discharge_s=14, range_m=5)
   use_point('read', (0, -0.6, Hc), 'read', target=ID + '_gaugeface', facing=[0, 1])
-  n = content('bracket', 'wall bracket with screws', 'part', ['mount', 'hang'], ROOT, (-0.18, 0.02, 0.0), (0, 0, 0.0))
+  n = content('bracket', 'wall bracket with screws', 'part', ['mount', 'hang'], ROOT, (0.0, R0 + 0.012, 0.0), (0, 0, math.pi))   # stands behind the cylinder, hook toward the wall
   mesh_obj(n.name + '_plate', bm_box(0.05, 0.006, 0.16, (0, 0, 0.08), bevel=0.002), red, parent=n)
   mesh_obj(n.name + '_hook', bm_box(0.05, 0.05, 0.006, (0, -0.025, 0.155), bevel=0.002), red, parent=n)
   KIND = 'tool'; era_meta(era='VI', type='fire_extinguisher', mass_kg=9.5, front=[0, -1], rest='upright', service='check gauge in green')
