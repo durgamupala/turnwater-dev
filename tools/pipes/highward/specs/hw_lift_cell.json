@@ -13,7 +13,7 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "ISO tank container | tank container on chassis | pressure vessel on skid",
+  "query": "ISO tank container | shipping container on the ground | oil:Intermodal container | oil:Shipping container | oil:Storage tank",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",

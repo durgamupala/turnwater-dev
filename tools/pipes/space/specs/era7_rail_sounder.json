@@ -29,7 +29,11 @@
      "bay",
      "instruments",
      "chute_plate",
-     "case"
+     "case",
+     "fin1",
+     "fin2",
+     "fin3",
+     "fin4"
     ]
    },
    "metal": {
@@ -48,10 +52,6 @@
      "leg3",
      "aft_closure",
      "nozzle",
-     "fin1",
-     "fin2",
-     "fin3",
-     "fin4",
      "button1",
      "button2"
     ]
@@ -138,7 +138,8 @@
      {
       "smooth": true,
       "rough": 0.5,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "hull_white": [
@@ -154,7 +155,8 @@
      {
       "smooth": true,
       "rough": 0.45,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "al_li": [
@@ -167,6 +169,23 @@
      0.25,
      0.0,
      2700
+    ],
+    "fin_paint": [
+     "metal_plate",
+     [
+      0.6,
+      0.6,
+      0.58
+     ],
+     0.06,
+     0.0,
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0,
+      "spec": 1.0
+     }
     ],
     "nozzle_alloy": [
      "metal_plate",
@@ -643,7 +662,7 @@
      "id": "fin1",
      "name": "fin 1",
      "shape": "plate",
-     "material": "al_li",
+     "material": "fin_paint",
      "c": [
       0.11313708498984762,
       0.11313708498984759,
@@ -661,7 +680,7 @@
      "id": "fin2",
      "name": "fin 2",
      "shape": "plate",
-     "material": "al_li",
+     "material": "fin_paint",
      "c": [
       -0.11313708498984759,
       0.11313708498984762,
@@ -679,7 +698,7 @@
      "id": "fin3",
      "name": "fin 3",
      "shape": "plate",
-     "material": "al_li",
+     "material": "fin_paint",
      "c": [
       -0.11313708498984763,
       -0.11313708498984759,
@@ -697,7 +716,7 @@
      "id": "fin4",
      "name": "fin 4",
      "shape": "plate",
-     "material": "al_li",
+     "material": "fin_paint",
      "c": [
       0.11313708498984758,
       -0.11313708498984763,
