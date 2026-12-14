@@ -179,6 +179,33 @@ def details(g, R):
           return min(h - d, d + 0.004, w / 2 - abs(m.cross(dirv).z))
         o = _strip(g, field, '%s_%d' % (nm, ai), S.get('out', 0.0035), S.get('th', 0.0015))
         if o: strips.append((o, S))
+    elif k == 'legseam':   # felled seams down each leg (outseam / inseam): a narrow raised strip, stitched both edges
+      w2 = S.get('w', 0.012) / 2; zmin = float(P[:, 2].min()); seams = []
+      mid = np.abs(P[:, 0] - px) < 0.012; zc = float(P[mid, 2].min()) if mid.any() else ztop - 0.25   # crotch point
+      for sgn in (1, -1):
+        L = (P[:, 0] - px) * sgn > 0.005
+        for which in S.get('which', ['out', 'in']):
+          z1 = (ztop - S.get('top', 0.05)) if which == 'out' else zc - 0.01
+          zs = np.arange(zmin + 0.005, z1, 0.01); pts = []
+          for z in zs:
+            m = L & (np.abs(P[:, 2] - z) < 0.006)
+            if m.sum() < 3: pts.append(None); continue
+            Q = P[m]; xx = (Q[:, 0] - px) * sgn
+            pts.append(Q[np.argmax(xx)] if which == 'out' else Q[np.argmin(xx)])
+          ok = [i for i, q in enumerate(pts) if q is not None]
+          if len(ok) < 8: continue
+          zz = zs[ok]; xy = np.array([pts[i][:2] for i in ok])
+          k5 = np.ones(5) / 5; xy = np.stack([np.convolve(np.pad(xy[:, j], 2, mode='edge'), k5, 'valid') for j in (0, 1)], 1)
+          seams.append((sgn, zz, xy))
+      def field(p, nn, seams=seams, w2=w2):
+        best = -1.0
+        for sgn, zz, xy in seams:
+          if (p.x - px) * sgn < 0 or p.z < zz[0] - 0.01 or p.z > zz[-1]: continue
+          sx = np.interp(p.z, zz, xy[:, 0]); sy = np.interp(p.z, zz, xy[:, 1])
+          best = max(best, w2 - math.hypot(p.x - sx, p.y - sy))
+        return best
+      o = _strip(g, field, nm, S.get('out', 0.0009), S.get('th', 0.0012))
+      if o: strips.append((o, S))
     elif k in ('patch', 'fly', 'scoop'):
       def field(p, nn, k=k, S=S):
         x = p.x - px; dz = ztop - p.z
