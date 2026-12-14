@@ -23,8 +23,10 @@ def opt(k, d):
   return d
 import os
 MASK = opt('--mask', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gnm_face_uvmask.png'))
+CROSS = opt('--cross', '')   # comma list of cross-sex donors: upper face only
 SIG = float(opt('--sigma', '40')); SELF = float(opt('--self', '0.0'))
 PERSON, OUT, DON = A[0], A[1], A[2:]
+XD = [x for x in CROSS.split(',') if x]; DON = DON + XD
 def load(p): return np.asarray(Image.open(p).convert('RGB')).astype(np.float64) / 255.0 + 1e-3
 P = load(PERSON); H, W = P.shape[:2]; s = SIG * W / 2048.0
 def low(x, keep=None):   # normalised blur over baked texels only: unbaked black around the tile darkened the neck rim (13 Dec)
@@ -38,6 +40,9 @@ if MASK != 'none' and os.path.exists(MASK):   # donors vote only on the face + e
 BM = np.zeros((H, W))
 _bp = MASK.replace('face_uvmask', 'brow_uvmask') if MASK != 'none' else ''
 if _bp and os.path.exists(_bp): BM = np.asarray(Image.open(_bp).convert('L').resize((W, H), Image.BILINEAR)).astype(np.float64) / 255
+LO = np.zeros((H, W))
+_lp = MASK.replace('face_uvmask', 'lower_uvmask') if MASK != 'none' else ''
+if _lp and os.path.exists(_lp): LO = np.asarray(Image.open(_lp).convert('L').resize((W, H), Image.BILINEAR)).astype(np.float64) / 255
 logd = []; wts = []; tones = []
 for i, p in enumerate(DON):
   D = load(p)
@@ -58,20 +63,14 @@ for i, p in enumerate(DON):
   fmk = (FM > 0.5) & ok; tp = float(np.median(lum(P)[fmk])); td = float(np.median(lum(D)[fmk])); gap = abs(np.log(tp / td))
   cw = 0.35 * max(0.0, 1 - gap / 0.45); aw = 1.0 / (1 + 0.8 * gap)
   r = aw * r_l + cw * (r - r_l); tones.append(round(gap, 2))
-  logd.append(r); wts.append((SELF if same else 1.0) * ok * FM)
-WS = sum(wts)
-# per-texel MEDIAN over the voting donors (14 Dec): a mean let one donor's bake seam / stray strand through as a dark
-# cheek streak on every face mixed from it; with 3+ voters a defect in one donor is outvoted
-St = np.stack([np.where((w > 0.5)[..., None], r, np.nan) for w, r in zip(wts, logd)]).astype(np.float32)
-nv = (~np.isnan(St[..., 0])).sum(0)
-R = np.nan_to_num(np.nanmedian(St, axis=0)) if len(logd) > 1 else np.nan_to_num(St[0])
-R_mean = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]
-R = np.where((nv >= 3)[..., None], R, R_mean); del St
-R *= np.clip(WS / (0.5 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade out where too few donors vote
+  tw = float(np.exp(-(gap / 0.35) ** 2))   # donors near the person's tone count most (fair donors on deep skin: flat face)
+  logd.append(r); wts.append((SELF if same else 1.0) * tw * ok * FM * ((1 - 0.6 * LO) if p in XD else 1.0))   # lips are lips; only stubble differs: cross donors keep 40% on the lower face
+WS = sum(wts); R = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]   # (median dropped 14 Dec: the cheek line was a bake gutter, fixed at the source; tone weights need a weighted mean)
+R *= np.clip(WS / (0.3 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade out where too few donors vote
 out = np.clip(low(P) * np.exp(R) - 1e-3, 0, 1)
 Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(OUT)
 # how much of the person's own fine detail survives (correlation of high-pass luminance): the originality number
 hp = lambda x: lum(np.log(x) - np.log(low(x)))
 a, b = hp(P).ravel(), hp(out + 1e-3).ravel(); corr = float(np.corrcoef(a, b)[0, 1])
-rep = {'tone_gaps': tones, 'voted_share': round(float((WS > 0).mean()), 3), 'person': PERSON, 'donors': DON, 'sigma': SIG, 'self_weight': SELF, 'own_detail_corr': round(corr, 3)}
+rep = {'tone_gaps': tones, 'cross': XD, 'voted_share': round(float((WS > 0).mean()), 3), 'person': PERSON, 'donors': DON, 'sigma': SIG, 'self_weight': SELF, 'own_detail_corr': round(corr, 3)}
 json.dump(rep, open(OUT.rsplit('.', 1)[0] + '.json', 'w'), indent=1); print('SKIN_MIX', json.dumps(rep))

@@ -157,7 +157,9 @@ import json; c=json.load(open('$H/hybrid/cast.json'))['cast']
 for x in c: print(x['id'], int(bool(x.get('donor'))), x['gender'])" > $R/gnm_people.txt
 while read id dn_ g_; do d=$R/$id; [ "$dn_" = 1 ] && continue; [ -f $d/G/${id}_gnm_skin.png ] || continue
   dons=$(awk -v me=$id -v g=$g_ '$1!=me && (($3<0.5)==(g<0.5)) {print $1}' $R/gnm_people.txt | while read o; do ls $R/$o/G/${o}_gnm_skin.png 2>/dev/null; done | tr '\n' ' ')
-  [ $(echo $dons | wc -w) -ge 2 ] && { python3 $H/hybrid/gnm_skin_mix.py $d/G/${id}_gnm_skin.png $d/G/${id}_mix_skin.png $dons 2>&1 | grep -E '^SKIN_MIX|Error' | cut -c1-300 || true; } || echo "SKIN_MIX $id: fewer than 2 same-sex donors, face skin stays the scan person's"
+  xd=""; [ "$(python3 -c "print(int($g_ >= 0.5))")" = 1 ] && xd=$(awk -v me=$id '$1!=me && $3<0.5 {print $1}' $R/gnm_people.txt | while read o; do ls $R/$o/G/${o}_gnm_skin.png 2>/dev/null; done | paste -sd, -)
+  # men: women's skin may vote on the UPPER face (brows/eyes/nose; tone-weighted) - HSRD has one deep-skinned man (14 Dec)
+  [ $(echo $dons | wc -w) -ge 2 ] && { python3 $H/hybrid/gnm_skin_mix.py $d/G/${id}_gnm_skin.png $d/G/${id}_mix_skin.png $dons ${xd:+--cross $xd} 2>&1 | grep -E '^SKIN_MIX|Error' | cut -c1-300 || true; } || echo "SKIN_MIX $id: fewer than 2 same-sex donors, face skin stays the scan person's"
 done < $R/gnm_people.txt
 for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$H/hybrid/cast.json'))['cast'] if not c.get('donor') and (not '$ONLY' or c['id'] in '$ONLY'.split(','))))"); do d=$R/$id
   [ -f $GNPZ ] && [ -f $d/D/${id}_base_bl.glb ] || continue

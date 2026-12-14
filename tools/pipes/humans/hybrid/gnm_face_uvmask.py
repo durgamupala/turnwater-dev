@@ -21,4 +21,11 @@ bim = Image.new('L', (S, S), 0); bd = ImageDraw.Draw(bim)
 for t, uv in zip(TRI, TUV):
   if bsel[t].sum() >= 2 and not ((uv < 0).any() or (uv > 1).any()): bd.polygon([(u * S, (1 - v) * S) for u, v in uv], fill=255)
 bim.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(S / 512)).save(A[1].replace('face_uvmask', 'brow_uvmask'))
+# lower face (lips, chin, cheeks, jaw): where the sexes differ (stubble, lip shape). Cross-sex donors (--cross in
+# gnm_skin_mix.py) vote only OUTSIDE it - deep-skinned men had no deep-skinned male donor in HSRD (14 Dec)
+lsel = sum((G[nm.index(g)] > 0.5) for g in ('upper_lip_region', 'lower_lip_region', 'chin_region', 'left_cheek_region', 'right_cheek_region', 'left_parotid_region', 'right_parotid_region')) > 0
+lim = Image.new('L', (S, S), 0); ld = ImageDraw.Draw(lim)
+for t, uv in zip(TRI, TUV):
+  if lsel[t].sum() >= 2 and not ((uv < 0).any() or (uv > 1).any()): ld.polygon([(u * S, (1 - v) * S) for u, v in uv], fill=255)
+lim.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(S / 160)).save(A[1].replace('face_uvmask', 'lower_uvmask'))
 print('FACE_UVMASK', A[1], n, 'tris', round(float((np.asarray(im) > 127).mean()), 3))
