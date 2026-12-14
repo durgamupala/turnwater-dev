@@ -1447,13 +1447,37 @@ elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
     parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.04, 0.018, 0.1, (0, -Dp / 2 + 0.06, 0.05), bevel=0.002), flat_mat('plinth', (0.05, 0.05, 0.05), rough=0.6)))
     parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp + 0.02, T, (0, -0.01, Hc - T / 2), bevel=0.002), oak, grain=0))
     finish_static(parts)
+    # 14 Dec: shaker doors (frame + recessed centre) under a full-width cutlery drawer, bar pulls: the base unit every
+    # kitchen photo shows (slab doors + knobs read as a plain box, realness -7.6)
+    ztop = Hc - T - 0.165; dh = ztop - 0.1; pull = mat_once('cpull', lambda: flat_mat('pull brushed steel metal', (0.62, 0.62, 0.6), rough=0.35, metal=1.0))
+    def shaker(nm, par, w, hgt, cx, cz):
+      fr = 0.06; b_ = bmesh.new()
+      for (sx_, sz_, x_, z_) in ((fr, hgt, cx - w / 2 + fr / 2, cz), (fr, hgt, cx + w / 2 - fr / 2, cz), (w - 2 * fr, fr, cx, cz - hgt / 2 + fr / 2), (w - 2 * fr, fr, cx, cz + hgt / 2 - fr / 2)):
+        bm_merge(b_, bm_box(sx_, 0.02, sz_, (x_, -0.01, z_), bevel=0.002))
+      bm_merge(b_, bm_box(w - 2 * fr + 0.004, 0.012, hgt - 2 * fr + 0.004, (cx, -0.006, cz), bevel=0.001))
+      return mesh_obj(nm, b_, paint, parent=par)
+    def bar(nm, par, x, z, horiz):
+      b_ = bmesh.new(); L_ = 0.16 if horiz else 0.13
+      for o in (-1, 1): bm_merge(b_, bm_box(0.01, 0.025, 0.01, (x + (o * (L_ / 2 - 0.01) if horiz else 0), -0.0325, z + (0 if horiz else o * (L_ / 2 - 0.01)))))
+      bm_merge(b_, bm_taper_leg((x - (L_ / 2 if horiz else 0), -0.045, z - (0 if horiz else L_ / 2)), (x + (L_ / 2 if horiz else 0), -0.045, z + (0 if horiz else L_ / 2)), 0.012, 0.012, round_=True, seg=10))
+      return mesh_obj(nm, b_, pull, parent=par)
     for side in (-1, 1):
       dw = Wd / 2 - 0.004; h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * (Wd / 2 - 0.002), -Dp / 2 + 0.01, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 105 * side})
-      mesh_obj(h.name + '_slab', bm_box(dw, 0.018, Hc - T - 0.11, (-side * dw / 2, -0.009, 0.1 + (Hc - T - 0.11) / 2), bevel=0.002), paint, parent=h)
-      kb = mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.01, 0), (0.012, 0.022), (0, 0.025)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=h)
-      kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.04), -0.018, Hc - T - 0.1)
+      shaker(h.name + '_slab', h, dw, dh, -side * dw / 2, 0.1 + dh / 2)
+      bar(h.name + '_pull', h, -side * (dw - 0.045), ztop - 0.1, False)
+    dr = empty(ID + '_drawer', (0, -Dp / 2 + 0.01, Hc - T - 0.085), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.4})
+    shaker(ID + '_drawer_front', dr, Wd - 0.008, 0.15, 0, 0)
+    bar(ID + '_drawer_pull', dr, 0, 0.0, True)
+    ib_, id_ = Wd - 0.036 - 0.03, Dp - 0.08; db = bmesh.new()
+    for (sx_, sy_, sz_, c_) in ((0.012, id_, 0.1, (-ib_ / 2 + 0.006, id_ / 2 + 0.001, -0.01)), (0.012, id_, 0.1, (ib_ / 2 - 0.006, id_ / 2 + 0.001, -0.01)),
+                                (ib_, 0.012, 0.1, (0, id_ - 0.005, -0.01)), (ib_, id_, 0.008, (0, id_ / 2 + 0.001, -0.056))):
+      bm_merge(db, bm_box(sx_, sy_, sz_, c_, bevel=0.0008))
+    mesh_obj(ID + '_drawer_box', db, carc, parent=dr)
+    n = content('cutlery', 'cutlery tray of forks, knives and spoons', 'tool', ['hold', 'eat', 'lay'], dr, (0, 0.18, -0.052))
+    mesh_obj(n.name + '_tray', bm_box(0.3, 0.32, 0.045, (0, 0, 0.0225), bevel=0.003), mat_once('ctray', lambda: flat_mat('tray white plastic', (0.7, 0.7, 0.68), rough=0.4)), parent=n)
+    for k in range(6): mesh_obj(n.name + '_piece%d' % k, bm_box(0.022 if k % 3 == 2 else 0.016, 0.2, 0.003, (-0.1 + 0.04 * k, 0, 0.0065), bevel=0.001), mat_once('cutl', lambda: flat_mat('cutlery steel metal', (0.8, 0.8, 0.8), rough=0.25, metal=1.0)), parent=n)
     use_point('place', (0, 0, Hc), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Hc); use_point('prepare', (0, -Dp / 2 - 0.3, 0), 'prepare', facing=[0, 1])
-    use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_l', reach=0.6); use_point('store', (0, 0, 0.3), 'store', volume_l=round((Wd - 0.04) * (Dp - 0.04) * 0.7 * 1000))
+    use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_l', reach=0.6); use_point('open_drawer', (0, -Dp / 2 - 0.75, 1.5), 'open', target='drawer', reach=0.6, look_at=[0, -Dp / 2 + 0.01 - 0.4 + 0.2, Hc - T - 0.14]); use_point('store', (0, 0, 0.3), 'store', volume_l=round((Wd - 0.04) * (Dp - 0.04) * 0.7 * 1000))
     n = content('board', 'chopping board and knife', 'tool', ['hold', 'cut', 'prepare'], ROOT, (-0.25, 0.0, Hc), (0, 0, 0.15))
     mesh_obj(n.name + '_board', bm_box(0.4, 0.27, 0.02, (0, 0, 0.01), bevel=0.004), mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8)), parent=n)
     mesh_obj(n.name + '_blade', bm_box(0.2, 0.035, 0.002, (0.02, -0.06, 0.021)), flat_mat('knife steel metal', (0.8, 0.8, 0.8), rough=0.25, metal=1.0), parent=n)
