@@ -792,6 +792,13 @@ elif RECIPE == 'coil_pot':
     if t < 0.62: return belly(t)
     if t < 0.9: return Rb + (Rn - Rb) * (0.5 - 0.5 * math.cos((t - 0.62) / 0.28 * math.pi))
     return Rn * (1 + 0.35 * ((t - 0.9) / 0.1) ** 1.5 * 0.25)
+  if os.environ.get('POT_SHAPE', '1') == '2':   # 14 Dec lab: prof() steps out at t 0.62 (belly 0.957 Rb -> Rb): a moulded ledge; one smooth Catmull-Rom profile
+    _K = [(0.0, 0.38), (0.07, 0.72), (0.22, 0.93), (0.45, 1.0), (0.66, 0.94), (0.84, Rn / Rb), (0.93, Rn / Rb * 0.99), (1.0, Rn / Rb * 1.07)]
+    def prof(t):
+      t = min(max(t, 0.0), 1.0); i = max(k for k in range(len(_K) - 1) if _K[k][0] <= t) if t < 1 else len(_K) - 2
+      p0, p1, p2, p3 = _K[max(i - 1, 0)][1], _K[i][1], _K[i + 1][1], _K[min(i + 2, len(_K) - 1)][1]
+      u = (t - _K[i][0]) / (_K[i + 1][0] - _K[i][0])
+      return Rb * 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
   NR, NS = 64, 96; LOBES = rnd.choice((3, 4, 5))
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
   def ring(t, inner):
@@ -802,7 +809,7 @@ elif RECIPE == 'coil_pot':
       coil = 0.0011 * math.sin(t * Hp / 0.011 * 2 * math.pi + _nz.noise(c * 3 + Vector((SEED, 0, 0))) * 2)   # ~11 mm coils smoothed over
       dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15)                                 # finger pinches
       lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
-      wav = 0.004 * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
+      wav = float(os.environ.get('POT_WAV', 0.004)) * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
       r = r0 + (0 if inner else coil + dent) + lump
       out.append(bm.verts.new((c.x * r, c.y * r, z + wav + (0.0 if t > 0 else 0))))
     return out

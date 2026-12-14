@@ -31,7 +31,9 @@
    "FIELD_INSIDE": "0.6",
    "FIELD_EYE_Z": "2.15",
    "FIELD_Y": "0.4",
-   "FIELD_YAW": "-12"
+   "FIELD_YAW": "-12",
+   "METER": "0.61",
+   "FIELD_LOOK": "AgX_-_Very_High_Contrast"
   }
  },
  "fit": {

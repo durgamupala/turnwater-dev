@@ -310,6 +310,7 @@
     "a single rock"
    ],
    "photo_query": "flint nodule on foreshore | flint nodules on the beach | flint nodule | pyrite nodule in rock",
+   "not_title": ["fault in the", "shale", "formation", "outcrop"],
    "use": "grip",
    "density": 2600,
    "control": "coast_rocks_03",
