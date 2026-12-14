@@ -109,11 +109,23 @@ def iron_hatchet():
   KIND = 'tool'; era_meta(era='III', type='axe', mass_kg=0.95, head_kg=0.7, front=[0, -1], rest='side')
 R_['iron_hatchet'] = iron_hatchet
 
+def _old_steel(name, base, n=1024):
+  """used carbon-steel plate: brushed streaks along U, cloudy dull patches where hands and oil have been, a few small
+  rust freckles (baked, metallic)"""
+  g = np.random.default_rng(SEED + len(name) + 7).normal(0, 1, (n, n)).astype(np.float32)
+  k = 48; c = np.cumsum(np.pad(g, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
+  gg = np.random.default_rng(SEED + 91); cloud = _k1_smooth(gg, n, 5) + 0.5 * _k1_smooth(gg, n, 13); cloud = (cloud - cloud.mean()) / (cloud.std() + 1e-6)
+  fr = np.clip(_k1_smooth(gg, n, 61) * 1.0 + 0.6 * _k1_smooth(gg, n, 9) - 1.7, 0, 1); fr = np.clip(fr * 4, 0, 1)
+  col = np.array(base, np.float32)[None, None, :] * (1 + 0.04 * st[..., None]) * (1 - 0.13 * np.clip(cloud, -1, 2)[..., None])
+  col = col * (1 - fr[..., None]) + np.array((0.24, 0.13, 0.07), np.float32)[None, None, :] * fr[..., None]
+  r = np.clip(0.44 + 0.05 * st + 0.07 * cloud + 0.35 * fr, 0.3, 0.85).astype(np.float32)
+  m = image_mat(name, np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r, metal=1.0, spec=0.5); m['tile'] = 0.25; return m
+
 def hand_saw():
   # carpenter's handsaw (era V): 550 mm taper-ground blade, 0.9 mm thick, 115 mm at the heel, 65 mm at the toe,
   # 8 points per inch, closed beech handle with three brass saw screws. Lies flat; heel on the handle, toe on the table.
   global KIND; Lb = 0.55; t = 0.0009; pitch = 0.0254 / 8; toothh = 0.0026
-  blade = brushed_mat('saw blade steel', base=(0.58, 0.58, 0.58))
+  blade = mat_once('sawsteel', lambda: _old_steel('saw blade steel', (0.50, 0.50, 0.50)))   # 14 Dec: clean brushed blade read as a mirror beside the real control's dull, spotted plate
   wood = _wood('beech handle', 'ash_veneer', tint=(0.62, 0.45, 0.30), sat=0.7)   # varnished, aged beech (fine_grained_wood read orange and rough)
   brass = flat_mat('brass screw metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0)
   # blade outline (x along blade, y up): teeth along y=0, straight back tapering heel -> toe, nib near the toe
