@@ -33,7 +33,7 @@ get(g['url'], os.path.join(d, m + '.gltf'))
 for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
 PY
     fi
-    env $shotenv ROOM=$room PLACE=$place SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $d/$ctl.gltf $R/final/shots/control_${ctl}_${id}_room.png 720 > /dev/null 2>&1
+    cm=; [ "$place" = wall ] && cm="MOUNT=wall"; env $shotenv $cm ROOM=$room PLACE=$place SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $d/$ctl.gltf $R/final/shots/control_${ctl}_${id}_room.png 720 > /dev/null 2>&1
   fi
 done < $R/items.txt
 python3 - "$P/devices.json" "$R" "$1" > $R/subjects.json <<'PY'

@@ -1506,7 +1506,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "hanging_picture_frame_02",
    "density": 600,
    "room": "modern",
    "place": "wall",
@@ -1514,7 +1514,8 @@
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "2.0",
-    "ELEV": "8"
+    "ELEV": "8",
+    "ROOM_H": "3.6"
    },
    "use": [
     "watch"
@@ -1567,7 +1568,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "wall_clock",
    "density": 1300,
    "room": "modern",
    "place": "wall",

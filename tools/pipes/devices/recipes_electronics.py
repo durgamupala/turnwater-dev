@@ -1016,7 +1016,7 @@ def departures_board():
     parts.append(mesh_obj(ID + '_vent%d' % k, bm_box(0.20, 0.03, 0.003, (-1.05 + k * 0.3, -D / 2, top - H - 0.0005), bevel=0.0), plastic('vent black', (0.02, 0.02, 0.02), 0.7)))
   parts = [weld(parts), do]
   finish_static(parts); info['parts'] += ['case', 'glass', 'header + 2 screens', 'vents']
-  empty(ID + '_light_screen', (0, yF - 0.1, top - H / 2), ROOT, {'use': 'light', 'on_by': 'flight_info_system', 'lumen': 1400, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '2.86:1', 'emit_strength': 1.2})
+  empty(ID + '_light_screen', (0, yF - 0.1, top - H / 2), ROOT, {'use': 'light', 'on_by': 'flight_info_system', 'lumen': 1400, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '2.86:1', 'emit_strength': 2.0})
   use_point('watch', (0, -3.2, -1.0), 'watch', target=ID + '_display', facing=[0, 1], read=['time', 'destination', 'flight', 'gate', 'remarks'], read_m=12)
   KIND = 'device'; era_meta(era='VI', type='flight_board', mass_kg=78.0, power_w=420, features=['screen', 'flight_list', 'clock', 'status_colours'], sounds=[], front=[0, -1],
                             mount='wall', hang_h=2.45, wall_plane_y=0.0, data_from='flight_info_system', hung_on='wall cleat behind the top edge')

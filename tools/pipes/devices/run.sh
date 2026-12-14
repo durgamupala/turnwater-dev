@@ -75,7 +75,8 @@ for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   UPMASK=1 $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
   # the control goes through its item's own room shot (same room, place and camera settings)
   read croom cplace cenv < <(python3 -c "import json;print(next(('%s %s %s' % (i.get('room','modern'), i.get('place','table'), ' '.join('%s=%s' % kv for kv in i.get('shot', {}).items()) or 'NOSHOT=1') for i in json.load(open('$P/devices.json'))['items'] if i.get('control')=='$m'),'modern table NOSHOT=1'))")
-  env $cenv UPMASK=1 ROOM=$croom PLACE=$cplace SAMPLES=256 $BL -b -P $(dirname $P)/household/room_shot.py -- $d/$m.gltf $R/final/shots/control_${m}_room.png 720 > /dev/null 2>&1 || true
+  cm=; [ "$cplace" = wall ] && cm="MOUNT=wall"   # Poly Haven controls carry no tw mount: hang them like the wall item
+  env $cenv $cm UPMASK=1 ROOM=$croom PLACE=$cplace SAMPLES=256 $BL -b -P $(dirname $P)/household/room_shot.py -- $d/$m.gltf $R/final/shots/control_${m}_room.png 720 > /dev/null 2>&1 || true
 done
 # photo bar: studio / field / room shots of each item (and its control first) vs real photos of the thing
 python3 - "$P/devices.json" "$R" > $R/final/photo_items.json <<'EOF'

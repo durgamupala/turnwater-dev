@@ -255,9 +255,9 @@ def departures_board(s=1.5):
   # airport departures board front (one picture across the whole glass, 2.46 x 0.86 m at 1.5 px/mm): lit header
   # 'Departures' with a plane sign and the clock, two screens of flights (time, destination, flight, gate, remarks).
   # Places are Veyra's own, flight codes made up, no carrier marks; no 13 anywhere (owner rule)
-  W, H = int(2460 * s), int(860 * s); im = Image.new('RGB', (W, H), (8, 10, 14)); d = ImageDraw.Draw(im)
+  W, H = int(2460 * s), int(860 * s); im = Image.new('RGB', (W, H), (6, 12, 30)); d = ImageDraw.Draw(im)
   px = lambda mm: int(mm * s)
-  d.rectangle([0, 0, W, px(160)], fill=(16, 34, 78))
+  d.rectangle([0, 0, W, px(160)], fill=(10, 26, 72))
   cy = px(80); x0 = px(60)   # plane sign: fuselage, swept wings, tail, seen from above, nose up-right
   pl = [(0, -4), (2, -1), (9, 3), (9, 5), (2, 3), (1, 8), (3, 10), (3, 11), (0, 10), (-3, 11), (-3, 10), (-1, 8), (-2, 3), (-9, 5), (-9, 3), (-2, -1)]
   import math as m_; a = m_.radians(45); k = px(6.5)
@@ -276,11 +276,11 @@ def departures_board(s=1.5):
           ('17:05', 'Lune Point', 'KR 49', 'C5', 'On time', (240, 240, 240))]
   for k, (sx0, sx1) in enumerate(((0, 1210), (1250, 2460))):
     X0, X1 = px(sx0), px(sx1); Y0 = px(180); rh = px(68)
-    d.rectangle([X0, Y0, X1, Y0 + px(56)], fill=(30, 44, 70)); cols = [X0 + px(c) for c in (20, 175, 530, 715, 830)]
-    for c, lab in zip(cols, ('Time', 'Destination', 'Flight', 'Gate', 'Remarks')): d.text((c, Y0 + px(10)), lab, font=font(px(34), bold=True), fill=(170, 190, 220))
+    d.rectangle([X0, Y0, X1, Y0 + px(56)], fill=(8, 20, 58)); cols = [X0 + px(c) for c in (20, 175, 530, 715, 830)]
+    for c, lab in zip(cols, ('Time', 'Destination', 'Flight', 'Gate', 'Remarks')): d.text((c, Y0 + px(10)), lab, font=font(px(34), bold=True), fill=(255, 214, 70))
     for j, r in enumerate(rows[k * 9:(k + 1) * 9]):
-      y = Y0 + px(62) + j * rh; d.rectangle([X0, y, X1, y + rh - px(4)], fill=(14, 20, 34) if j % 2 else (20, 28, 46))
-      for c, v in zip(cols, r[:4]): d.text((c, y + px(12)), v, font=font(px(40), bold=c == cols[0]), fill=(250, 250, 245))
+      y = Y0 + px(62) + j * rh; d.rectangle([X0, y, X1, y + rh - px(4)], fill=(16, 42, 108) if j % 2 else (24, 58, 140))   # typical flight boards: blue rows, white text, yellow times
+      for c, v in zip(cols, r[:4]): d.text((c, y + px(12)), v, font=font(px(40), bold=c == cols[0]), fill=(255, 214, 70) if c == cols[0] else (250, 250, 245))
       d.text((cols[4], y + px(13)), r[4], font=font(px(38), bold=True), fill=r[5])
   assert '13' not in ' '.join(' '.join(r[:5]) for r in rows)
   save(im, 'departures_board', grain=1.0, blur=0.4)
