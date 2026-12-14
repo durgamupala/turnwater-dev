@@ -17,7 +17,8 @@
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
   "env": {
-   "METER": 0.55
+   "METER": 0.55,
+   "FIELD_LOOK": "AgX - High Contrast"
   }
  },
  "fit": {
@@ -63,5 +64,10 @@
     "density": 750
    }
   }
- }
+ },
+ "weather": [
+  "wood",
+  "grime=1.0",
+  "edge=0.45"
+ ]
 }
