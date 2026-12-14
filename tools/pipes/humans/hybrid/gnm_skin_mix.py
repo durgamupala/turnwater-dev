@@ -61,17 +61,25 @@ for i, p in enumerate(DON):
   # tone match (14 Dec): fair donors on deep skin made Ama's face ashy - their feature colour (pink lips, red cheeks)
   # does not exist on deep skin. Chroma detail fades out and luminance detail is damped as the tones part.
   fmk = (FM > 0.5) & ok; tp = float(np.median(lum(P)[fmk])); td = float(np.median(lum(D)[fmk])); gap = abs(np.log(tp / td))
-  cw = 0.35 * max(0.0, 1 - gap / 0.45); aw = 1.0 / (1 + 0.8 * gap)
+  CW0 = float(os.environ.get("MIX_CHROMA", "0.35")); AWK = float(os.environ.get("MIX_DAMP", "0.8"))
+  cw = CW0 * max(0.0, 1 - gap / 0.45); aw = 1.0 / (1 + AWK * gap)
   r = aw * r_l + cw * (r - r_l); tones.append(round(gap, 2))
   tw = float(np.exp(-(gap / 0.35) ** 2))   # donors near the person's tone count most (fair donors on deep skin: flat face)
   vote = (SELF if same else 1.0) * ok * FM * ((1 - 0.6 * LO) if p in XD else 1.0); votes.append(vote)
   logd.append(r); wts.append(tw * vote + 1e-6 * vote)   # lips are lips; only stubble differs: cross donors keep 40% on the lower face
 WS = sum(wts); R = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]   # (median dropped 14 Dec: the cheek line was a bake gutter, fixed at the source; tone weights need a weighted mean)
+# averaging N donors shrinks their uncorrelated fine detail (pores, stubble, marks) by ~1/sqrt(N): 4 male donors gave a
+# smoother, airbrushed face than 2 (heavy45m, 14 Dec). Restore the donors' own detail level (luminance, face mask),
+# gain capped at DETAIL_GAIN_MAX
+fmk_ = (FM > 0.5) & (WS > 0); GMAX = float(os.environ.get('DETAIL_GAIN_MAX', '1.8')); gain = 1.0
+if fmk_.sum() > 1000:
+  sd_d = sum(float(np.mean(w[fmk_])) * float(lum(r)[fmk_].std()) for w, r in zip(wts, logd)) / max(1e-9, sum(float(np.mean(w[fmk_])) for w in wts))
+  gain = float(np.clip(sd_d / max(1e-9, float(lum(R)[fmk_].std())), 1.0, GMAX)); R *= gain
 R *= np.clip(sum(votes) / (0.3 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade by raw votes, not tone weights   # fade out where too few donors vote
 out = np.clip(low(P) * np.exp(R) - 1e-3, 0, 1)
 Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(OUT)
 # how much of the person's own fine detail survives (correlation of high-pass luminance): the originality number
 hp = lambda x: lum(np.log(x) - np.log(low(x)))
 a, b = hp(P).ravel(), hp(out + 1e-3).ravel(); corr = float(np.corrcoef(a, b)[0, 1])
-rep = {'tone_gaps': tones, 'cross': XD, 'voted_share': round(float((WS > 0).mean()), 3), 'person': PERSON, 'donors': DON, 'sigma': SIG, 'self_weight': SELF, 'own_detail_corr': round(corr, 3)}
+rep = {'tone_gaps': tones, 'cross': XD, 'voted_share': round(float((WS > 0).mean()), 3), 'person': PERSON, 'donors': DON, 'sigma': SIG, 'self_weight': SELF, 'own_detail_corr': round(corr, 3), 'detail_gain': round(gain, 2)}
 json.dump(rep, open(OUT.rsplit('.', 1)[0] + '.json', 'w'), indent=1); print('SKIN_MIX', json.dumps(rep))
