@@ -172,7 +172,24 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 # light comes from over the photographer's shoulder, a bit to the side. (Was phi + 150 deg, which put the camera nearly
 # INTO the sun: every field shot was backlit, shadows toward the lens, dark and flat - the field controls' luma/contrast
 # misses, 10 Dec.) Camera direction from the subject = (-cos az, sin az), same convention as the sun vector d.
-c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '150' if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
+_hx, _hy = hi.x - lo.x, hi.y - lo.y
+# thin flat subjects (fence, gate, hurdle) in the studio rim key showed only their shaded face: the colour gate read a
+# wattle fence 0.15 vs real 0.18 whatever the albedo (machines 14 Dec). Studio only: key at 60 deg and the broad face
+# turned to the bisector of key and lens (lit and seen at ~cos 30). STUDIO_THIN=0 off, =1 force; auto at depth < 0.15 width
+STUDIO_THIN = STUDIO and not os.environ.get('SIDE_ON') and (os.environ.get('STUDIO_THIN') == '1' or (os.environ.get('STUDIO_THIN', 'auto') == 'auto' and min(_hx, _hy) < 0.15 * max(_hx, _hy)))
+c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', ('60' if STUDIO_THIN else '150') if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
+if STUDIO_THIN:
+  _bis = math.atan2(math.sin(phi) + math.sin(az), -math.cos(phi) - math.cos(az))   # heading (atan2(y, -x) convention) of the key/lens bisector
+  _cur = math.atan2(-1.0, 0.0) if _hx >= _hy else math.atan2(0.0, 1.0)   # normal -y -> (x=0,y=-1); -x -> (x=-1,y=0) in the same (y, -x) convention
+  _rot = _bis - _cur; _roots_t = set()
+  for o in ms:
+    _r = o
+    while _r.parent is not None: _r = _r.parent
+    _roots_t.add(_r)
+  for o in _roots_t: o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(_rot, 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
+  bpy.context.view_layer.update()
+  pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+  print('STUDIO_THIN turn', round(math.degrees(_rot)), 'key off 60', flush=True)
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
 # things with a front (a building's door) turn it to the camera, as a photographer would
 import json as _j
