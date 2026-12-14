@@ -376,7 +376,7 @@ def forge_bellows():
       for j in range(ny_):
         stone((-hx / 2 + (i + 0.5) * hx / nx_ + rnd.uniform(-0.02, 0.02) + (0.04 if k % 2 else 0) * (1 if i < 2 else -1), -hy / 2 + (j + 0.5) * hy / ny_ + rnd.uniform(-0.02, 0.02), k * ch),
               (hx / nx_ * rnd.uniform(0.9, 1.0), hy / ny_ * rnd.uniform(0.9, 1.0), ch * rnd.uniform(0.95, 1.05)), yaw=rnd.uniform(-0.05, 0.05))
-  daub = _mat('forge_clay', None, 'brown_mud_02', 5.0, target=(0.17, 0.12, 0.09), contrast=0.6)
+  daub = _mat('forge_clay', None, 'brown_mud_02', 5.0, target=(0.085, 0.068, 0.058), contrast=0.6)   # 14 Dec: fire-blackened clay pan (0.17 brown read as a wooden lid)
   disc((0, 0, hh + 0.03), min(hx, hy) / 2 * 0.95, 0.06, daub, seg=40)
   coal = _mat('charcoal', None, 'rock_boulder_dry', 3.0, target=(0.035, 0.033, 0.032), contrast=0.7, rough=0.85)
   for k in range(26):   # a heap of charcoal lumps over the tuyere's mouth
@@ -393,12 +393,12 @@ def forge_bellows():
       bar(V3((-W_ / 2 - 0.08, yy, zb - 0.05)), V3((W_ / 2 + 0.08, yy, zb - 0.05)), 0.05, 'oak_log', sides=9)
   else:
     for yy in (y0 - 0.15, y0 - L_ + 0.1): bar(V3((-W_ / 2 - 0.08, yy, zb / 2)), V3((W_ / 2 + 0.08, yy, zb / 2)), zb / 2, 'oak_log', sides=9)
-  panel(V3((0, y0 - L_ / 2, zb + 0.015)), (W_, L_, 0.03), 'oak', bevel=0.2)
+  panel(V3((0, y0 - L_ / 2, zb + 0.015)), (W_, L_, 0.03), 'gate_oak_grey', bevel=0.2)
   hz = zb + 0.045   # hinge line at the nozzle end
-  top = panel(V3((0, 0, 0)), (W_, L_, 0.03), 'oak', bevel=0.2)
+  top = panel(V3((0, 0, 0)), (W_, L_, 0.03), 'gate_oak_grey', bevel=0.2)
   top.data.transform(Matrix.Translation(V3((0, -L_ / 2, 0.015)))); top.data.transform(Matrix.Rotation(-th, 4, 'X')); top.data.transform(Matrix.Translation(V3((0, y0, hz))))
   hy_ = y0 - (L_ - 0.05) * math.cos(th); hz_ = hz + (L_ - 0.05) * math.sin(th) + 0.03
-  tube([V3((0, hy_, hz_)), V3((0, hy_ - 0.02, hz_ + 0.18)), V3((0, hy_ - 0.03, hz_ + 0.34))], 0.022, 'oak', taper=0.0, seg=8)
+  tube([V3((0, hy_, hz_)), V3((0, hy_ - 0.02, hz_ + 0.18)), V3((0, hy_ - 0.03, hz_ + 0.34))], 0.022, 'gate_oak_grey', taper=0.0, seg=8)
   hide = 'hide'
   bm = bmesh.new()   # the leather: a wedge between the boards, sides drawn in a little (pleated hide)
   for (yy, zt_) in ((y0 - 0.02, hz + 0.005), (y0 - L_ + 0.02, hz + 0.02 + (L_ - 0.04) * math.sin(th) - 0.01)):
@@ -407,7 +407,7 @@ def forge_bellows():
   bmesh.ops.convex_hull(bm, input=bm.verts[:])
   me = bpy.data.meshes.new('leather'); bm.to_mesh(me); bm.free(); lo = bpy.data.objects.new('leather', me); bpy.context.collection.objects.link(lo)
   me.uv_layers.new(); log_uv(lo); finish(lo, hide)
-  tube([V3((0, y0 + 0.03, zb + 0.04)), V3((0, -hy / 2 - 0.12, tz - 0.05))], 0.025, 'oak', taper=0.2, seg=8)   # wooden nozzle into the tuyere
+  tube([V3((0, y0 + 0.03, zb + 0.04)), V3((0, -hy / 2 - 0.12, tz - 0.05))], 0.025, 'gate_oak_grey', taper=0.2, seg=8)   # wooden nozzle into the tuyere
   mover('bellows', 'rotate', (1, 0, 0), (0, y0, hz), [box_r((-W_ / 2 - 0.03, y0 - L_ - 0.06, hz - 0.012 + 0.0), (W_ / 2 + 0.03, y0 + 0.005, hz_ + 0.4))], 'pump', reach_from='blow',
         range_deg=[0, int(F['open_deg']) - 1],   # built open; a +x turn presses it shut (duet 12 Dec: [-13, 0] swept it wider open, never down)
         flex=[box_r((-W_ / 2, y0 - L_, zb + 0.03), (W_ / 2, y0, hz_)), box_r((-0.06, y0 - 0.03, zb), (0.06, y0 + 0.1, hz + 0.08))], journal_r=0.02,   # flex: leather sides and the hide-lashed nozzle joint
@@ -419,9 +419,9 @@ def forge_bellows():
   ax_ = hx / 2 + 0.45
   stone((ax_, 0.05, 0.0), (0.42, 0.34, 0.42), yaw=0.2, mat=FIELD[1])
   stone((ax_ + 0.05, 0.0, 0.42), (0.11, 0.08, 0.07), yaw=0.6, mat=FIELD[0])
-  for sgn in (-1, 1): bar(V3((hx / 2 - 0.05, -hy / 2 + 0.12 + sgn * 0.015, hh + 0.015)), V3((hx / 2 - 0.55, -hy / 2 + 0.12 - sgn * 0.02, hh + 0.02)), 0.012, 'oak', sides=6)
+  for sgn in (-1, 1): bar(V3((hx / 2 - 0.05, -hy / 2 + 0.12 + sgn * 0.015, hh + 0.015)), V3((hx / 2 - 0.55, -hy / 2 + 0.12 - sgn * 0.02, hh + 0.02)), 0.012, 'gate_oak_grey', sides=6)
   lash(V3((hx / 2 - 0.2, -hy / 2 + 0.12, hh + 0.015)), V3((1, 0, 0)), 0.03)
-  tc = V3((ax_ - 0.05, 0.6, 0.34)); open_vessel(tc, (0.46, 0.34, 0.24), 'oak', wall=0.035)   # a hewn tub beside the anvil
+  tc = V3((ax_ - 0.05, 0.6, 0.34)); open_vessel(tc, (0.46, 0.34, 0.24), 'gate_oak_grey', wall=0.035)   # a hewn tub beside the anvil
   wm = _mat('quench_water', None, 'brown_mud_02', 3.0, target=(0.02, 0.022, 0.018), rough=0.1, smooth=True)
   panel(V3((tc.x, tc.y, tc.z - 0.14)), (0.44, 0.32, 0.01), wm, bevel=0.3)
   feat('quench_trough', 'holder', tc, r=0.16, depth=0.1, reach_from='smith', tags=['quench'], does='water to quench the hot work')

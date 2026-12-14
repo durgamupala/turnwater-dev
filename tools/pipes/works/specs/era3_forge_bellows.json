@@ -18,12 +18,18 @@
   "control_scan": "stone_fire_pit",
   "not": [
    "a modern gas forge",
-   "a fireplace in a living room"
+   "a fireplace in a living room",
+   "a printed advertisement page with text"
   ],
   "env": {
    "METER": 0.61,
    "FIELD_LOOK": "AgX - Very High Contrast"
-  }
+  },
+  "not_title": [
+   "bellows ad",
+   "myths and fables",
+   "silhouette"
+  ]
  },
  "fit": {
   "pipeline": "works",
@@ -85,7 +91,8 @@
   "bellows_gap": 0.45,
   "weather": [
    "stone",
-   "lichen=0"
+   "lichen=0",
+   "soot=0.3"
   ]
  },
  "engine": {
