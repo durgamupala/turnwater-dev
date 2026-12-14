@@ -251,6 +251,7 @@ size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens
 _fill_def = '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55'
 if ROOM == 'hut' and _fill_place == 'floor' and dims.z < 0.35 * max(dims.x, dims.y) and max(dims.x, dims.y) > 1.0: _fill_def = '0.75'   # 13 Dec: long low things in a small hut (beds, hides) are photographed close; at 0.55 the bed sat 5.6 m off, lost in the room
 if _fill_place == 'floor' and max(dims.x, dims.y) < 0.75 and dims.z < 0.3 * max(dims.x, dims.y) and 'ELEV' not in os.environ: os.environ['ELEV'] = '50'; _fill_def = '0.7'   # 13 Dec: small flat kits on the floor (knapping pad, tally sticks) are photographed close from above, not as a speck at 0.55
+_fill_def = str(float(os.environ.get('FILL', _fill_def)) * float(os.environ.get('FILL_MUL', '1'))); os.environ.pop('FILL', None)   # 14 Dec: FILL_MUL for the 3-view median verdict (v2 = FILL x0.85)
 dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', _fill_def)))   # tall things against a wall are photographed filling the frame
 camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
 if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
