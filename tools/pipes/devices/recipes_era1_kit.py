@@ -602,10 +602,16 @@ def sewing_kit():
   for k in range(48):   # the wrapper: an irregular cut hide, roughly 340 x 240 mm
     t = 2 * math.pi * k / 48; rr = 1 + 0.035 * math.sin(3 * t + 1) + 0.02 * math.sin(7 * t) + rk.uniform(-0.01, 0.01)
     ct, st = math.cos(t), math.sin(t); out.append((0.170 * rr * (abs(ct) ** 0.5) * (1 if ct >= 0 else -1), 0.120 * rr * (abs(st) ** 0.5) * (1 if st >= 0 else -1)))
-  mat_ = bm_extrude_outline(out, 0.0, mt)
-  bmesh.ops.subdivide_edges(mat_, edges=[e for e in mat_.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6], cuts=2, use_grid_fill=False)
-  bmesh.ops.triangulate(mat_, faces=mat_.faces[:])
-  parts.append(mesh_obj(ID + '_wrap', mat_, _k1_buckskin(), smooth=False))
+  # 14 Dec: the flat cut slab read as a placemat (-4.5 vs control -0.8). Hide is now concentric rings (a radial grid), its
+  # rim lifting and waving like a hide that has been rolled; the tie end (-x) and the middle where the kit lies stay flat
+  def lift(x, y, s):
+    a = math.atan2(y, x); away = 0.5 + 0.5 * math.cos(a)   # 0 at the tie end, 1 at the far end
+    return 0.0 if s < 0.78 else ((s - 0.78) / 0.22) ** 1.6 * (0.004 + 0.007 * away) * (1 + 0.45 * math.sin(3 * a + 0.7))
+  S = [1.0, 0.95, 0.9, 0.84, 0.78, 0.66, 0.52, 0.38, 0.24, 0.12, 0.04]
+  top = [[Vector((x * s_, y * s_, mt + lift(x, y, s_))) for x, y in out] for s_ in S]
+  bot = [[Vector((x * s_, y * s_, lift(x, y, s_))) for x, y in out] for s_ in S]
+  mat_ = bm_loft(top[::-1] + bot)   # centre top -> rim -> centre bottom; caps close the two tiny centre rings
+  parts.append(mesh_obj(ID + '_wrap', mat_, _k1_buckskin(), smooth=True))
   # thong ties sewn at one edge
   for k, y0 in enumerate((-0.03, 0.03)):
     tp = [Vector((-0.168 + 0.004 * math.sin(i), y0 + 0.003 * i * (1 if k else -1) * 0.3, mt + 0.0012)) + Vector((-0.012 * i, 0, 0)) * (1 if i < 1 else 1) for i in range(1)]
