@@ -11,10 +11,9 @@ nature6e2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e2 silv
 nature2e: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2e wild_apple_tree
 nature8b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8b donkey rock_pigeon
 nature6c2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6c2 mouflon_sheep red_fox
-nature17: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature17 empodium othonna dead_stump
-nature10b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10b ice_plant quiver_tree
-nature12: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature12 ursinia heliophila
+nature17b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature17b othonna dead_stump
 nature14: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature14 malabar_chestnut
 nature15: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15 jacaranda
 nature6g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6g lady_fern
 nature9b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature9b grey_willow
+nature10c: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10c glossy_currant

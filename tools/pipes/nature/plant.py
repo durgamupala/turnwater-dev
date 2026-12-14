@@ -158,7 +158,7 @@ if _uv is not None:
     tr = [t for t in _me.loop_triangles if t.material_index == i]
     if not tr: continue
     wt = [[_me.vertices[v].co[:] for v in t.vertices] for t in tr]; ut = [[_uv.data[l].uv[:] for l in t.loops] for t in tr]
-    issues += pc.texel_aspect(wt, ut, im.size, m.name)
+    issues += pc.texel_aspect(wt, ut, im.size, m.name, limit=float(S.get('src', {}).get('texel_aspect_scan', 1.6)))  # scan-authored UVs (measured on the raw Poly Haven model) may set a higher limit
 issues += pc.foliage(len(lf0), S.get('kind'))
 if os.path.exists(BASE + '.gate.json'):   # scatter/cards.py gates: trunk girth kept through reduction, leaf card albedo
   _cg = json.load(open(BASE + '.gate.json')); notes['cards_gate'] = _cg

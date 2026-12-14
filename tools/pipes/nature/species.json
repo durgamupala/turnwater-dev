@@ -2610,7 +2610,8 @@
     "path": "prep",
     "tris": 6000,
     "split": 0,
-    "object": "flower_heliophila_small"
+    "object": "flower_heliophila_small",
+    "texel_aspect_scan": 2.0
    },
    "height_m": 0.35,
    "uses": [
