@@ -867,8 +867,20 @@ def skydock():
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
   gl = glass_mat('hw_glass_screen', (0.9, 0.92, 0.92), 0.02)
   kick = _mat('hw_kick_panel', None, 'blue_metal_plate', 1.5, target=tuple(F.get('kick', (0.42, 0.41, 0.37))), contrast=0.15, rough=0.45, smooth=True)   # painted steel base band   # platform screens: low-iron glass, near neutral (default tint read green through stacked panes, hw10e)
-  panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); panel(V3((0, 0, zp - 0.03)), (Lp, Wp, 0.06), pave, bevel=0.05)
-  panel(V3((0, ye + 0.75, zp + 0.003)), (Lp - 0.2, 0.6, 0.012), tact, bevel=0.2)   # tactile warning strip behind the screen line
+  panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); tg0_ = 0.008 if F.get('tile_m') else 0.0
+  if tg0_: pave = _mat('hw_grout', None, 'smooth_concrete_floor', 1.0, target=(0.09, 0.088, 0.083), contrast=0.6, rough=0.8)   # tiled: the slab top is the grout bed, 8 mm down
+  panel(V3((0, 0, zp - 0.03 - tg0_ / 2)), (Lp, Wp, 0.06 - tg0_), pave, bevel=0.05)
+  if F.get('tile_m'):   # 14 Dec: real platforms are laid in large tiles with visible joints (a plain slab read as a render): the slab top drops 8 mm as dark grout and tiles sit in it 6 mm apart (lod welds at 3.6 mm)
+    tile = _mat('hw_floor_tile', None, 'terrazzo_tiles', 2.0, target=tuple(F.get('floor', (0.21, 0.185, 0.15))), contrast=0.8, rough=0.45)
+    tm_, tg_ = F["tile_m"], 0.006; nx_ = int(round(Lp / tm_)) | 1   # odd count: a tile, not a joint, at x 0 (physics measures the platform top there)
+    yr_ = [(ye + 0.02, ye + 0.44)] + [(ye + 1.06 + tm_ * k, min(Wp / 2 - 0.02, ye + 1.06 + tm_ * (k + 1))) for k in range(int((Wp - 1.07) / tm_ + 0.999))]
+    for y0_, y1_ in yr_:
+      if y1_ - y0_ < 0.1: continue
+      for i_ in range(nx_):
+        x0_ = -Lp / 2 + Lp * i_ / nx_
+        bpy.ops.mesh.primitive_cube_add(size=1, location=V3((x0_ + Lp / nx_ / 2, (y0_ + y1_) / 2, zp - 0.004))); o_ = bpy.context.object   # square-cut (a bevel on a big flat face shades as a pillow: craft smooths by angle)
+        o_.scale = (Lp / nx_ - tg_, y1_ - y0_ - tg_, 0.008); bpy.ops.object.transform_apply(scale=True); log_uv(o_); finish(o_, tile)
+  panel(V3((0, ye + 0.75, zp + 0.003 - tg0_ / 2 - (0.001 if tg0_ else 0))), (Lp - 0.2, 0.6, 0.012 + tg0_ - (0.002 if tg0_ else 0)), tact, bevel=0.2)   # tiled: stands on the grout bed   # tactile warning strip behind the screen line
   # screen-door line 0.35 m in from the edge: fixed glass panes, two door pairs at the cabin's door positions
   ys = ye + 0.35; hdr = zp + 2.2; dw = F.get('door_w', 1.7)
   # berths (13 Dec): real station platforms are long rows of door units (a 12 m one-door stop matched no real photo set:
@@ -882,7 +894,9 @@ def skydock():
   for i in range(0, len(xs), 2):
     x0, x1 = xs[i], xs[i + 1]; n_ = max(1, int((x1 - x0) / 1.4 + 0.5))
     for k in range(n_):
-      a_, b_ = x0 + (x1 - x0) * k / n_ + 0.01, x0 + (x1 - x0) * (k + 1) / n_ - 0.01
+      gm_ = 0.035 if F.get('mullions') else 0.01   # 14 Dec: real screen-door lines are framed units (steel mullion between fixed panes)
+      a_, b_ = x0 + (x1 - x0) * k / n_ + (gm_ if k else 0.01), x0 + (x1 - x0) * (k + 1) / n_ - (gm_ if k < n_ - 1 else 0.01)
+      if F.get('mullions') and k: panel(V3((x0 + (x1 - x0) * k / n_, ys, (zp + hdr) / 2)), (0.05, 0.1, hdr - zp), steel, bevel=0.15)   # mullion, 1 cm clear of each pane edge
       sheet_grid([[V3((a_, ys, zp + 0.05)), V3((a_, ys, hdr - 0.02))], [V3((b_, ys, zp + 0.05)), V3((b_, ys, hdr - 0.02))]], gl, 0.02, 'screen_pane')
       if F.get('kick_h'): panel(V3(((a_ + b_) / 2, ys + 0.03, zp + 0.06 + F['kick_h'] / 2)), (b_ - a_ - 0.01, 0.03, F['kick_h']), kick, bevel=0.2)   # solid base band on the platform side of the fixed pane
   # door leaves stowed open behind the fixed panes, posts either side, a light over each door. Door tests 12 Dec: the
@@ -917,6 +931,9 @@ def skydock():
     feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.09, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))
   panel(V3((0, ys, hdr + 0.14)), (Lp, 0.16, 0.28), paint, bevel=0.1)   # header, end to end
+  if F.get('band'):   # coloured line band along the platform face of the header (real lines colour-code their screen doors)
+    bnd_ = _mat('hw_line_band', None, 'blue_metal_plate', 1.5, target=tuple(F['band']), contrast=0.1, rough=0.4, smooth=True)
+    panel(V3((0, ys + 0.08, hdr + 0.21)), (Lp - 0.1, 0.024, 0.09), bnd_, bevel=0.2)   # faces 12 mm either side of the header face, above the door lights
   # canopy: steel columns at the back, cantilevered glass roof over the platform
   zc = zp + F.get('canopy_h', 3.1); yb = Wp / 2 - 0.4
   nc_ = max(4, int(round((Lp - 2.0) / 5.0)) + 1); xc_ = [-Lp / 2 + 1.0 + (Lp - 2.0) * k / (nc_ - 1) for k in range(nc_)]   # a column every ~5 m
