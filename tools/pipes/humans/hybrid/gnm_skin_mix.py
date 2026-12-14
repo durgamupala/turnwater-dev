@@ -43,7 +43,7 @@ if _bp and os.path.exists(_bp): BM = np.asarray(Image.open(_bp).convert('L').res
 LO = np.zeros((H, W))
 _lp = MASK.replace('face_uvmask', 'lower_uvmask') if MASK != 'none' else ''
 if _lp and os.path.exists(_lp): LO = np.asarray(Image.open(_lp).convert('L').resize((W, H), Image.BILINEAR)).astype(np.float64) / 255
-logd = []; wts = []; tones = []
+logd = []; wts = []; tones = []; votes = []
 for i, p in enumerate(DON):
   D = load(p)
   if D.shape != P.shape: D = np.asarray(Image.fromarray((np.clip(D, 0, 1) * 255).astype(np.uint8)).resize((W, H))).astype(np.float64) / 255 + 1e-3
@@ -64,9 +64,10 @@ for i, p in enumerate(DON):
   cw = 0.35 * max(0.0, 1 - gap / 0.45); aw = 1.0 / (1 + 0.8 * gap)
   r = aw * r_l + cw * (r - r_l); tones.append(round(gap, 2))
   tw = float(np.exp(-(gap / 0.35) ** 2))   # donors near the person's tone count most (fair donors on deep skin: flat face)
-  logd.append(r); wts.append((SELF if same else 1.0) * tw * ok * FM * ((1 - 0.6 * LO) if p in XD else 1.0))   # lips are lips; only stubble differs: cross donors keep 40% on the lower face
+  vote = (SELF if same else 1.0) * ok * FM * ((1 - 0.6 * LO) if p in XD else 1.0); votes.append(vote)
+  logd.append(r); wts.append(tw * vote + 1e-6 * vote)   # lips are lips; only stubble differs: cross donors keep 40% on the lower face
 WS = sum(wts); R = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]   # (median dropped 14 Dec: the cheek line was a bake gutter, fixed at the source; tone weights need a weighted mean)
-R *= np.clip(WS / (0.3 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade out where too few donors vote
+R *= np.clip(sum(votes) / (0.3 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade by raw votes, not tone weights   # fade out where too few donors vote
 out = np.clip(low(P) * np.exp(R) - 1e-3, 0, 1)
 Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(OUT)
 # how much of the person's own fine detail survives (correlation of high-pass luminance): the originality number
