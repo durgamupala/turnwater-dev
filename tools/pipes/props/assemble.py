@@ -309,7 +309,7 @@ if RECIPE == 'stone_ring':
   bs_ = ma.node_tree.nodes['Principled BSDF']
   for l_ in list(bs_.inputs['Roughness'].links): ma.node_tree.links.remove(l_)
   bs_.inputs['Roughness'].default_value = 0.97                 # ash is dead matte (the scan's roughness read wet)
-  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal,sticks').split(',')   # lab: which part costs realness
+  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal').split(',')   # 13 Dec CPU field z at 55 deg: stones -2.1, +ash -3.45, +ash+charcoal(shared) -1.0, +sticks -4.4 (half-burnt sticks off; firewood is its own item). Real fire pit -2.7
   SHARED_ = AS_[0] == 'shared'   # common/ash.py: one ash bed + charcoal look for hearth, fire scar and campfire (effects thread)
   if SHARED_:
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'ash.py')).read(), globals())
@@ -321,8 +321,11 @@ if RECIPE == 'stone_ring':
   elif 'ash' in HP_: me.materials.append(ma); parts.append(ash)
   else: bpy.data.objects.remove(ash)
   # charcoal lumps on the ash
-  cm = None
-  for k in range(rnd.randint(9, 14) if ('charcoal' in HP_ and not SHARED_) else 0):
+  cm = None; CHS_ = os.environ.get('HEARTH_CHAR', 'shared') == 'shared' and not SHARED_ and 'charcoal' in HP_
+  if CHS_:   # 13 Dec lab: the matte charred-rock lumps render as black squares (holes) from 55 deg; common/ash.py cracked chunks
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'ash.py')).read(), globals())
+    for o in charcoal(rnd.randint(9, 14), spread=0.12, seed=SEED, z0=0.02): parts.append(o)
+  for k in range(rnd.randint(9, 14) if ('charcoal' in HP_ and not SHARED_ and not CHS_) else 0):
     s_ = rnd.choice(pool); o = place(s_, Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), 0.02)), Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 6))), rnd.uniform(0.03, 0.06) / max(dims(s_)))
     if cm is None:
       cm = charred(pbr('charbark', 'bark_brown_01') if os.environ.get('HEARTH_CHAR_MATTE', '1') == '1' else o.data.materials[0], 0.09)   # 13 Dec lab: charred rock scans read as glossy black pebbles; charcoal is charred wood, dead matte
@@ -664,10 +667,24 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
     from mathutils.bvhtree import BVHTree as _BV
     if os.environ.get('QUERN_RUBBER', '0') != '1':
+      rs_ = os.environ.get('QUERN_RUB_SCAN', 'stone_01')
+      if rs_:   # 13 Dec CPU field z: loaf in front -8.1, scanned cobble (stone_01, quern stone, lying flat) BEHIND the slab -7.1 (loaf behind -7.3); base alone -4.2. QUERN_RUB_SCAN= (empty) for the loaf
+        pool_ = scan(rs_); d_ = lambda o: sorted(dims(o)); s_ = max(pool_, key=lambda o: d_(o)[2] / max(d_(o)[0], 1e-6))
+        rub = place(s_, Vector((0, 0, 0)), Euler((0, 0, 0)), Wq * 0.85 / max(dims(s_))); rub.name = 'rubber'
+        dd_ = dims(s_); ax_ = min(range(3), key=lambda k: dd_[k])   # lie it flat: smallest extent up, longest along x
+        if ax_ != 2: rub.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Y' if ax_ == 0 else 'X'))
+        if dims(rub)[1] > dims(rub)[0]: rub.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Z'))
+        if os.environ.get('QUERN_RUB_SCAN_MAT', '1') == '1':   # the quern's own stone (a handstone is the same hard stone)
+          rub.data.materials.clear(); rub.data.materials.append(stone)
+          exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'cut_uv.py')).read(), globals()); bpy.context.view_layer.update(); box_uv(rub, [u.name for u in rub.data.uv_layers] or ['UVMap'], 0.35)
+        bpy.context.view_layer.update(); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25)))
+        rub.location = Vector((rnd.uniform(-0.05, 0.05), float(os.environ.get('QUERN_RUB_SIDE', 1)) * (Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004); info['sources'].append(rs_)
+        content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
+    if os.environ.get('QUERN_RUBBER', '0') != '1' and not os.environ.get('QUERN_RUB_SCAN', 'stone_01'):
       rub = blob('rubber', (Wq * 0.85, Lq * 0.24, 0.07), 5, 0.07, flat_bottom=0.25)
       if os.environ.get('QUERN_RUB_SPLIT', '0') == '1': _split(rub, 4, 6, 0.82, 0.93, 2)   # 13 Dec CPU pre-check: a smooth loaf beside the slab cost the field shot 4 z points (-8.1 vs base alone -4.2); broken-faced handstone -8.3, handstone in the saddle -7.7: no gain, off
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25)))
-      rub.location = Vector((rnd.uniform(-0.05, 0.05), -(Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004)
+      rub.location = Vector((rnd.uniform(-0.05, 0.05), float(os.environ.get('QUERN_RUB_SIDE', 1)) * (Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004)
       content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
     bpy.context.view_layer.update(); Ms = slab.matrix_world
     gx = rnd.uniform(-0.3, -0.15) * Lq
@@ -796,8 +813,12 @@ elif RECIPE == 'coil_pot':
       for k in range(NS):
         q = (rows[i][k], rows[i][(k + 1) % NS], rows[i + 1][(k + 1) % NS], rows[i + 1][k])
         f = bm.faces.new(q[::-1] if flip else q); f.material_index = mi
+        a0_ = math.atan2(q[0].co.y, q[0].co.x)   # unwrap: the face that crosses +-pi took a full-turn UV span (uvstretch 4.5%, x60)
         for l in f.loops:
-          v = l.vert.co; l[uvl].uv = (math.atan2(v.y, v.x) * Rb / 0.35 + u0, v.z / 0.35)
+          v = l.vert.co; a_ = math.atan2(v.y, v.x)
+          if a_ < a0_ - math.pi: a_ += 2 * math.pi
+          elif a_ > a0_ + math.pi: a_ -= 2 * math.pi
+          l[uvl].uv = (a_ * Rb / 0.35 + u0, v.z / 0.35)
   strip(outer, False, 0, 0); strip(inner, True, 0, 0.5)
   rim = bm.faces.new; 
   for k in range(NS):   # rim top joins outer and inner last rows
@@ -831,6 +852,11 @@ elif RECIPE == 'coil_pot':
     for f in me.polygons: f.material_index = 0
     me.materials.clear(); me.materials.append(clay); clay.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
     nt = clay.node_tree; N_ = nt.nodes; Lk = nt.links; bsdf = N_['Principled BSDF']
+    PA_ = os.environ.get('POT_ALB', '')   # lab 13 Dec: planter scan albedo as the bake base -8.8 (bk8 -6.4): off. Smaller in frame (FILL 0.6/0.45) also worse (-9.9/-8.7)
+    if PA_:
+      im_ = bpy.data.images.load(PA_)
+      for n_ in N_:
+        if n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name == 'sRGB': n_.image = im_
     base = bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].links else None
     tc = N_.new('ShaderNodeTexCoord')
     def _ms(n_, nm, out=False): return [x for x in (n_.outputs if out else n_.inputs) if x.name == nm and x.type == 'RGBA'][0]
@@ -847,13 +873,20 @@ elif RECIPE == 'coil_pot':
     def mul(a, b):
       m_ = N_.new('ShaderNodeMix'); m_.data_type = 'RGBA'; m_.blend_type = 'MULTIPLY'; m_.inputs['Factor'].default_value = 1.0
       Lk.new(a, _ms(m_, 'A')) if not isinstance(a, tuple) else setattr(_ms(m_, 'A'), 'default_value', a); Lk.new(b, _ms(m_, 'B')); return _ms(m_, 'Result', True)
-    MOT = float(os.environ.get('POT_MOTTLE', 1.5))   # bk6 -5.7 (bk3 1.0: -6.3; orange clay colourfulness z +4); CL = float(os.environ.get('POT_CLOUD', 1.0))
+    MOT = float(os.environ.get("POT_MOTTLE", 1.5)); CL = float(os.environ.get("POT_CLOUD", 1.0))   # bk6 -5.7 (bk3 1.0: -6.3; orange clay colourfulness z +4)
     # noise Fac sits in ~0.35-0.65: stops are tight around 0.5 or the patches vanish (bk1: mottle invisible)
     mot = ramp(noise(5.0, 4, 0.55), [(0.4, (1.12, 0.98 - 0.1 * MOT, 0.82 - 0.1 * MOT)), (0.5, (1.0, 1.0, 1.0)), (0.6, (1 - 0.35 * MOT, 1 - 0.37 * MOT, 1 - 0.35 * MOT))])
     cld = ramp(noise(3.2, 3, 0.6, 5.0), [(0.53, (1, 1, 1)), (0.57, (1 - 0.5 * CL, 1 - 0.52 * CL, 1 - 0.53 * CL)), (0.63, (1 - 0.8 * CL, 1 - 0.8 * CL, 1 - 0.8 * CL))])
     vo = N_.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = float(os.environ.get('POT_GRIT_SCALE', 260)); Lk.new(tc.outputs['Object'], vo.inputs['Vector'])
     grit = ramp(vo.outputs['Distance'], [(0.0, (1.5, 1.42, 1.3)), (0.12, (1, 1, 1))])
     col = mul(base if base else (0.6, 0.45, 0.33, 1), mot); col = mul(col, cld); col = mul(col, grit)
+    BAND = float(os.environ.get('POT_BAND', 1.0)); FINE = float(os.environ.get('POT_FINE', 0.0))
+    if BAND > 0:   # 13 Dec CPU field z: bk6 -5.7 -> bands -5.5 (+ fine grain POT_FINE=1: -7.1, off); the real planter scan reads by horizontal smoothing/coil bands; ours was blank between relief rings
+      wv = N_.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = float(os.environ.get('POT_BAND_SCALE', 9.0))
+      wv.inputs['Distortion'].default_value = 6.0; wv.inputs['Detail'].default_value = 4.0; Lk.new(tc.outputs['Object'], wv.inputs['Vector'])
+      col = mul(col, ramp(wv.outputs['Fac'], [(0.3, (1 - 0.12 * BAND, 1 - 0.13 * BAND, 1 - 0.14 * BAND)), (0.7, (1 + 0.06 * BAND, 1 + 0.05 * BAND, 1 + 0.04 * BAND))]))
+    if FINE > 0:   # fine multi-scale clay grain (bk6 looked blurred next to the scan)
+      col = mul(col, ramp(noise(70.0, 8, 0.7, 9.0), [(0.4, (1 - 0.15 * FINE,) * 3), (0.6, (1 + 0.08 * FINE,) * 3)]))
     Lk.new(col, bsdf.inputs['Base Color'])
     # bake onto a packed copy of the UVs (the lathe UVs tile the scan past 0-1; the scan keeps the old layer)
     uv0 = me.uv_layers[0].name; ub = me.uv_layers.new(name='bake'); me.uv_layers.active = ub
@@ -882,7 +915,7 @@ elif RECIPE == 'coil_pot':
   def r_in(a, z):
     t = z / Hp; return prof(t) - T + 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED))) - 0.0015
   zf = Hp * float(os.environ.get('POT_FILL', 0.75))
-  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.44, 0.31, 0.17)]   # emmer/einkorn: golden-tan, some darker
+  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.46, 0.33, 0.2)]   # emmer/einkorn: golden-tan, some darker
   gm = seed_tex('pot_grain', 1024, 9000, 22, gcols, (0.3, 0.22, 0.13), 0.45, 1)
   fill = lathe_fill('pot_grain_fill', r_in, T * 1.2 + 0.0015, zf, [gm], dome=0.012)
   from mathutils.bvhtree import BVHTree as _BV

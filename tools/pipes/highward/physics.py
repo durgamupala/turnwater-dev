@@ -320,7 +320,10 @@ elif form == 'skyplaza':
   # missing rail between posts still read 1.09 m); the lowest counts
   NP_ = 24; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
   for b_ in (math.pi + math.pi / NP_, math.pi / 2 + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
-    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 2.0), (0, 0, -1)); rail_hs.append((h_[0].z - zd) if h_ else 0)
+    hs_ = [ray(((rr_ + e_) * math.cos(b_), (rr_ + e_) * math.sin(b_), zd + 2.0), (0, 0, -1)) for e_ in (-0.08, -0.04, 0.0, 0.04, 0.08)]   # 16 cm radial window (13 Dec: plan scale read off a wide keel)
+    hs_ = [x_ for x_ in hs_ if x_]; h_ = max(hs_, key=lambda x_: x_[0].z) if hs_ else None
+    dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 2.0), (0, 0, -1))   # the deck as built beside it
+    rail_hs.append((h_[0].z - (dk_[0].z if dk_ else zd)) if h_ else 0)
   rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
   # gate clear width between its posts, along the balustrade bay it stands in. The leaves are measured shut (joined into
@@ -385,7 +388,7 @@ elif form == 'skydock':
   # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ys = -Wp / 2 + 0.35; sc_ = size[0] / F['bbox_m'][0]
   ws_ = []
-  for d in F.get('doors_x', [-2.6, 2.6]):
+  for d in [b_ + d_ for b_ in F.get('berths_x', [0.0]) for d_ in F.get('doors_x', [-2.6, 2.6])]:   # every berth's doors
     a = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (1, 0, 0), 3.0); b = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (-1, 0, 0), 3.0)
     ws_.append(round((a[0].x - b[0].x) if (a and b) else 9.9, 3))
   if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
@@ -398,7 +401,7 @@ elif form == 'skydock':
   edge_y = round(e_[0].y / sc_, 3) if e_ else None; top_z = round(t_[0].z / sc_, 3) if t_ else None
   if edge_y is None or top_z is None: issues.append('platform edge or top not found by the probes')
   func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_y_m': edge_y, 'platform_top_z_m': top_z,
-               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6])})
+               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6]), 'berths_x_m': F.get('berths_x', [0.0])})
 elif form == 'hangglider':
   # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
   # span and sail area are MEASURED on the build (12 Dec review: sail_m2 was a typed number the form never drew to):

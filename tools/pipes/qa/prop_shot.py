@@ -172,7 +172,24 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 # light comes from over the photographer's shoulder, a bit to the side. (Was phi + 150 deg, which put the camera nearly
 # INTO the sun: every field shot was backlit, shadows toward the lens, dark and flat - the field controls' luma/contrast
 # misses, 10 Dec.) Camera direction from the subject = (-cos az, sin az), same convention as the sun vector d.
-c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '150' if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
+_hx, _hy = hi.x - lo.x, hi.y - lo.y
+# thin flat subjects (fence, gate, hurdle) in the studio rim key showed only their shaded face: the colour gate read a
+# wattle fence 0.15 vs real 0.18 whatever the albedo (machines 14 Dec). Studio only: key at 60 deg and the broad face
+# turned to the bisector of key and lens (lit and seen at ~cos 30). STUDIO_THIN=0 off, =1 force; auto at depth < 0.15 width
+STUDIO_THIN = STUDIO and not os.environ.get('SIDE_ON') and (os.environ.get('STUDIO_THIN') == '1' or (os.environ.get('STUDIO_THIN', 'auto') == 'auto' and min(_hx, _hy) < 0.15 * max(_hx, _hy)))
+c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', ('60' if STUDIO_THIN else '150') if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
+if STUDIO_THIN:
+  _bis = math.atan2(math.sin(phi) + math.sin(az), -math.cos(phi) - math.cos(az))   # heading (atan2(y, -x) convention) of the key/lens bisector
+  _cur = math.atan2(-1.0, 0.0) if _hx >= _hy else math.atan2(0.0, 1.0)   # normal -y -> (x=0,y=-1); -x -> (x=-1,y=0) in the same (y, -x) convention
+  _rot = _bis - _cur; _roots_t = set()
+  for o in ms:
+    _r = o
+    while _r.parent is not None: _r = _r.parent
+    _roots_t.add(_r)
+  for o in _roots_t: o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(_rot, 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
+  bpy.context.view_layer.update()
+  pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+  print('STUDIO_THIN turn', round(math.degrees(_rot)), 'key off 60', flush=True)
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
 # things with a front (a building's door) turn it to the camera, as a photographer would
 import json as _j
@@ -386,9 +403,19 @@ if FI_ > 0:
   zt_ = sorted(p.z for p in pf_)[int(0.97 * (len(pf_) - 1))]   # stand top (97th percentile: no stray awn sets the eye)
   cam.location = mathutils.Vector(((lo_.x + hi_.x) / 2, lo_.y + FI_, zt_ + float(os.environ.get('FIELD_EYE', '0.45'))))
   cam.rotation_euler = (math.radians(90 - ELEV), 0, 0); cam.data.shift_x = cam.data.shift_y = 0; cam.data.lens = float(os.environ.get('FIELD_LENS', '35'))
+  # FIELD_AXIS=x (13 Dec, Highward dock): stand FIELD_INSIDE m in from the -x end looking along +x (platforms are
+  # photographed down their length); FIELD_EYE_Z=<m> puts the eye at that height (deck + 1.6 m) instead of over the top;
+  # FIELD_Y=<m> offsets the eye sideways from the centre line
+  if os.environ.get('FIELD_AXIS', 'y') == 'x':   # in the subject's own frame: the shot may have turned it (SIDE_ON / front_az)
+    _rt = next((o for o in bpy.data.objects if o.parent is None and o.get('tw') is not None), None); yw_ = _rt.matrix_world.to_euler().z if _rt else 0.0
+    R_ = mathutils.Matrix.Rotation(yw_, 3, 'Z'); Ri_ = R_.transposed(); pl_ = [Ri_ @ p for p in pf_]
+    lo2_ = mathutils.Vector([min(p[i] for p in pl_) for i in range(3)]); hi2_ = mathutils.Vector([max(p[i] for p in pl_) for i in range(3)])
+    cam.location = R_ @ mathutils.Vector((lo2_.x + FI_, (lo2_.y + hi2_.y) / 2 + float(os.environ.get('FIELD_Y', '0')), 0)); cam.location.z = zt_ + float(os.environ.get('FIELD_EYE', '0.45'))
+    cam.rotation_euler = (math.radians(90 - ELEV), 0, yw_ + math.radians(-90 + float(os.environ.get('FIELD_YAW', '0')))); lo_, hi_ = lo2_, hi2_
+  if os.environ.get('FIELD_EYE_Z'): cam.location.z = float(os.environ['FIELD_EYE_Z']); zt_ = cam.location.z
   sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
-  c = cam.location + mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5)))
-  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), flush=True)
+  c = cam.location + (mathutils.Vector((math.cos(cam.rotation_euler.z + math.pi / 2), math.sin(cam.rotation_euler.z + math.pi / 2), 0)) * max(1.0, (hi_.x - lo_.x) * 0.4) if os.environ.get('FIELD_AXIS', 'y') == 'x' else mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5))))
+  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), 'box', [round(x, 2) for x in lo_], [round(x, 2) for x in hi_], flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
 if FI_ > 0: pass
 else:

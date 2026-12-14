@@ -3,6 +3,7 @@
  "props": [
   {
    "id": "hearth_ring",
+   "field_elev": 55,
    "name": "stone hearth",
    "size": 1.4,
    "tris": 8000,
@@ -182,7 +183,7 @@
    "control": "boulder_01",
    "shot": "field",
    "gen": "assemble:quern",
-   "field_elev": 35,
+   "field_elev": 55,
    "type": "quern",
    "uses": [
     "grind",

@@ -40,3 +40,4 @@ hw15c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15c hw_distric
 # Pre-check 13 Dec 14:20 UTC: PASS skiff, mast (owner FINAL), tram (cliff-view shot); FIX glider -7.1, plaza -10.0, bridge -5.1,
 # escape glider + cell (typicality), rope tower -4.6, dock, islands; hw10d/hw12b/hw15d/hw16a/hw11g parked.
 hw17a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw17a hw_skytram_cabin hw_sky_skiff
+hw18a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw18a hw_paper_glider

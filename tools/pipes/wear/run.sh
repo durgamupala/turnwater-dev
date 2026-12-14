@@ -70,9 +70,10 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
       fi
       # framing per item (wear.json photo_fill / photo_elev; footwear default 0.65 / 22: CPU precheck boots 0.5 -> 0.65 fixed typicality rank 0 -> 0.24 and detail z +2.7 -> ok): wph1c shoes filled the frame
       # from ankle height, typicality rank 0 and auto-exposure turned dark brown leather pale tan (13 Dec)
-      read PF PE < <(python3 -c "import json; i=next(i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id'); f=i.get('type','').startswith('footwear'); print(i.get('photo_fill', 0.65 if f else 0.86), i.get('photo_elev', 22 if f else 6))")
-      echo "PHOTO_SHOT $bn $id $(basename $shot) exclude $FX fill $PF elev $PE"
-      FILL=${WEAR_FILL:-$PF} FRAME_EXCLUDE=$FX FIELD_CONTACT=${FIELD_CONTACT:-0} UPMASK=1 CAM_ELEV=${WEAR_ELEV:-$PE} $BL $Q/prop_shot.py -- $shot $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
+      read PF PE PS < <(python3 -c "import json; i=next(i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id'); f=i.get('type','').startswith('footwear'); print(i.get('photo_fill', 0.65 if f else 0.86), i.get('photo_elev', 22 if f else 6), i.get('photo_side_on', ''))")
+      # photo_side_on: turn the wearer so a side-hung thing faces the lens (belt_pouch -140: pouch hidden at the hip read -4.3, facing -2.1..-2.5, 13 Dec)
+      echo "PHOTO_SHOT $bn $id $(basename $shot) exclude $FX fill $PF elev $PE side ${PS:-0}"
+      SIDE_ON=$PS FILL=${WEAR_FILL:-$PF} FRAME_EXCLUDE=$FX FIELD_CONTACT=${FIELD_CONTACT:-0} UPMASK=1 CAM_ELEV=${WEAR_ELEV:-$PE} $BL $Q/prop_shot.py -- $shot $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
   done
 done

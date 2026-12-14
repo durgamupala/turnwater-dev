@@ -200,15 +200,20 @@
      7850
     ],
     "tank_foil": [
-     "metal_plate",
+     "brown_leather",
      [
       0.62,
       0.48,
       0.2
      ],
-     0.25,
+     0.5,
      1.0,
-     2700
+     2700,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "nozzle_alloy": [
      "metal_plate",
@@ -2599,7 +2604,8 @@
    }
   },
   "mass_craft_kg": 52531,
-  "mass_ground_kg": 18478.1
+  "mass_ground_kg": 18478.1,
+  "rough_min": 0.25
  },
  "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }

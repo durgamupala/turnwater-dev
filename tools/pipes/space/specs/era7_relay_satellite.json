@@ -123,15 +123,20 @@
      2700
     ],
     "foil_gold": [
-     "metal_plate",
+     "brown_leather",
      [
       0.58,
       0.5,
       0.34
      ],
-     0.25,
+     0.5,
      1.0,
-     220
+     220,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "nozzle_alloy": [
      "metal_plate",
@@ -1110,7 +1115,8 @@
     "does": "Hangs over one spot of the turning planet and passes radio between places that cannot see each other."
    }
   },
-  "mass_craft_kg": 2500
+  "mass_craft_kg": 2500,
+  "rough_min": 0.25
  },
  "era": "VII",
  "weather": "paint grime=0.1 edge=0.08 var=0.06"

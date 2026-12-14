@@ -56,7 +56,7 @@ def amat(name):
   m = MATS.get(name, MATS['wood'])[0]
   if isinstance(m, str): return m
   o_ = MOPT.get(name, {}); mt_ = o_.get('metal', m[3])
-  if 'asm_' + name not in M: _mat('asm_' + name, None, m[0], 3.0, metal=mt_, target=m[1], contrast=m[2], rough=o_.get('rough', 0.45 if mt_ else None), smooth=bool(o_.get('smooth', False)))
+  if 'asm_' + name not in M: _mat('asm_' + name, None, m[0], o_.get('scale', 3.0), metal=mt_, target=m[1], contrast=m[2], rough=o_.get('rough', 0.45 if mt_ else None), smooth=bool(o_.get('smooth', False)), spec=o_.get('spec'))
   return 'asm_' + name
 def dens(name): return (A.get('densities') or {}).get(name) or MATS.get(name, MATS['wood'])[1]   # the engine's own densities win (from_world.py)
 def v(x): return V3(tuple(x))
