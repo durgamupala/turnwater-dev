@@ -318,8 +318,8 @@ def hand_plane():
   # front block: mouth 1 mm in front of the edge, escapement rising forward
   front = [(ex + 0.0012, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (ex + 0.03, 0.038), (ex + 0.0012, 0.004)]
   parts.append(mesh_obj(ID + '_front', xz_extrude(front, -W / 2 + ch, W / 2 - ch), wood))
-  # cheeks: full-length sides, cut down over the throat so shavings clear and the wedge shows
-  cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.11, 0.046), (0.05, 0.046), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
+  # cheeks: full-length sides; the wedge and iron rise out of the throat opening between them
+  cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.09, H - 0.003), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]   # 14 Dec: full-height cheeks, flat top; the throat is an opening in the top (the dipped cheeks read as a swoop, -7.3)
   for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))):
     cb_ = xz_extrude(cheek, y0, y1); yo = y0 if k == 0 else y1
     # chamfered sole arris (every used plane has one): a dead-sharp bottom edge left no contact line on the table
