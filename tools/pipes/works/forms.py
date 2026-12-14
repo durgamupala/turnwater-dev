@@ -3211,8 +3211,10 @@ def transmission_tower():
   print('WORKS_TOWER %.1f m to the earth peaks, base %.1f m, arms %s at %s, strings %.2f m (%d discs), span sag %.2f m' % (zp, b0, F['arm_l'], F['arm_z'], Li, nd, D))
 
 # ------------------------------------------------------------------------------------------------ era I smoking rack over a smouldering fire
-_mat('fish_smoked', None, 'brown_mud_02', 10.0, target=(0.24, 0.13, 0.05), contrast=0.5, rough=0.55)   # split fish, smoke-browned, oily
+_mat('fish_smoked', None, 'brown_mud_02', 10.0, target=(0.2, 0.055, 0.035), contrast=0.5, rough=0.55)   # split salmon sides, red flesh darkened by smoke (14 Dec refs: Alaska drying racks)
 _mat('ash', None, 'brown_mud_02', 6.0, target=(0.2, 0.19, 0.18), contrast=0.6)
+_mat('rack_pole', None, 'bark_brown_02', 3.0, target=(0.15, 0.11, 0.075), contrast=0.85)   # 14 Dec CPU pre-check: peeled pine_log poles read as yellow varnished dowels; real racks are grey bark, smoke-darkened
+_mat('fire_stone', None, 'rock_face_03', 1.2, target=(0.1, 0.095, 0.088), contrast=0.6)   # hearth stones, sooty grey
 
 def smoking_rack():
   """era I smoking rack (original layout): two A-frames of peeled poles, each pair of legs passing side by side where
@@ -3223,10 +3225,10 @@ def smoking_rack():
   for sx in (-1, 1):
     for k, sy in enumerate((1, -1)):   # the two legs of a frame pass side by side in x
       x_ = sx * xa + (k - 0.5) * (2 * rl + 0.006)
-      tube([V3((x_, sy * leg_y(Hl * j / 6), Hl * j / 6)) for j in range(7)], rl, 'pine_log', taper=0.25, seg=10, wide=1.0, tall=1.0)
+      tube([V3((x_, sy * leg_y(Hl * j / 6), Hl * j / 6)) for j in range(7)], rl, 'rack_pole', taper=0.25, seg=10, wide=1.0, tall=1.0)
   yr = leg_y(zr) + rl + rr + 0.004   # rack poles tied on the outside of the legs at rack height
   L = 2 * xa + 0.5
-  for sy in (-1, 1): tube([V3((-L / 2 + L * j / 6, sy * yr, zr)) for j in range(7)], rr, 'pine_log', taper=0.12, seg=10, wide=1.0, tall=1.0)
+  for sy in (-1, 1): tube([V3((-L / 2 + L * j / 6, sy * yr, zr)) for j in range(7)], rr, 'rack_pole', taper=0.12, seg=10, wide=1.0, tall=1.0)
   n = F['strips_per_pole']; xs_ = [-(2 * xa - 0.4) / 2 + (2 * xa - 0.4) * j / (n - 1) for j in range(n)]
   for sy in (-1, 1):
     for x_ in xs_:
@@ -3236,7 +3238,7 @@ def smoking_rack():
   # the fire: a ring of field stones, an ash bed inside it, a few charred lumps of green wood on the ash
   R = F['ring_r']
   for k in range(11):
-    a = 2 * math.pi * k / 11; stone((math.cos(a) * R, math.sin(a) * R, 0.0), (0.2, 0.15, 0.12), yaw=a + math.pi / 2)
+    a = 2 * math.pi * k / 11; stone((math.cos(a) * R, math.sin(a) * R, 0.0), (0.2 * rnd.uniform(0.85, 1.15), 0.15 * rnd.uniform(0.85, 1.15), 0.12 * rnd.uniform(0.8, 1.1)), yaw=a + math.pi / 2, mat='fire_stone', round_=0.11)   # dark, rounded: pale grey cubes read as concrete blocks
   heap((0, 0, 0.0), R - 0.12, F['ash_h'], 'ash', seg=18)
   for k in range(5):   # charred green sticks laid in a star, their ends meeting over the middle of the ash
     a = 2 * math.pi * k / 5 + 0.3
@@ -3526,7 +3528,7 @@ def hand_drill():
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
-RHO = {'bearing_cobble': 2600, 'wattle_rod': 650, 'wattle_rod_b': 650, 'wattle_stake': 650, 'wattle_post': 750, 'gate_oak_grey': 750, 'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
+RHO = {'bearing_cobble': 2600, 'fire_stone': 2600, 'rack_pole': DENS.get('pine', 500), 'wattle_rod': 650, 'wattle_rod_b': 650, 'wattle_stake': 650, 'wattle_post': 750, 'gate_oak_grey': 750, 'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'platform_flag': 2400, 'coping_stone': 2500, 'station_brick': 1900, 'cast_green': 7200, 'canopy_roof': 7850, 'valance_cream': 500, 'bench_wood': 650, 'tower_leg': 1270, 'tower_steel': 7850, 'tower_arm': 2400, 'insulator_glass': 2500, 'acsr': 2600, 'footing_concrete': 2400, 'danger_plate': 7850, 'fish_smoked': 900, 'ash': 600, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}

@@ -13,10 +13,35 @@
   "metal"
  ],
  "photo": {
-  "query": "fish smoking rack traditional | drying fish over fire wooden rack | met:drying fish",
+  "query": "fish smoking rack traditional | drying fish over fire wooden rack | salmon drying rack | met:drying fish",
   "control_query": "wooden rack",
   "control_scan": "dead_tree_trunk",
-  "cam_elev": 12
+  "cam_elev": 12,
+  "not_title": [
+   "gong",
+   "champagne",
+   "utensil",
+   "herbs",
+   "medicine",
+   "homes and gardens",
+   "kitchen",
+   "firewood storage",
+   "laundry",
+   "lab drying",
+   "clotheshorse",
+   "muic"
+  ],
+  "not": [
+   "a bronze gong",
+   "bottles in a wine rack",
+   "kitchen utensils on a shelf",
+   "herbal medicine market",
+   "laundry on a clothes drying rack",
+   "laboratory glassware drying rack"
+  ],
+  "env": {
+   "FIELD_LOOK": "AgX - High Contrast"
+  }
  },
  "engine": {
   "need": "food",
@@ -45,10 +70,10 @@
   "rack_r": 0.028,
   "leg_spread": 0.75,
   "leg_h": 1.75,
-  "strips_per_pole": 7,
-  "strip_l": 0.32,
-  "strip_w": 0.09,
-  "strip_kg": 0.25,
+  "strips_per_pole": 11,
+  "strip_l": 0.46,
+  "strip_w": 0.13,
+  "strip_kg": 0.45,
   "ring_r": 0.42,
   "ash_h": 0.06,
   "smoulder_kw": 3.0,
@@ -61,7 +86,7 @@
   },
   "weather": [
    "wood",
-   "soot=0.6"
+   "soot=0.35"
   ]
  }
 }
