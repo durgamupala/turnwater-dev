@@ -362,6 +362,10 @@ if __name__ == '__main__':
    except Exception as e: print('COMMONS_FAIL', s['id'], repr(e)[:80]); ph = []
    ims = []; used = []
    NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
+   # shared defaults (household 13 Dec, 39 hut items): archive find sheets, negatives, watercolours and design drawings
+   # are not photos of the thing; REF_NOT_TITLE_DEFAULT=0 turns them off for a subject that IS such a record
+   if os.environ.get('REF_NOT_TITLE_DEFAULT', '1') != '0' and not s.get('keep_archive_titles'):
+     NT += [w for w in ('findid', 'dura-europos', 'archival photograph', ', nga', 'design for a', 'index of american design') if w not in NT]
    ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
    TA = [w.lower() for w in s.get('title_any', [])]    # optional: the title must name the subject (effects footprints)
    if TA: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in TA)]
@@ -443,11 +447,25 @@ if __name__ == '__main__':
      for x in res:
        x['issues'] = [i for i in x['issues'] if not i.startswith('less typical') and not i.startswith('reads as a 3D render')]
        if x is c0: x['issues'] = [i for i in x['issues'] if 'off real photos' not in i or abs(float(i.split('z ')[1].rstrip(')'))) > 2.0]   # renderer check stays at 2 sd
-       if not cz_ok: x['issues'].append('control (real subject, same renderer) image stats off: fix the renderer first')
+       # control-relative stats (devices 14 Dec: real pocket-watch/cassette/flashlight scans fail contrast/saturation in
+       # room_shot because the refs are product/museum close-ups): a stat the REAL control also misses is judged against
+       # the control (|z - z_ctl| <= 1.5) instead of blocking every item; the renderer gap stays in the report.
+       # PHOTO_CTL_RELATIVE=0 restores the old blanket 'fix the renderer first'.
+       if not cz_ok and os.environ.get('PHOTO_CTL_RELATIVE', '1') == '1':
+         x['renderer_stats_off'] = {k: v for k, v in c0['stat_z'].items() if abs(v) > 2.0}
+         if x is not c0:
+           keep_ = []
+           for i in x['issues']:
+             k_ = next((k for k in x['renderer_stats_off'] if i.startswith(k + ' off real photos')), None)
+             if k_ is None: keep_.append(i)
+             elif abs(x['stat_z'][k_] - c0['stat_z'][k_]) > 1.5: keep_.append('%s off the real-subject control (z %+.1f vs control %+.1f)' % (k_, x['stat_z'][k_], c0['stat_z'][k_]))
+           x['issues'] = keep_
+         else: x['issues'] = [i for i in x['issues'] if not any(i.startswith(k + ' off real photos') for k in x['renderer_stats_off'])]
+       elif not cz_ok: x['issues'].append('control (real subject, same renderer) image stats off: fix the renderer first')
        if x is not c0 and x['p_photo'] < c0['p_photo'] - 0.5:
          x['issues'].append('reads more like a render than the real-subject control (realness z %+.1f vs %+.1f)' % (x['p_photo'], c0['p_photo']))
        x['renderer_gap_z'] = c0.get('p_photo')        # how far even a real scan sits from real photos (renderer work, not the asset's)
-       if not cz_ok: pass
+       if not cz_ok and os.environ.get('PHOTO_CTL_RELATIVE', '1') != '1': pass
        elif x is not c0 and x['clip_sim'] < c0['clip_sim'] - 0.02:
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
