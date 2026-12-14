@@ -25,11 +25,15 @@ dom = []
 for v in g.data.vertices:
   gs = sorted(v.groups, key=lambda x: -x.weight); dom.append(names[gs[0].group] if gs else '')
 bm = bmesh.new(); bm.from_mesh(g.data); bm.verts.ensure_lookup_table()
-kill = []
-for f in bm.faces:
-  c = W @ f.calc_center_median()
-  if c.z > zt or c.z < zb or not any(dom[v.index] in reg for v in f.verts): kill.append(f)
-bmesh.ops.delete(bm, geom=kill, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+kill = [f for f in bm.faces if not any(dom[v.index] in reg for v in f.verts)]
+bmesh.ops.delete(bm, geom=kill, context='FACES')
+# clean straight waist and hem: bisect at the cut heights (deleting whole faces left a sawtooth edge)
+Wi = W.inverted()
+from mathutils import Vector
+for z, keep_above in ((zt, False), (zb, True)):
+  co = Wi @ Vector((0, 0, z)); no = (Wi.to_3x3() @ Vector((0, 0, 1))).normalized()
+  bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_inner=keep_above, clear_outer=not keep_above)
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
 bm.to_mesh(g.data); bm.free()
 for s in [m for m in g.modifiers]: g.modifiers.remove(s)
 if S['subdiv']:
@@ -76,4 +80,7 @@ g['tw'] = json.dumps({'id': S['id'], 'layer': S.get('layer', 1), 'kind': 'shell'
                       'licence': 'CC-BY-4.0 HSRD-100 (Digital Reality Lab)'})
 for o in bpy.data.objects: o.select_set(o in (arm, g))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_image_format='JPEG', export_jpeg_quality=92)
+if os.environ.get('WORN'):   # body + garment for qa/world_rules.py (figure --motion: garment hits added over the bare body)
+  for o in bpy.data.objects: o.select_set(o in (arm, g, body))
+  bpy.ops.export_scene.gltf(filepath=os.environ['WORN'], export_format='GLB', use_selection=True, export_extras=True, export_image_format='JPEG', export_jpeg_quality=92)
 print('SCANGAR', S['id'], len(g.data.vertices), 'verts z', round(zb, 3), round(zt, 3), flush=True)
