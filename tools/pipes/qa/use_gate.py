@@ -97,8 +97,8 @@ def check(glb, typ=None, verdict=None):
   gate = {}
   if verdict is not None:
     for g in GATES:
-      v = verdict.get(g); ok = (v == 'PASS') if isinstance(v, str) else bool(v and v.get('verdict', v.get('pass')) in ('PASS', True))
-      gate[g] = 'PASS' if ok else ('MISSING' if v is None else 'FAIL')
+      v = verdict.get(g); ok = (v in ('PASS', 'N/A')) if isinstance(v, str) else bool(v and v.get('verdict', v.get('pass')) in ('PASS', True))   # 'N/A' = the pipeline decided the check does not apply (minds: all-metal builds have no top check, tops mirror the sky)
+      gate[g] = v if v == 'N/A' else 'PASS' if ok else ('MISSING' if v is None else 'FAIL')
       if not ok: fails.append('gate %s: %s' % (g, gate[g]))
     # gates a pipeline adds for some items only (wear: sleeve_pit on sleeved tops): when the verdict carries one it
     # must PASS ('MISSING' written by the pipeline = the check was due but did not run)
