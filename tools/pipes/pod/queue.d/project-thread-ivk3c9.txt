@@ -12,3 +12,4 @@ minds14b: bash $SRC/tools/pipes/minds/pod_job.sh minds14b $SRC/tools/pipes/minds
 minds14c: bash $SRC/tools/pipes/minds/pod_job.sh minds14c $SRC/tools/pipes/minds/designs/engine_day90 dry_plain-hezu forest_flats-fite rocky_hill-zemele salt_shore-difebu
 minds14d: bash $SRC/tools/pipes/minds/pod_job.sh minds14d $SRC/tools/pipes/minds/designs/engine_day90 frost_steppe-fobi salt_shore-rohi
 minds14e: bash $SRC/tools/pipes/minds/pod_job.sh minds14e $SRC/tools/pipes/minds/designs/engine_day90 frost_steppe-tebema
+minds14f: bash $SRC/tools/pipes/minds/pod_job.sh minds14f $SRC/tools/pipes/minds/designs/engine_day90 rocky_hill-fivo
