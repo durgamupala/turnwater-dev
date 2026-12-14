@@ -147,7 +147,7 @@ else:
 z0 = lo.z
 table_top = 0.0
 if PLACE == 'table':   # a plain oak table (0.75 m) under the item
-  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'), NEAR_RES)
+  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'), NEAR_RES, sat=float(os.environ.get('TABLE_SAT', '0.75')))   # 13 Dec devices (0pmsp1): real controls on the oak table scored saturation z +1.4..+1.9; 0.75 passes pliers + control, realness unchanged
   TW, TD, TH = max(1.2, dims.x * 3), max(0.7, dims.y * 2.2), 0.75 if ROOM != 'hut' else 0.5
   slab('table_top', (-TW / 2, -TD / 2 + 0.22, TH - 0.035), (TW / 2, TD / 2 + 0.22, TH), tm)
   for sx in (-1, 1):
@@ -196,6 +196,25 @@ if ROOM == 'hut' and os.environ.get('HUT_DRESS', '1') == '1':   # 13 Dec CPU pre
   for x_ in (-1.25, 1.35): post('hut_post', (x_, back - 0.06, 0.0), (x_ + 0.03, back - 0.06, H_room), 0.07)
   post('hut_post_l', (left + 0.06, back - 1.9, 0.0), (left + 0.06, back - 1.92, H_room), 0.065)
   post('hut_plate', (-RW, back - 0.08, H_room - 0.35), (2.6, back - 0.08, H_room - 0.33), 0.06)
+# 14 Dec CPU precheck: modern items in a bare box read as renders (meeting table -8.6, cupboard -8.4, detail z -1.4..-1.9);
+# real home photos show a lived-in room. ROOM_DRESS=1 (opt-in: tested 14 Dec, meeting table -8.6 -> -8.8, cupboard -8.4 -> -8.6, no gain; modern only) hangs our own framed picture on the back wall
+# and stands our potted plant in a back corner, both clear of the subject, from DRESS_DIR (built wall_picture/potted_plant
+# glbs). Controls are shot in the same dressed room, so the bar stays fair. The UPMASK pass renders the subject only.
+DRESS_DIR = os.environ.get('DRESS_DIR', '')
+if ROOM == 'modern' and DRESS_DIR and os.environ.get('ROOM_DRESS', '0') == '1' and not any(k_ in os.path.basename(G) for k_ in ('wall_picture', 'potted_plant')):
+  def dress(fn, loc, rz=0.0):
+    pth = os.path.join(DRESS_DIR, fn)
+    if not os.path.exists(pth): return
+    b4 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=pth); new = list(set(bpy.data.objects) - b4)
+    for o_ in list(new):
+      if o_.type == 'MESH' and '_LOD' in o_.name and not o_.name.endswith('_LOD0'): bpy.data.objects.remove(o_); new.remove(o_)
+    for o_ in new:
+      o_['tw_aux'] = 1
+      if o_.parent is None: o_.location = Vector(loc); o_.rotation_euler = (0, 0, rz)
+  xp = dims.x / 2 + 0.75
+  if xp + 0.35 < 2.5: dress('wall_picture_bl.glb', (xp, back, 1.55))
+  xl = -(dims.x / 2 + 0.5)
+  if xl - 0.2 > left + 0.1: dress('potted_plant_bl.glb', (xl, back - 0.3, 0.0), 0.7)
 # behind the camera: closed (a real room); camera sits inside
 slab('front_wall', (-RW, -RW - 0.15, 0), (RW, -RW, H_room), wall_m)
 
