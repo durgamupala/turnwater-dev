@@ -308,7 +308,7 @@ def hand_plane():
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
   # a closed tote behind the iron for the hand. With wood shavings and a board edge to plane. Sole down, front +x.
   global KIND; parts = []; W = 0.064; ch = 0.009; H = 0.062; ex = 0.09
-  wood = _wood('plane beech', 'ash_veneer', tint=(0.66, 0.49, 0.34), sat=0.65)   # dev precheck: fine_grained_wood read dark red-brown and coarse
+  wood = _wood('plane beech', 'ash_veneer', tint=(0.58, 0.45, 0.33), sat=0.5)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
   steel = _metal('plane iron', (0.50, 0.50, 0.52), 0.3)
   c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
   # rear block: sole to the 45 deg bed (its front face carries the iron), top falling to the heel
@@ -349,14 +349,21 @@ def hand_plane():
   tool_point('cut', (ex, 0, 0.0), 'cut', edge=[list(E + Vector((0, -0.018, 0))), list(E + Vector((0, 0.018, 0)))], blade_normal=list(N), cut_dir=list(-U), blade=ID + '_iron', shaving_mm=0.08)
   tool_point('adjust', (ex - 0.03, 0, 0.03), 'set', target=ID + '_wedge', how='tap the heel to back the iron, the iron head to advance it')
   n = content('shavings', 'curled beech shavings', 'part', ['pick_up', 'burn', 'kindle'], ROOT, (0.07, -0.09, 0.0))
-  for k in range(4):
-    sb = bmesh.new(); rows = []
-    for j in range(9):
-      a = (0.62 + 0.08 * (k % 3)) * math.pi * j / 8; rr = 0.02 * (1 - 0.05 * j); rows.append([Vector((k * 0.034 + rr * math.sin(a), y + 0.012 * (k % 2) + 0.004 * j * (k - 1.5) / 8, rr * (1 - math.cos(a)) + 0.0004)) for y in (-0.011, 0.011)])   # loose open curls: closed tubes read black inside
-    for j in range(8):
+  rs_ = random.Random(SEED + 77)   # 14 Dec: four equal curls in a row read as fake; a loose heap of different curls
+  for k in range(5):
+    sb = bmesh.new(); rows = []; R_ = rs_.uniform(0.011, 0.022); turn = rs_.uniform(0.55, 0.95); hw_ = rs_.uniform(0.008, 0.013); tw_ = rs_.uniform(-0.006, 0.006)
+    ox, oy, rot_ = [(0.0, 0.0), (0.032, 0.014), (0.012, -0.026), (0.055, -0.012), (-0.024, 0.022)][k] + (rs_.uniform(-0.8, 0.8),)
+    for j in range(13):
+      a = turn * math.pi * j / 12; rr = R_ * (1 - 0.18 * j / 12); dy_ = tw_ * j / 12
+      ring = []
+      for y in (-hw_, hw_):
+        lx, ly = rr * math.sin(a), y + dy_ * (1 if y > 0 else 0.4)
+        ring.append(Vector((ox + lx * math.cos(rot_) - ly * math.sin(rot_), oy + lx * math.sin(rot_) + ly * math.cos(rot_), rr * (1 - math.cos(a)) + 0.0004)))
+      rows.append(ring)
+    for j in range(12):
       vs = [sb.verts.new(p) for p in (rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0])]; sb.faces.new(vs)
     bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004); bmesh.ops.recalc_face_normals(sb, faces=sb.faces[:])   # inner side rendered black (flipped)
-    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.34, 0.245, 0.15), rough=0.7, spec=0.2)), parent=n, smooth=True, uv=False)
+    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.37, 0.27, 0.165), rough=0.7, spec=0.2)), parent=n, smooth=True, uv=False)
   KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
 R_['hand_plane'] = hand_plane
 
