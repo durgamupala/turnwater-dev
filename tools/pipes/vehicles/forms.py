@@ -1044,6 +1044,15 @@ def _loft(sections, mat, name='loft'):
 def _cut(o, cutter, op='DIFFERENCE', self_=False):
   """boolean difference (exact): wheel arches, the cabin opening; self_: the hollowed body's inner skin folds on
   itself at tight corners, so opening panels are cut with self-intersection handling"""
+  # 13 Dec (works/asset threads, common/cut_uv.py): the cut walls take the CUTTER's UVs by layer name; a primitive
+  # cutter's own layer collapsed every arch/door wall to a texel (glb_audit uvcollapse: speedboat 21 %, hatchback 6 %).
+  # Box-project metre UVs onto the cutter under every layer name the part has before the boolean.
+  if 'box_uv' not in globals(): exec(open(os.path.join(os.path.dirname(VEH), '..', 'common', 'cut_uv.py')).read(), globals())
+  _nm = [u.name for u in o.data.uv_layers]
+  if _nm:
+    for u in list(cutter.data.uv_layers):
+      if u.name not in _nm: cutter.data.uv_layers.remove(u)
+    box_uv(cutter, _nm, float(F.get('cut_uv_m', 0.5)))
   md = o.modifiers.new('cut', 'BOOLEAN'); md.operation = op; md.object = cutter; md.solver = 'EXACT'
   if self_: md.use_self = True; md.use_hole_tolerant = True
   bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cutter, do_unlink=True)

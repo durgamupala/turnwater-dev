@@ -852,6 +852,11 @@ elif RECIPE == 'coil_pot':
     for f in me.polygons: f.material_index = 0
     me.materials.clear(); me.materials.append(clay); clay.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
     nt = clay.node_tree; N_ = nt.nodes; Lk = nt.links; bsdf = N_['Principled BSDF']
+    PA_ = os.environ.get('POT_ALB', '')   # lab 13 Dec: planter scan albedo as the bake base -8.8 (bk8 -6.4): off. Smaller in frame (FILL 0.6/0.45) also worse (-9.9/-8.7)
+    if PA_:
+      im_ = bpy.data.images.load(PA_)
+      for n_ in N_:
+        if n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name == 'sRGB': n_.image = im_
     base = bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].links else None
     tc = N_.new('ShaderNodeTexCoord')
     def _ms(n_, nm, out=False): return [x for x in (n_.outputs if out else n_.inputs) if x.name == nm and x.type == 'RGBA'][0]
