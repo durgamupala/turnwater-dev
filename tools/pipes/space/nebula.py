@@ -93,9 +93,12 @@ def build(name, N=160):
 
 SAT = float(os.environ.get('NEB_SAT', '0.55')); NOISE = float(os.environ.get('NEB_NOISE', '0.015'))
 SUBGRID = float(os.environ.get('NEB_SUBGRID', '0.15'))
-STRETCH = float(os.environ.get('NEB_STRETCH', '0.1')); HALO = float(os.environ.get('NEB_HALO', '0.15')); SPIKES = float(os.environ.get('NEB_SPIKES', '1.0')); WHITE = float(os.environ.get('NEB_WHITE', '0.8'))
+STRETCH = float(os.environ.get('NEB_STRETCH', '0.1')); HALO = float(os.environ.get('NEB_HALO', '0.3')); SPIKES = float(os.environ.get('NEB_SPIKES', '1.0')); WHITE = float(os.environ.get('NEB_WHITE', '0.8'))
+COLS = [(1.0, 0.2, 0.3), (0.15, 0.8, 0.75), (0.8, 0.08, 0.08)]; REFL_COL = (0.35, 0.5, 1.0)
+SHARP = float(os.environ.get('NEB_SHARP', '4.0')); EMG = float(os.environ.get('NEB_EMG', '1.0')); DUSTLIT = float(os.environ.get('NEB_DUSTLIT', '0')); SHARP_R = float(os.environ.get('NEB_SHARP_R', '4'))
 def render(B, box, ha, oiii, sii, dust, c, res, rng):
   k_ = 1.0
+  STRETCH = B.get('stretch', globals()['STRETCH'])   # display stretch is the photographer's choice per target
   N = ha.shape[0]; dl = box / N
   # observer looks along +z: integrate back to front with extinction (dust optical depth per pc per unit density)
   # observer at z = -inf: dust in front = cells with smaller z. Scale: the median full column through the cloud gets the
@@ -105,16 +108,25 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   att = np.exp(-tau)
   # line colours as photographed in true colour (hydrogen: H-alpha red plus the H-beta/gamma blue lines read pink-magenta, [O III] teal, [S II] red) + scattered blue starlight off dust
   img = np.zeros((N, N, 3), np.float32)
-  for em, col in ((ha, (1.0, 0.2, 0.3)), (oiii, (0.15, 0.8, 0.75)), (sii, (0.8, 0.08, 0.08))):
+  for em, col in zip((ha, oiii, sii), COLS):
     img += (em * att).sum(2)[..., None] * np.array(col, np.float32)
   refl = (dust * att * np.exp(-0.5 * np.maximum(0, 0))).sum(2) * B.get('reflection', 0.02)
-  img += refl[..., None] * np.array((0.35, 0.5, 1.0), np.float32)
+  img += refl[..., None] * np.array(REFL_COL, np.float32)
+  if DUSTLIT > 0:   # dust lit by the nebula's own light (warm brown-orange in broadband photos)
+    lit = (dust * att * (ha.sum(2, keepdims=True) > 0)).sum(2); img += DUSTLIT * lit[..., None] / max(float(lit.max()), 1e-9) * float(img.max()) * np.array((1.0, 0.55, 0.3), np.float32)
   # upsample to the photo size
   from PIL import Image
   img = np.stack([np.asarray(Image.fromarray(img[..., k].T).resize((res, res), Image.BICUBIC)) for k in range(3)], -1)
   img = np.maximum(img, 0)
+  if EMG != 1.0: img = img ** EMG
+  if SHARP > 0:   # ionisation fronts and filaments are sharp in photos: unsharp mask on the gas
+    fy = np.fft.fftfreq(res)[:, None]; fx = np.fft.rfftfreq(res)[None, :]; f2 = (fx ** 2 + fy ** 2) * res ** 2
+    g = np.exp(-f2 * (2 * np.pi * SHARP_R * res / 1024) ** 2 / (2 * res ** 2))
+    bl = np.stack([np.fft.irfft2(np.fft.rfft2(img[..., k]) * g, s=(res, res)) for k in range(3)], -1)
+    img = np.maximum(img + SHARP * (img - bl), 0)
   # sub-grid turbulence: the cascade goes on far below one voxel (filaments and wisps in every real photo), so the
   # projected brightness keeps its power-law spectrum past the grid scale: modulate by the missing high frequencies
+  SUBGRID = B.get('subgrid', globals()['SUBGRID'])
   if SUBGRID > 0:
     fy = np.fft.fftfreq(res)[:, None]; fx = np.fft.rfftfreq(res)[None, :]; f = np.sqrt(fx ** 2 + fy ** 2); f[0, 0] = 1
     hp = np.clip((f * N - 0.5) / 0.5, 0, 1)                         # only scales finer than ~1 voxel
@@ -122,6 +134,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
     img = img * np.exp(SUBGRID * (n2 / (n2.std() + 1e-12)))[..., None]
   # stars: the cluster (a few dozen bright, concentrated) + field stars (power-law brightness), seeing blur
   st = np.zeros((res, res, 3), np.float32)
+  kr = res / 1024   # star PSF, spikes and grain keep their look at any output size (p62 1536 px scored apart from 1024)
   pts = []
   def put(x, y, f, col):
     if 0 <= x < res and 0 <= y < res: st[int(y), int(x)] += f * np.array(col, np.float32); pts.append((f, int(y), int(x), col))
@@ -133,11 +146,11 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
     put(rng.uniform(0, res), rng.uniform(0, res), (rng.pareto(1.25) + 0.02) * 0.12, col)   # most field stars faint, a few bright (13 Dec: an even snow of white dots)
   try:
     from scipy.ndimage import gaussian_filter
-    st = np.stack([gaussian_filter(st[..., k], 1.1) for k in range(3)], -1) * 7
+    st = np.stack([gaussian_filter(st[..., k], 1.1 * kr) for k in range(3)], -1) * 7 * kr ** 2
   except ImportError:   # same blur without scipy (separable 7-tap, sigma 1.1 px)
-    w_ = np.exp(-np.arange(-3, 4) ** 2 / (2 * 1.1 ** 2)); w_ /= w_.sum()
-    for a_ in (0, 1): st = sum(w * np.roll(st, d, a_) for d, w in zip(range(-3, 4), w_))
-    st = st * 7
+    h_ = int(3 * kr + 0.5); w_ = np.exp(-np.arange(-h_, h_ + 1) ** 2 / (2 * (1.1 * kr) ** 2)); w_ /= w_.sum()
+    for a_ in (0, 1): st = sum(w * np.roll(st, d, a_) for d, w in zip(range(-h_, h_ + 1), w_))
+    st = st * 7 * kr ** 2
   # field stars behind the cloud are dimmed by its dust (same column)
   tot = np.asarray(Image.fromarray(np.exp(-tau[:, :, -1] - 0.5 * dust[:, :, -1] * dl * k_).T.astype(np.float32)).resize((res, res), Image.BICUBIC))
   st *= 0.08 + 0.92 * np.clip(tot, 0, 1)[..., None] ** 0.7   # a few foreground stars stay in front of any dark cloud
@@ -147,7 +160,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
     L_ = np.arange(2, int(0.05 * res))
     for f_, y0, x0, col_ in top:
       ln = 0.006 * res * math.sqrt(f_ / thr)
-      w = (np.exp(-L_ / max(ln, 1)) * 0.04 * f_ * SPIKES)[:, None] * np.array(col_, np.float32)[None, :]
+      w = (np.exp(-L_ / max(ln, 1)) * 0.04 * f_ * SPIKES * kr)[:, None] * np.array(col_, np.float32)[None, :]
       for dy, dx in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         yy = y0 + dy * L_; xx = x0 + dx * L_; ok = (yy >= 0) & (yy < res) & (xx >= 0) & (xx < res)
         st[yy[ok], xx[ok]] += w[ok]
@@ -166,7 +179,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   # flat saturated pink even at its brightest, 'reads as a 3D render')
   out = out + (s - out.mean(-1, keepdims=True)) * np.clip((s - 0.35) / 0.65, 0, 1) ** 1.5 * WHITE
   g_ = out.mean(-1, keepdims=True); out = g_ + (out - g_) * SAT                   # line colours through a broadband camera are less pure than the line ratios
-  out = out + 0.035 + NOISE * rng.standard_normal(out.shape[:2] + (1,)).astype(np.float32) * (0.5 + 0.5 * rng.random((1, 1, 3)).astype(np.float32))   # sensor grain
+  out = out + 0.035 + NOISE * kr * rng.standard_normal(out.shape[:2] + (1,)).astype(np.float32) * (0.5 + 0.5 * rng.random((1, 1, 3)).astype(np.float32))   # sensor grain
   out = np.clip(out, 0, 1)
   return (out * 255 + 0.5).astype(np.uint8), tau
 
