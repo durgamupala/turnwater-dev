@@ -415,8 +415,8 @@
      "ev": -2,
      "cast_light": 1.0
     },
-    "photo_query": "oil:Sparkler",
-    "photo_subject": "sparks flying from a sparkler in the dark",
+    "photo_query": "flint and steel sparks | ferrocerium rod sparks | fire steel sparks | striking flint sparks",
+    "photo_subject": "sparks flying from striking flint and steel",
     "photo_not": [
      "a fireworks display in the sky",
      "a birthday cake with candles"
@@ -1012,8 +1012,8 @@
      "albedo": 0.95,
      "light_gain": 0.45
     },
-    "photo_query": "oil:Geyser | oil:Hot spring",
-    "photo_subject": "white steam rising from a geyser vent in a landscape",
+    "photo_query": "fumarole | steam vent | fumaroles steam | solfatara steam",
+    "photo_subject": "white steam rising from a fumarole vent in the ground",
     "photo_not": [
      "a steam locomotive",
      "a kettle or cooking pot",
@@ -1513,12 +1513,13 @@
      "bottom": 0.85,
      "albedo": 0.3
     },
-    "photo_query": "oil:Explosion",
+    "photo_query": "fireball explosion | propane explosion | gas explosion test | explosion fireball",
     "photo_not": [
      "a fireworks display in the sky",
      "a nuclear mushroom cloud",
      "a war scene with soldiers"
-    ]
+    ],
+    "photo_subject": "a fireball explosion in the open air with dark smoke"
    }
   },
   {
