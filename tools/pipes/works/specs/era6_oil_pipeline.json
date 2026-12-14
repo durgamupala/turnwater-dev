@@ -15,14 +15,14 @@
   "query": "above ground oil pipeline supports | pipeline block valve station | oil:Pipeline transport",
   "control_query": "steel pipe",
   "control_scan": "modular_electricity_poles",
-  "cam_elev": 12,
+  "cam_elev": 6,
   "not": [
    "a pipe organ",
    "plumbing pipes indoors"
   ],
   "env": {
-   "METER": 0.55,
-   "FIELD_LOOK": "AgX - High Contrast"
+   "METER": 0.61,
+   "FIELD_LOOK": "AgX - Very High Contrast"
   }
  },
  "engine": {
