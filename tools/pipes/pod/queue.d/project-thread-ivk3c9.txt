@@ -9,3 +9,4 @@ minds12b: bash $SRC/tools/pipes/minds/pod_job.sh minds12b $SRC/tools/pipes/minds
 # held (13 Dec: CPU pre-check first, minds/cpu_precheck.sh) minds10h: bash $SRC/tools/pipes/minds/pod_job.sh minds10h $SRC/tools/pipes/minds/designs/engine_day90 rocky_hill-zemele salt_shore-difebu salt_shore-rohi salt_shore-vogelu salt_shore-voku
 minds14a: bash $SRC/tools/pipes/minds/pod_job.sh minds14a $SRC/tools/pipes/minds/designs/engine_day90 dry_plain-kusate frost_steppe-begu
 minds14b: bash $SRC/tools/pipes/minds/pod_job.sh minds14b $SRC/tools/pipes/minds/designs/engine_day90 frost_steppe-zobadi
+minds14c: bash $SRC/tools/pipes/minds/pod_job.sh minds14c $SRC/tools/pipes/minds/designs/engine_day90 dry_plain-hezu forest_flats-fite rocky_hill-zemele salt_shore-difebu
