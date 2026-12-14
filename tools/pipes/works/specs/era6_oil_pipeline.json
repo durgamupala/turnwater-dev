@@ -21,7 +21,8 @@
    "plumbing pipes indoors"
   ],
   "env": {
-   "METER": 0.55
+   "METER": 0.55,
+   "FIELD_LOOK": "AgX - High Contrast"
   }
  },
  "engine": {
