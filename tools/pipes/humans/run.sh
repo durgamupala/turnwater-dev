@@ -35,6 +35,11 @@ PY
 python3 -c "
 import json,sys; c=json.load(open('$H/hybrid/cast.json'))['cast']; o=[x for x in '$ONLY'.split(',') if x]
 json.dump({'scans':[{'id':x['scan'],'height':x['height'],'query':x['query']} for x in c if not o or x['id'] in o]}, open('$R/scans.json','w'))"
+# three views per field shot (shared photo_ref judges NAME.v1/.v2/.v3 on the MEDIAN view, hukg42 6abfb3a5: one framing
+# moved scores 1-3 z): v1 = the field shot itself, v2 tighter (FILL x0.85), v3 camera 8 deg higher; control C the same
+views3(){ local g=$1 o=${2%.png}; cp $2 $o.v1.png
+  UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} FILL=0.731 $BL -b -P $Q/prop_shot.py -- $g $S/public/tex/pbr $S/public/sky $o.v2.png late_afternoon 640 > /dev/null 2>&1 || true
+  UPMASK=1 CAM_ELEV=$(( ${PEOPLE_ELEV:-6} + 8 )) $BL -b -P $Q/prop_shot.py -- $g $S/public/tex/pbr $S/public/sky $o.v3.png late_afternoon 640 > /dev/null 2>&1 || true; }
 while read id scan g age h af as ca mu we ur dn_; do
   d=$R/$id; mkdir -p $d/B $d/C $d/D
   echo "== $id ($scan)"
@@ -117,6 +122,7 @@ while read id scan g age h af as ca mu we ur dn_; do
   for k in C:$d/C/scan.glb B:$ib D:$id_; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
     python3 $Q/low_spec.py $g > /dev/null || true
     UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $g $S/public/tex/pbr $S/public/sky $d/field_$a.png late_afternoon 640 > $d/$a/field.log 2>&1 || echo "FIELD FAIL $id $a"
+    [ -f $d/field_$a.png ] && views3 $g $d/field_$a.png
   done
 done < $R/cast.txt
 # head-and-shoulders shots for the hair/face bar: C (real scan) is the control, B and D wear the hair cards
@@ -173,6 +179,7 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
   BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $GD $id $d/dressG 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
   [ -f $d/dressG/$id/dressed_field.png ] && cp $d/dressG/$id/dressed_field.png $d/field_Gd.png
   [ -f $d/G/idle_tex.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_tex.glb $S/public/tex/pbr $S/public/sky $d/field_G.png late_afternoon 640 > $d/G/field.log 2>&1 || echo "FIELD FAIL $id G"; }
+  [ -f $d/field_G.png ] && views3 $d/G/idle_tex.glb $d/field_G.png
 done
 [ -f $GNPZ ] && python3 $Q/photo_ref.py <(python3 -c "
 import json,os,sys; J=json.load(open('$H/hybrid/cast.json')); NOT={k:v for k,v in J.get('photo_not',{}).items() if not k.startswith('_')}; o=[]
@@ -203,8 +210,12 @@ import json, sys, os
 J = json.load(open(sys.argv[1])); C = J['cast']; NOT = {k: v for k, v in J.get('photo_not', {}).items() if not k.startswith('_')}; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
 for c in C:
   if only and c['id'] not in only: continue
-  fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in ('C', 'B', 'D', 'Dd', 'G', 'Gd')]; fs = [f for f in fs if os.path.exists(f)]
-  if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': 'field_C.png', **NOT})   # C = real scan
+  fs = []
+  for a in ('C', 'B', 'D', 'Dd', 'G', 'Gd'):
+    b = '%s/%s/field_%s' % (R, c['id'], a); vs = [b + '.v%d.png' % i for i in (1, 2, 3) if os.path.exists(b + '.v%d.png' % i)]
+    fs += vs if len(vs) == 3 else ([b + '.png'] if os.path.exists(b + '.png') else [])
+  ctl = 'field_C.v1.png' if any(f.endswith('field_C.v1.png') for f in fs) else 'field_C.png'
+  if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': ctl, **NOT})   # C = real scan
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
