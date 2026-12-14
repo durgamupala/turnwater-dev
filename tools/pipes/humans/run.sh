@@ -70,7 +70,7 @@ while read id scan g age h af as ca mu we ur dn_; do
     # "lot to improve on people"): donors = this run's D bakes of OTHER people, else the committed blend
     dn=$(ls $R/*/D/fit/*_base.png 2>/dev/null | grep -v "/$id/" | head -4 | tr '\n' ' '); fdd=""; [ $(echo $dn | wc -w) -ge 2 ] || { dn=""; fdd="--detail $H/param/face_detail_maps"; }
     [ -f $d/B/skin.png ] && python3 $H/param/face_detail.py $d/B/skin.png $d/B/uvparts.npz $d/B/skin.png $dn $fdd 2>&1 | grep -E '^FACE_DETAIL|Error' | cut -c1-200 || true
-    [ -f $d/B/skin.png ] && { python3 $H/hybrid/skin_mottle.py $d/B/skin.png $d/B/skin.png --under $d/B/skin_under.png 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true; }
+    [ -f $d/B/skin.png ] && { python3 $H/hybrid/skin_mottle.py $d/B/skin.png $d/B/skin.png --under $d/B/skin_under.png $([ -f $d/B/skin_parts.png ] && echo --parts $d/B/skin_parts.png) 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true; }
     [ -f $d/B/skin.png ] && { python3 $H/param/nails.py $d/B/skin.png $d/B/skin.png 2>&1 | grep -E '^NAILS|Error' || true; }   # finger/toenails (MH UV mask, 13 Dec)
     [ -f $d/B/skin.png ] && { python3 $H/param/palms.py $d/B/skin.png $d/B/skin.png 2>&1 | grep -E '^PALMS|Error' || true; }   # lighter palms/soles (13 Dec)
     [ -f $d/B/skin.png ] && { python3 $H/param/joint_dark.py $d/B/skin.png $d/B/skin.png 2>&1 | grep -E '^JOINT_DARK|Error' || true; }   # knuckles/elbows/knees (13 Dec)
@@ -88,7 +88,7 @@ while read id scan g age h af as ca mu we ur dn_; do
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
   python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb $(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')") || true   # top band as on B (12 Dec: D women had none)
-  python3 $H/hybrid/skin_mottle.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png --under $d/D/fit/${id}_base_under.png 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true   # even tone read CG (CPU pre-check 13 Dec)
+  python3 $H/hybrid/skin_mottle.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png --under $d/D/fit/${id}_base_under.png --parts $d/D/fit/${id}_base_parts.png 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true   # even tone read CG (CPU pre-check 13 Dec)
   python3 $H/param/nails.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png 2>&1 | grep -E '^NAILS|Error' || true   # bare tips read as skin mittens up close (13 Dec)
   python3 $H/param/palms.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png 2>&1 | grep -E '^PALMS|Error' || true   # palm/back was 1.0 (13 Dec)
   python3 $H/param/joint_dark.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png 2>&1 | grep -E '^JOINT_DARK|Error' || true

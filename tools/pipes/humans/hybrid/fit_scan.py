@@ -263,6 +263,22 @@ for _ in range(4):   # soften the parametric/scan border and the scan's noise
   keep = np.array([0.5 * keep[i] + 0.5 * np.mean(keep[adj[i]]) if adj[i] else keep[i] for i in range(nv)])
   off = np.array([0.5 * off[i] + 0.5 * off[adj[i]].mean(0) if adj[i] else off[i] for i in range(nv)])
 off *= keep[:, None]
+# cloth ridges: the scans wear T-shirts/jeans, so collars, hems and folds stood out of the body as narrow outward ridges
+# (a ring round the neck base of walker/elder D, 14 Dec). Body shape is broad; cloth is narrow: the outward part of the
+# offset that stands above its own wide average (RIDGE_ITERS ~4 cm) by more than RIDGE_MM is taken off below the head
+RI = int(os.environ.get('RIDGE_ITERS', '14')); RMM = float(os.environ.get('RIDGE_MM', '1.5')) / 1000
+if RI > 0:
+  import scipy.sparse as sp_
+  ed = np.array([e.vertices[:] for e in body.data.edges]); A = sp_.coo_matrix((np.ones(len(ed) * 2), (np.r_[ed[:, 0], ed[:, 1]], np.r_[ed[:, 1], ed[:, 0]])), shape=(nv, nv)).tocsr()
+  deg = np.asarray(A.sum(1)).ravel(); deg[deg == 0] = 1
+  Nn = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9); on = (off * Nn).sum(1); sm = on.copy()
+  for _ in range(RI): sm = 0.5 * sm + 0.5 * (A @ sm) / deg
+  hp = on - sm; cut_ = np.maximum(0, hp - RMM)
+  rw = np.ones(nv); rw[face_v] = 0; rw[(dom == 'Head')] = 0
+  for k in NOOFF: rw[np.char.find(dom.astype(str), k) >= 0] = 0
+  off -= Nn * (cut_ * rw)[:, None]
+  rep['ridge'] = {'verts': int(((cut_ * rw) > 0.0005).sum()), 'max_mm': round(float((cut_ * rw).max()) * 1000, 1)}
+  print('RIDGE', rep['ridge'], flush=True)
 rep['offset_p95_m'] = float(np.percentile(np.linalg.norm(off, axis=1), 95))
 # ---- bake the scan colour into the body's UVs on the posed + shrinkwrapped shape
 Pw = P + off

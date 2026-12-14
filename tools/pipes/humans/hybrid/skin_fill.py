@@ -4,7 +4,7 @@
 #   python3 skin_fill.py ALBEDO.png UVPARTS.npz OUT.png [--under-rgb 74,58,44] [--json OUT.json] [--mesh REST.glb]
 # --mesh: the rest body (same UVs); the underclothes are then cut in 3D (waist line + leg openings) instead of
 # following the pelvis triangles (humans2: a saw-tooth edge)
-import sys, json, argparse
+import sys, os, json, argparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 ap = argparse.ArgumentParser(); ap.add_argument('albedo'); ap.add_argument('parts'); ap.add_argument('out')
@@ -64,6 +64,16 @@ if good and fillp.any():
   # blotches: humans1 patches carried shading and read as leopard spots)
   def blur(x, r): return np.asarray(Image.fromarray((x.clip(0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
   lo = blur(im, 6); det = np.where(skin[..., None], im / np.maximum(lo, 0.02) - 1, 0).clip(-0.35, 0.35)
+  # body hair, scan speckle and lit/shadow pairs on the donor patches came out as rows of dark dashes ('scratches') on
+  # every filled chest and back (elder/walker D, 14 Dec): take only the calmest patches and drop thin strokes
+  MED = int(os.environ.get('FILL_MEDIAN', '0'))
+  if MED:
+    dl = det.mean(-1); dlm = np.asarray(Image.fromarray(((dl + 0.5).clip(0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(MED))).astype(np.float32) / 255 - 0.5
+    det = det - dl[..., None] + dlm[..., None]
+  det = det.clip(-0.2, 0.2)
+  if len(good) > 20:
+    sd = np.array([det[y - k // 2:y + k // 2, x - k // 2:x + k // 2].std() for y, x in good])
+    good = [g_ for g_, v in zip(good, sd) if v <= np.percentile(sd, 40)]; rep['calm_patches'] = len(good)
   acc = np.zeros_like(im); wsum = np.zeros(im.shape[:2]); win = np.outer(np.hanning(k), np.hanning(k)) + 1e-3
   st = k // 3; gy, gx = np.mgrid[k:S - k:st, k:S - k:st]; gy, gx = gy.ravel(), gx.ravel()
   near = np.asarray(Image.fromarray((fillp * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k // 2 * 2 + 1))) > 0
@@ -79,10 +89,17 @@ if good and fillp.any():
     if not m.any(): continue
     real = skin & (P == gi); t = np.median(im[real], 0) if real.sum() > max(2000, 0.6 * (onbody & (P == gi)).sum()) else gtone   # a mostly-covered part takes the body's tone
     tone[m] = 0.5 * t + 0.5 * gtone
-  tone = np.where(fillp[..., None], blur(tone, 12) / np.maximum(blur(fillp[..., None].repeat(3, -1).astype(np.float32), 12), 0.05), 0)
+  fw = blur(fillp[..., None].repeat(3, -1).astype(np.float32), 12)
+  tone = np.where(fw > 0.05, blur(tone, 12) / np.maximum(fw, 0.05), 0)   # defined a little past the fill too (feather below)
   syn = tone * (1 + 0.9 * dsyn)
   rep['tone'] = [round(float(x), 3) for x in gtone]
   out[fillp] = syn[fillp]
+  # feather the real skin into the synthetic over ~FEATHER texels: the part border follows triangle rows, and a tone step
+  # there drew a jagged line round the neck base and shoulders of every D body (walker/elder, 14 Dec)
+  import os; FR = max(1.0, float(os.environ.get('FEATHER_PX', '10')) * S / 2048); fa = blur(fillp.astype(np.float32), FR)
+  ring = ~fillp & covered & baked & (P != GN.index('head')) & (fw[..., 0] > 0.05)
+  al = np.clip(2 * fa, 0, 1)[..., None]
+  out[ring] = (al * syn + (1 - al) * out)[ring]; rep['feather_texels'] = int((ring & (al[..., 0] > 0.05)).sum())
   # soften the seam between real and synthetic skin
   blur = np.asarray(Image.fromarray((out * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255
   edge = np.asarray(Image.fromarray((fillp * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(5))) > 0
