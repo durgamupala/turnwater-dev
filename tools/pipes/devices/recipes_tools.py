@@ -158,8 +158,8 @@ def hand_saw():
   ang = math.atan2(zc - t / 2, Lb - 0.025)   # pivot on the handle's front-bottom edge (x 0.025, z 0)
   place_all(Matrix.Translation((0.025, 0, 0)) @ Matrix.Rotation(ang, 4, 'Y') @ Matrix.Translation((-0.025, 0, 0)))
   n = content('pencil', "carpenter's pencil", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.22, 0.14, 0.0), (0, 0, 0.12), lead='graphite')
-  red = flat_mat('pencil lacquer', (0.26, 0.035, 0.022), rough=0.35, spec=0.4)
-  pb = bm_box(0.175, 0.012, 0.0065, (0, 0, 0.00325), bevel=0.0015, seg=2); mesh_obj(n.name + '_body', pb, red, parent=n)
+  red = _wood('cedar pencil varnished', 'ash_veneer', tint=(0.60, 0.42, 0.27), sat=0.6)   # 14 Dec: plain cedar; the bright red pencil pulled the saw shot off its real photos (no pencil: PASS)
+  pb = bm_box(0.175, 0.012, 0.0065, (0, 0, 0.00325), bevel=0.0015, seg=2); mesh_obj(n.name + '_body', pb, red, parent=n, grain=0)
   tipb = bm_box(0.014, 0.004, 0.0018, (0.0945, 0, 0.00325), bevel=0.0005); mesh_obj(n.name + '_lead', tipb, flat_mat('graphite', (0.05, 0.05, 0.055), rough=0.4, metal=0.3), parent=n)
   KIND = 'tool'; era_meta(era='V', type='saw', mass_kg=0.6, front=[0, -1], rest='side')
 R_['hand_saw'] = hand_saw
