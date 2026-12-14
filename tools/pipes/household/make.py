@@ -1506,13 +1506,14 @@ elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
     META.update(era='VI', type='desk', mass_kg=30, front=[0, -1])
   else:
     Wd, Dp, Ht, T = 1.0, 0.33, 1.9, 0.019
+    oak = scan_mat('bookcase oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35, sat=0.75, target=(0.30, 0.21, 0.13))   # 14 Dec: mid oak (bright orange read as flat-pack)
     for (sx_, sy_, sz_, c_) in ((T, Dp, Ht, (-Wd / 2 + T / 2, 0, Ht / 2)), (T, Dp, Ht, (Wd / 2 - T / 2, 0, Ht / 2)), (Wd, Dp, T, (0, 0, Ht - T / 2)), (Wd - 2 * T, 0.006, Ht - 0.02, (0, Dp / 2 - 0.003, Ht / 2))):
       parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=2 if sz_ > 1 else 0))
     zs = [0.06, 0.42, 0.78, 1.14, 1.5]
     for z in zs: parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wd - 2 * T, Dp - 0.01, T, (0, -0.005, z), bevel=0.0015), oak, grain=0))
     finish_static(parts)
     use_point('place', (0, 0, zs[2] + T / 2), 'place', surface=[Wd - 0.04, Dp - 0.04], height=zs[2]); use_point('store', (0, -Dp / 2 - 0.4, 1.0), 'store', shelves=len(zs))
-    for k, z in enumerate(zs[1:4]): c_books('books%d' % k, ROOT, (rnd.uniform(-0.12, 0.0), 0.0, z + T / 2), Wd * 0.62)
+    for k, z in enumerate(zs[:4]): c_books('books%d' % k, ROOT, (rnd.uniform(-0.03, 0.0), 0.0, z + T / 2), Wd - 2 * T - 0.04 - rnd.uniform(0.0, 0.12))   # 14 Dec: full rows, as real bookcase photos
     # pantry jars of dry food, filled the way a used kitchen is: one nearly full, one half, one low (job 25)
     for k, (kd, fl, hj) in enumerate((('rice', 0.82, 0.18), ('lentils', 0.52, 0.16), ('almonds', 0.3, 0.14))): c_store_jar('jar_' + kd, kd, ROOT, (0.19 + k * 0.112, -0.02 + 0.01 * (k % 2), zs[4] + T / 2), (0, 0, rnd.uniform(0, 6.28)), fill=fl, h=hj)
     c_bean_jar('beans', ROOT, (0.05, -0.02, zs[4] + T / 2))

@@ -380,7 +380,7 @@ def r_settle():
   # Era IV oak settle 1.40 x 0.50: high panelled back (1.45 m) that keeps the draught off a fireside, shaped arms,
   # the seat is a hinged lid over a box (blankets kept dry by the fire); seat 0.44 m.
   parts = []
-  oak = scan_mat('settle oak', 'oak_veneer_01', '2k', rough_min=0.5, spec=0.35, sat=0.85, target=(0.33, 0.23, 0.14))
+  oak = scan_mat('settle oak', 'oak_veneer_01', '2k', rough_min=0.5, spec=0.35, sat=0.6, target=(0.19, 0.12, 0.07))   # 14 Dec: dark aged oak, as surviving settles in photos (was mid oak: typicality 0)
   inner = mat_once('settleinside', lambda: flat_mat('box inside oak wood', (0.30, 0.21, 0.12), rough=0.6, bump=0.3))
   iron = mat_once('settleiron', lambda: flat_mat('hand forged iron metal', (0.12, 0.11, 0.10), rough=0.55, metal=1.0))
   wool = scan_mat('settle blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.38, 0.22, 0.12))
@@ -392,7 +392,18 @@ def r_settle():
   parts.append(mesh_obj(ID + '_front', bm_box(L - 2 * (T + 0.01), T, Hs - 0.03 - 0.03, (0, -D / 2 + 0.06, 0.03 + (Hs - 0.06) / 2), bevel=0.002), oak, grain=0))
   parts.append(mesh_obj(ID + '_floor', bm_box(L - 2 * (T + 0.01), D - 0.12, 0.018, (0, 0.0, 0.06), bevel=0.0015), inner))
   parts.append(mesh_obj(ID + '_back', bm_box(L - 0.02, 0.03, Hb - 0.03, (0, yb + 0.015, 0.015 + (Hb - 0.03) / 2), bevel=0.003), oak, grain=2))
-  for k in (-1, 0, 1): parts.append(mesh_obj(ID + '_panel%d' % k, bm_box(0.36, 0.012, 0.6, (k * 0.43, yb - 0.006, Hs + 0.5), bevel=0.012, seg=2), oak, grain=2))
+  # 14 Dec: real settles are joined frame-and-panel: stiles, rails and muntins standing proud of the boards, two rows of
+  # four fields in the back and three in the box front (was three applied slabs on plain boards: typicality 0)
+  fy = yb - 0.01; zr = [Hs + 0.03, Hs + 0.03 + 0.07 + 0.42, Hb - 0.14]; rh = 0.07; xs = [-L / 2 + 0.035 + k * (L - 0.07) / 4 for k in range(5)]
+  for z in zr: parts.append(mesh_obj(ID + '_brail%d' % len(parts), bm_box(L - 0.06, 0.02, rh, (0, fy, z + rh / 2), bevel=0.004), oak, grain=0))
+  for r in range(2):
+    z0, z1 = zr[r] + rh, zr[r + 1]
+    for k, x in enumerate(xs): parts.append(mesh_obj(ID + '_mun%d' % len(parts), bm_box(0.06 if 0 < k < 4 else 0.05, 0.02, z1 - z0, (x, fy, (z0 + z1) / 2), bevel=0.004), oak, grain=2))
+    for k in range(4):
+      fw = (xs[k + 1] - xs[k]) - 0.07; parts.append(mesh_obj(ID + '_field%d' % len(parts), bm_box(fw, 0.008, z1 - z0 - 0.02, ((xs[k] + xs[k + 1]) / 2, yb - 0.004, (z0 + z1) / 2), bevel=0.006, seg=2), oak, grain=2))
+  fz0, fz1 = 0.06, Hs - 0.04; fyf = -D / 2 + 0.06 - T / 2 - 0.009; xf = [-(L / 2 - 0.05) + k * (L - 0.1) / 3 for k in range(4)]
+  for z in (fz0, fz1 - 0.05): parts.append(mesh_obj(ID + '_frail%d' % len(parts), bm_box(L - 2 * (T + 0.01) - 0.004, 0.018, 0.05, (0, fyf, z + 0.025), bevel=0.003), oak, grain=0))
+  for k, x in enumerate(xf[1:-1]): parts.append(mesh_obj(ID + '_fmun%d' % k, bm_box(0.05, 0.018, fz1 - fz0 - 0.1, (x, fyf, (fz0 + fz1) / 2), bevel=0.003), oak, grain=2))
   parts.append(mesh_obj(ID + '_crest', bm_box(L + 0.02, 0.06, 0.06, (0, yb + 0.01, Hb - 0.03), bevel=0.01, seg=2), oak, grain=0))
   parts.append(mesh_obj(ID + '_seatrail', bm_box(L - 2 * (T + 0.01), 0.05, 0.03, (0, yb - 0.025, Hs - 0.022 - 0.001 - 0.015), bevel=0.002), oak, grain=0))
   finish_static(parts)
