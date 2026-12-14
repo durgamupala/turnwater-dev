@@ -1050,6 +1050,18 @@ def liftcell():
     me = bpy.data.meshes.new('strap'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('strap', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, web)
     panel(V3((sx, -yo - 0.02, zc + 0.6)), (0.07, 0.03, 0.12), frame, bevel=0.3)   # ratchet buckle
     feat('tie_down_%s' % ('fwd' if sx > 0 else 'aft'), 'control', V3((sx, -yo - 0.035, zc + 0.6)), tags=['tie_down'], does='ratchet strap: holds the cell down in its cradle; release both and the cell rises')
+  if F.get('frame'):
+    # 14 Dec: a box frame round the cradle, as tank containers are carried (the bare cell on two rails read as a fridge on
+    # a pallet: realness -5.9 vs tank-container photos). Corner castings, four posts, top and bottom side/end members,
+    # every member 5 mm clear of the castings and rails (never flush). It is cradle steel: weighed with the cradle.
+    cx_, cy_, cs_, mw_ = Lr / 2 + 0.055 + 0.08, ap_ + 0.16, 0.16, 0.1; zt2 = zt + F.get('frame_over', 0.12)
+    cast = [(sx_ * cx_, sy_ * cy_, z_) for sx_ in (-1, 1) for sy_ in (-1, 1) for z_ in (cs_ / 2, zt2 - cs_ / 2)]
+    for c_ in cast: panel(V3(c_), (cs_, cs_, cs_), steel, bevel=0.15)   # corner casting
+    for sx_ in (-1, 1):
+      for sy_ in (-1, 1): panel(V3((sx_ * cx_, sy_ * cy_, zt2 / 2)), (mw_, mw_, zt2 - 2 * cs_ - 0.01), steel, bevel=0.1)   # post
+    for z_ in (cs_ / 2, zt2 - cs_ / 2):
+      for sy_ in (-1, 1): panel(V3((0, sy_ * cy_, z_)), (2 * cx_ - cs_ - 0.01, mw_, mw_ * 1.2), steel, bevel=0.1)   # side member
+      for sx_ in (-1, 1): panel(V3((sx_ * cx_, 0, z_)), (mw_, 2 * cy_ - cs_ - 0.01, mw_ * 1.2), steel, bevel=0.1)   # end member
   USE.append(('inspect', 0.0, -ap_ - 0.8, 0.0)); USE.append(('release', 0.45, -ap_ - 0.4, 0.0))
 
 
