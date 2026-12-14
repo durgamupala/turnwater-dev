@@ -1,7 +1,7 @@
 {
  "id": "hw_district_island_lobed",
  "name": "Highward district island, lobed keel",
- "size": 308.0,
+ "size": 328.0,
  "tris": 240000,
  "prompt": "original design floating city district: a round paved deck with one glass residential tower and a small park, held aloft by a fluted keel of dark bronze-clad cells with a rounded end, hanging down into the clouds",
  "avoid": [
@@ -42,11 +42,11 @@
   "bbox_m": [
    194.85,
    194.85,
-   308.0
+   328.0
   ],
   "deck_r": 48.0,
-  "keel_d": 300.0,
-  "tip_d": 96.0,
+  "keel_d": 320.0,
+  "tip_d": 180.0,
   "deck_t": 3.0,
   "keel_r_share": 2.0,
   "towers": [

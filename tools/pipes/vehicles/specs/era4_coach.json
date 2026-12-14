@@ -104,7 +104,12 @@
     ]
    }
   ],
-  "weighted_normals": true
+  "weighted_normals": true,
+  "cab_tuck": 0.2,
+  "belly_sweep": 0.24,
+  "belly_start": 0.4,
+  "panel_lining": true,
+  "arc_shut": true
  },
  "engine": {
   "need": "travel",

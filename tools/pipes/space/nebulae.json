@@ -6,7 +6,7 @@
    "seed": 7311,
    "Q_per_s": 2e+50,
    "n_cm3": 60,
-   "mach": 7,
+   "mach": 5,
    "beta": 3.6,
    "cluster_offset": [
     -0.25,
@@ -28,7 +28,8 @@
    "cluster_stars": 45,
    "field_stars": 1800,
    "box_rs": 3.0,
-   "ion_smooth_vox": 2.0
+   "ion_smooth_vox": 2.0,
+   "cloud_r": 0.72
   },
   "nebula_shell": {
    "era": "B",
@@ -57,7 +58,9 @@
    "cluster_stars": 25,
    "field_stars": 2200,
    "box_rs": 2.4,
-   "ion_smooth_vox": 4.0
+   "ion_smooth_vox": 4.0,
+   "stretch": 0.3,
+   "subgrid": 0.2
   }
  }
 }

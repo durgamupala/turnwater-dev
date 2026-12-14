@@ -70,6 +70,14 @@ def spec(D):
     profile=[[cr, 0.0], [cr * 0.98, 0.1], [cr * 0.42, ch * 0.92], [cr * 0.3, ch], [0.002, ch + 0.02]], wall=0.02, sides=64)
   J(id='shield_bolts', a='heatshield', b='hull', kind='bolt', at=[cr * 0.92, 0, z0 + dep + 0.02], axis=[0, 0, 1], d=0.012)
   zb = z0 + dep
+  # backshell panel joins: the shell is built from riveted conical panels; each join is a thin proud strap (13 Dec, by
+  # eye: one seamless cone read as a toy)
+  def r_at(h): return cr * 0.98 + (h - 0.1) / (ch * 0.92 - 0.1) * (cr * 0.42 - cr * 0.98)
+  for q, f in enumerate((0.80, 0.93)):   # above the hatch and the leg hinges (their swing hit lower joins)
+    h0 = 0.1 + f * (ch * 0.92 - 0.1) - 0.018; h1 = h0 + 0.036
+    P(id='join%d' % (q + 1), name='backshell panel join %d' % (q + 1), shape='lathe', material='seam', p0=[0, 0, z0 + dep], axis=[0, 0, 1], sides=64,
+      profile=[[r_at(h0) + 0.007, h0], [r_at(h1) + 0.007, h1]], wall=0.008)
+    J(id='join%d_weld' % (q + 1), a='join%d' % (q + 1), b='hull', kind='weld', at=[r_at(h0 + 0.018) + 0.003, 0, z0 + dep + h0 + 0.018], axis=[0, 0, 1], d=0.01, material='steel')
   # hatch on a hinge in the sloped side wall (the launcher capsule's proven layout)
   hrel = ch * 0.45; t_ = (hrel - 0.1) / (ch * 0.92 - 0.1); rh = cr * 0.98 + t_ * (cr * 0.42 - cr * 0.98)
   slope = math.atan2(cr * 0.98 - cr * 0.42, ch * 0.92 - 0.1); nx, nz = math.cos(slope), math.sin(slope); hz = zb + hrel
@@ -123,7 +131,7 @@ def spec(D):
     J(id='leg%d_hinge' % (k + 1), a='leg%d' % (k + 1), b='heatshield', kind='hinge', at=top, axis=[-sa, ca, 0], d=0.025, moves={'range_deg': [0, 0]})
     J(id='leg%d_foot' % (k + 1), a='leg%d' % (k + 1), b='pad%d' % (k + 1), kind='weld', at=[foot[0], foot[1], 0.08], axis=[0, 0, 1], d=0.03, material='steel')
   f = X['flight']; height = ztop + Lcan + 0.02
-  mats = {'ablative': ['brown_mud_02', [0.10, 0.07, 0.05], 0.7, 0.0, D['ablator_rho']], 'hull_paint': ['metal_plate', [0.55, 0.55, 0.54], 0.3, 0.0, 2700],
+  mats = {'seam': ['metal_plate', [0.40, 0.40, 0.39], 0.2, 0.0, 2700], 'ablative': ['brown_mud_02', [0.10, 0.07, 0.05], 0.7, 0.0, D['ablator_rho']], 'hull_paint': ['metal_plate', [0.55, 0.55, 0.54], 0.3, 0.0, 2700],
           'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850], 'al_li': ['metal_plate', [0.62, 0.62, 0.61], 0.25, 0.0, 2700],
           'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500], 'seat_fabric': ['brown_leather', [0.18, 0.17, 0.15], 0.5, 0.0, 300],
           'fabric': ['brown_leather', [0.75, 0.35, 0.1], 0.4, 0.0, 450], 'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000]}

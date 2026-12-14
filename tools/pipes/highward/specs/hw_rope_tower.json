@@ -18,7 +18,7 @@
   "control_scan": "wooden_ladder",
   "backplate": "drakensberg_solitary_mountain",
   "side_on": 30,
-  "cam_elev": 12,
+  "cam_elev": 20,
   "material_query": "painted steel",
   "not": [
    "a ski chairlift",
@@ -28,7 +28,11 @@
   "control_not": [
    "a step stool",
    "a staircase"
-  ]
+  ],
+  "env": {
+   "METER": "0.61",
+   "FIELD_LOOK": "AgX_-_Very_High_Contrast"
+  }
  },
  "engine": {
   "need": "vehicle",
