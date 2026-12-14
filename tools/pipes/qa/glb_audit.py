@@ -184,6 +184,9 @@ def uv_stretch(J, B):
     for pr in me['primitives']:
       at = pr['attributes']; mi = pr.get('material')
       if mi is None or 'TEXCOORD_0' not in at or pr.get('mode', 4) != 4: continue
+      # 14 Dec: a material with no texture at all (factor-only clear glass, KHR transmission) can't smear; its export
+      # UVs are per-face unit squares, so 4 mm lens rims read as x250 'stretch' (hatchback tail_glass false FAIL)
+      if 'index' not in json.dumps(J['materials'][mi]): continue
       P = acc(J, B, at['POSITION']); UV = acc(J, B, at['TEXCOORD_0'])
       T = acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) if 'indices' in pr else np.arange(len(P)).reshape(-1, 3)
       if len(T) == 0: continue

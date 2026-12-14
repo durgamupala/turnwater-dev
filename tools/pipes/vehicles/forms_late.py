@@ -143,7 +143,9 @@ def skin_sheet(body, cols, z0, z1, nz, lift, mat, thick, name='glass', reach=6.0
     row = []
     for j in range(nz):
       z = z0 + (z1 - z0) * j / (nz - 1); h = bv.ray_cast(V3((ox, oy, z)), V3((dx, dy, 0)).normalized(), reach)
-      if h[0] is None: h = (V3((ox, oy, z)) + V3((dx, dy, 0)).normalized() * 2.0, -V3((dx, dy, 0)).normalized())
+      if h[0] is None:   # 14 Dec: a missed ray used to drop the vertex 2 m along the ray (panelled hatchback tail lens: x25 UV stretch); take the nearest skin point instead
+        f_ = bv.find_nearest(V3((ox, oy, z)))
+        h = (f_[0], f_[1]) if f_[0] is not None else (V3((ox, oy, z)) + V3((dx, dy, 0)).normalized() * 2.0, -V3((dx, dy, 0)).normalized())
       n_ = h[1] if h[1].dot(V3((dx, dy, 0))) < 0 else -h[1]
       row.append(h[0] + body.matrix_world.to_3x3() @ n_ * (lift + thick / 2))
     grid.append(row)
@@ -1479,9 +1481,11 @@ def coach():
   for sgn in (-1, 1):   # elliptic springs, hind bed to the cabin's rear bottom rail
     ell = [V3((xr + 0.12 + 0.24 * math.cos(a), sgn * 0.45, (Rr + 0.12 + zcf - tw) / 2 + ((zcf - tw - Rr - 0.12) / 2 - 0.01) * math.sin(a))) for a in [2 * math.pi * k / 24 for k in range(25)]]
     tube(ell, 0.012, black, taper=0.0, seg=8, wide=3.0, tall=1.0)
-  zw_ = F.get('waist_z', 1.62); crown = 0.07; tuck = 0.13; lean = 0.05
-  def zbo(x):   # outer underside: flat over the middle, sweeping up 16 cm at the ends
-    u = abs(2 * (x - xc0) / (xc1 - xc0) - 1); return zcf - tw + 0.16 * max(0.0, (u - 0.45) / 0.55) ** 2
+  # 14 Dec (review v94: lower body still read as a box): real road coaches tuck the lower panels well under the waist
+  # and sweep the bottom line up at both ends (the belly); spec keys keep the old body reachable
+  zw_ = F.get('waist_z', 1.62); crown = 0.07; tuck = F.get('cab_tuck', 0.13); lean = 0.05; sw_ = F.get('belly_sweep', 0.16); su_ = F.get('belly_start', 0.45)
+  def zbo(x):   # outer underside: flat over the middle, sweeping up at the ends
+    u = abs(2 * (x - xc0) / (xc1 - xc0) - 1); return zcf - tw + sw_ * max(0.0, (u - su_) / (1 - su_)) ** 2
   def wo(z, zb):   # outer half-width at height z
     if z <= zw_: return Wc / 2 - tuck * ((zw_ - z) / max(0.05, zw_ - zb)) ** 1.6
     return Wc / 2 - lean * (z - zw_) / (zr - zw_)
@@ -1519,16 +1523,40 @@ def coach():
   for sgn in (-1, 1):
     for a_, b_ in ((xc0 + 0.03, xd0 - 0.006), (xd1 + 0.045, xc1 - 0.03)): sbar(V3((a_, sgn * ym_, zw_)), V3((b_, sgn * ym_, zw_)), 0.012, lining, sides=8)
   for x_ in (xc0 - 0.008, xc1 + 0.008): sbar(V3((x_, -(ym_ - 0.03), zw_)), V3((x_, ym_ - 0.03, zw_)), 0.012, lining, sides=8)
+  if F.get('panel_lining', False):   # 14 Dec: fine gold line following the belly sweep on the lower panels (real coaches are lined)
+    zl_ = float(F.get('lining_h', 0.06))
+    for sgn in (-1, 1):
+      pl_ = []
+      for k_ in range(41):
+        x_ = xc0 + 0.06 + (xc1 - xc0 - 0.12) * k_ / 40; z_ = zbo(x_) + zl_
+        pl_.append(V3((x_, sgn * (wo(z_, zbo(x_)) + 0.0025), z_)))
+      tube(pl_, 0.0035, lining, taper=0.0, seg=6, wide=1.0, tall=1.0)
   for sgn in (-1, 1):
     nm_ = 'door_%s' % ('left' if sgn > 0 else 'right')
-    d_ = cut_panel(cab, nm_, (xd0, Wc / 2 - 0.2 if sgn > 0 else -Wc / 2 - 0.02, zd0), (xd1, Wc / 2 + 0.02 if sgn > 0 else -Wc / 2 + 0.2, zd1))
+    di_ = max(0.2, tuck + 0.1)   # 14 Dec: the door box reaches past the tucked bottom skin (else a strip of it stayed on the body inside the door)
+    lo_d, hi_d = (xd0, Wc / 2 - di_ if sgn > 0 else -Wc / 2 - 0.02, zd0), (xd1, Wc / 2 + 0.02 if sgn > 0 else -Wc / 2 + di_, zd1)
+    hx_, hy_ = xd1 + 0.003, sgn * wo(1.6, zcf); Ld_ = hx_ - xd0
+    if F.get('arc_shut', False):   # 14 Dec: with the lower panel tucked under, the door's trailing edge swings back into the
+      # pillar behind it (by sqrt(L^2 + t^2) - L, 3.5 cm at a 20 cm tuck). Real doors: the shut face is an arc about the
+      # hinge. The pillar keeps the sliver outside the arc; the door keeps what lies inside it.
+      sl_ = cab.copy(); sl_.data = cab.data.copy(); bpy.context.collection.objects.link(sl_)
+      box_cut(sl_, [a - 0.003 for a in lo_d], [b + 0.003 for b in hi_d], 'INTERSECT')
+      bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Ld_ + 0.003, depth=4.0, location=(hx_, hy_, 1.5)); _cut(sl_, bpy.context.object)
+    d_ = cut_panel(cab, nm_, lo_d, hi_d)
+    if F.get('arc_shut', False):
+      bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Ld_ - 0.003, depth=4.0, location=(hx_, hy_, 1.5)); _cut(d_, bpy.context.object, 'INTERSECT')
+      sl_.name = 'pillar_%s' % nm_; parts.append(sl_)   # own part: joined into the cabin, the touching shells broke the next EXACT boolean (left door came out empty)
     hl = holes[1 if sgn < 0 else 4]
     gp_ = panel(V3(((hl[0][0] + hl[1][0]) / 2, sgn * wmid((hl[0][2] + hl[1][2]) / 2), (hl[0][2] + hl[1][2]) / 2)), (hl[1][0] - hl[0][0] - 0.004, 0.006, hl[1][2] - hl[0][2] - 0.004), glass, bevel=0.05)
     yh_ = wo(1.55, zcf)
     hd_ = sbar(V3((xd0 + 0.08, sgn * (yh_ + 0.03), 1.55)), V3((xd0 + 0.17, sgn * (yh_ + 0.03), 1.55)), 0.011, brass, sides=8)
     st_ = [sbar(V3((xd0 + x_, sgn * (yh_ - 0.004), 1.55)), V3((xd0 + x_, sgn * (yh_ + 0.03), 1.55)), 0.007, brass, sides=6) for x_ in (0.09, 0.16)]
     dm_ = sbar(V3((xd0 + 0.01, sgn * ym_, zw_)), V3((xd1 - 0.045, sgn * ym_, zw_)), 0.012, lining, sides=8)
-    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_, dm_] + st_, pivot=(xd1 + 0.003, sgn * (wo(1.6, zcf) - 0.0), (zd0 + zd1) / 2), axis=(0, 0, 1), open_deg=-sgn * 95.0)
+    # 14 Dec: the hinge line follows the tucked side (real coach doors hang on the curved pillar): axis on the chord from the
+    # door's bottom to its top, so every point of the door sits on or outboard of it and none swings forward into the body
+    yb_, yt_ = wo(zd0, zcf), wo(zd1, zcf); ax_ = V3((0, sgn * (yt_ - yb_), zd1 - zd0)).normalized() if F.get('hinge_chord', False) else V3((0, 0, 1))
+    pv_ = (xd1 + 0.003, sgn * (yb_ + yt_) / 2, (zd0 + zd1) / 2) if F.get('hinge_chord', False) else (xd1 + 0.003, sgn * (wo(1.6, zcf) - 0.0), (zd0 + zd1) / 2)
+    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_, dm_] + st_, pivot=pv_, axis=tuple(ax_), open_deg=-sgn * 95.0)
     # stop: rods down the door's front edge inside the body, each placed by a ray onto the door's own inner face, 12 mm in
     for k_ in range(10):
       za_, zb_ = zd0 + 0.04 + k_ * (zd1 - zd0 - 0.08) / 10 + 0.002, zd0 + 0.04 + (k_ + 1) * (zd1 - zd0 - 0.08) / 10 - 0.002

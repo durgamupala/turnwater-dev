@@ -2110,7 +2110,8 @@
     "does": "Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit."
    }
   },
-  "mass_craft_kg": 4041
+  "mass_craft_kg": 4041,
+  "rough_min": 0.25
  },
  "era": "B",
  "weather": "paint grime=0.35 edge=0.12 var=0.12"

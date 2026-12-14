@@ -57,7 +57,8 @@ for f0 in bm.faces:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
   elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
   else: parts_n['open'] += 1
-  comps.append((min(v.co.z for f in comp for v in f.verts), sum(kg.values()) - kg0_))   # (lowest point, kg): which body a part belongs to
+  vz_ = [v.co for f in comp for v in f.verts]
+  comps.append((min(v.z for v in vz_), sum(kg.values()) - kg0_, max(abs(v.x - (lo.x + size[0] / 2)) for v in vz_), max(abs(v.y - (lo.y + size[1] / 2)) for v in vz_)))   # (lowest point, kg, widest |x|, |y| off the centre): which body a part belongs to
 bm.free()
 extra = sum(x['kg'] for x in F.get('extra_kg', []))
 mass = sum(kg.values()) + extra
@@ -224,7 +225,10 @@ elif form == 'liftcell':
   R_, h_ = F['cell_r'] * sc_, F['cell_h'] * sc_; zc_ = F.get('cradle_h', 0.155) * sc_
   V_r = 3 * math.sqrt(3) / 2 * R_ * R_ * h_ * 0.995   # hexagonal prism, less the softened edges
   V_ = drawn_volume(V_r, 'cell', max(env_v) if env_v else 0.0)
-  cell_kg = sum(k_ for z_, k_ in comps if z_ >= lo.z + zc_ - 0.01); cradle_kg = sum(k_ for z_, k_ in comps if z_ < lo.z + zc_ - 0.01) + extra
+  # cell parts: above the cradle top AND inside the cell's own plan (14 Dec: a box frame round the cradle has members up
+  # at the cell's top; they are cradle steel, not cell)
+  def _in_cell(c_): return c_[0] >= lo.z + zc_ - 0.01 and c_[2] <= R_ + 0.06 and c_[3] <= R_ * math.sqrt(3) / 2 + 0.06
+  cell_kg = sum(c_[1] for c_ in comps if _in_cell(c_)); cradle_kg = sum(c_[1] for c_ in comps if not _in_cell(c_)) + extra
   lift = hw_rules.vacuum_lift_kg(rho_a, V_, 1.0); net = lift - cell_kg
   if cell_kg <= 0: issues.append('no cell found above the cradle')
   if net < 0.05 * cell_kg: issues.append('cell lifts %.2f kg at %d m but weighs %.2f kg: under 5 %% spare, it would not float' % (lift, alt, cell_kg))
@@ -388,7 +392,7 @@ elif form == 'skydock':
   # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ys = -Wp / 2 + 0.35; sc_ = size[0] / F['bbox_m'][0]
   ws_ = []
-  for d in F.get('doors_x', [-2.6, 2.6]):
+  for d in [b_ + d_ for b_ in F.get('berths_x', [0.0]) for d_ in F.get('doors_x', [-2.6, 2.6])]:   # every berth's doors
     a = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (1, 0, 0), 3.0); b = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (-1, 0, 0), 3.0)
     ws_.append(round((a[0].x - b[0].x) if (a and b) else 9.9, 3))
   if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
@@ -401,7 +405,7 @@ elif form == 'skydock':
   edge_y = round(e_[0].y / sc_, 3) if e_ else None; top_z = round(t_[0].z / sc_, 3) if t_ else None
   if edge_y is None or top_z is None: issues.append('platform edge or top not found by the probes')
   func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_y_m': edge_y, 'platform_top_z_m': top_z,
-               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6])})
+               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6]), 'berths_x_m': F.get('berths_x', [0.0])})
 elif form == 'hangglider':
   # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
   # span and sail area are MEASURED on the build (12 Dec review: sail_m2 was a typed number the form never drew to):

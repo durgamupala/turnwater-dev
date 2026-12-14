@@ -1,7 +1,7 @@
 {
  "id": "hw_district_island",
  "name": "Highward district island",
- "size": 363.0,
+ "size": 375.0,
  "tris": 240000,
  "prompt": "original design floating city district: a round paved deck with two glass residential towers, street trees, benches and lamps, held aloft by a deep drum keel of pale ceramic cells hanging down into the clouds",
  "avoid": [
@@ -20,7 +20,9 @@
   "hang": true,
   "cam_elev": -18,
   "env": {
-   "HANG_ROPE_R": "0"
+   "HANG_ROPE_R": "0",
+   "METER": "0.61",
+   "FIELD_LOOK": "AgX_-_Very_High_Contrast"
   },
   "not": [
    "a church spire or clock tower",
@@ -42,11 +44,11 @@
   "bbox_m": [
    194.6,
    194.6,
-   363.0
+   375.0
   ],
   "deck_r": 48.0,
-  "keel_d": 355.0,
-  "tip_d": 120.0,
+  "keel_d": 367.0,
+  "tip_d": 210.0,
   "deck_t": 3.0,
   "keel_r_share": 2.0,
   "towers": [
@@ -140,7 +142,8 @@
   ],
   "uv_cell": 12.0,
   "green_t": 0.08,
-  "roof_density": 1100.0
+  "roof_density": 1100.0,
+  "keel_tip": "bowl"
  },
  "engine": {
   "need": "structure",

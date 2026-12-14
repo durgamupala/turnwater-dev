@@ -1044,6 +1044,15 @@ def _loft(sections, mat, name='loft'):
 def _cut(o, cutter, op='DIFFERENCE', self_=False):
   """boolean difference (exact): wheel arches, the cabin opening; self_: the hollowed body's inner skin folds on
   itself at tight corners, so opening panels are cut with self-intersection handling"""
+  # 13 Dec (works/asset threads, common/cut_uv.py): the cut walls take the CUTTER's UVs by layer name; a primitive
+  # cutter's own layer collapsed every arch/door wall to a texel (glb_audit uvcollapse: speedboat 21 %, hatchback 6 %).
+  # Box-project metre UVs onto the cutter under every layer name the part has before the boolean.
+  if 'box_uv' not in globals(): exec(open(os.path.join(os.path.dirname(VEH), '..', 'common', 'cut_uv.py')).read(), globals())
+  _nm = [u.name for u in o.data.uv_layers]
+  if _nm:
+    for u in list(cutter.data.uv_layers):
+      if u.name not in _nm: cutter.data.uv_layers.remove(u)
+    box_uv(cutter, _nm, float(F.get('cut_uv_m', 0.5)))
   md = o.modifiers.new('cut', 'BOOLEAN'); md.operation = op; md.object = cutter; md.solver = 'EXACT'
   if self_: md.use_self = True; md.use_hole_tolerant = True
   bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cutter, do_unlink=True)
@@ -1055,7 +1064,10 @@ def hatchback():
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
   paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), metal=float(F.get('paint_metal', 0.0)), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
-  glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  # 14 Dec (CPU pre-check -5.9): opaque baked 'glass' mirrored the even sky into pale grey slabs, a toy cue. Real car glass
+  # shows the dark cabin through a grey-green tint: KHR transmission glass kept out of the bake (as the bus does).
+  glass = clear_glass('car_glass', tuple(F.get('glass_tint', (0.42, 0.47, 0.45)))) if F.get('clear_glass', True) else _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  screen_ = _mat('screen_glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.05, rough=0.3, smooth=True)
@@ -1156,6 +1168,39 @@ def hatchback():
       elif x < 0.81 and top_z(x, hw) < dtop(x) + 0.02: hw = min(hw, yf_in - 0.012)   # screen edge on the A pillar, not in the door frame (door frame tests 12 Dec: the shut door's frame cut through the screen's top corners)
       g.append([(x, -hw + 2 * hw * j / 10, top_z(x, -hw + 2 * hw * j / 10)) for j in range(11)])
     hatch_gl = sheet(g, glass)
+  # 14 Dec (CPU pre-check: windows read as pale grey slabs even with clear glass): the glass lay ON the painted skin, so
+  # no cabin showed through. Cut each window's opening out of the skin, 2.5 cm inside the glass's edge (the glass laps the
+  # frame like a bonded pane), before the doors are cut so the door panels carry their holes.
+  def slab(lo_g, hi_g):
+    bm = bmesh.new(); A_ = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in lo_g]; B_ = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in hi_g]
+    ni, nj = len(A_), len(A_[0])
+    for i in range(ni - 1):
+      for j in range(nj - 1):
+        bm.faces.new((A_[i][j], A_[i][j + 1], A_[i + 1][j + 1], A_[i + 1][j])); bm.faces.new((B_[i][j], B_[i + 1][j], B_[i + 1][j + 1], B_[i][j + 1]))
+    ring = [(i, 0) for i in range(ni)] + [(ni - 1, j) for j in range(1, nj)] + [(i, nj - 1) for i in range(ni - 2, -1, -1)] + [(0, j) for j in range(nj - 2, 0, -1)]
+    for k in range(len(ring)):
+      (i0, j0), (i1, j1) = ring[k], ring[(k + 1) % len(ring)]; bm.faces.new((A_[i0][j0], A_[i1][j1], B_[i1][j1], B_[i0][j0]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('wcut'); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('wcut', me); bpy.context.collection.objects.link(o); return o
+  if F.get('window_holes', True):
+    WI = float(F.get('window_inset_m', 0.025))
+    for sgn in (-1, 1):
+      for x0, x1 in ((-0.38, 0.76), (-1.38, -0.53)):
+        lo_, hi_ = [], []
+        for i in range(13):
+          x = x0 + WI + (x1 - x0 - 2 * WI) * i / 12; za = zb_(x) + 0.04 + WI; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13) - WI)
+          zz = [za + (zt_ - za) * j / 6 for j in range(7)]
+          lo_.append([(x, sgn * (side_y(x, z_, 0) - 0.06), z_) for z_ in zz]); hi_.append([(x, sgn * (side_y(x, z_, 0) + 0.06), z_) for z_ in zz])
+        _cut(body, slab(lo_, hi_))
+    for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):
+      lo_, hi_ = [], []
+      for i in range(9):
+        x = x0 + WI + (x1 - x0 - 2 * WI) * i / 8; hw = hwid(x) * tumble(x, ztop(x)) * 0.86
+        if x0 < 0: hw = min(hw, W2 - 0.34)
+        elif x < 0.81 and top_z(x, hw) < dtop(x) + 0.02: hw = min(hw, yf_in - 0.012)
+        hw -= WI; ys = [-hw + 2 * hw * j / 10 for j in range(11)]
+        lo_.append([(x, y_, top_z(x, y_, 0) - 0.07) for y_ in ys]); hi_.append([(x, y_, top_z(x, y_, 0) + 0.06) for y_ in ys])
+      _cut(body, slab(lo_, hi_))
   door_parts = {}   # outside handle, inside card + pull (and the front doors' mirrors, below) swing with their door
   for sgn in (-1, 1):
     for xh_, fr_ in ((0.25, True), (-0.85, False)):
@@ -1181,7 +1226,7 @@ def hatchback():
     bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.046, depth=0.2, location=cp); _cut(con, bpy.context.object)
     open_vessel(cp, (0.04, 0.04, 0.09), plastic, wall=0.004, round_=True)
     feat('cup_holder_%d' % (k_ + 1), 'holder', cp, r=0.035, depth=0.08, reach_from='drive', tags=['cup_holder'], does='holds a cup or bottle')
-  rd = V3((xd - 0.17, -0.06, zbelt - 0.04)); panel(rd, (0.03, 0.24, 0.12), glass, bevel=0.2)                    # radio / screen in the dash
+  rd = V3((xd - 0.17, -0.06, zbelt - 0.04)); panel(rd, (0.03, 0.24, 0.12), screen_, bevel=0.2)                    # radio / screen in the dash
   feat('radio', 'sound', rd + V3((-0.02, 0, 0)), cue='radio', reach_from='drive', tags=['music'], does='radio and music; volume and station on the dash')
   feat('radio_switch', 'control', rd + V3((-0.04, -0.08, -0.05)), reach_from='drive', tags=['switch'], does='turns the radio on')
   # steering

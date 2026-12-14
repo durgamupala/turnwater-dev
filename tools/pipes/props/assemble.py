@@ -309,7 +309,7 @@ if RECIPE == 'stone_ring':
   bs_ = ma.node_tree.nodes['Principled BSDF']
   for l_ in list(bs_.inputs['Roughness'].links): ma.node_tree.links.remove(l_)
   bs_.inputs['Roughness'].default_value = 0.97                 # ash is dead matte (the scan's roughness read wet)
-  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal,sticks').split(',')   # lab: which part costs realness
+  HP_ = os.environ.get('HEARTH_PARTS', 'stones,ash,charcoal').split(',')   # 13 Dec CPU field z at 55 deg: stones -2.1, +ash -3.45, +ash+charcoal(shared) -1.0, +sticks -4.4 (half-burnt sticks off; firewood is its own item). Real fire pit -2.7
   SHARED_ = AS_[0] == 'shared'   # common/ash.py: one ash bed + charcoal look for hearth, fire scar and campfire (effects thread)
   if SHARED_:
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'ash.py')).read(), globals())
@@ -321,8 +321,11 @@ if RECIPE == 'stone_ring':
   elif 'ash' in HP_: me.materials.append(ma); parts.append(ash)
   else: bpy.data.objects.remove(ash)
   # charcoal lumps on the ash
-  cm = None
-  for k in range(rnd.randint(9, 14) if ('charcoal' in HP_ and not SHARED_) else 0):
+  cm = None; CHS_ = os.environ.get('HEARTH_CHAR', 'shared') == 'shared' and not SHARED_ and 'charcoal' in HP_
+  if CHS_:   # 13 Dec lab: the matte charred-rock lumps render as black squares (holes) from 55 deg; common/ash.py cracked chunks
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'ash.py')).read(), globals())
+    for o in charcoal(rnd.randint(9, 14), spread=0.12, seed=SEED, z0=0.02): parts.append(o)
+  for k in range(rnd.randint(9, 14) if ('charcoal' in HP_ and not SHARED_ and not CHS_) else 0):
     s_ = rnd.choice(pool); o = place(s_, Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), 0.02)), Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 6))), rnd.uniform(0.03, 0.06) / max(dims(s_)))
     if cm is None:
       cm = charred(pbr('charbark', 'bark_brown_01') if os.environ.get('HEARTH_CHAR_MATTE', '1') == '1' else o.data.materials[0], 0.09)   # 13 Dec lab: charred rock scans read as glossy black pebbles; charcoal is charred wood, dead matte
@@ -789,6 +792,13 @@ elif RECIPE == 'coil_pot':
     if t < 0.62: return belly(t)
     if t < 0.9: return Rb + (Rn - Rb) * (0.5 - 0.5 * math.cos((t - 0.62) / 0.28 * math.pi))
     return Rn * (1 + 0.35 * ((t - 0.9) / 0.1) ** 1.5 * 0.25)
+  if os.environ.get('POT_SHAPE', '1') == '2':   # 14 Dec lab: prof() steps out at t 0.62 (belly 0.957 Rb -> Rb): a moulded ledge; one smooth Catmull-Rom profile
+    _K = [(0.0, 0.38), (0.07, 0.72), (0.22, 0.93), (0.45, 1.0), (0.66, 0.94), (0.84, Rn / Rb), (0.93, Rn / Rb * 0.99), (1.0, Rn / Rb * 1.07)]
+    def prof(t):
+      t = min(max(t, 0.0), 1.0); i = max(k for k in range(len(_K) - 1) if _K[k][0] <= t) if t < 1 else len(_K) - 2
+      p0, p1, p2, p3 = _K[max(i - 1, 0)][1], _K[i][1], _K[i + 1][1], _K[min(i + 2, len(_K) - 1)][1]
+      u = (t - _K[i][0]) / (_K[i + 1][0] - _K[i][0])
+      return Rb * 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
   NR, NS = 64, 96; LOBES = rnd.choice((3, 4, 5))
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
   def ring(t, inner):
@@ -799,8 +809,8 @@ elif RECIPE == 'coil_pot':
       coil = 0.0011 * math.sin(t * Hp / 0.011 * 2 * math.pi + _nz.noise(c * 3 + Vector((SEED, 0, 0))) * 2)   # ~11 mm coils smoothed over
       dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15)                                 # finger pinches
       lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
-      wav = 0.004 * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
-      r = r0 + (0 if inner else coil + dent) + lump
+      wav = float(os.environ.get('POT_WAV', 0.004)) * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
+      RL_ = float(os.environ.get('POT_RELIEF', 1.0)); r = r0 + ((0 if inner else coil + dent) + lump) * RL_   # 14 Dec lab: lumps/dents read as plasticine?
       out.append(bm.verts.new((c.x * r, c.y * r, z + wav + (0.0 if t > 0 else 0))))
     return out
   ts = [i / NR for i in range(NR + 1)]
@@ -849,6 +859,11 @@ elif RECIPE == 'coil_pot':
     for f in me.polygons: f.material_index = 0
     me.materials.clear(); me.materials.append(clay); clay.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
     nt = clay.node_tree; N_ = nt.nodes; Lk = nt.links; bsdf = N_['Principled BSDF']
+    PA_ = os.environ.get('POT_ALB', '')   # lab 13 Dec: planter scan albedo as the bake base -8.8 (bk8 -6.4): off. Smaller in frame (FILL 0.6/0.45) also worse (-9.9/-8.7)
+    if PA_:
+      im_ = bpy.data.images.load(PA_)
+      for n_ in N_:
+        if n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name == 'sRGB': n_.image = im_
     base = bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].links else None
     tc = N_.new('ShaderNodeTexCoord')
     def _ms(n_, nm, out=False): return [x for x in (n_.outputs if out else n_.inputs) if x.name == nm and x.type == 'RGBA'][0]

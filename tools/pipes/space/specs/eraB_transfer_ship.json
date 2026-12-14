@@ -11,7 +11,7 @@
  "avoid": [],
  "photo": {
   "invention": true,
-  "material_query": "solar panel array | nasa:spacecraft solar array",
+  "material_query": "solar panel array | nasa:spacecraft solar array | oil:Solar panel",
   "materials": {
    "paint": {
     "query": "painted metal tank",
@@ -185,7 +185,8 @@
      {
       "smooth": true,
       "rough": 0.45,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "steel": [
@@ -239,7 +240,8 @@
      {
       "smooth": true,
       "rough": 0.05,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "fabric": [
@@ -288,7 +290,8 @@
      {
       "smooth": true,
       "rough": 0.15,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "radiator_white": [
@@ -304,7 +307,8 @@
      {
       "smooth": true,
       "rough": 0.55,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "water_tank": [
@@ -2604,7 +2608,8 @@
    }
   },
   "mass_craft_kg": 52531,
-  "mass_ground_kg": 18478.1
+  "mass_ground_kg": 18478.1,
+  "rough_min": 0.25
  },
  "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }
