@@ -5,6 +5,7 @@
 # silently replaces this one (recipes_tools._wood took over _wood here once).
 
 def _e1_flint(name='flint'):
+  if name == 'grey flint': return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.25, target=(0.40, 0.385, 0.36), spec=0.18))   # sickle teeth: refs show light grey flint
   return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.45, target=(0.30, 0.27, 0.235), spec=0.18))   # fresh flint: waxy grey-brown (spec 0.4 exported as factor 0.8: wet film, glb_audit)
 def _e1_bark(): return mat_once('twigbark', lambda: flat_mat('thin branch bark', (0.10, 0.08, 0.06), rough=0.8, spec=0.25))   # trunk bark scans at real tile size read as stripes on a 2 cm branch
 def _e1_wood(): return mat_once('shaftwood', lambda: scan_mat('stripped ash wood', 'ash_veneer', '1k', rough_min=0.55, sat=0.85, tint=(0.74, 0.63, 0.50), spec=0.12))   # dev3b: bow stave read white, tops lost colour to sky sheen
@@ -210,24 +211,31 @@ def flint_sickle():
   # harvest sickle (era II, first farmers): curved ash haft 420 mm with a groove along its inner edge holding four
   # retouched flint blade segments set in birch tar; the cutting edge faces the inside of the curve (+y).
   global KIND; parts = []; r = 0.013; rows = []
-  def c_(t): a = math.radians(-10 + 55 * t ** 1.4); return Vector((0.30 * math.sin(a) + 0.12 * t, 0.16 * (1 - math.cos(a)), r))
+  def c_(t): a = math.radians(-12 + 80 * t ** 1.3); return Vector((0.28 * math.sin(a) + 0.10 * t, 0.20 * (1 - math.cos(a)), r))   # 14 Dec: stronger curve, refs are crescent hafts
   for j in range(41):
     t = j / 40; c = c_(t); d = (c_(min(1, t + 0.02)) - c_(max(0, t - 0.02))).normalized(); n = Vector((-d.y, d.x, 0))
-    rr = r * (1.0 if t < 0.4 else 1 - 0.35 * (t - 0.4) / 0.6); rows.append(sec_ring(c, n, Vector((0, 0, 1)), rr, rr * 0.9, 2.0, 18))
-  parts.append(mesh_obj(ID + '_haft', bm_loft(rows), _e1_wood(), grain=0))
+    rr = r * (1.0 if t < 0.4 else 1 - 0.35 * (t - 0.4) / 0.6) * (1 + 0.05 * math.sin(j * 1.9) + 0.035 * math.sin(j * 4.3 + 1)) * (1 + 0.22 * max(0.0, 1 - t / 0.06))   # carved, not turned: uneven section, swelling grip end
+    rows.append(sec_ring(c, n, Vector((0, 0, 1)), rr, rr * (0.86 + 0.06 * math.sin(j * 2.7)), 2.0, 18))
+  hb_ = bm_loft(rows); hb_.verts.ensure_lookup_table(); uvh = hb_.loops.layers.uv.verify()
+  for fc in hb_.faces:   # 14 Dec: box UVs ran across the bent haft (grain read as rings): U follows the haft, V goes round
+    ii = [lp.vert.index % 18 for lp in fc.loops]; wrap = 17 in ii and 0 in ii
+    for lp in fc.loops:
+      j_, i_ = divmod(lp.vert.index, 18); lp[uvh].uv = (j_ / 40 * 0.46 + 0.12, (18 if (wrap and i_ == 0) else i_) / 18 * 0.075 + 0.31)   # ash_veneer grain runs along U
+  hw_ = mat_once('sicklehaft', lambda: scan_mat('aged ash haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.55, tint=(0.62, 0.52, 0.40), spec=0.12))   # 14 Dec: orange haft gave saturation z +2.7; museum hafts are dull grey-brown
+  parts.append(mesh_obj(ID + '_haft', hb_, hw_, uv=False))
   edges = []
-  for k in range(4):
-    t = 0.48 + k * 0.12; c = c_(t); d = (c_(t + 0.02) - c_(t - 0.02)).normalized(); n = Vector((-d.y, d.x, 0))
-    o = knapped('blade%d' % k, 0.036, 0.022, 0.0055, _e1_flint(), at=(0, 0, 0), base=0.35, scars=6, tip_cut=0.3)
-    M = Matrix.Translation(c + n * (r * 0.55) - d * 0.018) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z')
-    o.data.transform(M); parts.append(o); edges.append(c + n * (r * 0.55 + 0.010))
+  for k in range(5):
+    t = 0.40 + k * 0.105; c = c_(t); d = (c_(t + 0.02) - c_(t - 0.02)).normalized(); n = Vector((-d.y, d.x, 0))
+    o = knapped('blade%d' % k, 0.052, 0.030, 0.006, _e1_flint('grey flint'), at=(0, 0, 0), base=0.35, scars=8, tip_cut=0.3)   # teeth stand 12+ mm proud of the haft, as in the refs
+    M = Matrix.Translation(c + n * (r * 0.75) - d * 0.020) @ Matrix.Rotation(math.atan2(d.y, d.x) + math.radians(7), 4, 'Z')   # teeth overlap, each set a little skew: one serrated edge
+    o.data.transform(M); parts.append(o); edges.append(c + n * (r * 0.75 + 0.014))
     tr = [sec_ring(c + d * s_ + n * r * 0.5, n, Vector((0, 0, 1)), 0.0042, 0.0050, 2.0, 12) for s_ in np.linspace(-0.019, 0.019, 6)]   # birch tar bedding the segment
     parts.append(mesh_obj(ID + '_tar%d' % k, bm_loft(tr), _e1_pitch()))
   parts = [weld(parts)]   # flint blades set in the haft groove with tar: one rigid solid
   finish_static(parts); info['parts'] += ['haft', 'blades', 'tar']
   tool_point('hold', tuple(c_(0.15)), 'hold', grip_axis=list((c_(0.2) - c_(0.1)).normalized()), grip='power')
-  mid = edges[1]; dm = (edges[2] - edges[1]).normalized()
-  tool_point('cut', tuple(mid), 'cut', edge=[list(edges[1] - dm * 0.006), list(edges[2] + dm * 0.006)], blade_normal=[0, 0, 1], cut_dir=list(Vector((-dm.y, dm.x, 0))))
+  mid = edges[2]; dm = (edges[3] - edges[2]).normalized()
+  tool_point('cut', tuple(mid), 'cut', edge=[list(edges[2] - dm * 0.006), list(edges[3] + dm * 0.006)], blade_normal=[0, 0, 1], cut_dir=list(Vector((-dm.y, dm.x, 0))))
   tool_point('reap', tuple(mid), 'reap', crop='grain stalks')
   KIND = 'tool'; era_meta(era='II', type='sickle', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='ground')
 R_['flint_sickle'] = flint_sickle

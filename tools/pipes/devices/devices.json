@@ -582,8 +582,12 @@
    "era": "I",
    "photo_query": "bone needles sinew thread | bone needle case replica | prehistoric sewing kit bone needle | met:bone needle",
    "not": [
-    "steel needles",
-    "a sewing machine",
+    "a moccasin or shoe",
+    "a mask",
+    "body armour",
+    "a braid or rope",
+    "a garment or clothing",
+    "a ball",
     "a drawing"
    ],
    "not_title": [
@@ -606,7 +610,8 @@
     "thread",
     "sew"
    ],
-   "weather": "leather use=0.5"
+   "weather": "leather use=0.5",
+   "subject": "a prehistoric sewing kit: bone needles, a bone needle case and sinew thread"
   },
   {
    "id": "bone_flute",
@@ -765,7 +770,8 @@
    "shot": {
     "FILL": "0.8",
     "MIN_DIST": "0.25",
-    "ELEV": "55"
+    "ELEV": "55",
+    "TABLE_SAT": "0.45"
    },
    "use": [
     "hold",
