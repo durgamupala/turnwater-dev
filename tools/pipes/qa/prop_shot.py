@@ -34,6 +34,9 @@ if BP and not STUDIO:
       open(pth, 'wb').write(_u.urlopen(_u.Request(fj['hdri']['2k']['hdr']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
     BP = pth
   env.image = bpy.data.images.load(BP); rot.inputs['Rotation'].default_value = (0, 0, 0); sun.data.energy = 0.0
+  # BP_SUN (machines 14 Dec: field shots held only by contrast z -1.7..-1.9 on soft forest_grove): a hard sun lamp along the
+  # plate's own brightest direction, in units of the plate's horizontal irradiance (0 = off, the default)
+  BP_SUN_K = float(os.environ.get('BP_SUN', '0'))
   W_, H_ = env.image.size; px_ = _np.array(env.image.pixels[:], _np.float32).reshape(H_, W_, 4)[..., :3].sum(-1)
   vy, ux = _np.unravel_index(int(px_.argmax()), px_.shape)
   phi = (ux / W_) * 2 * math.pi; el = max(math.radians(4), (vy / H_ - 0.5) * math.pi)
@@ -49,6 +52,9 @@ if BP and not STUDIO:
   if _bpm < _bfl:   # buildings 12 Dec: very strong-sun plates (suburban_garden 0.04, pretville_street 0.03) imply near-black ground and graded the lawn black; real grass/asphalt ~0.1-0.25
     print('PLATE_DARK', round(_bpm, 3), '< %.2f: ground albedo lifted to the floor, prefer another plate' % _bfl, flush=True); BP_ALBEDO = BP_ALBEDO * (_bfl / max(_bpm, 1e-4))
   BP_RGB_SMALL, BP_E, BP_EL = _rgb, _E, _el
+  if BP_SUN_K > 0:
+    sun.data.energy = BP_SUN_K * float(_np.mean(_E)) / max(math.sin(el), 0.2); sun.data.angle = math.radians(float(os.environ.get('BP_SUN_ANGLE', '1.0')))
+    print('BP_SUN', BP_SUN_K, 'energy', round(sun.data.energy, 3), flush=True)
   _fd = float(os.environ.get('SKY_FILL_SAT', '0.35'))   # dry_hay_field sledge: cast +0.090 at 1.0, +0.035 at 0.45
   if _fd < 1.0:
     # the plate's shade is warmed by sunlit ground and haze; our subject's shade saw the raw blue dome (paste_gate
