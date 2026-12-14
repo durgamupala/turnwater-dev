@@ -146,11 +146,20 @@ if HAIR:
       print('HAIR_PUSHED', moved)
       if not springs:
         o.vertex_groups.clear(); g = o.vertex_groups.new(name='Head'); g.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
-      if len(o.data.vertices) > 0.85 * nb:   # wear/make.py + outfit.py take the LARGEST mesh as the body (13 Dec: scan hair 34.7k > body 27.6k)
-        bpy.context.view_layer.objects.active = o; dm = o.modifiers.new('dec', 'DECIMATE'); dm.ratio = 0.55 * nb / len(o.data.vertices)
-        bpy.ops.object.modifier_apply(modifier=dm.name)
       o.parent = arm; o.matrix_parent_inverse = arm.matrix_world.inverted(); m_ = o.modifiers.new('Armature', 'ARMATURE'); m_.object = arm; n_h += 1
     elif o.type == 'MESH' or (o.type != 'ARMATURE') or o != arm: bpy.data.objects.remove(o, do_unlink=True)
 for o in bpy.data.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_morph=True)
+# dress copy (wear/make.py + outfit.py take the LARGEST mesh as the body; scan hair 34.7k verts > body 27.6k): hair
+# decimated below body size in <OUT>_dress, the main glb keeps the full hair (decimating it there left holes, 14 Dec)
+big = [o for o in bpy.data.objects if o.type == 'MESH' and o != body and len(o.data.vertices) > 0.85 * len(body.data.vertices)]
+if big:
+  for o in big:
+    bpy.context.view_layer.objects.active = o; arm_m = [m for m in o.modifiers if m.type == 'ARMATURE']
+    dm = o.modifiers.new('dec', 'DECIMATE'); dm.ratio = 0.55 * len(body.data.vertices) / len(o.data.vertices)
+    while o.modifiers[0].name != 'dec': bpy.ops.object.modifier_move_up(modifier='dec')
+    bpy.ops.object.modifier_apply(modifier='dec')
+  for o in bpy.data.objects: o.select_set(True)
+  bpy.ops.export_scene.gltf(filepath=OUT.replace('_bl.glb', '_dress_bl.glb') if OUT.endswith('_bl.glb') else OUT[:-4] + '_dress.glb', export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_morph=True)
+  print('GNM_ATTACH_DRESS', len(big))
 print('GNM_ATTACH', OUT, json.dumps({'body_faces_removed': n_dead, 'skin_verts': len(body.data.vertices), 'cut_z': round(cut, 3), 'head_verts': len(PH), 'groups': len(groups), 'hair': n_h, 'spring_bones': springs, 'morphs': [k.name for k in body.data.shape_keys.key_blocks[1:]] if body.data.shape_keys else []}))

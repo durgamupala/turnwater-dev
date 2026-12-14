@@ -35,7 +35,7 @@ def lum(x): return x @ np.array([0.2126, 0.7152, 0.0722])
 FM = np.ones((H, W))
 if MASK != 'none' and os.path.exists(MASK):   # donors vote only on the face + ears (gnm_face_uvmask.py): never their scalps
   FM = np.asarray(Image.open(MASK).convert('L').resize((W, H), Image.BILINEAR)).astype(np.float64) / 255
-logd = []; wts = []
+logd = []; wts = []; tones = []
 for i, p in enumerate(DON):
   D = load(p)
   if D.shape != P.shape: D = np.asarray(Image.fromarray((np.clip(D, 0, 1) * 255).astype(np.uint8)).resize((W, H))).astype(np.float64) / 255 + 1e-3
@@ -45,17 +45,29 @@ for i, p in enumerate(DON):
   # patch landed on a bald B scalp (13 Dec). Those texels get no vote; where no donor votes, only the tone remains.
   lD = lum(np.stack([gaussian_filter(D[..., c], max(1.0, s / 8)) for c in range(3)], -1)); lit = lD > 0.03
   ch = np.abs(D - lum(D)[..., None]).sum(-1); fm = lit & (FM > 0.5)
-  ok = lit & (lD > 0.6 * np.median(lD[fm])) & (ch > 0.35 * np.median(ch[fm]))   # dark hair; grey hair / grey fill
-  ok = gaussian_filter(ok.astype(np.float64), max(1.0, s / 6)) > 0.98   # grow the hair mask a little: low-pass bleeds
+  ok = lit & (lD > 0.72 * np.median(lD[fm])) & (ch > 0.35 * np.median(ch[fm]))   # dark hair; grey hair / grey fill (0.72: strand edges over cheeks, 14 Dec)
+  ok = gaussian_filter(ok.astype(np.float64), max(1.0, s / 3)) > 0.98   # grow the hair mask: low-pass bleeds, strands have soft edges
   # ratio to the donor's own skin low-pass with its hair left out (hair darkened it -> light arc on the forehead, 13 Dec)
-  r = np.log(D) - np.log(low(D, ok.astype(np.float64))); r_l = lum(r)[..., None]; r = r_l + 0.35 * (r - r_l)
+  r = np.log(D) - np.log(low(D, ok.astype(np.float64))); r_l = lum(r)[..., None]
+  # tone match (14 Dec): fair donors on deep skin made Ama's face ashy - their feature colour (pink lips, red cheeks)
+  # does not exist on deep skin. Chroma detail fades out and luminance detail is damped as the tones part.
+  fmk = (FM > 0.5) & ok; tp = float(np.median(lum(P)[fmk])); td = float(np.median(lum(D)[fmk])); gap = abs(np.log(tp / td))
+  cw = 0.35 * max(0.0, 1 - gap / 0.45); aw = 1.0 / (1 + 0.8 * gap)
+  r = aw * r_l + cw * (r - r_l); tones.append(round(gap, 2))
   logd.append(r); wts.append((SELF if same else 1.0) * ok * FM)
-WS = sum(wts); R = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]
+WS = sum(wts)
+# per-texel MEDIAN over the voting donors (14 Dec): a mean let one donor's bake seam / stray strand through as a dark
+# cheek streak on every face mixed from it; with 3+ voters a defect in one donor is outvoted
+St = np.stack([np.where((w > 0.5)[..., None], r, np.nan) for w, r in zip(wts, logd)]).astype(np.float32)
+nv = (~np.isnan(St[..., 0])).sum(0)
+R = np.nan_to_num(np.nanmedian(St, axis=0)) if len(logd) > 1 else np.nan_to_num(St[0])
+R_mean = sum(w[..., None] * r for w, r in zip(wts, logd)) / np.maximum(WS, 1e-9)[..., None]
+R = np.where((nv >= 3)[..., None], R, R_mean); del St
 R *= np.clip(WS / (0.5 * np.maximum(FM, 1e-3)), 0, 1)[..., None]   # fade out where too few donors vote
 out = np.clip(low(P) * np.exp(R) - 1e-3, 0, 1)
 Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(OUT)
 # how much of the person's own fine detail survives (correlation of high-pass luminance): the originality number
 hp = lambda x: lum(np.log(x) - np.log(low(x)))
 a, b = hp(P).ravel(), hp(out + 1e-3).ravel(); corr = float(np.corrcoef(a, b)[0, 1])
-rep = {'voted_share': round(float((WS > 0).mean()), 3), 'person': PERSON, 'donors': DON, 'sigma': SIG, 'self_weight': SELF, 'own_detail_corr': round(corr, 3)}
+rep = {'tone_gaps': tones, 'voted_share': round(float((WS > 0).mean()), 3), 'person': PERSON, 'donors': DON, 'sigma': SIG, 'self_weight': SELF, 'own_detail_corr': round(corr, 3)}
 json.dump(rep, open(OUT.rsplit('.', 1)[0] + '.json', 'w'), indent=1); print('SKIN_MIX', json.dumps(rep))

@@ -155,6 +155,26 @@ except Exception: pass
 for ob in (fit, head):
   for m in mats: ob.data.materials.append(m)
   for p in ob.data.polygons: p.material_index = int(frole[p.index])
+def pushpull(c, w):
+  if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
+  h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
+  pc = np.zeros((h2 * 2, w2 * 2, 3), np.float32); pw = np.zeros((h2 * 2, w2 * 2), np.float32)
+  pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
+  low = pushpull(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3)))
+  up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:w.shape[0], :w.shape[1]]
+  return np.where((w > 0)[..., None], c / np.maximum(w, 1e-6)[..., None], up)
+# pad the SOURCE skin texture's UV islands first (14 Dec): the bake samples across MakeHuman island borders and picked
+# up the black gutter -> the same thin dark line on the cheek of every GNM bake (and of every face mixed from them)
+for m_ in body.data.materials:
+  if not m_ or not m_.node_tree: continue
+  for nd in m_.node_tree.nodes:
+    if nd.type == 'TEX_IMAGE' and nd.image and nd.image.colorspace_settings.name != 'Non-Color' and nd.outputs['Color'].is_linked and nd.image.size[0] > 64:
+      im_ = nd.image; W_, H_ = im_.size; sp = np.array(im_.pixels[:], np.float32).reshape(H_, W_, 4)
+      okk = sp[..., :3].sum(-1) > 0.02
+      if okk.all() or not okk.any(): continue
+      f_ = pushpull(sp[..., :3] * okk[..., None], okk.astype(np.float32))
+      sp[..., :3] = np.where(okk[..., None], sp[..., :3], f_); sp[..., 3] = 1; im_.pixels[:] = sp.ravel()
+      rep['src_padded'] = rep.get('src_padded', 0) + int((~okk).sum())
 # ---- bake the hybrid's skin colour onto the fitted head's UVs
 for o in bpy.data.objects: o.select_set(False)
 body.select_set(True); fit.select_set(True); bpy.context.view_layer.objects.active = fit
@@ -177,14 +197,6 @@ try:   # cover = share of the skin triangles' own texels that got colour (atlas 
 except Exception: um = np.ones((TEX, TEX), bool)
 rep['bake_cover'] = round(float((px[..., :3].sum(-1) > 0.02)[um].mean()), 3)
 # fill skin texels the bake missed (back of skull, neck stub, under the jaw) from the nearest baked skin: push-pull
-def pushpull(c, w):
-  if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
-  h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
-  pc = np.zeros((h2 * 2, w2 * 2, 3), np.float32); pw = np.zeros((h2 * 2, w2 * 2), np.float32)
-  pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
-  low = pushpull(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3)))
-  up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:w.shape[0], :w.shape[1]]
-  return np.where((w > 0)[..., None], c / np.maximum(w, 1e-6)[..., None], up)
 ok = um & (px[..., :3].sum(-1) > 0.02)
 if ok.any() and (um & ~ok).any():
   f = pushpull((px[..., :3] * ok[..., None]).astype(np.float32), ok.astype(np.float32))

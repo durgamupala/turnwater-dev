@@ -167,7 +167,8 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
   [ -f $d/G/${id}_mix_skin.png ] && $BL -b -P $H/hybrid/gnm_swap_tex.py -- $d/G/${id}_G_bl.glb $d/G/${id}_mix_skin.png $d/G/${id}_G_bl.glb 2>&1 | grep -E '^SWAP|Error' || true
   $BL -b -P $H/hair/head_shot.py -- $d/head_G.png $d/G/${id}_G_bl.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true
   $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_G_bl.glb $H/motion/game_motion_fit.glb $d/G/idle_tex.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
-  BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $d/G/${id}_G_bl.glb $id $d/dressG 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
+  GD=$d/G/${id}_G_dress_bl.glb; [ -f $GD ] || GD=$d/G/${id}_G_bl.glb   # hair decimated copy when the hair outnumbers the body
+  BLENDER="$BL -b -P" bash $S/tools/pipes/wear/dress_shot.sh $GD $id $d/dressG 2>&1 | grep -E '^(DRESS|WEAR )' | cut -c1-200 || true
   [ -f $d/dressG/$id/dressed_field.png ] && cp $d/dressG/$id/dressed_field.png $d/field_Gd.png
   [ -f $d/G/idle_tex.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_tex.glb $S/public/tex/pbr $S/public/sky $d/field_G.png late_afternoon 640 > $d/G/field.log 2>&1 || echo "FIELD FAIL $id G"; }
 done
