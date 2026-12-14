@@ -18,11 +18,22 @@
   "control_scan": "modular_wooden_pier",
   "cam_elev": 8,
   "not": [
-   "a fashion show runway"
+   "a fashion show runway",
+   "a city street at night",
+   "a road tunnel",
+   "a construction site with machines"
   ],
   "env": {
    "METER": 0.55
-  }
+  },
+  "not_title": [
+   "theatre",
+   "tunnel",
+   "covered street",
+   "covered walkway",
+   "dockside",
+   "runway works"
+  ]
  },
  "engine": {
   "need": "travel",
