@@ -2197,7 +2197,14 @@
     "contact_set": "stone_01",
     "ground_patch": 0
    },
-   "note": "crystalline_iceplant_a scan (0.28 m wide, 0.08 m tall), real scale"
+   "note": "crystalline_iceplant_a scan (0.28 m wide, 0.08 m tall), real scale",
+   "leaf_srgb": [
+    78,
+    104,
+    74
+   ],
+   "leaf_l_keep": 0.6,
+   "leaf_mask": "all"
   },
   {
    "id": "quiver_tree",
@@ -2281,7 +2288,7 @@
    },
    "habitat": "hot rocky desert slopes; stores water in its fibrous trunk",
    "photo": {
-    "query": "aloidendron dichotomum tree | quiver tree in the desert | kokerboom | oi:Tree",
+    "query": "young quiver tree | aloidendron dichotomum juvenile | aloidendron dichotomum tree | quiver tree in the desert | kokerboom | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -2598,7 +2605,13 @@
     "contact_set": "stone_01",
     "ground_patch": 0
    },
-   "note": "flower_ursinia_a scan (0.16 m), real scale"
+   "note": "flower_ursinia_a scan (0.16 m), real scale",
+   "petal_srgb": [
+    178,
+    82,
+    8
+   ],
+   "petal_l_keep": 0.8
   },
   {
    "id": "heliophila",

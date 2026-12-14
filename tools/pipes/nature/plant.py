@@ -138,9 +138,23 @@ if S.get('leaf_srgb'):
     if im is None or im.name in _seen: continue
     _seen.add(im.name); W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(H_, W_, 4); rgb = px[..., :3]
     green = ((px[..., 3] > 0.5) & (rgb[..., 1] > 1.05 * rgb[..., 2]) & (rgb[..., 1] > 0.85 * rgb[..., 0]) & (rgb[..., 0] < 1.05 * rgb[..., 1] - 0.02)).astype(np.float32)
+    if S.get('leaf_mask') == 'all': green = ((px[..., 3] > 0.5) & (rgb[..., 1] > 1.02 * rgb[..., 2])).astype(np.float32)   # whole scan sun-yellowed (crystalline_iceplant, 14 Dec): green AND yellow texels, else blotches
     new, _h, st = _coat.recolour_mask(rgb, green, S['leaf_srgb'], grain_c=0.0, l_keep=float(S.get('leaf_l_keep', 0.8)))
     px[..., :3] = new; im.pixels[:] = px.ravel(); im.pack()
     notes.setdefault('leaf_tint', {})[im.name] = st
+# petal colour (species petal_srgb): ursinia's orange scan petals render washed-out peach under a high desert sun (filmic
+# highlight roll-off, 14 Dec); a darker, more saturated petal albedo keeps them orange; only saturated warm texels are touched
+if S.get('petal_srgb'):
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import coat as _coat; _seen = set()
+  for i in li0:
+    m = L0.data.materials[i]; im = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.outputs['Color'].links), None)
+    if im is None or im.name in _seen: continue
+    _seen.add(im.name); W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(H_, W_, 4); rgb = px[..., :3]
+    warm = ((px[..., 3] > 0.5) & (rgb[..., 0] > 1.3 * rgb[..., 1]) & (rgb[..., 0] - rgb[..., 2] > 0.3)).astype(np.float32)
+    if warm.mean() < 0.002: continue
+    new, _h, st = _coat.recolour_mask(rgb, warm, S['petal_srgb'], grain_c=0.0, l_keep=float(S.get('petal_l_keep', 0.7)))
+    px[..., :3] = new; im.pixels[:] = px.ravel(); im.pack()
+    notes.setdefault('petal_tint', {})[im.name] = st
 # cut-out gate: a leaf material whose image alpha is (nearly) all opaque renders every card as a full rectangle
 # (Poly Haven glTF downloads drop the alpha map, 11 Dec; phfetch.py merges it back)
 for i in li0:
