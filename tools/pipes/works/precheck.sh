@@ -19,7 +19,8 @@ for id in "$@"; do
   d=$O/$id; mkdir -p $d/fit; S=$P/works/specs/$id.json
   src=$WDIR/$id/c5/fit/${id}_bl.glb; [ -s $src ] || { echo "PRECHECK $id NO_BUILD (run the CPU smoke first: $src)"; continue; }
   cp $src $d/fit/${id}_bl.glb
-  WX=$(python3 -c "import json,sys; w=json.load(open(sys.argv[1])).get('weather',''); print(' '.join(w) if isinstance(w, list) else w)" $S)
+  # wear preset = spec fit.weather (default stone), the same rule as invent/run.sh on the pod (14 Dec: this read a top-level key, so most CPU checks ran unweathered)
+  WX=$(python3 -c "import json,sys; w=json.load(open(sys.argv[1]))['fit'].get('weather', 'stone'); print(' '.join(w) if isinstance(w, list) else w)" $S)
   if [ -n "$WX" ]; then
     $BL -b -P $P/common/weathering.py -- $d/fit/${id}_bl.glb $d/fit/${id}_wx_bl.glb $WX > $d/weather.log 2>&1   # bpy may segfault at exit after writing: judge by the output file
     { grep -q '^WEATHER' $d/weather.log && [ -s $d/fit/${id}_wx_bl.glb ] && mv $d/fit/${id}_wx_bl.glb $d/fit/${id}_bl.glb; } || echo "PRECHECK $id WEATHER FAIL"

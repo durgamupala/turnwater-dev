@@ -97,7 +97,9 @@
   },
   "weather": [
    "wood",
-   "grey=0"
+   "grey=0.12",
+   "hue=0.0",
+   "grime=0.25"
   ],
   "fly_mat": "slate",
   "bar_w": 0.024,
@@ -121,11 +123,5 @@
     "density": 860
    }
   }
- },
- "weather": [
-  "wood",
-  "grey=0.12",
-  "hue=0.0",
-  "grime=0.25"
- ]
+ }
 }

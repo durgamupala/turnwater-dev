@@ -92,7 +92,8 @@
   },
   "weather": [
    "wood",
-   "grey=0"
+   "grey=0.25",
+   "hue=0.0"
   ]
  },
  "engine": {
@@ -113,10 +114,5 @@
     "density": 860
    }
   }
- },
- "weather": [
-  "wood",
-  "grey=0.25",
-  "hue=0.0"
- ]
+ }
 }

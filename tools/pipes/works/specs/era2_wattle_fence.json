@@ -48,7 +48,11 @@
    "size": 0.15,
    "mass": 0.4
   },
-  "weather": "wood"
+  "weather": [
+   "wood",
+   "grime=1.0",
+   "edge=0.45"
+  ]
  },
  "engine": {
   "need": "enclosure",
@@ -64,10 +68,5 @@
     "density": 750
    }
   }
- },
- "weather": [
-  "wood",
-  "grime=1.0",
-  "edge=0.45"
- ]
+ }
 }

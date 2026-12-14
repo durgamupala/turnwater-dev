@@ -89,12 +89,11 @@
     ]
    }
   ],
-  "weather": "wood"
- },
- "weather": [
-  "wood",
-  "grime=0.45",
-  "grey=0.7",
-  "hue=0.0"
- ]
+  "weather": [
+   "wood",
+   "grime=0.45",
+   "grey=0.7",
+   "hue=0.0"
+  ]
+ }
 }
