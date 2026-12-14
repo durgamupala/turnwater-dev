@@ -1,6 +1,7 @@
 #!/bin/bash
 # Wood controls (real Poly Haven scans) read flat in the meadow_2 field shot (vehicles5: dead_tree_trunk_02 contrast
 # z -3.9, wooden_ladder -2.7) while stone controls pass. Which field-shot setting fixes them?  bash wood_lab.sh OUT_DIR
+F=0; trap 'F=$((F+1)); echo "STEP_FAILED line $LINENO"' ERR   # lint S7: a failed step must not end in a clean DONE (pod would log rc=0)
 W=/workspace; Q=$(cd "$(dirname "$0")" && pwd); O=$1; mkdir -p $O/controls
 B=$W/blender/blender; [ -x $B ] || B=blender
 python3 - $O/controls <<'PY'
@@ -37,4 +38,4 @@ r = json.load(open(sys.argv[1]))
 for k, x in r.items():
   for v in x.get('renders', []): print('LAB', k, v['render'].split('/')[-1], 'realness_z', v.get('realness_z'), 'rank', v['clip_rank'], {a: b for a, b in v['stat_z'].items()}, v['verdict'])
 PY
-echo WOOD_LAB_DONE
+trap - ERR; if [ $F = 0 ]; then echo WOOD_LAB_DONE; else echo WOOD_LAB_DONE "with $F failed step(s)"; exit 1; fi

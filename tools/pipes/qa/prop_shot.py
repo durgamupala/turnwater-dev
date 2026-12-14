@@ -34,6 +34,9 @@ if BP and not STUDIO:
       open(pth, 'wb').write(_u.urlopen(_u.Request(fj['hdri']['2k']['hdr']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
     BP = pth
   env.image = bpy.data.images.load(BP); rot.inputs['Rotation'].default_value = (0, 0, 0); sun.data.energy = 0.0
+  # BP_SUN (machines 14 Dec: field shots held only by contrast z -1.7..-1.9 on soft forest_grove): a hard sun lamp along the
+  # plate's own brightest direction, in units of the plate's horizontal irradiance (0 = off, the default)
+  BP_SUN_K = float(os.environ.get('BP_SUN', '0'))
   W_, H_ = env.image.size; px_ = _np.array(env.image.pixels[:], _np.float32).reshape(H_, W_, 4)[..., :3].sum(-1)
   vy, ux = _np.unravel_index(int(px_.argmax()), px_.shape)
   phi = (ux / W_) * 2 * math.pi; el = max(math.radians(4), (vy / H_ - 0.5) * math.pi)
@@ -49,6 +52,9 @@ if BP and not STUDIO:
   if _bpm < _bfl:   # buildings 12 Dec: very strong-sun plates (suburban_garden 0.04, pretville_street 0.03) imply near-black ground and graded the lawn black; real grass/asphalt ~0.1-0.25
     print('PLATE_DARK', round(_bpm, 3), '< %.2f: ground albedo lifted to the floor, prefer another plate' % _bfl, flush=True); BP_ALBEDO = BP_ALBEDO * (_bfl / max(_bpm, 1e-4))
   BP_RGB_SMALL, BP_E, BP_EL = _rgb, _E, _el
+  if BP_SUN_K > 0:
+    sun.data.energy = BP_SUN_K * float(_np.mean(_E)) / max(math.sin(el), 0.2); sun.data.angle = math.radians(float(os.environ.get('BP_SUN_ANGLE', '1.0')))
+    print('BP_SUN', BP_SUN_K, 'energy', round(sun.data.energy, 3), flush=True)
   _fd = float(os.environ.get('SKY_FILL_SAT', '0.35'))   # dry_hay_field sledge: cast +0.090 at 1.0, +0.035 at 0.45
   if _fd < 1.0:
     # the plate's shade is warmed by sunlit ground and haze; our subject's shade saw the raw blue dome (paste_gate
@@ -106,6 +112,7 @@ if GROUNDED and 'SINK' not in os.environ and os.environ.get('SETTLE', '1') == '1
     _st = _settle(_np_s.array([tuple(p) for p in pts]))
     if _st.get('settle_m') is not None: SINK = max(SINK, _st['settle_m'] + 0.003)
     print('SETTLE', _st.get('settle_m'), _st.get('seated_share', _st.get('seated_share_at_cap')), 'sink', round(SINK, 4))
+    _SETTLE_M = _st.get('settle_m')
   except Exception as e: print('SETTLE_SKIP', repr(e)[:80])
 if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
@@ -139,7 +146,7 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   g.data.materials[0] = mw
   # no water inside the hull: cut the boat's waterline outline (2D convex hull of the hull points at the waterline) out of
   # the water sheet (vehicles4: the dugout's floor sat below the waterline and the boat read as flooded and black inside)
-  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, dims.z * 0.04)]
+  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, min(dims.z * 0.04, 0.1))]   # capped: on a 13 m-tall tug 4 % was a 0.5 m band that took in the propeller and the counter's aperture (vehicles93)
   if len(band_) >= 3 and os.environ.get('WATER_CUT', '1') == '1':   # only hulls that hold water (a raft's logs must sit IN the water: vehicles6)
     band_ = sorted(set((round(x, 4), round(y, 4)) for x, y in band_))
     def cross_(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -172,7 +179,24 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 # light comes from over the photographer's shoulder, a bit to the side. (Was phi + 150 deg, which put the camera nearly
 # INTO the sun: every field shot was backlit, shadows toward the lens, dark and flat - the field controls' luma/contrast
 # misses, 10 Dec.) Camera direction from the subject = (-cos az, sin az), same convention as the sun vector d.
-c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '150' if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
+_hx, _hy = hi.x - lo.x, hi.y - lo.y
+# thin flat subjects (fence, gate, hurdle) in the studio rim key showed only their shaded face: the colour gate read a
+# wattle fence 0.15 vs real 0.18 whatever the albedo (machines 14 Dec). Studio only: key at 60 deg and the broad face
+# turned to the bisector of key and lens (lit and seen at ~cos 30). STUDIO_THIN=0 off, =1 force; auto at depth < 0.15 width
+STUDIO_THIN = STUDIO and not os.environ.get('SIDE_ON') and (os.environ.get('STUDIO_THIN') == '1' or (os.environ.get('STUDIO_THIN', 'auto') == 'auto' and min(_hx, _hy) < 0.15 * max(_hx, _hy)))
+c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', ('60' if STUDIO_THIN else '150') if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
+if STUDIO_THIN:
+  _bis = math.atan2(math.sin(phi) + math.sin(az), -math.cos(phi) - math.cos(az))   # heading (atan2(y, -x) convention) of the key/lens bisector
+  _cur = math.atan2(-1.0, 0.0) if _hx >= _hy else math.atan2(0.0, 1.0)   # normal -y -> (x=0,y=-1); -x -> (x=-1,y=0) in the same (y, -x) convention
+  _rot = _bis - _cur; _roots_t = set()
+  for o in ms:
+    _r = o
+    while _r.parent is not None: _r = _r.parent
+    _roots_t.add(_r)
+  for o in _roots_t: o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(_rot, 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
+  bpy.context.view_layer.update()
+  pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+  print('STUDIO_THIN turn', round(math.degrees(_rot)), 'key off 60', flush=True)
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
 # things with a front (a building's door) turn it to the camera, as a photographer would
 import json as _j
@@ -243,6 +267,14 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   oo = nd.new('ShaderNodeOutputMaterial'); Ld.new(mx.outputs[0], oo.inputs['Surface'])
   dp.data.materials.append(md); dp.visible_shadow = False
   print('CONTACT_AO', len(low), 'pts r', round(rr, 3)); CONTACT_PTS = low; CONTACT_H = H_
+  # 14 Dec (nature thread flb540 87f591e6): a goat posed mid-gallop hung ~1 m over its shadow (SETTLE None, CONTACT_AO 1
+  # pt) and scored realness -2.5, its best ever. A grounded subject that never bears on the ground is not a valid shot:
+  # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
+  _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
+  _float = (_sm is None) or len(low) < _cmin
+  json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
+             'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
+  if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)
 if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' in globals():
   # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
   # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
@@ -322,7 +354,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
   Lg_.new(cl_.outputs[0], mxs_.inputs[0]); Lg_.new(tr_.outputs[0], mxs_.inputs[1]); Lg_.new(bg_.outputs[0], mxs_.inputs[2]); Lg_.new(mxs_.outputs[0], out_.inputs['Surface'])
   gp.data.materials.append(mg)
   print('GROUND_PATCH', GP, 'r', round(Rp, 2), 'tile', round(tile_, 2), 'grade', [round(float(x), 2) for x in k_rgb])
-ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
+ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12'))) + float(os.environ.get('CAM_ELEV_ADD', '0'))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
 if STUDIO and ELEV < 5: ELEV = 22.0   # a below-the-subject field angle (HANG cam_elev -18) looks into the studio floor: empty grey shot, colour NO_OBJECT (highward hw9a)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and os.environ.get('HANG') and not STUDIO: ELEV = float(os.environ.get('HANG_ELEV', '-7'))   # hanging cabins are photographed from below, against sky and hills (real aerial-tram photos)
@@ -376,13 +408,38 @@ for it in range(7):
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
 print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
+# FIELD_INSIDE=<m> (nature crops, 13 Dec): a crop is photographed from INSIDE its field, not as a block from outside
+# (p62 emmer/flax read as a carpet tile on a lawn: realness -10). The camera stands FIELD_INSIDE m in from the near
+# edge at eye height above the stand (FIELD_EYE m over its top, default 0.45), looking down CAM_ELEV into the field.
+FI_ = float(os.environ.get('FIELD_INSIDE', '0') or 0)
+if FI_ > 0:
+  pf_ = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 20000)]]
+  lo_ = mathutils.Vector([min(p[i] for p in pf_) for i in range(3)]); hi_ = mathutils.Vector([max(p[i] for p in pf_) for i in range(3)])
+  zt_ = sorted(p.z for p in pf_)[int(0.97 * (len(pf_) - 1))]   # stand top (97th percentile: no stray awn sets the eye)
+  cam.location = mathutils.Vector(((lo_.x + hi_.x) / 2, lo_.y + FI_, zt_ + float(os.environ.get('FIELD_EYE', '0.45'))))
+  cam.rotation_euler = (math.radians(90 - ELEV), 0, 0); cam.data.shift_x = cam.data.shift_y = 0; cam.data.lens = float(os.environ.get('FIELD_LENS', '35'))
+  # FIELD_AXIS=x (13 Dec, Highward dock): stand FIELD_INSIDE m in from the -x end looking along +x (platforms are
+  # photographed down their length); FIELD_EYE_Z=<m> puts the eye at that height (deck + 1.6 m) instead of over the top;
+  # FIELD_Y=<m> offsets the eye sideways from the centre line
+  if os.environ.get('FIELD_AXIS', 'y') == 'x':   # in the subject's own frame: the shot may have turned it (SIDE_ON / front_az)
+    _rt = next((o for o in bpy.data.objects if o.parent is None and o.get('tw') is not None), None); yw_ = _rt.matrix_world.to_euler().z if _rt else 0.0
+    R_ = mathutils.Matrix.Rotation(yw_, 3, 'Z'); Ri_ = R_.transposed(); pl_ = [Ri_ @ p for p in pf_]
+    lo2_ = mathutils.Vector([min(p[i] for p in pl_) for i in range(3)]); hi2_ = mathutils.Vector([max(p[i] for p in pl_) for i in range(3)])
+    cam.location = R_ @ mathutils.Vector((lo2_.x + FI_, (lo2_.y + hi2_.y) / 2 + float(os.environ.get('FIELD_Y', '0')), 0)); cam.location.z = zt_ + float(os.environ.get('FIELD_EYE', '0.45'))
+    cam.rotation_euler = (math.radians(90 - ELEV), 0, yw_ + math.radians(-90 + float(os.environ.get('FIELD_YAW', '0')))); lo_, hi_ = lo2_, hi2_
+  if os.environ.get('FIELD_EYE_Z'): cam.location.z = float(os.environ['FIELD_EYE_Z']); zt_ = cam.location.z
+  sc.render.resolution_x, sc.render.resolution_y = RES, int(RES * 3 / 4)
+  c = cam.location + (mathutils.Vector((math.cos(cam.rotation_euler.z + math.pi / 2), math.sin(cam.rotation_euler.z + math.pi / 2), 0)) * max(1.0, (hi_.x - lo_.x) * 0.4) if os.environ.get('FIELD_AXIS', 'y') == 'x' else mathutils.Vector((0, 1, -math.tan(math.radians(ELEV)))).normalized() * ((zt_ - lo_.z) * 0.5 + 0.45) / math.sin(math.radians(max(ELEV, 5))))
+  print('FIELD_INSIDE cam', [round(x, 2) for x in cam.location], 'stand top', round(zt_, 2), 'box', [round(x, 2) for x in lo_], [round(x, 2) for x in hi_], flush=True)
 # the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
-bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
-ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
-if inn < 0.6 or ar_ < 0.03:
-  print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
-  if os.path.exists(OUT): os.remove(OUT)
-  sys.exit(3)
+if FI_ > 0: pass
+else:
+ bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
+ ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
+ if inn < 0.6 or ar_ < 0.03:
+   print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
+   if os.path.exists(OUT): os.remove(OUT)
+   sys.exit(3)
 # near clip scales with the subject: at the default 0.1 m a 15 cm rat's camera (~0.3 m away, looking down) clipped
 # the ground under the lens, so the backplate showed as a band below a floating ground 'slab' (nature control, 11 Dec)
 cam.data.clip_start = min(0.1, 0.02 * max((c - cam.location).length, 0.05))
@@ -711,9 +768,10 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(gt.outputs[0], inv.inputs[1])
   cc = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(gt.outputs[0], cc.inputs[0]); nt.links.new(inv.outputs[0], cc.inputs[1])
   em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cc.outputs[0], em.inputs[0]); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out_.inputs[0])
+  _orig = {}   # (object, slot) -> material name before the mask, for UPMASK_SKIP below
   for o in subj:
     if True:
-      for k in range(len(o.material_slots)): o.material_slots[k].material = mm
+      for k in range(len(o.material_slots)): _orig[(o.name, k)] = (o.material_slots[k].material.name if o.material_slots[k].material else ''); o.material_slots[k].material = mm
       if not o.material_slots: o.data.materials.append(mm)
   w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
   for o in bpy.data.objects:
@@ -722,4 +780,18 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   try: sc.render.film_transparent = False
   except Exception: pass
   sc.render.filepath = OUT + '.up.png'; bpy.ops.render.render(write_still=True); print('UPMASK', OUT + '.up.png')
+  if os.environ.get('UPMASK_SKIP'):   # minds, 13 Dec: a second mask without the materials named by this regex (black, so
+    # neither top nor side): colour_gate top_check on a mixed object (bird loft: grey granite footing under a brown
+    # wooden loft) read the footing's honestly grey top as 'tops lose colour'. The caller passes the stuffs that have no
+    # colour to lose (achromatic stone, iron); OUT.upc.png then judges the coloured stuffs' tops against their sides.
+    import re as _re
+    _rx = _re.compile(os.environ['UPMASK_SKIP']); mk = bpy.data.materials.new('tw_upmask_skip'); mk.use_nodes = True
+    mk.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
+    try: mk.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
+    except Exception: pass
+    _n = 0
+    for o in subj:
+      for k in range(len(o.material_slots)):
+        if _rx.search(_orig.get((o.name, k), '')): o.material_slots[k].material = mk; _n += 1
+    sc.render.filepath = OUT + '.upc.png'; bpy.ops.render.render(write_still=True); print('UPMASK_SKIP', _n, 'slots', OUT + '.upc.png')
 print('PROP_SHOT_DONE')

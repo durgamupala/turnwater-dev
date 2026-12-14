@@ -1,5 +1,6 @@
 #!/bin/bash
 # Generic shot lab on real-scan controls: IDS=a,b MODE=studio|"" VARS="name|ENV;ENV ..." bash shot_lab.sh OUT_DIR
+F=0; trap 'F=$((F+1)); echo "STEP_FAILED line $LINENO"' ERR   # lint S7: a failed step must not end in a clean DONE (pod would log rc=0)
 IDS=${IDS:-planter_pot_clay,wicker_basket_01,boulder_01}; MODE=${MODE:-}
 W=/workspace; Q=$(cd "$(dirname "$0")" && pwd); O=$1; mkdir -p $O/controls
 B=$W/blender/blender; [ -x $B ] || B=blender
@@ -37,4 +38,4 @@ r = json.load(open(sys.argv[1]))
 for k, x in r.items():
   for v in x.get('renders', []): print('LAB', k, v['render'].split('/')[-1], 'realness_z', v.get('realness_z'), 'rank', v['clip_rank'], {a: b for a, b in v['stat_z'].items()}, v['verdict'])
 PY
-echo SHOT_LAB_DONE
+trap - ERR; if [ $F = 0 ]; then echo SHOT_LAB_DONE; else echo SHOT_LAB_DONE "with $F failed step(s)"; exit 1; fi

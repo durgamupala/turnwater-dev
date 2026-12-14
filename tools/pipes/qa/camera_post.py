@@ -2,8 +2,25 @@
 # aberration, luminance-dependent sensor noise, slight lens softness. Shared by the photo-bar shots and (later) the
 # game's post pass, so in-game frames get the same treatment. Strength 1.0 = a good phone/compact camera.
 import numpy as np
+def awb(rgb, strength=0.6):
+  """Camera auto white balance. Every phone/compact photo is white-balanced; our renders are not, so skylight through a
+  window turned interior walls cold blue-grey (household hh3-hh8: real scanned furniture in the same room read
+  render-like) and forest skylight blued every top. Gains come from near-neutral pixels (saturation < 0.18, luma
+  0.12-0.92: walls, ceilings, grey stone, overcast sky), the way camera AWB does, so a green forest frame is not pushed
+  magenta as plain grey-world would; fewer than 3% neutral pixels -> grey-world. strength 0..1 = share of the cast
+  removed (cameras keep some warmth: 0.6). Mean luma is kept."""
+  x = rgb[..., :3]; mx, mn = x.max(-1), x.min(-1); lum = x @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+  sat = (mx - mn) / np.maximum(mx, 1e-4); m = (sat < 0.18) & (lum > 0.12) & (lum < 0.92)
+  ref = x[m].mean(0) if m.mean() > 0.03 else x.reshape(-1, 3).mean(0)
+  g = (ref.mean() / np.maximum(ref, 1e-4)) ** strength; g = np.clip(g, 0.7, 1.4)
+  out = x * g[None, None, :]; out *= lum.mean() / max(float((out @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean()), 1e-4)
+  return np.clip(out, 0, 1), g
 def apply(rgb, strength=1.0, seed=0):
-  """rgb: HxWx3 float 0..1 display-referred (top row first). Returns processed copy."""
+  """rgb: HxWx3 float 0..1 display-referred (top row first). Returns processed copy.
+  env AWB=s (default 0 = off, so existing bars keep their calibration): camera auto white balance first (awb())."""
+  import os as _os
+  _a = float(_os.environ.get('AWB', '0'))
+  if _a > 0: rgb = awb(rgb, _a)[0]
   h, w, _ = rgb.shape; rng = np.random.default_rng(seed)
   yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); cx, cy = (w - 1) / 2, (h - 1) / 2
   rx, ry = (xx - cx) / (0.5 * np.hypot(w, h)), (yy - cy) / (0.5 * np.hypot(w, h)); r2 = rx * rx + ry * ry

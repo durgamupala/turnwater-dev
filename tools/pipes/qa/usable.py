@@ -1,6 +1,6 @@
 # Usability gate for buildings and items (Blender, CPU). A building passes only if a person can actually use it:
 #   enclosure  - with the door closed, a walker from outside can't get in (no gaps in walls/roof line at body height)
-#   door       - the door node swings on its hinge to its open angle without passing through walls or roof
+#   door       - every door node opens (hinged: open_deg; sliding: slide_axis + travel_m) without touching any other solid, every 15 mm
 #   entry      - with the door open, the walker reaches the interior; >= 60% of the free floor inside is reachable
 #   headroom   - >= 50% of reachable interior floor has >= 1.8 m clear above it
 #   use points - every hearth/bed/store/sit point is within reach (0.7 m + its own radius) of reachable floor
@@ -17,7 +17,7 @@ def tw(o):
   v = o.get('tw'); return json.loads(v) if isinstance(v, str) else (dict(v) if v else None)
 objs = list(sc.objects)
 root = next((o for o in objs if tw(o) and tw(o).get('kind')), None)
-door = next((o for o in objs if tw(o) and tw(o).get('use') == 'door'), None)
+doors = [o for o in objs if tw(o) and tw(o).get('use') == 'door']; door = doors[0] if doors else None   # every door node (a tram has two sliding leaves)
 uses = [o for o in objs if tw(o) and tw(o).get('use') not in (None, 'door')]
 rep = {'file': IN, 'kind': tw(root).get('kind') if root else None, 'door': bool(door), 'use_points': len(uses)}
 def under(o, anc):
@@ -32,7 +32,7 @@ def bvh(meshes):
     vs += [M @ v.co for v in me.vertices]; fs += [[base + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
   return BVHTree.FromPolygons(vs, fs) if fs else None
 meshes = [o for o in objs if o.type == 'MESH']
-door_meshes = [o for o in meshes if door and under(o, door)]
+door_meshes = [o for o in meshes if any(under(o, d_) for d_ in doors)]
 solid = [o for o in meshes if o not in door_meshes]
 walls_roof = [o for o in solid if any(k in o.name.lower() for k in ('wall', 'roof'))]
 B_solid = bvh(solid); B_wr = bvh(walls_roof)
@@ -82,25 +82,46 @@ leak = int((R_closed & INT).sum())
 rep['enclosure'] = {'interior_cells': int(INT.sum()), 'reached_with_door_closed': leak, 'ok': leak == 0}
 gates = {'enclosure': leak == 0}
 if door:
-  d = tw(door); ang = math.radians(d.get('open_deg', 90))
-  # glTF importer: Y-up hinge axis [0,1,0] becomes Blender Z; extras keep whatever the author wrote, we rotate about
-  # the node's own vertical axis
-  # every in-between frame of the swing: steps so no point of the leaf moves > SWING_MM (default 15 mm) between checks
+  # Each door node opens one of two ways, every in-between frame checked (steps so no point moves > SWING_MM, default 15 mm):
+  #  hinged  tw {open_deg}: swings about the node's own vertical axis (glTF Y-up hinge becomes Blender Z on import)
+  #  sliding tw {slide_axis: [x, y, z], travel_m}: the leaf runs along slide_axis, given in the door node's own axes
+  #          (Blender Z up; a glTF-side author writing Y-up may give slide_axis_gltf instead). A leaf runs touching its
+  #          track, so contacts already there with the door shut are ignored; only new contact during the run counts.
   from mathutils.bvhtree import BVHTree as _BT
-  M0 = door.matrix_world.copy(); Li = M0.inverted(); lv, lf = [], []
-  for o in door_meshes:
-    e = o.evaluated_get(dg); me = e.to_mesh(); Mo = Li @ o.matrix_world; b0 = len(lv)
-    lv += [Mo @ v.co for v in me.vertices]; lf += [[b0 + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
-  rad = max((math.hypot(v.x, v.y) for v in lv), default=0.0)
-  nst = max(10, int(math.ceil(abs(ang) * rad / (float(os.environ.get('SWING_MM', '15')) / 1000)))); clash = 0; clash_at = None
-  for k in range(nst + 1):
-    Mk = M0 @ Matrix.Rotation(ang * k / nst, 4, 'Z')
-    n_ = len(_BT.FromPolygons([Mk @ v for v in lv], lf, epsilon=0.0).overlap(B_solid)) if (B_solid and lf) else 0   # every other solid (posts, lintel, stones, furniture), not only wall/roof
-    if n_ > clash: clash, clash_at = n_, round(math.degrees(ang * k / nst), 1)
-  door.matrix_world = M0 @ Matrix.Rotation(ang, 4, 'Z'); bpy.context.view_layer.update(); dg.update()
+  STEP_M = float(os.environ.get('SWING_MM', '15')) / 1000; per = []; clash_all = 0
+  for dn in doors:
+    d = tw(dn); mine = [o for o in door_meshes if under(o, dn)]
+    M0 = dn.matrix_world.copy(); Li = M0.inverted(); lv, lf = [], []
+    for o in mine:
+      e = o.evaluated_get(dg); me = e.to_mesh(); Mo = Li @ o.matrix_world; b0 = len(lv)
+      lv += [Mo @ v.co for v in me.vertices]; lf += [[b0 + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+    others = bvh(solid + [o for o in door_meshes if o not in mine])   # walls, posts, lintel, stones, furniture, other leaves
+    slide = d.get('slide_axis') or d.get('slide_axis_gltf')
+    if slide and d.get('travel_m'):
+      ax = Vector(d['slide_axis']) if d.get('slide_axis') else Vector((slide[0], -slide[2], slide[1]))
+      ax = ax.normalized(); tr = float(d['travel_m'])
+      if lv:   # 1.5 mm inset about the leaf centre, as in building_gate's sash sweep
+        lo_ = Vector([min(v[i] for v in lv) for i in range(3)]); hi_ = Vector([max(v[i] for v in lv) for i in range(3)]); cc = (lo_ + hi_) / 2
+        lv = [Vector([cc[i] + (v[i] - cc[i]) * (1 - 0.003 / max(hi_[i] - lo_[i], 0.01)) for i in range(3)]) for v in lv]
+      nst = max(10, int(math.ceil(tr / STEP_M))); pose = lambda f: M0 @ Matrix.Translation(ax * tr * f)
+      mode = {'mode': 'slide', 'axis_local': [round(c, 3) for c in ax], 'travel_m': tr}
+    else:
+      ang = math.radians(d.get('open_deg', 90)); rad = max((math.hypot(v.x, v.y) for v in lv), default=0.0)
+      nst = max(10, int(math.ceil(abs(ang) * rad / STEP_M))); pose = lambda f, a=ang: M0 @ Matrix.Rotation(a * f, 4, 'Z')
+      mode = {'mode': 'hinge', 'open_deg': d.get('open_deg')}
+    base = None; clash = 0; clash_at = None
+    for k in range(nst + 1):
+      Mk = pose(k / nst)
+      pairs = set(_BT.FromPolygons([Mk @ v for v in lv], lf, epsilon=0.0).overlap(others)) if (others and lf) else set()
+      if mode['mode'] == 'slide':
+        if base is None: base = pairs
+        pairs = pairs - base
+      if len(pairs) > clash: clash, clash_at = len(pairs), round(k / nst, 3)
+    dn.matrix_world = pose(1.0); bpy.context.view_layer.update(); dg.update()
+    per.append(dict(mode, node=dn.name, clash_faces_with_solids=clash, clash_at_fraction=clash_at, frames_checked=nst + 1)); clash_all += clash
+  rep['door'] = per[0] if len(per) == 1 else {'doors': per}
+  gates['door_swings_clear'] = clash_all == 0
   B_door_open = bvh(door_meshes)
-  rep['door'] = {'open_deg': d.get('open_deg'), 'clash_faces_with_solids': clash, 'clash_at_deg': clash_at, 'frames_checked': nst + 1}
-  gates['door_swings_clear'] = clash == 0
   F_open = free_grid(B_door_open); R_open = flood(F_open, start)
   reach_in = R_open & INT; free_in = F_open & INT
   share = float(reach_in.sum() / max(1, free_in.sum()))

@@ -3,10 +3,15 @@
 # plaster mirror the sky, so tops go grey-white in shots and in the game. prop_shot's SPEC_MAX only hid it in shots.
 # Rewrites the JSON chunk in place: non-metal materials whose name does not say glossy get KHR_materials_specular
 # specularFactor = min(current, LOW_SPEC). Pairs with qa/colour_gate.py --sheen (limit 0.4).
+# What counts as dry comes from qa/material_words.json (the same list glb_audit and glb_fix use): dielectric finishes
+# (glass, glaze, enamel, lacquer, plastic, screens, lenses) and anything with transmission are never lowered (12 Dec:
+# the old list missed plastic, screen, display, crystal, phenolic and halved glossy plastics and phone screens);
+# natural sheen (wax, oil, skin, hair, leaf, paint) is left to its exporter; dry and unnamed materials get LOW_SPEC.
 #   python3 low_spec.py a.glb [b.glb ...]
 import sys, os, re, io, json, struct
 import numpy as np
-GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import material_words as MW
+GLOSSY = re.compile(os.environ['GLOSSY_OK'], re.I) if os.environ.get('GLOSSY_OK') else None   # extra per-run 'semi' names
 LOW = float(os.environ.get('LOW_SPEC', '0.3'))
 
 def fix(glb):
@@ -21,9 +26,13 @@ def fix(glb):
         bv = j['bufferViews'][j['images'][src]['bufferView']]; o = bv.get('byteOffset', 0)
         met *= float((np.asarray(Image.open(io.BytesIO(binc[o:o + bv['byteLength']])).convert('RGB'), np.float32)[..., 2] / 255).mean())
       except Exception: pass
-    if met >= 0.5 or GLOSSY.search(nm): continue
+    if met >= 0.5 or 'KHR_materials_transmission' in m.get('extensions', {}): continue
+    c = MW.classify(nm)
+    if c == 'dry' and GLOSSY and GLOSSY.search(nm): c = 'semi'
+    if c != 'dry': continue   # dielectric and natural-sheen names keep their own value (glb_audit caps semi at 0.5)
+    cap = LOW
     ex = m.setdefault('extensions', {}); sp = ex.setdefault('KHR_materials_specular', {})
-    if float(sp.get('specularFactor', 1.0)) > LOW: sp['specularFactor'] = LOW; n += 1
+    if float(sp.get('specularFactor', 1.0)) > cap: sp['specularFactor'] = cap; n += 1
   if n:
     used = j.setdefault('extensionsUsed', [])
     if 'KHR_materials_specular' not in used: used.append('KHR_materials_specular')

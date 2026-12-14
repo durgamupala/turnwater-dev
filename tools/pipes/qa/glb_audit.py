@@ -173,10 +173,20 @@ def stretch_outliers(P, T, s1, ok):
 def uv_stretch(J, B):
   """material index -> share of its area on faces stretched across a UV seam, worst ratio"""
   acc_ = {}
-  for me in J.get('meshes', []):
+  lodn = {}   # mesh index -> LOD number from its node name (props/lod.py packs _LOD0/1/2 in one file)
+  for nd in J.get('nodes', []):
+    if 'mesh' in nd and '_LOD' in nd.get('name', ''):
+      t_ = nd['name'].rsplit('_LOD', 1)[1][:1]
+      if t_.isdigit(): lodn[nd['mesh']] = int(t_)
+  for me_i, me in enumerate(J.get('meshes', [])):
+    nm_ = me.get('name', '')
+    lod_ = lodn.get(me_i, int(nm_.rsplit('_LOD', 1)[1][:1]) if '_LOD' in nm_ and nm_.rsplit('_LOD', 1)[1][:1].isdigit() else 0)
     for pr in me['primitives']:
       at = pr['attributes']; mi = pr.get('material')
       if mi is None or 'TEXCOORD_0' not in at or pr.get('mode', 4) != 4: continue
+      # 14 Dec: a material with no texture at all (factor-only clear glass, KHR transmission) can't smear; its export
+      # UVs are per-face unit squares, so 4 mm lens rims read as x250 'stretch' (hatchback tail_glass false FAIL)
+      if 'index' not in json.dumps(J['materials'][mi]): continue
       P = acc(J, B, at['POSITION']); UV = acc(J, B, at['TEXCOORD_0'])
       T = acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) if 'indices' in pr else np.arange(len(P)).reshape(-1, 3)
       if len(T) == 0: continue
@@ -195,6 +205,8 @@ def uv_stretch(J, B):
       col_ = ok & (area > 1e-8) & (dens < E('UVCOLLAPSE_K', '1e-4') * max(mdens, 1e-12))
       # a whole primitive on one texel is a flat colour by design (Poly Haven tree_small_02 branches): not a cut wall
       if ok.any() and area[col_].sum() > 0.9 * area[ok].sum(): col_ = np.zeros_like(col_)
+      # LOD0 only (highward 13 Dec: lod.py decimation collapses UVs on huge far-LOD triangles; never seen up close)
+      if lod_ > 0: col_ = np.zeros_like(col_)
       a0, a1, w0, c0 = acc_.get(mi, (0.0, 0.0, 0.0, 0.0)); acc_[mi] = (a0 + float(area[ok].sum()), a1 + float(area[bad].sum()), max(w0, float(np.nanmax(np.where(ok, r, np.nan))) if ok.any() else 0.0), c0 + float(area[col_].sum()))
   return {k: (b / max(a, 1e-12), w, c / max(a, 1e-12)) for k, (a, b, w, c) in acc_.items()}
 

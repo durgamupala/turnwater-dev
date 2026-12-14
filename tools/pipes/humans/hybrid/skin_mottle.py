@@ -21,7 +21,7 @@ A = sys.argv[1:]
 def opt(k, d):
   if k in A: i = A.index(k); v = A[i + 1]; del A[i:i + 2]; return v
   return d
-UND = opt('--under', ''); PARTS = opt('--parts', ''); AMP = float(opt('--amp', '0.06')); SEED = int(opt('--seed', '3'))
+UND = opt('--under', ''); PARTS = opt('--parts', ''); AMP = opt('--amp', ''); SEED = int(opt('--seed', '3'))
 a = np.asarray(Image.open(A[0]).convert('RGB')).astype(np.float64) / 255; H, W = a.shape[:2]; k = W / 2048.0
 rng = np.random.default_rng(SEED)
 n = sum(w * gaussian_filter(rng.standard_normal((H, W)), s * k) for s, w in ((3, 0.15), (12, 1.0), (40, 1.4))); n /= n.std()
@@ -31,7 +31,11 @@ if UND:
 wgt = np.ones((H, W))
 if PARTS:
   pa = np.asarray(Image.open(PARTS).convert('L').resize((W, H), Image.NEAREST)); wgt = gaussian_filter((pa != 0).astype(np.float64), 4 * k)
+L_ = float(np.median((a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11)[skin])) if skin.any() else 0.5
+# amp by tone (14 Dec, 3-view field pre-check on ama: 0.12 -8.78 vs 0.06 -9.30; close-up on fair elder 0.12 = leopard):
+# (0.12 on walker close up read as smoky patches) deep skin 0.09 (sRGB luma <= 0.30) -> fair skin 0.06 (>= 0.55)
+AMP = float(AMP) if AMP else float(np.interp(L_, [0.30, 0.55], [0.09, 0.06]))
 tint = np.where(n[..., None] > 0, 1.0, np.array([1.0, 0.985, 0.97]))
 out = np.where(skin[..., None], a * np.exp(AMP * wgt[..., None] * n[..., None]) * np.where(wgt[..., None] > 0.5, tint, 1.0), a)
 Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)).save(A[1])
-print('SKIN_MOTTLE', json.dumps({'amp': AMP, 'skin_share': round(float(skin.mean()), 3), 'parts': bool(PARTS)}))
+print('SKIN_MOTTLE', json.dumps({'amp': round(AMP, 3), 'skin_luma': round(L_, 3), 'skin_share': round(float(skin.mean()), 3), 'parts': bool(PARTS)}))
