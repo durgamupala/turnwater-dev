@@ -1420,9 +1420,9 @@
   {
    "id": "wall_picture",
    "recipe": "wall_picture",
-   "name": "framed oil landscape painting",
+   "name": "framed landscape photo print",
    "era": "V",
-   "photo_query": "framed oil landscape painting on wall | oil painting in wooden frame | oi:Picture frame",
+   "photo_query": "framed landscape photograph on wall | framed photo print with mount | oi:Picture frame",
    "not": [
     "a cartoon",
     "a toy"

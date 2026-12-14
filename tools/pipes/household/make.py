@@ -2275,7 +2275,8 @@ elif RECIPE in ('wall_picture', 'wall_mirror'):
   # nail/hook point; tw mount='wall' with the hang height of the picture centre. Glass/mirror is the real reflective face.
   parts = []
   if RECIPE == 'wall_picture':
-    Wf, Hf, fw, dp = 0.84, 0.64, 0.06, 0.035; frm = scan_mat('frame oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.42, 0.30, 0.18))
+    # 14 Dec: a framed landscape PHOTO print (slim black frame, white mount): the painted canvas read as a render in rooms
+    Wf, Hf, fw, dp = 0.70, 0.56, 0.022, 0.028; frm = flat_mat('frame black satin lacquer wood', (0.025, 0.024, 0.023), rough=0.4, spec=0.45, bump=0.15)
   else:
     Wf, Hf, fw, dp = 0.60, 0.90, 0.045, 0.03; frm = flat_mat('frame white paint', (0.75, 0.74, 0.70), rough=0.4, spec=0.45, bump=0.25)
   zc = -0.06 - Hf / 2   # nail 6 cm above the top edge... the hook sits behind the frame, so the frame centre is below it
@@ -2283,10 +2284,15 @@ elif RECIPE in ('wall_picture', 'wall_mirror'):
     parts.append(mesh_obj(ID + '_frame%d' % len(parts), bm_box(sx_, dp, sz_, c_, bevel=0.006, seg=3), frm, grain=0 if sx_ > sz_ else 2))
   iw, ih = Wf - 2 * fw + 0.01, Hf - 2 * fw + 0.01
   if RECIPE == 'wall_picture':
-    cv = bm_box(iw, 0.02, ih, (0, -0.012, zc)); uvl = cv.loops.layers.uv.verify()
+    pw, ph = 0.46, 0.345; mt = mat_once('mount', lambda: flat_mat('mount board paper', (0.80, 0.79, 0.76), rough=0.8, spec=0.3, bump=0.1))
+    parts.append(mesh_obj(ID + '_backing', bm_box(iw, 0.012, ih, (0, -0.007, zc)), flat_mat('backing board', (0.35, 0.28, 0.2), rough=0.8)))
+    mx, mz = (iw - pw) / 2, (ih - ph) / 2
+    for (sx_, sz_, c_) in ((iw, mz, (0, -0.016, zc + ih / 2 - mz / 2)), (iw, mz, (0, -0.016, zc - ih / 2 + mz / 2)), (mx, ph, (-iw / 2 + mx / 2, -0.016, zc)), (mx, ph, (iw / 2 - mx / 2, -0.016, zc))):
+      parts.append(mesh_obj(ID + '_mount%d' % len(parts), bm_box(sx_, 0.003, sz_, c_, bevel=0.0008), mt))
+    cv = bm_box(pw + 0.004, 0.001, ph + 0.004, (0, -0.0135, zc)); uvl = cv.loops.layers.uv.verify()
     for f in cv.faces:
-      for l in f.loops: l[uvl].uv = ((l.vert.co.x + iw / 2) / iw, (l.vert.co.z - zc + ih / 2) / ih)
-    parts.append(mesh_obj(ID + '_canvas', cv, label_mat('oil on canvas', 'painting_landscape', rough=0.55, spec=0.45), uv=False))
+      for l in f.loops: l[uvl].uv = ((l.vert.co.x + pw / 2) / pw, (l.vert.co.z - zc + ph / 2) / ph)
+    parts.append(mesh_obj(ID + '_canvas', cv, label_mat('photo print paper satin', 'photo_landscape', rough=0.35, spec=0.45), uv=False))
     use_point('look', (0, -1.6, zc), 'look', look_at=[0, -0.02, zc])
     META.update(era='V', type='wall_picture', mass_kg=3)
   else:

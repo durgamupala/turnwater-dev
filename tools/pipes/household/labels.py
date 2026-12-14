@@ -142,3 +142,11 @@ def wicker():
   img[gap] *= 0.35
   Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)).save(os.path.join(OUT, 'wicker_weave.png')); print('LABEL wicker_weave')
 wicker()
+def photo_print():
+  # 14 Dec: the framed picture is a PHOTOGRAPHIC landscape print (buildings thread: the painted landscape read as a render
+  # inside a room, -0.96 vs a scanned frame). assets/print_landscape.jpg = crop of the CC0 Poly Haven alps_field photo;
+  # printed look: a touch of paper white lift and soft ink spread.
+  im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'print_landscape.jpg')).convert('RGB').filter(ImageFilter.GaussianBlur(0.6))
+  a = np.asarray(im).astype(np.float32); a = a * 0.94 + 10
+  Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'photo_landscape.png')); print('LABEL photo_landscape')
+photo_print()
