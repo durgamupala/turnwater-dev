@@ -46,7 +46,7 @@ def claw_hammer():
   # handle: oval, swelling to a grip near the butt, slimmer neck below the head; enters the eye
   hs = [(0.0, 0.0150, 0.0112), (0.004, 0.0170, 0.0128), (0.05, 0.0178, 0.0132), (0.12, 0.0165, 0.0124), (0.20, 0.0140, 0.0110), (0.27, 0.0135, 0.0105), (xh + 0.006, 0.0150, 0.0110)]
   hr = [sec_ring((x, 0, zc + (0.0132 - b) * 0.0), Y, Z, a, b, 2.2, 28) for x, a, b in hs]
-  parts.append(uv_rot90(mesh_obj(ID + '_handle', bm_loft(hr), wood, grain=0)))
+  parts.append(mesh_obj(ID + '_handle', bm_loft(hr), wood, grain=0))
   finish_static(parts); info['parts'] += ['head', 'face', 'claws', 'handle']
   tool_point('hold', (0.07, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power', hand='right')
   tool_point('strike', (xh, -0.0668, zc), 'strike', normal=[0, -1, 0], face_d=0.025)
@@ -93,7 +93,7 @@ def iron_hatchet():
   # haft: slightly swelled at the butt (knob), oval 32 x 24 mm, a gentle S in plan
   hs = [(0.0, 0.0175, 0.0108), (0.012, 0.0185, 0.0118), (0.035, 0.0150, 0.0110), (0.14, 0.0158, 0.0118), (0.26, 0.0150, 0.0115), (Lh, 0.0150, 0.0110)]
   hr = [sec_ring((x, 0.006 * math.sin(x / Lh * math.pi * 2), zc + 0.0005 - 0.0125 + b), Vector((0, 1, 0)), Vector((0, 0, 1)), a, b, 2.2, 28) for x, a, b in hs]
-  parts.append(uv_rot90(mesh_obj(ID + '_haft', bm_loft(hr), wood, grain=0)))
+  parts.append(mesh_obj(ID + '_haft', bm_loft(hr), wood, grain=0))
   finish_static(parts); info['parts'] += ['head', 'bit', 'haft']
   tool_point('hold', (0.06, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
   ey = yy(0.5, 1.0); tool_point('chop', (hx, ey, zc), 'chop', edge=[[hx - 0.04, yy(0.05, 1.0), zc], [hx + 0.04, yy(0.95, 1.0), zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0])
@@ -195,7 +195,7 @@ def bronze_hammer():
   parts.append(mesh_obj(ID + '_face', bm_loft([sec_ring((xh, -0.0462, zc), X, Z, 0.0146, 0.0146, 2.2, 32), sec_ring((xh, -0.0470, zc), X, Z, 0.0120, 0.0120, 2.0, 32)]), bright))
   # haft: oval, slight swell at the grip, slimmer neck, enters the eye and ends 6 mm proud of the far side with a wedge
   hs = [(0.0, 0.0125, 0.0100), (0.004, 0.0142, 0.0112), (0.06, 0.0148, 0.0114), (0.15, 0.0132, 0.0104), (0.24, 0.0120, 0.0098), (xh + 0.006, 0.0118, 0.0096)]
-  parts.append(uv_rot90(mesh_obj(ID + '_haft', bm_loft([sec_ring((x, 0, zc), Y, Z, a, b, 2.2, 28) for x, a, b in hs]), wood, grain=0)))
+  parts.append(mesh_obj(ID + '_haft', bm_loft([sec_ring((x, 0, zc), Y, Z, a, b, 2.2, 28) for x, a, b in hs]), wood, grain=0))
   parts.append(mesh_obj(ID + '_wedge', bm_box(0.003, 0.016, 0.016, (xh + 0.0175, 0, zc), bevel=0.0008), mat_once('wedgeoak', lambda: flat_mat('oak wedge', (0.30, 0.20, 0.11), rough=0.6, spec=0.3))))
   parts = [weld(parts)]
   finish_static(parts); info['parts'] += ['bronze head', 'worked face', 'ash haft', 'wedge']
@@ -226,7 +226,7 @@ def wood_chisel():
   parts.append(mesh_obj(ID + '_ferrule', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0125, 0.0125, 2, 24) for x in (0.118, 0.132)]), _metal('ferrule brass', (0.62, 0.47, 0.22), 0.3)))
   parts.append(mesh_obj(ID + '_washer', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0128, 0.0128, 2, 24) for x in (0.110, 0.118)]), mat_once('washer', lambda: flat_mat('leather washer', (0.20, 0.12, 0.07), rough=0.6))))
   hr = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), r, r, 2.3, 24) for x, r in ((0.0, 0.010), (0.006, 0.0135), (0.04, 0.0140), (0.08, 0.0128), (0.110, 0.0118))]
-  parts.append(uv_rot90(mesh_obj(ID + '_handle', bm_loft(hr), _wood('chisel ash handle', 'ash_veneer', tint=(0.68, 0.53, 0.38), sat=0.9), grain=0)))
+  parts.append(mesh_obj(ID + '_handle', bm_loft(hr), _wood('chisel ash handle', 'ash_veneer', tint=(0.68, 0.53, 0.38), sat=0.9), grain=0))   # grain_u turn now in make.py mesh_obj
   finish_static(parts); info['parts'] += ['blade', 'neck', 'ferrule', 'washer', 'handle']
   tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
   tool_point('cut', (bl1, 0, zc - 0.0125 + 0.0003), 'cut', edge=[[bl1, -0.01, zc - 0.0125 + 0.0002], [bl1, 0.01, zc - 0.0125 + 0.0002]], blade_normal=[0, 0, 1], cut_dir=[1, 0, 0])

@@ -102,6 +102,16 @@ def uv_rot90(o):
   uvl = o.data.uv_layers.active
   for d in uvl.data: d.uv = (d.uv[1], -d.uv[0])
   return o
+GRAIN_U = ('ash_veneer',)   # 14 Dec: scans whose grain runs along image U; household uv_project puts grain on V, so a
+_scan_mat_hh, _mesh_obj_hh = scan_mat, mesh_obj   # grain axis gave ring grain across every ash haft/handle (sickle, adze, plane)
+def scan_mat(name, asset, *a, **k):
+  m = _scan_mat_hh(name, asset, *a, **k)
+  if asset in GRAIN_U: m['grain_u'] = 1
+  return m
+def mesh_obj(name, bm, mat, parent=None, smooth=True, uv=True, grain=None, mats=None):
+  o = _mesh_obj_hh(name, bm, mat, parent=parent, smooth=smooth, uv=uv, grain=grain, mats=mats)
+  if uv and grain is not None and mat is not None and mat.get('grain_u'): uv_rot90(o)
+  return o
 def node(name, loc, tw, parent=None):
   return empty(ID + '_' + name, loc, parent or ROOT, tw)
 def tool_point(name, loc, use, **kw):

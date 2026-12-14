@@ -69,7 +69,7 @@ def _k1_greenstone():
   """ground and polished greenstone (dolerite/nephrite-like): dark green-grey, feathery lighter veining, fine dark
   flecks, polish worn duller toward the poll"""
   def mk():
-    n = 1024; g = np.random.default_rng(SEED + 53); base = np.array((0.060, 0.080, 0.056), np.float32)
+    n = 1024; g = np.random.default_rng(SEED + 53); base = np.array((0.072, 0.080, 0.066), np.float32)   # 14 Dec: greyer; 0.060/0.080/0.056 read as green plastic
     veil = _k1_smooth(g, n, 6); vein = np.clip(1 - np.abs(_k1_smooth(g, n, 11) + 0.6 * _k1_smooth(g, n, 29)) * 4.0, 0, 1) ** 4
     fleck = (g.random((n, n)) > 0.985).astype(np.float32); fleck = np.maximum(fleck, np.roll(fleck, 1, 1) * 0.7)
     col = base[None, None, :] * (1 + 0.22 * veil[..., None] + 0.55 * vein[..., None] - 0.35 * fleck[..., None])
@@ -421,7 +421,7 @@ def stone_adze():
   # to the inside of the foot so its edge stands across the swing (an adze, not an axe). A sandstone whetstone lies with
   # it. Put down on its side.
   global KIND; parts = []; zc = 0.0245; rh = 0.0145; Lh = 0.40
-  wood = _e1_wood(); ang = math.radians(65)
+  wood = mat_once('adzehaft', lambda: scan_mat('aged ash branch haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.5, tint=(0.56, 0.47, 0.37), spec=0.12)); ang = math.radians(65)   # 14 Dec: shared stripped-ash read as an orange dowel
   f = Vector((-math.cos(ang), -math.sin(ang), 0)); n_in = Vector((-f.y, f.x, 0))
   if n_in.dot(Vector((-1, 0, 0))) < 0: n_in = -n_in
   K = Vector((Lh, 0, zc)); Z = Vector((0, 0, 1))
@@ -484,7 +484,7 @@ def stone_adze():
     z_ -= 0.0035 * max(0.0, 1 - (x_ / 0.045) ** 2 - (y_ / 0.018) ** 2) * (1 if c_.z > 0 else 0)   # the worn hollow
     if z_ < -0.010: z_ = -0.010 + (z_ + 0.010) * 0.3   # flatter where it lies
     v.co = Vector((x_, y_, z_ + 0.0105))
-  mesh_obj(n.name + '_stone', ws, _k1_stone('sandstone', (0.17, 0.14, 0.10), rough=0.75), parent=n)
+  mesh_obj(n.name + '_stone', ws, _k1_stone('sandstone', (0.30, 0.26, 0.20), rough=0.75), parent=n)   # 14 Dec: 0.17 rendered as a black blob
   c_use(n, 'hold', (0, 0, 0.01), grip_axis=[0, 1, 0]); c_use(n, 'sharpen', (0, 0, 0.0130), normal=[0, 0, 1])
   KIND = 'tool'; era_meta(era='I', type='adze', stable_margin_m=0.005, mass_kg=1.05, front=[0, -1], rest='ground', note='woodworking tool: hollows canoes and bowls')
 R_['stone_adze'] = stone_adze
