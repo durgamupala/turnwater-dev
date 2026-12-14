@@ -22,7 +22,11 @@
    "a covered wooden bridge",
    "a timber trestle railway bridge",
    "a steel or concrete bridge"
-  ]
+  ],
+  "env": {
+   "METER": 0.61,
+   "FIELD_LOOK": "AgX - Very High Contrast"
+  }
  },
  "fit": {
   "pipeline": "works",

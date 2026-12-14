@@ -19,7 +19,11 @@
   "cam_elev": 8,
   "not": [
    "a city street with buildings"
-  ]
+  ],
+  "env": {
+   "METER": 0.61,
+   "FIELD_LOOK": "AgX - Very High Contrast"
+  }
  },
  "engine": {
   "need": "travel",

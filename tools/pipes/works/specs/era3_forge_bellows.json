@@ -19,7 +19,11 @@
   "not": [
    "a modern gas forge",
    "a fireplace in a living room"
-  ]
+  ],
+  "env": {
+   "METER": 0.61,
+   "FIELD_LOOK": "AgX - Very High Contrast"
+  }
  },
  "fit": {
   "pipeline": "works",
