@@ -637,8 +637,8 @@
    "catalog": "smoke",
    "sim": {
     "domain_m": [
-     3.2,
-     2.4,
+     2.0,
+     2.0,
      6.0
     ],
     "nx": 72,
@@ -646,26 +646,31 @@
     "frames": 76,
     "warm_s": 10.0,
     "source": "disc",
-    "bed_r": 0.25,
+    "bed_r": 0.1,
     "fuel_rate": 0,
-    "smoke_rate": 12,
+    "smoke_rate": 4,
     "src_dT": 350,
     "T_ignite": 1000000000.0,
     "buoy": 1.0,
-    "vort": 3.5,
+    "vort": 4.5,
     "jacobi": 40,
     "c_rad": 0.0,
     "c_mix": 1.2,
-    "drag": 4,
+    "drag": 4.5,
     "smoke_life": 6,
     "substeps": 2,
-    "pocket_speed": 0.3,
+    "pocket_speed": 1.0,
     "wind": 1.2,
-    "wind_couple": 0.4,
+    "wind_couple": 2.0,
     "src_up": 0,
     "gust": [
+     1.0,
+     0.8
+    ],
+    "pulse": [
      0.8,
-     0.3
+     0.6,
+     1.0
     ]
    },
    "quick": {
@@ -742,11 +747,12 @@
      "hdri": "dikhololo_night",
      "pitch": -6,
      "fov": 70,
-     "height": 0.95,
+     "height": 2.67,
      "bottom": 0.9,
      "albedo": 0.3,
      "base_effect": "campfire",
-     "ev": -3
+     "ev": -3,
+     "base_light": 4
     },
     "photo_query": "oil:Smoke",
     "photo_not": [

@@ -16,3 +16,4 @@ fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
 fx27: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx27 boiler_steam
 fx45: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx45
 fx46: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx46 campfire campfire_embers lightning_strike
+fx47: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx47 campfire campfire_smoke

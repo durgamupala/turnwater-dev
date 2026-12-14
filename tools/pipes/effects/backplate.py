@@ -82,7 +82,14 @@ def composite(fl, P, S):
     # base): every real strike clip shows the scene flash with the bolt (fx35: our bolt over an unlit scene, rank 0.12)
     fl_ = float(im[..., :3].mean()) * S['sky_flash']; out = np.clip(out * (1 + fl_ * np.array(S.get('flash_rgb', [0.85, 0.88, 1.0]), np.float32)), 0, 1)
   reg = out[y0:y0 + hh, x0:x0 + ww]
-  out[y0:y0 + hh, x0:x0 + ww] = np.clip(im[..., :3] + a * amb * S.get('albedo', 0.35) + (1 - a) * reg, 0, 1)
+  ambm = amb[None, None]
+  if S.get('_lit_by') is not None:
+    # smoke riding on a fire is lit by it: the fire's light, falling off with distance from the flame, is scattered
+    # by the smoke (real night campfire smoke glows orange low down and fades to dark above). Without it smoke over
+    # the flame only darkened it and read as a grey-green patch (14 Dec)
+    rgb, cx, cy, r0 = S['_lit_by']; yy, xx = np.mgrid[y0:y0 + hh, x0:x0 + ww]
+    ambm = ambm + np.asarray(rgb, np.float32)[None, None] * (r0 ** 2 / ((xx - cx) ** 2 + (yy - cy) ** 2 + r0 ** 2))[..., None]
+  out[y0:y0 + hh, x0:x0 + ww] = np.clip(im[..., :3] + a * ambm * S.get('albedo', 0.35) + (1 - a) * reg, 0, 1)
   return out
 
 def context_plate(S):
@@ -159,8 +166,15 @@ def context_frames(flip_dir, out_dir, S, every=1, base=None):
   outs = []
   for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
     fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
-    Pi = composite(np.asarray(Image.open(bfl[i % len(bfl)]).convert('RGBA'), np.float32) / 255, P, base[1]) if bfl else P
-    c = composite(fl, Pi, S)
+    Si = S
+    if bfl:
+      bf = np.asarray(Image.open(bfl[i % len(bfl)]).convert('RGBA'), np.float32) / 255; Pi = composite(bf, P, base[1])
+      if S.get('base_light', 0):
+        # the base effect's light for this frame: its mean emission, from a point ~a third up its card
+        Hh, Ww = P.shape[:2]; bh = Hh * base[1].get('height', 0.55)
+        Si = dict(S, _lit_by=(bf[..., :3].reshape(-1, 3).mean(0) * S['base_light'], Ww / 2, Hh * base[1].get('bottom', 0.88) - 0.3 * bh, 0.25 * bh))
+    else: Pi = P
+    c = composite(fl, Pi, Si)
     if F is not None: c = F[..., :3] * F[..., 3:] + c * (1 - F[..., 3:])
     o = os.path.join(out_dir, '%04d.jpg' % i); Image.fromarray((c * 255).astype(np.uint8)).save(o, quality=92); outs.append(o)
   return outs
