@@ -2288,7 +2288,7 @@
    },
    "habitat": "hot rocky desert slopes; stores water in its fibrous trunk",
    "photo": {
-    "query": "young quiver tree | aloidendron dichotomum juvenile | aloidendron dichotomum tree | quiver tree in the desert | kokerboom | oi:Tree",
+    "query": "aloidendron dichotomum tree | quiver tree in the desert | kokerboom | oi:Tree",
     "not_title": [
      "drawing",
      "illustration",
