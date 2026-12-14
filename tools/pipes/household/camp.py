@@ -998,9 +998,15 @@ def r_bead_string():
     s %= P; k = max(0, min(N - 1, int(np.searchsorted(per, s, side='right')) - 1)); t = (s - per[k]) / max(1e-9, per[k + 1] - per[k])
     p0, p1 = pts[k], pts[(k + 1) % N]; return p0.lerp(p1, t), (p1 - p0).normalized()
   # the strung run: centre at the front (-y), half the loop
-  s0 = per[int(N * 0.75)]; run = []; s = s0 - P * 0.24
-  seq = ['disc'] * 10 + ['peri', 'disc', 'disc', 'peri', 'disc', 'disc', 'peri', 'disc', 'tooth', 'disc', 'tooth', 'disc', 'tooth', 'disc', 'peri', 'disc', 'disc', 'peri', 'disc', 'disc', 'peri'] + ['disc'] * 10
-  size = {'disc': (0.0042, 0.0026), 'peri': (0.0075, 0.012), 'tooth': (0.007, 0.012)}
+  # 14 Dec: strung all the way round with fuller disc beads (real strings in photos are packed loops; the half-strung
+  # thin cord read as atypical, rank 0)
+  s0 = per[int(N * 0.75)]; run = []; s = s0 - P * 0.47
+  mid = ['peri', 'disc', 'disc', 'peri', 'disc', 'tooth', 'disc', 'tooth', 'disc', 'tooth', 'disc', 'peri', 'disc', 'disc', 'peri']
+  size = {'disc': (0.0055, 0.0034), 'peri': (0.0075, 0.012), 'tooth': (0.007, 0.012)}
+  side = []; tot = sum(size[k][1] + 0.0004 for k in mid)
+  while tot + 2 * (size['disc'][1] + 0.0004) < P * 0.94:
+    side.append('peri' if len(side) % 9 == 8 else 'disc'); tot += 2 * (size[side[-1]][1] + 0.0004)
+  seq = side[::-1] + mid + side
   for kind in seq:
     r_, l_ = size[kind]; s += l_ / 2; run.append((kind, s)); s += l_ / 2 + 0.0004
   bm = bmesh.new(); hz = {}
