@@ -90,7 +90,7 @@ def material(stuff, finish=None):
     npath = scan_path(L['scan'], '_n.webp')
     if npath and L.get('contrast', 1.0) > 0.2:
       tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = bpy.data.images.load(npath); tn.image.colorspace_settings.name = 'Non-Color'
-      nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 0.8 * min(1.0, L.get('contrast', 1.0))
+      nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = L.get('normal', 0.8 * min(1.0, L.get('contrast', 1.0)))   # look 'normal': relief strength (glTF normalTexture.scale)
       nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
   if not L.get('metal') and not L.get('clear'):
     b.inputs['Specular IOR Level'].default_value = 0.15     # dry stuff: low sheen (LESSONS: tops went white)
