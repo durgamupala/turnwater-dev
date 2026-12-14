@@ -112,6 +112,7 @@ if GROUNDED and 'SINK' not in os.environ and os.environ.get('SETTLE', '1') == '1
     _st = _settle(_np_s.array([tuple(p) for p in pts]))
     if _st.get('settle_m') is not None: SINK = max(SINK, _st['settle_m'] + 0.003)
     print('SETTLE', _st.get('settle_m'), _st.get('seated_share', _st.get('seated_share_at_cap')), 'sink', round(SINK, 4))
+    _SETTLE_M = _st.get('settle_m')
   except Exception as e: print('SETTLE_SKIP', repr(e)[:80])
 if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
@@ -266,6 +267,14 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   oo = nd.new('ShaderNodeOutputMaterial'); Ld.new(mx.outputs[0], oo.inputs['Surface'])
   dp.data.materials.append(md); dp.visible_shadow = False
   print('CONTACT_AO', len(low), 'pts r', round(rr, 3)); CONTACT_PTS = low; CONTACT_H = H_
+  # 14 Dec (nature thread flb540 87f591e6): a goat posed mid-gallop hung ~1 m over its shadow (SETTLE None, CONTACT_AO 1
+  # pt) and scored realness -2.5, its best ever. A grounded subject that never bears on the ground is not a valid shot:
+  # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
+  _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
+  _float = (_sm is None) or len(low) < _cmin
+  json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
+             'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
+  if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)
 if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' in globals():
   # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
   # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
