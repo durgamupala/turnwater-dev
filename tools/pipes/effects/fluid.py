@@ -171,7 +171,17 @@ class Gas:
     # buoyancy
     s.u[2] = s.u[2] + dt * (g * (s.T - s.Ta) / s.Ta * P.get('buoy', 1.0) - g * P.get('soot_weight', 0.0) * s.smoke)
     # ambient wind
-    if P.get('wind'): s.u[0] = s.u[0] + (P['wind'] - s.u[0]) * min(1.0, dt * P.get('wind_couple', 0.5)) * (s.pos[2] / s.nz)
+    if P.get('wind'):
+      wx, wy = P['wind'], 0.0
+      if P.get('gust'):
+        # outdoor wind is gusty: speed swings by ~30-60% and veers over a few seconds (gust = [amp, hz]); a smoke column
+        # sways and breaks up with it instead of standing still. Two incommensurate rates so it never looks periodic
+        ga, gh = P['gust'][0], P['gust'][1]; tt = s.t
+        wx = P['wind'] * (1 + ga * (0.6 * math.sin(2 * math.pi * gh * tt) + 0.4 * math.sin(2 * math.pi * gh * 2.31 * tt + 1.1)))
+        wy = P['wind'] * ga * 0.7 * math.sin(2 * math.pi * gh * 0.73 * tt + 2.0)
+      cpl = min(1.0, dt * P.get('wind_couple', 0.5)) * (s.pos[2] / s.nz)
+      s.u[0] = s.u[0] + (wx - s.u[0]) * cpl
+      if wy: s.u[1] = s.u[1] + (wy - s.u[1]) * cpl
     # sub-grid entrainment: a real plume pulls in cold air and loses momentum to it faster than a coarse grid resolves
     s.u = s.u * math.exp(-dt * P.get('drag', 1.5))
     s.vorticity(P.get('vort', 2.0), dt)

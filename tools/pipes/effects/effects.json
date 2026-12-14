@@ -59,7 +59,7 @@
      "bonfire",
      "feu",
      "kokko",
-     "b\u00e5l",
+     "bål",
      "brasa",
      "hoguera",
      "lagerfeuer"
@@ -384,7 +384,7 @@
      "fire steel",
      "striker",
      "chispa",
-     "\u00e9tincelle"
+     "étincelle"
     ],
     "not_title": [
      "lighter fluid",
@@ -496,7 +496,7 @@
      "glut",
      "brasa",
      "chispa",
-     "\u00e9tincelle"
+     "étincelle"
     ],
     "not_title": [
      "holi",
@@ -577,12 +577,12 @@
     "title_any": [
      "lightning",
      "blitz",
-     "\u00e9clair",
+     "éclair",
      "eclair",
      "thunder",
      "storm",
      "orage",
-     "rel\u00e1mpago"
+     "relámpago"
     ],
     "not_title": [
      "tampa",
@@ -637,9 +637,9 @@
    "catalog": "smoke",
    "sim": {
     "domain_m": [
+     3.2,
      2.4,
-     1.6,
-     3.2
+     6.0
     ],
     "nx": 72,
     "fps": 25,
@@ -648,21 +648,25 @@
     "source": "disc",
     "bed_r": 0.25,
     "fuel_rate": 0,
-    "smoke_rate": 5.0,
-    "src_dT": 120,
+    "smoke_rate": 12,
+    "src_dT": 350,
     "T_ignite": 1000000000.0,
     "buoy": 1.0,
-    "vort": 5.0,
+    "vort": 3.5,
     "jacobi": 40,
     "c_rad": 0.0,
     "c_mix": 1.2,
-    "drag": 3,
-    "smoke_life": 4.0,
+    "drag": 4,
+    "smoke_life": 6,
     "substeps": 2,
     "pocket_speed": 0.3,
     "wind": 1.2,
     "wind_couple": 0.4,
-    "src_up": 0
+    "src_up": 0,
+    "gust": [
+     0.8,
+     0.3
+    ]
    },
    "quick": {
     "nx": 36,
@@ -673,14 +677,14 @@
     "k_abs": 9,
     "albedo": 0.45,
     "tint": [
-     1,
-     1,
-     1
+     1.0,
+     0.75,
+     0.55
     ],
     "sun_rgb": [
-     0.55,
-     0.53,
-     0.5
+     0.05,
+     0.05,
+     0.06
     ],
     "sun_dir": [
      0.6,
@@ -692,9 +696,9 @@
     "meter_target": 0.9,
     "meter_pct": 99.5,
     "ambient_display": [
-     0.45,
-     0.5,
-     0.58
+     0.08,
+     0.08,
+     0.1
     ],
     "backplate_rgb": [
      0.55,
@@ -712,7 +716,7 @@
     "title_any": [
      "smoke",
      "rauch",
-     "fum\u00e9e",
+     "fumée",
      "fumee",
      "plume"
     ],
@@ -735,12 +739,14 @@
     "rank_min": 0.2,
     "realz_min": -2.5,
     "context": {
-     "hdri": "autumn_field",
-     "pitch": 5,
+     "hdri": "dikhololo_night",
+     "pitch": -6,
      "fov": 70,
-     "height": 0.8,
-     "bottom": 0.95,
-     "albedo": 0.3
+     "height": 0.95,
+     "bottom": 0.9,
+     "albedo": 0.3,
+     "base_effect": "campfire",
+     "ev": -3
     },
     "photo_query": "oil:Smoke",
     "photo_not": [
@@ -841,10 +847,10 @@
     "title_any": [
      "dust",
      "staub",
-     "poussi\u00e8re",
+     "poussière",
      "dusty",
      "polvo",
-     "p\u00f3"
+     "pó"
     ],
     "not_title": [
      "storm",
@@ -1466,8 +1472,8 @@
      "explosive",
      "blast",
      "detonation",
-     "explosi\u00f3n",
-     "explosi\u00f3n"
+     "explosión",
+     "explosión"
     ],
     "not_title": [
      "nuclear",
