@@ -102,7 +102,8 @@ while read cls id scan; do
     [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_; [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_   # animals: 0 (the patch edge read as a dark ring round the deer, owner gap sheet 12 Dec)
     $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
     fi_=$(J $id "['photo'].get('field_inside', 0)")   # crops: camera stands inside the field (13 Dec p62: a field patch shot from outside read as a carpet tile, -10)
-    FIELD_INSIDE=$fi_ UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+    rt_=$([ $cls = animal ] && echo 0 || echo 1)   # plants stand on stems: grounding judged on contact points (qa/prop_shot ROOTED)
+    ROOTED=$rt_ FIELD_INSIDE=$fi_ UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     $BL -b -P $Q/blotch_audit.py -- $d/audit.json $g > $d/audit.log 2>&1 || echo "AUDIT FAIL $id"
     echo "OK $id $(basename $d) $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | head -1)"
   done

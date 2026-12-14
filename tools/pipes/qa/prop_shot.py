@@ -271,7 +271,9 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   # pt) and scored realness -2.5, its best ever. A grounded subject that never bears on the ground is not a valid shot:
   # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
   _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
-  _float = (_sm is None) or len(low) < _cmin
+  # ROOTED=1 (plants, nature 14 Dec): a shrub stands on a few stems under a wide crown, so settle's seated-share rule
+  # (made for props) never passes; rooted subjects are judged on ground contact points alone
+  _float = ((_sm is None) and os.environ.get('ROOTED') != '1') or len(low) < _cmin
   json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
              'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
   if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)
@@ -354,7 +356,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
   Lg_.new(cl_.outputs[0], mxs_.inputs[0]); Lg_.new(tr_.outputs[0], mxs_.inputs[1]); Lg_.new(bg_.outputs[0], mxs_.inputs[2]); Lg_.new(mxs_.outputs[0], out_.inputs['Surface'])
   gp.data.materials.append(mg)
   print('GROUND_PATCH', GP, 'r', round(Rp, 2), 'tile', round(tile_, 2), 'grade', [round(float(x), 2) for x in k_rgb])
-ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
+ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12'))) + float(os.environ.get('CAM_ELEV_ADD', '0'))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
 if STUDIO and ELEV < 5: ELEV = 22.0   # a below-the-subject field angle (HANG cam_elev -18) looks into the studio floor: empty grey shot, colour NO_OBJECT (highward hw9a)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and os.environ.get('HANG') and not STUDIO: ELEV = float(os.environ.get('HANG_ELEV', '-7'))   # hanging cabins are photographed from below, against sky and hills (real aerial-tram photos)
