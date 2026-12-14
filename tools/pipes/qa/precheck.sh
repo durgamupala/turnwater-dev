@@ -24,7 +24,7 @@ fi
 mkdir -p "$2"
 REFCACHE_GLOB="$RC/pipes/*/results/refcache" COMMONS_BUDGET_S=${COMMONS_BUDGET_S:-60} $ENV/bin/python "$Q/photo_ref.py" "$1" "$2"
 python3 - "$2/photo_ref.json" "$2/precheck.txt" "$1" <<'PY'
-import json, sys
+import json, sys, re
 r = json.load(open(sys.argv[1])); out = []; ok = []
 # 14 Dec: prop_shot writes RENDER.grounding.json; a floating grounded subject (no settle, < CONTACT_MIN contact points) is
 # INVALID whatever it scored (nature thread: a goat 1 m above its shadow scored -2.5)
@@ -45,6 +45,9 @@ for k, v in r.items():
   elif vd == 'NO_REFS': out.append('NO_REFS %s' % k)
   else:
     rs = v.get('results') or v.get('renders') or []
+    cb_ = os.path.basename((S.get(k) or {}).get('control') or '')   # report OUR best render, not the real-scan control's
+    cs_ = re.sub(r'\.v\d+(\.[A-Za-z]+)$', r'\1', cb_)
+    rs = [x for x in rs if not isinstance(x, dict) or (os.path.basename(x.get('render', '')) != cb_ and x.get('view_group') != cs_)] or rs
     b = max(rs, key=lambda x: x.get('realness_z', -99)) if rs and isinstance(rs, list) and isinstance(rs[0], dict) else {}
     out.append('FIX %s %s %s' % (k, b.get('realness_z', '?'), '; '.join(b.get('issues', []))[:200]))
 open(sys.argv[2], 'w').write('\n'.join(out) + '\n'); print('\n'.join(out)); print('PRECHECK_PASS', ' '.join(ok))
