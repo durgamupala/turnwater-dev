@@ -18,7 +18,10 @@
   "cam_elev": 10,
   "not": [
    "a modern container port with cranes"
-  ]
+  ],
+  "env": {
+   "METER": 0.55
+  }
  },
  "engine": {
   "need": "travel",

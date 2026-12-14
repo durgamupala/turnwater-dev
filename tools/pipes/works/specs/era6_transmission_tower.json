@@ -20,7 +20,10 @@
    "a wooden utility pole",
    "a radio mast with antennas",
    "the Eiffel Tower"
-  ]
+  ],
+  "env": {
+   "METER": 0.55
+  }
  },
  "engine": {
   "need": "power",

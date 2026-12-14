@@ -16,7 +16,10 @@
  "photo": {
   "query": "reconstructed palisade wooden gate | log palisade wall reconstruction | met:stockade",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "env": {
+   "METER": 0.55
+  }
  },
  "engine": {
   "need": "defence",
