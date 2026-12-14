@@ -359,7 +359,7 @@
     "galaxy",
     "pixel"
    ],
-   "control": "cassette_player",
+   "control": "portable_cassette_player",
    "density": 2000,
    "room": "modern",
    "place": "table",
@@ -758,7 +758,7 @@
     "flag",
     "symbol"
    ],
-   "control": "wooden_axe",
+   "control": "machete",
    "density": 800,
    "room": "modern",
    "place": "table",
@@ -878,7 +878,7 @@
     "drawing",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "lightbulb_01",
    "density": 300,
    "room": "modern",
    "place": "table",
@@ -1100,7 +1100,7 @@
     "drawing",
     "icon"
    ],
-   "control": "vintage_hand_drill",
+   "control": "Drill_01",
    "density": 900,
    "room": "modern",
    "place": "table",
@@ -1193,7 +1193,7 @@
     "drawing",
     "icon"
    ],
-   "control": "flathead_screwdriver",
+   "control": "trowel_01",
    "density": 1100,
    "room": "modern",
    "place": "table",
@@ -1222,7 +1222,7 @@
     "icon",
     "beam shot"
    ],
-   "control": "small_plastic_torch",
+   "control": "vintage_flashlight",
    "density": 1200,
    "room": "modern",
    "place": "table",
@@ -1256,7 +1256,7 @@
     "icon",
     "tattoo"
    ],
-   "control": "vintage_pocket_watch",
+   "control": "pocket_watch",
    "density": 4000,
    "room": "modern",
    "place": "table",
@@ -1413,7 +1413,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "portable_cassette_player",
    "density": 500,
    "room": "modern",
    "place": "table",
@@ -1444,7 +1444,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "television_02",
    "density": 400,
    "room": "modern",
    "place": "table",
@@ -1476,7 +1476,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "television_02",
    "density": 300,
    "room": "modern",
    "place": "floor",
@@ -1596,7 +1596,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "Drill_01",
    "density": 1500,
    "room": "modern",
    "place": "table",
