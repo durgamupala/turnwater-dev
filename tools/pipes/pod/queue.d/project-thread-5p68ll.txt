@@ -18,3 +18,4 @@ fx45: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/
 fx46: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx46 campfire campfire_embers lightning_strike
 fx47: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx47 campfire campfire_smoke
 fx48: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx48 explosion_small steam_vent flint_sparks
+fx49: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx49 hand_torch
