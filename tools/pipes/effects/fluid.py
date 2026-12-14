@@ -159,12 +159,12 @@ class Gas:
         if P.get('burst_soft'):
           # a real stamp/impact has no hard edge: outflow falls off smoothly with radius and height and is lumpy
           # (the moving pocket noise); the hard cylinder gave a rigid capsule of dust with striped walls (14 Dec)
-          band = torch.exp(-2 * (r / P.get('burst_r', 0.35)) ** 2) * torch.exp(-Z / P.get('burst_h', 0.06)) * (1 - P['burst_soft'] + P['burst_soft'] * pocket) * ((r < 2 * P.get('burst_r', 0.35)) & (Z < 3 * P.get('burst_h', 0.06))).float()
+          band = torch.exp(-2 * (r / P.get('burst_r', 0.35)) ** 2) * torch.exp(-Z / P.get('burst_h', 0.06)) * (1 - P['burst_soft'] + P['burst_soft'] * pocket) * ((r < 3 * P.get('burst_r', 0.35)) & (Z < 4 * P.get('burst_h', 0.06))).float()
         k = band * P['src_burst'] * dt / max(P.get('emit_until', 1), 1e-3)
         s.u[0] = s.u[0] + k * X / r; s.u[1] = s.u[1] + k * Y / r
         if P.get('burst_up'): s.u[2] = s.u[2] + k * P['burst_up']   # stamp also lifts dust: share of the outflow going up
         if P.get('burst_dust'):
-          add = band * (1.0 if P.get('burst_soft') else (r < P.get('burst_r', 0.35) * 0.7).float()) * P['burst_dust'] * dt / max(P.get('emit_until', 1), 1e-3); s.smoke = s.smoke + add; s.made += float(add.sum())
+          add = band * ((r < P.get('burst_r', 0.35) * P.get('dust_core', 1.0)) & (Z < P.get('burst_h', 0.06) * 1.5) if P.get('burst_soft') else (r < P.get('burst_r', 0.35) * 0.7)).float() * P['burst_dust'] * dt / max(P.get('emit_until', 1), 1e-3); s.smoke = s.smoke + add; s.made += float(add.sum())
     # combustion
     hot = (s.T > P.get('T_ignite', 600.0)).float()
     burn = torch.minimum(s.fuel, s.fuel * P.get('k_burn', 8.0) * dt * hot)

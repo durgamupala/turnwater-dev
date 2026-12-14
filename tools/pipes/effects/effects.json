@@ -1151,11 +1151,12 @@
       "mirror": 0.08
      }
     },
-    "photo_query": "oil:Rain",
+    "photo_query": "heavy rain | downpour | rain falling | torrential rain",
     "photo_not": [
      "an umbrella in a shop",
      "raindrops on a window close up"
-    ]
+    ],
+    "photo_subject": "heavy rain falling with visible rain streaks"
    }
   },
   {
@@ -1278,12 +1279,13 @@
       ]
      ]
     },
-    "photo_query": "oil:Snow",
+    "photo_query": "snowfall | falling snow | heavy snowfall | snowing in a park",
     "photo_not": [
      "a snow-covered mountain with clear sky",
      "a ski resort",
      "snow on the ground with no falling snow"
-    ]
+    ],
+    "photo_subject": "snow falling from the sky in a winter landscape"
    }
   },
   {

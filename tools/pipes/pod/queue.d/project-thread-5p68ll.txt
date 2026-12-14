@@ -19,3 +19,4 @@ fx46: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx46 campfire camp
 fx47: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx47 campfire campfire_smoke
 fx48: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx48 explosion_small steam_vent flint_sparks
 fx49: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx49 hand_torch
+fx50: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx50 snow_fall rain_heavy
