@@ -3,3 +3,4 @@ works5r: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5r 
 works5s: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5s era2_kick_wheel era2_well_windlass era3_bloomery era4_anvil
 works5t: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5t era2_wattle_fence
 works5u: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5u era6_runway
+works5v: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5v era1_log_bridge

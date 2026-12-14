@@ -145,7 +145,7 @@ def log_bridge():
   for sy in (-1, 1):   # butt and top alternate so the deck stays level on average; bark on, worn off along the top
     flip = 1 if sy < 0 else -1
     pts = [V3((flip * (-L / 2 + L * i / 11), sy * gap / 2 + rnd.uniform(-0.01, 0.01), zlog + 0.012 * math.sin(i * 0.9 + sy))) for i in range(12)]
-    tube(pts, d / 2 * 1.06, 'rack_pole', taper=0.12, seg=14, wide=1.0, tall=0.97)
+    tube(pts, d / 2 * 1.06, 'wattle_stake', taper=0.12, seg=14, wide=1.0, tall=0.97)
   # deck: split poles across the logs (debarked), uneven, every ~0.11 m, about one in three lashed
   zdeck = crib_h + d - 0.01; x = -L / 2 + 0.12; n_deck = 0
   while x < L / 2 - 0.1:
