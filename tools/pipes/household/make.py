@@ -1597,10 +1597,11 @@ elif RECIPE == 'cupboard':
   # painted kitchen cupboard 1.00 x 0.45 x 1.90: four shelves behind two doors; stocked with plates, glasses of
   # water, mugs, a jar of coffee beans and a jar of rice.
   Wd, Dp, Ht, T = 1.0, 0.45, 1.9, 0.019; parts = []
-  paint = flat_mat('cupboard paint', (0.78, 0.76, 0.70), rough=0.42, spec=0.4, bump=0.25); inner = flat_mat('cupboard inside', (0.84, 0.83, 0.80), rough=0.5, bump=0.25)
+  paint = flat_mat('cupboard paint', (0.22, 0.30, 0.25), rough=0.42, spec=0.4, bump=0.25); inner = flat_mat('cupboard inside', (0.84, 0.83, 0.80), rough=0.5, bump=0.25)
   oak = scan_mat('cupboard oak top', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35)
   for (sx_, sy_, sz_, c_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2)), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2)), (Wd - 2 * T, 0.02, 0.08, (0, -Dp / 2 + 0.04, 0.04))):
     parts.append(mesh_obj(ID + '_side%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), paint))
+  parts.append(mesh_obj(ID + '_cornice', bm_box(Wd + 0.008, 0.035, 0.05, (0, -Dp / 2 - 0.004, Ht - 0.055), bevel=0.012, seg=3), paint))   # moulded cornice band under the oak top
   parts.append(mesh_obj(ID + '_top', bm_box(Wd + 0.02, Dp + 0.02, 0.03, (0, -0.01, Ht - 0.015), bevel=0.003), oak, grain=0))
   parts.append(mesh_obj(ID + '_back', bm_box(Wd - 0.01, 0.006, Ht - 0.04, (0, Dp / 2 - 0.003, (Ht - 0.03) / 2)), inner))
   zs = [0.08, 0.52, 0.96, 1.40]
@@ -1608,10 +1609,19 @@ elif RECIPE == 'cupboard':
   finish_static(parts)
   for side in (-1, 1):
     dw = Wd / 2 - 0.002; h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * Wd / 2, -Dp / 2, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 105 * side, 'mass_kg': 6})
-    mesh_obj(h.name + '_slab', bm_box(dw, T, Ht - 0.04, (-side * dw / 2, -T / 2, (Ht - 0.03) / 2), bevel=0.002), paint, parent=h)
-    mesh_obj(h.name + '_panel', bm_box(dw - 0.12, 0.006, Ht - 0.3, (-side * dw / 2, -T - 0.002, (Ht - 0.03) / 2), bevel=0.003), paint, parent=h)
+    # 14 Dec rebuild (CPU precheck -8.4: flat slab doors read as a box): frame-and-panel doors, two raised fields each
+    Dh, Z0 = Ht - 0.095 - 0.09, 0.09; SW, RB, RM, RT = 0.07, 0.10, 0.07, 0.08; cx = -side * dw / 2; pw = dw - 2 * SW
+    for k, xc in enumerate((-side * SW / 2, -side * (dw - SW / 2))):
+      mesh_obj(h.name + '_stile%d' % k, bm_box(SW, T, Dh, (xc, -T / 2, Z0 + Dh / 2), bevel=0.003, seg=2), paint, parent=h)
+    zm = Z0 + RB + (Dh - RB - RT - RM) * 0.62
+    for k, (zb, rh) in enumerate(((Z0, RB), (zm, RM), (Z0 + Dh - RT, RT))):
+      mesh_obj(h.name + '_rail%d' % k, bm_box(pw, T, rh, (cx, -T / 2, zb + rh / 2), bevel=0.003, seg=2), paint, parent=h)
+    for k, (z_a, z_b) in enumerate(((Z0 + RB, zm), (zm + RM, Z0 + Dh - RT))):
+      ph = z_b - z_a
+      mesh_obj(h.name + '_pboard%d' % k, bm_box(pw + 0.01, 0.008, ph + 0.01, (cx, -T * 0.55, z_a + ph / 2)), paint, parent=h)
+      mesh_obj(h.name + '_field%d' % k, bm_box(pw - 0.05, 0.01, ph - 0.05, (cx, -T * 0.55 - 0.005, z_a + ph / 2), bevel=0.0045, seg=3), paint, parent=h)
     kb = mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.01, 0), (0.012, 0.022), (0, 0.025)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=h)
-    kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.04), -T - 0.004, 1.0)
+    kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.035), -T - 0.002, zm + RM / 2)
   use_point('open_doors', (0, -Dp / 2 - 0.5, 1.2), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.2, -Dp / 2 - 0.5, 1.2), 'open', target='door_r', reach=0.6)
   use_point('store', (0, 0, 1.0), 'store', shelves=len(zs), volume_l=round((Wd - 2 * T) * (Dp - 0.03) * 1.7 * 1000))
   for k in range(2): c_plate('plate%d' % k, ROOT, (-0.29 + k * 0.28, -0.02, zs[1] + T / 2))
