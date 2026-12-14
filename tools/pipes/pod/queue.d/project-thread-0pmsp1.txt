@@ -6,4 +6,4 @@ dev4a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4a frame_drum,
 dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b tape_measure,game_console,bow_drill,throwing_stick,rawhide_rattle
 dev4c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4c spear_thrower,smart_speaker
 dev4d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4d smartphone,pocket_watch,flashlight,desk_telephone,hide_scraper,bronze_hammer
-dev4e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4e fire_extinguisher,patient_monitor,light_switch
+dev4e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4e fire_extinguisher,patient_monitor,light_switch,launch_console

@@ -1536,7 +1536,7 @@
     "logo",
     "icon"
    ],
-   "control": "vintage_telephone_wall_clock",
+   "control": "Television_01",
    "density": 400,
    "room": "modern",
    "place": "floor",
@@ -1590,6 +1590,9 @@
    "era": "V",
    "photo_query": "vintage electric drill pistol grip | old electric hand drill | oi:Drill (Tool)",
    "not": [
+    "a hand-cranked mechanical drill",
+    "a carpenter brace and bit",
+    "a drill press",
     "a drawing",
     "a logo"
    ],
@@ -1610,7 +1613,8 @@
     "hold",
     "turn"
    ],
-   "weather": "metal grime=0.3 edge=0.2 var=0.06 use=0.5"
+   "weather": "metal grime=0.3 edge=0.2 var=0.06 use=0.5",
+   "subject": "a corded electric power drill with a pistol grip and a power cable"
   },
   {
    "id": "satellite_dish",
