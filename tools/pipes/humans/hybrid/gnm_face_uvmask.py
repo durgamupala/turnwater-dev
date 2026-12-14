@@ -15,4 +15,10 @@ for t, uv in zip(TRI, TUV):
 ImageDraw.floodfill(im, (0, 0), 128)   # outside = 128; eye/nostril/mouth holes stay 0 -> fill them (lids and lips keep detail)
 im = Image.fromarray(np.where(np.asarray(im) == 128, 0, 255).astype(np.uint8))
 im = im.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(S / 256)); im.save(A[1])
+# brows: dark on purpose, so gnm_skin_mix.py exempts them from its hair rule (14 Dec: women came out browless)
+bsel = sum((G[nm.index(g)] > 0.5) for g in ('left_brow_region', 'middle_brow_region', 'right_brow_region')) > 0
+bim = Image.new('L', (S, S), 0); bd = ImageDraw.Draw(bim)
+for t, uv in zip(TRI, TUV):
+  if bsel[t].sum() >= 2 and not ((uv < 0).any() or (uv > 1).any()): bd.polygon([(u * S, (1 - v) * S) for u, v in uv], fill=255)
+bim.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(S / 512)).save(A[1].replace('face_uvmask', 'brow_uvmask'))
 print('FACE_UVMASK', A[1], n, 'tris', round(float((np.asarray(im) > 127).mean()), 3))

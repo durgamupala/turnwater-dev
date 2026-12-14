@@ -35,6 +35,9 @@ def lum(x): return x @ np.array([0.2126, 0.7152, 0.0722])
 FM = np.ones((H, W))
 if MASK != 'none' and os.path.exists(MASK):   # donors vote only on the face + ears (gnm_face_uvmask.py): never their scalps
   FM = np.asarray(Image.open(MASK).convert('L').resize((W, H), Image.BILINEAR)).astype(np.float64) / 255
+BM = np.zeros((H, W))
+_bp = MASK.replace('face_uvmask', 'brow_uvmask') if MASK != 'none' else ''
+if _bp and os.path.exists(_bp): BM = np.asarray(Image.open(_bp).convert('L').resize((W, H), Image.BILINEAR)).astype(np.float64) / 255
 logd = []; wts = []; tones = []
 for i, p in enumerate(DON):
   D = load(p)
@@ -47,6 +50,7 @@ for i, p in enumerate(DON):
   ch = np.abs(D - lum(D)[..., None]).sum(-1); fm = lit & (FM > 0.5)
   ok = lit & (lD > 0.72 * np.median(lD[fm])) & (ch > 0.35 * np.median(ch[fm]))   # dark hair; grey hair / grey fill (0.72: strand edges over cheeks, 14 Dec)
   ok = gaussian_filter(ok.astype(np.float64), max(1.0, s / 3)) > 0.98   # grow the hair mask: low-pass bleeds, strands have soft edges
+  ok = ok | (lit & (BM > 0.5))   # brows are dark on purpose: they vote (hair rule would leave women browless, 14 Dec)
   # ratio to the donor's own skin low-pass with its hair left out (hair darkened it -> light arc on the forehead, 13 Dec)
   r = np.log(D) - np.log(low(D, ok.astype(np.float64))); r_l = lum(r)[..., None]
   # tone match (14 Dec): fair donors on deep skin made Ama's face ashy - their feature colour (pink lips, red cheeks)
