@@ -143,7 +143,9 @@ def skin_sheet(body, cols, z0, z1, nz, lift, mat, thick, name='glass', reach=6.0
     row = []
     for j in range(nz):
       z = z0 + (z1 - z0) * j / (nz - 1); h = bv.ray_cast(V3((ox, oy, z)), V3((dx, dy, 0)).normalized(), reach)
-      if h[0] is None: h = (V3((ox, oy, z)) + V3((dx, dy, 0)).normalized() * 2.0, -V3((dx, dy, 0)).normalized())
+      if h[0] is None:   # 14 Dec: a missed ray used to drop the vertex 2 m along the ray (panelled hatchback tail lens: x25 UV stretch); take the nearest skin point instead
+        f_ = bv.find_nearest(V3((ox, oy, z)))
+        h = (f_[0], f_[1]) if f_[0] is not None else (V3((ox, oy, z)) + V3((dx, dy, 0)).normalized() * 2.0, -V3((dx, dy, 0)).normalized())
       n_ = h[1] if h[1].dot(V3((dx, dy, 0))) < 0 else -h[1]
       row.append(h[0] + body.matrix_world.to_3x3() @ n_ * (lift + thick / 2))
     grid.append(row)
