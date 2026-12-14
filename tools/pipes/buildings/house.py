@@ -137,6 +137,9 @@ def node(name, loc, rot_z=0.0, parent=None, tw=None):
 # first so the colour has vertices to live on. WEATHER=0 turns it off.
 from mathutils import noise as _nz
 WEATHER = float(os.environ.get('WEATHER', '1'))
+# door architraves (era III+): moulded trim round every doorway on each room face; skirting stops at them
+ARCH = sp.get('era') in ('III', 'IV', 'V', 'VI') and os.environ.get('ARCH', '1') == '1'   # 14 Dec precheck: e4 living +0.27, kitchen -0.15 (neutral), e7 modern living -0.69 -> off for VII+
+ARW = 0.07 if ARCH else 0.0
 SILLS = []
 def weather_rgb(p, n, name):
   x, y, z = p.x, p.y, p.z; k = 1.0; tint = [1.0, 1.0, 1.0]
@@ -364,6 +367,16 @@ for op in P['opens']:
               M['door'], (s_in, 90), {'use': 'door', 'opens': 'inward' if ext_door else 'into ' + into, 'mass_kg': 35 if ext_door else 18, 'rooms': op['rooms'], 'lock': ext_door},
               **({'panes': (1, 2), 'glass': True} if kind == 'balcony_door' else {}))
     DOORS.append(nd)
+    if ARCH:   # two jambs + head, 20 mm proud of each room face (skirting is 15 mm); the open leaf stands inside the frame
+      for sd_ in ((s_in,) if ext_door else (1, -1)):
+        a_ = c + sd_ * t / 2; b_ = a_ + sd_ * 0.02; lo_, hi_ = min(a_, b_), max(a_, b_)
+        # clamp to the room on this side: a door next to a cross wall would push its jamb into that wall
+        rr_ = [ROOMS[q]['clear'] for q in op['rooms'] if q in ROOMS and ((ROOMS[q]['clear'][1] + ROOMS[q]['clear'][3]) / 2 - c if o == 'x' else (ROOMS[q]['clear'][0] + ROOMS[q]['clear'][2]) / 2 - c) * sd_ > 0]
+        ul_, uh_ = ((rr_[0][0], rr_[0][2]) if o == 'x' else (rr_[0][1], rr_[0][3])) if rr_ else (l - ARW, r_ + ARW)
+        for u0, u1, za_, zb_ in ((max(l - ARW, ul_), l, z0 + 0.004, z0 + op['head']), (r_, min(r_ + ARW, uh_), z0 + 0.004, z0 + op['head']), (max(l - ARW, ul_), min(r_ + ARW, uh_), z0 + op['head'], z0 + op['head'] + ARW)):
+          if u1 - u0 < 0.02: continue
+          if o == 'x': box('f%d_joinery' % f, u0, lo_, za_, u1, hi_, zb_, M['joinery'])
+          else: box('f%d_joinery' % f, lo_, u0, za_, hi_, u1, zb_, M['joinery'])
     if ext_door and f == 0 and kind == 'front_door':   # door step
       so = -s_in
       if o == 'x': box('f0_joinery', l - 0.15, min(c + so * t / 2, c + so * (t / 2 + 0.35)), -0.2, r_ + 0.15, max(c + so * t / 2, c + so * (t / 2 + 0.35)), 0.0, M.get('plinth', M['ext']))
@@ -522,7 +535,7 @@ for r in P['rooms']:
   for rr in rect_minus((cx0, cy0, cx1, cy1), HOLES.get(f + 1, []) if f + 1 < N or True else []): box('f%d_ceiling' % f, rr[0], rr[1], zc, rr[2], rr[3], zc + 0.004, M['ceiling'])
   # skirting boards along the room's walls (gaps at doors)
   if sp.get('era') not in ('I', 'II'):
-    gaps = [(op['orient'], op['c'], op['at'] - op['w'] / 2, op['at'] + op['w'] / 2) for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0]
+    gaps = [(op['orient'], op['c'], op['at'] - op['w'] / 2 - ARW, op['at'] + op['w'] / 2 + ARW) for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0]
     for o_, c_, a0, a1, fixed in (('x', r['cell'][1], cx0, cx1, cy0), ('x', r['cell'][3], cx0, cx1, cy1 - 0.015), ('y', r['cell'][0], cy0 + 0.015, cy1 - 0.015, cx0), ('y', r['cell'][2], cy0 + 0.015, cy1 - 0.015, cx1 - 0.015)):
       segs = [(a0, a1)]
       for g_ in gaps:
