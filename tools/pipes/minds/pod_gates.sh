@@ -60,11 +60,11 @@ else for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 python3 -c "
 import json,sys,glob,os; R=sys.argv[1]; sys.path.insert(0, sys.argv[2]); import top_mask as tm; it=json.load(open(R+'/photo_items.json'))
-print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': [tm.main_shot('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/shot.png' % (R, x['id'][6:])) else [], 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **tm.top_ctl(R, x['id'][6:])} for x in it]))" $R $H > $R/colour_items.json
+print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': [tm.main_shot('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/shot.png' % (R, x['id'][6:])) else [], 'tops': [tm.pick('%s/%s' % (R, x['id'][6:]))] if os.path.exists('%s/%s/field.png' % (R, x['id'][6:])) and not tm.metal_only('%s/%s' % (R, x['id'][6:])) else [], 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:])), **tm.top_ctl(R, x['id'][6:])} for x in it]))" $R $H > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
-python3 - $R $Q <<'PY'
+python3 - $R $Q $H <<'PY'
 import json, sys, os, glob
-R, Q = sys.argv[1:3]; sys.path.insert(0, Q); import paste_gate as pg, use_gate as ug
+R, Q = sys.argv[1:3]; sys.path.insert(0, Q); sys.path.insert(0, sys.argv[3]); import paste_gate as pg, use_gate as ug
 ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}
 for vf in sorted(glob.glob(R + '/*/verdict.json')):
@@ -74,6 +74,7 @@ for vf in sorted(glob.glob(R + '/*/verdict.json')):
   c = col.get(i, {}); rr = c.get('renders') or []; tp = c.get('tops') or []
   v['colour'] = c.get('verdict') if c.get('verdict') == 'NO_REFS' else ('PASS' if rr and all(x['verdict'] == 'PASS' for x in rr) else 'FAIL' if rr else None)
   v['top'] = 'PASS' if tp and all(x.get('verdict') == 'PASS' for x in tp) else 'FAIL' if tp else None
+  if not tp and __import__('top_mask').metal_only(d): v['top'] = 'N/A'   # all metal: tops mirror the sky (top_mask.metal_only)
   f = d + '/field.png'
   if os.path.exists(f + '.up.png'): v['paste'] = pg.check(f).get('verdict')
   g = glob.glob(d + '/*.glb')
