@@ -186,7 +186,9 @@ def wear_v2(rl, ras, shell):
   bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
   bm.verts.ensure_lookup_table(); bm.normal_update()
   # shape: smooth shell position S (nearest point on the OUTMM shell), scan offset D = relief - S, low-passed
-  sbm = bmesh.new(); sbm.from_mesh(shell.data); sbm.transform(shell.matrix_world); tree = BVHTree.FromBMesh(sbm)
+  sbm = bmesh.new(); sbm.from_mesh(shell.data); sbm.transform(shell.matrix_world)
+  bmesh.ops.recalc_face_normals(sbm, faces=sbm.faces); sbm.normal_update()   # mixed winding on the shell flipped SN: the outward clamp then sank vertices = black pits
+  tree = BVHTree.FromBMesh(sbm)
   Mw = rl.matrix_world; Mi = Mw.inverted()
   S = []; D = []; SN = []
   for v in bm.verts:
@@ -222,7 +224,27 @@ def wear_v2(rl, ras, shell):
     sink = float(os.environ.get('WEAR_SINK_MM', '2.5')) / 1000
     bm.verts[i].co = pv - SN[i] * (dn_ + sink) if dn_ < -sink else pv
   bm.normal_update()
+  # spikes: single vertices pulled a few mm off their neighbours (nearest-shell points that landed on the far side
+  # of a fold) read as black pits in the fabric (16 Dec); any vertex further than WEAR_SPIKE_MM from its ring's mean
+  # goes to the mean
+  spk = float(os.environ.get('WEAR_SPIKE_MM', '1.5')) / 1000; nsp = 0
+  for _ in range(4):
+    for v in bm.verts:
+      if v.is_boundary or not v.link_edges: continue
+      m = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+      if abs((v.co - m).dot(v.normal)) > spk: v.co = m; nsp += 1
+    bm.normal_update()
   for v in bm.verts: v.co += v.normal * (ROUT / 1000)
+  # never under the skin (16 Dec, Ama on the keypoint fit: body bumps where scan hair lay on the shoulders showed as dark
+  # spots through the top): every garment vertex sits at least WEAR_GAP_MM over the nearest body surface
+  dg_ = bpy.context.evaluated_depsgraph_get(); bbm = bmesh.new(); bbm.from_object(body, dg_); bbm.transform(body.matrix_world)
+  btree = BVHTree.FromBMesh(bbm); gap = float(os.environ.get('WEAR_GAP_MM', '3')) / 1000; npush = 0
+  for v in bm.verts:
+    wp = Mw @ v.co; loc, nrm, fi, dd = btree.find_nearest(wp, 0.05)
+    if loc is None: continue
+    sd = (wp - loc).dot(nrm)
+    if sd < gap: v.co = Mi @ (wp + nrm * (gap - sd)); npush += 1
+  bbm.free(); bm.normal_update()
   # small islands left by the cut (slivers along the neckline) go
   seen = set(); drop = []
   for f0 in bm.faces:
@@ -246,10 +268,11 @@ def wear_v2(rl, ras, shell):
       for v in e.verts:
         for e2 in v.link_edges:
           if e2.is_boundary and e2 not in seen_e: seen_e.add(e2); st.append(e2)
-    if sum(e.calc_length() for e in loop) < float(os.environ.get('WEAR_HOLE_MAX_M', '0.12')): small_e += loop
+    if sum(e.calc_length() for e in loop) < float(os.environ.get('WEAR_HOLE_MAX_M', '0.25')): small_e += loop
   if small_e: bmesh.ops.holes_fill(bm, edges=small_e, sides=0)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)   # the iso-cut's split faces came out with mixed winding: smooth normals cancelled to black pits
   bm.normal_update()
-  rep2 = {'holes_filled_faces': len(bm.faces) - nb0, 'islands_dropped_faces': len(drop), 'cut_points': len(newv), 'verts': len(bm.verts), 'no_cloth_evidence_share': round(float((w < 0.5).mean()), 3), 'offset_p95_mm': round(float(np.percentile(np.linalg.norm(Dn, axis=1), 95) * 1000), 1)}
+  rep2 = {'spikes': nsp, 'gap_pushed': npush, 'holes_filled_faces': len(bm.faces) - nb0, 'islands_dropped_faces': len(drop), 'cut_points': len(newv), 'verts': len(bm.verts), 'no_cloth_evidence_share': round(float((w < 0.5).mean()), 3), 'offset_p95_mm': round(float(np.percentile(np.linalg.norm(Dn, axis=1), 95) * 1000), 1)}
   bm.to_mesh(rl.data); bm.free(); sbm.free()
   return rep2
 if RELIEF:
@@ -288,6 +311,31 @@ if os.environ.get('WEAR_HEM'):
 else:   # same edge measures without the fix, for the A/B (fringe faces; wiggle = mean turn in deg per 5 mm of edge, lower is smoother)
   _b = bmesh.new(); _b.from_mesh(g.data); _b.normal_update(); rep['edge'] = {'fringe': WH.fringe(_b), 'wiggle': WH.wiggle(_b)}; _b.free()
 if rep_wh: rep['wear_hem'] = rep_wh
+# dents (16 Dec, Ama keypoint fit): 6-8 mm pits in the top over the shoulders read as black specks. Vertices that sit
+# more than WEAR_DENT_MM under a heavily smoothed copy of the garment are lifted to it (only ever outward)
+if RELIEF and float(os.environ.get('WEAR_DENT_MM', '2')) > 0:
+  _b = bmesh.new(); _b.from_mesh(g.data); _b.normal_update(); _b.verts.ensure_lookup_table()
+  _P = np.array([v.co[:] for v in _b.verts]); _N = np.array([v.normal[:] for v in _b.verts])
+  _nb = [[e.other_vert(v).index for e in v.link_edges] for v in _b.verts]; _Q = _P.copy()
+  for _ in range(30): _Q = np.array([0.5 * _Q[i] + 0.5 * _Q[n].mean(0) if n else _Q[i] for i, n in enumerate(_nb)])
+  _d = ((_P - _Q) * _N).sum(1); _lim = float(os.environ.get('WEAR_DENT_MM', '2')) / 1000; _k = 0
+  for _ in range(2):
+    for i, v in enumerate(_b.verts):
+      if _d[i] < -_lim and not v.is_boundary: v.co = Vector(_P[i] - _N[i] * (_d[i] + _lim)); _k += 1
+  # a fitted knit top bridges small body bumps (nipples, bra seams) instead of shrink-wrapping them (owner 15 Dec:
+  # bust 'not proper'); the hidden body may sit a little above the fabric there
+  _arm2 = body.find_armature(); _zt = (_arm2.matrix_world @ _arm2.data.bones['spine_01'].head_local).z + 0.03 if _arm2 is not None and 'spine_01' in _arm2.data.bones else 9
+  _bl = float(os.environ.get('WEAR_BUMP_MM', '1.5')) / 1000; _kb = 0
+  for i, v in enumerate(_b.verts):
+    if _d[i] > _bl and not v.is_boundary and (g.matrix_world @ v.co).z > _zt: v.co = Vector(_P[i] - _N[i] * (_d[i] - _bl)); _kb += 1
+  rep['bumps_flattened'] = _kb
+  # one consistent winding for the whole garment (hem rolls and the cut came out mixed: smooth shading then cancels
+  # the normals to black specks even where the surface is smooth)
+  _f0 = sum(1 for f in _b.faces); bmesh.ops.recalc_face_normals(_b, faces=_b.faces)
+  _b.to_mesh(g.data); _b.free(); rep['dents_lifted'] = _k
+  if g.data.has_custom_normals:
+    for o in bpy.data.objects: o.select_set(o is g)
+    bpy.context.view_layer.objects.active = g; bpy.ops.mesh.customdata_custom_splitnormals_clear()
 # material: the raw scan albedo (cloth colour + its own fold shading), cloth roughness, no specular sheen
 mt = bpy.data.materials.new('scan_cloth'); mt.use_nodes = True; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
 ai = bpy.data.images.load(ALB); aw_, ah_ = ai.size; C_ = np.array(ai.pixels[:], np.float32).reshape(ah_, aw_, -1)[..., :3]
@@ -323,6 +371,12 @@ for _part in (TOPM, ~TOPM):
   _med = np.median(_ch[_in], 0); _d = np.linalg.norm(_ch - _med, axis=-1)
   _bad = _in & (_d > float(os.environ.get('WEAR_OFFCOL', '0.10'))); _bad = ~erode(~_bad, 3)
   wm = wm * (~(_bad & _part))
+  # big dark patches (a hank of hair lying on the shoulder/back, 2-4 cm) are wider than the speck blur: anything far
+  # darker than the part's median cloth is hair or shadow, not fabric
+  _ok2 = (wm > 0) & _part
+  if _ok2.sum() > 100:
+    _lm = np.median(Lm_[_ok2]); _bad2 = _ok2 & (Lm_ < float(os.environ.get('WEAR_DARK', '0.55')) * _lm); _bad2 = ~erode(~_bad2, 3)
+    wm = wm * (~_bad2)
 G_ = pushpull(C_ * wm[..., None], wm)
 # de-shade: the scan bakes its own fold shadows into the colour (owner: 'stained' bust); divide out most of the broad
 # luminance variation inside the garment, keep the fine weave

@@ -4,13 +4,14 @@
 # Out: OUT/ID_rest.glb (rest/bind pose mesh with the scan's shape + baked albedo; re-rig with people/rig.py),
 #      OUT/ID_albedo.png, OUT/fit.json (residuals per bone), OUT/fit_sheet.png (scan | fitted body | baked body).
 # Env: OFFSET_MAX (m, 0.025) largest shape change taken from the scan; NO_OFFSET='hand,foot' regions kept parametric
-#      (scan hands/feet are the weakest parts of a photogrammetry scan; shoes are clothing); ITERS (40).
+#      (scan hands/feet are the weakest parts of a photogrammetry scan; shoes are clothing); ITERS (40);
+#      KP=DIR (scan/kp_shot.py + scan/kp_lm.py): MediaPipe Pose keypoints aim the limbs before and during the ICP.
 # How: articulated ICP. Each pass, per bone from the root out: pair the bone's vertices (with its children's) with the
 # nearest scan points (normals must agree, distance gate tightens over passes) AND scan points with their nearest body
 # vertex (pulls limbs into empty scan regions), then the best rotation about the bone's head (Kabsch) is applied.
 import bpy, sys, os, json, math
 import numpy as np
-from mathutils import Matrix, Vector, kdtree
+from mathutils import Matrix, Vector, Quaternion, kdtree
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, SCAN, OUT, ID = A[:4]; TEXPX = int(A[4]) if len(A) > 4 else 2048
 OMAX = float(os.environ.get('OFFSET_MAX', '0.025')); ITERS = int(os.environ.get('ITERS', '40'))
@@ -61,7 +62,9 @@ def kabsch(X, Y, piv, w=None):
 def rotate_bone(n, R, piv):
   pb = arm.pose.bones[n]
   M = Matrix.Translation(Vector(piv)) @ Matrix(R.tolist()).to_4x4() @ Matrix.Translation(Vector(-piv))
-  pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+  Aw = arm.matrix_world   # M is a WORLD rotation about a world pivot; pb.matrix is in armature space (the armature is
+  # moved onto the scan, so without this the pivot was off by that move and every turn slid the bone's head off its parent)
+  pb.matrix = (Aw.inverted() @ M @ Aw) @ pb.matrix; bpy.context.view_layer.update()
 # ---- start: the arm angle (from the body: down by 80, 45 or 0 deg) whose arm vertices lie closest to the scan, per
 # side (humans3: neutral 'Finger Spread' A/T-pose scans; the old rule always lowered the arms to 10 deg from the body)
 def arm_to(n, deg):
@@ -74,7 +77,65 @@ def arm_to(n, deg):
 P, N = posed(); t = sv.mean(0) - P.mean(0); t[2] = sv[:, 2].min() - P[:, 2].min()
 arm.location = Vector(t) + arm.location; bpy.context.view_layer.update()
 rep['start_arm_deg'] = {}
-for n in ('upperarm_l', 'upperarm_r'):
+# ---- keypoints (16 Dec, owner: Ama looked malformed; the ICP had swung her left calf 18 cm off and lost the arms):
+# KP=DIR from scan/kp_shot.py + scan/kp_lm.py (MediaPipe Pose on front + side renders). x,z from the front view; depth
+# from the side view (same side label, else the other label at the same height, else MediaPipe's world depth), then the
+# middle of the scan's limb along that ray. Limbs are aimed at them before the ICP and pulled toward them during it.
+KPB = {}
+KPD = os.environ.get('KP'); KP_CAP = float(os.environ.get('KP_CAP', '6')); KP_SURF = os.environ.get('KP_SURF', '1') == '1'
+KP_AIM = os.environ.get('KP_AIM', 'clavicle,upperarm,lowerarm').split(',')
+KP_FREEZE = [x for x in os.environ.get('KP_FREEZE', '').split(',') if x]
+KCH = {'clavicle': 'upperarm', 'upperarm': 'lowerarm', 'lowerarm': 'hand', 'thigh': 'calf', 'calf': 'foot'}
+def kend(n):   # the joint a bone drives toward: its child's head (game bones keep their own rest directions)
+  c = KCH[n[:-2]] + n[-2:]; pc = arm.pose.bones[c] if c in arm.pose.bones else arm.pose.bones[n]
+  return np.array(arm.matrix_world @ (pc.head if c in arm.pose.bones else pc.tail))
+def aim_to(n, T):
+  pb = arm.pose.bones[n]; h = np.array(arm.matrix_world @ pb.head); t = kend(n)
+  a = (t - h) / np.linalg.norm(t - h); b = (T - h) / np.linalg.norm(T - h); ax = np.cross(a, b); s_ = np.linalg.norm(ax)
+  if s_ < 1e-6: return
+  rotate_bone(n, np.array(Matrix.Rotation(math.atan2(s_, float(np.dot(a, b))), 3, Vector(ax / s_))), h)
+if KPD and os.path.exists(os.path.join(KPD, 'kp_lm.json')):
+  cm = json.load(open(os.path.join(KPD, 'kp_cam.json'))); lm = json.load(open(os.path.join(KPD, 'kp_lm.json')))
+  S_, RX_, RY_ = cm['S'], cm['RX'], cm['RY']; c_ = cm['c']; wx = S_ * RX_ / RY_
+  fr, sd = lm.get('front'), lm.get('side')
+  bvk = BVHTree.FromObject(scan, dg)
+  def kp3(i, j):   # j: the same joint on the other side
+    u, v, vis = fr['px'][i]; x = c_[0] + (u / RX_ - 0.5) * wx; z = c_[2] - (v / RY_ - 0.5) * S_
+    hint = None
+    if sd:
+      for k in (i, j):
+        us, vs, _ = sd['px'][k]; zs = c_[2] - (vs / RY_ - 0.5) * S_
+        if abs(zs - z) < 0.06: hint = c_[1] - (us / RX_ - 0.5) * wx; break
+    if hint is None:
+      hy = (fr['world'][23][2] + fr['world'][24][2]) / 2; hint = c_[1] + fr['world'][i][2] - hy
+    hits = []; o = Vector((x, c_[1] - 2, z))
+    while len(hits) < 12:
+      loc, nrm, fi, dd = bvk.ray_cast(o, Vector((0, 1, 0)), 4)
+      if loc is None: break
+      hits.append(loc.y); o = Vector((x, loc.y + 1e-4, z))
+    segs = [(hits[k] + hits[k + 1]) / 2 for k in range(0, len(hits) - 1, 2)]
+    y = min(segs, key=lambda q: abs(q - hint)) if segs else hint
+    if segs and abs(y - hint) > 0.12: y = hint
+    return np.array([x, y, z]), vis
+  MAPK = [('clavicle', 11, 12), ('upperarm', 13, 14), ('lowerarm', 15, 16), ('thigh', 25, 26), ('calf', 27, 28)]
+  rep['kp'] = {}
+  for side, off_ in (('l', 0), ('r', 1)):
+    for bn, il, ir in MAPK:
+      n = bn + '_' + side
+      if n not in arm.pose.bones: continue
+      i, j = (il, ir) if side == 'l' else (ir, il)
+      T, vis = kp3(i, j)
+      if bn == 'clavicle': T = T + np.array([0, 0, -float(os.environ.get('KP_SH_DROP', '0.035'))])   # MediaPipe's shoulder sits on top of the joint
+      KPB[n] = (T, float(vis)); rep['kp'][n] = [round(float(q), 3) for q in T] + [round(float(vis), 2)]
+  # sanity: the person's left joints must sit on the body's left (+X for a -Y facing body)
+  sx = np.sign(np.array(arm.matrix_world @ arm.pose.bones['thigh_l'].head)[0] - np.array(arm.matrix_world @ arm.pose.bones['thigh_r'].head)[0])
+  if np.sign(KPB['thigh_l'][0][0] - KPB['thigh_r'][0][0]) != sx:
+    for bn, _, _ in MAPK: KPB[bn + '_l'], KPB[bn + '_r'] = KPB[bn + '_r'], KPB[bn + '_l']
+    rep['kp_swapped'] = True
+  for n in ('thigh_l', 'calf_l', 'thigh_r', 'calf_r', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'upperarm_r', 'lowerarm_r'):
+    if n in KPB: aim_to(n, KPB[n][0])
+  print('KP', rep['kp'], flush=True)
+for n in ([] if KPB else ('upperarm_l', 'upperarm_r')):
   if n not in arm.pose.bones: continue
   best = None
   for deg in (80, 60, 45, 25, 0):
@@ -88,7 +149,7 @@ P, N = posed(); t = sv.mean(0) - P.mean(0); t[2] = sv[:, 2].min() - P[:, 2].min(
 arm.location = Vector(t) + arm.location; bpy.context.view_layer.update()
 hist = []
 for it in range(ITERS):
-  gate = max(0.03, 0.25 * (1 - it / (ITERS * 0.6)))
+  gate = max(0.03, (0.07 if KPB else 0.25) * (1 - it / (ITERS * 0.6)))   # keypoint start is already close: a wide gate pairs limbs with hair/torso
   P, N = posed()
   bkd = kdtree.KDTree(nv)
   for i, p in enumerate(P): bkd.insert(p, i)
@@ -101,21 +162,37 @@ for it in range(ITERS):
   hist.append(err)
   for n in FIT:
     pb = arm.pose.bones[n]
-    if n == 'root' or pb.parent is None and n != 'pelvis':
+    if n == 'root' or pb.parent is None and n != 'pelvis' or n in KP_FREEZE:
       continue
+    if n in KPB and n[:-2] in KP_AIM:   # shoulders and upper arms: surface pairs twisted the deltoid into a fin; aim at the keypoint only
+      aim_to(n, KPB[n][0]); continue
     P, _ = posed()
-    m_b = chain[n] & ok_b; idx_s = np.where(ok_s & chain[n][ns])[0]
+    cm_ = (own[n] if KP_SURF and not n.startswith('clav') else np.zeros(nv, bool)) if n in KPB else chain[n]   # keypointed limbs: own surface only, the end joint comes from its keypoint
+    m_b = cm_ & ok_b; idx_s = np.where(ok_s & cm_[ns])[0] if n not in KPB else np.zeros(0, int)   # no scan->body pull on keypointed limbs (hair pulled the shoulders up)
     X = np.r_[P[m_b], P[ns[idx_s]]]; Y = np.r_[Yb[m_b], ss[idx_s]]
-    if len(X) < 30: continue
+    if len(X) < 30 and n not in KPB: continue
     piv = np.array(arm.matrix_world @ pb.head)
     if n == 'pelvis':   # whole body: rotation about the hips + translation
       c = Y.mean(0) - X.mean(0); arm.location = arm.location + Vector(c * 0.5); bpy.context.view_layer.update(); P, _ = posed()
       X = np.r_[P[m_b], P[ns[idx_s]]]
-    R = kabsch(X, Y, piv)
+    w = None
+    if n in KPB:   # keypoint pull: the bone's end joint toward its scan keypoint, ~KP_W of the surface pairs' weight
+      end = kend(n); T, vis = KPB[n]; k = max(1, int(len(X) * float(os.environ.get('KP_W_ARM' if ('arm' in n or 'clav' in n) else 'KP_W', '2' if ('arm' in n or 'clav' in n) else '0.5')) * vis))
+      X = np.r_[X, np.repeat(end[None], k, 0)]; Y = np.r_[Y, np.repeat(T[None], k, 0)]
+    R = kabsch(X, Y, piv, w)
+    if n in KPB:   # limbs: the twist about the bone is unconstrained by a round limb (spun the left leg into a spiral)
+      ax_ = kend(n) - piv; ax_ /= np.linalg.norm(ax_); q = Matrix(R.tolist()).to_quaternion()
+      v = np.array(q[1:]); proj = np.dot(v, ax_) * ax_; qt = Quaternion((q[0], *proj)); qt.normalize()
+      R = np.array((q @ qt.inverted()).to_matrix())   # swing only (q = swing @ twist)
+    cap_ = KP_CAP if KPB else 25
     ang = math.degrees(math.acos(max(-1, min(1, (np.trace(R) - 1) / 2))))
-    if ang > 25: R = np.array(Matrix(R.tolist()).to_quaternion().slerp(Matrix.Identity(3).to_quaternion(), 1 - 25 / ang).to_matrix())
+    if ang > cap_: R = np.array(Matrix(R.tolist()).to_quaternion().slerp(Matrix.Identity(3).to_quaternion(), 1 - cap_ / ang).to_matrix())
     rotate_bone(n, R, piv)
   print('FIT it', it, 'median %.4f' % err, 'pairs', int(ok_b.sum()), int(ok_s.sum()), flush=True)
+for n_ in ('clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r'):
+  if n_ in arm.pose.bones:
+    q_ = arm.pose.bones[n_].matrix_basis.to_quaternion(); sw_, tw_ = q_.to_swing_twist('Y')
+    print('TWIST', n_, 'twist %.0f' % math.degrees(tw_), 'total %.0f' % math.degrees(q_.angle), flush=True)
 P, N = posed()
 d_all = np.array([(Vector(skd.find(p)[0]) - Vector(p)).length for p in P])
 rep['iters'] = hist; rep['median_m'] = float(np.median(d_all)); rep['p90_m'] = float(np.percentile(d_all, 90))

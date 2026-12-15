@@ -90,7 +90,9 @@ while read id scan g age h af as ca mu we ur dn_; do
   # hair never inside the body, every frame of every game clip (hair/solids.py)
   [ -f $d/hair_B/${id}_hair_bl.glb ] && [ "$dn_" != 1 ] && { $BL -b -P $H/hair/solids.py -- $d/B/${id}_base_bl.glb $d/hair_B/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_B/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true; }
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
-  GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
+  # body keypoints read from the scan (16 Dec: without them the ICP swung Ama's left calf 18 cm off and lost her arms)
+  $BL -b -P $H/scan/kp_shot.py -- $d/C/scan.glb $d/C/kp > /dev/null 2>&1 && $LM_PY $H/scan/kp_lm.py $POSE_MODEL $d/C/kp 2>/dev/null | grep '^KP_LM' || echo "KP FAIL $id"
+  KP=$d/C/kp GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
   python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb $(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')") || true   # top band as on B (12 Dec: D women had none)
   python3 $H/hybrid/skin_mottle.py $d/D/fit/${id}_base.png $d/D/fit/${id}_base.png --under $d/D/fit/${id}_base_under.png --parts $d/D/fit/${id}_base_parts.png 2>&1 | grep -E '^SKIN_MOTTLE|Error' || true   # even tone read CG (CPU pre-check 13 Dec)
