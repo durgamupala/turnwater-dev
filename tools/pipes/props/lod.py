@@ -101,8 +101,14 @@ dims = (mx - mn) * s
 for o_ in [ob] + MV:
   bpy.ops.object.select_all(action='DESELECT'); o_.select_set(True); bpy.context.view_layer.objects.active = o_
   bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-  bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4 if (a[6] if len(a) > 6 else '-') != '-' else min(SIZE * 1e-4, 0.004))   # crafted (no concept): parts are exact; a 1 km island welded every 10 cm and lost its 28 mm handrail (highward 12 Dec)
+  try: bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4 if (a[6] if len(a) > 6 else '-') != '-' else min(SIZE * 1e-4, 0.004), use_sharp_edge_from_normals=True)   # crafted (no concept): parts are exact; a 1 km island welded every 10 cm and lost its 28 mm handrail (highward 12 Dec)
+  except TypeError: bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4 if (a[6] if len(a) > 6 else '-') != '-' else min(SIZE * 1e-4, 0.004))
   bpy.ops.object.mode_set(mode='OBJECT')
+  # 14 Dec (highward island): merging by distance scrambled the imported custom split normals (glTF import keeps the
+  # source's split normals as custom normals): wide flat plates shaded as dark/white sawtooth bands. The split edges
+  # are kept as sharp edges above, the custom normals cleared, so shading = the source's smoothing again
+  if o_.type == 'MESH' and o_.data.has_custom_normals:
+    bpy.ops.mesh.customdata_custom_splitnormals_clear()
 bpy.context.view_layer.objects.active = ob
 raw_tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
 # colour match: the baked albedo comes out paler than the photo it came from; match its colour statistics
