@@ -2132,7 +2132,9 @@ def goodsvan():
   steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
   canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.11, 0.11, 0.103), contrast=0.4, rough=0.85)
   wood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
-  xr, xf = _rail_wheelsets(R, wb, g2, steel, black)
+  _vw = _wz_on('VAN_WEAR')   # wear pass (end of goodsvan): the wheels get their own steel so tread and faces can differ
+  wsteel = _mat('wheel_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True) if _vw else steel
+  xr, xf = _rail_wheelsets(R, wb, g2, wsteel, black)
   # underframe: solebars (1 cm into the body floor), headstocks, axleguards, axleboxes, leaf springs
   for sgn in (-1, 1): panel(V3((0, sgn * 0.95, zb0 + 0.01 - 0.15)), (Lb + 0.06, 0.08, 0.3), black, bevel=0.1)
   xe = _rail_ends(Lb, F.get('buffer_z', 0.95), red, black, steel)
@@ -2194,6 +2196,38 @@ def goodsvan():
     feat(nm_, 'openable', V3((hx, yl + sgn * 0.07, zfl + 1.0)), hinge=[1, 0, 0], slide=[trav, 0, 0], node=nm_, does='slides back along its rail to load the van')
     USE.append(('load', 0.0, sgn * (Wb / 2 + 0.6), zfl))
   USE.append(('cargo', 0.0, 0.0, zfl + 0.01))
+  if _vw:   # 15 Dec (b3 work vehicles, VAN_WEAR=0: the old van): a van in daily goods traffic. All in the shader, baked
+    # into the atlas (no triangles): oxide paint faded in patches and rubbed through to grey wood on plank edges and
+    # corners, chips low on the body, dirt packed in the board joints, rain runs down the sides from the roof edge and
+    # road spray up from the solebars; rust bleeding from the iron strapping down the boards; the black ironwork rusting
+    # at edges and low down; the roof canvas lapped in strips and weathered in patches; the wheel tyres bright on the
+    # tread where the rail wears them, dark with oxide on their faces and inner edge
+    paint_wear('van_boards', chips_z=(zb0, zb0 + 0.6), chip_col=(0.2, 0.16, 0.115), streaks_z=(zs + 0.03, zb0 + 0.55), rub=0.35,
+               rub_col=(0.2, 0.16, 0.115), recess=0.55, dust=(0.05, 0.04, 0.03), mottle=0.3, rough_var=0.25, streak_scale=16.0)
+    paint_wear('van_boards', streaks_z=(zb0 - 0.05, zb0 + 0.5), dust=(0.15, 0.125, 0.095), streak_scale=30.0)
+    xst_ = (-Lb / 2 + 0.03, -2.1, -1.4, Lb / 2 - 0.03)
+    def bleed_(n, L):
+      g, X, Y, Z = _geo(n, L); tot = None
+      for x_ in xst_:
+        s_ = _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', X, x_)), 0.035, 0.14, 1.0, 0.0); tot = s_ if tot is None else _mth(n, L, 'MAXIMUM', tot, s_)
+      side = _smooth(n, L, _mth(n, L, 'ABSOLUTE', Y), Wb / 2 - 0.05, Wb / 2 - 0.01, 0.0, 1.0)
+      run = _wz_noise(n, L, _wz_vec(n, L, X, Y, Z, 1.0, 1.0, 0.05), 40.0, 0.45, 0.62, 2.0)
+      return _mth(n, L, 'MULTIPLY', _mth(n, L, 'MULTIPLY', tot, side), run)
+    _wear_zone('van_boards', bleed_, (0.15, 0.055, 0.022))
+    paint_wear('black_iron', chips_z=(0.2, 1.2), chip_col=(0.16, 0.065, 0.03), rub=0.4, rub_col=(0.14, 0.06, 0.028), recess=0.5,
+               dust=(0.13, 0.1, 0.07), mottle=0.2, rough_var=0.25)
+    paint_wear('buffer_red', rub=0.35, rub_col=(0.06, 0.05, 0.045), recess=0.4, dust=(0.13, 0.1, 0.07), mottle=0.2)
+    paint_wear('roof_canvas', seams=[(0, 0.9, -Lb / 2, zs - 0.2, zs + rise + 0.2, 0.005)], recess=0.3, dust=(0.16, 0.15, 0.13), mottle=0.35, rough_var=0.2)
+    def oxide_(n, L):   # off the tread: the tyre faces, the flange and the inner edge
+      g, X, Y, Z = _geo(n, L); ny = n.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Normal'], ny.inputs[0])
+      dx = _mth(n, L, 'MINIMUM', _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', X, xr)), _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', X, xf)))
+      r_ = _mth(n, L, 'SQRT', _mth(n, L, 'ADD', _mth(n, L, 'MULTIPLY', dx, dx), _mth(n, L, 'MULTIPLY', _mth(n, L, 'SUBTRACT', Z, R), _mth(n, L, 'SUBTRACT', Z, R))))
+      tread = _mth(n, L, 'MULTIPLY', _smooth(n, L, r_, R - 0.03, R - 0.012, 0.0, 1.0), _smooth(n, L, _mth(n, L, 'ABSOLUTE', ny.outputs['Y']), 0.45, 0.65, 1.0, 0.0))
+      return _mth(n, L, 'SUBTRACT', 1.0, tread)
+    _wear_zone('wheel_steel', oxide_, (0.075, 0.062, 0.05), rough=0.7)
+    def rustw_(n, L):
+      g, X, Y, Z = _geo(n, L); return _mth(n, L, 'MULTIPLY', oxide_(n, L), _wz_noise(n, L, g.outputs['Position'], 30.0, 0.5, 0.7))
+    _wear_zone('wheel_steel', rustw_, (0.13, 0.06, 0.03), rough=0.85)
 
 
 def _rail_underframe(Lb, zb0, R, g2, xs_, black, steel, wood):
@@ -3724,5 +3758,36 @@ def steamtug():
   for k in range(7):
     x_ = -6.5 - (L2 - 6.5 - 1.1) * k / 6; sk.append([(x_, 0.14, 0.005), (x_, 0.14, zbot(x_) + 0.5), (x_, -0.14, zbot(x_) + 0.5), (x_, -0.14, 0.005)])
   _loft(sk, hullp, 'skeg')
+  if _wz_on('TUG_WEAR'):   # 15 Dec (b3 work vehicles, TUG_WEAR=0: the old tug): a harbour tug that works every tide. All in
+    # the shader, baked into the atlas (no triangles): rust runs down the black topsides from the bulwark and scuppers,
+    # fender scrapes along the rubbing strake showing red lead and rust, plate butts every 2.4 m, rust at plate edges, a
+    # dark weed-and-oil tidemark at the boot top; the casing rubbed and rust-streaked under its top, boots' scuffs low on
+    # it; the buff funnel sooted from its black top down and heat-browned high up; the deck seams paid with pitch and the
+    # planks scrubbed in patches; the teak silvered where its varnish is worn; the boat's white grimed under its gunwale
+    bz_ = F.get('boot_z', 2.9); ft_ = fz0 + fh_
+    paint_wear('hull_paint', streaks_z=(D + 2.0, D - 1.6), rub=0.3, rub_col=(0.15, 0.06, 0.03), recess=0.35, dust=(0.16, 0.065, 0.03),
+               seams=[(0, 2.4, 0.0, 0.3, D + 2.0, 0.005)], mottle=0.25, rough_var=0.3, streak_scale=5.0)
+    def scrape_(n, L):
+      g, X, Y, Z = _geo(n, L)
+      band = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, D - 1.0, D - 0.7, 0.0, 1.0), _smooth(n, L, Z, D + 0.1, D + 0.35, 1.0, 0.0))
+      return _mth(n, L, 'MULTIPLY', band, _wz_noise(n, L, _wz_vec(n, L, X, Y, Z, 0.25, 1.0, 9.0), 6.0, 0.55, 0.68, 4.0))
+    _wear_zone('hull_paint', scrape_, (0.16, 0.055, 0.03), rough=0.75)
+    def tide_(n, L):
+      g, X, Y, Z = _geo(n, L)
+      band = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, bz_ - 0.4, bz_ - 0.2, 0.0, 1.0), _smooth(n, L, Z, bz_ + 0.02, bz_ + 0.1, 1.0, 0.0))
+      return _mth(n, L, 'MULTIPLY', band, _mth(n, L, 'ADD', 0.45, _mth(n, L, 'MULTIPLY', _wz_noise(n, L, _wz_vec(n, L, X, Y, Z, 0.5, 1.0, 6.0), 4.0, 0.4, 0.65), 0.5)))
+    _wear_zone('hull_paint', tide_, (0.05, 0.052, 0.034), rough=0.8)
+    paint_wear('house_paint', chips_z=(zc0, zc0 + 0.7), chip_col=(0.17, 0.06, 0.03), streaks_z=(zc1 + 0.12, zc0 + 0.5), rub=0.3,
+               rub_col=(0.16, 0.07, 0.035), recess=0.45, dust=(0.1, 0.07, 0.045), mottle=0.2, rough_var=0.25, streak_scale=14.0)
+    paint_wear('funnel_buff', streaks_z=(ft_, ft_ - 2.2), recess=0.3, dust=(0.03, 0.027, 0.024), mottle=0.3, rough_var=0.2, streak_scale=10.0)
+    def heat_(n, L):
+      g, X, Y, Z = _geo(n, L); return _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, ft_ - 2.0, ft_ - 0.1, 0.0, 1.0), 0.75)
+    _wear_zone('funnel_buff', heat_, (0.07, 0.05, 0.035))
+    paint_wear('deck_planks', recess=0.5, dust=(0.1, 0.085, 0.065), seams=[(1, 0.15, 0.0, D - 0.2, D + 1.2, 0.006), (0, 6.0, 0.7, D - 0.2, D + 1.2, 0.004)],
+               mottle=0.3, rough_var=0.25)
+    paint_wear('black_paint', rub=0.3, rub_col=(0.13, 0.055, 0.03), recess=0.4, dust=(0.12, 0.06, 0.03))
+    paint_wear('bare_steel', recess=0.5, dust=(0.12, 0.06, 0.03), mottle=0.3)
+    paint_wear('wheelhouse_teak', rub=0.3, rub_col=(0.22, 0.18, 0.14), recess=0.35, dust=(0.1, 0.08, 0.06), mottle=0.2)
+    paint_wear('boat_white', streaks_z=(zc1 + 1.4, zc1 + 0.5), recess=0.4, dust=(0.3, 0.25, 0.18), mottle=0.15, streak_scale=20.0)
   USE.append(('drive', dr.x, dr.y, dr.z)); USE.append(('stand', -6.5, 0.0, D + 0.06)); USE.append(('stand', 9.0, 0.0, ztop(9.0) + 0.06))
   USE.append(('board', 0.0, -(edge(0.0) - 0.4), D + 0.06))
