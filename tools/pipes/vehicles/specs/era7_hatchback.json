@@ -147,10 +147,15 @@
   "paint_metal": 0.35,
   "nose_taper_m": 0.8,
   "nose_w": 0.78,
+  "nose_corner_m": 0.36,
+  "nose_corner_p": 2.6,
+  "nose_cap_w": 0.42,
+  "nose_roll_m": 0.07,
   "tail_taper_m": 0.4,
   "roof_w0": 0.9,
   "roof_wg": 0.18,
-  "body": "panelled"
+  "body": "panelled",
+  "body_station_mix": 0.7
  },
  "engine": {
   "need": "travel",
