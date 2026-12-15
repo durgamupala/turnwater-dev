@@ -1083,14 +1083,27 @@ def hatchback():
     # 13 Dec: the photo-real repaint of this car (vehicles89 hybrid concept) read real where ours read boxy: longer, flatter
     # windscreen (base further forward, top further back), a lower nose and a raked hatch. Spec keys keep the old car reachable.
     s0, s1, hx = F.get('screen_base_x', 0.95), F.get('screen_top_x', 0.2), F.get('hatch_x', -1.45); nd_ = F.get('nose_drop', 0.25)
-    if x > s0: u = (x - s0) / (xn - s0); return 0.97 - nd_ * u ** 1.6                              # bonnet falls to the nose
+    if x > s0:   # bonnet falls to the nose
+      u = (x - s0) / (xn - s0); z_ = 0.97 - nd_ * u ** 1.6
+      rr_ = F.get('nose_roll_m', 0.0)   # 15 Dec (b2): the bonnet's leading edge rolls over a radius onto the front face
+      if rr_ and x > xn - rr_: d_ = x - (xn - rr_); z_ -= rr_ - math.sqrt(max(0.0, rr_ * rr_ - d_ * d_))
+      return z_
     if x > s1: u = (s0 - x) / (s0 - s1); return 0.97 + (zr - 0.97) * (1 - (1 - u) ** 1.4)          # raked windscreen
     if x > hx: return zr - 0.04 * ((s1 - x) / (s1 - hx)) ** 2                                        # roof, slight fall aft
     u = (hx - x) / (hx - xb); return (zr - 0.04) - (zr - 0.04 - 0.95) * u ** F.get('hatch_pow', 0.8)   # hatch
   def zbot(x): e = min(1.0, min(x - xb, xn - x) / 0.35); return zs + 0.14 * (1 - e) ** 1.5
   def hwid(x):   # plan: 13 Dec split (asset thread) - a square slab nose read toy-like; spec nose_taper_m/nose_w round the front in plan
     if F.get('nose_taper_m') and x > 0:
-      e = min(1.0, (xn - x) / F['nose_taper_m']); return W2 * (F.get('nose_w', 0.8) + (1 - F.get('nose_w', 0.8)) * (1 - (1 - e) ** 2))
+      e = min(1.0, (xn - x) / F['nose_taper_m']); w_ = W2 * (F.get('nose_w', 0.8) + (1 - F.get('nose_w', 0.8)) * (1 - (1 - e) ** 2))
+      # 15 Dec (b2): the loft still ended in a full-width flat cap, so the nose read square. Round the front corners in
+      # plan: over the last nose_corner_m the half width follows a superellipse quadrant (power nose_corner_p) down to
+      # nose_cap_w of the width, which bows the front face and turns it into the sides. The quadrant meets the end cap
+      # tangentially: a clamp there left a crease tighter than the 14 mm skin, which crossed itself and broke the cuts.
+      D_ = F.get('nose_corner_m', 0.0)
+      if D_ and x > xn - D_:
+        t_ = min(1.0, (x - (xn - D_)) / (D_ - 0.01)); p_ = F.get('nose_corner_p', 2.6); c_ = F.get('nose_cap_w', 0.42)
+        w_ *= c_ + (1 - c_) * (1 - t_ ** p_) ** (1 / p_)
+      return w_
     e = min(1.0, min(x - xb, xn - x) / F.get('tail_taper_m', 0.4)); return W2 * (0.84 + 0.16 * e ** 0.5)
   def zb_(x): return zbelt + 0.05 * max(0.0, -x) / 2.0
   # section (gap sheet 12 Dec, owner: "blobby body"): one superellipse per station made a pillow. Real pressed bodies:
@@ -1264,6 +1277,8 @@ def hatchback():
   def cols(y0, y1, n, front): return [(((xn + 1.0) if front else (xb - 1.0), y0 + (y1 - y0) * i / (n - 1)), ((-1, 0) if front else (1, 0))) for i in range(n)]
   for sgn in (-1, 1):
     y0_, y1_ = sgn * (W2 - 0.44), sgn * (W2 - 0.17)   # on the front face (a sheet wrapped round the corner crumpled)
+    if F.get('nose_corner_m'):   # 15 Dec (b2): rounded nose corners: keep the lamp on the front corner (outer rays past it land back on the side)
+      y1_ = sgn * min(W2 - 0.17, hwid(xn - 0.6 * F['nose_corner_m']) - 0.03); y0_ = sgn * min(W2 - 0.44, abs(y1_) - 0.24)
     # 13 Dec (hybrid repaint read real): slim smoked lamps with a white LED strip, not a tall silver slab
     skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.605, 0.655, 4, 0.003, smoke_, 0.004, name='lamp')
     skin_sheet(body, cols(min(y0_, y1_) + 0.03 * (sgn < 0), max(y0_, y1_) - 0.03 * (sgn > 0), 9, True), 0.633, 0.643, 2, 0.006, led_, 0.003, name='led')
