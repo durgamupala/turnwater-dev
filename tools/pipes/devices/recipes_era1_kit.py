@@ -415,79 +415,182 @@ def _k1_band(c, n1, n2, a1, a2, along, x0, turns, r=0.0012, seg=28, p=3.0):
     q = (abs(ct) ** (2 / p) * (1 if ct >= 0 else -1)) * (a1 + r) * n1 + (abs(st) ** (2 / p) * (1 if st >= 0 else -1)) * (a2 + r) * n2
     pts.append(c + along * (x0 + 2.05 * r * i / seg) + q)
   return bm_tube(pts, r, 6)
-def stone_adze():
-  # knee-hafted adze for hollowing and dressing wood: a branch cut with its side limb (the knee), the handle 400 mm,
-  # the foot 110 mm at 65 deg; a ground and polished greenstone blade, plano-convex, 130 mm, lashed with wet rawhide
-  # to the inside of the foot so its edge stands across the swing (an adze, not an axe). A sandstone whetstone lies with
-  # it. Put down on its side.
-  global KIND; parts = []; zc = 0.0245; rh = 0.0145; Lh = 0.40
-  wood = mat_once('adzehaft', lambda: scan_mat('aged ash branch haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.5, tint=(0.56, 0.47, 0.37), spec=0.12)); ang = math.radians(65)   # 14 Dec: shared stripped-ash read as an orange dowel
-  f = Vector((-math.cos(ang), -math.sin(ang), 0)); n_in = Vector((-f.y, f.x, 0))
-  if n_in.dot(Vector((-1, 0, 0))) < 0: n_in = -n_in
-  K = Vector((Lh, 0, zc)); Z = Vector((0, 0, 1))
-  # haft: a cut branch, not a turned dowel (14 Dec: the straight handle read as a broom stick, -5.4 vs ctl -2.1): a slight
-  # bow and twist, knots, thicker toward the knee, a swollen butt
-  rows = []; cen = []
-  def hy(t): return 0.011 * math.sin(math.pi * t) * (1 - 0.45 * math.sin(2 * math.pi * t))
-  for j in range(30):
-    t = j / 29; x = Lh * t
-    r_ = rh * (0.90 + 0.12 * t) * (1 + 0.10 * math.exp(-((t - 0.28) / 0.025) ** 2) + 0.08 * math.exp(-((t - 0.61) / 0.02) ** 2) + 0.07 * max(0.0, 1 - t / 0.05)) + 0.004 * max(0.0, (t - 0.8) / 0.2) ** 2
-    if j == 0: r_ *= 0.55
-    c_ = Vector((x, hy(t), zc)); cen.append((c_, Vector((0, 1, 0)), r_))
-    rows.append(sec_ring(c_, Vector((0, 1, 0)), Z, r_, r_ * (0.93 + 0.04 * math.sin(t * 11)), 2.0, 18, rot=0.4 * t))
-  for j in range(1, 9):   # the knee: the branch turns into the limb, swollen where they join
-    u = j / 8; d_ = (Vector((1, 0, 0)) * (1 - u) + f * u).normalized(); c_ = K + Vector((1, 0, 0)) * 0.014 * math.sin(math.pi * u) + f * 0.020 * u
-    nrm = Vector((-d_.y, d_.x, 0)); rr_ = (0.0205 + 0.003 * math.sin(math.pi * u)) - 0.004 * u; cen.append((c_, nrm, rr_))
-    rows.append(sec_ring(c_, nrm, Z, rr_, 0.0185 - 0.001 * u, 2.0 + 0.8 * u, 18, rot=0.4))
-  for j in range(1, 12):
-    u = j / 11; c_ = K + f * (0.020 + 0.115 * u); w_ = 0.0160 - 0.003 * u; h_ = 0.0170 - 0.002 * u
-    rows.append(sec_ring(c_, Vector((-f.y, f.x, 0)), Z, w_ * (1 - 0.6 * max(0.0, u - 0.9) / 0.1), h_ * (1 - 0.5 * max(0.0, u - 0.9) / 0.1), 2.8, 18, rot=0.4))
-  hb_ = bm_loft(rows); hb_.verts.ensure_lookup_table(); uvh = hb_.loops.layers.uv.verify()
-  cum = [0.0]
-  for j in range(1, len(rows)): cum.append(cum[-1] + (sum(rows[j], Vector()) / 18 - sum(rows[j - 1], Vector()) / 18).length)
-  for fc in hb_.faces:   # U along the branch (ash_veneer grain), V round it: box UVs ran across the knee and foot
-    ii = [lp.vert.index % 18 for lp in fc.loops]; wrap = 17 in ii and 0 in ii
+def _k1_loft_uv(rows, k, v0=0.3, vs=0.10):
+  """bm_loft with V along the run of the rings (the shipped rough_wood scan's grain runs along V, so it follows the
+  branch) and U round them"""
+  bm = bm_loft(rows); bm.verts.ensure_lookup_table(); uv = bm.loops.layers.uv.verify(); cum = [0.0]
+  for j in range(1, len(rows)): cum.append(cum[-1] + (sum(rows[j], Vector()) / k - sum(rows[j - 1], Vector()) / k).length)
+  for fc in bm.faces:
+    ii = [lp.vert.index % k for lp in fc.loops]; wrap = (k - 1) in ii and 0 in ii
     for lp in fc.loops:
-      j_, i_ = divmod(lp.vert.index, 18); lp[uvh].uv = (cum[j_] + 0.05, (18 if (wrap and i_ == 0) else i_) / 18 * 0.10 + 0.3)
-  parts.append(mesh_obj(ID + '_haft', hb_, wood, uv=False))
-  # (bark patches tried 14 Dec: thin lofted strips rendered as pale tape; left off)
-  # blade: plano-convex greenstone; flat face against the foot's inside face, convex outside; edge ground sharp
-  bl0, bl1 = 0.030, 0.165; nb_ = 40; seats = Vector((-f.y, f.x, 0)) * (1 if Vector((-f.y, f.x, 0)).dot(n_in) > 0 else -1)
-  foot_face = 0.0155 - 0.003 * 0.5   # half width of the foot where the blade sits
+      j_, i_ = divmod(lp.vert.index, k); lp[uv].uv = (((k if (wrap and i_ == 0) else i_) / k) * vs + v0, cum[min(j_, len(cum) - 1)] + 0.05)   # rough_wood's grain runs along V
+  return bm
+def _k1_section(bms, c, nrm):
+  """2D section points of the given bmeshes cut by the plane (c, nrm): the plane-edge crossings"""
+  out = []
+  for bm in bms:
+    for e in bm.edges:
+      a, b = e.verts[0].co, e.verts[1].co; da, db = (a - c).dot(nrm), (b - c).dot(nrm)
+      if (da <= 0 < db) or (db <= 0 < da): out.append(a + (b - a) * (da / (da - db)))
+  return out
+def _k1_wrap(bms, K, f, e1, e2, s0, turns, ha=0.0012, hb=0.00055, seg=48):
+  """sinew wound tight round everything the cut planes along f meet (a blade lying on a haft): each turn follows the
+  convex hull of the section offset by the thread's half thickness, so the thread rests ON the blade and ON the haft
+  (spanning the gap between them, as a real lashing does) and never floats. Dried sinew is a flat ribbon (ha half width
+  along f, hb half thickness), turns laid edge to edge. It starts and ends on the hidden back (-e1) where the ends are
+  tucked under."""
+  pitch = 1.96 * ha; secs = []
+  for k in range(turns + 1):
+    s = s0 + pitch * k; pts = _k1_section(bms, K + f * s, f)
+    secs.append([((p - K).dot(e1), (p - K).dot(e2)) for p in pts])
+  bm = bmesh.new(); rows = []; NR = 10
+  for k in range(turns):
+    P_ = secs[k] + secs[k + 1]
+    for i in range(seg + (1 if k == turns - 1 else 0)):
+      th = math.pi + 2 * math.pi * i / seg; d1, d2 = math.cos(th), math.sin(th)
+      a, b = max(P_, key=lambda q: q[0] * d1 + q[1] * d2)
+      s = s0 + pitch * (k + i / seg); out = e1 * d1 + e2 * d2
+      c = K + f * s + e1 * a + e2 * b + out * hb   # centre of the ribbon, one half thickness off the surface
+      ring = []
+      for m in range(NR):
+        t = 2 * math.pi * m / NR; ring.append(bm.verts.new(c + f * (ha * math.cos(t)) + out * (hb * math.sin(t))))
+      rows.append(ring)
+  for j in range(len(rows) - 1):
+    for m in range(NR): bm.faces.new((rows[j][m], rows[j][(m + 1) % NR], rows[j + 1][(m + 1) % NR], rows[j + 1][m]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); return bm
+def stone_adze():
+  # elbow adze for hollowing and dressing wood (b2, 15 Dec: knapped + polished blade, fork haft, touching sinew wraps).
+  # The haft is a branch fork: the handle is the stem, the foot is the side branch, and the stem runs on past the
+  # crotch as a chopped-off stub, so it reads as a fork and not a bent dowel. The blade is a greenstone blank knapped to
+  # shape and then ground: its flats and ridges are polished, the deeper flake scars are left matte, and the working end
+  # is ground to one long bevel (30 deg) on the face toward the handle, with a slightly curved edge. The blade sits flat on
+  # a shaved seat on the foot, held by three sinew wraps that are wound tight round blade and foot together. A sandstone
+  # whetstone lies with it. Put down on its side.
+  global KIND; parts = []; zc = 0.0245; Lh = 0.40; Z = Vector((0, 0, 1))
+  wood = mat_once('adzehaft', lambda: cp_scan('seasoned branch haft, bark stripped', 'rough_wood', rough_min=0.55, sat=0.6, target=(0.50, 0.42, 0.33), spec=0.12))
+  ang = math.radians(65); f = Vector((-math.cos(ang), -math.sin(ang), 0)); n_in = Vector((-f.y, f.x, 0))
+  if n_in.dot(Vector((-1, 0, 0))) < 0: n_in = -n_in
+  K = Vector((Lh, 0, zc)); seats = n_in
+  # --- stem: handle from the worn butt to the crotch, then the stub of the stem past it, chopped off on a slant
+  def hy(t): return 0.010 * math.sin(math.pi * min(t, 1.0)) * (1 - 0.45 * math.sin(2 * math.pi * min(t, 1.0)))
+  stub = 0.034; rows = []; NS = 44; k_ = 20
+  for j in range(NS + 1):
+    x = (Lh + stub) * j / NS; t = x / Lh
+    r_ = 0.0142 + 0.0012 * t + 0.0030 * math.exp(-((x - Lh) / 0.030) ** 2)   # thickens to the crotch, swells where the limb leaves
+    r_ *= 1 + 0.045 * math.exp(-((t - 0.31) / 0.03) ** 2) + 0.035 * math.exp(-((t - 0.66) / 0.025) ** 2)   # two small healed knots
+    if x < 0.012: r_ *= 0.80 + 0.20 * math.sqrt(x / 0.012) + 0.06 * (1 - x / 0.012)   # rounded, hand-worn butt
+    ring = sec_ring(Vector((x, hy(t), zc)), Vector((0, 1, 0)), Z, r_ * 1.02, r_ * 0.97, 2.0, k_, rot=0.35 * t)
+    if j >= NS - 1:   # the chop: one slanted cut across the stub, the far side bevelled where the stroke broke through
+      x_cut = Lh + stub - (0.0 if j == NS else 0.004)
+      ring = [Vector((x_cut + 0.55 * (p.y - hy(t)) - (0.004 if j == NS and (p.z - zc) > 0.006 else 0.0), p.y, p.z)) for p in ring]
+    rows.append(ring)
+  stem_bm = _k1_loft_uv(rows, k_)
+  # --- foot: the side branch, flaring out of the stem at the crotch, shaved flat on the face the blade sits on
+  frows = []; NF = 34; Lf = 0.128
+  for j in range(NF + 1):
+    u = j / NF; s = -0.010 + (Lf + 0.010) * u
+    flare = 0.0058 * math.exp(-((s + 0.004) / 0.020) ** 2)
+    w_ = 0.0143 - 0.0018 * u + flare; h_ = 0.0168 - 0.0016 * u + flare
+    if u > 0.93: e_ = (u - 0.93) / 0.07; w_ *= 1 - 0.30 * e_ ** 2; h_ *= 1 - 0.22 * e_ ** 2   # end trimmed, arrises eased
+    frows.append(sec_ring(K + f * s, seats, Z, w_, h_, 2.0 + 1.4 * min(1.0, max(0.0, (s - 0.02) / 0.02)), k_, rot=0.0))
+  foot_bm = _k1_loft_uv(frows, k_, v0=0.42)
+  def foot_half(s):   # half width of the foot toward the seat at s (the blade's bed)
+    u = (s + 0.010) / (Lf + 0.010); return 0.0143 - 0.0018 * u + 0.0058 * math.exp(-((s + 0.004) / 0.020) ** 2)
+  # --- blade: knapped greenstone, ground and polished, single bevel toward the handle (30 deg)
+  bl0, bl1 = 0.034, 0.168; NB, KB = 96, 56; g_ = random.Random(SEED * 7 + 3)
+  bev = math.tan(math.radians(30)); h0 = 0.0002; seat_d = 0.0014   # bed 1.4 mm into the shaved seat
+  def wd(u): return 0.0165 + 0.0065 * u ** 1.4   # half width: 33 mm at the poll, 46 mm at the edge
+  def tb(u): return 0.0192 * (0.66 + 0.34 * math.sin(math.pi / 2 * min(1.0, u / 0.45)))   # body thickness, poll thinner
+  scars = []
+  for q in range(40):   # flake scars struck in from both margins and across the crown
+    u = g_.uniform(0.03, 0.80); side = g_.choice((-1, 1)); R = g_.uniform(0.006, 0.013) if q < 34 else g_.uniform(0.008, 0.014)
+    a_ = side * wd(u) * g_.uniform(1.00, 1.18) if q < 34 else g_.uniform(-0.5, 0.5) * wd(u)   # margins: struck from the edge, they bite in from the side
+    scars.append((u, a_ - side * R * g_.uniform(0.15, 0.40) * (1 if q < 34 else 0), R, g_.uniform(0.50, 0.85) if q < 34 else g_.uniform(0.12, 0.22)))   # crown scars: only their deepest part survived the grinding
   brows = []
-  for j in range(nb_ + 1):
-    u = j / nb_; s_ = bl0 + (bl1 - bl0) * u; d_edge = (bl1 - s_)
-    w_ = 0.017 + 0.0060 * u ** 1.5   # 34 mm at the poll, splaying to 46 mm at the edge
-    t_ = min(0.021, 0.0003 + 0.0016 * (d_edge / 0.003) ** 0.85) * (0.75 + 0.25 * math.sin(math.pi * min(1.0, u / 0.25) / 2))
-    c_ = K + f * s_ + seats * (foot_face - 0.002)
-    ring = []
-    for k in range(24):
-      th = 2 * math.pi * k / 24; ct, st = math.cos(th), math.sin(th)
-      across = (abs(ct) ** 0.55) * (1 if ct >= 0 else -1) * w_   # along z: rounded-square sides
-      out = max(0.0, st) ** 0.9 * t_ - max(0.0, -st) * 0.0008 * min(1.0, d_edge / 0.02)   # convex outward (toward the handle), near-flat back
-      ring.append(c_ + Z * across + seats * out)
+  for j in range(NB + 1):
+    u = 1 - (1 - j / NB) ** 1.35; ring = []   # rows closer together toward the edge
+    for k in range(KB):
+      th = 2 * math.pi * k / KB; ct, st = math.cos(th), math.sin(th)
+      a = math.copysign(abs(ct) ** 0.42, ct) * wd(u); an = a / wd(u)
+      s = bl0 + (bl1 - 0.0045 * an * an - bl0) * u   # slightly curved edge in plan
+      d = (bl1 - 0.0045 * an * an) - s   # distance back from the edge
+      if st >= 0:
+        body = tb(u) * (1 - 0.22 * an * an) * abs(st) ** 0.55
+        ground = body * 0.94; h = ground
+        for (su, sa, R, dep) in scars:
+          ds_ = (s - (bl0 + (bl1 - bl0) * su)); da_ = a - sa; dd = ds_ * ds_ + da_ * da_
+          if dd < R * R:
+            cut = body + R * (1 - dep) - math.sqrt(R * R - dd)   # dent from a sphere sitting just above the crown
+            fade = max(0.0, min(1.0, (0.95 - u) / 0.10))   # the grinder took them off toward the edge
+            cut = body - (body - cut) * fade
+            h = min(h, cut)
+        if u < 0.08:   # pecked poll: hammer-dressed, not ground
+          h -= 0.0006 * (0.5 + 0.5 * math.sin(k * 2.3 + j * 3.1)) * (1 - u / 0.08)
+        hb = h0 + bev * d
+        h = min(h, hb)
+        h = max(h, h0 * abs(st), 0.45 * min(hb, body))   # a scar never goes through
+      else:
+        h = -(0.0011 * (1 - an ** 4) * min(1.0, d / 0.02) + 0.00015) * abs(st) ** 0.5 * (1 if d > 0.0002 else 0.3)
+      ring.append(K + f * s + seats * (foot_half(s) - seat_d + h) + Z * a)
     brows.append(ring)
-  blade = mesh_obj(ID + '_blade', bm_loft(brows), _k1_greenstone())
-  parts.append(blade)
-  # rawhide lashing: three bands round foot and blade, a pitch bed under the blade
-  for x0, tn in ((0.036, 6), (0.066, 6), (0.094, 4)):
-    cc = K + seats * (0.004)
-    parts.append(mesh_obj(ID + '_lash%d' % int(x0 * 1000), _k1_band(cc, seats, Z, 0.0155 + 0.010, 0.024, f, x0, tn, 0.0013), _k1_thong()))
-  parts = [weld(parts)]
+  blade_bm = bm_loft(brows)
+  # one texture in the blade's own (u, across) space, polished where it was ground and matte where a scar or the pecked
+  # poll was left: the mask is the same scar arithmetic as the geometry, per pixel, so the patches have smooth edges
+  # (per-face materials made staircase edges at this mesh size). Dorsal face in v 0-0.48, flat back in v 0.52-1.
+  blade_bm.verts.ensure_lookup_table(); uvb = blade_bm.loops.layers.uv.verify(); nv_ = (NB + 1) * KB
+  for fc in blade_bm.faces:
+    for lp in fc.loops:
+      i_ = lp.vert.index
+      if i_ >= nv_: lp[uvb].uv = (0.5, 0.5); continue
+      j_, k2 = divmod(i_, KB); th = 2 * math.pi * k2 / KB; ct, st = math.cos(th), math.sin(th)
+      uu = 1 - (1 - j_ / NB) ** 1.35; an = math.copysign(abs(ct) ** 0.42, ct)
+      lp[uvb].uv = (uu, (an + 1) / 2 * 0.48 + (0.0 if st >= 0 else 0.52))
+  N_ = 1024; gu = (np.arange(N_) + 0.5) / N_; gv = (np.arange(N_) + 0.5) / N_
+  U_, V_ = np.meshgrid(gu, gv); AN = np.clip(V_ / 0.48 * 2 - 1, -1, 1)
+  S_ = bl0 + (bl1 - 0.0045 * AN * AN - bl0) * U_; A_ = AN * (0.0165 + 0.0065 * U_ ** 1.4); Dd = (bl1 - 0.0045 * AN * AN) - S_
+  TB = 0.0192 * (0.66 + 0.34 * np.sin(np.pi / 2 * np.minimum(1.0, U_ / 0.45))); BODY = TB * (1 - 0.22 * AN * AN)
+  depth = np.zeros_like(U_)
+  for (su, sa, R, dep) in scars:
+    dd = (S_ - (bl0 + (bl1 - bl0) * su)) ** 2 + (A_ - sa) ** 2; inn = dd < R * R
+    dpt = np.where(inn, np.sqrt(np.maximum(R * R - dd, 0)) - R * (1 - dep) - 0.06 * BODY, 0.0) * np.clip((0.95 - U_) / 0.10, 0, 1)
+    depth = np.maximum(depth, dpt)
+  mask = np.clip((depth - 0.0004) / 0.0006, 0, 1)
+  mask = np.maximum(mask, np.clip(1 - U_ / 0.08, 0, 1) ** 0.7)   # pecked poll
+  mask = np.where(h0 + bev * Dd < 0.94 * BODY, 0.0, mask)   # the bevel was ground through everything
+  mask = np.where(V_ > 0.50, 0.0, mask)   # flat back: ground
+  g2 = np.random.default_rng(SEED + 53); veil = _k1_smooth(g2, N_, 6); vein = np.clip(1 - np.abs(_k1_smooth(g2, N_, 11) + 0.6 * _k1_smooth(g2, N_, 29)) * 4.0, 0, 1) ** 4
+  fleck = (g2.random((N_, N_)) > 0.985).astype(np.float32); grit = g2.normal(0, 1, (N_, N_)).astype(np.float32); grit = (grit + np.roll(grit, 1, 0) + np.roll(grit, 1, 1)) / 3
+  rip = np.sin(2 * np.pi * (_k1_smooth(g2, N_, 3) * 2.0 + U_ * 60))
+  pol = np.array((0.072, 0.080, 0.066), np.float32)[None, None] * (1 + 0.22 * veil[..., None] + 0.32 * vein[..., None] - 0.35 * fleck[..., None])
+  kn = np.array((0.108, 0.113, 0.098), np.float32)[None, None] * (1 + 0.18 * veil[..., None] + 0.05 * rip[..., None] + 0.07 * grit[..., None])
+  M3 = mask[..., None].astype(np.float32); col = pol * (1 - M3) + kn * M3
+  rough = (np.clip(0.40 + 0.08 * veil + 0.05 * fleck, 0.33, 0.6) * (1 - mask) + np.clip(0.68 + 0.06 * veil + 0.05 * grit, 0.55, 0.85) * mask).astype(np.float32)
+  hgt = 0.15 * veil - 0.2 * fleck + mask * (0.25 * rip + 0.3 * grit)
+  bmat = image_mat('greenstone blade, ground and polished, scars left matte', np.dstack([_k1_srgb(col), np.ones((N_, N_), np.float32)]).astype(np.float32), rough, spec=0.4, nrm=height_to_normal(hgt, 0.8).astype(np.float32))
+  info.setdefault('blade_knapped_share', round(float(mask[V_ <= 0.48].mean()), 3))
+  # --- sinew wraps, wound on the blade and foot as built (before they become objects)
+  wraps = []; ha, hb_ = 0.0012, 0.00055
+  for s0, tn in ((0.045, 7), (0.078, 6), (0.108, 6)):
+    wraps.append(_k1_wrap([foot_bm, blade_bm], K, f, seats, Z, s0, tn, ha, hb_))
+  for bm_ in [stem_bm, foot_bm, blade_bm] + wraps: bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces[:])   # the foot and the ribbon lofted inside out (found by the bind check)
+  haft = weld([mesh_obj(ID + '_haft', stem_bm, wood, uv=False), mesh_obj(ID + '_foot', foot_bm, wood, uv=False)])
+  blade = mesh_obj(ID + '_blade', blade_bm, bmat, uv=False)
+  parts = [haft, blade] + [mesh_obj(ID + '_wrap%d' % (i + 1), w, _e1_sinew()) for i, w in enumerate(wraps)]
   # lay it down: pivot about y near the blade so the butt comes down to the ground too
-  tilt = math.asin((zc - rh) / (Lh - 0.03))
+  rh = 0.0142 * 0.80; tilt = math.asin((zc - rh) / (Lh - 0.03))
   M = Matrix.Translation((Lh - 0.03, 0, 0)) @ Matrix.Rotation(tilt, 4, 'Y') @ Matrix.Translation((-(Lh - 0.03), 0, 0))
   for o in parts: o.data.transform(M)
   lo = min((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
   T = Matrix.Translation((0, 0, -lo)) @ M
   for o in parts: o.data.transform(Matrix.Translation((0, 0, -lo)))
   P = lambda q: T @ Vector(q); D = lambda q: (T.to_3x3() @ Vector(q)).normalized()
-  finish_static(parts); info['parts'] += ['knee haft', 'ground greenstone blade', 'rawhide lashing']
-  e_mid = K + f * bl1 + seats * (foot_face - 0.002)
-  tool_point('hold', tuple(P((0.10, 0, zc))), 'hold', grip_axis=list(D((1, 0, 0))), grip='power')
-  ew = 0.017 + 0.006
-  tool_point('chop', tuple(P(e_mid)), 'chop', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], blade=ID + '_haft', blade_normal=list(D(seats)), cut_dir=list(D(f)))
+  finish_static(parts); info['parts'] += ['branch-fork haft', 'knapped and ground greenstone blade', 'three sinew wraps']
+  e_mid = K + f * bl1 + seats * (foot_half(bl1) - seat_d + h0)
+  tool_point('hold', tuple(P((0.10, hy(0.25), zc))), 'hold', grip_axis=list(D((1, 0, 0))), grip='power')
+  ew = wd(1.0)
+  tool_point('chop', tuple(P(e_mid)), 'chop', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], blade=ID + '_blade', blade_normal=list(D(seats)), cut_dir=list(D(f)))
   tool_point('hollow', tuple(P(e_mid)), 'hollow', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], swing_normal=list(D(Z)), swing_centre=list(P((0.05, 0, zc))))
+  tool_point('bind', tuple(P(K + f * 0.085 + seats * foot_half(0.085))), 'bind', wraps=[ID + '_wrap%d' % (i + 1) for i in range(len(wraps))], parts=[ID + '_blade', ID + '_haft'], thread_mm=[ha * 2000, hb_ * 2000])
   n = content('whetstone', 'sandstone whetstone (worn hollow on top)', 'tool', ['hold', 'sharpen'], ROOT, (0.20, 0.08, 0.0), (0, 0, 0.3))
   # a flat river cobble of fine sandstone, its top worn into a long shallow hollow by sharpening
   ws = bmesh.new(); bmesh.ops.create_icosphere(ws, subdivisions=4, radius=1.0)
@@ -498,7 +601,8 @@ def stone_adze():
     z_ -= 0.0035 * max(0.0, 1 - (x_ / 0.045) ** 2 - (y_ / 0.018) ** 2) * (1 if c_.z > 0 else 0)   # the worn hollow
     if z_ < -0.010: z_ = -0.010 + (z_ + 0.010) * 0.3   # flatter where it lies
     v.co = Vector((x_, y_, z_ + 0.0105))
-  mesh_obj(n.name + '_stone', ws, _k1_stone('sandstone', (0.30, 0.26, 0.20), rough=0.75), parent=n)   # 14 Dec: 0.17 rendered as a black blob
+  sand = mat_once('whet_sandstone', lambda: cp_scan('fine sandstone', 'rock_face_03', rough_min=0.72, sat=0.55, target=(0.36, 0.31, 0.24), spec=0.2))
+  mesh_obj(n.name + '_stone', ws, sand, parent=n)
   c_use(n, 'hold', (0, 0, 0.01), grip_axis=[0, 1, 0]); c_use(n, 'sharpen', (0, 0, 0.0130), normal=[0, 0, 1])
   KIND = 'tool'; era_meta(era='I', type='adze', stable_margin_m=0.005, mass_kg=1.05, front=[0, -1], rest='ground', note='woodworking tool: hollows canoes and bowls')
 R_['stone_adze'] = stone_adze

@@ -36,6 +36,8 @@ CASES = [
   ('tape_mouth_blocked','tape_measure',      'a bumper moulded across the tape mouth',                      'jams while sliding out'),
   ('tape_no_travel',    'tape_measure',      'tape blade that cannot leave the case',                       'no travel'),
   ('phone_key_loose',   'smartphone',        'volume key floating 2 mm off the frame',                      'stands'),
+  ('adze_wrap_floats',  'stone_adze',        'middle sinew wrap let out 15 %, standing off blade and haft', 'floats'),
+  ('adze_wrap_sunk',    'stone_adze',        'middle sinew wrap drawn in 20 %, through blade and haft',     'sunk'),
 ]
 BASES = sorted({c[1] for c in CASES})
 
@@ -137,6 +139,10 @@ def plant(src, work, names):
       set_tw(O('tape_measure_blade'), range_m=[0, 0])
     elif name == 'phone_key_loose':
       move_node('smartphone_key_vol_up', (-0.002, 0, 0))
+    elif name in ('adze_wrap_floats', 'adze_wrap_sunk'):
+      w0 = [o for o in lods('stone_adze_wrap2') if o.name.startswith('stone_adze_wrap2_LOD0')] or lods('stone_adze_wrap2')
+      c_ = sum((w0[0].matrix_world @ v.co for v in w0[0].data.vertices), Vector()) / len(w0[0].data.vertices); k_ = 1.15 if name.endswith('floats') else 0.80
+      warp('stone_adze_wrap2', lambda w: c_ + (w - c_) * k_)
     elif case: raise SystemExit('no planter for ' + name)
     root['tw'] = json.dumps(meta); bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=os.path.join(work, name + '.glb'), export_format='GLB', export_extras=True)

@@ -25,5 +25,8 @@ built from parts with real scanned materials at measured sizes. Same rules as ev
   of the hold point (one-handed grips); a cut or chop edge never points within 70 deg of the holding hand; a plug body
   has 20 mm of clear way straight out of its port; a lid opens at least 30 deg (`open_min_deg`); a pivot, dial or tape
   has real travel and sweeps it without hitting the body.
+- `bind` (15 Dec, stone adze): every lashing wrap rests on each part it binds (within 0.6 mm) and is sunk at most
+  1 mm into it. Two planted faults (`adze_wrap_floats`, `adze_wrap_sunk`) check it. The check reads face normals, so
+  it also catches a part lofted inside out (the adze foot was).
 
 Items have kind `tool` or `device` in the root `tw`; household/room_shot.py and household/use_check.py accept both.

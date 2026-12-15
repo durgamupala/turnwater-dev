@@ -27,6 +27,7 @@
 #   thread  - needle eye goes through and is wider than the thread; unstop - stopper slides out clear
 #   hollow  - adze: edge across the swing (|edge . swing normal| >= 0.9), 0.2-0.7 m from the hands
 #   shake   - every loose stone shut inside the chamber, none touching, fill under a third
+#   bind    - lashing: every wrap rests on each part it binds (within 0.6 mm) and is sunk at most 1 mm into it
 #   plough  - ard stood in its working pose: share 4-15 cm deep and lowest, yoke pin 0.6-1.3 m up >= 1.5 m ahead,
 #             draft line 15-40 deg, hand 0.7-1.05 m up >= 0.6 m behind
 #   python use_check.py -- ITEM_bl.glb OUT.json
@@ -108,6 +109,13 @@ def explain(kind, r, u):
   elif kind == 'open':
     if r.get('collisions_deg'): w.append('%s hits the body while opening, at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
     if abs(r.get('open_deg', 0)) < r.get('min_deg', 30): w.append('%s opens only %s deg (needs %s)' % (u.get('target'), abs(r.get('open_deg', 0)), r.get('min_deg')))
+  elif kind == 'bind':
+    for wn, wr in r.get('wraps', {}).items():
+      if wr.get('missing'): w.append('lashing %s missing' % wn); continue
+      for pn, g in wr.items():
+        if g.get('missing_part'): w.append('%s has nothing to bind: %s missing' % (wn, pn))
+        elif g['touch_mm'] > u.get('touch_mm', 0.6): w.append('lashing %s floats %.1f mm off %s' % (wn, g['touch_mm'], pn))
+        elif g['sunk_mm'] > 1.0: w.append('lashing %s sunk %.1f mm into %s' % (wn, g['sunk_mm'], pn))
   elif kind == 'plough': w.append('working pose: share %s cm deep (4-15, lowest), hitch %s m up (0.6-1.3) %s m ahead (>= 1.5), draft %s deg (15-40), hand %s m up (0.7-1.05) %s m behind (>= 0.6), rigid %s' % (r.get('share_depth_cm'), r.get('hitch_h_m'), r.get('hitch_ahead_m'), r.get('draft_deg'), r.get('hand_h_m'), r.get('hand_behind_m'), r.get('rigid')))
   elif kind == 'pull_pin': w.append('safety pin missing, fixed, or not at the surface')
   elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial', 'zoom'):
@@ -377,6 +385,32 @@ for u in meta.get('uses', []):
     dt = abs((e1 - e0).normalized().dot(sn)); reach = (em - Vector(u.get('swing_centre', list(P)))).length
     r = {'edge_dot_swing_normal': round(dt, 3), 'reach_m': round(reach, 3), 'edge_surface_mm': round(surf_dist(em) * 1000, 2)}
     r['pass'] = bool(dt >= 0.9 and 0.2 <= reach <= 0.7 and r['edge_surface_mm'] <= 3)
+  elif kind == 'bind' and u.get('wraps') and u.get('parts'):
+    # lashing (b2 adze, 15 Dec): every wrap rests ON each part it binds (within touch_mm, default 0.6 mm) and is not
+    # buried in it (sunk at most 1 mm): a wrap standing off the blade or the haft holds nothing, one sunk into it is
+    # modelled through the solid
+    r = {'wraps': {}}; ok_ = True; tm = u.get('touch_mm', 0.6) / 1000
+    PBs = {}
+    for pn in u['parts']:
+      ms_ = mesh_named(pn)
+      if ms_: pv_, pf_ = tris(ms_); PBs[pn] = BVHTree.FromPolygons(pv_, pf_)
+    for wn in u['wraps']:
+      ms_ = mesh_named(wn); wr = {}
+      if not ms_: r['wraps'][wn] = {'missing': True}; ok_ = False; continue
+      wv_, _ = tris(ms_)
+      for pn in u['parts']:
+        if pn not in PBs: wr[pn] = {'missing_part': True}; ok_ = False; continue
+        gaps = []
+        for v in wv_:
+          h = PBs[pn].find_nearest(v)
+          if h[0] is None: continue
+          d_ = v - h[0]; gaps.append(d_.length * (1 if d_.dot(h[1]) >= 0 else -1))
+        if not gaps: wr[pn] = {'missing_part': True}; ok_ = False; continue
+        touch = min(abs(g) for g in gaps); sunk = max(0.0, -min(gaps))
+        wr[pn] = {'touch_mm': round(touch * 1000, 2), 'sunk_mm': round(sunk * 1000, 2)}
+        if touch > tm or sunk > 0.001: ok_ = False
+      r['wraps'][wn] = wr
+    r['pass'] = bool(ok_)
   elif kind == 'spear_fish' and u.get('axis') and u.get('barb_tips'):
     # leister: the side prongs open round a fish (inner opening open_mm) and each bone barb turns in to leave a gap of
     # gap_mm to the centre point, so a fish pushed in is held
