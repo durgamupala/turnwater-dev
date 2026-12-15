@@ -60,20 +60,6 @@
    ]
   },
   {
-   "from": "B",
-   "to": "D",
-   "cabins": [
-    0.55
-   ]
-  },
-  {
-   "from": "A",
-   "to": "C",
-   "cabins": [
-    0.7
-   ]
-  },
-  {
    "from": "C",
    "to": "D",
    "cabins": [
@@ -95,5 +81,6 @@
    "yaw": 200
   }
  ],
- "tower": "e8_highward_tower"
+ "tower": "e8_highward_tower",
+ "trams_note": "15 Dec: a district island's deck is crossable only along its east-west promenade (a low kerb ring at about 27 m radius and the tower pads close the rest), so a 36 m dock and its cabin lane fit on each island along one line only. compose.py found clear deck for A-B and C-D (lines shifted and tilted a few metres off the centre line); B-D and A-C had none and are dropped. More lines need more openings in the island's kerb ring (forms.py), or islands turned to face each other."
 }
