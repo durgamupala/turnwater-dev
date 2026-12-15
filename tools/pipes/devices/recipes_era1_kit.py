@@ -575,7 +575,7 @@ def stone_adze():
   for bm_ in [stem_bm, foot_bm, blade_bm] + wraps: bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces[:])   # the foot and the ribbon lofted inside out (found by the bind check)
   haft = weld([mesh_obj(ID + '_haft', stem_bm, wood, uv=False), mesh_obj(ID + '_foot', foot_bm, wood, uv=False)])
   blade = mesh_obj(ID + '_blade', blade_bm, bmat, uv=False)
-  parts = [haft, blade] + [mesh_obj(ID + '_wrap%d' % (i + 1), w, _e1_sinew()) for i, w in enumerate(wraps)]
+  parts = [haft, blade] + [mesh_obj(ID + '_wrap%d' % (i + 1), w, mat_once('adzesinew', lambda: flat_mat('dried sinew lashing, aged', (0.13, 0.085, 0.045), rough=0.6, spec=0.3))) for i, w in enumerate(wraps)]   # 15 Dec: bright sinew read as yellow tape
   # lay it down: pivot about y near the blade so the butt comes down to the ground too
   rh = 0.0142 * 0.80; tilt = math.asin((zc - rh) / (Lh - 0.03))
   M = Matrix.Translation((Lh - 0.03, 0, 0)) @ Matrix.Rotation(tilt, 4, 'Y') @ Matrix.Translation((-(Lh - 0.03), 0, 0))

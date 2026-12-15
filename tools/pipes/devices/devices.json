@@ -67,10 +67,15 @@
    "recipe": "bow_drill",
    "name": "bow drill fire kit",
    "era": "I",
-   "photo_query": "bow drill fire kit | bow drill fire starting set | friction fire bow drill | met:bow drill",
+   "photo_query": "bow drill fire starting kit | fire by friction bow drill | bow drill spindle and hearth board | friction fire bow drill",
    "not": [
     "a power drill",
-    "a lighter"
+    "a lighter",
+    "soldiers or military training",
+    "a firearm",
+    "firefighters",
+    "a drawing or diagram",
+    "people in a group"
    ],
    "not_title": [
     "logo",
@@ -223,11 +228,16 @@
    "recipe": "hand_saw",
    "name": "carpenter's hand saw",
    "era": "V",
-   "photo_query": "hand saw | carpenter's handsaw | wood saw with wooden handle",
+   "photo_query": "carpenter's handsaw wooden handle | panel saw woodworking | crosscut handsaw | rip saw wooden handle | old hand saw on workbench",
    "not": [
     "a chainsaw",
     "a circular saw",
-    "a bow saw"
+    "a bow saw",
+    "a pruning saw",
+    "a two-man saw",
+    "a drawing or catalogue page",
+    "a sawmill machine",
+    "a japanese pull saw"
    ],
    "not_title": [
     "logo",
@@ -246,7 +256,8 @@
     "hold",
     "cut"
    ],
-   "weather": "metal grime=0.35 edge=0.2 use=0.5"
+   "weather": "metal grime=0.35 edge=0.2 use=0.5",
+   "subject": "a western carpenter's handsaw: a long toothed steel blade with a closed wooden handle"
   },
   {
    "id": "mantel_clock",
@@ -346,11 +357,15 @@
    "recipe": "smartphone",
    "name": "smartphone with charger and case",
    "era": "VI",
-   "photo_query": "smartphone on table | mobile phone on desk | smartphone lying on a table | oi:Mobile phone",
+   "photo_query": "smartphone lying on a wooden table | mobile phone face up on a desk | touchscreen phone on table | oi:Mobile phone",
    "not": [
     "a person holding a phone",
     "a screenshot",
-    "a phone shop"
+    "a phone shop",
+    "a rotary telephone",
+    "a person taking a selfie",
+    "a wall socket",
+    "a cosplayer"
    ],
    "not_title": [
     "screenshot",
@@ -376,7 +391,8 @@
     "photo",
     "charge"
    ],
-   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2",
+   "subject": "a modern touchscreen smartphone lying on a table"
   },
   {
    "id": "laptop",
