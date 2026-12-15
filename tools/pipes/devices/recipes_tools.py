@@ -246,33 +246,159 @@ def wood_chisel():
   KIND = 'tool'; era_meta(era='IV', type='chisel', stable_margin_m=0.005, mass_kg=0.25, front=[0, -1], rest='side')
 R_['wood_chisel'] = wood_chisel
 
+_PUNCH = {'1': '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.', '7': '##### ....# ...#. ..#.. .#... .#... .#...',
+          'C': '.###. #...# #.... #.... #.... #...# .###.', 'R': '####. #...# #...# ####. #.#.. #..#. #...#',
+          '-': '..... ..... ..... .###. ..... ..... .....', 'V': '#...# #...# #...# #...# .#.#. .#.#. ..#..'}
+def _punch(txt, s):
+  """letter punches as a 5 x 7 dot grid (what a forge stamps: plain strokes, no typeface), s pixels per dot"""
+  rows = [[] for _ in range(7)]
+  for ch in txt:
+    for i, r in enumerate(_PUNCH[ch].split()): rows[i] += [1.0 if c == '#' else 0.0 for c in r] + [0.0]
+  return np.kron(np.array(rows, np.float32)[:, :-1], np.ones((s, s), np.float32))
+def _gblur(a, s):
+  """separable gaussian blur (numpy only: Blender's own python has no scipy), edges wrap like a tiling texture"""
+  r = max(1, int(3 * s)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / s) ** 2); k /= k.sum(); out = a.astype(np.float32)
+  for ax in (0, 1): out = sum(np.roll(out, i, axis=ax) * w for i, w in zip(range(-r, r + 1), k))
+  return out.astype(np.float32)
+
+def _offset_poly(pts, d):
+  """2D outline offset by d (d > 0 grows it outward, whichever way it winds; a list gives each vertex its own d),
+  mitred corners (limit 3 d)"""
+  n_ = len(pts); A = 0.5 * sum(pts[i][0] * pts[(i + 1) % n_][1] - pts[(i + 1) % n_][0] * pts[i][1] for i in range(n_)); sg = 1.0 if A > 0 else -1.0
+  dd = d if isinstance(d, (list, tuple)) else [d] * n_
+  def onrm(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1.0; return (sg * dy / L, -sg * dx / L)   # outward
+  out = []
+  for i in range(n_):
+    p, a, b = pts[i], onrm(pts[i - 1], pts[i]), onrm(pts[i], pts[(i + 1) % n_])
+    m = (a[0] + b[0], a[1] + b[1]); L = math.hypot(*m)
+    if L < 1e-9: m = a; L = 1.0
+    m = (m[0] / L, m[1] / L); k = min(3.0, 1.0 / max(1e-3, m[0] * a[0] + m[1] * a[1]))
+    out.append((p[0] + m[0] * dd[i] * k, p[1] + m[1] * dd[i] * k))
+  return out
+
+def _chamfer_prism(outline, z0, z1, c, holes=(), ch=None, cmask=None, mid=False):
+  """flat forged part: an outline extruded z0..z1 with every top and bottom arris chamfered by c (holes by ch): four
+  levels per outline (face inset, full at z0 + c, full at z1 - c, face inset), caps filled. Real forgings are never
+  dead sharp; a box-edged extrusion read as laser-cut plate. cmask(x, y) -> 0..1 scales the outer chamfer per vertex
+  (0 where another forged part grows out of this one: a chamfer there cut a groove across the neck)."""
+  ch = c if ch is None else ch; bm = bmesh.new(); caps = ([], [])
+  for k, poly in enumerate([outline] + list(holes)):
+    cc = c if k == 0 else ch
+    ins = _offset_poly(poly, [-cc * (cmask(*q) if cmask else 1.0) for q in poly] if k == 0 else cc)   # outer shrinks, a hole grows at the faces
+    lz = ((ins, z0), (poly, z0 + cc)) + (((poly, (z0 + z1) / 2),) if mid else ()) + ((poly, z1 - cc), (ins, z1))   # mid: a loop at half thickness (ground V edges)
+    lv = [[bm.verts.new((x, y, z)) for x, y in pp] for pp, z in lz]
+    n_ = len(poly)
+    for j in range(len(lv) - 1):
+      for i in range(n_): bm.faces.new((lv[j][i], lv[j][(i + 1) % n_], lv[j + 1][(i + 1) % n_], lv[j + 1][i]))
+    for side, ring in ((0, lv[0]), (1, lv[-1])): caps[side].extend(bm.edges.get((ring[i], ring[(i + 1) % n_])) for i in range(n_))
+  for es in caps: bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=es)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+
+def _uv_box_fixed(bm, tile, offs):
+  """box UVs in metres / tile with a FIXED offset per facing (uv_project's offset is random): offs = {'z+': (u0, v0),
+  'z-': .., 'y': .., 'x': ..}. A baked detail map (stamps, parting line) then lands where it was drawn."""
+  uvl = bm.loops.layers.uv.verify()
+  for f in bm.faces:
+    n = f.normal; a = max(range(3), key=lambda i: abs(n[i])); key = ('z+' if n.z > 0 else 'z-') if a == 2 else ('y' if a == 1 else 'x')
+    ax = (0, 1) if a == 2 else ((0, 2) if a == 1 else (1, 2)); u0, v0 = offs[key]
+    for l in f.loops: l[uvl].uv = (l.vert.co[ax[0]] / tile + u0, l.vert.co[ax[1]] / tile + v0)
+
+def _crv_mat(name, Wf, F, Dd, x_txt, T=0.25, U0=0.02, n=1024):
+  """forged chrome-vanadium, satin web and polished flanges (two finishes as on a real drop-forged spanner), size and
+  steel stamped into the web, the ground die parting line round the edge at mid thickness. All of it is baked into
+  colour / roughness / normal images on _uv_box_fixed's layout (top faces v 0.5, bottom 0.25, sides 0.75), so the
+  fine detail survives every LOD and the weathering bake (lesson 15 Dec: keep fine detail in a baked normal map).
+  Wf(x), F, Dd(x): the shank's half width, flange width and recess depth, to find the web on the image."""
+  g = np.random.default_rng(SEED + 17)
+  rows, cols = np.mgrid[0:n, 0:n].astype(np.float32); u = cols / n; v = 1.0 - rows / n; x = (u - U0) * T
+  # brushed polishing streaks along x, a soft cloud of handling
+  k = 40; s_ = g.normal(0, 1, (n, n)).astype(np.float32); c_ = np.cumsum(np.pad(s_, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c_[:, k:] - c_[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
+  st = _gblur(st, 0.8); st = (st - st.mean()) / (st.std() + 1e-6)   # one-pixel streaks read as wood grain up close
+  cloud = _k1_smooth(g, n, 6) + 0.5 * _k1_smooth(g, n, 19); cloud = (cloud - cloud.mean()) / (cloud.std() + 1e-6)
+  W = np.vectorize(Wf)(np.clip(x, 0, 0.3)).astype(np.float32); D_ = np.vectorize(Dd)(np.clip(x, 0, 0.3)).astype(np.float32)
+  web = np.zeros((n, n), np.float32)
+  for vc in (0.5, 0.25):   # top and bottom faces
+    y = (v - vc) * T; web = np.maximum(web, np.clip(((W - F - D_) - np.abs(y)) / 0.0004, 0, 1) * np.clip(D_ / 0.0004, 0, 1))
+  # stamps: '17' near each head, 'CR-V' mid shank, read along the shank, debossed 0.15 mm (top face only)
+  stamp = np.zeros((n, n), np.float32)
+  for txt, xc in x_txt:
+    gl = _punch(txt, 3); h_, w_ = gl.shape; r0 = int(0.5 * n - h_ / 2); c0 = int((xc / T + U0) * n - w_ / 2); stamp[r0:r0 + h_, c0:c0 + w_] = gl
+  stamp = np.clip(_gblur(stamp, 0.7) * 1.4, 0, 1)
+  vs = v - 0.75; part = np.exp(-(vs * T / 0.00018) ** 2)   # parting line ridge, ~0.3 mm wide, on every side face
+  h = -0.9 * stamp + 0.35 * part + 0.012 * st + 0.10 * _gblur(g.normal(0, 1, (n, n)).astype(np.float32), 1.2) * web   # forge skin left on the satin web
+  lin = np.array((0.53, 0.52, 0.51), np.float32)[None, None, :] * (1 + 0.02 * st[..., None]) * (1 - 0.06 * np.clip(cloud, -1.5, 2)[..., None])
+  lin = lin * (1 - 0.10 * web[..., None]) * (1 - 0.55 * stamp[..., None])   # satin web a shade darker; grime packed in the letters
+  lin = np.clip(lin, 0, 1); col = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1 / 2.4) - 0.055)
+  r = np.clip(0.33 + 0.16 * web + 0.02 * st + 0.04 * cloud + 0.25 * stamp, 0.26, 0.8).astype(np.float32)
+  m = image_mat(name, np.dstack([col, np.ones((n, n), np.float32)]).astype(np.float32), r, metal=1.0, spec=0.5, nrm=height_to_normal(h, 3.0).astype(np.float32))
+  m['tile'] = T; return m
+
 def spanner():
-  # 17 mm combination spanner (era V): drop-forged chrome-vanadium, 210 mm, open jaw at 15 deg, 12-point ring with a
-  # 15 deg offset; with a 17 mm hex bolt and nut it fits. Lies flat.
-  global KIND; parts = []; t = 0.0065; zc = t / 2 + 0.0035; st = _metal('chrome vanadium', (0.53, 0.52, 0.51), 0.43)   # dev3e: 0.34 tops read sky-white (sat ratio 0.05 vs real scan 0.25); worn satin chrome: 0.22 read as a mirror, sharper than any table (paste focus x2.0)
-  Ls = 0.21; S = 0.017
-  rows = []
-  for j in range(21):
-    x = 0.022 + (Ls - 0.036) * j / 20; w = 0.0092 - 0.0008 * math.sin(math.pi * j / 20); rows.append(sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), w, t / 2 + 0.0005 * math.sin(math.pi * j / 20), 3.0, 20))
-  parts.append(mesh_obj(ID + '_shank', bm_loft(rows), st))
-  # ring end at x = 0.015: 12-point ring (outer round, inner star) as an extruded outline with a hole
-  ro = [(0.012 + 0.0145 * math.cos(2 * math.pi * k / 48), 0.0145 * math.sin(2 * math.pi * k / 48)) for k in range(48)]
-  ri = [(0.012 + (S / 2 / math.cos(math.pi / 12)) * (1.0 if k % 2 == 0 else 0.93) * math.cos(2 * math.pi * k / 24), (S / 2 / math.cos(math.pi / 12)) * (1.0 if k % 2 == 0 else 0.93) * math.sin(2 * math.pi * k / 24)) for k in range(24)]
-  parts.append(mesh_obj(ID + '_ring', bm_extrude_outline(ro, zc - t / 2 - 0.0005, zc + t / 2 + 0.0005, holes=[ri[::-1]]), st))
-  # open end at x = Ls: jaw opening S across flats, turned 15 deg
-  a = math.radians(15); c = Vector((Ls - 0.012, 0, 0)); R_m = Matrix.Rotation(a, 2)
-  jaw = [(-0.006, -0.016), (0.010, -0.0205), (0.022, -0.016), (0.024, -S / 2), (0.006, -S / 2), (0.002, -S / 2 + 0.003), (0.002, S / 2 - 0.003), (0.006, S / 2), (0.024, S / 2), (0.022, 0.016), (0.010, 0.0205), (-0.006, 0.016)]
-  jaw = [tuple(R_m @ Vector(p) + c.xy) for p in jaw]
-  parts.append(mesh_obj(ID + '_jaw', bm_extrude_outline(jaw, zc - t / 2, zc + t / 2), st))
-  finish_static(parts); info['parts'] += ['shank', 'ring', 'jaw']
-  tool_point('hold', (Ls * 0.55, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power', grip_across=[0, 1, 0], grip_min_mm=4)
-  ja = R_m @ Vector((0.015, 0)) + c.xy; tool_point('turn', (ja.x, ja.y, zc), 'fit', across=list(R_m @ Vector((0, 1))) + [0], size_mm=17)
-  tool_point('ring', (0.012, 0, zc), 'fit', across=[0, 1, 0], size_mm=17, ring=True)
+  # 17 mm combination spanner (era V), designed as a drop forging: 212 mm, chrome-vanadium. Open jaw turned 15 deg to
+  # the shank (so it turns a nut in a 30 deg swing by flipping it); 12-point ring cranked 15 deg out of the shank plane
+  # (clears the knuckles over a flat surface). I-section shank: two 2.6 mm flanges with a web recessed 0.8 mm on each
+  # face, the recess dying out before each head; every arris chamfered 0.6 mm; size and steel stamped in the web.
+  # Lies on its open head and shank with the cranked ring lifted off the table, as a real one does.
+  global KIND; Ls = 0.21; S = 0.017; xr = 0.012; xj = Ls - 0.012; C = 0.0006; F = 0.0026
+  Tr, Tj = 0.0037, 0.0033   # half thickness: ring head, open head (heads stand proud of the shank)
+  x0s, x1s = 0.0222, Ls - 0.0135   # shank runs from inside the ring head (clear of its opening) to inside the jaw head
+  def uu(x): return min(1.0, max(0.0, (x - x0s) / (x1s - x0s)))
+  def Wf(x): u = uu(x); return 0.0078 + 0.0016 * math.exp(-u / 0.13) + 0.0010 * math.exp(-(1 - u) / 0.10)   # 15.6 mm mid shank (a hand needs 15)
+  def Tf(x): u = uu(x); return 0.0029 + (Tr - 0.00006 - 0.0029) * math.exp(-u / 0.10) + (Tj - 0.00006 - 0.0029) * math.exp(-(1 - u) / 0.08)   # ends hidden 0.06 mm under the head faces (a 0.2 mm step read as a seam)
+  def sst(e): e = min(1.0, max(0.0, e)); return e * e * (3 - 2 * e)
+  def Dd(x): u = uu(x); return max(0.00006, 0.0008 * sst((u - 0.10) / 0.14) * sst((0.92 - u) / 0.14))
+  def sect(x):
+    W, T, D = Wf(x), Tf(x), Dd(x)
+    q = [(-W, -T + C), (-W + C, -T), (-W + F, -T), (-W + F + D, -T + D), (W - F - D, -T + D), (W - F, -T), (W - C, -T), (W, -T + C),
+         (W, T - C), (W - C, T), (W - F, T), (W - F - D, T - D), (-W + F + D, T - D), (-W + F, T), (-W + C, T), (-W, T - C)]
+    return [Vector((x, y, z)) for y, z in q]
+  bm = bm_loft([sect(x0s + (x1s - x0s) * j / 48) for j in range(49)])
+  # ring head: round outside (r 14.5), 12-point star inside (lead-in chamfer 0.5 mm so the nut finds it)
+  ro = [(xr + 0.0145 * math.cos(2 * math.pi * k / 64), 0.0145 * math.sin(2 * math.pi * k / 64)) for k in range(64)]
+  rs = S / 2 / math.cos(math.pi / 12)
+  ri = [(xr + rs * (1.0 if k % 2 == 0 else 0.93) * math.cos(2 * math.pi * k / 24), rs * (1.0 if k % 2 == 0 else 0.93) * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+  def neck(x, y, xs):   # 0 on the outline where the shank grows out of the head, 1 elsewhere (ramp over 1.5 mm)
+    if (x - xs) * (xs - (xr if xs < 0.1 else xj)) < -1e-9: return 1.0
+    e = (abs(y) - Wf(xs) - 0.0004) / 0.0015; e = min(1.0, max(0.0, e)); return e * e * (3 - 2 * e)
+  rb = _chamfer_prism(ro, -Tr, Tr, C, holes=[ri], ch=0.0005, cmask=lambda x, y: neck(x, y, x0s))
+  # open head: jaw opening S across the flats, turned 15 deg to the shank, chamfered mouth
+  a = math.radians(15); c = Vector((xj, 0)); R2 = Matrix.Rotation(a, 2)
+  jaw = [(-0.006, -0.016), (0.002, -0.0196), (0.010, -0.0207), (0.018, -0.0192), (0.023, -0.0160), (0.0245, -S / 2 - 0.0008), (0.024, -S / 2),
+         (0.006, -S / 2), (0.0025, -S / 2 + 0.0015), (0.0018, -S / 2 + 0.004), (0.0018, S / 2 - 0.004), (0.0025, S / 2 - 0.0015), (0.006, S / 2),
+         (0.024, S / 2), (0.0245, S / 2 + 0.0008), (0.023, 0.0160), (0.018, 0.0192), (0.010, 0.0207), (0.002, 0.0196), (-0.006, 0.016)]
+  jaw += [(-0.006, 0.016 - 0.032 * k / 16) for k in range(1, 16)]   # back edge in steps, so the chamfer can stop where the shank grows out
+  jaw = [tuple(R2 @ Vector(p) + c) for p in jaw]
+  jb = _chamfer_prism(jaw, -Tj, Tj, C, cmask=lambda x, y: neck(x, y, x1s))
+  st = mat_once('crv', lambda: _crv_mat('chrome vanadium forged steel', Wf, F, Dd, (('17', 0.056), ('CR-V', 0.108), ('17', 0.162))))
+  offs = {'z+': (0.02, 0.5), 'z-': (0.02, 0.25), 'y': (0.02, 0.75), 'x': (0.5, 0.75)}
+  ps = []
+  for nm, b_ in (('shank', bm), ('ring', rb), ('jaw', jb)):
+    b_.normal_update(); _uv_box_fixed(b_, 0.25, offs); ps.append(mesh_obj(ID + '_' + nm, b_, st, uv=False))
+  body = weld(ps)   # one drop forging
+  body.data.set_sharp_from_angle(angle=math.radians(40))   # chamfers and flanges keep crisp arrises; the curved neck stays smooth
+  # crank: bend the ring end 15 deg up over 15 mm of neck (circular bend about y, neutral axis at mid thickness)
+  th = math.radians(15); xb1, Lb = 0.046, 0.015; Rb = Lb / th
+  def bend(p):
+    s = xb1 - p.x
+    if s <= 0: return Vector(p)
+    f_ = min(s, Lb) / Rb; base = Vector((xb1 - Rb * math.sin(f_), p.y, Rb * (1 - math.cos(f_))))
+    if s > Lb: base += Vector((-math.cos(th), 0, math.sin(th))) * (s - Lb)
+    return base + Vector((math.sin(f_), 0, math.cos(f_))) * p.z
+  for vtx in body.data.vertices: vtx.co = bend(vtx.co)
+  zl = min(vtx.co.z for vtx in body.data.vertices)
+  for vtx in body.data.vertices: vtx.co.z -= zl
+  body.data.update(); lift = lambda p: bend(Vector(p)) - Vector((0, 0, zl))
+  finish_static([body]); info['parts'] += ['forged body (I-section shank, cranked ring head, open head)']
+  zs = -zl; tool_point('hold', (Ls * 0.55, 0, zs), 'hold', grip_axis=[1, 0, 0], grip='power', grip_across=[0, 1, 0], grip_min_mm=4)
+  ja = R2 @ Vector((0.015, 0)) + c; tool_point('turn', (ja.x, ja.y, zs), 'fit', across=list(R2 @ Vector((0, 1))) + [0], size_mm=17)
+  rc = lift((xr, 0, 0)); tool_point('ring', tuple(rc), 'fit', across=[0, 1, 0], axis=[round(math.sin(th), 4), 0, round(math.cos(th), 4)], size_mm=17, ring=True, offset_deg=15)
   n = content('bolt', 'M11 hex bolt and nut (17 mm)', 'part', ['hold', 'screw', 'unscrew'], ROOT, (0.09, -0.05, 0.0), size_mm=17)
   hx = [(0.0098 * math.cos(math.pi / 3 * k + math.pi / 6), 0.0098 * math.sin(math.pi / 3 * k + math.pi / 6)) for k in range(6)]
-  hb = bm_extrude_outline(hx, 0, 0.007); mesh_obj(n.name + '_head', hb, _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4), parent=n)
-  sb = bm_lathe([(0, 0.007), (0.0055, 0.007), (0.0055, 0.055), (0, 0.055)], 20); mesh_obj(n.name + '_shank', sb, _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4), parent=n)
-  nb = bm_extrude_outline(hx, 0.045, 0.054, holes=[[(0.0055 * math.cos(math.pi / 8 * k), 0.0055 * math.sin(math.pi / 8 * k)) for k in range(16)][::-1]]); mesh_obj(n.name + '_nut', nb, _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4), parent=n)
+  zb = _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4)
+  mesh_obj(n.name + '_head', _chamfer_prism(hx, 0, 0.007, 0.0006), zb, parent=n)
+  sb = bm_lathe([(0, 0.007), (0.0055, 0.007), (0.0055, 0.055), (0, 0.055)], 20); mesh_obj(n.name + '_shank', sb, zb, parent=n)
+  mesh_obj(n.name + '_nut', _chamfer_prism(hx, 0.045, 0.054, 0.0006, holes=[[(0.0055 * math.cos(math.pi / 8 * k), 0.0055 * math.sin(math.pi / 8 * k)) for k in range(16)]], ch=0.0003), zb, parent=n)
   KIND = 'tool'; era_meta(era='V', type='spanner', stable_margin_m=0.005, mass_kg=0.2, front=[0, -1], rest='flat')
 R_['spanner'] = spanner
 

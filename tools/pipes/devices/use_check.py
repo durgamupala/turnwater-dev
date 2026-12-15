@@ -191,6 +191,7 @@ for u in meta.get('uses', []):
     # spanner jaw / ring: opening across the flats matches size_mm (open jaw within 0.5 mm; ring: inner star between
     # 0.95 and 1.12 of the flats radius in every direction, so the nut goes in and the points grip its corners)
     S = u.get('size_mm', 10) / 1000; ac = Vector(u.get('across', [0, 1, 0])).normalized(); nz = Vector((0, 0, 1)) if abs(ac.z) < 0.9 else Vector((1, 0, 0))
+    if u.get('axis'): nz = Vector(u['axis']).normalized()   # a ring cranked out of the shank plane (offset ring spanner): sweep in the ring's own plane
     def gap(dv):
       a = AB.ray_cast(P, dv, 0.05); b = AB.ray_cast(P, -dv, 0.05)
       return ((a[0] - P).length + (b[0] - P).length) if a[0] is not None and b[0] is not None else 0.0
