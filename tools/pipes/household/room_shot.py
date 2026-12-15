@@ -91,7 +91,7 @@ lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] f
 US = os.environ.get('USE_STATE', '')
 for o in obs:
   t_ = json.loads(o['tw']) if isinstance(o.get('tw'), str) else {}
-  if US == 'open' and t_.get('use') == 'open' and t_.get('joint') == 'hinge' and '_c_' not in o.name:   # contents keep their own state
+  if US == 'open' and t_.get('use') == 'open' and t_.get('joint') == 'hinge' and '_c_' not in o.name and not any(o.name.endswith('_' + k_) for k_ in os.environ.get('OPEN_SKIP', '').split(',') if k_):   # contents keep their own state; OPEN_SKIP=seat keeps named parts shut (toilet: lid up, seat down)
     o.rotation_mode = 'XYZ'; ax = t_.get('axis', [0, 0, 1]); a_ = math.radians(t_.get('open_deg', 90)) * 0.85
     o.rotation_euler = (ax[0] * a_, ax[1] * a_, ax[2] * a_)
   if US == 'on' and t_.get('use') == 'light':
