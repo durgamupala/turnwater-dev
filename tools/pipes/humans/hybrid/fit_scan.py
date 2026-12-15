@@ -309,6 +309,15 @@ scan.select_set(True); bo_.select_set(True); bpy.context.view_layer.objects.acti
 # humans1: 0.03/0.06 left half the torso unbaked where the arm fit was off; misses are filled from own skin later
 bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=float(os.environ.get('CAGE', '0.06')), max_ray_distance=float(os.environ.get('RAY', '0.2')), margin=8)
 img.filepath_raw = os.path.join(OUT, ID + '_albedo.png'); img.file_format = 'PNG'; img.save()
+if os.environ.get('POSED_OUT'):   # our body in the SCAN's pose with the scan colour (diagnostic: pose vs look on the photo bar)
+  for o in list(sc.objects):
+    if o is not bo_: o.hide_render = True
+  pm = bpy.data.materials.new('posed_scan'); pm.use_nodes = True; pt = pm.node_tree.nodes.new('ShaderNodeTexImage'); pt.image = img
+  pb = pm.node_tree.nodes['Principled BSDF']; pm.node_tree.links.new(pt.outputs['Color'], pb.inputs['Base Color']); pb.inputs['Roughness'].default_value = 0.6
+  bm.materials.clear(); bm.materials.append(pm)
+  for o in bpy.data.objects: o.select_set(o is bo_)
+  bpy.context.view_layer.objects.active = bo_
+  bpy.ops.export_scene.gltf(filepath=os.environ['POSED_OUT'], export_format='GLB', use_selection=True, export_image_format='JPEG')
 px = np.array(img.pixels[:]).reshape(-1, 4); rep['baked_cover'] = float((px[:, :3].sum(1) > 0.01).mean())
 # UV part map input for skin_fill.py: per-triangle UVs + the dominant bone of each corner
 uv = body.data.uv_layers.active.data; tri = []; lab = []

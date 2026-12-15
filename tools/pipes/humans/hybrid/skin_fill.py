@@ -180,3 +180,8 @@ Image.fromarray((out.clip(0, 1) * 255).astype(np.uint8)).save(a.out)
 Image.fromarray(np.where(P == 255, 255, P * 20).astype(np.uint8)).save(a.out.replace('.png', '_parts.png'))   # 20 per part, 255 = not on the body
 if a.json: json.dump(rep, open(a.json, 'w'), indent=1)
 print('SKIN_FILL', a.out, json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in rep.items() if k != 'skin_chroma'}))
+# where the scan shows CLOTH (baked, not skin, not head/hands): hybrid/scan_wear.py cuts the person's own clothes from
+# the scan as a garment layer over the filled body (15 Dec)
+_cl = baked & onbody & ~skin & ~np.isin(P, [GN.index('head'), GN.index('hand')])
+_hairy = _cl & (X[..., 0] < 0.6 * Lm) & (np.abs(X[..., 1] - 1 / 3) + np.abs(X[..., 2] - 1 / 3) < 0.08)   # dark + grey-ish: hair lying on the clothes = unknown (128)
+Image.fromarray(np.where(_hairy, 128, _cl * 255).astype(np.uint8)).save(a.out.replace('.png', '_cloth.png'))
