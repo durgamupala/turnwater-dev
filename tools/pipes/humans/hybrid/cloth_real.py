@@ -41,12 +41,22 @@
 #                      in the teeth to cut), CLOTH_ENDS_REACH (0.05 m), CLOTH_ENDS_SNAP_MM (1.5), CLOTH_ENDS_SKIP=arm|leg
 #                      (keep a shaped end, e.g. Ama's puff sleeve, which the cut squares off)
 #   CLOTH_ARMPIT=1     armpit cloth in the walk: sleeve cloth within CLOTH_ARMPIT_CM (10) of the armpit, underside first,
-#                      takes CLOTH_ARMPIT_MIX (0.7) of the torso cloth's skin weights, so it moves with the torso
+#                      takes CLOTH_ARMPIT_MIX (0.35; was 0.7 in part 7) of the torso cloth's skin weights, so it moves with the torso
 #                      instead of being driven into it by the swinging arm. Check: qa/cloth_walk_check.py
 #                      sleeve_in_torso_cloth (the arm's own skin still enters the torso in this walk: body_arm_in_torso)
 #   CLOTH_TORSO_FOLDS=1 torso folds that read at field distance: CLOTH_TORSO_FOLDS_CM (13) apart, at least 6 round the body,
 #                      hanging from the chest down (CLOTH_TORSO_FOLDS_MM 32 peak, kept off the skin), with their valleys
 #                      darkened in the albedo (CLOTH_TORSO_FOLDS_SHADE 0.32) so they still read where the shape is small
+#                      With ARM_CLEAR motion (part 8) use it on fitted sleeves at the 0.35 default; leave it off on a
+#                      loose or puffed sleeve (Ama), where it drags the sleeve into the torso cloth instead
+# Part 8 (15 Dec), each off by default too:
+#   CLOTH_HEM_FOLD=1   sleeve and trouser ends turned under: the edge rolls over (CLOTH_HEM_FOLD_THICK_MM 2.2, less
+#                      where the skin is closer) and a turned-under strip runs CLOTH_HEM_FOLD_MM (12) back up the
+#                      inside, with the edge's weights and the cloth's own hem band in UV. CLOTH_HEM_FOLD_ON (arm,leg);
+#                      with CLOTH_CLEAN_ENDS, ends in CLOTH_ENDS_SKIP keep their own edge
+#   CLOTH_TORSO_FIELD=1 (with CLOTH_TORSO_FOLDS) the torso folds as broad tone too, a valley's whole width darker and a
+#                      crest's lighter (CLOTH_TORSO_FIELD_SHADE 0.30), hanging from the shoulder line: the crease line
+#                      alone is gone at field size and in the texture's smaller mips
 # The garment's design (cut, colour) is the scan's own (or the cast's); these flags only change how its cloth reads.
 #   blender -b -P cloth_real.py -- W_BL.glb OUT.glb
 import bpy, bmesh, sys, os, json, math, heapq
@@ -57,6 +67,7 @@ A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT = A[:2]
 E = os.environ.get; FIT, FOLDS, BUILD, WEAR = (bool(E(k)) for k in ('CLOTH_FIT', 'CLOTH_FOLDS', 'CLOTH_BUILD', 'CLOTH_WEAR'))
 LAYER, FOLDS_BIG, CHEST, MOTION = (bool(E(k)) for k in ('CLOTH_LAYER', 'CLOTH_FOLDS_BIG', 'CLOTH_CHEST_SMOOTH', 'CLOTH_MOTION'))
 ENDS, ARMPIT, TFOLDS = (bool(E(k)) for k in ('CLOTH_CLEAN_ENDS', 'CLOTH_ARMPIT', 'CLOTH_TORSO_FOLDS'))
+HEMF, TFIELD = bool(E('CLOTH_HEM_FOLD')), bool(E('CLOTH_TORSO_FIELD'))
 ENDS_PCT = float(E('CLOTH_ENDS_PCT', '20')); SNAP = float(E('CLOTH_ENDS_SNAP_MM', '1.5')) / 1000; SHELL_MM = float(E('CLOTH_SHELL_MM', '4'))
 LAYER_MM = float(E('CLOTH_LAYER_MM', '6')); BIG_MM = float(E('CLOTH_FOLDS_BIG_MM', '16')); CHEST_CM = float(E('CLOTH_CHEST_CM', '7'))
 SHAPE = FIT or FOLDS or FOLDS_BIG or CHEST or MOTION or LAYER or TFOLDS
@@ -69,8 +80,8 @@ body = max((o for o in ms if o not in gar and any(m and m.name.lower().startswit
 arm = body.find_armature() or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 Bn = arm.data.bones; J = lambda n: np.array((arm.matrix_world @ Bn[n].head_local)[:]) if n in Bn else None
 rng = np.random.default_rng(15)
-rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS)) if f], 'garments': len(gar)}
-if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS)):
+rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS)) if f], 'garments': len(gar)}
+if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS, HEMF)):
   print('CLOTH_REAL', OUT, json.dumps(dict(rep, skipped='no garment' if not gar else 'no flag')))
   bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='AUTO'); sys.exit(0)
 # ---------------------------------------------------------------- value noise (3D, numpy) for world-scale patterns
@@ -664,12 +675,15 @@ for g in gar:
   # albedo marks them. Here: long folds round the torso (CLOTH_TORSO_FOLDS_CM (13) apart, at least 6), hanging from the chest
   # and deepening to the hem (CLOTH_TORSO_FOLDS_MM (32) peak to valley before clamps), with broad crests and narrow valleys as hanging cloth has;
   # the valleys are then shaded into the albedo (fold_shade, below), which is what carries them at a distance.
-  fold_sh = np.zeros(n)
+  fold_sh = np.zeros(n); fold_bd = np.zeros(n)
   if TFOLDS:
     At = float(E('CLOTH_TORSO_FOLDS_MM', '32')) / 1000; lam_t = float(E('CLOTH_TORSO_FOLDS_CM', '13')) / 100
     # hang from the upper chest (spine_03 + 16 cm, under the collarbone, where a tunic's folds start under the yoke) down to its lowest edge
-    mt = (region == 0) | (lay == 1); z_top = sp3[2] + 0.16; z_bot = float(np.percentile(P[mt, 2], 2)) if mt.any() else pel[2] - 0.3
-    st = np.clip((z_top - P[:, 2]) / max(z_top - z_bot, 0.1), 0, 1) ** 0.6 * mt
+    mt = (region == 0) | (lay == 1); z_top = sp3[2] + 0.16
+    if TFIELD and J('upperarm_l') is not None:   # field: hang from the shoulder line, so they show from the chest down
+      z_top = max(z_top, float(J('upperarm_l')[2]) - 0.03)
+    z_bot = float(np.percentile(P[mt, 2], 2)) if mt.any() else pel[2] - 0.3
+    st = np.clip((z_top - P[:, 2]) / max(z_top - z_bot, 0.1), 0, 1) ** (0.4 if TFIELD else 0.6) * mt
     loose_t = np.clip(fit_o / 0.006, 0, 1) if FIT else np.full(n, 0.5)
     # a whole number of folds round the torso, phased by angle (not arc length, which slants the lines wherever the
     # radius changes with height and breaks them at the centre back)
@@ -689,6 +703,11 @@ for g in gar:
     if mt.any():
       lo_, hi_ = -float(np.percentile(fold_sh[ms_], 8)), float(np.percentile(fold_sh[ms_], 92))
       fold_sh = np.clip(np.where(fold_sh < 0, fold_sh / max(lo_, 1e-4), fold_sh / max(hi_, 1e-4)), -1, 1)
+    if TFIELD and mt.any():
+      # TORSO_FIELD: the same folds as broad tone (+1 down the middle of each valley, -1 along each crest, a full
+      # half-period wide), for the field shot and for the texture's smaller mips, where the crease line is gone
+      fold_bd = lap(wt * -np.cos(ph_t), ed, n, 2, 0.5) * mt
+      fold_bd = np.clip(fold_bd / max(float(np.percentile(np.abs(fold_bd[mt]), 90)), 1e-4), -1, 1)
   # ---- MOTION: in the bend zones the skin folds in on itself, so cloth that stands off there runs into the other side
   # (the arm, the other thigh, the forearm): ease the stand-off out there. The weights are smoothed below.
   bendz = np.zeros(n)
@@ -757,7 +776,7 @@ for g in gar:
     rep['motion_reweighted_verts'] = int(len(ch))
   # ARMPIT: in the walk the arm swings into the torso and the closed body's own upper arm goes 2.5-4 cm into its side
   # (no cloth can stay clean there, and the W body has no skin under the sleeve), so the sleeve's underside at the
-  # armpit takes up to CLOTH_ARMPIT_MIX (0.7) of the weights of the torso cloth beside it: the underarm cloth stays with
+  # armpit takes up to CLOTH_ARMPIT_MIX (0.35) of the weights of the torso cloth beside it: the underarm cloth stays with
   # the side seam, as a cut-in sleeve does, and the arm moves inside it instead of carrying the cloth into the body.
   # Band: the upper arm's first CLOTH_ARMPIT_CM (10) and its underside (half-way round), eased in over 3 cm.
   if ARMPIT and W_:
@@ -778,7 +797,7 @@ for g in gar:
         nb_ = kd.find_n(P[i], 6); wsum_ = 0; acc = np.zeros(len(gn))
         for co, j, d in nb_: w_ = 1 / (d + 0.005); acc += w_ * Wm[ti[j]]; wsum_ += w_
         tgt[i] = acc / wsum_; mixa[i] = band[i]
-    mixa = lap(mixa, ed, n, 3, 0.5) * float(E('CLOTH_ARMPIT_MIX', '0.7')); hasT = tgt.sum(1) > 0.5
+    mixa = lap(mixa, ed, n, 3, 0.5) * float(E('CLOTH_ARMPIT_MIX', '0.35')); hasT = tgt.sum(1) > 0.5
     mixa = np.where(hasT, mixa, 0)
     Wn = Wm * (1 - mixa[:, None]) + tgt * mixa[:, None]
     o4 = np.argsort(-Wn, 1)[:, :4]; keep = np.zeros_like(Wn, bool); np.put_along_axis(keep, o4, True, 1)
@@ -836,7 +855,7 @@ for g in gar:
     sidez = tor * np.clip((np.abs(P[:, 0]) - 0.10) / 0.06, 0, 1) * np.exp(-((P[:, 2] - (sp3[2] - 0.12)) / 0.12) ** 2)   # arm rub
     lowleg = (region == 2) * np.clip(1 - d_free / 0.18, 0, 1)
     F = np.concatenate([P, N, grain, np.stack([along, arc, region, np.minimum(d_free, 1), np.minimum(d_held, 1), np.minimum(seam_d, 1), s_al,
-                        up_, kneef, seat, elbow, pit, cback, innr, hipw, sidez, lowleg, lay.astype(float), np.minimum(d_hem, 1), np.clip(fold_sh, -1.5, 1.5)], 1)], 1).astype(np.float32)
+                        up_, kneef, seat, elbow, pit, cback, innr, hipw, sidez, lowleg, lay.astype(float), np.minimum(d_hem, 1), np.clip(fold_sh, -1.5, 1.5), fold_bd], 1)], 1).astype(np.float32)
     K_ = F.shape[1]
     # rasterise into the albedo's UV layout
     uvl = me.uv_layers.active.data; me.calc_loop_triangles()
@@ -855,7 +874,7 @@ for g in gar:
       acc[(ys[m] - 0.5).astype(int), (xs[m] - 0.5).astype(int)] = l0[m, None] * F[vi[0]] + l1[m, None] * F[vi[1]] + l2[m, None] * F[vi[2]]
       cov[(ys[m] - 0.5).astype(int), (xs[m] - 0.5).astype(int)] = True
     T = acc[cov]; rgb = Al[cov, :3].copy(); Pp, Np, Gp = T[:, 0:3], T[:, 3:6], T[:, 6:9]
-    (al_, arc_, reg_, dfree, dheld, dseam, sal, upf, knf, sea, elb, pt, cbk, inn, hpw, sdz, lwl, lay_, dhem, fsh) = (T[:, 9 + k] for k in range(20))
+    (al_, arc_, reg_, dfree, dheld, dseam, sal, upf, knf, sea, elb, pt, cbk, inn, hpw, sdz, lwl, lay_, dhem, fsh, fbd) = (T[:, 9 + k] for k in range(21))
     lum = rgb @ np.array((0.2126, 0.7152, 0.0722), np.float32)
     # texel size: world mm per texel (from the UV area of the garment vs its surface area)
     area = sum(p.area for p in me.polygons) * float(np.mean(Mw.to_scale())) ** 2; mm_tx = math.sqrt(area / max(1, cov.sum())) * 1000
@@ -877,6 +896,12 @@ for g in gar:
       # shadow across the valley and a narrow dark crease in its floor, the line that reads at 60-120 px)
       ksh = float(E('CLOTH_TORSO_FOLDS_SHADE', '0.32')); val = np.clip(-fsh, 0, 1); cre = np.clip(fsh, 0, 1)
       rgb *= (1 - ksh * (0.2 * val + 0.8 * val ** 4) + 0.25 * ksh * cre)[:, None]; rep['fold_shade_texels'] = {'valley': int((val > 0.3).sum()), 'crest': int((cre > 0.3).sum())}
+      if TFIELD:
+        # broad tone: the valley's whole width a shade darker (CLOTH_TORSO_FIELD_SHADE, 0.30 at its middle), the crest's
+        # a little lighter (a third of that), eased so there is no edge to alias; the crease above stays on top
+        kf = float(E('CLOTH_TORSO_FIELD_SHADE', '0.30')); bv_ = np.clip(fbd, 0, 1); bc_ = np.clip(-fbd, 0, 1)
+        bv_ = bv_ * bv_ * (3 - 2 * bv_); bc_ = bc_ * bc_ * (3 - 2 * bc_)
+        rgb *= (1 - kf * bv_ + kf / 3 * bc_)[:, None]; rep['fold_field_texels'] = {'valley': int((bv_ > 0.3).sum()), 'crest': int((bc_ > 0.3).sum())}
     if BUILD:
       # yarn at real scale: slubs (thicker, lighter runs 15-60 mm long along the grain, 1-2 mm across), heather (2 mm)
       Gp = Gp / (np.linalg.norm(Gp, axis=1, keepdims=True) + 1e-9); Xp = np.cross(Np, Gp); Xp /= np.linalg.norm(Xp, axis=1, keepdims=True) + 1e-9
@@ -958,6 +983,67 @@ for g in gar:
       for gg in me.vertices[vi].groups: to.vertex_groups[gg.group].add([i], gg.weight, 'REPLACE')
     to.parent = g.parent; to.matrix_parent_inverse = g.matrix_parent_inverse.copy(); to.matrix_world = g.matrix_world.copy()
     md = to.modifiers.new('Armature', 'ARMATURE'); md.object = arm; tot['threads'] += nth
+  # ---- HEM_FOLD: a cut sleeve or trouser end is a single sheet with no thickness, so seen near the end it reads as
+  # paper. A real hem is the cloth turned under and stitched: at the free end of each limb piece the edge rolls over
+  # (CLOTH_HEM_FOLD_THICK_MM, 2.2, the two layers' thickness, less where the skin is closer) and the turned-under
+  # layer runs back up the inside for CLOTH_HEM_FOLD_MM (12), past the hem stitch BUILD paints at 10 mm. The new
+  # strip shares the edge's skin weights and maps onto the cloth's own hem band in UV (mirrored), so the inside shows
+  # the same weave and stitch. CLOTH_HEM_FOLD_ON (arm,leg) picks the ends; with CLOTH_CLEAN_ENDS the skipped ends
+  # (CLOTH_ENDS_SKIP, e.g. Ama's puff sleeves, which have a gathered edge) are left as they are.
+  if HEMF and free.any():
+    on = E('CLOTH_HEM_FOLD_ON', 'arm,leg').split(','); skip_ = E('CLOTH_ENDS_SKIP', '').split(',') if ENDS else []
+    HD = float(E('CLOTH_HEM_FOLD_MM', '12')) / 1000; TH = float(E('CLOTH_HEM_FOLD_THICK_MM', '2.2')) / 1000
+    fm = np.zeros(n, bool)
+    for r_, kind in ((1, 'arm'), (2, 'leg')):
+      if kind not in on or kind in skip_: continue
+      for sd in 'lr':
+        m = (region == r_) & (side == sd)
+        if m.sum() < 30: continue
+        fm |= m & free & (along > np.percentile(along[m], 60))
+    hb = bmesh.new(); hb.from_mesh(me); hb.verts.ensure_lookup_table(); hb.verts.index_update(); hb.normal_update()
+    huv = hb.loops.layers.uv.active; hdl = hb.verts.layers.deform.active; M3 = Mw.to_3x3(); HV = list(hb.verts)
+    Pn = np.array([(Mw @ v.co)[:] for v in hb.verts]); Nn = np.array([(M3 @ v.normal).normalized()[:] for v in hb.verts])
+    hed = [e for e in hb.edges if e.is_boundary and fm[e.verts[0].index] and fm[e.verts[1].index]]
+    rows = {}; thin = [0]
+    def hrows(i):   # three rows per edge vertex: the roll (apex), under the edge, back up the inside
+      if i in rows: return rows[i]
+      p = Pn[i]; nn = Nn[i]; ax = AX[i] - (AX[i] @ nn) * nn; ax /= np.linalg.norm(ax) + 1e-12
+      th_ = TH; hit = body_bvh.ray_cast(Vector(p - nn * 0.0002), Vector(-nn), 0.02)
+      if hit[0] is not None:
+        gap = (Vector(p) - hit[0]).length
+        if gap < TH + 0.0008: th_ = max(0.0006, gap - 0.0008); thin[0] += 1
+      Q = [p + ax * 0.55 * th_ - nn * 0.5 * th_, p - nn * th_, p - nn * th_ - ax * HD]
+      vs = []
+      for q in Q:
+        nv_ = hb.verts.new(Mi @ Vector(q))
+        if hdl is not None:
+          for gi, wt in HV[i][hdl].items(): nv_[hdl][gi] = wt
+        vs.append(nv_)
+      rows[i] = (vs, ax); return rows[i]
+    nfold = 0
+    for e in hed:
+      a, b = e.verts; lf = e.link_faces[0]; la = next(l for l in lf.loops if l.vert is a); lb = next(l for l in lf.loops if l.vert is b)
+      if la.link_loop_next.vert is not b: a, b, la, lb = b, a, lb, la   # the cloth face runs a -> b, so the strip runs b -> a
+      (ra, axa), (rb, axb) = hrows(a.index), hrows(b.index)
+      # UV: run back from the edge into the cloth's hem band, at the cloth's own UV scale (from the face's far vertex)
+      def uvdir(l, ax):
+        u0 = np.array(l[huv].uv[:]); best = None
+        for l2 in lf.loops:
+          dd = (Pn[l2.vert.index] - Pn[l.vert.index]) @ (-ax)
+          if dd > 0.0008 and (best is None or dd > best[0]): best = (dd, np.array(l2[huv].uv[:]))
+        g_ = (best[1] - u0) / best[0] if best is not None else np.zeros(2)
+        return [u0 + g_ * d for d in (0.0005, 0.0015, HD)]
+      ua, ub = uvdir(la, axa), uvdir(lb, axb)
+      quads = [((b, a, ra[0], rb[0]), (lb[huv].uv[:], la[huv].uv[:], ua[0], ub[0])),
+               ((rb[0], ra[0], ra[1], rb[1]), (ub[0], ua[0], ua[1], ub[1])),
+               ((rb[1], ra[1], ra[2], rb[2]), (ub[1], ua[1], ua[2], ub[2]))]
+      for vv, uu in quads:
+        try: nf = hb.faces.new(vv)
+        except ValueError: continue
+        nf.material_index = lf.material_index; nf.smooth = lf.smooth; nfold += 1
+        for l_, u_ in zip(nf.loops, uu): l_[huv].uv = tuple(u_)
+    hb.to_mesh(me); hb.free(); me.update()
+    rep.setdefault('hem_fold', []).append({'edge_verts': int(fm.sum()), 'edges': len(hed), 'faces': nfold, 'thinned_to_skin': thin[0]})
   tot['verts'] += len(me.vertices); tot['faces'] += len(me.polygons)
 rep.update(tot)
 for o in bpy.data.objects: o.select_set(True)

@@ -193,7 +193,7 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # CLOTH_FIT / CLOTH_FOLDS / CLOTH_BUILD / CLOTH_WEAR (Duet 15 Dec, part 5, each off by default): the scan_wear shell
     # made to read as cloth: gravity fit and stiffness, drape/compression/tension folds, seams, hems, stitching and a weave
     # at real scale, fading, pilling, sweat and dirt where they come from, loose threads (hybrid/cloth_real.py)
-    [ -n "$CLOTH_FIT$CLOTH_FOLDS$CLOTH_BUILD$CLOTH_WEAR$CLOTH_LAYER$CLOTH_FOLDS_BIG$CLOTH_CHEST_SMOOTH$CLOTH_MOTION$CLOTH_CLEAN_ENDS$CLOTH_ARMPIT$CLOTH_TORSO_FOLDS" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/cloth_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_REAL|Error' | cut -c1-400 || true; }
+    [ -n "$CLOTH_FIT$CLOTH_FOLDS$CLOTH_BUILD$CLOTH_WEAR$CLOTH_LAYER$CLOTH_FOLDS_BIG$CLOTH_CHEST_SMOOTH$CLOTH_MOTION$CLOTH_CLEAN_ENDS$CLOTH_ARMPIT$CLOTH_TORSO_FOLDS$CLOTH_HEM_FOLD$CLOTH_TORSO_FIELD" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/cloth_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_REAL|Error' | cut -c1-400 || true; }
     # FEET_SANDAL: plaited-fibre sandals laid on this body's feet; SKIN_REAL: body-driven skin colour and sheen (joints,
     # palms and soles, warm thin parts, sheen break-up) on the W body's albedo and roughness maps
     [ -n "$FEET_SANDAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/sandal.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SANDAL|Error' | cut -c1-250 || true; }
@@ -204,6 +204,9 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # Duet 15 Dec A/B flags (all off by default): HAND_RELAX re-keys the relaxed hand of the talking idle
     MOTW=$H/motion/mocap_fit.glb
     [ -n "$HAND_RELAX" ] && { $BL -b -P $H/motion/hands.py -- $H/motion/mocap_fit.glb $R/mocap_fit_handrelax.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-250 || true; [ -f $R/mocap_fit_handrelax.glb ] && MOTW=$R/mocap_fit_handrelax.glb; }
+    # ARM_CLEAR (Duet 15 Dec, part 8): the clips' upper arms turned out per frame just enough to clear this figure's
+    # closed body (GW, before the clothes); for the game, run it once with every cast body so one clip fits them all
+    [ -n "$ARM_CLEAR" ] && { $BL -b -P $H/motion/arm_clear.py -- $MOTW $d/G/mocap_armclear.glb $GW 2>&1 | grep -E '^ARM_CLEAR|Error' | cut -c1-250 || true; [ -f $d/G/mocap_armclear.glb ] && MOTW=$d/G/mocap_armclear.glb; }
     # POSE_WEIGHT (env, read by pose_idle.py): weight on one leg, feet planted
     [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
     [ -f $d/G/idle_W.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_W.glb $S/public/tex/pbr $S/public/sky $d/field_W.png late_afternoon 640 > $d/G/fieldW.log 2>&1 || echo "FIELD FAIL $id W"; }
