@@ -1107,6 +1107,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   REF_REQUIRE_CHECKED=0 only for a lab run, never for a verdict.
 - Do it BEFORE tuning: an item whose refs are wrong has no gap to close yet.
 
+## Comet: the head 'passed' against Head nebulae (15 Dec, space)
+- Problem: comet_head passed at rank 0.5, but 26 of its 37 real photos were Horse/Fish/Monkey/Witch Head nebulae, Hubble false colour and diagrams. The word "head" in the query pulled them in. Against the eye-checked comet photos the same render was rank 0.09.
+- Fix: query without "head" + 'not' captions for emission nebula and false-colour telescope images. The renderer had a blown, oversized head, so exposure went to 0.3. Stars now scale their seeing blur and trail with frame size (kr = width/768): fixed 0.9 px stars vanish when a 1536 px frame is shrunk for judging (rank 0.31 at 768 px vs 0.19 at 1536 px for the same comet).
+- Gate: ref_audit sheet before tuning; any word in a query that names another kind of object (head, eye, horse...) is a red flag.
 ## Hand-built pot: shape in geometry, coil steps in a baked normal map (props clay pot, 15 Dec, duet/b3-clay-pot)
 - Problem: the coil_pot lathe read as wheel-thrown: dead round, plumb, a thin polygonal rim, a round bottom, a moulded ledge at the shoulder.
 - Cause: a lathe gives perfect symmetry for free; and at TRIS 6000 the LOD decimation flattens 0.5-1 mm coil relief built into the wall, so fine relief in geometry either vanishes or (before) survives as faceted lumps.

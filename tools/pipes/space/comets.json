@@ -23,7 +23,8 @@
    "dust_coma": 0.01,
    "orbit_sign": 1,
    "aberration_sign": 1,
-   "coma_gain": 0.1
+   "coma_gain": 0.1,
+   "expose": 0.3
   }
  }
 }
