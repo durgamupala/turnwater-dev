@@ -38,7 +38,15 @@ for m in bpy.data.materials:
   for k, rgb in COL:
     if k in nm:
       if rgb is None: break                       # keep exported factor (flat paint colour)
-      for l in list(bs.inputs['Base Color'].links) + list(bs.inputs['Normal'].links): m.node_tree.links.remove(l)   # an 8x8 stand-in normal map tilts the shading normal backwards (renders black)
+      mix_ = src if src is not None and src.type == 'MIX' and any(l.from_node.type in ('ATTRIBUTE', 'VERTEX_COLOR') for i in src.inputs for l in i.links) else None
+      if mix_ is not None:   # keep the importer's COLOR_0 multiply (the weathering): swap only the stand-in image for the preview colour
+        for i in mix_.inputs:
+          if i.type != 'RGBA' or not i.enabled or any(l.from_node.type in ('ATTRIBUTE', 'VERTEX_COLOR') for l in i.links): continue
+          for l in list(i.links): m.node_tree.links.remove(l)
+          i.default_value = (*rgb, 1)
+        for l in list(bs.inputs['Normal'].links): m.node_tree.links.remove(l)
+      else:
+        for l in list(bs.inputs['Base Color'].links) + list(bs.inputs['Normal'].links): m.node_tree.links.remove(l)   # an 8x8 stand-in normal map tilts the shading normal backwards (renders black)
       bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = 0.1 if k == 'glass' else 0.85; break
 lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
 for o in sc.objects:
@@ -64,4 +72,9 @@ for o in walls:
 tgt = Vector((wl.x + (wh.x - wl.x) * 0.3, wl.y, 1.0))
 look(tgt + Vector((-1.2, -3.4, 0.55)), tgt, 30)
 sc.render.filepath = OUTP + '_wall.png'; bpy.ops.render.render(write_still=True)
+import os
+if os.environ.get('SHOT_REAR') == '1':   # 3/4 view of the back (the north side in the default layout: algae, moss, drips)
+  az = math.radians(148); dist = max(hi.x - lo.x, hi.z) * 1.9 + 6
+  look(Vector((c.x + math.sin(az) * dist, hi.y - math.cos(az) * dist * 0.95, 1.7 + dist * 0.1)), Vector((c.x, c.y, hi.z * 0.42)), 40)
+  sc.render.filepath = OUTP + '_rear.png'; bpy.ops.render.render(write_still=True)
 print('SHOT_DONE', OUTP)
