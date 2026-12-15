@@ -468,11 +468,15 @@
    "recipe": "throwing_stick",
    "name": "hunting throwing stick",
    "era": "I",
-   "photo_query": "hunting throwing stick | rabbit stick wooden | aboriginal hunting stick non returning | met:throwing stick",
+   "photo_query": "wooden throwing stick | hopi rabbit stick | non-returning boomerang wooden | aboriginal hunting boomerang wood | met:throwing stick",
    "not": [
     "a boomerang toy",
     "a drawing",
-    "a baseball bat"
+    "a baseball bat",
+    "a blue faience object",
+    "a painted ivory object",
+    "a catapult",
+    "a drawing or engraving"
    ],
    "not_title": [
     "logo",
@@ -499,12 +503,15 @@
    "recipe": "stone_adze",
    "name": "fork-hafted greenstone adze, sinew-lashed, with whetstone",
    "era": "I",
-   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | met:adze",
+   "photo_query": "hafted stone adze replica | knee hafted adze wooden handle | elbow adze stone blade lashed | neolithic adze reconstruction | met:adze",
    "not": [
     "a metal adze",
     "a steel axe",
     "a drawing",
-    "a modern axe"
+    "a modern axe",
+    "a loose stone blade with no handle",
+    "people felling a tree",
+    "a ceremonial adze wrapped in red fibre"
    ],
    "not_title": [
     "logo",
@@ -921,11 +928,14 @@
    "recipe": "camera",
    "name": "interchangeable-lens camera",
    "era": "VI",
-   "photo_query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens | oi:Camera",
+   "photo_query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens | dslr camera on desk | system camera with kit lens | oi:Camera",
    "not": [
     "a person holding a camera",
     "a photo taken by a camera",
-    "a security camera"
+    "a security camera",
+    "a camera taken apart",
+    "a lens on its own",
+    "a collection of many cameras"
    ],
    "not_title": [
     "sample",
