@@ -1605,6 +1605,11 @@ def districtisland():
       me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
       me.uv_layers.new(); log_uv(o); return finish(o, mat)
     def rpath(a_): return (R + kr(D - 0.01, a_)) / 2
+    def _chord_r(f_, b_):   # radius along bearing b_ of the NA-gon ring_slab builds from radius function f_ (its chords, not the curve)
+      st_ = 2 * math.pi / NA; i_ = math.floor(b_ / st_); t0_, t1_ = i_ * st_, (i_ + 1) * st_
+      p0_ = V3((math.cos(t0_), math.sin(t0_), 0)) * f_(t0_); p1_ = V3((math.cos(t1_), math.sin(t1_), 0)) * f_(t1_); d_ = V3((math.cos(b_), math.sin(b_), 0))
+      e_ = p1_ - p0_; den_ = d_.x * e_.y - d_.y * e_.x
+      return f_(b_) if abs(den_) < 1e-12 else (p0_.x * e_.y - p0_.y * e_.x) / den_
     def sector_slab(rin, rout, a0, a1, z0, z1, mat, name, n=8):   # closed slab between two bearings
       bm = bmesh.new(); A, B = [], []
       for i in range(n + 1):
@@ -1626,13 +1631,23 @@ def districtisland():
       mo_['tw_keep'] = 1; _keep_tint(mo_, tg_); mixes.append(m_)
     ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
     ns_ = int(F.get('roof_sectors', 12))
+    trim_ = os.environ.get('HW_ROOF_PATH_TRIM', '1') == '1'
     edge_ = os.environ.get('HW_ROOF_EDGE', '1') == '1'; em_ = 2.4 if edge_ else 0.6   # 15 Dec: planting stops short of the parapet (a real green roof keeps a gravel drainage margin there)
     for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - em_, 0.5))):
       nsb_ = ns_ + 5 * band_   # the bands split differently: no spokes lining up
       for k in range(nsb_):
         a0_ = 2 * math.pi * (k + off_) / nsb_; a1_ = 2 * math.pi * (k + 1 + off_) / nsb_; rm_ = (ri_f(a0_) + ro_f(a0_)) / 2; g_ = 1.2 / rm_
         sector_slab(ri_f, ro_f, a0_ + g_, a1_ - g_, zg0_, zg0_ + gt_, mixes[(k + band_) % 3], 'green_roof')
-        sector_slab(ri_f, ro_f, a1_ - g_, a1_ + g_, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path', n=1)   # radial path
+        if trim_:   # 15 Dec (duet b3-highward-island): the ring path is an NA-gon, so its chords sag inside the true curve (far more on the
+          # lobed roof, where rpath swings between lobes) and the radial paths (same gravel, same top) ran onto it: 20 coplanar
+          # pairs (33 lobed). Each radial path stops 5 cm clear of the ring's actual chords across its whole width
+          sp_ = [a1_ - g_, a1_ + g_] + [2 * math.pi * i_ / NA for i_ in range(-NA, 2 * NA) if a1_ - g_ < 2 * math.pi * i_ / NA < a1_ + g_]
+          if band_ == 0:
+            r0_ = min(_chord_r(lambda a_: rpath(a_) - 1.5, b_) for b_ in sp_) - 0.05; rri_, rro_ = ri_f, (lambda a_, r0_=r0_: r0_)
+          else:
+            r1_ = max(_chord_r(lambda a_: rpath(a_) + 1.5, b_) for b_ in sp_) + 0.05; r1_ /= math.cos(g_); rri_, rro_ = (lambda a_, r1_=r1_: r1_), ro_f
+        else: rri_, rro_ = ri_f, ro_f
+        sector_slab(rri_, rro_, a1_ - g_, a1_ + g_, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path', n=1)   # radial path
     import random as _rnd
     rg_ = _rnd.Random(F.get('seed', 7))
     for k in range(F.get('roof_clumps', 16)):   # shrub clumps either side of the path
