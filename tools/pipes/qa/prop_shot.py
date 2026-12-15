@@ -272,6 +272,11 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
   _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
   _float = ((_sm is None) and os.environ.get('ROOTED') != '1') or len(low) < _cmin   # ROOTED=1 (plants, flb540): stems under a wide crown fail settle's seated-share rule; contact points still decide
+  # held aloft by a checked physical cause (tw.held_by buoyancy/water/swim + held_by_checked, same rule as world_rules): not floating (highward 15 Dec)
+  for _o in bpy.data.objects:
+    try: _tw = json.loads(_o.get('tw')) if isinstance(_o.get('tw'), str) else {}
+    except Exception: _tw = {}
+    if _tw.get('held_by') in ('buoyancy', 'water', 'swim') and _tw.get('held_by_checked'): _float = False; print('SHOT_HELD_BY', _tw['held_by'])
   json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
              'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
   if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)
