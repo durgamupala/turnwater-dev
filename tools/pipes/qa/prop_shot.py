@@ -272,6 +272,11 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
   _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
   _float = ((_sm is None) and os.environ.get('ROOTED') != '1') or len(low) < _cmin   # ROOTED=1 (plants, flb540): stems under a wide crown fail settle's seated-share rule; contact points still decide
+  # held aloft by a checked physical cause (tw.held_by buoyancy/water/swim + held_by_checked, same rule as world_rules): not floating (highward 15 Dec)
+  for _o in bpy.data.objects:
+    try: _tw = json.loads(_o.get('tw')) if isinstance(_o.get('tw'), str) else {}
+    except Exception: _tw = {}
+    if _tw.get('held_by') in ('buoyancy', 'water', 'swim') and _tw.get('held_by_checked'): _float = False; print('SHOT_HELD_BY', _tw['held_by'])
   json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
              'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
   if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)
@@ -747,6 +752,16 @@ if 'GP_MIX' in globals() and os.environ.get('GROUND_PATCH_LOOP', '1') == '1':
   sc.render.resolution_percentage = 100; sc.cycles.samples = smp
   try: os.remove(tmp_)
   except OSError: pass
+# 15 Dec (works thread): a camera env carried over from another item (FIELD_INSIDE) framed an empty forest and photo_ref
+# still scored it (realness -1.3). Write how much of the subject the final camera sees: precheck marks a frame that
+# shows under FRAME_MIN_IN (0.3) of the subject's points, or a subject under FRAME_MIN_COVER (0.01) of the frame, INVALID.
+try:
+  bpy.context.view_layer.update(); _q = [w2c(sc, cam, p_) for p_ in P3]
+  _in = [x for x in _q if x.z > 0 and 0 <= x.x <= 1 and 0 <= x.y <= 1]
+  _cov = ((max(x.x for x in _in) - min(x.x for x in _in)) * (max(x.y for x in _in) - min(x.y for x in _in))) if len(_in) > 2 else 0.0
+  json.dump({'in_frame': round(len(_in) / max(1, len(_q)), 4), 'frame_cover': round(_cov, 4), 'points': len(_q)}, open(OUT + '.frame.json', 'w'))
+  print('FRAME_CHECK in_frame %.3f cover %.3f' % (len(_in) / max(1, len(_q)), _cov))
+except Exception as e: print('FRAME_CHECK_SKIP', repr(e)[:80])
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
 if float(os.environ.get('CAMERA_POST', '1')) > 0:     # what a real camera adds (qa/camera_post.py); studio too since studiolab1 (11 Dec): +0.2..0.5 realness on every real-scan control
   import numpy as _np, camera_post

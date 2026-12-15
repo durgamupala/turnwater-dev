@@ -13,7 +13,7 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "aerial tramway cabin | cable car gondola cabin",
+  "query": "aerial tramway cabin | reversible aerial tramway car | large cable car cabin on rope | aerial tram arriving at station",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "harties_cliff_view",
@@ -106,7 +106,13 @@
   "walk": {
    "enclosed": "stand",
    "openings": 2
-  }
+  },
+  "glass_tint": [
+   0.4,
+   0.44,
+   0.45
+  ],
+  "roof_kit": true
  },
  "engine": {
   "need": "vehicle",

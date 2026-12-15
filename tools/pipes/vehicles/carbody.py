@@ -31,13 +31,15 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
   def smooth(e): e = max(0.0, min(1.0, e)); return e * e * (3 - 2 * e)
 
   def flare(x, z):
-    """outward push of the side round each wheel arch: full just outside the opening, gone 17 cm out; a 1 cm lip"""
+    """outward push of the side round each wheel arch: full at the opening, gone 17 cm out.
+    15 Dec (b2): the flare used to drop to zero just inside arch_r + 5 mm and roll a 1 cm lip in at the edge. On the
+    4-5 cm loft grid that left every face straddling the cut sloping inward, so the exact arch cut showed a stair of
+    dark slopes round each arch (the 'jagged smears'). Now the push holds at full strength inside the opening, which the
+    arch cylinder removes, so the skin meets the cut flat and flared; the lip is a separate rolled band (hatchback)."""
     f = 0.0
     for xa in (xr, xf):
-      d = _cm.hypot(x - xa, z - zac)
-      if d < arch_r + 0.005: continue          # inside the opening: hatchback's cylinder removes it anyway
-      e = (d - arch_r) / 0.17
-      if e < 1: f = max(f, FL * (1 - smooth(e)) * (0.6 + 0.4 * smooth((d - arch_r) / 0.012)))   # lip: rolls in at the very edge
+      d = _cm.hypot(x - xa, z - zac); e = max(0.0, (d - arch_r) / 0.17)
+      if e < 1: f = max(f, FL * (1 - smooth(e)))
     return f
 
   def zchar(x):   # lower character line: rises 6 cm from nose to tail
@@ -49,9 +51,13 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
     """half section, bottom centre -> roof centre, as (y, z). Index list kept in _PC[(x,'idx')]"""
     k_ = round(x, 4)
     if k_ in _PC: return _PC[k_]
-    t_, b_, hw = ztop(x), zbot(x), hwid(x); zsh = max(b_ + 0.2, min(zb_(x), t_ - 0.045))
+    # 15 Dec (b2): on the bonnet (shoulder capped just under the top) the greenhouse leg used to run DOWN 9 mm from the
+    # shoulder crease to the fender-top edge, and on a narrowed nose section (rounded plan corners) the edge sat OUTSIDE
+    # the crease: two folds tighter than the 14 mm skin, whose inner skin crossed itself and broke the door cuts. The
+    # shoulder now stays 6.5 cm under the top (the leg rises) and the fender-top edge stays 5 cm inside the crease.
+    t_, b_, hw = ztop(x), zbot(x), hwid(x); zsh = max(b_ + 0.2, min(zb_(x), t_ - float(F.get('body_shoulder_drop', 0.065))))
     g = max(0.0, min(1.0, (t_ - zsh - 0.04) / 0.25))
-    ye = hw * (F.get('roof_w0', 0.9) - F.get('roof_wg', 0.18) * g); ze = t_ - 0.012 - 0.05 * g
+    ye = min(hw * (F.get('roof_w0', 0.9) - F.get('roof_wg', 0.18) * g), hw * 0.985 - SH - 0.05); ze = t_ - 0.012 - 0.05 * g
     P = [(hw * 0.88 * j / 4, b_) for j in range(5)]                                   # floor pan
     zsill = b_ + 0.09
     for j in (1, 2, 3, 4):                                                             # tucked rocker, rounded
@@ -92,9 +98,12 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
       if y0 <= y <= y1: return z0 + (z1 - z0) * (y - y0) / max(1e-6, y1 - y0) + lift
     return P[jm][1] + lift
 
-  NS = int(F.get('body_stations', 90)); L = xn - xb; secs = []
+  # 15 Dec (b2): pure cosine spacing put the last stations 1-5 mm apart. Where the plan rounds the nose, the rings there
+  # converge on the bonnet's centre line into near-degenerate faces, and the even-offset skin shot single vertices 40 cm
+  # out of the body (the door cuts then grabbed the whole car). body_station_mix blends cosine with even spacing (1 = old).
+  NS = int(F.get('body_stations', 90)); L = xn - xb; secs = []; MX = float(F.get('body_station_mix', 1.0))
   for i in range(NS):
-    u = i / (NS - 1); x = xb + 0.01 + (L - 0.02) * (1 - _cm.cos(_cm.pi * u)) / 2; P = half_prof(x)
+    u = i / (NS - 1); x = xb + 0.01 + (L - 0.02) * (MX * (1 - _cm.cos(_cm.pi * u)) / 2 + (1 - MX) * u); P = half_prof(x)
     secs.append([(x, y_, z_) for y_, z_ in P] + [(x, -y_, z_) for y_, z_ in reversed(P[1:-1])])
   body = _loft(secs, paint, 'body')
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True
