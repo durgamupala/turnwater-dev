@@ -184,7 +184,8 @@
    0.23,
    0.22
   ],
-  "window_trim": true
+  "window_trim": true,
+  "baked_detail": false
  },
  "engine": {
   "need": "travel",

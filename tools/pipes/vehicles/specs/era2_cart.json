@@ -15,7 +15,18 @@
  "photo": {
   "query": "bullock cart | oi:Cart",
   "control_query": "wooden cart wheel | oi:Wheel",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "subject": "an old wooden farm cart",
+  "not": [
+   "a shopping trolley",
+   "a golf cart",
+   "a hand truck",
+   "a food cart or stall",
+   "a toy",
+   "a modern trailer",
+   "a painting of a cart",
+   "a go-kart"
+  ]
  },
  "fit": {
   "form": "cart",

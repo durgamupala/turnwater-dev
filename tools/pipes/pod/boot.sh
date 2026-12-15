@@ -54,6 +54,9 @@ while true; do
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
   done
+  # ONLY_ALL (15 Dec ref audit: one cheap pod for every thread's photo-fetch jobs): a regex of job names matched in EVERY
+  # queue (main and branch queues, 'slug.' prefix ignored); all other lines are skipped
+  if [ -n "$ONLY_ALL" ]; then grep -E "^([A-Za-z0-9_-]+\.)?($ONLY_ALL)(@[a-z0-9]+)?: " $W/queue.all > $W/queue.only || true; mv $W/queue.only $W/queue.all; fi
   # static lint of every checkout (warn only, logged with the results): swallowed code, unclosed heredocs, '| cut || FAIL'
   for d in $W/src $W/br/*; do [ -f $d/tools/pipes/qa/lint_pipes.py ] && (cd $d && python3 tools/pipes/qa/lint_pipes.py > $W/job-lint-$(basename $d).log 2>&1) || true; done   # pushed with the job logs
   # fair share (11 Dec: main-queue lines kept jumping ahead of every branch queue): drop done lines, then interleave

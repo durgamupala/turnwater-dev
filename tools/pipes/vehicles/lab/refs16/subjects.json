@@ -1,0 +1,76 @@
+[
+ {
+  "id": "era4_coach",
+  "query": "met:carriage | carriage museum coach | horse drawn carriage museum | stagecoach museum | royal coach museum",
+  "n": 48,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs16/era4_coach.jpg"
+  ]
+ },
+ {
+  "id": "era4_goodsvan",
+  "query": "covered goods wagon | heritage railway goods van | wooden box van railway | preserved goods van | vintage freight wagon wooden",
+  "n": 48,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs16/era4_goodsvan.jpg"
+  ],
+  "subject": "a small wooden railway goods wagon",
+  "not": [
+   "a passenger coach",
+   "a locomotive",
+   "a steel stainless passenger car",
+   "a railcar or draisine",
+   "a toy train",
+   "a model railway",
+   "a tram"
+  ]
+ },
+ {
+  "id": "era6_steamer",
+  "query": "steam tug | preserved steam tug | historic steam tugboat | steam tug harbour | steam tug museum",
+  "n": 48,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs16/era6_steamer.jpg"
+  ],
+  "subject": "a steam tugboat",
+  "not": [
+   "a toy boat",
+   "a model ship",
+   "a modern diesel tugboat",
+   "a cargo ship",
+   "a sailing ship",
+   "a painting of a ship",
+   "a cruise ship",
+   "a rowing boat",
+   "a paddle steamer with side wheels",
+   "a drawing or engraving of a ship"
+  ]
+ },
+ {
+  "id": "era2_cart",
+  "query": "bullock cart | ox cart | wooden farm cart | hay cart wooden | two wheeled cart wooden",
+  "n": 48,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs16/era2_cart.jpg"
+  ],
+  "subject": "an old wooden farm cart",
+  "not": [
+   "a shopping trolley",
+   "a golf cart",
+   "a hand truck",
+   "a food cart or stall",
+   "a toy",
+   "a modern trailer",
+   "a painting of a cart",
+   "a go-kart"
+  ]
+ },
+ {
+  "id": "era5_motorcar",
+  "query": "brass era car | veteran car rally | Ford Model T touring | vintage tourer car | veteran car run",
+  "n": 48,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs16/era5_motorcar.jpg"
+  ]
+ }
+]
