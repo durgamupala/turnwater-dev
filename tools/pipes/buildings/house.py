@@ -141,6 +141,26 @@ WEATHER = float(os.environ.get('WEATHER', '1'))
 ARCH = sp.get('era') in ('III', 'IV', 'V', 'VI') and os.environ.get('ARCH', '1') == '1'   # 14 Dec precheck: e4 living +0.27, kitchen -0.15 (neutral), e7 modern living -0.69 -> off for VII+
 ARW = 0.07 if ARCH else 0.0
 SILLS = []
+# ---- exterior pass (era IV-VII houses; EXTERIOR=0 turns it off): window frames set back in real reveals, sills that
+# fill the reveal and throw water clear with a drip, lintels over every opening, a plinth course with a sloped top,
+# boxed eaves (fascia + soffit) or a projecting roof-edge band on flat roofs, and round downpipes placed clear of every
+# opening and leaf swing. Each era has its own trim (stone, cast stone, precast concrete, pressed steel flashing).
+ERA = sp.get('era'); EXT = ERA in ('IV', 'V', 'VI', 'VII') and os.environ.get('EXTERIOR', '1') == '1' and not K.get('skin')
+REV = float(K.get('reveal', {'IV': 0.11, 'V': 0.09, 'VI': 0.10, 'VII': 0.08}.get(ERA, 0.0))) if EXT else 0.0   # frame's outer face back from the wall face
+TRIM = {}
+if EXT:
+  if K.get('lintel'): TRIM['m'] = scan(K['lintel'], name='lintel_' + K['lintel'])
+  elif ERA == 'IV': TRIM['m'] = flat('dressed_stone_trim', (0.66, 0.63, 0.57), rough=0.88, spec=0.3)
+  elif ERA == 'V': TRIM['m'] = flat('cast_stone_trim', (0.71, 0.68, 0.62), rough=0.86, spec=0.3)
+  elif ERA == 'VI': TRIM['m'] = flat('precast_concrete_trim', (0.6, 0.6, 0.58), rough=0.9, spec=0.3)
+  else: TRIM['m'] = flat('flashing_paint_graphite', (0.17, 0.18, 0.19), rough=0.55, spec=0.2)
+  # sill: (nose proud of the wall, nose height, top above the reveal floor, ears past the jambs)
+  TRIM['sill'] = {'IV': (0.055, 0.1, 0.035, 0.06), 'V': (0.05, 0.075, 0.03, 0.05), 'VI': (0.045, 0.07, 0.025, 0.04), 'VII': (0.035, 0.04, 0.012, 0.012)}[ERA]
+  # lintel: (height, proud of the wall, ears past the jambs)
+  TRIM['lintel'] = {'IV': (0.18, 0.015, 0.1), 'V': (0.15, 0.012, 0.1), 'VI': (0.2, 0.01, 0.15), 'VII': (0.05, 0.02, 0.0)}[ERA]
+EAVE_CAP = {}   # (orient, wall line) -> highest z a lintel on that wall may reach (soffit / roof band underside)
+PLINTH = (0.0, 0.0)   # (height, proud) of the plinth course, read by the downpipes
+PATH_X = None   # front path span (plan x): the plinth stops there, the path runs up to the door step
 def weather_rgb(p, n, name):
   x, y, z = p.x, p.y, p.z; k = 1.0; tint = [1.0, 1.0, 1.0]
   mott = _nz.noise(Vector((x * 0.45, y * 0.45, z * 0.45 + SEED)))
@@ -161,7 +181,7 @@ def weather_rgb(p, n, name):
         k *= 1.0 - 0.16 * st * math.exp(-(zs - z) / 0.9)
   k = 1.0 - (1.0 - k) * WEATHER; tint = [1.0 - (1.0 - t_) * WEATHER for t_ in tint]   # WEATHER scales the strength (1 = as tuned)
   return (max(0.05, k * tint[0]), max(0.05, k * tint[1]), max(0.05, k * tint[2]), 1.0)
-WEATHER_GROUPS = ('walls_ext', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels')
+WEATHER_GROUPS = ('walls_ext', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels', 'sills')
 def finish_groups():
   for name, g in GROUPS.items():
     bm = g['bm']
@@ -324,6 +344,10 @@ def frame_bars(group, o, c, t, l, r_, zs, zh, fw, depth, at_off, mat, sill=True)
     x0_, x1_ = c + at_off - depth / 2, c + at_off + depth / 2
     box(group, x0_, l, zs, x1_, l + fw, zh, mat); box(group, x0_, r_ - fw, zs, x1_, r_, zh, mat); box(group, x0_, l + fw, zh - fw, x1_, r_ - fw, zh, mat)
     if sill: box(group, x0_, l + fw, zs, x1_, r_ - fw, zs + fw, mat)
+def along(group, o, face, sg, u0, u1, prof, mat):
+  """a convex profile [(d out from the wall face, z), ...] run along a wall face from u0 to u1 (plan coords)"""
+  P3 = (lambda u, d, z: (u, face + sg * d, z)) if o == 'x' else (lambda u, d, z: (face + sg * d, u, z))
+  solid_out(group, [P3(u0, d, z) for d, z in prof], [P3(u1, d, z) for d, z in prof], mat)
 LEAFN = [0]
 def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, swing, tw, panes=None, glass=False, knob=True):
   """a hinged leaf (door, casement, shutter) on its own node: origin on the hinge line at the wall face it swings
@@ -387,6 +411,8 @@ for op in P['opens']:
     if K.get('skin') and f >= 1: continue   # curtain-wall skin: the outer skin carries the glazing, the wall only has the opening
     SILLS.append(('x' if o == 'x' else 'y', l + (OX if o == 'x' else OY), r_ + (OX if o == 'x' else OY), zs, c + out * TE / 2 + (OY if o == 'x' else OX)))
     glass = K.get('glass', True); off = out * (t / 2 - 0.09) if kind != 'shutter' else 0.0
+    xr_ = EXT and kind != 'shutter' and abs(t - TE) < 1e-6   # exterior pass: the frame stands back REV in a reveal
+    if xr_: off = out * (t / 2 - REV - 0.05)
     if kind == 'shutter':   # unglazed opening, plank shutter inside, opens inward
       frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, t, 0.0, M['joinery'])
       plane = c + s_in * (t / 2 - 0.004)
@@ -396,7 +422,17 @@ for op in P['opens']:
     fw = 0.07 if kind != 'curtain' else 0.05
     frame_bars('f%d_windows' % f, o, c, t, l, r_, zs, zh, fw, 0.1, off, M['joinery'])
     # sills: stone/timber outside, board inside
-    if op['sill'] > 0.05:
+    if op['sill'] > 0.05 and xr_:   # exterior pass: the sill fills the reveal floor up to the frame and its nose sheds water clear of the wall
+      np_, nh_, st_, ear_ = TRIM['sill']; face_ = c + out * t / 2; fr_ = c + out * (t / 2 - REV + 0.003)
+      g_ = 'f%d_sills' % f
+      if o == 'x': box(g_, l + 0.002, min(fr_, face_), zs, r_ - 0.002, max(fr_, face_), zs + st_, TRIM['m'])
+      else: box(g_, min(fr_, face_), l + 0.002, zs, max(fr_, face_), r_ - 0.002, zs + st_, TRIM['m'])
+      slope_ = min(0.012, st_ * 0.6)   # weathered top: falls outward
+      along(g_, o, face_, out, l - ear_, r_ + ear_, [(0.0, zs + st_ - nh_), (np_, zs + st_ - nh_), (np_, zs + st_ - slope_), (0.0, zs + st_)], TRIM['m'])
+      a_ = c + s_in * t / 2   # board inside as before
+      if o == 'x': box('f%d_joinery' % f, l - 0.04, min(a_, a_ + s_in * 0.04), zs - 0.04, r_ + 0.04, max(a_, a_ + s_in * 0.04), zs, M['joinery'])
+      else: box('f%d_joinery' % f, min(a_, a_ + s_in * 0.04), l - 0.04, zs - 0.04, max(a_, a_ + s_in * 0.04), r_ + 0.04, zs, M['joinery'])
+    elif op['sill'] > 0.05:
       for side_, dep, mat_ in ((out, 0.07, M.get('plinth', M['joinery'])), (s_in, 0.04, M['joinery'])):
         a_ = c + side_ * t / 2
         if o == 'x': box('f%d_joinery' % f, l - 0.04, min(a_, a_ + side_ * dep), zs - 0.04, r_ + 0.04, max(a_, a_ + side_ * dep), zs, mat_)
@@ -484,6 +520,7 @@ if pm_ and os.environ.get('SITE', '1') == '1':
   if dr and dr['orient'] == 'x':
     M['path'] = scan(pm_, name='site_path_' + pm_); pw = max(1.2, dr['w'] + 0.6) if N < 3 else max(2.6, dr['w'] + 1.6); pl = K.get('path_len', 4.0)
     box('site_path', dr['at'] - pw / 2, -pl, -0.02, dr['at'] + pw / 2, -0.01, 0.025, M['path'])
+    PATH_X = (dr['at'] - pw / 2, dr['at'] + pw / 2)
     if sp.get('era') in ('V', 'VI', 'VII'):   # kerb edging
       for x_ in (dr['at'] - pw / 2 - 0.06, dr['at'] + pw / 2):
         box('site_path', x_, -pl, -0.05, x_ + 0.06, -0.01, 0.06, M.get('plinth', M['slab_edge']))
@@ -610,6 +647,8 @@ if sp.get('era') in ('IV', 'V') and os.environ.get('DADO', '0') == '1':
           else: box('f%d_dado' % f, lo_, s0, za_, hi_, s1, zb_, m_)
 if M.get('plinth'):   # plinth skin on the outside face of the ground-floor walls, broken at door openings
   ph = 0.45; d_ = 0.03
+  if EXT: ph, d_ = {'IV': (0.5, 0.04), 'V': (0.45, 0.03), 'VI': (0.6, 0.03), 'VII': (0.3, 0.015)}[ERA]
+  PLINTH = (ph, d_)
   for wl in P['walls']:
     if wl['floor'] != 0 or not wl['ext']: continue
     o, c = wl['orient'], wl['c']; face = c - TE / 2 if (c < (D if o == 'x' else W) / 2) else c + TE / 2
@@ -619,9 +658,15 @@ if M.get('plinth'):   # plinth skin on the outside face of the ground-floor wall
       if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] == 0:
         st_ = 0.15 if op['kind'] == 'front_door' else 0.0   # the door step takes the plinth's place there (no overlapping skins)
         l_, r2 = op['at'] - op['w'] / 2 - st_, op['at'] + op['w'] / 2 + st_
+        if EXT and op['kind'] == 'front_door' and PATH_X and o == 'x' and c < D / 2: l_, r2 = min(l_, PATH_X[0] - 0.02), max(r2, PATH_X[1] + 0.02)   # the path runs up to the step: no plinth under it
+        segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
+      elif EXT and op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] + TRIM['sill'][2] - TRIM['sill'][1] < ph + 0.01:   # low window: its sill would sit on the plinth
+        l_, r2 = op['at'] - op['w'] / 2 - TRIM['sill'][3] - 0.01, op['at'] + op['w'] / 2 + TRIM['sill'][3] + 0.01
         segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
     for p0, p1 in segs:
       sg = -1 if face < (D if o == 'x' else W) / 2 else 1   # skin sits on the outer face, not inside the wall
+      if EXT:   # plinth course with a weathered (sloped) top: water runs off it, the shadow line reads like real coursing
+        ch_ = min(0.04, d_ * 1.2); along('f0_plinth', o, face, sg, p0, p1, [(0.0, -0.25), (d_, -0.25), (d_, ph - ch_), (0.004, ph), (0.0, ph)], M['plinth']); continue
       if o == 'x': box('f0_plinth', p0, min(face, face + sg * d_), -0.25, p1, max(face, face + sg * d_), ph, M['plinth'])
       else: box('f0_plinth', min(face, face + sg * d_), p0, -0.25, max(face, face + sg * d_), p1, ph, M['plinth'])
 
@@ -759,8 +804,39 @@ else:
     for dx in (-0.12, 0.12):
       cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zr + 0.9, cxp + 0.07, cyp + 0.07, zr + 1.15, M['chimney'])
 
+# ---------------- exterior pass: eaves and roof edge (era IV-VII houses, EXT)
+EXTG = 'eaves_boards'   # fascia, soffit, bargeboards: painted timber, kept off the roof's lichen tint
+if EXT and K.get('roof_kind') != 'flat':
+  # boxed eaves: fascia board at the deck edge, level soffit back to the wall (a dark shadow line under the eaves that
+  # every photographed house has; the bare deck edge read as a cardboard lid). Detached houses also get bargeboards
+  # under the verges; terraces share their verges with the neighbours and keep the plain tiled verge.
+  em = flat('eaves_paint', tuple(K.get('eaves_rgb', (0.9, 0.89, 0.86) if ERA != 'IV' else (0.84, 0.82, 0.77))), rough=0.5, spec=0.25)
+  FT, nz_ = 0.025, rt / math.cos(pitch); ze_ = ZT - dz
+  zs1 = ze_ - 0.004; zs0 = zs1 - 0.018   # soffit board
+  for side in (0, 1):
+    sv = -1 if side == 0 else 1; ve = -ov if side == 0 else span + ov; vw = 0.0 if side == 0 else span
+    def RB(u0, u1, v0, v1, z0_, z1_):
+      a_, b_ = RP(u0, v0, z0_), RP(u1, v1, z1_); box(EXTG, min(a_[0], b_[0]), min(a_[1], b_[1]), z0_, max(a_[0], b_[0]), max(a_[1], b_[1]), z1_, em)
+    RB(-ov - FT, L_ + ov + FT, min(ve, ve + sv * FT), max(ve, ve + sv * FT), ze_ - 0.17, ze_ + nz_ - 0.03)   # fascia
+    if ov > 0.08: RB(-ov, L_ + ov, min(ve, vw), max(ve, vw), zs0, zs1)                                    # soffit
+    EAVE_CAP[('x' if along_x else 'y', round(TE / 2 if side == 0 else span - TE / 2, 4))] = zs0 - 0.006
+  if not sp.get('party_walls') and ov > 0.08:
+    for uo, us in ((-ov, -1), (L_ + ov, 1)):
+      for side in (0, 1):
+        ve = -ov if side == 0 else span + ov; vr = span / 2
+        prof = [(ve, ze_ - 0.14), (vr, zr - 0.14), (vr, zr + nz_ - 0.06), (ve, ze_ + nz_ - 0.06)]
+        solid_out(EXTG, [RP(uo, v, z) for v, z in prof], [RP(uo + us * FT, v, z) for v, z in prof], em)
+if EXT and K.get('roof_kind') == 'flat':
+  # projecting roof-edge band: the flat-roof eaves (a crisp shadow line at the top of the wall). Precast concrete on
+  # era VI blocks, a slim graphite pressed-metal fascia on era VII. Lintels below stay under it.
+  PB, BH = {'VI': (0.22, 0.32), 'VII': (0.3, 0.22)}.get(ERA, (0.2, 0.25)); zb0, zb1 = ZT - BH * 0.55, ZT + BH * 0.45
+  bm_ = TRIM['m']
+  box('parapet_band', -PB, -PB, zb0, W + PB, 0.0, zb1, bm_); box('parapet_band', -PB, D, zb0, W + PB, D + PB, zb1, bm_)
+  box('parapet_band', -PB, 0.0, zb0, 0.0, D, zb1, bm_); box('parapet_band', W, 0.0, zb0, W + PB, D, zb1, bm_)
+  for o_, c_ in (('x', TE / 2), ('x', D - TE / 2), ('y', TE / 2), ('y', W - TE / 2)): EAVE_CAP[(o_, round(c_, 4))] = zb0 - 0.006
+
 # ---------------- rainwater goods (eras IV+ pitched roofs): gutters along both eaves, downpipes at the corners to the ground
-if K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V', 'VI', 'VII')):
+if not EXT and K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V', 'VI', 'VII')):
   gm = flat('gutter_paint', tuple(K.get('gutter_rgb', (0.06, 0.06, 0.065))), rough=0.45, spec=0.25)   # paint = natural-sheen cap 0.5 factor (= level 0.25; colour_gate sheen FIX on bld21b)
   for side in (0, 1):
     v_out = (-ov - 0.06) if side == 0 else (span + ov + 0.06); ze = ZT - dz - 0.02
@@ -772,8 +848,98 @@ if K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V'
       q_ = RP(u_, vin + (-0.07 if side == 0 else 0.07), 0)
       box('roof_gutters', q_[0] - 0.04, q_[1] - 0.04, 0.05, q_[0] + 0.04, q_[1] + 0.04, ze - 0.35, gm)
       box('roof_gutters', min(p_[0], q_[0]) - 0.035, min(p_[1], q_[1]) - 0.035, ze - 0.4, max(p_[0], q_[0]) + 0.035, max(p_[1], q_[1]) + 0.035, ze - 0.1, gm)   # offset a hair slimmer than the pipe: no coincident sides
-# ---------------- stone lintels over openings on brick fronts (era IV kits ask for them)
-if K.get('lintel'):
+# exterior pass: half-round gutters on the fascia, round downpipes with swan necks, wall brackets, shoes and gullies,
+# each pipe placed where no opening, leaf swing, balcony, canopy or path is (flat roofs: hopper heads under the band)
+def wall_opens(o, c): return [op for op in P['opens'] if op['orient'] == o and abs(op['c'] - c) < 1e-6]
+def pipe_spots(o, c, L, n=2, margin=0.34):
+  bad = []
+  for op in wall_opens(o, c):
+    bad.append((op['at'] - op['w'] / 2 - margin, op['at'] + op['w'] / 2 + margin))
+    if op['kind'] == 'balcony_door': bw_ = K.get('balcony_w', 2.6); bad.append((op['at'] - bw_ / 2 - 0.2, op['at'] + bw_ / 2 + 0.2))
+    if op['kind'] == 'front_door' and K.get('canopy'): bad.append((op['at'] - op['w'] / 2 - 1.2, op['at'] + op['w'] / 2 + 1.2))
+  if PATH_X and o == 'x' and c < D / 2: bad.append((PATH_X[0] - 0.3, PATH_X[1] + 0.3))
+  spots = []
+  for u0, st_ in ((0.24, 0.1), (L - 0.24, -0.1)):
+    u = u0
+    while 0.2 <= u <= L - 0.2 and abs(u - u0) < 2.5:
+      if all(not (a_ < u < b_) for a_, b_ in bad) and all(abs(u - q) > 1.5 for q in spots): spots.append(u); break
+      u += st_
+  return spots[:n]
+def downpipe(o, face, sg, u, ztop, Rp, pm, top_from=None):
+  """round downpipe on the wall face at u: shoe + gully at the foot, collars and wall straps every ~1.8 m; top_from =
+  (d, z) of the gutter outlet: a 45 deg swan neck runs from there back to the wall"""
+  g_ = 'rainwater'; pd_ = PLINTH[1] if M.get('plinth') else 0.0; ax = pd_ + Rp + 0.012
+  def PT(u_, d_, z_): return (u_, face + sg * d_, z_) if o == 'x' else (face + sg * d_, u_, z_)
+  def ring(d_, r_, z0_, z1_, d1_=None, n=12):
+    d1_ = d_ if d1_ is None else d1_
+    solid_out(g_, [PT(u + r_ * math.cos(2 * math.pi * k / n), d_ + r_ * math.sin(2 * math.pi * k / n), z0_) for k in range(n)],
+              [PT(u + r_ * math.cos(2 * math.pi * k / n), d1_ + r_ * math.sin(2 * math.pi * k / n), z1_) for k in range(n)], pm)
+  def BX(u0, u1, d0, d1, z0_, z1_):
+    a_, b_ = PT(u0, d0, z0_), PT(u1, d1, z1_); box(g_, min(a_[0], b_[0]), min(a_[1], b_[1]), z0_, max(a_[0], b_[0]), max(a_[1], b_[1]), z1_, pm)
+  zj = ztop
+  if top_from:
+    do_, zo_ = top_from; zn_ = zo_ - 0.07; dl_ = do_ - ax
+    ring(do_, Rp, zn_, zo_ + 0.004)                       # outlet drop from the gutter
+    ring(ax, Rp, zn_ - dl_, zn_ + 0.002, d1_=do_)        # 45 deg swan neck back to the wall
+    zj = zn_ - dl_ + 0.004
+  ring(ax, Rp, 0.1, zj)                                   # the pipe
+  ring(ax, Rp + 0.008, 0.06, 0.13)                        # shoe socket
+  BX(u - Rp * 0.75, u + Rp * 0.75, ax, ax + Rp + 0.06, 0.05, 0.11)   # shoe kicks the water out over the gully
+  BX(u - 0.15, u + 0.15, pd_ + 0.006, ax + Rp + 0.16, -0.03, 0.035)   # gully grate kerb
+  z_ = max(PLINTH[0] + 0.5, 0.9)
+  while z_ < zj - 0.35:                                   # collar + strap into the wall
+    ring(ax, Rp + 0.007, z_, z_ + 0.045); BX(u - 0.015, u + 0.015, 0.0, ax - Rp + 0.004, z_, z_ + 0.045); z_ += 1.8
+if EXT:
+  gm = flat('gutter_paint', tuple(K.get('gutter_rgb', {'IV': (0.06, 0.06, 0.065), 'V': (0.07, 0.07, 0.075), 'VI': (0.24, 0.25, 0.26), 'VII': (0.17, 0.18, 0.19)}[ERA])), rough=0.45, spec=0.25)
+  Rp = {'IV': 0.038, 'V': 0.036, 'VI': 0.05, 'VII': 0.05}[ERA]
+  if K.get('roof_kind') != 'flat':
+    zg = ZT - dz - 0.005
+    for side in (0, 1):
+      sv = -1 if side == 0 else 1; vf = (-ov - 0.025) if side == 0 else (span + ov + 0.025)   # fascia's outer face
+      prof = [(0.0, zg), (0.0, zg - 0.06), (0.03, zg - 0.11), (0.09, zg - 0.11), (0.12, zg - 0.06), (0.125, zg)]   # half-round gutter on the fascia
+      pa_ = [RP(-ov - 0.025, vf + sv * d_, z_) for d_, z_ in prof]; pb_ = [RP(L_ + ov + 0.025, vf + sv * d_, z_) for d_, z_ in prof]
+      solid_out('rainwater', pa_, pb_, gm)
+      o_ = 'x' if along_x else 'y'; c_ = TE / 2 if side == 0 else span - TE / 2; face_ = 0.0 if side == 0 else span
+      for u_ in pipe_spots(o_, c_, L_):
+        downpipe(o_, face_, sv, u_, zg - 0.11, Rp, gm, top_from=(ov + 0.025 + 0.06, zg - 0.105))
+  else:
+    zb0_ = EAVE_CAP[('x', round(TE / 2, 4))] + 0.006
+    for o_, c_, face_, sv, L in (('y', TE / 2, 0.0, -1, D), ('y', W - TE / 2, W, 1, D), ('x', D - TE / 2, D, 1, W)):
+      for u_ in pipe_spots(o_, c_, L, n=1 if o_ == 'y' else 2):
+        pd_ = PLINTH[1] if M.get('plinth') else 0.0; ax_ = pd_ + Rp + 0.012
+        PT = (lambda u, d, z: (u, face_ + sv * d, z)) if o_ == 'x' else (lambda u, d, z: (face_ + sv * d, u, z))
+        top = [PT(u_ + du, d, zb0_ - 0.003) for du, d in ((-0.14, 0.004), (0.14, 0.004), (0.14, ax_ + Rp + 0.07), (-0.14, ax_ + Rp + 0.07))]
+        bot = [PT(u_ + du, d, zb0_ - 0.3) for du, d in ((-0.07, 0.004), (0.07, 0.004), (0.07, ax_ + Rp + 0.01), (-0.07, ax_ + Rp + 0.01))]
+        solid_out('rainwater', bot, top, gm)   # hopper head under the roof band
+        downpipe(o_, face_, sv, u_, zb0_ - 0.296, Rp, gm)
+# ---------------- lintels over openings: era IV kits name a stone; the exterior pass gives every era IV-VII house its own
+if EXT:
+  lh_, lp_, le_ = TRIM['lintel']; byw = {}
+  for op in P['opens']:
+    o, c = op['orient'], op['c']
+    if not any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2))): continue
+    byw.setdefault((op['floor'], o, round(c, 4)), []).append([op['at'] - op['w'] / 2 - le_, op['at'] + op['w'] / 2 + le_, op['floor'] * H + op['head']])
+  for (f, o, c), iv in byw.items():
+    side = -1 if (o == 'x' and c < D / 2) or (o == 'y' and c < W / 2) else 1; face = c + side * TE / 2; Lw = W if o == 'x' else D
+    cap = min(EAVE_CAP.get((o, c), 1e9), ZT - 0.006) if f == N - 1 else 1e9
+    iv.sort(key=lambda q: (q[2], q[0])); mg = []
+    for a_, b_, z_ in iv:   # one lintel over openings that share a head and nearly touch
+      if mg and abs(mg[-1][2] - z_) < 1e-4 and a_ <= mg[-1][1] + 0.05: mg[-1][1] = max(mg[-1][1], b_)
+      else: mg.append([a_, b_, z_])
+    out_ = []
+    for a_, b_, z_ in sorted(mg, key=lambda q: q[2]):
+      z1_ = min(z_ + lh_, cap)
+      if z1_ - z_ < 0.04: continue
+      a_, b_ = max(a_, 0.02), min(b_, Lw - 0.02)
+      for a2, b2, z2, z3 in out_:   # a lower lintel already there: this one's ears stop at it
+        if a_ < b2 and b_ > a2 and z_ < z3 and z1_ > z2:
+          if a2 > a_ and a2 < b_ - 0.2 and b2 >= b_: b_ = a2 - 0.002
+          elif b2 < b_ and b2 > a_ + 0.2 and a2 <= a_: a_ = b2 + 0.002
+      if b_ - a_ < 0.2: continue
+      out_.append((a_, b_, z_, z1_))
+      if o == 'x': box('f%d_lintels' % f, a_, min(face, face + side * lp_), z_, b_, max(face, face + side * lp_), z1_, TRIM['m'])
+      else: box('f%d_lintels' % f, min(face, face + side * lp_), a_, z_, max(face, face + side * lp_), b_, z1_, TRIM['m'])
+elif K.get('lintel'):
   lm = scan(K['lintel'], name='lintel_' + K['lintel'])
   for op in P['opens']:
     o, c = op['orient'], op['c']; ext = any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2)))
