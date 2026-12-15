@@ -43,6 +43,14 @@ PY
     RS=$P/household/room_shot.py; [ -s $RS ] || { mkdir -p $(dirname $RS); curl -fsSL -o $RS https://raw.githubusercontent.com/durgamupala/turnwater-dev/claude/project-thread-j3sr4e/tools/pipes/household/room_shot.py || rm -f $RS; }
     read rr rp <<< "$RM"; UPMASK=1 ROOM=$rr PLACE=$rp $BL -b -P $RS -- $d/fit/${id}_bl.glb $d/field.png 640 > $d/field.log 2>&1
   else UPMASK=1 $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1; fi; [ -s $d/field.png ] || echo "PRECHECK $id FIELD FAIL"
+  # three views (hukg42 6abfb3a5, photo_ref judges NAME.v1/.v2/.v3.png on the MEDIAN view): as qa/views.sh VIEWS=frame
+  # (as-is, FILL x0.85, camera +8 deg), run here so a segfault at bpy exit after writing is not a failure. Outdoor shots only.
+  if [ -z "$RM" ] && [ -s $d/field.png ] && [ "${VIEWS3:-1}" = 1 ]; then
+    cp $d/field.png $d/field.v1.png; F0=${FILL:-0.86}
+    FILL=$(python3 -c "print(round($F0*0.85,3))") $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.v2.png late_afternoon 640 > $d/field.v2.log 2>&1
+    if [ -n "${CAM_ELEV:-}" ]; then CAM_ELEV=$(python3 -c "print(${CAM_ELEV}+8)") $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.v3.png late_afternoon 640 > $d/field.v3.log 2>&1
+    else CAM_ELEV_ADD=8 $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.v3.png late_afternoon 640 > $d/field.v3.log 2>&1; fi
+  fi
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1; [ -s $d/shot.png ] || echo "PRECHECK $id SHOT FAIL"
 done
 SPECS=$P/works/specs python3 - $O "$@" > $O/photo_items.json <<'PY'
@@ -50,7 +58,7 @@ import json, sys, os
 O, ids = sys.argv[1], sys.argv[2:]; out = []
 for id_ in ids:
   ph = json.load(open('%s/%s.json' % (os.environ['SPECS'], id_)))['photo']; f = '%s/%s/field.png' % (O, id_)
-  if os.path.exists(f): out.append({'id': id_, 'query': ph['query'], 'n': 24, 'renders': [f], **{k: ph[k] for k in ('not', 'not_title', 'subject') if k in ph}})
+  if os.path.exists(f): out.append({'id': id_, 'query': ph['query'], 'n': 24, 'renders': ([f[:-4] + '.v%d.png' % k for k in (1, 2, 3)] if all(os.path.exists(f[:-4] + '.v%d.png' % k) for k in (1, 2, 3)) else [f]), **{k: ph[k] for k in ('not', 'not_title', 'subject') if k in ph}})
 print(json.dumps(out))
 PY
 SPECS=$P/works/specs python3 - $O "$@" > $O/colour_items.json <<'PY'
