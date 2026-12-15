@@ -135,7 +135,7 @@ def skytram():
   cell = _mat('hw_liftcell', None, 'concrete_panels', 3.0, target=(0.32, 0.31, 0.29), contrast=0.5, rough=0.7)
   screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat('hw_glass_tinted', (0.72, 0.78, 0.78), 0.02)   # cabins use solar-tinted laminated glass
+  gl = glass_mat('hw_glass_tinted', tuple(F.get('glass_tint', (0.72, 0.78, 0.78))), 0.02)   # cabins use solar-tinted laminated glass (15 Dec: pale tint showed the warm interior as amber windows; real cabin windows read dark grey with sky reflections)
   PY, PZ = 0.22, 0.3   # boxy superellipse section: flat sides, well rounded corners
   def hwid(x):   # plan: full width over the middle, ends drawn in to a rounded nose (both ends alike: it runs both ways)
     e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.03 + 0.97 * math.sin(e * math.pi / 2) ** 0.5)
@@ -290,6 +290,15 @@ def skytram():
   for sy in (-1, 1):   # roof walkway grating strips with toe rails, for line staff
     panel(V3((sy * 2.85, 0, zr + 0.045)), (1.5, 0.6, 0.03), steel, bevel=0.2)
     for yq in (-0.32, 0.32): bar(V3((sy * 2.1, yq, zr + 0.08)), V3((sy * 3.6, yq, zr + 0.08)), 0.012, steel, sides=8)
+  if F.get('roof_kit'):   # 15 Dec: up close the roof read blank (detail z -1.5): real cabin roofs carry HVAC units with louvres and fan grilles, walkway handrails, a beacon
+    for sx in (-1, 1):
+      hv_ = V3((sx * 4.0, 0, zr + 0.03)); panel(hv_ + V3((0, 0, 0.2)), (0.9, 1.3, 0.4), roofp, bevel=0.15)   # HVAC unit
+      for q_ in range(5): panel(hv_ + V3((sx * 0.452, -0.5 + 0.25 * q_, 0.2)), (0.012, 0.16, 0.3), dark, bevel=0.3)   # louvres on its end face
+      bar(hv_ + V3((0, 0, 0.395)), hv_ + V3((0, 0, 0.43)), 0.3, dark, sides=20)   # fan grille ring
+      for sy in (-1, 1):   # handrail stanchions + rail beside the walkway
+        for xq in (2.2, 2.85, 3.5): bar(V3((sx * xq, sy * 0.45, zr + 0.03)), V3((sx * xq, sy * 0.45, zr + 0.62)), 0.016, steel, sides=8)
+        bar(V3((sx * 2.2, sy * 0.45, zr + 0.6)), V3((sx * 3.5, sy * 0.45, zr + 0.6)), 0.02, steel, sides=8)
+    bc_ = V3((1.2, 0.55, zr + 0.32)); bar(bc_, bc_ + V3((0, 0, 0.1)), 0.06, lens, sides=12)   # beacon on the fairing
   # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
   # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling).
   # 13 Dec: the old carriage was a closed rusty box: real ones are open painted frames with the wheel rows in sight, on
