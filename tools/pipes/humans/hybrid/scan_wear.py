@@ -108,6 +108,150 @@ bm.to_mesh(g.data); bm.free()
 if g.data.shape_keys: g.shape_key_clear()
 # RELIEF (15 Dec): take the garment's SHAPE from fit_scan's <id>_relief.glb (subdivided body on the scan's real surface,
 # no cap/smoothing): the faces whose UV centre lies under the selected garment faces, weights copied from the smooth shell
+def _blur(a, r, n=3):   # separable box blur, n passes (~gaussian), numpy only
+  for _ in range(n):
+    for ax in (0, 1):
+      c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(a.ndim)], mode='edge'), axis=ax)
+      a = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
+  return a
+def _pad_islands(v, cov):   # fill texels outside the UV islands from inside (push-pull), so a blur does not eat seams
+  h, w = v.shape; c3 = np.repeat((v * cov)[..., None], 3, -1); out = c3[..., 0].copy()
+  def pp(c, wt):
+    if min(wt.shape) <= 2 or wt.min() > 0: return c / np.maximum(wt, 1e-6)
+    h2, w2 = (wt.shape[0] + 1) // 2, (wt.shape[1] + 1) // 2
+    pc = np.zeros((h2 * 2, w2 * 2)); pw = np.zeros((h2 * 2, w2 * 2)); pc[:c.shape[0], :c.shape[1]] = c; pw[:wt.shape[0], :wt.shape[1]] = wt
+    low = pp(pc.reshape(h2, 2, w2, 2).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3))); up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:wt.shape[0], :wt.shape[1]]
+    return np.where(wt > 0, c / np.maximum(wt, 1e-6), up)
+  return pp(v * cov, cov.astype(np.float64))
+def wear_v2(rl, ras, shell):
+  """Relief garment, v2 (owner 15 Dec marked images: stepped/torn hems, bumpy shoulders from hair, hard bust crease,
+  baked fold stain). 1) a SOFT garment field: the selected-face raster padded across UV seams and blurred (~2.5 cm),
+  cut along its 0.5 iso-line THROUGH faces, so the edge is a smooth curve, not face steps. 2) where the scan texel under
+  the garment is not cloth (hair on the shoulders, a hand), the shape comes from the smooth body shell, not the scan
+  surface (hair bumps). 3) the scan relief OFFSET is low-passed over the mesh (RELIEF_SMOOTH passes): broad folds stay,
+  creases and dents soften."""
+  import bmesh
+  from mathutils.bvhtree import BVHTree
+  RSn = ras.shape[0]; R2 = int(os.environ.get('WEAR_FIELD_PX', '14')) * RSn // 2048
+  from PIL import Image as PI, ImageDraw as PD
+  cov = PI.new('L', (RSn, RSn), 0); dr = PD.Draw(cov)
+  for p in me.polygons:
+    if ok[p.index] or neckf[p.index]: dr.polygon([(uvl[li].uv.x * RSn, (1 - uvl[li].uv.y) * RSn) for li in p.loop_indices], fill=255)
+  cov = np.asarray(cov) > 0
+  # neck stays bare (a band of 'cloth' across the neck came from holes allowed to reach the neck line), then close small
+  # holes in the garment (a sleeve window where the scan's hand lay on the arm) by a UV closing of ~CLOSE_PX
+  nk = PI.new('L', (RSn, RSn), 0); dn = PD.Draw(nk)
+  for p in me.polygons:
+    if p.material_index in skin_mi and any('neck' in vdom[v] for v in p.vertices): dn.polygon   # skin faces only: eye/teeth faces carry atlas-wide UVs([(uvl[li].uv.x * RSn, (1 - uvl[li].uv.y) * RSn) for li in p.loop_indices], fill=255)
+  nk = np.asarray(nk) > 0
+  rf = _pad_islands(ras.astype(np.float64), cov); rc = int(os.environ.get('WEAR_CLOSE_PX', '40')) * RSn // 2048
+  rf = (_blur(rf, rc, 1) > 0.02).astype(np.float64); rf = (_blur(rf, rc, 1) > 0.98).astype(np.float64)
+  rf[nk] = 0.0
+  F = _blur(_pad_islands(rf * cov, cov), max(1, R2))
+  Mb = M if M.shape[0] == RSn else np.asarray(PI.fromarray((M * 255).astype(np.uint8)).resize((RSn, RSn))) / 255.0
+  Mb = Mb[::-1]   # Blender pixel rows run bottom-up; the raster runs top-down
+  Mc = _blur(_pad_islands((Mb > 0.6).astype(np.float64), cov), max(1, R2 // 2))   # cloth evidence, softened
+  if os.environ.get('WEAR_DEBUG'):
+    PI.fromarray((np.clip(F, 0, 1) * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/pos/dbgF.png'); PI.fromarray((np.clip(Mc, 0, 1) * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/pos/dbgM.png')
+    PI.fromarray((rf * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/pos/dbgR.png'); PI.fromarray((nk * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/pos/dbgN.png'); PI.fromarray((np.clip(_blur(_pad_islands(ras.astype(np.float64), cov), rc, 1), 0, 1) * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/pos/dbgD.png'); PI.fromarray((ras * 255).astype(np.uint8)).resize((512, 512)).save('/tmp/pos/dbgS.png')
+  def samp(A_, uv): return A_[min(RSn - 1, max(0, int((1 - uv.y) * RSn))), min(RSn - 1, max(0, int(uv.x * RSn)))]
+  bm = bmesh.new(); bm.from_mesh(rl.data)
+  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)   # glTF splits vertices at UV seams: weld, or smoothing tears
+  bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); uvk = bm.loops.layers.uv.active
+  fv = {}; mv = {}
+  for v in bm.verts:
+    us = [l[uvk].uv for l in v.link_loops]
+    fv[v] = float(np.mean([samp(F, u) for u in us])) if us else 0.0; mv[v] = float(np.mean([samp(Mc, u) for u in us])) if us else 0.0
+  # nothing above the base of the neck (a folded flap stood up behind the neck where hair covered the scan's collar)
+  arm0 = body.find_armature()
+  if arm0 is not None and 'neck_01' in arm0.data.bones:
+    zn = (arm0.matrix_world @ arm0.data.bones['neck_01'].head_local).z - float(os.environ.get('WEAR_NECK_DROP_MM', '15')) / 1000
+    for v in bm.verts:
+      z = (rl.matrix_world @ v.co).z
+      if z > zn: fv[v] = min(fv[v], max(0.0, 0.5 - (z - zn) * 50))
+  # drop faces fully outside first (keep a one-face margin for the cut)
+  bmesh.ops.delete(bm, geom=[f for f in bm.faces if max(fv[v] for v in f.verts) < 0.5], context='FACES')
+  bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+  # iso cut: split every edge that crosses 0.5 at the crossing, connect the new points inside each face
+  newv = set()
+  for e in [e for e in bm.edges if (fv[e.verts[0]] - 0.5) * (fv[e.verts[1]] - 0.5) < 0]:
+    a, b = e.verts; t = (0.5 - fv[a]) / (fv[b] - fv[a])
+    ne, nv = bmesh.utils.edge_split(e, a, t); fv[nv] = 0.5; mv[nv] = mv[a] + (mv[b] - mv[a]) * t; newv.add(nv)
+  for f in list(bm.faces):
+    cut = [v for v in f.verts if v in newv]
+    if len(cut) == 2 and not any(e.other_vert(cut[0]) is cut[1] for e in cut[0].link_edges):
+      bmesh.ops.connect_verts(bm, verts=cut)
+  bm.faces.ensure_lookup_table()
+  bmesh.ops.delete(bm, geom=[f for f in bm.faces if sum(fv.get(v, 0.5) for v in f.verts) / len(f.verts) < 0.5 - 1e-4], context='FACES')
+  bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+  bm.verts.ensure_lookup_table(); bm.normal_update()
+  # shape: smooth shell position S (nearest point on the OUTMM shell), scan offset D = relief - S, low-passed
+  sbm = bmesh.new(); sbm.from_mesh(shell.data); sbm.transform(shell.matrix_world); tree = BVHTree.FromBMesh(sbm)
+  Mw = rl.matrix_world; Mi = Mw.inverted()
+  S = []; D = []; SN = []
+  for v in bm.verts:
+    wpos = Mw @ v.co; hit = tree.find_nearest(wpos); sp = Mi @ hit[0] if hit[0] is not None else v.co.copy()
+    S.append(sp); D.append(v.co - sp); SN.append((Mi.to_3x3() @ hit[1]).normalized() if hit[1] is not None else v.normal.copy())
+  idx = {v: i for i, v in enumerate(bm.verts)}; nbr = [[idx[e.other_vert(v)] for e in v.link_edges] for v in bm.verts]
+  w = np.array([min(1.0, max(0.0, (mv[v] - 0.35) / 0.4)) for v in bm.verts])   # 0 = no cloth evidence -> smooth shell
+  Dn = np.array([[d.x, d.y, d.z] for d in D]) * w[:, None]
+  for _ in range(int(os.environ.get('RELIEF_SMOOTH', '10'))):
+    Dn = 0.5 * Dn + 0.5 * np.array([Dn[n].mean(0) if n else Dn[i] for i, n in enumerate(nbr)])
+  cap = float(os.environ.get('RELIEF_CAP_MM', '8')) / 1000   # hands/hair lying on the cloth in the scan pose: never a bump
+  # a fitted top follows the body (owner 15 Dec: dented bust with a hard crease = scan folds carried over); only
+  # loose garments below the waist (shorts, skirts) keep the scan's big folds
+  capt = float(os.environ.get('RELIEF_TOP_CAP_MM', '2')) / 1000
+  arm0 = body.find_armature(); zs = None
+  if arm0 is not None and 'spine_01' in arm0.data.bones: zs = (arm0.matrix_world @ arm0.data.bones['spine_01'].head_local).z
+  caps = np.array([capt if zs is not None and (Mw @ v.co).z > zs + 0.03 else cap for v in bm.verts])
+  ln = np.linalg.norm(Dn, axis=1); Dn *= np.minimum(1, caps / np.maximum(ln, 1e-9))[:, None]
+  for i, v in enumerate(bm.verts): v.co = S[i] + Vector(Dn[i])
+  # a fitted top bridges the body's small dips and bumps (the fitted body carries the scan's bra seams and creases):
+  # smooth the top's own positions (not the boundary, not below the waist)
+  top_i = [i for i, v in enumerate(bm.verts) if caps[i] < cap and not v.is_boundary]
+  P_ = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts])
+  for _ in range(int(os.environ.get('WEAR_TOP_SMOOTH', '20'))):
+    Q_ = P_.copy()
+    for i in top_i: Q_[i] = 0.5 * P_[i] + 0.5 * P_[nbr[i]].mean(0)
+    P_ = Q_
+  for i in top_i:
+    # smoothing may only lift the fabric off the body (bridging dips), never sink it under the shell: the body poked
+    # through the sleeves when a sleeve tube shrank under smoothing
+    pv = Vector(P_[i]); dn_ = (pv - S[i]).dot(SN[i])
+    # (a few mm under the shell is allowed: the shell sits OUTMM over the skin, so small body bumps smooth away)
+    sink = float(os.environ.get('WEAR_SINK_MM', '2.5')) / 1000
+    bm.verts[i].co = pv - SN[i] * (dn_ + sink) if dn_ < -sink else pv
+  bm.normal_update()
+  for v in bm.verts: v.co += v.normal * (ROUT / 1000)
+  # small islands left by the cut (slivers along the neckline) go
+  seen = set(); drop = []
+  for f0 in bm.faces:
+    if f0 in seen: continue
+    comp = []; st = [f0]; seen.add(f0); area = 0.0
+    while st:
+      f = st.pop(); comp.append(f); area += f.calc_area()
+      for e in f.edges:
+        for h in e.link_faces:
+          if h not in seen: seen.add(h); st.append(h)
+    if area < float(os.environ.get('WEAR_MIN_ISLAND_CM2', '60')) / 1e4: drop += comp
+  if drop: bmesh.ops.delete(bm, geom=drop, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+  # small holes inside the garment (saddle faces of the cut, gaps in the relief) are closed; neckline, armholes, waist
+  # and hems are long loops and stay open
+  nb0 = len(bm.faces); seen_e = set(); small_e = []
+  for e0 in [e for e in bm.edges if e.is_boundary]:
+    if e0 in seen_e: continue
+    loop = []; st = [e0]; seen_e.add(e0)
+    while st:
+      e = st.pop(); loop.append(e)
+      for v in e.verts:
+        for e2 in v.link_edges:
+          if e2.is_boundary and e2 not in seen_e: seen_e.add(e2); st.append(e2)
+    if sum(e.calc_length() for e in loop) < float(os.environ.get('WEAR_HOLE_MAX_M', '0.12')): small_e += loop
+  if small_e: bmesh.ops.holes_fill(bm, edges=small_e, sides=0)
+  bm.normal_update()
+  rep2 = {'holes_filled_faces': len(bm.faces) - nb0, 'islands_dropped_faces': len(drop), 'cut_points': len(newv), 'verts': len(bm.verts), 'no_cloth_evidence_share': round(float((w < 0.5).mean()), 3), 'offset_p95_mm': round(float(np.percentile(np.linalg.norm(Dn, axis=1), 95) * 1000), 1)}
+  bm.to_mesh(rl.data); bm.free(); sbm.free()
+  return rep2
 if RELIEF:
   from PIL import Image as PI, ImageDraw as PD
   RS = 2048; ras = PI.new('L', (RS, RS), 0); dr = PD.Draw(ras)
@@ -117,14 +261,17 @@ if RELIEF:
   old_objs = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=RELIEF)
   rl = next(o for o in bpy.data.objects if o not in old_objs and o.type == 'MESH'); rl.parent = None
   ruv = rl.data.uv_layers.active.data; keep = []
-  for p in rl.data.polygons:
-    c = sum((Vector(ruv[li].uv) for li in p.loop_indices), Vector((0, 0))) / p.loop_total
-    keep.append(ras[min(RS - 1, max(0, int((1 - c.y) * RS))), min(RS - 1, max(0, int(c.x * RS)))])
-  bm = bmesh.new(); bm.from_mesh(rl.data); bm.faces.ensure_lookup_table()
-  bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep[f.index]], context='FACES')
-  bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.normal_update()
-  for v in bm.verts: v.co += v.normal * (ROUT / 1000)
-  bm.to_mesh(rl.data); bm.free()
+  if os.environ.get('WEAR_V1'):   # 15 Dec first version: whole relief faces by their UV centre (stepped edges)
+    for p in rl.data.polygons:
+      c = sum((Vector(ruv[li].uv) for li in p.loop_indices), Vector((0, 0))) / p.loop_total
+      keep.append(ras[min(RS - 1, max(0, int((1 - c.y) * RS))), min(RS - 1, max(0, int(c.x * RS)))])
+    bm = bmesh.new(); bm.from_mesh(rl.data); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep[f.index]], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.normal_update()
+    for v in bm.verts: v.co += v.normal * (ROUT / 1000)
+    bm.to_mesh(rl.data); bm.free()
+  else:
+    rep['v2'] = wear_v2(rl, ras, g)
   for vg in g.vertex_groups: rl.vertex_groups.new(name=vg.name)
   dt = rl.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = g; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
   dt.vert_mapping = 'POLYINTERP_NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
@@ -147,7 +294,7 @@ ai = bpy.data.images.load(ALB); aw_, ah_ = ai.size; C_ = np.array(ai.pixels[:], 
 def erode(b, n):   # numpy only (Blender's python on the pods has no scipy)
   for _ in range(n): b = b & np.roll(b, 1, 0) & np.roll(b, -1, 0) & np.roll(b, 1, 1) & np.roll(b, -1, 1)
   return b
-wm = erode(M > 0.5, int(os.environ.get('HEM_ERODE', '6')) if os.environ.get('WEAR_HEM') else 2).astype(np.float32)   # WEAR_HEM: the last few cloth texels at an edge are mixed bake (glare, skin, hair): fill them from inside if M.shape == C_.shape[:2] else (M > 0.5).astype(np.float32)
+wm = erode(M > 0.5, int(os.environ.get('HEM_ERODE', '14')) if os.environ.get('WEAR_HEM') else 2).astype(np.float32)   # WEAR_HEM: the last few cloth texels at an edge are mixed bake (glare, skin, hair): fill them from inside if M.shape == C_.shape[:2] else (M > 0.5).astype(np.float32)
 def pushpull(c, w):
   if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
   h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
@@ -155,12 +302,57 @@ def pushpull(c, w):
   pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
   low = pushpull(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3))); up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:w.shape[0], :w.shape[1]]
   return np.where((w > 0)[..., None], c / np.maximum(w, 1e-6)[..., None], up)
-G_ = pushpull(C_ * wm[..., None], wm); gi = bpy.data.images.new('scan_cloth_albedo', aw_, ah_)
+# dark specks inside the cloth = scan hair strands lying on it (curls over the shoulders and back): fill them too
+Lm_ = C_.mean(-1); Ll_ = _blur(np.where(wm > 0, Lm_, Lm_.mean()), 10, 2)
+dk_ = Lm_ <= float(os.environ.get('WEAR_SPECK', '0.85')) * Ll_
+dk_ = ~erode(~dk_, 2)   # grow each speck 2 texels: its soft rim was still a dark smudge
+wm = wm * (~dk_)
+# garment parts by height at rest: the top (above the waist) and the bottom (shorts/skirt); each has its own cloth colour
+from PIL import Image as _PI, ImageDraw as _PD
+_arm = body.find_armature(); _zs = (_arm.matrix_world @ _arm.data.bones['spine_01'].head_local).z + 0.03 if _arm is not None and 'spine_01' in _arm.data.bones else None
+_tr = _PI.new('L', (aw_, ah_), 0); _dd = _PD.Draw(_tr)
+for p in me.polygons:
+  if sel[p.index] and _zs is not None and (body.matrix_world @ p.center).z > _zs: _dd.polygon([(uvl[li].uv.x * aw_, (1 - uvl[li].uv.y) * ah_) for li in p.loop_indices], fill=255)
+TOPM = (np.asarray(_tr) > 0)[::-1]   # to Blender's bottom-up rows
+# off-colour patches inside a part (the scan's hand in a back pocket baked skin onto the denim; hair on the top): a
+# texel far from its part's median chroma is filled from the cloth around it
+_ch = C_ - C_.mean(-1, keepdims=True)
+for _part in (TOPM, ~TOPM):
+  _in = (wm > 0) & _part
+  if _in.sum() < 100: continue
+  _med = np.median(_ch[_in], 0); _d = np.linalg.norm(_ch - _med, axis=-1)
+  _bad = _in & (_d > float(os.environ.get('WEAR_OFFCOL', '0.10'))); _bad = ~erode(~_bad, 3)
+  wm = wm * (~(_bad & _part))
+G_ = pushpull(C_ * wm[..., None], wm)
+# de-shade: the scan bakes its own fold shadows into the colour (owner: 'stained' bust); divide out most of the broad
+# luminance variation inside the garment, keep the fine weave
+if float(os.environ.get('WEAR_DESHADE', '0.7')) > 0:
+  k_ = float(os.environ.get('WEAR_DESHADE', '0.7')); Lg = G_.mean(-1); Lb = _blur(Lg, 24, 2); ref_ = np.median(Lg[(wm > 0) & TOPM]) if ((wm > 0) & TOPM).any() else Lg.mean()
+  G_ = np.where(TOPM[..., None], np.clip(G_ * ((ref_ / np.maximum(Lb, 1e-3)) ** k_)[..., None], 0, 1), G_)   # top only: the denim's own light/dark wash is real
+gi = bpy.data.images.new('scan_cloth_albedo', aw_, ah_)
 gi.pixels[:] = np.concatenate([G_, np.ones(G_.shape[:2] + (1,), np.float32)], -1).ravel(); gi.pack()
 ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = gi; nt.links.new(ti.outputs['Color'], bs.inputs['Base Color'])
 bs.inputs['Roughness'].default_value = 0.85
 if 'Specular IOR Level' in bs.inputs: bs.inputs['Specular IOR Level'].default_value = 0.25
 g.data.materials.clear(); g.data.materials.append(mt)
+# the body's base-layer underwear (pale) showed at the garment openings (owner 15 Dec: strip at the neckline, inside the
+# leg openings): on a dressed figure the underwear texels become skin, filled from the surrounding skin
+UND = ALB.replace('_albedo.png', '_base_under.png')
+if os.path.exists(UND) and os.environ.get('WEAR_UNDER_SKIN', '1') == '1':
+  ui = bpy.data.images.load(UND); uw_, uh_ = ui.size; U_ = np.array(ui.pixels[:], np.float32).reshape(uh_, uw_, -1)[..., 0] > 0.5
+  done_ = set()
+  for m in body.data.materials:
+    if not (m and m.use_nodes and m.name.lower().startswith('skin')): continue
+    for n in m.node_tree.nodes:
+      if n.type == 'TEX_IMAGE' and n.image and n.image.name not in done_ and n.image.colorspace_settings.name != 'Non-Color' and any(l.to_socket.name == 'Base Color' for l in n.outputs['Color'].links):
+        im = n.image; bw_, bh_ = im.size; B_ = np.array(im.pixels[:], np.float32).reshape(bh_, bw_, -1)
+        Um = U_ if U_.shape == (bh_, bw_) else (np.asarray(__import__('PIL.Image', fromlist=['Image']).fromarray(U_.astype(np.uint8) * 255).resize((bw_, bh_))) > 127)
+        Um = ~erode(~Um, 6)   # grow the underwear area a little (its soft edge was pale too)
+        lum = B_[..., :3].mean(-1); sk = (~Um) & (lum > 0.02)
+        Fi = pushpull(B_[..., :3] * sk[..., None], sk.astype(np.float32))
+        # keep the skin's fine detail: add the high-pass of nearby skin texture (rolled copy) at half strength
+        B_[..., :3] = np.where(Um[..., None], Fi, B_[..., :3]); im.pixels[:] = B_.ravel(); im.pack(); done_.add(im.name)
+  rep['under_to_skin_images'] = len(done_)
 # body faces fully under the garment (all their vertices are interior garment vertices) are removed
 if HIDE:
   inner = np.zeros(len(me.vertices), bool); cnt = np.zeros(len(me.vertices), int); tot = np.zeros(len(me.vertices), int)

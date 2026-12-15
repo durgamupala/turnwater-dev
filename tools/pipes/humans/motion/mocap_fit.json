@@ -1,114 +1,166 @@
 {
- "_note": "13 Dec (owner: 'lot to improve on people'): motion-capture clips (CMU, see cmu_motion.json) beat the stock game walk on naturalness (turnwater/people/walk_stock_vs_mocap.mp4). These five pass qa/self_hit.py at 60 fps (STEP=1 SUBF=2) on ama, walker and elder: Walk_Loop_cmu07_01 has a constant upperarm z offset (+6 l / -6 r, forearm off the hip); Jog and Sprint repaired with SWIVEL + LIMBS + floor lift, chained ama -> walker -> elder, then re-verified on all three. Use these first, stock clips (game_motion_fit.glb) as fallback.",
- "game_name": {
-  "Walk_Loop": "Walk_Loop_cmu07_01",
-  "Walk_Loop_b": "Walk_Loop_cmu02_01",
-  "Jog_Fwd_Loop": "Jog_Loop_cmu02_03",
-  "Sprint_Loop": "Sprint_Loop_cmu09_01",
-  "Idle_Talking_Loop": "Idle_Talk_Loop_cmu18_08"
- },
- "self_hit_60fps": {
-  "ama": "5/5",
-  "walker": "5/5",
-  "elder": "5/5"
- },
- "licence": "CMU Graphics Lab Motion Capture Database: free to use, including in commercial products; raw data not to be resold",
  "Idle_Talk_Loop_cmu18_08": {
   "posture": {
    "before": {
-    "trunk": 5.4,
-    "upper": 13.9,
-    "head": 2.4,
-    "sh": 119.5
+    "trunk": 5.7,
+    "upper": 14.2,
+    "head": 2.9,
+    "sh": 118.8,
+    "hyaw": -13.3
    },
    "ext_deg": -8.1,
-   "neck_deg": 11.2,
+   "neck_deg": 13.9,
+   "head_yaw_deg": 13.2,
    "clav_t": 0.39,
+   "hand_clear_mm": 35,
+   "abduct_deg": 2.0,
    "after": {
-    "trunk": -0.2,
-    "upper": 5.7,
-    "head": 5.4,
-    "sh": 68.0
+    "trunk": 0.1,
+    "upper": 6.0,
+    "head": 7.1,
+    "sh": 67.3,
+    "hyaw": -0.0
    },
+   "stance_ratio": 2.09,
+   "stance_adduct_deg": 6.0,
+   "stance_ratio_after": 1.25,
    "stand": true,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    47,
+    47
+   ],
+   "splay_deg": 20.0,
    "verdict": "PASS"
   }
  },
  "Jog_Loop_cmu02_03": {
   "posture": {
    "before": {
-    "trunk": 7.9,
-    "upper": 15.8,
-    "head": -15.3,
-    "sh": 137.6
+    "trunk": 8.2,
+    "upper": 16.1,
+    "head": -15.1,
+    "sh": 136.9,
+    "hyaw": 6.7
    },
    "after": {
-    "trunk": 7.9,
-    "upper": 15.8,
-    "head": -15.3,
-    "sh": 137.6
+    "trunk": 8.2,
+    "upper": 16.1,
+    "head": -15.1,
+    "sh": 136.9,
+    "hyaw": 6.7
    },
    "stand": false,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    47,
+    47
+   ],
+   "splay_deg": 20.0,
    "verdict": "PASS"
   }
  },
  "Sprint_Loop_cmu09_01": {
   "posture": {
    "before": {
-    "trunk": 11.8,
-    "upper": 19.3,
-    "head": -2.0,
-    "sh": 140.0
+    "trunk": 12.1,
+    "upper": 19.6,
+    "head": -1.9,
+    "sh": 138.8,
+    "hyaw": 4.0
    },
    "after": {
-    "trunk": 11.8,
-    "upper": 19.3,
-    "head": -2.0,
-    "sh": 140.0
+    "trunk": 12.1,
+    "upper": 19.6,
+    "head": -1.9,
+    "sh": 138.8,
+    "hyaw": 4.0
    },
    "stand": false,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    47,
+    47
+   ],
+   "splay_deg": 20.0,
    "verdict": "PASS"
   }
  },
  "Walk_Loop_cmu02_01": {
   "posture": {
    "before": {
-    "trunk": 3.0,
-    "upper": 11.9,
-    "head": -10.0,
-    "sh": 122.4
+    "trunk": 3.3,
+    "upper": 12.2,
+    "head": -9.7,
+    "sh": 121.8,
+    "hyaw": 10.8
    },
    "ext_deg": -5.2,
-   "neck_deg": 19.6,
+   "neck_deg": 22.6,
+   "head_yaw_deg": -10.3,
    "clav_t": 0.52,
+   "hand_clear_mm": 37,
+   "abduct_deg": 2.0,
    "after": {
-    "trunk": -0.6,
-    "upper": 6.6,
-    "head": 4.5,
-    "sh": 71.2
+    "trunk": -0.3,
+    "upper": 7.0,
+    "head": 8.5,
+    "sh": 70.4,
+    "hyaw": 1.1
    },
    "stand": true,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    47,
+    47
+   ],
+   "splay_deg": 20.0,
    "verdict": "PASS"
   }
  },
  "Walk_Loop_cmu07_01": {
   "posture": {
    "before": {
-    "trunk": 1.8,
-    "upper": 10.2,
-    "head": -0.8,
-    "sh": 131.0
+    "trunk": 2.1,
+    "upper": 10.5,
+    "head": 0.0,
+    "sh": 130.8,
+    "hyaw": -3.5
    },
    "ext_deg": -4.8,
-   "neck_deg": 11.4,
+   "neck_deg": 13.9,
    "clav_t": 0.62,
+   "hand_clear_mm": 70,
+   "abduct_deg": 0.0,
    "after": {
-    "trunk": -1.4,
-    "upper": 5.5,
-    "head": 5.8,
-    "sh": 66.3
+    "trunk": -1.1,
+    "upper": 5.8,
+    "head": 9.1,
+    "sh": 65.4,
+    "hyaw": -1.9
    },
    "stand": true,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    47,
+    47
+   ],
+   "splay_deg": 20.0,
    "verdict": "PASS"
   }
  },
