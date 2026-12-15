@@ -154,3 +154,8 @@ Part 2 (15 Dec), same branch, also off by default:
 - `SKIN_REAL=1`: body-driven skin colour and sheen on the W body's albedo and roughness maps (hybrid/skin_real.py, SKIN_REAL_AMT).
 - `FEET_SANDAL=1`: plaited-fibre sandals fitted to each foot, skinned to the rig, foot underside pressed flat (hybrid/sandal.py, SANDAL_SOLE_MM).
 - `POSE_WEIGHT=1`: weight on one leg in the field pose, feet held by leg IK, standing foot level (param/weight_shift.py via pose_idle.py; POSE_WEIGHT_SIDE, POSE_WEIGHT_MM, POSE_WEIGHT_DEG).
+
+Part 3 (15 Dec), same branch, also off by default:
+- `HAIR_BREAK=1`: strand cards (clumps, strands, flyaways, soft hairline) over the scan's solid hair shell, shell made matte (hair/hair_break.py; HAIR_DENSITY, HAIR_CURL, HAIR_RGB). Card hair is left as it is.
+- `FEET_SANDAL=1` now adds a toe cord between the big and second toe, and its straps are rounded and laid on the skin.
+- All flags also run on the walker and the elder (bare bodies, cards hair): see the sheets in project files turnwater-b3/people/.

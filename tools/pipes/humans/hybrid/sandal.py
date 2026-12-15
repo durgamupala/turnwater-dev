@@ -27,8 +27,15 @@ skin = np.zeros(len(me.vertices), bool)
 for p in me.polygons:
   if p.material_index in skin_mi: skin[list(p.vertices)] = True
 P = np.array([(Bw @ v.co)[:] for v in me.vertices])
+NW = np.array([(Bw.to_3x3() @ v.normal).normalized()[:] for v in me.vertices])
 def wv(v, nm): return next((g.weight for g in v.groups if g.group == gi.get(nm, -1)), 0.0)
 Bn = arm.data.bones; Mw = arm.matrix_world; J = lambda n: np.array((Mw @ Bn[n].head_local)[:])
+def skin_n(pts, msk, r=0.006):   # mean skin normal near each point (the foot's own surface), for laying a strap flat on it
+  Q = P[msk]; Nq = NW[msk]; out = []
+  for q in pts:
+    d = np.linalg.norm(Q - q, axis=1); w = np.exp(-(d / r) ** 2); w[d > 3 * r] = 0
+    n = (Nq * w[:, None]).sum(0) if w.sum() > 1e-6 else Nq[np.argmin(d)]; out.append(n / max(1e-9, np.linalg.norm(n)))
+  return np.array(out)
 def hull2(Q):
   Q = np.unique(np.round(Q, 6), axis=0); Q = Q[np.lexsort((Q[:, 1], Q[:, 0]))]
   cr = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -62,26 +69,32 @@ def quad_strip(rows, closed):   # rows: list of lists of Vector (same length): b
       try: bm.faces.new((a[i], a[j], b[j], b[i]))
       except ValueError: pass
   return vs
-def ribbon(path, side, width, thick, closed, mat):   # path: (m,3) centre line on the skin; side: (m,3) unit across; out = normal
-  path = np.asarray(path); side = np.asarray(side); m = len(path)
+def ribbon(path, side, width, thick, closed, mat, out_=None, smooth=3):   # path: (m,3) centre line on the skin; side: (m,3) unit across; out = normal
+  path = np.asarray(path, float); side = np.asarray(side, float); m = len(path)
+  for _ in range(smooth):   # smooth the line (hull sections are polygons): keep the ends of an open strap where they are
+    sm_ = 0.25 * np.roll(path, 1, 0) + 0.5 * path + 0.25 * np.roll(path, -1, 0)
+    if not closed: sm_[0], sm_[-1] = path[0], path[-1]
+    path = sm_
   tan = np.gradient(path, axis=0) if not closed else (np.roll(path, -1, 0) - np.roll(path, 1, 0))
   out = np.cross(tan, side); out /= np.maximum(1e-9, np.linalg.norm(out, axis=1, keepdims=True))
   # outward = away from the centre of the path's own body section
   ctr = path.mean(0); flip = ((path - ctr) * out).sum(1) < 0; out[flip] *= -1
-  rows = []
-  for a_, b_, o_ in ((-0.5, 0, 0), (0.5, 0, 0), (0.5, 1, 0.15), (-0.5, 1, 0.15)):
-    rows.append([Vector(path[i] + side[i] * width * a_ * (1 - o_ * 0.3) + out[i] * thick * b_) for i in range(m)])
-  # 4 long rows round the cross-section: bridge them along the path into a flat tube
-  vs = [[bm.verts.new(p) for p in r] for r in rows]; f0 = len(bm.faces)
-  for k in range(4):
-    a, b = vs[k], vs[(k + 1) % 4]
+  if out_ is not None:   # a frame given by the skin (bands laid on the foot, the toe cord): side follows the surface
+    out = np.asarray(out_, float); side = side - (side * out).sum(1, keepdims=True) * out; side /= np.maximum(1e-9, np.linalg.norm(side, axis=1, keepdims=True))
+  # rounded cross-section (a flat oval: leather or cord edges are never sharp; the square one read blocky, 15 Dec)
+  NS = 8; vs = []
+  for k in range(NS):
+    th = 2 * math.pi * k / NS; cs, sn = math.cos(th), math.sin(th)
+    vs.append([bm.verts.new(Vector(path[i] + side[i] * width * 0.5 * cs + out[i] * thick * 0.5 * (1 + sn))) for i in range(m)])
+  for k in range(NS):
+    a, b = vs[k], vs[(k + 1) % NS]
     for i in range(m if closed else m - 1):
       j = (i + 1) % m
-      try: f = bm.faces.new((a[i], a[j], b[j], b[i])); f.material_index = mat
+      try: f = bm.faces.new((a[i], b[i], b[j], a[j])); f.material_index = mat
       except ValueError: pass
   if not closed:
     for i in (0, m - 1):
-      try: f = bm.faces.new([vs[k][i] for k in range(4)]); f.material_index = mat
+      try: f = bm.faces.new([vs[k][i] for k in range(NS)]); f.material_index = mat
       except ValueError: pass
 for sd, s in (('l', 1), ('r', -1)):
   if 'foot_' + sd not in Bn or 'ball_' + sd not in Bn: continue
@@ -112,7 +125,7 @@ for sd, s in (('l', 1), ('r', -1)):
   def band(frac, width, thick=0.0025):
     u0 = heel + frac * L; sel = foot & (np.abs(((P - o) @ ax) - u0) < 0.006)
     if sel.sum() < 6: return 0
-    Q = np.stack([(P[sel] - o) @ lat, P[sel, 2] - z0], 1); H = hull2(Q); Rr = ring(H, 64, 0.002)
+    Q = np.stack([(P[sel] - o) @ lat, P[sel, 2] - z0], 1); H = hull2(Q); Rr = ring(H, 64, 0.0012)
     up_ = Rr[:, 1] > Rr[:, 1].min() + 0.006; idx = np.where(up_)[0]   # the arc over the top; the bottom run stays under the sole
     if len(idx) < 4: return 0
     # the arc above the floor, in order: rotate so it starts after the lowest gap
@@ -120,8 +133,29 @@ for sd, s in (('l', 1), ('r', -1)):
     arc = [i for i in arc]
     pts = [Rr[arc[0]] * (1, 0) + (0, 0.0005)] + [Rr[i] for i in arc] + [Rr[arc[-1]] * (1, 0) + (0, 0.0005)]
     path = np.array([o + ax * u0 + lat * q[0] + np.array((0, 0, q[1])) for q in pts]); side = np.tile(ax, (len(path), 1))
-    ribbon(path, side, width, thick, False, 1); return len(path)
-  rep['band_fore_' + sd] = band(0.70, 0.026); rep['band_instep_' + sd] = band(0.47, 0.016)
+    # lay the band on the skin: its face follows the foot's own normal (the instep slopes up to the ankle; a band held
+    # square to the foot's axis stood off it like a plank, 15 Dec); the tucked ends keep the outward sideways normal
+    nn = skin_n(path, foot); outw = np.array([lat * np.sign((p_ - o) @ lat) for p_ in path]); low_ = path[:, 2] < z0 + 0.004
+    nn[low_] = outw[low_]; ribbon(path, side, width, thick, False, 1, out_=nn); return len(path)
+  rep['band_fore_' + sd] = band(0.70, 0.022, 0.003); rep['band_instep_' + sd] = band(0.47, 0.014, 0.003)
+  # toe thong: a round cord from the sole up through the gap between the big toe and the second toe (the gap is the
+  # lowest run of the toe tops on the inner half), then over the top of the foot to the forefoot band, on the skin
+  # the toes carry toe-bone weights, not foot/ball: take all skin of this foot below the ankle, ahead of the heel
+  Jf = J('foot_' + sd); feet = skin & (np.linalg.norm(P[:, :2] - Jf[:2], axis=1) < 0.26) & (P[:, 2] < Jf[2]) & (((P - o) @ ax) > heel - 0.01) & (((P - o) @ lat) * 1 > -0.08) & (np.abs((P - o) @ lat) < 0.08)
+  tz = feet & (np.abs(((P - o) @ ax) - (heel + 0.86 * L)) < 0.010)
+  if tz.sum() >= 6:
+    vv = (P[tz] - o) @ lat; zz = P[tz, 2]; lo_, hi_ = float(vv.min()), float(vv.max()); W_ = hi_ - lo_
+    bins = np.linspace(lo_ + 0.18 * W_, lo_ + 0.5 * W_, 12); tops = [zz[np.abs(vv - c_) < 0.002].max() if (np.abs(vv - c_) < 0.002).any() else 9 for c_ in bins]
+    vg = float(bins[int(np.argmin(tops))]); zg = float(min(tops)) if min(tops) < 9 else z0 + 0.015
+    fb = foot & (np.abs(((P - o) @ ax) - (heel + 0.70 * L)) < 0.006); vb = float(np.median((P[fb] - o) @ lat)) if fb.any() else vg
+    def top(f_, v_):
+      q = o + ax * (heel + f_ * L) + lat * v_; d = np.linalg.norm((P[feet] - q)[:, :2], axis=1); m_ = d < 0.004
+      return float(P[feet][m_, 2].max()) if m_.any() else zg
+    pts = [o + ax * (heel + 0.865 * L) + lat * vg + np.array((0, 0, z_)) for z_ in np.linspace(0.001, max(0.004, zg - z0 - 0.002), 4)]
+    for f_ in np.linspace(0.85, 0.70, 12):
+      t_ = (0.85 - f_) / 0.15; v_ = vg + (vb - vg) * (t_ ** 1.5); pts.append(o + ax * (heel + f_ * L) + lat * v_ + np.array((0, 0, top(f_, v_) - z0 + 0.0015)))
+    path = np.array(pts); nn = skin_n(path, feet); nn[:4] = np.tile(ax, (4, 1))
+    ribbon(path, np.tile(lat, (len(path), 1)), 0.0045, 0.0042, False, 1, out_=nn, smooth=2); rep['toe_thong_' + sd] = len(path); rep['toe_gap_mm_' + sd] = round((zg - z0) * 1000, 1)
   # 3) ankle collar: the leg's section just above the ankle bones, closed
   Ja = J('foot_' + sd); zc = Ja[2] + 0.035
   leg = skin & (np.abs(P[:, 2] - zc) < 0.005) & (np.linalg.norm(P[:, :2] - Ja[:2], axis=1) < 0.09)
@@ -169,7 +203,7 @@ for n_ in names: ob.vertex_groups.new(name=n_)
 for v in sm.vertices:
   _, k, _ = kd.find(v.co); src = me.vertices[int(ids[k])]
   for g in src.groups: ob.vertex_groups[g.group].add([v.index], g.weight, 'REPLACE')
-ob.parent = arm; md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+ob.parent = arm; ob.matrix_parent_inverse = arm.matrix_world.inverted(); md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
 rep['sandal_verts'] = len(sm.vertices); rep['sandal_faces'] = len(sm.polygons)
 for o in bpy.data.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_morph=True, export_image_format='AUTO')
