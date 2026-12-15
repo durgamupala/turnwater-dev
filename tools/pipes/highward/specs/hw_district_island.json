@@ -20,7 +20,9 @@
   "hang": true,
   "cam_elev": -18,
   "env": {
-   "HANG_ROPE_R": "0"
+   "HANG_ROPE_R": "0",
+   "METER": "0.61",
+   "FIELD_LOOK": "AgX_-_Very_High_Contrast"
   },
   "not": [
    "a church spire or clock tower",

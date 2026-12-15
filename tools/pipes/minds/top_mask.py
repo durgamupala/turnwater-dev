@@ -92,3 +92,13 @@ def top_ctl(R, i):
   except Exception: return {}
   f = os.path.join(R, '_control_%s' % ts, 'field.png')
   return {'top_control': f} if os.path.exists(f + '.up.png') else {}
+
+# --- all-metal builds (14 Dec, day-90 fivo: one copper coil): every top is a metal mirroring the sky, so 'tops lose
+# their colour in sunlight' is physics, not a sheen bug (the top check exists for dielectric sheen, owner 11 Dec).
+# Such builds get no top check (verdict 'N/A'); metal colour itself is still judged by the colour gate.
+def metal_only(d):
+  p = os.path.join(d, 'design.json')
+  if not os.path.exists(p): return False
+  L = json.load(open(os.path.join(H, 'looks.json')))['looks']
+  st = {q.get('material') for q in json.load(open(p)).get('parts', []) if q.get('material')}
+  return bool(st) and all(L.get(s, {}).get('albedo') == 'f0' for s in st)

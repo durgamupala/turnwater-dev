@@ -186,7 +186,7 @@ def spec(D):
   span = 2 * (yb + 0.2 + wl); ext = xc + Lc + Lb + 0.3
   out = {'id': D['id'], 'name': D['name'], 'size': round(max(ext, span), 2), 'tris': 200000, 'engine': {}, 'era': D.get('era', 'B'),
          'prompt': '(invention: built from its own parts; no concept photo, no real-world look-alike)', 'avoid': [],
-         'photo': {'invention': True, 'material_query': 'solar panel array | nasa:spacecraft solar array'},
+         'photo': {'invention': True, 'material_query': 'solar panel array | nasa:spacecraft solar array | oil:Solar panel'},
          'fit': {'form': 'assembly', 'item_type': 'spacecraft_transfer', 'world_kind': 'orbital', 'shape_bar': 'novel', 'bbox_m': [round(ext, 2), round(span, 2), round(2 * max(Rh, Rt, rl + 0.45), 2)],
                  'density': 600, 'mass_kg': round(dry), 'payload_kg': crew * 100, 'tol': {'size': 0.2, 'mass': 0.9},
                  'uses': ['board', 'sleep', 'eat', 'drink', 'look_out', 'dock', 'open', 'shelter'], 'features': ['hatch', 'window', 'light', 'radio', 'air_supply', 'galley', 'toilet', 'storm_shelter'],
