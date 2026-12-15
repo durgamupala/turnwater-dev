@@ -1269,14 +1269,16 @@ def districtisland():
       key_ = (rnd.randrange(3), b_); bm = bms.setdefault(key_, bmesh.new())
       a0 = 2 * math.pi * i / NB; a1 = 2 * math.pi * (i + 1) / NB; ring_ = []
       ns_ = int(F.get('keel_strips', 1))   # 14 Dec: one flat plate per bay faceted the drum into bright/dark stripes (each facet mirrored a different patch of sky); real tank shells are rolled plates: the bay bends across ns_ facets
-      for zz in (z0, z1):
+      nv_ = max(1, int(math.ceil((z1 - z0) / F['keel_rows_m']))) if F.get('keel_rows_m') else 1   # rows too: vertex-colour weathering is sampled per corner, so 20 m plates came out as sawtooth bands
+      for zz in [z0 + (z1 - z0) * r_ / nv_ for r_ in range(nv_ + 1)]:
         pts_ = []
         for t_ in range(ns_ + 1):
           da0 = gap / max(kr(zz, a0) + 0.02, 0.5); a_ = (a0 + da0) + ((a1 - da0) - (a0 + da0)) * t_ / ns_
           pts_.append(V3(((kr(zz, a_) + 0.02) * math.cos(a_), (kr(zz, a_) + 0.02) * math.sin(a_), zz)))
         ring_.append(pts_)
       vs = [[bm.verts.new(p_) for p_ in r_] for r_ in ring_]
-      for t_ in range(ns_): bm.faces.new((vs[0][t_], vs[0][t_ + 1], vs[1][t_ + 1], vs[1][t_]))   # the bay's plate (ns_ 1: one flat plate)
+      for r_ in range(len(vs) - 1):
+        for t_ in range(ns_): bm.faces.new((vs[r_][t_], vs[r_][t_ + 1], vs[r_ + 1][t_ + 1], vs[r_ + 1][t_]))   # the bay's plate (ns_ 1, no rows: one flat plate)
   for n_, (key_, bm) in enumerate(sorted(bms.items())):
     # isolated quads wound outward (ccw then up): no recalc, it guesses for open faces
     me = bpy.data.meshes.new('keel_panels%d' % n_); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_panels%d' % n_, me); bpy.context.collection.objects.link(o)
