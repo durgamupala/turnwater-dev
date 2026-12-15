@@ -1,7 +1,7 @@
 {
  "id": "hw_district_island_lobed",
  "name": "Highward district island, lobed keel",
- "size": 828.0,
+ "size": 328.0,
  "tris": 240000,
  "prompt": "original design floating city district: a round paved deck with one glass residential tower and a small park, held aloft by a fluted keel of dark bronze-clad cells with a rounded end, hanging down into the clouds",
  "avoid": [
@@ -18,25 +18,37 @@
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
   "hang": true,
-  "cam_elev": -4,
+  "cam_elev": -18,
   "env": {
    "HANG_ROPE_R": "0"
-  }
+  },
+  "not": [
+   "a church spire or clock tower",
+   "an electricity pylon",
+   "a lighthouse",
+   "an abandoned construction site",
+   "a low-rise apartment or office building",
+   "a tower crane"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "districtisland",
   "forms": "highward",
   "item_type": "district_island",
   "bbox_m": [
-   96.0,
-   96.0,
-   828.0
+   194.85,
+   194.85,
+   328.0
   ],
   "deck_r": 48.0,
-  "keel_d": 820.0,
-  "tip_d": 120.0,
+  "keel_d": 320.0,
+  "tip_d": 180.0,
   "deck_t": 3.0,
-  "keel_r_share": 0.95,
+  "keel_r_share": 2.0,
   "towers": [
    {
     "id": "e8_highward_tower",
@@ -48,9 +60,9 @@
   ],
   "trees": 8,
   "skin": [
-   0.11,
-   0.085,
-   0.06
+   0.2,
+   0.15,
+   0.105
   ],
   "spec_level": 0.5,
   "rough_min": 0.3,
@@ -78,7 +90,7 @@
     "kg": 16800
    }
   ],
-  "mass_kg": 2050000.0,
+  "mass_kg": 4000000.0,
   "tol": {
    "size": 0.08,
    "mass": 0.5
@@ -121,7 +133,9 @@
    0.3
   ],
   "keel_ring_m": 40.0,
-  "uv_cell": 6.0
+  "uv_cell": 6.0,
+  "green_t": 0.08,
+  "roof_density": 1100.0
  },
  "engine": {
   "need": "structure",
@@ -134,5 +148,5 @@
    }
   }
  },
- "weather": "stone lichen=0"
+ "weather": "stone lichen=0 vc=1"
 }

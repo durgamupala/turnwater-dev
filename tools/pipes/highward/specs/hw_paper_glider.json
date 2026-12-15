@@ -14,12 +14,27 @@
  ],
  "photo": {
   "query": "paper airplane",
-  "control_query": "notepad on a desk | oi:Book | oi:Office supplies",
-  "control_scan": "office_notepads",
+  "control_query": "alarm clock on a table | oi:Alarm clock",
+  "control_scan": "alarm_clock_01",
   "material_query": "folded paper",
   "room": {
    "room": "modern",
    "place": "table"
+  },
+  "not": [
+   "a folded origami animal",
+   "a fighter jet"
+  ],
+  "control_not": [
+   "a digital clock display",
+   "a wristwatch",
+   "a wall clock"
+  ],
+  "env": {
+   "TABLE": "fine_grained_wood",
+   "FILL": "0.85",
+   "MIN_DIST": "0.1",
+   "METER": "0.6"
   }
  },
  "fit": {

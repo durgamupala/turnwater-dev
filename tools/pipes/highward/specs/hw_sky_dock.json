@@ -1,9 +1,9 @@
 {
  "id": "hw_sky_dock",
  "name": "Highward sky-tram dock platform",
- "size": 12.0,
- "tris": 50000,
- "prompt": "original design cable car station platform: cast stone platform with yellow tactile edge strip, glass platform screen doors with sliding leaves, dark steel header with green door lights, glass canopy on dark steel columns, wooden bench, departures screen, daylight, no logo",
+ "size": 36.0,
+ "tris": 120000,
+ "prompt": "original design long cable car station platform with three cabin berths: cast stone platform with yellow tactile edge strip, glass platform screen doors with sliding leaves, dark steel header with green door lights, glass canopy on dark steel columns, wooden bench, departures screen, daylight, no logo",
  "avoid": [
   "logo",
   "brand",
@@ -16,19 +16,36 @@
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
-  "side_on": 20,
-  "cam_elev": 12
+  "side_on": 0,
+  "cam_elev": 5,
+  "not": [
+   "a train at a railway platform",
+   "the inside of a subway car"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ],
+  "env": {
+   "FIELD_AXIS": "x",
+   "FIELD_INSIDE": "0.6",
+   "FIELD_EYE_Z": "2.15",
+   "FIELD_Y": "0.4",
+   "FIELD_YAW": "-12",
+   "METER": "0.61",
+   "FIELD_LOOK": "AgX_-_Very_High_Contrast"
+  }
  },
  "fit": {
   "form": "skydock",
   "forms": "highward",
   "item_type": "sky_dock",
   "bbox_m": [
-   12.0,
+   36.0,
    4.0,
    4.07
   ],
-  "plat_l": 12.0,
+  "plat_l": 36.0,
   "plat_w": 4.0,
   "plat_z": 0.57,
   "canopy_h": 3.1,
@@ -37,9 +54,9 @@
   ],
   "door_w": 1.7,
   "paint": [
-   0.05,
-   0.05,
-   0.055
+   0.32,
+   0.32,
+   0.31
   ],
   "spec_level": 0.5,
   "rough_min": 0.3,
@@ -47,7 +64,7 @@
   "density": 7850,
   "solid_share": 0.12,
   "ground_density": 2300,
-  "mass_kg": 120000.0,
+  "mass_kg": 200000.0,
   "tol": {
    "size": 0.1,
    "mass": 0.6
@@ -70,9 +87,27 @@
   ],
   "walk": {
    "barrier": "walk",
-   "openings": 1
+   "openings": 3
   },
-  "track_y": -3.6
+  "track_y": -3.6,
+  "berths_x": [
+   -12.0,
+   0.0,
+   12.0
+  ],
+  "floor": [
+   0.5,
+   0.49,
+   0.46
+  ],
+  "kick_h": 0.9,
+  "mullions": true,
+  "band": [
+   0.02,
+   0.16,
+   0.18
+  ],
+  "tile_m": 0.6
  },
  "engine": {
   "need": "structure",

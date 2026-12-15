@@ -1,7 +1,7 @@
 {
  "id": "hw_district_island_tiered",
  "name": "Highward district island, stepped keel",
- "size": 1508.0,
+ "size": 498.0,
  "tris": 240000,
  "prompt": "original design floating city district: a round paved deck with two glass residential towers, street trees, benches and lamps, held aloft by a stepped keel of terracotta-clad cells with dark bands, narrowing in tiers to a long cone",
  "avoid": [
@@ -18,25 +18,37 @@
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
   "hang": true,
-  "cam_elev": -4,
+  "cam_elev": -18,
   "env": {
    "HANG_ROPE_R": "0"
-  }
+  },
+  "not": [
+   "a church spire or clock tower",
+   "an electricity pylon",
+   "a lighthouse",
+   "an abandoned construction site",
+   "a low-rise apartment or office building",
+   "a tower crane"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "districtisland",
   "forms": "highward",
   "item_type": "district_island",
   "bbox_m": [
-   96.0,
-   96.0,
-   1508.0
+   194.6,
+   194.6,
+   498.0
   ],
   "deck_r": 48.0,
-  "keel_d": 1500.0,
-  "tip_d": 260.0,
+  "keel_d": 490.0,
+  "tip_d": 150.0,
   "deck_t": 3.0,
-  "keel_r_share": 0.95,
+  "keel_r_share": 2.0,
   "towers": [
    {
     "id": "e8_highward_tower",
@@ -85,7 +97,7 @@
     "kg": 16800
    }
   ],
-  "mass_kg": 2050000.0,
+  "mass_kg": 4000000.0,
   "tol": {
    "size": 0.08,
    "mass": 0.5
@@ -141,7 +153,9 @@
    0.55
   ],
   "keel_ring_m": 80.0,
-  "uv_cell": 6.0
+  "uv_cell": 6.0,
+  "green_t": 0.08,
+  "roof_density": 1100.0
  },
  "engine": {
   "need": "structure",
@@ -154,5 +168,5 @@
    }
   }
  },
- "weather": "stone lichen=0"
+ "weather": "stone lichen=0 vc=1"
 }

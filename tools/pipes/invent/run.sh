@@ -29,8 +29,14 @@ for it in json.load(open(sys.argv[1] + '/items.json'))['props']:
 PY
 if [ "${PHOTO_ONLY:-0}" != 1 ]; then   # PHOTO_ONLY=1: re-judge an existing run (models, shots and crops kept)
 if [ "${IMG:-1}" = 1 ]; then   # image-to-3D path (IMG=0 runs the crafted path only)
+if [ -n "$BLK_GLB" ]; then   # BLK_GLB=clay|tex (13 Dec, owner: several ways per car, keep the most real): the blockout is our crafted model
+  # (clay = shape only, the image model invents the surface; tex = hybrid: our materials, low DENOISE keeps our design)
+  while read id; do $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/blk/${id}_craft.glb 1 $(texres $R/blk/$id.json) $R/blk/${id}_craftref.png > $R/blk/${id}_craft.log 2>&1 || { echo "BLK CRAFT FAIL $id"; continue; }
+    $BL -b -P $P/blk_glb.py -- $R/blk/${id}_craft.glb $R/blk/$id.png $BLK_GLB > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
+else
 while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
-python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
+fi
+python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3} $([ -n "$DENOISE" ] && echo --denoise $DENOISE)
 python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3} --skip-images
 fi
 # second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
@@ -49,14 +55,14 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|locomotive|packsaddle|goodsvan|carriage|roller|lifeboat|helicopter|balloon|speedboat|propplane|submersible|airliner|assembly)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
+  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|cruiseship|steamtug|truck|coach|locomotive|packsaddle|goodsvan|carriage|roller|lifeboat|helicopter|balloon|speedboat|propplane|submersible|airliner|assembly)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
   grep -q '"forms": "highward"' $R/props/$id/item.json && POSE=1   # Highward things too (highward/forms.py)
   # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
   # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
   KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
-  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|locomotive|packsaddle|goodsvan|carriage|roller|lifeboat|helicopter|balloon|speedboat|propplane|submersible|airliner|assembly)"' $R/props/$id/item.json || grep -q '"forms": "highward"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi   # Highward: + highward/physics.py inside it
+  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|cruiseship|steamtug|truck|coach|locomotive|packsaddle|goodsvan|carriage|roller|lifeboat|helicopter|balloon|speedboat|propplane|submersible|airliner|assembly)"' $R/props/$id/item.json || grep -q '"forms": "highward"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi   # Highward: + highward/physics.py inside it
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   # Blender exits 0 on a Python error: a missing output means the script died
   [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }
@@ -65,16 +71,18 @@ while read id c size tris; do
   # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
   # baked light, so only image-to-3D candidates get their albedo delit
   # metal parts (crafted bicycle steel: craft.py bakes a metal map) keep their metalness; everything else is forced to 0
-  MO=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('fit',{}); print(1 if f.get('form') in ('bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') or f.get('forms') == 'highward' else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
+  MO=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('fit',{}); print(1 if f.get('form') in ('bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'steamtug', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') or f.get('forms') == 'highward' else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
   # bicycles/cars are photographed in profile, turned three-quarter (photo.side_on degrees)
   export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
   # ships are photographed where ships are (spec photo.backplate, e.g. bell_park_pier: open water from a jetty); else prop_shot's default
   BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi
-    unset GROUND_PATCH_TEX FIELD_CONTACT FIELD_GRASS GROUND_PATCH_SCAN; eval "$(python3 -c "import json,sys,re,shlex; e=json.load(open(sys.argv[1])).get('photo',{}).get('env',{}); [print('export %s=%s' % (k, shlex.quote(str(v)))) for k, v in e.items() if re.fullmatch('[A-Z_]+', k)]" $R/props/$id/item.json 2>/dev/null || true)"   # spec photo.env: shot settings where the thing really stands (cars on asphalt, not a dirt patch: owner gap sheet 12 Dec)
+    unset GROUND_PATCH_TEX FIELD_CONTACT FIELD_GRASS GROUND_PATCH_SCAN WATER_CUT; eval "$(python3 -c "import json,sys,re,shlex; e=json.load(open(sys.argv[1])).get('photo',{}).get('env',{}); [print('export %s=%s' % (k, shlex.quote(str(v)))) for k, v in e.items() if re.fullmatch('[A-Z_]+', k)]" $R/props/$id/item.json 2>/dev/null || true)"   # spec photo.env: shot settings where the thing really stands (cars on asphalt, not a dirt patch: owner gap sheet 12 Dec)
   CEX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('cam_elev',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$CEX" ]; then export CAM_ELEV=$CEX; else unset CAM_ELEV; fi   # big ships: ~15 deg, from a quay
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
-  MATID=$R/props/$id/raw_$c.matid.png METAL_OK=$MO DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
+  MATID=$R/props/$id/raw_$c.matid.png METAL_OK=$MO ROUGH_MIN=$([ "$MO" = 1 ] && echo 0.0 || echo 0.45) DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
+  # vehicles/Highward (MO=1, 13 Dec): no roughness floor. Their per-material roughness is authored (glass 0.05, lacquer 0.08);
+  # the era-I floor of 0.45 frosted every car window and roof white under a bright sky (vehicles67 hatchback)
   grep -h "DELIGHT" $d/delight.log | tail -1
   # shared wear layer (12 Dec owner gap sheet: "too clean" everywhere): common/weathering.py bakes crevice grime, edge
   # wear, colour variation (soot, lichen, sun-greying by preset) into the colour texture before any shot. Opt-in per
@@ -109,7 +117,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
     fg=$d/fit/${id}_bl.glb; export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
     BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi
-    unset GROUND_PATCH_TEX FIELD_CONTACT FIELD_GRASS GROUND_PATCH_SCAN; eval "$(python3 -c "import json,sys,re,shlex; e=json.load(open(sys.argv[1])).get('photo',{}).get('env',{}); [print('export %s=%s' % (k, shlex.quote(str(v)))) for k, v in e.items() if re.fullmatch('[A-Z_]+', k)]" $R/props/$id/item.json 2>/dev/null || true)"   # spec photo.env: shot settings where the thing really stands (cars on asphalt, not a dirt patch: owner gap sheet 12 Dec)
+    unset GROUND_PATCH_TEX FIELD_CONTACT FIELD_GRASS GROUND_PATCH_SCAN WATER_CUT; eval "$(python3 -c "import json,sys,re,shlex; e=json.load(open(sys.argv[1])).get('photo',{}).get('env',{}); [print('export %s=%s' % (k, shlex.quote(str(v)))) for k, v in e.items() if re.fullmatch('[A-Z_]+', k)]" $R/props/$id/item.json 2>/dev/null || true)"   # spec photo.env: shot settings where the thing really stands (cars on asphalt, not a dirt patch: owner gap sheet 12 Dec)
     CEX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('cam_elev',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$CEX" ]; then export CAM_ELEV=$CEX; else unset CAM_ELEV; fi   # big ships: ~15 deg, from a quay
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
@@ -152,7 +160,7 @@ for it in json.load(open(R + '/items.json'))['props']:
   # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
   k = os.environ.get('SHOT', 'field')   # field = real photographed backplate; realness judged relative to the control's field shot
   # inventions are never compared with known objects (owner 11 Dec 12:55): only their materials go against real photos
-  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
+  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k))), **{x_: it['photo'][x_] for x_ in ('not', 'not_title', 'subject') if x_ in it['photo']}})   # look-alike captions for photo_ref's relevance gate (works 8cbc972)
   if it['fit'].get('shape_bar') == 'novel':   # every surface must read as real: crops vs close-up photos of the material
     cs0 = it['photo']['control_scan']; mats = it['photo'].get('materials') or {}
     tagged = {k: sorted(glob.glob('%s/props/%s/c*/crop_%s_*.png' % (R, it['id'], k))) for k in mats}
@@ -166,7 +174,7 @@ for it in json.load(open(R + '/items.json'))['props']:
                 'control': '%s/ctl/%s_crop_0.png' % (R, cs0)})
   cs = it['photo']['control_scan']; ck = cs + ('_field' if k == 'field' else '')
   if ck not in seen:
-    seen.add(ck); out.append({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)})
+    seen.add(ck); out.append(dict({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)}, **({'not': it['photo']['control_not']} if 'control_not' in it['photo'] else {})))
 print(json.dumps(out))
 PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done

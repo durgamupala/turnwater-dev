@@ -3,6 +3,7 @@
  "props": [
   {
    "id": "hearth_ring",
+   "field_elev": 55,
    "name": "stone hearth",
    "size": 1.4,
    "tris": 8000,
@@ -39,7 +40,12 @@
     }
    ],
    "use_check": "container",
-   "weather": "stone soot=0.5 soot_h=0.5"
+   "weather": "stone soot=0.5 soot_h=0.5",
+   "not": [
+    "a steel fire ring with a grill",
+    "a metal fire pit",
+    "a brick barbecue"
+   ]
   },
   {
    "id": "clay_pot",
@@ -177,7 +183,7 @@
    "control": "boulder_01",
    "shot": "field",
    "gen": "assemble:quern",
-   "field_elev": 35,
+   "field_elev": 55,
    "type": "quern",
    "uses": [
     "grind",
@@ -222,7 +228,7 @@
    "size": 1.2,
    "tris": 8000,
    "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long",
-   "photo_query": "pile of dead branches",
+   "photo_query": "pile of sticks | pile of dry sticks | firewood sticks | kindling sticks | gathered firewood",
    "use": "none",
    "density": 650,
    "control": "dead_tree_trunk",
@@ -234,7 +240,11 @@
     "burn"
    ],
    "use_check": "carry",
-   "weather": "wood"
+   "weather": "wood",
+   "not": [
+    "a stacked woodpile of split logs",
+    "a large brush pile of fallen trees in a forest"
+   ]
   },
   {
    "id": "water_skin",
@@ -300,6 +310,7 @@
     "a single rock"
    ],
    "photo_query": "flint nodule on foreshore | flint nodules on the beach | flint nodule | pyrite nodule in rock",
+   "not_title": ["fault in the", "shale", "formation", "outcrop"],
    "use": "grip",
    "density": 2600,
    "control": "coast_rocks_03",
@@ -376,7 +387,7 @@
    "control": "boulder_01",
    "shot": "field",
    "gen": "assemble:offering_stone",
-   "field_elev": 40,
+   "field_elev": 55,
    "type": "offering_stone",
    "uses": [
     "place",

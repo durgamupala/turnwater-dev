@@ -55,6 +55,13 @@ def spec(D):
     Pt(id='rail%d' % (i + 1), name='handrail %d' % (i + 1), shape='rod', material='rail_yellow', p0=[m0[0] + dv[0] * 1.0, m0[1] + dv[1] * 1.0, Z0 + Rm + 0.03],
        p1=[m0[0] + dv[0] * (Lm - 1.0), m0[1] + dv[1] * (Lm - 1.0), Z0 + Rm + 0.03], r=0.025)
     J(id='rail%d_weld' % (i + 1), a='rail%d' % (i + 1), b=mod, kind='weld', at=[m0[0] + dv[0] * Lm / 2, m0[1] + dv[1] * Lm / 2, Z0 + Rm + 0.01], axis=dv, d=0.04, material='steel')
+    # debris blankets are sewn in panels: a darker strapped seam every ~1.3 m round the barrel (p48: plain white tubes)
+    ns_ = max(2, int((Lm - 1.6) / 1.3))
+    for q in range(ns_):
+      sx_ = 0.8 + (Lm - 1.6) * (q + 0.5) / ns_
+      sc0 = [m0[j] + dv[j] * (sx_ - 0.04) for j in range(3)]; sc1 = [m0[j] + dv[j] * (sx_ + 0.04) for j in range(3)]
+      sid = Pt(id='seam%d_%d' % (i + 1, q + 1), name='blanket seam strap', shape='tube', material='blanket_seam', p0=sc0, p1=sc1, r=Rm + 0.012, wall=0.03)
+      J(id=sid + '_glue', a=sid, b=mod, kind='glue', at=[m0[0] + dv[0] * sx_, m0[1] + dv[1] * sx_, Z0 + Rm - 0.005])
     # windows
     wc = [m0[0] + dv[0] * Lm * 0.5, m0[1] + dv[1] * Lm * 0.5, Z0 - Rm * 0.98]
     Pt(id='window%d' % (i + 1), name='window %d' % (i + 1), shape='disc', material='window_glass', c=wc, r=0.22, t=0.06, axis=[0, 0, 1])
@@ -87,6 +94,12 @@ def spec(D):
       wid = 'wing%d%s' % (k + 1, 'ab'[h]); xo = xs * (ww / 2 + 0.075)
       Pt(id=wid, name='solar wing', shape='plate', material='solar_cells', c=[xo, y0 + side * (0.25 + wl / 2), zt + 0.4], size=[ww, wl, 0.03])
       J(id=wid + '_root', a=wid, b='wing%d_mast' % (k + 1), kind='weld', at=[xs * 0.08, y0 + side * (0.25 + wl / 2), zt + 0.4], axis=[0, 1, 0], d=0.05, material='steel')
+      # the blanket folds for launch: hinge battens split it into panels across its length (the light grid in photos)
+      nb_ = max(2, int(wl / 2.5))
+      for q in range(nb_):
+        yb_ = y0 + side * (0.25 + wl * (q + 1) / (nb_ + 1))
+        bid = Pt(id='%s_batten%d' % (wid, q + 1), name='panel hinge batten', shape='plank', material='cell_frame', c=[xo, yb_, zt + 0.4 + 0.02], size=[ww, 0.05, 0.02], bevel=0.05)
+        J(id=bid + '_glue', a=bid, b=wid, kind='glue', at=[xo, yb_, zt + 0.4 + 0.012])
     J(id='wing%d_turn' % (k + 1), a='joint%d' % (k + 1), b='wing%d_mast' % (k + 1), kind='axle', at=[0, y0 + side * 0.1, zt + 0.4], axis=[0, 1, 0], d=0.12,
       material='steel', moves={'range_deg': [-90, 90]})
   # radiators: hang below the truss near its middle, edge-on to the sun
@@ -95,6 +108,11 @@ def spec(D):
     yc = side * tl * 0.22
     Pt(id='radiator%d' % (k + 1), name='radiator %d' % (k + 1), shape='plate', material='radiator_white', c=[0, yc, zt + 0.8 + rl / 2], size=[0.04, rw, rl])
     J(id='radiator%d_mount' % (k + 1), a='radiator%d' % (k + 1), b='truss', kind='weld', at=[0, yc, zt + 0.8], axis=[0, 0, 1], d=0.05, material='steel')
+    for q in range(4):   # coolant tubes run the length of each panel, both faces (ribs that catch the light)
+      yq = yc + rw * (q - 1.5) / 4.5
+      for f_, fx in enumerate((1, -1)):
+        rid_ = Pt(id='radiator%d_tube%d%s' % (k + 1, q + 1, 'ab'[f_]), name='coolant tube', shape='rod', material='steel', p0=[fx * 0.03, yq, zt + 0.85], p1=[fx * 0.03, yq, zt + 0.75 + rl], r=0.015)
+        J(id=rid_ + '_weld', a=rid_, b='radiator%d' % (k + 1), kind='weld', at=[fx * 0.018, yq, zt + 0.8 + rl / 2], axis=[0, 0, 1], d=0.01, material='steel')
   # p48 space5 photo: hull crops too bright (luma z +2) and plain (detail z -2.3). Real module skins in orbit are
   # quilted fabric debris blankets, off-white, a shade below the old 0.70 tint (a fabric scan tried 12 Dec baked too
   # bright for glb_audit albedo, so the plate scan stays with a dimmer tint).
@@ -102,7 +120,10 @@ def spec(D):
   mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.4, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
           'rail_yellow': ['metal_plate', [0.55, 0.42, 0.08], 0.3, 0.0, 2700], 'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500],
           'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300], 'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000],
-          'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 140],   # open lattice: ~5 % of the box is metal 'solar_cells': ['metal_plate', [0.08, 0.10, 0.18], 0.5, 0.0, 2300],
+          'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 140],   # open lattice: ~5 % of the box is metal
+          'solar_cells': ['metal_plate', [0.08, 0.10, 0.18], 0.5, 0.0, 2300],   # (13 Dec: was swallowed by the comment above; the wings fell back to a default)
+          'blanket_seam': ['metal_plate', [0.40, 0.40, 0.39], 0.3, 0.0, 400],   # stitched blanket edges and straps: a shade darker than the skin
+          'cell_frame': ['metal_plate', [0.62, 0.62, 0.60], 0.3, 1.0, 2700],     # wing hinge battens between cell panels
           'radiator_white': ['metal_plate', [0.50, 0.50, 0.49], 0.3, 0.0, 2700]}
   theory = {'principle': 'Nothing holds the station up: it falls round Veyra all the time, moving sideways fast enough that the ground curves away beneath it as quickly as it falls. Sunlight on cell blankets makes its power, and every watt ends as heat that only glowing panels can throw away into the dark.',
             'how': '%d modules of air at the pressure of Veyra\'s ground join at a node through docking rings and hatches. The wings turn on their joints to face the sun each orbit; the radiators stay edge-on to it.' % n_mod,
@@ -111,7 +132,7 @@ def spec(D):
   ext = 2 * (nr + 0.3 + Lm)
   out = {'id': D['id'], 'name': D['name'], 'size': round(max(ext, tl + 2 * (wl + 0.6)), 2), 'tris': 200000, 'engine': {},
          'prompt': '(invention: built from its own parts; no concept photo, no real-world look-alike)', 'avoid': [],
-         'photo': {'material_query': 'white painted aluminium panel close up', 'control_query': 'industrial metal tank', 'control_scan': 'wooden_ladder', 'invention': True},
+         'photo': {'material_query': 'space station in orbit | nasa:International Space Station', 'control_query': 'industrial metal tank', 'control_scan': 'wooden_ladder', 'invention': True},
          'fit': {'form': 'assembly', 'item_type': 'space_station', 'world_kind': 'orbital', 'shape_bar': 'novel', 'bbox_m': [round(ext, 2), round(tl + 2 * (wl + 0.6), 2), round(zt + 1.2 + rl, 2)],
                  'density': 2700, 'mass_kg': D.get('mass_kg', 60000), 'payload_kg': crew * 100, 'tol': {'size': 0.2, 'mass': 0.8},
                  'uses': ['board', 'sleep', 'eat', 'drink', 'look_out', 'dock', 'open'], 'features': ['hatch', 'window', 'light', 'radio', 'air_supply', 'galley', 'toilet'],

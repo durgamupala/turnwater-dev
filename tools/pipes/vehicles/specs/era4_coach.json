@@ -41,14 +41,14 @@
   "rear_axle_x": -1.9,
   "front_axle_x": 1.1,
   "paint": [
-   0.11,
-   0.02,
-   0.025
+   0.025,
+   0.026,
+   0.03
   ],
   "gear_paint": [
-   0.16,
-   0.1,
-   0.02
+   0.03,
+   0.03,
+   0.032
   ],
   "wood": "oak",
   "density": 600,
@@ -103,7 +103,13 @@
      "eat"
     ]
    }
-  ]
+  ],
+  "weighted_normals": true,
+  "cab_tuck": 0.2,
+  "belly_sweep": 0.24,
+  "belly_start": 0.4,
+  "panel_lining": true,
+  "arc_shut": true
  },
  "engine": {
   "need": "travel",

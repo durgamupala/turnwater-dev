@@ -400,6 +400,18 @@ class CrossingCarFaults(unittest.TestCase):
         if p['id'] == 'cabin': p['mass_kg'] *= 30; p['bbox_rel'][0][2] += 1.5; p['bbox_rel'][1][2] += 1.5
     self.assertFalse(self._g(e)['rollover'])
 
+
+class SpecMaterials(unittest.TestCase):
+  """every part and fastener material of every craft spec is defined (13 Dec: a trailing comment swallowed the station's
+  'solar_cells' entry and its wings fell back to a default material)"""
+  def test_all_defined(self):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    base = set(re.findall(r"'(\w+)': \(\('", open(os.path.join(here, '..', 'invent', 'assembly.py')).read()))
+    for f in sorted(glob.glob(os.path.join(here, 'specs', '*.json'))):
+      A = json.load(open(f))['fit']['assembly']; M = set(A['materials']) | base
+      miss = {p['material'] for p in A['parts'] if p['material'] not in M} | {j['material'] for j in A['joints'] if j.get('material') and j['material'] not in M}
+      self.assertFalse(miss, '%s: undefined materials %s' % (os.path.basename(f), sorted(miss)))
+
 if __name__ == '__main__':
   unittest.main()
 
@@ -688,3 +700,24 @@ class SkyPlanetFaults(unittest.TestCase):
     for rows in f['rows'].values():
       for i, r in enumerate(rows): r[1] = (i * 0.5) % 360   # steady eastward drift: no loops
     self.assertFalse(YG.g_sky(o, S, f)[0])
+
+
+class GalaxyGateFaults(unittest.TestCase):
+  """galaxy_gates.py on the face-on stats of a small real build, then planted faults: wrong disk scale, arms wound
+  off the bulge's pitch, H II off the arms, a blue core, an inclined disk with no near-side dust"""
+  @classmethod
+  def setUpClass(cls):
+    sys.path.insert(0, SPACE); import galaxy as GX
+    G = json.load(open(os.path.join(SPACE, 'galaxies.json')))['galaxies']['galaxy_tilted_spiral']
+    g = GX.Galaxy(dict(G, hii=60), np.random.default_rng(G['seed'])); cls.st = GX.faceon_stats(g, n=160)
+    cls.st.update({'inc_deg': 62, 'near_far_ratio': 0.9, 'core_red_blue': 1.5, 'arm_red_blue': 0.6, 'tau_V_median_disk': 1.2})
+
+  def _g(self, **k):
+    import galaxy_gates as GG2; st = dict(self.st); st.update(k); return GG2.check(st)
+
+  def test_clean_passes(self): self.assertTrue(all(v[0] for v in self._g().values()), self._g())
+  def test_disk_scale(self): self.assertFalse(self._g(Rd_kpc=self.st['Rd_kpc'] * 1.4)['disk'][0])
+  def test_pitch_off_bulge(self): self.assertFalse(self._g(pitch_bt_deg=self.st['pitch_in_deg'] + 8)['pitch'][0])
+  def test_hii_off_arms(self): self.assertFalse(self._g(hii_on_arms=0.5)['hii'][0])
+  def test_blue_core(self): self.assertFalse(self._g(core_red_blue=0.6)['colour'][0])
+  def test_no_near_dust(self): self.assertFalse(self._g(near_far_ratio=1.0)['dust'][0])

@@ -20,7 +20,15 @@
   "side_on": 25,
   "cam_elev": 16,
   "material_query": "painted steel beam",
-  "gap": "0.07:0.93"
+  "gap": "0.07:0.93",
+  "not": [
+   "a glass building facade",
+   "a shop window"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "glassbridge",

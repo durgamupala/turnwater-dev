@@ -19,7 +19,15 @@
   "backplate": "dry_hay_field",
   "side_on": 30,
   "cam_elev": 10,
-  "material_query": "airship envelope"
+  "material_query": "airship envelope",
+  "not": [
+   "a hot air balloon",
+   "a toy party balloon"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "lifthull",

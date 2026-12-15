@@ -271,9 +271,7 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   # pt) and scored realness -2.5, its best ever. A grounded subject that never bears on the ground is not a valid shot:
   # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
   _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
-  # ROOTED=1 (plants, nature 14 Dec): a shrub stands on a few stems under a wide crown, so settle's seated-share rule
-  # (made for props) never passes; rooted subjects are judged on ground contact points alone
-  _float = ((_sm is None) and os.environ.get('ROOTED') != '1') or len(low) < _cmin
+  _float = ((_sm is None) and os.environ.get('ROOTED') != '1') or len(low) < _cmin   # ROOTED=1 (plants, flb540): stems under a wide crown fail settle's seated-share rule; contact points still decide
   json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
              'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
   if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)

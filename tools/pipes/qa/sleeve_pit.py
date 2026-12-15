@@ -47,7 +47,7 @@ def is_garment(o):
   except Exception: return False
   return bool(t.get('part')) and not t.get('fur')
 gar = [o for o in meshes if is_garment(o)]
-body = max([o for o in meshes if o not in gar], key=lambda o: len(o.data.vertices))
+body = max([o for o in meshes if o not in gar and not o.get('tw')], key=lambda o: len(o.data.vertices))   # not a trim/sewn strip (wear sewn details can outnumber the body's verts, 13 Dec)
 b4 = set(sc.objects); bpy.ops.import_scene.gltf(filepath=MOTION)
 for o in [o for o in sc.objects if o not in b4]: bpy.data.objects.remove(o, do_unlink=True)
 acts = {a.name: a for a in bpy.data.actions}

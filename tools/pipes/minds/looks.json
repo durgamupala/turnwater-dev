@@ -9,24 +9,26 @@
   "oak": {
    "scan": "rough_wood",
    "albedo": [
-    0.16,
-    0.1,
-    0.055
+    0.36,
+    0.26,
+    0.18
    ],
-   "contrast": 1.0,
+   "contrast": 0.75,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: oak builds read luma 0.13-0.16 vs 0.21-0.24 in real photos (colour gate); oak diffuse reflectance is ~0.25-0.35 in the red, the old 0.16 was a stained-dark grade; minds11a: luma 0.20 vs 0.21, sat 0.66 vs 0.62 -> a touch lighter, less saturated; minds12a: count wheels sat 0.62 at the 0.62 limit, bird loft luma 0.18 vs 0.24 -> lighter, less chroma; CPU pre-check 13 Dec: heliograph/relays luma 0.16-0.24 vs >= 0.24 -> lighter again (still under the 0.3 audit cap); CPU pre-check 13 Dec (part-only crops): contrast z +2..+5 vs real oak photos, heliograph/wire relay luma 0.18-0.19 vs 0.24 -> contrast 0.75, a touch lighter"
   },
   "pine": {
    "scan": "rough_wood",
    "albedo": [
-    0.26,
-    0.17,
-    0.09
+    0.4,
+    0.27,
+    0.15
    ],
    "contrast": 1.0,
    "rough": 0.72,
-   "tile_m": 0.8
+   "tile_m": 0.8,
+   "why": "pod minds9a 13 Dec: pine bird loft luma 0.13 vs real 0.24; pine/spruce wood reflects ~0.4 in the red; minds12a: fire relay luma 0.20 vs 0.21, but 0.44/0.31/0.18 puts 55% of texels over the shared glb_audit 0.3 cap: kept"
   },
   "bark": {
    "scan": "bark_brown_01",
@@ -57,15 +59,16 @@
    "tile_m": 1.5
   },
   "fired_clay": {
-   "scan": "rock_face_03",
+   "scan": "clay_floor_001",
    "albedo": [
-    0.3,
-    0.135,
-    0.065
+    0.36,
+    0.23,
+    0.155
    ],
-   "contrast": 0.7,
+   "contrast": 1.2,
    "rough": 0.85,
-   "tile_m": 0.6
+   "tile_m": 0.5,
+   "why": "13 Dec CPU pre-check (tally store judged as clay at last): luma 0.13 vs >= 0.15, sat 0.82 vs <= 0.70 in real pottery photos -> lighter, less red (open-fired earthenware is brown-orange, not brick red); step 2: 0.32/0.18/0.11 gave luma 0.15 vs 0.17, sat 0.72 vs 0.69; CPU pre-check 2: sat 0.69 at the limit -> a little less chroma; tile 0.6 -> 0.25 m: rock_face_03 at 0.6 m drew rock-sized relief, and a hand-sized pot's 7 cm crop upsampled the texels (soft); scan rock_face_03 -> clay_floor_001 (Poly Haven CC0, hand-smoothed clay with tool marks): even the raw rock-cliff control read -5.6 vs pottery photos; clay_floor_001 is low-contrast already: 0.7 left the pot crops a flat pale wash (line station -5..-7 vs control -1.25) -> 1.2"
   },
   "stoneware": {
    "scan": "rock_face_03",
@@ -91,14 +94,11 @@
   },
   "ochre": {
    "scan": "rock_face_03",
-   "albedo": [
-    0.3,
-    0.09,
-    0.035
-   ],
+   "albedo": [0.33, 0.215, 0.145],
    "contrast": 0.6,
    "rough": 0.9,
-   "tile_m": 0.2
+   "tile_m": 0.2,
+   "why": "14 Dec CPU pre-check: (0.32,0.15,0.08) read sat 0.78 vs real ochre max 0.65 on fobi/rohi/vogelu -> (0.33,0.215,0.145): sat 0.59-0.62, colour PASS. minds11e: ochre-painted pot read luma 0.10 vs 0.15, sat 0.88 vs 0.65 in real ochre-painted things"
   },
   "copper": {
    "scan": "rusty_metal_02",
@@ -176,13 +176,14 @@
   "hide": {
    "scan": "brown_leather",
    "albedo": [
-    0.2,
-    0.135,
-    0.08
+    0.22,
+    0.16,
+    0.1
    ],
    "contrast": 1.0,
    "rough": 0.7,
-   "tile_m": 0.4
+   "tile_m": 0.4,
+   "why": "minds11a: tally store (hide) luma 0.11 vs 0.13, sat 0.84 vs 0.66 in real leather things; minds12a 'hide' colour fails were the tally store's red CLAY pot judged as hide (main_stuff bbox bug), not hide"
   },
   "glass": {
    "clear": true,
@@ -242,16 +243,17 @@
    "name": "varnish_resin"
   },
   "bone": {
-   "scan": "rock_face_03",
+   "scan": "clay_plaster",
    "albedo": [
-    0.22,
-    0.18,
-    0.12
+    0.5,
+    0.45,
+    0.35
    ],
-   "contrast": 1.4,
-   "rough": 0.6,
-   "tile_m": 0.3,
-   "why": "Worked, handled bone ages tan, not chalk-white. At framing-matched stats against 40 Open Images 'Bone' photos (13 Dec, CPU, WEATHER=0): albedo (0.36,0.31,0.22) with contrast 0.35 read luma +1.5, contrast -2.8, detail -1.4; albedo (0.22,0.18,0.12) with contrast 1.4 reads luma +0.5, contrast -1.9, detail -0.1 (all within 2 sd)."
+   "contrast": 2.2,
+   "rough": 0.75,
+   "tile_m": 0.15,
+   "normal": 2.0,
+   "why": "14 Dec CPU pre-check: rock_face_03 bone crops read as grey marble (realness -5.5 vs control -4.5 on hezu/fite/zemele/difebu); scan -> Poly Haven clay_plaster (smooth, fine lengthwise streaks like bone), tile 0.15, contrast 2.2, normal 2.0 (crop fine-detail z -1.6 -> -1.3): zemele all CPU gates PASS. Pod colour gate (studio object colour vs real bone things, 13 Dec minds10e): albedo 0.22 read luma 0.13 vs real 0.32. The colour gate measures the object directly, so it wins over the frame-stat tuning of PR 191 (which liked tan 0.22); contrast 1.4 kept for detail. minds11e: 0.40 read luma 0.23 vs 0.32, sat 0.47 vs 0.45, tops sat 0.09 vs sides 0.27 -> paler, less saturated, rougher (less sky sheen on tops)."
   },
   "rock_salt": {
    "scan": "rock_boulder_dry",
@@ -527,7 +529,7 @@
   "copper": "copper wire coil close up | copper sheet surface | oil:Copper",
   "iron": "wrought iron surface close up | forged iron bar | oil:Rust",
   "granite": "granite block surface close up | oil:Granite | oil:Boulder",
-  "fired_clay": "terracotta pot surface close up | unglazed earthenware | oil:Earthenware",
+  "fired_clay": "terracotta flower pot close up | clay pot texture | unglazed terracotta surface | oil:Earthenware",
   "hide": "rawhide drum head close up | rawhide leather | oil:Leather",
   "leather": "leather surface close up | oil:Leather",
   "bone": "carved bone close up | animal bone | oil:Bone",
@@ -537,7 +539,7 @@
   "charcoal": "charcoal lumps close up | oil:Charcoal",
   "cord": "twisted plant fibre rope close up | oil:Rope | oil:Twine",
   "bast_fibre": "plant fibre cordage close up | oil:Twine | oil:Rope",
-  "reed": "dry reed stems close up | oil:Phragmites",
+  "reed": "dry reed stems close up | bundle of cut reeds | reed thatch close up",
   "beeswax": "raw beeswax block | oi:Candle",
   "resin": "pine resin close up | oil:Amber",
   "ochre": "red ochre pigment close up",
@@ -545,5 +547,53 @@
   "grass": "grass surface close up | oil:Grass",
   "tin": "tin solder joint close up | tin metal surface"
  },
- "photo_query_about": "Material close-ups only (owner 11 Dec: inventions are never compared with known objects). Pods can't reach Commons, so each stuff has 'oil:<Open Images image label>' alternatives naming the MATERIAL (whole photos with a human-verified label: Bone, Leather, Hardwood, Rust...), not object classes ('oi:Flute' and 'oi:Drum' brought clarinets and drum kits, pod minds8b 12 Dec). A stuff with no label of its own keeps text queries only (NO_REFS on a pod is honest)."
+ "photo_query_about": "Material close-ups only (owner 11 Dec: inventions are never compared with known objects). Pods can't reach Commons, so each stuff has 'oil:<Open Images image label>' alternatives naming the MATERIAL (whole photos with a human-verified label: Bone, Leather, Hardwood, Rust...), not object classes ('oi:Flute' and 'oi:Drum' brought clarinets and drum kits, pod minds8b 12 Dec). A stuff with no label of its own keeps text queries only (NO_REFS on a pod is honest).",
+ "photo_not": {
+  "bone": [
+   "a plastic or painted skull decoration",
+   "a flag, poster or printed picture of a skull",
+   "a robot or metal skull"
+  ],
+  "glass": [
+   "a glass-walled building",
+   "eyeglasses worn on a face",
+   "a drink being poured"
+  ],
+  "hide": [
+   "a leather sofa or car seat"
+  ],
+  "granite": [
+   "a polished kitchen countertop"
+  ],
+  "reed": [
+   "green reeds or grass growing in a marsh or field",
+   "a bird among reeds"
+  ],
+  "fired_clay": "a potter shaping clay on a wheel, with hands | a painted figurine or statue | a museum display case with labels"
+ },
+ "photo_not_about": "Per-stuff CLIP negatives for qa/photo_ref ('not' captions): look-alikes the Open Images labels bring in (decorative skulls under 'Bone', glass towers under 'Glass'). Read photo_titles and refs_dropped in photo_ref.json before adding more.",
+ "photo_subject": {
+  "bone": "bone, an animal bone or a thing carved from bone",
+  "hide": "leather or rawhide",
+  "leather": "leather",
+  "iron": "rusty or forged iron",
+  "glass": "glass",
+  "granite": "granite stone",
+  "fired_clay": "unglazed terracotta pottery",
+  "oak": "weathered wood",
+  "pine": "wooden planks",
+  "bronze": "bronze metal",
+  "copper": "copper metal",
+  "rock_salt": "rock salt crystals",
+  "ochre": "red ochre earth",
+  "obsidian": "obsidian stone",
+  "reed": "cut, dry reed stems",
+  "cord": "rope or twine",
+  "bast_fibre": "twine or plant-fibre cord",
+  "charcoal": "charcoal lumps",
+  "resin": "tree resin or amber",
+  "animal_fat": "animal fat or lard",
+  "grass": "grass"
+ },
+ "photo_subject_about": "What the relevance gate (qa/photo_ref 'subject') must see in a reference photo: the stuff, broad enough that a real photo of it in any shape counts (the first query alternative alone threw out leather goods for 'rawhide drum head close up' and rusty iron for 'wrought iron surface close up': hide, iron and glass got NO_REFS on minds9g, 13 Dec)."
 }

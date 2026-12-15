@@ -474,7 +474,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'steamtug', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
   if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
   if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
@@ -617,6 +617,12 @@ for l in list(ob.data.uv_layers):
 # hand-made wood is smooth between facets, crisp at real edges
 try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
 except Exception: bpy.ops.object.shade_smooth()
+# boolean cuts (wheel arches, door shut lines) leave long thin triangles that the 50 deg smoothing blends into the flat
+# panel round them: dark spikes round every car's wheel arch (13 Dec, hatchback vehicles67/95). Spec fit.smooth_deg
+# re-smooths at a tighter angle (a WEIGHTED_NORMAL modifier here segfaulted craft later on: custom normals + split)
+if it.get('fit', {}).get('smooth_deg'):
+  try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(float(it['fit']['smooth_deg']))); print('CRAFT_SMOOTH_DEG', it['fit']['smooth_deg'])
+  except Exception as e_: print('CRAFT_SMOOTH_DEG failed', e_)
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
 # bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
 for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv
@@ -696,6 +702,33 @@ def _split_strips(me, layer, aspect=8.0, piece=4.0):
     for fs, lo_, ext in big: print('UVDBG island', [round(float(x), 2) for x in ext], 'faces', len(fs), 'mat', me.materials[fs[0].material_index].name if me.materials else None, 'area', round(sum(f.calc_area() for f in fs), 3))
     print('UVDBG islands', len(ISL), 'G', round(G, 2), 'total area', round(tot, 1))
   bm_.to_mesh(me); bm_.free(); return n_cut
+def _uv_repair(me, layer, k=1e-3):
+  """13 Dec (shared glb_audit 'uvcollapse'; household make.py uv_repair, reused): faces with real area whose UVs collapse
+  to a line or point (thin cone/tube/lathe sides: 8 of 11 space crafts) read as a flat smear. Per material, box-project
+  those faces in metres at the material's own median texel density on this layer; good faces are untouched."""
+  bm_ = bmesh.new(); bm_.from_mesh(me); uvl = bm_.loops.layers.uv[layer]; bym = {}
+  for f in bm_.faces:
+    a3 = f.calc_area()
+    if a3 < 1e-9: continue
+    uv = [l[uvl].uv for l in f.loops]; au = 0.0
+    for i in range(1, len(uv) - 1): au += 0.5 * abs((uv[i].x - uv[0].x) * (uv[i + 1].y - uv[0].y) - (uv[i + 1].x - uv[0].x) * (uv[i].y - uv[0].y))
+    bym.setdefault(f.material_index, []).append((f, au / a3))
+  n_fix = 0
+  for mi, L_ in bym.items():
+    d_ = _np.array([d for _, d in L_]); live = d_[d_ > 1e-3 * d_.max()] if d_.max() > 0 else d_
+    med = float(_np.median(live)) if len(live) else 0.0
+    if med <= 0 or (d_ < k * med).all(): continue
+    sc_ = math.sqrt(med)
+    for f, d in L_:
+      if d >= k * med: continue
+      n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); u_, v_ = [i for i in range(3) if i != ax]
+      for l in f.loops: l[uvl].uv = (l.vert.co[u_] * sc_, l.vert.co[v_] * sc_)
+      n_fix += 1
+  if n_fix: bm_.to_mesh(me)
+  bm_.free(); return n_fix
+if os.environ.get('CRAFT_UV_REPAIR', '1') == '1':
+  print('CRAFT_UV_REPAIR', _uv_repair(ob.data, 'src'), _uv_repair(ob.data, 'bake'))
+  bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']
 if os.environ.get('CRAFT_SPLIT_STRIPS', '1') == '1':
   print('CRAFT_STRIPS split', _split_strips(ob.data, 'bake'))
   bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']
@@ -750,7 +783,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'steamtug', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))

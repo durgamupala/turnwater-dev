@@ -132,12 +132,12 @@ FAULTS = [
   ('hull_drawn_slimmer', 'hw_lift_hull', {}, [{'op': 'scale', 'box': [[-40, -20, 0], [40, 20, 40]], 'k': [1, 0.8, 0.8], 'about': [0, 0, 16.2]}], ['envelope']),
   # pocket plaza: lift mineral, rim rail, gate
   ('plaza_crowded', 'hw_sky_plaza', {'fit.crowd_people': 400}, None, ['lift']),
-  ('plaza_shallow_keel', 'hw_sky_plaza', {'fit.keel_d': 150.0}, None, ['lift']),
+  ('plaza_shallow_keel', 'hw_sky_plaza', {'fit.keel_d': 40.0}, None, ['lift']),
   ('plaza_cells_fill_keel', 'hw_sky_plaza', {'fit.cell_share': 0.99}, None, ['cell_share']),
-  ('plaza_keel_wider_than_deck', 'hw_sky_plaza', {'fit.keel_r_share': 1.2}, None, ['keel_r_share']),
+  ('plaza_keel_wider_than_deck', 'hw_sky_plaza', {'fit.keel_r_share': 3.0}, None, ['keel_r_share']),   # 13 Dec: up to 2.5 decks wide is allowed (cell roof drawn)
   ('plaza_judged_low', 'hw_sky_plaza', {'fit.altitude_m': 1000}, None, ['below Highward']),
-  ('plaza_keel_drawn_slimmer', 'hw_sky_plaza', {}, [{'op': 'scale', 'box': [[-20, -20, 0], [20, 20, 379]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['keel envelope drawn']),
-  ('plaza_rim_rail_cut_down', 'hw_sky_plaza', {}, [{'op': 'drop_faces', 'box': [[-13, -13, 381.55], [-10, 13, 383]]}], ['rim handrail']),
+  ('plaza_keel_drawn_slimmer', 'hw_sky_plaza', {}, [{'op': 'scale', 'box': [[-30, -30, 0], [30, 30, 74]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['keel envelope drawn']),
+  ('plaza_rim_rail_cut_down', 'hw_sky_plaza', {}, [{'op': 'drop_faces', 'box': [[-13, -13, 76.15], [-10, 13, 77.6]]}], ['rim handrail']),
   # district island: lift for deck + towers (weighed from their built model) + crowd, towers on the deck, edge rail
   ('island_third_tower', 'hw_district_island', {'fit.towers': lambda t: t + [{'id': 'e8_highward_tower', 'x': 0.0, 'y': 0.0, 'w': 24.0, 'd': 8.0}]}, None, ['lift']),
   ('island_shallow_keel', 'hw_district_island', {'fit.keel_d': 800.0}, None, ['lift']),
@@ -145,7 +145,8 @@ FAULTS = [
   ('island_tower_over_street', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], y=30.0)] + t[1:]}, None, ['ring street']),
   ('island_unweighed_tower', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], id='e8_unbuilt_tower')] + t[1:]}, None, ['no weighed result']),
   ('island_tower_on_small_pad', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], w=8.0, d=6.0)] + t[1:]}, None, ['kN/m2']),
-  ('island_rail_cut_down', 'hw_district_island', {}, [{'op': 'drop_faces', 'box': [[-48.5, -48.5, 1093.6], [-45, 48.5, 1095]]}], ['edge handrail']),
+  ('island_rail_cut_down', 'hw_district_island', {}, [{'op': 'drop_faces', 'box': [[-48.5, -48.5, 370.6], [-45, 48.5, 372]]}], ['edge handrail']),
+  ('island_heavy_green_roof', 'hw_district_island', {'fit.green_t': 0.4}, None, ['lift']),   # a 40 cm intensive roof is drawn 5x thicker and weighed from the build: the keel can't carry it
   # keel variants (12 Dec): lift is reckoned from the spec's keel shape (hw_rules.keel_r) and must match the keel drawn
   ('lobed_keel_claimed_round', 'hw_district_island_lobed', {'fit.keel_lobe_depth': 0.0}, None, ['envelope drawn']),
   ('tiered_keel_claimed_round', 'hw_district_island_tiered', {'fit.keel_tiers': []}, None, ['envelope drawn']),
@@ -175,7 +176,7 @@ FAULTS = [
   ('tram_judged_low', 'hw_skytram_cabin', {'engine.lift.altitude_m': 0}, None, ['below Highward']),
   # escape glider: stall, glide, carry, coefficients
   ('glider_sail_misstated', 'hw_escape_glider', {'fit.sail_m2': 14.0}, None, ['sail_m2 built']),
-  ('glider_drawn_narrow', 'hw_escape_glider', {}, [{'op': 'scale', 'box': [[-9, -9, -1], [9, 9, 9]], 'k': [1, 0.6, 1], 'about': [0, 0, 0]}], ['span_m built', 'sail_m2 built', 'glide ratio']),
+  ('glider_drawn_narrow', 'hw_escape_glider', {}, [{'op': 'scale', 'box': [[-9, -9, -1], [9, 9, 9]], 'k': [1, 0.5, 1], 'about': [0, 0, 0]}], ['span_m built', 'sail_m2 built', 'glide ratio']),
   ('glider_heavy_pilot', 'hw_escape_glider', {'fit.pilot_kg': 160.0}, None, ['stall speed']),
   ('glider_draggy', 'hw_escape_glider', {'fit.cd0': 0.1}, None, ['glide ratio']),
   ('glider_heavy', 'hw_escape_glider', {'fit.extra_kg': [{'what': 'prone harness + reserve parachute', 'kg': 27.0}]}, None, ['> 35 kg']),
@@ -185,12 +186,13 @@ FAULTS = [
   # rope tower: the ropes that catch a cabin, the column, the anchorage, the ring rail, the ladder
   ('tower_thin_rope', 'hw_rope_tower', {'fit.rope_d_mm': 20}, None, ['track rope safety']),
   ('tower_dream_rope', 'hw_rope_tower', {'fit.rope_k': 1.6}, None, ['rope_k']),
-  ('tower_thin_wall', 'hw_rope_tower', {'fit.col_t': 0.008}, None, ['D/t']),
+  ('tower_thin_wall', 'hw_rope_tower', {'fit.leg_t': 0.002}, None, ['D/t']),
+  ('tower_weak_legs', 'hw_rope_tower', {'fit.leg_d': 0.06, 'fit.leg_t': 0.005}, None, ['leg']),
   ('tower_column_misstated', 'hw_rope_tower', {'fit.col_d0': 2.0}, None, ['column']),
   ('tower_few_bolts', 'hw_rope_tower', {'fit.anchor.bolts': 2}, None, ['holding-down bolt']),
-  ('tower_storm', 'hw_rope_tower', {'fit.gust_ms': 70.0}, None, ['head sway']),
-  ('tower_ring_rail_cut', 'hw_rope_tower', {}, [{'op': 'drop_faces', 'box': [[-2, -2, 27.3], [2, 2, 28.2]]}], ['ring rail']),
-  ('tower_rungs_missing', 'hw_rope_tower', {}, [{'op': 'drop_faces', 'box': [[-1.3, -0.3, 0.9], [-0.6, 0.3, 3.0]]}], ['ladder rungs']),
+  ('tower_storm', 'hw_rope_tower', {'fit.gust_ms': 100.0}, None, ['pile pull-out']),   # lattice (13 Dec): stiff enough that a 70 m/s gust sways 48 mm; the piles go first
+  ('tower_ring_rail_cut', 'hw_rope_tower', {}, [{'op': 'drop_faces', 'box': [[-2.6, -2.6, 27.3], [2.6, 2.6, 28.2]]}], ['ring rail']),
+  ('tower_rungs_missing', 'hw_rope_tower', {}, [{'op': 'drop_faces', 'box': [[-3.6, -0.3, 0.9], [-2.9, 0.3, 3.0]]}], ['ladder rungs']),
   # lift cell: the lift mineral on one cell, and the cradle that keeps a parked spare down
   ('cell_heavy_wall', 'hw_lift_cell', {'fit.shell_kg_m2': 0.4}, None, ['would not float']),
   ('cell_judged_low', 'hw_lift_cell', {'fit.altitude_m': 0}, None, ['below Highward']),

@@ -41,6 +41,18 @@ rep = {'id': IID, 'body': os.path.basename(BODY), 'slot': R.get('slot'), 'era': 
 random.seed(R.get('seed', 7))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
 
+def vcol_pick(objs):
+  """ship the colour layer that carries the colour (hukg42 qa/vcol_active.py, 13 Dec: bmesh-made layers left no
+  active attribute, so glTF wrote a WHITE COLOR_0 and the real weathering as an ignored COLOR_1; fur shells and
+  necklace beads had two layers). With several layers, the one that varies most wins."""
+  for o in objs:
+    if getattr(o, 'type', '') != 'MESH' or not len(o.data.color_attributes): continue
+    ca = o.data.color_attributes
+    def spread(c):
+      a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
+      return float(a.std()) + float(1.0 - a.mean()) * 0.01
+    want = max(ca, key=spread) if len(ca) > 1 else ca[0]
+    ca.active_color = want; ca.render_color_index = ca.active_color_index
 def imp(p):
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); return [o for o in bpy.data.objects if o not in before]
 def sel(objs, active=None):
@@ -73,6 +85,7 @@ def body_bvh(evaluated=True, proxy=None):
 def envelope(voxel=0.012, smooth=8):
   me = body.data.copy(); env = bpy.data.objects.new('envelope', me); sc.collection.objects.link(env); env.matrix_world = BW
   env.modifiers.clear(); env.vertex_groups.clear()
+  if env.data.shape_keys: env.shape_key_clear()   # G bodies (GNM face keys): modifier_apply refuses meshes with shape keys (people thread 5a9cf49)
   r = env.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True
   # volume-preserving smooth (a plain Smooth shrinks the shoulders and chest inside the real body)
   s = env.modifiers.new('s', 'LAPLACIANSMOOTH'); s.iterations = smooth; s.lambda_factor = 0.5; s.use_volume_preserve = True; s.use_normalized = True
@@ -364,7 +377,8 @@ def convex(g, amt, dz=0.02, M_CV=None):
   ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
   zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
   lab = ch.copy(); low = (lab == 'core') & (P[:, 2] < zc)
-  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape; lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
+  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape
+  lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
   # which side is _l: decide from the thigh bone itself
   if float(bh('thigh_l').x) < 0: lab[low] = np.where(P[low, 0] < 0, 'leg_l', 'leg_r')
   out = P.copy(); moved = 0
@@ -1423,6 +1437,12 @@ def build_shell(R):
   g = shell(R['shell']); ease = R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
   if not R['shell'].get('hull') and R['shell'].get('last') != 'designed': ease = pit_gap_ease(g, ease, R.get('thickness', 0.003))
+  if R.get('sleeve_ease') is not None:   # knit sleeves sit closer than the body of the garment (13 Dec: the layer-2 pullover's 19 mm sleeves read as a puffer)
+    ai_ = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
+    aw_ = np.array([sum(x.weight for x in v.groups if x.group in ai_) for v in g.data.vertices])
+    ease = np.broadcast_to(np.asarray(ease, float), (len(aw_),)).copy()
+    ease = np.where(aw_ > 0.5, np.minimum(ease, ease * (1 - aw_) + R['sleeve_ease'] * aw_), ease)
+    print('SLEEVE_EASE', R['sleeve_ease'], 'arm points', int((aw_ > 0.5).sum()), flush=True)
   # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
   # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
   BP_ = BUILD_POSE
@@ -1464,6 +1484,8 @@ def build_shell(R):
   if R.get('shoe'): import footwear; footwear.features(g, R)
   g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
   if R.get('shoe'): import footwear; footwear.panels(g, R)
+  if R.get('sewn') and os.environ.get('SEWN', '1') == '1':   # waistbands, loops, pockets, fly, rib bands, top-stitching (wear/sewn.py, 13 Dec)
+    import sewn; sewn.G = globals(); FURS.extend(sewn.details(g, R))
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
@@ -1629,21 +1651,41 @@ def build_pouch(P):
   at, n = surface_point(zb, P.get('yaw', 35), out=R.get('belt_out', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
   bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
   bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
+  hang = P.get('hang', 0.05)   # pouch top sits this far (x h) below its belt point; the thong loops up over the belt
+  lup = P.get('loop_up', 0.05)   # thong loop top above the belt point (belt band ~3 cm sits a little above it)
   for v in bm.verts:
     x, y, z = v.co
-    # sack: round the box, bulge the belly, sag the bottom, gather the neck
-    r = Vector((x, y, z)); r = r.normalized() * 0.5 * 0.6 + r * 0.4
-    g_ = 1.0 - 0.45 * max(0.0, z + 0.2) / 0.7            # neck gathered
-    v.co = Vector((r.x * w * g_, r.y * d_ * (1.15 - 0.3 * abs(z)) * g_, r.z * h - 0.02 * (x * x) * 8))
+    # sack: round belly and bottom, gathered at a drawstring neck (z 0.3), short pleated ruffle above it
+    r = Vector((x, y, z)); r = r.normalized() * 0.5 * 0.8 + r * 0.2
+    g_ = float(np.interp(z, [-0.5, -0.1, 0.2, 0.3, 0.36, 0.5], [0.9, 1.0, 0.55, 0.32, 0.34, 0.5]))
+    if z > 0.3: g_ *= 1 + 0.18 * math.sin(9 * math.atan2(y, x)) * (z - 0.3) / 0.2   # pleats of the gathered hide
+    v.co = Vector((r.x * w * g_, r.y * d_ * (1.15 - 0.3 * abs(z)) * g_, r.z * h - 0.012 * max(0.0, 1 - 4 * x * x) * max(0.0, -2 * z)))   # weight sags the middle of the bottom
     v.co += Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))) * 0.0015
   me = bpy.data.meshes.new('pouch'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(IID + '_pouch', me); sc.collection.objects.link(o)
-  # thong: a thin loop from the gathered neck up over the belt (torus)
-  bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=0.004, radius2=0.004, depth=0.07, matrix=Matrix.Translation((0, -d_ * 0.2, h * 0.55)))
+  # drawstring round the neck + the thong: a loop up from the neck and over the belt (lies in the body-normal plane)
+  bm = bmesh.new(); zn = 0.3 * h; rn = 0.5 * 0.32 * w * 0.95
+  def _ring(bm_, cen, ax, ra, rb, r_, seg=24, ss=6):
+    """elliptic tube ring: semi-axes ra, rb in the plane normal to ax ('z' or 'x'), tube radius r_"""
+    vs_ = []
+    for i_ in range(seg):
+      a_ = 2 * math.pi * i_ / seg; c_ = Vector((ra * math.cos(a_), rb * math.sin(a_))); rd = Vector((rb * math.cos(a_), ra * math.sin(a_))).normalized()
+      row = []
+      for j_ in range(ss):
+        b_ = 2 * math.pi * j_ / ss; u_ = c_ + rd * r_ * math.cos(b_); k_ = r_ * math.sin(b_)
+        p_ = Vector((u_.x, u_.y, k_)) if ax == 'z' else Vector((k_, u_.y, u_.x))   # 'x': ra along z, rb along y
+        row.append(bm_.verts.new(cen + p_))
+      vs_.append(row)
+    for i_ in range(seg):
+      for j_ in range(ss):
+        bm_.faces.new((vs_[i_][j_], vs_[(i_ + 1) % seg][j_], vs_[(i_ + 1) % seg][(j_ + 1) % ss], vs_[i_][(j_ + 1) % ss]))
+  _ring(bm, Vector((0, 0, zn)), 'z', rn, rn * d_ / w * 1.1, 0.0025)
+  lz = h * (0.5 + hang) + lup   # loop top above the pouch centre
+  _ring(bm, Vector((0, d_ * 0.2, (zn + lz) / 2)), 'x', (lz - zn) / 2, d_ * 0.5 + 0.012, 0.003, seg=28)
   me2 = bpy.data.meshes.new('thong'); bm.to_mesh(me2); bm.free(); t = bpy.data.objects.new(IID + '_thong', me2); sc.collection.objects.link(t)
   # orient: pouch back against the body normal, hanging down from the belt
   rot = (-n).to_track_quat('Y', 'Z').to_matrix().to_4x4()
   for ob_ in (o, t):
-    ob_.matrix_world = Matrix.Translation(at + n * (d_ * 0.5 + 0.004) - Vector((0, 0, h * 0.45))) @ rot
+    ob_.matrix_world = Matrix.Translation(at + n * (d_ * 0.5 + 0.004) - Vector((0, 0, h * (0.5 + hang)))) @ rot
     sel([ob_]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
   uv_real_scale(o, MATS[P['material']].get('tex_m', 0.5)); o.data.materials.append(material(P['material'])); sel([o]); bpy.ops.object.shade_smooth()
   t.data.materials.append(o.data.materials[0])
@@ -1931,7 +1973,8 @@ def ensure_col(o):
   if 'Col' not in me.color_attributes:
     ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); ca.data.foreach_set('color', [1.0] * (4 * len(me.loops)))
   me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = me.color_attributes.active_color_index
-for p in parts:
+DETAILS = [f for f in FURS if f.get('tw_detail')]   # sewn strips: same fabric as their garment, weathered with it
+for p in parts + DETAILS:
   if p.type == 'MESH': ensure_col(p)
 WX = R.get('weather', {})
 if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
@@ -1940,7 +1983,7 @@ if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
     FABRIC = dict(grime=0.35, gtint=(0.50, 0.46, 0.42), edge=0.14, etint=(1.12, 1.10, 1.07), var=0.14, vscale=5.0, hue=0.03)
     LEATHER_W = ('hide', 'buckskin', 'leather', 'suede', 'boot', 'lace', 'thong', 'strap')
     rep['weather'] = []
-    for p in parts:
+    for p in parts + DETAILS:
       mn = ' '.join(m.name.lower() for m in p.data.materials if m)
       if 'fur' in mn or not p.data.materials: continue
       pre = (WX.get('preset') if isinstance(WX, dict) else None) or ('leather' if any(w in mn for w in LEATHER_W) else 'fabric')
@@ -1969,7 +2012,7 @@ if a_:
   # how far worn soles reach below the bare skin when standing (Idle): the worn figure is lifted by this
   zmin_ = lambda L: min([min((c.matrix_world @ v.co).z for v in c.data.vertices) for c in L if len(c.data.vertices)] or [9])
   IDLE_DROP = max(0.0, zmin_([st_[-1]]) - zmin_(st_[:len(parts)])) if R.get('sole') else 0.0
-  sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
+  vcol_pick(st_); sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=False)
   for o in st_: bpy.data.objects.remove(o, do_unlink=True)
 rest_pose(); arm.animation_data.action = None
 # footwear lifts the wearer by its sole (or by how far the worn soles reach below the bare skin in Idle, if more):
@@ -1980,10 +2023,11 @@ if LIFT: tw['lift_m'] = LIFT; arm['tw'] = json.dumps(tw); rep['lift_m'] = LIFT
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.data.objects.remove(ENV, do_unlink=True)
 sel(parts + FURS + [arm], parts[0])
-bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+vcol_pick([o for o in bpy.data.objects if o.type == 'MESH'])
+bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=True, export_yup=True)
 if LIFT:
   arm.location.z += LIFT; dg.update()
 sel(parts + FURS + [arm, body], parts[0])
-bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE', export_animations=False, export_skins=True, export_yup=True)
 json.dump(rep, open('%s/%s_wear.json' % (OUT, IID), 'w'), indent=1)
 print('WEAR_DONE', IID, flush=True)

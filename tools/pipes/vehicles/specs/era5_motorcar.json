@@ -45,9 +45,9 @@
   },
   "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real",
   "paint": [
-   0.16,
-   0.045,
-   0.035
+   0.05,
+   0.1,
+   0.065
   ],
   "features_required": [
    "horn",
@@ -104,7 +104,14 @@
    }
   ],
   "steer_deg": 28,
-  "steer_note": "period lock ~28 deg: the front wheels clear the chassis rails and springs (60 fps motion check)"
+  "steer_note": "period lock ~28 deg: the front wheels clear the chassis rails and springs (60 fps motion check)",
+  "weighted_normals": true,
+  "wire_wheels": true,
+  "wheel_paint": [
+   0.03,
+   0.03,
+   0.03
+  ]
  },
  "engine": {
   "need": "vehicle",

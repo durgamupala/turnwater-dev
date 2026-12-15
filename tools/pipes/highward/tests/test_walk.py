@@ -42,8 +42,8 @@ class SkyTram(unittest.TestCase):
   def test_leaf_missing_leaves_the_doorway_open(self):
     f = failed(mutant(self.I, 'nodoor', 'nodoor', 'door_port_fwd'))   # the other leaf alone is a whole opening of its own size
     self.assertIn('enclosed_shut', f); self.assertIn('openables_move', f)
-  def test_hole_in_the_end_wall_lets_a_walker_in(self):
-    self.assertIn('enclosed_shut', failed(mutant(self.I, 'hole', 'hole', '0.97', '0.3', '0.16', '1.0', '0.7', '0.36')))
+  def test_hole_in_the_side_wall_lets_a_walker_in(self):   # 13 Dec: the nose is now a rounded fan and a full-width bench stands across each end, so an end-wall hole sits behind the bench back (no way in, rightly); the person-sized hole goes in a side window bay
+    self.assertIn('enclosed_shut', failed(mutant(self.I, 'hole', 'hole', '0.62', '0.0', '0.0', '0.78', '0.08', '0.45')))
   def test_overslide_runs_into_the_end_stops(self):
     rep = mutant(self.I, 'over', 'travel', 'door_port_fwd', '1.5'); o = next(x for x in rep['openings'] if 'door_port_fwd' in x['panels'])
     self.assertGreater(o['swing']['clashes'], 0)
@@ -55,7 +55,7 @@ class SkyTram(unittest.TestCase):
 class SkyDock(unittest.TestCase):
   I = 'hw_sky_dock'
   def test_pane_left_out_of_the_screen_line(self):
-    self.assertIn('barrier_shut', failed(mutant(self.I, 'hole', 'hole', '0.15', '0.07', '0.3', '0.217', '0.1', '0.65')))
+    self.assertIn('barrier_shut', failed(mutant(self.I, 'hole', 'hole', '0.353', '0.07', '0.1', '0.395', '0.1', '0.65')))   # 13 Dec: 36 m platform, one whole fixed pane (x -5.27..-3.83 m) with its base band (from z 0.4 m)
   def test_leaf_missing(self):
     f = failed(mutant(self.I, 'nodoor', 'nodoor', 'screen_door_0_r')); self.assertIn('barrier_shut', f); self.assertIn('openables_move', f)
   def test_overslide(self):
@@ -69,7 +69,7 @@ class SkyPlaza(unittest.TestCase):
     rep2 = walk(self.I, mutant_path(self.I, 'nogate2', 'nodoor', 'dock_gate_b', src_tag='nogate'))
     f = failed(rep2); self.assertIn('openings', f); self.assertIn('openables_move', f); self.assertIn('barrier_shut', f)
   def test_pane_left_out_of_the_balustrade(self):
-    self.assertIn('barrier_shut', failed(mutant(self.I, 'hole', 'hole', '0.0', '0.383', '0.99058', '0.04', '0.4875', '0.99323')))
+    self.assertIn('barrier_shut', failed(mutant(self.I, 'hole', 'hole', '0.2495', '0.442', '0.957', '0.272', '0.4876', '0.970')))   # 13 Dec: bbox now the 48 m keel, 79 m tall
   def test_overswing_hits_the_balustrade(self):
     rep = mutant(self.I, 'over', 'travel', 'dock_gate_a', '2.0'); self.assertGreater(rep['openings'][0]['swing']['clashes'], 0)
   def test_jammed_gate(self):

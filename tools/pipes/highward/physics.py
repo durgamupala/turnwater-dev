@@ -24,9 +24,10 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
 # ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
 # (seams under 0.1 mm are welded first, so a solid slab the LOD left with hairline seams still weighs as solid)
 bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.faces.ensure_lookup_table()
+roof_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and 'green_roof' in m_.name.lower()}   # 13 Dec: green roof substrate, weighed saturated
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
 env_v = []   # closed envelopes (lift hull, plaza keel): the volume actually drawn, for the lift-mineral rule
-comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0, 'roof': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'roof': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
 for f0 in bm.faces:
@@ -45,7 +46,9 @@ for f0 in bm.faces:
     vs_ = [v.co for v in f.verts]
     for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
   vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp); kg0_ = sum(kg.values())
-  if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
+  if roof_idx and sum(1 for f in comp if f.material_index in roof_idx) > len(comp) / 2:   # closed: its volume; opened by the LOD: half its area x green_t
+    kg['roof'] += (vol_ if closed else area_ / 2 * F.get('green_t', 0.08)) * F.get('roof_density', 1100.0); parts_n['roof'] += 1   # extensive green roof substrate + plants, saturated
+  elif sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
   elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
     if closed and vol_ > F.get('envelope_min_m3', 1e9): env_v.append(vol_)
@@ -54,7 +57,8 @@ for f0 in bm.faces:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
   elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
   else: parts_n['open'] += 1
-  comps.append((min(v.co.z for f in comp for v in f.verts), sum(kg.values()) - kg0_))   # (lowest point, kg): which body a part belongs to
+  vz_ = [v.co for f in comp for v in f.verts]
+  comps.append((min(v.z for v in vz_), sum(kg.values()) - kg0_, max(abs(v.x - (lo.x + size[0] / 2)) for v in vz_), max(abs(v.y - (lo.y + size[1] / 2)) for v in vz_)))   # (lowest point, kg, widest |x|, |y| off the centre): which body a part belongs to
 bm.free()
 extra = sum(x['kg'] for x in F.get('extra_kg', []))
 mass = sum(kg.values()) + extra
@@ -221,7 +225,10 @@ elif form == 'liftcell':
   R_, h_ = F['cell_r'] * sc_, F['cell_h'] * sc_; zc_ = F.get('cradle_h', 0.155) * sc_
   V_r = 3 * math.sqrt(3) / 2 * R_ * R_ * h_ * 0.995   # hexagonal prism, less the softened edges
   V_ = drawn_volume(V_r, 'cell', max(env_v) if env_v else 0.0)
-  cell_kg = sum(k_ for z_, k_ in comps if z_ >= lo.z + zc_ - 0.01); cradle_kg = sum(k_ for z_, k_ in comps if z_ < lo.z + zc_ - 0.01) + extra
+  # cell parts: above the cradle top AND inside the cell's own plan (14 Dec: a box frame round the cradle has members up
+  # at the cell's top; they are cradle steel, not cell)
+  def _in_cell(c_): return c_[0] >= lo.z + zc_ - 0.01 and c_[2] <= R_ + 0.06 and c_[3] <= R_ * math.sqrt(3) / 2 + 0.06
+  cell_kg = sum(c_[1] for c_ in comps if _in_cell(c_)); cradle_kg = sum(c_[1] for c_ in comps if not _in_cell(c_)) + extra
   lift = hw_rules.vacuum_lift_kg(rho_a, V_, 1.0); net = lift - cell_kg
   if cell_kg <= 0: issues.append('no cell found above the cradle')
   if net < 0.05 * cell_kg: issues.append('cell lifts %.2f kg at %d m but weighs %.2f kg: under 5 %% spare, it would not float' % (lift, alt, cell_kg))
@@ -240,7 +247,11 @@ elif form == 'ropetower':
   # Euler buckling of a cantilever (K = 2), sway <= H/200, holding-down bolts and piles at 1.5 x. The column diameter is
   # MEASURED (rays at mid height) and must match the spec it is judged on; ring rail and ladder rungs are probed.
   E_s = 210e9; fy = 355e6; H = size[2]; D0, D1, t_ = F['col_d0'], F['col_d1'], F['col_t']; zf = 0.8; zt = F['tower_h'] - 1.0
-  zm = zf + (zt - zf) / 2; h_ = ray((D0 + 3.0, 0.0, zm), (-1, 0, 0), D0 + 6.0); Dm = 2 * h_[0].x if h_ else 0.0
+  LAT = bool(F.get('lattice')); zm = zf + (zt - zf) / 2
+  if LAT:   # lattice: face width measured on a leg line (a ray along y = half the mid width meets the +x leg)
+    h_ = ray((D0 + 3.0, (D0 + D1) / 4, zm), (-1, 0, 0), D0 + 6.0); Dm = 2 * (h_[0].x - F['leg_d'] / 2) if h_ else 0.0
+  else:
+    h_ = ray((D0 + 3.0, 0.0, zm), (-1, 0, 0), D0 + 6.0); Dm = 2 * h_[0].x if h_ else 0.0
   if abs(Dm / ((D0 + D1) / 2) - 1) > 0.05: issues.append('column %.2f m across at mid height, spec %.2f m (> 5 %%)' % (Dm, (D0 + D1) / 2))
   n_ = F.get('ropes', 2); d_ = F['rope_d_mm']; L = F['span_m']; f_ = F['sag'] * L; Wc = F['catch_kg'] * G0
   w_ = 0.0058 * d_ * d_ * G0; T_ = Wc * L / (4 * f_) / n_ + w_ * L * L / (8 * f_); MBF = F['rope_k'] * d_ * d_ * 1000; SF = MBF / T_
@@ -249,32 +260,46 @@ elif form == 'ropetower':
   rho = isa_rho(F.get('altitude_m', 0)); v = F.get('gust_ms', 25.0); q_ = 0.5 * rho * v * v
   P_r = q_ * 1.2 * (d_ / 1000 * L * n_ + F.get('cabin_side_m2', 29.0) / 2); P_c = q_ * 0.7 * (D0 + D1) / 2 * (zt - zf)
   zs_ = zt + 0.95; M_ = P_r * (zs_ - zf) + P_c * (zt - zf) / 2
-  I0 = math.pi / 64 * (D0 ** 4 - (D0 - 2 * t_) ** 4); A0 = math.pi / 4 * (D0 ** 2 - (D0 - 2 * t_) ** 2)
-  Dmid = (D0 + D1) / 2; Im = math.pi / 64 * (Dmid ** 4 - (Dmid - 2 * t_) ** 4)
-  sig = M_ * D0 / 2 / I0 + V_ / A0; sway = P_r * (zs_ - zf) ** 3 / (3 * E_s * Im); Pcr = math.pi ** 2 * E_s * Im / (2 * (zt - zf)) ** 2
-  if D0 / t_ > 90: issues.append('column D/t %.0f > 90: the tube wall would buckle locally (EN 1993-1-1 class 3 limit for S355)' % (D0 / t_))
-  if sig > fy / 1.5: issues.append('column base stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
-  if Pcr < 3 * V_: issues.append('column buckling margin %.1f < 3 under the catch load' % (Pcr / V_))
+  if LAT:
+    # lattice: the moment is a push-pull couple in the legs (two legs each side at the base width), the catch load
+    # shared by four; each leg buckles between panel points (K = 1); sway from the legs' parallel-axis stiffness
+    ld, lt_ = F['leg_d'], F['leg_t']; Al = math.pi / 4 * (ld ** 2 - (ld - 2 * lt_) ** 2); Il = math.pi / 64 * (ld ** 4 - (ld - 2 * lt_) ** 4)
+    Nl = M_ / (2 * D0) + V_ / 4; sig = Nl / Al; Lp = (zt - zf) / F.get('panels', 8); Pcr = math.pi ** 2 * E_s * Il / Lp ** 2
+    Im = 4 * Al * ((D0 + D1) / 4) ** 2; sway = P_r * (zs_ - zf) ** 3 / (3 * E_s * Im); t_ = lt_; D0t = ld
+    if ld / lt_ > 90: issues.append('leg D/t %.0f > 90: the leg tube wall would buckle locally (EN 1993-1-1 class 3 limit for S355)' % (ld / lt_))
+    if sig > fy / 1.5: issues.append('column leg stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+    if Pcr < 3 * Nl: issues.append('column leg buckling margin %.1f < 3 between panel points' % (Pcr / Nl))
+    Pcr_r = Pcr / Nl
+  else:
+    I0 = math.pi / 64 * (D0 ** 4 - (D0 - 2 * t_) ** 4); A0 = math.pi / 4 * (D0 ** 2 - (D0 - 2 * t_) ** 2)
+    Dmid = (D0 + D1) / 2; Im = math.pi / 64 * (Dmid ** 4 - (Dmid - 2 * t_) ** 4)
+    sig = M_ * D0 / 2 / I0 + V_ / A0; sway = P_r * (zs_ - zf) ** 3 / (3 * E_s * Im); Pcr = math.pi ** 2 * E_s * Im / (2 * (zt - zf)) ** 2
+    if D0 / t_ > 90: issues.append('column D/t %.0f > 90: the tube wall would buckle locally (EN 1993-1-1 class 3 limit for S355)' % (D0 / t_))
+    if sig > fy / 1.5: issues.append('column base stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+    if Pcr < 3 * V_: issues.append('column buckling margin %.1f < 3 under the catch load' % (Pcr / V_))
+    Pcr_r = Pcr / V_
   if sway > (zs_ - zf) / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, (zs_ - zf) / 200 * 1000))
   # holding down: bolts on the base-plate circle, piles under the pad corners (the pad's own weight counts)
   anc = F.get('anchor') or {}; nb = anc.get('bolts', 12); rb = D0 / 2 + 0.15; W_all = sum(kg.values()) * G0
   Tb = max(0.0, M_ / (nb * rb / 2) - (V_ - 2 * n_ * T_ * math.sin(th)) / nb)
+  if LAT and nb < 16: issues.append('holding-down bolt count %d: each lattice leg needs >= 4 (bolts both sides of its plate)' % nb)
+  if LAT: Tb = max(0.0, (M_ / (2 * D0) - (V_ - 2 * n_ * T_ * math.sin(th)) / 4) / (nb / 4))   # per bolt, nb/4 bolts on each leg
   Rb = 0.9 * anc.get('bolt_fub_MPa', 0) * (hw_rules.bolt_as_mm2(anc['bolt_d_mm']) if anc.get('bolt_d_mm') in hw_rules.BOLT_PITCH else 0) / 1.25
   if 1.5 * Tb > Rb: issues.append('holding-down bolt holds %.0f kN < 1.5 x %.0f kN' % (Rb / 1000, Tb / 1000))
   pw = F['pad_w']; up_ = max(0.0, M_ / (0.8 * pw) / 2 - W_all / 4)
   Rp = math.pi * anc.get('pile_d_m', 0) * anc.get('pile_l_m', 0) * anc.get('pile_qs_kPa', 0) / 2 * 1000
   if 1.5 * up_ > Rp: issues.append('pile pull-out %.0f kN < 1.5 x uplift %.0f kN per pile' % (Rp / 1000, up_ / 1000))
-  Ro = D1 / 2 + 1.1; zr = zt - 0.05; a_ = 2 * math.pi * 4.5 / 16
+  Ro = (D1 * 0.71 + F['leg_d'] / 2 + 1.0) if LAT else D1 / 2 + 1.1; zr = zt - 0.05; a_ = 2 * math.pi * 4.5 / 16
   rh_ = ray(((Ro - 0.04) * math.cos(a_), (Ro - 0.04) * math.sin(a_), zr + 2.0), (0, 0, -1), 3.0); rail_h = (rh_[0].z - zr) if rh_ else 0
   if rail_h < 1.08: issues.append('maintenance ring rail %.2f m < 1.10 m' % rail_h)
-  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - F.get('ladder_off', 0.25)
   rung = []
   for k_ in range(6):
     z_ = zf + 0.3 * (k_ + 1) + 0.15; hh = ray((lxz(z_), 0.0, z_), (0, 0, -1), 0.3); rung.append(round(z_ - hh[0].z, 3) if hh else None)
   if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
   func.update({'how': 'stands', 'height_m': round(H, 2), 'column_d_mid_m': round(Dm, 3), 'rope': {'n': n_, 'd_mm': d_, 'mbf_kN': round(MBF / 1000), 'catch_T_kN': round(T_ / 1000, 1), 'safety': round(SF, 2)},
                'catch_kg': F['catch_kg'], 'span_m': L, 'sag_m': round(f_, 1), 'axial_kN': round(V_ / 1000, 1), 'wind_kN': round((P_r + P_c) / 1000, 1), 'base_moment_kNm': round(M_ / 1000),
-               'base_stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(Pcr / V_, 1), 'head_sway_mm': round(sway * 1000, 1), 'bolt_kN': round(Tb / 1000, 1), 'bolt_capacity_kN': round(Rb / 1000),
+               'base_stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(Pcr_r, 1), 'lattice': LAT, 'head_sway_mm': round(sway * 1000, 1), 'bolt_kN': round(Tb / 1000, 1), 'bolt_capacity_kN': round(Rb / 1000),
                'pile_uplift_kN': round(up_ / 1000, 1), 'pile_capacity_kN': round(Rp / 1000), 'ring_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
 elif form == 'skyplaza':
   # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
@@ -299,7 +324,10 @@ elif form == 'skyplaza':
   # missing rail between posts still read 1.09 m); the lowest counts
   NP_ = 24; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
   for b_ in (math.pi + math.pi / NP_, math.pi / 2 + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
-    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 2.0), (0, 0, -1)); rail_hs.append((h_[0].z - zd) if h_ else 0)
+    hs_ = [ray(((rr_ + e_) * math.cos(b_), (rr_ + e_) * math.sin(b_), zd + 2.0), (0, 0, -1)) for e_ in (-0.08, -0.04, 0.0, 0.04, 0.08)]   # 16 cm radial window (13 Dec: plan scale read off a wide keel)
+    hs_ = [x_ for x_ in hs_ if x_]; h_ = max(hs_, key=lambda x_: x_[0].z) if hs_ else None
+    dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 2.0), (0, 0, -1))   # the deck as built beside it
+    rail_hs.append((h_[0].z - (dk_[0].z if dk_ else zd)) if h_ else 0)
   rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
   # gate clear width between its posts, along the balustrade bay it stands in. The leaves are measured shut (joined into
@@ -351,7 +379,9 @@ elif form == 'districtisland':
   zd = (F['keel_d'] + F.get('deck_t', 3.0)) * sc_; Rr = F['deck_r'] * sx_
   NP_ = 96; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
   for b_ in (math.pi / NP_, math.pi / 2 + math.pi / NP_, math.pi + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
-    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 3.0), (0, 0, -1)); dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 3.0), (0, 0, -1))   # rail over the deck as built beside it
+    hs_ = [ray(((rr_ + e_) * math.cos(b_), (rr_ + e_) * math.sin(b_), zd + 3.0), (0, 0, -1)) for e_ in (-0.08, -0.04, 0.0, 0.04, 0.08)]   # a 16 cm radial window: the plan scale is read off the keel (13 Dec: a wide keel 0.1 % off moved the probe off a 56 mm rail)
+    hs_ = [x_ for x_ in hs_ if x_]; h_ = max(hs_, key=lambda x_: x_[0].z) if hs_ else None
+    dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 3.0), (0, 0, -1))   # rail over the deck as built beside it
     rail_hs.append((h_[0].z - (dk_[0].z if dk_ else zd)) if h_ else 0)
   rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('edge handrail %.2f m above the deck < 1.10 m' % rail_h)
@@ -362,7 +392,7 @@ elif form == 'skydock':
   # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ys = -Wp / 2 + 0.35; sc_ = size[0] / F['bbox_m'][0]
   ws_ = []
-  for d in F.get('doors_x', [-2.6, 2.6]):
+  for d in [b_ + d_ for b_ in F.get('berths_x', [0.0]) for d_ in F.get('doors_x', [-2.6, 2.6])]:   # every berth's doors
     a = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (1, 0, 0), 3.0); b = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (-1, 0, 0), 3.0)
     ws_.append(round((a[0].x - b[0].x) if (a and b) else 9.9, 3))
   if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
@@ -375,7 +405,7 @@ elif form == 'skydock':
   edge_y = round(e_[0].y / sc_, 3) if e_ else None; top_z = round(t_[0].z / sc_, 3) if t_ else None
   if edge_y is None or top_z is None: issues.append('platform edge or top not found by the probes')
   func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_y_m': edge_y, 'platform_top_z_m': top_z,
-               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6])})
+               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6]), 'berths_x_m': F.get('berths_x', [0.0])})
 elif form == 'hangglider':
   # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
   # span and sail area are MEASURED on the build (12 Dec review: sail_m2 was a typed number the form never drew to):

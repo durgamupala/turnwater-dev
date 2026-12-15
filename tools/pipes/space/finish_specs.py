@@ -9,7 +9,7 @@ beyond the build itself.
 Never a likeness check: the classes judge surfaces, not the craft's shape.
    python3 finish_specs.py specs/*.json     (in place; designers also call finish(out))"""
 import json, math, sys
-CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel', 'water_tank'],
+CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'fin_paint', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel', 'water_tank'],
                  'queries': ['painted metal tank', 'white painted steel', 'painted metal surface'], 'control_scan': 'propane_tank', 'control_query': 'propane tank'},
        'metal': {'mats': ['steel', 'al_li', 'al_li_frost', 'alloy', 'truss', 'nozzle_alloy', 'tank_foil', 'alloy_deck', 'steel_deck'],
                  'queries': ['galvanized sheet metal', 'brushed aluminium', 'stainless steel surface'], 'control_scan': 'modular_airduct_rectangular_01', 'control_query': 'air duct'},
@@ -50,7 +50,10 @@ def finish(out):
     if ids: mats[k] = {'query': c['queries'][0], 'queries': c['queries'], 'control_scan': c['control_scan'], 'control_query': c['control_query'], 'parts': ids}
   ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; # colour gate reads this: most hulls are white (designers' own close-up queries often find no refs); the relay is
   # mostly gold foil and dark cells, so 'white painted steel' judged it darker + more saturated (p56 space9): it keeps its own
-  if f_.get('item_type') != 'satellite' or not ph.get('material_query'): ph['material_query'] = 'white painted steel'
+  # the transfer ship is mostly its 163 m2 of dark cell wings (p64 space14: 'darker than the real ones', luma 0.09 vs
+  # white-steel photos), so it is judged against photos of what most of it is; the station likewise (CPU colour check
+  # 13 Dec: luma 0.16 vs white steel 0.24 floor; PASS against photos of stations in orbit, white modules + dark wings)
+  if f_.get('item_type') not in ('satellite', 'spacecraft_transfer', 'space_station') or not ph.get('material_query'): ph['material_query'] = 'white painted steel'
   # game era (catalog): suborbital hops in VII Signal; orbit from VII; moon landing and rovers in Open Sky (B)
   out['era'] = {'era6_suborbital_hop': 'VII', 'era7_moon_lander': 'B', 'era7_moon_rover': 'B'}.get(out['id'], out.get('era') or 'VII' if out['id'].startswith('era7') else out.get('era'))
   # shared wear layer (common/weathering.py via invent/run.sh 'weather'): launch vehicles carry exhaust soot up from the
@@ -64,6 +67,26 @@ def finish(out):
         'sounding_rocket': 'paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15',
         'dimension_door': 'paint grime=0.3 edge=0.12 var=0.12', 'crossing_car': 'paint grime=0.3 edge=0.15 var=0.1'}
   if f_.get('item_type') in WX: out['weather'] = WX[f_['item_type']]
+  # craft.py floors baked roughness at 0.65 (dry wood, hide, stone): foil and paint coats need their own sheen, or the
+  # foil reads as matte film (13 Dec); the per-material rough values above still decide, this only lowers the floor
+  f_['rough_min'] = 0.25
+  # surface finish (13 Dec, by eye: every white hull read as quilted plaster, the metal_plate scan's tread relief under
+  # white paint): paint, enamel and cell cover glass are smooth dielectric coats with their own sheen; foil, bare alloy,
+  # concrete and fabric keep their scan relief
+  FIN = {'seam': {'smooth': True, 'rough': 0.5, 'metal': 0.0, 'spec': 1.0}, 'hull_white': {'smooth': True, 'rough': 0.45, 'metal': 0.0, 'spec': 1.0}, 'hull_paint': {'smooth': True, 'rough': 0.45, 'metal': 0.0, 'spec': 1.0}, 'fin_paint': {'smooth': True, 'rough': 0.45, 'metal': 0.0, 'spec': 1.0},
+         'radiator_white': {'smooth': True, 'rough': 0.55, 'metal': 0.0, 'spec': 1.0}, 'rail_yellow': {'smooth': True, 'rough': 0.5, 'metal': 0.0, 'spec': 1.0},
+         'fender_blue': {'smooth': True, 'rough': 0.45, 'metal': 0.0, 'spec': 1.0}, 'solar_cells': {'smooth': True, 'rough': 0.15, 'metal': 0.0, 'spec': 1.0},
+         'window_glass': {'smooth': True, 'rough': 0.05, 'metal': 0.0, 'spec': 1.0}, 'lamp_glass': {'smooth': True, 'rough': 0.05, 'metal': 0.0, 'spec': 1.0}}
+  # multi-layer insulation is crinkled film: a creased scan (leather creases) for its relief, shiny metal coat, low albedo
+  # pattern (13 Dec, by eye: flat metal_plate foil read as painted wood)
+  for k_, m_ in f_['assembly']['materials'].items():
+    if k_.startswith('foil') or k_ == 'tank_foil':
+      if isinstance(m_, list): f_['assembly']['materials'][k_] = ['brown_leather', m_[1], 0.5, 1.0, m_[4], {'rough': 0.28, 'metal': 1.0, 'scale': 0.8}]
+  if any(p_['material'] == 'glass' for p_ in parts) and 'glass' not in f_['assembly']['materials']:   # shared MATS glass kept the scan relief: a blotchy grey window (crossing car, 13 Dec)
+    f_['assembly']['materials']['glass'] = ['metal_plate', [0.05, 0.06, 0.06], 0.0, 0.0, 2500]
+  FIN['glass'] = {'smooth': True, 'rough': 0.05, 'metal': 0.0, 'spec': 1.0}
+  for k_, m_ in f_['assembly']['materials'].items():
+    if k_ in FIN and isinstance(m_, list): f_['assembly']['materials'][k_] = m_[:2] + [min(m_[2], 0.06)] + m_[3:5] + [FIN[k_]]   # scan albedo mottle too (contrast 0.3 still blotched the paint)
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:
     out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)

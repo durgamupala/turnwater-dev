@@ -164,13 +164,24 @@
     "battery": [
      "metal_plate",
      [
-      0.54,
-      0.41,
-      0.23
+      0.58,
+      0.5,
+      0.34
      ],
      0.25,
      1.0,
      1000
+    ],
+    "steel": [
+     "metal_plate",
+     [
+      0.4,
+      0.39,
+      0.37
+     ],
+     0.3,
+     1.0,
+     7850
     ],
     "wire_mesh": [
      "metal_plate",
@@ -190,9 +201,14 @@
       0.2,
       0.35
      ],
-     0.3,
+     0.06,
      0.0,
-     1600
+     1600,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0
+     }
     ],
     "seat_fabric": [
      "brown_leather",
@@ -228,15 +244,20 @@
      2000
     ],
     "foil_gold": [
-     "metal_plate",
+     "brown_leather",
      [
-      0.54,
-      0.41,
-      0.23
+      0.58,
+      0.5,
+      0.34
      ],
-     0.25,
+     0.5,
      1.0,
-     1800
+     1800,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "hull_white": [
      "metal_plate",
@@ -245,9 +266,14 @@
       0.58,
       0.56
      ],
-     0.35,
+     0.06,
      0.0,
-     1600
+     1600,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0
+     }
     ]
    },
    "parts": [
@@ -1618,7 +1644,8 @@
     "does": "Carries two suited people over loose moon dust on wide wire wheels, on battery power."
    }
   },
-  "mass_craft_kg": 210
+  "mass_craft_kg": 210,
+  "rough_min": 0.25
  },
  "era": "B",
  "weather": "paint grime=0.4 edge=0.2 var=0.12"

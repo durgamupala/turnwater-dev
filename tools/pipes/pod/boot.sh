@@ -38,14 +38,18 @@ report() {
 which rsync > /dev/null || apt-get install -y -qq rsync > /dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq rsync > /dev/null 2>&1)
 report started
 ( while sleep 300; do if [ -s $W/.current ]; then report "start $(cat $W/.current)"; else report running; fi; done ) &   # 12 Dec: 'running' overwrote the 'start NAME' claim after 5 min and two pods ran bld21 at once
-( sleep ${KILL:-10800}; report timeout; runpodctl remove pod $RUNPOD_POD_ID ) &
+# 13 Dec: p58-p60 outlived KILL (report hung on a slow push): cap the last report at 5 min, then remove
+( sleep ${KILL:-10800}; ( report timeout ) & rp=$!; for i in $(seq 60); do kill -0 $rp 2>/dev/null || break; sleep 5; done; kill $rp 2>/dev/null; runpodctl remove pod $RUNPOD_POD_ID || runpodctl stop pod $RUNPOD_POD_ID ) &
 touch $W/.jobs-done; idle=0
 while true; do
   ( cd $W/src && git fetch -q --depth 1 origin $SRC_BRANCH && git reset -q --hard FETCH_HEAD )
   # other threads' queues: each branch listed in pod/branches.txt keeps its own lines in tools/pipes/pod/queue.d/<slug>.txt
   # on its OWN branch; its jobs run with SRC=/workspace/br/<slug> (a fresh checkout of that branch tip) as cwd
   cp $W/src/tools/pipes/pod/queue.txt $W/queue.all
-  for b in $(grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
+  # ONLY (13 Dec, owner-approved single-purpose pods): a regex of job names; the pod skips other branches' queues and runs
+  # only main-queue lines whose name matches it exactly
+  [ -n "$ONLY" ] && { grep -E "^($ONLY)(@[a-z0-9]+)?: " $W/src/tools/pipes/pod/queue.txt > $W/queue.all || true; }
+  for b in $( [ -n "$ONLY" ] || grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
     sl=${b##*/}; d=$W/br/$sl; mkdir -p $W/br
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
@@ -93,16 +97,19 @@ for l in open(qa).read().split('\n'):
   if n in ('setup', 'comfy') or '@' in n: skip = n in mine   # comfy too (12 Dec p48/p49: skipped as another pod's, no ComfyUI -> every image-to-3D job failed)
   else: skip = n in done
   if not l.strip() or l.startswith('#') or ': ' not in l or skip or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
-  k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'
+  k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'jump' if n.startswith('jump.') else 'main'   # 13 Dec: 'jump.' = its own lane, never a thread's turn
   if k in busy and k.split('-')[-1] in ONE_AT_A_TIME: continue   # long CPU batches (buildings) on one pod at a time
   src.setdefault(k, []).append(l)
 ks = list(src)   # all queues ever seen keep their order (main first, then branches.txt order)
 order = open(rl + '.order').read().split() if os.path.exists(rl + '.order') else []
+if not order and ks:   # 13 Dec: every fresh pod began at main/5p68ll, so the last branches waited ~4 h on all pods at once; start each pod at its own offset
+  import zlib; o_ = zlib.crc32(pod.encode()) % len(ks); ks = ks[o_:] + ks[:o_]
 for k in ks:
   if k not in order: order.append(k)
 open(rl + '.order', 'w').write('\n'.join(order))
 if last in order: i = order.index(last) + 1; order = order[i:] + order[:i]
 src = collections.OrderedDict((k, src[k]) for k in order if k in src)
+if 'jump' in src: src.move_to_end('jump', last=False)   # 13 Dec: the jump lane goes first while it has lines (as one key of ~13 it ran once per ~4 h)
 out = []
 while any(src.values()):
   for k in list(src):
@@ -129,7 +136,7 @@ PY
     else
       : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
     fi
-    case "$name" in setup|comfy) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
+    case "$name" in setup|comfy) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; jump.*) ;; *) echo main > $W/.rr-last;; esac   # a jump job keeps the branch rotation where it was
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
   done < $W/queue.all

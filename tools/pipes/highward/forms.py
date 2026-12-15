@@ -14,6 +14,24 @@ import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3, Matrix
 
 
+
+def _keep_tint(m, target):
+  """Kept (tw_keep) materials skip the atlas bake, so craft's colour target never reaches them. Multiply the scan's
+  albedo by target / scan mean (linear) with a Mix node: the glTF exporter writes it as baseColorFactor."""
+  nt = m.node_tree; bs = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+  if bs is None or not bs.inputs['Base Color'].is_linked: return
+  src = bs.inputs['Base Color'].links[0].from_socket
+  img = next((n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB'), None)
+  if img is None: return
+  import numpy as _np
+  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+  if not img.is_float: px = _np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)   # byte images hold sRGB values
+  mean = _np.maximum(px.mean(0), 1e-3)
+  f = [min(1.0, t / c) for t, c in zip(target, mean)]
+  mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
+  mx.inputs[7].default_value = (*f, 1.0); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
+  m['tw_keep_tint'] = [round(x, 3) for x in f]
+
 def glass_mat(name='hw_glass', tint=(0.86, 0.93, 0.91), rough=0.02):
   """laminated soda-lime glass: clear, faint green edge tint (iron), IOR 1.52"""
   if name in M: return name
@@ -59,7 +77,7 @@ def duct_profile(R, chord=0.36, t=0.3, lip=0.06, steps=14):
   return outer + inner
 
 
-def plant(glb, pos, height, yaw=0.0):
+def plant(glb, pos, height, yaw=0.0, lod=0, var=None):
   """a real scanned plant from our own scatter set (assets/scatter_bl: Poly Haven scans, alpha leaf cards fixed): LOD0
   only, scaled to height, its scan materials kept out of the atlas bake (tw_keep)"""
   import os as _os
@@ -70,6 +88,14 @@ def plant(glb, pos, height, yaw=0.0):
   b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f_); new_ = [o for o in set(bpy.data.objects) - b0]
   import re as _re
   ms_ = [o for o in new_ if o.type == 'MESH' and ('_LOD' not in o.name or _re.search(r'_LOD0(\.\d+)?$', o.name))]   # second imports get .001 names
+  # 14 Dec: a scatter glb holds several variants (shrub_03 v0-v3): joined they stacked 4 shrubs in one spot, and on the
+  # 194 m island ~100 such clumps were 500k of 785k tris, so lod.py's decimation to the budget shredded the keel plates
+  # into sawtooth bands. var= keeps one variant, lod= takes that LOD (callers that pass neither are unchanged).
+  if var is not None or lod:
+    vs_ = sorted(set(_re.sub(r'_LOD\d+(\.\d+)?$', '', o.name) for o in new_ if o.type == 'MESH' and '_LOD' in o.name))
+    if vs_:
+      v_ = vs_[(var or 0) % len(vs_)]; pick_ = [o for o in new_ if o.type == 'MESH' and _re.sub(r'_LOD\d+(\.\d+)?$', '', o.name) == v_ and _re.search(r'_LOD%d(\.\d+)?$' % lod, o.name)]
+      ms_ = pick_ or [o for o in ms_ if _re.sub(r'_LOD\d+(\.\d+)?$', '', o.name) == v_] or ms_
   for o in new_:
     if o not in ms_: bpy.data.objects.remove(o)
   bpy.ops.object.select_all(action='DESELECT')
@@ -100,7 +126,8 @@ def skytram():
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
   silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
-  roofp = _mat('hw_roof', None, 'rusty_painted_metal', 2.0, target=(0.32, 0.32, 0.31), contrast=0.5, rough=0.6)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a)
+  roofp = _mat('hw_roof', None, 'blue_metal_plate', 1.5, target=(0.32, 0.32, 0.31), contrast=0.15, rough=0.55, smooth=True)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a); rusty_painted_metal at contrast 0.5 read as blotchy concrete (13 Dec)
+  carr = _mat('hw_carriage', None, 'blue_metal_plate', 1.5, target=(0.16, 0.17, 0.18), contrast=0.15, rough=0.4, smooth=True)   # carriage + hanger: dark grey painted steel, like real tram carriages
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
   dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   floor = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.2, 0.19, 0.17), contrast=0.8, rough=0.55)
@@ -111,7 +138,7 @@ def skytram():
   gl = glass_mat('hw_glass_tinted', (0.72, 0.78, 0.78), 0.02)   # cabins use solar-tinted laminated glass
   PY, PZ = 0.22, 0.3   # boxy superellipse section: flat sides, well rounded corners
   def hwid(x):   # plan: full width over the middle, ends drawn in to a rounded nose (both ends alike: it runs both ways)
-    e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.06 + 0.94 * math.sin(e * math.pi / 2) ** 0.5)
+    e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.03 + 0.97 * math.sin(e * math.pi / 2) ** 0.5)
   def zt(x): e = min(1.0, min(x - xb, xn - x) / 1.2); return zr - 0.35 * (1 - e) ** 2
   def zbt(x): e = min(1.0, min(x - xb, xn - x) / 1.2); return zs + 0.25 * (1 - e) ** 2
   sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
@@ -135,8 +162,9 @@ def skytram():
   ang = sorted(ang)
   def P(x, a):
     t_, b_ = zt(x), zbt(x); return V3((x, hwid(x) * sq(math.cos(a), PY), (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(a), PZ)))
-  def hole(c):
+  def hole(c, am=None):
     x, y, z = c
+    if am is not None: z = zc_ + h_ * sq(math.sin(am), PZ)   # band test by ring angle, not height: where the roof draws down at the ends the window edge follows the ring rows instead of stepping across them (13 Dec)
     if abs(y) > W2 * 0.55:
       if zw0 < z < zw1 and any(x0 < x < x1 for x0, x1 in bays): return 'win'
       if xd0 < x < xd1 and zfl + 0.02 < z < zfl + 2.12: return 'door'
@@ -145,11 +173,14 @@ def skytram():
   bm = bmesh.new(); G = [[bm.verts.new(P(x, a)) for a in ang] for x in xs]; na = len(ang); glazing = []
   for i in range(len(xs) - 1):
     for k in range(na):
-      q = (G[i][k], G[i + 1][k], G[i + 1][(k + 1) % na], G[i][(k + 1) % na]); h = hole(sum((v.co for v in q), V3()) / 4)
+      q = (G[i][k], G[i + 1][k], G[i + 1][(k + 1) % na], G[i][(k + 1) % na]); a2 = ang[(k + 1) % na] + (2 * math.pi if k + 1 == na else 0); h = hole(sum((v.co for v in q), V3()) / 4, (ang[k] + a2) / 2)
       if h is None:
         f_ = bm.faces.new(q); f_.material_index = 1 if sum(v.co.z for v in q) / 4 > zw0 - 0.06 else 0   # two-tone livery: silver window band + roof sides above the belt line
       elif h == 'win': glazing.append([v.co.copy() for v in q])
-  for row, sgn in ((G[0], -1), (G[-1], 1)): bm.faces.new(row if sgn > 0 else row[::-1])
+  for row, sgn in ((G[0], -1), (G[-1], 1)):   # ends: a shallow fan to a nose point, livery by height (13 Dec: a flat cap read as a wide red pillar up the nose)
+    xc0 = row[0].co.x; tip = bm.verts.new(V3((xc0 + sgn * 0.06, 0, zc_)))
+    for k in range(na):
+      a_, b_ = row[k], row[(k + 1) % na]; f_ = bm.faces.new((a_, b_, tip) if sgn > 0 else (b_, a_, tip)); f_.material_index = 1 if (a_.co.z + b_.co.z) / 2 > zw0 - 0.06 else 0
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
@@ -162,6 +193,9 @@ def skytram():
       n_ = V3((0, co.y, (co.z - zc_) * 0.6)).normalized(); vmap[k_] = gb.verts.new(co - n_ * 0.03)
     return vmap[k_]
   for q in glazing: gb.faces.new([gv(c) for c in q])
+  for e_ in [e_ for e_ in gb.edges if len(e_.link_faces) == 1]:   # rubber gasket round the nose panes: hides the stepped hole edge where the ends draw in (13 Dec)
+    a_, b_ = e_.verts[0].co, e_.verts[1].co
+    if min(abs(a_.x), abs(b_.x)) > min(abs(xe_f), abs(xe_b)) - 0.01: bar(a_.copy(), b_.copy(), 0.022, dark, sides=6)
   gme = bpy.data.meshes.new('glazing'); gb.to_mesh(gme); gb.free(); go = bpy.data.objects.new('glazing', gme); bpy.context.collection.objects.link(go)
   md = go.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.012; md.offset = 0.0; bpy.context.view_layer.objects.active = go; bpy.ops.object.modifier_apply(modifier='sh')
   gme.uv_layers.new(); log_uv(go); finish(go, gl)
@@ -252,18 +286,32 @@ def skytram():
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
   # roof: cover panel, hanger (two swept tubes) to the carriage, sheaves, lift-hull coupling
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
+  panel(V3((0, 0, zr + 0.15)), (3.4, 1.7, 0.34), roofp, bevel=0.45)   # equipment fairing round the hanger foot (radio, brake accumulators)
+  for sy in (-1, 1):   # roof walkway grating strips with toe rails, for line staff
+    panel(V3((sy * 2.85, 0, zr + 0.045)), (1.5, 0.6, 0.03), steel, bevel=0.2)
+    for yq in (-0.32, 0.32): bar(V3((sy * 2.1, yq, zr + 0.08)), V3((sy * 3.6, yq, zr + 0.08)), 0.012, steel, sides=8)
   # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
-  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling)
+  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling).
+  # 13 Dec: the old carriage was a closed rusty box: real ones are open painted frames with the wheel rows in sight, on
+  # two rocker bogies pinned to a beam the hanger hangs from.
   zc = F['bbox_m'][2] - 0.8
   for s_ in (-1, 1):
-    tube([V3((s_ * 0.9, 0, zr)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.11, roofp, taper=0.25, seg=16, wide=1.0, tall=1.4)
-  panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), roofp, bevel=0.3)
-  for sy in (-1, 1): panel(V3((0, sy * 0.24, zc + 0.3)), (3.0, 0.04, 0.9), roofp, bevel=0.3)   # side plates carry the axles
+    tube([V3((s_ * 0.9, 0, zr + 0.3)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.1, carr, taper=0.25, seg=16, wide=1.0, tall=1.4)
+  panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), carr, bevel=0.3)   # carriage beam
+  for bx in (-0.8, 0.8):   # rocker bogies: pin on the beam, two wheels each
+    bar(V3((bx, -0.3, zc + 0.06)), V3((bx, 0.3, zc + 0.06)), 0.05, steel, sides=12)   # bogie pin
+    for sy in (-1, 1):
+      sheet_grid([[(bx - 0.62, sy * 0.24, zc + 0.36), (bx - 0.62, sy * 0.24, zc + 0.56)], [(bx, sy * 0.24, zc + 0.02), (bx, sy * 0.24, zc + 0.56)], [(bx + 0.62, sy * 0.24, zc + 0.36), (bx + 0.62, sy * 0.24, zc + 0.56)]], carr, 0.03, 'bogie_plate')
   for x_ in (-1.2, -0.4, 0.4, 1.2):
     ring(V3((x_, 0, zc + 0.5)), 0.22, 0.05, dark, seg=40, rseg=8)
-    bar(V3((x_, -0.2, zc + 0.5)), V3((x_, 0.2, zc + 0.5)), 0.045, steel, sides=12)
-  panel(V3((0, 0, zc + 0.73)), (3.0, 0.43, 0.04), roofp, bevel=0.3)   # top cover over the sheaves
-  hex_prism(V3((0, 0, zc + 0.75)), 0.22, 0.1, steel)
+    bar(V3((x_, -0.025, zc + 0.5)), V3((x_, 0.025, zc + 0.5)), 0.18, steel, sides=24)   # sheave web
+    bar(V3((x_, -0.27, zc + 0.5)), V3((x_, 0.27, zc + 0.5)), 0.04, steel, sides=12)
+    for sy in (-1, 1): bar(V3((x_, sy * 0.27, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.5)), 0.06, steel, sides=6)   # axle nuts
+  panel(V3((0, 0, zc + 0.78)), (3.0, 0.5, 0.03), carr, bevel=0.3)   # rain cover over the sheaves, standing on the bogie plates
+  for x_ in (-1.45, 1.45):
+    for sy in (-1, 1): bar(V3((x_, sy * 0.24, zc + 0.56)), V3((x_, sy * 0.24, zc + 0.765)), 0.015, steel, sides=6)   # cover posts
+  panel(V3((0, 0.33, zc + 0.15)), (0.5, 0.14, 0.22), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
+  hex_prism(V3((0, 0, zc + 0.8)), 0.22, 0.1, steel)
   feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
   for sx in (-1, 1):   # head and marker lamps at both noses
     for sy in (-1, 1):
@@ -470,7 +518,7 @@ def skyskiff():
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   seat = _mat('hw_seat_leather', None, 'brown_leather', 3.0, target=(0.07, 0.045, 0.03), contrast=0.7, rough=0.55)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat('hw_glass_tinted', (0.5, 0.58, 0.58), 0.02)
+  gl = glass_mat('hw_glass_tinted', (0.56, 0.575, 0.58), 0.02)   # near-neutral smoke: the old cyan tint read green on the field shot
   xb, xn = -Ls / 2, Ls / 2; zk = zs + 0.08
   def hw_(x):   # plan: square-ish transom aft, full beam amidships, fine bow forward
     t = (x - xb) / Ls
@@ -499,7 +547,8 @@ def skyskiff():
   dp = V3((1.25, 0, zt_(1.25) - 0.05)); panel(dp, (0.12, 0.6, 0.2), carbon, pitch=0.5, bevel=0.3)
   feat('flight_display', 'light', dp + V3((-0.07, 0, 0)), dir=V3((-1, 0, 0.3)), colour=[0.9, 0.95, 1.0], lumens=150, source='screen', tags=['screen'], does='height, charge, route home')
   # windscreen: real glass on two struts
-  g = [[(1.35 + 0.02 * j, -0.5 + 0.1 * i, zt_(1.35) + 0.02 + 0.07 * j) for j in range(7)] for i in range(11)]
+  # curved in plan (ends sweep back 0.22 m) and raked 35 deg: a flat upright sheet read as a green board (hw10b review)
+  g = [[(1.35 - 0.22 * (-0.5 + 0.1 * i) ** 2 / 0.25 - 0.055 * j, (-0.5 + 0.1 * i) * (1 - 0.06 * j / 6), zt_(1.35) + 0.02 + 0.06 * j) for j in range(7)] for i in range(11)]
   sheet_grid(g, gl, 0.01, 'screen_glass')
   # outrigger beams + four ducted fans (duct ring, hub motor, five blades, stator)
   for sx in (1, -1):
@@ -507,7 +556,7 @@ def skyskiff():
     bar(V3((xf, -Ws / 2 - R - 0.25, zt_(xf) - 0.12)), V3((xf, Ws / 2 + R + 0.25, zt_(xf) - 0.12)), 0.06, carbon, sides=12)
     for sy in (1, -1):
       c_ = V3((xf, sy * (Ws / 2 + R + 0.2), zt_(xf) - 0.12))
-      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R), ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet
+      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R, chord=0.32, t=0.17), ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet; thin crisp shroud (hw10b review: t 0.3 read as a soft torus)
       revolve(c_ + V3((0, 0, 0.04)), [(0.0, 0.11), (0.06, 0.1), (0.1, 0.07), (0.12, 0.03), (0.12, -0.02), (0.0, -0.02)], carbon, n=32, name='spinner')
       revolve(c_ - V3((0, 0, 0.12)), [(0.0, 0.1), (0.1, 0.1), (0.1, -0.06), (0.06, -0.12), (0.0, -0.13)], carbon, n=32, name='motor')
       for q in range(5):   # twisted blades: wide steep root, narrow flat tip
@@ -523,6 +572,32 @@ def skyskiff():
       feat('fan_%s_%s' % ('fwd' if sx > 0 else 'aft', 'port' if sy > 0 else 'starboard'), 'control', c_ + V3((0, 0, 0.06)), does='ducted electric fan: lift and control')
   for sy in (1, -1):   # rubbing strake along the sheer: a real edge where deck meets side
     tube([V3((x_, sy * (hw_(x_) + 0.01), zt_(x_) - 0.05)) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 15 for k in range(16)]], 0.028, carbon, taper=0.0, seg=8, wide=1.0, tall=1.6)
+  # hw10b review (asset thread): one even white with no seams, hatches, stripes or small parts read as CG. Real composite
+  # prototypes show panel joints, a cheat line, access hatches with fasteners, nav lights, an antenna and a pitot probe.
+  seam = _mat('hw_seam', None, 'rubber_tiles', 4.0, target=(0.1, 0.1, 0.105), contrast=0.2, rough=0.6)
+  accent = _mat('hw_paint_accent', None, 'blue_metal_plate', 1.5, target=tuple(F.get('accent', (0.05, 0.07, 0.1))), contrast=0.15, rough=0.4, smooth=True)
+  def hp_(x, a, off):   # point on the hull skin at station x, section angle a (0 = port sheer, pi/2 = keel), off proud of it
+    hw = hw_(x); top = zt_(x); y = -hw * math.cos(a); z = top - (top - zk) * math.sin(a) ** 0.55
+    n_ = V3((0, y, (z - (top + zk) / 2) * 0.4)).normalized(); return V3((x, y, z)) + n_ * off
+  for x_ in (-1.55, 1.45):   # panel joints round the hull
+    tube([hp_(x_, math.pi * (0.04 + 0.92 * k / 20), 0.005) for k in range(21)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  for a_ in (0.3, math.pi - 0.3):   # longitudinal joint below the strake
+    tube([hp_(xb + 0.15 + (Ls - 0.6) * k / 15, a_, 0.005) for k in range(16)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  for a_ in (0.62, math.pi - 0.62):   # cheat line: a dark stripe along each side
+    tube([hp_(xb + 0.1 + (Ls - 0.5) * k / 15, a_, 0.006) for k in range(16)], 0.03, accent, taper=0.0, seg=8, wide=0.25, tall=1.0)
+  for sy in (1, -1):   # battery access hatch, four fasteners
+    hc = hp_(-1.1, 0.45 if sy < 0 else math.pi - 0.45, 0.006); panel(hc, (0.4, 0.012, 0.2), paint, bevel=0.3)
+    for dx, dz in ((-0.17, -0.07), (0.17, -0.07), (-0.17, 0.07), (0.17, 0.07)): panel(hc + V3((dx, sy * 0.008, dz)), (0.014, 0.008, 0.014), steel, bevel=0.4)
+  red = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.45, 0.02, 0.02), contrast=0.05, rough=0.15, smooth=True)
+  grn = _mat('hw_lens_green', None, 'metal_plate_02', 3.0, target=(0.02, 0.35, 0.08), contrast=0.05, rough=0.15, smooth=True)
+  xf0 = Ls * 0.36
+  for sy, m_, nm_ in ((1, red, 'port'), (-1, grn, 'starboard')):   # nav lights on the forward beam tips: red port, green starboard
+    np_ = V3((xf0, sy * (Ws / 2 + R + 0.29), zt_(xf0) - 0.12)); panel(np_, (0.07, 0.05, 0.05), m_, bevel=0.45)
+    feat('nav_light_%s' % nm_, 'light', np_ + V3((0, sy * 0.03, 0)), dir=V3((0, sy, 0)), colour=[1, 0.1, 0.1] if sy > 0 else [0.1, 1, 0.3], lumens=40, source='led', tags=['light'])
+  sp = V3((xb + 0.06, 0, zt_(xb + 0.06) - 0.15)); panel(sp, (0.04, 0.08, 0.04), lens, bevel=0.45)
+  feat('strobe', 'light', sp + V3((-0.03, 0, 0)), dir=V3((-1, 0, 0)), colour=[1, 1, 1], lumens=200, source='led', tags=['light'])
+  bar(V3((xb + 0.45, 0, zt_(xb + 0.45) - 0.02)), V3((xb + 0.38, 0, zt_(xb + 0.45) + 0.4)), 0.005, carbon, sides=6)   # whip antenna
+  bar(V3((xn - 0.12, 0, zt_(xn - 0.12) - 0.18)), V3((xn + 0.2, 0, zt_(xn - 0.12) - 0.18)), 0.007, steel, sides=8)   # pitot probe
   for sy in (1, -1):   # skids on struts
     tube([V3((xb + 0.5 + (xn - 1.3 - xb) * q / 6, sy * 0.57, 0.035)) for q in range(7)] + [V3((xn - 0.55, sy * 0.53, 0.08)), V3((xn - 0.4, sy * 0.5, 0.18))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)   # flat skids: the whole run rests on the pad
     for x_ in (-0.9, 0.9): bar(V3((x_, sy * 0.58, 0.05)), V3((x_, sy * 0.35, zk + 0.05)), 0.03, steel, sides=8)
@@ -687,8 +762,9 @@ def mooringmast():
 # ---------------------------------------------------------------------------------------------------------- sky plaza
 def skyplaza():
   """Highward pocket plaza (original design): a small public deck held up only by a keel of lift-mineral vacuum cells
-  hanging under it. Real physics makes the keel long: vacuum lift is about 1 kg per cubic metre at Highward's height, so a
-  24 m deck needs a keel some 150 m deep (physics.py checks lift against the deck, fittings and a crowd). Paved deck
+  hanging under it. Vacuum lift is about 1 kg per cubic metre at Highward's height: a keel the deck's width would hang
+  ~380 m (a pencil in the sky, 13 Dec), so the keel is twice the deck's width and ~60 m deep, a clad cell roof round
+  the deck (physics.py checks lift against the deck, fittings and a crowd). Paved deck
   with a fascia, glass balustrade and stainless handrail round the rim, a dock gate for the sky-tram, benches, planters,
   lamp posts and a wayfinding screen."""
   R = F['deck_r']; D = F['keel_d']; Td = F.get('deck_t', 0.6); zd = D + Td   # deck top: the keel tip stands on the ground
@@ -710,6 +786,21 @@ def skyplaza():
   # deck: slab with cast-stone fascia, paving on top, dock gate on +x
   rim = [V3((R * math.cos(2 * math.pi * k / N), R * math.sin(2 * math.pi * k / N), 0)) for k in range(N)]
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R * 0.97, 0.0), (R, 0.08), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
+  if Rk > R:   # 13 Dec: keel wider than the deck (a deck-wide one hangs ~380 m): its top outside the deck is a clad cell roof, a parapet at its edge
+    revolve(V3((0, 0, D - 0.3)), [(R + 0.05, 0.0), (Rk + 0.1, 0.0), (Rk + 0.1, 0.34), (R + 0.05, 0.34)], skin, n=48, name='keel_roof')
+    revolve(V3((0, 0, D + 0.04)), [(Rk - 0.25, 0.0), (Rk + 0.05, 0.0), (Rk + 0.05, 0.45), (Rk - 0.25, 0.45)], fascia, n=48, name='roof_parapet')
+    # the roof carries a solar array (light, ~12 kg/m2 with frames: spec extra_kg; a green roof would need ~150 m more keel):
+    # panels 1.0 x 1.7 m in rings on low aluminium rails, 0.2 m apart, a service gap at the deck and the parapet
+    cell = _mat('hw_solar_cell', None, 'metal_plate_02', 6.0, target=(0.018, 0.025, 0.045), contrast=0.15, rough=0.12, smooth=True)
+    alu = _mat('hw_solar_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.56, 0.57), contrast=0.1, rough=0.35, smooth=True)
+    r_ = R + 1.4; npn_ = 0
+    while r_ + 1.0 < Rk - 1.2:
+      n_ = int(2 * math.pi * r_ / 1.9)
+      for k in range(n_):
+        a_ = 2 * math.pi * (k + 0.5 * (npn_ % 2)) / n_; c_ = V3((math.cos(a_), math.sin(a_), 0)) * (r_ + 0.5)
+        panel(c_ + V3((0, 0, D + 0.04 + 0.08)), (1.0, 1.7, 0.04), cell, yaw=a_, bevel=0.05)
+        panel(c_ + V3((0, 0, D + 0.04 + 0.035)), (0.06, 1.6, 0.05), alu, yaw=a_, bevel=0.2)   # rail under each panel
+      r_ += 1.2; npn_ += 1
   revolve(V3((0, 0, zd - 0.05)), [(0.0, 0.0), (R - 0.15, 0.0), (R - 0.15, 0.05), (0.0, 0.05)], pave, n=N, name='paving')
   # dock gate (door tests 12 Dec): the gate was two posts standing 12 cm outside a balustrade that ran on unbroken
   # behind them, with no leaf; there was no way through, and taking the pane away would have left an open edge 380 m up.
@@ -733,7 +824,7 @@ def skyplaza():
     gp = gc_ + gt_ * (sy * hh_); steel_tube(gp + V3((0, 0, zd)), gp + V3((0, 0, zd + 1.15)), 0.045, frame, sides=12)
     ax_ = gc_ + gt_ * (sy * (hh_ - 0.045 - 0.006 - 0.02)); tip_ = gc_ + gt_ * (sy * 0.025); n0_ = len(parts)   # hinge stile axis; meeting stile
     for c_, top_ in ((ax_, 1.1), (tip_, 1.1)): steel_tube(c_ + V3((0, 0, zd + 0.06)), c_ + V3((0, 0, zd + top_)), 0.02, frame, sides=10)
-    for z_ in (0.1, 1.08): steel_tube(ax_ + V3((0, 0, zd + z_)), tip_ + V3((0, 0, zd + z_)), 0.02, frame, sides=10)
+    for z_ in (0.045, 1.08): steel_tube(ax_ + V3((0, 0, zd + z_)), tip_ + V3((0, 0, zd + z_)), 0.02, frame, sides=10)   # bottom rail low: it meets the floor stop (13 Dec)
     for z_ in (0.25, 0.95): steel_tube(ax_ + V3((0, 0, zd + z_ - 0.05)), ax_ + V3((0, 0, zd + z_ + 0.05)), 0.024, frame, sides=12)   # hinge knuckles
     ga_, gb_ = ax_ - gt_ * (sy * 0.012), tip_ + gt_ * (sy * 0.012)
     sheet_grid([[ga_ + V3((0, 0, zd + 0.11)), ga_ + V3((0, 0, zd + 1.07))], [gb_ + V3((0, 0, zd + 0.11)), gb_ + V3((0, 0, zd + 1.07))]], gl, 0.012, 'gate_glass')
@@ -741,7 +832,8 @@ def skyplaza():
     mover('dock_gate_%s' % ('a' if sy > 0 else 'b'), n0_, kind='door', pivot=tuple(ax_ + V3((0, 0, zd))), axis=(0, 0, 1), open_deg=rot_)
   # gate stop: a steel block on the deck at the meeting stiles, sky side, that both leaves shut against (door frame tests
   # 12 Dec: pushed past shut, the leaves swung on out over the drop with nothing to meet; a gate at an edge stops at shut)
-  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.065)), (0.03, 0.16, 0.13), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
+  # 13 Dec walk test: a 13 cm block in the gateway was a sill nobody could walk over upright; real floor stops are low humps
+  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.018)), (0.03, 0.16, 0.042), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
   panel(gc_ + n_in * 0.38 + V3((0, 0, zd - 0.02)), (0.5, gw, 0.03), lens, yaw=gate_a, bevel=0.2)
   feat('dock_gate', 'openable', gc_ + gt_ * hh_ + V3((0, 0, zd + 0.6)), hinge=[0, 0, 1], does='gate to the sky-tram dock: swings in when a cabin is coupled, closes itself')
   bo_ = gc_ + n_in * 0.48; USE.append(('board', bo_.x, bo_.y, zd))
@@ -774,18 +866,35 @@ def skydock():
   a bench and a departures screen. Door widths, canopy headroom and the edge gap are checked in physics.py."""
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ye = -Wp / 2   # dock edge on -y
   stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.17, 0.165, 0.15), contrast=0.9, rough=0.75)   # weathered concrete plinth: 0.28 read chalk-white in sun and lit the ground band under it (paste contact -8%, hw9b)
-  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.19, 0.18, 0.165), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=tuple(F.get('floor', (0.21, 0.185, 0.15))), contrast=0.8, rough=0.6)   # platform floor as dark as its plinth sides: tops read x0.69 brighter than sides vs real x0.20 (hw10c); warmer: tops lost colour vs the control (sat x0.72 vs x1.00) and object luma 0.15 < 0.16 (hw14a)
   tact = _mat('hw_tactile', None, 'anti_slip_concrete', 1.0, target=(0.45, 0.33, 0.05), contrast=0.7, rough=0.7)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   paint = _mat('hw_dock_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.05, 0.05, 0.055))), contrast=0.15, rough=0.4, smooth=True)
   wood = _mat('hw_bench_wood', None, 'rough_wood', 1.0, target=(0.12, 0.08, 0.05), contrast=0.8, rough=0.6)
   screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat()
-  panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); panel(V3((0, 0, zp - 0.03)), (Lp, Wp, 0.06), pave, bevel=0.05)
-  panel(V3((0, ye + 0.75, zp + 0.003)), (Lp - 0.2, 0.6, 0.012), tact, bevel=0.2)   # tactile warning strip behind the screen line
+  gl = glass_mat('hw_glass_screen', (0.9, 0.92, 0.92), 0.02)
+  kick = _mat('hw_kick_panel', None, 'blue_metal_plate', 1.5, target=tuple(F.get('kick', (0.42, 0.41, 0.37))), contrast=0.15, rough=0.45, smooth=True)   # painted steel base band   # platform screens: low-iron glass, near neutral (default tint read green through stacked panes, hw10e)
+  panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); tg0_ = 0.008 if F.get('tile_m') else 0.0
+  if tg0_: pave = _mat('hw_grout', None, 'smooth_concrete_floor', 1.0, target=(0.09, 0.088, 0.083), contrast=0.6, rough=0.8)   # tiled: the slab top is the grout bed, 8 mm down
+  panel(V3((0, 0, zp - 0.03 - tg0_ / 2)), (Lp, Wp, 0.06 - tg0_), pave, bevel=0.05)
+  if F.get('tile_m'):   # 14 Dec: real platforms are laid in large tiles with visible joints (a plain slab read as a render): the slab top drops 8 mm as dark grout and tiles sit in it 6 mm apart (lod welds at 3.6 mm)
+    tile = _mat('hw_floor_tile', None, 'terrazzo_tiles', 2.0, target=tuple(F.get('floor', (0.21, 0.185, 0.15))), contrast=0.8, rough=0.45)
+    tm_, tg_ = F["tile_m"], 0.006; nx_ = int(round(Lp / tm_)) | 1   # odd count: a tile, not a joint, at x 0 (physics measures the platform top there)
+    yr_ = [(ye + 0.02, ye + 0.44)] + [(ye + 1.06 + tm_ * k, min(Wp / 2 - 0.02, ye + 1.06 + tm_ * (k + 1))) for k in range(int((Wp - 1.07) / tm_ + 0.999))]
+    for y0_, y1_ in yr_:
+      if y1_ - y0_ < 0.1: continue
+      for i_ in range(nx_):
+        x0_ = -Lp / 2 + Lp * i_ / nx_
+        bpy.ops.mesh.primitive_cube_add(size=1, location=V3((x0_ + Lp / nx_ / 2, (y0_ + y1_) / 2, zp - 0.004))); o_ = bpy.context.object   # square-cut (a bevel on a big flat face shades as a pillow: craft smooths by angle)
+        o_.scale = (Lp / nx_ - tg_, y1_ - y0_ - tg_, 0.008); bpy.ops.object.transform_apply(scale=True); log_uv(o_); finish(o_, tile)
+  panel(V3((0, ye + 0.75, zp + 0.003 - tg0_ / 2 - (0.001 if tg0_ else 0))), (Lp - 0.2, 0.6, 0.012 + tg0_ - (0.002 if tg0_ else 0)), tact, bevel=0.2)   # tiled: stands on the grout bed   # tactile warning strip behind the screen line
   # screen-door line 0.35 m in from the edge: fixed glass panes, two door pairs at the cabin's door positions
-  ys = ye + 0.35; hdr = zp + 2.2; doors = F.get('doors_x', [-2.6, 2.6]); dw = F.get('door_w', 1.7)
+  ys = ye + 0.35; hdr = zp + 2.2; dw = F.get('door_w', 1.7)
+  # berths (13 Dec): real station platforms are long rows of door units (a 12 m one-door stop matched no real photo set:
+  # rank 0). doors_x are the doors of ONE cabin (cross_check ties them to the built tram); berths_x repeats that cabin
+  # stop along the platform
+  berths = F.get('berths_x', [0.0]); doors = [b + d for b in berths for d in F.get('doors_x', [-2.6, 2.6])]
   # walk test 12 Dec: the line stopped 10 cm short of each platform end, so a person could walk round its end onto the
   # 35 cm strip at the dock edge with the doors shut. It now runs to end posts flush with the platform ends.
   xs = [-Lp / 2 + 0.08] + [e for d in doors for e in (d - dw / 2 - 0.08, d + dw / 2 + 0.08)] + [Lp / 2 - 0.08]
@@ -793,8 +902,11 @@ def skydock():
   for i in range(0, len(xs), 2):
     x0, x1 = xs[i], xs[i + 1]; n_ = max(1, int((x1 - x0) / 1.4 + 0.5))
     for k in range(n_):
-      a_, b_ = x0 + (x1 - x0) * k / n_ + 0.01, x0 + (x1 - x0) * (k + 1) / n_ - 0.01
+      gm_ = 0.035 if F.get('mullions') else 0.01   # 14 Dec: real screen-door lines are framed units (steel mullion between fixed panes)
+      a_, b_ = x0 + (x1 - x0) * k / n_ + (gm_ if k else 0.01), x0 + (x1 - x0) * (k + 1) / n_ - (gm_ if k < n_ - 1 else 0.01)
+      if F.get('mullions') and k: panel(V3((x0 + (x1 - x0) * k / n_, ys, (zp + hdr) / 2)), (0.05, 0.1, hdr - zp), steel, bevel=0.15)   # mullion, 1 cm clear of each pane edge
       sheet_grid([[V3((a_, ys, zp + 0.05)), V3((a_, ys, hdr - 0.02))], [V3((b_, ys, zp + 0.05)), V3((b_, ys, hdr - 0.02))]], gl, 0.02, 'screen_pane')
+      if F.get('kick_h'): panel(V3(((a_ + b_) / 2, ys + 0.03, zp + 0.06 + F['kick_h'] / 2)), (b_ - a_ - 0.01, 0.03, F['kick_h']), kick, bevel=0.2)   # solid base band on the platform side of the fixed pane
   # door leaves stowed open behind the fixed panes, posts either side, a light over each door. Door tests 12 Dec: the
   # leaves were loose glass sheets 5 cm under the header with nothing to hang from and a 2 cm slot between them. Now
   # each is a frameless glass leaf on a stainless top bar that hangs from a rail under the header by two rollers (3 mm
@@ -808,13 +920,13 @@ def skydock():
       n0_ = len(parts)   # leaf: its own node, stowed open, slides shut over the opening (motion_check at 60 fps)
       def lx(a): return d + sg * (a + sl_)   # leaf-local run out from the door centre, built stowed (open)
       sheet_grid([[V3((lx(e0_ + 0.01), yl, zp + 0.06)), V3((lx(e0_ + 0.01), yl, zlt - 0.04))], [V3((lx(e1_), yl, zp + 0.06)), V3((lx(e1_), yl, zlt - 0.04))]], gl, 0.02, 'door_leaf')
-      panel(V3(((lx(e0_) + lx(e1_)) / 2, yl, zlt - 0.03)), (e1_ - e0_, 0.024, 0.06), steel, bevel=0.2)   # top bar
-      panel(V3((lx(e0_ + 0.006), yl, (zp + 0.06 + zlt) / 2)), (0.012, 0.026, zlt - zp - 0.06), steel, bevel=0.3)   # seal edge
+      panel(V3(((lx(e0_ + 0.006) + lx(e1_)) / 2, yl, zlt - 0.03)), (e1_ - e0_ - 0.006, 0.036, 0.06), steel, bevel=0.2)   # top bar (faces 8 mm off the glass: lod welds at up to 4 mm, 2 mm folded them coplanar on the 36 m dock)
+      panel(V3((lx(e0_ + 0.006), yl, (zp + 0.06 + zlt) / 2)), (0.012, 0.036, zlt - zp - 0.06), steel, bevel=0.3)   # seal edge
       for hx_ in (0.15, e1_ - 0.15):
         hc_ = V3((lx(hx_), yl, 0)); zq_ = zrl + rr_ + rq_ + 0.003
         panel(hc_ + V3((0, 0.025, zlt + 0.04)), (0.04, 0.01, 0.1), steel, bevel=0.2)   # hanger plate (platform side)
         bar(hc_ + V3((0, -0.007, zq_)), hc_ + V3((0, 0.007, zq_)), rq_, steel, sides=16)   # roller
-        bar(hc_ + V3((0, 0, zq_)), hc_ + V3((0, 0.025, zq_)), 0.005, steel, sides=8)       # axle
+        bar(hc_ + V3((0, 0, zq_)), hc_ + V3((0, 0.025, zq_)), 0.009, steel, sides=8)       # axle (r 9 mm: lod welds at size x 1e-4 = 3.6 mm on the 36 m dock and folded the 5 mm axle flat)
       mover('screen_door_%d_%s' % (doors.index(d), 'r' if sg > 0 else 'l'), n0_, kind='door', pivot=(d, yl, zrl), axis=(0, 0, 1), open_deg=0, rest='open', slide=(-sg * sl_, 0, 0))
       xe_ = d + sg * (sl_ + e1_ - 0.15 + rq_ + 0.012)   # rubber end stop just past the outer roller when stowed
       panel(V3((xe_ + sg * 0.02, yl + 0.008, zrl + 0.025)), (0.04, 0.04, 0.05), paint, bevel=0.3)
@@ -827,20 +939,29 @@ def skydock():
     feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.09, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))
   panel(V3((0, ys, hdr + 0.14)), (Lp, 0.16, 0.28), paint, bevel=0.1)   # header, end to end
+  if F.get('band'):   # coloured line band along the platform face of the header (real lines colour-code their screen doors)
+    bnd_ = _mat('hw_line_band', None, 'blue_metal_plate', 1.5, target=tuple(F['band']), contrast=0.1, rough=0.4, smooth=True)
+    panel(V3((0, ys + 0.08, hdr + 0.21)), (Lp - 0.1, 0.024, 0.09), bnd_, bevel=0.2)   # faces 12 mm either side of the header face, above the door lights
   # canopy: steel columns at the back, cantilevered glass roof over the platform
   zc = zp + F.get('canopy_h', 3.1); yb = Wp / 2 - 0.4
-  for k in range(4):
-    x_ = -Lp / 2 + 1.0 + (Lp - 2.0) * k / 3; steel_tube(V3((x_, yb, zp)), V3((x_, yb, zc)), 0.09, paint, sides=16)
+  nc_ = max(4, int(round((Lp - 2.0) / 5.0)) + 1); xc_ = [-Lp / 2 + 1.0 + (Lp - 2.0) * k / (nc_ - 1) for k in range(nc_)]   # a column every ~5 m
+  for x_ in xc_:
+    steel_tube(V3((x_, yb, zp)), V3((x_, yb, zc)), 0.09, paint, sides=16)
     steel_tube(V3((x_, yb, zc)), V3((x_, ye + 0.2, zc + 0.15)), 0.06, paint, sides=12)
-  sheet_grid([[V3((-Lp / 2 + 0.2, yb + 0.2, zc + 0.08)), V3((-Lp / 2 + 0.2, ye + 0.15, zc + 0.23))], [V3((Lp / 2 - 0.2, yb + 0.2, zc + 0.08)), V3((Lp / 2 - 0.2, ye + 0.15, zc + 0.23))]], gl, 0.024, 'canopy_glass')
+  bx_ = [-Lp / 2 + 0.2] + [(xc_[k] + xc_[k + 1]) / 2 for k in range(nc_ - 1)] + [Lp / 2 - 0.2]   # glass in bays, seams between columns
+  for k in range(len(bx_) - 1):
+    a_, b2_ = bx_[k] + (0.01 if k else 0), bx_[k + 1] - (0.01 if k < len(bx_) - 2 else 0)
+    sheet_grid([[V3((a_, yb + 0.2, zc + 0.08)), V3((a_, ye + 0.15, zc + 0.23))], [V3((b2_, yb + 0.2, zc + 0.08)), V3((b2_, ye + 0.15, zc + 0.23))]], gl, 0.024, 'canopy_glass')
+  for k in range(len(bx_) - 2): panel(V3((bx_[k + 1], (yb + 0.2 + ye + 0.15) / 2, zc + 0.155 + 0.03)), (0.05, yb + 0.05 - ye, 0.03), paint, bevel=0.2)   # glazing bar over each seam
   # bench and a departures screen at the back
-  b_ = V3((-1.2, yb - 0.35, zp))
-  for q in range(4): panel(b_ + V3((0, -0.2 + 0.133 * q, 0.44)), (2.0, 0.11, 0.04), wood, bevel=0.2)
-  for e_ in (-0.8, 0.8): panel(b_ + V3((e_, 0, 0.21)), (0.06, 0.45, 0.42), steel, bevel=0.2)
-  USE.append(('sit', b_.x, b_.y, zp + 0.46))
-  ds = V3((2.0, yb - 0.1, zp)); steel_tube(ds, ds + V3((0, 0, 1.3)), 0.05, paint, sides=12)
-  panel(ds + V3((0, 0, 1.65)), (1.0, 0.08, 0.7), paint, bevel=0.1); panel(ds + V3((0, -0.05, 1.65)), (0.92, 0.03, 0.62), screen, bevel=0.1)
-  feat('departures', 'light', ds + V3((0, -0.08, 1.65)), dir=V3((0, -1, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabins, times, platform')
+  for i_, bb_ in enumerate(berths):   # every berth: a bench and a departures screen at the back
+    b_ = V3((bb_ - 1.2, yb - 0.35, zp))
+    for q in range(4): panel(b_ + V3((0, -0.2 + 0.133 * q, 0.44)), (2.0, 0.11, 0.04), wood, bevel=0.2)
+    for e_ in (-0.8, 0.8): panel(b_ + V3((e_, 0, 0.21)), (0.06, 0.45, 0.42), steel, bevel=0.2)
+    USE.append(('sit', b_.x, b_.y, zp + 0.46))
+    ds = V3((bb_ + 2.0, yb - 0.1, zp)); steel_tube(ds, ds + V3((0, 0, 1.3)), 0.05, paint, sides=12)
+    panel(ds + V3((0, 0, 1.65)), (1.0, 0.08, 0.7), paint, bevel=0.1); panel(ds + V3((0, -0.05, 1.65)), (0.92, 0.03, 0.62), screen, bevel=0.1)
+    feat('departures' + ('_%d' % i_ if i_ else ''), 'light', ds + V3((0, -0.08, 1.65)), dir=V3((0, -1, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabins, times, platform')
   USE.append(('walk', 0.0, 0.3, zp)); USE.append(('wait', 0.5, 0.6, zp)); USE.append(('look', 0.0, ys - 0.0 + 0.5, zp))
 
 
@@ -870,15 +991,23 @@ def hangglider():
     for t_ in tips + [V3((xn, 0, zk)), V3((xn - c0, 0, zk))]: steel_tube(p_, t_, 0.002, dark, sides=4)
   feat('control_bar', 'control', (bb[0] + bb[1]) / 2, reach_from='fly', tags=['control', 'stick'], does='push out to slow and climb, pull in to speed up, shift to turn')
   # sail: from the leading edges back to a trailing edge with billow, a little sag between battens
-  g_ = []
-  for i in range(13):
-    u = i / 12; y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2)
-    xl = xn - (le * math.cos(half)) * ay; xt = xn - c0 - (0.2 * c0) * ay ** 1.5; zl = zk + 0.25 * ay + 0.02
-    row = []
-    for j in range(6):
-      v = j / 5; row.append(V3((xl + (xt - xl) * v, y_, zl + 0.12 * math.sin(math.pi * v) * (1 - ay) - 0.05 * v)))
-    g_.append(row)
-  sheet_grid(g_, sail, 0.004, 'sail')
+  # real sails are panelled: a white leading-edge pocket (mylar insert) round the front, the coloured body behind it, a
+  # pale trailing-edge hem; one flat colour over the whole wing read as a toy (CPU pre-check saturation z +2.5)
+  le_c = _mat('hw_sail_le', None, 'rough_linen', 2.0, target=tuple(F.get('sail_le', (0.62, 0.62, 0.6))), contrast=0.2, rough=0.6)
+  # 14 Dec (field shot read as a flat board): real flex wings billow (cloth sags 0.2-0.3 m between the tubes), wash out
+  # at the tips (trailing edge rises) and the trailing edge scallops between battens; the LE pocket is a narrow band
+  vs_ = [0.0, 0.09] + [0.09 + (0.955 - 0.09) * k / 6 for k in range(1, 7)] + [1.0]   # chord stations: LE pocket | body | hem
+  bil_ = F.get('billow_m', 0.28); wo_ = F.get('washout_m', 0.3)
+  def srow(u, v):
+    y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2); sc_ = 0.07 * c0 * abs(math.sin(8 * math.pi * u)) * (1 - 0.5 * ay)   # scallop
+    xl = xn - (le * math.cos(half)) * ay; xt = xn - c0 - (0.2 * c0) * ay ** 1.5 + sc_ * v ** 3; zl = zk + 0.25 * ay + 0.02
+    return V3((xl + (xt - xl) * v, y_, zl - bil_ * math.sin(math.pi * min(1.0, v * 1.15)) * (1 - ay ** 2) * min(1.0, 5 * ay) + wo_ * ay * v ** 1.5 - 0.05 * v))
+  us_ = [i / 32 for i in range(33)]
+  for (v0_, v1_), m_, nm_ in (((0, 1), le_c, 'sail_le'), ((1, 7), sail, 'sail'), ((7, 8), le_c, 'sail_hem')):   # strips share edges, never overlap
+    sheet_grid([[srow(u, vs_[j]) for j in range(v0_, v1_ + 1)] for u in us_], m_, 0.004, nm_)
+  for i in (2, 4, 6, 8, 10, 12, 14):   # top-surface battens: shaped tubes in sleeves, a darker line each
+    u = i / 16
+    for v0b_ in (0.1, 0.3, 0.5, 0.7): steel_tube(srow(u, v0b_) + V3((0, 0, 0.008)), srow(u, v0b_ + 0.2) + V3((0, 0, 0.008)), 0.006, dark, sides=4)   # follows the billowed sail in four pieces
   # prone harness hanging from the hang point
   hp = V3((xa - 0.05, 0, zk - 0.95)); steel_tube(V3((xa, 0, zk)), hp, 0.008, dark, sides=4)
   g2_ = [[hp - V3((0.1, 0, 0.18)) + V3((-0.85 + 1.7 * u, 0.21 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.cos(a_), 0.13 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.sin(a_))) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 8 for k in range(9)]]
@@ -946,6 +1075,18 @@ def liftcell():
     me = bpy.data.meshes.new('strap'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('strap', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, web)
     panel(V3((sx, -yo - 0.02, zc + 0.6)), (0.07, 0.03, 0.12), frame, bevel=0.3)   # ratchet buckle
     feat('tie_down_%s' % ('fwd' if sx > 0 else 'aft'), 'control', V3((sx, -yo - 0.035, zc + 0.6)), tags=['tie_down'], does='ratchet strap: holds the cell down in its cradle; release both and the cell rises')
+  if F.get('frame'):
+    # 14 Dec: a box frame round the cradle, as tank containers are carried (the bare cell on two rails read as a fridge on
+    # a pallet: realness -5.9 vs tank-container photos). Corner castings, four posts, top and bottom side/end members,
+    # every member 5 mm clear of the castings and rails (never flush). It is cradle steel: weighed with the cradle.
+    cx_, cy_, cs_, mw_ = Lr / 2 + 0.055 + 0.08, ap_ + 0.16, 0.16, 0.1; zt2 = zt + F.get('frame_over', 0.12)
+    cast = [(sx_ * cx_, sy_ * cy_, z_) for sx_ in (-1, 1) for sy_ in (-1, 1) for z_ in (cs_ / 2, zt2 - cs_ / 2)]
+    for c_ in cast: panel(V3(c_), (cs_, cs_, cs_), steel, bevel=0.15)   # corner casting
+    for sx_ in (-1, 1):
+      for sy_ in (-1, 1): panel(V3((sx_ * cx_, sy_ * cy_, zt2 / 2)), (mw_, mw_, zt2 - 2 * cs_ - 0.01), steel, bevel=0.1)   # post
+    for z_ in (cs_ / 2, zt2 - cs_ / 2):
+      for sy_ in (-1, 1): panel(V3((0, sy_ * cy_, z_)), (2 * cx_ - cs_ - 0.01, mw_, mw_ * 1.2), steel, bevel=0.1)   # side member
+      for sx_ in (-1, 1): panel(V3((sx_ * cx_, 0, z_)), (mw_, 2 * cy_ - cs_ - 0.01, mw_ * 1.2), steel, bevel=0.1)   # end member
   USE.append(('inspect', 0.0, -ap_ - 0.8, 0.0)); USE.append(('release', 0.45, -ap_ - 0.4, 0.0))
 
 
@@ -965,16 +1106,43 @@ def ropetower():
   lens = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.5, 0.04, 0.03), contrast=0.05, rough=0.15, smooth=True)
   zf = 0.8
   panel(V3((0, 0, zf / 2)), (F['pad_w'], F['pad_w'], zf), conc, bevel=0.03)   # pad, top 0.8 m above grade
-  bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
-  for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
-    a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
-    bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
-    bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
-    bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
   zt = H - 1.0   # column top / crossarm underside
-  revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
-  for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
-    r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
+  if F.get('lattice'):
+    # 13 Dec: real aerial-tramway towers (Sandia, Palm Springs, Tianmen) are LATTICE steel: four tapered legs, X-braced
+    # faces, struts at each panel. D0/D1 are then the face widths at the pad and the head; legs on the corners.
+    ld, lt_, np_ = F['leg_d'], F['leg_t'], F.get('panels', 8); bd = F.get('brace_d', 0.09)
+    def cw(z): return D0 + (D1 - D0) * (z - zf) / (zt - zf)
+    zs = [zf + 0.05 + (zt - zf - 0.05) * q / np_ for q in range(np_ + 1)]
+    cor = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+    def P(c, z): return V3((c[0] * cw(z) / 2, c[1] * cw(z) / 2, z))
+    for c in cor:
+      steel_tube(P(c, zf + 0.05), P(c, zt), ld / 2, galv, sides=12)
+      bp_ = P(c, zf); panel(bp_ + V3((0, 0, 0.025)), (ld + 0.5, ld + 0.5, 0.05), galv, bevel=0.05)   # leg base plate
+      for k in range(F.get('anchor', {}).get('bolts', 16) // 4):   # holding-down bolts round each leg's plate
+        o_ = V3(((1 if k in (0, 3) else -1) * (ld / 2 + 0.15), (1 if k < 2 else -1) * (ld / 2 + 0.15), 0))
+        bar(bp_ + o_ + V3((0, 0, 0.045)), bp_ + o_ + V3((0, 0, 0.056)), 0.045, galv, sides=16)
+        bar(bp_ + o_ + V3((0, 0, 0.056)), bp_ + o_ + V3((0, 0, 0.096)), 0.036, galv, sides=6)
+        bar(bp_ + o_ + V3((0, 0, 0.096)), bp_ + o_ + V3((0, 0, 0.125)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+    for f_ in range(4):
+      c0, c1 = cor[f_], cor[(f_ + 1) % 4]
+      for q in range(np_):
+        za, zb = zs[q], zs[q + 1]
+        steel_tube(P(c0, za), P(c1, za), bd / 2, galv, sides=8)   # strut
+        steel_tube(P(c0, za), P(c1, zb), bd / 2.4, galv, sides=8)   # X bracing (the two diagonals cross 1 cm apart, never through)
+        n_ = (P(c0, za) + P(c1, za)) / 2; n_.z = 0; n_ = n_.normalized() * 0.01 if n_.length else V3((0, 0, 0))
+        steel_tube(P(c1, za) + n_, P(c0, zb) + n_, bd / 2.4, galv, sides=8)
+      steel_tube(P(c0, zt), P(c1, zt), bd / 2, galv, sides=8)
+    panel(V3((0, 0, zt - 0.06)), (D1 + 0.1, D1 + 0.1, 0.12), galv, bevel=0.1)   # head plate the crossarm bolts to
+  else:
+    bpr = D0 / 2 + 0.25; revolve(V3((0, 0, zf - 0.005)), [(0.0, 0.0), (bpr, 0.0), (bpr, 0.05), (0.0, 0.05)], galv, n=48, name='baseplate')
+    for k in range(F.get('anchor', {}).get('bolts', 12)):   # holding-down bolts round the base plate: washer, nut, bolt end
+      a_ = 2 * math.pi * (k + 0.5) / F.get('anchor', {}).get('bolts', 12); bp_ = V3((math.cos(a_) * (bpr - 0.1), math.sin(a_) * (bpr - 0.1), 0))
+      bar(bp_ + V3((0, 0, zf + 0.04)), bp_ + V3((0, 0, zf + 0.051)), 0.05, galv, sides=16)   # washer seated 5 mm into the plate (never flush)
+      bar(bp_ + V3((0, 0, zf + 0.051)), bp_ + V3((0, 0, zf + 0.091)), 0.04, galv, sides=6)
+      bar(bp_ + V3((0, 0, zf + 0.091)), bp_ + V3((0, 0, zf + 0.12)), F.get('anchor', {}).get('bolt_d_mm', 36) / 2000, galv, sides=10)
+    revolve(V3((0, 0, zf + 0.04)), [(0.0, 0.0), (D0 / 2, 0.0), (D1 / 2, zt - zf - 0.04), (0.0, zt - zf - 0.04)], paint, n=48, name='column')
+    for z_ in [zf + 0.04 + (zt - zf) * q / 6 for q in range(1, 6)]:   # bolted splice flanges every sixth
+      r_ = D0 / 2 + (D1 / 2 - D0 / 2) * (z_ - zf) / (zt - zf); revolve(V3((0, 0, z_ - 0.02)), [(r_ - 0.01, 0.0), (r_ + 0.06, 0.0), (r_ + 0.06, 0.04), (r_ - 0.01, 0.04)], paint, n=48, name='flange')
   # crossarm: a box beam across y carrying a saddle at each rope line
   wa = 2 * yr + 1.2
   panel(V3((0, 0, zt + 0.35)), (0.7, wa, 0.7), paint, bevel=0.05)
@@ -989,10 +1157,11 @@ def ropetower():
       tube(rp, dr / 2, rope, taper=0.0, seg=10, wide=1.0, tall=1.0)
     feat('saddle_%s' % ('port' if sy > 0 else 'starboard'), 'control', V3((0, y_, zs_)), tags=['saddle'], does='carries the track rope over the tower; the cabin carriage rolls over it')
   # maintenance ring round the head, 1.1 m rails, a toe board; ladder comes up through an opening on -x
-  zr = zt - 0.05; Ro = D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
+  zr = zt - 0.05; Ro = (D1 * 0.71 + F['leg_d'] / 2 + 1.0) if F.get('lattice') else D1 / 2 + 1.1; hx0, hx1 = -Ro + 0.05, -D1 / 2 - 0.05; hy = 0.36
   for k in range(16):
     a0_, a1_ = 2 * math.pi * k / 16, 2 * math.pi * (k + 1) / 16
-    pts_ = [(D1 / 2 + 0.03) * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), (D1 / 2 + 0.03) * V3((math.cos(a1_), math.sin(a1_), 0))]
+    rin_ = (D1 * 0.71 + F['leg_d'] / 2 + 0.03) if F.get('lattice') else (D1 / 2 + 0.03)   # lattice head: clear the corner legs
+    pts_ = [rin_ * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a0_), math.sin(a0_), 0)), Ro * V3((math.cos(a1_), math.sin(a1_), 0)), rin_ * V3((math.cos(a1_), math.sin(a1_), 0))]
     if abs(math.atan2(math.sin((a0_ + a1_) / 2), math.cos((a0_ + a1_) / 2))) > math.pi - 0.2: continue   # the ladder opening at -x
     sheet_grid([[pts_[0] + V3((0, 0, zr)), pts_[3] + V3((0, 0, zr))], [pts_[1] + V3((0, 0, zr)), pts_[2] + V3((0, 0, zr))]], grate, 0.05, 'ring_grating')
   for k in range(16):   # posts + top and knee rails all round (the ladder cage closes the opening's sides)
@@ -1004,8 +1173,11 @@ def ropetower():
   USE.append(('stand', Ro - 0.5, 0.0, zr + 0.03)); USE.append(('inspect', Ro - 0.5, yr * 0.5, zr + 0.03))
   # ladder up the -x face: rails, rungs every 0.3 m, cage hoops from 2.3 m, through the opening to rail height
   lx = -(D0 / 2) - 0.25
-  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - F.get('ladder_off', 0.25)
   for sy in (-1, 1): steel_tube(V3((lxz(zf + 0.1), sy * 0.22, zf + 0.1)), V3((lxz(zr + 1.1), sy * 0.22, zr + 1.1)), 0.025, galv, sides=8)
+  if F.get('lattice'):   # standoff brackets from the ladder rails to the face struts at every panel point
+    for z_ in zs[1:-1]:
+      for sy in (-1, 1): steel_tube(V3((lxz(z_) + 0.02, sy * 0.22, z_)), V3((lxz(z_) + F.get('ladder_off', 0.25) + 0.03, sy * 0.22, z_)), 0.02, galv, sides=6)
   z = zf + 0.3
   while z < zr: steel_tube(V3((lxz(z), -0.22, z)), V3((lxz(z), 0.22, z)), 0.012, galv, sides=6); z += 0.3
   for z in [zf + 2.3 + 1.0 * q for q in range(int((zr + 1.1 - zf - 2.3) / 1.0) + 1)]:
@@ -1025,10 +1197,12 @@ def districtisland():
   vacuum cells in a keel hanging under it. Real physics sets its shape: at Highward's height vacuum lifts about 0.93 kg
   per cubic metre, so every square metre of deck needs a column of cells under it, and a tower (~1,500 t with its design
   load, weighed from the built model by towers/tower_physics.py) needs over a million cubic metres. The keel is a drum
-  as wide as the deck allows, ending in a rounded paraboloid tip, about a kilometre deep: the city's islands hang their
-  keels down into the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
+  twice the deck's width (13 Dec: a deck-wide keel hangs ~1 km, a pencil in the sky; every m2 of deck needs ~270 m of
+  cells, so width is the only way to make it shallow), a broad bowl 200-380 m deep with a clad cell roof round the deck, hanging
+  down toward the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
   tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
   a stainless handrail round the edge."""
+  def _pl(v_): return {'var': v_, 'lod': int(F.get('plant_lod', 0))} if F.get('plant_one') else {}   # one scan variant per plant, optional lighter LOD (see plant())
   R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
   skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.05, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
   frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
@@ -1052,6 +1226,8 @@ def districtisland():
   def kr(z_, a_=0.0): return _hr.keel_r(F, Rk, z_, a_)
   back = _mat('hw_keel_back', None, 'rusty_painted_metal', 2.0, target=(0.07, 0.07, 0.07), contrast=0.5, rough=0.7)
   kframe = _mat('hw_keel_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=tuple(F.get('keel_frame', (0.5, 0.5, 0.51))), contrast=0.1, rough=0.35, smooth=True)
+  if F.get('keel_frame_paint'):   # 14 Dec: bare-metal ribs mirrored the sky as bright stripes over the cladding; real big tanks are painted all over
+    kframe = _mat('hw_keel_frame_paint', None, 'blue_metal_plate', 2.0, target=tuple(F['keel_frame_paint']), contrast=0.15, rough=0.55, smooth=True)
   # heights: tip rows, tier steps (just under/over each step), panel rows on the drum
   tz_ = sorted({Dt + zf * (D - Dt) for zf, _ in (F.get('keel_tiers') or []) if zf > 0})
   zs = [Dt * (k / 8) ** 2 for k in range(2, 9)]
@@ -1075,12 +1251,12 @@ def districtisland():
     brow.append((z_, -0.25))
   brow.sort(); loft(brow, back, 'keel')
   # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
-  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = [1.0, 0.9, 1.1]; bands = F.get('keel_bands') or [1.0]
+  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = F.get('keel_tones', [1.0, 0.9, 1.1]); bands = F.get('keel_bands') or [1.0]
   skins = {}
   def skin_mat(q, b_):
     k_ = (q, round(b_, 3))
     if k_ not in skins:
-      skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=0.5, smooth=True)
+      skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=F.get('keel_rough', 0.5), smooth=True)
       M[skins[k_]]['tw_texel'] = 0.1
     return skins[k_]
   for m_ in [back, kframe]: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
@@ -1092,14 +1268,17 @@ def districtisland():
     for i in range(NB):
       key_ = (rnd.randrange(3), b_); bm = bms.setdefault(key_, bmesh.new())
       a0 = 2 * math.pi * i / NB; a1 = 2 * math.pi * (i + 1) / NB; ring_ = []
-      for zz in (z0, z1):
+      ns_ = int(F.get('keel_strips', 1))   # 14 Dec: one flat plate per bay faceted the drum into bright/dark stripes (each facet mirrored a different patch of sky); real tank shells are rolled plates: the bay bends across ns_ facets
+      nv_ = max(1, int(math.ceil((z1 - z0) / F['keel_rows_m']))) if F.get('keel_rows_m') else 1   # rows too: vertex-colour weathering is sampled per corner, so 20 m plates came out as sawtooth bands
+      for zz in [z0 + (z1 - z0) * r_ / nv_ for r_ in range(nv_ + 1)]:
         pts_ = []
-        for a_ in (a0, a1):
-          rr = kr(zz, a_) + 0.02; da = gap / max(rr, 0.5) * (1 if a_ == a0 else -1)
-          pts_.append(V3(((kr(zz, a_ + da) + 0.02) * math.cos(a_ + da), (kr(zz, a_ + da) + 0.02) * math.sin(a_ + da), zz)))
+        for t_ in range(ns_ + 1):
+          da0 = gap / max(kr(zz, a0) + 0.02, 0.5); a_ = (a0 + da0) + ((a1 - da0) - (a0 + da0)) * t_ / ns_
+          pts_.append(V3(((kr(zz, a_) + 0.02) * math.cos(a_), (kr(zz, a_) + 0.02) * math.sin(a_), zz)))
         ring_.append(pts_)
       vs = [[bm.verts.new(p_) for p_ in r_] for r_ in ring_]
-      bm.faces.new((vs[0][0], vs[0][1], vs[1][1], vs[1][0]))   # one flat plate per bay
+      for r_ in range(len(vs) - 1):
+        for t_ in range(ns_): bm.faces.new((vs[r_][t_], vs[r_][t_ + 1], vs[r_ + 1][t_ + 1], vs[r_ + 1][t_]))   # the bay's plate (ns_ 1, no rows: one flat plate)
   for n_, (key_, bm) in enumerate(sorted(bms.items())):
     # isolated quads wound outward (ccw then up): no recalc, it guesses for open faces
     me = bpy.data.meshes.new('keel_panels%d' % n_); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_panels%d' % n_, me); bpy.context.collection.objects.link(o)
@@ -1142,7 +1321,82 @@ def districtisland():
   USE.append(('walk', kr(D - 6.0) + 0.8, 0.0, D - 6.0 + 0.05))
   # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
-  for k in range(N):
+  if Rk > R:
+    # 13 Dec: WIDE keel (keel_r_share > 1). Cells give ~0.93 kg per m3, so every m2 of deck needs ~270 m of cells under
+    # it whatever its width: a keel the width of the deck is a km-deep pencil. A keel wider than the deck spreads the
+    # same volume into a broad, shallow bowl; its top outside the deck is a cell roof: clad roof slab with a parapet.
+    bm = bmesh.new(); ri_, ro_ = [], []
+    for i in range(NA):
+      a_ = 2 * math.pi * i / NA; c_ = V3((math.cos(a_), math.sin(a_), 0)); rr_ = kr(D - 0.01, a_) + 0.15
+      ri_.append((bm.verts.new(c_ * (R - 0.3) + V3((0, 0, D + 0.05))), bm.verts.new(c_ * (R - 0.3) + V3((0, 0, D - 0.35)))))
+      ro_.append((bm.verts.new(c_ * rr_ + V3((0, 0, D + 0.05))), bm.verts.new(c_ * rr_ + V3((0, 0, D - 0.35)))))
+    for i in range(NA):
+      j = (i + 1) % NA
+      bm.faces.new((ri_[i][0], ro_[i][0], ro_[j][0], ri_[j][0])); bm.faces.new((ri_[j][1], ro_[j][1], ro_[i][1], ri_[i][1]))
+      bm.faces.new((ro_[i][0], ro_[i][1], ro_[j][1], ro_[j][0])); bm.faces.new((ri_[j][0], ri_[j][1], ri_[i][1], ri_[i][0]))
+    me = bpy.data.meshes.new('keel_roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_roof', me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); finish(o, skin_mat(1, 1.0))
+    # roof garden (13 Dec, the roof read as a blank drum top): an extensive green roof, sedum/grass on a thin light
+    # substrate (green_t, weighed at roof_density saturated by physics.py: the keel is sized to carry it), a gravel
+    # maintenance ring path, shrub clumps (real scans). Nothing deep-rooted: no trees on an 8 cm roof.
+    gt_ = F.get('green_t', 0.08); zg0_ = D + 0.05
+    green = _mat('hw_green_roof', None, 'leafy_grass', 1.0, target=(0.09, 0.12, 0.045), contrast=0.9, rough=0.85)
+    (bpy.data.materials.get(green) if isinstance(green, str) else green)['tw_keep'] = 1   # kept out of the atlas bake: its name is how physics.py finds and weighs the substrate
+    gravel = _mat('hw_roof_gravel', None, 'river_small_rocks', 1.0, target=(0.22, 0.21, 0.19), contrast=0.9, rough=0.8)
+    def ring_slab(rin, rout, z0, z1, mat, name):   # rin/rout: functions of bearing
+      bm = bmesh.new(); a0, b0 = [], []
+      for i in range(NA):
+        a_ = 2 * math.pi * i / NA; c_ = V3((math.cos(a_), math.sin(a_), 0))
+        a0.append((bm.verts.new(c_ * rin(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rin(a_) + V3((0, 0, z0)))))
+        b0.append((bm.verts.new(c_ * rout(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rout(a_) + V3((0, 0, z0)))))
+      for i in range(NA):
+        j = (i + 1) % NA
+        bm.faces.new((a0[i][0], b0[i][0], b0[j][0], a0[j][0])); bm.faces.new((a0[j][1], b0[j][1], b0[i][1], a0[i][1]))
+        bm.faces.new((b0[i][0], b0[i][1], b0[j][1], b0[j][0])); bm.faces.new((a0[j][0], a0[j][1], a0[i][1], a0[i][0]))
+      me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+      me.uv_layers.new(); log_uv(o); return finish(o, mat)
+    def rpath(a_): return (R + kr(D - 0.01, a_)) / 2
+    def sector_slab(rin, rout, a0, a1, z0, z1, mat, name, n=8):   # closed slab between two bearings
+      bm = bmesh.new(); A, B = [], []
+      for i in range(n + 1):
+        a_ = a0 + (a1 - a0) * i / n; c_ = V3((math.cos(a_), math.sin(a_), 0))
+        A.append((bm.verts.new(c_ * rin(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rin(a_) + V3((0, 0, z0)))))
+        B.append((bm.verts.new(c_ * rout(a_) + V3((0, 0, z1))), bm.verts.new(c_ * rout(a_) + V3((0, 0, z0)))))
+      for i in range(n):
+        j = i + 1
+        bm.faces.new((A[i][0], B[i][0], B[j][0], A[j][0])); bm.faces.new((A[j][1], B[j][1], B[i][1], A[i][1]))
+        bm.faces.new((B[i][0], B[i][1], B[j][1], B[j][0])); bm.faces.new((A[j][0], A[j][1], A[i][1], A[i][0]))
+      bm.faces.new((A[0][0], A[0][1], B[0][1], B[0][0])); bm.faces.new((B[n][0], B[n][1], A[n][1], A[n][0]))
+      me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+      me.uv_layers.new(); log_uv(o); return finish(o, mat)
+    # planting varies (13 Dec: one lawn read as a golf green): sedum mats in three real-scan mixes by sector, inner and
+    # outer bands offset, radial gravel paths between sectors (all names carry 'green_roof': physics weighs every mix)
+    mixes = [green]
+    for nm_, tx_, tg_ in (('hw_green_roof_sedum', 'mossy_rock', (0.095, 0.1, 0.045)), ('hw_green_roof_meadow', 'lichen_rock', (0.065, 0.085, 0.035))):   # close tones, green scans only: kept (tw_keep) materials skip the bake, so _keep_tint multiplies the scan to the target (exported as glTF baseColorFactor) (a tan sparse_grass/forest_ground split read as a board game)
+      m_ = _mat(nm_, None, tx_, 1.0, target=tg_, contrast=0.9, rough=0.85); mo_ = bpy.data.materials.get(m_) if isinstance(m_, str) else m_
+      mo_['tw_keep'] = 1; _keep_tint(mo_, tg_); mixes.append(m_)
+    ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
+    ns_ = int(F.get('roof_sectors', 12))
+    for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, 0.5))):
+      nsb_ = ns_ + 5 * band_   # the bands split differently: no spokes lining up
+      for k in range(nsb_):
+        a0_ = 2 * math.pi * (k + off_) / nsb_; a1_ = 2 * math.pi * (k + 1 + off_) / nsb_; rm_ = (ri_f(a0_) + ro_f(a0_)) / 2; g_ = 1.2 / rm_
+        sector_slab(ri_f, ro_f, a0_ + g_, a1_ - g_, zg0_, zg0_ + gt_, mixes[(k + band_) % 3], 'green_roof')
+        sector_slab(ri_f, ro_f, a1_ - g_, a1_ + g_, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path', n=1)   # radial path
+    import random as _rnd
+    rg_ = _rnd.Random(F.get('seed', 7))
+    for k in range(F.get('roof_clumps', 16)):   # shrub clumps either side of the path
+      a_ = 2 * math.pi * (k + rg_.uniform(-0.3, 0.3)) / F.get('roof_clumps', 16); side_ = 1 if k % 2 else -1
+      rr2_ = rpath(a_) + side_ * rg_.uniform(5.0, 0.4 * (kr(D - 0.01, a_) - R) - 3.0)
+      for q_ in range(2):
+        pp_ = V3((math.cos(a_), math.sin(a_), 0)) * rr2_ + V3((rg_.uniform(-2, 2), rg_.uniform(-2, 2), zg0_ + gt_ - 0.03))
+        plant('shrub_0%d_bl.glb' % (1 + (k + q_) % 4), pp_, rg_.uniform(0.7, 1.3), yaw=rg_.uniform(0, 6.28), **_pl(k + q_))
+    USE.append(('walk', rpath(0.0), 0.0, zg0_ + gt_ - 0.02))
+    for i in range(NA):   # parapet at the roof's edge (fascia stone), bolted to the cell frame
+      a0_, a1_ = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
+      p0 = V3((math.cos(a0_), math.sin(a0_), 0)) * (kr(D - 0.01, a0_) - 0.05) + V3((0, 0, D + 0.32)); p1 = V3((math.cos(a1_), math.sin(a1_), 0)) * (kr(D - 0.01, a1_) - 0.05) + V3((0, 0, D + 0.32))
+      bar(p0, p1, 0.25, fascia, sides=6)
+  for k in range(N if Rk <= R else 0):
     a0, a1 = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N
     p0 = V3(((R - 0.5) * math.cos(a0), (R - 0.5) * math.sin(a0), D - 0.25)); p1 = V3(((R - 0.5) * math.cos(a1), (R - 0.5) * math.sin(a1), D - 0.25))
     bar(p0, p1, 0.12, truss, sides=8); bar(p0, (p0 + p1) / 2 + V3((0, 0, 0.24)), 0.06, truss, sides=6)
@@ -1178,7 +1432,7 @@ def districtisland():
       for q in range(nn):
         pp = bc + ax * (-ln / 2 + 0.8 + (ln - 1.6) * q / max(nn - 1, 1)) + V3((0, 0, zd + 0.445))
         tr_ = bi > 0 and q in (0, nn - 1)   # a tree at each end of the end beds
-        plant('tree_small_02_bl.glb' if tr_ else 'shrub_0%d_bl.glb' % (1 + (q + bi + i) % 4), pp, (3.8 if tr_ else 1.1) * rnd.uniform(0.9, 1.1), yaw=rnd.uniform(0, 6.28))
+        plant('tree_small_02_bl.glb' if tr_ else 'shrub_0%d_bl.glb' % (1 + (q + bi + i) % 4), pp, (3.8 if tr_ else 1.1) * rnd.uniform(0.9, 1.1), yaw=rnd.uniform(0, 6.28), **_pl(q + bi + i))
       st_ = V3((bc.x, bc.y - oy * (bd / 2 - 0.12), 0)) if bi == 0 else V3((bc.x - math.copysign(bw / 2 - 0.12, bc.x - cx), bc.y, 0))
       USE.append(('sit', st_.x, st_.y, zd + 0.45))   # on the kerb, facing the tower
   # street trees in planters, benches, lamp posts on the ring street's inner side
@@ -1186,7 +1440,7 @@ def districtisland():
   for k in range(NT):
     a_ = 2 * math.pi * (k + 0.5) / NT; c_ = V3((R * 0.66 * math.cos(a_), R * 0.66 * math.sin(a_), zd)); t_ = V3((-math.sin(a_), math.cos(a_), 0))
     panel(c_ + V3((0, 0, 0.4)), (2.4, 2.4, 0.8), fascia, yaw=a_, bevel=0.03); panel(c_ + V3((0, 0, 0.765)), (2.2, 2.2, 0.06), soil, yaw=a_, bevel=0.05)   # soil 5 mm under the planter rim
-    plant('tree_small_02_bl.glb' if k % 2 == 0 else 'shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 4.0 if k % 2 == 0 else 2.6, yaw=a_ * 3)   # street trees: real scanned small tree / shrub (the item's top stays the spec size: lod.py scales the whole build to it)
+    plant('tree_small_02_bl.glb' if k % 2 == 0 else 'shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 4.0 if k % 2 == 0 else 2.6, yaw=a_ * 3, **_pl(k))   # street trees: real scanned small tree / shrub (the item's top stays the spec size: lod.py scales the whole build to it)
     b_ = c_ + t_ * 2.4
     for q in range(4): panel(b_ + V3((0, 0, 0.44)) + V3((math.cos(a_), math.sin(a_), 0)) * (-0.2 + 0.133 * q), (0.11, 1.8, 0.04), wood, yaw=a_, bevel=0.2)
     for e_ in (-0.75, 0.75): panel(b_ + V3((0, 0, 0.21)) + t_ * e_, (0.45, 0.06, 0.42), frame, yaw=a_, bevel=0.2)

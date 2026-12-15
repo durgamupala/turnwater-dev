@@ -11,6 +11,7 @@
  "avoid": [],
  "photo": {
   "invention": true,
+  "material_query": "solar panel array | nasa:spacecraft solar array | oil:Solar panel",
   "materials": {
    "paint": {
     "query": "painted metal tank",
@@ -89,8 +90,7 @@
    }
   },
   "control_scan": "propane_tank",
-  "control_query": "propane tank",
-  "material_query": "white painted steel"
+  "control_query": "propane tank"
  },
  "fit": {
   "form": "assembly",
@@ -179,9 +179,15 @@
       0.58,
       0.56
      ],
-     0.35,
+     0.06,
      0.0,
-     2700
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.45,
+      "metal": 0.0,
+      "spec": 1.0
+     }
     ],
     "steel": [
      "metal_plate",
@@ -195,15 +201,20 @@
      7850
     ],
     "tank_foil": [
-     "metal_plate",
+     "brown_leather",
      [
       0.62,
       0.48,
       0.2
      ],
-     0.25,
+     0.5,
      1.0,
-     2700
+     2700,
+     {
+      "rough": 0.28,
+      "metal": 1.0,
+      "scale": 0.8
+     }
     ],
     "nozzle_alloy": [
      "metal_plate",
@@ -223,9 +234,15 @@
       0.035,
       0.04
      ],
-     0.1,
+     0.06,
      0.0,
-     2500
+     2500,
+     {
+      "smooth": true,
+      "rough": 0.05,
+      "metal": 0.0,
+      "spec": 1.0
+     }
     ],
     "fabric": [
      "brown_leather",
@@ -267,9 +284,15 @@
       0.04,
       0.09
      ],
-     0.6,
+     0.06,
      0.0,
-     2300
+     2300,
+     {
+      "smooth": true,
+      "rough": 0.15,
+      "metal": 0.0,
+      "spec": 1.0
+     }
     ],
     "radiator_white": [
      "metal_plate",
@@ -278,9 +301,15 @@
       0.78,
       0.77
      ],
-     0.2,
+     0.06,
      0.0,
-     2700
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.55,
+      "metal": 0.0,
+      "spec": 1.0
+     }
     ],
     "water_tank": [
      "metal_plate",
@@ -2579,7 +2608,8 @@
    }
   },
   "mass_craft_kg": 52531,
-  "mass_ground_kg": 18478.1
+  "mass_ground_kg": 18478.1,
+  "rough_min": 0.25
  },
  "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }

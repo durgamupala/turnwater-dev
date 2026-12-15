@@ -42,7 +42,7 @@ def graded(scan, target, contrast, tag):
   rel = 1 + contrast * (lum / max(m, 1e-4) - 1)
   col = np.clip(rel[..., None] * np.asarray(target, np.float32)[None, None], 0, 1)
   srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - 0.055)
-  Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).resize((1024, 1024)).save(out)
+  Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).save(out)   # native scan size (2k): a 1k grade gave 4x upsampled texels in 10 cm close-ups of logs (fire relay, CPU 13 Dec)
   return out
 
 
@@ -66,10 +66,12 @@ def material(stuff, finish=None):
     O = LOOKS['looks']['ochre']   # look (goethite's orange-brown); rust is not metal. NOT rusty_metal_02's raw colour: that scan is white paint
     L = dict(L, scan=O['scan'], albedo=O['albedo'], metal=0.0, rough=0.9, contrast=0.4, name=L.get('name', stuff) + ' corroded')
   if finish == 'tarnished':   # cuprite (Cu2O) skin: reflectance falls most in the blue (darker, redder), the surface less smooth
-    tgt = L.get('albedo'); L = dict(L, rough=max(L.get('rough', 0.4), 0.5), contrast=max(L.get('contrast', 0.2), 0.35), name=L.get('name', stuff) + ' tarnished')
+    tgt = L.get('albedo'); L = dict(L, rough=max(L.get('rough', 0.4), 0.6), contrast=max(L.get('contrast', 0.2), 0.35), name=L.get('name', stuff) + ' tarnished')
     if tgt == 'f0':
       import materials as MM
-      L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.62, 0.48, 0.42))]
+      L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.54, 0.50, 0.51))]
+  if finish == 'raw':   # the scan as captured (its own colour, ungraded): the real-material CONTROL that pod_gates.sh
+    L = dict(L, albedo=None, contrast=1.0, name=L.get('name', stuff) + ' raw scan')   # renders through the same crops as the build
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
     L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
@@ -88,17 +90,32 @@ def material(stuff, finish=None):
     npath = scan_path(L['scan'], '_n.webp')
     if npath and L.get('contrast', 1.0) > 0.2:
       tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = bpy.data.images.load(npath); tn.image.colorspace_settings.name = 'Non-Color'
-      nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 0.8 * min(1.0, L.get('contrast', 1.0))
+      nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = L.get('normal', 0.8 * min(1.0, L.get('contrast', 1.0)))   # look 'normal': relief strength (glTF normalTexture.scale)
       nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
   if not L.get('metal') and not L.get('clear'):
     b.inputs['Specular IOR Level'].default_value = 0.15     # dry stuff: low sheen (LESSONS: tops went white)
   m['tile_m'] = L.get('tile_m', 1.0); MATS[key] = m; return m
 
 
-def box_uv(bm, tile):
+def box_uv(bm, tile, round_=False):
+  # round_ (shapes turned about local z: cylinders, tubes, rings, discs, cones): side faces get a cylinder wrap
+  # (u = arc length, v = height) so the grain runs round unbroken. Box projection switched axis every 90 deg and drew
+  # four vertical seams down a pot wall (13 Dec CPU pre-check: tally store crops read as render, z -4 vs control -2).
+  import math
   uv = bm.loops.layers.uv.verify()
   for f in bm.faces:
-    n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); u, v = [i for i in range(3) if i != ax]
+    n = f.normal
+    if round_ and abs(n.z) < 0.7:
+      us = []
+      for l in f.loops:
+        co = l.vert.co; a = math.atan2(co.y, co.x); r = math.hypot(co.x, co.y)
+        if us and a - us[0][0] > math.pi: a -= 2 * math.pi   # one face never straddles the wrap
+        elif us and us[0][0] - a > math.pi: a += 2 * math.pi
+        us.append((a, r, co.z))
+      rm = max(sum(r for _, r, _ in us) / len(us), 1e-4)
+      for l, (a, r, z) in zip(f.loops, us): l[uv].uv = (a * rm / tile, z / tile)
+      continue
+    ax = max(range(3), key=lambda i: abs(n[i])); u, v = [i for i in range(3) if i != ax]
     for l in f.loops: l[uv].uv = (l.vert.co[u] / tile, l.vert.co[v] / tile)
 
 
@@ -126,6 +143,27 @@ def bevel(prof_r, prof_z, r, h, e):
   return prof_r, prof_z
 
 
+def _kind(stuff):
+  try:
+    import materials as _M; return _M.get(stuff).get('kind')
+  except Exception: return None
+
+def log_shape(bm, d, seed):
+  """A pole or log is never a lathe-perfect cylinder (13 Dec CPU pre-check: fire relay log crib read as a render, z -5
+  vs the same scan on a slab -1.2): slow swell and taper along the length, a little ovality, and fine knobbly relief.
+  Inward only (radius x 0.95..1.0), so a log never grows into the logs or pegs it touches."""
+  import math, random
+  rnd = random.Random(seed); r, h = d['r'], d['h']
+  ph = [rnd.uniform(0, 6.283) for _ in range(6)]; k1 = rnd.uniform(0.7, 1.4); k2 = rnd.uniform(2.0, 3.5)
+  for v in bm.verts:
+    rr = math.hypot(v.co.x, v.co.y)
+    if rr < 0.5 * r: continue
+    t = (v.co.z / h + 0.5); a = math.atan2(v.co.y, v.co.x)
+    w = (0.5 + 0.5 * math.sin(6.283 * k1 * t + ph[0])) * 0.022 + (0.5 + 0.5 * math.sin(6.283 * k2 * t + ph[1])) * 0.01 \
+        + (0.5 + 0.5 * math.cos(2 * a + ph[2])) * 0.012 + (0.5 + 0.5 * math.sin(3 * a + 6.283 * 4 * t + ph[3])) * 0.006
+    f = 1 - w   # 0.95..1.0
+    v.co.x *= f; v.co.y *= f
+
 def make_shape(kind, d, name):
   bm = bmesh.new()
   if kind in ('box', 'plate', 'sheet'):
@@ -134,7 +172,8 @@ def make_shape(kind, d, name):
     if e > 2e-4: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=e, segments=2, affect='EDGES', profile=0.5)
   elif kind in ('cylinder', 'disc'):
     r, h = d['r'], d['h']; e = min(0.002, 0.1 * min(r, h))
-    lathe(bm, [(0, -h / 2), (r - e, -h / 2), (r, -h / 2 + e), (r, h / 2 - e), (r - e, h / 2), (0, h / 2)], seg_for(r))
+    mid = [(r, -h / 2 + e + (h - 2 * e) * k / 16) for k in range(1, 16)] if d.get('_log') else []   # rings for log_shape
+    lathe(bm, [(0, -h / 2), (r - e, -h / 2), (r, -h / 2 + e)] + mid + [(r, h / 2 - e), (r - e, h / 2), (0, h / 2)], seg_for(r))
   elif kind in ('tube', 'ring'):
     ro, ri, h = d['r_out'], d['r_in'], d['h']
     e = min(0.002, 0.25 * (ro - ri), 0.1 * h)   # eased rims: no knife edges (a thrown pot's lip is rounded)
@@ -299,8 +338,11 @@ for p in D['parts']:
     # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
     # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
     dd = dict(P.d, r_out=P.d['r_in'] + 0.0012)
+  islog = P.kind == 'cylinder' and dd['h'] > 4 * dd['r'] and _kind(p['material']) in ('wood', 'plant')
+  if islog: dd = dict(dd, _log=True)
   bm, me = make_shape(P.kind, dd, p['id'])
-  box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
+  if islog: log_shape(bm, dd, p['id'])
+  box_uv(bm, m['tile_m'], P.kind in ('cylinder', 'tube', 'ring', 'disc', 'cone')); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
   ob = bpy.data.objects.new(p['id'], me); bpy.context.collection.objects.link(ob); me.materials.append(m)
   place(ob, P.at, p.get('rot'))
@@ -376,7 +418,7 @@ if os.environ.get('WEATHER', '1') != '0':
     groups.setdefault((pre, big), []).append(o)
   for (pre, big), obs_ in groups.items():
     over = {'size': 1024 if big else 512}
-    if pre == 'wood' and not outdoor: over['grey'] = 0
+    if pre == 'wood': over['grey'] = 0.2 if outdoor else 0   # pod minds10a 13 Dec: preset 0.45 silvered a new loft roof fully grey (top sat 0.02 vs sides 0.35); a season out leaves wood silver-brown
     if pre == 'stone' and not outdoor: over['lichen'] = 0
     if pre == 'clay' and not fire: over['soot'] = 0
     r_ = WX.apply(obs_, pre, **over); print('WEATHER', pre, len(obs_), len(r_.get('baked', [])))

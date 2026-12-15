@@ -1,8 +1,8 @@
 {
  "id": "hw_district_island",
  "name": "Highward district island",
- "size": 1098.0,
- "tris": 240000,
+ "size": 375.0,
+ "tris": 480000,
  "prompt": "original design floating city district: a round paved deck with two glass residential towers, street trees, benches and lamps, held aloft by a deep drum keel of pale ceramic cells hanging down into the clouds",
  "avoid": [
   "logo",
@@ -13,30 +13,46 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "tall concrete tower against sky | industrial chimney | concrete silo tower | oi:Tower | oi:Skyscraper",
+  "query": "elevated steel water tank | water tower tank | spheroid water tower | oil:Water tower",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
   "hang": true,
-  "cam_elev": -4,
+  "cam_elev": -18,
   "env": {
-   "HANG_ROPE_R": "0"
-  }
+   "HANG_ROPE_R": "0",
+   "METER": "0.61",
+   "FIELD_LOOK": "AgX_-_Very_High_Contrast"
+  },
+  "not": [
+   "a beach or coastal scene",
+   "a city skyline",
+   "a church spire or clock tower",
+   "an electricity pylon",
+   "a lighthouse",
+   "a brick chimney",
+   "a tank farm seen from far away",
+   "a tower crane"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "fit": {
   "form": "districtisland",
   "forms": "highward",
   "item_type": "district_island",
   "bbox_m": [
-   96.0,
-   96.0,
-   1098.0
+   194.6,
+   194.6,
+   375.0
   ],
   "deck_r": 48.0,
-  "keel_d": 1090.0,
-  "tip_d": 240.0,
+  "keel_d": 367.0,
+  "tip_d": 210.0,
   "deck_t": 3.0,
-  "keel_r_share": 0.95,
+  "keel_r_share": 2.0,
   "towers": [
    {
     "id": "e8_highward_tower",
@@ -85,7 +101,7 @@
     "kg": 16800
    }
   ],
-  "mass_kg": 2050000.0,
+  "mass_kg": 4100000.0,
   "tol": {
    "size": 0.08,
    "mass": 0.5
@@ -126,7 +142,25 @@
    1.0,
    0.78
   ],
-  "uv_cell": 12.0
+  "uv_cell": 12.0,
+  "green_t": 0.08,
+  "roof_density": 1100.0,
+  "keel_tip": "bowl",
+  "keel_frame_paint": [
+   0.24,
+   0.235,
+   0.22
+  ],
+  "keel_tones": [
+   1.0,
+   0.96,
+   1.04
+  ],
+  "keel_strips": 6,
+  "keel_rough": 0.75,
+  "plant_one": true,
+  "plant_lod": 1,
+  "keel_rows_m": 3.5
  },
  "engine": {
   "need": "structure",
@@ -139,5 +173,5 @@
    }
   }
  },
- "weather": "stone lichen=0"
+ "weather": "stone lichen=0 vc=1"
 }

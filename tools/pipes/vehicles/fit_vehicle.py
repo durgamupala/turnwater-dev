@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'steamtug', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -197,7 +197,7 @@ if kind == 'boat':
     return b_
   rim = sorted(envtop[c] for c in occ if envtop[c] > 0)
   gun = rim[len(rim) // 10] * step if F['form'] in ('dugout', 'plankboat') else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
-  if F['form'] in ('cargoship', 'cruiseship'):   # a decked ship: the deck at the side over the middle half of the length (low quarter: hatch coamings, cranes and the house stand above it)
+  if F['form'] in ('cargoship', 'cruiseship', 'steamtug'):   # a decked ship: the deck at the side over the middle half of the length (low quarter: hatch coamings, cranes and the house stand above it)
     jc = sum(c[1] for c in occ) / len(occ); jw = max(c[1] for c in occ) - min(c[1] for c in occ)
     side = sorted(top[c[0]][c[1]] for c in occ if 0.25 * n[0] <= c[0] <= 0.75 * n[0] and abs(c[1] - jc) > 0.4 * jw)
     if side: gun = side[len(side) // 4] * step
@@ -205,6 +205,8 @@ if kind == 'boat':
   func = {'how': 'floats', 'draft_empty_m': round(d0, 3) if d0 else None, 'draft_loaded_m': round(d1, 3) if d1 else None,
           'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),
           'held_l': round(held * step ** 3 * 1000, 1)}
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from waterline import boot_issues as _bi
+  issues += _bi(None if F.get('boot_z') is None else F['boot_z'] - F.get('keel_z', 0.0), d0, d1)   # bottom paint (boot_z is in craft z; keel_z = craft z of the lowest point, e.g. a drive leg) must end in the light-to-load band (vehicles/waterline.py)
   if d1 is None or gun - d1 < F.get('freeboard_m', 0.08): issues.append('freeboard %s m with %d kg aboard (need %.2f)' % (func['freeboard_m'], F['payload_kg'], F.get('freeboard_m', 0.08)))
   if F.get('stability'):   # floats upright / rights itself from any heel (vehicles/stability.py), measured on the built envelope
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stability as _ST, numpy as _np
@@ -529,5 +531,15 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)
 json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
+if F.get('weighted_normals'):   # 13 Dec (asset-thread split): boolean slivers round arch/door cuts shade as smears and dents;
+  # smooth + sharp from 69 deg + face-area weighted normals here, after the build (the same modifier inside craft segfaults)
+  for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    try:
+      bpy.ops.object.shade_smooth_by_angle(angle=math.radians(69), keep_sharp_edges=True)
+      wn = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.mode = 'FACE_AREA'; wn.weight = 50; wn.keep_sharp = True
+      bpy.ops.object.modifier_apply(modifier='wn')
+    except Exception as e_: print('FIT_WN failed', o.name, e_)
+  print('FIT_WEIGHTED_NORMALS done')
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, it['id'] + '_bl.glb'), export_format='GLB', export_extras=True, export_image_format='WEBP')
 print('FIT_DONE', fitrep['verdict'])

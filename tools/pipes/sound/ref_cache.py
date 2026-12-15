@@ -13,14 +13,43 @@ import soundfile as sf
 
 PUSHED = os.environ.get('REF_PUSHED', '/workspace/out')
 
-def stamp(cue, KEEP, CAND): return hashlib.sha1((json.dumps(cue, sort_keys=True) + '|%s|%s' % (KEEP, CAND)).encode()).hexdigest()[:16]
+BUILD_ONLY = {'ref_drop', 'loop_single', 'garble'}  # keys that change how a sound is built from refs, not which refs: editing them keeps the saved refs
+def stamp(cue, KEEP, CAND):
+  cue = {k: v for k, v in cue.items() if k not in BUILD_ONLY}
+  return hashlib.sha1((json.dumps(cue, sort_keys=True) + '|%s|%s' % (KEEP, CAND)).encode()).hexdigest()[:16]
 
-def find(cue, OUT, KEEP, CAND):
-  want = stamp(cue, KEEP, CAND); best = None
-  for f in [os.path.join(OUT, cue['id'], 'done.json')] + sorted(glob.glob(os.path.join(PUSHED, 'pipes', '*', 'results', 'sound', 'refs', cue['id'], 'done.json'))):
+def curate(st, cue, SHIP=None):
+  """drop off-topic real recordings from a cue's refs AFTER they are found (13 Dec: a train whistle and two bicycle bells
+  judged the bulb horn, a church bell and wind chimes the cabin chime, cafe noise the kettle): any ref or build clip whose
+  title has a cue['ref_drop'] word. Words come from eye-checking the titles. (An automatic CLAP-outlier filter was tried
+  and dropped the real ship recordings from ship_whistle, whose refs are mostly steam trains: the majority isn't truth.)
+  Returns (state, dropped titles)."""
+  drop = [w.lower() for w in cue.get('ref_drop', [])]; R = st['meta'].get('refs', [])
+  bad = lambda v: any(w in (v.get('title') or '').lower() for w in drop)
+  keep = [i for i, v in enumerate(R) if not bad(v)]
+  gone = [R[i].get('title') for i in range(len(R)) if i not in keep]
+  if gone:
+    st = dict(st); st['meta'] = dict(st['meta'])
+    st['feats'] = [st['feats'][i] for i in keep]; st['meta']['refs'] = [R[i] for i in keep]
+    if len(st.get('audio') or []) == len(R): st['audio'] = [st['audio'][i] for i in keep]  # CLAP rows go with their refs
+    st['meta']['kept'] = len(keep); st['meta']['dropped'] = gone
+  B = st['meta'].get('build', []); bb = [v for v in B if bad(v)]
+  if bb:
+    st = dict(st); st['meta'] = dict(st['meta']); st['meta']['build'] = [v for v in B if not bad(v)]
+    for v in bb:
+      gone.append('build: %s' % v.get('title'))
+      if SHIP:
+        try: os.remove(os.path.join(SHIP, cue['id'], '%s.flac' % v['fsd_id']))
+        except OSError: pass
+  return st, gone
+
+def find(cue, OUT, KEEP, CAND, stale=False):
+  want = stamp(cue, KEEP, CAND); best = None  # stale=True (CPU pre-check only): any saved copy for this cue id
+  G = lambda *a: glob.glob(os.path.join(PUSHED, 'pipes', '*', 'results', 'sound', *a, cue['id'], 'done.json'))
+  for f in [os.path.join(OUT, cue['id'], 'done.json')] + sorted(G('refs') + G('refs', 'refs')):  # the pod job writes $R/refs/refs/<cue>
     try: st = json.load(open(f))
     except Exception: continue
-    if st.get('stamp') != want: continue
+    if st.get('stamp') != want and not stale: continue
     d = os.path.dirname(f); nb = len(glob.glob(os.path.join(d, 'build', '*.ogg')))
     if nb < len(st['meta'].get('build', [])): continue  # build material not all pushed yet
     if best is None or nb > best[1]: best = (d, nb)

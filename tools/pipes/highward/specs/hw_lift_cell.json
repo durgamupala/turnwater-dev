@@ -13,13 +13,23 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "hexagonal module | large crate strapped on pallet",
+  "query": "ISO tank container | shipping container on the ground | oil:Intermodal container | oil:Shipping container | oil:Storage tank",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
   "side_on": 30,
   "cam_elev": 12,
-  "material_query": "ceramic panel"
+  "material_query": "ceramic panel",
+  "not": [
+   "a beehive or honeycomb",
+   "a hexagonal tile floor",
+   "a diagram or drawing",
+   "a cardboard box"
+  ],
+  "control_not": [
+   "a step stool",
+   "a staircase"
+  ]
  },
  "engine": {
   "need": "vehicle",
