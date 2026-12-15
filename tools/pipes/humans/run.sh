@@ -197,6 +197,7 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # Duet 15 Dec A/B flags (all off by default): HAND_RELAX re-keys the relaxed hand of the talking idle
     MOTW=$H/motion/mocap_fit.glb
     [ -n "$HAND_RELAX" ] && { $BL -b -P $H/motion/hands.py -- $H/motion/mocap_fit.glb $R/mocap_fit_handrelax.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-250 || true; [ -f $R/mocap_fit_handrelax.glb ] && MOTW=$R/mocap_fit_handrelax.glb; }
+    # POSE_WEIGHT (env, read by pose_idle.py): weight on one leg, feet planted
     [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
     [ -f $d/G/idle_W.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_W.glb $S/public/tex/pbr $S/public/sky $d/field_W.png late_afternoon 640 > $d/G/fieldW.log 2>&1 || echo "FIELD FAIL $id W"; }
     [ -f $d/field_W.png ] && views3 $d/G/idle_W.glb $d/field_W.png

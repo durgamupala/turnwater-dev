@@ -148,3 +148,9 @@ Four flags for the W figure (scanned clothes over G), all off by default, for a 
 - `HAND_RELAX=1`: softer relaxed hand, fingers drawn together, thumb flatter (motion/hands.py).
 
 Example: `ONLY=ama WEAR_HEM=1 WEAR_SHOULDER=1 ANAT_RELIEF=1 HAND_RELAX=1 bash run.sh`. Checked on CPU with a stand-in cloth mask and relief (the scans live on the pod): rig_check PASS, hand gate PASS, 0 flipped and 0 zero-area faces. Photo score not run here.
+
+Part 2 (15 Dec), same branch, also off by default:
+
+- `SKIN_REAL=1`: body-driven skin colour and sheen on the W body's albedo and roughness maps (hybrid/skin_real.py, SKIN_REAL_AMT).
+- `FEET_SANDAL=1`: plaited-fibre sandals fitted to each foot, skinned to the rig, foot underside pressed flat (hybrid/sandal.py, SANDAL_SOLE_MM).
+- `POSE_WEIGHT=1`: weight on one leg in the field pose, feet held by leg IK, standing foot level (param/weight_shift.py via pose_idle.py; POSE_WEIGHT_SIDE, POSE_WEIGHT_MM, POSE_WEIGHT_DEG).
