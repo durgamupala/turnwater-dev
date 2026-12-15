@@ -334,6 +334,45 @@ if 'face_lock' in rep: back = (Rt.T @ off.T).T / st; off = off + (back - off) * 
 # ---- back to rest: the offset is turned by the inverse of each vertex's blended bone transform
 Ms = {}
 for pb in arm.pose.bones: Ms[pb.name] = np.array(pb.matrix @ pb.bone.matrix_local.inverted())[:3, :3]
+# ---- RELIEF (15 Dec): the scan's real surface on a subdivided copy, NOT capped/smoothed/ridge-cut. A real scan with its
+# geometry smoothed fell from -2.6 to -5.1 on the 3-view photo check: folds, knees and muscle are what read as real.
+# hybrid/scan_wear.py cuts the garment shell from this mesh. RELIEF_SUBDIV=0 skips it.
+RSUB = int(os.environ.get('RELIEF_SUBDIV', '1'))
+if RSUB > 0:
+  rb = body.copy(); rb.data = body.data.copy(); rb.name = 'relief'; sc.collection.objects.link(rb)
+  if rb.data.shape_keys: rb.shape_key_clear()
+  am = [m_ for m_ in rb.modifiers if m_.type == 'ARMATURE']; am_obj = am[0].object if am else arm
+  for m_ in list(rb.modifiers): rb.modifiers.remove(m_)
+  sd_ = rb.modifiers.new('sd', 'SUBSURF'); sd_.levels = RSUB; sd_.subdivision_type = 'SIMPLE' if os.environ.get('RELIEF_SIMPLE') else 'CATMULL_CLARK'; sd_.uv_smooth = 'PRESERVE_BOUNDARIES'
+  for o in bpy.data.objects: o.select_set(o is rb)
+  bpy.context.view_layer.objects.active = rb; bpy.ops.object.modifier_apply(modifier='sd')
+  ar_ = rb.modifiers.new('arm', 'ARMATURE'); ar_.object = am_obj
+  dg.update(); e_ = rb.evaluated_get(dg); m_ = e_.to_mesh(); MW_ = np.array(rb.matrix_world)
+  Pr = (MW_ @ np.c_[np.array([v.co[:] for v in m_.vertices]), np.ones(len(m_.vertices))].T).T[:, :3]; Nr = np.array([v.normal[:] for v in m_.vertices]) @ MW_[:3, :3].T; e_.to_mesh_clear()
+  rn = [g.name for g in rb.vertex_groups]; nvr = len(rb.data.vertices); Wr = np.zeros((nvr, len(rn)))
+  for v in rb.data.vertices:
+    for g in v.groups: Wr[v.index, g.group] = g.weight
+  domr = np.array(rn)[Wr.argmax(1)]
+  RMAX = float(os.environ.get('RELIEF_MAX', '0.03')); offr = np.zeros_like(Pr)
+  why = __import__('collections').Counter()
+  for i, p in enumerate(Pr):
+    if any(k in domr[i] for k in NOOFF) or domr[i] == 'Head': why['skip'] += 1; continue
+    loc, nrm, fi, dist = bvh.find_nearest(Vector(p), RMAX)
+    if loc is None: why['far'] += 1
+    elif Vector(nrm).dot(Vector(Nr[i])) > 0.2: offr[i] = np.array(loc) - p; why['ok'] += 1
+    else: why['normal'] += 1
+  print('RELIEF_WHY', dict(why), flush=True)
+  Wrn = Wr / np.maximum(Wr.sum(1, keepdims=True), 1e-9); roff = np.zeros_like(offr)
+  for i in np.nonzero(np.abs(offr).sum(1) > 0)[0]:
+    M = sum(Wrn[i, j] * Ms[rn[j]] for j in np.nonzero(Wrn[i])[0] if rn[j] in Ms)
+    if isinstance(M, np.ndarray): U_, _, Vt_ = np.linalg.svd(M); roff[i] = (U_ @ Vt_).T @ offr[i]
+    else: roff[i] = offr[i]
+  rb.modifiers.clear(); Rr = np.array([v.co[:] for v in rb.data.vertices]); rb.data.vertices.foreach_set('co', (Rr + roff).ravel()); rb.data.update()
+  rb.parent = None; rb.vertex_groups.clear(); rb.data.materials.clear()
+  for o in bpy.data.objects: o.select_set(o is rb)
+  bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_relief.glb'), export_format='GLB', use_selection=True)
+  rep['relief'] = {'verts': nvr, 'moved': int((np.abs(roff).sum(1) > 0).sum()), 'p95_mm': round(float(np.percentile(np.linalg.norm(roff, axis=1), 95)) * 1000, 1)}
+  print('RELIEF', rep['relief'], flush=True); bpy.data.objects.remove(rb)
 Wn = W / np.maximum(W.sum(1, keepdims=True), 1e-9); rest_off = np.zeros_like(off)
 for i in range(nv):
   M = sum(Wn[i, j] * Ms[names[j]] for j in np.nonzero(Wn[i])[0] if names[j] in Ms)

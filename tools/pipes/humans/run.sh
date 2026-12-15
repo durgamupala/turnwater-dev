@@ -180,6 +180,15 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
   [ -f $d/dressG/$id/dressed_field.png ] && cp $d/dressG/$id/dressed_field.png $d/field_Gd.png
   [ -f $d/G/idle_tex.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_tex.glb $S/public/tex/pbr $S/public/sky $d/field_G.png late_afternoon 640 > $d/G/field.log 2>&1 || echo "FIELD FAIL $id G"; }
   [ -f $d/field_G.png ] && views3 $d/G/idle_tex.glb $d/field_G.png
+  # W (15 Dec): the scanned person's own clothes as a garment shell with the scan's real folds (fit_scan relief mesh) over
+  # the G figure, natural talking idle (mocap); ama 3-view field -8.8 bare -> -7.5
+  CL=$d/D/fit/${id}_base_cloth.png; RL=$d/D/fit/${id}_relief.glb
+  if [ -f $CL ]; then
+    $BL -b -P $H/hybrid/scan_wear.py -- $d/G/${id}_G_bl.glb $d/D/fit/${id}_albedo.png $CL $d/G/${id}_W_bl.glb $([ -f $RL ] && echo --relief $RL) 2>&1 | grep -E '^SCAN_WEAR|Error' | cut -c1-250 || true
+    [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $H/motion/mocap_fit.glb $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
+    [ -f $d/G/idle_W.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_W.glb $S/public/tex/pbr $S/public/sky $d/field_W.png late_afternoon 640 > $d/G/fieldW.log 2>&1 || echo "FIELD FAIL $id W"; }
+    [ -f $d/field_W.png ] && views3 $d/G/idle_W.glb $d/field_W.png
+  fi
 done
 [ -f $GNPZ ] && python3 $Q/photo_ref.py <(python3 -c "
 import json,os,sys; J=json.load(open('$H/hybrid/cast.json')); NOT={k:v for k,v in J.get('photo_not',{}).items() if not k.startswith('_')}; o=[]
@@ -211,7 +220,7 @@ J = json.load(open(sys.argv[1])); C = J['cast']; NOT = {k: v for k, v in J.get('
 for c in C:
   if only and c['id'] not in only: continue
   fs = []
-  for a in ('C', 'B', 'D', 'Dd', 'G', 'Gd'):
+  for a in ('C', 'B', 'D', 'Dd', 'G', 'Gd', 'W'):
     b = '%s/%s/field_%s' % (R, c['id'], a); vs = [b + '.v%d.png' % i for i in (1, 2, 3) if os.path.exists(b + '.v%d.png' % i)]
     fs += vs if len(vs) == 3 else ([b + '.png'] if os.path.exists(b + '.png') else [])
   ctl = 'field_C.v1.png' if any(f.endswith('field_C.v1.png') for f in fs) else 'field_C.png'

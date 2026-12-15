@@ -14,7 +14,7 @@ A = sys.argv[sys.argv.index('--') + 1:]
 def opt(k, d):
   if k in A: i = A.index(k); v = A[i + 1]; del A[i:i + 2]; return v
   return d
-OUTMM = float(opt('--out-mm', '4')); BAREX = tuple(x for x in opt('--bare', 'lowerarm').split(',') if x); HIDE = int(opt('--hide', '1')); SMOOTH = int(opt('--smooth', '3')); HOLE_ = int(opt('--hole', '400')); CLOSE_ = int(opt('--close', '4')); MINF = int(opt('--min-faces', '40'))
+OUTMM = float(opt('--out-mm', '4')); BAREX = tuple(x for x in opt('--bare', 'lowerarm').split(',') if x); HIDE = int(opt('--hide', '1')); SMOOTH = int(opt('--smooth', '3')); HOLE_ = int(opt('--hole', '400')); RELIEF = opt('--relief', ''); ROUT = float(opt('--relief-out-mm', '2')); CLOSE_ = int(opt('--close', '4')); MINF = int(opt('--min-faces', '40'))
 BODY, ALB, MASK, OUT = A[:4]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=BODY)
 ms = [o for o in bpy.data.objects if o.type == 'MESH']
@@ -99,11 +99,43 @@ bm.normal_update()
 for v in bm.verts: v.co += v.normal * (OUTMM / 1000)
 bm.to_mesh(g.data); bm.free()
 if g.data.shape_keys: g.shape_key_clear()
+# RELIEF (15 Dec): take the garment's SHAPE from fit_scan's <id>_relief.glb (subdivided body on the scan's real surface,
+# no cap/smoothing): the faces whose UV centre lies under the selected garment faces, weights copied from the smooth shell
+if RELIEF:
+  from PIL import Image as PI, ImageDraw as PD
+  RS = 2048; ras = PI.new('L', (RS, RS), 0); dr = PD.Draw(ras)
+  for p in me.polygons:
+    if sel[p.index]: dr.polygon([(uvl[li].uv.x * RS, (1 - uvl[li].uv.y) * RS) for li in p.loop_indices], fill=255)
+  ras = np.asarray(ras) > 0
+  old_objs = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=RELIEF)
+  rl = next(o for o in bpy.data.objects if o not in old_objs and o.type == 'MESH'); rl.parent = None
+  ruv = rl.data.uv_layers.active.data; keep = []
+  for p in rl.data.polygons:
+    c = sum((Vector(ruv[li].uv) for li in p.loop_indices), Vector((0, 0))) / p.loop_total
+    keep.append(ras[min(RS - 1, max(0, int((1 - c.y) * RS))), min(RS - 1, max(0, int(c.x * RS)))])
+  bm = bmesh.new(); bm.from_mesh(rl.data); bm.faces.ensure_lookup_table()
+  bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep[f.index]], context='FACES')
+  bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.normal_update()
+  for v in bm.verts: v.co += v.normal * (ROUT / 1000)
+  bm.to_mesh(rl.data); bm.free()
+  for vg in g.vertex_groups: rl.vertex_groups.new(name=vg.name)
+  dt = rl.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = g; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+  dt.vert_mapping = 'POLYINTERP_NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+  for o in bpy.data.objects: o.select_set(o is rl)
+  bpy.context.view_layer.objects.active = rl; bpy.ops.object.modifier_apply(modifier='dt')
+  arm_ = next(o for o in bpy.data.objects if o.type == 'ARMATURE' and o not in old_objs | {None} or o.type == 'ARMATURE')
+  arm_ = body.find_armature() or arm_
+  rl.parent = arm_; rl.matrix_parent_inverse = arm_.matrix_world.inverted(); am_ = rl.modifiers.new('arm', 'ARMATURE'); am_.object = arm_
+  for o in list(bpy.data.objects):
+    if o not in old_objs and o is not rl: bpy.data.objects.remove(o)
+  bpy.data.objects.remove(g); g = rl; g.name = 'scan_wear'; rep['relief_faces'] = len(g.data.polygons)
 # material: the raw scan albedo (cloth colour + its own fold shading), cloth roughness, no specular sheen
 mt = bpy.data.materials.new('scan_cloth'); mt.use_nodes = True; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
 ai = bpy.data.images.load(ALB); aw_, ah_ = ai.size; C_ = np.array(ai.pixels[:], np.float32).reshape(ah_, aw_, -1)[..., :3]
-from scipy import ndimage as ndi_
-wm = ndi_.binary_erosion(M > 0.5, iterations=2).astype(np.float32) if M.shape == C_.shape[:2] else (M > 0.5).astype(np.float32)
+def erode(b, n):   # numpy only (Blender's python on the pods has no scipy)
+  for _ in range(n): b = b & np.roll(b, 1, 0) & np.roll(b, -1, 0) & np.roll(b, 1, 1) & np.roll(b, -1, 1)
+  return b
+wm = erode(M > 0.5, 2).astype(np.float32) if M.shape == C_.shape[:2] else (M > 0.5).astype(np.float32)
 def pushpull(c, w):
   if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
   h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
