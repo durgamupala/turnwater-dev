@@ -42,6 +42,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Round runners read as steel tube; split boards on edge read as wood.
 - Blender exits 0 on Python errors: check outputs exist and py_compile scripts before a pod run.
 - Removed LOD nodes stay in import lists: guard with ReferenceError (prop_shot UPMASK crash, vehicles20).
+- Hearth charcoal read as black rubber lumps (Wavecairn 15 Dec). Causes: common/ash.py charcoal() was a subdivided cube with 2.5 mm noise on every vertex (soft wobbly blob, no edges) under one flat brick-cell texture; and the joined hearth is decimated to TRIS as ONE mesh, which would melt mm checks on 3-8 cm chunks. Fix: charcoal_chunk() builds blocky split-wood sections (flat-shaded, wedge or rectangle, broken corner) with V-groove checks ACROSS the grain (tilted, part or all the way round, each block between them shrunk its own way), splits along the grain, stepped broken ends mapped to an end-grain ring tile, a third half-burnt with a brown end under a charred rim; one 1024 atlas (char sides, half-burnt sides, char rings, wood rings, near-black crack walls) + a normal map from it; stone_ring budgets the stone scans before settling so LOD0 keeps the chunks. Gates: glb_audit, world_rules (rest, solids) on the hearth.
 
 ## Reference photos
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.

@@ -21,18 +21,30 @@ def get(u, p):
     open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
 def scan(asset, res='1k'):
   """import a Poly Haven model; return its mesh objects (unparented, transforms applied, origin at bottom centre)"""
-  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
-  g = f['gltf'][res]['gltf']; d = os.path.join(CACHE, asset); src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
-  for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
+  if os.environ.get('ASSEMBLE_OFFLINE') == '1':   # CPU checks (15 Dec): the game's own decimated copy in public/models, no download; never shipped
+    loc_ = [p_ for p_ in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public', 'models', d_, asset + '.glb') for d_ in ('scatter', 'scan')) if os.path.exists(p_)]
+    if not loc_: raise RuntimeError('offline: no local copy of ' + asset)
+    src = loc_[0]
+    if b'EXT_meshopt_compression' in open(src, 'rb').read(1 << 20):   # game copies are meshopt-packed: unpack like qa/world_rules.py plain()
+      import subprocess, shutil, tempfile; o_ = os.path.join(tempfile.mkdtemp(), asset + '.glb'); nd_ = shutil.which('node') or '/opt/node22/bin/node'
+      subprocess.run(os.environ.get('UNPACK', nd_ + ' unpack.mjs').split() + [os.path.abspath(src), o_], check=True, cwd=os.environ.get('UNPACK_CWD', '/tmp/gt'), capture_output=True); src = o_
+  else:
+    f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
+    g = f['gltf'][res]['gltf']; d = os.path.join(CACHE, asset); src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
+    for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
   b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=src); new = list(set(bpy.data.objects) - b)
   ms = []
+  def lod_(o):   # the object's own LOD tag, or its parent's (game copies hang plain-named meshes under <id>_LODn empties)
+    while o:
+      if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1]
+      o = o.parent
+    return '0'
+  keep_ = {o.name for o in new if o.type == 'MESH' and lod_(o) == '0'}; names_ = [o.name for o in new]
   for o in new:
-    if o.type != 'MESH': continue
-    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
-    if '_LOD' in o.name and not o.name.endswith('LOD0'): bpy.data.objects.remove(o); continue
-    ms.append(o)
-  for o in new:
-    if o.name in bpy.data.objects and bpy.data.objects[o.name].type != 'MESH': bpy.data.objects.remove(o)
+    if o.type != 'MESH' or o.name not in keep_: continue
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw; ms.append(o)
+  for n_ in names_:
+    if n_ in bpy.data.objects and n_ not in keep_: bpy.data.objects.remove(bpy.data.objects[n_])
   for o in ms:
     o.data.transform(o.matrix_world); o.matrix_world = Matrix()
     vs = [v.co for v in o.data.vertices]; lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
@@ -340,6 +352,13 @@ if RECIPE == 'stone_ring':
     a = rnd.uniform(0, 6.28); L = rnd.uniform(0.4, 0.6); o = stick(L, rnd.uniform(0.015, 0.03), cb if rnd.random() < 0.6 else bark, cg)
     o.rotation_euler = Euler((0, math.radians(rnd.uniform(-14, -6)), a + math.pi)); o.location = Vector((math.cos(a) * (R - 0.08), math.sin(a) * (R - 0.08), 0.04 + 0.1))
     parts.append(o)
+  # 15 Dec (charcoal chunks): the joined hearth is decimated to TRIS as ONE mesh, which melts 1-4 mm checks on 3-8 cm
+  # chunks back into lumps; budget the dense stone scans first (before they settle anything), so LOD0 keeps small pieces whole
+  ntri_ = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+  scn_ = [o for o in parts if o.get('src')]; left_ = int(os.environ.get('TRIS', '12000')) - sum(ntri_(o) for o in parts if o not in scn_); tot_ = sum(ntri_(o) for o in scn_)
+  if scn_ and tot_ > left_:
+    for o in scn_: decimate(o, max(150, int(ntri_(o) * max(left_, 150 * len(scn_)) / tot_)))
+  info['char_tris'] = sum(ntri_(o) for o in parts if o.name.startswith('charcoal'))
   # owner 12 Dec (stacks showed gaps): stones and ash bed stay as laid; charcoal and sticks drop onto them with physics
   stat_ = [o for o in parts if o.name.startswith('ash') or o.location.z < 0.01]; mov_ = [o for o in parts if o not in stat_]
   physics_settle(mov_, stat_)
