@@ -37,16 +37,16 @@ for id in $IDS; do for s in $(seq 1 $N); do
     $B -b -P $P/furnish.py -- $g $R/items $R/${id}_${s}_furnished.glb > $R/${id}_${s}_furnish.log 2>&1 && gi=$R/${id}_${s}_furnished.glb
     grep '^FURNISH' $R/${id}_${s}_furnish.log | sed "s/^/$id $s /" || true
   fi
-  ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $gi $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
+  VIEWS=${IN_VIEWS:-3} ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $gi $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
   grep '^INTERIOR_SHOT' $R/shots/${id}_${s}_in.log | cut -c1-200 || true
   if [ -n "$HH" ] && [ "$gi" != "$g" ] && [ "${IN_CONTROL:-1}" != 0 ] && [ -f $R/shots/${id}_${s}_in_interiors.json ]; then   # fair bar: the same rooms with real-scan furniture (Poly Haven CC0), same camera
     $B -b -P $P/control_swap.py -- $gi $R/${id}_${s}_ctrl.glb $HH/tools/pipes/household/household.json $R/ph_models > $R/${id}_${s}_ctrl.log 2>&1 || true
     grep '^CONTROL_SWAP' $R/${id}_${s}_ctrl.log | sed "s/^/$id $s /" || true
-    [ -f $R/${id}_${s}_ctrl.glb ] && { CAM_FROM=$R/shots/${id}_${s}_in_interiors.json ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $R/${id}_${s}_ctrl.glb $R/shots/${id}_${s}_ctrl 960 > $R/shots/${id}_${s}_ctrl.log 2>&1 || true; }
+    [ -f $R/${id}_${s}_ctrl.glb ] && { VIEWS=${IN_VIEWS:-3} CAM_FROM=$R/shots/${id}_${s}_in_interiors.json ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $R/${id}_${s}_ctrl.glb $R/shots/${id}_${s}_ctrl 960 > $R/shots/${id}_${s}_ctrl.log 2>&1 || true; }
   fi
 done; done
 python3 - $R $P/buildings.json "$IDS" $N > $R/photo_items.json <<'PY'
-import json, sys, os, glob
+import json, sys, os, glob, re
 R, S, IDS, N = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3].split(), int(sys.argv[4])
 by = {b['id']: b for b in S['buildings']}; out = []
 # 12 Dec: Commons + Openverse refuse the pods; Open Images alternatives (shared photo_ref): 'oi:' = boxes of that class,
@@ -66,13 +66,15 @@ for id in IDS:
   for s in range(1, N + 1):
     f = '%s/shots/%s_%d_field.png' % (R, id, s)
     if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT, 'renders': [f]})
-    ins = sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s)))
-    try: rt = {os.path.basename(d['render']): d['type'] for d in json.load(open('%s/shots/%s_%d_in_interiors.json' % (R, id, s)))}
+    # VIEWS (IN_VIEWS, default 3): ROOM.v1..v3.png are views of one room; photo_ref judges the median view (hukg42 6abfb3a5)
+    grp = {}
+    for f_ in sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s))): grp.setdefault(re.sub(r'\.v\d+\.png$', '.png', f_), []).append(f_)
+    try: rt = {re.sub(r'\.v\d+\.png$', '.png', os.path.basename(d['render'])): d['type'] for d in json.load(open('%s/shots/%s_%d_in_interiors.json' % (R, id, s)))}
     except Exception: rt = {}
-    for k, r in enumerate(ins):   # one item per room: each room has its own real-scan control (same room, same camera), listed first
-      c = r.replace('_%d_in_f' % s, '_%d_ctrl_f' % s)
-      it = {'id': '%s_%d_in%d' % (id, s, k), 'query': q_(ph.get('in', by[id]['type'] + ' interior'), OIL_IN.get(rt.get(os.path.basename(r)), 'oil:Room | oil:Interior design')), 'n': 30, **X_IN, 'renders': [r]}
-      if os.path.exists(c): it.update(renders=[c, r], control=c)
+    for k, r in enumerate(sorted(grp)):   # one item per room: each room has its own real-scan control (same room, same cameras), listed first
+      vs = grp[r]; cs = [v.replace('_%d_in_f' % s, '_%d_ctrl_f' % s) for v in vs]; cs = [c for c in cs if os.path.exists(c)]
+      it = {'id': '%s_%d_in%d' % (id, s, k), 'query': q_(ph.get('in', by[id]['type'] + ' interior'), OIL_IN.get(rt.get(os.path.basename(r)), 'oil:Room | oil:Interior design')), 'n': 30, **X_IN, 'renders': vs}
+      if cs: it.update(renders=cs + vs, control=cs[0])
       out.append(it)
 print(json.dumps(out))
 PY

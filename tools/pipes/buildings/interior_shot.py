@@ -95,38 +95,50 @@ for r in rooms[:N]:
       a = math.radians(k * 15); f = Vector((math.cos(a), math.sin(a), 0))
       if depth_(p, f) < 2.5: continue
       lk = Vector((p.x + f.x * 2.5, p.y + f.y * 2.5, 0)); opts.append((score(p, lk)[0], p, lk))
-  _, best, blook = max(opts, key=lambda o: o[0]); far = best
-  cam.location = (far.x, far.y, z + float(os.environ.get('CAM_H', '1.45')))
-  look = score(best, blook)[1]; look.z = z + 1.15
-  if os.environ.get('CAM_XYZ'): cam.location = tuple(map(float, os.environ['CAM_XYZ'].split(','))); look = Vector(tuple(map(float, os.environ['LOOK_XYZ'].split(','))))   # close-up checks
-  if CF and r['room'] in CF and 'cam' in CF[r['room']]: cam.location = tuple(CF[r['room']]['cam']); look = Vector(CF[r['room']]['look'])
+  # VIEWS=n (14 Dec, shared median-of-3 rule hukg42 6abfb3a5): the n best DISTINCT views (camera >= 1 m apart or
+  # heading >= 45 deg from every view already taken), saved as ROOM.v1..vn.png; photo_ref scores the median view
+  NV = int(os.environ.get('VIEWS', '1')); opts.sort(key=lambda o: -o[0]); views = []
+  for sc0, p_, lk_ in opts:
+    lk2 = score(p_, lk_)[1]; h_ = math.atan2(lk2.y - p_.y, lk2.x - p_.x)
+    if all((p_ - q_).length >= 1.0 or abs((h_ - hq_ + math.pi) % (2 * math.pi) - math.pi) >= math.radians(45) for q_, hq_, _ in views): views.append((p_, h_, lk2))
+    if len(views) >= NV: break
+  VL = []
+  for p_, h_, lk2 in views:
+    cl_ = (p_.x, p_.y, z + float(os.environ.get('CAM_H', '1.45'))); lk3 = lk2.copy(); lk3.z = z + 1.15; VL.append((cl_, lk3))
+  if os.environ.get('CAM_XYZ'): VL = [(tuple(map(float, os.environ['CAM_XYZ'].split(','))), Vector(tuple(map(float, os.environ['LOOK_XYZ'].split(',')))))]   # close-up checks
+  if CF and r['room'] in CF and 'cam' in CF[r['room']]:
+    VL = [(tuple(v['cam']), Vector(v['look'])) for v in CF[r['room']].get('views', [])] or [(tuple(CF[r['room']]['cam']), Vector(CF[r['room']]['look']))]
+  cam.location = VL[0][0]; look = VL[0][1]
   cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # sun: into the windows (azimuth from the window toward the room centre), elevation SUN_ELEV
   wdir = Vector((cx - wc.x, cy - wc.y, 0)).normalized() if gs else Vector((0, 1, 0)); el = math.radians(float(os.environ.get('SUN_ELEV', '32')))
   d = Vector((wdir.x * math.cos(el), wdir.y * math.cos(el), -math.sin(el)))
   sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
   env_rot = nt.nodes.new('ShaderNodeMapping') if 'Mapping' not in nt.nodes else nt.nodes['Mapping']
-  # meter on a small render: interior photographers expose for the room
-  sc.view_settings.exposure = 0.0; sc.render.resolution_percentage = 25; sc.cycles.samples, S0 = 24, sc.cycles.samples
-  tmp = OUTP + '_meter.png'
-  for it in range(3):
-    sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
-    im = bpy.data.images.load(tmp); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)
-    lum = (0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]); lum = lum[lum < 0.97]
-    m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.60'))   # 13 Dec CPU precheck: 0.40 left rooms dark (luma z -2.0); 0.60 = e7 living -6.37 -> -5.32, e4 living -3.07 -> -2.40, kitchen -3.08 -> -2.52
-    if abs(m - tgt) < 0.03: break
-    sc.view_settings.exposure += max(-3, min(3, math.log2(max(1e-3, tgt) / max(1e-3, m)) * 1.6))
-  sc.render.resolution_percentage = 100; sc.cycles.samples = S0
-  out = '%s_%s.png' % (OUTP, r['room']); sc.render.filepath = out; bpy.ops.render.render(write_still=True)
-  if float(os.environ.get('CAMERA_POST', '1')) > 0:   # 12 Dec: interiors never got what a real camera adds (prop_shot: +0.2..0.5 realness on controls);
-    # phones white-balance every indoor photo: skylight through windows turned walls cold (household room lab), so AWB 0.6 by default here
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import camera_post
-    os.environ.setdefault('AWB', os.environ.get('INT_AWB', '0.6'))
-    im_ = bpy.data.images.load(out); W_, H_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(H_, W_, 4)
-    a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
-    im_.pixels.foreach_set(a_.ravel()); im_.filepath_raw = out; im_.file_format = 'PNG'; im_.save(); bpy.data.images.remove(im_)
-  done.append({'room': r['room'], 'type': r['type'], 'render': out, 'exposure': round(sc.view_settings.exposure, 2),
-               'cam': [round(v, 3) for v in cam.location], 'look': [round(v, 3) for v in look]})
+  VD = []
+  for vi_, (cl_, lk_) in enumerate(VL):
+    cam.location = cl_; look = lk_; cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    # meter on a small render: interior photographers expose for the room
+    sc.view_settings.exposure = 0.0; sc.render.resolution_percentage = 25; sc.cycles.samples, S0 = 24, sc.cycles.samples
+    tmp = OUTP + '_meter.png'
+    for it in range(3):
+      sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
+      im = bpy.data.images.load(tmp); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)
+      lum = (0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]); lum = lum[lum < 0.97]
+      m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.60'))   # 13 Dec CPU precheck: 0.40 left rooms dark (luma z -2.0); 0.60 = e7 living -6.37 -> -5.32, e4 living -3.07 -> -2.40, kitchen -3.08 -> -2.52
+      if abs(m - tgt) < 0.03: break
+      sc.view_settings.exposure += max(-3, min(3, math.log2(max(1e-3, tgt) / max(1e-3, m)) * 1.6))
+    sc.render.resolution_percentage = 100; sc.cycles.samples = S0
+    out = '%s_%s.png' % (OUTP, r['room']) if len(VL) == 1 else '%s_%s.v%d.png' % (OUTP, r['room'], vi_ + 1); sc.render.filepath = out; bpy.ops.render.render(write_still=True)
+    if float(os.environ.get('CAMERA_POST', '1')) > 0:   # 12 Dec: interiors never got what a real camera adds (prop_shot: +0.2..0.5 realness on controls);
+      # phones white-balance every indoor photo: skylight through windows turned walls cold (household room lab), so AWB 0.6 by default here
+      sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import camera_post
+      os.environ.setdefault('AWB', os.environ.get('INT_AWB', '0.6'))
+      im_ = bpy.data.images.load(out); W_, H_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(H_, W_, 4)
+      a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
+      im_.pixels.foreach_set(a_.ravel()); im_.filepath_raw = out; im_.file_format = 'PNG'; im_.save(); bpy.data.images.remove(im_)
+    VD.append({'render': out, 'cam': [round(v, 3) for v in cam.location], 'look': [round(v, 3) for v in look], 'exposure': round(sc.view_settings.exposure, 2)})
+  done.append({'room': r['room'], 'type': r['type'], 'render': VD[0]['render'], 'exposure': VD[0]['exposure'], 'cam': VD[0]['cam'], 'look': VD[0]['look'], 'views': VD})
   try: os.remove(tmp)
   except Exception: pass
 json.dump(done, open(OUTP + '_interiors.json', 'w'), indent=1)
