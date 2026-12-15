@@ -144,8 +144,8 @@ def offline_mat(name, asset, spec=0.3, tint=None, target=None):
   else:   # stone, plaster, clay and anything unknown
     col = np.array((0.55, 0.52, 0.48), np.float32) * (1 + smooth(6, 0.08)[..., None] + 0.04 * g.normal(0, 1, (n, n))[..., None]); rough, h = 0.8, smooth(48, 1.0)
   if tint is not None: col = col * np.array(tint, np.float32)
-  if target is not None: col = col * np.array(target, np.float32) / np.maximum(col.reshape(-1, 3).mean(0), 1e-3)
   col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)
+  if target is not None: col = np.clip(col * np.array(target, np.float32) / np.maximum(col.reshape(-1, 3).mean(0), 1e-3), 0, 1)   # 15 Dec: target is a DISPLAY mean (as scan_mat grades the sRGB pixels); applied before the sRGB step it lifted a 0.42 grey to 0.68 and offline fabric failed glb_audit albedo
   m = image_mat(name, np.dstack([col, np.ones((n, n), np.float32)]).astype(np.float32), np.full((n, n), rough, np.float32), spec=spec, nrm=height_to_normal(h, 1.5).astype(np.float32))
   m['tile'] = 0.5; info['sources'].append('offline:' + asset); return m
 def height_to_normal(h, strength):
@@ -879,7 +879,6 @@ elif RECIPE == 'carved_ladle':
   META.update(era='I', type='ladle', mass_kg=0.09)
 
 elif RECIPE == 'sofa':   # owner marked the sofa FINAL 13 Dec: this build is frozen (armchair below has the softer cushions)
-  # armchair = the same build with one seat (0.92 m wide)
   # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
   # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
   NS = 3 if RECIPE == 'sofa' else 1; W_, D_, SH, AH, BH = (2.10 if NS == 3 else 0.92), 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
@@ -922,61 +921,197 @@ elif RECIPE == 'sofa':   # owner marked the sofa FINAL 13 Dec: this build is fro
   META.update(era='VI', type=RECIPE, mass_kg=55 if NS == 3 else 28, front=[0, -1])
 
 elif RECIPE == 'armchair':
-  # armchair = the same build with one seat (0.92 m wide)
-  # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
-  # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
-  NS = 3 if RECIPE == 'sofa' else 1; W_, D_, SH, AH, BH = (2.10 if NS == 3 else 0.92), 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
+  # REDO 15 Dec (Wavecairn batch 3): original roll-arm club chair, 0.88 x 0.86 m, seat 0.45, arms 0.65, back 0.93
+  # (a low arched crown, +3 cm at the middle). Sofa build above stays frozen; this one no longer shares it.
+  #   arms  : one swept profile per side (inside arm leans out, rolls over a 6.5 cm scroll that overhangs the outside
+  #           arm 4.5 cm with a tight crease under it), bullnosed front with a piped scroll panel, flat underside
+  #   seat  : one boxed cushion, crowned top, sides bulge at mid height, a soft dip where people sit, piped welts on its
+  #           top and bottom seams (projected onto the cushion's own deformed surface so they never float)
+  #   back  : tight back (no loose cushion), leaning 13 deg, lumbar fullness, two sewn channel seams in thirds, a welt
+  #           along its front top edge following the arch
+  #   legs  : turned front legs (bead, belly, neck, collar, square top block) on brass cups; plain raked back legs
+  W_, D_, SH, AH, BH = 0.88, 0.86, 0.45, 0.65, 0.93; base_z = 0.16; parts = []
   fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'wool_boucle')   # 15 Dec: woven check wool, 3-view median -7.1 -> -5.5 (with no scatter cushion), level with 2 of 3 real armchair scans
                  , '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
-  oak = scan_mat('feet oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35)
-  base_z = 0.14; parts.append(mesh_obj(ID + '_base', bm_box(W_ - 2 * aw + 0.04, D_ - 0.01, 0.24, (0, 0.005, base_z + 0.12), bevel=0.02, seg=3), fab))   # between the arms: coplanar overlap rendered as black patches
-  for sx in (-1, 1): parts.append(mesh_obj(ID + '_arm%d' % sx, bm_box(aw, D_, AH - base_z, (sx * (W_ / 2 - aw / 2), 0, base_z + (AH - base_z) / 2), bevel=0.05, seg=5), fab))
-  parts.append(mesh_obj(ID + '_backframe', bm_box(W_ - 2 * aw + 0.02, 0.16, BH - base_z - 0.1, (0, D_ / 2 - 0.08, base_z + (BH - base_z - 0.1) / 2), bevel=0.04, seg=4), fab))
-  cw = (W_ - 2 * aw) / NS; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
-  for k in range(NS):   # seat cushions: thick, soft, a shallow dip where people sit
-    x = -cw * (NS - 1) / 2 + k * cw; yc_ = -D_ / 2 + seat_d / 2 + 0.005; ch_ = SH - cz0 - 0.012
-    b = bm_round_box(cw - 0.008, seat_d, ch_, (x, yc_, cz0 + ch_ / 2), r=0.04, n=10)
-    for v in b.verts:   # filled cushion: crowned top, sides bulge at mid height, a soft dip where people sit, fabric ripple
-      u = (v.co.x - x) / (cw / 2); w_ = (v.co.y - yc_) / (seat_d / 2); t_ = (v.co.z - cz0) / ch_
-      if t_ > 0.5: v.co.z += (0.018 * max(0, 1 - u ** 4) * max(0, 1 - w_ ** 4) - 0.010 * max(0, 1 - u * u) * max(0, 1 - (w_ + 0.15) ** 2)) * min(1, (t_ - 0.5) * 2.5)
-      bul = 0.008 * math.sin(math.pi * min(1, max(0, t_)))
-      if abs(u) > 0.9: v.co.x += math.copysign(bul, u) * max(0, 1 - w_ ** 6)
-      if abs(w_) > 0.9: v.co.y += math.copysign(bul, w_) * max(0, 1 - u ** 6)
-      v.co += 0.0018 * Vector((noise.noise(v.co * 22), noise.noise(v.co * 22 + Vector((3, 0, 0))), noise.noise(v.co * 22 + Vector((0, 7, 0)))))
-    parts.append(mesh_obj(ID + '_seat%d' % k, b, fab))
-    pz_ = cz0 + ch_ * 0.88; py_ = yc_ - seat_d / 2 - 0.004   # piped seam along the cushion front
-    parts.append(mesh_obj(ID + '_pipe%d' % k, bm_tube([Vector((x + (cw / 2 - 0.05) * (i / 10 - 0.5) * 2, py_ + 0.0015 * noise.noise(Vector((i, k, 0))), pz_ + 0.004 * (1 - abs(i / 5 - 1) ** 4))) for i in range(11)], 0.0045, 8), fab))
-    bb = bm_round_box(cw - 0.01, 0.17, BH - SH + 0.02, (x, D_ / 2 - 0.16 - 0.085, SH + (BH - SH) / 2), r=0.05, n=10)
-    yb_ = D_ / 2 - 0.16 - 0.085; bz_ = SH + (BH - SH) / 2; bh_ = (BH - SH + 0.02) / 2
-    for v in bb.verts:   # front leans back, the back face stays on the frame (it went 2.4 cm into it); filled front belly
-      u = (v.co.x - x) / (cw / 2); vz = (v.co.z - bz_) / bh_; fr = min(1, max(0, (yb_ - v.co.y) / 0.17 + 0.5))
-      v.co.y += (v.co.z - SH) * 0.18 * fr - 0.02 * fr * max(0, 1 - u ** 4) * max(0, 1 - vz ** 4)
-      v.co += 0.0018 * Vector((noise.noise(v.co * 22), noise.noise(v.co * 22 + Vector((3, 0, 0))), noise.noise(v.co * 22 + Vector((0, 7, 0)))))
-    parts.append(mesh_obj(ID + '_back%d' % k, bb, fab))
+  oak = scan_mat('legs oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.36, 0.24, 0.15))   # stained oak: pale ash-blond feet read Scandinavian, not a roll-arm chair
+  brass = flat_mat('castor cup brass metal', (0.62, 0.47, 0.26), rough=0.32, metal=1.0)
+  from mathutils.bvhtree import BVHTree
+  def ac_axis(hh, r, cell, ne=3):   # grid coordinates along one axis: even inside, angle-spaced in the rounded edge zones
+    n_in = max(1, int(round(2 * (hh - r) / cell))); mid = [-(hh - r) + 2 * (hh - r) * i / n_in for i in range(n_in + 1)]
+    edge = [hh - r + r * math.tan(math.radians(45 * k / ne)) for k in range(1, ne + 1)]
+    return [-e for e in edge[::-1]] + mid + edge
+  def ac_rbox(sx, sy, sz, c, r, cell=0.04, ne=3):
+    """rounded box whose grid follows the rounding (bm_round_box's even grid put one chord across a whole 3 cm round
+    edge: an 8 mm flat, and any seam laid on the true curve floated off it)"""
+    h = Vector((sx / 2, sy / 2, sz / 2)); r = min(r, *(h * 0.95)); inner = h - Vector((r, r, r))
+    X, Y, Z = ac_axis(h.x, r, cell, ne), ac_axis(h.y, r, cell, ne), ac_axis(h.z, r, cell, ne); bm = bmesh.new()
+    def grid(A_, B_, mk):
+      rows = [[bm.verts.new(mk(a, b)) for a in A_] for b in B_]
+      for j in range(len(B_) - 1):
+        for i in range(len(A_) - 1): bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    for s in (-1, 1):
+      grid(X, Y, lambda a, b, s=s: Vector((a, b * s, s * h.z))); grid(X, Z, lambda a, b, s=s: Vector((a * s, s * h.y, b)))
+      grid(Y, Z, lambda a, b, s=s: Vector((s * h.x, a * s, b)))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+    for v in bm.verts:
+      p_ = v.co.copy(); q_ = Vector([max(-inner[i], min(inner[i], p_[i])) for i in range(3)]); d_ = p_ - q_
+      v.co = (q_ + d_.normalized() * r if d_.length > 1e-9 else p_) + Vector(c)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+  def ac_loop(pts, r, seg=8, N=Vector((0, 0, 1)), closed=True):   # welt cord along a loop lying roughly in the plane with normal N (fixed frame: no twist where the loop closes)
+    bm = bmesh.new(); rows = []; n_ = len(pts)
+    for i, p in enumerate(pts):
+      t = (pts[(i + 1) % n_] - pts[(i - 1) % n_]) if closed else (pts[min(i + 1, n_ - 1)] - pts[max(i - 1, 0)])
+      t.normalize(); sd = t.cross(N).normalized(); up = sd.cross(t).normalized()
+      rows.append([bm.verts.new(p + (sd * math.cos(2 * math.pi * k / seg) + up * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+    for j in range(n_ if closed else n_ - 1):
+      a_, b_ = rows[j], rows[(j + 1) % n_]
+      for k in range(seg): bm.faces.new((a_[k], a_[(k + 1) % seg], b_[(k + 1) % seg], b_[k]))
+    if not closed: bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+  def ac_onto(bm, pts, lift):   # lay a cord path onto a deformed surface: nearest surface point + its normal * lift
+    bm.normal_update(); tr = BVHTree.FromBMesh(bm); out = []
+    for p in pts:
+      loc, nrm, _, _ = tr.find_nearest(p); out.append(loc + nrm * lift)
+    return out
+  def ac_seam_pts(ix, iy, iz, r, cz, zs, step=0.02):   # 45 deg seam line round a rounded box's top (zs=+1) or bottom (zs=-1) edge
+    pts = []; c45 = math.cos(math.radians(45))
+    for (x0, y0, x1, y1, dx, dy) in ((-ix, -iy, ix, -iy, 0, -1), (ix, -iy, ix, iy, 1, 0), (ix, iy, -ix, iy, 0, 1), (-ix, iy, -ix, -iy, -1, 0)):
+      L_ = math.hypot(x1 - x0, y1 - y0); n_ = max(2, int(L_ / step))
+      for i in range(n_):
+        q = Vector((x0 + (x1 - x0) * i / n_, y0 + (y1 - y0) * i / n_, iz)); pts.append(q + Vector((dx * c45, dy * c45, zs * c45)) * r + Vector((0, 0, cz)))
+      a0 = math.atan2(dy, dx)   # corner arc to the next side, about the inner corner (x1, y1)
+      for k in range(1, 4):
+        a = a0 + math.pi / 2 * k / 4; pts.append(Vector((x1, y1, iz)) + Vector((math.cos(a) * c45, math.sin(a) * c45, zs * c45)) * r + Vector((0, 0, cz)))
+    return pts
+  def fnoise(p, a, f=22):
+    return a * Vector((noise.noise(p * f), noise.noise(p * f + Vector((3, 0, 0))), noise.noise(p * f + Vector((0, 7, 0)))))
+
+  # ---- arms: swept profile, right arm built in (x, z) and mirrored
+  rr = 0.065; xc = W_ / 2 - rr; cz = AH - rr; x_out = xc + 0.02; x_in0 = xc - rr - 0.025; rc = 0.03
+  def arm_profile():
+    P = []
+    for i in range(5): P.append((x_in0 + rc + (x_out - x_in0 - 2 * rc) * i / 4, base_z))                         # underside, inside -> outside
+    for k in range(1, 4): a = -math.pi / 2 + math.pi / 2 * k / 4; P.append((x_out - rc + rc * math.cos(a), base_z + rc + rc * math.sin(a)))
+    z_top_out = cz - 0.075
+    for i in range(7): P.append((x_out, base_z + rc + (z_top_out - base_z - rc) * i / 6))                          # outside arm up
+    # the scroll's underside meets the outside arm in one sharp concave crease (15 Dec: a two-point zigzag tuck there folded
+    # the bullnose offset rings through each other: a dark slit and a welt kinking off the arm front)
+    for k in range(0, 23): a = math.radians(-72 + 252 * k / 22); P.append((xc + rr * math.cos(a), cz + rr * math.sin(a)))   # scroll over the top to the inside
+    zi = cz - 0.02
+    for i in range(1, 8): t = i / 7; P.append((xc - rr + (x_in0 - (xc - rr)) * t, zi + (base_z + rc - zi) * t))   # inside arm, leaning out as it rises
+    for k in range(1, 4): a = math.pi + math.pi / 2 * k / 4; P.append((x_in0 + rc + rc * math.cos(a), base_z + rc + rc * math.sin(a)))
+    # keep counter-clockwise (outward normal = tangent turned -90 deg)
+    A2 = sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P)))
+    return P if A2 > 0 else P[::-1]
+  def offset2(P, d):
+    n_ = len(P); out = []
+    for i in range(n_):
+      a, b, c_ = Vector(P[i - 1]), Vector(P[i]), Vector(P[(i + 1) % n_])
+      t1, t2 = (b - a).normalized(), (c_ - b).normalized(); n1, n2 = Vector((t1.y, -t1.x)), Vector((t2.y, -t2.x)); m = (n1 + n2).normalized()
+      out.append(tuple(b - m * d / max(0.5, m.dot(n1))))
+    return out
+  def arm(sx):
+    P = arm_profile(); P2 = P if sx > 0 else [(-x, z) for x, z in P[::-1]]
+    y_f, y_b = -D_ / 2 + 0.005, D_ / 2 - 0.012;   # rear cap 8 mm inside the back's rear face (coplanar faces flicker)
+    bn = 0.026; y_m = y_f + bn
+    st = []   # (y, inset)
+    st.append((y_b + 0.004, 0.006)); n_ = int((y_b - y_m) / 0.04)
+    for i in range(n_ + 1): st.append((y_b - (y_b - y_m) * i / n_, 0.0))
+    for k in range(1, 6): a = math.pi / 2 * k / 5; st.append((y_m - bn * math.sin(a), 0.012 * (1 - math.cos(a))))   # bullnose
+    st.append((y_f, 0.024))
+    bm = bmesh.new(); rows = []
+    for y, d in st:
+      Q = offset2(P2, d) if d > 0 else P2; row = []
+      for x, z in Q:
+        sag = 0.004 * math.sin(math.pi * min(1, max(0, (y - y_f) / (y_b - y_f)))) * max(0, (z - (cz - 0.01)) / (rr + 0.01))   # roll top pressed down where forearms rest
+        v = Vector((x, y, z - sag)); row.append(bm.verts.new(v + fnoise(v, 0.0012) * (z > base_z + 0.005 and d == 0)))   # no ripple on the bullnose and front panel: noisy cap rings under long fill triangles shaded as dark streaks
+      rows.append(row)
+    for j in range(len(rows) - 1):
+      for k in range(len(P2)): bm.faces.new((rows[j][k], rows[j][(k + 1) % len(P2)], rows[j + 1][(k + 1) % len(P2)], rows[j + 1][k]))
+    from mathutils.geometry import tessellate_polygon
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); caps = []
+    for row, ny in ((rows[-1], -1), (rows[0], 1)):   # caps filled by polygon tessellation, each triangle turned to face out
+      for tri in tessellate_polygon([[v.co.copy() for v in row]]):   # 15 Dec: bmesh triangulate on the concave scroll outline left 6 back-facing slivers: black specks on the arm fronts
+        vs = [row[i] for i in tri]
+        if ((vs[1].co - vs[0].co).cross(vs[2].co - vs[0].co)).length < 1e-9: continue
+        f = bm.faces.new(vs); f.normal_update()
+        if f.normal.y * ny < 0: f.normal_flip()
+        caps.append(f)
+    # piped scroll panel: a welt round the arm front where the bullnose meets the flat panel
+    a = math.radians(66); yw = y_m - bn * math.sin(a); Qw = offset2(P2, 0.012 * (1 - math.cos(a)) - 0.0035)
+    wl = [Vector((x, yw - 0.0025, z)) for x, z in Qw]; wl = [w + fnoise(w, 0.0008) for w in wl]
+    bm_merge(bm, ac_loop(wl, 0.0048, 8, N=Vector((0, 1, 0))))
+    return bm
+  frame = arm(1); bm_merge(frame, arm(-1))
+  # ---- deck under the cushion, recessed 1 cm behind the arm fronts
+  bm_merge(frame, bm_box(2 * (x_in0 + 0.006), D_ / 2 + 0.18 - 0.015, 0.155, (0, (-D_ / 2 + 0.015 + 0.18) / 2, base_z + 0.005 + 0.155 / 2), bevel=0.012, seg=3))
+  # ---- tight back
+  bx, by0, by1, bz0 = x_out - 0.004, D_ / 2 - 0.27, D_ / 2, base_z + 0.003; rb = 0.045; lean = math.tan(math.radians(13)); seam_x = 0.103   # back as wide as the outside arms (15 Dec: wider, its lower corners stood out behind the arms as a separate box)
+  bk = ac_rbox(2 * bx, by1 - by0, BH - bz0, (0, (by0 + by1) / 2, (bz0 + BH) / 2), rb, cell=0.035)
+  for xs in (-seam_x - 0.007, -seam_x, -seam_x + 0.007, seam_x - 0.007, seam_x, seam_x + 0.007):   # vertex lines for the channel seams
+    g_ = bmesh.ops.bisect_plane(bk, geom=bk.verts[:] + bk.edges[:] + bk.faces[:], plane_co=(xs, 0, 0), plane_no=(1, 0, 0))
+  def back_def(p, seam=True):
+    x, y, z = p; fr = min(1, max(0, (by1 - y) / (by1 - by0))); u = min(1, abs(x) / (x_in0 + 0.02)); q = Vector(p)
+    q.y += fr * lean * max(0, z - (SH - 0.02))                                                                     # front leans back, rear stays upright
+    q.y -= fr ** 2 * (0.028 * math.exp(-((z - (SH + 0.13)) / 0.10) ** 2) + 0.012 * (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (z - SH) / 0.16)))) * max(0, 1 - u ** 4)   # lumbar fullness, a filled inside back
+    q.z += 0.03 * max(0, 1 - (x / bx) ** 2) * max(0, (z - bz0) / (BH - bz0)) ** 4                                  # low arched crown
+    if seam:
+      for xs in (-seam_x, seam_x):   # sewn channels: the seam line pulled 7 mm into the filling, fading out at the cushion and the top edge
+        if abs(x - xs) < 0.0015: q.y += 0.007 * min(1, max(0, (fr - 0.82) / 0.12)) * min(1, max(0, (z - (SH + 0.02)) / 0.05)) * min(1, max(0, (BH - rb * 0.5 - z) / 0.05))
+    return q + fnoise(Vector(p), 0.0014)
+  for v in bk.verts: v.co = back_def(v.co[:])
+  bmesh.ops.recalc_face_normals(bk, faces=bk.faces[:])
+  # welt along the inside back's front top edge, down both sides to below the arm rolls
+  c45 = math.cos(math.radians(45)); ix_, iy0_, izt = bx - rb, by0 + rb, BH - rb; wp = []
+  for i in range(14): z_ = AH - 0.03 + (izt - (AH - 0.03)) * i / 14; wp.append(Vector((-ix_, iy0_, z_)) + Vector((-c45, -c45, 0)) * rb)
+  for k in range(6): f_ = math.radians(90 - 90 * k / 6); d_ = Vector((-math.sin(f_), -1, math.cos(f_))).normalized(); wp.append(Vector((-ix_, iy0_, izt)) + d_ * rb)
+  n_ = int(2 * ix_ / 0.02)
+  for i in range(n_ + 1): wp.append(Vector((-ix_ + 2 * ix_ * i / n_, iy0_, izt)) + Vector((0, -c45, c45)) * rb)
+  for k in range(1, 7): f_ = math.radians(90 * k / 6); d_ = Vector((math.sin(f_), -1, math.cos(f_))).normalized(); wp.append(Vector((ix_, iy0_, izt)) + d_ * rb)
+  for i in range(1, 15): z_ = izt - (izt - (AH - 0.03)) * i / 14; wp.append(Vector((ix_, iy0_, z_)) + Vector((c45, -c45, 0)) * rb)
+  wp = ac_onto(bk, [back_def(p[:], seam=False) for p in wp], 0.0022)
+  bm_merge(bk, bm_tube(wp, 0.0048, 8)); bm_merge(frame, bk)
+  bmesh.ops.recalc_face_normals(frame, faces=frame.faces[:])
+  parts.append(mesh_obj(ID + '_frame', frame, fab))
+  # ---- seat cushion: boxed, crowned, piped top and bottom
+  cx_, cy0, cy1, cz0 = x_in0 + 0.007, -D_ / 2 - 0.005, by0 - 0.005, base_z + 0.16; ch_ = SH - cz0 - 0.012; cw_, seat_d = 2 * cx_, by0 - 0.005 - (-D_ / 2 - 0.005)
+  yc_ = (cy0 + cy1) / 2; rcu = 0.03
+  def cush_def(p):
+    x, y, z = p; u = x / cx_; w_ = (y - yc_) / (seat_d / 2); t_ = (z - cz0) / ch_; q = Vector(p)
+    if t_ > 0.5: q.z += (0.018 * max(0, 1 - u ** 4) * max(0, 1 - w_ ** 4) - 0.010 * max(0, 1 - u * u) * max(0, 1 - (w_ + 0.15) ** 2)) * min(1, (t_ - 0.5) * 2.5)
+    bul = 0.008 * math.sin(math.pi * min(1, max(0, t_)))
+    if abs(u) > 0.9: q.x += math.copysign(bul, u) * max(0, 1 - w_ ** 6)
+    if abs(w_) > 0.9: q.y += math.copysign(bul, w_) * max(0, 1 - u ** 6)
+    return q + fnoise(Vector(p), 0.0016)
+  cu = ac_rbox(cw_, seat_d, ch_, (0, yc_, cz0 + ch_ / 2), rcu, cell=0.035)
+  for v in cu.verts: v.co = cush_def(v.co[:])
+  bmesh.ops.recalc_face_normals(cu, faces=cu.faces[:])
+  for zs in (1, -1):   # welts on the top and bottom boxing seams
+    sp = ac_seam_pts(cx_ - rcu, seat_d / 2 - rcu, zs * (ch_ / 2 - rcu), rcu, cz0 + ch_ / 2, zs)
+    sp = [s + Vector((0, yc_, 0)) for s in sp]; sp = ac_onto(cu, [cush_def(s[:]) for s in sp], 0.0022)
+    bm_merge(cu, ac_loop(sp, 0.0048, 8, N=Vector((0, 0, 1))))
+  parts.append(mesh_obj(ID + '_seat0', cu, fab))
+  # ---- legs: turned fronts on brass cups, raked square backs
+  lx = (x_in0 + x_out) / 2; ly = -D_ / 2 + 0.065; zc_, zb_ = 0.012, 0.132
+  prof = [(0.0, 0.028), (0.05, 0.030), (0.10, 0.035), (0.14, 0.031), (0.19, 0.029), (0.30, 0.036), (0.44, 0.044), (0.56, 0.046), (0.66, 0.042), (0.75, 0.034),
+          (0.79, 0.035), (0.82, 0.045), (0.86, 0.048), (0.90, 0.045), (0.93, 0.040), (0.965, 0.043), (1.0, 0.045)]
   for sx in (-1, 1):
-    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.07), sy * (D_ / 2 - 0.07), base_z), (sx * (W_ / 2 - 0.06), sy * (D_ / 2 - 0.06), 0), 0.045, 0.03, bevel=0.003), oak, grain=2))
-  finish_static(parts); info['parts'] += ['base', 'arms', 'cushions', 'feet']
-  for k in range(NS): use_point('sit%d' % k, (-cw * (NS - 1) / 2 + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
-  if NS > 1: use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
-  lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.58, 0.52, 0.42))
-  for k, x in enumerate((-(W_ / 2 - aw - 0.25), W_ / 2 - aw - 0.25) if NS == 3 else ((0.04,) if os.environ.get('ARM_CUSH', '0') == '1' else ())):   # scatter cushions leaning in the corners
-    n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.40, SH + 0.2195), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
+    lg = bm_turned((sx * lx, ly, zc_), (sx * lx, ly, zb_), prof, seg=24); bm_merge(lg, bm_box(0.054, 0.054, base_z - zb_, (sx * lx, ly, (zb_ + base_z) / 2), bevel=0.004, seg=2))
+    parts.append(mesh_obj(ID + '_foot%d1' % sx, lg, oak, grain=2))
+    parts.append(mesh_obj(ID + '_cup%d' % sx, bm_turned((sx * lx, ly, 0.0), (sx * lx, ly, zc_), [(0.0, 0.034), (0.3, 0.037), (0.75, 0.036), (1.0, 0.031)], seg=24), brass))
+    parts.append(mesh_obj(ID + '_foot%d2' % sx, bm_taper_leg((sx * lx, D_ / 2 - 0.075, base_z), (sx * lx, D_ / 2 - 0.045, 0), 0.042, 0.030, bevel=0.003), oak, grain=2))
+  finish_static(parts); info['parts'] += ['rolled arms', 'deck', 'tight back', 'seat cushion', 'piping', 'turned legs', 'brass cups']
+  use_point('sit0', (0, cy0 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  if os.environ.get('ARM_CUSH', '0') == '1':   # optional scatter cushion leaning in the back corner
+    lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.58, 0.52, 0.42))
+    n = content('cushion0', 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (0.04, by0 - 0.10, SH + 0.2195), (math.radians(-20), 0, math.radians(-8)))
     c = bm_round_box(0.45, 0.14, 0.45, (0, 0, 0), r=0.05, n=10)
-    for v in c.verts:   # plump: pinched corners, full belly, slack fabric ripple
+    for v in c.verts:
       ax_, az_ = min(1, abs(v.co.x) / 0.225), min(1, abs(v.co.z) / 0.225)
       v.co.y *= (1 - 0.55 * ax_ ** 2 * az_ ** 2) * (1 + 0.12 * (1 - ax_ ** 2) * (1 - az_ ** 2) * (v.co.y < 0))
-      v.co += 0.002 * Vector((noise.noise(v.co * 18), noise.noise(v.co * 18 + Vector((3, 0, 0))), noise.noise(v.co * 18 + Vector((0, 7, 0)))))
+      v.co += fnoise(v.co, 0.002, 18)
     mesh_obj(n.name + '_pad', c, lin, parent=n)
-  kn = scan_mat('throw knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.7, target=(0.70, 0.66, 0.58))
-  if NS == 3:   # the throw drape fits the sofa arm only
-    n = content('throw', 'knitted throw blanket', 'tool', ['cover', 'hold'], ROOT, (W_ / 2 - aw / 2, 0.05, AH), hangs=True)
-    t = bmesh.new(); rows = []
-    for j, (xx, zz) in enumerate([(-0.105, -0.15), (-0.1, -0.06), (-0.085, -0.012), (-0.05, 0.0), (0.0, 0.0), (0.05, 0.0), (0.085, -0.012), (0.1, -0.12), (0.105, -0.3)]):   # draped across the arm: short fall to the seat side, long fall outside
-      rows.append([t.verts.new((xx + 0.003 * math.sin(i * 1.3 + j), -0.25 + 0.5 * i / 8, zz + 0.0005 + 0.003 * math.sin(i * 1.7 + j) * (abs(zz) > 0.01))) for i in range(9)])
-    for j in range(len(rows) - 1):
-      for i in range(8): t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
-    t.normal_update(); bmesh.ops.solidify(t, geom=t.faces[:], thickness=-0.012); bmesh.ops.recalc_face_normals(t, faces=t.faces[:]); mesh_obj(n.name + '_cloth', t, kn, parent=n)
-  META.update(era='VI', type=RECIPE, mass_kg=55 if NS == 3 else 28, front=[0, -1])
+  META.update(era='VI', type=RECIPE, mass_kg=30, front=[0, -1])
 
 elif RECIPE == 'wardrobe':
   # REDO 13 Dec (owner: plain box, no panels or hardware): two-door oak wardrobe 1.00 x 0.60 x 2.00 m, original design.
