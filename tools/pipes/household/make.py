@@ -201,6 +201,17 @@ def bm_taper_leg(p0, p1, w0, w1, bevel=0.003, round_=False, seg=12):
     bm.faces.new(rows[1]); bm.faces.new(rows[0][::-1])
     if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
   return bm
+def bm_turned(p0, p1, prof, seg=16, rfun=None):
+  """lathe-turned part from p0 to p1: prof [(t 0..1 along the axis, diameter), ...] (15 Dec: plain cylinder spokes,
+  legs and maidens read as dowels; turned beads and bellies are what old wheels and chairs show). Ends capped."""
+  bm = bmesh.new(); d = Vector(p1) - Vector(p0); L = d.length; q = d.to_track_quat('Z', 'Y'); rows = []
+  for t, w in prof:
+    rr = [w / 2 * (rfun(2 * math.pi * k / seg, t) if rfun else 1.0) for k in range(seg)]
+    rows.append([bm.verts.new(Vector(p0) + q @ Vector((math.cos(2 * math.pi * k / seg) * rr[k], math.sin(2 * math.pi * k / seg) * rr[k], t * L))) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  bm.faces.new(rows[-1]); bm.faces.new(rows[0][::-1])
+  return bm
 def bm_tube(pts, r, seg=16, caps=True):
   """one continuous tube swept along a polyline (frames carried along the path): no gaps or beads at the joints"""
   bm = bmesh.new(); rows = []; prev_n = None
@@ -1154,15 +1165,42 @@ elif RECIPE == 'toilet':
   SH = 0.395; BY = 0.78
   def ov(t, z, r):   # longer to the front (-y): an egg plan
     e = r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2); return e * (1.12 if math.sin(t) < 0 else 1.0)
-  prof = [(0.0, 0.0), (0.12, 0.0), (0.125, 0.01), (0.12, 0.12), (0.15, 0.26), (0.19, 0.34), (0.2, SH - 0.01), (0.195, SH), (0.17, SH), (0.15, SH - 0.05), (0.1, SH - 0.17), (0.06, SH - 0.22), (0.0, SH - 0.225)]
+  # 15 Dec (Duet, step 1 three-view check): the cistern read as floating over a narrow neck, the cistern was a hard slab
+  # and nothing said "plumbed in". Now: a waisted foot (trapway) that sweeps out to a rolled rim, a rear deck that the
+  # cistern sits ON, a softened cistern and lid, a dual-flush plate in a chrome ring, chrome seat-hinge posts, domed
+  # floor-bolt caps, and a braided supply hose down to an angle valve and wall rose (left, as most are fitted).
+  outer = cr_profile([(0.125, 0.0), (0.118, 0.05), (0.115, 0.11), (0.135, 0.19), (0.165, 0.265), (0.19, 0.335), (0.199, SH - 0.015)], 3)
+  prof = [(0.0, 0.0)] + outer + [(0.2, SH - 0.004), (0.193, SH), (0.172, SH), (0.162, SH - 0.02), (0.14, SH - 0.08), (0.1, SH - 0.16), (0.06, SH - 0.21), (0.0, SH - 0.225)]
   bowl = bm_lathe(prof, 72, ov); bmesh.ops.translate(bowl, verts=bowl.verts, vec=(0, -0.06, 0)); parts.append(mesh_obj(ID + '_pan', bowl, china))
   parts.append(mesh_obj(ID + '_water', bm_lathe([(0, SH - 0.2), (0.07, SH - 0.2), (0.0, SH - 0.2 + 0.0005)], 48, ov), water)); parts[-1].location = (0, -0.06, 0)
-  parts.append(mesh_obj(ID + '_neck', bm_box(0.2, 0.16, 0.38, (0, 0.17, 0.19), bevel=0.04, seg=4), china))   # the foot runs back to the floor under the cistern
-  parts.append(mesh_obj(ID + '_cistern', bm_box(0.38, 0.17, 0.38, (0, 0.24, SH + 0.21), bevel=0.02, seg=4), china))
-  parts.append(mesh_obj(ID + '_cistern_lid', bm_box(0.39, 0.18, 0.025, (0, 0.24, SH + 0.41), bevel=0.01, seg=3), china))
+  DZ = SH - 0.004   # rear deck top: the pan's back runs up to carry the cistern (close-coupled)
+  dk = bm_round_box(0.32, 0.29, DZ, (0, 0.185, DZ / 2), r=0.045, n=8)
+  for v in dk.verts:   # the trap housing narrows toward the floor and its back leans in, so pan and deck read as one casting
+    f_ = max(0.0, v.co.z) / DZ; v.co.x *= 0.74 + 0.26 * f_ ** 1.6; v.co.y = 0.04 + (v.co.y - 0.04) * (0.84 + 0.16 * f_)
+  parts.append(mesh_obj(ID + '_deck', dk, china))
+  CB = SH + 0.004; CH_ = 0.37; LT = CB + CH_ + 0.024   # cistern bottom, height, lid top
+  parts.append(mesh_obj(ID + '_cistern', bm_round_box(0.38, 0.17, CH_, (0, 0.24, CB + CH_ / 2), r=0.025, n=6), china))
+  parts.append(mesh_obj(ID + '_cistern_lid', bm_round_box(0.392, 0.182, 0.024, (0, 0.24, LT - 0.012), r=0.01, n=4), china))
+  parts.append(mesh_obj(ID + '_flush_ring', bm_lathe([(0.0245, 0.0), (0.03, 0.0), (0.03, 0.002), (0.028, 0.0035), (0.0245, 0.0035)], 48), chrome)); parts[-1].location = (0, 0.24, LT)
+  for sx in (-1, 1):   # seat hinge posts on the deck, behind the seat
+    parts.append(mesh_obj(ID + '_hinge%d' % sx, bm_lathe([(0.0, 0.0), (0.009, 0.0), (0.009, 0.013), (0.007, 0.016), (0.0, 0.017)], 24), chrome)); parts[-1].location = (sx * 0.09, 0.125, DZ - 0.005)
+    parts.append(mesh_obj(ID + '_boltcap%d' % sx, bm_lathe([(0.0, 0.0), (0.016, 0.0), (0.016, 0.007), (0.012, 0.014), (0.006, 0.0175), (0.0, 0.018)], 24), china)); parts[-1].location = (sx * 0.14, 0.0, 0.0)
+  braid = brushed_mat('braided hose steel', base=(0.62, 0.62, 0.61), n=512)
+  HX = -0.175
+  parts.append(mesh_obj(ID + '_inlet_nut', bm_lathe([(0.0, 0.0), (0.01, 0.0), (0.01, 0.0125), (0.0, 0.0125)], 6), chrome)); parts[-1].location = (HX, 0.29, CB - 0.012 + 0.0005)
+  hp = [Vector((HX, 0.29, CB - 0.012)), Vector((HX - 0.002, 0.293, CB - 0.06)), Vector((HX - 0.008, 0.303, 0.30)), Vector((HX - 0.013, 0.318, 0.245)), Vector((HX - 0.015, 0.325, 0.205))]
+  parts.append(mesh_obj(ID + '_supply_hose', bm_tube(hp, 0.0045, 10), braid))
+  VX, VY, VZ = HX - 0.015, 0.325, 0.18
+  parts.append(mesh_obj(ID + '_valve_body', bm_turned((VX, VY, VZ - 0.012), (VX, VY, VZ + 0.026), [(0, 0.022), (0.3, 0.024), (0.5, 0.02), (0.75, 0.016), (1.0, 0.014)], 20), chrome))
+  parts.append(mesh_obj(ID + '_valve_stub', bm_turned((VX, VY, VZ), (VX, 0.36, VZ), [(0, 0.016), (0.85, 0.016), (0.86, 0.05), (1.0, 0.05)], 24), chrome))   # pipe to the wall + its rose
+  parts.append(mesh_obj(ID + '_valve_lever', bm_box(0.034, 0.01, 0.008, (VX - 0.028, VY, VZ + 0.004), bevel=0.002), chrome))
   finish_static(parts)
-  bt = empty(ID + '_button', (0, 0.24, SH + 0.4225), ROOT, {'use': 'switch', 'joint': 'press', 'axis': [0, 0, -1], 'travel_m': 0.006, 'target': ID + '_flush'})
-  mesh_obj(ID + '_button_cap', bm_lathe([(0, 0), (0.022, 0), (0.022, 0.006), (0, 0.007)], 32), chrome, parent=bt)
+  bt = empty(ID + '_button', (0, 0.24, LT), ROOT, {'use': 'switch', 'joint': 'press', 'axis': [0, 0, -1], 'travel_m': 0.006, 'target': ID + '_flush'})
+  for sx in (-1, 1):   # dual flush: two half plates with a 1.5 mm split (one press empty: both flush in the game)
+    hb = bm_lathe([(0.0, 0.0), (0.0225, 0.0), (0.0225, 0.0035), (0.0205, 0.005), (0.0, 0.0055)], 48, closed_top=True)
+    bmesh.ops.bisect_plane(hb, geom=hb.verts[:] + hb.edges[:] + hb.faces[:], plane_co=(0, 0, 0), plane_no=(-sx, 0, 0), clear_inner=True)
+    bmesh.ops.holes_fill(hb, edges=[e for e in hb.edges if e.is_boundary], sides=0)
+    bmesh.ops.translate(hb, verts=hb.verts, vec=(sx * 0.00075, 0, 0)); mesh_obj(ID + '_button_cap%d' % sx, hb, chrome, parent=bt)
   fl = empty(ID + '_flush', (0, -0.06, SH - 0.19), ROOT, {'use': 'water', 'litres': 4.5, 'on_by': 'use_flush', 'visible_when_on': True})
   mesh_obj(ID + '_flush_stream', bm_lathe([(0.0, 0.0), (0.1, 0.0), (0.0, 0.002)], 32, ov), water, parent=fl)
   for nm_, z0, od in (('seat', SH, -88), ('lid', SH + 0.02, -93)):
@@ -1175,10 +1213,10 @@ elif RECIPE == 'toilet':
     mesh_obj(h.name + '_' + nm_, ring, seatm, parent=h)
   # shown with the lid up (the game closes it)
   use_point('sit', (0, -0.12, SH + 0.02), 'sit', seat_h=SH + 0.02, facing=[0, -1], ring=True)
-  use_point('flush', (0, 0.24, SH + 0.45), 'switch', target=ID + '_button', press='push')
+  use_point('flush', (0, 0.24, LT + 0.03), 'switch', target=ID + '_button', press='push')
   use_point('open_lid', (0, -0.6, 1.5), 'open', target='lid', reach=0.5, look='down', look_at=[0, -0.08, SH - 0.12])   # lid rests against the cistern
   pr = flat_mat('toilet paper', (0.93, 0.92, 0.89), rough=0.9, spec=0.3)
-  n = content('paper', 'roll of toilet paper', 'tool', ['hold', 'tear', 'wipe'], ROOT, (0.11, 0.24, SH + 0.4225))
+  n = content('paper', 'roll of toilet paper', 'tool', ['hold', 'tear', 'wipe'], ROOT, (0.115, 0.24, LT))
   mesh_obj(n.name + '_roll', bm_lathe([(0.022, 0.0), (0.055, 0.0), (0.056, 0.05), (0.055, 0.1), (0.022, 0.1), (0.022, 0.0)], 40, lambda t, z, r: r + (0.0004 * math.sin(t * 60) if r > 0.05 else 0)), pr, parent=n)
   META.update(era='VI', type='toilet', mass_kg=30, front=[0, -1])
 
@@ -2502,12 +2540,20 @@ elif RECIPE == 'spinning_wheel':
   zb = 0.40; WX = 0.2; WZ = 0.66; RW = 0.27
   for sy in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sy, bm_box(0.92, 0.04, 0.04, (0, sy * 0.06, zb + 0.02), bevel=0.006), wood, grain=0))
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_end%d' % sx, bm_box(0.04, 0.08, 0.04, (sx * 0.44, 0, zb + 0.02), bevel=0.006), wood, grain=1))
+  # 15 Dec (Duet, step 1 three-view check): every round part was a plain dowel. Old wheels are turned: beads at the ends
+  # of legs and uprights, bellied spokes, flanged hub, finials on the maidens, a turned tension knob on the bench end.
+  def tprof(d0, d1, beads=(0.07, 0.86)):   # turned leg/upright: bead, cove, long belly, bead, short neck
+    P = [(0.0, d0), (beads[0] - 0.03, d0 * 1.02), (beads[0], d0 * 1.22), (beads[0] + 0.04, d0 * 0.86), (0.3, d0 * 0.98), (0.55, (d0 + d1) * 0.54),
+         (beads[1] - 0.06, d1 * 0.9), (beads[1], d1 * 1.24), (beads[1] + 0.04, d1 * 0.86), (1.0, d1)]
+    return cr_profile(P, 3)
   for (a, b) in (((0.4, -0.06, zb), (0.47, -0.17, 0)), ((0.4, 0.06, zb), (0.47, 0.17, 0)), ((-0.44, 0, zb), (-0.56, 0, 0))):
-    parts.append(mesh_obj(ID + '_leg%d' % len(parts), bm_taper_leg(a, b, 0.036, 0.028, round_=True, seg=14), wood, grain=2))
-  for sy in (-1, 1): parts.append(mesh_obj(ID + '_upright%d' % sy, bm_taper_leg((WX, sy * 0.06, zb + 0.04), (WX, sy * 0.06, WZ + 0.03), 0.032, 0.028, round_=True, seg=14), wood, grain=2))
-  for sx_, nm_ in ((-0.45, 'maidenA'), (-0.27, 'maidenB')): parts.append(mesh_obj(ID + '_' + nm_, bm_taper_leg((sx_, 0.0, zb + 0.075), (sx_, 0.0, 0.66), 0.03, 0.024, round_=True, seg=14), wood, grain=2))
+    parts.append(mesh_obj(ID + '_leg%d' % len(parts), bm_turned(a, b, tprof(0.036, 0.028), 16), wood, grain=2))
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_upright%d' % sy, bm_turned((WX, sy * 0.06, zb + 0.04), (WX, sy * 0.06, WZ + 0.03), [(t_, min(w_, 0.029) if t_ > 0.8 else w_) for t_, w_ in tprof(0.034, 0.026, (0.1, 0.62))], 16), wood, grain=2))
+  MP = cr_profile([(0.0, 0.034), (0.07, 0.04), (0.13, 0.027), (0.3, 0.03), (0.45, 0.028), (0.6, 0.03), (0.75, 0.028), (0.82, 0.026), (0.88, 0.036), (0.93, 0.028), (0.97, 0.02), (1.0, 0.004)], 3)
+  for sx_, nm_ in ((-0.45, 'maidenA'), (-0.27, 'maidenB')): parts.append(mesh_obj(ID + '_' + nm_, bm_turned((sx_, 0.0, zb + 0.075), (sx_, 0.0, 0.70), MP, 16), wood, grain=2))
+  parts.append(mesh_obj(ID + '_tension_knob', bm_turned((-0.457, 0, zb + 0.02), (-0.525, 0, zb + 0.02), cr_profile([(0.0, 0.012), (0.3, 0.012), (0.36, 0.036), (0.55, 0.046), (0.8, 0.04), (0.93, 0.03), (1.0, 0.012)], 3), 20), wood, grain=0))
   parts.append(mesh_obj(ID + '_mother', bm_box(0.26, 0.05, 0.035, (-0.36, 0, zb + 0.0575), bevel=0.006), wood, grain=0))
-  dst = bm_taper_leg((-0.36, 0.11, zb + 0.06), (-0.36, 0.11, 1.05), 0.02, 0.014, round_=True, seg=10); parts.append(mesh_obj(ID + '_distaff', dst, wood, grain=2))
+  dst = bm_turned((-0.36, 0.11, zb + 0.06), (-0.36, 0.11, 1.05), cr_profile([(0.0, 0.022), (0.05, 0.028), (0.09, 0.019), (0.35, 0.018), (0.38, 0.024), (0.41, 0.016), (0.9, 0.014), (0.94, 0.022), (0.98, 0.014), (1.0, 0.004)], 3), 12); parts.append(mesh_obj(ID + '_distaff', dst, wood, grain=2))
   parts.append(mesh_obj(ID + '_distaff_arm', bm_box(0.05, 0.08, 0.02, (-0.36, 0.095, zb + 0.05), bevel=0.004), wood))
   finish_static(parts)
   wh = empty(ID + '_wheel', (WX, 0, WZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'treadle', 'ratio_flyer': 8})
@@ -2517,9 +2563,10 @@ elif RECIPE == 'spinning_wheel':
   for k in range(72):
     for i in range(5): rim2.faces.new((rows[k][i], rows[k][(i + 1) % 5], rows[k + 1][(i + 1) % 5], rows[k + 1][i]))
   mesh_obj(ID + '_wheel_rim', rim2, wood, parent=wh, grain=None)
-  mesh_obj(ID + '_wheel_hub', bm_taper_leg((0, -0.04, 0), (0, 0.04, 0), 0.07, 0.07, round_=True, seg=20), wood, parent=wh)
+  mesh_obj(ID + '_wheel_hub', bm_turned((0, -0.036, 0), (0, 0.036, 0), cr_profile([(0.0, 0.044), (0.1, 0.066), (0.2, 0.06), (0.36, 0.086), (0.5, 0.092), (0.64, 0.086), (0.8, 0.06), (0.9, 0.066), (1.0, 0.044)], 3), 24), wood, parent=wh)
+  SP = cr_profile([(0.0, 0.016), (0.06, 0.023), (0.11, 0.014), (0.3, 0.018), (0.55, 0.023), (0.78, 0.017), (0.87, 0.021), (0.93, 0.013), (1.0, 0.012)], 3)
   for k in range(10):
-    a = 2 * math.pi * k / 10; mesh_obj(ID + '_wheel_spoke%d' % k, bm_taper_leg((0.03 * math.cos(a), 0, 0.03 * math.sin(a)), ((RW - 0.028) * math.cos(a), 0, (RW - 0.028) * math.sin(a)), 0.02, 0.014, round_=True, seg=10), wood, parent=wh)
+    a = 2 * math.pi * k / 10; mesh_obj(ID + '_wheel_spoke%d' % k, bm_turned((0.03 * math.cos(a), 0, 0.03 * math.sin(a)), ((RW - 0.028) * math.cos(a), 0, (RW - 0.028) * math.sin(a)), SP, 12), wood, parent=wh)
   mesh_obj(ID + '_wheel_axle', bm_taper_leg((0, -0.095, 0), (0, 0.12, 0), 0.012, 0.012, round_=True, seg=10), iron, parent=wh)
   mesh_obj(ID + '_wheel_crank', bm_box(0.012, 0.012, 0.06, (0, 0.11, -0.03), bevel=0.003), iron, parent=wh)
   tr = empty(ID + '_treadle', (-0.3, 0.1, 0.045), ROOT, {'use': 'press', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 12, 'drives': 'wheel', 'press': 'foot'})
@@ -2536,8 +2583,33 @@ elif RECIPE == 'spinning_wheel':
   mesh_obj(n.name + '_bobbin', bm_taper_leg((-0.045, 0, 0), (0.03, 0, 0), 0.03, 0.03, round_=True, seg=16), wood, parent=n)
   mesh_obj(n.name + '_wound', bm_taper_leg((-0.04, 0, 0), (0.025, 0, 0), 0.062, 0.062, round_=True, seg=24), yarnm, parent=n)
   nw = content('wool', 'combed wool on the distaff', 'tool', ['spin', 'hold'], ROOT, (-0.36, 0.11, 0.78), threaded=True)
-  wb = bm_lathe([(0.012, 0.0), (0.06, 0.04), (0.075, 0.12), (0.06, 0.2), (0.03, 0.25), (0.012, 0.26)], 32, lambda t, z, r: r * (1 + 0.15 * noise.noise(Vector((math.cos(t) * 3, math.sin(t) * 3, z * 12)))))
-  mesh_obj(nw.name + '_roving', wb, wool, parent=nw)
+  # combed fleece dressed loosely on the distaff (was a smooth symmetric lemon): lumpy multi-octave puffs that twist
+  # round the staff, a few loose locks hanging, and a linen ribbon wound down it to hold the fibre on
+  def wr(t, z, r):
+    tw = t + z * 9.0
+    return r * max(0.55, 1 + 0.5 * noise.noise(Vector((math.cos(tw) * 1.6, math.sin(tw) * 1.6, z * 6))) + 0.2 * noise.noise(Vector((math.cos(tw) * 5, math.sin(tw) * 5, z * 18))) + 0.07 * noise.noise(Vector((math.cos(tw) * 14, math.sin(tw) * 14, z * 50))))
+  WP = cr_profile([(0.011, 0.0), (0.035, 0.015), (0.058, 0.055), (0.066, 0.11), (0.06, 0.16), (0.044, 0.205), (0.024, 0.24), (0.011, 0.255)], 4)
+  mesh_obj(nw.name + '_roving', bm_lathe(WP, 40, wr), wool, parent=nw)
+  def wool_r(t, z):   # outer radius of the roving at angle t, height z
+    for (r0, z0), (r1, z1) in zip(WP, WP[1:]):
+      if z0 <= z <= z1: return wr(t, z, r0 + (r1 - r0) * (z - z0) / max(1e-6, z1 - z0))
+    return 0.011
+  for k, (t0, z0, L) in enumerate(((0.6, 0.05, 0.09), (2.4, 0.08, 0.07), (4.1, 0.04, 0.11))):   # loose locks
+    pts_ = []
+    for j in range(9):
+      f_ = j / 8; z_ = z0 - L * f_; t_ = t0 + 0.25 * math.sin(f_ * 5 + k)
+      rr_ = (wool_r(t0, z0) - 0.004) if j == 0 else max(0.015, wool_r(t0, z0) * (1 - 0.5 * f_)) + 0.006 * math.sin(f_ * 7 + k)
+      pts_.append(Vector((rr_ * math.cos(t_), rr_ * math.sin(t_), z_)))
+    mesh_obj(nw.name + '_lock%d' % k, bm_tube(pts_, 0.0045 - 0.0025 * 0, 8), wool, parent=nw)
+  rib = flat_mat('linen ribbon faded madder', (0.42, 0.13, 0.10), rough=0.85, spec=0.3)
+  rp_ = []
+  for j in range(61):
+    f_ = j / 60; z_ = 0.03 + 0.2 * f_; t_ = f_ * 2 * math.pi * 2.5; rp_.append(Vector((math.cos(t_), math.sin(t_), 0)) * (wool_r(t_, z_) + 0.004) + Vector((0, 0, z_)))
+  mesh_obj(nw.name + '_ribbon', bm_tube(rp_, 0.0022, 6), rib, parent=nw)
+  rp_ = []   # the ribbon comes back down the other way: the criss-cross that holds a dressed distaff
+  for j in range(61):
+    f_ = j / 60; z_ = 0.225 - 0.17 * f_; t_ = 1.3 - f_ * 2 * math.pi * 2.0; rp_.append(Vector((math.cos(t_), math.sin(t_), 0)) * (wool_r(t_, z_) + 0.0085) + Vector((0, 0, z_)))
+  mesh_obj(nw.name + '_ribbon2', bm_tube(rp_, 0.0022, 6), rib, parent=nw)
   # drive band: a loop of cord from the wheel's groove round the whorl
   bd = bmesh.new(); pts = [Vector((WX + RW * math.cos(a), 0, WZ + RW * math.sin(a))) for a in np.linspace(math.radians(110), math.radians(250), 12)]
   pts = pts + [Vector((-0.2325 - 0.034 * math.cos(a), 0, 0.61 - 0.034 * math.sin(a) * -1)) for a in np.linspace(math.radians(-70), math.radians(70), 6)] + [pts[0]]
