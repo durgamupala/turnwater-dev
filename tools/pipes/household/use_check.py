@@ -17,6 +17,10 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT = A[0], A[1]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
+# a node clip (spinning wheel 'spin', 15 Dec): the importer parks the scene on frame 1, one key INTO the clip, so every
+# moving node stood 10 deg off the pose its joint data describe; check from the clip's first frame (the rest pose)
+_nacts = [o.animation_data.action for o in sc.objects if o.type != 'ARMATURE' and o.animation_data and o.animation_data.action]
+if _nacts: sc.frame_set(int(min(a_.frame_range[0] for a_ in _nacts)))
 def tw(o):
   v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
 objs = list(sc.objects)
@@ -155,6 +159,100 @@ for u in meta.get('uses', []):
     pt = next(o for o in objs if o.name == key).matrix_world.translation; nd = AB.find_nearest(pt)
     r = {'light': bool(lt), 'emitter': em.name if em else None, 'emissive_material': has_em, 'press_dist_m': round((nd[0] - pt).length, 3) if nd[0] else None}
     r['pass'] = bool(lt and has_em and nd[0] is not None and (nd[0] - pt).length <= 0.03); rep['checks'][key] = r
+# drive (15 Dec, Duet batch 3: the spinning wheel's spin/press joints were never swept, only 'open' hinges were): an
+# item whose root tw carries a 'mechanism' (treadle -> footman -> crank -> wheel -> band -> flyer/bobbin) is run through a
+# whole wheel turn from its OWN joint data, not from the baked clip: crank pin from the wheel angle, treadle angle solved
+# so the footman keeps its length (closed loop), followers turned by their band ratios. Steps <= 2 deg of the wheel and
+# <= 1 cm of travel at the farthest point of every moving part (the flyer turns ~8x the wheel). At every step each
+# moving group is tested against the static parts and against every other moving group (surface intersection, BVH
+# overlap): wheel vs footman, footman vs treadle, flyer vs bobbin ... Also: the loop closes at every angle (no dead
+# lock), the band rides in each whorl's groove (gap <= 2 mm, not cut into it) and in the rim's.
+mech = meta.get('mechanism')
+if mech:
+  byn = {o.name: o for o in objs}
+  def node_of(n): return byn.get(n)
+  W, TR, FM = node_of(mech['wheel']), node_of(mech['treadle']), node_of(mech['footman'])
+  FOL = [(node_of(f['node']), float(f['ratio']), f.get('whorl')) for f in mech.get('followers', [])]
+  movers = [W, TR, FM] + [f for f, _, _ in FOL]
+  if any(m is None for m in movers): rep['checks']['drive'] = {'pass': False, 'why': 'mechanism names a node the file does not have'}
+  else:
+    grp = {m.name: [o for o in lod0 if under(o, m)] for m in movers}
+    still = [o for o in lod0 if not any(under(o, m) for m in movers)]
+    STV, STF = tris(still); STB = BVHTree.FromPolygons(STV, STF)
+    rest = {m.name: m.matrix_world.copy() for m in movers}
+    G = {}
+    for m in movers:
+      v_, f_ = tris(grp[m.name]); G[m.name] = (np.array([q[:] for q in v_]), f_)
+    def rot_about(c, ax, ang): return Matrix.Translation(c) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-c)
+    wa = Vector(mech['axis']); wc = rest[W.name].translation.copy(); P0 = Vector(mech['crank_pin']); T0 = Vector(mech['foot_point'])
+    ta = Vector(mech['treadle_axis']); th_ = Vector(mech['treadle_hinge']); L = float(mech['footman_len']); A0, A1 = mech.get('treadle_range_deg', [-10, 45])
+    def solve(P):
+      f = lambda a: (P - rot_about(th_, ta, math.radians(a)) @ T0).length - L
+      a0, a1 = float(A0), float(A1); f0, f1 = f(a0), f(a1)
+      if f0 * f1 > 0: return None
+      for _ in range(60):
+        m_ = (a0 + a1) / 2; fm_ = f(m_)
+        if (f0 > 0) == (fm_ > 0): a0, f0 = m_, fm_
+        else: a1 = m_
+      return (a0 + a1) / 2
+    def pose(th):
+      """world matrix per moving node at wheel angle th (radians), or None where the loop does not close"""
+      Mw = rot_about(wc, wa, th); P = Mw @ P0; ph = solve(P)
+      if ph is None: return None
+      Mt = rot_about(th_, ta, math.radians(ph)); T = Mt @ T0
+      d0 = (P0 - T0).normalized(); d1 = (P - T).normalized()
+      Mf = Matrix.Translation(T) @ d0.rotation_difference(d1).to_matrix().to_4x4() @ Matrix.Translation(-T0)
+      out = {W.name: Mw @ rest[W.name], TR.name: Mt @ rest[TR.name], FM.name: Mf @ rest[FM.name], '_ph': ph, '_err': abs((P - T).length - L)}
+      for f, r, _ in FOL:
+        ax_ = Vector((tw(f) or {}).get('axis', [0, 1, 0])); fr = rest[f.name]; c_ = fr.translation
+        out[f.name] = rot_about(c_, (fr.to_3x3() @ ax_).normalized(), th * r) @ fr
+      return out
+    # step: <= 2 deg of the wheel, <= 1 cm at the farthest point of each part per step (treadle/footman rates sampled)
+    def reach(m, ax, c):
+      V_ = G[m.name][0]
+      if not len(V_): return 0.0
+      axn = np.array(ax[:]) / max(1e-9, np.linalg.norm(ax[:])); return float(np.max(np.linalg.norm(np.cross(V_ - np.array(c[:]), axn), axis=1)))
+    rate = {W.name: reach(W, wa, wc)}
+    for f, r, _ in FOL: rate[f.name] = reach(f, Vector((tw(f) or {}).get('axis', [0, 1, 0])), rest[f.name].translation) * r
+    ph_s = [pose(math.radians(a)) for a in np.linspace(0, 360, 181)]
+    dph = max((abs(b['_ph'] - a['_ph']) / 2.0 for a, b in zip(ph_s, ph_s[1:]) if a and b), default=0.0)   # treadle deg per wheel deg
+    rate[TR.name] = reach(TR, ta, th_) * dph; rate[FM.name] = (P0 - wc).length + L * math.radians(dph) * 1.0
+    per_deg = max(rate.values()) * math.radians(1.0)   # metres per wheel degree at the fastest point
+    step = min(2.0, 0.01 / max(per_deg, 1e-9)); nst = int(math.ceil(360.0 / step))
+    hits = []; open_loop = []; err = 0.0; phr = [1e9, -1e9]
+    names = [m.name for m in movers]
+    for i in range(nst):
+      th = 2 * math.pi * i / nst; ps = pose(th)
+      if ps is None: open_loop.append(round(math.degrees(th), 1)); continue
+      err = max(err, ps['_err']); phr = [min(phr[0], ps['_ph']), max(phr[1], ps['_ph'])]
+      B = {}
+      for n_ in names:
+        V_, F_ = G[n_]
+        if not len(V_): continue
+        M_ = np.array(ps[n_] @ rest[n_].inverted()); Vh = np.c_[V_, np.ones(len(V_))] @ M_.T; B[n_] = BVHTree.FromPolygons([tuple(q) for q in Vh[:, :3]], F_)
+      for a_ in B:
+        if B[a_].overlap(STB): hits.append((round(math.degrees(th), 1), a_, 'static'))
+      ks_ = list(B)
+      for x_ in range(len(ks_)):
+        for y_ in range(x_ + 1, len(ks_)):
+          if B[ks_[x_]].overlap(B[ks_[y_]]): hits.append((round(math.degrees(th), 1), ks_[x_], ks_[y_]))
+    # the band rides in the grooves: nearest band point to each whorl / the rim, in the rest pose
+    band = [o for o in lod0 if o.name.startswith(mech.get('band', '~') + '_LOD0')]; gaps = {}
+    if band:
+      BV = [q for q in tris(band)[0]]
+      for nm_ in [mech.get('rim')] + [w_ for _, _, w_ in FOL]:
+        ms_ = [o for o in lod0 if nm_ and o.name.startswith(nm_ + '_LOD0')]
+        if not ms_: gaps[nm_] = None; continue
+        tv, tf = tris(ms_); tb_ = BVHTree.FromPolygons(tv, tf)
+        gaps[nm_.replace(meta.get('id', '') + '_', '')] = round(min((tb_.find_nearest(q)[0] - q).length for q in BV[::3]), 4)
+    band_ok = bool(gaps) and all(g is not None and g <= 0.002 for g in gaps.values())
+    r = {'steps': nst, 'step_deg': round(360.0 / nst, 3), 'treadle_deg': [round(phr[0], 2), round(phr[1], 2)], 'footman_len_err_m': round(err, 6),
+         'loop_open_at_deg': open_loop[:6], 'collisions': [(d_, x_.replace(meta.get('id', '') + '_', ''), y_.replace(meta.get('id', '') + '_', '')) for d_, x_, y_ in hits[:8]], 'n_collisions': len(hits), 'band_gap_m': gaps,
+         'ratios': {f.name.replace(meta.get('id', '') + '_', ''): r_ for f, r_, _ in FOL}}
+    r['pass'] = bool(not hits and not open_loop and err < 1e-4 and band_ok and phr[1] - phr[0] > 3.0)   # a treadle that does not move drives nothing
+    rep['checks']['drive'] = r
+    for m in movers: m.matrix_world = rest[m.name]
+    bpy.context.view_layer.update()
 # contents: each thing must rest ON something (no floating milk), and not sink INTO the host
 bpy.context.view_layer.update()   # doors were swung and put back above
 cn = [o for o in objs if (tw(o) or {}).get('content') is True]   # use points carry content=<node name>

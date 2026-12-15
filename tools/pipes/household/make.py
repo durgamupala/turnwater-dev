@@ -2531,60 +2531,184 @@ elif RECIPE == 'laundry_hamper':
   META.update(era='VI', type='laundry_hamper', mass_kg=2.5, front=[0, -1])
 
 elif RECIPE == 'spinning_wheel':
-  # era III treadle spinning wheel (slant-free "Saxony" type, original proportions): slotted bench on three splayed
-  # legs, spoked drive wheel on a crank axle, treadle + footman, flyer and bobbin between the maidens, drive band,
-  # distaff dressed with wool, yarn on the bobbin. The spinner sits on a stool at the treadle.
+  # era III treadle spinning wheel, double drive (original Turnwater design, Saxony family): a two-rail bench on three
+  # turned legs, a 12-spoke drive wheel on an iron crank axle, the flyer assembly on a mother-of-all at the far end.
+  # 15 Dec (Duet, batch 3 joints): rebuilt as a working mechanism, every joint swept in household/use_check.py 'drive':
+  #  - the flyer turns on an axis PARALLEL to the wheel axle (it turned across it before, so no band could drive it),
+  #    with its whorls in the wheel's plane: one cord, two loops (wheel groove A -> flyer whorl, groove B -> bobbin whorl)
+  #  - shafts ride in bored bearings (leather in the maidens, wood rings on the uprights); before, the axle and the
+  #    flyer shaft ran straight through solid posts
+  #  - treadle hinged on a bar between the front legs, footman with an eye on the crank pin and an eye on the treadle
+  #    pin; treadle angle solved from the crank angle (closed loop), baked as the glTF clip 'spin' (one wheel turn)
+  # Axes: x along the bench, -y = the spinner's side (orifice points at them), z up.
   parts = []; wood = scan_mat('wheel wood', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.42, 0.29, 0.17))
   iron = flat_mat('crank iron black rust', (0.08, 0.075, 0.07), rough=0.6, metal=0.0)
+  leather = flat_mat('bearing leather dark hide', (0.16, 0.10, 0.06), rough=0.75, spec=0.3)
   wool = scan_mat('wool roving fleece', 'curly_teddy_natural', '1k', rough_min=0.85, sat=0.5, target=(0.82, 0.78, 0.68)); yarnm = scan_mat('spun yarn', 'wool_boucle', '1k', rough_min=0.85, sat=0.5, target=(0.75, 0.70, 0.60))
-  zb = 0.40; WX = 0.2; WZ = 0.66; RW = 0.27
+  zb = 0.40; WX = 0.2; WZ = 0.66; RW = 0.27; NSPOKE = 12             # bench underside, axle centre, rim radius
+  FX, FZ = -0.36, 0.61                                                # flyer axis (along y)
+  GA, GB = 0.009, -0.009                                              # band planes: A flyer whorl, B bobbin whorl
+  RC = 0.05; YC = 0.137                                               # crank throw; footman plane
+  HY, HZ = -0.2215, 0.06                                              # treadle hinge line (along x)
+  Y_ = Vector((0, 1, 0)); X_ = Vector((1, 0, 0))
+  def bm_rev(c, ax, loop, seg=24):
+    """closed solid of revolution: loop [(a along ax from c, r), ...] traced round once (bores, grooves, flanges)"""
+    bm = bmesh.new(); q = Vector(ax).to_track_quat('Z', 'Y'); c = Vector(c)
+    rows = [[bm.verts.new(c + q @ Vector((math.cos(2 * math.pi * k / seg) * r, math.sin(2 * math.pi * k / seg) * r, a))) for k in range(seg)] for a, r in loop]
+    for j in range(len(rows)):
+      a_, b_ = rows[j], rows[(j + 1) % len(rows)]
+      for k in range(seg): bm.faces.new((a_[k], a_[(k + 1) % seg], b_[(k + 1) % seg], b_[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+  def bushing(c, ax, r_in, r_out, L, ch=0.0015):   # a bored bearing / eye: a short tube with chamfered ends
+    h = L / 2
+    return bm_rev(c, ax, [(-h, r_in), (-h, r_out - ch), (-h + ch, r_out), (h - ch, r_out), (h, r_out - ch), (h, r_in)], 20)
+  def vgroove(a0, a1, r_top, depth, r_in, ch=0.0012):   # whorl / rim with one V groove between a0 and a1
+    m = (a0 + a1) / 2; w = (a1 - a0) / 2
+    return [(a0, r_in), (a0, r_top - ch), (a0 + ch, r_top), (m - w * 0.75, r_top), (m, r_top - depth), (m + w * 0.75, r_top), (a1 - ch, r_top), (a1, r_top - ch), (a1, r_in)]
+  # ---- bench, legs, treadle bar
   for sy in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sy, bm_box(0.92, 0.04, 0.04, (0, sy * 0.06, zb + 0.02), bevel=0.006), wood, grain=0))
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_end%d' % sx, bm_box(0.04, 0.08, 0.04, (sx * 0.44, 0, zb + 0.02), bevel=0.006), wood, grain=1))
-  # 15 Dec (Duet, step 1 three-view check): every round part was a plain dowel. Old wheels are turned: beads at the ends
-  # of legs and uprights, bellied spokes, flanged hub, finials on the maidens, a turned tension knob on the bench end.
   def tprof(d0, d1, beads=(0.07, 0.86)):   # turned leg/upright: bead, cove, long belly, bead, short neck
     P = [(0.0, d0), (beads[0] - 0.03, d0 * 1.02), (beads[0], d0 * 1.22), (beads[0] + 0.04, d0 * 0.86), (0.3, d0 * 0.98), (0.55, (d0 + d1) * 0.54),
          (beads[1] - 0.06, d1 * 0.9), (beads[1], d1 * 1.24), (beads[1] + 0.04, d1 * 0.86), (1.0, d1)]
     return cr_profile(P, 3)
-  for (a, b) in (((0.4, -0.06, zb), (0.47, -0.17, 0)), ((0.4, 0.06, zb), (0.47, 0.17, 0)), ((-0.44, 0, zb), (-0.56, 0, 0))):
-    parts.append(mesh_obj(ID + '_leg%d' % len(parts), bm_turned(a, b, tprof(0.036, 0.028), 16), wood, grain=2))
-  for sy in (-1, 1): parts.append(mesh_obj(ID + '_upright%d' % sy, bm_turned((WX, sy * 0.06, zb + 0.04), (WX, sy * 0.06, WZ + 0.03), [(t_, min(w_, 0.029) if t_ > 0.8 else w_) for t_, w_ in tprof(0.034, 0.026, (0.1, 0.62))], 16), wood, grain=2))
-  MP = cr_profile([(0.0, 0.034), (0.07, 0.04), (0.13, 0.027), (0.3, 0.03), (0.45, 0.028), (0.6, 0.03), (0.75, 0.028), (0.82, 0.026), (0.88, 0.036), (0.93, 0.028), (0.97, 0.02), (1.0, 0.004)], 3)
-  for sx_, nm_ in ((-0.45, 'maidenA'), (-0.27, 'maidenB')): parts.append(mesh_obj(ID + '_' + nm_, bm_turned((sx_, 0.0, zb + 0.075), (sx_, 0.0, 0.70), MP, 16), wood, grain=2))
+  LEGS = (((-0.42, -0.06, zb), (-0.52, -0.25, 0.0)), ((0.42, -0.06, zb), (0.52, -0.25, 0.0)), ((-0.02, 0.06, zb), (-0.06, 0.28, 0.0)))
+  for k, (a, b) in enumerate(LEGS): parts.append(mesh_obj(ID + '_leg%d' % k, bm_turned(a, b, tprof(0.036, 0.028), 16), wood, grain=2))
+  def on_leg(k, z):
+    a, b = Vector(LEGS[k][0]), Vector(LEGS[k][1]); return a + (b - a) * ((a.z - z) / (a.z - b.z))
+  la, lb = on_leg(0, HZ), on_leg(1, HZ)
+  parts.append(mesh_obj(ID + '_treadle_bar', bm_turned((la.x + 0.012, HY, HZ), (lb.x - 0.012, HY, HZ), cr_profile([(0.0, 0.026), (0.08, 0.028), (0.5, 0.025), (0.92, 0.028), (1.0, 0.026)], 3), 16), wood, grain=2))
+  # ---- wheel uprights with bored bearing rings and turned caps
+  for sy in (-1, 1):
+    parts.append(mesh_obj(ID + '_upright%d' % sy, bm_turned((WX, sy * 0.06, zb + 0.04), (WX, sy * 0.06, WZ - 0.021), tprof(0.034, 0.03, (0.1, 0.8)), 16), wood, grain=2))
+    parts.append(mesh_obj(ID + '_bearing%d' % sy, bushing((WX, sy * 0.06, WZ), Y_, 0.0098, 0.025, 0.03), wood))
+    parts.append(mesh_obj(ID + '_upcap%d' % sy, bm_turned((WX, sy * 0.06, WZ + 0.022), (WX, sy * 0.06, WZ + 0.075), cr_profile([(0.0, 0.03), (0.15, 0.036), (0.35, 0.024), (0.7, 0.03), (0.9, 0.02), (1.0, 0.004)], 3), 16), wood, grain=2))
+  # ---- mother-of-all, maidens with leather bearings, tension knob
+  FY0, FY1 = -0.145, 0.04   # front (orifice) maiden, rear maiden
+  parts.append(mesh_obj(ID + '_mother', bm_box(0.06, 0.25, 0.04, (FX, -0.055, zb + 0.06), bevel=0.006), wood, grain=1))
+  for nm_, my in (('maidenA', FY0), ('maidenB', FY1)):
+    parts.append(mesh_obj(ID + '_' + nm_, bm_turned((FX, my, zb + 0.08), (FX, my, FZ - 0.02), cr_profile([(0.0, 0.036), (0.1, 0.042), (0.2, 0.028), (0.6, 0.032), (0.9, 0.03), (1.0, 0.032)], 3), 16), wood, grain=2))
+    parts.append(mesh_obj(ID + '_' + nm_ + '_top', bm_turned((FX, my, FZ + 0.02), (FX, my, 0.735), cr_profile([(0.0, 0.032), (0.2, 0.03), (0.45, 0.038), (0.6, 0.026), (0.8, 0.03), (0.92, 0.02), (1.0, 0.004)], 3), 16), wood, grain=2))
+    parts.append(mesh_obj(ID + '_' + nm_ + '_leather', bushing((FX, my, FZ), Y_, 0.0103 if my < 0 else 0.0068, 0.021, 0.03), leather))
   parts.append(mesh_obj(ID + '_tension_knob', bm_turned((-0.457, 0, zb + 0.02), (-0.525, 0, zb + 0.02), cr_profile([(0.0, 0.012), (0.3, 0.012), (0.36, 0.036), (0.55, 0.046), (0.8, 0.04), (0.93, 0.03), (1.0, 0.012)], 3), 20), wood, grain=0))
-  parts.append(mesh_obj(ID + '_mother', bm_box(0.26, 0.05, 0.035, (-0.36, 0, zb + 0.0575), bevel=0.006), wood, grain=0))
-  dst = bm_turned((-0.36, 0.11, zb + 0.06), (-0.36, 0.11, 1.05), cr_profile([(0.0, 0.022), (0.05, 0.028), (0.09, 0.019), (0.35, 0.018), (0.38, 0.024), (0.41, 0.016), (0.9, 0.014), (0.94, 0.022), (0.98, 0.014), (1.0, 0.004)], 3), 12); parts.append(mesh_obj(ID + '_distaff', dst, wood, grain=2))
-  parts.append(mesh_obj(ID + '_distaff_arm', bm_box(0.05, 0.08, 0.02, (-0.36, 0.095, zb + 0.05), bevel=0.004), wood))
+  # ---- distaff in the rear rail
+  DX, DY = -0.2, 0.06
+  dst = bm_turned((DX, DY, zb + 0.04), (DX, DY, 1.05), cr_profile([(0.0, 0.03), (0.03, 0.034), (0.06, 0.02), (0.33, 0.018), (0.36, 0.024), (0.39, 0.016), (0.9, 0.014), (0.94, 0.022), (0.98, 0.014), (1.0, 0.004)], 3), 12); parts.append(mesh_obj(ID + '_distaff', dst, wood, grain=2))
   finish_static(parts)
-  wh = empty(ID + '_wheel', (WX, 0, WZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'treadle', 'ratio_flyer': 8})
-  rim2 = bmesh.new(); rows = []
-  for k in range(73):
-    a = 2 * math.pi * k / 72; rows.append([rim2.verts.new((r_ * math.cos(a), y_, r_ * math.sin(a))) for (r_, y_) in ((RW - 0.03, -0.014), (RW, -0.012), (RW + 0.004, 0.0), (RW, 0.012), (RW - 0.03, 0.014))])
-  for k in range(72):
-    for i in range(5): rim2.faces.new((rows[k][i], rows[k][(i + 1) % 5], rows[k + 1][(i + 1) % 5], rows[k + 1][i]))
-  mesh_obj(ID + '_wheel_rim', rim2, wood, parent=wh, grain=None)
+  # ---- drive wheel: double-grooved rim, flanged hub, 12 turned spokes, iron crank axle
+  wh = empty(ID + '_wheel', (WX, 0, WZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'treadle'})
+  RL = [(-0.017, RW - 0.032), (-0.017, RW - 0.004), (-0.0155, RW)] + vgroove(-0.0155, -0.0025, RW, 0.009, RW)[2:-2] + [(-0.0025, RW), (0.0, RW - 0.0012), (0.0025, RW)] + vgroove(0.0025, 0.0155, RW, 0.009, RW)[2:-2] + [(0.0155, RW), (0.017, RW - 0.004), (0.017, RW - 0.032)]
+  mesh_obj(ID + '_wheel_rim', bm_rev((0, 0, 0), Y_, RL, 96), wood, parent=wh, grain=None)
   mesh_obj(ID + '_wheel_hub', bm_turned((0, -0.036, 0), (0, 0.036, 0), cr_profile([(0.0, 0.044), (0.1, 0.066), (0.2, 0.06), (0.36, 0.086), (0.5, 0.092), (0.64, 0.086), (0.8, 0.06), (0.9, 0.066), (1.0, 0.044)], 3), 24), wood, parent=wh)
   SP = cr_profile([(0.0, 0.016), (0.06, 0.023), (0.11, 0.014), (0.3, 0.018), (0.55, 0.023), (0.78, 0.017), (0.87, 0.021), (0.93, 0.013), (1.0, 0.012)], 3)
-  for k in range(10):
-    a = 2 * math.pi * k / 10; mesh_obj(ID + '_wheel_spoke%d' % k, bm_turned((0.03 * math.cos(a), 0, 0.03 * math.sin(a)), ((RW - 0.028) * math.cos(a), 0, (RW - 0.028) * math.sin(a)), SP, 12), wood, parent=wh)
-  mesh_obj(ID + '_wheel_axle', bm_taper_leg((0, -0.095, 0), (0, 0.12, 0), 0.012, 0.012, round_=True, seg=10), iron, parent=wh)
-  mesh_obj(ID + '_wheel_crank', bm_box(0.012, 0.012, 0.06, (0, 0.11, -0.03), bevel=0.003), iron, parent=wh)
-  tr = empty(ID + '_treadle', (-0.3, 0.1, 0.045), ROOT, {'use': 'press', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 12, 'drives': 'wheel', 'press': 'foot'})
-  mesh_obj(ID + '_treadle_board', bm_box(0.42, 0.13, 0.022, (0.21, 0, 0), bevel=0.005), wood, parent=tr, grain=0)
-  mesh_obj(ID + '_treadle_pin', bm_taper_leg((0, -0.07, 0), (0, 0.07, 0), 0.02, 0.02, round_=True, seg=10), iron, parent=tr)
-  for sy in (0.03, 0.17): parts.append(mesh_obj(ID + '_treadle_block%d' % int(sy * 100), bm_box(0.04, 0.03, 0.035, (-0.3, sy, 0.0175), bevel=0.004), wood)); parts[-1].parent = ROOT
-  fm = empty(ID + '_footman', (0.12, 0.1, 0.06), ROOT, {'joint': 'follow', 'between': ['treadle', 'wheel_crank']})
-  mesh_obj(ID + '_footman_rod', bm_taper_leg((0, 0, 0), (WX - 0.12, 0.012, WZ - 0.06 - 0.06), 0.016, 0.014, round_=True, seg=10), wood, parent=fm)
-  fl = empty(ID + '_flyer', (-0.335, 0, 0.61), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 360], 'driven_by': 'wheel'})
-  mesh_obj(ID + '_flyer_shaft', bm_taper_leg((-0.12, 0, 0), (0.13, 0, 0), 0.01, 0.01, round_=True, seg=10), iron, parent=fl)
-  mesh_obj(ID + '_flyer_whorl', bm_taper_leg((0.09, 0, 0), (0.115, 0, 0), 0.07, 0.07, round_=True, seg=20), wood, parent=fl)   # whorl outside the maiden
-  for sy in (-1, 1): mesh_obj(ID + '_flyer_arm%d' % sy, bm_tube([Vector((-0.06, 0, 0)), Vector((-0.06, sy * 0.05, 0)), Vector((0.02, sy * 0.05, 0))], 0.006, 8), wood, parent=fl)
-  n = content('yarn', 'spun wool yarn on the bobbin', 'tool', ['hold', 'knit', 'weave'], fl, (0, 0, 0), threaded=True)
-  mesh_obj(n.name + '_bobbin', bm_taper_leg((-0.045, 0, 0), (0.03, 0, 0), 0.03, 0.03, round_=True, seg=16), wood, parent=n)
-  mesh_obj(n.name + '_wound', bm_taper_leg((-0.04, 0, 0), (0.025, 0, 0), 0.062, 0.062, round_=True, seg=24), yarnm, parent=n)
-  nw = content('wool', 'combed wool on the distaff', 'tool', ['spin', 'hold'], ROOT, (-0.36, 0.11, 0.78), threaded=True)
-  # combed fleece dressed loosely on the distaff (was a smooth symmetric lemon): lumpy multi-octave puffs that twist
-  # round the staff, a few loose locks hanging, and a linen ribbon wound down it to hold the fibre on
+  for k in range(NSPOKE):
+    a = 2 * math.pi * (k + 0.5) / NSPOKE; mesh_obj(ID + '_wheel_spoke%d' % k, bm_turned((0.04 * math.cos(a), 0, 0.04 * math.sin(a)), ((RW - 0.026) * math.cos(a), 0, (RW - 0.026) * math.sin(a)), SP, 12), wood, parent=wh)
+  mesh_obj(ID + '_wheel_axle', bm_turned((0, -0.084, 0), (0, 0.126, 0), [(0.0, 0.016), (1.0, 0.016)], 16), iron, parent=wh)
+  mesh_obj(ID + '_wheel_axle_nut', bushing((0, -0.083, 0), Y_, 0.004, 0.012, 0.008), iron, parent=wh)
+  mesh_obj(ID + '_wheel_crank', bm_box(0.018, 0.008, RC + 0.018, (0, 0.122, -RC / 2), bevel=0.003), iron, parent=wh)
+  mesh_obj(ID + '_wheel_crank_pin', bm_turned((0, 0.118, -RC), (0, 0.1495, -RC), [(0.0, 0.008), (0.88, 0.008), (0.885, 0.017), (1.0, 0.017)], 16), iron, parent=wh)
+  # ---- flyer (orifice, turned crossbar, two arms with hooks, shaft, flyer whorl) and bobbin (own whorl, yarn)
+  fl = empty(ID + '_flyer', (FX, 0, FZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'wheel'})
+  mesh_obj(ID + '_flyer_shaft', bm_turned((0, -0.118, 0), (0, 0.068, 0), [(0.0, 0.01), (0.95, 0.01), (0.96, 0.016), (1.0, 0.016)], 12), iron, parent=fl)
+  mesh_obj(ID + '_flyer_orifice', bm_rev((0, -0.118, 0), Y_, [(0.004, 0.004), (0.004, 0.0085), (-0.046, 0.0085), (-0.052, 0.0105), (-0.059, 0.0125), (-0.061, 0.011), (-0.061, 0.004)], 16), iron, parent=fl)
+  mesh_obj(ID + '_flyer_bar', bm_turned((-0.064, -0.113, 0), (0.064, -0.113, 0), cr_profile([(0.0, 0.012), (0.12, 0.015), (0.3, 0.012), (0.45, 0.018), (0.5, 0.02), (0.55, 0.018), (0.7, 0.012), (0.88, 0.015), (1.0, 0.012)], 3), 12), wood, parent=fl)
+  AP = cr_profile([(0.0, 0.014), (0.1, 0.012), (0.6, 0.011), (0.85, 0.009), (0.9, 0.012), (0.96, 0.008), (1.0, 0.003)], 3)
+  for sx in (-1, 1): mesh_obj(ID + '_flyer_arm%d' % sx, bm_turned((sx * 0.054, -0.113, 0), (sx * 0.054, -0.028, 0), AP, 12), wood, parent=fl)
+  hk = bmesh.new()
+  for j in range(7):   # bent wire hooks on the +x arm, the yarn is moved along them to fill the bobbin evenly
+    y_ = -0.093 + j * 0.0095; hp = [Vector((0.0585 + 0.0085 * math.sin(math.pi * 0.85 * t), y_ + 0.003 * (1 - math.cos(math.pi * 0.85 * t)), 0.0)) for t in np.linspace(0, 1, 7)]
+    bm_merge(hk, bm_tube(hp, 0.0011, 6))
+  mesh_obj(ID + '_flyer_hooks', hk, iron, parent=fl)
+  mesh_obj(ID + '_flyer_whorl', bm_rev((0, 0, 0), Y_, vgroove(0.002, 0.016, 0.038, 0.007, 0.0045), 32), wood, parent=fl)
+  # leader: yarn out of the orifice, along the bar's front, out along the arm to the 3rd hook, then toward the bobbin
+  ldr = [Vector((0, -0.30, -0.004)), Vector((0, -0.2, 0)), Vector((0, -0.126, 0)), Vector((0.012, -0.1245, 0)), Vector((0.05, -0.1245, 0)), Vector((0.0625, -0.117, 0)), Vector((0.0625, -0.09, 0)), Vector((0.0625, -0.075, 0)), Vector((0.05, -0.072, 0)), Vector((0.037, -0.071, 0))]
+  mesh_obj(ID + '_flyer_leader', bm_tube(ldr, 0.0011, 6), yarnm, parent=fl)
+  bb_ = empty(ID + '_bobbin', (FX, 0, FZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'wheel'})
+  BL_ = [(-0.101, 0.0068), (-0.101, 0.038), (-0.0995, 0.041), (-0.0965, 0.041), (-0.096, 0.038), (-0.095, 0.012), (-0.031, 0.012), (-0.030, 0.038), (-0.0295, 0.041), (-0.0255, 0.041), (-0.025, 0.038), (-0.024, 0.012), (-0.018, 0.012)] + vgroove(-0.016, -0.002, 0.030, 0.007, 0.012)[1:-1] + [(-0.002, 0.0068)]
+  mesh_obj(ID + '_bobbin_spool', bm_rev((0, 0, 0), Y_, BL_, 32), wood, parent=bb_)
+  n = content('yarn', 'spun wool yarn on the bobbin', 'tool', ['hold', 'knit', 'weave'], bb_, (0, 0, 0), threaded=True)
+  YL = [(-0.0935, 0.0121)] + [(-0.0935 + 0.062 * t, 0.0121 + 0.0175 * math.sin(math.pi * t) ** 0.6 + 0.004 * t * (1 - t)) for t in np.linspace(0.04, 0.96, 14)] + [(-0.0315, 0.0121)]
+  def yr(t, z, r): return r * (1 + 0.025 * noise.noise(Vector((math.cos(t) * 3, math.sin(t) * 3, z * 90))) * (1 if r > 0.0125 else 0))
+  ybm = bm_rev((0, 0, 0), Y_, YL, 40)
+  for v in ybm.verts:   # cross-wound lumps, never past the flanges
+    rr = math.hypot(v.co.x, v.co.z)
+    if rr > 0.0125: f_ = 1 + 0.03 * noise.noise(Vector((v.co.x * 60, v.co.y * 140, v.co.z * 60))); v.co.x *= f_; v.co.z *= f_
+  mesh_obj(n.name + '_wound', ybm, yarnm, parent=n)
+  # ---- treadle: a paddle hinged on the bar by two leather-lined knuckles, iron pin at the tail for the footman
+  tr = empty(ID + '_treadle', (0, HY, HZ), ROOT, {'use': 'press', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'drives': 'wheel', 'press': 'foot'})
+  TY0, TY1 = 0.0265, YC - HY + 0.018            # board from just behind the bar to past the footman pin (node-local y)
+  tb = bmesh.new(); outline = [(-0.12, TY0), (0.24, TY0), (0.24, TY1), (0.16, TY1)]; th_ = 0.022
+  vs_ = [[tb.verts.new((x_, y_, z_)) for x_, y_ in outline] for z_ in (-th_ / 2, th_ / 2)]
+  tb.faces.new(vs_[1]); tb.faces.new(vs_[0][::-1])
+  for k in range(4): tb.faces.new((vs_[0][k], vs_[0][(k + 1) % 4], vs_[1][(k + 1) % 4], vs_[1][k]))
+  bmesh.ops.bevel(tb, geom=tb.edges[:], offset=0.005, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+  mesh_obj(ID + '_treadle_board', tb, wood, parent=tr, grain=1)
+  for kx in (-0.06, 0.18):
+    mesh_obj(ID + '_treadle_knuckle%d' % int((kx + 1) * 100), bushing((kx, 0, 0), X_, 0.0155, 0.025, 0.04), leather, parent=tr)
+    mesh_obj(ID + '_treadle_strap%d' % int((kx + 1) * 100), bm_box(0.04, 0.012, 0.006, (kx, 0.024, 0.0), bevel=0.002), leather, parent=tr)
+  ZP = th_ / 2 + 0.016                          # footman pin height above the board centre
+  for cx in (WX - 0.017, WX + 0.017): mesh_obj(ID + '_treadle_cheek%d' % int(cx * 1000), bm_box(0.006, 0.02, ZP + 0.008 - th_ / 2, (cx, YC - HY, th_ / 2 + (ZP + 0.008 - th_ / 2) / 2), bevel=0.0015), iron, parent=tr)
+  mesh_obj(ID + '_treadle_pin', bm_turned((WX - 0.02, YC - HY, ZP), (WX + 0.02, YC - HY, ZP), [(0.0, 0.007), (1.0, 0.007)], 12), iron, parent=tr)
+  # ---- footman: turned rod, eye on the treadle pin (axis x), eye on the crank pin (axis y)
+  T0 = Vector((WX, YC, HZ + ZP)); P0 = Vector((WX, YC, WZ - RC)); FL_ = (P0 - T0).length
+  fm = empty(ID + '_footman', T0, ROOT, {'joint': 'follow', 'between': ['treadle_pin', 'wheel_crank_pin'], 'length_m': round(FL_, 4)})
+  mesh_obj(ID + '_footman_eye_lo', bushing((0, 0, 0), X_, 0.0052, 0.011, 0.016), iron, parent=fm)
+  mesh_obj(ID + '_footman_eye_hi', bushing((0, 0, FL_), Y_, 0.0052, 0.011, 0.010), iron, parent=fm)
+  mesh_obj(ID + '_footman_rod', bm_turned((0, 0, 0.0105), (0, 0, FL_ - 0.0105), cr_profile([(0.0, 0.01), (0.05, 0.014), (0.1, 0.011), (0.5, 0.013), (0.9, 0.011), (0.95, 0.014), (1.0, 0.01)], 3), 12), wood, parent=fm)
+  # ---- drive band: one cord, two loops, each riding a wheel groove and a whorl groove (open-belt tangents)
+  def band_loop(yp, r1, r2):
+    c1 = Vector((WX, WZ)); c2 = Vector((FX, FZ)); d = c2 - c1; D = d.length; u = d / D; p = Vector((-u.y, u.x)); s = (r1 - r2) / D; cs = math.sqrt(1 - s * s)
+    mp, mm = u * s + p * cs, u * s - p * cs
+    def arc(c, r, m0, m1, via, n):
+      a0, a1, av = math.atan2(m0.y, m0.x), math.atan2(m1.y, m1.x), math.atan2(via.y, via.x)
+      sw = (a1 - a0) % (2 * math.pi); inside = ((av - a0) % (2 * math.pi)) < sw
+      if not inside: sw -= 2 * math.pi
+      return [c + Vector((math.cos(a0 + sw * t), math.sin(a0 + sw * t))) * r for t in np.linspace(0, 1, n)]
+    pts2 = arc(c1, r1, mp, mm, -u, 64) + arc(c2, r2, mm, mp, u, 24)
+    pts3 = [Vector((q.x, yp, q.y)) for q in pts2]; pts3.append(pts3[0]); return pts3
+  rA, rB, rW = 0.0348, 0.0268, RW - 0.0042          # cord centre radii in the V grooves (about 0.5 mm off both flanks)
+  bd = bmesh.new(); bm_merge(bd, bm_tube(band_loop(GA, rW, rA), 0.0018, 8, caps=False)); bm_merge(bd, bm_tube(band_loop(GB, rW, rB), 0.0018, 8, caps=False))
+  parts2 = mesh_obj(ID + '_band', bd, flat_mat('drive band cotton cord', (0.85, 0.82, 0.74), rough=0.8)); parts2.parent = ROOT
+  RATIO_F, RATIO_B = round(rW / rA, 3), round(rW / rB, 3)
+  for o_, r_ in ((fl, RATIO_F), (bb_, RATIO_B)):
+    t_ = json.loads(o_['tw']); t_['ratio'] = r_; o_['tw'] = json.dumps(t_)
+  t_ = json.loads(wh['tw']); t_.update(ratio_flyer=RATIO_F, ratio_bobbin=RATIO_B); wh['tw'] = json.dumps(t_)
+  # ---- the drive, solved: wheel angle -> crank pin -> treadle angle (|pin - treadle pin| = footman length)
+  def rot_about(c, ax, ang): return Matrix.Translation(c) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-c)
+  HP = Vector((0, HY, HZ))
+  def drive(th):
+    P = rot_about(Vector((WX, 0, WZ)), Y_, th) @ P0
+    f = lambda a: (P - rot_about(HP, X_, math.radians(a)) @ T0).length - FL_
+    a0, a1 = -3.0, 30.0; f0 = f(a0)
+    for _ in range(60):
+      m = (a0 + a1) / 2; fm_ = f(m)
+      if (f0 > 0) == (fm_ > 0): a0, f0 = m, fm_
+      else: a1 = m
+    ph = math.radians((a0 + a1) / 2); T = rot_about(HP, X_, ph) @ T0
+    return ph, T, P
+  phs = [math.degrees(drive(math.radians(a))[0]) for a in range(0, 360, 2)]
+  # clip 'spin': one wheel turn in 36 frames (1.5 s at 24 fps); the game can also drive it from tw (ratios, mechanism)
+  sc.render.fps = 24; NFR = 36
+  for o_ in (wh, fl, bb_, tr): o_.rotation_mode = 'XYZ'
+  fm.rotation_mode = 'QUATERNION'
+  for i in range(NFR + 1):
+    th = 2 * math.pi * i / NFR; ph, T, P = drive(th)
+    wh.rotation_euler = (0, th, 0); wh.keyframe_insert('rotation_euler', frame=i)
+    fl.rotation_euler = (0, th * RATIO_F, 0); fl.keyframe_insert('rotation_euler', frame=i)
+    bb_.rotation_euler = (0, th * RATIO_B, 0); bb_.keyframe_insert('rotation_euler', frame=i)
+    tr.rotation_euler = (ph, 0, 0); tr.keyframe_insert('rotation_euler', frame=i)
+    fm.location = T; fm.keyframe_insert('location', frame=i)
+    fm.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((P - T).normalized()); fm.keyframe_insert('rotation_quaternion', frame=i)
+  for o_ in (wh, fl, bb_, tr, fm):
+    for fc in o_.animation_data.action.fcurves if hasattr(o_.animation_data.action, 'fcurves') else []:
+      for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+  sc.frame_start, sc.frame_end = 0, NFR; sc.frame_set(0)
+  for o_ in (wh, fl, bb_, tr): o_.rotation_euler = (0, 0, 0)
+  fm.location = T0; fm.rotation_quaternion = (1, 0, 0, 0)
+  EXPORT_KW = dict(export_animation_mode='ACTIVE_ACTIONS')   # the five keyed nodes export as ONE glTF animation
+  nw = content('wool', 'combed wool on the distaff', 'tool', ['spin', 'hold'], ROOT, (DX, DY, 0.78), threaded=True)
+  # combed fleece dressed loosely on the distaff: lumpy multi-octave puffs that twist round the staff, a few loose
+  # locks hanging, and a linen ribbon criss-crossed down it to hold the fibre on
   def wr(t, z, r):
     tw = t + z * 9.0
     return r * max(0.55, 1 + 0.5 * noise.noise(Vector((math.cos(tw) * 1.6, math.sin(tw) * 1.6, z * 6))) + 0.2 * noise.noise(Vector((math.cos(tw) * 5, math.sin(tw) * 5, z * 18))) + 0.07 * noise.noise(Vector((math.cos(tw) * 14, math.sin(tw) * 14, z * 50))))
@@ -2600,7 +2724,7 @@ elif RECIPE == 'spinning_wheel':
       f_ = j / 8; z_ = z0 - L * f_; t_ = t0 + 0.25 * math.sin(f_ * 5 + k)
       rr_ = (wool_r(t0, z0) - 0.004) if j == 0 else max(0.015, wool_r(t0, z0) * (1 - 0.5 * f_)) + 0.006 * math.sin(f_ * 7 + k)
       pts_.append(Vector((rr_ * math.cos(t_), rr_ * math.sin(t_), z_)))
-    mesh_obj(nw.name + '_lock%d' % k, bm_tube(pts_, 0.0045 - 0.0025 * 0, 8), wool, parent=nw)
+    mesh_obj(nw.name + '_lock%d' % k, bm_tube(pts_, 0.0045, 8), wool, parent=nw)
   rib = flat_mat('linen ribbon faded madder', (0.42, 0.13, 0.10), rough=0.85, spec=0.3)
   rp_ = []
   for j in range(61):
@@ -2610,13 +2734,13 @@ elif RECIPE == 'spinning_wheel':
   for j in range(61):
     f_ = j / 60; z_ = 0.225 - 0.17 * f_; t_ = 1.3 - f_ * 2 * math.pi * 2.0; rp_.append(Vector((math.cos(t_), math.sin(t_), 0)) * (wool_r(t_, z_) + 0.0085) + Vector((0, 0, z_)))
   mesh_obj(nw.name + '_ribbon2', bm_tube(rp_, 0.0022, 6), rib, parent=nw)
-  # drive band: a loop of cord from the wheel's groove round the whorl
-  bd = bmesh.new(); pts = [Vector((WX + RW * math.cos(a), 0, WZ + RW * math.sin(a))) for a in np.linspace(math.radians(110), math.radians(250), 12)]
-  pts = pts + [Vector((-0.2325 - 0.034 * math.cos(a), 0, 0.61 - 0.034 * math.sin(a) * -1)) for a in np.linspace(math.radians(-70), math.radians(70), 6)] + [pts[0]]
-  parts2 = mesh_obj(ID + '_band', bm_tube(pts, 0.0018, 6, caps=False), flat_mat('drive band cotton cord', (0.85, 0.82, 0.74), rough=0.8)); parts2.parent = ROOT
-  use_point('spin', (-0.05, -0.45, 0), 'spin', facing=[0, 1], chair_slot=True, seat_h=0.45, target='wheel')
-  use_point('treadle', (-0.05, 0.1, 0.06), 'press', target='treadle', press='foot')
-  META.update(era='III', type='spinning_wheel', mass_kg=7, front=[0, -1], makes='woollen yarn from combed fleece')
+  use_point('spin', (-0.12, -0.62, 0), 'spin', facing=[0, 1], chair_slot=True, seat_h=0.45, target='wheel')
+  use_point('treadle', (0.06, -0.12, 0.075), 'press', target='treadle', press='foot')
+  META.update(era='III', type='spinning_wheel', mass_kg=7, front=[0, -1], makes='woollen yarn from combed fleece', clip='spin',
+              mechanism=dict(kind='treadle_crank', wheel=ID + '_wheel', axis=[0, 1, 0], crank_pin=[round(x, 5) for x in P0], treadle=ID + '_treadle', treadle_axis=[1, 0, 0],
+                             treadle_hinge=[0, HY, HZ], foot_point=[round(x, 5) for x in T0], footman=ID + '_footman', footman_len=round(FL_, 5), treadle_range_deg=[-3.0, 30.0],
+                             stroke_deg=[round(min(phs), 2), round(max(phs), 2)], band=ID + '_band', rim=ID + '_wheel_rim',
+                             followers=[dict(node=ID + '_flyer', ratio=RATIO_F, whorl=ID + '_flyer_whorl'), dict(node=ID + '_bobbin', ratio=RATIO_B, whorl=ID + '_bobbin_spool')]))
 elif RECIPE == 'oil_lamp':
   # era II-III clay oil lamp (wheel-thrown, pinched spout, ring handle) on a flat stone: olive/animal oil inside, a
   # twisted flax wick in the spout; lit = a small flame '_stream' mesh + light. 0.13 x 0.08 x 0.05.
@@ -2890,7 +3014,7 @@ info['meta'] = meta; info['uses'] = USES; info['contents'] = [c['id'] for c in C
 for o in sc.objects: o.select_set(True)
 uv_repair(list(sc.objects))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa', 'vcol_active.py')).read()); vcol_active(list(sc.objects))   # 13 Dec shared fix: any colour layer ships as COLOR_0, never a white COLOR_0 beside it
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, **globals().get('EXPORT_KW', {}))   # a recipe with a clip (spinning wheel) sets EXPORT_KW
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
 json.dump(info, open(os.path.join(OUT, ID + '_make.json'), 'w'), indent=1)
 print('MAKE_DONE', ID, json.dumps({k: info[k] for k in ('size_m', 'tris')}))
