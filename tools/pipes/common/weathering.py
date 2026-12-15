@@ -158,8 +158,11 @@ def _graph(nt, colour_sock, p, box):
         tc = _mr(nt, t, -L, L, -L, L)   # clamp along the grip
         sc = nt.nodes.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[0].default_value = tuple(ax); nt.links.new(tc, sc.inputs['Scale'])
         dist = vm('DISTANCE', d, sc.outputs['Vector'])
-        f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, r * 0.7, r * 1.4, 1.0, 0.0), brk), p['use'])
-        col = _mix(nt, f, col, _mix(nt, 1.0, col, (0.62, 0.55, 0.48), 'MULTIPLY'))
+        # a recipe may also ask for a harder, darker grip (wear_k: strength x, wear_tint: multiply colour, wear_edge: falloff
+        # width as a share of r); without them the grip is as before. b3 tools fix 3: the adze grip read at 1 m but not at 2 m
+        k_ = u.get('k') or 1.0; e_ = u.get('edge') or 0.35
+        f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, r * (1.05 - e_), r * (1.05 + e_), 1.0, 0.0), brk), min(1.0, p['use'] * k_))
+        col = _mix(nt, f, col, _mix(nt, 1.0, col, tuple(u.get('tint') or (0.62, 0.55, 0.48)), 'MULTIPLY'))
       elif u['kind'] == 'strike':
         dist = vm('DISTANCE', pos, a)
         f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, 0.012, 0.022, 1.0, 0.0), brk), p['use'] * 0.8)
@@ -267,7 +270,7 @@ def apply(objs, preset='stone', **over):
       at = tuple(o.matrix_world.translation)
       if d_.get('use') == 'hold' and d_.get('grip_axis'):
         ax = tuple(mathutils_vec(d_['grip_axis']).normalized())   # recipes write grip_axis in the item's (world) frame
-        us.append({'kind': 'hold', 'at': at, 'axis': ax, 'len': d_.get('wear_len_m'), 'r': d_.get('wear_r_m')})
+        us.append({'kind': 'hold', 'at': at, 'axis': ax, 'len': d_.get('wear_len_m'), 'r': d_.get('wear_r_m'), 'k': d_.get('wear_k'), 'tint': d_.get('wear_tint'), 'edge': d_.get('wear_edge')})
       elif d_.get('use') == 'strike': us.append({'kind': 'strike', 'at': at})
     p['_uses'] = us; report['uses'] = us
   import mathutils

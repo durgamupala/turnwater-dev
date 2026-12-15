@@ -163,7 +163,15 @@ def smartphone():
   # 6.1-inch class phone: 146.5 x 71.5 x 7.8 mm, aluminium frame, glass front with a lit picture, frosted glass back,
   # dual camera island, side keys, USB-C port and speaker holes. Lies face up, rocking on its camera island.
   W_, L_, H_ = 0.0715, 0.1465, 0.0078; parts = []; hz = 0.0012   # back sits on the camera island height
-  frame = alu('phone frame', (0.50, 0.51, 0.53), 0.32); back = mat_once('pback', lambda: flat_mat('frosted back glass', (0.045, 0.075, 0.068), rough=0.42, spec=0.5))
+  # PHONE_REAL (b3 tools fix 3, 15 Dec; default on, 0 = the earlier phone): no fair photo score yet; a real-material pass.
+  # A carried phone is not flat CG: the frame is bead-blasted anodising with faint machining lines and paler rubbed patches;
+  # the frosted back carries glossy finger-oil smudges (darker and shinier, not lighter); the case is matte silicone gone a
+  # little grey with handling; the white charger has a dull, slightly grubby skin.
+  real = os.environ.get('PHONE_REAL', '1') != '0'
+  if not real: frame = alu('phone frame', (0.50, 0.51, 0.53), 0.32); back = mat_once('pback', lambda: flat_mat('frosted back glass', (0.045, 0.075, 0.068), rough=0.42, spec=0.5))
+  else:
+    frame = mat_once('pframe_r', lambda: _tex_mat('phone frame bead-blasted anodised aluminium metal', (0.47, 0.48, 0.50), 0.36, metal=1.0, tile=0.04, seed=11, streak=0.3, mottle=0.35, dark=(0.56, 0.57, 0.59), specks=0.15, hrel=0.12, mgain=1.0, mrough=-0.08))
+    back = mat_once('pback_r', lambda: _tex_mat('frosted back glass, handled', (0.050, 0.080, 0.073), 0.46, spec=0.5, tile=0.09, seed=12, mottle=0.6, dark=(0.034, 0.058, 0.052), mgain=1.3, mrough=-0.28, fine=0.3))
   parts.append(mesh_obj(ID + '_frame', rrect_slab(W_, L_, H_ - 0.0016, 0.0095, 0.0011, (0, 0, hz + 0.0006)), frame))
   parts.append(mesh_obj(ID + '_back', rrect_slab(W_ - 0.0008, L_ - 0.0008, 0.0007, 0.009, 0.0003, (0, 0, hz)), back))
   sw, sl = 0.0662, 0.1415; zt = hz + H_; zb = zt - 0.0009
@@ -200,7 +208,7 @@ def smartphone():
   place_all(Matrix.Translation((0, piv, 0)) @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Translation((0, -piv, 0)))
   pz = (hz + H_ / 2) - (piv + L_ / 2) * math.sin(tilt)   # port height after the tilt
   # what comes with it: charger, cable plugged into the phone, a case
-  wht = plastic('charger', (0.80, 0.80, 0.78), 0.45)
+  wht = plastic('charger', (0.80, 0.80, 0.78), 0.45) if not real else mat_once('pchg_r', lambda: _tex_mat('white charger plastic, handled', (0.76, 0.76, 0.735), 0.5, spec=0.4, tile=0.05, seed=13, mottle=0.12, dark=(0.64, 0.635, 0.60), grime=0.25, mgain=0.6, fine=0.3))
   n = content('charger', 'USB-C wall charger 20 W', 'tool', ['plug_in', 'charge'], ROOT, (0.075, -0.115, 0.0), (0, 0, 0.3), fits=['mains_euro'], port='usb_c', watts=20)
   mesh_obj(n.name + '_body', rrect_slab(0.030, 0.034, 0.028, 0.004, 0.003, (0, 0, 0)), wht, parent=n)
   for sx in (-1, 1):
@@ -216,7 +224,7 @@ def smartphone():
   rings = [rrect_ring(hx_, hy_, 0.034, 0.034, 0.0085, 0.0, 8), rrect_ring(0, 0, cw - 0.002, cl - 0.002, r0 - 0.001, 0.0, 8), rrect_ring(0, 0, cw, cl, r0, 0.001, 8),
            rrect_ring(0, 0, cw, cl, r0, H_ + 0.002, 8), rrect_ring(0, 0, cw - 0.003, cl - 0.003, r0 - 0.0015, H_ + 0.0022, 8), rrect_ring(0, 0, cw - 2 * t_, cl - 2 * t_, r0 - t_, H_ - 0.001, 8),
            rrect_ring(0, 0, cw - 2 * t_, cl - 2 * t_, r0 - t_, t_, 8), rrect_ring(hx_, hy_, 0.034, 0.034, 0.0085, t_, 8)]
-  mesh_obj(cs.name + '_shell', bm_loft(rings, caps=False, cyclic=True), mat_once('casem', lambda: flat_mat('silicone case', (0.16, 0.15, 0.13), rough=0.7, spec=0.3)), parent=cs)
+  mesh_obj(cs.name + '_shell', bm_loft(rings, caps=False, cyclic=True), mat_once('casem', lambda: flat_mat('silicone case', (0.16, 0.15, 0.13), rough=0.7, spec=0.3)) if not real else mat_once('casem_r', lambda: _tex_mat('silicone rubber case, handled', (0.16, 0.15, 0.13), 0.72, spec=0.3, tile=0.08, seed=14, mottle=0.45, dark=(0.20, 0.19, 0.17), grime=0.2, mgain=0.8, mrough=-0.12, fine=0.4, hrel=0.08)), parent=cs)
   globals()['KIND'] = 'device'
   era_meta(era='VI', type='phone', mass_kg=0.17, battery_wh=12, features=['screen', 'camera', 'speaker', 'microphone', 'vibrate'], front=[0, -1], rest='face_up')
 R_['smartphone'] = smartphone
@@ -422,7 +430,16 @@ def camera():
   # mirrorless camera, original design: 130 x 78 x 48 mm body with a deep right grip, viewfinder hump, two top dials,
   # shutter button, 24-70 class zoom lens (ribbed zoom + focus rings), tilting rear screen showing live view; comes
   # with lens cap, neck strap, battery charger.
-  blk = flat_mat('camera body textured rubber', (0.022, 0.022, 0.024), rough=0.6, spec=0.35); mg = alu('camera top', (0.06, 0.06, 0.065), 0.4)
+  # CAMERA_REAL (b3 tools fix 3, 15 Dec; default on, 0 = the earlier camera): no fair photo score yet; a real-material pass.
+  # A used camera is several blacks, not one: pebbled leatherette on the body and grip with a few smoother, shinier patches
+  # where the hand sits; a satin black painted top plate and dials (paint, not bare metal; the weathering edge wear shows
+  # the metal at the corners); a smoother satin plastic lens barrel and cap; a woven strap.
+  real = os.environ.get('CAMERA_REAL', '1') != '0'
+  if not real: blk = flat_mat('camera body textured rubber', (0.022, 0.022, 0.024), rough=0.6, spec=0.35); mg = alu('camera top', (0.06, 0.06, 0.065), 0.4); lensm = blk
+  else:
+    blk = mat_once('cbody_r', lambda: _tex_mat('camera body pebbled leatherette rubber', (0.036, 0.036, 0.038), 0.64, spec=0.35, tile=0.025, seed=21, specks=2.0, mottle=0.35, dark=(0.052, 0.051, 0.052), mgain=1.1, mrough=-0.2, hrel=0.9))
+    mg = mat_once('ctop_r', lambda: _tex_mat('camera top plate satin black paint', (0.042, 0.042, 0.045), 0.36, spec=0.5, tile=0.04, seed=22, mottle=0.3, dark=(0.062, 0.062, 0.066), mgain=1.0, mrough=-0.1, fine=0.25))
+    lensm = mat_once('clens_r', lambda: _tex_mat('lens barrel satin black plastic', (0.032, 0.032, 0.034), 0.40, spec=0.45, tile=0.05, seed=23, streak=0.25, mottle=0.25, dark=(0.048, 0.048, 0.050), mgain=0.9, mrough=-0.1, fine=0.2))
   W_, H_, D_ = 0.130, 0.078, 0.042; parts = []
   parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, H_, 0.006, 0.004, (0, 0, 0)), blk))
   grip = rrect_slab(0.032, 0.026, H_ - 0.006, 0.010, 0.008, (W_ / 2 - 0.018, -D_ / 2 - 0.006, 0)); parts.append(mesh_obj(ID + '_grip', grip, blk))
@@ -439,7 +456,7 @@ def camera():
   lz = 0.040; lx = -0.012
   # fixed barrel with a 0.5 mm-clear groove where the zoom ring turns; the ribbed ring is its own part on the zoom node
   lens = bm_lathe([(0.0, 0.0), (0.030, 0.0), (0.032, 0.006), (0.032, 0.012), (0.0305, 0.012), (0.0305, 0.050), (0.033, 0.050), (0.033, 0.060), (0.035, 0.064), (0.036, 0.082), (0.034, 0.086), (0.0, 0.086)], 64)
-  lo = mesh_obj(ID + '_lens', to_front(lens, (lx, -D_ / 2, lz)), blk); parts.append(lo)
+  lo = mesh_obj(ID + '_lens', to_front(lens, (lx, -D_ / 2, lz)), lensm); parts.append(lo)
   glass_ = to_front(bm_lathe([(0, 0.0855), (0.028, 0.0855), (0.028, 0.0858), (0, 0.0862)], 48), (lx, -D_ / 2, lz)); parts.append(mesh_obj(ID + '_frontglass', glass_, mat_once('lensglass', lambda: flat_mat('coated lens glass', (0.01, 0.012, 0.02), rough=0.02, spec=0.5))))
   zr = node('zoom', (lx, -D_ / 2 - 0.03, lz), {'use': 'zoom', 'joint': 'rotate', 'axis': [0, -1, 0], 'range_deg': [0, 75], 'focal_mm': [24, 70]})
   zb = to_front(bm_lathe([(0.0310, 0.0125), (0.0330, 0.0125), (0.0330, 0.0495), (0.0310, 0.0495)], 64, rfun=lambda t, z, r: r * (1 - 0.012 * abs(math.sin(t * 60))) if r > 0.032 else r), (lx, -D_ / 2, lz))
@@ -461,8 +478,8 @@ def camera():
   use_point('watch', (-0.012, 0.35, 0.05), 'watch', target=ID + '_screen', facing=[0, -1])
   use_point('charge', (-W_ / 2 - 0.0002, 0.006, 0.030), 'charge', port='usb_c', battery_wh=16)
   n = content('lens_cap', 'lens cap', 'tool', ['fit', 'remove'], ROOT, (0.105, -0.05, 0.0), fits_item=ID + '_lens')
-  mesh_obj(n.name + '_cap', bm_lathe([(0, 0), (0.0355, 0), (0.0365, 0.006), (0.0355, 0.009), (0, 0.0085)], 48), blk, parent=n)
-  sm = mat_once('strap', lambda: flat_mat('woven nylon strap', (0.04, 0.04, 0.045), rough=0.85, spec=0.2))
+  mesh_obj(n.name + '_cap', bm_lathe([(0, 0), (0.0355, 0), (0.0365, 0.006), (0.0355, 0.009), (0, 0.0085)], 48), lensm, parent=n)
+  sm = mat_once('strap', lambda: flat_mat('woven nylon strap', (0.04, 0.04, 0.045), rough=0.85, spec=0.2)) if not real else mat_once('strap_r', lambda: _tex_mat('woven nylon strap', (0.045, 0.045, 0.050), 0.82, spec=0.2, tile=0.02, seed=24, streak=1.4, mottle=0.2, dark=(0.065, 0.064, 0.062), grime=0.3, hrel=0.4))
   c_cable('strap', 'neck strap', [(-W_ / 2 - 0.004, 0, H_ - 0.012), (-W_ / 2 - 0.03, 0.02, 0.004), (-0.11, 0.09, 0.004), (0.0, 0.13, 0.004), (0.11, 0.09, 0.004), (W_ / 2 + 0.03, 0.02, 0.004), (W_ / 2 + 0.004, 0, H_ - 0.012)], 0.004, sm, ['strap_lug'], plugged_into=[ID + '_lug0', ID + '_lug1'])
   wht = plastic('ccharger', (0.03, 0.03, 0.032), 0.5)
   n = content('charger', 'USB-C charger', 'tool', ['plug_in', 'charge'], ROOT, (-0.13, -0.07, 0.0), (0, 0, 0.4), fits=['mains_euro'], port='usb_c', watts=18)
@@ -1046,9 +1063,20 @@ def launch_console():
   # poll, vehicle telemetry), and a key panel: lit GO / HOLD / comms keys, power key, and the ABORT key under a
   # flip-up red guard. Comes with the keyboard, a trackball, the comms headset and the countdown procedures binder.
   global KIND; parts = []
-  steel = mat_once('lcsteel', lambda: flat_mat('console grey powder coat paint', (0.19, 0.20, 0.215), rough=0.5, spec=0.4))
-  top_m = mat_once('lctop', lambda: flat_mat('worktop dark laminate plastic', (0.06, 0.065, 0.07), rough=0.45, spec=0.4))
-  body = plastic('peripheral black', (0.04, 0.04, 0.045), 0.5)
+  # CONSOLE_REAL (b3 tools fix 3, 15 Dec; default on, 0 = the earlier console): no fair photo score yet; a real-material
+  # pass. A console that has run years of counts: powder coat with its orange-peel skin and a dusty wash in the low spots;
+  # a dark laminate worktop with a fine fleck and greyer, shinier patches where forearms and binders slide; peripherals with
+  # a satin skin polished where they are handled; a vinyl binder gone pale and grubby at the edges.
+  real = os.environ.get('CONSOLE_REAL', '1') != '0'
+  if not real:
+    steel = mat_once('lcsteel', lambda: flat_mat('console grey powder coat paint', (0.19, 0.20, 0.215), rough=0.5, spec=0.4))
+    top_m = mat_once('lctop', lambda: flat_mat('worktop dark laminate plastic', (0.06, 0.065, 0.07), rough=0.45, spec=0.4))
+    body = plastic('peripheral black', (0.04, 0.04, 0.045), 0.5); binm = plastic('binder blue', (0.08, 0.16, 0.38), 0.55)
+  else:
+    steel = mat_once('lcsteel_r', lambda: _tex_mat('console grey powder coat paint', (0.19, 0.20, 0.215), 0.5, spec=0.4, tile=0.08, seed=31, mottle=0.25, dark=(0.155, 0.162, 0.175), grime=0.4, mgain=0.9, hrel=0.3))
+    top_m = mat_once('lctop_r', lambda: _tex_mat('worktop dark laminate plastic', (0.058, 0.063, 0.068), 0.48, spec=0.4, tile=0.35, seed=32, specks=1.0, mottle=0.3, dark=(0.078, 0.083, 0.088), mgain=0.9, mrough=-0.15, fine=0.3))
+    body = mat_once('lcperiph_r', lambda: _tex_mat('peripheral black plastic', (0.040, 0.040, 0.045), 0.5, spec=0.4, tile=0.04, seed=33, mottle=0.3, dark=(0.058, 0.058, 0.062), mgain=1.0, mrough=-0.15, fine=0.3))
+    binm = mat_once('lcbinder_r', lambda: _tex_mat('binder blue vinyl plastic', (0.08, 0.16, 0.38), 0.55, spec=0.4, tile=0.06, seed=34, mottle=0.35, dark=(0.115, 0.165, 0.30), grime=0.4, mgain=1.1, mrough=-0.1, hrel=0.2))
   Wd, zt = 1.8, 0.73
   parts.append(mesh_obj(ID + '_cabinet', rrect_slab(Wd - 0.02, 0.50, 0.705, 0.008, 0.003, (0, 0.20, 0.0)), steel))     # under the back: y -0.05..0.45
   parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.06, 0.46, 0.06, (0, 0.20, 0.025), bevel=0.0), body))           # dark kick plinth, inside the cabinet outline
@@ -1105,7 +1133,7 @@ def launch_console():
   mesh_obj(hs.name + '_boom', _k1_rod([Vector((-0.11, 0.0, 0.016)), Vector((-0.17, -0.05, 0.010)), Vector((-0.18, -0.12, 0.010))], [0.003, 0.003, 0.005], 8), hm, parent=hs)
   use_point('listen', (0.62, -0.5, 0.9), 'listen', source=hs.name + '_cup0', facing=None)
   bd_ = content('binder', 'countdown procedures binder', 'tool', ['open', 'read'], ROOT, (-0.65, -0.18, zt), (0, 0, 0.12))
-  mesh_obj(bd_.name + '_cover', bm_box(0.25, 0.31, 0.045, (0, 0, 0.0225), bevel=0.003), plastic('binder blue', (0.08, 0.16, 0.38), 0.55), parent=bd_)
+  mesh_obj(bd_.name + '_cover', bm_box(0.25, 0.31, 0.045, (0, 0, 0.0225), bevel=0.003), binm, parent=bd_)
   KIND = 'device'; era_meta(era='VII', type='control_console', mass_kg=165.0, power_w=650, features=['screens', 'count_clock', 'go_no_go_poll', 'abort_key', 'intercom'], sounds=['key_click', 'alarm', 'comms_chatter'],
                             front=[0, -1], rest='floor', seat='office_chair in front (knee room 0.4 m)')
 R_['launch_console'] = launch_console

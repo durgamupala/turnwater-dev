@@ -218,23 +218,26 @@ R_['hand_saw'] = hand_saw
 def _metal(name, rgb, rough=0.35):
   return mat_once(name, lambda: flat_mat(name + ' metal', rgb, rough=rough, metal=1.0, spec=0.5))
 
-def _tex_mat(name, rgb, rough, metal=0.0, spec=0.5, tile=0.06, n=1024, seed=0, streak=0.0, mottle=0.0, dark=None, specks=0.0, grime=0.0, hrel=0.0):
+def _tex_mat(name, rgb, rough, metal=0.0, spec=0.5, tile=0.06, n=1024, seed=0, streak=0.0, mottle=0.0, dark=None, specks=0.0, grime=0.0, hrel=0.0, mgain=0.45, mrough=0.15, fine=1.0):
   """real-material pass (b3 tools fix 2): a tileable image for a flat colour that read as CG. streak: fine lines along
   U (bone fibres, brushed or drawn metal); mottle: low-frequency patches (patina, handling, mould flow); dark: the
-  colour patches go toward; specks: sparse pores / pits; grime: darker, rougher wash in the low cells"""
+  colour patches go toward; specks: sparse pores / pits; grime: darker, rougher wash in the low cells; mgain: how hard
+  the mottle patches are edged (0.45 soft, fix 2; ~1.5 gives two clear values that read at review distance, fix 3); mrough: roughness
+  change inside the patches (+ duller patina, - glossy finger oil on frosted glass or a polished hand-worn spot); fine: share of the fine grain
+  noise (1 = fix 2; smooth plastics and paint want ~0.25, or the fine roughness grain sparkles like stone)"""
   g = np.random.default_rng(SEED + seed + len(name))
   st = g.normal(0, 1, (n, n)).astype(np.float32); k = 40; c = np.cumsum(np.pad(st, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
   cl = _k1_smooth(g, n, 5) + 0.5 * _k1_smooth(g, n, 14); cl = (cl - cl.mean()) / (cl.std() + 1e-6)
   fn = _k1_smooth(g, n, 40); fn = (fn - fn.mean()) / (fn.std() + 1e-6)
   pk = (g.random((n, n)) > 1 - 0.004 * specks).astype(np.float32) if specks else np.zeros((n, n), np.float32)
-  base = np.array(rgb, np.float32)[None, None]; col = base * (1 + streak * 0.10 * st[..., None] + 0.03 * fn[..., None])
+  base = np.array(rgb, np.float32)[None, None]; col = base * (1 + streak * 0.10 * st[..., None] + 0.03 * fine * fn[..., None])
   if mottle:
-    mm = np.clip(0.5 + 0.45 * cl, 0, 1) * mottle; dk = np.array(dark if dark is not None else tuple(x * 0.55 for x in rgb), np.float32)[None, None]
+    mm = np.clip(0.5 + mgain * cl, 0, 1) * mottle; dk = np.array(dark if dark is not None else tuple(x * 0.55 for x in rgb), np.float32)[None, None]
     col = col * (1 - mm[..., None]) + dk * mm[..., None]
   else: mm = np.zeros((n, n), np.float32)
   gm = np.clip(-0.3 - 0.6 * cl + 0.3 * fn, 0, 1) * grime; col = col * (1 - 0.35 * gm[..., None]) * (1 - 0.6 * pk[..., None])
-  r = np.clip(rough + 0.05 * streak * st + 0.06 * fn + 0.15 * mm + 0.2 * gm + 0.2 * pk, 0.08, 0.95).astype(np.float32)
-  nrm = height_to_normal((0.3 * streak * st + 0.4 * fn - pk).astype(np.float32), hrel).astype(np.float32) if hrel else None
+  r = np.clip(rough + 0.05 * streak * st + 0.06 * fine * fn + mrough * mm + 0.2 * gm + 0.2 * pk, 0.08, 0.95).astype(np.float32)
+  nrm = height_to_normal((0.3 * streak * st + 0.4 * fine * fn - pk).astype(np.float32), hrel).astype(np.float32) if hrel else None
   m = image_mat(name, np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), r, metal=metal, spec=spec, nrm=nrm); m['tile'] = tile; return m   # colours given linear, like flat_mat; image_mat takes sRGB
 
 def bronze_knife():
@@ -246,7 +249,13 @@ def bronze_knife():
   # yellow-brown handling stain and pores.
   real = os.environ.get('KNIFE_REAL', '1') != '0'
   global KIND; parts = []; zc = 0.009
-  bronze = _metal('worked bronze', (0.50, 0.34, 0.16), 0.32) if not real else mat_once('bronze_pat', lambda: _tex_mat('worked bronze with brown patina metal', (0.50, 0.34, 0.16), 0.30, metal=1.0, tile=0.05, seed=3, streak=0.6, mottle=0.55, dark=(0.22, 0.14, 0.07), specks=0.5, hrel=0.4))
+  # KNIFE_PATINA (b3 tools fix 3, default on with KNIFE_REAL, 0 = the fix-2 patina): the fix-2 patina was right up close but
+  # went to one even brown at review distance. Fewer, bigger, hard-edged patches in two clear values (rubbed-bright bronze
+  # against near-chocolate patina) read from 2 m without adding noise: tile 2.4x, mottle edge 1.6 vs 0.45, finer grain cut.
+  pat = os.environ.get('KNIFE_PATINA', '1') != '0'
+  if not real: bronze = _metal('worked bronze', (0.50, 0.34, 0.16), 0.32)
+  elif not pat: bronze = mat_once('bronze_pat', lambda: _tex_mat('worked bronze with brown patina metal', (0.50, 0.34, 0.16), 0.30, metal=1.0, tile=0.05, seed=3, streak=0.6, mottle=0.55, dark=(0.22, 0.14, 0.07), specks=0.5, hrel=0.4))
+  else: bronze = mat_once('bronze_pat2', lambda: _tex_mat('worked bronze with dark patina metal', (0.58, 0.40, 0.19), 0.28, metal=1.0, tile=0.12, seed=3, streak=0.35, mottle=0.88, dark=(0.115, 0.072, 0.038), specks=0.25, hrel=0.3, mgain=1.6))
   bl = knapped('blade', 0.14, 0.032, 0.0055, bronze, at=(0.11, 0, zc), base=0.18, scars=0)
   for p in bl.data.polygons: p.use_smooth = True
   parts.append(bl)

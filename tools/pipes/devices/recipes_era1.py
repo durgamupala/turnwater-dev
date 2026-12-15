@@ -169,16 +169,23 @@ R_['hide_scraper'] = hide_scraper
 def throwing_stick():
   # hunting throwing stick: a naturally bent hardwood limb shaved flat, 620 mm along the bend, 45 x 14 mm lens section,
   # bend about 130 deg; thrown spinning at small game. Lies flat.
+  # THROWSTICK_REAL (b3 tools fix 3, 15 Dec; default on, 0 = the earlier stick): no fair photo score yet; a real-material
+  # pass. The old stick wore the pale stripped-ash stave wood, which reads as fresh timber. A hunting stick is dense
+  # heartwood shaved from a bent limb, oiled and handled for years: a deep red-brown with tight grain, a little glossier
+  # than a raw stave, and a clearly darker, hand-polished band at the throwing grip (hold wear with its own length,
+  # strength, tint and a harder edge, as on the adze).
+  real = os.environ.get('THROWSTICK_REAL', '1') != '0'
   global KIND; parts = []; R = 0.70; a0, a1 = math.radians(-25), math.radians(25); rows = []
   for j in range(41):
     t = j / 40; a = a0 + (a1 - a0) * t; c = Vector((R * math.sin(a), R * (1 - math.cos(a)), 0.0072)); tan = Vector((math.cos(a), math.sin(a), 0)); nrm = Vector((-math.sin(a), math.cos(a), 0))
     w = 0.0225 * (1 - 0.35 * abs(2 * t - 1) ** 2); th = 0.0072 * (1 - 0.3 * abs(2 * t - 1) ** 2)
     if t < 0.03 or t > 0.97: w *= 0.6; th *= 0.7
     rows.append(sec_ring(c, nrm, Vector((0, 0, 1)), w, th, 2.0, 20))
-  parts.append(mesh_obj(ID + '_stick', bm_loft(rows), _e1_wood(), grain=0))
+  wd_ = _e1_wood() if not real else mat_once('tstick_r', lambda: scan_mat('shaved heartwood limb, oiled and handled', 'ash_veneer', '1k', rough_min=0.42, sat=0.95, target=(0.15, 0.085, 0.045), spec=0.18))
+  parts.append(mesh_obj(ID + '_stick', bm_loft(rows), wd_, grain=0))
   finish_static(parts); info['parts'] += ['stick']
   e0 = Vector((R * math.sin(a0), R * (1 - math.cos(a0)), 0.0072)); e1 = Vector((R * math.sin(a1), R * (1 - math.cos(a1)), 0.0072))
-  ah = a0 + (a1 - a0) * 0.1; tool_point('hold', (R * math.sin(ah), R * (1 - math.cos(ah)), 0.0072), 'hold', grip_axis=[math.cos(ah), math.sin(ah), 0], grip='throw')   # on the arc, 10 % in from one end
+  ah = a0 + (a1 - a0) * 0.1; tool_point('hold', (R * math.sin(ah), R * (1 - math.cos(ah)), 0.0072), 'hold', grip_axis=[math.cos(ah), math.sin(ah), 0], grip='throw', **({'wear_len_m': 0.11, 'wear_r_m': 0.03, 'wear_k': 1.8, 'wear_tint': [0.46, 0.37, 0.29], 'wear_edge': 0.2} if real else {}))   # on the arc, 10 % in from one end
   tool_point('throw', (0, 0.01, 0.0072), 'throw', tip=list(e1), butt=list(e0), balance=[0.35, 0.65], spin=True)
   KIND = 'tool'; era_meta(era='I', type='throwing_stick', stable_margin_m=0.005, mass_kg=0.35, front=[0, -1], rest='ground')
 R_['throwing_stick'] = throwing_stick

@@ -592,7 +592,12 @@ def stone_adze():
   P = lambda q: T @ Vector(q); D = lambda q: (T.to_3x3() @ Vector(q)).normalized()
   finish_static(parts); info['parts'] += ['branch-fork haft', 'knapped and ground greenstone blade', 'three sinew wraps']
   e_mid = K + f * bl1 + seats * (foot_half(bl1) - seat_d + h0)
-  tool_point('hold', tuple(P((0.10, hy(0.25), zc))), 'hold', grip_axis=list(D((1, 0, 0))), grip='power', **({'wear_len_m': 0.22, 'wear_r_m': 0.032} if real else {}))
+  # ADZE_GRIPWEAR (b3 tools fix 3, default on with ADZE_REAL, 0 = the fix-2 grip): years of a sweaty hand leave the grip
+  # end a clearly darker, oiled band with a fairly sharp edge where the hand stops. The fix-2 wear was right but faint at
+  # review distance: twice the strength, a darker oil-brown tint and a harder edge, same place, no extra noise.
+  gw_ = {'wear_len_m': 0.22, 'wear_r_m': 0.032}
+  if os.environ.get('ADZE_GRIPWEAR', '1') != '0': gw_.update(wear_k=2.0, wear_tint=[0.40, 0.31, 0.23], wear_edge=0.15)
+  tool_point('hold', tuple(P((0.10, hy(0.25), zc))), 'hold', grip_axis=list(D((1, 0, 0))), grip='power', **(gw_ if real else {}))
   ew = wd(1.0)
   tool_point('chop', tuple(P(e_mid)), 'chop', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], blade=ID + '_blade', blade_normal=list(D(seats)), cut_dir=list(D(f)))
   tool_point('hollow', tuple(P(e_mid)), 'hollow', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], swing_normal=list(D(Z)), swing_centre=list(P((0.05, 0, zc))))
