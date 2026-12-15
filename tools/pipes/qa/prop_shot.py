@@ -747,6 +747,16 @@ if 'GP_MIX' in globals() and os.environ.get('GROUND_PATCH_LOOP', '1') == '1':
   sc.render.resolution_percentage = 100; sc.cycles.samples = smp
   try: os.remove(tmp_)
   except OSError: pass
+# 15 Dec (works thread): a camera env carried over from another item (FIELD_INSIDE) framed an empty forest and photo_ref
+# still scored it (realness -1.3). Write how much of the subject the final camera sees: precheck marks a frame that
+# shows under FRAME_MIN_IN (0.3) of the subject's points, or a subject under FRAME_MIN_COVER (0.01) of the frame, INVALID.
+try:
+  bpy.context.view_layer.update(); _q = [w2c(sc, cam, p_) for p_ in P3]
+  _in = [x for x in _q if x.z > 0 and 0 <= x.x <= 1 and 0 <= x.y <= 1]
+  _cov = ((max(x.x for x in _in) - min(x.x for x in _in)) * (max(x.y for x in _in) - min(x.y for x in _in))) if len(_in) > 2 else 0.0
+  json.dump({'in_frame': round(len(_in) / max(1, len(_q)), 4), 'frame_cover': round(_cov, 4), 'points': len(_q)}, open(OUT + '.frame.json', 'w'))
+  print('FRAME_CHECK in_frame %.3f cover %.3f' % (len(_in) / max(1, len(_q)), _cov))
+except Exception as e: print('FRAME_CHECK_SKIP', repr(e)[:80])
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
 if float(os.environ.get('CAMERA_POST', '1')) > 0:     # what a real camera adds (qa/camera_post.py); studio too since studiolab1 (11 Dec): +0.2..0.5 realness on every real-scan control
   import numpy as _np, camera_post

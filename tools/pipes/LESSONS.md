@@ -1118,3 +1118,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: clamping the stone's low vertices up onto the face surface curled the ends under, giving 26 folded faces, so stack's nearest-normal inside test called slab points inside the stone; smoothing boolean rim slivers and pecking coarse (10 mm) superellipse triangles folded more.
 - Fix: face height sampled from the slab itself (ray-cast, averaged over 9 stroke positions, 3x3 smoothed), cut with an EXACT boolean after a 2.2 mm voxel remesh; arris rounding only on side verts within 6 mm of the face; pits fade near the arris; HANDSTONE_FIT reports p50/p90 gap vs a flat-faced control and counts folded faces (must be 0). qa/stack inside test now also needs 5-ray parity, so a folded face can't fake a sink.
 - Gate: HANDSTONE_FIT PASS seeds 1-3 (p90 6.6/4.7/5.1 mm vs tol ~7.5; flat control p90 ~39), WORLD_RULES PASS (solids, rest, stable, settle, stack, surfaces) beside and in the saddle, GLB_AUDIT PASS, qa/tests/stack_faults 3/3, loaf path (QUERN_RUB_SCAN=) byte-identical.
+- 15 Dec (works): one item's photo.env (FIELD_INSIDE) carried into the next item's shots in invent/run.sh and photo_ref scored an EMPTY forest
+  frame -1.3. Fixes: run.sh unsets the previous item's env keys (PREV_ENV); prop_shot writes RENDER.frame.json (in_frame = share of the
+  subject's points the camera sees, frame_cover = their bbox share of the frame) and precheck marks INVALID under FRAME_MIN_IN 0.3 /
+  FRAME_MIN_COVER 0.01. Any per-item env in a loop: unset it or use a subshell.
+- 15 Dec (Duet b3): hearth builds differed per run because scans imported as a set iterate in memory order; sort by name. props/repeat.sh
+  checks the vertex hash repeats. Check a build repeats before scoring a change on it.
+- DUET TECHNIQUES TAKEN (15 Dec, batch 2-3, reviewed + merged on hukg42): repeatable settle (sort imported scan objects by name, fixed rigid-body
+  fps/substeps/iterations, vertex hash per build, props/repeat.sh); split-wood charcoal chunks in common/ash.py (decimate scans before the
+  settle so small cracks survive the tri limit); hand-built pot POT_HAND=1 (shape in the mesh, coil steps + finger dents baked from a dense
+  copy into a normal map); quern loaf handstone QUERN_RUB_SCAN=0 (scored worse on checked refs: scan default kept); qa/stack.py folded-face
+  fix; assembly.py rev_uv (revolved UVs at build time on rods/tubes/discs/cones, bores re-mapped after booleans; ASM_REV_UV=0 = old box map).
