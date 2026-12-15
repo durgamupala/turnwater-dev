@@ -32,9 +32,6 @@
  "fit": {
   "form": "lifthull",
   "forms": "highward",
-  "wear_paint": true,
-  "grime": 0.2,
-  "grime_h": 3.0,
   "item_type": "lift_hull",
   "hull_m": [
    57.0,
