@@ -1121,3 +1121,17 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: the builders drew the roof deck and the wall core and relied on the texture for everything else; a texture cannot give a swelling eave, a ragged butt, a shrinkage crack or a fallen patch.
 - Fix: thatch.py builds one closed mass over both slopes (swells to the eave, dressed nose and ragged lip below the rafter line, rolled verges, sag between gables) and a separate block-cut ridge with a pointed apron, pinned by hazel liggers and spars; daub.py lays a 5 cm coat on a grid with lumps, random-walk cracks that really split the mesh, and fallen patches showing woven wattle (stakes and rods) behind; house.py adds an oak sill beam on the plinth for daub houses. The wall core is pulled back by the coat depth so outside faces stay where they were; timbers press on the core so no face sits coplanar in the coat gap. Dense craft meshes skip the bisect/UV rewrite and get uvfix.fix_collapsed instead (edge-on crack walls and rod ends otherwise fail uvcollapse at ~1.9%). THATCH=0 / DAUB=0 restore the old build.
 - Gate: test_era2 all era II ids seeds 1-3 OK (building_gate, world_rules, coincident 0, mutants caught); test_walkthrough era I seeds 1-3 OK; world_rules and coincident on longhouse seeds 1-3 PASS; glb_audit PASS. Photo checks are Wavecairn's.
+
+## 15 Dec b3 room shell (duet/b3-room-shell)
+- Problem: offline interior renders (tests/offline_house.py stand-in textures) showed every scanned wall, floor and ceiling black; CPU prechecks judged rooms that way.
+- Cause: the stand-in was one grey-brown (0.5, 0.45, 0.4) for every map, the normal map too; read as a tangent normal it points into the surface.
+- Fix: stand-ins now flat normal (0.5, 0.5, 1), roughness 0.8, colour guessed from the asset name, written to tex_stub2 so old caches are not reused.
+- Gate: offline render of e2_stone_cottage main room shows lit walls; build output unchanged.
+- Problem: Wavecairn's re-score: no room reads as a real photo; the shell and the render are the gap, not the items.
+- Cause: walls, floors and ceilings were clean boxes with one flat finish; plank floors one slab; plank ceilings with no structure; plain white sun on a neutral sky.
+- Fix: shell.py (each piece its own flag, default on): SHELL_WALLS hollows, corner/floor-line/ceiling-line grime, door-jamb hand grime, seat and table scuffs, soot over heat; SHELL_FLOOR traffic wear from door-to-use-spot walks; FLOOR_BOARDS real boards with gaps over a dark void; SHELL_CEIL corner shading, soot, sag; CEIL_JOISTS exposed joists under plank ceilings (no cornice there); SHELL_REVEAL reveal shading. interior_shot.py: LIGHT_SPLIT, BOUNCE, PORTALS, PHOTO_EXPOSE.
+- Gate: on top of duet/b3-sparse-rooms, e2_stone_cottage, e3_timber_shophouse, e3_stone_house, e4_village_shop seed 1: decor_rest PASS, building_gate everything but slots (by design), world_rules PASS, coincident 0, penetrate 0.
+- Problem: wall waviness made decor_rest report two plank chests 'sunk' 2 cm, and exposed a skirting overlapping a stair stringer.
+- Cause: a wall sloping back above a flush skid is hit by the downward foot ray; the skirting ran under the stair and its coplanar face had been hidden by the wall.
+- Fix: walls only hollow (never proud), bottom 12 cm stays on the line; skirting stops at stair flights.
+- Gate: same four houses, rest_fail 0, coincident 0.

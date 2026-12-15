@@ -25,6 +25,24 @@ if not os.path.exists(hp):
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp); nt.links.new(env.outputs['Color'], nt.nodes['Background'].inputs['Color'])
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '3.0')); sun.data.angle = math.radians(0.53)
+# b3 room shell light (15 Dec, each its own flag, default on; =0 gives the old light):
+#  LIGHT_SPLIT  sunlight is warm and skylight is cool: the sun gets a ~4500 K tint and the sky dome a faint blue lift,
+#               so sunlit patches read warm against cool-shadowed walls the way a real room does (the old sun was pure
+#               white on a near-neutral sky: one flat colour everywhere, then AWB made it grey)
+#  BOUNCE       more diffuse bounces (6 -> 10) and no light clamping: floor and wall bounce carries light deep into
+#               a room lit by one small window instead of a black fall-off
+#  PORTALS      a light portal on every window of the shot room: Cycles samples the sky through the openings, so the
+#               soft fall-off from each window is clean at low samples (it was noise the denoiser smeared into blotches)
+#  PHOTO_EXPOSE meter like a photographer: the brighter walls (75th percentile of the room) near 0.78, never the mean
+#               of a dark floor; windows and sun patches may clip, as in real interiors
+LIGHT_SPLIT = os.environ.get('LIGHT_SPLIT', '1') == '1'; BOUNCE = os.environ.get('BOUNCE', '1') == '1'; PORTALS = os.environ.get('PORTALS', '1') == '1'; PHOTO_EXPOSE = os.environ.get('PHOTO_EXPOSE', '1') == '1'
+if LIGHT_SPLIT:
+  sun.data.color = tuple(float(v) for v in os.environ.get('SUN_RGB', '1.0,0.88,0.74').split(','))
+  sky_tint = nt.nodes.new('ShaderNodeMixRGB'); sky_tint.blend_type = 'MULTIPLY'; sky_tint.inputs['Fac'].default_value = 1.0
+  sky_tint.inputs['Color2'].default_value = (*[float(v) for v in os.environ.get('SKY_RGB', '0.94,0.98,1.06').split(',')], 1.0)
+  nt.links.new(env.outputs['Color'], sky_tint.inputs['Color1']); nt.links.new(sky_tint.outputs['Color'], nt.nodes['Background'].inputs['Color'])
+if BOUNCE:
+  sc.cycles.diffuse_bounces = 10; sc.cycles.max_bounces = 14; sc.cycles.sample_clamp_indirect = 0.0
 def tw(o):
   v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
 for o in list(sc.objects):
@@ -56,6 +74,20 @@ for r in rooms[:N]:
       c = o.matrix_world @ p.center
       if z < c.z < z + 3.5 and x0 - 0.6 < c.x < x1 + 0.6 and y0 - 0.6 < c.y < y1 + 0.6: gs.append(c)
   wc = Vector((sum(g.x for g in gs) / len(gs), sum(g.y for g in gs) / len(gs), z + 1.4)) if gs else Vector((cx, y0, z + 1.4))
+  for o_ in [o for o in sc.objects if o.name.startswith('portal')]: bpy.data.objects.remove(o_)
+  if PORTALS:   # one portal per window pane cluster of this room, on the glass plane, facing in
+    seen_ = []
+    for o in glass:
+      for p in o.data.polygons:
+        c = o.matrix_world @ p.center; n_ = (o.matrix_world.to_3x3() @ p.normal).normalized()
+        if not (z < c.z < z + 3.5 and x0 - 0.6 < c.x < x1 + 0.6 and y0 - 0.6 < c.y < y1 + 0.6) or abs(n_.z) > 0.3 or p.area < 0.02: continue
+        if any((c - q).length < 0.25 for q in seen_): continue
+        seen_.append(c); vs_ = [o.matrix_world @ o.data.vertices[i].co for i in p.vertices]
+        inw = Vector((cx - c.x, cy - c.y, 0)); nn = n_ if n_.dot(inw) > 0 else -n_
+        ax_ = Vector((-nn.y, nn.x, 0)).normalized(); w_ = max(0.1, max(v.dot(ax_) for v in vs_) - min(v.dot(ax_) for v in vs_)); h_ = max(0.1, max(v.z for v in vs_) - min(v.z for v in vs_))
+        pl = bpy.data.objects.new('portal', bpy.data.lights.new('portal', 'AREA')); pl.data.shape = 'RECTANGLE'; pl.data.size = w_ * 1.05; pl.data.size_y = h_ * 1.05
+        pl.data.cycles.is_portal = True; sc.collection.objects.link(pl); pl.location = c + nn * 0.02
+        pl.rotation_euler = (-nn).to_track_quat('Z', 'Y').to_euler()   # an area light emits along its -Z: point it into the room
   sl_ = [(o.matrix_world.translation, tw(o)['size']) for o in sc.objects if tw(o) and tw(o).get('use') == 'slot' and tw(o).get('room') == r['room'] and not tw(o).get('on')]
   def clear_(p): return all(abs(p.x - c.x) > s_[0] / 2 + 0.45 or abs(p.y - c.y) > s_[1] / 2 + 0.45 for c, s_ in sl_)   # never stand inside furniture
   leaves = [o for o in sc.objects if tw(o) and tw(o).get('use') == 'door' and z - 0.2 < o.matrix_world.translation.z < z + 2.5]
@@ -147,7 +179,8 @@ for r in rooms[:N]:
       sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
       im = bpy.data.images.load(tmp); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)
       lum = (0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]); lum = lum[lum < 0.97]
-      m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.60'))   # 13 Dec CPU precheck: 0.40 left rooms dark (luma z -2.0); 0.60 = e7 living -6.37 -> -5.32, e4 living -3.07 -> -2.40, kitchen -3.08 -> -2.52
+      if PHOTO_EXPOSE: m = float(np.percentile(lum, 75)) if len(lum) else 0.4; tgt = float(os.environ.get('METER_P75', '0.78'))
+      else: m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.60'))   # 13 Dec CPU precheck: 0.40 left rooms dark (luma z -2.0); 0.60 = e7 living -6.37 -> -5.32, e4 living -3.07 -> -2.40, kitchen -3.08 -> -2.52
       if abs(m - tgt) < 0.03: break
       if fl_ and fl_.data.energy == 0 and sc.view_settings.exposure >= 5.5 and m < tgt / 4:   # still near black at +5.5 EV: light it
         fl_.data.energy = float(os.environ.get('DARK_FILL_W', '120')); sc.view_settings.exposure = 0.0; print('DARK_FILL', r['room']); continue

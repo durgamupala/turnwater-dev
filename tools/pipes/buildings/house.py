@@ -219,13 +219,18 @@ def finish_groups():
           else: u_, v_ = co.x, co.z
           if 'roof' not in name or abs(n_.z) > 0.99 or abs(n_.z) < 0.05: l[uv].uv = (u_ / tile, v_ / tile)
     col = bm.loops.layers.color.new('Col') if True else None
+    shc = bm.verts.layers.float_vector.get('shellc')   # shell.py: lived-in walls, floors, ceilings (b3 room shell)
     ao = bm.verts.layers.float.get('ao')   # daub.py: cracks and patch rims darker (occlusion the game can't compute)
     for f in bm.faces:
       for l in f.loops:
         c_ = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name) if wx else (1.0, 1.0, 1.0, 1.0)
         if ao is not None: a_ = l.vert[ao]; c_ = (c_[0] * a_, c_[1] * a_, c_[2] * a_, 1.0)
+        if shc is not None: s_ = l.vert[shc]; c_ = (c_[0] * s_[0], c_[1] * s_[1], c_[2] * s_[2], 1.0)
         l[col] = c_
     if ao is not None: bm.verts.layers.float.remove(ao)
+    if shc is not None: bm.verts.layers.float_vector.remove(shc)
+    for ln_ in ('srect', 'sfl', 'scl'):
+      if bm.faces.layers.int.get(ln_) is not None: bm.faces.layers.int.remove(bm.faces.layers.int[ln_])
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in g['mats']: me.materials.append(m)
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.parent = g.get('parent') or root
@@ -614,11 +619,19 @@ for f in range(N + 1):
   if f == 0: box('f0_slab', TE / 2, TE / 2, -0.25, W - TE / 2, D - TE / 2, -0.005, M['slab_edge'])
   elif f < N or K.get('roof_kind') != 'none':
     for rr in rect_minus((TE, TE, W - TE, D - TE), holes): box('f%d_slab' % f, rr[0], rr[1], z - SL + 0.01, rr[2], rr[3], z - 0.005, M['ceiling'])
+import shell as SH; SH.VOID[0] = flat('floor_void', (0.025, 0.02, 0.016), rough=0.95, spec=0.1); JOIST_ROOMS = set()
 for r in P['rooms']:
   f = r['floor']; z = f * H; cx0, cy0, cx1, cy1 = r['clear']; mat = M[FLOOR_OF.get(r['type'], 'floor')]
-  for rr in rect_minus((cx0, cy0, cx1, cy1), HOLES.get(f, [])): box('f%d_floor' % f, rr[0], rr[1], z - 0.005, rr[2], rr[3], z + 0.004, mat)
+  timber_ = ERA in ('II', 'III', 'IV', 'V') and any(t in (mat.get('src', '') or '') for t in SH.TIMBER_FLOORS) and os.environ.get('FLOOR_BOARDS', '1') == '1'
+  for k_, rr in enumerate(rect_minus((cx0, cy0, cx1, cy1), HOLES.get(f, []))):
+    if timber_: SH.boards(box, 'f%d_floor' % f, rr, z, mat, SEED * 977 + f * 31 + k_ + int(cx0 * 13 + cy0 * 7), ERA, (cx1 - cx0) >= (cy1 - cy0))   # b3 room shell: real boards
+    else: box('f%d_floor' % f, rr[0], rr[1], z - 0.005, rr[2], rr[3], z + 0.004, mat)
   zc = (f + 1) * H - SL
   for rr in rect_minus((cx0, cy0, cx1, cy1), HOLES.get(f + 1, []) if f + 1 < N or True else []): box('f%d_ceiling' % f, rr[0], rr[1], zc, rr[2], rr[3], zc + 0.004, M['ceiling'])
+  if (ERA in ('II', 'III', 'IV') and os.environ.get('CEIL_JOISTS', '1') == '1' and any(t in (M['ceiling'].get('src', '') or '') for t in SH.TIMBER_CEILS)
+      and zc - 0.17 - z >= sp.get('headroom', 2.1) + 0.1 and min(cx1 - cx0, cy1 - cy0) >= 1.2):
+    if 'joist' not in M: M['joist'] = scan('dark_wood', name='joist_dark_wood')
+    if SH.joists(box, 'f%d_joists' % f, (cx0, cy0, cx1, cy1), zc, M['joist'], HOLES.get(f + 1, []), SEED * 131 + f * 17 + int(cx0 * 11), ERA): JOIST_ROOMS.add(r['id'])
   # skirting boards along the room's walls (gaps at doors)
   if sp.get('era') not in ('I', 'II'):
     gaps = [(op['orient'], op['c'], op['at'] - op['w'] / 2 - ARW, op['at'] + op['w'] / 2 + ARW) for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0]
@@ -626,6 +639,13 @@ for r in P['rooms']:
       segs = [(a0, a1)]
       for g_ in gaps:
         if g_[0] == o_ and abs(g_[1] - c_) < 1e-6: segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], g_[2])), (max(s_[0], g_[3]), s_[1])) if s2[1] - s2[0] > 0.05]
+      for st_ in P['stairs']:   # 15 Dec: no skirting run under a stair flight (its end face sat coplanar on the stringer)
+        if st_['floor'] != f: continue
+        for fl_ in st_.get('flights', [st_]):
+          if o_ == 'x' and fl_['y0'] - 0.03 <= fixed + 0.0075 <= fl_['y1'] + 0.03: lo_, hi_ = fl_['x0'], fl_['x1']
+          elif o_ == 'y' and fl_['x0'] - 0.03 <= fixed + 0.0075 <= fl_['x1'] + 0.03: lo_, hi_ = fl_['y0'], fl_['y1']
+          else: continue
+          segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], lo_ - 0.002)), (max(s_[0], hi_ + 0.002), s_[1])) if s2[1] - s2[0] > 0.05]
       for s0, s1 in segs:
         if o_ == 'x': box('f%d_joinery' % f, s0, fixed, z + 0.004, s1, fixed + 0.015, z + 0.1, M['joinery'])   # on the floor finish (its top is z + 4 mm)
         else: box('f%d_joinery' % f, fixed, s0, z + 0.004, fixed + 0.015, s1, z + 0.1, M['joinery'])
@@ -661,6 +681,7 @@ if P.get('fixtures'):
 if sp.get('era') in ('III', 'IV', 'V', 'VI') and os.environ.get('CORNICE', '1') == '1':
   for r in P['rooms']:
     if r['type'] in ('hall', 'landing', 'core', 'store', 'byre', 'warehouse', 'stall_byre') or not r.get('habitable', r['type'] in PL.HABITABLE): continue
+    if r['id'] in JOIST_ROOMS: continue   # exposed joists carry the ceiling: no plaster cornice under them
     f = r['floor']; zc = (f + 1) * H - SL; cx0, cy0, cx1, cy1 = r['clear']
     if cx1 - cx0 < 1.2 or cy1 - cy0 < 1.2: continue
     big = sp.get('era') in ('III', 'IV')
@@ -689,6 +710,13 @@ if sp.get('era') in ('IV', 'V') and os.environ.get('DADO', '0') == '1':
       segs = [(a0, a1)]
       for g_ in gaps:
         if g_[0] == o_ and abs(g_[1] - c_) < 1e-6: segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], g_[2])), (max(s_[0], g_[3]), s_[1])) if s2[1] - s2[0] > 0.05]
+      for st_ in P['stairs']:   # 15 Dec: no skirting run under a stair flight (its end face sat coplanar on the stringer)
+        if st_['floor'] != f: continue
+        for fl_ in st_.get('flights', [st_]):
+          if o_ == 'x' and fl_['y0'] - 0.03 <= fixed + 0.0075 <= fl_['y1'] + 0.03: lo_, hi_ = fl_['x0'], fl_['x1']
+          elif o_ == 'y' and fl_['x0'] - 0.03 <= fixed + 0.0075 <= fl_['x1'] + 0.03: lo_, hi_ = fl_['y0'], fl_['y1']
+          else: continue
+          segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], lo_ - 0.002)), (max(s_[0], hi_ + 0.002), s_[1])) if s2[1] - s2[0] > 0.05]
       for s0, s1 in segs:
         for d0_, d1_, za_, zb_, m_ in ((0.0, 0.003, z + 0.1, zt - 0.03, M['dado']), (0.0, 0.005, zt - 0.03, zt, M['joinery'])):
           lo_, hi_ = sorted((fixed + sg * d0_, fixed + sg * d1_))
@@ -1150,6 +1178,8 @@ if DAUB:   # the coat goes in last: it is cut round every timber set into the wa
                      patch_density=float(os.environ.get('DAUB_PATCH', 0.32)))
     print('DAUB', f, o, round(c, 2), json.dumps(info))
 
+if any(os.environ.get(k_, '1') == '1' for k_ in ('SHELL_WALLS', 'SHELL_FLOOR', 'SHELL_CEIL', 'SHELL_REVEAL')):   # b3 room shell: lived-in walls, floors, ceilings
+  print('SHELL', json.dumps(SH.finish(GROUPS, M, P, H, SL, OX, OY, ERA, SEED, K)))
 finish_groups()
 # leaf groups were built in node-local coordinates: parent without inverse so they ride the hinge node
 for name, g in GROUPS.items():
