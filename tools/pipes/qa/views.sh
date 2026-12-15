@@ -12,7 +12,8 @@ Q=$(cd "$(dirname "$0")" && pwd); G=$1; O=${2%.png}; shift 2
 TEX=${1:-public/tex/pbr}; SKY=${2:-public/sky}; T=${3:-late_afternoon}; RES=${4:-640}; ST=${5:-}
 PY=${BLENDER_PY:-/tmp/bpyenv/bin/python}
 FILL0=${FILL:-0.86}; ELEV0=${CAM_ELEV:-}
-shot(){ n=$1; shift; env "$@" $PY $Q/prop_shot.py -- $G $TEX $SKY $O.$n.png $T $RES $ST > $O.$n.log 2>&1 || { echo "VIEWS shot $n failed: $O.$n.log"; tail -3 $O.$n.log; exit 1; }; }
+shot(){ n=$1; shift; env "$@" $PY $Q/prop_shot.py -- $G $TEX $SKY $O.$n.png $T $RES $ST > $O.$n.log 2>&1 || grep -q PROP_SHOT_DONE $O.$n.log || {   # bpy segfaults at exit after a good render (flb540 15 Dec)
+ echo "VIEWS shot $n failed: $O.$n.log"; tail -3 $O.$n.log; exit 1; }; }
 shot v1
 if [ "${VIEWS:-frame}" = turn ]; then
   b=${SIDE_ON:-}; shot v2 SIDE_ON=$(( ${b:-0} + 120 )); shot v3 SIDE_ON=$(( ${b:-0} + 240 ))
