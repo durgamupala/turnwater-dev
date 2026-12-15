@@ -80,6 +80,13 @@
 #                      trousers; the skirt takes CLOTH_TUNIC_LONG_LEG (0.45) of the nearest CLOTH_TUNIC_LONG_BONES
 #                      (thigh) weights, from the body's thigh skin or, where none, the trousers'; with it SKIRT_FLARE may
 #                      reach CLOTH_TUNIC_LONG_FLARE_MM (60). Unbelted tops and blouses keep their own cut
+# Part 11 (15 Dec), each off by default:
+#   CLOTH_TUNIC_HEM_LEVEL=1 (with CLOTH_TUNIC_LONG) the recut hem made level: each column scaled so its lowest hem point
+#                      lands on the line, then every hem point (the scan's stepped cut) put on the line and the cloth
+#                      within 4 cm following by a smooth share; the bottom band's plan smoothed (CLOTH_TUNIC_HEM_SMOOTH 6)
+#                      and never inside the legs' clearance; SKIRT_FLARE then covers the whole skirt, smoothed 6 times
+#   CLOTH_BUCKLE_SWAY=1 (with CLOTH_BUCKLE) the strap's free end takes up to CLOTH_BUCKLE_SWAY_MIX (0.25) of the nearest
+#                      thigh's weights at its tip, the frame's foot a third of that, so both swing a little in the stride
 #   (part 10 also fixes SKIRT_FLARE's tunic mask to take the thigh-weighted sides of the skirt, so part 9's flare
 #   output changes slightly, up to 2 cm at the hem sides)
 # The garment's design (cut, colour) is the scan's own (or the cast's); these flags only change how its cloth reads.
@@ -95,6 +102,7 @@ ENDS, ARMPIT, TFOLDS = (bool(E(k)) for k in ('CLOTH_CLEAN_ENDS', 'CLOTH_ARMPIT',
 HEMF, TFIELD = bool(E('CLOTH_HEM_FOLD')), bool(E('CLOTH_TORSO_FIELD'))
 BELT, BLOUSE, SFLARE = (bool(E(k)) for k in ('CLOTH_BELT_CLEAN', 'CLOTH_BLOUSE', 'CLOTH_SKIRT_FLARE'))
 LEATH, BUCK, TLONG = (bool(E(k)) for k in ('CLOTH_BELT_LEATHER', 'CLOTH_BUCKLE', 'CLOTH_TUNIC_LONG'))
+HLEVEL, BSWAY = (bool(E(k)) for k in ('CLOTH_TUNIC_HEM_LEVEL', 'CLOTH_BUCKLE_SWAY'))
 ENDS_PCT = float(E('CLOTH_ENDS_PCT', '20')); SNAP = float(E('CLOTH_ENDS_SNAP_MM', '1.5')) / 1000; SHELL_MM = float(E('CLOTH_SHELL_MM', '4'))
 LAYER_MM = float(E('CLOTH_LAYER_MM', '6')); BIG_MM = float(E('CLOTH_FOLDS_BIG_MM', '16')); CHEST_CM = float(E('CLOTH_CHEST_CM', '7'))
 SHAPE = FIT or FOLDS or FOLDS_BIG or CHEST or MOTION or LAYER or TFOLDS or BLOUSE or SFLARE or TLONG
@@ -107,7 +115,7 @@ body = max((o for o in ms if o not in gar and any(m and m.name.lower().startswit
 arm = body.find_armature() or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 Bn = arm.data.bones; J = lambda n: np.array((arm.matrix_world @ Bn[n].head_local)[:]) if n in Bn else None
 rng = np.random.default_rng(15)
-rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS), ('belt_clean', BELT), ('blouse', BLOUSE), ('skirt_flare', SFLARE), ('belt_leather', LEATH), ('buckle', BUCK), ('tunic_long', TLONG)) if f], 'garments': len(gar)}
+rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS), ('belt_clean', BELT), ('blouse', BLOUSE), ('skirt_flare', SFLARE), ('belt_leather', LEATH), ('buckle', BUCK), ('tunic_long', TLONG), ('tunic_hem_level', HLEVEL and TLONG), ('buckle_sway', BSWAY and BUCK)) if f], 'garments': len(gar)}
 if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS, HEMF, BELT, BLOUSE, SFLARE, LEATH, BUCK, TLONG)):
   print('CLOTH_REAL', OUT, json.dumps(dict(rep, skipped='no garment' if not gar else 'no flag')))
   bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='AUTO'); sys.exit(0)
@@ -618,6 +626,22 @@ for g in gar:
           for _ in range(4): zhs = 0.25 * np.roll(zhs, 1) + 0.5 * zhs + 0.25 * np.roll(zhs, -1)
           zhv_ = np.interp((th + np.pi) / (2 * np.pi) * NBh - 0.5, np.arange(-1, NBh + 1), np.r_[zhs[-1], zhs, zhs[0]])
           u_ = (zb_ - P[:, 2]) / np.maximum(zb_ - zhv_, 0.02); u_ = np.where(u_ > 1, 1 + 0.15 * (u_ - 1), u_)
+          if HLEVEL:
+            # the scan's hem line wanders a few cm (it follows the faces where the tunic was cut from its trousers);
+            # stretched with the skirt those become notches and teeth. Take the hem's share u per 2 deg (its lowest),
+            # then scale each column so its hem lands on the level line, fading out by halfway up the skirt
+            NHb = 180; bh_ = ((th[hi_] + np.pi) / (2 * np.pi) * NHb).astype(int) % NHb; uhb = np.full(NHb, np.nan)
+            for kk in np.unique(bh_): uhb[kk] = u_[hi_[bh_ == kk]].max()
+            okb = ~np.isnan(uhb); uhb = np.interp(np.arange(NHb), np.flatnonzero(okb), uhb[okb], period=NHb)
+            uh0 = uhb.copy()
+            for _ in range(1): uhb = 0.25 * np.roll(uhb, 1) + 0.5 * uhb + 0.25 * np.roll(uhb, -1)
+            uhv = np.maximum(np.interp((th + np.pi) / (2 * np.pi) * NHb - 0.5, np.arange(-1, NHb + 1), np.r_[uhb[-1], uhb, uhb[0]]), 0.3)
+            r_ = np.clip(u_ / uhv, 0, 1.03); s_ = np.clip((r_ - 0.5) / 0.5, 0, 1); s_ = s_ * s_ * (3 - 2 * s_)
+            u_ = u_ * (1 + (1 / uhv - 1) * s_)
+            uh1 = np.full(NHb, np.nan)
+            for kk in np.unique(bh_): uh1[kk] = u_[hi_[bh_ == kk]].max()
+            Lm_ = float(np.median(zb_[tl_m])) - z_new; p_ = lambda x: round(float(np.nanpercentile(x, 95) - np.nanpercentile(x, 5)) * 100 * Lm_, 1)
+            hl_rep = {'hem_spread_cm_from': p_(uh0), 'hem_spread_cm_to': p_(uh1)}   # 5-95 % of the hem's lowest edge round the skirt
           zt_ = z_new - 0.015 * (1 - np.cos(th)) / 2
           P[tl_m, 2] = zb_[tl_m] - u_[tl_m] * (zb_[tl_m] - zt_[tl_m])
           tl_s[tl_m] = np.clip((zb_[tl_m] - P[tl_m, 2]) / L_new, 0, 1.2)
@@ -640,9 +664,32 @@ for g in gar:
           r_new = np.maximum(rr, need); out_ = np.zeros(n); out_[tl_m] = r_new - rr
           for _ in range(6): out_ = np.where(tl_m, np.maximum(out_, lap(out_, ed, n, 1, 0.5)), 0)
           rr2 = rr + out_[tl_m]; P[tl_m, :2] = ax2 + q2 / rr[:, None] * rr2[:, None]
+          if HLEVEL:
+            # the last few cm of the skirt smoothed: single hem faces stood out as spikes and flaps. Plan position
+            # smoothed over the bottom band (fading out 30 % up), never inside the legs' clearance; the hem line's
+            # own height smoothed along the hem only, so it is not pulled up
+            wb_ = np.zeros(n); wb_[tl_m] = np.clip((tl_s[tl_m] - 0.7) / 0.3, 0, 1) ** 2
+            Q_ = P[:, :2].copy()
+            for _ in range(int(E('CLOTH_TUNIC_HEM_SMOOTH', '6'))): Q_ = Q_ + wb_[:, None] * (lap(Q_, ed, n, 1, 0.5) - Q_)
+            q3 = Q_[tl_m] - ax2; r3a = np.linalg.norm(q3, axis=1) + 1e-9; r3 = np.maximum(r3a, need)
+            P[tl_m, :2] = ax2 + q3 / r3a[:, None] * r3[:, None]; rr2 = r3
+            hs_ = np.zeros(n, bool); hs_[hi_] = True; ring_ = ed[hs_[ed[:, 0]] & hs_[ed[:, 1]]]
+            # the scan's hem is a staircase of faces: after the columns are levelled its risers still stand up to 3 cm
+            # above the line, and the cloth folded at them like flaps. Every hem point goes onto the line; the cloth
+            # within 4 cm of the hem (by distance over the cloth) follows by a smooth share of its nearest hem's move
+            hi_t = hi_[tl_m[hi_]]
+            zl_ = z_new - 0.015 * (1 - np.cos(th)) / 2; o0 = np.zeros(n); o0[hi_t] = zl_[hi_t] - P[hi_t, 2]
+            Le_ = np.linalg.norm(P[ed[:, 0]] - P[ed[:, 1]], axis=1); ed_t = ed[tl_m[ed[:, 0]] & tl_m[ed[:, 1]]]; Le_t = np.linalg.norm(P[ed_t[:, 0]] - P[ed_t[:, 1]], axis=1)
+            dh_ = dijkstra(n, ed_t, Le_t, {int(i): 0.0 for i in hi_t}); fo_ = np.clip(1 - dh_ / 0.04, 0, 1) ** 1.5 * tl_m
+            o_ = o0.copy()
+            for _ in range(40): o_ = lap(o_, ed_t, n, 1, 0.8); o_[hi_t] = o0[hi_t]
+            P[:, 2] += o_ * fo_
+            hl_rep['hem_rise_cm_p95_from'] = round(float(np.percentile(np.abs(o0[hi_t]), 95)) * 100, 1)
+            hl_rep['hem_rise_cm_p95_to'] = round(float(np.percentile(np.abs(zl_[hi_t] - P[hi_t, 2]), 95)) * 100, 1)
           along[tl_m] = zt - P[tl_m, 2]; rad[tl_m] = rr2
           rep['tunic_long'] = {'hem_z_from': round(zh_old, 3), 'hem_z_to': round(z_new, 3), 'skirt_cm_from': round(L_old * 100, 1), 'skirt_cm_to': round(L_new * 100, 1),
                                'stretch': round(k_, 2), 'set_out_mm_p95': round(float(np.percentile(out_[tl_m], 95)) * 1000, 1), 'verts': int(tl_m.sum())}
+          if HLEVEL: rep['tunic_long']['hem_level'] = hl_rep
   # ---- boundary loops: free hems (bottom of the torso piece, sleeve and leg ends) vs held edges (neckline, waistband)
   # Each boundary vertex is judged on its own, because scan garments often have one long boundary that runs
   # through neckline, armholes and hems: where the cloth lies on the root side of the edge (above a torso hem,
@@ -901,10 +948,12 @@ for g in gar:
       zhv = np.interp((th + np.pi) / (2 * np.pi) * NBf - 0.5, np.arange(-1, NBf + 1), np.r_[zh[-1], zh, zh[0]])
       zsv = (BT['cur'](BT['bot'], th) if hasB else zhv + float(E('CLOTH_SKIRT_FLARE_START_CM', '10')) / 100)
       L_ = np.maximum(zsv - zhv, 0.03); sf = np.where(P[:, 2] >= zhv - 0.01, np.clip((zsv - P[:, 2]) / L_, 0, 1.05), 0) * tun
+      if HLEVEL and tl_m.any():   # the recut skirt's hem dips below the sector median in places: those points kept no
+        sf = np.clip((zsv - P[:, 2]) / L_, 0, 1.05) * tun   # flare beside full-flare ones and stood out as flaps
       Fm = np.minimum(float(E('CLOTH_TUNIC_LONG_FLARE_MM', '60') if tl_m.any() else E('CLOTH_SKIRT_FLARE_MM', '30')) / 1000, 0.25 * float(np.median(L_)))
       ng = 8; god = 0.7 + 0.3 * np.cos(ng * th + 2 * np.pi * 0.35 * (fbm(P / 0.4 + 6.1) - 0.5))
       fl = Fm * sf ** 1.6 * god * (0.6 + 0.4 * np.abs(np.cos(th)))
-      fl = lap(fl, ed, n, 2, 0.5); disp += fl
+      fl = lap(fl, ed, n, 6 if (HLEVEL and tl_m.any()) else 2, 0.5); disp += fl
       rep['skirt_flare'] = {'flare_mm_max': round(float(fl.max()) * 1000, 1), 'skirt_cm': round(float(np.median(L_)) * 100, 1), 'from': 'belt' if hasB else 'hem', 'verts': int((fl > 0.002).sum())}
   # ---- MOTION: in the bend zones the skin folds in on itself, so cloth that stands off there runs into the other side
   # (the arm, the other thigh, the forearm): ease the stand-off out there. The weights are smoothed below.
@@ -1416,8 +1465,10 @@ for g in gar:
     for hx in (0.018, 0.034, 0.050):   # punched holes, the prong's at the buckle
       hu = ub + tl - hx; hole_ = [(hu + 0.002 * math.cos(a), 0.002 * math.sin(a)) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
       slab(hole_, 0.0036, 0.0041, 3, follow=True)
+    n_tng = len(Vs)   # tongue and its holes end here
     ku = Wb / 2 + 0.016; kw = 0.0055; kh = hb / 2 + 0.0015   # the keeper, round strap and tongue
     ribbon(ku - kw, ku + kw, lambda u: kh, 0.0037, 0.0060, 2, nu=4, nv=8)
+    n_frm0 = len(Vs)   # frame, bar and prong from here
     tube(chaikin(fr, 3), 0.0024, 0.0017, 0.0058, True, 0)
     tube([(ub, -Hh + 0.001), (ub, Hh - 0.001)], 0.0019, 0.0019, 0.0050, False, 0)
     pr_ = [(ub, 0.0), (ub + 0.5 * (Wb / 2 - ub), 0.0), (Wb / 2 + 0.004, 0.0)]
@@ -1442,6 +1493,34 @@ for g in gar:
       _, j, _ = kd.find(co_)
       for gname, wt in Wv.get(int(bi_[j]), []):
         (ob.vertex_groups.get(gname) or ob.vertex_groups.new(name=gname)).add([k_i], wt, 'REPLACE')
+    if BSWAY:
+      # the strap's free end and the frame's foot take a share of the nearest thigh's weights, so they swing a little
+      # with the stride: the tongue from nothing at the keeper to CLOTH_BUCKLE_SWAY (0.25) at its tip, the frame's
+      # foot a third of that; the keeper stays with the belt
+      SW = float(E('CLOTH_BUCKLE_SWAY_MIX', '0.25')); bn_ = [vg.name for vg in body.vertex_groups]; BMw = body.matrix_world
+      tp_ = [(BMw @ v.co, {bn_[gg.group]: gg.weight for gg in v.groups if bn_[gg.group].startswith('thigh')}) for v in body.data.vertices]
+      tp_ += [(Vector(Pf[v.index]), {names[gg.group]: gg.weight for gg in v.groups if names[gg.group].startswith('thigh')}) for v in me.vertices
+              if v.index < n and lay[v.index] != 1]
+      tp_ = [(c_, w_) for c_, w_ in tp_ if sum(w_.values()) > 0.3]
+      if tp_:
+        kt = KDTree(len(tp_))
+        for j, (c_, _) in enumerate(tp_): kt.insert(c_, j)
+        kt.balance(); nsw = 0; smax = 0.0
+        for k_i, co_ in enumerate(Vs):
+          if k_i < n_tng:
+            q_ = np.array(co_); a_ = math.atan2(q_[0], -(q_[1] - pel[1])); u_k = (a_ - th0) * R0
+            sm = SW * float(np.clip((u_k - (ku + kw)) / max(ub + tl - (ku + kw), 0.01), 0, 1)) ** 1.5
+          elif k_i >= n_frm0: sm = SW / 3 * float(np.clip((zc - co_[2]) / Hh, 0, 1))
+          else: sm = 0.0
+          if sm <= 0: continue
+          _, j, _ = kt.find(co_); tw_ = tp_[j][1]; ts_ = sum(tw_.values())
+          cur = {vg.name: vg.weight(k_i) for vg in ob.vertex_groups if any(e_.group == vg.index for e_ in me_b.vertices[k_i].groups)}
+          cs_ = sum(cur.values()) or 1.0; new_ = {g_: (1 - sm) * w_ / cs_ for g_, w_ in cur.items()}
+          for g_, w_ in tw_.items(): new_[g_] = new_.get(g_, 0) + sm * w_ / ts_
+          for g_, w_ in new_.items(): (ob.vertex_groups.get(g_) or ob.vertex_groups.new(name=g_)).add([k_i], w_, 'REPLACE')
+          nsw += 1; smax = max(smax, sm)
+        rep['buckle_sway'] = {'verts': nsw, 'mix_max': round(smax, 2)}
+      else: rep['buckle_sway'] = {'skipped': 'no thigh weights near the belt'}
     ob.parent = arm; ob.matrix_parent_inverse = arm.matrix_world.inverted()
     md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
     rep['buckle'] = {'at_deg': round(math.degrees(th0), 1), 'frame_mm': [round(Wb * 1000), round(2 * Hh * 1000)], 'tongue_mm': round(tl * 1000), 'verts': len(Vs), 'faces': len(Fs)}
