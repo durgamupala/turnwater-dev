@@ -755,6 +755,50 @@
    "File:Young woman studying at home with a laptop and breakfast on the table.jpg"
   ]
  },
+ "launch_console": {
+  "by": "devices-0pmsp1",
+  "date": "2026-12-15 17:29 UTC",
+  "drop": [
+   "File:Houston, we have a rescue! (53507191010).jpg",
+   "File:Ingridstudion kontrollrummet med mixerbord och soffa.jpg",
+   "File:Isolation Screens (Sound Baffles), BTR recorders, Abbey Road's Studio2.jpg",
+   "File:Jeff Hanley and Bryan P. Austin (27411458404).jpg",
+   "File:Langley Transit Center opens to accommodate military personnel returning from Ebola response mission 141105-F-DM526-135.jpg",
+   "File:Rob Navias at console during STS-122 launch countdown (JSC2008-E-010333).jpg",
+   "File:STS129 Chris Ferguson CAPCOM.jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808061).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808062).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808063).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808069).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808070).jpg",
+   "File:View of activity in Mission Control Center during Apollo 15 EVA (S71-41836).jpg",
+   "File:View of activity in Mission Control Center during Apollo 15 EVA (S71-41852).jpg",
+   "File:WAAF radar operator Denise Miley plotting aircraft on a cathode ray tube in the Receiver Room at Bawdsey 'Chain Home' station, May 1945. CH15332.jpg"
+  ],
+  "keep_n": 3,
+  "note": "dropped portraits of people, submarine crews, signed photo, sound-studio desk, plotting table; refs must show the console itself",
+  "query": "launch control room console screens | mission control operator console",
+  "seen": [
+   "File:Cobra Dane radar system operation status control console room.jpg",
+   "File:Flight Controllers in Mission Control Center during splashdown of Apollo 14 (S71-18400).jpg",
+   "File:Houston, we have a rescue! (53507191010).jpg",
+   "File:Ingridstudion kontrollrummet med mixerbord och soffa.jpg",
+   "File:Isolation Screens (Sound Baffles), BTR recorders, Abbey Road's Studio2.jpg",
+   "File:Jeff Hanley and Bryan P. Austin (27411458404).jpg",
+   "File:Langley Transit Center opens to accommodate military personnel returning from Ebola response mission 141105-F-DM526-135.jpg",
+   "File:Rob Navias at console during STS-122 launch countdown (JSC2008-E-010333).jpg",
+   "File:STS129 Chris Ferguson CAPCOM.jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808061).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808062).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808063).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808069).jpg",
+   "File:USS New Jersey (SSN 796) Underway Operations (8808070).jpg",
+   "File:View of activity in Mission Control Center during Apollo 15 EVA (S71-41836).jpg",
+   "File:View of activity in Mission Control Center during Apollo 15 EVA (S71-41852).jpg",
+   "File:WAAF radar operator Denise Miley plotting aircraft on a cathode ray tube in the Receiver Room at Bawdsey 'Chain Home' station, May 1945. CH15332.jpg",
+   "File:Wide angle view of Mission Control Center during Apollo 14 transmission (S71-17122).jpg"
+  ]
+ },
  "offering_stone": {
   "by": "hukg42",
   "date": "2026-12-15 16:16 UTC",
