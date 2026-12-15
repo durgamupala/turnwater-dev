@@ -29,6 +29,7 @@ print('ROOM_=%s; PLACE_=%s' % (shlex.quote(r.get('room', 'modern')) if r else "'
 PY
 )"
     if [ -n "$ROOM_" ]; then UPMASK=1 ROOM=$ROOM_ PLACE=$PLACE_ $BL -b -P $RS -- $OUT/${id}_bl.glb $OUT/${id}_field.png 640
+    elif [ -n "${VIEWS3:-}" ]; then UPMASK=1 bash $Q/views.sh $OUT/${id}_bl.glb $OUT/${id}_field.png $SRC/public/tex/pbr $SRC/public/sky late_afternoon 640 && cp $OUT/${id}_field.v1.png $OUT/${id}_field.png   # VIEWS3=1: three views, judged on the median (shared photo_ref, 14 Dec); BLENDER_PY = python with bpy
     else UPMASK=1 $BL -b -P $Q/prop_shot.py -- $OUT/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $OUT/${id}_field.png late_afternoon 640; fi ) > $OUT/$id.field.log 2>&1 || true
   [ -s $OUT/${id}_field.png ] || { echo "PRECHECK shot failed $id: $(tail -2 $OUT/$id.field.log)"; continue; }
 done
@@ -39,7 +40,8 @@ for i in ids:
   f = os.path.join(out, i + '_field.png')
   if not os.path.exists(f): continue
   ph = json.load(open(os.path.join(os.environ.get('HWSPECS'), i + '.json'))).get('photo', {})
-  L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': [f]}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
+  vs = [os.path.join(out, i + '_field.v%d.png' % k) for k in (1, 2, 3)]
+  L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': vs if all(os.path.exists(v) for v in vs) else [f]}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
 print(json.dumps(L))
 PY
 bash $Q/precheck.sh $OUT/subjects.json $OUT/photo
