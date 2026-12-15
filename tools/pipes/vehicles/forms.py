@@ -1620,6 +1620,7 @@ def lightjet():
   USE.append(('board', tip.x, tip.y + 0.25, 0.05)); USE.append(('door', piv.x, piv.y - 0.1, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
+exec(open(os.path.join(os.path.dirname(VEH), 'bakedetail.py')).read())   # shared baked-detail helpers (turned parts, shader detail): motor car, hatchback, coach
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
 {'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),
