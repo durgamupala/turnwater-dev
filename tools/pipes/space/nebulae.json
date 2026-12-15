@@ -58,9 +58,19 @@
    "cluster_stars": 25,
    "field_stars": 2200,
    "box_rs": 2.4,
-   "ion_smooth_vox": 4.0,
-   "stretch": 0.3,
-   "subgrid": 0.2
+   "ion_smooth_vox": 3.0,
+   "stretch": 0.2,
+   "subgrid": 0.2,
+   "front_soft_deg": 5.0,
+   "front_interp": 6,
+   "sat": 0.75,
+   "white": 0.6,
+   "cluster_spread": 0.06,
+   "col_o3": [
+    0.1,
+    0.7,
+    0.95
+   ]
   }
  }
 }

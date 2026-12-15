@@ -68,9 +68,19 @@ def build(name, N=160):
   cosn = dirs @ dirs.T; wn = np.exp((cosn - 1) / (1 - math.cos(math.radians(B.get('front_soft_deg', 3.0))))); rf = (wn @ rf) / wn.sum(1)
   # per voxel: front radius in its direction (nearest of the 600)
   v = np.stack([X - c[0], Y - c[1], Z - c[2]], -1).reshape(-1, 3); vn = v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
-  near = np.empty(len(vn), np.int32)
-  for s in range(0, len(vn), 400000): near[s:s + 400000] = np.argmax(vn[s:s + 400000] @ dirs.T, 1)
-  Rf = rf[near].reshape(r.shape)
+  KI = int(B.get('front_interp', 0))
+  if KI > 1:   # (15 Dec) blend the KI nearest directions: the nearest-only lookup tiled the front into ~4 deg patches, and the
+    # dark gas behind it showed them as stepped, comb-like shadow rays from the cluster (shell views turned 90 deg)
+    Rf = np.empty(len(vn), np.float32); w0 = 1 - math.cos(math.radians(B.get('front_soft_deg', 3.0)))
+    d32 = dirs.T.astype(np.float32); C_ = 40000   # float32 chunks: 200k x 2400 in float64 ran a 16 GB box out of memory
+    for s in range(0, len(vn), C_):
+      cs = vn[s:s + C_].astype(np.float32) @ d32; kk = np.argpartition(cs, -KI, 1)[:, -KI:]; ck = np.take_along_axis(cs, kk, 1)
+      w = np.exp((ck - 1) / w0); Rf[s:s + C_] = (w * rf[kk]).sum(1) / np.maximum(w.sum(1), 1e-12)
+    Rf = Rf.reshape(r.shape)
+  else:
+    near = np.empty(len(vn), np.int32)
+    for s in range(0, len(vn), 400000): near[s:s + 400000] = np.argmax(vn[s:s + 400000] @ dirs.T, 1)
+    Rf = rf[near].reshape(r.shape)
   x = r / np.maximum(Rf, 1e-3)                                     # 0 at cluster, 1 at the front
   ion = 1 / (1 + np.exp((x - 1) / 0.04))                           # sharp front (mean free path << R_s)
   cavity = 1 - B.get('cavity', 0.8) * np.exp(-(r / (0.2 * Rs)) ** 2)   # wind-blown bubble round the cluster
@@ -99,6 +109,8 @@ SHARP = float(os.environ.get('NEB_SHARP', '4.0')); EMG = float(os.environ.get('N
 def render(B, box, ha, oiii, sii, dust, c, res, rng):
   k_ = 1.0
   STRETCH = B.get('stretch', globals()['STRETCH'])   # display stretch is the photographer's choice per target
+  SAT = B.get('sat', globals()['SAT']); WHITE = B.get('white', globals()['WHITE'])   # (15 Dec) per target, like the stretch
+  COLS_ = [tuple(B.get('col_ha', COLS[0])), tuple(B.get('col_o3', COLS[1])), tuple(B.get('col_s2', COLS[2]))]
   N = ha.shape[0]; dl = box / N
   # observer looks along +z: integrate back to front with extinction (dust optical depth per pc per unit density)
   # observer at z = -inf: dust in front = cells with smaller z. Scale: the median full column through the cloud gets the
@@ -108,7 +120,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   att = np.exp(-tau)
   # line colours as photographed in true colour (hydrogen: H-alpha red plus the H-beta/gamma blue lines read pink-magenta, [O III] teal, [S II] red) + scattered blue starlight off dust
   img = np.zeros((N, N, 3), np.float32)
-  for em, col in zip((ha, oiii, sii), COLS):
+  for em, col in zip((ha, oiii, sii), COLS_):
     img += (em * att).sum(2)[..., None] * np.array(col, np.float32)
   refl = (dust * att * np.exp(-0.5 * np.maximum(0, 0))).sum(2) * B.get('reflection', 0.02)
   img += refl[..., None] * np.array(REFL_COL, np.float32)
@@ -140,7 +152,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
     if 0 <= x < res and 0 <= y < res: st[int(y), int(x)] += f * np.array(col, np.float32); pts.append((f, int(y), int(x), col))
   cx = (c[0] / box + 0.5) * res; cy = (c[1] / box + 0.5) * res
   for _ in range(B.get('cluster_stars', 40)):
-    rr_ = abs(rng.normal(0, 0.03 * res)); a_ = rng.uniform(0, 2 * np.pi); put(cx + rr_ * math.cos(a_), cy + rr_ * math.sin(a_), rng.pareto(1.3) * 3 + 1, (0.8, 0.88, 1.0))
+    rr_ = abs(rng.normal(0, B.get('cluster_spread', 0.03) * res)); a_ = rng.uniform(0, 2 * np.pi); put(cx + rr_ * math.cos(a_), cy + rr_ * math.sin(a_), rng.pareto(1.3) * 3 + 1, (0.8, 0.88, 1.0))
   for _ in range(int(B.get('field_stars', 1800) * (res / 1024) ** 2)):
     t_ = rng.uniform(3500, 9000); col = (1.0, min(1, 0.55 + t_ / 20000), min(1, 0.2 + t_ / 11000))
     put(rng.uniform(0, res), rng.uniform(0, res), (rng.pareto(1.25) + 0.02) * 0.12, col)   # most field stars faint, a few bright (13 Dec: an even snow of white dots)
@@ -185,12 +197,18 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
 
 
 if __name__ == '__main__':
+  # NEB_VIEW (15 Dec, three-view pre-check, as qa/views.sh VIEWS=turn for round things): v1 looks along z as before, v2
+  # along x, v3 along y (the same cloud seen from two other sides). Writes NAME.vN.png and NAME.vN_stats.json; empty or
+  # unset writes NAME.png as before. The gates read each view's own projection.
   name, OUT = sys.argv[1], sys.argv[2]; res = int(sys.argv[3]) if len(sys.argv) > 3 else 1024
-  os.makedirs(OUT, exist_ok=True)
+  os.makedirs(OUT, exist_ok=True); VIEW = os.environ.get('NEB_VIEW', ''); tag = name + ('.' + VIEW if VIEW else '')
+  if VIEW not in ('', 'v1', 'v2', 'v3'): sys.exit('NEB_VIEW must be v1, v2 or v3')
   B, Rs, box, ha, oiii, sii, dust, c = build(name, int(os.environ.get('NEB_N', 160)))
+  perm = {'v2': (1, 2, 0), 'v3': (2, 0, 1)}.get(VIEW, (0, 1, 2))
+  ha, oiii, sii, dust = [np.ascontiguousarray(a.transpose(perm)) for a in (ha, oiii, sii, dust)]; c = np.array(c)[list(perm)]
   rgb, tau = render(B, box, ha, oiii, sii, dust, c, res, np.random.default_rng(B['seed'] + 1))
   from PIL import Image
-  Image.fromarray(rgb).save(os.path.join(OUT, name + '.png'))
+  Image.fromarray(rgb).save(os.path.join(OUT, tag + '.png'))
   # stats for the gates: radial line profiles round the cluster (projected), dust optical depths, sizes
   N = ha.shape[0]; ax = (np.arange(N) + 0.5) / N - 0.5
   Xp, Yp = np.meshgrid(ax * box, ax * box, indexing='ij'); rp = np.hypot(Xp - c[0], Yp - c[1]) / Rs
@@ -199,5 +217,5 @@ if __name__ == '__main__':
   st = {'name': name, 'stromgren_pc': Rs, 'box_pc': box, 'n_cm3': B['n_cm3'], 'Q_per_s': B['Q_per_s'], 'bins_rs': bins.tolist(),
         'ha_profile': prof(H_), 'o3_profile': prof(O_), 's2_profile': prof(S_), 'tau_max': float(tau[:, :, -1].max()),
         'tau_median': float(np.median(tau[:, :, -1][dust.sum(2) > 0.2 * dust.sum(2).max()])), 'ionised_share': float((ha > 0).mean())}
-  json.dump(st, open(os.path.join(OUT, name + '_stats.json'), 'w'), indent=1)
-  print('NEBULA', name, 'R_s %.1f pc' % Rs, 'box %.1f pc' % box, 'tau max %.1f' % st['tau_max'])
+  json.dump(st, open(os.path.join(OUT, tag + '_stats.json'), 'w'), indent=1)
+  print('NEBULA', tag, 'R_s %.1f pc' % Rs, 'box %.1f pc' % box, 'tau max %.1f' % st['tau_max'])
