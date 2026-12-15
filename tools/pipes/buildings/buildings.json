@@ -1037,12 +1037,12 @@
     "cupboard",
     "counter?",
     "dish_rack?",
-    "storage_jars?",
     "chopping_board?",
+    "tea_towel?",
+    "storage_jars?",
     "wall_picture?",
     "fruit_bowl?",
     "wall_clock?",
-    "tea_towel?",
     "herb_bunch?"
    ],
    "living": [

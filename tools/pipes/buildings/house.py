@@ -395,6 +395,14 @@ for op in P['opens']:
       continue
     fw = 0.07 if kind != 'curtain' else 0.05
     frame_bars('f%d_windows' % f, o, c, t, l, r_, zs, zh, fw, 0.1, off, M['joinery'])
+    # plastered reveal lining (15 Dec owner review: brick showed INSIDE the room round every window of the brick terrace):
+    # the opening's side, head and bottom faces between the inner wall face and the frame get 12 mm of the inside finish
+    if abs(t - TE) < 1e-6 and sp.get('era') not in ('I', 'II') and os.environ.get('REVEAL', '1') == '1':
+      da_, db_ = c + s_in * t / 2, c + off + s_in * 0.05; lo_, hi_ = min(da_, db_), max(da_, db_); LT = 0.012
+      if hi_ - lo_ > 0.01:
+        for u0, u1, za_, zb_ in ((l, l + LT, zs, zh), (r_ - LT, r_, zs, zh), (l + LT, r_ - LT, zh - LT, zh), (l + LT, r_ - LT, zs, zs + LT)):
+          if o == 'x': box('f%d_reveals' % f, u0, lo_, za_, u1, hi_, zb_, M['ext_in'])
+          else: box('f%d_reveals' % f, lo_, u0, za_, hi_, u1, zb_, M['ext_in'])
     # sills: stone/timber outside, board inside
     if op['sill'] > 0.05:
       for side_, dep, mat_ in ((out, 0.07, M.get('plinth', M['joinery'])), (s_in, 0.04, M['joinery'])):

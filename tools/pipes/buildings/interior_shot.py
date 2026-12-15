@@ -84,7 +84,7 @@ for r in rooms[:N]:
       cs_ = [Vector((c.x + sx * s_[0] / 2, c.y + sy * s_[1] / 2, 0)) for sx in (-1, 0, 1) for sy in (-1, 0, 1)]
       if any(inview(q, 0.0)[0] and Vector((q.x - p.x, q.y - p.y, 0)).length < 1.8 for q in cs_): sc_ -= 2.5
     for P in LP:   # open leaf in the foreground
-      if any(inview(q, 0.0)[0] and (Vector((q.x - p.x, q.y - p.y, 0))).length < 1.6 for q in P): sc_ -= 3.0
+      if any(inview(q, 0.0)[0] and (Vector((q.x - p.x, q.y - p.y, 0))).length < 2.5 for q in P): sc_ -= 3.0   # 15 Dec: a dark leaf 2 m off filled the terrace kitchen frame edge
     return sc_ + 0.25 * (p - look).length, look
   # 13 Dec bld30: the look was fixed (room centre toward the window), so a corner camera framed one wall and missed half
   # the furniture (e7 living: 6 of 15 items in frame, a bare floor). Also try headings every 15 deg; a heading must
@@ -98,10 +98,23 @@ for r in rooms[:N]:
   # VIEWS=n (14 Dec, shared median-of-3 rule hukg42 6abfb3a5): the n best DISTINCT views (camera >= 1 m apart or
   # heading >= 45 deg from every view already taken), saved as ROOM.v1..vn.png; photo_ref scores the median view
   NV = int(os.environ.get('VIEWS', '1')); opts.sort(key=lambda o: -o[0]); views = []
+  dg_ = bpy.context.evaluated_depsgraph_get()
+  def blocked_(p_, lk2):   # 15 Dec: terrace kitchen v3 framed only wood grain (something solid right at the lens);
+    # cast a 7x5 ray grid through the frame from lens height: reject if over a fifth of the frame is nearer than 0.9 m
+    o_ = Vector((p_.x, p_.y, z + float(os.environ.get('CAM_H', '1.45')))); t_ = Vector((lk2.x, lk2.y, z + 1.15))
+    q_ = (t_ - o_).to_track_quat('-Z', 'Y'); vf = math.tan(hfov / 2 / 0.92); near = 0
+    for i in range(7):
+      for j in range(5):
+        d_ = q_ @ Vector(((i / 3 - 1) * vf, (j / 2 - 1) * vf * 0.66, -1)); d_.normalize()
+        hit, loc, *_ = sc.ray_cast(dg_, o_ + d_ * 0.06, d_, distance=0.9)
+        near += 1 if hit else 0
+    return near > 7
   for sc0, p_, lk_ in opts:
     lk2 = score(p_, lk_)[1]; h_ = math.atan2(lk2.y - p_.y, lk2.x - p_.x)
+    if not CF and blocked_(p_, lk2): continue
     if all((p_ - q_).length >= 1.0 or abs((h_ - hq_ + math.pi) % (2 * math.pi) - math.pi) >= math.radians(45) for q_, hq_, _ in views): views.append((p_, h_, lk2))
     if len(views) >= NV: break
+  if not views: p_, lk_ = opts[0][1], score(opts[0][1], opts[0][2])[1]; views = [(p_, 0.0, lk_)]
   VL = []
   for p_, h_, lk2 in views:
     cl_ = (p_.x, p_.y, z + float(os.environ.get('CAM_H', '1.45'))); lk3 = lk2.copy(); lk3.z = z + 1.15; VL.append((cl_, lk3))
