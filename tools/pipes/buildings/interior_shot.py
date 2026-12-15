@@ -129,17 +129,28 @@ for r in rooms[:N]:
   sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
   env_rot = nt.nodes.new('ShaderNodeMapping') if 'Mapping' not in nt.nodes else nt.nodes['Mapping']
   VD = []
+  # 15 Dec: a windowless room (era II farmhouse store) rendered all black (mean luma 0.007) and still 'passed' on the
+  # old mixed refs. A photographer lights a dark room: a soft lamp just behind the lens when no window lights the room.
+  fl_ = None
+  for o_ in [o for o in sc.objects if o.name.startswith('fill')]: bpy.data.objects.remove(o_)   # one room's fill never lights the next
+  if os.environ.get('DARK_FILL', '1') == '1':   # off until the meter finds the room too dark to expose (shuttered era II store)
+    fl_ = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA')); fl_.data.size = 0.8; fl_.data.energy = 0.0; sc.collection.objects.link(fl_)
   for vi_, (cl_, lk_) in enumerate(VL):
     cam.location = cl_; look = lk_; cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    if fl_:
+      bk_ = (Vector(cl_) - look); bk_.z = 0; bk_.normalize(); fl_.location = Vector(cl_) + bk_ * 0.3 + Vector((0, 0, 0.35)); fl_.rotation_euler = (look - fl_.location).to_track_quat('-Z', 'Y').to_euler()
     # meter on a small render: interior photographers expose for the room
     sc.view_settings.exposure = 0.0; sc.render.resolution_percentage = 25; sc.cycles.samples, S0 = 24, sc.cycles.samples
     tmp = OUTP + '_meter.png'
-    for it in range(3):
+    if fl_: fl_.data.energy = 0.0
+    for it in range(5):
       sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
       im = bpy.data.images.load(tmp); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)
       lum = (0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]); lum = lum[lum < 0.97]
       m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.60'))   # 13 Dec CPU precheck: 0.40 left rooms dark (luma z -2.0); 0.60 = e7 living -6.37 -> -5.32, e4 living -3.07 -> -2.40, kitchen -3.08 -> -2.52
       if abs(m - tgt) < 0.03: break
+      if fl_ and fl_.data.energy == 0 and sc.view_settings.exposure >= 5.5 and m < tgt / 4:   # still near black at +5.5 EV: light it
+        fl_.data.energy = float(os.environ.get('DARK_FILL_W', '120')); sc.view_settings.exposure = 0.0; print('DARK_FILL', r['room']); continue
       sc.view_settings.exposure += max(-3, min(3, math.log2(max(1e-3, tgt) / max(1e-3, m)) * 1.6))
     sc.render.resolution_percentage = 100; sc.cycles.samples = S0
     out = '%s_%s.png' % (OUTP, r['room']) if len(VL) == 1 else '%s_%s.v%d.png' % (OUTP, r['room'], vi_ + 1); sc.render.filepath = out; bpy.ops.render.render(write_still=True)
