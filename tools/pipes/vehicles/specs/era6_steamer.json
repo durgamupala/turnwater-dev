@@ -16,7 +16,7 @@
   "a toy"
  ],
  "photo": {
-  "query": "steam tug | steam tugboat | preserved steam tug | historic steam tug | tugboat funnel steam | oi:Boat",
+  "query": "oil:Tugboat | oil:Steamboat",
   "subject": "a steam tugboat",
   "not": [
    "a toy boat",
