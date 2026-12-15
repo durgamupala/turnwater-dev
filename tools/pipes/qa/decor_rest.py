@@ -1,11 +1,12 @@
 # Decor rest gate for furnished buildings (15 Dec, sparse rooms job): every item furnish.py placed must rest on what
 # carries it, the way world_rules 'rest' judges a thing on the ground, and no two items may share space.
-#   stands  - floor items and items set ON a host (slot tw 'on'): rays straight down from a grid under the item's LOD0
-#             base find the floor or the host's top; the closest support under the base must be within WR_FLOAT (1 cm)
-#             and nothing it stands on may reach more than WR_SINK (2 cm) up into the item (sunk / standing in a host)
+#   stands  - floor items and items set ON a host (slot tw 'on'): rays straight down from the item's foot vertices (within
+#             3 cm of its lowest point, so thin legs count) find the floor, a rug or the host's top; the closest support
+#             must be within WR_FLOAT (1 cm) and nothing under it may reach more than WR_SINK (2 cm) up into the item
 #   hangs   - wall-mounted items (slot tw mount 'wall'): the wall face is within 3 cm behind the item's back
 #   apart   - LOD0 of two different items never overlaps (BVH overlap), except an item and the host it stands on, which
-#             may touch only at the contact (the overlap is then limited to faces within 2 cm of the host's top)
+#             may touch only at the contact (the overlap is then limited to faces within 2 cm of the host's top), and rugs, which
+#             furniture stands on
 # Also counts the furnished items per room (decor density, small things per m2) for the report.
 #   blender -b -P decor_rest.py -- FURNISHED.glb OUT.json [ROOM_TYPES]
 import bpy, sys, os, json, math
@@ -49,26 +50,21 @@ for it in items:
 bv, bf = tris([o for o in sc.objects if lod0(o) and id(o) not in item_mesh and not o.name.startswith(('ground',))])
 B_bld = BVHTree.FromPolygons(bv, bf, epsilon=0.0)
 rep = {'file': os.path.basename(IN), 'items': [], 'rooms': {}}
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'buildings')); import plan as PL
+FLAT = PL.FLAT   # rugs lie on the floor and furniture stands on them
 def support_below(it, others):
-  """distances from the item's base down to the nearest surface under it, over a grid of its footprint (only points
-  where the item itself has a bottom face close to its lowest z); also the highest support poking up into the base"""
-  lo, hi = it['lo'], it['hi']; best = None; poke = 0.0; n = 7
-  for i in range(n):
-    for j in range(n):
-      x = lo.x + (hi.x - lo.x) * (i + 0.5) / n; y = lo.y + (hi.y - lo.y) * (j + 0.5) / n
-      # the item's own underside at this column: cast up from below its base
-      hit = it['bvh'].ray_cast(Vector((x, y, lo.z - 0.05)), Vector((0, 0, 1)), (hi.z - lo.z) + 0.1)
-      if hit[0] is None: continue
-      zb = hit[0].z
-      if zb > lo.z + 0.03: continue   # not a foot/base column
-      d_ = []
-      for B in [B_bld] + [o['bvh'] for o in others]:
-        h2 = B.ray_cast(Vector((x, y, zb + SINK + 0.03)), Vector((0, 0, -1)), 1.0)
-        if h2[0] is not None: d_.append(zb - h2[0].z)
-      if not d_: continue
-      d = min(d_, key=lambda v: abs(v))   # signed: >0 gap under, <0 support reaches up into the base
-      best = d if best is None or abs(d) < abs(best) else best
-      poke = min(poke, d)
+  """rays straight down from the item's foot vertices (within 3 cm of its lowest point; legs and rims, not a grid that
+  misses thin legs): signed gap to the nearest surface under each (>0 gap, <0 the support reaches up into the base);
+  returns the smallest |gap| and the deepest reach-in"""
+  feet = [v for v in it['vs'] if v.z <= it['lo'].z + 0.03]
+  step = max(1, len(feet) // 400); feet = feet[::step]; best = None; poke = 0.0
+  for v in feet:
+    d_ = []
+    for B in [B_bld] + [o['bvh'] for o in others]:
+      h2 = B.ray_cast(Vector((v.x, v.y, v.z + SINK + 0.03)), Vector((0, 0, -1)), 1.0)
+      if h2[0] is not None: d_.append(v.z - h2[0].z)
+    if not d_: continue
+    d = min(d_, key=lambda x: abs(x)); best = d if best is None or abs(d) < abs(best) else best; poke = min(poke, d)
   return best, poke
 for it in items:
   t = it['t']; kind = t['holds']; iss = []
@@ -84,7 +80,7 @@ for it in items:
     if back is None or back > 0.03 or back < -0.02: iss.append('hung %s m off the wall' % (None if back is None else round(back, 3)))
     res = {'how': 'hangs', 'wall_gap_m': None if back is None else round(back, 4)}
   else:
-    host = t.get('on'); others = [o for o in items if o is not it and (o['t']['holds'] == host if host else False)]
+    host = t.get('on'); others = [o for o in items if o is not it and (o['t']['holds'] == host if host else o['t']['holds'] in FLAT)]
     d, poke = support_below(it, others)
     if d is None: iss.append('nothing under it')
     elif d > FLOAT: iss.append('floats %.1f cm' % (d * 100))
@@ -99,6 +95,7 @@ for a in range(len(items)):
     if any(A_['hi'][k] < B_['lo'][k] - 1e-4 or B_['hi'][k] < A_['lo'][k] - 1e-4 for k in range(3)): continue
     ov = A_['bvh'].overlap(B_['bvh'])
     if not ov: continue
+    if A_['t']['holds'] in FLAT or B_['t']['holds'] in FLAT: continue   # furniture stands on rugs
     host_pair = (A_['t'].get('on') == B_['t']['holds']) or (B_['t'].get('on') == A_['t']['holds'])
     if host_pair:
       top_ = B_ if A_['t'].get('on') == B_['t']['holds'] else A_; sit_ = A_ if top_ is B_ else B_

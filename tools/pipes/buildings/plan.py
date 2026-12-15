@@ -26,7 +26,7 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
   'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (1.9, 0.79, 0.97, 'wall'), 'printing_press': (1.73, 1.79, 1.75, 'wall'), 'ink_brayer': (0.45, 0.37, 0.1, 'on:workbench'), 'patient_monitor': (0.6, 0.6, 1.35, 'near:hospital_bed|wall'), 'departures_board': (2.52, 0.06, 0.92, 'hang:shop_counter,beam_seating'), 'desktop_computer': (0.6, 0.5, 0.5, 'on:shop_counter|on:desk'), 'launch_console': (1.8, 0.9, 1.1, 'wall'), 'workbench_hewn': (1.82, 0.52, 0.88, 'wall'), 'hospital_bed': (0.95, 2.24, 0.95, 'wall_head'), 'beam_seating': (1.85, 0.53, 0.85, 'wall'),
   'forge': (1.86, 2.59, 1.29, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'), 'cradle': (0.682, 0.952, 0.57, 'near:straw_bed|wall'), 'bread_oven': (1.13, 1.285, 1.08, 'wall'), 'offering_stone': (1.01, 0.61, 0.82, 'wall'), 'grain_bin': (1.06, 0.85, 1.06, 'wall'), 'potters_wheel': (1.34, 0.76, 0.75, 'wall'),
   'log_stool': (0.4, 0.4, 0.45, 'near:hearth|front:workbench|front:workbench_hewn|front:loom|around:trestle_table'), 'trestle_table': (1.8, 0.8, 0.75, 'centre|wall'), 'bench': (1.6, 0.35, 0.45, 'wall'),
-  'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'), 'clay_store_pot': (0.32, 0.32, 0.47, 'near:hearth|near:range_hearth|wall'), 'woven_basket': (0.43, 0.32, 0.41, 'on:trestle_table|on:bench|on:shop_counter|wall'), 'herb_bunch': (0.15, 0.07, 0.34, 'hang:hearth,range_hearth,fireplace,trestle_table,shop_counter,amphora_rack,grain_bin,plank_chest'), 'clay_jug': (0.17, 0.14, 0.22, 'on:trestle_table|on:low_table|on:shop_counter'), 'dish_rack': (0.47, 0.32, 0.3, 'on:counter'), 'storage_jars': (0.29, 0.1, 0.2, 'on:counter|on:shelves'), 'chopping_board': (0.42, 0.26, 0.04, 'on:counter'), 'tea_towel': (0.22, 0.06, 0.42, 'hang:sink_unit,counter'), 'magazine_pile': (0.25, 0.31, 0.02, 'on:coffee_table'), 'table_runner': (1.4, 0.35, 0.004, 'on:dining_table'), 'potted_plant': (0.46, 0.41, 0.98, 'near:sofa|wall'), 'potted_plant_small': (0.35, 0.33, 0.33, 'on:shelves|on:desk'), 'vase_flowers': (0.27, 0.27, 0.58, 'on:dining_table|on:shelves'), 'book_stack': (0.24, 0.18, 0.11, 'on:coffee_table|on:desk'), 'fruit_bowl': (0.28, 0.28, 0.1, 'on:dining_table|on:counter'), 'wall_clock': (0.32, 0.04, 0.32, 'hang:dining_table,counter,stove'),  'oil_lamp': (0.15, 0.1, 0.07, 'on:offering_stone|on:trestle_table|on:shop_counter'),
+  'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'), 'clay_store_pot': (0.32, 0.32, 0.47, 'near:hearth|near:range_hearth|wall'), 'woven_basket': (0.43, 0.32, 0.41, 'wall|on:bench|on:trestle_table|on:shop_counter'), 'herb_bunch': (0.15, 0.07, 0.34, 'hang:hearth,range_hearth,fireplace,trestle_table,shop_counter,amphora_rack,grain_bin,plank_chest'), 'clay_jug': (0.17, 0.14, 0.22, 'on:trestle_table|on:low_table|on:shop_counter'), 'dish_rack': (0.47, 0.32, 0.3, 'on:counter'), 'storage_jars': (0.29, 0.1, 0.2, 'on:counter|on:shelves'), 'chopping_board': (0.42, 0.26, 0.04, 'on:counter'), 'tea_towel': (0.22, 0.06, 0.42, 'hang:sink_unit,counter'), 'magazine_pile': (0.25, 0.31, 0.02, 'on:coffee_table'), 'table_runner': (1.4, 0.35, 0.004, 'on:dining_table'), 'potted_plant': (0.46, 0.41, 0.98, 'near:sofa|wall'), 'potted_plant_small': (0.35, 0.33, 0.33, 'on:shelves|on:desk'), 'vase_flowers': (0.27, 0.27, 0.58, 'on:dining_table|on:shelves'), 'book_stack': (0.24, 0.18, 0.11, 'on:coffee_table|on:desk'), 'fruit_bowl': (0.28, 0.28, 0.1, 'on:dining_table|on:counter'), 'wall_clock': (0.32, 0.04, 0.32, 'hang:dining_table,counter,stove'),  'oil_lamp': (0.15, 0.1, 0.07, 'on:offering_stone|on:trestle_table|on:shop_counter'),
   # 15 Dec decor for era I-III rooms (sparse e2 main, e3 shop and kitchen): household-pipeline kinds of the room's era or older,
   # sizes measured from their offline builds (make.py, seed 1). Modern decor (book_stack, storage_jars: era VI) stays out of them.
   'carved_bowl': (0.26, 0.24, 0.11, 'on:trestle_table|on:shop_counter|on:low_table'), 'carved_ladle': (0.34, 0.06, 0.05, 'on:trestle_table'),
@@ -42,6 +42,10 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
 }
 TOP = {'tv_unit': 0.5}   # hosts whose footprint height includes what stands on them (the TV): their real top
 FLAT = {'rug', 'hide_rug'}   # lie on the floor: other furniture may stand on them
+WALK_MIN = float(os.environ.get('PLAN_WALK_MIN', '0.6'))   # 15 Dec: a dressed room keeps this share of its floor walkable from its doors (gate: 0.5)
+# rooms the walk guard packs (room_kit:type; PLAN_WALK=all for every room). Only the rooms dressed on 15 Dec by default:
+# on every room it repacks 28 other plans (e4-e7 houses and flats, e2 shrine/watchtower), which is Wavecairn's call
+WALK_ROOMS = os.environ.get('PLAN_WALK', 'era2:main,era3:shop,era3:kitchen').split(',')
 ROW_HUNG = {'herb_bunch'}   # hung in a row along a peg rail (15 Dec decor)
 USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth': ['cook', 'warm'], 'stove': ['cook', 'switch', 'open'],
        'sink_unit': ['wash', 'switch', 'open'], 'fridge': ['open', 'light'], 'counter': ['place', 'prepare'], 'coffee_machine': ['switch', 'pour'],
@@ -327,6 +331,8 @@ class Plan:
       for st in s.stairs:
         if st['floor'] == f or st['floor'] == f - 1: blocked.append((st['x0'] - 0.1, st['y0'] - 0.9, st['x1'] + 0.1, st['y1'] + 0.9, 0))
       best = None
+      e_ = s._walk_share(r, []) if ('all' in WALK_ROOMS or '%s:%s' % (s.sp.get('room_kit'), r['type']) in WALK_ROOMS) else 0.0
+      walk_min = min(WALK_MIN, e_ - 0.05) if e_ >= 0.5 else None   # rooms an empty walk can't judge (odd shapes) keep the old packing
       for use_r in ((True, False) if rads else (False,)):   # radiators only where the room's furniture still fits (small open-plan flat kitchens need that wall)
         bl_ = blocked + (rzones if use_r else [])
         for attempt in range(40):   # several packings; keep the first that fits everything (else the fullest)
@@ -336,6 +342,7 @@ class Plan:
             if '*' in kind: kind, n = kind.split('*'); n = int(n)
             for _ in range(n):
               sl = s._place(r, kind, bl_, placed)
+              if sl and walk_min is not None and s._walk_share(r, placed + [sl]) < walk_min: sl = None   # it would shut people out of the room: try the next packing, else leave it out
               if sl: placed.append(sl)
               elif not opt: miss.append(kind)
           if best is None or len(miss) < len(best[1]): best = (placed, miss, use_r)
@@ -344,6 +351,42 @@ class Plan:
       if best[2]: s.fixtures += rads
       s.slots += best[0]
       if best[1]: r['unplaced'] = best[1]
+  def _walk_share(s, r, placed):
+    """15 Dec sparse rooms: share of a room's floor a person still walks to from its doors with these things in it, the
+    way qa/building_gate.py 'reach' judges it (0.1 m grid, 0.25 m body, anything 5 cm or taller blocks, door leaves
+    open 90 degrees into the room they swing into). The dressed e3 shop shut its customer side: a grain bin closed the
+    gap past the counter's back end and the door leaf the one past its front (reach 0.11, the gate wants 0.5)."""
+    import numpy as np
+    x0, y0, x1, y1 = r['clear']; f = r['floor']; RAD, ST = 0.25, 0.1
+    xs = np.arange(x0 + ST / 2, x1, ST); ys = np.arange(y0 + ST / 2, y1, ST)
+    if len(xs) < 2 or len(ys) < 2: return 1.0
+    X, Y = np.meshgrid(xs, ys)
+    free = (X - x0 >= RAD - 1e-6) & (x1 - X >= RAD - 1e-6) & (Y - y0 >= RAD - 1e-6) & (y1 - Y >= RAD - 1e-6)
+    def box_d(b): return np.hypot(np.maximum(0, np.maximum(b[0] - X, X - b[2])), np.maximum(0, np.maximum(b[1] - Y, Y - b[3])))
+    seeds = np.zeros_like(free)
+    for p in placed:
+      if p.get('on') or p['kind'] in FLAT or p['box'][4] < 0.05: continue
+      free &= box_d(p['box']) >= RAD
+    for st in s.stairs:
+      if st['floor'] in (f, f - 1): free &= box_d((st['x0'], st['y0'], st['x1'], st['y1'])) >= RAD
+    for op in s.opens:
+      if op['floor'] != f or r['id'] not in op['rooms'] or op['sill'] > 0.05: continue
+      lo_side = abs(op['c'] - (r['cell'][1] if op['orient'] == 'x' else r['cell'][0])) < 1e-6; sg = 1 if lo_side else -1
+      edge = (y0 if lo_side else y1) if op['orient'] == 'x' else (x0 if lo_side else x1)
+      a0, a1 = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
+      if op.get('into') == r['id'] or op['kind'] != 'door':   # the open leaf: a board from the hinge, one leaf wide, into the room
+        hg = a0 if op.get('hinge', 'lo') == 'lo' else a1; e2 = edge + sg * op['w']
+        lb = (hg - 0.03, min(edge, e2), hg + 0.03, max(edge, e2)) if op['orient'] == 'x' else (min(edge, e2), hg - 0.03, max(edge, e2), hg + 0.03)
+        free &= box_d(lb) >= RAD
+      zone = (a0, min(edge, edge + sg * 0.45), a1, max(edge, edge + sg * 0.45)) if op['orient'] == 'x' else (min(edge, edge + sg * 0.45), a0, max(edge, edge + sg * 0.45), a1)
+      seeds |= box_d(zone) <= 1e-9
+    R = seeds & free
+    if not R.any(): return 1.0 if not seeds.any() else 0.0
+    while True:
+      N = R.copy(); N[1:] |= R[:-1]; N[:-1] |= R[1:]; N[:, 1:] |= R[:, :-1]; N[:, :-1] |= R[:, 1:]; N &= free
+      if (N == R).all(): break
+      R = N
+    return float(R.sum()) / max(1, int(free.sum()))
   def _zone(s, op, lo, hi, dep, r, h):
     x0, y0, x1, y1 = r['clear']
     if op['orient'] == 'x':

@@ -6,6 +6,7 @@
 #   - no modern decor (book_stack, storage_jars: era VI; shelves: the household 'shelves' is an oak bookcase of
 #     books and pantry jars) in those rooms
 #   - things set ON a host sit inside the host's top, herbs hung in a row never share wall space
+#   - each room stays walkable from its doors (plan.Plan._walk_share >= 0.6; building_gate 'reach' wants 0.5)
 #   python3 -m unittest tools/pipes/buildings/tests/test_sparse_rooms.py -v
 # The furnished check (items resting, no clashes) is qa/decor_rest.py on a furnish.py glb.
 import os, sys, json, subprocess, unittest
@@ -18,7 +19,8 @@ DECOR = {'carved_bowl', 'carved_ladle', 'tally_sticks', 'bread_board', 'mortar_p
 MODERN = {'book_stack', 'storage_jars', 'shelves'}
 MIN_SMALL = int(os.environ.get('MIN_SMALL', '5'))
 IDS = [b['id'] for b in SPEC['buildings'] if b.get('room_kit') in {k for k, _ in ROOMS}]
-_plans = {}
+_plans = {}; _walk = {}
+sys.path.insert(0, BLD); import plan as PL
 def plan(bid, seed):
   if (bid, seed) not in _plans:
     r = subprocess.run([sys.executable, os.path.join(BLD, 'plan.py'), os.path.join(BLD, 'buildings.json'), bid, str(seed)],
@@ -74,6 +76,15 @@ class SparseRoomsDressed(unittest.TestCase):
               a, c = hs[i], hs[j]
               ov = min(a[2], c[2]) - max(a[0], c[0]) > 0.01 and min(a[3], c[3]) - max(a[1], c[1]) > 0.01
               with self.subTest(building=b, seed=s, pair=(i, j)): self.assertFalse(ov, 'two herb bunches hang in one place')
+
+  def test_rooms_stay_walkable(self):
+    for b in IDS:
+      for s in SEEDS:
+        P = PL.Plan(PL.load(os.path.join(BLD, 'buildings.json'), b), s); p = P.solve()
+        for r, sl, _ in rooms(b, s):
+          rr = next(x for x in P.rooms if x['id'] == r['id'])
+          with self.subTest(building=b, seed=s, room=r['type']):
+            self.assertGreaterEqual(P._walk_share(rr, [x for x in p['slots'] if x['room'] == r['id']]), 0.6)
 
 if __name__ == '__main__':
   unittest.main()
