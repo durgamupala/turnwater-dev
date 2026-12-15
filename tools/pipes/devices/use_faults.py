@@ -38,6 +38,9 @@ CASES = [
   ('phone_key_loose',   'smartphone',        'volume key floating 2 mm off the frame',                      'stands'),
   ('adze_wrap_floats',  'stone_adze',        'middle sinew wrap let out 15 %, standing off blade and haft', 'floats'),
   ('adze_wrap_sunk',    'stone_adze',        'middle sinew wrap drawn in 20 %, through blade and haft',     'sunk'),
+  ('pump_bar_offcentre','pump_drill',        'crossbar bored 6 mm off centre, its bore wall on the spindle', 'catches on crossbar'),
+  ('pump_cord_long',    'pump_drill',        'cord 10 cm longer: the stroke runs the bar into the flywheel',  'hits the flywheel'),
+  ('pump_fly_loose',    'pump_drill',        'flywheel slipped loose on the spindle (not fixed to it)',       'does not turn with'),
 ]
 BASES = sorted({c[1] for c in CASES})
 
@@ -143,6 +146,12 @@ def plant(src, work, names):
       w0 = [o for o in lods('stone_adze_wrap2') if o.name.startswith('stone_adze_wrap2_LOD0')] or lods('stone_adze_wrap2')
       c_ = sum((w0[0].matrix_world @ v.co for v in w0[0].data.vertices), Vector()) / len(w0[0].data.vertices); k_ = 1.15 if name.endswith('floats') else 0.80
       warp('stone_adze_wrap2', lambda w: c_ + (w - c_) * k_)
+    elif name == 'pump_bar_offcentre':
+      ax_ = Vector(use('use_spin')['axis']).normalized(); move_node('pump_drill_bar', ax_.orthogonal().normalized() * 0.006)
+    elif name == 'pump_cord_long':
+      set_use('use_spin', cord_len_m=use('use_spin')['cord_len_m'] + 0.10)
+    elif name == 'pump_fly_loose':
+      for o in lods('pump_drill_flywheel'): mw = o.matrix_world.copy(); o.parent = root; o.matrix_world = mw
     elif case: raise SystemExit('no planter for ' + name)
     root['tw'] = json.dumps(meta); bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=os.path.join(work, name + '.glb'), export_format='GLB', export_extras=True)

@@ -5,7 +5,9 @@ built from parts with real scanned materials at measured sizes. Same rules as ev
 `tools/pipes/ITEM_CHECKLIST.md`, `tools/pipes/LESSONS.md`, and `qa/use_gate.py` last on every item.
 
 - `make.py RECIPE ID OUT` builds one item. It reuses household/make.py's helpers, contents.py and export tail (one shared
-  library: fixes there reach this pipeline). Recipes: `recipes_tools.py`, `recipes_electronics.py`.
+  library: fixes there reach this pipeline). Recipes: `recipes_tools.py`, `recipes_electronics.py`, era I-II in
+  `recipes_era1.py`, `recipes_era1_kit.py`, `recipes_era1_pump.py` (pump drill: the spin check sweeps its bar stroke,
+  see LESSONS 15 Dec) and `recipes_era2.py`.
 - `faces.py` prints the original dials, tuning scales, keyboard legends and screen pictures (no brands, no real UI).
 - `use_check.py` checks every use on the geometry: grip size, striking face, claw slot, edge thickness and wedge, saw
   teeth per inch, hinges and knobs sweep clear, keys on the surface, ports with a cable or charger that fits, plus the
