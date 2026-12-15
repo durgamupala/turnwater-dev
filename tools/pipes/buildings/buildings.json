@@ -881,7 +881,9 @@
     "water_jar"
    ],
    "store": [
-    "shelves",
+    "grain_bin?",
+    "clay_store_pot*2",
+    "woven_basket?",
     "water_jar"
    ],
    "granary": [
@@ -1031,10 +1033,11 @@
     "water_jar"
    ],
    "store": [
-    "shelves",
+    "amphora_rack?",
     "plank_chest*2",
     "water_jar",
-    "grain_bin?"
+    "grain_bin?",
+    "clay_store_pot?"
    ],
    "keeper": [
     "straw_bed",
