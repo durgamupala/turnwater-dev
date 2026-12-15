@@ -27,7 +27,13 @@
     0.88,
     0.7
    ],
-   "hii_gain": 0.012
+   "hii_gain": 0.012,
+   "hii_clump": 1,
+   "ob_clusters": 4000,
+   "ob_gain": 0.0007,
+   "ob_spread": 0.3,
+   "dust_fil": 1.8,
+   "knee": 0.75
   },
   "galaxy_open_spiral": {
    "era": "B",
@@ -57,7 +63,13 @@
     0.88,
     0.7
    ],
-   "gain": 0.45
+   "gain": 0.45,
+   "hii_clump": 1,
+   "ob_clusters": 4000,
+   "ob_gain": 0.0007,
+   "ob_spread": 0.3,
+   "dust_fil": 1.8,
+   "knee": 0.75
   }
  }
 }
