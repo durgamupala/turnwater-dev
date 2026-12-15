@@ -1971,7 +1971,7 @@
    },
    "habitat": "sandy, acid, dry mountain slopes; winter rain, hot dry summers",
    "photo": {
-    "query": "aspalathus linearis bush | rooibos plant in the wild | wild rooibos | oi:Plant",
+    "query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field",
     "not_title": [
      "drawing",
      "illustration",
@@ -1982,12 +1982,16 @@
      "tea cup",
      "teabag",
      "packet",
-     "mug"
+     "mug",
+     "tea",
+     "latte",
+     "cup",
+     "espresso"
     ],
     "control_scan": "wild_rooibos_bush",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 25,
-    "control_query": "aspalathus linearis bush | wild rooibos | oi:Plant",
+    "control_query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2075,19 +2079,20 @@
     "red_deer"
    ],
    "photo": {
-    "query": "searsia lucida shrub | glossy currant bush | rhus lucida | oi:Tree",
+    "query": "searsia lucida | searsia lucida shrub | glossy currant bush namaqualand | blinktaaibos",
     "not_title": [
      "drawing",
      "illustration",
      "map",
      "wallpaper",
      "logo",
-     "pattern"
+     "pattern",
+     "Salix"
     ],
     "control_scan": "searsia_lucida",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 15,
-    "control_query": "searsia lucida shrub | rhus lucida | oi:Tree",
+    "control_query": "searsia lucida | searsia lucida shrub | glossy currant bush namaqualand | blinktaaibos",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2760,7 +2765,7 @@
    },
    "habitat": "tropical swamps and river banks; grows into an 18 m tree with large edible nuts (the mature tree is a later stage)",
    "photo": {
-    "query": "pachira aquatica young tree | malabar chestnut plant | oi:Houseplant | oi:Tree",
+    "query": "pachira aquatica | pachira aquatica tree | guiana chestnut tree | pachira aquatica in habitat",
     "not_title": [
      "drawing",
      "illustration",
@@ -2774,7 +2779,7 @@
     "control_scan": "pachira_aquatica_01",
     "backplate": "forest_grove",
     "cam_elev": 15,
-    "control_query": "pachira aquatica young tree | malabar chestnut plant | oi:Houseplant | oi:Tree",
+    "control_query": "pachira aquatica | pachira aquatica tree | guiana chestnut tree | pachira aquatica in habitat",
     "not": [
      "a bonsai tree in a pot",
      "a potted plant indoors"
