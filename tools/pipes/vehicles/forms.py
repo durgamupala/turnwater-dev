@@ -978,13 +978,15 @@ def motorcar():
     tuftl = tufted_leather('tufted_leather', (0.15, 0.035, 0.028)); tread = tread_rubber('tyre_tread'); core_ = honeycomb_core('radiator_core')
     boardm = ribbed_mat('board_mat'); spoke = _mat('spoke_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.29, 0.27), contrast=0.25, rough=0.35)
     ruby = _mat('ruby_glass', None, 'metal_plate', 3.0, target=(0.3, 0.02, 0.015), contrast=0.05, rough=0.08, smooth=True)
-    paint_wear('body_paint', chips_z=(0.5, 0.85), chip_col=(0.2, 0.19, 0.17), rub=0.45, rub_col=(0.16, 0.13, 0.1), recess=0.5)   # chipped low, rubbed thin on the edges, dust in the corners
+    paint_wear('body_paint', chips_z=(0.5, 0.85), chip_col=(0.2, 0.19, 0.17), rub=F.get('paint_rub', 0.45), rub_col=(0.16, 0.13, 0.1), recess=0.5)   # chipped low, rubbed thin on the edges, dust in the corners
     wood = fine_wood('dash_mahogany', tuple(F.get('varnish', (0.1, 0.055, 0.028))))   # 15 Dec: the dash read as a split log
     wing = _mat('wing_paint', None, 'rusty_painted_metal', 1.5, target=(0.022, 0.022, 0.022), contrast=0.0, rough=0.28, smooth=True, spec=1.0)   # black enamelled wings
     lining = _mat('coach_lining', None, 'rusty_painted_metal', 1.5, target=(0.5, 0.38, 0.15), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # gold coachlines on the green
+  art_ = ww and F.get('artillery')   # 16 Dec: eye-checked brass-era refs (19 kept) nearly all run varnished wooden artillery wheels
+  if art_: spk_ = fine_wood('spoke_ash', tuple(F.get('spoke_wood', (0.3, 0.17, 0.07))))
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
-    for sgn in (-1, 1): n0_ = len(parts); (wire_wheel(V3((xa, sgn * tr / 2, R)), R, wheelp, tread, brass, spoke, n=40 if xa == xf else 48, out=sgn, drum=black if xa == xr else None) if ww else wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
+    for sgn in (-1, 1): n0_ = len(parts); (wood_wheel(V3((xa, sgn * tr / 2, R)), R, spk_, tread, brass, n=10 if xa == xf else 12, tyre_r=0.05) if ww and art_ else wire_wheel(V3((xa, sgn * tr / 2, R)), R, wheelp, tread, brass, spoke, n=40 if xa == xf else 48, out=sgn, drum=black if xa == xr else None) if ww else wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
     bar(V3((xa, -tr / 2, R)), V3((xa, tr / 2, R)), 0.03, black, sides=10)                       # axle beam
   zc = R + 0.16; cw = F.get('chassis_w', 0.8)
   for sgn in (-1, 1):
@@ -1104,6 +1106,46 @@ def motorcar():
   feat('toolbox', 'openable', tb + V3((0, 0, 0.14)), hinge=[1, 0, 0], does='tools and a tyre pump inside')
   feat('bonnet', 'openable', V3((xd + Lb / 2, 0, zt)), hinge=[1, 0, 0], node='bonnet_left', does='each top half lifts 85 deg on the centre hinge to the engine')
   feat('fuel_cap', 'openable', V3((xrad, 0, zt + 0.09)), hinge=[0, 1, 0], does='radiator water filler')
+  if F.get('hood'):   # 16 Dec: folding hood up + windscreen (the eye-checked refs' tourers/runabouts nearly all stand hood up)
+    canv = _mat('hood_canvas', None, 'rough_linen', 1.0, target=tuple(F.get('hood_col', (0.03, 0.03, 0.03))), contrast=0.5, rough=0.8)
+    zh = F.get('hood_top', 2.0); Wh = bw + 0.06; xh0 = xb0 - 0.14; xh1 = xd - 0.02
+    prof = [(xh0, zf + hs + 0.04), (xb0 + 0.02, zh - 0.12), (xb0 + 0.25, zh - 0.02), (xb0 + 0.6, zh), (xh1, zh - 0.015)]
+    bows = [xb0 + 0.25, xb0 + 0.75, xh1 - 0.02]
+    def hz(x):
+      for (xa_, za_), (xb_, zb_) in zip(prof, prof[1:]):
+        if xa_ <= x <= xb_: t_ = (x - xa_) / (xb_ - xa_); t_ = t_ * t_ * (3 - 2 * t_); return za_ + (zb_ - za_) * t_
+      return prof[-1][1]
+    bm = bmesh.new(); rows = []; NX, NY = 40, 24
+    for i in range(NX + 1):
+      x = xh0 + (xh1 - xh0) * i / NX; z0 = hz(x)
+      sag = 0.0 if x < bows[0] else 0.014 * min(abs(x - b_) for b_ in bows) / 0.25   # cloth sags between the bows
+      row = []
+      for j in range(NY + 1):
+        v = -1 + 2 * j / NY; dz = 0.09 * abs(v) ** 7 + sag * (1 - abs(v) ** 4)
+        row.append(bm.verts.new(V3((x, v * Wh / 2, z0 - dz))))
+      rows.append(row)
+    for i in range(NX):
+      for j in range(NY): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f_ in bm.faces:
+      if f_.normal.z < -0.3 and f_.calc_center_median().x > xb0 + 0.1: f_.normal_flip()
+    me = bpy.data.meshes.new('hood'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('hood', me); bpy.context.scene.collection.objects.link(o)
+    sm_ = o.modifiers.new('s', 'SOLIDIFY'); sm_.thickness = 0.006; sm_.offset = 1.0
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s'); log_uv(o); finish(o, canv)
+    for sgn in (-1, 1):   # hood irons: each bow down to a pivot on the body side, rear curtain bow, brass pivot boss
+      pv = V3((xb0 + 0.3, sgn * (bw / 2 + 0.03), zf + hs - 0.06))
+      for b_ in bows[:2]: sbar(V3((b_, sgn * (Wh / 2 - 0.01), hz(b_) - 0.1)), pv, 0.011, black, sides=8)
+      sbar(V3((xh0 + 0.03, sgn * (Wh / 2 - 0.02), zf + hs + 0.06)), pv, 0.011, black, sides=8)
+      sbar(pv + V3((0, -sgn * 0.02, 0)), pv + V3((0, sgn * 0.02, 0)), 0.022, brass, sides=14)
+      sbar(V3((xh1 - 0.02, sgn * (Wh / 2 - 0.03), zh - 0.03)), V3((xd + 0.01, sgn * (bw / 2 - 0.08), zh - 0.05)), 0.008, black, sides=6)   # front bow clamp to the screen
+    for b_ in bows:   # bows under the cloth across the car
+      tube([V3((b_, v_ * (Wh / 2 - 0.012), hz(b_) - 0.012 - 0.09 * abs(v_) ** 7)) for v_ in [k_ / 6 - 1 for k_ in range(13)]], 0.009, wood, taper=0.0, seg=6)
+    # windscreen: brass frame on the dash top, two panes (the top pane folds), clear glass
+    wg = clear_glass('wind_glass', tuple(F.get('glass_tint', (0.2, 0.23, 0.22)))); yw = bw / 2 - 0.08; z0w = zf + 0.6; z1w = zh - 0.05; zm = (z0w + z1w) / 2   # dark tint: a pale one rendered as green board in the field shot
+    for sgn in (-1, 1): sbar(V3((xd + 0.01, sgn * yw, z0w - 0.02)), V3((xd + 0.01, sgn * yw, z1w + 0.015)), 0.014, brass, sides=10)
+    for zz in (z0w, zm, z1w): sbar(V3((xd + 0.01, -yw, zz)), V3((xd + 0.01, yw, zz)), 0.011, brass, sides=8)
+    for za_, zb_ in ((z0w, zm), (zm, z1w)): panel(V3((xd + 0.01, 0, (za_ + zb_) / 2)), (0.006, 2 * yw - 0.02, zb_ - za_ - 0.018), wg, bevel=0.3)
+    feat('hood', 'openable', V3((xb0 + 0.5, 0, zh)), hinge=[0, 1, 0], does='folds back on its irons onto the rear of the tub')
   USE.append(('drive', xb0 + 0.4, -0.25, zf + 0.36)); USE.append(('sit', xb0 + 0.4, 0.25, zf + 0.36))
   USE.append(('door', (xs + xd) / 2, -bw / 2, zf + 0.2)); USE.append(('crank', xrad + 0.1, 0, zc + 0.12)); USE.append(('bonnet', xd + Lb / 2, 0.3, zt))
 
