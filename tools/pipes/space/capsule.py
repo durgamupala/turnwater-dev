@@ -132,7 +132,7 @@ def spec(D):
     J(id='leg%d_foot' % (k + 1), a='leg%d' % (k + 1), b='pad%d' % (k + 1), kind='weld', at=[foot[0], foot[1], 0.08], axis=[0, 0, 1], d=0.03, material='steel')
   f = X['flight']; height = ztop + Lcan + 0.02
   mats = {'seam': ['metal_plate', [0.40, 0.40, 0.39], 0.2, 0.0, 2700], 'ablative': ['brown_mud_02', [0.10, 0.07, 0.05], 0.7, 0.0, D['ablator_rho']], 'hull_paint': ['metal_plate', [0.55, 0.55, 0.54], 0.3, 0.0, 2700],
-          'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850], 'al_li': ['metal_plate', [0.62, 0.62, 0.61], 0.25, 0.0, 2700],
+          'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850], 'al_li': ['metal_plate', [0.78, 0.78, 0.77], 0.25, 1.0, 2700] if os.environ.get('SPACE_AL_LI_BARE', '1') == '1' else ['metal_plate', [0.62, 0.62, 0.61], 0.25, 0.0, 2700],   # bare alloy weld bead: a metal (rocket.py AL_LI)
           'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500], 'seat_fabric': ['brown_leather', [0.18, 0.17, 0.15], 0.5, 0.0, 300],
           'fabric': ['brown_leather', [0.75, 0.35, 0.1], 0.4, 0.0, 450], 'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000]}
   num = {'mass_kg': D['mass_kg'], 'crew': D['crew'], 'base_d_m': round(2 * cr, 2), 'shield_nose_r_m': round(X['rn'], 2), 'orbit_km': D['orbit_km'],
