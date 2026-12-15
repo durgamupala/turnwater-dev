@@ -57,6 +57,17 @@
 #   CLOTH_TORSO_FIELD=1 (with CLOTH_TORSO_FOLDS) the torso folds as broad tone too, a valley's whole width darker and a
 #                      crest's lighter (CLOTH_TORSO_FIELD_SHADE 0.30), hanging from the shoulder line: the crease line
 #                      alone is gone at field size and in the texture's smaller mips
+# Part 9 (15 Dec), each off by default too; all three need a belt painted in the albedo except SKIRT_FLARE:
+#   CLOTH_BELT_CLEAN=1 the belt's edges as smooth curves round the body (found from the paint: a band 2.5-12 cm tall
+#                      in a colour away from the cloth); within 4 cm of each edge the texels move to the right side as
+#                      a share along the cloth-to-belt colour line (no fringe), off-line paint strokes capped at 0.015
+#                      (the ghost teeth go), and a burnished edge (1.2 mm darker, then a light line)
+#   CLOTH_BLOUSE=1     the tunic bags out over the belt: up to CLOTH_BLOUSE_MM (22) at 1.8 cm above the top edge,
+#                      puckers about 7 cm apart, the lowest 1.8 cm drawn down up to 6 mm over the belt, the strap 1.5 mm
+#                      proud; its shadow on the belt's top 6 mm and a crease line above it in the albedo
+#   CLOTH_SKIRT_FLARE=1 the tunic's skirt below the belt (or the last CLOTH_SKIRT_FLARE_START_CM, 10, above its hem)
+#                      flares to CLOTH_SKIRT_FLARE_MM (30, at most a quarter of the skirt's length) at the hem, in 8 soft
+#                      godets; only the top layer's own cloth, never the trousers
 # The garment's design (cut, colour) is the scan's own (or the cast's); these flags only change how its cloth reads.
 #   blender -b -P cloth_real.py -- W_BL.glb OUT.glb
 import bpy, bmesh, sys, os, json, math, heapq
@@ -68,9 +79,10 @@ E = os.environ.get; FIT, FOLDS, BUILD, WEAR = (bool(E(k)) for k in ('CLOTH_FIT',
 LAYER, FOLDS_BIG, CHEST, MOTION = (bool(E(k)) for k in ('CLOTH_LAYER', 'CLOTH_FOLDS_BIG', 'CLOTH_CHEST_SMOOTH', 'CLOTH_MOTION'))
 ENDS, ARMPIT, TFOLDS = (bool(E(k)) for k in ('CLOTH_CLEAN_ENDS', 'CLOTH_ARMPIT', 'CLOTH_TORSO_FOLDS'))
 HEMF, TFIELD = bool(E('CLOTH_HEM_FOLD')), bool(E('CLOTH_TORSO_FIELD'))
+BELT, BLOUSE, SFLARE = (bool(E(k)) for k in ('CLOTH_BELT_CLEAN', 'CLOTH_BLOUSE', 'CLOTH_SKIRT_FLARE'))
 ENDS_PCT = float(E('CLOTH_ENDS_PCT', '20')); SNAP = float(E('CLOTH_ENDS_SNAP_MM', '1.5')) / 1000; SHELL_MM = float(E('CLOTH_SHELL_MM', '4'))
 LAYER_MM = float(E('CLOTH_LAYER_MM', '6')); BIG_MM = float(E('CLOTH_FOLDS_BIG_MM', '16')); CHEST_CM = float(E('CLOTH_CHEST_CM', '7'))
-SHAPE = FIT or FOLDS or FOLDS_BIG or CHEST or MOTION or LAYER or TFOLDS
+SHAPE = FIT or FOLDS or FOLDS_BIG or CHEST or MOTION or LAYER or TFOLDS or BLOUSE or SFLARE
 FIT_MM = float(E('CLOTH_FIT_MM', '14')); FLARE_MM = float(E('CLOTH_FLARE_MM', '8')); FOLD_MM = float(E('CLOTH_FOLDS_MM', '5'))
 STITCH = E('CLOTH_STITCH', 'hand'); WEAVE = E('CLOTH_WEAVE', 'plain'); WAMT = float(E('CLOTH_WEAR_AMT', '1.0'))
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
@@ -80,8 +92,8 @@ body = max((o for o in ms if o not in gar and any(m and m.name.lower().startswit
 arm = body.find_armature() or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 Bn = arm.data.bones; J = lambda n: np.array((arm.matrix_world @ Bn[n].head_local)[:]) if n in Bn else None
 rng = np.random.default_rng(15)
-rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS)) if f], 'garments': len(gar)}
-if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS, HEMF)):
+rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS), ('belt_clean', BELT), ('blouse', BLOUSE), ('skirt_flare', SFLARE)) if f], 'garments': len(gar)}
+if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS, HEMF, BELT, BLOUSE, SFLARE)):
   print('CLOTH_REAL', OUT, json.dumps(dict(rep, skipped='no garment' if not gar else 'no flag')))
   bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='AUTO'); sys.exit(0)
 # ---------------------------------------------------------------- value noise (3D, numpy) for world-scale patterns
@@ -142,6 +154,71 @@ def iso_dist(g, ed, P, msk=None):   # surface distance (m) to the zero line of t
   Lw = np.linalg.norm(P[ed[:, 0]] - P[ed[:, 1]], axis=1)
   if msk is not None: Lw = np.where(msk[ed[:, 0]] & msk[ed[:, 1]], Lw, np.inf)
   return dijkstra(n, ed, Lw, seeds)
+def find_belt(me, P, th, tor):
+  """A belt painted into the scan's albedo: a band 2.5-12 cm tall round the waist, in a colour away from the cloth, with
+  the cloth's own colour above and below it. Its edges in the paint follow the scan's faces (saw teeth 1-2 cm deep);
+  here each edge is found as a smooth curve round the body: per 22.5 degree sector, the height where the share of
+  belt-coloured vertices crosses one half, smoothed round. Returns None, or the curves and the three colours."""
+  img = None; mt_ = me.materials[0] if len(me.materials) else None
+  if mt_ is not None and mt_.node_tree is not None:
+    bs = mt_.node_tree.nodes.get('Principled BSDF')
+    if bs is not None and bs.inputs['Base Color'].is_linked and bs.inputs['Base Color'].links[0].from_node.type == 'TEX_IMAGE':
+      img = bs.inputs['Base Color'].links[0].from_node.image
+  if img is None: return {'skipped': 'no albedo image'}
+  Wd, Hd = img.size; px = np.array(img.pixels[:], np.float32).reshape(Hd, Wd, 4)[..., :3]
+  n = len(P); col = np.zeros((n, 3)); cnt = np.zeros(n); uvd = me.uv_layers.active.data
+  for l in me.loops:
+    u, v = uvd[l.index].uv; col[l.vertex_index] += px[int(np.clip(v, 0, .9999) * Hd), int(np.clip(u, 0, .9999) * Wd)]; cnt[l.vertex_index] += 1
+  col /= np.maximum(cnt, 1)[:, None]
+  up_ = tor & (P[:, 2] > sp3[2] - 0.05)
+  if up_.sum() < 30: return {'skipped': 'no upper torso cloth'}
+  cc = np.median(col[up_], 0); off = tor & (np.linalg.norm(col - cc, axis=1) > 0.12)
+  zs = np.arange(pel[2] - 0.15, sp3[2] + 0.02, 0.01); fz = np.full(len(zs), np.nan)
+  for i, z in enumerate(zs):
+    m = tor & (np.abs(P[:, 2] - z) < 0.008)
+    if m.sum() >= 6: fz[i] = off[m].mean()
+  runs = []; i = 0
+  while i < len(zs):
+    if fz[i] > 0.5:
+      j = i
+      while j + 1 < len(zs) and fz[j + 1] > 0.5: j += 1
+      runs.append((i, j)); i = j + 1
+    else: i += 1
+  best = None
+  for i, j in runs:
+    h = zs[j] - zs[i] + 0.01; ab = fz[j + 1:j + 7]; be = fz[max(0, i - 6):i]
+    if 0.025 <= h <= 0.12 and len(ab) and len(be) and np.nanmin(ab) < 0.2 and np.nanmin(be) < 0.2:
+      if best is None or abs((zs[i] + zs[j]) / 2 - pel[2] - 0.08) < abs((zs[best[0]] + zs[best[1]]) / 2 - pel[2] - 0.08): best = (i, j)
+  if best is None: return {'skipped': 'no belt band', 'runs': [[round(float(zs[i]), 3), round(float(zs[j]), 3)] for i, j in runs]}
+  z0, z1 = float(zs[best[0]]) - 0.005, float(zs[best[1]]) + 0.005
+  NB = 16; sec = ((th + np.pi) / (2 * np.pi) * NB).astype(int) % NB; top = np.full(NB, np.nan); bot = np.full(NB, np.nan)
+  for k in range(NB):
+    for edge, out, zc, sg in ((top, 'top', z1, 1), (bot, 'bot', z0, -1)):
+      m = tor & (sec == k) & (np.abs(P[:, 2] - zc) < 0.035)
+      if m.sum() < 8: continue
+      zz = np.arange(zc - 0.03, zc + 0.031, 0.003); fr = []
+      for z in zz:
+        mm = m & (np.abs(P[:, 2] - z) < 0.006)
+        fr.append(off[mm].mean() if mm.sum() >= 2 else np.nan)
+      fr = np.array(fr); ok = ~np.isnan(fr)
+      if ok.sum() < 6: continue
+      fr = np.interp(np.arange(len(zz)), np.flatnonzero(ok), fr[ok])
+      # belt below the top edge (sg 1), above the bottom edge (sg -1): the crossing nearest the band's own edge
+      cr = [q for q in range(len(zz) - 1) if (fr[q] - 0.5) * (fr[q + 1] - 0.5) <= 0 and fr[q] != fr[q + 1]]
+      if cr:
+        q = min(cr, key=lambda q: abs(zz[q] - zc)); edge[k] = zz[q] + (0.5 - fr[q]) / (fr[q + 1] - fr[q]) * (zz[q + 1] - zz[q])
+  for e_, zc in ((top, z1), (bot, z0)):
+    ok = ~np.isnan(e_)
+    e_[:] = np.interp(np.arange(NB), np.flatnonzero(ok), e_[ok], period=NB) if ok.sum() >= 4 else zc
+    for _ in range(3): e_[:] = (np.roll(e_, 1) + 2 * e_ + np.roll(e_, -1)) / 4
+  cur = lambda e_, a: np.interp((a + np.pi) / (2 * np.pi) * NB - 0.5, np.arange(-1, NB + 1), np.r_[e_[-1], e_, e_[0]])
+  bt = cur(top, th) - P[:, 2]; bb = P[:, 2] - cur(bot, th)   # >0 inside the band on both
+  inb = tor & (bt > 0) & (bb > 0)
+  ca = np.median(col[tor & (bt < -0.005) & (bt > -0.06) & ~off], 0) if (tor & (bt < -0.005) & (bt > -0.06) & ~off).sum() > 5 else cc
+  cb = np.median(col[tor & (bb < -0.005) & (bb > -0.06) & ~off], 0) if (tor & (bb < -0.005) & (bb > -0.06) & ~off).sum() > 5 else cc
+  cbelt = np.median(col[inb & off], 0) if (inb & off).sum() > 5 else np.median(col[off & (P[:, 2] > z0) & (P[:, 2] < z1)], 0)
+  return {'top': top, 'bot': bot, 'cur': cur, 'bt': bt, 'bb': bb, 'belt': cbelt, 'above': ca, 'below': cb, 'col': col,
+          'z': [round(z0, 3), round(z1, 3)], 'top_cm_spread': round(float(top.max() - top.min()) * 100, 1)}
 def split_layer(me, Mw, names):
   """CLOTH_LAYER: cut a tunic loose from the trousers it was printed onto. scan_wear makes one shell for the whole
   outfit, so the tunic's hem is only a colour line on a leg tube. Read the albedo under each vertex, find the trouser
@@ -488,6 +565,10 @@ for g in gar:
       t, ax, c, L1 = limb_frame(P[m], J(a_ + sd), J(b_ + sd), J(c_ + sd)); along[m] = t; AX[m] = ax
       th[m], rad[m] = around(P[m], c, ax, FWD if kind == 'leg' else -UP); joint_t[(kind, sd)] = L1
   region = np.where(tor, 0, np.where(armw > legw, 1, 2))
+  BT = find_belt(me, P, th, region == 0) if (BELT or BLOUSE or SFLARE) else None
+  if BT is not None: rep.setdefault('belt', []).append({k: (v if not isinstance(v, np.ndarray) else None) for k, v in BT.items() if k in ('skipped', 'runs', 'z', 'top_cm_spread')} | ({'colour': [round(float(x), 3) for x in BT['belt']]} if 'belt' in BT else {}))
+  hasB = BT is not None and 'top' in BT
+  bt_v = BT['bt'] if hasB else np.full(n, 9.0); bb_v = BT['bb'] if hasB else np.full(n, 9.0)
   # ---- boundary loops: free hems (bottom of the torso piece, sleeve and leg ends) vs held edges (neckline, waistband)
   # Each boundary vertex is judged on its own, because scan garments often have one long boundary that runs
   # through neckline, armholes and hems: where the cloth lies on the root side of the edge (above a torso hem,
@@ -559,7 +640,7 @@ for g in gar:
   d_edge = np.minimum(d_free, d_held)
   d_hem = dijkstra(n, ed, Lw, {int(v): 0.0 for v in LY['hem'] if v < n}) if 'hem' in LY else np.full(n, np.inf)
   rep.setdefault('boundary_verts', []).append({'free': nfree, 'held': int(held.sum())})
-  disp = np.zeros(n); fit_o = np.zeros(n)
+  disp = np.zeros(n); fit_o = np.zeros(n); dvec = np.zeros((n, 3))
   # ---- FIT: ease over hollows (outward-only membrane), flare at free hems
   if FIT:
     cap = FIT_MM / 1000
@@ -708,6 +789,49 @@ for g in gar:
       # half-period wide), for the field shot and for the texture's smaller mips, where the crease line is gone
       fold_bd = lap(wt * -np.cos(ph_t), ed, n, 2, 0.5) * mt
       fold_bd = np.clip(fold_bd / max(float(np.percentile(np.abs(fold_bd[mt]), 90)), 1e-4), -1, 1)
+  # ---- BLOUSE: a belted tunic's cloth is drawn up and bags out over the belt, and that overhang, with its shadow on
+  # the belt, is what tells a belted tunic at field size. Above the belt's top edge the cloth goes out by up to
+  # CLOTH_BLOUSE_MM (18) at about 2.5 cm, easing back by 12 cm (front and back full, the sides under the arms at 45 %),
+  # with small puckers round it (about 7 cm apart) where it bunches into the belt; the lowest 2.5 cm is drawn down
+  # (up to 6 mm) so the bag hangs over the belt's edge; the band itself stands 1.5 mm out (the strap) and the cloth
+  # just past both edges is pressed in 1 mm. Needs a belt in the albedo (find_belt).
+  if BLOUSE and hasB:
+    tor_ = (region == 0) & (lay != 0) if 'lay' in LY else (region == 0)
+    Ab = float(E('CLOTH_BLOUSE_MM', '22')) / 1000; h = -bt_v
+    prof_b = np.where(h > 0, np.clip(h / 0.018, 0, 1) ** 0.6 * np.exp(-np.clip(h - 0.018, 0, None) / 0.03), 0)
+    nfb = int(max(8, round(2 * np.pi * float(np.median(rad[tor_ & (np.abs(h) < 0.05)])) / 0.07))) if (tor_ & (np.abs(h) < 0.05)).any() else 12
+    pk = 0.8 + 0.2 * np.cos(nfb * th + 2 * np.pi * 0.3 * (fbm(P / 0.3 + 3.3) - 0.5))
+    sidew = 0.75 + 0.25 * np.abs(np.cos(th))
+    out_b = Ab * prof_b * pk * sidew * tor_
+    strap = 0.0015 * np.clip(np.minimum(bt_v, bb_v) / 0.003, 0, 1) * tor_
+    press = -0.001 * (np.exp(-(np.maximum(-bt_v, 0) / 0.004) ** 2) * (bt_v < 0) + np.exp(-(np.maximum(-bb_v, 0) / 0.004) ** 2) * (bb_v < 0)) * tor_
+    bl = lap(out_b + strap + press, ed, n, 1, 0.5); disp += bl
+    drop = 0.006 * np.clip(1 - h / 0.018, 0, 1) * (h > 0) * sidew * tor_
+    dvec[:, 2] -= lap(drop, ed, n, 1, 0.5)
+    rep['blouse'] = {'out_mm_max': round(float(bl.max()) * 1000, 1), 'puckers': nfb, 'verts': int((out_b > 0.002).sum())}
+  elif BLOUSE: rep['blouse'] = {'skipped': 'no belt in the albedo'}
+  # ---- SKIRT_FLARE: below the belt (or over a hem's last CLOTH_SKIRT_FLARE_START_CM, 10, without one) the tunic's skirt
+  # stands out from the hips as cut cloth does, up to CLOTH_SKIRT_FLARE_MM (30, at most a quarter of the skirt's
+  # length) at the hem, growing as the 1.6 power of the way down, in about 8 soft tubes round (godets): the outline
+  # widens and the hem waves, which is what reads at field size. Only the tunic's own cloth (CLOTH_LAYER's top layer,
+  # or a torso piece with a free hem below the start), never trousers.
+  if SFLARE:
+    tun = ((lay == 1) if 'lay' in LY else (region == 0)) & (region == 0)
+    hemv = tun & free
+    if hemv.sum() < 10: rep['skirt_flare'] = {'skipped': 'no free tunic hem'}
+    else:
+      NBf = 16; secf = ((th + np.pi) / (2 * np.pi) * NBf).astype(int) % NBf; zh = np.full(NBf, np.nan)
+      for k in range(NBf):
+        if (hemv & (secf == k)).any(): zh[k] = float(np.median(P[hemv & (secf == k), 2]))
+      okf = ~np.isnan(zh); zh = np.interp(np.arange(NBf), np.flatnonzero(okf), zh[okf], period=NBf)
+      zhv = np.interp((th + np.pi) / (2 * np.pi) * NBf - 0.5, np.arange(-1, NBf + 1), np.r_[zh[-1], zh, zh[0]])
+      zsv = (BT['cur'](BT['bot'], th) if hasB else zhv + float(E('CLOTH_SKIRT_FLARE_START_CM', '10')) / 100)
+      L_ = np.maximum(zsv - zhv, 0.03); sf = np.where(P[:, 2] >= zhv - 0.01, np.clip((zsv - P[:, 2]) / L_, 0, 1.05), 0) * tun
+      Fm = np.minimum(float(E('CLOTH_SKIRT_FLARE_MM', '30')) / 1000, 0.25 * float(np.median(L_)))
+      ng = 8; god = 0.7 + 0.3 * np.cos(ng * th + 2 * np.pi * 0.35 * (fbm(P / 0.4 + 6.1) - 0.5))
+      fl = Fm * sf ** 1.6 * god * (0.6 + 0.4 * np.abs(np.cos(th)))
+      fl = lap(fl, ed, n, 2, 0.5); disp += fl
+      rep['skirt_flare'] = {'flare_mm_max': round(float(fl.max()) * 1000, 1), 'skirt_cm': round(float(np.median(L_)) * 100, 1), 'from': 'belt' if hasB else 'hem', 'verts': int((fl > 0.002).sum())}
   # ---- MOTION: in the bend zones the skin folds in on itself, so cloth that stands off there runs into the other side
   # (the arm, the other thigh, the forearm): ease the stand-off out there. The weights are smoothed below.
   bendz = np.zeros(n)
@@ -746,10 +870,10 @@ for g in gar:
       return m
     every = max(1, n // 6000); before = int(inside_mask(P, every).sum())
     for _ in range(6):
-      bad = inside_mask(P + N * disp[:, None])
+      bad = inside_mask(P + N * disp[:, None] + dvec)
       if not bad.any(): break
       grow = lap(bad.astype(float), ed, n, 2, 0.6) > 0.05; disp[grow] *= 0.4
-    P2 = P + N * disp[:, None]; bad = inside_mask(P2)
+    P2 = P + N * disp[:, None] + dvec; bad = inside_mask(P2)
     for i in np.where(bad)[0]:
       loc, nn, _, dd = body_bvh.find_nearest(Vector(P2[i])); P2[i] = np.array(loc + nn * 0.0015)
     rep['inside_body_sampled'] = {'before': before, 'after': int(inside_mask(P2, every).sum()), 'set_on_skin': int(bad.sum())}
@@ -808,7 +932,7 @@ for g in gar:
       for i in ch[Wn[ch, j] > 0]: vg.add([int(i)], float(Wn[i, j]), 'REPLACE')
     rep['armpit_reweighted_verts'] = int(len(ch)); rep['armpit_mix_max'] = round(float(mixa.max()), 2)
   # ---------------------------------------------------------------- texture work (BUILD, WEAR, LAYER)
-  if BUILD or WEAR or LAYER or TFOLDS:
+  if BUILD or WEAR or LAYER or TFOLDS or BELT or BLOUSE:
     mt = me.materials[0]; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
     an = bs.inputs['Base Color'].links[0].from_node if bs.inputs['Base Color'].is_linked else None
     aim = an.image if an is not None and an.type == 'TEX_IMAGE' else None
@@ -855,7 +979,7 @@ for g in gar:
     sidez = tor * np.clip((np.abs(P[:, 0]) - 0.10) / 0.06, 0, 1) * np.exp(-((P[:, 2] - (sp3[2] - 0.12)) / 0.12) ** 2)   # arm rub
     lowleg = (region == 2) * np.clip(1 - d_free / 0.18, 0, 1)
     F = np.concatenate([P, N, grain, np.stack([along, arc, region, np.minimum(d_free, 1), np.minimum(d_held, 1), np.minimum(seam_d, 1), s_al,
-                        up_, kneef, seat, elbow, pit, cback, innr, hipw, sidez, lowleg, lay.astype(float), np.minimum(d_hem, 1), np.clip(fold_sh, -1.5, 1.5), fold_bd], 1)], 1).astype(np.float32)
+                        up_, kneef, seat, elbow, pit, cback, innr, hipw, sidez, lowleg, lay.astype(float), np.minimum(d_hem, 1), np.clip(fold_sh, -1.5, 1.5), fold_bd, np.clip(bt_v, -0.1, 0.1), np.clip(bb_v, -0.1, 0.1)], 1)], 1).astype(np.float32)
     K_ = F.shape[1]
     # rasterise into the albedo's UV layout
     uvl = me.uv_layers.active.data; me.calc_loop_triangles()
@@ -874,7 +998,7 @@ for g in gar:
       acc[(ys[m] - 0.5).astype(int), (xs[m] - 0.5).astype(int)] = l0[m, None] * F[vi[0]] + l1[m, None] * F[vi[1]] + l2[m, None] * F[vi[2]]
       cov[(ys[m] - 0.5).astype(int), (xs[m] - 0.5).astype(int)] = True
     T = acc[cov]; rgb = Al[cov, :3].copy(); Pp, Np, Gp = T[:, 0:3], T[:, 3:6], T[:, 6:9]
-    (al_, arc_, reg_, dfree, dheld, dseam, sal, upf, knf, sea, elb, pt, cbk, inn, hpw, sdz, lwl, lay_, dhem, fsh, fbd) = (T[:, 9 + k] for k in range(21))
+    (al_, arc_, reg_, dfree, dheld, dseam, sal, upf, knf, sea, elb, pt, cbk, inn, hpw, sdz, lwl, lay_, dhem, fsh, fbd, bt_, bb_) = (T[:, 9 + k] for k in range(23))
     lum = rgb @ np.array((0.2126, 0.7152, 0.0722), np.float32)
     # texel size: world mm per texel (from the UV area of the garment vs its surface area)
     area = sum(p.area for p in me.polygons) * float(np.mean(Mw.to_scale())) ** 2; mm_tx = math.sqrt(area / max(1, cov.sum())) * 1000
@@ -890,6 +1014,41 @@ for g in gar:
       # samples the hem's own texel, so it reads as trousers in the tunic's shadow
       sh = (lay_ < 0.5) * np.exp(-dhem / 0.008) * (dhem < 0.025)
       rgb *= (1 - 0.38 * sh)[:, None]; rep['layer_texels'] = {'recoloured': int(to_t.sum() + to_l.sum()), 'shadow': int((sh > 0.1).sum())}
+    if (BELT or BLOUSE) and hasB:
+      # BELT_CLEAN: the scan's belt edge is a saw of texels (dye bled both ways); within 4 cm of each edge every texel is
+      # judged belt-like or cloth-like by its colour and moved to the side of the smooth edge curve it belongs on, as a
+      # shift (the leather's grain and the weave stay); then a burnished, stitched edge: 1.2 mm darker (x0.75), 1.2 to
+      # 2.5 mm a little lighter. With BLOUSE, the overhang's shadow on the belt's top 6 mm and a crease line in the cloth
+      # just above it.
+      rgb0_ = rgb.copy(); cbt = np.asarray(BT['belt'], np.float32); csd = np.where((bt_ < bb_)[:, None], np.asarray(BT['above'], np.float32), np.asarray(BT['below'], np.float32))
+      tw_ = reg_ < 0.5; inb = (bt_ > 0) & (bb_ > 0)
+      dB = np.linalg.norm(rgb - cbt, axis=1); dC = np.linalg.norm(rgb - csd, axis=1); nr = tw_ & (np.minimum(np.abs(bt_), np.abs(bb_)) < 0.04)
+      to_b = nr & inb & (dC < dB); to_c = nr & ~inb & (dB < dC)
+      if BELT:
+        # as a share along the cloth-to-belt colour line, so the paint's own soft (mixed) texels move by their share
+        # and leave no light or dark fringe; the new edge gets its own 0.6 mm soft step
+        dl = cbt - csd; a_ = np.clip(((rgb - csd) * dl).sum(1) / np.maximum((dl * dl).sum(1), 1e-6), 0, 1)
+        sd_ = np.where(inb, np.minimum(bt_, bb_), -np.minimum(np.abs(bt_), np.abs(bb_)))
+        at_ = np.clip(0.5 + sd_ / 0.0012, 0, 1)
+        # the paint's soft outline round the old teeth sits off that line (darker, greyer strokes): within the 4 cm,
+        # what is left off the line is capped at 0.015, so the ghost teeth go and the fine grain stays
+        rs = rgb - (csd + a_[:, None] * dl); rn = np.linalg.norm(rs, axis=1); kr = nr & (rn > 0.015)
+        rgb[kr] -= rs[kr] * (1 - 0.015 / rn[kr])[:, None]
+        rgb[nr] += (at_[nr] - a_[nr])[:, None] * dl[nr]
+        e_ = np.where(inb & tw_, np.minimum(bt_, bb_), 9.0)
+        rgb *= np.where(e_ < 0.0012, 0.75, np.where(e_ < 0.0025, 1.08, 1.0))[:, None]
+        rep['belt_texels'] = {'to_belt': int(to_b.sum()), 'to_cloth': int(to_c.sum()), 'edge': int((e_ < 0.0025).sum())}
+      if BLOUSE:
+        sb = tw_ * inb * np.exp(-np.maximum(bt_, 0) / 0.006); cr = tw_ * (bt_ < 0) * np.exp(-((-bt_ - 0.004) / 0.002) ** 2)
+        rgb *= (1 - 0.40 * sb - 0.30 * cr)[:, None]; rep['blouse_texels'] = {'shadow': int((sb > 0.2).sum()), 'crease': int((cr > 0.3).sum())}
+      # the texels just outside the faces (island gutters) still hold the old teeth and get blended in when the texture
+      # is filtered: the change is spread 3 texels out past the islands, as for the roughness map
+      Dl = np.zeros((S, S, 3), np.float32); Dl[cov] = rgb - rgb0_; hasD = cov.copy()
+      for _ in range(3):
+        sa = np.zeros_like(Dl); sc = np.zeros((S, S), np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): sa += np.roll(Dl, (dy, dx), (0, 1)); sc += np.roll(hasD, (dy, dx), (0, 1))
+        nw = ~hasD & (sc > 0); Dl[nw] = sa[nw] / sc[nw, None]; hasD |= nw
+      gut = hasD & ~cov
     if TFOLDS:
       # fold shading in the albedo: valleys hold shadow and dust, crests catch light and fade; a figure seen at 60-120 px
       # reads its folds from this more than from the geometry (CLOTH_TORSO_FOLDS_SHADE (0.32) at the valley floor: a soft
@@ -943,7 +1102,9 @@ for g in gar:
       earth = np.array((0.52, 0.43, 0.33), np.float32)
       rgb = rgb * (1 - 0.35 * dirt[:, None]) + rgb * earth * 0.35 * dirt[:, None]; rough += 0.04 * dirt
       rep['wear_texels'] = {'fade': int((fade > 0.2).sum()), 'pill': int(dots.sum()), 'sweat': int((tide > 0.05).sum()), 'dirt': int((dirt > 0.25).sum())}
-    Al[cov, :3] = np.clip(rgb, 0, 1); aim.pixels.foreach_set(Al.ravel()); aim.pack()
+    Al[cov, :3] = np.clip(rgb, 0, 1)
+    if (BELT or BLOUSE) and hasB: Al[gut, :3] = np.clip(Al[gut, :3] + Dl[gut], 0, 1); rep['belt_gutter_texels'] = int(gut.sum())
+    aim.pixels.foreach_set(Al.ravel()); aim.pack()
   if BUILD or WEAR:
     # cloth roughness map (glTF metallicRoughness: G = roughness)
     R = np.zeros((S, S), np.float32); R[cov] = np.clip(rough, 0.6, 0.98)
