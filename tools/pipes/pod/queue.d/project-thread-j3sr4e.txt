@@ -5,3 +5,4 @@ hh35: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh35 tv,book_sta
 hh36: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh36 dish_rack,dishwasher,laundry_hamper,storage_jars,hide_rug,low_table,amphora_rack,herb_bunch
 hh38: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh38 toaster
 hh39: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh39 kettle
+hhrefs3: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json wall_clock,woven_basket,armchair,spinning_wheel,tv_unit > /workspace/results/hhrefs3.log 2>&1; tail -n 20 /workspace/results/hhrefs3.log

@@ -1139,11 +1139,13 @@
    "recipe": "armchair",
    "name": "upholstered armchair",
    "era": "VI",
-   "photo_query": "fabric armchair | living room armchair | oi:Chair",
+   "photo_query": "upholstered armchair | club armchair | fabric armchair | oi:Chair",
    "not": [
     "a cartoon",
     "a toy",
-    "an office chair"
+    "an office chair",
+    "a living room with several pieces of furniture",
+    "an antique gilded chair"
    ],
    "not_title": [
     "DPLA",
@@ -1357,10 +1359,12 @@
    "recipe": "tv_unit",
    "name": "low oak media console",
    "era": "VI",
-   "photo_query": "low wooden tv console | media unit sideboard | oil:Television",
+   "photo_query": "TV stand | television cabinet | tv on tv stand | oil:Television",
    "not": [
     "a cartoon",
-    "a toy"
+    "a toy",
+    "a bedroom",
+    "a computer monitor on a desk"
    ],
    "not_title": [
     "DPLA",
@@ -1571,14 +1575,15 @@
    "recipe": "spinning_wheel",
    "name": "treadle spinning wheel",
    "era": "III",
-   "photo_query": "antique treadle spinning wheel | saxony spinning wheel | met:spinning wheel",
+   "photo_query": "Saxony spinning wheel | flax spinning wheel | antique treadle spinning wheel | met:spinning wheel",
    "not": [
     "a cartoon",
     "a toy",
     "a ship's steering wheel",
     "an Indian charkha",
     "a horizontal great wheel lying on the ground",
-    "an old studio photograph of a shop display"
+    "an old studio photograph of a shop display",
+    "an electric spinning machine"
    ],
    "not_title": [
     "DPLA",
@@ -2872,12 +2877,14 @@
    "recipe": "wall_clock",
    "name": "round wall clock",
    "era": "VI",
-   "photo_query": "round wall clock oak | wall clock on wall | oi:Clock",
+   "photo_query": "round wall clock | quartz wall clock | kitchen wall clock | oi:Clock",
    "not": [
     "a cartoon",
     "a toy",
     "a clock tower",
-    "a wristwatch"
+    "a wristwatch",
+    "a pendulum longcase clock",
+    "an alarm clock"
    ],
    "density": 500,
    "room": "modern",
@@ -3071,11 +3078,12 @@
    "recipe": "woven_basket",
    "name": "willow basket with apples and onions",
    "era": "III",
-   "photo_query": "willow basket with handle | wicker basket with apples | oi:Basket",
+   "photo_query": "wicker basket | willow basket | basket with handle | oi:Basket",
    "not": [
     "a cartoon",
     "a toy",
-    "a picnic hamper"
+    "a picnic hamper",
+    "a market stall full of baskets"
    ],
    "density": 600,
    "room": "hut",
