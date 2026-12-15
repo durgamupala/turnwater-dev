@@ -172,7 +172,11 @@ if EXT:
 EAVE_CAP = {}   # (orient, wall line) -> highest z a lintel on that wall may reach (soffit / roof band underside)
 PLINTH = (0.0, 0.0)   # (height, proud) of the plinth course, read by the downpipes
 PATH_X = None   # front path span (plan x): the plinth stops there, the path runs up to the door step
-def weather_rgb(p, n, name):
+# later-era weathering (wear.py, eras IV-VII): sill-end and coping streaks, gutter drips, balcony stains, moss/algae by
+# sun, corner wear, brick soot / washed-out pointing / salt bloom, faded paint. Each has its own WEAR_* flag (0 = off).
+import wear as _wear
+WR = _wear.Wear(ERA, W, D, N, H, SEED, K, sp, OX, OY)
+def weather_rgb(p, n, name, ext_face=True):
   x, y, z = p.x, p.y, p.z; k = 1.0; tint = [1.0, 1.0, 1.0]
   mott = _nz.noise(Vector((x * 0.45, y * 0.45, z * 0.45 + SEED)))
   fine = _nz.noise(Vector((x * 2.3, y * 2.3, z * 2.3 + SEED * 3)))
@@ -190,8 +194,16 @@ def weather_rgb(p, n, name):
       if a0 - 0.05 < u < a1 + 0.05 and z < zs and abs(w_ - c_) < 0.08:
         st = 0.5 + 0.5 * _nz.noise(Vector((u * 9.0, SEED, 0.0)))
         k *= 1.0 - 0.16 * st * math.exp(-(zs - z) / 0.9)
+  k, tint = WR.rgb(p, n, name, k, tint, ext_face)
   k = 1.0 - (1.0 - k) * WEATHER; tint = [1.0 - (1.0 - t_) * WEATHER for t_ in tint]   # WEATHER scales the strength (1 = as tuned)
   return (max(0.05, k * tint[0]), max(0.05, k * tint[1]), max(0.05, k * tint[2]), 1.0)
+def sill_z(p):
+  """height of the window sill under p (mesh coords), for paint wear on bottom rails"""
+  best = None
+  for (ax, a0, a1, zs, c_) in SILLS:
+    u, w_ = (p.x, p.y) if ax == 'x' else (p.y, p.x)
+    if a0 - 0.05 < u < a1 + 0.05 and abs(w_ - c_) < 0.6 and zs - 0.06 < p.z < zs + 2.6 and (best is None or zs > best): best = zs
+  return best
 WEATHER_GROUPS = ('walls_ext', 'walls_daub', 'wattle', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels', 'sills')
 def finish_groups():
   for name, g in GROUPS.items():
@@ -201,6 +213,7 @@ def finish_groups():
     if g.get('dense'): import uvfix; uvfix.fix_collapsed(bm)   # crack walls and rod ends seen edge-on by their projection (glb_audit uvcollapse)
     wx = WEATHER > 0 and any(k in name for k in WEATHER_GROUPS) and not g.get('local')
     if wx and not g.get('dense'):   # dense craft meshes (thatch, daub coat, hazel) already have vertices for the colour
+      WR.cuts(name, bm, bmesh)   # narrow marks (streaks, corners, tide line) get their own cut lines first
       step = 0.5 if 'roof' in name else 0.3
       vs = [v.co for v in bm.verts]
       for ax in range(3):
@@ -220,9 +233,28 @@ def finish_groups():
           if 'roof' not in name or abs(n_.z) > 0.99 or abs(n_.z) < 0.05: l[uv].uv = (u_ / tile, v_ / tile)
     col = bm.loops.layers.color.new('Col') if True else None
     ao = bm.verts.layers.float.get('ao')   # daub.py: cracks and patch rims darker (occlusion the game can't compute)
+    pw = WR.PAINT and WR.on and (name.endswith('_windows') or name == 'eaves_boards' or (g.get('local') and ('sash' in name or 'casement' in name)))
+    xf_ = None
+    if pw and g.get('local') and g.get('parent') is not None:   # leaves are built in their hinge node's frame: paint by world place
+      nd_ = g['parent']; xf_ = (Vector(nd_.location), Matrix.Rotation(nd_.rotation_euler.z, 3, 'Z'))
     for f in bm.faces:
+      m_f = g['mats'][f.material_index]; ext_f = m_f is not M['ext_in'] and m_f is not M['int']
+      pj = pw and m_f is M['joinery']
+      if pj:
+        pc_ = f.calc_center_median(); pn_ = f.normal.copy()
+        if xf_: pc_ = xf_[0] + xf_[1] @ pc_; pn_ = xf_[1] @ pn_
+        near_ = abs(pc_.x) > W / 2 - 0.55 or abs(pc_.y) > D / 2 - 0.55
+        pj = near_ and (pn_.z > 0.5 or (abs(pn_.z) < 0.5 and pn_.x * pc_.x + pn_.y * pc_.y > 0)) or name == 'eaves_boards'
+      pb_ = WR.BALCONY and WR.on and name.endswith('_balcony') and m_f is M['slab_edge']   # balcony slab edge: the drip line
+      if pb_: zf_ = [l.vert.co.z for l in f.loops]; zlo_, zhi_ = min(zf_), max(zf_)
       for l in f.loops:
-        c_ = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name) if wx else (1.0, 1.0, 1.0, 1.0)
+        if pb_:
+          c3 = WR.slab(l.vert.co, f.normal, zlo_, zhi_); l[col] = (c3[0], c3[1], c3[2], 1.0); continue
+        if pj:
+          q_ = l.vert.co.copy()
+          if xf_: q_ = xf_[0] + xf_[1] @ q_
+          c3 = WR.paint(q_, pn_, sill_z); l[col] = (c3[0], c3[1], c3[2], 1.0); continue
+        c_ = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name, ext_f) if wx else (1.0, 1.0, 1.0, 1.0)
         if ao is not None: a_ = l.vert[ao]; c_ = (c_[0] * a_, c_[1] * a_, c_[2] * a_, 1.0)
         l[col] = c_
     if ao is not None: bm.verts.layers.float.remove(ao)
@@ -451,6 +483,7 @@ for op in P['opens']:
     if kind != 'shutter' and rt_ in PL.HABITABLE and sp.get('era') not in ('I', 'II') and os.environ.get('SOFT', '1') == '1': soft(op, f, o, c, t, l, r_, zs, zh, s_in, rt_, (room,))
     if K.get('skin') and f >= 1: continue   # curtain-wall skin: the outer skin carries the glazing, the wall only has the opening
     SILLS.append(('x' if o == 'x' else 'y', l + (OX if o == 'x' else OY), r_ + (OX if o == 'x' else OY), zs, c + out * TE / 2 + (OY if o == 'x' else OX)))
+    WR.sill(*SILLS[-1])
     glass = K.get('glass', True); off = out * (t / 2 - 0.09) if kind != 'shutter' else 0.0
     xr_ = EXT and kind != 'shutter' and abs(t - TE) < 1e-6   # exterior pass: the frame stands back REV in a reveal
     if xr_: off = out * (t / 2 - REV - 0.05)
@@ -596,6 +629,7 @@ for op in P['opens']:
     if o == 'x': box(grp, p0, q0, z0_, p1, q1, z1_, mat)
     else: box(grp, q0, p0, z0_, q1, p1, z1_, mat)
   g = 'f%d_balcony' % f
+  WR.balcony('x' if o == 'x' else 'y', a0 + (OX if o == 'x' else OY), a1 + (OX if o == 'x' else OY), face + (OY if o == 'x' else OX), z - 0.2)
   BB(g, a0, a1, z - 0.2, z - 0.03, 0.0, dep, M['slab_edge'])            # slab, top just under the room floor (step down)
   BB(g, a0, a1, z - 0.03, z - 0.02, 0.0, dep - 0.02, M.get('floor_ext', M['floor_core']))
   # railing: top rail, bottom rail, posts every ~1.2 m, glass infill (front + returns)
@@ -886,6 +920,7 @@ else:
       prof = [(v0, zb_(v0)), (vm, zb_(vm)), (v1, zb_(v1)), (v1, zc_), (v0, zc_)]
     pa = [RP(u_c - cw / 2, v, z) for v, z in prof]; pb = [RP(u_c + cw / 2, v, z) for v, z in prof]
     solid('roof_chimney', pa if along_x else pb, pb if along_x else pa, M['chimney'])
+    WR.chimney(x0_ + OX, y0_ + OY, x1_ + OX, y1_ + OY, zc_ + 0.25)
     for dx in (-0.12, 0.12):
       cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zc_, cxp + 0.07, cyp + 0.07, zc_ + 0.25, M['chimney'])
 
@@ -919,6 +954,7 @@ if EXT and K.get('roof_kind') == 'flat':
   box('parapet_band', -PB, -PB, zb0, W + PB, 0.0, zb1, bm_); box('parapet_band', -PB, D, zb0, W + PB, D + PB, zb1, bm_)
   box('parapet_band', -PB, 0.0, zb0, 0.0, D, zb1, bm_); box('parapet_band', W, 0.0, zb0, W + PB, D, zb1, bm_)
   for o_, c_ in (('x', TE / 2), ('x', D - TE / 2), ('y', TE / 2), ('y', W - TE / 2)): EAVE_CAP[(o_, round(c_, 4))] = zb0 - 0.006
+  WR.parapet(zb0, PB)
 
 # ---------------- rainwater goods (eras IV+ pitched roofs): gutters along both eaves, downpipes at the corners to the ground
 if not EXT and K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V', 'VI', 'VII')):
@@ -974,6 +1010,7 @@ def downpipe(o, face, sg, u, ztop, Rp, pm, top_from=None):
   z_ = max(PLINTH[0] + 0.5, 0.9)
   while z_ < zj - 0.35:                                   # collar + strap into the wall
     ring(ax, Rp + 0.007, z_, z_ + 0.045); BX(u - 0.015, u + 0.015, 0.0, ax - Rp + 0.004, z_, z_ + 0.045); z_ += 1.8
+  WR.downpipe(o, u + (OX if o == 'x' else OY), face + (OY if o == 'x' else OX), zj)
 if EXT:
   gm = flat('gutter_paint', tuple(K.get('gutter_rgb', {'IV': (0.06, 0.06, 0.065), 'V': (0.07, 0.07, 0.075), 'VI': (0.24, 0.25, 0.26), 'VII': (0.17, 0.18, 0.19)}[ERA])), rough=0.45, spec=0.25)
   Rp = {'IV': 0.038, 'V': 0.036, 'VI': 0.05, 'VII': 0.05}[ERA]
@@ -985,6 +1022,7 @@ if EXT:
       pa_ = [RP(-ov - 0.025, vf + sv * d_, z_) for d_, z_ in prof]; pb_ = [RP(L_ + ov + 0.025, vf + sv * d_, z_) for d_, z_ in prof]
       solid_out('rainwater', pa_, pb_, gm)
       o_ = 'x' if along_x else 'y'; c_ = TE / 2 if side == 0 else span - TE / 2; face_ = 0.0 if side == 0 else span
+      WR.eaves(o_, face_ + (OY if along_x else OX), -ov + (OX if along_x else OY), L_ + ov + (OX if along_x else OY), ZT - dz - 0.03)
       for u_ in pipe_spots(o_, c_, L_):
         downpipe(o_, face_, sv, u_, zg - 0.11, Rp, gm, top_from=(ov + 0.025 + 0.06, zg - 0.105))
   else:
