@@ -406,6 +406,23 @@ def skytram():
     for sy in (-1, 1):
       lp = V3((sx * (xn - 0.12), sy * 0.55, zw0 - 0.25)); panel(lp, (0.05, 0.22, 0.08), lens, bevel=0.4)
       feat('lamp_%s_%s' % ('fwd' if sx > 0 else 'aft', 'port' if sy > 0 else 'starboard'), 'light', lp + V3((sx * 0.03, 0, 0)), dir=V3((sx, 0, -0.1)), colour=[1.0, 0.97, 0.9], lumens=900, source='led', tags=['light', 'lamp'])
+  # 15 Dec (Duet b3, honest re-check -5.5 vs bar -4): a cabin in daily service, not a showroom render. Each part has its
+  # own setting in fit: wear_trim (parts), wear_paint (shader wear, baked into the atlas by vehicles/bakedetail.py, no
+  # triangles) and grime (craft's dust pass, low down and in blotches).
+  if F.get('wear_trim', False):   # a stainless rain deflector over each doorway (water off the roof clears the door
+    # gap), above the rollers' path (4 cm clear of them) so the leaves slide under it; it stops at the window bays
+    zdf_ = zfl + 2.29
+    for sgn in (-1, 1):
+      yk_ = side_y(0.0, zdf_) - 0.01; yo2_ = yo_ + 0.1
+      panel(V3((0, sgn * (yk_ + yo2_) / 2, zdf_)), (xd1 - xd0 + 0.16, yo2_ - yk_, 0.006), steel, pitch=0, bevel=0.2)
+      panel(V3((0, sgn * (yo2_ - 0.004), zdf_ - 0.02)), (xd1 - xd0 + 0.16, 0.008, 0.04), steel, bevel=0.2)   # turned-down lip
+  if F.get('wear_paint', False):
+    dust_ = (0.2, 0.18, 0.15)
+    paint_wear(paint, chips_z=(zs + 0.05, zs + 0.45), chip_col=(0.3, 0.3, 0.29), streaks_z=(zw0 - 0.08, zs + 0.3),
+               rub=0.3, rub_col=(0.2, 0.2, 0.21), recess=0.5, dust=dust_, mottle=0.15, rough_var=0.3)   # rain run from the window sills, chips by the rub strip
+    paint_wear(silver, streaks_z=(zw1 + 0.25, zw0 + 0.1), rub=0.2, rub_col=(0.26, 0.26, 0.27), recess=0.4, dust=dust_, mottle=0.1, rough_var=0.3)   # rain run down the pillars from the cant rail
+    paint_wear(roofp, recess=0.6, dust=dust_, mottle=0.2, rough_var=0.4, seams=[(0, 1.2, 0.0, zr - 0.06, zr + 1.0, 0.005)])   # roof panel joints, dust lying on the roof
+    paint_wear(carr, rub=0.4, rub_col=(0.3, 0.3, 0.3), recess=0.6, dust=(0.06, 0.055, 0.05), mottle=0.15, rough_var=0.3)   # carriage: worn to bare steel on edges, grease in the corners
 
 
 # --------------------------------------------------------------------------------------------------------- glass bridge
@@ -709,6 +726,17 @@ def skyskiff():
   panel(V3((lx1 - 0.012, 0, lt0 + 0.016)), (0.02, 0.09, 0.008), steel, bevel=0.3)   # finger pull
   mover('locker_lid', n0_, kind='door', pivot=(lx0, 0.0, lt0 + 0.012), axis=(0, -1, 0), open_deg=100.0)
   feat('locker_lid', 'openable', V3((hold.x, 0, lt0 + 0.012)), hinge=[0, 1, 0], reach_from='sit_aft', does='lid of the locker: lifts on its aft hinge, keeps things in when the skiff banks')
+  # 15 Dec (Duet b3, honest re-check -5.2 vs bar -4): a flown prototype, not a clean render. Settings in fit: wear_trim,
+  # wear_paint (vehicles/bakedetail.py, baked into the atlas, no triangles), grime (craft's dust pass).
+  if F.get('wear_trim', False):   # black rubber frame round the windscreen's top and sides (a bare glass edge read as
+    # a floating sheet); it sits on the glass's own edge rows
+    gs_ = [[(1.35 - 0.22 * (-0.5 + 0.1 * i) ** 2 / 0.25 - 0.055 * j, (-0.5 + 0.1 * i) * (1 - 0.06 * j / 6), zt_(1.35) + 0.02 + 0.06 * j) for j in range(7)] for i in range(11)]
+    edge_ = [V3(gs_[0][j]) for j in range(1, 7)] + [V3(gs_[i][6]) for i in range(1, 10)] + [V3(gs_[10][j]) for j in range(6, 0, -1)]
+    tube(edge_, 0.011, carbon, taper=0.0, seg=8, wide=1.0, tall=1.0)
+  if F.get('wear_paint', False):
+    paint_wear(paint, chips_z=(zk - 0.05, zk + 0.25), chip_col=(0.24, 0.24, 0.24), streaks_z=(zt_(0) - 0.02, zk + 0.2),
+               rub=0.35, rub_col=(0.3, 0.3, 0.29), recess=0.5, dust=(0.22, 0.2, 0.17), mottle=0.15, rough_var=0.35)   # chips by the skids, rain run down from the sheer, rubbed strake and hatch edges
+    paint_wear(ductp, rub=0.5, rub_col=(0.22, 0.2, 0.19), recess=0.4, dust=(0.22, 0.2, 0.17), mottle=0.12, rough_var=0.3)   # duct lips eroded by the intake air
   USE.append(('board', 0.0, Ws / 2 + 0.3, 0.0)); USE.append(('drive', 0.55, 0.0, zf + 0.3))
 
 
