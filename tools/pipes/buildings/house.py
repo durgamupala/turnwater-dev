@@ -77,6 +77,17 @@ if K.get('ext_ground'): M['ext_g'] = scan(K['ext_ground'], name='ext_ground_' + 
 if K.get('plinth'): M['plinth'] = scan(K['plinth'], tint=TN.get('plinth'), name='plinth_' + K['plinth'])
 if K.get('half_timber'): M['beam'] = scan(K['half_timber'], tint=TN.get('beam'), name='half_timber_beam')
 if K.get('chimney'): M['chimney'] = scan(K['chimney'], name='chimney_stack')
+# ---- era I-III craft exteriors (b3 job 9): thatch laid as a thick soft mass with a block-cut ridge pinned by hazel
+# (thatch.py), and wattle-and-daub walls with a hand-laid lumpy coat, cracks and fallen patches that show the woven
+# wattle (daub.py), standing on an oak sill beam over the stone plinth. THATCH=0 / DAUB=0 give the old slab and box.
+import thatch, daub
+THATCH = 'thatch' in K['roof'] and K.get('roof_kind') != 'flat' and os.environ.get('THATCH', '1') == '1'
+DAUB = bool(K.get('daub')) and os.environ.get('DAUB', '1') == '1'
+DC = 0.05                                   # daub coat depth: the wall core stands DC back from the wall face above the plinth
+PH_D = 0.45 if M.get('plinth') else 0.0     # plinth top (the core is thinned from here up)
+SILL_TOP = PH_D + 0.2 if DAUB and M.get('plinth') else PH_D   # oak sill beam on the plinth; the coat starts on it
+DAUB_P = {}
+if THATCH or DAUB: M['hazel'] = scan('bark_brown_01', name='hazel_spars')
 FLOOR_OF = {'bath': 'floor_wet', 'wc': 'floor_wet', 'kitchen': 'floor_wet' if sp.get('era') in ('V', 'VI', 'VII') else 'floor', 'stair_core': 'floor_core',
             'corridor': 'floor_core', 'shop': 'floor_core' if sp.get('era') in ('VI', 'VII') else 'floor'}
 
@@ -181,14 +192,15 @@ def weather_rgb(p, n, name):
         k *= 1.0 - 0.16 * st * math.exp(-(zs - z) / 0.9)
   k = 1.0 - (1.0 - k) * WEATHER; tint = [1.0 - (1.0 - t_) * WEATHER for t_ in tint]   # WEATHER scales the strength (1 = as tuned)
   return (max(0.05, k * tint[0]), max(0.05, k * tint[1]), max(0.05, k * tint[2]), 1.0)
-WEATHER_GROUPS = ('walls_ext', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels', 'sills')
+WEATHER_GROUPS = ('walls_ext', 'walls_daub', 'wattle', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels', 'sills')
 def finish_groups():
   for name, g in GROUPS.items():
     bm = g['bm']
     if not bm.faces: bm.free(); continue
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    if g.get('dense'): import uvfix; uvfix.fix_collapsed(bm)   # crack walls and rod ends seen edge-on by their projection (glb_audit uvcollapse)
     wx = WEATHER > 0 and any(k in name for k in WEATHER_GROUPS) and not g.get('local')
-    if wx:
+    if wx and not g.get('dense'):   # dense craft meshes (thatch, daub coat, hazel) already have vertices for the colour
       step = 0.5 if 'roof' in name else 0.3
       vs = [v.co for v in bm.verts]
       for ax in range(3):
@@ -207,9 +219,13 @@ def finish_groups():
           else: u_, v_ = co.x, co.z
           if 'roof' not in name or abs(n_.z) > 0.99 or abs(n_.z) < 0.05: l[uv].uv = (u_ / tile, v_ / tile)
     col = bm.loops.layers.color.new('Col') if True else None
+    ao = bm.verts.layers.float.get('ao')   # daub.py: cracks and patch rims darker (occlusion the game can't compute)
     for f in bm.faces:
       for l in f.loops:
-        l[col] = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name) if wx else (1.0, 1.0, 1.0, 1.0)
+        c_ = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name) if wx else (1.0, 1.0, 1.0, 1.0)
+        if ao is not None: a_ = l.vert[ao]; c_ = (c_[0] * a_, c_[1] * a_, c_[2] * a_, 1.0)
+        l[col] = c_
+    if ao is not None: bm.verts.layers.float.remove(ao)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in g['mats']: me.materials.append(m)
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.parent = g.get('parent') or root
@@ -269,13 +285,38 @@ for wl in P['walls']:
       return M['ext_in'] if nn * inside > 0.5 else (M['ext_g'] if f == 0 and 'ext_g' in M else M['ext_up'] if f >= 1 and 'ext_up' in M else M['ext'])
   else: mf = lambda n, f_: M['int']
   grp = 'f%d_walls_%s' % (f, 'ext' if ext else 'int')
+  dw_ = DAUB and ext
+  if dw_:   # daub wall: the core stops DC behind the face above the plinth; the coat (daub.py) fills that skin
+    so_ = -inside; face_ = c + so_ * t / 2; zb0_ = PH_D if f == 0 else z0
+    zc0_ = SILL_TOP if f == 0 else z0 + 0.002; zc1_ = ztop - (0.003 if f == N - 1 else 0.002)
+    Lw_ = W if o == 'x' else D
+    DP_ = DAUB_P.setdefault((f, o, c), {'face': face_, 'sg': so_, 'pieces': [], 'corners': []})
+  def box_(p0, p1, d0, d1, zz0, zz1):   # d across the wall, from its centre line
+    if o == 'x': box(grp, p0, c + min(d0, d1), zz0, p1, c + max(d0, d1), zz1, None, mf)
+    else: box(grp, c + min(d0, d1), p0, zz0, c + max(d0, d1), p1, zz1, None, mf)
   def piece(p0, p1, zz0, zz1):
-    if o == 'x': box(grp, p0, c - t / 2, zz0, p1, c + t / 2, zz1, None, mf)
-    else: box(grp, c - t / 2, p0, zz0, c + t / 2, p1, zz1, None, mf)
+    if not dw_: box_(p0, p1, -t / 2, t / 2, zz0, zz1); return
+    if zz0 < zb0_ - 1e-6: box_(p0, p1, -t / 2, t / 2, zz0, min(zz1, zb0_))
+    za_ = max(zz0, zb0_)
+    if zz1 - za_ > 1e-4:
+      q0, q1 = p0, p1
+      if o == 'x':   # the x walls' coat wraps the corners: their core pulls back DC from the corner faces
+        if p0 < 1e-6: q0 = DC
+        if p1 > Lw_ - 1e-6: q1 = Lw_ - DC
+      box_(q0, q1, -so_ * t / 2, so_ * (t / 2 - DC), za_, zz1)
+    c0, c1 = max(zz0, zc0_), min(zz1, zc1_)
+    if c1 - c0 > 0.02:
+      u0_, u1_ = p0, p1
+      if o == 'y':   # the y walls' coat stops short of the x walls' coat at the corners
+        if abs(p0 - TE) < 1e-6: u0_ = DC + 0.003
+        if abs(p1 - (Lw_ - TE)) < 1e-6: u1_ = Lw_ - DC - 0.003
+      DP_['pieces'].append((u0_, u1_, c0, c1))
   cur = a
   for op in ops:
     l, r_ = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
     piece(cur, l, z0, ztop)
+    if dw_:
+      DP_['corners'] += [(l, z0 + op['head'], -1, 1), (r_, z0 + op['head'], 1, 1)] + ([(l, z0 + op['sill'], -1, -1), (r_, z0 + op['sill'], 1, -1)] if op['sill'] > 0 else [])
     if op['sill'] > 0: piece(l, r_, z0, z0 + op['sill'])
     if z0 + op['head'] < ztop: piece(l, r_, z0 + op['head'], ztop)
     cur = r_
@@ -679,6 +720,23 @@ if M.get('plinth'):   # plinth skin on the outside face of the ground-floor wall
       else: box('f0_plinth', min(face, face + sg * d_), p0, -0.25, max(face, face + sg * d_), p1, ph, M['plinth'])
 
 # ---------------- stairs, balustrades, handrails
+# ---------------- daub walls (b3 job 9): oak sill beam on the plinth, then the coat with its cracks, fallen patches and wattle
+if DAUB:
+  SB = M.get('beam', M['joinery']); SBP = 0.05   # sill beam: proud of the wall face, weathered (chamfered) top
+  if M.get('plinth'):
+    for wl in P['walls']:
+      if wl['floor'] != 0 or not wl['ext']: continue
+      o, c = wl['orient'], wl['c']; Lw_ = W if o == 'x' else D; sg = -1 if c < (D if o == 'x' else W) / 2 else 1; face = c + sg * TE / 2
+      a0, a1 = (-SBP, W + SBP) if o == 'x' else (DC + 0.003, D - DC - 0.003)   # x sills run over the corners, y sills butt them
+      segs = [(a0, a1)]
+      for op in P['opens']:
+        if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] < SILL_TOP + 0.05:
+          st_ = 0.15 if op['kind'] == 'front_door' else 0.0
+          l_, r2 = op['at'] - op['w'] / 2 - st_, op['at'] + op['w'] / 2 + st_
+          segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.05]
+      for p0, p1 in segs:
+        along('f0_sills_beam', o, face, sg, p0, p1, [(-DC + 0.002, PH_D + 0.001), (SBP, PH_D + 0.001), (SBP, SILL_TOP - 0.03), (SBP - 0.03, SILL_TOP), (-DC + 0.002, SILL_TOP)], SB)
+
 def spindles(group, pts, z0, height, step=0.12, mat=None):
   mat = mat or M['joinery']
   for k_, ((ax, ay), (bx, by)) in enumerate(zip(pts, pts[1:])):
@@ -756,7 +814,19 @@ else:
   ov = ev; dz = ov * math.tan(pitch)
   def RP(u, v, z):   # u along ridge, v across (0..span)
     return (u, v, z) if along_x else (v, u, z)
-  for side in (0, 1):
+  BODY = None
+  if THATCH:   # one thick thatch mass over both slopes (thatch.py), underside on the old deck's underside
+    nz = rt / math.cos(pitch); ze = ZT - dz
+    chq = []; CH_U = None
+    if K.get('chimney'):
+      cw_ = 0.55 if sp.get('era') != 'II' else 0.8; CH_U = (L_ * 0.82 - cw_ / 2, L_ * 0.82 + cw_ / 2); chq = [(CH_U[0], CH_U[1], span / 2 - 0.35, span / 2 + 0.35)]
+    BODY = thatch.Body(-ov, L_ + ov, -ov, span / 2, ze, zr, nz, SEED, quiet=chq, lip=max(0.08, min(0.32, ov - 0.08)))
+    def P3T(u, v, z): q = RP(u, v, z); return (q[0] + OX, q[1] + OY, z)
+    gr = G('roof'); gr['dense'] = True; gh = G('roof_hazel'); gh['dense'] = True
+    BODY.build(gr['bm'], gr['bm'].loops.layers.uv['UVMap'], P3T, mi(gr, M['roof']), tile=M['roof'].get('tile', 1.0) * 1.6)
+    thatch.ridge(gr['bm'], gr['bm'].loops.layers.uv['UVMap'], P3T, BODY, mi(gr, M['roof']), (gh['bm'], gh['bm'].loops.layers.uv['UVMap'], mi(gh, M['hazel'])),
+                 tile=M['roof'].get('tile', 1.0) * 1.6, gaps=[CH_U] if CH_U else ())
+  for side in ((0, 1) if not THATCH else ()):
     v_e = -ov if side == 0 else span + ov; v_r = span / 2
     ze = ZT - dz; nz = rt / math.cos(pitch)
     a = [RP(-ov, v_e, ze), RP(L_ + ov, v_e, ze), RP(L_ + ov, v_r, zr), RP(-ov, v_r, zr)]
@@ -778,7 +848,7 @@ else:
         if side == 1: lo_, hi_ = lo_[::-1], hi_[::-1]
         solid('roof_courses', lo_, hi_, M['roof'])
   # ridge cap and fascia boards
-  box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
+  if not THATCH: box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
                (span / 2 - 0.12, -ov - 0.012, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov + 0.012, zr + rt / math.cos(pitch) + 0.08)), M['roof'])   # ridge a little proud of the verge
   # gable walls (triangles over the end walls), outside material out, plaster in
   for e_ in (0, 1):
@@ -807,10 +877,14 @@ else:
     tp = math.tan(pitch); zt = lambda v: ZT + min(v, span - v) * tp + nz_c + 0.025   # top of the roof covering (+ course strips)
     vm = span / 2; v0, v1 = vm - 0.35, vm + 0.35; zc_ = zr + 0.9; rc_ = zr + nz_c + 0.1
     prof = [(v0, zt(v0)), (vm - 0.13, zt(vm - 0.13)), (vm - 0.13, rc_), (vm + 0.13, rc_), (vm + 0.13, zt(vm + 0.13)), (v1, zt(v1)), (v1, zc_), (v0, zc_)]
+    if BODY is not None:   # thatch: the stack stands on the thatch top (highest point under its footprint), through the ridge gap
+      zb_ = lambda v: max(BODY.top(u_c - cw / 2 + cw * i / 8, v) for i in range(9)) + 0.012
+      zc_ = zb_(vm) + 1.0   # a stack must clear thatch by a good metre (sparks); it also tops the ridge roll
+      prof = [(v0, zb_(v0)), (vm, zb_(vm)), (v1, zb_(v1)), (v1, zc_), (v0, zc_)]
     pa = [RP(u_c - cw / 2, v, z) for v, z in prof]; pb = [RP(u_c + cw / 2, v, z) for v, z in prof]
     solid('roof_chimney', pa if along_x else pb, pb if along_x else pa, M['chimney'])
     for dx in (-0.12, 0.12):
-      cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zr + 0.9, cxp + 0.07, cyp + 0.07, zr + 1.15, M['chimney'])
+      cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zc_, cxp + 0.07, cyp + 0.07, zc_ + 0.25, M['chimney'])
 
 # ---------------- exterior pass: eaves and roof edge (era IV-VII houses, EXT)
 EXTG = 'eaves_boards'   # fascia, soffit, bargeboards: painted timber, kept off the roof's lichen tint
@@ -965,18 +1039,23 @@ if M.get('beam'):
     f = wl['floor']; o, c = wl['orient'], wl['c']; a, b = (0, W) if o == 'x' else (0, D)
     side = -1 if (o == 'x' and c < D / 2) or (o == 'y' and c < W / 2) else 1
     face = c + side * TE / 2
+    bk_ = -DC if DAUB else 0.0   # daub walls: the timbers go back through the coat to the core, the daub fills the panels between
     def beam(p0, p1, z0_, z1_, pro=pro):   # posts stand 5 mm prouder than rails: no coincident faces at the joints (black in Cycles)
-      if o == 'x': box('f%d_timbers' % f, p0, min(face, face + side * pro), z0_, p1, max(face, face + side * pro), z1_, M['beam'])
-      else: box('f%d_timbers' % f, min(face, face + side * pro), p0, z0_, max(face, face + side * pro), p1, z1_, M['beam'])
+      if DAUB and o == 'y':   # the x walls' timbers own the corners; rails stop short of the posts' end planes
+        e_ = DC + (0.003 if pro > 0.0249 else 0.009); p0, p1 = max(p0, e_), min(p1, D - e_)
+      if DAUB: DAUB_P.get((f, o, c), {}).setdefault('cuts', []).append((p0, z0_, p1, z1_))
+      if o == 'x': box('f%d_timbers' % f, p0, min(face + side * bk_, face + side * pro), z0_, p1, max(face + side * bk_, face + side * pro), z1_, M['beam'])
+      else: box('f%d_timbers' % f, min(face + side * bk_, face + side * pro), p0, z0_, max(face + side * bk_, face + side * pro), p1, z1_, M['beam'])
     rail = lambda p0, p1, z0_, z1_: beam(max(p0, a + 0.006), min(p1, b - 0.006), z0_, z1_, pro - 0.005)   # ends inside the corner posts' end faces
-    z0 = f * H + (0.45 if f == 0 else 0); z1 = (f + 1) * H - (0.03 if f == N - 1 else 0.0)   # head beam clear of the eave underside (world rules)
+    z0 = f * H + ((SILL_TOP if DAUB and M.get('plinth') else 0.45) if f == 0 else 0); z1 = (f + 1) * H - (0.03 if f == N - 1 else 0.0)   # head beam clear of the eave underside (world rules)
     ops = [op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6]
     segs = [(a, b)]   # the sole plate stops at doorways
     for op in ops:
       if op['sill'] == 0:
         l_, r2 = op['at'] - op['w'] / 2 - 0.006, op['at'] + op['w'] / 2 + 0.006   # ends buried in the door posts
         segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
-    for p0, p1 in segs: rail(p0, p1, z0, z0 + bw)
+    if not (DAUB and f == 0 and M.get('plinth')):   # daub walls: the sill beam is the sole plate
+      for p0, p1 in segs: rail(p0, p1, z0, z0 + bw)
     rail(a, b, z1 - bw, z1)
     posts = [a, b - bw]
     for op in ops: posts += [op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2]
@@ -1005,7 +1084,7 @@ if M.get('beam'):
       for f_ in fs_:   # every face points away from the brace's centre
         if f_.normal.dot(f_.calc_center_median() - Vector((cen.x + OX, cen.y + OY, cen.z))) < 0: f_.normal_flip()
     if len(spans) >= 3:
-      zb_, zt_ = z0 + bw, z1 - bw - 0.004
+      zb_, zt_ = z0 + (0.0 if DAUB and f == 0 and M.get('plinth') else bw), z1 - bw - 0.004
       for (c0, c1), (n0, n1) in ((spans[0], spans[1]), (spans[-1], spans[-2])):
         g0, g1 = (c1, n0) if c1 < n0 else (c0, n1)
         lo_, hi_ = min(g0, g1), max(g0, g1)
@@ -1057,6 +1136,19 @@ for i, sl in enumerate(P['slots']):
   node('slot_%d_%s' % (i, sl['kind']), ((x0_ + x1_) / 2 + OX, (y0_ + y1_) / 2 + OY, z), math.radians(FACE.get(sl['face'], 0)),
        tw={'use': 'slot', 'holds': sl['kind'], 'room': sl['room'], 'size': [round(x1_ - x0_, 3), round(y1_ - y0_, 3), h_], 'face': sl['face'],
            'uses': sl['uses'], **({'on': sl['on']} if sl.get('on') else {}), **({'mount': sl['mount']} if sl.get('mount') else {})})
+
+if DAUB:   # the coat goes in last: it is cut round every timber set into the wall
+  for (f, o, c), dp in sorted(DAUB_P.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2])):
+    face, sg = dp['face'], dp['sg']
+    pieces_ = [(q[0], q[2], q[1], q[3]) for p_ in dp['pieces'] for q in rect_minus((p_[0], p_[2], p_[1], p_[3]), dp.get('cuts', []))]   # panels between the timbers
+    pc_ = [(a0, z0_, -1, -1, 0.3) for a0, z0_, a1, z1_ in dp.get('cuts', [])] + [(a1, z1_, 1, 1, 0.3) for a0, z0_, a1, z1_ in dp.get('cuts', [])]   # panel corners crack too
+    if o == 'x': Pw = lambda u, d, z, face=face, sg=sg: (u + OX, face - sg * DC + sg * d + OY, z)
+    else: Pw = lambda u, d, z, face=face, sg=sg: (face - sg * DC + sg * d + OX, u + OY, z)
+    gc = G('f%d_walls_daub' % f); gc['dense'] = True; gw = G('f%d_wattle' % f); gw['dense'] = True
+    info = daub.coat(gc['bm'], gc['bm'].loops.layers.uv['UVMap'], Pw, mi(gc, M['ext']), pieces_, seed=SEED * 7 + f * 3 + (1 if o == 'x' else 2) + int(c * 10),
+                     wattle=(gw['bm'], gw['bm'].loops.layers.uv['UVMap'], mi(gw, M['hazel'])), corners=dp['corners'] + pc_, DC=DC, crack_density=0.35, tile=M['ext'].get('tile', 1.0),
+                     patch_density=float(os.environ.get('DAUB_PATCH', 0.32)))
+    print('DAUB', f, o, round(c, 2), json.dumps(info))
 
 finish_groups()
 # leaf groups were built in node-local coordinates: parent without inverse so they ride the hinge node
