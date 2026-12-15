@@ -1106,3 +1106,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   '[refs not eye-checked: audit before tuning]'. REF_TOO_FEW (< 8 kept) = fix the query (oi:/oil:/met:/better words), do not tune.
   REF_REQUIRE_CHECKED=0 only for a lab run, never for a verdict.
 - Do it BEFORE tuning: an item whose refs are wrong has no gap to close yet.
+
+## Hand-built pot: shape in geometry, coil steps in a baked normal map (props clay pot, 15 Dec, duet/b3-clay-pot)
+- Problem: the coil_pot lathe read as wheel-thrown: dead round, plumb, a thin polygonal rim, a round bottom, a moulded ledge at the shoulder.
+- Cause: a lathe gives perfect symmetry for free; and at TRIS 6000 the LOD decimation flattens 0.5-1 mm coil relief built into the wall, so fine relief in geometry either vanishes or (before) survives as faceted lumps.
+- Fix (POT_HAND=1, off by default, default build byte-identical): 1.3-1.7 % squeeze (2+3 lobes drifting up the height), ~1 deg lean as a shear about the base, a 14 mm rounded rim crest with fingertip presses every 19-27 mm, a base flattened to a ~60 % footprint (dished 0.8 mm), the smooth POT_SHAPE=2 profile, coil steps (0.3-0.9 mm, smoothed harder in patches) and finger dents only in a 110k-face copy baked to a 2k tangent normal map on the 'bake' UV. Separate rng stream so the shared draws stay put; the grain fill takes the same squeeze and shear.
+- Gate: glb_audit PASS (uvstretch 0.000 %, uvcollapse 0.000 % on LOD0 TEXCOORD_0; the 'bake' UV TEXCOORD_1 checked by hand: <= 0.001 %), use_props container holds water (held 0.69-0.72), world_rules PASS (solids, rest, stable, settle, surfaces, contain) on seeds 1-3. Note: glb_audit's uvstretch reads TEXCOORD_0 only, but baked props sample TEXCOORD_1.
