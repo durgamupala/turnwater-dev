@@ -283,6 +283,8 @@ def cart():
     o.rotation_euler = d_.to_track_quat('Z', 'Y').to_euler(); return finish(o, mat)
   R = F.get('wheel_r', 0.45); t = F.get('wheel_t', 0.08); track = F.get('track_m', 1.3); bedL = F.get('bed_l', 1.6); bedW = F.get('bed_w', 1.0)
   wood = F.get('wood', 'oak'); x0 = -L_ / 2; xa = x0 + bedL * 0.45            # axle a little behind the bed's middle
+  if wood == 'weathered':   # 15 Dec (pod: contrast z -2.5, the brief says weathered grey wood; oak read orange and flat)
+    wood = _mat('weathered_oak', None, 'rough_wood', float(F.get('wood_scale', 1.0)), target=tuple(F.get('wood_tone', (0.2, 0.18, 0.15))), contrast=float(F.get('wood_contrast', 0.9)), rough=0.85)
   zb = R + 0.12                                                               # bed underside: axle + bolsters
   for sgn in (-1, 1): n0_ = len(parts); plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood); mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
   bar(V3((xa, -track / 2 - t * 2.2, R)), V3((xa, track / 2 + t * 2.2, R)), 0.05, wood, sides=14)   # axle
