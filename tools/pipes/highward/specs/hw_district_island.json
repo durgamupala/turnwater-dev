@@ -173,5 +173,5 @@
    }
   }
  },
- "weather": "stone lichen=0 vc=1"
+ "weather": "stone lichen=0 vc=1 var=0.5 vscale=5 hue=0.08 grime=0.7"
 }
