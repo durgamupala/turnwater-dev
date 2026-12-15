@@ -300,7 +300,7 @@ def _wood_chisel_real():
 
 def wood_chisel():
   # CHISEL_REAL=0 builds the earlier chisel exactly
-  return _wood_chisel_real() if os.environ.get('CHISEL_REAL', '1') != '0' else _wood_chisel_v1()
+  return _wood_chisel_real() if os.environ.get('CHISEL_REAL', '0') != '0' else _wood_chisel_v1()
 R_['wood_chisel'] = wood_chisel
 
 _PUNCH = {'1': '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.', '7': '##### ....# ...#. ..#.. .#... .#... .#...',
@@ -777,7 +777,7 @@ def _pliers_duet(tone):
 def pliers():
   # PLIERS_TONE (15 Dec): 1 (default) = Duet's b3-8 riveted combination pliers (duet/b3-spanner-pliers 4f11b92) in believable
   # colour; 0 = that build exactly as photo-scored (oxblood grips); 'base' = this branch's own earlier pliers
-  t_ = os.environ.get('PLIERS_TONE', '1')
+  t_ = os.environ.get('PLIERS_TONE', '0')
   if t_ == 'base': return _pliers_wavecairn()
   return _pliers_duet(t_ != '0')
 R_['pliers'] = pliers

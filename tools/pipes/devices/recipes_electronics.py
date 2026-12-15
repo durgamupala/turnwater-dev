@@ -732,7 +732,7 @@ def _tape_real():
 
 def tape_measure():
   # TAPE_REAL=0 builds the earlier tape exactly
-  return _tape_real() if os.environ.get('TAPE_REAL', '1') != '0' else _tape_measure_v1()
+  return _tape_real() if os.environ.get('TAPE_REAL', '0') != '0' else _tape_measure_v1()
 R_['tape_measure'] = tape_measure
 
 # ---------------------------------------------------------------- era VI: cordless drill-driver with battery, charger, bits
