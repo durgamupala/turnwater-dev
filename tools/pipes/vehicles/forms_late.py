@@ -1531,6 +1531,57 @@ def coach_wheel(c, R, n, sgn, paint, iron, black, brass, lining, k=1.0):
   ring(c + ax * (dish + fw / 2 + 0.0004), (rf0 + rf1) / 2 - 0.004, 0.0028, lining, seg=96, rseg=6)  # gold line on the felloe face
 
 
+def _tufted(c, w, h, t, mat, dirn, pitch=0.0, pitch_u=0.075, rows=3):
+  """15 Dec (b3 coach form): a deep-buttoned squab: a cushion w wide (along y) by h tall, t thick, its face toward +dirn x
+  pulled in at buttons set on a diamond lattice (rows of buttons, every other row offset half a pitch) so the leather
+  puffs into diamonds between them; the back is flat. Returns the cushion and the button centres (world)."""
+  nu, nv = max(8, int(w / 0.025)), max(6, int(h / 0.025)); bm = bmesh.new(); B = []
+  pv_ = h / (rows + 1)
+  for r_ in range(rows):
+    off_ = 0.5 * pitch_u if r_ % 2 else 0.0; zb_ = -h / 2 + pv_ * (r_ + 1); k0_ = int(-w / 2 / pitch_u) - 1
+    for k_ in range(k0_, -k0_ + 2):
+      yb_ = k_ * pitch_u + off_
+      if abs(yb_) < w / 2 - 0.05: B.append((yb_, zb_))
+  def puff(y_, z_):
+    d_ = min([math.hypot(y_ - a_, z_ - b_) for a_, b_ in B] + [9.0]); e_ = min(w / 2 - abs(y_), h / 2 - abs(z_))
+    return min(1.0, d_ / 0.045) ** 0.7 * min(1.0, max(0.0, e_) / 0.03) ** 0.5
+  F_ = [[bm.verts.new((t * (0.45 + 0.55 * puff(-w / 2 + w * i / nu, -h / 2 + h * j / nv)), -w / 2 + w * i / nu, -h / 2 + h * j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]
+  K_ = [[bm.verts.new((0.0, -w / 2 + w * i / nu, -h / 2 + h * j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]
+  for i in range(nu):
+    for j in range(nv): bm.faces.new((F_[i][j], F_[i + 1][j], F_[i + 1][j + 1], F_[i][j + 1])); bm.faces.new((K_[i][j], K_[i][j + 1], K_[i + 1][j + 1], K_[i + 1][j]))
+  for i in range(nu): bm.faces.new((F_[i][0], K_[i][0], K_[i + 1][0], F_[i + 1][0])); bm.faces.new((F_[i][nv], F_[i + 1][nv], K_[i + 1][nv], K_[i][nv]))
+  for j in range(nv): bm.faces.new((F_[0][j], F_[0][j + 1], K_[0][j + 1], K_[0][j])); bm.faces.new((F_[nu][j], K_[nu][j], K_[nu][j + 1], F_[nu][j + 1]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  Mx_ = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(pitch, 4, 'Y') @ (mathutils.Matrix.Scale(-1, 4, V3((1, 0, 0))) if dirn < 0 else mathutils.Matrix())
+  bm.transform(Mx_); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('squab'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('squab', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); finish(o, mat)
+  return o, [Mx_ @ V3((t * 0.45 + 0.002, a_, b_)) for a_, b_ in B]
+
+
+def _curtain(x0, x1, z0, z1, y, mat, folds=5, depth=0.018, waist=0.55, side=-1):
+  """15 Dec (b3 coach form): a gathered window curtain hung inside the glass at y, x0..x1 wide at the top, drawn to one
+  side and tied: the folds (a sine across the width, along y) bunch toward the tie at mid height (waist = width there).
+  A thin double-faced sheet with real thickness."""
+  nx_, nz_ = folds * 6, 14; bm = bmesh.new(); R_ = []
+  for j in range(nz_ + 1):
+    t_ = j / nz_; z_ = z0 + (z1 - z0) * t_; g_ = 1 - (1 - waist) * math.exp(-((t_ - 0.45) / 0.22) ** 2)   # drawn in at the tie
+    xa_, xb_ = (x0, x0 + (x1 - x0) * g_) if side < 0 else (x1 - (x1 - x0) * g_, x1)
+    row_ = []
+    for i in range(nx_ + 1):
+      u_ = i / nx_; x_ = xa_ + (xb_ - xa_) * u_; d_ = depth * (0.6 + 0.4 * (1 - g_) / max(1e-6, 1 - waist)) * math.sin(u_ * folds * 2 * math.pi)
+      row_.append((x_, y + d_, z_))
+    R_.append(row_)
+  th_ = 0.003; A_ = [[bm.verts.new((x_, y_ - th_, z_)) for (x_, y_, z_) in r_] for r_ in R_]; Bv_ = [[bm.verts.new((x_, y_ + th_, z_)) for (x_, y_, z_) in r_] for r_ in R_]
+  for j in range(nz_):
+    for i in range(nx_): bm.faces.new((A_[j][i], A_[j][i + 1], A_[j + 1][i + 1], A_[j + 1][i])); bm.faces.new((Bv_[j][i], Bv_[j + 1][i], Bv_[j + 1][i + 1], Bv_[j][i + 1]))
+    bm.faces.new((A_[j][0], A_[j + 1][0], Bv_[j + 1][0], Bv_[j][0])); bm.faces.new((A_[j][nx_], Bv_[j][nx_], Bv_[j + 1][nx_], A_[j + 1][nx_]))
+  for i in range(nx_): bm.faces.new((A_[0][i], Bv_[0][i], Bv_[0][i + 1], A_[0][i + 1])); bm.faces.new((A_[nz_][i], A_[nz_][i + 1], Bv_[nz_][i + 1], Bv_[nz_][i]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('curtain'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('curtain', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+
 def coach():
   """era IV closed road coach (original design), drawn by a pair: a panelled cabin hung between large rear wheels, a
   door each side between two facing benches, a driver's box over the front boot, a hinged rear boot, a roof rail. The
@@ -1555,6 +1606,11 @@ def coach():
   lining = _mat('coach_lining', None, 'rusty_painted_metal', 1.5, target=(0.42, 0.29, 0.07), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # gold lining on the waist beading (real coaches: lined panels)
   lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.45), contrast=0.05, rough=0.1, smooth=True)
   real_w = F.get('coach_wheels', False)
+  # 15 Dec (b3 coach form): each spec key on = the new part, off/absent = the old build
+  lamps2_, steps2_, springs2_, brakes_, lined_, button_, curt_ = (bool(F.get(k_, False)) for k_ in ('glass_lamps', 'forged_steps', 'leaf_springs', 'brake_gear', 'lined_interior', 'buttoned_squabs', 'curtains'))
+  if lined_: lining_in = _mat('coach_lining_cloth', None, 'rough_linen', 1.5, target=tuple(F.get('lining_cloth', (0.3, 0.23, 0.15))), contrast=0.6, rough=0.85)   # buff wool cloth inside, as most closed coaches were trimmed
+  if curt_: ctn_ = _mat('coach_curtain', None, 'rough_linen', 1.5, target=tuple(F.get('curtain_col', (0.2, 0.045, 0.04))), contrast=0.5, rough=0.8)
+  if lamps2_: refl_ = _mat('lamp_reflector', None, 'metal_plate', 3.0, metal=1.0, target=(0.78, 0.77, 0.74), contrast=0.05, rough=0.08, smooth=True); wax_ = _mat('candle_wax', None, 'rough_linen', 1.0, target=(0.72, 0.68, 0.58), contrast=0.1, rough=0.6); lglass_ = clear_glass('lamp_glass', (0.9, 0.88, 0.8))
   # wheels; the front pair steers about the turntable's centre pin
   piv = V3((xf, 0, Rf)); carried = []
   for sgn in (-1, 1):
@@ -1634,11 +1690,24 @@ def coach():
               ((xc0 + 0.15, y0_, 1.75), (xd0 - 0.12, y1_, 2.2)),                                              # quarter lights
               ((xd1 + 0.12, y0_, 1.75), (xc1 - 0.12, y1_, 2.2))]
   boxes_cut(cab, holes); log_uv(cab); finish(cab, paint)
+  if lined_:   # 15 Dec (b3 coach form): the inside of the shell (every face a wall's thickness in from the outer skin) is trimmed
+    # in cloth, so the room reads lined through the glass; the doors are cut from this shell after, so they carry it too
+    cab.data.materials.append(M[lining_in] if lining_in in M else lining_in); li_ = len(cab.data.materials) - 1; Mw_ = cab.matrix_world
+    for f_ in cab.data.polygons:
+      c_ = Mw_ @ f_.center; h_ = skin.find_nearest(c_)
+      if h_[0] is not None and h_[3] > tw * 0.6: f_.material_index = li_
   def wmid(z): return wo(z, zbo((xd0 + xd1) / 2)) - tw / 2
   panel(V3((xc0 + tw / 2, 0, 2.025)), (0.006, 0.696, 0.346), glass, bevel=0.05)
+  if curt_: sbar(V3((xc0 + tw + 0.05, -0.34, 2.185)), V3((xc0 + tw + 0.05, 0.34, 2.185)), 0.017, ctn_, sides=12)   # back light blind, rolled up
   for (lo, hi) in holes[1:]:
     if lo[0] > xd0 and hi[0] < xd1: continue
     sg_ = 1 if lo[1] > 0 else -1; panel(V3(((lo[0] + hi[0]) / 2, sg_ * wmid((lo[2] + hi[2]) / 2), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+    if curt_:   # 15 Dec (b3 coach form): inside each fixed light a rolled-up blind under the top rail and a gathered curtain drawn
+      # back toward the door and tied, so the glass shows a furnished room, not a painted pane
+      yc_ = sg_ * (wmid((lo[2] + hi[2]) / 2) - 0.062); w_ = hi[0] - lo[0]
+      sbar(V3((lo[0] + 0.01, yc_, hi[2] - 0.012)), V3((hi[0] - 0.01, yc_, hi[2] - 0.012)), 0.017, ctn_, sides=12)
+      dr_ = 1 if hi[0] <= xd0 else -1
+      _curtain(hi[0] - 0.32 * w_ if dr_ > 0 else lo[0], hi[0] if dr_ > 0 else lo[0] + 0.32 * w_, lo[2] - 0.02, hi[2] - 0.035, yc_ + sg_ * 0.004, ctn_, folds=4, side=dr_)
   # waist moulding (gold-lined beading) round the body, broken at the door shut lines; the doors carry their own piece
   ym_ = wo(zw_, zcf) + 0.008
   for sgn in (-1, 1):
@@ -1725,12 +1794,45 @@ def coach():
       sbar(V3((xd0 + 0.012, yin_(za_), za_)), V3((xd0 + 0.012, yin_(zb_), zb_)), 0.008, wood, sides=8)
     feat(nm_, 'openable', V3((xd0 + 0.12, sgn * (yh_ + 0.01), 1.55)), hinge=[0, 0, 1], node=nm_, does='cabin door, opens 95 deg on its front edge')
     # iron step under the door
-    xs_ = (xd0 + xd1) / 2; panel(V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.38)), (0.3, 0.16, 0.02), black, bevel=0.2)
-    sbar(V3((xs_, sgn * (Wc / 2 - 0.2), zcf - tw - 0.002)), V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.37)), 0.014, black, sides=6)
+    xs_ = (xd0 + xd1) / 2
+    if steps2_:   # 15 Dec (b3 coach form): a forged step iron: a flat bar stem bolted under the floor, swept out and down in one curve
+      # to a pierced tread with a raised rim and grip bars across it (the old step was a plate on a stick)
+      zt_ = zcf - 0.38; yi_ = Wc / 2 - 0.2; yo_ = Wc / 2 + 0.1
+      for dx_ in (-0.06, 0.06):
+        tube([V3((xs_ + dx_, sgn * yi_, zcf - tw - 0.006)), V3((xs_ + dx_, sgn * (Wc / 2 - 0.02), zcf - tw - 0.03)), V3((xs_ + dx_ * 0.8, sgn * (Wc / 2 + 0.06), zcf - 0.2)), V3((xs_ + dx_ * 0.7, sgn * (yo_ - 0.01), zt_ + 0.012))], 0.009, black, taper=0.0, seg=8, wide=1.8, tall=1.0)
+      panel(V3((xs_, sgn * yo_, zt_)), (0.32, 0.17, 0.014), black, bevel=0.45)
+      _loop_tube([V3((xs_ + a_, sgn * yo_ + b_, zt_ + 0.009)) for a_, b_ in _rrect(-0.155, -0.08, 0.155, 0.08, 0.05, n=3)], 0.006, black, seg=6, sub=2)
+      for k_ in range(5): sbar(V3((xs_ - 0.12 + 0.06 * k_, sgn * (yo_ - 0.065), zt_ + 0.009)), V3((xs_ - 0.12 + 0.06 * k_, sgn * (yo_ + 0.065), zt_ + 0.009)), 0.005, black, sides=6)
+    else:
+      panel(V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.38)), (0.3, 0.16, 0.02), black, bevel=0.2)
+      sbar(V3((xs_, sgn * (Wc / 2 - 0.2), zcf - tw - 0.002)), V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.37)), 0.014, black, sides=6)
     # coach lamps on the front corners
     lp = V3((xc1 + 0.06, sgn * (Wc / 2 + 0.09), 1.95))
-    sbar(lp + V3((0, 0, -0.14)), lp + V3((0, 0, 0.14)), 0.065, black, sides=12); panel(lp + V3((0.065, 0, 0)), (0.01, 0.09, 0.16), lens, bevel=0.4)
-    sbar(lp + V3((0, 0, 0.14)), lp + V3((0, 0, 0.2)), 0.025, brass, sides=10); sbar(lp + V3((-0.065, -sgn * 0.0, 0)), V3((xc1 - 0.01, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
+    if lamps2_:   # 15 Dec (b3 coach form): a real coach lamp: a black square body whose front half is a glass case (front and outer
+      # side glazed, brass-framed), a silvered dish reflector at the back behind a candle in its brass tube, a stepped
+      # top with a pierced chimney cap, standing in an iron socket on the body corner
+      hw_, hh_ = 0.06, 0.12
+      panel(lp + V3((-0.04, 0, 0)), (0.05, 2 * hw_, 2 * hh_), black, bevel=0.15)                                   # rear box
+      for yy_ in (-hw_ + 0.006, hw_ - 0.006):
+        for zz_ in (-hh_ + 0.006, hh_ - 0.006): sbar(lp + V3((-0.015, yy_, zz_)), lp + V3((0.062, yy_, zz_)), 0.0055, brass, sides=6)   # case edges
+      for xx_ in (-0.013, 0.06):
+        for yy_ in (-hw_ + 0.006, hw_ - 0.006): sbar(lp + V3((xx_, yy_, -hh_ + 0.006)), lp + V3((xx_, yy_, hh_ - 0.006)), 0.0055, brass, sides=6)
+      panel(lp + V3((0.024, 0, -hh_ - 0.004)), (0.08, 2 * hw_ + 0.012, 0.012), black, bevel=0.2); panel(lp + V3((0.024, 0, hh_ + 0.004)), (0.08, 2 * hw_ + 0.012, 0.012), black, bevel=0.2)
+      panel(lp + V3((0.0615, 0, 0)), (0.004, 2 * hw_ - 0.016, 2 * hh_ - 0.016), lglass_, bevel=0.05)                # front glass
+      panel(lp + V3((0.024, sgn * (hw_ - 0.0015), 0)), (0.062, 0.004, 2 * hh_ - 0.016), lglass_, bevel=0.05)       # outer side glass
+      panel(lp + V3((0.024, -sgn * (hw_ - 0.0015), 0)), (0.066, 0.004, 2 * hh_ - 0.012), black, bevel=0.2)          # inner side plate
+      _lathe(lp + V3((-0.0145, 0, 0.0)), V3((1, 0, 0)), [(0.0, 0.004), (0.004, 0.03), (0.012, 0.047), (0.016, 0.05)], refl_, seg=28)   # dish reflector
+      sbar(lp + V3((0.026, 0, -hh_ + 0.01)), lp + V3((0.026, 0, -0.02)), 0.011, brass, sides=12)                    # candle tube
+      sbar(lp + V3((0.026, 0, -0.02)), lp + V3((0.026, 0, 0.01)), 0.0085, wax_, sides=10)                          # candle
+      _lathe(lp + V3((-0.008, 0, hh_ + 0.01)), V3((0, 0, 1)), [(0.0, 0.075), (0.018, 0.06), (0.03, 0.04), (0.034, 0.03)], black, seg=20)   # stepped top
+      sbar(lp + V3((-0.008, 0, hh_ + 0.044)), lp + V3((-0.008, 0, hh_ + 0.085)), 0.018, black, sides=12)          # chimney
+      _lathe(lp + V3((-0.008, 0, hh_ + 0.085)), V3((0, 0, 1)), [(0.0, 0.03), (0.012, 0.034), (0.022, 0.02), (0.03, 0.004)], brass, seg=16)   # cap
+      sbar(lp + V3((-0.04, 0, -hh_ - 0.01)), lp + V3((-0.04, 0, -hh_ - 0.09)), 0.014, black, sides=8)             # socket stem
+      sbar(lp + V3((-0.04, 0, -hh_ - 0.06)), V3((xc1 - 0.01, sgn * (Wc / 2 - 0.12), 1.95 - hh_ - 0.06)), 0.01, black, sides=6)   # socket bracket to the body
+      sbar(lp + V3((-0.065, 0, 0)), V3((xc1 - 0.01, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
+    else:
+      sbar(lp + V3((0, 0, -0.14)), lp + V3((0, 0, 0.14)), 0.065, black, sides=12); panel(lp + V3((0.065, 0, 0)), (0.01, 0.09, 0.16), lens, bevel=0.4)
+      sbar(lp + V3((0, 0, 0.14)), lp + V3((0, 0, 0.2)), 0.025, brass, sides=10); sbar(lp + V3((-0.065, -sgn * 0.0, 0)), V3((xc1 - 0.01, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
     feat('lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', lp + V3((0.072, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.78, 0.5], lumens=40, source='candle', tags=['light'])
   # inside: floor cloth, two facing benches with backs against the end walls; with the ends turned under, the seat boxes
   # are cut to the inner skin (box AND inner shell) so nothing pokes through the belly or the ends
@@ -1745,7 +1847,10 @@ def coach():
     if et_: inside(panel(V3((xm_ - dirn * 0.1, 0, zcf + 0.152)), (0.6, Wc - 0.2, 0.3), wood, bevel=0.15))
     else: panel(V3((xm_, 0, zcf + 0.152)), (0.4, Wc - 0.36, 0.3), wood, bevel=0.15)
     panel(V3((xm_ + dirn * 0.02, 0, bz - 0.06)), (0.46, Wc - 0.18, 0.12), leather, bevel=0.4)
-    panel(V3((xk_ + dirn * 0.07, 0, bz + 0.33)), (0.08, Wc - 0.12, 0.6), leather, pitch=dirn * 0.12, bevel=0.4)
+    if button_:   # 15 Dec (b3 coach form): the back is a deep-buttoned leather squab (diamonds puffing between the buttons)
+      sq_, bt_ = _tufted(V3((xk_ + dirn * 0.035, 0, bz + 0.33)), Wc - 0.14, 0.58, 0.075, leather, dirn, pitch=dirn * 0.12)
+      for b_ in bt_: sbar(b_ - V3((dirn * 0.004, 0, 0)), b_ + V3((dirn * 0.006, 0, 0)), 0.009, leather, sides=8)
+    else: panel(V3((xk_ + dirn * 0.07, 0, bz + 0.33)), (0.08, Wc - 0.12, 0.6), leather, pitch=dirn * 0.12, bevel=0.4)
     for y_ in (-0.32, 0.32): USE.append((kind, xm_ + dirn * 0.04, y_, bz + 0.06))
   bpy.data.objects.remove(ibx, do_unlink=True)
   # driver's box over the front boot; footboard in front of it
@@ -1847,8 +1952,34 @@ def coach():
   for sgn in (-1, 1):   # elliptic springs, hind bed to the cabin's rear underside
     xs2_ = xr + 0.12 if not (etr_ or etf_) else xr + 0.30
     zt2_ = (under(xs2_, sgn * 0.45, skin_bv) if (etr_ or etf_) else None) or (zcf - tw)
-    ell = [V3((xs2_ + 0.24 * math.cos(a), sgn * 0.45, (Rr + 0.12 + zt2_) / 2 + ((zt2_ - Rr - 0.12) / 2 - 0.01) * math.sin(a))) for a in [2 * math.pi * k / 24 for k in range(25)]]
-    tube(ell, 0.012, black, taper=0.0, seg=8, wide=3.0, tall=1.0)
+    if springs2_:   # 15 Dec (b3 coach form): a real elliptic spring: two leaf sets (five leaves each, every leaf shorter than the
+      # one it lies on), clipped at the middle to the bed below and the body above, their ends joined by shackle eyes
+      zb2_ = Rr + 0.12; zm_ = (zb2_ + zt2_) / 2; th2_ = 0.0105; nl_ = 5; B_ = (zt2_ - zb2_) / 2 - th2_ * nl_ - 0.012; L2_ = 0.24
+      for up_ in (-1, 1):
+        for k_ in range(nl_):
+          f_ = 1.0 - 0.17 * k_; t0_ = math.pi / 2 * (1 - f_)
+          pts_ = [V3((xs2_ + L2_ * math.cos(t0_ + (math.pi - 2 * t0_) * q_ / 16), sgn * 0.45, zm_ + up_ * (B_ * math.sin(t0_ + (math.pi - 2 * t0_) * q_ / 16) + th2_ * (k_ + 0.5)))) for q_ in range(17)]
+          tube(pts_, th2_ / 2 * 0.98, black, taper=0.0, seg=8, wide=4.2, tall=1.0)
+        panel(V3((xs2_, sgn * 0.45, zm_ + up_ * (B_ + th2_ * nl_ + 0.006))), (0.07, 0.06, 0.012), black, bevel=0.2)   # centre clip plate
+        for dy_ in (-0.034, 0.034): sbar(V3((xs2_ - 0.03, sgn * 0.45 + dy_, zm_ + up_ * (B_ + 0.002))), V3((xs2_ - 0.03, sgn * 0.45 + dy_, zm_ + up_ * (B_ + th2_ * nl_ + 0.012))), 0.005, black, sides=6)   # clip bolts
+      for e_ in (-1, 1): sbar(V3((xs2_ + e_ * (L2_ + 0.004), sgn * 0.45 - 0.03, zm_)), V3((xs2_ + e_ * (L2_ + 0.004), sgn * 0.45 + 0.03, zm_)), 0.017, black, sides=12)   # shackle eyes
+    else:
+      ell = [V3((xs2_ + 0.24 * math.cos(a), sgn * 0.45, (Rr + 0.12 + zt2_) / 2 + ((zt2_ - Rr - 0.12) / 2 - 0.01) * math.sin(a))) for a in [2 * math.pi * k / 24 for k in range(25)]]
+      tube(ell, 0.012, black, taper=0.0, seg=8, wide=3.0, tall=1.0)
+  if brakes_:   # 15 Dec (b3 coach form): the brake the lever works: a wooden beam across in front of the hind wheels, an
+    # iron-shod block on each end standing 6 mm off the tyre (on when screwed up), a rod forward under the body and up
+    # to the lever's quadrant under the box
+    ph_ = math.radians(12.0); d_ = V3((math.cos(ph_), 0, math.sin(ph_))); yt_ = trr / 2 + 0.034
+    for sgn in (-1, 1):
+      cb_ = V3((xr, sgn * yt_, Rr)) + d_ * (Rr + 0.006 + 0.022)
+      panel(cb_, (0.044, 0.07, 0.15), wood, pitch=-ph_, bevel=0.15)                                         # block
+      panel(cb_ + d_ * 0.028, (0.012, 0.074, 0.155), black, pitch=-ph_, bevel=0.2)                           # its iron shoe
+    cbm_ = V3((xr, 0, Rr)) + d_ * (Rr + 0.006 + 0.034 + 0.032)
+    sbar(V3((cbm_.x, -yt_ + 0.03, cbm_.z)), V3((cbm_.x, yt_ - 0.03, cbm_.z)), 0.026, gear, sides=10)           # beam (clear of the tyres' sides)
+    xrd_ = 0.15; zrd_ = cbm_.z
+    sbar(V3((cbm_.x + 0.02, -0.26, zrd_)), V3((xrd_, -0.26, zrd_)), 0.009, black, sides=6)                    # pull rod
+    zt3_ = under(xrd_, -0.26, skin_bv + ([bvb_] if 'boot_drop_z' in F else []))
+    if zt3_ is not None: sbar(V3((xrd_, -0.26, zrd_ - 0.012)), V3((xrd_, -0.26, zt3_ - 0.004)), 0.009, black, sides=6); panel(V3((xrd_, -0.26, zrd_)), (0.05, 0.03, 0.04), black, bevel=0.2)   # up to the box, crank at the corner
   for sgn in (-1, 1):   # front hangers, perch up to the body (or the dropped boot) above it
     xh_ = -0.12; zh_ = (under(xh_ + 0.04, sgn * 0.3, skin_bv + ([bvb_] if 'boot_drop_z' in F else [])) if (etr_ or etf_) else None) or (zcf - tw)
     sbar(V3((xh_, sgn * 0.05, zp + 0.08)), V3((xh_ + 0.04, sgn * 0.3, zh_ - 0.002)), 0.018, black, sides=6)
@@ -1871,6 +2002,15 @@ def coach():
                rub=0.6, rub_col=(0.16, 0.08, 0.045), recess=0.4, dust=(0.15, 0.125, 0.095),
                seams=[(0, 0.46, xc0, zr + 0.02, zr + crown + 0.05, 0.004)])
     paint_wear('wheel_paint', rub=0.45, rub_col=(0.09, 0.06, 0.035), recess=0.6, dust=(0.15, 0.125, 0.095))
+  if F.get('belly_satin', False) and 'coach_paint' in M:   # 15 Dec (b3 coach form): under the clear coat the turned-under belly
+    # and boot bottoms mirrored the sunlit ground and read as white plastic. Faces that look down keep the same paint and
+    # wear but lose the lacquer (road film dulls them on a real coach): a copy of the material with a satin spec
+    mu_ = M['coach_paint'].copy(); mu_.name = 'coach_paint_under'; mu_['tw_spec'] = 0.5; M['coach_paint_under'] = mu_
+    for o_ in [o_ for o_ in bpy.data.objects if o_.type == 'MESH' and M['coach_paint'].name in [m_.name for m_ in o_.data.materials if m_]]:
+      R_ = o_.matrix_world.to_3x3(); k0_ = [m_.name if m_ else '' for m_ in o_.data.materials].index(M['coach_paint'].name)
+      o_.data.materials.append(mu_); k1_ = len(o_.data.materials) - 1
+      for f_ in o_.data.polygons:
+        if f_.material_index == k0_ and (R_ @ f_.normal).normalized().z < -0.25: f_.material_index = k1_
   USE.append(('door', xs_, -(Wc / 2 + 0.5), 0.02)); USE.append(('door', xs_, Wc / 2 + 0.5, 0.02)); USE.append(('load', xk0 - 0.5, 0, 0.02)); USE.append(('harness', xf + 1.5, 0.6, 0.02))
 
 
