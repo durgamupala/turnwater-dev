@@ -180,10 +180,25 @@ def skytram():
       if h is None:
         f_ = bm.faces.new(q); f_.material_index = 1 if sum(v.co.z for v in q) / 4 > zw0 - 0.06 else 0   # two-tone livery: silver window band + roof sides above the belt line
       elif h == 'win': glazing.append([v.co.copy() for v in q])
-  for row, sgn in ((G[0], -1), (G[-1], 1)):   # ends: a shallow fan to a nose point, livery by height (13 Dec: a flat cap read as a wide red pillar up the nose)
-    xc0 = row[0].co.x; tip = bm.verts.new(V3((xc0 + sgn * 0.06, 0, zc_)))
+  # ends: each ring closed onto a vertical spine on the centre line, one spine point per ring height, bowed out 6 cm at
+  # mid-height (a rounded nose in profile). 15 Dec: the old fan met ONE nose point at mid-height, so the red lower-body
+  # triangles ran up to 1.8 m and the weathered shot showed a red tongue licking up the silver nose; now every cap face
+  # spans one ring band and takes its livery from its own height.
+  for row, sgn in ((G[0], -1), (G[-1], 1)):
+    xc0 = row[0].co.x; zlo, zhi = min(v.co.z for v in row), max(v.co.z for v in row); zm_, hh_ = (zlo + zhi) / 2, max(1e-3, (zhi - zlo) / 2); sp_ = {}
+    def spine(v):
+      if abs(v.co.y) < 1e-5: return v
+      k_ = round(v.co.z, 4)
+      if k_ not in sp_: t_ = max(-1.0, min(1.0, (v.co.z - zm_) / hh_)); sp_[k_] = bm.verts.new(V3((xc0 + sgn * 0.06 * math.sqrt(max(0.0, 1 - t_ * t_)), 0, v.co.z)))
+      return sp_[k_]
     for k in range(na):
-      a_, b_ = row[k], row[(k + 1) % na]; f_ = bm.faces.new((a_, b_, tip) if sgn > 0 else (b_, a_, tip)); f_.material_index = 1 if (a_.co.z + b_.co.z) / 2 > zw0 - 0.06 else 0
+      a_, b_ = row[k], row[(k + 1) % na]; q_ = []
+      for v_ in (a_, b_, spine(b_), spine(a_)):
+        if v_ not in q_: q_.append(v_)
+      if len(q_) < 3: continue
+      try: f_ = bm.faces.new(q_ if sgn > 0 else q_[::-1])
+      except ValueError: continue
+      f_.material_index = 1 if sum(v_.co.z for v_ in q_) / len(q_) > zw0 - 0.06 else 0
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
@@ -210,6 +225,15 @@ def skytram():
       for xa_, xb2 in runs:
         pts = [V3((xa_ + (xb2 - xa_) * q / 24, sgn * side_y(xa_ + (xb2 - xa_) * q / 24, z_, 0.004), z_)) for q in range(25)]
         tube(pts, r_, steel if z_ > zfl else dark, taper=0.0, seg=8, wide=1.0, tall=1.0)
+    # 15 Dec: rubber rub strip round the lower body (dock contact line) and pressed panel joints in the lower body, so the
+    # red skirt is a built panel skin, not one smooth moulding
+    zrb_ = zs + 0.2
+    pts = [V3((x_, sgn * side_y(x_, zrb_, 0.006), zrb_)) for x_ in [xb + 0.45 + (xn - xb - 0.9) * q / 40 for q in range(41)]]
+    tube(pts, 0.022, dark, taper=0.0, seg=10, wide=1.0, tall=1.6)
+    for xj_ in (-3.95, -2.3, -0.95 - 0.03, 0.95 + 0.03, 2.3, 3.95):
+      if xd0 - 0.05 < xj_ < xd1 + 0.05: continue
+      zz_ = [zs + 0.26 + (zw0 - 0.1 - zs - 0.26) * q / 5 for q in range(6)]
+      tube([V3((xj_, sgn * side_y(xj_, z_, 0.002), z_)) for z_ in zz_], 0.006, dark, taper=0.0, seg=6, wide=1.0, tall=1.0)
   for x0, x1, sgn in wins:   # rubber gasket round each pane
     for (pa, pb) in (((x0, zw0), (x1, zw0)), ((x0, zw1), (x1, zw1))):
       bar(V3((pa[0], sgn * side_y(pa[0], pa[1], -0.03), pa[1])), V3((pb[0], sgn * side_y(pb[0], pb[1], -0.03), pb[1])), 0.014, dark, sides=6)
@@ -252,14 +276,22 @@ def skytram():
       panel(V3((xq_ * (xr_ + 0.02), yy + sgn * 0.01, zrl + 0.03)), (0.04, 0.05, 0.06), dark, bevel=0.3)   # rubber end stop
     USE.append(('board', 0.0, sgn * (W2 + 0.4), zfl))
   # floor, belly cells, dock pads
-  panel(V3((0, 0, zfl - 0.03)), (xn - xb - 1.0, W_ - 0.22, 0.06), floor, bevel=0.1)
+  # floor plate follows the plan inside the skin (15 Dec: a straight 8.5 x 2.78 m slab poked its corners out through the
+  # drawn-in noses, a grey ledge under each end in every view)
+  fx_ = [xb + 0.4 + (xn - xb - 0.8) * q / 40 for q in range(41)]
+  sheet_grid([[(x_, -max(0.05, side_y(x_, zfl - 0.03) - 0.07), zfl - 0.03), (x_, max(0.05, side_y(x_, zfl - 0.03) - 0.07), zfl - 0.03)] for x_ in fx_], floor, 0.06, 'floor')
   ncx = int((xn - xb - 2.2) / 0.62)
   for i in range(ncx):
     for j in range(4):
       x = xb + 1.1 + (i + 0.5) * (xn - xb - 2.2) / ncx; y = (-1.5 + j) * 0.62 + (0.31 if i % 2 else 0) * 0.5
       if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.1)), 0.31, 0.14, cell)   # inside the skin, under the floor (11 Dec: hung below the belly they read as loose lumps from below)
-  for sx in (-1, 1):
-    for sy in (-1, 1): panel(V3((sx * (L_ / 2 - 2.0), sy * (W2 - 0.55), zpad / 2 + 0.02)), (0.45, 0.35, zpad), dark, bevel=0.2)
+  # dock skids: two painted steel runners the length of the flat belly, rubber shoes under them, let 3 cm into the skin
+  # (15 Dec: four rubber blocks hung 4 cm under the belly with nothing holding them and read as loose lumps from below)
+  for sy in (-1, 1):
+    yk_ = sy * (W2 - 0.55)
+    panel(V3((0, yk_, (0.08 + zs + 0.03) / 2)), (L_ - 3.0, 0.05, zs + 0.03 - 0.08), carr, bevel=0.2)
+    for xq_ in (-1, 1): panel(V3((xq_ * (L_ / 2 - 2.0), yk_, 0.05)), (0.8, 0.14, 0.06), dark, bevel=0.3)   # rubber dock shoes where the pads were
+    for xq_ in (-1, 1): panel(V3((xq_ * (L_ / 2 - 1.5), yk_, (0.08 + zs + 0.03) / 2)), (0.04, 0.2, zs + 0.03 - 0.08), carr, bevel=0.2)   # end plates
   feat('lift_cells', 'control', V3((0, 0, zs + 0.1)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
   # benches at both ends facing in, grab poles, ceiling rail, light lines, info screens, intercom
   for sx in (-1, 1):
@@ -272,57 +304,104 @@ def skytram():
     scr = V3((sx * (L_ / 2 - 1.2), 0, zr - 0.55)); panel(scr, (0.04, 0.9, 0.32), screen, bevel=0.2)
     feat('info_screen_%s' % ('fwd' if sx > 0 else 'aft'), 'light', scr - V3((sx * 0.03, 0, 0)), dir=V3((-sx, 0, -0.2)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='route, the next island, the time and the city news')
   for x_ in (-1.9, 1.9):
-    bar(V3((x_, 0, zfl)), V3((x_, 0, zr - 0.18)), 0.019, steel, sides=16)
+    bar(V3((x_, 0, zfl)), V3((x_, 0, zr - 0.12)), 0.019, steel, sides=16)   # floor to the ceiling lining (15 Dec: stopped 6 cm short of it, under nothing)
     USE.append(('hold', x_, 0.0, zfl + 1.2))
   for sy in (-1, 1):
     bar(V3((-3.6, sy * 0.55, zr - 0.3)), V3((3.6, sy * 0.55, zr - 0.3)), 0.016, steel, sides=12)
     for x_ in (-3.6, -1.2, 1.2, 3.6): bar(V3((x_, sy * 0.55, zr - 0.3)), V3((x_, sy * 0.55, zr - 0.12)), 0.012, steel, sides=8)
-    panel(V3((0, sy * 0.95, zr - 0.15)), (7.0, 0.08, 0.02), lens, bevel=0.4)
+    panel(V3((0, sy * 0.95, zr - 0.13)), (7.0, 0.08, 0.02), lens, bevel=0.4)   # set into the lining
     feat('light_line_%s' % ('port' if sy > 0 else 'starboard'), 'light', V3((0, sy * 0.95, zr - 0.17)), dir=V3((0, 0, -1)), colour=[1.0, 0.95, 0.88], lumens=2400, source='led', tags=['light'])
   USE.append(('stand', 0.0, 0.0, zfl)); USE.append(('hold', 2.4, 0.55, zfl + 1.7)); USE.append(('look', 3.9, 0.0, zfl + 1.5))
   ap = V3((L_ / 2 - 1.0, W2 - 0.3, zfl + 1.2)); panel(ap, (0.3, 0.06, 0.45), screen, bevel=0.2); USE.append(('attendant', ap.x - 0.4, ap.y - 0.35, zfl + 1.0))
   feat('attendant_panel', 'control', ap, reach_from='attendant', does='doors, lights, dock release, talk to the line control')
-  ic = V3((-(L_ / 2 - 1.55), -(W2 - 0.12), zfl + 1.0)); panel(ic, (0.16, 0.05, 0.22), steel, bevel=0.3)   # by the aft bench, within a seated reach
+  # 15 Dec: each lining panel sits inside the skin at its own x (one width for all, taken mid-length, poked the end
+  # panels out through the drawn-in noses as pale patches on the red band)
+  ymin_ = lambda xa_, xb_, za_, zb_: min(side_y(x_, z_) for x_ in (xa_, (xa_ + xb_) / 2, xb_) for z_ in (za_, (za_ + zb_) / 2, zb_))
+  zd0_, zd1_ = zfl + 0.1, zw0 - 0.04
+  DADO = []
+  for xa_, xb2 in ((-3.95, -2.42), (-2.38, xd0 - 0.12), (xd1 + 0.12, 2.38), (2.42, 3.95)):
+    n_ = max(1, int(round((xb2 - xa_) / 0.4)))
+    for k_ in range(n_):   # tiles about 0.4 m long, each 5 cm inside the skin's narrowest point over its own span
+      x0_ = xa_ + (xb2 - xa_) * k_ / n_; x1_ = xa_ + (xb2 - xa_) * (k_ + 1) / n_
+      DADO.append((x0_, x1_, ymin_(x0_, x1_, zd0_, zd1_) - 0.045 - 0.005))
+  dado_y = lambda x_: next(t_[2] for t_ in DADO if t_[0] <= x_ <= t_[1])
+  ic = V3((-(L_ / 2 - 1.55), -(dado_y(-(L_ / 2 - 1.55)) - 0.003 - 0.025), zfl + 0.62)); panel(ic, (0.16, 0.05, 0.22), steel, bevel=0.3)   # on the dado lining by the aft bench, within a seated reach (15 Dec: hung in the window band, 5 cm off any wall)
   feat('intercom', 'sound', ic, cue='intercom', reach_from='sit', tags=['intercom'], does='call the line control, emergency button')
   feat('emergency_brake', 'control', ic + V3((0, 0, -0.25)), reach_from='sit', tags=['brake'], does='carriage rope brake')
-  spk = V3((0, 0, zr - 0.075)); panel(spk, (0.26, 0.26, 0.025), dark, bevel=0.3)   # ceiling speaker grille
+  spk = V3((0, 0, zr - 0.13)); panel(spk, (0.26, 0.26, 0.025), dark, bevel=0.3)   # ceiling speaker grille, on the lining
+  # interior linings (15 Dec): every view through the glass was black. Real cabins are lined in pale panels, so the
+  # ceiling catches skylight and the far windows read through the cabin. Ceiling lining under the roof, dado panels
+  # under the windows between the door and the end benches.
+  lining = _mat('hw_lining', None, 'smooth_concrete_floor', 2.0, target=(0.52, 0.51, 0.48), contrast=0.08, rough=0.6, smooth=True)
+  pw_ = (L_ - 3.3) / 12
+  for i_ in range(12):   # 6 mm lining panels on 1 cm joints, two across and twelve along (weighed one by one, as parts)
+    xa_ = -(L_ - 3.3) / 2 + pw_ * i_; yl_ = ymin_(xa_, xa_ + pw_, zr - 0.12, zr - 0.11) - 0.07
+    for sy in (-1, 1):
+      panel(V3((xa_ + pw_ / 2, sy * (yl_ + 0.005) / 2, zr - 0.115)), (pw_ - 0.01, yl_ - 0.005, 0.006), lining, bevel=0.2)
+  for sgn in (-1, 1):
+    for x0_, x1_, yd_ in DADO:
+      panel(V3(((x0_ + x1_) / 2, sgn * yd_, (zd0_ + zd1_) / 2)), (x1_ - x0_ - 0.006, 0.006, zd1_ - zd0_), lining, bevel=0.2)
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
-  # roof: cover panel, hanger (two swept tubes) to the carriage, sheaves, lift-hull coupling
+  # roof: cover panel, equipment fairing, walkways inside a guard rail, hanger portal down to the carriage
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
   panel(V3((0, 0, zr + 0.15)), (3.4, 1.7, 0.34), roofp, bevel=0.45)   # equipment fairing round the hanger foot (radio, brake accumulators)
   for sy in (-1, 1):   # roof walkway grating strips with toe rails, for line staff
-    panel(V3((sy * 2.85, 0, zr + 0.045)), (1.5, 0.6, 0.03), steel, bevel=0.2)
-    for yq in (-0.32, 0.32): bar(V3((sy * 2.1, yq, zr + 0.08)), V3((sy * 3.6, yq, zr + 0.08)), 0.012, steel, sides=8)
-  if F.get('roof_kit'):   # 15 Dec: up close the roof read blank (detail z -1.5): real cabin roofs carry HVAC units with louvres and fan grilles, walkway handrails, a beacon
+    panel(V3((sy * 2.5, 0, zr + 0.045)), (1.0, 0.6, 0.03), steel, bevel=0.2)   # on the flat cover panel (it ran past the roof's draw-down)
+    for yq in (-0.32, 0.32): bar(V3((sy * 2.0, yq, zr + 0.08)), V3((sy * 3.0, yq, zr + 0.08)), 0.012, steel, sides=8)
+  # roof guard rail (15 Dec): real cabin roofs carry a waist-high rail round the staff area; it also gives the long flat
+  # roof the fine line work every cabin photo shows against the sky. Posts stand on the roof cover panel.
+  zrt_, yr_, xr2_ = zr + 0.03, (W_ - 0.9) / 2 - 0.06, (L_ - 3.4) / 2 - 0.06
+  rail_pts = [(-xr2_, -yr_), (xr2_, -yr_), (xr2_, yr_), (-xr2_, yr_)]
+  for k_ in range(4):
+    (xa_, ya_), (xb_, yb_) = rail_pts[k_], rail_pts[(k_ + 1) % 4]
+    n_ = max(1, int(round(math.hypot(xb_ - xa_, yb_ - ya_) / 0.95)))
+    for q_ in range(n_): bar(V3((xa_ + (xb_ - xa_) * q_ / n_, ya_ + (yb_ - ya_) * q_ / n_, zrt_)), V3((xa_ + (xb_ - xa_) * q_ / n_, ya_ + (yb_ - ya_) * q_ / n_, zrt_ + 0.5)), 0.011, steel, sides=8)
+    for zq_ in (0.27, 0.5): bar(V3((xa_, ya_, zrt_ + zq_)), V3((xb_, yb_, zrt_ + zq_)), 0.014 if zq_ > 0.4 else 0.01, steel, sides=8)
+  if F.get('roof_kit'):   # 15 Dec: up close the roof read blank (detail z -1.5): HVAC units with louvres and fan grilles beside the walkways, inside the guard rail, and a beacon
     for sx in (-1, 1):
-      hv_ = V3((sx * 4.0, 0, zr + 0.03)); panel(hv_ + V3((0, 0, 0.2)), (0.9, 1.3, 0.4), roofp, bevel=0.15)   # HVAC unit
-      for q_ in range(5): panel(hv_ + V3((sx * 0.452, -0.5 + 0.25 * q_, 0.2)), (0.012, 0.16, 0.3), dark, bevel=0.3)   # louvres on its end face
-      bar(hv_ + V3((0, 0, 0.395)), hv_ + V3((0, 0, 0.43)), 0.3, dark, sides=20)   # fan grille ring
-      for sy in (-1, 1):   # handrail stanchions + rail beside the walkway
-        for xq in (2.2, 2.85, 3.5): bar(V3((sx * xq, sy * 0.45, zr + 0.03)), V3((sx * xq, sy * 0.45, zr + 0.62)), 0.016, steel, sides=8)
-        bar(V3((sx * 2.2, sy * 0.45, zr + 0.6)), V3((sx * 3.5, sy * 0.45, zr + 0.6)), 0.02, steel, sides=8)
+      for sy in (-1, 1):
+        hv_ = V3((sx * 2.5, sy * 0.72, zr + 0.03)); panel(hv_ + V3((0, 0, 0.17)), (0.8, 0.46, 0.34), roofp, bevel=0.15)   # HVAC unit
+        for q_ in range(4): panel(hv_ + V3((-0.27 + 0.18 * q_, sy * 0.232, 0.17)), (0.12, 0.012, 0.24), dark, bevel=0.3)   # louvres on its outer face
+        bar(hv_ + V3((0, 0, 0.335)), hv_ + V3((0, 0, 0.36)), 0.15, dark, sides=16)   # fan grille ring
     bc_ = V3((1.2, 0.55, zr + 0.32)); bar(bc_, bc_ + V3((0, 0, 0.1)), 0.06, lens, sides=12)   # beacon on the fairing
-  # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
-  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling).
-  # 13 Dec: the old carriage was a closed rusty box: real ones are open painted frames with the wheel rows in sight, on
-  # two rocker bogies pinned to a beam the hanger hangs from.
+  # hanger + carriage. 15 Dec (step 1): the old hanger was two thin round tubes and the carriage a 3 m beam on four big
+  # wheels, so at photo distance it read as a toy. Real reversible-tram carriages are long open frames running on rows
+  # of small grooved wheels (balancers on balancers, so every wheel carries the same load) and hang from a heavy
+  # box-section portal. Original layout here: a two-leg portal with a cross tie and a yoke head, a 4.2 m beam, two
+  # bogies each carrying two rockers of two wheels (8 wheels on the rope), rain cover, haul-rope grip box, coupling on
+  # top. The top (coupling) and the wheels' lowest point (on the rope) stay where they were, so photo.hang_drop holds.
   zc = F['bbox_m'][2] - 0.8
+  zf_ = zr + 0.32; zh_ = zc - 0.22   # leg feet on the fairing top, yoke head under the beam
   for s_ in (-1, 1):
-    tube([V3((s_ * 0.9, 0, zr + 0.3)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.1, carr, taper=0.25, seg=16, wide=1.0, tall=1.4)
-  panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), carr, bevel=0.3)   # carriage beam
-  for bx in (-0.8, 0.8):   # rocker bogies: pin on the beam, two wheels each
-    bar(V3((bx, -0.3, zc + 0.06)), V3((bx, 0.3, zc + 0.06)), 0.05, steel, sides=12)   # bogie pin
+    a_, b_ = V3((s_ * 0.95, 0, zf_)), V3((s_ * 0.3, 0, zh_)); d_ = b_ - a_
+    panel((a_ + b_) / 2, (0.16, 0.26, d_.length + 0.05), carr, pitch=math.atan2(d_.x, d_.z), bevel=0.15)   # box-section leg
+    panel(a_ + V3((0, 0, 0.012)), (0.42, 0.5, 0.025), carr, bevel=0.3)   # foot plate on the fairing
+    for xq_ in (-0.15, 0.15):
+      for yq_ in (-0.19, 0.19): bar(a_ + V3((s_ * 0 + xq_, yq_, 0.02)), a_ + V3((xq_, yq_, 0.06)), 0.018, steel, sides=6)   # foot bolts
+  zt_ = zf_ + (zh_ - zf_) * 0.42; xt_ = 0.95 + (0.3 - 0.95) * 0.42
+  panel(V3((0, 0, zt_)), (2 * xt_ - 0.05, 0.22, 0.16), carr, bevel=0.2)   # cross tie between the legs
+  panel(V3((0, 0, zh_ + 0.02)), (0.95, 0.42, 0.28), carr, bevel=0.25)   # yoke head
+  bar(V3((0, -0.3, zh_ + 0.06)), V3((0, 0.3, zh_ + 0.06)), 0.06, steel, sides=16)   # suspension pin (the cabin swings on it)
+  for sy in (-1, 1): bar(V3((0, sy * 0.3, zh_ + 0.06)), V3((0, sy * 0.33, zh_ + 0.06)), 0.09, steel, sides=6)   # pin nuts
+  panel(V3((0, 0, zc + 0.02)), (4.2, 0.36, 0.22), carr, bevel=0.25)   # carriage beam
+  Rw_, rw_ = 0.15, 0.04; zw_ = zc + 0.28 + Rw_ + rw_   # wheel centres: lowest point on the rope's top
+  for bx in (-1.2, 1.2):
+    bar(V3((bx, -0.33, zc + 0.16)), V3((bx, 0.33, zc + 0.16)), 0.05, steel, sides=12)   # bogie pin through the beam
     for sy in (-1, 1):
-      sheet_grid([[(bx - 0.62, sy * 0.24, zc + 0.36), (bx - 0.62, sy * 0.24, zc + 0.56)], [(bx, sy * 0.24, zc + 0.02), (bx, sy * 0.24, zc + 0.56)], [(bx + 0.62, sy * 0.24, zc + 0.36), (bx + 0.62, sy * 0.24, zc + 0.56)]], carr, 0.03, 'bogie_plate')
-  for x_ in (-1.2, -0.4, 0.4, 1.2):
-    ring(V3((x_, 0, zc + 0.5)), 0.22, 0.05, dark, seg=40, rseg=8)
-    bar(V3((x_, -0.025, zc + 0.5)), V3((x_, 0.025, zc + 0.5)), 0.18, steel, sides=24)   # sheave web
-    bar(V3((x_, -0.27, zc + 0.5)), V3((x_, 0.27, zc + 0.5)), 0.04, steel, sides=12)
-    for sy in (-1, 1): bar(V3((x_, sy * 0.27, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.5)), 0.06, steel, sides=6)   # axle nuts
-  panel(V3((0, 0, zc + 0.78)), (3.0, 0.5, 0.03), carr, bevel=0.3)   # rain cover over the sheaves, standing on the bogie plates
-  for x_ in (-1.45, 1.45):
-    for sy in (-1, 1): bar(V3((x_, sy * 0.24, zc + 0.56)), V3((x_, sy * 0.24, zc + 0.765)), 0.015, steel, sides=6)   # cover posts
-  panel(V3((0, 0.33, zc + 0.15)), (0.5, 0.14, 0.22), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
+      sheet_grid([[(bx - 0.98, sy * 0.3, zc + 0.36), (bx - 0.98, sy * 0.3, zc + 0.5)], [(bx, sy * 0.3, zc + 0.08), (bx, sy * 0.3, zc + 0.5)], [(bx + 0.98, sy * 0.3, zc + 0.36), (bx + 0.98, sy * 0.3, zc + 0.5)]], carr, 0.03, 'bogie_plate')
+    for rx in (bx - 0.5, bx + 0.5):   # rockers: pin on the bogie, two wheels each
+      bar(V3((rx, -0.315, zw_ - 0.02)), V3((rx, 0.315, zw_ - 0.02)), 0.035, steel, sides=12)   # rocker pin
+      for sy in (-1, 1):
+        sheet_grid([[(rx - 0.34, sy * 0.22, zw_ - 0.07), (rx - 0.34, sy * 0.22, zw_ + 0.06)], [(rx, sy * 0.22, zw_ - 0.1), (rx, sy * 0.22, zw_ + 0.1)], [(rx + 0.34, sy * 0.22, zw_ - 0.07), (rx + 0.34, sy * 0.22, zw_ + 0.06)]], carr, 0.025, 'rocker_plate')
+      for x_ in (rx - 0.25, rx + 0.25):
+        ring(V3((x_, 0, zw_)), Rw_, rw_, dark, seg=40, rseg=8)   # rubber-lined groove
+        bar(V3((x_, -0.03, zw_)), V3((x_, 0.03, zw_)), Rw_ - 0.01, steel, sides=24)   # wheel web
+        bar(V3((x_, -0.21, zw_)), V3((x_, 0.21, zw_)), 0.025, steel, sides=12)   # axle
+        for sy in (-1, 1): bar(V3((x_, sy * 0.21, zw_)), V3((x_, sy * 0.25, zw_)), 0.04, steel, sides=6)   # axle nuts
+  panel(V3((0, 0, zc + 0.78)), (4.5, 0.66, 0.03), carr, bevel=0.3)   # rain cover over the wheels
+  for x_ in (-2.1, -0.3, 0.3, 2.1):
+    for sy in (-1, 1): bar(V3((x_, sy * 0.3, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.765)), 0.015, steel, sides=6)   # cover posts on the bogie plate tops
+  panel(V3((0, 0.26, zc + 0.02)), (0.6, 0.18, 0.26), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
   hex_prism(V3((0, 0, zc + 0.8)), 0.22, 0.1, steel)
   feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
   for sx in (-1, 1):   # head and marker lamps at both noses

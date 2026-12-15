@@ -943,8 +943,18 @@ ob.name = 'raw'
 if CLEAR:
   bpy.ops.object.select_all(action='DESELECT')
   for o in CLEAR:
-    for l in list(o.data.uv_layers): o.data.uv_layers.remove(l)
-    o.data.uv_layers.new(name='bake'); o.select_set(True)
+    # 15 Dec (step 1, sky-tram glass uvcollapse 1.3%): a fresh 'bake' layer gives every face the default unit square,
+    # so triangles and n-gons (pane rims, curved nose panes) got two corners on one UV point. Keep the part's own metre
+    # box UVs ('src') as its 'bake' layer and box-project any face that still collapses (_uv_repair).
+    ls_ = list(o.data.uv_layers)
+    for l in ls_[1:]: o.data.uv_layers.remove(l)
+    if ls_: o.data.uv_layers[0].name = 'bake'
+    else:
+      uvl_ = o.data.uv_layers.new(name='bake')
+      for p_ in o.data.polygons:
+        ax_ = max(range(3), key=lambda k_: abs(p_.normal[k_])); u_, v_ = [k_ for k_ in range(3) if k_ != ax_]
+        for li_ in p_.loop_indices: co_ = o.data.vertices[o.data.loops[li_].vertex_index].co; uvl_.data[li_].uv = (co_[u_], co_[v_])
+    _uv_repair(o.data, 'bake'); o.select_set(True)
   bpy.context.view_layer.objects.active = CLEAR[0]
   if len(CLEAR) > 1: bpy.ops.object.join()
   gl = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
