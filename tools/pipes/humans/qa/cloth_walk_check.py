@@ -8,6 +8,9 @@
 # rest), worst, mean, depth p95 mm}. A vertex counts as inside when it is
 # more than 2 mm under the closed body's nearest surface (within 4 cm of it); 'where' counts them by the bone that
 # weights each most. No gate yet: an A/B number for the flags.
+# Also: sleeve_in_torso_cloth (sleeve vertices inside the garment's own torso cloth, per sample: the clash that shows on
+# the W figure, where there is no skin under the clothes) and body_arm_in_torso (the closed body's own upper-arm
+# vertices inside its torso, and how deep: a floor no cloth flag can go under; the cmu02_01 walk puts it at 3-4 cm).
 import bpy, sys, os, json
 import numpy as np
 from mathutils import Vector
@@ -34,6 +37,9 @@ for o in [o for o in Bo + Wo if o.type == 'ARMATURE']:
   o.animation_data_create(); o.animation_data.action = act
   if hasattr(act, 'slots') and len(act.slots): o.animation_data.action_slot = act.slots[0]
 f0, f1 = act.frame_range; where = {}
+isarmn = lambda nm: nm.startswith(('upperarm', 'lowerarm', 'hand'))
+bdom = [bod.vertex_groups[max(v.groups, key=lambda x: x.weight).group].name if len(v.groups) else '-' for v in bod.data.vertices]
+b_ua = np.array([n.startswith('upperarm') for n in bdom]); b_arm = np.array([isarmn(n) or n.startswith('clavicle') for n in bdom])
 dom = {g.name: [g.vertex_groups[max(v.groups, key=lambda x: x.weight).group].name.rstrip('_lr').rstrip('_') if len(v.groups) else '-' for v in g.data.vertices] for g in gar}
 arms = [o for o in Bo + Wo if o.type == 'ARMATURE']
 def sample():
@@ -41,31 +47,46 @@ def sample():
   be = bod.evaluated_get(dg); bm_ = be.to_mesh(); M = bod.matrix_world
   V = [M @ v.co for v in bm_.vertices]; bm_.calc_loop_triangles(); T = [tuple(t.vertices) for t in bm_.loop_triangles]
   bvh = BVHTree.FromPolygons(V, T); be.to_mesh_clear(); out = {}; tot = 0
+  Ta = np.array(T); tT = [tuple(t) for t in Ta[~b_arm[Ta].any(1)]] if len(Ta) else []; bt = BVHTree.FromPolygons(V, tT) if tT else None
+  ai = []; sc_ = 0
+  for i in (np.flatnonzero(b_ua) if bt else []):
+    loc, nn, _, dd = bt.find_nearest(V[i])
+    if loc is not None and dd < 0.06 and (V[i] - loc).dot(nn) < -0.002: ai.append(-(V[i] - loc).dot(nn))
   for g in gar:
     ge = g.evaluated_get(dg); gm = ge.to_mesh(); Mg = g.matrix_world
+    GV = [Mg @ v.co for v in gm.vertices]; gm.calc_loop_triangles(); ga = np.array([isarmn(nm) for nm in dom[g.name]])
+    gt = [tuple(t.vertices) for t in gm.loop_triangles if not ga[list(t.vertices)].any()]
+    if gt and ga.any():
+      bvc = BVHTree.FromPolygons(GV, gt)
+      for i in np.flatnonzero(ga):
+        loc, nn, _, dd = bvc.find_nearest(GV[i])
+        if loc is not None and dd < 0.04 and (GV[i] - loc).dot(nn) < -0.002: sc_ += 1
     for v in gm.vertices:
       p = Mg @ v.co; loc, nn, _, dd = bvh.find_nearest(p); tot += 1
       if loc is not None and dd < 0.04:
         s_ = (p - loc).dot(nn)
         if s_ < -0.002: out[(g.name, v.index)] = -s_
     ge.to_mesh_clear()
+  sample.extra = (sc_, len(ai), max(ai) if ai else 0.0)
   return out, tot
 # rest first (no clip): what is inside at rest is a fixed offset (a stiffness sink over skin that scan_wear cut away
 # reads as inside the closed body), not something the motion did
 for o in arms: o.animation_data.action = None
 for o in arms:
   for pb in o.pose.bones: pb.matrix_basis.identity()
-rest, tot = sample(); res = []; depths = []
+rest, tot = sample(); res = []; depths = []; ex = []
 for o in arms:
   o.animation_data.action = act
   if hasattr(act, 'slots') and len(act.slots): o.animation_data.action_slot = act.slots[0]
 for k in range(NS):
-  sc.frame_set(int(round(f0 + (f1 - f0) * k / NS))); ins, _ = sample(); new_ = [kk for kk in ins if kk not in rest]
+  sc.frame_set(int(round(f0 + (f1 - f0) * k / NS))); ins, _ = sample(); new_ = [kk for kk in ins if kk not in rest]; ex.append(sample.extra)
   for kk in new_:
     depths.append(ins[kk]); b_ = dom[kk[0]][kk[1]] if kk[1] < len(dom[kk[0]]) else '-'; where[b_] = where.get(b_, 0) + 1
   res.append(round(100.0 * len(new_) / max(tot, 1), 2))
 rep = {'clip': CLIP, 'samples': NS, 'rest_inside_pct': round(100.0 * len(rest) / max(tot, 1), 2), 'inside_pct': res, 'worst_pct': max(res), 'mean_pct': round(float(np.mean(res)), 2),
        'depth_p95_mm': round(float(np.percentile(depths, 95)) * 1000, 1) if depths else 0.0, 'garment_verts': tot,
-       'where': dict(sorted(where.items(), key=lambda kv: -kv[1])[:6])}
+       'where': dict(sorted(where.items(), key=lambda kv: -kv[1])[:6]),
+       'sleeve_in_torso_cloth': [e[0] for e in ex], 'sleeve_in_torso_cloth_mean': round(float(np.mean([e[0] for e in ex])), 1),
+       'body_arm_in_torso': [e[1] for e in ex], 'body_arm_in_torso_mm_max': round(1000 * max(e[2] for e in ex), 1)}
 if OUTJ: json.dump(rep, open(OUTJ, 'w'), indent=1)
 print('CLOTH_WALK', os.path.basename(WF), json.dumps(rep))
