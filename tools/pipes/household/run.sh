@@ -49,6 +49,9 @@ while read id rec room place dens uses; do
   wk=$(python3 -c "import json;print(next((i.get('world_kind','item') for i in json.load(open('$P/household.json'))['items'] if i['id']=='$id'),'item'))")
   BLENDER_CMD=$BL $BL -b -P $Q/world_rules.py -- $R/final/use/${id}_world.json $R/final/${id}_bl.glb $wk 2>&1 | grep '^WORLD_RULES' | cut -c1-300; [ "${PIPESTATUS[1]}" = 0 ] || echo "WORLD_RULES FAIL $id (no verdict line)"
   case ",$uses," in *,container,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb container $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
+  # store_vessel (15 Dec, b3 sparse rooms): a vessel filled where it stands (oak grain bin, plunge churn) holds what is
+  # poured in but is never carried full, so use_props 'store' judges the hold without the one-person carry gate
+  case ",$uses," in *,store_vessel,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb store $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
 done < $R/items.txt
 # controls: real scanned objects of the same kind, same shots (if a control fails, the shot is wrong, not the item)
 # only the controls of the items in this run (each control costs 3 renders)

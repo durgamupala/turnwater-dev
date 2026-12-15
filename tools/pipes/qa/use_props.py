@@ -21,13 +21,22 @@ def lod_of(o):
     o = o.parent
   return None
 # LOD0 only (LOD nodes may be empties with the meshes as children; overlaying all LODs breaks the inside test)
-ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0')]
+def is_content(o):   # modelled contents (water in a skin, grain in a pot) are not the vessel: never fill the cavity test with them
+  while o:
+    if '"content": true' in str(o.get('tw', '')): return True
+    o = o.parent
+  return False
+ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0') and not is_content(o)]
 vs, fs = [], []
 for o in ms:
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(vs)
   vs += [M @ v.co for v in me.vertices]; fs += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
 B = BVHTree.FromPolygons(vs, fs); V = np.array([v[:] for v in vs]); lo, hi = V.min(0), V.max(0); dims = hi - lo
 N = 48; step = float(dims.max() / N)
+# 15 Dec: a slender vessel (a 1.1 m plunge churn with its dasher) got 2.3 cm voxels, and the surface pass swelled its
+# 1.8 cm staves to ~5 cm, halving the 24 l it holds; resolve the narrow side with >= 24 cells (capped at ~300k cells)
+fine = float(dims.min() / 24)
+if fine < step and float(np.prod(dims / fine)) <= 3e5: step = fine
 gx = np.arange(lo[0] + step / 2, hi[0], step); gy = np.arange(lo[1] + step / 2, hi[1], step); gz = np.arange(lo[2] + step / 2, hi[2], step)
 solid = np.zeros((len(gx), len(gy), len(gz)), bool)
 for i, x in enumerate(gx):
@@ -63,7 +72,7 @@ if PAR.sum() < 0.3 * solid.sum():
   WALL = float(__import__('os').environ.get('SHELL_WALL', '0.01'))
   rep['thin_shell'] = True; rep['surface_m2'] = round(area, 3); rep['mass_kg'] = round(area * WALL * DENS, 2); rep['solid_l'] = round(area * WALL * 1000, 2)
 gates = {}
-if USE == 'container':
+if USE in ('container', 'store'):   # store: a container that stays put (a daub grain bin, ~50 kg empty), no carry gate
   # water held: pour from above; an empty voxel drains if it can reach the grid's sides or bottom moving only down or
   # sideways. Held = empty voxels that can't drain. (An upside-down pot holds nothing; a solid lump holds nothing.)
   E = ~solid; D = np.zeros_like(solid)
@@ -86,6 +95,8 @@ if USE == 'container':
     Fz = N_
   held = E & ~D & Fz
   rep['sealed_cavity_l'] = round(float((E & ~D & ~Fz).sum() * cell) * 1000, 2)
+  if USE == 'store' and rep['sealed_cavity_l'] > 0:   # 15 Dec: a lidded store (oak grain bin, plunge churn) is built shut;
+    held = E & ~D; rep['lidded'] = True                 # it is filled with the lid off, so its closed cavity is what it holds
   outer = float((solid | held).sum() * cell)
   rep['holds_l'] = round(float(held.sum() * cell) * 1000, 2); rep['held_share'] = round(float(held.sum() * cell) / max(1e-9, outer), 3)
   gates['holds_water'] = rep['held_share'] >= 0.3
