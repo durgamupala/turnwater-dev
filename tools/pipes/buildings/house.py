@@ -831,7 +831,10 @@ else:
     ze = ZT - dz; nz = rt / math.cos(pitch)
     a = [RP(-ov, v_e, ze), RP(L_ + ov, v_e, ze), RP(L_ + ov, v_r, zr), RP(-ov, v_r, zr)]
     b = [(x, y, z + nz) for x, y, z in a]
-    if side == 1: a, b = a[::-1], b[::-1]
+    # RP swaps u and v when the ridge runs along y, which mirrors the winding: flip again there, or the deck and its
+    # courses come out inside out (clock tower / castle keep seed 2: fascia read as coplanar with the deck edge, 15 Dec)
+    flip_ = (side == 1) != (not along_x)
+    if flip_: a, b = a[::-1], b[::-1]
     solid('roof', a, b, M['roof'])   # the deck
     # courses: each row of slates/tiles sits proud at its lower edge, so the roof shows real shadow lines and a
     # stepped verge like photographed roofs (a flat textured slab read as a painted plane). course = exposed length.
@@ -845,7 +848,7 @@ else:
         ui = 0.003 + 0.003 * (i % 2)   # verge ends stepped per row: neighbouring rows / the deck never share an end plane
         lo_ = [RP(-ov + ui, va, za + 0.002), RP(L_ + ov - ui, va, za + 0.002), RP(L_ + ov - ui, vb, zb + 0.002), RP(-ov + ui, vb, zb + 0.002)]
         hi_ = [RP(-ov + ui, va, za + ct + jit), RP(L_ + ov - ui, va, za + ct + jit), RP(L_ + ov - ui, vb, zb + 0.006), RP(-ov + ui, vb, zb + 0.006)]
-        if side == 1: lo_, hi_ = lo_[::-1], hi_[::-1]
+        if flip_: lo_, hi_ = lo_[::-1], hi_[::-1]
         solid('roof_courses', lo_, hi_, M['roof'])
   # ridge cap and fascia boards
   if not THATCH: box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else

@@ -16,8 +16,13 @@ sc = bpy.context.scene
 def tw(o):
   v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
 doors_ = [o for o in sc.objects if tw(o) and tw(o).get('use') == 'door']
-# plan-built houses (house.py) have inside doors too: break the door to the outside (its tw rooms list holds null = outside)
-door = next((o for o in doors_ if None in (tw(o).get('rooms') or [0])), doors_[0])
+# plan-built houses (house.py) have inside doors too: break the door to the outside (its tw rooms list holds null = outside).
+# Flats and towers also have balcony doors to the outside on upper floors; the enclosure walk only goes round the ground
+# floor, so taking an upper balcony leaf away planted no fault the gate could see (apartment block, apartment tower and
+# Highward flat 'nodoor' passed, 15 Dec). Break the front door: by name, else the lowest outside door.
+outs = [o for o in doors_ if None in (tw(o).get('rooms') or [0])]
+door = next((o for o in outs if 'front_door' in o.name),
+            min(outs, key=lambda o: o.matrix_world.translation.z) if outs else doors_[0])
 if MODE == 'nodoor':
   for o in list(door.children_recursive): bpy.data.objects.remove(o)
 elif MODE == 'overswing':
