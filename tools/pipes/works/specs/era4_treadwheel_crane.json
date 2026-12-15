@@ -13,7 +13,7 @@
   "a windmill"
  ],
  "photo": {
-  "query": "treadwheel crane | medieval treadwheel crane | met:treadwheel",
+  "query": "treadwheel crane | medieval treadwheel crane | tread wheel crane reconstruction | guedelon treadwheel | met:treadwheel",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
   "backplate": "cobblestone_parish_road"

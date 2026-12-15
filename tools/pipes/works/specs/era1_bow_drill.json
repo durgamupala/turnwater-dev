@@ -12,14 +12,20 @@
   "matches"
  ],
  "photo": {
-  "query": "bow drill fire | bow drill friction fire | met:bow drill",
+  "query": "bow drill fire | bow drill friction fire | bow drill fire kit | bow drill set fireboard | met:bow drill",
   "control_query": "fire pit",
   "control_scan": "stone_fire_pit",
   "not": [
    "a violin bow",
    "an archery bow and arrows"
   ],
-  "cam_elev": 30
+  "cam_elev": 30,
+  "not_title": [
+   "PSM V",
+   "feuermachen",
+   "fragment",
+   "étapes"
+  ]
  },
  "fit": {
   "pipeline": "works",

@@ -13,23 +13,25 @@
   "metal"
  ],
  "photo": {
-  "query": "fish smoking rack traditional | drying fish over fire wooden rack | salmon drying rack | met:drying fish",
+  "query": "fish smoking rack traditional | drying fish over fire wooden rack | salmon drying rack | fish drying racks village | met:drying fish",
   "control_query": "wooden rack",
   "control_scan": "dead_tree_trunk",
   "cam_elev": 12,
   "not_title": [
-   "gong",
+   "annual report",
+   "bureau of american",
    "champagne",
-   "utensil",
+   "clotheshorse",
+   "firewood storage",
+   "gong",
    "herbs",
-   "medicine",
    "homes and gardens",
    "kitchen",
-   "firewood storage",
-   "laundry",
    "lab drying",
-   "clotheshorse",
-   "muic"
+   "laundry",
+   "medicine",
+   "muic",
+   "utensil"
   ],
   "not": [
    "a bronze gong",

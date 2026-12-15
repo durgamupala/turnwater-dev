@@ -12,7 +12,7 @@
   "a modern workshop"
  ],
  "photo": {
-  "query": "pump drill | primitive pump drill flywheel | met:pump drill",
+  "query": "pump drill | primitive pump drill flywheel | met:pump drill | bead drill pump | native american pump drill",
   "control_query": "drill press",
   "control_scan": "old_drill_press",
   "not": [
