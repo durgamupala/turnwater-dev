@@ -1423,10 +1423,15 @@ elif RECIPE == 'offering_stone':
     if v.co.z < -Ho * 0.3: v.co.z = -Ho * 0.3 + (v.co.z + Ho * 0.3) * 0.15    # sits on its broad base
   for _ in range(3): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
   top = max(v.co.z for v in bm.verts); cups = []
-  for k_ in range(rnd.randint(3, 5)):
-    for _ in range(40):
-      cx, cy = rnd.uniform(-0.28, 0.28) * Lo, rnd.uniform(-0.22, 0.22) * Wo; r_ = rnd.uniform(0.035, 0.05)
-      if all(math.hypot(cx - a_, cy - b_) > r_ + rb_ + 0.03 for a_, b_, rb_, _ in cups): break
+  # 15 Dec ref audit: real cup-marked stones (17 eye-checked refs) carry 5-30 cups of mixed size; OFFER_CUPS='lo,hi' tries more
+  nc_ = [int(x) for x in os.environ.get('OFFER_CUPS', '3,5').split(',')]; many_ = nc_[1] > 6
+  for k_ in range(rnd.randint(nc_[0], nc_[1])):
+    for _ in range(60 if many_ else 40):
+      ex_, ey_ = (0.3, 0.24) if many_ else (0.28, 0.22)
+      cx, cy = rnd.uniform(-ex_, ex_) * Lo, rnd.uniform(-ey_, ey_) * Wo; r_ = rnd.uniform(0.035, 0.05) if k_ < 2 or not many_ else rnd.uniform(0.018, 0.038)
+      if all(math.hypot(cx - a_, cy - b_) > r_ + rb_ + (0.012 if many_ else 0.03) for a_, b_, rb_, _ in cups): break
+    else:
+      if many_: continue
     cups.append((cx, cy, r_, rnd.uniform(0.6, 0.85)))
   for v in bm.verts:   # pecked hollows: a rounded bowl, pocked walls
     for cx, cy, r_, dp in cups:
