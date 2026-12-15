@@ -2922,12 +2922,12 @@ def runway():
 # surface, crushed-stone base, sub-base) falling to the outside at its crossfall, on an earth embankment with grass
 # verges and batters; a concrete safety-shape barrier in the paved median; steel W-beam guardrail on posts and
 # blockouts along both verges; white lane and edge markings following the crossfall; an emergency phone on a verge.
-_mat('road_asphalt', None, 'asphalt_track', 0.5, target=(0.075, 0.075, 0.072), contrast=0.5, rough=0.85)
+_mat('road_asphalt', None, 'asphalt_track', 0.5, target=(0.075, 0.075, 0.072), contrast=1.0, rough=0.85)   # 15 Dec: 0.5 read as a smooth grey sheet from a driver's eye
 _mat('road_base', None, 'rock_boulder_dry', 3.0, target=(0.2, 0.19, 0.17), contrast=0.6)
 _mat('road_subbase', None, 'rock_boulder_dry', 2.0, target=(0.24, 0.22, 0.19), contrast=0.5)
 _mat('embank_soil', None, 'brown_mud_02', 1.4, target=(0.13, 0.1, 0.07), contrast=0.5)
 _mat('verge_grass', None, 'sparse_grass', 0.8, target=(0.1, 0.12, 0.05), contrast=0.6)
-_mat('barrier_concrete', None, 'concrete_floor_worn_001', 0.8, target=(0.36, 0.35, 0.33), contrast=0.4, rough=0.8)
+_mat('barrier_concrete', None, 'concrete_floor_worn_001', 0.8, target=(0.26, 0.255, 0.24), contrast=0.7, rough=0.8)
 _mat('phone_orange', None, 'metal_plate', 3.0, metal=0.0, target=(0.5, 0.15, 0.02), contrast=0.2, rough=0.45)
 
 def motorway():
