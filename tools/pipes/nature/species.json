@@ -1888,7 +1888,7 @@
    },
    "habitat": "warm, dry, sandy ground; coasts and clearings in hot lands",
    "photo": {
-    "query": "catharanthus roseus plant | madagascar periwinkle plant flowering | oi:Flower",
+    "query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | periwinkle plant in garden bed",
     "not_title": [
      "drawing",
      "illustration",
@@ -1901,7 +1901,7 @@
     "control_scan": "periwinkle_plant",
     "backplate": "dry_hay_field",
     "cam_elev": 30,
-    "control_query": "catharanthus roseus plant | madagascar periwinkle plant | oi:Flower"
+    "control_query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | periwinkle plant in garden bed"
    },
    "note": "periwinkle_plant_02 scan (0.41 m, pink five-petal flowers = Catharanthus roseus), real scale"
   },
@@ -2402,7 +2402,7 @@
     "red_deer"
    ],
    "photo": {
-    "query": "searsia burchellii tree | karee tree | rhus burchellii | oi:Tree",
+    "query": "searsia lancea | searsia lancea tree | karee tree karoo | rhus lancea tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -2414,7 +2414,7 @@
     "control_scan": "searsia_burchellii",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 10,
-    "control_query": "searsia burchellii tree | karee tree | oi:Tree",
+    "control_query": "searsia lancea | searsia lancea tree | karee tree karoo | rhus lancea tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0,
@@ -3150,7 +3150,7 @@
     "dry": "grey, cracked"
    },
    "photo": {
-    "query": "dead tree trunk lying in forest | broken dead tree trunk with lichen | fallen trunk",
+    "query": "dead tree stump | broken dead tree stump in forest | rotting tree stump | snag dead tree trunk standing",
     "not_title": [
      "drawing",
      "illustration",
