@@ -1207,6 +1207,28 @@ def hatchback():
   for sgn in (-1, 1):
     for xh_, fr_ in ((0.25, True), (-0.85, False)):
       zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)], panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
+  hatch_seal = []
+  if F.get('baked_detail'):   # 15 Dec (Duet b3): seams, trim, wear, grime. Black rubber seals round every pane (the glass met the
+    # paint with no edge: a pasted-on read), the side seals riding with their doors; wear and dust in the paint (bakedetail.paint_wear)
+    def border(G_): return [V3(p_) for p_ in [G_[i][0] for i in range(len(G_))] + [G_[-1][j] for j in range(1, len(G_[0]))] + [G_[i][-1] for i in range(len(G_) - 2, -1, -1)] + [G_[0][j] for j in range(len(G_[0]) - 2, 0, -1)]]
+    seal_ = _mat('window_seal', None, 'brown_leather', 6.0, target=(0.018, 0.018, 0.018), contrast=0.2, rough=0.55)
+    for sgn in (-1, 1):
+      for x0, x1 in ((-0.38, 0.76), (-1.38, -0.53)):
+        g = []
+        for i in range(13):
+          x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13))
+          g.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6, 0.01), za + (zt_ - za) * j / 6) for j in range(7)])
+        door_parts[(sgn, x0 > -1)].append(loop_tube(border(g), 0.0065, seal_, seg=6))
+    for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):
+      g = []
+      for i in range(9):
+        x = x0 + (x1 - x0) * i / 8; hw = hwid(x) * tumble(x, ztop(x)) * 0.86
+        if x0 < 0: hw = min(hw, W2 - 0.34)
+        elif x < 0.81 and top_z(x, hw) < dtop(x) + 0.02: hw = min(hw, yf_in - 0.012)
+        g.append([(x, -hw + 2 * hw * j / 10, top_z(x, -hw + 2 * hw * j / 10, 0.012)) for j in range(11)])
+      o_ = loop_tube(border(g), 0.0065, seal_, seg=6)
+      if x0 < 0: hatch_seal.append(o_)
+    paint_wear('car_paint', chips_z=(0.22, 0.5), chip_col=(0.32, 0.32, 0.31), streaks_z=(0.3, 0.62), recess=0.45, dust=(0.16, 0.13, 0.095))
   # floor, seats, dash, console
   zfl = zs + 0.07; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.38, 0.03), trim, bevel=0.2)   # floor stops short of the door skins; 5 cm lower than first built (headroom 0.9 m, 12 Dec)
   # rear floor between the wheel tubs (wheel fit tests 12 Dec: one full-width floor ran 6 cm into both rear tyres at the axle)
@@ -1401,7 +1423,7 @@ def hatchback():
       ys_ = min(side_y(x_r + 0.02, zs0_ + (zs1_ - zs0_) * k / 6, 0) for k in range(7)) - float(F.get('skin_m', 0.014)) - 0.003 - 0.006
       panel(V3((x_r - 0.004, sgn * ys_, (zs0_ + zs1_) / 2)), (0.03, 0.012, zs1_ - zs0_), rubber, bevel=0.3)   # laps the door by ~7 mm only: a door cut too small must still miss it (planted fault door_too_small)
   hw_t = W2 - 0.3   # tailgate between the tail-lamp corners, hinged at the roof's rear edge, lifts 80 deg
-  opening('tailgate', [(xb - 0.1, 0.58), (-1.48, 0.58), (-1.48, zr + 0.1), (xb - 0.1, zr + 0.1)], -hw_t, hw_t, [hatch_gl],
+  opening('tailgate', [(xb - 0.1, 0.58), (-1.48, 0.58), (-1.48, zr + 0.1), (xb - 0.1, zr + 0.1)], -hw_t, hw_t, [hatch_gl] + hatch_seal,
           lambda X: ([max(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), 80, both=True)
   opening('bonnet', [(0.99, 0.8), (xn + 0.1, 0.8), (xn + 0.1, 1.3), (0.99, 1.3)], -(W2 - 0.12), W2 - 0.12, [],
           lambda X: ([min(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), -60, both=True)
@@ -1622,6 +1644,7 @@ def lightjet():
   USE.append(('board', tip.x, tip.y + 0.25, 0.05)); USE.append(('door', piv.x, piv.y - 0.1, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
+exec(open(os.path.join(os.path.dirname(VEH), 'bakedetail.py')).read())   # shared baked-detail helpers (turned parts, shader detail): motor car, hatchback, coach
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
 {'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),

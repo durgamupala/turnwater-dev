@@ -141,8 +141,8 @@
   "clearcoat": false,
   "smooth_deg": 20,
   "weighted_normals": true,
-  "grime": 0.12,
-  "grime_h": 0.3,
+  "grime": 0.2,
+  "grime_h": 0.35,
   "paint_rough": 0.32,
   "paint_metal": 0.35,
   "nose_taper_m": 0.8,
@@ -150,7 +150,8 @@
   "tail_taper_m": 0.4,
   "roof_w0": 0.9,
   "roof_wg": 0.18,
-  "body": "panelled"
+  "body": "panelled",
+  "baked_detail": true
  },
  "engine": {
   "need": "travel",
