@@ -4,3 +4,4 @@
 hh35: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh35 tv,book_stack
 hh36: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh36 dish_rack,dishwasher,laundry_hamper,storage_jars,hide_rug,low_table,amphora_rack,herb_bunch
 hh38: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh38 toaster
+hh39: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh39 kettle
