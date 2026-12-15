@@ -243,9 +243,7 @@ try:
     # the beams: the solid section at mid-span below the deck, sampled on a 1 cm y-z grid (inside = nearest surface
     # faces away), split into connected pieces; each piece's width and depth (a tube's rings are 0.4 m apart, so
     # vertices in a thin slice miss the logs)
-    # (b2 15 Dec) the ceiling sits under the deck poles' undersides (poles up to 84 mm thick + hand jitter): at 0.075 a
-    # pole lying across mid-span joined both logs into one 0.8 m 'beam' whenever one happened to cross cx
-    st_ = 0.01; ny, nz = int(size[1] / st_) + 1, int((top - 0.10) / st_) + 1; sol = set()
+    st_ = 0.01; ny, nz = int(size[1] / st_) + 1, int((top - 0.075) / st_) + 1; sol = set()
     for j in range(ny):
       for k in range(nz):
         p = V3((cx, (j + .5) * st_, (k + .5) * st_)); h = bvh.find_nearest(p)
@@ -274,7 +272,7 @@ try:
     for end in (lambda v: v.x < 0.4, lambda v: v.x > size[0] - 0.4):
       st_top = max((v.z for v in Vs if end(v)), default=0.0); steps += [round(st_top, 3), round(top - st_top, 3)]
     m = {'span_m': sup_r - sup_l, 'clear_span_m': clear, 'beams': beams, 'beam_len_m': F['log_l'] * ks,
-         'mass_beams_kg': sum(by_mat.get(k, 0.0) for k in ('pine_log', 'oak_log', 'log_bark')), 'mass_deck_kg': sum(by_mat.get(k, 0.0) for k in ('pine', 'deck_pole', 'hide')),   # log_bark: roundwood logs (bark, peeled wood and end grain all weigh under the first material)
+         'mass_beams_kg': by_mat.get('pine_log', 0.0) + by_mat.get('oak_log', 0.0), 'mass_deck_kg': by_mat.get('pine', 0.0) + by_mat.get('hide', 0.0),
          'deck': {'width_m': round(max(wdeck) - min(wdeck), 3) if wdeck else 0.0, 'cover': round(sum(hitz) / max(1, len(hitz)), 3), 'max_gap_m': round(max(gaps), 3), 'top_m': round(top, 3)},
          'steps': steps}
   elif form == 'well_windlass':

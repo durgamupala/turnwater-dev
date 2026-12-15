@@ -124,123 +124,6 @@ def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
   me.uv_layers.new(); log_uv(o); jitter(o, min(t, R) * 0.04); return finish(o, mat)
 
 
-# ------------------------------------------------------------------------------------------------ barked roundwood
-# Logs, stakes and posts as real roundwood (b2 15 Dec: the wattle fence and log bridge passed one view but failed the
-# 3-view median: smooth even tubes read as turned poles). Bark is modelled, not painted: furrowed plates (pine) or a
-# smooth skin (hazel), patches where it has fallen away showing grey sapwood a bark's thickness lower, drying checks
-# running along a slightly spiral grain, and ends as the tool left them (stone axe: a faceted blunt cone; billhook: one
-# slanting cut), in a paler end-grain material.
-_mat('log_bark', None, 'bark_brown_02', 2.4, target=(0.115, 0.095, 0.075), contrast=0.9)   # pine bark on an old felled log
-_mat('log_wood', None, 'rough_wood', 2.0, target=(0.20, 0.18, 0.155), contrast=0.8)   # where the bark fell away: sun-greyed sapwood
-_mat('log_end', None, 'rough_wood', 3.5, target=(0.25, 0.21, 0.16), contrast=0.65)   # axe-cut end grain, paler and warmer than the sides
-_mat('stake_cut', None, 'rough_wood', 5.0, target=(0.27, 0.235, 0.185), contrast=0.6)   # a billhook cut on a stake head, greyed by weather
-
-def roundwood(pts, radius, bark, wood=None, end=None, seg=24, ridge=0.08, ridge_scale=(0.035, 0.12), bark_t=0.0, peel=0.0, peel_up=0.0,
-              cracks=(), spiral=0.0, ends=('flat', 'flat'), chop=0.55, slant=0.5, slant_az=0.0, rim=0.06, flat_top=None):
-  """a piece of roundwood along a dense polyline pts. radius(s, L) -> r at arc length s of total L (taper, butt flare).
-  ridge: depth of the bark furrows as a share of r (ridge_scale: plate width, plate length in m); peel: share of the
-  surface where bark has fallen away (inset bark_t, material wood), peel_up biases that to the upper side;
-  cracks: [(angle, s0, s1, depth)] drying checks (angle 0 = up); spiral: grain twist rad/m; ends: 'flat' | 'chop'
-  (stone-axe faceted cone, length chop x r) | 'slant' (one cut at slant rad, facing slant_az); rim: bark rim share of r
-  on a cut end; flat_top: a z above which the piece is adzed level (hewn faces take wood). Returns the part
-  (materials bark, wood, end)."""
-  import numpy as _np
-  wood = wood or bark; end = end or wood
-  n = len(pts); S_ = [0.0]
-  for i in range(1, n): S_.append(S_[-1] + (pts[i] - pts[i - 1]).length)
-  Lt = S_[-1]; ph = V3((rnd.uniform(0, 90), rnd.uniform(0, 90), rnd.uniform(0, 90))); ph2 = V3((rnd.uniform(0, 90), rnd.uniform(0, 90), rnd.uniform(0, 90)))
-  r_mean = sum(radius(s, Lt) for s in S_) / n
-  # columns: an even ring plus three close columns at each crack (the crack is a narrow V, not a wide groove)
-  base = [2 * math.pi * k / seg for k in range(seg)]; cmark = {}
-  for ci, (ca, s0, s1, dd) in enumerate(cracks):
-    da = 0.0045 / r_mean; ca = ca % (2 * math.pi)
-    base = [b for b in base if min(abs(b - ca), 2 * math.pi - abs(b - ca)) > 1.6 * da]
-    for k, o_ in ((-1, -da), (0, 0.0), (1, da)): base.append((ca + o_) % (2 * math.pi)); cmark[round((ca + o_) % (2 * math.pi), 9)] = (ci, k)
-  base.sort(); nc = len(base); ckey = [cmark.get(round(b, 9)) for b in base]
-  def frame(i):
-    t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized(); up = V3((0, 0, 1)) if abs(t.z) < 0.9 else V3((1, 0, 0))
-    a_ = up - t * up.dot(t); a_.normalize(); b_ = t.cross(a_); return t, a_, b_   # a_ = 'up' side of the piece (angle 0)
-  def crack_prof(s, s0, s1):
-    ramp = max(0.12, 0.18 * (s1 - s0)); u0 = 1.0 if s0 <= 0.0 else (s - s0) / ramp; u1 = 1.0 if s1 >= Lt else (s1 - s) / ramp
-    u = max(0.0, min(1.0, u0, u1)); return u * u * (3 - 2 * u)
-  bm = bmesh.new(); rows = []; vmask = []
-  pk = []
-  for i in range(n):   # peel mask first, so the threshold gives the asked share
-    for th in base:
-      a = th + spiral * S_[i]; q = V3((math.cos(a) * r_mean / 0.22, math.sin(a) * r_mean / 0.22, S_[i] / 0.55)) + ph2
-      pk.append(mathutils.noise.noise(q) + 0.5 * mathutils.noise.noise(q * 2.3) + peel_up * math.cos(a))
-  qth = float(_np.quantile(_np.array(pk), 1.0 - peel)) if peel > 0 else 9.0
-  for i in range(n):
-    t, a_, b_ = frame(i); r = radius(S_[i], Lt); row = []; mrow = []
-    for j, th in enumerate(base):
-      a = th + spiral * S_[i]; d = a_ * math.cos(a) + b_ * math.sin(a)
-      off = pk[i * nc + j] > qth; mrow.append(off)
-      if off: rr = r - bark_t + bark_t * 0.15 * mathutils.noise.noise(V3((math.cos(a) * r / 0.012, math.sin(a) * r / 0.012, S_[i] / 0.4)) + ph)
-      else:
-        q = V3((math.cos(a) * r / ridge_scale[0], math.sin(a) * r / ridge_scale[0], S_[i] / ridge_scale[1])) + ph
-        f_ = abs(mathutils.noise.noise(q)); rr = r * (1 - ridge * (1 - min(1.0, f_ * 3.2)) - ridge * 0.25 * mathutils.noise.noise(q * 2.7))
-      ck = ckey[j]
-      if ck is not None:
-        ca, s0, s1, dd = cracks[ck[0]]
-        if s0 - 0.01 <= S_[i] <= s1 + 0.01: rr -= dd * crack_prof(S_[i], s0, s1) * (1.0 if ck[1] == 0 else 0.12)
-      p_ = pts[i] + d * rr
-      if flat_top is not None and p_.z > flat_top: p_.z = flat_top - 0.003 * abs(mathutils.noise.noise(p_ * 9.0 + ph)); mrow[-1] = True   # adzed: wood shows
-      row.append(bm.verts.new(p_))
-    rows.append(row); vmask.append(mrow)
-  faces = []
-  for i in range(n - 1):
-    for j in range(nc):
-      j2 = (j + 1) % nc; f = bm.faces.new((rows[i][j], rows[i][j2], rows[i + 1][j2], rows[i + 1][j]))
-      offs = vmask[i][j] + vmask[i][j2] + vmask[i + 1][j] + vmask[i + 1][j2]
-      incrack = ckey[j] is not None and ckey[j2] is not None and ckey[j][0] == ckey[j2][0]   # the two walls of a check, where it is open
-      if incrack: ca_, s0_, s1_, dd_ = cracks[ckey[j][0]]; incrack = max(crack_prof(S_[i], s0_, s1_) if s0_ - 0.01 <= S_[i] <= s1_ + 0.01 else 0.0, crack_prof(S_[i + 1], s0_, s1_) if s0_ - 0.01 <= S_[i + 1] <= s1_ + 0.01 else 0.0) > 0.25
-      f.material_index = 1 if offs >= 3 or incrack else 0
-  def cap(i, sgn, kind):
-    t, a_, b_ = frame(i); t = t * sgn; r = radius(S_[i], Lt); c0 = pts[i]
-    if kind == 'flat':
-      cv = bm.verts.new(c0); ring = rows[i]
-      for j in range(nc):
-        j2 = (j + 1) % nc; f = bm.faces.new((ring[j2], ring[j], cv) if sgn > 0 else (ring[j], ring[j2], cv)); f.material_index = 0
-      return
-    if kind == 'chop':
-      cuts = []
-      for k in range(rnd.choice((6, 7, 8))):
-        ang = 2 * math.pi * (k + rnd.uniform(-0.25, 0.25)) / 7; kk = chop * rnd.uniform(0.75, 1.3); cuts.append((ang, kk, kk * r * rnd.uniform(0.9, 1.0)))
-      tip = chop * r * rnd.uniform(0.55, 0.75)
-      def off(rho, a): return max(0.0, min(tip, min(h - kk * rho * r * math.cos(a - ang) for ang, kk, h in cuts)))
-    else:
-      ts = math.tan(slant)
-      def off(rho, a): return ts * r * (1.0 + rho * math.cos(a - slant_az))
-    fr = [1.0 - rim, 0.78, 0.56, 0.36, 0.18]; prev = rows[i]; first = True
-    def ends_crack(j, rho):
-      ck = ckey[j]
-      if ck is None or ck[1] != 0 or rho < 0.16: return 0.0
-      ca, s0, s1, dd = cracks[ck[0]]
-      return dd * 0.9 * min(1.0, rho * 1.2) if ((sgn < 0 and s0 <= 0.0) or (sgn > 0 and s1 >= Lt)) else 0.0
-    for rho in fr:
-      ring = []
-      for j, th in enumerate(base):
-        a = th + spiral * S_[i]; d = a_ * math.cos(a) + b_ * math.sin(a)
-        o_ = off(rho, a) - ends_crack(j, rho) + r * 0.012 * mathutils.noise.noise(V3((math.cos(a) * rho * 9, math.sin(a) * rho * 9, sgn * 3.0)) + ph)
-        p_ = c0 + d * (r * rho) + t * o_
-        if flat_top is not None and p_.z > flat_top: p_.z = flat_top - 0.002
-        ring.append(bm.verts.new(p_))
-      for j in range(nc):
-        j2 = (j + 1) % nc; vs = (prev[j], prev[j2], ring[j2], ring[j]) if sgn > 0 else (prev[j2], prev[j], ring[j], ring[j2])
-        f = bm.faces.new(vs); f.material_index = 0 if first else 2
-      prev = ring; first = False
-    cv_ = c0 + t * off(0.0, 0.0)
-    if flat_top is not None and cv_.z > flat_top: cv_.z = flat_top - 0.002
-    cv = bm.verts.new(cv_)
-    for j in range(nc):
-      j2 = (j + 1) % nc; f = bm.faces.new((prev[j], prev[j2], cv) if sgn > 0 else (prev[j2], prev[j], cv)); f.material_index = 2
-  cap(0, -1, ends[0]); cap(n - 1, 1, ends[1])
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-  me = bpy.data.meshes.new('roundwood'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('roundwood', me); bpy.context.scene.collection.objects.link(o)
-  me.uv_layers.new(); log_uv(o); finish(o, bark); o.data.materials.append(M[wood]); o.data.materials.append(M[end])
-  return o
-
-
 # ------------------------------------------------------------------------------------------------ era I log bridge
 def log_bridge():
   L = F['log_l']; d = F['log_d']; gap = F['log_gap']; crib_h = F['crib_h']; span = F['span_m']
@@ -258,31 +141,13 @@ def log_bridge():
     # the step stone up onto the deck beyond the log ends
     stone((sx * (L / 2 + 0.22), rnd.uniform(-0.05, 0.05), 0.0), (0.42, 0.62, F['step_h']), yaw=rnd.uniform(-0.1, 0.1))
     USE.append(('step', sx * (L / 2 + 0.22), 0.0, F['step_h']))
-  # the logs (b2 15 Dec): felled pines with real taper (about 1 cm of diameter per metre) and a root flare at the butt,
-  # laid butt to top so the pair carries the deck evenly; their undersides bed 1 cm into the crib tops; the tops adzed
-  # level where the deck rests (each pole bears on whichever log is the higher there); bark on in furrowed plates,
-  # fallen away in grey patches (most on the sunny top), drying checks along a slightly spiral grain, some running out
-  # of the axe-cut ends, which are stone-axe cones (felling and bucking cuts), not saw cuts
-  R = d / 2 * 1.04; zdeck = crib_h + d - 0.01
-  for sy in (-1, 1):
-    flip = 1 if sy < 0 else -1   # the butt at -x for the near log, at +x for the far one
-    def r_log(s, Lt, flip=flip):
-      u = s / Lt if flip > 0 else 1.0 - s / Lt   # 0 at the butt
-      return R * (1.09 - 0.18 * u + 0.11 * max(0.0, 1.0 - u / 0.065) ** 2) * (1 + 0.015 * math.sin(s * 2.3 + sy))
-    nrow = 72; bow = rnd.uniform(0.015, 0.03) * rnd.choice((-1, 1))
-    pts = []
-    for i in range(nrow):
-      u_ = i / (nrow - 1); x = -L / 2 + 0.065 + (L - 0.13) * u_; s_ = (L - 0.13) * u_   # the axe-cut cones reach out to the log's full length
-      pts.append(V3((x, sy * gap / 2 + bow * math.sin(math.pi * u_), crib_h - 0.01 + r_log(s_, L - 0.13) + 0.006 * math.sin(u_ * 7 + sy))))
-    cr = []
-    for k in range(rnd.choice((4, 5))):
-      a_ = rnd.choice((-1, 1)) * rnd.uniform(0.55, 1.7); ln = rnd.uniform(0.7, 2.6)
-      s0 = -1.0 if k == 0 else (L - ln if k == 1 else rnd.uniform(0.2, L - ln - 0.2)); s1 = (ln if k == 0 else s0 + ln)
-      cr.append((a_, s0, s1 if k != 1 else L + 1.0, rnd.uniform(0.016, 0.032)))
-    roundwood(pts, r_log, 'log_bark', 'log_wood', 'log_end', seg=40, ridge=0.07, ridge_scale=(0.04, 0.14), bark_t=0.012, peel=0.3, peel_up=0.6,
-              cracks=cr, spiral=0.05, ends=('chop', 'chop'), chop=0.5, rim=0.1, flat_top=zdeck)
+  zlog = crib_h + d / 2
+  for sy in (-1, 1):   # butt and top alternate so the deck stays level on average; bark on, worn off along the top
+    flip = 1 if sy < 0 else -1
+    pts = [V3((flip * (-L / 2 + L * i / 11), sy * gap / 2 + rnd.uniform(-0.01, 0.01), zlog + 0.012 * math.sin(i * 0.9 + sy))) for i in range(12)]
+    tube(pts, d / 2 * 1.06, 'wattle_stake', taper=0.12, seg=14, wide=1.0, tall=0.97)
   # deck: split poles across the logs (debarked), uneven, every ~0.11 m, about one in three lashed
-  x = -L / 2 + 0.12; n_deck = 0
+  zdeck = crib_h + d - 0.01; x = -L / 2 + 0.12; n_deck = 0
   while x < L / 2 - 0.1:
     r_ = rnd.uniform(0.032, 0.042); w2 = F['deck_w'] / 2 * rnd.uniform(0.92, 1.06); xx = x + rnd.uniform(-0.01, 0.01)
     bar(V3((xx, -w2, zdeck + r_)), V3((xx + rnd.uniform(-0.03, 0.03), w2, zdeck + r_)), r_, 'deck_pole', sides=9)
@@ -411,77 +276,23 @@ def kick_wheel():
 # ------------------------------------------------------------------------------------------------ era II wattle fence with a hurdle gate
 def wattle_fence():
   Lp = F['panel_l']; H = F['height_m']; sp = F['stake_sp']; rs_ = F['stake_r']; rw = F['withy_r']; gw = F['gate_w']; rp = F['post_r']
-  # b2 15 Dec: the even basket weave (one rod per row, every rod the same, stakes smooth dark poles) passed one view
-  # and failed the 3-view median. Real wattle: hazel stakes driven by eye, each its own thickness and lean, bark on
-  # (smooth, rubbed off in places), heads cut with one slanting billhook stroke, side shoots trimmed to stubs; the
-  # rods are separate withies of every thickness, butt to tip, each running 3-5 stakes before the next takes over
-  # (ends showing on the face), courses beaten down unevenly so the lines wander, and a twined wale of paired rods
-  # locking the top and the foot.
-  ns = int(Lp / sp) + 1; xs = [k * sp + (rnd.uniform(-0.035, 0.035) if 0 < k < ns - 1 else 0.0) for k in range(ns)]
-  ST = []   # per stake: foot, lean (dx, dy at the top), top z, foot radius
-  for k, x in enumerate(xs):
-    r0 = rs_ * rnd.uniform(0.82, 1.22); top = H + rnd.uniform(0.01, 0.08); ln = (rnd.uniform(-0.015, 0.015), rnd.uniform(-0.012, 0.012))
-    ST.append((V3((x, rnd.uniform(-0.006, 0.006), 0.0)), ln, top, r0))
-  def st_at(k, z):   # stake k's axis point and radius at height z
-    f, ln, top, r0 = ST[k]; u = max(0.0, min(1.0, z / top)); return V3((f.x + ln[0] * u ** 1.3, f.y + ln[1] * u ** 1.3, z)), r0 * (1 - 0.2 * u)
-  for k, (f, ln, top, r0) in enumerate(ST):
-    nz = 18; slant = rnd.uniform(0.55, 0.85); cap_h = math.tan(slant) * r0 * 0.8 * 2
-    pts = [st_at(k, (top - cap_h) * i / (nz - 1))[0] for i in range(nz)]
-    roundwood(pts, lambda s, Lt, r0=r0: r0 * (1 - 0.2 * s / Lt) * (1 + 0.035 * math.sin(s * 9.0 + r0 * 300)), 'wattle_stake', 'stake_cut', 'stake_cut',
-              seg=14, ridge=0.035, ridge_scale=(0.02, 0.06), bark_t=0.0015, peel=0.12, ends=('flat', 'slant'), slant=slant, slant_az=rnd.uniform(0, 2 * math.pi), rim=0.06)
-    for q in range(rnd.choice((0, 1, 1, 2))):   # side shoots trimmed to stubs, along the fence line (clear of the rods)
-      zq = rnd.uniform(0.15, top - 0.15); c_, rr_ = st_at(k, zq); dx = rnd.choice((-1, 1)); dv = V3((dx, 0.0, rnd.uniform(0.35, 0.8))).normalized(); rs2 = rr_ * rnd.uniform(0.28, 0.4)
-      roundwood([c_ + dv * (rr_ * 0.4 + (rr_ * 0.6 + rnd.uniform(0.012, 0.03)) * i / 3) for i in range(4)], lambda s, Lt, rs2=rs2: rs2 * (1 - 0.15 * s / Lt), 'wattle_stake', 'stake_cut', 'stake_cut',
-                seg=8, ridge=0.02, ends=('flat', 'slant'), slant=0.5, slant_az=rnd.uniform(0, 6.3), rim=0.1)
-  def rod(pts_, rb, mat):   # one withy, butt first, tapering to its tip
-    tube(pts_, rb, mat, taper=0.42, seg=6)
-  def course_y(k, z, side, rr, at):   # where a rod of radius rr passes stake k on side (+-1)
-    c_, r_ = at(k, z); return c_.y + side * (r_ + rr * 1.15 + 0.0015), c_.x
-  wph = rnd.uniform(0, 50)
-  def wave(x, kc): return rw * 1.7 * mathutils.noise.noise(V3((x / 1.1 + wph, kc * 0.045, 3.3))) + rw * 0.5 * mathutils.noise.noise(V3((x / 0.35, kc * 0.3, 7.1 + wph)))   # courses beaten down unevenly: lines wander together
-  def span(stk, x_from, x_to, z, kc, par, rb, butt_left, lift=None, at=st_at):
-    """a rod from x_from to x_to over stakes stk (indices of at(k, z) -> (axis point, radius)), alternating sides;
-    lift: per-point z offset fn"""
-    pts_ = []; ks = list(stk)
-    for ii, k in enumerate(ks):
-      side = 1 if (k + par) % 2 == 0 else -1; frac = ii / max(1, len(ks) - 1); rr = rb * ((1 - 0.42 * frac) if butt_left else (0.58 + 0.42 * frac))
-      xk = at(k, z)[0].x; y, x = course_y(k, z + wave(xk, kc), side, rr, at); pts_.append(V3((x, y, z + wave(xk, kc) + (lift(ii, 0) if lift else 0.0))))
-      if ii < len(ks) - 1:
-        xn = at(ks[ii + 1], z)[0].x
-        for q in (0.25, 0.5, 0.75):   # the rod swings from one face to the other between stakes
-          xq = x + (xn - x) * q; zq = z + wave(xq, kc) - rb * 0.25 * math.sin(math.pi * q) + (lift(ii, q) if lift else 0.0)
-          pts_.append(V3((xq, y * math.cos(math.pi * q), zq)))
-    if x_from < pts_[0].x - 0.005: pts_.insert(0, V3((x_from, pts_[0].y * 0.9, pts_[0].z)))
-    if x_to > pts_[-1].x + 0.005: pts_.append(V3((x_to, pts_[-1].y * 0.9, pts_[-1].z + rnd.uniform(-0.004, 0.004))))
-    rod(pts_ if butt_left else pts_[::-1], rb, rnd.choice(('wattle_rod', 'wattle_rod', 'wattle_rod_b')))
-  def rsize(): return rw * max(0.6, min(1.65, rnd.lognormvariate(0.0, 0.25)))
-  def wale(stk, x0, x1, z, kc, rb, at=st_at):   # two rods twined round each other between the stakes, locking the course
-    for par, up in ((0, 1), (1, -1)):
-      span(stk, x0, x1, z, kc, par, rb, rnd.random() < 0.5, lift=lambda ii, q, up=up: up * rb * 1.0 * math.sin(math.pi * q) * (1 if ii % 2 == 0 else -1), at=at)
-  x_free = -rnd.uniform(0.04, 0.09); x_gate = Lp + 0.035
-  z = 0.07; kc = 0; rb = rw * 1.25
-  wale(range(ns), x_free, x_gate, z + rb, kc, rb); z += 2 * rb * 2.0; kc += 1
-  while z < H - 0.08:
-    rods = []; a = 0; first = True
-    while a < ns - 1:   # rods of 3-5 stakes, each new one taking over at the last stake of the one before
-      b = min(ns - 1, a + rnd.randint(3, 5))
-      if ns - 1 - b < 2: b = ns - 1
-      rods.append((a, b, first, b == ns - 1)); a = b; first = False
-    rr_c = [rsize() for _ in rods]; zc = z + max(rr_c) * 0.74   # beaten tight: neighbouring courses nest on opposite faces of each stake
-    for (a, b, fst, lst), rb_ in zip(rods, rr_c):
-      x0 = x_free * rnd.uniform(0.4, 1.0) if fst else xs[a] - rnd.uniform(0.02, 0.06)
-      x1 = x_gate - rnd.uniform(0.0, 0.02) if lst else xs[b] + rnd.uniform(0.025, 0.07)
-      ov = 0.0 if fst else rb_ * 0.5   # where it takes over it lies over the old rod's tip
-      span(range(a, b + 1), x0, x1, zc + ov, kc, kc, rb_, rnd.random() < 0.5)
-    z = zc + max(rr_c) * 0.74 * rnd.uniform(0.92, 1.06); kc += 1
-  rb = rw * 1.25; wale(range(ns), x_free, x_gate, max(z + rb * 0.4, H - 0.09), kc, rb)
+  xs = [k * sp for k in range(int(Lp / sp) + 1)]
+  for x in xs: tube([V3((x + rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.0)), V3((x, 0, H * 0.5)), V3((x + rnd.uniform(-0.02, 0.02), rnd.uniform(-0.015, 0.015), H + rnd.uniform(0.02, 0.08)))], rs_, 'wattle_stake', taper=0.2, seg=8)
+  def weave(x0, x1, stakes, z, k, mat, r_):
+    """one withy row woven in and out of the stakes (alternating side per stake and per row)"""
+    pts = []
+    for i, x in enumerate(stakes):
+      side = 1 if (i + k) % 2 == 0 else -1
+      pts.append(V3((x, side * (rs_ + r_) * 0.95, z + rnd.uniform(-0.004, 0.004))))
+      if i < len(stakes) - 1: pts.append(V3(((x + stakes[i + 1]) / 2, 0, z)))
+    pts[0] = V3((x0, pts[0].y, z)); pts[-1] = V3((x1, pts[-1].y, z))
+    tube(pts, r_ * rnd.uniform(0.9, 1.15), mat, taper=0.1, seg=6)
+  z = 0.08; k = 0
+  while z < H - 0.04:
+    weave(-0.04, Lp + 0.03, xs, z, k, rnd.choice(('wattle_rod', 'wattle_rod', 'wattle_rod_b')), rw); z += 1.75 * rw * rnd.uniform(0.95, 1.08); k += 1   # rods beaten down tight on each other
   # gate posts: stout, set deeper, a little taller
   xh, xl = Lp + 0.12, Lp + 0.12 + 2 * rp + gw + 0.04
-  for x in (xh, xl):   # oak posts with their bark: furrowed, scuffed off in places, a check opening down from the slanted top
-    sl = rnd.uniform(0.3, 0.42); Hp = H + 0.15 - math.tan(sl) * rp * 0.88 * 2
-    roundwood([V3((x, 0, Hp * i / 23)) for i in range(24)], lambda s, Lt: rp * (1 - 0.12 * s / Lt) * (1 + 0.02 * math.sin(s * 5.0)), 'wattle_post', 'gate_oak_grey', 'stake_cut',
-              seg=22, ridge=0.06, ridge_scale=(0.028, 0.07), bark_t=0.004, peel=0.15, cracks=[(rnd.uniform(0, 6.28), Hp - rnd.uniform(0.25, 0.45), Hp + 1.0, 0.012)],
-              ends=('flat', 'slant'), slant=sl, slant_az=rnd.uniform(0, 2 * math.pi), rim=0.08)
+  for x in (xh, xl): tube([V3((x, 0, 0)), V3((x, 0, (H + 0.15) / 2)), V3((x, 0, H + 0.15))], rp, 'wattle_post', taper=0.12, seg=10)
   bar(V3((Lp - 0.02, 0, H * 0.35)), V3((xh, 0, H * 0.35)), 0.025, 'hazel_b', sides=7)   # the panel tied back to the hinge post
   lash(V3((xh - rp * 0.6, 0, H * 0.35)), V3((1, 0, 0)), 0.03)
   # hurdle gate: two uprights, top and bottom rails, woven body, a diagonal brace (hinge side low to latch side high)
@@ -491,13 +302,9 @@ def wattle_fence():
   tube([V3((g0 + 0.05, -0.035, gz0 + 0.08)), V3(((g0 + g1) / 2, -0.035, (gz0 + gz1) / 2)), V3((g1 - 0.05, -0.035, gz1 - 0.08))], 0.022, 'gate_oak_grey', taper=0.0, seg=8)
   gst = [g0 + 0.03 + q * (g1 - g0 - 0.06) / 4 for q in range(5)]
   for q in gst[1:-1]: tube([V3((q, 0, gz0 + 0.05)), V3((q, 0, gz1 - 0.04))], 0.014, 'wattle_rod', taper=0.0, seg=6)
-  g_at = lambda k, z: (V3((gst[k], 0.0, z)), 0.03 if k in (0, 4) else 0.014)   # the hurdle's own sails
-  z = gz0 + 0.1; k = 40
-  while z < gz1 - 0.12:   # each course one withy across the whole hurdle, thickness by chance
-    rb_ = rw * 0.9 * max(0.65, min(1.5, rnd.lognormvariate(0.0, 0.22))); zc = z + rb_ * 0.85
-    span(range(5), g0 + rnd.uniform(0.008, 0.02), g1 - rnd.uniform(0.008, 0.02), zc, k, k, rb_, rnd.random() < 0.5, at=g_at)
-    z = zc + rb_ * 0.85 * rnd.uniform(0.95, 1.06); k += 1
-  wale(range(5), g0 + 0.012, g1 - 0.012, max(z + rw * 0.4, gz1 - 0.11), k, rw * 1.05, at=g_at)
+  z = gz0 + 0.1; k = 0
+  while z < gz1 - 0.1:
+    weave(g0 + 0.01, g1 - 0.01, gst, z, k, rnd.choice(('wattle_rod', 'wattle_rod_b')), rw * 0.9); z += 1.75 * rw * 0.9 * rnd.uniform(0.95, 1.08); k += 1
   # rawhide loop hinges round the hinge post and the gate upright; a rope loop latch dropped over the latch post
   for zz in (gz0 + 0.12, gz1 - 0.1): lash(V3((xh + rp * 0.4, 0, zz)), V3((0, 0, 1)), rp * 1.05)
   rope = _mat('rope', None, 'hessian_230', 8.0, target=(0.20, 0.15, 0.09), contrast=0.7)
@@ -3722,7 +3529,7 @@ def hand_drill():
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
-RHO = {'bearing_cobble': 2600, 'deck_pole': 750, 'log_bark': DENS.get('pine', 500), 'log_wood': DENS.get('pine', 500), 'log_end': DENS.get('pine', 500), 'stake_cut': 650, 'fire_stone': 2600, 'rack_pole': DENS.get('pine', 500), 'wattle_rod': 650, 'wattle_rod_b': 650, 'wattle_stake': 650, 'wattle_post': 750, 'gate_oak_grey': 750, 'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
+RHO = {'bearing_cobble': 2600, 'deck_pole': 750, 'fire_stone': 2600, 'rack_pole': DENS.get('pine', 500), 'wattle_rod': 650, 'wattle_rod_b': 650, 'wattle_stake': 650, 'wattle_post': 750, 'gate_oak_grey': 750, 'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'platform_flag': 2400, 'coping_stone': 2500, 'station_brick': 1900, 'cast_green': 7200, 'canopy_roof': 7850, 'valance_cream': 500, 'bench_wood': 650, 'tower_leg': 1270, 'tower_steel': 7850, 'tower_arm': 2400, 'insulator_glass': 2500, 'acsr': 2600, 'footing_concrete': 2400, 'danger_plate': 7850, 'fish_smoked': 900, 'ash': 600, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
