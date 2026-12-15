@@ -39,5 +39,8 @@ hw15c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw15c hw_distric
 # pencil from below (hw15c -7.9), dock (hw14b) reads as a shelter on a plinth: parked until their models change.
 # Pre-check 13 Dec 14:20 UTC: PASS skiff, mast (owner FINAL), tram (cliff-view shot); FIX glider -7.1, plaza -10.0, bridge -5.1,
 # escape glider + cell (typicality), rope tower -4.6, dock, islands; hw10d/hw12b/hw15d/hw16a/hw11g parked.
-hw17a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw17a hw_skytram_cabin hw_sky_skiff
+# hw17a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw17a hw_skytram_cabin hw_sky_skiff
 hw18a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw18a hw_paper_glider
+# 15 Dec 17:30 UTC ref audit (qa/ref_checks.json): on eye-checked refs skiff -5.2 and tram -5.5 are FIX (hw17a parked); paper glider PASS.
+# hwrefs1 fetches photos for the new queries (Commons refuses containers) so the sheets can be eye-checked; no Blender.
+hwrefs1: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs1 hw_lift_hull hw_skytram_cabin hw_mooring_mast hw_escape_glider hw_glass_bridge hw_sky_plaza
