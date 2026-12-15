@@ -27,6 +27,9 @@ for id in "$@"; do
   fi
   python3 $P/works/rest_pose.py $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $S > $d/rest.log 2>&1 || true
   # the spec's photo settings, as invent/run.sh sets them
+  # 15 Dec: also unset the previous item's photo.env keys (the motorway's FIELD_INSIDE camera leaked into the next items:
+  # their field views came out as empty forest). invent/run.sh on the pod has the same leak (told the asset thread).
+  for k_ in ${PREV_ENV:-}; do unset $k_; done
   unset SIDE_ON BACKPLATE CAM_ELEV GAP HANG HANG_DROP GROUND_PATCH_TEX FIELD_CONTACT FIELD_GRASS GROUND_PATCH_SCAN WATER_CUT
   eval "$(python3 - $S <<'PY'
 import json, sys, re, shlex
@@ -36,6 +39,7 @@ for k, e in (('side_on', 'SIDE_ON'), ('backplate', 'BACKPLATE'), ('cam_elev', 'C
 if ph.get('hang'): print('export HANG=1')
 for k, v in ph.get('env', {}).items():
   if re.fullmatch('[A-Z_]+', k): print('export %s=%s' % (k, shlex.quote(str(v))))
+print('PREV_ENV=%s' % shlex.quote(' '.join(k for k in ph.get('env', {}) if re.fullmatch('[A-Z_]+', k))))
 PY
 )"
   RM=$(python3 -c "import json,sys; r=json.load(open(sys.argv[1])).get('photo',{}).get('room') or {}; print('%s %s' % (r.get('room','modern'), r.get('place','floor')) if r else '')" $S)
