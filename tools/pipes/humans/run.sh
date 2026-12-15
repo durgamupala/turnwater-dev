@@ -189,7 +189,9 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # push folded small faces over), and the garment is then built on it
     GW=$d/G/${id}_G_bl.glb
     [ -n "$ANAT_RELIEF" ] && { $BL -b -P $H/hybrid/anat_relief.py -- $GW $d/G/${id}_G_anat_bl.glb 2>&1 | grep -E '^ANAT_RELIEF|Error' | cut -c1-250 || true; [ -f $d/G/${id}_G_anat_bl.glb ] && GW=$d/G/${id}_G_anat_bl.glb; }
-    $BL -b -P $H/hybrid/scan_wear.py -- $GW $d/D/fit/${id}_albedo.png $CL $d/G/${id}_W_bl.glb $([ -f $RL ] && echo --relief $RL) 2>&1 | grep -E '^SCAN_WEAR|Error' | cut -c1-250 || true
+    # 15 Dec A/B on Ama (checked ama_w refs, 3-view median): base -4.22, WEAR_HEM -3.89 (cleaner edges) -> HEM on by default;
+    # WEAR_SHOULDER -4.71, ANAT_RELIEF -4.56, HAND_RELAX -4.28 = noise or worse -> stay off (set WEAR_HEM= to turn hem off)
+    WEAR_HEM=${WEAR_HEM-1} $BL -b -P $H/hybrid/scan_wear.py -- $GW $d/D/fit/${id}_albedo.png $CL $d/G/${id}_W_bl.glb $([ -f $RL ] && echo --relief $RL) 2>&1 | grep -E '^SCAN_WEAR|Error' | cut -c1-250 || true
     # Duet 15 Dec A/B flags (all off by default): HAND_RELAX re-keys the relaxed hand of the talking idle
     MOTW=$H/motion/mocap_fit.glb
     [ -n "$HAND_RELAX" ] && { $BL -b -P $H/motion/hands.py -- $H/motion/mocap_fit.glb $R/mocap_fit_handrelax.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-250 || true; [ -f $R/mocap_fit_handrelax.glb ] && MOTW=$R/mocap_fit_handrelax.glb; }
