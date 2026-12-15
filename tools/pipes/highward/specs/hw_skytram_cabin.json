@@ -112,7 +112,11 @@
    0.44,
    0.45
   ],
-  "roof_kit": true
+  "roof_kit": true,
+  "wear_trim": true,
+  "wear_paint": true,
+  "grime": 0.3,
+  "grime_h": 1.2
  },
  "engine": {
   "need": "vehicle",
