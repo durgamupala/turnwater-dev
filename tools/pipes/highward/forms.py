@@ -357,12 +357,7 @@ def skytram():
     n_ = max(1, int(round(math.hypot(xb_ - xa_, yb_ - ya_) / 0.95)))
     for q_ in range(n_): bar(V3((xa_ + (xb_ - xa_) * q_ / n_, ya_ + (yb_ - ya_) * q_ / n_, zrt_)), V3((xa_ + (xb_ - xa_) * q_ / n_, ya_ + (yb_ - ya_) * q_ / n_, zrt_ + 0.5)), 0.011, steel, sides=8)
     for zq_ in (0.27, 0.5): bar(V3((xa_, ya_, zrt_ + zq_)), V3((xb_, yb_, zrt_ + zq_)), 0.014 if zq_ > 0.4 else 0.01, steel, sides=8)
-  if F.get('roof_kit'):   # 15 Dec: up close the roof read blank (detail z -1.5): HVAC units with louvres and fan grilles beside the walkways, inside the guard rail, and a beacon
-    for sx in (-1, 1):
-      for sy in (-1, 1):
-        hv_ = V3((sx * 2.5, sy * 0.72, zr + 0.03)); panel(hv_ + V3((0, 0, 0.17)), (0.8, 0.46, 0.34), roofp, bevel=0.15)   # HVAC unit
-        for q_ in range(4): panel(hv_ + V3((-0.27 + 0.18 * q_, sy * 0.232, 0.17)), (0.12, 0.012, 0.24), dark, bevel=0.3)   # louvres on its outer face
-        bar(hv_ + V3((0, 0, 0.335)), hv_ + V3((0, 0, 0.36)), 0.15, dark, sides=16)   # fan grille ring
+  if F.get('roof_kit'):   # 15 Dec: a beacon on the fairing (solid HVAC boxes were weighed as 300 kg of steel and broke the lift hull's margin: cross_check)
     bc_ = V3((1.2, 0.55, zr + 0.32)); bar(bc_, bc_ + V3((0, 0, 0.1)), 0.06, lens, sides=12)   # beacon on the fairing
   # hanger + carriage. 15 Dec (step 1): the old hanger was two thin round tubes and the carriage a 3 m beam on four big
   # wheels, so at photo distance it read as a toy. Real reversible-tram carriages are long open frames running on rows
