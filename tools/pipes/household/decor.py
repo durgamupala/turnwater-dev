@@ -329,10 +329,14 @@ def r_tea_towel():
   # behind against the wall, the short half hangs in front of the peg.
   parts = []
   oak = scan_mat('hook oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.34, 0.22, 0.12))
-  parts.append(mesh_obj(ID + '_plate', bm_round_box(0.05, 0.012, 0.07, (0, -0.006, -0.035), r=0.004, n=4), oak, grain=2))
-  peg = bm_lathe([(0, 0), (0.007, 0), (0.0065, 0.024), (0.010, 0.028), (0.010, 0.033), (0, 0.035)], 20)
-  for v in peg.verts: v.co = Vector((v.co.x, -0.012 - v.co.z, -0.035 + v.co.y))
-  parts.append(mesh_obj(ID + '_peg', peg, oak, grain=1))
+  # 15 Dec (buildings e5 kitchen: a towel on a small peg read as floating on bare plaster): an oak backboard as wide
+  # as a towel rail, two turned brackets and a round rail the towel folds over; the rail ends show past the towel.
+  parts.append(mesh_obj(ID + '_plate', bm_round_box(0.38, 0.012, 0.06, (0, -0.006, -0.035), r=0.004, n=4), oak, grain=0))
+  for sx in (-1, 1):
+    br = bm_lathe([(0, 0), (0.009, 0), (0.008, 0.012), (0.006, 0.018), (0.006, 0.024), (0, 0.024)], 16)
+    for v in br.verts: v.co = Vector((sx * 0.165 + v.co.x, -0.012 - v.co.z, -0.035 + v.co.y))
+    parts.append(mesh_obj(ID + '_bracket%d' % sx, br, oak, grain=1))
+  parts.append(mesh_obj(ID + '_rail', bm_tube([Vector((-0.175, -0.034, -0.035)), Vector((0.175, -0.034, -0.035))], 0.0085, 16), oak, grain=1))
   finish_static(parts)
   n = content('towel', 'cotton tea towel', 'tool', ['dry', 'wipe', 'hold'], ROOT, (0, 0, 0), hangs=True)
   cl = mat_once('dc_teatowel', lambda: _img_cp('tea towel cotton linen', _check_img(), 0.85, h=None, spec=0.3, tile=0.44))

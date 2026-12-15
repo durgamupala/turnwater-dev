@@ -1441,7 +1441,7 @@ elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
   oak = scan_mat('oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); steel = flat_mat('frame black powder coat steel', (0.04, 0.04, 0.045), rough=0.45, metal=0.0)
   paint = flat_mat('door paint', (0.20, 0.26, 0.23), rough=0.45, spec=0.4, bump=0.25); carc = flat_mat('carcass board', (0.78, 0.77, 0.74), rough=0.5, bump=0.25); parts = []   # sprayed/laminated boards are smooth: full bump read as hammered metal
   if RECIPE == 'counter':
-    Wd, Dp, Hc, T = 1.2, 0.6, 0.9, 0.038
+    Wd, Dp, Hc, T = 1.2, 0.6, 0.87, 0.038   # 15 Dec: same worktop height and front line as sink_unit (fitted run; buildings e5 kitchen)
     for (sx_, sy_, sz_, c_) in ((0.018, Dp - 0.02, Hc - T, (-Wd / 2 + 0.009, 0.01, (Hc - T) / 2)), (0.018, Dp - 0.02, Hc - T, (Wd / 2 - 0.009, 0.01, (Hc - T) / 2)),
                                 (Wd, 0.01, Hc - T - 0.1, (0, Dp / 2 - 0.005, 0.1 + (Hc - T - 0.1) / 2)), (Wd - 0.036, Dp - 0.02, 0.018, (0, 0.01, 0.109)), (Wd - 0.036, Dp - 0.04, 0.018, (0, 0.02, 0.48))):
       parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.001), carc))
