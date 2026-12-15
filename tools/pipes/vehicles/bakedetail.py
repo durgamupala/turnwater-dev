@@ -113,7 +113,7 @@ def _geo(n, L):
   return g, s.outputs['X'], s.outputs['Y'], s.outputs['Z']
 
 
-def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=(0.0, 0.0), rub=0.0, rub_col=(0.3, 0.25, 0.2), recess=0.0, dust=(0.17, 0.14, 0.1), seams=(), mottle=0.0, rough_var=0.0):
+def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=(0.0, 0.0), rub=0.0, rub_col=(0.3, 0.25, 0.2), recess=0.0, dust=(0.17, 0.14, 0.1), seams=(), mottle=0.0, rough_var=0.0, streak_scale=45.0):
   """wear on a used vehicle's paint, in the shader (baked into albedo and normal; craft's own grime pass still adds road
   dust low down and in blotches on top). World position, so it follows the body, not the UV islands:
   chips_z (z0, z1): stone chips (small pale flecks of primer, sunk a hair) thickest at z0, gone by z1 (sills, nose, valance)
@@ -125,7 +125,8 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
   1 y) between heights z0 and z1 (roof canvas laps, board joints), dirt caught in it
   mottle: material breakup, the finish darker in soft patches (up to mottle x 40 %) at two sizes (weathered, resprayed and
   polished areas of one panel never match); rough_var: roughness varies by up to +-rough_var x its value in patches
-  (dull and polished areas), so the sheen breaks up as it does on a used finish"""
+  (dull and polished areas), so the sheen breaks up as it does on a used finish; streak_scale: tracks per metre across
+  (45: car-sized, ~2 cm wide, ~0.5 m long; a 57 m lift hull wants ~4: tracks ~25 cm wide, metres long)"""
   def mask(n, L, z, z0, z1): return _smooth(n, L, z, min(z0, z1), max(z0, z1), 1.0 if z0 < z1 else 0.0, 0.0 if z0 < z1 else 1.0)
   def chipf(n, L):
     g, X, Y, Z = _geo(n, L); vo = n.new('ShaderNodeTexVoronoi'); L.new(g.outputs['Position'], vo.inputs['Vector']); vo.inputs['Scale'].default_value = 55.0
@@ -134,7 +135,7 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
     return _mth(n, L, 'MULTIPLY', dot, mask(n, L, Z, chips_z[0], chips_z[1]))
   def streakf(n, L):
     g, X, Y, Z = _geo(n, L); cx = n.new('ShaderNodeCombineXYZ'); L.new(_mth(n, L, 'MULTIPLY', X, 1.0), cx.inputs[0]); L.new(Y, cx.inputs[1]); L.new(_mth(n, L, 'MULTIPLY', Z, 0.04), cx.inputs[2])
-    nz = n.new('ShaderNodeTexNoise'); L.new(cx.outputs[0], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 45.0; nz.inputs['Detail'].default_value = 2.0
+    nz = n.new('ShaderNodeTexNoise'); L.new(cx.outputs[0], nz.inputs['Vector']); nz.inputs['Scale'].default_value = float(streak_scale); nz.inputs['Detail'].default_value = 2.0
     tr = _smooth(n, L, nz.outputs['Fac'], 0.56, 0.68, 0.0, 1.0)
     lo, hi = min(streaks_z), max(streaks_z); band = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, lo - 0.02, lo, 0.0, 1.0), _smooth(n, L, Z, hi, hi + 0.02, 1.0, 0.0))
     return _mth(n, L, 'MULTIPLY', tr, _mth(n, L, 'MULTIPLY', mask(n, L, Z, streaks_z[0], streaks_z[1]), band))

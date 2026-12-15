@@ -40,6 +40,7 @@
  "fit": {
   "form": "paperglider",
   "forms": "highward",
+  "wear_paint": true,
   "item_type": "paper_glider",
   "bbox_m": [
    0.26,

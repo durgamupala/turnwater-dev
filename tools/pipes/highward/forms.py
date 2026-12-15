@@ -528,6 +528,11 @@ def paperglider():
       me.uv_layers.new(); log_uv(o); finish(o, paper)
   USE.append(('hold', 0.02 * s, 0.0, kh * 0.5)); USE.append(('throw', 0.02 * s, 0.0, kh * 0.5))
   feat('keel_grip', 'control', V3((0.02 * s, 0, kh * 0.5)), does='pinch the keel, throw level and it glides')
+  if F.get('wear_paint', False):   # 15 Dec: a sheet that has been folded and thrown a few times: faint fibre mottle, the
+    # sheen uneven where fingers pressed the folds, edges a shade greyer from handling, grime only in the fold creases.
+    # Kept light on purpose: the clean glider already passes; this only breaks the CG evenness
+    pc_ = tuple(F.get('paper', (0.36, 0.42, 0.48))); hand_ = tuple(0.82 * c_ for c_ in pc_)
+    paint_wear(paper, rub=0.25, rub_col=hand_, recess=0.25, dust=tuple(0.7 * c_ for c_ in pc_), mottle=0.06, rough_var=0.12)
   # at rest a dart lies on its tail crease, tipped over onto one wing tip, nose crease down: three contacts (left
   # on the crease alone it touches the table at a point and rolls over)
   bpy.context.view_layer.update(); W_ = lambda: [o.matrix_world @ v.co for o in parts for v in o.data.vertices]
@@ -609,6 +614,12 @@ def lifthull():
   for sy, m_ in ((1, lensr), (-1, lensg)):   # nav lights: red port, green starboard (sailing convention)
     p_ = pt(a * 0.1, sy * 0.0 + (0 if sy > 0 else math.pi), 0.08); panel(p_, (0.3, 0.12, 0.2), m_, bevel=0.4)
     feat('nav_light_%s' % ('port' if sy > 0 else 'starboard'), 'light', p_, dir=V3((0, sy, 0)), colour=[1, 0, 0] if sy > 0 else [0, 1, 0], lumens=600, source='led', tags=['light'])
+  if F.get('wear_paint', False):   # 15 Dec: a hull that lives outdoors at Highward: rain runs down the flanks from the
+    # equator in long tracks (streak_scale 4: metres long, a hand wide), soot and dust lie in the cell seams and round the
+    # fins' roots, the sealed ceramic varies panel to panel (mottle) and in sheen; the keel paint is chipped round the
+    # hardpoint and pads where ground crews work
+    paint_wear(skin, streaks_z=(zc + c * 0.25, zc - c * 0.95), streak_scale=4.0, recess=0.5, dust=(0.16, 0.15, 0.14), mottle=0.18, rough_var=0.3)
+    paint_wear(paint, chips_z=(kz - 0.6, kz + 1.4), chip_col=(0.3, 0.3, 0.29), rub=0.35, rub_col=(0.22, 0.22, 0.22), recess=0.5, dust=(0.2, 0.18, 0.15), mottle=0.12, rough_var=0.3)
   USE.append(('couple', 0.0, 0.0, kz - 0.45)); USE.append(('inspect', 0.0, b + 1.0, 0.0))
 
 
