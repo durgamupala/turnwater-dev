@@ -277,7 +277,7 @@
     ]
    ],
    "photo": {
-    "query": "dandelion plant flower | taraxacum officinale plant | oi:Flower",
+    "query": "dandelion plant flower | taraxacum officinale plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -290,7 +290,7 @@
     "control_scan": "dandelion_01",
     "backplate": "dry_hay_field",
     "cam_elev": 35,
-    "control_query": "dandelion plant flower | taraxacum officinale plant | oi:Flower"
+    "control_query": "dandelion plant flower | taraxacum officinale plant"
    }
   },
   {
@@ -510,7 +510,7 @@
     ]
    ],
    "photo": {
-    "query": "flax field flowering | linum usitatissimum plants | oi:Flower",
+    "query": "flax field flowering | linum usitatissimum plants",
     "not_title": [
      "map",
      "drawing",
@@ -521,7 +521,7 @@
      "logo"
     ],
     "control_scan": "grass_medium_01",
-    "control_query": "tall grass meadow close up | oi:Flower",
+    "control_query": "tall grass meadow close up",
     "backplate": "dry_hay_field",
     "cam_elev": 20,
     "not": [
@@ -1399,7 +1399,7 @@
     "winter": "first leaves late winter"
    },
    "photo": {
-    "query": "lesser celandine ficaria verna flowers | celandine plant in woodland | oi:Flower",
+    "query": "lesser celandine ficaria verna flowers | celandine plant in woodland",
     "not_title": [
      "drawing",
      "illustration",
@@ -1410,7 +1410,7 @@
     "control_scan": "celandine_01",
     "backplate": "forest_grove",
     "cam_elev": 25,
-    "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland | oi:Flower"
+    "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland"
    },
    "leaf_srgb": [
     52,
@@ -2495,7 +2495,7 @@
    },
    "habitat": "sandy and stony open ground in dry and coastal lands",
    "photo": {
-    "query": "gazania krebsiana flower plant | gazania wildflower | treasure flower plant | oi:Flower",
+    "query": "gazania krebsiana flower plant | gazania wildflower | treasure flower plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -2508,7 +2508,7 @@
     "control_scan": "flower_gazania",
     "backplate": "goegap",
     "cam_elev": 35,
-    "control_query": "gazania krebsiana flower plant | gazania wildflower | oi:Flower",
+    "control_query": "gazania krebsiana flower plant | gazania wildflower",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2584,7 +2584,7 @@
    },
    "habitat": "sandy desert flats; flowers in masses after winter rain",
    "photo": {
-    "query": "ursinia flowers in namaqualand | ursinia daisy plant | oi:Flower",
+    "query": "ursinia flowers in namaqualand | ursinia daisy plant",
     "not_title": [
      "drawing",
      "illustration",
@@ -2598,7 +2598,7 @@
     "control_scan": "flower_ursinia",
     "backplate": "goegap",
     "cam_elev": 35,
-    "control_query": "ursinia flowers in namaqualand | ursinia daisy plant | oi:Flower",
+    "control_query": "ursinia flowers in namaqualand | ursinia daisy plant",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2680,7 +2680,7 @@
    },
    "habitat": "sandy desert flats and slopes after winter rain",
    "photo": {
-    "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand | oi:Flower",
+    "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand",
     "not_title": [
      "drawing",
      "illustration",
@@ -2694,7 +2694,7 @@
     "control_scan": "flower_heliophila",
     "backplate": "goegap",
     "cam_elev": 30,
-    "control_query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand | oi:Flower",
+    "control_query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -2964,7 +2964,7 @@
    },
    "habitat": "sandy and stony flats in winter-rain dry lands",
    "photo": {
-    "query": "empodium flowers namaqualand | yellow star wildflower hypoxidaceae | oi:Flower",
+    "query": "empodium flaccidum | empodium plicatum | empodium flower | yellow star flower hypoxidaceae close",
     "not_title": [
      "drawing",
      "illustration",
@@ -2978,7 +2978,7 @@
     "control_scan": "flower_empodium",
     "backplate": "goegap",
     "cam_elev": 35,
-    "control_query": "empodium flowers namaqualand | oi:Flower",
+    "control_query": "empodium flowers namaqualand",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
