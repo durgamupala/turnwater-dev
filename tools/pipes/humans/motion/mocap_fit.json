@@ -1,6 +1,116 @@
 {
  "_note": "13 Dec (owner: 'lot to improve on people'): motion-capture clips (CMU, see cmu_motion.json) beat the stock game walk on naturalness (turnwater/people/walk_stock_vs_mocap.mp4). These five pass qa/self_hit.py at 60 fps (STEP=1 SUBF=2) on ama, walker and elder: Walk_Loop_cmu07_01 has a constant upperarm z offset (+6 l / -6 r, forearm off the hip); Jog and Sprint repaired with SWIVEL + LIMBS + floor lift, chained ama -> walker -> elder, then re-verified on all three. Use these first, stock clips (game_motion_fit.glb) as fallback.",
- "game_name": {"Walk_Loop": "Walk_Loop_cmu07_01", "Walk_Loop_b": "Walk_Loop_cmu02_01", "Jog_Fwd_Loop": "Jog_Loop_cmu02_03", "Sprint_Loop": "Sprint_Loop_cmu09_01", "Idle_Talking_Loop": "Idle_Talk_Loop_cmu18_08"},
- "self_hit_60fps": {"ama": "5/5", "walker": "5/5", "elder": "5/5"},
- "licence": "CMU Graphics Lab Motion Capture Database: free to use, including in commercial products; raw data not to be resold"
+ "game_name": {
+  "Walk_Loop": "Walk_Loop_cmu07_01",
+  "Walk_Loop_b": "Walk_Loop_cmu02_01",
+  "Jog_Fwd_Loop": "Jog_Loop_cmu02_03",
+  "Sprint_Loop": "Sprint_Loop_cmu09_01",
+  "Idle_Talking_Loop": "Idle_Talk_Loop_cmu18_08"
+ },
+ "self_hit_60fps": {
+  "ama": "5/5",
+  "walker": "5/5",
+  "elder": "5/5"
+ },
+ "licence": "CMU Graphics Lab Motion Capture Database: free to use, including in commercial products; raw data not to be resold",
+ "Idle_Talk_Loop_cmu18_08": {
+  "posture": {
+   "before": {
+    "trunk": 5.4,
+    "upper": 13.9,
+    "head": 2.4,
+    "sh": 119.5
+   },
+   "ext_deg": -8.1,
+   "neck_deg": 11.2,
+   "clav_t": 0.39,
+   "after": {
+    "trunk": -0.2,
+    "upper": 5.7,
+    "head": 5.4,
+    "sh": 68.0
+   },
+   "stand": true,
+   "verdict": "PASS"
+  }
+ },
+ "Jog_Loop_cmu02_03": {
+  "posture": {
+   "before": {
+    "trunk": 7.9,
+    "upper": 15.8,
+    "head": -15.3,
+    "sh": 137.6
+   },
+   "after": {
+    "trunk": 7.9,
+    "upper": 15.8,
+    "head": -15.3,
+    "sh": 137.6
+   },
+   "stand": false,
+   "verdict": "PASS"
+  }
+ },
+ "Sprint_Loop_cmu09_01": {
+  "posture": {
+   "before": {
+    "trunk": 11.8,
+    "upper": 19.3,
+    "head": -2.0,
+    "sh": 140.0
+   },
+   "after": {
+    "trunk": 11.8,
+    "upper": 19.3,
+    "head": -2.0,
+    "sh": 140.0
+   },
+   "stand": false,
+   "verdict": "PASS"
+  }
+ },
+ "Walk_Loop_cmu02_01": {
+  "posture": {
+   "before": {
+    "trunk": 3.0,
+    "upper": 11.9,
+    "head": -10.0,
+    "sh": 122.4
+   },
+   "ext_deg": -5.2,
+   "neck_deg": 19.6,
+   "clav_t": 0.52,
+   "after": {
+    "trunk": -0.6,
+    "upper": 6.6,
+    "head": 4.5,
+    "sh": 71.2
+   },
+   "stand": true,
+   "verdict": "PASS"
+  }
+ },
+ "Walk_Loop_cmu07_01": {
+  "posture": {
+   "before": {
+    "trunk": 1.8,
+    "upper": 10.2,
+    "head": -0.8,
+    "sh": 131.0
+   },
+   "ext_deg": -4.8,
+   "neck_deg": 11.4,
+   "clav_t": 0.62,
+   "after": {
+    "trunk": -1.4,
+    "upper": 5.5,
+    "head": 5.8,
+    "sh": 66.3
+   },
+   "stand": true,
+   "verdict": "PASS"
+  }
+ },
+ "_posture_note": "motion/posture.py 15 Dec: standing clips get one constant spine_02+spine_03 extension so the chest is not hunched; gate upper <= rest+12 deg, shoulders <= 80 mm ahead of spine_03"
 }
