@@ -1856,6 +1856,21 @@ def coach():
   for x_ in (xc0 + 0.1, xc1 - 0.1):
     sbar(V3((x_, -(Wc / 2 - 0.1), zr + crown + 0.03)), V3((x_, Wc / 2 - 0.1, zr + crown + 0.03)), 0.012, brass, sides=8)
     for sgn in (-1, 1): sbar(V3((x_, sgn * (Wc / 2 - 0.1), zr - 0.005)), V3((x_, sgn * (Wc / 2 - 0.1), zr + crown + 0.03)), 0.01, brass, sides=6)
+  if F.get('baked_detail', False):   # 15 Dec (b3): a coach in daily use. Trim: a black iron rain drip over each door
+    # (real coaches carry one so water off the roof clears the door gap). Wear, all in the shader and baked into the
+    # atlas (vehicles/bakedetail.py, no triangles): varnish rubbed through to the red-brown ground coat on edges and
+    # mouldings, stone chips low on the belly and boots, rain tracks down the upper panels from the cornice, dust packed
+    # in the beading, the roof canvas lapped in strips across the roof; craft's grime pass carries road dirt up the body
+    dmat = _mat('drip_iron', None, 'metal_plate', 3.0, target=(0.028, 0.028, 0.028), contrast=0.4, rough=0.5)
+    zdr_ = zd1 + 0.04
+    for sgn in (-1, 1):
+      yd_ = sgn * (wo(zdr_, zcf) + 0.004)
+      sbar(V3((xd0 - 0.05, yd_, zdr_)), V3((xd1 + 0.05, yd_, zdr_)), 0.008, dmat, sides=8)
+      for xe_ in (xd0 - 0.05, xd1 + 0.05): sbar(V3((xe_, yd_, zdr_)), V3((xe_ + (0.025 if xe_ < xd0 else -0.025), yd_, zdr_ - 0.03)), 0.006, dmat, sides=6)   # turned-down ends
+    paint_wear('coach_paint', chips_z=(zcf - 0.15, zcf + 0.3), chip_col=(0.13, 0.06, 0.035), streaks_z=(zr - 0.03, zw_ + 0.05),
+               rub=0.6, rub_col=(0.16, 0.08, 0.045), recess=0.4, dust=(0.15, 0.125, 0.095),
+               seams=[(0, 0.46, xc0, zr + 0.02, zr + crown + 0.05, 0.004)])
+    paint_wear('wheel_paint', rub=0.45, rub_col=(0.09, 0.06, 0.035), recess=0.6, dust=(0.15, 0.125, 0.095))
   USE.append(('door', xs_, -(Wc / 2 + 0.5), 0.02)); USE.append(('door', xs_, Wc / 2 + 0.5, 0.02)); USE.append(('load', xk0 - 0.5, 0, 0.02)); USE.append(('harness', xf + 1.5, 0.6, 0.02))
 
 

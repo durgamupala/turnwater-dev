@@ -116,7 +116,9 @@
   "panel_loops": true,
   "coach_wheels": true,
   "shaped_rear_boot": true,
-  "roof_crown": 0.1
+  "roof_crown": 0.1,
+  "baked_detail": true,
+  "grime_h": 1.6
  },
  "engine": {
   "need": "travel",
