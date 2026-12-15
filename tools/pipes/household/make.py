@@ -915,7 +915,8 @@ elif RECIPE == 'armchair':
   # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
   # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
   NS = 3 if RECIPE == 'sofa' else 1; W_, D_, SH, AH, BH = (2.10 if NS == 3 else 0.92), 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
-  fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'poly_wool_herringbone'), '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
+  fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'wool_boucle')   # 15 Dec: woven check wool, 3-view median -7.1 -> -5.5 (with no scatter cushion), level with 2 of 3 real armchair scans
+                 , '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
   oak = scan_mat('feet oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35)
   base_z = 0.14; parts.append(mesh_obj(ID + '_base', bm_box(W_ - 2 * aw + 0.04, D_ - 0.01, 0.24, (0, 0.005, base_z + 0.12), bevel=0.02, seg=3), fab))   # between the arms: coplanar overlap rendered as black patches
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_arm%d' % sx, bm_box(aw, D_, AH - base_z, (sx * (W_ / 2 - aw / 2), 0, base_z + (AH - base_z) / 2), bevel=0.05, seg=5), fab))
@@ -947,7 +948,7 @@ elif RECIPE == 'armchair':
   for k in range(NS): use_point('sit%d' % k, (-cw * (NS - 1) / 2 + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
   if NS > 1: use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
   lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.58, 0.52, 0.42))
-  for k, x in enumerate((-(W_ / 2 - aw - 0.25), W_ / 2 - aw - 0.25) if NS == 3 else (0.04,)):   # scatter cushions leaning in the corners
+  for k, x in enumerate((-(W_ / 2 - aw - 0.25), W_ / 2 - aw - 0.25) if NS == 3 else ((0.04,) if os.environ.get('ARM_CUSH', '0') == '1' else ())):   # scatter cushions leaning in the corners
     n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.40, SH + 0.2195), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
     c = bm_round_box(0.45, 0.14, 0.45, (0, 0, 0), r=0.05, n=10)
     for v in c.verts:   # plump: pinched corners, full belly, slack fabric ripple
