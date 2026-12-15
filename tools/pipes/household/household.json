@@ -1275,7 +1275,11 @@
    "density": 650,
    "room": "hut",
    "place": "floor",
-   "photo_room": "modern"
+   "photo_room": "modern",
+   "use": [
+    "churn",
+    "store_vessel"
+   ]
   },
   {
    "id": "floor_lamp",
@@ -1747,7 +1751,7 @@
     "rotisserie",
     "kebab",
     "sprouts",
-    "kal\u00e1cs",
+    "kalács",
     "UMUSANGIRA",
     "FindID",
     "Dura-Europos",
@@ -2064,7 +2068,8 @@
    "use": [
     "open",
     "store",
-    "scoop"
+    "scoop",
+    "store_vessel"
    ],
    "world_kind": "item",
    "photo_room": "modern"
@@ -2177,7 +2182,7 @@
     "Design for a",
     "Index of American Design",
     "Megasquirt",
-    "h\u00f8vl",
+    "høvl",
     "Fileklemmer",
     "Roubo"
    ],
@@ -2439,7 +2444,8 @@
    "room": "hut",
    "place": "floor",
    "use": [
-    "grind"
+    "grind",
+    "container"
    ],
    "photo_room": "modern"
   },

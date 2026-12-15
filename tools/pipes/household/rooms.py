@@ -506,12 +506,15 @@ def r_mortar_pestle():
   st = scan_mat('mortar basalt stone', 'rock_face_03', '1k', rough_min=0.6, sat=0.4, target=(0.18, 0.17, 0.16))
   wood = scan_mat('pestle olive wood', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.45, 0.33, 0.20))
   R, Hm = 0.13, 0.15
-  prof = [(0, 0), (0.1, 0), (0.12, 0.01), (R, Hm * 0.6), (R, Hm), (R - 0.025, Hm), (R - 0.03, Hm - 0.02), (0.06, 0.05), (0, 0.04)]
+  # 15 Dec (b3 sparse rooms): the bowl was a shallow cone (held 2 l, 0.25 of its bulk, a mortar must hold what it pounds);
+  # a real grinding mortar is a deep round cup worn into the block: 2 cm lip, floor 3 cm up, the outside waisted to a foot
+  prof = [(0, 0), (0.085, 0), (0.1, 0.012), (0.118, 0.05), (R, Hm * 0.62), (R, Hm - 0.006), (R - 0.006, Hm), (R - 0.02, Hm), (R - 0.024, Hm - 0.008),
+          (0.104, 0.115), (0.096, 0.08), (0.08, 0.052), (0.055, 0.036), (0.025, 0.03), (0, 0.029)]
   parts.append(mesh_obj(ID + '_bowl', bm_lathe(prof, 40, lambda t, z, r: r * (1 + 0.012 * math.sin(3 * t + 9 * z))), st))
   finish_static(parts)
-  n = content('grain', 'barley being pounded', 'ingredient', ['grind', 'cook'], ROOT, (0, 0, 0.0405))
+  n = content('grain', 'barley being pounded', 'ingredient', ['grind', 'cook'], ROOT, (0, 0, 0.0295))
   mesh_obj(n.name + '_heap', bm_lathe([(0, 0.0), (0.06, 0.0095), (0.072, 0.017), (0, 0.025)], 32), mat_once('barley', lambda: flat_mat('barley grain food', (0.30, 0.22, 0.11), rough=0.7, bump=0.8)), parent=n)
-  n = content('pestle', 'olive-wood pestle', 'tool', ['hold', 'pound', 'grind'], ROOT, (0, 0, -0.0105))
+  n = content('pestle', 'olive-wood pestle', 'tool', ['hold', 'pound', 'grind'], ROOT, (0, 0, -0.0215))
   p0 = Vector((0.0, 0.0, 0.07)); p1 = Vector((0.0, 0.21, Hm + 0.09))
   mesh_obj(n.name + '_club', bm_taper_leg(p0, p1, 0.05, 0.03, round_=True, seg=14), wood, parent=n)
   n = content('bag', 'linen bag of barley', 'tool', ['open', 'pour', 'carry'], ROOT, (0.3, -0.05, 0), holds='barley', mass_kg=1.5)
