@@ -1,0 +1,332 @@
+[
+ {
+  "id": "wild_horse",
+  "query": "przewalski horse | wild horse standing | oil:Przewalski's horse",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "skeleton",
+   "cartoon",
+   "toy",
+   "logo",
+   "statue",
+   "museum",
+   "skull",
+   "bone",
+   "specimen",
+   "taxiderm"
+  ],
+  "not": [
+   "an animal skull or skeleton",
+   "a stuffed museum specimen",
+   "a donkey",
+   "a zebra",
+   "a pony with a saddle"
+  ],
+  "renders": []
+ },
+ {
+  "id": "othonna",
+  "query": "othonna cerarioides | othonna plant | othonna shrub namaqualand | succulent shrub karoo",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "pattern",
+   "pot",
+   "bouquet"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "glossy_currant",
+  "query": "searsia lucida | searsia lucida shrub | glossy currant bush namaqualand | blinktaaibos",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "pattern",
+   "Salix"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "malabar_chestnut",
+  "query": "pachira aquatica | pachira aquatica tree | guiana chestnut tree | pachira aquatica in habitat",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "braided",
+   "money tree pot",
+   "bonsai"
+  ],
+  "not": [
+   "a bonsai tree in a pot",
+   "a potted plant indoors"
+  ],
+  "renders": []
+ },
+ {
+  "id": "wild_rooibos",
+  "query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "pattern",
+   "tea cup",
+   "teabag",
+   "packet",
+   "mug",
+   "tea",
+   "latte",
+   "cup",
+   "espresso"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "karee_tree",
+  "query": "searsia lancea | searsia lancea tree | karee tree karoo | rhus lancea tree",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "furniture"
+  ],
+  "not": [
+   "a bonsai tree in a pot",
+   "a potted plant indoors"
+  ],
+  "renders": []
+ },
+ {
+  "id": "rosy_periwinkle",
+  "query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | periwinkle plant in garden bed",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "molecule",
+   "pills",
+   "wallpaper",
+   "vinca minor"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "dead_stump",
+  "query": "dead tree stump | broken dead tree stump in forest | rotting tree stump | snag dead tree trunk standing",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "sawmill",
+   "lumber",
+   "furniture"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "village_dog",
+  "query": "village dog standing | free-ranging dog | pariah dog standing | oi:Dog",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "skeleton",
+   "cartoon",
+   "toy",
+   "logo",
+   "statue",
+   "museum",
+   "skull",
+   "bone",
+   "specimen",
+   "taxiderm",
+   "puppy",
+   "costume",
+   "show",
+   "leash"
+  ],
+  "not": [
+   "an animal skull or skeleton",
+   "a stuffed museum specimen",
+   "a wolf",
+   "a fox"
+  ],
+  "renders": []
+ },
+ {
+  "id": "mallard",
+  "query": "mallard duck anas platyrhynchos standing | mallard drake on grass | oi:Duck | oil:Mallard",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "cartoon",
+   "logo",
+   "flying",
+   "flight",
+   "decoy",
+   "rubber",
+   "skull",
+   "bone",
+   "specimen",
+   "taxiderm"
+  ],
+  "not": [
+   "an animal skull or skeleton",
+   "a stuffed museum specimen",
+   "a goose",
+   "a swan"
+  ],
+  "renders": []
+ },
+ {
+  "id": "empodium",
+  "query": "empodium flaccidum | empodium plicatum | empodium flower | yellow star flower hypoxidaceae close",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "pattern",
+   "pot",
+   "bouquet"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "barley",
+  "query": "barley field ripe | barley ears close up field | hordeum vulgare field | oil:Barley",
+  "n": 24,
+  "not_title": [
+   "map",
+   "drawing",
+   "bread",
+   "flour",
+   "harvester",
+   "combine",
+   "logo",
+   "sign",
+   "beer",
+   "malt"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "emmer_wheat",
+  "query": "emmer wheat field | ripe wheat field close | einkorn wheat plants | oil:Emmer | oil:Wheat",
+  "n": 24,
+  "not_title": [
+   "map",
+   "drawing",
+   "bread",
+   "flour",
+   "harvester",
+   "combine",
+   "logo",
+   "sign"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "flax",
+  "query": "flax field flowering | linum usitatissimum plants",
+  "n": 24,
+  "not_title": [
+   "map",
+   "drawing",
+   "linen",
+   "cloth",
+   "oil",
+   "bottle",
+   "logo"
+  ],
+  "not": [
+   "forget-me-not flowers",
+   "a bouquet of blue flowers"
+  ],
+  "renders": []
+ },
+ {
+  "id": "heliophila",
+  "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "bouquet",
+   "pot",
+   "seed packet"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "gazania",
+  "query": "gazania krebsiana flower plant | gazania wildflower | treasure flower plant",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "bouquet",
+   "pot"
+  ],
+  "not": [],
+  "renders": []
+ },
+ {
+  "id": "lesser_celandine",
+  "query": "lesser celandine ficaria verna flowers | celandine plant in woodland",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "greater celandine",
+   "stamp"
+  ],
+  "not": [],
+  "renders": []
+ }
+]
