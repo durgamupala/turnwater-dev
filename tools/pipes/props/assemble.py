@@ -19,12 +19,36 @@ def get(u, p):
   if not os.path.exists(p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+def offline_scan(asset, d):
+  """ASSEMBLE_OFFLINE stand-in for a Poly Haven model set (never shipped): 8 lumpy field stones seeded by the asset
+  name, written once as a glb so the build goes through the same import path as a real scan"""
+  import zlib; src = os.path.join(d, 'offline_standin.glb')
+  if os.path.exists(src): return src
+  os.makedirs(d, exist_ok=True); r_ = random.Random(zlib.crc32(asset.encode())); from mathutils import noise as _n
+  m = pbr(asset + '_offline', 'rock_' + asset); made = []
+  for k in range(8):
+    bm_ = bmesh.new(); uv_ = bm_.loops.layers.uv.new('UVMap'); bmesh.ops.create_icosphere(bm_, subdivisions=3, radius=0.1)
+    sx, sy, sz, ph = r_.uniform(0.9, 1.1), r_.uniform(0.65, 0.9), r_.uniform(0.4, 0.62), r_.uniform(0, 100)
+    for v in bm_.verts:
+      c = v.co.copy(); v.co = Vector((c.x * sx, c.y * sy, c.z * sz)) * (1 + 0.12 * _n.noise(c * 9 + Vector((ph, 0, 0))) + 0.04 * _n.noise(c * 30 + Vector((0, ph, 0))))
+    for f in bm_.faces:
+      for l in f.loops: l[uv_].uv = (l.vert.co.x * 4 + 0.5, l.vert.co.y * 4 + l.vert.co.z * 2 + 0.5)
+    me = bpy.data.meshes.new('%s_%d' % (asset, k)); bm_.to_mesh(me); bm_.free(); me.materials.append(m)
+    o = bpy.data.objects.new('%s_%d' % (asset, k), me); sc.collection.objects.link(o); o.location.x = k * 0.5; made.append(o)
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in made: o.select_set(True)
+  bpy.ops.export_scene.gltf(filepath=src, use_selection=True, export_format='GLB')
+  for o in made: bpy.data.objects.remove(o)
+  info.setdefault('offline_stand_ins', []).append(asset); return src
 def scan(asset, res='1k'):
   """import a Poly Haven model; return its mesh objects (unparented, transforms applied, origin at bottom centre)"""
-  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
-  g = f['gltf'][res]['gltf']; d = os.path.join(CACHE, asset); src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
-  for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
-  b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=src); new = list(set(bpy.data.objects) - b)
+  d = os.path.join(CACHE, asset)
+  if OFFLINE: src = offline_scan(asset, d)
+  else:
+    f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
+    g = f['gltf'][res]['gltf']; src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
+    for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
+  b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=src); new = sorted(set(bpy.data.objects) - b, key=lambda o: o.name)   # by name: a set of bpy objects iterates by memory address, so the pool (and every rnd.choice from it) changed per run
   ms = []
   for o in new:
     if o.type != 'MESH': continue
@@ -124,12 +148,15 @@ def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
     for l in f.loops: l[uv].uv = (0.5 + (l.vert.co - cx).y / 0.3 + ph[3], 0.5 + (l.vert.co - cx).z / 0.3)
   me = bpy.data.meshes.new('stick'); bm.to_mesh(me); o = bpy.data.objects.new('stick', me); sc.collection.objects.link(o)
   me.materials.append(bark); me.materials.append(grain); return o
-def physics_settle(movers, statics=(), frames=160):
+def physics_settle(movers, statics=(), frames=160, substeps=20, iters=30):
   # stacked pieces (owner 12 Dec: wood/rock stacks showed gaps): lay them one by one with rigid-body physics on the
   # ground and on what is already laid, so each rests on real contacts instead of a height-map guess (qa/stack.py
   # checks it). Each piece starts 1 cm above the highest skin under it (fine 3 cm grid): all-at-once drops from
   # overlapping starts made the solver throw sticks upright (12 Dec test).
-  sc_ = bpy.context.scene
+  # Repeatable (batch 3, 15 Dec: one SEED gave builds ~1.5 z apart): pieces sorted by name, fixed fps / frames /
+  # substeps / iterations, a fresh rigid-body world and point cache per piece stepped frame by frame from its start.
+  sc_ = bpy.context.scene; sc_.render.fps = 24; sc_.render.fps_base = 1.0
+  movers = sorted(movers, key=lambda o: o.name); statics = sorted(statics, key=lambda o: o.name)
   def rb(o, kind, shape):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     if kind == 'ACTIVE': bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='MEDIAN')   # Bullet spins a body about its origin: a stick built from its end stood up on it
@@ -151,7 +178,7 @@ def physics_settle(movers, statics=(), frames=160):
     o.location.z += top + 0.01 - min(p.z for p in P_); bpy.context.view_layer.update()
     if sc_.rigidbody_world is None: bpy.ops.rigidbody.world_add()
     rw = sc_.rigidbody_world; rw.point_cache.frame_start = 1; rw.point_cache.frame_end = frames
-    for a_, v_ in (('substeps_per_frame', 20), ('solver_iterations', 30)):
+    for a_, v_ in (('substeps_per_frame', substeps), ('solver_iterations', iters), ('time_scale', 1.0), ('use_split_impulse', False)):
       if hasattr(rw, a_): setattr(rw, a_, v_)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); gp_ = bpy.context.object; rb(gp_, 'PASSIVE', 'BOX')
     for q in laid: rb(q, 'PASSIVE', 'MESH' if len(q.data.vertices) <= 3000 else 'CONVEX_HULL')   # true shape for sticks and the ash bed; hulls for dense scans (MESH or decimated MESH proxies took 6-10+ min per ring)
@@ -1260,6 +1287,15 @@ for li_, fr_ in ((1, 0.35), (2, 0.1)):   # lower LODs carry their own lighter co
       c_ = o_.copy(); c_.data = o_.data.copy(); sc.collection.objects.link(c_); c_.name = '%s_%s_m%d_LOD%d' % (ID, nm_, i_, li_); c_.parent = e_
       decimate(c_, max(40, int(sum(len(p.vertices) - 2 for p in c_.data.polygons) * fr_))); c_.select_set(True)
 info['contents'] = [c['id'] for c in clist]; info['movers'] = [m_[0] for m_ in MOVERS]
+def vertex_hash(objs):
+  """same SEED -> same build (batch 3, 15 Dec): sha1 of every exported mesh's world vertices at 0.01 mm, by name"""
+  import hashlib; h_ = hashlib.sha1()
+  for o in sorted((o for o in objs if o.type == 'MESH'), key=lambda o: o.name):
+    co = np.empty(len(o.data.vertices) * 3, np.float64); o.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    M_ = np.array(o.matrix_world, np.float64); w_ = co @ M_[:3, :3].T + M_[:3, 3]
+    h_.update(o.name.encode()); h_.update(np.round(w_ * 1e5).astype(np.int64).tobytes())
+  return h_.hexdigest()[:16]
+bpy.context.view_layer.update(); info['vertex_hash'] = vertex_hash([o for o in sc.objects if o.select_get()]); print('ASSEMBLE_HASH', ID, SEED, info['vertex_hash'])
 L0_['tw'] = json.dumps(dict({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']}, **({'contents': clist} if clist else {})))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
