@@ -159,3 +159,5 @@ Part 3 (15 Dec), same branch, also off by default:
 - `HAIR_BREAK=1`: strand cards (clumps, strands, flyaways, soft hairline) over the scan's solid hair shell, shell made matte (hair/hair_break.py; HAIR_DENSITY, HAIR_CURL, HAIR_RGB). Card hair is left as it is.
 - `FEET_SANDAL=1` now adds a toe cord between the big and second toe, and its straps are rounded and laid on the skin.
 - All flags also run on the walker and the elder (bare bodies, cards hair): see the sheets in project files turnwater-b3/people/.
+- `FEET_SANDAL=1` (part 4): the sole is stiff, on the foot bone behind the ball and the ball bone ahead, so it stays under a lifted heel; the foot's underside eases onto it.
+- rig_check needs a closed body: run it on B, D or G before scan_wear, not on the W figure (scan_wear removes the body faces under the garment, and the shoulder volume gate then reads false changes).

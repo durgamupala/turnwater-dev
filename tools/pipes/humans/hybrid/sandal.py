@@ -96,12 +96,14 @@ def ribbon(path, side, width, thick, closed, mat, out_=None, smooth=3):   # path
     for i in (0, m - 1):
       try: f = bm.faces.new([vs[k][i] for k in range(NS)]); f.material_index = mat
       except ValueError: pass
+AXES = {}
 for sd, s in (('l', 1), ('r', -1)):
   if 'foot_' + sd not in Bn or 'ball_' + sd not in Bn: continue
   fw = np.array([wv(v, 'foot_' + sd) + wv(v, 'ball_' + sd) for v in me.vertices]); foot = skin & (fw > 0.4)
   if foot.sum() < 50: continue
   F = P[foot]; z0 = float(F[:, 2].min())
   ax = J('ball_' + sd) - J('foot_' + sd); ax[2] = 0; ax /= np.linalg.norm(ax); lat = np.cross(ax, (0, 0, 1)) * -1
+  AXES[sd] = (ax.copy(), J('foot_' + sd), J('ball_' + sd))
   if lat[0] * s < 0: lat = -lat
   o = F.mean(0); o[2] = z0
   uv = lambda Q: np.stack([(Q - o) @ ax, (Q - o) @ lat], 1)
@@ -170,10 +172,13 @@ for sd, s in (('l', 1), ('r', -1)):
     if len(pts) >= 4:
       path = np.array(pts); ribbon(path, np.tile(lat, (len(path), 1)), 0.014, 0.0025, False, 1); rep['heel_strap_' + sd] = len(path)
   # 5) press the foot's underside flat onto the sole top (the rounded MakeHuman sole touched at a few points)
-  flat = foot & (P[:, 2] < z0 + 0.004); rep['flattened_' + sd] = int(flat.sum())
+  # underside within 4 mm goes onto the sole top; 4 to 10 mm eases down to meet it (a rounded heel left a 4 mm sliver
+  # of light under the heel's edge, 15 Dec)
+  flat = foot & (P[:, 2] < z0 + 0.010); rep['flattened_' + sd] = int(flat.sum())
   sl_ = me.shape_keys.key_blocks if me.shape_keys else []
   for i in np.where(flat)[0]:
-    v = me.vertices[i]; w = Bw @ v.co; dz = (z0 + 0.0008) - w.z; v.co = Bi @ Vector((w.x, w.y, z0 + 0.0008))
+    v = me.vertices[i]; w = Bw @ v.co; h = w.z - z0; h2 = 0.0008 if h < 0.004 else 0.0008 + (h - 0.004) * (0.0092 / 0.006)
+    dz = (z0 + h2) - w.z; v.co = Bi @ Vector((w.x, w.y, z0 + h2))
     for kb in sl_: kb.data[i].co.z += dz / max(1e-9, Bw.to_scale()[2])
   rep['sole_mm'] = SOLE * 1000; rep['foot_len_mm_' + sd] = round(L * 1000)
 # mesh + materials + weights from the nearest skin
@@ -200,7 +205,17 @@ kd = kdtree.KDTree(int(skin.sum())); ids = np.where(skin)[0]
 for k, i in enumerate(ids): kd.insert(Vector(P[i]), k)
 kd.balance()
 for n_ in names: ob.vertex_groups.new(name=n_)
+sole_v = {vi for p_ in sm.polygons if p_.material_index == 0 for vi in p_.vertices}
+BLEND = 0.012   # the sole hinges at the ball: foot bone behind it, ball (toe) bone ahead, a 24 mm blend across it
 for v in sm.vertices:
+  if v.index in sole_v and AXES:
+    # the sole is stiff: weighting it from the nearest skin vertex (heel skin carries some calf weight, the toes their
+    # own toe bones) left it on the ground when the heel lifted, a gap under the free foot's heel (15 Dec)
+    sd = min(AXES, key=lambda k_: np.linalg.norm(np.array(v.co[:2]) - AXES[k_][1][:2]))
+    ax, jf, jb = AXES[sd]; t = float(np.clip(((np.array(v.co) - jb) @ ax + BLEND) / (2 * BLEND), 0, 1))
+    if 'foot_' + sd in gi and 1 - t > 1e-3: ob.vertex_groups['foot_' + sd].add([v.index], 1 - t, 'REPLACE')
+    if 'ball_' + sd in gi and t > 1e-3: ob.vertex_groups['ball_' + sd].add([v.index], t, 'REPLACE')
+    rep['sole_rigid_verts'] = rep.get('sole_rigid_verts', 0) + 1; continue
   _, k, _ = kd.find(v.co); src = me.vertices[int(ids[k])]
   for g in src.groups: ob.vertex_groups[g.group].add([v.index], g.weight, 'REPLACE')
 ob.parent = arm; ob.matrix_parent_inverse = arm.matrix_world.inverted(); md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
