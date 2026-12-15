@@ -259,7 +259,7 @@ if FACE_OK:
 else: keep[face_v] = 0; rep['face_shape'] = 'makehuman'
 adj = [[] for _ in range(nv)]
 for e in body.data.edges: a, b = e.vertices; adj[a].append(b); adj[b].append(a)
-for _ in range(4):   # soften the parametric/scan border and the scan's noise
+for _ in range(int(os.environ.get('SHAPE_SMOOTH', '4'))):   # soften the parametric/scan border and the scan's noise
   keep = np.array([0.5 * keep[i] + 0.5 * np.mean(keep[adj[i]]) if adj[i] else keep[i] for i in range(nv)])
   off = np.array([0.5 * off[i] + 0.5 * off[adj[i]].mean(0) if adj[i] else off[i] for i in range(nv)])
 off *= keep[:, None]

@@ -26,7 +26,7 @@ skin_mi = {i for i, m in enumerate(me.materials) if m and m.name.lower().startsw
 def dom(v):
   gs = sorted(v.groups, key=lambda x: -x.weight); return names[gs[0].group] if gs else ''
 vdom = [dom(v) for v in me.vertices]
-BARE = ('Head', 'head', 'neck', 'hand', 'foot', 'ball', 'index', 'middle', 'ring', 'pinky', 'thumb') + BAREX
+BARE = ('Head', 'head', 'neck', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb') + (() if os.environ.get('WEAR_FEET') else ('foot', 'ball')) + BAREX
 # lowerarm bare by default: scans with hands on hips baked the shorts onto the forearms (ama 15 Dec: denim 'sleeves')
 nf = len(me.polygons); val = np.zeros(nf); ok = np.zeros(nf, bool)
 v2f_ = [[] for _ in me.vertices]
