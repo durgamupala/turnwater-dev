@@ -137,3 +137,14 @@ Roll, NinjaJump_*, Jump_Land, Slide_Exit, Farm_Harvest, Crouch_Fwd_Loop on some 
 own set and avoid those clips on those types until fixed. self_hit NOLIFT=1 skips the floor lift (shared-clip chains).
 elder75f: Idle_Loop upper arms opened 6 deg, Walk_Loop 4 deg (constant, about the parent z axis): arm-in-torso 8-10 mm -> 0 (qa/armpit.py), so sleeves and side seams have room (wear thread, 12 Dec). OverhandThrow still crosses the torso (54 mm).
 elder75f Jump_Land: upperarm_l +6 deg about x (arm off her side, armpit 30 -> 5.5 mm), then self_hit SWIVEL repair so the forearm clears the thigh (wear thread: coat side panel).
+
+## People realism A/B flags (Duet, CPU only, 15 Dec, branch duet/b3-people-realism)
+
+Four flags for the W figure (scanned clothes over G), all off by default, for a photo-score A/B on the pod:
+
+- `WEAR_HEM=1`: clean garment edge and a turned-under hem (hybrid/wear_hem.py, called from scan_wear.py). Knobs HEM_THICK_MM (2), HEM_WIDTH_MM (8), HEM_SMOOTH_M (0.03), HEM_ERODE (6 texels).
+- `WEAR_SHOULDER=1`: carry the top over both shoulders as straps when the scan mask left them bare.
+- `ANAT_RELIEF=1`: knee, shin, ankle, elbow, wrist, knuckle and collarbone relief (47 landmarks, at most ~2.4 mm) on the bare G body before dressing (hybrid/anat_relief.py, ANAT_GAIN, ANAT_SUBDIV).
+- `HAND_RELAX=1`: softer relaxed hand, fingers drawn together, thumb flatter (motion/hands.py).
+
+Example: `ONLY=ama WEAR_HEM=1 WEAR_SHOULDER=1 ANAT_RELIEF=1 HAND_RELAX=1 bash run.sh`. Checked on CPU with a stand-in cloth mask and relief (the scans live on the pod): rig_check PASS, hand gate PASS, 0 flipped and 0 zero-area faces. Photo score not run here.

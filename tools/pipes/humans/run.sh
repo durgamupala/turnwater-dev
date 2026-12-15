@@ -184,8 +184,16 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
   # the G figure, natural talking idle (mocap); ama 3-view field -8.8 bare -> -7.5
   CL=$d/D/fit/${id}_base_cloth.png; RL=$d/D/fit/${id}_relief.glb
   if [ -f $CL ]; then
-    $BL -b -P $H/hybrid/scan_wear.py -- $d/G/${id}_G_bl.glb $d/D/fit/${id}_albedo.png $CL $d/G/${id}_W_bl.glb $([ -f $RL ] && echo --relief $RL) 2>&1 | grep -E '^SCAN_WEAR|Error' | cut -c1-250 || true
-    [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $H/motion/mocap_fit.glb $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
+    # Duet 15 Dec A/B flags (all off by default): WEAR_HEM / WEAR_SHOULDER act inside scan_wear (env). ANAT_RELIEF sculpts
+    # knee/ankle/elbow/collarbone relief into the bare G body first (clean MakeHuman topology; on the dressed body the
+    # push folded small faces over), and the garment is then built on it
+    GW=$d/G/${id}_G_bl.glb
+    [ -n "$ANAT_RELIEF" ] && { $BL -b -P $H/hybrid/anat_relief.py -- $GW $d/G/${id}_G_anat_bl.glb 2>&1 | grep -E '^ANAT_RELIEF|Error' | cut -c1-250 || true; [ -f $d/G/${id}_G_anat_bl.glb ] && GW=$d/G/${id}_G_anat_bl.glb; }
+    $BL -b -P $H/hybrid/scan_wear.py -- $GW $d/D/fit/${id}_albedo.png $CL $d/G/${id}_W_bl.glb $([ -f $RL ] && echo --relief $RL) 2>&1 | grep -E '^SCAN_WEAR|Error' | cut -c1-250 || true
+    # Duet 15 Dec A/B flags (all off by default): HAND_RELAX re-keys the relaxed hand of the talking idle
+    MOTW=$H/motion/mocap_fit.glb
+    [ -n "$HAND_RELAX" ] && { $BL -b -P $H/motion/hands.py -- $H/motion/mocap_fit.glb $R/mocap_fit_handrelax.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-250 || true; [ -f $R/mocap_fit_handrelax.glb ] && MOTW=$R/mocap_fit_handrelax.glb; }
+    [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
     [ -f $d/G/idle_W.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_W.glb $S/public/tex/pbr $S/public/sky $d/field_W.png late_afternoon 640 > $d/G/fieldW.log 2>&1 || echo "FIELD FAIL $id W"; }
     [ -f $d/field_W.png ] && views3 $d/G/idle_W.glb $d/field_W.png
   fi

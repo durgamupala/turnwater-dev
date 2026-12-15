@@ -27,6 +27,13 @@ POSES = {
   # little finger, as a real fist reads. Keep in step with FIST in qa/rig_check.py.
   # (12 Dec: index 80,70,29 -> 77,67,27: a 4-year-old's short index went 2 mm into the palm; adults stay 5-7 mm clear)
   'fist':    {'index': (77, 67, 27), 'middle': (81, 71, 31), 'ring': (81, 72, 31), 'pinky': (81, 70, 29), 'thumb': (60, 35, 40), 'spread': 0.25}}
+# HAND_RELAX=1 (Duet 15 Dec, people realism A/B): Ama's sheet showed the relaxed hand as a claw. The fingers fan apart
+# from the T rest and bend hard at the middle joints, so each finger reads on its own. A real hanging hand lies as one
+# soft cascade: fingers nearly touching, gentle bends that grow toward the little finger, the thumb lying along the
+# index instead of reaching forward. Less curl at the middle and tip joints, fingers drawn together, thumb flatter.
+if os.environ.get('HAND_RELAX'):
+  POSES['relaxed'] = {'index': (16, 13, 6), 'middle': (22, 17, 8), 'ring': (26, 21, 9), 'pinky': (30, 24, 10), 'thumb': (10, 6, 8), 'spread': 0.95,
+                       'gather': {'index': 8, 'ring': 7, 'pinky': 8}}
 GRIP = ('Carry', 'Pickup', 'Climb', 'Sweep', 'Drink', 'Stir', 'Work', 'Hold', 'Eat', 'Sitting_Work', 'Sitting_Hold', 'Sitting_Eat', 'Crouch_Stir', 'Sitting_Ground_Work',
         'Walk_Carry', 'PickUp', 'Farm', 'Fixing', 'Consume', 'Idle_Lantern', 'TreeChopping', 'OverhandThrow', 'ClimbUp')   # game clip names too
 FIST = ('Punch',)
@@ -53,6 +60,10 @@ def pose_q(k):
         q = local_q(bn, ax, ang)
         if j == '01' and f != 'middle':
           d = R3[bn].col[1]; yaw = math.degrees(math.atan2(d.cross(mid).z, d.dot(mid))) * P['spread']
+          if P.get('gather'):   # HAND_RELAX: lean the finger a few degrees toward the middle one, past parallel, so the
+            # fanned rest mesh closes up (bone axes at rest are already near parallel, so 'spread' alone barely moves them)
+            tm = arm.data.bones['middle_01_' + sd].head_local - arm.data.bones[bn].head_local; tm -= mid * tm.dot(mid)
+            yaw += math.copysign(P['gather'][f], d.cross(tm).z)   # checked by fingertip gaps: index-middle 31 -> 21 mm
           q = local_q(bn, (0, 0, 1), yaw) @ q
         Q[bn] = q
     # thumb folds across toward the middle finger's base: of the two fold directions pick the one that brings the

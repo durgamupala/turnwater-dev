@@ -89,6 +89,13 @@ for s0 in np.nonzero(~sel)[0]:
     for g in nb[f]:
       if not sel[g] and lab2[g] < 0: lab2[g] = s0; st.append(g)
   if not edge_bare and len(comp) < HOLE: sel[comp] = True; nh += 1
+# WEAR_SHOULDER / WEAR_HEM (Duet 15 Dec, hybrid/wear_hem.py): top over the shoulders, then an edge clean-up of the selection
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wear_hem as WH
+rep_wh = {}
+if os.environ.get('WEAR_SHOULDER') or os.environ.get('WEAR_HEM'): nbe = WH.edge_nbrs(me); rep_wh['islands_before'] = WH.islands(me, sel, nbe, True)
+if os.environ.get('WEAR_SHOULDER'): sel, rep_wh['shoulder'] = WH.shoulder_strap(body, me, sel, ok, vdom)
+if os.environ.get('WEAR_HEM'): sel, rep_wh['sel_clean'] = WH.clean_sel(me, sel, ok, nbe)
+if rep_wh: rep_wh['islands_after'] = WH.islands(me, sel, nbe, True)
 rep = {'closed_faces': rep_close, 'holes_filled': nh, 'faces': int(sel.sum()), 'islands': int(sum(n >= MINF for n in sizes)), 'out_mm': OUTMM}
 # garment shell: copy of the body with only the cloth faces, pushed out along vertex normals
 g = body.copy(); g.data = body.data.copy(); g.name = 'scan_wear'; bpy.context.scene.collection.objects.link(g)
@@ -129,13 +136,18 @@ if RELIEF:
   for o in list(bpy.data.objects):
     if o not in old_objs and o is not rl: bpy.data.objects.remove(o)
   bpy.data.objects.remove(g); g = rl; g.name = 'scan_wear'; rep['relief_faces'] = len(g.data.polygons)
+if os.environ.get('WEAR_HEM'):
+  rep_wh['hem'] = WH.hem(g, float(os.environ.get('HEM_THICK_MM', '2')), float(os.environ.get('HEM_WIDTH_MM', '8')), float(os.environ.get('HEM_SMOOTH_M', '0.03')))
+else:   # same edge measures without the fix, for the A/B (fringe faces; wiggle = mean turn in deg per 5 mm of edge, lower is smoother)
+  _b = bmesh.new(); _b.from_mesh(g.data); _b.normal_update(); rep['edge'] = {'fringe': WH.fringe(_b), 'wiggle': WH.wiggle(_b)}; _b.free()
+if rep_wh: rep['wear_hem'] = rep_wh
 # material: the raw scan albedo (cloth colour + its own fold shading), cloth roughness, no specular sheen
 mt = bpy.data.materials.new('scan_cloth'); mt.use_nodes = True; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
 ai = bpy.data.images.load(ALB); aw_, ah_ = ai.size; C_ = np.array(ai.pixels[:], np.float32).reshape(ah_, aw_, -1)[..., :3]
 def erode(b, n):   # numpy only (Blender's python on the pods has no scipy)
   for _ in range(n): b = b & np.roll(b, 1, 0) & np.roll(b, -1, 0) & np.roll(b, 1, 1) & np.roll(b, -1, 1)
   return b
-wm = erode(M > 0.5, 2).astype(np.float32) if M.shape == C_.shape[:2] else (M > 0.5).astype(np.float32)
+wm = erode(M > 0.5, int(os.environ.get('HEM_ERODE', '6')) if os.environ.get('WEAR_HEM') else 2).astype(np.float32)   # WEAR_HEM: the last few cloth texels at an edge are mixed bake (glare, skin, hair): fill them from inside if M.shape == C_.shape[:2] else (M > 0.5).astype(np.float32)
 def pushpull(c, w):
   if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
   h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
