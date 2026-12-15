@@ -1164,7 +1164,7 @@ elif RECIPE == 'toilet':
   chrome = flat_mat('button chrome metal', (0.86, 0.86, 0.87), rough=0.08, metal=1.0); water = flat_mat('bowl water glass', (0.85, 0.92, 0.95), rough=0.02, transmission=1.0); parts = []
   SH = 0.395; BY = 0.78
   def ov(t, z, r):   # longer to the front (-y): an egg plan
-    e = r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2); return e * (1.12 if math.sin(t) < 0 else 1.0)
+    e = r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2); return e * (1.0 + 0.12 * max(0.0, -math.sin(t)) ** 0.6)   # 15 Dec: was a 12 % STEP at the sides (sin t = 0): it showed as a notch in the rim
   # 15 Dec (Duet, step 1 three-view check): the cistern read as floating over a narrow neck, the cistern was a hard slab
   # and nothing said "plumbed in". Now: a waisted foot (trapway) that sweeps out to a rolled rim, a rear deck that the
   # cistern sits ON, a softened cistern and lid, a dual-flush plate in a chrome ring, chrome seat-hinge posts, domed
