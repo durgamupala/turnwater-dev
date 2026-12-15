@@ -1228,7 +1228,7 @@ def hatchback():
         g.append([(x, -hw + 2 * hw * j / 10, top_z(x, -hw + 2 * hw * j / 10, 0.012)) for j in range(11)])
       o_ = loop_tube(border(g), 0.0065, seal_, seg=6)
       if x0 < 0: hatch_seal.append(o_)
-    paint_wear('car_paint', chips_z=(0.22, 0.5), chip_col=(0.32, 0.32, 0.31), streaks_z=(0.3, 0.62), recess=0.45, dust=(0.16, 0.13, 0.095))
+    paint_wear('car_paint', chips_z=(0.22, 0.5), chip_col=(0.32, 0.32, 0.31), streaks_z=(0.15, 0.62), recess=0.45, dust=(0.16, 0.13, 0.095))
   # floor, seats, dash, console
   zfl = zs + 0.07; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.38, 0.03), trim, bevel=0.2)   # floor stops short of the door skins; 5 cm lower than first built (headroom 0.9 m, 12 Dec)
   # rear floor between the wheel tubs (wheel fit tests 12 Dec: one full-width floor ran 6 cm into both rear tyres at the axle)

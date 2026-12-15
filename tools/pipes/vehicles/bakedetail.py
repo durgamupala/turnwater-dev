@@ -117,7 +117,8 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
   """wear on a used vehicle's paint, in the shader (baked into albedo and normal; craft's own grime pass still adds road
   dust low down and in blotches on top). World position, so it follows the body, not the UV islands:
   chips_z (z0, z1): stone chips (small pale flecks of primer, sunk a hair) thickest at z0, gone by z1 (sills, nose, valance)
-  streaks_z (z0, z1): rain streaks, dirt run down in thin vertical tracks under z1, fading by z0 (under windows, sills)
+  streaks_z (z0, z1): dirt in thin vertical tracks, full at z0 and fading out by z1, none outside the range: (low, high)
+  for road spray up a sill, (high, low) for rain run down from a cornice or window
   rub: paint rubbed thin on convex edges (Pointiness) in patches, showing rub_col (primer, undercoat, bare wood)
   recess: dust packed into concave corners and mouldings (Pointiness below 0.5), coloured dust
   seams: [(axis, period, offset, z0, z1, width)]: panel joints, a dark sunk line every period m along world axis (0 x,
@@ -132,7 +133,8 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
     g, X, Y, Z = _geo(n, L); cx = n.new('ShaderNodeCombineXYZ'); L.new(_mth(n, L, 'MULTIPLY', X, 1.0), cx.inputs[0]); L.new(Y, cx.inputs[1]); L.new(_mth(n, L, 'MULTIPLY', Z, 0.04), cx.inputs[2])
     nz = n.new('ShaderNodeTexNoise'); L.new(cx.outputs[0], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 45.0; nz.inputs['Detail'].default_value = 2.0
     tr = _smooth(n, L, nz.outputs['Fac'], 0.56, 0.68, 0.0, 1.0)
-    return _mth(n, L, 'MULTIPLY', tr, _mth(n, L, 'MULTIPLY', mask(n, L, Z, streaks_z[0], streaks_z[1]), _smooth(n, L, Z, streaks_z[1] - 0.02, streaks_z[1], 1.0, 0.0)))
+    lo, hi = min(streaks_z), max(streaks_z); band = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, lo - 0.02, lo, 0.0, 1.0), _smooth(n, L, Z, hi, hi + 0.02, 1.0, 0.0))
+    return _mth(n, L, 'MULTIPLY', tr, _mth(n, L, 'MULTIPLY', mask(n, L, Z, streaks_z[0], streaks_z[1]), band))
   def rubf(n, L):
     g, X, Y, Z = _geo(n, L); nz = n.new('ShaderNodeTexNoise'); L.new(g.outputs['Position'], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 9.0; nz.inputs['Detail'].default_value = 5.0
     edge = _smooth(n, L, g.outputs['Pointiness'], 0.53, 0.6, 0.0, 1.0)
