@@ -43,6 +43,7 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
 TOP = {'tv_unit': 0.5}   # hosts whose footprint height includes what stands on them (the TV): their real top
 FLAT = {'rug', 'hide_rug'}   # lie on the floor: other furniture may stand on them
 WALK_MIN = float(os.environ.get('PLAN_WALK_MIN', '0.6'))   # 15 Dec: a dressed room keeps this share of its floor walkable from its doors (gate: 0.5)
+WALK_PHASES = [(0.05, 0.05), (0.0, 0.0), (0.05, 0.0), (0.0, 0.05), (0.025, 0.075), (0.075, 0.025)]   # grid phases the walk guard tries (worst counts)
 # rooms the walk guard packs (room_kit:type; PLAN_WALK=all for every room). Only the rooms dressed on 15 Dec by default:
 # on every room it repacks 28 other plans (e4-e7 houses and flats, e2 shrine/watchtower), which is Wavecairn's call
 WALK_ROOMS = os.environ.get('PLAN_WALK', 'era2:main,era3:shop,era3:kitchen').split(',')
@@ -357,8 +358,38 @@ class Plan:
     open 90 degrees into the room they swing into). The dressed e3 shop shut its customer side: a grain bin closed the
     gap past the counter's back end and the door leaf the one past its front (reach 0.11, the gate wants 0.5)."""
     import numpy as np
+    # The gate's grid starts 1.5 m outside the building's bounding box, so its phase moves whenever anything outside
+    # moves (b3 early exteriors' thatch eave shifted it 3-8 cm and shut the dressed e2 cottage main room at 0.49).
+    # Judge the worst of several grid phases so the margin holds whatever the shell does.
+    # Seeds: only the doors a person reaches without crossing this room. The gate walks in from the front door; the
+    # e2 cottage's sleep room opens only off the main room, so seeding at its door counted the main room's back half
+    # as reached when nothing joined it to the front door (b3 round 2: gate 0.49 where the guard said 0.6).
+    via = s._reached_without(r['id'])
+    if not any(op['floor'] == r['floor'] and r['id'] in op['rooms'] and op['sill'] <= 0.05 and
+               ([x if x is not None else 'out' for x in op['rooms'] if x != r['id']] or ['out'])[0] in via for op in s.opens):
+      via = None   # reached only by a stair inside it, or nothing joins it to the outside: every door seeds, as before
+    return min(s._walk_share1(r, placed, px, py, via) for px, py in WALK_PHASES)
+  def _reached_without(s, rid):
+    edges = {}
+    def link(a, b): edges.setdefault(a, set()).add(b); edges.setdefault(b, set()).add(a)
+    for op in s.opens:
+      if op['sill'] > 0.05 or len(op['rooms']) != 2: continue
+      a, b = [x if x is not None else 'out' for x in op['rooms']]; link(a, b)
+    for st in s.stairs:
+      sb = (st['x0'], st['y0'], st['x1'], st['y1'])
+      lo_ = [q['id'] for q in s.rooms if q['floor'] == st['floor'] and s._ov(sb, q['clear'])]
+      hi_ = [q['id'] for q in s.rooms if q['floor'] == st['floor'] + 1 and s._ov(sb, q['clear'])]
+      for a in lo_:
+        for b in hi_: link(a, b)
+    seen, todo = {'out'}, ['out']
+    while todo:
+      for n in edges.get(todo.pop(), ()):
+        if n != rid and n not in seen: seen.add(n); todo.append(n)
+    return seen
+  def _walk_share1(s, r, placed, px, py, via=None):
+    import numpy as np
     x0, y0, x1, y1 = r['clear']; f = r['floor']; RAD, ST = 0.25, 0.1
-    xs = np.arange(x0 + ST / 2, x1, ST); ys = np.arange(y0 + ST / 2, y1, ST)
+    xs = np.arange(x0 + px, x1, ST); ys = np.arange(y0 + py, y1, ST)
     if len(xs) < 2 or len(ys) < 2: return 1.0
     X, Y = np.meshgrid(xs, ys)
     free = (X - x0 >= RAD - 1e-6) & (x1 - X >= RAD - 1e-6) & (Y - y0 >= RAD - 1e-6) & (y1 - Y >= RAD - 1e-6)
@@ -371,6 +402,8 @@ class Plan:
       if st['floor'] in (f, f - 1): free &= box_d((st['x0'], st['y0'], st['x1'], st['y1'])) >= RAD
     for op in s.opens:
       if op['floor'] != f or r['id'] not in op['rooms'] or op['sill'] > 0.05: continue
+      oth = [x if x is not None else 'out' for x in op['rooms'] if x != r['id']] or ['out']
+      seed_ok = via is None or oth[0] in via
       lo_side = abs(op['c'] - (r['cell'][1] if op['orient'] == 'x' else r['cell'][0])) < 1e-6; sg = 1 if lo_side else -1
       edge = (y0 if lo_side else y1) if op['orient'] == 'x' else (x0 if lo_side else x1)
       a0, a1 = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
@@ -379,7 +412,7 @@ class Plan:
         lb = (hg - 0.03, min(edge, e2), hg + 0.03, max(edge, e2)) if op['orient'] == 'x' else (min(edge, e2), hg - 0.03, max(edge, e2), hg + 0.03)
         free &= box_d(lb) >= RAD
       zone = (a0, min(edge, edge + sg * 0.45), a1, max(edge, edge + sg * 0.45)) if op['orient'] == 'x' else (min(edge, edge + sg * 0.45), a0, max(edge, edge + sg * 0.45), a1)
-      seeds |= box_d(zone) <= 1e-9
+      if seed_ok: seeds |= box_d(zone) <= 1e-9
     R = seeds & free
     if not R.any(): return 1.0 if not seeds.any() else 0.0
     while True:
