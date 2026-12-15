@@ -1,10 +1,10 @@
 # electronics + tools pipeline (thread "Build electronics and tools pipeline"); run by the shared pod via pod/branches.txt
 # 13 Dec 20:30 UTC: coordinator rule = queue only items that PASS the CPU photo pre-check (devices/precheck.sh) or have NO_REFS.
-# 15 Dec 17:10 UTC ref audit: bow_drill, throwing_stick, smartphone, hand_saw, camera (too few true refs; later also bronze_knife, screwdriver, launch_console) and frame_drum, wood_chisel (3-view FIX) taken out until they re-pass on eye-checked refs.
+# 15 Dec 17:10 UTC ref audit: bow_drill, throwing_stick, smartphone, hand_saw, camera (too few true refs; later also bronze_knife, screwdriver, launch_console; and pliers, tape_measure FIX on checked refs) and frame_drum, wood_chisel (3-view FIX) taken out until they re-pass on eye-checked refs.
 # Older dev3* lines removed (their results are on agole hukg42 pipes/<pod>/results); a new pod reruns every line, so keep this short.
 devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
-dev4a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4a laptop,pliers,spanner
-dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b tape_measure,game_console,rawhide_rattle
-dev4c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4c spear_thrower,smart_speaker
+dev4a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4a laptop,spanner
+dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b game_console,rawhide_rattle
+dev4c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4c spear_thrower,smart_speaker,pump_drill
 dev4d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4d pocket_watch,flashlight,desk_telephone,hide_scraper,bronze_hammer
 dev4e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4e fire_extinguisher,patient_monitor,light_switch
