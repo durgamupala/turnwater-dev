@@ -403,7 +403,7 @@
     "summer": "ripe gold, harvest"
    },
    "photo": {
-    "query": "emmer wheat field | ripe wheat field close | einkorn wheat plants | oi:Plant",
+    "query": "emmer wheat field | ripe wheat field close | einkorn wheat plants | oil:Emmer | oil:Wheat",
     "not_title": [
      "map",
      "drawing",
@@ -963,7 +963,7 @@
     "winter": "bare field"
    },
    "photo": {
-    "query": "barley field ripe | barley ears close up field | hordeum vulgare field | oi:Plant",
+    "query": "barley field ripe | barley ears close up field | hordeum vulgare field | oil:Barley",
     "not_title": [
      "map",
      "drawing",
@@ -3043,7 +3043,7 @@
    },
    "habitat": "rocky slopes in winter-rain dry lands",
    "photo": {
-    "query": "othonna cerarioides | othonna succulent shrub karoo | oi:Plant",
+    "query": "othonna cerarioides | othonna plant | othonna shrub namaqualand | succulent shrub karoo",
     "not_title": [
      "drawing",
      "illustration",
@@ -3057,7 +3057,7 @@
     "control_scan": "othonna_cerarioides",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 20,
-    "control_query": "othonna cerarioides | oi:Plant",
+    "control_query": "othonna cerarioides | othonna plant | othonna shrub namaqualand | succulent shrub karoo",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0
@@ -3554,7 +3554,7 @@
     }
    ],
    "photo": {
-    "query": "red deer stag cervus elaphus | oi:Deer",
+    "query": "red deer stag cervus elaphus | red deer hind standing | oil:Elk",
     "not_title": [
      "drawing",
      "illustration",
@@ -3691,7 +3691,7 @@
     }
    ],
    "photo": {
-    "query": "przewalski horse | wild horse standing | oi:Horse",
+    "query": "przewalski horse | wild horse standing | oil:Przewalski's horse",
     "not_title": [
      "drawing",
      "illustration",
@@ -4396,7 +4396,7 @@
     }
    ],
    "photo": {
-    "query": "red junglefowl gallus gallus | rooster standing | oi:Chicken",
+    "query": "red junglefowl gallus gallus | rooster standing | oil:Rooster",
     "not_title": [
      "drawing",
      "illustration",
@@ -5271,7 +5271,7 @@
     }
    ],
    "photo": {
-    "query": "mallard duck anas platyrhynchos standing | mallard drake on grass | oi:Duck",
+    "query": "mallard duck anas platyrhynchos standing | mallard drake on grass | oi:Duck | oil:Mallard",
     "not_title": [
      "drawing",
      "illustration",
