@@ -121,13 +121,52 @@ def _old_steel(name, base, n=1024):
   r = np.clip(0.44 + 0.05 * st + 0.07 * cloud + 0.35 * fr, 0.3, 0.85).astype(np.float32)
   m = image_mat(name, np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r, metal=1.0, spec=0.5); m['tile'] = 0.25; return m
 
+def _saw_plate_mat(Lb, H0):
+  """SAW_REAL: one image laid flat over the whole plate (u along the blade heel->toe, v up from the tooth line): brushed
+  rolled steel, bright where the kerf polishes it (lower third and the teeth), dull blue-grey oxide higher up, orange
+  rust blooming at the toe and along the back where hands never reach, pitting, and a small etched maker's oval near
+  the heel (our own mark: a river line turning back on itself inside an oval, etched matte)."""
+  n = 2048; g = np.random.default_rng(SEED + 211)
+  yy, xx = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / n; u, v = xx, 1 - yy   # image_mat writes array row 0 at v = 1 (probed on the raw glb: teeth band bright, back dull)
+  st = g.normal(0, 1, (n, n)).astype(np.float32); k = 64; c = np.cumsum(np.pad(st, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
+  cl = _k1_smooth(g, n, 6) + 0.5 * _k1_smooth(g, n, 17); cl = (cl - cl.mean()) / (cl.std() + 1e-6)
+  pol = np.clip(1 - v / 0.42, 0, 1) ** 1.3 * (0.7 + 0.3 * np.clip(1 - np.abs(u - 0.45) / 0.55, 0, 1))   # kerf polish
+  pol = np.maximum(pol, np.clip(1 - v / 0.06, 0, 1))   # tooth line filed bright
+  rz = np.clip((u - 0.62) / 0.38, 0, 1) ** 1.4 * 0.9 + np.clip((v - 0.62) / 0.3, 0, 1) * 0.55   # toe and back: where rust starts
+  rb = _k1_smooth(g, n, 9) + 0.6 * _k1_smooth(g, n, 31) + 0.3 * _k1_smooth(g, n, 70)
+  rust = np.clip((0.75 * rz * (1 - 0.9 * pol) + 0.55 * rb * np.clip(0.25 + 2 * rz, 0, 1) - 0.62) * 3.0, 0, 1)
+  pits = (g.random((n, n)) > 0.9975).astype(np.float32) * np.clip(rz + 0.25, 0, 1)
+  base = np.array((0.44, 0.45, 0.47), np.float32); bright = np.array((0.66, 0.66, 0.65), np.float32); ox = np.array((0.30, 0.32, 0.35), np.float32)
+  col = base[None, None] * (1 + 0.05 * st[..., None] - 0.10 * np.clip(cl, -1, 2)[..., None])
+  oxm = np.clip(0.35 + 0.35 * cl, 0, 1) * (1 - pol); col = col * (1 - 0.5 * oxm[..., None]) + ox[None, None] * 0.5 * oxm[..., None]
+  col = col * (1 - pol[..., None]) + bright[None, None] * (1 + 0.04 * st[..., None]) * pol[..., None]
+  rc = np.array((0.30, 0.14, 0.06), np.float32)[None, None] * (1 + 0.25 * _k1_smooth(g, n, 40)[..., None]); col = col * (1 - rust[..., None]) + rc * rust[..., None]
+  col = col * (1 - 0.6 * pits[..., None])
+  # etched mark near the heel, matte and a little darker (oval 26 x 24 mm, line 0.8 mm)
+  cu, cv = 0.15, 0.56; du = (u - cu) * Lb / 0.013; dv = (v - cv) * H0 / 0.012; rr = np.hypot(du, dv)
+  ring = np.clip(1 - np.abs(rr - 1) / 0.06, 0, 1)
+  wv = 0.35 * np.sin(du * 3.2) * np.clip(1 - np.abs(du) / 0.9, 0, 1); river = np.clip(1 - np.abs(dv - wv) / 0.08, 0, 1) * (np.abs(du) < 0.78)
+  etch = np.clip(ring + river, 0, 1) * (rr < 1.1) * (1 - 0.5 * rust)
+  col = col * (1 - 0.35 * etch[..., None])
+  r = np.clip(0.48 + 0.05 * st + 0.06 * cl - 0.26 * pol + 0.4 * rust + 0.3 * etch, 0.18, 0.9).astype(np.float32)
+  m = image_mat('saw plate steel, kerf polish and rust', np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r, metal=1.0, spec=0.5)
+  return m
+
 def hand_saw():
+  # SAW_REAL (b3 tools fix 2, 15 Dec; default on, 0 = the earlier saw): Wavecairn found the saw had been scored against
+  # photos of knives. A real handsaw reads by its set teeth (alternate teeth bent out), a plate that is polished bright
+  # low down where it runs in the kerf and dull or rusty higher up and at the toe, slotted split-nut screws gone dark,
+  # and an oiled handle darkened by hands.
+  real = os.environ.get('SAW_REAL', '1') != '0'
+  return _hand_saw(real)
+
+def _hand_saw(real):
   # carpenter's handsaw (era V): 550 mm taper-ground blade, 0.9 mm thick, 115 mm at the heel, 65 mm at the toe,
   # 8 points per inch, closed beech handle with three brass saw screws. Lies flat; heel on the handle, toe on the table.
   global KIND; Lb = 0.55; t = 0.0009; pitch = 0.0254 / 8; toothh = 0.0026
-  blade = mat_once('sawsteel', lambda: _old_steel('saw blade steel', (0.50, 0.50, 0.50)))   # 14 Dec: clean brushed blade read as a mirror beside the real control's dull, spotted plate
-  wood = _wood('beech handle', 'ash_veneer', tint=(0.62, 0.45, 0.30), sat=0.7)   # varnished, aged beech (fine_grained_wood read orange and rough)
-  brass = flat_mat('brass screw metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0)
+  blade = mat_once('sawsteel', lambda: _old_steel('saw blade steel', (0.50, 0.50, 0.50))) if not real else mat_once('sawplate', lambda: _saw_plate_mat(Lb, 0.115))   # 14 Dec: clean brushed blade read as a mirror beside the real control's dull, spotted plate
+  wood = _wood('beech handle', 'ash_veneer', tint=(0.62, 0.45, 0.30), sat=0.7) if not real else _wood('oiled beech saw handle', 'ash_veneer', tint=(0.50, 0.33, 0.19), sat=0.8)   # varnished, aged beech (fine_grained_wood read orange and rough)
+  brass = flat_mat('brass screw metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0) if not real else flat_mat('tarnished brass saw screw metal', (0.47, 0.35, 0.16), rough=0.42, metal=1.0)
   # blade outline (x along blade, y up): teeth along y=0, straight back tapering heel -> toe, nib near the toe
   outl = [(0.0, 0.115), (0.0, toothh)]
   n_t = int((Lb - 0.004) / pitch)
@@ -135,7 +174,16 @@ def hand_saw():
     x0 = 0.002 + k * pitch; outl += [(x0 + pitch * 0.6, 0.0), (x0 + pitch, toothh)]   # rip/crosscut tooth: steep front, raked back
   outl += [(Lb, toothh), (Lb, 0.065), (0.30, 0.093)]
   zc = 0.011
-  parts = [mesh_obj(ID + '_blade', bm_extrude_outline(outl, zc - t / 2, zc + t / 2), blade)]
+  pb_ = bm_extrude_outline(outl, zc - t / 2, zc + t / 2)
+  if not real: parts = [mesh_obj(ID + '_blade', pb_, blade)]
+  else:
+    for v in pb_.verts:   # set: alternate tooth tips bent out 0.25 mm each side (the kerf is wider than the plate)
+      if v.co.y < 1e-6 and 0.002 < v.co.x < Lb - 0.002:
+        kk = int((v.co.x - 0.002) / pitch); v.co.z += 0.00025 * (1 if kk % 2 else -1)
+    uvp = pb_.loops.layers.uv.verify()
+    for f_ in pb_.faces:
+      for l_ in f_.loops: l_[uvp].uv = (min(max(l_.vert.co.x / Lb, 0.0), 1.0), min(max(l_.vert.co.y / 0.115, 0.0), 1.0))
+    parts = [mesh_obj(ID + '_blade', pb_, blade, uv=False)]
   hd = [(0.025, -0.004), (-0.02, -0.014), (-0.09, -0.012), (-0.125, 0.008), (-0.134, 0.04), (-0.118, 0.07), (-0.112, 0.10), (-0.118, 0.128), (-0.094, 0.152), (-0.04, 0.150), (0.025, 0.125)]
   hole = [(-0.022, 0.03), (-0.074, 0.032), (-0.088, 0.05), (-0.076, 0.085), (-0.066, 0.108), (-0.036, 0.108), (-0.022, 0.084)]
   def _chaikin(pts, n=2):   # cut corners twice: a real handle is all curves (the straight polygon read as a cut-out)
@@ -150,6 +198,9 @@ def hand_saw():
       d_ = bm_lathe([(0, 0), (0.0065, 0), (0.0065, 0.0012), (0.004, 0.002), (0, 0.002)], 24)
       for v in d_.verts: v.co = Vector((v.co.x + x, v.co.y + y, zc + s_ * (0.011 + v.co.z)))
       parts.append(mesh_obj(ID + '_screw%d%d' % (k, s_ + 1), d_, brass))
+      if real:   # split-nut slot across the dome
+        sl = bm_box(0.0100, 0.0011, 0.0010, (x, y, zc + s_ * (0.011 + 0.0017)))
+        parts.append(mesh_obj(ID + '_slot%d%d' % (k, s_ + 1), sl, mat_once('sawslot', lambda: flat_mat('oxidised grime in saw screw slot', (0.06, 0.045, 0.025), rough=0.6, spec=0.3))))
   parts = [weld(parts)]   # blade sits in the handle's kerf, screws through both: one rigid solid
   finish_static(parts); info['parts'] += ['blade', 'handle', 'screws']
   tool_point('hold', (-0.103, 0.075, zc), 'hold', grip_axis=[-0.2, 1, 0], grip='handsaw')
@@ -167,15 +218,40 @@ R_['hand_saw'] = hand_saw
 def _metal(name, rgb, rough=0.35):
   return mat_once(name, lambda: flat_mat(name + ' metal', rgb, rough=rough, metal=1.0, spec=0.5))
 
+def _tex_mat(name, rgb, rough, metal=0.0, spec=0.5, tile=0.06, n=1024, seed=0, streak=0.0, mottle=0.0, dark=None, specks=0.0, grime=0.0, hrel=0.0):
+  """real-material pass (b3 tools fix 2): a tileable image for a flat colour that read as CG. streak: fine lines along
+  U (bone fibres, brushed or drawn metal); mottle: low-frequency patches (patina, handling, mould flow); dark: the
+  colour patches go toward; specks: sparse pores / pits; grime: darker, rougher wash in the low cells"""
+  g = np.random.default_rng(SEED + seed + len(name))
+  st = g.normal(0, 1, (n, n)).astype(np.float32); k = 40; c = np.cumsum(np.pad(st, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
+  cl = _k1_smooth(g, n, 5) + 0.5 * _k1_smooth(g, n, 14); cl = (cl - cl.mean()) / (cl.std() + 1e-6)
+  fn = _k1_smooth(g, n, 40); fn = (fn - fn.mean()) / (fn.std() + 1e-6)
+  pk = (g.random((n, n)) > 1 - 0.004 * specks).astype(np.float32) if specks else np.zeros((n, n), np.float32)
+  base = np.array(rgb, np.float32)[None, None]; col = base * (1 + streak * 0.10 * st[..., None] + 0.03 * fn[..., None])
+  if mottle:
+    mm = np.clip(0.5 + 0.45 * cl, 0, 1) * mottle; dk = np.array(dark if dark is not None else tuple(x * 0.55 for x in rgb), np.float32)[None, None]
+    col = col * (1 - mm[..., None]) + dk * mm[..., None]
+  else: mm = np.zeros((n, n), np.float32)
+  gm = np.clip(-0.3 - 0.6 * cl + 0.3 * fn, 0, 1) * grime; col = col * (1 - 0.35 * gm[..., None]) * (1 - 0.6 * pk[..., None])
+  r = np.clip(rough + 0.05 * streak * st + 0.06 * fn + 0.15 * mm + 0.2 * gm + 0.2 * pk, 0.08, 0.95).astype(np.float32)
+  nrm = height_to_normal((0.3 * streak * st + 0.4 * fn - pk).astype(np.float32), hrel).astype(np.float32) if hrel else None
+  m = image_mat(name, np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), r, metal=metal, spec=spec, nrm=nrm); m['tile'] = tile; return m   # colours given linear, like flat_mat; image_mat takes sRGB
+
 def bronze_knife():
   # cast bronze knife (era III): 140 mm leaf blade with a midrib, tang riveted into a bone-plated grip (2 rivets),
   # 250 mm overall; with its leather sheath. Lies flat, edge toward -y.
+  # KNIFE_REAL (b3 tools fix 2, 15 Dec; default on, 0 = the earlier knife): no fair photo score yet; a real-material pass.
+  # A cast blade that has been used is not one flat bronze: it carries a dark brown patina in hand-shaded patches with the
+  # hammered and ground surface still showing through, and bone grip plates are not flat cream: fine fibre lines, a
+  # yellow-brown handling stain and pores.
+  real = os.environ.get('KNIFE_REAL', '1') != '0'
   global KIND; parts = []; zc = 0.009
-  bronze = _metal('worked bronze', (0.50, 0.34, 0.16), 0.32)
+  bronze = _metal('worked bronze', (0.50, 0.34, 0.16), 0.32) if not real else mat_once('bronze_pat', lambda: _tex_mat('worked bronze with brown patina metal', (0.50, 0.34, 0.16), 0.30, metal=1.0, tile=0.05, seed=3, streak=0.6, mottle=0.55, dark=(0.22, 0.14, 0.07), specks=0.5, hrel=0.4))
   bl = knapped('blade', 0.14, 0.032, 0.0055, bronze, at=(0.11, 0, zc), base=0.18, scars=0)
   for p in bl.data.polygons: p.use_smooth = True
   parts.append(bl)
-  hb = rrect_slab(0.11, 0.022, 0.018, 0.008, 0.005, (0.055, 0, 0)); parts.append(mesh_obj(ID + '_grip', hb, mat_once('bonegrip', lambda: flat_mat('bone grip plates', (0.44, 0.38, 0.27), rough=0.5, spec=0.35))))
+  bonem = mat_once('bonegrip', lambda: flat_mat('bone grip plates', (0.44, 0.38, 0.27), rough=0.5, spec=0.35)) if not real else mat_once('bonegrip_r', lambda: _tex_mat('bone grip plates, handled', (0.46, 0.40, 0.29), 0.45, spec=0.4, tile=0.04, seed=5, streak=1.0, mottle=0.45, dark=(0.30, 0.22, 0.12), specks=1.0, grime=0.5, hrel=0.5))
+  hb = rrect_slab(0.11, 0.022, 0.018, 0.008, 0.005, (0.055, 0, 0)); parts.append(mesh_obj(ID + '_grip', hb, bonem))
   for k, x in enumerate((0.035, 0.08)):
     rv = bm_lathe([(0, 0), (0.0032, 0), (0.0032, 0.0195), (0, 0.0195)], 16); bmesh.ops.translate(rv, verts=rv.verts, vec=(x, 0, -0.0007)); parts.append(mesh_obj(ID + '_rivet%d' % k, rv, bronze))
   finish_static(parts); info['parts'] += ['blade', 'grip', 'rivets']
@@ -522,9 +598,19 @@ R_['hand_plane'] = hand_plane
 def screwdriver():
   # 6 mm flat-blade screwdriver (era V/VI): two-tone moulded handle with flats so it does not roll, chrome-vanadium
   # shaft, hardened flat tip 6.0 x 1.0 mm; lies on the handle's belly with the tip touching; three wood screws with it.
+  # SCREWDRIVER_REAL (b3 tools fix 2, 15 Dec; default on, 0 = the earlier one): no fair photo score yet; a real-material
+  # pass. A moulded handle that has been used is not one flat red: flow swirls from the mould, a duller worn belly and
+  # grime in the flats; the shaft is plated steel with fine drawing lines and scratches, and the hardened tip is black.
+  real = os.environ.get('SCREWDRIVER_REAL', '1') != '0'
   global KIND; parts = []; zc = 0.016
-  hp = plastic('screwdriver handle', (0.24, 0.03, 0.02), 0.3); hb = plastic('handle band', (0.03, 0.03, 0.03), 0.6)
-  st = _metal('screwdriver shaft', (0.62, 0.62, 0.63), 0.3)
+  if not real:
+    hp = plastic('screwdriver handle', (0.24, 0.03, 0.02), 0.3); hb = plastic('handle band', (0.03, 0.03, 0.03), 0.6)
+    st = _metal('screwdriver shaft', (0.62, 0.62, 0.63), 0.3)
+  else:
+    hp = mat_once('sdh_r', lambda: _tex_mat('screwdriver handle moulded acetate plastic', (0.22, 0.028, 0.018), 0.30, spec=0.5, tile=0.05, seed=7, mottle=0.4, dark=(0.13, 0.012, 0.010), grime=0.2, hrel=0.2))
+    hb = mat_once('sdb_r', lambda: _tex_mat('handle band rubber', (0.032, 0.032, 0.034), 0.62, spec=0.4, tile=0.03, seed=9, mottle=0.3, dark=(0.05, 0.048, 0.045), grime=0.4, hrel=0.3))
+    st = mat_once('sds_r', lambda: _tex_mat('screwdriver shaft plated steel', (0.60, 0.60, 0.61), 0.24, metal=1.0, tile=0.04, seed=11, streak=1.2, mottle=0.25, dark=(0.42, 0.42, 0.43), specks=0.3, hrel=0.3))
+    tipm = mat_once('sdt_r', lambda: _tex_mat('black oxide hardened tip steel', (0.10, 0.10, 0.105), 0.42, metal=1.0, tile=0.03, seed=13, streak=0.8, mottle=0.3, dark=(0.18, 0.17, 0.16)))
   def hr(x): return 0.012 + 0.004 * min(1.0, x / 0.03) - 0.001 * max(0.0, (x - 0.03) / 0.05) - 0.006 * max(0.0, (x - 0.08) / 0.02)
   rows = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x), hr(x), 2.8, 24) for x in [0.1 * j / 30 for j in range(31)]]
   parts.append(mesh_obj(ID + '_handle', bm_loft(rows), hp))
@@ -533,7 +619,11 @@ def screwdriver():
   for j in range(25):
     x = 0.095 + 0.105 * j / 24; s = max(0.0, (x - 0.185) / 0.015)
     srows.append(sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.003, 0.003 - 0.00255 * s ** 0.6, 2.0 + 6.0 * s, 20))
-  parts.append(mesh_obj(ID + '_shaft', bm_loft(srows), st))
+  if not real: parts.append(mesh_obj(ID + '_shaft', bm_loft(srows), st))
+  else:
+    sbm = bm_loft(srows)
+    for f_ in sbm.faces: f_.material_index = 1 if f_.calc_center_median().x > 0.181 else 0   # hardened tip, black oxide
+    parts.append(mesh_obj(ID + '_shaft', sbm, st, mats=[st, tipm]))
   parts = [weld(parts)]   # shaft moulded into the handle
   finish_static(parts); info['parts'] += ['handle', 'shaft', 'tip']
   tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')

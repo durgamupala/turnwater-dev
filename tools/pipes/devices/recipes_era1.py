@@ -102,6 +102,10 @@ def bow_drill():
   # friction fire kit: hearth board (split cedar, 300 x 70 x 18 mm) with two burned sockets and a cut notch, spindle
   # (220 mm, 22 mm), bow (curved branch 600 mm with bark) strung with a rawhide thong, palm-sized bearing stone with a
   # worn socket, and a tinder nest of dry grass and shredded bark.
+  # BOWDRILL_REAL (b3 tools fix 2, 15 Dec; default on, 0 = the earlier kit): no fair photo score yet; a real-material
+  # pass. The bearing stone read too bright (glb_audit albedo fail: 55 % of texels above linear 0.3), a used spindle is
+  # charred black at both ends where it has run in the sockets, and the thong is darker, greasy rawhide.
+  real = os.environ.get('BOWDRILL_REAL', '1') != '0'
   global KIND; parts = []
   board = mat_once('board', lambda: scan_mat('split cedar board', 'japanese_cedar_planks', '1k', rough_min=0.6, sat=0.5, tint=(0.85, 0.80, 0.75), spec=0.25))
   parts.append(mesh_obj(ID + '_board', bm_box(0.30, 0.07, 0.018, (0, 0, 0.009), bevel=0.003, seg=2), board, grain=0))
@@ -111,19 +115,22 @@ def bow_drill():
   sp = node('spindle', (0.0, -0.10, 0.011), {'use': 'spin', 'joint': 'spin', 'axis': [1, 0, 0], 'driven_by': 'use_hold'})
   b_ = bm_lathe([(0, -0.11), (0.006, -0.105), (0.011, -0.085), (0.011, 0.085), (0.006, 0.105), (0, 0.11)], 20)
   for v in b_.verts: v.co = Vector((v.co.z, v.co.y, v.co.x))
-  mesh_obj(sp.name + '_rod', b_, _e1_wood(), parent=sp)
+  if not real: mesh_obj(sp.name + '_rod', b_, _e1_wood(), parent=sp)
+  else:
+    for f_ in b_.faces: f_.material_index = 1 if abs(f_.calc_center_median().x) > 0.088 else 0   # both ends burned in the sockets
+    mesh_obj(sp.name + '_rod', b_, _e1_wood(), parent=sp, mats=[_e1_wood(), _e1_char()])
   # bow: a gently curved branch, thong tied end to end
   bw = node('bow', (0, 0.12, 0), {'use': 'hold', 'joint': 'none'})
   rows = []; Lb = 0.6; rb = 0.011
   for j in range(25):
     t = j / 24; x = -Lb / 2 + Lb * t; y = 0.06 * math.sin(math.pi * t); rows.append(sec_ring((x, y, rb * (1 - 0.25 * t)), Vector((0, 1, 0)), Vector((0, 0, 1)), rb * (1 - 0.25 * t), rb * (1 - 0.25 * t), 2.0, 14))
   mesh_obj(bw.name + '_stave', bm_loft(rows), _e1_bark(), parent=bw)
-  thong = mat_once('thong', lambda: flat_mat('rawhide thong', (0.36, 0.26, 0.17), rough=0.7, spec=0.3))
+  thong = mat_once('thong', lambda: flat_mat('rawhide thong', (0.36, 0.26, 0.17), rough=0.7, spec=0.3)) if not real else mat_once('thong_r', lambda: flat_mat('greasy rawhide thong, worn', (0.24, 0.165, 0.10), rough=0.55, spec=0.35))
   mesh_obj(bw.name + '_thong', bm_tube([Vector((-Lb / 2 + 0.01, 0.004, 0.0105)), Vector((0, -0.004, 0.0025)), Vector((Lb / 2 - 0.01, 0.004, 0.0085))], 0.0022, 8), thong, parent=bw)
   st = node('bearing', (0.20, -0.07, 0), {'use': 'hold', 'joint': 'none', 'note': 'presses the spindle top'})
   bb = bmesh.new(); bmesh.ops.create_icosphere(bb, subdivisions=4, radius=0.5)
   for v in bb.verts: c = v.co.copy(); c *= 1 + 0.06 * noise.noise(c * 3 + Vector((SEED, 0, 0))); v.co = Vector((c.x * 0.075, c.y * 0.055, (c.z + 0.5) * 0.032))
-  mesh_obj(st.name + '_stone', bb, mat_once('bstone', lambda: scan_mat('bearing stone', 'rock_boulder_dry', '1k', rough_min=0.55, sat=0.5, target=(0.33, 0.31, 0.28), spec=0.3)), parent=st)
+  mesh_obj(st.name + '_stone', bb, mat_once('bstone', lambda: scan_mat('bearing stone', 'rock_boulder_dry', '1k', rough_min=0.55, sat=0.5, target=(0.33, 0.31, 0.28), spec=0.3)) if not real else mat_once('bstone_r', lambda: scan_mat('bearing stone, hand-darkened', 'rock_boulder_dry', '1k', rough_min=0.5, sat=0.5, target=(0.22, 0.205, 0.185), spec=0.3)), parent=st)
   finish_static(parts); info['parts'] += ['board', 'sockets', 'notch', 'spindle', 'bow', 'bearing']
   use_point('hold', (0, 0.12 + 0.06, rb), 'hold', grip_axis=[1, 0, 0], grip='bow')
   use_point('spin', (0, -0.10, 0.011), 'spin', target='spindle', bow='bow')

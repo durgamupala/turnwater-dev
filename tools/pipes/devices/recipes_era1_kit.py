@@ -466,8 +466,14 @@ def stone_adze():
   # is ground to one long bevel (30 deg) on the face toward the handle, with a slightly curved edge. The blade sits flat on
   # a shaved seat on the foot, held by three sinew wraps that are wound tight round blade and foot together. A sandstone
   # whetstone lies with it. Put down on its side.
+  # ADZE_REAL (b3 tools fix 2, 15 Dec; default on, 0 = the b2 adze): Wavecairn found the adze had been tuned toward loose
+  # blade heads. A hafted adze in use reads by its lashing (a close-wound binding over most of the blade's butt, not three
+  # thin bands), a haft gone dark and smooth where both hands hold it (a long worn zone, butt to mid-handle), and a
+  # weathered grey-brown branch.
+  real = os.environ.get('ADZE_REAL', '1') != '0'
   global KIND; parts = []; zc = 0.0245; Lh = 0.40; Z = Vector((0, 0, 1))
-  wood = mat_once('adzehaft', lambda: cp_scan('seasoned branch haft, bark stripped', 'rough_wood', rough_min=0.55, sat=0.6, target=(0.50, 0.42, 0.33), spec=0.12))
+  wood = mat_once('adzehaft', lambda: cp_scan('seasoned branch haft, bark stripped', 'rough_wood', rough_min=0.55, sat=0.6, target=(0.50, 0.42, 0.33), spec=0.12)) if not real else \
+    mat_once('adzehaft_r', lambda: cp_scan('seasoned branch haft, weathered and hand-worn', 'rough_wood', rough_min=0.5, sat=0.55, target=(0.42, 0.35, 0.27), spec=0.14))
   ang = math.radians(65); f = Vector((-math.cos(ang), -math.sin(ang), 0)); n_in = Vector((-f.y, f.x, 0))
   if n_in.dot(Vector((-1, 0, 0))) < 0: n_in = -n_in
   K = Vector((Lh, 0, zc)); seats = n_in
@@ -570,7 +576,7 @@ def stone_adze():
   info.setdefault('blade_knapped_share', round(float(mask[V_ <= 0.48].mean()), 3))
   # --- sinew wraps, wound on the blade and foot as built (before they become objects)
   wraps = []; ha, hb_ = 0.0012, 0.00055
-  for s0, tn in ((0.045, 7), (0.078, 6), (0.108, 6)):
+  for s0, tn in (((0.045, 7), (0.078, 6), (0.108, 6)) if not real else ((0.038, 11), (0.066, 11), (0.094, 8))):   # real: three close-wound runs, 1-3 mm apart
     wraps.append(_k1_wrap([foot_bm, blade_bm], K, f, seats, Z, s0, tn, ha, hb_))
   for bm_ in [stem_bm, foot_bm, blade_bm] + wraps: bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces[:])   # the foot and the ribbon lofted inside out (found by the bind check)
   haft = weld([mesh_obj(ID + '_haft', stem_bm, wood, uv=False), mesh_obj(ID + '_foot', foot_bm, wood, uv=False)])
@@ -586,7 +592,7 @@ def stone_adze():
   P = lambda q: T @ Vector(q); D = lambda q: (T.to_3x3() @ Vector(q)).normalized()
   finish_static(parts); info['parts'] += ['branch-fork haft', 'knapped and ground greenstone blade', 'three sinew wraps']
   e_mid = K + f * bl1 + seats * (foot_half(bl1) - seat_d + h0)
-  tool_point('hold', tuple(P((0.10, hy(0.25), zc))), 'hold', grip_axis=list(D((1, 0, 0))), grip='power')
+  tool_point('hold', tuple(P((0.10, hy(0.25), zc))), 'hold', grip_axis=list(D((1, 0, 0))), grip='power', **({'wear_len_m': 0.22, 'wear_r_m': 0.032} if real else {}))
   ew = wd(1.0)
   tool_point('chop', tuple(P(e_mid)), 'chop', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], blade=ID + '_blade', blade_normal=list(D(seats)), cut_dir=list(D(f)))
   tool_point('hollow', tuple(P(e_mid)), 'hollow', edge=[list(P(e_mid - Z * ew * 0.6)), list(P(e_mid + Z * ew * 0.6))], swing_normal=list(D(Z)), swing_centre=list(P((0.05, 0, zc))))
