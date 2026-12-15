@@ -142,6 +142,17 @@ if actions and arms:
       for x in np.arange(f0, f1 + 1e-6, st_): plan.append((ac, float(x)))
     else:
       for k in range(NF): plan.append((ac, int(round(f0 + (f1 - f0) * k / max(1, NF - 1)))))
+# node clips (15 Dec, Duet batch 3: the spinning wheel's 'spin' moves empties, not bones, so this file only ever saw its
+# static frame): with no armature, every keyed object plays its own imported clip; sample the whole clip range
+NODE_ANIM = [o for o in sc.objects if o.type != 'ARMATURE' and o.animation_data and o.animation_data.action]
+if NODE_ANIM and not arms:
+  f0 = min(o.animation_data.action.frame_range[0] for o in NODE_ANIM); f1 = max(o.animation_data.action.frame_range[1] for o in NODE_ANIM)
+  plan = []
+  if os.environ.get('PEN_FPS'):
+    st_ = sc.render.fps / sc.render.fps_base / float(os.environ['PEN_FPS'])
+    for x in np.arange(f0, f1 + 1e-6, st_): plan.append(('node', float(x)))
+  else:
+    for k in range(NF): plan.append(('node', f0 + (f1 - f0) * k / max(1, NF - 1)))
 def deep_inside(Vx, idx, V, F):
   """share of the sampled vertices idx of Vx deeper than DEPTH inside the solid (V, F); max depth"""
   if not len(idx) or len(F) < 4: return 0.0, 0.0, 1
@@ -152,12 +163,13 @@ def deep_inside(Vx, idx, V, F):
     if inside(bvh, p): deep += 1; dmax = max(dmax, nb[3])
   return deep, dmax, step
 for ac, fr in plan:
-  if ac is not None:
+  if ac == 'node': sc.frame_set(int(fr), subframe=float(fr - int(fr)))
+  elif ac is not None:
     for a in arms:
       ad = a.animation_data_create(); ad.action = ac
       if hasattr(ad, 'action_suitable_slots') and ad.action_slot is None and len(ad.action_suitable_slots): ad.action_slot = ad.action_suitable_slots[0]   # Blender 4.4+ slotted actions: no slot = no motion
     sc.frame_set(int(fr), subframe=float(fr - int(fr)))
-  G = frame_bodies(); frames_done += 1; tag = (ac.name if ac else 'static') + ('@%d' % fr if float(fr).is_integer() else '@%.2f' % fr)
+  G = frame_bodies(); frames_done += 1; tag = (('clip' if ac == 'node' else ac.name) if ac else 'static') + ('@%d' % fr if float(fr).is_integer() else '@%.2f' % fr)
   for k, reg in REGS.items():          # a body against itself, region by region
     V, F = G[k]; Vn = np.array([v[:] for v in V])
     for ia, ra in enumerate(names):
@@ -182,7 +194,7 @@ for ac, fr in plan:
       below = Xn[:, 2] < -(float(os.environ.get('WR_SINK', 0.02)) + BEDDED); share = float(below.mean())
       if share > SHARE: worst.append({'frame': tag, 'object': x, 'kind': 'ground', 'a': x, 'b': 'ground', 'share': round(share, 4), 'depth_m': round(float(-Xn[:, 2].min()), 3)})
 worst.sort(key=lambda w: -w['share'] * (w['depth_m'] + 1e-3))
-rep = {'files': files, 'motion': MOTION, 'frames': frames_done, 'actions': [a.name for a in actions], 'depth_tol_m': DEPTH, 'share_tol': SHARE,
+rep = {'files': files, 'motion': MOTION, 'frames': frames_done, 'actions': [a.name for a in actions], 'node_clip': bool(NODE_ANIM and not arms), 'depth_tol_m': DEPTH, 'share_tol': SHARE,
        'hits': worst[:60], 'n_hits': len(worst), 'verdict': 'FAIL' if worst else 'PASS'}
 if os.environ.get('PEN_ALL') == '1': rep['hits_all'] = worst   # every hit (wear compares a worn figure with its bare body)
 json.dump(rep, open(OUT, 'w'), indent=1)
