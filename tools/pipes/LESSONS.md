@@ -1070,3 +1070,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: day-90 vuga (16 lashed 4 cm reeds) had no part broad enough for crop_targets, so crops.py framed one reed against sky.
 - Fix: crop_targets falls back to the main stuff's bodies as ONE box when they are packed (summed cross-sections >= 0.6 of the box; spaced logs stay excluded, they showed sky gaps). Crops now fill with reed.
 - Still open: identical, perfectly straight 4 cm tubes read as a render (realness -8 vs real reed -5.4) whatever the scan (rough_wood or a lengthwise bamboo grain, which read as plastic): needs per-stem variation (bend, nodes, tone), not a texture.
+
+## Coach body: curves from an end turn-under, lines laid on the pre-hole skin (coach, 15 Dec)
+- A coach reads as a box from its flat ends and straight underside, not its sides. Fix: each loft section maps x per point (ein(z): no turn-under above the waist, full at the swept-up bottom corner) and the belly sweep starts at 0.3 of the half-length; the side elevation becomes a rounded tub under a straight waist. Spec keys end_tuck_rear/front, belly_sweep, roof_crown.
+- Gold lines, beads and panel loops are placed by raycasting a BVH of the hollow skin taken BEFORE the window/door holes are cut, so every line sits on the curve 3 mm proud. Interior floor cloth and bench bases are INTERSECTed with an inner shell 5 mm inside the skin, so nothing pokes through the curved belly or ends.
+- Parts hung from a curved body (springs, hangers, boot stays, brake boss) take their end from a raycast to the body or boot, never a fixed z/y.
+- Road-coach wheels: 14 spokes hind, 12 fore, staggered oval spokes, felloes in n/2 segments with visible joints, iron tyre a little narrower than the felloe (no coincident side faces for world_rules).
