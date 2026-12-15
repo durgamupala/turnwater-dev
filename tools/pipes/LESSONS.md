@@ -1083,3 +1083,25 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: scan() sorts the new objects by name. physics_settle also sorts movers and statics by name and pins fps 24, frames, substeps 20, iterations 30, time_scale 1, split impulse off, a fresh world and point cache per piece (cheap insurance). assemble.py prints ASSEMBLE_HASH (sha1 of every exported mesh's world vertices at 0.01 mm) and stores it as vertex_hash in the assemble json. ASSEMBLE_OFFLINE=1 now also stands in for scan models (8 lumpy stones per asset, seeded by its name, imported through the same glTF path), never shipped.
 - Gate: `bash props/repeat.sh stone_ring hearth_ring 1 3` (N builds in separate processes, one hash or FAIL). hearth_ring SEED 1: 3/3 f2d7c3bec4e800e5, SEED 2: 3/3 6ffe96c3823677bb; firewood SEED 1: 3/3; planted fault (unsorted scan pool) -> 3 distinct hashes, REPEAT FAIL. world_rules on the hearth: solids, rest, stable, settle, stack (15 pieces), surfaces PASS.
 - Rule: never iterate a set (or dict built from one) of bpy objects, meshes or bmesh elements where order reaches rnd or physics; sort by name. Judge a look change on builds that repeat first, then on several seeds.
+
+## Reference photo standard + eye-check gate (15 Dec, owner: "real photo taken itself is bad ... that bad photo might have made pipeline build bad")
+- Problem: the photo bar is only as good as its refs, and threads TUNE toward them. Eye review of the 49 passing sheets (review/passed_15dec) found
+  wrong refs inside "passes": all 7 rooms judged against the same few kitchen photos (two greyscale) whatever the room was, and the farmhouse store
+  "passed" with an all-black render; tv_unit refs = a bedroom and a monitor on a shelf; wood_chisel and hand_saw refs include knives; hearth_ring
+  has logs in a forest; milky_way_core has a false-colour infrared map; sky_skiff a CG render; quern and offering stone refs are mostly plain
+  boulders. Pump drill refs were power drills, water pumps and a patent page (works). Clay pot refs are ALL museum plinth shots while we shot the
+  pot in a field. Items with good refs (toilet, toaster, desk telephone, pocket watch, extinguisher, paper glider, small moon, galaxies, horse,
+  woven basket, camera, frame drum, treadwheel crane) are the ones whose passes also look right by eye.
+- STANDARD for a ref (what the good sets share): (1) the SAME kind, era and size of thing (a saddle quern, not a rotary quern or a boulder;
+  a hand frame drum, not a drum kit); (2) a real photograph, colour, natural or room light: no drawings, patents, renders, toys, infrared/false
+  colour, B/W archive plates unless the item IS archival; (3) the whole thing in frame and filling ~25-70% of it, one main object (no display
+  cases of ten pots, no tool sets, no crowds; hands only when the thing still fills the frame); (4) >= 320 px short side, not blurred;
+  (5) >= 8 kept after the eye-check, more than one maker/site so one photographer's look does not set the bar; (6) the SHOT matches the
+  ref context: museum-plinth refs -> judge a studio shot, in-situ refs -> field/room shot (otherwise the backdrop is what gets scored).
+- GATE: qa/ref_audit.py SUBJECTS.json OUT -> OUT/<id>_refs.jpg shows exactly the photos that judge (photo_ref.gather: same search, title
+  filters, dedupe, relevance gate) with hints (small, grey, drawing/render/toy/text/hands/display-case, odd one out). Look at every tile, then
+  ref_audit.py --record OUT ID --drop 3,7 --note why --by <thread> -> qa/ref_checks.json {seen, drop}. photo_ref never uses dropped titles and
+  reports refs_checked; precheck.sh prints UNCHECKED_PASS (not counted, not queued) for a pass judged by unseen refs and tags FIX lines
+  '[refs not eye-checked: audit before tuning]'. REF_TOO_FEW (< 8 kept) = fix the query (oi:/oil:/met:/better words), do not tune.
+  REF_REQUIRE_CHECKED=0 only for a lab run, never for a verdict.
+- Do it BEFORE tuning: an item whose refs are wrong has no gap to close yet.

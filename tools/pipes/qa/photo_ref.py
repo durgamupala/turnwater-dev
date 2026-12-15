@@ -353,34 +353,49 @@ def reference(query, n=24):
   return {'P': P, 'cn': cn, 'loo': loo, 'n': len(ims)}
 def typicality(ref, im):
   e = emb([im])[0]; sim = float(e @ ref['cn']); return float((ref['loo'] < sim).mean()), sim
+REF_CHECKS_PATH = os.environ.get('REF_CHECKS', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref_checks.json'))
+try: REF_CHECKS = json.load(open(REF_CHECKS_PATH))
+except Exception: REF_CHECKS = {}
+def gather(s):
+ """the reference set that judges subject s: search (cached), title filters, eye-check drops, fetch, dedupe, relevance.
+ Shared by the scorer below and qa/ref_audit.py, so the audit sheet shows exactly the photos that judge."""
+ try: ph = commons(s['query'], s.get('n', 24))
+ except Exception as e: print('COMMONS_FAIL', s['id'], repr(e)[:80]); ph = []
+ ims = []; used = []
+ NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
+ # shared defaults (household 13 Dec, 39 hut items): archive find sheets, negatives, watercolours and design drawings
+ # are not photos of the thing; REF_NOT_TITLE_DEFAULT=0 turns them off for a subject that IS such a record
+ if os.environ.get('REF_NOT_TITLE_DEFAULT', '1') != '0' and not s.get('keep_archive_titles'):
+   NT += [w for w in ('findid', 'dura-europos', 'archival photograph', ', nga', 'design for a', 'index of american design') if w not in NT]
+ ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
+ TA = [w.lower() for w in s.get('title_any', [])]    # optional: the title must name the subject (effects footprints)
+ if TA: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in TA)]
+ NEED = [w.lower() for w in s.get('need_title', [])]   # title must name the thing (sound thread: a bar built from the wrong thing judges nothing)
+ if NEED: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in NEED)]
+ # 15 Dec owner ('real photo taken itself is bad ... might have made pipeline build bad'): refs are eye-checked with
+ # qa/ref_audit.py and the verdict per title is kept in qa/ref_checks.json {id: {seen: [titles], drop: [titles]}}.
+ # Dropped titles never judge; a ref title nobody has looked at yet makes the item 'refs unchecked' (see report).
+ eye = REF_CHECKS.get(str(s['id'])) or {}
+ if eye.get('drop'): ph = [(t, u) for t, u in ph if t not in set(eye['drop'])]
+ fails = []
+ for t, u in ph:
+   try: ims.append(fetch(u)); used.append(t)
+   except Exception as e: fails.append('%s: %s' % (type(e).__name__, str(e)[:80]))
+ if fails: print('FETCH_SKIP', s['id'], len(fails), 'of', len(ph), fails[0], flush=True)   # never skip silently: 'no refs' must not hide failed downloads
+ if len(ims) < 6: return {'no_refs': {'verdict': 'NO_REFS', 'photos': len(ims), 'fetch_failed': len(fails), 'first_error': fails[0] if fails else None}, 'ims': ims, 'used': used, 'ph': ph, 'eye': eye}
+ P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+ kk, dropped = relevance(P, s, used) if os.environ.get('REF_RELEVANCE', '1') != '0' else (on_topic(P, s.get('subject') or s['query'], s.get('not', [])), []); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+ for t_, why_ in dropped: print('REF_DROP', s['id'], why_, '|', t_[:90], flush=True)
+ if len(ims) < 8: return {'no_refs': {'verdict': 'NO_REFS', 'photos': len(ims), 'refs_dropped': dropped}, 'ims': ims, 'used': used, 'P': P, 'dropped': dropped, 'ph': ph, 'eye': eye}
+ return {'ims': ims, 'used': used, 'P': P, 'dropped': dropped, 'ph': ph, 'eye': eye}
 if __name__ == '__main__':
  S = json.load(open(sys.argv[1])); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
  report = {}
  for s in S:
    _deadline[0] = _time.time() + BUDGET
-   try: ph = commons(s['query'], s.get('n', 24))
-   except Exception as e: print('COMMONS_FAIL', s['id'], repr(e)[:80]); ph = []
-   ims = []; used = []
-   NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
-   # shared defaults (household 13 Dec, 39 hut items): archive find sheets, negatives, watercolours and design drawings
-   # are not photos of the thing; REF_NOT_TITLE_DEFAULT=0 turns them off for a subject that IS such a record
-   if os.environ.get('REF_NOT_TITLE_DEFAULT', '1') != '0' and not s.get('keep_archive_titles'):
-     NT += [w for w in ('findid', 'dura-europos', 'archival photograph', ', nga', 'design for a', 'index of american design') if w not in NT]
-   ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
-   TA = [w.lower() for w in s.get('title_any', [])]    # optional: the title must name the subject (effects footprints)
-   if TA: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in TA)]
-   NEED = [w.lower() for w in s.get('need_title', [])]   # title must name the thing (sound thread: a bar built from the wrong thing judges nothing)
-   if NEED: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in NEED)]
-   fails = []
-   for t, u in ph:
-     try: ims.append(fetch(u)); used.append(t)
-     except Exception as e: fails.append('%s: %s' % (type(e).__name__, str(e)[:80]))
-   if fails: print('FETCH_SKIP', s['id'], len(fails), 'of', len(ph), fails[0], flush=True)   # never skip silently: 'no refs' must not hide failed downloads
-   if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims), 'fetch_failed': len(fails), 'first_error': fails[0] if fails else None}; continue
-   P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   kk, dropped = relevance(P, s, used) if os.environ.get('REF_RELEVANCE', '1') != '0' else (on_topic(P, s.get('subject') or s['query'], s.get('not', [])), []); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   for t_, why_ in dropped: print('REF_DROP', s['id'], why_, '|', t_[:90], flush=True)
-   if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims), 'refs_dropped': dropped}; continue
+   g_ = gather(s); ims, used = g_['ims'], g_['used']
+   if 'no_refs' in g_: report[s['id']] = g_['no_refs']; continue
+   P, dropped, eye = g_['P'], g_['dropped'], g_['eye']
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
    # 13 Dec minds (LESSONS, PR 187): frame-filling material crops ('crops_*') scored contrast z -3.6..-4.3 against WHOLE
@@ -489,6 +504,7 @@ if __name__ == '__main__':
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
    report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'refs_dropped': dropped, 'renders': res, 'other_views': _views,
                       'grey_refs': GREY, 'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(len(NAMES))},   # mean, sd: lets shots be tuned off-pod
-                      'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
+                      'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX',
+                      'refs_checked': bool(eye.get('seen')) and all(t in set(eye['seen']) for t in used), 'refs_unchecked': [t for t in used if t not in set(eye.get('seen') or [])][:40]}
    print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
  json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)
