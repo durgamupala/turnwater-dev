@@ -13,7 +13,7 @@
   "paraglider"
  ],
  "photo": {
-  "query": "hang glider launch | hang glider landing field | hang glider on hill | hang glider rigging | hang gliding",
+  "query": "hang glider on the ground | delta wing hang glider | hang glider setup | hang glider flying low over a hill",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
@@ -21,7 +21,10 @@
   "not": [
    "a kite flying in the sky",
    "a paraglider canopy",
-   "a museum display or catalogue photo on a plain backdrop"
+   "a paraglider launch site",
+   "a powered trike microlight",
+   "a museum display or catalogue photo on a plain backdrop",
+   "a view from the air"
   ],
   "control_not": [
    "a step stool",

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Reference contact sheets for Highward items (owner 15 Dec: bad ref photos steer builds). Fetches each spec's photo.query
+# through qa/photo_ref.gather (same search + filters as the photo bar) and writes OUT/<id>_refs.jpg for the eye-check.
+# Pods can reach Commons; containers get 429, so new queries run here on a pod and the fetched searches land in refcache.
+#   bash highward/ref_sheets.sh OUT ID [ID ...]      then: python3 qa/ref_audit.py --record OUT ID --drop 3,7 --note why --by highward
+set -u
+OUT=$1; shift; H=$(cd "$(dirname "$0")" && pwd); Q=$H/../qa; PY=${CLIP_PY:-python3}
+mkdir -p $OUT
+python3 - $H/specs "$@" > $OUT/subjects.json <<'PY'
+import json, sys, os
+d, ids = sys.argv[1], sys.argv[2:]; L = []
+for i in ids:
+  ph = json.load(open(os.path.join(d, i + '.json'))).get('photo', {})
+  L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': []}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
+print(json.dumps(L))
+PY
+$PY $Q/ref_audit.py $OUT/subjects.json $OUT 2>&1 | grep -v '^COMMONS_' | tail -n 40

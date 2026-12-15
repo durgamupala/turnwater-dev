@@ -13,7 +13,7 @@
   "radio antenna"
  ],
  "photo": {
-  "query": "airship mooring mast | mooring mast | lattice steel tower | oi:Tower",
+  "query": "airship mooring tower | Zeppelin mooring mast | lattice mooring mast | steel lattice observation tower",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "kloofendal_48d_partly_cloudy",
@@ -22,7 +22,10 @@
   "not": [
    "a phone mast with antennas",
    "an electricity pylon",
-   "a radio tower"
+   "a radio tower",
+   "a concrete television tower",
+   "an airship filling the picture",
+   "wreckage or debris"
   ],
   "control_not": [
    "a step stool",

@@ -13,7 +13,7 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "glass skywalk | glass floor bridge | glass footbridge",
+  "query": "glass bottom bridge | glass suspension bridge | glass skywalk cliff | glass walkway canyon",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "harties_cliff_view",
@@ -23,7 +23,11 @@
   "gap": "0.07:0.93",
   "not": [
    "a glass building facade",
-   "a shop window"
+   "a shop window",
+   "a mountain view with no bridge",
+   "looking down through a glass floor",
+   "feet standing on glass",
+   "a city skyline"
   ],
   "control_not": [
    "a step stool",
