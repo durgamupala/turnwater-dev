@@ -37,6 +37,11 @@ if clip_fr is not ours_fr:
   vs = (backplate.visible_extent if sparse else backplate.visible_share)(fl_, J['context']); vmin = J.get('visible_min', 0.05 if sparse else 0.02)
   V['visible_share'] = {'value': round(vs, 4), 'min': vmin, 'measure': 'extent' if sparse else 'coverage', 'pass': vs >= vmin}
   if vs < vmin: issues.append('effect too small in its context view (%s %.1f%% of the frame, need %.0f%%): CLIP would judge the plate' % ('extent' if sparse else 'coverage', vs * 100, vmin * 100))
+def photo_subject_spec(ID, E):
+  # one effect's photo-bar subject in photo_ref's SUBJECTS format (also what qa/ref_audit.py is given: effects_subjects.py)
+  J = E['judge']
+  return {'id': ID, 'query': J['photo_query'], 'n': int(J.get('photo_n', 30)), 'subject': J.get('photo_subject', J.get('subject', E.get('catalog', ID))),
+          'not': J.get('photo_not', []), 'not_title': J.get('photo_not_title', [])}
 PHOTO_BAR = len(clips) < 3 and bool(J.get('photo_query'))
 if len(clips) < 3 and not PHOTO_BAR: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
 ok, st = measure.judge(ours, clips, kind); V['stats'] = st
@@ -53,19 +58,27 @@ if PHOTO_BAR:
   V['bar'] = 'photos (no footage: motion not judged)'
   try:
     sys.path.insert(0, os.path.join(HERE, '..', 'qa')); sys.path.insert(0, os.environ.get('FX_PHOTO_REF_DIR', os.path.join(HERE, '..', 'qa'))); import photo_ref as PR   # tests stub it
-    subj = J.get('subject', E.get('catalog', ID)); ims = []; titles = []
-    for t, u in PR.commons(J['photo_query'], int(J.get('photo_n', 30))):
-      try: ims.append(PR.fetch(u)); titles.append(t)
-      except Exception as ex_: print('PHOTO_SKIP', t[:40], str(ex_)[:60], flush=True)
-    P = PR.emb(ims) if ims else np.zeros((0, 768))
-    if len(P): kk = PR.dedupe(P); P = P[kk]; titles = [titles[i] for i in kk]
-    # shared ref-relevance gate (photo_ref.relevance, 13 Dec): off-subject, renders, models, outliers dropped and
-    # logged; judge.photo_subject names the phenomenon as photographed (a geyser landscape for a steam vent),
-    # judge.photo_not the look-alikes to refuse
-    dropped = []
-    if len(P):
-      kk, dropped = PR.relevance(P, {'id': ID, 'query': J['photo_query'], 'subject': J.get('photo_subject', subj), 'not': J.get('photo_not', [])}, titles)
-      P = P[kk]; titles = [titles[i] for i in kk]
+    subj = J.get('subject', E.get('catalog', ID))
+    SUBJ = photo_subject_spec(ID, E)
+    if hasattr(PR, 'gather'):
+      # the shared reference set (photo_ref.gather): same search, title filters, eye-check drops from qa/ref_checks.json
+      # (15 Dec owner: bad real photos steer the build) and relevance gate as qa/ref_audit.py shows on its sheet
+      g_ = PR.gather(SUBJ); titles = list(g_.get('used', [])); dropped = list(g_.get('dropped', []))
+      P = g_.get('P')
+      if P is None or 'no_refs' in g_: P = np.zeros((0, 768)); titles = []
+      eye_ = g_.get('eye') or {}
+      V['refs_checked'] = bool(titles) and set(titles) <= set(eye_.get('seen', []))
+    else:
+      ims = []; titles = []
+      for t, u in PR.commons(J['photo_query'], int(J.get('photo_n', 30))):
+        try: ims.append(PR.fetch(u)); titles.append(t)
+        except Exception as ex_: print('PHOTO_SKIP', t[:40], str(ex_)[:60], flush=True)
+      P = PR.emb(ims) if ims else np.zeros((0, 768))
+      if len(P): kk = PR.dedupe(P); P = P[kk]; titles = [titles[i] for i in kk]
+      dropped = []
+      if len(P):
+        kk, dropped = PR.relevance(P, SUBJ, titles)
+        P = P[kk]; titles = [titles[i] for i in kk]
     for t_, why_ in dropped: print('REF_DROP', ID, why_, '|', t_[:90], flush=True)
     V['photo_titles'] = titles; V['refs_dropped'] = [{'title': t_, 'why': w_} for t_, w_ in dropped]
     if len(P) < 8: raise RuntimeError('only %d on-topic real photos of %r' % (len(P), J['photo_query']))

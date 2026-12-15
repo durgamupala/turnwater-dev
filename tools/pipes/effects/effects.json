@@ -148,13 +148,14 @@
      },
      "bed_png": "beds/campfire.png"
     },
-    "photo_query": "oil:Campfire | oil:Bonfire",
+    "photo_query": "oil:Campfire | oil:Bonfire | campfire in a stone ring | wood campfire on the ground",
     "photo_not": [
      "a fireplace indoors",
      "a barbecue grill",
      "a forest fire seen from far away",
      "a candle"
-    ]
+    ],
+    "photo_subject": "an open wood campfire burning on the ground, whole fire in frame"
    },
    "atlas": {
     "fill_min": 0.08
@@ -303,12 +304,13 @@
      },
      "bed_png": "beds/hand_torch.png"
     },
-    "photo_query": "oil:Torch | oil:Flame",
+    "photo_query": "burning torch | flaming torch | wooden torch fire | fire torch at night",
     "photo_not": [
      "an electric flashlight",
      "an olympic torch ceremony",
      "a welding torch"
-    ]
+    ],
+    "photo_subject": "a hand-held wooden torch burning with an open flame"
    },
    "atlas": {
     "fill_min": 0.08
@@ -542,12 +544,13 @@
      "cast_light": 0,
      "base_effect": "campfire"
     },
-    "photo_query": "oil:Campfire | oil:Bonfire",
+    "photo_query": "oil:Campfire | campfire sparks long exposure | sparks rising from a campfire",
     "photo_not": [
      "a fireworks display in the sky",
      "a fireplace indoors",
      "a barbecue grill"
-    ]
+    ],
+    "photo_subject": "glowing sparks rising from a campfire at night"
    }
   },
   {
@@ -754,12 +757,13 @@
      "ev": -3,
      "base_light": 4
     },
-    "photo_query": "oil:Smoke",
+    "photo_query": "campfire smoke | smoke rising from a campfire | smoking campfire | wood fire smoke",
     "photo_not": [
      "a factory chimney",
      "a cigarette",
      "a forest fire seen from far away"
-    ]
+    ],
+    "photo_subject": "smoke rising from a wood campfire"
    }
   },
   {
@@ -886,8 +890,8 @@
      "bottom": 0.85,
      "albedo": 0.5
     },
-    "photo_query": "oil:Dust",
-    "photo_subject": "a cloud of dust kicked up from dry ground",
+    "photo_query": "dust puff | dust kicked up by hooves | stamping dust | cloud of dust from the ground",
+    "photo_subject": "a small puff of dust kicked up from dry ground",
     "photo_not": [
      "a dust storm covering a whole city",
      "dusty furniture indoors",

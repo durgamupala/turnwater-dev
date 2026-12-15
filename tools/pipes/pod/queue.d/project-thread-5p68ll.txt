@@ -20,3 +20,4 @@ fx47: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx47 campfire camp
 fx48: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx48 explosion_small steam_vent flint_sparks
 fx49: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx49 hand_torch
 fx50: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx50 snow_fall rain_heavy
+fx51: cd $SRC/tools/pipes/effects && python3 effects_subjects.py > /workspace/results/fx51_subjects.json && COMMONS_BUDGET_S=240 python3 ../qa/ref_audit.py /workspace/results/fx51_subjects.json /workspace/results/fx51

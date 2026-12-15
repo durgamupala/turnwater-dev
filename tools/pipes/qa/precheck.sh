@@ -41,6 +41,9 @@ for k, v in r.items():
   if not isinstance(v, dict): continue
   vd = v.get('verdict', '?'); fl = floating(k)
   if fl: out.append('INVALID %s floating (%s): fix placement/pose, then re-run' % (k, fl)); continue
+  # 15 Dec owner: a pass judged against photos nobody has looked at is not a pass (qa/ref_audit.py + qa/ref_checks.json)
+  if vd == 'PASS' and not v.get('refs_checked') and os.environ.get('REF_REQUIRE_CHECKED', '1') != '0':
+    out.append('UNCHECKED_PASS %s refs not eye-checked (%d unseen): run qa/ref_audit.py, look, record, re-run' % (k, len(v.get('refs_unchecked', [])))); continue
   if vd == 'PASS': ok.append(k); out.append('PASS %s' % k)
   elif vd == 'NO_REFS': out.append('NO_REFS %s' % k)
   else:
@@ -49,6 +52,6 @@ for k, v in r.items():
     cs_ = re.sub(r'\.v\d+(\.[A-Za-z]+)$', r'\1', cb_)
     rs = [x for x in rs if not isinstance(x, dict) or (os.path.basename(x.get('render', '')) != cb_ and x.get('view_group') != cs_)] or rs
     b = max(rs, key=lambda x: x.get('realness_z', -99)) if rs and isinstance(rs, list) and isinstance(rs[0], dict) else {}
-    out.append('FIX %s %s %s' % (k, b.get('realness_z', '?'), '; '.join(b.get('issues', []))[:200]))
+    out.append('FIX %s %s %s%s' % (k, b.get('realness_z', '?'), '' if v.get('refs_checked') else '[refs not eye-checked: audit before tuning] ', '; '.join(b.get('issues', []))[:200]))
 open(sys.argv[2], 'w').write('\n'.join(out) + '\n'); print('\n'.join(out)); print('PRECHECK_PASS', ' '.join(ok))
 PY
