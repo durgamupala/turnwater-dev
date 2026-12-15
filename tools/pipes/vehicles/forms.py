@@ -306,6 +306,32 @@ def cart():
   USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
   feat('yoke', 'control', tip + V3((0, 0, 0.06)), does='the yoke rests on the oxen necks, tied by rawhide')
   feat('axle', 'control', V3((xa, track / 2 + t * 2.0, R)), does='wheels turn on the fixed axle; greased with fat')
+  if _wz_on('CART_WEAR') and wood in M:   # 15 Dec (b3 work vehicles, CART_WEAR=0: the old cart): a cart that works the
+    # road. All in the shader, baked into the atlas (no triangles): the grey oak silvered and rubbed pale on every edge
+    # hands and loads touch, dirt packed in the joints, thin mud spray thrown up the wheels and stakes; the rims caked with
+    # road mud all round (by radius, so it stays on the rim as the wheel turns); axle fat black and shiny round each nave
+    # and axle end; the yoke polished dark where the oxen's necks bear
+    yw_ = F.get('yoke_w', 1.2) / 2
+    paint_wear(wood, streaks_z=(0.06, 0.9), rub=0.3, rub_col=(0.29, 0.27, 0.24), recess=0.45, dust=(0.17, 0.135, 0.095),
+               mottle=0.22, rough_var=0.2, streak_scale=22.0)
+    def rim_(n, L):
+      g, X, Y, Z = _geo(n, L); r_ = _wz_radius(n, L, X, Z, xa, R)
+      onw = _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', _mth(n, L, 'ABSOLUTE', Y), track / 2)), t * 0.9, t * 1.6, 1.0, 0.0)
+      br = _wz_noise(n, L, _wz_vec(n, L, X, Y, Z, 1.0, 3.0, 1.0), 7.0, 0.32, 0.52)
+      return _mth(n, L, 'MULTIPLY', _mth(n, L, 'MULTIPLY', _smooth(n, L, r_, R - 0.17, R - 0.05, 0.0, 1.0), onw), br)
+    _wear_zone(wood, rim_, (0.2, 0.16, 0.11), rough=0.95, bump=0.0015)   # dried road mud: paler than the wood, dull
+    def grease_(n, L):
+      g, X, Y, Z = _geo(n, L); r_ = _wz_radius(n, L, X, Z, xa, R); ay = _mth(n, L, 'ABSOLUTE', Y)
+      iny = _mth(n, L, 'MULTIPLY', _smooth(n, L, ay, track / 2 - 0.16, track / 2 - 0.08, 0.0, 1.0), _smooth(n, L, ay, track / 2 + t * 2.3, track / 2 + t * 2.6, 1.0, 0.0))
+      br = _wz_noise(n, L, _wz_vec(n, L, X, Y, Z), 22.0, 0.3, 0.5)
+      return _mth(n, L, 'MULTIPLY', _mth(n, L, 'MULTIPLY', _smooth(n, L, r_, 0.075, 0.17, 1.0, 0.0), iny), br)
+    _wear_zone(wood, grease_, (0.03, 0.025, 0.018), rough=0.32)
+    def neck_(n, L):
+      g, X, Y, Z = _geo(n, L); ay = _mth(n, L, 'ABSOLUTE', Y)
+      on = _mth(n, L, 'MULTIPLY', _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', X, tip.x)), 0.04, 0.09, 1.0, 0.0),
+                _mth(n, L, 'MULTIPLY', _smooth(n, L, ay, yw_ * 0.3, yw_ * 0.4, 0.0, 1.0), _smooth(n, L, ay, yw_ * 0.75, yw_ * 0.85, 1.0, 0.0)))
+      return _mth(n, L, 'MULTIPLY', on, _smooth(n, L, Z, tip.z + 0.07, tip.z + 0.03, 0.0, 1.0))
+    _wear_zone(wood, neck_, (0.12, 0.093, 0.068), rough=0.42)
 
 
 def _boot(m, zw, col):
@@ -317,6 +343,45 @@ def _boot(m, zw, col):
   mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs['Factor'].default_value = 1.0; nt.links.new(src, mu.inputs[6])
   mu.inputs[7].default_value = (col[0] / 0.03, col[1] / 0.03, col[2] / 0.03, 1); nt.links.new(mu.outputs[2], mx.inputs[7])
   nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+
+
+def _wz_on(flag):
+  """15 Dec (b3 work vehicles): per-vehicle wear flags, on by default; FLAG=0 builds the old (pre-wear) vehicle"""
+  return os.environ.get(flag, '1') != '0'
+
+
+def _wz_noise(n, L, vec, scale, lo, hi, detail=3.0):
+  """soft 0..1 patches of world-space noise: vec a vector socket (stretch it to make scrapes or runs)"""
+  nz = n.new('ShaderNodeTexNoise'); L.new(vec, nz.inputs['Vector']); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = detail
+  return _smooth(n, L, nz.outputs['Fac'], lo, hi, 0.0, 1.0)
+
+
+def _wz_vec(n, L, X, Y, Z, kx=1.0, ky=1.0, kz=1.0):
+  cx = n.new('ShaderNodeCombineXYZ')
+  for i, (s_, k_) in enumerate(((X, kx), (Y, ky), (Z, kz))): L.new(_mth(n, L, 'MULTIPLY', s_, k_), cx.inputs[i])
+  return cx.outputs[0]
+
+
+def _wz_radius(n, L, X, Z, xa, za):
+  """distance from a y-axis line at (xa, za): a wheel's radius, rotation-free (mud on a rim stays on the rim as it turns)"""
+  dx = _mth(n, L, 'SUBTRACT', X, xa); dz = _mth(n, L, 'SUBTRACT', Z, za)
+  return _mth(n, L, 'SQRT', _mth(n, L, 'ADD', _mth(n, L, 'MULTIPLY', dx, dx), _mth(n, L, 'MULTIPLY', dz, dz)))
+
+
+def _wear_zone(name, fac, col, rough=None, bump=0.0):
+  """15 Dec (b3 work vehicles): one more wear layer in material name's shader, baked into the atlas like
+  bakedetail.paint_wear (no triangles): fac(n, L) -> 0..1 socket from world masks (bakedetail._geo), col mixed in by it;
+  rough: the roughness there (axle grease shines, caked mud is dull); bump: metres of relief where fac is 1 (caked mud +)"""
+  h_ = (lambda n, L, uv: _mth(n, L, 'MULTIPLY', fac(n, L), bump)) if bump else None
+  _detail(name, h_, strength=1.0, dist=0.002, colour=lambda n, L, uv, base_: _mixc(n, L, base_, fac(n, L), col, 'MIX'))
+  if rough is not None:
+    nt = M[name].node_tree; n, L = nt.nodes, nt.links; ri = n['Principled BSDF'].inputs['Roughness']
+    src = ri.links[0].from_socket if ri.links else None
+    mr = n.new('ShaderNodeMix'); mr.data_type = 'FLOAT'; L.new(fac(n, L), mr.inputs['Factor'])
+    if src is not None: L.new(src, mr.inputs[2])
+    else: mr.inputs[2].default_value = ri.default_value
+    mr.inputs[3].default_value = rough; L.new(mr.outputs[0], ri)
+  return name
 
 
 def _steam_works(sec, nx):
