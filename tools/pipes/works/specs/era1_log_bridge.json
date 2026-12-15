@@ -24,9 +24,10 @@
    "a steel or concrete bridge"
   ],
   "env": {
-   "METER": 0.61,
-   "FIELD_LOOK": "AgX - Very High Contrast"
-  }
+   "FIELD_LOOK": "AgX - Very High Contrast",
+   "GAP_CLIFF_H": 2.0
+  },
+  "gap": "0.12:0.88"
  },
  "fit": {
   "pipeline": "works",
