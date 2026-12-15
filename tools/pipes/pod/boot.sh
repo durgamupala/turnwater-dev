@@ -14,7 +14,7 @@ done
 echo "token ok: $([ -n "$TOK" ] && echo yes || echo no)"
 GG() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK" git "$@"; }
 git config --global user.name Claude; git config --global user.email noreply@anthropic.com
-GG clone -q --depth 1 -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"
+GG clone -q --depth 1 --filter=blob:none --sparse -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"   # 15 Dec: blobless sparse (outslim sets paths); full depth-1 tree took 20+ min, pods looked hung (p69)
 bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1 || git -C $W/out config gc.auto 0   # sparse: status/refs/own dir only (src is cloned below; rerun after)
 # shrink the out clone: every report fetches the shared branch tip, and old tips pile up as packs (12 Dec p54: 91 GB, disk full)
 outgc() { bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1; }
