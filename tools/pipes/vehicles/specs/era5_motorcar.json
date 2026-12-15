@@ -17,12 +17,13 @@
   "query": "oil:Ford model t | oil:Touring car | oil:Phaeton | oil:Steam car",
   "control_query": "vintage car | oi:Car",
   "control_scan": "wooden_ladder",
-  "side_on": 25,
+  "side_on": -30,
   "backplate": "cobblestone_parish_road",
   "env": {
    "GROUND_PATCH_TEX": "cobblestone_01",
    "FIELD_CONTACT": "0"
-  }
+  },
+  "cam_elev": 10
  },
  "fit": {
   "form": "motorcar",
@@ -45,9 +46,9 @@
   },
   "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real",
   "paint": [
-   0.05,
-   0.1,
-   0.065
+   0.018,
+   0.018,
+   0.02
   ],
   "features_required": [
    "horn",
