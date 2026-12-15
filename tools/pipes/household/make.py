@@ -1802,6 +1802,205 @@ elif RECIPE in ('trestle_table', 'bench'):
     use_point('lie', (0, 0, Hb + 0.03), 'rest', note='a narrow bench takes a nap, not a night')
     META.update(era='II', type='bench', mass_kg=14, front=[0, -1], seats=3)
 
+elif RECIPE == 'cupboard' and os.environ.get('CUPBOARD_DRESSER', '1') != '0':
+  # 15 Dec rebuild (Wavecairn: the painted cupboard scored -12.5..-13 and even a real scanned cabinet -10.9, because the
+  # checked real photos are mostly DRESSERS full of crockery). Era V waxed oak kitchen dresser 1.32 x 0.48 x 2.08, an
+  # original design: base on a moulded plinth with frame-and-panel sides, a bank of three graduated drawers (half-blind
+  # dovetails: pale pine tails, dark oak end-grain pins) between two fielded-panel doors on iron butt hinges, thumbnail-
+  # edged top over a small cove; open rack above with cyma-shaped sides, a boarded back, two shelves with plate rails,
+  # brass cup hooks, a scalloped frieze with pendant drops and a swept ogee cornice. Hand-worn wax: the fronts darken
+  # round each knob (where hands go, baked by the weather pass), edges wear, a little grime in the corners. Stocked
+  # with glazed ware (contents.py c_ware_*): plates on the rails, cups on hooks, jugs and bowls, two pieces chipped.
+  # CUPBOARD_DRESSER=0 builds the old painted cupboard below.
+  W, Dp, Hb, Ht, T = 1.32, 0.48, 0.90, 2.08, 0.022; yF, yB = -Dp / 2, Dp / 2; parts = []
+  def wood(nm, target, rmin=0.5): return scan_mat(nm, 'oak_veneer_01', '2k', rough_min=rmin, spec=0.35, sat=0.85, target=target)
+  oak = wood('dresser oak waxed', (0.30, 0.18, 0.09)); fronts = wood('dresser oak waxed fronts', (0.30, 0.18, 0.09))
+  endg = wood('dresser oak end grain', (0.25, 0.16, 0.085), 0.55); knobw = wood('dresser knob oak handled', (0.25, 0.15, 0.075), 0.4)   # display means: weathering darkens ~25 %, keep above the audit's black-bake floor
+  pine = flat_mat('dresser drawer pine wood', (0.36, 0.25, 0.135), rough=0.62, bump=0.35); inner = flat_mat('dresser inside pine wood', (0.30, 0.21, 0.115), rough=0.68, bump=0.3)
+  iron = flat_mat('dresser hinge iron metal', (0.09, 0.085, 0.08), rough=0.55, metal=1.0); brass = flat_mat('dresser escutcheon brass metal', (0.60, 0.44, 0.20), rough=0.35, metal=1.0)
+  hookm = flat_mat('cup hook brass metal', (0.62, 0.47, 0.24), rough=0.3, metal=1.0); keyh = flat_mat('keyhole dark iron metal', (0.02, 0.018, 0.016), rough=0.8, metal=1.0, micro=False)
+  def hand_rub(m, tint=(0.58, 0.46, 0.36), amt=0.55):
+    # where hands go: a soft patch round each knob, darker and warmer (hand grease in the wax). Object space: the part's
+    # origin sits on the knob line, custom prop knob_dx = the knobs' |x| (0 = one knob). Baked into the colour by the
+    # weather pass (glTF keeps no shader maths), so with WEATHER=0 it is left out and the plain wood exports.
+    if os.environ.get('WEATHER', '1') == '0': return m
+    nt = m.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); src = bs.inputs['Base Color'].links[0].from_socket
+    N = nt.nodes.new; L = nt.links.new
+    tc = N('ShaderNodeTexCoord'); sp = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'], sp.inputs[0])
+    at = N('ShaderNodeAttribute'); at.attribute_type = 'OBJECT'; at.attribute_name = 'knob_dx'
+    ab = N('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; L(sp.outputs['X'], ab.inputs[0])
+    dx = N('ShaderNodeMath'); dx.operation = 'SUBTRACT'; L(ab.outputs[0], dx.inputs[0]); L(at.outputs['Fac'], dx.inputs[1])
+    cb = N('ShaderNodeCombineXYZ'); L(dx.outputs[0], cb.inputs['X']); L(sp.outputs['Z'], cb.inputs['Z'])
+    ln = N('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L(cb.outputs[0], ln.inputs[0])
+    nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 45.0; nz.inputs['Detail'].default_value = 4.0; L(tc.outputs['Object'], nz.inputs['Vector'])
+    jit = N('ShaderNodeMath'); jit.operation = 'MULTIPLY_ADD'; L(nz.outputs['Fac'], jit.inputs[0]); jit.inputs[1].default_value = 0.03; L(ln.outputs['Value'], jit.inputs[2])
+    mr = N('ShaderNodeMapRange'); mr.clamp = True; L(jit.outputs[0], mr.inputs['Value']); mr.inputs['From Min'].default_value = 0.025; mr.inputs['From Max'].default_value = 0.095
+    mr.inputs['To Min'].default_value = amt; mr.inputs['To Max'].default_value = 0.0
+    mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.clamp_result = True
+    L(mr.outputs['Result'], mx.inputs['Factor']); L(src, [i for i in mx.inputs if i.name == 'A' and i.type == 'RGBA'][0])
+    [i for i in mx.inputs if i.name == 'B' and i.type == 'RGBA'][0].default_value = (*tint, 1.0)
+    L([o for o in mx.outputs if o.type == 'RGBA'][0], bs.inputs['Base Color']); return m
+  hand_rub(fronts)
+  def sharpen(bm, deg=50):   # flat-cut boards: split the hard edges so smooth shading stays on the curves only
+    bm.normal_update(); es = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(deg)]
+    if es: bmesh.ops.split_edges(bm, edges=es)
+    return bm
+  def prism(poly, a0, a1, axis):   # a board cut to an outline: poly in (y,z) for axis 'x', (x,z) for 'y'; a0..a1 its thickness
+    bm = bmesh.new(); P_ = (lambda p, a: (a, p[0], p[1])) if axis == 'x' else (lambda p, a: (p[0], a, p[1]))
+    v0 = [bm.verts.new(P_(p, a0)) for p in poly]; v1 = [bm.verts.new(P_(p, a1)) for p in poly]; n_ = len(poly)
+    bm.faces.new(v0); bm.faces.new(v1[::-1])
+    for i in range(n_): bm.faces.new((v0[i], v0[(i + 1) % n_], v1[(i + 1) % n_], v1[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return sharpen(bm)
+  def sweep_u(prof, xL, xR, yf, yb, z0):   # a moulding run round the front and both ends (mitred corners); prof closed [(out, z)]
+    bm = bmesh.new(); cols = []
+    for d, z in prof: cols.append([bm.verts.new((xL - d, yb, z0 + z)), bm.verts.new((xL - d, yf - d, z0 + z)), bm.verts.new((xR + d, yf - d, z0 + z)), bm.verts.new((xR + d, yb, z0 + z))])
+    for i in range(len(cols)):
+      a, b = cols[i], cols[(i + 1) % len(cols)]
+      for j in range(3): bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+    bm.faces.new([c[0] for c in cols]); bm.faces.new([c[3] for c in cols][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return sharpen(bm, 40)
+  def box(nm, sx, sy, sz, c, mat, grain=None, bev=0.002, seg=2, parent=None):
+    o = mesh_obj(ID + '_' + nm, bm_box(sx, sy, sz, c, bevel=bev, seg=seg), mat, parent=parent, grain=grain)
+    if parent is None: parts.append(o)
+    return o
+  # ---- base carcass
+  zT = Hb - 0.03; zt, zb = zT - 0.045, 0.13   # under the top; face-frame opening top and bottom
+  for sx in (-1, 1):   # frame-and-panel ends (behind the face frame's end stiles)
+    xo = sx * (W / 2 - T / 2)
+    box('side_stile_f%d' % sx, T, 0.06, zT, (xo, yF + T + 0.03, zT / 2), oak, 2)
+    box('side_stile_b%d' % sx, T, 0.06, zT, (xo, yB - 0.03, zT / 2), oak, 2)
+    for k, (z0_, z1_) in enumerate(((0.0, 0.14), (zT - 0.075, zT))): box('side_rail%d%d' % (sx, k), T, yB - 0.06 - (yF + T + 0.06), z1_ - z0_, (xo, (yF + T + 0.06 + yB - 0.06) / 2, (z0_ + z1_) / 2), oak, 1)
+    box('side_panel%d' % sx, 0.01, yB - 0.06 - (yF + T + 0.06) + 0.01, zT - 0.075 - 0.14 + 0.01, (sx * (W / 2 - 0.011), (yF + T + 0.06 + yB - 0.06) / 2, (0.14 + zT - 0.075) / 2), oak, 2, 0.0015)
+  xs, xm = W / 2 - 0.05, 0.19   # face frame: end stiles to +-xs, drawer bank +-xm, muntins xm..xm+0.04
+  for sx in (-1, 1):
+    box('ff_stile%d' % sx, 0.05, T, zT, (sx * (xs + 0.025), yF + T / 2, zT / 2), oak, 2)
+    box('ff_muntin%d' % sx, 0.04, T, zt - zb, (sx * (xm + 0.02), yF + T / 2, (zt + zb) / 2), oak, 2)
+  box('ff_rail_bot', 2 * xs, T, zb, (0, yF + T / 2, zb / 2), oak, 0); box('ff_rail_top', 2 * xs, T, zT - zt, (0, yF + T / 2, (zt + zT) / 2), oak, 0)
+  hd_ = [0.265, 0.21, 0.17]; zz = [zb]
+  for h_ in hd_: zz.append(zz[-1] + h_ + 0.025)
+  zz[-1] = zt; z_dr = [zb, zb + hd_[0] + 0.025, zb + hd_[0] + hd_[1] + 0.05]   # drawer opening bottoms, bottom drawer first
+  for k in (1, 2): box('ff_drail%d' % k, 2 * xm, T, 0.025, (0, yF + T / 2, z_dr[k] - 0.0125), oak, 0)
+  xi = W / 2 - T; yi0, yi1 = yF + T, yB - 0.012
+  box('back', 2 * xi + 0.004, 0.012, zT, (0, yB - 0.007, zT / 2), inner, 2, 0.001)
+  box('bottom', 2 * xi + 0.004, yi1 - yi0, 0.02, (0, (yi0 + yi1) / 2, zb - 0.01), inner, 0, 0.001)
+  for sx in (-1, 1):
+    box('divider%d' % sx, 0.016, yi1 - yi0, zt - zb, (sx * (xm + 0.02), (yi0 + yi1) / 2, (zt + zb) / 2), inner, 2, 0.001)
+    box('cshelf%d' % sx, xi - xm - 0.028 + 0.004, yi1 - yi0 - 0.01, 0.02, (sx * (xm + 0.026 + xi + 0.002) / 2, (yi0 + 0.01 + yi1) / 2, 0.48), inner, 0, 0.0015)
+  for k in (1, 2): box('dustboard%d' % k, 2 * (xm + 0.012) + 0.004, yi1 - yi0, 0.02, (0, (yi0 + yi1) / 2, z_dr[k] - 0.01), inner, 0, 0.001)
+  box('top', W + 0.044, Dp + 0.022, 0.03, (0, -0.011, Hb - 0.015), oak, 0, 0.009, 3)
+  plinth = [(-0.003, 0.0), (0.012, 0.0), (0.012, 0.074), (0.009, 0.08), (0.004, 0.086), (0.002, 0.09), (-0.003, 0.09)]
+  cove = [(-0.003, 0.0)] + [(0.016 - 0.016 * math.cos(math.radians(a)), 0.016 * math.sin(math.radians(a))) for a in range(0, 91, 10)] + [(-0.003, 0.016)]
+  parts.append(mesh_obj(ID + '_plinth', sweep_u(plinth, -W / 2, W / 2, yF, yB - 0.001, 0.0), oak, grain=0))
+  parts.append(mesh_obj(ID + '_topcove', sweep_u(cove, -W / 2, W / 2, yF, yB - 0.001, zT - 0.016), oak, grain=0))
+  # ---- rack
+  Dr = 0.235; yRf = yB - Dr; xo = 0.63; xn = xo - T; zc = Ht - 0.10
+  def side_poly():
+    P_ = [(yB - 0.001, Hb - 0.001)]
+    for i in range(13):
+      t = i / 12; s_ = t - math.sin(2 * math.pi * t) / (2 * math.pi)   # cyma: leaves the worktop steep, swells, runs up straight
+      P_.append((yRf + 0.07 * (1 - s_), Hb - 0.001 + 0.17 * t))
+    return P_ + [(yRf, Ht - 0.012), (yB - 0.001, Ht - 0.012)]
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_rside%d' % sx, prism(side_poly()[::sx], sx * xn, sx * xo, 'x'), oak, grain=2))
+  xb = -xn - 0.002; i = 0
+  while xb < xn + 0.002 - 1e-6:   # boarded back: tongued boards of a few widths, hairline gaps, chamfered
+    w_ = min(rnd.uniform(0.115, 0.15), xn + 0.002 - xb); w_ = (xn + 0.002 - xb) if xn + 0.002 - xb - w_ < 0.06 else w_
+    box('rback%d' % i, w_ - 0.0015, 0.014, Ht - 0.012 - Hb, (xb + w_ / 2, yB - 0.008, (Ht - 0.012 + Hb - 0.001) / 2), oak, 2, 0.0025, 1); xb += w_; i += 1
+  ys0, ys1 = yRf + 0.006, yB - 0.015 + 0.002; shelves = [Hb + 0.36, Hb + 0.68]
+  for k, s_ in enumerate(shelves): box('rshelf%d' % k, 2 * xn + 0.004, ys1 - ys0, T, (0, (ys0 + ys1) / 2, s_ - T / 2), oak, 0, 0.005, 2)
+  box('rtop', 2 * xo - 0.01, Dr, 0.01, (0, yRf + Dr / 2, Ht - 0.009), inner, 0, 0.001)
+  fr = []
+  for i in range(61):
+    x_ = -xn + 2 * xn * i / 60; u_ = abs(x_) / xn
+    fr.append((x_, zc - (0.05 + 0.05 * u_ ** 3 + 0.014 * math.exp(-((u_ - 0.80) / 0.035) ** 2) - 0.006 * math.exp(-((u_ - 0.70) / 0.03) ** 2))))
+  parts.append(mesh_obj(ID + '_frieze', prism([(-xn, Ht - 0.014)] + fr + [(xn, Ht - 0.014)], yRf, yRf + 0.018, 'y'), oak, grain=0))
+  corn = [(-0.003, 0.0), (0.004, 0.0), (0.004, 0.006), (0.008, 0.01)]
+  for i in range(1, 15):
+    t = i / 14; corn.append((0.010 + 0.032 * (t - math.sin(2 * math.pi * t) / (2 * math.pi)), 0.012 + 0.05 * t))
+  corn += [(0.046, 0.064), (0.05, 0.067), (0.054, 0.07), (0.054, 0.092), (0.052, 0.097), (0.046, 0.1), (-0.003, 0.1)]
+  parts.append(mesh_obj(ID + '_cornice', sweep_u(corn, -xo, xo, yRf, yB - 0.001, zc), oak, grain=0))
+  finish_static(parts)
+  # ---- drawers: inset, graduated; half-blind dovetails; two turned knobs each; brass escutcheon on the top one
+  def knob(nm, parent, loc):
+    kb = mesh_obj(nm, bm_lathe([(0, 0), (0.011, 0), (0.0115, 0.003), (0.008, 0.008), (0.0072, 0.012), (0.012, 0.018), (0.0158, 0.024), (0.0152, 0.03), (0.011, 0.0345), (0, 0.0355)], 24), knobw, parent=parent)
+    kb.rotation_euler = (math.radians(90), 0, 0); kb.location = loc; return kb
+  fw = 2 * xm - 0.004
+  for k in range(3):
+    hd = hd_[k] - 0.004; dr = empty(ID + '_drawer%d' % k, (0, yF, z_dr[k] + 0.002), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.3, 'mass_kg': 3 + k})
+    fb = bm_box(fw, 0.006, hd, (0, 0.003, 0), bevel=0.0015); bm_merge(fb, bm_box(fw - 0.024, 0.018, hd - 0.002, (0, 0.013, 0)))
+    fo = mesh_obj(dr.name + '_front', fb, fronts, parent=dr, grain=0); fo.location = (0, 0, hd / 2); fo['knob_dx'] = 0.1
+    z0s, z1s = 0.004, hd - 0.02; nt_ = 2 if hd < 0.2 else 3; hpw, hpn, pw, pn = 0.008, 0.003, 0.012, 0.004
+    zs_ = [z0s + (z1s - z0s) * (j + 1) / (nt_) for j in range(nt_ - 1)]   # sockets between the tails
+    for sx in (-1, 1):
+      out = [(0.022, z1s), (0.022, z1s - hpw), (0.006, z1s - hpn)]
+      for zc_ in sorted(zs_, reverse=True): out += [(0.006, zc_ + pn / 2), (0.022, zc_ + pw / 2), (0.022, zc_ - pw / 2), (0.006, zc_ - pn / 2)]
+      out += [(0.006, z0s + hpn), (0.022, z0s + hpw), (0.022, z0s), (0.4, z0s), (0.4, z1s)]
+      mesh_obj(dr.name + '_side%d' % sx, prism(out, sx * (fw / 2 - 0.012), sx * fw / 2, 'x'), pine, parent=dr, grain=1)
+      g_ = 0.0004; pins = [[(0.004, z1s - hpn + g_), (0.022, z1s - hpw + g_), (0.022, z1s), (0.004, z1s)], [(0.004, z0s), (0.022, z0s), (0.022, z0s + hpw - g_), (0.004, z0s + hpn - g_)]]
+      pins += [[(0.004, zc_ - pn / 2 + g_), (0.022, zc_ - pw / 2 + g_), (0.022, zc_ + pw / 2 - g_), (0.004, zc_ + pn / 2 - g_)] for zc_ in zs_]
+      pb = bmesh.new()
+      for p_ in pins: bm_merge(pb, prism(p_, sx * (fw / 2 - 0.012), sx * fw / 2, 'x'))
+      mesh_obj(dr.name + '_pins%d' % sx, pb, endg, parent=dr)
+    mesh_obj(dr.name + '_back', bm_box(fw - 0.024, 0.012, z1s - 0.01 - z0s, (0, 0.394, (z0s + z1s - 0.01) / 2), bevel=0.001), pine, parent=dr, grain=0)
+    mesh_obj(dr.name + '_bottom', bm_box(fw - 0.024 + 0.004, 0.366, 0.008, (0, 0.205, 0.012), bevel=0.0008), pine, parent=dr, grain=1)
+    for sx in (-1, 1): knob(dr.name + '_knob%d' % sx, dr, (sx * 0.1, 0.001, hd / 2))
+    if k == 2:
+      sh = [(0.014 * math.sin(a) * (1 - 0.25 * math.cos(a) ** 2), 0.02 * math.cos(a) * (1 + 0.1 * math.cos(a))) for a in [2 * math.pi * j / 28 for j in range(28)]]
+      es = mesh_obj(dr.name + '_escutcheon', prism([(x_, z_ + hd / 2) for x_, z_ in sh][::-1], -0.0012, 0.0005, 'y'), brass, parent=dr)
+      kh = [(0.0035 * math.cos(a), 0.004 + 0.0035 * math.sin(a)) for a in [math.radians(-62 + 304 * j / 14) for j in range(15)]] + [(-0.0018, -0.008), (0.0018, -0.008)]
+      mesh_obj(dr.name + '_keyhole', prism([(x_, z_ + hd / 2) for x_, z_ in kh], -0.0015, 0.002, 'y'), keyh, parent=dr)
+  # ---- doors: inset, fielded panel, two iron butt hinges (knuckles proud of the face, on the hinge axis)
+  dw, dh = (xs - xm - 0.04) - 0.004, zt - zb - 0.004; kr = 0.0042
+  for side in (-1, 1):
+    h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * xs, yF - kr, zb), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 100 * side, 'mass_kg': 5})
+    X = lambda a: -side * a; y0_ = kr; SW, RT, RB = 0.055, 0.065, 0.085; z0_ = 0.002
+    box_ = lambda nm, sx_, sz_, cx, cz, mat=oak, g=2: mesh_obj(h.name + '_' + nm, bm_box(sx_, T, sz_, (cx, y0_ + T / 2, cz), bevel=0.0025, seg=2), mat, parent=h, grain=g)
+    box_('stile_h', SW, dh, X(0.002 + SW / 2), z0_ + dh / 2)
+    kx, kz = X(0.002 + dw - 0.028), z0_ + dh * 0.56
+    st = mesh_obj(h.name + '_stile_m', bm_box(SW, T, dh, (X(0.002 + dw - SW / 2) - kx, y0_ + T / 2, z0_ + dh / 2 - kz), bevel=0.0025, seg=2), fronts, parent=h, grain=2)
+    st.location = (kx, 0, kz); st['knob_dx'] = 0.0
+    pw_ = dw - 2 * SW; cx = X(0.002 + dw / 2)
+    box_('rail_t', pw_, RT, cx, z0_ + dh - RT / 2, g=0); box_('rail_b', pw_, RB, cx, z0_ + RB / 2, g=0)
+    ph = dh - RT - RB; pz = z0_ + RB + ph / 2
+    mesh_obj(h.name + '_pboard', bm_box(pw_ + 0.01, 0.009, ph + 0.01, (cx, y0_ + T * 0.62, pz), bevel=0.001), oak, parent=h, grain=2)
+    mesh_obj(h.name + '_field', bm_box(pw_ - 0.05, 0.012, ph - 0.05, (cx, y0_ + T * 0.62 - 0.0075, pz), bevel=0.011, seg=2), oak, parent=h, grain=2)
+    knob(h.name + '_knob', h, (kx, y0_ + 0.001, kz))
+    for zk in (z0_ + 0.09, z0_ + dh - 0.09):   # knuckles: one barrel per hinge, ball finials top and bottom
+      mesh_obj(h.name + '_knuckle%d' % int(zk * 100), bm_lathe([(0, -0.036), (0.0026, -0.0358), (0.0035, -0.033), (kr, -0.03), (kr, 0.03), (0.0035, 0.033), (0.0026, 0.0358), (0, 0.036)], 16), iron, parent=h).location = (0, 0, zk)
+  # ---- crockery (contents.py c_ware_*): plates on the rails, cups on brass hooks, jugs and bowls
+  def stand_plate(nm, x, zs_, style, chip=None):
+    n = c_ware_plate(nm, ROOT, (0, 0, 0), style, chip=chip); n.rotation_euler = (math.radians(77), 0, 0)
+    R_ = n.rotation_euler.to_matrix(); ch = [o for o in bpy.data.objects if o.parent == n and o.type == 'MESH'][0]
+    P = [R_ @ v.co for v in ch.data.vertices]; ymax = max(p.y for p in P); zmin = min(p.z for p in P)
+    n.location = (x, yB - 0.015 - 0.0012 - ymax, zs_ - zmin + 0.0003)
+    return min(p.y for p in P if p.z < zmin + 0.016) + n.location.y
+  def hang_cup(nm, x, z_under, style, chip=None):
+    y_h = yRf + 0.044; z_wb = z_under - 0.03; wr, Rj = 0.0025, 0.0105
+    Rm = Matrix(((0, -1, 0), (0, 0, -1), (1, 0, 0)))   # handle up, mouth to the room
+    n, hdl = c_ware_cup(nm, ROOT, (0, 0, 0), (0, 0, 0), style, chip=chip, hangs=True); zm = (hdl['z0'] + hdl['z1']) / 2
+    n.rotation_euler = Rm.to_euler(); n.location = (x, y_h + zm, z_wb + wr + 0.0003 - hdl['x'] + hdl['r'])
+    zcc = z_wb + Rj; pts = [Vector((x - Rj, y_h, z_under + 0.005)), Vector((x - Rj, y_h, zcc + 0.012))]
+    pts += [Vector((x - Rj * math.cos(math.pi * j / 10), y_h, zcc - Rj * math.sin(math.pi * j / 10))) for j in range(11)] + [Vector((x + Rj, y_h, zcc + 0.007))]
+    mesh_obj(ID + '_cuphook_' + nm, bm_tube(pts, wr, 10), hookm, parent=ROOT)
+  feet = [stand_plate('plate%d' % k, x_, shelves[0], ('sponged_blue', 'sponged_blue', 'banded_blue', 'sponged_blue')[k], chip=(2.1, 0.09, 0.004) if k == 2 else None) for k, x_ in enumerate((-0.42, -0.14, 0.14, 0.42))]
+  feet += [stand_plate('plate%d' % (k + 4), x_, shelves[1], 'sponged_blue') for k, x_ in enumerate((-0.42, -0.14))]
+  for k, s_ in enumerate(shelves):   # plate rails just in front of the plates' feet
+    yr = min(feet[:4] if k == 0 else feet[4:]) - 0.0015 - 0.006
+    finish_static([mesh_obj(ID + '_platerail%d' % k, bm_box(2 * xn + 0.004, 0.012, 0.014, (0, yr, s_ + 0.0065), bevel=0.003), oak, grain=0)])
+  for k, x_ in enumerate((-0.44, -0.15, 0.15, 0.44)): hang_cup('cup%d' % k, x_, shelves[0] - T, ('banded_blue', 'sprig_green', 'banded_blue', 'banded_blue')[k], chip=(1.0, 0.12, 0.003) if k == 1 else None)
+  for k, x_ in enumerate((-0.47, -0.28, -0.09)): hang_cup('cup%d' % (k + 4), x_, shelves[1] - T, ('banded_blue', 'banded_blue', 'sprig_green')[k])
+  c_ware_jug('jug_big', ROOT, (0.36, yF + 0.13, Hb), (0, 0, math.radians(200)), 'treacle', H=0.2, name='large jug')
+  c_ware_bowl('mixbowl', ROOT, (-0.3, yF + 0.14, Hb), 'yellow_slip', R=0.15, H=0.105, name='mixing bowl')
+  c_ware_jug('jug_mid', ROOT, (0.10, yRf + 0.08, shelves[1]), (0, 0, math.radians(160)), 'treacle', H=0.15, name='jug')
+  c_ware_jug('jug_cream', ROOT, (0.50, yRf + 0.09, shelves[1]), (0, 0, math.radians(210)), 'banded_blue', H=0.11, name='cream jug')
+  c_ware_bowl('bowls_rack', ROOT, (0.31, yB - 0.1, shelves[1]), 'sprig_green', R=0.075, H=0.055, name='bowl', count=2)
+  c_ware_bowl('bowls_in', ROOT, (-(xm + 0.04 + xi) / 2, 0.0, 0.49), 'yellow_slip', R=0.1, H=0.075, name='pudding bowl', count=3)
+  c_ware_jug('jug_in', ROOT, ((xm + 0.04 + xi) / 2, 0.0, 0.49), (0, 0, math.radians(180)), 'treacle', H=0.2, name='large jug')
+  use_point('open_doors', (0, yF - 0.5, 1.0), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.3, yF - 0.5, 1.0), 'open', target='door_r', reach=0.6)
+  use_point('open_drawer', (0, yF - 0.6, 1.45), 'open', target='drawer2', reach=0.5, look_at=[0, yF - 0.3, z_dr[2] + 0.08])
+  use_point('store', (0, 0, 0.5), 'store', shelves=4, drawers=3, volume_l=round(2 * (xi - xm - 0.04) * (yi1 - yi0) * (zt - zb) * 1000 + Dr * 2 * xn * (zc - Hb) * 1000))
+  use_point('place', (0, (yF + yRf) / 2, Hb), 'place', surface=[W - 0.1, yRf - yF - 0.04], height=Hb)
+  META.update(era='V', type='cupboard', build='dresser', mass_kg=110, front=[0, -1])
+
 elif RECIPE == 'cupboard':
   # painted kitchen cupboard 1.00 x 0.45 x 1.90: four shelves behind two doors; stocked with plates, glasses of
   # water, mugs, a jar of coffee beans and a jar of rice.

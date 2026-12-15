@@ -453,3 +453,173 @@ def c_water_skin(nm, parent, loc, rot=(0, 0, 0), litres=4.0):
   mesh_obj(n.name + '_thong', bm_tube(pts, 0.003, 6), mat_once('thong', lambda: scan_mat('rawhide thong', 'brown_leather', '1k', rough_min=0.6, sat=0.5, target=(0.40, 0.30, 0.19))), parent=n)
   c_use(n, 'pour', tip + Vector((0.03, 0, 0))); c_use(n, 'drink', tip + Vector((0.03, 0, 0.01))); c_use(n, 'hold', Vector((0, 0, H_ * 0.9)), grip='two_hands', full_mass_kg=round(litres + 0.6, 1))
   return n
+
+# ---- glazed crockery (15 Dec, cupboard -> dresser rebuild: real dresser photos are full of glazed ware). Reusable by any
+# recipe or room: plates, bowls, jugs and cups turned on one lathe that carries its own UVs (u around, v along the
+# profile with the RIM at v = 0.5: outside 0..0.5, inside 0.5..1), so one glaze image per STYLE serves every shape.
+# Glaze is never one flat value: low-frequency tone drift, iron specks, a thinner paler line where the glaze breaks over
+# the rim, deeper colour where it pools in the well, and per style a hand decoration (sponged band, painted lines, slip
+# bands, treacle runs). A chip is a real notch in the rim whose faces show the unglazed body (material 1, 'biscuit').
+WARE = {   # base colour LINEAR; deco side 'in' = on the inside/top near the rim (plates), 'out' = outside near the rim
+  'sponged_blue': dict(base=(0.80, 0.75, 0.61), deco='sponge', dcol=(0.035, 0.075, 0.30), side='in', rough=0.14),
+  'banded_blue':  dict(base=(0.82, 0.78, 0.66), deco='lines', dcol=(0.04, 0.09, 0.33), side='out', rough=0.14),
+  'sprig_green':  dict(base=(0.79, 0.74, 0.60), deco='sponge', dcol=(0.07, 0.20, 0.08), side='out', rough=0.15),
+  'yellow_slip':  dict(base=(0.58, 0.38, 0.13), deco='slip', dcol=(0.80, 0.75, 0.60), side='out', rough=0.2),
+  'treacle':      dict(base=(0.13, 0.055, 0.02), deco='runs', dcol=(0.42, 0.20, 0.06), side='out', rough=0.12),
+}
+def _srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
+def _ware_images(style, n=512):
+  S = WARE[style]; g = np.random.default_rng(sum(map(ord, style)) * 7 + 3)
+  v, u = np.mgrid[0:n, 0:n].astype(np.float32); v = (v + 0.5) / n; u = (u + 0.5) / n   # row 0 = v 0 (flipped for Blender below)
+  def wn(k, ku=None):   # smooth noise, wraps in u
+    ku = ku or k; c = g.normal(0, 1, (k + 1, ku)).astype(np.float32); y, x = v * k, u * ku; y0, x0 = np.minimum(y.astype(int), k - 1), x.astype(int)
+    ty, tx = y - y0, x - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+    return (c[y0, x0 % ku] * (1 - tx) + c[y0, (x0 + 1) % ku] * tx) * (1 - ty) + (c[y0 + 1, x0 % ku] * (1 - tx) + c[y0 + 1, (x0 + 1) % ku] * tx) * ty
+  base = np.array(S['base'], np.float32); col = np.ones((n, n, 3), np.float32) * base
+  lo_, mid = wn(5, 8), wn(24, 40)
+  col *= (1 + 0.045 * lo_ + 0.02 * mid)[..., None]; col *= (1 + 0.02 * np.dstack([lo_, -0.3 * lo_, -lo_]))   # tone + a little warm/cool drift
+  pool = np.clip((v - 0.86) / 0.14, 0, 1) ** 1.5 + np.clip((0.1 - v) / 0.1, 0, 1) ** 1.5   # wells and the underside centre: glaze pools deeper
+  col *= (1 - 0.10 * pool)[..., None] * np.array((0.97, 0.99, 1.0), np.float32) ** pool[..., None]
+  dsd = np.array(S['dcol'], np.float32); side_in = S['side'] == 'in'
+  if S['deco'] == 'sponge':   # sponged border: overlapping soft dabs in a band, uneven cover, blurred edges
+    v0, v1 = (0.505, 0.60) if side_in else (0.39, 0.495); m = np.zeros((n, n), np.float32)
+    for _ in range(int(n * 0.9)):   # stamped in a local window (wrapping in u)
+      cu, cv = g.random(), g.uniform(v0, v1); rr = g.uniform(2.0, 5.5); ci, cj = int(cv * n), int(cu * n); w_ = int(rr * 3) + 1
+      ii = np.clip(np.arange(ci - w_, ci + w_ + 1), 0, n - 1); jj = np.arange(cj - w_, cj + w_ + 1) % n
+      di = (ii[:, None] + 0.5 - cv * n); dj = (np.arange(-w_, w_ + 1)[None, :] + cj + 0.5 - cu * n)
+      blob = np.exp(-((dj / rr) ** 2 + (di / (rr * 1.4)) ** 2)) * g.uniform(0.5, 1.0)
+      m[np.ix_(ii, jj)] = np.maximum(m[np.ix_(ii, jj)], blob)
+    m *= np.clip(0.55 + 0.6 * wn(60, 120), 0, 1)
+    m = np.clip(m * 1.4, 0, 1) * np.clip((v - v0 + 0.01) / 0.02, 0, 1) * np.clip((v1 + 0.01 - v) / 0.02, 0, 1)
+    col = col * (1 - m[..., None]) + dsd * (0.8 + 0.4 * wn(30, 50)[..., None]) * m[..., None]
+  elif S['deco'] == 'lines':   # banded ware: a broad and a thin hand-painted line each side of the rim (both show: on a plate
+    # standing on a rack the face shows, on a hanging cup the outside), a little uneven in width and depth
+    for vc, w in ((0.468, 0.011), (0.438, 0.0045), (0.532, 0.011), (0.562, 0.0045)):
+      vc_ = vc + 0.002 * wn(3, 6); m = np.clip(1 - np.abs(v - vc_) / (w * (1 + 0.25 * wn(8, 20))), 0, 1) ** 0.6 * np.clip(0.8 + 0.3 * wn(40, 90), 0, 1)
+      col = col * (1 - m[..., None]) + dsd * m[..., None]
+  elif S['deco'] == 'slip':   # yellow ware: a broad white slip band between two thin brown lines, outside
+    for a, b, c_ in ((0.33, 0.37, dsd), (0.325, 0.329, np.array((0.12, 0.05, 0.02), np.float32)), (0.373, 0.377, np.array((0.12, 0.05, 0.02), np.float32))):
+      m = np.clip(np.minimum((v - a) / 0.002, (b - v) / 0.002), 0, 1) * np.clip(0.85 + 0.2 * wn(30, 60), 0, 1)
+      col = col * (1 - m[..., None]) + c_ * m[..., None]
+  elif S['deco'] == 'runs':   # treacle glaze: thin amber where it ran off the rim, streaks running down the outside
+    reach = 0.05 + 0.18 * np.clip(0.5 + 0.5 * wn(1, 34), 0, 1) ** 2   # per-u run length below the rim
+    run = np.clip(1 - (0.5 - v) / reach, 0, 1) * (v < 0.5) * np.clip(0.5 + 0.8 * wn(2, 140), 0, 1)
+    col = col * (1 - 0.7 * run[..., None]) + dsd * 0.7 * run[..., None]
+  brk = np.exp(-((v - 0.5) / 0.006) ** 2)   # the rim: glaze thins over the edge and the body tone shows through
+  bcol = np.array((0.62, 0.50, 0.34), np.float32) if np.mean(base) > 0.3 else dsd * 1.2
+  col = col * (1 - 0.35 * brk[..., None]) + bcol * 0.35 * brk[..., None]
+  for _ in range(170):   # iron specks fired out through the glaze
+    i, j = g.integers(0, n, 2); col[i, j] *= (0.35, 0.28, 0.22); col[i, (j + 1) % n] = col[i, (j + 1) % n] * 0.75
+  rgba = np.dstack([_srgb(col).astype(np.float32), np.ones((n, n), np.float32)])[::-1]
+  r = np.clip(S['rough'] * (1 + 0.35 * mid + 0.2 * lo_), 0.06, 0.4).astype(np.float32)[::-1]
+  h_ = (mid * 0.25 + wn(90, 160) * 0.08)[::-1]
+  return rgba, r, height_to_normal(h_, 0.6).astype(np.float32)
+def m_ware(style):
+  def mk():
+    a, r, nm_ = _ware_images(style); return image_mat('%s glaze china' % style.replace('_', ' '), a, r, spec=0.5, nrm=nm_)
+  return mat_once('ware_' + style, mk)
+def m_biscuit(): return mat_once('ware_biscuit', lambda: flat_mat('chipped biscuit clay body', (0.50, 0.43, 0.33), rough=0.75, spec=0.5))
+def ware_lathe(prof, rim_i, seg=72, rfun=None, chip=None):
+  """lathe with UVs (rim at v 0.5); prof [(r, z)] from the outside centre to the rim (index rim_i) and back down the
+  inside; r 0 ends become poles. chip = (angle, half width rad, depth m): a notch in the rim, its faces material 1."""
+  arc = [0.0]
+  for i in range(1, len(prof)): arc.append(arc[-1] + math.dist(prof[i], prof[i - 1]))
+  vs = [0.5 * arc[i] / arc[rim_i] if i <= rim_i else 0.5 + 0.5 * (arc[i] - arc[rim_i]) / max(1e-9, arc[-1] - arc[rim_i]) for i in range(len(prof))]
+  def cf(t):
+    if not chip: return 0.0
+    d = abs((t - chip[0] + math.pi) % (2 * math.pi) - math.pi); return max(0.0, 1 - (d / chip[1]) ** 2)
+  bm = bmesh.new(); rows = []
+  for i, (r, z) in enumerate(prof):
+    if r < 1e-6: rows.append(bm.verts.new((0, 0, z))); continue
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; rr = rfun(t, z, r) if rfun else r; zz = z
+      if chip and abs(i - rim_i) <= 1: zz -= chip[2] * cf(t) * (1.0 if i == rim_i else 0.55); rr -= chip[2] * 0.25 * cf(t) * (1 if i < rim_i else -1) * (i != rim_i)
+      row.append(bm.verts.new((math.cos(t) * rr, math.sin(t) * rr, zz)))
+    rows.append(row)
+  uvl = bm.loops.layers.uv.verify()
+  for i in range(len(prof) - 1):
+    a, b = rows[i], rows[i + 1]
+    for k in range(seg):
+      k1 = (k + 1) % seg
+      if isinstance(a, list) and isinstance(b, list): vv = (a[k], a[k1], b[k1], b[k]); uv = ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))
+      elif isinstance(a, list): vv = (a[k], a[k1], b); uv = ((k, i), (k + 1, i), (k + 0.5, i + 1))
+      elif isinstance(b, list): vv = (a, b[k1], b[k]); uv = ((k + 0.5, i), (k + 1, i + 1), (k, i + 1))
+      else: continue
+      f = bm.faces.new(vv)
+      for l, (kk, ii) in zip(f.loops, uv): l[uvl].uv = (kk / seg, vs[ii])
+      if chip and min(abs(i - rim_i), abs(i + 1 - rim_i)) <= 1 and i >= rim_i - 1 and i + 1 <= rim_i + 1 and cf(2 * math.pi * (k + 0.5) / seg) > 0.3: f.material_index = 1
+  return bm
+def _ware_obj(name, prof, rim_i, style, parent, seg=72, rfun=None, chip=None):
+  return mesh_obj(name, ware_lathe(prof, rim_i, seg, rfun, chip), m_ware(style), parent=parent, uv=False, mats=[m_ware(style), m_biscuit()])
+def _tube_uv(bm, u0=0.06, v0=0.2):   # handles: a small patch of plain glaze (outside, below any decoration band)
+  uvl = bm.loops.layers.uv.verify()
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = (u0 + 0.6 * l.vert.co.x + 0.3 * l.vert.co.y, v0 + 0.6 * l.vert.co.z)
+  return bm
+def ware_plate(R=0.128):
+  P = [(0, 0.0035), (0.44 * R, 0.0032), (0.48 * R, 0.0), (0.52 * R, 0.0), (0.56 * R, 0.0035), (0.72 * R, 0.0075), (0.9 * R, 0.0165), (R, 0.0215),
+       (0.993 * R, 0.0243), (0.97 * R, 0.0238), (0.86 * R, 0.0195), (0.74 * R, 0.0125), (0.62 * R, 0.0085), (0.3 * R, 0.0073), (0, 0.0073)]
+  return P, 8
+def ware_bowl(R=0.1, H=0.075):
+  P = [(0, 0.004), (0.42 * R, 0.004), (0.45 * R, 0.0), (0.5 * R, 0.0), (0.55 * R, 0.006 * H / 0.075), (0.75 * R, 0.022 * H / 0.075), (0.92 * R, 0.048 * H / 0.075),
+       (R, 0.07 * H / 0.075), (0.985 * R, H), (0.94 * R, 0.07 * H / 0.075), (0.855 * R, 0.048 * H / 0.075), (0.68 * R, 0.025 * H / 0.075), (0.44 * R, 0.011), (0, 0.009)]
+  return P, 8
+def ware_cup(r=0.04, h=0.072):
+  P = [(0, 0.004), (0.46 * r, 0.004), (0.5 * r, 0.0), (0.6 * r, 0.0), (0.66 * r, 0.006), (0.86 * r, 0.02), (0.98 * r, 0.045), (r, 0.068), (0.985 * r, h),
+       (0.93 * r, 0.068), (0.9 * r, 0.045), (0.75 * r, 0.019), (0.46 * r, 0.0085), (0, 0.0078)]
+  return P, 8
+def c_ware_plate(nm, parent, loc, style='sponged_blue', R=0.128, chip=None, name='dinner plate'):
+  n = content(nm, name, 'tool', ['hold', 'place', 'eat'], parent, loc, glaze=style)
+  P, ri = ware_plate(R); _ware_obj(n.name + '_plate', P, ri, style, n, 64, chip=chip); return n
+def c_ware_bowl(nm, parent, loc, style='yellow_slip', R=0.1, H=0.075, chip=None, name='bowl', count=1):
+  n = content(nm, name if count == 1 else 'stack of %d %ss' % (count, name), 'tool', ['hold', 'place', 'eat'], parent, loc, glaze=style, count=count)
+  P, ri = ware_bowl(R, H); dz = nest_dz(P, ri)
+  for k in range(count): _ware_obj(n.name + '_bowl%d' % k, P, ri, style, n, 56, chip=chip if k == count - 1 else None).location = (0, 0, k * dz)
+  return n
+def nest_dz(P, ri, gap=0.0012):
+  """height one copy of a lathe shape sits above another when nested (its outside on the lower one's inside)"""
+  out_, in_ = P[:ri + 1], P[ri:][::-1]
+  def at(seq, r):
+    for (r0, z0), (r1, z1) in zip(seq, seq[1:]):
+      if min(r0, r1) - 1e-9 <= r <= max(r0, r1) + 1e-9 and abs(r1 - r0) > 1e-9: return z0 + (z1 - z0) * (r - r0) / (r1 - r0)
+    return None
+  rmax = max(r for r, _ in P); best = 0.0
+  for k in range(1, 200):
+    r = rmax * k / 200; zo, zi = at(out_, r), at(in_, r)
+    if zo is not None and zi is not None: best = max(best, zi - zo + gap)
+  return best
+def c_ware_cup(nm, parent, loc, rot=(0, 0, 0), style='banded_blue', r=0.04, h=0.072, chip=None, hangs=False):
+  """tea cup with a loop handle on +x. Returns (node, handle): handle = bar centre x, bar z span, tube radius (to hang it)."""
+  kw = dict(hangs=True) if hangs else {}
+  n = content(nm, 'cup', 'tool', ['hold', 'drink'], parent, loc, rot, glaze=style, volume_l=round(math.pi * (0.9 * r) ** 2 * h * 0.8 * 1000, 2), **kw)
+  P, ri = ware_cup(r, h); _ware_obj(n.name + '_cup', P, ri, style, n, 48, chip=chip)
+  def ro(z):   # outside radius at height z
+    for (r0, z0), (r1, z1) in zip(P[:ri + 1], P[1:ri + 1]):
+      if z0 <= z <= z1 and z1 > z0: return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+    return r
+  tr, hx = 0.0045, r + 0.019
+  pts = [Vector((ro(0.058) - 0.002, 0, 0.058)), Vector((r + 0.011, 0, 0.0615)), Vector((hx - 0.002, 0, 0.056)), Vector((hx, 0, 0.049)), Vector((hx, 0, 0.032)),
+         Vector((hx - 0.002, 0, 0.025)), Vector((r + 0.009, 0, 0.0195)), Vector((ro(0.022) - 0.002, 0, 0.022))]
+  mesh_obj(n.name + '_handle', _tube_uv(bm_tube(pts, tr, 12)), m_ware(style), parent=n, uv=False)
+  c_use(n, 'drink', (0.9 * r, 0, h)); c_use(n, 'hold', (hx, 0, 0.04), grip='one_hand')
+  return n, dict(x=hx, z0=0.032, z1=0.049, r=tr)
+def c_ware_jug(nm, parent, loc, rot=(0, 0, 0), style='treacle', H=0.2, chip=None, name='jug', liquid=None):
+  """baluster jug: full belly, short neck, flared lip pulled into a spout on +x, strap handle opposite (-x)."""
+  s = H / 0.2
+  P = [(0, 0.005 * s), (0.04 * s, 0.005 * s), (0.044 * s, 0.0), (0.05 * s, 0.0), (0.056 * s, 0.008 * s), (0.072 * s, 0.045 * s), (0.077 * s, 0.085 * s), (0.07 * s, 0.13 * s),
+       (0.056 * s, 0.163 * s), (0.055 * s, 0.18 * s), (0.064 * s, H), (0.059 * s, H - 0.001 * s), (0.05 * s, 0.18 * s), (0.051 * s, 0.163 * s), (0.065 * s, 0.13 * s), (0.071 * s, 0.085 * s),
+       (0.066 * s, 0.045 * s), (0.05 * s, 0.012 * s), (0, 0.011 * s)]
+  def spout(t, z, r):
+    a = max(0.0, (z - 0.15 * s) / (0.05 * s)) ** 2; d = abs((t + math.pi) % (2 * math.pi) - math.pi)
+    return r * (1 + 0.32 * a * max(0, 1 - d / 0.55) ** 1.5 - 0.07 * a * min(1, d / 0.55) * (d < 1.4))
+  vol = 0.0 if not liquid else round(math.pi * (0.068 * s) ** 2 * 0.15 * s * 1000, 2)
+  if liquid: n = content(nm, '%s of %s' % (name, liquid), 'drink', ['hold', 'open', 'pour', 'drink'], parent, loc, rot, liquid=liquid, volume_l=vol, close='none (open jug)', glaze=style)
+  else: n = content(nm, name, 'tool', ['hold', 'pour'], parent, loc, rot, glaze=style)
+  _ware_obj(n.name + '_jug', P, 10, style, n, 56, rfun=spout, chip=chip)
+  hp = [Vector((-0.053 * s, 0, 0.163 * s)), Vector((-0.095 * s, 0, 0.17 * s)), Vector((-0.112 * s, 0, 0.14 * s)), Vector((-0.106 * s, 0, 0.09 * s)), Vector((-0.085 * s, 0, 0.055 * s)), Vector((-0.07 * s, 0, 0.048 * s))]
+  hb = bm_tube(hp, 0.0085 * s, 12)
+  for v in hb.verts: v.co.y *= 1.6   # a strap, wider than deep
+  mesh_obj(n.name + '_handle', _tube_uv(hb, 0.5, 0.15), m_ware(style), parent=n, uv=False)
+  c_use(n, 'pour', (0.09 * s, 0, H)); c_use(n, 'hold', (-0.11 * s, 0, 0.12 * s), grip='one_hand')
+  return n
