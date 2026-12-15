@@ -23,7 +23,7 @@ COL = [('brick', (0.3, 0.1, 0.065)), ('granite', (0.09, 0.09, 0.1)), ('sandstone
        ('pavement', (0.33, 0.33, 0.32)), ('wood', (0.24, 0.15, 0.09)), ('plank', (0.3, 0.2, 0.12)), ('door', (0.22, 0.13, 0.08)), ('tile', (0.45, 0.44, 0.42))]
 COL += [('white_stucco', (0.72, 0.69, 0.62)), ('cast_stone', (0.62, 0.59, 0.53)), ('dressed_stone', (0.58, 0.55, 0.49)), ('precast', (0.52, 0.52, 0.5)),
         ('flashing', (0.05, 0.055, 0.06)), ('gutter', None), ('eaves', None), ('glass', (0.02, 0.03, 0.035)), ('joinery', (0.8, 0.79, 0.75)),
-        ('chimney', (0.3, 0.11, 0.07)), ('metal', (0.2, 0.2, 0.2)), ('render', (0.7, 0.68, 0.63))]
+        ('rough_plaster', (0.46, 0.38, 0.28)), ('daub', (0.46, 0.38, 0.28)), ('mud', (0.2, 0.15, 0.1)), ('chimney', (0.3, 0.11, 0.07)), ('metal', (0.2, 0.2, 0.2)), ('render', (0.7, 0.68, 0.63))]
 COL.sort(key=lambda kv: -len(kv[0]))
 for m in bpy.data.materials:
   if not m.use_nodes: continue
@@ -32,10 +32,13 @@ for m in bpy.data.materials:
   nm = m.name.lower(); src = None
   if bs.inputs['Base Color'].is_linked:
     src = bs.inputs['Base Color'].links[0].from_node
+  imgs = [n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image]
+  if any(im.size[0] > 16 for im in imgs): continue   # a real scan (OFFLINE_SCANS=1 builds): keep it, only 8x8 stand-ins get preview colours
+  nm += ' ' + ' '.join(im.name.lower() for im in imgs)   # era I materials are named by use ('daub'), their images by scan
   for k, rgb in COL:
     if k in nm:
       if rgb is None: break                       # keep exported factor (flat paint colour)
-      for l in list(bs.inputs['Base Color'].links): m.node_tree.links.remove(l)
+      for l in list(bs.inputs['Base Color'].links) + list(bs.inputs['Normal'].links): m.node_tree.links.remove(l)   # an 8x8 stand-in normal map tilts the shading normal backwards (renders black)
       bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = 0.1 if k == 'glass' else 0.85; break
 lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
 for o in sc.objects:
@@ -49,9 +52,16 @@ az = math.radians(-32); dist = max(hi.x - lo.x, hi.z) * 1.9 + 6
 look(Vector((c.x + math.sin(az) * dist, lo.y - math.cos(az) * dist * 0.95, 1.7 + dist * 0.1)), Vector((c.x, c.y, hi.z * 0.42)), 40)
 sc.render.filepath = OUTP + '_out.png'; bpy.ops.render.render(write_still=True)
 ztop = max((o.matrix_world @ Vector(v)).z for o in sc.objects if o.type == 'MESH' and o.name.startswith(('roof', 'parapet', 'eaves')) for v in o.bound_box) if any(o.name.startswith(('roof', 'parapet', 'eaves')) for o in sc.objects) else hi.z
-walls = [o for o in sc.objects if o.name.startswith('f') and o.name.endswith('walls_ext')]
+walls = [o for o in sc.objects if o.name.startswith('f') and o.name.endswith('walls_ext')] or [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('wall')]   # era I longhouse: wall_* runs
 zw = max((o.matrix_world @ Vector(v)).z for o in walls for v in o.bound_box)
 tgt = Vector((lo.x + 1.4, lo.y + 0.6, zw - 1.3))
 look(tgt + Vector((-2.6, -4.6, 0.2)), tgt, 35)
 sc.render.filepath = OUTP + '_close.png'; bpy.ops.render.render(write_still=True)
+# wall detail: the front face at eye height (daub coat, cracks, sill beam, plinth), looking a little along the wall
+wl = Vector((1e9,) * 3); wh = Vector((-1e9,) * 3)
+for o in walls:
+  for v in o.bound_box: p = o.matrix_world @ Vector(v); wl = Vector(map(min, wl, p)); wh = Vector(map(max, wh, p))
+tgt = Vector((wl.x + (wh.x - wl.x) * 0.3, wl.y, 1.0))
+look(tgt + Vector((-1.2, -3.4, 0.55)), tgt, 30)
+sc.render.filepath = OUTP + '_wall.png'; bpy.ops.render.render(write_still=True)
 print('SHOT_DONE', OUTP)
