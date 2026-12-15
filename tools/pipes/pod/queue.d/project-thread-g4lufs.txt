@@ -35,3 +35,5 @@ space16b: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFT
 space21: PY=python3 bash $SRC/tools/pipes/space/run_galaxies.sh /workspace/results/space21
 space13c: PY=python3 bash $SRC/tools/pipes/space/run_nebulae.sh /workspace/results/space13c
 space15b: PY=python3 bash $SRC/tools/pipes/space/run_comets.sh /workspace/results/space15b
+# 15 Dec ref audit: Commons 429s containers, so the night-sky ref sheets (milky_way_core = sky_core) are fetched on the refs pod; no Blender.
+spacerefs1: python3 $SRC/tools/pipes/qa/ref_audit.py $SRC/tools/pipes/space/ref_subjects_sky.json /workspace/results/spacerefs1 2>&1 | grep -v '^COMMONS_' | tail -n 40
