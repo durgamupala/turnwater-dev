@@ -24,7 +24,8 @@ def _keep_tint(m, target):
   img = next((n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB'), None)
   if img is None: return
   import numpy as _np
-  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7]
+  px = (px[px[:, 3] > 0.5] if (px[:, 3] > 0.5).any() else px)[:, :3]   # leaf cards: judge the leaves, not the cut-out texels
   if not img.is_float: px = _np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)   # byte images hold sRGB values
   mean = _np.maximum(px.mean(0), 1e-3)
   f = [min(1.0, t / c) for t, c in zip(target, mean)]
@@ -77,7 +78,7 @@ def duct_profile(R, chord=0.36, t=0.3, lip=0.06, steps=14):
   return outer + inner
 
 
-def plant(glb, pos, height, yaw=0.0, lod=0, var=None):
+def plant(glb, pos, height, yaw=0.0, lod=0, var=None, tint=None):
   """a real scanned plant from our own scatter set (assets/scatter_bl: Poly Haven scans, alpha leaf cards fixed): LOD0
   only, scaled to height, its scan materials kept out of the atlas bake (tw_keep)"""
   import os as _os
@@ -107,7 +108,9 @@ def plant(glb, pos, height, yaw=0.0, lod=0, var=None):
   o.scale = (k_, k_, k_); o.rotation_euler = (0, 0, yaw); o.location = V3(pos) - V3((0, 0, min(zs_) * k_)); bpy.context.view_layer.update()
   bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
   for m_ in o.data.materials:
-    if m_ is not None: m_['tw_keep'] = 1
+    if m_ is not None:
+      m_['tw_keep'] = 1
+      if tint and m_.use_nodes and not m_.get('tw_keep_tint'): _keep_tint(m_, tint)   # 15 Dec (Duet review): shrub_01's scan ran 59% too-bright texels in glb_audit
   parts.append(o); return [o]
 
 
@@ -1211,7 +1214,7 @@ def districtisland():
   down toward the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
   tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
   a stainless handrail round the edge."""
-  def _pl(v_): return {'var': v_, 'lod': int(F.get('plant_lod', 0))} if F.get('plant_one') else {}   # one scan variant per plant, optional lighter LOD (see plant())
+  def _pl(v_): return {'var': v_, 'lod': int(F.get('plant_lod', 0)), 'tint': F.get('plant_tint')} if F.get('plant_one') else {}   # one scan variant per plant, optional lighter LOD (see plant())
   R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
   skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.05, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
   frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)

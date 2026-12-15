@@ -160,7 +160,12 @@
   "keel_rough": 0.75,
   "plant_one": true,
   "plant_lod": 1,
-  "keel_rows_m": 3.5
+  "keel_rows_m": 3.5,
+  "plant_tint": [
+   0.045,
+   0.065,
+   0.025
+  ]
  },
  "engine": {
   "need": "structure",
