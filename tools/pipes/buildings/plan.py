@@ -283,8 +283,15 @@ class Plan:
           liv = next(r for r in R_ if r['type'] == nm[0 if not i % 2 else -1]) if False else next(r for r in R_ if r['type'] == 'living')
           o, c, lo, hi = s.shared(liv, corr); s.door(f, o, c, lo, hi, liv['id'], corr['id'], into=liv['id'], where='mid', margin=0.3, kind='flat_door', w=0.95)
           for a, b in zip(R_, R_[1:]):
-            o, c, lo, hi = s.shared(a, b); inner = b if a is liv else a if b is liv else b
-            s.door(f, o, c, lo, hi, a['id'], b['id'], into=inner['id'], where='lo' if (a is liv) == (sd == 'S') else 'hi', w=0.85, margin=0.25)
+            # mirrored units (every second flat) must mirror their doors too: between two inner rooms the leaf swings into
+            # the one further from the living room (the bathroom off a bedroom). 'else b' sent it into the bedroom on
+            # mirrored units, and with the placement below both leaves swept the corridor end of the bedroom; on a narrow
+            # block (apartment block seed 2, 2.55 m bedrooms) the bed no longer fitted anywhere (14 beds unplaced, 15 Dec).
+            o, c, lo, hi = s.shared(a, b); far_ = lambda r_: abs(R_.index(r_) - R_.index(liv))
+            inner = b if a is liv else a if b is liv else (a if far_(a) > far_(b) else b)
+            # the living-room door sits at the outer-wall end ('lo' on the S side); 'a is liv' missed it on mirrored units
+            # (living last), which put both leaves at the corridor end of the bedroom
+            s.door(f, o, c, lo, hi, a['id'], b['id'], into=inner['id'], where='lo' if (liv in (a, b)) == (sd == 'S') else 'hi', w=0.85, margin=0.25)
           if sp.get('balconies') and f >= 1:   # living room opens onto a balcony through a glazed door (swings in)
             e_ = [e for e in s.ext_edges(liv) if e[0] == 'x']
             if e_:
