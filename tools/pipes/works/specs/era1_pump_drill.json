@@ -17,7 +17,20 @@
   "control_scan": "old_drill_press",
   "not": [
    "a close-up of a metal drill bit",
-   "an electric drill press"
+   "an electric drill press",
+   "a power drill",
+   "a hand water pump at a well",
+   "a printed patent page"
+  ],
+  "not_title": [
+   "nirostar",
+   "grab for pump",
+   "graetz",
+   "bohrwerk",
+   "brace and bit",
+   "coal mine",
+   "engine-building",
+   "village drill"
   ]
  },
  "fit": {
