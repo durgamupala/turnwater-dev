@@ -68,6 +68,20 @@
 #   CLOTH_SKIRT_FLARE=1 the tunic's skirt below the belt (or the last CLOTH_SKIRT_FLARE_START_CM, 10, above its hem)
 #                      flares to CLOTH_SKIRT_FLARE_MM (30, at most a quarter of the skirt's length) at the hem, in 8 soft
 #                      godets; only the top layer's own cloth, never the trousers
+# Part 10 (15 Dec), each off by default too; all three need a belt found as in part 9 and skip without one:
+#   CLOTH_BELT_LEATHER=1 the belt's own texels as leather: fine grain and mottle, creases every 3.5 cm (deeper at the
+#                      sides), rubbed lighter at its edges and the front, a saddle-stitch row 3 mm in from each edge;
+#                      the cloth weave, fade and sweat never reach them
+#   CLOTH_BUCKLE=1     a buckle of our own design, the "cairn" frame (a rounded stone-cairn outline in bronze, iron
+#                      bar and prong), CLOTH_BUCKLE_DEG (8) off the centre front, with the tongue end, three holes and
+#                      a keeper; skinned from the nearest belt vertex
+#   CLOTH_TUNIC_LONG=1 a belted tunic's skirt cut longer: a level hem at CLOTH_TUNIC_LONG_FRAC (0.45) of the way from
+#                      thigh to knee, 1.5 cm lower at the back, set CLOTH_TUNIC_LONG_CLEAR_MM (24) clear of the legs and
+#                      trousers; the skirt takes CLOTH_TUNIC_LONG_LEG (0.45) of the nearest CLOTH_TUNIC_LONG_BONES
+#                      (thigh) weights, from the body's thigh skin or, where none, the trousers'; with it SKIRT_FLARE may
+#                      reach CLOTH_TUNIC_LONG_FLARE_MM (60). Unbelted tops and blouses keep their own cut
+#   (part 10 also fixes SKIRT_FLARE's tunic mask to take the thigh-weighted sides of the skirt, so part 9's flare
+#   output changes slightly, up to 2 cm at the hem sides)
 # The garment's design (cut, colour) is the scan's own (or the cast's); these flags only change how its cloth reads.
 #   blender -b -P cloth_real.py -- W_BL.glb OUT.glb
 import bpy, bmesh, sys, os, json, math, heapq
@@ -80,9 +94,10 @@ LAYER, FOLDS_BIG, CHEST, MOTION = (bool(E(k)) for k in ('CLOTH_LAYER', 'CLOTH_FO
 ENDS, ARMPIT, TFOLDS = (bool(E(k)) for k in ('CLOTH_CLEAN_ENDS', 'CLOTH_ARMPIT', 'CLOTH_TORSO_FOLDS'))
 HEMF, TFIELD = bool(E('CLOTH_HEM_FOLD')), bool(E('CLOTH_TORSO_FIELD'))
 BELT, BLOUSE, SFLARE = (bool(E(k)) for k in ('CLOTH_BELT_CLEAN', 'CLOTH_BLOUSE', 'CLOTH_SKIRT_FLARE'))
+LEATH, BUCK, TLONG = (bool(E(k)) for k in ('CLOTH_BELT_LEATHER', 'CLOTH_BUCKLE', 'CLOTH_TUNIC_LONG'))
 ENDS_PCT = float(E('CLOTH_ENDS_PCT', '20')); SNAP = float(E('CLOTH_ENDS_SNAP_MM', '1.5')) / 1000; SHELL_MM = float(E('CLOTH_SHELL_MM', '4'))
 LAYER_MM = float(E('CLOTH_LAYER_MM', '6')); BIG_MM = float(E('CLOTH_FOLDS_BIG_MM', '16')); CHEST_CM = float(E('CLOTH_CHEST_CM', '7'))
-SHAPE = FIT or FOLDS or FOLDS_BIG or CHEST or MOTION or LAYER or TFOLDS or BLOUSE or SFLARE
+SHAPE = FIT or FOLDS or FOLDS_BIG or CHEST or MOTION or LAYER or TFOLDS or BLOUSE or SFLARE or TLONG
 FIT_MM = float(E('CLOTH_FIT_MM', '14')); FLARE_MM = float(E('CLOTH_FLARE_MM', '8')); FOLD_MM = float(E('CLOTH_FOLDS_MM', '5'))
 STITCH = E('CLOTH_STITCH', 'hand'); WEAVE = E('CLOTH_WEAVE', 'plain'); WAMT = float(E('CLOTH_WEAR_AMT', '1.0'))
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
@@ -92,8 +107,8 @@ body = max((o for o in ms if o not in gar and any(m and m.name.lower().startswit
 arm = body.find_armature() or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 Bn = arm.data.bones; J = lambda n: np.array((arm.matrix_world @ Bn[n].head_local)[:]) if n in Bn else None
 rng = np.random.default_rng(15)
-rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS), ('belt_clean', BELT), ('blouse', BLOUSE), ('skirt_flare', SFLARE)) if f], 'garments': len(gar)}
-if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS, HEMF, BELT, BLOUSE, SFLARE)):
+rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR), ('layer', LAYER), ('folds_big', FOLDS_BIG), ('chest_smooth', CHEST), ('motion', MOTION), ('clean_ends', ENDS), ('armpit', ARMPIT), ('torso_folds', TFOLDS), ('hem_fold', HEMF), ('torso_field', TFIELD and TFOLDS), ('belt_clean', BELT), ('blouse', BLOUSE), ('skirt_flare', SFLARE), ('belt_leather', LEATH), ('buckle', BUCK), ('tunic_long', TLONG)) if f], 'garments': len(gar)}
+if not gar or not any((FIT, FOLDS, BUILD, WEAR, LAYER, FOLDS_BIG, CHEST, MOTION, ENDS, ARMPIT, TFOLDS, HEMF, BELT, BLOUSE, SFLARE, LEATH, BUCK, TLONG)):
   print('CLOTH_REAL', OUT, json.dumps(dict(rep, skipped='no garment' if not gar else 'no flag')))
   bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='AUTO'); sys.exit(0)
 # ---------------------------------------------------------------- value noise (3D, numpy) for world-scale patterns
@@ -565,10 +580,69 @@ for g in gar:
       t, ax, c, L1 = limb_frame(P[m], J(a_ + sd), J(b_ + sd), J(c_ + sd)); along[m] = t; AX[m] = ax
       th[m], rad[m] = around(P[m], c, ax, FWD if kind == 'leg' else -UP); joint_t[(kind, sd)] = L1
   region = np.where(tor, 0, np.where(armw > legw, 1, 2))
-  BT = find_belt(me, P, th, region == 0) if (BELT or BLOUSE or SFLARE) else None
+  BT = find_belt(me, P, th, region == 0) if (BELT or BLOUSE or SFLARE or LEATH or BUCK or TLONG) else None
   if BT is not None: rep.setdefault('belt', []).append({k: (v if not isinstance(v, np.ndarray) else None) for k, v in BT.items() if k in ('skipped', 'runs', 'z', 'top_cm_spread')} | ({'colour': [round(float(x), 3) for x in BT['belt']]} if 'belt' in BT else {}))
   hasB = BT is not None and 'top' in BT
   bt_v = BT['bt'] if hasB else np.full(n, 9.0); bb_v = BT['bb'] if hasB else np.full(n, 9.0)
+  # ---- TUNIC_LONG: a belted tunic cut longer, its skirt running from the belt to CLOTH_TUNIC_LONG_FRAC (0.45) of the
+  # way from the hip joint to the knee (mid-thigh), so the flare below has room to read at field size. Only a belted
+  # tunic cut loose from its legwear (CLOTH_LAYER): an unbelted top or a blouse over shorts keeps its own cut. The
+  # skirt is stretched down from the belt (the hem keeps its own line; UVs stay, the scan's plain dye stretches, the
+  # weave and wear are laid on at world scale after this) and set out round the hips and both thighs: per 1 cm of
+  # height, the convex outline of the body and the legwear, plus CLOTH_TUNIC_LONG_CLEAR_MM (16), so it hangs across
+  # the gap between the legs instead of into it. Later, the skirt takes thigh weights by depth (see below).
+  tl_m = np.zeros(n, bool); tl_s = np.zeros(n)
+  if TLONG:
+    tun_ = (lay == 1) & (region != 1)   # the skirt at the hips is weighted to the thighs, so not region 0 alone
+    if 'lay' not in LY or not tun_.any(): rep['tunic_long'] = {'skipped': 'no tunic cut loose from its legwear (needs CLOTH_LAYER)'}
+    elif not hasB: rep['tunic_long'] = {'skipped': 'no belt: an unbelted top or a blouse keeps its own cut'}
+    else:
+      zb_ = BT['cur'](BT['bot'], th); hz_ = np.array([P[i, 2] for i in LY['hem'] if i < n and tun_[i]])
+      tl_m = tun_ & (P[:, 2] < zb_ - 0.003)
+      th_j = J('thigh_l'); kn_j = J('calf_l')
+      if th_j is None or kn_j is None or len(hz_) < 10 or tl_m.sum() < 20: rep['tunic_long'] = {'skipped': 'no hem or legs to measure'}; tl_m[:] = False
+      else:
+        zh_old = float(np.median(hz_)); z_new = th_j[2] - float(E('CLOTH_TUNIC_LONG_FRAC', '0.45')) * (th_j[2] - kn_j[2])
+        L_old = float(np.median(zb_[tl_m])) - zh_old; L_new = float(np.median(zb_[tl_m])) - z_new
+        if L_new < L_old + 0.06: rep['tunic_long'] = {'skipped': 'already near that length', 'hem_z': round(zh_old, 3)}; tl_m[:] = False
+        else:
+          k_ = L_new / max(L_old, 0.02)
+          # the scan's hem wanders (a point at the front, teeth where its paint followed the faces); the new hem is cut
+          # level, 1.5 cm lower at the back: each point keeps its share of the way from belt to the old hem's smooth
+          # line, and points past that line (the teeth) are folded back to within 15 % of their overshoot
+          hi_ = np.array([i for i in LY['hem'] if i < n and tun_[i]]); NBh = 24
+          sh_ = ((th[hi_] + np.pi) / (2 * np.pi) * NBh).astype(int) % NBh; zhs = np.full(NBh, np.nan)
+          for kk in range(NBh):
+            if (sh_ == kk).sum() >= 2: zhs[kk] = np.percentile(P[hi_[sh_ == kk], 2], 70)
+          okh = ~np.isnan(zhs); zhs = np.interp(np.arange(NBh), np.flatnonzero(okh), zhs[okh], period=NBh)
+          for _ in range(4): zhs = 0.25 * np.roll(zhs, 1) + 0.5 * zhs + 0.25 * np.roll(zhs, -1)
+          zhv_ = np.interp((th + np.pi) / (2 * np.pi) * NBh - 0.5, np.arange(-1, NBh + 1), np.r_[zhs[-1], zhs, zhs[0]])
+          u_ = (zb_ - P[:, 2]) / np.maximum(zb_ - zhv_, 0.02); u_ = np.where(u_ > 1, 1 + 0.15 * (u_ - 1), u_)
+          zt_ = z_new - 0.015 * (1 - np.cos(th)) / 2
+          P[tl_m, 2] = zb_[tl_m] - u_[tl_m] * (zb_[tl_m] - zt_[tl_m])
+          tl_s[tl_m] = np.clip((zb_[tl_m] - P[tl_m, 2]) / L_new, 0, 1.2)
+          # the outline round hips and thighs: body plus legwear (cloth not in the tunic), per 1 cm, 72 directions
+          BWm = body.matrix_world; BPw = np.array([(BWm @ v.co)[:] for v in body.data.vertices]); oth = np.vstack([BPw, P[~tun_]])
+          ax2 = np.array((0.0, pel[1])); NA = 72; ang = np.linspace(-np.pi, np.pi, NA, endpoint=False)
+          dirs = np.stack([np.cos(ang), np.sin(ang)], 1); zbins = np.arange(z_new - 0.03, float(zb_[tl_m].max()) + 0.01, 0.01); Rq = np.zeros((len(zbins), NA))
+          for bi, zz in enumerate(zbins):
+            q = oth[np.abs(oth[:, 2] - zz) < 0.008][:, :2] - ax2
+            if len(q) < 3: continue
+            Rq[bi] = (q @ dirs.T).max(0)   # support function: the convex outline's reach in each direction
+          # a direction's need is the support function (what is ahead of the cloth in that direction), smoothed round
+          for _ in range(2): Rq = 0.25 * np.roll(Rq, 1, 1) + 0.5 * Rq + 0.25 * np.roll(Rq, -1, 1)
+          clr = float(E('CLOTH_TUNIC_LONG_CLEAR_MM', '24')) / 1000
+          q2 = P[tl_m, :2] - ax2; rr = np.linalg.norm(q2, axis=1) + 1e-9; aa = np.arctan2(q2[:, 1], q2[:, 0])
+          ai = ((aa + np.pi) / (2 * np.pi) * NA) % NA; a0 = ai.astype(int) % NA; fa = ai - np.floor(ai)
+          bi = np.clip(((P[tl_m, 2] - zbins[0]) / 0.01).round().astype(int), 0, len(zbins) - 1)
+          need = (1 - fa) * Rq[bi, a0] + fa * Rq[bi, (a0 + 1) % NA] + clr
+          # the cloth is never pulled in, and below each point it only goes out (a skirt does not tuck under)
+          r_new = np.maximum(rr, need); out_ = np.zeros(n); out_[tl_m] = r_new - rr
+          for _ in range(6): out_ = np.where(tl_m, np.maximum(out_, lap(out_, ed, n, 1, 0.5)), 0)
+          rr2 = rr + out_[tl_m]; P[tl_m, :2] = ax2 + q2 / rr[:, None] * rr2[:, None]
+          along[tl_m] = zt - P[tl_m, 2]; rad[tl_m] = rr2
+          rep['tunic_long'] = {'hem_z_from': round(zh_old, 3), 'hem_z_to': round(z_new, 3), 'skirt_cm_from': round(L_old * 100, 1), 'skirt_cm_to': round(L_new * 100, 1),
+                               'stretch': round(k_, 2), 'set_out_mm_p95': round(float(np.percentile(out_[tl_m], 95)) * 1000, 1), 'verts': int(tl_m.sum())}
   # ---- boundary loops: free hems (bottom of the torso piece, sleeve and leg ends) vs held edges (neckline, waistband)
   # Each boundary vertex is judged on its own, because scan garments often have one long boundary that runs
   # through neckline, armholes and hems: where the cloth lies on the root side of the edge (above a torso hem,
@@ -816,7 +890,7 @@ for g in gar:
   # widens and the hem waves, which is what reads at field size. Only the tunic's own cloth (CLOTH_LAYER's top layer,
   # or a torso piece with a free hem below the start), never trousers.
   if SFLARE:
-    tun = ((lay == 1) if 'lay' in LY else (region == 0)) & (region == 0)
+    tun = ((lay == 1) & (region != 1)) if 'lay' in LY else (region == 0)
     hemv = tun & free
     if hemv.sum() < 10: rep['skirt_flare'] = {'skipped': 'no free tunic hem'}
     else:
@@ -827,7 +901,7 @@ for g in gar:
       zhv = np.interp((th + np.pi) / (2 * np.pi) * NBf - 0.5, np.arange(-1, NBf + 1), np.r_[zh[-1], zh, zh[0]])
       zsv = (BT['cur'](BT['bot'], th) if hasB else zhv + float(E('CLOTH_SKIRT_FLARE_START_CM', '10')) / 100)
       L_ = np.maximum(zsv - zhv, 0.03); sf = np.where(P[:, 2] >= zhv - 0.01, np.clip((zsv - P[:, 2]) / L_, 0, 1.05), 0) * tun
-      Fm = np.minimum(float(E('CLOTH_SKIRT_FLARE_MM', '30')) / 1000, 0.25 * float(np.median(L_)))
+      Fm = np.minimum(float(E('CLOTH_TUNIC_LONG_FLARE_MM', '60') if tl_m.any() else E('CLOTH_SKIRT_FLARE_MM', '30')) / 1000, 0.25 * float(np.median(L_)))
       ng = 8; god = 0.7 + 0.3 * np.cos(ng * th + 2 * np.pi * 0.35 * (fbm(P / 0.4 + 6.1) - 0.5))
       fl = Fm * sf ** 1.6 * god * (0.6 + 0.4 * np.abs(np.cos(th)))
       fl = lap(fl, ed, n, 2, 0.5); disp += fl
@@ -931,8 +1005,42 @@ for g in gar:
       vg = g.vertex_groups[k]; vg.remove(ch.tolist())
       for i in ch[Wn[ch, j] > 0]: vg.add([int(i)], float(Wn[i, j]), 'REPLACE')
     rep['armpit_reweighted_verts'] = int(len(ch)); rep['armpit_mix_max'] = round(float(mixa.max()), 2)
+  # TUNIC_LONG weights: a skirt to mid-thigh that only follows the pelvis is run through by the thigh at every forward
+  # step. Each skirt point takes the weights of the nearest leg skin at its height, more with depth: up to
+  # CLOTH_TUNIC_LONG_LEG (0.6) at the hem, as the power 1.3 of the way down, kept to 4 influences.
+  if tl_m.any():
+    from mathutils.kdtree import KDTree
+    # the leg to follow: the body's own thigh skin, and the legwear's cloth over it (a W body has no skin under long
+    # trousers, so there the trousers stand in for the thigh)
+    bnames = [vg.name for vg in body.vertex_groups]; BWm = body.matrix_world; lb_ = tuple(E('CLOTH_TUNIC_LONG_BONES', 'thigh').split(','))
+    lv = [(BWm @ v.co, {bnames[gg.group]: gg.weight for gg in v.groups}) for v in body.data.vertices
+          if any(bnames[gg.group].startswith(lb_) and gg.weight > 0.3 for gg in v.groups)]
+    lv += [(Vector(P[v.index]), {names[gg.group]: gg.weight for gg in v.groups}) for v in me.vertices
+           if v.index < n and lay[v.index] != 1 and any(names[gg.group].startswith(lb_) and gg.weight > 0.3 for gg in v.groups)]
+    kd = KDTree(max(1, len(lv)))
+    for j, (co_, _) in enumerate(lv): kd.insert(co_, j)
+    kd.balance()
+    Wc = {}
+    for v in me.vertices:
+      if tl_m[v.index]: Wc[v.index] = {names[gg.group]: gg.weight for gg in v.groups}
+    lmax = float(E('CLOTH_TUNIC_LONG_LEG', '0.45')); nch = 0
+    for i, w0 in Wc.items():
+      mx = lmax * min(1.0, tl_s[i]) ** 1.3
+      if mx < 0.01: continue
+      co, j, d = kd.find(Vector(P[i]))
+      if j is None: continue
+      wl = lv[j][1]
+      ks = set(w0) | set(wl); w1 = {k: (1 - mx) * w0.get(k, 0) + mx * wl.get(k, 0) for k in ks}
+      top = sorted(w1.items(), key=lambda t: -t[1])[:4]; sw = sum(w_ for _, w_ in top) or 1
+      for k in w0:
+        if k in g.vertex_groups: g.vertex_groups[k].remove([i])
+      for k, w_ in top:
+        if w_ <= 1e-3: continue
+        vg = g.vertex_groups.get(k) or g.vertex_groups.new(name=k); vg.add([i], w_ / sw, 'REPLACE')
+      nch += 1
+    rep['tunic_long']['leg_weighted_verts'] = nch; rep['tunic_long']['leg_mix_max'] = round(lmax, 2)
   # ---------------------------------------------------------------- texture work (BUILD, WEAR, LAYER)
-  if BUILD or WEAR or LAYER or TFOLDS or BELT or BLOUSE:
+  if BUILD or WEAR or LAYER or TFOLDS or BELT or BLOUSE or LEATH:
     mt = me.materials[0]; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
     an = bs.inputs['Base Color'].links[0].from_node if bs.inputs['Base Color'].is_linked else None
     aim = an.image if an is not None and an.type == 'TEX_IMAGE' else None
@@ -1014,7 +1122,7 @@ for g in gar:
       # samples the hem's own texel, so it reads as trousers in the tunic's shadow
       sh = (lay_ < 0.5) * np.exp(-dhem / 0.008) * (dhem < 0.025)
       rgb *= (1 - 0.38 * sh)[:, None]; rep['layer_texels'] = {'recoloured': int(to_t.sum() + to_l.sum()), 'shadow': int((sh > 0.1).sum())}
-    if (BELT or BLOUSE) and hasB:
+    if (BELT or BLOUSE or LEATH) and hasB:
       # BELT_CLEAN: the scan's belt edge is a saw of texels (dye bled both ways); within 4 cm of each edge every texel is
       # judged belt-like or cloth-like by its colour and moved to the side of the smooth edge curve it belongs on, as a
       # shift (the leather's grain and the weave stay); then a burnished, stitched edge: 1.2 mm darker (x0.75), 1.2 to
@@ -1041,6 +1149,34 @@ for g in gar:
       if BLOUSE:
         sb = tw_ * inb * np.exp(-np.maximum(bt_, 0) / 0.006); cr = tw_ * (bt_ < 0) * np.exp(-((-bt_ - 0.004) / 0.002) ** 2)
         rgb *= (1 - 0.40 * sb - 0.30 * cr)[:, None]; rep['blouse_texels'] = {'shadow': int((sb > 0.2).sum()), 'crease': int((cr > 0.3).sum())}
+      if LEATH:
+        # BELT_LEATHER: the belt as worked leather, not dyed cloth. Pebbled grain (0.9 mm) and a slow mottle (2.5 cm); a
+        # saddle stitch 3 mm in from each edge (4 mm stitches, thread a little lighter than the leather, a dark hole at
+        # each end); soft creases across the strap every 3-4 cm where it bends round the waist, deeper at the sides;
+        # the edges and the front rubbed lighter and drier (hands, the table's edge), and scuffs. Roughness 0.62, 0.7
+        # where worn. Kept free of the weave, slubs, fade and sweat laid on cloth later (leather has none of those).
+        lm_ = tw_ & inb; e2_ = np.minimum(bt_, bb_); hb_ = np.maximum(bt_ + bb_, 0.01)
+        ang_ = np.arctan2(Pp[:, 0], -(Pp[:, 1] - pel[1])); rr_ = np.hypot(Pp[:, 0], Pp[:, 1] - pel[1]); s_ = ang_ * np.median(rr_[lm_]) if lm_.any() else ang_ * 0.15
+        grain = vnoise(Pp / 0.0009 + 2.2); grain = (grain - 0.5) * 2; mot = fbm(Pp / 0.025 + 9.1) - 0.5
+        kl = 1 + 0.06 * grain + 0.14 * mot
+        cph = (s_ / 0.035 + 0.6 * fbm(Pp / 0.05 + 1.7)) % 1.0; side_ = np.abs(np.sin(ang_))
+        crease = np.exp(-((cph - 0.5) / 0.05) ** 2) * np.clip(e2_ / 0.008, 0, 1) * (0.35 + 0.65 * side_) * (fbm(Pp / 0.03 + 5.5) > 0.42)
+        kl *= 1 - 0.16 * crease
+        rub = np.clip(1 - e2_ / 0.004, 0, 1) * (0.5 + 0.5 * fbm(Pp / 0.008 + 3.3)) + 0.35 * np.clip(np.cos(ang_), 0, 1) * np.clip(fbm(Pp / 0.012 + 7.7) - 0.45, 0, 1) * 4
+        scuff = np.clip((fbm(Pp / 0.006 + 4.4) - 0.68) / 0.1, 0, 1)
+        rub = np.clip(rub + 0.6 * scuff, 0, 1)
+        wl_ = cbt * 1.45; worn = 0.75 * wl_ + 0.25 * float(wl_.mean())   # rubbed leather: lighter, a little greyer
+        lc = rgb * kl[:, None]; lc = lc * (1 - 0.45 * rub[:, None]) + worn[None, :] * (0.45 * rub[:, None])
+        # stitches: rows 3 mm in, dashes along the strap, one row offset by half a stitch
+        dsr = np.minimum(np.abs(bt_ - 0.003), np.abs(bb_ - 0.003)); row_ = dsr < 0.00055
+        ph = (s_ / 0.004 + np.where(bt_ < bb_, 0.0, 0.5)) % 1.0; on_ = row_ & (ph < 0.62)
+        hole = (dsr < 0.0007) & ((np.abs(ph - 0.66) < 0.05) | (ph > 0.96))
+        thread = np.clip(cbt * 1.5 + 0.03, 0, 1)   # waxed linen, a shade lighter than the leather
+        lc[on_] = thread * (0.9 + 0.1 * grain[on_, None]) * (1 - 0.25 * np.clip(1 - np.abs(ph[on_, None] - 0.31) / 0.31, 0, 1) ** 4)
+        lc[hole & ~on_] *= 0.45
+        rgb[lm_] = lc[lm_]; rough[lm_] = 0.62 + 0.08 * rub[lm_]
+        rgbL = rgb.copy(); roughL = rough.copy()
+        rep['belt_leather_texels'] = {'leather': int(lm_.sum()), 'stitch': int((on_ & lm_).sum()), 'crease': int(((crease > 0.4) & lm_).sum()), 'rubbed': int(((rub > 0.4) & lm_).sum())}
       # the texels just outside the faces (island gutters) still hold the old teeth and get blended in when the texture
       # is filtered: the change is spread 3 texels out past the islands, as for the roughness map
       Dl = np.zeros((S, S, 3), np.float32); Dl[cov] = rgb - rgb0_; hasD = cov.copy()
@@ -1102,8 +1238,9 @@ for g in gar:
       earth = np.array((0.52, 0.43, 0.33), np.float32)
       rgb = rgb * (1 - 0.35 * dirt[:, None]) + rgb * earth * 0.35 * dirt[:, None]; rough += 0.04 * dirt
       rep['wear_texels'] = {'fade': int((fade > 0.2).sum()), 'pill': int(dots.sum()), 'sweat': int((tide > 0.05).sum()), 'dirt': int((dirt > 0.25).sum())}
+    if LEATH and hasB: rgb[lm_] = rgbL[lm_]; rough[lm_] = roughL[lm_]
     Al[cov, :3] = np.clip(rgb, 0, 1)
-    if (BELT or BLOUSE) and hasB: Al[gut, :3] = np.clip(Al[gut, :3] + Dl[gut], 0, 1); rep['belt_gutter_texels'] = int(gut.sum())
+    if (BELT or BLOUSE or LEATH) and hasB: Al[gut, :3] = np.clip(Al[gut, :3] + Dl[gut], 0, 1); rep['belt_gutter_texels'] = int(gut.sum())
     aim.pixels.foreach_set(Al.ravel()); aim.pack()
   if BUILD or WEAR:
     # cloth roughness map (glTF metallicRoughness: G = roughness)
@@ -1205,6 +1342,109 @@ for g in gar:
         for l_, u_ in zip(nf.loops, uu): l_[huv].uv = tuple(u_)
     hb.to_mesh(me); hb.free(); me.update()
     rep.setdefault('hem_fold', []).append({'edge_verts': int(fm.sum()), 'edges': len(hed), 'faces': nfold, 'thinned_to_skin': thin[0]})
+  # ---- BUCKLE: a buckle of our own on the belt (the "cairn" buckle): a cast bronze frame a little narrower at the top
+  # than the foot, its sides gently bowed and a small dip at the top centre, like a stone set on a cairn; a round bar
+  # near its left side; an iron prong over the strap; the strap's free end (with three punched holes and a rounded tip)
+  # running on past it, held by a leather keeper. Sized from the belt (the frame's foot is 95 % of the belt's height
+  # wide), set CLOTH_BUCKLE_DEG (8) off the centre front, curved to the waist, and skinned with the weights of the
+  # cloth under it. A separate mesh (belt_buckle) with its own materials, so the cloth's maps are left alone.
+  if BUCK and not hasB: rep['buckle'] = {'skipped': 'no belt'}
+  if BUCK and hasB:
+    from mathutils.kdtree import KDTree
+    Pf = np.array([(Mw @ v.co)[:] for v in me.vertices])[:n]
+    band = (bt_v > 0.004) & (bb_v > 0.004) & (region != 1)
+    angv = np.arctan2(Pf[:, 0], -(Pf[:, 1] - pel[1])); rrv = np.hypot(Pf[:, 0], Pf[:, 1] - pel[1])
+    NS = 72; secb = ((angv + np.pi) / (2 * np.pi) * NS).astype(int) % NS; Rs_ = np.full(NS, np.nan)
+    for kk in range(NS):
+      mk = band & (secb == kk)
+      if mk.sum() >= 2: Rs_[kk] = np.percentile(rrv[mk], 80)
+    okr = ~np.isnan(Rs_); Rs_ = np.interp(np.arange(NS), np.flatnonzero(okr), Rs_[okr], period=NS)
+    for _ in range(2): Rs_ = 0.25 * np.roll(Rs_, 1) + 0.5 * Rs_ + 0.25 * np.roll(Rs_, -1)
+    Rat = lambda a: np.interp((np.asarray(a) + np.pi) / (2 * np.pi) * NS - 0.5, np.arange(-1, NS + 1), np.r_[Rs_[-1], Rs_, Rs_[0]], period=None)
+    th0 = math.radians(float(E('CLOTH_BUCKLE_DEG', '8')))
+    zt0 = float(BT['cur'](BT['top'], np.array([th0]))[0]); zb0 = float(BT['cur'](BT['bot'], np.array([th0]))[0]); hb = zt0 - zb0; zc = 0.5 * (zt0 + zb0)
+    R0 = float(Rat(th0)); Vs, Fs, Ms = [], [], []
+    def wpt(u, v, w, follow=False):   # u along the waist (m of arc), v up, w out from the strap's face
+      a = th0 + u / R0; R = float(Rat(a)) if follow else R0
+      return (math.sin(a) * (R + w), pel[1] - math.cos(a) * (R + w), zc + v)
+    def add(vs, fs, mat):
+      o_ = len(Vs); Vs.extend(vs); Fs.extend([tuple(i + o_ for i in f_) for f_ in fs]); Ms.extend([mat] * len(fs))
+    def tube(path, rad_a, rad_b, w0, closed, mat, seg=10, taper=None):   # path in (u, v); cross-section: a in-plane, b out of it
+      path = np.asarray(path, float); K = len(path); vs = []; fs = []
+      for i in range(K):
+        t_ = path[(i + 1) % K] - path[i - 1] if closed else path[min(i + 1, K - 1)] - path[max(i - 1, 0)]
+        t_ /= np.linalg.norm(t_) + 1e-12; nrm = np.array((-t_[1], t_[0])); sc_ = 1.0 if taper is None else taper[i]
+        for j in range(seg):
+          ph_ = 2 * np.pi * j / seg; d_ = nrm * math.cos(ph_) * rad_a * sc_
+          vs.append(wpt(path[i, 0] + d_[0], path[i, 1] + d_[1], w0 + math.sin(ph_) * rad_b * sc_))
+      for i in range(K if closed else K - 1):
+        i2 = (i + 1) % K
+        for j in range(seg): fs.append((i * seg + j, i * seg + (j + 1) % seg, i2 * seg + (j + 1) % seg, i2 * seg + j))
+      if not closed:
+        vs.append(wpt(path[0, 0], path[0, 1], w0)); vs.append(wpt(path[-1, 0], path[-1, 1], w0)); c0, c1 = len(vs) - 2, len(vs) - 1
+        for j in range(seg): fs.append(((j + 1) % seg, j, c0)); fs.append(((K - 1) * seg + j, (K - 1) * seg + (j + 1) % seg, c1))
+      add(vs, fs, mat)
+    def slab(outline, w0, w1, mat, follow=True):   # a flat piece of leather: outline (closed, in u v), from w0 to w1
+      ol = np.asarray(outline, float); K = len(ol); c_ = ol.mean(0); vs = [wpt(*p, w1, follow) for p in ol] + [wpt(*p, w0, follow) for p in ol] + [wpt(*c_, w1, follow), wpt(*c_, w0, follow)]
+      fs = [(i, (i + 1) % K, 2 * K) for i in range(K)] + [((i + 1) % K + K, i + K, 2 * K + 1) for i in range(K)]
+      fs += [(i, i + K, (i + 1) % K + K, (i + 1) % K) for i in range(K)]
+      add(vs, fs, mat)
+    def ribbon(u0, u1, hfun, w0, w1, mat, nu=24, nv=4):   # a strip of leather following the waist: columns along u
+      us = np.linspace(u0, u1, nu); vs = []; fs = []
+      for u in us:
+        h = hfun(u)
+        for w in (w1, w0):
+          for j in range(nv + 1): vs.append(wpt(u, -h + 2 * h * j / nv, w, True))
+      C = 2 * (nv + 1); top = lambda i, j: i * C + j; bot = lambda i, j: i * C + nv + 1 + j
+      for i in range(nu - 1):
+        for j in range(nv):
+          fs.append((top(i, j), top(i + 1, j), top(i + 1, j + 1), top(i, j + 1))); fs.append((bot(i, j + 1), bot(i + 1, j + 1), bot(i + 1, j), bot(i, j)))
+        fs.append((bot(i, 0), bot(i + 1, 0), top(i + 1, 0), top(i, 0))); fs.append((top(i, nv), top(i + 1, nv), bot(i + 1, nv), bot(i, nv)))
+      for i, sg in ((0, 1), (nu - 1, -1)):
+        for j in range(nv): fs.append((top(i, j), top(i, j + 1), bot(i, j + 1), bot(i, j)) if sg > 0 else (bot(i, j), bot(i, j + 1), top(i, j + 1), top(i, j)))
+      add(vs, fs, mat)
+    def chaikin(p, it=3):
+      p = np.asarray(p, float)
+      for _ in range(it): q = np.roll(p, -1, 0); p = np.stack([0.75 * p + 0.25 * q, 0.25 * p + 0.75 * q], 1).reshape(-1, 2)
+      return p
+    Wb = 0.95 * hb; Wt = 0.80 * hb; Hh = 0.5 * hb + 0.004; ub = -0.12 * Wb   # the frame, centred on the buckle point
+    fr = [(-Wb / 2, -Hh), (0, -Hh - 0.002), (Wb / 2, -Hh), (Wb / 2 + 0.0025, 0), (Wt / 2, Hh), (0.006, Hh), (0, Hh - 0.0035), (-0.006, Hh), (-Wt / 2, Hh), (-Wb / 2 - 0.0025, 0)]
+    # the strap's free end: from under the bar, out past the frame to a rounded tip, 9-11 cm long
+    tl = max(0.09, 1.7 * hb); th_ = hb / 2 - 0.004; tip = [(ub + tl - th_ + th_ * math.cos(a), th_ * math.sin(a)) for a in np.linspace(-np.pi / 2, np.pi / 2, 9)]
+    x0t = ub + tl - th_; hft = lambda u: th_ if u <= x0t else math.sqrt(max(th_ * th_ - (u - x0t) ** 2, (0.12 * th_) ** 2))
+    ribbon(ub, ub + tl, hft, 0.0012, 0.0037, 2, nu=40)
+    for hx in (0.018, 0.034, 0.050):   # punched holes, the prong's at the buckle
+      hu = ub + tl - hx; hole_ = [(hu + 0.002 * math.cos(a), 0.002 * math.sin(a)) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+      slab(hole_, 0.0036, 0.0041, 3, follow=True)
+    ku = Wb / 2 + 0.016; kw = 0.0055; kh = hb / 2 + 0.0015   # the keeper, round strap and tongue
+    ribbon(ku - kw, ku + kw, lambda u: kh, 0.0037, 0.0060, 2, nu=4, nv=8)
+    tube(chaikin(fr, 3), 0.0024, 0.0017, 0.0058, True, 0)
+    tube([(ub, -Hh + 0.001), (ub, Hh - 0.001)], 0.0019, 0.0019, 0.0050, False, 0)
+    pr_ = [(ub, 0.0), (ub + 0.5 * (Wb / 2 - ub), 0.0), (Wb / 2 + 0.004, 0.0)]
+    tube(pr_, 0.0016, 0.0013, 0.0050, False, 1, 8, taper=[1.0, 0.85, 0.5])
+    me_b = bpy.data.meshes.new('belt_buckle'); me_b.from_pydata([tuple(v) for v in Vs], [], Fs); me_b.update()
+    me_b.polygons.foreach_set('use_smooth', [m_ < 2 for m_ in Ms]); me_b.polygons.foreach_set('material_index', Ms)   # metal round, leather flat-cut
+    lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    cbelt = [0.8 * lin(float(x)) * w_ for x, w_ in zip(BT['belt'], (1.06, 0.97, 0.86))]   # a touch warmer: flat-lit leather reads grey   # the albedo's pixels are sRGB, a material's colour is linear
+    for nm_, col_, met_, ro_ in (('buckle_bronze', (0.36, 0.21, 0.09), 1.0, 0.46), ('buckle_iron', (0.16, 0.15, 0.14), 1.0, 0.6),
+                                 ('buckle_leather', tuple(cbelt), 0.0, 0.6), ('buckle_hole', (0.03, 0.02, 0.015), 0.0, 0.9)):
+      mm_ = bpy.data.materials.new(nm_); mm_.use_nodes = True; bp_ = mm_.node_tree.nodes['Principled BSDF']
+      bp_.inputs['Base Color'].default_value = (*col_, 1); bp_.inputs['Metallic'].default_value = met_; bp_.inputs['Roughness'].default_value = ro_
+      me_b.materials.append(mm_)
+    ob = bpy.data.objects.new('belt_buckle', me_b); bpy.context.scene.collection.objects.link(ob)
+    # skin: each point takes the weights of the nearest belt vertex
+    bi_ = np.flatnonzero(band); kd = KDTree(len(bi_))
+    for j, i in enumerate(bi_): kd.insert(Pf[i], j)
+    kd.balance(); Wv = {}
+    for v in me.vertices:
+      if v.index < n and band[v.index]: Wv[v.index] = [(names[gg.group], gg.weight) for gg in v.groups]
+    for k_i, co_ in enumerate(Vs):
+      _, j, _ = kd.find(co_)
+      for gname, wt in Wv.get(int(bi_[j]), []):
+        (ob.vertex_groups.get(gname) or ob.vertex_groups.new(name=gname)).add([k_i], wt, 'REPLACE')
+    ob.parent = arm; ob.matrix_parent_inverse = arm.matrix_world.inverted()
+    md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+    rep['buckle'] = {'at_deg': round(math.degrees(th0), 1), 'frame_mm': [round(Wb * 1000), round(2 * Hh * 1000)], 'tongue_mm': round(tl * 1000), 'verts': len(Vs), 'faces': len(Fs)}
   tot['verts'] += len(me.vertices); tot['faces'] += len(me.polygons)
 rep.update(tot)
 for o in bpy.data.objects: o.select_set(True)

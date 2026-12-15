@@ -193,7 +193,7 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # CLOTH_FIT / CLOTH_FOLDS / CLOTH_BUILD / CLOTH_WEAR (Duet 15 Dec, part 5, each off by default): the scan_wear shell
     # made to read as cloth: gravity fit and stiffness, drape/compression/tension folds, seams, hems, stitching and a weave
     # at real scale, fading, pilling, sweat and dirt where they come from, loose threads (hybrid/cloth_real.py)
-    [ -n "$CLOTH_FIT$CLOTH_FOLDS$CLOTH_BUILD$CLOTH_WEAR$CLOTH_LAYER$CLOTH_FOLDS_BIG$CLOTH_CHEST_SMOOTH$CLOTH_MOTION$CLOTH_CLEAN_ENDS$CLOTH_ARMPIT$CLOTH_TORSO_FOLDS$CLOTH_HEM_FOLD$CLOTH_TORSO_FIELD$CLOTH_BELT_CLEAN$CLOTH_BLOUSE$CLOTH_SKIRT_FLARE" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/cloth_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_REAL|Error' | cut -c1-400 || true; }
+    [ -n "$CLOTH_FIT$CLOTH_FOLDS$CLOTH_BUILD$CLOTH_WEAR$CLOTH_LAYER$CLOTH_FOLDS_BIG$CLOTH_CHEST_SMOOTH$CLOTH_MOTION$CLOTH_CLEAN_ENDS$CLOTH_ARMPIT$CLOTH_TORSO_FOLDS$CLOTH_HEM_FOLD$CLOTH_TORSO_FIELD$CLOTH_BELT_CLEAN$CLOTH_BLOUSE$CLOTH_SKIRT_FLARE$CLOTH_BELT_LEATHER$CLOTH_BUCKLE$CLOTH_TUNIC_LONG" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/cloth_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_REAL|Error' | cut -c1-400 || true; }
     # FEET_SANDAL: plaited-fibre sandals laid on this body's feet; SKIN_REAL: body-driven skin colour and sheen (joints,
     # palms and soles, warm thin parts, sheen break-up) on the W body's albedo and roughness maps
     [ -n "$FEET_SANDAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/sandal.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SANDAL|Error' | cut -c1-250 || true; }
