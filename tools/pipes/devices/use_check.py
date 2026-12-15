@@ -28,6 +28,9 @@
 #   hollow  - adze: edge across the swing (|edge . swing normal| >= 0.9), 0.2-0.7 m from the hands
 #   shake   - every loose stone shut inside the chamber, none touching, fill under a third
 #   bind    - lashing: every wrap rests on each part it binds (within 0.6 mm) and is sunk at most 1 mm into it
+#   spin    - bow drill: spindle and bow present. Pump drill (bar given): the spindle with all it carries turns a full
+#             turn clear of the bar; the flywheel is on the spindle; the bar rides on the spindle; the stroke the cord
+#             gives (fully wound to fully unwound) is swept clear and stops min_gap_mm short of the flywheel; 1-4 turns
 #   plough  - ard stood in its working pose: share 4-15 cm deep and lowest, yoke pin 0.6-1.3 m up >= 1.5 m ahead,
 #             draft line 15-40 deg, hand 0.7-1.05 m up >= 0.6 m behind
 #   python use_check.py -- ITEM_bl.glb OUT.json
@@ -44,6 +47,17 @@ def obj(name): return next((o for o in objs if o.name == name), None)
 def node_named(t):
   return next((o for o in objs if o.name == t or o.name == root.name + '_' + t or (o.name.endswith('_' + t) and o.type != 'MESH')), None) if t else None
 def mesh_named(t): return [o for o in lod0 if o.name.startswith(t + '_LOD0') or o.name.split('_LOD0')[0] == t or o.name.startswith(t + '_') and o.name.endswith('_LOD0')]
+def _inside(B, p):
+  """p inside the closed mesh in BVH B: odd crossings along most of three skew rays"""
+  odd = 0
+  for d in ((0.577, 0.577, 0.577), (-0.802, 0.267, 0.535), (0.267, -0.802, 0.535)):
+    d = Vector(d).normalized(); q = Vector(p); n = 0
+    for _ in range(64):
+      h = B.ray_cast(q, d, 10.0)
+      if h[0] is None: break
+      n += 1; q = h[0] + d * 1e-6
+    odd += n % 2
+  return odd >= 2
 def surf_dist(p): h = AB.find_nearest(Vector(p)); return (h[0] - Vector(p)).length if h[0] is not None else 9.0
 def thick_at(p, n, B=None):
   B = B or AB; n = Vector(n).normalized(); a = B.ray_cast(Vector(p) + n * 0.05, -n, 0.1); b = B.ray_cast(Vector(p) - n * 0.05, n, 0.1)
@@ -405,7 +419,12 @@ for u in meta.get('uses', []):
         for v in wv_:
           h = PBs[pn].find_nearest(v)
           if h[0] is None: continue
-          d_ = v - h[0]; gaps.append(d_.length * (1 if d_.dot(h[1]) >= 0 else -1))
+          d_ = v - h[0]; g_ = d_.length * (1 if d_.dot(h[1]) >= 0 else -1)
+          # the nearest face's normal can point away from a point that is outside: a wrap bridging a split, nearest the
+          # split's edge (b3 pump drill, 15 Dec: 4.5 mm 'sunk' over the borer's kerf). A point is in the part only if
+          # rays leave it through an odd number of faces.
+          if g_ < -0.0002 and not _inside(PBs[pn], v): g_ = -g_
+          gaps.append(g_)
         if not gaps: wr[pn] = {'missing_part': True}; ok_ = False; continue
         touch = min(abs(g) for g in gaps); sunk = max(0.0, -min(gaps))
         wr[pn] = {'touch_mm': round(touch * 1000, 2), 'sunk_mm': round(sunk * 1000, 2)}
@@ -503,6 +522,78 @@ for u in meta.get('uses', []):
   elif kind == 'throw':
     com = Vector(rep['checks'].get('stable', {}).get('com', [0, 0, 0])); tp, bt = Vector(u['tip']), Vector(u['butt']); f = (com - tp).dot((bt - tp).normalized()) / (bt - tp).length
     lo_, hi_ = u.get('balance', [0.35, 0.6]); r = {'balance_from_tip': round(f, 2), 'pass': bool(lo_ <= f <= hi_)}
+  elif kind == 'spin' and u.get('bar'):
+    # pump drill (b3, 15 Dec): pressing the bar unwinds the cord and turns the spindle, the flywheel carries it on and
+    # winds the cord back the other way, lifting the bar. On the geometry: the spindle, with everything it carries,
+    # turns a whole turn clear of the bar and the body; the flywheel turns with it; the bar rides on the spindle (it
+    # surrounds it); the bar's stroke, from fully wound to fully unwound (where a cord's free run, hole to bar end,
+    # equals its length), is swept clear and stops min_gap_mm short of the flywheel; one stroke gives 1-4 turns.
+    nd = node_named(u.get('target')); bar = node_named(u.get('bar')); cd_ = node_named(u.get('cords'))
+    ax = Vector(u.get('axis', [0, 0, 1])).normalized(); r = {}; why = []
+    sp_parts = [o for o in lod0 if nd is not None and under(o, nd)]; bar_parts = [o for o in lod0 if bar is not None and under(o, bar)]
+    cords = [o for o in lod0 if cd_ is not None and under(o, cd_)]; fly = mesh_named(u.get('flywheel', ''))
+    r['spindle'] = bool(sp_parts); r['bar'] = bool(bar_parts); r['flywheel_on_spindle'] = bool(fly) and all(under(o, nd) for o in fly)
+    if not r['spindle']: why.append('no spindle that turns')
+    if not r['bar']: why.append('no crossbar to press')
+    if fly and not r['flywheel_on_spindle']: why.append('flywheel does not turn with the spindle (not fixed on it)')
+    if not fly: why.append('no flywheel')
+    def _hit_names(moving, pose):
+      # which other parts the moving parts overlap in a pose (pose already applied)
+      bpy.context.view_layer.update(); mv, mf = tris(moving); MB = BVHTree.FromPolygons(mv, mf); out = []
+      for o in lod0:
+        if o in moving or o in cords or o in _loose: continue
+        ov, of = tris([o])
+        if of and MB.overlap(BVHTree.FromPolygons(ov, of)): out.append(o.name.split('_LOD')[0].replace(root.name + '_', ''))
+      return sorted(set(out))
+    if r['spindle'] and r['bar']:
+      # 1. a whole turn of the spindle (cords skipped: their free runs follow it)
+      vals = dense(0, 360, nd)[1:]; hits = sweep_clear(nd, ax, vals, 'rotate', skip=cords + _loose)
+      r['spin_hits_deg'] = hits[:6]
+      if hits:
+        base = nd.matrix_world.copy(); loc = base.translation.copy()
+        nd.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(hits[0]), 4, ax) @ Matrix.Translation(-loc) @ base
+        names = _hit_names(sp_parts, hits[0]); nd.matrix_world = base; bpy.context.view_layer.update()
+        why.append('spindle catches on %s while turning, at %s deg' % (' and '.join(names) or 'the body', hits[0]))
+      # 2. the bar surrounds the spindle: rays out from the axis at the bar hit the bar all round, within 40 mm
+      bv, bf = tris(bar_parts); BB = BVHTree.FromPolygons(bv, bf); c_ = bar.matrix_world.translation
+      e1 = ax.orthogonal().normalized(); e2 = ax.cross(e1); ring = 0
+      for k in range(12):
+        t = 2 * math.pi * k / 12; d = (e1 * math.cos(t) + e2 * math.sin(t)); h = BB.ray_cast(c_ + ax * 0.0, d, 0.04)
+        ring += h[0] is not None
+      r['bar_round_spindle'] = ring == 12
+      if ring < 12: why.append('crossbar does not ride on the spindle (its bore misses the spindle)')
+      # 3. stroke from the cord: bar end moves along -ax until a free run (hole exit to bar end) equals the cord length
+      L_ = float(u.get('cord_len_m', 0)); ends = [Vector(e) for e in u.get('ends', [])]; ex = [Vector(e) for e in u.get('hole_exits', [])]
+      stroke = 0.0
+      if L_ > 0 and ends and len(ex) == len(ends):
+        ss = []
+        for e, x in zip(ends, ex):
+          lo_, hi_ = 0.0, 1.0
+          for _ in range(50):
+            m_ = (lo_ + hi_) / 2
+            if (e - ax * m_ - x).length < L_: lo_ = m_
+            else: hi_ = m_
+          ss.append(lo_)
+        stroke = min(ss)
+      r['stroke_mm'] = round(stroke * 1000, 1); turns = float(u.get('wound_turns', 0)); r['turns_per_stroke'] = turns
+      if stroke < 0.05: why.append('stroke only %d mm: the cord is too short to drive the spindle' % round(stroke * 1000))
+      if not 1 <= turns <= 4: why.append('one stroke gives %.1f turns (needs 1 to 4)' % turns)
+      # 4. sweep the bar (and its knots) down the stroke, clear of all but the cords
+      if stroke > 0:
+        bh = sweep_clear(bar, -ax, dense(0, stroke, kind='slide')[1:] + [stroke], 'slide', skip=cords + _loose)
+        r['bar_hits_m'] = bh[:6]
+        if bh:
+          base = bar.matrix_world.copy(); bar.matrix_world = Matrix.Translation(-ax * bh[0]) @ base
+          names = _hit_names(bar_parts, bh[0]); bar.matrix_world = base; bpy.context.view_layer.update()
+          if any('flywheel' in n_ for n_ in names): why.append('crossbar hits the flywheel %d mm down its stroke' % round(bh[0] * 1000))
+          else: why.append('crossbar jams on the %s on its way down, %d mm into the stroke' % (' and '.join(names) or 'spindle', round(bh[0] * 1000)))
+        if fly:
+          base = bar.matrix_world.copy(); bar.matrix_world = Matrix.Translation(-ax * stroke) @ base; bpy.context.view_layer.update()
+          fv, ff = tris(fly); FB = BVHTree.FromPolygons(fv, ff); bv2, _ = tris(bar_parts); gap = min(((FB.find_nearest(v)[0] - v).length for v in bv2[::3]), default=9.0)
+          bar.matrix_world = base; bpy.context.view_layer.update(); r['gap_at_bottom_mm'] = round(gap * 1000, 1)
+          if gap * 1000 < float(u.get('min_gap_mm', 5)) and not bh: why.append('crossbar comes within %d mm of the flywheel at the bottom of the stroke (needs %s)' % (round(gap * 1000), u.get('min_gap_mm', 5)))
+    r['pass'] = not why
+    if why: r['why'] = '; '.join(why)
   elif kind == 'spin':
     nd = node_named(u.get('target')); r = {'spindle': bool(nd and mesh_named(nd.name)), 'bow': bool(node_named(u.get('bow')))}; r['pass'] = bool(r['spindle'] and r['bow'])
   elif kind == 'light':

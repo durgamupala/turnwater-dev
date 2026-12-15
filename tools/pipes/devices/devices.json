@@ -98,6 +98,41 @@
    "weather": "wood grey=0 use=0.5"
   },
   {
+   "id": "pump_drill",
+   "recipe": "pump_drill",
+   "name": "pump drill with stone flywheel and shell bead blanks",
+   "era": "I",
+   "photo_query": "pump drill primitive | pump drill stone flywheel | bead making pump drill | met:pump drill",
+   "not": [
+    "a power drill",
+    "a bow drill",
+    "a metal brace",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "diagram",
+    "drawing"
+   ],
+   "control": "wooden_axe",
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.3",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "spin",
+    "pierce",
+    "bind"
+   ],
+   "weather": "wood grey=0 use=0.5",
+   "subject": "a pump drill: an upright wooden spindle through a stone disc flywheel, a crossbar with a cord to the spindle top"
+  },
+  {
    "id": "hide_scraper",
    "recipe": "hide_scraper",
    "name": "hafted flint hide scraper with bone awl",

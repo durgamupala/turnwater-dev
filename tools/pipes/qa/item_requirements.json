@@ -715,6 +715,20 @@
     ]
    }
   },
+  "pump_drill": {
+   "uses": [
+    "hold",
+    "spin",
+    "pierce",
+    "bind"
+   ],
+   "contents_any": {
+    "tool": [
+     "blank",
+     "bead"
+    ]
+   }
+  },
   "scraper": {
    "uses": [
     "hold",
