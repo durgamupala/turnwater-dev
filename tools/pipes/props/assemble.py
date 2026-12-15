@@ -100,6 +100,18 @@ def offline_tex(name, asset, res=512):
   im = bpy.data.images.new('%s_offline' % asset, res, res); im.pixels[:] = px.ravel(); im.pack(); return im
 def pbr(name, asset, res='2k'):
   """material from a Poly Haven texture set (diffuse, roughness, normal)"""
+  LD_ = os.environ.get('ASSEMBLE_PBR_DIR')   # CPU builds (Duet b3): a set already in the repo (public/tex/pbr NAME_d/_arm/_n.webp) instead of a download or a stand-in
+  if LD_ and os.path.exists(os.path.join(LD_, asset + '_d.webp')):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+    for suf, sock in (('_d', 'Base Color'), ('_arm', 'Roughness'), ('_n', 'Normal')):
+      f_ = os.path.join(LD_, asset + suf + '.webp')
+      if not os.path.exists(f_): continue
+      t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f_)
+      if suf != '_d': t.image.colorspace_settings.name = 'Non-Color'
+      if suf == '_arm': sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(t.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], bs.inputs['Roughness'])   # glTF ARM: green = roughness
+      elif suf == '_n': nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+      else: nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    info.setdefault('repo_textures', []).append(asset); info['sources'].append(asset); return m
   if OFFLINE:
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
     # ASSEMBLE_TEX=<repo>/public/tex/pbr: use the repo's own copy of the scan when it has one (real colour for CPU checks)
@@ -708,12 +720,156 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3) + float(os.environ.get('QUERN_RUB_TURN', 0.0))))
       rub.location = Vector((float(os.environ.get('QUERN_RUB_X', 0.0)) * Lq + rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
     info['sources'] += [os.environ.get('QUERN_STONE', 'rock_04'), 'mossy_rock']
+    def handstone():
+      # QUERN_RUB_SCAN=0 (Duet b3, 15 Dec): a loaf handstone made the way real ones were. Earlier loaves (QUERN_RUB_SCAN=
+      # empty) were a smooth blob, all sides alike, and its flat-ish bottom never met the dished saddle it ground on.
+      #   body : blunt loaf (superellipsoid, rounded ends), one end a little fuller, a slight twist of low lumps
+      #   face : the grinding face is cut by the saddle itself: the saddle top is ray-sampled under the stone along its
+      #          stroke, fitted with a quadratic, and everything below that surface is worn away -> a smooth face that
+      #          fits the saddle curve (convex where the saddle is concave), with a softened arris
+      #   peck : the rest is pecked (hammerstone dressing): ~1-2k overlapping 3-6 mm dents, 0.6-1.8 mm deep
+      #   fit  : measured, not assumed: face laid in the saddle, gaps ray-cast (HANDSTONE_FIT p50/p90/contact); the same
+      #          test on a flat-faced stone of the same size must FAIL (control, printed beside it)
+      from mathutils.kdtree import KDTree as _KD
+      hr = random.Random(SEED * 131 + 7)   # own stream: the slab, grain and meal stay as in the loaf builds
+      Lh = Wq * float(os.environ.get('QUERN_HS_L', 0.62)); Wh = Lh * hr.uniform(0.44, 0.5); Hh = Lh * hr.uniform(0.3, 0.34)
+      bv_s = _BV.FromObject(slab, bpy.context.evaluated_depsgraph_get()); Ms_ = slab.matrix_world; Mi_ = Ms_.inverted()
+      def sz(x, y):   # saddle top (world z) at world x, y; None off the stone
+        h_ = bv_s.ray_cast(Mi_ @ Vector((x, y, 2.0)), Vector((0, 0, -1)), 5.0)
+        return None if h_[0] is None else (Ms_ @ h_[0]).z
+      # handstone local: x along its length = across the saddle (slab y); y = along the stroke (slab -x): a +90 deg turn
+      # the face it wore: the saddle surface under its footprint, relative to the footprint centre, averaged over the
+      # stroke (9 positions) on a 25 x 11 grid, one 3x3 smoothing pass (the slab's 1 cm pitting is not in the wear)
+      STR_ = [Lq * (k_ / 8 - 0.5) * 0.36 for k_ in range(9)]; NX_, NY_ = 25, 11; EX_ = 1.15
+      Gs = np.zeros((NX_, NY_)); Gc = np.zeros((NX_, NY_)); A_, b_ = [], []
+      for xs_ in STR_:
+        z0_ = sz(xs_, 0.0)
+        if z0_ is None: continue
+        for i_ in range(NX_):
+          for j_ in range(NY_):
+            lx = (i_ / (NX_ - 1) - 0.5) * Lh * EX_; ly = (j_ / (NY_ - 1) - 0.5) * Wh * EX_; z_ = sz(xs_ - ly, lx)
+            if z_ is not None: Gs[i_, j_] += z_ - z0_; Gc[i_, j_] += 1; A_.append([1, lx, ly, lx * lx, ly * ly, lx * ly]); b_.append(z_ - z0_)
+      cf = np.linalg.lstsq(np.array(A_), np.array(b_), rcond=None)[0]; cf[0] = 0.0   # quadratic: reported only, and fills any cell no ray hit
+      fq_ = lambda lx, ly: float(cf[1] * lx + cf[2] * ly + cf[3] * lx * lx + cf[4] * ly * ly + cf[5] * lx * ly)
+      for i_ in range(NX_):
+        for j_ in range(NY_):
+          Gs[i_, j_] = Gs[i_, j_] / Gc[i_, j_] if Gc[i_, j_] else fq_((i_ / (NX_ - 1) - 0.5) * Lh * EX_, (j_ / (NY_ - 1) - 0.5) * Wh * EX_)
+      Gp = np.pad(Gs, 1, mode='edge'); Gs = sum(Gp[1 + a:NX_ + 1 + a, 1 + b:NY_ + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9.0
+      Gs -= Gs[NX_ // 2, NY_ // 2]
+      def f_(lx, ly):   # bilinear in the grid, clamped at its edge
+        u = min(max((lx / (Lh * EX_) + 0.5) * (NX_ - 1), 0), NX_ - 1.0001); w = min(max((ly / (Wh * EX_) + 0.5) * (NY_ - 1), 0), NY_ - 1.0001)
+        i0, j0 = int(u), int(w); a, b = u - i0, w - j0
+        return float(Gs[i0, j0] * (1 - a) * (1 - b) + Gs[i0 + 1, j0] * a * (1 - b) + Gs[i0, j0 + 1] * (1 - a) * b + Gs[i0 + 1, j0 + 1] * a * b)
+      info['handstone_face'] = {'curv_along_1pm': round(2 * cf[3], 3), 'curv_stroke_1pm': round(2 * cf[4], 3), 'rise_at_ends_mm': round(f_(Lh / 2, 0) * 1000, 1)}
+      bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=0.5)
+      ph_ = Vector((hr.uniform(0, 50), hr.uniform(0, 50), hr.uniform(0, 50)))
+      sp_ = lambda t, e: math.copysign(abs(t) ** e, t)
+      for v in bm.verts:
+        n = v.co * 2; x, y, z = sp_(n.x, 0.62), sp_(n.y, 0.78), sp_(n.z, 0.85 if n.z > 0 else 0.7)   # blunt rounded ends, domed back
+        y *= 1 + 0.07 * x; z *= 1 + 0.1 * x                                                      # one end a little fuller
+        c = Vector((x, y, z)); k = 1 + 0.05 * _nz.noise(c * 1.6 + ph_) + 0.015 * _nz.noise(c * 5 + ph_)
+        v.co = Vector((x * k * Lh / 2, y * k * Wh / 2, z * k * Hh / 2))
+        v.co.z += f_(v.co.x, v.co.y) * float(os.environ.get('QUERN_HS_BOW', 1.0)) * min(1.0, max(0.0, 0.5 - v.co.z / Hh))   # long use bows the underside to the dish; the back stays domed
+      zf_ = -Hh / 2 + Hh * float(os.environ.get('QUERN_HS_WEAR', 0.2))   # face level at the centre: the bottom fifth worn off
+      # wear = the saddle surface cut through the stone (EXACT boolean with a solid whose top is the face). Clamping each
+      # low vertex up onto the face instead folded the curled-under end into a lip (26 flipped faces, read by qa/stack.py
+      # as the slab rim sinking 19 mm into the stone)
+      cb_ = bmesh.new(); NC_, MC_ = 64, 28; ex_ = (Lh * 0.62, Wh * 0.7)
+      top_ = [[cb_.verts.new((ex_[0] * (2 * i / NC_ - 1), ex_[1] * (2 * j / MC_ - 1), zf_ + f_(ex_[0] * (2 * i / NC_ - 1), ex_[1] * (2 * j / MC_ - 1)))) for j in range(MC_ + 1)] for i in range(NC_ + 1)]
+      bot_ = [[cb_.verts.new((v.co.x, v.co.y, -Hh * 1.5)) for v in row] for row in top_]
+      for i in range(NC_):
+        for j in range(MC_):
+          cb_.faces.new((top_[i][j], top_[i][j + 1], top_[i + 1][j + 1], top_[i + 1][j])); cb_.faces.new((bot_[i][j], bot_[i + 1][j], bot_[i + 1][j + 1], bot_[i][j + 1]))
+      rim_ = [(i, 0) for i in range(NC_)] + [(NC_, j) for j in range(MC_)] + [(i, MC_) for i in range(NC_, 0, -1)] + [(0, j) for j in range(MC_, 0, -1)]
+      for k in range(len(rim_)):
+        (i0, j0), (i1, j1) = rim_[k], rim_[(k + 1) % len(rim_)]; cb_.faces.new((top_[i1][j1], top_[i0][j0], bot_[i0][j0], bot_[i1][j1]))
+      bmesh.ops.recalc_face_normals(cb_, faces=cb_.faces)
+      cut_ = bm_obj('hs_cutter', cb_, []); body_ = bm_obj('hs_body', bm, [])
+      # even 2.2 mm voxel remesh first: the superellipse map leaves 10+ mm triangles on the long sides, too coarse to carry
+      # 3-6 mm dents (they creased into folds there); an even mesh carries them and decimates cleanly
+      rm_ = body_.modifiers.new('even', 'REMESH'); rm_.mode = 'VOXEL'; rm_.voxel_size = float(os.environ.get('QUERN_HS_VOX', 0.0022)); rm_.use_smooth_shade = True
+      bpy.context.view_layer.objects.active = body_; bpy.ops.object.modifier_apply(modifier='even')
+      md_ = body_.modifiers.new('wear', 'BOOLEAN'); md_.operation = 'DIFFERENCE'; md_.object = cut_; md_.solver = 'EXACT'
+      bpy.context.view_layer.objects.active = body_; bpy.ops.object.modifier_apply(modifier='wear'); bpy.data.objects.remove(cut_)
+      bm = bmesh.new(); bm.from_mesh(body_.data); bpy.data.objects.remove(body_)
+      bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.verts.ensure_lookup_table(); bm.normal_update()
+      face_ = {v for v in bm.verts if abs(v.co.z - zf_ - f_(v.co.x, v.co.y)) < 0.0003}
+      edge_ = {v for v in bm.verts if v not in face_ and v.co.z < zf_ + f_(v.co.x, v.co.y) + 0.006}   # the sides just above the face (boolean rim verts stay: smoothing its slivers folded them)
+      for _ in range(int(os.environ.get('QUERN_HS_ARRIS', 2))): bmesh.ops.smooth_vert(bm, verts=list(edge_), factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # worn arris, not a saw cut
+      bm.normal_update()
+      # pecking: dents spread over the back and sides by area, kept 4 mm clear of the face
+      fs_ = [f for f in bm.faces if not any(v in face_ for v in f.verts)]; ar_ = np.array([f.calc_area() for f in fs_]); area_ = float(ar_.sum())
+      npk = int(area_ / (math.pi * 0.0042 ** 2) * float(os.environ.get('QUERN_HS_PECK', 0.9)))
+      kd = _KD(npk); pits = []; cum = np.cumsum(ar_) / area_
+      for i_ in range(npk):
+        f = fs_[int(np.searchsorted(cum, hr.random()))]; c_ = f.calc_center_median()
+        pits.append((hr.uniform(0.003, 0.006), hr.uniform(0.0006, 0.0018))); kd.insert(c_, i_)
+      kd.balance()
+      for v in bm.verts:
+        hgt_ = v.co.z - zf_ - f_(v.co.x, v.co.y)
+        if v in face_ or hgt_ < 0.003: continue
+        fade_ = min(1.0, (hgt_ - 0.003) / 0.007) ** 2   # pits fade out toward the worn arris (a full dent beside an untouched row folded the rim)
+        d_ = 0.0
+        for co_, i_, r_ in kd.find_range(v.co, 0.006):
+          R_, D_ = pits[i_]
+          if r_ < R_: d_ = max(d_, D_ * (1 - (r_ / R_) ** 2) ** 2)
+        v.co -= v.normal * d_ * fade_
+      worn_ = grade(stone, 0.85, (1.06, 1.05, 1.03)); worn_.name = 'quernstone_worn'   # the worn face: same stone, a shade paler
+      for n_ in [n_ for n_ in worn_.node_tree.nodes if n_.type == 'NORMAL_MAP']: worn_.node_tree.nodes.remove(n_)   # and ground smooth: no scan relief
+      rub = bm_obj('rubber', bm, [stone, worn_])
+      for pl in rub.data.polygons: pl.material_index = 1 if all(rub.data.vertices[i].co.z <= zf_ + f_(*rub.data.vertices[i].co.xy) + 0.0004 for i in pl.vertices) else 0
+      exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'cut_uv.py')).read(), globals())
+      box_uv(rub, [u.name for u in rub.data.uv_layers] or ['UVMap'], 0.35)   # grain at real size (smart-project islands smeared it along the sides)
+      decimate(rub, int(os.environ.get('QUERN_HS_TRIS', 24000)))
+      for pl in rub.data.polygons: pl.use_smooth = True
+      fb_ = bmesh.new(); fb_.from_mesh(rub.data); bmesh.ops.remove_doubles(fb_, verts=fb_.verts, dist=1e-5); fb_.normal_update()
+      folds_ = sum(1 for f in fb_.faces if any(f.normal.dot(g.normal) < -0.3 for e in f.edges for g in e.link_faces if g is not f)); fb_.free()   # flipped neighbours = a folded lip
+      # fit check: lay the face in the saddle at mid-stroke, close the gap to first contact, ray-cast the rest
+      def fit(pts, xs_=0.0):   # pts: face points in handstone local coords; xs_: where along the stroke it lies
+        w_ = [(Vector((xs_ - p_.y, p_.x, 0)), p_.z) for p_ in pts]; s_ = [sz(q_.x, q_.y) for q_, _ in w_]
+        g_ = np.array([pz_ - s0 for (q_, pz_), s0 in zip(w_, s_) if s0 is not None]); g_ = g_ - g_.min()   # resting on its first contact
+        return {'p50_mm': round(float(np.median(g_)) * 1000, 1), 'p90_mm': round(float(np.percentile(g_, 90)) * 1000, 1), 'within_5mm': round(float((g_ < 0.005).mean()), 2)}
+      fp_ = [v.co.copy() for v in rub.data.vertices if v.co.z <= zf_ + f_(v.co.x, v.co.y) + 0.0004]
+      fit_ = fit(fp_); ctl_ = fit([Vector((p_.x, p_.y, zf_)) for p_ in fp_])
+      fit_['stroke_p90_mm'] = round(float(np.mean([fit(fp_, xs_)['p90_mm'] for xs_ in STR_])), 1); ctl_['stroke_p90_mm'] = round(float(np.mean([fit([Vector((p_.x, p_.y, zf_)) for p_ in fp_], xs_)['p90_mm'] for xs_ in STR_])), 1)
+      # tolerance = the saddle's own pitting: a stone rests on the slab's high grains, so no face sits closer than the
+      # slab's relief (raw saddle minus its smoothed curve, p95 - p5, under the footprint at mid-stroke) + QUERN_FIT_TOL 3 mm
+      rr_ = []
+      for i_ in range(NX_):
+        for j_ in range(NY_):
+          lx = (i_ / (NX_ - 1) - 0.5) * Lh * 0.9; ly = (j_ / (NY_ - 1) - 0.5) * Wh * 0.9; z_ = sz(-ly, lx)
+          if z_ is not None: rr_.append(z_ - sz(0.0, 0.0) - f_(lx, ly))
+      relief_ = float(np.percentile(rr_, 95) - np.percentile(rr_, 5)); tol_ = relief_ * 1000 + float(os.environ.get('QUERN_FIT_TOL', 3.0))
+      for r_ in (fit_, ctl_): r_['verdict'] = 'PASS' if r_['p90_mm'] <= tol_ else 'FAIL'
+      fit_['tolerance_mm'] = round(tol_, 1); fit_['saddle_relief_mm'] = round(relief_ * 1000, 1)
+      fit_['folded_faces'] = folds_
+      if folds_: fit_['verdict'] = 'FAIL'
+      info['handstone_fit'] = dict(fit_, flat_control=ctl_, face_pts=len(fp_), size_m=[round(Lh, 3), round(Wh, 3), round(Hh, 3)])
+      print('HANDSTONE_FIT', fit_['verdict'], json.dumps(fit_), '| flat-faced control', ctl_['verdict'], json.dumps(ctl_))
+      ry_ = rnd.uniform(-0.25, 0.25); ox_ = rnd.uniform(-0.05, 0.05)   # the same two draws as the loaf, so grain and meal land alike
+      if os.environ.get('QUERN_RUB_IN', '0') == '1':   # at rest in the saddle, at the far end from the grain, face down in its fit
+        xi_ = Lq * 0.2; rub.rotation_euler = Euler((0, 0, math.pi / 2)); rub.location = Vector((xi_, 0, 0)); bpy.context.view_layer.update()
+        gap_ = min(((rub.matrix_world @ v.co).z - (sz(*(rub.matrix_world @ v.co).xy) or -9)) for v in rub.data.vertices)
+        rub.location.z -= gap_ - 0.0005; bpy.context.view_layer.update()
+        # and the other way: slab grains/rim vertices that poke up into the stone between its vertices (stack 'merged')
+        bv_r = _BV.FromObject(rub, bpy.context.evaluated_depsgraph_get()); Mr_ = rub.matrix_world; Mri_ = Mr_.inverted(); up_ = 0.0
+        for v in slab.data.vertices:
+          w = Ms_ @ v.co; h_ = bv_r.ray_cast(Mri_ @ Vector((w.x, w.y, w.z - 0.2)), Mri_.to_3x3() @ Vector((0, 0, 1)), 1.0)
+          if h_[0] is not None and (Mr_ @ h_[0]).z < w.z: up_ = max(up_, w.z - (Mr_ @ h_[0]).z)
+        rub.location.z += up_ + (0.0005 if up_ else 0.0); info['handstone_in_lift_mm'] = round(up_ * 1000, 1)
+      else:   # beside the slab, along its long side, face down, settled by rigid-body physics on its own curved face
+        rub.rotation_euler = Euler((0, 0, ry_)); rub.location = Vector((ox_, float(os.environ.get('QUERN_RUB_SIDE', 1)) * (Wq / 2 + Wh / 2 + 0.05), 0))
+        bpy.context.view_layer.update(); physics_settle([rub])
+        zl_ = min((rub.matrix_world @ v.co).z for v in rub.data.vertices); rub.location.z -= zl_ + 0.003   # 3 mm into the soil
+      bpy.context.view_layer.update(); info['sources'].append('handstone (pecked loaf, saddle-fit face)')
+      content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
     # what belongs with it (props.json type quern): the rubbing stone lying beside it (props25: a loaf ON the saddle
     # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
     from mathutils.bvhtree import BVHTree as _BV
     if os.environ.get('QUERN_RUBBER', '0') != '1':
       rs_ = os.environ.get('QUERN_RUB_SCAN', 'stone_01')
-      if rs_:   # 13 Dec CPU field z: loaf in front -8.1, scanned cobble (stone_01, quern stone, lying flat) BEHIND the slab -7.1 (loaf behind -7.3); base alone -4.2. QUERN_RUB_SCAN= (empty) for the loaf
+      if rs_ == '0': handstone()   # Duet b3: the pecked loaf with a saddle-fitted grinding face (below)
+      elif rs_:   # 13 Dec CPU field z: loaf in front -8.1, scanned cobble (stone_01, quern stone, lying flat) BEHIND the slab -7.1 (loaf behind -7.3); base alone -4.2. QUERN_RUB_SCAN= (empty) for the loaf
         pool_ = scan(rs_); d_ = lambda o: sorted(dims(o)); s_ = max(pool_, key=lambda o: d_(o)[2] / max(d_(o)[0], 1e-6))
         rub = place(s_, Vector((0, 0, 0)), Euler((0, 0, 0)), Wq * 0.85 / max(dims(s_))); rub.name = 'rubber'
         dd_ = dims(s_); ax_ = min(range(3), key=lambda k: dd_[k])   # lie it flat: smallest extent up, longest along x
