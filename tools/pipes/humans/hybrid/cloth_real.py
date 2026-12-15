@@ -1,0 +1,461 @@
+# Cloth realism for the W figure's garment (Duet, 15 Dec, CPU; numpy only, no scipy, as on the pods). On Wavecairn's
+# Ama sheet the dressed figure still scored far below the real scan (scanned clothes -6.8, scan -2.6): scan_wear's
+# garment is the body pushed out 4 mm, so it reads as a shrink-wrapped skin with a printed colour. Real cloth has weight
+# (it hangs and folds), construction (seams, hems, stitching, a weave), a life (faded, pilled, dirty where it is used)
+# and ease (it stands off the body over hollows and at loose hems). Four flags, each off by default, for the A/B:
+#   CLOTH_FIT=1    ease: the cloth falls from the fullness above it (bust, shoulder blades, seat, thigh tops) and only
+#                  slowly clings again, an outward membrane bridges the hollows between, loose hems flare a little;
+#                  necklines and waistbands stay on the body. CLOTH_FIT_MM (max stand-off, 14), CLOTH_FLARE_MM (8)
+#   (FIT or FOLDS) stiffness: the shell sinks over bumps under ~2 cm it copied from the body (nipples, bone edges);
+#                  any point pushed into the body is eased back or set 1.5 mm off the skin (inside_body_sampled).
+#   CLOTH_FOLDS=1  weight: gravity drape folds that grow from where the cloth hangs (shoulders, waistband) to the hem,
+#                  compression folds at the elbows, knees and waist (zigzag rings, strongest on the bending side),
+#                  tension lines fanning from the shoulder points and the hips. CLOTH_FOLDS_MM (5)
+#   CLOTH_BUILD=1  construction: side, shoulder, underarm, inseam, outseam, crotch and armhole seams (sunken seam line,
+#                  puckered allowance either side, a stitch line), turned hems with their stitch line, and the yarn at
+#                  real-world scale (slubs along the grain, heather), into the albedo and a cloth roughness map.
+#                  CLOTH_STITCH=hand (era I: running stitch, 5-7 mm, irregular) | machine (2.5 mm lock stitch);
+#                  CLOTH_WEAVE=plain (hand-woven) | twill
+#   CLOTH_WEAR=1   use: fading where sun and rubbing reach (shoulders, thigh fronts, knees, seat, edges), pilling where
+#                  the arms and thighs rub, sweat at the armpits, centre back and collar, dirt at the hems, cuffs, seat and
+#                  knees and on the lower legs, and a few loose threads at the hems (geometry). CLOTH_WEAR_AMT (1.0)
+# The garment's design (cut, colour) is the scan's own (or the cast's); these flags only change how its cloth reads.
+#   blender -b -P cloth_real.py -- W_BL.glb OUT.glb
+import bpy, bmesh, sys, os, json, math, heapq
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT = A[:2]
+E = os.environ.get; FIT, FOLDS, BUILD, WEAR = (bool(E(k)) for k in ('CLOTH_FIT', 'CLOTH_FOLDS', 'CLOTH_BUILD', 'CLOTH_WEAR'))
+FIT_MM = float(E('CLOTH_FIT_MM', '14')); FLARE_MM = float(E('CLOTH_FLARE_MM', '8')); FOLD_MM = float(E('CLOTH_FOLDS_MM', '5'))
+STITCH = E('CLOTH_STITCH', 'hand'); WEAVE = E('CLOTH_WEAVE', 'plain'); WAMT = float(E('CLOTH_WEAR_AMT', '1.0'))
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
+ms = [o for o in bpy.data.objects if o.type == 'MESH']
+gar = [o for o in ms if o.name.startswith('scan_wear') or any(m and m.name.startswith('scan_cloth') for m in o.data.materials)]
+body = max((o for o in ms if o not in gar and any(m and m.name.lower().startswith('skin') for m in o.data.materials)), key=lambda o: len(o.data.vertices))
+arm = body.find_armature() or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+Bn = arm.data.bones; J = lambda n: np.array((arm.matrix_world @ Bn[n].head_local)[:]) if n in Bn else None
+rng = np.random.default_rng(15)
+rep = {'flags': [k for k, f in (('fit', FIT), ('folds', FOLDS), ('build', BUILD), ('wear', WEAR)) if f], 'garments': len(gar)}
+if not gar or not any((FIT, FOLDS, BUILD, WEAR)):
+  print('CLOTH_REAL', OUT, json.dumps(dict(rep, skipped='no garment' if not gar else 'no flag')))
+  bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='AUTO'); sys.exit(0)
+# ---------------------------------------------------------------- value noise (3D, numpy) for world-scale patterns
+_perm = rng.permutation(4096)
+def _h(ix, iy, iz): return (_perm[(_perm[(_perm[ix & 4095] + iy) & 4095] + iz) & 4095] / 4095.0).astype(np.float32)
+def vnoise(p):   # p: (n,3) in noise units -> (n,) in [0,1]
+  i = np.floor(p).astype(np.int64); f = p - i; f = f * f * (3 - 2 * f); out = 0
+  for dx in (0, 1):
+    for dy in (0, 1):
+      for dz in (0, 1):
+        w = (f[:, 0] if dx else 1 - f[:, 0]) * (f[:, 1] if dy else 1 - f[:, 1]) * (f[:, 2] if dz else 1 - f[:, 2])
+        out = out + w * _h(i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz)
+  return out
+def fbm(p, o=3): return sum(vnoise(p * (2 ** k) + 17.3 * k) / (2 ** k) for k in range(o)) / sum(1 / 2 ** k for k in range(o))
+# ---------------------------------------------------------------- the body frame
+pel = J('pelvis'); sp3 = J('spine_03') if J('spine_03') is not None else pel + (0, 0, 0.3); nk = J('neck_01')
+UP = np.array((0, 0, 1.0)); FWD = np.array((0, -1.0, 0))   # MakeHuman rest: faces -Y, T-pose
+body_bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+def limb_frame(P, root, mid, end):   # along-axis coordinate from the root (m) and the axis direction, two segments
+  a1 = mid - root; L1 = np.linalg.norm(a1); a1 = a1 / L1; a2 = end - mid; L2 = np.linalg.norm(a2); a2 = a2 / L2
+  t1 = (P - root) @ a1; t2 = (P - mid) @ a2; seg2 = t1 > L1
+  t = np.where(seg2, L1 + np.clip(t2, 0, None), t1); ax = np.where(seg2[:, None], a2, a1)
+  c = np.where(seg2[:, None], mid + np.clip(t2, 0, None)[:, None] * a2, root + t1[:, None] * a1)
+  return t, ax, c, L1
+def around(P, c, ax, ref):   # angle round the axis, 0 toward ref (projected), and the radius
+  r = P - c; r = r - (r * ax).sum(1, keepdims=True) * ax; rad = np.linalg.norm(r, axis=1) + 1e-9
+  e1 = ref - (ref[None, :] * ax).sum(1, keepdims=True) * ax; e1 /= np.linalg.norm(e1, axis=1, keepdims=True) + 1e-9; e2 = np.cross(ax, e1)
+  return np.arctan2((r * e2).sum(1), (r * e1).sum(1)), rad
+# ---------------------------------------------------------------- mesh helpers
+def adjacency(bm):
+  ed = np.array([[e.verts[0].index, e.verts[1].index] for e in bm.edges], np.int64); return ed
+def lap(x, ed, n, it=1, lam=0.5):
+  for _ in range(it):
+    s = np.zeros_like(x); c = np.zeros(n)
+    np.add.at(s, ed[:, 0], x[ed[:, 1]]); np.add.at(s, ed[:, 1], x[ed[:, 0]]); np.add.at(c, ed[:, 0], 1); np.add.at(c, ed[:, 1], 1)
+    m = s / np.maximum(c, 1)[(...,) + (None,) * (x.ndim - 1)]; x = x + lam * (m - x)
+  return x
+def dijkstra(n, ed, Lw, seeds):   # seeds: {vertex: start distance}; returns distance (m), inf where unreached
+  nb = [[] for _ in range(n)]
+  for (a, b), l in zip(ed, Lw): nb[a].append((b, l)); nb[b].append((a, l))
+  d = np.full(n, np.inf); hq = []
+  for v, d0 in seeds.items():
+    if d0 < d[v]: d[v] = d0; heapq.heappush(hq, (d0, v))
+  while hq:
+    dv, v = heapq.heappop(hq)
+    if dv > d[v]: continue
+    for u, l in nb[v]:
+      if dv + l < d[u]: d[u] = dv + l; heapq.heappush(hq, (dv + l, u))
+  return d
+def iso_dist(g, ed, P, msk=None):   # surface distance (m) to the zero line of the per-vertex field g, inside msk
+  n = len(g); seeds = {}
+  for a, b in ed:
+    if msk is not None and not (msk[a] and msk[b]): continue
+    if g[a] == 0 or (g[a] > 0) != (g[b] > 0):
+      L = np.linalg.norm(P[a] - P[b]); t = abs(g[a]) / max(1e-12, abs(g[a]) + abs(g[b]))
+      for v, dd in ((a, t * L), (b, (1 - t) * L)): seeds[v] = min(seeds.get(v, np.inf), dd)
+  if not seeds: return np.full(n, np.inf)
+  Lw = np.linalg.norm(P[ed[:, 0]] - P[ed[:, 1]], axis=1)
+  if msk is not None: Lw = np.where(msk[ed[:, 0]] & msk[ed[:, 1]], Lw, np.inf)
+  return dijkstra(n, ed, Lw, seeds)
+tot = {'verts': 0, 'faces': 0, 'threads': 0}
+for g in gar:
+  me = g.data; Mw = g.matrix_world; Mi = Mw.inverted(); names = [vg.name for vg in g.vertex_groups]
+  # ---- density: folds need edges of about 6 mm; subdivide (UVs and skin weights interpolate)
+  bm = bmesh.new(); bm.from_mesh(me)
+  # glTF splits vertices at UV seams: weld them, or every seam is a false hem and a crack for the smoothing
+  nv0 = len(bm.verts); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); rep['welded_verts'] = nv0 - len(bm.verts)
+  el = np.mean([e.calc_length() for e in bm.edges]) * float(np.mean(Mw.to_scale()))
+  cuts = int(np.clip(round(el / 0.0058) - 1, 0, 2)) if (FOLDS or FIT) else 0
+  while cuts and len(bm.faces) * (cuts + 1) ** 2 > 60000: cuts -= 1   # keep a game-ready budget
+  if cuts: bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+  bm.to_mesh(me); bm.free(); me.update(); rep['subdiv_cuts'] = cuts; rep['edge_mm_before'] = round(el * 1000, 1)
+  n = len(me.vertices); P = np.array([(Mw @ v.co)[:] for v in me.vertices]); N = np.array([(Mw.to_3x3() @ v.normal).normalized()[:] for v in me.vertices])
+  bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); ed = adjacency(bm)
+  W_ = {}
+  for v in me.vertices:
+    for gg in v.groups: W_.setdefault(names[gg.group], np.zeros(n))[v.index] = gg.weight
+  wsum = lambda f: sum((w for k, w in W_.items() if f(k)), np.zeros(n))
+  armw = wsum(lambda k: k.startswith(('upperarm', 'lowerarm', 'hand'))); legw = wsum(lambda k: k.startswith(('thigh', 'calf', 'foot')))
+  torw = np.clip(1 - armw - legw, 0, 1); side = np.where(P[:, 0] >= 0, 'l', 'r')
+  # ---- per-vertex frame: along (m from the support end toward the free end), axis, angle round the axis, radius
+  along = np.zeros(n); AX = np.tile(UP, (n, 1)); th = np.zeros(n); rad = np.zeros(n); joint_t = {}
+  zt = pel[2] + (sp3[2] - pel[2]) * 0.8   # the torso hangs from the chest and shoulders
+  tor = (torw >= armw) & (torw >= legw); along[tor] = zt - P[tor, 2]
+  c_t = np.stack([np.zeros(tor.sum()), np.full(tor.sum(), pel[1]), P[tor, 2]], 1); th[tor], rad[tor] = around(P[tor], c_t, np.tile(UP, (tor.sum(), 1)), FWD)
+  for sd in 'lr':
+    for kind, (a_, b_, c_), msk_ in (('arm', ('upperarm_', 'lowerarm_', 'hand_'), (armw > torw) & (armw >= legw)), ('leg', ('thigh_', 'calf_', 'foot_'), (legw > torw) & (legw > armw))):
+      m = msk_ & (side == sd)
+      if not m.any() or J(a_ + sd) is None: continue
+      t, ax, c, L1 = limb_frame(P[m], J(a_ + sd), J(b_ + sd), J(c_ + sd)); along[m] = t; AX[m] = ax
+      th[m], rad[m] = around(P[m], c, ax, FWD if kind == 'leg' else -UP); joint_t[(kind, sd)] = L1
+  region = np.where(tor, 0, np.where(armw > legw, 1, 2))
+  # ---- boundary loops: free hems (bottom of the torso piece, sleeve and leg ends) vs held edges (neckline, waistband)
+  # Each boundary vertex is judged on its own, because scan garments often have one long boundary that runs
+  # through neckline, armholes and hems: where the cloth lies on the root side of the edge (above a torso hem,
+  # shoulder-side of a sleeve end) the edge hangs free; where the cloth lies away from the root it is held.
+  bnd = [e for e in bm.edges if e.is_boundary]
+  bv = np.array(sorted({v.index for e in bnd for v in e.verts}), int)
+  nb_s = np.zeros((n, 3)); nb_c = np.zeros(n)
+  np.add.at(nb_s, ed[:, 0], P[ed[:, 1]]); np.add.at(nb_s, ed[:, 1], P[ed[:, 0]]); np.add.at(nb_c, ed[:, 0], 1); np.add.at(nb_c, ed[:, 1], 1)
+  free = np.zeros(n, bool); held = np.zeros(n, bool); nfree = 0
+  if len(bv):
+    # inward direction from each boundary edge into its one face, perpendicular to the edge, averaged on the vertices
+    bpos = {int(v): i for i, v in enumerate(bv)}; w = np.zeros((len(bv), 3))
+    for e in bnd:
+      i0, i1 = e.verts[0].index, e.verts[1].index; t_ = P[i1] - P[i0]; t_ /= np.linalg.norm(t_) + 1e-12
+      fc = np.mean([P[v.index] for v in e.link_faces[0].verts], 0); d_ = fc - (P[i0] + P[i1]) / 2; d_ -= (d_ @ t_) * t_
+      d_ /= np.linalg.norm(d_) + 1e-12; w[bpos[i0]] += d_; w[bpos[i1]] += d_
+    w /= np.maximum(np.linalg.norm(w, axis=1), 1e-9)[:, None]
+    # Open slits: scan garments lose the strip of faces along UV seams (centre front and back, shoulder and yoke
+    # lines), leaving two boundaries about a centimetre apart that face each other. They are not hems: close them
+    # (both sides meet in the middle) and join them for smoothing, or fit and folds tear them open.
+    P0 = P.copy(); ed0 = ed.copy()
+    Bp = P[bv]; D = np.linalg.norm(Bp[:, None] - Bp[None], axis=2); facing = (w @ w.T) < -0.3
+    ahead = np.einsum('ijk,ik->ij', Bp[None] - Bp[:, None], w) > 0.002
+    cand = (D < 0.016) & facing & ahead; slit = cand.any(1)
+    if slit.any():
+      Dm = np.where(cand, D, np.inf); j1 = Dm.argmin(1)
+      if FIT or FOLDS:
+        t_ = np.einsum('ij,ij->i', Bp[j1] - Bp, w); shift = np.where(slit, 0.5 * t_, 0)[:, None] * w
+        P[bv] = Bp + shift
+      Dm[np.arange(len(bv)), j1] = np.inf; j2 = Dm.argmin(1); ok2 = np.isfinite(Dm[np.arange(len(bv)), j2])
+      ve = np.r_[np.c_[bv[slit], bv[j1[slit]]], np.c_[bv[slit & ok2], bv[j2[slit & ok2]]]]
+      ed = np.unique(np.sort(np.r_[ed, ve], 1), axis=0)
+    rep['slit_verts'] = int(slit.sum())
+    hang = np.where((region[bv] == 0)[:, None], UP[None, :], -AX[bv])
+    # Judge each edge by where the bulk of the cloth within 6 cm lies along the hang axis (z on the torso, the limb
+    # axis on sleeves and legs): an edge below that bulk hangs free, one above it is held. Local tangents mislead,
+    # because scan_wear turns a short lip back at its edges and the hems are wavy.
+    sc = np.zeros(len(bv))
+    for i0 in range(0, len(bv), 64):
+      ii = np.arange(i0, min(i0 + 64, len(bv))); Bi = P0[bv[ii]]
+      d2 = ((P0[None] - Bi[:, None]) ** 2).sum(2); nbm = d2 < 0.06 ** 2
+      hv = np.einsum('ijk,ik->ij', P0[None] - Bi[:, None], hang[ii])   # height of each cloth vertex above the edge
+      mh = (hv * nbm).sum(1) / np.maximum(nbm.sum(1), 1); sc[ii] = np.clip(mh / 0.012, -1, 1)
+    # smooth the score along the boundary so a stray vertex does not flip a hem
+    bn = [[] for _ in bv]
+    for e in bnd:
+      i0, i1 = bpos[e.verts[0].index], bpos[e.verts[1].index]; bn[i0].append(i1); bn[i1].append(i0)
+    for _ in range(4): sc = np.array([(sc[i] * 2 + sum(sc[j] for j in bn[i])) / (2 + len(bn[i])) for i in range(len(bv))])
+    sc[slit] = 0
+    # a free hem is also at the far end of its piece: the lower half of the torso cloth, the outer 40 % of a sleeve
+    # or leg. Small holes and slit tips higher up (armpit gaps, the top of a back slit) hang free locally but must
+    # not flare or collect hem dirt.
+    far = np.zeros(len(bv), bool)
+    for r_ in (0, 1, 2):
+      m = region == r_
+      if not m.any(): continue
+      mb = region[bv] == r_
+      if r_ == 0: far[mb] = P0[bv[mb], 2] < np.percentile(P0[m, 2], 50)
+      else: far[mb] = along[bv[mb]] > np.percentile(along[m], 60)
+    sc = np.where((sc > 0.25) & ~far, 0, sc)
+    free[bv[sc > 0.25]] = True; held[bv[sc < -0.25]] = True; nfree = int((sc > 0.25).sum())
+    if E('CLOTH_DEBUG'):
+      for r_ in (0, 1, 2):
+        m = region[bv] == r_
+        if m.any(): print('BND region', r_, 'verts', int(m.sum()), 'free', int((sc[m] > 0.25).sum()), 'held', int((sc[m] < -0.25).sum()), 'zfree', np.round(np.percentile(P[bv[m & (sc > 0.25)], 2], [5, 50, 95]), 3) if (m & (sc > 0.25)).any() else '-', 'zheld', np.round(np.percentile(P[bv[m & (sc < -0.25)], 2], [5, 50, 95]), 3) if (m & (sc < -0.25)).any() else '-')
+  Lw = np.linalg.norm(P[ed[:, 0]] - P[ed[:, 1]], axis=1)
+  d_free = dijkstra(n, ed, Lw, {int(v): 0.0 for v in np.where(free)[0]}) if free.any() else np.full(n, np.inf)
+  d_held = dijkstra(n, ed, Lw, {int(v): 0.0 for v in np.where(held)[0]}) if held.any() else np.full(n, np.inf)
+  d_edge = np.minimum(d_free, d_held)
+  rep.setdefault('boundary_verts', []).append({'free': nfree, 'held': int(held.sum())})
+  disp = np.zeros(n); fit_o = np.zeros(n)
+  # ---- FIT: ease over hollows (outward-only membrane), flare at free hems
+  if FIT:
+    cap = FIT_MM / 1000
+    # gravity: cloth does not follow the body back in under a fullness above it (the bust, the shoulder blades, the
+    # seat, the top of the thigh); it falls nearly straight from it and only slowly clings again. Per angle round
+    # the hang axis, the hung radius is the widest point above less a cling slope; the cloth stands off by the gap.
+    hgt = np.where(region == 0, P[:, 2], -along); kc = np.where(region == 0, 0.35, 0.15); hang = np.zeros(n)
+    for r_ in (0, 1, 2):
+      for sd in ((None,) if r_ == 0 else ('l', 'r')):
+        m = (region == r_) if sd is None else ((region == r_) & (side == sd))
+        if m.sum() < 30: continue
+        idx = np.where(m)[0]; nb_ = 72; tb = np.floor((th[idx] + np.pi) / (2 * np.pi) * nb_).astype(int) % nb_
+        for b_ in range(nb_):
+          sel = idx[(tb == b_) | (tb == (b_ + 1) % nb_) | (tb == (b_ - 1) % nb_)]; own = idx[tb == b_]
+          if len(own) == 0: continue
+          o_ = np.argsort(-hgt[sel]); key = rad[sel][o_] - kc[sel][o_] * hgt[sel][o_]; rm = np.maximum.accumulate(key)
+          pos = np.searchsorted(-hgt[sel][o_], -hgt[own], side='left')   # entries strictly above
+          best = np.where(pos > 0, rm[np.maximum(pos - 1, 0)], -np.inf)
+          hang[own] = np.clip(best + kc[own] * hgt[own] - rad[own], 0, None)
+    # smooth over about 5 cm whatever the mesh density, or the angle bins print a ridge under each fullness
+    it_h = int(np.clip((0.05 / max(np.median(np.linalg.norm(P[ed[:, 0]] - P[ed[:, 1]], axis=1)), 1e-3)) ** 2, 3, 60))
+    hang = np.clip(lap(np.minimum(hang, cap), ed, n, it_h, 0.5), 0, cap); 
+    rep['hang_mm'] = {'mean': round(float(hang.mean()) * 1000, 2), 'p95': round(float(np.percentile(hang, 95)) * 1000, 2)}
+    if E('CLOTH_NOHANG'): hang[:] = 0   # test switch: membrane and flare only
+    o = hang.copy()   # the membrane then bridges between the hung parts (across the sternum, the small of the back)
+    for _ in range(60):
+      Q = P + N * o[:, None]; s = np.zeros_like(Q); c = np.zeros(n)
+      np.add.at(s, ed[:, 0], Q[ed[:, 1]]); np.add.at(s, ed[:, 1], Q[ed[:, 0]]); np.add.at(c, ed[:, 0], 1); np.add.at(c, ed[:, 1], 1)
+      tgt = ((s / np.maximum(c, 1)[:, None] - P) * N).sum(1); o = np.clip(np.maximum(o, tgt), 0, cap)
+      o[held] = 0   # a neckline or waistband sits on the body
+    hold_fall = np.clip(d_held / 0.05, 0, 1); o = o * hold_fall
+    fl = (FLARE_MM / 1000) * np.clip(1 - d_free / 0.07, 0, 1) ** 2 * (0.6 + 0.8 * fbm(P / 0.08 + 3.1))
+    o = lap(o + fl, ed, n, 3); disp += o; fit_o = o   # may be a little negative over bumps
+    rep['fit_mm'] = {'mean': round(float(o.mean()) * 1000, 2), 'p95': round(float(np.percentile(o, 95)) * 1000, 2), 'max': round(float(o.max()) * 1000, 2)}
+  # ---- stiffness (any shape pass): cloth cannot follow a bump smaller than a few centimetres (a nipple, a collar
+  # bone edge, a knuckle of the spine). The scan shell copies them; the imported smooth normals hid them, but once
+  # the shell is re-meshed they show. Let the shell sink up to 6.5 mm over such bumps (scan_wear removed the body
+  # under it; where body faces remain, the poke-through gate below sets the cloth back on the skin).
+  if FIT or FOLDS:
+    Q = P + N * disp[:, None]; e_md = max(float(np.median(np.linalg.norm(P[ed[:, 0]] - P[ed[:, 1]], axis=1))), 1e-3)
+    it_s = int(np.clip((0.02 / e_md) ** 2, 2, 20))   # about 2 cm: never the broad curve of the chest
+    d_in = ((lap(Q, ed, n, it_s, 0.6) - Q) * N).sum(1); sink = lap(np.clip(1.1 * d_in + 0.0006, -0.0065, 0), ed, n, 1, 0.5)   # flatten, never dimple
+    sink *= np.clip(d_held / 0.03, 0, 1); disp += sink; rep['stiff_sink_mm_p5'] = round(float(np.percentile(sink, 5)) * 1000, 2)
+  # ---- FOLDS
+  if FOLDS:
+    A_ = FOLD_MM / 1000; arc = th * np.maximum(rad, 0.02)
+    # gravity drape: near-vertical ridges along the hang, growing from the support to the hem; they wander a little
+    warp = fbm(P / 0.15 + 7.7) - 0.5
+    span = np.array([max(1e-3, np.percentile(along[region == r_], 98)) if (region == r_).any() else 1 for r_ in (0, 1, 2)])[region]
+    s_g = np.clip(along / span, 0, 1) ** 0.9
+    lam_g = np.where(region == 0, 0.065, 0.045)
+    ph = 2 * np.pi * (arc / lam_g + 0.9 * warp + 0.15 * along / 0.1)
+    loose = 0.45 + 1.1 * np.clip(fit_o / 0.008, 0, 1.4)   # cloth that stands off has room to fold; clinging cloth does not
+    drape = np.maximum(s_g, 0.6 * np.clip(fit_o / 0.01, 0, 1)) * loose * (0.5 + 0.5 * np.cos(ph)) ** 2.6 * (0.55 + 0.9 * fbm(P / 0.06 + 1.3))
+    # compression: zigzag rings at the elbows, knees and waist, strongest on the bending side
+    comp = np.zeros(n)
+    for (kind, sd), L1 in joint_t.items():
+      m = (region == (1 if kind == 'arm' else 2)) & (side == sd)
+      if not m.any(): continue
+      u = along[m] - L1; gate = np.exp(-(u / 0.055) ** 2)
+      bend = 0.45 + 0.55 * (0.5 + 0.5 * np.cos(th[m] - (np.pi / 2 if kind == 'arm' else np.pi)))   # inner elbow / back of knee
+      comp[m] += gate * bend * (0.5 + 0.5 * np.sin(2 * np.pi * u / 0.02 + 1.4 * np.sin(2 * th[m] + 0.7))) ** 2
+    if tor.any() and J('spine_01') is not None:
+      u = P[tor, 2] - J('spine_01')[2]; gate = np.exp(-(u / 0.045) ** 2)
+      comp[tor] += 0.8 * gate * (0.5 + 0.5 * np.sin(2 * np.pi * u / 0.024 + 1.2 * np.sin(3 * th[tor]))) ** 2
+    # tension lines fanning from the shoulder points (toward the opposite hip) and the hips (toward the crotch)
+    ten = np.zeros(n)
+    for sd, sg in (('l', 1), ('r', -1)):
+      for root, tgt in ((J('upperarm_' + sd) + np.array((0, 0, 0.03)), np.array((-sg * 0.10, 0, -0.30))), (J('thigh_' + sd) + np.array((sg * 0.04, 0, 0.02)), np.array((-sg * 0.08, 0, -0.10)))):
+        v = P - root; v = v - (v * N).sum(1, keepdims=True) * N; r = np.linalg.norm(v, axis=1) + 1e-9
+        tg = tgt - (N @ tgt)[:, None] * N; tg /= np.linalg.norm(tg, axis=1, keepdims=True) + 1e-9
+        ca = np.clip((v * tg).sum(1) / r, -1, 1); ang = np.arccos(ca)
+        fan = np.clip(1 - ang / 0.6, 0, 1); ridge = np.maximum(0, np.cos(ang * 9 + 2 * fbm(P / 0.05))) ** 5
+        ten += fan * ridge * np.exp(-r / 0.09) * (1 - np.exp(-r / 0.02))
+    fold = A_ * (0.9 * drape + 0.75 * np.clip(comp, 0, 1.2) + 0.45 * np.clip(ten, 0, 1))
+    fold = lap(fold, ed, n, 2, 0.4); fold *= np.clip(d_held / 0.025, 0, 1)   # a held edge lies flat
+    disp += fold; rep['fold_mm'] = {'mean': round(float(fold.mean()) * 1000, 2), 'p95': round(float(np.percentile(fold, 95)) * 1000, 2), 'max': round(float(fold.max()) * 1000, 2)}
+  else: fold = np.zeros(n)
+  if FIT or FOLDS:
+    # gate: garment points inside the body, where the body still has faces near them (scan_wear removed those under
+    # the garment). Easing out over a hollow can run the cloth into the arm at the armpit or the other thigh, so
+    # wherever it does, the offset is halved (and smoothed) until it clears; any point still inside, including
+    # those the scan shell already had, is set on the skin 1.5 mm out. The flags must not add any.
+    def inside_mask(Q, every=1):
+      m = np.zeros(len(Q), bool)
+      for i in range(0, len(Q), every):
+        loc, nn, _, dd = body_bvh.find_nearest(Vector(Q[i]))
+        if loc is not None and dd < 0.01 and (Vector(Q[i]) - loc).dot(nn) < -0.0005: m[i] = True
+      return m
+    every = max(1, n // 6000); before = int(inside_mask(P, every).sum())
+    for _ in range(6):
+      bad = inside_mask(P + N * disp[:, None])
+      if not bad.any(): break
+      grow = lap(bad.astype(float), ed, n, 2, 0.6) > 0.05; disp[grow] *= 0.4
+    P2 = P + N * disp[:, None]; bad = inside_mask(P2)
+    for i in np.where(bad)[0]:
+      loc, nn, _, dd = body_bvh.find_nearest(Vector(P2[i])); P2[i] = np.array(loc + nn * 0.0015)
+    rep['inside_body_sampled'] = {'before': before, 'after': int(inside_mask(P2, every).sum()), 'set_on_skin': int(bad.sum())}
+    for v in bm.verts: v.co = Mi @ Vector(P2[v.index])
+    bm.to_mesh(me); me.update(); disp = ((P2 - P) * N).sum(1); P = P2
+  bm.free()
+  # ---------------------------------------------------------------- texture work (BUILD, WEAR)
+  if BUILD or WEAR:
+    mt = me.materials[0]; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
+    an = bs.inputs['Base Color'].links[0].from_node if bs.inputs['Base Color'].is_linked else None
+    aim = an.image if an is not None and an.type == 'TEX_IMAGE' else None
+    if aim is None:
+      c0 = np.array(bs.inputs['Base Color'].default_value[:3]); c0 = np.where(c0 <= 0.0031308, c0 * 12.92, 1.055 * c0 ** (1 / 2.4) - 0.055)
+      aim = bpy.data.images.new('cloth_albedo', 2048, 2048); aim.pixels.foreach_set(np.tile(np.r_[c0, 1], 2048 * 2048).astype(np.float32))
+      an = nt.nodes.new('ShaderNodeTexImage'); an.image = aim; nt.links.new(an.outputs['Color'], bs.inputs['Base Color'])
+    S = aim.size[0]; Al = np.array(aim.pixels[:], np.float32).reshape(aim.size[1], aim.size[0], 4)
+    # per-vertex fields to rasterise: position (3), normal (3), grain (3), along, arc, region, d_free, d_held, seam dists...
+    grain = AX.copy(); arc = th * np.maximum(rad, 0.02)
+    seams = {}
+    if BUILD:
+      # torso: plane through the spine and the body's side axis -> side seams and shoulder seams; centre front/back of
+      # the legwear -> crotch seam; limbs: outseam + inseam (plane of the limb axis and the front), sleeve underarm seam
+      g_side = P[:, 1] - pel[1]; seams['torso'] = iso_dist(np.where(tor, g_side, 1.0), ed, P, tor)
+      for sd in 'lr':
+        for kind, rt in (('arm', 'upperarm_'), ('leg', 'thigh_')):
+          m = (region == (1 if kind == 'arm' else 2)) & (side == sd)
+          if not m.any(): continue
+          gg = np.cos(th) if kind == 'leg' else np.where(np.cos(th) > -0.3, np.sin(th), 1.0)   # leg (0 = front): outseam + inseam at the sides; arm (0 = down): the under seam
+          seams.setdefault('limb', np.full(n, np.inf)); dl = iso_dist(np.where(m, gg + 1e-6, 1.0), ed, P, m); seams['limb'] = np.minimum(seams['limb'], dl)
+      leg_i = region == 2
+      if leg_i.any() or (tor & (P[:, 2] < pel[2] + 0.02)).any():
+        mm = (leg_i | tor) & (P[:, 2] < pel[2] + 0.05) & (np.abs(P[:, 0]) < 0.12) & (legw > 0.05)
+        seams['crotch'] = iso_dist(np.where(mm, P[:, 0] + 1e-6, 1.0), ed, P, mm)
+      if (region == 1).any() and tor.any():   # armhole: where the sleeve meets the body
+        seams['armhole'] = iso_dist(armw - 0.5, ed, P)
+    seam_d = np.min(np.stack([v for v in seams.values()] + [np.full(n, np.inf)]), 0)
+    # seam along-coordinate for stitch dashes: vertical seams -> height; round seams (armhole, hems) -> arc
+    s_al = np.where(np.isfinite(seam_d) & (seams.get('armhole', np.full(n, np.inf)) <= seam_d), arc, np.where(region == 0, P[:, 2], along))
+    # wear fields
+    up_ = np.clip(N[:, 2], 0, 1) ** 1.5
+    kneef = np.zeros(n); seat = np.zeros(n); elbow = np.zeros(n); pit = np.zeros(n); cback = np.zeros(n); innr = np.zeros(n); hipw = np.zeros(n)
+    for sd, sg in (('l', 1), ('r', -1)):
+      if J('calf_' + sd) is not None: kneef += np.exp(-np.sum((P - (J('calf_' + sd) + (0, -0.05, 0))) ** 2, 1) / 0.06 ** 2)
+      if J('lowerarm_' + sd) is not None: elbow += np.exp(-np.sum((P - (J('lowerarm_' + sd) + (0, 0.03, 0))) ** 2, 1) / 0.05 ** 2)
+      if J('upperarm_' + sd) is not None:
+        ap = J('upperarm_' + sd) + np.array((-sg * 0.03, 0.0, -0.09)); pit += np.exp(-np.sum((P - ap) ** 2, 1) / 0.055 ** 2)
+        hp = np.array((sg * 0.16, -0.03, pel[2] - 0.12)); hipw += np.exp(-np.sum((P - hp) ** 2, 1) / 0.07 ** 2)   # where the hands rest
+      if J('thigh_' + sd) is not None: innr += (region == 2) * (side == sd) * np.clip(-sg * (P[:, 0] - J('thigh_' + sd)[0]) / 0.06, 0, 1)
+    seat = np.exp(-((P[:, 2] - (pel[2] - 0.06)) / 0.08) ** 2) * np.clip((P[:, 1] - pel[1]) / 0.08, 0, 1) * np.clip(1 - np.abs(P[:, 0]) / 0.18, 0, 1)
+    if nk is not None and J('spine_02') is not None:
+      cback = np.exp(-(P[:, 0] / 0.07) ** 2) * np.clip((P[:, 1] - pel[1]) / 0.06, 0, 1) * np.exp(-((P[:, 2] - (J('spine_02')[2] + 0.12)) / 0.10) ** 2)
+    sidez = tor * np.clip((np.abs(P[:, 0]) - 0.10) / 0.06, 0, 1) * np.exp(-((P[:, 2] - (sp3[2] - 0.12)) / 0.12) ** 2)   # arm rub
+    lowleg = (region == 2) * np.clip(1 - d_free / 0.18, 0, 1)
+    F = np.concatenate([P, N, grain, np.stack([along, arc, region, np.minimum(d_free, 1), np.minimum(d_held, 1), np.minimum(seam_d, 1), s_al,
+                        up_, kneef, seat, elbow, pit, cback, innr, hipw, sidez, lowleg], 1)], 1).astype(np.float32)
+    K_ = F.shape[1]
+    # rasterise into the albedo's UV layout
+    uvl = me.uv_layers.active.data; me.calc_loop_triangles()
+    acc = np.zeros((S, S, K_), np.float32); cov = np.zeros((S, S), bool)
+    for t in me.loop_triangles:
+      uv = np.array([uvl[l].uv[:] for l in t.loops]) * S; vi = list(t.vertices)
+      x0, y0 = np.floor(uv.min(0)).astype(int); x1, y1 = np.ceil(uv.max(0)).astype(int)
+      x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, S - 1), min(y1, S - 1)
+      if x1 < x0 or y1 < y0: continue
+      xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+      a, b, c = uv; den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+      if abs(den) < 1e-12: continue
+      l0 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / den; l1 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / den; l2 = 1 - l0 - l1
+      m = (l0 >= -0.02) & (l1 >= -0.02) & (l2 >= -0.02)
+      if not m.any(): continue
+      acc[(ys[m] - 0.5).astype(int), (xs[m] - 0.5).astype(int)] = l0[m, None] * F[vi[0]] + l1[m, None] * F[vi[1]] + l2[m, None] * F[vi[2]]
+      cov[(ys[m] - 0.5).astype(int), (xs[m] - 0.5).astype(int)] = True
+    T = acc[cov]; rgb = Al[cov, :3].copy(); Pp, Np, Gp = T[:, 0:3], T[:, 3:6], T[:, 6:9]
+    (al_, arc_, reg_, dfree, dheld, dseam, sal, upf, knf, sea, elb, pt, cbk, inn, hpw, sdz, lwl) = (T[:, 9 + k] for k in range(17))
+    lum = rgb @ np.array((0.2126, 0.7152, 0.0722), np.float32)
+    # texel size: world mm per texel (from the UV area of the garment vs its surface area)
+    area = sum(p.area for p in me.polygons) * float(np.mean(Mw.to_scale())) ** 2; mm_tx = math.sqrt(area / max(1, cov.sum())) * 1000
+    rep['texel_mm'] = round(mm_tx, 2); rough = np.full(len(T), 0.86, np.float32)
+    if BUILD:
+      # yarn at real scale: slubs (thicker, lighter runs 15-60 mm long along the grain, 1-2 mm across), heather (2 mm)
+      Gp = Gp / (np.linalg.norm(Gp, axis=1, keepdims=True) + 1e-9); Xp = np.cross(Np, Gp); Xp /= np.linalg.norm(Xp, axis=1, keepdims=True) + 1e-9
+      u_ = (Pp * Gp).sum(1); v_ = (Pp * Xp).sum(1); w_ = (Pp * Np).sum(1)
+      slub = vnoise(np.stack([u_ / 0.03, v_ / 0.0016, w_ / 0.002], 1)); slub = np.clip((slub - 0.62) / 0.38, 0, 1)
+      heat = vnoise(Pp / 0.002 + 5.5) - 0.5; weft = vnoise(np.stack([v_ / 0.04, u_ / 0.0015, w_ / 0.002], 1)) - 0.5
+      k_w = 1 + 0.10 * slub + 0.05 * heat + 0.035 * weft
+      if mm_tx < 0.9:   # a weave pattern only where a texel can hold it
+        per = 0.0011 if WEAVE == 'plain' else 0.0009
+        k_w += 0.03 * (np.sign(np.sin(2 * np.pi * u_ / per)) * np.sign(np.sin(2 * np.pi * (v_ + (u_ if WEAVE == 'twill' else 0)) / per)))
+      rgb *= k_w[:, None]; rough += 0.04 * (heat + 0.5 * weft)
+      # seams: sunken line (1 mm), puckered allowance (1.5-5 mm, a ripple along it), stitch line at 4 mm
+      ds = dseam * 1000; dash_p, duty, toff = ((6.0, 0.55, 4.5) if STITCH == 'hand' else (2.6, 0.7, 3.5))
+      jit = (vnoise(np.stack([sal / 0.02, ds / 50, Pp[:, 0] / 0.05], 1)) - 0.5) * (0.35 if STITCH == 'hand' else 0.05)
+      dash = np.mod(sal * 1000 / dash_p + jit, 1) < duty
+      groove = np.exp(-(ds / 0.8) ** 2); puck = np.clip(1 - np.abs(ds - 3.0) / 2.2, 0, 1) * (0.5 + 0.5 * np.sin(sal * 1000 / 7.0 * 2 * np.pi))
+      stitch = (np.abs(ds - toff) < (0.45 if STITCH == 'hand' else 0.35)) & dash
+      rgb *= (1 - 0.30 * groove - 0.06 * puck + 0.05 * np.clip(1 - np.abs(ds - 2) / 2, 0, 1))[:, None]
+      # era thread is undyed linen or the same dye: a little lighter than the cloth, half sunk into the weave
+      thread = np.clip(rgb * 0.78 + 0.09, 0, 1) if STITCH == 'hand' else np.clip(rgb * 0.85 + 0.06, 0, 1); tb = 0.55
+      rgb = np.where(stitch[:, None], rgb * (1 - tb) + thread * tb, rgb); rough += 0.05 * groove - 0.04 * stitch
+      # turned hems on every edge: folded edge (0-1.5 mm, worn lighter), hem stitch at 10 mm, fold shadow at 16 mm
+      de = np.minimum(dfree, dheld) * 1000; arc_al = arc_ * 1000
+      hdash = np.mod(arc_al / dash_p + (vnoise(np.stack([arc_ / 0.03, de / 30, Pp[:, 2] / 0.05], 1)) - 0.5) * (0.35 if STITCH == 'hand' else 0.05), 1) < duty
+      hst = (np.abs(de - 10) < 0.45) & hdash
+      rgb *= (1 + 0.07 * np.clip(1 - de / 1.5, 0, 1) - 0.12 * np.exp(-((de - 16) / 0.9) ** 2) + 0.04 * np.clip(1 - np.abs(de - 13) / 3, 0, 1))[:, None]
+      rgb = np.where(hst[:, None], rgb * (1 - tb) + thread * tb, rgb)
+      rep['seam_texels'] = int((ds < 1.0).sum()); rep['stitch_texels'] = int(stitch.sum() + hst.sum())
+    if WEAR:
+      a = WAMT; mot = fbm(Pp / 0.05 + 2.2); spec_ = vnoise(Pp / 0.0012 + 9.1)
+      fade = np.clip(0.55 * upf + 0.45 * knf + 0.35 * sea + 0.3 * elb + 0.25 * np.clip(1 - np.minimum(dfree, dheld) / 0.02, 0, 1), 0, 1) * (0.6 + 0.6 * mot) * a
+      rgb = rgb * (1 - 0.22 * fade[:, None]) + (lum[:, None] * 1.12 + 0.02) * 0.22 * fade[:, None]
+      pill = np.clip(0.8 * sdz + 0.8 * inn + 0.6 * sea + 0.4 * elb, 0, 1) * a; dots = (spec_ > 0.93 - 0.08 * pill) & (pill > 0.15)
+      rgb = np.where(dots[:, None], np.clip(rgb * 1.08 + 0.03, 0, 1), rgb); rough += 0.06 * pill + 0.05 * dots
+      sweat = np.clip(1.0 * pt + 0.7 * cbk + 0.6 * np.clip(1 - dheld / 0.03, 0, 1) * (Pp[:, 2] > sp3[2]), 0, 1) * a
+      tide = np.clip(sweat * (0.7 + 0.6 * fbm(Pp / 0.02 + 4.4)) - 0.35, 0, 1); ring_ = np.exp(-((tide - 0.08) / 0.05) ** 2) * (tide > 0)
+      rgb = rgb * (1 - 0.20 * tide[:, None] * np.array((1, 1.04, 1.18))) * (1 - 0.06 * ring_[:, None]); rough -= 0.05 * tide
+      dirt = np.clip(0.9 * np.clip(1 - dfree / 0.045, 0, 1) + 0.6 * sea + 0.7 * knf + 0.5 * hpw + 0.8 * lwl, 0, 1) * (0.4 + 0.8 * fbm(Pp / 0.015 + 8.8)) * a
+      earth = np.array((0.52, 0.43, 0.33), np.float32)
+      rgb = rgb * (1 - 0.35 * dirt[:, None]) + rgb * earth * 0.35 * dirt[:, None]; rough += 0.04 * dirt
+      rep['wear_texels'] = {'fade': int((fade > 0.2).sum()), 'pill': int(dots.sum()), 'sweat': int((tide > 0.05).sum()), 'dirt': int((dirt > 0.25).sum())}
+    Al[cov, :3] = np.clip(rgb, 0, 1); aim.pixels.foreach_set(Al.ravel()); aim.pack()
+    # cloth roughness map (glTF metallicRoughness: G = roughness)
+    R = np.zeros((S, S), np.float32); R[cov] = np.clip(rough, 0.6, 0.98)
+    for _ in range(4):   # spread past the islands
+      z = R == 0; sa = np.zeros_like(R); sc = np.zeros_like(R)
+      for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): sa += np.roll(R, (dy, dx), (0, 1)); sc += np.roll(R > 0, (dy, dx), (0, 1))
+      R = np.where(z & (sc > 0), sa / np.maximum(sc, 1), R)
+    R[R == 0] = 0.86
+    rim = bpy.data.images.new('cloth_real_mr', S, S, alpha=False); rim.colorspace_settings.name = 'Non-Color'
+    MR = np.ones((S, S, 4), np.float32); MR[..., 1] = R; MR[..., 2] = 0; rim.pixels.foreach_set(MR.ravel()); rim.pack()
+    rn = nt.nodes.new('ShaderNodeTexImage'); rn.image = rim; spn = nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(rn.outputs['Color'], spn.inputs[0]); nt.links.new(spn.outputs['Green'], bs.inputs['Roughness']); nt.links.new(spn.outputs['Blue'], bs.inputs['Metallic'])
+  # ---- WEAR: loose threads at the free hems (thin cord, a gravity curl), skinned like the cloth they hang from
+  if WEAR and free.any():
+    fv = np.where(free)[0]; nth = int(min(24, 4 + len(fv) // 25)); pick = rng.choice(fv, nth, replace=False)
+    tb = bmesh.new(); tw = []
+    for vi in pick:
+      p0 = P[vi]; o = N[vi]; L = rng.uniform(0.008, 0.028); dn = -UP * 0.8 + o * 0.3 + rng.normal(0, 0.25, 3); dn /= np.linalg.norm(dn)
+      pts = [p0 + dn * L * s + o * 0.0008 + np.array((0, 0, -1.0)) * 0.3 * L * s * s + np.cross(dn, o) * 0.002 * math.sin(s * 5 + vi) for s in np.linspace(0, 1, 6)]
+      rings = []
+      for i, q in enumerate(pts):
+        tdir = pts[min(i + 1, 5)] - pts[max(i - 1, 0)]; tdir /= np.linalg.norm(tdir) + 1e-9; e1 = np.cross(tdir, o); e1 /= np.linalg.norm(e1) + 1e-9; e2 = np.cross(tdir, e1)
+        rr = 0.00035 * (1 - 0.6 * i / 5); rings.append([tb.verts.new(Mi @ Vector(q + rr * (math.cos(k * math.pi / 2) * e1 + math.sin(k * math.pi / 2) * e2))) for k in range(4)])
+        tw.extend([vi] * 4)
+      for i in range(5):
+        for k in range(4): tb.faces.new((rings[i][k], rings[i][(k + 1) % 4], rings[i + 1][(k + 1) % 4], rings[i + 1][k]))
+    tm = bpy.data.meshes.new('cloth_threads'); tb.to_mesh(tm); tb.free()
+    to = bpy.data.objects.new('cloth_threads', tm); bpy.context.scene.collection.objects.link(to); to.matrix_world = Mw.copy()
+    tm.materials.append(me.materials[0])
+    uvt = tm.uv_layers.new(name='UVMap'); src_uv = {}
+    for p in me.polygons:
+      for li in p.loop_indices: src_uv[me.loops[li].vertex_index] = me.uv_layers.active.data[li].uv[:]
+    for p in tm.polygons:
+      for li in p.loop_indices: uvt.data[li].uv = src_uv.get(tw[tm.loops[li].vertex_index], (0.5, 0.5))
+    for nm in names: to.vertex_groups.new(name=nm)
+    for i, vi in enumerate(tw):
+      for gg in me.vertices[vi].groups: to.vertex_groups[gg.group].add([i], gg.weight, 'REPLACE')
+    to.parent = g.parent; to.matrix_parent_inverse = g.matrix_parent_inverse.copy(); to.matrix_world = g.matrix_world.copy()
+    md = to.modifiers.new('Armature', 'ARMATURE'); md.object = arm; tot['threads'] += nth
+  tot['verts'] += len(me.vertices); tot['faces'] += len(me.polygons)
+rep.update(tot)
+for o in bpy.data.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_morph=True, export_image_format='AUTO')
+print('CLOTH_REAL', OUT, json.dumps(rep))

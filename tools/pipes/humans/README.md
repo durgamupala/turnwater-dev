@@ -161,3 +161,11 @@ Part 3 (15 Dec), same branch, also off by default:
 - All flags also run on the walker and the elder (bare bodies, cards hair): see the sheets in project files turnwater-b3/people/.
 - `FEET_SANDAL=1` (part 4): the sole is stiff, on the foot bone behind the ball and the ball bone ahead, so it stays under a lifted heel; the foot's underside eases onto it.
 - rig_check needs a closed body: run it on B, D or G before scan_wear, not on the W figure (scan_wear removes the body faces under the garment, and the shoulder volume gate then reads false changes).
+
+Part 5 (15 Dec), same branch, each off by default, all in hybrid/cloth_real.py (runs right after scan_wear):
+- `CLOTH_FIT=1`: cloth hangs from the fullness above it (bust, shoulder blades, seat, thigh tops) and only slowly clings again, bridges hollows, flares a little at free hems, and does not follow bumps under 2 cm (CLOTH_FIT_MM 14, CLOTH_FLARE_MM 8). Any point it would push into the body is eased back or set 1.5 mm off the skin.
+- `CLOTH_FOLDS=1`: gravity drape ridges (stronger where the cloth stands off), compression zigzags at elbows, knees and waist, tension fans from the shoulders and hips (CLOTH_FOLDS_MM 5).
+- `CLOTH_BUILD=1`: side, shoulder, sleeve, inseam and crotch seams with groove, pucker and stitch; turned hems with their stitch line; yarn slub and heather at world scale, a plain or twill weave where a texel is under 0.9 mm (CLOTH_STITCH hand|machine, CLOTH_WEAVE plain|twill).
+- `CLOTH_WEAR=1`: fading on the sun side and edges, pilling where arms and thighs rub, sweat tide marks at armpits, back and collar, earth dirt at hems, seat, knees and lower legs, roughness map, a few loose threads at free hems (CLOTH_WEAR_AMT 1.0).
+- Hems are judged by where the cloth lies within 6 cm, and scan_wear's open UV-seam slits (centre front and back, shoulders) are closed, not treated as hems.
+- Sheets: project files turnwater-b3/people/{ama,walker,elder}_cloth_real_before_after.png.

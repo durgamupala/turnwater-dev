@@ -190,6 +190,10 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     GW=$d/G/${id}_G_bl.glb
     [ -n "$ANAT_RELIEF" ] && { $BL -b -P $H/hybrid/anat_relief.py -- $GW $d/G/${id}_G_anat_bl.glb 2>&1 | grep -E '^ANAT_RELIEF|Error' | cut -c1-250 || true; [ -f $d/G/${id}_G_anat_bl.glb ] && GW=$d/G/${id}_G_anat_bl.glb; }
     $BL -b -P $H/hybrid/scan_wear.py -- $GW $d/D/fit/${id}_albedo.png $CL $d/G/${id}_W_bl.glb $([ -f $RL ] && echo --relief $RL) 2>&1 | grep -E '^SCAN_WEAR|Error' | cut -c1-250 || true
+    # CLOTH_FIT / CLOTH_FOLDS / CLOTH_BUILD / CLOTH_WEAR (Duet 15 Dec, part 5, each off by default): the scan_wear shell
+    # made to read as cloth: gravity fit and stiffness, drape/compression/tension folds, seams, hems, stitching and a weave
+    # at real scale, fading, pilling, sweat and dirt where they come from, loose threads (hybrid/cloth_real.py)
+    [ -n "$CLOTH_FIT$CLOTH_FOLDS$CLOTH_BUILD$CLOTH_WEAR" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/cloth_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_REAL|Error' | cut -c1-400 || true; }
     # FEET_SANDAL: plaited-fibre sandals laid on this body's feet; SKIN_REAL: body-driven skin colour and sheen (joints,
     # palms and soles, warm thin parts, sheen break-up) on the W body's albedo and roughness maps
     [ -n "$FEET_SANDAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/sandal.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SANDAL|Error' | cut -c1-250 || true; }
