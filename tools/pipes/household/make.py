@@ -156,7 +156,9 @@ def height_to_normal(h, strength):
 def uv_project(bm, tile, grain=None, off=None, rot=0.0):
   """box projection in metres / tile. grain = index of the axis the texture's V follows (wood grain), else dominant-normal box."""
   uvl = bm.loops.layers.uv.verify(); off = off or (rnd.random(), rnd.random()); c_, s_ = math.cos(rot), math.sin(rot)
+  keep = bm.faces.layers.int.get('uvkeep')   # 15 Dec: faces that carry their own unwrap (swept armchair arms) keep it
   for f in bm.faces:
+    if keep is not None and f[keep]: continue
     n = f.normal; a = max(range(3), key=lambda i: abs(n[i]))
     if grain is None or a == grain: ax = [i for i in range(3) if i != a]   # 13 Dec (devices 8033d957): end faces across the grain got V = grain (constant): UVs collapsed to a line (glb_audit uvstretch)
     else:
@@ -1026,8 +1028,16 @@ elif RECIPE == 'armchair':
         sag = 0.004 * math.sin(math.pi * min(1, max(0, (y - y_f) / (y_b - y_f)))) * max(0, (z - (cz - 0.01)) / (rr + 0.01))   # roll top pressed down where forearms rest
         v = Vector((x, y, z - sag)); row.append(bm.verts.new(v + fnoise(v, 0.0012) * (z > base_z + 0.005 and d == 0)))   # no ripple on the bullnose and front panel: noisy cap rings under long fill triangles shaded as dark streaks
       rows.append(row)
+    # 15 Dec: own unwrap, U = arc length round the profile, V = length along the arm (box projection smeared the check
+    # pattern over the 45 deg faces of the roll, by eye the arm tops read as a blurred print)
+    uvl = bm.loops.layers.uv.verify(); keep = bm.faces.layers.int.get('uvkeep') or bm.faces.layers.int.new('uvkeep')
+    tile = fab.get('tile', 1.0); np_ = len(P2); uo, vo = rnd.random(), rnd.random()
     for j in range(len(rows) - 1):
-      for k in range(len(P2)): bm.faces.new((rows[j][k], rows[j][(k + 1) % len(P2)], rows[j + 1][(k + 1) % len(P2)], rows[j + 1][k]))
+      cum = [0.0]
+      for k in range(np_): a_, b_ = rows[j][k].co, rows[j][(k + 1) % np_].co; cum.append(cum[-1] + math.hypot(b_.x - a_.x, b_.z - a_.z))
+      for k in range(np_):
+        f = bm.faces.new((rows[j][k], rows[j][(k + 1) % np_], rows[j + 1][(k + 1) % np_], rows[j + 1][k])); f[keep] = 1
+        for l, uu in zip(f.loops, (cum[k], cum[k + 1], cum[k + 1], cum[k])): l[uvl].uv = (uu / tile + uo, l.vert.co.y / tile + vo)
     from mathutils.geometry import tessellate_polygon
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); caps = []
     for row, ny in ((rows[-1], -1), (rows[0], 1)):   # caps filled by polygon tessellation, each triangle turned to face out

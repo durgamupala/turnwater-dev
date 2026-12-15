@@ -40,6 +40,7 @@ FIRE = re.compile(r'fire|hearth|oven|pottage|roast|smok|stove|range|lamp|kettle|
 OUTDOOR = {'fire_pit', 'fire_ring', 'roast_spit', 'smoking_rack', 'offering_stone', 'grain_bin', 'knapping_kit'}
 MODERN_ROOMS = ('modern', 'bath', 'bed')
 
+WX_FINE = {'armchair'}   # recipes whose weather unwrap needs a finer angle limit (see smart_project below)
 def classify(name):
   if re.search(r'end.?grain', name, re.I): return 'wood'
   if SKIP.search(name): return None
@@ -103,7 +104,9 @@ def weather_item(sc, root, item_id, recipe, room, px_per_m=1100, samples=None):
       bm = bmesh.from_edit_mesh(o.data); slots = {i for i, s in enumerate(o.data.materials) if s is not None and s.as_pointer() == key}
       for f in bm.faces: f.select_set(f.material_index in slots)
       bm.select_flush_mode(); bmesh.update_edit_mesh(o.data)
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003, scale_to_bounds=False)
+    # 15 Dec: swept/rolled upholstery (armchair arm rolls) spans a 66 deg cone per island: up to 2.5x texel stretch, a bold
+    # woven check baked through it read as a blurred print. Recipes listed here unwrap at 22 deg (40 still smeared the arm fronts); others unchanged
+    bpy.ops.uv.smart_project(angle_limit=math.radians(float(os.environ.get("WX_ANGLE", 22)) if recipe in WX_FINE else 66), island_margin=0.003, scale_to_bounds=False)
     try: bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
     except Exception: pass
   bpy.ops.object.mode_set(mode='OBJECT')
