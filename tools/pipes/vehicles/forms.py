@@ -1167,7 +1167,7 @@ def hatchback():
   def door_yin(x_f, x_r):   # how far inboard a door's frame reaches (inboard of the frame, outboard of the roof lining)
     return min(side_y(x_f + (x_r - x_f) * i / 8, dtop(x_f + (x_r - x_f) * i / 8), 0) for i in range(9)) - 0.06
   yf_in = door_yin(0.8, -0.4)   # front doors: the dash, the screen and the belts stay inboard of their frames
-  side_gl = {}
+  side_gl = {}; side_tr = {}
   for sgn in (-1, 1):   # side glass, front and rear, B pillar between; the front pane's top follows the screen rake
     for x0, x1 in ((-0.38, 0.76), (-1.38, -0.53)):
       g = []
@@ -1175,6 +1175,12 @@ def hatchback():
         x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13))
         g.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6), za + (zt_ - za) * j / 6) for j in range(7)])
       side_gl[(sgn, x0 > -1)] = sheet(g if sgn > 0 else [r_[::-1] for r_ in g], glass)
+      if F.get('window_trim', False):   # 15 Dec (checked refs): real side glass sits in a black surround; ours sat in body colour
+        gt = []
+        for i in range(13):
+          x = x0 - 0.012 + (x1 - x0 + 0.024) * i / 12; za = zb_(x) + 0.02; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13) + 0.012)
+          gt.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6, 0.0035), za + (zt_ - za) * j / 6) for j in range(7)])
+        side_tr[(sgn, x0 > -1)] = sheet(gt if sgn > 0 else [r_[::-1] for r_ in gt], trim)
   for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):   # windscreen and hatch glass on the skin
     g = []
     for i in range(9):
@@ -1219,7 +1225,7 @@ def hatchback():
   door_parts = {}   # outside handle, inside card + pull (and the front doors' mirrors, below) swing with their door
   for sgn in (-1, 1):
     for xh_, fr_ in ((0.25, True), (-0.85, False)):
-      zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)], panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
+      zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)]] + ([side_tr[(sgn, fr_)]] if (sgn, fr_) in side_tr else []) + [panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
   # floor, seats, dash, console
   zfl = zs + 0.07; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.38, 0.03), trim, bevel=0.2)   # floor stops short of the door skins; 5 cm lower than first built (headroom 0.9 m, 12 Dec)
   # rear floor between the wheel tubs (wheel fit tests 12 Dec: one full-width floor ran 6 cm into both rear tyres at the axle)
