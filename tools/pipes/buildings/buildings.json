@@ -859,7 +859,15 @@
     "clay_store_pot?",
     "woven_basket?",
     "herb_bunch?",
-    "clay_jug?"
+    "clay_jug?",
+    "pottage_pot?",
+    "bread_board?",
+    "carved_bowl?",
+    "carved_ladle?",
+    "oil_lamp?",
+    "herb_bunch*2?",
+    "clay_store_pot?",
+    "woven_basket?"
    ],
    "sleep": [
     "straw_bed",
@@ -964,8 +972,18 @@
   "era3": {
    "shop": [
     "shop_counter",
-    "shelves",
-    "shelves"
+    "amphora_rack",
+    "grain_bin",
+    "plank_chest",
+    "water_jar?",
+    "clay_store_pot*2?",
+    "mortar_pestle?",
+    "tally_sticks?",
+    "woven_basket?",
+    "clay_jug?",
+    "carved_bowl?",
+    "oil_lamp?",
+    "herb_bunch*3?"
    ],
    "workshop": [
     "workbench",
@@ -981,7 +999,17 @@
     "clay_store_pot?",
     "herb_bunch?",
     "clay_jug?",
-    "woven_basket?"
+    "woven_basket?",
+    "pottage_pot?",
+    "butter_churn?",
+    "mortar_pestle?",
+    "log_stool*2?",
+    "bread_board?",
+    "carved_bowl?",
+    "carved_ladle?",
+    "oil_lamp?",
+    "herb_bunch*2?",
+    "clay_store_pot?"
    ],
    "living": [
     "fireplace",
