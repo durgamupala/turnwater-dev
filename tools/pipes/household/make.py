@@ -587,7 +587,7 @@ elif RECIPE == 'fridge':
   enamel = flat_mat('body side silver grey enamel', (0.40, 0.41, 0.42), rough=0.32, spec=0.5)
   doorf = brushed_mat('door brushed stainless steel', base=(0.60, 0.60, 0.59))
   capm = flat_mat('hinge cap grey plastic', (0.10, 0.10, 0.11), rough=0.45, spec=0.4)
-  liner = flat_mat('liner glossy plastic', (0.86, 0.87, 0.87), rough=0.22, spec=0.5)
+  liner = flat_mat('liner glossy white plastic', (0.86, 0.87, 0.87), rough=0.22, spec=0.5)
   rubber = flat_mat('gasket rubber', (0.025, 0.025, 0.027), rough=0.65, spec=0.3)
   grille = flat_mat('toe grille plastic', (0.04, 0.04, 0.045), rough=0.5, spec=0.4)
   steel = scan_mat('edge brushed metal', 'metal_plate', '1k', rough_min=0.2, rough_mul=0.7, spec=0.5)
@@ -1305,7 +1305,7 @@ elif RECIPE == 'washbasin':
 elif RECIPE == 'toilet':
   # close-coupled toilet, original design: vitreous china pan on a foot, cistern with a top push button (flushes:
   # water node in the bowl), hinged seat and lid. Seat 0.41 m. A roll of toilet paper on the cistern.
-  china = flat_mat('vitreous china glaze', (0.88, 0.88, 0.86), rough=0.12, spec=0.5); seatm = flat_mat('seat plastic', (0.9, 0.9, 0.88), rough=0.3, spec=0.5)
+  china = flat_mat('vitreous china glaze', (0.88, 0.88, 0.86), rough=0.12, spec=0.5); seatm = flat_mat('seat white plastic', (0.86, 0.86, 0.84), rough=0.3, spec=0.5)
   chrome = flat_mat('button chrome metal', (0.86, 0.86, 0.87), rough=0.08, metal=1.0); water = flat_mat('bowl water glass', (0.85, 0.92, 0.95), rough=0.02, transmission=1.0); parts = []
   SH = 0.395; BY = 0.78
   def ov(t, z, r):   # longer to the front (-y): an egg plan
@@ -1369,7 +1369,7 @@ elif RECIPE == 'washing_machine':
   # front-loading washing machine, original design: 0.60 x 0.58 x 0.85 m enamel cabinet, round door (chrome ring,
   # glass bowl) hinged on the left, detergent drawer top-left, program dial + buttons, drum visible through the glass.
   Wd, Dp, Ht = 0.60, 0.58, 0.85; parts = []
-  enamel = flat_mat('body enamel', (0.82, 0.82, 0.80), rough=0.3, spec=0.5); panel = flat_mat('control panel plastic', (0.86, 0.86, 0.85), rough=0.35)
+  enamel = flat_mat('body enamel', (0.82, 0.82, 0.80), rough=0.3, spec=0.5); panel = flat_mat('control panel white plastic', (0.86, 0.86, 0.85), rough=0.35)
   steel = brushed_mat('drum brushed steel metal'); chrome = flat_mat('door ring chrome metal', (0.8, 0.8, 0.82), rough=0.12, metal=1.0)
   glass = flat_mat('door bowl glass', (0.85, 0.9, 0.9), rough=0.05, transmission=1.0); dark = flat_mat('gasket rubber', (0.05, 0.05, 0.055), rough=0.6)
   lamp = flat_mat('display emissive', (0.05, 0.08, 0.06), rough=0.3, emit=((0.3, 1.0, 0.5), 0.0))
@@ -2914,7 +2914,7 @@ elif RECIPE == 'washstand':
   # era IV bedroom washstand 0.76 x 0.45 x 0.80: turned-leg pine stand with a round cut-out holding a glazed basin,
   # splash-back with a towel rail each side, low shelf; ewer of water in the basin, soap dish, towel on the rail.
   parts = []; pine = scan_mat('washstand pine', 'fine_grained_wood', '2k', rough_min=0.5, sat=0.8, target=(0.55, 0.40, 0.24))
-  cer = flat_mat('basin glazed earthenware', (0.92, 0.91, 0.87), rough=0.15, spec=0.5); band = flat_mat('glaze blue band', (0.22, 0.32, 0.55), rough=0.15, spec=0.5)
+  cer = flat_mat('basin glazed earthenware', (0.88, 0.87, 0.83), rough=0.15, spec=0.5); band = flat_mat('glaze blue band', (0.22, 0.32, 0.55), rough=0.15, spec=0.5)
   Wd, Dp, Ht, T = 0.76, 0.45, 0.80, 0.025; br = 0.17; bx = 0.0
   top = bmesh.new(); nseg = 64; outer = []; inner = []   # top board with a round hole: ring of quads hole -> rectangle
   for k in range(nseg):
@@ -2983,8 +2983,8 @@ elif RECIPE == 'bathroom_cabinet':
   c_tube = content('toothpaste', 'tube of toothpaste', 'tool', ['hold', 'open', 'squeeze', 'brush'], ROOT, (-0.1, -0.07, zs[0] + 0.006))
   tb = bm_taper_leg((-0.075, 0, 0.0225), (0.075, 0, 0.0225), 0.045, 0.035, round_=True, seg=20)
   for v in tb.verts: v.co.z = 0.0225 + (v.co.z - 0.0225) * (1 - 0.7 * max(0, v.co.x / 0.075))   # flattened toward the crimped end
-  mesh_obj(c_tube.name + '_body', tb, mat_once('paste', lambda: flat_mat('toothpaste tube print', (0.9, 0.92, 0.95), rough=0.35, spec=0.45)), parent=c_tube)
-  mesh_obj(c_tube.name + '_cap', bm_taper_leg((-0.09, 0, 0.0225), (-0.075, 0, 0.0225), 0.02, 0.02, round_=True, seg=16), mat_once('pcap', lambda: flat_mat('cap white plastic', (0.95, 0.95, 0.95), rough=0.4)), parent=c_tube)
+  mesh_obj(c_tube.name + '_body', tb, mat_once('paste', lambda: flat_mat('toothpaste tube print', (0.86, 0.88, 0.91), rough=0.35, spec=0.45)), parent=c_tube)
+  mesh_obj(c_tube.name + '_cap', bm_taper_leg((-0.09, 0, 0.0225), (-0.075, 0, 0.0225), 0.02, 0.02, round_=True, seg=16), mat_once('pcap', lambda: flat_mat('cap white plastic', (0.86, 0.86, 0.86), rough=0.4)), parent=c_tube)
   n = content('plasters', 'box of plasters', 'tool', ['open', 'hold', 'dress'], ROOT, (0.12, -0.07, zs[0] + 0.006))
   mesh_obj(n.name + '_box', bm_box(0.09, 0.05, 0.06, (0, 0, 0.03), bevel=0.002), mat_once('plbox', lambda: flat_mat('plaster box card', (0.85, 0.3, 0.25), rough=0.62)), parent=n)
   n = content('comb', 'wide-tooth comb', 'tool', ['hold', 'comb'], ROOT, (0.0, -0.07, zs[1] + 0.006))
