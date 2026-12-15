@@ -109,13 +109,13 @@ def iron_hatchet():
   KIND = 'tool'; era_meta(era='III', type='axe', mass_kg=0.95, head_kg=0.7, front=[0, -1], rest='side')
 R_['iron_hatchet'] = iron_hatchet
 
-def _old_steel(name, base, n=1024):
+def _old_steel(name, base, n=1024, rust=1.0):
   """used carbon-steel plate: brushed streaks along U, cloudy dull patches where hands and oil have been, a few small
   rust freckles (baked, metallic)"""
   g = np.random.default_rng(SEED + len(name) + 7).normal(0, 1, (n, n)).astype(np.float32)
   k = 48; c = np.cumsum(np.pad(g, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
   gg = np.random.default_rng(SEED + 91); cloud = _k1_smooth(gg, n, 5) + 0.5 * _k1_smooth(gg, n, 13); cloud = (cloud - cloud.mean()) / (cloud.std() + 1e-6)
-  fr = np.clip(_k1_smooth(gg, n, 61) * 1.0 + 0.6 * _k1_smooth(gg, n, 9) - 1.7, 0, 1); fr = np.clip(fr * 4, 0, 1)
+  fr = np.clip(_k1_smooth(gg, n, 61) * 1.0 + 0.6 * _k1_smooth(gg, n, 9) - 1.7, 0, 1); fr = np.clip(fr * 4, 0, 1) * rust
   col = np.array(base, np.float32)[None, None, :] * (1 + 0.04 * st[..., None]) * (1 - 0.13 * np.clip(cloud, -1, 2)[..., None])
   col = col * (1 - fr[..., None]) + np.array((0.24, 0.13, 0.07), np.float32)[None, None, :] * fr[..., None]
   r = np.clip(0.44 + 0.05 * st + 0.07 * cloud + 0.35 * fr, 0.3, 0.85).astype(np.float32)
@@ -224,7 +224,7 @@ def bronze_hammer():
   KIND = 'tool'; era_meta(era='III', type='smith_hammer', mass_kg=0.55, head_kg=0.42, rest='side', note='smith hammer for bronze sheet: cauldrons, armour, ornaments')
 R_['bronze_hammer'] = bronze_hammer
 
-def wood_chisel():
+def _wood_chisel_v1():
   # bevel-edged firmer chisel (era IV): 25 mm steel blade 120 mm long, 25 deg ground bevel, brass ferrule, ash
   # handle with a leather washer; 290 mm overall. Lies on its back, bevel up.
   global KIND; parts = []; zc = 0.014; st = _metal('chisel steel', (0.46, 0.46, 0.47), 0.38)
@@ -244,6 +244,63 @@ def wood_chisel():
   tool_point('cut', (bl1, 0, zc - 0.0125 + 0.0003), 'cut', edge=[[bl1, -0.01, zc - 0.0125 + 0.0002], [bl1, 0.01, zc - 0.0125 + 0.0002]], blade_normal=[0, 0, 1], cut_dir=[1, 0, 0])
   tool_point('strike', (0.0, 0, zc), 'strike', normal=[-1, 0, 0], face_d=0.02, by='mallet')
   KIND = 'tool'; era_meta(era='IV', type='chisel', stable_margin_m=0.005, mass_kg=0.25, front=[0, -1], rest='side')
+def _chisel_steel_mat(name, base, rough0, n=1024, rust=0.5, scr=1.0):
+  """CHISEL_REAL: tool steel as a used chisel shows it: surface-grinding streaks along the blade, a darker oil-and-
+  hand film in clouds, a few rust pinpricks, fine cross scratches from honing (scr); baked, metallic"""
+  g = np.random.default_rng(SEED + len(name) + 41).normal(0, 1, (n, n)).astype(np.float32)
+  k = 64; c = np.cumsum(np.pad(g, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k); st = (st - st.mean()) / (st.std() + 1e-6)
+  gg = np.random.default_rng(SEED + 97 + len(name)); cloud = _k1_smooth(gg, n, 4) + 0.5 * _k1_smooth(gg, n, 11); cloud = (cloud - cloud.mean()) / (cloud.std() + 1e-6)
+  xs = np.zeros((n, n), np.float32)
+  for _ in range(int(120 * scr)):   # short honing scratches across
+    r0 = gg.integers(0, n); c0 = gg.integers(0, n); L_ = gg.integers(n // 30, n // 8); xs[r0:r0 + L_, c0] = gg.uniform(0.3, 1.0)
+  fr = np.clip(_k1_smooth(gg, n, 70) + 0.5 * _k1_smooth(gg, n, 12) - 1.8, 0, 1); fr = np.clip(fr * 5, 0, 1) * rust
+  col = np.array(base, np.float32)[None, None, :] * (1 + 0.05 * st[..., None] + 0.06 * xs[..., None]) * (1 - 0.09 * np.clip(cloud, -1, 2)[..., None])
+  col = col * (1 - fr[..., None]) + np.array((0.20, 0.10, 0.05), np.float32)[None, None, :] * fr[..., None]
+  r = np.clip(rough0 + 0.05 * st + 0.08 * cloud - 0.05 * xs + 0.35 * fr, 0.15, 0.85).astype(np.float32)
+  m = image_mat(name, np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r, metal=1.0, spec=0.5, nrm=height_to_normal(0.25 * st - 0.4 * xs, 1.0).astype(np.float32))
+  m['tile'] = 0.14; return m
+
+def _wood_chisel_real():
+  # CHISEL_REAL (15 Dec, checked-photo re-score: real chisels are steel blades in wood or plastic handles): the same
+  # 25 mm bevel-edged firmer, now with what a used one shows. Blade: both long top edges ground to side bevels (a
+  # 1 mm land left at the sides), ground steel with streaks, oil film and rust pinpricks; the 25 deg primary bevel and
+  # the last 30 mm of the flat back honed bright. Brass ferrule tarnished; ash handle with a mallet-mushroomed butt,
+  # its end grain dark and battered. Lies on its back, bevel up.
+  global KIND; parts = []; zc = 0.014
+  st = mat_once('chisel_steel', lambda: _chisel_steel_mat('chisel ground steel', (0.38, 0.38, 0.385), 0.4))
+  hone = mat_once('chisel_hone', lambda: _chisel_steel_mat('chisel honed edge steel', (0.74, 0.74, 0.73), 0.16, rust=0.0, scr=2.5))
+  bw, bt, bl0, bl1 = 0.025, 0.005, 0.165, 0.285; zb = zc - 0.0125
+  prof = [(bl0, -bw / 2), (bl1 - 0.0005, -bw / 2), (bl1, -bw / 2 + 0.002), (bl1, bw / 2 - 0.002), (bl1 - 0.0005, bw / 2), (bl0, bw / 2)]
+  bb = bm_extrude_outline(prof, zb, zb + bt)
+  bmesh.ops.bisect_plane(bb, geom=bb.verts[:] + bb.edges[:] + bb.faces[:], plane_co=(bl1 - 0.030, 0, 0), plane_no=(1, 0, 0))   # where the honed back starts
+  bmesh.ops.bisect_plane(bb, geom=bb.verts[:] + bb.edges[:] + bb.faces[:], plane_co=(bl1 - 0.011, 0, 0), plane_no=(1, 0, 0))   # where the bevel starts
+  for v in bb.verts:
+    if v.co.z > zb + bt * 0.5:
+      if v.co.x > bl1 - 0.011 - 1e-6: v.co.z = zb + 0.0003 + (bt - 0.0003) * (bl1 - v.co.x) / 0.011   # 25 deg ground bevel
+      if abs(abs(v.co.y) - bw / 2) < 1e-6 or abs(abs(v.co.y) - (bw / 2 - 0.002)) < 1e-6: v.co.y -= math.copysign(0.0024, v.co.y) * min(1.0, (v.co.z - zb - 0.001) / (bt - 0.001)) if v.co.z > zb + 0.001 else 0.0   # side bevels
+  bb.normal_update()
+  for f in bb.faces:
+    c_ = f.calc_center_median()
+    f.material_index = 1 if ((f.normal.z > 0.2 and c_.x > bl1 - 0.0112) or (f.normal.z < -0.9 and c_.x > bl1 - 0.0302) or f.normal.x > 0.9) else 0
+  parts.append(mesh_obj(ID + '_blade', bb, st, mats=[st, hone]))
+  parts.append(mesh_obj(ID + '_neck', bm_tube([Vector((0.13, 0, zc - 0.003)), Vector((bl0 + 0.002, 0, zc - 0.009))], 0.0055, 12), st))
+  parts.append(mesh_obj(ID + '_ferrule', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0125, 0.0125, 2, 24) for x in (0.118, 0.132)]), _metal('ferrule tarnished brass', (0.40, 0.29, 0.13), 0.42)))
+  parts.append(mesh_obj(ID + '_washer', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0128, 0.0128, 2, 24) for x in (0.110, 0.118)]), mat_once('washer', lambda: flat_mat('leather washer', (0.20, 0.12, 0.07), rough=0.6))))
+  hr = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), r, r, 2.3, 24) for x, r in ((0.0, 0.0122), (0.0015, 0.0137), (0.005, 0.0136), (0.012, 0.0134), (0.04, 0.0140), (0.08, 0.0128), (0.110, 0.0118))]   # butt mushroomed by the mallet
+  hb = bm_loft(hr); hb.normal_update()
+  for f in hb.faces: f.material_index = 1 if f.normal.x < -0.9 else 0
+  endg = mat_once('chisel_endgrain', lambda: flat_mat('battered ash end grain wood', (0.17, 0.115, 0.07), rough=0.72, spec=0.35))
+  wd = _wood('chisel ash handle', 'ash_veneer', tint=(0.62, 0.47, 0.32), sat=0.85)   # handled ash darkens toward honey
+  parts.append(mesh_obj(ID + '_handle', hb, wd, grain=0, mats=[wd, endg]))
+  finish_static(parts); info['parts'] += ['blade (side bevels, honed edge and back)', 'neck', 'ferrule', 'washer', 'handle (mushroomed butt)']
+  tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  tool_point('cut', (bl1, 0, zb + 0.0003), 'cut', edge=[[bl1, -0.01, zb + 0.0002], [bl1, 0.01, zb + 0.0002]], blade_normal=[0, 0, 1], cut_dir=[1, 0, 0])
+  tool_point('strike', (0.0, 0, zc), 'strike', normal=[-1, 0, 0], face_d=0.02, by='mallet')
+  KIND = 'tool'; era_meta(era='IV', type='chisel', stable_margin_m=0.005, mass_kg=0.25, front=[0, -1], rest='side')
+
+def wood_chisel():
+  # CHISEL_REAL=0 builds the earlier chisel exactly
+  return _wood_chisel_real() if os.environ.get('CHISEL_REAL', '1') != '0' else _wood_chisel_v1()
 R_['wood_chisel'] = wood_chisel
 
 _PUNCH = {'1': '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.', '7': '##### ....# ...#. ..#.. .#... .#... .#...',
@@ -548,7 +605,45 @@ def screwdriver():
   KIND = 'tool'; era_meta(era='V', type='screwdriver', stable_margin_m=0.005, mass_kg=0.09, front=[0, -1], rest='side')
 R_['screwdriver'] = screwdriver
 
-def pliers():
+def _loft_uv(rings, tile_u):
+  """bm_loft that also lays UVs: u = distance along the loft / tile_u, v = once round (0..1), seam split per face.
+  Caps get a small planar patch. For sleeves, grips and cords whose baked detail runs along or round them."""
+  bm = bmesh.new(); k = len(rings[0]); R_ = [[bm.verts.new(v) for v in r] for r in rings]; uvl = bm.loops.layers.uv.verify()
+  cs = [sum(rr, Vector()) / k for rr in rings]; s = [0.0]
+  for j in range(1, len(rings)): s.append(s[-1] + (cs[j] - cs[j - 1]).length)
+  for j in range(len(R_) - 1):
+    for i in range(k):
+      f = bm.faces.new((R_[j][i], R_[j][(i + 1) % k], R_[j + 1][(i + 1) % k], R_[j + 1][i]))
+      for l, (jj, ii) in zip(f.loops, ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))): l[uvl].uv = (s[jj] / tile_u, ii / k)
+  for j, rv in ((0, R_[0][::-1]), (len(R_) - 1, R_[-1])):
+    f = bm.faces.new(rv)
+    for l in f.loops: d = l.vert.co - cs[j]; l[uvl].uv = (s[j] / tile_u + 0.02 * d.length / 0.006, 0.5 + 0.5 * math.atan2(d.z, d.y) / math.pi)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+
+def _dip_grip_mat(name, n=1024, tile_u=0.12, body=(0.30, 0.045, 0.03), capc=(0.045, 0.047, 0.052), dust=0.0):
+  """dipped vinyl grip on _loft_uv's layout (u along, v round): oxblood, a slate cap dipped over the butt end, moulded
+  ribs across the palm, orange-peel skin, palm-polished where the hand closes, dirt packed in the ribs and at the lip"""
+  g = np.random.default_rng(SEED + 29); rows, cols = np.mgrid[0:n, 0:n].astype(np.float32); u = cols / n; L = u * tile_u   # metres from the lip
+  peel = _gblur(g.normal(0, 1, (n, n)).astype(np.float32), 1.6); peel /= peel.std() + 1e-6
+  pal = np.clip((L - 0.012) / 0.006, 0, 1) * np.clip((0.070 - L) / 0.006, 0, 1)   # rib field between the guard and the cap
+  rib = 0.5 - 0.5 * np.cos(2 * math.pi * L / 0.0019); rib = rib ** 3 * pal
+  cap = np.clip((L - 0.074) / 0.0015, 0, 1)   # second dip over the butt end
+  cloud = _k1_smooth(g, n, 5); cloud = (cloud - cloud.mean()) / (cloud.std() + 1e-6)
+  lin = np.array(body, np.float32)[None, None, :] * (1 - cap[..., None]) + np.array(capc, np.float32)[None, None, :] * cap[..., None]
+  lin = lin * (1 + 0.05 * peel[..., None] + 0.06 * cloud[..., None]) * (1 - 0.35 * (1 - rib)[..., None] * pal[..., None] * 0.25)
+  lip = np.exp(-L / 0.002); lin = lin * (1 - 0.35 * lip[..., None]) * (1 - 0.30 * (rib < 0.05)[..., None] * pal[..., None] * 0.5)   # grime at the lip and between ribs
+  if dust > 0:   # PLIERS_TONE (15 Dec): workshop dust settles grey in the ribs and the lip, and old vinyl chalks paler and
+    # less red away from the palm (the hand keeps the palm band clean and dark); real grips read as muted brick, not wet red
+    dz = np.clip(0.6 * (rib < 0.05) * pal + 0.8 * lip + 0.35 * (1 - pal) * (1 - cap) + 0.25 * np.clip(cloud, 0, 2), 0, 1) * dust
+    lum = (lin * np.array((0.2126, 0.7152, 0.0722), np.float32)).sum(-1, keepdims=True)
+    lin = lin * (1 - dz[..., None]) + (0.6 * lum + 0.4 * np.array((0.10, 0.095, 0.088), np.float32)) * dz[..., None]
+  lin = np.clip(lin, 0, 1); col = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1 / 2.4) - 0.055)
+  r = np.clip(0.55 + 0.15 * dust + 0.05 * peel - 0.12 * pal * (0.5 + 0.5 * cloud) - 0.05 * cap, 0.3, 0.8).astype(np.float32)
+  h = 1.2 * rib + 0.05 * peel - 0.6 * np.exp(-((L - 0.0735) / 0.0005) ** 2)   # ribs, skin, the step where the cap dip ends
+  m = image_mat(name, np.dstack([col, np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.5, nrm=height_to_normal(h, 4.0).astype(np.float32))
+  m['tile'] = tile_u; return m
+
+def _pliers_wavecairn():
   # combination pliers (era V/VI), 180 mm: two forged halves lapped at a riveted pivot (each half thinned to half
   # thickness inside the joint, so nothing passes through anything), serrated flat jaws, dipped grips; lies flat.
   # The lower half is fixed; the upper half turns on the rivet (squeeze closes, open spreads the jaws 25 deg).
@@ -588,6 +683,103 @@ def pliers():
   wp = [Vector((-0.06 + 0.012 * k, 0.012 * math.sin(k * 0.9), 0.001)) for k in range(11)]
   mesh_obj(n.name + '_wire', bm_tube(smooth_path(wp), 0.001, 8), _metal('wire', (0.55, 0.55, 0.56), 0.4), parent=n)
   KIND = 'tool'; era_meta(era='V', type='pliers', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='flat')
+def _pliers_duet(tone):
+  # combination pliers (era V/VI), 184 mm, designed as two drop-forged halves lapped at a riveted pivot (each half
+  # thinned to half thickness inside the joint, so nothing passes through anything; the rivet is peened domed on both
+  # faces). Each jaw has three working zones from the tip back: serrated flat jaws (1.2 mm pitch cross teeth, tip meets
+  # tip), a serrated round pipe grip, and side cutters ground to a V that meet at mid thickness. Handles thin from the
+  # 10 mm head to 7 mm and bow gently apart; dipped vinyl grips (oxblood, slate cap) with a guard flare, moulded palm
+  # ribs and a rounded butt. Lies flat on its grips. The lower half is fixed; the upper half turns on the rivet
+  # (squeeze closes, open spreads the jaws 30 deg).
+  global KIND; t = 0.010; zm = 0.0059; z0 = zm - t / 2; z1 = zm + t / 2; rp = 0.011; g = 0.00005; y0 = 0.0003; hw = 0.0042; C = 0.0005
+  if tone:   # PLIERS_TONE=1 (15 Dec, photo re-score: colour too strong): ground-bright tool steel with few rust spots, grips a
+    # muted brick red (R/G 3.4, was 6.7) with a graphite cap, dust in the ribs and chalked vinyl off the palm
+    steel = mat_once('pliersteel', lambda: _old_steel('pliers forged steel', (0.56, 0.56, 0.565), rust=0.4))
+    grip = mat_once('pliersgrip', lambda: _dip_grip_mat('pliers grip dipped vinyl plastic', body=(0.20, 0.06, 0.042), capc=(0.035, 0.036, 0.038), dust=0.35))
+  else:
+    steel = mat_once('pliersteel', lambda: _old_steel('pliers forged steel', (0.47, 0.47, 0.48)))
+    grip = mat_once('pliersgrip', lambda: _dip_grip_mat('pliers grip dipped vinyl plastic'))
+  def yc(x): d = max(0.0, -x - rp); return 0.0057 + 0.19 * d - 0.45 * d * d   # handle centreline: bows apart, then runs nearly straight
+  def dyc(x): d = max(0.0, -x - rp); return 0.19 - 0.9 * d
+  def jaw_w(x): q = min(1.0, max(0.0, (x - rp) / (0.05 - rp))); return 0.0045 + 0.0045 * (1 - q) ** 1.15
+  def cx(y): return math.sqrt(max(rp * rp - y * y, 0.0))
+  def arc(a0, a1, n=8): return [(rp * math.cos(a0 + (a1 - a0) * k / n), rp * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+  def zf(x):   # thickness factor: handles thin to 0.72 behind the head, jaws to 0.78 toward the tip
+    if x < -0.018: e = min(1.0, (-x - 0.018) / 0.017); return 1 - 0.28 * e * e * (3 - 2 * e)
+    if x > 0.03: return 1 - 0.22 * min(1.0, (x - 0.03) / 0.02)
+    return 1.0
+  # inner (working) edge of a jaw, pivot to tip, on +y
+  inner = [(cx(y0), y0)] + [(0.0115 + 0.001 * k, y0) for k in range(10)]   # side cutters 11.5 - 20.5 mm
+  for k in range(21):   # round pipe grip 21 - 31 mm, 2.6 mm deep, with its own teeth
+    x = 0.021 + 0.0005 * k; e = (x - 0.026) / 0.005; inner.append((x, y0 + 0.0026 * math.sqrt(max(0.0, 1 - e * e)) + (0.0003 if k % 2 else 0.0)))
+  for k in range(30):   # flat jaw teeth 32 - 49.4 mm: crests on y0 (tip meets tip), valleys 0.45 mm in
+    inner.append((0.032 + 0.0006 * k, y0 + (0.00045 if k % 2 else 0.0)))
+  inner.append((0.0496, y0)); iset = {(round(x, 7), round(y, 7)) for x, y in inner}
+  cut = [p for p in inner if 0.0114 < p[0] < 0.0206]
+  nose = [(0.0503, y0 + 0.001), (0.0505, 0.0025), (0.0500, 0.0039)]
+  xo = [0.049 - (0.049 - rp - 0.0005) * k / 14 for k in range(15)]
+  jaw = inner + nose + [(x, jaw_w(x)) for x in xo] + [(cx(0.009), 0.009)] + arc(math.asin(0.009 / rp), math.asin(y0 / rp))[1:-1]
+  hx = [-rp - 0.0005 - (0.127 - rp - 0.0005) * k / 20 for k in range(21)]
+  yl, yh = yc(-rp) - hw, yc(-rp) + hw
+  hdl = [(-cx(yl), -yl)] + [(x, -(yc(x) - hw)) for x in hx] + [(-0.1275, -yc(-0.127))] + [(x, -(yc(x) + hw)) for x in hx[::-1]] + [(-cx(yh), -yh)] + \
+        [(rp * math.cos(a), rp * math.sin(a)) for a in [math.pi + math.asin(yh / rp) - (math.asin(yh / rp) - math.asin(yl / rp)) * k / 8 for k in range(1, 8)]]
+  def on_pivot(x, y): return abs(math.hypot(x, y) - rp) < 3e-4
+  def half_bms(lap_lo, lap_hi, hole):
+    """one half in the +y-jaw frame (bmesh list): jaw, handle, lap disc"""
+    jb = _chamfer_prism(jaw, z0, z1, C, mid=True, cmask=lambda x, y: 0.0 if on_pivot(x, y) or (round(x, 7), round(y, 7)) in iset or (x, y) in nose[:1] else 1.0)
+    for v in jb.verts:   # side cutters: grind each face back so the edges meet in a V at mid thickness
+      if abs(v.co.y - y0) < 1e-6 and 0.0114 < v.co.x < 0.0206:
+        e = min(1.0, (v.co.x - 0.0114) / 0.0015, (0.0206 - v.co.x) / 0.0015); v.co.y += 0.0024 * e * abs(v.co.z - zm) / (t / 2)
+    hb = _chamfer_prism(hdl, z0, z1, C, cmask=lambda x, y: 0.0 if on_pivot(x, y) else 1.0)
+    for b_ in (jb, hb):
+      for v in b_.verts: v.co.z = zm + (v.co.z - zm) * zf(v.co.x)
+    disc = [((rp - 0.0002) * math.cos(2 * math.pi * k / 48), (rp - 0.0002) * math.sin(2 * math.pi * k / 48)) for k in range(48)]   # running clearance: the other half turns round it
+    holes = [[(0.0032 * math.cos(2 * math.pi * k / 20), 0.0032 * math.sin(2 * math.pi * k / 20)) for k in range(20)][::-1]] if hole else []
+    return [jb, hb, bm_extrude_outline(disc, lap_lo, lap_hi, holes=holes)]
+  def grip_bm():
+    rows = []; xg0, xg1 = -0.042, -0.1335; bt = t * 0.72 / 2
+    for j in range(45):
+      u = j / 44; x = xg0 + (xg1 - xg0) * u; T_ = Vector((1, dyc(x) * -1, 0)).normalized(); N = Vector((-T_.y, T_.x, 0))
+      fl = math.exp(-((u - 0.035) / 0.03) ** 2); sw = math.sin(math.pi * min(1.0, max(0.0, (u - 0.15) / 0.75)))
+      a = hw + 0.0015 + 0.0018 * fl + 0.0005 * sw; b = bt + 0.0015 + 0.0004 * fl + 0.0003 * sw
+      lp = min(1.0, u / 0.02); lp = lp * lp * (3 - 2 * lp); a = hw + 0.0005 + (a - hw - 0.0005) * lp; b = bt + 0.0005 + (b - bt - 0.0005) * lp   # rolled lip hugs the steel
+      if u > 0.94: e = (u - 0.94) / 0.06; sc_ = max(0.12, math.sqrt(max(0.0, 1 - e * e))); a *= sc_; b *= sc_
+      rows.append(sec_ring((x, -yc(x), zm), N, Vector((0, 0, 1)), a, b, 2.6, 28))
+    return _loft_uv(rows, 0.12)
+  def mirror(b_):
+    for v in b_.verts: v.co.y = -v.co.y
+    bmesh.ops.recalc_face_normals(b_, faces=b_.faces[:]); return b_
+  def objs(bms, nm, parent, mats):
+    out = []
+    for k, (b_, m_) in enumerate(zip(bms, mats)):
+      if m_ is grip: out.append(mesh_obj(nm + '_grip', b_, m_, parent=parent, uv=False))
+      else: out.append(mesh_obj(nm + '_part%d' % k, b_, m_, parent=parent))
+    return out
+  # lower half (jaw +y, handle -y) with the rivet: one rigid solid
+  lo = half_bms(z0, zm - g, False)
+  rv = bm_lathe([(0, z0 - 0.0006), (0.0030, z0 - 0.00052), (0.0048, z0 - 0.0003), (0.0056, z0 - 0.00005), (0.0056, z0 + 0.0002), (0.0030, z0 + 0.0002),
+                 (0.0030, z1 + 0.0002), (0.0056, z1 + 0.0002), (0.0056, z1 + 0.00045), (0.0048, z1 + 0.0007), (0.0030, z1 + 0.00092), (0, z1 + 0.001)], 28)
+  ps = objs(lo + [rv], ID + '_lower', ROOT, [steel] * 4)
+  a_ = weld(ps); a_.data.set_sharp_from_angle(angle=math.radians(40))
+  gl = mesh_obj(ID + '_lower_grip', grip_bm(), grip, uv=False)
+  finish_static([a_, gl]); info['parts'] += ['lower half (cutters, pipe grip, serrated jaw)', 'rivet', 'upper half', 'dipped grips']
+  up = node('upper', (0, 0, 0), {'use': 'squeeze', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [-30, 0], 'closed': 0})
+  ub = [mirror(b_) for b_ in half_bms(zm + g, z1, True)]
+  u_ = weld(objs(ub, ID + '_upperhalf', up, [steel] * 3)); u_.data.set_sharp_from_angle(angle=math.radians(40))
+  mesh_obj(ID + '_upperhalf_grip', mirror(grip_bm()), grip, parent=up, uv=False)
+  hx_ = -0.07; tool_point('hold', (hx_, 0, zm), 'hold', grip_axis=[1, 0, 0], grip='pair', grip_across=[0, 1, 0])   # the hand closes round BOTH handles: span across them
+  tool_point('grip', (0.04, 0, zm), 'squeeze', target='upper', jaw_mm=0, teeth_pitch_mm=1.2)
+  tool_point('cut', (0.016, 0, zm), 'squeeze', target='upper', cutter='side', max_wire_mm=2.5)
+  n = content('wire', 'coil end of 2 mm steel wire', 'part', ['bend', 'cut', 'hold'], ROOT, (0, -0.06, 0))
+  wp = [Vector((-0.06 + 0.012 * k, 0.012 * math.sin(k * 0.9), 0.001)) for k in range(11)]
+  mesh_obj(n.name + '_wire', bm_tube(smooth_path(wp), 0.001, 8), _metal('wire', (0.55, 0.55, 0.56), 0.4), parent=n)
+  KIND = 'tool'; era_meta(era='V', type='pliers', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='flat')
+def pliers():
+  # PLIERS_TONE (15 Dec): 1 (default) = Duet's b3-8 riveted combination pliers (duet/b3-spanner-pliers 4f11b92) in believable
+  # colour; 0 = that build exactly as photo-scored (oxblood grips); 'base' = this branch's own earlier pliers
+  t_ = os.environ.get('PLIERS_TONE', '1')
+  if t_ == 'base': return _pliers_wavecairn()
+  return _pliers_duet(t_ != '0')
 R_['pliers'] = pliers
 
 # ---------------------------------------------------------------- era III: smith's tongs (lapped pivot, like the pliers)

@@ -15,7 +15,7 @@ def _k1_smooth(g, n, k):
   ty, tx = yy - y0, xx - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
   return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
 def _k1_srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
-def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.35, 0.29, 0.21)):   # dev3b5 (real heads in refs): pale beige-grey; 0.38/0.29/0.17 gave centre saturation z +4.9 under the warm hut light
+def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.35, 0.29, 0.21), trans=0.0, tension=None, strike=None):   # dev3b5 (real heads in refs): pale beige-grey; 0.38/0.29/0.17 gave centre saturation z +4.9 under the warm hut light
   """dried rawhide: amber-cream, cloudy where it dried thinner, faint vein network, scattered follicle pits, darker
   handled rim. paint(n) -> (mask, rgb) adds red-ochre painting (matte, worn). Returns rgba (sRGB), rough, normal."""
   g = np.random.default_rng(seed); base = np.array(base, np.float32)
@@ -35,9 +35,21 @@ def _k1_hide_image(seed, n=1024, paint=None, rim=None, base=(0.35, 0.29, 0.21)):
   fb = (fb - fb.mean()) / (fb.std() + 1e-6); scuff = np.clip(_k1_smooth(g, n, 31) * 1.6 - 1.0, 0, 1)
   col *= (1 + 0.05 * fb[..., None] + 0.10 * scuff[..., None])
   col *= np.array((1.0, 1.0, 1.0 - 0.15 * 0), np.float32)
-  if rim is not None: col *= (1 - 0.22 * rim(n))[..., None]
+  if trans > 0:   # DRUM_REAL (15 Dec): a dried head is translucent: where it dried thin it glows honey-amber with the fibre
+    # web showing through, where thick (over the backbone, near the edge) it stays opaque and greyer
+    thin = np.clip(0.55 + 3.2 * (_k1_smooth(g, n, 4) + 0.45 * _k1_smooth(g, n, 9)), 0, 1)
+    if rim is not None: thin = thin * (1 - 0.8 * rim(n))
+    amber = np.array((0.62, 0.41, 0.15), np.float32); opq = np.array((0.36, 0.29, 0.19), np.float32)
+    tgt = opq[None, None, :] * (1 - thin[..., None]) + amber[None, None, :] * thin[..., None]
+    col = col * (1 - trans) + (col / (base[None, None, :] + 1e-6)) * tgt * trans
+    col *= (1 - 0.10 * trans * vein[..., None] * thin[..., None])   # vessels read darker against the glow
+  if rim is not None: col *= (1 - (0.22 + 0.16 * trans) * rim(n))[..., None]
   rough = np.clip(0.62 - 0.6 * cloud + 0.12 * pits + 0.08 * blot, 0.48, 0.88).astype(np.float32)
   h = 0.6 * cloud - 0.2 * vein - 1.2 * pits + 0.15 * fine + 0.25 * blot + 0.35 * fb
+  if tension is not None:   # stretch lines fanning in from each lacing point near the rim, a little paler where drawn tight
+    tl = tension(n); h = h + 0.9 * tl; col *= (1 + 0.06 * tl[..., None])
+  if strike is not None:   # beater wear: paler, fuzzier, rougher patch off centre
+    sk = strike(n) * np.clip(0.6 + 0.6 * _k1_smooth(g, n, 30), 0, 1); col = col * (1 - 0.18 * sk[..., None]) + 0.18 * sk[..., None] * np.array((0.42, 0.37, 0.30), np.float32); rough = np.clip(rough + 0.12 * sk, 0.48, 0.92)
   if paint is not None:
     mk, rgb = paint(n, g); col = col * (1 - mk[..., None]) + np.array(rgb, np.float32)[None, None, :] * (1 + 0.08 * fine[..., None]) * mk[..., None]
     rough = np.maximum(rough, 0.75 * mk + rough * (1 - mk)); h = h + 0.3 * mk
@@ -228,7 +240,14 @@ def frame_drum():
   # gathered into a wrapped cross grip. The head carries a red-ochre painting: a river that turns back on itself.
   # Played with a padded beater (in contents). Tension and head mass give the pitch (membrane (0,1) mode).
   global KIND; Rh = 0.210; H = 0.064; th = 0.008; z0 = 0.0042; parts = []
-  wood = _e1_wood(); seg = 96; scarf_a, scarf_w = 1.2, 0.9
+  # DRUM_REAL (b3 tools fix, 15 Dec; default on, 0 = the earlier build): checked-photo re-score had ours at -7.2 against a
+  # real frame drum at -2.5. Real heads glow amber where the hide dried thin, show stretch lines fanning in to each lacing
+  # point, are gathered into small pleats between laces with the cut edge pulled down at each hole, are laced with flat
+  # pale rawhide thong (not dark round cord), and the hoop is darkened where hands hold it. The playing surface (flat top,
+  # radius, thickness) is unchanged so the pitch check holds.
+  real = os.environ.get('DRUM_REAL', '1') != '0'
+  wood = _e1_wood() if not real else mat_once('drumhoop', lambda: scan_mat('handled ash drum hoop wood', 'ash_veneer', '1k', rough_min=0.5, sat=0.9, tint=(0.60, 0.47, 0.34), spec=0.14, mottle=0.12))
+  seg = 96 if not real else 192; scarf_a, scarf_w = 1.2, 0.9
   def r_in(t):
     o = (t - scarf_a) % (2 * math.pi); return Rh - th - (0.004 * math.sin(math.pi * o / scarf_w) if o < scarf_w else 0.0)
   bm = bmesh.new(); rings = []
@@ -249,7 +268,14 @@ def frame_drum():
     parts.append(mesh_obj(ID + '_stitch%d' % k, bm_tube(pts, 0.0009, 6), _e1_sinew()))
   # head: rawhide 1.3 mm over the rounded top edge and down the outside to a wavy cut edge about 2 cm below the top
   hz = z0 + H; tk = 0.0013; g = 0.0004; ze = hz - 0.020
-  def wave(t): return 0.0022 * math.sin(5 * t + 0.4) + 0.0012 * math.sin(11 * t + 1.9) + 0.0007 * math.sin(23 * t)
+  nl = 16
+  def wave(t):
+    w_ = 0.0022 * math.sin(5 * t + 0.4) + 0.0012 * math.sin(11 * t + 1.9) + 0.0007 * math.sin(23 * t)
+    if real: w_ -= 0.0040 * math.sin(nl * t / 2) ** 16   # each lace hole draws the cut edge down into a point
+    return w_
+  def pleat(t, z):   # gathers between laces: the hide bunches outward where nothing holds it, flat at each lace
+    if not real or z > hz - 0.0055: return 0.0
+    return (0.0011 + 0.0004 * math.sin(7 * t + 1.1)) * math.cos(nl * t / 2) ** 2 * min(1.0, (hz - 0.0055 - z) / 0.008)
   prof = [(0.0, hz + g + tk)]
   for k in range(1, 9): rr = (Rh - 0.003) * k / 8; prof.append((rr, hz + g + tk - 0.0006 * (k / 8) ** 4))   # stretched flat, tiny crown at the rim
   for k in range(1, 7):
@@ -258,12 +284,27 @@ def frame_drum():
   inner = [(Rh + g, ze), (Rh + g, hz - 0.010)] + [(Rh - 0.003 + (0.003 + g) * math.sin(math.pi / 2 * k / 6), hz - 0.003 + (0.003 + g) * math.cos(math.pi / 2 * k / 6)) for k in range(6, 0, -1)] + [((Rh - 0.003) * k / 8, hz + g) for k in range(8, 0, -1)] + [(0.0, hz + g)]
   hb = bm_lathe(prof + inner, seg)
   for v in hb.verts:
-    if v.co.z < ze + 1e-5: v.co.z += wave(math.atan2(v.co.y, v.co.x))
+    t_ = math.atan2(v.co.y, v.co.x); pl = pleat(t_, v.co.z)
+    if pl: v.co.x += math.cos(t_) * pl; v.co.y += math.sin(t_) * pl
+    if v.co.z < ze + 1e-5: v.co.z += wave(t_)
   bmesh.ops.recalc_face_normals(hb, faces=hb.faces[:])
   def rim(n_):   # darker, handled edge band
     yy, xx = (np.mgrid[0:n_, 0:n_].astype(np.float32) + 0.5) / n_; r_ = np.hypot(xx - 0.5, yy - 0.5) / 0.5 * (Rh + 0.03) / Rh
     return np.clip((r_ - 0.86) / 0.14, 0, 1) ** 1.5
+  def polar(n_):
+    yy, xx = (np.mgrid[0:n_, 0:n_].astype(np.float32) + 0.5) / n_
+    return np.hypot(xx - 0.5, yy - 0.5) / 0.5 * (Rh + 0.03) / Rh, np.arctan2(yy - 0.5, xx - 0.5)
+  def tension(n_):   # fans of fine stretch ridges converging on each of the 16 lacing points just past the rim
+    r_, a_ = polar(n_); d_ = (a_ - 2 * math.pi * 0.5 / nl) % (2 * math.pi / nl) - math.pi / nl
+    q_ = d_ / np.clip(1.06 - r_, 0.04, None); env = np.clip((r_ - 0.70) / 0.26, 0, 1) ** 1.5 * (r_ < 1.04)
+    return (env * ((0.5 + 0.5 * np.cos(q_ * 15)) ** 3 * np.exp(-(q_ / 0.55) ** 2) - 0.12)).astype(np.float32)
+  def scuff(n_):   # where the beater lands, a hand's width off centre toward the player
+    yy, xx = (np.mgrid[0:n_, 0:n_].astype(np.float32) + 0.5) / n_; R_ = 0.5 * Rh / (Rh + 0.03)
+    return np.clip(1 - np.hypot(xx - 0.5 - 0.38 * R_, (yy - 0.5 + 0.10 * R_) * 1.15) / (0.22 * R_), 0, 1) ** 1.2
   def headmat():
+    if real:
+      rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim, base=(0.38, 0.30, 0.19), trans=0.7, tension=tension, strike=scuff)
+      m = image_mat('translucent rawhide drum head, red ochre paint', rgba, r_, spec=0.14, nrm=nm); m['tile'] = 1.0; return m
     rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim)
     m = image_mat('rawhide drum head, red ochre paint', rgba, r_, spec=0.12, nrm=nm); m['tile'] = 1.0; return m
   uvh = hb.loops.layers.uv.verify(); S = 2 * (Rh + 0.03)   # planar from above: the painting sits true on the head
@@ -271,15 +312,16 @@ def frame_drum():
     for l in f.loops: l[uvh].uv = (l.vert.co.x / S + 0.5, l.vert.co.y / S + 0.5)
   def innermat():   # flesh side of the hide: never painted, rougher, a little greyer and darker (owner review 13 Dec:
     # the painting showed through on the inside of the hoop because one planar map served both faces)
-    rgba, r_, nm = _k1_hide_image(SEED + 37, 1024, rim=rim, base=(0.31, 0.26, 0.19))
+    rgba, r_, nm = _k1_hide_image(SEED + 37, 1024, rim=rim, base=(0.31, 0.26, 0.19), trans=0.45 if real else 0.0)
     m = image_mat('rawhide drum head flesh side', rgba, np.clip(r_ + 0.12, 0, 0.92), spec=0.2, nrm=nm); m['tile'] = 1.0; return m
   for f in hb.faces:
     f.normal_update(); c_ = f.calc_center_median()
     f.material_index = 1 if (f.normal.z < -0.3 and math.hypot(c_.x, c_.y) < Rh - 0.001) else 0
-  parts.append(mesh_obj(ID + '_head', hb, mat_once('drumhead', headmat), uv=False, mats=[mat_once('drumhead', headmat), mat_once('drumhead_in', innermat)]))
+  hk, ik = ('drumhead_r', 'drumhead_in_r') if real else ('drumhead', 'drumhead_in')
+  parts.append(mesh_obj(ID + '_head', hb, mat_once(hk, headmat), uv=False, mats=[mat_once(hk, headmat), mat_once(ik, innermat)]))
   # back lacing: 16 thongs through holes in the head's edge, down the bare hoop, under the back rim (the drum rests on
   # them there) and in to the cross grip at the centre
-  gz = z0 + 0.022; nl = 16; th_r = 0.0016; Ro = Rh + g + tk + th_r; Rw = Rh + th_r + 0.0003
+  gz = z0 + 0.022; th_r = 0.0016; Ro = Rh + g + tk + th_r; Rw = Rh + th_r + 0.0003
   for k in range(nl):
     t = 2 * math.pi * (k + 0.5) / nl; c, s_ = math.cos(t), math.sin(t); arm = 0.045
     gx = (arm if c > 0 else -arm) if abs(c) >= abs(s_) else 0.0; gy = (arm if s_ > 0 else -arm) if abs(s_) > abs(c) else 0.0
@@ -288,7 +330,16 @@ def frame_drum():
            Vector((Rw * c, Rw * s_, th_r + 0.0003)), Vector(((Rh - th * 0.5) * c, (Rh - th * 0.5) * s_, th_r + 0.0003)), Vector(((Rh - th - 0.01) * c, (Rh - th - 0.01) * s_, th_r + 0.0006))]
     for j in range(1, 7):
       u = j / 6; q = pts[-1].lerp(Vector((gx * 0.9 + c * 0.012, gy * 0.9 + s_ * 0.012, gz - 0.002)), u * u * (3 - 2 * u) if j < 6 else 1.0); pts.append(Vector((q.x, q.y, th_r + 0.0006 + (gz - 0.002 - th_r - 0.0006) * u ** 1.6)))
-    parts.append(mesh_obj(ID + '_lace%d' % k, bm_tube(pts, th_r, 6), _k1_thong()))
+    if not real: parts.append(mesh_obj(ID + '_lace%d' % k, bm_tube(pts, th_r, 6), _k1_thong())); continue
+    # flat rawhide thong about 4.5 x 1.4 mm, lying flat on the hoop wall and flat across the back, with a quarter twist
+    # where it turns under the rim
+    lb_ = bm_tube(pts, th_r, 8); rows_ = [lb_.verts[i * 8:(i + 1) * 8] for i in range(len(pts))]
+    for i, row in enumerate(rows_):
+      p_ = pts[i]; on_wall = p_.z > th_r + 0.0025
+      fl = Vector((c, s_, 0)) if on_wall else Vector((0, 0, 1))
+      for v in row:
+        d_ = v.co - p_; a_ = d_.dot(fl); v.co = p_ + (d_ - fl * a_) * 1.8 + fl * a_ * 0.42 - (fl * th_r * 0.55 if on_wall else Vector((0, 0, th_r * 0.55)))
+    parts.append(mesh_obj(ID + '_lace%d' % k, lb_, mat_once('rawlace', lambda: flat_mat('pale rawhide lacing thong', (0.30, 0.19, 0.085), rough=0.55, spec=0.35))))
   # cross grip: two thong bundles wrapped tight, about 22 mm thick, crossing at the centre; a wrap ridge spirals round
   grip = bmesh.new()
   for ax in (0, 1):

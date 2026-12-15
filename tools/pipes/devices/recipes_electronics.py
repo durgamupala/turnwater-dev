@@ -589,7 +589,7 @@ def pocket_compass():
   KIND = 'device'; era_meta(era='IV', type='compass', mass_kg=0.09, features=['card', 'lid', 'needle'], front=[0, -1], rest='flat')
 R_['pocket_compass'] = pocket_compass
 
-def tape_measure():
+def _tape_measure_v1():
   # 5 m pocket tape measure (era VI): rounded ABS case 68 x 68 x 36 mm with rubber over-moulding, steel blade 19 mm wide
   # (yellow, printed mm/cm) out of the mouth with its sliding end hook, thumb lock, belt clip; with a carpenter's pencil.
   # Lies on its side (clip up).
@@ -620,6 +620,119 @@ def tape_measure():
   ce = bm_box(0.012, 0.0115, 0.006, (0.0835, 0, 0.0032), bevel=0.0012); mesh_obj(n.name + '_cedar', ce, mat_once('pcedar', lambda: flat_mat('pencil cedar wood', (0.42, 0.27, 0.16), rough=0.7, spec=0.2)), parent=n)
   mesh_obj(n.name + '_lead', bm_box(0.006, 0.0045, 0.0018, (0.0925, 0, 0.0032), bevel=0.0004), mat_once('plead', lambda: flat_mat('graphite pencil core', (0.05, 0.05, 0.055), rough=0.35, spec=0.5)), parent=n)
   KIND = 'tool'; era_meta(era='VI', type='tape_measure', mass_kg=0.32, features=['blade', 'lock', 'clip'], front=[0, -1], rest='side')
+def _tape_blade_mat(BL, n=2048, rows=512):
+  """TAPE_REAL: one image for the whole blade strip (UVs laid by _tape_real, all inside 0..1, so the weathering bake
+  works in place). Rows 0-0.74: the printed face over the BL of blade showing (crop of faces.py tape_scale); rows
+  0.80-1.0: the plain lacquered back. Lacquer rubbed through to grey steel on the first 2 cm behind the hook and in
+  scattered drag scratches, a grimy film along both edges where fingers pinch it, print slightly worn."""
+  im = bpy.data.images.load(face_file('tape_scale')); w0, h0 = im.size; px = np.empty(w0 * h0 * 4, np.float32); im.pixels.foreach_get(px)
+  sc_ = px.reshape(h0, w0, 4)[::-1, :, :3]   # top row first
+  ncol = max(2, int(w0 * BL / 0.16)); xs = np.linspace(0, ncol - 1, n).astype(int); ys = np.linspace(0, h0 - 1, int(rows * 0.74)).astype(int)
+  top = sc_[ys][:, xs]   # face print, x along u
+  g = np.random.default_rng(SEED + 53); u = np.linspace(0, 1, n)[None, :]
+  lac = np.array((0.80, 0.62, 0.09), np.float32)   # sRGB lacquer yellow as the print has it
+  back = np.ones((rows - top.shape[0], n, 3), np.float32) * lac * 0.97
+  img = np.concatenate([top, back], 0); H = img.shape[0]; v = np.linspace(0, 1, H)[:, None]
+  vf = np.clip(v / 0.74, 0, 1); edge = np.exp(-np.minimum(vf, 1 - vf) / 0.06) * (v < 0.74) + np.exp(-np.minimum(np.abs(v - 0.80), np.abs(1 - v)) / 0.03) * (v >= 0.80)
+  sc = np.zeros((H, n), np.float32)   # drag scratches along the blade
+  for _ in range(40):
+    r0 = g.integers(0, H); x0 = g.integers(0, n); L_ = g.integers(n // 20, n // 4); sc[r0:r0 + 2, x0:x0 + L_] = g.uniform(0.4, 1.0)
+  wear = np.clip((u - 0.80) / 0.12, 0, 1) ** 1.5 * (0.55 + 0.45 * _k1_smooth(g, n, 9)[:H, :])   # u = 1 is the hook end
+  wear = np.clip(np.maximum(wear, 0.8 * sc), 0, 1)
+  steel = np.array((0.52, 0.52, 0.51), np.float32)
+  img = img * (1 - wear[..., None]) + steel * wear[..., None]
+  grime = np.clip(0.35 * edge + 0.10 * _k1_smooth(g, n, 6)[:H, :], 0, 0.6)
+  img = img * (1 - grime[..., None] * np.array((0.55, 0.6, 0.7), np.float32))
+  rough = np.clip(0.32 + 0.25 * grime + 0.1 * wear, 0.25, 0.8).astype(np.float32)
+  h = -0.6 * sc + 0.15 * _k1_smooth(g, n, 40)[:H, :]
+  m = image_mat('tape blade yellow lacquer', np.dstack([np.clip(img, 0, 1), np.ones((H, n), np.float32)]).astype(np.float32), rough, spec=0.45, nrm=height_to_normal(h, 1.5).astype(np.float32))
+  m['tile'] = 1.0; return m
+
+def _case_abs_mat(name, lin, n=1024, tile=0.06):
+  """moulded ABS: fine spark-eroded stipple (the mould's texture), faint flow swirl, finger-polished patches"""
+  g = np.random.default_rng(SEED + len(name) + 3); st = g.normal(0, 1, (n, n)).astype(np.float32); st = (st + np.roll(st, 1, 0) + np.roll(st, 1, 1)) / 3
+  sw = _k1_smooth(g, n, 6); pol = np.clip(_k1_smooth(g, n, 4) * 1.4 - 0.4, 0, 1)
+  col = np.array(lin, np.float32)[None, None, :] * (1 + 0.04 * st[..., None] + 0.05 * sw[..., None]) * (1 - 0.08 * pol[..., None])
+  rough = np.clip(0.62 + 0.06 * st - 0.22 * pol, 0.3, 0.85).astype(np.float32)
+  m = image_mat(name, np.dstack([_k1_srgb(col), np.ones((n, n), np.float32)]).astype(np.float32), rough, spec=0.4, nrm=height_to_normal(0.5 * st, 1.0).astype(np.float32))
+  m['tile'] = tile; return m
+
+def _tape_real():
+  # TAPE_REAL (15 Dec, checked-photo re-score): the real target is a rigid cased steel tape, and the old build lost its
+  # printed blade to the weathering bake (a flat 0.4 mm box with planar UVs on both faces: the re-layout collapsed it and
+  # the bake left it a flat 18 % grey, read black beside the case). Now: a cupped steel blade (19 mm, 0.3 mm, 1.2 mm
+  # crown, concave face up, as a tape lies) with its own UV layout, the print on its face, lacquer rubbed through
+  # behind the riveted L-hook; a muted safety-yellow ABS case with moulded stipple, a round rubber face pad over the
+  # spring hub, a rubber bumper over the mouth, spring-steel belt clip, thumb lock; a plain cedar carpenter's pencil.
+  global KIND; parts = []; S = 0.068; T = 0.036
+  body = mat_once('tape_case_abs', lambda: _case_abs_mat('tape case abs plastic', (0.40, 0.25, 0.012)))
+  rub = mat_once('tape_rub', lambda: _case_abs_mat('tape rubber overmould', (0.028, 0.028, 0.030), tile=0.04))
+  steel = _metal('tape hook', (0.58, 0.58, 0.58), 0.32)
+  parts.append(mesh_obj(ID + '_case', rrect_slab(S, S, T, 0.019, 0.005, (0, 0, 0.0)), body))
+  pad = bm_lathe([(0, 0), (0.0235, 0), (0.0245, 0.0006), (0.0240, 0.0016), (0.0, 0.0016)], 48)   # round over-moulded face pad
+  bmesh.ops.translate(pad, verts=pad.verts, vec=(-0.002, -0.001, T)); parts.append(mesh_obj(ID + '_grip', pad, rub))
+  hub = bm_lathe([(0, 0), (0.0055, 0), (0.0055, 0.0005), (0.0035, 0.0011), (0, 0.0012)], 24); bmesh.ops.translate(hub, verts=hub.verts, vec=(-0.002, -0.001, T + 0.0016))
+  parts.append(mesh_obj(ID + '_hub', hub, steel))
+  parts.append(mesh_obj(ID + '_mouthguard', bm_box(0.004, 0.034, 0.012, (S / 2 + 0.002, 0, 0.0115), bevel=0.0013, seg=3), rub))   # mouth guard above the blade slot (not '_bumper': the planted-fault case tape_mouth_blocked adds a part by that name, and a clash renamed it out of the check)
+  for k_, (sx_, sy_) in enumerate(((0.026, -0.026), (-0.012, -0.028))):   # clear of the lock's 4 mm slide
+    parts.append(mesh_obj(ID + '_screw%d' % k_, bm_box(0.004, 0.004, 0.0008, (sx_, sy_, T + 0.0004), bevel=0.0012, seg=3), steel))
+  parts.append(mesh_obj(ID + '_clip', rrect_slab(0.016, 0.046, 0.0022, 0.004, 0.0009, (-0.026, 0.0, T + 0.0003)), steel))
+  bl = node('blade', (S / 2, 0, 0.0), {'use': 'pull', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.3], 'length_m': 5.0, 'locked_by': ID + '_lock'})
+  BL = 0.12; W2 = 0.0095; cup = 0.0012; tb = 0.0003; nx, ny = 48, 12
+  def zc(y): return 0.0003 + cup * (y / W2) ** 2   # concave face up: the edges stand 1.2 mm off the table, the middle lies on it
+  bb = bmesh.new(); uvl = bb.loops.layers.uv.verify(); top = []; bot = []
+  for i in range(nx + 1):
+    x = BL * i / nx; top.append([bb.verts.new((x, -W2 + 2 * W2 * j / ny, zc(-W2 + 2 * W2 * j / ny) + tb)) for j in range(ny + 1)])
+    bot.append([bb.verts.new((x, -W2 + 2 * W2 * j / ny, zc(-W2 + 2 * W2 * j / ny))) for j in range(ny + 1)])
+  def quad(vs, uvs):
+    f = bb.faces.new(vs)
+    for l, uv in zip(f.loops, uvs): l[uvl].uv = uv
+  for i in range(nx):
+    u0, u1 = i / nx, (i + 1) / nx
+    for j in range(ny):
+      v0, v1 = 0.74 * j / ny, 0.74 * (j + 1) / ny
+      quad((top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]), ((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+      b0, b1 = 0.82 + 0.16 * j / ny, 0.82 + 0.16 * (j + 1) / ny
+      quad((bot[i][j], bot[i][j + 1], bot[i + 1][j + 1], bot[i + 1][j]), ((u0, b0), (u0, b1), (u1, b1), (u1, b0)))
+    quad((top[i][0], bot[i][0], bot[i + 1][0], top[i + 1][0]), ((u0, 0.76), (u0, 0.77), (u1, 0.77), (u1, 0.76)))
+    quad((top[i][ny], top[i + 1][ny], bot[i + 1][ny], bot[i][ny]), ((u0, 0.78), (u1, 0.78), (u1, 0.79), (u0, 0.79)))
+  for i, (uu, rev) in ((0, (0.0, True)), (nx, (1.0, False))):
+    for j in range(ny):
+      vs = (top[i][j], top[i][j + 1], bot[i][j + 1], bot[i][j]); vs = vs[::-1] if rev else vs
+      quad(vs, ((min(uu, 0.999), 0.80), (min(uu, 0.999), 0.805), (max(uu, 0.001), 0.805), (max(uu, 0.001), 0.80)))
+  bmesh.ops.recalc_face_normals(bb, faces=bb.faces[:])
+  mesh_obj(bl.name + '_strip', bb, mat_once('tape_blade', lambda: _tape_blade_mat(BL)), parent=bl, uv=False)
+  hk = bm_box(0.0009, 0.021, 0.0075, (BL + 0.00045, 0, 0.0040), bevel=0.0003)   # L-hook: turned-up end ...
+  mesh_obj(bl.name + '_hook', hk, steel, parent=bl)
+  tab = bmesh.new(); tv = []   # ... and its tab, following the blade's crown, riveted on the face
+  for i in range(7):
+    x = BL - 0.013 + 0.013 * i / 6; tv.append([tab.verts.new((x, y, zc(y) + tb + dz)) for y in np.linspace(-0.0065, 0.0065, 7) for dz in (0.00002,)])
+  tv2 = [[tab.verts.new((v.co.x, v.co.y, v.co.z + 0.0005)) for v in row] for row in tv]
+  for i in range(6):
+    for j in range(6):
+      tab.faces.new((tv2[i][j], tv2[i + 1][j], tv2[i + 1][j + 1], tv2[i][j + 1])); tab.faces.new((tv[i][j], tv[i][j + 1], tv[i + 1][j + 1], tv[i + 1][j]))
+  for i in range(6): tab.faces.new((tv[i][0], tv[i + 1][0], tv2[i + 1][0], tv2[i][0])); tab.faces.new((tv[i][6], tv2[i][6], tv2[i + 1][6], tv[i + 1][6]))
+  for j in range(6): tab.faces.new((tv[0][j], tv2[0][j], tv2[0][j + 1], tv[0][j + 1])); tab.faces.new((tv[6][j], tv[6][j + 1], tv2[6][j + 1], tv2[6][j]))
+  bmesh.ops.recalc_face_normals(tab, faces=tab.faces[:]); mesh_obj(bl.name + '_tab', tab, steel, parent=bl)
+  for k_, y_ in enumerate((-0.0035, 0.0035)):
+    rv = bm_lathe([(0, 0), (0.0013, 0), (0.0011, 0.0004), (0, 0.0005)], 12); bmesh.ops.translate(rv, verts=rv.verts, vec=(BL - 0.0065, y_, zc(y_) + tb + 0.00052))
+    mesh_obj(bl.name + '_rivet%d' % k_, rv, steel, parent=bl)
+  lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.004]})
+  mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.009, 0.019, T + 0.0003)), rub, parent=lk)
+  finish_static(parts); info['parts'] += ['case', 'face pad', 'hub', 'mouth guard', 'clip', 'blade', 'hook', 'lock']
+  use_point('hold', (0, 0, T / 2), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
+  use_point('read', (0.02, -0.25, 0.3), 'read', target=ID + '_blade_strip', facing=[0, 0, -1])
+  use_point('pull', (S / 2 + BL + 0.0009, 0, 0.004), 'pull_out', target='blade')
+  use_point('lock', (S / 2 - 0.009, 0.019, T + 0.0045), 'lock', target='lock')
+  n = content('pencil', "carpenter's pencil, flat", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.0, -0.065, 0.0), (0, 0, 0.15))
+  mesh_obj(n.name + '_wood', rrect_slab(0.165, 0.012, 0.0065, 0.002, 0.0008, (-0.005, 0, 0)), mat_once('pcedarv', lambda: flat_mat('pencil cedar varnished wood', (0.36, 0.22, 0.12), rough=0.38, spec=0.5)), parent=n)   # plain cedar: a red pencil pulled the saw shot off its photos (14 Dec)
+  ce = bm_box(0.012, 0.0115, 0.006, (0.0835, 0, 0.0032), bevel=0.0012); mesh_obj(n.name + '_cedar', ce, mat_once('pcedar', lambda: flat_mat('pencil cedar wood', (0.42, 0.27, 0.16), rough=0.7, spec=0.2)), parent=n)
+  mesh_obj(n.name + '_lead', bm_box(0.006, 0.0045, 0.0018, (0.0925, 0, 0.0032), bevel=0.0004), mat_once('plead', lambda: flat_mat('graphite pencil core', (0.05, 0.05, 0.055), rough=0.35, spec=0.5)), parent=n)
+  KIND = 'tool'; era_meta(era='VI', type='tape_measure', mass_kg=0.32, features=['blade', 'lock', 'clip'], front=[0, -1], rest='side')
+
+def tape_measure():
+  # TAPE_REAL=0 builds the earlier tape exactly
+  return _tape_real() if os.environ.get('TAPE_REAL', '1') != '0' else _tape_measure_v1()
 R_['tape_measure'] = tape_measure
 
 # ---------------------------------------------------------------- era VI: cordless drill-driver with battery, charger, bits
