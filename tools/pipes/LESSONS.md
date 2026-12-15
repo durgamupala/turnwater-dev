@@ -1133,6 +1133,22 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   settle so small cracks survive the tri limit); hand-built pot POT_HAND=1 (shape in the mesh, coil steps + finger dents baked from a dense
   copy into a normal map); quern loaf handstone QUERN_RUB_SCAN=0 (scored worse on checked refs: scan default kept); qa/stack.py folded-face
   fix; assembly.py rev_uv (revolved UVs at build time on rods/tubes/discs/cones, bores re-mapped after booleans; ASM_REV_UV=0 = old box map).
+## Nebulae read as renders from the other sides (space, 15 Dec, duet/b3-nebula-rework)
+- Problem: seen from three sides (along z, x, y) both nebulae scored realness -5.2/-5.7 (bar -4.0); the blister side-on and the shell along y failed the layers gate. By eye: stepped comb-like shadow rays from the cluster, round cotton-wool blobs, grey smoky centres, an even pink, no dark lanes over the glow, a flat blue haze cut by the box walls.
+- Fix, one line each (nebula.py build2, on with "structure": 2 in nebulae.json; structure 1 renders exactly as before):
+  - Shock sheets and filaments: density x (1 + sheets at the zero set of a turbulent field + filaments where two meet), intermittent (shock_patch), stretched 1.6 x along a field axis, so edge-on sheets give wisps from any side.
+  - Smooth front: front_sphere marches 180 x 360 directions through trilinear density and looks the front up BILINEARLY (sub-sample crossing, 2.5 deg diffuse softening); the nearest-of-2400 lookup tiled it into facets = the comb rays.
+  - Front thickness in voxels (front_vox), rims and the S II skin at a voxel distance past the front, >= 2 voxels wide: a 1-voxel Gaussian shell aliased into terraces seen face-on.
+  - Parent cloud ('gmc'): a torn shell of large cold sheets round the region (holes where the gas broke out), so from every side some lie in front: dark lanes with bright rims. gmc_beta 3.9: at 3.4 its sheets seen face-on drew a foam of dark cells.
+  - Irregular edge (edge_amp), wrinkled density gradient (grad_wrinkle; a planar dense side drew a ruler-straight front edge-on), smoothstep box fade over 25 %.
+  - Density normalised so <n^2> inside R_s = n^2 BEFORE the parent cloud is added (normalising after dimmed the whole interior and lost the O III core).
+  - Rim brightness follows the incoming flux with a soft density cap (rim_cap): an ionisation-bounded front recombines what reaches it; uncapped n^2 made dense pebbles a speckle of hot dots.
+  - O III by distance from the cluster (hard-photon reach) with patchy ionisation; S II/H-alpha rising outward as the ionisation parameter falls (s2_u, s2_pow). The layers now hold in projection from every side (gate unchanged).
+  - Dust also mixed into the ionised gas (dust_ion) and blurred 0.8 voxel (dust_smooth_vox): single dense voxels came out as square black pixels.
+  - Reflection light only where the cluster's light reaches (1/r^2, dimmed past the front), not every dusty cell.
+  - Render: faint gas keeps its line colour and bright gas whitens (sat_faint), bluer O III, per-body sharpen 2.5-3, 9000 faint Milky Way floor stars.
+- Views: NEB_VIEWS builds once and renders any of v1 v2 v3 (sides) wide (1.3 x field) tilt (+8 deg); run_nebulae.sh now builds once per nebula. Build 40 s at 256^3, each view 1-4 s on 4 CPUs.
+- Gate: nebula_gates PASS on all 10 views (3 sides + wide + tilt, both nebulae); space tests 120/120. Photo median NOT run here (no CLIP/refs): run qa/precheck.sh on the three sides before queueing space13b.
 
 - 15 Dec (vehicles, hatchback, ref audit): the old refs (query "hatchback car parked | oi:Car") were a microcar, a dented minivan, a derelict car and car parks. Open Images image labels oil:Hatchback | oil:Supermini | oil:Hot hatch give real hatchbacks (Commons search is rate-limited from containers); 16 kept after the eye-check. On checked refs the body variants score the same (loft -4.3, panelled -4.38, rounded nose -4.35), so earlier body tuning was noise. What moved it: an eye-level front 3/4 shot like the refs (side_on -30, cam_elev 12) -4.2, and glossy non-metal paint, grime 0.05, darker glass -4.1. Black window surrounds (window_trim) read better by eye, -4.3 (noise). Brighter urban_street_01: -4.3. Still "less typical than 100%": our frames are darker and flatter than the daylight refs. The white roof is real sky reflection at a grazing view, not dust.
 ## Coach body: curves from an end turn-under, lines laid on the pre-hole skin (coach, 15 Dec)
