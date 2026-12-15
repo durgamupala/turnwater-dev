@@ -61,3 +61,44 @@ def main_shot(d, min_px=3000):
   if M.sum() < min_px or (~F).sum() < 100: return s
   bg = np.median(im[~F], 0).astype(np.uint8); im[F & ~M] = bg
   out = os.path.join(d, 'shot_main.png'); Image.fromarray(im).save(out); return out
+
+# --- which stuff the tops are (13 Dec): the top check's control is a raw-scan slab of ONE stuff. The line station's
+# tops are mostly its pale oak boards, yet it was judged against the clay control (its main stuff by surface). The top
+# control is the coloured stuff with the most upward-facing (plan) area.
+def top_stuff(design):
+  from crop_targets import world_box
+  sk = skip(design); import re
+  rx = re.compile(sk) if sk else None; A = {}
+  for p in design.get('parts', []):
+    m = p.get('material')
+    if not m or (rx and rx.search(m)): continue
+    try: lo, hi = world_box(p)
+    except Exception: continue
+    sh = p['shape']; up = not p.get('rot') or not any(p.get('rot'))
+    import math
+    if up and sh['kind'] in ('tube', 'ring'): a = math.pi * (sh['r_out'] ** 2 - sh['r_in'] ** 2)   # a pot's plan is its rim
+    elif up and sh['kind'] in ('cylinder', 'disc'): a = math.pi * sh['r'] ** 2
+    elif sh['kind'] == 'rod_path':   # a cord's plan is its width x length, never its bounding box
+      pts = sh['points']; a = 2 * sh['r'] * sum(math.dist(u, v) for u, v in zip(pts, pts[1:]))
+    else: a = float((hi[0] - lo[0]) * (hi[1] - lo[1]))
+    A[m] = A.get(m, 0) + a
+  if not A:
+    from main_stuff import main_stuff; return main_stuff(design)
+  return max(A, key=A.get)
+
+def top_ctl(R, i):
+  """colour_items 'top_control' for item i in run dir R: the raw-scan field shot of the item's top stuff."""
+  try: ts = top_stuff(json.load(open(os.path.join(R, i, 'design.json'))))
+  except Exception: return {}
+  f = os.path.join(R, '_control_%s' % ts, 'field.png')
+  return {'top_control': f} if os.path.exists(f + '.up.png') else {}
+
+# --- all-metal builds (14 Dec, day-90 fivo: one copper coil): every top is a metal mirroring the sky, so 'tops lose
+# their colour in sunlight' is physics, not a sheen bug (the top check exists for dielectric sheen, owner 11 Dec).
+# Such builds get no top check (verdict 'N/A'); metal colour itself is still judged by the colour gate.
+def metal_only(d):
+  p = os.path.join(d, 'design.json')
+  if not os.path.exists(p): return False
+  L = json.load(open(os.path.join(H, 'looks.json')))['looks']
+  st = {q.get('material') for q in json.load(open(p)).get('parts', []) if q.get('material')}
+  return bool(st) and all(L.get(s, {}).get('albedo') == 'f0' for s in st)

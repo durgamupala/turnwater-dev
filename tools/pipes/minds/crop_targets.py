@@ -27,6 +27,16 @@ def targets(D, min_mid=0.08):
     if p['material'] == m and ext[1] >= min_mid:
       dz = hi[2] - lo[2]; flat = dz < 0.3 * ext[1]   # a flat board or deck: its face is up, look from above
       boxes.append((area(p), lo, hi, [50, 85] if flat else None, p['id']))
+  if not boxes:   # no single broad part (day-90 vuga, 14 Dec: 17 reeds of 4 cm in a lashed hex bundle, crops were one reed
+    # against sky): the main stuff's touching bodies together, as one box. Only for packed bundles: a union of spaced
+    # logs showed sky in the gaps (fire relay, 13 Dec), so the bodies' summed width must fill the box's width.
+    bs = [(p, *world_box(p)) for p in D['parts'] if p['material'] == m and p.get('role') not in ('floor',)]
+    if len(bs) >= 3:
+      lo = np.min([b[1] for b in bs], 0); hi = np.max([b[2] for b in bs], 0); ext = np.sort(hi - lo)
+      fill = sum(np.prod(np.sort(b[2] - b[1])[:2]) for b in bs) / max(np.prod(ext[:2]), 1e-9)   # cross-section packing
+      if ext[1] >= min_mid and fill >= 0.6:
+        dz = hi[2] - lo[2]; flat = dz < 0.3 * ext[1]
+        return m, [dict({'lo': (lo - lo_all).round(4).tolist(), 'hi': (hi - lo_all).round(4).tolist(), 'parts': [b[0]['id'] for b in bs]}, **({'el': [50, 85]} if flat else {}))]
   boxes.sort(key=lambda b: -b[0])
   return m, [dict({'lo': (lo - lo_all).round(4).tolist(), 'hi': (hi - lo_all).round(4).tolist(), 'parts': [pid]}, **({'el': el} if el else {})) for _, lo, hi, el, pid in boxes[:4]]
 

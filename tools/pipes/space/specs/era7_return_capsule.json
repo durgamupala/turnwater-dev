@@ -144,6 +144,23 @@
   ],
   "assembly": {
    "materials": {
+    "seam": [
+     "metal_plate",
+     [
+      0.4,
+      0.4,
+      0.39
+     ],
+     0.06,
+     0.0,
+     2700,
+     {
+      "smooth": true,
+      "rough": 0.5,
+      "metal": 0.0,
+      "spec": 1.0
+     }
+    ],
     "ablative": [
      "brown_mud_02",
      [
@@ -168,7 +185,8 @@
      {
       "smooth": true,
       "rough": 0.45,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "steel": [
@@ -206,7 +224,8 @@
      {
       "smooth": true,
       "rough": 0.05,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "seat_fabric": [
@@ -355,6 +374,62 @@
      ],
      "wall": 0.02,
      "sides": 64
+    },
+    {
+     "id": "join1",
+     "name": "backshell panel join 1",
+     "shape": "lathe",
+     "material": "seam",
+     "p0": [
+      0,
+      0,
+      0.8592121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "sides": 64,
+     "profile": [
+      [
+       0.8658508538899431,
+       1.7684000000000002
+      ],
+      [
+       0.8505491461100569,
+       1.8044000000000002
+      ]
+     ],
+     "wall": 0.008
+    },
+    {
+     "id": "join2",
+     "name": "backshell panel join 2",
+     "shape": "lathe",
+     "material": "seam",
+     "p0": [
+      0,
+      0,
+      0.8592121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "sides": 64,
+     "profile": [
+      [
+       0.749370853889943,
+       2.0424400000000005
+      ],
+      [
+       0.7340691461100568,
+       2.0784400000000005
+      ]
+     ],
+     "wall": 0.008
     },
     {
      "id": "hatch",
@@ -828,6 +903,42 @@
       1
      ],
      "d": 0.012
+    },
+    {
+     "id": "join1_weld",
+     "a": "join1",
+     "b": "hull",
+     "kind": "weld",
+     "at": [
+      0.8542,
+      0,
+      2.645612123316571
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
+    },
+    {
+     "id": "join2_weld",
+     "a": "join2",
+     "b": "hull",
+     "kind": "weld",
+     "at": [
+      0.73772,
+      0,
+      2.9196521233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "steel"
     },
     {
      "id": "hatch_frame_weld",
@@ -1320,7 +1431,8 @@
     "does": "Burns briefly to drop out of orbit, rides the heat of the air down behind a charring shield, then lands under big canopies with a last kick from small rockets."
    }
   },
-  "mass_craft_kg": 5200
+  "mass_craft_kg": 5200,
+  "rough_min": 0.25
  },
  "weather": "paint grime=0.25 edge=0.12 var=0.12 soot=0.7 soot_h=0.35"
 }

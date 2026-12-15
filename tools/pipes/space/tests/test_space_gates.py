@@ -700,3 +700,24 @@ class SkyPlanetFaults(unittest.TestCase):
     for rows in f['rows'].values():
       for i, r in enumerate(rows): r[1] = (i * 0.5) % 360   # steady eastward drift: no loops
     self.assertFalse(YG.g_sky(o, S, f)[0])
+
+
+class GalaxyGateFaults(unittest.TestCase):
+  """galaxy_gates.py on the face-on stats of a small real build, then planted faults: wrong disk scale, arms wound
+  off the bulge's pitch, H II off the arms, a blue core, an inclined disk with no near-side dust"""
+  @classmethod
+  def setUpClass(cls):
+    sys.path.insert(0, SPACE); import galaxy as GX
+    G = json.load(open(os.path.join(SPACE, 'galaxies.json')))['galaxies']['galaxy_tilted_spiral']
+    g = GX.Galaxy(dict(G, hii=60), np.random.default_rng(G['seed'])); cls.st = GX.faceon_stats(g, n=160)
+    cls.st.update({'inc_deg': 62, 'near_far_ratio': 0.9, 'core_red_blue': 1.5, 'arm_red_blue': 0.6, 'tau_V_median_disk': 1.2})
+
+  def _g(self, **k):
+    import galaxy_gates as GG2; st = dict(self.st); st.update(k); return GG2.check(st)
+
+  def test_clean_passes(self): self.assertTrue(all(v[0] for v in self._g().values()), self._g())
+  def test_disk_scale(self): self.assertFalse(self._g(Rd_kpc=self.st['Rd_kpc'] * 1.4)['disk'][0])
+  def test_pitch_off_bulge(self): self.assertFalse(self._g(pitch_bt_deg=self.st['pitch_in_deg'] + 8)['pitch'][0])
+  def test_hii_off_arms(self): self.assertFalse(self._g(hii_on_arms=0.5)['hii'][0])
+  def test_blue_core(self): self.assertFalse(self._g(core_red_blue=0.6)['colour'][0])
+  def test_no_near_dust(self): self.assertFalse(self._g(near_far_ratio=1.0)['dust'][0])

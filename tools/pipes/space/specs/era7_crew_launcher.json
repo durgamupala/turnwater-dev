@@ -4813,7 +4813,8 @@
    }
   },
   "mass_craft_kg": 38826.1,
-  "mass_ground_kg": 109557.7
+  "mass_ground_kg": 109557.7,
+  "rough_min": 0.25
  },
  "era": "VII",
  "weather": "paint grime=0.3 edge=0.15 var=0.12 soot=0.55 soot_h=0.18"
