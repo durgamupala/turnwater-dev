@@ -305,11 +305,23 @@ def check_fist(b):
 def body_volume(p, F):
   a, b_, c = p[F[:, 0]], p[F[:, 1]], p[F[:, 2]]; return float(np.einsum('ij,ij->i', a, np.cross(b_, c)).sum() / 6)
 
+def open_rim(p, F):
+  """Rim edges (used by one face) after welding by position, so UV seams do not count; and the edge count."""
+  q = np.round(p / 1e-5).astype(np.int64); _, inv = np.unique(q, axis=0, return_inverse=True); f = inv.reshape(-1)[F]
+  f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+  e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+  u, c = np.unique(e, axis=0, return_counts=True); return int((c == 1).sum()), len(u)
+
 def check_shoulder(b):
   """Each arm forward, up (90 deg) and down (75 deg) from the T rest at the shoulder alone: the body's volume must
   hold. Rigid parts keep theirs, so the change is the shoulder's (collapse = loss, ballooning = gain). Whole-body
   signed volume needs no region or apex (a region cone around a misplaced joint gives nonsense ratios)."""
   r = b.r; out = {}; why = []; V0 = body_volume(b.rest, r.F); lim = THRESH['shoulder_vol']
+  rim, ne = open_rim(b.rest, r.F)
+  if rim > max(8, 0.002 * ne):
+    # a worn figure has the skin under its clothes cut away, so whole-body volume means nothing: skip, say why
+    return res(True, '', skipped='body is open (%d rim edges, skin cut under the clothes): signed volume needs a closed body; '
+               'run the shoulder gate on the closed body before scan_wear' % rim, rim_edges=rim)
   for sd in 'lr':
     ua = 'upperarm_' + sd
     if ua not in b.ji or 'lowerarm_' + sd not in b.ji: continue
@@ -330,7 +342,7 @@ def run(path, motion=None, skeleton=None):
   R['units'] = check_units(b); R['bones'] = check_bones(b); R['roll'] = check_roll(b); R['weights'] = check_weights(b)
   R['far'] = check_far(b); R['motion'], R['hinge'] = check_motion_hinge(b); R['fist'] = check_fist(b); R['shoulder'] = check_shoulder(b)
   gates = {k: R[k]['ok'] for k in ORDER}
-  return {'file': os.path.basename(path), 'verdict': 'PASS' if all(gates.values()) else 'FIX', 'gates': gates,
+  return {'file': os.path.basename(path), 'body_mesh': b.r.nodes[b.r.mesh_node].get('name', ''), 'verdict': 'PASS' if all(gates.values()) else 'FIX', 'gates': gates,
           'reasons': {k: R[k]['reason'] for k in ORDER if not R[k]['ok']}, 'checks': R, 'thresholds': THRESH}
 
 if __name__ == '__main__':
@@ -344,7 +356,10 @@ if __name__ == '__main__':
   except NotImplementedError as e:
     print('RIG_CHECK', a[0], 'SKIP', '(%s)' % e); sys.exit(2)
   if out: json.dump(rep, open(out, 'w'), indent=1, default=float)
-  print('RIG_CHECK', rep['file'], rep['verdict'], json.dumps(rep['gates']))
+  sk = {k: v['skipped'] for k, v in rep['checks'].items() if isinstance(v, dict) and v.get('skipped')}
+  print('RIG_CHECK', rep['file'], rep['verdict'], json.dumps(rep['gates']) + (' skipped=' + ','.join(sk) if sk else ''))
+  for k, v in sk.items():
+    if not quiet: print('  %s skipped: %s' % (k, v))
   if not quiet:
     for k, v in rep['reasons'].items(): print('  %s: %s' % (k, v))
   sys.exit(0 if rep['verdict'] == 'PASS' else 1)

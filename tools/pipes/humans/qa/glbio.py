@@ -2,7 +2,7 @@
 # plays a body the way the game does (three.js: a clip sets each joint's LOCAL rotation outright, not relative to the
 # body's own rest; GLTFLoader normalises skin weights), and by qa/tests/rig_faults.py, which plants faults straight
 # into a glb's own data (Blender's exporter would quietly normalise weights and rebuild bind matrices, hiding them).
-import json, struct
+import json, os, struct
 import numpy as np
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -97,15 +97,46 @@ def slerp(a, b, t):
   if d > 0.9995: q = a + t * (b - a); return q / np.linalg.norm(q)
   th = np.arccos(d); return (np.sin((1 - t) * th) * a + np.sin(t * th) * b) / np.sin(th)
 
+# names of skinned meshes that are worn or carried, never the body
+NOT_BODY = ('scan_wear', 'sandal', 'hair', 'cloth', 'thread', 'shoe', 'boot', 'hat', 'tool', 'prop', 'brow', 'lash', 'eye', 'teeth', 'tongue')
+def pick_body(g, mi):
+  """Which skinned mesh node is the body. Size alone is wrong once a garment is subdivided or a sandal is dense,
+  so: RIG_BODY_MESH env (node or mesh name) > a mesh with a skin-named material > drop worn/carried names >
+  the mesh whose weights reach the most distinct joints (a body is weighted to every limb, a sandal to the foot) >
+  vertex count as the tie-break."""
+  J = g.J; nodes = J['nodes']; mats = J.get('materials', [])
+  def nm(i): return (nodes[i].get('name', '') + ' ' + J['meshes'][nodes[i]['mesh']].get('name', '')).lower()
+  def prims(i): return J['meshes'][nodes[i]['mesh']]['primitives']
+  def nv(i): return sum(J['accessors'][p['attributes']['POSITION']]['count'] for p in prims(i))
+  want = os.environ.get('RIG_BODY_MESH', '').lower()
+  if want:
+    hit = [i for i in mi if want in nm(i)]
+    if hit: return max(hit, key=nv)
+  def skinmat(i):
+    for p in prims(i):
+      m = p.get('material')
+      if m is not None and m < len(mats) and mats[m].get('name', '').lower().startswith('skin'): return True
+    return False
+  c = [i for i in mi if skinmat(i)] or [i for i in mi if not any(k in nm(i) for k in NOT_BODY)] or list(mi)
+  if len(c) == 1: return c[0]
+  def reach(i):
+    js = set()
+    for p in prims(i):
+      at = p['attributes']
+      for jk, wk in (('JOINTS_0', 'WEIGHTS_0'), ('JOINTS_1', 'WEIGHTS_1')):
+        if jk in at and wk in at:
+          jj = g.read(at[jk]).astype(np.int64); ww = g.read(at[wk]).astype(np.float64)
+          js.update(np.unique(jj[ww > 0.05]).tolist())
+    return len(js)
+  return max(c, key=lambda i: (reach(i), nv(i)))
+
 class Rig:
   """The skinned body as the game sees it: node tree, skin joints, bind matrices, mesh."""
   def __init__(self, g):
     self.g = g; J = g.J; self.nodes = J['nodes']; self.N = g.names(); self.par = g.parents()
     mi = [i for i, n in enumerate(self.nodes) if 'mesh' in n and 'skin' in n]
     if not mi: raise ValueError('no skinned mesh')
-    # the biggest skinned mesh is the body
-    def nv(i): return sum(J['accessors'][p['attributes']['POSITION']]['count'] for p in J['meshes'][self.nodes[i]['mesh']]['primitives'])
-    self.mesh_node = max(mi, key=nv); sk = J['skins'][self.nodes[self.mesh_node]['skin']]
+    self.mesh_node = pick_body(g, mi); sk = J['skins'][self.nodes[self.mesh_node]['skin']]
     self.joints = list(sk['joints']); self.jn = [self.N[j] for j in self.joints]
     self.ibm = g.read(sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1) if 'inverseBindMatrices' in sk else np.tile(np.eye(4), (len(self.joints), 1, 1))
     P, Nm, Jt, Wt, F = [], [], [], [], []; base = 0; self.prim_ranges = []
