@@ -42,6 +42,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Round runners read as steel tube; split boards on edge read as wood.
 - Blender exits 0 on Python errors: check outputs exist and py_compile scripts before a pod run.
 - Removed LOD nodes stay in import lists: guard with ReferenceError (prop_shot UPMASK crash, vehicles20).
+- Hearth charcoal read as black rubber lumps (Wavecairn 15 Dec). Causes: common/ash.py charcoal() was a subdivided cube with 2.5 mm noise on every vertex (soft wobbly blob, no edges) under one flat brick-cell texture; and the joined hearth is decimated to TRIS as ONE mesh, which would melt mm checks on 3-8 cm chunks. Fix: charcoal_chunk() builds blocky split-wood sections (flat-shaded, wedge or rectangle, broken corner) with V-groove checks ACROSS the grain (tilted, part or all the way round, each block between them shrunk its own way), splits along the grain, stepped broken ends mapped to an end-grain ring tile, a third half-burnt with a brown end under a charred rim; one 1024 atlas (char sides, half-burnt sides, char rings, wood rings, near-black crack walls) + a normal map from it; stone_ring budgets the stone scans before settling so LOD0 keeps the chunks. Gates: glb_audit, world_rules (rest, solids) on the hearth.
 
 ## Reference photos
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.
@@ -1070,3 +1071,50 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: day-90 vuga (16 lashed 4 cm reeds) had no part broad enough for crop_targets, so crops.py framed one reed against sky.
 - Fix: crop_targets falls back to the main stuff's bodies as ONE box when they are packed (summed cross-sections >= 0.6 of the box; spaced logs stay excluded, they showed sky gaps). Crops now fill with reed.
 - Still open: identical, perfectly straight 4 cm tubes read as a render (realness -8 vs real reed -5.4) whatever the scan (rough_wood or a lengthwise bamboo grain, which read as plastic): needs per-stem variation (bend, nodes, tone), not a texture.
+
+- 15 Dec (vehicles, cart): three-view CPU check, pod contrast z -2.5. Orange oak to weathered grey rough_wood (spec wood "weathered", tone 0.13/0.115/0.095, contrast 1.3), as the brief says: -5.4 -> -4.8. Tried and dropped: dry_hay_field backplate (-5.8, sat +2.5) and FILL 0.97 (-5.5). Wheeled vehicles need ROOTED=1 in the shot: settle returns None on wheels + pole (180 contact points).
+## Galaxies pass the three-view check (space, 15 Dec, from duet/step1-galaxies-nebula 35587ac)
+- Problem: galaxies scored typicality ~0.26 on the median of three views (as framed, wider field, tilt +8 deg).
+- Causes: galaxy photo() clipped at 1.0 (flat white core disc); its FFT Gaussian at sigma ~1 px rang (dashed bars through stars); H II knots were an even string of same-size beads on smooth arms.
+- Fix: highlight shoulder ('knee'), separable blur under 2 px, clumped H II complexes, OB-association knots round the crest drifting downstream, arm-parallel dust filaments, knots splatted in the mid-plane behind half the dust (render 150 s -> 12 s). CPU three-view precheck PASS (median 0.51 / 0.36); gates pass on all 6 views.
+- Nebula side of that branch NOT merged: seen from x/y/z sides both nebulae read as renders (realness -5.2/-5.7); the blister also fails the line-layer gate side-on, because layers are measured on the projected image.
+## Same SEED, same build (batch 3, 15 Dec, duet/b3-repeatable-settle)
+- Problem: props/assemble.py hearth_ring built three times with SEED=1 gave three different meshes (CPU field z moved ~1.5 between runs; the 13 Dec "physics settle differs per run" note blamed Bullet).
+- Cause: scan() listed the imported scan pieces as `list(set(bpy.data.objects) - b)`. A set of bpy objects iterates by memory address, so the stone pool came back in a different order each run and every rnd.choice(pool) picked different stones; the settle then laid charcoal on a different ring. Bullet itself repeats: with the pool fixed, builds matched with or without the settle hardening.
+- Fix: scan() sorts the new objects by name. physics_settle also sorts movers and statics by name and pins fps 24, frames, substeps 20, iterations 30, time_scale 1, split impulse off, a fresh world and point cache per piece (cheap insurance). assemble.py prints ASSEMBLE_HASH (sha1 of every exported mesh's world vertices at 0.01 mm) and stores it as vertex_hash in the assemble json. ASSEMBLE_OFFLINE=1 now also stands in for scan models (8 lumpy stones per asset, seeded by its name, imported through the same glTF path), never shipped.
+- Gate: `bash props/repeat.sh stone_ring hearth_ring 1 3` (N builds in separate processes, one hash or FAIL). hearth_ring SEED 1: 3/3 f2d7c3bec4e800e5, SEED 2: 3/3 6ffe96c3823677bb; firewood SEED 1: 3/3; planted fault (unsorted scan pool) -> 3 distinct hashes, REPEAT FAIL. world_rules on the hearth: solids, rest, stable, settle, stack (15 pieces), surfaces PASS.
+- Rule: never iterate a set (or dict built from one) of bpy objects, meshes or bmesh elements where order reaches rnd or physics; sort by name. Judge a look change on builds that repeat first, then on several seeds.
+
+## Reference photo standard + eye-check gate (15 Dec, owner: "real photo taken itself is bad ... that bad photo might have made pipeline build bad")
+- Problem: the photo bar is only as good as its refs, and threads TUNE toward them. Eye review of the 49 passing sheets (review/passed_15dec) found
+  wrong refs inside "passes": all 7 rooms judged against the same few kitchen photos (two greyscale) whatever the room was, and the farmhouse store
+  "passed" with an all-black render; tv_unit refs = a bedroom and a monitor on a shelf; wood_chisel and hand_saw refs include knives; hearth_ring
+  has logs in a forest; milky_way_core has a false-colour infrared map; sky_skiff a CG render; quern and offering stone refs are mostly plain
+  boulders. Pump drill refs were power drills, water pumps and a patent page (works). Clay pot refs are ALL museum plinth shots while we shot the
+  pot in a field. Items with good refs (toilet, toaster, desk telephone, pocket watch, extinguisher, paper glider, small moon, galaxies, horse,
+  woven basket, camera, frame drum, treadwheel crane) are the ones whose passes also look right by eye.
+- STANDARD for a ref (what the good sets share): (1) the SAME kind, era and size of thing (a saddle quern, not a rotary quern or a boulder;
+  a hand frame drum, not a drum kit); (2) a real photograph, colour, natural or room light: no drawings, patents, renders, toys, infrared/false
+  colour, B/W archive plates unless the item IS archival; (3) the whole thing in frame and filling ~25-70% of it, one main object (no display
+  cases of ten pots, no tool sets, no crowds; hands only when the thing still fills the frame); (4) >= 320 px short side, not blurred;
+  (5) >= 8 kept after the eye-check, more than one maker/site so one photographer's look does not set the bar; (6) the SHOT matches the
+  ref context: museum-plinth refs -> judge a studio shot, in-situ refs -> field/room shot (otherwise the backdrop is what gets scored).
+- GATE: qa/ref_audit.py SUBJECTS.json OUT -> OUT/<id>_refs.jpg shows exactly the photos that judge (photo_ref.gather: same search, title
+  filters, dedupe, relevance gate) with hints (small, grey, drawing/render/toy/text/hands/display-case, odd one out). Look at every tile, then
+  ref_audit.py --record OUT ID --drop 3,7 --note why --by <thread> -> qa/ref_checks.json {seen, drop}. photo_ref never uses dropped titles and
+  reports refs_checked; precheck.sh prints UNCHECKED_PASS (not counted, not queued) for a pass judged by unseen refs and tags FIX lines
+  '[refs not eye-checked: audit before tuning]'. REF_TOO_FEW (< 8 kept) = fix the query (oi:/oil:/met:/better words), do not tune.
+  REF_REQUIRE_CHECKED=0 only for a lab run, never for a verdict.
+- Do it BEFORE tuning: an item whose refs are wrong has no gap to close yet.
+
+## Hand-built pot: shape in geometry, coil steps in a baked normal map (props clay pot, 15 Dec, duet/b3-clay-pot)
+- Problem: the coil_pot lathe read as wheel-thrown: dead round, plumb, a thin polygonal rim, a round bottom, a moulded ledge at the shoulder.
+- Cause: a lathe gives perfect symmetry for free; and at TRIS 6000 the LOD decimation flattens 0.5-1 mm coil relief built into the wall, so fine relief in geometry either vanishes or (before) survives as faceted lumps.
+- Fix (POT_HAND=1, off by default, default build byte-identical): 1.3-1.7 % squeeze (2+3 lobes drifting up the height), ~1 deg lean as a shear about the base, a 14 mm rounded rim crest with fingertip presses every 19-27 mm, a base flattened to a ~60 % footprint (dished 0.8 mm), the smooth POT_SHAPE=2 profile, coil steps (0.3-0.9 mm, smoothed harder in patches) and finger dents only in a 110k-face copy baked to a 2k tangent normal map on the 'bake' UV. Separate rng stream so the shared draws stay put; the grain fill takes the same squeeze and shear.
+- Gate: glb_audit PASS (uvstretch 0.000 %, uvcollapse 0.000 % on LOD0 TEXCOORD_0; the 'bake' UV TEXCOORD_1 checked by hand: <= 0.001 %), use_props container holds water (held 0.69-0.72), world_rules PASS (solids, rest, stable, settle, surfaces, contain) on seeds 1-3. Note: glb_audit's uvstretch reads TEXCOORD_0 only, but baked props sample TEXCOORD_1.
+
+## Quern handstone fits the saddle (props, 15 Dec, duet/b3-quern-handstone, QUERN_RUB_SCAN=0)
+- Problem: the handstone needed a flat worn grinding face that fits the saddle curve, a pecked back and rounded ends; the first build failed qa/stack ('piece 0 sinks 19 mm') when set in the saddle.
+- Cause: clamping the stone's low vertices up onto the face surface curled the ends under, giving 26 folded faces, so stack's nearest-normal inside test called slab points inside the stone; smoothing boolean rim slivers and pecking coarse (10 mm) superellipse triangles folded more.
+- Fix: face height sampled from the slab itself (ray-cast, averaged over 9 stroke positions, 3x3 smoothed), cut with an EXACT boolean after a 2.2 mm voxel remesh; arris rounding only on side verts within 6 mm of the face; pits fade near the arris; HANDSTONE_FIT reports p50/p90 gap vs a flat-faced control and counts folded faces (must be 0). qa/stack inside test now also needs 5-ray parity, so a folded face can't fake a sink.
+- Gate: HANDSTONE_FIT PASS seeds 1-3 (p90 6.6/4.7/5.1 mm vs tol ~7.5; flat control p90 ~39), WORLD_RULES PASS (solids, rest, stable, settle, stack, surfaces) beside and in the saddle, GLB_AUDIT PASS, qa/tests/stack_faults 3/3, loaf path (QUERN_RUB_SCAN=) byte-identical.

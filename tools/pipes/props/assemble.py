@@ -19,20 +19,52 @@ def get(u, p):
   if not os.path.exists(p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+def offline_scan(asset, d):
+  """ASSEMBLE_OFFLINE stand-in for a Poly Haven model set (never shipped): 8 lumpy field stones seeded by the asset
+  name, written once as a glb so the build goes through the same import path as a real scan"""
+  import zlib; src = os.path.join(d, 'offline_standin.glb')
+  if os.path.exists(src): return src
+  os.makedirs(d, exist_ok=True); r_ = random.Random(zlib.crc32(asset.encode())); from mathutils import noise as _n
+  m = pbr(asset + '_offline', 'rock_' + asset); made = []
+  for k in range(8):
+    bm_ = bmesh.new(); uv_ = bm_.loops.layers.uv.new('UVMap'); bmesh.ops.create_icosphere(bm_, subdivisions=3, radius=0.1)
+    sx, sy, sz, ph = r_.uniform(0.9, 1.1), r_.uniform(0.65, 0.9), r_.uniform(0.4, 0.62), r_.uniform(0, 100)
+    for v in bm_.verts:
+      c = v.co.copy(); v.co = Vector((c.x * sx, c.y * sy, c.z * sz)) * (1 + 0.12 * _n.noise(c * 9 + Vector((ph, 0, 0))) + 0.04 * _n.noise(c * 30 + Vector((0, ph, 0))))
+    for f in bm_.faces:
+      for l in f.loops: l[uv_].uv = (l.vert.co.x * 4 + 0.5, l.vert.co.y * 4 + l.vert.co.z * 2 + 0.5)
+    me = bpy.data.meshes.new('%s_%d' % (asset, k)); bm_.to_mesh(me); bm_.free(); me.materials.append(m)
+    o = bpy.data.objects.new('%s_%d' % (asset, k), me); sc.collection.objects.link(o); o.location.x = k * 0.5; made.append(o)
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in made: o.select_set(True)
+  bpy.ops.export_scene.gltf(filepath=src, use_selection=True, export_format='GLB')
+  for o in made: bpy.data.objects.remove(o)
+  info.setdefault('offline_stand_ins', []).append(asset); return src
 def scan(asset, res='1k'):
   """import a Poly Haven model; return its mesh objects (unparented, transforms applied, origin at bottom centre)"""
-  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
-  g = f['gltf'][res]['gltf']; d = os.path.join(CACHE, asset); src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
-  for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
-  b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=src); new = list(set(bpy.data.objects) - b)
+  if os.environ.get('ASSEMBLE_OFFLINE') == '1':   # CPU checks (15 Dec): the game's own decimated copy in public/models, no download; never shipped
+    loc_ = [p_ for p_ in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public', 'models', d_, asset + '.glb') for d_ in ('scatter', 'scan')) if os.path.exists(p_)]
+    src = loc_[0] if loc_ else offline_scan(asset, os.path.join(CACHE, asset))   # no game copy: seeded stand-in stones (b3 settle)
+    if loc_ and b'EXT_meshopt_compression' in open(src, 'rb').read(1 << 20):   # game copies are meshopt-packed: unpack like qa/world_rules.py plain()
+      import subprocess, shutil, tempfile; o_ = os.path.join(tempfile.mkdtemp(), asset + '.glb'); nd_ = shutil.which('node') or '/opt/node22/bin/node'
+      subprocess.run(os.environ.get('UNPACK', nd_ + ' unpack.mjs').split() + [os.path.abspath(src), o_], check=True, cwd=os.environ.get('UNPACK_CWD', '/tmp/gt'), capture_output=True); src = o_
+  else:
+    f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
+    g = f['gltf'][res]['gltf']; d = os.path.join(CACHE, asset); src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
+    for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
+  b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=src); new = sorted(set(bpy.data.objects) - b, key=lambda o: o.name)   # by name: a set of bpy objects iterates by memory address, so the pool (and every rnd.choice from it) changed per run
   ms = []
+  def lod_(o):   # the object's own LOD tag, or its parent's (game copies hang plain-named meshes under <id>_LODn empties)
+    while o:
+      if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1]
+      o = o.parent
+    return '0'
+  keep_ = {o.name for o in new if o.type == 'MESH' and lod_(o) == '0'}; names_ = [o.name for o in new]
   for o in new:
-    if o.type != 'MESH': continue
-    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
-    if '_LOD' in o.name and not o.name.endswith('LOD0'): bpy.data.objects.remove(o); continue
-    ms.append(o)
-  for o in new:
-    if o.name in bpy.data.objects and bpy.data.objects[o.name].type != 'MESH': bpy.data.objects.remove(o)
+    if o.type != 'MESH' or o.name not in keep_: continue
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw; ms.append(o)
+  for n_ in names_:
+    if n_ in bpy.data.objects and n_ not in keep_: bpy.data.objects.remove(bpy.data.objects[n_])
   for o in ms:
     o.data.transform(o.matrix_world); o.matrix_world = Matrix()
     vs = [v.co for v in o.data.vertices]; lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
@@ -68,9 +100,24 @@ def offline_tex(name, asset, res=512):
   im = bpy.data.images.new('%s_offline' % asset, res, res); im.pixels[:] = px.ravel(); im.pack(); return im
 def pbr(name, asset, res='2k'):
   """material from a Poly Haven texture set (diffuse, roughness, normal)"""
+  LD_ = os.environ.get('ASSEMBLE_PBR_DIR')   # CPU builds (Duet b3): a set already in the repo (public/tex/pbr NAME_d/_arm/_n.webp) instead of a download or a stand-in
+  if LD_ and os.path.exists(os.path.join(LD_, asset + '_d.webp')):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+    for suf, sock in (('_d', 'Base Color'), ('_arm', 'Roughness'), ('_n', 'Normal')):
+      f_ = os.path.join(LD_, asset + suf + '.webp')
+      if not os.path.exists(f_): continue
+      t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f_)
+      if suf != '_d': t.image.colorspace_settings.name = 'Non-Color'
+      if suf == '_arm': sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(t.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], bs.inputs['Roughness'])   # glTF ARM: green = roughness
+      elif suf == '_n': nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+      else: nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    info.setdefault('repo_textures', []).append(asset); info['sources'].append(asset); return m
   if OFFLINE:
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = offline_tex(name, asset); nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    # ASSEMBLE_TEX=<repo>/public/tex/pbr: use the repo's own copy of the scan when it has one (real colour for CPU checks)
+    lp_ = os.path.join(os.environ.get('ASSEMBLE_TEX', ''), asset + '_d.webp')
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(lp_) if os.environ.get('ASSEMBLE_TEX') and os.path.exists(lp_) else offline_tex(name, asset); nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    if t.image.filepath: t.image.pack(); info.setdefault('repo_tex', []).append(asset)
     bs.inputs['Roughness'].default_value = 0.8; info.setdefault('offline_stand_ins', []).append(asset); info['sources'].append(asset); return m
   f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
   m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
@@ -124,12 +171,15 @@ def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
     for l in f.loops: l[uv].uv = (0.5 + (l.vert.co - cx).y / 0.3 + ph[3], 0.5 + (l.vert.co - cx).z / 0.3)
   me = bpy.data.meshes.new('stick'); bm.to_mesh(me); o = bpy.data.objects.new('stick', me); sc.collection.objects.link(o)
   me.materials.append(bark); me.materials.append(grain); return o
-def physics_settle(movers, statics=(), frames=160):
+def physics_settle(movers, statics=(), frames=160, substeps=20, iters=30):
   # stacked pieces (owner 12 Dec: wood/rock stacks showed gaps): lay them one by one with rigid-body physics on the
   # ground and on what is already laid, so each rests on real contacts instead of a height-map guess (qa/stack.py
   # checks it). Each piece starts 1 cm above the highest skin under it (fine 3 cm grid): all-at-once drops from
   # overlapping starts made the solver throw sticks upright (12 Dec test).
-  sc_ = bpy.context.scene
+  # Repeatable (batch 3, 15 Dec: one SEED gave builds ~1.5 z apart): pieces sorted by name, fixed fps / frames /
+  # substeps / iterations, a fresh rigid-body world and point cache per piece stepped frame by frame from its start.
+  sc_ = bpy.context.scene; sc_.render.fps = 24; sc_.render.fps_base = 1.0
+  movers = sorted(movers, key=lambda o: o.name); statics = sorted(statics, key=lambda o: o.name)
   def rb(o, kind, shape):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     if kind == 'ACTIVE': bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='MEDIAN')   # Bullet spins a body about its origin: a stick built from its end stood up on it
@@ -151,7 +201,7 @@ def physics_settle(movers, statics=(), frames=160):
     o.location.z += top + 0.01 - min(p.z for p in P_); bpy.context.view_layer.update()
     if sc_.rigidbody_world is None: bpy.ops.rigidbody.world_add()
     rw = sc_.rigidbody_world; rw.point_cache.frame_start = 1; rw.point_cache.frame_end = frames
-    for a_, v_ in (('substeps_per_frame', 20), ('solver_iterations', 30)):
+    for a_, v_ in (('substeps_per_frame', substeps), ('solver_iterations', iters), ('time_scale', 1.0), ('use_split_impulse', False)):
       if hasattr(rw, a_): setattr(rw, a_, v_)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); gp_ = bpy.context.object; rb(gp_, 'PASSIVE', 'BOX')
     for q in laid: rb(q, 'PASSIVE', 'MESH' if len(q.data.vertices) <= 3000 else 'CONVEX_HULL')   # true shape for sticks and the ash bed; hulls for dense scans (MESH or decimated MESH proxies took 6-10+ min per ring)
@@ -340,6 +390,13 @@ if RECIPE == 'stone_ring':
     a = rnd.uniform(0, 6.28); L = rnd.uniform(0.4, 0.6); o = stick(L, rnd.uniform(0.015, 0.03), cb if rnd.random() < 0.6 else bark, cg)
     o.rotation_euler = Euler((0, math.radians(rnd.uniform(-14, -6)), a + math.pi)); o.location = Vector((math.cos(a) * (R - 0.08), math.sin(a) * (R - 0.08), 0.04 + 0.1))
     parts.append(o)
+  # 15 Dec (charcoal chunks): the joined hearth is decimated to TRIS as ONE mesh, which melts 1-4 mm checks on 3-8 cm
+  # chunks back into lumps; budget the dense stone scans first (before they settle anything), so LOD0 keeps small pieces whole
+  ntri_ = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+  scn_ = [o for o in parts if o.get('src')]; left_ = int(os.environ.get('TRIS', '12000')) - sum(ntri_(o) for o in parts if o not in scn_); tot_ = sum(ntri_(o) for o in scn_)
+  if scn_ and tot_ > left_:
+    for o in scn_: decimate(o, max(150, int(ntri_(o) * max(left_, 150 * len(scn_)) / tot_)))
+  info['char_tris'] = sum(ntri_(o) for o in parts if o.name.startswith('charcoal'))
   # owner 12 Dec (stacks showed gaps): stones and ash bed stay as laid; charcoal and sticks drop onto them with physics
   stat_ = [o for o in parts if o.name.startswith('ash') or o.location.z < 0.01]; mov_ = [o for o in parts if o not in stat_]
   physics_settle(mov_, stat_)
@@ -663,12 +720,156 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3) + float(os.environ.get('QUERN_RUB_TURN', 0.0))))
       rub.location = Vector((float(os.environ.get('QUERN_RUB_X', 0.0)) * Lq + rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
     info['sources'] += [os.environ.get('QUERN_STONE', 'rock_04'), 'mossy_rock']
+    def handstone():
+      # QUERN_RUB_SCAN=0 (Duet b3, 15 Dec): a loaf handstone made the way real ones were. Earlier loaves (QUERN_RUB_SCAN=
+      # empty) were a smooth blob, all sides alike, and its flat-ish bottom never met the dished saddle it ground on.
+      #   body : blunt loaf (superellipsoid, rounded ends), one end a little fuller, a slight twist of low lumps
+      #   face : the grinding face is cut by the saddle itself: the saddle top is ray-sampled under the stone along its
+      #          stroke, fitted with a quadratic, and everything below that surface is worn away -> a smooth face that
+      #          fits the saddle curve (convex where the saddle is concave), with a softened arris
+      #   peck : the rest is pecked (hammerstone dressing): ~1-2k overlapping 3-6 mm dents, 0.6-1.8 mm deep
+      #   fit  : measured, not assumed: face laid in the saddle, gaps ray-cast (HANDSTONE_FIT p50/p90/contact); the same
+      #          test on a flat-faced stone of the same size must FAIL (control, printed beside it)
+      from mathutils.kdtree import KDTree as _KD
+      hr = random.Random(SEED * 131 + 7)   # own stream: the slab, grain and meal stay as in the loaf builds
+      Lh = Wq * float(os.environ.get('QUERN_HS_L', 0.62)); Wh = Lh * hr.uniform(0.44, 0.5); Hh = Lh * hr.uniform(0.3, 0.34)
+      bv_s = _BV.FromObject(slab, bpy.context.evaluated_depsgraph_get()); Ms_ = slab.matrix_world; Mi_ = Ms_.inverted()
+      def sz(x, y):   # saddle top (world z) at world x, y; None off the stone
+        h_ = bv_s.ray_cast(Mi_ @ Vector((x, y, 2.0)), Vector((0, 0, -1)), 5.0)
+        return None if h_[0] is None else (Ms_ @ h_[0]).z
+      # handstone local: x along its length = across the saddle (slab y); y = along the stroke (slab -x): a +90 deg turn
+      # the face it wore: the saddle surface under its footprint, relative to the footprint centre, averaged over the
+      # stroke (9 positions) on a 25 x 11 grid, one 3x3 smoothing pass (the slab's 1 cm pitting is not in the wear)
+      STR_ = [Lq * (k_ / 8 - 0.5) * 0.36 for k_ in range(9)]; NX_, NY_ = 25, 11; EX_ = 1.15
+      Gs = np.zeros((NX_, NY_)); Gc = np.zeros((NX_, NY_)); A_, b_ = [], []
+      for xs_ in STR_:
+        z0_ = sz(xs_, 0.0)
+        if z0_ is None: continue
+        for i_ in range(NX_):
+          for j_ in range(NY_):
+            lx = (i_ / (NX_ - 1) - 0.5) * Lh * EX_; ly = (j_ / (NY_ - 1) - 0.5) * Wh * EX_; z_ = sz(xs_ - ly, lx)
+            if z_ is not None: Gs[i_, j_] += z_ - z0_; Gc[i_, j_] += 1; A_.append([1, lx, ly, lx * lx, ly * ly, lx * ly]); b_.append(z_ - z0_)
+      cf = np.linalg.lstsq(np.array(A_), np.array(b_), rcond=None)[0]; cf[0] = 0.0   # quadratic: reported only, and fills any cell no ray hit
+      fq_ = lambda lx, ly: float(cf[1] * lx + cf[2] * ly + cf[3] * lx * lx + cf[4] * ly * ly + cf[5] * lx * ly)
+      for i_ in range(NX_):
+        for j_ in range(NY_):
+          Gs[i_, j_] = Gs[i_, j_] / Gc[i_, j_] if Gc[i_, j_] else fq_((i_ / (NX_ - 1) - 0.5) * Lh * EX_, (j_ / (NY_ - 1) - 0.5) * Wh * EX_)
+      Gp = np.pad(Gs, 1, mode='edge'); Gs = sum(Gp[1 + a:NX_ + 1 + a, 1 + b:NY_ + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9.0
+      Gs -= Gs[NX_ // 2, NY_ // 2]
+      def f_(lx, ly):   # bilinear in the grid, clamped at its edge
+        u = min(max((lx / (Lh * EX_) + 0.5) * (NX_ - 1), 0), NX_ - 1.0001); w = min(max((ly / (Wh * EX_) + 0.5) * (NY_ - 1), 0), NY_ - 1.0001)
+        i0, j0 = int(u), int(w); a, b = u - i0, w - j0
+        return float(Gs[i0, j0] * (1 - a) * (1 - b) + Gs[i0 + 1, j0] * a * (1 - b) + Gs[i0, j0 + 1] * (1 - a) * b + Gs[i0 + 1, j0 + 1] * a * b)
+      info['handstone_face'] = {'curv_along_1pm': round(2 * cf[3], 3), 'curv_stroke_1pm': round(2 * cf[4], 3), 'rise_at_ends_mm': round(f_(Lh / 2, 0) * 1000, 1)}
+      bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=0.5)
+      ph_ = Vector((hr.uniform(0, 50), hr.uniform(0, 50), hr.uniform(0, 50)))
+      sp_ = lambda t, e: math.copysign(abs(t) ** e, t)
+      for v in bm.verts:
+        n = v.co * 2; x, y, z = sp_(n.x, 0.62), sp_(n.y, 0.78), sp_(n.z, 0.85 if n.z > 0 else 0.7)   # blunt rounded ends, domed back
+        y *= 1 + 0.07 * x; z *= 1 + 0.1 * x                                                      # one end a little fuller
+        c = Vector((x, y, z)); k = 1 + 0.05 * _nz.noise(c * 1.6 + ph_) + 0.015 * _nz.noise(c * 5 + ph_)
+        v.co = Vector((x * k * Lh / 2, y * k * Wh / 2, z * k * Hh / 2))
+        v.co.z += f_(v.co.x, v.co.y) * float(os.environ.get('QUERN_HS_BOW', 1.0)) * min(1.0, max(0.0, 0.5 - v.co.z / Hh))   # long use bows the underside to the dish; the back stays domed
+      zf_ = -Hh / 2 + Hh * float(os.environ.get('QUERN_HS_WEAR', 0.2))   # face level at the centre: the bottom fifth worn off
+      # wear = the saddle surface cut through the stone (EXACT boolean with a solid whose top is the face). Clamping each
+      # low vertex up onto the face instead folded the curled-under end into a lip (26 flipped faces, read by qa/stack.py
+      # as the slab rim sinking 19 mm into the stone)
+      cb_ = bmesh.new(); NC_, MC_ = 64, 28; ex_ = (Lh * 0.62, Wh * 0.7)
+      top_ = [[cb_.verts.new((ex_[0] * (2 * i / NC_ - 1), ex_[1] * (2 * j / MC_ - 1), zf_ + f_(ex_[0] * (2 * i / NC_ - 1), ex_[1] * (2 * j / MC_ - 1)))) for j in range(MC_ + 1)] for i in range(NC_ + 1)]
+      bot_ = [[cb_.verts.new((v.co.x, v.co.y, -Hh * 1.5)) for v in row] for row in top_]
+      for i in range(NC_):
+        for j in range(MC_):
+          cb_.faces.new((top_[i][j], top_[i][j + 1], top_[i + 1][j + 1], top_[i + 1][j])); cb_.faces.new((bot_[i][j], bot_[i + 1][j], bot_[i + 1][j + 1], bot_[i][j + 1]))
+      rim_ = [(i, 0) for i in range(NC_)] + [(NC_, j) for j in range(MC_)] + [(i, MC_) for i in range(NC_, 0, -1)] + [(0, j) for j in range(MC_, 0, -1)]
+      for k in range(len(rim_)):
+        (i0, j0), (i1, j1) = rim_[k], rim_[(k + 1) % len(rim_)]; cb_.faces.new((top_[i1][j1], top_[i0][j0], bot_[i0][j0], bot_[i1][j1]))
+      bmesh.ops.recalc_face_normals(cb_, faces=cb_.faces)
+      cut_ = bm_obj('hs_cutter', cb_, []); body_ = bm_obj('hs_body', bm, [])
+      # even 2.2 mm voxel remesh first: the superellipse map leaves 10+ mm triangles on the long sides, too coarse to carry
+      # 3-6 mm dents (they creased into folds there); an even mesh carries them and decimates cleanly
+      rm_ = body_.modifiers.new('even', 'REMESH'); rm_.mode = 'VOXEL'; rm_.voxel_size = float(os.environ.get('QUERN_HS_VOX', 0.0022)); rm_.use_smooth_shade = True
+      bpy.context.view_layer.objects.active = body_; bpy.ops.object.modifier_apply(modifier='even')
+      md_ = body_.modifiers.new('wear', 'BOOLEAN'); md_.operation = 'DIFFERENCE'; md_.object = cut_; md_.solver = 'EXACT'
+      bpy.context.view_layer.objects.active = body_; bpy.ops.object.modifier_apply(modifier='wear'); bpy.data.objects.remove(cut_)
+      bm = bmesh.new(); bm.from_mesh(body_.data); bpy.data.objects.remove(body_)
+      bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.verts.ensure_lookup_table(); bm.normal_update()
+      face_ = {v for v in bm.verts if abs(v.co.z - zf_ - f_(v.co.x, v.co.y)) < 0.0003}
+      edge_ = {v for v in bm.verts if v not in face_ and v.co.z < zf_ + f_(v.co.x, v.co.y) + 0.006}   # the sides just above the face (boolean rim verts stay: smoothing its slivers folded them)
+      for _ in range(int(os.environ.get('QUERN_HS_ARRIS', 2))): bmesh.ops.smooth_vert(bm, verts=list(edge_), factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # worn arris, not a saw cut
+      bm.normal_update()
+      # pecking: dents spread over the back and sides by area, kept 4 mm clear of the face
+      fs_ = [f for f in bm.faces if not any(v in face_ for v in f.verts)]; ar_ = np.array([f.calc_area() for f in fs_]); area_ = float(ar_.sum())
+      npk = int(area_ / (math.pi * 0.0042 ** 2) * float(os.environ.get('QUERN_HS_PECK', 0.9)))
+      kd = _KD(npk); pits = []; cum = np.cumsum(ar_) / area_
+      for i_ in range(npk):
+        f = fs_[int(np.searchsorted(cum, hr.random()))]; c_ = f.calc_center_median()
+        pits.append((hr.uniform(0.003, 0.006), hr.uniform(0.0006, 0.0018))); kd.insert(c_, i_)
+      kd.balance()
+      for v in bm.verts:
+        hgt_ = v.co.z - zf_ - f_(v.co.x, v.co.y)
+        if v in face_ or hgt_ < 0.003: continue
+        fade_ = min(1.0, (hgt_ - 0.003) / 0.007) ** 2   # pits fade out toward the worn arris (a full dent beside an untouched row folded the rim)
+        d_ = 0.0
+        for co_, i_, r_ in kd.find_range(v.co, 0.006):
+          R_, D_ = pits[i_]
+          if r_ < R_: d_ = max(d_, D_ * (1 - (r_ / R_) ** 2) ** 2)
+        v.co -= v.normal * d_ * fade_
+      worn_ = grade(stone, 0.85, (1.06, 1.05, 1.03)); worn_.name = 'quernstone_worn'   # the worn face: same stone, a shade paler
+      for n_ in [n_ for n_ in worn_.node_tree.nodes if n_.type == 'NORMAL_MAP']: worn_.node_tree.nodes.remove(n_)   # and ground smooth: no scan relief
+      rub = bm_obj('rubber', bm, [stone, worn_])
+      for pl in rub.data.polygons: pl.material_index = 1 if all(rub.data.vertices[i].co.z <= zf_ + f_(*rub.data.vertices[i].co.xy) + 0.0004 for i in pl.vertices) else 0
+      exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common', 'cut_uv.py')).read(), globals())
+      box_uv(rub, [u.name for u in rub.data.uv_layers] or ['UVMap'], 0.35)   # grain at real size (smart-project islands smeared it along the sides)
+      decimate(rub, int(os.environ.get('QUERN_HS_TRIS', 24000)))
+      for pl in rub.data.polygons: pl.use_smooth = True
+      fb_ = bmesh.new(); fb_.from_mesh(rub.data); bmesh.ops.remove_doubles(fb_, verts=fb_.verts, dist=1e-5); fb_.normal_update()
+      folds_ = sum(1 for f in fb_.faces if any(f.normal.dot(g.normal) < -0.3 for e in f.edges for g in e.link_faces if g is not f)); fb_.free()   # flipped neighbours = a folded lip
+      # fit check: lay the face in the saddle at mid-stroke, close the gap to first contact, ray-cast the rest
+      def fit(pts, xs_=0.0):   # pts: face points in handstone local coords; xs_: where along the stroke it lies
+        w_ = [(Vector((xs_ - p_.y, p_.x, 0)), p_.z) for p_ in pts]; s_ = [sz(q_.x, q_.y) for q_, _ in w_]
+        g_ = np.array([pz_ - s0 for (q_, pz_), s0 in zip(w_, s_) if s0 is not None]); g_ = g_ - g_.min()   # resting on its first contact
+        return {'p50_mm': round(float(np.median(g_)) * 1000, 1), 'p90_mm': round(float(np.percentile(g_, 90)) * 1000, 1), 'within_5mm': round(float((g_ < 0.005).mean()), 2)}
+      fp_ = [v.co.copy() for v in rub.data.vertices if v.co.z <= zf_ + f_(v.co.x, v.co.y) + 0.0004]
+      fit_ = fit(fp_); ctl_ = fit([Vector((p_.x, p_.y, zf_)) for p_ in fp_])
+      fit_['stroke_p90_mm'] = round(float(np.mean([fit(fp_, xs_)['p90_mm'] for xs_ in STR_])), 1); ctl_['stroke_p90_mm'] = round(float(np.mean([fit([Vector((p_.x, p_.y, zf_)) for p_ in fp_], xs_)['p90_mm'] for xs_ in STR_])), 1)
+      # tolerance = the saddle's own pitting: a stone rests on the slab's high grains, so no face sits closer than the
+      # slab's relief (raw saddle minus its smoothed curve, p95 - p5, under the footprint at mid-stroke) + QUERN_FIT_TOL 3 mm
+      rr_ = []
+      for i_ in range(NX_):
+        for j_ in range(NY_):
+          lx = (i_ / (NX_ - 1) - 0.5) * Lh * 0.9; ly = (j_ / (NY_ - 1) - 0.5) * Wh * 0.9; z_ = sz(-ly, lx)
+          if z_ is not None: rr_.append(z_ - sz(0.0, 0.0) - f_(lx, ly))
+      relief_ = float(np.percentile(rr_, 95) - np.percentile(rr_, 5)); tol_ = relief_ * 1000 + float(os.environ.get('QUERN_FIT_TOL', 3.0))
+      for r_ in (fit_, ctl_): r_['verdict'] = 'PASS' if r_['p90_mm'] <= tol_ else 'FAIL'
+      fit_['tolerance_mm'] = round(tol_, 1); fit_['saddle_relief_mm'] = round(relief_ * 1000, 1)
+      fit_['folded_faces'] = folds_
+      if folds_: fit_['verdict'] = 'FAIL'
+      info['handstone_fit'] = dict(fit_, flat_control=ctl_, face_pts=len(fp_), size_m=[round(Lh, 3), round(Wh, 3), round(Hh, 3)])
+      print('HANDSTONE_FIT', fit_['verdict'], json.dumps(fit_), '| flat-faced control', ctl_['verdict'], json.dumps(ctl_))
+      ry_ = rnd.uniform(-0.25, 0.25); ox_ = rnd.uniform(-0.05, 0.05)   # the same two draws as the loaf, so grain and meal land alike
+      if os.environ.get('QUERN_RUB_IN', '0') == '1':   # at rest in the saddle, at the far end from the grain, face down in its fit
+        xi_ = Lq * 0.2; rub.rotation_euler = Euler((0, 0, math.pi / 2)); rub.location = Vector((xi_, 0, 0)); bpy.context.view_layer.update()
+        gap_ = min(((rub.matrix_world @ v.co).z - (sz(*(rub.matrix_world @ v.co).xy) or -9)) for v in rub.data.vertices)
+        rub.location.z -= gap_ - 0.0005; bpy.context.view_layer.update()
+        # and the other way: slab grains/rim vertices that poke up into the stone between its vertices (stack 'merged')
+        bv_r = _BV.FromObject(rub, bpy.context.evaluated_depsgraph_get()); Mr_ = rub.matrix_world; Mri_ = Mr_.inverted(); up_ = 0.0
+        for v in slab.data.vertices:
+          w = Ms_ @ v.co; h_ = bv_r.ray_cast(Mri_ @ Vector((w.x, w.y, w.z - 0.2)), Mri_.to_3x3() @ Vector((0, 0, 1)), 1.0)
+          if h_[0] is not None and (Mr_ @ h_[0]).z < w.z: up_ = max(up_, w.z - (Mr_ @ h_[0]).z)
+        rub.location.z += up_ + (0.0005 if up_ else 0.0); info['handstone_in_lift_mm'] = round(up_ * 1000, 1)
+      else:   # beside the slab, along its long side, face down, settled by rigid-body physics on its own curved face
+        rub.rotation_euler = Euler((0, 0, ry_)); rub.location = Vector((ox_, float(os.environ.get('QUERN_RUB_SIDE', 1)) * (Wq / 2 + Wh / 2 + 0.05), 0))
+        bpy.context.view_layer.update(); physics_settle([rub])
+        zl_ = min((rub.matrix_world @ v.co).z for v in rub.data.vertices); rub.location.z -= zl_ + 0.003   # 3 mm into the soil
+      bpy.context.view_layer.update(); info['sources'].append('handstone (pecked loaf, saddle-fit face)')
+      content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
     # what belongs with it (props.json type quern): the rubbing stone lying beside it (props25: a loaf ON the saddle
     # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
     from mathutils.bvhtree import BVHTree as _BV
     if os.environ.get('QUERN_RUBBER', '0') != '1':
       rs_ = os.environ.get('QUERN_RUB_SCAN', 'stone_01')
-      if rs_:   # 13 Dec CPU field z: loaf in front -8.1, scanned cobble (stone_01, quern stone, lying flat) BEHIND the slab -7.1 (loaf behind -7.3); base alone -4.2. QUERN_RUB_SCAN= (empty) for the loaf
+      if rs_ == '0': handstone()   # Duet b3: the pecked loaf with a saddle-fitted grinding face (below)
+      elif rs_:   # 13 Dec CPU field z: loaf in front -8.1, scanned cobble (stone_01, quern stone, lying flat) BEHIND the slab -7.1 (loaf behind -7.3); base alone -4.2. QUERN_RUB_SCAN= (empty) for the loaf
         pool_ = scan(rs_); d_ = lambda o: sorted(dims(o)); s_ = max(pool_, key=lambda o: d_(o)[2] / max(d_(o)[0], 1e-6))
         rub = place(s_, Vector((0, 0, 0)), Euler((0, 0, 0)), Wq * 0.85 / max(dims(s_))); rub.name = 'rubber'
         dd_ = dims(s_); ax_ = min(range(3), key=lambda k: dd_[k])   # lie it flat: smallest extent up, longest along x
@@ -792,7 +993,7 @@ elif RECIPE == 'coil_pot':
     if t < 0.62: return belly(t)
     if t < 0.9: return Rb + (Rn - Rb) * (0.5 - 0.5 * math.cos((t - 0.62) / 0.28 * math.pi))
     return Rn * (1 + 0.35 * ((t - 0.9) / 0.1) ** 1.5 * 0.25)
-  if os.environ.get('POT_SHAPE', '1') == '2':   # 14 Dec lab: prof() steps out at t 0.62 (belly 0.957 Rb -> Rb): a moulded ledge; one smooth Catmull-Rom profile
+  if os.environ.get('POT_SHAPE', '2' if os.environ.get('POT_HAND') == '1' else '1') == '2':   # (POT_HAND defaults to it: with the coil relief in the normal map the ledge read sharper still) 14 Dec lab: prof() steps out at t 0.62 (belly 0.957 Rb -> Rb): a moulded ledge; one smooth Catmull-Rom profile
     _K = [(0.0, 0.38), (0.07, 0.72), (0.22, 0.93), (0.45, 1.0), (0.66, 0.94), (0.84, Rn / Rb), (0.93, Rn / Rb * 0.99), (1.0, Rn / Rb * 1.07)]
     def prof(t):
       t = min(max(t, 0.0), 1.0); i = max(k for k in range(len(_K) - 1) if _K[k][0] <= t) if t < 1 else len(_K) - 2
@@ -800,51 +1001,150 @@ elif RECIPE == 'coil_pot':
       u = (t - _K[i][0]) / (_K[i + 1][0] - _K[i][0])
       return Rb * 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
   NR, NS = 64, 96; LOBES = rnd.choice((3, 4, 5))
-  bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
-  def ring(t, inner):
-    z = t * Hp; r0 = prof(t) - (T if inner else 0)
-    out = []
-    for k in range(NS):
-      a = 2 * math.pi * k / NS; c = Vector((math.cos(a), math.sin(a), 0))
-      coil = 0.0011 * math.sin(t * Hp / 0.011 * 2 * math.pi + _nz.noise(c * 3 + Vector((SEED, 0, 0))) * 2)   # ~11 mm coils smoothed over
-      dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15)                                 # finger pinches
-      lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
-      wav = float(os.environ.get('POT_WAV', 0.004)) * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
-      RL_ = float(os.environ.get('POT_RELIEF', 1.0)); r = r0 + ((0 if inner else coil + dent) + lump) * RL_   # 14 Dec lab: lumps/dents read as plasticine?
-      out.append(bm.verts.new((c.x * r, c.y * r, z + wav + (0.0 if t > 0 else 0))))
-    return out
-  ts = [i / NR for i in range(NR + 1)]
-  outer = [ring(t, False) for t in ts]; inner = [ring(t, True) for t in ts[1:]]
-  def strip(rows, flip, mi, u0):
-    for i in range(len(rows) - 1):
+  HAND = os.environ.get('POT_HAND', '0') == '1'; BAKE_ = os.environ.get('POT_BAKE', '1') == '1'; pot_hi_bm = None
+  if HAND:
+    # POT_HAND=1 (b3 15 Dec): the lathe pot reads as thrown on a wheel: dead round, plumb, a knife-edge rim, a round
+    # bottom. Hand-built pots are none of those: a 1-2 % squeeze (two- and three-lobed, drifting up the coils, as each
+    # coil was pinched on at a different turn), ~1 deg lean, a thicker rounded rim pressed with fingertips, a base
+    # flattened on the ground it was built on, and slight steps where the coils were smoothed together.
+    # Macro shape is geometry (it survives the LOD decimation); coil steps and finger dents are a high-poly copy baked
+    # into a tangent normal map on the 'bake' UV (at TRIS 6000 the decimated wall cannot hold 0.5-1 mm steps).
+    hr = random.Random(SEED * 131 + 7)   # own stream: the shared rnd draws (size, lobes, soot dither) stay as without POT_HAND
+    E2, E3 = hr.uniform(0.0045, 0.0062), hr.uniform(0.0012, 0.002); P2, P3 = hr.uniform(0, math.pi), hr.uniform(0, 2.1)
+    LEAN = math.radians(float(os.environ.get('POT_LEAN', hr.uniform(0.8, 1.2)))); LDIR = hr.uniform(0, 2 * math.pi)
+    SX, SY = math.tan(LEAN) * math.cos(LDIR), math.tan(LEAN) * math.sin(LDIR)   # lean = shear about the base (the base stays flat on the ground)
+    def oor(a, t): return 1 + E2 * math.cos(2 * (a - P2 - 0.5 * t)) + E3 * math.cos(3 * (a - P3 + 0.3 * t))
+    def sstep(e0, e1, x): x = min(1.0, max(0.0, (x - e0) / (e1 - e0))); return x * x * (3 - 2 * x)
+    TBF = 0.14; prof_w = prof
+    def prof(t):   # base pressed flat: footprint ~62 % of the lower body, a soft heel up into the old profile
+      if t >= TBF: return prof_w(t)
+      r1 = prof_w(TBF); rf = 0.62 * r1; return rf + (r1 - rf) * math.sin(max(0.0, t) / TBF * math.pi / 2)
+    RIMK = float(os.environ.get('POT_RIM', 0.4)); BEAD = 0.0015
+    def wall(t): return T * (1 + RIMK * sstep(0.84, 1.0, t))   # 9 mm wall thickening to ~12.6 mm (+1.5 mm outer bead) at the rim
+    TBASE = T * 1.25   # base slab
+    zc = [0.018]
+    while zc[-1] < Hp: zc.append(zc[-1] + hr.uniform(0.011, 0.016))   # coil tops, 11-16 mm coils
+    dk = [hr.uniform(-1, 1) * 0.00055 for _ in zc]                    # each coil a touch fatter or thinner: the steps
+    _wob = {}
+    def wob(ns):
+      if ns not in _wob: _wob[ns] = [[zc[c] + 0.0025 * _nz.noise(Vector((math.cos(2 * math.pi * k / ns) * 1.5, math.sin(2 * math.pi * k / ns) * 1.5, c * 1.7 + SEED))) for c in range(len(zc))] for k in range(ns)]
+      return _wob[ns]
+    def coilr(k, ns, z):   # radial offset of the wall from the coils at column k (coil joins wander +-2.5 mm round the pot)
+      w = wob(ns)[k]; c = 0
+      while c + 1 < len(w) and w[c + 1] <= z: c += 1
+      if z < w[0]: return 0.0
+      z1 = w[c + 1] if c + 1 < len(w) else w[c] + 0.014; u = (z - w[c]) / max(1e-6, z1 - w[c])
+      d = dk[c - 1] + (dk[c] - dk[c - 1]) * sstep(0, 0.2, u) if c > 0 else dk[c]
+      return d + 0.0003 * math.sin(math.pi * u) - 0.0003 * (math.exp(-(u / 0.07) ** 2) + math.exp(-((1 - u) / 0.07) ** 2))
+    RR_ = prof(1.0); presses = []; arc_ = hr.uniform(0, 0.02)
+    while arc_ < 2 * math.pi * RR_ - 0.018: presses.append((arc_ / RR_, hr.uniform(0.0016, 0.0026), hr.uniform(0.0048, 0.0065))); arc_ += hr.uniform(0.019, 0.027)
+    def press(a):   # fingertip presses along the rim, 19-27 mm apart, 1.6-2.6 mm deep (first try 1.1-2 mm read as a soft wobble)
+      s = 0.0
+      for ac, dp, wd in presses:
+        d = (a - ac + math.pi) % (2 * math.pi) - math.pi; s += dp * math.exp(-(d * RR_ / wd) ** 2)
+      return s
+    RL_ = float(os.environ.get('POT_RELIEF', 1.0)); WAV_ = float(os.environ.get('POT_WAV', 0.004))
+    def place_(a, r, z, t): q = oor(a, t); return (math.cos(a) * r * q + SX * z, math.sin(a) * r * q + SY * z, z)
+    def hand_mesh(nr, ns, fine):
+      b_ = bmesh.new(); ul_ = b_.loops.layers.uv.new('UVMap'); prs = [press(2 * math.pi * k / ns) for k in range(ns)]
+      def ring(t, inner):
+        z = t * Hp; out = []
+        for k in range(ns):
+          a = 2 * math.pi * k / ns; c = Vector((math.cos(a), math.sin(a), 0))
+          lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
+          wav = WAV_ * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1); fade = 1 - sstep(0.86, 0.95, t)
+          if fine: fade *= 0.3 + 0.7 * sstep(-0.35, 0.35, _nz.noise(Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, t * 2.5 + SEED + 11))))   # smoothed harder in patches: even rings all round read as a stack of hoops
+          if inner: r = prof(t) - wall(t) + RL_ * (lump + (0.4 * coilr(k, ns, z) * fade if fine else 0.0))
+          else:
+            dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15) * (1 - sstep(0.9, 0.98, t))
+            r = prof(t) + BEAD * sstep(0.88, 1.0, t) - 0.6 * prs[k] * math.exp(-((t - 0.965) / 0.02) ** 2) + RL_ * (lump + ((coilr(k, ns, z) * fade + dent) if fine else 0.0))
+          out.append(b_.verts.new(place_(a, r, z + wav, t)))
+        return out
+      def lip(phi):   # rounded rim top across the wall; fingertip presses sink the crest and squeeze clay outward
+        out = []
+        for k in range(ns):
+          a = 2 * math.pi * k / ns; lump = RL_ * 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, 3 + SEED)))
+          ro = prof(1.0) + BEAD + lump - 0.6 * prs[k] * math.exp(-(0.035 / 0.02) ** 2); ri = prof(1.0) - wall(1.0) + lump
+          cm, w = (ro + ri) / 2, (ro - ri) / 2; s_, c_ = math.sin(phi), math.cos(phi)
+          r = cm + w * c_ + 0.35 * prs[k] * max(0.0, c_); z = Hp + WAV_ * math.sin(a * LOBES + SEED) + 0.6 * w * s_ - prs[k] * s_ * s_
+          out.append(b_.verts.new(place_(a, r, z, 1.0)))
+        return out
+      to = [i / nr for i in range(nr + 1)]; ti = [TBASE / Hp + (1 - TBASE / Hp) * i / nr for i in range(nr + 1)]
+      rows = [ring(t, False) for t in to] + [lip(math.radians(p_)) for p_ in (25, 55, 90, 125, 155)] + [ring(t, True) for t in ti[::-1]]
+      # one strip outside -> over the lip -> down the inside; v = arc length along the wall (no squeeze on the lip)
+      vv = [[0.0] * ns]
+      for i in range(1, len(rows)): vv.append([vv[-1][k] + (rows[i][k].co - rows[i - 1][k].co).length for k in range(ns)])
+      for i in range(len(rows) - 1):
+        for k in range(ns):
+          k1 = (k + 1) % ns; f = b_.faces.new((rows[i][k], rows[i][k1], rows[i + 1][k1], rows[i + 1][k]))
+          a0_ = 2 * math.pi * k / ns
+          for l, (ii, kk) in zip(f.loops, ((i, k), (i, k1), (i + 1, k1), (i + 1, k))):
+            a_ = 2 * math.pi * kk / ns
+            if a_ < a0_ - math.pi: a_ += 2 * math.pi   # the face that crosses 0 keeps one continuous span (uvstretch)
+            l[ul_].uv = (a_ * Rb / 0.35, vv[ii][kk] / 0.35)
+      c0 = b_.verts.new((0, 0, 0.0008)); c1 = b_.verts.new((SX * TBASE, SY * TBASE, TBASE))   # base dished 0.8 mm: it sits on its rim of the footprint, as a base pressed on uneven ground does
+      for k in range(ns):
+        k1 = (k + 1) % ns
+        for f in (b_.faces.new((c0, rows[0][k1], rows[0][k])), b_.faces.new((c1, rows[-1][k], rows[-1][k1]))):
+          for l in f.loops: l[ul_].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+      b_.normal_update(); return b_, ul_, rows   # no remove_doubles: rows stay valid for the measures (the strip shares no duplicate verts)
+    NRL, NSL = int(os.environ.get('POT_NR', 72)), int(os.environ.get('POT_NS', 128))
+    bm, uvl, HROWS_ = hand_mesh(NRL, NSL, not BAKE_)   # baked: fine relief goes in the normal map, not the low mesh
+    if BAKE_: pot_hi_bm = hand_mesh(int(os.environ.get('POT_NR_HI', 170)), int(os.environ.get('POT_NS_HI', 320)), True)[0]
+    # measured: squeeze (max/min diameter of the belly ring, lumps included), lean (shear), rim, footprint
+    pb_ = [v.co - Vector((SX * v.co.z, SY * v.co.z, 0)) for v in HROWS_[round(0.45 * NRL)]]; h_ = len(pb_) // 2
+    dia_ = [(pb_[k].xy - pb_[k + h_].xy).length for k in range(h_)]
+    info['hand'] = {'out_of_round_pct': round(100 * (max(dia_) / min(dia_) - 1), 2) if dia_ else None, 'squeeze_pct': round(200 * (E2 + E3), 2),
+                    'lean_deg': round(math.degrees(LEAN), 2), 'rim_mm': round(1000 * (wall(1.0) + BEAD), 1), 'footprint_mm': round(2000 * 0.62 * prof_w(TBF), 0),
+                    'coils': len(zc), 'coil_step_mm': round(1000 * max(abs(dk[i + 1] - dk[i]) for i in range(len(dk) - 1)), 2), 'rim_presses': len(presses), 'normal_map': BAKE_}
+  else:
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
+    def ring(t, inner):
+      z = t * Hp; r0 = prof(t) - (T if inner else 0)
+      out = []
       for k in range(NS):
-        q = (rows[i][k], rows[i][(k + 1) % NS], rows[i + 1][(k + 1) % NS], rows[i + 1][k])
-        f = bm.faces.new(q[::-1] if flip else q); f.material_index = mi
-        a0_ = math.atan2(q[0].co.y, q[0].co.x)   # unwrap: the face that crosses +-pi took a full-turn UV span (uvstretch 4.5%, x60)
-        for l in f.loops:
-          v = l.vert.co; a_ = math.atan2(v.y, v.x)
-          if a_ < a0_ - math.pi: a_ += 2 * math.pi
-          elif a_ > a0_ + math.pi: a_ -= 2 * math.pi
-          l[uvl].uv = (a_ * Rb / 0.35 + u0, v.z / 0.35)
-  strip(outer, False, 0, 0); strip(inner, True, 0, 0.5)
-  rim = bm.faces.new; 
-  for k in range(NS):   # rim top joins outer and inner last rows
-    f = bm.faces.new((outer[-1][k], outer[-1][(k + 1) % NS], inner[-1][(k + 1) % NS], inner[-1][k])[::-1])
-    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
-  c0 = bm.verts.new((0, 0, 0)); c1 = bm.verts.new((0, 0, T * 1.2))   # closed base outside and inside
-  for k in range(NS):
-    f = bm.faces.new((c0, outer[0][(k + 1) % NS], outer[0][k]))
-    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
-    f = bm.faces.new((c1, inner[0][k], inner[0][(k + 1) % NS]))
-    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
-  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.normal_update()
+        a = 2 * math.pi * k / NS; c = Vector((math.cos(a), math.sin(a), 0))
+        coil = 0.0011 * math.sin(t * Hp / 0.011 * 2 * math.pi + _nz.noise(c * 3 + Vector((SEED, 0, 0))) * 2)   # ~11 mm coils smoothed over
+        dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15)                                 # finger pinches
+        lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
+        wav = float(os.environ.get('POT_WAV', 0.004)) * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
+        RL_ = float(os.environ.get('POT_RELIEF', 1.0)); r = r0 + ((0 if inner else coil + dent) + lump) * RL_   # 14 Dec lab: lumps/dents read as plasticine?
+        out.append(bm.verts.new((c.x * r, c.y * r, z + wav + (0.0 if t > 0 else 0))))
+      return out
+    ts = [i / NR for i in range(NR + 1)]
+    outer = [ring(t, False) for t in ts]; inner = [ring(t, True) for t in ts[1:]]
+    def strip(rows, flip, mi, u0):
+      for i in range(len(rows) - 1):
+        for k in range(NS):
+          q = (rows[i][k], rows[i][(k + 1) % NS], rows[i + 1][(k + 1) % NS], rows[i + 1][k])
+          f = bm.faces.new(q[::-1] if flip else q); f.material_index = mi
+          a0_ = math.atan2(q[0].co.y, q[0].co.x)   # unwrap: the face that crosses +-pi took a full-turn UV span (uvstretch 4.5%, x60)
+          for l in f.loops:
+            v = l.vert.co; a_ = math.atan2(v.y, v.x)
+            if a_ < a0_ - math.pi: a_ += 2 * math.pi
+            elif a_ > a0_ + math.pi: a_ -= 2 * math.pi
+            l[uvl].uv = (a_ * Rb / 0.35 + u0, v.z / 0.35)
+    strip(outer, False, 0, 0); strip(inner, True, 0, 0.5)
+    rim = bm.faces.new; 
+    for k in range(NS):   # rim top joins outer and inner last rows
+      f = bm.faces.new((outer[-1][k], outer[-1][(k + 1) % NS], inner[-1][(k + 1) % NS], inner[-1][k])[::-1])
+      for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+    c0 = bm.verts.new((0, 0, 0)); c1 = bm.verts.new((0, 0, T * 1.2))   # closed base outside and inside
+    for k in range(NS):
+      f = bm.faces.new((c0, outer[0][(k + 1) % NS], outer[0][k]))
+      for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+      f = bm.faces.new((c1, inner[0][k], inner[0][(k + 1) % NS]))
+      for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.normal_update()
   PS_ = float(os.environ.get('POT_SAT', 0.45 if os.environ.get('POT_BAKE', '1') != '1' else 0.3)); PT_ = tuple(float(x) for x in os.environ.get('POT_TINT', '0.66,0.53,0.42' if os.environ.get('POT_BAKE', '1') != '1' else '0.95,0.82,0.72').split(','))   # baked: clouds + mottle darken it, start lighter (bk1 studio near black)
   clay = grade(pbr('pot_clay', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), PS_, PT_)   # coarse brown earthenware
   c0_, c1_ = PT_, tuple(float(x) for x in os.environ.get('POT_SOOT', '0.36,0.31,0.27').split(','))   # clay -> fire-cloud soot, 6 steps (3 hard bands read as painted blocks, pot1)
   NSOOT = 6; pmats = [clay] + [grade(pbr('pot_cloud%d' % i, os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), PS_ - 0.1 * i / NSOOT, tuple(a + (b - a) * i / NSOOT for a, b in zip(c0_, c1_))) for i in range(1, NSOOT + 1)]
   for m_ in pmats: m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
   for f in bm.faces:
-    c_ = f.calc_center_median(); t = c_.z / Hp; rr = c_.xy.length
+    c_ = f.calc_center_median(); t = c_.z / Hp
+    if HAND: c_ = c_ - Vector((SX * c_.z, SY * c_.z, 0))   # judge outside/inside about the leaning axis
+    rr = c_.xy.length
     if rr > prof(min(1, max(0, t))) - T * 0.5 and True:
       sv = _nz.noise(c_ * 6 + Vector((SEED, 4, 4))) + 0.15 * _nz.noise(c_ * 40 + Vector((4, SEED, 1))) + 0.9 * (0.45 - t)
       f.material_index = max(0, min(NSOOT, int((sv - 0.05) / 0.5 * NSOOT + rnd.random() * 0.9)))   # dithered soft edge
@@ -916,15 +1216,29 @@ elif RECIPE == 'coil_pot':
     for n_ in list(N_):
       if n_.type == 'TEX_IMAGE' and n_ is not bn and n_.image and n_.image.colorspace_settings.name == 'sRGB' and not n_.outputs['Color'].links: N_.remove(n_)
     info['bake'] = 'albedo 2k (fired clay mottle + fire clouds + grit)'
+    if pot_hi_bm is not None:   # POT_HAND: coil steps + finger dents from the high-poly copy -> tangent normal map on 'bake'
+      mh_ = bpy.data.meshes.new('pot_hi'); pot_hi_bm.to_mesh(mh_); pot_hi_bm.free(); hi_ = bpy.data.objects.new('pot_hi', mh_); sc.collection.objects.link(hi_)
+      for f in mh_.polygons: f.use_smooth = True
+      nim = bpy.data.images.new('pot_normal', 2048, 2048); nim.colorspace_settings.name = 'Non-Color'
+      nb = N_.new('ShaderNodeTexImage'); nb.image = nim; ubn2 = N_.new('ShaderNodeUVMap'); ubn2.uv_map = 'bake'; Lk.new(ubn2.outputs['UV'], nb.inputs['Vector'])
+      for n_ in N_: n_.select = False
+      nb.select = True; N_.active = nb
+      bpy.ops.object.select_all(action='DESELECT'); hi_.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active = o
+      bk_ = sc.render.bake; bk_.use_selected_to_active = True; bk_.cage_extrusion = 0.003; bk_.max_ray_distance = 0.008; bk_.normal_space = 'TANGENT'
+      bpy.ops.object.bake(type='NORMAL', margin=8); nim.pack(); bk_.use_selected_to_active = False
+      nmap = N_.new('ShaderNodeNormalMap'); nmap.uv_map = 'bake'; Lk.new(nb.outputs['Color'], nmap.inputs['Color']); Lk.new(nmap.outputs['Normal'], bsdf.inputs['Normal'])
+      nf_ = len(mh_.polygons); bpy.data.objects.remove(hi_); bpy.data.meshes.remove(mh_); info['bake'] += ' + normal 2k (coil steps, finger dents, from a %d-face copy)' % nf_
   parts.append(o); info['note'] = 'coil pot lathe + coil/finger relief, inner wall, fire clouding; colour from clay scan'
   # stored wild grain (props.json type pot): a grain fill to ~75 % of the height (55 % hid under the shoulder in shots), 1.5 mm clear of the bumpy inner
   # wall (same lump field as the wall), its top a low heap with a grain image, loose 3D kernels on the heap
   def r_in(a, z):
-    t = z / Hp; return prof(t) - T + 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED))) - 0.0015
+    t = z / Hp; r_ = prof(t) - (wall(t) if HAND else T) + 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED))) - 0.0015
+    return r_ * oor(a, t) - 0.0006 if HAND else r_   # POT_HAND: same squeeze as the wall, 0.6 mm more clear of the coil steps (the fill is sheared with the pot below)
   zf = Hp * float(os.environ.get('POT_FILL', 0.75))
   gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.46, 0.33, 0.2)]   # emmer/einkorn: golden-tan, some darker
   gm = seed_tex('pot_grain', 1024, 9000, 22, gcols, (0.3, 0.22, 0.13), 0.45, 1)
-  fill = lathe_fill('pot_grain_fill', r_in, T * 1.2 + 0.0015, zf, [gm], dome=0.012)
+  fill = lathe_fill('pot_grain_fill', r_in, (TBASE if HAND else T * 1.2) + 0.0015, zf, [gm], dome=0.012)
+  if HAND: fill.data.transform(Matrix(((1, 0, SX, 0), (0, 1, SY, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); fill.data.update()   # lean with the pot
   from mathutils.bvhtree import BVHTree as _BV
   bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.85
   xy = [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(220)]]
@@ -1260,6 +1574,15 @@ for li_, fr_ in ((1, 0.35), (2, 0.1)):   # lower LODs carry their own lighter co
       c_ = o_.copy(); c_.data = o_.data.copy(); sc.collection.objects.link(c_); c_.name = '%s_%s_m%d_LOD%d' % (ID, nm_, i_, li_); c_.parent = e_
       decimate(c_, max(40, int(sum(len(p.vertices) - 2 for p in c_.data.polygons) * fr_))); c_.select_set(True)
 info['contents'] = [c['id'] for c in clist]; info['movers'] = [m_[0] for m_ in MOVERS]
+def vertex_hash(objs):
+  """same SEED -> same build (batch 3, 15 Dec): sha1 of every exported mesh's world vertices at 0.01 mm, by name"""
+  import hashlib; h_ = hashlib.sha1()
+  for o in sorted((o for o in objs if o.type == 'MESH'), key=lambda o: o.name):
+    co = np.empty(len(o.data.vertices) * 3, np.float64); o.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    M_ = np.array(o.matrix_world, np.float64); w_ = co @ M_[:3, :3].T + M_[:3, 3]
+    h_.update(o.name.encode()); h_.update(np.round(w_ * 1e5).astype(np.int64).tobytes())
+  return h_.hexdigest()[:16]
+bpy.context.view_layer.update(); info['vertex_hash'] = vertex_hash([o for o in sc.objects if o.select_get()]); print('ASSEMBLE_HASH', ID, SEED, info['vertex_hash'])
 L0_['tw'] = json.dumps(dict({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']}, **({'contents': clist} if clist else {})))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
