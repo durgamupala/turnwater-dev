@@ -391,8 +391,11 @@ def skytram():
       for x_ in (rx - 0.25, rx + 0.25):
         ring(V3((x_, 0, zw_)), Rw_, rw_, dark, seg=40, rseg=8)   # rubber-lined groove
         bar(V3((x_, -0.03, zw_)), V3((x_, 0.03, zw_)), Rw_ - 0.01, steel, sides=24)   # wheel web
-        bar(V3((x_, -0.21, zw_)), V3((x_, 0.21, zw_)), 0.025, steel, sides=12)   # axle
-        for sy in (-1, 1): bar(V3((x_, sy * 0.21, zw_)), V3((x_, sy * 0.25, zw_)), 0.04, steel, sides=6)   # axle nuts
+        bar(V3((x_, -0.24, zw_)), V3((x_, 0.24, zw_)), 0.025, steel, sides=12)   # axle (through both plates into the nuts)
+        # 15 Dec (highward fixes): the nuts ran 0.21-0.25, so their inner end lay 2.5 mm inside the 25 mm rocker plate
+        # (0.2075-0.2325) next to its inner face: after LOD it became 1 coplanar pair (world_rules surfaces). A nut sits
+        # on the plate's OUTER face: start 6.5 mm inside the plate, stand 3.3 cm proud of it
+        for sy in (-1, 1): bar(V3((x_, sy * 0.226, zw_)), V3((x_, sy * 0.265, zw_)), 0.04, steel, sides=6)   # axle nuts
   panel(V3((0, 0, zc + 0.78)), (4.5, 0.66, 0.03), carr, bevel=0.3)   # rain cover over the wheels
   for x_ in (-2.1, -0.3, 0.3, 2.1):
     for sy in (-1, 1): bar(V3((x_, sy * 0.3, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.765)), 0.015, steel, sides=6)   # cover posts on the bogie plate tops
@@ -598,8 +601,12 @@ def skyskiff():
   outrigger beams, low windscreen of real glass, landing skids. Lift is plain fan thrust (no lift mineral): hover power and
   endurance from momentum theory at Highward's altitude are checked in physics.py."""
   Ls, Ws, Hs = F['hull_m']; zs = F.get('skid_h', 0.32); R = F.get('duct_r', 0.75)
-  paint = _mat('hw_paint_skiff', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.56, 0.56, 0.54))), contrast=0.15, rough=0.35, smooth=True)   # white composite like real eVTOLs (dark red read luma 0.05 vs real 0.15, hw9c)
-  ductp = _mat('hw_paint_duct', None, 'blue_metal_plate', 1.5, target=tuple(F.get('duct', (0.3, 0.035, 0.022))), contrast=0.15, rough=0.35, smooth=True)
+  # 15 Dec (highward fixes): gloss_coat (fit, default on): eVTOL and boat composite white is clear-coated (gelcoat /
+  # polyurethane topcoat), a dielectric gloss at IOR 1.5 like the repo's car, jet and coach paints (spec 1.0). Plain
+  # 'paint' bakes at the natural-sheen 0.5, which glb_audit flagged 'dulled' and the photo read as chalky white
+  gc_ = bool(F.get('gloss_coat', True)); gsp_ = 1.0 if gc_ else None; grf_ = 0.25 if gc_ else 0.35
+  paint = _mat('hw_paint_skiff', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.56, 0.56, 0.54))), contrast=0.15, rough=grf_, smooth=True, spec=gsp_)   # white composite like real eVTOLs (dark red read luma 0.05 vs real 0.15, hw9c)
+  ductp = _mat('hw_paint_duct', None, 'blue_metal_plate', 1.5, target=tuple(F.get('duct', (0.3, 0.035, 0.022))), contrast=0.15, rough=grf_, smooth=True, spec=gsp_)
   carbon = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   seat = _mat('hw_seat_leather', None, 'brown_leather', 3.0, target=(0.07, 0.045, 0.03), contrast=0.7, rough=0.55)
@@ -661,7 +668,7 @@ def skyskiff():
   # hw10b review (asset thread): one even white with no seams, hatches, stripes or small parts read as CG. Real composite
   # prototypes show panel joints, a cheat line, access hatches with fasteners, nav lights, an antenna and a pitot probe.
   seam = _mat('hw_seam', None, 'rubber_tiles', 4.0, target=(0.1, 0.1, 0.105), contrast=0.2, rough=0.6)
-  accent = _mat('hw_paint_accent', None, 'blue_metal_plate', 1.5, target=tuple(F.get('accent', (0.05, 0.07, 0.1))), contrast=0.15, rough=0.4, smooth=True)
+  accent = _mat('hw_paint_accent', None, 'blue_metal_plate', 1.5, target=tuple(F.get('accent', (0.05, 0.07, 0.1))), contrast=0.15, rough=0.4 if not gc_ else 0.3, smooth=True, spec=gsp_)
   def hp_(x, a, off):   # point on the hull skin at station x, section angle a (0 = port sheer, pi/2 = keel), off proud of it
     hw = hw_(x); top = zt_(x); y = -hw * math.cos(a); z = top - (top - zk) * math.sin(a) ** 0.55
     n_ = V3((0, y, (z - (top + zk) / 2) * 0.4)).normalized(); return V3((x, y, z)) + n_ * off

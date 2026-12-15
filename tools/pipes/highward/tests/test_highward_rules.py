@@ -54,7 +54,9 @@ class SpecRules(unittest.TestCase):
       with self.subTest(id_): self.assertEqual(hw_rules.spec_issues(s['fit'], s['engine']), [])
 
   def test_coefficient_outside_real_limits_fails(self):
-    bad = {'cell_share': 0.99, 'keel_r_share': 1.2, 'figure_of_merit': 0.95, 'duct_gain': 1.8, 'wh_per_kg': 900,
+    # keel_r_share: the limit was widened to 2.5 decks on 13 Dec (cell roof drawn; districts use 2.0), so 1.2 is now
+    # a real keel and the planted fault must lie past 2.5
+    bad = {'cell_share': 0.99, 'keel_r_share': 3.0, 'figure_of_merit': 0.95, 'duct_gain': 1.8, 'wh_per_kg': 900,
            'cl_max': 2.4, 'oswald': 1.3, 'cd0': 0.01, 'gsm': 20, 'crowd_kpa': 2.5, 'rope_k': 1.6, 'sag': 0.4}
     self.assertEqual(set(bad), set(hw_rules.REAL_LIMITS), 'every limit has a planted fault')
     for k, v in bad.items():
