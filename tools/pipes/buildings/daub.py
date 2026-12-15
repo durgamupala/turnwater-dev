@@ -11,15 +11,21 @@
 #   info = daub.coat(bm, uv, Pw, mi, pieces, seed, wattle=(bm2, uv2, mi2), corners=[(u, z, su, sz)], ...)
 # Vertex layer 'ao' (float) on bm: 1 on the coat face, low at the bottom of cracks and patch rims; callers multiply
 # their weathering colour by it, so cracks read dark in game too (glTF COLOR_0).
-import math, random
+# stain=True (b3 follow-up, DAUB_STAIN): cracks that read from across the street, not only up close. Wider, darker
+# cracks with a damp halo; rain that runs out of every crack and off every fallen patch leaves a dark streak down the
+# coat; and the clay itself varies (patches re-daubed or limewashed at different times, warmer and cooler). Written
+# to a vertex float_color layer 'tint' (rgb multiplier) that callers fold into COLOR_0 with 'ao'.
+# top=f(u) (gables): the coat follows a sloping upper edge (under a rafter or the roof) instead of a level one.
+import math, random, os
 from mathutils import Vector, noise
 import craft
 
 def _n(x, y, s): return noise.noise(Vector((x, y, s)))
 
 def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=0.1, tile=2.0, patch_density=0.11,
-         crack_density=0.09, patch_low=True, max_patches=None, shrink=0.004):
+         crack_density=0.09, patch_low=True, max_patches=None, shrink=0.004, top=None, stain=False):
   rnd = random.Random(seed * 101 + 7); S = seed * 0.731
+  old_faces = set(bm.faces) if top is not None else None   # what the bmesh held before this coat (cuts touch only ours)
   pieces = [p for p in pieces if p[1] - p[0] > 0.05 and p[3] - p[2] > 0.05]
   if not pieces: return {'cells': 0}
   U0, U1 = min(p[0] for p in pieces), max(p[1] for p in pieces); Z0, Z1 = min(p[2] for p in pieces), max(p[3] for p in pieces)
@@ -33,6 +39,10 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
   zb, zlock = breaks(Z0, Z1, [p[2] for p in pieces] + [p[3] for p in pieces])
   NU, NZ = len(ub) - 1, len(zb) - 1
   kept = [[any(p[0] - 1e-6 <= (ub[i] + ub[i + 1]) / 2 <= p[1] + 1e-6 and p[2] - 1e-6 <= (zb[k] + zb[k + 1]) / 2 <= p[3] + 1e-6 for p in pieces) for k in range(NZ)] for i in range(NU)]
+  if top is not None:   # sloping upper edge: a cell stays while its floor is under the line at either side; its corners are pulled down onto the line
+    for i in range(NU):
+      for k in range(NZ):
+        if kept[i][k] and not zb[k] < max(top(ub[i]), top(ub[i + 1])) - 0.015: kept[i][k] = False
   # distance (in cells) to the nearest void cell or the wall's edge: patches keep 2 cells of coat round openings
   INF = 99; dist = [[INF if kept[i][k] else 0 for k in range(NZ)] for i in range(NU)]
   from collections import deque
@@ -94,7 +104,8 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
     elif b1 != b2 and a1 == a2: e = ('h', a1, K)                 # below/above neighbours share the z line K
     else: return False
     return e not in crack
-  ao = bm.verts.layers.float.get('ao') or bm.verts.layers.float.new('ao')
+  if stain and bm.verts.layers.float_color.get('tint') is None: bm.verts.layers.float_color.new('tint')   # (a new layer invalidates vertex handles: make it before any vertex)
+  ao = bm.verts.layers.float.get('ao') or bm.verts.layers.float.new('ao'); FRONT = []
   VF, VB = {}, {}                                                  # (I, K, cell) -> front / back vertex
   def touches(I, K, grid):
     return any(0 <= a < NU and 0 <= b < NZ and grid(a, b) for a, b in ((I - 1, K - 1), (I, K - 1), (I - 1, K), (I, K)))
@@ -127,13 +138,18 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
           cu = sum((ub[a] + ub[a + 1]) / 2 for a, b in ks) / len(ks) - u; cz = sum((zb[b] + zb[b + 1]) / 2 for a, b in ks) / len(ks) - z
           L_ = math.hypot(cu, cz) or 1.0; g_ = shrink * (0.6 + 0.8 * max(0.0, 0.5 + _n(u * 6.3, z * 6.3, S + 3.7)))
           ju += cu / L_ * g_; jz += cz / L_ * g_
+      clamp = False   # (the sloping edge is cut by planes after the faces are made, below)
+      if clamp: dfront = DC - 0.004 - 0.007 - min(0.026, max(0.0, 0.012 + 0.008 * _n(u * 1.3, top(u) * 1.3, S + 4.4)))   # tucked under the sloping edge
       for g in groups.values():
         uu, zz = u + ju, z + jz; split = len(g) < len(cs)
+        if clamp: uu, zz = u, top(u)   # every row above the line lands on the same point: the cell closes to a triangle (welded below)
         if split:                                                 # a crack passes this point: pull this side back from it
           cu = sum((ub[a] + ub[a + 1]) / 2 for a, b in g) / len(g) - u; cz = sum((zb[b] + zb[b + 1]) / 2 for a, b in g) / len(g) - z
-          L = math.hypot(cu, cz) or 1.0; gap = 0.0022 + 0.0012 * (1 + _n(u * 9.1, z * 9.1, S + 6.6))
-          uu += cu / L * gap; zz += cz / L * gap
-        vf = bm.verts.new(Pw(uu, dfront - (0.002 if split else 0.0), zz)); vf[ao] = 0.82 if (split or rim) else 1.0
+          L = math.hypot(cu, cz) or 1.0; gap = (0.0035 + 0.002 * (1 + _n(u * 9.1, z * 9.1, S + 6.6))) if stain else (0.0022 + 0.0012 * (1 + _n(u * 9.1, z * 9.1, S + 6.6)))
+          if not clamp: uu += cu / L * gap; zz += cz / L * gap
+        if clamp: split = False   # cells meeting only at a corner on the line are not a crack
+        vf = bm.verts.new(Pw(uu, dfront - ((0.004 if stain else 0.002) if split else 0.0), zz)); vf[ao] = (0.4 if split else 0.65) if (stain and (split or rim)) else 0.82 if (split or rim) else 1.0
+        if stain: FRONT.append((vf, uu, zz, split))
         vb = bm.verts.new(Pw(uu, 0.0, zz)); vb[ao] = 0.3
         for c in g: VF[(I, K, c)] = vf; VB[(I, K, c)] = vb
   out_w = (Vector(Pw(0.0, 1.0, 0.0)) - Vector(Pw(0.0, 0.0, 0.0))).normalized()
@@ -160,6 +176,62 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
         mid = (a.co + b.co) / 2
         try: F((a, b, b2, a2), (mid - cen).normalized())
         except ValueError: pass   # a one-edge crack closes at both tips: its two walls would be one face
+  if stain: _stain(bm, FRONT, crack, ub, zb, patches, S, ao)
+  if top is not None:   # sloping upper edge (a gable under its rafters): cut the coat with the plane of each rafter line
+    # and close every cut with a flat cap. (Pulling cell corners down onto the line left zero-thickness faces where a
+    # crack met the line: non-manifold edges on some seeds.) top is read as two straight lines, one from each end of the
+    # run; where both cut the same piece the coat is first split at the apex, and the caps of the two slopes meet on a
+    # front-to-back edge there.
+    import bmesh as _bmesh
+    new_ = [f for f in faces if f.is_valid]
+    PL = []
+    for ua_, ub_ in ((U0, U0 + 0.25), (U1, U1 - 0.25)):
+      A = Vector(Pw(ua_, 0.0, top(ua_))); B = Vector(Pw(ub_, 0.0, top(ub_))); C = Vector(Pw(ua_, 1.0, top(ua_)))
+      nn = (B - A).cross(C - A).normalized()
+      if nn.dot(Vector(Pw(ua_, 0.0, top(ua_) + 1.0)) - A) < 0: nn = -nn
+      PL.append((A, nn))
+    def geom():
+      nonlocal new_
+      new_ = [f for f in bm.faces if f not in old_faces]; fs = new_
+      return list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs
+    outside = [any((v.co - A).dot(nn) > 1e-6 for f in new_ for v in f.verts) for A, nn in PL]
+    both = all(outside)
+    if both:   # the apex: where the two rafter lines meet (u from slopes), split the coat with the vertical plane there
+      s0 = (top(U0 + 0.25) - top(U0)) / 0.25; s1 = (top(U1 - 0.25) - top(U1)) / -0.25
+      if abs(s0 - s1) > 1e-6:
+        ux = (top(U1) - top(U0) + s0 * U0 - s1 * U1) / (s0 - s1)
+        Ax = Vector(Pw(ux, 0.0, 0.0)); nx = (Vector(Pw(ux + 1.0, 0.0, 0.0)) - Ax).normalized()
+        _bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=Ax, plane_no=nx, dist=1e-6)
+    for (A, nn), o_ in zip(PL, outside):
+      if o_: _bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=A, plane_no=nn, clear_outer=True, dist=1e-6)
+    geom()
+    on = lambda v, A, nn: abs((v.co - A).dot(nn)) < 2e-5
+    open_ = {e for f in new_ for e in f.edges if len(e.link_faces) == 1}
+    extra = []
+    if both:   # tie the two cuts together across the coat's depth at the apex
+      ap = sorted({v for e in open_ for v in e.verts if on(v, *PL[0]) and on(v, *PL[1])}, key=lambda v: (v.co - PL[0][0]).dot(PL[0][1].cross(PL[1][1])))
+      for a, b in zip(ap[0::2], ap[1::2]):
+        if not any(b in e.verts for e in a.link_edges): extra.append(bm.edges.new((a, b)))
+    hf_ = []
+    for A, nn in PL:
+      es = [e for e in list(open_) + extra if e.is_valid and on(e.verts[0], A, nn) and on(e.verts[1], A, nn)]
+      if es: hf_ += _bmesh.ops.holes_fill(bm, edges=es, sides=0)["faces"]
+    for f in hf_:
+      f.material_index = mi
+      if uv is not None:
+        for l in f.loops: co = l.vert.co; l[uv].uv = (co[ax] / tile + co.z / tile * 0.3, co.z / tile + 0.37)
+    new_ = [f for f in new_ if f.is_valid] + hf_
+    _bmesh.ops.recalc_face_normals(bm, faces=new_)
+    # a crack that opens at the coat's foot can leave one wall face standing alone across the gap (a fin): open on its
+    # two short sides, the third face on its long ones. Drop such fins.
+    fin_ = [f for f in bm.faces if f not in old_faces and any(len(e.link_faces) == 1 for e in f.edges) and any(len(e.link_faces) > 2 for e in f.edges)
+            and all(len(e.link_faces) != 2 for e in f.edges)]
+    if fin_:
+      _bmesh.ops.delete(bm, geom=fin_, context='FACES_ONLY')
+      lo_ = [e for e in bm.edges if not e.link_faces]
+      if lo_: _bmesh.ops.delete(bm, geom=lo_, context='EDGES')
+    lo_ = [e for e in bm.edges if not e.link_faces]
+    if lo_: _bmesh.ops.delete(bm, geom=lo_, context='EDGES')
   # ---- wattle in the patches: stakes every ~0.3 m, rods woven in and out between them
   nrod = 0
   if wattle is not None and patches:
@@ -194,3 +266,37 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
         craft.rod(bm2, uv2, [Vector(Pw(u, mid, a)), Vector(Pw(u + 0.004, mid, (a + b) / 2)), Vector(Pw(u, mid, b))], rs, mi2, ring=6, seed=seed + 77); nrod += 1
       u += sp
   return {'cells': sum(map(sum, present)), 'patches': len(patches), 'cracks': len(crack), 'rods': nrod, 'faces': len(faces)}
+
+
+def _stain(bm, FRONT, crack, ub, zb, patches, S, ao):
+  """Colour that carries a daub wall at a distance (stain=True): a damp halo round each crack, a streak run down by rain
+  from every crack and from the foot of every fallen patch, and slow variation in the clay (re-daubed and limewashed
+  at different times). Writes 'tint' (rgb multiplier) on the front vertices and darkens 'ao' near cracks."""
+  tl = bm.verts.layers.float_color['tint']
+  src = []   # (u, z, strength, width): where water leaves the coat
+  for e in crack:
+    if e[0] == 'v': u, z = ub[e[1]], (zb[e[2]] + zb[e[2] + 1]) / 2
+    else: u, z = (ub[e[1]] + ub[e[1] + 1]) / 2, zb[e[2]]
+    src.append((u, z, 0.6, 0.04))
+  for uc, zc, ru, rz in patches:   # the foot of a fallen patch: grit and clay washed out of it
+    for t in (-0.6, -0.2, 0.2, 0.6): src.append((uc + ru * t, zc - rz * 0.9, 0.8, 0.06))
+  src.sort(key=lambda q: q[0]); import bisect as _bs; us_ = [q[0] for q in src]
+  cu = [(ub[e[1]] if e[0] == 'v' else (ub[e[1]] + ub[e[1] + 1]) / 2, (zb[e[2]] + zb[e[2] + 1]) / 2 if e[0] == 'v' else zb[e[2]]) for e in crack]
+  cu.sort(); cus = [q[0] for q in cu]
+  for v, u, z, split in FRONT:
+    st = 0.0
+    for q in src[_bs.bisect_left(us_, u - 0.2):_bs.bisect_right(us_, u + 0.2)]:
+      dz = q[1] - z
+      if dz < -0.01: continue
+      w = q[3] * (1.0 + 0.6 * max(0.0, dz)) * (0.8 + 0.4 * (0.5 + 0.5 * _n(q[0] * 13.0, z * 2.0, S + 21)))   # streaks widen and wander as they run
+      du = u - q[0] - 0.02 * _n(z * 3.1, q[0], S + 22)
+      st = max(st, q[2] * math.exp(-max(0.0, dz) / (0.45 + 0.35 * (0.5 + 0.5 * _n(q[0] * 7.0, 0.0, S + 23)))) * math.exp(-(du / w) ** 2))
+    halo = 0.0
+    for a, b in cu[_bs.bisect_left(cus, u - 0.07):_bs.bisect_right(cus, u + 0.07)]:
+      halo = max(halo, math.exp(-((u - a) ** 2 + (z - b) ** 2) / (0.06 ** 2)))
+    if not split: v[ao] = min(v[ao], 1.0 - 0.3 * halo)
+    t1 = 0.11 * _n(u * 0.85, z * 0.85, S + 11) + 0.045 * _n(u * 3.2, z * 3.2, S + 12)   # lighter limewashed and darker bare-clay areas
+    h_ = 0.07 * _n(u * 0.6, z * 0.6, S + 13)                                         # warmer ochre and cooler grey clay
+    r, g, b = (1 + t1 * 1.1) * (1 + h_), 1 + t1, (1 + t1 * 0.85) * (1 - h_)
+    k = 1.0 - 0.46 * st
+    v[tl] = (max(0.05, r * k * (1 + 0.04 * st)), max(0.05, g * k), max(0.05, b * k * (1 - 0.1 * st)), 1.0)   # damp clay goes darker and browner
