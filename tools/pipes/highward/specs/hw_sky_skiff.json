@@ -119,7 +119,11 @@
    0.4,
    0.4,
    0.39
-  ]
+  ],
+  "wear_trim": true,
+  "wear_paint": true,
+  "grime": 0.35,
+  "grime_h": 0.6
  },
  "engine": {
   "need": "vehicle",
