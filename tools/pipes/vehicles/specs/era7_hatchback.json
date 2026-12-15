@@ -16,15 +16,38 @@
   "cartoon"
  ],
  "photo": {
-  "query": "hatchback car parked | oi:Car",
+  "query": "oil:Hatchback | oil:Supermini | oil:Hot hatch",
   "control_query": "parked car | oi:Car",
   "control_scan": "wooden_ladder",
   "backplate": "suburban_parking_area",
-  "side_on": 30,
+  "side_on": -30,
   "env": {
    "GROUND_PATCH_TEX": "asphalt_02",
    "FIELD_CONTACT": "0"
-  }
+  },
+  "subject": "a modern five-door hatchback car",
+  "not": [
+   "a damaged, wrecked or rusty car",
+   "a tiny microcar or quadricycle",
+   "a car interior or dashboard",
+   "a crowded car park or street with many cars",
+   "a van, minivan or people carrier",
+   "a vintage or classic car",
+   "a toy or scale model car"
+  ],
+  "not_title": [
+   "wreck",
+   "crash",
+   "damaged",
+   "interior",
+   "dashboard",
+   "engine",
+   "rust",
+   "abandoned",
+   "microcar",
+   "toy"
+  ],
+  "cam_elev": 12
  },
  "fit": {
   "form": "hatchback",
@@ -143,14 +166,24 @@
   "weighted_normals": true,
   "grime": 0.12,
   "grime_h": 0.3,
-  "paint_rough": 0.32,
-  "paint_metal": 0.35,
+  "paint_rough": 0.12,
+  "paint_metal": 0.0,
   "nose_taper_m": 0.8,
   "nose_w": 0.78,
+  "nose_corner_m": 0.36,
+  "nose_corner_p": 2.6,
+  "nose_cap_w": 0.42,
+  "nose_roll_m": 0.07,
   "tail_taper_m": 0.4,
   "roof_w0": 0.9,
   "roof_wg": 0.18,
-  "body": "panelled"
+  "body": "panelled",
+  "body_station_mix": 0.7,
+  "glass_tint": [
+   0.2,
+   0.23,
+   0.22
+  ]
  },
  "engine": {
   "need": "travel",
@@ -167,5 +200,5 @@
    }
   }
  },
- "weather": "paint grime=0.2 edge=0.06 var=0.05"
+ "weather": "paint grime=0.05 edge=0.03 var=0.03"
 }
