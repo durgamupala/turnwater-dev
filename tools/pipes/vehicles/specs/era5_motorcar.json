@@ -14,7 +14,7 @@
   "windscreen glass"
  ],
  "photo": {
-  "query": "veteran car | oil:Vintage car | oi:Car",
+  "query": "oil:Ford model t | oil:Touring car | oil:Phaeton | oil:Steam car",
   "control_query": "vintage car | oi:Car",
   "control_scan": "wooden_ladder",
   "side_on": 25,
