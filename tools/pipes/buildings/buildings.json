@@ -1451,6 +1451,9 @@
    "wall_ext": 0.35,
    "wall_int": 0.15,
    "kit": "concrete_flat",
+   "kit_over": {
+    "plinth": "granite_tile"
+   },
    "room_kit": "flat",
    "window": [
     1.5,
@@ -1615,6 +1618,9 @@
    "hall_at": 0.5,
    "hall_w": 2.0,
    "kit": "stone_slate",
+   "kit_over": {
+    "plinth": "white_sandstone_blocks_02"
+   },
    "room_kit": "era4",
    "window": [
     1.0,
@@ -1690,6 +1696,9 @@
    "hall_at": 0.5,
    "hall_w": 2.1,
    "kit": "modern_flat",
+   "kit_over": {
+    "plinth": "granite_tile"
+   },
    "room_kit": "era5",
    "window": [
     2.2,
@@ -1766,6 +1775,9 @@
    "wall_ext": 0.35,
    "wall_int": 0.15,
    "kit": "modern_flat",
+   "kit_over": {
+    "plinth": "granite_tile"
+   },
    "room_kit": "flat",
    "window": [
     1.8,
