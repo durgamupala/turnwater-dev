@@ -1072,3 +1072,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Still open: identical, perfectly straight 4 cm tubes read as a render (realness -8 vs real reed -5.4) whatever the scan (rough_wood or a lengthwise bamboo grain, which read as plastic): needs per-stem variation (bend, nodes, tone), not a texture.
 
 - 15 Dec (vehicles, cart): three-view CPU check, pod contrast z -2.5. Orange oak to weathered grey rough_wood (spec wood "weathered", tone 0.13/0.115/0.095, contrast 1.3), as the brief says: -5.4 -> -4.8. Tried and dropped: dry_hay_field backplate (-5.8, sat +2.5) and FILL 0.97 (-5.5). Wheeled vehicles need ROOTED=1 in the shot: settle returns None on wheels + pole (180 contact points).
+## Galaxies pass the three-view check (space, 15 Dec, from duet/step1-galaxies-nebula 35587ac)
+- Problem: galaxies scored typicality ~0.26 on the median of three views (as framed, wider field, tilt +8 deg).
+- Causes: galaxy photo() clipped at 1.0 (flat white core disc); its FFT Gaussian at sigma ~1 px rang (dashed bars through stars); H II knots were an even string of same-size beads on smooth arms.
+- Fix: highlight shoulder ('knee'), separable blur under 2 px, clumped H II complexes, OB-association knots round the crest drifting downstream, arm-parallel dust filaments, knots splatted in the mid-plane behind half the dust (render 150 s -> 12 s). CPU three-view precheck PASS (median 0.51 / 0.36); gates pass on all 6 views.
+- Nebula side of that branch NOT merged: seen from x/y/z sides both nebulae read as renders (realness -5.2/-5.7); the blister also fails the line-layer gate side-on, because layers are measured on the projected image.
