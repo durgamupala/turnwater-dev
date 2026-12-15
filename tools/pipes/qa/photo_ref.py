@@ -436,6 +436,24 @@ if __name__ == '__main__':
        ow.paste(t, (x0, 20)); dd.rectangle([x0, 20, x0 + 170, 84], fill=(200, 40, 40) if lab == 'OURS' else (40, 40, 40))
        dd.text((x0 + 14, 26), lab, fill=(255, 255, 255), font=fnt); x0 += t.width + 20
      ow.save(os.path.join(OUT, 'OWNER_%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=88)
+   # VIEWS (wear + props 14 Dec: one framing/turn moved the same asset 1-3 z points; a pot scored -6.4..-9.5 by turn):
+   # renders named NAME.v1.png, NAME.v2.png, NAME.v3.png ... are views of ONE subject. The view with the MEDIAN realness
+   # stands for the group (verdict, control comparison); the other views stay in the report marked view_of and are not
+   # judged. A control listed as any one view of its group selects the whole group. qa/views.sh renders them.
+   import re as _rv
+   _grp = {}
+   for x in res:
+     m_ = _rv.match(r'(.*)\.v\d+(\.[A-Za-z]+)$', os.path.basename(x['render']))
+     if m_: _grp.setdefault(m_.group(1) + m_.group(2), []).append(x)
+   _ctl_base = os.path.basename(s.get('control') or '')
+   for g_, xs in _grp.items():
+     if len(xs) < 2: continue
+     xs_ = sorted(xs, key=lambda x: x['p_photo']); med = xs_[(len(xs_) - 1) // 2] if len(xs_) % 2 else xs_[len(xs_) // 2 - 1]   # median; even count: the lower middle
+     for x in xs: x['view_group'] = g_; x['view_scores'] = [y['p_photo'] for y in xs_]
+     for x in xs:
+       if x is not med: x['view_of'] = os.path.basename(med['render'])
+     if any(os.path.basename(x['render']) == _ctl_base for x in xs): s['control'] = med['render']
+   _views = [x for x in res if x.get('view_of')]; res = [x for x in res if not x.get('view_of')]
    # a control (our render of the REAL thing through the same renderer) must pass first; if it fails, the renderer
    # or check setup is wrong, not the asset
    ctl = [x for x in res if s.get('control') and os.path.basename(x['render']) == os.path.basename(s['control'])]
@@ -469,7 +487,7 @@ if __name__ == '__main__':
        elif x is not c0 and x['clip_sim'] < c0['clip_sim'] - 0.02:
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
-   report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'refs_dropped': dropped, 'renders': res,
+   report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'refs_dropped': dropped, 'renders': res, 'other_views': _views,
                       'grey_refs': GREY, 'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(len(NAMES))},   # mean, sd: lets shots be tuned off-pod
                       'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
    print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)

@@ -7,6 +7,15 @@
 P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; BL=${BL:-/tmp/bpyenv/bin/python}; R=${2:-/tmp/devpre}; S=${PRE_SAMPLES:-64}
 export TABLE_SAT=${TABLE_SAT:-0.75}   # same as devices/run.sh (oak table saturation)
 mkdir -p $R/final/shots $R/controls
+# PRE_VIEWS=3 (14 Dec, shared median-of-views verdict, hukg42 6abfb3a5): besides NAME_room.png also NAME_room.v1/.v2/.v3.png
+# = as set, frame x0.85, camera 8 deg higher (else turned 15 deg); item and control alike. photo_ref judges each on its median.
+views(){ local shotenv="$1" out="$2" glb="$3" place="$4"; shift 4; [ "${PRE_VIEWS:-1}" = 3 ] || return 0
+  local f0=$(echo "$shotenv" | grep -o 'FILL=[0-9.]*' | cut -d= -f2); [ -n "$f0" ] || f0=$(case $place in table) echo 0.42;; wall) echo 0.72;; *) echo 0.55;; esac)
+  local e0=$(echo "$shotenv" | grep -o 'ELEV=[0-9.]*' | cut -d= -f2); local o=${out%.png}
+  cp $out $o.v1.png
+  env $shotenv "$@" FILL=$(python3 -c "print(round($f0*0.85,3))") SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $glb $o.v2.png 720 > /dev/null 2>&1
+  if [ -n "$e0" ]; then env $shotenv "$@" ELEV=$(python3 -c "print($e0+8)") SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $glb $o.v3.png 720 > /dev/null 2>&1
+  else env $shotenv "$@" VIEW_AZ=47 SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $glb $o.v3.png 720 > /dev/null 2>&1; fi; }
 python3 - "$P/devices.json" "$1" > $R/items.txt <<'PY'
 import json, sys
 only = sys.argv[2].split(',')
@@ -20,6 +29,7 @@ while read id rec room place ctl wx shotenv; do
     [ -s $R/final/${id}_wx.glb ] && mv $R/final/${id}_wx.glb $R/final/${id}_bl.glb
   fi
   env $shotenv ROOM=$room PLACE=$place SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_room.png 720 > $R/final/shots/${id}_room.log 2>&1
+  views "$shotenv" $R/final/shots/${id}_room.png $R/final/${id}_bl.glb $place ROOM=$room PLACE=$place
   if [ "$ctl" != "-" ]; then
     d=$R/controls/$ctl
     if [ ! -f $d/$ctl.gltf ]; then python3 - "$ctl" "$d" <<'PY'
@@ -34,6 +44,7 @@ for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, re
 PY
     fi
     cm=; [ "$place" = wall ] && cm="MOUNT=wall"; env $shotenv $cm ROOM=$room PLACE=$place SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $d/$ctl.gltf $R/final/shots/control_${ctl}_${id}_room.png 720 > /dev/null 2>&1
+    views "$shotenv" $R/final/shots/control_${ctl}_${id}_room.png $d/$ctl.gltf $place $cm ROOM=$room PLACE=$place
   fi
 done < $R/items.txt
 python3 - "$P/devices.json" "$R" "$1" > $R/subjects.json <<'PY'
@@ -46,6 +57,10 @@ for p in cfg['items']:
   it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': [r], 'not': p.get('not', []), 'not_title': p.get('not_title', []), 'subject': p.get('subject') or p['name']}
   c = '%s/final/shots/control_%s_%s_room.png' % (R, p.get('control', '-'), p['id'])
   if os.path.exists(c): it['renders'] = [c, r]; it['control'] = c
+  vv = lambda f: [f[:-4] + '.v%d.png' % k for k in (1, 2, 3)]
+  if all(os.path.exists(v) for v in vv(r)):   # PRE_VIEWS=3: judge on the median view of each
+    it['renders'] = vv(r)
+    if os.path.exists(c) and all(os.path.exists(v) for v in vv(c)): it['renders'] = vv(c) + vv(r); it['control'] = vv(c)[0]
   out.append(it)
 print(json.dumps(out))
 PY
