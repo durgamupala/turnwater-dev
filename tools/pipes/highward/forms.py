@@ -10,7 +10,7 @@
 #   paperglider - Ira's folded paper glider (prologue 0:06 and the title card), a dart folded from one sheet
 # Frame: x along the length, z up, ground at z = 0. Glass parts use real clear glass (material flagged tw_clear: kept
 # out of the bake by craft.py, exported with KHR transmission).
-import bpy, bmesh, math, mathutils
+import bpy, bmesh, math, mathutils, os
 from mathutils import Vector as V3, Matrix
 
 
@@ -1361,7 +1361,12 @@ def districtisland():
     me.uv_layers.new(); log_uv(o); return finish(o, mat)
   # backing shell 0.25 m inside the skin; a step gets two rows (just under and over) so its ledge is a real shelf
   brow = [(0.3, -0.25)]
-  for z_ in [Dt * (k / 30) ** 2 for k in range(2, 31)] + [z2_ for t_ in tz_ for z2_ in (t_ - 0.01, t_ + 0.01)] + [D - 0.01]:
+  # 15 Dec (duet b3-audit-fixes): a CONE tip is straight along every meridian, so its 29 tip rows were collinear; lod.py's
+  # collapse decimation removed them for free and the tip strips came out as tip-to-shoulder slivers whose UVs collapsed
+  # (glb_audit uvcollapse 0.87% on hw_district_island_tiered, the dark backing smeared with a street texel). The same
+  # cone needs only its two end rows (identical surface); para and bowl tips are curved and keep theirs.
+  tip_rows = [Dt] if F.get('keel_tip', 'para') == 'cone' and os.environ.get('HW_CONE_TIP_ROWS', '1') == '1' else [Dt * (k / 30) ** 2 for k in range(2, 31)]
+  for z_ in tip_rows + [z2_ for t_ in tz_ for z2_ in (t_ - 0.01, t_ + 0.01)] + [D - 0.01]:
     brow.append((z_, -0.25))
   brow.sort(); loft(brow, back, 'keel')
   # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
