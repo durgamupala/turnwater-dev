@@ -793,6 +793,8 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
+if F.get('pipeline') == 'works' and float(os.environ.get('CRAFT_WEAR', '0')) > 0:   # duet 15 Dec: use-driven wear (works/wear.py), off by default
+  exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'works', 'wear.py')).read())
 GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'cruiseship', 'steamtug', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane', 'submersible', 'airliner') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
@@ -844,6 +846,9 @@ if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map to
     for nd in list(m.node_tree.nodes):
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
     for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+if METAL and '_WEAR' in globals():   # wear: rust, soot, dust and mud take the metal sheen off; polish and chips bare it
+  _m = out_imgs['metal']; _pm = _np.empty(len(_m.pixels), dtype=_np.float32); _m.pixels.foreach_get(_pm); _pm = _pm.reshape(-1, 4)
+  _v = _np.clip(_pm[_WEAR['ix'], 0] * _WEAR['mm'] + _WEAR['ma'], 0, 1); _pm[_WEAR['ix'], 0] = _pm[_WEAR['ix'], 1] = _pm[_WEAR['ix'], 2] = _v; _m.pixels.foreach_set(_pm.ravel()); _m.update()
 # material-ID map (not shipped): one flat colour per source material, so the white-patch pass (qa/delight.py MATID=)
 # judges each texel against its own material: a stainless roof beside dark paint is two materials, not a pale patch
 _used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
@@ -870,7 +875,10 @@ if len(_used) > 1:
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
 # 0.5 still lit slat tops white in sun (11 Dec). (A comment once swallowed the two statements below: keep them first.)
-_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], float(F.get("rough_min", os.environ.get("CRAFT_ROUGH_MIN", "0.65")))); _r.pixels.foreach_set(_px.ravel()); _r.update()
+_rmin_ = float(F.get("rough_min", os.environ.get("CRAFT_ROUGH_MIN", "0.65")))
+if '_WEAR' in globals():   # hand polish and fresh oil are the one glossy thing on a dry machine: they keep their own roughness
+  _rmin_ = _np.full(len(_px) // 4, _rmin_, _np.float32); _g_ = _WEAR['gloss']; _rmin_[_WEAR['ix']] = _rmin_[_WEAR['ix']] * (1 - _g_) + _np.minimum(_rmin_[_WEAR['ix']], 0.32) * _g_; _rmin_ = _rmin_[:, None]
+_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], _rmin_); _r.pixels.foreach_set(_px.ravel()); _r.update()
 for k, im in out_imgs.items(): im.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_%s.png' % k); im.file_format = 'PNG'; im.save()
 # final single material on the atlas
 fm = bpy.data.materials.new('baked'); fm.use_nodes = True; n = fm.node_tree.nodes; L = fm.node_tree.links; b = n['Principled BSDF']
@@ -904,7 +912,7 @@ _sp_used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
 _lvs = {m.name: _lv(m) for m in _sp_used}
 _cls = {m.name: ('lacquer' if m.get('tw_spec', 0) >= 0.8 else _MW.classify(m.name, float(m.get('tw_metal', 0)))) for m in _sp_used}
 if F.get('spec_level') is not None and len(set(_lvs.values())) <= 1: _lvs = {k: float(F['spec_level']) for k in _lvs}   # old single-value specs
-if len(set(round(v, 3) for v in _lvs.values())) > 1:
+if len(set(round(v, 3) for v in _lvs.values())) > 1 or ('_WEAR' in globals() and float(_WEAR['gloss'].max()) > 0.3):
   saved = {}
   for m in _sp_used:
     out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
@@ -925,6 +933,9 @@ if len(set(round(v, 3) for v in _lvs.values())) > 1:
   # glTF reads specularFactor from the texture's ALPHA (RGB is specular colour): alpha = factor, white RGB, and the
   # same Alpha x 0.5 node the Blender importer builds, so export and re-import (lod.py) keep factor 1.0 = level 0.5
   _ps = _np.empty(len(im_sp.pixels), dtype=_np.float32); im_sp.pixels.foreach_get(_ps); _ps = _ps.reshape(-1, 4); _ps[:, 3] = _ps[:, 0]; _ps[:, :3] = 1.0
+  if '_WEAR' in globals():   # polished and oiled texels reflect: specular 0.5 at full polish (the natural-sheen cap glb_audit holds), block-max down to the spec map's size
+    _gf = _np.zeros(RES * RES, _np.float32); _gf[_WEAR['ix']] = _WEAR['gloss']; _sz = im_sp.size[0]; _bk = RES // _sz
+    _gs = _gf.reshape(_sz, _bk, _sz, _bk).max(axis=(1, 3)).ravel(); _ps[:, 3] = _np.maximum(_ps[:, 3], 0.5 * _gs)
   im_sp.pixels.foreach_set(_ps.ravel()); im_sp.update()
   im_sp.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_spec.png'); im_sp.file_format = 'PNG'; im_sp.save(); out_imgs['spec'] = im_sp
   _mm = n.new('ShaderNodeMath'); _mm.operation = 'MULTIPLY'; _mm.inputs[1].default_value = 0.5
