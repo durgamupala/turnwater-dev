@@ -20,6 +20,11 @@ Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.m
           (metal 1.0) and craft rough map reused as metalness (bicycle tyres silver). Fix: qa/delight.py, pack G+B.
   rough   roughness < 0.3 on a dry material (factor x texture green mean): wet sheen white patches. Fix: ROUGH_MIN.
   albedo  >= 50% of base-colour texels brighter than linear 0.3 on non-metal (minds albedo_gate): raw painted scans.
+          white_ok materials (material_words.json: white paint, pale stone, chalk, frost, salt, bone, 'white' in the name;
+          NOT plain 'plastic') and items in white_ok.json are left out, but even they FAIL above mean linear WHITE_OK_MAX
+          (0.9, brighter than white paint or fresh snow: a blown stand-in). See-through finishes (transmission) are not
+          judged. A crafted atlas (one textured material) with craft.py's raw_N.matid.png beside it (or MATID=) is judged
+          per source material: white_ok texels left out, the rest must pass. GLB_AUDIT_ITEM_WHITE=0 ignores white_ok.json.
   dark    >= 50% texels below linear 0.01 on non-metal: black bakes (UV layer not 'src', metallic node baked).
   blend   alphaMode BLEND on a material with no transparency in it (sorting/fade bugs in game). WARN.
   helper  stray helper mesh (Icosphere/Cube/Empty-like names, < 200 verts): 'figure sinks 1 m'. WARN.
@@ -36,8 +41,8 @@ Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.m
           never split), over > UVSTRETCH_SHARE (2%) of the material's area. Poly Haven trees (bark tiled down thin
           branches): <= 0.75%.
   albedo/dark on a material with no base-colour texture (baseColorFactor only): WARN, same limits.
-Allowed by name: qa/material_words.json (metal / dielectric / dry / semi, shared with low_spec and glb_fix), white stuff
-(albedo), hair/fur (blend).
+Allowed by name: qa/material_words.json (metal / dielectric / dry / semi, shared with low_spec and glb_fix; white_ok for
+albedo), hair/fur (blend). uvstretch/uvcollapse read the UV set the material's textures use (texCoord), not always TEXCOORD_0.
 """
 import io, json, re, struct, sys
 import numpy as np
@@ -45,7 +50,7 @@ from PIL import Image
 import os as _os; sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import material_words as MW
 METAL = MW.METAL   # pyrite and galena have metallic lustre (opaque, high extinction coefficient): metallic 1 is the right PBR for them
 # straw, reed, thatch, rush: dry stems are really pale (VIS albedo about 0.3-0.4, as bright as dry sand)
-WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|straw|reed|thatch|rush|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
+WHITE = MW.WHITE_OK   # qa/material_words.json 'white_ok' (15 Dec: shared, white paint / pale stone / chalk added, plastic left out)
 TRANSP = re.compile(r'hair|fur|leaf|leaves|grass|glass|water|card|alpha|fern|plant|lash|brow|feather|smoke|decal|foam|net', re.I)
 HELPER = re.compile(r'^(icosphere|sphere|cube|empty|plane|helper|proxy|collider|bbox)(\.\d+)?$', re.I)
 
@@ -125,7 +130,34 @@ def _white_ok():
   import os
   try: return set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'white_ok.json')))['ids'])
   except Exception: return set()
-WHITE_IDS = _white_ok()
+WHITE_IDS = _white_ok() if _os.environ.get('GLB_AUDIT_ITEM_WHITE', '1') != '0' else set()   # =0: judge without the item list (does the white_ok class alone clear it?)
+
+def find_matid(path):
+  """craft.py's material-ID map for a crafted atlas (raw_N.matid.png + .json, same UV as the baked textures; not shipped).
+  MATID=<png> wins (as qa/delight.py); else looked for beside the glb and up to 3 folders up (invent/run.sh: props/<id>/
+  c<N>/fit/<id>_bl.glb -> props/<id>/raw_<N>.matid.png; highward build_items.sh: <id>/fit -> <id>/raw_5.matid.png).
+  Returns (png, json) or None: several maps and no c<N> folder to choose by -> None (never a guess)."""
+  import glob
+  e = _os.environ.get('MATID')
+  if e: return (e, e[:-4] + '.json') if _os.path.exists(e) and _os.path.exists(e[:-4] + '.json') else None
+  d = _os.path.dirname(_os.path.abspath(path)); cand = None
+  for _ in range(4):
+    c = re.fullmatch(r'c(\d+)', _os.path.basename(d)); cand = c.group(1) if c and cand is None else cand
+    hits = sorted(glob.glob(_os.path.join(d, 'raw_*.matid.png')))
+    if hits:
+      pick = [h for h in hits if cand and _os.path.basename(h) == 'raw_%s.matid.png' % cand] or (hits if len(hits) == 1 else [])
+      if pick and _os.path.exists(pick[0][:-4] + '.json'): return pick[0], pick[0][:-4] + '.json'
+      return None
+    d = _os.path.dirname(d)
+  return None
+
+def matid_white(mid, shape):
+  """bool mask (shape) of atlas texels whose SOURCE material is white_ok, and the white_ok names found"""
+  png, js = mid
+  names = json.load(open(js)); im = Image.open(png).convert('RGB').resize(shape[::-1], Image.NEAREST)
+  q = (np.asarray(im, np.float32) / 255 * 7 + 0.5).astype(np.int32); k = q[..., 0] * 64 + q[..., 1] * 8 + q[..., 2]
+  wk = {int(round(c[0] * 7)) * 64 + int(round(c[1] * 7)) * 8 + int(round(c[2] * 7)): n for n, c in names.items() if MW.white_ok(n)}
+  return np.isin(k, list(wk)), sorted(wk.values())
 
 E = lambda k, d: float(_os.environ.get(k, d))
 NONMETAL_OK = re.compile(r'paint|rust|oxid|patina|verdigris|corro|coat|enamel|lacquer|varnish|plastic|rubber|wood|handle|grip|leather|cloth|insul|jacket|sleeve|label|print|ceramic|stone|blade.*(?:grass|leaf)|grass|leaf|leaves|wire.?grass', re.I)
@@ -170,14 +202,36 @@ def stretch_outliers(P, T, s1, ok):
       warnings.simplefilter('ignore'); nb = np.nanmedian(med[TV], axis=1)
   return np.exp(ls - nb)
 
+def tex_coord(m):
+  """the UV set a material's textures read: base colour first, then normal, then the other maps; 0 if none says"""
+  p_ = m.get('pbrMetallicRoughness', {})
+  for t_ in (p_.get('baseColorTexture'), m.get('normalTexture'), p_.get('metallicRoughnessTexture'), m.get('occlusionTexture'), m.get('emissiveTexture')):
+    if t_: return int(t_.get('texCoord', 0))
+  return 0
+
 def uv_stretch(J, B):
   """material index -> share of its area on faces stretched across a UV seam, worst ratio"""
   acc_ = {}
-  for me in J.get('meshes', []):
+  lodn = {}   # mesh index -> LOD number from its node name (props/lod.py packs _LOD0/1/2 in one file)
+  for nd in J.get('nodes', []):
+    if 'mesh' in nd and '_LOD' in nd.get('name', ''):
+      t_ = nd['name'].rsplit('_LOD', 1)[1][:1]
+      if t_.isdigit(): lodn[nd['mesh']] = int(t_)
+  for me_i, me in enumerate(J.get('meshes', [])):
+    nm_ = me.get('name', '')
+    lod_ = lodn.get(me_i, int(nm_.rsplit('_LOD', 1)[1][:1]) if '_LOD' in nm_ and nm_.rsplit('_LOD', 1)[1][:1].isdigit() else 0)
     for pr in me['primitives']:
       at = pr['attributes']; mi = pr.get('material')
-      if mi is None or 'TEXCOORD_0' not in at or pr.get('mode', 4) != 4: continue
-      P = acc(J, B, at['POSITION']); UV = acc(J, B, at['TEXCOORD_0'])
+      if mi is None or pr.get('mode', 4) != 4: continue
+      # the UV set the textures are read through (15 Dec, clay pot: the baked normal map sits on TEXCOORD_1 'bake';
+      # judging TEXCOORD_0 checked a layer no texture uses, and missed a smeared bake layer)
+      tc = 'TEXCOORD_%d' % tex_coord(J['materials'][mi])
+      if tc not in at: tc = 'TEXCOORD_0'
+      if tc not in at: continue
+      # 14 Dec: a material with no texture at all (factor-only clear glass, KHR transmission) can't smear; its export
+      # UVs are per-face unit squares, so 4 mm lens rims read as x250 'stretch' (hatchback tail_glass false FAIL)
+      if 'index' not in json.dumps(J['materials'][mi]): continue
+      P = acc(J, B, at['POSITION']); UV = acc(J, B, at[tc])
       T = acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) if 'indices' in pr else np.arange(len(P)).reshape(-1, 3)
       if len(T) == 0: continue
       area, ok, s1 = tri_stretch(P, UV, T); r = stretch_outliers(P, T, s1, ok)
@@ -195,6 +249,8 @@ def uv_stretch(J, B):
       col_ = ok & (area > 1e-8) & (dens < E('UVCOLLAPSE_K', '1e-4') * max(mdens, 1e-12))
       # a whole primitive on one texel is a flat colour by design (Poly Haven tree_small_02 branches): not a cut wall
       if ok.any() and area[col_].sum() > 0.9 * area[ok].sum(): col_ = np.zeros_like(col_)
+      # LOD0 only (highward 13 Dec: lod.py decimation collapses UVs on huge far-LOD triangles; never seen up close)
+      if lod_ > 0: col_ = np.zeros_like(col_)
       a0, a1, w0, c0 = acc_.get(mi, (0.0, 0.0, 0.0, 0.0)); acc_[mi] = (a0 + float(area[ok].sum()), a1 + float(area[bad].sum()), max(w0, float(np.nanmax(np.where(ok, r, np.nan))) if ok.any() else 0.0), c0 + float(area[col_].sum()))
   return {k: (b / max(a, 1e-12), w, c / max(a, 1e-12)) for k, (a, b, w, c) in acc_.items()}
 
@@ -202,6 +258,12 @@ def audit(path):
   import os
   J, B = load(path); cache = {}; out = []; masks = {}
   item_white = os.path.basename(path).split('.')[0].replace('_bl', '') in WHITE_IDS   # qa/white_ok.json
+  # a crafted atlas (ONE textured material holding every source material) is judged per source material when craft's
+  # matid map is found: texels of white_ok materials (hull_white, radiator_white, frost) are left out of the albedo rule
+  n_tex = sum(1 for m_ in J.get('materials', []) if (m_.get('pbrMetallicRoughness', {}).get('baseColorTexture')))
+  try: mid = find_matid(path) if n_tex == 1 else None
+  except Exception: mid = None
+  WMAX = E('WHITE_OK_MAX', '0.9')
   up = unpack_if_needed(path)
   if up:
     try: J2, B2 = load(up); masks = uv_masks(J2, B2) if len(J2.get('materials', [])) == len(J.get('materials', [])) else {}
@@ -256,21 +318,38 @@ def audit(path):
       add('sheen', 'FAIL', 'sheen colour white %s: tint it with the base colour' % sh.get('sheenColorFactor'))
     bc = tex(J, B, pbr.get('baseColorTexture'), cache)
     f = np.asarray(pbr.get('baseColorFactor', [1, 1, 1, 1]), np.float32)
-    if bc is not None and nonmetal and not emissive:
+    clear = float((ext.get('KHR_materials_transmission') or {}).get('transmissionFactor', 0)) > 0.5   # see-through: base colour is a tint, near white by design (household clear water tank, 15 Dec)
+    if bc is not None and nonmetal and not emissive and not clear:
       a = bc[..., 3] > 0.5
       if mi in masks:
         mk = np.asarray(Image.fromarray(masks[mi].astype(np.uint8) * 255).resize(a.shape[::-1])) > 0
         if mk.mean() > 0.02 or mk.sum() >= 16: a = a & mk   # a small part with its own copy of the atlas (a weathered mover: plaza gate, <1 % of the image) is judged on its own texels, not the copy's empty space (highward 13 Dec)
       if a.mean() > 0.05:
-        l = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = l[a]
+        L = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = L[a]
         w, d = float((l > 0.3).mean()), float((l < 0.01).mean())
         skin_ = bool(re.search(r'skin|body|face|head', name, re.I)) and not re.search(r'water_?skin|animal|hide|leather', name, re.I)   # people 13 Dec: fair human skin is linear luma ~0.32-0.45 (measured skin reflectance), above the 0.3 dry-material line
         if skin_ and w >= 0.5 and l.mean() <= float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)): pass
-        elif w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)%s' % (100 * w, l.mean(), ' (skin cap %.2f)' % float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)) if skin_ else ''))
+        elif w >= 0.5 and not WHITE.search(name) and not item_white:
+          rest = None
+          if mid is not None:   # crafted atlas: leave out the texels of white_ok source materials, judge the rest
+            try:
+              wm, wn = matid_white(mid, a.shape); rest = a & ~wm
+              # bare-metal texels (MR blue x metallicFactor >= 0.5: steel truss, foil) are judged by the metal rules, not by
+              # this dielectric albedo bar (transfer ship 15 Dec: 30% of its atlas was metal read as pale paint)
+              if mr is not None: rest &= np.asarray(Image.fromarray((np.clip(mr[..., 2] * mf, 0, 1) * 255).astype(np.uint8)).resize(a.shape[::-1], Image.NEAREST)) < 128
+              if wm[a].mean() > 0.0 and float((L[a & wm]).mean()) > WMAX and not any(MW.WHITE_BRIGHT_OK.search(n_) for n_ in wn):
+                add('albedo', 'FAIL', 'white_ok parts (%s) mean linear %.2f > %.2f: brighter than white paint or fresh snow, a blown bake or stand-in' % (', '.join(wn), float(L[a & wm].mean()), WMAX))
+            except Exception: rest = None
+          if rest is None: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)%s' % (100 * w, l.mean(), ' (skin cap %.2f)' % float(os.environ.get('SKIN_ALBEDO_MAX', 0.45)) if skin_ else ''))
+          elif rest.sum() >= max(16, 0.05 * a.sum()) and float((L[rest] > 0.3).mean()) >= 0.5:
+            add('albedo', 'FAIL', '%.0f%% of the non-white_ok, non-metal texels brighter than linear 0.3 (mean %.2f; white_ok parts %s and bare metal left out by the matid map)' % (100 * float((L[rest] > 0.3).mean()), float(L[rest].mean()), ', '.join(wn) or 'none'))
+        elif w >= 0.5 and l.mean() > WMAX and not MW.WHITE_BRIGHT_OK.search(name):   # white_ok by name or item: still not brighter than any real surface (15 Dec, armchair: offline stand-ins came out near white)
+          add('albedo', 'FAIL', 'mean linear %.2f > %.2f (WHITE_OK_MAX) on a white_ok material: brighter than white paint or fresh snow, a blown bake or stand-in' % (l.mean(), WMAX))
         if d >= 0.5: add('dark', 'FAIL' if mi in masks else 'WARN', '%.0f%% texels near black (mean %.3f): failed bake?' % (100 * d, l.mean()))
-    elif bc is None and nonmetal and not emissive and pbr.get('baseColorTexture') is None:
+    elif bc is None and nonmetal and not emissive and not clear and pbr.get('baseColorTexture') is None:
       l = float(lin(f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32))
       if l > 0.3 and not WHITE.search(name) and not item_white: add('albedo', 'WARN', 'base colour factor brighter than linear 0.3 (%.2f), no texture' % l)
+      elif l > WMAX and not MW.WHITE_BRIGHT_OK.search(name): add('albedo', 'WARN', 'base colour factor linear %.2f > %.2f (WHITE_OK_MAX), no texture: brighter than white paint or fresh snow' % (l, WMAX))
       if l < 0.01 and not DARK_OK.search(name): add('dark', 'WARN', 'base colour factor near black (linear %.4f, no texture): darker than any real dry material (charcoal ~0.02)' % l)
     if m.get('alphaMode') == 'BLEND' and not TRANSP.search(name):
       opaque = f[3] >= 0.99 and (bc is None or float(bc[..., 3].min()) > 0.98)

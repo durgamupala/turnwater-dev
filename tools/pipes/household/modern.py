@@ -563,6 +563,13 @@ def r_toaster():
 # ================================================================ kettle
 def r_kettle():
   parts = []; oat = mo_enamel(); brz = mo_bronze(); gph = mo_graphite()
+  # 15 Dec: real kettle photos (eye-checked refs) are gloss white plastic, brushed steel or gloss black jugs; the matte oat
+  # enamel (shared with the owner-final stove, never change mo_enamel) read as plaster. KETTLE_FINISH=oat keeps the old look
+  fin = os.environ.get('KETTLE_FINISH', 'white')   # 3-view on eye-checked refs: oat -4.5 rank 0, white -3.6 rank 0.17 (close framing: PASS), steel -5.2, black -5.3
+  if fin == 'white': oat = mat_once('mo_kettle_white', lambda: flat_mat('kettle body gloss white plastic', (0.80, 0.80, 0.78), rough=0.16, spec=0.5))
+  if fin == 'black': oat = mat_once('mo_kettle_black', lambda: flat_mat('kettle body gloss black plastic', (0.035, 0.035, 0.037), rough=0.14, spec=0.5))
+  if fin == 'steel': oat = mat_once('mo_kettle_steel', lambda: brushed_mat('kettle body brushed stainless steel', base=(0.70, 0.70, 0.69)))
+  if fin != 'oat': gph = mat_once('mo_kettle_handle', lambda: flat_mat('kettle handle gloss black plastic', (0.03, 0.03, 0.032), rough=0.22, spec=0.5)); brz = gph if fin != 'black' else brz
   zb = 0.024   # power base height
   bp = bm_lathe([(0, 0), (0.092, 0), (0.095, 0.004), (0.095, 0.016), (0.088, zb), (0.03, zb), (0.03, zb + 0.004), (0, zb + 0.004)], 64)
   parts.append(mesh_obj(ID + '_base', bp, gph))
@@ -602,7 +609,9 @@ def r_kettle():
   rk = mo_rbox(0.016, 0.022, 0.011, (0.093, 0, zb + 0.042), r=0.004, axis='z', bevel=0.0015); parts.append(mesh_obj(ID + '_rocker', rk, brz))
   ringm = mat_once('mo_kring', lambda: flat_mat('base light ring emissive', (0.45, 0.42, 0.40), rough=0.3, emit=((1.0, 0.70, 0.40), 0.0), micro=False))
   parts.append(mesh_obj(ID + '_light_ring', bm_lathe([(0.0885, zb - 0.002), (0.0905, zb - 0.002), (0.0905, zb - 0.0005), (0.0885, zb - 0.0005)], 64), ringm))
-  pb = bm_lathe([(0, 0), (0.0065, 0), (0.0065, 0.004), (0, 0.0048)], 24); o = mesh_obj(ID + '_lid_button', pb, brz); o.location = (0.098, 0, zb + H - 0.0055 + 0.0125 * 0.9); parts.append(o)
+  # 15 Dec: the button floated above the handle (bm_tube smooths the path below its control points): seat it on the tube's real top
+  hm = parts[-3].data; top = max((v.co for v in hm.vertices if abs(v.co.x - 0.098) < 0.012), key=lambda c: c.z)
+  pb = bm_lathe([(0, -0.002), (0.0065, -0.002), (0.0065, 0.004), (0, 0.0048)], 24); o = mesh_obj(ID + '_lid_button', pb, brz); o.location = (top.x, 0, top.z - 0.0015); parts.append(o)
   finish_static(parts)
   lid = empty(ID + '_lid', (0.0655, 0, zb + H + 0.0005), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 80, 'opened_by': 'use_lid_button'})
   ld = bm_lathe([(0, 0.0), (0.0645, 0.0), (0.064, 0.004), (0.050, 0.012), (0.02, 0.016), (0, 0.0165)], 64); bmesh.ops.translate(ld, verts=ld.verts, vec=(-0.0655, 0, 0))

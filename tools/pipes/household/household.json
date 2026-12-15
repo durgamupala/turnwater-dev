@@ -369,7 +369,11 @@
     "open",
     "hold"
    ],
-   "control": "vintage_electric_kettle"
+   "control": "vintage_electric_kettle",
+   "room_env": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.2"
+   }
   },
   {
    "id": "sink_unit",
