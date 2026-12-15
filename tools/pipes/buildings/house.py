@@ -80,13 +80,15 @@ if K.get('chimney'): M['chimney'] = scan(K['chimney'], name='chimney_stack')
 # ---- era I-III craft exteriors (b3 job 9): thatch laid as a thick soft mass with a block-cut ridge pinned by hazel
 # (thatch.py), and wattle-and-daub walls with a hand-laid lumpy coat, cracks and fallen patches that show the woven
 # wattle (daub.py), standing on an oak sill beam over the stone plinth. THATCH=0 / DAUB=0 give the old slab and box.
-import thatch, daub
+import thatch, daub, tiles
 THATCH = 'thatch' in K['roof'] and K.get('roof_kind') != 'flat' and os.environ.get('THATCH', '1') == '1'
 DAUB = bool(K.get('daub')) and os.environ.get('DAUB', '1') == '1'
+RPC = sp.get('era') in ('II', 'III') and bool(K.get('course')) and not THATCH and K.get('roof_kind') != 'flat' and os.environ.get('ROOF_PIECES', '1') == '1'   # era III tile and slate roofs laid piece by piece
+STAIN = DAUB and os.environ.get('DAUB_STAIN', '1') == '1'   # cracks that read from a distance: stains, halo, clay colour (daub.py stain=True)
 DC = 0.05                                   # daub coat depth: the wall core stands DC back from the wall face above the plinth
 PH_D = 0.45 if M.get('plinth') else 0.0     # plinth top (the core is thinned from here up)
 SILL_TOP = PH_D + 0.2 if DAUB and M.get('plinth') else PH_D   # oak sill beam on the plinth; the coat starts on it
-DAUB_P = {}
+DAUB_P = {}; GDAUB = []   # gables to daub: (face u, outward sign, timber cuts (v0, z0, v1, z1), upper edge z(v), end, coat bottom z)
 if THATCH or DAUB: M['hazel'] = scan('bark_brown_01', name='hazel_spars')
 FLOOR_OF = {'bath': 'floor_wet', 'wc': 'floor_wet', 'kitchen': 'floor_wet' if sp.get('era') in ('V', 'VI', 'VII') else 'floor', 'stair_core': 'floor_core',
             'corridor': 'floor_core', 'shop': 'floor_core' if sp.get('era') in ('VI', 'VII') else 'floor'}
@@ -219,13 +221,16 @@ def finish_groups():
           else: u_, v_ = co.x, co.z
           if 'roof' not in name or abs(n_.z) > 0.99 or abs(n_.z) < 0.05: l[uv].uv = (u_ / tile, v_ / tile)
     col = bm.loops.layers.color.new('Col') if True else None
+    tn_ = bm.verts.layers.float_color.get('tint')   # daub.py stain: damp streaks and clay colour (white where unset)
     ao = bm.verts.layers.float.get('ao')   # daub.py: cracks and patch rims darker (occlusion the game can't compute)
     for f in bm.faces:
       for l in f.loops:
         c_ = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name) if wx else (1.0, 1.0, 1.0, 1.0)
         if ao is not None: a_ = l.vert[ao]; c_ = (c_[0] * a_, c_[1] * a_, c_[2] * a_, 1.0)
+        if tn_ is not None and l.vert[tn_][3] > 0.5: t_ = l.vert[tn_]; c_ = (c_[0] * t_[0], c_[1] * t_[1], c_[2] * t_[2], 1.0)
         l[col] = c_
     if ao is not None: bm.verts.layers.float.remove(ao)
+    if tn_ is not None: bm.verts.layers.float_color.remove(tn_)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in g['mats']: me.materials.append(m)
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.parent = g.get('parent') or root
@@ -836,7 +841,20 @@ else:
     # courses: each row of slates/tiles sits proud at its lower edge, so the roof shows real shadow lines and a
     # stepped verge like photographed roofs (a flat textured slab read as a painted plane). course = exposed length.
     cr = K.get('course')
-    if cr:
+    if cr and RPC:   # ROOF_PIECES: hundreds of separate tiles or slates (tiles.py)
+      if side == 0:
+        hol_ = []
+        if K.get('chimney'): cwp_ = 0.55 if sp.get('era') != 'II' else 0.8; hol_ = [(L_ * 0.82 - cwp_ / 2, L_ * 0.82 + cwp_ / 2, span / 2 - 0.35, span / 2 + 0.35)]
+        gt_ = G('roof_courses'); gt_['dense'] = True
+        tpp_ = math.tan(pitch); deck_ = lambda v, tpp_=tpp_, nz=nz: ZT + min(v, span - v) * tpp_ + nz
+        def P3R(u, v, z): q = RP(u, v, z); return (q[0] + OX, q[1] + OY, z)
+        ny_ = (lambda sd: (-1 if sd == 0 else 1) if along_x else 0)   # world +y taken as north: the +y pitch is the shaded one
+        shd_ = tuple(min(1.0, 0.3 + 0.6 * max(0, ny_(sd)) + (0.15 if ny_(sd) == 0 else 0.0)) for sd in (0, 1))
+        RPR = tiles.Roof(gt_['bm'], gt_['bm'].loops.layers.uv['UVMap'], P3R, -ov, L_ + ov, -ov, span / 2, deck_, mi(gt_, M['roof']), seed=SEED, course=cr,
+                         t=K.get('course_t', 0.025), slate='slate' in K['roof'], shade=shd_, holes=hol_, tile=M['roof'].get('tile', 1.0))
+      RPR.slope(side)
+      if side == 1: print('ROOF_PIECES', json.dumps(RPR.n))
+    elif cr:
       ct = K.get('course_t', 0.025); Ls = math.hypot(v_r - v_e, zr - ze); nrow = max(2, int(Ls / cr))
       for i in range(nrow):
         t0, t1 = i / nrow, min(1.0, (i + 1) / nrow + 0.02)
@@ -848,28 +866,49 @@ else:
         if side == 1: lo_, hi_ = lo_[::-1], hi_[::-1]
         solid('roof_courses', lo_, hi_, M['roof'])
   # ridge cap and fascia boards
-  if not THATCH: box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
+  if RPC:   # half-round ridge tiles bedded in lime mortar
+    gt_ = G('roof_courses'); mm_ = flat('lime_mortar', (0.63, 0.61, 0.56), rough=0.95, spec=0.3)
+    rtm_ = M['roof'] if 'slate' not in K['roof'] else flat('ridge_clay', (0.34, 0.15, 0.085), rough=0.8, spec=0.35)
+    def P3G(u, dv, z): q = RP(u, span / 2 + dv, z); return (q[0] + OX, q[1] + OY, z)
+    zcov_ = lambda dv, tpp_=math.tan(pitch), nz=rt / math.cos(pitch), ct_=K.get('course_t', 0.025): ZT + (span / 2 - abs(dv)) * tpp_ + nz + ct_ + 0.012   # on top of the last course
+    print('ROOF_RIDGE', json.dumps(tiles.ridge(gt_['bm'], gt_['bm'].loops.layers.uv['UVMap'], P3G, -ov, L_ + ov, zcov_, mi(gt_, rtm_), mi(gt_, mm_), seed=SEED, slope=math.tan(pitch), tile=1.0, gaps=[(L_ * 0.82 - (0.55 if sp.get('era') != 'II' else 0.8) / 2, L_ * 0.82 + (0.55 if sp.get('era') != 'II' else 0.8) / 2)] if K.get('chimney') else ())))
+  if not THATCH and not RPC: box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
                (span / 2 - 0.12, -ov - 0.012, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov + 0.012, zr + rt / math.cos(pitch) + 0.08)), M['roof'])   # ridge a little proud of the verge
   # gable walls (triangles over the end walls), outside material out, plaster in
+  # DAUB_GABLE (b3 follow-up): on daub houses the gable is daubed like the walls below it: core set back by the coat,
+  # the frame carried up with principal rafters along both slopes, and the coat laid between, under the rafters
+  GD = DAUB and os.environ.get('DAUB_GABLE', '1') == '1'; gdc_ = DC if GD else 0.0
   for e_ in (0, 1):
     u0 = 0 if e_ == 0 else L_ - TE
     zg = ZT + 0.002   # base just above the wall top (coplanar tops render black)
-    tri_a = [RP(u0, 0, zg), RP(u0, span, zg), RP(u0, span / 2, zr)]
-    tri_b = [RP(u0 + TE, 0, zg), RP(u0 + TE, span, zg), RP(u0 + TE, span / 2, zr)]
+    ua_, ub_ = (u0 + gdc_, u0 + TE) if e_ == 0 else (u0, u0 + TE - gdc_)
+    tri_a = [RP(ua_, 0, zg), RP(ua_, span, zg), RP(ua_, span / 2, zr)]
+    tri_b = [RP(ub_, 0, zg), RP(ub_, span, zg), RP(ub_, span / 2, zr)]
     if (e_ == 0) == along_x: tri_a, tri_b = tri_b, tri_a
     solid_out('roof_gables', tri_a, tri_b, M['ext'])   # (the old winding swap left the far gable inside out)
     if M.get('beam'):   # timber-framed gable: tie beam, collar, king post and studs on the outer face (real frames carry on up)
-      bw_, pro_ = 0.16, 0.025; uo, us = (0.0, -1) if e_ == 0 else (L_, 1); tp_ = math.tan(pitch)
+      bw_, pro_ = 0.16, 0.025; uo, us = (0.0, -1) if e_ == 0 else (L_, 1); tp_ = math.tan(pitch); GCUT = []
       def GB(v0, v1, z0_, z1_, pr):
-        a_, b_ = RP(uo, v0, z0_), RP(uo + us * pr, v1, z1_)
-        box('roof_timbers', min(a_[0], b_[0]), min(a_[1], b_[1]), z0_, max(a_[0], b_[0]), max(a_[1], b_[1]), z1_, M['beam'])
+        a_, b_ = RP(uo - us * gdc_, v0, z0_), RP(uo + us * pr, v1, z1_)   # daubed: the timbers go back to the core, the coat lies between them
+        box('roof_timbers', min(a_[0], b_[0]), min(a_[1], b_[1]), z0_, max(a_[0], b_[0]), max(a_[1], b_[1]), z1_, M['beam']); GCUT.append((v0, z0_, v1, z1_))
       hgt = lambda v: ZT + min(v, span - v) * tp_ - 0.06   # under the roof deck
       GB(0.25, span - 0.25, ZT + 0.002, ZT + 0.002 + bw_, pro_ - 0.005)             # tie beam
       zc_ = ZT + (zr - ZT) * 0.5; vc = (zc_ + bw_ - ZT + 0.06) / tp_ + 0.02
       if span / 2 - vc > 0.3: GB(vc, span - vc, zc_, zc_ + bw_, pro_ - 0.005)       # collar
+      rh_ = 0.17 / math.cos(pitch); zt_ = lambda v, tp_=tp_, span=span: ZT + min(v, span - v) * tp_ - 0.004   # principal rafters: 17 cm deep, just under the roof
       for vv in (span / 2 - bw_ / 2, span * 0.25 - bw_ / 2, span * 0.75 - bw_ / 2):  # king post + two studs
-        top = min(hgt(vv), hgt(vv + bw_))
+        top = min(hgt(vv), hgt(vv + bw_)) if not GD else min(zt_(vv), zt_(vv + bw_)) - rh_ + 0.03   # daubed: up into the rafter
         if top - ZT > 0.4: GB(vv, vv + bw_, ZT + 0.006, top, pro_)
+      if GD:
+        for sd_ in (0, 1):   # one rafter per slope, from the tie beam to the apex, a little proud of the posts
+          va_, vs_ = 0.0075 / tp_, (rh_ + 0.0075) / tp_
+          pr2 = [(va_, ZT + 0.0035), (span / 2, zt_(span / 2)), (span / 2, zt_(span / 2) - rh_), (vs_, ZT + 0.0035)]   # foot 1.5 mm off the tie beam's underside plane
+          if sd_: pr2 = [(span - v_, z_) for v_, z_ in pr2]
+          pa_ = [RP(uo - us * gdc_, v_, z_) for v_, z_ in pr2]; pb_ = [RP(uo + us * (pro_ + 0.004), v_, z_) for v_, z_ in pr2]
+          solid_out('roof_timbers', pa_, pb_, M['beam'])
+        ztop_ = lambda v, zt_=zt_, rh_=rh_: zt_(v) - rh_ - 0.004   # the coat's upper edge: tucked under the rafter
+        GDAUB.append((uo, us, GCUT, ztop_, e_, ZT + 0.002 + bw_))
+    elif GD: GDAUB.append((0.0 if e_ == 0 else L_, -1 if e_ == 0 else 1, [], lambda v, tp_=math.tan(pitch), span=span: ZT + min(v, span - v) * tp_ - 0.006, e_, ZT + 0.004))
   # attic floor boards visible from nowhere; ceiling slab already closes the top storey
   if K.get('chimney'):
     nz_c = rt / math.cos(pitch); u_c = L_ * 0.82; cw = 0.55 if sp.get('era') != 'II' else 0.8
@@ -1147,8 +1186,19 @@ if DAUB:   # the coat goes in last: it is cut round every timber set into the wa
     gc = G('f%d_walls_daub' % f); gc['dense'] = True; gw = G('f%d_wattle' % f); gw['dense'] = True
     info = daub.coat(gc['bm'], gc['bm'].loops.layers.uv['UVMap'], Pw, mi(gc, M['ext']), pieces_, seed=SEED * 7 + f * 3 + (1 if o == 'x' else 2) + int(c * 10),
                      wattle=(gw['bm'], gw['bm'].loops.layers.uv['UVMap'], mi(gw, M['hazel'])), corners=dp['corners'] + pc_, DC=DC, crack_density=0.35, tile=M['ext'].get('tile', 1.0),
-                     patch_density=float(os.environ.get('DAUB_PATCH', 0.32)))
+                     patch_density=float(os.environ.get('DAUB_PATCH', 0.32)), stain=STAIN)
     print('DAUB', f, o, round(c, 2), json.dumps(info))
+  if K.get('roof_kind') != 'flat':
+    for uo, us, cuts_, ztop_, e_, zb0_ in GDAUB:   # gables: panels between the frame members, under the rafters
+      vm0, vm1 = DC + 0.003, span - DC - 0.003
+      pieces_ = [(q[0], q[2], q[1], q[3]) for q in rect_minus((vm0, zb0_, vm1, zr), cuts_)]
+      pc_ = [(a0, z0_, -1, -1, 0.3) for a0, z0_, a1, z1_ in cuts_] + [(a1, z1_, 1, 1, 0.3) for a0, z0_, a1, z1_ in cuts_]
+      def Pw(v, d, z, uo=uo, us=us): q = RP(uo + us * (d - DC), v, z); return (q[0] + OX, q[1] + OY, z)
+      gc = G('gables_daub'); gc['dense'] = True; gw = G('gables_wattle'); gw['dense'] = True
+      info = daub.coat(gc['bm'], gc['bm'].loops.layers.uv['UVMap'], Pw, mi(gc, M['ext']), pieces_, seed=SEED * 7 + 50 + e_, top=ztop_, stain=STAIN,
+                       wattle=(gw['bm'], gw['bm'].loops.layers.uv['UVMap'], mi(gw, M['hazel'])), corners=pc_, DC=DC, crack_density=0.35, tile=M['ext'].get('tile', 1.0),
+                       patch_density=float(os.environ.get('DAUB_PATCH', 0.32)) * 0.6, patch_low=False)
+      print('DAUB gable', e_, json.dumps(info))
 
 finish_groups()
 # leaf groups were built in node-local coordinates: parent without inverse so they ride the hinge node

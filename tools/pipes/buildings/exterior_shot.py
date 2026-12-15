@@ -23,10 +23,12 @@ COL = [('brick', (0.3, 0.1, 0.065)), ('granite', (0.09, 0.09, 0.1)), ('sandstone
        ('pavement', (0.33, 0.33, 0.32)), ('wood', (0.24, 0.15, 0.09)), ('plank', (0.3, 0.2, 0.12)), ('door', (0.22, 0.13, 0.08)), ('tile', (0.45, 0.44, 0.42))]
 COL += [('white_stucco', (0.72, 0.69, 0.62)), ('cast_stone', (0.62, 0.59, 0.53)), ('dressed_stone', (0.58, 0.55, 0.49)), ('precast', (0.52, 0.52, 0.5)),
         ('flashing', (0.05, 0.055, 0.06)), ('gutter', None), ('eaves', None), ('glass', (0.02, 0.03, 0.035)), ('joinery', (0.8, 0.79, 0.75)),
-        ('rough_plaster', (0.46, 0.38, 0.28)), ('daub', (0.46, 0.38, 0.28)), ('mud', (0.2, 0.15, 0.1)), ('chimney', (0.3, 0.11, 0.07)), ('metal', (0.2, 0.2, 0.2)), ('render', (0.7, 0.68, 0.63))]
+        ('rough_plaster', (0.3, 0.245, 0.18)), ('daub', (0.3, 0.245, 0.18)), ('mud', (0.2, 0.15, 0.1)), ('chimney', (0.3, 0.11, 0.07)), ('metal', (0.2, 0.2, 0.2)), ('render', (0.7, 0.68, 0.63))]
 COL.sort(key=lambda kv: -len(kv[0]))
-for m in bpy.data.materials:
-  if not m.use_nodes: continue
+_seen = set()
+for m in list(bpy.data.materials):
+  if not m.use_nodes or m.name in _seen: continue
+  _seen.add(m.name)
   bs = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
   if not bs: continue
   nm = m.name.lower(); src = None
@@ -39,7 +41,12 @@ for m in bpy.data.materials:
     if k in nm:
       if rgb is None: break                       # keep exported factor (flat paint colour)
       for l in list(bs.inputs['Base Color'].links) + list(bs.inputs['Normal'].links): m.node_tree.links.remove(l)   # an 8x8 stand-in normal map tilts the shading normal backwards (renders black)
-      bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = 0.1 if k == 'glass' else 0.85; break
+      bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = 0.1 if k == 'glass' else 0.85
+      at_ = next((n for n in m.node_tree.nodes if n.type in ('ATTRIBUTE', 'VERTEX_COLOR')), None)
+      if at_ is not None:   # keep the baked vertex colour (weathering, daub stains) the game multiplies in: a flat preview hid it
+        mx_ = m.node_tree.nodes.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs['Factor'].default_value = 1.0
+        mx_.inputs[6].default_value = (*rgb, 1); m.node_tree.links.new(at_.outputs['Color'], mx_.inputs[7]); m.node_tree.links.new(mx_.outputs[2], bs.inputs['Base Color'])
+      break
 lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
 for o in sc.objects:
   if o.type != 'MESH' or o is go: continue
