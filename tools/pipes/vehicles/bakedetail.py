@@ -113,15 +113,19 @@ def _geo(n, L):
   return g, s.outputs['X'], s.outputs['Y'], s.outputs['Z']
 
 
-def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=(0.0, 0.0), rub=0.0, rub_col=(0.3, 0.25, 0.2), recess=0.0, dust=(0.17, 0.14, 0.1), seams=()):
+def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=(0.0, 0.0), rub=0.0, rub_col=(0.3, 0.25, 0.2), recess=0.0, dust=(0.17, 0.14, 0.1), seams=(), mottle=0.0, rough_var=0.0):
   """wear on a used vehicle's paint, in the shader (baked into albedo and normal; craft's own grime pass still adds road
   dust low down and in blotches on top). World position, so it follows the body, not the UV islands:
   chips_z (z0, z1): stone chips (small pale flecks of primer, sunk a hair) thickest at z0, gone by z1 (sills, nose, valance)
-  streaks_z (z0, z1): rain streaks, dirt run down in thin vertical tracks under z1, fading by z0 (under windows, sills)
+  streaks_z (z0, z1): dirt in thin vertical tracks, full at z0 and fading out by z1, none outside the range: (low, high)
+  for road spray up a sill, (high, low) for rain run down from a cornice or window
   rub: paint rubbed thin on convex edges (Pointiness) in patches, showing rub_col (primer, undercoat, bare wood)
   recess: dust packed into concave corners and mouldings (Pointiness below 0.5), coloured dust
   seams: [(axis, period, offset, z0, z1, width)]: panel joints, a dark sunk line every period m along world axis (0 x,
-  1 y) between heights z0 and z1 (roof canvas laps, board joints), dirt caught in it"""
+  1 y) between heights z0 and z1 (roof canvas laps, board joints), dirt caught in it
+  mottle: material breakup, the finish darker in soft patches (up to mottle x 40 %) at two sizes (weathered, resprayed and
+  polished areas of one panel never match); rough_var: roughness varies by up to +-rough_var x its value in patches
+  (dull and polished areas), so the sheen breaks up as it does on a used finish"""
   def mask(n, L, z, z0, z1): return _smooth(n, L, z, min(z0, z1), max(z0, z1), 1.0 if z0 < z1 else 0.0, 0.0 if z0 < z1 else 1.0)
   def chipf(n, L):
     g, X, Y, Z = _geo(n, L); vo = n.new('ShaderNodeTexVoronoi'); L.new(g.outputs['Position'], vo.inputs['Vector']); vo.inputs['Scale'].default_value = 55.0
@@ -132,7 +136,8 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
     g, X, Y, Z = _geo(n, L); cx = n.new('ShaderNodeCombineXYZ'); L.new(_mth(n, L, 'MULTIPLY', X, 1.0), cx.inputs[0]); L.new(Y, cx.inputs[1]); L.new(_mth(n, L, 'MULTIPLY', Z, 0.04), cx.inputs[2])
     nz = n.new('ShaderNodeTexNoise'); L.new(cx.outputs[0], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 45.0; nz.inputs['Detail'].default_value = 2.0
     tr = _smooth(n, L, nz.outputs['Fac'], 0.56, 0.68, 0.0, 1.0)
-    return _mth(n, L, 'MULTIPLY', tr, _mth(n, L, 'MULTIPLY', mask(n, L, Z, streaks_z[0], streaks_z[1]), _smooth(n, L, Z, streaks_z[1] - 0.02, streaks_z[1], 1.0, 0.0)))
+    lo, hi = min(streaks_z), max(streaks_z); band = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, lo - 0.02, lo, 0.0, 1.0), _smooth(n, L, Z, hi, hi + 0.02, 1.0, 0.0))
+    return _mth(n, L, 'MULTIPLY', tr, _mth(n, L, 'MULTIPLY', mask(n, L, Z, streaks_z[0], streaks_z[1]), band))
   def rubf(n, L):
     g, X, Y, Z = _geo(n, L); nz = n.new('ShaderNodeTexNoise'); L.new(g.outputs['Position'], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 9.0; nz.inputs['Detail'].default_value = 5.0
     edge = _smooth(n, L, g.outputs['Pointiness'], 0.53, 0.6, 0.0, 1.0)
@@ -148,6 +153,9 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
       inz = _mth(n, L, 'MULTIPLY', _mth(n, L, 'GREATER_THAN', Z, z0), _mth(n, L, 'LESS_THAN', Z, z1))
       s_ = _mth(n, L, 'MULTIPLY', ln, inz); tot = s_ if tot is None else _mth(n, L, 'MAXIMUM', tot, s_)
     return tot
+  def mottf(n, L, sc):
+    g, X, Y, Z = _geo(n, L); nz = n.new('ShaderNodeTexNoise'); L.new(g.outputs['Position'], nz.inputs['Vector']); nz.inputs['Scale'].default_value = sc; nz.inputs['Detail'].default_value = 4.0
+    return _smooth(n, L, nz.outputs['Fac'], 0.42, 0.68, 0.0, 1.0)
   def h_(n, L, uv):
     h = _mth(n, L, 'MULTIPLY', chipf(n, L), -0.0004) if chips_z[0] != chips_z[1] else _mth(n, L, 'MULTIPLY', 0.0, 0.0)
     if rub > 0: h = _mth(n, L, 'ADD', h, _mth(n, L, 'MULTIPLY', rubf(n, L), -0.0002))
@@ -155,10 +163,19 @@ def paint_wear(name, chips_z=(0.0, 0.0), chip_col=(0.45, 0.44, 0.42), streaks_z=
     return h
   def c_(n, L, uv, base_):
     c = base_
+    if mottle > 0:
+      c = _mixc(n, L, c, _mth(n, L, 'MULTIPLY', mottf(n, L, 1.3), mottle), (0.6, 0.6, 0.6), 'MULTIPLY')
+      c = _mixc(n, L, c, _mth(n, L, 'MULTIPLY', mottf(n, L, 7.0), mottle * 0.5), (0.6, 0.6, 0.6), 'MULTIPLY')
     if chips_z[0] != chips_z[1]: c = _mixc(n, L, c, chipf(n, L), chip_col, 'MIX')
     if streaks_z[0] != streaks_z[1]: c = _mixc(n, L, c, _mth(n, L, 'MULTIPLY', streakf(n, L), 0.5), dust, 'MIX')
     if rub > 0: c = _mixc(n, L, c, rubf(n, L), rub_col, 'MIX')
     if recess > 0: c = _mixc(n, L, c, recf(n, L), dust, 'MIX')
     if seams: c = _mixc(n, L, c, _mth(n, L, 'MULTIPLY', seamf(n, L), 0.8), (0.02, 0.018, 0.015), 'MIX')
     return c
-  return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
+  _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
+  if rough_var > 0:
+    nt = M[name].node_tree; n, L = nt.nodes, nt.links; b = n['Principled BSDF']; ri = b.inputs['Roughness']
+    if not ri.links:
+      r0 = ri.default_value; f_ = _mth(n, L, 'SUBTRACT', mottf(n, L, 2.5), 0.5)
+      L.new(_mth(n, L, 'MAXIMUM', _mth(n, L, 'MULTIPLY_ADD', f_, 2 * rough_var * r0, r0), 0.02), ri)
+  return name
