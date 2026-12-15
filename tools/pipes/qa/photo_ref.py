@@ -375,7 +375,7 @@ def gather(s):
  # 15 Dec owner ('real photo taken itself is bad ... might have made pipeline build bad'): refs are eye-checked with
  # qa/ref_audit.py and the verdict per title is kept in qa/ref_checks.json {id: {seen: [titles], drop: [titles]}}.
  # Dropped titles never judge; a ref title nobody has looked at yet makes the item 'refs unchecked' (see report).
- eye = REF_CHECKS.get(str(s['id'])) or {}
+ eye = REF_CHECKS.get(str(s.get('ref_id') or s['id'])) or {}   # ref_id: many subjects share one eye-checked set (every kitchen render -> 'room_kitchen')
  if eye.get('drop'): ph = [(t, u) for t, u in ph if t not in set(eye['drop'])]
  fails = []
  for t, u in ph:

@@ -42,6 +42,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Round runners read as steel tube; split boards on edge read as wood.
 - Blender exits 0 on Python errors: check outputs exist and py_compile scripts before a pod run.
 - Removed LOD nodes stay in import lists: guard with ReferenceError (prop_shot UPMASK crash, vehicles20).
+- Hearth charcoal read as black rubber lumps (Wavecairn 15 Dec). Causes: common/ash.py charcoal() was a subdivided cube with 2.5 mm noise on every vertex (soft wobbly blob, no edges) under one flat brick-cell texture; and the joined hearth is decimated to TRIS as ONE mesh, which would melt mm checks on 3-8 cm chunks. Fix: charcoal_chunk() builds blocky split-wood sections (flat-shaded, wedge or rectangle, broken corner) with V-groove checks ACROSS the grain (tilted, part or all the way round, each block between them shrunk its own way), splits along the grain, stepped broken ends mapped to an end-grain ring tile, a third half-burnt with a brown end under a charred rim; one 1024 atlas (char sides, half-burnt sides, char rings, wood rings, near-black crack walls) + a normal map from it; stone_ring budgets the stone scans before settling so LOD0 keeps the chunks. Gates: glb_audit, world_rules (rest, solids) on the hearth.
 
 ## Reference photos
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.
@@ -1105,3 +1106,26 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   '[refs not eye-checked: audit before tuning]'. REF_TOO_FEW (< 8 kept) = fix the query (oi:/oil:/met:/better words), do not tune.
   REF_REQUIRE_CHECKED=0 only for a lab run, never for a verdict.
 - Do it BEFORE tuning: an item whose refs are wrong has no gap to close yet.
+
+## Hand-built pot: shape in geometry, coil steps in a baked normal map (props clay pot, 15 Dec, duet/b3-clay-pot)
+- Problem: the coil_pot lathe read as wheel-thrown: dead round, plumb, a thin polygonal rim, a round bottom, a moulded ledge at the shoulder.
+- Cause: a lathe gives perfect symmetry for free; and at TRIS 6000 the LOD decimation flattens 0.5-1 mm coil relief built into the wall, so fine relief in geometry either vanishes or (before) survives as faceted lumps.
+- Fix (POT_HAND=1, off by default, default build byte-identical): 1.3-1.7 % squeeze (2+3 lobes drifting up the height), ~1 deg lean as a shear about the base, a 14 mm rounded rim crest with fingertip presses every 19-27 mm, a base flattened to a ~60 % footprint (dished 0.8 mm), the smooth POT_SHAPE=2 profile, coil steps (0.3-0.9 mm, smoothed harder in patches) and finger dents only in a 110k-face copy baked to a 2k tangent normal map on the 'bake' UV. Separate rng stream so the shared draws stay put; the grain fill takes the same squeeze and shear.
+- Gate: glb_audit PASS (uvstretch 0.000 %, uvcollapse 0.000 % on LOD0 TEXCOORD_0; the 'bake' UV TEXCOORD_1 checked by hand: <= 0.001 %), use_props container holds water (held 0.69-0.72), world_rules PASS (solids, rest, stable, settle, surfaces, contain) on seeds 1-3. Note: glb_audit's uvstretch reads TEXCOORD_0 only, but baked props sample TEXCOORD_1.
+
+## Quern handstone fits the saddle (props, 15 Dec, duet/b3-quern-handstone, QUERN_RUB_SCAN=0)
+- Problem: the handstone needed a flat worn grinding face that fits the saddle curve, a pecked back and rounded ends; the first build failed qa/stack ('piece 0 sinks 19 mm') when set in the saddle.
+- Cause: clamping the stone's low vertices up onto the face surface curled the ends under, giving 26 folded faces, so stack's nearest-normal inside test called slab points inside the stone; smoothing boolean rim slivers and pecking coarse (10 mm) superellipse triangles folded more.
+- Fix: face height sampled from the slab itself (ray-cast, averaged over 9 stroke positions, 3x3 smoothed), cut with an EXACT boolean after a 2.2 mm voxel remesh; arris rounding only on side verts within 6 mm of the face; pits fade near the arris; HANDSTONE_FIT reports p50/p90 gap vs a flat-faced control and counts folded faces (must be 0). qa/stack inside test now also needs 5-ray parity, so a folded face can't fake a sink.
+- Gate: HANDSTONE_FIT PASS seeds 1-3 (p90 6.6/4.7/5.1 mm vs tol ~7.5; flat control p90 ~39), WORLD_RULES PASS (solids, rest, stable, settle, stack, surfaces) beside and in the saddle, GLB_AUDIT PASS, qa/tests/stack_faults 3/3, loaf path (QUERN_RUB_SCAN=) byte-identical.
+- 15 Dec (works): one item's photo.env (FIELD_INSIDE) carried into the next item's shots in invent/run.sh and photo_ref scored an EMPTY forest
+  frame -1.3. Fixes: run.sh unsets the previous item's env keys (PREV_ENV); prop_shot writes RENDER.frame.json (in_frame = share of the
+  subject's points the camera sees, frame_cover = their bbox share of the frame) and precheck marks INVALID under FRAME_MIN_IN 0.3 /
+  FRAME_MIN_COVER 0.01. Any per-item env in a loop: unset it or use a subshell.
+- 15 Dec (Duet b3): hearth builds differed per run because scans imported as a set iterate in memory order; sort by name. props/repeat.sh
+  checks the vertex hash repeats. Check a build repeats before scoring a change on it.
+- DUET TECHNIQUES TAKEN (15 Dec, batch 2-3, reviewed + merged on hukg42): repeatable settle (sort imported scan objects by name, fixed rigid-body
+  fps/substeps/iterations, vertex hash per build, props/repeat.sh); split-wood charcoal chunks in common/ash.py (decimate scans before the
+  settle so small cracks survive the tri limit); hand-built pot POT_HAND=1 (shape in the mesh, coil steps + finger dents baked from a dense
+  copy into a normal map); quern loaf handstone QUERN_RUB_SCAN=0 (scored worse on checked refs: scan default kept); qa/stack.py folded-face
+  fix; assembly.py rev_uv (revolved UVs at build time on rods/tubes/discs/cones, bores re-mapped after booleans; ASM_REV_UV=0 = old box map).

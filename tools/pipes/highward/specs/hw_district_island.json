@@ -160,7 +160,12 @@
   "keel_rough": 0.75,
   "plant_one": true,
   "plant_lod": 1,
-  "keel_rows_m": 3.5
+  "keel_rows_m": 3.5,
+  "plant_tint": [
+   0.045,
+   0.065,
+   0.025
+  ]
  },
  "engine": {
   "need": "structure",
@@ -173,5 +178,5 @@
    }
   }
  },
- "weather": "stone lichen=0 vc=1"
+ "weather": "stone lichen=0 vc=1 var=0.5 vscale=5 hue=0.08 grime=0.7"
 }

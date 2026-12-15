@@ -106,7 +106,13 @@
   "walk": {
    "enclosed": "stand",
    "openings": 2
-  }
+  },
+  "glass_tint": [
+   0.4,
+   0.44,
+   0.45
+  ],
+  "roof_kit": true
  },
  "engine": {
   "need": "vehicle",
