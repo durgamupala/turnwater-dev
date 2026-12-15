@@ -308,7 +308,6 @@ def cart():
   feat('axle', 'control', V3((xa, track / 2 + t * 2.0, R)), does='wheels turn on the fixed axle; greased with fat')
 
 
-
 def _boot(m, zw, col):
   """paint below the waterline a second colour: mix by world height into the material's base colour (bakes into one map)"""
   nt = m.node_tree; b = nt.nodes['Principled BSDF']; lk = b.inputs['Base Color'].links[0]; src = lk.from_socket; nt.links.remove(lk)
@@ -764,73 +763,10 @@ def wood_wheel(c, R, mat_wood, mat_tyre, mat_hub, n=12, tyre_r=0.045):
   bar(c + V3((0, -0.09, 0)), c + V3((0, 0.09, 0)), 0.085, mat_hub, sides=16)
 
 
-# ---- motor car detail helpers (b3 motorcar detail, 15 Dec): turned (lathe) parts, deep-buttoned upholstery, and
+# ---- motor car detail (b3, 15 Dec): deep-buttoned upholstery, turned lamps (shared helpers in bakedetail.py), and
 # materials whose fine detail (pleat creases, button wrinkles, tread, honeycomb, ribbed mats) is built in the shader
 # from the part's own metre UVs, so the atlas bake carries it into the normal and colour maps (it costs no triangles,
 # and survives the LOD decimation that would flatten the same detail in geometry). Motor car only.
-def _frame_of(axis):
-  ax = V3(axis).normalized(); a_ = ax.cross(V3((0, 0, 1)))
-  if a_.length < 1e-4: a_ = ax.cross(V3((0, 1, 0)))
-  a_.normalize(); return ax, a_, ax.cross(a_).normalized()
-
-
-def turned(c, axis, prof, mat, seg=32, closed=False, cap0=True, cap1=True, v0=0.0):
-  """a lathe-turned part (lamp body, bezel, hub, rim, tyre): profile prof = [(r, s), ...], r from the axis, s along it
-  from c; revolved seg times. closed: the profile is a loop (rim, tyre section). UVs in metres: u round the turn at
-  the profile's mean radius, v along the profile (v0 = the v of its first point), so shader patterns follow the turn"""
-  ax, e1, e2 = _frame_of(axis); bm = bmesh.new(); uvl = bm.loops.layers.uv.new('src'); rows = []
-  for i in range(seg):
-    a = 2 * math.pi * i / seg; d_ = e1 * math.cos(a) + e2 * math.sin(a)
-    rows.append([bm.verts.new(c + ax * s + d_ * max(r, 0.0)) for r, s in prof])
-  P = list(prof) + ([prof[0]] if closed else []); arc = [v0]
-  for k in range(1, len(P)): arc.append(arc[-1] + math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]))
-  rm = max(1e-3, sum(r for r, s in prof) / len(prof)); circ = 2 * math.pi * rm; n = len(prof); m = n if closed else n - 1
-  for i in range(seg):
-    for j in range(m):
-      j1 = (j + 1) % n; q = (rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][j1], rows[i][j1])
-      f = bm.faces.new(q)
-      uvs = ((i / seg * circ, arc[j]), ((i + 1) / seg * circ, arc[j]), ((i + 1) / seg * circ, arc[j + 1]), (i / seg * circ, arc[j + 1]))
-      for l_, uv_ in zip(f.loops, uvs): l_[uvl].uv = uv_
-  if not closed:
-    for cap, j in ((cap0, 0), (cap1, n - 1)):
-      if cap and prof[j][0] > 1e-4:
-        f = bm.faces.new([rows[i][j] for i in range(seg)])
-        for l_ in f.loops: co_ = l_.vert.co - c; l_[uvl].uv = (co_.dot(e1), co_.dot(e2))
-  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-  me = bpy.data.meshes.new('turned'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('turned', me); bpy.context.collection.objects.link(o)
-  for p_ in me.polygons: p_.use_smooth = True
-  return finish(o, mat)
-
-
-def _detail(name, height, strength=1.0, dist=0.004, colour=None):
-  """add shader detail to material name: height(nodes, links, uv) -> height socket (metres-ish, 0 = surface), bumped
-  into the normal (on top of the scan normal); colour(nodes, links, uv, base_socket) -> new base colour socket"""
-  m = M[name]; nt = m.node_tree; n, L = nt.nodes, nt.links; b = n['Principled BSDF']; uv = n.new('ShaderNodeTexCoord').outputs['UV']
-  if height is not None:
-    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength; bp.inputs['Distance'].default_value = dist
-    old = [l_.from_socket for l_ in b.inputs['Normal'].links]
-    if old: L.new(old[0], bp.inputs['Normal'])
-    L.new(height(n, L, uv), bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
-  if colour is not None:
-    old = [l_.from_socket for l_ in b.inputs['Base Color'].links]
-    if old: L.new(colour(n, L, uv, old[0]), b.inputs['Base Color'])
-  return name
-
-
-def _mth(n, L, op, a, b=None, c=None):
-  """one Math node: a, b, c are sockets or numbers"""
-  m_ = n.new('ShaderNodeMath'); m_.operation = op
-  for k, x in enumerate((a, b, c)):
-    if x is None: continue
-    if isinstance(x, (int, float)): m_.inputs[k].default_value = x
-    else: L.new(x, m_.inputs[k])
-  return m_.outputs[0]
-
-
-def _uvxy(n, L, uv):
-  s = n.new('ShaderNodeSeparateXYZ'); L.new(uv, s.inputs[0]); return s.outputs['X'], s.outputs['Y']
-
-
 def _diamond(n, L, uv, dx, dy):
   """deep-buttoning lattice from metre UVs (buttons at u = i dx, v = j dy, i + j even): signed offsets (sa, sb) from
   the nearest button in diamond units, and de = distance to the nearest diamond edge (the pleat crease)"""
@@ -839,17 +775,6 @@ def _diamond(n, L, uv, dx, dy):
   sa = _mth(n, L, 'SUBTRACT', a, _mth(n, L, 'ROUND', a)); sb = _mth(n, L, 'SUBTRACT', b, _mth(n, L, 'ROUND', b))
   ea = _mth(n, L, 'SUBTRACT', 0.5, _mth(n, L, 'ABSOLUTE', sa)); eb = _mth(n, L, 'SUBTRACT', 0.5, _mth(n, L, 'ABSOLUTE', sb))
   return sa, sb, _mth(n, L, 'MINIMUM', ea, eb)
-
-
-def _smooth(n, L, x, a, b, lo=0.0, hi=1.0):
-  mr = n.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; L.new(x, mr.inputs['Value'])
-  mr.inputs['From Min'].default_value = a; mr.inputs['From Max'].default_value = b; mr.inputs['To Min'].default_value = lo; mr.inputs['To Max'].default_value = hi
-  return mr.outputs[0]
-
-
-def _mixc(n, L, base, fac, col, blend='MULTIPLY'):
-  mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = blend; L.new(fac, mx.inputs['Factor']); L.new(base, mx.inputs[6])
-  mx.inputs[7].default_value = (*col, 1); return mx.outputs[2]
 
 
 TUFT_DX, TUFT_DY = 0.078, 0.066   # button lattice (half a diamond each way): diamonds 15.6 cm wide x 13.2 cm tall
@@ -928,22 +853,6 @@ def tufted(O, eu, ev, en, W, H, T, mat, puff=0.02, edge=0.035, deep=0.018, btn_m
   return o, btns
 
 
-def loop_tube(pts, r, mat, seg=6):
-  """a closed cord through pts (a piped welt, a bead): no caps, true round section"""
-  bm = bmesh.new(); rows = []; n_ = len(pts)
-  for i, p in enumerate(pts):
-    t = (pts[(i + 1) % n_] - pts[i - 1]).normalized(); a_ = t.cross(V3((0, 0, 1)))
-    if a_.length < 1e-4: a_ = t.cross(V3((0, 1, 0)))
-    a_.normalize(); b_ = t.cross(a_)
-    rows.append([bm.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
-  for i in range(n_):
-    for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[(i + 1) % n_][(k + 1) % seg], rows[(i + 1) % n_][k]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-  me = bpy.data.meshes.new('cord'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cord', me); bpy.context.collection.objects.link(o)
-  for p_ in me.polygons: p_.use_smooth = True
-  me.uv_layers.new(); log_uv(o); return finish(o, mat)
-
-
 def tread_rubber(name):
   """pneumatic tyre rubber with a period non-skid tread: a plain centre band between two grooves, staggered blocks on
   the shoulders, fine moulding lines on the walls (UVs from turned(): u round the tyre, v across, 0 at the crown)"""
@@ -972,8 +881,8 @@ def honeycomb_core(name):
     br = n.new('ShaderNodeTexBrick'); L.new(uv, br.inputs['Vector']); br.inputs['Scale'].default_value = 1.0
     br.inputs['Mortar Size'].default_value = 0.0018; br.inputs['Brick Width'].default_value = 0.012; br.inputs['Row Height'].default_value = 0.009
     br.inputs['Mortar Smooth'].default_value = 0.3; br.offset = 0.5; return br.outputs['Fac']
-  h_ = lambda n, L, uv: _mth(n, L, 'MULTIPLY', cells(n, L, uv), 0.002)
-  c_ = lambda n, L, uv, base_: _mixc(n, L, base_, _mth(n, L, 'SUBTRACT', 1.0, cells(n, L, uv)), (0.35, 0.33, 0.3))   # dark cell mouths, brass-bronze walls
+  h_ = lambda n, L, uv: _mth(n, L, 'MULTIPLY', cells(n, L, uv), 0.0014)
+  c_ = lambda n, L, uv, base_: _mixc(n, L, base_, _mth(n, L, 'MULTIPLY', _mth(n, L, 'SUBTRACT', 1.0, cells(n, L, uv)), 0.7), (0.3, 0.28, 0.26))   # dark cell mouths, brass-bronze walls
   return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
 
 
@@ -990,17 +899,19 @@ def ribbed_mat(name):
   return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
 
 
-def rivet(p, n, r, mat):
-  """a snap-head rivet or bolt head sitting on a face at p, normal n"""
-  return turned(V3(p) - V3(n).normalized() * 0.001, n, [(r, 0.0), (r * 0.8, r * 0.45), (0.0, r * 0.7)], mat, seg=6, cap0=False, cap1=False)
-
-
-def _box(c, size, mat):
-  """a plain axis-aligned box, no bevel (paint lines, strips: 12 triangles)"""
-  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
-  for v in bm.verts: v.co = V3((c[0] + v.co.x * size[0], c[1] + v.co.y * size[1], c[2] + v.co.z * size[2]))
-  me = bpy.data.meshes.new('box'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('box', me); bpy.context.collection.objects.link(o)
-  log_uv(o); return finish(o, mat)
+def fine_wood(name, target):
+  """close-grained varnished mahogany for dash, floor and wheel rim: the rough_wood scan at a fine scale and low
+  contrast (at 1 m scale its log grain read as a split log), with long figured grain lines built in the shader along
+  the part's metre UVs and a faint varnish ripple in the bump"""
+  if name in M: return name
+  _mat(name, None, 'rough_wood', 4.0, target=target, contrast=0.22, rough=0.26, smooth=True)
+  def grain(n, L, uv):
+    w = n.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'X'; L.new(uv, w.inputs['Vector'])
+    w.inputs['Scale'].default_value = 22.0; w.inputs['Distortion'].default_value = 7.0; w.inputs['Detail'].default_value = 3.0
+    w.inputs['Detail Scale'].default_value = 1.4; return w.outputs['Fac']
+  h_ = lambda n, L, uv: _mth(n, L, 'MULTIPLY', grain(n, L, uv), 0.00025)
+  c_ = lambda n, L, uv, base_: _mixc(n, L, base_, _smooth(n, L, grain(n, L, uv), 0.35, 0.8, 0.0, 0.55), (0.55, 0.5, 0.45))
+  return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
 
 
 def coachline(c, n, w, h, mat, inset=0.03, lw=0.0045, proud=0.0016):
@@ -1067,6 +978,9 @@ def motorcar():
     tuftl = tufted_leather('tufted_leather', (0.15, 0.035, 0.028)); tread = tread_rubber('tyre_tread'); core_ = honeycomb_core('radiator_core')
     boardm = ribbed_mat('board_mat'); spoke = _mat('spoke_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.29, 0.27), contrast=0.25, rough=0.35)
     ruby = _mat('ruby_glass', None, 'metal_plate', 3.0, target=(0.3, 0.02, 0.015), contrast=0.05, rough=0.08, smooth=True)
+    paint_wear('body_paint', chips_z=(0.5, 0.85), chip_col=(0.2, 0.19, 0.17), rub=0.45, rub_col=(0.16, 0.13, 0.1), recess=0.5)   # chipped low, rubbed thin on the edges, dust in the corners
+    wood = fine_wood('dash_mahogany', tuple(F.get('varnish', (0.1, 0.055, 0.028))))   # 15 Dec: the dash read as a split log
+    wing = _mat('wing_paint', None, 'rusty_painted_metal', 1.5, target=(0.022, 0.022, 0.022), contrast=0.0, rough=0.28, smooth=True, spec=1.0)   # black enamelled wings
     lining = _mat('coach_lining', None, 'rusty_painted_metal', 1.5, target=(0.5, 0.38, 0.15), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # gold coachlines on the green
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
@@ -1138,16 +1052,18 @@ def motorcar():
       for k in range(6 - r_ % 2): panel(V3((xb0 + 0.155 - 0.04 * r_, (k - (5 - r_ % 2) / 2) * (bw - 0.3) / 5, zf + 0.46 + 0.13 * r_)), (0.03, 0.025, 0.025), leather, bevel=0.45)
   bar(V3((xrad + 0.06, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc + 0.1)), 0.012, black, sides=6); bar(V3((xrad + 0.16, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc - 0.08)), 0.012, black, sides=6)   # starting crank
   # steering: column raked back from the dash to a wooden rim
-  sc0 = V3((xd - 0.05, -0.25, zf + 0.15)); sc1 = V3((xs - 0.12, -0.25, zf + 0.72)); bar(sc0, sc1, 0.022, black, sides=10)
+  sc0 = V3((xd - 0.05, -0.25, zf + 0.15)); sc1 = V3((xs - 0.12, -0.25, zf + 0.72)); (sbar if ww else bar)(sc0, sc1, 0.022, black, sides=10)   # a true steel column on the wire-wheeled car (bar's jitter read as a knotted stick)
   rim = ring(V3((0, 0, 0)), 0.2, 0.016, wood, seg=48, rseg=8)
   ax_ = (sc1 - sc0).normalized(); rim.matrix_world = Matrix.Translation(sc1) @ V3((0, 1, 0)).rotation_difference(ax_).to_matrix().to_4x4()
   for k in range(3):
-    a = 2 * math.pi * k / 3; d_ = rim.matrix_world.to_3x3() @ V3((math.cos(a), 0, math.sin(a))); bar(sc1, sc1 + d_ * 0.19, 0.01, black, sides=6)
+    a = 2 * math.pi * k / 3; d_ = rim.matrix_world.to_3x3() @ V3((math.cos(a), 0, math.sin(a))); (sbar if ww else bar)(sc1, sc1 + d_ * 0.19, 0.01, black, sides=6)
   # mudguards and running boards
   for sgn in (-1, 1):
     for xa in (xr, xf):
       arc = [V3((xa + math.cos(a) * (R + 0.07), sgn * tr / 2, R + math.sin(a) * (R + 0.07))) for a in [math.radians(d) for d in range(10, 175, 12)]]
-      tube(arc, 0.02, black, taper=0.0, seg=10, wide=4.6, tall=0.12)
+      if ww:   # pressed enamelled wing with turned-down edges and a rolled bead (the flattened tube read lumpy)
+        guard(V3((xa, sgn * tr / 2, R)), R + (0.078 if xa == xf else 0.07), 10, 172, 0.185, wing, drop=0.012 if xa == xf else 0.03, n=30, t=0.003)   # front: shallower valance so the steered tyre clears it
+      else: tube(arc, 0.02, black, taper=0.0, seg=10, wide=4.6, tall=0.12)
     Lrb_ = xf - xr - 2 * R - 0.05
     panel(V3(((xr + xf) / 2, sgn * (tr / 2 + 0.02), zc - 0.08)), (Lrb_, 0.22, 0.025), boardm if ww else wood, bevel=0.2)   # running board (ribbed mat on the wire-wheeled car)
     if ww: sbar(V3(((xr + xf) / 2 - Lrb_ / 2 + 0.004, sgn * (tr / 2 + 0.128), zc - 0.08)), V3(((xr + xf) / 2 + Lrb_ / 2 - 0.004, sgn * (tr / 2 + 0.128), zc - 0.08)), 0.014, steel, sides=8)   # bright edge strip
@@ -1964,6 +1880,7 @@ def lightjet():
   USE.append(('board', tip.x, tip.y + 0.25, 0.05)); USE.append(('door', piv.x, piv.y - 0.1, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
+exec(open(os.path.join(os.path.dirname(VEH), 'bakedetail.py')).read())   # shared baked-detail helpers (turned parts, shader detail): motor car, hatchback, coach
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
 {'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),
