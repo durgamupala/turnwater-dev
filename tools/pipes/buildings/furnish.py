@@ -18,7 +18,7 @@ def tw(o):
 FACE = {'+x': 0.0, '+y': 90.0, '-x': 180.0, '-y': -90.0, 'all': -90.0}
 slots = [(o, tw(o)) for o in list(sc.objects) if tw(o) and tw(o).get('use') == 'slot']
 root = next(o for o in sc.objects if tw(o) and tw(o).get('kind') == 'building')
-rep = []; tops = {}; PROTO = {}; PW = {}; BB = {}; PH = {}; BUSY = {}
+rep = []; tops = {}; PROTO = {}; PW = {}; BB = {}; PH = {}; BUSY = {}; PS = {}
 for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   kind = t['holds']; nm_ = ALIAS.get(kind, kind); f = next((p for p in (os.path.join(DIR, nm_), os.path.join(DIR, nm_ + '.glb'), os.path.join(DIR, nm_ + '_bl.glb')) if os.path.isfile(p)), os.path.join(DIR, nm_ + '.glb'))
   if t.get('on') and t['on'] not in tops: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'host %s not placed' % t['on']}); continue
@@ -33,6 +33,11 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
     # table's 0.86 m bound includes its glasses, so the runner and fruit bowl floated 11 cm above the top
     ph_ = [u.get('height') for x in new for u in ((tw(x) or {}).get('uses') or []) if isinstance(u, dict) and u.get('use') == 'place' and u.get('height')]
     PH[f] = max(ph_) if ph_ else None
+    # 15 Dec more rooms: spots for things set ON a host come from its 'place' surface, not its bounds: the low table's
+    # 1.52 m bound includes the water skin laid on the floor beside it, and an oil lamp set over the skin floated 17 cm
+    su_ = next((u.get('surface') for x in new for u in ((tw(x) or {}).get('uses') or []) if isinstance(u, dict) and u.get('use') == 'place' and u.get('surface')), None)
+    pe_ = next((x for x in new if x.type == 'EMPTY' and x.name.split('.')[0].endswith('use_place')), None)
+    PS[f] = (PW[f][pe_].translation.copy(), su_) if su_ and pe_ is not None and os.environ.get('HOST_SURFACE', '1') != '0' else None
   else:   # linked duplicates (mesh data, materials, images shared) of the first import, in its pose before placement
     mp = {}
     for x in PROTO[f]: c = x.copy(); sc.collection.objects.link(c); mp[x] = c   # copy() keeps tw extras, local basis, parent inverse
@@ -66,7 +71,7 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   if host_ is not None:   # 15 Dec sparse rooms: hosts come dressed (trestle table: cups, jug, loaf, trencher; shop counter: scale,
     # cash box, jars): a bowl set ON the slot's spot cut 3-4 cm into them. Move it to the nearest free spot on the host's
     # top (its own dressing and things already set there count as taken), or leave it out when the top is full.
-    hx_, hy_, hw_, hd_ = host_[:4]; taken_ = BUSY.setdefault(id(host_), [])
+    hx_, hy_, hw_, hd_ = host_[5] if len(host_) > 5 else host_[:4]; taken_ = BUSY.setdefault(id(host_), [])
     def free_(cx_, cy_): return all(cx_ + rw / 2 + 0.01 <= a_ or cx_ - rw / 2 - 0.01 >= c_ or cy_ + rd / 2 + 0.01 <= b_ or cy_ - rd / 2 - 0.01 >= d_ for a_, b_, c_, d_ in taken_)
     def span_(c_, h_, r_): return [c_ + k_ * 0.04 for k_ in range(-60, 61) if abs(c_ + k_ * 0.04 - c_) <= max(0.0, h_ / 2 - r_ / 2 - 0.01)] or [c_]
     cands_ = sorted(((x_, y_) for x_ in span_(hx_, hw_, rw) for y_ in span_(hy_, hd_, rd)), key=lambda q_: (q_[0] - at_.x) ** 2 + (q_[1] - at_.y) ** 2)
@@ -79,6 +84,9 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   W_ = Matrix.Translation(at_) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-ctr); grp.matrix_world = W_
   grp.parent = root; grp.matrix_parent_inverse = root.matrix_world.inverted()
   ent_ = (o.matrix_world.translation.x, o.matrix_world.translation.y, rw, rd, z0 + (PH[f] - lo.z if PH.get(f) and PH[f] - lo.z <= wd.z + 1e-3 else wd.z))
+  if PS.get(f):   # the place surface in the world: centre through the item's pose, size turned with it
+    c_ = W_ @ PS[f][0]; sx_, sy_ = PS[f][1][0], PS[f][1][1]
+    ent_ = ent_ + ((c_.x, c_.y, abs(sx_ * math.cos(ang)) + abs(sy_ * math.sin(ang)), abs(sx_ * math.sin(ang)) + abs(sy_ * math.cos(ang))),)
   tops.setdefault(kind, []).append(ent_)
   if PH.get(f):   # what already stands on this host's place surface (its own dressing), as world rects on the top
     bs_ = []

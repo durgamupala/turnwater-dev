@@ -875,7 +875,11 @@
     "plank_chest",
     "loom?",
     "hide_rug",
-    "cradle?"
+    "cradle?",
+    "oil_lamp?",
+    "clay_jug?",
+    "woven_basket?",
+    "herb_bunch?"
    ],
    "byre": [
     "water_jar"
@@ -913,9 +917,13 @@
    ],
    "potter_room": [
     "potters_wheel",
-    "shelves*2",
     "workbench_hewn",
-    "water_jar*2"
+    "water_jar*2",
+    "clay_store_pot*3?",
+    "woven_basket?",
+    "log_stool?",
+    "carved_bowl?",
+    "oil_lamp?"
    ],
    "weave_room": [
     "loom*2",
@@ -986,12 +994,20 @@
     "clay_jug?",
     "carved_bowl?",
     "oil_lamp?",
-    "herb_bunch*3?"
+    "herb_bunch*3?",
+    "bench?",
+    "woven_basket?"
    ],
    "workshop": [
     "workbench",
-    "shelves",
-    "log_stool"
+    "plank_chest",
+    "log_stool",
+    "carved_ladle?",
+    "oil_lamp?",
+    "woven_basket?",
+    "water_jar?",
+    "mortar_pestle?",
+    "herb_bunch?"
    ],
    "kitchen": [
     "range_hearth",
@@ -1020,12 +1036,23 @@
     "plank_chest",
     "low_table",
     "hide_rug",
-    "clay_jug?"
+    "spinning_wheel?",
+    "woven_basket?",
+    "log_stool?",
+    "clay_jug?",
+    "oil_lamp?",
+    "herb_bunch*2?",
+    "water_jar?"
    ],
    "bed": [
     "straw_bed",
     "plank_chest",
-    "hide_rug"
+    "hide_rug",
+    "oil_lamp?",
+    "clay_jug?",
+    "woven_basket?",
+    "herb_bunch?",
+    "cradle?"
    ],
    "forge_room": [
     "forge",
@@ -1037,7 +1064,12 @@
     "plank_chest*2",
     "water_jar",
     "grain_bin?",
-    "clay_store_pot?"
+    "clay_store_pot?",
+    "clay_store_pot*2?",
+    "woven_basket*2?",
+    "tally_sticks?",
+    "herb_bunch*2?",
+    "oil_lamp?"
    ],
    "keeper": [
     "straw_bed",

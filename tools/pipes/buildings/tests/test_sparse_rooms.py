@@ -14,10 +14,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); BLD = os.path.dirname(HERE)
 SPEC = json.load(open(os.path.join(BLD, 'buildings.json')))
 SEEDS = [int(s) for s in os.environ.get('TEST_SEEDS', '1,2,3,4,5').split(',')]
 ROOMS = {('era2', 'main'), ('era3', 'shop'), ('era3', 'kitchen')}
+# 15 Dec more rooms: the other sparse era II-IV rooms (stone house living room and beds, shophouse workshop, potter's room,
+# village shop store, cottage sleep room) were 0.14-0.45 items/m2. They hold at least MIN_SMALL_MORE small things.
+MORE = {('era3', 'living'), ('era3', 'bed'), ('era3', 'workshop'), ('era3', 'store'), ('era2', 'potter_room'), ('era2', 'sleep')}
+ROOMS = ROOMS | MORE
 DECOR = {'carved_bowl', 'carved_ladle', 'tally_sticks', 'bread_board', 'mortar_pestle', 'pottage_pot', 'clay_jug',
          'oil_lamp', 'herb_bunch', 'woven_basket', 'clay_store_pot', 'water_jar'}
 MODERN = {'book_stack', 'storage_jars', 'shelves'}
-MIN_SMALL = int(os.environ.get('MIN_SMALL', '5'))
+MIN_SMALL = int(os.environ.get('MIN_SMALL', '5')); MIN_SMALL_MORE = int(os.environ.get('MIN_SMALL_MORE', '3'))
 IDS = [b['id'] for b in SPEC['buildings'] if b.get('room_kit') in {k for k, _ in ROOMS}]
 _plans = {}; _walk = {}
 sys.path.insert(0, BLD); import plan as PL
@@ -46,7 +50,8 @@ class SparseRoomsDressed(unittest.TestCase):
           n += 1
           with self.subTest(building=b, seed=s, room=r['type']):
             small = [x['kind'] for x in sl if x['kind'] in DECOR]
-            self.assertGreaterEqual(len(small), MIN_SMALL, '%s %s holds only %s' % (b, r['type'], [x['kind'] for x in sl]))
+            need = MIN_SMALL_MORE if (next(x for x in SPEC['buildings'] if x['id'] == b)['room_kit'], r['type']) in MORE else MIN_SMALL
+            self.assertGreaterEqual(len(small), need, '%s %s holds only %s' % (b, r['type'], [x['kind'] for x in sl]))
             if r['type'] == 'shop':
               self.assertGreaterEqual(len([x for x in sl if x['kind'] in ('amphora_rack', 'grain_bin', 'plank_chest')]), 1)
     self.assertGreater(n, 0, 'no sparse room found in any plan')
