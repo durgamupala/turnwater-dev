@@ -967,7 +967,7 @@
    "recipe": "bronze_knife",
    "name": "bronze knife",
    "era": "III",
-   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger | oi:Knife | met:bronze knife",
+   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger | bronze dagger hilt | late bronze age knife | met:bronze knife | met:bronze dagger",
    "not_title": [
     "logo",
     "icon",
@@ -988,7 +988,10 @@
    ],
    "not": [
     "a drawing",
-    "a modern steel knife"
+    "a modern steel knife",
+    "a modern folding knife",
+    "a steel kitchen knife",
+    "a rusted iron blade"
    ],
    "weather": "metal use=0.5"
   },
@@ -1342,11 +1345,14 @@
    "recipe": "screwdriver",
    "name": "flat screwdriver",
    "era": "V",
-   "photo_query": "flat head screwdriver | slotted screwdriver | screwdriver on workbench | oi:Screwdriver",
+   "photo_query": "old slotted screwdriver wooden handle | flat head screwdriver on table | slotted screwdriver | vintage screwdriver | oi:Screwdriver",
    "not": [
     "a set of bits",
     "a drawing",
-    "a power drill"
+    "a power drill",
+    "a screwdriver bit on its own",
+    "a screw head",
+    "a 3D render"
    ],
    "not_title": [
     "logo",
