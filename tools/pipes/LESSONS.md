@@ -1124,3 +1124,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   FRAME_MIN_COVER 0.01. Any per-item env in a loop: unset it or use a subshell.
 - 15 Dec (Duet b3): hearth builds differed per run because scans imported as a set iterate in memory order; sort by name. props/repeat.sh
   checks the vertex hash repeats. Check a build repeats before scoring a change on it.
+- DUET TECHNIQUES TAKEN (15 Dec, batch 2-3, reviewed + merged on hukg42): repeatable settle (sort imported scan objects by name, fixed rigid-body
+  fps/substeps/iterations, vertex hash per build, props/repeat.sh); split-wood charcoal chunks in common/ash.py (decimate scans before the
+  settle so small cracks survive the tri limit); hand-built pot POT_HAND=1 (shape in the mesh, coil steps + finger dents baked from a dense
+  copy into a normal map); quern loaf handstone QUERN_RUB_SCAN=0 (scored worse on checked refs: scan default kept); qa/stack.py folded-face
+  fix; assembly.py rev_uv (revolved UVs at build time on rods/tubes/discs/cones, bores re-mapped after booleans; ASM_REV_UV=0 = old box map).
