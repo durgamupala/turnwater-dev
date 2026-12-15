@@ -850,8 +850,17 @@ else:
         def P3R(u, v, z): q = RP(u, v, z); return (q[0] + OX, q[1] + OY, z)
         ny_ = (lambda sd: (-1 if sd == 0 else 1) if along_x else 0)   # world +y taken as north: the +y pitch is the shaded one
         shd_ = tuple(min(1.0, 0.3 + 0.6 * max(0, ny_(sd)) + (0.15 if ny_(sd) == 0 else 0.0)) for sd in (0, 1))
+        sun_ = None
+        if os.environ.get('ROOF_SUN', '1') == '1':   # ROOF_SUN: moss from a day of sun with the stack (and any placer boxes) casting shade
+          bx_ = []
+          if K.get('chimney'):
+            c0_ = RP(L_ * 0.82 - cwp_ / 2, span / 2 - 0.35, 0); c1_ = RP(L_ * 0.82 + cwp_ / 2, span / 2 + 0.35, 0)
+            bx_.append((min(c0_[0], c1_[0]) + OX, min(c0_[1], c1_[1]) + OY, ZT, max(c0_[0], c1_[0]) + OX, max(c0_[1], c1_[1]) + OY, zr + 1.15))
+          for b_ in sp.get('shade_boxes', ()): bx_.append((b_[0] + OX, b_[1] + OY, b_[2], b_[3] + OX, b_[4] + OY, b_[5]))   # neighbour or tree, building coords
+          sun_ = {'lat': float(os.environ.get('ROOF_SUN_LAT', sp.get('lat', 48.0))), 'north_deg': float(sp.get('north_deg', 90.0)), 'boxes': bx_}
+        pan_ = 'slate' not in K['roof'] and K.get('pantile', True) and os.environ.get('ROOF_PANTILE', '1') == '1'   # ROOF_PANTILE: curved pantiles for clay
         RPR = tiles.Roof(gt_['bm'], gt_['bm'].loops.layers.uv['UVMap'], P3R, -ov, L_ + ov, -ov, span / 2, deck_, mi(gt_, M['roof']), seed=SEED, course=cr,
-                         t=K.get('course_t', 0.025), slate='slate' in K['roof'], shade=shd_, holes=hol_, tile=M['roof'].get('tile', 1.0))
+                         t=K.get('course_t', 0.025), slate='slate' in K['roof'], shade=shd_, holes=hol_, tile=M['roof'].get('tile', 1.0), pantile=pan_, sun=sun_)
       RPR.slope(side)
       if side == 1: print('ROOF_PIECES', json.dumps(RPR.n))
     elif cr:
@@ -870,7 +879,7 @@ else:
     gt_ = G('roof_courses'); mm_ = flat('lime_mortar', (0.63, 0.61, 0.56), rough=0.95, spec=0.3)
     rtm_ = M['roof'] if 'slate' not in K['roof'] else flat('ridge_clay', (0.34, 0.15, 0.085), rough=0.8, spec=0.35)
     def P3G(u, dv, z): q = RP(u, span / 2 + dv, z); return (q[0] + OX, q[1] + OY, z)
-    zcov_ = lambda dv, tpp_=math.tan(pitch), nz=rt / math.cos(pitch), ct_=K.get('course_t', 0.025): ZT + (span / 2 - abs(dv)) * tpp_ + nz + ct_ + 0.012   # on top of the last course
+    zcov_ = lambda dv, tpp_=math.tan(pitch), nz=rt / math.cos(pitch), ct_=RPR.top_h: ZT + (span / 2 - abs(dv)) * tpp_ + nz + ct_   # on top of the last course
     print('ROOF_RIDGE', json.dumps(tiles.ridge(gt_['bm'], gt_['bm'].loops.layers.uv['UVMap'], P3G, -ov, L_ + ov, zcov_, mi(gt_, rtm_), mi(gt_, mm_), seed=SEED, slope=math.tan(pitch), tile=1.0, gaps=[(L_ * 0.82 - (0.55 if sp.get('era') != 'II' else 0.8) / 2, L_ * 0.82 + (0.55 if sp.get('era') != 'II' else 0.8) / 2)] if K.get('chimney') else ())))
   if not THATCH and not RPC: box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
                (span / 2 - 0.12, -ov - 0.012, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov + 0.012, zr + rt / math.cos(pitch) + 0.08)), M['roof'])   # ridge a little proud of the verge

@@ -16,7 +16,7 @@
 # coat; and the clay itself varies (patches re-daubed or limewashed at different times, warmer and cooler). Written
 # to a vertex float_color layer 'tint' (rgb multiplier) that callers fold into COLOR_0 with 'ao'.
 # top=f(u) (gables): the coat follows a sloping upper edge (under a rafter or the roof) instead of a level one.
-import math, random
+import math, random, os
 from mathutils import Vector, noise
 import craft
 
@@ -25,6 +25,7 @@ def _n(x, y, s): return noise.noise(Vector((x, y, s)))
 def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=0.1, tile=2.0, patch_density=0.11,
          crack_density=0.09, patch_low=True, max_patches=None, shrink=0.004, top=None, stain=False):
   rnd = random.Random(seed * 101 + 7); S = seed * 0.731
+  old_faces = set(bm.faces) if top is not None else None   # what the bmesh held before this coat (cuts touch only ours)
   pieces = [p for p in pieces if p[1] - p[0] > 0.05 and p[3] - p[2] > 0.05]
   if not pieces: return {'cells': 0}
   U0, U1 = min(p[0] for p in pieces), max(p[1] for p in pieces); Z0, Z1 = min(p[2] for p in pieces), max(p[3] for p in pieces)
@@ -137,7 +138,7 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
           cu = sum((ub[a] + ub[a + 1]) / 2 for a, b in ks) / len(ks) - u; cz = sum((zb[b] + zb[b + 1]) / 2 for a, b in ks) / len(ks) - z
           L_ = math.hypot(cu, cz) or 1.0; g_ = shrink * (0.6 + 0.8 * max(0.0, 0.5 + _n(u * 6.3, z * 6.3, S + 3.7)))
           ju += cu / L_ * g_; jz += cz / L_ * g_
-      clamp = top is not None and z + jz > top(u) - 1e-4
+      clamp = False   # (the sloping edge is cut by planes after the faces are made, below)
       if clamp: dfront = DC - 0.004 - 0.007 - min(0.026, max(0.0, 0.012 + 0.008 * _n(u * 1.3, top(u) * 1.3, S + 4.4)))   # tucked under the sloping edge
       for g in groups.values():
         uu, zz = u + ju, z + jz; split = len(g) < len(cs)
@@ -176,23 +177,61 @@ def coat(bm, uv, Pw, mi, pieces, seed=1, wattle=None, corners=(), DC=0.05, cell=
         try: F((a, b, b2, a2), (mid - cen).normalized())
         except ValueError: pass   # a one-edge crack closes at both tips: its two walls would be one face
   if stain: _stain(bm, FRONT, crack, ub, zb, patches, S, ao)
-  if top is not None:   # weld the corners pulled onto the sloping edge (collapsed cells become triangles, empty walls go)
+  if top is not None:   # sloping upper edge (a gable under its rafters): cut the coat with the plane of each rafter line
+    # and close every cut with a flat cap. (Pulling cell corners down onto the line left zero-thickness faces where a
+    # crack met the line: non-manifold edges on some seeds.) top is read as two straight lines, one from each end of the
+    # run; where both cut the same piece the coat is first split at the apex, and the caps of the two slopes meet on a
+    # front-to-back edge there.
     import bmesh as _bmesh
-    vs_ = {v for v in VF.values() if v.is_valid} | {v for v in VB.values() if v.is_valid}
-    _bmesh.ops.remove_doubles(bm, verts=list(vs_), dist=1e-6)
-    es_ = {e for v in vs_ if v.is_valid for e in v.link_edges}
-    _bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=list(es_))
-    kill = set()   # two cells pulled onto the line can leave their walls back to back along one edge: inside the solid, drop both
-    for e in {e for v in vs_ if v.is_valid for e in v.link_edges if e.is_valid}:
-      fs = [f for f in e.link_faces if f not in kill]
-      if len(fs) > 2:
-        for a in range(len(fs)):
-          for b in range(a + 1, len(fs)):
-            fa, fb = fs[a], fs[b]
-            if fa in kill or fb in kill: continue
-            fa.normal_update(); fb.normal_update()
-            if fa.normal.dot(fb.normal) < -0.98 and abs((fa.calc_center_median() - fb.calc_center_median()).dot(fa.normal)) < 1e-4: kill.update((fa, fb))
-    if kill: _bmesh.ops.delete(bm, geom=list(kill), context='FACES_ONLY')
+    new_ = [f for f in faces if f.is_valid]
+    PL = []
+    for ua_, ub_ in ((U0, U0 + 0.25), (U1, U1 - 0.25)):
+      A = Vector(Pw(ua_, 0.0, top(ua_))); B = Vector(Pw(ub_, 0.0, top(ub_))); C = Vector(Pw(ua_, 1.0, top(ua_)))
+      nn = (B - A).cross(C - A).normalized()
+      if nn.dot(Vector(Pw(ua_, 0.0, top(ua_) + 1.0)) - A) < 0: nn = -nn
+      PL.append((A, nn))
+    def geom():
+      nonlocal new_
+      new_ = [f for f in bm.faces if f not in old_faces]; fs = new_
+      return list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs
+    outside = [any((v.co - A).dot(nn) > 1e-6 for f in new_ for v in f.verts) for A, nn in PL]
+    both = all(outside)
+    if both:   # the apex: where the two rafter lines meet (u from slopes), split the coat with the vertical plane there
+      s0 = (top(U0 + 0.25) - top(U0)) / 0.25; s1 = (top(U1 - 0.25) - top(U1)) / -0.25
+      if abs(s0 - s1) > 1e-6:
+        ux = (top(U1) - top(U0) + s0 * U0 - s1 * U1) / (s0 - s1)
+        Ax = Vector(Pw(ux, 0.0, 0.0)); nx = (Vector(Pw(ux + 1.0, 0.0, 0.0)) - Ax).normalized()
+        _bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=Ax, plane_no=nx, dist=1e-6)
+    for (A, nn), o_ in zip(PL, outside):
+      if o_: _bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=A, plane_no=nn, clear_outer=True, dist=1e-6)
+    geom()
+    on = lambda v, A, nn: abs((v.co - A).dot(nn)) < 2e-5
+    open_ = {e for f in new_ for e in f.edges if len(e.link_faces) == 1}
+    extra = []
+    if both:   # tie the two cuts together across the coat's depth at the apex
+      ap = sorted({v for e in open_ for v in e.verts if on(v, *PL[0]) and on(v, *PL[1])}, key=lambda v: (v.co - PL[0][0]).dot(PL[0][1].cross(PL[1][1])))
+      for a, b in zip(ap[0::2], ap[1::2]):
+        if not any(b in e.verts for e in a.link_edges): extra.append(bm.edges.new((a, b)))
+    hf_ = []
+    for A, nn in PL:
+      es = [e for e in list(open_) + extra if e.is_valid and on(e.verts[0], A, nn) and on(e.verts[1], A, nn)]
+      if es: hf_ += _bmesh.ops.holes_fill(bm, edges=es, sides=0)["faces"]
+    for f in hf_:
+      f.material_index = mi
+      if uv is not None:
+        for l in f.loops: co = l.vert.co; l[uv].uv = (co[ax] / tile + co.z / tile * 0.3, co.z / tile + 0.37)
+    new_ = [f for f in new_ if f.is_valid] + hf_
+    _bmesh.ops.recalc_face_normals(bm, faces=new_)
+    # a crack that opens at the coat's foot can leave one wall face standing alone across the gap (a fin): open on its
+    # two short sides, the third face on its long ones. Drop such fins.
+    fin_ = [f for f in bm.faces if f not in old_faces and any(len(e.link_faces) == 1 for e in f.edges) and any(len(e.link_faces) > 2 for e in f.edges)
+            and all(len(e.link_faces) != 2 for e in f.edges)]
+    if fin_:
+      _bmesh.ops.delete(bm, geom=fin_, context='FACES_ONLY')
+      lo_ = [e for e in bm.edges if not e.link_faces]
+      if lo_: _bmesh.ops.delete(bm, geom=lo_, context='EDGES')
+    lo_ = [e for e in bm.edges if not e.link_faces]
+    if lo_: _bmesh.ops.delete(bm, geom=lo_, context='EDGES')
   # ---- wattle in the patches: stakes every ~0.3 m, rods woven in and out between them
   nrod = 0
   if wattle is not None and patches:
