@@ -724,6 +724,7 @@
    ]
   },
   "daub_thatch": {
+   "daub": true,
    "note": "era II wattle-and-daub on an oak post frame (Neolithic long house: oak posts, wattle and daub walls, thatched roof; walls on a stone sill against damp). Scans as the era I longhouse found real (LESSONS: rough_plaster_03 daub, clay_plaster reads modern): beaten-earth floor, no chimney (smoke leaves through the thatch).",
    "ext": "rough_plaster_03",
    "ext_in": "rough_plaster_03",
@@ -880,7 +881,9 @@
     "water_jar"
    ],
    "store": [
-    "shelves",
+    "grain_bin?",
+    "clay_store_pot*2",
+    "woven_basket?",
     "water_jar"
    ],
    "granary": [
@@ -1030,10 +1033,11 @@
     "water_jar"
    ],
    "store": [
-    "shelves",
+    "amphora_rack?",
     "plank_chest*2",
     "water_jar",
-    "grain_bin?"
+    "grain_bin?",
+    "clay_store_pot?"
    ],
    "keeper": [
     "straw_bed",
