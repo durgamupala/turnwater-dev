@@ -6,9 +6,20 @@
 # mid-grey prop, so a navy car sat a stop or more too dark. Each fix is its own flag, on by default, 0 = prop_shot as is:
 #   CS_STRIPS  two long overhead strip softboxes along the car and a long low strip down each side: the clean highlight
 #              lines a car photo shows along the bonnet, roof, shoulder and doors (thin, so the fill light barely changes)
-#   CS_ROOM    the room (prop_shot's grey sky, round softbox, fill strip) dimmed to this share (0.3): car studios keep
+#   CS_ROOM    the room (prop_shot's grey sky, round softbox, fill strip) dimmed to this share (0.15; 0.3 in round 2): car studios keep
 #              the walls dark so the clear coat shows dark reflections cut by bright lines; in a light room every panel at a
 #              grazing angle mirrors grey-white (the bonnet read as one white patch)
+#   CS_RINGS   (round 3) the low strips become two thin bands right round the horizon, so doors, bonnet and roof each
+#              mirror two long crisp lines from eye height (0 = round 2's single side strip)
+#   CS_GLASS_LIGHT (round 3) the studio light reaches the cabin through the windows: Cycles treats clear glass as opaque
+#              to shadow rays, so the seats and dash behind it sat black and every window read as a black slab; here a
+#              glass surface lets shadow rays through, tinted by its colour (as a game engine's see-through glass does);
+#              camera and reflection rays still see real glass, so the strips still mirror in it
+#   CS_PANEL   (round 3) one big overhead softbox with crisp edges, high over the car (above ~37 deg): the glass and roof
+#              mirror it as one clean bright shape, the classic car-studio window reflection (0 = strips only)
+#   CS_COVE    (round 3) the cove wall is left out of reflections: it stands 12x the car's size behind it, so glass and
+#              paint facing away from the lens mirrored a flat lit-grey wall instead of the studio's dark room and strips
+#              (the windows read as grey-black slabs). Lens and floor still see the cove
 #   CS_SUN     prop_shot's hard key lamp scaled to this share (0.2): a car studio lights from soft boxes; the hard key from
 #              behind lit the up-facing bonnet far over the sides, which the meter then pushed to white
 #   CS_METER   expose for the car, not the room: small preview renders, the car's own pixels (mask from a second preview
@@ -52,19 +63,42 @@ def _car_studio_hook(G):
     lenw = band(aa, -0.62, 0.62, 0.03)   # finite strips: they end before the horizon, as real ones do
     over = mul(band(za, 0.45, 1.0, 0.02), lenw)
     tot = mul(mul(add(band(sa, -0.27, -0.2), band(sa, 0.2, 0.27)), over), SBx)   # two overhead strips either side of the ridge
-    side = mul(mul(band(za, 0.16, 0.24, 0.006), lenw), SDx)                     # one long low strip right round the car
+    if _on('CS_RINGS'):   # two thin bands right round the horizon (8-11 and 17-20 deg up): every panel seen at a low angle
+      # (doors, bonnet, roof from eye height) mirrors them as two long crisp lines, as car studios light it
+      side = mul(add(band(za, 0.14, 0.19, 0.004), band(za, 0.29, 0.34, 0.004)), SDx)
+    else:
+      side = mul(mul(band(za, 0.16, 0.24, 0.006), lenw), SDx)                   # one long low strip down each side
     tot = add(tot, side)
+    if _on('CS_PANEL'):   # a big crisp rectangle overhead: the windscreen, rear glass and roof mirror it
+      PE_ = float(os.environ.get('CS_PANEL_E', '3.0')) * k_
+      pan = mul(mul(band(za, 0.6, 1.0, 0.01), mul(band(sa, -0.5, 0.5, 0.01), band(aa, -0.42, 0.42, 0.01))), PE_)
+      tot = add(tot, pan)
     cc = N.new('ShaderNodeCombineColor'); [L.new(tot, cc.inputs[i_]) for i_ in range(3)]
     if src is not None:
       mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'ADD'; mx.inputs['Factor'].default_value = 1.0
       dm = N.new('ShaderNodeMix'); dm.data_type = 'RGBA'; dm.blend_type = 'MULTIPLY'; dm.inputs['Factor'].default_value = 1.0
-      RM_ = float(os.environ.get('CS_ROOM', '0.3')); dm.inputs[7].default_value = (RM_, RM_, RM_, 1); L.new(src, dm.inputs[6])
+      RM_ = float(os.environ.get('CS_ROOM', '0.15')); dm.inputs[7].default_value = (RM_, RM_, RM_, 1); L.new(src, dm.inputs[6])
       L.new(dm.outputs[2], mx.inputs[6]); L.new(cc.outputs[0], mx.inputs[7]); L.new(mx.outputs[2], bg.inputs[0])
     else: L.new(cc.outputs[0], bg.inputs[0])
     sun_ = G.get('sun'); SN_ = float(os.environ.get('CS_SUN', '0.2'))
     if sun_ is not None: sun_.data.energy *= SN_   # the hard key from behind lit the up-facing bonnet a stop over the sides
     print('CAR_STUDIO sun x', SN_)
     print('CAR_STUDIO strips over', round(SBx, 2), 'side', round(SDx, 2), 'axis', tuple(round(x_, 2) for x_ in ax))
+  if _on('CS_COVE'):
+    cv_ = bpy.data.objects.get('studio_cove')
+    if cv_ is not None: cv_.visible_glossy = False; cv_.visible_transmission = False; print('CAR_STUDIO cove out of reflections')
+  if _on('CS_GLASS_LIGHT'):
+    ng_ = 0
+    for m_ in {s_.material for o in subj for s_ in o.material_slots if s_.material and s_.material.use_nodes}:
+      nt_ = m_.node_tree; out_n = next((n_ for n_ in nt_.nodes if n_.type == 'OUTPUT_MATERIAL' and n_.is_active_output), None)
+      if out_n is None or not out_n.inputs['Surface'].links: continue
+      b_ = out_n.inputs['Surface'].links[0].from_node
+      if b_.type != 'BSDF_PRINCIPLED' or b_.inputs['Transmission Weight'].is_linked or b_.inputs['Transmission Weight'].default_value < 0.5: continue
+      lp = nt_.nodes.new('ShaderNodeLightPath'); tr = nt_.nodes.new('ShaderNodeBsdfTransparent'); mx_ = nt_.nodes.new('ShaderNodeMixShader')
+      tr.inputs['Color'].default_value = b_.inputs['Base Color'].default_value
+      nt_.links.new(lp.outputs['Is Shadow Ray'], mx_.inputs[0]); nt_.links.new(b_.outputs[0], mx_.inputs[1]); nt_.links.new(tr.outputs[0], mx_.inputs[2])
+      nt_.links.new(mx_.outputs[0], out_n.inputs['Surface']); ng_ += 1
+    print('CAR_STUDIO glass light', ng_, 'materials')
   if _on('CS_METER'):
     import numpy as np
     out_ = G['OUT']; rx, smp, ex0 = sc.render.resolution_percentage, sc.cycles.samples, sc.view_settings.exposure
