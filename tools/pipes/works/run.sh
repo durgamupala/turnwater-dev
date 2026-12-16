@@ -14,10 +14,19 @@ for f in $P/*.sh $(dirname $P)/invent/run.sh; do [ "$(grep -v HEREDOC $f | grep 
 if [ -z "$VEYRA" ]; then
   export VEYRA=/workspace/veyra/tools/veyra
   if [ ! -f $VEYRA/engines/structures.py ]; then
-    for t in "$GH1" "$GH2"; do
-      [ -n "$t" ] || continue; h=$(printf 'x-access-token:%s' "$t" | base64 -w0)
-      rm -rf /workspace/veyra; git -c http.https://github.com/.extraHeader="Authorization: Basic $h" clone -q --depth 1 --filter=blob:none --sparse -b veyra-engines-1128 https://github.com/durgamupala/agole /workspace/veyra \
-        && git -C /workspace/veyra -c http.https://github.com/.extraHeader="Authorization: Basic $h" sparse-checkout set tools/veyra/engines tools/veyra/data && break
+    # 16 Dec: boot.sh now exports its token header for every git call (GIT_CONFIG_COUNT); adding a second
+    # Authorization header made GitHub answer 400 (works5q/5r died). Use boot's header when it is set, else the tokens.
+    for t in boot "$GH1" "$GH2"; do
+      rm -rf /workspace/veyra
+      if [ "$t" = boot ]; then
+        [ -n "${GIT_CONFIG_COUNT:-}" ] || continue
+        git clone -q --depth 1 --filter=blob:none --sparse -b veyra-engines-1128 https://github.com/durgamupala/agole /workspace/veyra \
+          && git -C /workspace/veyra sparse-checkout set tools/veyra/engines tools/veyra/data && break
+      else
+        [ -n "$t" ] || continue; h=$(printf 'x-access-token:%s' "$t" | base64 -w0)
+        env -u GIT_CONFIG_COUNT -u GIT_CONFIG_KEY_0 -u GIT_CONFIG_VALUE_0 git -c http.https://github.com/.extraHeader="Authorization: Basic $h" clone -q --depth 1 --filter=blob:none --sparse -b veyra-engines-1128 https://github.com/durgamupala/agole /workspace/veyra \
+          && env -u GIT_CONFIG_COUNT -u GIT_CONFIG_KEY_0 -u GIT_CONFIG_VALUE_0 git -C /workspace/veyra -c http.https://github.com/.extraHeader="Authorization: Basic $h" sparse-checkout set tools/veyra/engines tools/veyra/data && break
+      fi
     done
   fi
 fi
