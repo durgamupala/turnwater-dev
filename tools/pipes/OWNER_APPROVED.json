@@ -532,6 +532,13 @@
    "review_image": "/mnt/project-files/turnwater/review/pocket_watch.jpg",
    "decided": "2026-12-16T06:02Z",
    "note": "owner card: OK, upgrade post-launch"
+  },
+  "fire_extinguisher": {
+   "status": "final",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/fire_extinguisher.jpg",
+   "decided": "2026-12-16T06:03Z",
+   "note": "owner card: Final"
   }
  }
 }
