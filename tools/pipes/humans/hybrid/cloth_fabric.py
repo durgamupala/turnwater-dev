@@ -97,6 +97,47 @@ if float(E('FABRIC_HOLE_M', '0.12')) > 0:
   for f in bm.faces[nf0:]:
     nbf = [g.index for e in f.edges for g in e.link_faces if g.index < nf0]
     if nbf: isbot[f.index] = np.mean(isbot[nbf]) > 0.5
+# FABRIC_PEEL=N (off: on Ama it opened holes in the seat at 4 passes and shredded, not removed, the crotch fin at 1)
+# peel crumpled flaps at open edges (crotch inseam ends, neckline frill folds): an edge face whose normal turns away
+# from its neighbours' by more than ~70 deg is removed, a few rings deep
+npeel = 0
+for _ in range(int(E('FABRIC_PEEL', '0'))):
+  bm.normal_update(); dele = []
+  for f in bm.faces:
+    if not any(e.is_boundary for e in f.edges): continue
+    nf_ = [g for e in f.edges for g in e.link_faces if g is not f]
+    if not nf_: dele.append(f); continue
+    an = sum((g.normal for g in nf_), Vector())
+    if an.length < 1e-6 or f.normal.dot(an.normalized()) < float(E('FABRIC_PEEL_DOT', '0.0')): dele.append(f)
+  if not dele: break
+  keep = np.ones(len(bm.faces), bool)
+  for f in dele: keep[f.index] = False
+  bmesh.ops.delete(bm, geom=dele, context='FACES'); npeel += len(dele)
+  isbot = isbot[keep]; bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+loose = [v for v in bm.verts if not v.link_faces]
+if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
+bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
+rep['peeled_faces'] = npeel
+# fins hanging below the leg openings (the inseam wedge at the crotch): bottom faces lying wholly more than
+# FABRIC_FIN_MM below the nearest leg-opening edge vertex are cut away
+if isbot.any() and float(E('FABRIC_FIN_MM', '0')) > 0:   # off: cut holes in the seat on Ama (seat sits below the front leg edge)
+  bzs = [(mw @ f.calc_center_median()).z for f in bm.faces if isbot[f.index]]; zmid = float(np.median(bzs))
+  legv = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges) and (mw @ v.co).z < zmid and any(isbot[f.index] for f in v.link_faces)]
+  if legv:
+    kdl = KDTree(len(legv))
+    for j, v in enumerate(legv): kdl.insert(mw @ v.co, j)
+    kdl.balance(); fin = float(E('FABRIC_FIN_MM', '8')) / 1000; cut = []
+    for f in bm.faces:
+      if not isbot[f.index]: continue
+      if all((mw @ v.co).z < (mw @ legv[kdl.find(mw @ v.co)[1]].co).z - fin for v in f.verts): cut.append(f)
+    if cut:
+      keep = np.ones(len(bm.faces), bool)
+      for f in cut: keep[f.index] = False
+      bmesh.ops.delete(bm, geom=cut, context='FACES'); isbot = isbot[keep]
+      loose = [v for v in bm.verts if not v.link_faces]
+      if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
+      bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
+    rep['fin_faces_cut'] = len(cut)
 vcls = np.zeros(len(bm.verts))   # share of bottom faces around each vertex
 for v in bm.verts: vcls[v.index] = np.mean([isbot[f.index] for f in v.link_faces]) if v.link_faces else 0
 bnd = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
