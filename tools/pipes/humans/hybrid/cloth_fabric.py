@@ -138,6 +138,51 @@ if isbot.any() and float(E('FABRIC_FIN_MM', '0')) > 0:   # off: cut holes in the
       if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
       bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
     rep['fin_faces_cut'] = len(cut)
+if E('FABRIC_DENIM'):
+  # FABRIC_DENIM (A): faces classed top that lie below the top's own lower hem are shorts that carried the top's colour
+  # (the top hung over the waistband in the scan): the yellow patch on the back waistband
+  vc0 = {v.index: np.mean([isbot[f.index] for f in v.link_faces]) for v in bm.verts if v.link_faces}
+  be1 = [e for e in bm.edges if e.is_boundary]; adj1 = {}
+  for e in be1:
+    for v in e.verts: adj1.setdefault(v.index, []).append(e)
+  seen1 = set(); tl = []
+  for e0 in be1:
+    if e0.index in seen1: continue
+    st = [e0]; comp = []; seen1.add(e0.index)
+    while st:
+      e = st.pop(); comp.append(e)
+      for v in e.verts:
+        for e2 in adj1[v.index]:
+          if e2.index not in seen1: seen1.add(e2.index); st.append(e2)
+    vs = {v for e in comp for v in e.verts}
+    if np.mean([vc0.get(v.index, 0) for v in vs]) < 0.5: tl.append((sum(e.calc_length() for e in comp), vs))
+  zall = np.array([(mw @ v.co).z for v in bm.verts]); zmidb = np.median([(mw @ f.calc_center_median()).z for f in bm.faces if isbot[f.index]]) if isbot.any() else zall.min()
+  # top faces lying within FABRIC_RECLASS_MM of the denim surface are the top's underlap tucked into the shorts (they
+  # poke through it once posed): they are what the reclass/cut acts on. (A hem-loop rule picked the centre-back slit.)
+  from mathutils.bvhtree import BVHTree
+  bfs = [f for f in bm.faces if isbot[f.index]]
+  if bfs:
+    vs_ = {v for f in bfs for v in f.verts}; vi = {v: k for k, v in enumerate(vs_)}
+    bt_ = BVHTree.FromPolygons([tuple(mw @ v.co) for v in vs_], [[vi[v] for v in f.verts] for f in bfs])
+    nre = 0; recl = []; lim = float(E('FABRIC_RECLASS_MM', '6')) / 1000
+    zden = np.percentile([(mw @ f.calc_center_median()).z for f in bfs], 97)
+    for f in bm.faces:
+      if isbot[f.index]: continue
+      c = mw @ f.calc_center_median()
+      if c.z > zden: continue
+      hit = bt_.find_nearest(c)
+      if hit[0] is not None and hit[3] < lim: isbot[f.index] = True; nre += 1; recl.append(f)
+    rep['reclassed_to_shorts'] = nre
+    # those faces are mostly the top's underlap (CLOTH_LAYER) tucked into the shorts: posed, it pokes out through the
+    # denim as a layered smear. The shorts run up under the top anyway, so the underlap is cut (FABRIC_KEEP_UNDERLAP=1 keeps)
+    if recl and not E('FABRIC_KEEP_UNDERLAP'):
+      keep = np.ones(len(bm.faces), bool)
+      for f in recl: keep[f.index] = False
+      bmesh.ops.delete(bm, geom=recl, context='FACES'); isbot = isbot[keep]
+      loose = [v for v in bm.verts if not v.link_faces]
+      if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
+      bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
+      rep['underlap_cut'] = len(recl)
 vcls = np.zeros(len(bm.verts))   # share of bottom faces around each vertex
 for v in bm.verts: vcls[v.index] = np.mean([isbot[f.index] for f in v.link_faces]) if v.link_faces else 0
 bnd = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
@@ -224,6 +269,31 @@ if chestv:
       if hit[3] < 0.02 and dv.dot(hit[1]) < gap: v.co = inv @ (hit[0] + hit[1] * gap); npush += 1
   rep['chest_pushed_out_by_body'] = npush; bbm.free()
 mv = np.array([(v.co - orig[v]).dot(nrm[v]) for v in topv]) * 1000
+if E('FABRIC_DENIM'):
+  # FABRIC_DENIM (B): sharp creases on the shorts (dark slashes below the front waistband) relaxed; denim is stiff, its
+  # folds are broad: caps keep the big folds. (C): leg-opening bands smoothed harder (crumpled shards at the hems)
+  botv = [v for v in bm.verts if vcls[v.index] >= 0.5 and not any(e.is_boundary for e in v.link_edges)]
+  o2 = {v: v.co.copy() for v in botv}; n2 = {v: v.normal.copy() for v in botv}; cp_ = float(E('FABRIC_DEN_CAP_MM', '3')) / 1000
+  for _ in range(int(E('FABRIC_DEN_RELAX', '25'))):
+    new = {}
+    for v in botv:
+      ns = [e.other_vert(v) for e in v.link_edges]
+      p_ = v.co.lerp(sum((n.co for n in ns), Vector()) / len(ns), 0.4); d = (p_ - o2[v]).dot(n2[v]); t = (p_ - o2[v]) - n2[v] * d
+      new[v] = o2[v] + n2[v] * min(cp_, max(-cp_, d)) + t * 0.3
+    for v, c in new.items(): v.co = c
+  zmb_ = np.median([(mw @ u.co).z for u in botv]) if botv else 0
+  legb = [v for v in bm.verts if vcls[v.index] >= 0.5 and (mw @ v.co).z < zmb_]
+  legb = set(legb); lb = {v for v in legb if any(e.is_boundary for e in v.link_edges)}; band_ = set(lb)
+  for _ in range(5): band_ |= {e.other_vert(v) for v in list(band_) for e in v.link_edges if e.other_vert(v) in legb}
+  for _ in range(int(E('FABRIC_LEGHEM_IT', '25'))):
+    new = {}
+    for v in band_:
+      if v in lb:
+        bn = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+        if len(bn) == 2: new[v] = 0.5 * v.co + 0.25 * (bn[0].co + bn[1].co)
+      else: new[v] = v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.5)
+    for v, c in new.items(): v.co = c
+  rep['denim_relax'] = {'verts': len(botv), 'leg_band': len(band_)}
 rep['relax_mm'] = {'in_max': round(float(-mv.min()), 2), 'out_max': round(float(mv.max()), 2), 'chest_verts': int(sum(zn.values()))}
 # hem loops = open-edge loops >= FABRIC_HEM_LOOP_M long (neckline, sleeves, hems); small holes and cut pieces are not hems.
 # On the bottom garment only loops below its middle count (leg openings), not the waist cut under the top.
@@ -348,6 +418,34 @@ for cls in (False, True):
   for i in range(len(Pw)):
     if vb[i] == cls: hem[i] = min(99.0, kd.find(Pw[i])[2] * 1000)
 rep['hem_mm_pct'] = [round(float(x), 1) for x in np.percentile(hem, [5, 25, 50, 75])]
+if E('FABRIC_DENIM'):
+  # FABRIC_DENIM (D): garment frame for the jeans construction (mm): X across (+ = the figure's left), Y front(-)/back(+),
+  # Z down from the top of the waistband; the shader draws waistband, belt loops, back yoke, back pockets, fly, front
+  # pocket openings, seams with tan topstitching and wash fading from these
+  bi = np.array([i for i in range(len(Pw)) if vb[i]])
+  if len(bi):
+    PB = np.array([tuple(Pw[i]) for i in bi]); cxw, cyw = PB[:, 0].mean(), PB[:, 1].mean(); ztop = np.percentile(PB[:, 2], 99.5)
+    # which way she faces: the eyes (rest W can face +Y; the posed preview faces -Y). PY < 0 = front after this.
+    eyem = {i for i, m_ in enumerate(body.data.materials) if m_ and m_.name.startswith('eye')}
+    ey = [(body.matrix_world @ body.data.vertices[v].co).y for p_ in body.data.polygons if p_.material_index in eyem for v in p_.vertices]
+    fs = 1.0
+    if ey:
+      by_ = np.mean([(body.matrix_world @ body.data.vertices[k].co).y for k in range(0, len(body.data.vertices), 50)])
+      fs = -1.0 if np.mean(ey) > by_ else 1.0
+    rep['front_sign'] = fs
+    pa = me.attributes.new('tw_pos', 'FLOAT_VECTOR', 'POINT'); buf = np.zeros(len(Pw) * 3)
+    # Z follows the shorts' own top edge (sector max, 48 sectors, smoothed), not one level: the waist is not level
+    ang = np.arctan2(PB[:, 1] - cyw, PB[:, 0] - cxw); NS = 48; sec = ((ang + np.pi) / (2 * np.pi) * NS).astype(int) % NS
+    zt = np.array([np.percentile(PB[sec == k, 2], 98) if (sec == k).sum() > 5 else np.nan for k in range(NS)])
+    if np.isnan(zt).all(): zt[:] = ztop
+    zt = np.where(np.isnan(zt), np.nanmedian(zt), zt)
+    for _ in range(3): zt = 0.5 * zt + 0.25 * (np.roll(zt, 1) + np.roll(zt, -1))
+    for i, w in enumerate(Pw):
+      a_ = math.atan2(w.y - cyw, w.x - cxw); f_ = (a_ + math.pi) / (2 * math.pi) * NS - 0.5; k0 = int(math.floor(f_)) % NS; t_ = f_ - math.floor(f_)
+      zl = zt[k0] * (1 - t_) + zt[(k0 + 1) % NS] * t_
+      buf[3 * i:3 * i + 3] = ((w.x - cxw) * 1000 * fs, (w.y - cyw) * 1000 * fs, (zl - w.z) * 1000)
+    pa.data.foreach_set('vector', buf)
+fa_ = me.attributes.new('tw_cls', 'FLOAT', 'FACE'); fcls_ = np.array([1.0 if np.mean([vb[v] for v in p.vertices]) >= 0.5 else 0.0 for p in me.polygons]); fa_.data.foreach_set('value', fcls_)
 ca = me.color_attributes.new('tw_fab', 'FLOAT_COLOR', 'POINT')
 for i in range(len(Pw)): ca.data[i].color = (float(vb[i]), float(hem[i]) / 100, 0, 1)
 # ---- 5. garment-only UV, MakeHuman islands packed upright ------------------------------------------------------------
@@ -356,7 +454,36 @@ for i, l in enumerate(src.data): uvn.data[i].uv = l.uv
 me.uv_layers.active = uvn
 bpy.ops.object.select_all(action='DESELECT'); W.select_set(True); bpy.context.view_layer.objects.active = W
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-bpy.ops.uv.pack_islands(rotate=False, margin=0.004); bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode='OBJECT')
+# faces whose UVs lie on top of other faces' UVs (the scan_wear layer/hem folds copy the body's UVs: two surfaces, one
+# texture spot = back-pocket stitches printed on the front) get their own unwrap before packing
+def uv_overlap_faces(me_, R_=1024):
+  cnt = np.zeros((R_, R_), np.int32); own = []
+  uvd = me_.uv_layers['fabric_uv'].data
+  for p in me_.polygons:
+    uv = np.array([tuple(uvd[li].uv) for li in p.loop_indices]) * R_
+    x0, y0 = np.floor(uv.min(0)).astype(int); x1, y1 = np.ceil(uv.max(0)).astype(int)
+    xs, ys = np.meshgrid(np.arange(max(0, x0), min(R_, x1 + 1)) + 0.5, np.arange(max(0, y0), min(R_, y1 + 1)) + 0.5)
+    inside = np.zeros(xs.shape, bool)
+    for k in range(1, len(uv) - 1):
+      a, b, c = uv[0], uv[k], uv[k + 1]
+      d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+      if abs(d) < 1e-12: continue
+      l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d; l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+      inside |= (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
+    iy, ix = np.nonzero(inside); iy = iy + max(0, y0); ix = ix + max(0, x0); own.append((iy, ix)); cnt[iy, ix] += 1
+  bad = [i for i, (iy, ix) in enumerate(own) if len(iy) and (cnt[iy, ix] > 1).mean() > 0.5]
+  return bad
+if not E('FABRIC_KEEP_OVERLAP'):
+  bad_uv = uv_overlap_faces(me); rep['uv_overlap_faces'] = len(bad_uv)
+  if bad_uv:
+    for p in me.polygons: p.select = False
+    for i in bad_uv: me.polygons[i].select = True
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=False, margin=0.004); bpy.ops.object.mode_set(mode='OBJECT')
 me = W.data; uvn = me.uv_layers['fabric_uv']
 a3 = sum(p.area for p in me.polygons)   # mesh space (scale 1 on these figures)
 auv = 0.0
@@ -393,19 +520,19 @@ tc = node('ShaderNodeUVMap', uv_map='fabric_uv')
 mp = node('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (S_MM, S_MM, S_MM); L.new(tc.outputs[0], mp.inputs[0])
 sx = node('ShaderNodeSeparateXYZ'); L.new(mp.outputs[0], sx.inputs[0]); X, Y = sx.outputs[0], sx.outputs[1]   # mm, Y = up the body (grain)
 at = node('ShaderNodeAttribute', attribute_name='tw_fab'); sa = node('ShaderNodeSeparateXYZ'); L.new(at.outputs['Vector'], sa.inputs[0])
-ISB = m('GREATER_THAN', sa.outputs[0], 0.5); HEM = m('MULTIPLY', sa.outputs[1], 100.0)   # mm to the hem
+atc = node('ShaderNodeAttribute', attribute_name='tw_cls'); ISB = m('GREATER_THAN', atc.outputs['Fac'], 0.5); HEM = m('MULTIPLY', sa.outputs[1], 100.0)   # mm to the hem
 def noise(scale_xy, sc, detail=2.0, rough=0.5):
   mm = node('ShaderNodeMapping'); mm.inputs['Scale'].default_value = (*scale_xy, 1); L.new(mp.outputs[0], mm.inputs[0])
   nn = node('ShaderNodeTexNoise', in_Scale=sc, in_Detail=detail, in_Roughness=rough); L.new(mm.outputs[0], nn.inputs['Vector']); return nn.outputs[0]
 TAU = 2 * math.pi
 # denim: 2/1 right-hand twill, wale pitch ~0.75 mm along (x + y); warp threads vertical ~0.25 mm, weft white
-tw_ = m('SINE', m('MULTIPLY', m('ADD', X, Y), TAU / 0.75))
+tw_ = m('SINE', m('MULTIPLY', m('ADD', X, Y), TAU / float(E('FABRIC_TWILL_MM', '1.0' if E('FABRIC_DENIM') else '0.75'))))
 twill = m('POWER', m('MULTIPLY', m('ADD', tw_, 1.0), 0.5), 1.6)   # 0..1, narrow white weft lines
 slub = noise((1.0, 0.04), 0.9, 3.0, 0.6)          # warp slubs: long vertical streaks
 wash = noise((1, 1), 0.012, 3.0, 0.55)            # wash mottling ~ 8 cm
 bot_dark = tuple(float(x) for x in np.clip(BOT * np.array([0.62, 0.74, 0.92]), 0, 1))
 bot_lite = tuple(float(x) for x in np.clip(BOT * 1.25 + 0.08, 0, 1))
-den = mix(m('MULTIPLY', twill, 0.55), bot_dark, bot_lite)
+den = mix(m('MULTIPLY', twill, float(E('FABRIC_TWILL', '0.75' if E('FABRIC_DENIM') else '0.55'))), bot_dark, bot_lite)
 den = mix(m('MULTIPLY', m('SUBTRACT', slub, 0.5), 0.9, clamp=True), den, bot_lite)
 den = mix(m('MULTIPLY', m('SUBTRACT', wash, 0.45), 1.2, clamp=True), den, bot_lite)
 # frayed cut-off: last 10 mm = loose white weft threads (vertical strands, uneven length), 10-14 mm thinning blue
@@ -430,6 +557,73 @@ den = mix(m('MULTIPLY', m('SUBTRACT', 0.0, PT), float(E('FABRIC_DEN_CREASE', '4.
 den = mix(m('MULTIPLY', m('SUBTRACT', fade, 0.5), 0.8, clamp=True), den, bot_lite)
 cot = mix(m('MULTIPLY', m('SUBTRACT', 0.0, PT), 2.0, clamp=True), cot, top_d)
 cot = mix(m('MULTIPLY', m('SUBTRACT', fade, 0.5), 0.35, clamp=True), cot, top_l)
+if E('FABRIC_DENIM'):
+  def ramp(v, a, b): return m('MINIMUM', m('MAXIMUM', m('DIVIDE', m('SUBTRACT', v, a), b - a), 0.0), 1.0)   # smooth 0..1
+  ap = node('ShaderNodeAttribute', attribute_name='tw_pos'); sp = node('ShaderNodeSeparateXYZ'); L.new(ap.outputs['Vector'], sp.inputs[0])
+  PX, PY, PZ = sp.outputs[0], sp.outputs[1], sp.outputs[2]; AX = m('ABSOLUTE', PX)
+  BACK = m('GREATER_THAN', PY, 0.0); FRONT = m('LESS_THAN', PY, 0.0)
+  thread = (0.62, 0.38, 0.12)   # tan topstitch (linear)
+  def bnd_(v, c, w): return m('LESS_THAN', m('ABSOLUTE', m('SUBTRACT', v, c)), w)
+  def dash(a, b): return m('GREATER_THAN', m('SINE', m('MULTIPLY', m('ADD', a, b), TAU / 3.2)), -0.3)
+  def stitch(line_val, offs, dash_a, dash_b):   # double topstitch at offs mm from a seam line value
+    acc = None
+    for o_ in offs:
+      t_ = bnd_(line_val, o_, 0.35); acc = t_ if acc is None else m('MAXIMUM', acc, t_)
+    return m('MULTIPLY', acc, dash(dash_a, dash_b))
+  def seamshade(line_val, w=1.2): return bnd_(line_val, 0.0, w)
+  WB = m('LESS_THAN', PZ, 38.0)                                     # waistband
+  gnz_ = node('ShaderNodeNewGeometry'); snz_ = node('ShaderNodeSeparateXYZ'); L.new(gnz_.outputs['Normal'], snz_.inputs[0])
+  UP_ = m('SUBTRACT', 1.0, ramp(m('ABSOLUTE', snz_.outputs[2]), 0.45, 0.65))
+  # back yoke: deeper at the centre back (85 mm) rising to 45 mm at the sides
+  YK = m('SUBTRACT', PZ, m('SUBTRACT', 85.0, m('MULTIPLY', m('MINIMUM', m('DIVIDE', AX, 140.0), 1.0), 40.0)))
+  # back pockets: centred X = +-78 mm, top Z = 110, 128 wide, sides 135 deep, point 150
+  QX = m('SUBTRACT', AX, 78.0); QZ = m('SUBTRACT', PZ, 110.0)
+  QB = m('SUBTRACT', 150.0, m('MULTIPLY', m('ABSOLUTE', QX), 15.0 / 64.0))   # pocket bottom line (pointed)
+  inP = m('MULTIPLY', m('MULTIPLY', m('LESS_THAN', m('ABSOLUTE', QX), 64.0), m('GREATER_THAN', QZ, 0.0)), m('LESS_THAN', QZ, QB))
+  inP = m('MULTIPLY', inP, BACK)
+  pedge = m('MINIMUM', m('MINIMUM', m('SUBTRACT', 64.0, m('ABSOLUTE', QX)), QZ), m('SUBTRACT', QB, QZ))   # mm inside the pocket edge
+  # front: J fly (X 0..35, Z 38..170), front pocket opening arcs from (X 95, Z 38) to the side at Z 95
+  FLY = m('MAXIMUM', m('MULTIPLY', bnd_(PX, -34.0, 0.4), m('LESS_THAN', PZ, 150.0)), m('MULTIPLY', bnd_(m('ADD', m('MULTIPLY', m('SUBTRACT', PZ, 150.0), m('SUBTRACT', PZ, 150.0)), m('MULTIPLY', m('ADD', PX, 17.0), m('ADD', PX, 17.0))), 289.0, 22.0), m('GREATER_THAN', PZ, 150.0)))
+  FLY = m('MULTIPLY', m('MULTIPLY', FLY, FRONT), m('GREATER_THAN', PZ, 38.0))
+  # front pocket opening: a scoop from the waistband seam at X 95 down to the side at Z 98 (quarter ellipse centred on
+  # the side seam at the waistband)
+  EX = m('DIVIDE', m('SUBTRACT', AX, 175.0), 80.0); EZ = m('DIVIDE', m('SUBTRACT', PZ, 38.0), 60.0)
+  PKF = m('SUBTRACT', m('ADD', m('MULTIPLY', EX, EX), m('MULTIPLY', EZ, EZ)), 1.0)
+  PKF = m('MULTIPLY', m('MULTIPLY', m('MULTIPLY', bnd_(PKF, 0.0, 0.02), FRONT), m('LESS_THAN', AX, 175.0)), m('GREATER_THAN', PZ, 38.0))
+  # belt loops: centre back, +-55 mm back, sides of the front at X +-105
+  LOOP = m('MULTIPLY', m('LESS_THAN', PZ, 48.0), m('MAXIMUM', m('MULTIPLY', BACK, m('MAXIMUM', bnd_(PX, 0.0, 5.0), bnd_(AX, 120.0, 5.0))), m('MULTIPLY', FRONT, bnd_(AX, 105.0, 5.0))))
+  # colour: seams darker (shadow of the felled ridge), lighter ridge beside it, wear on edges
+  den = mix(m('MULTIPLY', WB, 0.12), den, bot_dark)
+  den = mix(m('MULTIPLY', m('MULTIPLY', m('MULTIPLY', seamshade(YK, 1.0), BACK), UP_), 0.55), den, bot_dark)
+  den = mix(m('MULTIPLY', m('MULTIPLY', seamshade(PZ, 1.0), 1.0), 0.0), den, bot_dark)
+  den = mix(m('MULTIPLY', m('MULTIPLY', bnd_(PZ, 38.0, 0.9), UP_), 0.55), den, bot_dark)
+  den = mix(m('MULTIPLY', m('MULTIPLY', bnd_(PX, 0.0, 1.0), m('GREATER_THAN', PZ, 38.0)), 0.5), den, bot_dark)   # centre seams
+  den = mix(m('MULTIPLY', m('MULTIPLY', inP, m('LESS_THAN', pedge, 2.5)), 0.6), den, bot_lite)                      # pocket edge worn
+  den = mix(m('MULTIPLY', m('MULTIPLY', inP, bnd_(pedge, 3.2, 0.8)), 0.6), den, bot_dark)                          # its shadow
+  den = mix(m('MULTIPLY', m('MULTIPLY', inP, m('LESS_THAN', QZ, 12.0)), 0.35), den, bot_dark)                     # pocket hem band
+  den = mix(m('MULTIPLY', LOOP, 0.35), den, bot_lite)
+  den = mix(m('MULTIPLY', m('MAXIMUM', FLY, PKF), 0.5), den, bot_dark)
+  # wash fading: front thighs, seat, whiskers at the hip crease
+  FR_ = ramp(m('SUBTRACT', 0.0, PY), -20.0, 40.0); BK_ = ramp(PY, -20.0, 40.0)
+  thigh = m('MULTIPLY', m('MULTIPLY', FR_, ramp(PZ, 120.0, 220.0)), m('SUBTRACT', 1.0, ramp(m('ABSOLUTE', m('SUBTRACT', AX, 85.0)), 25.0, 75.0)))
+  seat = m('MULTIPLY', m('MULTIPLY', BK_, ramp(PZ, 90.0, 160.0)), m('SUBTRACT', 1.0, ramp(PZ, 200.0, 260.0)))
+  fadeN = noise((1, 1), 0.02, 2.0, 0.5)
+  den = mix(m('MULTIPLY', m('MULTIPLY', m('MAXIMUM', thigh, seat), m('ADD', 0.5, fadeN)), 0.45), den, bot_lite)
+  # whiskers: a few short soft streaks fanning from the crotch at the hip crease, broken by noise
+  wk = m('MULTIPLY', m('MULTIPLY', FR_, m('MULTIPLY', ramp(PZ, 140.0, 165.0), m('SUBTRACT', 1.0, ramp(PZ, 185.0, 215.0)))), m('MULTIPLY', ramp(AX, 20.0, 40.0), m('SUBTRACT', 1.0, ramp(AX, 90.0, 120.0))))
+  wks = ramp(m('SINE', m('MULTIPLY', m('ADD', PZ, m('MULTIPLY', AX, 0.45)), TAU / 14.0)), 0.55, 0.95)
+  den = mix(m('MULTIPLY', m('MULTIPLY', m('MULTIPLY', wk, wks), noise((1, 1), 0.08, 2.0, 0.5)), 0.6), den, bot_lite)
+  # tan topstitching (double rows)
+  # lines drawn at a height (waistband, yoke) smear into wide bands where the cloth lies flat (a fold shelf): only where
+  # the surface stands up (|normal z| < ~0.55)
+  gnz = node('ShaderNodeNewGeometry'); snz = node('ShaderNodeSeparateXYZ'); L.new(gnz.outputs['Normal'], snz.inputs[0])
+  UP = m('SUBTRACT', 1.0, ramp(m('ABSOLUTE', snz.outputs[2]), 0.45, 0.65))
+  ST = m('MULTIPLY', m('MAXIMUM', stitch(PZ, (2.5, 35.5, 41.0), PX, 0.0), m('MULTIPLY', stitch(YK, (2.5, 8.0), PX, 0.0), BACK)), UP)
+  if not E('FABRIC_DBG_NOPOCK'): ST = m('MAXIMUM', ST, m('MULTIPLY', m('MULTIPLY', inP, m('MAXIMUM', bnd_(pedge, 2.0, 0.35), bnd_(pedge, 7.0, 0.35))), dash(PX, PZ)))
+  ST = m('MAXIMUM', ST, m('MULTIPLY', m('MULTIPLY', m('MAXIMUM', bnd_(PX, -3.0, 0.35), bnd_(PX, 3.0, 0.35)), m('GREATER_THAN', PZ, 41.0)), m('MULTIPLY', dash(PZ, 0.0), BACK)))
+  ST = m('MAXIMUM', ST, m('MULTIPLY', m('MAXIMUM', FLY, PKF), dash(PX, PZ)))
+  ST = m('MAXIMUM', ST, m('MULTIPLY', LOOP, m('MAXIMUM', bnd_(PZ, 4.0, 1.2), bnd_(PZ, 44.0, 1.2))))
+  den = mix(m('MULTIPLY', ST, 0.95), den, thread)
 COL = mix(ISB, cot, den)
 # height (bump): twill ridges / cotton weave, slubs, hem step
 h_den = m('ADD', m('MULTIPLY', twill, 1.0), m('MULTIPLY', slub, 0.6))
@@ -437,7 +631,7 @@ h_den = m('ADD', h_den, m('MULTIPLY', fray, 0.8))
 h_cot = m('ADD', 0.0, m('ADD', m('MULTIPLY', band, 0.9), m('MULTIPLY', stitch_on, -0.8)))
 HGT = node('ShaderNodeMix', data_type='FLOAT'); L.new(ISB, HGT.inputs[0]); L.new(h_cot, HGT.inputs[2]); L.new(h_den, HGT.inputs[3])
 bump = node('ShaderNodeBump', in_Strength=0.35, in_Distance=0.0004); L.new(HGT.outputs[0], bump.inputs['Height'])
-ROUGH = node('ShaderNodeMix', data_type='FLOAT'); L.new(ISB, ROUGH.inputs[0]); ROUGH.inputs[2].default_value = 0.86; ROUGH.inputs[3].default_value = 0.8
+ROUGH = node('ShaderNodeMix', data_type='FLOAT'); L.new(ISB, ROUGH.inputs[0]); ROUGH.inputs[2].default_value = 0.86; ROUGH.inputs[3].default_value = 0.92 if E('FABRIC_DENIM') else 0.8
 bs = node('ShaderNodeBsdfPrincipled'); L.new(COL, bs.inputs['Base Color']); L.new(bump.outputs[0], bs.inputs['Normal']); L.new(ROUGH.outputs[0], bs.inputs['Roughness'])
 out = node('ShaderNodeOutputMaterial'); L.new(bs.outputs[0], out.inputs[0])
 timg = node('ShaderNodeTexImage')
@@ -471,8 +665,16 @@ bs = node('ShaderNodeBsdfPrincipled'); L.new(ia.outputs[0], bs.inputs['Base Colo
 bs.inputs['Sheen Weight'].default_value = 0.35; bs.inputs['Sheen Roughness'].default_value = 0.5
 out = node('ShaderNodeOutputMaterial'); L.new(bs.outputs[0], out.inputs[0])
 fm.name = 'fabric'
+if E('FABRIC_DENIM'):   # (E) denim as its own material: matte, no sheen (the cotton keeps its sheen): not plastic
+  dm = fm.copy(); dm.name = 'fabric_denim'; db = next(n for n in dm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+  db.inputs['Sheen Weight'].default_value = 0.0; db.inputs['Specular IOR Level'].default_value = 0.25
+  me.materials.append(dm); fcl = np.zeros(len(me.polygons), int)
+  for p in me.polygons: fcl[p.index] = 1 if np.mean([vb[v] for v in p.vertices]) >= 0.5 else 0
+  me.polygons.foreach_set('material_index', fcl.astype(np.int32))
 for s_ in [l for l in me.uv_layers if l.name != 'fabric_uv']: me.uv_layers.remove(s_)
 me.attributes.remove(me.attributes['tw_fab'])
+if 'tw_pos' in me.attributes: me.attributes.remove(me.attributes['tw_pos'])
+if 'tw_cls' in me.attributes: me.attributes.remove(me.attributes['tw_cls'])
 # smooth shading everywhere on the shell: sharp_edge marks copied from the body's UV seams split the normals and drew
 # seam-like lines (centre back V, a wavy line across the top's front)
 if 'sharp_edge' in me.attributes: me.attributes.remove(me.attributes['sharp_edge'])
