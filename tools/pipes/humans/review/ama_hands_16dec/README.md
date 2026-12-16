@@ -24,3 +24,11 @@ Opt-in in run.sh (HAND_REAL=1) until the people thread eye-checks it.
 - The old nails.py footprint is refilled from the surrounding skin when HAND_REAL is on: the pale crescent is gone.
 - Still open: blunt low-poly fingertip pads (shape pass next), faint ridge streaks on natural plates under strong sun,
   back of hand changes little (scan albedo dominates).
+
+## Round 3 (16 Dec ~10:05 UTC): ama_hands_sheet_r3.jpg
+- Glare streaks / torn plate edges: plate grids Laplacian-smoothed (HAND_PLATE_SMOOTH 6) so they no longer follow
+  the low-poly facets, weighted normals, cuticle tuck 0.26 mm, no lengthwise ridges in the plate normal map (any ridge
+  read as white streaks in sun). Natural plate roughness 0.40, colour = her skin x (1.65, 1.30, 1.40), faint half-moon.
+- Fold skin no longer lightened (pale blotches beside the plate); old nails.py footprint refilled from a wider mask.
+- Fingertip rounding (HAND_TIPS=1, Taubin on the end segment) is OFF: 8 passes made almond-pointed tips, 2 passes
+  showed dark lines under the tips. The blunt MakeHuman tip needs a body-mesh fix (more loops at the tip), not smoothing.

@@ -50,6 +50,44 @@ for v in me.vertices:
 def wsum(pred): ix = [i for i, n in enumerate(names) if pred(n)]; return Wt[:, ix].sum(1) if ix else np.zeros(nv, np.float32)
 DIG = ['thumb', 'index', 'middle', 'ring', 'pinky']
 SIDES = [s for s in ('l', 'r') if 'hand_' + s in BN]
+# ---- fingertip pads (16 Dec round 3): the MakeHuman tips are low-poly and blunt (facets show at 20 cm). Taubin
+# smoothing on the end segment, strongest at the tip, volume kept, plus a slight fullness on the pad side so the tip
+# reads round under the nail; same offset on every shape key so face morphs stay intact. HAND_TIPS=0 skips.
+TIPS = os.environ.get('HAND_TIPS', '0') not in ('0', '')   # opt-in: 8 Taubin passes made the tips pointed (16 Dec)
+if TIPS:
+  nbr = [[] for _ in range(nv)]
+  for e in me.edges: a_, b_ = e.vertices; nbr[a_].append(b_); nbr[b_].append(a_)
+  wt_tip = np.zeros(nv); padv = np.zeros((nv, 3))
+  for s in SIDES:
+    for d in DIG:
+      j3, j4 = '%s_03_%s' % (d, s), '%s_04_leaf_%s' % (d, s)
+      if j3 not in BN or j4 not in BN or j3 not in names: continue
+      A3, A4 = J(j3), J(j4); ax_ = A4 - A3; L_ = np.linalg.norm(ax_); ax_ /= L_
+      g = Wt[:, names.index(j3)]; t = ((P - A3) @ ax_) / L_
+      w = np.clip(g, 0, 1) * np.clip((t - 0.25) / 0.45, 0, 1)
+      wt_tip = np.maximum(wt_tip, w)
+  sel = np.nonzero(wt_tip > 0.02)[0]
+  if len(sel):
+    Q = P.copy()
+    def lap(X, lam):
+      Y = X.copy()
+      for i in sel:
+        nb = nbr[i]
+        if nb: Y[i] = X[i] + lam * wt_tip[i] * (X[nb].mean(0) - X[i])
+      return Y
+    for _ in range(int(os.environ.get('HAND_TIPS_ITERS', '8'))): Q = lap(lap(Q, 0.55), -0.58)
+    dQ = Q - P
+    Mi = np.array(Bw.inverted().to_3x3())
+    dl = dQ @ Mi.T
+    keys = me.shape_keys.key_blocks if me.shape_keys else None
+    for i in sel:
+      me.vertices[i].co += __import__('mathutils').Vector(dl[i])
+      if keys:
+        for kb in keys: kb.data[i].co += __import__('mathutils').Vector(dl[i])
+    me.update(); me.calc_loop_triangles()
+    P = np.array([(Bw @ v.co)[:] for v in me.vertices]); NV = np.array([(Bw.to_3x3() @ v.normal).normalized()[:] for v in me.vertices])
+    TIPREP = {'verts': int(len(sel)), 'max_move_mm': round(float(np.linalg.norm(dQ, axis=1).max() * 1000), 2)}
+  else: TIPREP = {'verts': 0}
 # ---- which material carries the hands
 hand_any = wsum(lambda n: n.startswith(('hand_',) + tuple(DIG)))
 cnt = {}
@@ -122,7 +160,7 @@ try:
   nmask = np.asarray(Image.open(os.path.join(HERE, '..', 'param', 'nail_uvmask.png')).convert('L').resize((S, S), Image.BILINEAR))[::-1][yy, xx] / 255.0
 except Exception as e: print('HAND_REAL no nail mask', e)
 NP = {}
-rep = {'texels': npx, 'mm_per_texel': round(mm_med, 3), 'tex': S, 'nails': nails_cfg, 'sides': SIDES}
+rep = {'tips': TIPREP if TIPS else 'off', 'texels': npx, 'mm_per_texel': round(mm_med, 3), 'tex': S, 'nails': nails_cfg, 'sides': SIDES}
 for s in SIDES:
   W0 = wrist[s]; side = np.linalg.norm(p - W0, axis=1) < 0.30
   hx = unit(J('middle_01_' + s) - W0); Lh = np.linalg.norm(J('middle_01_' + s) - W0)
@@ -358,7 +396,7 @@ band = np.exp(-((FREE - 0.15) / 0.10) ** 2)[:, None] * nl_ * 0.5; nail_rgb = nai
 fo = np.clip(FOLD, 0, 1)[:, None]
 lin = lin * (1 - fo * (0.18 * deep)) + fo * 0.0
 # cuticle/fold skin on deep skin a bit greyer-lighter (dry)
-lin = lin * (1 - 0.25 * fo) + 0.25 * fo * (lin * 0.7 + 0.3 * np.array((0.30, 0.22, 0.18)) * (0.5 + deep * 0.0 + (1 - deep)))
+lin = lin * (1 - 0.10 * fo)   # fold skin a shade darker (16 Dec: a lighter fold read as pale blotches beside the plate)
 # polish / stain
 PLATES = os.environ.get('HAND_PLATES', '1') != '0'
 fin_mesh = nails_cfg.get('finish', 'none')
@@ -486,7 +524,7 @@ if PLATES and NP:
         if a <= te:
           h, nn = hit(a, th)
           if h is None: h, nn = ptip, ntip
-          lift = 0.00030 - 0.00045 * (1 - sstep(0, 0.10, u))                       # proximal rim tucked under the fold
+          lift = 0.00030 - 0.00026 * (1 - sstep(0, 0.10, u))                       # proximal rim tucked under the fold
           p_ = h + nn * lift; ptip, ntip = h, nn
           h2, _ = hit(max(a - 0.6, ac_v), th)
           if h2 is not None and np.linalg.norm(h - h2) > 1e-5: tdir = unit(h - h2)
@@ -499,6 +537,15 @@ if PLATES and NP:
         uvs.append((min(U, 1.0), (v + 1) / 2)); groups.append('%s_03_%s' % (d, s))
     for i in range(NU - 1):
       for j in range(NV_ - 1): faces.append((grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]))
+  V_ = np.array(verts)
+  for _ in range(int(os.environ.get('HAND_PLATE_SMOOTH', '6'))):   # Laplacian on each plate grid, borders kept in place along their own line
+    for gb in range(0, len(V_), NU * NV_):
+      G_ = V_[gb:gb + NU * NV_].reshape(NV_, NU, 3)
+      L_ = G_.copy(); L_[1:-1, 1:-1] = 0.25 * (G_[:-2, 1:-1] + G_[2:, 1:-1] + G_[1:-1, :-2] + G_[1:-1, 2:])
+      L_[0, 1:-1] = 0.5 * (G_[0, :-2] + G_[0, 2:]); L_[-1, 1:-1] = 0.5 * (G_[-1, :-2] + G_[-1, 2:])
+      L_[1:-1, 0] = 0.5 * (G_[:-2, 0] + G_[2:, 0]); L_[1:-1, -1] = 0.5 * (G_[:-2, -1] + G_[2:, -1])
+      V_[gb:gb + NU * NV_] = (0.5 * G_ + 0.5 * L_).reshape(-1, 3)
+  verts = list(V_)
   nm_ = bpy.data.meshes.new('nails'); nm_.from_pydata([tuple(v) for v in verts], [], faces); nm_.update()
   uvl_ = nm_.uv_layers.new(name='UVMap')
   for poly in nm_.polygons:
@@ -517,6 +564,8 @@ if PLATES and NP:
   sol = nob.modifiers.new('th', 'SOLIDIFY'); sol.thickness = TH; sol.offset = -1; sol.use_even_offset = True
   bpy.context.view_layer.objects.active = nob; nob.select_set(True); bpy.ops.object.modifier_apply(modifier='th')
   for poly in nm_.polygons: poly.use_smooth = True
+  wn_ = nob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn_.keep_sharp = False
+  bpy.ops.object.modifier_apply(modifier='wn')
   nob.parent = arm; nob.matrix_parent_inverse = arm.matrix_world.inverted()
   am = nob.modifiers.new('arm', 'ARMATURE'); am.object = arm
   # material + maps (U along the nail: 0 cuticle .. 0.8 fingertip .. 1 free edge; V across)
@@ -525,14 +574,14 @@ if PLATES and NP:
   rid = np.zeros_like(UU)
   for k in range(9): rid += rr.uniform(0.3, 1) * np.sin(2 * np.pi * (VV * rr.uniform(14, 30) + rr.uniform(0, 1)))
   rid /= 9
-  med_ = np.array(np.median(lin, 0)); bedc = np.clip(med_ * np.array((1.9, 1.45, 1.4)) + np.array((0.035, 0.012, 0.010)), 0, 0.6)   # a pinker, lighter shade of her own skin (16 Dec: a fixed pink read chalky on deep skin)
+  med_ = np.array(np.median(lin, 0)); bedc = np.clip(med_ * np.array((1.65, 1.30, 1.40)) + np.array((0.030, 0.014, 0.016)), 0, 0.6)   # a pinker, lighter shade of her own skin (16 Dec: a fixed pink read chalky on deep skin)
   freec_ = np.clip(bedc * 1.4 + np.array((0.12, 0.11, 0.09)), 0, 0.7)
   fe = sstep(0.78, 0.83, UU); lu = sstep(0.11, 0.07, UU + 0.25 * (2 * VV - 1) ** 2 * 0.1)
-  col = bedc[None, None] * (1 + 0.02 * rid[..., None]) * (1 - lu[..., None] * 0.0)
-  col = col * (1 - lu[..., None]) + lu[..., None] * (bedc * 1.18)
+  col = bedc[None, None] * (1 + 0.006 * rid[..., None]) * (1 - lu[..., None] * 0.0)
+  col = col * (1 - 0.5 * lu[..., None]) + 0.5 * lu[..., None] * (bedc * 1.18)   # faint half-moon
   band = np.exp(-((UU - 0.775) / 0.012) ** 2)[..., None]; col = col * (1 - 0.5 * band) + 0.5 * band * np.array((0.55, 0.40, 0.36))
   col = col * (1 - fe[..., None]) + fe[..., None] * freec_
-  rough = 0.22 + 0.04 * rid; rough = rough * (1 - fe) + fe * 0.34
+  rough = 0.40 + 0.02 * rid; rough = rough * (1 - fe) + fe * 0.40   # natural keratin: soft sheen, not wet glare
   if fin_mesh == 'lacquer':
     pc = (np.array([float(x) for x in str(nails_cfg.get('rgb', '104,12,24')).split(',')]) / 255) ** 2.2
     wear_ = float(nails_cfg.get('wear', 0.0)); gap_ = 0.015 + 0.03 * float(nails_cfg.get('grow_mm', 0))
@@ -547,7 +596,7 @@ if PLATES and NP:
     col = col * (1 - 0.85 * cov_[..., None]) + 0.85 * cov_[..., None] * pc[None, None] * (1 + 0.15 * rid[..., None]); rough = rough * (1 - cov_) + cov_ * 0.32
   A4 = np.ones((TH_, TW, 4), np.float32); A4[..., :3] = np.clip(col, 0, 1) ** (1 / 2.2)
   R4 = np.ones((TH_, TW, 4), np.float32); R4[..., 1] = np.clip(rough, 0.03, 1); R4[..., 2] = 0
-  Hn = 0.004 * rid * (1 - (cov_ if fin_mesh == 'lacquer' else 0) * 0.9)
+  Hn = 0.0 * rid   # 16 Dec: any lengthwise ridge in the normal map read as white glare streaks under sun * (1 - (cov_ if fin_mesh == 'lacquer' else 0) * 0.9)
   gx = np.gradient(Hn, axis=1) * TW / 12; gy = np.gradient(Hn, axis=0) * TH_ / 9   # mm over ~12 x 9 mm nail
   N4 = np.ones((TH_, TW, 4), np.float32); nn4 = np.stack([-gx * 12, -gy * 12, np.ones_like(gx)], -1); nn4 /= np.linalg.norm(nn4, axis=-1, keepdims=True); N4[..., :3] = nn4 * 0.5 + 0.5
   mt = bpy.data.materials.new('nail_plate'); mt.use_nodes = True; nt2 = mt.node_tree; b2 = next(n for n in nt2.nodes if n.type == 'BSDF_PRINCIPLED')
