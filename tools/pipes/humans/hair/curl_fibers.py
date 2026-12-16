@@ -155,6 +155,11 @@ for k, (kind, fi) in enumerate([('f', int(i)) for i in idx] + jobs):
     depth = float(rng.uniform(-0.022, 0.005))
     maxlen = float(rng.uniform(0.10, 0.36))
     S = walk(p0, depth, maxlen)
+    if len(S) >= 6 and rng.random() < 0.7:   # ends hang past the shell rim (the scan outline ends in a flat cut)
+      d0 = S[-1] - S[-4]; d0 /= np.linalg.norm(d0) + 1e-9; ext = float(rng.uniform(0.01, 0.07)); q = S[-1].copy(); E = []
+      for _ in range(int(ext / STEP)):
+        d0 = d0 * 0.8 + G * 0.2; d0 /= np.linalg.norm(d0); q = body_clear(q + d0 * STEP, 0.004); E.append(q)
+      if E: S = np.vstack([S, E])
   if len(S) < 6: continue
   S = resample(S, 0.0025)
   if len(S) < 8: continue
@@ -172,12 +177,12 @@ for k, (kind, fi) in enumerate([('f', int(i)) for i in idx] + jobs):
   nf = int(NF * rng.uniform(0.7, 1.3))
   for j in range(nf):
     o = rng.normal(0, cw * 0.5, 2); fph = rng.uniform(0, 2 * np.pi)
-    stray = rng.random() < 0.03
+    stray = rng.random() < 0.012
     jit = rng.normal(0, 1, (n, 2)) * 0.0009
     for _ in range(4): jit[1:-1] = 0.25 * jit[:-2] + 0.5 * jit[1:-1] + 0.25 * jit[2:]
     fr = 0.0012 * np.sin(s * 2 * np.pi / rng.uniform(0.004, 0.007) + fph)  # small kinks (frizz) on every fibre
     spread = 1 + 0.9 * (s / max(L, 1e-3)) ** 2                              # tips fan out
-    if stray: spread = spread + 4 * np.clip((s - L * 0.3) / (L * 0.7 + 1e-3), 0, 1) * rng.uniform(1, 3)
+    if stray: spread = spread + 4 * np.clip((s - L * 0.3) / (L * 0.7 + 1e-3), 0, 1) * rng.uniform(0.6, 1.5)
     a = o[0] * spread + jit[:, 0] + fr; b = o[1] * spread + jit[:, 1] + fr * 0.6
     P = spine + a[:, None] * N2 + b[:, None] * B2
     cut = n - int(rng.uniform(0, 0.25) * n)                                # uneven fibre ends
@@ -235,6 +240,8 @@ for i in range(NA):
   for j in range(ring.shape[1]):
     th = 2 * np.pi * i / NA; d = np.cos(th) * u_ax + np.sin(th) * v_ax
     ring[i, j] += d * (0.0016 * np.sin(th * 17 + j * 0.7 + 0.8 * np.sin(th * 5)) * (1 - abs(j - 3) / 4) + 0.0007 * np.sin(th * 41 + j))   # gathered folds
+for j in (0, ring.shape[1] - 1):   # edges tucked 1.5 mm in: a soft cloth edge, not a hoop
+  cv_ = ring[:, j] - cpl; cv_ -= np.outer(cv_ @ bn, bn); ring[:, j] -= cv_ / np.linalg.norm(cv_, axis=1, keepdims=True) * 0.0015
 bmb = bmesh.new(); uv = bmb.loops.layers.uv.new()
 V = [[bmb.verts.new(ring[i, j]) for j in range(ring.shape[1])] for i in range(NA)]
 for i in range(NA):
@@ -253,9 +260,9 @@ for sgn in (-1, 1):
   t0 = kp + kdir * 0.01; td = (kdir * 0.4 + np.array((0, 0, -1.0)) + sgn * fwd * 0.5); td /= np.linalg.norm(td)
   wv = np.cross(td, kdir); wv /= np.linalg.norm(wv); prevv = None
   for k in range(8):
-    c = t0 + td * 0.008 * k + kdir * 0.003 * math.sin(k * 1.3 + sgn)
+    c = t0 + td * 0.006 * k + kdir * 0.003 * math.sin(k * 1.3 + sgn)
     tw = 0.35 * k * sgn; wk = wv * math.cos(tw) + kdir * math.sin(tw) * 0.5
-    w_ = 0.011 * (1 + 0.25 * math.sin(k * 1.1)) * (1 - k / 14)
+    w_ = 0.009 * (1 + 0.25 * math.sin(k * 1.1)) * (1 - k / 12)
     a, b = bmb.verts.new(c - wk * w_), bmb.verts.new(c + wk * w_)
     if prevv:
       f = bmb.faces.new((prevv[0], a, b, prevv[1]))
