@@ -249,6 +249,154 @@ if KR > 0:
     isbot = np.array([bool(f[cl2]) for f in bm.faces]); bm.faces.layers.int.remove(cl2)
   if E('FABRIC_DEBUG'): print('KNOTS', [tuple(round(x, 3) for x in (mw @ c)) for c in kc])
 rep['knots_rebuilt'] = {'centres': nkc, 'faces': nkf}
+# FABRIC_NECK_HEM=1 (16 Dec): the neckline frill is the scan's gathered ruffle, crumpled shards with the shell's grey
+# inside turned out (and wear_hem's 8 mm fold folded through it). It is cut back FABRIC_NECK_CUT_CM from the edge, the new
+# edge smoothed along itself, and the cloth carried back up FABRIC_NECK_BAND_CM as a clean band in the surface's own
+# direction (2 rows), kept FABRIC_SKIN_GAP_MM off the body: a plain sewn neckline the relax below finishes like the rest.
+if E('FABRIC_NECK_HEM'):
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wear_hem as WH
+  from mathutils.bvhtree import BVHTree
+  NC = float(E('FABRIC_NECK_CUT_CM', '2.5')) / 100; NB = float(E('FABRIC_NECK_BAND_CM', '4')) / 100
+  gapN = float(E('FABRIC_NECK_GAP_MM', '3')) / 1000
+  bm.faces.ensure_lookup_table(); bm.faces.index_update(); cl3 = bm.faces.layers.int.new('tw_isbot3')
+  for f in bm.faces: f[cl3] = int(isbot[f.index])
+  def neck_loop():
+    best = None
+    for lp in WH._loops(bm):
+      if any(f[cl3] for v in lp for f in v.link_faces): continue
+      ln = sum((lp[i].co - lp[(i + 1) % len(lp)].co).length for i in range(len(lp)))
+      W_ = np.array([tuple(mw @ v.co) for v in lp])
+      if ln < 0.3 or abs(W_[:, 0].mean()) > 0.06: continue
+      if best is None or W_[:, 2].mean() > best[0]: best = (W_[:, 2].mean(), lp, ln)
+    return best
+  nk = neck_loop(); rn = {}
+  if nk:
+    rn['loop_m_before'] = round(nk[2], 3)
+    kn = KDTree(len(nk[1]))
+    for j, v in enumerate(nk[1]): kn.insert(v.co, j)
+    kn.balance()
+    cut = [f for f in bm.faces if not f[cl3] and any(kn.find(v.co)[2] < NC for v in f.verts)]
+    bmesh.ops.delete(bm, geom=cut, context='FACES'); rn['cut_faces'] = len(cut)
+    for _ in range(4):   # fringe: faces hanging on by <= 1 edge
+      fr = [f for f in bm.faces if not f[cl3] and sum(e.is_boundary for e in f.edges) >= 2]
+      if not fr: break
+      bmesh.ops.delete(bm, geom=fr, context='FACES')
+    for v in list(bm.verts):   # bow-ties: drop the smaller fan's face at the vertex
+      if v.is_valid and v.link_faces and sum(e.is_boundary for e in v.link_edges) > 2:
+        bmesh.ops.delete(bm, geom=[min(v.link_faces, key=lambda f: f.calc_area())], context='FACES')
+    bm.faces.ensure_lookup_table(); seenf = set(); scr = []
+    for f0 in bm.faces:
+      if f0 in seenf: continue
+      st = [f0]; comp = [f0]; seenf.add(f0)
+      while st:
+        f = st.pop()
+        for e in f.edges:
+          for g in e.link_faces:
+            if g not in seenf: seenf.add(g); st.append(g); comp.append(g)
+      if len(comp) < 60 and not any(f[cl3] for f in comp): scr += comp
+    if scr: bmesh.ops.delete(bm, geom=scr, context='FACES')
+    lone = [v for v in bm.verts if not v.link_faces]
+    if lone: bmesh.ops.delete(bm, geom=lone, context='VERTS')
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
+    nk = neck_loop()
+  if nk:
+    lp = nk[1]; rn['loop_m_cut'] = round(nk[2], 3)
+    # smooth the new edge along itself (tangential Taubin, ~FABRIC_NECK_SMOOTH_CM) and the ring behind it half way
+    P = np.array([v.co[:] for v in lp]); Nn = np.array([v.normal[:] for v in lp])
+    seg = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).mean(); sm = float(E('FABRIC_NECK_SMOOTH_CM', '4')) / 100
+    Q = P.copy()
+    for _ in range(int(min(200, max(10, (sm / max(1e-5, seg)) ** 2 * 2)))):
+      for lam in (0.5, -0.53): Q = Q + lam * (0.5 * (np.roll(Q, 1, 0) + np.roll(Q, -1, 0)) - Q)
+    D = Q - P; D -= Nn * (D * Nn).sum(1, keepdims=True)
+    for v, d in zip(lp, D): v.co += Vector(d)
+    onb = set(lp)
+    for _ in range(3):
+      ring = {w for v in onb for e in v.link_edges for w in [e.other_vert(v)] if w not in onb}
+      for w in ring:
+        c_ = sum((e.other_vert(w).co for e in w.link_edges), Vector()) / len(w.link_edges); d = (c_ - w.co) * 0.5
+        d -= w.normal * d.dot(w.normal); w.co += d
+    bm.normal_update()
+    # band: two rows carried on in the surface's direction away from the garment, off the body
+    dg = bpy.context.evaluated_depsgraph_get(); bo = max((o for o in obs if o.name.startswith('body')), key=lambda o: len(o.data.vertices))
+    bme = bo.evaluated_get(dg).to_mesh(); b_ = bmesh.new(); b_.from_mesh(bme); b_.transform(bo.matrix_world); btN = BVHTree.FromBMesh(b_); b_.free()
+    inv = mw.inverted(); dl = bm.verts.layers.deform.active; uvb = bm.loops.layers.uv.active
+    n_ = len(lp); dout = []
+    for v in lp:
+      nb_ = [e.other_vert(v) for e in v.link_edges if not e.is_boundary]
+      d = sum((v.co - w.co for w in nb_), Vector()) if nb_ else Vector()
+      d -= v.normal * d.dot(v.normal); dout.append(d.normalized() if d.length > 1e-9 else Vector((0, 0, 1)))
+    Do = np.array([tuple(d) for d in dout])
+    for _ in range(6): Do = 0.5 * Do + 0.25 * (np.roll(Do, 1, 0) + np.roll(Do, -1, 0))   # no crossing rows
+    Do /= np.linalg.norm(Do, axis=1, keepdims=True) + 1e-9
+    rows = [lp]
+    for k in (1, 2):
+      row = []
+      for i, v in enumerate(lp):
+        q = v.co + Vector(tuple(Do[i])) * NB * k / 2; wq = mw @ q; hit = btN.find_nearest(wq)
+        if hit[0] is not None and hit[3] < 0.05 and (wq - hit[0]).dot(hit[1]) < gapN: q = inv @ (hit[0] + hit[1] * gapN)
+        x = bm.verts.new(q)
+        if dl is not None:
+          for gi, w in v[dl].items(): x[dl][gi] = w
+        row.append(x)
+      rows.append(row)
+    vuv = {}
+    for v in lp:
+      lo = v.link_loops[0] if v.link_loops else None; vuv[v] = lo[uvb].uv.copy() if (lo and uvb) else None
+    for k in (1, 2):
+      for i in range(n_): vuv[rows[k][i]] = vuv[lp[i]]
+    nfn = 0; newf = []
+    for k in range(2):
+      A, B = rows[k], rows[k + 1]
+      for i in range(n_):
+        j = (i + 1) % n_
+        if k == 0 and (bm.edges.get((A[i], A[j])) is None or not bm.edges.get((A[i], A[j])).is_boundary): continue
+        try: f = bm.faces.new((A[i], A[j], B[j], B[i]))
+        except ValueError: continue
+        newf.append(f); nfn += 1
+        for lo in f.loops:
+          u = vuv.get(lo.vert)
+          if u is not None: lo[uvb].uv = u
+        f[cl3] = 0; f.smooth = True
+    # winding as the cloth it continues
+    bm.normal_update()
+    # winding by the shell's own convention (scan shells mostly face IN or OUT; neighbours are mixed, so vote):
+    # share of top faces near the neck whose normal points away from the body
+    def away(f):
+      c = mw @ f.calc_center_median(); hit = btN.find_nearest(c)
+      return None if hit[0] is None else (mw.to_3x3() @ f.normal).dot(c - hit[0])
+    nfs_ = set(newf); vote = [away(f) for f in bm.faces if not f[cl3] and f not in nfs_ and kn.find(f.calc_center_median())[2] < 0.12]
+    vote = [x for x in vote if x is not None]; out_ = np.mean([x > 0 for x in vote]) >= 0.5 if vote else True
+    if E('FABRIC_NECK_FLIP'): out_ = not out_
+    for f in newf:
+      a_ = away(f)
+      if a_ is not None and (a_ > 0) != out_: f.normal_flip()
+    rn['shell_faces_out'] = bool(out_)
+    # pleats the frill left just below the new band (box-fold lumps) softened: cloth within FABRIC_NECK_SOFT_CM of the
+    # band, plain Laplacian, kept FABRIC_NECK_GAP_MM off the body; the open edge only moves along itself
+    SR = float(E('FABRIC_NECK_SOFT_CM', '6')) / 100
+    if SR > 0:
+      top_edge = rows[-1]; ke = KDTree(len(top_edge))
+      for j, v in enumerate(top_edge): ke.insert(v.co, j)
+      ke.balance()
+      soft = [v for v in bm.verts if v.link_faces and not any(f[cl3] for f in v.link_faces) and ke.find(v.co)[2] < SR]
+      wsoft = {v: 1 - (ke.find(v.co)[2] / SR) ** 2 for v in soft}
+      for _ in range(int(E('FABRIC_NECK_SOFT_IT', '30'))):
+        nw = {}
+        for v in soft:
+          if v.is_boundary:
+            bn = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(bn) == 2: nw[v] = v.co.lerp((bn[0].co + bn[1].co) / 2, 0.3 * wsoft[v])
+          else:
+            nw[v] = v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.5 * wsoft[v])
+        for v, q in nw.items(): v.co = q
+      for v in soft:
+        wq = mw @ v.co; hit = btN.find_nearest(wq)
+        if hit[0] is not None and hit[3] < 0.05 and (wq - hit[0]).dot(hit[1]) < gapN: v.co = inv @ (hit[0] + hit[1] * gapN)
+      rn['soft_verts'] = len(soft)
+    rn['band_faces'] = nfn
+  bm.faces.index_update(); bm.verts.index_update(); bm.edges.index_update()
+  bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+  isbot = np.array([bool(f[cl3]) for f in bm.faces]); bm.faces.layers.int.remove(cl3); rep['neck_hem'] = rn
 # FABRIC_PEEL=N (off: on Ama it opened holes in the seat at 4 passes and shredded, not removed, the crotch fin at 1)
 # peel crumpled flaps at open edges (crotch inseam ends, neckline frill folds): an edge face whose normal turns away
 # from its neighbours' by more than ~70 deg is removed, a few rings deep
