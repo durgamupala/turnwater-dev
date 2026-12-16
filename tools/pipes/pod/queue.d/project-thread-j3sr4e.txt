@@ -6,5 +6,4 @@ hh36: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh36 dish_rack,d
 hh38: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh38 toaster
 hh39: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh39 kettle
 hhrefs3: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json wall_clock,woven_basket,armchair,spinning_wheel,tv_unit > /workspace/results/hhrefs3.log 2>&1; tail -n 20 /workspace/results/hhrefs3.log
-
 hhrefs4: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json armchair,spinning_wheel,tv_unit > /workspace/results/hhrefs4.log 2>&1; tail -n 20 /workspace/results/hhrefs4.log
