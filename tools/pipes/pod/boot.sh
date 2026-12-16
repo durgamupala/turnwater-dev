@@ -21,12 +21,18 @@ echo "token ok: $([ -n "$TOK" ] && echo yes || echo no)"
 echo "$(date -u +%T) clones start"
 GG() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK" git "$@"; }
 git config --global user.name Claude; git config --global user.email noreply@anthropic.com
+# 16 Dec: the out clone is blobless, so EVERY git call that checks files out there (outslim's sparse-checkout set,
+# report's reset --hard) fetches blobs from the PRIVATE agole repo. Those ran as plain git = no auth = git asked for a
+# username on the pod's tty and waited forever (p72-p76 sat at 'booting' with ~5% CPU; a CPU dry run here has proxy
+# auth, so it never showed). Auth header for every git call from here on, and git never prompts.
+export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+[ -n "$TOK" ] && export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK"
 GG clone -q --depth 1 --filter=blob:none --sparse -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"   # 15 Dec: blobless sparse (outslim sets paths); full depth-1 tree took 20+ min, pods looked hung (p69)
-bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1 || git -C $W/out config gc.auto 0   # sparse: status/refs/own dir only (src is cloned below; rerun after)
+git -C $W/out config gc.auto 0   # sparse: status/refs/own dir only (src is cloned below; rerun after)
 # shrink the out clone: every report fetches the shared branch tip, and old tips pile up as packs (12 Dec p54: 91 GB, disk full)
 outgc() { bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1; }
-git clone -q --depth 1 -b $SRC_BRANCH https://github.com/durgamupala/turnwater-dev $W/src; echo "src clone $?"
-outgc
+git clone -q --depth 1 -b $SRC_BRANCH https://github.com/durgamupala/turnwater-dev $W/src; echo "$(date -u +%T) src clone $?"
+bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out 2>&1 | tail -3; echo "$(date -u +%T) outslim done"
 report() {
   # each pod owns pipes/$POD only: start from the branch tip every time, copy our files, commit, push (no rebases)
   for i in 1 2 3 4 5; do

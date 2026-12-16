@@ -137,7 +137,7 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = float(os.environ.get('RIPPLE_SCALE', '1.2')); nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.62; Lw.new(mpw.outputs[0], nz.inputs['Vector'])
   nz2 = nw.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 18.0; nz2.inputs['Detail'].default_value = 4; Lw.new(mpw.outputs[0], nz2.inputs['Vector'])
   bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '0.35')); bm_.inputs['Distance'].default_value = 0.05; Lw.new(nz.outputs['Fac'], bm_.inputs['Height'])
-  bm2_ = nw.new('ShaderNodeBump'); bm2_.inputs['Strength'].default_value = 0.15; bm2_.inputs['Distance'].default_value = 0.01; Lw.new(nz2.outputs['Fac'], bm2_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bm2_.inputs['Normal'])
+  bm2_ = nw.new('ShaderNodeBump'); bm2_.inputs['Strength'].default_value = 0.15; bm2_.inputs['Distance'].default_value = 0.01; Lw.new(nz2.outputs['Fac'], bm2_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bm2_.inputs['Normal'])   # bump-units: fac (noise Fac x 1 cm ripple amplitude)
   Lw.new(bm2_.outputs['Normal'], bw.inputs['Normal'])
   if 'BP_RGB_SMALL' in globals():
     # body colour from the photographed place's own water/ground near the horizon in the view direction (green-grey
