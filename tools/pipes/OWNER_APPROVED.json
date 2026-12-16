@@ -501,30 +501,46 @@
   "laptop": {
    "status": "prelaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/laptop.jpg",
-   "decided": "2026-12-16T05:59Z",
-   "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/laptop.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: body and setting read real, but the screen shows a cartoon-like UI graphic and the keyboard reads as sparse black blocks; real refs show a dark screen or real content and full key rows.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
+   }
   },
   "game_console": {
    "status": "prelaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/game_console.jpg",
-   "decided": "2026-12-16T06:00Z",
-   "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/game_console.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: the shot is near-greyscale again (owner flagged this), and the box is plain; vents, seams and button detail do not read at this framing.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
+   }
   },
   "desk_telephone": {
-   "status": "rethink",
+   "status": "final",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/desk_telephone.jpg",
-   "decided": "2026-12-16T06:01Z",
-   "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/desk_telephone.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rethought as glossy two-tier Bakelite with nickel finger wheel and coiled cord: reads like the real photos side by side (3-view -3.34 vs control -8.27).",
+   "previous": {
+    "status": "rethink",
+    "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
+   }
   },
   "flashlight": {
    "status": "prelaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/flashlight.jpg",
-   "decided": "2026-12-16T06:02Z",
-   "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/flashlight.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: torch sits tiny in the frame, knurling and bezel do not read at this size, and a loose ring lies beside it. Needs a closer shot like the refs and visible knurl/lens.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
+   }
   },
   "pocket_watch": {
    "status": "postlaunch",
@@ -541,11 +557,15 @@
    "note": "owner card: Final"
   },
   "light_switch": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/light_switch.jpg",
-   "decided": "2026-12-16T06:03Z",
-   "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/light_switch.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rotary Bakelite switch with twisted wire and cleats now reads close to the real ones; small upgrade left: visible plate screws and a mounting base/rose under the cap.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
+   }
   },
   "toaster": {
    "status": "postlaunch",
@@ -555,18 +575,26 @@
    "note": "owner card: OK, upgrade post-launch"
   },
   "tv": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "household",
-   "review_image": "/mnt/project-files/turnwater/review/tv_15dec.jpg",
-   "decided": "2026-12-16T06:04Z",
-   "note": "owner card: OK now, redo pre-launch (cables, screen content, real unit; shot too small/bare)"
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/tv.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Leads, on-screen photo and standing on our tv_unit now read real (-3.22, rank 0.62); upgrade later: thin bezel reflections and a stand foot.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (cables, screen content, real unit; shot too small/bare)"
+   }
   },
   "book_stack": {
-   "status": "prelaunch",
+   "status": "final",
    "pipeline": "household",
-   "review_image": "/mnt/project-files/turnwater/review/book_stack.jpg",
-   "decided": "2026-12-16T06:04Z",
-   "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/book_stack.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Worn cloth hardbacks with printed spines and uneven pages read like a real photo of a stack (-3.31, rank 0.55).",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
+   }
   },
   "spiral_galaxy_open": {
    "status": "final",
