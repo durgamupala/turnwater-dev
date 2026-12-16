@@ -401,6 +401,38 @@ if CH:
       e.align_roll(Vector((Ai[:3, :3] @ unit(ch['path'][j] - C)))); par = e
 bpy.ops.object.mode_set(mode='OBJECT')
 W = chain_weights(V) if CH else [{'Head': 1.0}] * len(V); groups = {}
+# body anchoring (people thread 13:08: cards sat 13-34 mm inside neck/clavicles in Consume/Dance/Hit_Chest; scan hair <=8 mm):
+# hair below the head joint and near the body takes the nearest body skin's weights (neck, clavicles, upper spine), as
+# groom.py does, so the lowest cards ride the shoulders, not the head; everything keeps >= 30 % on body bones so the
+# chains only add swing on top; and rest clearance there is 5 mm, not 2.
+Aw_ = np.array(arm.matrix_world); zH = float((Aw_ @ np.r_[np.array(arm.data.bones['Head'].head_local), 1])[2]) if 'Head' in arm.data.bones else C[2] - 0.08
+bvt_ = BVHTree.FromPolygons([Vector(p) for p in P], [list(p.vertices) for p in body.data.polygons])
+anch = 0
+for i, p in enumerate(V):
+  loc, nrm_, fi, dist = bvt_.find_nearest(Vector(p))
+  if loc is None: continue
+  a = float(np.clip((zH + 0.01 - p[2]) / 0.05, 0, 1) * np.clip(1 - (dist - 0.03) / 0.10, 0, 1))   # hanging off the back too: the spine bends into it in forward bends
+  w = dict(W[i]); sw = sum(w.values()); w = {k: x / sw for k, x in w.items()}
+  if a > 0:
+    vs = body.data.polygons[fi].vertices; bw = {}
+    for vi in vs:
+      for k, x in VW[vi].items(): bw[k] = bw.get(k, 0) + x / len(vs)
+    sb = sum(bw.values()) or 1; w = {k: (1 - a) * x for k, x in w.items()}
+    for k, x in bw.items(): w[k] = w.get(k, 0) + a * x / sb
+    anch += 1
+    if dist < 0.005 and (Vector(p) - loc).dot(nrm_) >= 0: V[i] = np.array(loc + nrm_ * 0.005)   # 5 mm clearance near neck/shoulders
+  for ub in ('upperarm_l', 'upperarm_r'):   # hair lying over a shoulder is pushed by that arm (Push/FoldArms/Death: arm through the side hair)
+    if ub not in arm.data.bones or p[2] > zH: continue
+    h_ = (Aw_ @ np.r_[np.array(arm.data.bones[ub].head_local), 1])[:3]; t_ = (Aw_ @ np.r_[np.array(arm.data.bones[ub].tail_local), 1])[:3]; t_ = h_ + (t_ - h_) * 0.5
+    ab = t_ - h_; tt = float(np.clip((p - h_) @ ab / (ab @ ab), 0, 1)); du = float(np.linalg.norm(p - (h_ + tt * ab)))
+    u = 0.6 * float(np.clip(1 - (du - 0.05) / 0.06, 0, 1)) * (1 - tt * 0.5)   # 0.85 or a wider reach dragged hair into the clavicles (worse)
+    if u > 0: w = {k: x * (1 - u) for k, x in w.items()}; w[ub] = w.get(ub, 0) + u
+  body_share = sum(x for k, x in w.items() if not k.startswith('hair_c'))
+  if body_share < 0.3:
+    f_ = (1 - 0.3) / max(1 - body_share, 1e-6); w = {k: (x * f_ if k.startswith('hair_c') else x) for k, x in w.items()}; w['Head'] = w.get('Head', 0) + 0.3 - body_share
+  W[i] = w
+for v, p in zip(hair.data.vertices, V): v.co = Vector(p)
+rep['anchored_verts'] = anch
 for i, w in enumerate(W):
   s_ = sum(w.values())
   for g, x in w.items():

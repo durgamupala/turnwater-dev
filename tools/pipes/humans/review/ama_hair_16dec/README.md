@@ -44,3 +44,10 @@ highlights, albedo x0.68), outline crown clumps narrower (1.6-2.2 cm) and lower 
 into hair_D/shell, with_hair.py (D body + shell), curl_cards.py -> hair_D, then solids/springs as before; HAIR_BREAK is
 skipped when hair_D/hair.json says curl_cards. Chain tested locally (shell from the review figure): CURL_CARDS PASS,
 28.0k tris, 32.0k verts (cap 33.3k).
+
+Body anchoring (13:08 review: cards 1.6-2.3 % of verts at 13-34 mm inside neck/clavicles in solids; scan hair ~0.14 % at
+8 mm): hair below the Head joint within ~13 cm of the body takes the nearest body face's weights (neck, clavicles, upper
+spine), blended by height and distance; hair over a shoulder takes up to 60 % of that upper arm; every vertex keeps >= 30 %
+on body bones (chains add swing on top); 5 mm rest clearance there. solids.py with motion/bodies/ama_motion_fit.glb
+(STEP 2): 38 failing clips -> 13, and only 5 over 0.5 % / 10 mm (Push_Loop, FoldArms, Crouch thigh, Kneeling, Throw);
+stronger arm pull (0.85) or a wider reach made it worse. springs PASS (walk 28 mm).
