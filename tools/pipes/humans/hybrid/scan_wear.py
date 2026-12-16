@@ -386,6 +386,26 @@ for _part in (TOPM, ~TOPM):
     _lm = np.median(Lm_[_ok2]); _bad2 = _ok2 & (Lm_ < float(os.environ.get('WEAR_DARK', '0.55')) * _lm); _bad2 = ~erode(~_bad2, 3)
     wm = wm * (~_bad2)
 G_ = pushpull(C_ * wm[..., None], wm)
+# WEAR_SPLIT (16 Dec, close-up: jagged blue teeth up into Ama's top at the waist): TOPM is a staircase of whole body faces
+# by height, so near the waist each part held the other cloth's texels and the fill dragged them across. Near the part
+# boundary each texel now takes the class of the nearer part colour, smoothed into a clean curve, and each side is filled
+# only from its own cloth. OFF by default: on Ama the clean edge became a dead-straight colour line round the waist that
+# reads painted on (3-view -6.05 vs -4.80 with the soft fade); the real fix is a top hem overlapping the shorts in geometry.
+_on = (wm > 0)
+if os.environ.get('WEAR_SPLIT') and (_on & TOPM).sum() > 100 and (_on & ~TOPM).sum() > 100:
+  _mt = np.median(C_[_on & TOPM], 0); _mb = np.median(C_[_on & ~TOPM], 0)
+  if np.linalg.norm(_mt - _mb) > 0.08:
+    _sc = max(1, aw_ // 2048); _cov = (M > 0.5) if M.shape == C_.shape[:2] else np.ones(C_.shape[:2], bool)
+    _dt = np.linalg.norm(C_ - _mt, axis=-1); _db = np.linalg.norm(C_ - _mb, axis=-1)
+    _tb = _blur(_pad_islands(TOPM.astype(np.float64), _cov), int(os.environ.get('WEAR_SPLIT_BAND_PX', '48')) * _sc, 1)
+    _band = (_tb > 0.01) & (_tb < 0.99)
+    _raw = np.where(_on, (_dt < _db).astype(np.float64), TOPM.astype(np.float64))
+    _cls = _blur(_pad_islands(_raw, _cov), int(os.environ.get('WEAR_SPLIT_SMOOTH_PX', '10')) * _sc, 2) > 0.5
+    _cls = np.where(_band, _cls, TOPM)
+    _wt = wm * (_cls & np.where(_band, _dt < _db, True)); _wb = wm * (~_cls & np.where(_band, _db <= _dt, True))
+    G_ = np.where(_cls[..., None], pushpull(C_ * _wt[..., None], _wt), pushpull(C_ * _wb[..., None], _wb)).astype(np.float32)
+    rep['split'] = {'band_px': int(_band.sum()), 'moved_to_top': int((_band & _cls & ~TOPM).sum()), 'moved_to_bottom': int((_band & ~_cls & TOPM).sum())}
+    TOPM = _cls
 # de-shade: the scan bakes its own fold shadows into the colour (owner: 'stained' bust); divide out most of the broad
 # luminance variation inside the garment, keep the fine weave
 if float(os.environ.get('WEAR_DESHADE', '0.7')) > 0:
