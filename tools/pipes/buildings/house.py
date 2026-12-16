@@ -72,6 +72,8 @@ M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), 
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
      'lamp': flat('lamp_shade_linen', (0.85, 0.8, 0.7), rough=0.8)}
+HW = [flat('door_handle_iron', (0.16, 0.15, 0.14), rough=0.6, metal=1.0), flat('door_handle_brass', (0.78, 0.6, 0.32), rough=0.3, metal=1.0), flat('door_handle_satin_steel', (0.62, 0.62, 0.6), rough=0.35, metal=1.0)]   # door furniture by era (leaf())
+HG = [flat('door_hinge_iron', (0.16, 0.15, 0.14), rough=0.6, metal=1.0), flat('door_hinge_brass', (0.74, 0.57, 0.3), rough=0.35, metal=1.0), flat('door_hinge_steel', (0.6, 0.6, 0.58), rough=0.4, metal=1.0)]
 if K.get('ext_upper'): M['ext_up'] = scan(K['ext_upper'], tint=TN.get('ext_upper'), name='ext_upper_' + K['ext_upper'])   # two-tone modern facades (cladding over render)
 if K.get('ext_ground'): M['ext_g'] = scan(K['ext_ground'], name='ext_ground_' + K['ext_ground'])
 if K.get('plinth'): M['plinth'] = scan(K['plinth'], tint=TN.get('plinth'), name='plinth_' + K['plinth'])
@@ -437,6 +439,7 @@ def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, 
   ss, deg = swing; sl = (ss * across if o == 'x' else ss * -across) or 1
   ya, yb = (-thick, 0.0) if sl > 0 else (0.0, thick)
   t_ = dict(tw, hinge_axis=[0, 0, 1], closed_deg=0, width=round(width, 3), height=round(height, 3))
+  if deg and knob and not glass and deg > 80 and os.environ.get('DOOR_HW', '1') == '1': deg = 80   # 16 Dec: a door stop holds it at 80 deg, or the knob/lever (7 cm proud) hits the wall it opens against
   if deg: t_['open_deg'] = sl * deg
   LEAFN[0] += 1; name = '%s_%d' % (name, LEAFN[0])   # unique: a reused name would overwrite another leaf's mesh
   nd = node(name, (hx + OX, hy + OY, z0_), ang, tw=t_)
@@ -451,10 +454,41 @@ def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, 
     box(gname, fw, ym - 0.004, fw, width - fw, ym + 0.004, height - fw, M['glass'], local=True)
   else:
     box(gname, 0.006, ya, 0, width - 0.004, yb, height, mat, local=True)
-  if knob:
-    zk = height * 0.47 if not glass else height * 0.5
-    for y_ in (ya - 0.04, yb + 0.015): box(gname, width - 0.11, y_, zk, width - 0.06, y_ + 0.025, zk + 0.03, M['metal'], local=True)
+  # 16 Dec owner review (detail gate): real doors read real by their small parts. Door furniture by era: an iron
+  # thumb-latch bar (I-III), a brass knob on a round rose (IV-V), a satin lever on a rose (VI+); butt-hinge knuckles on
+  # the hinge edge. Handles sit just off each face, knuckles on the hinge line just inside the leaf's edge.
+  en_ = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7}.get(sp.get('era'), 6)
+  hw = HW[0 if en_ <= 3 else 1 if en_ <= 5 else 2]; hg = HG[0 if en_ <= 3 else 1 if en_ <= 5 else 2]
+  if knob and os.environ.get('DOOR_HW', '1') == '1':
+    zk = height * 0.47 if not glass else height * 0.5; xk = width - 0.075
+    for side in (-1, 1):
+      y0_ = ya if side < 0 else yb
+      if en_ <= 3:   # iron latch bar on a plate
+        lbox(gname, xk - 0.015, y0_, zk - 0.07, xk + 0.015, y0_ + side * 0.004, zk + 0.07, hw)
+        lbox(gname, xk - 0.007, y0_ + side * 0.004, zk - 0.05, xk + 0.007, y0_ + side * 0.022, zk + 0.05, hw)
+      else:
+        lcyl(gname, xk, zk, y0_, y0_ + side * 0.008, 0.026, hw)                  # rose
+        lcyl(gname, xk, zk, y0_ + side * 0.008, y0_ + side * 0.045, 0.008, hw)   # neck
+        if en_ <= 5: lcyl(gname, xk, zk, y0_ + side * 0.045, y0_ + side * 0.07, 0.025, hw, n=14)   # knob
+        else: lbox(gname, xk - 0.11, y0_ + side * 0.045, zk - 0.009, xk + 0.009, y0_ + side * 0.063, zk + 0.009, hw)   # lever toward the hinge
+  if os.environ.get('DOOR_HW', '1') == '1' and height > 0.5 and (knob or glass):   # not shutters: a knuckle on the wall face hit the wall at full swing (e2 potter's house)
+    zs_ = [0.15, 0.85] + ([0.5] if height > 1.8 and not glass else [])
+    for f_ in zs_:
+      zc_ = height * f_; lcylz(gname, 0.006, (ya + yb) / 2 if glass else ya + 0.004, zc_ - (0.045 if height > 1.2 else 0.03), zc_ + (0.045 if height > 1.2 else 0.03), 0.0055, hg)
   return nd
+def lbox(gname, x0, y0, z0, x1, y1, z1, mat): box(gname, min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), mat, local=True)
+def _lfaces(gname, rings, mat):
+  g = G(gname); bm = g['bm']; uv = bm.loops.layers.uv['UVMap']; k = mi(g, mat); vs = [[bm.verts.new(c) for c in r] for r in rings]; n = len(rings[0])
+  cen = sum((Vector(c) for r in rings for c in r), Vector()) / (n * len(rings)); fs_ = [bm.faces.new(vs[0]), bm.faces.new(vs[-1])]
+  for a, b in zip(vs[:-1], vs[1:]): fs_ += [bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)]
+  for f_ in fs_:
+    f_.normal_update()
+    if f_.normal.dot(f_.calc_center_median() - cen) < 0: f_.normal_flip()
+    f_.material_index = k; quad_uv(f_, uv, mat.get('tile', 1.0), f_.normal)
+def lcyl(gname, cx, cz, y0, y1, r, mat, n=12):   # cylinder along y (leaf-local coords)
+  _lfaces(gname, [[(cx + r * math.cos(2 * math.pi * i / n), y_, cz + r * math.sin(2 * math.pi * i / n)) for i in range(n)] for y_ in (y0, y1)], mat)
+def lcylz(gname, cx, cy, z0, z1, r, mat, n=10):   # cylinder along z (hinge knuckle)
+  _lfaces(gname, [[(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n), z_) for i in range(n)] for z_ in (z0, z1)], mat)
 for op in P['opens']:
   f = op['floor']; o, c, w = op['orient'], op['c'], op['w']; z0 = f * H; l, r_ = op['at'] - w / 2, op['at'] + w / 2
   t = TE if any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2))) else TI

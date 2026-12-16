@@ -291,6 +291,10 @@ if MAPP:
         if r['floor'] == f and not next(x for x in reach if x['room'] == r['room'])['ok']: im[room_mask(r) & F[f] & ~R[f]] = (220, 60, 50)
       Image.fromarray(im[::-1]).resize((len(xs) * 3, len(ys) * 3), Image.NEAREST).save('%s_f%d.png' % (MAPP, f))
   except Exception as e: rep['map_error'] = repr(e)[:120]
+try:   # 16 Dec owner eye review: small real parts (door furniture, hinges, sills, switches) per qa/detail_requirements.json
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import detail_gate as _dg; dr_ = _dg.check(IN, None)
+  rep['detail'] = dr_; gates['detail'] = dr_.get('verdict') != 'FAIL'
+except Exception as e_: rep['detail'] = {'error': str(e_)[:200]}
 rep['gates'] = gates; rep['verdict'] = 'PASS' if all(gates.values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1)
 print('BUILDING_GATE', rep['verdict'], json.dumps(gates))
