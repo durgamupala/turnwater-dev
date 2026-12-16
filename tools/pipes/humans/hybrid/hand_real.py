@@ -121,6 +121,7 @@ try:
   from PIL import Image
   nmask = np.asarray(Image.open(os.path.join(HERE, '..', 'param', 'nail_uvmask.png')).convert('L').resize((S, S), Image.BILINEAR))[::-1][yy, xx] / 255.0
 except Exception as e: print('HAND_REAL no nail mask', e)
+NP = {}
 rep = {'texels': npx, 'mm_per_texel': round(mm_med, 3), 'tex': S, 'nails': nails_cfg, 'sides': SIDES}
 for s in SIDES:
   W0 = wrist[s]; side = np.linalg.norm(p - W0, axis=1) < 0.30
@@ -294,6 +295,12 @@ for s in SIDES:
     fe = plate * sstep(atip - 1.0, atip + 0.6, a_mm)                                  # free edge past the fingertip
     FREE = np.maximum(FREE, fe)
     NAILA = np.maximum(NAILA, np.clip((a_mm - a_edge) / max(atip - ac, 1), 0, 1.2) * (plate > 0.01))
+    # true centre line of the end segment (the bone runs off-centre): mean texel position per 1 mm of length
+    cb_, ca_ = [], []
+    for b_ in np.arange(0.5, L2 + 6, 1.0):
+      mm2 = m2 & (np.abs(a_mm - b_) < 0.8)
+      if mm2.sum() > 25: ca_.append(b_); cb_.append(p[mm2].mean(0))
+    NP[(s, d)] = dict(Js=Js, D0=D0, ac=ac, atip=atip, thw=thw, lr=lr, ca=np.array(ca_), cc=np.array(cb_))
     rep.setdefault('nail_' + s, {})[d] = {'cuticle_mm': round(ac, 1), 'tip_mm': round(atip, 1), 'end_seg_mm': round(L2, 1), 'half_width_rad': round(thw, 2)}
 H = np.clip(H, -0.6, 1.2)
 # ---- write maps at TEX
@@ -325,6 +332,18 @@ crease_mul = deep * np.array((0.62, 0.56, 0.54)) + (1 - deep) * np.array((0.80, 
 dk = np.clip(DK, 0, 1)[:, None]; lin = lin * (1 - dk + dk * crease_mul)
 # fingertip pads warmer / pinker
 pk = np.clip(PINK, 0, 1)[:, None] * (0.25 + 0.25 * deep); lin = lin * (1 - pk) + pk * (lin * 0.5 + 0.5 * np.array((0.42, 0.22, 0.17)) * (0.6 + 0.8 * (1 - deep)))
+# old nails.py footprint (painted into the body albedo earlier in run.sh): where it lies outside the new plate, put
+# back the skin around it (normalised blur of the texels outside the old mask)
+if nmask is not None:
+  old = np.clip((nmask - 0.02) / 0.3, 0, 1) * (1 - np.clip(NAIL * 2, 0, 1))
+  if (old > 0.05).any():
+    keep_ = (nmask < 0.02).astype(np.float32)
+    g1 = np.zeros((S, S, 3), np.float32); g1[yy, xx] = lin * keep_[:, None]; c1 = np.zeros((S, S), np.float32); c1[yy, xx] = keep_
+    sig = 2.5 / mm_med; gk = np.exp(-2 * (np.pi * sig) ** 2 * (_f[:, None] ** 2 + _f[None, :] ** 2))
+    bl_ = lambda x: np.real(np.fft.ifft2(np.fft.fft2(x) * gk)).astype(np.float32)
+    cb = bl_(c1)[yy, xx]; fill = np.stack([bl_(g1[..., k])[yy, xx] for k in range(3)], 1) / np.maximum(cb, 1e-4)[:, None]
+    ok_ = (cb > 0.05)[:, None] * old[:, None]; lin = lin * (1 - ok_) + fill * ok_
+    rep['old_nail_footprint_texels'] = int((old > 0.5).sum())
 # nails: bed = translucent keratin over pink, lighter than the skin around it (most on deep skin)
 skin_lum = lin @ [0.2126, 0.7152, 0.0722]
 bed = np.array((0.34, 0.17, 0.145)) * (0.8 + 0.4 * (1 - deep)) + 0.30 * lin   # pink-brown bed (16 Dec: 0.50 read chalky)
@@ -341,7 +360,11 @@ lin = lin * (1 - fo * (0.18 * deep)) + fo * 0.0
 # cuticle/fold skin on deep skin a bit greyer-lighter (dry)
 lin = lin * (1 - 0.25 * fo) + 0.25 * fo * (lin * 0.7 + 0.3 * np.array((0.30, 0.22, 0.18)) * (0.5 + deep * 0.0 + (1 - deep)))
 # polish / stain
-fin = nails_cfg.get('finish', 'none'); prgb = None; wear = float(nails_cfg.get('wear', 0.1)); grow = float(nails_cfg.get('grow_mm', 0.0))
+PLATES = os.environ.get('HAND_PLATES', '1') != '0'
+fin_mesh = nails_cfg.get('finish', 'none')
+fin = nails_cfg.get('finish', 'none')
+if PLATES and fin == 'lacquer': fin = 'none'   # lacquer lives on the plate meshes (16 Dec: painted lacquer smeared at the edges)
+prgb = None; wear = float(nails_cfg.get('wear', 0.1)); grow = float(nails_cfg.get('grow_mm', 0.0))
 cover = np.zeros(npx)
 if fin in ('lacquer', 'stain'):
   prgb = (np.array([float(x) for x in str(nails_cfg.get('rgb', '120,30,45' if fin == 'lacquer' else '150,62,30')).split(',')]) / 255) ** 2.2
@@ -356,6 +379,7 @@ if fin in ('lacquer', 'stain'):
     fs = fo * 0.35 * (1 - deep * 0.6); lin = lin * (1 - fs) + fs * (lin * prgb / max(prgb.mean(), 1e-3) * 0.9)
   else:
     c_ = prgb[None, :] * (1 + 0.03 * n8[:, None]); nail_rgb = nail_rgb * (1 - cover[:, None]) + cover[:, None] * c_
+if PLATES: nail_rgb = lin * np.array((0.92, 0.86, 0.84))   # under the plate mesh: only a shade, so no pale rim shows past its edge
 lin = lin * (1 - nl_) + nail_rgb * nl_
 rgb = np.clip(lin, 0, 1) ** (1 / 2.2)
 Al[yy, xx, :3] = rgb.astype(np.float32)
@@ -403,6 +427,138 @@ rep.update({'skin_luma': round(Lm, 3), 'deep': round(deep, 2), 'nail_texels': in
 if os.environ.get('HAND_DEBUG'):
   dbg = np.zeros((S, S, 3), np.uint8); dbg[yy, xx, 0] = np.clip(NAIL * 255, 0, 255); dbg[yy, xx, 1] = np.clip((H + 0.6) / 1.8 * 255, 0, 255); dbg[yy, xx, 2] = np.clip(DK * 255, 0, 255)
   Image.fromarray(dbg[::-1]).save(os.environ['HAND_DEBUG'])
+# ---- nail plates as real geometry (16 Dec round 2: painted plates sat on the blunt low-poly tip and read short and
+# round). One thin skinned shell per finger and thumb, laid on the end segment's dorsal skin by ray casts, a free edge
+# past the fingertip (nails length_mm, default 1.5), the proximal rim tucked under the cuticle fold, rounded free edge,
+# lengthwise ridges in its normal map. Rigid on the end bone. Its own material: natural keratin, lacquer or dye.
+if PLATES and NP:
+  import bmesh
+  from mathutils import Vector
+  from mathutils.bvhtree import BVHTree
+  dg = bpy.context.evaluated_depsgraph_get()
+  bm0 = bmesh.new(); bm0.from_mesh(me); bm0.transform(Bw); bvh = BVHTree.FromBMesh(bm0)
+  FREE_MM = float(nails_cfg.get('length_mm', 1.5)); TH = 0.00045
+  NU, NV_ = 18, 13; verts = []; faces = []; uvs = []; groups = []
+  for (s, d), q in NP.items():
+    Js = q['Js']; ax = unit(Js[3] - Js[2]); Dk = unit(q['D0'] - (q['D0'] @ ax) * ax); Lk = np.cross(ax, Dk)
+    ac, thw = q['ac'], float(os.environ.get('HAND_PLATE_HALF', '1.2'))   # ray angle from the finger centre (fingers are wider than tall)
+    ca, cc = q['ca'], q['cc']
+    if len(ca) > 5:   # the finger's own direction (the end bone points down into the pad in the rest pose)
+      axc = unit(cc[-3] - cc[1]); Dk = unit(q['D0'] - (q['D0'] @ axc) * axc); Lk = np.cross(axc, Dk)
+    else: axc = ax
+    def centre(a):
+      if len(ca) < 2: return Js[2] + ax * a / 1000
+      if a >= ca[-1]: return cc[-1] + ax * (a - ca[-1]) / 1000
+      return np.array([np.interp(a, ca, cc[:, k]) for k in range(3)])
+    def hit(a, th):
+      dr = np.cos(th) * Dk + np.sin(th) * Lk; o = centre(a) + dr * 0.03
+      h, nn, _, _ = bvh.ray_cast(Vector(o), Vector(-dr), 0.05)
+      return (np.array(h[:]), np.array(nn[:])) if h is not None else (None, None)
+    vs = np.linspace(-1, 1, NV_)
+    # where the dorsal surface stops (tip turns down), per column
+    tipend = []
+    for v in vs:
+      th = v * thw; last = None
+      seq = []
+      for a in np.arange(ac, ac + 40, 0.25):
+        h, nn = hit(a, th)
+        seq.append(None if h is None else round(float(nn @ axc), 2))
+        if h is None: break
+        if nn @ axc < float(os.environ.get("HAND_TIP_NDOT", "0.40")): last = a          # furthest point still facing up (low-poly facets jump, so no early stop)
+      if os.environ.get('HAND_DEBUG') and abs(v) < 0.01: print('SEQ', s, d, seq[-12:])
+      tipend.append(last if last is not None else ac + 6)
+    if os.environ.get('HAND_DEBUG'): print('PLATEDBG', s, d, round(ac, 1), np.round(tipend, 1).tolist(), len(ca), round(float(ca[-1]), 1) if len(ca) else None)
+    tipend = np.array(tipend); tipend = np.full_like(tipend, np.median(tipend[NV_ // 4: -NV_ // 4]))   # one even line across   # one even line across
+    LMAX = {'thumb': 13.5, 'pinky': 9.0}.get(d, 11.5); ac = max(ac, float(np.median(tipend)) - LMAX)   # nail-bed length (real plates ~11-12 mm), ending at the tip
+    base = len(verts); grid = np.zeros((NU, NV_), int)
+    for j, v in enumerate(vs):
+      ac_v = ac + 1.4 * v * v; te = tipend[j] - 0.4 * v * v
+      a_end = te + FREE_MM - 1.2 * v * v
+      te = max(te, ac_v + 4)
+      ptip, ntip = hit(te, v * thw)
+      if ptip is None: ptip, ntip = hit(ac_v + 2, v * thw)
+      if ptip is None: ptip, ntip = Js[2] + ax * te / 1000 + Dk * 0.004, Dk
+      tdir = None
+      for i, u in enumerate(np.linspace(0, 1, NU)):
+        a = ac_v + u * (a_end - ac_v)
+        wf = 0.80 + 0.20 * sstep(0, 0.18, u)                                       # rounded cuticle corners
+        th = v * thw * wf
+        if a <= te:
+          h, nn = hit(a, th)
+          if h is None: h, nn = ptip, ntip
+          lift = 0.00030 - 0.00045 * (1 - sstep(0, 0.10, u))                       # proximal rim tucked under the fold
+          p_ = h + nn * lift; ptip, ntip = h, nn
+          h2, _ = hit(max(a - 0.6, ac_v), th)
+          if h2 is not None and np.linalg.norm(h - h2) > 1e-5: tdir = unit(h - h2)
+        else:
+          k = (a - te) / 1000
+          td = unit(axc - (axc @ ntip) * ntip) if tdir is None else unit(0.4 * tdir + 0.6 * unit(axc - (axc @ ntip) * ntip))   # straight on, not curling down
+          p_ = ptip + ntip * 0.00030 + td * k - ntip * 0.06 * k * (k / max(FREE_MM / 1000, 1e-4))
+        grid[i, j] = len(verts); verts.append(p_)
+        U = 0.8 * (a - ac_v) / max(te - ac_v, 1) if a <= te else 0.8 + 0.2 * (a - te) / max(a_end - te, 0.1)
+        uvs.append((min(U, 1.0), (v + 1) / 2)); groups.append('%s_03_%s' % (d, s))
+    for i in range(NU - 1):
+      for j in range(NV_ - 1): faces.append((grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]))
+  nm_ = bpy.data.meshes.new('nails'); nm_.from_pydata([tuple(v) for v in verts], [], faces); nm_.update()
+  uvl_ = nm_.uv_layers.new(name='UVMap')
+  for poly in nm_.polygons:
+    for li_ in poly.loop_indices: uvl_.data[li_].uv = uvs[nm_.loops[li_].vertex_index]
+  nob = bpy.data.objects.new('nails', nm_); bpy.context.scene.collection.objects.link(nob)
+  for gname in sorted(set(groups)): nob.vertex_groups.new(name=gname)
+  for vi_, gname in enumerate(groups): nob.vertex_groups[gname].add([vi_], 1.0, 'REPLACE')
+  # outward faces: the grid winding follows the finger's own frame, so check against the ray normals
+  nm_.calc_loop_triangles() if hasattr(nm_, 'calc_loop_triangles') else None
+  bmN = bmesh.new(); bmN.from_mesh(nm_); bmN.normal_update(); flip = 0
+  for fc in bmN.faces:
+    c = fc.calc_center_median(); r = bvh.find_nearest(c)
+    if r[1] is not None and fc.normal.dot(r[1]) < 0: flip += 1
+  if flip > len(bmN.faces) / 2: bmesh.ops.reverse_faces(bmN, faces=bmN.faces[:])
+  bmN.to_mesh(nm_); bmN.free()
+  sol = nob.modifiers.new('th', 'SOLIDIFY'); sol.thickness = TH; sol.offset = -1; sol.use_even_offset = True
+  bpy.context.view_layer.objects.active = nob; nob.select_set(True); bpy.ops.object.modifier_apply(modifier='th')
+  for poly in nm_.polygons: poly.use_smooth = True
+  nob.parent = arm; nob.matrix_parent_inverse = arm.matrix_world.inverted()
+  am = nob.modifiers.new('arm', 'ARMATURE'); am.object = arm
+  # material + maps (U along the nail: 0 cuticle .. 0.8 fingertip .. 1 free edge; V across)
+  TW, TH_ = 512, 128; Uu = (np.arange(TW) + 0.5) / TW; Vv = (np.arange(TH_) + 0.5) / TH_
+  UU, VV = np.meshgrid(Uu, Vv); rr = np.random.default_rng(5)
+  rid = np.zeros_like(UU)
+  for k in range(9): rid += rr.uniform(0.3, 1) * np.sin(2 * np.pi * (VV * rr.uniform(14, 30) + rr.uniform(0, 1)))
+  rid /= 9
+  med_ = np.array(np.median(lin, 0)); bedc = np.clip(med_ * np.array((1.9, 1.45, 1.4)) + np.array((0.035, 0.012, 0.010)), 0, 0.6)   # a pinker, lighter shade of her own skin (16 Dec: a fixed pink read chalky on deep skin)
+  freec_ = np.clip(bedc * 1.4 + np.array((0.12, 0.11, 0.09)), 0, 0.7)
+  fe = sstep(0.78, 0.83, UU); lu = sstep(0.11, 0.07, UU + 0.25 * (2 * VV - 1) ** 2 * 0.1)
+  col = bedc[None, None] * (1 + 0.02 * rid[..., None]) * (1 - lu[..., None] * 0.0)
+  col = col * (1 - lu[..., None]) + lu[..., None] * (bedc * 1.18)
+  band = np.exp(-((UU - 0.775) / 0.012) ** 2)[..., None]; col = col * (1 - 0.5 * band) + 0.5 * band * np.array((0.55, 0.40, 0.36))
+  col = col * (1 - fe[..., None]) + fe[..., None] * freec_
+  rough = 0.22 + 0.04 * rid; rough = rough * (1 - fe) + fe * 0.34
+  if fin_mesh == 'lacquer':
+    pc = (np.array([float(x) for x in str(nails_cfg.get('rgb', '104,12,24')).split(',')]) / 255) ** 2.2
+    wear_ = float(nails_cfg.get('wear', 0.0)); gap_ = 0.015 + 0.03 * float(nails_cfg.get('grow_mm', 0))
+    cov_ = sstep(gap_, gap_ + 0.01, UU)
+    if wear_ > 0.15:   # a few small chips on the free edge only
+      chip = (UU > 0.93) & (np.sin(VV * 37 + 1.3) + np.sin(VV * 61) > 2.2 - wear_); cov_ = cov_ * (1 - chip)
+    col = col * (1 - cov_[..., None]) + cov_[..., None] * pc[None, None]
+    rough = rough * (1 - cov_) + cov_ * 0.05
+  elif fin_mesh == 'stain':
+    pc = (np.array([float(x) for x in str(nails_cfg.get('rgb', '150,58,26')).split(',')]) / 255) ** 2.2
+    cov_ = sstep(0.04 + 0.04 * float(nails_cfg.get('grow_mm', 0)), 0.12 + 0.04 * float(nails_cfg.get('grow_mm', 0)), UU) * (0.75 + 0.1 * rid)
+    col = col * (1 - 0.85 * cov_[..., None]) + 0.85 * cov_[..., None] * pc[None, None] * (1 + 0.15 * rid[..., None]); rough = rough * (1 - cov_) + cov_ * 0.32
+  A4 = np.ones((TH_, TW, 4), np.float32); A4[..., :3] = np.clip(col, 0, 1) ** (1 / 2.2)
+  R4 = np.ones((TH_, TW, 4), np.float32); R4[..., 1] = np.clip(rough, 0.03, 1); R4[..., 2] = 0
+  Hn = 0.004 * rid * (1 - (cov_ if fin_mesh == 'lacquer' else 0) * 0.9)
+  gx = np.gradient(Hn, axis=1) * TW / 12; gy = np.gradient(Hn, axis=0) * TH_ / 9   # mm over ~12 x 9 mm nail
+  N4 = np.ones((TH_, TW, 4), np.float32); nn4 = np.stack([-gx * 12, -gy * 12, np.ones_like(gx)], -1); nn4 /= np.linalg.norm(nn4, axis=-1, keepdims=True); N4[..., :3] = nn4 * 0.5 + 0.5
+  mt = bpy.data.materials.new('nail_plate'); mt.use_nodes = True; nt2 = mt.node_tree; b2 = next(n for n in nt2.nodes if n.type == 'BSDF_PRINCIPLED')
+  ia = nt2.nodes.new('ShaderNodeTexImage'); ia.image = new_img('nail_albedo', A4, False); nt2.links.new(ia.outputs['Color'], b2.inputs['Base Color'])
+  ir = nt2.nodes.new('ShaderNodeTexImage'); ir.image = new_img('nail_mr', R4, True); sp2 = nt2.nodes.new('ShaderNodeSeparateColor')
+  nt2.links.new(ir.outputs['Color'], sp2.inputs[0]); nt2.links.new(sp2.outputs['Green'], b2.inputs['Roughness']); nt2.links.new(sp2.outputs['Blue'], b2.inputs['Metallic'])
+  inn = nt2.nodes.new('ShaderNodeTexImage'); inn.image = new_img('nail_normal', N4, True); nmn = nt2.nodes.new('ShaderNodeNormalMap')
+  nt2.links.new(inn.outputs['Color'], nmn.inputs['Color']); nt2.links.new(nmn.outputs['Normal'], b2.inputs['Normal'])
+  if 'Coat Weight' in b2.inputs and fin_mesh == 'lacquer': b2.inputs['Coat Weight'].default_value = 0.6; b2.inputs['Coat Roughness'].default_value = 0.03
+  nm_.materials.append(mt)
+  rep['nail_plates'] = {'meshes': len(NP), 'verts': len(nm_.vertices), 'free_mm': FREE_MM, 'finish': fin_mesh}
 for o in bpy.data.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=False, export_animations=True, export_morph=True, export_image_format='AUTO')
 print('HAND_REAL', OUT, json.dumps(rep))

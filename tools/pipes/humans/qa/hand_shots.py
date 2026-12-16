@@ -13,7 +13,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 arm = next(o for o in sc.objects if o.type == 'ARMATURE'); Mw = arm.matrix_world; B = arm.data.bones
 Jv = lambda n: Mw @ B[n].head_local
 for o in list(sc.objects):
-  if o.type == 'MESH' and not any(m and m.name.lower().startswith(('skin', 'eye', 'teeth', 'tongue')) for m in o.data.materials): o.hide_render = True
+  if o.type == 'MESH' and not any(m and m.name.lower().startswith(('skin', 'eye', 'teeth', 'tongue', 'nail')) for m in o.data.materials): o.hide_render = True
 W0 = Jv('hand_' + SD); M1 = Jv('middle_01_' + SD); T4 = Jv('middle_04_leaf_' + SD)
 hx = (T4 - W0).normalized(); ctr = W0 + (T4 - W0) * 0.45
 I1, P1 = Jv('index_01_' + SD), Jv('pinky_01_' + SD); yv = (P1 - I1); yv = (yv - hx * yv.dot(hx)).normalized()
@@ -29,7 +29,8 @@ nail_tgt = Jv('middle_03_' + SD) * 0.5 + T4 * 0.5
 shots = [('back', ctr, up * 1.0 + hx * -0.25, 0.42, up * 1 + yv * 0.4),
          ('palm', ctr, -up * 1.0 + hx * -0.25, 0.42, -up + yv * 0.3),
          ('thumbside', ctr, -yv * 1.0 + up * 0.35, 0.42, -yv + up),
-         ('nails', nail_tgt, up * 0.75 + hx * 0.75, 0.20, up + hx * 0.2)]
+         ('nails', nail_tgt, up * 0.75 + hx * 0.75, 0.20, up + hx * 0.2),
+         ('nails_side', nail_tgt, up * 0.55 - yv * 0.8 + hx * 0.3, 0.22, up - yv * 0.5)]
 for name, c, dv, dist, ldir in shots:
   cam.location = c + dv.normalized() * dist; cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
   li.rotation_euler = (-ldir.normalized()).to_track_quat('-Z', 'Y').to_euler()
