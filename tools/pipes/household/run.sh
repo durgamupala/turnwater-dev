@@ -37,7 +37,7 @@ while read id rec room place dens uses; do
     for v in "v1" "v2 FILL_MUL=0.85" "v3 VIEW_AZ=$az0"; do set -- $v
       env $renv $2 UPMASK=1 ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_room.$1.png 720 > $R/final/shots/${id}_room.$1.log 2>&1 || true
     done
-    cp $R/final/shots/${id}_room.v1.png $R/final/shots/${id}_room.png 2>/dev/null; cp $R/final/shots/${id}_room.v1.png.meta.json $R/final/shots/${id}_room.png.meta.json 2>/dev/null || true
+    cp $R/final/shots/${id}_room.v1.png $R/final/shots/${id}_room.png 2>/dev/null; cp $R/final/shots/${id}_room.v1.png.meta.json $R/final/shots/${id}_room.png.meta.json 2>/dev/null; cp $R/final/shots/${id}_room.v1.png.up.png $R/final/shots/${id}_room.png.up.png 2>/dev/null || true
   fi
   # in-use shot for the owner sheet (not gated): doors open / lights on, contents visible
   ust=$(python3 -c "import json;u={x.get('use') for x in json.load(open('$R/final/${id}_make.json')).get('uses',[])};print('open' if 'open' in u else ('on' if 'switch' in u else ''))" 2>/dev/null)
@@ -113,7 +113,7 @@ for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   for v in "v1" "v2 FILL_MUL=0.85" "v3 VIEW_AZ=40"; do set -- $v
     env $2 PS_DROP_VCOL=1 UPMASK=1 ROOM=${rp% *} PLACE=${rp#* } SAMPLES=256 $BL -b -P $P/room_shot.py -- $d/$m.gltf $R/final/shots/control_${m}_room.$1.png 720 > /dev/null 2>&1 || true
   done
-  cp $R/final/shots/control_${m}_room.v1.png $R/final/shots/control_${m}_room.png 2>/dev/null || true
+  cp $R/final/shots/control_${m}_room.v1.png $R/final/shots/control_${m}_room.png 2>/dev/null; cp $R/final/shots/control_${m}_room.v1.png.up.png $R/final/shots/control_${m}_room.png.up.png 2>/dev/null || true
   unset FILL
 done
 # photo bar: studio / field / room shots of each item (and its control first) vs real photos of the thing
