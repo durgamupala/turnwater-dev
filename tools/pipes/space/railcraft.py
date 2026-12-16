@@ -175,7 +175,7 @@ def spec(D):
   height = max(top, z_rail_top)
   mats = {'concrete': ['rock_face', [0.42, 0.41, 0.39], 0.4, 0.0, 2400], 'steel': ['metal_plate', [0.35, 0.35, 0.36], 0.3, 1.0, 7850],
           'rail_yellow': ['metal_plate', [0.55, 0.42, 0.08], 0.35, 0.0, 7850], 'hull_white': ['metal_plate', [0.62, 0.62, 0.6], 0.25, 0.0, 1850],
-          'al_li': ['metal_plate', [0.6, 0.6, 0.6], 0.25, 0.0, 2700], 'fin_paint': ['metal_plate', [0.6, 0.6, 0.58], 0.25, 0.0, 2700],   # painted aluminium fins (14 Dec: bare scan relief read as quilted paper)
+          'al_li': ['metal_plate', [0.78, 0.78, 0.77], 0.25, 1.0, 2700] if os.environ.get('SPACE_AL_LI_BARE', '1') == '1' else ['metal_plate', [0.6, 0.6, 0.6], 0.25, 0.0, 2700], 'fin_paint': ['metal_plate', [0.6, 0.6, 0.58], 0.25, 0.0, 2700],   # painted aluminium fins (14 Dec: bare scan relief read as quilted paper); al_li weld beads bare metal (rocket.py AL_LI, 15 Dec)
           'nozzle_alloy': ['metal_plate', [0.07, 0.07, 0.07], 0.5, 0.0, 1800],
           'grain': ['brown_mud_02', [0.25, 0.22, 0.2], 0.4, 0.0, L['pp']['rho_grain']], 'fabric': ['brown_leather', [0.6, 0.25, 0.08], 0.4, 0.0, 600],
           'panel': ['metal_plate', [0.1, 0.12, 0.1], 0.4, 0.0, 1900]}

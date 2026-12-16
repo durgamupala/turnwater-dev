@@ -73,12 +73,23 @@ def check(objs, zground=None):
       for tri in q['T']:
         b = len(vs); vs += [Vector(c) for c in tri]; fs.append(list(range(b, b + len(tri)))); fclosed.append(q['closed'])
     bvh = BVHTree.FromPolygons(vs, fs) if fs else None
+    cfs = [f for f, c in zip(fs, fclosed) if c]; bvc = BVHTree.FromPolygons(vs, cfs) if cfs else None
+    def parity_in(v):   # Duet b3 15 Dec: the nearest-face normal alone calls a point just past another piece's END
+      n_in = 0          # 'inside' (nearest point on an edge, normal facing away): a handstone in a quern saddle
+      for dr in ((0, 0, 1), (0, 0, -1), (1, 0, 0), (0, 1, 0), (-1, 0, 0)):   # read 'slab sinks 19 mm' with the rim 18 mm clear of it.
+        o, k = Vector(v), 0                                                 # Confirm with ray parity (majority of 5), as penetrate.py does
+        while k < 64:
+          h = bvc.ray_cast(o, Vector(dr), 2.0)
+          if h[0] is None: break
+          k += 1; o = h[0] + Vector(dr) * 1e-5
+        n_in += k % 2
+      return n_in >= 3
     V = p['V']; d = V[:, 2] - z0; pen = 0.0; touch = d <= touch_max   # bearing points: a convex-hull rest leaves the mesh up to ~1 cm off between them
     for k, v in enumerate(V):
       if bvh is None: break
       hit = bvh.find_nearest(Vector(v), max(touch_max * 2, pen_max * 2))
       if hit[0] is None: continue
-      dd = hit[3]; inside = (Vector(v) - hit[0]).dot(hit[1]) < 0 and fclosed[hit[2]]
+      dd = hit[3]; inside = (Vector(v) - hit[0]).dot(hit[1]) < 0 and fclosed[hit[2]] and parity_in(v)
       if inside: pen = max(pen, dd); touch[k] = True; d[k] = 0.0
       else: d[k] = min(d[k], dd); touch[k] |= dd <= touch_max
     gap = float(d.min()); sz = V.max(0) - V.min(0); r_minor = float(np.sort(sz)[0]) / 2

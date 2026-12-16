@@ -13,14 +13,18 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "rooftop terrace glass railing | observation deck | public plaza benches planters | oi:Bench",
+  "query": "roof garden terrace | rooftop deck with planters | elevated park walkway | sky garden deck",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "harties_cliff_view",
   "cam_elev": 45,
   "not": [
    "a park bench in a garden",
-   "a restaurant interior"
+   "a restaurant interior",
+   "a building facade",
+   "a library interior",
+   "an observation tower",
+   "a telescope"
   ],
   "control_not": [
    "a step stool",

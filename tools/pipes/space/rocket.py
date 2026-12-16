@@ -213,9 +213,12 @@ def spec(D):
   J(id='tower_nose_weld', a='tower_nose', b='tower_motor', kind='weld', at=[0, 0, zt_ + 0.89], axis=[0, 0, 1], d=0.03, material='steel')
   height = zt_ + 1.4
   m0 = st[0]['m0']; dry = sum(s['dry'] for s in st)
+  # bare Al-Li tank alloy is a METAL (15 Dec, duet b3-audit-fixes): it was metal 0.0 at 0.62, a pale grey plastic that glb_audit's
+  # albedo rule failed on 42 % of the hop's atlas; milled aluminium reads ~0.78 linear and mirrors the sky. SPACE_AL_LI_BARE=0: the old coat.
+  AL_LI = ['metal_plate', [0.78, 0.78, 0.77], 0.25, 1.0, 2700] if os.environ.get('SPACE_AL_LI_BARE', '1') == '1' else ['metal_plate', [0.62, 0.62, 0.61], 0.25, 0.0, 2700]
   mats = {   # name: [scan, linear albedo target, contrast, metal, density]
     'concrete': ['rock_face', [0.42, 0.41, 0.39], 0.4, 0.0, 2400],
-    'al_li': ['metal_plate', [0.62, 0.62, 0.61], 0.25, 0.0, 2700], 'al_li_frost': ['metal_plate', [0.68, 0.69, 0.70], 0.35, 0.0, 2700],
+    'al_li': AL_LI, 'al_li_frost': ['metal_plate', [0.68, 0.69, 0.70], 0.35, 0.0, 2700],
     'nozzle_alloy': ['metal_plate', [0.13, 0.11, 0.10], 0.6, 1.0, 8900], 'carbon': ['metal_plate', [0.04, 0.04, 0.045], 0.3, 0.0, 1600],
     'ablative': ['brown_mud_02', [0.10, 0.07, 0.05], 0.7, 0.0, 1400], 'hull_paint': ['metal_plate', [0.55, 0.55, 0.54], 0.3, 0.0, 2700],
     'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500], 'seat_fabric': ['brown_leather', [0.18, 0.17, 0.15], 0.5, 0.0, 300],

@@ -19,12 +19,15 @@ if not name.isalnum(): sys.exit("pod name must be letters/digits (got %r)" % nam
 gpus = (sys.argv[2] if len(sys.argv) > 2 else 'NVIDIA RTX A6000,NVIDIA L40S,NVIDIA RTX 6000 Ada Generation,NVIDIA A100 80GB PCIe').split(',')
 boot = 'https://raw.githubusercontent.com/durgamupala/turnwater-dev/%s/tools/pipes/pod/boot.sh' % BR
 for g in gpus:
-  inp = {'cloudType': 'SECURE', 'gpuCount': 1, 'gpuTypeId': g, 'name': 'tw-pipe-' + name, 'containerDiskInGb': 250, 'volumeInGb': 0,
+  inp = {'cloudType': 'SECURE', 'gpuCount': 1, 'gpuTypeId': g, 'name': 'tw-pipe-' + name, 'containerDiskInGb': int(os.environ.get('DISK', '250')), 'volumeInGb': 0,
+         # 16 Dec: the image needs CUDA 12.8; hosts with older drivers never start the container (p69-p71 A4000: 0% CPU, no push)
+         # allowedCudaVersions (an exact list) matched no host at all; minCudaVersion is what dstack uses for the same need
+         'minCudaVersion': os.environ.get('MIN_CUDA', '12.8'),
          'imageName': 'runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04', 'startSsh': False,
          'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
          'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
                  {'key': 'SRC_BRANCH', 'value': BR}, {'key': 'OUT_BRANCH', 'value': BR}, {'key': 'POD', 'value': name},
-                 {'key': 'KILL', 'value': os.environ.get('KILL', '14400')}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}, {'key': 'ONLY', 'value': os.environ.get('ONLY', '')}, {'key': 'JOB_TIMEOUT', 'value': os.environ.get('JOB_TIMEOUT', '3600')}]}
+                 {'key': 'KILL', 'value': os.environ.get('KILL', '14400')}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}, {'key': 'ONLY', 'value': os.environ.get('ONLY', '')}, {'key': 'ONLY_ALL_B64', 'value': __import__('base64').b64encode(os.environ.get('ONLY_ALL', '').encode()).decode()}, {'key': 'JOB_TIMEOUT', 'value': os.environ.get('JOB_TIMEOUT', '3600')}]}
   r = gql('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', {'i': inp})
   if r.get('data') and r['data'].get('podFindAndDeployOnDemand'):
     print(json.dumps(r['data']['podFindAndDeployOnDemand'])); break

@@ -431,8 +431,19 @@ if __name__ == '__main__':
      realness = float(e @ T_[0] - (e @ T_[1:].T).mean()); p_photo = (realness - rm) / rsd      # z vs real photos
      PZ = float(os.environ.get('PHOTO_REALZ', '-4.0'))   # lab3 10 Dec: REAL scans through our best shot reach -3..-6; the renderer gap is tracked, the asset must match a real scan
      if p_photo < PZ: iss.append('reads as a 3D render, not a photo (realness z %+.1f)' % p_photo)
+     # 16 Dec (owner review: items sat small in wide empty shots while real photos fill the frame): qa/framing.py
+     # compares the subject's box in our frame (prop_shot RENDER.frame.json) with the subject box rembg finds in each
+     # real photo; FRAMING=0 off. Renders without a .frame.json (scenes, rooms, skies) are not judged.
+     fr_info = None
+     if os.environ.get('FRAMING', '1') != '0' and os.path.exists(r + '.frame.json'):
+       try:
+         import framing as _fr
+         if '_fills' not in s: s['_fills'] = _fr.ref_fills(ims, used)
+         fi_, fr_info = _fr.check(json.load(open(r + '.frame.json')).get('frame_cover'), s['_fills'])
+         if fi_: iss.append(fi_)
+       except Exception as e_: print('FRAMING_SKIP', repr(e_)[:80])
      res.append({'render': r, 'p_photo': round(p_photo, 2), 'realness_z': round(p_photo, 2), 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(len(NAMES))},
-                 'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
+                 'issues': iss, 'framing': fr_info, 'verdict': 'PASS' if not iss else 'FIX'})
      order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
      for k, img in enumerate([im] + [ims[i] for i in order[:5]] + [ims[i] for i in order[-3:]]):
        t = img.copy(); t.thumbnail((W, W)); sheet.paste(t, (k * W, 40))
