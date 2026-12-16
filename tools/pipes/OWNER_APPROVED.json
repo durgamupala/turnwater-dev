@@ -490,6 +490,13 @@
    "review_image": "/mnt/project-files/turnwater/review/quern.jpg",
    "decided": "2026-12-16T05:58Z",
    "note": "owner card: Final"
+  },
+  "offering_stone": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "review_image": "/mnt/project-files/turnwater/review/offering_stone.jpg",
+   "decided": "2026-12-16T05:58Z",
+   "note": "owner card: OK, upgrade post-launch"
   }
  }
 }
