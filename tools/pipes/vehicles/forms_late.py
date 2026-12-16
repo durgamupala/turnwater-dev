@@ -38,6 +38,34 @@ def tyre(c, R, h, w, mat, seg=64, rseg=14, axis='y'):
   log_uv(o); return finish(o, mat)
 
 
+def tyre_seat(c, R, h, w, mat, arc=34.0, flat=13.0, bulge=0.07, seg=18, rseg=14):
+  """the loaded bottom of a tyre (Duet b3 car realism, 16 Dec): a real tyre on the ground is flat over a short contact
+  patch and its sidewalls bulge there; a round tyre touches at a point and reads as a toy set on the floor. A shell over
+  the tyre's lower arc (+-arc deg from the bottom), same section as tyre(): the tread inside +-flat deg drops to the
+  ground line (z = c.z - R, so the wheel's height and rest are unchanged), blending back to round by +-arc; the sidewalls
+  bulge out by bulge x half-width at the bottom. It steers and rides with the wheel but does not roll (mover carries)."""
+  bm = bmesh.new(); rows = []; Rm = R - h / 2; th1, thc = math.radians(arc), math.radians(flat)
+  for i in range(seg + 1):
+    th = -th1 + 2 * th1 * i / seg; a = -math.pi / 2 + th; ca, sa = math.cos(a), math.sin(a)
+    t_ = min(1.0, max(0.0, (abs(th) - thc) / (th1 - thc))); wgt = 1 - t_ * t_ * (3 - 2 * t_)   # 1 in the patch, 0 at the arc ends
+    wb = math.cos(min(abs(th), th1) / th1 * math.pi / 2) ** 2                                   # sidewall bulge weight
+    row = []
+    for j in range(rseg):
+      b = 2 * math.pi * j / rseg; sq_ = math.copysign(abs(math.cos(b)) ** 0.7, math.cos(b))
+      rr = (Rm + h / 2 * sq_) * 1.006; ax_ = w / 2 * math.copysign(abs(math.sin(b)) ** 0.8, math.sin(b)) * (1.012 + bulge * wb * max(0.0, 1 - abs(sq_ - 0.15)))
+      p_ = V3((ca * rr, ax_, sa * rr))
+      zf_ = -R   # flatten the tread toward the ground line: points of the tread (sq_ > 0) are pushed down to z = -R
+      if sq_ > 0 and p_.z > zf_: p_.z += (zf_ - p_.z) * wgt * sq_ ** 2
+      row.append(bm.verts.new(c + p_))
+    rows.append(row)
+  for i in range(seg):
+    for j in range(rseg): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % rseg], rows[i][(j + 1) % rseg]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('tyre_seat'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('tyre_seat', me); bpy.context.collection.objects.link(o)
+  o['tw_tyre_seat'] = 1   # wheel_fit: the loaded shell of its own wheel's tyre, not a part the wheel is sunk into
+  log_uv(o); return finish(o, mat)
+
+
 def stube(pts, r, mat, seg=12, sub=6):
   """a true bent pipe along a polyline (exhaust, handlebar, mirror arm): rounded through its corners (Catmull-Rom),
   constant radius, no hand-made wobble"""

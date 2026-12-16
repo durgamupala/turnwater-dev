@@ -23,11 +23,18 @@ from mathutils import Vector as _CV
 
 def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
   R = R or F.get('wheel_r', 0.31); wb = wb or F.get('wheelbase_m', 2.55)
-  W2 = W_ / 2; xr, xf = -wb / 2 - 0.05, wb / 2 - 0.05; arch_r = R + float(F.get('arch_gap', 0.09)); zac = R + 0.01
+  W2 = W_ / 2; xr, xf = -wb / 2 - 0.05, wb / 2 - 0.05; arch_r = R + (float(F.get('arch_gap_tight', 0.065)) if int(F.get('arch_tight', 1)) else float(F.get('arch_gap', 0.09))); zac = R + 0.01
   SH = float(F.get('body_shoulder', 0.012)); SC = float(F.get('body_sculpt', 0.007)); FL = float(F.get('body_flare', 0.022))
-  DM = float(F.get('body_dome', 0.012)); SL = float(F.get('body_sill', 0.018)); GAP = float(F.get('body_shut', 0.004))
+  # Duet b3 car realism round 3 (16 Dec), 0 = old: shoulder_line, a crease along the doors that catches a line of light
+  # (the 12 mm step and 7 mm sculpt vanished under the clear coat: the side read as one slab); arch_tight, arches 6.5 cm
+  # over the tyre (was 9) with a stronger flare, the lower, filled-out look of a real car (motion check: bump and lock)
+  if int(F.get('shoulder_line', 1)): SH = max(SH, 0.022); SC = max(SC, 0.013)
+  if int(F.get('arch_tight', 1)): FL = max(FL, 0.032)
+  DM = float(F.get('body_dome', 0.012)) * (0.0 if int(F.get('bonnet_clean', 1)) else 1.0); SL = float(F.get('body_sill', 0.018)); GAP = float(F.get('body_shut', 0.004))
   s0 = F.get('screen_base_x', 0.95); hx = F.get('hatch_x', -1.45)
   FAIR = int(F.get('body_fair', 1))   # Duet b3 car realism: 0 = the old (unfaired) body
+  # bonnet_clean (Duet b3 car realism round 2, 16 Dec): under a sharp clear coat the bonnet's two 12 mm domes and centre
+  # valley mirrored the sky and softboxes as lumps and a dent (crumpled metal). One clean crown, no domes (0 = the old domes)
 
   def smooth(e): e = max(0.0, min(1.0, e)); return e * e * (3 - 2 * e)
 

@@ -18,10 +18,24 @@
 #   MC_INTERIOR  dash instruments (gauge, clock, drip-feed lubricator, coil box), pedals, ribbed floor mat
 #   MC_UNDER     engine (block, cylinders, priming cups, manifold) under the bonnet, sump, gearbox, prop shaft,
 #                differential, exhaust and silencer, spring eyes and shackles
+# Pass 2 (16 Dec, same branch: the after row still read as CG: flat even black paint with no reflections, a flat
+# radiator, hood cloth with no fine wrinkles, tyres that sit on the ground like rings):
+#   MC_CORE      radiator core built as real cells: vertical water tubes and horizontal fins 34 mm deep in front of
+#                a dark back plate, recessed 10 mm behind the shell's lip (a texture on a flat face had no parallax)
+#   MC_COAT      clear-coated lacquer (glTF clearcoat over the black), a faint orange peel and slow panel waviness
+#                in the paint's normal, so reflections wander as on hand-finished coachwork
+#   MC_PULL      hood cloth tension: diagonal pull wrinkles fanning from the bow ends, short drag wrinkles at the
+#                bound side edges between the tacks, a taut ridge along each bow
+#   MC_TYRE      tyres loaded: the car sits 4 mm lower on a flattened contact patch with the lower sidewall bulged,
+#                and road dust on the lower tyre and outer sidewall (the flat turns with the wheel mover: a 4 mm
+#                wobble when the game spins it; MC_TYRE=0 if that shows)
+
+
+MC_KEYS = ('BODY', 'PAINT', 'HOOD', 'BRASS', 'LAMPS', 'WHEELS', 'INTERIOR', 'UNDER', 'CORE', 'COAT', 'PULL', 'TYRE')
 
 
 def mc_flags():
-  return {k: _wz_on('MC_' + k) for k in ('BODY', 'PAINT', 'HOOD', 'BRASS', 'LAMPS', 'WHEELS', 'INTERIOR', 'UNDER')}
+  return {k: _wz_on('MC_' + k) for k in MC_KEYS}
 
 
 def _mc_mesh(rows, mat, name, closed_u=False, thick=0.0, offset=-1.0, smooth=True):
@@ -174,7 +188,7 @@ def mc_wing(c, Rg, a_far, a_board, land, w, mat, bead_mat, drop, sgn, n_arc=20, 
 
 
 # ---------------------------------------------------------------- wheels
-def mc_art_wheel(c, R, wood, tread, cap, rimp, hubm, n=12, tyre_r=0.05, out=1, drum=None):
+def mc_art_wheel(c, R, wood, tread, cap, rimp, hubm, n=12, tyre_r=0.05, out=1, drum=None, sq=0.0):
   """an artillery wheel as built (original): beaded pneumatic tyre (tread in the shader) on a steel clincher rim, a
   wooden felloe under it, n oval spokes tapering out from a wedged rosette at the hub where they meet edge to edge,
   steel flange plates either side of the spoke roots with through-bolts, a brass hub cap; axis along y"""
@@ -185,7 +199,8 @@ def mc_art_wheel(c, R, wood, tread, cap, rimp, hubm, n=12, tyre_r=0.05, out=1, d
     sec.append((Rm + tyre_r * math.copysign(abs(cb) ** 0.8, cb), tyre_r * 0.98 * math.copysign(abs(sb) ** 0.75, sb)))
   arc = [0.0]
   for k in range(1, N_): arc.append(arc[-1] + math.hypot(sec[k][0] - sec[k - 1][0], sec[k][1] - sec[k - 1][1]))
-  turned(c, a_, sec, tread, seg=44, closed=True, v0=-arc[N_ // 2])
+  ty_ = turned(c, a_, sec, tread, seg=44, closed=True, v0=-arc[N_ // 2])
+  if sq: mc_tyre_load(ty_, c, R, a_, sq)   # MC_TYRE: flat contact patch, bulged lower walls
   rb = R - 2 * tyre_r + 0.008
   turned(c, a_, [(rb - 0.006, -0.031), (rb + 0.011, -0.035), (rb + 0.013, -0.03), (rb + 0.002, -0.022), (rb - 0.004, 0.0), (rb + 0.002, 0.022),
                  (rb + 0.013, 0.03), (rb + 0.011, 0.035), (rb - 0.006, 0.031), (rb - 0.013, 0.0)], rimp, seg=44, closed=True)
@@ -274,7 +289,7 @@ def mc_brass_tarnish(name):
   return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
 
 
-def mc_canvas_seams(name, ys, x0, x1):
+def mc_canvas_seams(name, ys, x0, x1, dist=0.003):
   """hood cloth: stitched lengthwise seams at the widths ys (a sunk lap, a stitch row either side), a woven fine
   grain and slack wrinkles across it between the bows"""
   def seam(n, L):
@@ -302,7 +317,7 @@ def mc_canvas_seams(name, ys, x0, x1):
   def c_(n, L, uv, base_):
     c = _mixc(n, L, base_, _mth(n, L, 'MULTIPLY', seam(n, L), 0.6), (0.55, 0.55, 0.55), 'MULTIPLY')
     return _mixc(n, L, c, _mth(n, L, 'MULTIPLY', stitch(n, L), 0.5), (2.2, 2.1, 2.0), 'MULTIPLY')   # waxed thread catches the light
-  return _detail(name, h_, strength=1.0, dist=0.003, colour=c_)
+  return _detail(name, h_, strength=1.0, dist=dist, colour=c_)   # dist 1.0 (MC_PULL): heights are metres; at 0.003 they baked to nothing
 
 
 # ---------------------------------------------------------------- cockpit
@@ -371,3 +386,81 @@ def mc_under(xr, xf, xd, xrad, R, zc, zt, cw, black, steel, brass):
         xe = xa + e * 0.45; ze_ = zc - 0.102 + 0.18 * 0.45 ** 2 - 0.0004
         sbar(V3((xe, y - 0.03, ze_)), V3((xe, y + 0.03, ze_)), 0.013, black, sides=10)
         for s_ in (-1, 1): sbar(V3((xe, y + s_ * 0.032, ze_)), V3((xe + e * 0.03, y + s_ * 0.032, zc - 0.05)), 0.006, black, sides=6)
+
+
+# ---------------------------------------------------------------- pass 2
+def mc_radiator_core(xrad, zc, zt):
+  """tube-and-fin radiator core with real depth: a dark back plate, vertical water tubes standing 36 mm proud of it and
+  horizontal fins 33 mm proud between them (fronts kept apart so no two faces lie in one plane), the cells' fronts
+  10 mm behind the shell's rolled lip; tubes and fins are open boxes (front and sides only: the back is the plate)"""
+  fin = _mat('core_fin', None, 'metal_plate', 3.0, metal=0.6, target=(0.1, 0.075, 0.045), contrast=0.12, rough=0.5)
+  back = _mat('core_back', None, 'metal_plate', 3.0, target=(0.012, 0.011, 0.01), contrast=0.1, rough=0.75)
+  M[fin]['tw_texel'] = 0.15; M[back]['tw_texel'] = 0.3   # thin and many: little atlas each, so the body keeps its texels
+  y0, y1 = -0.262, 0.262; z0, z1 = zc + 0.06, zt - 0.02
+  panel(V3((xrad - 0.008, 0, (z0 + z1) / 2)), (0.02, y1 - y0 + 0.02, z1 - z0 + 0.02), back, bevel=0.05)   # front face at xrad + 0.002
+  bm = bmesh.new()
+  def obox(xa, xb, ya, yb, za, zb):   # open-backed box: front (x = xb) and four sides
+    v = {(i, j, k): bm.verts.new(V3(((xa, xb)[i], (ya, yb)[j], (za, zb)[k]))) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+    for q in (((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1)), ((0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)), ((0, 1, 0), (0, 1, 1), (1, 1, 1), (1, 1, 0)),
+              ((0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 0, 0)), ((0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1))):
+      bm.faces.new([v[k_] for k_ in q])
+  nt, nf = 44, 44
+  for k in range(nt):   # water tubes, 1.4 mm wide faces
+    y = y0 + (y1 - y0) * (k + 0.5) / nt; obox(xrad, xrad + 0.036, y - 0.0016, y + 0.0016, z0, z1)
+  for k in range(nf):   # fins
+    z = z0 + (z1 - z0) * (k + 0.5) / nf; obox(xrad, xrad + 0.033, y0, y1, z - 0.0007, z + 0.0007)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('radiator_core'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('radiator_core', me); bpy.context.collection.objects.link(o)
+  log_uv(o); return finish(o, fin)
+
+
+def mc_paint_coat(name):
+  """hand-finished coach lacquer: a slow waviness across the panels (a few tenths of a mm over a hand span, the board
+  and filler under the paint) and a fine orange peel, both in the normal so reflections wander; no colour change"""
+  def h_(n, L, uv):
+    g, X, Y, Z = _geo(n, L)
+    w = n.new('ShaderNodeTexNoise'); L.new(g.outputs['Position'], w.inputs['Vector']); w.inputs['Scale'].default_value = 3.5; w.inputs['Detail'].default_value = 1.0
+    p = n.new('ShaderNodeTexNoise'); L.new(g.outputs['Position'], p.inputs['Vector']); p.inputs['Scale'].default_value = 220.0; p.inputs['Detail'].default_value = 2.0
+    return _mth(n, L, 'ADD', _mth(n, L, 'MULTIPLY', w.outputs['Fac'], 0.004), _mth(n, L, 'MULTIPLY', p.outputs['Fac'], 0.00006))
+  return _detail(name, h_, strength=1.0, dist=1.0)   # heights in metres: the Bump node MULTIPLIES height by Distance (see LESSONS 16 Dec)
+
+
+def mc_hood_pull(name, bows, ye):
+  """hood cloth under tension: diagonal pull wrinkles fanning from each bow's ends toward the slack spans, a taut ridge
+  over each bow, short drag wrinkles where the bound side edges are tacked down (ye = the half-width of the top)"""
+  def h_(n, L, uv):
+    g, X, Y, Z = _geo(n, L); ay = _mth(n, L, 'ABSOLUTE', Y); edge = _smooth(n, L, ay, ye * 0.55, ye * 0.95, 0.0, 1.0); tot = None
+    for b_ in bows:
+      dx = _mth(n, L, 'SUBTRACT', X, b_); adx = _mth(n, L, 'ABSOLUTE', dx)
+      near = _mth(n, L, 'MULTIPLY', _smooth(n, L, adx, 0.015, 0.22, 1.0, 0.0), edge)
+      ph = _mth(n, L, 'ADD', adx, _mth(n, L, 'MULTIPLY', ay, 0.8))   # lines running in from the bow end at about 50 deg
+      wr = _mth(n, L, 'MULTIPLY', _mth(n, L, 'SINE', _mth(n, L, 'MULTIPLY', ph, 2 * math.pi / 0.055)), near)
+      ridge = _smooth(n, L, adx, 0.0, 0.02, 1.0, 0.0)
+      t_ = _mth(n, L, 'ADD', _mth(n, L, 'MULTIPLY', wr, 0.0028), _mth(n, L, 'MULTIPLY', ridge, 0.002))
+      tot = t_ if tot is None else _mth(n, L, 'ADD', tot, t_)
+    drag = _mth(n, L, 'MULTIPLY', _mth(n, L, 'SINE', _mth(n, L, 'MULTIPLY', X, 2 * math.pi / 0.06)), _smooth(n, L, ay, ye * 0.86, ye * 1.02, 0.0, 1.0))
+    return _mth(n, L, 'ADD', tot, _mth(n, L, 'MULTIPLY', drag, 0.0025))
+  return _detail(name, h_, strength=1.0, dist=1.0)
+
+
+def mc_tyre_load(o, c, R, a_, sq):
+  """a loaded tyre: c is already sq lower than an unloaded wheel, so the tread is clamped flat at the ground (z = 0)
+  over the contact patch and the lower sidewalls bulge out along the axle, most at the bottom"""
+  mw = o.matrix_world; mi = mw.inverted(); a_ = V3(a_).normalized()
+  for v in o.data.vertices:
+    w = mw @ v.co; d = w - c; ay = d.dot(a_); low = max(0.0, min(1.0, (c.z - w.z - 0.2) / (R - 0.2))); low = low * low * (3 - 2 * low)
+    w = w + a_ * (ay * 0.14 * low)
+    if w.z < 0.0: w.z = 0.0
+    v.co = mi @ w
+  o.data.update(); return o
+
+
+def mc_tyre_dust(name):
+  """road dust on the lower tyre (world height, patchy) and a pale band on the outer sidewall, over the shader's
+  groove dust"""
+  def c_(n, L, uv, base_):
+    g, X, Y, Z = _geo(n, L)
+    nz = n.new('ShaderNodeTexNoise'); L.new(g.outputs['Position'], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 18.0; nz.inputs['Detail'].default_value = 5.0
+    low = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, 0.02, 0.2, 0.55, 0.0), _smooth(n, L, nz.outputs['Fac'], 0.4, 0.7, 0.25, 1.0))
+    return _mixc(n, L, base_, low, (0.2, 0.17, 0.13), 'MIX')
+  return _detail(name, None, colour=c_)

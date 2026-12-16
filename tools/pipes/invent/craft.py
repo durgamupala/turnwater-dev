@@ -895,6 +895,7 @@ _sp_used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
 _lvs = {m.name: _lv(m) for m in _sp_used}
 _cls = {m.name: ('lacquer' if m.get('tw_spec', 0) >= 0.8 else _MW.classify(m.name, float(m.get('tw_metal', 0)))) for m in _sp_used}
 if F.get('spec_level') is not None and len(set(_lvs.values())) <= 1: _lvs = {k: float(F['spec_level']) for k in _lvs}   # old single-value specs
+_coat_by = {}
 if len(set(round(v, 3) for v in _lvs.values())) > 1:
   saved = {}
   for m in _sp_used:
@@ -921,10 +922,31 @@ if len(set(round(v, 3) for v in _lvs.values())) > 1:
   _mm = n.new('ShaderNodeMath'); _mm.operation = 'MULTIPLY'; _mm.inputs[1].default_value = 0.5
   L.new(tex('spec').outputs['Alpha'], _mm.inputs[0]); L.new(_mm.outputs[0], b.inputs['Specular IOR Level'])
   print('CRAFT_SPEC_MAP', {k: round(v * 2, 2) for k, v in sorted(_lvs.items())})
-  if F.get('clearcoat'):   # owner gap sheet 12 Dec: car paint read flat. Clear-coated paint = a glossy dielectric coat over a
+  _coat_by = {m.name: float(m['tw_coat']) for m in _sp_used if m.get('tw_coat') is not None}   # Duet b3 car realism 16 Dec
+  if _coat_by:   # a material that sets tw_coat (car paint) gets the coat, whatever its base specular: real car paint is a
+    # diffuse/metallic base with a LOW dielectric sheen under one sharp coat; the old mask (coat where spec 1.0) put the coat
+    # over a full-spec base, doubling every sky reflection (hatchback white roof, 13 Dec). Baked the same way as the spec map.
+    for m in _sp_used:
+      out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+      em = m.node_tree.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_EM'; v_ = min(1.0, _coat_by.get(m.name, 0.0)); em.inputs[0].default_value = (v_, v_, v_, 1)
+      m.node_tree.links.new(em.outputs[0], out_.inputs['Surface'])
+      t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.name = 'BAKE'
+      uvn_ = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn_.uv_map = 'bake'; m.node_tree.links.new(uvn_.outputs[0], t.inputs[0])
+    im_cb = bpy.data.images.new('bake_coatmask', im_sp.size[0], im_sp.size[1], alpha=True, float_buffer=False); im_cb.colorspace_settings.name = 'Non-Color'
+    for m in _sp_used:
+      t = next(nd for nd in m.node_tree.nodes if nd.name == 'BAKE'); t.image = im_cb; m.node_tree.nodes.active = t
+    for o_ in bpy.context.selected_objects: o_.select_set(False)
+    bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=8)
+    for m in _sp_used:
+      out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+      for nd in list(m.node_tree.nodes):
+        if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+      for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+    _cm = _np.empty(len(im_cb.pixels), dtype=_np.float32); im_cb.pixels.foreach_get(_cm); _cm = _cm.reshape(-1, 4)[:, 0]; bpy.data.images.remove(im_cb)
+  if F.get('clearcoat') or _coat_by:   # owner gap sheet 12 Dec: car paint read flat. Clear-coated paint = a glossy dielectric coat over a
     # rougher base: glTF KHR_materials_clearcoat (Coat Weight from an image's R; coat roughness constant). Coat where the
     # spec map says lacquer/dielectric (factor 1.0: paint, lenses), none on rubber, trim, cloth.
-    _ct = _np.zeros((len(_ps), 4), dtype=_np.float32); _ct[:, :3] = (_ps[:, 3] >= 0.99)[:, None]; _ct[:, 3] = 1.0
+    _ct = _np.zeros((len(_ps), 4), dtype=_np.float32); _ct[:, :3] = ((_cm >= 0.5) if _coat_by else (_ps[:, 3] >= 0.99))[:, None]; _ct[:, 3] = 1.0
     im_ct = bpy.data.images.new('bake_coat', im_sp.size[0], im_sp.size[1], alpha=False, float_buffer=False); im_ct.colorspace_settings.name = 'Non-Color'
     im_ct.pixels.foreach_set(_ct.ravel()); im_ct.update(); im_ct.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_coat.png'); im_ct.file_format = 'PNG'; im_ct.save(); out_imgs['coat'] = im_ct
     _tc = n.new('ShaderNodeTexImage'); _tc.image = im_ct; _uc = n.new('ShaderNodeUVMap'); _uc.uv_map = 'bake'; L.new(_uc.outputs[0], _tc.inputs[0])
@@ -934,7 +956,7 @@ else:
   b.inputs['Specular IOR Level'].default_value = next(iter(_lvs.values()), _dry_lv)
 # name says the glossiest finish on the atlas, so low_spec/glb_audit never cap the map's lacquer and glass
 _top = max(_cls.values(), key=lambda c: {'lacquer': 3, 'dielectric': 3, 'semi': 1}.get(c, 0)) if _cls else 'dry'
-if _top in ('lacquer', 'dielectric') and max(_lvs.values(), default=0) >= 0.45: fm.name = 'baked_lacquer'
+if (_top in ('lacquer', 'dielectric') and max(_lvs.values(), default=0) >= 0.45) or _coat_by: fm.name = 'baked_lacquer'   # a coated paint is lacquer though its base sheen is low
 elif _top == 'semi' and max(_lvs.values(), default=0) >= 0.2: fm.name = 'baked_wax'
 if METAL and float(_pm[:, 0].mean()) >= 0.5: fm.name = 'baked_metal' + ('_lacquer' if fm.name == 'baked_lacquer' else '')   # mostly bare metal (a steel mast): named so glb_audit/low_spec read it as metal (12 Dec: 'metalness 0.81 on a non-metal')
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
