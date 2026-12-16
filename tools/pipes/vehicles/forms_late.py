@@ -2272,17 +2272,36 @@ def _rail_wheelsets(R, wb, g2, steel, paint, spokes=10, xs=0.0):
   return xr, xf
 
 
-def _rail_ends(Lb, zbuf, red, black, steel):
-  """headstocks with sprung buffers and a drawhook at both ends; returns the headstock centre x"""
+def _rail_ends(Lb, zbuf, red, black, steel, detail=False):
+  """headstocks with sprung buffers and a drawhook at both ends; returns the headstock centre x. detail (goods van
+  fit.van_couplings, 15 Dec b3 work vehicles form): turned buffer housings bolted on through a flange, domed heads of
+  greased dark steel (the bright faces read as white discs), and a three-link coupling hanging from each drawhook"""
   xe = Lb / 2 + 0.06
+  if detail: grease = _mat('buffer_head', None, 'metal_plate', 3.0, metal=1.0, target=(0.11, 0.105, 0.1), contrast=0.35, rough=0.42)
   for sd in (-1, 1):
     xh = sd * xe; panel(V3((xh, 0, zbuf - 0.11)), (0.12, 2.4, 0.31), red, bevel=0.1)
     for sgn in (-1, 1):
-      sbar(V3((xh + sd * 0.06, sgn * 0.87, zbuf)), V3((xh + sd * 0.3, sgn * 0.87, zbuf)), 0.08, black, sides=16)
-      sbar(V3((xh + sd * 0.3, sgn * 0.87, zbuf)), V3((xh + sd * 0.38, sgn * 0.87, zbuf)), 0.045, steel, sides=12)
-      sbar(V3((xh + sd * 0.38, sgn * 0.87, zbuf)), V3((xh + sd * 0.42, sgn * 0.87, zbuf)), 0.18, steel, sides=24)
+      if detail:   # flange, tapered housing with a collar, plunger, domed head; four bolts through the flange
+        ax_ = V3((sd, 0, 0)); c_ = V3((xh + sd * 0.059, sgn * 0.87, zbuf))
+        _lathe(c_, ax_, [(0.0, 0.14), (0.022, 0.14), (0.026, 0.1), (0.05, 0.088), (0.2, 0.075), (0.205, 0.085), (0.235, 0.085), (0.24, 0.07), (0.241, 0.03)], black, seg=24)
+        sbar(c_ + ax_ * 0.236, c_ + ax_ * 0.325, 0.045, steel, sides=12)
+        _lathe(c_ + ax_ * 0.32, ax_, [(0.0, 0.05), (0.008, 0.17), (0.03, 0.18), (0.042, 0.172), (0.052, 0.13), (0.058, 0.06), (0.06, 0.01)], grease, seg=32)
+        for a_ in (45, 135, 225, 315):
+          q_ = c_ + V3((0, math.cos(math.radians(a_)) * 0.112, math.sin(math.radians(a_)) * 0.112))
+          _lathe(q_ + ax_ * 0.018, ax_, [(0.0, 0.017), (0.012, 0.017), (0.016, 0.011), (0.018, 0.004)], black, seg=6)
+      else:
+        sbar(V3((xh + sd * 0.06, sgn * 0.87, zbuf)), V3((xh + sd * 0.3, sgn * 0.87, zbuf)), 0.08, black, sides=16)
+        sbar(V3((xh + sd * 0.3, sgn * 0.87, zbuf)), V3((xh + sd * 0.38, sgn * 0.87, zbuf)), 0.045, steel, sides=12)
+        sbar(V3((xh + sd * 0.38, sgn * 0.87, zbuf)), V3((xh + sd * 0.42, sgn * 0.87, zbuf)), 0.18, steel, sides=24)
     sbar(V3((xh + sd * 0.06, 0, zbuf - 0.05)), V3((xh + sd * 0.25, 0, zbuf - 0.05)), 0.035, black, sides=8)
     panel(V3((xh + sd * 0.27, 0, zbuf - 0.1)), (0.04, 0.08, 0.14), black, bevel=0.3)
+    if detail:   # three links hanging from the hook's eye, each turned a quarter to the one above (they interlock clear)
+      lw_, ll_, lr_ = 0.075, 0.15, 0.012; zl_ = zbuf - 0.17 - 2 * lr_ + 0.002   # the top link's bar bears on the hook's underside
+      for i_ in range(3):
+        zc_ = zl_ - ll_ / 2 + lr_ - i_ * (ll_ - 2.6 * lr_); xc_ = xh + sd * 0.27
+        if i_ % 2 == 0: pts_ = [V3((xc_ + u_, 0, zc_ + v_)) for u_, v_ in _rrect(-lw_ / 2, -ll_ / 2, lw_ / 2, ll_ / 2, lw_ / 2 - 0.001, n=4)]
+        else: pts_ = [V3((xc_, u_, zc_ + v_)) for u_, v_ in _rrect(-lw_ / 2, -ll_ / 2, lw_ / 2, ll_ / 2, lw_ / 2 - 0.001, n=4)]
+        _loop_tube(pts_, lr_, black, seg=8, sub=2)
     USE.append(('couple', xh + sd * 0.7, 0, 0.02))
   return xe
 
@@ -2303,16 +2322,59 @@ def goodsvan():
   _vw = _wz_on('VAN_WEAR')   # wear pass (end of goodsvan): the wheels get their own steel so tread and faces can differ
   wsteel = _mat('wheel_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True) if _vw else steel
   xr, xf = _rail_wheelsets(R, wb, g2, wsteel, black)
+  # 15 Dec (b3 work vehicles form): each fit key on = the built part, off/absent = the old build
+  vcoup_, vgear_, vbolt_, vdoor_ = (bool(F.get(k_, False)) for k_ in ('van_couplings', 'van_running_gear', 'van_bolts', 'van_doors'))
+  def bolt_(p_, n_, r_=0.013, h_=0.012):   # a forged bolt head (domed, six-sided) standing out of a face along n_, set 2 mm in
+    return _lathe(p_ - n_ * 0.002, n_, [(0.0, r_), (h_ * 0.45, r_), (h_ * 0.8, r_ * 0.7), (h_, r_ * 0.25)], black, seg=6)
   # underframe: solebars (1 cm into the body floor), headstocks, axleguards, axleboxes, leaf springs
   for sgn in (-1, 1): panel(V3((0, sgn * 0.95, zb0 + 0.01 - 0.15)), (Lb + 0.06, 0.08, 0.3), black, bevel=0.1)
-  xe = _rail_ends(Lb, F.get('buffer_z', 0.95), red, black, steel)
+  xe = _rail_ends(Lb, F.get('buffer_z', 0.95), red, black, steel, detail=vcoup_)
   for xa in (xr, xf):
     for sgn in (-1, 1):
+      if vgear_:   # 15 Dec (b3 work vehicles form): the running gear as built. The axleguard is a W of two forged legs with
+        # a tie bar under the box (the old solid plate hid the box); the axlebox has a hinged front cover with four bolts and
+        # an oil lid; the spring is six graduated leaves cambered up to shoes under the solebar, clipped by a buckle that
+        # sits on the box; the brake block is shaped to the tyre and hung from the solebar
+        y_ = sgn * 0.93; ny_ = V3((0, sgn, 0)); ag_ = sgn * 0.982
+        panel(V3((xa, y_, R)), (0.22, 0.05, 0.25), black, bevel=0.2)                                             # axlebox body
+        panel(V3((xa, sgn * 0.961, R - 0.005)), (0.17, 0.014, 0.19), black, bevel=0.4)                            # front cover
+        sbar(V3((xa - 0.06, sgn * 0.962, R + 0.098)), V3((xa + 0.06, sgn * 0.962, R + 0.098)), 0.011, black, sides=8)   # cover hinge
+        for dx_ in (-0.06, 0.06):
+          for dz_ in (-0.075, 0.055): bolt_(V3((xa + dx_, sgn * 0.968, R + dz_)), ny_, 0.011, 0.01)
+        panel(V3((xa + 0.04, y_, R + 0.129)), (0.07, 0.035, 0.01), black, bevel=0.3)                              # oil lid
+        zt_ = zb0 - 0.28
+        for d_ in (-1, 1):   # axleguard legs, solebar to below the box, either side of it
+          a_, b_ = V3((xa + d_ * 0.3, ag_, zt_ + 0.02)), V3((xa + d_ * 0.145, ag_, R - 0.16)); v_ = a_ - b_
+          panel((a_ + b_) / 2, (0.06, 0.025, v_.length), black, pitch=math.atan2(v_.x, v_.z), bevel=0.15)
+        panel(V3((xa, ag_, R - 0.17)), (0.38, 0.025, 0.04), black, bevel=0.2)                                     # tie bar
+        th_, cb_ = 0.013, 0.035; zc_ = zb0 - 0.32 - cb_ - th_ / 2   # top leaf's middle; its ends bear in the shoes
+        for k_ in range(6):   # leaves, longest on top
+          hl_ = 0.55 - 0.08 * k_
+          tube([V3((xa + hl_ * u_, y_, zc_ - k_ * th_ + cb_ * (hl_ * u_ / 0.55) ** 2)) for u_ in [i_ / 6 - 1 for i_ in range(13)]], th_ / 2 * 0.97, black, taper=0.0, seg=8, wide=5.2, tall=1.0)
+        panel(V3((xa, y_, zc_ - 2.5 * th_)), (0.1, 0.082, 6 * th_ + 0.026 + (zc_ - 2.5 * th_ - R - 0.124 - (6 * th_ + 0.026) / 2) * 2), black, bevel=0.25)   # buckle, down onto the box
+        for d_ in (-1, 1):   # spring shoes under the solebar, the top leaf's ends bearing in them
+          panel(V3((xa + d_ * 0.55, y_, (zc_ + cb_ + th_ / 2 - 0.002 + zb0 - 0.28) / 2)), (0.1, 0.07, zb0 - 0.28 - (zc_ + cb_ + th_ / 2 - 0.002)), black, bevel=0.2)
+        ac_ = math.pi if xa > 0 else 0.0; cw_ = V3((xa, 0, R))
+        y0_ = sgn * g2 - 0.045; _hoop(cw_, V3((0, 1, 0)), R + 0.004, R + 0.065, y0_, y0_ + 0.09, wood, seg=72, a0=ac_ - 0.22, a1=ac_ + 0.22, bev=0.006)   # brake block
+        xb_ = xa - math.copysign(R + 0.0845, xa); panel(V3((xb_, sgn * g2, R)), (0.04, 0.05, 0.07), black, bevel=0.2)   # block head to the beam
+        ah_ = ac_ + 0.2 * (1 if ac_ > 0 else -1)
+        top_ = V3((xa + (R + 0.035) * math.cos(ah_), sgn * g2, R - (R + 0.035) * math.sin(ah_)))
+        xh_ = xa - math.copysign(0.44, xa); sbar(top_, V3((xh_, sgn * 0.875, zb0 - 0.27)), 0.014, black, sides=8)   # block hanger
+        panel(V3((xh_, sgn * 0.895, zb0 - 0.24)), (0.06, 0.05, 0.1), black, bevel=0.2)                            # hanger bracket on the solebar
+        continue
       panel(V3((xa, sgn * 0.93, R)), (0.22, 0.05, 0.25), black, bevel=0.2)                                   # axlebox (journal ends 3 mm short of it)
       panel(V3((xa, sgn * 0.975, (R - 0.18 + zb0 - 0.28) / 2)), (0.42, 0.03, zb0 - 0.28 - R + 0.18), black, bevel=0.1)   # axleguard plate to the solebar
       for k in range(4): panel(V3((xa, sgn * 0.93, R + 0.17 + k * 0.022)), (1.1 - k * 0.22, 0.07, 0.02), steel if k else black, bevel=0.2)   # leaf spring
       bpos = V3((xa - math.copysign(R + 0.035 + 0.004, xa), sgn * g2, R)); panel(bpos, (0.07, 0.09, 0.3), wood, bevel=0.2)   # brake block, 4 mm off the tread
     bx = xa - math.copysign(R + 0.035 + 0.004 + 0.035, xa); sbar(V3((bx - math.copysign(0.03, xa), -g2, R)), V3((bx - math.copysign(0.03, xa), g2, R)), 0.03, black, sides=10)   # brake beam
+  if vgear_:   # brake rigging: a cross shaft under the floor carried in V hangers, worked by the hand lever, a crank at its
+    # middle and a pull rod from it to each brake beam
+    zsh_ = zb0 - 0.35; sbar(V3((-0.3, -1.0, zsh_)), V3((-0.3, 0.99, zsh_)), 0.025, black, sides=10)
+    for sgn in (-1, 1):
+      for d_ in (-1, 1): sbar(V3((-0.3 + d_ * 0.22, sgn * 0.95, zb0 - 0.285)), V3((-0.3 + d_ * 0.02, sgn * 0.95, zsh_)), 0.012, black, sides=6)
+    panel(V3((-0.3, 0, zsh_ - 0.075)), (0.05, 0.03, 0.19), black, bevel=0.2)                                     # crank
+    for xa in (xr, xf):
+      bx_ = xa - math.copysign(R + 0.104, xa); sbar(V3((-0.3, 0, zsh_ - 0.15)), V3((bx_, 0, R)), 0.014, black, sides=8)   # pull rod
   lv0 = V3((-0.3, -1.03, zb0 - 0.3)); lv1 = V3((xr - 0.85, -1.05, 0.55))
   panel(V3((lv0.x, -1.005, lv0.z)), (0.1, 0.03, 0.12), black, bevel=0.2); sbar(lv0 + V3((0.05, 0, 0)), lv1, 0.018, black, sides=8)   # hand-brake lever on its fulcrum
   panel(V3((lv1.x + 0.2, -1.005, 0.62)), (0.04, 0.03, 0.3), black, bevel=0.2)                                  # pin rack
@@ -2348,6 +2410,8 @@ def goodsvan():
     sd_ = 'left' if sgn > 0 else 'right'; yf = sgn * (Wb / 2 + 0.01)
     for x_ in (-Lb / 2 + 0.03, -2.1, -1.4, Lb / 2 - 0.03):
       panel(V3((x_, yf, (zb0 + zs) / 2)), (0.05, 0.02, zs - zb0 - 0.02), black, bevel=0.1)
+      if vbolt_:   # 15 Dec (b3 work vehicles form): each strap bolted through the planks every 28 cm
+        for k_ in range(8): bolt_(V3((x_, sgn * (Wb / 2 + 0.02), zb0 + 0.12 + k_ * (zs - zb0 - 0.24) / 7)), V3((0, sgn, 0)))
     yl = sgn * (Wb / 2 + 0.03 + 0.015)
     lf_ = panel(V3((0, yl, (zl0 + zl1) / 2)), (ls_, 0.03, zl1 - zl0), boards, bevel=0.1); yo_ = yl + sgn * 0.015
     boxes_cut(lf_, [((-ls_ / 2 + k * pw_ - gw / 2, min(yo_ + sgn * 0.01, yo_ - sgn * gd), zl0 - 0.01), (-ls_ / 2 + k * pw_ + gw / 2, max(yo_ + sgn * 0.01, yo_ - sgn * gd), zl1 + 0.01)) for k in range(1, int(ls_ / pw_) + 1) if k * pw_ < ls_ - 0.03])
@@ -2356,6 +2420,18 @@ def goodsvan():
     hx = -ls_ / 2 + 0.12; leaf.append(sbar(V3((hx, yl + sgn * 0.025, zfl + 0.9)), V3((hx, yl + sgn * 0.065, zfl + 0.9)), 0.012, black, sides=6))
     leaf.append(sbar(V3((hx, yl + sgn * 0.065, zfl + 0.85)), V3((hx, yl + sgn * 0.065, zfl + 1.15)), 0.014, black, sides=8))   # grab handle
     zr_ = zl1 + 0.003 + 0.015
+    if vdoor_:   # 15 Dec (b3 work vehicles form): the leaf hangs from two flanged rollers running on the rail (hanger plates
+      # bolted to its top), its straps bolted through, and a hasp at the shut edge drops over a staple on the body
+      ny_ = V3((0, sgn, 0))
+      for x_ in (-ls_ / 2 + 0.2, ls_ / 2 - 0.2):
+        leaf.append(panel(V3((x_, yl + sgn * 0.0205, (zl1 - 0.09 + zr_ + 0.066) / 2)), (0.07, 0.012, zr_ + 0.066 - zl1 + 0.09), black, bevel=0.2))
+        leaf.append(disc(V3((x_, yl, zr_ + 0.016 + 0.05)), 0.05, 0.026, black, sides=20)); leaf.append(sbar(V3((x_, yl - 0.02, zr_ + 0.066)), V3((x_, yl + sgn * 0.03, zr_ + 0.066)), 0.012, black, sides=8))
+        leaf.append(bolt_(V3((x_, yl + sgn * 0.0265, zl1 - 0.05)), ny_, 0.011, 0.01))
+      for z_ in (zl0 + 0.15, (zl0 + zl1) / 2, zl1 - 0.15):
+        for k_ in range(6): leaf.append(bolt_(V3((-ls_ / 2 + 0.08 + k_ * (ls_ - 0.16) / 5, yl + sgn * 0.025, z_)), ny_, 0.011, 0.009))
+      zh_ = zfl + 0.45
+      leaf.append(panel(V3((-ls_ / 2 + 0.06, yl + sgn * 0.02, zh_)), (0.2, 0.01, 0.05), black, bevel=0.2))       # hasp
+      panel(V3((-ls_ / 2 - 0.03, sgn * (Wb / 2 + 0.02), zh_)), (0.035, 0.04, 0.05), black, bevel=0.2)            # staple on the body
     sbar(V3((-ls_ / 2 - 0.1, yl, zr_)), V3((ls_ / 2 + trav + 0.06, yl, zr_)), 0.015, steel, sides=10)          # door rail
     for x_ in (-ls_ / 2 - 0.08, ls_ / 2 + trav + 0.04): panel(V3((x_, sgn * (Wb / 2 + 0.03), zr_)), (0.04, 0.06, 0.03), black, bevel=0.2)
     panel(V3((-ls_ / 2 - 0.004 - 0.02, sgn * (Wb / 2 + 0.03), zfl + 1.0)), (0.04, 0.06, 0.2), black, bevel=0.2)   # door stop at the shut edge
@@ -2364,6 +2440,15 @@ def goodsvan():
     feat(nm_, 'openable', V3((hx, yl + sgn * 0.07, zfl + 1.0)), hinge=[1, 0, 0], slide=[trav, 0, 0], node=nm_, does='slides back along its rail to load the van')
     USE.append(('load', 0.0, sgn * (Wb / 2 + 0.6), zfl))
   USE.append(('cargo', 0.0, 0.0, zfl + 0.01))
+  if vbolt_:   # ends: corner and middle straps, a diagonal brace between the middle pair, all bolted through the planks
+    for sd_ in (-1, 1):
+      xs_ = sd_ * (Lb / 2 + 0.01); nx_ = V3((sd_, 0, 0))
+      for y_ in (-Wb / 2 + 0.035, -0.55, 0.55, Wb / 2 - 0.035):
+        panel(V3((xs_, y_, (zb0 + zs) / 2)), (0.02, 0.05, zs - zb0 - 0.02), black, bevel=0.1)
+        for k_ in range(8): bolt_(V3((xs_ + sd_ * 0.01, y_, zb0 + 0.12 + k_ * (zs - zb0 - 0.24) / 7)), nx_)
+      p0_, p1_ = V3((xs_, -0.55 * sd_, zb0 + 0.25)), V3((xs_, 0.55 * sd_, zs - 0.45)); t_ = (p1_ - p0_).normalized()
+      _rod(p0_ + t_ * 0.03, p1_ - t_ * 0.03, nx_.cross(t_), 0.05, 0.018, 0.05, 0.018, black, seg=8, swell=0.0)
+      for f_ in (0.25, 0.5, 0.75): bolt_(p0_.lerp(p1_, f_) + nx_ * 0.009, nx_, 0.012, 0.01)
   if _vw:   # 15 Dec (b3 work vehicles, VAN_WEAR=0: the old van): a van in daily goods traffic. All in the shader, baked
     # into the atlas (no triangles): oxide paint faded in patches and rubbed through to grey wood on plank edges and
     # corners, chips low on the body, dirt packed in the board joints, rain runs down the sides from the roof edge and
@@ -3734,6 +3819,8 @@ def steamtug():
   the low after deck so the tow line can't foul anything as it sweeps across. Working parts: the towing hook swings
   across the stern, the wheelhouse door opens."""
   H = F.get('hull_m', [28.0, 7.6, 3.8]); L2, B2, D = H[0] / 2, H[1] / 2, H[2]
+  # 15 Dec (b3 work vehicles form): each fit key on = the part built, off/absent = the old build
+  tplate_, tfend_, trail_, tglaz_, tmast_ = (bool(F.get(k_, False)) for k_ in ('tug_plating', 'tug_fendering', 'tug_rails', 'tug_glazing', 'tug_mast'))
   hullp = _mat('hull_paint', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('paint', (0.03, 0.03, 0.03))), contrast=0.2, rough=0.4)
   _hp, _lp = F.get('paint', (0.03, 0.03, 0.03)), F.get('paint_low', (0.2, 0.04, 0.03))
   _boot(M[hullp], F.get('boot_z', 2.9), tuple(0.03 * t / max(c, 1e-3) for t, c in zip(_lp, _hp)))
@@ -3787,6 +3874,58 @@ def steamtug():
     secs.append(ring_at(x_, min(z0, z1 - 0.3), z1))
   hull = _loft(secs, hullp, 'hull')
   def edge(x): return hb(x, ztop(x))
+  if tplate_:   # 15 Dec (b3 work vehicles form): the hull plated as built, not painted stripes. Four strakes a side of 4.8 m plates, each
+    # plate's lower edge lapped 1 cm proud over the one below; the butts staggered half a plate strake by strake; every lap
+    # and butt closed by a row of snap rivet heads. Bands and rivets sit on the lofted skin itself (nearest point and
+    # normal on the hull mesh), so nothing floats where the loft's chords cut inside the curve.
+    from mathutils.bvhtree import BVHTree
+    bmh_ = bmesh.new(); bmh_.from_mesh(hull.data); bmh_.transform(hull.matrix_world); bmh_.normal_update(); bvh_ = BVHTree.FromBMesh(bmh_)
+    bmB_, bmR_ = bmesh.new(), bmesh.new()
+    def surf_(x, y, z):
+      loc_, n_, i_, d_ = bvh_.find_nearest(V3((x, y, z)))
+      if n_.y * (1 if y >= 0 else -1) < 0: n_ = -n_
+      return loc_, n_.normalized()
+    def band_(samp, along):   # a lap: flush on the along side, its other edge standing 1 cm proud
+      rows_ = []
+      for i_, (p_, n_) in enumerate(samp):
+        t_ = (samp[min(i_ + 1, len(samp) - 1)][0] - samp[max(i_ - 1, 0)][0]).normalized(); b_ = t_.cross(n_).normalized()
+        if b_.dot(along) < 0: b_ = -b_
+        rows_.append([bmB_.verts.new(p_ + b_ * 0.03 - n_ * 0.003), bmB_.verts.new(p_ + b_ * 0.03 + n_ * 0.001), bmB_.verts.new(p_ - b_ * 0.03 + n_ * 0.011), bmB_.verts.new(p_ - b_ * 0.03 - n_ * 0.003)])
+      for i_ in range(len(rows_) - 1):
+        for k_ in range(4): bmB_.faces.new((rows_[i_][k_], rows_[i_][(k_ + 1) % 4], rows_[i_ + 1][(k_ + 1) % 4], rows_[i_ + 1][k_]))
+      bmB_.faces.new(rows_[0][::-1]); bmB_.faces.new(rows_[-1])
+    def rivet_(p_, n_, r_=0.016, h_=0.012, sg_=4):
+      a_ = n_.cross(V3((0, 0, 1))); a_ = a_.normalized() if a_.length > 1e-4 else V3((1, 0, 0)); b_ = n_.cross(a_)
+      cs_ = [(math.cos(2 * math.pi * k_ / sg_), math.sin(2 * math.pi * k_ / sg_)) for k_ in range(sg_)]
+      r0_ = [bmR_.verts.new(p_ + (a_ * c_ + b_ * s_) * r_) for c_, s_ in cs_]; r1_ = [bmR_.verts.new(p_ + n_ * h_ * 0.6 + (a_ * c_ + b_ * s_) * r_ * 0.7) for c_, s_ in cs_]
+      tp_ = bmR_.verts.new(p_ + n_ * h_)
+      for k_ in range(sg_):
+        j_ = (k_ + 1) % sg_; bmR_.faces.new((r0_[k_], r0_[j_], r1_[j_], r1_[k_])); bmR_.faces.new((r1_[k_], r1_[j_], tp_))
+      bmR_.faces.new(r0_[::-1])
+    zl_ = (1.0, 2.0, 3.0); ok_ = lambda x, z: zbot(x) + 0.15 < z < ztop(x) - 0.12 and hb(x, z) > 0.15 and x < xstem(z) - 0.3
+    for sgn in (-1, 1):
+      up_ = V3((0, 0, 1)); fw_ = V3((1, 0, 0))
+      for z_ in zl_:   # the laps, each run along its seam
+        run_ = []
+        for i_ in range(int(2 * L2 / 0.2) + 1):
+          x_ = -L2 + 0.1 + 0.2 * i_
+          if ok_(x_, z_): run_.append(surf_(x_, sgn * hb(x_, z_), z_))
+          elif len(run_) >= 3: break
+          else: run_ = []
+        if len(run_) < 3: continue
+        band_(run_, up_)
+        for p_, n_ in run_[1:-1]: rivet_(p_ + n_ * 0.004, n_)
+      for i_, (za_, zb_) in enumerate(zip((0.15,) + zl_, zl_ + (99.0,))):   # the butts, staggered strake by strake
+        for k_ in range(7):
+          x_ = -L2 + 1.0 + 4.8 * k_ + 2.4 * (i_ % 2); z0_ = max(za_, zbot(x_) + 0.15) + 0.03; z1_ = min(zb_, ztop(x_) - 0.12) - 0.03
+          if z1_ - z0_ < 0.25 or not (ok_(x_, z0_) and ok_(x_, z1_)): continue
+          n_z = max(3, int((z1_ - z0_) / 0.1) + 1); run_ = [surf_(x_, sgn * hb(x_, z0_ + (z1_ - z0_) * j_ / (n_z - 1)), z0_ + (z1_ - z0_) * j_ / (n_z - 1)) for j_ in range(n_z)]
+          band_(run_, fw_)
+          for p_, n_ in run_[1:-1:2]: rivet_(p_ + n_ * 0.004, n_)
+    for bm_, nm_ in ((bmB_, 'plate_laps'), (bmR_, 'rivets')):
+      bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces); me_ = bpy.data.meshes.new(nm_); bm_.to_mesh(me_); bm_.free()
+      o_ = bpy.data.objects.new(nm_, me_); bpy.context.collection.objects.link(o_); log_uv(o_); finish(o_, hullp)
+    bmh_.free()
   # planked deck laid over the steel deck, 4 cm thick, inside the bulwark
   dsecs = []
   for x_ in [-L2 + 0.6 + 0.4 * k for k in range(int((2 * L2 - 1.6) / 0.4))]:
@@ -3802,23 +3941,89 @@ def steamtug():
     md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.08; md.offset = 1.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(o); finish(o, hullp)
     stube([V3((x_, sgn * (edge(x_) - 0.04), ztop(x_) + 1.04)) for x_ in bx[::2]], 0.06, teak, seg=8, sub=2)            # teak capping rail
     stube([V3((x_, sgn * (edge(x_) + 0.03), D - 0.35 + (ztop(x_) - D))) for x_ in bx[1:-1:2]], 0.07, black, seg=8, sub=2)   # rubbing strake
-    for x_ in (-8.0, -4.0, 0.0, 4.0):   # rope fenders hung over the bulwark
+    for x_ in ((-10.5, -7.5, -4.5, -1.5, 1.5, 4.5) if tfend_ else (-8.0, -4.0, 0.0, 4.0)):   # rope fenders hung over the bulwark
+      if tfend_:   # 15 Dec (b3 work vehicles form): six fenders a side, each a rounded rope bolster bound with two seizings,
+        # hung clear of the rubbing strake it bears on (the old ones sat inside the strake)
+        yf_ = sgn * (edge(x_) + 0.27); zf_ = ztop(x_) + 0.2; fb_ = V3((x_, yf_, zf_ - 0.5))
+        _lathe(fb_, V3((0, 0, 1)), [(0.0, 0.03), (0.02, 0.1), (0.06, 0.145), (0.12, 0.16), (0.68, 0.16), (0.74, 0.145), (0.78, 0.1), (0.8, 0.03)], rope, seg=14)
+        for d_ in (0.2, 0.6): _hoop(fb_ + V3((0, 0, d_)), V3((0, 0, 1)), 0.152, 0.172, -0.02, 0.02, rope, seg=10, bev=0.006)
+        stube([V3((x_, yf_, zf_ + 0.3)), V3((x_, sgn * (edge(x_) + 0.06), ztop(x_) + 1.0)), V3((x_, sgn * (edge(x_) - 0.25), ztop(x_) + 1.0))], 0.02, rope, seg=6, sub=2)
+        continue
       yf_ = sgn * (edge(x_) + 0.17); zf_ = ztop(x_) + 0.2; sbar(V3((x_, yf_, zf_ - 0.5)), V3((x_, yf_, zf_ + 0.3)), 0.16, rope, sides=14)
       stube([V3((x_, yf_, zf_ + 0.3)), V3((x_, sgn * (edge(x_) + 0.02), ztop(x_) + 1.0)), V3((x_, sgn * (edge(x_) - 0.25), ztop(x_) + 1.0))], 0.02, rope, seg=6, sub=2)
   # bow fender: a thick rope pudding down the stem
   stube([V3((xstem(z_) + 0.12, 0, z_)) for z_ in (D + 0.9, D + 0.3, D - 0.4, D - 1.1)], 0.22, rope, seg=12, sub=3)
+  if tfend_:   # a rope pudding round the counter below the rubbing strake; closed fairleads on the capping rail at the bow
+    # and the quarters for the lines; horn cleats on the bulwark's inner face by the bitts
+    sp_ = []
+    for sgn in (-1, 1):
+      for k_ in range(11):
+        x_ = -9.0 - (L2 - 9.0 - 0.3) * (k_ / 10 if sgn < 0 else 1 - k_ / 10); z_ = ztop(x_) - 0.75
+        sp_.append(V3((x_, sgn * (hb(x_, z_) + 0.17), z_)))
+      if sgn < 0: sp_.append(V3((-L2 - 0.12, 0.0, ztop(-L2 + 0.3) - 0.75)))
+    stube(sp_, 0.18, rope, seg=12, sub=3)
+    for (fx_, sgn) in ((10.5, -1), (10.5, 1), (-11.5, -1), (-11.5, 1)):
+      fy_ = sgn * (edge(fx_) - 0.04); fz_ = ztop(fx_) + 1.1
+      panel(V3((fx_, fy_, fz_ + 0.01)), (0.5, 0.16, 0.04), black, bevel=0.2)
+      _hoop(V3((fx_, fy_, fz_ + 0.15)), V3((0, 1, 0)), 0.08, 0.13, -0.06, 0.06, black, seg=20, bev=0.01)
+    for (cx_, sgn) in ((7.8, -1), (7.8, 1), (-7.0, -1), (-7.0, 1)):
+      cy_ = sgn * (edge(cx_) - 0.1); cz_ = ztop(cx_) + 0.6   # the bulwark's inner face is 8.4 cm in from the hull edge
+      panel(V3((cx_, cy_, cz_)), (0.24, 0.04, 0.14), black, bevel=0.2)
+      for d_ in (-0.05, 0.05): sbar(V3((cx_ + d_, cy_ - sgn * 0.01, cz_)), V3((cx_ + d_, cy_ - sgn * 0.08, cz_)), 0.025, black, sides=8)
+      sbar(V3((cx_ - 0.24, cy_ - sgn * 0.09, cz_)), V3((cx_ + 0.24, cy_ - sgn * 0.09, cz_)), 0.026, black, sides=8)
   # ---- engine casing amidships (steel, painted), wheelhouse forward on top, funnel, skylight, vents, boat
   cx0, cx1, chw, zc0 = -4.2, 3.2, 2.1, D + 0.04; zc1 = zc0 + 2.1
   panel(V3(((cx0 + cx1) / 2, 0, (zc0 + zc1) / 2)), (cx1 - cx0, 2 * chw, zc1 - zc0), housep, bevel=0.01)
   panel(V3(((cx0 + cx1) / 2, 0, zc1 + 0.05)), (cx1 - cx0 + 0.24, 2 * chw + 0.24, 0.1), housep, bevel=0.2)      # casing top overhang
+  if trail_:   # 15 Dec (b3 work vehicles form): the boat deck railed round its sides and front (stanchions with ball
+    # joints, a top rail and a middle rail), and an iron ladder up the casing's after face from the towing deck
+    yR_ = chw + 0.06; zt_ = zc1 + 0.1; xa_, xf_ = cx0 + 0.1, cx1 + 0.05; g0_, g1_ = 0.85, 2.0   # port gangway: the wheelhouse door swings out across it
+    for sgn in (-1, 1):
+      xs_ = [xa_ + (xf_ - 0.15 - xa_) * k_ / 8 for k_ in range(9)]
+      if sgn < 0: xs_ = [x_ for x_ in xs_ if not (g0_ - 0.3 < x_ < g1_ + 0.3)] + [g0_, g1_]
+      for x_ in xs_:
+        sbar(V3((x_, sgn * yR_, zt_ - 0.01)), V3((x_, sgn * yR_, zt_ + 1.0)), 0.018, steel, sides=8)
+        _lathe(V3((x_, sgn * yR_, zt_ + 0.5)), V3((0, 0, 1)), [(-0.035, 0.0), (-0.02, 0.03), (0.02, 0.03), (0.035, 0.0)], steel, seg=8)
+        panel(V3((x_, sgn * yR_, zt_ - 0.004)), (0.1, 0.1, 0.012), steel, bevel=0.2)   # pad sunk to the stanchion foot: at +0.005 its underside sat 1 mm under the funnel base (coplanar pair, 16 Dec)
+    for y_ in (-yR_ + 0.6, 0.0, yR_ - 0.6):
+      sbar(V3((xf_, y_, zt_ - 0.01)), V3((xf_, y_, zt_ + 1.0)), 0.018, steel, sides=8); panel(V3((xf_, y_, zt_ - 0.004)), (0.1, 0.1, 0.012), steel, bevel=0.2)
+    for zr_, rr_ in ((zt_ + 1.0, 0.024), (zt_ + 0.5, 0.014)):
+      stube([V3((xa_, -yR_, zr_)), V3((g0_, -yR_, zr_))], rr_, steel, seg=8, sub=1)
+      stube([V3((g1_, -yR_, zr_)), V3((xf_ - 0.2, -yR_, zr_)), V3((xf_ - 0.03, -yR_ + 0.03, zr_)), V3((xf_, -yR_ + 0.2, zr_)), V3((xf_, yR_ - 0.2, zr_)), V3((xf_ - 0.03, yR_ - 0.03, zr_)), V3((xf_ - 0.2, yR_, zr_)), V3((xa_, yR_, zr_))], rr_, steel, seg=8, sub=3)
+    lx_ = cx0 - 0.2; z0_ = D + 0.04
+    for y_ in (-0.85, -0.45):
+      sbar(V3((lx_, y_, z0_)), V3((lx_, y_, zt_ + 0.9)), 0.022, steel, sides=8)
+      for zz_ in (z0_ + 0.6, zt_ - 0.3): sbar(V3((lx_, y_, zz_)), V3((cx0 + 0.01, y_, zz_)), 0.015, steel, sides=6)   # brackets to the face
+    for k_ in range(int((zt_ - z0_) / 0.28)): zz_ = z0_ + 0.28 * (k_ + 1); sbar(V3((lx_, -0.85, zz_)), V3((lx_, -0.45, zz_)), 0.016, steel, sides=6)
   for sgn in (-1, 1):
     for x_ in (-3.2, -1.6, 0.6, 2.2): disc(V3((x_, sgn * (chw + 0.012), zc0 + 1.45)), 0.17, 0.04, brass, sides=20, axis='y'); disc(V3((x_, sgn * (chw + 0.03), zc0 + 1.45)), 0.13, 0.012, dglass, sides=20, axis='y')   # portholes
     panel(V3((-1.0 + sgn * 0.0, sgn * (chw + 0.012), zc0 + 0.95)), (0.75, 0.04, 1.8), teak, bevel=0.1)                     # casing doors (fixed)
   zw0 = zc1 + 0.1; zw1 = zw0 + 2.1; wx0, wx1, whw = 1.0, 3.0, 1.45
-  panel(V3(((wx0 + wx1) / 2, 0, (zw0 + zw1) / 2)), (wx1 - wx0, 2 * whw, zw1 - zw0), teak, bevel=0.02)
+  wh_ = panel(V3(((wx0 + wx1) / 2, 0, (zw0 + zw1) / 2)), (wx1 - wx0, 2 * whw, zw1 - zw0), teak, bevel=0.02)
   panel(V3(((wx0 + wx1) / 2 + 0.05, 0, zw1 + 0.06)), (wx1 - wx0 + 0.5, 2 * whw + 0.4, 0.12), housep, bevel=0.2)   # roof with a lip
-  for k in range(5): panel(V3((wx1 + 0.012, -whw + 0.3 + k * (2 * whw - 0.6) / 4, zw0 + 1.45)), (0.04, 0.42, 0.75), dglass, bevel=0.1)   # front windows
-  for (sgn, x_) in ((1, wx0 + 0.55), (1, wx0 + 1.45), (-1, wx0 + 1.45)): panel(V3((x_, sgn * (whw + 0.012), zw0 + 1.45)), (0.55, 0.04, 0.7), dglass, bevel=0.1)
+  if tglaz_:   # 15 Dec (b3 work vehicles form): a real wheelhouse. The teak box is hollowed to 6 cm walls on a 4 cm floor,
+    # its windows cut through and glazed with clear glass in proud teak sashes under a drip moulding, the door opens on a
+    # real doorway, and the wheel, telegraph and stool already inside now show through the glass, with a bench aft
+    fy_ = [-whw + 0.3 + k * (2 * whw - 0.6) / 4 for k in range(5)]; zg_ = zw0 + 1.45; sw_ = ((1, wx0 + 0.55), (1, wx0 + 1.45), (-1, wx0 + 1.45))
+    hs_ = [((wx1 - 0.2, y_ - 0.19, zg_ - 0.34), (wx1 + 0.2, y_ + 0.19, zg_ + 0.34)) for y_ in fy_]
+    hs_ += [((x_ - 0.25, sgn * whw - 0.2, zg_ - 0.32), (x_ + 0.25, sgn * whw + 0.2, zg_ + 0.32)) for sgn, x_ in sw_]
+    hs_.append(((wx0 + 0.12 + 0.05, -whw - 0.2, zw0 + 0.08), (wx0 + 0.12 + 0.61, -whw + 0.2, zw0 + 1.8)))                # doorway
+    hs_.append(((wx0 + 0.06, -whw + 0.06, zw0 + 0.04), (wx1 - 0.06, whw - 0.06, zw1 + 0.05)))                         # the room
+    boxes_cut(wh_, hs_)
+    glz_ = clear_glass('wheelhouse_glass', tuple(F.get('glass_tint', (0.5, 0.55, 0.53))))
+    for y_ in fy_:
+      panel(V3((wx1 - 0.03, y_, zg_)), (0.01, 0.4, 0.7), glz_, bevel=0.05)
+      for dz_ in (-1, 1): panel(V3((wx1 + 0.012, y_, zg_ + dz_ * 0.36)), (0.025, 0.46, 0.05), teak, bevel=0.15)
+      for dy_ in (-1, 1): panel(V3((wx1 + 0.0095, y_ + dy_ * 0.21, zg_)), (0.023, 0.05, 0.76), teak, bevel=0.15)   # stiles a touch thinner than the rails: no coplanar faces where they cross
+    for sgn, x_ in sw_:
+      panel(V3((x_, sgn * (whw - 0.03), zg_)), (0.52, 0.01, 0.66), glz_, bevel=0.05)
+      for dz_ in (-1, 1): panel(V3((x_, sgn * (whw + 0.012), zg_ + dz_ * 0.34)), (0.58, 0.025, 0.05), teak, bevel=0.15)
+      for dx_ in (-1, 1): panel(V3((x_ + dx_ * 0.27, sgn * (whw + 0.0095), zg_)), (0.05, 0.023, 0.72), teak, bevel=0.15)
+    panel(V3((wx1 + 0.03, 0, zg_ + 0.43)), (0.06, 2 * whw, 0.04), teak, bevel=0.2)                                    # drip moulding
+    panel(V3((wx0 + 0.3, 0.25, zw0 + 0.29)), (0.45, 2 * whw - 0.62, 0.5), teak, bevel=0.1)                           # bench aft
+  else:
+    for k in range(5): panel(V3((wx1 + 0.012, -whw + 0.3 + k * (2 * whw - 0.6) / 4, zw0 + 1.45)), (0.04, 0.42, 0.75), dglass, bevel=0.1)   # front windows
+    for (sgn, x_) in ((1, wx0 + 0.55), (1, wx0 + 1.45), (-1, wx0 + 1.45)): panel(V3((x_, sgn * (whw + 0.012), zw0 + 1.45)), (0.55, 0.04, 0.7), dglass, bevel=0.1)
   # wheelhouse door (port, aft end of the side), hinged on its aft edge
   n0 = len(parts); dpx = wx0 + 0.12; panel(V3((dpx + 0.33, -(whw + 0.03), zw0 + 0.95)), (0.66, 0.05, 1.8), teak, bevel=0.1)
   disc(V3((dpx + 0.55, -(whw + 0.07), zw0 + 1.0)), 0.03, 0.04, brass, sides=10, axis='y')
@@ -3854,7 +4059,7 @@ def steamtug():
   wh = V3((xp_ - fh_ * 0.75 * math.tan(rk_), 0, fz0 + fh_ * 0.75)); sbar(wh, wh + V3((0, 0, 0.45)), 0.09, brass, sides=12)
   feat('ship_whistle', 'sound', wh + V3((0, 0, 0.5)), cue='ship_whistle', does='steam whistle, pulled by a lanyard from the wheelhouse')
   for sgn in (-1, 1):   # cowl ventilators either side of the funnel
-    vb = V3((-2.3, sgn * 1.25, zc1 + 0.1)); sbar(vb, vb + V3((0, 0, 1.6)), 0.16, housep, sides=14)
+    vb = V3((-2.3, sgn * 1.25, zc1 + 0.1)); sbar(vb + V3((0, 0, -0.03)), vb + V3((0, 0, 1.6)), 0.16, housep, sides=14)   # foot 3 cm into the casing top: its base sat coplanar with the boat chock's underside (16 Dec)
     bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=0.38, radius2=0.18, depth=0.55, location=tuple(vb + V3((0.18, 0, 1.75))), rotation=(0, -math.radians(70), 0)); co_ = bpy.context.object; log_uv(co_); finish(co_, housep)
   panel(V3((-3.4, 0, zc1 + 0.35)), (1.2, 1.6, 0.5), teak, bevel=0.1)                                            # engine-room skylight
   # ship's boat on chocks on the casing top aft, with radial davits
@@ -3877,6 +4082,18 @@ def steamtug():
   ml = mt + V3((0.18, 0, -2.4)); sbar(ml + V3((0, 0, -0.16)), ml + V3((0, 0, 0.16)), 0.1, brass, sides=12); disc(ml + V3((0.08, 0, 0)), 0.07, 0.04, lensw, sides=16, axis='x')
   sbar(ml + V3((-0.12, 0, 0)), ml + V3((-0.05, 0, 0)), 0.04, steel, sides=8)
   feat('masthead_light', 'light', ml + V3((0.11, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.9, 0.7], lumens=300, source='oil')
+  if tmast_:   # 15 Dec (b3 work vehicles form): a turned truck on the masthead, iron bands, a signal yard slung across on its
+    # band with halyards down to the rail, a hood and backboard on the masthead lamp, a cleat at the mast's foot
+    _lathe(mt + V3((0, 0, -0.02)), V3((0, 0, 1)), [(0.0, 0.11), (0.03, 0.17), (0.07, 0.17), (0.09, 0.12), (0.1, 0.0)], teak, seg=16)
+    for zb_ in (mz0 + 0.5, mt.z - 0.75, mt.z - 3.0): _hoop(V3((7.0, 0, zb_)), V3((0, 0, 1)), 0.115, 0.135, -0.03, 0.03, black, seg=16, bev=0.005)
+    zy_ = mt.z - 1.4; _hoop(V3((7.0, 0, zy_)), V3((0, 0, 1)), 0.115, 0.14, -0.05, 0.05, black, seg=16, bev=0.005)
+    _rod(V3((7.16, -2.2, zy_)), V3((7.16, 0.0, zy_)), V3((1, 0, 0)), 0.04, 0.04, 0.085, 0.085, teak, seg=10, swell=0.0)
+    _rod(V3((7.16, 2.2, zy_)), V3((7.16, 0.0, zy_)), V3((1, 0, 0)), 0.04, 0.04, 0.085, 0.085, teak, seg=10, swell=0.0)
+    sbar(V3((7.0, 0, zy_)), V3((7.16, 0, zy_)), 0.03, black, sides=8)
+    for sgn in (-1, 1): sbar(V3((7.16, sgn * 2.15, zy_ - 0.02)), V3((6.4, sgn * (edge(6.4) - 0.06), ztop(6.4) + 1.08)), 0.008, rope, sides=5)
+    _lathe(ml + V3((0, 0, 0.15)), V3((0, 0, 1)), [(0.0, 0.14), (0.04, 0.12), (0.1, 0.05), (0.18, 0.04), (0.19, 0.0)], black, seg=14)
+    panel(V3((7.0, -0.135, mz0 + 1.2)), (0.06, 0.04, 0.1), black, bevel=0.2); sbar(V3((7.0, -0.15, mz0 + 1.2)), V3((7.0, -0.19, mz0 + 1.2)), 0.02, black, sides=8)
+    sbar(V3((6.86, -0.2, mz0 + 1.2)), V3((7.14, -0.2, mz0 + 1.2)), 0.02, black, sides=8)
   bl = V3((9.6, 0.0, ztop(9.6) + 1.3)); sbar(V3((9.6, -0.35, ztop(9.6) + 0.04)), V3((9.6, -0.35, bl.z + 0.4)), 0.04, steel, sides=8); sbar(V3((9.6, -0.35, bl.z + 0.4)), bl + V3((0, 0, 0.4)), 0.03, steel, sides=6)
   _loft([[tuple(bl + V3((r_ * math.cos(a), r_ * math.sin(a), z_))) for a in [2 * math.pi * j / 16 for j in range(16)]] for r_, z_ in ((0.05, 0.35), (0.12, 0.2), (0.17, 0.0))], brass, 'ship_bell')
   feat('ship_bell', 'sound', bl + V3((0, 0, 0.1)), cue='ship_bell', does='rung for anchor watch and in fog')
@@ -3934,7 +4151,7 @@ def steamtug():
     # planks scrubbed in patches; the teak silvered where its varnish is worn; the boat's white grimed under its gunwale
     bz_ = F.get('boot_z', 2.9); ft_ = fz0 + fh_
     paint_wear('hull_paint', streaks_z=(D + 2.0, D - 1.6), rub=0.3, rub_col=(0.15, 0.06, 0.03), recess=0.35, dust=(0.16, 0.065, 0.03),
-               seams=[(0, 2.4, 0.0, 0.3, D + 2.0, 0.005)], mottle=0.25, rough_var=0.3, streak_scale=5.0)
+               seams=[] if tplate_ else [(0, 2.4, 0.0, 0.3, D + 2.0, 0.005)], mottle=0.25, rough_var=0.3, streak_scale=5.0)
     def scrape_(n, L):
       g, X, Y, Z = _geo(n, L)
       band = _mth(n, L, 'MULTIPLY', _smooth(n, L, Z, D - 1.0, D - 0.7, 0.0, 1.0), _smooth(n, L, Z, D + 0.1, D + 0.35, 1.0, 0.0))

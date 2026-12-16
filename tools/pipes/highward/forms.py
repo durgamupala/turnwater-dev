@@ -121,11 +121,70 @@ def hex_prism(c, r, h, mat):
 
 
 # ------------------------------------------------------------------------------------------------------------ sky-tram
+# ------------------------------------------------------------------------------------- Duet b3 form pass (16 Dec)
+# Sky skiff (-5.2) and sky tram (-5.5) had only surface wear; the RR studio shot showed what still read as graphics:
+# wobbly hand-made bars and trims on engineered steel, proud seam strings, box seats, lamps as grey bricks, bare wheels.
+# Each construction change has its own env flag, on unless set to 0; HW_FORM=0 turns them all off (= the old build).
+def _hf(name):
+  return os.environ.get('HW_FORM', '1') != '0' and os.environ.get(name, '1') != '0'
+
+
+def _tbar(p0, p1, r, mat, sides=None):
+  """a true machined/drawn bar (no hand-made jitter, no 16x subdivision): smooth sides, flat ends"""
+  d = p1 - p0; L_ = max(1e-4, d.length); n_ = sides or (12 if r < 0.03 else 20)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=n_, radius=r, depth=L_, location=(p0 + p1) / 2)
+  o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True)
+  for p_ in o.data.polygons: p_.use_smooth = len(p_.vertices) == 4
+  grain_uv(o, 'bar'); return finish(o, mat)
+
+
+def _pipe(pts, r0, mat, taper=0.0, seg=10, wide=1.0, tall=1.0):
+  """a true bent tube / rolled section along a polyline (trims, rails, skid tubes): no wobble or jitter, no twist"""
+  bm = bmesh.new(); rows = []; n = len(pts); prev = None
+  for i, p in enumerate(pts):
+    t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+    if prev is None or tall != wide:
+      a_ = t.cross(V3((0, 0, 1))); a_ = a_.normalized() if a_.length > 1e-6 else V3((0, 1, 0))
+    else:
+      a_ = prev - t * prev.dot(t); a_ = a_.normalized() if a_.length > 1e-6 else V3((0, 1, 0))
+    b_ = t.cross(a_); prev = a_; r = r0 * (1 - taper * i / max(1, n - 1))
+    rows.append([bm.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) * wide + b_ * math.sin(2 * math.pi * k / seg) * tall) * r) for k in range(seg)])
+  for i in range(n - 1):
+    for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k])).smooth = True
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('pipe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pipe', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+
+def _true_steel(on):
+  """swap craft's hand-made bar/tube for the true ones while an engineered form is built (restored after)"""
+  g_ = globals()
+  if on: g_['_hw_hand'] = (g_['bar'], g_['tube']); g_['bar'] = _tbar; g_['tube'] = _pipe
+  elif '_hw_hand' in g_: g_['bar'], g_['tube'] = g_.pop('_hw_hand')
+
+
+def _lamp(c, d, R, body, refl, lens_m, depth=0.06, seg=24, bezel=None):
+  """a real lamp: body shell, a polished reflector bowl inside it, an emitter, a clear domed lens in a bezel ring.
+  c = lens centre, d = the way it shines"""
+  d = V3(d).normalized(); bz = bezel or body
+  turned(c, d, [(R + 0.01, -depth), (R + 0.012, -depth * 0.4), (R + 0.012, -0.004)], body, seg=seg, cap1=False)          # body shell
+  turned(c, d, [(R + 0.012, -0.004), (R + 0.014, 0.003), (R + 0.006, 0.008), (R - 0.002, 0.006), (R - 0.002, 0.0)], bz, seg=seg, cap0=False, cap1=False)   # bezel ring
+  turned(c, d, [(R - 0.002, -0.002), (R * 0.75, -depth * 0.35), (R * 0.35, -depth * 0.7), (R * 0.2, -depth * 0.75)], refl, seg=seg, cap0=False)   # reflector bowl
+  turned(c - d * depth * 0.55, d, [(R * 0.12, -0.01), (R * 0.12, 0.012), (0.0, 0.016)], 'hw_lens', seg=12)   # emitter
+  return turned(c, d, [(0.0, 0.0), (R - 0.002, 0.0), (R - 0.002, 0.003), (R * 0.6, 0.008), (0.0, 0.011)], lens_m, seg=seg)   # domed lens
+
+
+def _bolts(pts, nrm, r, mat, h=0.006):
+  """hex bolt heads standing on a face (normal nrm) at each point"""
+  for p in pts: _tbar(V3(p), V3(p) + V3(nrm) * h, r, mat, sides=6)
+
+
 def skytram():
   """Highward sky-tram gondola (original design). Cabin 9.6 x 3.0 m, 2.3 m clear inside, 40 seated + standing. It hangs
   from a roof hanger whose carriage rolls on the guide rope; its weight is carried by the lift hull above (separate item)
   through the coupling on the carriage. Parked at the dock it rests on four rubber dock pads."""
   W2 = W_ / 2; zpad = 0.22; zs = zpad + 0.06; zr = zs + F.get('cabin_h', 3.0); xb, xn = -L_ / 2 + 0.05, L_ / 2 - 0.05
+  _true_steel(_hf('HW_TRAM_TRUE')); TGAP_ = _hf('HW_TRAM_GAPS'); TGL_ = _hf('HW_TRAM_GLASS'); TLAMP_ = _hf('HW_TRAM_LAMPS') and 'turned' in globals(); TGEAR_ = _hf('HW_TRAM_GEAR') and 'turned' in globals()
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
   silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
@@ -156,7 +215,9 @@ def skytram():
   # x stations include every opening edge; ring angles include the band/door heights exactly (z of a superellipse
   # section at angle a: zc + h * sign(sin a) |sin a|^PZ, so a = asin(|t|^(1/PZ)))
   xs = sorted(set([round(xb + 0.01 + (xn - xb - 0.02) * (1 - math.cos(math.pi * i / 63)) / 2, 4) for i in range(64)] +
-                  [e for x0, x1 in bays for e in (x0, x1)] + [xd0, xd1, xe_f, xe_b]))
+                  [e for x0, x1 in bays for e in (x0, x1)] + [xd0, xd1, xe_f, xe_b] +
+                  ([round(xj_ + d_, 4) for xj_ in (-3.95, -2.3, -0.98, 0.98, 2.3, 3.95) for d_ in (-0.007, -0.003, 0.003, 0.007)] if TGAP_ else [])))
+  GRV_ = set(round(xj_ + d_, 4) for xj_ in (-3.95, -2.3, -0.98, 0.98, 2.3, 3.95) for d_ in (-0.003, 0.003)) if TGAP_ else set()
   zc_ = (zr + zs) / 2; h_ = (zr - zs) / 2
   ang = set(2 * math.pi * k / 64 for k in range(64))
   for z_ in (zw0, zw1, zfl + 0.02, zfl + 2.12):
@@ -164,7 +225,9 @@ def skytram():
     ang |= {a0 % (2 * math.pi), (math.pi - a0) % (2 * math.pi)}
   ang = sorted(ang)
   def P(x, a):
-    t_, b_ = zt(x), zbt(x); return V3((x, hwid(x) * sq(math.cos(a), PY), (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(a), PZ)))
+    t_, b_ = zt(x), zbt(x); y_ = hwid(x) * sq(math.cos(a), PY); z_ = (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(a), PZ)
+    if round(x, 4) in GRV_ and zs + 0.24 < z_ < zw0 - 0.1: y_ -= math.copysign(0.004, y_)   # 16 Dec (HW_TRAM_GAPS): panel joint, a groove 6 mm wide, 4 mm deep
+    return V3((x, y_, z_))
   def hole(c, am=None):
     x, y, z = c
     if am is not None: z = zc_ + h_ * sq(math.sin(am), PZ)   # band test by ring angle, not height: where the roof draws down at the ends the window edge follows the ring rows instead of stepping across them (13 Dec)
@@ -231,12 +294,20 @@ def skytram():
     pts = [V3((x_, sgn * side_y(x_, zrb_, 0.006), zrb_)) for x_ in [xb + 0.45 + (xn - xb - 0.9) * q / 40 for q in range(41)]]
     tube(pts, 0.022, dark, taper=0.0, seg=10, wide=1.0, tall=1.6)
     for xj_ in (-3.95, -2.3, -0.95 - 0.03, 0.95 + 0.03, 2.3, 3.95):
-      if xd0 - 0.05 < xj_ < xd1 + 0.05: continue
+      if xd0 - 0.05 < xj_ < xd1 + 0.05 or TGAP_: continue
       zz_ = [zs + 0.26 + (zw0 - 0.1 - zs - 0.26) * q / 5 for q in range(6)]
       tube([V3((xj_, sgn * side_y(xj_, z_, 0.002), z_)) for z_ in zz_], 0.006, dark, taper=0.0, seg=6, wide=1.0, tall=1.0)
   for x0, x1, sgn in wins:   # rubber gasket round each pane
     for (pa, pb) in (((x0, zw0), (x1, zw0)), ((x0, zw1), (x1, zw1))):
       bar(V3((pa[0], sgn * side_y(pa[0], pa[1], -0.03), pa[1])), V3((pb[0], sgn * side_y(pb[0], pb[1], -0.03), pb[1])), 0.014, dark, sides=6)
+    if TGL_:   # 16 Dec: the gasket runs round the pane's ends too (the panes' ends were bare cut edges at the pillars)
+      for xq_ in (x0, x1):
+        tube([V3((xq_, sgn * side_y(xq_, z_, -0.03), z_)) for z_ in [zw0 + (zw1 - zw0) * q / 8 for q in range(9)]], 0.014, dark, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  if TGAP_:   # rubber seal round each door portal in the skin, behind the leaves
+    for sgn in (-1, 1):
+      for xq_ in (xd0 - 0.012, xd1 + 0.012):
+        tube([V3((xq_, sgn * side_y(xq_, z_, 0.004), z_)) for z_ in [zfl + 0.02 + 2.1 * q / 10 for q in range(11)]], 0.012, dark, taper=0.0, seg=6, wide=1.0, tall=1.0)
+      tube([V3((x_, sgn * side_y(x_, zfl + 2.132, 0.004), zfl + 2.132)) for x_ in [xd0 - 0.012 + (xd1 - xd0 + 0.024) * q / 8 for q in range(9)]], 0.012, dark, taper=0.0, seg=6, wide=1.0, tall=1.0)
   # sliding doors: a bi-parting pair per side, hung OUTSIDE the skin from a top rail and sliding along it (exterior
   # sliding doors, as on real cabins). Door tests 12 Dec (door_frames + highward/walk.py): the old leaves were solid
   # steel slabs with glass stuck on, floated 4 cm under their rail with nothing holding them, left a 5 cm slot between
@@ -293,11 +364,31 @@ def skytram():
     for xq_ in (-1, 1): panel(V3((xq_ * (L_ / 2 - 2.0), yk_, 0.05)), (0.8, 0.14, 0.06), dark, bevel=0.3)   # rubber dock shoes where the pads were
     for xq_ in (-1, 1): panel(V3((xq_ * (L_ / 2 - 1.5), yk_, (0.08 + zs + 0.03) / 2)), (0.04, 0.2, zs + 0.03 - 0.08), carr, bevel=0.2)   # end plates
   feat('lift_cells', 'control', V3((0, 0, zs + 0.1)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
+  if _hf('HW_TRAM_UNDER'):   # 16 Dec: the belly as built: louvred drain grilles each side of the centre line, jacking pads
+    # on the skids, an earthing brush at the dock end (thin plates only: cross_check weighs every part)
+    for xq_ in (-2.6, 2.6):
+      for sy in (-1, 1):
+        g_ = V3((xq_, sy * 0.55, zs - 0.004)); panel(g_, (0.4, 0.22, 0.006), dark, bevel=0.3)
+        for k_ in range(5): panel(g_ + V3((-0.16 + 0.08 * k_, 0, -0.006)), (0.02, 0.2, 0.008), steel, pitch=0.5, bevel=0.2)
+    for sy in (-1, 1):
+      for xq_ in (-1.0, 1.0): panel(V3((xq_ * (L_ / 2 - 2.6), sy * (W2 - 0.55), 0.07)), (0.3, 0.16, 0.012), steel, bevel=0.3)
+    bar(V3((L_ / 2 - 2.0, 0, zs - 0.004)), V3((L_ / 2 - 2.0, 0, 0.1)), 0.012, steel, sides=12)
+    panel(V3((L_ / 2 - 2.0, 0, 0.095)), (0.06, 0.14, 0.02), dark, bevel=0.3)
   # benches at both ends facing in, grab poles, ceiling rail, light lines, info screens, intercom
   for sx in (-1, 1):
     xb0 = sx * (L_ / 2 - 1.55)
-    panel(V3((xb0, 0, zfl + 0.44)), (0.5, W_ - 0.7, 0.1), cloth, bevel=0.25)
-    panel(V3((xb0 + sx * 0.28, 0, zfl + 0.82)), (0.08, W_ - 0.7, 0.62), cloth, yaw=0, pitch=sx * 0.12, bevel=0.25)
+    if TGL_:   # 16 Dec: four upholstered places, each its own cushion and back with a seam between, on a stainless frame
+      wq_ = (W_ - 0.7) / 4
+      for k_ in range(4):
+        yq_ = -(W_ - 0.7) / 2 + wq_ * (k_ + 0.5)
+        panel(V3((xb0, yq_, zfl + 0.44)), (0.5, wq_ - 0.014, 0.1), cloth, bevel=0.4)
+        panel(V3((xb0 + sx * 0.28, yq_, zfl + 0.82)), (0.08, wq_ - 0.014, 0.62), cloth, yaw=0, pitch=sx * 0.12, bevel=0.4)
+      for yq_ in (-(W_ - 0.7) / 2 - 0.03, (W_ - 0.7) / 2 + 0.03):   # end arm rests
+        bar(V3((xb0 - sx * 0.22, yq_, zfl + 0.39)), V3((xb0 - sx * 0.22, yq_, zfl + 0.66)), 0.014, steel, sides=12)
+        bar(V3((xb0 - sx * 0.24, yq_, zfl + 0.66)), V3((xb0 + sx * 0.26, yq_, zfl + 0.66)), 0.016, steel, sides=12)
+    else:
+      panel(V3((xb0, 0, zfl + 0.44)), (0.5, W_ - 0.7, 0.1), cloth, bevel=0.25)
+      panel(V3((xb0 + sx * 0.28, 0, zfl + 0.82)), (0.08, W_ - 0.7, 0.62), cloth, yaw=0, pitch=sx * 0.12, bevel=0.25)
     panel(V3((xb0, 0, zfl + 0.2)), (0.45, W_ - 0.8, 0.38), dark, bevel=0.1)
     for k in range(4):
       USE.append(('sit', xb0, -0.9 + 0.6 * k, zfl + 0.5))
@@ -310,6 +401,10 @@ def skytram():
     bar(V3((-3.6, sy * 0.55, zr - 0.3)), V3((3.6, sy * 0.55, zr - 0.3)), 0.016, steel, sides=12)
     for x_ in (-3.6, -1.2, 1.2, 3.6): bar(V3((x_, sy * 0.55, zr - 0.3)), V3((x_, sy * 0.55, zr - 0.12)), 0.012, steel, sides=8)
     panel(V3((0, sy * 0.95, zr - 0.13)), (7.0, 0.08, 0.02), lens, bevel=0.4)   # set into the lining
+    if TGL_:   # 16 Dec: hand straps hanging from the ceiling rail (looped webbing, a moulded grip)
+      for x_ in (-3.0, -2.4, -1.5, -0.6, 0.6, 1.5, 2.4, 3.0):
+        panel(V3((x_, sy * 0.55, zr - 0.38)), (0.03, 0.004, 0.14), dark, bevel=0.2)
+        turned(V3((x_, sy * 0.55, zr - 0.5)), V3((0, 1, 0)), [(0.05 + 0.009 * math.cos(2 * math.pi * k / 6), 0.009 * math.sin(2 * math.pi * k / 6)) for k in range(6)], dark, seg=16, closed=True) if 'turned' in globals() else None
     feat('light_line_%s' % ('port' if sy > 0 else 'starboard'), 'light', V3((0, sy * 0.95, zr - 0.17)), dir=V3((0, 0, -1)), colour=[1.0, 0.95, 0.88], lumens=2400, source='led', tags=['light'])
   USE.append(('stand', 0.0, 0.0, zfl)); USE.append(('hold', 2.4, 0.55, zfl + 1.7)); USE.append(('look', 3.9, 0.0, zfl + 1.5))
   ap = V3((L_ / 2 - 1.0, W2 - 0.3, zfl + 1.2)); panel(ap, (0.3, 0.06, 0.45), screen, bevel=0.2); USE.append(('attendant', ap.x - 0.4, ap.y - 0.35, zfl + 1.0))
@@ -325,6 +420,17 @@ def skytram():
       x0_ = xa_ + (xb2 - xa_) * k_ / n_; x1_ = xa_ + (xb2 - xa_) * (k_ + 1) / n_
       DADO.append((x0_, x1_, ymin_(x0_, x1_, zd0_, zd1_) - 0.045 - 0.005))
   dado_y = lambda x_: next(t_[2] for t_ in DADO if t_[0] <= x_ <= t_[1])
+  if TGL_:   # 16 Dec: a stainless grab rail along each window sill and padded lean bolsters on the middle bays, on stand-offs
+    for sgn in (-1, 1):
+      for xa_, xb2 in ((-3.9, -2.42), (-2.38, xd0 - 0.17), (xd1 + 0.17, 2.38), (2.42, 3.9)):
+        yr_ = min(dado_y(xa_ + 0.01), dado_y(xb2 - 0.01)) - 0.06; zg_ = zd1_ - 0.06
+        bar(V3((xa_, sgn * yr_, zg_)), V3((xb2, sgn * yr_, zg_)), 0.014, steel, sides=12)
+        for xq_ in (xa_ + 0.08, xb2 - 0.08): bar(V3((xq_, sgn * yr_, zg_)), V3((xq_, sgn * (dado_y(xq_) - 0.003), zg_)), 0.009, steel, sides=8)
+        if abs(xa_) < 3:
+          zl_ = zfl + 0.74; yl_ = yr_ - 0.03
+          xm_ = (xa_ + xb2) / 2   # a short pad (0.6 m) mid-bay: leaning room for two, and a gap either side
+          panel(V3((xm_, sgn * yl_, zl_)), (0.6, 0.07, 0.11), cloth, bevel=0.45)
+          for xq_ in (xm_ - 0.22, xm_ + 0.22): panel(V3((xq_, sgn * (yl_ + dado_y(xq_)) / 2, zl_)), (0.04, abs(dado_y(xq_) - yl_), 0.06), steel, bevel=0.2)
   ic = V3((-(L_ / 2 - 1.55), -(dado_y(-(L_ / 2 - 1.55)) - 0.003 - 0.025), zfl + 0.62)); panel(ic, (0.16, 0.05, 0.22), steel, bevel=0.3)   # on the dado lining by the aft bench, within a seated reach (15 Dec: hung in the window band, 5 cm off any wall)
   feat('intercom', 'sound', ic, cue='intercom', reach_from='sit', tags=['intercom'], does='call the line control, emergency button')
   feat('emergency_brake', 'control', ic + V3((0, 0, -0.25)), reach_from='sit', tags=['brake'], does='carriage rope brake')
@@ -385,23 +491,67 @@ def skytram():
     for sy in (-1, 1):
       sheet_grid([[(bx - 0.98, sy * 0.3, zc + 0.36), (bx - 0.98, sy * 0.3, zc + 0.5)], [(bx, sy * 0.3, zc + 0.08), (bx, sy * 0.3, zc + 0.5)], [(bx + 0.98, sy * 0.3, zc + 0.36), (bx + 0.98, sy * 0.3, zc + 0.5)]], carr, 0.03, 'bogie_plate')
     for rx in (bx - 0.5, bx + 0.5):   # rockers: pin on the bogie, two wheels each
-      bar(V3((rx, -0.315, zw_ - 0.02)), V3((rx, 0.315, zw_ - 0.02)), 0.035, steel, sides=12)   # rocker pin
+      yp_ = 0.33 if _hf('HW_TRAM_TRUE') else 0.315   # 16 Dec: the true pin stands 15 mm proud (flush, its flat end z-fought the plate)
+      bar(V3((rx, -yp_, zw_ - 0.02)), V3((rx, yp_, zw_ - 0.02)), 0.035, steel, sides=12)   # rocker pin
       for sy in (-1, 1):
         sheet_grid([[(rx - 0.34, sy * 0.22, zw_ - 0.07), (rx - 0.34, sy * 0.22, zw_ + 0.06)], [(rx, sy * 0.22, zw_ - 0.1), (rx, sy * 0.22, zw_ + 0.1)], [(rx + 0.34, sy * 0.22, zw_ - 0.07), (rx + 0.34, sy * 0.22, zw_ + 0.06)]], carr, 0.025, 'rocker_plate')
       for x_ in (rx - 0.25, rx + 0.25):
         ring(V3((x_, 0, zw_)), Rw_, rw_, dark, seg=40, rseg=8)   # rubber-lined groove
-        bar(V3((x_, -0.03, zw_)), V3((x_, 0.03, zw_)), Rw_ - 0.01, steel, sides=24)   # wheel web
-        bar(V3((x_, -0.21, zw_)), V3((x_, 0.21, zw_)), 0.025, steel, sides=12)   # axle
-        for sy in (-1, 1): bar(V3((x_, sy * 0.21, zw_)), V3((x_, sy * 0.25, zw_)), 0.04, steel, sides=6)   # axle nuts
+        if TGEAR_:   # 16 Dec: a turned wheel, not a solid disc: flanged rim holding the liner, five spokes, a hub with its
+          # bearing cap, a true axle and castle nuts (the jittered 24-sided slab read as a toy wheel)
+          c_ = V3((x_, 0, zw_))
+          for sy in (-1, 1): turned(c_ + V3((0, sy * 0.026, 0)), V3((0, sy, 0)), [(Rw_ - 0.045, -0.006), (Rw_ + 0.03, -0.006), (Rw_ + 0.034, -0.002), (Rw_ + 0.034, 0.003), (Rw_ + 0.028, 0.006), (Rw_ - 0.045, 0.006)], steel, seg=40, cap0=False, cap1=False)   # rim flanges
+          turned(c_, V3((0, 1, 0)), [(Rw_ - 0.05, -0.024), (Rw_ - 0.04, -0.03), (Rw_ - 0.04, 0.03), (Rw_ - 0.05, 0.024)], steel, seg=40, cap0=False, cap1=False)   # rim band
+          turned(c_, V3((0, 1, 0)), [(0.03, -0.055), (0.055, -0.045), (0.055, 0.045), (0.03, 0.055)], steel, seg=20)   # hub
+          for q_ in range(5):
+            a_ = 2 * math.pi * q_ / 5 + 0.3 * (1 if x_ > rx else -1); d_ = V3((math.cos(a_), 0, math.sin(a_)))
+            panel(c_ + d_ * ((0.05 + Rw_ - 0.045) / 2), (0.028, 0.018, Rw_ - 0.045 - 0.05 + 0.01), steel, pitch=-a_ + math.pi / 2, bevel=0.3)
+          bar(V3((x_, -0.21, zw_)), V3((x_, 0.21, zw_)), 0.025, steel, sides=16)   # axle
+          for sy in (-1, 1):
+            turned(V3((x_, sy * 0.21, zw_)), V3((0, sy, 0)), [(0.04, 0.0), (0.04, 0.03), (0.03, 0.04), (0.012, 0.042)], steel, seg=6)   # castle nut
+            bar(V3((x_, sy * 0.216, zw_ - 0.05)), V3((x_, sy * 0.216, zw_ + 0.05)), 0.003, steel, sides=6)   # split pin
+        else:
+          bar(V3((x_, -0.03, zw_)), V3((x_, 0.03, zw_)), Rw_ - 0.01, steel, sides=24)   # wheel web
+          bar(V3((x_, -0.21, zw_)), V3((x_, 0.21, zw_)), 0.025, steel, sides=12)   # axle
+          for sy in (-1, 1): bar(V3((x_, sy * 0.21, zw_)), V3((x_, sy * 0.25, zw_)), 0.04, steel, sides=6)   # axle nuts
   panel(V3((0, 0, zc + 0.78)), (4.5, 0.66, 0.03), carr, bevel=0.3)   # rain cover over the wheels
+  if TGEAR_:   # 16 Dec: what a carriage carries besides wheels. Rain cover with turned-down edges; bolt rows on the bogie
+    # plates; a track-rope brake (two shoes either side of the rope, a spring pack and its release cylinder) mid-beam;
+    # swing dampers from the beam to the yoke head; the haul-rope grip's jaws and lever under its box
+    for sy in (-1, 1): panel(V3((0, sy * 0.335, zc + 0.75)), (4.5, 0.012, 0.07), carr, bevel=0.3)
+    for bx in (-1.2, 1.2):
+      for sy in (-1, 1):
+        _bolts([V3((bx + dx_, sy * 0.316, zc + 0.44)) for dx_ in (-0.7, -0.35, 0.35, 0.7)] + [V3((bx + dx_, sy * 0.316, zc + 0.16)) for dx_ in (-0.12, 0.12)], V3((0, sy, 0)), 0.013, steel, h=0.01)
+    zrp_ = zw_ - Rw_ - rw_ - 0.025   # the track rope's centre line
+    for sy in (-1, 1):
+      panel(V3((0, sy * 0.05, zrp_)), (0.42, 0.03, 0.07), dark, bevel=0.3)                        # brake shoe
+      panel(V3((0, sy * 0.1, zrp_ - 0.02)), (0.5, 0.07, 0.04), carr, bevel=0.2)                    # shoe carrier
+      panel(V3((0, sy * 0.1, (zrp_ - 0.04 + zc + 0.13) / 2)), (0.12, 0.05, zrp_ - 0.04 - zc - 0.13), carr, bevel=0.2)   # carrier post from the beam
+    bar(V3((-0.62, 0.2, zc + 0.17)), V3((-0.26, 0.2, zc + 0.17)), 0.045, steel, sides=16)            # spring pack beside the beam top
+    bar(V3((0.26, 0.2, zc + 0.17)), V3((0.6, 0.2, zc + 0.17)), 0.035, carr, sides=16)                # release cylinder
+    bar(V3((-0.26, 0.2, zc + 0.17)), V3((0.26, 0.2, zc + 0.17)), 0.014, steel, sides=12)             # pull rod to the shoe carriers
+    for sx_ in (-1, 1):
+      for sy in (-1, 1):
+        a_, b_ = V3((sx_ * 1.5, sy * 0.16, zc - 0.08)), V3((sx_ * 0.495, sy * 0.16, zh_ + (zf_ - zh_) * 0.3))   # beam underside to the hanger leg
+        m_ = a_ + (b_ - a_) * 0.55; bar(a_, m_, 0.032, carr, sides=16); bar(m_, b_, 0.014, steel, sides=12)   # damper body and rod
+        for e_ in (a_, b_): turned(e_, V3((0, 1, 0)), [(0.022, -0.02), (0.03, -0.02), (0.03, 0.02), (0.022, 0.02)], steel, seg=12)   # eyes
+    panel(V3((0, 0.26, zc - 0.135)), (0.34, 0.12, 0.06), steel, bevel=0.3)   # grip jaws under the grip box
+    bar(V3((0.17, 0.26, zc - 0.1)), V3((0.45, 0.26, zc + 0.08)), 0.018, steel, sides=12)   # grip lever
   for x_ in (-2.1, -0.3, 0.3, 2.1):
     for sy in (-1, 1): bar(V3((x_, sy * 0.3, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.765)), 0.015, steel, sides=6)   # cover posts on the bogie plate tops
   panel(V3((0, 0.26, zc + 0.02)), (0.6, 0.18, 0.26), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
   hex_prism(V3((0, 0, zc + 0.8)), 0.22, 0.1, steel)
   feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
+  if TLAMP_: lglass_ = glass_mat('hw_glass_lamp', (0.9, 0.91, 0.9), 0.01)
   for sx in (-1, 1):   # head and marker lamps at both noses
     for sy in (-1, 1):
-      lp = V3((sx * (xn - 0.12), sy * 0.55, zw0 - 0.25)); panel(lp, (0.05, 0.22, 0.08), lens, bevel=0.4)
+      lp = V3((sx * (xn - 0.12), sy * 0.55, zw0 - 0.25))
+      if TLAMP_:   # 16 Dec: round lamps set into the nose skin, each in a dark bezel, reflector and clear lens behind
+        zq_ = lp.z; xq_ = sx * (xn - 0.02)
+        while abs(xq_) > 3.0 and side_y(xq_, zq_) < 0.44: xq_ -= sx * 0.005
+        d_ = V3((sx, 0, -0.08)).normalized(); lp = V3((xq_ + sx * 0.02, sy * 0.42, zq_))
+        _lamp(lp, d_, 0.065, dark, steel, lglass_, depth=0.09, seg=24)
+      else: panel(lp, (0.05, 0.22, 0.08), lens, bevel=0.4)
       feat('lamp_%s_%s' % ('fwd' if sx > 0 else 'aft', 'port' if sy > 0 else 'starboard'), 'light', lp + V3((sx * 0.03, 0, 0)), dir=V3((sx, 0, -0.1)), colour=[1.0, 0.97, 0.9], lumens=900, source='led', tags=['light', 'lamp'])
   # 15 Dec (Duet b3, honest re-check -5.5 vs bar -4): a cabin in daily service, not a showroom render. Each part has its
   # own setting in fit: wear_trim (parts), wear_paint (shader wear, baked into the atlas by vehicles/bakedetail.py, no
@@ -420,6 +570,7 @@ def skytram():
     paint_wear(silver, streaks_z=(zw1 + 0.25, zw0 + 0.1), rub=0.2, rub_col=(0.26, 0.26, 0.27), recess=0.4, dust=dust_, mottle=0.1, rough_var=0.3)   # rain run down the pillars from the cant rail
     paint_wear(roofp, recess=0.6, dust=dust_, mottle=0.2, rough_var=0.4, seams=[(0, 1.2, 0.0, zr - 0.06, zr + 1.0, 0.005)])   # roof panel joints, dust lying on the roof
     paint_wear(carr, rub=0.4, rub_col=(0.3, 0.3, 0.3), recess=0.6, dust=(0.06, 0.055, 0.05), mottle=0.15, rough_var=0.3)   # carriage: worn to bare steel on edges, grease in the corners
+  _true_steel(False)
 
 
 # --------------------------------------------------------------------------------------------------------- glass bridge
@@ -636,87 +787,240 @@ def skyskiff():
   xb, xn = -Ls / 2, Ls / 2; zk = zs + 0.08
   def hw_(x):   # plan: square-ish transom aft, full beam amidships, fine bow forward
     t = (x - xb) / Ls
-    if t <= 0.45: return Ws / 2 * (0.78 + 0.22 * math.sin(math.pi / 2 * t / 0.45))
-    return Ws / 2 * max(0.03, 1 - ((t - 0.45) / 0.55) ** 2) ** 0.55
+    if t <= 0.45: w_ = Ws / 2 * (0.78 + 0.22 * math.sin(math.pi / 2 * t / 0.45))
+    else: w_ = Ws / 2 * max(0.03, 1 - ((t - 0.45) / 0.55) ** 2) ** 0.55
+    if HULL_ and x - xb < 0.55: w_ *= 0.7 + 0.3 * math.sin(math.pi / 2 * (x - xb) / 0.55)   # 16 Dec: the stern draws in to a narrower transom (a full-width slab end read as a box)
+    return w_
   def zt_(x): t = (x - xb) / Ls; return zk + Hs * (0.92 - 0.25 * max(0.0, t - 0.75) / 0.25)
+  HULL_ = _hf('HW_SKIFF_HULL'); GAPS_ = _hf('HW_SKIFF_GAPS'); _true_steel(_hf('HW_SKIFF_TRUE'))
+  def sec2(x):
+    """16 Dec (HW_SKIFF_HULL): a built boat section, not a U-tube: crowned deck, rounded gunwale, flared topsides, a
+    crisp chine and a vee bottom whose deadrise runs 10 deg at the transom to 24 deg at the bow, round keel. Returns the
+    port half as (y, z, s) from the deck centre to the keel, s = 0 at the gunwale, 0.5 at the keel (old a / pi)"""
+    hw = hw_(x); top = zt_(x); t = (x - xb) / Ls; ed = top - 0.025; dead = math.radians(10 + 14 * t * t)
+    hc = 0.9 * hw; zch = min(zk + hc * math.tan(dead), zk + 0.45 * (ed - zk))
+    def fil(a, p, b, r, n):   # n points on the arc that rounds corner p between a and b
+      u = (p - a).normalized(); v = (b - p).normalized(); th = math.acos(max(-1.0, min(1.0, -u.dot(v))))
+      r = min(r, 0.45 * min((p - a).length, (b - p).length) * math.tan(th / 2)); d_ = r / max(1e-6, math.tan(th / 2))
+      t1, t2 = p - u * d_, p + v * d_; cc = t1 + V3((-u.y, u.x)) * r * (1 if u.x * v.y - u.y * v.x > 0 else -1)
+      a1, a2 = math.atan2(t1.y - cc.y, t1.x - cc.x), math.atan2(t2.y - cc.y, t2.x - cc.x)
+      while a2 - a1 > math.pi: a2 -= 2 * math.pi
+      while a1 - a2 > math.pi: a2 += 2 * math.pi
+      return [cc + V3((math.cos(a1 + (a2 - a1) * q / (n - 1)), math.sin(a1 + (a2 - a1) * q / (n - 1)))) * r for q in range(n)]
+    D, G, C, K = V3((0, top)), V3((-hw, ed)), V3((-hc, zch)), V3((0, zk))
+    gf = fil(D, G, C, min(0.06, hw * 0.3), 6); cf = fil(G, C, K, min(0.03, hw * 0.1), 4); kf = fil(C, K, V3((hc, zch)), min(0.05, hw * 0.2), 5)
+    deck = [D + (gf[0] - D) * q / 6 for q in range(6)]   # a straight-crowned deck, 25 mm down to the gunwale
+    g_ = min(0.2, 0.004 / max(1e-3, (cf[0] - gf[-1]).length))   # longitudinal joint: 8 mm band at a quarter of the topsides
+    side = [gf[-1] + (cf[0] - gf[-1]) * f_ for f_ in (0.12, 0.25 - g_, 0.25 - g_ / 3, 0.25 + g_ / 3, 0.25 + g_, 0.45, 0.65, 0.85)]
+    bot = [cf[-1] + (kf[0] - cf[-1]) * q / 5 for q in range(1, 5)]
+    pts = deck + gf + side + cf + bot + kf[:3]; pts[-1] = V3((0, pts[-1].y))
+    i0 = len(deck) + 3; L = [0.0]
+    for q in range(i0 + 1, len(pts)): L.append(L[-1] + (pts[q] - pts[q - 1]).length)
+    return [(p.x, p.y, (0.5 * (L[q - i0] / max(L[-1], 1e-6)) if q >= i0 else -1)) for q, p in enumerate(pts)]
+  def nrm2(h, q):   # outward normal of the port half at point q (y, z)
+    a_, b_ = h[max(0, q - 1)], h[min(len(h) - 1, q + 1)]; t_ = V3((b_[0] - a_[0], b_[1] - a_[1])).normalized(); return V3((t_.y, -t_.x))
+  def ring2(x, inset=0.0, lgap=None):
+    h = sec2(x); pts = []
+    for q, (y, z, s_) in enumerate(h):
+      n_ = nrm2(h, q); d_ = inset + (0.004 if lgap and lgap[0] <= q <= lgap[1] else 0.0); pts.append((y - n_.x * d_, z - n_.y * d_))
+    full = pts[:-1] + [(-y, z) for y, z in pts[::-1][:-1]]   # port from the deck centre to the keel, then starboard back up
+    return [(x, y, z) for y, z in full]
   secs = []
-  for i in range(40):
-    x = xb + 0.02 + (Ls - 0.04) * i / 39; hw = hw_(x); top = zt_(x); ring_ = []
-    for k in range(24):
-      a = math.pi * k / 23   # U section: keel round the bottom up to the sheer on both sides
-      ring_.append((x, -hw * math.cos(a), top - (top - zk) * math.sin(a) ** 0.55))
-    secs.append(ring_)
+  if HULL_:
+    xs_ = [xb + 0.02 + (Ls - 0.04) * (1 - math.cos(math.pi * i / 47)) / 2 for i in range(48)]; ins_ = {}
+    if GAPS_:   # 16 Dec (HW_SKIFF_GAPS): the two hull joints are real grooves 5 mm wide, 4 mm deep, not strings stuck on
+      for xj_ in (-1.55, 1.45):
+        xs_ = [x_ for x_ in xs_ if abs(x_ - xj_) > 0.03] + [xj_ - 0.006, xj_ + 0.006, xj_ - 0.0025, xj_ + 0.0025]
+        ins_[round(xj_ - 0.0025, 4)] = ins_[round(xj_ + 0.0025, 4)] = 0.004
+    lg_ = (6 + 6 + 2, 6 + 6 + 3) if GAPS_ else None   # longitudinal joint: one band of the topsides, set in
+    rl_ = {}; x0_, rf_ = xb + 0.02, 0.08   # 16 Dec: an 8 cm radius rolled all round the transom edge (a sawn-off end read as a slab)
+    xs_ = [x_ for x_ in xs_ if x_ >= x0_ + rf_]
+    for k_ in range(7):
+      th_ = math.radians(80 * (1 - k_ / 6)); x_ = round(x0_ + rf_ * (1 - math.sin(th_)), 4); xs_.append(x_); rl_[x_] = rf_ * (1 - math.cos(th_))
+    for x_ in sorted(xs_):
+      r_ = ring2(x_, ins_.get(round(x_, 4), 0.0), lg_); d_ = rl_.get(round(x_, 4), 0.0)
+      if d_ > 0:   # drawn in towards the section's middle (a normal offset this deep would fold the 3 cm chine round)
+        y0_ = max(abs(p_[1]) for p_ in r_); zlo_ = min(p_[2] for p_ in r_); zhi_ = max(p_[2] for p_ in r_); zm_ = (zlo_ + zhi_) / 2
+        r_ = [(p_[0], p_[1] * (1 - d_ / y0_), zm_ + (p_[2] - zm_) * (1 - 2 * d_ / (zhi_ - zlo_))) for p_ in r_]
+      secs.append(r_)
+  else:
+    for i in range(40):
+      x = xb + 0.02 + (Ls - 0.04) * i / 39; hw = hw_(x); top = zt_(x); ring_ = []
+      for k in range(24):
+        a = math.pi * k / 23   # U section: keel round the bottom up to the sheer on both sides
+        ring_.append((x, -hw * math.cos(a), top - (top - zk) * math.sin(a) ** 0.55))
+      secs.append(ring_)
   hull = _loft(secs, paint, 'skiff_hull')
+  if HULL_:
+    for p_ in hull.data.polygons: p_.use_smooth = True
+  def hp_(x, a, off):   # point on the hull skin at station x, section angle a (0 = port sheer, pi/2 = keel), off proud of it
+    if HULL_:   # on the built section: s = a / pi along the skin from the port gunwale (0) to the keel (0.5)
+      s_ = a / math.pi; sg = -1 if s_ <= 0.5 else 1; s_ = s_ if s_ <= 0.5 else 1 - s_; h = sec2(x); q = next((q for q in range(len(h)) if h[q][2] >= s_), len(h) - 1)
+      q0 = max(q - 1, next(i for i in range(len(h)) if h[i][2] >= 0)); w_ = 0.0 if h[q][2] <= h[q0][2] else (s_ - h[q0][2]) / (h[q][2] - h[q0][2])
+      y = h[q0][0] + (h[q][0] - h[q0][0]) * w_; z = h[q0][1] + (h[q][1] - h[q0][1]) * w_; n_ = nrm2(h, q)
+      return V3((x, -sg * y, z)) + V3((0, -sg * n_.x, n_.y)) * off
+    hw = hw_(x); top = zt_(x); y = -hw * math.cos(a); z = top - (top - zk) * math.sin(a) ** 0.55
+    n_ = V3((0, y, (z - (top + zk) / 2) * 0.4)).normalized(); return V3((x, y, z)) + n_ * off
   # open cockpit: cut a tub into the deck
   bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.1, 0, zt_(0) - 0.25)); cu = bpy.context.object; cu.scale = (2.6, Ws * 0.62, 0.9)
   md = cu.modifiers.new('bv', 'BEVEL'); md.width = 0.25; md.segments = 4; bpy.context.view_layer.objects.active = cu; bpy.ops.object.transform_apply(scale=True); bpy.ops.object.modifier_apply(modifier='bv'); _cut(hull, cu)
   zf = zk + 0.12; panel(V3((-0.1, 0, zf)), (2.5, Ws * 0.55, 0.04), carbon, bevel=0.2)
+  if _hf('HW_SKIFF_COCKPIT'):   # 16 Dec: a padded coaming round the cockpit opening (the cut edge was a bare knife edge)
+    xc0, xc1, yc_, rc_ = -1.4, 1.2, Ws * 0.31, 0.25; cp_ = []
+    for cx_, cy_, a0_ in ((xc1 - rc_, yc_ - rc_, 0.0), (xc0 + rc_, yc_ - rc_, 0.5), (xc0 + rc_, -yc_ + rc_, 1.0), (xc1 - rc_, -yc_ + rc_, 1.5)):
+      for q_ in range(6):
+        a_ = math.pi * (a0_ + 0.5 * q_ / 5); x_ = cx_ + rc_ * math.cos(a_); y_ = cy_ + rc_ * math.sin(a_)
+        cp_.append(V3((x_, y_, zt_(x_) - 0.025 * abs(y_) / max(hw_(x_), 1e-3) + 0.012)))
+    tube(cp_ + [cp_[0]], 0.022, seat, taper=0.0, seg=10, wide=1.0, tall=0.8)
+  def bucket(x_):   # 16 Dec (HW_SKIFF_COCKPIT): a moulded bucket seat with side bolsters and a headrest on a carbon shell
+    pan = [[(x_ - 0.25 + 0.46 * i / 5, -0.23 + 0.46 * j / 6, zf + 0.245 + 0.06 * abs(-1 + 2 * j / 6) ** 4 + 0.015 * (i / 5)) for j in range(7)] for i in range(6)]
+    sheet_grid(pan, seat, 0.05, 'seat_pan')
+    bk = []
+    for i in range(8):
+      h_ = i / 7; z_ = zf + 0.27 + 0.62 * h_; w_ = 0.23 * (1 - 0.35 * max(0.0, h_ - 0.75) / 0.25)
+      bk.append([(x_ - 0.27 - 0.2 * 0.62 * h_ + 0.07 * abs(-1 + 2 * j / 6) ** 3, -w_ + 2 * w_ * j / 6, z_) for j in range(7)])
+    sheet_grid(bk, seat, 0.06, 'seat_back')
+    sheet_grid([[(p_[0] - 0.04, p_[1] * 1.04, p_[2]) for p_ in r_] for r_ in bk[:-1]], carbon, 0.008, 'seat_shell')
   for nm_, x_ in (('pilot', 0.55), ('passenger', -0.55)):   # tandem seats, belts, the pilot's side stick
-    panel(V3((x_, 0, zf + 0.22)), (0.5, 0.46, 0.1), seat, bevel=0.3); panel(V3((x_ - 0.3, 0, zf + 0.55)), (0.1, 0.46, 0.6), seat, pitch=-0.2, bevel=0.3)
+    if _hf('HW_SKIFF_COCKPIT'): bucket(x_)
+    else: panel(V3((x_, 0, zf + 0.22)), (0.5, 0.46, 0.1), seat, bevel=0.3); panel(V3((x_ - 0.3, 0, zf + 0.55)), (0.1, 0.46, 0.6), seat, pitch=-0.2, bevel=0.3)
     USE.append(('sit' if nm_ == 'pilot' else 'sit_aft', x_, 0.0, zf + 0.3))
     for sy in (-1, 1): bar(V3((x_ - 0.3, sy * 0.2, zf + 0.8)), V3((x_ + 0.05, -sy * 0.12, zf + 0.3)), 0.012, carbon, sides=4)
     feat('seat_belt_%s' % nm_, 'control', V3((x_ - 0.1, 0, zf + 0.5)), reach_from='sit' if nm_ == 'pilot' else 'sit_aft', tags=['seat_belt'], does='four-point harness')
   st = V3((0.95, 0.22, zf + 0.45)); bar(V3((0.95, 0.22, zf + 0.15)), st, 0.018, carbon, sides=8)
   feat('stick', 'control', st, reach_from='sit', tags=['stick'], does='side stick: climb, descend, turn; let go and it holds its place')
   dp = V3((1.25, 0, zt_(1.25) - 0.05)); panel(dp, (0.12, 0.6, 0.2), carbon, pitch=0.5, bevel=0.3)
+  if _hf('HW_SKIFF_COCKPIT'):   # the display's own glass in a bezel, and a glare hood over it
+    panel(dp + V3((-0.062, 0, 0.0)), (0.004, 0.5, 0.15), 'hw_lens', pitch=0.5, bevel=0.2)
+    sheet_grid([[(1.06 + 0.26 * i / 4, -0.33 + 0.66 * j / 8, zt_(1.25) + 0.08 + 0.05 * (1 - abs(-1 + 2 * j / 8) ** 2) + 0.03 * i / 4) for j in range(9)] for i in range(5)], carbon, 0.008, 'glare_hood')
   feat('flight_display', 'light', dp + V3((-0.07, 0, 0)), dir=V3((-1, 0, 0.3)), colour=[0.9, 0.95, 1.0], lumens=150, source='screen', tags=['screen'], does='height, charge, route home')
   # windscreen: real glass on two struts
   # curved in plan (ends sweep back 0.22 m) and raked 35 deg: a flat upright sheet read as a green board (hw10b review)
   g = [[(1.35 - 0.22 * (-0.5 + 0.1 * i) ** 2 / 0.25 - 0.055 * j, (-0.5 + 0.1 * i) * (1 - 0.06 * j / 6), zt_(1.35) + 0.02 + 0.06 * j) for j in range(7)] for i in range(11)]
   sheet_grid(g, gl, 0.01, 'screen_glass')
   # outrigger beams + four ducted fans (duct ring, hub motor, five blades, stator)
+  DUCT_ = _hf('HW_SKIFF_DUCT'); dpr_ = duct_profile(R, chord=0.32, t=0.17); rout_ = max(r_ for r_, z_ in dpr_ if abs(z_ - 0.02) < 0.03)   # outer wall at the beam's height
+  if DUCT_: accent = _mat('hw_paint_accent', None, 'blue_metal_plate', 1.5, target=tuple(F.get('accent', (0.05, 0.07, 0.1))), contrast=0.15, rough=0.4, smooth=True)
   for sx in (1, -1):
     xf = sx * Ls * 0.36
-    bar(V3((xf, -Ws / 2 - R - 0.25, zt_(xf) - 0.12)), V3((xf, Ws / 2 + R + 0.25, zt_(xf) - 0.12)), 0.06, carbon, sides=12)
+    if DUCT_:   # 16 Dec: the beam ran on through the duct wall and under the blades to the far side; it now ends at the
+      # duct's outer wall in a clamp collar on a saddle pad, and the motor hangs on its stator vanes as on real ducted fans
+      ye_ = Ws / 2 + R + 0.2 - rout_ - 0.005
+      bar(V3((xf, -ye_, zt_(xf) - 0.12)), V3((xf, ye_, zt_(xf) - 0.12)), 0.06, carbon, sides=16)
+    else: bar(V3((xf, -Ws / 2 - R - 0.25, zt_(xf) - 0.12)), V3((xf, Ws / 2 + R + 0.25, zt_(xf) - 0.12)), 0.06, carbon, sides=12)
     for sy in (1, -1):
       c_ = V3((xf, sy * (Ws / 2 + R + 0.2), zt_(xf) - 0.12))
-      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R, chord=0.32, t=0.17), ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet; thin crisp shroud (hw10b review: t 0.3 read as a soft torus)
+      do_ = revolve(c_ - V3((0, 0, 0.02)), dpr_, ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet; thin crisp shroud (hw10b review: t 0.3 read as a soft torus)
       revolve(c_ + V3((0, 0, 0.04)), [(0.0, 0.11), (0.06, 0.1), (0.1, 0.07), (0.12, 0.03), (0.12, -0.02), (0.0, -0.02)], carbon, n=32, name='spinner')
       revolve(c_ - V3((0, 0, 0.12)), [(0.0, 0.1), (0.1, 0.1), (0.1, -0.06), (0.06, -0.12), (0.0, -0.13)], carbon, n=32, name='motor')
-      for q in range(5):   # twisted blades: wide steep root, narrow flat tip
-        aa = 2 * math.pi * q / 5 + 0.3; er = V3((math.cos(aa), math.sin(aa), 0)); et = V3((-math.sin(aa), math.cos(aa), 0)); g_ = []
+      nb_ = 7 if DUCT_ else 5
+      for q in range(nb_):   # twisted blades: wide steep root, narrow flat tip (16 Dec: seven slim blades to the duct wall, not five paddles)
+        aa = 2 * math.pi * q / nb_ + 0.3; er = V3((math.cos(aa), math.sin(aa), 0)); et = V3((-math.sin(aa), math.cos(aa), 0)); g_ = []
         for k in range(8):
-          r_ = 0.12 + (R - 0.13) * k / 7; ch = 0.15 - 0.07 * k / 7; pt = math.radians(38 - 22 * k / 7)
+          if DUCT_: r_ = 0.12 + (R + 0.004 - 0.12) * k / 7; ch = 0.11 - 0.05 * k / 7; pt = math.radians(40 - 24 * k / 7)
+          else: r_ = 0.12 + (R - 0.13) * k / 7; ch = 0.15 - 0.07 * k / 7; pt = math.radians(38 - 22 * k / 7)
           g_.append([c_ + V3((0, 0, 0.03)) + er * r_ + (et * math.cos(pt) + V3((0, 0, math.sin(pt)))) * (ch * u_) for u_ in (-0.5, -0.15, 0.2, 0.5)])
-        sheet_grid(g_, carbon, 0.012, 'blade')
+        sheet_grid(g_, carbon, 0.01 if DUCT_ else 0.012, 'blade')
+      if DUCT_:
+        # leading-edge erosion strip over the bell mouth (dark), a stiffening band round the outside with its screws,
+        # the beam's clamp collar on a saddle pad, and a wire inlet guard (eight spokes, two rings) on the lip
+        cd_ = c_ - V3((0, 0, 0.02))   # the erosion strip is the lip's own top faces in dark (no extra triangles)
+        do_.data.materials.append(M[carbon])
+        for p_ in do_.data.polygons:
+          if p_.center.z - cd_.z > 0.32 / 2 - 0.032: p_.material_index = 1
+        zb_ = -0.04; rb_ = max(r_ for r_, z_ in dpr_ if abs(z_ - zb_) < 0.03) + 0.002
+        revolve(cd_, [(rb_, zb_ - 0.03), (rb_ + 0.006, zb_ - 0.027), (rb_ + 0.006, zb_ + 0.027), (rb_, zb_ + 0.03)], accent, n=72, name='duct_band')
+        for q in range(16):
+          a_ = 2 * math.pi * (q + 0.5) / 16; d_ = V3((math.cos(a_), math.sin(a_), 0)); _tbar(cd_ + d_ * (rb_ + 0.004) + V3((0, 0, zb_)), cd_ + d_ * (rb_ + 0.011) + V3((0, 0, zb_)), 0.006, steel, sides=6)
+        yw_ = -sy * (rout_ - 0.01); cc_ = V3((xf, c_.y + yw_, c_.z))
+        bar(cc_ + V3((0, -sy * 0.0, 0)), cc_ + V3((0, -sy * 0.09, 0)), 0.075, carbon, sides=20)   # clamp collar
+        panel(cc_ + V3((0, sy * 0.005, 0)), (0.2, 0.025, 0.2), carbon, bevel=0.3)                 # saddle pad on the duct
+        _bolts([cc_ + V3((dx_, -sy * 0.015, dz_)) for dx_ in (-0.08, 0.08) for dz_ in (-0.08, 0.08)], V3((0, -sy, 0)), 0.009, steel)
+        rg_ = dpr_[0][0]; zg_ = dpr_[0][1] - 0.02 + 0.008   # the guard's rim rests on the lip's crest
+        zg0_ = zg_ + 0.022; zr_ = lambda r_: zg0_ + (zg_ - zg0_) * (r_ - 0.1) / (rg_ - 0.1)
+        for q in range(8):
+          a_ = 2 * math.pi * q / 8 + 0.2; d_ = V3((math.cos(a_), math.sin(a_), 0)); _tbar(c_ + d_ * 0.1 + V3((0, 0, zg0_)), c_ + d_ * rg_ + V3((0, 0, zg_)), 0.004, steel, sides=6)
+        for rr_ in (0.42, rg_):
+          turned(c_ + V3((0, 0, zr_(rr_))), V3((0, 0, 1)), [(rr_ + 0.005 * math.cos(2 * math.pi * k / 5), 0.005 * math.sin(2 * math.pi * k / 5)) for k in range(5)], steel, seg=48, closed=True)
       for q in range(3):   # stator vanes behind the fan carry the motor
         aa = 2 * math.pi * q / 3; er = V3((math.cos(aa), math.sin(aa), 0))
         g_ = [[c_ + er * (0.1 + (R + 0.02 - 0.1) * k / 3) + V3((0, 0, z_)) for z_ in (-0.16, -0.06)] for k in range(4)]
         sheet_grid(g_, steel, 0.014, 'stator')
       feat('fan_%s_%s' % ('fwd' if sx > 0 else 'aft', 'port' if sy > 0 else 'starboard'), 'control', c_ + V3((0, 0, 0.06)), does='ducted electric fan: lift and control')
   for sy in (1, -1):   # rubbing strake along the sheer: a real edge where deck meets side
-    tube([V3((x_, sy * (hw_(x_) + 0.01), zt_(x_) - 0.05)) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 15 for k in range(16)]], 0.028, carbon, taper=0.0, seg=8, wide=1.0, tall=1.6)
+    if HULL_: tube([hp_(x_, 0.12 if sy < 0 else math.pi - 0.12, 0.012) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 23 for k in range(24)]], 0.028, carbon, taper=0.0, seg=10, wide=1.0, tall=1.6)   # on the built gunwale
+    else: tube([V3((x_, sy * (hw_(x_) + 0.01), zt_(x_) - 0.05)) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 15 for k in range(16)]], 0.028, carbon, taper=0.0, seg=8, wide=1.0, tall=1.6)
   # hw10b review (asset thread): one even white with no seams, hatches, stripes or small parts read as CG. Real composite
   # prototypes show panel joints, a cheat line, access hatches with fasteners, nav lights, an antenna and a pitot probe.
   seam = _mat('hw_seam', None, 'rubber_tiles', 4.0, target=(0.1, 0.1, 0.105), contrast=0.2, rough=0.6)
   accent = _mat('hw_paint_accent', None, 'blue_metal_plate', 1.5, target=tuple(F.get('accent', (0.05, 0.07, 0.1))), contrast=0.15, rough=0.4, smooth=True)
-  def hp_(x, a, off):   # point on the hull skin at station x, section angle a (0 = port sheer, pi/2 = keel), off proud of it
-    hw = hw_(x); top = zt_(x); y = -hw * math.cos(a); z = top - (top - zk) * math.sin(a) ** 0.55
-    n_ = V3((0, y, (z - (top + zk) / 2) * 0.4)).normalized(); return V3((x, y, z)) + n_ * off
-  for x_ in (-1.55, 1.45):   # panel joints round the hull
-    tube([hp_(x_, math.pi * (0.04 + 0.92 * k / 20), 0.005) for k in range(21)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
-  for a_ in (0.3, math.pi - 0.3):   # longitudinal joint below the strake
-    tube([hp_(xb + 0.15 + (Ls - 0.6) * k / 15, a_, 0.005) for k in range(16)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
-  for a_ in (0.62, math.pi - 0.62):   # cheat line: a dark stripe along each side
-    tube([hp_(xb + 0.1 + (Ls - 0.5) * k / 15, a_, 0.006) for k in range(16)], 0.03, accent, taper=0.0, seg=8, wide=0.25, tall=1.0)
+  if not (HULL_ and GAPS_):   # (HW_SKIFF_GAPS: the joints are grooves in the skin itself)
+    for x_ in (-1.55, 1.45):   # panel joints round the hull
+      tube([hp_(x_, math.pi * (0.04 + 0.92 * k / 20), 0.005) for k in range(21)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
+    for a_ in (0.3, math.pi - 0.3):   # longitudinal joint below the strake
+      tube([hp_(xb + 0.15 + (Ls - 0.6) * k / 15, a_, 0.005) for k in range(16)], 0.005, seam, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  for a_ in (0.62, math.pi - 0.62):   # cheat line: a dark stripe along each side (a painted stripe, 2 mm proud, on the gaps pass)
+    if GAPS_: tube([hp_(xb + 0.1 + (Ls - 0.5) * k / 23, a_, 0.0025) for k in range(24)], 0.03, accent, taper=0.0, seg=8, wide=0.08, tall=1.0)
+    else: tube([hp_(xb + 0.1 + (Ls - 0.5) * k / 15, a_, 0.006) for k in range(16)], 0.03, accent, taper=0.0, seg=8, wide=0.25, tall=1.0)
   for sy in (1, -1):   # battery access hatch, four fasteners
-    hc = hp_(-1.1, 0.45 if sy < 0 else math.pi - 0.45, 0.006); panel(hc, (0.4, 0.012, 0.2), paint, bevel=0.3)
-    for dx, dz in ((-0.17, -0.07), (0.17, -0.07), (-0.17, 0.07), (0.17, 0.07)): panel(hc + V3((dx, sy * 0.008, dz)), (0.014, 0.008, 0.014), steel, bevel=0.4)
+    if GAPS_:   # 16 Dec: a flush hatch in a 5 mm dark shut line (it stood 12 mm proud, a tile stuck on)
+      a_ = 0.45 if sy < 0 else math.pi - 0.45; hc = hp_(-1.1, a_, 0.0); nn_ = (hp_(-1.1, a_, 0.01) - hc) * 100
+      for k_, (w_, d_, m_) in enumerate(((0.41, 0.0012, seam), (0.4, 0.0026, paint))):
+        g_ = [[hp_(-1.1 + w_ / 2 * (-1 + 2 * i / 4), (a_ + (-1 + 2 * j / 4) * 0.12 * w_ / 0.4), d_) for j in range(5)] for i in range(5)]
+        sheet_grid([[tuple(p_) for p_ in r_] for r_ in g_], m_, 0.0016, 'hatch')
+      for dx, da in ((-0.17, -0.07), (0.17, -0.07), (-0.17, 0.07), (0.17, 0.07)):
+        p_ = hp_(-1.1 + dx, a_ + da * 1.25, 0.0036); _tbar(p_, p_ + nn_ * 0.003, 0.008, steel, sides=12)
+    else:
+      hc = hp_(-1.1, 0.45 if sy < 0 else math.pi - 0.45, 0.006); panel(hc, (0.4, 0.012, 0.2), paint, bevel=0.3)
+      for dx, dz in ((-0.17, -0.07), (0.17, -0.07), (-0.17, 0.07), (0.17, 0.07)): panel(hc + V3((dx, sy * 0.008, dz)), (0.014, 0.008, 0.014), steel, bevel=0.4)
   red = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.45, 0.02, 0.02), contrast=0.05, rough=0.15, smooth=True)
   grn = _mat('hw_lens_green', None, 'metal_plate_02', 3.0, target=(0.02, 0.35, 0.08), contrast=0.05, rough=0.15, smooth=True)
   xf0 = Ls * 0.36
+  LAMPS_ = _hf('HW_SKIFF_LAMPS') and 'turned' in globals()
+  if LAMPS_: lglass = glass_mat('hw_glass_lamp', (0.9, 0.91, 0.9), 0.01)
   for sy, m_, nm_ in ((1, red, 'port'), (-1, grn, 'starboard')):   # nav lights on the forward beam tips: red port, green starboard
-    np_ = V3((xf0, sy * (Ws / 2 + R + 0.29), zt_(xf0) - 0.12)); panel(np_, (0.07, 0.05, 0.05), m_, bevel=0.45)
+    np_ = V3((xf0, sy * (Ws / 2 + R + 0.29), zt_(xf0) - 0.12))
+    if LAMPS_:   # 16 Dec: on the duct's outer wall now the beam stops at the duct: a lamp body, reflector and coloured dome
+      np_ = V3((xf0, sy * (Ws / 2 + R + 0.2 + rout_ + 0.03), zt_(xf0) - 0.12))
+      panel(np_ - V3((0, sy * 0.022, 0)), (0.07, 0.02, 0.05), accent, bevel=0.4); _lamp(np_ + V3((0, sy * 0.012, 0)), V3((0, sy, 0)), 0.02, carbon, steel, m_, depth=0.03, seg=16)
+    else: panel(np_, (0.07, 0.05, 0.05), m_, bevel=0.45)
     feat('nav_light_%s' % nm_, 'light', np_ + V3((0, sy * 0.03, 0)), dir=V3((0, sy, 0)), colour=[1, 0.1, 0.1] if sy > 0 else [0.1, 1, 0.3], lumens=40, source='led', tags=['light'])
-  sp = V3((xb + 0.06, 0, zt_(xb + 0.06) - 0.15)); panel(sp, (0.04, 0.08, 0.04), lens, bevel=0.45)
+  sp = V3((xb + 0.06, 0, zt_(xb + 0.06) - 0.15))
+  if LAMPS_: _lamp(V3((xb + 0.02 - 0.008, 0, sp.z)), V3((-1, 0, 0)), 0.025, carbon, steel, lglass, depth=0.03, seg=16)   # strobe set in the transom
+  else: panel(sp, (0.04, 0.08, 0.04), lens, bevel=0.45)
   feat('strobe', 'light', sp + V3((-0.03, 0, 0)), dir=V3((-1, 0, 0)), colour=[1, 1, 1], lumens=200, source='led', tags=['light'])
   bar(V3((xb + 0.45, 0, zt_(xb + 0.45) - 0.02)), V3((xb + 0.38, 0, zt_(xb + 0.45) + 0.4)), 0.005, carbon, sides=6)   # whip antenna
   bar(V3((xn - 0.12, 0, zt_(xn - 0.12) - 0.18)), V3((xn + 0.2, 0, zt_(xn - 0.12) - 0.18)), 0.007, steel, sides=8)   # pitot probe
+  SKIDS_ = _hf('HW_SKIFF_SKIDS') and HULL_
   for sy in (1, -1):   # skids on struts
-    tube([V3((xb + 0.5 + (xn - 1.3 - xb) * q / 6, sy * 0.57, 0.035)) for q in range(7)] + [V3((xn - 0.55, sy * 0.53, 0.08)), V3((xn - 0.4, sy * 0.5, 0.18))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)   # flat skids: the whole run rests on the pad
-    for x_ in (-0.9, 0.9): bar(V3((x_, sy * 0.58, 0.05)), V3((x_, sy * 0.35, zk + 0.05)), 0.03, steel, sides=8)
+    if SKIDS_:   # 16 Dec: a bent skid tube (upturned toe, capped), rubber wear shoes where it meets the pad
+      sk_ = [V3((xb + 0.5 + (xn - 1.3 - xb) * q / 10, sy * 0.57, 0.035)) for q in range(11)] + [V3((xn - 0.62, sy * 0.555, 0.05)), V3((xn - 0.52, sy * 0.53, 0.1)), V3((xn - 0.44, sy * 0.51, 0.17))]
+      tube(sk_, 0.035, steel, taper=0.0, seg=16, wide=1.0, tall=1.0)
+      for x_ in (-0.9, 0.9): turned(V3((x_ - 0.14, sy * 0.57, 0.035)), V3((1, 0, 0)), [(0.039, 0.0), (0.041, 0.01), (0.041, 0.27), (0.039, 0.28)], carbon, seg=16)
+      turned(V3((xb + 0.5 - 0.004, sy * 0.57, 0.035)), V3((-1, 0, 0)), [(0.036, 0.0), (0.03, 0.012), (0.0005, 0.016)], carbon, seg=16, cap1=False)   # end plug
+    else:
+      tube([V3((xb + 0.5 + (xn - 1.3 - xb) * q / 6, sy * 0.57, 0.035)) for q in range(7)] + [V3((xn - 0.55, sy * 0.53, 0.08)), V3((xn - 0.4, sy * 0.5, 0.18))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)   # flat skids: the whole run rests on the pad
+      for x_ in (-0.9, 0.9): bar(V3((x_, sy * 0.58, 0.05)), V3((x_, sy * 0.35, zk + 0.05)), 0.03, steel, sides=8)
+  if SKIDS_:   # bent cross tubes skid to skid under the belly (one piece each, as on light helicopters), saddle clamps
+    for x_ in (-0.9, 0.9):
+      hb_ = sorted([(-y_, z_) for y_, z_, s_ in sec2(x_) if s_ >= 0.3])   # the bottom, port half, keel outwards (|y|, z)
+      def zb_(yy):
+        yy = abs(yy)
+        for (y0_, z0_), (y1_, z1_) in zip(hb_, hb_[1:]):
+          if y0_ <= yy <= y1_: return z0_ + (z1_ - z0_) * (yy - y0_) / max(1e-6, y1_ - y0_)
+        return hb_[-1][1]
+      ar_ = [V3((x_, -0.57, 0.035)), V3((x_, -0.566, 0.14)), V3((x_, -0.54, 0.25))] + [V3((x_, y_, zb_(y_) - 0.03)) for y_ in (-0.46, -0.36, -0.24, -0.12, 0.0, 0.12, 0.24, 0.36, 0.46)] + [V3((x_, 0.54, 0.25)), V3((x_, 0.566, 0.14)), V3((x_, 0.57, 0.035))]
+      tube(ar_, 0.028, steel, taper=0.0, seg=12, wide=1.0, tall=1.0)
+      for yq_ in (-0.32, 0.32):
+        zq_ = zb_(yq_); panel(V3((x_, yq_, zq_ - 0.03)), (0.09, 0.1, 0.06), carbon, bevel=0.3)
+        _bolts([V3((x_ + dx_, yq_, zq_ - 0.06)) for dx_ in (-0.03, 0.03)], V3((0, 0, -1)), 0.007, steel)
   for sy in (1, -1):
-    lp = V3((xn - 0.25, sy * 0.25, zt_(xn - 0.25) - 0.08)); panel(lp, (0.06, 0.16, 0.06), lens, bevel=0.4)
+    lp = V3((xn - 0.25, sy * 0.25, zt_(xn - 0.25) - 0.08))
+    if LAMPS_ and HULL_:   # 16 Dec: set into the bow's topsides, shining forward and down: body, reflector, clear lens
+      a_ = 0.18 if sy < 0 else math.pi - 0.18; p0_ = hp_(xn - 0.42, a_, 0.0); n0_ = (hp_(xn - 0.42, a_, 0.01) - p0_) * 100
+      d_ = (n0_ * 0.5 + V3((1, 0, -0.25)).normalized()).normalized(); lp = p0_ + d_ * 0.006
+      _lamp(lp, d_, 0.04, carbon, steel, lglass, depth=0.05, seg=20)
+    else: panel(lp, (0.06, 0.16, 0.06), lens, bevel=0.4)
     feat('landing_light_%s' % ('port' if sy > 0 else 'starboard'), 'light', lp + V3((0.04, 0, 0)), dir=V3((1, 0, -0.3)), colour=[1, 0.97, 0.9], lumens=1500, source='led', tags=['light', 'lamp'])
   feat('chime', 'sound', V3((1.25, 0, zt_(1.25) - 0.05)), cue='cabin_chime', reach_from='sit', tags=['horn'], does='a two-tone chime other fliers hear')
   hold = V3((-1.05, 0, zf + 0.05)); open_vessel(hold + V3((0, 0, 0.3)), (0.22, 0.3, 0.3), carbon, wall=0.008)
@@ -732,7 +1036,15 @@ def skyskiff():
   feat('locker_lid', 'openable', V3((hold.x, 0, lt0 + 0.012)), hinge=[0, 1, 0], reach_from='sit_aft', does='lid of the locker: lifts on its aft hinge, keeps things in when the skiff banks')
   # 15 Dec (Duet b3, honest re-check -5.2 vs bar -4): a flown prototype, not a clean render. Settings in fit: wear_trim,
   # wear_paint (vehicles/bakedetail.py, baked into the atlas, no triangles), grime (craft's dust pass).
-  if F.get('wear_trim', False):   # black rubber frame round the windscreen's top and sides (a bare glass edge read as
+  if _hf('HW_SKIFF_UNDER') and HULL_:   # 16 Dec: the belly as built: a keel rub strip, a drain plug at the transom,
+    # tie-down rings at the beam roots
+    tube([hp_(xb + 0.2 + (Ls - 0.75) * k / 23, math.pi / 2, 0.004) for k in range(24)], 0.014, carbon, taper=0.0, seg=8, wide=2.0, tall=0.7)
+    dpz_ = hp_(xb + 0.15, math.pi / 2, 0.0); turned(dpz_, V3((0, 0, -1)), [(0.022, 0.0), (0.022, 0.008), (0.012, 0.012), (0.0005, 0.013)], steel, seg=12, cap1=False)
+    for sx in (1, -1):
+      for sy in (1, -1):
+        xr_ = sx * Ls * 0.36; p_ = hp_(xr_ + 0.12 * sx, 0.5 if sy < 0 else math.pi - 0.5, 0.0)
+        turned(p_ + V3((0, sy * 0.03, -0.01)), V3((1, 0, 0)), [(0.03 + 0.007 * math.cos(2 * math.pi * k / 6), 0.007 * math.sin(2 * math.pi * k / 6)) for k in range(6)], steel, seg=20, closed=True)
+  if F.get('wear_trim', False) or _hf('HW_SKIFF_SCREEN'):   # black rubber frame round the windscreen's top and sides (a bare glass edge read as
     # a floating sheet); it sits on the glass's own edge rows
     gs_ = [[(1.35 - 0.22 * (-0.5 + 0.1 * i) ** 2 / 0.25 - 0.055 * j, (-0.5 + 0.1 * i) * (1 - 0.06 * j / 6), zt_(1.35) + 0.02 + 0.06 * j) for j in range(7)] for i in range(11)]
     edge_ = [V3(gs_[0][j]) for j in range(1, 7)] + [V3(gs_[i][6]) for i in range(1, 10)] + [V3(gs_[10][j]) for j in range(6, 0, -1)]
@@ -742,6 +1054,7 @@ def skyskiff():
                rub=0.35, rub_col=(0.3, 0.3, 0.29), recess=0.5, dust=(0.22, 0.2, 0.17), mottle=0.15, rough_var=0.35)   # chips by the skids, rain run down from the sheer, rubbed strake and hatch edges
     paint_wear(ductp, rub=0.5, rub_col=(0.22, 0.2, 0.19), recess=0.4, dust=(0.22, 0.2, 0.17), mottle=0.12, rough_var=0.3)   # duct lips eroded by the intake air
   USE.append(('board', 0.0, Ws / 2 + 0.3, 0.0)); USE.append(('drive', 0.55, 0.0, zf + 0.3))
+  _true_steel(False)
 
 
 # ------------------------------------------------------------------------------------------------------- mooring mast

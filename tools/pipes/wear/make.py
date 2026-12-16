@@ -742,7 +742,9 @@ def mottle(g, amp, scale):
     ca.data[li].color = (k, k * (1 + 0.15 * amp * n), k * (1 + 0.3 * amp * n), 1.0)
   me.color_attributes.active_color = ca
   for mat in me.materials:
-    nt = mat.node_tree; b = nt.nodes['Principled BSDF']; lk = b.inputs['Base Color'].links[0]; src = lk.from_socket
+    nt = mat.node_tree; b = nt.nodes['Principled BSDF']
+    if not b.inputs['Base Color'].links: continue   # plain hardware (zips, buckles): flat colour, no scan to mottle
+    lk = b.inputs['Base Color'].links[0]; src = lk.from_socket
     at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'Col'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
     mx.inputs['Factor'].default_value = 1.0; nt.links.new(src, mx.inputs[6]); nt.links.new(at.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
 
@@ -1489,6 +1491,7 @@ def build_shell(R):
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
+  import sewn; sewn._rim_uv(g, MATS.get(R.get('material'), {}).get('tex_m', 0.5))   # rim walls: real-scale planar UVs, not collapsed
   if R.get('sole'):
     if R.get('shoe'): import footwear; footwear.sole(g, R['sole'])
     elif R['sole'].get('mode') == 'outsole': add_outsole(g, R['sole'])
@@ -1711,6 +1714,81 @@ def soft_box(w, d_, h, cuts=5, round_=0.55, jitter=0.001):
     r = q.lerp(sp, round_ * 0.5)
     v.co = Vector((r.x * w, r.y * d_, r.z * h)) + Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))) * jitter
   return bm
+def _tube_obj(name, pts, r, mat, closed=False):
+  cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 2; cu.use_fill_caps = True
+  sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1); sp.use_cyclic_u = closed
+  for i, x in enumerate(pts): sp.points[i].co = (x.x, x.y, x.z, 1)
+  t = bpy.data.objects.new(name, cu); sc.collection.objects.link(t); sel([t]); bpy.ops.object.convert(target='MESH')
+  t = bpy.context.view_layer.objects.active; t.data.materials.append(mat); return t
+
+def _box_obj(name, size, M, mat):
+  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+  for v in bm.verts: v.co = M @ Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat)
+  o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
+
+def pack_zips(o, pk, P):
+  """zip runs on a day pack (16 Dec owner review: plain items lacked their small parts): the main zip arcs over the
+  top of the bag from one side to the other, the pocket zip runs across the pocket's top; each is a tape of coil
+  teeth (a fine ridge of little boxes) with a slider and a pull tab. Found by casting rays out of the bag in a plane
+  (local frame, -Y = out from the back), so they sit on the stuffed surface whatever its shape."""
+  from mathutils.bvhtree import BVHTree
+  tape = plain_mat('zip_tape_nylon', (0.04, 0.04, 0.045), 0.55, 0.2); metal = plain_mat('zip_pull_metal', (0.32, 0.32, 0.33), 0.35, 0.25)
+  outs = []; w, d_, h = P.get('size', [0.29, 0.13, 0.42])
+  def run(ob_, c, a0, a1, axis_u, axis_v, name):
+    bm = bmesh.new(); bm.from_mesh(ob_.data); bt = BVHTree.FromBMesh(bm); bm.free(); pts = []
+    for a in np.linspace(math.radians(a0), math.radians(a1), 90):
+      dv = (axis_u * math.cos(a) + axis_v * math.sin(a)).normalized(); hit = bt.ray_cast(c + dv * 0.5, -dv)
+      if hit[0] is not None: pts.append(hit[0] + hit[1] * 0.0015)
+    if len(pts) < 10: return
+    outs.append(_tube_obj(name + '_zip_tape', pts, 0.0028, tape))
+    q = pts[len(pts) // 5]; t_ = (pts[len(pts) // 5 + 1] - q).normalized(); nrm = (q - c).normalized()
+    M = Matrix.Translation(q + nrm * 0.003) @ Matrix((t_, nrm.cross(t_), nrm)).transposed().to_4x4()
+    outs.append(_box_obj(name + '_zip_slider_metal', (0.012, 0.007, 0.004), M, metal))
+    side = nrm.cross(t_); down = Vector((0, 0, -1)); down -= nrm * down.dot(nrm); down.normalize()
+    M2 = Matrix.Translation(q + nrm * 0.0045 + down * 0.016) @ Matrix((down.cross(nrm), down, nrm)).transposed().to_4x4()
+    outs.append(_box_obj(name + '_zip_pull_metal', (0.008, 0.024, 0.0018), M2, metal))
+  # main zip: plane parallel to the back, a little out from the middle, from low on one side over the top to the other
+  run(o, Vector((0, -d_ * 0.18, h * 0.1)), -15, 195, Vector((1, 0, 0)), Vector((0, 0, 1)), 'main')
+  # pocket zip: across the pocket's top, plane through the pocket's middle facing out
+  pw, pd_, ph = w * 0.72, d_ * 0.42, h * 0.38
+  run(pk, Vector((0, -(d_ * 0.5 + pd_ * 0.35), -h * 0.22 + ph * 0.1)), 30, 150, Vector((1, 0, 0)), Vector((0, -0.6, 1)), 'pocket')
+  return outs
+
+def strap_buckles(R):
+  """ladder-lock buckle + webbing tail at the low front end of each shoulder strap: a trim (tw_detail, not gated,
+  weights from the strap like the sewn details)"""
+  res = []
+  for spec in R.get('hardware', []):
+    g = next((p_ for p_ in parts if p_.name == IID + '_' + spec['part']), None)
+    if g is None: continue
+    W = g.matrix_world; P_ = [W @ v.co for v in g.data.vertices]; N_ = [(W.to_3x3() @ v.normal).normalized() for v in g.data.vertices]
+    ymin = min(p_.y for p_ in P_)   # the strap's chest end: the forward-most outer surface (inner faces of the back
+    # half also face -y; picking them put the buckle inside the chest)
+    fr = [i for i, p_ in enumerate(P_) if N_[i].y < -0.3 and p_.y < ymin + 0.02]
+    if not fr: continue
+    zlo = min(P_[i].z for i in fr); band = [i for i in fr if abs(P_[i].z - zlo - spec.get('up', 0.02)) < 0.012]
+    if not band: continue
+    c = sum((P_[i] for i in band), Vector()) / len(band); n = sum((N_[i] for i in band), Vector()).normalized()
+    up = Vector((0, 0, 1)); up -= n * up.dot(n); up.normalize(); side = up.cross(n)
+    M = Matrix((side, up, n)).transposed().to_4x4(); mat = plain_mat(spec.get('name', 'buckle') + '_plastic', tuple(spec.get('col', (0.1, 0.1, 0.105))), 0.45, 0.5)
+    th = spec.get('th', 0.0035); bw, bh_ = spec.get('w', 0.032), spec.get('h', 0.024); lift = spec.get('lift', 0.006)
+    bits = []
+    for k_, (sx, sy, ox, oy) in enumerate(((bw, 0.004, 0, bh_ / 2 - 0.002), (bw, 0.004, 0, -bh_ / 2 + 0.002), (bw, 0.003, 0, 0),
+                                           (0.004, bh_, bw / 2 - 0.002, 0), (0.004, bh_, -bw / 2 + 0.002, 0))):
+      bits.append(_box_obj('%s_%s_%d' % (g.name, spec.get('name', 'buckle'), k_), (sx, sy, th),
+                           Matrix.Translation(c + n * lift + side * ox + up * oy) @ M, mat))
+    # webbing tail hanging below the buckle
+    web = plain_mat(spec.get('name', 'buckle') + '_webbing_nylon', tuple(spec.get('web_col', (0.05, 0.05, 0.055))), 0.6, 0.2)
+    bits.append(_box_obj('%s_webbing' % g.name, (bw * 0.75, spec.get('tail', 0.09), 0.0016), Matrix.Translation(c + n * (lift - 0.002) - up * (spec.get('tail', 0.09) / 2 + bh_ / 2)) @ M, web))
+    sel(bits, bits[0]); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = '%s_%s' % (g.name, spec.get('name', 'buckle'))
+    for vg in g.vertex_groups: o.vertex_groups.new(name=vg.name)
+    dt = o.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = g; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+    dt.vert_mapping = 'NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+    sel([o]); bpy.ops.object.modifier_apply(modifier='dt'); adopt(o); o['tw_detail'] = True; res.append(o)
+    print('HARDWARE', o.name, len(o.data.vertices), flush=True)
+  return res
+
 def build_pack(P):
   """backpack / carry pack: stuffed main body against the upper back, front pocket, top grab loop; rides spine_03
   (shoulder straps are shell parts of the same set, cut from the skin over each shoulder)"""
@@ -1726,12 +1804,16 @@ def build_pack(P):
   me3 = bpy.data.meshes.new('loop'); bm.to_mesh(me3); bm.free(); lp = bpy.data.objects.new(IID + '_loop', me3); sc.collection.objects.link(lp)
   # local -Y of the pack faces OUT (away from the back); +Y side lies against the back
   rot = (n).to_track_quat('-Y', 'Z').to_matrix().to_4x4()
-  for ob_ in (o, pk, lp):
+  zips = pack_zips(o, pk, P) if P.get('zips', True) else []   # local frame, before the pack is placed
+  for ob_ in [o, pk, lp] + zips:
     ob_.matrix_world = Matrix.Translation(at + n * (d_ * 0.5)) @ rot
     sel([ob_]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
   mat = material(P['material'])
-  for ob_ in (o, pk, lp): uv_real_scale(ob_, MATS[P['material']].get('tex_m', 0.5)); ob_.data.materials.append(mat)
-  sel([o, pk, lp], o); bpy.ops.object.join(); bpy.ops.object.shade_smooth()
+  for ob_, lab in ((o, None), (pk, 'pocket'), (lp, 'grabloop')):   # own named copies: the shared small-detail gate
+    uv_real_scale(ob_, MATS[P['material']].get('tex_m', 0.5)); m_ = mat if not lab else mat.copy()
+    if lab: m_.name = '%s_%s' % (mat.name, lab)
+    ob_.data.materials.append(m_)
+  sel([o, pk, lp] + zips, o); bpy.ops.object.join(); bpy.ops.object.shade_smooth()
   mottle(o, MATS[P['material']].get('mottle', 0.2), MATS[P['material']].get('mottle_m', 0.2))
   conform_rigid(o, P.get('bone', 'spine_03'), P.get('conform_gap', 0.008))
   rigid(o, P.get('bone', 'spine_03')); o['tw_pack'] = True
@@ -1870,6 +1952,7 @@ elif kind == 'set':
     elif P['kind'] == 'pouch': parts.append(build_pouch(P))
     elif P['kind'] == 'necklace': parts.append(build_necklace(P))
     elif P['kind'] == 'pack': parts.append(build_pack(P))
+  if R.get('hardware'): FURS.extend(strap_buckles(R))
 rep['verts'] = sum(len(p.data.vertices) for p in parts)
 
 if any(p_.get('tw_cloth') for p_ in parts) and os.environ.get('CLOTH_ALL_CLIPS') == '1':
@@ -1906,7 +1989,10 @@ def sheet():
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50; cam.data.clip_start = 0.05
   ENV.hide_render = True
   shots = []
-  for nm, frac, yaw in [('rest', 0, 0), ('rest', 0, 180), ('Walk_Loop', 0.3, 30), ('Sprint_Loop', 0.5, 60), ('Sitting_Idle_Loop', 0.5, 20), ('Crouch_Idle_Loop', 0.5, 20), ('OverhandThrow', 0.45, 0)]:
+  POSES = [('rest', 0, 0), ('rest', 0, 180), ('Walk_Loop', 0.3, 30), ('Sprint_Loop', 0.5, 60), ('Sitting_Idle_Loop', 0.5, 20), ('Crouch_Idle_Loop', 0.5, 20), ('OverhandThrow', 0.45, 0)]
+  if os.environ.get('SHEET_POSES'):   # debugging a clip: SHEET_POSES='Jump_Start:0.4:20,Jump_Start:0.6:90'
+    POSES = [(a_.split(':')[0], float(a_.split(':')[1]), float(a_.split(':')[2])) for a_ in os.environ['SHEET_POSES'].split(',')]
+  for nm, frac, yaw in POSES:
     if nm == 'rest': rest_pose()
     else:
       a = play(nm)

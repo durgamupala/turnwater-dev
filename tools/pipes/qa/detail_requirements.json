@@ -271,6 +271,1735 @@
    "details": {},
    "min_small": 125,
    "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "hw_sky_skiff": {
+   "details": {},
+   "min_small": 160,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_skytram_cabin": {
+   "details": {},
+   "min_small": 420,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_lift_hull": {
+   "details": {},
+   "min_small": 35,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_glass_bridge": {
+   "details": {},
+   "min_small": 66,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_mooring_mast": {
+   "details": {},
+   "min_small": 300,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_rope_tower": {
+   "details": {},
+   "min_small": 180,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_sky_dock": {
+   "details": {},
+   "min_small": 440,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_sky_plaza": {
+   "details": {},
+   "min_small": 600,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_lift_cell": {
+   "details": {},
+   "min_small": 7,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island_lobed": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island_tiered": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "camera": {
+   "details": {
+    "lens": [
+     "lens"
+    ],
+    "zoom_ring": [
+     "zoom"
+    ],
+    "dials": [
+     "dial"
+    ],
+    "shutter": [
+     "shutter"
+    ],
+    "screen": [
+     "screen"
+    ],
+    "strap": [
+     "strap"
+    ]
+   }
+  },
+  "smartphone": {
+   "details": {
+    "screen": [
+     "display",
+     "screen"
+    ],
+    "keys": [
+     "key_power",
+     "key_vol"
+    ],
+    "camera_glass": [
+     "black glass"
+    ],
+    "frame": [
+     "frame"
+    ]
+   }
+  },
+  "valve_radio": {
+   "details": {
+    "knobs": [
+     "knob"
+    ],
+    "dial_scale": [
+     "scale",
+     "pointer"
+    ],
+    "screws": [
+     "screw"
+    ],
+    "back": [
+     "back"
+    ],
+    "cord": [
+     "cord"
+    ]
+   }
+  },
+  "mantel_clock": {
+   "details": {
+    "bezel": [
+     "bezel"
+    ],
+    "hands": [
+     "hand"
+    ],
+    "feet": [
+     "foot"
+    ],
+    "key": [
+     "key"
+    ]
+   }
+  },
+  "pocket_watch": {
+   "details": {
+    "crystal": [
+     "crystal"
+    ],
+    "hands": [
+     "hand"
+    ],
+    "crown": [
+     "crown"
+    ],
+    "chain": [
+     "chain"
+    ],
+    "dial": [
+     "dial"
+    ]
+   }
+  },
+  "claw_hammer": {
+   "details": {
+    "face": [
+     "face"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "nails": [
+     "nail"
+    ]
+   }
+  },
+  "hand_saw": {
+   "details": {
+    "blade": [
+     "blade"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "screws": [
+     "screw"
+    ]
+   }
+  },
+  "screwdriver": {
+   "details": {
+    "shaft": [
+     "shaft"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "band": [
+     "band"
+    ]
+   }
+  },
+  "pliers": {
+   "details": {
+    "jaws": [
+     "forged steel"
+    ],
+    "grips": [
+     "grip"
+    ],
+    "pivot": [
+     "upper"
+    ]
+   }
+  },
+  "spanner": {
+   "details": {
+    "forging": [
+     "forged"
+    ],
+    "bolt": [
+     "bolt"
+    ]
+   }
+  },
+  "tape_measure": {
+   "details": {
+    "blade": [
+     "blade"
+    ],
+    "hook": [
+     "hook"
+    ],
+    "lock": [
+     "lock"
+    ],
+    "case": [
+     "case"
+    ],
+    "grip": [
+     "rubber"
+    ]
+   }
+  },
+  "wood_chisel": {
+   "details": {
+    "ferrule": [
+     "ferrule"
+    ],
+    "blade": [
+     "ground steel"
+    ],
+    "edge": [
+     "honed edge"
+    ],
+    "handle": [
+     "handle"
+    ]
+   }
+  },
+  "iron_hatchet": {
+   "details": {
+    "haft": [
+     "haft"
+    ],
+    "edge": [
+     "edge"
+    ],
+    "whetstone": [
+     "whetstone"
+    ]
+   }
+  },
+  "cordless_drill": {
+   "details": {
+    "chuck": [
+     "chuck"
+    ],
+    "trigger": [
+     "trigger"
+    ],
+    "battery": [
+     "battery"
+    ],
+    "bits": [
+     "bit"
+    ],
+    "grip": [
+     "grip"
+    ]
+   }
+  },
+  "corded_drill": {
+   "details": {
+    "chuck": [
+     "chuck"
+    ],
+    "trigger": [
+     "trigger"
+    ],
+    "cord": [
+     "cord"
+    ],
+    "chuck_key": [
+     "chuck_key"
+    ],
+    "grip": [
+     "grip"
+    ]
+   }
+  },
+  "desktop_computer": {
+   "details": {
+    "screen": [
+     "display"
+    ],
+    "keyboard": [
+     "keyboard",
+     "keycaps"
+    ],
+    "mouse": [
+     "mouse"
+    ],
+    "ports": [
+     "port"
+    ],
+    "power_key": [
+     "key_power"
+    ]
+   }
+  },
+  "smart_speaker": {
+   "details": {
+    "fabric": [
+     "knit fabric"
+    ],
+    "keys": [
+     "key_"
+    ],
+    "light_ring": [
+     "light_ring",
+     "light ring"
+    ],
+    "feet": [
+     "foot"
+    ]
+   }
+  },
+  "patient_monitor": {
+   "details": {
+    "screen": [
+     "vitals display"
+    ],
+    "cuff": [
+     "cuff"
+    ],
+    "finger_clip": [
+     "finger_clip",
+     "clip"
+    ],
+    "stand": [
+     "stand"
+    ],
+    "casters": [
+     "caster"
+    ]
+   }
+  },
+  "launch_console": {
+   "details": {
+    "keys": [
+     "key_"
+    ],
+    "guard": [
+     "guard"
+    ],
+    "screens": [
+     "display"
+    ],
+    "headset": [
+     "headset"
+    ]
+   }
+  },
+  "departures_board": {
+   "details": {
+    "display": [
+     "board display"
+    ],
+    "vents": [
+     "vent"
+    ]
+   }
+  },
+  "light_bulb": {
+   "details": {
+    "filament": [
+     "filament"
+    ],
+    "cap": [
+     "lamp cap"
+    ],
+    "glass": [
+     "lamp glass"
+    ],
+    "carton": [
+     "carton"
+    ]
+   }
+  },
+  "first_aid_kit": {
+   "details": {
+    "lid": [
+     "lid"
+    ],
+    "cross": [
+     "cross"
+    ],
+    "bandages": [
+     "bandage"
+    ],
+    "scissors": [
+     "scissor"
+    ]
+   }
+  },
+  "pocket_compass": {
+   "details": {
+    "glass": [
+     "compass glass"
+    ],
+    "card": [
+     "card"
+    ],
+    "lid": [
+     "lid"
+    ],
+    "pouch": [
+     "pouch"
+    ]
+   }
+  },
+  "ink_brayer": {
+   "details": {
+    "roller": [
+     "roller"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "ink": [
+     "ink"
+    ],
+    "frame": [
+     "frame"
+    ]
+   }
+  },
+  "pinwheel_reckoner": {
+   "details": {
+    "levers": [
+     "lever"
+    ],
+    "crank": [
+     "crank"
+    ],
+    "carriage": [
+     "carriage"
+    ]
+   }
+  },
+  "satellite_dish": {
+   "details": {
+    "dish": [
+     "dish"
+    ],
+    "lnb": [
+     "lnb"
+    ],
+    "ballast": [
+     "ballast"
+    ],
+    "coax": [
+     "coax"
+    ]
+   }
+  },
+  "frame_drum": {
+   "details": {
+    "head": [
+     "drum head"
+    ],
+    "hoop": [
+     "hoop"
+    ],
+    "lacing": [
+     "lacing",
+     "thong"
+    ],
+    "beater": [
+     "beater"
+    ]
+   }
+  },
+  "bow_drill": {
+   "details": {
+    "bow": [
+     "bow"
+    ],
+    "spindle": [
+     "spindle"
+    ],
+    "bearing": [
+     "bearing"
+    ],
+    "hearth_board": [
+     "board"
+    ],
+    "tinder": [
+     "tinder"
+    ]
+   }
+  },
+  "pump_drill": {
+   "details": {
+    "flywheel": [
+     "flywheel"
+    ],
+    "bar": [
+     "bar"
+    ],
+    "cord": [
+     "cord",
+     "thong"
+    ],
+    "borer": [
+     "flint"
+    ],
+    "binding": [
+     "sinew"
+    ]
+   }
+  },
+  "stone_adze": {
+   "details": {
+    "blade": [
+     "blade"
+    ],
+    "haft": [
+     "haft"
+    ],
+    "lashing": [
+     "lashing",
+     "sinew"
+    ]
+   }
+  },
+  "hunting_bow": {
+   "details": {
+    "arrows": [
+     "arrow"
+    ],
+    "grip_wrap": [
+     "grip wrap"
+    ],
+    "fletching": [
+     "feather"
+    ],
+    "points": [
+     "flint"
+    ]
+   }
+  },
+  "hunting_spear": {
+   "details": {
+    "point": [
+     "flint"
+    ],
+    "lashing": [
+     "sinew"
+    ],
+    "pitch": [
+     "pitch"
+    ]
+   }
+  },
+  "hide_scraper": {
+   "details": {
+    "blade": [
+     "flint"
+    ],
+    "binding": [
+     "sinew"
+    ],
+    "awl": [
+     "awl"
+    ]
+   }
+  },
+  "spear_thrower": {
+   "details": {
+    "hook": [
+     "bone"
+    ],
+    "darts": [
+     "dart"
+    ],
+    "fletching": [
+     "feather"
+    ],
+    "binding": [
+     "sinew"
+    ]
+   }
+  },
+  "bronze_knife": {
+   "details": {
+    "blade": [
+     "bronze"
+    ],
+    "grip": [
+     "grip"
+    ],
+    "sheath": [
+     "sheath"
+    ]
+   }
+  },
+  "bronze_hammer": {
+   "details": {
+    "head": [
+     "bronze"
+    ],
+    "haft": [
+     "haft"
+    ],
+    "wedge": [
+     "wedge"
+    ]
+   }
+  },
+  "smith_tongs": {
+   "details": {
+    "jaws": [
+     "forged"
+    ],
+    "pivot": [
+     "upper"
+    ]
+   }
+  },
+  "hand_plane": {
+   "details": {
+    "iron": [
+     "plane iron"
+    ],
+    "cap_screw": [
+     "cap screw"
+    ],
+    "shavings": [
+     "shaving"
+    ]
+   }
+  },
+  "flint_sickle": {
+   "details": {
+    "teeth": [
+     "flint"
+    ],
+    "haft": [
+     "haft"
+    ],
+    "pitch": [
+     "pitch"
+    ]
+   }
+  },
+  "sewing_kit": {
+   "details": {
+    "needles": [
+     "needle"
+    ],
+    "thread": [
+     "thread"
+    ],
+    "hide": [
+     "buckskin",
+     "hide"
+    ]
+   }
+  },
+  "rawhide_rattle": {
+   "details": {
+    "rawhide": [
+     "rawhide"
+    ],
+    "pebbles": [
+     "pebble"
+    ],
+    "handle": [
+     "ash"
+    ]
+   }
+  },
+  "fish_leister": {
+   "details": {
+    "prongs": [
+     "bone"
+    ],
+    "binding": [
+     "sinew"
+    ],
+    "pitch": [
+     "pitch"
+    ]
+   }
+  },
+  "antler_hoe": {
+   "details": {
+    "blade": [
+     "antler"
+    ],
+    "haft": [
+     "ash"
+    ]
+   }
+  },
+  "kettle": {
+   "details": {
+    "switch": [
+     "rocker"
+    ],
+    "lid_button": [
+     "lid_button"
+    ],
+    "level_window": [
+     "window"
+    ],
+    "power_base": [
+     "base"
+    ],
+    "cord": [
+     "cord"
+    ],
+    "spout": [
+     "spout"
+    ],
+    "lid": [
+     "lid_dome"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "toaster": {
+   "details": {
+    "lever": [
+     "lever"
+    ],
+    "browning_dial": [
+     "dial"
+    ],
+    "cancel_button": [
+     "cancel"
+    ],
+    "crumb_tray": [
+     "crumb_tray"
+    ],
+    "feet": [
+     "feet"
+    ],
+    "slots": [
+     "channel",
+     "guards"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "tv": {
+   "details": {
+    "cables": [
+     "cable"
+    ],
+    "stand": [
+     "stand"
+    ],
+    "vents_ports": [
+     "vents",
+     "portbay"
+    ],
+    "ir_window": [
+     "irwin"
+    ],
+    "status_light": [
+     "status"
+    ],
+    "remote": [
+     "remote"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "book_stack": {
+   "details": {
+    "spines": [
+     "spine"
+    ],
+    "page_blocks": [
+     "pages"
+    ],
+    "spine_titles": {
+     "words": [
+      "gilt print"
+     ],
+     "mat": true
+    },
+    "covers": [
+     "board"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "denim_jeans": {
+   "details": {
+    "waistband": [
+     "waistband"
+    ],
+    "belt_loops": [
+     "beltloop"
+    ],
+    "pockets": [
+     "pocket"
+    ],
+    "fly": [
+     "fly"
+    ],
+    "rivets": [
+     "rivet"
+    ],
+    "button": [
+     "button"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   },
+   "min_small": 12
+  },
+  "chino_shorts": {
+   "details": {
+    "waistband": [
+     "waistband"
+    ],
+    "belt_loops": [
+     "beltloop"
+    ],
+    "pockets": [
+     "pocket"
+    ],
+    "fly": [
+     "fly"
+    ],
+    "button": [
+     "button"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   }
+  },
+  "corduroy_trousers": {
+   "details": {
+    "waistband": [
+     "waistband"
+    ],
+    "belt_loops": [
+     "beltloop"
+    ],
+    "pockets": [
+     "pocket"
+    ],
+    "fly": [
+     "fly"
+    ],
+    "button": [
+     "button"
+    ],
+    "turn_ups": [
+     "hem"
+    ]
+   }
+  },
+  "cotton_tee": {
+   "details": {
+    "collar": [
+     "collar"
+    ],
+    "sleeve_hems": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   }
+  },
+  "fleece_sweatshirt": {
+   "details": {
+    "collar": [
+     "collar"
+    ],
+    "cuffs": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ]
+   }
+  },
+  "wool_pullover": {
+   "details": {
+    "collar": [
+     "collar"
+    ],
+    "cuffs": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ]
+   }
+  },
+  "linen_tunic": {
+   "details": {
+    "neck": [
+     "collar"
+    ],
+    "sleeve_hems": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   }
+  },
+  "knit_beanie": {
+   "details": {
+    "rib_cuff": [
+     "hem_rib"
+    ]
+   }
+  },
+  "crew_socks": {
+   "details": {
+    "rib_cuff": [
+     "band_rib"
+    ]
+   }
+  },
+  "hide_coat": {
+   "details": {
+    "side_lacing": [
+     "lace",
+     "lacing"
+    ],
+    "sinew_seams": [
+     "sinew"
+    ]
+   },
+   "min_small": 20
+  },
+  "hide_leggings": {
+   "details": {
+    "sinew_seams": [
+     "sinew"
+    ],
+    "ties": [
+     "tie"
+    ]
+   }
+  },
+  "trainers": {
+   "details": {
+    "laces": [
+     "lace"
+    ],
+    "eyelets": [
+     "eyelet"
+    ],
+    "sole": [
+     "sole"
+    ],
+    "collar": [
+     "collar"
+    ]
+   },
+   "min_small": 20
+  },
+  "leather_boots": {
+   "details": {
+    "strap": [
+     "strap"
+    ],
+    "buckle": [
+     "buckle"
+    ],
+    "sole": [
+     "sole"
+    ],
+    "collar": [
+     "collar"
+    ]
+   }
+  },
+  "hide_shoes": {
+   "details": {
+    "tie_thong": [
+     "thong",
+     "tie"
+    ],
+    "sole": [
+     "sole"
+    ]
+   }
+  },
+  "backpack": {
+   "details": {
+    "zips": [
+     "zip"
+    ],
+    "zip_pulls": [
+     "zip_pull",
+     "pull"
+    ],
+    "buckles": [
+     "buckle"
+    ],
+    "webbing": [
+     "webbing"
+    ],
+    "pocket": [
+     "pocket"
+    ],
+    "grab_loop": [
+     "grabloop"
+    ]
+   }
+  },
+  "belt_pouch": {
+   "details": {
+    "belt": [
+     "belt"
+    ],
+    "pouch": [
+     "pouch"
+    ]
+   }
+  },
+  "bone_necklace": {
+   "details": {
+    "beads": [
+     "bead"
+    ],
+    "pendant": [
+     "pendant"
+    ]
+   },
+   "min_small": 30
+  },
+  "era5_dynamo": {
+   "details": {
+    "armature": [
+     "armature"
+    ]
+   },
+   "min_small": 60
+  },
+  "era5_lift_pump": {
+   "details": {
+    "handle": [
+     "handle"
+    ],
+    "rod": [
+     "rod"
+    ]
+   },
+   "min_small": 20
+  },
+  "era4_anvil": {
+   "min_small": 8
+  },
+  "era7_dish_antenna": {
+   "details": {
+    "elevation": [
+     "elevation"
+    ],
+    "azimuth": [
+     "azimuth"
+    ]
+   },
+   "min_small": 60
+  },
+  "era4_hand_press": {
+   "details": {
+    "bar": [
+     "bar"
+    ],
+    "platen": [
+     "platen"
+    ],
+    "rounce": [
+     "rounce"
+    ]
+   },
+   "min_small": 15
+  },
+  "era4_steam_engine": {
+   "details": {
+    "flywheel": [
+     "flywheel"
+    ],
+    "crosshead": [
+     "crosshead"
+    ],
+    "conrod": [
+     "conrod"
+    ]
+   },
+   "min_small": 30
+  },
+  "era2_well_windlass": {
+   "details": {
+    "drum": [
+     "drum"
+    ],
+    "bucket": [
+     "bucket"
+    ]
+   },
+   "min_small": 15
+  },
+  "era4_treadwheel_crane": {
+   "details": {
+    "wheel": [
+     "wheel"
+    ],
+    "fall": [
+     "fall"
+    ]
+   },
+   "min_small": 30
+  },
+  "era4_water_mill": {
+   "details": {
+    "wheel": [
+     "wheel"
+    ],
+    "stones": [
+     "stones"
+    ]
+   },
+   "min_small": 60
+  },
+  "era5_line_shaft": {
+   "details": {
+    "motor": [
+     "motor"
+    ],
+    "shaft": [
+     "line_shaft"
+    ],
+    "lathe": [
+     "lathe"
+    ]
+   },
+   "min_small": 25
+  },
+  "era6_sts_crane": {
+   "details": {
+    "boom": [
+     "boom"
+    ],
+    "trolley": [
+     "trolley"
+    ],
+    "spreader": [
+     "spreader"
+    ]
+   },
+   "min_small": 25
+  },
+  "e2_stone_cottage": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_timber_shophouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_brick_terrace": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_family_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_apartment_block": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_office_tower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_smithy": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_village_shop": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_stone_farmhouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_bungalow": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_modern_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_school": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_apartment_tower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e8_highward_flat": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_townhouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_farmhouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_granary": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_shrine": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_stone_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_harbour_warehouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_copper_workshop": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_potters_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_weavers_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_storehouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_village_hall": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_bakehouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_watchtower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_ox_stable": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_lighthouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_printing_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_clock_tower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_castle_keep": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_garage_shop": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_factory": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_station": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_hospital": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_airport_terminal": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_launch_control": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_temple": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_office_block": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_skyscraper": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
   }
  }
 }
