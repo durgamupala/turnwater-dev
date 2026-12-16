@@ -5,6 +5,7 @@
 #      OUT/ID_albedo.png, OUT/fit.json (residuals per bone), OUT/fit_sheet.png (scan | fitted body | baked body).
 # Env: OFFSET_MAX (m, 0.025) largest shape change taken from the scan; NO_OFFSET='hand,foot' regions kept parametric
 #      (scan hands/feet are the weakest parts of a photogrammetry scan; shoes are clothing); ITERS (40);
+#      FIT_TORSO_DEPTH=1: bust and seat take the scan's full depth (OFFSET_MAX_TORSO 0.06), narrow ridge cut there only
 #      KP=DIR (scan/kp_shot.py + scan/kp_lm.py): MediaPipe Pose keypoints aim the limbs before and during the ICP.
 # How: articulated ICP. Each pass, per bone from the root out: pair the bone's vertices (with its children's) with the
 # nearest scan points (normals must agree, distance gate tightens over passes) AND scan points with their nearest body
@@ -325,6 +326,20 @@ if 'Head' in arm.pose.bones:
   zm = z0 + 0.45 * (z1 - z0); hv = (dom == 'Head') & (P[:, 2] > zm)
   cap[hv] = OMAX + (HMAX - OMAX) * np.clip((P[hv, 2] - zm) / max(1e-3, (z1 - zm)), 0, 1)
 rep['scalp_verts'] = int((cap > OMAX).sum())
+# FIT_TORSO_DEPTH (Duet 16 Dec; Wavecairn: Ama's seat and bust 2-3 cm slimmer than her scan in side profile): the 2.5 cm
+# cap and the cloth-ridge cut both shaved the body's real volume. With the flag, bust and seat (trunk bones, and the top
+# of the thighs below the pelvis) take up to OFFSET_MAX_TORSO (0.06 m) from the scan, and there the ridge cut only takes
+# NARROW ridges (collar, hem: over ~2 cm, RIDGE_NARROW_ITERS 3), not the broad swell of a bust or a seat.
+FTD = bool(os.environ.get('FIT_TORSO_DEPTH'))
+torso = np.zeros(nv, bool)
+if FTD:
+  _tb = ('spine_01', 'spine_02', 'spine_03', 'pelvis')
+  torso = np.isin(dom, _tb)
+  if 'pelvis' in arm.pose.bones:
+    _hz = (arm.matrix_world @ arm.pose.bones['pelvis'].head).z
+    torso |= (np.char.find(dom.astype(str), 'thigh') >= 0) & (P[:, 2] > _hz - 0.14)
+  cap[torso] = np.maximum(cap[torso], float(os.environ.get('OFFSET_MAX_TORSO', '0.06')))
+  rep['torso_depth'] = {'verts': int(torso.sum()), 'cap_m': float(os.environ.get('OFFSET_MAX_TORSO', '0.06'))}
 off = np.zeros_like(P)
 for i, p in enumerate(P):
   loc, nrm, fi, dist = bvh.find_nearest(Vector(p), cap[i] * 2)
@@ -357,12 +372,20 @@ if RI > 0:
   Nn = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9); on = (off * Nn).sum(1); sm = on.copy()
   for _ in range(RI): sm = 0.5 * sm + 0.5 * (A @ sm) / deg
   hp = on - sm; cut_ = np.maximum(0, hp - RMM)
+  if FTD:   # trunk: narrow ridges only (cloth), the broad swell stays
+    sn = on.copy()
+    for _ in range(int(os.environ.get('RIDGE_NARROW_ITERS', '3'))): sn = 0.5 * sn + 0.5 * (A @ sn) / deg
+    cut_[torso] = np.minimum(cut_[torso], np.maximum(0, (on - sn)[torso] - RMM))
   rw = np.ones(nv); rw[face_v] = 0; rw[(dom == 'Head')] = 0
   for k in NOOFF: rw[np.char.find(dom.astype(str), k) >= 0] = 0
   off -= Nn * (cut_ * rw)[:, None]
   rep['ridge'] = {'verts': int(((cut_ * rw) > 0.0005).sum()), 'max_mm': round(float((cut_ * rw).max()) * 1000, 1)}
   print('RIDGE', rep['ridge'], flush=True)
 rep['offset_p95_m'] = float(np.percentile(np.linalg.norm(off, axis=1), 95))
+if FTD and torso.any():
+  _on = (off * (N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9))).sum(1)
+  rep['torso_depth'].update({'out_mm_p95': round(float(np.percentile(_on[torso], 95)) * 1000, 1), 'out_mm_max': round(float(_on[torso].max()) * 1000, 1)})
+  print('TORSO_DEPTH', rep['torso_depth'], flush=True)
 # ---- bake the scan colour into the body's UVs on the posed + shrinkwrapped shape
 Pw = P + off
 bake = bpy.data.meshes.new('bake'); bm = body.data.copy(); bm.vertices.foreach_set('co', Pw.ravel()); bm.update()

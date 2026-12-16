@@ -14,6 +14,7 @@ from mathutils import Matrix, Vector
 CLIP = os.environ.get('POSE_CLIP', 'Idle_Loop'); FRAC = float(os.environ.get('POSE_FRAC', '0.5'))   # 13 Dec: mocap idle reads less stiff
 # POSE_SCAN=fit.json (16 Dec): the scanned person's own fitted stance (hybrid/fit_scan.py 'scan_pose') instead of a
 # clip frame: a real person's spine, neck and head carriage (owner: mocap idles read paralysed/hunched/hollow-backed)
+# POSE_HAND_RELAX=1 (with POSE_SCAN): the scan pose keys no fingers; key a relaxed gathered hand, pads resting on the hip
 PS = os.environ.get('POSE_SCAN')
 if PS:
   from mathutils import Quaternion
@@ -44,6 +45,10 @@ if PS:
       Rz = Matrix.Rotation(hd(Mp) - hd(Mr), 4, 'Z')
       M = Rz @ Mr; M.translation = Mp.translation; pb.matrix = M; bpy.context.view_layer.update()
   sc.frame_set(0)
+  if os.environ.get('POSE_HAND_RELAX'):   # Duet 16 Dec: relaxed, gathered fingers resting on the hip (param/hand_contact.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import hand_contact
+    srf = [m for m in mine if m.type == 'MESH' and len(m.data.vertices) >= 200 and not any(k in m.name.lower() for k in ('hair', 'sandal', 'shoe', 'eye'))]
+    for o in [o for o in mine if o.type == 'ARMATURE']: print('POSE_HAND_RELAX', hand_contact.apply(o, srf, sc), flush=True)
 else:
   idle = next(a for a in bpy.data.actions if a.name.startswith(CLIP))
   for o in [o for o in mine if o.type == 'ARMATURE']:

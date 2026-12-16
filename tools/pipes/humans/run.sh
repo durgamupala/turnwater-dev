@@ -213,9 +213,14 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # palms and soles, warm thin parts, sheen break-up) on the W body's albedo and roughness maps
     [ -n "$FEET_SANDAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/sandal.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SANDAL|Error' | cut -c1-250 || true; }
     [ -n "$SKIN_REAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/skin_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SKIN_REAL|Error' | cut -c1-250 || true; }
+    # FACE_TONE (Duet 16 Dec): GNM face skin toward the scan face's own tone, contrast and warmth (hybrid/face_tone.py)
+    [ -n "$FACE_TONE" ] && [ -f $d/G/${id}_W_bl.glb ] && [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hybrid/face_tone.py -- $d/G/${id}_W_bl.glb $d/D/${id}_base_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^FACE_TONE|Error' | cut -c1-300 || true; }
     # HAIR_BREAK: strand cards in clumps, strands, flyaways and a soft hairline over the scan's solid hair shell, shell
     # made matte, so the hair reads as hair and not a helmet (colour from the hair's own texture)
     [ -n "$HAIR_BREAK" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hair/hair_break.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^HAIR_BREAK|Error' | cut -c1-250 || true; }
+    # HAIR_RINGLETS (Duet 16 Dec): tight curls as ringlet clumps over the scan shell (shell kept as the dark under-layer;
+    # replaces HAIR_BREAK cards when both are on). Off by default; HAIR_RINGLETS_N / _SIDES / _PER_TURN set the density.
+    [ -n "$HAIR_RINGLETS" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hair/ringlets.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^HAIR_RINGLETS|Error' | cut -c1-250 || true; }
     # Duet 15 Dec A/B flags (all off by default): HAND_RELAX re-keys the relaxed hand of the talking idle
     MOTW=$H/motion/mocap_fit.glb
     [ -n "$HAND_RELAX" ] && { $BL -b -P $H/motion/hands.py -- $H/motion/mocap_fit.glb $R/mocap_fit_handrelax.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-250 || true; [ -f $R/mocap_fit_handrelax.glb ] && MOTW=$R/mocap_fit_handrelax.glb; }
@@ -224,6 +229,20 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     [ -n "$ARM_CLEAR" ] && { $BL -b -P $H/motion/arm_clear.py -- $MOTW $d/G/mocap_armclear.glb $GW 2>&1 | grep -E '^ARM_CLEAR|Error' | cut -c1-250 || true; [ -f $d/G/mocap_armclear.glb ] && MOTW=$d/G/mocap_armclear.glb; }
     # POSE_WEIGHT (env, read by pose_idle.py): weight on one leg, feet planted
     [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
+    # STANCE_SCAN="walker elder" (Duet 16 Dec): these people stand in their own scanned stance (POSE_SCAN, fit_scan KP=)
+    # instead of the talking idle, as Ama's stance build; the head pitch is measured, not set by eye: the figure is posed
+    # level, rendered side-on (kp_shot), MediaPipe reads ear -> nose on it and on the scan's own side render, and the
+    # difference becomes HEAD_PITCH_DEG (scan/head_pitch.py). POSE_HAND_RELAX rides along through the env.
+    if [[ " $STANCE_SCAN " == *" $id "* ]] && [ -f $d/G/${id}_W_bl.glb ] && [ -f $d/D/fit/fit.json ]; then
+      POSE_SCAN=$d/D/fit/fit.json HEAD_PITCH_DEG=0 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/stance0.glb 2>&1 | grep -E '^POSE_|Error' || true
+      hp=0
+      if [ -f $d/G/stance0.glb ] && [ -f $d/C/kp/kp_lm.json ]; then
+        $BL -b -P $H/scan/kp_shot.py -- $d/G/stance0.glb $d/G/kp_stance > /dev/null 2>&1 && $LM_PY $H/scan/kp_lm.py $POSE_MODEL $d/G/kp_stance 2>/dev/null | grep '^KP_LM'
+        hp=$(python3 $H/scan/head_pitch.py $d/C/kp/kp_lm.json $d/G/kp_stance/kp_lm.json | tee /dev/stderr | awk '/^HEAD_PITCH/{print $2}'); hp=${hp:-0}
+      fi
+      POSE_SCAN=$d/D/fit/fit.json HEAD_PITCH_DEG=$hp $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W_stance.glb 2>&1 | grep -E '^POSE_|Error' || true
+      [ -f $d/G/idle_W_stance.glb ] && mv $d/G/idle_W_stance.glb $d/G/idle_W.glb && echo "STANCE_SCAN $id head_pitch $hp"
+    fi
     [ -f $d/G/idle_W.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_W.glb $S/public/tex/pbr $S/public/sky $d/field_W.png late_afternoon 640 > $d/G/fieldW.log 2>&1 || echo "FIELD FAIL $id W"; }
     [ -f $d/field_W.png ] && views3 $d/G/idle_W.glb $d/field_W.png
   fi
