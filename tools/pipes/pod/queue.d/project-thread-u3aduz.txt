@@ -28,3 +28,5 @@
 bldrefs1: python3 $SRC/tools/pipes/qa/ref_audit.py $SRC/tools/pipes/buildings/refs/bldrefs1.json /workspace/results/bldrefs1 > /workspace/results/bldrefs1.log 2>&1; tail -30 /workspace/results/bldrefs1.log
 # 16 Dec: refetch weak sets (e3 stone house, e4 townhouse, e7 modern variety, era II store room)
 bldrefs2: python3 $SRC/tools/pipes/qa/ref_audit.py $SRC/tools/pipes/buildings/refs/bldrefs2.json /workspace/results/bldrefs2 > /workspace/results/bldrefs2.log 2>&1; tail -30 /workspace/results/bldrefs2.log
+# 16 Dec: townhouse refs again (bldrefs2 query found none)
+bldrefs3: python3 $SRC/tools/pipes/qa/ref_audit.py $SRC/tools/pipes/buildings/refs/bldrefs3.json /workspace/results/bldrefs3 > /workspace/results/bldrefs3.log 2>&1; tail -30 /workspace/results/bldrefs3.log

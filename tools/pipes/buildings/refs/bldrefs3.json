@@ -1,0 +1,30 @@
+[
+ {
+  "id": "ext_era4_townhouse",
+  "query": "georgian architecture house | georgian town house | regency town house | georgian terrace",
+  "n": 40,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map",
+   "art nouveau",
+   "modern"
+  ],
+  "renders": []
+ }
+]
