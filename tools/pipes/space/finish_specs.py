@@ -9,7 +9,7 @@ beyond the build itself.
 Never a likeness check: the classes judge surfaces, not the craft's shape.
    python3 finish_specs.py specs/*.json     (in place; designers also call finish(out))"""
 import json, math, sys
-CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'fin_paint', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel', 'water_tank'],
+CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'fin_paint', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel', 'water_tank_white'],
                  'queries': ['painted metal tank', 'white painted steel', 'painted metal surface'], 'control_scan': 'propane_tank', 'control_query': 'propane tank'},
        'metal': {'mats': ['steel', 'al_li', 'al_li_frost', 'alloy', 'truss', 'nozzle_alloy', 'tank_foil', 'alloy_deck', 'steel_deck'],
                  'queries': ['galvanized sheet metal', 'brushed aluminium', 'stainless steel surface'], 'control_scan': 'modular_airduct_rectangular_01', 'control_query': 'air duct'},

@@ -306,7 +306,32 @@ def cart():
   USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
   feat('yoke', 'control', tip + V3((0, 0, 0.06)), does='the yoke rests on the oxen necks, tied by rawhide')
   feat('axle', 'control', V3((xa, track / 2 + t * 2.0, R)), does='wheels turn on the fixed axle; greased with fat')
-
+  if _wz_on('CART_WEAR') and wood in M:   # 15 Dec (b3 work vehicles, CART_WEAR=0: the old cart): a cart that works the
+    # road. All in the shader, baked into the atlas (no triangles): the grey oak silvered and rubbed pale on every edge
+    # hands and loads touch, dirt packed in the joints, thin mud spray thrown up the wheels and stakes; the rims caked with
+    # road mud all round (by radius, so it stays on the rim as the wheel turns); axle fat black and shiny round each nave
+    # and axle end; the yoke polished dark where the oxen's necks bear
+    yw_ = F.get('yoke_w', 1.2) / 2
+    paint_wear(wood, streaks_z=(0.06, 0.9), rub=0.3, rub_col=(0.29, 0.27, 0.24), recess=0.45, dust=(0.17, 0.135, 0.095),
+               mottle=0.22, rough_var=0.2, streak_scale=22.0)
+    def rim_(n, L):
+      g, X, Y, Z = _geo(n, L); r_ = _wz_radius(n, L, X, Z, xa, R)
+      onw = _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', _mth(n, L, 'ABSOLUTE', Y), track / 2)), t * 0.9, t * 1.6, 1.0, 0.0)
+      br = _wz_noise(n, L, _wz_vec(n, L, X, Y, Z, 1.0, 3.0, 1.0), 7.0, 0.32, 0.52)
+      return _mth(n, L, 'MULTIPLY', _mth(n, L, 'MULTIPLY', _smooth(n, L, r_, R - 0.17, R - 0.05, 0.0, 1.0), onw), br)
+    _wear_zone(wood, rim_, (0.2, 0.16, 0.11), rough=0.95, bump=0.0015)   # dried road mud: paler than the wood, dull
+    def grease_(n, L):
+      g, X, Y, Z = _geo(n, L); r_ = _wz_radius(n, L, X, Z, xa, R); ay = _mth(n, L, 'ABSOLUTE', Y)
+      iny = _mth(n, L, 'MULTIPLY', _smooth(n, L, ay, track / 2 - 0.16, track / 2 - 0.08, 0.0, 1.0), _smooth(n, L, ay, track / 2 + t * 2.3, track / 2 + t * 2.6, 1.0, 0.0))
+      br = _wz_noise(n, L, _wz_vec(n, L, X, Y, Z), 22.0, 0.3, 0.5)
+      return _mth(n, L, 'MULTIPLY', _mth(n, L, 'MULTIPLY', _smooth(n, L, r_, 0.075, 0.17, 1.0, 0.0), iny), br)
+    _wear_zone(wood, grease_, (0.03, 0.025, 0.018), rough=0.32)
+    def neck_(n, L):
+      g, X, Y, Z = _geo(n, L); ay = _mth(n, L, 'ABSOLUTE', Y)
+      on = _mth(n, L, 'MULTIPLY', _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', X, tip.x)), 0.04, 0.09, 1.0, 0.0),
+                _mth(n, L, 'MULTIPLY', _smooth(n, L, ay, yw_ * 0.3, yw_ * 0.4, 0.0, 1.0), _smooth(n, L, ay, yw_ * 0.75, yw_ * 0.85, 1.0, 0.0)))
+      return _mth(n, L, 'MULTIPLY', on, _smooth(n, L, Z, tip.z + 0.07, tip.z + 0.03, 0.0, 1.0))
+    _wear_zone(wood, neck_, (0.12, 0.093, 0.068), rough=0.42)
 
 
 def _boot(m, zw, col):
@@ -318,6 +343,45 @@ def _boot(m, zw, col):
   mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs['Factor'].default_value = 1.0; nt.links.new(src, mu.inputs[6])
   mu.inputs[7].default_value = (col[0] / 0.03, col[1] / 0.03, col[2] / 0.03, 1); nt.links.new(mu.outputs[2], mx.inputs[7])
   nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+
+
+def _wz_on(flag):
+  """15 Dec (b3 work vehicles): per-vehicle wear flags, on by default; FLAG=0 builds the old (pre-wear) vehicle"""
+  return os.environ.get(flag, '1') != '0'
+
+
+def _wz_noise(n, L, vec, scale, lo, hi, detail=3.0):
+  """soft 0..1 patches of world-space noise: vec a vector socket (stretch it to make scrapes or runs)"""
+  nz = n.new('ShaderNodeTexNoise'); L.new(vec, nz.inputs['Vector']); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = detail
+  return _smooth(n, L, nz.outputs['Fac'], lo, hi, 0.0, 1.0)
+
+
+def _wz_vec(n, L, X, Y, Z, kx=1.0, ky=1.0, kz=1.0):
+  cx = n.new('ShaderNodeCombineXYZ')
+  for i, (s_, k_) in enumerate(((X, kx), (Y, ky), (Z, kz))): L.new(_mth(n, L, 'MULTIPLY', s_, k_), cx.inputs[i])
+  return cx.outputs[0]
+
+
+def _wz_radius(n, L, X, Z, xa, za):
+  """distance from a y-axis line at (xa, za): a wheel's radius, rotation-free (mud on a rim stays on the rim as it turns)"""
+  dx = _mth(n, L, 'SUBTRACT', X, xa); dz = _mth(n, L, 'SUBTRACT', Z, za)
+  return _mth(n, L, 'SQRT', _mth(n, L, 'ADD', _mth(n, L, 'MULTIPLY', dx, dx), _mth(n, L, 'MULTIPLY', dz, dz)))
+
+
+def _wear_zone(name, fac, col, rough=None, bump=0.0):
+  """15 Dec (b3 work vehicles): one more wear layer in material name's shader, baked into the atlas like
+  bakedetail.paint_wear (no triangles): fac(n, L) -> 0..1 socket from world masks (bakedetail._geo), col mixed in by it;
+  rough: the roughness there (axle grease shines, caked mud is dull); bump: metres of relief where fac is 1 (caked mud +)"""
+  h_ = (lambda n, L, uv: _mth(n, L, 'MULTIPLY', fac(n, L), bump)) if bump else None
+  _detail(name, h_, strength=1.0, dist=0.002, colour=lambda n, L, uv, base_: _mixc(n, L, base_, fac(n, L), col, 'MIX'))
+  if rough is not None:
+    nt = M[name].node_tree; n, L = nt.nodes, nt.links; ri = n['Principled BSDF'].inputs['Roughness']
+    src = ri.links[0].from_socket if ri.links else None
+    mr = n.new('ShaderNodeMix'); mr.data_type = 'FLOAT'; L.new(fac(n, L), mr.inputs['Factor'])
+    if src is not None: L.new(src, mr.inputs[2])
+    else: mr.inputs[2].default_value = ri.default_value
+    mr.inputs[3].default_value = rough; L.new(mr.outputs[0], ri)
+  return name
 
 
 def _steam_works(sec, nx):
@@ -714,19 +778,44 @@ def panel(c, size, mat, yaw=0.0, pitch=0.0, bevel=0.25):
   log_uv(o); return finish(o, mat)
 
 
-def wire_wheel(c, R, mat_rim, mat_tyre, mat_hub, mat_spoke, n=32, tyre_r=0.045):
+def wire_wheel(c, R, mat_rim, mat_tyre, mat_hub, mat_spoke, n=32, tyre_r=0.045, out=1, drum=None):
   """veteran-car wire wheel in the x-z plane, axis along y (13 Dec, asset-thread split: chunky artillery spokes read as a
-  toy; real veteran cars have thin tangent-laced steel spokes): beaded pneumatic tyre, a thin steel rim, n spokes laced
-  tangentially from two hub flanges to the rim, alternating sides, a domed brass hub cap"""
-  ring(c, R - tyre_r, tyre_r, mat_tyre, seg=72, rseg=12)
-  rr = R - 2 * tyre_r - 0.006; ring(c, rr, 0.012, mat_rim, seg=72, rseg=6)
-  for sg in (-1, 1): sbar(c + V3((0, sg * 0.047, 0)), c + V3((0, sg * 0.024, 0)), 0.055, mat_hub, sides=16)   # hub flanges (ends staggered: no coplanar faces)
-  sbar(c + V3((0, -0.03, 0)), c + V3((0, 0.03, 0)), 0.035, mat_hub, sides=16)
-  for sg in (-1, 1): sbar(c + V3((0, sg * 0.041, 0)), c + V3((0, sg * 0.085, 0)), 0.03, mat_hub, sides=16)  # hub caps
+  toy). 15 Dec (b3 motorcar detail): a real build. n spokes (a real count: 40 front, 48 rear, which carries the drive and
+  the brake), cross-3 laced: alternate spokes to the inboard and outboard hub flanges, and on each flange alternately
+  leading and trailing, so they cross as on a real wheel; the hub dished inboard (outboard flange near the rim plane),
+  a brass nipple at every rim hole, a rolled clincher rim, a beaded pneumatic tyre with a non-skid tread in the shader
+  (tread_rubber), a turned hub shell and a brass knock-off cap with two ears. out: +1 / -1, the wheel's outboard side
+  along y. drum: a ribbed brake drum inboard (rear wheels), its material"""
+  a_ = V3((0, out, 0)); Rm = R - tyre_r; N_ = 14   # 14 x 48 tyre: the tread is in the baked normal, not in triangles
+  sec = []   # tyre section, squarish shoulders, from the bead round the crown and back
+  for k in range(N_):
+    b = -math.pi + 2 * math.pi * k / N_; cb, sb = math.cos(b), math.sin(b)
+    sec.append((Rm + tyre_r * math.copysign(abs(cb) ** 0.8, cb), tyre_r * 0.98 * math.copysign(abs(sb) ** 0.75, sb)))
+  arc = [0.0]
+  for k in range(1, N_): arc.append(arc[-1] + math.hypot(sec[k][0] - sec[k - 1][0], sec[k][1] - sec[k - 1][1]))
+  turned(c, a_, sec, mat_tyre, seg=48, closed=True, v0=-arc[N_ // 2])   # crown at v = 0 for the tread
+  rb = R - 2 * tyre_r + 0.008   # rim: rolled clincher channel the tyre's beads sit in
+  turned(c, a_, [(rb - 0.006, -0.029), (rb + 0.011, -0.033), (rb + 0.013, -0.028), (rb + 0.002, -0.02), (rb - 0.004, 0.0), (rb + 0.002, 0.02),
+                 (rb + 0.013, 0.028), (rb + 0.011, 0.033), (rb - 0.006, 0.029), (rb - 0.013, 0.0)], mat_rim, seg=48, closed=True)
+  # hub shell: inboard flange, barrel, outboard flange
+  turned(c, a_, [(0.0, -0.082), (0.03, -0.082), (0.064, -0.077), (0.068, -0.071), (0.066, -0.062), (0.034, -0.058), (0.032, 0.006),
+                 (0.056, 0.01), (0.06, 0.016), (0.058, 0.022), (0.04, 0.026), (0.04, 0.046)], mat_rim, seg=16, cap0=False, cap1=False)
+  # brass knock-off cap with two ears
+  turned(c, a_, [(0.043, 0.04), (0.049, 0.046), (0.049, 0.058), (0.043, 0.064), (0.037, 0.068), (0.037, 0.082), (0.031, 0.092), (0.02, 0.098), (0.0, 0.1)], mat_hub, seg=16, cap0=True, cap1=False)
+  for s_ in (-1, 1): _box(c + a_ * 0.062 + V3((0, 0, s_ * 0.058)), (0.02, 0.008, 0.042), mat_hub)   # knock-off ears
+  if drum:   # brake drum inboard of the hub, its cooling ribs turned in
+    pr_ = [(0.035, -0.08), (0.118, -0.084)]
+    for k in range(3): z0_ = -0.09 - k * 0.014; pr_ += [(0.124, z0_), (0.128, z0_ - 0.005), (0.124, z0_ - 0.01)]
+    pr_ += [(0.12, -0.136), (0.06, -0.138), (0.04, -0.13)]
+    turned(c, a_, pr_, drum, seg=20, cap0=False, cap1=True)
+  re_ = rb - 0.011; m_ = n // 2; off = 3 * 4 * math.pi / n   # cross-3: hub hole three crossings round from the rim hole
   for k in range(n):
-    a = 2 * math.pi * k / n; sd = 1 if k % 2 else -1; tw = sd * 0.35   # tangent lacing: the hub end leads or trails
-    h_ = c + V3((math.cos(a + tw) * 0.05, sd * 0.04, math.sin(a + tw) * 0.05)); r_ = c + V3((math.cos(a) * (rr - 0.006), sd * 0.008, math.sin(a) * (rr - 0.006)))
-    sbar(h_, r_, 0.0035, mat_spoke, sides=5)
+    a = 2 * math.pi * k / n; inb = k % 2 == 0; dir_ = 1 if (k // 2) % 2 else -1
+    sf = -0.066 if inb else 0.016; rf = 0.062 if inb else 0.054
+    ah = a + dir_ * off; h_ = c + V3((math.cos(ah) * rf, 0, math.sin(ah) * rf)) + a_ * sf
+    r_ = c + V3((math.cos(a) * re_, 0, math.sin(a) * re_)) + a_ * (-0.004 if inb else 0.004)
+    sbar(h_, r_, 0.0023, mat_spoke, sides=4)
+    d_ = (r_ - h_).normalized(); sbar(r_ - d_ * 0.016, r_ + d_ * 0.004, 0.0034, mat_hub, sides=4)   # nipple
 
 
 def wood_wheel(c, R, mat_wood, mat_tyre, mat_hub, n=12, tyre_r=0.045):
@@ -739,23 +828,235 @@ def wood_wheel(c, R, mat_wood, mat_tyre, mat_hub, n=12, tyre_r=0.045):
   bar(c + V3((0, -0.09, 0)), c + V3((0, 0.09, 0)), 0.085, mat_hub, sides=16)
 
 
+# ---- motor car detail (b3, 15 Dec): deep-buttoned upholstery, turned lamps (shared helpers in bakedetail.py), and
+# materials whose fine detail (pleat creases, button wrinkles, tread, honeycomb, ribbed mats) is built in the shader
+# from the part's own metre UVs, so the atlas bake carries it into the normal and colour maps (it costs no triangles,
+# and survives the LOD decimation that would flatten the same detail in geometry). Motor car only.
+def _diamond(n, L, uv, dx, dy):
+  """deep-buttoning lattice from metre UVs (buttons at u = i dx, v = j dy, i + j even): signed offsets (sa, sb) from
+  the nearest button in diamond units, and de = distance to the nearest diamond edge (the pleat crease)"""
+  U, V = _uvxy(n, L, uv); p = _mth(n, L, 'DIVIDE', U, dx); q = _mth(n, L, 'DIVIDE', V, dy)
+  a = _mth(n, L, 'MULTIPLY', _mth(n, L, 'ADD', p, q), 0.5); b = _mth(n, L, 'MULTIPLY', _mth(n, L, 'SUBTRACT', p, q), 0.5)
+  sa = _mth(n, L, 'SUBTRACT', a, _mth(n, L, 'ROUND', a)); sb = _mth(n, L, 'SUBTRACT', b, _mth(n, L, 'ROUND', b))
+  ea = _mth(n, L, 'SUBTRACT', 0.5, _mth(n, L, 'ABSOLUTE', sa)); eb = _mth(n, L, 'SUBTRACT', 0.5, _mth(n, L, 'ABSOLUTE', sb))
+  return sa, sb, _mth(n, L, 'MINIMUM', ea, eb)
+
+
+TUFT_DX, TUFT_DY = 0.078, 0.066   # button lattice (half a diamond each way): diamonds 15.6 cm wide x 13.2 cm tall
+def tufted_leather(name, base):
+  """the buttoned panels' leather: base's scan and colour, plus the crease along every diamond edge (where the hide is
+  folded into a pleat), the dimple and radiating wrinkles round each button, rubbed paler crowns and dirt in the folds"""
+  if name in M: return name
+  _mat(name, None, 'brown_leather', 3.0, target=base, contrast=0.5, rough=0.45)
+  def h_(n, L, uv):
+    sa, sb, de = _diamond(n, L, uv, TUFT_DX, TUFT_DY)
+    crease = _smooth(n, L, de, 0.0, 0.07, -1.0, 0.0)                                  # folded pleat line
+    r = _mth(n, L, 'SQRT', _mth(n, L, 'ADD', _mth(n, L, 'MULTIPLY', sa, sa), _mth(n, L, 'MULTIPLY', sb, sb)))
+    dimple = _smooth(n, L, r, 0.03, 0.2, -1.4, 0.0)                                    # pulled in round the button
+    ang = _mth(n, L, 'ARCTAN2', sb, sa); wr = _mth(n, L, 'SINE', _mth(n, L, 'MULTIPLY', ang, 6.0))
+    wr = _mth(n, L, 'MULTIPLY', wr, _smooth(n, L, r, 0.06, 0.3, 0.35, 0.0))            # gathered wrinkles fanning out
+    return _mth(n, L, 'MULTIPLY', _mth(n, L, 'ADD', _mth(n, L, 'ADD', crease, dimple), wr), 0.0025)
+  def c_(n, L, uv, base_):
+    sa, sb, de = _diamond(n, L, uv, TUFT_DX, TUFT_DY)
+    crown = _smooth(n, L, de, 0.16, 0.42, 0.0, 1.0)
+    worn = _mixc(n, L, base_, _mth(n, L, 'MULTIPLY', crown, 0.55), (1.55, 1.35, 1.15))   # crowns rubbed paler and browner
+    return _mixc(n, L, worn, _smooth(n, L, de, 0.0, 0.05, 0.6, 0.0), (0.45, 0.42, 0.4))   # dust in the folds
+  return _detail(name, h_, strength=1.0, dist=0.004, colour=c_)
+
+
+def tufted(O, eu, ev, en, W, H, T, mat, puff=0.02, edge=0.035, deep=0.018, btn_mat=None, pipe_mat=None):
+  """a deep-buttoned upholstered panel (seat cushion, backrest) on the plane O + u eu + v ev (u 0..W, v 0..H), stuffed
+  T thick along en: pillows between buttons on a diamond lattice, a pleat crease along every diamond edge, each button
+  pulled deep, the edges rolled over to a piped welt. Closed shell; its flat back in btn_mat (plain hide). The grid
+  lines run through the lattice at quarter steps, so every button, crown and crease midpoint is a vertex (an even
+  grid missed the button pulls: the panel read as a quilt). Metre UVs with a button at the origin, matching
+  tufted_leather's lattice. Returns (shell, button points)"""
+  eu, ev, en = V3(eu).normalized(), V3(ev).normalized(), V3(en).normalized()
+  ni = int((W - 2 * 0.07) / TUFT_DX); ni -= ni % 2; nj = int((H - 2 * 0.06) / TUFT_DY)
+  u0 = (W - ni * TUFT_DX) / 2; v0 = (H - nj * TUFT_DY) / 2
+  def lines(L_, o_, st):
+    xs_ = sorted({0.0, L_, 0.012, L_ - 0.012} | {o_ + k * st for k in range(-int(o_ / st) - 1, int((L_ - o_) / st) + 2) if 0.0 < o_ + k * st < L_})
+    out_ = [xs_[0]]
+    for x_ in xs_[1:]:
+      if x_ - out_[-1] > 0.005 or x_ == L_: out_.append(x_)
+    if len(out_) > 2 and out_[-1] - out_[-2] < 0.005: del out_[-2]
+    return out_
+  US, VS = lines(W, u0, TUFT_DX / 4), lines(H, v0, TUFT_DY / 4); nu, nv = len(US) - 1, len(VS) - 1
+  def hgt(u, v):
+    d_ = min(u, W - u, v, H - v); e = math.sqrt(max(0.0, 1 - (1 - min(d_ / edge, 1.0)) ** 2))   # rolled edge
+    p_, q_ = (u - u0) / TUFT_DX, (v - v0) / TUFT_DY; a_, b_ = (p_ + q_) / 2, (p_ - q_) / 2
+    fa, fb = a_ - math.floor(a_), b_ - math.floor(b_)
+    pil = (math.sin(math.pi * fa) * math.sin(math.pi * fb)) ** 0.55                       # pillow, 0 on the creases
+    sa, sb = fa - round(fa), fb - round(fb); r = math.hypot(sa, sb)
+    tuft = puff * (pil - 1.0) - deep * math.exp(-(r / 0.13) ** 2)
+    g = min(1.0, d_ / (edge * 1.4)); g = g * g * (3 - 2 * g)
+    return T * e + tuft * g * e
+  bm = bmesh.new(); uvl = bm.loops.layers.uv.new('src'); G = []
+  for i in range(nu + 1):
+    u = US[i]; G.append([bm.verts.new(O + eu * u + ev * VS[j] + en * hgt(u, VS[j])) for j in range(nv + 1)])
+  for i in range(nu):
+    for j in range(nv):
+      f = bm.faces.new((G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]))
+      for l_, (a_, b_) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l_[uvl].uv = (US[a_] - u0, VS[b_] - v0)
+  ring_ = [G[i][0] for i in range(nu + 1)] + [G[nu][j] for j in range(1, nv + 1)] + [G[i][nv] for i in range(nu - 1, -1, -1)] + [G[0][j] for j in range(nv - 1, 0, -1)]
+  f = bm.faces.new(ring_[::-1]); f.material_index = 1 if btn_mat else 0
+  for l_ in f.loops: co_ = l_.vert.co - O; l_[uvl].uv = (co_.dot(eu) - u0, co_.dot(ev) - v0)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('tufted'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('tufted', me); bpy.context.collection.objects.link(o)
+  for p_ in me.polygons: p_.use_smooth = True
+  finish(o, mat); btns = []
+  if btn_mat: me.materials.append(M[btn_mat] if btn_mat in M else M['oak'])
+  for i in range(ni + 1):
+    for j in range(nj + 1):
+      if (i + j) % 2: continue
+      u, v = u0 + i * TUFT_DX, v0 + j * TUFT_DY; p_ = O + eu * u + ev * v + en * hgt(u, v); btns.append(p_)
+      if btn_mat: turned(p_ - en * 0.004, en, [(0.0105, 0.0), (0.008, 0.0065), (0.0, 0.0088)], btn_mat, seg=8, cap0=False, cap1=False)
+  if pipe_mat:   # piped welt round the panel's edge: a closed cord just proud of the rolled seam
+    pts = [O + eu * u + ev * v + en * 0.004 for u, v in ([(W * i / 24, 0.004) for i in range(25)] + [(W - 0.004, H * j / 12) for j in range(1, 13)]
+                                                       + [(W - W * i / 24, H - 0.004) for i in range(1, 25)] + [(0.004, H - H * j / 12) for j in range(1, 12)])]
+    loop_tube(pts, 0.0065, pipe_mat, seg=6)
+  return o, btns
+
+
+def tread_rubber(name):
+  """pneumatic tyre rubber with a period non-skid tread: a plain centre band between two grooves, staggered blocks on
+  the shoulders, fine moulding lines on the walls (UVs from turned(): u round the tyre, v across, 0 at the crown)"""
+  if name in M: return name
+  _mat(name, None, 'brown_leather', 6.0, target=(0.032, 0.03, 0.028), contrast=0.25, rough=0.7)
+  def h_(n, L, uv):
+    U, V = _uvxy(n, L, uv); av = _mth(n, L, 'ABSOLUTE', V)
+    groove = _mth(n, L, 'MULTIPLY', _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', av, 0.017)), 0.0, 0.0035, -1.0, 0.0),
+                  _smooth(n, L, av, 0.0, 0.001, 1.0, 1.0))
+    ph = _mth(n, L, 'ADD', _mth(n, L, 'DIVIDE', U, 0.034), _mth(n, L, 'MULTIPLY', _mth(n, L, 'GREATER_THAN', V, 0.0), 0.5))   # blocks staggered side to side
+    sipe = _smooth(n, L, _mth(n, L, 'ABSOLUTE', _mth(n, L, 'SUBTRACT', _mth(n, L, 'FRACT', ph), 0.5)), 0.32, 0.4, 0.0, -1.0)
+    shoulder = _mth(n, L, 'MULTIPLY', _smooth(n, L, av, 0.022, 0.026, 0.0, 1.0), _smooth(n, L, av, 0.046, 0.054, 1.0, 0.0))
+    walls = _mth(n, L, 'MULTIPLY', _mth(n, L, 'SINE', _mth(n, L, 'MULTIPLY', V, 900.0)), _smooth(n, L, av, 0.06, 0.07, 0.0, 0.12))
+    return _mth(n, L, 'MULTIPLY', _mth(n, L, 'ADD', _mth(n, L, 'ADD', groove, _mth(n, L, 'MULTIPLY', sipe, shoulder)), walls), 0.003)
+  def c_(n, L, uv, base_):   # road dust settles in the grooves and on the lower walls
+    U, V = _uvxy(n, L, uv); av = _mth(n, L, 'ABSOLUTE', V)
+    return _mixc(n, L, base_, _smooth(n, L, av, 0.05, 0.09, 0.0, 0.6), (2.4, 2.1, 1.7))
+  return _detail(name, h_, strength=1.0, dist=0.004, colour=c_)
+
+
+def honeycomb_core(name):
+  """radiator core: blackened brass cells in staggered rows (box-projected metre UVs on the core's face)"""
+  if name in M: return name
+  _mat(name, None, 'metal_plate', 3.0, metal=0.6, target=(0.06, 0.05, 0.035), contrast=0.08, rough=0.55)
+  def cells(n, L, uv):   # Fac 1 on the cell walls (the 'mortar'), 0 in the cell mouths
+    br = n.new('ShaderNodeTexBrick'); L.new(uv, br.inputs['Vector']); br.inputs['Scale'].default_value = 1.0
+    br.inputs['Mortar Size'].default_value = 0.0018; br.inputs['Brick Width'].default_value = 0.012; br.inputs['Row Height'].default_value = 0.009
+    br.inputs['Mortar Smooth'].default_value = 0.3; br.offset = 0.5; return br.outputs['Fac']
+  h_ = lambda n, L, uv: _mth(n, L, 'MULTIPLY', cells(n, L, uv), 0.0014)
+  c_ = lambda n, L, uv, base_: _mixc(n, L, base_, _mth(n, L, 'MULTIPLY', _mth(n, L, 'SUBTRACT', 1.0, cells(n, L, uv)), 0.7), (0.3, 0.28, 0.26))   # dark cell mouths, brass-bronze walls
+  return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
+
+
+def ribbed_mat(name):
+  """running-board covering: ribbed black linoleum, ribs 12 mm apart along the board, scuffed paler where feet land"""
+  if name in M: return name
+  _mat(name, None, 'brown_leather', 4.0, target=(0.03, 0.028, 0.026), contrast=0.3, rough=0.6)
+  def h_(n, L, uv):
+    U, V = _uvxy(n, L, uv); s_ = _mth(n, L, 'SINE', _mth(n, L, 'MULTIPLY', U, 2 * math.pi / 0.012))
+    return _mth(n, L, 'MULTIPLY', _smooth(n, L, s_, -0.2, 0.4, 0.0, 1.0), 0.0012)
+  def c_(n, L, uv, base_):
+    nz = n.new('ShaderNodeTexNoise'); L.new(uv, nz.inputs['Vector']); nz.inputs['Scale'].default_value = 4.0; nz.inputs['Detail'].default_value = 4
+    return _mixc(n, L, base_, _smooth(n, L, nz.outputs['Fac'], 0.5, 0.7, 0.0, 0.7), (2.2, 2.0, 1.8))
+  return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
+
+
+def fine_wood(name, target):
+  """close-grained varnished mahogany for dash, floor and wheel rim: the rough_wood scan at a fine scale and low
+  contrast (at 1 m scale its log grain read as a split log), with long figured grain lines built in the shader along
+  the part's metre UVs and a faint varnish ripple in the bump"""
+  if name in M: return name
+  _mat(name, None, 'rough_wood', 4.0, target=target, contrast=0.22, rough=0.26, smooth=True)
+  def grain(n, L, uv):
+    w = n.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'X'; L.new(uv, w.inputs['Vector'])
+    w.inputs['Scale'].default_value = 22.0; w.inputs['Distortion'].default_value = 7.0; w.inputs['Detail'].default_value = 3.0
+    w.inputs['Detail Scale'].default_value = 1.4; return w.outputs['Fac']
+  h_ = lambda n, L, uv: _mth(n, L, 'MULTIPLY', grain(n, L, uv), 0.00025)
+  c_ = lambda n, L, uv, base_: _mixc(n, L, base_, _smooth(n, L, grain(n, L, uv), 0.35, 0.8, 0.0, 0.55), (0.55, 0.5, 0.45))
+  return _detail(name, h_, strength=1.0, dist=0.002, colour=c_)
+
+
+def coachline(c, n, w, h, mat, inset=0.03, lw=0.0045, proud=0.0016):
+  """a hand-painted coachline: a thin raised line (a bead under the paint) round a panel face (centre c, outward normal
+  n, w along the face's horizontal, h up), inset from its edges. Its face stands 1.6 mm proud and the uprights stop
+  1 mm short of the rails: world_rules surfaces bins faces by the millimetre, so a 0.5 mm line and its corner
+  overlaps read as coplanar z-fight (15 Dec, 12 pairs)"""
+  n = V3(n).normalized(); t = V3((0, 0, 1)).cross(n).normalized(); up = n.cross(t).normalized(); out = []; th = proud + 0.0002
+  for s_ in (-1, 1):
+    p_ = c + up * s_ * (h / 2 - inset) + n * (proud - th / 2)
+    out.append(_box(p_, (abs(t.x) * (w - 2 * inset) + abs(n.x) * th + 1e-5, abs(t.y) * (w - 2 * inset) + abs(n.y) * th + 1e-5, lw), mat))
+    p_ = c + t * s_ * (w / 2 - inset) + n * (proud - th / 2)
+    out.append(_box(p_, (abs(t.x) * lw + abs(n.x) * th + 1e-5, abs(t.y) * lw + abs(n.y) * th + 1e-5, h - 2 * inset - lw - 0.002), mat))
+  return out
+
+
+def head_lamp(c, mat_brass, mat_lens, mat_black):
+  """an acetylene head lamp, lathe-turned brass (original): domed back, a drum with a rolled bead, a deep front bezel
+  with a cable-twist band, a bevelled lens, a ventilated chimney on top, carried on trunnion pins in a U-fork. The lamp
+  looks along +x from centre c. Returns the lens centre"""
+  R_ = 0.085
+  turned(c, (1, 0, 0), [(0.0, -0.125), (0.032, -0.122), (0.058, -0.108), (0.074, -0.09), (0.082, -0.07), (R_, -0.05), (R_, 0.012),
+                        (0.091, 0.016), (0.093, 0.022), (0.091, 0.028), (R_ + 0.001, 0.032), (0.088, 0.036)], mat_brass, seg=28, cap0=False, cap1=False)   # back dome, drum, bead
+  turned(c, (1, 0, 0), [(0.087, 0.034), (0.097, 0.038), (0.1, 0.046), (0.1, 0.058), (0.097, 0.066), (0.09, 0.07), (0.079, 0.07), (0.077, 0.064)], mat_brass, seg=28, cap0=False, cap1=False)   # front bezel
+  for k in range(2): turned(c + V3((0.045 + k * 0.009, 0, 0)), (1, 0, 0), [(0.1005, -0.0028), (0.1032, 0.0), (0.1005, 0.0028)], mat_brass, seg=28, closed=True)   # rolled bands
+  turned(c, (1, 0, 0), [(0.0, 0.074), (0.035, 0.072), (0.064, 0.066), (0.078, 0.06), (0.078, 0.058)], mat_lens, seg=28, cap0=False, cap1=True)   # lens
+  turned(c, (1, 0, 0), [(0.0, 0.045), (0.078, 0.045)], mat_black, seg=24, cap0=False, cap1=False)   # silvered reflector disc behind the lens
+  ch = c + V3((-0.03, 0, R_ - 0.004))   # chimney
+  turned(ch, (0, 0, 1), [(0.03, 0.0), (0.028, 0.006), (0.016, 0.01), (0.015, 0.05), (0.024, 0.054), (0.026, 0.06), (0.02, 0.068), (0.012, 0.076), (0.006, 0.084), (0.0, 0.086)], mat_brass, seg=20, cap0=True, cap1=False)
+  for k in range(6):   # vent slots under the chimney cap
+    a = 2 * math.pi * k / 6; _box(ch + V3((math.cos(a) * 0.0152, math.sin(a) * 0.0152, 0.038)), (0.004, 0.004, 0.016), mat_black)
+  for s_ in (-1, 1): turned(c + V3((0, s_ * (R_ - 0.004), 0)), (0, s_, 0), [(0.014, 0.0), (0.016, 0.006), (0.012, 0.012), (0.012, 0.03), (0.016, 0.034), (0.0, 0.036)], mat_brass, seg=14, cap0=True, cap1=False)   # trunnion knobs
+  return c + V3((0.074, 0, 0))
+
+
+def side_lamp(c, sgn, mat_brass, mat_lens, mat_red, mat_black):
+  """an oil side lamp (original): a turned upright body on a bracket, chimney with a crown cap, a front lens in a
+  short turned barrel, a red ruby jewel at the back and a plain one facing out. Returns the front lens centre"""
+  turned(c, (0, 0, 1), [(0.0, -0.1), (0.03, -0.1), (0.05, -0.094), (0.056, -0.08), (0.056, 0.05), (0.06, 0.055), (0.06, 0.062), (0.048, 0.068),
+                         (0.026, 0.074), (0.022, 0.12), (0.032, 0.126), (0.034, 0.132), (0.024, 0.14), (0.012, 0.152), (0.0, 0.156)], mat_brass, seg=20, cap0=True, cap1=False)
+  turned(c + V3((0.04, 0, 0.0)), (1, 0, 0), [(0.04, 0.0), (0.042, 0.012), (0.046, 0.016), (0.046, 0.034), (0.041, 0.038), (0.034, 0.038)], mat_brass, seg=24, cap0=False, cap1=False)
+  turned(c + V3((0.04, 0, 0.0)), (1, 0, 0), [(0.0, 0.036), (0.034, 0.033)], mat_lens, seg=24, cap0=False, cap1=False)
+  turned(c + V3((-0.05, 0, 0.0)), (-1, 0, 0), [(0.016, 0.0), (0.018, 0.006), (0.0, 0.01)], mat_red, seg=12, cap0=True, cap1=False)
+  turned(c + V3((0, sgn * 0.052, 0.0)), (0, sgn, 0), [(0.015, 0.0), (0.016, 0.006), (0.0, 0.009)], mat_lens, seg=12, cap0=True, cap1=False)
+  return c + V3((0.076, 0, 0))
+
+
 def motorcar():
   """era V-VI two-seat motor car (original design): steel ladder chassis on leaf springs, artillery wheels, front engine
   under a hinged bonnet behind an upright radiator, wooden dash, a lacquered wooden body tub with a buttoned leather bench,
   raked steering column, mudguards on running boards, two lamps"""
   R = F.get('wheel_r', 0.42); wb = F.get('wheelbase_m', 2.0); tr = F.get('track_m', 1.32)
-  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
+  MC = mc_flags() if (F.get('wire_wheels') and F.get('artillery')) else dict.fromkeys(MC_KEYS, False)   # b3 form pass (motorcar_form.py): MC_<NAME>=0 builds that part as before
+  if MC['PAINT'] and 'grime' not in F: F['grime'] = 0.2   # 15 Dec b3 form: craft's road-grime blotches at 0.7 read as dirty plastic on the lacquer
+  if MC['COAT'] and 'clearcoat' not in F: F['clearcoat'] = True   # 16 Dec b3 pass 2: glTF clearcoat over the black lacquer (flat even black, no reflections)
+  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.14 if MC['PAINT'] else 0.3, smooth=True, spec=1.0)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
   steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
-  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.36, 0.13), contrast=0.35, rough=0.28, smooth=True)   # polished brass (13 Dec: the real cars and the photo repaint shine; aged 0.26 read brown)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.36, 0.13), contrast=0.2 if F.get('wire_wheels') else 0.35, rough=0.28, smooth=True)   # polished brass (13 Dec: the real cars and the photo repaint shine; aged 0.26 read brown. 15 Dec b3: contrast 0.35 read as hammered foil on the turned lamps)
+  if MC['BRASS']: mc_brass_tarnish('brass')   # b3 form: tarnish in the recesses, verdigris specks (flat yellow read as plastic)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.15, 0.035, 0.028), contrast=0.5, rough=0.45)   # oxblood buttoned leather (real veteran cars, photo repaint)
   wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=tuple(F.get('varnish', (0.1, 0.055, 0.028))), contrast=0.6, rough=0.4)   # dark varnished ash/mahogany, not raw pale oak (v32 dash read as a crate)
   lens_ = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.48), contrast=0.05, rough=0.06, smooth=True)   # bevelled clear lens over a silvered reflector
   wheelp = _mat('wheel_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('wheel_paint', (0.03, 0.03, 0.03))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)
+  ww = F.get('wire_wheels')   # 15 Dec (b3 motorcar detail): the wire-wheeled car gets the fine build below; the artillery one stays as it was
+  if ww:
+    tuftl = tufted_leather('tufted_leather', (0.15, 0.035, 0.028)); tread = tread_rubber('tyre_tread'); core_ = honeycomb_core('radiator_core')
+    boardm = ribbed_mat('board_mat'); spoke = _mat('spoke_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.29, 0.27), contrast=0.25, rough=0.35)
+    ruby = _mat('ruby_glass', None, 'metal_plate', 3.0, target=(0.3, 0.02, 0.015), contrast=0.05, rough=0.08, smooth=True)
+    paint_wear('body_paint', chips_z=(0.5, 0.85), chip_col=(0.2, 0.19, 0.17), rub=0.12 if MC['PAINT'] else F.get('paint_rub', 0.45), rub_col=(0.16, 0.13, 0.1), recess=0.25 if MC['PAINT'] else 0.5)   # chipped low, rubbed thin on the edges, dust in the corners
+    wood = fine_wood('dash_mahogany', tuple(F.get('varnish', (0.1, 0.055, 0.028))))   # 15 Dec: the dash read as a split log
+    wing = _mat('wing_paint', None, 'rusty_painted_metal', 1.5, target=(0.022, 0.022, 0.022), contrast=0.0, rough=0.16 if MC['PAINT'] else 0.28, smooth=True, spec=1.0)   # black enamelled wings
+    lining = _mat('coach_lining', None, 'rusty_painted_metal', 1.5, target=(0.5, 0.38, 0.15), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # gold coachlines on the green
+    if MC['COAT']: mc_paint_coat('body_paint'); mc_paint_coat('wing_paint')   # orange peel and panel waviness in the lacquer
+  art_ = ww and F.get('artillery')   # 16 Dec: eye-checked brass-era refs (19 kept) nearly all run varnished wooden artillery wheels
+  if art_: spk_ = fine_wood('spoke_ash', tuple(F.get('spoke_wood', (0.3, 0.17, 0.07))))
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
-    for sgn in (-1, 1): n0_ = len(parts); (wire_wheel(V3((xa, sgn * tr / 2, R)), R, wheelp, rubber, brass, steel) if F.get('wire_wheels') else wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
+    for sgn in (-1, 1): n0_ = len(parts); (mc_art_wheel(V3((xa, sgn * tr / 2, R - (0.004 if MC['TYRE'] else 0.0))), R, spk_, tread, brass, wheelp, black, n=10 if xa == xf else 12, tyre_r=0.05, out=sgn, drum=black if xa == xr else None, sq=0.004 if MC['TYRE'] else 0.0) if MC['WHEELS'] else wood_wheel(V3((xa, sgn * tr / 2, R)), R, spk_, tread, brass, n=10 if xa == xf else 12, tyre_r=0.05) if ww and art_ else wire_wheel(V3((xa, sgn * tr / 2, R)), R, wheelp, tread, brass, spoke, n=40 if xa == xf else 48, out=sgn, drum=black if xa == xr else None) if ww else wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
     bar(V3((xa, -tr / 2, R)), V3((xa, tr / 2, R)), 0.03, black, sides=10)                       # axle beam
   zc = R + 0.16; cw = F.get('chassis_w', 0.8)
   for sgn in (-1, 1):
@@ -771,64 +1072,108 @@ def motorcar():
         bm_.to_mesh(o.data); bm_.free()
         for v in o.data.vertices: w_ = mw_ @ v.co; v.co = mw_.inverted() @ (w_ + V3((0, 0, 0.18 * (w_.x - xa) ** 2 - 0.0004)))
       bar(V3((xa, sgn * cw / 2, R + 0.02)), V3((xa, sgn * cw / 2, zq - 0.01)), 0.022, black, sides=8)   # spring seat
-  for xq in (xr - 0.25, (xr + xf) / 2, xf - 0.35, xf + 0.3): panel(V3((xq, 0, zc)), (0.06, cw, 0.08), black, bevel=0.1)   # cross members
+  for xq in (xr - 0.25, (xr + xf) / 2, xf - 0.35, xf + 0.3):
+    panel(V3((xq, 0, zc)), (0.06, cw, 0.08), black, bevel=0.1)   # cross members
+    if ww:   # hot-riveted to the rails through the gusset: four heads each side
+      for sgn in (-1, 1):
+        for dx_ in (-0.018, 0.018):
+          for dz_ in (-0.028, 0.028): rivet(V3((xq + dx_, sgn * (cw / 2 + 0.025), zc + dz_)), V3((0, sgn, 0)), 0.0075, black)
   # radiator and bonnet
   xrad = xf + 0.32; zt = zc + 0.66
-  panel(V3((xrad, 0, (zc + zt) / 2 + 0.02)), (0.09, 0.62, zt - zc + 0.04), brass, bevel=0.12)
-  panel(V3((xrad + 0.03, 0, (zc + zt) / 2 + 0.02)), (0.05, 0.5, zt - zc - 0.1), black, bevel=0.1)    # radiator core
-  bar(V3((xrad, 0, zt + 0.02)), V3((xrad, 0, zt + 0.09)), 0.035, brass, sides=12)                  # filler cap
+  if MC['BODY']: mc_radiator_shell(xrad, zc, zt, brass)   # b3 form: swept shell, rolled lip, arched top (a brass box read as a crate)
+  else: panel(V3((xrad, 0, (zc + zt) / 2 + 0.02)), (0.09, 0.62, zt - zc + 0.04), brass, bevel=0.12)
+  if MC['CORE']: mc_radiator_core(xrad, zc, zt)   # b3 pass 2: tubes and fins with depth (cells in a texture read flat)
+  else: panel(V3((xrad + 0.03, 0, (zc + zt) / 2 + 0.02)), (0.05, 0.5, zt - zc - 0.1), core_ if ww else black, bevel=0.1)    # radiator core (honeycomb cells in the shader)
+  if ww: turned(V3((xrad, 0, zt + (0.05 if MC['BODY'] else 0.02))), (0, 0, 1), [(0.03, 0.0), (0.034, 0.008), (0.034, 0.03), (0.026, 0.038), (0.026, 0.046), (0.033, 0.052), (0.035, 0.06), (0.028, 0.068), (0.014, 0.074), (0.0, 0.076)], brass, seg=20, cap0=True, cap1=False)   # turned filler cap
+  else: bar(V3((xrad, 0, zt + 0.02)), V3((xrad, 0, zt + 0.09)), 0.035, brass, sides=12)                  # filler cap
   xd = xf - 0.55; Lb = xrad - xd - 0.06
   # the top sheets sit 4 mm clear of the dash board behind, the radiator shell ahead and the side sheets under them
   # (door frame tests 12 Dec: shut, each half was sunk into all three, a rest contact the drive check let pass)
-  xb0_, xb1_ = xd + 0.024, xrad - 0.049; zst_ = zt - 0.044
+  xb0_, xb1_ = xd + 0.024, xrad - 0.049; zst_ = zt - (0.11 if MC['BODY'] else 0.044)   # b3 form: side sheets stop under the top halves' turned-down shoulders
   for sgn in (-1, 1):   # bonnet: fixed louvred side sheets; the two top sheets meet at the centre hinge and each lifts on it
     panel(V3((xd + Lb / 2 + 0.02, sgn * 0.29, (zc + 0.06 + zst_) / 2)), (Lb, 0.02, zst_ - zc - 0.06), paint, bevel=0.2)
-    for k in range(4): panel(V3((xd + 0.12 + k * 0.08, sgn * 0.302, zc + 0.36)), (0.035, 0.01, 0.22), black, bevel=0.2)   # louvres
-    n0_ = len(parts); panel(V3(((xb0_ + xb1_) / 2, sgn * 0.16, zt - 0.03)), (xb1_ - xb0_, 0.31, 0.02), paint, yaw=0.0, pitch=0.0, bevel=0.2)
+    if MC['BODY']: mc_louvres(xd + 0.1, sgn, zc + 0.33, 6, paint, black)   # pressed louvres
+    else:
+      for k in range(4): panel(V3((xd + 0.12 + k * 0.08, sgn * 0.302, zc + 0.36)), (0.035, 0.01, 0.22), black, bevel=0.2)   # louvres
+    if ww: coachline(V3((xd + Lb / 2 + 0.02, sgn * 0.3, (zc + 0.06 + zst_) / 2)), (0, sgn, 0), Lb, zst_ - zc - 0.06, lining, inset=0.035)
+    n0_ = len(parts); (mc_bonnet_half(sgn, xb0_, xb1_, zt, paint) if MC['BODY'] else panel(V3(((xb0_ + xb1_) / 2, sgn * 0.16, zt - 0.03)), (xb1_ - xb0_, 0.31, 0.02), paint, yaw=0.0, pitch=0.0, bevel=0.2))
     # (motion check 11 Dec: a whole half, side sheet included, swept 0.67 m and struck the lamps and front wings)
     mover('bonnet_%s' % ('left' if sgn > 0 else 'right'), n0_, kind='door', pivot=(xd + Lb / 2 + 0.02, 0, zt - 0.02), axis=(1, 0, 0), open_deg=sgn * 85)   # 85 deg: both halves up together stay clear of each other
   bar(V3((xd + 0.02, 0, zt - 0.02)), V3((xrad - 0.04, 0, zt - 0.02)), 0.012, brass, sides=8)          # bonnet hinge
   # dash and body tub
   bw = F.get('body_w', 1.12); zf = zc + 0.07; xb0 = xr - 0.2; xs = xb0 + 0.78   # seat box ends at xs; footwell to the dash
   panel(V3((xd, 0, zf + 0.3)), (0.04, bw - 0.1, 0.6), wood, bevel=0.15)                                # dash board
-  panel(V3(((xb0 + xd) / 2, 0, zf)), (xd - xb0, bw, 0.03), wood, bevel=0.2)                           # floor
   hs, hf = 0.56, 0.3
-  for sgn in (-1, 1):
+  if MC['BODY']: mc_tub(xb0, xs, xd, zf, bw, hs, hf, paint, leather, lining, wood)   # b3 form: one lofted, barrelled tub (flat boxes read as graphics)
+  else: panel(V3(((xb0 + xd) / 2, 0, zf)), (xd - xb0, bw, 0.03), wood, bevel=0.2)                           # floor
+  for sgn in ((-1, 1) if not MC['BODY'] else ()):
     panel(V3(((xb0 + xs) / 2, sgn * bw / 2, zf + hs / 2)), (xs - xb0, 0.035, hs), paint, bevel=0.2)     # seat-box side
     panel(V3(((xs + xd) / 2, sgn * bw / 2, zf + hf / 2)), (xd - xs, 0.035, hf), paint, bevel=0.2)       # footwell side (step-in)
     tube([V3((xb0 + 0.02, sgn * bw / 2, zf + hs)), V3((xs - 0.02, sgn * bw / 2, zf + hs)), V3((xs + 0.06, sgn * bw / 2, zf + hf + 0.02)), V3((xd - 0.02, sgn * bw / 2, zf + hf))], 0.022, leather, taper=0.0, seg=8)   # rolled top edge
-  panel(V3((xb0, 0, zf + hs / 2)), (0.05, bw, hs), paint, bevel=0.45)                                   # rounded tub back
-  tube([V3((xb0, -bw / 2, zf + hs)), V3((xb0, bw / 2, zf + hs))], 0.022, leather, taper=0.0, seg=8)
-  panel(V3((xb0 + 0.4, 0, zf + 0.3)), (0.6, bw - 0.1, 0.1), leather, bevel=0.45)                        # seat cushion
-  panel(V3((xb0 + 0.1, 0, zf + 0.6)), (0.1, bw - 0.1, 0.48), leather, pitch=-0.22, bevel=0.45)          # backrest
-  for r_ in range(3):   # deep buttoning: staggered rows of buttons pulled into the backrest
-    for k in range(6 - r_ % 2): panel(V3((xb0 + 0.155 - 0.04 * r_, (k - (5 - r_ % 2) / 2) * (bw - 0.3) / 5, zf + 0.46 + 0.13 * r_)), (0.03, 0.025, 0.025), leather, bevel=0.45)
+  if not MC['BODY']:
+    panel(V3((xb0, 0, zf + hs / 2)), (0.05, bw, hs), paint, bevel=0.45)                                   # rounded tub back
+    tube([V3((xb0, -bw / 2, zf + hs)), V3((xb0, bw / 2, zf + hs))], 0.022, leather, taper=0.0, seg=8)
+  if ww:   # 15 Dec (b3): deep-buttoned bench. Stuffed pillows between buttons on a diamond lattice, each button pulled deep,
+    # a pleat crease along every diamond edge (geometry for the pillows, the creases and wrinkles in the baked normal),
+    # rolled edges to a piped welt; a painted riser under the cushion front. Cushion crown stays under the seat points.
+    W_s = bw - 0.1
+    tufted(V3((xb0 + 0.1, W_s / 2, zf + 0.25)), (0, -1, 0), (1, 0, 0), (0, 0, 1), W_s, 0.6, 0.09, tuftl, btn_mat=leather, pipe_mat=leather)
+    Rb_ = Matrix.Rotation(-0.22, 3, 'Y'); ob_ = V3((xb0 + 0.1, 0, zf + 0.6)) + Rb_ @ V3((-0.04, W_s / 2, -0.24))
+    tufted(ob_, (0, -1, 0), Rb_ @ V3((0, 0, 1)), Rb_ @ V3((1, 0, 0)), W_s, 0.48, 0.1, tuftl, btn_mat=leather, pipe_mat=leather)
+    panel(V3((xb0 + 0.715, 0, zf + 0.13)), (0.03, W_s, 0.23), paint, bevel=0.2)                         # seat riser
+    for sgn in ((-1, 1) if not MC['BODY'] else ()): coachline(V3(((xb0 + xs) / 2, sgn * (bw / 2 + 0.0175), zf + hs / 2)), (0, sgn, 0), xs - xb0, hs, lining, inset=0.05)
+    if not MC['BODY']: coachline(V3((xb0 - 0.025, 0, zf + hs / 2)), (-1, 0, 0), bw, hs, lining, inset=0.06)
+  else:
+    panel(V3((xb0 + 0.4, 0, zf + 0.3)), (0.6, bw - 0.1, 0.1), leather, bevel=0.45)                        # seat cushion
+    panel(V3((xb0 + 0.1, 0, zf + 0.6)), (0.1, bw - 0.1, 0.48), leather, pitch=-0.22, bevel=0.45)          # backrest
+    for r_ in range(3):   # deep buttoning: staggered rows of buttons pulled into the backrest
+      for k in range(6 - r_ % 2): panel(V3((xb0 + 0.155 - 0.04 * r_, (k - (5 - r_ % 2) / 2) * (bw - 0.3) / 5, zf + 0.46 + 0.13 * r_)), (0.03, 0.025, 0.025), leather, bevel=0.45)
   bar(V3((xrad + 0.06, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc + 0.1)), 0.012, black, sides=6); bar(V3((xrad + 0.16, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc - 0.08)), 0.012, black, sides=6)   # starting crank
   # steering: column raked back from the dash to a wooden rim
-  sc0 = V3((xd - 0.05, -0.25, zf + 0.15)); sc1 = V3((xs - 0.12, -0.25, zf + 0.72)); bar(sc0, sc1, 0.022, black, sides=10)
+  sc0 = V3((xd - 0.05, -0.25, zf + 0.15)); sc1 = V3((xs - 0.12, -0.25, zf + 0.72)); (sbar if ww else bar)(sc0, sc1, 0.022, black, sides=10)   # a true steel column on the wire-wheeled car (bar's jitter read as a knotted stick)
   rim = ring(V3((0, 0, 0)), 0.2, 0.016, wood, seg=48, rseg=8)
   ax_ = (sc1 - sc0).normalized(); rim.matrix_world = Matrix.Translation(sc1) @ V3((0, 1, 0)).rotation_difference(ax_).to_matrix().to_4x4()
   for k in range(3):
-    a = 2 * math.pi * k / 3; d_ = rim.matrix_world.to_3x3() @ V3((math.cos(a), 0, math.sin(a))); bar(sc1, sc1 + d_ * 0.19, 0.01, black, sides=6)
+    a = 2 * math.pi * k / 3; d_ = rim.matrix_world.to_3x3() @ V3((math.cos(a), 0, math.sin(a))); (sbar if ww else bar)(sc1, sc1 + d_ * 0.19, 0.01, black, sides=6)
   # mudguards and running boards
   for sgn in (-1, 1):
     for xa in (xr, xf):
       arc = [V3((xa + math.cos(a) * (R + 0.07), sgn * tr / 2, R + math.sin(a) * (R + 0.07))) for a in [math.radians(d) for d in range(10, 175, 12)]]
-      tube(arc, 0.02, black, taper=0.0, seg=10, wide=4.6, tall=0.12)
-    panel(V3(((xr + xf) / 2, sgn * (tr / 2 + 0.02), zc - 0.08)), (xf - xr - 2 * R - 0.05, 0.22, 0.025), wood, bevel=0.2)
+      if MC['BODY']:   # b3 form: the wing sweeps down onto the running board (wings stopping in the air read as a toy)
+        zb_top = zc - 0.0675 + 0.003; Rg_ = R + (0.078 if xa == xf else 0.07)
+        mc_wing(V3((xa, sgn * tr / 2, R)), Rg_, 8 if xa == xf else 172, 150 if xa == xf else 30, ((xf - R - 0.145) if xa == xf else (xr + R + 0.145), zb_top), 0.185, wing, wing, 0.012 if xa == xf else 0.03, sgn)
+      elif ww:   # pressed enamelled wing with turned-down edges and a rolled bead (the flattened tube read lumpy)
+        guard(V3((xa, sgn * tr / 2, R)), R + (0.078 if xa == xf else 0.07), 10, 172, 0.185, wing, drop=0.012 if xa == xf else 0.03, n=30, t=0.003)   # front: shallower valance so the steered tyre clears it
+      else: tube(arc, 0.02, black, taper=0.0, seg=10, wide=4.6, tall=0.12)
+    Lrb_ = xf - xr - 2 * R - 0.05
+    zbd_ = zc - (0.085 if MC['BODY'] else 0.08)
+    panel(V3(((xr + xf) / 2, sgn * (tr / 2 + 0.02), zbd_)), (Lrb_, 0.22, 0.035 if MC['BODY'] else 0.025), boardm if ww else wood, bevel=0.2)   # running board (ribbed mat on the wire-wheeled car)
+    if ww: sbar(V3(((xr + xf) / 2 - Lrb_ / 2 + 0.004, sgn * (tr / 2 + 0.128), zbd_)), V3(((xr + xf) / 2 + Lrb_ / 2 - 0.004, sgn * (tr / 2 + 0.128), zbd_)), 0.014, steel, sides=8)   # bright edge strip
+    if MC['BODY']:   # splash apron from the board's inner edge up to the frame, and the board's iron brackets
+      xa0_, xa1_ = xr + R + 0.1, xf - R - 0.1
+      _mc_mesh([[V3((xa0_ + (xa1_ - xa0_) * i / 6, sgn * 0.565, zc - 0.064)), V3((xa0_ + (xa1_ - xa0_) * i / 6, sgn * 0.45, zc - 0.045))] for i in range(7)], wing, 'apron', thick=0.003, offset=0.0)
+      for xq_ in ((xr + xf) / 2 - 0.36, (xr + xf) / 2 + 0.36): sbar(V3((xq_, sgn * 0.43, zc - 0.04)), V3((xq_, sgn * 0.62, zc - 0.1)), 0.009, black, sides=6)
     lamp = V3((xd - 0.02, sgn * (bw / 2 + 0.08), zf + 0.5))                                            # side lamps on the dash
-    bar(lamp + V3((0, 0, -0.12)), lamp + V3((0, 0, 0.12)), 0.06, black, sides=14); bar(lamp + V3((0.05, 0, 0)), lamp + V3((0.08, 0, 0)), 0.045, brass, sides=14)
     hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5))                                                       # head lamps by the radiator
-    bar(hl + V3((-0.12, 0, 0)), hl + V3((0.06, 0, 0)), 0.08, brass, sides=18); bar(hl + V3((-0.05, 0, -0.08)), V3((xrad - 0.03, sgn * 0.3, zc + 0.3)), 0.012, black, sides=6)
+    if ww:   # 15 Dec (b3): lathe-turned brass lamps (a jittered bar read as a wooden log), each on its own bracket
+      if MC['LAMPS']: mir_, gl_ = mc_lamp_mats()
+      side_lamp(lamp, sgn, brass, gl_ if MC['LAMPS'] else lens_, ruby, black); sbar(V3((xd - 0.02, sgn * (bw / 2 - 0.07), zf + 0.45)), V3((xd - 0.02, sgn * (bw / 2 + 0.035), zf + 0.45)), 0.008, black, sides=6)
+      (mc_head_lamp(hl, brass, gl_, mir_, black) if MC['LAMPS'] else head_lamp(hl, brass, lens_, black))
+      for s_ in (-1, 1): sbar(hl + V3((0, s_ * 0.1, 0.012)), hl + V3((0, s_ * 0.1, -0.128)), 0.007, black, sides=6)   # U-fork round the trunnions
+      sbar(hl + V3((0, -0.107, -0.12)), hl + V3((0, 0.107, -0.12)), 0.008, black, sides=6); sbar(hl + V3((0, 0, -0.12)), V3((xrad - 0.03, sgn * 0.3, zc + 0.3)), 0.012, black, sides=6)
+    else:
+      bar(lamp + V3((0, 0, -0.12)), lamp + V3((0, 0, 0.12)), 0.06, black, sides=14); bar(lamp + V3((0.05, 0, 0)), lamp + V3((0.08, 0, 0)), 0.045, brass, sides=14)
+      bar(hl + V3((-0.12, 0, 0)), hl + V3((0.06, 0, 0)), 0.08, brass, sides=18); bar(hl + V3((-0.05, 0, -0.08)), V3((xrad - 0.03, sgn * 0.3, zc + 0.3)), 0.012, black, sides=6)
   # working features (owner 11 Dec: every thing comes with what belongs to it, each used its own way)
   hp = V3((xs + 0.05, -(bw / 2 + 0.07), zf + 0.5))                                                   # bulb horn on the body side by the driver's hand
   tube([hp, hp + V3((0.2, 0, 0.02)), hp + V3((0.34, -0.03, 0.08)), hp + V3((0.4, -0.05, 0.13))], 0.012 if F.get('wire_wheels') else 0.03, brass, taper=-1.6, seg=12, wide=1.0, tall=1.0)
   tube([hp + V3((-0.05, 0, 0)), hp + V3((-0.12, 0, 0)), hp + V3((-0.17, 0, 0.0))], 0.045, rubber, taper=-0.3, seg=12, wide=1.0, tall=1.0)
   feat('horn', 'sound', hp + V3((-0.12, 0, 0)), cue='bulb_horn', reach_from='drive')
   for sgn in (-1, 1):
-    hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5)); (disc(hl + V3((0.062, 0, 0)), 0.068, 0.012, lens_, sides=32, axis='x') if F.get('wire_wheels') else panel(hl + V3((0.062, 0, 0)), (0.012, 0.13, 0.13), steel, bevel=0.45))   # lens
-    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hl + V3((0.07, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.86, 0.62], lumens=500, source='acetylene')
-    feat('side_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', V3((xd + 0.065, sgn * (bw / 2 + 0.08), zf + 0.5)), dir=V3((1, 0, 0)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil')
+    hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5))
+    if not ww: panel(hl + V3((0.062, 0, 0)), (0.012, 0.13, 0.13), steel, bevel=0.45)   # lens (the turned lamps carry their own)
+    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hl + V3((0.078 if ww else 0.07, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.86, 0.62], lumens=500, source='acetylene')
+    feat('side_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', V3((xd - 0.02 + 0.08, sgn * (bw / 2 + 0.08), zf + 0.5)) if ww else V3((xd + 0.065, sgn * (bw / 2 + 0.08), zf + 0.5)), dir=V3((1, 0, 0)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil')
   feat('starting_crank', 'control', V3((xrad + 0.16, 0, zc - 0.08)), does='turns the engine over to start it')
   feat('steering_wheel', 'control', sc1, reach_from='drive', does='steers the front wheels')
   for xo, nm_, ds in ((0.05, 'hand_brake', 'locks the rear wheels'), (-0.18, 'gear_lever', 'two speeds and reverse')):
@@ -846,6 +1191,68 @@ def motorcar():
   feat('toolbox', 'openable', tb + V3((0, 0, 0.14)), hinge=[1, 0, 0], does='tools and a tyre pump inside')
   feat('bonnet', 'openable', V3((xd + Lb / 2, 0, zt)), hinge=[1, 0, 0], node='bonnet_left', does='each top half lifts 85 deg on the centre hinge to the engine')
   feat('fuel_cap', 'openable', V3((xrad, 0, zt + 0.09)), hinge=[0, 1, 0], does='radiator water filler')
+  if F.get('hood'):   # 16 Dec: folding hood up + windscreen (the eye-checked refs' tourers/runabouts nearly all stand hood up)
+    canv = _mat('hood_canvas', None, 'rough_linen', 1.0, target=tuple(F.get('hood_col', (0.03, 0.03, 0.03))), contrast=0.5, rough=0.8)
+    zh = F.get('hood_top', 2.0); Wh = bw + 0.06; xh0 = xb0 - 0.14; xh1 = xd - 0.02
+    prof = [(xh0, zf + hs + 0.04), (xb0 + 0.02, zh - 0.12), (xb0 + 0.25, zh - 0.02), (xb0 + 0.6, zh), (xh1, zh - 0.015)]
+    bows = [xb0 + 0.25, xb0 + 0.75, xh1 - 0.02]
+    def hz(x):
+      for (xa_, za_), (xb_, zb_) in zip(prof, prof[1:]):
+        if xa_ <= x <= xb_: t_ = (x - xa_) / (xb_ - xa_); t_ = t_ * t_ * (3 - 2 * t_); return za_ + (zb_ - za_) * t_
+      return prof[-1][1]
+    bm = bmesh.new(); rows = []; NX, NY = (52, 24) if MC['HOOD'] else (40, 24)
+    for i in range(NX + 1):
+      x = xh0 + (xh1 - xh0) * i / NX; z0 = hz(x)
+      sag = 0.0 if x < bows[0] else (0.022 if MC['HOOD'] else 0.014) * min(abs(x - b_) for b_ in bows) / 0.25   # cloth sags between the bows
+      row = []
+      for j in range(NY + 1):
+        v = -1 + 2 * j / NY; dz = 0.09 * abs(v) ** 7 + sag * (1 - abs(v) ** 4)
+        if MC['HOOD']: dz += 0.004 * math.sin(x * 2 * math.pi / 0.13 + 1.7 * v) * max(0.0, abs(v) - 0.5) / 0.5   # b3 form: slack gathered where the cloth turns down over the sides
+        row.append(bm.verts.new(V3((x, v * Wh / 2, z0 - dz))))
+      rows.append(row)
+    for i in range(NX):
+      for j in range(NY): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+    hedge_ = [[r_[0].co.copy() for r_ in rows], [r_[NY].co.copy() for r_ in rows], [v_.co.copy() for v_ in rows[0]]]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f_ in bm.faces:
+      if f_.normal.z < -0.3 and f_.calc_center_median().x > xb0 + 0.1: f_.normal_flip()
+    me = bpy.data.meshes.new('hood'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('hood', me); bpy.context.scene.collection.objects.link(o)
+    sm_ = o.modifiers.new('s', 'SOLIDIFY'); sm_.thickness = 0.006; sm_.offset = 1.0
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s'); log_uv(o); finish(o, canv)
+    if MC['HOOD']:   # b3 form: stitched seams, bound edges, a celluloid rear window (one plain black sheet read as a render)
+      mc_canvas_seams('hood_canvas', (-0.44, -0.2, 0.2, 0.44), xh0, xh1, dist=1.0 if MC['PULL'] else 0.003)
+      if MC['PULL']: mc_hood_pull('hood_canvas', bows, Wh / 2)   # b3 pass 2: tension wrinkles at the bows and the tacked edges
+      bind_ = _mat('hood_binding', None, 'brown_leather', 4.0, target=(0.025, 0.024, 0.022), contrast=0.4, rough=0.5)
+      for e_ in hedge_[:2]: stube([p_ + V3((0, 0, 0.002)) for p_ in e_], 0.006, bind_, seg=5, sub=1)
+      stube([p_ + V3((-0.003, 0, 0)) for p_ in hedge_[2]], 0.006, bind_, seg=5, sub=1)
+      xa_, xb_ = xh0, xb0 + 0.02; xw_ = xa_ + 0.55 * (xb_ - xa_); dx_ = 0.004; dzh = (hz(xw_ + dx_) - hz(xw_ - dx_)) / (2 * dx_)
+      tw_ = V3((1, 0, dzh)).normalized(); nw_ = V3((-tw_.z, 0, tw_.x)); cw_ = V3((xw_, 0, hz(xw_))) + nw_ * 0.009
+      gw_ = clear_glass('celluloid', (0.32, 0.3, 0.24), 0.12); bmw = bmesh.new(); vw_ = [bmw.verts.new(cw_ + V3((0, math.cos(2 * math.pi * k / 32) * 0.17, 0)) + tw_ * (math.sin(2 * math.pi * k / 32) * 0.06)) for k in range(32)]
+      bmw.faces.new(vw_); mew = bpy.data.meshes.new('rear_window'); bmw.to_mesh(mew); bmw.free(); ow = bpy.data.objects.new('rear_window', mew); bpy.context.collection.objects.link(ow)
+      md_ = ow.modifiers.new('s', 'SOLIDIFY'); md_.thickness = 0.003; bpy.context.view_layer.objects.active = ow; bpy.ops.object.modifier_apply(modifier='s'); log_uv(ow); finish(ow, gw_)
+      loop_tube([cw_ + V3((0, math.cos(2 * math.pi * k / 32) * 0.176, 0)) + tw_ * (math.sin(2 * math.pi * k / 32) * 0.066) for k in range(32)], 0.007, bind_, seg=6)
+    for sgn in (-1, 1):   # hood irons: each bow down to a pivot on the body side, rear curtain bow, brass pivot boss
+      pv = V3((xb0 + 0.3, sgn * (bw / 2 + 0.03), zf + hs - 0.06))
+      for b_ in bows[:2]: sbar(V3((b_, sgn * (Wh / 2 - 0.01), hz(b_) - 0.1)), pv, 0.011, black, sides=8)
+      sbar(V3((xh0 + 0.03, sgn * (Wh / 2 - 0.02), zf + hs + 0.06)), pv, 0.011, black, sides=8)
+      sbar(pv + V3((0, -sgn * 0.02, 0)), pv + V3((0, sgn * 0.02, 0)), 0.022, brass, sides=14)
+      sbar(V3((xh1 - 0.02, sgn * (Wh / 2 - 0.03), zh - 0.03)), V3((xd + 0.01, sgn * (bw / 2 - 0.08), zh - 0.05)), 0.008, black, sides=6)   # front bow clamp to the screen
+    for b_ in bows:   # bows under the cloth across the car
+      tube([V3((b_, v_ * (Wh / 2 - 0.012), hz(b_) - 0.012 - 0.09 * abs(v_) ** 7)) for v_ in [k_ / 6 - 1 for k_ in range(13)]], 0.009, wood, taper=0.0, seg=6)
+    # windscreen: brass frame on the dash top, two panes (the top pane folds), clear glass
+    wg = clear_glass('wind_glass', tuple(F.get('glass_tint', (0.2, 0.23, 0.22)))); yw = bw / 2 - 0.08; z0w = zf + 0.6; z1w = zh - 0.05; zm = (z0w + z1w) / 2   # dark tint: a pale one rendered as green board in the field shot
+    rU_, rR_ = (0.02, 0.016) if MC['BRASS'] else (0.014, 0.011)   # b3 form: a cast frame with weight (thin rods read as wire)
+    for sgn in (-1, 1): sbar(V3((xd + 0.01, sgn * yw, z0w - 0.02)), V3((xd + 0.01, sgn * yw, z1w + 0.015)), rU_, brass, sides=14 if MC['BRASS'] else 10)
+    for zz in (z0w, zm, z1w): sbar(V3((xd + 0.01, -yw, zz)), V3((xd + 0.01, yw, zz)), rR_ if zz != z0w else 0.011, brass, sides=12 if MC['BRASS'] else 8)   # the bottom rail stays slim: the bonnet halves lift 3 mm behind it
+    if MC['BRASS']:
+      for sgn in (-1, 1):
+        for zz in (z0w, zm, z1w): turned(V3((xd + 0.01, sgn * (yw - 0.022), zz)), (0, sgn, 0), [(0.0, 0.0), (0.021, 0.0), (0.024, 0.006), (0.024, 0.03), (0.021, 0.036), (0.0, 0.036)], brass, seg=14, cap0=False, cap1=False)   # cast corner and hinge knuckles
+        turned(V3((xd + 0.01, sgn * yw, z1w + 0.015)), (0, 0, 1), [(0.02, 0.0), (0.024, 0.006), (0.02, 0.014), (0.012, 0.022), (0.0, 0.026)], brass, seg=12, cap0=True, cap1=False)   # finials
+    for za_, zb_ in ((z0w, zm), (zm, z1w)): panel(V3((xd + 0.01, 0, (za_ + zb_) / 2)), (0.006, 2 * yw - 0.02, zb_ - za_ - 0.018), wg, bevel=0.3)
+    feat('hood', 'openable', V3((xb0 + 0.5, 0, zh)), hinge=[0, 1, 0], does='folds back on its irons onto the rear of the tub')
+  if MC['TYRE']: mc_tyre_dust('tyre_tread')   # b3 pass 2: road dust on the lower tyres
+  if MC['INTERIOR']: mc_dash(xd, zf, brass, wood, black, clear_glass('gauge_glass', (0.9, 0.9, 0.88), 0.02)); mc_pedals(xd, xs, zf, black, rubber, boardm)   # b3 form: a working dash, pedals, mat
+  if MC['UNDER']: mc_under(xr, xf, xd, xrad, R, zc, zt, cw, black, steel, brass)   # b3 form: engine under the bonnet, drive line, exhaust, shackles
   USE.append(('drive', xb0 + 0.4, -0.25, zf + 0.36)); USE.append(('sit', xb0 + 0.4, 0.25, zf + 0.36))
   USE.append(('door', (xs + xd) / 2, -bw / 2, zf + 0.2)); USE.append(('crank', xrad + 0.1, 0, zc + 0.12)); USE.append(('bonnet', xd + Lb / 2, 0.3, zt))
 
@@ -1043,7 +1450,7 @@ def _loft(sections, mat, name='loft'):
   log_uv(o); return finish(o, mat)
 
 
-def _cut(o, cutter, op='DIFFERENCE', self_=False):
+def _cut(o, cutter, op='DIFFERENCE', self_=False, wall_mat=None):
   """boolean difference (exact): wheel arches, the cabin opening; self_: the hollowed body's inner skin folds on
   itself at tight corners, so opening panels are cut with self-intersection handling"""
   # 13 Dec (works/asset threads, common/cut_uv.py): the cut walls take the CUTTER's UVs by layer name; a primitive
@@ -1056,6 +1463,8 @@ def _cut(o, cutter, op='DIFFERENCE', self_=False):
       if u.name not in _nm: cutter.data.uv_layers.remove(u)
     box_uv(cutter, _nm, float(F.get('cut_uv_m', 0.5)))
   md = o.modifiers.new('cut', 'BOOLEAN'); md.operation = op; md.object = cutter; md.solver = 'EXACT'
+  if wall_mat is not None:   # the cut's own walls take this material (a dark shut gap, round 3): the cutter's faces carry it over
+    cutter.data.materials.clear(); cutter.data.materials.append(M[wall_mat] if isinstance(wall_mat, str) else wall_mat); md.material_mode = 'TRANSFER'
   if self_: md.use_self = True; md.use_hole_tolerant = True
   bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cutter, do_unlink=True)
 
@@ -1065,15 +1474,22 @@ def hatchback():
   alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
-  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), metal=float(F.get('paint_metal', 0.0)), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  if int(F.get('stance_wide', 1)): tr = float(F.get('track_wide_m', tr + 0.03))   # round 3 (16 Dec): tyres 1.5 cm further out each side, nearer flush with the arches
+  PC_, CV_, TS_ = (int(F.get(k_, 1)) for k_ in ('paint_coat', 'cabin_view', 'tyre_squash')); CL_ = int(F.get('cabin_light', 1))   # Duet b3 car realism round 2, 16 Dec (0 = old)
+  # paint_coat: a real paint is a base (low dielectric sheen) under ONE sharp clear coat (glTF clearcoat, rough coat_rough):
+  # the coat mirrors studio softboxes and the sky as clean highlight lines; the old full-spec base with no coat read matte
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), metal=float(F.get('paint_metal', 0.0)), contrast=0.0, rough=float(F.get('paint_base_rough', 0.3) if PC_ else F.get('paint_rough', 0.08)), smooth=True, spec=float(F.get('paint_base_spec', 0.12)) if PC_ else 1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  if PC_: M[paint]['tw_coat'] = 1.0
   # 14 Dec (CPU pre-check -5.9): opaque baked 'glass' mirrored the even sky into pale grey slabs, a toy cue. Real car glass
   # shows the dark cabin through a grey-green tint: KHR transmission glass kept out of the bake (as the bus does).
-  glass = clear_glass('car_glass', tuple(F.get('glass_tint', (0.42, 0.47, 0.45)))) if F.get('clear_glass', True) else _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  # cabin_view: windows at a real glass tint (a light green-grey, ~70% through) so the seats, headrests, wheel and dash
+  # read through them; the old 0.2 tint, crossed twice, left solid black windows in every shot
+  glass = clear_glass('car_glass', tuple(F.get('glass_tint_view', (0.62, 0.68, 0.65)) if CV_ else F.get('glass_tint', (0.42, 0.47, 0.45)))) if F.get('clear_glass', True) else _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   screen_ = _mat('screen_glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.05, rough=0.3, smooth=True)
-  cloth = _mat('seat_cloth', None, 'rough_linen', 2.0, target=(0.05, 0.05, 0.055), contrast=0.6)
+  cloth = _mat('seat_cloth', None, 'rough_linen', 2.0, target=tuple(F.get('seat_tone', (0.12, 0.12, 0.13))) if CV_ else (0.05, 0.05, 0.055), contrast=0.6)   # cabin_view: mid-grey cloth reads through the glass
   plastic = _mat('dash_plastic', None, 'brown_leather', 4.0, target=(0.04, 0.04, 0.042), contrast=0.3, rough=0.55)
   lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
   red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
@@ -1085,14 +1501,27 @@ def hatchback():
     # 13 Dec: the photo-real repaint of this car (vehicles89 hybrid concept) read real where ours read boxy: longer, flatter
     # windscreen (base further forward, top further back), a lower nose and a raked hatch. Spec keys keep the old car reachable.
     s0, s1, hx = F.get('screen_base_x', 0.95), F.get('screen_top_x', 0.2), F.get('hatch_x', -1.45); nd_ = F.get('nose_drop', 0.25)
-    if x > s0: u = (x - s0) / (xn - s0); return 0.97 - nd_ * u ** 1.6                              # bonnet falls to the nose
+    if x > s0:   # bonnet falls to the nose
+      u = (x - s0) / (xn - s0); z_ = 0.97 - nd_ * u ** 1.6
+      rr_ = F.get('nose_roll_m', 0.0)   # 15 Dec (b2): the bonnet's leading edge rolls over a radius onto the front face
+      if rr_ and x > xn - rr_: d_ = x - (xn - rr_); z_ -= rr_ - math.sqrt(max(0.0, rr_ * rr_ - d_ * d_))
+      return z_
     if x > s1: u = (s0 - x) / (s0 - s1); return 0.97 + (zr - 0.97) * (1 - (1 - u) ** 1.4)          # raked windscreen
     if x > hx: return zr - 0.04 * ((s1 - x) / (s1 - hx)) ** 2                                        # roof, slight fall aft
     u = (hx - x) / (hx - xb); return (zr - 0.04) - (zr - 0.04 - 0.95) * u ** F.get('hatch_pow', 0.8)   # hatch
   def zbot(x): e = min(1.0, min(x - xb, xn - x) / 0.35); return zs + 0.14 * (1 - e) ** 1.5
   def hwid(x):   # plan: 13 Dec split (asset thread) - a square slab nose read toy-like; spec nose_taper_m/nose_w round the front in plan
     if F.get('nose_taper_m') and x > 0:
-      e = min(1.0, (xn - x) / F['nose_taper_m']); return W2 * (F.get('nose_w', 0.8) + (1 - F.get('nose_w', 0.8)) * (1 - (1 - e) ** 2))
+      e = min(1.0, (xn - x) / F['nose_taper_m']); w_ = W2 * (F.get('nose_w', 0.8) + (1 - F.get('nose_w', 0.8)) * (1 - (1 - e) ** 2))
+      # 15 Dec (b2): the loft still ended in a full-width flat cap, so the nose read square. Round the front corners in
+      # plan: over the last nose_corner_m the half width follows a superellipse quadrant (power nose_corner_p) down to
+      # nose_cap_w of the width, which bows the front face and turns it into the sides. The quadrant meets the end cap
+      # tangentially: a clamp there left a crease tighter than the 14 mm skin, which crossed itself and broke the cuts.
+      D_ = F.get('nose_corner_m', 0.0)
+      if D_ and x > xn - D_:
+        t_ = min(1.0, (x - (xn - D_)) / (D_ - 0.01)); p_ = F.get('nose_corner_p', 2.6); c_ = F.get('nose_cap_w', 0.42)
+        w_ *= c_ + (1 - c_) * (1 - t_ ** p_) ** (1 / p_)
+      return w_
     e = min(1.0, min(x - xb, xn - x) / F.get('tail_taper_m', 0.4)); return W2 * (0.84 + 0.16 * e ** 0.5)
   def zb_(x): return zbelt + 0.05 * max(0.0, -x) / 2.0
   # section (gap sheet 12 Dec, owner: "blobby body"): one superellipse per station made a pillow. Real pressed bodies:
@@ -1143,18 +1572,42 @@ def hatchback():
     md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True   # thinner than the tight edges' radii (a 3 cm skin folded inside the 3 cm roof edge: doors cut as solid slabs, 12 Dec)
     bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
   for xa in (xr, xf):   # wheel arches: room for the tyre on full bump and full lock (motion check, 60 fps)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + float(F.get('arch_gap', 0.09)), depth=W_ + 0.4, location=(xa, 0, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + (float(F.get('arch_gap_tight', 0.065)) if int(F.get('arch_tight', 1)) else float(F.get('arch_gap', 0.09))), depth=W_ + 0.4, location=(xa, 0, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
+  if CL_:   # cabin_light (round 3, 16 Dec): the skin's inner face was body paint, so through the glass the cabin was a navy
+    # box: roof lining, pillars and upper door frames read black and nothing showed. Real cabins: a light grey lining
+    # above the belt, darker trim below. Inner faces (normal pointing into the car) inside the cabin's length.
+    hl_m = M[_mat('roof_lining', None, 'rough_linen', 2.0, target=tuple(F.get('lining_tone', (0.4, 0.39, 0.37))), contrast=0.0, smooth=True)]
+    lo_m = M[_mat('cabin_trim', None, 'brown_leather', 6.0, target=(0.07, 0.07, 0.072), contrast=0.3, rough=0.6)]
+    mats_ = body.data.materials; mats_.append(hl_m); mats_.append(lo_m); i_hl, i_lo = len(mats_) - 2, len(mats_) - 1; n_hl = n_lo = 0
+    x_c0, x_c1 = F.get('hatch_x', -1.45) - 0.45, F.get('screen_base_x', 0.95) - 0.05
+    for pl_ in body.data.polygons:
+      c_, n_ = pl_.center, pl_.normal
+      if not (x_c0 < c_.x < x_c1) or c_.z < zs + 0.1: continue
+      inward = (n_.z < -0.35 and c_.z > zbelt) or (abs(n_.y) > 0.5 and n_.y * c_.y < 0 and abs(c_.y) > 0.3)
+      if not inward: continue
+      if c_.z > zb_(c_.x) - 0.02: pl_.material_index = i_hl; n_hl += 1
+      else: pl_.material_index = i_lo; n_lo += 1
+    print('CABIN_LIGHT lining faces', n_hl, 'trim faces', n_lo)
   def sheet(pts_grid, mat):
     bm = bmesh.new(); rows = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in pts_grid]
     for i in range(len(rows) - 1):
       for j in range(len(rows[0]) - 1): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
     me = bpy.data.meshes.new('glass'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('glass', me); bpy.context.collection.objects.link(o)
     md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.008; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(o); return finish(o, mat)
+  def frame_(go, gi_, mat, sgn):   # a band between two grids' border loops (outer, inner), solidified like a sheet
+    def ring_(G_): return [G_[i][0] for i in range(len(G_))] + [G_[-1][j] for j in range(1, len(G_[0]))] + [G_[i][-1] for i in range(len(G_) - 2, -1, -1)] + [G_[0][j] for j in range(len(G_[0]) - 2, 0, -1)]
+    ro, ri = ring_(go), ring_(gi_); bm = bmesh.new(); vo = [bm.verts.new(V3(p_)) for p_ in ro]; vi = [bm.verts.new(V3(p_)) for p_ in ri]; n_ = len(vo)
+    for k in range(n_): bm.faces.new((vo[k], vo[(k + 1) % n_], vi[(k + 1) % n_], vi[k]))
+    bm.normal_update()
+    for f_ in bm.faces:
+      if f_.normal.y * sgn < 0: f_.normal_flip()
+    me = bpy.data.meshes.new('trim'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('trim', me); bpy.context.collection.objects.link(o)
+    md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.008; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(o); return finish(o, mat)
   def dtop(x): return min(ztop(x) - 0.095, zr - 0.1)   # door frames' top line, on the straight greenhouse below the roof edge's radius (cut through the radius it tore: 12 Dec)
   def door_yin(x_f, x_r):   # how far inboard a door's frame reaches (inboard of the frame, outboard of the roof lining)
     return min(side_y(x_f + (x_r - x_f) * i / 8, dtop(x_f + (x_r - x_f) * i / 8), 0) for i in range(9)) - 0.06
   yf_in = door_yin(0.8, -0.4)   # front doors: the dash, the screen and the belts stay inboard of their frames
-  side_gl = {}
+  side_gl = {}; side_tr = {}
   for sgn in (-1, 1):   # side glass, front and rear, B pillar between; the front pane's top follows the screen rake
     for x0, x1 in ((-0.38, 0.76), (-1.38, -0.53)):
       g = []
@@ -1162,6 +1615,20 @@ def hatchback():
         x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13))
         g.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6), za + (zt_ - za) * j / 6) for j in range(7)])
       side_gl[(sgn, x0 > -1)] = sheet(g if sgn > 0 else [r_[::-1] for r_ in g], glass)
+      if F.get('window_trim', False):   # 15 Dec (checked refs): real side glass sits in a black surround; ours sat in body colour
+        gt = []
+        for i in range(13):
+          x = x0 - 0.012 + (x1 - x0 + 0.024) * i / 12; za = zb_(x) + 0.02; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13) + 0.012)
+          gt.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6, 0.0035), za + (zt_ - za) * j / 6) for j in range(7)])
+        if int(F.get('trim_frame', 1)):   # round 3 (16 Dec): the surround was a whole black pane 3 mm inside the glass, so every
+          # side window read as a black slab with nothing behind it. Now a frame only: from 1.2 cm outside the glass's edge to
+          # 3.5 cm inside it (1 cm over the opening's edge), and the cabin shows through the clear middle. 0 = the full pane
+          gi = []
+          for i in range(13):
+            x = x0 + 0.035 + (x1 - x0 - 0.07) * i / 12; za = zb_(x) + 0.075; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13) - 0.035)
+            gi.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6, 0.0035), za + (zt_ - za) * j / 6) for j in range(7)])
+          side_tr[(sgn, x0 > -1)] = frame_(gt, gi, trim, sgn)
+        else: side_tr[(sgn, x0 > -1)] = sheet(gt if sgn > 0 else [r_[::-1] for r_ in gt], trim)
   for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):   # windscreen and hatch glass on the skin
     g = []
     for i in range(9):
@@ -1206,7 +1673,29 @@ def hatchback():
   door_parts = {}   # outside handle, inside card + pull (and the front doors' mirrors, below) swing with their door
   for sgn in (-1, 1):
     for xh_, fr_ in ((0.25, True), (-0.85, False)):
-      zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)], panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
+      zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)]] + ([side_tr[(sgn, fr_)]] if (sgn, fr_) in side_tr else []) + [panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
+  hatch_seal = []
+  if F.get('baked_detail'):   # 15 Dec (Duet b3): seams, trim, wear, grime. Black rubber seals round every pane (the glass met the
+    # paint with no edge: a pasted-on read), the side seals riding with their doors; wear and dust in the paint (bakedetail.paint_wear)
+    def border(G_): return [V3(p_) for p_ in [G_[i][0] for i in range(len(G_))] + [G_[-1][j] for j in range(1, len(G_[0]))] + [G_[i][-1] for i in range(len(G_) - 2, -1, -1)] + [G_[0][j] for j in range(len(G_[0]) - 2, 0, -1)]]
+    seal_ = _mat('window_seal', None, 'brown_leather', 6.0, target=(0.018, 0.018, 0.018), contrast=0.2, rough=0.55)
+    for sgn in (-1, 1):
+      for x0, x1 in ((-0.38, 0.76), (-1.38, -0.53)):
+        g = []
+        for i in range(13):
+          x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13))
+          g.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6, 0.011 if F.get('window_trim', False) else 0.01), za + (zt_ - za) * j / 6) for j in range(7)])
+        door_parts[(sgn, x0 > -1)].append(loop_tube(border(g), 0.0065, seal_, seg=6))
+    for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):
+      g = []
+      for i in range(9):
+        x = x0 + (x1 - x0) * i / 8; hw = hwid(x) * tumble(x, ztop(x)) * 0.86
+        if x0 < 0: hw = min(hw, W2 - 0.34)
+        elif x < 0.81 and top_z(x, hw) < dtop(x) + 0.02: hw = min(hw, yf_in - 0.012)
+        g.append([(x, -hw + 2 * hw * j / 10, top_z(x, -hw + 2 * hw * j / 10, 0.012)) for j in range(11)])
+      o_ = loop_tube(border(g), 0.0065, seal_, seg=6)
+      if x0 < 0: hatch_seal.append(o_)
+    paint_wear('car_paint', chips_z=(0.22, 0.5), chip_col=(0.32, 0.32, 0.31), streaks_z=(0.15, 0.62), recess=0.45, dust=(0.16, 0.13, 0.095))
   # floor, seats, dash, console
   zfl = zs + 0.07; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.38, 0.03), trim, bevel=0.2)   # floor stops short of the door skins; 5 cm lower than first built (headroom 0.9 m, 12 Dec)
   # rear floor between the wheel tubs (wheel fit tests 12 Dec: one full-width floor ran 6 cm into both rear tyres at the axle)
@@ -1218,10 +1707,20 @@ def hatchback():
   seats = {}
   for nm_, y_ in (('drive', -0.38), ('sit_front', 0.38)):
     # cushion top 25 cm over a floor 5 cm lower (headroom 0.9 m like real compacts, 12 Dec); was 28 cm (seat fit tests 12 Dec: at 36 cm a seated adult had 0.74 m to the roof lining, not the 0.78 a small adult needs)
-    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.19)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
-    panel(V3((sx - 0.32, y_, zfl + 0.94)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
+    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.19)), (0.5, 0.5, 0.12), cloth, bevel=0.4)
+    if CV_:   # cabin_view: the back stops short and the head rest stands on two chrome posts: the gap is how a seat reads through glass
+      panel(V3((sx - 0.27, y_, zfl + 0.535)), (0.12, 0.48, 0.55), cloth, pitch=-0.2, bevel=0.45)
+      for dy_ in (-0.07, 0.07): sbar(V3((sx - 0.315, y_ + dy_, zfl + 0.78)), V3((sx - 0.325, y_ + dy_, zfl + 0.9)), 0.0055, alloy, sides=8)
+      panel(V3((sx - 0.33, y_, zfl + 0.945)), (0.09, 0.26, 0.17), cloth, bevel=0.5)                        # head rest
+    else:
+      panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
+      panel(V3((sx - 0.32, y_, zfl + 0.94)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
     seats[nm_] = V3((sx, y_, zfl + 0.31))
   bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.16)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.54)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
+  if CV_:   # two outer rear head rests on posts over the bench (the rear side windows showed an empty slab)
+    for y_ in (-0.36, 0.36):
+      for dy_ in (-0.065, 0.065): sbar(V3((-1.41, y_ + dy_, zfl + 0.78)), V3((-1.415, y_ + dy_, zfl + 0.86)), 0.0055, alloy, sides=8)
+      panel(V3((-1.42, y_, zfl + 0.895)), (0.085, 0.24, 0.13), cloth, bevel=0.5)
   con = panel(V3((xd - 0.75, 0, zfl + 0.2)), (0.7, 0.2, 0.22), plastic, bevel=0.3)                           # centre console
   for k_, dx in enumerate((-0.12, 0.08)):   # cup holders recessed into the console top (a holder sitting inside solid plastic holds nothing)
     cp = V3((xd - 0.6 + dx, 0, zfl + 0.31))
@@ -1248,7 +1747,12 @@ def hatchback():
   feat('wipers', 'control', swc + V3((0.1, 0.17, -0.06)), reach_from='drive', tags=['wipers'], does='two-speed wipers and washer, stalk on the column')
   for sgn in (-1, 1):   # door mirrors and the interior mirror
     mp_ = V3((xa_ - 0.07, sgn * (W2 + 0.07), zbelt + 0.05))   # on the front door's sail, so it swings with the door
-    door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6), panel(mp_ + V3((0, sgn * 0.04, 0)), (0.06, 0.17, 0.11), paint, bevel=0.4)]
+    if int(F.get('mirror_shape', 1)):   # Duet b3 car realism (carparts.py): sculpted cap with its glass, not a bevelled box; 0 = the old box
+      if 'cp_mirror' not in globals(): exec(open(os.path.join(os.path.dirname(VEH), 'carparts.py')).read(), globals())
+      mglass_ = _mat('mirror_glass', None, 'metal_plate', 3.0, metal=1.0, target=(0.75, 0.76, 0.78), contrast=0.0, rough=0.03, smooth=True)
+      door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6)] + cp_mirror(mp_, sgn, paint, mglass_, trim)
+    else:
+      door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6), panel(mp_ + V3((0, sgn * 0.04, 0)), (0.06, 0.17, 0.11), paint, bevel=0.4)]
     feat('mirror_%s' % ('left' if sgn > 0 else 'right'), 'control', mp_, tags=['mirrors'], does='door mirror, adjusted from inside')
   im_ = V3((xa_ - 0.6, -0.05, zr - 0.08)); panel(im_, (0.03, 0.24, 0.07), trim, bevel=0.3); feat('interior_mirror', 'control', im_, reach_from='drive', tags=['mirrors'])
   # lamps and bumpers laid ON the skin (owner gap sheet 12 Dec: box lamps and box bumpers read as a toy): each a sheet
@@ -1264,24 +1768,65 @@ def hatchback():
     d_ = V3((-1, 0, 0)) if front else V3((1, 0, 0)); h = _bv.ray_cast(V3(((xn + 1.0) if front else (xb - 1.0), y, z)), d_, 3.0)
     return h[0] if h[0] is not None else V3((xn if front else xb, y, z))
   def cols(y0, y1, n, front): return [(((xn + 1.0) if front else (xb - 1.0), y0 + (y1 - y0) * i / (n - 1)), ((-1, 0) if front else (1, 0))) for i in range(n)]
+  LU_, IO_, FB_, PL_, EX_ = (int(F.get(k_, 1)) for k_ in ('lamp_units', 'intake_open', 'flush_bumper', 'plates', 'exhaust'))   # Duet b3 car realism, carparts.py (0 = the old part)
+  if LU_ or IO_ or FB_ or PL_ or EX_:
+    if 'cp_head_lamp' not in globals(): exec(open(os.path.join(os.path.dirname(VEH), 'carparts.py')).read(), globals())
+    sk_ = CpSkin(body)   # rays on the body before any pocket is cut
+    chrome_ = _mat('lamp_chrome', None, 'metal_plate', 3.0, metal=1.0, target=(0.8, 0.8, 0.8), contrast=0.0, rough=0.06, smooth=True)
+    amber_ = _mat('amber_lens', None, 'metal_plate', 3.0, target=(0.62, 0.26, 0.02), contrast=0.0, rough=0.12, smooth=True)
+    guide_ = _mat('tail_guide', None, 'metal_plate', 3.0, target=(0.42, 0.02, 0.02), contrast=0.0, rough=0.25, smooth=True)
+    black_ = _mat('gloss_black', None, 'metal_plate', 3.0, target=(0.012, 0.012, 0.013), contrast=0.0, rough=0.1, smooth=True)
+  lp_f_, lp_r_ = [], []
   for sgn in (-1, 1):
     y0_, y1_ = sgn * (W2 - 0.44), sgn * (W2 - 0.17)   # on the front face (a sheet wrapped round the corner crumpled)
-    # 13 Dec (hybrid repaint read real): slim smoked lamps with a white LED strip, not a tall silver slab
-    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.605, 0.655, 4, 0.003, smoke_, 0.004, name='lamp')
-    skin_sheet(body, cols(min(y0_, y1_) + 0.03 * (sgn < 0), max(y0_, y1_) - 0.03 * (sgn > 0), 9, True), 0.633, 0.643, 2, 0.006, led_, 0.003, name='led')
-    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.6, 0.66, 4, 0.01, lensc, 0.004, name='lens')
-    hp = on_skin(sgn * (W2 - 0.22), 0.63, True)
+    if F.get('nose_corner_m'):   # 15 Dec (b2): rounded nose corners: keep the lamp on the front corner (outer rays past it land back on the side)
+      y1_ = sgn * min(W2 - 0.17, hwid(xn - 0.6 * F['nose_corner_m']) - 0.03); y0_ = sgn * min(W2 - 0.44, abs(y1_) - 0.24)
+    hp = on_skin(sgn * (W2 - 0.22), 0.63, True); tp = on_skin(sgn * (W2 - 0.16), 0.88, False)
+    if LU_:   # lamp units set into the skin (carparts.cp_head_lamp / cp_tail_lamp)
+      lp_f_.append(cp_head_lamp(body, sk_, sgn, sgn * (abs(y0_) - 0.02), y1_, (smoke_, chrome_, lensc, led_, amber_, black_)))
+      lp_r_.append(cp_tail_lamp(body, sk_, sgn, sgn * (W2 - 0.3 + 0.026), sgn * (W2 - 0.075), (smoke_, chrome_, redc, guide_, led_, amber_)))
+    else:
+      # 13 Dec (hybrid repaint read real): slim smoked lamps with a white LED strip, not a tall silver slab
+      skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.605, 0.655, 4, 0.003, smoke_, 0.004, name='lamp')
+      skin_sheet(body, cols(min(y0_, y1_) + 0.03 * (sgn < 0), max(y0_, y1_) - 0.03 * (sgn > 0), 9, True), 0.633, 0.643, 2, 0.006, led_, 0.003, name='led')
+      skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.6, 0.66, 4, 0.01, lensc, 0.004, name='lens')
+      t0_, t1_ = sgn * (W2 - 0.3 + 0.022), sgn * (W2 - 0.05)
+      skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.8, 0.96, 5, 0.003, housing, 0.004, name='lamp')
+      skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.795, 0.965, 5, 0.008, redc, 0.004, name='lens')
     feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.012, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=1500, source='led', tags=['light'])
-    t0_, t1_ = sgn * (W2 - 0.3 + 0.022), sgn * (W2 - 0.05)
-    skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.8, 0.96, 5, 0.003, housing, 0.004, name='lamp')
-    skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.795, 0.965, 5, 0.008, redc, 0.004, name='lens')
-    tp = on_skin(sgn * (W2 - 0.16), 0.88, False)
     feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.012, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=60, source='led')
   feat('light_switch', 'control', V3((xd - 0.2, -0.62, zbelt - 0.02)), reach_from='drive', tags=['switch'], does='lamps on / dipped / main beam')
-  for front in (True, False):
-    skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 15, front), 0.34, 0.56, 6, 0.006, paint, 0.03, name='bumper')
-    skin_sheet(body, cols(-(W2 - 0.38), W2 - 0.38, 9, front), 0.37, 0.46, 3, 0.04, trim, 0.012, name='intake')
-  skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.52, 0.585, 3, 0.006, trim, 0.012, name='grille')
+  if PL_:   # blank plates (no characters): front on a bracket over the intake, rear on the tailgate (rides with it)
+    plate_m = _mat('plate_white', None, 'metal_plate', 3.0, target=(0.6, 0.6, 0.58), contrast=0.0, rough=0.35, smooth=True)
+    pf_, nf_ = sk_.hit(0.0, 0.41, True); pr_, nr_ = sk_.hit(0.0, 0.66, False)
+    if pf_ is not None: cp_plate(pf_, V3((1, 0, 0)), plate_m, black_)
+    if pr_ is not None: hatch_seal += cp_plate(pr_, V3((-1, 0, max(-0.3, min(0.3, nr_.z)))).normalized(), plate_m, black_, standoff=0.01)
+    hatch_seal.append(skin_sheet(body, cols(-(W2 - 0.312), W2 - 0.312, 13, False), 0.845, 0.885, 3, 0.002, black_, 0.004, name='garnish'))   # gloss-black band joining the tail lamps, on the tailgate
+  if IO_:   # open intakes with a mesh behind (carparts.cp_intake): the lower intake and the slot under the bonnet
+    mesh_m = _mat('grille_mesh', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.021), contrast=0.0, rough=0.35, smooth=True)
+    rad_m = _mat('radiator', None, 'metal_plate', 3.0, target=(0.012, 0.012, 0.012), contrast=0.3, rough=0.7)
+    cp_intake(body, sk_, [(-0.5, 0.345), (0.5, 0.345), (0.45, 0.462), (-0.45, 0.462)], mesh_m, rad_m)
+    cp_intake(body, sk_, [(-0.3, 0.528), (0.3, 0.528), (0.33, 0.578), (-0.33, 0.578)], mesh_m, rad_m)
+  if FB_:   # the bumper is the skin: a shut line across the nose, a black lip under it, a diffuser and reflectors at the back
+    gap_m = _mat('shut_line', None, 'metal_plate', 3.0, target=(0.006, 0.006, 0.006), contrast=0.0, rough=0.8)
+    refl_m = _mat('reflector', None, 'metal_plate', 3.0, target=(0.3, 0.012, 0.01), contrast=0.0, rough=0.2, smooth=True)
+    skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 21, True), 0.502, 0.507, 2, 0.0025, gap_m, 0.0015, name='shut_line')
+    skin_sheet(body, cols(-(W2 - 0.12), W2 - 0.12, 15, True), 0.295, 0.33, 3, 0.004, trim, 0.016, name='lip')
+    skin_sheet(body, cols(-(W2 - 0.2), W2 - 0.2, 13, False), 0.27, 0.35, 3, 0.003, trim, 0.012, name='diffuser')
+    for sgn in (-1, 1):
+      r0_, r1_ = sgn * (W2 - 0.3), sgn * (W2 - 0.12)
+      skin_sheet(body, cols(min(r0_, r1_), max(r0_, r1_), 5, False), 0.44, 0.462, 2, 0.0025, refl_m, 0.003, name='reflector')
+  else:
+    for front in (True, False):
+      skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 15, front), 0.34, 0.56, 6, 0.006, paint, 0.03, name='bumper')
+      if not IO_: skin_sheet(body, cols(-(W2 - 0.38), W2 - 0.38, 9, front), 0.37, 0.46, 3, 0.04, trim, 0.012, name='intake')
+  if not IO_: skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.52, 0.585, 3, 0.006, trim, 0.012, name='grille')
+  if EX_:   # tailpipe with a sooty bore under the rear bumper (left side, kerb side clear), silencer under the floor
+    soot_ = _mat('soot', None, 'metal_plate', 3.0, target=(0.01, 0.009, 0.008), contrast=0.4, rough=0.9)
+    xe_ = sk_.x(-0.45, 0.3, False, xb + 0.06) + 0.01; ze_ = 0.168   # tip 1 cm inside the bumper line, under it (the floor pan is at z 0.2)
+    turned(V3((xe_, -0.45, ze_)), V3((1, 0, 0)), [(0.025, 0.0), (0.031, 0.0), (0.031, 0.42), (0.025, 0.42)], chrome_, seg=24, closed=True)   # a tube: you see into the bore
+    sbar(V3((xe_ + 0.035, -0.45, ze_)), V3((xe_ + 0.05, -0.45, ze_)), 0.0255, soot_, sides=20)   # soot 3.5 cm up the bore
+    panel(V3((xb + 0.33, -0.38, 0.172)), (0.3, 0.26, 0.05), soot_, bevel=0.3)   # silencer behind the axle, tucked under the pan
   # slim upper grille under the bonnet's leading edge
   # wheels (owner gap sheet 12 Dec: "toy wheels"): a 195/55 R16-size tyre with square shoulders and real sidewall height
   # (tyre(), forms_late), three tread grooves, a machined alloy: barrel, flange lip, ten straight dished spokes in
@@ -1303,7 +1848,9 @@ def hatchback():
         for da in (-0.13, 0.13):
           d0 = V3((math.cos(a + da * 0.5), 0, math.sin(a + da * 0.5))); d1 = V3((math.cos(a + da), 0, math.sin(a + da)))
           sbar(c_ + V3((0, sgn * 0.075, 0)) + d0 * 0.055, c_ + V3((0, sgn * 0.066, 0)) + d1 * (Rr_ - 0.012), 0.012, alloy, sides=8)
-      mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))
+      n1_ = len(parts)
+      if TS_: tyre_seat(c_, R, R - Rr_ + 0.012, tw_, tyre_m)
+      mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf), objs=parts[n0_:n1_], carries=parts[n1_:] or None)
   # inner wheel tubs: the engine bay and the boot are open to view now (bonnet, tailgate), and a bare tyre showed
   # through both. A steel arch shell over each wheel, wide enough for full lock and full bump (motion check), above the floor
   # (the rear shells stop 2 cm further in: door frame tests 12 Dec, each touched its shut rear door's skin at the arch)
@@ -1326,6 +1873,9 @@ def hatchback():
   # hinge (owner via coordinator 11 Dec 22:19: people get into and use every vehicle). The motion check swings each one
   # open and shut at 60 fps against the body, the wheels and every other part.
   GAP = 0.002
+  # shut_dark (round 3, 16 Dec): the cut walls of every shut gap were 14 mm of lit body colour, so the gaps read as drawn
+  # lines; in a real car you look into a dark slot. The walls take a near-black matte (0 = body colour)
+  shut_m_ = _mat('shut_gap', None, 'metal_plate', 3.0, target=(0.008, 0.008, 0.009), contrast=0.0, rough=0.7, smooth=True) if int(F.get('shut_dark', 1)) else None
   def outline(poly, d):   # offset a simple outline (x, z) by d (+ out, - in) along its corner bisectors
     ar_ = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
     if ar_ < 0: poly = poly[::-1]
@@ -1356,8 +1906,8 @@ def hatchback():
     (both: a panel across the car, both side faces cut the skin and get the gap)"""
     d = body.copy(); d.data = body.data.copy(); d.name = name; bpy.context.collection.objects.link(d); parts.append(d)
     g_ = GAP if y1 > y0 else -GAP
-    _cut(d, prism(outline(poly, -GAP), y0 + g_, y1 - (g_ if both else 0), slant), 'INTERSECT', both)   # self-intersection handling only where needed (it lost a door outright)
-    _cut(body, prism(outline(poly, GAP), y0 - g_, y1 + (g_ if both else 0), slant), 'DIFFERENCE', both)
+    _cut(d, prism(outline(poly, -GAP), y0 + g_, y1 - (g_ if both else 0), slant), 'INTERSECT', both, wall_mat=shut_m_)   # self-intersection handling only where needed (it lost a door outright)
+    _cut(body, prism(outline(poly, GAP), y0 - g_, y1 + (g_ if both else 0), slant), 'DIFFERENCE', both, wall_mat=shut_m_)
     X = [d.matrix_world @ v.co for v in d.data.vertices]; print("OPENING", name, len(X), round(y0, 3), round(y1, 3))
     piv, ax = hinge(X)
     return mover(name, 0, kind='door', objs=[d] + extra, pivot=piv, axis=ax, open_deg=open_deg)
@@ -1401,10 +1951,11 @@ def hatchback():
       ys_ = min(side_y(x_r + 0.02, zs0_ + (zs1_ - zs0_) * k / 6, 0) for k in range(7)) - float(F.get('skin_m', 0.014)) - 0.003 - 0.006
       panel(V3((x_r - 0.004, sgn * ys_, (zs0_ + zs1_) / 2)), (0.03, 0.012, zs1_ - zs0_), rubber, bevel=0.3)   # laps the door by ~7 mm only: a door cut too small must still miss it (planted fault door_too_small)
   hw_t = W2 - 0.3   # tailgate between the tail-lamp corners, hinged at the roof's rear edge, lifts 80 deg
-  opening('tailgate', [(xb - 0.1, 0.58), (-1.48, 0.58), (-1.48, zr + 0.1), (xb - 0.1, zr + 0.1)], -hw_t, hw_t, [hatch_gl],
+  opening('tailgate', [(xb - 0.1, 0.58), (-1.48, 0.58), (-1.48, zr + 0.1), (xb - 0.1, zr + 0.1)], -hw_t, hw_t, [hatch_gl] + hatch_seal,
           lambda X: ([max(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), 80, both=True)
   opening('bonnet', [(0.99, 0.8), (xn + 0.1, 0.8), (xn + 0.1, 1.3), (0.99, 1.3)], -(W2 - 0.12), W2 - 0.12, [],
           lambda X: ([min(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), -60, both=True)
+  if LU_: cp_pockets(body, lp_f_, lp_r_, lensc, clear_glass('tail_lens', (0.85, 0.06, 0.05)))   # Duet b3: all four lamp pockets in one cut, after the openings (cut before them, the tailgate lost its skin)
   for sgn in (-1, 1):
     for x_h, nm_ in ((0.35, 'front'), (-0.95, 'rear')):
       feat('door_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), 'openable', V3((x_h, sgn * (W2 - 0.02), zbelt - 0.3)), hinge=[0, 0, 1], node='door_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), does='opens on its front hinges, 68 deg')
@@ -1622,7 +2173,9 @@ def lightjet():
   USE.append(('board', tip.x, tip.y + 0.25, 0.05)); USE.append(('door', piv.x, piv.y - 0.1, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
+exec(open(os.path.join(os.path.dirname(VEH), 'bakedetail.py')).read())   # shared baked-detail helpers (turned parts, shader detail): motor car, hatchback, coach
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
+exec(open(os.path.join(os.path.dirname(VEH), 'motorcar_form.py')).read())   # b3 motor car form pass (MC_* flags): motor car only
 
 {'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

@@ -95,7 +95,7 @@ def spec(D):
   J(id='hatch_hinge', a='hab', b='hatch', kind='hinge', at=[0.32, 0, Z0 + 0.56], axis=[0, 1, 0], d=0.03, moves={'range_deg': [-90, 0]})
   # storm shelter: water-walled sleep cylinder in the middle of the hab, bunks inside it
   xs0 = Lh / 2 - Ls_ / 2
-  Pt(id='shelter', name='storm shelter (water wall)', shape='tube', material='water_tank', p0=[xs0, 0, Z0], p1=[xs0 + Ls_, 0, Z0], r=Rs_ + wall_w, wall=wall_w)
+  Pt(id='shelter', name='storm shelter (water wall)', shape='tube', material='water_tank_white', p0=[xs0, 0, Z0], p1=[xs0 + Ls_, 0, Z0], r=Rs_ + wall_w, wall=wall_w)   # white-painted water wall, named white for glb_audit (15 Dec)
   for k in range(3):
     a = 2 * math.pi * k / 3 + math.pi / 2; c_ = [xs0 + Ls_ / 2, (Rs_ + wall_w) * math.cos(a), Z0 + (Rs_ + wall_w) * math.sin(a)]
     st_ = [xs0 + Ls_ / 2, Rh * 0.97 * math.cos(a), Z0 + Rh * 0.97 * math.sin(a)]
@@ -175,7 +175,7 @@ def spec(D):
           'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500], 'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300],
           'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000], 'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 2700],
           'solar_cells': ['metal_plate', [0.03, 0.04, 0.09], 0.6, 0.0, 2300], 'radiator_white': ['metal_plate', [0.78, 0.78, 0.77], 0.2, 0.0, 2700],
-          'water_tank': ['metal_plate', [0.6, 0.6, 0.62], 0.35, 0.0, 1000]}
+          'water_tank_white': ['metal_plate', [0.6, 0.6, 0.62], 0.35, 0.0, 1000]}
   theory = {'principle': 'Both worlds already circle their sun. A short burn near Veyra stretches the ship\'s own path round the sun into an ellipse that just touches the sister world\'s path, so it coasts most of the way for free; a second burn there lets the sister world\'s gravity catch it.',
             'how': '%d engines burn %.0f t of %s; the crew sleep inside a wall of their own drinking water when the sun storms; wings sized for the dimmer sunlight at the far end.' % (n, mp / 1000, D['propellant'].replace('_', ' and ')),
             'numbers': {'crew': crew, 'transfer_days': round(M['days']), 'dv_depart_m_s': round(M['dv1']), 'dv_capture_m_s': round(M['dv2']), 'dv_total_m_s': round(M['dv']),

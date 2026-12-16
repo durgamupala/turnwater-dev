@@ -16,7 +16,7 @@
   "cartoon"
  ],
  "photo": {
-  "query": "horse drawn carriage coach | oil:Carriage",
+  "query": "oil:Carriage | oil:Horse and buggy | horse drawn coach",
   "control_query": "carriage | oi:Cart",
   "control_scan": "wooden_ladder",
   "backplate": "cobblestone_parish_road",
@@ -24,7 +24,8 @@
   "env": {
    "GROUND_PATCH_TEX": "cobblestone_01",
    "FIELD_CONTACT": "0"
-  }
+  },
+  "cam_elev": 10
  },
  "fit": {
   "form": "coach",
@@ -106,10 +107,29 @@
   ],
   "weighted_normals": true,
   "cab_tuck": 0.2,
-  "belly_sweep": 0.24,
-  "belly_start": 0.4,
+  "belly_sweep": 0.3,
+  "belly_start": 0.3,
   "panel_lining": true,
-  "arc_shut": true
+  "arc_shut": true,
+  "end_tuck_rear": 0.3,
+  "end_tuck_front": 0.22,
+  "boot_drop_z": 1.14,
+  "panel_loops": true,
+  "coach_wheels": true,
+  "shaped_rear_boot": true,
+  "roof_crown": 0.1,
+  "baked_detail": true,
+  "grime_h": 1.6,
+  "glass_lamps": true,
+  "forged_steps": true,
+  "leaf_springs": true,
+  "brake_gear": true,
+  "lined_interior": true,
+  "buttoned_squabs": true,
+  "curtains": true,
+  "clearcoat": true,
+  "coat_rough": 0.04,
+  "belly_satin": true
  },
  "engine": {
   "need": "travel",

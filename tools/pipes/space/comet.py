@@ -50,7 +50,7 @@ def build(C, res, view, rng):
   # dust tail: Monte-Carlo grains, Finson-Probstein; splat their brightness on the sky
   n = int(C.get('grains', 2000000)); beta = np.exp(rng.uniform(math.log(C['beta_min']), math.log(C['beta_max']), n))
   t = rng.random(n) ** 0.7 * C['age_days'] * 86400
-  vej = (rng.normal(0, 1, (n, 2)) * 0.3 * np.sqrt(beta)[:, None]) * 1e3     # m/s, small grains leave a little faster
+  vej = (rng.normal(0, 1, (n, 2)) * C.get('v_eject_kms', 0.3) * np.sqrt(beta)[:, None]) * 1e3     # m/s, small grains leave a little faster
   xg = (0.5 * beta * g * t ** 2 + vej[:, 0] * t) / 1e3; yg = (-(1 / 3) * beta * g * om * t ** 3 + vej[:, 1] * t) / 1e3
   yg = -yg * C.get('orbit_sign', 1)                                                # +y = behind the comet on the sky here
   # production was higher nearer the sun (younger grains brighter), bigger grains reflect more per grain
@@ -59,7 +59,7 @@ def build(C, res, view, rng):
   dust = np.zeros((Hd, Wd), np.float64); np.add.at(dust, (iy[ok], ix[ok]), wgt[ok])
   dust = blur2(dust, max(1.5, Wd / 220)) / max(n, 1) * Wd * Hd * C.get('dust_strength', 0.05)
   dust += coma * C.get('dust_coma', 0.3)                                           # the head also scatters sunlight off dust
-  return dict(coma_gain=C.get('coma_gain', 1.0), coma=coma, ion=ion, dust=dust, kpp=kpp, Rc=Rc, ab=ab, hx=hx, Wd=Wd, Hd=Hd, X=X, Y=Y)
+  return dict(star_gain=C.get('star_gain', 1.0), sky_rgb=C.get('sky_rgb', [0.03, 0.03, 0.03]), expose=C.get('expose', 0.9), coma_gain=C.get('coma_gain', 1.0), coma=coma, ion=ion, dust=dust, kpp=kpp, Rc=Rc, ab=ab, hx=hx, Wd=Wd, Hd=Hd, X=X, Y=Y)
 
 
 def blur2(a, sig):
@@ -76,18 +76,21 @@ def image(B, rng):
   col = {'dust': (1.0, 0.88, 0.70), 'ion': (0.45, 0.62, 0.95), 'coma': (0.55, 1.0, 0.7)}
   wt = {'dust': 1.0, 'ion': 1.0, 'coma': B.get('coma_gain', 1.0)}
   lin = sum(B[k][..., None] * wt[k] * np.array(c) for k, c in col.items()) * np.array([1, 1, 1])
-  lin = lin / np.percentile(lin.max(-1), 99.8) * 0.9
+  lin = lin / np.percentile(lin.max(-1), 99.8) * B.get('expose', 0.9)
   Hd, Wd = lin.shape[:2]
   # stars (counts per magnitude like the real sky), seeing blur; comet photos tracked on the comet show short trails
   st = np.zeros((Hd, Wd, 3)); nst = int(Wd * Hd / 900)
   m = 6 + np.log10(rng.random(nst) * 0.999 + 0.001) / 0.48 + 4; pk = np.minimum(1.0, 0.9 * 2.512 ** (-(m - 6)))
   sx, sy = rng.integers(0, Wd, nst), rng.integers(0, Hd, nst)
-  for k in range(4):   # short trail along the comet's motion
-    np.add.at(st, (sy, np.clip(sx + k, 0, Wd - 1)), (pk / 4)[:, None] * np.array([1.0, 0.95, 0.9]))
-  st = np.stack([blur2(st[..., c], 0.9) for c in range(3)], -1) * 6
+  # 15 Dec: star trail + seeing scale with the frame (kr = 1 at 768 px). Fixed 0.9 px stars vanish when a 1536 px
+  # frame is shrunk for judging: the same comet scored rank 0.31 at 768 px and 0.19 at 1536 px vs real photos
+  kr = max(1.0, Wd / 768); ntr = max(4, int(round(4 * kr)))
+  for k in range(ntr):   # short trail along the comet's motion
+    np.add.at(st, (sy, np.clip(sx + k, 0, Wd - 1)), (pk / ntr)[:, None] * np.array([1.0, 0.95, 0.9]))
+  st = np.stack([blur2(st[..., c], 0.9 * kr) for c in range(3)], -1) * 6 * kr * kr * B.get('star_gain', 1.0)
   out = lin + st
   y = out.mean(-1, keepdims=True); s = np.arcsinh(y / 0.03) / np.arcsinh(1 / 0.03)   # 13 Dec CPU check: luma z -1.6 vs real long exposures: lift the sky glow, keep the stretch
-  out = np.clip(out / np.maximum(y, 1e-6) * s + 0.03 + 0.006 * rng.standard_normal((Hd, Wd, 1)), 0, 1)
+  out = np.clip(out / np.maximum(y, 1e-6) * s + np.array(B.get('sky_rgb', [0.03] * 3)) + 0.006 * rng.standard_normal((Hd, Wd, 1)), 0, 1)
   return (out * 255 + 0.5).astype(np.uint8)
 
 
