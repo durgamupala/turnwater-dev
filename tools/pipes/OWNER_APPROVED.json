@@ -469,6 +469,13 @@
    "review_image": "/mnt/project-files/turnwater/review/spanner.jpg",
    "decided": "2026-12-16T05:56Z",
    "note": "owner card: OK, upgrade post-launch"
+  },
+  "emission_nebula_shell": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/emission_nebula_shell.jpg",
+   "decided": "2026-12-16T05:57Z",
+   "note": "owner card: OK, upgrade post-launch"
   }
  }
 }
