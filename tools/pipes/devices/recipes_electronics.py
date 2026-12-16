@@ -344,75 +344,116 @@ def game_console():
 R_['game_console'] = game_console
 
 # ---------------------------------------------------------------- era V: desk telephone
+def _coil_path(pts, R=0.0055, pitch=0.0052, per_turn=12):
+  """helix of radius R wound along a smooth path (a telephone's coiled cord)"""
+  base = smooth_path(pts, 10); L = [0.0]
+  for i in range(1, len(base)): L.append(L[-1] + (base[i] - base[i - 1]).length)
+  n_s = max(2, int(L[-1] / pitch * per_turn)); out = []; j = 0; prev_n = None
+  for s_i in range(n_s + 1):
+    s = L[-1] * s_i / n_s
+    while j < len(base) - 2 and L[j + 1] < s: j += 1
+    f = (s - L[j]) / max(1e-9, L[j + 1] - L[j]); p = base[j].lerp(base[j + 1], f); t = (base[j + 1] - base[j]).normalized()
+    if prev_n is None: prev_n = t.orthogonal().normalized()
+    n = (prev_n - t * prev_n.dot(t)).normalized(); b = t.cross(n); prev_n = n
+    a = 2 * math.pi * s / pitch; out.append(p + (n * math.cos(a) + b * math.sin(a)) * R)
+  return out
 def desk_telephone():
-  # 1950s-style desk set, original shape: 230 x 200 x 120 mm phenolic body with a sloped face, rotary finger wheel
-  # (ten holes, number ring, finger stop, centre card), handset lying in a two-fork cradle (hook switch under it),
-  # coiled handset cord, line cord to a wall plug. Rings (bell inside).
-  blk = flat_mat('phenolic body', (0.02, 0.02, 0.022), rough=0.42, spec=0.5); chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)   # dev3e: phenolic 0.32 top took the whole sky (luma 0.70 vs sides 0.10)
-  W_, D_, parts = 0.22, 0.20, []
-  # body: side profile (y, z) extruded across x: low front, sloped dial face, raised cradle block at the back
-  prof = [(-D_ / 2, 0.0), (D_ / 2, 0.0), (D_ / 2, 0.085), (D_ / 2 - 0.03, 0.098), (0.02, 0.098), (-0.02, 0.075), (-D_ / 2 + 0.01, 0.042), (-D_ / 2, 0.035)]
-  bm = bm_extrude_outline(prof, -W_ / 2, W_ / 2)
-  for v in bm.verts: v.co = Vector((v.co.z, v.co.x, v.co.y))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.010, segments=4, profile=0.5, affect='EDGES', clamp_overlap=True)
-  parts.append(mesh_obj(ID + '_body', bm, blk, smooth=False))   # triangulated flat sides smooth-shaded read as lumps
-  for sx in (-1, 1):   # cradle forks
-    f = bm_box(0.016, 0.03, 0.03, (sx * 0.062, 0.055, 0.106), bevel=0.006, seg=3)   # under the grip, inside the cups (at 0.085 they pierced the ear/mouth cups: lift use check 12 Dec)
+  # 16 Dec rethink (owner: 'matte wedge box'): 1940s-50s style desk set, original shape. Glossy black moulded plastic
+  # (phenolic, 'bakelite') body in two tiers: a flared square plinth with louvred bell grilles, a stepped upper block whose
+  # top slopes to the front and carries a large nickel finger wheel (ten holes over a printed number ring, chrome finger
+  # stop, centre card), a cradle pedestal at the back with two forks, a chunky moulded handset (deep round ear and mouth
+  # cups) lifted on the forks, a real coiled handset cord and a cloth line cord to a wall plug. Rings (bell inside).
+  blk = mat_once('bakel', lambda: flat_mat('gloss black bakelite plastic', (0.016, 0.015, 0.014), rough=0.16, spec=0.5))
+  nick = mat_once('nickel', lambda: flat_mat('nickel plated finger wheel metal', (0.70, 0.69, 0.65), rough=0.22, metal=1.0))
+  chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)
+  W_, D_, parts = 0.212, 0.212, []
+  ZF, ZB, Y0, Y1 = 0.066, 0.102, -0.086, 0.086   # upper block top: z 66 mm at the front edge, 102 mm at the back
+  def ztop(y): return ZF + (ZB - ZF) * (y - Y0) / (Y1 - Y0)
+  def ring_s(w, d, r, off):   # rounded ring following the sloped top, 'off' below it
+    rr = rrect_ring(0, 0, w, d, r, 0, 8)
+    for v in rr: v.z = ztop(v.y) - off
+    return rr
+  rings = [rrect_ring(0, 0, W_ - 0.004, D_ - 0.004, 0.026, 0.0, 8), rrect_ring(0, 0, W_ + 0.004, D_ + 0.004, 0.03, 0.005, 8),
+           rrect_ring(0, 0, W_ + 0.004, D_ + 0.004, 0.03, 0.034, 8), rrect_ring(0, 0, W_ - 0.002, D_ - 0.002, 0.027, 0.041, 8),
+           rrect_ring(0, 0, W_ - 0.016, D_ - 0.016, 0.022, 0.045, 8), rrect_ring(0, 0, 0.180, 0.172, 0.018, 0.0455, 8),
+           ring_s(0.180, 0.172, 0.018, 0.010), ring_s(0.176, 0.168, 0.016, 0.0035), ring_s(0.168, 0.160, 0.012, 0.0008), ring_s(0.162, 0.154, 0.009, 0.0)]
+  parts.append(mesh_obj(ID + '_body', bm_loft(rings), blk))
+  # louvred bell grilles on the plinth front, left and right: four raised ribs each, 1.5 mm proud
+  for sx in (-1, 1):
+    for k in range(4):
+      parts.append(mesh_obj(ID + '_louvre%d%d' % (sx + 1, k), bm_box(0.046, 0.004, 0.0032, (sx * 0.058, -D_ / 2 - 0.0035, 0.011 + k * 0.0062), bevel=0.0012, seg=2), blk))
+  # cradle pedestal at the back of the upper block, forks on top
+  PY = 0.052; pz0 = ztop(PY - 0.028) - 0.004
+  ped = rrect_slab(0.150, 0.056, 0.124 - pz0, 0.014, 0.006, (0, PY, pz0)); parts.append(mesh_obj(ID + '_pedestal', ped, blk))
+  for sx in (-1, 1):   # each fork: a short post with front and back ears; the handset grip rests on the post between them
+    f = bm_box(0.018, 0.024, 0.016, (sx * 0.064, PY, 0.130), bevel=0.004, seg=3)
+    for ey in (-1, 1): bm_merge(f, bm_box(0.018, 0.005, 0.020, (sx * 0.064, PY + ey * 0.0215, 0.144), bevel=0.0022, seg=2))
     parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
-  # dial on the sloped face: the face's own slope (profile (-0.09, 0.042) to (-0.02, 0.075), ~25 deg) so the wheel lies
-  # parallel to it (12 Dec, devices use-check faults: at the old 17 deg the wheel's rim dug 7 mm into the face and it
-  # could not turn)
-  ang = math.atan2(0.075 - 0.042, -0.02 - (-D_ / 2 + 0.01)); dc = Vector((0, -0.05, 0.042 + 0.04 * math.tan(ang))); nrm = Vector((0, -math.sin(ang), math.cos(ang)))
+  # dial on the sloped top, parallel to it
+  ang = math.atan2(ZB - ZF, Y1 - Y0); dcy = -0.030; dc = Vector((0, dcy, ztop(dcy))); nrm = Vector((0, -math.sin(ang), math.cos(ang)))
   q = nrm.to_track_quat('Z', 'Y')
   def on_face(b, lift=0.0):
     for v in b.verts: v.co = q @ v.co + dc + nrm * lift
     return b
-  ring = on_face(bm_lathe([(0, 0), (0.046, 0), (0.046, 0.003), (0, 0.003)], 64), 0.001)
+  bez = on_face(bm_lathe([(0.0505, 0), (0.0525, 0.0005), (0.0525, 0.003), (0.0505, 0.004), (0.0485, 0.004), (0.0485, 0.0015), (0.0505, 0)], 72))
+  parts.append(mesh_obj(ID + '_dialrim', bez, nick))
+  ring = on_face(bm_lathe([(0, 0), (0.0475, 0), (0.0475, 0.0025), (0, 0.0025)], 64), 0.0)
   rn = mesh_obj(ID + '_numbers', ring, face_mat('number ring', 'dial_numbers', rough=0.3), uv=False); parts.append(rn)
   uvr = rn.data.uv_layers.new()
-  for l in rn.data.loops:   # UV from the dial plane
+  for l in rn.data.loops:
     co = q.inverted() @ (rn.data.vertices[l.vertex_index].co - dc); uvr.data[l.index].uv = (co.x / 0.092 + 0.5, co.y / 0.092 + 0.5)
   wh = node('dial', tuple(dc + nrm * 0.0045), {'use': 'dial', 'joint': 'rotate', 'axis': list(nrm), 'range_deg': [0, 300], 'returns': True})
-  # the wheel is a ring: the number card sits in its hub, fixed, with 1 mm all round so the wheel turns past it
-  wb = bm_lathe([(0.0175, 0), (0.047, 0), (0.047, 0.0022), (0.0175, 0.0022), (0.0175, 0)], 64)
-  for k in range(10):   # the finger holes: dark discs on the clear wheel's front, over the printed digits
-    a = math.radians(60 - k * 30); hb = bm_lathe([(0, 0.0023), (0.0072, 0.0023), (0.0072, 0.0026), (0, 0.0026)], 20); bmesh.ops.translate(hb, verts=hb.verts, vec=(0.0322 * math.cos(a), 0.0322 * math.sin(a), 0)); bm_merge(wb, hb)
-  for v in wb.verts: v.co = q @ v.co
-  mesh_obj(wh.name + '_wheel', wb, mat_once('wheel', lambda: flat_mat('finger wheel glass', (0.9, 0.92, 0.92), rough=0.05, spec=0.5, transmission=1.0)), parent=wh)
-  cc = on_face(bm_lathe([(0, 0), (0.0165, 0), (0.0165, 0.004), (0, 0.004)], 40), 0.004)   # seated on the number ring
+  circ = lambda r, cx=0.0, cy=0.0, n=48: [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+  holes = [circ(0.0185, n=48)] + [circ(0.0078, 0.0322 * math.cos(math.radians(60 - k * 30)), 0.0322 * math.sin(math.radians(60 - k * 30)), 24) for k in range(10)]
+  wb = bm_extrude_outline(circ(0.0465, n=96), 0.0030, 0.0052, holes)
+  bmesh.ops.bevel(wb, geom=[e for e in wb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and e.verts[0].co.z > 0.005], offset=0.0006, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+  for v in wb.verts: v.co = q @ v.co + dc - wh.location
+  mesh_obj(wh.name + '_wheel', wb, nick, parent=wh)
+  cc = on_face(bm_lathe([(0, 0), (0.0172, 0), (0.0172, 0.006), (0, 0.006)], 40), 0.0025)
   co_ = mesh_obj(ID + '_card', cc, face_mat('dial card', 'phone_dial_card', rough=0.4), uv=False); parts.append(co_)
   uvc = co_.data.uv_layers.new()
   for l in co_.data.loops:
-    p_ = q.inverted() @ (co_.data.vertices[l.vertex_index].co - dc); uvc.data[l.index].uv = (p_.x / 0.033 + 0.5, p_.y / 0.033 + 0.5)
-  # finger stop: a chrome hook from a post outside the wheel's rim, its tip reaching in 1 mm over the wheel's front,
-  # so the finger in a hole meets it and the wheel itself turns underneath (it used to sit inside the wheel)
-  stp = bm_box(0.020, 0.004, 0.002, (0.042, 0, 0.009)); bm_merge(stp, bm_box(0.004, 0.004, 0.010, (0.051, 0, 0.005)))
+    p_ = q.inverted() @ (co_.data.vertices[l.vertex_index].co - dc); uvc.data[l.index].uv = (p_.x / 0.035 + 0.5, p_.y / 0.035 + 0.5)
+  # finger stop: chrome hook from a post outside the wheel rim, tip 1 mm over the wheel's front
+  stp = bm_box(0.020, 0.004, 0.002, (0.040, 0, 0.0078)); bm_merge(stp, bm_box(0.004, 0.004, 0.009, (0.0525, 0, 0.0045)))
   bmesh.ops.rotate(stp, verts=stp.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-60), 3, 'Z'))
   st = on_face(stp); parts.append(mesh_obj(ID + '_fingerstop', st, chrome))
-  # handset lying across the forks: receiver (ear cup) left, transmitter right, curved grip between
-  hs = node('handset', (0, 0.055, 0.130), {'use': 'lift', 'joint': 'detach', 'hook': ID + '_fork0'})
+  # chunky handset on the forks: arched grip, deep round cups (ear left, mouth right) facing down
+  HZ = 0.138 + 0.0145   # grip centre where it rests on the fork posts (post top 0.138)
+  hs = node('handset', (0, PY, HZ), {'use': 'lift', 'joint': 'detach', 'hook': ID + '_fork0'})
   rows = []
-  for j in range(25):
-    t = j / 24; x = -0.105 + 0.21 * t; z = 0.012 * math.sin(math.pi * t) - 0.004
-    rows.append(sec_ring((x, 0, z), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.016 if 0.15 < t < 0.85 else 0.019, 0.011, 2.5, 18))
+  for j in range(31):
+    t = j / 30; x = -0.098 + 0.196 * t; z = 0.007 * math.sin(math.pi * t) * (1 if 0.2 < t < 0.8 else 0.6)
+    rows.append(sec_ring((x, 0, z), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0175 if 0.18 < t < 0.82 else 0.020, 0.0145, 2.6, 24))
   hparts = [mesh_obj(hs.name + '_grip', bm_loft(rows), blk, parent=hs)]
   for k, sx in enumerate((-1, 1)):
-    cup = bm_lathe([(0, 0), (0.024, 0), (0.027, 0.012), (0.026, 0.022), (0.02, 0.025), (0, 0.022)], 40)
-    for v in cup.verts: v.co = Vector((v.co.x + sx * 0.098, v.co.y, -v.co.z + 0.004))
+    cup = bm_lathe([(0, 0.0), (0.024, 0.0), (0.0285, 0.003), (0.0305, 0.012), (0.029, 0.024), (0.024, 0.031), (0.012, 0.0345), (0, 0.035)], 48)
+    for v in cup.verts: v.co = Vector((v.co.x + sx * 0.104, v.co.y, -v.co.z + 0.016))
     hparts.append(mesh_obj(hs.name + ('_earcup' if sx < 0 else '_mouthcup'), cup, blk, parent=hs))
-  weld(hparts).name = hs.name + '_shell'   # moulded handset: grip and cups are one piece
+  weld(hparts).name = hs.name + '_shell'
+  for k, sx in enumerate((-1, 1)):   # perforated caps: earpiece and mouthpiece discs under the cups, 1.2 mm off
+    cap = bm_lathe([(0, 0), (0.022, 0), (0.022, 0.0015), (0, 0.0022)], 40)
+    for v in cap.verts: v.co = Vector((v.co.x + sx * 0.104, v.co.y, -v.co.z + 0.016 - 0.0012))
+    mesh_obj(hs.name + ('_earcap' if sx < 0 else '_mouthcap'), cap, mat_once('capgrey', lambda: flat_mat('dark bakelite cap plastic', (0.03, 0.028, 0.026), rough=0.35, spec=0.5)), parent=hs)
   finish_static(parts); info['parts'] += ['body', 'cradle', 'dial', 'handset']
-  # coiled cord: handset end (under the transmitter) to the body's left side
-  # handset cord: from under the transmitter down to the body's side (lies in loose loops)
-  c_cable('coil', 'coiled handset cord', [Vector((0.098, 0.058, 0.1055)), Vector((0.12, 0.06, 0.07)), Vector((0.13, 0.06, 0.05)), Vector((0.14, 0.03, 0.0035)), Vector((0.15, -0.04, 0.0035)), Vector((0.112, -0.05, 0.03))], 0.0035, blk, ['handset_jack'], plugged_into=['handset', 'body'])
-  wc = mat_once('wcord', lambda: flat_mat('cloth line cord', (0.06, 0.05, 0.04), rough=0.75, spec=0.2))
-  c_cable('line', 'line cord with wall plug', [(0.0, D_ / 2, 0.02), (0.0, D_ / 2 + 0.04, 0.003), (-0.08, D_ / 2 + 0.08, 0.003), (-0.16, D_ / 2 + 0.05, 0.003)], 0.003, wc, ['phone_line'], ends=[(1, 0.022, 0.03, 0.014, blk)], plugged_into=['use_line'])
-  use_point('lift', (0, 0.055, 0.15), 'lift', target='handset', hook_switch=True)
+  # coiled handset cord: from under the mouth cup, coils hanging and lying on the table, into the plinth's right side
+  n = content('coil', 'coiled handset cord', 'part', ['plug_in', 'unplug', 'carry'], ROOT, (0, 0, 0), fits=['handset_jack'], length_m=0, plugged_into=['handset', 'body'])
+  rr_ = 0.0021; Rc = 0.0055; zl = Rc + rr_ + 0.0004
+  path = [Vector((0.104, PY + 0.012, HZ - 0.045)), Vector((0.140, PY + 0.010, 0.095)), Vector((0.155, 0.0, 0.050)), Vector((0.152, -0.060, zl)),
+          Vector((0.128, -0.118, zl)), Vector((0.150, -0.140, zl)), Vector((0.170, -0.100, zl)), Vector((0.140, -0.035, zl)), Vector((W_ / 2 + 0.012, -0.010, 0.020))]
+  cp = _coil_path(path, Rc)
+  for p_ in cp: p_.z = max(p_.z, rr_)
+  mesh_obj(n.name + '_cord', bm_tube(cp, rr_, 8), mat_once('coilm', lambda: flat_mat('coiled cord gloss black plastic', (0.02, 0.019, 0.018), rough=0.3, spec=0.5)), parent=n)
+  Lc = sum((cp[i + 1] - cp[i]).length for i in range(len(cp) - 1)); d_ = json.loads(n['tw']); d_['length_m'] = round(Lc, 2); n['tw'] = json.dumps(d_)
+  for c_ in CONTENTS:
+    if c_['id'] == 'coil': c_['length_m'] = round(Lc, 2)
+  wc = mat_once('wcord', lambda: flat_mat('cloth line cord', (0.09, 0.075, 0.055), rough=0.8, spec=0.2))
+  c_cable('line', 'line cord with wall plug', [(0.0, D_ / 2, 0.012), (0.0, D_ / 2 + 0.05, 0.003), (-0.09, D_ / 2 + 0.09, 0.003), (-0.18, D_ / 2 + 0.06, 0.003)], 0.0028, wc, ['phone_line'], ends=[(1, 0.022, 0.03, 0.014, blk)], plugged_into=['use_line'])
+  use_point('lift', (0, PY, HZ + 0.02), 'lift', target='handset', hook_switch=True)
   use_point('dial', tuple(dc + nrm * 0.006), 'dial', target=ID + '_dial', digits=10)
-  use_point('listen', (-0.098, 0.055, 0.11), 'listen', source=ID + '_handset_shell', at='left cup', facing=None)
-  use_point('call', (0.098, 0.055, 0.11), 'call', earpiece=ID + '_handset_shell', mic=ID + '_handset_shell', ear_at=[-0.098, 0.055, 0.11], mic_at=[0.098, 0.055, 0.11])
-  use_point('line', (0.0, D_ / 2 + 0.001, 0.02), 'power', port='phone_line')
+  use_point('listen', (-0.104, PY, HZ - 0.02), 'listen', source=ID + '_handset_shell', at='left cup', facing=None)
+  use_point('call', (0.104, PY, HZ - 0.02), 'call', earpiece=ID + '_handset_shell', mic=ID + '_handset_shell', ear_at=[-0.104, PY, HZ - 0.02], mic_at=[0.104, PY, HZ - 0.02])
+  use_point('line', (0.0, D_ / 2 + 0.001, 0.012), 'power', port='phone_line')
   globals()['KIND'] = 'device'
   era_meta(era='V', type='telephone', mass_kg=2.4, features=['bell', 'dial', 'hook_switch'], sounds=['ring', 'dial_tone', 'dial_click'], front=[0, -1])
 R_['desk_telephone'] = desk_telephone
@@ -472,43 +513,64 @@ def camera():
 R_['camera'] = camera
 
 def flashlight():
-  # rechargeable LED torch (era VI): black anodised aluminium, 160 mm, 35 mm head with a smooth reflector behind a
-  # clear lens, rubber tail switch, USB-C port under a rubber flap; wrist lanyard and charging cable with it.
-  # Lies on its side along x (head +x), on the head and tail rings.
+  # rechargeable LED torch (era VI): hard-anodised aluminium, 160 mm. 16 Dec owner redo: diamond-knurled grip sleeve and
+  # tail cap band, cooling fins behind the head, a crenellated bezel standing 2.5 mm proud of a recessed clear lens with
+  # the smooth reflector and a yellow LED die behind it; no loose charging cable (stray cord) on the table, the wrist
+  # lanyard stays tied to the tail. Rubber tail switch, USB-C port under a rubber flap. Lies on its side along x (head +x).
   global KIND; parts = []; zc = 0.0175
-  body = alu('torch body', (0.035, 0.035, 0.038), 0.42); rub = plastic('torch rubber', (0.02, 0.02, 0.02), 0.8)
-  prof = [(0.0, 0.0), (0.0165, 0.0), (0.0175, 0.004), (0.0175, 0.022), (0.0138, 0.026), (0.0135, 0.03), (0.0135, 0.112), (0.0142, 0.116), (0.0175, 0.13), (0.0175, 0.157), (0.0168, 0.16), (0.0152, 0.16), (0.0152, 0.1575), (0.0, 0.1575)]
-  def to_x(bm):   # lathe around z -> lathe around x at height zc (proper rotation about y)
+  body = alu('torch body', (0.07, 0.07, 0.075), 0.40); rub = plastic('torch rubber', (0.02, 0.02, 0.02), 0.8)
+  bright = mat_once('torchedge', lambda: flat_mat('machined bare aluminium edge metal', (0.62, 0.62, 0.63), rough=0.25, metal=1.0))
+  prof = [(0.0, 0.0), (0.0158, 0.0), (0.0168, 0.003), (0.0168, 0.024), (0.0138, 0.027), (0.0135, 0.03), (0.0135, 0.112), (0.0142, 0.116), (0.0172, 0.126), (0.0172, 0.150), (0.0150, 0.150), (0.0150, 0.1535), (0.0, 0.1535)]
+  def to_x(bm):   # lathe around z -> lathe around x at height zc
     for v in bm.verts: v.co = Vector((v.co.z, v.co.y, -v.co.x + zc))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
-  parts.append(mesh_obj(ID + '_body', to_x(bm_lathe(prof, 48)), body))
-  # grip rings: shallow grooves read as knurl bands
-  for k in range(6):
-    x0 = 0.04 + k * 0.011; parts.append(mesh_obj(ID + '_ring%d' % k, to_x(bm_lathe([(0.0136, x0), (0.0139, x0 + 0.002), (0.0139, x0 + 0.004), (0.0136, x0 + 0.006)], 48)), body))
-  refl = flat_mat('torch reflector metal', (0.85, 0.85, 0.86), rough=0.08, metal=1.0)
-  parts.append(mesh_obj(ID + '_reflector', to_x(bm_lathe([(0.0035, 0.138), (0.015, 0.1568), (0.0001, 0.1568), (0.0001, 0.138)], 48)), refl))
-  lens = flat_mat('torch led lens', (0.92, 0.92, 0.90), rough=0.05, spec=0.5, emit=((1.0, 0.97, 0.92), 0.0))
-  parts.append(mesh_obj(ID + '_lens', to_x(bm_lathe([(0.0, 0.1569), (0.0151, 0.1569), (0.0151, 0.1574), (0.0, 0.1574)], 48)), lens))
+  parts.append(mesh_obj(ID + '_body', to_x(bm_lathe(prof, 64)), body))
+  def knurl(r_in, r_out, x0, x1, n=40, d=0.00045, rows=90):
+    pitch = 2 * math.pi * r_out / n
+    def rf(t, z, r):
+      if r < r_out - 1e-6: return r
+      a = n * t / 2 + math.pi * z / pitch; b = n * t / 2 - math.pi * z / pitch
+      g = min(abs(math.sin(a)), abs(math.sin(b)))
+      return r - d * max(0.0, 1.0 - g / 0.35)
+    pr = [(r_in, x0), (r_out - 0.0004, x0)] + [(r_out, x0 + 0.0006 + (x1 - x0 - 0.0012) * i / rows) for i in range(rows + 1)] + [(r_out - 0.0004, x1), (r_in, x1)]
+    return to_x(bm_lathe(pr, n * 4, rfun=rf))
+  parts.append(mesh_obj(ID + '_knurl', knurl(0.01355, 0.0145, 0.036, 0.104), body))       # grip sleeve over the tube
+  parts.append(mesh_obj(ID + '_tailknurl', knurl(0.0169, 0.0177, 0.006, 0.020, n=48, rows=24), body))
+  for k in range(3):   # cooling rings between the grip and the head (the port flap needs the head top clear)
+    x0 = 0.1062 + k * 0.0026; parts.append(mesh_obj(ID + '_fin%d' % k, to_x(bm_lathe([(0.01355, x0), (0.0151, x0 + 0.0004), (0.0151, x0 + 0.0012), (0.01355, x0 + 0.0016)], 64)), body))
+  # crenellated bezel: ring 150..156.5 mm, four shallow notches in its front lip, bright machined front edge
+  def cren(t, z, r):
+    if z > 0.1555 and r > 0.0158: return r
+    return r
+  bz = bm_lathe([(0.0150, 0.1500), (0.0174, 0.1500), (0.0176, 0.1540), (0.0176, 0.1585), (0.0168, 0.1600), (0.0156, 0.1600), (0.0150, 0.1580)], 64)
+  for v in bz.verts:   # notches: drop the front lip 1.2 mm in four 30-degree arcs
+    t = math.atan2(v.co.y, v.co.x) % (math.pi / 2)
+    if v.co.z > 0.1595 and abs(t - math.pi / 4) < math.radians(15): v.co.z -= 0.0012
+  parts.append(mesh_obj(ID + '_bezel', to_x(bz), body))
+  parts.append(mesh_obj(ID + '_bezeledge', to_x(bm_lathe([(0.0156, 0.1601), (0.0168, 0.1601), (0.0168, 0.1604), (0.0156, 0.1604)], 64)), bright))
+  refl = flat_mat('torch reflector metal', (0.85, 0.85, 0.86), rough=0.06, metal=1.0)
+  parts.append(mesh_obj(ID + '_reflector', to_x(bm_lathe([(0.0030, 0.1365), (0.0146, 0.1550), (0.0001, 0.1550), (0.0001, 0.1365)], 48)), refl))
+  parts.append(mesh_obj(ID + '_led', bm_box(0.0006, 0.0034, 0.0034, (0.1371, 0, zc), bevel=0.0003), mat_once('ledp', lambda: flat_mat('led phosphor yellow plastic', (0.78, 0.62, 0.12), rough=0.4, spec=0.5))))
+  lens = flat_mat('torch led lens glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0, emit=((1.0, 0.97, 0.92), 0.0))
+  parts.append(mesh_obj(ID + '_lens', to_x(bm_lathe([(0.0, 0.1556), (0.01495, 0.1556), (0.01495, 0.1574), (0.0, 0.1574)], 48)), lens))
   parts.append(mesh_obj(ID + '_tailbutton', to_x(bm_lathe([(0.0, -0.0025), (0.0065, -0.0025), (0.0072, 0.0004), (0.0, 0.0004)], 32)), rub))
-  # USB-C port under a rubber flap on the head, top side
-  # USB-C slot in the head top (x 0.14), rubber flap hinged at its back edge (lifts toward the tail)
-  parts.append(mesh_obj(ID + '_port', bm_box(0.009, 0.0035, 0.0008, (0.14, 0, zc + 0.0175 - 0.0003), bevel=0.0003), plastic('torch port', (0.01, 0.01, 0.01), 0.6)))
-  fl = node('flap', (0.131, 0, zc + 0.0175 + 0.0012), {'use': 'open', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed': 0, 'open_deg': -110})
+  parts.append(mesh_obj(ID + '_port', bm_box(0.009, 0.0035, 0.0008, (0.14, 0, zc + 0.0172 - 0.0003), bevel=0.0003), plastic('torch port', (0.01, 0.01, 0.01), 0.6)))
+  fl = node('flap', (0.131, 0, zc + 0.0172 + 0.0012), {'use': 'open', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed': 0, 'open_deg': -110})
   mesh_obj(fl.name + '_rubber', bm_box(0.018, 0.009, 0.0012, (0.009, 0, -0.0006), bevel=0.0004), rub, parent=fl)
-  finish_static(parts); info['parts'] += ['body', 'reflector', 'lens', 'tail switch', 'port flap']
+  finish_static(parts); info['parts'] += ['body', 'knurled grip', 'bezel', 'reflector', 'lens', 'tail switch', 'port flap']
   empty(ID + '_light_beam', (0.165, 0, zc), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 400, 'kelvin': 5700, 'emitter': ID + '_lens', 'emit_strength': 6.0, 'beam_deg': 18, 'dir': [1, 0, 0], 'modes': ['high', 'low', 'strobe']})
   use_point('hold', (0.07, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
   use_point('switch', (-0.0026, 0, zc), 'switch', target=ID + '_light_beam', press='tail click: on, half-press cycles modes')
   use_point('aim', (0.16, 0, zc), 'aim', target=ID + '_lens')
-  use_point('charge', (0.14, 0, zc + 0.0175), 'charge', port='usb_c', battery_wh=11, under='rubber flap', cover='flap', port_dir=[0, 0, 1])
-  use_point('flap', (0.145, 0, zc + 0.0195), 'open', target='flap')
-  # cable lying beside it, plugged into nothing yet; lanyard loop from the tail
+  use_point('charge', (0.14, 0, zc + 0.0172), 'charge', port='usb_c', battery_wh=11, under='rubber flap', cover='flap', port_dir=[0, 0, 1])
+  use_point('flap', (0.145, 0, zc + 0.0192), 'open', target='flap')
+  # charging cable wound flat in a neat 2.5-turn spiral beside the torch (owner: no stray cord), plugs at both ends
   wht = plastic('torch cable', (0.05, 0.05, 0.05), 0.55); r_ = 0.0017
-  pts = [(0.17, -0.05, r_), (0.12, -0.08, r_), (0.05, -0.085, r_), (0.0, -0.06, r_), (0.02, -0.04, r_)]
-  c_cable('cable', 'USB-C charging cable 0.5 m', pts, r_, wht, ['usb_c'], ends=[(0, 0.0082, 0.022, 0.0042, wht), (1, 0.0082, 0.022, 0.0042, wht)])
+  sp = [((0.075 + (0.020 + 0.0045 * a / (2 * math.pi)) * math.cos(a + 0.6)), (-0.072 + (0.020 + 0.0045 * a / (2 * math.pi)) * math.sin(a + 0.6)), r_) for a in [i * 0.35 for i in range(46)]]
+  c_cable('cable', 'USB-C charging cable 0.5 m', sp, r_, wht, ['usb_c'], ends=[(0, 0.0082, 0.022, 0.0042, wht), (1, 0.0082, 0.022, 0.0042, wht)])
   n = content('lanyard', 'wrist lanyard', 'part', ['wear', 'hang'], ROOT, (0, 0, 0))
   lp = [Vector((-0.003, 0.0, 0.0015)), Vector((-0.03, 0.02, 0.0015)), Vector((-0.07, 0.03, 0.0015)), Vector((-0.09, 0.0, 0.0015)), Vector((-0.07, -0.03, 0.0015)), Vector((-0.03, -0.02, 0.0015)), Vector((-0.003, 0.0, 0.0015))]
-  mesh_obj(n.name + '_cord', bm_tube(smooth_path(lp), 0.0015, 10), plastic('lanyard', (0.12, 0.12, 0.13), 0.8), parent=n)
+  mesh_obj(n.name + '_cord', bm_tube(smooth_path(lp), 0.0015, 10), plastic('lanyard', (0.05, 0.05, 0.055), 0.8), parent=n)
   KIND = 'device'; era_meta(era='VI', type='flashlight', mass_kg=0.16, stable_margin_m=0.005, battery_wh=11, features=['light', 'modes', 'usb_c'], front=[0, -1], rest='side')
 R_['flashlight'] = flashlight
 
