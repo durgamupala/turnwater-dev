@@ -658,7 +658,7 @@
    ]
   },
   "stone_slate_e3": {
-   "ext": "stone_wall_04",
+   "ext": "old_stone_wall",
    "ext_in": "painted_plaster_wall",
    "int": "painted_plaster_wall",
    "floor": "old_planks_02",
@@ -698,13 +698,13 @@
    "course_t": 0.018,
    "variants": [
     {
-     "ext": "stone_wall_04"
+     "ext": "old_stone_wall"
     },
     {
      "ext": "stacked_stone_wall"
     },
     {
-     "ext": "old_stone_wall"
+     "ext": "stone_wall_04"
     },
     {
      "ext": "white_stucco",
@@ -885,6 +885,8 @@
     "water_jar"
    ],
    "store": [
+    "crock_shelf",
+    "crock_shelf?",
     "grain_bin?",
     "clay_store_pot*2",
     "woven_basket?",
@@ -1060,6 +1062,8 @@
     "water_jar"
    ],
    "store": [
+    "crock_shelf",
+    "crock_shelf?",
     "amphora_rack?",
     "plank_chest*2",
     "water_jar",
