@@ -299,11 +299,40 @@ if E('FABRIC_NECK_HEM'):
     if lone: bmesh.ops.delete(bm, geom=lone, context='VERTS')
     bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
     nk = neck_loop()
+  # slits: the cut loop runs down and back up the frill's corner splits (1.1 m -> 1.8 m); a band built along a slit
+  # folds into a crease. Loop verts facing each other across a slit (< FABRIC_NECK_ZIP_CM apart, > 6 cm apart along
+  # the loop) are zipped together, then the loop is found again
+  ZP = float(E('FABRIC_NECK_ZIP_CM', '1.5')) / 100; nzip = 0
+  for _z in range(6 if (nk and ZP > 0) else 0):
+    lp = nk[1]; n_ = len(lp); arc = np.concatenate([[0], np.cumsum([(lp[i].co - lp[(i + 1) % n_].co).length for i in range(n_)])]); L_ = arc[-1]
+    kz = KDTree(n_)
+    for j, v in enumerate(lp): kz.insert(v.co, j)
+    kz.balance(); used = set(); pairs = []
+    for i, v in enumerate(lp):
+      if i in used: continue
+      for co, j, d in kz.find_range(v.co, ZP):
+        if j == i or j in used: continue
+        da = abs(arc[i] - arc[j]); da = min(da, L_ - da)
+        if da > 0.06 and d < ZP: pairs.append((i, j)); used |= {i, j}; break
+    if not pairs: break
+    for i, j in pairs:
+      a_, b_ = lp[i], lp[j]
+      if a_.is_valid and b_.is_valid and a_ is not b_:
+        bmesh.ops.pointmerge(bm, verts=[a_, b_], merge_co=(a_.co + b_.co) / 2); nzip += 1
+    for v in list(bm.verts):
+      if v.is_valid and v.link_faces and sum(e.is_boundary for e in v.link_edges) > 2:
+        bmesh.ops.delete(bm, geom=[min(v.link_faces, key=lambda f: f.calc_area())], context='FACES')
+    lone = [v for v in bm.verts if not v.link_faces]
+    if lone: bmesh.ops.delete(bm, geom=lone, context='VERTS')
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
+    nk = neck_loop()
+    if not nk: break
+  rn['zipped'] = nzip
   if nk:
     lp = nk[1]; rn['loop_m_cut'] = round(nk[2], 3)
     # smooth the new edge along itself (tangential Taubin, ~FABRIC_NECK_SMOOTH_CM) and the ring behind it half way
     P = np.array([v.co[:] for v in lp]); Nn = np.array([v.normal[:] for v in lp])
-    seg = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).mean(); sm = float(E('FABRIC_NECK_SMOOTH_CM', '4')) / 100
+    seg = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).mean(); sm = float(E('FABRIC_NECK_SMOOTH_CM', '8')) / 100
     Q = P.copy()
     for _ in range(int(min(200, max(10, (sm / max(1e-5, seg)) ** 2 * 2)))):
       for lam in (0.5, -0.53): Q = Q + lam * (0.5 * (np.roll(Q, 1, 0) + np.roll(Q, -1, 0)) - Q)
@@ -393,6 +422,41 @@ if E('FABRIC_NECK_HEM'):
         wq = mw @ v.co; hit = btN.find_nearest(wq)
         if hit[0] is not None and hit[3] < 0.05 and (wq - hit[0]).dot(hit[1]) < gapN: v.co = inv @ (hit[0] + hit[1] * gapN)
       rn['soft_verts'] = len(soft)
+    # gathers: real knit gathers under an elastic band are 2-4 mm deep with round crests, not paper zigzags. Within
+    # FABRIC_GATHER_CM of the band: base = the cloth smoothed hard; relief = offset from it along the normal, clamped
+    # softly to FABRIC_GATHER_MM, then smoothed (round crests); folds outside +-1 ring of shallow relief vanish
+    GR = float(E('FABRIC_GATHER_CM', '9')) / 100; GD = float(E('FABRIC_GATHER_MM', '3')) / 1000
+    if GR > 0:
+      gs = [v for v in bm.verts if v.link_faces and not any(f[cl3] for f in v.link_faces) and ke.find(v.co)[2] < GR]
+      gw = {v: min(1.0, 1.6 * (1 - ke.find(v.co)[2] / GR)) for v in gs}; gset = set(gs)
+      base = {v: v.co.copy() for v in gs}
+      def nbco(v, D): return [D[w] if w in D else w.co for w in (e.other_vert(v) for e in v.link_edges)]
+      for _ in range(int(E('FABRIC_GATHER_BASE_IT', '60'))):
+        nb2 = {}
+        for v in gs:
+          if v.is_boundary:
+            bn = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(bn) == 2: nb2[v] = base[v].lerp(((base.get(bn[0], bn[0].co)) + (base.get(bn[1], bn[1].co))) / 2, 0.3)
+            else: nb2[v] = base[v]
+          else: nb2[v] = base[v].lerp(sum(nbco(v, base), Vector()) / len(v.link_edges), 0.5)
+        base = nb2
+      bm.normal_update()
+      h = {v: (v.co - base[v]).dot(v.normal) for v in gs}
+      h = {v: GD * math.tanh(x / GD) for v, x in h.items()}
+      for _ in range(int(E('FABRIC_GATHER_ROUND_IT', '6'))):
+        h = {v: 0.5 * h[v] + 0.5 * np.mean([h.get(w, 0.0) for w in (e.other_vert(v) for e in v.link_edges)]) for v in gs}
+      for v in gs:
+        q = base[v] + v.normal * h[v]; v.co = v.co.lerp(q, gw[v])
+        wq = mw @ v.co; hit = btN.find_nearest(wq)
+        if hit[0] is not None and hit[3] < 0.05 and (wq - hit[0]).dot(hit[1]) < gapN: v.co = inv @ (hit[0] + hit[1] * gapN)
+      # one winding over the neck region (mixed winding left sharp dark creases at the shoulder corners)
+      gf = list({f for v in gs for f in v.link_faces if not f[cl3]})
+      if gf and not E('FABRIC_NO_REWIND'):
+        bmesh.ops.recalc_face_normals(bm, faces=gf); bm.normal_update()
+        vv = [away(f) for f in gf[::7]]; vv = [x for x in vv if x is not None]
+        if vv and (np.mean([x > 0 for x in vv]) >= 0.5) != out_: bmesh.ops.reverse_faces(bm, faces=gf)
+        bm.normal_update()
+      rn['gather_verts'] = len(gs); rn['gather_mm_p90'] = round(float(np.percentile(np.abs(list(h.values())), 90)) * 1000, 2)
     rn['band_faces'] = nfn
   bm.faces.index_update(); bm.verts.index_update(); bm.edges.index_update()
   bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
