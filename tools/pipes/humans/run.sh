@@ -216,6 +216,9 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # HAIR_BREAK: strand cards in clumps, strands, flyaways and a soft hairline over the scan's solid hair shell, shell
     # made matte, so the hair reads as hair and not a helmet (colour from the hair's own texture)
     [ -n "$HAIR_BREAK" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hair/hair_break.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^HAIR_BREAK|Error' | cut -c1-250 || true; }
+    # HAIR_RINGLETS (Duet 16 Dec): tight curls as ringlet clumps over the scan shell (shell kept as the dark under-layer;
+    # replaces HAIR_BREAK cards when both are on). Off by default; HAIR_RINGLETS_N / _SIDES / _PER_TURN set the density.
+    [ -n "$HAIR_RINGLETS" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hair/ringlets.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^HAIR_RINGLETS|Error' | cut -c1-250 || true; }
     # Duet 15 Dec A/B flags (all off by default): HAND_RELAX re-keys the relaxed hand of the talking idle
     MOTW=$H/motion/mocap_fit.glb
     [ -n "$HAND_RELAX" ] && { $BL -b -P $H/motion/hands.py -- $H/motion/mocap_fit.glb $R/mocap_fit_handrelax.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-250 || true; [ -f $R/mocap_fit_handrelax.glb ] && MOTW=$R/mocap_fit_handrelax.glb; }
