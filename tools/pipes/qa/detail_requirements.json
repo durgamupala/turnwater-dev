@@ -990,6 +990,100 @@
      "ash"
     ]
    }
+  },
+  "kettle": {
+   "details": {
+    "switch": [
+     "rocker"
+    ],
+    "lid_button": [
+     "lid_button"
+    ],
+    "level_window": [
+     "window"
+    ],
+    "power_base": [
+     "base"
+    ],
+    "cord": [
+     "cord"
+    ],
+    "spout": [
+     "spout"
+    ],
+    "lid": [
+     "lid_dome"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "toaster": {
+   "details": {
+    "lever": [
+     "lever"
+    ],
+    "browning_dial": [
+     "dial"
+    ],
+    "cancel_button": [
+     "cancel"
+    ],
+    "crumb_tray": [
+     "crumb_tray"
+    ],
+    "feet": [
+     "feet"
+    ],
+    "slots": [
+     "channel",
+     "guards"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "tv": {
+   "details": {
+    "cables": [
+     "cable"
+    ],
+    "stand": [
+     "stand"
+    ],
+    "vents_ports": [
+     "vents",
+     "portbay"
+    ],
+    "ir_window": [
+     "irwin"
+    ],
+    "status_light": [
+     "status"
+    ],
+    "remote": [
+     "remote"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "book_stack": {
+   "details": {
+    "spines": [
+     "spine"
+    ],
+    "page_blocks": [
+     "pages"
+    ],
+    "spine_titles": {
+     "words": [
+      "gilt print"
+     ],
+     "mat": true
+    },
+    "covers": [
+     "board"
+    ]
+   },
+   "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
   }
  }
 }
