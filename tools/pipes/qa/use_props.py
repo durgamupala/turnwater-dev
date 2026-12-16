@@ -33,6 +33,10 @@ for o in ms:
   vs += [M @ v.co for v in me.vertices]; fs += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
 B = BVHTree.FromPolygons(vs, fs); V = np.array([v[:] for v in vs]); lo, hi = V.min(0), V.max(0); dims = hi - lo
 N = 48; step = float(dims.max() / N)
+# 15 Dec: a slender vessel (a 1.1 m plunge churn with its dasher) got 2.3 cm voxels, and the surface pass swelled its
+# 1.8 cm staves to ~5 cm, halving the 24 l it holds; resolve the narrow side with >= 24 cells (capped at ~300k cells)
+fine = float(dims.min() / 24)
+if fine < step and float(np.prod(dims / fine)) <= 3e5: step = fine
 gx = np.arange(lo[0] + step / 2, hi[0], step); gy = np.arange(lo[1] + step / 2, hi[1], step); gz = np.arange(lo[2] + step / 2, hi[2], step)
 solid = np.zeros((len(gx), len(gy), len(gz)), bool)
 for i, x in enumerate(gx):
@@ -91,6 +95,8 @@ if USE in ('container', 'store'):   # store: a container that stays put (a daub 
     Fz = N_
   held = E & ~D & Fz
   rep['sealed_cavity_l'] = round(float((E & ~D & ~Fz).sum() * cell) * 1000, 2)
+  if USE == 'store' and rep['sealed_cavity_l'] > 0:   # 15 Dec: a lidded store (oak grain bin, plunge churn) is built shut;
+    held = E & ~D; rep['lidded'] = True                 # it is filled with the lid off, so its closed cavity is what it holds
   outer = float((solid | held).sum() * cell)
   rep['holds_l'] = round(float(held.sum() * cell) * 1000, 2); rep['held_share'] = round(float(held.sum() * cell) / max(1e-9, outer), 3)
   gates['holds_water'] = rep['held_share'] >= 0.3

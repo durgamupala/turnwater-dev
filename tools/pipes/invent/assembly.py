@@ -61,12 +61,61 @@ def amat(name):
 def dens(name): return (A.get('densities') or {}).get(name) or MATS.get(name, MATS['wood'])[1]   # the engine's own densities win (from_world.py)
 def v(x): return V3(tuple(x))
 def _new(): bpy.context.view_layer.update(); return bpy.context.object
+REV_UV = os.environ.get('ASM_REV_UV', '1') == '1'   # 0: the old metre box projection (log_uv) on every part
+def rev_uv(o, p0, p1, r=None, off=None):
+  """revolved UVs in metres, made at build time (duet b2, 15 Dec). The box projection (log_uv) on a tube or cone lying
+  round a horizontal axis jumps plane every quarter turn: the scan's grain flips at each jump, faces near 45 deg stretch,
+  and thin slivers collapsed (craft._uv_repair patched them afterwards). Here the side is unrolled round the part's own
+  axis p0 -> p1: a cylinder as u = angle x radius, v = along the axis (grain along the part, as craft.grain_uv 'bar'); a
+  cone (r = base radius at p0, tip at p1) as its exact flat sector, the grain running base to tip; end faces planar in the
+  part's frame. A face the unrolled map would still squeeze or swell (< 0.5x or > 2x its true area: boolean rims,
+  slivers) keeps the metre box projection. Same two random offsets as log_uv, so a build's random stream is unchanged;
+  off = the offsets of an earlier call (re-run after a boolean cut: the bore and end rings get the same map; the
+  cutter's own box UVs at 0.5 m gave a tube's bore 4x the atlas area per square metre and a scan tiled twice as fine)."""
+  if off is None: off = (rnd.random(), rnd.random())
+  o['uv_off'] = list(off); ou, ov = off
+  me = o.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); uvl.name = 'src'
+  mw = o.matrix_world; m3 = mw.to_3x3(); ax = p1 - p0; L = ax.length
+  if L < 1e-9: return log_uv(o)
+  ax = ax / L; e1 = ax.orthogonal().normalized(); e2 = ax.cross(e1)
+  k_ = (r / math.hypot(r, L)) if r else 0.0   # a cone's sector: unrolled angle = angle round the axis x r / slant
+  W = [mw @ x.co for x in me.vertices]
+  def box(q):
+    nn = m3 @ q.normal; a_ = max(range(3), key=lambda i: abs(nn[i])); out = []
+    for li in q.loop_indices:
+      co = W[me.loops[li].vertex_index]; out.append((ou + (co.y if a_ != 1 else co.z), ov + co.x) if a_ != 0 else (ou + co.y, ov + co.z))
+    return out
+  for q in me.polygons:
+    nn = (m3 @ q.normal).normalized(); vs = [W[me.loops[li].vertex_index] for li in q.loop_indices]
+    if abs(nn.dot(ax)) > 0.9:   # an end face: flat, laid out in the part's own frame
+      uv = [(ou + (c - p0).dot(e1), ov + (c - p0).dot(e2)) for c in vs]
+    else:
+      ph = []
+      for c in vs:
+        d_ = c - p0; a_ = math.atan2(d_.dot(e2), d_.dot(e1))
+        if ph:   # keep the face whole across the seam
+          while a_ - ph[0] > math.pi: a_ -= 2 * math.pi
+          while a_ - ph[0] < -math.pi: a_ += 2 * math.pi
+        ph.append(a_)
+      if k_:
+        uv = []
+        for c, a_ in zip(vs, ph): s_ = (c - p1).length; uv.append((ou + s_ * math.sin(a_ * k_), ov - s_ * math.cos(a_ * k_)))
+      else:
+        uv = [(ou + a_ * (c - p0 - ax * (c - p0).dot(ax)).length, ov + (c - p0).dot(ax)) for c, a_ in zip(vs, ph)]
+    a3 = 0.5 * sum(((vs[i] - vs[0]).cross(vs[i + 1] - vs[0]) for i in range(1, len(vs) - 1)), V3((0, 0, 0))).length; au = 0.0
+    for i in range(1, len(uv) - 1): au += 0.5 * abs((uv[i][0] - uv[0][0]) * (uv[i + 1][1] - uv[0][1]) - (uv[i + 1][0] - uv[0][0]) * (uv[i][1] - uv[0][1]))
+    if a3 > 1e-12 and not (0.5 < au / a3 < 2.0): uv = box(q)
+    for li, t_ in zip(q.loop_indices, uv): uvl.data[li].uv = t_
 def cyl(p0, p1, r, mat, sides=16):
   d = p1 - p0; bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=r, depth=d.length, location=(p0 + p1) / 2)
-  o = _new(); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True); log_uv(o); return finish(o, mat)
+  o = _new(); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True)
+  rev_uv(o, p0, p1) if REV_UV else log_uv(o); return finish(o, mat)
 def cone(p0, p1, r, mat, sides=16):
   d = p1 - p0; bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=r, radius2=0.0005, depth=d.length, location=(p0 + p1) / 2)
-  o = _new(); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True); log_uv(o); return finish(o, mat)
+  o = _new(); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True)
+  rev_uv(o, p0, p1, r=r) if REV_UV else log_uv(o); return finish(o, mat)
+def recut_uv(o, p0, p1):   # after a boolean bore: the bore and the end rings take the part's own revolved map
+  if REV_UV and o.get('uv_off'): rev_uv(o, p0, p1, off=tuple(o['uv_off']))
 def hexnut(c, axis, d, h, mat):   # six-sided head or nut, a flat across of about 1.6 d
   return cyl(c - axis * h / 2, c + axis * h / 2, d * 0.92, mat, sides=6)
 
@@ -209,6 +258,7 @@ for p in A['parts']:
     ax = v(p.get('axis', (0, 1, 0))).normalized(); c = v(p['c']); o = cyl(c - ax * p['t'] / 2, c + ax * p['t'] / 2, p['r'], mt, sides=p.get('sides', 32))
     if p.get('bore'):   # a wheel cut across a log / pecked / thrown: the bore its axle runs in
       bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=p['bore'] / 2, depth=p['t'] + 0.02, location=c); cu = _new(); cu.rotation_euler = ax.to_track_quat('Z', 'Y').to_euler(); _cut(o, cu)
+      recut_uv(o, c - ax * p['t'] / 2, c + ax * p['t'] / 2)
   elif s_ == 'ring':
     o = ring(V3((0, 0, 0)), p['R'], p['r'], mt, seg=48, rseg=10); ax = v(p.get('axis', (0, 1, 0))).normalized()
     o.matrix_world = Matrix.Translation(v(p['c'])) @ V3((0, 1, 0)).rotation_difference(ax).to_matrix().to_4x4()
@@ -222,6 +272,7 @@ for p in A['parts']:
     p0, p1 = v(p['p0']), v(p['p1']); o = cyl(p0, p1, p['r'], mt, sides=24)
     if p.get('wall'):
       bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=p['r'] - p['wall'], depth=(p1 - p0).length + 0.02, location=(p0 + p1) / 2); cu = _new(); cu.rotation_euler = (p1 - p0).to_track_quat('Z', 'Y').to_euler(); _cut(o, cu)
+      recut_uv(o, p0, p1)
   elif s_ == 'cord' and p['r'] >= 0.004 and not p.get('wound'):
     # a laid rope: three strands twisted round each other (asm4 crops: one smooth tube read as a pale plastic rod).
     # Strands of 0.55 r on a 0.48 r helix, one turn per ~7 r of length; frames carried along the path (no flips)
@@ -283,6 +334,7 @@ for j in A['joints']:
   mt = amat(pa_['material']); turns = j['kind'] == 'axle'; bore = pr_['r'] + (0.0015 if turns else 0.0); hr = max(bore * 2.2, bore + 0.02); hl = max(0.06, pa_['r'] * 3)
   n0 = len(parts); hub = cyl(c_ - rax * hl / 2, c_ + rax * hl / 2, hr, mt, sides=24)
   bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=bore, depth=hl + 0.02, location=c_); cu = _new(); cu.rotation_euler = rax.to_track_quat('Z', 'Y').to_euler(); _cut(hub, cu)
+  recut_uv(hub, c_ - rax * hl / 2, c_ + rax * hl / 2)
   u_ = rax.orthogonal().normalized(); w2 = rax.cross(u_); ns = 6 if pa_['R'] < 0.5 else 8
   for i in range(ns):
     t_ = 2 * math.pi * i / ns; dr = u_ * math.cos(t_) + w2 * math.sin(t_)

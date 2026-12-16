@@ -448,6 +448,146 @@
    "sheet": "p64/results/space2b/photo/OWNER_sky_core_stars_core.jpg",
    "decided": "2026-12-13T08:20Z",
    "note": "coordinator decision under the owner's 02:52 delegation (confirmed 08:20); PASS rank 0.88 vs 33 Milky Way photos, Andromeda filtered"
+  },
+  "era7_hatchback": {
+   "status": "postlaunch",
+   "pipeline": "vehicles",
+   "review_image": "/mnt/project-files/turnwater/review/hatchback.jpg",
+   "decided": "2026-12-16T05:55Z",
+   "note": "owner card: OK, upgrade post-launch (nose/body sides later)"
+  },
+  "paper_glider": {
+   "status": "prelaunch",
+   "pipeline": "highward",
+   "review_image": "/mnt/project-files/turnwater/review/paper_glider.jpg",
+   "decided": "2026-12-16T05:55Z",
+   "note": "owner card: OK now, redo pre-launch"
+  },
+  "spanner": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/spanner.jpg",
+   "decided": "2026-12-16T05:56Z",
+   "note": "owner card: OK, upgrade post-launch"
+  },
+  "emission_nebula_shell": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/emission_nebula_shell.jpg",
+   "decided": "2026-12-16T05:57Z",
+   "note": "owner card: OK, upgrade post-launch"
+  },
+  "emission_nebula_blister": {
+   "status": "final",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/emission_nebula_blister.jpg",
+   "decided": "2026-12-16T05:57Z",
+   "note": "owner card: Final"
+  },
+  "quern": {
+   "status": "final",
+   "pipeline": "props",
+   "review_image": "/mnt/project-files/turnwater/review/quern.jpg",
+   "decided": "2026-12-16T05:58Z",
+   "note": "owner card: Final"
+  },
+  "offering_stone": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "review_image": "/mnt/project-files/turnwater/review/offering_stone.jpg",
+   "decided": "2026-12-16T05:58Z",
+   "note": "owner card: OK, upgrade post-launch"
+  },
+  "laptop": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/laptop.jpg",
+   "decided": "2026-12-16T05:59Z",
+   "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
+  },
+  "game_console": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/game_console.jpg",
+   "decided": "2026-12-16T06:00Z",
+   "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
+  },
+  "desk_telephone": {
+   "status": "rethink",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/desk_telephone.jpg",
+   "decided": "2026-12-16T06:01Z",
+   "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
+  },
+  "flashlight": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/flashlight.jpg",
+   "decided": "2026-12-16T06:02Z",
+   "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
+  },
+  "pocket_watch": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/pocket_watch.jpg",
+   "decided": "2026-12-16T06:02Z",
+   "note": "owner card: OK, upgrade post-launch"
+  },
+  "fire_extinguisher": {
+   "status": "final",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/fire_extinguisher.jpg",
+   "decided": "2026-12-16T06:03Z",
+   "note": "owner card: Final"
+  },
+  "light_switch": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/light_switch.jpg",
+   "decided": "2026-12-16T06:03Z",
+   "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
+  },
+  "toaster": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/toaster.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: OK, upgrade post-launch"
+  },
+  "tv": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/tv_15dec.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: OK now, redo pre-launch (cables, screen content, real unit; shot too small/bare)"
+  },
+  "book_stack": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/book_stack.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
+  },
+  "spiral_galaxy_open": {
+   "status": "final",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/spiral_galaxy_open.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: Final"
+  },
+  "spiral_galaxy_tilted": {
+   "status": "final",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/spiral_galaxy_tilted.jpg",
+   "decided": "2026-12-16T06:05Z",
+   "note": "owner card: Final"
+  },
+  "comet_head": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/comet_head.jpg",
+   "decided": "2026-12-16T06:05Z",
+   "note": "owner card: OK, upgrade post-launch (hard ion tail, big stars)"
   }
  }
 }

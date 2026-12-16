@@ -3,18 +3,25 @@
 # (re-checked every minute, so new jobs can be added while the machine is up and the models stay loaded), runs
 # each new line once, and pushes results + logs to the private agole branch OUT_BRANCH under pipes/$POD/ every
 # 5 minutes. Env: GH1/GH2 (tokens to try), SRC_BRANCH, OUT_BRANCH, POD, KILL (seconds, hard stop).
+[ -n "$ONLY_ALL_B64" ] && ONLY_ALL=$(echo "$ONLY_ALL_B64" | base64 -d)   # 16 Dec: regex chars (| [ *) passed raw in pod env; p69-p72 never started
 export DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC; W=/workspace; mkdir -p $W/results; cd $W
 exec > $W/boot.log 2>&1
 TOK=""
 for t in "$GH1" "$GH2"; do
   [ -n "$t" ] || continue
   h=$(printf 'x-access-token:%s' "$t" | base64 -w0)
-  if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $h" git ls-remote https://github.com/durgamupala/agole HEAD > /dev/null 2>&1; then TOK=$h; break; fi
+  if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $h" git ls-remote https://github.com/durgamupala/agole HEAD > /dev/null 2>&1; then TOK=$h; RAWT=$t; break; fi
 done
 echo "token ok: $([ -n "$TOK" ] && echo yes || echo no)"
+# 16 Dec: a first sign of life within seconds of boot (p69-p73 looked dead: image pull + clones take 10-20 min before
+# 'report started'); one small file via the contents API, no clone needed. Not pushed again by report() (pipes/$POD is rebuilt)
+[ -n "$RAWT" ] && curl -s -o /dev/null -w "marker %{http_code}\n" -X PUT -H "Authorization: token $RAWT" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
+  https://api.github.com/repos/durgamupala/agole/contents/pipes/$POD/boot_marker.txt \
+  -d "{\"message\":\"pipeline pod $POD: booting\",\"branch\":\"$OUT_BRANCH\",\"content\":\"$(printf 'booting %s\n' "$(date -u)" | base64 -w0)\"}"
+echo "$(date -u +%T) clones start"
 GG() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK" git "$@"; }
 git config --global user.name Claude; git config --global user.email noreply@anthropic.com
-GG clone -q --depth 1 -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"
+GG clone -q --depth 1 --filter=blob:none --sparse -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"   # 15 Dec: blobless sparse (outslim sets paths); full depth-1 tree took 20+ min, pods looked hung (p69)
 bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1 || git -C $W/out config gc.auto 0   # sparse: status/refs/own dir only (src is cloned below; rerun after)
 # shrink the out clone: every report fetches the shared branch tip, and old tips pile up as packs (12 Dec p54: 91 GB, disk full)
 outgc() { bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1; }
@@ -54,6 +61,9 @@ while true; do
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
   done
+  # ONLY_ALL (15 Dec ref audit: one cheap pod for every thread's photo-fetch jobs): a regex of job names matched in EVERY
+  # queue (main and branch queues, 'slug.' prefix ignored); all other lines are skipped
+  if [ -n "$ONLY_ALL" ]; then grep -E "^([A-Za-z0-9_-]+\.)?($ONLY_ALL)(@[a-z0-9]+)?: " $W/queue.all > $W/queue.only || true; mv $W/queue.only $W/queue.all; fi
   # static lint of every checkout (warn only, logged with the results): swallowed code, unclosed heredocs, '| cut || FAIL'
   for d in $W/src $W/br/*; do [ -f $d/tools/pipes/qa/lint_pipes.py ] && (cd $d && python3 tools/pipes/qa/lint_pipes.py > $W/job-lint-$(basename $d).log 2>&1) || true; done   # pushed with the job logs
   # fair share (11 Dec: main-queue lines kept jumping ahead of every branch queue): drop done lines, then interleave

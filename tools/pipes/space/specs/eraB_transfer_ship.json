@@ -311,7 +311,7 @@
       "spec": 1.0
      }
     ],
-    "water_tank": [
+    "water_tank_white": [
      "metal_plate",
      [
       0.6,
@@ -412,7 +412,7 @@
      "id": "shelter",
      "name": "storm shelter (water wall)",
      "shape": "tube",
-     "material": "water_tank",
+     "material": "water_tank_white",
      "p0": [
       8.349296585513722,
       0,

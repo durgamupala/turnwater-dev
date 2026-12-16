@@ -15,7 +15,7 @@
   "a modern wagon"
  ],
  "photo": {
-  "query": "covered goods wagon | wooden box van railway | heritage railway goods van | vintage freight wagon wooden | oi:Train",
+  "query": "oil:Freight car | oil:Railroad car | oil:Rolling stock",
   "control_query": "railway wagon | oi:Train",
   "control_scan": "wooden_ladder",
   "backplate": "abandoned_parking",
