@@ -5356,10 +5356,13 @@
    "File:Woman sitting at her office table and typing the number from a plastic card on the laptop. (51536551788).jpg",
    "File:Woman with curly blonde hair sitting at the office table and typing on her laptop. (51527458317).jpg",
    "File:Working at a desk with a laptop coffee cup and a plant on a white surface.jpg",
-   "File:Young woman studying at home with a laptop and breakfast on the table.jpg"
+   "File:Young woman studying at home with a laptop and breakfast on the table.jpg",
+   "File:Home desk (Unsplash).jpg",
+   "File:Black and white cat leaning on my laptop.jpg",
+   "File:Modern workspace with a laptop, books, an apple, and a small potted plant on a bright desk.jpg"
   ],
   "keep_n": 9,
-  "note": "kept laptops that are the main object on a desk; dropped people/group shots with a small laptop, cats, crops showing only part, closed laptop, flat-lays",
+  "note": "kept laptops that are the main object on a desk; dropped people/group shots with a small laptop, cats, crops showing only part, closed laptop, flat-lays; 16 Dec owner: desk-set photo (Home desk) was not a laptop, dropped with cluttered workspace shots",
   "query": "open laptop on desk | laptop computer on table | notebook computer | oi:Laptop",
   "seen": [
    "File:2020-12-09 15 43 51 A tabby cat standing on a desk looking at a laptop computer keyboard in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
@@ -5395,7 +5398,10 @@
    "File:Woman sitting at her office table and typing the number from a plastic card on the laptop. (51536551788).jpg",
    "File:Woman with curly blonde hair sitting at the office table and typing on her laptop. (51527458317).jpg",
    "File:Working at a desk with a laptop coffee cup and a plant on a white surface.jpg",
-   "File:Young woman studying at home with a laptop and breakfast on the table.jpg"
+   "File:Young woman studying at home with a laptop and breakfast on the table.jpg",
+   "File:Laptop and books (Unsplash).jpg",
+   "File:Black and white cat leaning on my laptop.jpg",
+   "File:Modern workspace with a laptop, books, an apple, and a small potted plant on a bright desk.jpg"
   ]
  },
  "launch_console": {

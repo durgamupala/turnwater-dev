@@ -462,7 +462,7 @@
     "watch",
     "charge"
    ],
-   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+   "weather": "metal grime=0.04 edge=0.05 var=0.0 use=0.05"
   },
   {
    "id": "game_console",

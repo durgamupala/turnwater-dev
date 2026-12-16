@@ -253,7 +253,11 @@ def laptop():
   # lid on its hinge (built closed over the base, opened 110 deg about x at the back edge)
   # hinge axis through the lid's mid-plane, 6.2 mm up: the closed display clears the keys (raised 1.4 mm with the well) and no corner dips into the base
   hy = D_ / 2 - 0.006; lz = 0.0062; lid = node('lid', (0, hy, zt + lz), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -112, 'state': 'open'})
-  ld = 0.212; mesh_obj(lid.name + '_shell', rrect_slab(W_, ld, 0.0058, 0.009, 0.002, (0, -ld / 2 + 0.002, -0.0029)), body, parent=lid)
+  ld = 0.212; lsh = mesh_obj(lid.name + '_shell', rrect_slab(W_, ld, 0.0058, 0.009, 0.002, (0, -ld / 2 + 0.002, -0.0029)), body, parent=lid)
+  # 16 Dec owner redo: a real hinge barrel along the lid's back edge (one moulded piece with the lid shell) and darker end caps
+  hb = bm_tube([Vector((-W_ / 2 + 0.032, 0, 0)), Vector((W_ / 2 - 0.032, 0, 0))], 0.0031, 32)
+  weld([lsh, mesh_obj(lid.name + '_hinge', hb, body, parent=lid)]).name = lid.name + '_shell'
+  for sx in (-1, 1): mesh_obj(lid.name + '_hingecap%d' % (sx + 1), bm_tube([Vector((sx * (W_ / 2 - 0.032), 0, 0)), Vector((sx * (W_ / 2 - 0.0305), 0, 0))], 0.0028, 32), alu('hinge cap', (0.22, 0.22, 0.23), 0.35), parent=lid)
   mesh_obj(lid.name + '_bezel', rrect_slab(W_ - 0.002, ld - 0.002, 0.0003, 0.008, 0.0, (0, -ld / 2 + 0.002, -0.0031)), dark_glass(), parent=lid)
   sw, sl = 0.296, 0.185; scy = -ld / 2 + 0.002 + 0.004
   sb = bm_loft([rrect_ring(0, scy, sw, sl, 0.002, -0.00312, 6), rrect_ring(0, scy, sw, sl, 0.002, -0.00314, 6)])
