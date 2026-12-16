@@ -591,7 +591,7 @@ def flashlight():
   use_point('charge', (0.14, 0, zc + 0.0172), 'charge', port='usb_c', battery_wh=11, under='rubber flap', cover='flap', port_dir=[0, 0, 1])
   use_point('flap', (0.145, 0, zc + 0.0192), 'open', target='flap')
   # charging cable wound flat in a neat 2.5-turn spiral beside the torch (owner: no stray cord), plugs at both ends
-  wht = plastic('torch cable', (0.32, 0.32, 0.33), 0.55); r_ = 0.0017
+  wht = plastic('torch cable', (0.04, 0.04, 0.042), 0.55); r_ = 0.0017
   # 16 Dec review: the flat spiral read as a loose ring: wind it as a tight stacked hank (4 turns, 11 mm radius) tucked
   # behind the torch's tail, as a cable comes out of the box
   sp = [(-0.035 + 0.011 * math.cos(a), 0.034 + 0.011 * math.sin(a), r_ + 2.05 * r_ * a / (2 * math.pi)) for a in [i * 0.4 for i in range(int(4 * 2 * math.pi / 0.4))]]

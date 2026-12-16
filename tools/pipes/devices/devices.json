@@ -1303,7 +1303,7 @@
     "FILL": "0.95",
     "MIN_DIST": "0.15",
     "ELEV": "35",
-    "VIEW_AZ": "60"
+    "VIEW_AZ": "45"
    },
    "use": [
     "hold",
