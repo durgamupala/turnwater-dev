@@ -26,7 +26,7 @@ A = sys.argv[sys.argv.index('--') + 1:]
 def opt(k, d):
   if k in A: i = A.index(k); v = A[i + 1]; del A[i:i + 2]; return v
   return d
-NC = int(opt('--cards', '950')); NS = int(opt('--scalp', '300')); SEED = int(opt('--seed', '5')); K = int(opt('--chains', '10')); NJ = 4
+NC = int(opt('--cards', '950')); NS = int(opt('--scalp', '180')); SEED = int(opt('--seed', '5')); K = int(opt('--chains', '10')); NJ = 4
 FIG, OUT, ID = A[:3]; os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(SEED); rep = {'id': ID, 'source': 'curl_cards', 'credit': 'outline: HSRD-100, Digital Reality Lab, CC-BY 4.0'}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -85,7 +85,7 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = ATL / pxm; cam.location = (ATL / pxm / 2, -1, ATL / pxm / 2); cam.rotation_euler = (math.pi / 2, 0, 0)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1)
 w.node_tree.nodes['Background'].inputs[1].default_value = 0.6
-sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.0; sun.rotation_euler = (math.radians(55), 0, math.radians(10))   # self-shadow between coils (depth on a flat card)
+sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 2.0; sun.rotation_euler = (math.radians(55), 0, math.radians(10))   # self-shadow between coils (depth on a flat card)
 for o in (shell, body): o.hide_render = True
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48; sc.cycles.use_denoising = False
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = ATL; sc.view_settings.view_transform = 'Standard'
@@ -95,6 +95,7 @@ for o in (shell, body): o.hide_render = False
 ai = bpy.data.images.load(atlas_path); px = np.empty(ATL * ATL * 4, np.float32); ai.pixels.foreach_get(px); px = px.reshape(ATL, ATL, 4)
 cu = (np.arange(ATL) % (ATL // COLS)) / (ATL // COLS); fu = np.clip(np.minimum(cu, 1 - cu) / 0.18, 0, 1) ** 0.8   # sides
 px[..., 3] *= fu[None, :]
+px[..., :3] *= 0.7   # albedo: the bake carries lit fibre highlights; in game they read silver on the crown
 rows = np.arange(ATL)[:, None].astype(float)   # image rows run bottom-up: long row = top HL rows, short row = bottom HS rows
 def vfade(lo, hi, fr):   # root at the top of each row: fade the root (no straight cut), last 12 % to the tips
   t = np.clip((hi - rows) / (hi - lo), 0, 1); return np.where((rows >= lo) & (rows < hi), np.clip(t / fr, 0, 1) * np.clip((1 - t) / 0.12, 0, 1), 1.0)
@@ -110,12 +111,12 @@ dg = bpy.context.evaluated_depsgraph_get(); btree = BVHTree.FromObject(body, dg)
 SV = np.array([shell.matrix_world @ v.co for v in shell.data.vertices]); rel = SV - C
 fr = SV[(rel @ fwd > 0.05) & (np.abs(rel @ side) < 0.03)]
 hl = fr[np.argmin(fr[:, 2])] if len(fr) else C + fwd * 0.09 + np.array((0, 0, 0.06))
-p_front = hl + np.array((0, 0, 0.022)) - fwd * 0.004
+p_front = hl + np.array((0, 0, 0.036)) - fwd * 0.006   # at the hairline, not over the forehead (12:09 review: read as a sweatband)
 bk = SV[(rel @ fwd < -0.05) & (np.abs(rel @ side) < 0.03) & (np.abs(rel[:, 2]) < 0.02)]
 p_back = bk.mean(0) if len(bk) else C - fwd * 0.1
 bn = np.cross(p_front - p_back, side); bn /= np.linalg.norm(bn)
 if bn[2] < 0: bn = -bn
-bplane_d = float(bn @ ((p_front + p_back) / 2)); BAND_W = 0.038
+bplane_d = float(bn @ ((p_front + p_back) / 2)); BAND_W = 0.030
 def band_s(p): return p @ bn - bplane_d
 bm = bmesh.new(); bm.from_mesh(shell.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.transform(shell.matrix_world); bm.normal_update()   # glTF splits verts at UV seams: weld
 dead = []
@@ -156,13 +157,13 @@ def walk(p0, depth, maxlen):
     if down_seen > 4 and d[2] > -0.05: break
     prev = d; p = loc + d * STEP
   return np.array(pts), np.array(nrm)
-def scalp_walk(p0, n0, lift, maxlen):
+def scalp_walk(p0, n0, lift, maxlen, gdir=None):
   pts, nrm = [], []; p = p0 + n0 * lift
   for _ in range(int(maxlen / STEP)):
     hit = btree.find_nearest(Bi @ Vector(p))
     if hit[0] is None: break
     loc = np.array(Bw @ hit[0]); n = np.array((Bw.to_3x3() @ hit[1]).normalized()); pts.append(loc + n * lift); nrm.append(n)
-    g = -fwd + 0.15 * bn; d = g - (g @ n) * n; dn = np.linalg.norm(d)
+    g = (-fwd + 0.15 * bn) if gdir is None else gdir; d = g - (g @ n) * n; dn = np.linalg.norm(d)
     if dn < 0.1: break
     p = loc + d / dn * STEP
   return np.array(pts), np.array(nrm)
@@ -199,10 +200,16 @@ def add_ribbon(S, N_, s, width, col, long_, rot, flat=False, coil=None):
     f = cbm.faces.new((vl[i], vr[i], vr[i + 1], vl[i + 1]))
     for l, uv in zip(f.loops, ((u0, v[i]), (u1, v[i]), (u1, v[i + 1]), (u0, v[i + 1]))): l[cuv].uv = uv
   ncard += 1
-jobs = [('f', int(i)) for i in idx] + [('s', int(v)) for v in rng.choice(SCALP, NS)] if len(SCALP) else [('f', int(i)) for i in idx]
+TEMPLE = np.where((bsv > -BAND_W * 0.5 - 0.02) & (bsv < -BAND_W * 0.5 + 0.002) & (np.abs((BVv - C) @ side) > 0.035) & ((BVv - C) @ fwd > 0.0) & (np.abs(BVv[:, 0] - C[0]) < 0.12))[0]
+rep['temple_pool'] = int(len(TEMPLE))
+jobs = [('f', int(i)) for i in idx] + ([('s', int(v)) for v in rng.choice(SCALP, NS)] if len(SCALP) else []) + ([('t', int(v)) for v in rng.choice(TEMPLE, 22)] if len(TEMPLE) else [])
 for kind, fi in jobs:
-  if kind == 's':
-    S, N_ = scalp_walk(BVv[fi] + rng.normal(0, 0.002, 3), BVn[fi], float(rng.uniform(0.010, 0.024)), float(rng.uniform(0.05, 0.11))); depth = 0.0; scalp_card = True
+  puff = False
+  if kind == 's':   # crown: a curl clump arching off the scalp 1.5-2.5 cm (volume, gaps and highlights between clumps)
+    S, N_ = scalp_walk(BVv[fi] + rng.normal(0, 0.002, 3), BVn[fi], 0.004, float(rng.uniform(0.06, 0.10))); depth = 0.0; scalp_card = True; puff = True
+  elif kind == 't':   # temples: a few short curls in front of the band, running back under it
+    sg = np.sign((BVv[fi] - C) @ side); S, N_ = scalp_walk(BVv[fi], BVn[fi], float(rng.uniform(0.002, 0.004)), float(rng.uniform(0.02, 0.035)), gdir=-fwd * 0.6 - bn * 0.5 + side * sg * 0.3)
+    depth = 0.0; scalp_card = True
   else:
     f = faces[fi]; vs = [np.array(v.co) for v in f.verts]; wgt = rng.dirichlet(np.ones(len(vs))); p0 = sum(wi * v for wi, v in zip(wgt, vs))
     scalp_card = False; depth = float(rng.uniform(-0.020, 0.004)); S, N_ = walk(p0, depth, float(rng.uniform(0.10, 0.34)))
@@ -215,9 +222,15 @@ for kind, fi in jobs:
   S, N_, s = resample(S, N_, 0.015 if scalp_card else (SEG if float(np.mean(N_[:, 2])) >= 0.3 else 0.018))
   if len(S) < 3: continue
   N_ /= np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9; L = s[-1]; lens.append(L)
-  long_ = L > 0.15; col = int(rng.integers(COLS)); width = float(rng.uniform(0.017, 0.024) if scalp_card else rng.uniform(0.024, 0.034))
+  long_ = L > 0.15; col = int(rng.integers(COLS)); width = float(rng.uniform(0.008, 0.012) if kind == 't' else rng.uniform(0.017, 0.024) if scalp_card else rng.uniform(0.024, 0.034))
   top = float(np.mean(N_ @ bn)) > 0.35 or scalp_card
   hang_ = float(np.mean(N_[:, 2])) < 0.3 and not scalp_card
+  if puff:
+    H = float(rng.uniform(0.013, 0.021)); S = S + N_ * (H * np.sin(np.pi * np.clip(s / max(L, 1e-3), 0, 1)) ** 0.7)[:, None]
+    cl_ = (float(rng.uniform(0.005, 0.008)), float(rng.uniform(0.03, 0.05)), float(rng.uniform(0, 6.28))); w_ = float(rng.uniform(0.026, 0.034))
+    for rr_ in (-0.25, 0.25):   # crossed pair: reads as a round clump from any side
+      add_ribbon(S, N_, s, w_, int(rng.integers(COLS)), False, rr_ + float(rng.normal(0, 0.15)), coil=cl_)
+    continue
   if top:   # crown: tips tucked toward the head (fade-out end lies on the hair, never lifts)
     S = S - N_ * (0.004 * np.clip((s - 0.6 * L) / (0.4 * L + 1e-6), 0, 1))[:, None]
   cl_ = (float(rng.uniform(0.004, 0.007)), float(rng.uniform(0.05, 0.08)), float(rng.uniform(0, 6.28))) if hang_ else \
@@ -226,11 +239,22 @@ for kind, fi in jobs:
   if depth > -0.006 and kind == 'f' and not top and rng.random() < 0.25:                # outer layer: crossed second ribbon
     add_ribbon(S, N_, s, width * 0.85, (col + 3) % COLS, long_, math.pi / 2 + float(rng.normal(0, 0.2)))
 rep['cards'] = ncard; rep['card_len_p50_cm'] = round(float(np.median(lens)) * 100, 1)
+# dark scalp cap under the crown clumps (2.5 mm off the skin)
+capv = (bsv > -BAND_W * 0.25) & (np.linalg.norm(BVv - C, axis=1) < 0.17)
+cbm2 = bmesh.new(); vmap = {}
+for p_ in body.data.polygons:
+  if all(capv[i] for i in p_.vertices):
+    for i in p_.vertices:
+      if i not in vmap: vmap[i] = cbm2.verts.new(BVv[i] + BVn[i] * 0.0025)
+    try: cbm2.faces.new([vmap[i] for i in p_.vertices])
+    except ValueError: pass
+capme = bpy.data.meshes.new('cap'); cbm2.to_mesh(capme); cbm2.free(); rep['cap_verts'] = len(capme.vertices)
 # ---------------- 4. under-layer
 for _ in range(12): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.6, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 bm.normal_update()
 for v in bm.verts: v.co = Vector(body_clear(np.array(v.co) - outward(np.array(v.co), np.array(v.normal)) * 0.014, 0.002))
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')   # loose verts left by the face cuts
+bm2_ = bm; bm2_.from_mesh(capme)   # cap joins the under-layer
 um = bpy.data.meshes.new('under'); bm.to_mesh(um); bm.free(); uo = bpy.data.objects.new('under', um); sc.collection.objects.link(uo)
 ntri = sum(len(p.vertices) - 2 for p in um.polygons); print('UNDER', len(um.vertices), ntri)
 for o_ in bpy.data.objects: o_.select_set(o_ == uo)
@@ -294,7 +318,7 @@ def mat_tex(name, path, alpha, rough, spec):
     else: nt.links.new(t.outputs['Alpha'], P.inputs['Alpha'])   # soft fibre edges (glTF BLEND; hard 0.5 test read as paper shingles, 16 Dec)
     m.use_backface_culling = False
   P.inputs['Roughness'].default_value = rough; P.inputs['Specular IOR Level'].default_value = spec; return m
-m_curl = mat_tex(ID + '_hair_curls', atlas_path, True, 0.8, 0.08)   # matte: spec 0.3 read as grey sheen
+m_curl = mat_tex(ID + '_hair_curls', atlas_path, True, 0.55, 0.2)   # curls have sheen (12:09 review: cards read matte black)   # matte: spec 0.3 read as grey sheen
 m_band = mat_tex(ID + '_band_cotton', band_path, False, 0.9, 0.2)
 m_under = bpy.data.materials.new(ID + '_hair_under'); m_under.use_nodes = True; pu = m_under.node_tree.nodes['Principled BSDF']
 pu.inputs['Base Color'].default_value = (0.010, 0.008, 0.006, 1); pu.inputs['Roughness'].default_value = 1.0; pu.inputs['Specular IOR Level'].default_value = 0.0
