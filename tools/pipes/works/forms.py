@@ -1254,6 +1254,12 @@ def lift_pump():
   px = 0.02 - Ls   # pivot behind the axis so the rod's eye comes over the barrel's bore
   for sy in (-1, 1): panel(V3((px, sy * 0.035, zp - 0.045)), (0.12, 0.012, 0.16), iron, bevel=0.15)   # cheeks carrying the pin
   bar(V3((px, -0.05, zp)), V3((px, 0.05, zp)), 0.012, iron, sides=10)   # pivot pin
+  # small parts (16 Dec detail review): flange bolts into the slab, cap bolts, nuts on the pivot pin, cast bands on the barrel
+  nuts_ring((0, 0, zs_ + 0.06), (0, 0, 1), rc + 0.035, 4, 0.009, iron, a0=math.pi / 4)
+  for a_ in (math.pi / 4, 3 * math.pi / 4, -math.pi / 4, -3 * math.pi / 4):
+    nut(V3(((rc - 0.016) * math.cos(a_), (rc - 0.016) * math.sin(a_), zs_ + Hc + 0.11)), (0, 0, 1), 0.007, iron, washer=False)
+  for sy in (-1, 1): nut(V3((px, sy * 0.041, zp)), (0, sy, 0), 0.011, iron)
+  for zb in (zs_ + 0.35, zs_ + 0.98): annulus((0, 0, zb), rc - 0.004, rc + 0.012, 0.03, iron, seg=32, axis='z')
   # spout on the trough side, a stone trough with water in it
   zsp = zs_ + F['spout_h']
   tube([V3((rc - 0.01, 0, zsp + 0.06)), V3((rc + 0.18, 0, zsp + 0.02)), V3((rc + 0.5, 0, zsp - 0.05))], 0.032, iron, taper=0.15, seg=12, wide=1.0, tall=1.0)
