@@ -110,8 +110,13 @@ while read id scan g age h af as ca mu we ur dn_; do
   hargsD=$(python3 -c "import json;x=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0];c=x.get('hair_D',x['hair']);print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []),*(['--beard',str(c['beard'])] if 'beard' in c else []))")
   HSD=cards.py; case "$hargsD" in *"--style braid"*|*"--style loose"*|*"--style curls"*) HSD=groom.py;; esac   # D wears the scan person's own hair (cast hair_D)
   case "$hargsD" in *"--style scan"*) HSD=scan_hair.py; hargsD="";; esac   # the scan person's own hair + headband (13 Dec), on spring chains
+  case "$hargsD" in *"--style cards"*) HSD=curl_cards.py; hargsD="";; esac   # natural curls on alpha cards + woven band, outline from the scan hair (16 Dec)
   [ "$dn_" = 1 ] && { echo "DONOR $id: D bake only (face-skin donor for Track G)"; continue; }   # donors: no hair, shots, dress
   [ -f $d/D/${id}_base_bl.glb ] && { if [ "$HSD" = scan_hair.py ]; then $BL -b -P $H/hair/scan_hair.py -- $d/D/${id}_base_bl.glb $d/C/scan.glb $d/hair_D $id 2>&1 | grep -E '^SCAN_HAIR|Error' | cut -c1-250 || true
+    elif [ "$HSD" = curl_cards.py ]; then   # scan hair aligned to the D head = the outline guide; curl_cards rebuilds the chains + tw_springs
+      $BL -b -P $H/hair/scan_hair.py -- $d/D/${id}_base_bl.glb $d/C/scan.glb $d/hair_D/shell $id 2>&1 | grep -E '^SCAN_HAIR|Error' | cut -c1-250 || true
+      [ -f $d/hair_D/shell/${id}_hair_bl.glb ] && $BL -b -P $H/hair/with_hair.py -- $d/D/${id}_base_bl.glb $d/hair_D/shell/${id}_hair_bl.glb $d/hair_D/shell/${id}_fig_bl.glb 2>&1 | grep -E '^WITH_HAIR|Error' || true
+      [ -f $d/hair_D/shell/${id}_fig_bl.glb ] && $BL -b -P $H/hair/curl_cards.py -- $d/hair_D/shell/${id}_fig_bl.glb $d/hair_D $id 2>&1 | grep -E '^CURL_CARDS|Error' | cut -c1-300 || true
     else $BL -b -P $H/hair/$HSD -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargsD 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true; fi
     $BL -b -P $H/hair/solids.py -- $d/D/${id}_base_bl.glb $d/hair_D/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_D/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true
     # spring hair (owner 13 Dec: hair must move in the air): bake the chains through the main clips + gates (hair/springs.py)
@@ -259,8 +264,8 @@ print(a, s)")"
     # FACE_TONE (Duet 16 Dec): GNM face skin toward the scan face's own tone, contrast and warmth (hybrid/face_tone.py)
     [ -n "$FACE_TONE" ] && [ -f $d/G/${id}_W_bl.glb ] && [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hybrid/face_tone.py -- $d/G/${id}_W_bl.glb $d/D/${id}_base_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^FACE_TONE|Error' | cut -c1-300 || true; }
     # HAIR_BREAK: strand cards in clumps, strands, flyaways and a soft hairline over the scan's solid hair shell, shell
-    # made matte, so the hair reads as hair and not a helmet (colour from the hair's own texture)
-    [ -n "$HAIR_BREAK" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hair/hair_break.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^HAIR_BREAK|Error' | cut -c1-250 || true; }
+    # made matte, so the hair reads as hair and not a helmet (colour from the hair's own texture). Never on card hair (curl_cards).
+    [ -n "$HAIR_BREAK" ] && [ -f $d/G/${id}_W_bl.glb ] && ! grep -qs curl_cards $d/hair_D/hair.json && { $BL -b -P $H/hair/hair_break.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^HAIR_BREAK|Error' | cut -c1-250 || true; }
     # NECK_CLEAN (16 Dec, owner: "neck is still mess"): head/body join on G figures: Taubin-smoothed neck (nape creases,
     # throat ridges) and the head skin toned to the body at the join (no colour step under the jaw). NECK_CLEAN=0 skips.
     [ "${NECK_CLEAN-1}" != 0 ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/neck_clean.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^NECK_CLEAN|Error' | cut -c1-300 || true; }

@@ -34,7 +34,7 @@ bpy.ops.import_scene.gltf(filepath=FIG)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 ms = [o for o in bpy.data.objects if o.type == 'MESH']
 shell = max((o for o in ms if 'hair' in o.name.lower() and 'strand' not in o.name.lower()), key=lambda o: len(o.data.vertices))
-body = max((o for o in ms if o.name.lower().startswith('body')), key=lambda o: len(o.data.vertices))
+body = max((o for o in ms if o.name.lower().startswith('body')), key=lambda o: len(o.data.vertices), default=None) or max((o for o in ms if o is not shell), key=lambda o: len(o.data.vertices))
 for o in ms:
   if o not in (shell, body): bpy.data.objects.remove(o, do_unlink=True)
 NBODY = len(body.data.vertices)
@@ -95,7 +95,7 @@ for o in (shell, body): o.hide_render = False
 ai = bpy.data.images.load(atlas_path); px = np.empty(ATL * ATL * 4, np.float32); ai.pixels.foreach_get(px); px = px.reshape(ATL, ATL, 4)
 cu = (np.arange(ATL) % (ATL // COLS)) / (ATL // COLS); fu = np.clip(np.minimum(cu, 1 - cu) / 0.18, 0, 1) ** 0.8   # sides
 px[..., 3] *= fu[None, :]
-px[..., :3] *= 0.7   # albedo: the bake carries lit fibre highlights; in game they read silver on the crown
+px[..., :3] *= 0.68   # albedo: the bake carries lit fibre highlights; in game they read silver on the crown
 rows = np.arange(ATL)[:, None].astype(float)   # image rows run bottom-up: long row = top HL rows, short row = bottom HS rows
 def vfade(lo, hi, fr):   # root at the top of each row: fade the root (no straight cut), last 12 % to the tips
   t = np.clip((hi - rows) / (hi - lo), 0, 1); return np.where((rows >= lo) & (rows < hi), np.clip(t / fr, 0, 1) * np.clip((1 - t) / 0.12, 0, 1), 1.0)
@@ -187,7 +187,7 @@ def add_ribbon(S, N_, s, width, col, long_, rot, flat=False, coil=None):
   L = s[-1]; T = np.gradient(S, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
   Bn = np.cross(T, N_); Bn /= np.linalg.norm(Bn, axis=1, keepdims=True) + 1e-9
   if coil is not None:   # hanging curls: the card itself snakes (side + depth), a turn every 5-8 cm, straight at the root
-    amp, wl, ph = coil; ramp = np.clip((s - 0.01) / 0.03, 0, 1)
+    amp, wl, ph = coil; ramp = np.clip((s - min(0.01, 0.15 * L)) / min(0.03, 0.3 * L), 0, 1)
     S = S + (Bn * np.sin(2 * np.pi * s / wl + ph)[:, None] + N_ * dz * np.cos(2 * np.pi * s / wl + ph)[:, None]) * (amp * ramp)[:, None]
   tw = rot + (0.0 if flat else 0.35) * np.sin(s / max(L, 1e-3) * np.pi + col)   # crown cards lie flat on the head's curve (no edges up)
   X = Bn * np.cos(tw)[:, None] + N_ * np.sin(tw)[:, None]
@@ -219,22 +219,24 @@ for kind, fi in jobs:
       if E: S = np.vstack([S, E]); N_ = np.vstack([N_, np.repeat(N_[-1:], len(E), 0)])
   if len(S) < 6: continue
   for _ in range(3): S[1:-1] = 0.25 * S[:-2] + 0.5 * S[1:-1] + 0.25 * S[2:]
-  S, N_, s = resample(S, N_, 0.015 if scalp_card else (SEG if float(np.mean(N_[:, 2])) >= 0.3 else 0.018))
+  S, N_, s = resample(S, N_, 0.003 if kind == 't' else 0.015 if scalp_card else (SEG if float(np.mean(N_[:, 2])) >= 0.3 else 0.018))
   if len(S) < 3: continue
   N_ /= np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9; L = s[-1]; lens.append(L)
-  long_ = L > 0.15; col = int(rng.integers(COLS)); width = float(rng.uniform(0.008, 0.012) if kind == 't' else rng.uniform(0.017, 0.024) if scalp_card else rng.uniform(0.024, 0.034))
+  long_ = L > 0.15; col = int(rng.integers(COLS)); width = float(rng.uniform(0.005, 0.007) if kind == 't' else rng.uniform(0.017, 0.024) if scalp_card else rng.uniform(0.024, 0.034))
   top = float(np.mean(N_ @ bn)) > 0.35 or scalp_card
   hang_ = float(np.mean(N_[:, 2])) < 0.3 and not scalp_card
   if puff:
-    H = float(rng.uniform(0.013, 0.021)); S = S + N_ * (H * np.sin(np.pi * np.clip(s / max(L, 1e-3), 0, 1)) ** 0.7)[:, None]
-    cl_ = (float(rng.uniform(0.005, 0.008)), float(rng.uniform(0.03, 0.05)), float(rng.uniform(0, 6.28))); w_ = float(rng.uniform(0.026, 0.034))
+    rim = abs(float((S[len(S) // 2] - C) @ side)) > 0.045 or float(N_[len(N_) // 2] @ bn) < 0.55   # on the crown's outline (12:35 review: grey leaf shapes there)
+    H = float(rng.uniform(0.009, 0.014) if rim else rng.uniform(0.013, 0.021)); S = S + N_ * (H * np.sin(np.pi * np.clip(s / max(L, 1e-3), 0, 1)) ** 0.7)[:, None]
+    cl_ = (float(rng.uniform(0.005, 0.008)), float(rng.uniform(0.03, 0.05)), float(rng.uniform(0, 6.28))); w_ = float(rng.uniform(0.016, 0.022) if rim else rng.uniform(0.026, 0.034))
     for rr_ in (-0.25, 0.25):   # crossed pair: reads as a round clump from any side
       add_ribbon(S, N_, s, w_, int(rng.integers(COLS)), False, rr_ + float(rng.normal(0, 0.15)), coil=cl_)
     continue
   if top:   # crown: tips tucked toward the head (fade-out end lies on the hair, never lifts)
     S = S - N_ * (0.004 * np.clip((s - 0.6 * L) / (0.4 * L + 1e-6), 0, 1))[:, None]
   cl_ = (float(rng.uniform(0.004, 0.007)), float(rng.uniform(0.05, 0.08)), float(rng.uniform(0, 6.28))) if hang_ else \
-        ((float(rng.uniform(0.0025, 0.004)), float(rng.uniform(0.03, 0.045)), float(rng.uniform(0, 6.28))) if top else None)   # crown: small curl waves, not combed-flat strands
+        ((float(rng.uniform(0.002, 0.003)), float(rng.uniform(0.010, 0.014)), float(rng.uniform(0, 6.28))) if kind == 't' else   # temples: thin springy coils (were dark flakes)
+         (float(rng.uniform(0.0025, 0.004)), float(rng.uniform(0.03, 0.045)), float(rng.uniform(0, 6.28))) if top else None)   # crown: small curl waves, not combed-flat strands
   add_ribbon(S, N_, s, width, col, long_, 0.0 if top else float(rng.normal(0, 0.15)), flat=top, coil=cl_)
   if depth > -0.006 and kind == 'f' and not top and rng.random() < 0.25:                # outer layer: crossed second ribbon
     add_ribbon(S, N_, s, width * 0.85, (col + 3) % COLS, long_, math.pi / 2 + float(rng.normal(0, 0.2)))
@@ -318,7 +320,7 @@ def mat_tex(name, path, alpha, rough, spec):
     else: nt.links.new(t.outputs['Alpha'], P.inputs['Alpha'])   # soft fibre edges (glTF BLEND; hard 0.5 test read as paper shingles, 16 Dec)
     m.use_backface_culling = False
   P.inputs['Roughness'].default_value = rough; P.inputs['Specular IOR Level'].default_value = spec; return m
-m_curl = mat_tex(ID + '_hair_curls', atlas_path, True, 0.55, 0.2)   # curls have sheen (12:09 review: cards read matte black)   # matte: spec 0.3 read as grey sheen
+m_curl = mat_tex(ID + '_hair_curls', atlas_path, True, 0.6, 0.0)   # no card specular: at grazing angles it lit whole outline cards as grey leaves (12:35 review, 0.06-0.35 all did); the sheen lives in the atlas' own fibre highlights
 m_band = mat_tex(ID + '_band_cotton', band_path, False, 0.9, 0.2)
 m_under = bpy.data.materials.new(ID + '_hair_under'); m_under.use_nodes = True; pu = m_under.node_tree.nodes['Principled BSDF']
 pu.inputs['Base Color'].default_value = (0.010, 0.008, 0.006, 1); pu.inputs['Roughness'].default_value = 1.0; pu.inputs['Specular IOR Level'].default_value = 0.0

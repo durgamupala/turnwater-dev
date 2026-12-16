@@ -36,3 +36,11 @@ Round 3 cards (12:09 review: crown = dense flat mat, band = low sweatband, cards
 3 cm wide, raised to the hairline; 22 short curls at the temples in front of it running back under it; card sheen
 spec 0.2 / rough 0.55, atlas albedo x0.7. 28.3k tris, gates + springs PASS. Sheet ama_hair_cards_3.jpg. Open: a few
 leaf-edged grey clumps on the crown outline in the key light.
+
+Round 4 (12:35 review: grey leaf shapes on the crown outline, temple curls = dark flakes) + run.sh wiring: card
+specular 0 (any spec 0.06-0.35 lit whole outline cards at grazing angles as grey leaves; the atlas keeps the fibre
+highlights, albedo x0.68), outline crown clumps narrower (1.6-2.2 cm) and lower (0.9-1.4 cm); temple curls thin coils
+(5-7 mm cards, 3 mm segments, a turn every 1-1.4 cm). cast.json ama hair_D style 'cards' -> run.sh runs scan_hair.py
+into hair_D/shell, with_hair.py (D body + shell), curl_cards.py -> hair_D, then solids/springs as before; HAIR_BREAK is
+skipped when hair_D/hair.json says curl_cards. Chain tested locally (shell from the review figure): CURL_CARDS PASS,
+28.0k tris, 32.0k verts (cap 33.3k).

@@ -55,11 +55,11 @@
     "hair_query": "woman with curly hair and headband portrait outdoors | black woman curly hair portrait | oi:Human face | oi:Human hair"
    },
    "hair_D": {
-    "style": "scan",
+    "style": "cards",
     "rgb": "0.13,0.09,0.062",
-    "_alt": "style curls = groomed cards (hair/groom.py), kept as fallback",
+    "_alt": "style scan = the scan shell itself (hair/scan_hair.py); style curls = groomed cards (hair/groom.py)",
     "grey": 0,
-    "_note": "13 Dec owner: the scan woman's own look (shoulder-length curls + printed headband) with hair that moves (hair/springs.py)"
+    "_note": "16 Dec: natural curls on alpha cards (hair/curl_cards.py) over the scan hair outline + woven band, on spring chains (hair/springs.py); 13 Dec owner wanted the scan woman's own look"
    },
    "scan_alt": [
     "HSR0102-Body-034"
