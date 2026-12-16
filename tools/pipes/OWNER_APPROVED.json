@@ -546,6 +546,13 @@
    "review_image": "/mnt/project-files/turnwater/review/light_switch.jpg",
    "decided": "2026-12-16T06:03Z",
    "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
+  },
+  "toaster": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/toaster.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: OK, upgrade post-launch"
   }
  }
 }
