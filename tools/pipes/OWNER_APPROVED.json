@@ -560,6 +560,13 @@
    "review_image": "/mnt/project-files/turnwater/review/tv_15dec.jpg",
    "decided": "2026-12-16T06:04Z",
    "note": "owner card: OK now, redo pre-launch (cables, screen content, real unit; shot too small/bare)"
+  },
+  "book_stack": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/book_stack.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
   }
  }
 }
