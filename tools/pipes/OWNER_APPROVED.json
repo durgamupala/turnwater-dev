@@ -497,6 +497,13 @@
    "review_image": "/mnt/project-files/turnwater/review/offering_stone.jpg",
    "decided": "2026-12-16T05:58Z",
    "note": "owner card: OK, upgrade post-launch"
+  },
+  "laptop": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/laptop.jpg",
+   "decided": "2026-12-16T05:59Z",
+   "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
   }
  }
 }
