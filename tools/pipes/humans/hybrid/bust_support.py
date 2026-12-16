@@ -37,6 +37,49 @@ X = P.copy(); act = w > 0.01
 for _ in range(int(E('BUST_ITERS', '20'))):
   for lam in (0.55, -0.58):
     L = avg(X) - X; X[act] += lam * w[act, None] * L[act]
+# BUST_FILL (iterations, 0 = off): a bust under a top is one round mound, not the bare MakeHuman cone (apex point
+# with hollows above and below it). An outward-only membrane in the facing direction (-Y) fills those hollows: each
+# pass a vertex moves forward to its neighbours' mean if that is further forward, never back (like cloth bridging from
+# the apex), weighted by the band. Taubin above then removes the point at the apex.
+for _ in range(int(E('BUST_FILL', '0'))):
+  A_ = avg(X); fwd = np.minimum(A_[:, 1] - X[:, 1], 0); X[act, 1] += (w * fwd)[act]
+if int(E('BUST_FILL', '0')):
+  for _ in range(int(E('BUST_ITERS', '20'))):
+    for lam in (0.55, -0.58):
+      L = avg(X) - X; X[act] += lam * w[act, None] * L[act]
+# BUST_DOME_CM (radius of curvature, 0 = off): the bare MakeHuman bust is a small cone; under a top (and support)
+# the real one reads as a full round mound (Ama's scan side view, 16 Dec). Envelope the band from the front with a
+# paraboloid of that radius (a morphological dilation in the facing direction: each vertex may come forward to
+# min_j y_j + r_ij^2 / 2R over the band, r measured across x/z), forward only, weighted by the band.
+# BUST_FWD_CM (0 = off): more volume, forward at the apex height (bell, sigma 6 cm), for a bust smaller than the
+# person's own scan (measure the side view against it: Ama 16 Dec ~1.2 cm).
+F_ = float(E('BUST_FWD_CM', '0')) / 100
+if F_ > 0:
+  za = X[act][np.argmin(X[act, 1]), 2]
+  X[act, 1] -= F_ * w[act] * np.exp(-((X[act, 2] - za) / 0.06) ** 2)
+R_ = float(E('BUST_DOME_CM', '0')) / 100
+if R_ > 0:
+  ia = np.where(act)[0]; Q = X[ia]
+  r2 = (Q[:, None, 0] - Q[None, :, 0]) ** 2 + (Q[:, None, 2] - Q[None, :, 2]) ** 2
+  tgt = (Q[None, :, 1] + r2 / (2 * R_)).min(1)
+  X[ia, 1] += w[ia] * np.minimum(tgt - Q[:, 1], 0)
+  for _ in range(6):
+    for lam in (0.55, -0.58):
+      L = avg(X) - X; X[act] += lam * w[act, None] * L[act]
+# BUST_NIPPLE_CM (radius, 0 = off): the MakeHuman nipple is a sharp ~1 cm cone that every garment step copies as a
+# point through the top (owner: "nipple throwing out"). Find the front-most band vertex on each side and relax the
+# surface round it (plain Laplacian, bell weight of that radius) until the point is gone.
+Rn = float(E('BUST_NIPPLE_CM', '0')) / 100
+if Rn > 0:
+  g_ = np.zeros(nv)
+  for sd in (X[:, 0] < cx, X[:, 0] >= cx):
+    m_ = act & sd
+    if m_.any():
+      a_ = X[np.where(m_)[0][np.argmin(X[m_, 1])]]; g_ = np.maximum(g_, np.exp(-(np.linalg.norm(X - a_, axis=1) / Rn) ** 2))
+  g_ *= act
+  for _ in range(int(E('BUST_NIPPLE_ITERS', '40'))):
+    X += 0.5 * g_[:, None] * (avg(X) - X)
+  rep_n = round(float(g_.sum()), 1)
 # lift: most at the lower bust (the sag), none at the top of the band
 low = 1 - ramp(P[:, 2], z0 + 0.02, z1 - 0.02)
 X[:, 2] += float(E('BUST_LIFT_CM', '1.2')) / 100 * w * low
