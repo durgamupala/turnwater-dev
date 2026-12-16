@@ -39,12 +39,23 @@ def turned(c, axis, prof, mat, seg=32, closed=False, cap0=True, cap1=True, v0=0.
   return finish(o, mat)
 
 
+# BUMP_SCALE_FIX (16 Dec, Duet b3, on by default, 0 = the old builds byte for byte): Blender's Bump node MULTIPLIES
+# Height by Distance. Every height() here is written in metres (a 3 mm tread groove, a 0.4 mm paint chip), so the old
+# Distance of 0.002-0.004 shrank them 250-500 times, to a few micrometres: the baked normal map came out flat (bake
+# test: a 1 mm sine at Distance 0.002 moved the normal by one 8-bit step; at 1.0 it gave the true slope). With the fix
+# Distance is 1.0 and heights are true metres; 'dist' is kept only for the old build. Gate: qa/lint_pipes.py E5,
+# vehicles/tests/test_bump_scale.py.
+_BUMP_SCALE_FIX = os.environ.get('BUMP_SCALE_FIX', '1') != '0'
+
+
 def _detail(name, height, strength=1.0, dist=0.004, colour=None):
-  """add shader detail to material name: height(nodes, links, uv) -> height socket (metres-ish, 0 = surface), bumped
-  into the normal (on top of the scan normal); colour(nodes, links, uv, base_socket) -> new base colour socket"""
+  """add shader detail to material name: height(nodes, links, uv) -> height socket in METRES (0 = surface), bumped
+  into the normal (on top of the scan normal); colour(nodes, links, uv, base_socket) -> new base colour socket.
+  dist: the old Bump Distance, used only with BUMP_SCALE_FIX=0 (with the fix the Distance is 1.0: heights are metres)"""
   m = M[name]; nt = m.node_tree; n, L = nt.nodes, nt.links; b = n['Principled BSDF']; uv = n.new('ShaderNodeTexCoord').outputs['UV']
   if height is not None:
-    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength; bp.inputs['Distance'].default_value = dist
+    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength; bp.inputs['Distance'].default_value = 1.0 if _BUMP_SCALE_FIX else dist
+    print('BUMP_DETAIL', name, 'distance', bp.inputs['Distance'].default_value, flush=True)
     old = [l_.from_socket for l_ in b.inputs['Normal'].links]
     if old: L.new(old[0], bp.inputs['Normal'])
     L.new(height(n, L, uv), bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
