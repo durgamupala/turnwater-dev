@@ -261,19 +261,36 @@ if E('FABRIC_NECK_HEM'):
   bm.faces.ensure_lookup_table(); bm.faces.index_update(); cl3 = bm.faces.layers.int.new('tw_isbot3')
   for f in bm.faces: f[cl3] = int(isbot[f.index])
   def neck_loop():
-    best = None
-    for lp in WH._loops(bm):
-      if any(f[cl3] for v in lp for f in v.link_faces): continue
-      ln = sum((lp[i].co - lp[(i + 1) % len(lp)].co).length for i in range(len(lp)))
-      W_ = np.array([tuple(mw @ v.co) for v in lp])
-      if ln < 0.3 or abs(W_[:, 0].mean()) > 0.06: continue
-      if best is None or W_[:, 2].mean() > best[0]: best = (W_[:, 2].mean(), lp, ln)
-    return best
+    # the neckline as an open-edge COMPONENT (edges joined through shared verts): bow-tie verts where the frill
+    # touches itself split the walk into 0.3-0.8 m pieces (Ama full13), so the walk alone picked a scrap
+    bnde = [e for e in bm.edges if e.is_boundary]; adj = {}
+    for e in bnde:
+      for v in e.verts: adj.setdefault(v, []).append(e)
+    seen = set(); best = None
+    for e0 in bnde:
+      if e0 in seen: continue
+      st = [e0]; cp = [e0]; seen.add(e0)
+      while st:
+        e = st.pop()
+        for v in e.verts:
+          for e2 in adj[v]:
+            if e2 not in seen: seen.add(e2); st.append(e2); cp.append(e2)
+      vs = {v for e in cp for v in e.verts}; ln = sum(e.calc_length() for e in cp)
+      fb = np.mean([f[cl3] for v in vs for f in v.link_faces] or [0])
+      W_ = np.array([tuple(mw @ v.co) for v in vs])
+      if E('FABRIC_DEBUG') and ln >= 0.3: print('NECKCAND', round(ln, 2), np.round(W_.mean(0), 3), 'bot', round(float(fb), 2))
+      if ln < 0.3 or fb > 0.3 or abs(W_[:, 0].mean()) > 0.06: continue
+      if best is None or W_[:, 2].mean() > best[0]: best = (W_[:, 2].mean(), vs, ln)
+    if best is None: return None
+    lps = [lp for lp in WH._loops(bm) if set(lp) <= best[1]]
+    if not lps: return None
+    lp = max(lps, key=lambda l: sum((l[i].co - l[(i + 1) % len(l)].co).length for i in range(len(l))))
+    return (best[0], lp, best[2], best[1])
   nk = neck_loop(); rn = {}
   if nk:
     rn['loop_m_before'] = round(nk[2], 3)
-    kn = KDTree(len(nk[1]))
-    for j, v in enumerate(nk[1]): kn.insert(v.co, j)
+    nv_ = list(nk[3]); kn = KDTree(len(nv_))
+    for j, v in enumerate(nv_): kn.insert(v.co, j)
     kn.balance()
     cut = [f for f in bm.faces if not f[cl3] and any(kn.find(v.co)[2] < NC for v in f.verts)]
     bmesh.ops.delete(bm, geom=cut, context='FACES'); rn['cut_faces'] = len(cut)
@@ -402,10 +419,25 @@ if E('FABRIC_NECK_HEM'):
     rn['shell_faces_out'] = bool(out_)
     # pleats the frill left just below the new band (box-fold lumps) softened: cloth within FABRIC_NECK_SOFT_CM of the
     # band, plain Laplacian, kept FABRIC_NECK_GAP_MM off the body; the open edge only moves along itself
+    # the cloth just below the band is coarse (long triangles from the frill): its folds shade as dark V's whatever
+    # their depth. Edges within FABRIC_NECK_SUB_CM of the band are split once (smooth midpoints) so the relief can bend
+    SUB = float(E('FABRIC_NECK_SUB_CM', '8')) / 100; edge_co = [v.co.copy() for v in rows[-1]]   # subdivide re-makes verts
+    if SUB > 0:
+      te_ = rows[-1]; ks = KDTree(len(te_))
+      for j, v in enumerate(te_): ks.insert(v.co, j)
+      ks.balance()
+      for _s in range(int(E('FABRIC_NECK_SUB_N', '1'))):
+        se = [e for e in bm.edges if all(not f[cl3] for f in e.link_faces) and e.link_faces and ks.find((e.verts[0].co + e.verts[1].co) / 2)[2] < SUB]
+        if not se: break
+        bmesh.ops.subdivide_edges(bm, edges=se, cuts=1, smooth=float(E('FABRIC_NECK_SUB_SMOOTH', '0.5')), use_grid_fill=True)
+        tri_ = [f for f in bm.faces if len(f.verts) > 4]
+        if tri_: bmesh.ops.triangulate(bm, faces=tri_)
+      bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
+      rn['sub_edges'] = len(se) if se else 0
     SR = float(E('FABRIC_NECK_SOFT_CM', '6')) / 100
     if SR > 0:
-      top_edge = rows[-1]; ke = KDTree(len(top_edge))
-      for j, v in enumerate(top_edge): ke.insert(v.co, j)
+      ke = KDTree(len(edge_co))
+      for j, c_ in enumerate(edge_co): ke.insert(c_, j)
       ke.balance()
       soft = [v for v in bm.verts if v.link_faces and not any(f[cl3] for f in v.link_faces) and ke.find(v.co)[2] < SR]
       wsoft = {v: 1 - (ke.find(v.co)[2] / SR) ** 2 for v in soft}
