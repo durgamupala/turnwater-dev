@@ -66,3 +66,18 @@ On each cast member's real scan and closed body (B, D or G before scan_wear):
 7. Field shot of the final set beside part 8 and beside the scan, for the artist's call.
 
 Per-part details: README.md, Parts 1-11. Sheets: project files turnwater-b3/people/{ama,walker,elder}_part*_before_after.png.
+
+## Duet b4 (16 Dec, duet/b4-ama-body): five new flags, all off by default, for Ama's stance build
+
+| Flag | What it does | Check on the pod |
+|---|---|---|
+| HAIR_RINGLETS=1 | Ringlet clumps over the scan hair shell (replaces HAIR_BREAK cards); ~65k tris, HAIR_RINGLETS_N / _SIDES to trim | Headband stays clear of curls; curls follow the springs |
+| FIT_TORSO_DEPTH=1 | Bust and seat take up to OFFSET_MAX_TORSO (0.06 m) from the scan; narrow ridge cut there only | Side-profile gap to the scan under 1 cm |
+| POSE_HAND_RELAX=1 | With POSE_SCAN: relaxed, gathered fingers whose pads rest on the hip, never inside the cloth | Hand close-ups from 3 sides, no splay, no tips through the shorts |
+| FACE_TONE=1 | GNM face skin toward the scan face's own tone, warmth and contrast (FACE_TONE_AMT, 1.0) | Face close-up beside the scan face; neck seam |
+| STANCE_SCAN="walker elder" | Listed people in their own scan stance; head pitch measured by MediaPipe on side renders (scan/head_pitch.py) | STANCE_SCAN line in the log; side view beside the scan |
+
+Also on this branch: CLOTH_HEM_FOLD_GATHER=1 (Ama's gathered sleeve ends turned under), already in her row above.
+
+Faint horizontal bands across Ama's top (with-flags render): not yet traced. First test: rebuild with CLOTH_TORSO_FIELD= (off);
+if the bands go, the torso fold field is the cause.
