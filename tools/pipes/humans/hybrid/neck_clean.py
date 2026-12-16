@@ -126,5 +126,17 @@ if hImg is not None and bImg is not None and hImg != bImg:
     Hp[..., :3] = np.clip(Hp[..., :3] * mul, 0, 1); hImg.pixels.foreach_set(Hp.ravel()); hImg.pack()
     rep['tone']['texels_near'] = int(near.sum()); rep['tone']['global'] = g
 bm.to_mesh(me); bm.free(); me.update()
+# ---- sheen: the GNM head keeps glTF's default specular 0.5 while the body skin carries ~0.2 (hand_real/skin_real);
+# the head then reads ashy-grey under sky light next to a warm neck. Give the head the body's specular level and
+# a skin roughness (NECK_HEAD_SPEC=0 skips; NECK_HEAD_ROUGH default 0.6).
+if E('NECK_HEAD_SPEC', '1') != '0':
+  def bsdf(m): return next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if m and m.node_tree else None
+  hb = bsdf(me.materials[hi]); bod = [bsdf(m) for m in me.materials if m and m.name.lower().startswith('skin') and m is not me.materials[hi]]
+  bod = [b for b in bod if b] or [bsdf(me.materials[bi])]
+  sp = min(b.inputs['Specular IOR Level'].default_value for b in bod if b); sp = min(sp, 0.25)
+  if hb:
+    hb.inputs['Specular IOR Level'].default_value = sp
+    if not hb.inputs['Roughness'].is_linked: hb.inputs['Roughness'].default_value = float(E('NECK_HEAD_ROUGH', '0.6'))
+    rep['head_spec'] = round(sp, 3)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_morph=True, export_extras=True, export_image_format='AUTO')
 print('NECK_CLEAN', OUT, json.dumps(rep))
