@@ -5,6 +5,9 @@
 devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
 dev4a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4a laptop,spanner
 dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b game_console,rawhide_rattle
-dev4c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4c spear_thrower,smart_speaker,pump_drill
-dev4d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4d pocket_watch,flashlight,desk_telephone,hide_scraper,bronze_hammer
 dev4e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4e fire_extinguisher,patient_monitor,light_switch
+dev5a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5a spear_thrower,smart_speaker
+dev5b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5b pump_drill
+dev5c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5c pocket_watch,flashlight
+dev5d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5d desk_telephone
+dev5e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5e hide_scraper,bronze_hammer
