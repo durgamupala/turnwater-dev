@@ -236,7 +236,8 @@ print(a, s)")"
     # creases, knuckle wrinkles, palm lines, tendons, veins, wrist creases, nail plate/cuticle/half-moon/free edge at
     # HAND_TEX (4096) on the hand area; polish/dye per person from cast.json "nails". Runs after SKIN_REAL (it reads its
     # maps). Opt-in until the people thread has eye-checked it: HAND_REAL=1; review with qa/hand_shots.py.
-    [ -n "$HAND_REAL" ] && [ "$HAND_REAL" != 0 ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/hand_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb --id $id 2>&1 | grep -E '^HAND_REAL|Error' | cut -c1-300 || true; }
+    _HR=$HAND_REAL; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _HR=${HAND_REAL-1}   # 16 Dec: on for ama after round 3 eye-check
+    [ -n "$_HR" ] && [ "$_HR" != 0 ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/hand_real.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb --id $id 2>&1 | grep -E '^HAND_REAL|Error' | cut -c1-300 || true; }
     # FACE_TONE (Duet 16 Dec): GNM face skin toward the scan face's own tone, contrast and warmth (hybrid/face_tone.py)
     [ -n "$FACE_TONE" ] && [ -f $d/G/${id}_W_bl.glb ] && [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hybrid/face_tone.py -- $d/G/${id}_W_bl.glb $d/D/${id}_base_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^FACE_TONE|Error' | cut -c1-300 || true; }
     # HAIR_BREAK: strand cards in clumps, strands, flyaways and a soft hairline over the scan's solid hair shell, shell
