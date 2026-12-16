@@ -24,7 +24,7 @@ def img_of(mat):
   return n.image if n.type == 'TEX_IMAGE' else None
 
 def pix(im):
-  w, h = im.size; return np.array(im.pixels[:], dtype=np.float32).reshape(h, w, im.channels)[..., :3]
+  w, h = im.size; _a = np.empty(w * h * im.channels, np.float32); im.pixels.foreach_get(_a); return _a.reshape(h, w, im.channels)[..., :3]
 
 def face_samples(ob, mi_ok):
   """texel UVs at the front of the head, chin to brow: (u, v) of every loop on a face vertex"""
@@ -96,8 +96,8 @@ qn = q.copy()
 qn[..., 0] = q[..., 0] + (m_r[0] - m_f[0]) + fm * (k_y - 1) * (q[..., 0] - m_f[0])
 qn[..., 1:] = q[..., 1:] + (m_r[1:] - m_f[1:]) + fm[..., None] * (k_c - 1) * (q[..., 1:] - m_f[1:])
 out = np.clip(G + AMT * (rgb(qn) - G), 0, 1)
-px = np.array(him.pixels[:], dtype=np.float32).reshape(h, w, him.channels); px[..., :3] = out
-him.pixels[:] = px.ravel(); him.pack()
+px = np.empty(w * h * him.channels, np.float32); him.pixels.foreach_get(px); px = px.reshape(h, w, him.channels); px[..., :3] = out
+him.pixels.foreach_set(px.ravel()); him.pack()
 rep = {'ref_mean': [round(float(x), 3) for x in m_r], 'fig_mean': [round(float(x), 3) for x in m_f],
        'ref_sd': [round(float(x), 3) for x in s_r], 'fig_sd': [round(float(x), 3) for x in s_f],
        'contrast_k': round(k_y, 2), 'chroma_k': [round(float(x), 2) for x in k_c], 'amt': AMT, 'image': him.name, 'texels': [S_ref['n'], S_fig['n']]}

@@ -81,3 +81,13 @@ Also on this branch: CLOTH_HEM_FOLD_GATHER=1 (Ama's gathered sleeve ends turned 
 
 Faint horizontal bands across Ama's top (with-flags render): not yet traced. First test: rebuild with CLOTH_TORSO_FIELD= (off);
 if the bands go, the torso fold field is the cause.
+
+## Review of b4 on Ama (16 Dec, gg932d)
+
+3-view ama_w scores against the stance build with the Duet set (-4.43): FACE_TONE -5.33, HAIR_RINGLETS -5.48,
+POSE_HAND_RELAX -4.84, CLOTH_HEM_FOLD_GATHER -4.56. None on by default. Ringlets read curlier but as flat black paper
+ribbons at close range (needs finer tubes + hair shading); relaxed hands sit behind the hips in the stance (no visible change).
+ringlets.py and face_tone.py read Blender pixels with pixels[:] (a Python float list): out of memory on 8k maps here;
+now foreach_get/foreach_set.
+Close-ups showed CLOTH_LAYER puts a torn flap over the shorts waistband and CLOTH_TORSO_FIELD dark side bands on the top:
+both (and SKIRT_FLARE, a tunic flag) are off in Ama's default set now. Top bands: TORSO_FIELD is the main cause.

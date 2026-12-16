@@ -47,7 +47,7 @@ for m in hm.materials:
 band = np.zeros(len(bm.faces), bool); col = None
 uvl = bm.loops.layers.uv.active
 if tex is not None and tex.size[0] > 0 and uvl is not None:
-  W_, H_ = tex.size; px = np.array(tex.pixels[:], np.float32).reshape(H_, W_, 4)[:, :, :3]; LW = np.array((0.2126, 0.7152, 0.0722))
+  W_, H_ = tex.size; px = np.empty(W_ * H_ * 4, np.float32); tex.pixels.foreach_get(px); px = px.reshape(H_, W_, 4)[:, :, :3]; LW = np.array((0.2126, 0.7152, 0.0722))   # foreach_get: pixels[:] is a Python list of floats (OOM on big maps)
   lum = px @ LW; dark = px[lum < np.percentile(lum, 40)]; col = np.median(dark, 0) if len(dark) else None
   hl = float(np.percentile(lum, 40))
   for f in bm.faces:
