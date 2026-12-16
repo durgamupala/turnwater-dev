@@ -274,12 +274,12 @@
   },
   "hw_sky_skiff": {
    "details": {},
-   "min_small": 48,
+   "min_small": 160,
    "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
   },
   "hw_skytram_cabin": {
    "details": {},
-   "min_small": 320,
+   "min_small": 420,
    "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
   },
   "hw_lift_hull": {
@@ -1084,6 +1084,274 @@
     ]
    },
    "note": "household-j3sr4e 16 Dec: what real photos of the thing always show, named as household/make.py+modern.py+decor.py name parts"
+  },
+  "denim_jeans": {
+   "details": {
+    "waistband": [
+     "waistband"
+    ],
+    "belt_loops": [
+     "beltloop"
+    ],
+    "pockets": [
+     "pocket"
+    ],
+    "fly": [
+     "fly"
+    ],
+    "rivets": [
+     "rivet"
+    ],
+    "button": [
+     "button"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   },
+   "min_small": 12
+  },
+  "chino_shorts": {
+   "details": {
+    "waistband": [
+     "waistband"
+    ],
+    "belt_loops": [
+     "beltloop"
+    ],
+    "pockets": [
+     "pocket"
+    ],
+    "fly": [
+     "fly"
+    ],
+    "button": [
+     "button"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   }
+  },
+  "corduroy_trousers": {
+   "details": {
+    "waistband": [
+     "waistband"
+    ],
+    "belt_loops": [
+     "beltloop"
+    ],
+    "pockets": [
+     "pocket"
+    ],
+    "fly": [
+     "fly"
+    ],
+    "button": [
+     "button"
+    ],
+    "turn_ups": [
+     "hem"
+    ]
+   }
+  },
+  "cotton_tee": {
+   "details": {
+    "collar": [
+     "collar"
+    ],
+    "sleeve_hems": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   }
+  },
+  "fleece_sweatshirt": {
+   "details": {
+    "collar": [
+     "collar"
+    ],
+    "cuffs": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ]
+   }
+  },
+  "wool_pullover": {
+   "details": {
+    "collar": [
+     "collar"
+    ],
+    "cuffs": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ]
+   }
+  },
+  "linen_tunic": {
+   "details": {
+    "neck": [
+     "collar"
+    ],
+    "sleeve_hems": [
+     "cuff"
+    ],
+    "hem": [
+     "hem"
+    ],
+    "stitching": {
+     "words": [
+      "stitch",
+      "thread"
+     ],
+     "mat": true
+    }
+   }
+  },
+  "knit_beanie": {
+   "details": {
+    "rib_cuff": [
+     "hem_rib"
+    ]
+   }
+  },
+  "crew_socks": {
+   "details": {
+    "rib_cuff": [
+     "band_rib"
+    ]
+   }
+  },
+  "hide_coat": {
+   "details": {
+    "side_lacing": [
+     "lace",
+     "lacing"
+    ],
+    "sinew_seams": [
+     "sinew"
+    ]
+   },
+   "min_small": 20
+  },
+  "hide_leggings": {
+   "details": {
+    "sinew_seams": [
+     "sinew"
+    ],
+    "ties": [
+     "tie"
+    ]
+   }
+  },
+  "trainers": {
+   "details": {
+    "laces": [
+     "lace"
+    ],
+    "eyelets": [
+     "eyelet"
+    ],
+    "sole": [
+     "sole"
+    ],
+    "collar": [
+     "collar"
+    ]
+   },
+   "min_small": 20
+  },
+  "leather_boots": {
+   "details": {
+    "strap": [
+     "strap"
+    ],
+    "buckle": [
+     "buckle"
+    ],
+    "sole": [
+     "sole"
+    ],
+    "collar": [
+     "collar"
+    ]
+   }
+  },
+  "hide_shoes": {
+   "details": {
+    "tie_thong": [
+     "thong",
+     "tie"
+    ],
+    "sole": [
+     "sole"
+    ]
+   }
+  },
+  "backpack": {
+   "details": {
+    "zips": [
+     "zip"
+    ],
+    "zip_pulls": [
+     "zip_pull",
+     "pull"
+    ],
+    "buckles": [
+     "buckle"
+    ],
+    "webbing": [
+     "webbing"
+    ],
+    "pocket": [
+     "pocket"
+    ],
+    "grab_loop": [
+     "grabloop"
+    ]
+   }
+  },
+  "belt_pouch": {
+   "details": {
+    "belt": [
+     "belt"
+    ],
+    "pouch": [
+     "pouch"
+    ]
+   }
+  },
+  "bone_necklace": {
+   "details": {
+    "beads": [
+     "bead"
+    ],
+    "pendant": [
+     "pendant"
+    ]
+   },
+   "min_small": 30
   }
  }
 }
