@@ -2317,6 +2317,12 @@ def anvil():
   hr = F['horn_r']; bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=hr, radius2=0.006, depth=F['horn_l'], location=(L1 - 0.02 + F['horn_l'] / 2, 0, z0 + zf - hr - 0.002), rotation=(0, math.pi / 2, 0))
   _cut_uv(body, bpy.context.object, op='UNION')
   hx = L0 + 0.06; _cut_uv(body, prism([(hx - 0.0125, -0.0125), (hx + 0.0125, -0.0125), (hx + 0.0125, 0.0125), (hx - 0.0125, 0.0125)], z0 + zf - 0.07, z0 + zf + 0.01))   # hardy hole
+  # small parts (16 Dec detail review): an iron hoop round the stump's top, staples over both feet, a hardy in its hole
+  annulus((0, 0, zs - 0.07), Rs - 0.004, Rs + 0.008, 0.045, 'anvil_iron', seg=40, axis='z')
+  for sx in (-1, 1):
+    cable([(sx * 0.155, -0.112, zs - 0.012), (sx * 0.155, -0.112, z0 + 0.047), (sx * 0.155, 0.112, z0 + 0.047), (sx * 0.155, 0.112, zs - 0.012)], 0.0055, 'anvil_iron', sides=8)
+  panel(V3((hx, 0, z0 + zf - 0.03)), (0.021, 0.021, 0.075), 'anvil_iron', bevel=0.1)   # hardy shank (2 mm clear of the hole)
+  prism_xz([(hx - 0.03, z0 + zf + 0.0025), (hx + 0.03, z0 + zf + 0.0025), (hx + 0.004, z0 + zf + 0.045), (hx - 0.004, z0 + zf + 0.045)], -0.017, 0.017, 'anvil_iron')   # its cutting edge
   # the hammer: head on the face, handle bored through it
   zh = z0 + zf + 0.003 + 0.0175; hc = V3((0.02, -0.01, zh))
   hd = panel(hc, (0.11, 0.035, 0.035), 'anvil_iron', bevel=0.12); bore(hd, hc - V3((0, 0.03, 0)), hc + V3((0, 0.03, 0)), 0.0165)
