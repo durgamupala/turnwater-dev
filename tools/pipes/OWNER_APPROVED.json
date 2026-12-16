@@ -455,6 +455,13 @@
    "review_image": "/mnt/project-files/turnwater/review/hatchback.jpg",
    "decided": "2026-12-16T05:55Z",
    "note": "owner card: OK, upgrade post-launch (nose/body sides later)"
+  },
+  "paper_glider": {
+   "status": "prelaunch",
+   "pipeline": "highward",
+   "review_image": "/mnt/project-files/turnwater/review/paper_glider.jpg",
+   "decided": "2026-12-16T05:55Z",
+   "note": "owner card: OK now, redo pre-launch"
   }
  }
 }
