@@ -35,7 +35,9 @@ def stats(g):
 R = {}
 def make(rid):
   r = BY[rid]; base = os.path.join(OUT, rid + '_base.glb'); g = os.path.join(OUT, rid + '.glb')
-  rc, log = run(os.path.join(HERE, 'offline_house.py'), [base, r['base'], str(r['seed'])])
+  # ruin bases: no era II yard dressing or footing course (run_ruins.sh does the same); a footing sliver left coplanar wall faces in r3_farmhouse_ruin
+  p_ = subprocess.run([T.BL, '-b', '-P', os.path.join(HERE, 'offline_house.py'), '--', base, r['base'], str(r['seed'])], capture_output=True, text=True, timeout=1800, cwd=T.OUT, env=dict(os.environ, BLENDER_CMD=T.BL, FORM_E2='0'))
+  log = p_.stdout[-3000:] + p_.stderr[-3000:]
   if not os.path.exists(base): raise AssertionError('base %s failed:\n%s' % (rid, log))
   rc, log = run(os.path.join(BLD, 'ruin.py'), [base, g, str(r['seed']), r['mode']])
   if 'RUIN_DONE' not in log or not os.path.exists(g): raise AssertionError('ruin %s failed:\n%s' % (rid, log))

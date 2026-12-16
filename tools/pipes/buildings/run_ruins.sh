@@ -14,7 +14,7 @@ J() { python3 -c "import json;r=next(r for r in json.load(open('$P/ruins.json'))
 for id in $IDS; do
   base=$(J $id "r['base']"); mode=$(J $id "r['mode']"); seed=$(J $id "r['seed']"); bp=$(J $id "r.get('photo',{}).get('backplate','epping_forest_01')")
   rm -f $R/${id}_base.glb $R/$id.glb
-  $B -b -P $P/house.py -- $P/buildings.json $base $R/${id}_base.glb $R/tex $seed > $R/${id}_base.log 2>&1 || true
+  FORM_E2=0 $B -b -P $P/house.py -- $P/buildings.json $base $R/${id}_base.glb $R/tex $seed > $R/${id}_base.log 2>&1 || true
   grep -q HOUSE_DONE $R/${id}_base.log || { echo "HOUSE FAIL $id"; tail -3 $R/${id}_base.log; continue; }
   $B -b -P $P/ruin.py -- $R/${id}_base.glb $R/$id.glb $seed $mode > $R/$id.log 2>&1 || true
   grep -q RUIN_DONE $R/$id.log || { echo "RUIN FAIL $id"; tail -3 $R/$id.log; continue; }
