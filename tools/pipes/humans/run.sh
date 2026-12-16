@@ -211,8 +211,20 @@ print(a, s)")"
     if [ "$id" = ama ] && [ -z "$NOFLAGS" ]; then
       _AFSET=$(for v in $AFL; do [ -z "${!v+x}" ] && echo -n "$v "; done)
       export ANAT_RELIEF=${ANAT_RELIEF-1} FEET_SANDAL=${FEET_SANDAL-1} SKIN_REAL=${SKIN_REAL-1} HAIR_BREAK=${HAIR_BREAK-1}
-      for f in FIT LAYER CHEST_SMOOTH MOTION CLEAN_ENDS HEM_FOLD FOLDS FOLDS_BIG TORSO_FOLDS BUILD WEAR; do v=CLOTH_$f; export $v="${!v-1}"; done
+      # CLOTH_FIT off for her (16 Dec): its ease hangs the fitted tee straight from the bust apex (tent, the nipple
+      # point stays the front-most spot); without it the top hugs under the bust like her scanned tee (side view)
+      for f in LAYER CHEST_SMOOTH MOTION CLEAN_ENDS HEM_FOLD FOLDS FOLDS_BIG TORSO_FOLDS BUILD WEAR; do v=CLOTH_$f; export $v="${!v-1}"; done
       export CLOTH_ENDS_SKIP=${CLOTH_ENDS_SKIP-arm} CLOTH_CHEST_CM=${CLOTH_CHEST_CM-3}
+    fi
+    # BODY_VOLUME + BUST_SUPPORT (16 Dec, owner: "breast sagging", "butt", "proper sized back"; on for ama, =0 skips):
+    # trunk pushed out to her own scan less 3 mm of clothing, then the bust shaped as one round lifted mound (the bare
+    # MakeHuman bust is a small cone with a nipple point): volume at the apex, paraboloid dome, nipple relaxed, lift.
+    _BV=$BODY_VOL; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _BV=${BODY_VOL-1}
+    if [ -n "$_BV" ] && [ "$_BV" != 0 ] && [ -f $d/D/fit/fit.json ] && [ -f $d/C/scan.glb ]; then
+      VOL_CLOTH_MM=${VOL_CLOTH_MM-3} $BL -b -P $H/hybrid/body_volume.py -- $GW $d/D/fit/fit.json $d/C/scan.glb $d/G/${id}_G_vol_bl.glb 2>&1 | grep -E '^BODY_VOLUME|Error' | cut -c1-250 || true
+      [ -f $d/G/${id}_G_vol_bl.glb ] && GW=$d/G/${id}_G_vol_bl.glb
+      BUST_NIPPLE_CM=${BUST_NIPPLE_CM-2.5} BUST_DOME_CM=${BUST_DOME_CM-12} BUST_FWD_CM=${BUST_FWD_CM-2} BUST_LIFT_CM=${BUST_LIFT_CM-0.6} $BL -b -P $H/hybrid/bust_support.py -- $GW $d/G/${id}_G_bust_bl.glb 2>&1 | grep -E '^BUST_SUPPORT|Error' | cut -c1-250 || true
+      [ -f $d/G/${id}_G_bust_bl.glb ] && GW=$d/G/${id}_G_bust_bl.glb
     fi
     [ -n "$ANAT_RELIEF" ] && { $BL -b -P $H/hybrid/anat_relief.py -- $GW $d/G/${id}_G_anat_bl.glb 2>&1 | grep -E '^ANAT_RELIEF|Error' | cut -c1-250 || true; [ -f $d/G/${id}_G_anat_bl.glb ] && GW=$d/G/${id}_G_anat_bl.glb; }
     # 15 Dec A/B on Ama (checked ama_w refs, 3-view median): base -4.22, WEAR_HEM -3.89 (cleaner edges) -> HEM on by default;
@@ -229,7 +241,9 @@ print(a, s)")"
     _CF=$CLOTH_FABRIC; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _CF=${CLOTH_FABRIC-1}
     # FABRIC_INSEAM cuts the scan_wear fin between the legs (eye-checked 8 sides on ama): on with the fabric for ama.
     _FI=$FABRIC_INSEAM; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _FI=${FABRIC_INSEAM-1}
-    [ -n "$_CF" ] && [ -f $d/G/${id}_W_bl.glb ] && { FABRIC_INSEAM=$_FI $BL -b -P $H/hybrid/cloth_fabric.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_FABRIC|Error' | cut -c1-400 || true; }
+    # FABRIC_DENIM (clothes thread, 16 Dec): twill, waistband, loops, fly, pockets, yoke, seams, fading on her shorts
+    _FD=$FABRIC_DENIM; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _FD=${FABRIC_DENIM-1}
+    [ -n "$_CF" ] && [ -f $d/G/${id}_W_bl.glb ] && { FABRIC_INSEAM=$_FI FABRIC_DENIM=$_FD $BL -b -P $H/hybrid/cloth_fabric.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_FABRIC|Error' | cut -c1-400 || true; }
     # FEET_SANDAL: plaited-fibre sandals laid on this body's feet; SKIN_REAL: body-driven skin colour and sheen (joints,
     # palms and soles, warm thin parts, sheen break-up) on the W body's albedo and roughness maps
     [ -n "$FEET_SANDAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/sandal.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SANDAL|Error' | cut -c1-250 || true; }
