@@ -82,7 +82,8 @@ def _wrun():
   for m in wheels:
     nm = m['name']; V, P = WG[nm]; c = info[nm]['_c']; ax = info[nm]['_ax']; R = info[nm]['R']
     t_ = _WB.FromPolygons([tuple(v) for v in V], P.tolist()); lo, hi = V.min(0) - 0.01, V.max(0) + 0.01
-    others = dict(ST); others.update({'wheel:' + w['name']: WG[w['name']] for w in wheels if w is not m})
+    own_ = {o.name for o in (m.get('carries') or []) if o.get('tw_tyre_seat')}   # its own tyre's loaded shell (tyre_seat, forms_late) wraps the tread by design
+    others = {k_: v_ for k_, v_ in ST.items() if k_ not in own_}; others.update({'wheel:' + w['name']: WG[w['name']] for w in wheels if w is not m})
     for n, (Vo, Po) in others.items():
       if not len(Po) or (Vo.min(0) > hi).any() or (Vo.max(0) < lo).any(): continue
       ov = t_.overlap(_WB.FromPolygons([tuple(v) for v in Vo], Po.tolist()))
