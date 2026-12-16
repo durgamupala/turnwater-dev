@@ -1,6 +1,72 @@
 {
  "note": "Small-detail lists for qa/detail_gate.py (16 Dec owner review: plain items lacked screws, seams, knurling, cords). 'items' (by item id) win over 'types' (root tw type). A group is a list of name words (node, mesh or material name, with geometry), or {words, mat: true} where a material alone counts (knurling as a normal map). min_small = fewest separate small pieces (0.5 mm .. 12 % of the item's size). Each pipeline thread owns its items' lists: add yours, named the way your builder names parts.",
- "types": {},
+ "types": {
+  "car": {
+   "details": {
+    "lamps": [
+     "lamp"
+    ],
+    "glazing": [
+     "glass"
+    ],
+    "doors": [
+     "door"
+    ],
+    "tailgate": [
+     "tailgate",
+     "hatch",
+     "boot"
+    ],
+    "wheels": [
+     "wheel"
+    ]
+   },
+   "min_small": 200,
+   "note": "hukg42 16 Dec: craft bakes parts into baked_lacquer, so only movers + glass materials keep names; small-part count carries grille/mirror/wiper/handle detail (owner-passed hatchback = 272)"
+  },
+  "car_veteran": {
+   "details": {
+    "lamps": [
+     "lamp"
+    ],
+    "windscreen": [
+     "wind"
+    ],
+    "gauges": [
+     "gauge"
+    ],
+    "bonnet": [
+     "bonnet"
+    ],
+    "wheels": [
+     "wheel"
+    ]
+   },
+   "min_small": 300,
+   "note": "hukg42 16 Dec: motorcar 404 small parts (rivets, lamp fittings, spokes, levers) after Duet motor car form"
+  },
+  "coach": {
+   "details": {
+    "lamps": [
+     "lamp"
+    ],
+    "glazing": [
+     "glass"
+    ],
+    "doors": [
+     "door"
+    ],
+    "boot": [
+     "boot"
+    ],
+    "wheels": [
+     "wheel"
+    ]
+   },
+   "min_small": 250,
+   "note": "hukg42 16 Dec: coach 377 small parts (step irons, spring clips, lamp brass, brake gear) after Duet coach form"
+  }
+ },
  "items": {
   "light_switch": {
    "details": {
