@@ -271,6 +271,66 @@
    "details": {},
    "min_small": 125,
    "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "hw_sky_skiff": {
+   "details": {},
+   "min_small": 48,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_skytram_cabin": {
+   "details": {},
+   "min_small": 320,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_lift_hull": {
+   "details": {},
+   "min_small": 35,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_glass_bridge": {
+   "details": {},
+   "min_small": 66,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_mooring_mast": {
+   "details": {},
+   "min_small": 300,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_rope_tower": {
+   "details": {},
+   "min_small": 180,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_sky_dock": {
+   "details": {},
+   "min_small": 440,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_sky_plaza": {
+   "details": {},
+   "min_small": 600,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_lift_cell": {
+   "details": {},
+   "min_small": 7,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island_lobed": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island_tiered": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
   }
  }
 }
