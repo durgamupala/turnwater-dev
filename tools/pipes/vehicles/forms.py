@@ -1654,7 +1654,12 @@ def hatchback():
   feat('wipers', 'control', swc + V3((0.1, 0.17, -0.06)), reach_from='drive', tags=['wipers'], does='two-speed wipers and washer, stalk on the column')
   for sgn in (-1, 1):   # door mirrors and the interior mirror
     mp_ = V3((xa_ - 0.07, sgn * (W2 + 0.07), zbelt + 0.05))   # on the front door's sail, so it swings with the door
-    door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6), panel(mp_ + V3((0, sgn * 0.04, 0)), (0.06, 0.17, 0.11), paint, bevel=0.4)]
+    if int(F.get('mirror_shape', 1)):   # Duet b3 car realism (carparts.py): sculpted cap with its glass, not a bevelled box; 0 = the old box
+      if 'cp_mirror' not in globals(): exec(open(os.path.join(os.path.dirname(VEH), 'carparts.py')).read(), globals())
+      mglass_ = _mat('mirror_glass', None, 'metal_plate', 3.0, metal=1.0, target=(0.75, 0.76, 0.78), contrast=0.0, rough=0.03, smooth=True)
+      door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6)] + cp_mirror(mp_, sgn, paint, mglass_, trim)
+    else:
+      door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6), panel(mp_ + V3((0, sgn * 0.04, 0)), (0.06, 0.17, 0.11), paint, bevel=0.4)]
     feat('mirror_%s' % ('left' if sgn > 0 else 'right'), 'control', mp_, tags=['mirrors'], does='door mirror, adjusted from inside')
   im_ = V3((xa_ - 0.6, -0.05, zr - 0.08)); panel(im_, (0.03, 0.24, 0.07), trim, bevel=0.3); feat('interior_mirror', 'control', im_, reach_from='drive', tags=['mirrors'])
   # lamps and bumpers laid ON the skin (owner gap sheet 12 Dec: box lamps and box bumpers read as a toy): each a sheet
@@ -1670,26 +1675,65 @@ def hatchback():
     d_ = V3((-1, 0, 0)) if front else V3((1, 0, 0)); h = _bv.ray_cast(V3(((xn + 1.0) if front else (xb - 1.0), y, z)), d_, 3.0)
     return h[0] if h[0] is not None else V3((xn if front else xb, y, z))
   def cols(y0, y1, n, front): return [(((xn + 1.0) if front else (xb - 1.0), y0 + (y1 - y0) * i / (n - 1)), ((-1, 0) if front else (1, 0))) for i in range(n)]
+  LU_, IO_, FB_, PL_, EX_ = (int(F.get(k_, 1)) for k_ in ('lamp_units', 'intake_open', 'flush_bumper', 'plates', 'exhaust'))   # Duet b3 car realism, carparts.py (0 = the old part)
+  if LU_ or IO_ or FB_ or PL_ or EX_:
+    if 'cp_head_lamp' not in globals(): exec(open(os.path.join(os.path.dirname(VEH), 'carparts.py')).read(), globals())
+    sk_ = CpSkin(body)   # rays on the body before any pocket is cut
+    chrome_ = _mat('lamp_chrome', None, 'metal_plate', 3.0, metal=1.0, target=(0.8, 0.8, 0.8), contrast=0.0, rough=0.06, smooth=True)
+    amber_ = _mat('amber_lens', None, 'metal_plate', 3.0, target=(0.62, 0.26, 0.02), contrast=0.0, rough=0.12, smooth=True)
+    guide_ = _mat('tail_guide', None, 'metal_plate', 3.0, target=(0.42, 0.02, 0.02), contrast=0.0, rough=0.25, smooth=True)
+    black_ = _mat('gloss_black', None, 'metal_plate', 3.0, target=(0.012, 0.012, 0.013), contrast=0.0, rough=0.1, smooth=True)
+  lp_f_, lp_r_ = [], []
   for sgn in (-1, 1):
     y0_, y1_ = sgn * (W2 - 0.44), sgn * (W2 - 0.17)   # on the front face (a sheet wrapped round the corner crumpled)
     if F.get('nose_corner_m'):   # 15 Dec (b2): rounded nose corners: keep the lamp on the front corner (outer rays past it land back on the side)
       y1_ = sgn * min(W2 - 0.17, hwid(xn - 0.6 * F['nose_corner_m']) - 0.03); y0_ = sgn * min(W2 - 0.44, abs(y1_) - 0.24)
-    # 13 Dec (hybrid repaint read real): slim smoked lamps with a white LED strip, not a tall silver slab
-    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.605, 0.655, 4, 0.003, smoke_, 0.004, name='lamp')
-    skin_sheet(body, cols(min(y0_, y1_) + 0.03 * (sgn < 0), max(y0_, y1_) - 0.03 * (sgn > 0), 9, True), 0.633, 0.643, 2, 0.006, led_, 0.003, name='led')
-    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.6, 0.66, 4, 0.01, lensc, 0.004, name='lens')
-    hp = on_skin(sgn * (W2 - 0.22), 0.63, True)
+    hp = on_skin(sgn * (W2 - 0.22), 0.63, True); tp = on_skin(sgn * (W2 - 0.16), 0.88, False)
+    if LU_:   # lamp units set into the skin (carparts.cp_head_lamp / cp_tail_lamp)
+      lp_f_.append(cp_head_lamp(body, sk_, sgn, sgn * (abs(y0_) - 0.02), y1_, (smoke_, chrome_, lensc, led_, amber_, black_)))
+      lp_r_.append(cp_tail_lamp(body, sk_, sgn, sgn * (W2 - 0.3 + 0.026), sgn * (W2 - 0.075), (smoke_, chrome_, redc, guide_, led_, amber_)))
+    else:
+      # 13 Dec (hybrid repaint read real): slim smoked lamps with a white LED strip, not a tall silver slab
+      skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.605, 0.655, 4, 0.003, smoke_, 0.004, name='lamp')
+      skin_sheet(body, cols(min(y0_, y1_) + 0.03 * (sgn < 0), max(y0_, y1_) - 0.03 * (sgn > 0), 9, True), 0.633, 0.643, 2, 0.006, led_, 0.003, name='led')
+      skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.6, 0.66, 4, 0.01, lensc, 0.004, name='lens')
+      t0_, t1_ = sgn * (W2 - 0.3 + 0.022), sgn * (W2 - 0.05)
+      skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.8, 0.96, 5, 0.003, housing, 0.004, name='lamp')
+      skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.795, 0.965, 5, 0.008, redc, 0.004, name='lens')
     feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.012, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=1500, source='led', tags=['light'])
-    t0_, t1_ = sgn * (W2 - 0.3 + 0.022), sgn * (W2 - 0.05)
-    skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.8, 0.96, 5, 0.003, housing, 0.004, name='lamp')
-    skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.795, 0.965, 5, 0.008, redc, 0.004, name='lens')
-    tp = on_skin(sgn * (W2 - 0.16), 0.88, False)
     feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.012, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=60, source='led')
   feat('light_switch', 'control', V3((xd - 0.2, -0.62, zbelt - 0.02)), reach_from='drive', tags=['switch'], does='lamps on / dipped / main beam')
-  for front in (True, False):
-    skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 15, front), 0.34, 0.56, 6, 0.006, paint, 0.03, name='bumper')
-    skin_sheet(body, cols(-(W2 - 0.38), W2 - 0.38, 9, front), 0.37, 0.46, 3, 0.04, trim, 0.012, name='intake')
-  skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.52, 0.585, 3, 0.006, trim, 0.012, name='grille')
+  if PL_:   # blank plates (no characters): front on a bracket over the intake, rear on the tailgate (rides with it)
+    plate_m = _mat('plate_white', None, 'metal_plate', 3.0, target=(0.6, 0.6, 0.58), contrast=0.0, rough=0.35, smooth=True)
+    pf_, nf_ = sk_.hit(0.0, 0.41, True); pr_, nr_ = sk_.hit(0.0, 0.66, False)
+    if pf_ is not None: cp_plate(pf_, V3((1, 0, 0)), plate_m, black_)
+    if pr_ is not None: hatch_seal += cp_plate(pr_, V3((-1, 0, max(-0.3, min(0.3, nr_.z)))).normalized(), plate_m, black_, standoff=0.01)
+    hatch_seal.append(skin_sheet(body, cols(-(W2 - 0.312), W2 - 0.312, 13, False), 0.845, 0.885, 3, 0.002, black_, 0.004, name='garnish'))   # gloss-black band joining the tail lamps, on the tailgate
+  if IO_:   # open intakes with a mesh behind (carparts.cp_intake): the lower intake and the slot under the bonnet
+    mesh_m = _mat('grille_mesh', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.021), contrast=0.0, rough=0.35, smooth=True)
+    rad_m = _mat('radiator', None, 'metal_plate', 3.0, target=(0.012, 0.012, 0.012), contrast=0.3, rough=0.7)
+    cp_intake(body, sk_, [(-0.5, 0.345), (0.5, 0.345), (0.45, 0.462), (-0.45, 0.462)], mesh_m, rad_m)
+    cp_intake(body, sk_, [(-0.3, 0.528), (0.3, 0.528), (0.33, 0.578), (-0.33, 0.578)], mesh_m, rad_m)
+  if FB_:   # the bumper is the skin: a shut line across the nose, a black lip under it, a diffuser and reflectors at the back
+    gap_m = _mat('shut_line', None, 'metal_plate', 3.0, target=(0.006, 0.006, 0.006), contrast=0.0, rough=0.8)
+    refl_m = _mat('reflector', None, 'metal_plate', 3.0, target=(0.3, 0.012, 0.01), contrast=0.0, rough=0.2, smooth=True)
+    skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 21, True), 0.502, 0.507, 2, 0.0025, gap_m, 0.0015, name='shut_line')
+    skin_sheet(body, cols(-(W2 - 0.12), W2 - 0.12, 15, True), 0.295, 0.33, 3, 0.004, trim, 0.016, name='lip')
+    skin_sheet(body, cols(-(W2 - 0.2), W2 - 0.2, 13, False), 0.27, 0.35, 3, 0.003, trim, 0.012, name='diffuser')
+    for sgn in (-1, 1):
+      r0_, r1_ = sgn * (W2 - 0.3), sgn * (W2 - 0.12)
+      skin_sheet(body, cols(min(r0_, r1_), max(r0_, r1_), 5, False), 0.44, 0.462, 2, 0.0025, refl_m, 0.003, name='reflector')
+  else:
+    for front in (True, False):
+      skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 15, front), 0.34, 0.56, 6, 0.006, paint, 0.03, name='bumper')
+      if not IO_: skin_sheet(body, cols(-(W2 - 0.38), W2 - 0.38, 9, front), 0.37, 0.46, 3, 0.04, trim, 0.012, name='intake')
+  if not IO_: skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.52, 0.585, 3, 0.006, trim, 0.012, name='grille')
+  if EX_:   # tailpipe with a sooty bore under the rear bumper (left side, kerb side clear), silencer under the floor
+    soot_ = _mat('soot', None, 'metal_plate', 3.0, target=(0.01, 0.009, 0.008), contrast=0.4, rough=0.9)
+    xe_ = sk_.x(-0.45, 0.3, False, xb + 0.06) + 0.01; ze_ = 0.168   # tip 1 cm inside the bumper line, under it (the floor pan is at z 0.2)
+    turned(V3((xe_, -0.45, ze_)), V3((1, 0, 0)), [(0.025, 0.0), (0.031, 0.0), (0.031, 0.42), (0.025, 0.42)], chrome_, seg=24, closed=True)   # a tube: you see into the bore
+    sbar(V3((xe_ + 0.035, -0.45, ze_)), V3((xe_ + 0.05, -0.45, ze_)), 0.0255, soot_, sides=20)   # soot 3.5 cm up the bore
+    panel(V3((xb + 0.33, -0.38, 0.172)), (0.3, 0.26, 0.05), soot_, bevel=0.3)   # silencer behind the axle, tucked under the pan
   # slim upper grille under the bonnet's leading edge
   # wheels (owner gap sheet 12 Dec: "toy wheels"): a 195/55 R16-size tyre with square shoulders and real sidewall height
   # (tyre(), forms_late), three tread grooves, a machined alloy: barrel, flange lip, ten straight dished spokes in
@@ -1813,6 +1857,7 @@ def hatchback():
           lambda X: ([max(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), 80, both=True)
   opening('bonnet', [(0.99, 0.8), (xn + 0.1, 0.8), (xn + 0.1, 1.3), (0.99, 1.3)], -(W2 - 0.12), W2 - 0.12, [],
           lambda X: ([min(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), -60, both=True)
+  if LU_: cp_pockets(body, lp_f_, lp_r_, lensc, clear_glass('tail_lens', (0.85, 0.06, 0.05)))   # Duet b3: all four lamp pockets in one cut, after the openings (cut before them, the tailgate lost its skin)
   for sgn in (-1, 1):
     for x_h, nm_ in ((0.35, 'front'), (-0.95, 'rear')):
       feat('door_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), 'openable', V3((x_h, sgn * (W2 - 0.02), zbelt - 0.3)), hinge=[0, 0, 1], node='door_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), does='opens on its front hinges, 68 deg')
