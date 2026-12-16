@@ -476,6 +476,13 @@
    "review_image": "/mnt/project-files/turnwater/review/emission_nebula_shell.jpg",
    "decided": "2026-12-16T05:57Z",
    "note": "owner card: OK, upgrade post-launch"
+  },
+  "emission_nebula_blister": {
+   "status": "final",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/emission_nebula_blister.jpg",
+   "decided": "2026-12-16T05:57Z",
+   "note": "owner card: Final"
   }
  }
 }
