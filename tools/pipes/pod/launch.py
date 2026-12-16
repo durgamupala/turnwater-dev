@@ -21,7 +21,8 @@ boot = 'https://raw.githubusercontent.com/durgamupala/turnwater-dev/%s/tools/pip
 for g in gpus:
   inp = {'cloudType': 'SECURE', 'gpuCount': 1, 'gpuTypeId': g, 'name': 'tw-pipe-' + name, 'containerDiskInGb': 250, 'volumeInGb': 0,
          # 16 Dec: the image needs CUDA 12.8; hosts with older drivers never start the container (p69-p71 A4000: 0% CPU, no push)
-         'allowedCudaVersions': os.environ.get('CUDA_OK', '12.8,12.9,13.0').split(','),
+         # allowedCudaVersions (an exact list) matched no host at all; minCudaVersion is what dstack uses for the same need
+         'minCudaVersion': os.environ.get('MIN_CUDA', '12.8'),
          'imageName': 'runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04', 'startSsh': False,
          'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
          'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
