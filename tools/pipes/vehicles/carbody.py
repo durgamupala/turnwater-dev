@@ -27,6 +27,7 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
   SH = float(F.get('body_shoulder', 0.012)); SC = float(F.get('body_sculpt', 0.007)); FL = float(F.get('body_flare', 0.022))
   DM = float(F.get('body_dome', 0.012)); SL = float(F.get('body_sill', 0.018)); GAP = float(F.get('body_shut', 0.004))
   s0 = F.get('screen_base_x', 0.95); hx = F.get('hatch_x', -1.45)
+  FAIR = int(F.get('body_fair', 1))   # Duet b3 car realism: 0 = the old (unfaired) body
 
   def smooth(e): e = max(0.0, min(1.0, e)); return e * e * (3 - 2 * e)
 
@@ -77,6 +78,10 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
       a = _cm.pi / 2 * j / 3; P.append((ye + 0.03 * _cm.cos(a), ze - 0.02 + 0.026 * _cm.sin(a)))
     i_edge = len(P) - 1
     bon = 1.0 if x > s0 + 0.04 else 0.0                                                # bonnet: two domes and a valley
+    if FAIR:   # 15 Dec (Duet b3 car realism): the domes switched on in one station behind the scuttle (a step across the
+      # bonnet) and kept full height where the plan narrows to the nose cap, so two narrow humps and a dent read as crumpled
+      # metal. Ramp them in over 15 cm and fade them out as the half width falls below 92 % of the body's
+      bon = smooth((x - s0 - 0.02) / 0.15) * smooth((hw / W2 - 0.78) / 0.14)
     for j in range(1, 9):
       u = j / 8; yy = ye * (1 - u); crown = (t_ - ze - 0.006) * (1 - (1 - u) ** 2)
       dome = DM * bon * (_cm.exp(-((yy - ye * 0.5) / (ye * 0.22)) ** 2) - 0.35 * _cm.exp(-(yy / (ye * 0.15)) ** 2))
@@ -105,6 +110,21 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
   for i in range(NS):
     u = i / (NS - 1); x = xb + 0.01 + (L - 0.02) * (MX * (1 - _cm.cos(_cm.pi * u)) / 2 + (1 - MX) * u); P = half_prof(x)
     secs.append([(x, y_, z_) for y_, z_ in P] + [(x, -y_, z_) for y_, z_ in reversed(P[1:-1])])
+  if FAIR:   # 15 Dec (Duet b3 car realism): fair the loft along its length. Each station is built on its own, so where the plan
+    # rounds into the nose (and the shoulder, fender-top edge and roof edge are re-placed per station) the panels rippled
+    # from one station to the next: a lumpy, crumpled read under sky reflections. Smooth every profile line along x
+    # (Taubin lambda/mu, x kept, y/z interpolated at the station's own x, so uneven spacing is fine). Lines run along the
+    # car, so the section's feature lines (shoulder, character line, sill) stay crisp; the two end stations stay put.
+    lam, mu = 0.5, -0.53; n_ = len(secs); m_ = len(secs[0])
+    for it_ in range(2 * int(F.get('body_fair_iters', 16))):
+      f_ = lam if it_ % 2 == 0 else mu; new_ = [list(r_) for r_ in secs]
+      for i in range(2, n_ - 2):
+        xa_, xb_, xc_ = secs[i - 1][0][0], secs[i][0][0], secs[i + 1][0][0]; t_ = (xb_ - xa_) / max(1e-6, xc_ - xa_)
+        for k in range(m_):
+          pa, pb, pc = secs[i - 1][k], secs[i][k], secs[i + 1][k]
+          ty, tz = pa[1] + (pc[1] - pa[1]) * t_, pa[2] + (pc[2] - pa[2]) * t_
+          new_[i][k] = (pb[0], pb[1] + f_ * (ty - pb[1]), pb[2] + f_ * (tz - pb[2]))
+      secs = new_
   body = _loft(secs, paint, 'body')
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True
   bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')

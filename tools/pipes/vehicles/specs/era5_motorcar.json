@@ -2,7 +2,7 @@
  "id": "era5_motorcar",
  "name": "two-seat motor car",
  "size": 3.0,
- "tris": 60000,
+ "tris": 90000,
  "prompt": "an early motor car from the first machine age, original design, no brand: steel ladder chassis on leaf springs, four wooden-spoked artillery wheels with solid rubber tyres, upright brass radiator, louvred bonnet, wooden dash with two lamps, body tub in black lacquer under a folding black canvas hood with a brass-framed windscreen with a buttoned leather bench seat, raked steering column with a wooden wheel, black mudguards over wooden running boards, used and dusty",
  "avoid": [
   "logo",
