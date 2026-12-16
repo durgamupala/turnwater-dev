@@ -146,15 +146,32 @@ else:
   H_room = 2.6
 z0 = lo.z
 table_top = 0.0
-if PLACE == 'table':   # a plain oak table (0.75 m) under the item
+if PLACE == 'table' and not os.environ.get('SUPPORT_GLB'):   # a plain oak table (0.75 m) under the item
   tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'), NEAR_RES, sat=float(os.environ.get('TABLE_SAT', '0.75')))   # 13 Dec devices (0pmsp1): real controls on the oak table scored saturation z +1.4..+1.9; 0.75 passes pliers + control, realness unchanged
   TW, TD, TH = max(1.2, dims.x * 3), max(0.7, dims.y * 2.2), 0.75 if ROOM != 'hut' else 0.5
   slab('table_top', (-TW / 2, -TD / 2 + 0.22, TH - 0.035), (TW / 2, TD / 2 + 0.22, TH), tm)
   for sx in (-1, 1):
     for sy in (-1, 1): slab('table_leg', (sx * (TW / 2 - 0.08) - 0.03, sy * (TD / 2 - 0.08) + 0.22 - 0.03, 0), (sx * (TW / 2 - 0.08) + 0.03, sy * (TD / 2 - 0.08) + 0.22 + 0.03, TH - 0.035), tm)
   table_top = TH
+SUP = os.environ.get('SUPPORT_GLB', '') or (os.path.join(os.path.dirname(os.path.abspath(G)), os.environ['SUPPORT_ITEM'] + '_bl.glb') if os.environ.get('SUPPORT_ITEM') else '')   # SUPPORT_ITEM=tv_unit: that item's glb next to this one (run.sh final/); 16 Dec (owner: TV "shoot it on a real unit"): stand the item on another built item (tv on tv_unit)
+if SUP and os.path.exists(SUP):
+  _b4 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=SUP); _sup = list(set(bpy.data.objects) - _b4)
+  for o_ in list(_sup):
+    if o_.type == 'MESH' and '_LOD' in o_.name and not o_.name.endswith('_LOD0'): bpy.data.objects.remove(o_); _sup.remove(o_)
+  _drop = set()   # the unit's own stock (a stand-in tv, remotes) would collide with the item
+  for o_ in _sup:
+    if o_.type != 'MESH' and isinstance(o_.get('tw'), str) and json.loads(o_['tw']).get('content'): _drop |= {o_.name} | {c_.name for c_ in o_.children_recursive}
+  _sup = [o_ for o_ in _sup if o_.name not in _drop]
+  for nm_ in _drop: bpy.data.objects.remove(bpy.data.objects[nm_])
+  bpy.context.view_layer.update()
+  _sp = [o_.matrix_world @ v.co for o_ in _sup if o_.type == 'MESH' for v in o_.data.vertices]
+  slo = Vector([min(q[i] for q in _sp) for i in range(3)]); shi = Vector([max(q[i] for q in _sp) for i in range(3)])
+  for o_ in _sup:
+    if o_.parent is None: o_.location += Vector((-(slo.x + shi.x) / 2, -(slo.y + shi.y) / 2 + float(os.environ.get('SUPPORT_DY', '0')), -slo.z))
+  table_top = shi.z - slo.z; PLACE = 'table'; SUP_D = shi.y - slo.y
 if meta.get('mount') == 'wall': table_top = float(meta.get('hang_h', 1.5)) + lo.z; PLACE = 'wall'   # hung: hook at its hang height, back on the wall
 back = hi.y - (lo.y + hi.y) / 2 + (0.02 if PLACE == 'wall' else 0.75 if PLACE == 'table' else 0.45)
+if SUP and os.path.exists(SUP): back = SUP_D / 2 + float(os.environ.get('SUPPORT_DY', '0')) + 0.03   # unit stands against the wall
 # move the item: bottom centre to (0, 0, table_top)
 off = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, table_top - lo.z))
 for o in obs:

@@ -354,7 +354,11 @@ def r_tv():
   gph = mo_graphite('bezel anodised graphite', 0.38); back = mo_graphite('back housing graphite', 0.55); champ = mo_bronze('stand brushed champagne metal')
   z0 = 0.075; zc = z0 + H_ / 2   # panel bottom edge 7.5 cm above the worktop: the stand shows under it
   pic = screen_picture(); m, nt, bs = _img_mat('screen glass emissive'); m['tile'] = 1.0
-  im = bpy.data.images.new('screen_picture', pic.shape[1], pic.shape[0], alpha=True); im.pixels.foreach_set(np.ascontiguousarray(_rgba(pic)[::-1]).ravel()); im.pack()
+  _sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'screen_dawn.jpg')
+  if os.environ.get('TV_PICTURE', 'photo') == 'photo' and os.path.exists(_sp):   # 16 Dec (owner: "add screen content"): a real photo on screen (CC0 Poly Haven kiara_1_dawn, 16:9 crop); the drawn dusk read as an illustration
+    im = bpy.data.images.load(_sp); im.pack()
+  else:
+    im = bpy.data.images.new('screen_picture', pic.shape[1], pic.shape[0], alpha=True); im.pixels.foreach_set(np.ascontiguousarray(_rgba(pic)[::-1]).ravel()); im.pack()
   t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.links.new(t.outputs[0], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = 0.0
   bs.inputs['Base Color'].default_value = (0.006, 0.0065, 0.007, 1); bs.inputs['Roughness'].default_value = 0.14; bs.inputs['Specular IOR Level'].default_value = 0.45
   # panel: one slab with 2 mm radius corners, screen face inset 0.4 mm, chin strip below
@@ -380,6 +384,21 @@ def r_tv():
   parts.append(mesh_obj(ID + '_stand_pads', mo_prism(mo_round_poly([(-0.24, -0.105), (0.24, -0.105), (0.24, 0.105), (-0.24, 0.105)], 0.105, 10), 0.0, 0.0021, 'z'), mo_rubber()))
   sp = mo_round_poly([(0.016, 0.009), (0.056, 0.009), (0.048, z0 + 0.042), (0.020, z0 + 0.042)], [0.008, 0.008, 0.0, 0.0], 4)
   parts.append(mesh_obj(ID + '_stand_spine', mo_prism(sp, -0.07, 0.07, 'x', bevel=0.004), champ))
+  if os.environ.get('TV_CABLES', '1') == '1':   # 16 Dec (owner review: "add cables"): power lead + HDMI lead from the port bay, down the back onto the top and off behind
+    def cr3(P, n=6):
+      out = []
+      for i in range(len(P) - 1):
+        p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+        for k in range(n):
+          t = k / n; out.append(Vector([0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(3)]))
+      return out + [Vector(P[-1])]
+    yb = th / 2 + 0.0475 + 0.0015   # port bay back face
+    for k, (x, r, plug) in enumerate(((W_ * 0.34 - 0.03, 0.0033, (0.016, 0.012, 0.022)), (W_ * 0.34 + 0.03, 0.0036, (0.022, 0.018, 0.009)))):
+      zp = z0 + H_ * 0.2
+      pl = mo_rbox(plug[0], plug[1], plug[2], (x, yb + plug[1] / 2, zp), r=0.002, axis='y', bevel=0.0008); parts.append(mesh_obj(ID + '_cable%d_plug' % k, pl, mo_rubber()))
+      y1 = yb + plug[1]
+      P = [(x, y1, zp), (x, y1 + 0.025, zp - 0.01), (x + 0.01 * k, y1 + 0.045, zp * 0.45), (x + 0.02 + 0.03 * k, y1 + 0.06, r + 0.0005), (x + 0.08 + 0.05 * k, y1 + 0.08, r), (x + 0.11 + 0.08 * k, y1 + 0.12, r)]
+      parts.append(mesh_obj(ID + '_cable%d' % k, bm_tube([Vector((q.x, q.y, max(q.z, r))) for q in cr3(P)], r, 12), mo_rubber()))   # spline overshoot dipped 6 mm under the worktop
   finish_static(parts)
   use_point('switch', (0.0, -0.002, z0 - 0.006), 'switch', target=ID + '_light_screen', press='button', where='under the chin')
   empty(ID + '_light_screen', (0, -0.06, zc), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 380, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '16:9', 'emit_strength': 3.0, 'resolution': [3840, 2160]})

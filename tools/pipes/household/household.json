@@ -276,7 +276,12 @@
     "switch",
     "watch"
    ],
-   "control": "Television_01"
+   "control": "Television_01",
+   "room_env": {
+    "USE_STATE": "on",
+    "FILL": "0.6",
+    "SUPPORT_ITEM": "tv_unit"
+   }
   },
   {
    "id": "coffee_machine",
