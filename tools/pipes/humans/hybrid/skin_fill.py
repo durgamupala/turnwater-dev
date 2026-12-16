@@ -184,4 +184,9 @@ print('SKIN_FILL', a.out, json.dumps({k: (round(v, 3) if isinstance(v, float) el
 # the scan as a garment layer over the filled body (15 Dec)
 _cl = baked & onbody & ~skin & ~np.isin(P, [GN.index('head'), GN.index('hand')])
 _hairy = _cl & (X[..., 0] < 0.6 * Lm) & (np.abs(X[..., 1] - 1 / 3) + np.abs(X[..., 2] - 1 / 3) < 0.08)   # dark + grey-ish: hair lying on the clothes = unknown (128)
-Image.fromarray(np.where(_hairy, 128, _cl * 255).astype(np.uint8)).save(a.out.replace('.png', '_cloth.png'))
+# dark grey CLOTHES (walker's black sweater + jeans, 16 Dec) also pass the hair test: when 'hair on cloth' would cover
+# most of the clothes it is the garment's own colour -> cloth. Texels the scan never saw (hidden under crossed hands or
+# arms) are unknown (128) too, not skin: they used to cut holes in the garment where the hands were.
+if _hairy.sum() > 0.5 * max(1, _cl.sum()): rep['hairy_is_cloth'] = True; _hairy = np.zeros_like(_hairy)
+_unseen = onbody & ~baked & ~np.isin(P, [GN.index(g) for g in ('head', 'hand', 'foot', 'forearm')])
+Image.fromarray(np.where(_hairy | _unseen, 128, _cl * 255).astype(np.uint8)).save(a.out.replace('.png', '_cloth.png'))
