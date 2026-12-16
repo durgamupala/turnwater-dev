@@ -30,3 +30,9 @@ the scalp's plane (no twist, no crossed ribbon, tips tucked 4 mm), small in-plan
 cards; band pressed to the head (3.5 mm forehead, 6.5 mm sides, 10 mm back) with crown hair 10-24 mm off the scalp so
 it bulges over it; cards crossing the band pressed to 4 mm under it; hanging cards snake as coils (4-7 mm, a turn every
 5-8 cm, 18 mm segments). 28.7k tris, 29.1k verts, gates + springs PASS. Sheet ama_hair_cards_2.jpg.
+
+Round 3 cards (12:09 review: crown = dense flat mat, band = low sweatband, cards matte black): crown = 180 coil clumps
+(crossed pair of ribbons, 2.6-3.4 cm, arching 1.3-2.1 cm off the scalp) over a dark scalp cap 2.5 mm off the skin; band
+3 cm wide, raised to the hairline; 22 short curls at the temples in front of it running back under it; card sheen
+spec 0.2 / rough 0.55, atlas albedo x0.7. 28.3k tris, gates + springs PASS. Sheet ama_hair_cards_3.jpg. Open: a few
+leaf-edged grey clumps on the crown outline in the key light.
