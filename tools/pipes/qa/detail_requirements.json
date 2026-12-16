@@ -331,6 +331,665 @@
    "details": {},
    "min_small": 7000,
    "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "camera": {
+   "details": {
+    "lens": [
+     "lens"
+    ],
+    "zoom_ring": [
+     "zoom"
+    ],
+    "dials": [
+     "dial"
+    ],
+    "shutter": [
+     "shutter"
+    ],
+    "screen": [
+     "screen"
+    ],
+    "strap": [
+     "strap"
+    ]
+   }
+  },
+  "smartphone": {
+   "details": {
+    "screen": [
+     "display",
+     "screen"
+    ],
+    "keys": [
+     "key_power",
+     "key_vol"
+    ],
+    "camera_glass": [
+     "black glass"
+    ],
+    "frame": [
+     "frame"
+    ]
+   }
+  },
+  "valve_radio": {
+   "details": {
+    "knobs": [
+     "knob"
+    ],
+    "dial_scale": [
+     "scale",
+     "pointer"
+    ],
+    "screws": [
+     "screw"
+    ],
+    "back": [
+     "back"
+    ],
+    "cord": [
+     "cord"
+    ]
+   }
+  },
+  "mantel_clock": {
+   "details": {
+    "bezel": [
+     "bezel"
+    ],
+    "hands": [
+     "hand"
+    ],
+    "feet": [
+     "foot"
+    ],
+    "key": [
+     "key"
+    ]
+   }
+  },
+  "pocket_watch": {
+   "details": {
+    "crystal": [
+     "crystal"
+    ],
+    "hands": [
+     "hand"
+    ],
+    "crown": [
+     "crown"
+    ],
+    "chain": [
+     "chain"
+    ],
+    "dial": [
+     "dial"
+    ]
+   }
+  },
+  "claw_hammer": {
+   "details": {
+    "face": [
+     "face"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "nails": [
+     "nail"
+    ]
+   }
+  },
+  "hand_saw": {
+   "details": {
+    "blade": [
+     "blade"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "screws": [
+     "screw"
+    ]
+   }
+  },
+  "screwdriver": {
+   "details": {
+    "shaft": [
+     "shaft"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "band": [
+     "band"
+    ]
+   }
+  },
+  "pliers": {
+   "details": {
+    "jaws": [
+     "forged steel"
+    ],
+    "grips": [
+     "grip"
+    ],
+    "pivot": [
+     "upper"
+    ]
+   }
+  },
+  "spanner": {
+   "details": {
+    "forging": [
+     "forged"
+    ],
+    "bolt": [
+     "bolt"
+    ]
+   }
+  },
+  "tape_measure": {
+   "details": {
+    "blade": [
+     "blade"
+    ],
+    "hook": [
+     "hook"
+    ],
+    "lock": [
+     "lock"
+    ],
+    "case": [
+     "case"
+    ],
+    "grip": [
+     "rubber"
+    ]
+   }
+  },
+  "wood_chisel": {
+   "details": {
+    "ferrule": [
+     "ferrule"
+    ],
+    "blade": [
+     "ground steel"
+    ],
+    "edge": [
+     "honed edge"
+    ],
+    "handle": [
+     "handle"
+    ]
+   }
+  },
+  "iron_hatchet": {
+   "details": {
+    "haft": [
+     "haft"
+    ],
+    "edge": [
+     "edge"
+    ],
+    "whetstone": [
+     "whetstone"
+    ]
+   }
+  },
+  "cordless_drill": {
+   "details": {
+    "chuck": [
+     "chuck"
+    ],
+    "trigger": [
+     "trigger"
+    ],
+    "battery": [
+     "battery"
+    ],
+    "bits": [
+     "bit"
+    ],
+    "grip": [
+     "grip"
+    ]
+   }
+  },
+  "corded_drill": {
+   "details": {
+    "chuck": [
+     "chuck"
+    ],
+    "trigger": [
+     "trigger"
+    ],
+    "cord": [
+     "cord"
+    ],
+    "chuck_key": [
+     "chuck_key"
+    ],
+    "grip": [
+     "grip"
+    ]
+   }
+  },
+  "desktop_computer": {
+   "details": {
+    "screen": [
+     "display"
+    ],
+    "keyboard": [
+     "keyboard",
+     "keycaps"
+    ],
+    "mouse": [
+     "mouse"
+    ],
+    "ports": [
+     "port"
+    ],
+    "power_key": [
+     "key_power"
+    ]
+   }
+  },
+  "smart_speaker": {
+   "details": {
+    "fabric": [
+     "knit fabric"
+    ],
+    "keys": [
+     "key_"
+    ],
+    "light_ring": [
+     "light_ring",
+     "light ring"
+    ],
+    "feet": [
+     "foot"
+    ]
+   }
+  },
+  "patient_monitor": {
+   "details": {
+    "screen": [
+     "vitals display"
+    ],
+    "cuff": [
+     "cuff"
+    ],
+    "finger_clip": [
+     "finger_clip",
+     "clip"
+    ],
+    "stand": [
+     "stand"
+    ],
+    "casters": [
+     "caster"
+    ]
+   }
+  },
+  "launch_console": {
+   "details": {
+    "keys": [
+     "key_"
+    ],
+    "guard": [
+     "guard"
+    ],
+    "screens": [
+     "display"
+    ],
+    "headset": [
+     "headset"
+    ]
+   }
+  },
+  "departures_board": {
+   "details": {
+    "display": [
+     "board display"
+    ],
+    "vents": [
+     "vent"
+    ]
+   }
+  },
+  "light_bulb": {
+   "details": {
+    "filament": [
+     "filament"
+    ],
+    "cap": [
+     "lamp cap"
+    ],
+    "glass": [
+     "lamp glass"
+    ],
+    "carton": [
+     "carton"
+    ]
+   }
+  },
+  "first_aid_kit": {
+   "details": {
+    "lid": [
+     "lid"
+    ],
+    "cross": [
+     "cross"
+    ],
+    "bandages": [
+     "bandage"
+    ],
+    "scissors": [
+     "scissor"
+    ]
+   }
+  },
+  "pocket_compass": {
+   "details": {
+    "glass": [
+     "compass glass"
+    ],
+    "card": [
+     "card"
+    ],
+    "lid": [
+     "lid"
+    ],
+    "pouch": [
+     "pouch"
+    ]
+   }
+  },
+  "ink_brayer": {
+   "details": {
+    "roller": [
+     "roller"
+    ],
+    "handle": [
+     "handle"
+    ],
+    "ink": [
+     "ink"
+    ],
+    "frame": [
+     "frame"
+    ]
+   }
+  },
+  "pinwheel_reckoner": {
+   "details": {
+    "levers": [
+     "lever"
+    ],
+    "crank": [
+     "crank"
+    ],
+    "carriage": [
+     "carriage"
+    ]
+   }
+  },
+  "satellite_dish": {
+   "details": {
+    "dish": [
+     "dish"
+    ],
+    "lnb": [
+     "lnb"
+    ],
+    "ballast": [
+     "ballast"
+    ],
+    "coax": [
+     "coax"
+    ]
+   }
+  },
+  "frame_drum": {
+   "details": {
+    "head": [
+     "drum head"
+    ],
+    "hoop": [
+     "hoop"
+    ],
+    "lacing": [
+     "lacing",
+     "thong"
+    ],
+    "beater": [
+     "beater"
+    ]
+   }
+  },
+  "bow_drill": {
+   "details": {
+    "bow": [
+     "bow"
+    ],
+    "spindle": [
+     "spindle"
+    ],
+    "bearing": [
+     "bearing"
+    ],
+    "hearth_board": [
+     "board"
+    ],
+    "tinder": [
+     "tinder"
+    ]
+   }
+  },
+  "pump_drill": {
+   "details": {
+    "flywheel": [
+     "flywheel"
+    ],
+    "bar": [
+     "bar"
+    ],
+    "cord": [
+     "cord",
+     "thong"
+    ],
+    "borer": [
+     "flint"
+    ],
+    "binding": [
+     "sinew"
+    ]
+   }
+  },
+  "stone_adze": {
+   "details": {
+    "blade": [
+     "blade"
+    ],
+    "haft": [
+     "haft"
+    ],
+    "lashing": [
+     "lashing",
+     "sinew"
+    ]
+   }
+  },
+  "hunting_bow": {
+   "details": {
+    "arrows": [
+     "arrow"
+    ],
+    "grip_wrap": [
+     "grip wrap"
+    ],
+    "fletching": [
+     "feather"
+    ],
+    "points": [
+     "flint"
+    ]
+   }
+  },
+  "hunting_spear": {
+   "details": {
+    "point": [
+     "flint"
+    ],
+    "lashing": [
+     "sinew"
+    ],
+    "pitch": [
+     "pitch"
+    ]
+   }
+  },
+  "hide_scraper": {
+   "details": {
+    "blade": [
+     "flint"
+    ],
+    "binding": [
+     "sinew"
+    ],
+    "awl": [
+     "awl"
+    ]
+   }
+  },
+  "spear_thrower": {
+   "details": {
+    "hook": [
+     "bone"
+    ],
+    "darts": [
+     "dart"
+    ],
+    "fletching": [
+     "feather"
+    ],
+    "binding": [
+     "sinew"
+    ]
+   }
+  },
+  "bronze_knife": {
+   "details": {
+    "blade": [
+     "bronze"
+    ],
+    "grip": [
+     "grip"
+    ],
+    "sheath": [
+     "sheath"
+    ]
+   }
+  },
+  "bronze_hammer": {
+   "details": {
+    "head": [
+     "bronze"
+    ],
+    "haft": [
+     "haft"
+    ],
+    "wedge": [
+     "wedge"
+    ]
+   }
+  },
+  "smith_tongs": {
+   "details": {
+    "jaws": [
+     "forged"
+    ],
+    "pivot": [
+     "upper"
+    ]
+   }
+  },
+  "hand_plane": {
+   "details": {
+    "iron": [
+     "plane iron"
+    ],
+    "cap_screw": [
+     "cap screw"
+    ],
+    "shavings": [
+     "shaving"
+    ]
+   }
+  },
+  "flint_sickle": {
+   "details": {
+    "teeth": [
+     "flint"
+    ],
+    "haft": [
+     "haft"
+    ],
+    "pitch": [
+     "pitch"
+    ]
+   }
+  },
+  "sewing_kit": {
+   "details": {
+    "needles": [
+     "needle"
+    ],
+    "thread": [
+     "thread"
+    ],
+    "hide": [
+     "buckskin",
+     "hide"
+    ]
+   }
+  },
+  "rawhide_rattle": {
+   "details": {
+    "rawhide": [
+     "rawhide"
+    ],
+    "pebbles": [
+     "pebble"
+    ],
+    "handle": [
+     "ash"
+    ]
+   }
+  },
+  "fish_leister": {
+   "details": {
+    "prongs": [
+     "bone"
+    ],
+    "binding": [
+     "sinew"
+    ],
+    "pitch": [
+     "pitch"
+    ]
+   }
+  },
+  "antler_hoe": {
+   "details": {
+    "blade": [
+     "antler"
+    ],
+    "haft": [
+     "ash"
+    ]
+   }
   }
  }
 }
