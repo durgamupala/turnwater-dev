@@ -518,6 +518,13 @@
    "review_image": "/mnt/project-files/turnwater/review/desk_telephone.jpg",
    "decided": "2026-12-16T06:01Z",
    "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
+  },
+  "flashlight": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/flashlight.jpg",
+   "decided": "2026-12-16T06:02Z",
+   "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
   }
  }
 }
