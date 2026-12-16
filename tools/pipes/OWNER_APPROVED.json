@@ -504,6 +504,13 @@
    "review_image": "/mnt/project-files/turnwater/review/laptop.jpg",
    "decided": "2026-12-16T05:59Z",
    "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
+  },
+  "game_console": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/game_console.jpg",
+   "decided": "2026-12-16T06:00Z",
+   "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
   }
  }
 }
