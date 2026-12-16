@@ -12,3 +12,4 @@ dev5c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5c pocket_watc
 dev5d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5d desk_telephone
 dev5e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5e hide_scraper,bronze_hammer
 dev5f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5f laptop
+dev5g: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5g game_console,flashlight
