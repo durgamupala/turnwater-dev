@@ -567,6 +567,13 @@
    "review_image": "/mnt/project-files/turnwater/review/book_stack.jpg",
    "decided": "2026-12-16T06:04Z",
    "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
+  },
+  "spiral_galaxy_open": {
+   "status": "final",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/spiral_galaxy_open.jpg",
+   "decided": "2026-12-16T06:04Z",
+   "note": "owner card: Final"
   }
  }
 }
