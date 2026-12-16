@@ -483,6 +483,13 @@
    "review_image": "/mnt/project-files/turnwater/review/emission_nebula_blister.jpg",
    "decided": "2026-12-16T05:57Z",
    "note": "owner card: Final"
+  },
+  "quern": {
+   "status": "final",
+   "pipeline": "props",
+   "review_image": "/mnt/project-files/turnwater/review/quern.jpg",
+   "decided": "2026-12-16T05:58Z",
+   "note": "owner card: Final"
   }
  }
 }
