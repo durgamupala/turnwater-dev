@@ -274,12 +274,12 @@
   },
   "hw_sky_skiff": {
    "details": {},
-   "min_small": 48,
+   "min_small": 160,
    "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
   },
   "hw_skytram_cabin": {
    "details": {},
-   "min_small": 320,
+   "min_small": 420,
    "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
   },
   "hw_lift_hull": {
