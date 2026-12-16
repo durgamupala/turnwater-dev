@@ -563,3 +563,85 @@ def r_clay_jug():
   mesh_obj(n.name + '_body', bm_lathe([(0, 0.0125), (0.044, 0.0125), (0.061, 0.045), (0.063, 0.10), (0.05, 0.15), (0, 0.15)], 48), mat_once('water', m_water), parent=n)
   use_point('pour', (0.3, 0, 0.0), 'pour', spout=[0.06, 0, 0.21]); use_point('carry', (-0.3, 0, 0.0), 'carry', grip=[-0.085, 0, 0.15])
   META.update(era='III', type='jug', mass_kg=1.9, decor=True)
+
+# ---- 16 Dec (buildings thread: era II farmhouse store room -11.3 vs eye-checked real store rooms, which are whitewashed
+# pantries with plank wall shelves, scalloped paper/cloth edging, stocked with glazed crocks, bowls, jugs, a pan, tubs)
+def _glaze(nm, rgb, rough=0.22):
+  return mat_once('dc_glz_' + nm, lambda: flat_mat('%s glaze stoneware' % nm, rgb, rough=rough, spec=0.5, bump=0.35))
+
+def _crock(nm, parent, loc, r, h, glz, rot=0.0, cover=True, stuff='lard'):
+  # salt-glazed stoneware crock: straight-sided, a rolled rim, two glaze tones (dark shoulder dip), a muslin cover tied on
+  n = content(nm, 'stoneware crock of %s' % stuff, 'tool', ['open', 'store', 'hold', 'carry'], parent, loc, (0, 0, rot), holds=stuff)
+  rr = random.Random(sum(map(ord, nm)))
+  def wob(t, z, rad): return rad * (1 + 0.006 * math.sin(3 * t + rr.uniform(0, 6)) + 0.003 * math.sin(7 * t))
+  pr = [(0, 0), (r - 0.006, 0), (r, 0.006), (r * 1.02, h * 0.55), (r * 0.97, h - 0.012), (r * 0.99, h - 0.004), (r * 0.95, h), (r * 0.88, h), (r * 0.88, h - 0.01), (r * 0.9, 0.012), (0, 0.012)]
+  mesh_obj(n.name + '_body', bm_lathe(pr, 48, wob), glz, parent=n)
+  dip = _glaze('dark brown dip', (0.10, 0.055, 0.025), 0.18)   # the dark top dip of a two-tone crock
+  mesh_obj(n.name + '_dip', bm_lathe([(r * 1.0 + 0.0012, h * 0.72), (r * 0.975 + 0.0012, h - 0.012), (r * 0.995 + 0.0012, h - 0.004), (r * 0.955 + 0.0008, h + 0.0006), (r * 0.94, h + 0.0006), (r * 0.94, h * 0.72)], 48, wob), dip, parent=n)
+  if cover:
+    cl = mat_once('dc_muslin', lambda: scan_mat('muslin cloth cover', 'rough_linen', '1k', rough_min=0.8, sat=0.5, target=(0.50, 0.46, 0.38)))
+    cv = bm_lathe([(0, h + 0.012), (r * 0.6, h + 0.010), (r * 0.98, h + 0.002), (r * 1.06, h - 0.012), (r * 1.06, h - 0.03), (r * 1.03, h - 0.03), (r * 1.03, h - 0.012), (r * 0.95, h + 0.0015), (0, h + 0.0035)], 32,
+                  lambda t, z, rad: rad * (1 + 0.04 * max(0, math.sin(5 * t)) * (z < h - 0.008)))
+    mesh_obj(n.name + '_cover', cv, cl, parent=n)
+    mesh_obj(n.name + '_string', bm_lathe([(r * 1.065, h - 0.018), (r * 1.075, h - 0.018), (r * 1.075, h - 0.014), (r * 1.065, h - 0.014)], 32), mat_once('dc_twine', lambda: flat_mat('jute twine', (0.32, 0.24, 0.13), rough=0.85, spec=0.25)), parent=n)
+  c_use(n, 'hold', (0, 0, h * 0.5), grip='two_hand' if r > 0.08 else 'one_hand')
+  return n
+
+@room_recipe
+def r_crock_shelf():
+  # era II-IV pantry wall shelves 1.20 x 0.30 x 1.60: a planked back on the wall, two side boards, four plank shelves with
+  # a scalloped paper edging pinned under each front edge; stocked with glazed crocks (lard, salt, butter, pickles),
+  # stacked bowls, two jugs, a lidded tub and an iron pan. Root = hang point at the top (wall plane y = 0).
+  parts = []; W, D, H, T = 1.20, 0.30, 1.60, 0.022
+  pine = scan_mat('pantry shelf pine plank', os.environ.get('SHELFSCAN', 'rough_wood'), '2k', rough_min=0.55, spec=0.3, sat=0.6, target=(0.36, 0.28, 0.19))
+  for k in range(4):   # back: four upright planks with 3 mm gaps
+    pw = (W - 3 * 0.003) / 4; x = -W / 2 + pw / 2 + k * (pw + 0.003)
+    parts.append(mesh_obj(ID + '_back%d' % k, bm_box(pw, 0.016, H, (x, -0.008, -H / 2), bevel=0.0015), pine, grain=2))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % (sx > 0), bm_box(T, D - 0.016, H, (sx * (W / 2 - T / 2), -0.016 - (D - 0.016) / 2, -H / 2), bevel=0.002), pine, grain=2))
+  zs = [-1.54, -1.12, -0.70, -0.30]
+  edge = mat_once('dc_edging', lambda: flat_mat('shelf edging white paper', (0.66, 0.63, 0.55), rough=0.8, spec=0.3, bump=0.4))
+  for j, z in enumerate(zs):
+    parts.append(mesh_obj(ID + '_shelf%d' % j, bm_box(W - 2 * T, D - 0.016, T, (0, -0.016 - (D - 0.016) / 2, z), bevel=0.002), pine, grain=0))
+    # scalloped edging: a 4 cm paper strip under the front edge, 5 cm scallops, 1 mm proud of the board front
+    bm = bmesh.new(); xs = np.linspace(-(W - 2 * T) / 2 + 0.004, (W - 2 * T) / 2 - 0.004, 97); y0 = -D - 0.0012
+    top = [bm.verts.new((x, y0, z + T / 2 - 0.002)) for x in xs]
+    bot = [bm.verts.new((x, y0 - 0.0006 * math.sin(x * 9 + j), z - T / 2 - 0.018 - 0.016 * abs(math.sin(math.pi * (x - xs[0]) / 0.05)) ** 0.7)) for x in xs]
+    for i in range(len(xs) - 1): bm.faces.new((top[i], top[i + 1], bot[i + 1], bot[i]))
+    bm.normal_update(); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.0006)
+    parts.append(mesh_obj(ID + '_edging%d' % j, bm, edge))
+  finish_static(parts)
+  st = lambda j: zs[j] + T / 2; yc = -0.016 - (D - 0.016) / 2
+  brown, cream, green = _glaze('brown salt', (0.20, 0.11, 0.05)), _glaze('cream', (0.40, 0.35, 0.25)), _glaze('grey green', (0.16, 0.18, 0.13))
+  # bottom shelf: the big crocks and the lidded tub
+  _crock('crock_lard', ROOT, (-0.40, yc, st(0)), 0.11, 0.30, brown, 0.3, stuff='lard')
+  _crock('crock_pickles', ROOT, (-0.12, yc + 0.01, st(0)), 0.095, 0.26, cream, 1.4, stuff='pickled cabbage')
+  tub = content('tub', 'lidded wooden tub of salted pork', 'tool', ['open', 'store', 'carry'], ROOT, (0.30, yc, st(0)), holds='salted pork')
+  oakt = mat_once('dc_tub', lambda: scan_mat('stave tub oak', 'rough_wood', '1k', rough_min=0.6, sat=0.6, target=(0.30, 0.21, 0.13)))
+  mesh_obj(tub.name + '_staves', bm_lathe([(0, 0), (0.118, 0), (0.128, 0.20), (0.117, 0.20), (0.108, 0.012), (0, 0.012)], 48, lambda t, z, rad: rad * (1 - 0.006 * (abs(math.sin(t * 9)) > 0.97))), oakt, parent=tub, grain=2)
+  for zb in (0.035, 0.155): mesh_obj(tub.name + '_hoop%d' % (zb > 0.1), bm_lathe([(0.1195 + zb * 0.05, zb), (0.1245 + zb * 0.05, zb), (0.1245 + zb * 0.05, zb + 0.02), (0.1195 + zb * 0.05, zb + 0.02)], 48), mat_once('dc_hoopiron', lambda: flat_mat('iron hoop rust oxide', (0.06, 0.04, 0.03), rough=0.7, spec=0.35)), parent=tub)
+  ld = empty(tub.name + '_lid', (0, 0, 0.20), tub, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.1, 'detach': True})
+  mesh_obj(ld.name + '_board', bm_lathe([(0, 0), (0.131, 0), (0.131, 0.016), (0, 0.016)], 48), oakt, parent=ld, grain=0)
+  mesh_obj(ld.name + '_knob', bm_box(0.08, 0.025, 0.025, (0, 0, 0.028), bevel=0.006), oakt, parent=ld, grain=0)
+  # second shelf: salt and butter crocks, a stack of bowls
+  _crock('crock_salt', ROOT, (-0.42, yc, st(1)), 0.075, 0.20, green, 2.1, stuff='salt')
+  _crock('crock_butter', ROOT, (-0.22, yc + 0.02, st(1)), 0.07, 0.15, brown, 0.7, stuff='butter')
+  bw = content('bowls', 'stack of glazed bowls', 'tool', ['hold', 'serve', 'carry'], ROOT, (0.18, yc, st(1)))
+  for k in range(4):
+    zb = k * 0.022
+    mesh_obj(bw.name + '_bowl%d' % k, bm_lathe([(0, zb), (0.05, zb), (0.075, zb + 0.02), (0.112, zb + 0.06), (0.118, zb + 0.066), (0.11, zb + 0.066), (0.104, zb + 0.058), (0.068, zb + 0.026), (0.045, zb + 0.008), (0, zb + 0.008)], 48), cream if k % 2 else brown, parent=bw)
+  # third shelf: two jugs and a small crock
+  for k, (x, s, g) in enumerate(((-0.35, 1.0, brown), (0.05, 0.8, cream))):
+    j_ = content('jug%d' % k, 'glazed jug', 'tool', ['pour', 'carry', 'store'], ROOT, (x, yc, st(2)), (0, 0, 2.8 + k))
+    pr = [(0, 0), (0.05 * s, 0), (0.07 * s, 0.04 * s), (0.072 * s, 0.10 * s), (0.055 * s, 0.16 * s), (0.042 * s, 0.19 * s), (0.047 * s, 0.22 * s), (0.04 * s, 0.222 * s), (0.036 * s, 0.195 * s), (0.049 * s, 0.16 * s), (0.065 * s, 0.10 * s), (0.063 * s, 0.045 * s), (0.045 * s, 0.012 * s), (0, 0.012 * s)]
+    mesh_obj(j_.name + '_body', bm_lathe(pr, 48, lambda t, z, rad, s=s: rad * (1 + 0.32 * max(0, math.cos(t)) ** 6 * max(0, (z - 0.19 * s) / (0.032 * s)))), g, parent=j_)
+    mesh_obj(j_.name + '_handle', bm_tube([Vector((-0.042 * s, 0, 0.19 * s)), Vector((-0.086 * s, 0, 0.18 * s)), Vector((-0.092 * s, 0, 0.12 * s)), Vector((-0.07 * s, 0, 0.08 * s))], 0.008 * s, 8), g, parent=j_)
+  _crock('crock_honey', ROOT, (0.36, yc, st(2)), 0.06, 0.14, green, 0.2, stuff='honey')
+  # top shelf: an iron pan stood on its rim against the back, a small bowl, a crock without a cover (dripping pot)
+  pan = content('pan', 'iron frying pan', 'tool', ['cook', 'hold', 'carry'], ROOT, (-0.27, yc, st(3)), (0, 0, math.pi + 0.25))
+  irn = mat_once('dc_paniron', lambda: flat_mat('cast iron oxide seasoned', (0.035, 0.032, 0.03), rough=0.55, spec=0.4, bump=0.6))
+  mesh_obj(pan.name + '_dish', bm_lathe([(0, 0.0), (0.11, 0.0), (0.13, 0.045), (0.125, 0.045), (0.105, 0.005), (0, 0.005)], 48), irn, parent=pan)
+  hd = mesh_obj(pan.name + '_handle', bm_box(0.18, 0.025, 0.012, (0.21, 0, 0.035), bevel=0.004), irn, parent=pan)
+  _crock('crock_dripping', ROOT, (0.05, yc, st(3)), 0.07, 0.16, cream, 1.0, cover=False, stuff='dripping')
+  _crock('crock_flour', ROOT, (0.33, yc, st(3)), 0.085, 0.24, brown, 2.5, stuff='flour')
+  use_point('take', (0, -0.7, -0.9), 'take', from_='shelves'); use_point('store', (0, -0.7, -0.9), 'store', shelves=len(zs))
+  META.update(era='III', type='crock_shelf', mass_kg=48, decor=True, front=[0, -1], mount='wall', hang_h=1.62, wall_plane_y=0.0)

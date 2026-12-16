@@ -1821,6 +1821,21 @@
    "contents": {
     "drink": 1
    }
+  },
+  "crock_shelf": {
+   "uses": [
+    "store",
+    "take"
+   ],
+   "contents_any": {
+    "tool": [
+     "crock",
+     "jug",
+     "bowl",
+     "tub"
+    ]
+   },
+   "note": "era II-IV pantry wall shelves stocked with glazed ware (household 16 Dec, buildings store room)"
   }
  },
  "brands": [

@@ -3165,6 +3165,37 @@
     "Index of American Design"
    ],
    "photo_room": "modern"
+  },
+  {
+   "id": "crock_shelf",
+   "recipe": "crock_shelf",
+   "name": "pantry crock shelves",
+   "era": "III",
+   "photo_query": "pantry shelves with stoneware crocks | farmhouse pantry shelves | larder shelves with jugs and bowls",
+   "density": 520,
+   "room": "hut",
+   "place": "wall",
+   "use": [
+    "take",
+    "store"
+   ],
+   "world_kind": "wall",
+   "photo_room": "modern",
+   "not": [
+    "a cartoon",
+    "a toy",
+    "a shop display",
+    "a museum display case",
+    "a supermarket shelf"
+   ],
+   "not_title": [
+    "FindID",
+    "Dura-Europos",
+    "archival photograph",
+    ", NGA",
+    "Design for a",
+    "Index of American Design"
+   ]
   }
  ]
 }
