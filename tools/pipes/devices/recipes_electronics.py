@@ -1305,33 +1305,47 @@ R_['launch_console'] = launch_console
 
 # ======================================================================== wall light switch, bakelite tumbler (era V)
 def light_switch():
-  # surface-mounted tumbler switch, early mains wiring: a round bakelite base screwed to the wall, a domed cover, and a
-  # dolly lever flipping up/down between two cheeks (down = on). Two brass screws hold the cover. Wired to the room's
-  # ceiling light (tw controls); root = top of the base on the wall plane y = 0, all of it below.
+  # 16 Dec owner redo: surface-mounted rotary switch of early mains wiring (era V). A turned hardwood pattress block
+  # screwed to the wall, the round bakelite switch base on it held by two brass screws through its flange, a domed
+  # cover with a big winged turn knob (quarter turns: on/off), and the cloth-covered twin flex running down the wall in
+  # porcelain cleats. Root = top of the pattress on the wall plane y = 0, all of it below.
   global KIND; parts = []
-  bk = plastic('switch bakelite brown', (0.075, 0.035, 0.018), 0.3); zc = -0.040
-  def lathe_y(prof, y0):   # lathe about the wall normal: profile (r, depth out of the wall)
-    b = bm_lathe(prof, 48)
-    for v in b.verts: v.co = Vector((v.co.x, y0 - v.co.z, zc + v.co.y))
+  bk = plastic('switch bakelite brown', (0.075, 0.035, 0.018), 0.3); zc = -0.055
+  wood = scan_mat('pattress block oiled hardwood', 'ash_veneer', '2k', rough_min=0.45, target=(0.30, 0.18, 0.10), spec=0.3)
+  def lathe_y(prof, y0, n=48, cz=None):   # lathe about the wall normal: profile (r, depth out of the wall)
+    b = bm_lathe(prof, n)
+    for v in b.verts: v.co = Vector((v.co.x, y0 - v.co.z, (zc if cz is None else cz) + v.co.y))
     return b
-  parts.append(mesh_obj(ID + '_base', lathe_y([(0, 0), (0.0375, 0), (0.0375, 0.014), (0.035, 0.018), (0, 0.018)], 0.0), bk))
-  parts.append(mesh_obj(ID + '_cover', lathe_y([(0, 0.016), (0.033, 0.016), (0.033, 0.024), (0.028, 0.032), (0.016, 0.036), (0, 0.036)], 0.0), bk))
+  parts.append(mesh_obj(ID + '_pattress', lathe_y([(0, 0), (0.055, 0), (0.055, 0.010), (0.052, 0.013), (0, 0.013)], 0.0, 64), wood))
+  T = 0.013   # base sits on the pattress front
+  parts.append(mesh_obj(ID + '_base', lathe_y([(0, T), (0.045, T), (0.045, T + 0.006), (0.043, T + 0.0075), (0, T + 0.0075)], 0.0, 64), bk))
+  parts.append(mesh_obj(ID + '_cover', lathe_y([(0, T + 0.0073), (0.031, T + 0.0073), (0.031, T + 0.016), (0.027, T + 0.024), (0.017, T + 0.028), (0, T + 0.028)], 0.0, 64), bk))
   br = mat_once('swbrass', lambda: flat_mat('screw brass metal', (0.72, 0.55, 0.28), rough=0.35, metal=1.0))
-  for sx in (-1, 1):
-    s_ = bm_lathe([(0, 0), (0.0035, 0), (0.0035, 0.0008), (0.002, 0.0018), (0, 0.002)], 20)
-    for v in s_.verts: v.co = Vector((v.co.x, -0.0357 - v.co.z, zc + sx * 0.012 + v.co.y))   # on the cover's flat face, above and below the lever
+  for sx in (-1, 1):   # flange screws, slotted heads
+    s_ = bm_lathe([(0, 0), (0.0036, 0), (0.0036, 0.0008), (0.0022, 0.0019), (0, 0.0021)], 20)
+    bm_merge(s_, bm_box(0.0050, 0.0007, 0.0008, (0, 0, 0.0021)))
+    for v in s_.verts: v.co = Vector((sx * 0.038 + v.co.x, -(T + 0.0075) - v.co.z, zc + v.co.y))
     parts.append(mesh_obj(ID + '_screw%d' % (sx + 1), s_, br))
-    parts.append(mesh_obj(ID + '_cheek%d' % (sx + 1), bm_box(0.003, 0.0095, 0.014, (sx * 0.006, -0.0395, zc), bevel=0.0006), bk))   # x 0.0045..0.0075
-  parts = [weld(parts)]
-  dl = node('dolly', (0, -0.0410, zc), {'use': 'turn', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [-18, 18], 'min_travel_deg': 30, 'states': {'18': 'on', '-18': 'off'}})
-  hub = bm_lathe([(0, -0.0038), (0.003, -0.0038), (0.003, 0.0038), (0, 0.0038)], 20)
-  for v in hub.verts: v.co = Vector((v.co.z, v.co.x, v.co.y))   # pin across x
-  mesh_obj(dl.name + '_hub', hub, bk, parent=dl)
-  mesh_obj(dl.name + '_lever', _k1_rod([Vector((0, 0, 0)), Vector((0, -0.014, 0)), Vector((0, -0.024, 0))], [0.0032, 0.0028, 0.0045], 16), bk, parent=dl)
-  dl.rotation_euler = (math.radians(18), 0, 0)   # +18 deg = lever end down = on
-  finish_static(parts); info['parts'] += ['base', 'cover', 'cheeks', 'brass screws', 'dolly lever']
-  use_point('flip', (0, -0.070, zc), 'turn', target='dolly')
-  KIND = 'device'; era_meta(era='V', type='light_switch', mass_kg=0.12, volts=230, amps=5, controls='room_light', front=[0, -1], mount='wall', hang_h=1.38, wall_plane_y=0.0, features=['on_off'], sounds=['click'])
+  # wire run: cloth twin flex from the switch's lower edge down the wall, held by two porcelain cleats
+  por = mat_once('porc', lambda: flat_mat('white porcelain cleat glaze', (0.80, 0.79, 0.75), rough=0.25, spec=0.5))
+  cl = mat_once('swcloth', lambda: flat_mat('braided cloth wire flex', (0.16, 0.10, 0.055), rough=0.85, spec=0.2))
+  for k, zz in enumerate((zc - 0.13, zc - 0.26)):
+    parts.append(mesh_obj(ID + '_cleat%d' % k, bm_box(0.022, 0.010, 0.016, (0, -0.005, zz), bevel=0.003, seg=2), por))
+  for sx in (-1, 1):
+    pts = [Vector((sx * 0.0045, -0.006, zc - 0.050)), Vector((sx * 0.0045, -0.0035, zc - 0.07))] + [Vector((sx * 0.0045, -0.0035 if k % 2 else -0.0040, zc - 0.07 - 0.02 * (k + 1))) for k in range(11)]
+    parts.append(mesh_obj(ID + '_wire%d' % (sx + 1), bm_tube(smooth_path(pts), 0.0028, 12), cl))
+  keep_ = [p_ for p_ in parts if '_wire' in p_.name or '_cleat' in p_.name or '_pattress' in p_.name]
+  parts = [weld([p_ for p_ in parts if p_ not in keep_])] + keep_
+  # big winged turn knob on the cover top: quarter turns about the wall normal
+  kn = node('knob', (0, -(T + 0.0293), zc), {'use': 'turn', 'joint': 'rotate', 'axis': [0, -1, 0], 'range_deg': [0, 90], 'min_travel_deg': 60, 'states': {'0': 'off', '90': 'on'}})
+  boss = bm_lathe([(0, 0), (0.012, 0), (0.0125, 0.004), (0.011, 0.006), (0, 0.006)], 32)
+  wing = bm_box(0.054, 0.010, 0.016, (0, 0, 0.012), bevel=0.0035, seg=3)
+  bm_merge(boss, wing)
+  for v in boss.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))   # out of the wall (-y), wing along x
+  mesh_obj(kn.name + '_wing', boss, bk, parent=kn)
+  finish_static(parts); info['parts'] += ['pattress', 'base', 'cover', 'brass screws', 'turn knob', 'wire run', 'cleats']
+  use_point('flip', (0, -0.070, zc), 'turn', target='knob')
+  KIND = 'device'; era_meta(era='V', type='light_switch', mass_kg=0.2, volts=230, amps=5, controls='room_light', front=[0, -1], mount='wall', hang_h=1.38, wall_plane_y=0.0, features=['on_off'], sounds=['click'])
 R_['light_switch'] = light_switch
 
 # ======================================================================== satellite dish on a roof stand (era VII)
