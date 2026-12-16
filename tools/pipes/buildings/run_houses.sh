@@ -25,6 +25,12 @@ for id in $IDS; do for s in $(seq 1 $N); do
   grep '^BUILDING_GATE' $R/${id}_${s}_gate.log | sed "s/^/$id $s /" || true
   bp=${BLD_BP:-$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('backplate','epping_forest_01'))")}
   pe=$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('env',''))")   # per-type shot settings (lawn ground patch for gardens)
+  row=$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('row',''))")
+  if [ -n "$row" ]; then   # 16 Dec: row-built types are photographed in their row on a street (every checked terrace ref is); photo scene only
+    $B -b -P $P/street.py -- $g $R/${id}_${s}_street.glb $R/tex $row > $R/${id}_${s}_street.log 2>&1 || true
+    grep -q STREET_DONE $R/${id}_${s}_street.log && env SINK=${HOUSE_SINK:-0.255} $pe BACKPLATE=$bp METER=${HOUSE_METER:-0.55} GROUND=leafy_grass UPMASK=1 FRONT_TURN=40 FILL=0.45 $B -b -P $Q/prop_shot.py -- $R/${id}_${s}_street.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_street.png late_afternoon 960 > $R/shots/${id}_${s}_street.log 2>&1 || true
+    rm -f $R/${id}_${s}_street.glb
+  fi
   env SINK=${HOUSE_SINK:-0.255} $pe BACKPLATE=$bp METER=${HOUSE_METER:-0.55} GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
   gi=$g
   if [ -n "$HH" ]; then   # furnish with household-pipeline items (built on CPU from the household branch, cached per kind)
@@ -66,6 +72,8 @@ for id in IDS:
   for s in range(1, N + 1):
     f = '%s/shots/%s_%d_field.png' % (R, id, s)
     if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT, 'renders': [f]})
+    fs = '%s/shots/%s_%d_street.png' % (R, id, s)   # row types: the same house in its row on a street (16 Dec)
+    if os.path.exists(fs): out.append({'id': '%s_%d_street' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT, 'renders': [fs]})
     # VIEWS (IN_VIEWS, default 3): ROOM.v1..v3.png are views of one room; photo_ref judges the median view (hukg42 6abfb3a5)
     grp = {}
     for f_ in sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s))): grp.setdefault(re.sub(r'\.v\d+\.png$', '.png', f_), []).append(f_)

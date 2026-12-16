@@ -1458,7 +1458,8 @@
    "photo": {
     "out": "brick terraced house | victorian terraced house | brick row house",
     "in": "victorian house interior | terraced house living room | period house interior",
-    "backplate": "german_town_street"
+    "backplate": "german_town_street",
+    "row": 7
    },
    "ridge": "x"
   },
@@ -1961,7 +1962,8 @@
    "photo": {
     "out": "georgian town house | brick town house | three storey terraced house",
     "in": "georgian house interior | town house living room | period house bedroom",
-    "backplate": "german_town_street"
+    "backplate": "german_town_street",
+    "row": 7
    }
   },
   {
