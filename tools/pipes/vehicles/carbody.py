@@ -23,21 +23,31 @@ from mathutils import Vector as _CV
 
 def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
   R = R or F.get('wheel_r', 0.31); wb = wb or F.get('wheelbase_m', 2.55)
-  W2 = W_ / 2; xr, xf = -wb / 2 - 0.05, wb / 2 - 0.05; arch_r = R + float(F.get('arch_gap', 0.09)); zac = R + 0.01
+  W2 = W_ / 2; xr, xf = -wb / 2 - 0.05, wb / 2 - 0.05; arch_r = R + (float(F.get('arch_gap_tight', 0.065)) if int(F.get('arch_tight', 1)) else float(F.get('arch_gap', 0.09))); zac = R + 0.01
   SH = float(F.get('body_shoulder', 0.012)); SC = float(F.get('body_sculpt', 0.007)); FL = float(F.get('body_flare', 0.022))
-  DM = float(F.get('body_dome', 0.012)); SL = float(F.get('body_sill', 0.018)); GAP = float(F.get('body_shut', 0.004))
+  # Duet b3 car realism round 3 (16 Dec), 0 = old: shoulder_line, a crease along the doors that catches a line of light
+  # (the 12 mm step and 7 mm sculpt vanished under the clear coat: the side read as one slab); arch_tight, arches 6.5 cm
+  # over the tyre (was 9) with a stronger flare, the lower, filled-out look of a real car (motion check: bump and lock)
+  if int(F.get('shoulder_line', 1)): SH = max(SH, 0.022); SC = max(SC, 0.013)
+  if int(F.get('arch_tight', 1)): FL = max(FL, 0.032)
+  DM = float(F.get('body_dome', 0.012)) * (0.0 if int(F.get('bonnet_clean', 1)) else 1.0); SL = float(F.get('body_sill', 0.018)); GAP = float(F.get('body_shut', 0.004))
   s0 = F.get('screen_base_x', 0.95); hx = F.get('hatch_x', -1.45)
+  FAIR = int(F.get('body_fair', 1))   # Duet b3 car realism: 0 = the old (unfaired) body
+  # bonnet_clean (Duet b3 car realism round 2, 16 Dec): under a sharp clear coat the bonnet's two 12 mm domes and centre
+  # valley mirrored the sky and softboxes as lumps and a dent (crumpled metal). One clean crown, no domes (0 = the old domes)
 
   def smooth(e): e = max(0.0, min(1.0, e)); return e * e * (3 - 2 * e)
 
   def flare(x, z):
-    """outward push of the side round each wheel arch: full just outside the opening, gone 17 cm out; a 1 cm lip"""
+    """outward push of the side round each wheel arch: full at the opening, gone 17 cm out.
+    15 Dec (b2): the flare used to drop to zero just inside arch_r + 5 mm and roll a 1 cm lip in at the edge. On the
+    4-5 cm loft grid that left every face straddling the cut sloping inward, so the exact arch cut showed a stair of
+    dark slopes round each arch (the 'jagged smears'). Now the push holds at full strength inside the opening, which the
+    arch cylinder removes, so the skin meets the cut flat and flared; the lip is a separate rolled band (hatchback)."""
     f = 0.0
     for xa in (xr, xf):
-      d = _cm.hypot(x - xa, z - zac)
-      if d < arch_r + 0.005: continue          # inside the opening: hatchback's cylinder removes it anyway
-      e = (d - arch_r) / 0.17
-      if e < 1: f = max(f, FL * (1 - smooth(e)) * (0.6 + 0.4 * smooth((d - arch_r) / 0.012)))   # lip: rolls in at the very edge
+      d = _cm.hypot(x - xa, z - zac); e = max(0.0, (d - arch_r) / 0.17)
+      if e < 1: f = max(f, FL * (1 - smooth(e)))
     return f
 
   def zchar(x):   # lower character line: rises 6 cm from nose to tail
@@ -49,9 +59,13 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
     """half section, bottom centre -> roof centre, as (y, z). Index list kept in _PC[(x,'idx')]"""
     k_ = round(x, 4)
     if k_ in _PC: return _PC[k_]
-    t_, b_, hw = ztop(x), zbot(x), hwid(x); zsh = max(b_ + 0.2, min(zb_(x), t_ - 0.045))
+    # 15 Dec (b2): on the bonnet (shoulder capped just under the top) the greenhouse leg used to run DOWN 9 mm from the
+    # shoulder crease to the fender-top edge, and on a narrowed nose section (rounded plan corners) the edge sat OUTSIDE
+    # the crease: two folds tighter than the 14 mm skin, whose inner skin crossed itself and broke the door cuts. The
+    # shoulder now stays 6.5 cm under the top (the leg rises) and the fender-top edge stays 5 cm inside the crease.
+    t_, b_, hw = ztop(x), zbot(x), hwid(x); zsh = max(b_ + 0.2, min(zb_(x), t_ - float(F.get('body_shoulder_drop', 0.065))))
     g = max(0.0, min(1.0, (t_ - zsh - 0.04) / 0.25))
-    ye = hw * (F.get('roof_w0', 0.9) - F.get('roof_wg', 0.18) * g); ze = t_ - 0.012 - 0.05 * g
+    ye = min(hw * (F.get('roof_w0', 0.9) - F.get('roof_wg', 0.18) * g), hw * 0.985 - SH - 0.05); ze = t_ - 0.012 - 0.05 * g
     P = [(hw * 0.88 * j / 4, b_) for j in range(5)]                                   # floor pan
     zsill = b_ + 0.09
     for j in (1, 2, 3, 4):                                                             # tucked rocker, rounded
@@ -71,6 +85,10 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
       a = _cm.pi / 2 * j / 3; P.append((ye + 0.03 * _cm.cos(a), ze - 0.02 + 0.026 * _cm.sin(a)))
     i_edge = len(P) - 1
     bon = 1.0 if x > s0 + 0.04 else 0.0                                                # bonnet: two domes and a valley
+    if FAIR:   # 15 Dec (Duet b3 car realism): the domes switched on in one station behind the scuttle (a step across the
+      # bonnet) and kept full height where the plan narrows to the nose cap, so two narrow humps and a dent read as crumpled
+      # metal. Ramp them in over 15 cm and fade them out as the half width falls below 92 % of the body's
+      bon = smooth((x - s0 - 0.02) / 0.15) * smooth((hw / W2 - 0.78) / 0.14)
     for j in range(1, 9):
       u = j / 8; yy = ye * (1 - u); crown = (t_ - ze - 0.006) * (1 - (1 - u) ** 2)
       dome = DM * bon * (_cm.exp(-((yy - ye * 0.5) / (ye * 0.22)) ** 2) - 0.35 * _cm.exp(-(yy / (ye * 0.15)) ** 2))
@@ -92,10 +110,28 @@ def carbody(F, paint, ztop, zbot, hwid, zb_, xb, xn, R=None, wb=None):
       if y0 <= y <= y1: return z0 + (z1 - z0) * (y - y0) / max(1e-6, y1 - y0) + lift
     return P[jm][1] + lift
 
-  NS = int(F.get('body_stations', 90)); L = xn - xb; secs = []
+  # 15 Dec (b2): pure cosine spacing put the last stations 1-5 mm apart. Where the plan rounds the nose, the rings there
+  # converge on the bonnet's centre line into near-degenerate faces, and the even-offset skin shot single vertices 40 cm
+  # out of the body (the door cuts then grabbed the whole car). body_station_mix blends cosine with even spacing (1 = old).
+  NS = int(F.get('body_stations', 90)); L = xn - xb; secs = []; MX = float(F.get('body_station_mix', 1.0))
   for i in range(NS):
-    u = i / (NS - 1); x = xb + 0.01 + (L - 0.02) * (1 - _cm.cos(_cm.pi * u)) / 2; P = half_prof(x)
+    u = i / (NS - 1); x = xb + 0.01 + (L - 0.02) * (MX * (1 - _cm.cos(_cm.pi * u)) / 2 + (1 - MX) * u); P = half_prof(x)
     secs.append([(x, y_, z_) for y_, z_ in P] + [(x, -y_, z_) for y_, z_ in reversed(P[1:-1])])
+  if FAIR:   # 15 Dec (Duet b3 car realism): fair the loft along its length. Each station is built on its own, so where the plan
+    # rounds into the nose (and the shoulder, fender-top edge and roof edge are re-placed per station) the panels rippled
+    # from one station to the next: a lumpy, crumpled read under sky reflections. Smooth every profile line along x
+    # (Taubin lambda/mu, x kept, y/z interpolated at the station's own x, so uneven spacing is fine). Lines run along the
+    # car, so the section's feature lines (shoulder, character line, sill) stay crisp; the two end stations stay put.
+    lam, mu = 0.5, -0.53; n_ = len(secs); m_ = len(secs[0])
+    for it_ in range(2 * int(F.get('body_fair_iters', 16))):
+      f_ = lam if it_ % 2 == 0 else mu; new_ = [list(r_) for r_ in secs]
+      for i in range(2, n_ - 2):
+        xa_, xb_, xc_ = secs[i - 1][0][0], secs[i][0][0], secs[i + 1][0][0]; t_ = (xb_ - xa_) / max(1e-6, xc_ - xa_)
+        for k in range(m_):
+          pa, pb, pc = secs[i - 1][k], secs[i][k], secs[i + 1][k]
+          ty, tz = pa[1] + (pc[1] - pa[1]) * t_, pa[2] + (pc[2] - pa[2]) * t_
+          new_[i][k] = (pb[0], pb[1] + f_ * (ty - pb[1]), pb[2] + f_ * (tz - pb[2]))
+      secs = new_
   body = _loft(secs, paint, 'body')
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True
   bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')

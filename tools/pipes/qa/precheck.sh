@@ -37,10 +37,18 @@ def floating(k):
       d_ = json.load(open(g_))
       if d_.get('floating'): return 'settle %s contact_pts %s' % (d_.get('settle_m'), d_.get('contact_pts'))
   return None
+def offframe(k):   # 15 Dec: prop_shot writes RENDER.frame.json; a render that barely shows the subject judges nothing
+  for p_ in (S.get(k) or {}).get('renders', []):
+    f_ = p_ + '.frame.json'
+    if os.path.exists(f_):
+      d_ = json.load(open(f_))
+      if d_.get('in_frame', 1) < float(os.environ.get('FRAME_MIN_IN', '0.3')) or d_.get('frame_cover', 1) < float(os.environ.get('FRAME_MIN_COVER', '0.01')):
+        return 'subject off frame: in_frame %s cover %s in %s' % (d_.get('in_frame'), d_.get('frame_cover'), os.path.basename(p_))
+  return None
 for k, v in r.items():
   if not isinstance(v, dict): continue
-  vd = v.get('verdict', '?'); fl = floating(k)
-  if fl: out.append('INVALID %s floating (%s): fix placement/pose, then re-run' % (k, fl)); continue
+  vd = v.get('verdict', '?'); fl = floating(k) or offframe(k)
+  if fl: out.append('INVALID %s %s: fix placement/pose/camera, then re-run' % (k, fl if fl.startswith('subject off') else 'floating (%s)' % fl)); continue
   # 15 Dec owner: a pass judged against photos nobody has looked at is not a pass (qa/ref_audit.py + qa/ref_checks.json)
   if vd == 'PASS' and not v.get('refs_checked') and os.environ.get('REF_REQUIRE_CHECKED', '1') != '0':
     out.append('UNCHECKED_PASS %s refs not eye-checked (%d unseen): run qa/ref_audit.py, look, record, re-run' % (k, len(v.get('refs_unchecked', [])))); continue

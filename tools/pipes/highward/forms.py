@@ -10,7 +10,7 @@
 #   paperglider - Ira's folded paper glider (prologue 0:06 and the title card), a dart folded from one sheet
 # Frame: x along the length, z up, ground at z = 0. Glass parts use real clear glass (material flagged tw_clear: kept
 # out of the bake by craft.py, exported with KHR transmission).
-import bpy, bmesh, math, mathutils
+import bpy, bmesh, math, mathutils, os
 from mathutils import Vector as V3, Matrix
 
 
@@ -24,7 +24,8 @@ def _keep_tint(m, target):
   img = next((n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB'), None)
   if img is None: return
   import numpy as _np
-  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+  px = _np.empty(len(img.pixels), _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7]
+  px = (px[px[:, 3] > 0.5] if (px[:, 3] > 0.5).any() else px)[:, :3]   # leaf cards: judge the leaves, not the cut-out texels
   if not img.is_float: px = _np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)   # byte images hold sRGB values
   mean = _np.maximum(px.mean(0), 1e-3)
   f = [min(1.0, t / c) for t, c in zip(target, mean)]
@@ -77,7 +78,7 @@ def duct_profile(R, chord=0.36, t=0.3, lip=0.06, steps=14):
   return outer + inner
 
 
-def plant(glb, pos, height, yaw=0.0, lod=0, var=None):
+def plant(glb, pos, height, yaw=0.0, lod=0, var=None, tint=None):
   """a real scanned plant from our own scatter set (assets/scatter_bl: Poly Haven scans, alpha leaf cards fixed): LOD0
   only, scaled to height, its scan materials kept out of the atlas bake (tw_keep)"""
   import os as _os
@@ -107,7 +108,9 @@ def plant(glb, pos, height, yaw=0.0, lod=0, var=None):
   o.scale = (k_, k_, k_); o.rotation_euler = (0, 0, yaw); o.location = V3(pos) - V3((0, 0, min(zs_) * k_)); bpy.context.view_layer.update()
   bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
   for m_ in o.data.materials:
-    if m_ is not None: m_['tw_keep'] = 1
+    if m_ is not None:
+      m_['tw_keep'] = 1
+      if tint and m_.use_nodes and not m_.get('tw_keep_tint'): _keep_tint(m_, tint)   # 15 Dec (Duet review): shrub_01's scan ran 59% too-bright texels in glb_audit
   parts.append(o); return [o]
 
 
@@ -135,7 +138,7 @@ def skytram():
   cell = _mat('hw_liftcell', None, 'concrete_panels', 3.0, target=(0.32, 0.31, 0.29), contrast=0.5, rough=0.7)
   screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat('hw_glass_tinted', (0.72, 0.78, 0.78), 0.02)   # cabins use solar-tinted laminated glass
+  gl = glass_mat('hw_glass_tinted', tuple(F.get('glass_tint', (0.72, 0.78, 0.78))), 0.02)   # cabins use solar-tinted laminated glass (15 Dec: pale tint showed the warm interior as amber windows; real cabin windows read dark grey with sky reflections)
   PY, PZ = 0.22, 0.3   # boxy superellipse section: flat sides, well rounded corners
   def hwid(x):   # plan: full width over the middle, ends drawn in to a rounded nose (both ends alike: it runs both ways)
     e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.03 + 0.97 * math.sin(e * math.pi / 2) ** 0.5)
@@ -177,10 +180,25 @@ def skytram():
       if h is None:
         f_ = bm.faces.new(q); f_.material_index = 1 if sum(v.co.z for v in q) / 4 > zw0 - 0.06 else 0   # two-tone livery: silver window band + roof sides above the belt line
       elif h == 'win': glazing.append([v.co.copy() for v in q])
-  for row, sgn in ((G[0], -1), (G[-1], 1)):   # ends: a shallow fan to a nose point, livery by height (13 Dec: a flat cap read as a wide red pillar up the nose)
-    xc0 = row[0].co.x; tip = bm.verts.new(V3((xc0 + sgn * 0.06, 0, zc_)))
+  # ends: each ring closed onto a vertical spine on the centre line, one spine point per ring height, bowed out 6 cm at
+  # mid-height (a rounded nose in profile). 15 Dec: the old fan met ONE nose point at mid-height, so the red lower-body
+  # triangles ran up to 1.8 m and the weathered shot showed a red tongue licking up the silver nose; now every cap face
+  # spans one ring band and takes its livery from its own height.
+  for row, sgn in ((G[0], -1), (G[-1], 1)):
+    xc0 = row[0].co.x; zlo, zhi = min(v.co.z for v in row), max(v.co.z for v in row); zm_, hh_ = (zlo + zhi) / 2, max(1e-3, (zhi - zlo) / 2); sp_ = {}
+    def spine(v):
+      if abs(v.co.y) < 1e-5: return v
+      k_ = round(v.co.z, 4)
+      if k_ not in sp_: t_ = max(-1.0, min(1.0, (v.co.z - zm_) / hh_)); sp_[k_] = bm.verts.new(V3((xc0 + sgn * 0.06 * math.sqrt(max(0.0, 1 - t_ * t_)), 0, v.co.z)))
+      return sp_[k_]
     for k in range(na):
-      a_, b_ = row[k], row[(k + 1) % na]; f_ = bm.faces.new((a_, b_, tip) if sgn > 0 else (b_, a_, tip)); f_.material_index = 1 if (a_.co.z + b_.co.z) / 2 > zw0 - 0.06 else 0
+      a_, b_ = row[k], row[(k + 1) % na]; q_ = []
+      for v_ in (a_, b_, spine(b_), spine(a_)):
+        if v_ not in q_: q_.append(v_)
+      if len(q_) < 3: continue
+      try: f_ = bm.faces.new(q_ if sgn > 0 else q_[::-1])
+      except ValueError: continue
+      f_.material_index = 1 if sum(v_.co.z for v_ in q_) / len(q_) > zw0 - 0.06 else 0
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
@@ -207,6 +225,15 @@ def skytram():
       for xa_, xb2 in runs:
         pts = [V3((xa_ + (xb2 - xa_) * q / 24, sgn * side_y(xa_ + (xb2 - xa_) * q / 24, z_, 0.004), z_)) for q in range(25)]
         tube(pts, r_, steel if z_ > zfl else dark, taper=0.0, seg=8, wide=1.0, tall=1.0)
+    # 15 Dec: rubber rub strip round the lower body (dock contact line) and pressed panel joints in the lower body, so the
+    # red skirt is a built panel skin, not one smooth moulding
+    zrb_ = zs + 0.2
+    pts = [V3((x_, sgn * side_y(x_, zrb_, 0.006), zrb_)) for x_ in [xb + 0.45 + (xn - xb - 0.9) * q / 40 for q in range(41)]]
+    tube(pts, 0.022, dark, taper=0.0, seg=10, wide=1.0, tall=1.6)
+    for xj_ in (-3.95, -2.3, -0.95 - 0.03, 0.95 + 0.03, 2.3, 3.95):
+      if xd0 - 0.05 < xj_ < xd1 + 0.05: continue
+      zz_ = [zs + 0.26 + (zw0 - 0.1 - zs - 0.26) * q / 5 for q in range(6)]
+      tube([V3((xj_, sgn * side_y(xj_, z_, 0.002), z_)) for z_ in zz_], 0.006, dark, taper=0.0, seg=6, wide=1.0, tall=1.0)
   for x0, x1, sgn in wins:   # rubber gasket round each pane
     for (pa, pb) in (((x0, zw0), (x1, zw0)), ((x0, zw1), (x1, zw1))):
       bar(V3((pa[0], sgn * side_y(pa[0], pa[1], -0.03), pa[1])), V3((pb[0], sgn * side_y(pb[0], pb[1], -0.03), pb[1])), 0.014, dark, sides=6)
@@ -249,14 +276,22 @@ def skytram():
       panel(V3((xq_ * (xr_ + 0.02), yy + sgn * 0.01, zrl + 0.03)), (0.04, 0.05, 0.06), dark, bevel=0.3)   # rubber end stop
     USE.append(('board', 0.0, sgn * (W2 + 0.4), zfl))
   # floor, belly cells, dock pads
-  panel(V3((0, 0, zfl - 0.03)), (xn - xb - 1.0, W_ - 0.22, 0.06), floor, bevel=0.1)
+  # floor plate follows the plan inside the skin (15 Dec: a straight 8.5 x 2.78 m slab poked its corners out through the
+  # drawn-in noses, a grey ledge under each end in every view)
+  fx_ = [xb + 0.4 + (xn - xb - 0.8) * q / 40 for q in range(41)]
+  sheet_grid([[(x_, -max(0.05, side_y(x_, zfl - 0.03) - 0.07), zfl - 0.03), (x_, max(0.05, side_y(x_, zfl - 0.03) - 0.07), zfl - 0.03)] for x_ in fx_], floor, 0.06, 'floor')
   ncx = int((xn - xb - 2.2) / 0.62)
   for i in range(ncx):
     for j in range(4):
       x = xb + 1.1 + (i + 0.5) * (xn - xb - 2.2) / ncx; y = (-1.5 + j) * 0.62 + (0.31 if i % 2 else 0) * 0.5
       if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.1)), 0.31, 0.14, cell)   # inside the skin, under the floor (11 Dec: hung below the belly they read as loose lumps from below)
-  for sx in (-1, 1):
-    for sy in (-1, 1): panel(V3((sx * (L_ / 2 - 2.0), sy * (W2 - 0.55), zpad / 2 + 0.02)), (0.45, 0.35, zpad), dark, bevel=0.2)
+  # dock skids: two painted steel runners the length of the flat belly, rubber shoes under them, let 3 cm into the skin
+  # (15 Dec: four rubber blocks hung 4 cm under the belly with nothing holding them and read as loose lumps from below)
+  for sy in (-1, 1):
+    yk_ = sy * (W2 - 0.55)
+    panel(V3((0, yk_, (0.08 + zs + 0.03) / 2)), (L_ - 3.0, 0.05, zs + 0.03 - 0.08), carr, bevel=0.2)
+    for xq_ in (-1, 1): panel(V3((xq_ * (L_ / 2 - 2.0), yk_, 0.05)), (0.8, 0.14, 0.06), dark, bevel=0.3)   # rubber dock shoes where the pads were
+    for xq_ in (-1, 1): panel(V3((xq_ * (L_ / 2 - 1.5), yk_, (0.08 + zs + 0.03) / 2)), (0.04, 0.2, zs + 0.03 - 0.08), carr, bevel=0.2)   # end plates
   feat('lift_cells', 'control', V3((0, 0, zs + 0.1)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
   # benches at both ends facing in, grab poles, ceiling rail, light lines, info screens, intercom
   for sx in (-1, 1):
@@ -269,54 +304,122 @@ def skytram():
     scr = V3((sx * (L_ / 2 - 1.2), 0, zr - 0.55)); panel(scr, (0.04, 0.9, 0.32), screen, bevel=0.2)
     feat('info_screen_%s' % ('fwd' if sx > 0 else 'aft'), 'light', scr - V3((sx * 0.03, 0, 0)), dir=V3((-sx, 0, -0.2)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='route, the next island, the time and the city news')
   for x_ in (-1.9, 1.9):
-    bar(V3((x_, 0, zfl)), V3((x_, 0, zr - 0.18)), 0.019, steel, sides=16)
+    bar(V3((x_, 0, zfl)), V3((x_, 0, zr - 0.12)), 0.019, steel, sides=16)   # floor to the ceiling lining (15 Dec: stopped 6 cm short of it, under nothing)
     USE.append(('hold', x_, 0.0, zfl + 1.2))
   for sy in (-1, 1):
     bar(V3((-3.6, sy * 0.55, zr - 0.3)), V3((3.6, sy * 0.55, zr - 0.3)), 0.016, steel, sides=12)
     for x_ in (-3.6, -1.2, 1.2, 3.6): bar(V3((x_, sy * 0.55, zr - 0.3)), V3((x_, sy * 0.55, zr - 0.12)), 0.012, steel, sides=8)
-    panel(V3((0, sy * 0.95, zr - 0.15)), (7.0, 0.08, 0.02), lens, bevel=0.4)
+    panel(V3((0, sy * 0.95, zr - 0.13)), (7.0, 0.08, 0.02), lens, bevel=0.4)   # set into the lining
     feat('light_line_%s' % ('port' if sy > 0 else 'starboard'), 'light', V3((0, sy * 0.95, zr - 0.17)), dir=V3((0, 0, -1)), colour=[1.0, 0.95, 0.88], lumens=2400, source='led', tags=['light'])
   USE.append(('stand', 0.0, 0.0, zfl)); USE.append(('hold', 2.4, 0.55, zfl + 1.7)); USE.append(('look', 3.9, 0.0, zfl + 1.5))
   ap = V3((L_ / 2 - 1.0, W2 - 0.3, zfl + 1.2)); panel(ap, (0.3, 0.06, 0.45), screen, bevel=0.2); USE.append(('attendant', ap.x - 0.4, ap.y - 0.35, zfl + 1.0))
   feat('attendant_panel', 'control', ap, reach_from='attendant', does='doors, lights, dock release, talk to the line control')
-  ic = V3((-(L_ / 2 - 1.55), -(W2 - 0.12), zfl + 1.0)); panel(ic, (0.16, 0.05, 0.22), steel, bevel=0.3)   # by the aft bench, within a seated reach
+  # 15 Dec: each lining panel sits inside the skin at its own x (one width for all, taken mid-length, poked the end
+  # panels out through the drawn-in noses as pale patches on the red band)
+  ymin_ = lambda xa_, xb_, za_, zb_: min(side_y(x_, z_) for x_ in (xa_, (xa_ + xb_) / 2, xb_) for z_ in (za_, (za_ + zb_) / 2, zb_))
+  zd0_, zd1_ = zfl + 0.1, zw0 - 0.04
+  DADO = []
+  for xa_, xb2 in ((-3.95, -2.42), (-2.38, xd0 - 0.12), (xd1 + 0.12, 2.38), (2.42, 3.95)):
+    n_ = max(1, int(round((xb2 - xa_) / 0.4)))
+    for k_ in range(n_):   # tiles about 0.4 m long, each 5 cm inside the skin's narrowest point over its own span
+      x0_ = xa_ + (xb2 - xa_) * k_ / n_; x1_ = xa_ + (xb2 - xa_) * (k_ + 1) / n_
+      DADO.append((x0_, x1_, ymin_(x0_, x1_, zd0_, zd1_) - 0.045 - 0.005))
+  dado_y = lambda x_: next(t_[2] for t_ in DADO if t_[0] <= x_ <= t_[1])
+  ic = V3((-(L_ / 2 - 1.55), -(dado_y(-(L_ / 2 - 1.55)) - 0.003 - 0.025), zfl + 0.62)); panel(ic, (0.16, 0.05, 0.22), steel, bevel=0.3)   # on the dado lining by the aft bench, within a seated reach (15 Dec: hung in the window band, 5 cm off any wall)
   feat('intercom', 'sound', ic, cue='intercom', reach_from='sit', tags=['intercom'], does='call the line control, emergency button')
   feat('emergency_brake', 'control', ic + V3((0, 0, -0.25)), reach_from='sit', tags=['brake'], does='carriage rope brake')
-  spk = V3((0, 0, zr - 0.075)); panel(spk, (0.26, 0.26, 0.025), dark, bevel=0.3)   # ceiling speaker grille
+  spk = V3((0, 0, zr - 0.13)); panel(spk, (0.26, 0.26, 0.025), dark, bevel=0.3)   # ceiling speaker grille, on the lining
+  # interior linings (15 Dec): every view through the glass was black. Real cabins are lined in pale panels, so the
+  # ceiling catches skylight and the far windows read through the cabin. Ceiling lining under the roof, dado panels
+  # under the windows between the door and the end benches.
+  lining = _mat('hw_lining', None, 'smooth_concrete_floor', 2.0, target=(0.52, 0.51, 0.48), contrast=0.08, rough=0.6, smooth=True)
+  pw_ = (L_ - 3.3) / 12
+  for i_ in range(12):   # 6 mm lining panels on 1 cm joints, two across and twelve along (weighed one by one, as parts)
+    xa_ = -(L_ - 3.3) / 2 + pw_ * i_; yl_ = ymin_(xa_, xa_ + pw_, zr - 0.12, zr - 0.11) - 0.07
+    for sy in (-1, 1):
+      panel(V3((xa_ + pw_ / 2, sy * (yl_ + 0.005) / 2, zr - 0.115)), (pw_ - 0.01, yl_ - 0.005, 0.006), lining, bevel=0.2)
+  for sgn in (-1, 1):
+    for x0_, x1_, yd_ in DADO:
+      panel(V3(((x0_ + x1_) / 2, sgn * yd_, (zd0_ + zd1_) / 2)), (x1_ - x0_ - 0.006, 0.006, zd1_ - zd0_), lining, bevel=0.2)
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
-  # roof: cover panel, hanger (two swept tubes) to the carriage, sheaves, lift-hull coupling
+  # roof: cover panel, equipment fairing, walkways inside a guard rail, hanger portal down to the carriage
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
   panel(V3((0, 0, zr + 0.15)), (3.4, 1.7, 0.34), roofp, bevel=0.45)   # equipment fairing round the hanger foot (radio, brake accumulators)
   for sy in (-1, 1):   # roof walkway grating strips with toe rails, for line staff
-    panel(V3((sy * 2.85, 0, zr + 0.045)), (1.5, 0.6, 0.03), steel, bevel=0.2)
-    for yq in (-0.32, 0.32): bar(V3((sy * 2.1, yq, zr + 0.08)), V3((sy * 3.6, yq, zr + 0.08)), 0.012, steel, sides=8)
-  # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
-  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling).
-  # 13 Dec: the old carriage was a closed rusty box: real ones are open painted frames with the wheel rows in sight, on
-  # two rocker bogies pinned to a beam the hanger hangs from.
+    panel(V3((sy * 2.5, 0, zr + 0.045)), (1.0, 0.6, 0.03), steel, bevel=0.2)   # on the flat cover panel (it ran past the roof's draw-down)
+    for yq in (-0.32, 0.32): bar(V3((sy * 2.0, yq, zr + 0.08)), V3((sy * 3.0, yq, zr + 0.08)), 0.012, steel, sides=8)
+  # roof guard rail (15 Dec): real cabin roofs carry a waist-high rail round the staff area; it also gives the long flat
+  # roof the fine line work every cabin photo shows against the sky. Posts stand on the roof cover panel.
+  zrt_, yr_, xr2_ = zr + 0.03, (W_ - 0.9) / 2 - 0.06, (L_ - 3.4) / 2 - 0.06
+  rail_pts = [(-xr2_, -yr_), (xr2_, -yr_), (xr2_, yr_), (-xr2_, yr_)]
+  for k_ in range(4):
+    (xa_, ya_), (xb_, yb_) = rail_pts[k_], rail_pts[(k_ + 1) % 4]
+    n_ = max(1, int(round(math.hypot(xb_ - xa_, yb_ - ya_) / 0.95)))
+    for q_ in range(n_): bar(V3((xa_ + (xb_ - xa_) * q_ / n_, ya_ + (yb_ - ya_) * q_ / n_, zrt_)), V3((xa_ + (xb_ - xa_) * q_ / n_, ya_ + (yb_ - ya_) * q_ / n_, zrt_ + 0.5)), 0.011, steel, sides=8)
+    for zq_ in (0.27, 0.5): bar(V3((xa_, ya_, zrt_ + zq_)), V3((xb_, yb_, zrt_ + zq_)), 0.014 if zq_ > 0.4 else 0.01, steel, sides=8)
+  if F.get('roof_kit'):   # 15 Dec: a beacon on the fairing (solid HVAC boxes were weighed as 300 kg of steel and broke the lift hull's margin: cross_check)
+    bc_ = V3((1.2, 0.55, zr + 0.32)); bar(bc_, bc_ + V3((0, 0, 0.1)), 0.06, lens, sides=12)   # beacon on the fairing
+  # hanger + carriage. 15 Dec (step 1): the old hanger was two thin round tubes and the carriage a 3 m beam on four big
+  # wheels, so at photo distance it read as a toy. Real reversible-tram carriages are long open frames running on rows
+  # of small grooved wheels (balancers on balancers, so every wheel carries the same load) and hang from a heavy
+  # box-section portal. Original layout here: a two-leg portal with a cross tie and a yoke head, a 4.2 m beam, two
+  # bogies each carrying two rockers of two wheels (8 wheels on the rope), rain cover, haul-rope grip box, coupling on
+  # top. The top (coupling) and the wheels' lowest point (on the rope) stay where they were, so photo.hang_drop holds.
   zc = F['bbox_m'][2] - 0.8
+  zf_ = zr + 0.32; zh_ = zc - 0.22   # leg feet on the fairing top, yoke head under the beam
   for s_ in (-1, 1):
-    tube([V3((s_ * 0.9, 0, zr + 0.3)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.1, carr, taper=0.25, seg=16, wide=1.0, tall=1.4)
-  panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), carr, bevel=0.3)   # carriage beam
-  for bx in (-0.8, 0.8):   # rocker bogies: pin on the beam, two wheels each
-    bar(V3((bx, -0.3, zc + 0.06)), V3((bx, 0.3, zc + 0.06)), 0.05, steel, sides=12)   # bogie pin
+    a_, b_ = V3((s_ * 0.95, 0, zf_)), V3((s_ * 0.3, 0, zh_)); d_ = b_ - a_
+    panel((a_ + b_) / 2, (0.16, 0.26, d_.length + 0.05), carr, pitch=math.atan2(d_.x, d_.z), bevel=0.15)   # box-section leg
+    panel(a_ + V3((0, 0, 0.012)), (0.42, 0.5, 0.025), carr, bevel=0.3)   # foot plate on the fairing
+    for xq_ in (-0.15, 0.15):
+      for yq_ in (-0.19, 0.19): bar(a_ + V3((s_ * 0 + xq_, yq_, 0.02)), a_ + V3((xq_, yq_, 0.06)), 0.018, steel, sides=6)   # foot bolts
+  zt_ = zf_ + (zh_ - zf_) * 0.42; xt_ = 0.95 + (0.3 - 0.95) * 0.42
+  panel(V3((0, 0, zt_)), (2 * xt_ - 0.05, 0.22, 0.16), carr, bevel=0.2)   # cross tie between the legs
+  panel(V3((0, 0, zh_ + 0.02)), (0.95, 0.42, 0.28), carr, bevel=0.25)   # yoke head
+  bar(V3((0, -0.3, zh_ + 0.06)), V3((0, 0.3, zh_ + 0.06)), 0.06, steel, sides=16)   # suspension pin (the cabin swings on it)
+  for sy in (-1, 1): bar(V3((0, sy * 0.3, zh_ + 0.06)), V3((0, sy * 0.33, zh_ + 0.06)), 0.09, steel, sides=6)   # pin nuts
+  panel(V3((0, 0, zc + 0.02)), (4.2, 0.36, 0.22), carr, bevel=0.25)   # carriage beam
+  Rw_, rw_ = 0.15, 0.04; zw_ = zc + 0.28 + Rw_ + rw_   # wheel centres: lowest point on the rope's top
+  for bx in (-1.2, 1.2):
+    bar(V3((bx, -0.33, zc + 0.16)), V3((bx, 0.33, zc + 0.16)), 0.05, steel, sides=12)   # bogie pin through the beam
     for sy in (-1, 1):
-      sheet_grid([[(bx - 0.62, sy * 0.24, zc + 0.36), (bx - 0.62, sy * 0.24, zc + 0.56)], [(bx, sy * 0.24, zc + 0.02), (bx, sy * 0.24, zc + 0.56)], [(bx + 0.62, sy * 0.24, zc + 0.36), (bx + 0.62, sy * 0.24, zc + 0.56)]], carr, 0.03, 'bogie_plate')
-  for x_ in (-1.2, -0.4, 0.4, 1.2):
-    ring(V3((x_, 0, zc + 0.5)), 0.22, 0.05, dark, seg=40, rseg=8)
-    bar(V3((x_, -0.025, zc + 0.5)), V3((x_, 0.025, zc + 0.5)), 0.18, steel, sides=24)   # sheave web
-    bar(V3((x_, -0.27, zc + 0.5)), V3((x_, 0.27, zc + 0.5)), 0.04, steel, sides=12)
-    for sy in (-1, 1): bar(V3((x_, sy * 0.27, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.5)), 0.06, steel, sides=6)   # axle nuts
-  panel(V3((0, 0, zc + 0.78)), (3.0, 0.5, 0.03), carr, bevel=0.3)   # rain cover over the sheaves, standing on the bogie plates
-  for x_ in (-1.45, 1.45):
-    for sy in (-1, 1): bar(V3((x_, sy * 0.24, zc + 0.56)), V3((x_, sy * 0.24, zc + 0.765)), 0.015, steel, sides=6)   # cover posts
-  panel(V3((0, 0.33, zc + 0.15)), (0.5, 0.14, 0.22), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
+      sheet_grid([[(bx - 0.98, sy * 0.3, zc + 0.36), (bx - 0.98, sy * 0.3, zc + 0.5)], [(bx, sy * 0.3, zc + 0.08), (bx, sy * 0.3, zc + 0.5)], [(bx + 0.98, sy * 0.3, zc + 0.36), (bx + 0.98, sy * 0.3, zc + 0.5)]], carr, 0.03, 'bogie_plate')
+    for rx in (bx - 0.5, bx + 0.5):   # rockers: pin on the bogie, two wheels each
+      bar(V3((rx, -0.315, zw_ - 0.02)), V3((rx, 0.315, zw_ - 0.02)), 0.035, steel, sides=12)   # rocker pin
+      for sy in (-1, 1):
+        sheet_grid([[(rx - 0.34, sy * 0.22, zw_ - 0.07), (rx - 0.34, sy * 0.22, zw_ + 0.06)], [(rx, sy * 0.22, zw_ - 0.1), (rx, sy * 0.22, zw_ + 0.1)], [(rx + 0.34, sy * 0.22, zw_ - 0.07), (rx + 0.34, sy * 0.22, zw_ + 0.06)]], carr, 0.025, 'rocker_plate')
+      for x_ in (rx - 0.25, rx + 0.25):
+        ring(V3((x_, 0, zw_)), Rw_, rw_, dark, seg=40, rseg=8)   # rubber-lined groove
+        bar(V3((x_, -0.03, zw_)), V3((x_, 0.03, zw_)), Rw_ - 0.01, steel, sides=24)   # wheel web
+        bar(V3((x_, -0.21, zw_)), V3((x_, 0.21, zw_)), 0.025, steel, sides=12)   # axle
+        for sy in (-1, 1): bar(V3((x_, sy * 0.21, zw_)), V3((x_, sy * 0.25, zw_)), 0.04, steel, sides=6)   # axle nuts
+  panel(V3((0, 0, zc + 0.78)), (4.5, 0.66, 0.03), carr, bevel=0.3)   # rain cover over the wheels
+  for x_ in (-2.1, -0.3, 0.3, 2.1):
+    for sy in (-1, 1): bar(V3((x_, sy * 0.3, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.765)), 0.015, steel, sides=6)   # cover posts on the bogie plate tops
+  panel(V3((0, 0.26, zc + 0.02)), (0.6, 0.18, 0.26), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
   hex_prism(V3((0, 0, zc + 0.8)), 0.22, 0.1, steel)
   feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
   for sx in (-1, 1):   # head and marker lamps at both noses
     for sy in (-1, 1):
       lp = V3((sx * (xn - 0.12), sy * 0.55, zw0 - 0.25)); panel(lp, (0.05, 0.22, 0.08), lens, bevel=0.4)
       feat('lamp_%s_%s' % ('fwd' if sx > 0 else 'aft', 'port' if sy > 0 else 'starboard'), 'light', lp + V3((sx * 0.03, 0, 0)), dir=V3((sx, 0, -0.1)), colour=[1.0, 0.97, 0.9], lumens=900, source='led', tags=['light', 'lamp'])
+  # 15 Dec (Duet b3, honest re-check -5.5 vs bar -4): a cabin in daily service, not a showroom render. Each part has its
+  # own setting in fit: wear_trim (parts), wear_paint (shader wear, baked into the atlas by vehicles/bakedetail.py, no
+  # triangles) and grime (craft's dust pass, low down and in blotches).
+  if F.get('wear_trim', False):   # a stainless rain deflector over each doorway (water off the roof clears the door
+    # gap), above the rollers' path (4 cm clear of them) so the leaves slide under it; it stops at the window bays
+    zdf_ = zfl + 2.29
+    for sgn in (-1, 1):
+      yk_ = side_y(0.0, zdf_) - 0.01; yo2_ = yo_ + 0.1
+      panel(V3((0, sgn * (yk_ + yo2_) / 2, zdf_)), (xd1 - xd0 + 0.16, yo2_ - yk_, 0.006), steel, pitch=0, bevel=0.2)
+      panel(V3((0, sgn * (yo2_ - 0.004), zdf_ - 0.02)), (xd1 - xd0 + 0.16, 0.008, 0.04), steel, bevel=0.2)   # turned-down lip
+  if F.get('wear_paint', False):
+    dust_ = (0.2, 0.18, 0.15)
+    paint_wear(paint, chips_z=(zs + 0.05, zs + 0.45), chip_col=(0.3, 0.3, 0.29), streaks_z=(zw0 - 0.08, zs + 0.3),
+               rub=0.3, rub_col=(0.2, 0.2, 0.21), recess=0.5, dust=dust_, mottle=0.15, rough_var=0.3)   # rain run from the window sills, chips by the rub strip
+    paint_wear(silver, streaks_z=(zw1 + 0.25, zw0 + 0.1), rub=0.2, rub_col=(0.26, 0.26, 0.27), recess=0.4, dust=dust_, mottle=0.1, rough_var=0.3)   # rain run down the pillars from the cant rail
+    paint_wear(roofp, recess=0.6, dust=dust_, mottle=0.2, rough_var=0.4, seams=[(0, 1.2, 0.0, zr - 0.06, zr + 1.0, 0.005)])   # roof panel joints, dust lying on the roof
+    paint_wear(carr, rub=0.4, rub_col=(0.3, 0.3, 0.3), recess=0.6, dust=(0.06, 0.055, 0.05), mottle=0.15, rough_var=0.3)   # carriage: worn to bare steel on edges, grease in the corners
 
 
 # --------------------------------------------------------------------------------------------------------- glass bridge
@@ -422,6 +525,11 @@ def paperglider():
       me.uv_layers.new(); log_uv(o); finish(o, paper)
   USE.append(('hold', 0.02 * s, 0.0, kh * 0.5)); USE.append(('throw', 0.02 * s, 0.0, kh * 0.5))
   feat('keel_grip', 'control', V3((0.02 * s, 0, kh * 0.5)), does='pinch the keel, throw level and it glides')
+  if F.get('wear_paint', False):   # 15 Dec: a sheet that has been folded and thrown a few times: faint fibre mottle, the
+    # sheen uneven where fingers pressed the folds, edges a shade greyer from handling, grime only in the fold creases.
+    # Kept light on purpose: the clean glider already passes; this only breaks the CG evenness
+    pc_ = tuple(F.get('paper', (0.36, 0.42, 0.48))); hand_ = tuple(0.82 * c_ for c_ in pc_)
+    paint_wear(paper, rub=0.25, rub_col=hand_, recess=0.25, dust=tuple(0.7 * c_ for c_ in pc_), mottle=0.06, rough_var=0.12)
   # at rest a dart lies on its tail crease, tipped over onto one wing tip, nose crease down: three contacts (left
   # on the crease alone it touches the table at a point and rolls over)
   bpy.context.view_layer.update(); W_ = lambda: [o.matrix_world @ v.co for o in parts for v in o.data.vertices]
@@ -503,6 +611,12 @@ def lifthull():
   for sy, m_ in ((1, lensr), (-1, lensg)):   # nav lights: red port, green starboard (sailing convention)
     p_ = pt(a * 0.1, sy * 0.0 + (0 if sy > 0 else math.pi), 0.08); panel(p_, (0.3, 0.12, 0.2), m_, bevel=0.4)
     feat('nav_light_%s' % ('port' if sy > 0 else 'starboard'), 'light', p_, dir=V3((0, sy, 0)), colour=[1, 0, 0] if sy > 0 else [0, 1, 0], lumens=600, source='led', tags=['light'])
+  if F.get('wear_paint', False):   # 15 Dec: a hull that lives outdoors at Highward: rain runs down the flanks from the
+    # equator in long tracks (streak_scale 4: metres long, a hand wide), soot and dust lie in the cell seams and round the
+    # fins' roots, the sealed ceramic varies panel to panel (mottle) and in sheen; the keel paint is chipped round the
+    # hardpoint and pads where ground crews work
+    paint_wear(skin, streaks_z=(zc + c * 0.25, zc - c * 0.95), streak_scale=4.0, recess=0.5, dust=(0.16, 0.15, 0.14), mottle=0.18, rough_var=0.3)
+    paint_wear(paint, chips_z=(kz - 0.6, kz + 1.4), chip_col=(0.3, 0.3, 0.29), rub=0.35, rub_col=(0.22, 0.22, 0.22), recess=0.5, dust=(0.2, 0.18, 0.15), mottle=0.12, rough_var=0.3)
   USE.append(('couple', 0.0, 0.0, kz - 0.45)); USE.append(('inspect', 0.0, b + 1.0, 0.0))
 
 
@@ -616,6 +730,17 @@ def skyskiff():
   panel(V3((lx1 - 0.012, 0, lt0 + 0.016)), (0.02, 0.09, 0.008), steel, bevel=0.3)   # finger pull
   mover('locker_lid', n0_, kind='door', pivot=(lx0, 0.0, lt0 + 0.012), axis=(0, -1, 0), open_deg=100.0)
   feat('locker_lid', 'openable', V3((hold.x, 0, lt0 + 0.012)), hinge=[0, 1, 0], reach_from='sit_aft', does='lid of the locker: lifts on its aft hinge, keeps things in when the skiff banks')
+  # 15 Dec (Duet b3, honest re-check -5.2 vs bar -4): a flown prototype, not a clean render. Settings in fit: wear_trim,
+  # wear_paint (vehicles/bakedetail.py, baked into the atlas, no triangles), grime (craft's dust pass).
+  if F.get('wear_trim', False):   # black rubber frame round the windscreen's top and sides (a bare glass edge read as
+    # a floating sheet); it sits on the glass's own edge rows
+    gs_ = [[(1.35 - 0.22 * (-0.5 + 0.1 * i) ** 2 / 0.25 - 0.055 * j, (-0.5 + 0.1 * i) * (1 - 0.06 * j / 6), zt_(1.35) + 0.02 + 0.06 * j) for j in range(7)] for i in range(11)]
+    edge_ = [V3(gs_[0][j]) for j in range(1, 7)] + [V3(gs_[i][6]) for i in range(1, 10)] + [V3(gs_[10][j]) for j in range(6, 0, -1)]
+    tube(edge_, 0.011, carbon, taper=0.0, seg=8, wide=1.0, tall=1.0)
+  if F.get('wear_paint', False):
+    paint_wear(paint, chips_z=(zk - 0.05, zk + 0.25), chip_col=(0.24, 0.24, 0.24), streaks_z=(zt_(0) - 0.02, zk + 0.2),
+               rub=0.35, rub_col=(0.3, 0.3, 0.29), recess=0.5, dust=(0.22, 0.2, 0.17), mottle=0.15, rough_var=0.35)   # chips by the skids, rain run down from the sheer, rubbed strake and hatch edges
+    paint_wear(ductp, rub=0.5, rub_col=(0.22, 0.2, 0.19), recess=0.4, dust=(0.22, 0.2, 0.17), mottle=0.12, rough_var=0.3)   # duct lips eroded by the intake air
   USE.append(('board', 0.0, Ws / 2 + 0.3, 0.0)); USE.append(('drive', 0.55, 0.0, zf + 0.3))
 
 
@@ -1192,6 +1317,100 @@ def ropetower():
 
 
 # ------------------------------------------------------------------------------------------------------ district island
+def _keel_wear(name, P):
+  """15 Dec (duet b3-highward-island): weathering for the island keel's painted cell cladding, in the shader (world
+  position, baked into the atlas like vehicles/bakedetail.py paint_wear; no triangles). Wavecairn's honest re-check
+  scored the island at -9.2 against real steel tanks: a pale, evenly tiled shell with no history. Real large painted
+  tanks and silos carry it in a few readable layers, each behind its own flag (on by default, 0 = the old build):
+    HW_KEEL_FADE    one coat of paint, not a checkerboard: large soft mottle, sun-chalked south faces, and a few whole
+                    panels touched up (fresher) or faded (older) on the panel grid itself (scale breakup at bay size)
+    HW_KEEL_STREAKS rain staining down the walls: dirt tracks under every plate row, rust bleed under ring girders,
+                    galleries, hatches and tier steps, soil runoff from the green roof's rim and dark overflow stains
+                    under each roof scupper; washed-clean pale bands between; more on the windward side
+    HW_KEEL_GROWTH  damp algae film on the overhanging bowl and in the lower keel, a green film on the shaded north
+                    faces, moss on ledges (girder and gallery tops)
+  P: Dt, D, HB (plate row m), ring (girder spacing m), gal (gallery heights), tiers (step heights), NS (scuppers), NB."""
+  fade = os.environ.get('HW_KEEL_FADE', '1') == '1'; streaks = os.environ.get('HW_KEEL_STREAKS', '1') == '1'; growth = os.environ.get('HW_KEEL_GROWTH', '1') == '1'
+  if not (fade or streaks or growth): return name
+  Dt, D, HB = P['Dt'], P['D'], P['HB']
+  def c_(n, L, uv, base_):
+    g = n.new('ShaderNodeNewGeometry'); sp = n.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], sp.inputs[0]); X, Y, Z = sp.outputs['X'], sp.outputs['Y'], sp.outputs['Z']
+    sn = n.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Normal'], sn.inputs[0]); NX, NY, NZ = sn.outputs['X'], sn.outputs['Y'], sn.outputs['Z']
+    def vec(a, b, c):
+      cm = n.new('ShaderNodeCombineXYZ')
+      for k_, x_ in enumerate((a, b, c)):
+        if isinstance(x_, (int, float)): cm.inputs[k_].default_value = x_
+        else: L.new(x_, cm.inputs[k_])
+      return cm.outputs[0]
+    def noise(v_, sc, det=2.0, rough=0.5):
+      t = n.new('ShaderNodeTexNoise'); L.new(v_, t.inputs['Vector']); t.inputs['Scale'].default_value = sc; t.inputs['Detail'].default_value = det; t.inputs['Roughness'].default_value = rough; return t.outputs['Fac']
+    def M_(op, a, b=None): return _mth(n, L, op, a, b)
+    def S_(x, a, b, lo=0.0, hi=1.0):   # smoothstep from lo at a to hi at b (Blender's smoothstep needs a < b: swapped here)
+      return _smooth(n, L, x, a, b, lo, hi) if a < b else _smooth(n, L, x, b, a, hi, lo)
+    def streak(sc, zk, seed, lo=0.53, hi=0.66):   # vertical tracks: noise squashed along z (long), offset per layer
+      return S_(noise(vec(M_('ADD', X, seed), M_('ADD', Y, seed * 0.7), M_('MULTIPLY', Z, zk)), sc, 2.0, 0.55), lo, hi)
+    def below(z0, Ln):   # 1 just under a source line at z0, fading to 0 at Ln below, 0 above it
+      f_ = S_(Z, z0 - Ln, z0 - 0.05)
+      return M_('MULTIPLY', M_('POWER', f_, 1.7), M_('LESS_THAN', Z, z0 + 0.4))
+    def below_periodic(z0, per, Ln, zmax):   # the same under every line z0 + k per (plate rows, girders) up to zmax
+      q = M_('FRACT', M_('DIVIDE', M_('SUBTRACT', Z, z0), per)); dd = M_('MULTIPLY', M_('SUBTRACT', 1.0, q), per)
+      f_ = M_('POWER', S_(dd, 0.0, Ln, 1.0, 0.0), 1.5)
+      return M_('MULTIPLY', f_, M_('MULTIPLY', M_('GREATER_THAN', Z, z0), M_('LESS_THAN', Z, zmax)))
+    wall = M_('MULTIPLY', S_(NZ, -0.6, -0.15), S_(NZ, 0.55, 0.85, 1.0, 0.0))   # streaks run on walls, not on overhangs or tops
+    c = base_
+    if fade:
+      c = _mixc(n, L, c, S_(noise(g.outputs['Position'], 0.018, 3.0), 0.35, 0.7), (0.9, 0.9, 0.9), 'MULTIPLY')       # big soft patches of older paint
+      c = _mixc(n, L, c, M_('MULTIPLY', S_(noise(g.outputs['Position'], 0.11, 4.0), 0.4, 0.7), 0.6), (0.94, 0.94, 0.93), 'MULTIPLY')
+      c = _mixc(n, L, c, S_(NY, -0.15, -0.8), (1.06, 1.04, 1.0), 'MULTIPLY')   # south faces sun-chalked, a touch paler and warmer
+      th = n.new('ShaderNodeMath'); th.operation = 'ARCTAN2'; L.new(Y, th.inputs[0]); L.new(X, th.inputs[1])
+      bay = M_('FLOOR', M_('MULTIPLY', th.outputs[0], P['NB'] / (2 * math.pi))); row = M_('FLOOR', M_('DIVIDE', M_('SUBTRACT', Z, Dt), HB))
+      wn = n.new('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '3D'; L.new(vec(bay, row, 0.37), wn.inputs['Vector']); h_ = wn.outputs['Value']
+      on_drum = M_('GREATER_THAN', Z, Dt + 0.5)
+      c = _mixc(n, L, c, M_('MULTIPLY', M_('GREATER_THAN', h_, 0.94), on_drum), (1.1, 1.1, 1.12), 'MULTIPLY')   # touched-up panels, fresher and a hair cooler
+      c = _mixc(n, L, c, M_('MULTIPLY', M_('MULTIPLY', M_('GREATER_THAN', h_, 0.885), M_('LESS_THAN', h_, 0.94)), on_drum), (0.88, 0.86, 0.82), 'MULTIPLY')   # older, yellowed panels
+    if streaks:
+      th2 = n.new('ShaderNodeMath'); th2.operation = 'ARCTAN2'; L.new(Y, th2.inputs[0]); L.new(X, th2.inputs[1])
+      wind = S_(NX, 0.5, -0.8, 0.55, 1.0)   # weather comes from -x: the windward half streaks harder
+      wind = M_('MULTIPLY', wind, S_(noise(g.outputs['Position'], 0.012, 2.0), 0.3, 0.7, 0.5, 1.0))
+      fine = streak(1.3, 0.05, 0.0); broad = streak(0.28, 0.06, 31.0, 0.5, 0.68); rustt = streak(2.1, 0.07, 57.0, 0.56, 0.7)
+      rows = M_('MULTIPLY', below_periodic(Dt, HB, 9.0, D - 1.0), 0.45)
+      rings = below_periodic(Dt, P['ring'], 26.0, D - 1.0)
+      for t_ in P['tiers']: rings = M_('MAXIMUM', rings, below(t_ + 0.4, 30.0))
+      gal = None
+      for zg in P['gal']: gal = below(zg + 0.05, 24.0) if gal is None else M_('MAXIMUM', gal, below(zg + 0.05, 24.0))
+      rim = below(D, 55.0)
+      dirt = M_('MAXIMUM', M_('MULTIPLY', rows, M_('MAXIMUM', fine, M_('MULTIPLY', broad, 0.6))), M_('MULTIPLY', M_('MAXIMUM', rings, gal), M_('MAXIMUM', fine, M_('MULTIPLY', broad, 0.7))))
+      dirt = M_('MINIMUM', M_('MULTIPLY', M_('MULTIPLY', dirt, wall), wind), 1.0)
+      c = _mixc(n, L, c, M_('MULTIPLY', dirt, 0.62), (0.1, 0.095, 0.085), 'MIX')
+      rust = M_('MULTIPLY', M_('MULTIPLY', M_('MAXIMUM', rings, gal), rustt), wall)
+      c = _mixc(n, L, c, M_('MULTIPLY', rust, 0.5), (0.16, 0.075, 0.032), 'MIX')
+      soil = M_('MULTIPLY', M_('MULTIPLY', rim, M_('MAXIMUM', broad, M_('MULTIPLY', fine, 0.6))), wall)
+      c = _mixc(n, L, c, M_('MULTIPLY', soil, 0.55), (0.075, 0.062, 0.04), 'MIX')
+      if P['NS'] > 0:
+        sq = M_('ABSOLUTE', M_('SUBTRACT', M_('FRACT', M_('MULTIPLY', th2.outputs[0], P['NS'] / (2 * math.pi))), 0.5))   # 0 right under a scupper
+        sw = M_('MULTIPLY', S_(sq, 0.03, 0.1, 1.0, 0.0), S_(noise(vec(X, Y, M_('MULTIPLY', Z, 0.08)), 0.7, 3.0), 0.3, 0.55, 0.4, 1.0))   # a stain ~4 m wide, ragged edges
+        over = M_('MULTIPLY', M_('MULTIPLY', sw, below(D, 130.0)), wall)
+        c = _mixc(n, L, c, M_('MULTIPLY', over, 0.75), (0.05, 0.055, 0.035), 'MIX')   # scupper overflow: soil and algae carried down
+      tracks = M_('MULTIPLY', M_('MULTIPLY', M_('MULTIPLY', streak(0.12, 0.025, 13.0, 0.47, 0.68), M_('GREATER_THAN', Z, Dt * 0.8)), wall), wind)   # full-height rain tracks ~5-10 m wide: what reads from a kilometre off
+      c = _mixc(n, L, c, M_('MULTIPLY', tracks, 0.4), (0.12, 0.115, 0.105), 'MIX')
+      wash = M_('MULTIPLY', M_('MULTIPLY', streak(0.5, 0.05, 83.0, 0.6, 0.72), M_('GREATER_THAN', Z, Dt)), wall)
+      c = _mixc(n, L, c, M_('MULTIPLY', wash, 0.35), (1.12, 1.12, 1.1), 'MULTIPLY')   # rain-washed paler tracks
+    if growth:
+      blot = S_(noise(g.outputs['Position'], 0.045, 6.0, 0.6), 0.42, 0.64)
+      down = S_(NZ, -0.2, -0.75)
+      low = S_(Z, Dt * 1.1, Dt * 0.4)   # the lower keel stays damp longest (cloud deck below)
+      damp = M_('MINIMUM', M_('MULTIPLY', M_('ADD', M_('MULTIPLY', down, 0.7), M_('MULTIPLY', low, 0.4)), M_('ADD', 0.35, M_('MULTIPLY', blot, 0.65))), 1.0)
+      c = _mixc(n, L, c, M_('MULTIPLY', damp, 0.5), (0.06, 0.068, 0.05), 'MIX')
+      north = M_('MULTIPLY', S_(NY, 0.2, 0.85), S_(noise(vec(X, Y, M_('MULTIPLY', Z, 0.3)), 0.07, 4.0), 0.45, 0.62))
+      c = _mixc(n, L, c, M_('MULTIPLY', M_('MULTIPLY', north, wall), 0.35), (0.11, 0.13, 0.075), 'MIX')   # green film on the shaded side
+      ledge = M_('MULTIPLY', M_('MULTIPLY', S_(NZ, 0.6, 0.9), S_(noise(g.outputs['Position'], 0.35, 4.0), 0.4, 0.6)), M_('LESS_THAN', Z, D + 0.5))
+      c = _mixc(n, L, c, M_('MULTIPLY', ledge, 0.7), (0.05, 0.07, 0.03), 'MIX')   # moss in the dust on girder and gallery tops
+    return c
+  _detail(name, None, colour=c_)
+  M[name]['tw_wear'] = ','.join(k_ for k_, v_ in (('fade', fade), ('streaks', streaks), ('growth', growth)) if v_)
+  return name
+
+
 def districtisland():
   """Highward district island (original design): the deck a block of towers stands on, held up only by lift-mineral
   vacuum cells in a keel hanging under it. Real physics sets its shape: at Highward's height vacuum lifts about 0.93 kg
@@ -1202,7 +1421,7 @@ def districtisland():
   down toward the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
   tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
   a stainless handrail round the edge."""
-  def _pl(v_): return {'var': v_, 'lod': int(F.get('plant_lod', 0))} if F.get('plant_one') else {}   # one scan variant per plant, optional lighter LOD (see plant())
+  def _pl(v_): return {'var': v_, 'lod': int(F.get('plant_lod', 0)), 'tint': F.get('plant_tint')} if F.get('plant_one') else {}   # one scan variant per plant, optional lighter LOD (see plant())
   R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
   skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.05, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
   frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
@@ -1224,7 +1443,11 @@ def districtisland():
   _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'highward')); import hw_rules as _hr
   Rk = R * F.get('keel_r_share', 0.95); nl_ = int(F.get('keel_lobes', 0)); NB = max(32, 4 * nl_) if nl_ else 32; HB = float(F.get('keel_panel_m', 20.0))
   def kr(z_, a_=0.0): return _hr.keel_r(F, Rk, z_, a_)
-  back = _mat('hw_keel_back', None, 'rusty_painted_metal', 2.0, target=(0.07, 0.07, 0.07), contrast=0.5, rough=0.7)
+  # 15 Dec (duet b3-highward-island, HW_KEEL_SEAMS): the backing shell seen through the 12 cm open joints was near
+  # black (0.07), so from afar every bay and row drew a black wire grid over the keel; a real clad shell's joints read
+  # as shadowed seams in the same paint. Backing painted in the skin's colour, darker (the joint is in shade anyway).
+  bk_ = tuple(c_ * 0.45 for c_ in F.get('skin', (0.26, 0.25, 0.235))) if os.environ.get('HW_KEEL_SEAMS', '1') == '1' else (0.07, 0.07, 0.07)
+  back = _mat('hw_keel_back', None, 'rusty_painted_metal', 2.0, target=bk_, contrast=0.5, rough=0.7)
   kframe = _mat('hw_keel_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=tuple(F.get('keel_frame', (0.5, 0.5, 0.51))), contrast=0.1, rough=0.35, smooth=True)
   if F.get('keel_frame_paint'):   # 14 Dec: bare-metal ribs mirrored the sky as bright stripes over the cladding; real big tanks are painted all over
     kframe = _mat('hw_keel_frame_paint', None, 'blue_metal_plate', 2.0, target=tuple(F['keel_frame_paint']), contrast=0.15, rough=0.55, smooth=True)
@@ -1247,11 +1470,17 @@ def districtisland():
     me.uv_layers.new(); log_uv(o); return finish(o, mat)
   # backing shell 0.25 m inside the skin; a step gets two rows (just under and over) so its ledge is a real shelf
   brow = [(0.3, -0.25)]
-  for z_ in [Dt * (k / 30) ** 2 for k in range(2, 31)] + [z2_ for t_ in tz_ for z2_ in (t_ - 0.01, t_ + 0.01)] + [D - 0.01]:
+  # 15 Dec (duet b3-audit-fixes): a CONE tip is straight along every meridian, so its 29 tip rows were collinear; lod.py's
+  # collapse decimation removed them for free and the tip strips came out as tip-to-shoulder slivers whose UVs collapsed
+  # (glb_audit uvcollapse 0.87% on hw_district_island_tiered, the dark backing smeared with a street texel). The same
+  # cone needs only its two end rows (identical surface); para and bowl tips are curved and keep theirs.
+  tip_rows = [Dt] if F.get('keel_tip', 'para') == 'cone' and os.environ.get('HW_CONE_TIP_ROWS', '1') == '1' else [Dt * (k / 30) ** 2 for k in range(2, 31)]
+  for z_ in tip_rows + [z2_ for t_ in tz_ for z2_ in (t_ - 0.01, t_ + 0.01)] + [D - 0.01]:
     brow.append((z_, -0.25))
   brow.sort(); loft(brow, back, 'keel')
   # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
   sk = F.get('skin', (0.26, 0.25, 0.235)); tones = F.get('keel_tones', [1.0, 0.9, 1.1]); bands = F.get('keel_bands') or [1.0]
+  if os.environ.get('HW_KEEL_FADE', '1') == '1': tones = [1.0 + (t_ - 1.0) * 0.25 for t_ in tones]   # 15 Dec: one coat of paint; the three batch tones read as a checkerboard. Breakup comes from _keel_wear (panels touched up or faded on the panel grid, soft mottle) instead
   skins = {}
   def skin_mat(q, b_):
     k_ = (q, round(b_, 3))
@@ -1319,6 +1548,37 @@ def districtisland():
       a_ = 2 * math.pi * (k + 0.5) / NB; c_ = V3((math.cos(a_), math.sin(a_), 0))
       panel(c_ * (kr(zg, a_) + 0.12) + V3((0, 0, zg + 1.0)), (0.12, 0.9, 1.9), truss, yaw=a_, bevel=0.2)
   USE.append(('walk', kr(D - 6.0) + 0.8, 0.0, D - 6.0 + 0.05))
+  NS_ = int(F.get('roof_scuppers', 24)) if Rk > R else 0
+  if os.environ.get('HW_KEEL_KIT', '1') == '1':
+    # 15 Dec (duet b3-highward-island): things of a known size on the drum, so 200 m of cladding reads at its real scale
+    # (real tanks: riser pipes, caged ladders, overflow spouts): roof scuppers through the parapet (their overflow stains
+    # are drawn by _keel_wear under the same bearings), four cable risers on stand-off clamps from the roof to the tip
+    # bowl, two caged ladders between the galleries beside the hatches
+    for k in range(NS_):
+      a_ = 2 * math.pi * (k + 0.5) / NS_; c_ = V3((math.cos(a_), math.sin(a_), 0))
+      panel(c_ * (kr(D - 0.01, a_) + 0.2) + V3((0, 0, D + 0.12)), (0.9, 0.42, 0.22), kframe, yaw=a_, bevel=0.15)   # spout, its lip 0.65 m out
+    for k in range(4):
+      a_ = 2 * math.pi * (8 * k + 4) / NB + 0.75 / max(kr(D - 10.0), 1.0); c_ = V3((math.cos(a_), math.sin(a_), 0))
+      zz_ = [D - 0.3 - 8.0 * q for q in range(int((D - 0.3 - Dt) / 8.0) + 1)]
+      tube([c_ * (kr(z_, a_) + 0.62) + V3((0, 0, z_)) for z_ in zz_], 0.16, kframe, taper=0.0, seg=8, wide=1.0, tall=1.0)
+      for z_ in zz_[1::2]: panel(c_ * (kr(z_, a_) + 0.35) + V3((0, 0, z_)), (0.55, 0.12, 0.3), kframe, yaw=a_, bevel=0.1)   # stand-off clamps every 16 m
+    def kladder(a_, z0, z1):
+      c_ = V3((math.cos(a_), math.sin(a_), 0)); t_ = V3((-math.sin(a_), math.cos(a_), 0)); r0 = lambda z_: kr(z_, a_) + 0.6
+      for sy in (-0.24, 0.24):
+        zz_ = [z0 + (z1 - z0) * q / 8 for q in range(9)]
+        for q in range(8): steel_tube(c_ * r0(zz_[q]) + t_ * sy + V3((0, 0, zz_[q])), c_ * r0(zz_[q + 1]) + t_ * sy + V3((0, 0, zz_[q + 1])), 0.03, kframe, sides=6)
+      z_ = z0 + 0.3
+      while z_ < z1: steel_tube(c_ * r0(z_) - t_ * 0.24 + V3((0, 0, z_)), c_ * r0(z_) + t_ * 0.24 + V3((0, 0, z_)), 0.016, kframe, sides=5); z_ += 0.3
+      for z_ in [z0 + 2.3 + 1.2 * q for q in range(int((z1 - z0 - 2.3) / 1.2) + 1)]:   # cage hoops
+        pts_ = [c_ * r0(z_) + t_ * 0.24 * math.cos(b_) + c_ * 0.42 * math.sin(b_) + V3((0, 0, z_)) for b_ in [math.pi * q / 6 for q in range(7)]]
+        for q in range(6): steel_tube(pts_[q], pts_[q + 1], 0.012, kframe, sides=5)
+      for b_ in (math.pi / 2 - 0.9, math.pi / 2, math.pi / 2 + 0.9):   # cage uprights
+        o_ = t_ * 0.24 * math.cos(b_) + c_ * 0.42 * math.sin(b_)
+        steel_tube(c_ * r0(z0 + 2.3) + o_ + V3((0, 0, z0 + 2.3)), c_ * r0(z1) + o_ + V3((0, 0, z1)), 0.012, kframe, sides=5)
+    fine_ = float(globals().get('it', {}).get('tris', 480000)) >= 400000   # lobed/tiered (240k) already decimate their keel to fit: no ladder rungs or tufts there
+    for k in ((0, NB // 2) if fine_ else ()):
+      a_ = 2 * math.pi * (k + 0.5) / NB + 1.6 / max(kr(D - 26.0), 1.0); kladder(a_, D - 46.0 + 0.05, D - 6.0 + 1.1)
+      feat('keel_ladder_%d' % k, 'control', V3((math.cos(a_), math.sin(a_), 0)) * (kr(D - 40.0, a_) + 0.6) + V3((0, 0, D - 40.0)), tags=['ladder'], does='caged ladder between the two keel galleries')
   # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
   if Rk > R:
@@ -1377,7 +1637,8 @@ def districtisland():
       mo_['tw_keep'] = 1; _keep_tint(mo_, tg_); mixes.append(m_)
     ring_slab(lambda a_: rpath(a_) - 1.5, lambda a_: rpath(a_) + 1.5, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path')
     ns_ = int(F.get('roof_sectors', 12))
-    for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - 0.6, 0.5))):
+    edge_ = os.environ.get('HW_ROOF_EDGE', '1') == '1'; em_ = 2.4 if edge_ else 0.6   # 15 Dec: planting stops short of the parapet (a real green roof keeps a gravel drainage margin there)
+    for band_, (ri_f, ro_f, off_) in enumerate(((lambda a_: R + 0.3, lambda a_: rpath(a_) - 1.5, 0.0), (lambda a_: rpath(a_) + 1.5, lambda a_: kr(D - 0.01, a_) - em_, 0.5))):
       nsb_ = ns_ + 5 * band_   # the bands split differently: no spokes lining up
       for k in range(nsb_):
         a0_ = 2 * math.pi * (k + off_) / nsb_; a1_ = 2 * math.pi * (k + 1 + off_) / nsb_; rm_ = (ri_f(a0_) + ro_f(a0_)) / 2; g_ = 1.2 / rm_
@@ -1392,6 +1653,16 @@ def districtisland():
         pp_ = V3((math.cos(a_), math.sin(a_), 0)) * rr2_ + V3((rg_.uniform(-2, 2), rg_.uniform(-2, 2), zg0_ + gt_ - 0.03))
         plant('shrub_0%d_bl.glb' % (1 + (k + q_) % 4), pp_, rg_.uniform(0.7, 1.3), yaw=rg_.uniform(0, 6.28), **_pl(k + q_))
     USE.append(('walk', rpath(0.0), 0.0, zg0_ + gt_ - 0.02))
+    if edge_:
+      # roof edge (15 Dec, duet b3-highward-island): the substrate's cut edge shows as a dark soil lip where the mat ends,
+      # then a gravel drainage margin to the parapet with self-seeded grass tufts thinning out toward the stone; the scuppers
+      # (HW_KEEL_KIT) drain it
+      ring_slab(lambda a_: kr(D - 0.01, a_) - em_, lambda a_: kr(D - 0.01, a_) - em_ + 0.25, zg0_, zg0_ + gt_ - 0.015, soil, 'roof_soil_lip')
+      ring_slab(lambda a_: kr(D - 0.01, a_) - em_ + 0.25, lambda a_: kr(D - 0.01, a_) - 0.3, zg0_, zg0_ + gt_ - 0.03, gravel, 'roof_path')
+      for k in range(int(F.get('roof_edge_tufts', 40)) if float(globals().get('it', {}).get('tris', 480000)) >= 400000 else 0):
+        a_ = 2 * math.pi * (k + rg_.uniform(-0.4, 0.4)) / F.get('roof_edge_tufts', 40); u_ = rg_.random() ** 1.8   # most tufts near the planting, few at the parapet
+        pp_ = V3((math.cos(a_), math.sin(a_), 0)) * (kr(D - 0.01, a_) - em_ + 0.3 + u_ * (em_ - 0.9)) + V3((0, 0, zg0_ + gt_ - 0.04))
+        plant('grass_medium_01_bl.glb', pp_, rg_.uniform(0.25, 0.55) * (1.0 - 0.4 * u_), yaw=rg_.uniform(0, 6.28), var=k, lod=1, tint=F.get('plant_tint'))   # one grass-tuft variant each (~30-110 tris)
     for i in range(NA):   # parapet at the roof's edge (fascia stone), bolted to the cell frame
       a0_, a1_ = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
       p0 = V3((math.cos(a0_), math.sin(a0_), 0)) * (kr(D - 0.01, a0_) - 0.05) + V3((0, 0, D + 0.32)); p1 = V3((math.cos(a1_), math.sin(a1_), 0)) * (kr(D - 0.01, a1_) - 0.05) + V3((0, 0, D + 0.32))
@@ -1457,6 +1728,8 @@ def districtisland():
     bar(p0 + V3((0, 0, zd + 1.1)), p1 + V3((0, 0, zd + 1.1)), 0.028, frame, sides=12)
     steel_tube(p0 + V3((0, 0, zd)), p0 + V3((0, 0, zd + 1.1)), 0.03, frame, sides=10)
   USE.append(('walk', 0.0, R * 0.77, zd)); USE.append(('look', -R + 0.8, 0.0, zd)); USE.append(('hold', -R + 0.4, 0.0, zd + 1.0))
+  wp_ = dict(Dt=Dt, D=D, HB=HB, ring=float(F.get('keel_ring_m', 60.0)), gal=[D - 6.0, D - 46.0], tiers=list(tz_), NS=NS_, NB=NB)
+  for m_ in sorted(set(list(skins.values()) + [kframe, back, grate])): _keel_wear(m_, wp_)
 
 
 {'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider, 'liftcell': liftcell, 'ropetower': ropetower, 'districtisland': districtisland}[F['form']]()

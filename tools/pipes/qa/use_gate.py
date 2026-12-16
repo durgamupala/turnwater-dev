@@ -94,6 +94,12 @@ def check(glb, typ=None, verdict=None):
     sys.path.insert(0, HERE); import glb_audit as _ga; av, ao = _ga.audit(glb)
     if av == 'FAIL': fails.append('material audit: ' + '; '.join('%s %s' % (o.get('rule', ''), o.get('msg', o.get('detail', '')))[:80] for o in ao if o.get('sev') == 'FAIL')[:300])
   except Exception as e: print('GLB_AUDIT_SKIP', repr(e)[:80])
+  try:   # small-detail gate (16 Dec owner review: plain items lacked screws/seams/knurling/cords): qa/detail_gate.py,
+    # FAILS only for items/types listed in qa/detail_requirements.json, reports the rest
+    import detail_gate as _dg; dr = _dg.check(glb, None)
+    if dr.get('verdict') == 'FAIL': fails.append('detail: ' + '; '.join(dr['fails'])[:300])
+    else: print('DETAIL_GATE', dr.get('verdict'), 'small parts', dr.get('small_parts'))
+  except Exception as e: print('DETAIL_GATE_SKIP', repr(e)[:80])
   gate = {}
   if verdict is not None:
     for g in GATES:

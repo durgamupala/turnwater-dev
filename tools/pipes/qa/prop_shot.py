@@ -9,6 +9,11 @@ try:   # real GPU or an honest CPU (12 Dec: the old loop enabled only the CPU wh
   from cycles_gpu import use_gpu; use_gpu(sc)
 except Exception as _e: print('CYCLES_DEVICE_ERR', repr(_e)[:80])
 sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
+# render realism (Duet b3, 15 Dec): RR_* flags, each on by default, =0 gives the old setup. RR_SAMPLES: 64 samples + the
+# denoiser smoothed fine texture into plastic and left sun-glint blotches on glossy panels (car bonnets); a photo keeps grain
+RR_SAMPLES = int(os.environ.get('RR_SAMPLES', '0'))   # opt-in (hukg42 16 Dec: neutral on checked refs, controls unchanged; see LESSONS)
+if RR_SAMPLES > 0: sc.cycles.samples = RR_SAMPLES; sc.cycles.sample_clamp_indirect = 10.0; sc.cycles.denoising_prefilter = 'ACCURATE'
+def _rr(flag): return os.environ.get(flag, '0') not in ('0', '')   # opt-in: RR_EDGE=1 RR_EYE=1 RR_STUDIO_ENV=1
 sc.cycles.transparent_max_bounces = 64   # dense alpha cut-outs (grass clumps, crowns, wheat) went black past the default 8 layers (animals/plants thread 11 Dec)
 VIEW = os.environ.get('VIEW', 'AgX'); sc.view_settings.view_transform = VIEW; sc.view_settings.look = 'AgX - Medium High Contrast' if VIEW == 'AgX' else 'None'   # VIEW lab: AgX bleaches bright tops (top_check)
 sky = json.load(open(os.path.join(SKY, 'sky.json')))['times'][T]; YAW = math.radians(sky.get('yaw_deg', 0))
@@ -221,7 +226,7 @@ if os.environ.get('SIDE_ON'):   # build thread 11 Dec: bicycles/cars are photogr
   pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
 SPEC_MAX = float(os.environ.get('SPEC_MAX', '0.2' if not STUDIO else '9'))
-import re as _re; _GLOSSY = _re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), _re.I)   # same list as qa/low_spec.py
+import re as _re; _GLOSSY = _re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair' + (r'|paint|clearcoat|chrome|lens|mirror|visor' if _rr('RR_GLOSS_NAMES') else '')), _re.I)   # same list as qa/low_spec.py
 for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes and not _GLOSSY.search(sl.material.name)}:
   # field: rough wood/stone/hide tops mirrored the bright sky at the grazing view and read grey-white, then the meter
   # darkened the rest (build thread 11 Dec: ladder control rung tops luma 0.66 sat 0.06 vs brown sides). Cap dielectric
@@ -230,6 +235,18 @@ for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g 
     if nd_.type == 'BSDF_PRINCIPLED' and not nd_.inputs['Metallic'].is_linked and nd_.inputs['Metallic'].default_value < 0.5:
       si_ = nd_.inputs['Specular IOR Level']
       if not si_.is_linked: si_.default_value = min(si_.default_value, SPEC_MAX)
+# RR_EDGE: no made thing has a mathematically sharp edge; real edges are rounded a few mm and catch a line of light, which
+# is much of how a photo reads hard, solid form (CG tell: flat faces meeting at razor edges, panels with no highlight).
+# A Cycles bevel normal on every subject surface (geometry unchanged); radius RR_EDGE_R m, auto by subject size.
+if _rr('RR_EDGE'):
+  _er = float(os.environ.get('RR_EDGE_R', '0') or 0) or min(0.012, max(0.0008, 0.0012 * size)); _ne = 0
+  for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+    nt_ = m_.node_tree
+    for nd_ in [x for x in nt_.nodes if x.type == 'BSDF_PRINCIPLED']:
+      bv_ = nt_.nodes.new('ShaderNodeBevel'); bv_.samples = 8; bv_.inputs['Radius'].default_value = _er; ni_ = nd_.inputs['Normal']
+      if ni_.is_linked: nt_.links.new(ni_.links[0].from_socket, bv_.inputs['Normal'])
+      nt_.links.new(bv_.outputs['Normal'], ni_); _ne += 1
+  print('RR_EDGE r', round(_er, 4), 'bsdfs', _ne)
 CAO = float(os.environ.get('CONTACT_AO', '0.3'))   # paste_gate 11 Dec: 0.55 read as a painted-on blot (contact 0.77)
 if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get('WATERLINE'):
   # contact darkening: a shadow catcher only gets the sun shadow, so where a thing touches the soil there is no occlusion
@@ -272,6 +289,11 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   # write OUT.grounding.json so qa/precheck.sh (and any verdict) marks it INVALID instead of PASS.
   _sm = globals().get('_SETTLE_M', 'skip'); _cmin = int(os.environ.get('CONTACT_MIN', '10'))
   _float = ((_sm is None) and os.environ.get('ROOTED') != '1') or len(low) < _cmin   # ROOTED=1 (plants, flb540): stems under a wide crown fail settle's seated-share rule; contact points still decide
+  # held aloft by a checked physical cause (tw.held_by buoyancy/water/swim + held_by_checked, same rule as world_rules): not floating (highward 15 Dec)
+  for _o in bpy.data.objects:
+    try: _tw = json.loads(_o.get('tw')) if isinstance(_o.get('tw'), str) else {}
+    except Exception: _tw = {}
+    if _tw.get('held_by') in ('buoyancy', 'water', 'swim') and _tw.get('held_by_checked'): _float = False; print('SHOT_HELD_BY', _tw['held_by'])
   json.dump({'settle_m': None if _sm in (None, 'skip') else float(_sm), 'settle_ran': _sm != 'skip', 'contact_pts': int(len(low)),
              'contact_min': _cmin, 'floating': bool(_float)}, open(OUT + '.grounding.json', 'w'))
   if _float: print('SHOT_FLOATING settle', _sm, 'contact_pts', len(low), '(< %d or no settle): shot INVALID for verdicts' % _cmin)
@@ -360,6 +382,14 @@ if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: 
 if 'CAM_ELEV' not in os.environ and os.environ.get('HANG') and not STUDIO: ELEV = float(os.environ.get('HANG_ELEV', '-7'))   # hanging cabins are photographed from below, against sky and hills (real aerial-tram photos)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * math.cos(math.radians(ELEV)) + mathutils.Vector((0, 0, dist * math.sin(math.radians(ELEV))))
+# RR_EYE: a car, a cart or a boat on its trailer is photographed by a person standing beside it, lens at eye height
+# (RR_EYE_H, 1.5 m), nearly level. A fixed 20-22 deg down-angle from several metres put the lens 3-4 m up: the
+# looking-down 'scale model on a table' view that reads as a render, and above the backplate's own 1.6 m horizon.
+# Subjects RR_EYE_MIN (1.2 m) and larger, not buildings (own rule), and not when the caller set the angle or the setup.
+EYE_ON = (_rr('RR_EYE') and not BUILDING and size >= float(os.environ.get('RR_EYE_MIN', '1.2')) and 'CAM_ELEV' not in os.environ
+          and not os.environ.get('WATERLINE') and not os.environ.get('HANG') and not float(os.environ.get('FIELD_INSIDE', '0') or 0))
+EYE_Z = lo.z + float(os.environ.get('RR_EYE_H', '1.5'))
+if EYE_ON: cam.location.z = EYE_Z; print('RR_EYE z', round(EYE_Z - lo.z, 2))
 if BUILDING:   # a person close in with a wide lens, as the reference photos are (house fills the frame, eave looming)
   cam.data.lens = float(os.environ.get('BUILDING_LENS', '35'))
   if os.environ.get('OPEN_DOORS', '1') == '1':   # doors stand open in daytime photos: the dark doorway is the house's face
@@ -404,6 +434,7 @@ for it in range(7):
   k = max((u1 - u0), (v1 - v0)) / FILL
   tgt = c; off = cam.location - tgt; k = max(k, (0.55 if BUILDING else 0.8) * size / max(off.length, 1e-6)); cam.location = tgt + off * k   # never inside the object
   if BUILDING: cam.location.z = lo.z + 1.65
+  elif EYE_ON: cam.location.z = EYE_Z
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
@@ -695,6 +726,51 @@ if os.environ.get('HANG') and not STUDIO:
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median
 # of real outdoor reference photos), checked on a small preview render. Field look stays AgX Medium High Contrast (High
 # overshot contrast by z +1.6 once front-lit, props12). Only the controls tell whether this is right: they must pass first.
+# RR_STUDIO_ENV: the studio sky was one flat 0.8 grey, so glossy things (paint, glass, metal, glaze) mirrored nothing and
+# read as clay; real studio photos show a big overhead softbox and a long low fill strip as clean shapes in every gloss,
+# walls falling off toward the horizon, and the floor sweeping up into the wall with no horizon line (a cove). Scaled so
+# a horizontal surface gets the same irradiance as the old flat grey and a side facing the lens about the same share
+# (logged as side/top; flat grey 0.5), so the studio exposure, top/side and colour numbers hold.
+if STUDIO and _rr('RR_STUDIO_ENV'):
+  import numpy as _np
+  hv_ = cam.location - c; hv_.z = 0; hv_ = hv_.normalized() if hv_.length > 1e-6 else mathutils.Vector((1, 0, 0))
+  SB_, ST_ = float(os.environ.get('RR_SOFTBOX', '2.0')), float(os.environ.get('RR_STRIP', '8.0'))
+  def _ss(a, b, x): t = _np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+  def _L(x, y, z): return 0.45 + 0.35 * _ss(-0.02, 0.9, z) + SB_ * _ss(0.75, 0.79, z) + ST_ * _ss(0.3, 0.35, x * hv_.x + y * hv_.y) * _ss(0.18, 0.2, z) * (1 - _ss(0.3, 0.32, z))
+  _th, _ph = _np.meshgrid((_np.arange(540) + 0.5) / 540 * math.pi / 2, (_np.arange(1080) + 0.5) / 1080 * 2 * math.pi, indexing='ij')
+  _x, _y, _z = _np.sin(_th) * _np.cos(_ph), _np.sin(_th) * _np.sin(_ph), _np.cos(_th)
+  _dw = _np.sin(_th) * (math.pi / 2 / 540) * (2 * math.pi / 1080); _Lg = _L(_x, _y, _z); _E = float((_Lg * _z * _dw).sum()); _k = math.pi * 0.8 / _E
+  _Ev = float((_Lg * _np.clip(_x * hv_.x + _y * hv_.y, 0, None) * _dw).sum())   # a vertical face turned to the lens
+  wn_ = sc.world.node_tree; N_ = wn_.nodes; Lw_ = wn_.links; bgn_ = N_['Background']
+  for l_ in list(bgn_.inputs[0].links): Lw_.remove(l_)
+  tc_ = N_.new('ShaderNodeTexCoord'); nv_ = N_.new('ShaderNodeVectorMath'); nv_.operation = 'NORMALIZE'; Lw_.new(tc_.outputs['Generated'], nv_.inputs[0])
+  sp_ = N_.new('ShaderNodeSeparateXYZ'); Lw_.new(nv_.outputs[0], sp_.inputs[0])
+  def _mr(sock, a, b):
+    m_ = N_.new('ShaderNodeMapRange'); m_.interpolation_type = 'SMOOTHSTEP'; m_.inputs['From Min'].default_value = a; m_.inputs['From Max'].default_value = b; Lw_.new(sock, m_.inputs['Value']); return m_.outputs['Result']
+  def _op(op, a, b):
+    m_ = N_.new('ShaderNodeMath'); m_.operation = op
+    for i_, v_ in enumerate((a, b)):
+      if isinstance(v_, float): m_.inputs[i_].default_value = v_
+      else: Lw_.new(v_, m_.inputs[i_])
+    return m_.outputs[0]
+  dh_ = N_.new('ShaderNodeVectorMath'); dh_.operation = 'DOT_PRODUCT'; dh_.inputs[1].default_value = (hv_.x, hv_.y, 0); Lw_.new(nv_.outputs[0], dh_.inputs[0])
+  base_ = _op('MULTIPLY_ADD', _mr(sp_.outputs['Z'], -0.02, 0.9), 0.35); base_.node.inputs[2].default_value = 0.45
+  box_ = _op('MULTIPLY', _mr(sp_.outputs['Z'], 0.75, 0.79), SB_)
+  band_ = _op('MULTIPLY', _mr(sp_.outputs['Z'], 0.18, 0.2), _op('SUBTRACT', 1.0, _mr(sp_.outputs['Z'], 0.3, 0.32)))
+  strip_ = _op('MULTIPLY', _op('MULTIPLY', _mr(dh_.outputs['Value'], 0.3, 0.35), band_), ST_)
+  tot_ = _op('MULTIPLY', _op('ADD', _op('ADD', base_, box_), strip_), _k)
+  cg_ = N_.new('ShaderNodeCombineColor'); [Lw_.new(tot_, cg_.inputs[i_]) for i_ in range(3)]; Lw_.new(cg_.outputs[0], bgn_.inputs[0])
+  # the cove: the floor curves up into a wall behind the subject (radius R), so a low camera sees no floor edge
+  R_ = max(1.0, 1.2 * size); D_ = 0.75 * size + 0.5; W_ = 30 * size; H_ = 12 * size; z0_ = g.location.z
+  vs_, fs_ = [], []; prof_ = [(D_ + R_ * math.sin(t_ * math.pi / 32), R_ * (1 - math.cos(t_ * math.pi / 32))) for t_ in range(17)] + [(D_ + R_, H_)]
+  sd_ = mathutils.Vector((-hv_.y, hv_.x, 0))
+  for u_, zz_ in prof_:
+    for e_ in (-1, 1): p_ = c - hv_ * u_ + sd_ * (e_ * W_ / 2); vs_.append((p_.x, p_.y, z0_ + zz_ + 0.0005))
+  for i_ in range(len(prof_) - 1): fs_.append((2 * i_, 2 * i_ + 1, 2 * i_ + 3, 2 * i_ + 2))
+  cm_ = bpy.data.meshes.new('studio_cove'); cm_.from_pydata(vs_, [], fs_); cm_.update(); [setattr(pl_, 'use_smooth', True) for pl_ in cm_.polygons]
+  cv_ = bpy.data.objects.new('studio_cove', cm_); sc.collection.objects.link(cv_); cv_['tw_aux'] = 1; cm_.materials.append(g.data.materials[0])
+  cv_.visible_shadow = False; cv_.visible_diffuse = False   # seen by the lens and in gloss only: the studio key is a rim light from behind, and a solid wall there put the subject in shade
+  print('RR_STUDIO_ENV k', round(_k, 3), 'side/top', round(_Ev / _E, 3), '(flat grey 0.5)', 'softbox', SB_, 'strip', ST_, 'cove r', round(R_, 2))
 METER = float(os.environ.get('METER', '0' if STUDIO else '0.44'))
 if METER > 0:
   if not STUDIO and VIEW == 'AgX': sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - Medium High Contrast').replace('_', ' ')
@@ -748,6 +824,16 @@ if 'GP_MIX' in globals() and os.environ.get('GROUND_PATCH_LOOP', '1') == '1':
   sc.render.resolution_percentage = 100; sc.cycles.samples = smp
   try: os.remove(tmp_)
   except OSError: pass
+# 15 Dec (works thread): a camera env carried over from another item (FIELD_INSIDE) framed an empty forest and photo_ref
+# still scored it (realness -1.3). Write how much of the subject the final camera sees: precheck marks a frame that
+# shows under FRAME_MIN_IN (0.3) of the subject's points, or a subject under FRAME_MIN_COVER (0.01) of the frame, INVALID.
+try:
+  bpy.context.view_layer.update(); _q = [w2c(sc, cam, p_) for p_ in P3]
+  _in = [x for x in _q if x.z > 0 and 0 <= x.x <= 1 and 0 <= x.y <= 1]
+  _cov = ((max(x.x for x in _in) - min(x.x for x in _in)) * (max(x.y for x in _in) - min(x.y for x in _in))) if len(_in) > 2 else 0.0
+  json.dump({'in_frame': round(len(_in) / max(1, len(_q)), 4), 'frame_cover': round(_cov, 4), 'points': len(_q)}, open(OUT + '.frame.json', 'w'))
+  print('FRAME_CHECK in_frame %.3f cover %.3f' % (len(_in) / max(1, len(_q)), _cov))
+except Exception as e: print('FRAME_CHECK_SKIP', repr(e)[:80])
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
 if float(os.environ.get('CAMERA_POST', '1')) > 0:     # what a real camera adds (qa/camera_post.py); studio too since studiolab1 (11 Dec): +0.2..0.5 realness on every real-scan control
   import numpy as _np, camera_post

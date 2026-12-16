@@ -13,7 +13,7 @@
   "blimp advertising"
  ],
  "photo": {
-  "query": "rigid airship | airship moored on ground | oi:Balloon",
+  "query": "rigid airship | airship moored on ground | blimp on mooring mast | blimp in flight low",
   "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",

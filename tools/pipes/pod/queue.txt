@@ -480,3 +480,6 @@ p67space14b@p67: grep -qx project-thread-g4lufs.space14b /workspace/.jobs-done &
 p66sndwait1@p66: timeout 3300 bash -c 'while pgrep -f pod_worker.sh >/dev/null; do sleep 60; done'
 p66sndwait2@p66: timeout 3300 bash -c 'while pgrep -f pod_worker.sh >/dev/null; do sleep 60; done'
 pushtest@p68: echo PUSH_TEST_OK $(date -u +%FT%TZ) > /workspace/results/pushtest.txt; cat /workspace/results/pushtest.txt
+
+# 16 Dec (hukg42, vehicles): Commons/Met ref fetch for coach, goods van, tug, cart, motorcar (Open Images sets TOO FEW after eye-check). Refs land in results/refcache.
+vehrefs16: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs16/subjects.json /workspace/results/vehrefs16 > /workspace/results/vehrefs16.log 2>&1; tail -40 /workspace/results/vehrefs16.log

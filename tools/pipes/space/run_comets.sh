@@ -14,8 +14,8 @@ import json, sys, os, glob; R = sys.argv[1]
 # lack of matching refs failed the wide view that passes the CPU pre-check on its own)
 it = [{'id': 'comet', 'query': 'comet long exposure photograph | comet ion tail dust tail astrophotography | bright comet night sky telescope | nasa:comet NEOWISE | nasa:comet Hale-Bopp', 'n': 30,
        'renders': sorted(glob.glob('%s/comets/*_wide.png' % R)), 'not': ['an artist impression', 'a diagram', 'a meteor']},
-      {'id': 'comet_head', 'query': 'comet coma telescope close-up | green comet head astrophotography | comet nucleus coma ion tail telescope image | nasa:comet coma', 'n': 30,
-       'renders': sorted(glob.glob('%s/comets/*_head.png' % R)), 'not': ['an artist impression', 'a diagram', 'a meteor']}]
+      {'id': 'comet_head', 'query': 'comet coma telescope close-up | green comet astrophotography | comet nucleus coma ion tail telescope image | nasa:comet coma', 'n': 30,
+       'renders': sorted(glob.glob('%s/comets/*_head.png' % R)), 'not': ['an artist impression', 'a diagram', 'a meteor', 'an emission nebula', 'a false-colour space telescope image']}]
 print(json.dumps([x for x in it if x['renders']]))
 PY
 $PY $Q/photo_ref.py $R/photo_items.json $R/photo || true

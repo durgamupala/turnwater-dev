@@ -8,7 +8,7 @@
    "size": 1.4,
    "tris": 8000,
    "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash",
-   "photo_query": "stone campfire ring",
+   "photo_query": "stone campfire ring | fire pit stones | stone fire pit | campfire stone circle | ring of stones campfire",
    "use": "hearth",
    "density": 2500,
    "control": "stone_fire_pit",
@@ -45,6 +45,13 @@
     "a steel fire ring with a grill",
     "a metal fire pit",
     "a brick barbecue"
+   ],
+   "not_title": [
+    "sign",
+    "council",
+    "trash",
+    "bonfire",
+    "wiknic"
    ]
   },
   {
@@ -91,7 +98,11 @@
     "drawing",
     "fragment"
    ],
-   "weather": "clay"
+   "weather": "clay",
+   "not_title": [
+    "flower pot painted",
+    "lilies"
+   ]
   },
   {
    "id": "reed_basket",
@@ -310,7 +321,13 @@
     "a single rock"
    ],
    "photo_query": "flint nodule on foreshore | flint nodules on the beach | flint nodule | pyrite nodule in rock",
-   "not_title": ["fault in the", "shale", "formation", "outcrop"],
+   "not_title": [
+    "fault in the",
+    "shale",
+    "formation",
+    "outcrop",
+    "vanport"
+   ],
    "use": "grip",
    "density": 2600,
    "control": "coast_rocks_03",

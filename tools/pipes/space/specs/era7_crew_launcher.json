@@ -212,12 +212,12 @@
     "al_li": [
      "metal_plate",
      [
-      0.62,
-      0.62,
-      0.61
+      0.78,
+      0.78,
+      0.77
      ],
      0.25,
-     0.0,
+     1.0,
      2700
     ],
     "al_li_frost": [
@@ -277,7 +277,8 @@
      {
       "smooth": true,
       "rough": 0.45,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "window_glass": [
@@ -293,7 +294,8 @@
      {
       "smooth": true,
       "rough": 0.05,
-      "metal": 0.0
+      "metal": 0.0,
+      "spec": 1.0
      }
     ],
     "seat_fabric": [
