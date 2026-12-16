@@ -321,9 +321,9 @@ def game_console():
   # 16 Dec owner redo ('near greyscale', no vents/seams/buttons): two-tone (warm pale-grey satin top shell over the matte
   # charcoal core), a real parting seam (upper and lower shells 1.2 mm apart over a recessed core), side intake grilles,
   # rear exhaust slots, raised power + eject keys with a status LED, ports with their tongues.
-  top = mat_once('ctop', lambda: flat_mat('console top shell satin plastic', (0.50, 0.50, 0.48), rough=0.45, spec=0.4))
+  top = mat_once('ctop', lambda: flat_mat('console top shell satin plastic', (0.44, 0.44, 0.425), rough=0.45, spec=0.4))
   zs = 0.004 + H_ * 0.46   # parting seam height
-  shell = mat_once('cshell', lambda: flat_mat('console shell satin plastic', (0.22, 0.22, 0.215), rough=0.5, spec=0.4))   # 16 Dec: shells = top gave low contrast (z -1.7); mid-grey shells keep top/side luma near real consoles
+  shell = mat_once('cshell', lambda: flat_mat('console shell satin plastic', (0.12, 0.12, 0.118), rough=0.5, spec=0.4))   # 16 Dec: shells = top gave low contrast (z -1.7); mid-grey shells keep top/side luma near real consoles
   parts.append(mesh_obj(ID + '_lowershell', rrect_slab(W_, D_, zs - 0.0006 - 0.004, 0.012, 0.003, (0, 0, 0.004)), shell))   # pod 16 Dec: pale top over black sides failed top_check (luma 0.89 vs 0.21): shells match the top, black shows only in the seams
   parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, 0.004 + H_ - zs - 0.0006, 0.012, 0.003, (0, 0, zs + 0.0006)), shell))
   parts.append(mesh_obj(ID + '_seam', rrect_slab(W_ - 0.0024, D_ - 0.0024, 0.006, 0.011, 0.0, (0, 0, zs - 0.003)), plastic('seam', (0.012, 0.012, 0.013), 0.7)))
