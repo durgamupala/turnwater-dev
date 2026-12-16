@@ -1216,3 +1216,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 - 16 Dec (vehicles, Duet motorcar pass 2 review): merged with MC_CORE/COAT/PULL/TYRE on and side_on -50. Gates pass. 3-view realness -10.03, against -9.99 before: level. The scan-roadster control from the same new angle scores -8.86, so this ref set still cannot judge the motorcar; a brass-era control or show/museum refs are needed.
 - 16 Dec: hatchback side_on -45 (more front) scored worse (-3.52, rank 0.0 vs 0.077 at -30): kept -30.
+
+## Small detail + framing (16 Dec, owner eye review of 20 items)
+- Problem: items with passing scores still read plain or toy-like to the owner (torch without knurling or bezel, switch without screws or wire, console without seams, laptop without hinges). Items built from real data or scans read real.
+- Gate 1: qa/detail_gate.py (run by use_gate.py). Each item/type in qa/detail_requirements.json lists its small parts by name words (geometry required; {"mat": true} lets a texture count, e.g. knurling) plus optional min_small separate small pieces. Calibrated: owner-final fire_extinguisher PASS; owner-flagged flashlight, game_console, laptop, light_switch FAIL on exactly the faults the owner named. Unlisted items are reported, not failed: EACH THREAD ADDS ITS OWN ITEMS' LISTS (what real photos of the thing always show).
+- Gate 2: qa/framing.py (run by photo_ref.py for prop_shot renders with a .frame.json): subject box in our frame vs the subject box rembg finds in each real ref photo. FIX when ours < 0.6 x real median (or cropped tighter than any). FRAMING=0 off. Quern: ours 0.72 vs real median 0.40 (fine).
