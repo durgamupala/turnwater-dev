@@ -124,6 +124,49 @@ def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
   me.uv_layers.new(); log_uv(o); jitter(o, min(t, R) * 0.04); return finish(o, mat)
 
 
+
+def _small(bm, p, d, sink, mat, name):
+  """place a small part built along +z at the origin onto surface point p, its axis along d, seated sink metres
+  into the surface (2 mm: no flush faces for world 'surfaces'); keeps the build's random stream unchanged"""
+  d = V3(d).normalized(); R = V3((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+  bm.transform(Matrix.Translation(V3(p) - d * sink) @ R)
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); st_ = rnd.getstate(); log_uv(o); rnd.setstate(st_); return finish(o, mat)
+
+
+def nut(p, d, r, mat, washer=True, end=True, sink=0.002):
+  """a hex nut (and washer, and the bolt's threaded end) on surface point p, axis d out of the surface; r = bolt
+  radius (16 Dec owner review: machines read plain without their fasteners; qa/detail_gate counts small parts)"""
+  bm = bmesh.new(); z = 0.0
+  if washer:
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r * 2.1, radius2=r * 2.1, depth=r * 0.25, matrix=Matrix.Translation((0, 0, r * 0.125))); z = r * 0.25
+  bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r * 1.75, radius2=r * 1.75, depth=r * 0.85, matrix=Matrix.Translation((0, 0, z + r * 0.42)))
+  if end: bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=r, radius2=r * 0.8, depth=r * 0.6, matrix=Matrix.Translation((0, 0, z + r * 0.85 + r * 0.25)))
+  return _small(bm, p, d, sink, mat, 'nut')
+
+
+def rivet(p, d, r, mat, sink=0.002):
+  """a snap-head rivet (or round bolt head) on surface point p, axis d"""
+  bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=5, radius=r)
+  for v in bm.verts: v.co.z = max(v.co.z, 0.0) * 0.6
+  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=r * 0.01)
+  return _small(bm, p, d, sink, mat, 'rivet')
+
+
+def nuts_ring(c, d, R, n, r, mat, a0=0.0, **kw):
+  """n nuts on a bolt circle of radius R round c, in the plane normal to d"""
+  d = V3(d).normalized(); u = d.orthogonal().normalized(); w = d.cross(u)
+  return [nut(V3(c) + (u * math.cos(a0 + 2 * math.pi * k / n) + w * math.sin(a0 + 2 * math.pi * k / n)) * R, d, r, mat, **kw) for k in range(n)]
+
+
+def cable(pts, r, mat, sides=10):
+  """a flexible cable or wire run through points (a rounded joint at each bend)"""
+  pts = [V3(q) for q in pts]
+  for a, b in zip(pts, pts[1:]): bar(a, b, r, mat, sides=sides)
+  for q in pts[1:-1]:
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=sides, v_segments=5, radius=r * 1.02); _small(bm, q, (0, 0, 1), 0.0, mat, 'bend')
+
+
 # ------------------------------------------------------------------------------------------------ era I log bridge
 def log_bridge():
   L = F['log_l']; d = F['log_d']; gap = F['log_gap']; crib_h = F['crib_h']; span = F['span_m']
@@ -1965,6 +2008,7 @@ _mat('dyn_lam', None, 'green_metal_rust', 6.0, metal=1.0, target=(0.12, 0.12, 0.
 _mat('dyn_copper', None, 'green_metal_rust', 6.0, metal=1.0, target=(0.45, 0.22, 0.12), contrast=0.35, rough=0.35)
 _mat('dyn_coil', None, 'hessian_230', 10.0, target=(0.16, 0.1, 0.05), contrast=0.5, rough=0.6)   # field coils: cotton tape over the copper, varnished
 _mat('dyn_brass', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.35, 0.26, 0.12), contrast=0.4, rough=0.35)
+_mat('dyn_cable', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.022, 0.019, 0.016), contrast=0.4, rough=0.7)   # cotton-braided rubber lead
 _mat('dyn_carbon', None, 'rock_boulder_dry', 8.0, target=(0.03, 0.03, 0.03), contrast=0.4, rough=0.6)
 _mat('slate', None, 'rock_face_03', 4.0, target=(0.05, 0.055, 0.06), contrast=0.4, rough=0.5)
 
@@ -2004,6 +2048,24 @@ def dynamo():
   panel(V3((0.33, -0.2, (0.083 + 0.4) / 2)), (0.06, 0.06, 0.4 - 0.083), 'dyn_iron', bevel=0.1)
   panel(V3((0.33, -0.2, 0.403 + 0.08)), (0.03, 0.24, 0.16), 'slate', bevel=0.1)
   for yt in (-0.27, -0.13): bar(V3((0.348, yt, 0.49)), V3((0.39, yt, 0.49)), 0.012, 'dyn_brass', sides=10)
+  # small parts real dynamos always show (16 Dec detail review): commutator bars split by mica, bedplate holding-down
+  # bolts, foot bolts, pedestal cap nuts, an oil cup, terminal nuts and the two brush leads to the terminal board
+  for k in range(24):
+    a_ = 2 * math.pi * k / 24; rr_ = rc_ - 0.0005
+    bar(V3((rr_ * math.cos(a_), yc - 0.04, zc + rr_ * math.sin(a_))), V3((rr_ * math.cos(a_), yc + 0.04, zc + rr_ * math.sin(a_))), 0.0018, 'dyn_carbon', sides=6)
+  for sx in (-1, 1):
+    for yy in (0.02 - 0.6, 0.02 + 0.6): nut(V3((sx * 0.34, yy, 0.08)), (0, 0, 1), 0.014, 'dyn_steel')
+    for yf in (-0.11, 0.11): nut(V3((sx * 0.17, yf, zc - Ro - 0.003)), (0, 0, 1), 0.011, 'dyn_steel')
+  for yb, w_ in ((yb0, 0.3), (yb1, 0.18)):
+    panel(V3((0, yb, zc + 0.075 + 0.012)), (w_ - 0.02, 0.09, 0.026), 'dyn_iron', bevel=0.15)   # bearing cap
+    for sx in (-1, 1): nut(V3((sx * (w_ / 2 - 0.03), yb, zc + 0.075 + 0.025)), (0, 0, 1), 0.01, 'dyn_steel')
+  disc(V3((0, yb1, zc + 0.075 + 0.025 + 0.02)), 0.016, 0.04, 'dyn_brass', seg=16)   # oil cup on the pulley-side cap
+  disc(V3((0, yb1, zc + 0.075 + 0.025 + 0.044)), 0.02, 0.01, 'dyn_brass', seg=16)
+  for yt in (-0.27, -0.13): nut(V3((0.345, yt, 0.49)), (1, 0, 0), 0.012, 'dyn_brass', end=False)
+  for sx in (-1, 1): nut(V3((0, 0.02 + sx * 0.62, 0.08)), (0, 0, 1), 0.012, 'dyn_steel')
+  xs_ = rc_ + 0.033 + 0.003 + 0.012
+  cable([(xs_, -0.385, zc + 0.016), (0.26, -0.385, 0.6), (0.42, -0.385, 0.56), (0.42, -0.27, 0.5), (0.395, -0.27, 0.49)], 0.007, 'dyn_cable')
+  cable([(-xs_, -0.385, zc + 0.016), (-0.06, -0.385, 0.72), (0.3, -0.385, 0.72), (0.44, -0.385, 0.62), (0.44, -0.13, 0.5), (0.395, -0.13, 0.49)], 0.007, 'dyn_cable')
   mover('armature', 'rotate', (0, 1, 0), V3((0, 0, zc)), [cyl_r(V3((0, -la / 2 - 0.05, zc)), V3((0, la / 2 + 0.05, zc)), ra + 0.003), cyl_r(V3((0, y_s0 - 0.01, zc)), V3((0, y_s1 + 0.01, zc)), rs + 0.002),
         cyl_r(V3((0, yc - 0.045, zc)), V3((0, yc + 0.045, zc)), rc_ + 0.002), cyl_r(V3((0, F['pulley_y'] - F['pulley_t'] / 2 - 0.005, zc)), V3((0, F['pulley_y'] + F['pulley_t'] / 2 + 0.005, zc)), F['pulley_r'] + 0.004)],
         'drive', reach_from='tend', journal_r=rs, range_deg=[0, 360], whole=True)
