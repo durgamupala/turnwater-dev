@@ -211,6 +211,66 @@
      "bracket"
     ]
    }
+  },
+  "era6_suborbital_hop": {
+   "details": {},
+   "min_small": 81,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_crew_launcher": {
+   "details": {},
+   "min_small": 225,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_moon_lander": {
+   "details": {},
+   "min_small": 93,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_moon_rover": {
+   "details": {},
+   "min_small": 47,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_rail_sounder": {
+   "details": {},
+   "min_small": 56,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_rail_sounder_flight": {
+   "details": {},
+   "min_small": 37,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_relay_satellite": {
+   "details": {},
+   "min_small": 80,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era7_return_capsule": {
+   "details": {},
+   "min_small": 54,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "era8_orbital_station": {
+   "details": {},
+   "min_small": 164,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "eraB_crossing_car": {
+   "details": {},
+   "min_small": 41,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "eraB_door_gate": {
+   "details": {},
+   "min_small": 50,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
+  },
+  "eraB_transfer_ship": {
+   "details": {},
+   "min_small": 125,
+   "note": "space craft (craft.py bake = one mesh, part names do not survive): small-part floor = 80 % of the 16 Dec build; named parts (hinges, RCS quads, antennas, rails, fasteners) are in the craft assembly record, checked by invent assembly + space/craft_gates"
   }
  }
 }
