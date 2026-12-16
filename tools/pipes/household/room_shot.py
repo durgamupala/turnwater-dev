@@ -86,6 +86,10 @@ bpy.context.view_layer.update()
 ms = [o for o in obs if o.type == 'MESH']
 pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+if os.environ.get('FRAME_SKIP'):   # 16 Dec: thin trailing parts (a kettle lead running back to the socket) must not set the framing
+  import re as _re; _fp = [o.matrix_world @ v.co for o in ms if not _re.search(os.environ['FRAME_SKIP'], o.name) for v in o.data.vertices]
+  for i in (0, 1): lo[i] = min(p[i] for p in _fp); hi[i] = max(p[i] for p in _fp)   # placement + aim follow the framed parts (z rest keeps every part)
+  dims = Vector([max(p[i] for p in _fp) - min(p[i] for p in _fp) for i in range(3)])
 # USE_STATE=on: lights switched on (emitter glows + a lamp of the node's lumen/kelvin); USE_STATE=open: hinged parts
 # turned to their open angle. Shows an item being used in the same shot.
 US = os.environ.get('USE_STATE', '')

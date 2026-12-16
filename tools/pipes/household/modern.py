@@ -585,15 +585,36 @@ def r_kettle():
   # 15 Dec: real kettle photos (eye-checked refs) are gloss white plastic, brushed steel or gloss black jugs; the matte oat
   # enamel (shared with the owner-final stove, never change mo_enamel) read as plaster. KETTLE_FINISH=oat keeps the old look
   fin = os.environ.get('KETTLE_FINISH', 'white')   # 3-view on eye-checked refs: oat -4.5 rank 0, white -3.6 rank 0.17 (close framing: PASS), steel -5.2, black -5.3
-  if fin == 'white': oat = mat_once('mo_kettle_white', lambda: flat_mat('kettle body gloss white plastic', (0.80, 0.80, 0.78), rough=0.16, spec=0.5))
+  if fin == 'white': oat = mat_once('mo_kettle_white', lambda: flat_mat('kettle body gloss white plastic', (0.80, 0.80, 0.78), rough=0.12, spec=0.5, bump=0.3))   # 16 Dec review: grime + strong micro grain read as plaster   # 16 Dec review: micro grain + weather read as plaster
   if fin == 'black': oat = mat_once('mo_kettle_black', lambda: flat_mat('kettle body gloss black plastic', (0.035, 0.035, 0.037), rough=0.14, spec=0.5))
   if fin == 'steel': oat = mat_once('mo_kettle_steel', lambda: brushed_mat('kettle body brushed stainless steel', base=(0.70, 0.70, 0.69)))
   if fin != 'oat': gph = mat_once('mo_kettle_handle', lambda: flat_mat('kettle handle gloss black plastic', (0.03, 0.03, 0.032), rough=0.22, spec=0.5)); brz = gph if fin != 'black' else brz
   zb = 0.024   # power base height
   bp = bm_lathe([(0, 0), (0.092, 0), (0.095, 0.004), (0.095, 0.016), (0.088, zb), (0.03, zb), (0.03, zb + 0.004), (0, zb + 0.004)], 64)
   parts.append(mesh_obj(ID + '_base', bp, gph))
-  cord = [Vector((0.09, 0.03, 0.006)), Vector((0.14, 0.05, 0.003)), Vector((0.22, 0.12, 0.003))]
-  parts.append(mesh_obj(ID + '_cord', bm_tube(cord, 0.0028, 10), mo_rubber()))
+  # 16 Dec review: the cord was a stiff straight rod with no plug. Now it leaves the base, lies on the worktop in a slack
+  # S-curve (every point at z = radius) and ends in a moulded plug
+  cr = 0.0028; cord = [Vector(c) for c in ((0.088, 0.035, 0.007), (0.110, 0.070, cr), (0.135, 0.120, cr), (0.118, 0.180, cr), (0.128, 0.250, cr), (0.120, 0.320, cr))]   # slack lead back toward the wall socket; room_env FRAME_SKIP keeps it out of the framing (a plug in view cost -0.8 realness)
+  if os.environ.get('KETTLE_PLUG', '1') == '0': cord = [Vector((0.09, 0.03, 0.006)), Vector((0.14, 0.05, 0.003)), Vector((0.22, 0.12, 0.003))]   # ablation: the old straight lead
+  def _crd(P, n=8):   # Catmull-Rom through the lead's points (straight segments read as a kinked rod)
+    out = []
+    for i in range(len(P) - 1):
+      p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+      for k in range(n):
+        t = k / n; out.append(Vector([0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(3)]))
+    return out + [Vector(P[-1])]
+  cord = [Vector((q.x, q.y, max(q.z, cr))) for q in _crd(cord)]
+  cm = bm_tube(cord, cr, 12)
+  for v in cm.verts: v.co.z = max(v.co.z, 0.0002)   # spline overshoot never dips under the worktop
+  parts.append(mesh_obj(ID + '_cord', cm, mo_rubber()))
+  if os.environ.get('KETTLE_PLUG', '1') == '1':
+    pa = math.atan2(0.99, -0.11); cp, sp_ = math.cos(pa), math.sin(pa); P0 = (0.120 + 0.021 * cp, 0.320 + 0.021 * sp_)
+    pl = mo_rbox(0.042, 0.026, 0.018, (0, 0, 0), r=0.005, axis='z', bevel=0.002); bmesh.ops.rotate(pl, verts=pl.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(pa, 3, 'Z'))
+    o = mesh_obj(ID + '_cord_plug', pl, gph); o.location = (P0[0], P0[1], 0.009); parts.append(o)
+    for k in (-1, 1):   # the two pins
+      pn = mo_rbox(0.012, 0.0024, 0.0045, (0, 0, 0), r=0.0006, axis='y', bevel=0.0004); bmesh.ops.rotate(pn, verts=pn.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(pa, 3, 'Z'))
+      o = mesh_obj(ID + '_plug_pin', pn, mat_once('mo_pin', lambda: flat_mat('plug pin brass metal', (0.70, 0.55, 0.30), rough=0.3, metal=1.0, micro=False)))
+      o.location = (P0[0] + 0.027 * cp - 0.006 * k * sp_, P0[1] + 0.027 * sp_ + 0.006 * k * cp, 0.0095); parts.append(o)
   H = 0.215; outer = [(0, zb + 0.002), (0.080, zb + 0.002), (0.0855, zb + 0.006), (0.0855, zb + 0.026), (0.083, zb + 0.06), (0.073, zb + 0.15), (0.066, zb + H - 0.006), (0.064, zb + H)]
   inner = [(0.060, zb + H), (0.0625, zb + H - 0.006), (0.0695, zb + 0.15), (0.0795, zb + 0.06), (0.0820, zb + 0.026), (0.0820, zb + 0.012), (0, zb + 0.012)]
   body = mesh_obj(ID + '_body', bm_lathe(outer + inner, 72), oat); parts.append(mo_flat_shade(body, 40))
@@ -602,8 +623,13 @@ def r_kettle():
   wn = content('water', 'water for boiling', 'ingredient', ['fill', 'boil', 'pour'], ROOT, (0, 0, 0), liquid='water', volume_l=1.2)
   mesh_obj(ID + '_water', wl, mat_once('mo_water', lambda: flat_mat('tank water glass', (0.92, 0.97, 1.0), rough=0.02, spec=0.5, transmission=1.0)), parent=wn)
   # level window facing the viewer, on the handle side: a tinted lens with printed marks, the water line behind it
-  Wn = np.zeros((256, 64, 3), np.float32) + np.array([0.06, 0.08, 0.09]); Wn[int(256 * 0.676):] = np.array([0.10, 0.20, 0.27])   # water line = the water inside (1.2 l, zb + 0.0756)
-  for k, f in enumerate((0.25, 0.42, 0.6, 0.78)): Wn[int(256 * f) - 1:int(256 * f) + 1, 4:28 if k % 2 == 0 else 18] = 0.6
+  Wn = np.zeros((256, 64, 3), np.float32) + np.array([0.10, 0.12, 0.13]); Wn[int(256 * 0.676):] = np.array([0.22, 0.42, 0.55])   # water line = the water inside (1.2 l, zb + 0.0756)
+  Wn[int(256 * 0.676) - 2:int(256 * 0.676) + 1] = np.array([0.55, 0.70, 0.78])   # meniscus
+  # 16 Dec review: marks must read: white MAX / MIN bars and litre ticks every 0.25 l
+  for k, f in enumerate((0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82)): Wn[int(256 * f) - 2:int(256 * f) + 2, 6:(40 if k in (0, 6) else 28 if k % 2 == 0 else 20)] = 0.85
+  if os.environ.get('KETTLE_WINDOW', 'old') == 'old':   # 16 Dec: the pale-water, white-bar window cost 1.3 realness on 3-view (-3.9 -> -5.1); old tint kept
+    Wn = np.zeros((256, 64, 3), np.float32) + np.array([0.06, 0.08, 0.09]); Wn[int(256 * 0.676):] = np.array([0.10, 0.20, 0.27])
+    for k, f in enumerate((0.25, 0.42, 0.6, 0.78)): Wn[int(256 * f) - 1:int(256 * f) + 1, 4:28 if k % 2 == 0 else 18] = 0.6
   wm = image_mat('level window tinted glass', _rgba(Wn), 0.06, spec=0.5)
   wa = math.radians(35); wb = mo_rbox(0.016, 0.003, 0.11, (0, 0, 0), r=0.007, axis='y', bevel=0.001); uvl = wb.loops.layers.uv.verify()
   for f in wb.faces:
@@ -633,8 +659,10 @@ def r_kettle():
   pb = bm_lathe([(0, -0.002), (0.0065, -0.002), (0.0065, 0.004), (0, 0.0048)], 24); o = mesh_obj(ID + '_lid_button', pb, brz); o.location = (top.x, 0, top.z - 0.0015); parts.append(o)
   finish_static(parts)
   lid = empty(ID + '_lid', (0.0655, 0, zb + H + 0.0005), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 80, 'opened_by': 'use_lid_button'})
-  ld = bm_lathe([(0, 0.0), (0.0645, 0.0), (0.064, 0.004), (0.050, 0.012), (0.02, 0.016), (0, 0.0165)], 64); bmesh.ops.translate(ld, verts=ld.verts, vec=(-0.0655, 0, 0))
+  ld = bm_lathe([(0, 0.0), (0.0632, 0.0), (0.0628, 0.004), (0.0495, 0.012), (0.02, 0.016), (0, 0.0165)] if os.environ.get('KETTLE_SEAM', '1') == '1' else [(0, 0.0), (0.0645, 0.0), (0.064, 0.004), (0.050, 0.012), (0.02, 0.016), (0, 0.0165)], 64); bmesh.ops.translate(ld, verts=ld.verts, vec=(-0.0655, 0, 0))
   mesh_obj(ID + '_lid_dome', ld, oat, parent=lid)
+  # 16 Dec review: a visible lid seam: the dome stops 2 mm short of the rim, a dark gasket ring shows between them
+  if os.environ.get('KETTLE_SEAM', '1') == '1': mesh_obj(ID + '_lid_gasket', bm_lathe([(0.0628, 0.0), (0.0641, 0.0), (0.0641, 0.0008), (0.0628, 0.0008)], 64), mo_rubber(), parent=lid).location = (-0.0655, 0, 0)
   mesh_obj(ID + '_lid_seal', bm_lathe([(0.0545, -0.008), (0.0595, -0.008), (0.0595, 0.0), (0.0545, 0.0)], 64), mo_rubber(), parent=lid).location = (-0.0655, 0, 0)
   use_point('switch', (0.093, 0, zb + 0.06), 'switch', target=ID + '_light_kettle', press='rocker')
   empty(ID + '_light_kettle', (0, 0, zb), ROOT, {'use': 'light', 'on_by': 'use_switch', 'emitter': ID + '_light_ring', 'emit_strength': 4.0, 'lumen': 2, 'kelvin': 2400, 'boils_s': 150})

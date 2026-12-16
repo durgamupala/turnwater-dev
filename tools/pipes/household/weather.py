@@ -20,7 +20,8 @@ import weathering as W
 SKIP = re.compile(r'glass|crystal|lens|screen|display|mirror|liquid|water|milk|juice|oil\b(?!ed)|soup|cream|honey|flame|fire\b|ember|coal|'
                   r'emissive|light|lamp diffuser|\bled\b|print|label|paper|book|magazine|canvas|painting|picture|yarn|roving|thread|'
                   r'apple|orange|cheese|butter|egg|bread|crumb|crust|meat|fish|berry|grain|barley|porridge|pottage|food|fruit|'
-                  r'stalk|leaf|leaves|herb|\bnut\b|flesh|\bskin\b|feather|bead|gold|silver|chrome', re.I)
+                  r'stalk|leaf|leaves|herb|\bnut\b|flesh|\bskin\b|feather|bead|gold|silver|chrome|'
+                  r'kettle (body|handle) gloss', re.I)   # 16 Dec review: grime on a new gloss kettle read as plaster
 CLASSES = [   # first match wins
   ('metal', r'metal|iron|steel|bronze|copper|brass|\btin\b|alu|zinc|lead\b|alloy|wire|blade|knife|nail|bolt|rivet|spring|hinge'),
   ('leather', r'leather|hide|fur|rawhide|sinew'),

@@ -376,8 +376,9 @@
    ],
    "control": "vintage_electric_kettle",
    "room_env": {
-    "FILL": "0.85",
-    "MIN_DIST": "0.2"
+    "FILL": 0.66,
+    "MIN_DIST": "0.2",
+    "FRAME_SKIP": "_cord|_plug"
    }
   },
   {
