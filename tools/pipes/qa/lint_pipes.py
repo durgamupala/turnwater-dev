@@ -12,6 +12,11 @@ Rules (each one hit us at least twice):
   E3 py-compile        every .py compiles (Blender exits 0 on SyntaxError).
   E4 pipe-status       '... | cut ... || echo FAIL': the pipe's status is the last command's, so a crashed build
                        looks fine (props quern qlab7/8). '| grep MARKER || FAIL' is fine (grep fails without it).
+  E5 bump-scale        a Bump node given a literal Distance below 0.05 (or a _detail(..., dist=...) caller relying on
+                       one): Blender's Bump MULTIPLIES Height by Distance, so heights written in metres at Distance
+                       0.002-0.004 bake to micrometres, a flat normal map (vehicles bakedetail, 16 Dec: tread, buttoned
+                       leather, honeycomb, seams, chips all baked flat). Heights in metres -> Distance 1.0. A Height that
+                       is a 0..1 factor with Distance as its amplitude is fine: mark the line '# bump-units: fac'.
   W1 dup-helper        recipes_*.py / forms*.py files that exec into one namespace defining the same top-level
                        function twice (household _wood()).
   W3 premult-resize    a file that handles premultiplied/alpha-weighted RGBA ('premult', 'associated', 'RGBa')
@@ -91,6 +96,16 @@ def clip_check(path, src):
   if 'bpy.data.cameras.new' in src or 'camera_add' in src:
     if 'clip_start' not in src:
       WARN.append(f'{path}: W2 makes a camera but never sets clip_start (small subjects get cut: set min(0.1, 0.02*distance))')
+BUMP_DIST = re.compile(r"""(?:inputs\[['"]Distance['"]\]|\.distance)\s*\.default_value\s*=\s*([0-9]*\.?[0-9]+(?:e-?\d+)?)\s*(?:[;#\n]|$)""")
+def bump_scale(path, src):
+  lines = src.split('\n')
+  for i, l in enumerate(lines):
+    if 'Bump' not in l and not any('Bump' in x for x in lines[max(0, i - 2):i]): continue
+    if 'bump-units: fac' in l: continue
+    code = l.split('#', 1)[0] + '\n'
+    for m_ in BUMP_DIST.finditer(code):
+      if float(m_.group(1)) < 0.05:
+        ERR.append(f'{path}:{i+1}: E5 Bump Distance {m_.group(1)}: Blender multiplies Height by Distance, so metre heights bake to nothing; use 1.0 with heights in metres (a 0..1 Fac with Distance as its amplitude: mark the line # bump-units: fac)')
 PREMULT_WORDS = re.compile(r'[Pp]remult|[Aa]ssociated alpha|\bRGBa\b')
 def premult_resize(path, src):
   if not PREMULT_WORDS.search(src): return
@@ -110,7 +125,7 @@ def main(roots):
     src = open(f, errors='replace').read()
     try: py_compile.compile(f, cfile=os.path.join(tempfile.gettempdir(), 'lint_pipes.pyc'), doraise=True)
     except py_compile.PyCompileError as e: ERR.append(f'{f}: E3 does not compile: {str(e).splitlines()[-1][:120]}')
-    py_comment_code(f, src); clip_check(f, src); premult_resize(f, src)
+    py_comment_code(f, src); clip_check(f, src); premult_resize(f, src); bump_scale(f, src)
   for f in files:
     if f.endswith('.sh'): sh_checks(f, open(f, errors='replace').read())
   dup_helpers(pys)
