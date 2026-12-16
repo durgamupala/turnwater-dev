@@ -24,3 +24,9 @@ band, one mesh `ama_hair` (22.8k tris, 23.3k verts < 0.85 x body), on 10 hair_cK
 hair.json gates PASS (cover 1.0, clear 0 mm). springs.py (Idle/Walk/Jog/Sprint, 30 fps) PASS: walk tip swing 31 mm,
 jog 158, sprint 172, no tips inside. Sheet ama_hair_cards_1.jpg. Card alpha is soft (glTF BLEND); CURL_ALPHA=mask for
 an alpha test. Close up the cards read less curly than the render fibres: next, coil-shaped card geometry.
+
+Round 2 cards (people thread: crown read as a fur cap with tips up, band sat on top): crown/scalp cards lie flat in
+the scalp's plane (no twist, no crossed ribbon, tips tucked 4 mm), small in-plane curl waves, long root fade on short
+cards; band pressed to the head (3.5 mm forehead, 6.5 mm sides, 10 mm back) with crown hair 10-24 mm off the scalp so
+it bulges over it; cards crossing the band pressed to 4 mm under it; hanging cards snake as coils (4-7 mm, a turn every
+5-8 cm, 18 mm segments). 28.7k tris, 29.1k verts, gates + springs PASS. Sheet ama_hair_cards_2.jpg.
