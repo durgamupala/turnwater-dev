@@ -66,6 +66,36 @@ TOP = TOP if TOP is not None else srgb2lin(top_s); BOT = BOT if BOT is not None 
 rep['top_srgb'] = [round(float(x), 3) for x in lin2srgb(TOP)]; rep['bot_srgb'] = [round(float(x), 3) for x in lin2srgb(BOT)]
 # ---- 2-4. geometry: hems smoothed along their loops, top relaxed --------------------------------------------------
 bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+# small holes (open loops < FABRIC_HOLE_M, e.g. scan holes at the nipple tips) are closed first; new faces take the
+# loop's mean UV and its class
+if float(E('FABRIC_HOLE_M', '0.12')) > 0:
+  be0 = [e for e in bm.edges if e.is_boundary]; seen0 = set(); small = []
+  adj0 = {}
+  for e in be0:
+    for v in e.verts: adj0.setdefault(v.index, []).append(e)
+  for e0 in be0:
+    if e0.index in seen0: continue
+    st = [e0]; comp = []; seen0.add(e0.index)
+    while st:
+      e = st.pop(); comp.append(e)
+      for v in e.verts:
+        for e2 in adj0[v.index]:
+          if e2.index not in seen0: seen0.add(e2.index); st.append(e2)
+    if sum(e.calc_length() for e in comp) < float(E('FABRIC_HOLE_M', '0.12')): small += comp
+  nf0 = len(bm.faces)
+  if small:
+    res = bmesh.ops.holes_fill(bm, edges=small, sides=0)
+    uvb = bm.loops.layers.uv.active
+    for f in res['faces']:
+      uvs = [l2[uvb].uv.copy() for v in f.verts for l2 in v.link_loops if l2.face is not f]
+      mu = sum(uvs, Vector((0, 0))) / max(1, len(uvs))
+      for l in f.loops: l[uvb].uv = mu
+    bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+    rep['holes_filled'] = len(res['faces'])
+  isbot = np.concatenate([isbot, np.zeros(len(bm.faces) - nf0, bool)])
+  for f in bm.faces[nf0:]:
+    nbf = [g.index for e in f.edges for g in e.link_faces if g.index < nf0]
+    if nbf: isbot[f.index] = np.mean(isbot[nbf]) > 0.5
 vcls = np.zeros(len(bm.verts))   # share of bottom faces around each vertex
 for v in bm.verts: vcls[v.index] = np.mean([isbot[f.index] for f in v.link_faces]) if v.link_faces else 0
 bnd = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
@@ -84,15 +114,29 @@ for v in bnd:
     o_ = e.other_vert(v)
     if o_ not in bv_: ring2.add(o_)
 ring3 = set(ring2)
-for v in ring2:
-  for e in v.link_edges:
-    o_ = e.other_vert(v)
-    if o_ not in bv_: ring3.add(o_)
-for _ in range(int(E('FABRIC_HEMBAND_IT', '8'))):
+for _r in range(int(E('FABRIC_HEMBAND_RINGS', '4')) - 2):
+  for v in list(ring3):
+    for e in v.link_edges:
+      o_ = e.other_vert(v)
+      if o_ not in bv_: ring3.add(o_)
+for _ in range(int(E('FABRIC_HEMBAND_IT', '14'))):
   new = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.5) for v in ring3 if v.link_edges}
   for v, c in new.items(): v.co = c
 rep['hem_band_verts'] = len(ring3)
 # interior ring next to the hem follows half way (no step behind the smoothed edge)
+bm.normal_update(); bad = set()
+for v in bm.verts:
+  ns = [e.other_vert(v) for e in v.link_edges]
+  if len(ns) < 3: continue
+  an = sum((n.normal for n in ns), Vector())
+  if an.length > 1e-6 and v.normal.dot(an.normalized()) < float(E('FABRIC_CRUMPLE_DOT', '0.5')): bad.add(v)
+grow = set(bad)
+for _ in range(2): grow |= {e.other_vert(v) for v in list(grow) for e in v.link_edges}
+grow = [v for v in grow if not any(e.is_boundary for e in v.link_edges)]
+for _ in range(int(E('FABRIC_CRUMPLE_IT', '12'))):
+  new = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.5) for v in grow}
+  for v, c in new.items(): v.co = c
+rep['crumple_verts'] = [len(bad), len(grow)]
 P = np.array([mw @ v.co for v in bm.verts]); z0, z1 = P[:, 2].min(), P[:, 2].max(); cy = P[:, 1].mean()
 body = max((o for o in obs if o.name.startswith('body')), key=lambda o: len(o.data.vertices))
 bz = np.array([(body.matrix_world @ v.co).z for v in body.data.vertices]); H = bz.max() - bz.min(); bz0 = bz.min()
@@ -263,9 +307,8 @@ den = mix(m('MULTIPLY', m('SUBTRACT', slub, 0.5), 0.9, clamp=True), den, bot_lit
 den = mix(m('MULTIPLY', m('SUBTRACT', wash, 0.45), 1.2, clamp=True), den, bot_lite)
 # frayed cut-off: last 10 mm = loose white weft threads (vertical strands, uneven length), 10-14 mm thinning blue
 fr_n = noise((1.0, 0.02), 2.2, 2.0, 0.5)
-fray = m('LESS_THAN', HEM, m('ADD', 6.0, m('MULTIPLY', fr_n, 9.0)))
-den = mix(m('MULTIPLY', fray, 0.85), den, (0.86, 0.87, 0.86))
-den = mix(m('MULTIPLY', m('LESS_THAN', HEM, 1.2), 0.5), den, (0.55, 0.57, 0.6))   # edge shade
+fray = m('LESS_THAN', HEM, m('ADD', 2.5, m('MULTIPLY', fr_n, 5.0)))
+den = mix(m('MULTIPLY', fray, 0.45), den, tuple(float(x) for x in np.clip(BOT * 1.35 + 0.1, 0, 1)))
 # top: plain-woven cotton ~0.3 mm, slub, turned hem band 8 mm darker with a stitch line at 6 mm
 pw_ = m('MULTIPLY', m('SINE', m('MULTIPLY', X, TAU / 0.45)), m('SINE', m('MULTIPLY', Y, TAU / 0.45)))
 tslub = noise((0.05, 1.0), 1.5, 3.0, 0.6)
@@ -277,6 +320,13 @@ band = m('LESS_THAN', HEM, 8.0)
 cot = mix(m('MULTIPLY', band, 0.35), cot, top_d)
 stitch_on = m('MULTIPLY', m('LESS_THAN', m('ABSOLUTE', m('SUBTRACT', HEM, 6.0)), 0.45), m('GREATER_THAN', m('SINE', m('MULTIPLY', m('ADD', X, Y), TAU / 3.0)), -0.2))
 cot = mix(m('MULTIPLY', stitch_on, 0.7), cot, tuple(float(x) for x in np.clip(TOP * 0.7, 0, 1)))
+geo = node('ShaderNodeNewGeometry'); PT = m('SUBTRACT', geo.outputs['Pointiness'], 0.5)   # >0 convex
+fade = noise((1, 1), 0.006, 2.0, 0.5)                                                  # ~15 cm soft blotches
+den = mix(m('MULTIPLY', PT, float(E('FABRIC_DEN_WEAR', '6.0')), clamp=True), den, bot_lite)
+den = mix(m('MULTIPLY', m('SUBTRACT', 0.0, PT), float(E('FABRIC_DEN_CREASE', '4.0')), clamp=True), den, bot_dark)
+den = mix(m('MULTIPLY', m('SUBTRACT', fade, 0.5), 0.8, clamp=True), den, bot_lite)
+cot = mix(m('MULTIPLY', m('SUBTRACT', 0.0, PT), 2.0, clamp=True), cot, top_d)
+cot = mix(m('MULTIPLY', m('SUBTRACT', fade, 0.5), 0.35, clamp=True), cot, top_l)
 COL = mix(ISB, cot, den)
 # height (bump): twill ridges / cotton weave, slubs, hem step
 h_den = m('ADD', m('MULTIPLY', twill, 1.0), m('MULTIPLY', slub, 0.6))
@@ -310,7 +360,7 @@ for o in bpy.data.objects: o.hide_render = False
 # ---- final material (glTF friendly: base colour, normal map, roughness via G, sheen for cotton) -------------------
 for n in list(N): N.remove(n)
 tc = node('ShaderNodeUVMap', uv_map='fabric_uv')
-ia = node('ShaderNodeTexImage', image=alb); inm = node('ShaderNodeTexImage', image=nmap)  # nmap None: node unused; ir = node('ShaderNodeTexImage', image=rgh)
+ia = node('ShaderNodeTexImage', image=alb); inm = node('ShaderNodeTexImage', image=nmap); ir = node('ShaderNodeTexImage', image=rgh)  # nmap None: node unused
 for i_ in (ia, inm, ir): L.new(tc.outputs[0], i_.inputs[0])
 nmn = node('ShaderNodeNormalMap', uv_map='fabric_uv'); L.new(inm.outputs[0], nmn.inputs['Color'])
 spl = node('ShaderNodeSeparateColor'); L.new(ir.outputs[0], spl.inputs[0])
