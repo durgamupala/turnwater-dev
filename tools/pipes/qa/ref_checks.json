@@ -6411,6 +6411,43 @@
    "File:Sociable Weavers nest in Quiver Tree (Aloidendron dichotomum) (51008121987).jpg"
   ]
  },
+ "rawhide_rattle": {
+  "by": "devices-0pmsp1",
+  "date": "2026-12-16 13:11 UTC",
+  "drop": [
+   "File:Brooklyn Museum 22.1320 Rattle.jpg",
+   "File:Ethnobotany of the Tewa Indians (1916) (14595289380).jpg",
+   "File:Female statuette, wood - Museo Egizio (Turin) C 3106 p04.jpg",
+   "File:History of Inventions USNM 38 Percussive Musical Instruments.png",
+   "File:Pioneering in South Brazil, three years of forest and prairie life in the Province of Paraa (1878) (14597610000).jpg",
+   "File:Rattle-and-pattern.jpg",
+   "MET Rattle 501181",
+   "MET Rattle 501229",
+   "MET Rattle 502312",
+   "MET Rattle 502313",
+   "OI Maraca a4ccf66dc035d303"
+  ],
+  "keep_n": 4,
+  "note": "only 8,11,13,14 are rawhide/gourd rattle heads on handles; drawings, statuette, clapper, painted maraca, rasps dropped -> REF_TOO_FEW, query rewritten",
+  "query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle | oi:Maraca | met:rattle",
+  "seen": [
+   "File:Brooklyn Museum 22.1320 Rattle.jpg",
+   "File:Ethnobotany of the Tewa Indians (1916) (14595289380).jpg",
+   "File:Female statuette, wood - Museo Egizio (Turin) C 3106 p04.jpg",
+   "File:History of Inventions USNM 38 Percussive Musical Instruments.png",
+   "File:Pioneering in South Brazil, three years of forest and prairie life in the Province of Paraa (1878) (14597610000).jpg",
+   "File:Rattle-and-pattern.jpg",
+   "MET Rattle 501181",
+   "MET Rattle 501221",
+   "MET Rattle 501225",
+   "MET Rattle 501229",
+   "MET Rattle 502312",
+   "MET Rattle 502313",
+   "MET Rattle 503543",
+   "MET Rattle 504523",
+   "OI Maraca a4ccf66dc035d303"
+  ]
+ },
  "red_deer": {
   "by": "flb540",
   "date": "2026-12-15 17:06 UTC",

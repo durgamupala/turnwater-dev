@@ -745,12 +745,15 @@
    "recipe": "rawhide_rattle",
    "name": "rawhide rattle with river pebbles",
    "era": "I",
-   "photo_query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle | oi:Maraca | met:rattle",
+   "photo_query": "rawhide rattle | Native American rawhide rattle | rawhide hand rattle with wooden handle | met:rawhide rattle | met:gourd rattle",
    "not": [
     "a plastic maraca",
     "a baby rattle",
     "a drawing",
-    "a painted wooden maraca"
+    "a painted wooden maraca",
+    "a wooden clapper",
+    "a statuette",
+    "a notched rasp"
    ],
    "not_title": [
     "logo",
