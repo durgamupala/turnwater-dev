@@ -215,7 +215,13 @@ q0 = cards(build(K0, 'a'), 'a'); q1 = cards(build(K1, 'b'), 'b')
 for o in [o for o in sc.objects if o.name.startswith('cl_')]: bpy.data.objects.remove(o, do_unlink=True)
 
 # ---- atlas
-from PIL import Image
+try: from PIL import Image
+except ImportError:   # pod Blender ships without Pillow (jacaranda nature15 built nothing): install it into the user site once
+  import subprocess, sys, importlib
+  _lib = os.environ.get('TW_PYLIB', '/tmp/tw_pylib'); os.makedirs(_lib, exist_ok=True)
+  subprocess.run([sys.executable, '-m', 'ensurepip'], check=False, capture_output=True)
+  subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--target', _lib, 'pillow'], check=False)
+  sys.path.insert(0, _lib); importlib.invalidate_caches(); from PIL import Image
 allq = q0 + q1; g = int(math.ceil(math.sqrt(len(allq)))); T = min(TILE, 4096 // g); S_ = g * T
 atlas = Image.new('RGBA', (S_, S_), (0, 0, 0, 0))
 for i, q in enumerate(allq):

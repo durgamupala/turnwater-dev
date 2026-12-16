@@ -14,3 +14,4 @@ nature6c2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6c2 mouf
 nature15: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15 jacaranda
 nature6g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6g lady_fern
 natrefs1: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs1/subjects.json /workspace/results/natrefs1 > /workspace/results/natrefs1.log 2>&1; tail -40 /workspace/results/natrefs1.log
+nature15b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15b jacaranda
