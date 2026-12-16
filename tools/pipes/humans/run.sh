@@ -229,6 +229,20 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     [ -n "$ARM_CLEAR" ] && { $BL -b -P $H/motion/arm_clear.py -- $MOTW $d/G/mocap_armclear.glb $GW 2>&1 | grep -E '^ARM_CLEAR|Error' | cut -c1-250 || true; [ -f $d/G/mocap_armclear.glb ] && MOTW=$d/G/mocap_armclear.glb; }
     # POSE_WEIGHT (env, read by pose_idle.py): weight on one leg, feet planted
     [ -f $d/G/${id}_W_bl.glb ] && POSE_CLIP=Idle_Talk_Loop_cmu18_08 POSE_FRAC=0.5 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W.glb 2>&1 | grep -E '^POSE_IDLE|Error' || true
+    # STANCE_SCAN="walker elder" (Duet 16 Dec): these people stand in their own scanned stance (POSE_SCAN, fit_scan KP=)
+    # instead of the talking idle, as Ama's stance build; the head pitch is measured, not set by eye: the figure is posed
+    # level, rendered side-on (kp_shot), MediaPipe reads ear -> nose on it and on the scan's own side render, and the
+    # difference becomes HEAD_PITCH_DEG (scan/head_pitch.py). POSE_HAND_RELAX rides along through the env.
+    if [[ " $STANCE_SCAN " == *" $id "* ]] && [ -f $d/G/${id}_W_bl.glb ] && [ -f $d/D/fit/fit.json ]; then
+      POSE_SCAN=$d/D/fit/fit.json HEAD_PITCH_DEG=0 $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/stance0.glb 2>&1 | grep -E '^POSE_|Error' || true
+      hp=0
+      if [ -f $d/G/stance0.glb ] && [ -f $d/C/kp/kp_lm.json ]; then
+        $BL -b -P $H/scan/kp_shot.py -- $d/G/stance0.glb $d/G/kp_stance > /dev/null 2>&1 && $LM_PY $H/scan/kp_lm.py $POSE_MODEL $d/G/kp_stance 2>/dev/null | grep '^KP_LM'
+        hp=$(python3 $H/scan/head_pitch.py $d/C/kp/kp_lm.json $d/G/kp_stance/kp_lm.json | tee /dev/stderr | awk '/^HEAD_PITCH/{print $2}'); hp=${hp:-0}
+      fi
+      POSE_SCAN=$d/D/fit/fit.json HEAD_PITCH_DEG=$hp $BL -b -P $H/param/pose_idle.py -- $d/G/${id}_W_bl.glb $MOTW $d/G/idle_W_stance.glb 2>&1 | grep -E '^POSE_|Error' || true
+      [ -f $d/G/idle_W_stance.glb ] && mv $d/G/idle_W_stance.glb $d/G/idle_W.glb && echo "STANCE_SCAN $id head_pitch $hp"
+    fi
     [ -f $d/G/idle_W.glb ] && { UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $d/G/idle_W.glb $S/public/tex/pbr $S/public/sky $d/field_W.png late_afternoon 640 > $d/G/fieldW.log 2>&1 || echo "FIELD FAIL $id W"; }
     [ -f $d/field_W.png ] && views3 $d/G/idle_W.glb $d/field_W.png
   fi
