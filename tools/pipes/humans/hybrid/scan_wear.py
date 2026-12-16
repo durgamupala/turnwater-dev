@@ -114,13 +114,21 @@ def _blur(a, r, n=3):   # separable box blur, n passes (~gaussian), numpy only
       c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(a.ndim)], mode='edge'), axis=ax)
       a = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
   return a
+def _up2(low, H, W):   # bilinear x2 upsample (nearest repeat left square blocks in filled skin/cloth: 16 Dec face patches)
+  import numpy as _np
+  h, w = low.shape[:2]
+  y = _np.clip((_np.arange(H) + 0.5) / 2 - 0.5, 0, h - 1); x = _np.clip((_np.arange(W) + 0.5) / 2 - 0.5, 0, w - 1)
+  y0 = _np.floor(y).astype(int); x0 = _np.floor(x).astype(int); y1 = _np.minimum(y0 + 1, h - 1); x1 = _np.minimum(x0 + 1, w - 1)
+  fy = (y - y0).reshape(-1, 1, *([1] * (low.ndim - 2))); fx = (x - x0).reshape(1, -1, *([1] * (low.ndim - 2)))
+  a = low[y0][:, x0]; b = low[y0][:, x1]; c = low[y1][:, x0]; d = low[y1][:, x1]
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 def _pad_islands(v, cov):   # fill texels outside the UV islands from inside (push-pull), so a blur does not eat seams
   h, w = v.shape; c3 = np.repeat((v * cov)[..., None], 3, -1); out = c3[..., 0].copy()
   def pp(c, wt):
     if min(wt.shape) <= 2 or wt.min() > 0: return c / np.maximum(wt, 1e-6)
     h2, w2 = (wt.shape[0] + 1) // 2, (wt.shape[1] + 1) // 2
     pc = np.zeros((h2 * 2, w2 * 2)); pw = np.zeros((h2 * 2, w2 * 2)); pc[:c.shape[0], :c.shape[1]] = c; pw[:wt.shape[0], :wt.shape[1]] = wt
-    low = pp(pc.reshape(h2, 2, w2, 2).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3))); up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:wt.shape[0], :wt.shape[1]]
+    low = pp(pc.reshape(h2, 2, w2, 2).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3))); up = _up2(low, wt.shape[0], wt.shape[1])
     return np.where(wt > 0, c / np.maximum(wt, 1e-6), up)
   return pp(v * cov, cov.astype(np.float64))
 def wear_v2(rl, ras, shell):
@@ -348,7 +356,7 @@ def pushpull(c, w):
   h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
   pc = np.zeros((h2 * 2, w2 * 2, 3), np.float32); pw = np.zeros((h2 * 2, w2 * 2), np.float32)
   pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
-  low = pushpull(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3))); up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:w.shape[0], :w.shape[1]]
+  low = pushpull(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3))); up = _up2(low, w.shape[0], w.shape[1])
   return np.where((w > 0)[..., None], c / np.maximum(w, 1e-6)[..., None], up)
 # dark specks inside the cloth = scan hair strands lying on it (curls over the shoulders and back): fill them too
 Lm_ = C_.mean(-1); Ll_ = _blur(np.where(wm > 0, Lm_, Lm_.mean()), 10, 2)

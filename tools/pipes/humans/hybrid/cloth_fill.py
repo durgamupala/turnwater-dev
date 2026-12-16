@@ -16,13 +16,21 @@ hole = cov & (im.max(-1) < 0.012)
 rep = {'hole_share_before': round(float(hole.sum() / max(cov.sum(), 1)), 4)}
 lab, n = ndimage.label(cov)
 
+def _up2(low, H, W):   # bilinear x2 upsample (nearest repeat left square blocks in filled skin/cloth: 16 Dec face patches)
+  import numpy as _np
+  h, w = low.shape[:2]
+  y = _np.clip((_np.arange(H) + 0.5) / 2 - 0.5, 0, h - 1); x = _np.clip((_np.arange(W) + 0.5) / 2 - 0.5, 0, w - 1)
+  y0 = _np.floor(y).astype(int); x0 = _np.floor(x).astype(int); y1 = _np.minimum(y0 + 1, h - 1); x1 = _np.minimum(x0 + 1, w - 1)
+  fy = (y - y0).reshape(-1, 1, *([1] * (low.ndim - 2))); fx = (x - x0).reshape(1, -1, *([1] * (low.ndim - 2)))
+  a = low[y0][:, x0]; b = low[y0][:, x1]; c = low[y1][:, x0]; d = low[y1][:, x1]
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 def pushpull(c, w):   # c (h,w,3) premultiplied by w (h,w): fill zero-weight texels from coarser levels
   if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
   h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
   pc = np.zeros((h2 * 2, w2 * 2, 3), np.float32); pw = np.zeros((h2 * 2, w2 * 2), np.float32)
   pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
   cc = pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)); ww = pw.reshape(h2, 2, w2, 2).sum((1, 3))
-  low = pushpull(cc, ww); up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:w.shape[0], :w.shape[1]]
+  low = pushpull(cc, ww); up = _up2(low, w.shape[0], w.shape[1])
   col = c / np.maximum(w, 1e-6)[..., None]; k = (w > 0)[..., None]
   return np.where(k, col, up)
 

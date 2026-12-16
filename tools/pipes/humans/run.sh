@@ -190,6 +190,17 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # knee/ankle/elbow/collarbone relief into the bare G body first (clean MakeHuman topology; on the dressed body the
     # push folded small faces over), and the garment is then built on it
     GW=$d/G/${id}_G_bl.glb
+    # 16 Dec: Duet's Ama flag set is ON by default for ama (stance build, checked ama_w refs: -5.66 without, -4.42 with,
+    # -4.43 after the bilinear fill fix). Only checked on ama: other people keep them off until A/B'd. NOFLAGS=1 = old path;
+    # a single flag can still be turned off with FLAG= (empty).
+    AFL="ANAT_RELIEF FEET_SANDAL SKIN_REAL HAIR_BREAK CLOTH_ENDS_SKIP CLOTH_CHEST_CM $(for f in FIT LAYER CHEST_SMOOTH MOTION CLEAN_ENDS HEM_FOLD FOLDS FOLDS_BIG TORSO_FOLDS TORSO_FIELD BUILD WEAR SKIRT_FLARE; do echo -n "CLOTH_$f "; done)"
+    [ -n "$_AFSET" ] && { unset $_AFSET; _AFSET=; }   # flags this block set for the previous person do not leak to the next
+    if [ "$id" = ama ] && [ -z "$NOFLAGS" ]; then
+      _AFSET=$(for v in $AFL; do [ -z "${!v+x}" ] && echo -n "$v "; done)
+      export ANAT_RELIEF=${ANAT_RELIEF-1} FEET_SANDAL=${FEET_SANDAL-1} SKIN_REAL=${SKIN_REAL-1} HAIR_BREAK=${HAIR_BREAK-1}
+      for f in FIT LAYER CHEST_SMOOTH MOTION CLEAN_ENDS HEM_FOLD FOLDS FOLDS_BIG TORSO_FOLDS TORSO_FIELD BUILD WEAR SKIRT_FLARE; do v=CLOTH_$f; export $v="${!v-1}"; done
+      export CLOTH_ENDS_SKIP=${CLOTH_ENDS_SKIP-arm} CLOTH_CHEST_CM=${CLOTH_CHEST_CM-3}
+    fi
     [ -n "$ANAT_RELIEF" ] && { $BL -b -P $H/hybrid/anat_relief.py -- $GW $d/G/${id}_G_anat_bl.glb 2>&1 | grep -E '^ANAT_RELIEF|Error' | cut -c1-250 || true; [ -f $d/G/${id}_G_anat_bl.glb ] && GW=$d/G/${id}_G_anat_bl.glb; }
     # 15 Dec A/B on Ama (checked ama_w refs, 3-view median): base -4.22, WEAR_HEM -3.89 (cleaner edges) -> HEM on by default;
     # WEAR_SHOULDER -4.71, ANAT_RELIEF -4.56, HAND_RELAX -4.28 = noise or worse -> stay off (set WEAR_HEM= to turn hem off)
