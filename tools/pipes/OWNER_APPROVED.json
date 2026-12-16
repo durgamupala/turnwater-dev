@@ -539,6 +539,13 @@
    "review_image": "/mnt/project-files/turnwater/review/fire_extinguisher.jpg",
    "decided": "2026-12-16T06:03Z",
    "note": "owner card: Final"
+  },
+  "light_switch": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/light_switch.jpg",
+   "decided": "2026-12-16T06:03Z",
+   "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
   }
  }
 }
