@@ -26,3 +26,5 @@
 # parked 15 Dec (scored on unchecked mixed refs; re-queue after ref audit): bld33: rm -rf /workspace/hhb; git -C $SRC fetch -q origin claude/project-thread-j3sr4e && git -C $SRC worktree add -f --detach /workspace/hhb FETCH_HEAD && HH=/workspace/hhb IN_ROOMS=2 bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld33 "e5_family_house e4_brick_terrace e7_modern_house" 1
 # 15 Dec: Commons/Met ref fetch + eye-check sheets for era II farm rooms and exteriors I-VII (no Blender). Sheets land in results/bldrefs1/*_refs.jpg
 bldrefs1: python3 $SRC/tools/pipes/qa/ref_audit.py $SRC/tools/pipes/buildings/refs/bldrefs1.json /workspace/results/bldrefs1 > /workspace/results/bldrefs1.log 2>&1; tail -30 /workspace/results/bldrefs1.log
+# 16 Dec: refetch weak sets (e3 stone house, e4 townhouse, e7 modern variety, era II store room)
+bldrefs2: python3 $SRC/tools/pipes/qa/ref_audit.py $SRC/tools/pipes/buildings/refs/bldrefs2.json /workspace/results/bldrefs2 > /workspace/results/bldrefs2.log 2>&1; tail -30 /workspace/results/bldrefs2.log
