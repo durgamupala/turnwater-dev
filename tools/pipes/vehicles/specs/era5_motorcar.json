@@ -17,7 +17,7 @@
   "query": "oil:Ford model t | oil:Touring car | oil:Phaeton | oil:Steam car",
   "control_query": "vintage car | oi:Car",
   "control_scan": "wooden_ladder",
-  "side_on": -30,
+  "side_on": -50,
   "backplate": "cobblestone_parish_road",
   "env": {
    "FIELD_CONTACT": "0",
