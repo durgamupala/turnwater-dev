@@ -588,6 +588,20 @@
    "review_image": "/mnt/project-files/turnwater/review/comet_head.jpg",
    "decided": "2026-12-16T06:05Z",
    "note": "owner card: OK, upgrade post-launch (hard ion tail, big stars)"
+  },
+  "kettle": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/kettle.jpg",
+   "decided": "2026-12-16T16:05Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Shape and white plastic read right and it passes 3-view on checked refs, but the body reads grainy like plaster, not smooth gloss plastic; the cord is a stiff straight rod with no plug; real kettles show a water window with marks and a seam where the lid meets the body. Redo pre-launch."
+  },
+  "milky_way_core": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/milky_way_core.jpg",
+   "decided": "2026-12-16T16:05Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Reads as a real night-sky photo of the core (PASS rank 0.88 on true optical refs), but the bulge is a smooth glow and the faint-star field is thinner than in real wide-field photos. OK now, upgrade post-launch. Note: one sheet ref is an infrared false-colour image (already a 'not' caption in PR 221)."
   }
  }
 }
