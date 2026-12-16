@@ -511,6 +511,13 @@
    "review_image": "/mnt/project-files/turnwater/review/game_console.jpg",
    "decided": "2026-12-16T06:00Z",
    "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
+  },
+  "desk_telephone": {
+   "status": "rethink",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/desk_telephone.jpg",
+   "decided": "2026-12-16T06:01Z",
+   "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
   }
  }
 }
