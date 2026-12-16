@@ -54,6 +54,8 @@
 #                      where the skin is closer) and a turned-under strip runs CLOTH_HEM_FOLD_MM (12) back up the
 #                      inside, with the edge's weights and the cloth's own hem band in UV. CLOTH_HEM_FOLD_ON (arm,leg);
 #                      with CLOTH_CLEAN_ENDS, ends in CLOTH_ENDS_SKIP keep their own edge
+#   CLOTH_HEM_FOLD_GATHER=1 (16 Dec, Wavecairn: Ama's sleeve hems show a dark line) also turns under the ends that
+#                      CLOTH_ENDS_SKIP leaves uncut (her gathered puff sleeves): the open cuff showed its shadowed inside
 #   CLOTH_TORSO_FIELD=1 (with CLOTH_TORSO_FOLDS) the torso folds as broad tone too, a valley's whole width darker and a
 #                      crest's lighter (CLOTH_TORSO_FIELD_SHADE 0.30), hanging from the shoulder line: the crease line
 #                      alone is gone at field size and in the texture's smaller mips
@@ -1342,7 +1344,7 @@ for g in gar:
     HD = float(E('CLOTH_HEM_FOLD_MM', '12')) / 1000; TH = float(E('CLOTH_HEM_FOLD_THICK_MM', '2.2')) / 1000
     fm = np.zeros(n, bool)
     for r_, kind in ((1, 'arm'), (2, 'leg')):
-      if kind not in on or kind in skip_: continue
+      if kind not in on or (kind in skip_ and not E('CLOTH_HEM_FOLD_GATHER')): continue   # GATHER: fold skipped (gathered) ends too
       for sd in 'lr':
         m = (region == r_) & (side == sd)
         if m.sum() < 30: continue

@@ -17,7 +17,7 @@ All three (body, motion, dressing, cloth):
 
 | Figure | Add | Settings | Leave off, and why |
 |---|---|---|---|
-| Ama | HAIR_BREAK=1 | CLOTH_ENDS_SKIP=arm, CLOTH_CHEST_CM=3 | CLOTH_ARMPIT: her puffed sleeve goes into the body (0.85 % with it, 0.29 % without). The belt set and the long tunic: she has no belt, they skip by themselves, so leaving them on is harmless. |
+| Ama | HAIR_BREAK=1, CLOTH_HEM_FOLD_GATHER=1 (16 Dec: turns under her gathered sleeve ends, the dark line at the cuff) | CLOTH_ENDS_SKIP=arm, CLOTH_CHEST_CM=3 | CLOTH_ARMPIT: her puffed sleeve goes into the body (0.85 % with it, 0.29 % without). The belt set and the long tunic: she has no belt, they skip by themselves, so leaving them on is harmless. |
 | Walker | CLOTH_ARMPIT=1, CLOTH_BELT_CLEAN=1, CLOTH_BLOUSE=1, CLOTH_BELT_LEATHER=1, CLOTH_BUCKLE=1, CLOTH_BUCKLE_SWAY=1, CLOTH_TUNIC_LONG=1, CLOTH_TUNIC_HEM_LEVEL=1 | defaults | HAIR_BREAK: card hair is left as it is anyway. |
 | Elder | same as the walker | defaults | HAIR_BREAK, as for the walker. |
 
