@@ -150,3 +150,40 @@ def photo_print():
   a = np.asarray(im).astype(np.float32); a = a * 0.94 + 10
   Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'photo_landscape.png')); print('LABEL photo_landscape')
 photo_print()
+
+BOOKS = [   # 16 Dec (owner review: book stack too clean): ORIGINAL titles/authors (made up), cloth colour
+  ('COPPER AND RAIN', 'M. ARDEN', (88, 34, 28)), ('TALES OF THE WEIR', 'J. L. OKAFOR', (32, 44, 70)),
+  ('NORTH OF THE MILL', 'E. VARGA', (40, 60, 42)), ('A HANDBOOK OF KNOTS', 'T. LIND', (140, 128, 98)),
+  ('THE GLASSMAKER', 'R. QUILL', (150, 140, 120)), ('SMALL HOURS', 'A. NAKASHIMA', (110, 44, 30)),
+  ('FIELD NOTES ON MOSS', 'H. BRENNAN', (70, 82, 60)), ('THE SEVENTH LANTERN', 'C. OYELARAN', (30, 30, 34))]
+def book_textures():
+  # cloth covers with rubbed edges/corners + stains; spines with gilt (or dark ink on pale cloth) titles and bands
+  for k, (title, author, base) in enumerate(BOOKS):
+    pale = sum(base) > 300; ink = (40, 34, 28) if pale else (196, 160, 82)
+    for part, (W, H) in (('cover', (720, 512)), ('spine', (1024, 160))):
+      n = fbm(H, W, 40 + k * 7 + (part == 'spine'), base=6); weave = np.random.default_rng(k).normal(0, 1, (H, W)).astype(np.float32)
+      a = np.array(base, np.float32)[None, None] * (1 + 0.10 * n[..., None] + 0.05 * weave[..., None])
+      yy, xx = np.mgrid[0:H, 0:W]; e = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)).astype(np.float32)
+      rub = np.clip(1 - e / (10 if part == 'cover' else 7), 0, 1) ** 1.5 * (0.6 + 0.4 * (fbm(H, W, 90 + k, base=10) > 0))
+      if part == 'cover':   # corners take the most wear: bumped, cloth worn through to grey board
+        for cy, cx in ((0, 0), (0, W - 1), (H - 1, 0), (H - 1, W - 1)):
+          rub = np.maximum(rub, np.clip(1 - np.hypot(yy - cy, xx - cx) / 26, 0, 1) ** 1.2)
+      grey = np.array(base, np.float32) * 1.3 + 14   # rubbed cloth: paler, keeps its hue (neutral grey read as blotches)
+      a = a * (1 - 0.55 * rub[..., None]) + grey * 0.55 * rub[..., None]
+      g = np.random.default_rng(100 + k)   # a few faint stains / fade patches
+      for s in range(3):
+        cy, cx, r = g.uniform(0, H), g.uniform(0, W), g.uniform(25, 70)
+        a *= (1 - 0.06 * np.clip(1 - np.hypot(yy - cy, xx - cx) / r, 0, 1) ** 2)[..., None]
+      im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+      if part == 'spine':
+        for x0 in (38, W - 52): d.rectangle([x0, 18, x0 + 14, H - 18], fill=ink); d.rectangle([x0 + 20, 18, x0 + 23, H - 18], fill=ink)
+        sz = 50
+        while d.textlength(title, font=font(sz)) > W * 0.56: sz -= 2
+        f1 = font(sz); f2 = font(28, bold=False)
+        tw = d.textlength(title, font=f1); d.text((W * 0.40 - tw / 2, H / 2 - sz * 0.6), title, font=f1, fill=ink)
+        aw = d.textlength(author, font=f2); d.text((W - 90 - aw, H / 2 - 16), author, font=f2, fill=ink)
+      else:
+        d.rectangle([34, 34, W - 35, H - 35], outline=tuple(int(c * 0.8) for c in base), width=3)   # blind-stamped border
+      a = np.asarray(im, np.float32); a = a * (1 - 0.35 * rub[..., None]) + grey * 0.35 * rub[..., None]   # rubbing takes the gilt too
+      finish(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), 'book_%s_%d' % (part, k), grain=4, blur=0.7)
+book_textures()

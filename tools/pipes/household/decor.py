@@ -149,6 +149,62 @@ def _book(nm_, parent, loc, rot, w, d, t, cov, pages):
   mesh_obj(n.name + '_spine', bm_box(bt * 1.4, d, t, (-w / 2 + bt * 0.7, 0, t / 2), bevel=0.0015), cov, parent=n)
   return n
 
+def _book_worn(nm_, k, parent, loc, rot, w, d, t, pages):
+  # 16 Dec (owner review, book stack PRE-LAUNCH redo: "add spine titles, wear and uneven pages"): height w along x, spine
+  # on the -y side (facing the camera: real stack photos show the spines), printed title spine (labels.py book_textures,
+  # original titles), cloth boards rubbed at edges and corners and slightly warped, a rounded spine, and a page block whose
+  # fore-edge swells and whose head/tail are uneven, with page-edge lines.
+  n = content(nm_, 'hardback book', 'tool', ['hold', 'read'], parent, loc, rot)
+  bt = 0.0025; sp = 0.004; rr = random.Random(500 + k)
+  cov = mat_once('dc_bcov%d' % k, lambda: label_mat('book cloth cover %d' % k, 'book_cover_%d' % k, rough=0.7, spec=0.3))
+  spn = mat_once('dc_bspn%d' % k, lambda: label_mat('book cloth spine %d gilt print' % k, 'book_spine_%d' % k, rough=0.6, spec=0.35))
+  def _side_uv(bm, su, sv, outer=False):   # faces not facing the main axis: planar per normal at the same texel scale (else uvstretch/collapse)
+    uvl = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+      nx, ny, nz = (abs(c_) for c_ in f.normal)
+      if outer and f.normal.y < -0.5: continue
+      if not outer and nz > 0.7: continue
+      for l in f.loops:
+        c = l.vert.co
+        if nx >= max(ny, nz): l[uvl].uv = (c.y / su + 0.5, c.z / sv + 0.5)
+        elif ny >= nz: l[uvl].uv = (c.x / su + 0.5, c.z / sv + 0.5)
+        else: l[uvl].uv = (c.x / su + 0.5, c.y / sv + 0.5)
+  def keep_uv(bm, pick, uvf):
+    uvl = bm.loops.layers.uv.verify(); kl = bm.faces.layers.int.get('uvkeep') or bm.faces.layers.int.new('uvkeep'); bm.normal_update()
+    for f in bm.faces:
+      if pick(f):
+        f[kl] = 1
+        for l in f.loops: l[uvl].uv = uvf(l.vert.co)
+  for top in (0, 1):   # boards: rubbed corners come from the texture; warp: corners lift away from the block
+    z_ = t - bt / 2 if top else bt / 2
+    b = bm_round_box(w, d - sp * 0.5, bt, (0, sp * 0.25, z_), r=0.0011, n=6)
+    for v in b.verts: v.co.z += (1 if top else -1) * 0.0012 * (abs(v.co.x) / (w / 2)) ** 3 * (max(0.0, v.co.y) / (d / 2)) ** 2
+    keep_uv(b, lambda f: True, lambda c, f=None: (c.x / w + 0.5, (c.y - sp * 0.25) / d + 0.5))
+    _side_uv(b, w, d)
+    mesh_obj(n.name + '_board%d' % top, b, cov, parent=n)
+  s_ = bm_round_box(w + 0.001, sp, t, (0, -d / 2 + sp / 2, t / 2), r=0.0016, n=8)   # rounded spine, bowed out
+  for v in s_.verts:
+    if v.co.y < -d / 2 + sp / 2: v.co.y -= 0.0022 * math.sin(math.pi * min(1, max(0, v.co.z / t)))
+  keep_uv(s_, lambda f: True, lambda c: (c.x / (w + 0.001) + 0.5, min(1, max(0, c.z / t))))
+  _side_uv(s_, w, t, outer=True)
+  mesh_obj(n.name + '_spine', s_, spn, parent=n)
+  pb = bm_round_box(w - 0.006, d - sp - 0.004, t - 2 * bt, (0, sp / 2 + 0.0005, t / 2), r=0.0012, n=10)
+  ph = rr.uniform(0, 6)
+  for v in pb.verts:
+    zf = min(1, max(0, (v.co.z - bt) / (t - 2 * bt)))
+    if v.co.y > 0.02: v.co.y += 0.0016 * math.sin(math.pi * zf) * (v.co.y / (d / 2))   # fore-edge swells
+    if abs(v.co.x) > w / 2 - 0.02: v.co.x += math.copysign(0.0006, v.co.x) * math.sin(zf * 23 + ph) * (abs(v.co.x) / (w / 2)) ** 4   # uneven head/tail
+  mesh_obj(n.name + '_pages', pb, pages, parent=n)
+  return n
+
+def _page_edges():
+  # page-edge lines: rows of paper, each a slightly different cream, some darker gaps; V = height (tile 0.03 m)
+  g = np.random.default_rng(31); H, W = 1024, 64
+  row = np.repeat(g.normal(0, 1, H // 2), 2)[:, None]; base = np.array([0.60, 0.56, 0.47], np.float32)   # sRGB pixel values (image_mat images are sRGB): cream paper ~0.26 linear, under glb_audit's 0.3
+  a = base[None, None] * (1 + 0.06 * row[..., None] - 0.18 * (g.random((H, 1)) < 0.06)[..., None]) * (1 + 0.02 * g.normal(0, 1, (H, W)))[..., None]
+  m = image_mat('book paper pages edge', np.dstack([np.clip(a, 0, 1), np.ones((H, W))]).astype(np.float32), rough=0.85, spec=0.3); m['tile'] = 0.03
+  return m
+
 @room_recipe
 def r_book_stack():
   # a stack of four hardbacks lying flat, slightly askew, the top one a small pocket book. Read them.
@@ -156,12 +212,17 @@ def r_book_stack():
   pages = mat_once('dc_pages', lambda: flat_mat('book paper pages', (0.68, 0.64, 0.55), rough=0.8, spec=0.3, bump=0.2))
   z = 0.0; base = empty(ID + '_stackbase', (0, 0, 0), ROOT, None)
   dims = [(0.24, 0.17, 0.034), (0.22, 0.155, 0.028), (0.205, 0.14, 0.03), (0.15, 0.105, 0.018)]
+  if os.environ.get('BOOK_WORN', '1') == '1':   # 16 Dec: real stack photos (eye-checked refs) show 6-12 books, mixed sizes, spines out
+    dims = [(0.25, 0.18, 0.036), (0.24, 0.165, 0.026), (0.235, 0.16, 0.031), (0.22, 0.152, 0.022), (0.215, 0.15, 0.033), (0.20, 0.138, 0.024), (0.19, 0.13, 0.028), (0.165, 0.112, 0.02)]
   for k, (w, d, t) in enumerate(dims):
+    if os.environ.get('BOOK_WORN', '1') == '1':
+      pg = mat_once('dc_pages_edge', _page_edges)
+      _book_worn('book%d' % k, k, ROOT, (rnd.uniform(-0.006, 0.006), rnd.uniform(-0.005, 0.005), z), (0, 0, rnd.uniform(-0.05, 0.05) + math.pi * (k in (2, 5) and os.environ.get('BOOK_ALT', '1') == '1')), w, d, t, pg); z += t; continue   # book 1 turned: real stacks mix spines and page edges
     c = pal[(k * 2 + SEED) % len(pal)]; cov = mat_once('dc_cov%d' % k, lambda c=c, k=k: flat_mat('book cloth cover %d%s' % (k, ' linen' if c[0] > 0.5 else ''), c, rough=0.6, spec=0.35))
     _book('book%d' % k, ROOT, (rnd.uniform(-0.006, 0.006), rnd.uniform(-0.005, 0.005), z), (0, 0, rnd.uniform(-0.05, 0.05)), w, d, t, cov, pages); z += t
   bpy.data.objects.remove(base)
   use_point('read', (0, -0.6, 0.0), 'read', pick='top')
-  META.update(era='VI', type='book_stack', mass_kg=2.8, decor=True)
+  META.update(era='VI', type='book_stack', mass_kg=4.6 if os.environ.get('BOOK_WORN', '1') == '1' else 2.8, decor=True)
 
 @room_recipe
 def r_fruit_bowl():

@@ -2803,7 +2803,11 @@
     ", NGA",
     "Design for a",
     "Index of American Design"
-   ]
+   ],
+   "room_env": {
+    "FILL": "0.72",
+    "MIN_DIST": "0.2"
+   }
   },
   {
    "id": "fruit_bowl",
