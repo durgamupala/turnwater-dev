@@ -276,7 +276,7 @@ def split_layer(me, Mw, names):
   if chest.sum() < 20 or shin.sum() < 20: bm.free(); return {'skipped': 'no chest or leg cloth'}
   ct = np.median(C[chest], 0); cl = np.median(C[shin], 0); dist = float(np.linalg.norm(ct - cl))
   if dist < 0.08: bm.free(); return {'skipped': 'top and legs one colour (%.2f)' % dist}
-  ed_ = adjacency(bm); trl = lap((np.linalg.norm(C - cl, axis=1) < 0.4 * dist).astype(float), ed_, nv, 2, 0.5)
+  ed_ = adjacency(bm); trl = lap((np.linalg.norm(C - cl, axis=1) < (0.4 * dist if E('CLOTH_LAYER_NEAR', '1') == '0' else np.linalg.norm(C - ct, axis=1))).astype(float), ed_, nv, 2, 0.5)   # 16 Dec: nearer of the two colours (faded denim failed the 0.4 x gap test, the cut ran down to the crotch)
   ftr = np.array([np.mean([trl[v.index] for v in f.verts]) > 0.5 for f in bm.faces])
   # trousers = trouser-coloured cloth connected to the shins (a sash or a band of the same dye higher up stays tunic)
   R = np.zeros(len(bm.faces), bool); st = [f.index for f in bm.faces if ftr[f.index] and any(shin[v.index] for v in f.verts)]
@@ -367,7 +367,9 @@ def split_layer(me, Mw, names):
   for v in tv:
     d = d_t[v.index] if v.index < len(d_t) else 0.1
     o = 0.002 + (LAYER_MM / 1000) * float(np.clip(1 - d / 0.10, 0, 1)) ** 1.5
-    nw = (M3 @ v.normal).normalized(); v.co = Mi @ ((Mw @ v.co) + nw * o)
+    nw = (M3 @ v.normal).normalized(); pw_ = Mw @ v.co; rad_ = Vector((pw_.x - pel[0], pw_.y - pel[1], 0))
+    if nw.dot(rad_) < 0: nw = -nw   # 16 Dec: shell winding can face in (Ama): the tunic was pushed INSIDE its underlap
+    v.co = Mi @ (pw_ + nw * o)
   bm.verts.index_update(); lay = np.zeros(len(bm.verts), np.int8)
   for v in tv: lay[v.index] = 1
   for v in uverts:
@@ -1090,6 +1092,23 @@ for g in gar:
         vg = g.vertex_groups.get(k) or g.vertex_groups.new(name=k); vg.add([i], w_ / sw, 'REPLACE')
       nch += 1
     rep['tunic_long']['leg_weighted_verts'] = nch; rep['tunic_long']['leg_mix_max'] = round(lmax, 2)
+  # 16 Dec (Ama, full cloth set): the fold and fit passes move the tunic after the split, its valleys sank behind the
+  # underlap strip and the strip showed as a flat band under the top. Last shape step: every underlap vertex sits at
+  # least CLOTH_UNDERLAP_MM (3) inside the tunic, measured along the outward direction from the body's axis.
+  if 'lay' in LY and (np.asarray(LY['lay']) == 2).any():
+    lay2 = np.asarray(LY['lay']); nl = min(len(lay2), len(me.vertices)); Pc = np.array([(Mw @ v.co)[:] for v in me.vertices])
+    tf_ = [p for p in me.polygons if all(vi < nl and lay2[vi] == 1 for vi in p.vertices)]
+    if tf_:
+      vs_ = [Vector(Pc[i]) for i in range(len(Pc))]; tt_ = BVHTree.FromPolygons(vs_, [list(p.vertices) for p in tf_])
+      UM = float(E('CLOTH_UNDERLAP_MM', '3')) / 1000; Mi_ = Mw.inverted(); moved_ = 0
+      for i in np.nonzero(lay2[:nl] == 2)[0]:
+        p_ = Vector(Pc[i]); r_ = Vector((p_.x - pel[0], p_.y - pel[1], 0))
+        if r_.length < 1e-6: continue
+        r_.normalize(); hit = tt_.ray_cast(p_ - r_ * 0.05, r_, 0.12)
+        if hit[0] is None: continue
+        s_ = (hit[0] - p_).dot(r_)   # how far the tunic is outside this vertex
+        if s_ < UM: me.vertices[int(i)].co = Mi_ @ (p_ - r_ * (UM - s_)); moved_ += 1
+      me.update(); rep['underlap_tucked'] = moved_
   # ---------------------------------------------------------------- texture work (BUILD, WEAR, LAYER)
   if BUILD or WEAR or LAYER or TFOLDS or BELT or BLOUSE or LEATH:
     mt = me.materials[0]; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']
@@ -1168,7 +1187,31 @@ for g in gar:
       ct_, cl_ = LY["ct"].astype(np.float32), LY["cl"].astype(np.float32); nh = dhem < 0.04
       to_t = nh & (lay_ > 0.5) & (np.linalg.norm(rgb - cl_, axis=1) < np.linalg.norm(rgb - ct_, axis=1))
       to_l = nh & (lay_ < 0.5) & (np.linalg.norm(rgb - ct_, axis=1) < np.linalg.norm(rgb - cl_, axis=1))
-      rgb[to_t] += ct_ - cl_; rgb[to_l] += cl_ - ct_
+      if E('CLOTH_LAYER_FILL', '1') != '0':
+        # 16 Dec (Ama): the scan's waist texels are blurred mixes of both dyes, so a shift by the colour gap left a flat
+        # khaki-grey band under her top. Texels near the hem that are not clearly their own layer's dye are refilled
+        # from that layer's clean cloth (push-pull over the texture, each layer from its own texels only).
+        gap_ = float(np.linalg.norm(ct_ - cl_)); dT = np.linalg.norm(rgb - ct_, axis=1); dL = np.linalg.norm(rgb - cl_, axis=1)
+        bad_t = nh & (lay_ > 0.5) & (dT > 0.45 * gap_); bad_l = (dhem < float(E('CLOTH_LAYER_FILL_CM', '9')) / 100) & (lay_ < 0.5) & ((dL > 0.45 * gap_) | (dT < 1.2 * dL) | (rgb.mean(1) > np.mean(cl_) + 0.6 * max(1e-3, abs(float(np.mean(ct_) - np.mean(cl_))))))   # the scan's top bled light teeth 6-8 cm down the denim
+        def _pp(c, w):
+          if min(w.shape) <= 2 or w.min() > 0: return c / np.maximum(w, 1e-6)[..., None]
+          h2, w2 = (w.shape[0] + 1) // 2, (w.shape[1] + 1) // 2
+          pc = np.zeros((h2 * 2, w2 * 2, 3), np.float32); pw = np.zeros((h2 * 2, w2 * 2), np.float32)
+          pc[:c.shape[0], :c.shape[1]] = c; pw[:w.shape[0], :w.shape[1]] = w
+          lo = _pp(pc.reshape(h2, 2, w2, 2, 3).sum((1, 3)), pw.reshape(h2, 2, w2, 2).sum((1, 3)))
+          yy = np.clip((np.arange(w.shape[0]) + 0.5) / 2 - 0.5, 0, h2 - 1); xx = np.clip((np.arange(w.shape[1]) + 0.5) / 2 - 0.5, 0, w2 - 1)
+          y0 = np.floor(yy).astype(int); x0 = np.floor(xx).astype(int); y1 = np.minimum(y0 + 1, h2 - 1); x1 = np.minimum(x0 + 1, w2 - 1)
+          fy = (yy - y0)[:, None, None]; fx = (xx - x0)[None, :, None]
+          up = (lo[y0][:, x0] * (1 - fx) + lo[y0][:, x1] * fx) * (1 - fy) + (lo[y1][:, x0] * (1 - fx) + lo[y1][:, x1] * fx) * fy
+          return np.where((w > 0)[..., None], c / np.maximum(w, 1e-6)[..., None], up)
+        for lm_, bad_ in ((lay_ > 0.5, bad_t), (lay_ < 0.5, bad_l)):
+          if not bad_.any(): continue
+          wv_ = (lm_ & ~bad_).astype(np.float32); I_ = np.zeros(cov.shape + (3,), np.float32); Wm = np.zeros(cov.shape, np.float32)
+          I_[cov] = rgb * wv_[:, None]; Wm[cov] = wv_
+          rgb[bad_] = _pp(I_, Wm)[cov][bad_]
+        rep['layer_fill'] = {'tunic': int(bad_t.sum()), 'trousers': int(bad_l.sum())}
+      else:
+        rgb[to_t] += ct_ - cl_; rgb[to_l] += cl_ - ct_
       # contact shadow: the hem shades the trousers just below it (darkest at the hem, gone by 2.5 cm); the underlap
       # samples the hem's own texel, so it reads as trousers in the tunic's shadow
       sh = (lay_ < 0.5) * np.exp(-dhem / 0.008) * (dhem < 0.025)
