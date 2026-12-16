@@ -1144,13 +1144,16 @@
    "recipe": "armchair",
    "name": "upholstered armchair",
    "era": "VI",
-   "photo_query": "upholstered armchair | club armchair | fabric armchair | oi:Chair",
+   "photo_query": "wingback armchair | upholstered easy chair | club armchair | fabric armchair",
    "not": [
     "a cartoon",
     "a toy",
     "an office chair",
     "a living room with several pieces of furniture",
-    "an antique gilded chair"
+    "an antique gilded chair",
+    "a dining chair",
+    "a garden chair",
+    "a plastic chair"
    ],
    "not_title": [
     "DPLA",
@@ -1368,12 +1371,15 @@
    "recipe": "tv_unit",
    "name": "low oak media console",
    "era": "VI",
-   "photo_query": "TV stand | television cabinet | tv on tv stand | oil:Television",
+   "photo_query": "TV cabinet | television cabinet furniture | low media cabinet | TV stand furniture",
    "not": [
     "a cartoon",
     "a toy",
     "a bedroom",
-    "a computer monitor on a desk"
+    "a computer monitor on a desk",
+    "a stadium",
+    "a television studio",
+    "an exhibition stand"
    ],
    "not_title": [
     "DPLA",
@@ -1584,7 +1590,7 @@
    "recipe": "spinning_wheel",
    "name": "treadle spinning wheel",
    "era": "III",
-   "photo_query": "Saxony spinning wheel | flax spinning wheel | antique treadle spinning wheel | met:spinning wheel",
+   "photo_query": "Saxony spinning wheel | upright spinning wheel | spinning wheel in museum | spinning wheel farmhouse",
    "not": [
     "a cartoon",
     "a toy",
@@ -1592,7 +1598,9 @@
     "an Indian charkha",
     "a horizontal great wheel lying on the ground",
     "an old studio photograph of a shop display",
-    "an electric spinning machine"
+    "an electric spinning machine",
+    "a drawing or print",
+    "an engraving"
    ],
    "not_title": [
     "DPLA",
