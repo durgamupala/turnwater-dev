@@ -189,10 +189,11 @@ for it in range(ITERS):
     if ang > cap_: R = np.array(Matrix(R.tolist()).to_quaternion().slerp(Matrix.Identity(3).to_quaternion(), 1 - cap_ / ang).to_matrix())
     rotate_bone(n, R, piv)
   print('FIT it', it, 'median %.4f' % err, 'pairs', int(ok_b.sum()), int(ok_s.sum()), flush=True)
-for n_ in ('clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r'):
-  if n_ in arm.pose.bones:
-    q_ = arm.pose.bones[n_].matrix_basis.to_quaternion(); sw_, tw_ = q_.to_swing_twist('Y')
-    print('TWIST', n_, 'twist %.0f' % math.degrees(tw_), 'total %.0f' % math.degrees(q_.angle), flush=True)
+# the scan person's own pose (16 Dec): local rotations of every bone after the fit. B and D rigs share the game
+# skeleton's rest directions, so these play on the D/G/W figure: param/pose_scan.py (stills in the person's real
+# stance; spine/neck/head as the person's natural posture for idle clips)
+rep['scan_joints'] = {n: [round(x, 4) for x in (arm.matrix_world @ arm.pose.bones[n].head)] for n in ('pelvis', 'neck_01', 'Head', 'foot_l', 'foot_r') if n in arm.pose.bones}
+rep['scan_pose'] = {pb.name: [round(x, 5) for x in pb.matrix_basis.to_quaternion()] for pb in arm.pose.bones if pb.matrix_basis.to_quaternion().angle > 1e-4}
 P, N = posed()
 d_all = np.array([(Vector(skd.find(p)[0]) - Vector(p)).length for p in P])
 rep['iters'] = hist; rep['median_m'] = float(np.median(d_all)); rep['p90_m'] = float(np.percentile(d_all, 90))
@@ -219,6 +220,11 @@ if 'Head' in names:
   Pm = (st * (Rt @ P.T)).T + tt; P = P + (Pm - P) * wh[:, None] ** 0.5
   N = N + ((Rt @ N.T).T - N) * wh[:, None] ** 0.5
   ang = math.degrees(math.acos(max(-1, min(1, (np.trace(Rt) - 1) / 2))))
+  # the stance export takes the face lock's turn too (the head ICP is pulled around by hair: chin 25 deg up)
+  if 'Head' in arm.pose.bones and 'Head' in rep.get('scan_pose', {}):
+    hb0 = arm.pose.bones['Head']; keep_ = hb0.matrix_basis.copy()
+    rotate_bone('Head', Rt, np.array(arm.matrix_world @ hb0.head)); rep['scan_pose']['Head'] = [round(x, 5) for x in hb0.matrix_basis.to_quaternion()]
+    hb0.matrix_basis = keep_; bpy.context.view_layer.update()
   rep['face_lock'] = {'shift_mm': round(float(np.linalg.norm(shift)) * 1000, 1), 'scale': round(st, 3), 'deg': round(ang, 1), 'pairs': int(ok.sum())}
   print('FACE_LOCK', rep['face_lock'], flush=True)
 # ---- face warp: a similarity lock cannot match proportions (humans3 walker: nostrils baked onto a cheek, lips smeared

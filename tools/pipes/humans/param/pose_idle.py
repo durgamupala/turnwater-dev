@@ -9,13 +9,48 @@ for f in [BODY] + EXTRA: bpy.ops.import_scene.gltf(filepath=f)
 mine = [o for o in bpy.data.objects]
 b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=MOT)
 for o in [o for o in bpy.data.objects if o not in b0]: bpy.data.objects.remove(o, do_unlink=True)
-import os
+import os, json, math
+from mathutils import Matrix, Vector
 CLIP = os.environ.get('POSE_CLIP', 'Idle_Loop'); FRAC = float(os.environ.get('POSE_FRAC', '0.5'))   # 13 Dec: mocap idle reads less stiff
-idle = next(a for a in bpy.data.actions if a.name.startswith(CLIP))
-for o in [o for o in mine if o.type == 'ARMATURE']:
-  o.animation_data_create(); o.animation_data.action = idle
-  if hasattr(idle, 'slots') and len(idle.slots): o.animation_data.action_slot = idle.slots[0]
-f0, f1 = idle.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC)); dg = bpy.context.evaluated_depsgraph_get(); out = []
+# POSE_SCAN=fit.json (16 Dec): the scanned person's own fitted stance (hybrid/fit_scan.py 'scan_pose') instead of a
+# clip frame: a real person's spine, neck and head carriage (owner: mocap idles read paralysed/hunched/hollow-backed)
+PS = os.environ.get('POSE_SCAN')
+if PS:
+  from mathutils import Quaternion
+  sp = json.load(open(PS))['scan_pose']
+  for o in [o for o in mine if o.type == 'ARMATURE']:
+    for pb in o.pose.bones:
+      if pb.name in sp: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(sp[pb.name])
+  bpy.context.view_layer.update()
+  # head carriage measured against the real person (MediaPipe ear->nose pitch on side renders, scan vs figure):
+  # HEAD_PITCH_DEG tips the head down (+) about the body's side axis, NECK_SHARE of it in neck_01
+  hp = float(os.environ.get('HEAD_PITCH_DEG', '0'))
+  if hp:
+    for o in [o for o in mine if o.type == 'ARMATURE']:
+      side = (o.pose.bones['clavicle_l'].head - o.pose.bones['clavicle_r'].head).normalized() if 'clavicle_l' in o.pose.bones else Vector((1, 0, 0))
+      for bn, share in (('neck_01', float(os.environ.get('NECK_SHARE', '0.4'))), ('Head', 1 - float(os.environ.get('NECK_SHARE', '0.4')))):
+        pb = o.pose.bones.get(bn)
+        if pb is None: continue
+        piv = pb.head.copy(); M = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(hp * share), 4, side) @ Matrix.Translation(-piv)
+        pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+  # feet flat: the scan's sandals made the fitted feet point (left heel 7 cm up); each foot keeps its rest pitch/roll
+  # in armature space and only the posed heading
+  for o in [o for o in mine if o.type == 'ARMATURE']:
+    for fn in ('foot_l', 'foot_r'):
+      pb = o.pose.bones.get(fn)
+      if pb is None: continue
+      Mr = pb.bone.matrix_local.copy(); Mp = pb.matrix.copy()
+      def hd(M): v = M.to_3x3() @ Vector((0, 1, 0)); return math.atan2(v.y, v.x)
+      Rz = Matrix.Rotation(hd(Mp) - hd(Mr), 4, 'Z')
+      M = Rz @ Mr; M.translation = Mp.translation; pb.matrix = M; bpy.context.view_layer.update()
+  sc.frame_set(0)
+else:
+  idle = next(a for a in bpy.data.actions if a.name.startswith(CLIP))
+  for o in [o for o in mine if o.type == 'ARMATURE']:
+    o.animation_data_create(); o.animation_data.action = idle
+    if hasattr(idle, 'slots') and len(idle.slots): o.animation_data.action_slot = idle.slots[0]
+  f0, f1 = idle.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC))
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); out = []
 for o in [o for o in mine if o.type == 'MESH' and len(o.data.vertices) >= 200]:
   me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); t = bpy.data.objects.new(o.name + '_posed', me); sc.collection.objects.link(t)
   t.matrix_world = o.matrix_world.copy(); out.append(t)
@@ -33,6 +68,25 @@ if am is not None and os.environ.get('POSE_FACE', '1') == '1':
   R = Matrix.Translation(piv) @ Matrix.Rotation(dy, 4, 'Z') @ Matrix.Translation(-piv)
   for t in out: t.matrix_world = R @ t.matrix_world
   print('POSE_FACE turned %.0f deg' % math.degrees(dy))
+# lean: the fitted rotations were solved on the parametric rig, whose bone lengths differ a little from this
+# figure's; turn the posed copy about the feet so feet->neck leans as the scanned person did (feet stay planted)
+if PS and am is not None and 'scan_joints' in json.load(open(PS)):
+  sj = json.load(open(PS))['scan_joints']; W_ = am.matrix_world
+  def j(n): return W_ @ am.pose.bones[n].head
+  fm = (j('foot_l') + j('foot_r')) / 2; a_ = (j('neck_01') - fm).normalized()
+  b_ = ((Vector(sj['neck_01']) - (Vector(sj['foot_l']) + Vector(sj['foot_r'])) / 2)).normalized()
+  # out copies were already turned by POSE_FACE: compare in the copies' frame by turning a_ the same way
+  if 'R' in dir(): a_ = (R.to_3x3() @ a_).normalized(); fm = R @ fm
+  # keep only the tilt (no yaw): compare in the vertical planes
+  q = a_.rotation_difference(b_); ax, an = q.to_axis_angle()
+  ax.z = 0
+  if ax.length > 1e-6 and an > 1e-3:
+    T_ = Matrix.Translation(fm) @ Matrix.Rotation(an * ax.length, 4, ax.normalized()) @ Matrix.Translation(-fm)
+    for t in out: t.matrix_world = T_ @ t.matrix_world
+    print('POSE_SCAN lean fix %.1f deg' % math.degrees(an))
+if PS:   # stand on the floor
+  zmin = min((t.matrix_world @ v.co).z for t in out for v in t.data.vertices)
+  for t in out: t.matrix_world = Matrix.Translation((0, 0, -zmin)) @ t.matrix_world
 for o in bpy.data.objects: o.select_set(o in out)
 bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB', export_skins=False, export_animations=False, export_image_format='JPEG', export_jpeg_quality=92)
 print('POSE_IDLE', OUT, len(out), 'meshes')
