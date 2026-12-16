@@ -448,6 +448,13 @@
    "sheet": "p64/results/space2b/photo/OWNER_sky_core_stars_core.jpg",
    "decided": "2026-12-13T08:20Z",
    "note": "coordinator decision under the owner's 02:52 delegation (confirmed 08:20); PASS rank 0.88 vs 33 Milky Way photos, Andromeda filtered"
+  },
+  "era7_hatchback": {
+   "status": "postlaunch",
+   "pipeline": "vehicles",
+   "review_image": "/mnt/project-files/turnwater/review/hatchback.jpg",
+   "decided": "2026-12-16T05:55Z",
+   "note": "owner card: OK, upgrade post-launch (nose/body sides later)"
   }
  }
 }
