@@ -81,14 +81,15 @@ if float(E('FABRIC_HOLE_M', '0.12')) > 0:
       for v in e.verts:
         for e2 in adj0[v.index]:
           if e2.index not in seen0: seen0.add(e2.index); st.append(e2)
-    if sum(e.calc_length() for e in comp) < float(E('FABRIC_HOLE_M', '0.12')): small += comp
+    fcls = [isbot[f.index] for e in comp for f in e.link_faces]
+    if sum(e.calc_length() for e in comp) < float(E('FABRIC_HOLE_M', '0.12')) and fcls and np.mean(fcls) < 0.5: small += comp   # top only (the bust marks); bottom holes sit at the waist under the top
   nf0 = len(bm.faces)
   if small:
     res = bmesh.ops.holes_fill(bm, edges=small, sides=0)
     uvb = bm.loops.layers.uv.active
     for f in res['faces']:
       uvs = [l2[uvb].uv.copy() for v in f.verts for l2 in v.link_loops if l2.face is not f]
-      mu = sum(uvs, Vector((0, 0))) / max(1, len(uvs))
+      mu = uvs[0] if uvs else Vector((0, 0))   # a real neighbour texel (a mean can fall between islands = unbaked fill)
       for l in f.loops: l[uvb].uv = mu
     bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
     rep['holes_filled'] = len(res['faces'])
@@ -198,14 +199,18 @@ for e0 in be:
       for e2 in adj[v.index]:
         if e2.index not in seen: seen.add(e2.index); st.append(e2)
   vs = {v.index for e in comp for v in e.verts}; ln = sum(e.calc_length() for e in comp)
-  zc = float(np.mean([(mw @ bm.verts[i].co).z for i in vs])); cb = float(np.mean([vcls[i] for i in vs]))
-  loops_.append((ln, zc, cb, vs))
+  cxyz = np.mean([tuple(mw @ bm.verts[i].co) for i in vs], 0); zc = float(cxyz[2]); cb = float(np.mean([vcls[i] for i in vs]))
+  loops_.append((ln, zc, cb, vs, cxyz))
+  if ln >= 0.2 and E('FABRIC_DEBUG'): print('LOOP', round(ln, 2), round(zc, 3), round(cb, 2), len(vs), flush=True)
 zb = np.median([(mw @ v.co).z for v in bm.verts if vcls[v.index] >= 0.5]) if (vcls >= 0.5).any() else -1e9
-for ln, zc, cb, vs in loops_:
-  if ln < float(E('FABRIC_HEM_LOOP_M', '0.2')): continue
+LM = float(E('FABRIC_HEM_LOOP_M', '0.2'))
+for ln, zc, cb, vs, c_ in loops_:
+  if ln < LM: continue
   if cb >= 0.5 and zc > zb: continue
+  # an inner layer's cut edge (CLOTH_LAYER underlap, inner sleeve) runs beside a longer real hem of the same garment
+  if any(l2[0] > ln and l2[0] >= LM and (l2[2] >= 0.5) == (cb >= 0.5) and abs(l2[1] - zc) < 0.05 and np.linalg.norm((l2[4] - c_)[:2]) < 0.12 for l2 in loops_): continue
   bset |= vs
-rep['hem_loops'] = sorted([round(l[0], 2) for l in loops_ if l[0] >= 0.2], reverse=True)[:10]
+rep['hem_loops'] = sorted([round(l[0], 2) for l in loops_ if l[0] >= 0.2], reverse=True)[:10]; rep['hem_verts'] = len(bset)
 bm.to_mesh(me); bm.free(); me.update()
 # ---- body skin at the garment's cut edge: scan_wear hides the body faces under the cloth; the kept skin next to that
 # cut had crumpled faces (brown flakes below the shorts hem). Smooth the body verts within FABRIC_SKINEDGE_CM of the
@@ -346,7 +351,7 @@ def bake(kind, name, noncolor):
   im = bpy.data.images.new(name, TEX, TEX, alpha=False, float_buffer=False)
   if noncolor: im.colorspace_settings.name = 'Non-Color'
   fill = {'fabric_albedo': (*[float(x) for x in lin2srgb(TOP)], 1), 'fabric_normal': (0.5, 0.5, 1, 1), 'fabric_rough': (0.85, 0.85, 0.85, 1)}[name]
-  im.generated_color = fill
+  im.generated_color = fill   # unbaked texels (degenerate-UV faces from the layer refill) read as the top's baked tone
   timg.image = im; N.active = timg
   kw = dict(type=kind, uv_layer='fabric_uv', margin=8, use_clear=False)
   if kind == 'DIFFUSE': kw['pass_filter'] = {'COLOR'}
@@ -370,6 +375,11 @@ out = node('ShaderNodeOutputMaterial'); L.new(bs.outputs[0], out.inputs[0])
 fm.name = 'fabric'
 for s_ in [l for l in me.uv_layers if l.name != 'fabric_uv']: me.uv_layers.remove(s_)
 me.attributes.remove(me.attributes['tw_fab'])
+# smooth shading everywhere on the shell: sharp_edge marks copied from the body's UV seams split the normals and drew
+# seam-like lines (centre back V, a wavy line across the top's front)
+if 'sharp_edge' in me.attributes: me.attributes.remove(me.attributes['sharp_edge'])
+if 'sharp_face' in me.attributes: me.attributes.remove(me.attributes['sharp_face'])
+for p in me.polygons: p.use_smooth = True
 # ---- 7. thickness --------------------------------------------------------------------------------------------------
 if not E('FABRIC_NO_SOLID') and THICK > 0:
   mods = list(W.modifiers)
