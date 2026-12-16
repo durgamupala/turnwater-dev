@@ -96,9 +96,9 @@ ai = bpy.data.images.load(atlas_path); px = np.empty(ATL * ATL * 4, np.float32);
 cu = (np.arange(ATL) % (ATL // COLS)) / (ATL // COLS); fu = np.clip(np.minimum(cu, 1 - cu) / 0.18, 0, 1) ** 0.8   # sides
 px[..., 3] *= fu[None, :]
 rows = np.arange(ATL)[:, None].astype(float)   # image rows run bottom-up: long row = top HL rows, short row = bottom HS rows
-def vfade(lo, hi):   # root at the top of each row: fade the first 7 % (no straight cut at the root), last 12 % to the tips
-  t = np.clip((hi - rows) / (hi - lo), 0, 1); return np.where((rows >= lo) & (rows < hi), np.clip(t / 0.07, 0, 1) * np.clip((1 - t) / 0.12, 0, 1), 1.0)
-px[..., 3] *= vfade(ATL - HL, ATL) * vfade(0, HS)
+def vfade(lo, hi, fr):   # root at the top of each row: fade the root (no straight cut), last 12 % to the tips
+  t = np.clip((hi - rows) / (hi - lo), 0, 1); return np.where((rows >= lo) & (rows < hi), np.clip(t / fr, 0, 1) * np.clip((1 - t) / 0.12, 0, 1), 1.0)
+px[..., 3] *= vfade(ATL - HL, ATL, 0.07) * vfade(0, HS, 0.22)   # short (crown) cards: long root fade, their roots overlap the card before
 ai.pixels.foreach_set(px.ravel()); ai.filepath_raw = atlas_path; ai.file_format = 'PNG'; ai.save(); bpy.data.images.remove(ai)
 bpy.data.objects.remove(ho, do_unlink=True); bpy.data.objects.remove(cam, do_unlink=True); bpy.data.objects.remove(sun, do_unlink=True)
 # ---------------- head frame, band plane (as curl_fibers)
@@ -138,7 +138,9 @@ def walk(p0, depth, maxlen):
     loc, n, fi, dist = stree.find_nearest(Vector(p))
     if loc is None or dist > 0.04: break
     loc = np.array(loc); n = outward(loc, np.array(n)); q = loc + n * depth
-    if abs(band_s(q)) < BAND_W * 0.55 and (q - C) @ fwd > -0.14: q = loc - n * 0.006
+    if abs(band_s(q)) < BAND_W * 0.6 and (q - C) @ fwd > -0.14:   # under the band: pressed to 4 mm off the skin
+      hb2 = btree.find_nearest(Bi @ Vector(q))
+      if hb2[0] is not None: q = np.array(Bw @ hb2[0]) + np.array((Bw.to_3x3() @ hb2[1]).normalized()) * 0.004
     pts.append(body_clear(q, 0.004)); nrm.append(n)
     r = loc - C; r[2] = 0; rn = np.linalg.norm(r); r = r / rn if rn > 1e-6 else r
     front_top = (loc - C) @ fwd > -0.02 and band_s(loc) > 0
@@ -178,11 +180,15 @@ def resample(P, N_, step):
   seg = np.linalg.norm(np.diff(P, axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]; t = np.r_[np.arange(0, s[-1], step), s[-1]] if s[-1] > 1e-4 else np.array([0.0])
   t = np.unique(t); return np.stack([np.interp(t, s, P[:, k]) for k in range(3)], 1), np.stack([np.interp(t, s, N_[:, k]) for k in range(3)], 1), t
 cbm = bmesh.new(); cuv = cbm.loops.layers.uv.new(); ncard = 0; lens = []
-def add_ribbon(S, N_, s, width, col, long_, rot):
+def add_ribbon(S, N_, s, width, col, long_, rot, flat=False, coil=None):
+  dz = 0.0 if flat else 0.6   # crown waves stay in the scalp's plane (depth waves lifted card edges: shingles)
   global ncard
   L = s[-1]; T = np.gradient(S, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
   Bn = np.cross(T, N_); Bn /= np.linalg.norm(Bn, axis=1, keepdims=True) + 1e-9
-  tw = rot + 0.35 * np.sin(s / max(L, 1e-3) * np.pi + col)                 # small twist: not a flat plane
+  if coil is not None:   # hanging curls: the card itself snakes (side + depth), a turn every 5-8 cm, straight at the root
+    amp, wl, ph = coil; ramp = np.clip((s - 0.01) / 0.03, 0, 1)
+    S = S + (Bn * np.sin(2 * np.pi * s / wl + ph)[:, None] + N_ * dz * np.cos(2 * np.pi * s / wl + ph)[:, None]) * (amp * ramp)[:, None]
+  tw = rot + (0.0 if flat else 0.35) * np.sin(s / max(L, 1e-3) * np.pi + col)   # crown cards lie flat on the head's curve (no edges up)
   X = Bn * np.cos(tw)[:, None] + N_ * np.sin(tw)[:, None]
   wv = width * (1 + 0.25 * s / max(L, 1e-3))                               # fans out toward the tips
   u0, u1 = col / COLS, (col + 1) / COLS
@@ -196,7 +202,7 @@ def add_ribbon(S, N_, s, width, col, long_, rot):
 jobs = [('f', int(i)) for i in idx] + [('s', int(v)) for v in rng.choice(SCALP, NS)] if len(SCALP) else [('f', int(i)) for i in idx]
 for kind, fi in jobs:
   if kind == 's':
-    S, N_ = scalp_walk(BVv[fi] + rng.normal(0, 0.002, 3), BVn[fi], float(rng.uniform(0.004, 0.014)), float(rng.uniform(0.05, 0.11))); depth = 0.0; scalp_card = True
+    S, N_ = scalp_walk(BVv[fi] + rng.normal(0, 0.002, 3), BVn[fi], float(rng.uniform(0.010, 0.024)), float(rng.uniform(0.05, 0.11))); depth = 0.0; scalp_card = True
   else:
     f = faces[fi]; vs = [np.array(v.co) for v in f.verts]; wgt = rng.dirichlet(np.ones(len(vs))); p0 = sum(wi * v for wi, v in zip(wgt, vs))
     scalp_card = False; depth = float(rng.uniform(-0.020, 0.004)); S, N_ = walk(p0, depth, float(rng.uniform(0.10, 0.34)))
@@ -206,12 +212,18 @@ for kind, fi in jobs:
       if E: S = np.vstack([S, E]); N_ = np.vstack([N_, np.repeat(N_[-1:], len(E), 0)])
   if len(S) < 6: continue
   for _ in range(3): S[1:-1] = 0.25 * S[:-2] + 0.5 * S[1:-1] + 0.25 * S[2:]
-  S, N_, s = resample(S, N_, SEG)
+  S, N_, s = resample(S, N_, 0.015 if scalp_card else (SEG if float(np.mean(N_[:, 2])) >= 0.3 else 0.018))
   if len(S) < 3: continue
   N_ /= np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9; L = s[-1]; lens.append(L)
   long_ = L > 0.15; col = int(rng.integers(COLS)); width = float(rng.uniform(0.017, 0.024) if scalp_card else rng.uniform(0.024, 0.034))
-  add_ribbon(S, N_, s, width, col, long_, float(rng.normal(0, 0.15)))
-  if depth > -0.006 and kind == 'f' and rng.random() < 0.25:                # outer layer: crossed second ribbon
+  top = float(np.mean(N_ @ bn)) > 0.35 or scalp_card
+  hang_ = float(np.mean(N_[:, 2])) < 0.3 and not scalp_card
+  if top:   # crown: tips tucked toward the head (fade-out end lies on the hair, never lifts)
+    S = S - N_ * (0.004 * np.clip((s - 0.6 * L) / (0.4 * L + 1e-6), 0, 1))[:, None]
+  cl_ = (float(rng.uniform(0.004, 0.007)), float(rng.uniform(0.05, 0.08)), float(rng.uniform(0, 6.28))) if hang_ else \
+        ((float(rng.uniform(0.0025, 0.004)), float(rng.uniform(0.03, 0.045)), float(rng.uniform(0, 6.28))) if top else None)   # crown: small curl waves, not combed-flat strands
+  add_ribbon(S, N_, s, width, col, long_, 0.0 if top else float(rng.normal(0, 0.15)), flat=top, coil=cl_)
+  if depth > -0.006 and kind == 'f' and not top and rng.random() < 0.25:                # outer layer: crossed second ribbon
     add_ribbon(S, N_, s, width * 0.85, (col + 3) % COLS, long_, math.pi / 2 + float(rng.normal(0, 0.2)))
 rep['cards'] = ncard; rep['card_len_p50_cm'] = round(float(np.median(lens)) * 100, 1)
 # ---------------- 4. under-layer
@@ -229,8 +241,8 @@ for i in range(NA):
   th = 2 * np.pi * i / NA; d = np.cos(th) * u_ax + np.sin(th) * v_ax; row = []
   for h in np.linspace(-BAND_W / 2, BAND_W / 2, 5):
     o = cpl + bn * h; hit = stree.ray_cast(Vector(o + d * 0.3), Vector(-d)); hb_ = btree.ray_cast(Bi @ Vector(o + d * 0.3), Bi.to_3x3() @ Vector(-d))
-    rs = (np.array(Bw @ hb_[0]) - o) @ d if hb_[0] is not None else 0.0; r = rs + 0.008
-    if hit[0] is not None: r = max(rs + 0.006, min((np.array(hit[0]) - o) @ d - 0.002, rs + 0.03))
+    rs = (np.array(Bw @ hb_[0]) - o) @ d if hb_[0] is not None else 0.0
+    r = rs + (0.0035 if d @ fwd > 0.55 else 0.0065 if d @ fwd > -0.3 else 0.010)   # forehead: cloth on the hairline   # pressed onto the head (16 Dec: band on the shell read as a crown sitting on a fur cap)
     row.append(o + d * r)
   ring.append(row)
 ring = np.array(ring)
