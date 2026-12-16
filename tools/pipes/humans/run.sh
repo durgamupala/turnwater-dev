@@ -194,8 +194,8 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # 'body_hair' (0..1); unset -> men get a seeded spread 0-0.9 (some little or none), women none. BODY_HAIR=0 skips all.
     if [ "${BODY_HAIR-1}" != 0 ] && [ -f $GW ]; then
       read bh_amt bh_seed <<< "$(python3 -c "
-import json,zlib; c=next(x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'); s=zlib.crc32(b'$id')%1000
-a=c.get('body_hair'); a=(round([0.0,0.15,0.35,0.55,0.75,0.9][s%6],2) if int(c.get('gender',1))==1 else 0.0) if a is None else float(a)
+import json,zlib; c=next(x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'); s=zlib.crc32(b'body_hair:$id')%997
+a=c.get('body_hair'); a=(round([0.0,0.15,0.35,0.55,0.75,0.9][(s//7)%6],2) if int(c.get('gender',1))==1 else 0.0) if a is None else float(a)
 print(a, s)")"
       [ "${bh_amt:-0}" != 0.0 ] && { AMOUNT=$bh_amt SEED=$bh_seed $BL -b -P $H/param/body_hair.py -- $GW $GW 2>&1 | grep -E '^BODY_HAIR|Error' | cut -c1-200 || true; }
     fi
