@@ -1650,8 +1650,8 @@
    "place": "wall",
    "world_kind": "wall",
    "shot": {
-    "FILL": "0.6",
-    "MIN_DIST": "0.35",
+    "FILL": "0.85",
+    "MIN_DIST": "0.2",
     "ELEV": "5"
    },
    "use": [
