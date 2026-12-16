@@ -10,6 +10,9 @@
 #   FORM_EAVES    wall plate on the wall top and rafter tails seen under the thatch eave
 #   FORM_CLUTTER  a split-log bench, a stacked woodpile, a coil-built storage jar, a chopping block
 #   FORM_FLAP     (tent) the hide flap hangs with folds and is laced to the cover with wooden pins
+#   FORM_E2       (era II houses, house.py) stone footing under limewashed walls, ledged plank doors, timber lintels and
+#                 stone sills, rafter tails under the thatch, chimney cap course with clay pots, worn threshold stones,
+#                 and clutter that says who lives there (hay and a trough at the ox stable, sacks at the trader's)
 # Every part uses its own random stream, so the builder's own parts stay exactly as each seed made them.
 import bpy, bmesh, math, os, random
 from mathutils import Vector, Matrix, noise
@@ -31,6 +34,13 @@ def flat_mat(name, rgb, rough=0.85):
   m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
   bs.inputs['Base Color'].default_value = (*rgb, 1.0); bs.inputs['Roughness'].default_value = rough
   try: bs.inputs['Specular IOR Level'].default_value = 0.3
+  except Exception: pass
+  return m
+
+def water_mat(name):
+  """still water in a trough: near-black body seen from above (the wood under it is in shadow), full dielectric shine"""
+  m = flat_mat(name, (0.022, 0.026, 0.024), 0.04); bs = m.node_tree.nodes['Principled BSDF']
+  try: bs.inputs['Specular IOR Level'].default_value = 0.5; bs.inputs['IOR'].default_value = 1.33
   except Exception: pass
   return m
 
@@ -101,6 +111,20 @@ def rect_samples(hx, hy, step=0.12, rc=0.25):
 def line(p0, p1, n):
   return [p0 + (p1 - p0) * (i / n) for i in range(n + 1)]
 
+def uv_rescue(bm, uv, scale=2.0):
+  """faces left with a collapsed UV (caps made by faces.new, flat rings of a lathe profile, stalk cards) get a planar map
+  on their own plane, so glb_audit's uvcollapse sees texture, not a one-texel smear"""
+  for f in bm.faces:
+    a3 = f.calc_area()
+    if a3 < 1e-9: continue
+    us = [l[uv].uv.copy() for l in f.loops]; ua = 0.0
+    for i in range(1, len(us) - 1):
+      ua += 0.5 * abs((us[i].x - us[0].x) * (us[i + 1].y - us[0].y) - (us[i + 1].x - us[0].x) * (us[i].y - us[0].y))
+    if ua > 1e-3 * a3: continue
+    nn = f.normal; ax = max(range(3), key=lambda i: abs(nn[i])); i1, i2 = [i for i in range(3) if i != ax]
+    for l in f.loops: l[uv].uv = (l.vert.co[i1] * scale, l.vert.co[i2] * scale)
+
+
 class Form:
   def __init__(self, obj, mats, root, seed):
     """obj(name, bm, material, parent) -> object; mats: 'soil', 'grass', 'stone', 'wood', 'bark', 'clay' materials"""
@@ -108,12 +132,12 @@ class Form:
     self.rnd = random.Random(seed * 7919 + 4111)
 
   # ---------------- ground contact
-  def skirt(self, samples, width=(0.45, 0.85), bank=0.06, drip=None, flatten=None, name='ground_skirt'):
+  def skirt(self, samples, width=(0.45, 0.85), bank=0.06, drip=None, flatten=None, name='ground_skirt', inner=-0.04, tread=None, closed=True):
     """samples: closed loop [(p at the wall foot (z 0), outward unit normal)]. The soil is banked up against the wall
     (rain splash throws it there), falls away to just under the terrain at its rim, darkest at the wall foot and in a
     shallow drip line at drip (m out from the wall). flatten(p) -> 0..1 where the bank is trodden flat (doorway)"""
     A = Acc(colour=True); bm, uv, col = A.bm, A.uv, A.col; rnd = self.rnd; S = self.seed
-    D = [-0.04, 0.0, 0.06, 0.16, 0.3, 0.5, 0.72, 1.0]; rows = []; W = []
+    D = [inner, 0.0, 0.06, 0.16, 0.3, 0.5, 0.72, 1.0]; rows = []; W = []   # inner: tucked under the wall face (houses: under 1 cm, so no vertex sits deep in the wall)
     for i, (p, n) in enumerate(samples):
       w = width[0] + (width[1] - width[0]) * (0.5 + 0.5 * noise.noise(Vector((p.x * 0.6, p.y * 0.6, S + 0.3)))) + 0.12 * noise.noise(Vector((p.x * 2.3, p.y * 2.3, S + 9.1)))
       W.append(w); fl = flatten(p) if flatten else 0.0; row = []
@@ -121,6 +145,8 @@ class Form:
         d = w * d_ if d_ > 0 else d_
         s = max(0.0, d) / w
         z = bank * (1 - fl) * (1 + 0.35 * noise.noise(Vector((p.x * 3, p.y * 3, S + 2)))) * (1 - s) ** 2.2 - 0.045 * s ** 1.3 - 0.016 * fl
+        if tread is not None and fl > 0:   # trodden doorway: bare earth stays just above the turf most of the way out, then tucks under
+          z = (1 - fl) * z + fl * (tread * (1 - s ** 2.5) - 0.02 * s ** 3)
         z = max(z, -0.017)   # dips under the terrain, never deeper than world_rules' 2 cm sink allowance
         z += s * (0.022 * noise.noise(Vector((p.x * 1.7, p.y * 1.7, S + 6))) + 0.012 * noise.noise(Vector((p.x * 5.3, p.y * 5.3, S + 7))))   # the rim dips under the terrain on a ragged line, never a drawn circle
         k = 0.66 + 0.34 * min(1.0, s * 1.6)
@@ -134,7 +160,7 @@ class Form:
         row.append((bm.verts.new(q), k))
       rows.append(row)
     N = len(rows)
-    for i in range(N):
+    for i in range(N if closed else N - 1):   # closed=False: an open strip (a windbreak's foot), ends left as they are
       a, b = rows[i], rows[(i + 1) % N]
       for j in range(len(D) - 1):
         q = (a[j], b[j], b[j + 1], a[j + 1]); f = bm.faces.new([v for v, _ in q])
@@ -321,7 +347,7 @@ class Form:
       tube(A, line(p - up * 0.012, p + up * (z + 0.08), 3), sec_round(0.035, 7, rnd), along, seed=self.seed + 77 + s_)
     A.done(self.obj, name, self.M['bark'], self.root)
 
-  def jar(self, c, h=0.62, name='storage_jar'):
+  def jar(self, c, h=0.62, name='storage_jar', z0=-0.012):
     """coil-built storage jar (lathe), lip and a little slump so it isn't a perfect turn"""
     rnd = self.rnd; S = self.seed; A = Acc(); bm, uv = A.bm, A.uv; n = 18
     prof = [(0.0, 0.0), (0.12, 0.0), (0.19, 0.12), (0.215, 0.3), (0.19, 0.5), (0.13, 0.64), (0.105, 0.72), (0.12, 0.79), (0.13, 0.81), (0.115, 0.82), (0.095, 0.77), (0.08, 0.68)]
@@ -330,7 +356,7 @@ class Form:
       row = []
       for k in range(n):
         a = 2 * math.pi * k / n; e = 1 + 0.035 * noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, S + z * 4)))
-        rr = max(r * e, 0.0); row.append(bm.verts.new(c + Vector((math.cos(a) * rr, math.sin(a) * rr, z * h / 0.82 - 0.012))))
+        rr = max(r * e, 0.0); row.append(bm.verts.new(c + Vector((math.cos(a) * rr, math.sin(a) * rr, z * h / 0.82 + z0))))
       rows.append(row)
     for i in range(len(rows) - 1):
       for k in range(n):
@@ -340,7 +366,7 @@ class Form:
     for f in bm.faces:
       if len(f.verts) == n:
         for l in f.loops: l[uv].uv = (l.vert.co.x * 2, l.vert.co.y * 2)
-    bmesh.ops.remove_doubles(bm, verts=rows[0], dist=1e-5)
+    bmesh.ops.remove_doubles(bm, verts=rows[0], dist=1e-5); bm.normal_update(); uv_rescue(bm, uv)
     A.done(self.obj, name, self.M['clay'], self.root)
 
   def block(self, c, name='chopping_block'):
@@ -348,3 +374,117 @@ class Form:
     rnd = self.rnd; A = Acc(); up = Vector((0, 0, 1))
     tube(A, line(c - up * 0.012, c + up * 0.44, 4), sec_round(0.21, 12, rnd), Vector((1, 0, 0)), seed=self.seed + 55, wob=0.05)
     A.done(self.obj, name, self.M['bark'], self.root)
+
+  # ---------------- era II yard things
+  def lathe(self, c, prof, n=16, name='lathe', mat='clay', wob=0.03, uvs=1.3):
+    """a turned or coil-built body from a (radius, z) profile, bottom closed, top open or closed by a last r=0"""
+    rnd = self.rnd; S = self.seed; A = Acc(); bm, uv = A.bm, A.uv; rows = []
+    for i, (r, z) in enumerate(prof):
+      row = []
+      for k in range(n):
+        a = 2 * math.pi * k / n; e = 1 + wob * noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, S + z * 4 + c.x)))
+        row.append(bm.verts.new(c + Vector((math.cos(a) * r * e, math.sin(a) * r * e, z))))
+      rows.append(row)
+    for i in range(len(rows) - 1):
+      for k in range(n):
+        f = bm.faces.new((rows[i][k], rows[i][(k + 1) % n], rows[i + 1][(k + 1) % n], rows[i + 1][k]))
+        for l, (kk, ii) in zip(f.loops, ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))): l[uv].uv = (kk / n * uvs, prof[ii][1] * 0.9)
+    bm.faces.new(rows[0][::-1])
+    bmesh.ops.remove_doubles(bm, verts=rows[0] + rows[-1], dist=1e-5); bm.normal_update(); uv_rescue(bm, uv)
+    return A.done(self.obj, name, self.M[mat], self.root)
+
+  def pots(self, cs, h=0.42, name='chimney_pots'):
+    """clay chimney pots: a swelling body, a rolled lip, open at the top (a dark throat), set in a mortar fillet"""
+    A = Acc(); bm, uv = A.bm, A.uv; n = 14; rnd = self.rnd
+    for c in cs:
+      hh = h * rnd.uniform(0.92, 1.08)
+      prof = [(0.115, 0.0), (0.12, 0.08), (0.112, hh * 0.55), (0.1, hh - 0.04), (0.118, hh - 0.025), (0.12, hh), (0.085, hh), (0.082, hh - 0.25)]
+      rows = []
+      for (r, z) in prof:
+        row = [bm.verts.new(c + Vector((math.cos(2 * math.pi * k / n) * r, math.sin(2 * math.pi * k / n) * r, z))) for k in range(n)]; rows.append(row)
+      for i in range(len(rows) - 1):
+        for k in range(n):
+          f = bm.faces.new((rows[i][k], rows[i][(k + 1) % n], rows[i + 1][(k + 1) % n], rows[i + 1][k]))
+          for l, (kk, ii) in zip(f.loops, ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))): l[uv].uv = (kk / n, prof[ii][1])
+      bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    bm.normal_update(); uv_rescue(bm, uv)
+    return A.done(self.obj, name, self.M['clay'], self.root)
+
+  def trough(self, c, along, length=1.4, width=0.5, height=0.58, name='water_trough'):
+    """a hollowed log trough on two chocks: water shows dark in it"""
+    rnd = self.rnd; S = self.seed; up = Vector((0, 0, 1)); out = Vector((-along.y, along.x, 0)); A = Acc(); bm, uv = A.bm, A.uv
+    n = 12; r = width / 2; zc = height - r; ends = []
+    loops = []
+    for i in range(7):
+      t = i / 6; p = c + along * (t - 0.5) * length + up * zc
+      ring = []
+      for k in range(n + 1):   # half-pipe outside, flat cut top, hollow inside
+        a = math.pi * (1 + k / n); rr = r * (1 + 0.04 * noise.noise(Vector((t * 3, k * 0.4, S))))
+        ring.append(p + out * math.cos(a) * rr + up * math.sin(a) * rr)
+      inner = [p + (q - p) * 0.78 + up * (0.0 if 0 < j < n else 0.0) for j, q in enumerate(ring)]
+      loops.append([bm.verts.new(q) for q in ring] + [bm.verts.new(q) for q in inner[::-1]])
+    m = len(loops[0])
+    for i in range(6):
+      for k in range(m):
+        f = bm.faces.new((loops[i][k], loops[i][(k + 1) % m], loops[i + 1][(k + 1) % m], loops[i + 1][k]))
+        for l, (kk, ii) in zip(f.loops, ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))): l[uv].uv = (kk / m * 1.5, ii / 6 * length)
+    bm.faces.new(loops[0][::-1]); bm.faces.new(loops[-1]); bm.normal_update(); uv_rescue(bm, uv)
+    A.done(self.obj, name, self.M['wood'], self.root)
+    B = Acc(); wz = zc - r * 0.22; rb = (zc - r) / 2 - 0.002
+    for s_ in (-1, 1):   # two round bearers under it, the trough resting on them
+      q = c + along * s_ * length * 0.33
+      tube(B, line(q - out * (r + 0.08) + up * rb, q + out * (r + 0.08) + up * rb, 2), sec_round(rb, 8, rnd), up, seed=S + 61 + s_, wob=0.03)
+    B.done(self.obj, name + '_bearers', self.M['bark'], self.root)
+    W_ = Acc(); bmw, uvw = W_.bm, W_.uv; wr = math.sqrt(max(0.0, (r * 0.78) ** 2 - (zc - wz) ** 2)) - 0.006
+    vs = [bmw.verts.new(c + along * sx * (length / 2 - 0.02) + out * sy * wr + up * wz) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    f = bmw.faces.new(vs)
+    W_.done(self.obj, name + '_water', self.M['water'], self.root)
+
+  def hay(self, c, along, length=1.6, depth=1.0, height=0.9, name='hay_heap'):
+    """a loose hay heap: a slumped mound with stalks combed out of its skin"""
+    rnd = self.rnd; S = self.seed; A = Acc(); bm, uv = A.bm, A.uv; out = Vector((-along.y, along.x, 0)); nu, nv = 16, 9; rows = []
+    for j in range(nv + 1):
+      v = j / nv; row = []
+      for i in range(nu):
+        a = 2 * math.pi * i / nu; x = math.cos(a) * length / 2; y = math.sin(a) * depth / 2
+        s = math.sqrt(max(0.0, 1 - v ** 2)); hz = height * (v ** 0.8) * (1 + 0.12 * noise.noise(Vector((x * 2, y * 2, S))))
+        q = c + along * x * s * (1 + 0.08 * noise.noise(Vector((a, v * 3, S + 1)))) + out * y * s + Vector((0, 0, hz - 0.01))
+        row.append(bm.verts.new(q))
+      rows.append(row)
+    for j in range(nv):
+      for i in range(nu):
+        f = bm.faces.new((rows[j][i], rows[j][(i + 1) % nu], rows[j + 1][(i + 1) % nu], rows[j + 1][i]))
+        for l, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l[uv].uv = (ii / nu * 3, jj / nv * 1.5)
+    bm.faces.new(rows[0][::-1])
+    bmesh.ops.remove_doubles(bm, verts=rows[-1], dist=1e-4); bm.normal_update(); uv_rescue(bm, uv)
+    A.done(self.obj, name, self.M['hay'], self.root)
+    B = Acc(); bmb = B.bm
+    for k in range(260):   # loose stalks lying on its skin and fallen round its foot
+      a = rnd.uniform(0, 2 * math.pi); v = rnd.random() ** 0.7; s = math.sqrt(max(0.0, 1 - v ** 2)) * 1.02 + (0.12 if v < 0.08 else 0)
+      p = c + along * math.cos(a) * length / 2 * s + out * math.sin(a) * depth / 2 * s + Vector((0, 0, height * (v ** 0.8) + 0.004))
+      d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.2, 0.3))).normalized() * rnd.uniform(0.12, 0.3); w = Vector((-d.y, d.x, 0)).normalized() * 0.003
+      vs = [bmb.verts.new(p - w), bmb.verts.new(p + w), bmb.verts.new(p + d + w * 0.3), bmb.verts.new(p + d - w * 0.3)]; fs_ = bmb.faces.new(vs)
+      for l, q in zip(fs_.loops, ((0, 0), (0.03, 0), (0.03, 1.0), (0, 1.0))): l[B.uv].uv = q   # one stalk down a strip of the straw
+    B.done(self.obj, name + '_stalks', self.M['hay'], self.root)
+
+  def sacks(self, c, along, n=4, name='grain_sacks'):
+    """filled sacks leaning in a row against the wall: slumped bodies, a tied neck, cloth folds"""
+    rnd = self.rnd; S = self.seed; A = Acc(); bm, uv = A.bm, A.uv; out = Vector((-along.y, along.x, 0)); nu = 12
+    for k in range(n):
+      cc = c + along * (k - (n - 1) / 2) * 0.5 + out * rnd.uniform(-0.04, 0.04); h = rnd.uniform(0.62, 0.78); tilt = rnd.uniform(-0.06, 0.06)
+      prof = [(0.2, 0.0), (0.25, 0.08), (0.26, h * 0.4), (0.22, h * 0.75), (0.12, h * 0.9), (0.05, h * 0.95), (0.07, h * 1.02), (0.06, h * 1.08), (0.0, h * 1.08)]
+      rows = []
+      for (r, z) in prof:
+        row = []
+        for i in range(nu):
+          a = 2 * math.pi * i / nu; e = 1 + 0.08 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, S + k * 3 + z * 5))) + (0.07 * math.cos(a * 2) if z < h * 0.8 else 0)
+          q = cc + along * math.cos(a) * r * e * 1.15 + out * math.sin(a) * r * e * 0.8 + Vector((0, 0, z)) + out * (z * tilt)
+          row.append(bm.verts.new(q))
+        rows.append(row)
+      for j in range(len(rows) - 1):
+        for i in range(nu):
+          f = bm.faces.new((rows[j][i], rows[j][(i + 1) % nu], rows[j + 1][(i + 1) % nu], rows[j + 1][i]))
+          for l, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l[uv].uv = (ii / nu * 1.6, prof[jj][1] * 1.4)
+      bm.faces.new(rows[0][::-1]); bmesh.ops.remove_doubles(bm, verts=rows[-1], dist=1e-4)
+    bm.normal_update(); uv_rescue(bm, uv)
+    A.done(self.obj, name, self.M['sack'], self.root)

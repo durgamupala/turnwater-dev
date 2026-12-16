@@ -90,6 +90,8 @@ PH_D = 0.45 if M.get('plinth') else 0.0     # plinth top (the core is thinned fr
 SILL_TOP = PH_D + 0.2 if DAUB and M.get('plinth') else PH_D   # oak sill beam on the plinth; the coat starts on it
 if sp.get('era') == 'VIII' and not K.get('plinth') and not K.get('skin') and os.environ.get('EXTERIOR', '1') == '1' and os.environ.get('FORM', '1') == '1' and os.environ.get('FORM_E8', '1') == '1':
   M['plinth'] = flat('base_course_dark_concrete', (0.2, 0.2, 0.19), rough=0.85, spec=0.3)   # b3 building-form: the wall stands on a dark base course, not straight on the deck
+if sp.get('era') == 'II' and not K.get('plinth') and not K.get('daub') and os.environ.get('FORM', '1') == '1' and os.environ.get('FORM_E2', '1') == '1':
+  M['plinth'] = scan(K.get('chimney') or 'stone_wall_04', name='plinth_rubble_footing')   # b3 building-form part 2: limewashed walls stand on a rubble footing course, not straight in the grass
 DAUB_P = {}; GDAUB = []   # gables to daub: (face u, outward sign, timber cuts (v0, z0, v1, z1), upper edge z(v), end, coat bottom z)
 if THATCH or DAUB: M['hazel'] = scan('bark_brown_01', name='hazel_spars')
 FLOOR_OF = {'bath': 'floor_wet', 'wc': 'floor_wet', 'kitchen': 'floor_wet' if sp.get('era') in ('V', 'VI', 'VII') else 'floor', 'stair_core': 'floor_core',
@@ -166,6 +168,10 @@ ERA = sp.get('era')
 # deck, the roof-edge band and hopper-headed downpipes. FORM_E8=0 (or FORM=0) = the old flush build.
 import form as FM
 E8 = ERA == 'VIII' and FM.on('FORM_E8') and not K.get('skin')
+# b3 building-form part 2 (16 Dec): era II houses (the village of 400 years later at the end of chapter one): ledged plank
+# doors, timber lintels and stone sills on the stone houses, rafter tails under the thatch, a chimney cap course with
+# clay pots, worn threshold stones, soil and grass at the wall foot, and yard things that say who lives there.
+E2F = ERA == 'II' and FM.on('FORM_E2')
 EXT = (ERA in ('IV', 'V', 'VI', 'VII') or E8) and os.environ.get('EXTERIOR', '1') == '1' and not K.get('skin')
 REV = float(K.get('reveal', {'IV': 0.11, 'V': 0.09, 'VI': 0.10, 'VII': 0.08, 'VIII': 0.14}.get(ERA, 0.0))) if EXT else 0.0   # frame's outer face back from the wall face
 TRIM = {}
@@ -370,7 +376,7 @@ for wl in P['walls']:
   wl['ops'] = ops
 
 # ---------------- openings: door leaves on hinge nodes, frames, windows with glass and opening casements/sashes/shutters
-DOORS = []
+DOORS = []; E2_DOORS = []; E2_POTS = []
 SOFT_RGB = [(0.93, 0.91, 0.86), (0.88, 0.86, 0.8), (0.8, 0.78, 0.74), (0.9, 0.88, 0.84), (0.62, 0.58, 0.52), (0.55, 0.6, 0.62)]
 def soft(op, f, o, c, t, l, r_, zs, zh, s_in, rt_, room_of_soft=(None,)):
   """window dressing inside every lived-in window: real facades show curtains, nets and blinds (bld3: bare holes read
@@ -478,9 +484,24 @@ def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, 
       for i in range(1, cols): x_ = fw + (width - 2 * fw) * i / cols; box(gname, x_ - 0.012, ym - thick / 3, fw, x_ + 0.012, ym + thick / 3, height - fw, mat, local=True)
       for j in range(1, rows): z_ = fw + (height - 2 * fw) * j / rows; box(gname, fw, ym - thick / 3.4, z_ - 0.012, width - fw, ym + thick / 3.4, z_ + 0.012, mat, local=True)   # a hair thinner than the uprights: no coincident faces at the crossings
       box(gname, fw, ym - 0.004, fw, width - fw, ym + 0.004, height - fw, M['glass'], local=True)
+  elif E2F:   # ledged plank leaf: boards with hairline joints, ledges on the side it opens into (a hair off the boards)
+    nb_ = max(3, int(round((width - 0.01) / 0.16))); bw_ = (width - 0.01) / nb_; rq_ = random.Random(hash((name, SEED)) & 0xffff)
+    lf_ = ya > -1e-6; ft_ = yb - ya; bya, byb = (ya, yb - ft_ * 0.4) if not lf_ else (ya + ft_ * 0.4, yb)
+    for i_ in range(nb_):
+      x0b = 0.006 + i_ * bw_; x1b = x0b + bw_ - 0.0025; dt_ = rq_.uniform(-0.0025, 0.0025); dh_ = rq_.uniform(0.0, 0.006)
+      box(gname, x0b, bya + (dt_ if not lf_ else 0), dh_, min(x1b, width - 0.004), byb - (dt_ if lf_ else 0), height - rq_.uniform(0.0, 0.004), mat, local=True)
+    lya, lyb = (yb - ft_ * 0.4 + 0.0005, yb) if not lf_ else (ya, ya + ft_ * 0.4 - 0.0005)
+    lh2 = 0.12 if height > 1.2 else 0.09
+    zls_ = (0.16, height * 0.5 - 0.06, height - 0.28) if height > 1.2 else ((0.07, height - 0.07 - lh2) if height > 0.45 else (height / 2 - lh2 / 2,))
+    for zl_ in zls_:
+      box(gname, 0.05, lya, zl_, width - 0.05, lyb, zl_ + lh2, M['joinery'], local=True)
   else:
     box(gname, 0.006, ya, 0, width - 0.004, yb, height, mat, local=True)
-  if knob:
+  if knob and E2F:   # a wooden pull and a latch bar, no metal knob in era II
+    zk = height * 0.5
+    for y_, y2_ in ((ya - 0.045, ya - 0.002), (yb + 0.002, yb + 0.045)):
+      box(gname, width - 0.15, y_, zk - 0.11, width - 0.11, y2_, zk + 0.11, M['joinery'], local=True)
+  elif knob:
     zk = height * 0.47 if not glass else height * 0.5
     for y_ in (ya - 0.04, yb + 0.015): box(gname, width - 0.11, y_, zk, width - 0.06, y_ + 0.025, zk + 0.03, M['metal'], local=True)
   return nd
@@ -508,7 +529,8 @@ for op in P['opens']:
           if u1 - u0 < 0.02: continue
           if o == 'x': box('f%d_joinery' % f, u0, lo_, za_, u1, hi_, zb_, M['joinery'])
           else: box('f%d_joinery' % f, lo_, u0, za_, hi_, u1, zb_, M['joinery'])
-    if ext_door and f == 0 and kind == 'front_door':   # door step
+    if E2F and ext_door and f == 0: E2_DOORS.append((op, -s_in))   # a worn threshold stone takes the step's place (built with the yard, after the roof)
+    if ext_door and f == 0 and kind == 'front_door' and not E2F:   # door step
       so = -s_in
       if o == 'x': box('f0_joinery', l - 0.15, min(c + so * t / 2, c + so * (t / 2 + 0.35)), -0.2, r_ + 0.15, max(c + so * t / 2, c + so * (t / 2 + 0.35)), 0.0, M.get('plinth', M['ext']))
   else:
@@ -522,7 +544,8 @@ for op in P['opens']:
     xr_ = EXT and kind != 'shutter' and abs(t - TE) < 1e-6   # exterior pass: the frame stands back REV in a reveal
     if xr_: off = out * (t / 2 - REV - 0.05)
     if kind == 'shutter':   # unglazed opening, plank shutter inside, opens inward
-      frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, t, 0.0, M['joinery'])
+      if E2F: frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, 0.14, s_in * (t / 2 - 0.07), M['joinery'])   # era II form: a frame at the room face, the wall's own reveal shows outside
+      else: frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, t, 0.0, M['joinery'])
       plane = c + s_in * (t / 2 - 0.004)
       DOORS.append(None); leaf('shutter_f%d_%d' % (f, len(DOORS)), o, c, plane, l + 0.05, 1, w - 0.104, zs + 0.054, zh - zs - 0.108, 0.035, M['joinery'], (s_in, 100),
            {'use': 'open', 'what': 'window shutter', 'room': room}, knob=False)
@@ -635,7 +658,7 @@ if pm_ and os.environ.get('SITE', '1') == '1':
   dr = next((op for op in P['opens'] if op['kind'] == 'front_door'), None)
   if dr and dr['orient'] == 'x':
     M['path'] = scan(pm_, name='site_path_' + pm_); pw = max(1.2, dr['w'] + 0.6) if N < 3 else max(2.6, dr['w'] + 1.6); pl = K.get('path_len', 4.0)
-    box('site_path', dr['at'] - pw / 2, -pl, -0.02, dr['at'] + pw / 2, -0.01, 0.025, M['path'])
+    box('site_path', dr['at'] - pw / 2, -pl, -0.02, dr['at'] + pw / 2, -0.01 if not E2F else -0.78, 0.025, M['path'])   # era II: the path stops at the worn step stone
     PATH_X = (dr['at'] - pw / 2, dr['at'] + pw / 2)
     if sp.get('era') in ('V', 'VI', 'VII'):   # kerb edging
       for x_ in (dr['at'] - pw / 2 - 0.06, dr['at'] + pw / 2):
@@ -773,7 +796,7 @@ if M.get('plinth'):   # plinth skin on the outside face of the ground-floor wall
     segs = [(a0, a1)]
     for op in P['opens']:
       if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] == 0 and not (EXT and op['kind'] == 'balcony_door'):
-        st_ = 0.15 if op['kind'] == 'front_door' else 0.0   # the door step takes the plinth's place there (no overlapping skins)
+        st_ = 0.15 if op['kind'] == 'front_door' and not E2F else 0.0   # the door step takes the plinth's place there (no overlapping skins); era II form: the threshold stone sits in the opening
         l_, r2 = op['at'] - op['w'] / 2 - st_, op['at'] + op['w'] / 2 + st_
         if EXT and op['kind'] == 'front_door' and PATH_X and o == 'x' and c < D / 2: l_, r2 = min(l_, PATH_X[0] - 0.02), max(r2, PATH_X[1] + 0.02)   # the path runs up to the step: no plinth under it
         segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
@@ -1005,8 +1028,18 @@ else:
     pa = [RP(u_c - cw / 2, v, z) for v, z in prof]; pb = [RP(u_c + cw / 2, v, z) for v, z in prof]
     solid('roof_chimney', pa if along_x else pb, pb if along_x else pa, M['chimney'])
     WR.chimney(x0_ + OX, y0_ + OY, x1_ + OX, y1_ + OY, zc_ + 0.25)
-    for dx in (-0.12, 0.12):
-      cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zc_, cxp + 0.07, cyp + 0.07, zc_ + 0.25, M['chimney'])
+    if E2F:   # era II form: an oversailing cap course throws rain off the stack, a mortar fillet sloped up to two round clay pots
+      q0_, q1_ = RP(u_c - cw / 2 - 0.045, v0 - 0.045, 0), RP(u_c + cw / 2 + 0.045, v1 + 0.045, 0)
+      box('roof_chimney', min(q0_[0], q1_[0]), min(q0_[1], q1_[1]), zc_ - 0.2, max(q0_[0], q1_[0]), max(q0_[1], q1_[1]), zc_ - 0.12, M['chimney'])
+      fl_ = [(u_c - cw / 2 + 0.02, v0 + 0.02), (u_c + cw / 2 - 0.02, v0 + 0.02), (u_c + cw / 2 - 0.02, v1 - 0.02), (u_c - cw / 2 + 0.02, v1 - 0.02)]
+      ft_ = [(u_c - 0.32, vm - 0.17), (u_c + 0.32, vm - 0.17), (u_c + 0.32, vm + 0.17), (u_c - 0.32, vm + 0.17)]
+      pa_ = [RP(u_, v_, zc_ - 0.008) for u_, v_ in fl_]; pb_ = [RP(u_, v_, zc_ + 0.045) for u_, v_ in ft_]
+      if not along_x: pa_, pb_ = pa_[::-1], pb_[::-1]
+      solid('roof_chimney', pa_, pb_, M['chimney'])
+      E2_POTS[:] = [(RP(u_c + dx, vm, 0)[0] + OX, RP(u_c + dx, vm, 0)[1] + OY, zc_ + 0.037) for dx in (-0.16, 0.16)]
+    else:
+      for dx in (-0.12, 0.12):
+        cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zc_, cxp + 0.07, cyp + 0.07, zc_ + 0.25, M['chimney'])
 
 # ---------------- exterior pass: eaves and roof edge (era IV-VII houses, EXT)
 EXTG = 'eaves_boards'   # fascia, soffit, bargeboards: painted timber, kept off the roof's lichen tint
@@ -1155,6 +1188,27 @@ elif K.get('lintel'):
     l_, r2 = op['at'] - op['w'] / 2 - 0.1, op['at'] + op['w'] / 2 + 0.1
     if o == 'x': box('f%d_lintels' % op['floor'], l_, min(face, face + side * 0.015), z_, r2, max(face, face + side * 0.015), z_ + 0.18, lm)
     else: box('f%d_lintels' % op['floor'], min(face, face + side * 0.015), l_, z_, max(face, face + side * 0.015), r2, z_ + 0.18, lm)
+
+# ---- b3 building-form part 2 (FORM_E2): a squared oak lintel over every outside opening of the limewashed stone houses,
+# proud of the wall so it throws a shadow line, ears bedded past the jambs; on the top floor it stops under the eave
+if E2F and not K.get('daub') and not K.get('lintel') and not EXT:
+  LM2 = scan('rough_wood', tint=(0.78, 0.7, 0.6), name='lintel_oak_e2'); byw2 = {}
+  for op in P['opens']:
+    o, c = op['orient'], op['c']
+    if not any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2))): continue
+    byw2.setdefault((op['floor'], o, round(c, 4)), []).append([op['at'] - op['w'] / 2 - 0.15, op['at'] + op['w'] / 2 + 0.15, op['floor'] * H + op['head']])
+  for (f, o, c), iv in byw2.items():
+    side = -1 if (o == 'x' and c < D / 2) or (o == 'y' and c < W / 2) else 1; face = c + side * TE / 2; Lw = W if o == 'x' else D
+    cap = ZT - 0.006 if f == N - 1 else (f + 1) * H - 0.01
+    iv.sort(key=lambda q: (q[2], q[0])); mg = []
+    for a_, b_, z_ in iv:
+      if mg and abs(mg[-1][2] - z_) < 1e-4 and a_ <= mg[-1][1] + 0.05: mg[-1][1] = max(mg[-1][1], b_)
+      else: mg.append([a_, b_, z_])
+    for a_, b_, z_ in mg:
+      z1_ = min(z_ + 0.17, cap); a_, b_ = max(a_, 0.03), min(b_, Lw - 0.03)
+      if z1_ - z_ < 0.06 or b_ - a_ < 0.3: continue
+      if o == 'x': box('f%d_lintels' % f, a_, min(face, face + side * 0.028), z_, b_, max(face, face + side * 0.028), z1_, LM2)
+      else: box('f%d_lintels' % f, min(face, face + side * 0.028), a_, z_, max(face, face + side * 0.028), b_, z1_, LM2)
 
 # ---------------- half-timbering (exposed frame on the outside face of timber-frame houses)
 if M.get('beam'):
@@ -1323,6 +1377,98 @@ for name, g in GROUPS.items():
     if o: o.parent = g['parent']; o.matrix_parent_inverse = Matrix.Identity(4); o.location = (0, 0, 0)
 if 'thatch' in K['roof'] and os.environ.get('STRAW', '1') == '1':   # loose stalks + ragged eave butts on thatch
   import straw; bpy.context.view_layer.update(); straw.add(bpy.data.objects['roof'], M['roof'], SEED)
+# ---- b3 building-form part 2 (FORM_E2): the yard round an era II house. The soil banks against the footing with a
+# drip line under the eave, a worn threshold stone at every outside door, rafter tails under the thatch, clay pots on
+# the stack, and the things that say who lives here stood along the front wall (hay and a trough at the ox stable,
+# sacks at the trader's, a woodpile and a chopping block at the farm). All from its own random stream.
+if E2F:
+  def _fobj2(name, bm, mat, parent=None):
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.parent = root
+    for p_ in me.polygons: p_.use_smooth = True
+    return o
+  F2 = FM.Form(_fobj2, {'soil': FM.vc_mat(scan('brown_mud_02', tint=(0.95, 0.88, 0.78), name='yard_soil')), 'grass': FM.vc_mat(FM.flat_mat('grass_blades', (0.31, 0.36, 0.15), 0.75)),
+                        'stone': scan('rock_face_03', name='threshold_stone'), 'wood': scan('rough_wood', name='yard_timber'), 'bark': scan('bark_brown_01', name='yard_bark'),
+                        'clay': scan('brown_mud_02', tint=(1.3, 0.92, 0.66), name='fired_clay'), 'water': FM.water_mat('trough_water'),
+                        'hay': scan('thatch_roof_angled', tint=(1.35, 1.22, 0.8), name='loose_hay'), 'sack': FM.flat_mat('sack_cloth', (0.46, 0.39, 0.28), 0.95)}, root, SEED)
+  PD2 = 0.03 if M.get('plinth') else 0.0; TY2 = (sp.get('type') or '').lower(); KEEP2 = []
+  def wall2(o, c):   # outside face of an outside wall: (world point on the face at u=0, along, outward)
+    if o == 'x': so = -1 if c < D / 2 else 1; return Vector((OX, OY + c + so * TE / 2, 0)), Vector((1, 0, 0)), Vector((0, so, 0))
+    so = -1 if c < W / 2 else 1; return Vector((OX + c + so * TE / 2, OY, 0)), Vector((0, 1, 0)), Vector((so, 0, 0))
+  DR2 = []   # outside doors: (mid on the face (world), outward, width)
+  for op, so in E2_DOORS:
+    p0, al, ou = wall2(op['orient'], op['c']); DR2.append((p0 + al * op['at'], ou, op['w']))
+  # pots on the stack
+  if E2_POTS: F2.pots([Vector(q) for q in E2_POTS], h=0.42)
+  # threshold: a stone sill in the opening (between the jambs, clear of the leaf) and a step worn hollow outside it
+  if FM.on('FORM_DOOR'):
+    A2 = FM.Acc(); ST2 = scan('rock_face_03', name='threshold_stone')
+    for (op, so), (mid, ou, w_) in zip(E2_DOORS, DR2):
+      o, c = op['orient'], op['c']; face = c + so * TE / 2; dep = min(0.14, TE - 0.1); l, r_ = op['at'] - w_ / 2 + 0.047, op['at'] + w_ / 2 - 0.047
+      if o == 'x': box('f0_threshold', l, min(face, face - so * dep), 0.002, r_, max(face, face - so * dep), 0.032, ST2)
+      else: box('f0_threshold', min(face, face - so * dep), l, 0.002, max(face, face - so * dep), r_, 0.032, ST2)
+      F2.slab(A2, mid + ou * (PD2 + 0.4), ou, 0.62, min(w_ + 0.3, 1.6), 0.07, dish=0.022, top=0.035, seed=SEED + 11 + len(KEEP2)); KEEP2.append((mid + ou * 0.5, max(0.6, w_ / 2 + 0.3)))
+    A2.done(_fobj2, 'door_steps', F2.M['stone'], root)
+  # rafter tails under the thatch eaves (the two long walls)
+  if FM.on('FORM_EAVES') and THATCH and bpy.data.objects.get('roof'):
+    runs2 = []
+    for c_ in (TE / 2, (D if along_x else W) - TE / 2):
+      p0, al, ou = wall2('x' if along_x else 'y', c_); n_ = max(2, int((L_ - 0.7) / 0.6))
+      runs2 += [(p0 + al * (0.35 + (L_ - 0.7) * i / n_) + ou * 0.045, ou) for i in range(n_ + 1)]
+    print('FORM rafters', F2.rafters(bpy.data.objects['roof'], runs2, r=0.06, name='rafter_tails'))
+  # things standing about, by who lives here
+  if FM.on('FORM_CLUTTER'):
+    if 'stable' in TY2: kit2 = ['hay', 'trough', 'block']
+    elif 'byre' in TY2 or 'farm' in TY2: kit2 = ['woodpile', 'trough', 'block', 'jar']
+    elif 'trader' in TY2 or 'store' in TY2 or 'granary' in TY2: kit2 = ['sacks', 'jar', 'jar', 'bench']
+    elif 'watch' in TY2: kit2 = ['woodpile', 'jar', 'bench']
+    elif 'shrine' in TY2: kit2 = ['jar']
+    elif 'potter' in TY2: kit2 = ['jar', 'jar', 'jar', 'bench']
+    elif 'smith' in TY2 or 'bake' in TY2 or 'workshop' in TY2: kit2 = ['woodpile', 'block', 'trough']
+    else: kit2 = ['bench', 'woodpile', 'jar', 'block']
+    SZ2 = {'bench': (1.75, 0.38), 'woodpile': (1.5, 0.36), 'jar': (0.5, 0.3), 'trough': (1.5, 0.45), 'hay': (1.9, 0.66), 'sacks': (2.2, 0.36), 'block': (0.5, 1.3)}
+    walls2 = [('x', TE / 2, W), ('y', TE / 2, D), ('y', W - TE / 2, D)]   # front first, then the two ends
+    used2 = {}
+    def free2(o, c, a_, b_, Lw):
+      if a_ < 0.45 or b_ > Lw - 0.45: return False
+      for op in P['opens']:
+        if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] < 0.3 and not (b_ < op['at'] - op['w'] / 2 - 0.45 or a_ > op['at'] + op['w'] / 2 + 0.45): return False
+      if o == 'x' and c < D / 2 and PATH_X and not (b_ < PATH_X[0] - 0.3 or a_ > PATH_X[1] + 0.3): return False
+      return all(b_ < u0 - 0.25 or a_ > u1 + 0.25 for u0, u1 in used2.get((o, c), []))
+    for k2 in kit2:
+      ln, dist = SZ2[k2]; done2 = False
+      for o, c, Lw in walls2:
+        if k2 == 'block': ln = 0.5
+        cands = [0.45 + 0.05 * i for i in range(int((Lw - 0.9 - ln) / 0.05) + 1)]
+        fd_ = next((op['at'] for op in P['opens'] if op['kind'] == 'front_door' and op['orient'] == o and abs(op['c'] - c) < 1e-6), Lw / 2)
+        cands.sort(key=lambda a_: abs(a_ + ln / 2 - fd_))   # close to the door, where things are used
+        for a_ in cands:
+          if not free2(o, c, a_, a_ + ln, Lw): continue
+          used2.setdefault((o, c), []).append((a_, a_ + ln)); p0, al, ou = wall2(o, c); cen = p0 + al * (a_ + ln / 2) + ou * (PD2 + dist); done2 = True
+          if k2 == 'bench': F2.bench(cen, al)
+          elif k2 == 'woodpile': F2.woodpile(cen, al, length=1.3, rows=5)
+          elif k2 == 'jar': F2.jar(cen, name='storage_jar_%d' % len(KEEP2), z0=-0.03)   # below the soil skirt's lowest flat (-0.02), so the jar foot is never coplanar with it
+          elif k2 == 'trough': F2.trough(cen, al)
+          elif k2 == 'hay': F2.hay(cen, al)
+          elif k2 == 'sacks': F2.sacks(cen, al, n=4)
+          elif k2 == 'block': F2.block(cen)
+          KEEP2.append((cen, ln / 2 + 0.2)); break
+        if done2: break
+      print('FORM_E2 clutter', k2, done2)
+  # ground: soil banked against the footing, trodden flat at the doors and the path, grass at its rim
+  if FM.on('FORM_GROUND'):
+    smp2 = FM.rect_samples(W / 2 + PD2, D / 2 + PD2, step=0.12, rc=0.02)
+    def fl2(p):
+      v = 0.0
+      for mid, ou, w_ in DR2:
+        d_ = p - mid; al_ = abs(d_.dot(Vector((-ou.y, ou.x, 0)))); out_ = d_.dot(ou)
+        if -0.2 < out_ < 1.2: v = max(v, math.exp(-(max(0.0, al_ - w_ / 2) / 0.3) ** 2))
+      if PATH_X and p.y < OY + 0.5 and PATH_X[0] - 0.2 < p.x - OX < PATH_X[1] + 0.2: v = 1.0
+      return v
+    W2 = F2.skirt(smp2, width=(0.6, 0.95), bank=0.055, drip=K.get('eave', 0.4) + 0.05, flatten=fl2, name='ground_skirt', inner=-0.008, tread=0.006)
+    def av2(q):
+      if fl2(q) > 0.3: return True
+      return any((q - c_).length < r_ for c_, r_ in KEEP2)
+    F2.tufts(F2.rim_spots(smp2, W2, av2))
 uses = sorted({u for sl in P['slots'] for u in sl['uses']} | {'open', 'enter', 'close', 'lock'} | ({'climb'} if P['stairs'] else set()) | ({'switch'} if K.get('light') == 'electric' else set()) | {'look_out'})
 contents = [{'id': 'slot_%d' % i, 'kind': 'item', 'name': sl['kind'].replace('_', ' '), 'uses': sl['uses'], 'room': sl['room']} for i, sl in enumerate(P['slots'])]
 root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.26, 'era': sp.get('era'), 'type': sp.get('type'), 'id': BID, 'enterable': True, 'front_az': -math.pi / 2,   # bedded_m: foundations (slab, plinth) go 0.25 m into the ground
