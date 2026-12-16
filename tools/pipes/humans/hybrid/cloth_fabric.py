@@ -97,6 +97,47 @@ if float(E('FABRIC_HOLE_M', '0.12')) > 0:
   for f in bm.faces[nf0:]:
     nbf = [g.index for e in f.edges for g in e.link_faces if g.index < nf0]
     if nbf: isbot[f.index] = np.mean(isbot[nbf]) > 0.5
+# FABRIC_PEEL=N (off: on Ama it opened holes in the seat at 4 passes and shredded, not removed, the crotch fin at 1)
+# peel crumpled flaps at open edges (crotch inseam ends, neckline frill folds): an edge face whose normal turns away
+# from its neighbours' by more than ~70 deg is removed, a few rings deep
+npeel = 0
+for _ in range(int(E('FABRIC_PEEL', '0'))):
+  bm.normal_update(); dele = []
+  for f in bm.faces:
+    if not any(e.is_boundary for e in f.edges): continue
+    nf_ = [g for e in f.edges for g in e.link_faces if g is not f]
+    if not nf_: dele.append(f); continue
+    an = sum((g.normal for g in nf_), Vector())
+    if an.length < 1e-6 or f.normal.dot(an.normalized()) < float(E('FABRIC_PEEL_DOT', '0.0')): dele.append(f)
+  if not dele: break
+  keep = np.ones(len(bm.faces), bool)
+  for f in dele: keep[f.index] = False
+  bmesh.ops.delete(bm, geom=dele, context='FACES'); npeel += len(dele)
+  isbot = isbot[keep]; bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+loose = [v for v in bm.verts if not v.link_faces]
+if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
+bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
+rep['peeled_faces'] = npeel
+# fins hanging below the leg openings (the inseam wedge at the crotch): bottom faces lying wholly more than
+# FABRIC_FIN_MM below the nearest leg-opening edge vertex are cut away
+if isbot.any() and float(E('FABRIC_FIN_MM', '0')) > 0:   # off: cut holes in the seat on Ama (seat sits below the front leg edge)
+  bzs = [(mw @ f.calc_center_median()).z for f in bm.faces if isbot[f.index]]; zmid = float(np.median(bzs))
+  legv = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges) and (mw @ v.co).z < zmid and any(isbot[f.index] for f in v.link_faces)]
+  if legv:
+    kdl = KDTree(len(legv))
+    for j, v in enumerate(legv): kdl.insert(mw @ v.co, j)
+    kdl.balance(); fin = float(E('FABRIC_FIN_MM', '8')) / 1000; cut = []
+    for f in bm.faces:
+      if not isbot[f.index]: continue
+      if all((mw @ v.co).z < (mw @ legv[kdl.find(mw @ v.co)[1]].co).z - fin for v in f.verts): cut.append(f)
+    if cut:
+      keep = np.ones(len(bm.faces), bool)
+      for f in cut: keep[f.index] = False
+      bmesh.ops.delete(bm, geom=cut, context='FACES'); isbot = isbot[keep]
+      loose = [v for v in bm.verts if not v.link_faces]
+      if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
+      bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
+    rep['fin_faces_cut'] = len(cut)
 vcls = np.zeros(len(bm.verts))   # share of bottom faces around each vertex
 for v in bm.verts: vcls[v.index] = np.mean([isbot[f.index] for f in v.link_faces]) if v.link_faces else 0
 bnd = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
@@ -186,31 +227,88 @@ mv = np.array([(v.co - orig[v]).dot(nrm[v]) for v in topv]) * 1000
 rep['relax_mm'] = {'in_max': round(float(-mv.min()), 2), 'out_max': round(float(mv.max()), 2), 'chest_verts': int(sum(zn.values()))}
 # hem loops = open-edge loops >= FABRIC_HEM_LOOP_M long (neckline, sleeves, hems); small holes and cut pieces are not hems.
 # On the bottom garment only loops below its middle count (leg openings), not the waist cut under the top.
-be = [e for e in bm.edges if e.is_boundary]; seen = set(); bset = set(); loops_ = []
-adj = {}
-for e in be:
-  for v in e.verts: adj.setdefault(v.index, []).append(e)
-for e0 in be:
-  if e0.index in seen: continue
-  st = [e0]; comp = []; seen.add(e0.index)
-  while st:
-    e = st.pop(); comp.append(e)
-    for v in e.verts:
-      for e2 in adj[v.index]:
-        if e2.index not in seen: seen.add(e2.index); st.append(e2)
-  vs = {v.index for e in comp for v in e.verts}; ln = sum(e.calc_length() for e in comp)
-  cxyz = np.mean([tuple(mw @ bm.verts[i].co) for i in vs], 0); zc = float(cxyz[2]); cb = float(np.mean([vcls[i] for i in vs]))
-  loops_.append((ln, zc, cb, vs, cxyz))
-  if ln >= 0.2 and E('FABRIC_DEBUG'): print('LOOP', round(ln, 2), round(zc, 3), round(cb, 2), len(vs), flush=True)
-zb = np.median([(mw @ v.co).z for v in bm.verts if vcls[v.index] >= 0.5]) if (vcls >= 0.5).any() else -1e9
-LM = float(E('FABRIC_HEM_LOOP_M', '0.2'))
-for ln, zc, cb, vs, c_ in loops_:
-  if ln < LM: continue
-  if cb >= 0.5 and zc > zb: continue
-  # an inner layer's cut edge (CLOTH_LAYER underlap, inner sleeve) runs beside a longer real hem of the same garment
-  if any(l2[0] > ln and l2[0] >= LM and (l2[2] >= 0.5) == (cb >= 0.5) and abs(l2[1] - zc) < 0.05 and np.linalg.norm((l2[4] - c_)[:2]) < 0.12 for l2 in loops_): continue
-  bset |= vs
+def find_hems():
+  global loops_, bset, zb, LM
+  be = [e for e in bm.edges if e.is_boundary]; seen = set(); bset = set(); loops_ = []
+  adj = {}
+  for e in be:
+    for v in e.verts: adj.setdefault(v.index, []).append(e)
+  for e0 in be:
+    if e0.index in seen: continue
+    st = [e0]; comp = []; seen.add(e0.index)
+    while st:
+      e = st.pop(); comp.append(e)
+      for v in e.verts:
+        for e2 in adj[v.index]:
+          if e2.index not in seen: seen.add(e2.index); st.append(e2)
+    vs = {v.index for e in comp for v in e.verts}; ln = sum(e.calc_length() for e in comp)
+    cxyz = np.mean([tuple(mw @ bm.verts[i].co) for i in vs], 0); zc = float(cxyz[2]); cb = float(np.mean([vcls[i] for i in vs]))
+    loops_.append((ln, zc, cb, vs, cxyz))
+    if ln >= 0.2 and E('FABRIC_DEBUG'): print('LOOP', round(ln, 2), round(zc, 3), round(cb, 2), len(vs), flush=True)
+  zb = np.median([(mw @ v.co).z for v in bm.verts if vcls[v.index] >= 0.5]) if (vcls >= 0.5).any() else -1e9
+  LM = float(E('FABRIC_HEM_LOOP_M', '0.2'))
+  for ln, zc, cb, vs, c_ in loops_:
+    if ln < LM: continue
+    if cb >= 0.5 and zc > zb: continue
+    # an inner layer's cut edge (CLOTH_LAYER underlap, inner sleeve) runs beside a longer real hem of the same garment
+    if any(l2[0] > ln and l2[0] >= LM and (l2[2] >= 0.5) == (cb >= 0.5) and abs(l2[1] - zc) < 0.05 and np.linalg.norm((l2[4] - c_)[:2]) < 0.12 for l2 in loops_): continue
+    bset |= vs
+find_hems()
 rep['hem_loops'] = sorted([round(l[0], 2) for l in loops_ if l[0] >= 0.2], reverse=True)[:10]; rep['hem_verts'] = len(bset)
+# FABRIC_INSEAM=1 (16 Dec): the scan_wear shell leaves a fin of cloth between the legs where the two leg tubes meet
+# (the scan never saw the inseam). Shorts vertices within FABRIC_INSEAM_CM of the crotch point (between the two leg
+# openings) that sit off the skin are laid onto the inner thigh / crotch skin at FABRIC_SKIN_GAP_MM, blended by distance.
+from mathutils.bvhtree import BVHTree
+def body_bvh():
+  dg = bpy.context.evaluated_depsgraph_get(); bo = body.evaluated_get(dg); bme = bo.to_mesh()
+  b_ = bmesh.new(); b_.from_mesh(bme); b_.transform(body.matrix_world); t_ = BVHTree.FromBMesh(b_); b_.free(); return t_
+if E('FABRIC_INSEAM'):
+  cl_l = bm.verts.layers.float.new('tw_cls')
+  for v in bm.verts: v[cl_l] = vcls[v.index]
+  legs = sorted([l for l in loops_ if l[2] >= 0.5 and l[1] < zb and l[0] >= LM], key=lambda l: -l[0])[:2]
+  if len(legs) == 2:
+    mid = (legs[0][4] + legs[1][4]) / 2
+    # the fin hangs from the crotch between the legs: bottom faces near the mid line (FABRIC_INSEAM_CM in xy) that lie
+    # below the inner hem (75th percentile z of the leg-edge verts near the mid line) are cut, then tiny islands go
+    lv = np.array([tuple(mw @ bm.verts[i].co) for l in legs for i in l[3]])
+    lvn = lv[np.linalg.norm(lv[:, :2] - mid[:2], axis=1) < 0.06]
+    zin = float(np.percentile(lvn[:, 2], 75)) if len(lvn) > 3 else float(mid[2])
+    R = float(E('FABRIC_INSEAM_CM', '4.5')) / 100; cut = []
+    for f in bm.faces:
+      c = mw @ f.calc_center_median()
+      if np.linalg.norm(np.array(c[:2]) - mid[:2]) < R and c.z < zin - 0.003 and all(vcls[v.index] >= 0.5 for v in f.verts): cut.append(f)
+    if cut: bmesh.ops.delete(bm, geom=cut, context='FACES')
+    bm.faces.ensure_lookup_table(); bm.faces.index_update()
+    # islands under 30 faces (scraps the scan left floating near the legs)
+    seenf = set(); scraps = []
+    for f0 in bm.faces:
+      if f0.index in seenf: continue
+      st = [f0]; comp = []; seenf.add(f0.index)
+      while st:
+        f = st.pop(); comp.append(f)
+        for e in f.edges:
+          for g in e.link_faces:
+            if g.index not in seenf: seenf.add(g.index); st.append(g)
+      if len(comp) < 30: scraps += comp
+    if scraps: bmesh.ops.delete(bm, geom=scraps, context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose: bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.edges.ensure_lookup_table(); bm.edges.index_update()
+    rep['inseam'] = {'fin_faces': len(cut), 'scrap_faces': len(scraps), 'inner_hem_z': round(zin, 3)}
+  vcls = np.array([v[cl_l] for v in bm.verts]); bm.verts.layers.float.remove(cl_l); find_hems()
+# (16 Dec eye-check on Ama: the tuck at 4 and 8 mm made the neckline frill read MORE ragged; leave off)
+# FABRIC_NECK_TUCK=1: the neckline edge turned under like a sewn hem: the edge ring goes FABRIC_TUCK_MM toward the body,
+# the next rings less, so the frill's inside (grey back faces) no longer shows from outside
+if E('FABRIC_NECK_TUCK'):
+  tops = [l for l in loops_ if l[2] < 0.5 and l[0] >= LM]
+  if tops:
+    neck = max(tops, key=lambda l: l[1]); r0 = {bm.verts[i] for i in neck[3]}; rings = [r0]; seen_ = set(r0)
+    for _ in range(2):
+      nxt = {e.other_vert(v) for v in rings[-1] for e in v.link_edges} - seen_; seen_ |= nxt; rings.append(nxt)
+    bm.normal_update(); tk = float(E('FABRIC_TUCK_MM', '4')) / 1000
+    for k_, ring in zip((1.0, 0.5, 0.2), rings):
+      for v in ring: v.co = v.co - v.normal * tk * k_
+    rep['neck_tuck'] = [len(r) for r in rings]
 bm.to_mesh(me); bm.free(); me.update()
 # ---- body skin at the garment's cut edge: scan_wear hides the body faces under the cloth; the kept skin next to that
 # cut had crumpled faces (brown flakes below the shorts hem). Smooth the body verts within FABRIC_SKINEDGE_CM of the
@@ -220,7 +318,7 @@ if not E('FABRIC_NO_SKINEDGE'):
   for i, v in enumerate(me.vertices): kds.insert(mw @ v.co, i)
   kds.balance()
   bb = bmesh.new(); bb.from_mesh(body.data); bb.verts.ensure_lookup_table(); bmw = body.matrix_world
-  R2 = float(E('FABRIC_SKINEDGE_CM', '3')) / 100
+  R2 = float(E('FABRIC_SKINEDGE_CM', '6' if E('FABRIC_INSEAM') else '3')) / 100   # the inseam cut leaves skin edge further from the cloth
   near = lambda v: kds.find(bmw @ v.co)[2] < R2
   ob_ = [v for v in bb.verts if any(e.is_boundary for e in v.link_edges) and near(v)]
   if ob_:
@@ -228,7 +326,7 @@ if not E('FABRIC_NO_SKINEDGE'):
     for j, v in enumerate(ob_): kdb.insert(v.co, j)
     kdb.balance()
     band = [v for v in bb.verts if kdb.find(v.co)[2] < R2 and near(v)]
-    for _ in range(int(E('FABRIC_SKINEDGE_IT', '30'))):
+    for _ in range(int(E('FABRIC_SKINEDGE_IT', '40' if E('FABRIC_INSEAM') else '30'))):
       new_ = {}
       for v in band:
         bn = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
