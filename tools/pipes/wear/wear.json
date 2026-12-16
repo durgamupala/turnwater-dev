@@ -534,7 +534,34 @@
     "fade": 0.06
    },
    "pit_frac": 0.35,
-   "convex": 0.9
+   "convex": 0.9,
+   "sewn": [
+    {
+     "k": "lacing",
+     "line": "side",
+     "from": 0.08,
+     "to": 0.55,
+     "pitch": 0.04,
+     "w": 0.011,
+     "col": [
+      0.16,
+      0.1,
+      0.06
+     ]
+    },
+    {
+     "k": "seamline",
+     "line": "shoulder",
+     "x0": 0.08,
+     "x1": 0.32,
+     "col": [
+      0.62,
+      0.55,
+      0.42
+     ],
+     "pitch": 0.009
+    }
+   ]
   },
   {
    "id": "hide_leggings",
@@ -610,7 +637,38 @@
      "thigh_r"
     ]
    },
-   "cover_margin": 0.04
+   "cover_margin": 0.04,
+   "sewn": [
+    {
+     "k": "seamline",
+     "line": "side",
+     "from": 0.05,
+     "to": 0.9,
+     "col": [
+      0.62,
+      0.55,
+      0.42
+     ],
+     "pitch": 0.01
+    },
+    {
+     "k": "tie",
+     "pts": [
+      [
+       0.09,
+       0.02,
+       "f"
+      ]
+     ],
+     "sym": true,
+     "tail": 0.08,
+     "col": [
+      0.16,
+      0.1,
+      0.06
+     ]
+    }
+   ]
   },
   {
    "id": "hide_shoes",
@@ -1158,9 +1216,11 @@
     "store"
    ],
    "features": [
-    "pockets",
     "belt_loops",
-    "button_fly"
+    "button_fly",
+    "pockets",
+    "rivets",
+    "shank_button"
    ],
    "pieces": 1,
    "contents": [
@@ -1348,6 +1408,59 @@
       ],
       "r": 0.0005
      }
+    },
+    {
+     "k": "stud",
+     "name": "rivet",
+     "col": [
+      0.55,
+      0.36,
+      0.2
+     ],
+     "r": 0.0042,
+     "h": 0.002,
+     "pts": [
+      [
+       0.088,
+       0.047,
+       "f"
+      ],
+      [
+       0.148,
+       0.112,
+       "f"
+      ],
+      [
+       0.04,
+       0.08,
+       "b"
+      ],
+      [
+       0.14,
+       0.08,
+       "b"
+      ]
+     ]
+    },
+    {
+     "k": "stud",
+     "name": "button",
+     "col": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "r": 0.0085,
+     "h": 0.0035,
+     "lift": 0.0038,
+     "sym": false,
+     "pts": [
+      [
+       0.0,
+       0.019,
+       "f"
+      ]
+     ]
     }
    ]
   },
@@ -1565,10 +1678,11 @@
     "take_out"
    ],
    "features": [
-    "zip_main",
     "front_pocket",
     "grab_loop",
-    "padded_straps"
+    "padded_straps",
+    "strap_buckles",
+    "zip_main"
    ],
    "warmth_clo": 0.0,
    "contents": [
@@ -1747,6 +1861,20 @@
     "Roll",
     "Hit_Knockback",
     "Slide_"
+   ],
+   "hardware": [
+    {
+     "part": "strap_l",
+     "name": "buckle",
+     "up": 0.02,
+     "tail": 0.06
+    },
+    {
+     "part": "strap_r",
+     "name": "buckle",
+     "up": 0.02,
+     "tail": 0.06
+    }
    ]
   },
   {
@@ -1792,7 +1920,19 @@
    "photo_query": "knit beanie hat worn | wool beanie on head | oi:Hat",
    "focus_z": 0.92,
    "cam_dist": 0.9,
-   "cover_margin": 0.02
+   "cover_margin": 0.02,
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.045,
+     "out": 0.0015,
+     "th": 0.002,
+     "subdiv": 2,
+     "rib": 0.006,
+     "rib_depth": 0.0015
+    }
+   ]
   },
   {
    "id": "crew_socks",
@@ -1844,7 +1984,19 @@
    "photo_query": "crew socks worn on feet | grey socks feet | oi:Sock",
    "focus_z": 0.04,
    "cam_dist": 0.9,
-   "cover_margin": 0.02
+   "cover_margin": 0.02,
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "top",
+     "h": 0.03,
+     "out": 0.001,
+     "th": 0.0012,
+     "subdiv": 2,
+     "rib": 0.004,
+     "rib_depth": 0.001
+    }
+   ]
   },
   {
    "id": "chino_shorts",
@@ -2016,6 +2168,27 @@
        0.005
       ]
      }
+    },
+    {
+     "k": "stud",
+     "name": "button",
+     "col": [
+      0.28,
+      0.22,
+      0.15
+     ],
+     "rough": 0.5,
+     "r": 0.0075,
+     "h": 0.003,
+     "lift": 0.0036,
+     "sym": false,
+     "pts": [
+      [
+       0.0,
+       0.018,
+       "f"
+      ]
+     ]
     }
    ]
   },
@@ -2282,7 +2455,63 @@
    "bridge": 40,
    "drape": 0.4,
    "pit_frac": 0.35,
-   "convex": 0.9
+   "convex": 0.9,
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "neck",
+     "h": 0.015,
+     "out": 0.001,
+     "th": 0.0012,
+     "stitch": {
+      "col": [
+       0.55,
+       0.5,
+       0.4
+      ],
+      "rows": [
+       0.004
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "band",
+     "edge": "arm",
+     "h": 0.02,
+     "out": 0.0008,
+     "th": 0.001,
+     "stitch": {
+      "col": [
+       0.55,
+       0.5,
+       0.4
+      ],
+      "rows": [
+       0.005
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.025,
+     "out": 0.0008,
+     "th": 0.001,
+     "stitch": {
+      "col": [
+       0.55,
+       0.5,
+       0.4
+      ],
+      "rows": [
+       0.006
+      ],
+      "r": 0.0005
+     }
+    }
+   ]
   },
   {
    "id": "leather_boots",
@@ -2692,7 +2921,114 @@
     "h": 0.02,
     "raise": 0.0012,
     "crease": 0.0008
-   }
+   },
+   "sewn": [
+    {
+     "k": "band",
+     "edge": "waist",
+     "h": 0.038,
+     "out": 0.0012,
+     "th": 0.0016,
+     "stitch": {
+      "col": [
+       0.3,
+       0.22,
+       0.13
+      ],
+      "rows": [
+       0.003
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "loops",
+     "h": 0.046,
+     "out": 0.0034
+    },
+    {
+     "k": "patch",
+     "stitch": {
+      "col": [
+       0.3,
+       0.22,
+       0.13
+      ],
+      "rows": [
+       0.003,
+       0.008
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "fly",
+     "stitch": {
+      "col": [
+       0.3,
+       0.22,
+       0.13
+      ],
+      "rows": [
+       0.003
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "scoop",
+     "stitch": {
+      "col": [
+       0.3,
+       0.22,
+       0.13
+      ],
+      "rows": [
+       0.003
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "band",
+     "edge": "hem",
+     "h": 0.04,
+     "out": 0.001,
+     "th": 0.0012,
+     "stitch": {
+      "col": [
+       0.3,
+       0.22,
+       0.13
+      ],
+      "rows": [
+       0.004
+      ],
+      "r": 0.0005
+     }
+    },
+    {
+     "k": "stud",
+     "name": "button",
+     "col": [
+      0.22,
+      0.16,
+      0.1
+     ],
+     "rough": 0.5,
+     "r": 0.008,
+     "h": 0.003,
+     "lift": 0.0038,
+     "sym": false,
+     "pts": [
+      [
+       0.0,
+       0.019,
+       "f"
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "wool_pullover",
