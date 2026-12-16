@@ -186,6 +186,37 @@ for i in range(nb):                                  # sleeping platforms along 
   K.marker('use_bed_%d' % i, c + Vector((0, 0, 0.36)), 'bed', {'length': 1.9, 'width': 0.9})
 for sx in (-1, 1): K.marker('use_store_%s' % ('we'[sx > 0]), Vector((sx * (hx - 0.6), -hy * 0.5, 0)), 'store', {'capacity_l': 120})
 
+# ---- construction form (b3 building-form, 15 Dec; form.py, each part its own FORM_* flag, FORM=0 = the old build):
+# soil banked at the wall foot with the eave's drip line and grass at the rim, a hewn doorway with a projecting lintel,
+# a woven hurdle door and a threshold stone worn hollow, wall plates and rafter tails under the long eaves, and a
+# bench, woodpile, jar and chopping block about the door gable
+import form as FM
+if any(FM.on(k) for k in ('FORM_GROUND', 'FORM_DOOR', 'FORM_EAVES', 'FORM_CLUTTER')):
+  FMM = {'soil': FM.vc_mat(K.tint(K.mat('soil', 'brown_mud_02'), (0.95, 0.88, 0.78))), 'grass': FM.vc_mat(FM.flat_mat('grass_blades', (0.31, 0.36, 0.15), 0.75)),
+         'stone': K.mat('step_stone', 'rock_face_03'), 'wood': M['wood'], 'bark': M['bark'], 'clay': K.tint(K.mat('clay_jar', 'brown_mud_02'), (1.3, 0.92, 0.66))}
+  F = FM.Form(K.obj, FMM, root, SEED); XO, YO = hx + T, hy + T; KEEP = []
+  if FM.on('FORM_CLUTTER'):
+    c_ = Vector((XO + 0.33, gap + 0.25 + 0.75, 0)); F.bench(c_, Vector((0, 1, 0))); KEEP.append((c_, 0.9))
+    c_ = Vector((hx - 1.6, -(YO + 0.3), 0)); F.woodpile(c_, Vector((1, 0, 0)), length=1.5, rows=5); KEEP.append((c_, 0.95))
+    c_ = Vector((XO + 0.3, -(gap + 0.45), 0)); F.jar(c_); KEEP.append((c_, 0.35))
+    c_ = Vector((XO + 1.7, -(gap + 1.2), 0)); F.block(c_); KEEP.append((c_, 0.4))
+  if FM.on('FORM_DOOR'):   # the round-pole posts and lintel above were built (the seed's random stream stays the same) and go now
+    for nm in ('door_post_l', 'door_post_r', 'lintel'):
+      o_ = bpy.data.objects.get(nm); me_ = o_.data; bpy.data.objects.remove(o_); bpy.data.meshes.remove(me_)
+    F.doorway(mid, dirv, side, DW, DH, T); F.hurdle(bpy.data.objects['door_panel'], DW - 0.05, DH - 0.05, 0.05, mat=M['bark'])
+  if FM.on('FORM_EAVES'):
+    NR = int((2 * XO) / 0.6); runs = []
+    for sy in (-1, 1):
+      for i in range(NR): runs.append((Vector((-XO + 2 * XO * (i + 0.5) / NR, sy * (hy + T / 2), 0)), Vector((0, sy, 0))))
+    plates = [(FM.line(Vector((-XO - 0.25, sy * (hy + T / 2), HW + 0.03)), Vector((XO + 0.25, sy * (hy + T / 2), HW + 0.03)), 24), 0.08) for sy in (-1, 1)]
+    print('FORM rafters', F.rafters(roof_o, runs, plate=plates))
+  if FM.on('FORM_GROUND'):
+    smp = FM.rect_samples(XO, YO, 0.12, 0.25)
+    W_ = F.skirt(smp, width=(0.7, 1.0), bank=0.06, drip=OVER + 0.02, flatten=lambda p: math.exp(-(p.y / 0.6) ** 2) if p.x > hx else 0.0)
+    def avoid(q):
+      if XO - 0.3 < q.x < XO + 3.5 and abs(q.y) < 1.0: return True
+      return any((q - c_).length < r_ for c_, r_ in KEEP)
+    F.tufts(F.rim_spots(smp, W_, avoid))
 root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.03, 'era': 'I', 'type': 'longhouse', 'enterable': True, 'length_m': LEN, 'width_m': WID, 'front_az': DOOR_AZ,
                          'wall_h': round(HW, 2), 'ridge_h': round(zR, 2), 'door_width': DW, 'door_height': DH, 'interior_floor_z': 0.0,
                          'materials': ['rough_plaster_03', 'thatch_roof_angled', 'weathered_planks', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
