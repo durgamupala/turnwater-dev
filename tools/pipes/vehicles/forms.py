@@ -1365,15 +1365,21 @@ def hatchback():
   alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
-  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), metal=float(F.get('paint_metal', 0.0)), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  PC_, CV_, TS_ = (int(F.get(k_, 1)) for k_ in ('paint_coat', 'cabin_view', 'tyre_squash'))   # Duet b3 car realism round 2, 16 Dec (0 = old)
+  # paint_coat: a real paint is a base (low dielectric sheen) under ONE sharp clear coat (glTF clearcoat, rough coat_rough):
+  # the coat mirrors studio softboxes and the sky as clean highlight lines; the old full-spec base with no coat read matte
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), metal=float(F.get('paint_metal', 0.0)), contrast=0.0, rough=float(F.get('paint_base_rough', 0.3) if PC_ else F.get('paint_rough', 0.08)), smooth=True, spec=float(F.get('paint_base_spec', 0.35)) if PC_ else 1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  if PC_: M[paint]['tw_coat'] = 1.0
   # 14 Dec (CPU pre-check -5.9): opaque baked 'glass' mirrored the even sky into pale grey slabs, a toy cue. Real car glass
   # shows the dark cabin through a grey-green tint: KHR transmission glass kept out of the bake (as the bus does).
-  glass = clear_glass('car_glass', tuple(F.get('glass_tint', (0.42, 0.47, 0.45)))) if F.get('clear_glass', True) else _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  # cabin_view: windows at a real glass tint (a light green-grey, ~70% through) so the seats, headrests, wheel and dash
+  # read through them; the old 0.2 tint, crossed twice, left solid black windows in every shot
+  glass = clear_glass('car_glass', tuple(F.get('glass_tint_view', (0.62, 0.68, 0.65)) if CV_ else F.get('glass_tint', (0.42, 0.47, 0.45)))) if F.get('clear_glass', True) else _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   screen_ = _mat('screen_glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.05, rough=0.3, smooth=True)
-  cloth = _mat('seat_cloth', None, 'rough_linen', 2.0, target=(0.05, 0.05, 0.055), contrast=0.6)
+  cloth = _mat('seat_cloth', None, 'rough_linen', 2.0, target=tuple(F.get('seat_tone', (0.12, 0.12, 0.13))) if CV_ else (0.05, 0.05, 0.055), contrast=0.6)   # cabin_view: mid-grey cloth reads through the glass
   plastic = _mat('dash_plastic', None, 'brown_leather', 4.0, target=(0.04, 0.04, 0.042), contrast=0.3, rough=0.55)
   lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
   red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
@@ -1559,10 +1565,20 @@ def hatchback():
   seats = {}
   for nm_, y_ in (('drive', -0.38), ('sit_front', 0.38)):
     # cushion top 25 cm over a floor 5 cm lower (headroom 0.9 m like real compacts, 12 Dec); was 28 cm (seat fit tests 12 Dec: at 36 cm a seated adult had 0.74 m to the roof lining, not the 0.78 a small adult needs)
-    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.19)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
-    panel(V3((sx - 0.32, y_, zfl + 0.94)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
+    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.19)), (0.5, 0.5, 0.12), cloth, bevel=0.4)
+    if CV_:   # cabin_view: the back stops short and the head rest stands on two chrome posts: the gap is how a seat reads through glass
+      panel(V3((sx - 0.27, y_, zfl + 0.535)), (0.12, 0.48, 0.55), cloth, pitch=-0.2, bevel=0.45)
+      for dy_ in (-0.07, 0.07): sbar(V3((sx - 0.315, y_ + dy_, zfl + 0.78)), V3((sx - 0.325, y_ + dy_, zfl + 0.9)), 0.0055, alloy, sides=8)
+      panel(V3((sx - 0.33, y_, zfl + 0.945)), (0.09, 0.26, 0.17), cloth, bevel=0.5)                        # head rest
+    else:
+      panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
+      panel(V3((sx - 0.32, y_, zfl + 0.94)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
     seats[nm_] = V3((sx, y_, zfl + 0.31))
   bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.16)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.54)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
+  if CV_:   # two outer rear head rests on posts over the bench (the rear side windows showed an empty slab)
+    for y_ in (-0.36, 0.36):
+      for dy_ in (-0.065, 0.065): sbar(V3((-1.41, y_ + dy_, zfl + 0.78)), V3((-1.415, y_ + dy_, zfl + 0.86)), 0.0055, alloy, sides=8)
+      panel(V3((-1.42, y_, zfl + 0.895)), (0.085, 0.24, 0.13), cloth, bevel=0.5)
   con = panel(V3((xd - 0.75, 0, zfl + 0.2)), (0.7, 0.2, 0.22), plastic, bevel=0.3)                           # centre console
   for k_, dx in enumerate((-0.12, 0.08)):   # cup holders recessed into the console top (a holder sitting inside solid plastic holds nothing)
     cp = V3((xd - 0.6 + dx, 0, zfl + 0.31))
@@ -1690,7 +1706,9 @@ def hatchback():
         for da in (-0.13, 0.13):
           d0 = V3((math.cos(a + da * 0.5), 0, math.sin(a + da * 0.5))); d1 = V3((math.cos(a + da), 0, math.sin(a + da)))
           sbar(c_ + V3((0, sgn * 0.075, 0)) + d0 * 0.055, c_ + V3((0, sgn * 0.066, 0)) + d1 * (Rr_ - 0.012), 0.012, alloy, sides=8)
-      mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))
+      n1_ = len(parts)
+      if TS_: tyre_seat(c_, R, R - Rr_ + 0.012, tw_, tyre_m)
+      mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf), objs=parts[n0_:n1_], carries=parts[n1_:] or None)
   # inner wheel tubs: the engine bay and the boot are open to view now (bonnet, tailgate), and a bare tyre showed
   # through both. A steel arch shell over each wheel, wide enough for full lock and full bump (motion check), above the floor
   # (the rear shells stop 2 cm further in: door frame tests 12 Dec, each touched its shut rear door's skin at the arch)
