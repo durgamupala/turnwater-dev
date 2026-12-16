@@ -14,3 +14,13 @@ clump removed; new woven cotton headband (original ochre/indigo diamond print, f
 Not yet: game asset (these are render curves; needs a card/mesh bake + spring weights for the engine), stray long
 fibres, 2 small gaps at the back, flat-cut bottom edge in side views, band edge too crisp, knot tail stiff, real-photo
 side-by-side (Commons search host blocked in this container).
+
+## Game-ready cards (16 Dec, hair/curl_cards.py)
+
+    python(bpy) hair/curl_cards.py -- W_full2_pre_fabric.glb OUT ama    # ~1 min CPU -> OUT/ama_hair_bl.glb, hair.json, atlas + band png
+
+Same guides as curl_fibers, baked onto 1,331 alpha cards (our own fibre-clump atlas, 16 variants), under-layer and woven
+band, one mesh `ama_hair` (22.8k tris, 23.3k verts < 0.85 x body), on 10 hair_cK_J chains with tw_springs as scan_hair.py.
+hair.json gates PASS (cover 1.0, clear 0 mm). springs.py (Idle/Walk/Jog/Sprint, 30 fps) PASS: walk tip swing 31 mm,
+jog 158, sprint 172, no tips inside. Sheet ama_hair_cards_1.jpg. Card alpha is soft (glTF BLEND); CURL_ALPHA=mask for
+an alpha test. Close up the cards read less curly than the render fibres: next, coil-shaped card geometry.

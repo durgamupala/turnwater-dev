@@ -1,5 +1,5 @@
 # Review shots of a curl_fibers.py .blend: 85 mm face close-up, 3/4 close-up, back, and 8 sides head-and-shoulders.
-#   python (bpy) curl_shots.py -- IN.blend OUT_DIR [--spp 48] [--res 640] [--only face,q34,back,sides]
+#   python (bpy) curl_shots.py -- IN.blend|IN.glb OUT_DIR [--spp 48] [--res 640] [--only face,q34,back,sides]
 import bpy, sys, os, math
 import numpy as np
 from mathutils import Vector
@@ -9,7 +9,11 @@ def opt(k, d):
   return d
 SPP = int(opt('--spp', '48')); RES = int(opt('--res', '640')); ONLY = opt('--only', 'face,q34,back,sides').split(',')
 IN, OD = A[:2]; os.makedirs(OD, exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=IN); sc = bpy.context.scene
+if IN.endswith('.glb'):   # posed game figure (curl_cards hair): import
+  bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
+  for o in [o for o in bpy.data.objects if o.type == 'MESH' and len(o.data.vertices) < 200]: bpy.data.objects.remove(o, do_unlink=True)
+else: bpy.ops.wm.open_mainfile(filepath=IN)
+sc = bpy.context.scene
 body = max((o for o in sc.objects if o.type == 'MESH' and o.name.lower().startswith('body')), key=lambda o: len(o.data.vertices))
 bv = np.array([body.matrix_world @ v.co for v in body.data.vertices]); top = bv[:, 2].max(); hv = bv[bv[:, 2] > top - 0.24]
 C = hv.mean(0); C[2] = top - 0.11; fwd = hv[np.argmin(hv[:, 1])] - C; fwd[2] = 0; fwd /= np.linalg.norm(fwd)
