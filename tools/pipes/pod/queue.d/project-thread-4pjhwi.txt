@@ -44,3 +44,6 @@ hw18a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw18a hw_paper_g
 # 15 Dec 17:30 UTC ref audit (qa/ref_checks.json): on eye-checked refs skiff -5.2 and tram -5.5 are FIX (hw17a parked); paper glider PASS.
 # hwrefs1 fetches photos for the new queries (Commons refuses containers) so the sheets can be eye-checked; no Blender.
 hwrefs1: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs1 hw_lift_hull hw_skytram_cabin hw_mooring_mast hw_escape_glider hw_glass_bridge hw_sky_plaza
+# 16 Dec 10:00 UTC: escape glider + glass bridge have honest refs now (pass 3, PR 309); CPU cannot fetch them (Commons 429) = NO_REFS on CPU -> real verdict on a pod.
+hw19a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw19a hw_escape_glider
+hw19b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw19b hw_glass_bridge
