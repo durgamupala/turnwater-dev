@@ -528,6 +528,80 @@ SLOTS = [('fire_pit', Vector((1.7 * BS, Y0 - 1.9, 0)), 1.25, 'cooking fire with 
          ('tally_sticks', bc + wn * (BWD / 2 + 0.25) + tang * 0.6, 0.2, 'kept by the bed')]
 for item, p, r_, why in SLOTS:
   K.marker('place_' + item, p, 'place', {'item': item, 'from': 'household/camp.py (duet/era1-camp-items)', 'radius': r_, 'why': why})
+# ---- b3 building-form (FORM_DOOR, FORM_GROUND; FORM=0 = the old build): the doorway was two round sticks and a pole
+# with a flat light slab hung in it, and the windbreak stood on the floor like a fence on a table. Now: adzed jambs and
+# a squared lintel, the door a woven hurdle with a rawhide lashed over its outside, a worn stone at the threshold, dry
+# soil and leaf litter banked against the wattle's foot (under the brow nothing grows), and a line of grass along the
+# drip line out front where the rain off the brow falls. Built after everything else, from its own random stream.
+import form as FM
+if FM.on('FORM_DOOR') or FM.on('FORM_GROUND'):
+  F = FM.Form(K.obj, {'soil': FM.vc_mat(K.tint(K.mat('litter_soil', 'brown_mud_02'), (0.9, 0.82, 0.72))), 'grass': FM.vc_mat(FM.flat_mat('grass_blades', (0.31, 0.36, 0.15), 0.75)),
+                      'stone': K.mat('step_stone', 'rock_face_03'), 'wood': M['wood'], 'bark': M['bark'], 'clay': M['bark']}, root, SEED)
+  def HEWN_(w, d, ch):   # squared timber, each face a run of points so smooth shading keeps it flat, corners waney
+    q_ = FM.sec_hewn(w, d, ch); out_ = []
+    for k_ in range(len(q_)):
+      a_, b_ = Vector(q_[k_]), Vector(q_[(k_ + 1) % len(q_)]); out_.append(tuple(a_))
+      if (b_ - a_).length > 0.05: out_ += [tuple(a_ + (b_ - a_) * t_) for t_ in (0.08, 0.92)]
+    return out_
+  dmid = wcurve(0.0); dn = wnorm(0.0); dside = Vector((dn.y, -dn.x, 0))
+  if FM.on('FORM_DOOR'):
+    for nm in ('door_post_l', 'door_post_r', 'lintel'):
+      o_ = bpy.data.objects.get(nm); me_ = o_.data; bpy.data.objects.remove(o_); bpy.data.meshes.remove(me_)
+    for nm, sgn in (('door_post_l', -1), ('door_post_r', 1)):
+      A_ = FM.Acc(); p_ = wcurve(sgn * XP); tg_ = Vector((1, 2 * 0.55 * p_.x / HW ** 2, 0)).normalized()
+      FM.tube(A_, FM.line(p_ + Vector((0, 0, -0.035)), p_ + Vector((0, 0, LINTEL_Z - 0.066)), 8), HEWN_(0.12, 0.15, 0.016), tg_, seed=SEED + (3 if sgn < 0 else 6), wob=0.03)
+      A_.done(K.obj, nm, M['wood'], root)
+    A_ = FM.Acc(); pl_, pr_ = wcurve(-XP - 0.05), wcurve(XP + 0.05); pl_.z = pr_.z = LINTEL_Z
+    FM.tube(A_, FM.line(pl_, pr_, 8), HEWN_(0.13, 0.15, 0.016), Vector((0, 0, 1)), seed=SEED + 7, wob=0.03)
+    A_.done(K.obj, 'lintel', M['wood'], root)
+    panel = next(c_ for c_ in door.children if c_.name.startswith('door_panel')); W_, H_, t_ = DW - 0.05, DH - 0.05, 0.05
+    F.hurdle(panel, W_, H_, t_, z0=0.02, mat=M['wattle'])
+    # rawhide over the hurdle's outside: hangs from the top rod in soft vertical folds, edges ragged, a little short of the foot
+    hb_ = bmesh.new(); huv = hb_.loops.layers.uv.new('UVMap'); ob_ = BS; NX, NZ = 14, 12; rows_ = []
+    for j in range(NZ + 1):
+      zt_ = j / NZ; row = []
+      for i in range(NX + 1):
+        u_ = i / NX
+        sw_ = 0.035 * noise.noise(Vector((zt_ * 3, SEED, 2.0 + (u_ > 0.5)))) * (1 - zt_ ** 3) if i in (0, NX) else 0.0   # the hide's own outline at its sides
+        x_ = 0.05 + (W_ - 0.1) * u_ + sw_ * (1 if i == 0 else -1)
+        bot_ = 0.02 + H_ * (0.17 + 0.1 * (0.5 + 0.5 * noise.noise(Vector((u_ * 3.2, SEED, 1.0)))) + 0.06 * math.sin(u_ * math.pi) ** 2)   # ragged lobes where the legs were
+        z_ = bot_ + (0.02 + H_ - 0.04 - bot_) * zt_
+        fold = 0.03 * (0.5 + 0.5 * math.sin(u_ * math.pi * 3.4 + SEED)) ** 1.5 * (0.3 + 0.7 * (1 - zt_)) + 0.012 * math.sin(u_ * math.pi) * (1 - zt_) * zt_ * 4 + 0.004 * noise.noise(Vector((u_ * 9, zt_ * 4, SEED)))
+        row.append(hb_.verts.new(Vector((x_, ob_ * (0.038 + max(0.0, fold)), z_))))
+      rows_.append(row)
+    for j in range(NZ):
+      for i in range(NX):
+        q_ = (rows_[j][i], rows_[j][i + 1], rows_[j + 1][i + 1], rows_[j + 1][i]); f_ = hb_.faces.new(q_ if ob_ > 0 else q_[::-1])
+        for l in f_.loops: l[huv].uv = (l.vert.co.x * 1.5, l.vert.co.z * 1.5)
+    back_ = [[hb_.verts.new(v.co - Vector((0, ob_ * 0.004, 0))) for v in row] for row in rows_]   # the hide's own thickness: a back face 4 mm in
+    for j in range(NZ):
+      for i in range(NX):
+        q_ = (back_[j][i], back_[j + 1][i], back_[j + 1][i + 1], back_[j][i + 1]); f_ = hb_.faces.new(q_ if ob_ > 0 else q_[::-1])
+        for l in f_.loops: l[huv].uv = (l.vert.co.x * 1.5, l.vert.co.z * 1.5)
+    K.obj('door_hide', hb_, M['fur'], door)   # hair side out, a mottled brown: the bare flat slab read as a painted board
+    A_ = FM.Acc()   # rawhide thongs over the top rod, every hand's width
+    for k_ in range(6):
+      xk = 0.09 + (W_ - 0.18) * k_ / 5; zk = 0.02 + H_ - 0.03
+      FM.tube(A_, [Vector((xk, ob_ * 0.044, zk - 0.03)), Vector((xk, ob_ * 0.046, zk + 0.004)), Vector((xk + 0.01, ob_ * 0.03, zk + 0.024)), Vector((xk + 0.015, -ob_ * 0.036, zk + 0.02)), Vector((xk + 0.02, -ob_ * 0.04, zk - 0.02))], FM.sec_round(0.0055, 6), Vector((1, 0, 0)), seed=SEED + k_)
+    A_.done(K.obj, 'door_hide_ties', M['skin_bag'], door)
+    A_ = FM.Acc(); F.slab(A_, dmid - dn * 0.4, -dn, 0.6, DW + 0.1, 0.07, dish=0.02, top=0.04, seed=SEED + 11); A_.done(K.obj, 'door_step', F.M['stone'], root)
+  if FM.on('FORM_GROUND'):
+    FWC = (fc + out * (AMP + ROD_R + 0.03 + R0 * 5)).to_2d()
+    xa_, xb_ = min(v for v in xl_end.values() if v is not None), max(v for v in xr_end.values() if v is not None)
+    nS = max(8, int((xb_ - xa_) / 0.1)); smp_ = []
+    for i in range(nS + 1):
+      x_ = xa_ + 0.15 + (xb_ - xa_ - 0.3) * i / nS; n_ = -wnorm(x_); smp_.append((wcurve(x_) + n_ * 0.1, n_))
+    def fl_(p):
+      v = math.exp(-(max(0.0, abs(p.x) - XP - 0.1) / 0.25) ** 2)
+      return max(v, 1.0 if (p.to_2d() - FWC).length < 0.85 else 0.0)
+    F.skirt(smp_, width=(0.35, 0.6), bank=0.05, drip=None, flatten=fl_, name='soil_bank_wattle_foot', inner=-0.008, tread=0.006, closed=False)
+    keep_ = [(s_[1].to_2d(), s_[2] + 0.25) for s_ in SLOTS] + [(FWC, 0.9), (Vector((0, BREAK_Y0 - 0.9)), 0.9), (dmid.to_2d() - dn.to_2d() * 0.5, 0.8)]
+    spots_ = []; rq_ = F.rnd; x_ = -HW + 0.3
+    while x_ < HW - 0.3:   # the drip line: rain off the brow falls here, the only grass in front of the shelter
+      yb_ = Y0 - 0.15 + rq_.uniform(-0.25, 0.15); q_ = Vector((x_, yb_, 0.0))
+      if apron_keep(x_, yb_) and all((q_.to_2d() - c_).length > r_ for c_, r_ in keep_): spots_.append((q_, rq_.uniform(0.1, 0.22), rq_.uniform(0.18, 0.4), Vector((0, -1, 0))))
+      x_ += rq_.uniform(0.18, 0.4)
+    F.tufts(spots_, name='drip_line_grass')
 root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'rock_shelter_camp', 'enterable': True, 'mouth_width_m': WM, 'depth_m': round(D, 2),
                          'brow_h': round(ZB, 2), 'back_wall_h': round(ZW, 2), 'cliff_h': round(ZT, 2), 'front_az': DOOR_AZ, 'door_width': DW, 'door_height': DH,
                          'windbreak_h': WB_TOP, 'interior_floor_z': 0.0, 'bedded_m': 0.05,

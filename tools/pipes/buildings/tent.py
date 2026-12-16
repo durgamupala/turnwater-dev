@@ -132,6 +132,63 @@ K.box('bedding', bd + Vector((0, 0, 0.06)), (1.9, 0.9, 0.12), 0, M['fur'])
 K.marker('use_bed', bd + Vector((0, 0, 0.13)), 'bed', {'length': 1.9, 'width': 0.9})
 K.marker('use_store', Vector((math.cos(0.4), math.sin(0.4), 0)) * (R - 0.8), 'store', {'capacity_l': 40})
 K.marker('use_sit', Vector((0.9, -0.4, 0)), 'sit', {'height': 0.0})
+# ---- construction form (b3 building-form, 15 Dec; form.py, each part its own FORM_* flag, FORM=0 = the old build):
+# the flap hangs as hide does (folds deepening toward its free edge, laced flat along its hinge), wooden lacing pins
+# close the cover's front seam over the door, soil and grass meet the hem, and a seat, jar and firewood stand about
+import form as FM
+if any(FM.on(k) for k in ('FORM_GROUND', 'FORM_FLAP', 'FORM_CLUTTER')):
+  FMM = {'soil': FM.vc_mat(K.tint(K.mat('soil', 'brown_mud_02'), (0.95, 0.88, 0.78))), 'grass': FM.vc_mat(FM.flat_mat('grass_blades', (0.31, 0.36, 0.15), 0.75)),
+         'stone': M['stone'], 'wood': K.mat('wood', 'rough_wood'), 'bark': M['pole'], 'clay': K.tint(K.mat('clay_jar', 'brown_mud_02'), (1.3, 0.92, 0.66))}
+  F = FM.Form(K.obj, FMM, root, SEED); rad_ = lambda a: Vector((math.cos(a), math.sin(a), 0)); tan_ = lambda a: Vector((-math.sin(a), math.cos(a), 0)); KEEP = []
+  def dang(a): return (a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi
+  if FM.on('FORM_CLUTTER'):
+    ab = DOOR_AZ + 0.95; c_ = rad_(ab) * (R + 0.75); F.bench(c_, tan_(ab), length=1.2); KEEP.append((c_, 0.8))
+    aj = DOOR_AZ - 0.62; c_ = rad_(aj) * (R + 0.3); F.jar(c_, h=0.5); KEEP.append((c_, 0.3))
+    aw = DOOR_AZ + 2.4; c_ = rad_(aw) * (R + 0.5); F.woodpile(c_, tan_(aw), length=0.9, rows=3, depth=0.4); KEEP.append((c_, 0.65))
+  if FM.on('FORM_FLAP'):
+    mw_ = door.matrix_world.copy(); inv_ = mw_.inverted(); C_ = [inv_ @ p for p in (bl, br, tr, tl)]
+    nl_ = (inv_.to_3x3() @ rad_(DOOR_AZ)).normalized(); NU, NV = 14, 18; A_ = FM.Acc(); bmf, uvf = A_.bm, A_.uv; lay_ = []
+    for th in (0.0, 0.012):
+      g_ = []
+      for j in range(NV + 1):
+        v = j / NV; row = []
+        for i in range(NU + 1):
+          u = i / NU; p = C_[0] * (1 - u) * (1 - v) + C_[1] * u * (1 - v) + C_[2] * u * v + C_[3] * (1 - u) * v
+          fold = 0.5 + 0.5 * math.sin(2 * math.pi * (u * 1.7 + 0.22 * noise.noise(Vector((u * 3, v * 2, SEED + 5)))))
+          d = 0.085 * fold * (0.25 + 0.75 * (1 - v) ** 1.5) * min(1.0, u * 3) + 0.035 * u * (1 - v) ** 2 + 0.008 * noise.noise(Vector((u * 7, v * 7, SEED + 6)))
+          if j == 0: p = p + Vector((0, 0, 0.03 * (0.6 + noise.noise(Vector((u * 6, SEED, 7))))))   # the hide's own ragged edge, not a cut line
+          row.append(bmf.verts.new(p + nl_ * (max(d, 0.0) + th)))
+        g_.append(row)
+      lay_.append(g_)
+    for k_, g_ in enumerate(lay_):
+      for j in range(NV):
+        for i in range(NU):
+          q = (g_[j][i], g_[j][i + 1], g_[j + 1][i + 1], g_[j + 1][i]); f = bmf.faces.new(q if k_ else q[::-1])
+          for l in f.loops: l[uvf].uv = (l.vert.co.x / 1.5, l.vert.co.z / 1.5)
+    a_, b_ = lay_
+    edges_ = [[(a_[0][i], a_[0][i + 1], b_[0][i + 1], b_[0][i]) for i in range(NU)], [(a_[NV][i + 1], a_[NV][i], b_[NV][i], b_[NV][i + 1]) for i in range(NU)],
+              [(a_[j + 1][0], a_[j][0], b_[j][0], b_[j + 1][0]) for j in range(NV)], [(a_[j][NU], a_[j + 1][NU], b_[j + 1][NU], b_[j][NU]) for j in range(NV)]]
+    for e_ in edges_:
+      for q in e_:
+        f = bmf.faces.new(q)
+        for l in f.loops: l[uvf].uv = (l.vert.co.x / 1.5 + l.vert.co.y, l.vert.co.z / 1.5)
+    bmesh.ops.recalc_face_normals(bmf, faces=bmf.faces); import uvfix; uvfix.fix_collapsed(bmf)
+    me_old = flap.data; me_ = bpy.data.meshes.new('door_panel'); bmf.to_mesh(me_); bmf.free()
+    for m in me_old.materials: me_.materials.append(m)
+    for p_ in me_.polygons: p_.use_smooth = True
+    flap.data = me_; bpy.data.meshes.remove(me_old); me_.name = 'door_panel'
+    P_ = FM.Acc(); z = zs[jd] + 0.14
+    while z < HC * 0.82:   # lacing pins up the front seam: split sticks pushed through paired holes
+      c_ = rad_(DOOR_AZ) * (rad(z) + 0.012) + Vector((0, 0, z)); t_ = tan_(DOOR_AZ)
+      FM.tube(P_, FM.line(c_ - t_ * 0.07, c_ + t_ * 0.07, 2), FM.sec_round(0.008, 6, F.rnd), Vector((0, 0, 1)), seed=SEED + int(z * 50), wob=0.1); z += 0.17
+    P_.done(K.obj, 'lacing_pins', M['pole'], root)
+  if FM.on('FORM_GROUND'):
+    NS = 110; smp = [(rad_(2 * math.pi * i / NS) * R, rad_(2 * math.pi * i / NS)) for i in range(NS)]
+    W_ = F.skirt(smp, width=(0.5, 0.8), bank=0.035, flatten=lambda p: math.exp(-(dang(math.atan2(p.y, p.x)) / 0.35) ** 2))
+    def avoid(q):
+      if abs(dang(math.atan2(q.y, q.x))) < 0.45: return True
+      return any((q - c_).length < r_ for c_, r_ in KEEP)
+    F.tufts(F.rim_spots(smp, W_, avoid))
 root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'hide_tent', 'enterable': True, 'base_radius_m': R, 'front_az': DOOR_AZ,
                          'apex_h': round(H, 2), 'door_width': DW0, 'door_height': DHT, 'interior_floor_z': 0.0, 'portable': True,
                          'materials': ['leather_white', 'bark_willow', 'brown_mud_leaves_01', 'rock_05', 'brown_leather'],

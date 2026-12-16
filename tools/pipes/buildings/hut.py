@@ -344,6 +344,38 @@ sdir = Vector((math.cos(DOOR_AZ + 2.2), math.sin(DOOR_AZ + 2.2), 0))
 marker('use_store', sdir * (R - 0.5), 'store', {'capacity_l': 60})
 marker('use_sit', Vector((0, 0, 0)) + side * 1.2, 'sit', {'height': 0.0})
 
+# ---- construction form (b3 building-form, 15 Dec; form.py, each part its own FORM_* flag, FORM=0 = the old build):
+# soil banked at the wall foot with the eave's drip line and grass at the rim, a hewn doorway with a projecting lintel
+# and a threshold stone worn hollow, wall plate and rafter tails under the eave, a bench, woodpile, jar and block
+import form as FM
+if any(FM.on(k) for k in ('FORM_GROUND', 'FORM_DOOR', 'FORM_EAVES', 'FORM_CLUTTER')):
+  FMM = {'soil': FM.vc_mat(tint(mat('soil', 'brown_mud_02'), (0.95, 0.88, 0.78))), 'grass': FM.vc_mat(FM.flat_mat('grass_blades', (0.31, 0.36, 0.15), 0.75)),
+         'stone': mat('step_stone', 'rock_face_03'), 'wood': M['wood'], 'bark': M['bark'], 'clay': tint(mat('clay_jar', 'brown_mud_02'), (1.3, 0.92, 0.66))}
+  F = FM.Form(obj, FMM, root, SEED); RO = R + T; tan_ = lambda a: Vector((-math.sin(a), math.cos(a), 0)); rad_ = lambda a: Vector((math.cos(a), math.sin(a), 0))
+  def dang(a): return (a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi
+  KEEP = []   # (centre, radius) clear of grass: clutter
+  if FM.on('FORM_CLUTTER'):
+    ab = DOOR_AZ + 0.62; F.bench(rad_(ab) * (RO + 0.33), tan_(ab)); KEEP.append((rad_(ab) * (RO + 0.33), 0.9))
+    aw = DOOR_AZ - 0.9; F.woodpile(rad_(aw) * (RO + 0.3), tan_(aw), length=1.3, rows=5); KEEP.append((rad_(aw) * (RO + 0.3), 0.85))
+    aj = DOOR_AZ - 0.43; F.jar(rad_(aj) * (RO + 0.3)); KEEP.append((rad_(aj) * (RO + 0.3), 0.35))
+    ak = DOOR_AZ + 1.3; F.block(rad_(ak) * (RO + 1.55)); KEEP.append((rad_(ak) * (RO + 1.55), 0.4))
+  if FM.on('FORM_DOOR'):   # the round-pole posts and lintel above were built (the seed's random stream stays the same) and go now
+    for nm in ('door_post_l', 'door_post_r', 'lintel'):
+      o_ = bpy.data.objects.get(nm); me_ = o_.data; bpy.data.objects.remove(o_); bpy.data.meshes.remove(me_)
+    F.doorway(mid, dirv, side, DW, DH, T); F.hurdle(panel, DW - 0.05, DH - 0.05, 0.05, mat=M['bark'])
+  if FM.on('FORM_EAVES'):
+    NR = int(2 * math.pi * (R + T / 2) / 0.55); g2 = gap / 2 + 0.06
+    runs = [(rad_(DOOR_AZ + g2 + (2 * math.pi - 2 * g2) * (i + 0.5) / NR) * (R + T / 2), rad_(DOOR_AZ + g2 + (2 * math.pi - 2 * g2) * (i + 0.5) / NR)) for i in range(NR)]
+    ring_ = [rad_(DOOR_AZ + g2 + (2 * math.pi - 2 * g2) * k / 96) * (R + T / 2) + Vector((0, 0, HW + 0.03)) for k in range(97)]
+    print('FORM rafters', F.rafters(roof, runs, plate=[(ring_, 0.065)]))
+  if FM.on('FORM_GROUND'):
+    NS = 120; smp = [(rad_(2 * math.pi * i / NS) * RO, rad_(2 * math.pi * i / NS)) for i in range(NS)]
+    W_ = F.skirt(smp, width=(0.75, 1.05), bank=0.06, drip=OVER + 0.04, flatten=lambda p: math.exp(-(dang(math.atan2(p.y, p.x)) / 0.32) ** 2))
+    def avoid(q):
+      al = q.dot(dirv) - RO; lat = abs(q.dot(side))
+      if -0.3 < al < PL + 0.6 and lat < 1.15: return True
+      return any((q - c_).length < r_ for c_, r_ in KEEP)
+    F.tufts(F.rim_spots(smp, W_, avoid))
 root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.03, 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM, 'front_az': DOOR_AZ,
                          'wall_h': round(HW, 2), 'ridge_h': round(zA, 2), 'door_width': DW, 'door_height': DH,
                          'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'riet_01', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
