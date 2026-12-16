@@ -14,3 +14,13 @@ Still wrong (own eye-check vs refs):
 - fingertip GEOMETRY is low-poly and blunt (facets visible at 20 cm): texture alone cannot fix "cm detail"; next step
   is a fingertip/nail-bed geometry pass (rounded pad, raised plate, nail folds) on the MH hand topology.
 Opt-in in run.sh (HAND_REAL=1) until the people thread eye-checks it.
+
+## Round 2 (16 Dec ~09:40 UTC): ama_hands_sheet_r2.jpg
+- Nail plates are real geometry now (hand_real.py, HAND_PLATES=1 default): one 0.45 mm skinned shell per digit on
+  the end bone, laid on the dorsal skin by ray casts from the finger's true centre line (the end bone runs off-centre
+  and points into the pad), cuticle rim tucked under the fold, free edge past the tip (cast nails.length_mm; Ama 3).
+  Own material nail_plate: natural (a pinker, lighter shade of her own skin, half-moon, free edge), lacquer (gloss,
+  coat), dye (grown out). Lacquer is no longer painted on the skin texture: no smears or bare patches.
+- The old nails.py footprint is refilled from the surrounding skin when HAND_REAL is on: the pale crescent is gone.
+- Still open: blunt low-poly fingertip pads (shape pass next), faint ridge streaks on natural plates under strong sun,
+  back of hand changes little (scan albedo dominates).
