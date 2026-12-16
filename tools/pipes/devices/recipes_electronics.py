@@ -225,7 +225,7 @@ R_['smartphone'] = smartphone
 def laptop():
   # 14-inch class laptop: 312 x 218 x 15.5 mm aluminium base, lid open at 110 deg with a lit 16:10 display, chiclet
   # keyboard with printed legends, glass touchpad, webcam, USB-C charging. Comes with its 65 W charger and cable.
-  W_, D_, H_ = 0.312, 0.218, 0.0155; parts = []; body = alu('laptop shell', (0.55, 0.56, 0.58), 0.38)
+  W_, D_, H_ = 0.312, 0.218, 0.0155; parts = []; body = alu('laptop shell bead blasted', (0.55, 0.56, 0.58), 0.5)   # pod 16 Dec top_check: tops lost colour to sky glare at rough 0.38
   parts.append(mesh_obj(ID + '_base', rrect_slab(W_, D_, H_, 0.009, 0.003, (0, 0, 0.0015)), body))
   for sx in (-1, 1):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.05, 0.008, 0.0015, (sx * 0.1, sy * 0.09, 0.00075), bevel=0.0006), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
@@ -323,8 +323,8 @@ def game_console():
   # rear exhaust slots, raised power + eject keys with a status LED, ports with their tongues.
   top = mat_once('ctop', lambda: flat_mat('console top shell satin plastic', (0.50, 0.50, 0.48), rough=0.45, spec=0.4))
   zs = 0.004 + H_ * 0.46   # parting seam height
-  parts.append(mesh_obj(ID + '_lowershell', rrect_slab(W_, D_, zs - 0.0006 - 0.004, 0.012, 0.003, (0, 0, 0.004)), blk))
-  parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, 0.004 + H_ - zs - 0.0006, 0.012, 0.003, (0, 0, zs + 0.0006)), blk))
+  parts.append(mesh_obj(ID + '_lowershell', rrect_slab(W_, D_, zs - 0.0006 - 0.004, 0.012, 0.003, (0, 0, 0.004)), top))   # pod 16 Dec: pale top over black sides failed top_check (luma 0.89 vs 0.21): shells match the top, black shows only in the seams
+  parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, 0.004 + H_ - zs - 0.0006, 0.012, 0.003, (0, 0, zs + 0.0006)), top))
   parts.append(mesh_obj(ID + '_seam', rrect_slab(W_ - 0.0024, D_ - 0.0024, 0.006, 0.011, 0.0, (0, 0, zs - 0.003)), plastic('seam', (0.012, 0.012, 0.013), 0.7)))
   parts.append(mesh_obj(ID + '_top', rrect_slab(W_ - 0.008, D_ - 0.026, 0.008, 0.010, 0.003, (0, 0.009, 0.004 + H_)), top))
   parts.append(mesh_obj(ID + '_topseam', rrect_slab(W_ - 0.0105, D_ - 0.0285, 0.0016, 0.009, 0.0, (0, 0.009, 0.004 + H_ - 0.0004)), plastic('seam', (0.012, 0.012, 0.013), 0.7)))
