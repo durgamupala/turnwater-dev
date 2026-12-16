@@ -963,7 +963,7 @@
          0,
          1
         ],
-        "offset": -0.105
+        "offset": -0.07
        },
        {
         "at": [
@@ -975,7 +975,7 @@
          0,
          -1
         ],
-        "offset": 0.135
+        "offset": 0.09
        }
       ]
      },
@@ -989,8 +989,8 @@
       0.05,
       0.12
      ],
-     "yaw": 125,
-     "belt_dz": 0.12000000000000001,
+     "yaw": 140,
+     "belt_dz": 0.1,
      "loop_up": 0.03
     }
    ],
@@ -1023,9 +1023,9 @@
      "bead_mm": 9,
      "droop": 0.07,
      "pendant": true,
-     "dz": -0.03,
+     "dz": -0.015,
      "bone": "spine_03",
-     "out": 0.03
+     "out": 0.035
     }
    ],
    "photo_query": "bone bead necklace | prehistoric necklace bone beads | met:bone bead necklace",
@@ -1194,7 +1194,8 @@
       ]
      }
     }
-   ]
+   ],
+   "cover_margin": 0.03
   },
   {
    "id": "denim_jeans",
@@ -2585,8 +2586,8 @@
    "build_pose": "rest",
    "tris": 80000,
    "shoe": {
-    "ease": 0.0025,
-    "ease_shaft": 0.008,
+    "ease": 0.004,
+    "ease_shaft": 0.012,
     "shaft_from": 0.7,
     "bottom_ease": 0.002,
     "heel_back": 0.004,

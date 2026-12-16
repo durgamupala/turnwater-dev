@@ -1233,3 +1233,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ### Duet techniques taken (16 Dec, vehicles thread hukg42)
 - duet/b3-bump-scale (BUMP_SCALE_FIX default 1, lint E5): merged whole. The prop_shot hunk is a comment only, so shot defaults are unchanged for every pipeline. lint_pipes shows no E5 anywhere on hukg42. Motorcar 3-view -10.03 -> -9.82 (level); owner-passed hatchback -3.3 -> -3.49 (noise, still under the -4.0 bar).
 - Also taken earlier today on hukg42: car-realism rounds 1-3 (hatchback -4.41 -> -3.3), motorcar-form passes 1-2, coach-detail, coach-form, work-vehicles wear, and hatchback-combined as opt-in (off).
+
+### Wearables on refit bodies (16 Dec, people 0d2dacee + per-body clips b57c28a8)
+- Problem: after the people thread refit its bodies, belt/necklace/tee/shorts/boots poked 0.6-7.5% (up to 18 mm) only in Jump_Start, Crouch, Sitting; the shared game_motion_fit (repaired 12 Dec on the old bodies) now folded the new bodies (walker 30/43 clean).
+- Fix: people thread repaired clips per body (humans/motion/bodies/<body>_motion_fit.glb); wear/bodies/<body>_motion_fit.glb is picked up by run.sh automatically. The belt still sank into the new deeper belly fold in a jump: a 2 cm hip belt (pelvis +0.07..0.09) passes, a waist belt never did; pouch yaw 140 + belt_dz 0.10 keeps the carrying arm off it; necklace dz -0.015 out 0.035; boots ease_shaft 0.012; tee cover_margin 0.03.
+- Rule: when a garment's poke barely moves with ease/height changes, isolate parts (drop all but one part in a lab copy of wear.json) and render the worst clip (make.py SHEET_POSES='Clip:frac:yaw,...') before tuning.
