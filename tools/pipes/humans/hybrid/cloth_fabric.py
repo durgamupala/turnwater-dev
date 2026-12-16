@@ -97,6 +97,158 @@ if float(E('FABRIC_HOLE_M', '0.12')) > 0:
   for f in bm.faces[nf0:]:
     nbf = [g.index for e in f.edges for g in e.link_faces if g.index < nf0]
     if nbf: isbot[f.index] = np.mean(isbot[nbf]) > 0.5
+# tiny holes holes_fill leaves open (3-vert slivers, coincident verts at the scan's nipple tips) stay boundary: the
+# relax/span below skips boundary verts, so they stayed pinned at the old nipple point = a nub through the top.
+# Collapse each remaining small top loop to its centroid (FABRIC_PINCH_M; 0 = off).
+pm = float(E('FABRIC_PINCH_M', '0.06')); npin = 0
+if pm > 0:
+  bm.faces.ensure_lookup_table(); bm.faces.index_update(); cl0 = bm.faces.layers.int.new('tw_isbot0')
+  for f in bm.faces: f[cl0] = int(isbot[f.index])
+  bm.edges.ensure_lookup_table(); be1 = [e for e in bm.edges if e.is_boundary]; seen1 = set(); groups = []
+  adj1 = {}
+  for e in be1:
+    for v in e.verts: adj1.setdefault(v, []).append(e)
+  for e0 in be1:
+    if e0 in seen1: continue
+    st = [e0]; comp = []; seen1.add(e0)
+    while st:
+      e = st.pop(); comp.append(e)
+      for v in e.verts:
+        for e2 in adj1[v]:
+          if e2 not in seen1: seen1.add(e2); st.append(e2)
+    fc = [isbot[f.index] for e in comp for f in e.link_faces if f.index < len(isbot)]
+    if sum(e.calc_length() for e in comp) < pm and fc and np.mean(fc) < 0.5:
+      groups.append(list({v for e in comp for v in e.verts}))
+  for g in groups:
+    if any(not v.is_valid for v in g): continue
+    ctr = sum((v.co for v in g), Vector()) / len(g)
+    bmesh.ops.pointmerge(bm, verts=g, merge_co=ctr); npin += 1
+  bm.faces.index_update(); bm.verts.index_update(); bm.edges.index_update()
+  bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+  isbot = np.array([bool(f[cl0]) for f in bm.faces]); bm.faces.layers.int.remove(cl0)
+rep['tiny_holes_pinched'] = npin
+# dense knots: the scan's nipple relief is a 2 cm ball of sub-mm triangles (1300 edges, valence 12) that relax and
+# span squeeze further; it shades as a nub through the top whatever its height. Top verts (not on an open edge) closer
+# than FABRIC_WELD_MM are welded so the patch becomes ordinary cloth mesh before the relax (0 = off).
+wmm = float(E('FABRIC_WELD_MM', '2.0')) / 1000; nweld = 0
+if wmm > 0:
+  bm.faces.ensure_lookup_table(); bm.faces.index_update(); cl1 = bm.faces.layers.int.new('tw_isbot1')
+  for f in bm.faces: f[cl1] = int(isbot[f.index])
+  nv0 = len(bm.verts)
+  wv = [v for v in bm.verts if not v.is_boundary and v.link_faces and all(not isbot[f.index] for f in v.link_faces)]
+  bmesh.ops.remove_doubles(bm, verts=wv, dist=wmm)
+  dg_ = bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:] if False else list(bm.edges), dist=wmm * 0.25)
+  bm.faces.index_update(); bm.verts.index_update(); bm.edges.index_update()
+  bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+  isbot = np.array([bool(f[cl1]) for f in bm.faces]); bm.faces.layers.int.remove(cl1); nweld = nv0 - len(bm.verts)
+rep['knot_verts_welded'] = nweld
+# knots rebuilt: the scan's nipple relief is a dense, folded ball of sub-mm triangles (~1300 edges in 2 cm) that no
+# smoothing can untangle (Laplacian collapses it to a dot, a disk spread crumples it into a rosette). Faces of a front
+# top knot (mean edge < FABRIC_KNOT_FRAC x median, >= 3 cm from any hem loop) within FABRIC_KNOT_R_CM are cut out and
+# the hole refilled with plain grid cloth that the relax + chest span below shape like the rest (0 = off).
+KR = float(E('FABRIC_KNOT_R_CM', '3.2')) / 100; nkc = 0; nkf = 0
+if KR > 0:
+  bdy = max((o for o in obs if o.name.startswith('body')), key=lambda o: len(o.data.vertices))
+  BZ = np.array([(bdy.matrix_world @ v.co).z for v in bdy.data.vertices]); BH = BZ.max() - BZ.min(); BZ0 = BZ.min()
+  CY = float(np.mean([(mw @ v.co).y for v in bm.verts]))
+  bm.edges.ensure_lookup_table(); Lmed = float(np.median([e.calc_length() for e in bm.edges]))
+  hv = []; seenh = set()
+  for v0 in [v for v in bm.verts if v.is_boundary]:
+    if v0 in seenh: continue
+    st = [v0]; cp = {v0}; ln = 0.0
+    while st:
+      x = st.pop()
+      for e in x.link_edges:
+        if e.is_boundary:
+          y = e.other_vert(x)
+          if y not in cp: cp.add(y); st.append(y); ln += e.calc_length()
+    seenh |= cp
+    if ln >= 0.2: hv += list(cp)
+  kh = KDTree(max(1, len(hv)))
+  for j, v in enumerate(hv): kh.insert(v.co, j)
+  kh.balance(); kc = []
+  for v in bm.verts:
+    if len(v.link_edges) < 3 or not v.link_faces or any(isbot[f.index] for f in v.link_faces): continue
+    w = mw @ v.co; h = (w.z - BZ0) / BH
+    if not (0.5 < h < 0.85 and w.y < CY) or (hv and kh.find(v.co)[2] < 0.03): continue
+    if np.mean([e.calc_length() for e in v.link_edges]) < float(E('FABRIC_KNOT_FRAC', '0.3')) * Lmed: kc.append(v.co.copy())
+  cl_ = []   # dense verts clustered within 2 KR; centre = their mean (the relief's middle, not its first vertex)
+  for p_ in kc:
+    for g in cl_:
+      if (g[0] / g[1] - p_).length < 2 * KR: g[0] += p_; g[1] += 1; break
+    else: cl_.append([p_.copy(), 1])
+  kc = [g[0] / g[1] for g in cl_]
+  if kc:
+    bm.faces.ensure_lookup_table(); bm.faces.index_update(); cl2 = bm.faces.layers.int.new('tw_isbot2')
+    for f in bm.faces: f[cl2] = int(isbot[f.index])
+    uvb = bm.loops.layers.uv.active
+    for c in kc:
+      cut = [f for f in bm.faces if not f[cl2] and any((v.co - c).length < KR for v in f.verts) and not (hv and min(kh.find(v.co)[2] for v in f.verts) < float(E('FABRIC_KNOT_HEM_CM', '3.0')) / 100)]
+      if len(cut) < 8: continue
+      cutset = set(cut)
+      rimuv = [l[uvb].uv.copy() for f in cut for v in f.verts for l in v.link_loops if l.face not in cutset]
+      bmesh.ops.delete(bm, geom=cut, context='FACES_ONLY')
+      lone = [v for v in bm.verts if v.is_valid and not v.link_edges]
+      if lone: bmesh.ops.delete(bm, geom=lone, context='VERTS')
+      le = [e for e in bm.edges if e.is_valid and not e.link_faces]
+      if le: bmesh.ops.delete(bm, geom=le, context='EDGES')
+      bm.edges.ensure_lookup_table()
+      for _try in range(4):   # a bow-tie vertex on the loop stops holes_fill: cut one more ring and retry
+        hole = []; seenb = set()   # whole open-edge loops touching the cut (a loop cut by a distance test never closes)
+        for e0 in [e for e in bm.edges if e.is_boundary and any((v.co - c).length < KR * 1.2 for v in e.verts)]:
+          if e0 in seenb: continue
+          st = [e0]; cp = [e0]; seenb.add(e0)
+          while st:
+            e = st.pop()
+            for v in e.verts:
+              for e2 in v.link_edges:
+                if e2.is_boundary and e2 not in seenb: seenb.add(e2); st.append(e2); cp.append(e2)
+          if sum(e.calc_length() for e in cp) < 2 * math.pi * KR * 2.5: hole += cp
+        oldf = set(bm.faces)
+        res = bmesh.ops.holes_fill(bm, edges=hole, sides=0); nf = list(res['faces'])
+        if E('FABRIC_DEBUG'): print('KNOTFILL', tuple(round(x, 3) for x in c), 'cut', len(cut), 'hole_edges', len(hole), 'filled', len(nf))
+        if nf: break
+        hv_ = {v for e in hole for v in e.verts}; ring_ = list({f for v in hv_ for f in v.link_faces})
+        if not ring_: break
+        bmesh.ops.delete(bm, geom=ring_, context='FACES_ONLY')
+        for gg in ([v for v in bm.verts if v.is_valid and not v.link_edges], ):
+          if gg: bmesh.ops.delete(bm, geom=gg, context='VERTS')
+        le = [e for e in bm.edges if e.is_valid and not e.link_faces]
+        if le: bmesh.ops.delete(bm, geom=le, context='EDGES')
+        bm.edges.ensure_lookup_table()
+      if not nf: continue
+      # radial patch: poke the lid (centre vertex), split every spoke into FABRIC_KNOT_CUTS+1 rings, triangulate:
+      # a fold-free star around the centre with even rings (beauty + subdivide gave a lumpy, uneven fan)
+      pk = bmesh.ops.poke(bm, faces=nf); ctrv = list(pk['verts'])
+      nf = list(pk['faces']); spokes = list({e for f in nf for e in f.edges if any(v in ctrv for v in e.verts)})
+      sub = bmesh.ops.subdivide_edges(bm, edges=spokes, cuts=int(E('FABRIC_KNOT_CUTS', '3')), use_grid_fill=False)
+      nf = [f for f in bm.faces if f not in oldf]
+      bmesh.ops.triangulate(bm, faces=[f for f in nf if len(f.verts) > 3], quad_method='BEAUTY', ngon_method='BEAUTY')
+      nf = [f for f in bm.faces if f not in oldf]
+      for f in nf:
+        f[cl2] = 0
+        for l in f.loops: l[uvb].uv = rimuv[0] if rimuv else l[uvb].uv
+      # winding follows the cloth around it (scan shells have mixed winding: a flipped patch shades as a dark ring)
+      nfs = set(nf); rimf = {g for f in nf for e in f.edges for g in e.link_faces if g not in nfs}
+      bm.normal_update(); rn = sum((g.normal for g in rimf), Vector())
+      flip = [f for f in nf if f.normal.dot(rn) < 0]
+      if flip: bmesh.ops.reverse_faces(bm, faces=flip)
+      # interior lifted onto a quadratic fit of the cloth ring around the hole (the bust's dome, not a flat lid)
+      ring = [v.co.copy() for g in rimf for v in g.verts if KR * 0.8 < (v.co - c).length < KR * 2.0]
+      inn = [v for f in nf for v in f.verts if all(g in nfs for g in v.link_faces)]
+      if len(ring) >= 12 and inn:
+        A_ = np.array([tuple(x) for x in ring]); m0 = A_.mean(0); _, _, Vt = np.linalg.svd(A_ - m0); n_ = Vt[2]
+        uA = (A_ - m0) @ Vt[0]; wA = (A_ - m0) @ Vt[1]; hA = (A_ - m0) @ n_
+        cf = np.linalg.lstsq(np.stack([np.ones_like(uA), uA, wA, uA * uA, uA * wA, wA * wA], 1), hA, rcond=None)[0]
+        for v in set(inn):
+          q = np.array(tuple(v.co)) - m0; u, w = q @ Vt[0], q @ Vt[1]
+          v.co = Vector(tuple(m0 + Vt[0] * u + Vt[1] * w + n_ * (cf @ np.array([1, u, w, u * u, u * w, w * w]))))
+      nkc += 1; nkf += len(nf)
+    bm.faces.index_update(); bm.verts.index_update(); bm.edges.index_update()
+    bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+    isbot = np.array([bool(f[cl2]) for f in bm.faces]); bm.faces.layers.int.remove(cl2)
+  if E('FABRIC_DEBUG'): print('KNOTS', [tuple(round(x, 3) for x in (mw @ c)) for c in kc])
+rep['knots_rebuilt'] = {'centres': nkc, 'faces': nkf}
 # FABRIC_PEEL=N (off: on Ama it opened holes in the seat at 4 passes and shredded, not removed, the crotch fin at 1)
 # peel crumpled flaps at open edges (crotch inseam ends, neckline frill folds): an edge face whose normal turns away
 # from its neighbours' by more than ~70 deg is removed, a few rings deep
@@ -268,6 +420,62 @@ if chestv:
       dv = wco - hit[0]
       if hit[3] < 0.02 and dv.dot(hit[1]) < gap: v.co = inv @ (hit[0] + hit[1] * gap); npush += 1
   rep['chest_pushed_out_by_body'] = npush; bbm.free()
+# points through the top (owner: "nipple throwing out"): the scan relief / filled scan holes leave small cones on the
+# bust, often below the chest band above. Any front top vertex standing > FABRIC_POINT_MM over its 2-ring (and
+# >= 3 cm from a hem) seeds a patch: verts within FABRIC_POINT_RIN_CM go onto a quadratic fit of the shell's annulus
+# out to FABRIC_POINT_ROUT_CM (the bust's large shape), then stay >= FABRIC_SKIN_GAP_MM off the body.
+if float(E('FABRIC_POINT_MM', '2.0')) > 0:
+  from mathutils.bvhtree import BVHTree
+  thr = float(E('FABRIC_POINT_MM', '2.0')) / 1000; RIN = float(E('FABRIC_POINT_RIN_CM', '2.5')) / 100
+  ROUT = float(E('FABRIC_POINT_ROUT_CM', '5.5')) / 100; gap = float(E('FABRIC_SKIN_GAP_MM', '2.5')) / 1000
+  bm.normal_update()
+  bnd = [v for v in bm.verts if v.is_boundary]; kb = KDTree(max(1, len(bnd)))
+  for j, v in enumerate(bnd): kb.insert(v.co, j)
+  kb.balance()
+  allt = [v for v in bm.verts if vcls[v.index] < 0.5]; kt = KDTree(len(allt))
+  for j, v in enumerate(allt): kt.insert(v.co, j)
+  kt.balance()
+  def spike(v):
+    ring = set()
+    for e in v.link_edges:
+      n = e.other_vert(v); ring.add(n)
+      for e2 in n.link_edges: ring.add(e2.other_vert(n))
+    ring.discard(v)
+    if len(ring) < 5: return 0.0
+    c = sum((r.co for r in ring), Vector()) / len(ring); return (v.co - c).dot(v.normal)
+  def front(v):
+    w = mw @ v.co; h = (w.z - bz0) / H; return 0.5 < h < 0.82 and w.y < cy
+  dg = bpy.context.evaluated_depsgraph_get(); bo = body.evaluated_get(dg); bme = bo.to_mesh()
+  bbm = bmesh.new(); bbm.from_mesh(bme); bbm.transform(body.matrix_world); bt = BVHTree.FromBMesh(bbm); inv = mw.inverted()
+  seeds = []
+  for v in topv:
+    if not front(v): continue
+    if bnd and kb.find(v.co)[2] < 0.03: continue
+    d = spike(v)
+    if d > thr: seeds.append((d, v))
+  seeds.sort(key=lambda t: -t[0]); done = set(); npatch = 0; nmoved = 0; worst = []
+  for d0, sv in seeds:
+    if sv in done: continue
+    ctr = sv.co.copy(); ring = kt.find_range(ctr, ROUT)
+    inner = [allt[j] for co, j, d in ring if d < RIN and not allt[j].is_boundary]
+    ann = [allt[j].co.copy() for co, j, d in ring if d >= RIN]
+    if len(ann) < 12 or not inner: continue
+    A = np.array([tuple(c) for c in ann]); m0 = A.mean(0)
+    nn = sum((allt[j].normal for co, j, d in ring if d >= RIN), Vector()).normalized(); n = np.array(tuple(nn))
+    a = np.cross(n, [0, 0, 1.0]); a = a / (np.linalg.norm(a) + 1e-9); b = np.cross(n, a)
+    def lf(X): Q = X - m0; return Q @ a, Q @ b, Q @ n
+    u, w_, hh = lf(A); M = np.stack([np.ones_like(u), u, w_, u * u, u * w_, w_ * w_], 1)
+    cf = np.linalg.lstsq(M, hh, rcond=None)[0]
+    for v in inner:
+      dd = (v.co - ctr).length; t = min(1.0, dd / RIN); wgt = 1 - t * t * (3 - 2 * t)   # smoothstep: 1 at centre
+      uu, ww, h0 = lf(np.array(tuple(v.co))); hf = cf @ np.array([1, uu, ww, uu * uu, uu * ww, ww * ww])
+      nh = h0 + (hf - h0) * wgt; v.co = Vector(tuple(m0 + a * uu + b * ww + n * nh)); done.add(v); nmoved += 1
+      wco = mw @ v.co; hit = bt.find_nearest(wco)
+      if hit[0] is not None and hit[3] < 0.02 and (wco - hit[0]).dot(hit[1]) < gap: v.co = inv @ (hit[0] + hit[1] * gap)
+    npatch += 1; worst.append(round(d0 * 1000, 1))
+  bbm.free(); rep['points_flattened'] = {'patches': npatch, 'verts': nmoved, 'seed_mm': worst[:8]}
+  bm.normal_update()
+  rep['points_left_mm'] = round(max([spike(v) for v in topv if front(v) and not (bnd and kb.find(v.co)[2] < 0.03)] + [0]) * 1000, 2)
 mv = np.array([(v.co - orig[v]).dot(nrm[v]) for v in topv]) * 1000
 if E('FABRIC_DENIM'):
   # FABRIC_DENIM (B): sharp creases on the shorts (dark slashes below the front waistband) relaxed; denim is stiff, its
