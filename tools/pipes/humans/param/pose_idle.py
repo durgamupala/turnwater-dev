@@ -50,6 +50,11 @@ else:
     o.animation_data_create(); o.animation_data.action = idle
     if hasattr(idle, 'slots') and len(idle.slots): o.animation_data.action_slot = idle.slots[0]
   f0, f1 = idle.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC))
+  if os.environ.get('POSE_WEIGHT'):   # Duet 15 Dec, people realism A/B: weight on one leg, feet planted (param/weight_shift.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import weight_shift
+    # heading is read off the pelvis below: take it from the clip's pelvis, before the hip drop tips it
+    PELV0 = {o.name: (o.pose.bones.get('pelvis') or o.pose.bones[0]).matrix.copy() for o in mine if o.type == 'ARMATURE'}
+    for o in [o for o in mine if o.type == 'ARMATURE']: print('POSE_WEIGHT', weight_shift.apply(o, sc))
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); out = []
 for o in [o for o in mine if o.type == 'MESH' and len(o.data.vertices) >= 200]:
   me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); t = bpy.data.objects.new(o.name + '_posed', me); sc.collection.objects.link(t)
@@ -63,7 +68,7 @@ if am is not None and os.environ.get('POSE_FACE', '1') == '1':
   def yaw(M):
     f = (am.matrix_world.to_3x3() @ M.to_3x3()) @ Vector((0, 1, 0)); f.z = 0
     return math.atan2(f.y, f.x)
-  dy = yaw(bb.matrix_local) - yaw(pb.matrix)
+  dy = yaw(bb.matrix_local) - yaw(globals().get('PELV0', {}).get(am.name, pb.matrix))
   piv = am.matrix_world @ pb.head; piv.z = 0
   R = Matrix.Translation(piv) @ Matrix.Rotation(dy, 4, 'Z') @ Matrix.Translation(-piv)
   for t in out: t.matrix_world = R @ t.matrix_world
