@@ -2,11 +2,209 @@
  "note": "Small-detail lists for qa/detail_gate.py (16 Dec owner review: plain items lacked screws, seams, knurling, cords). 'items' (by item id) win over 'types' (root tw type). A group is a list of name words (node, mesh or material name, with geometry), or {words, mat: true} where a material alone counts (knurling as a normal map). min_small = fewest separate small pieces (0.5 mm .. 12 % of the item's size). Each pipeline thread owns its items' lists: add yours, named the way your builder names parts.",
  "types": {},
  "items": {
-  "light_switch": {"details": {"plate": ["plate", "base"], "screws": ["screw"], "knob": ["knob", "dolly", "toggle", "rocker"], "wire": ["wire", "cable", "cord", "conduit"]}, "min_small": 4},
-  "flashlight": {"details": {"lens": ["lens"], "bezel": ["bezel"], "knurling": {"words": ["knurl"], "mat": true}, "switch": ["button", "switch"], "reflector": ["reflector"]}},
-  "game_console": {"details": {"vents": ["vent", "grille"], "seams": ["seam", "parting", "split"], "buttons": ["btn", "button", "powerkey"], "ports": ["usb", "port", "rear_"]}},
-  "laptop": {"details": {"hinge": ["hinge"], "feet": ["foot", "feet"], "keys": ["keys", "keycap"], "ports": ["port"], "touchpad": ["touchpad"], "webcam": ["webcam", "camera"]}, "min_small": 40},
-  "desk_telephone": {"details": {"handset": ["handset"], "finger_wheel": ["dial_wheel", "finger"], "coiled_cord": ["coil"], "cradle": ["fork", "cradle", "hook"], "line_cord": ["line_cord", "line"]}},
-  "fire_extinguisher": {"details": {"gauge": ["gauge"], "pin": ["pin"], "hose": ["hose"], "nozzle": ["nozzle"], "lever": ["lever"], "label": ["label"], "bracket": ["bracket"]}}
+  "light_switch": {
+   "details": {
+    "plate": [
+     "plate",
+     "base"
+    ],
+    "screws": [
+     "screw"
+    ],
+    "knob": [
+     "knob",
+     "dolly",
+     "toggle",
+     "rocker"
+    ],
+    "wire": [
+     "wire",
+     "cable",
+     "cord",
+     "conduit"
+    ]
+   },
+   "min_small": 4
+  },
+  "flashlight": {
+   "details": {
+    "lens": [
+     "lens"
+    ],
+    "bezel": [
+     "bezel"
+    ],
+    "knurling": {
+     "words": [
+      "knurl"
+     ],
+     "mat": true
+    },
+    "switch": [
+     "button",
+     "switch"
+    ],
+    "reflector": [
+     "reflector"
+    ]
+   }
+  },
+  "game_console": {
+   "details": {
+    "vents": [
+     "vent",
+     "grille"
+    ],
+    "seams": [
+     "seam",
+     "parting",
+     "split"
+    ],
+    "buttons": [
+     "btn",
+     "button",
+     "powerkey"
+    ],
+    "ports": [
+     "usb",
+     "port",
+     "rear_"
+    ]
+   }
+  },
+  "laptop": {
+   "details": {
+    "hinge": [
+     "hinge"
+    ],
+    "feet": [
+     "foot",
+     "feet"
+    ],
+    "keys": [
+     "keys",
+     "keycap"
+    ],
+    "ports": [
+     "port"
+    ],
+    "touchpad": [
+     "touchpad"
+    ],
+    "webcam": [
+     "webcam",
+     "camera"
+    ]
+   },
+   "min_small": 40
+  },
+  "desk_telephone": {
+   "details": {
+    "handset": [
+     "handset"
+    ],
+    "finger_wheel": [
+     "dial_wheel",
+     "finger"
+    ],
+    "coiled_cord": [
+     "coil"
+    ],
+    "cradle": [
+     "fork",
+     "cradle",
+     "hook"
+    ],
+    "line_cord": [
+     "line_cord",
+     "line"
+    ]
+   }
+  },
+  "fire_extinguisher": {
+   "details": {
+    "gauge": [
+     "gauge"
+    ],
+    "pin": [
+     "pin"
+    ],
+    "hose": [
+     "hose"
+    ],
+    "nozzle": [
+     "nozzle"
+    ],
+    "lever": [
+     "lever"
+    ],
+    "label": [
+     "label"
+    ],
+    "bracket": [
+     "bracket"
+    ]
+   }
+  },
+  "hw_sky_skiff": {
+   "details": {},
+   "min_small": 48,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_skytram_cabin": {
+   "details": {},
+   "min_small": 320,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_lift_hull": {
+   "details": {},
+   "min_small": 35,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_glass_bridge": {
+   "details": {},
+   "min_small": 66,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_mooring_mast": {
+   "details": {},
+   "min_small": 300,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_rope_tower": {
+   "details": {},
+   "min_small": 180,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_sky_dock": {
+   "details": {},
+   "min_small": 440,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_sky_plaza": {
+   "details": {},
+   "min_small": 600,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_lift_cell": {
+   "details": {},
+   "min_small": 7,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island_lobed": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  },
+  "hw_district_island_tiered": {
+   "details": {},
+   "min_small": 7000,
+   "note": "Highward (16 Dec): parts are baked into one mesh, so no name words survive; min_small = about 80% of today's CPU build count, a floor against losing bolts, rivets, clamps, lamps"
+  }
  }
 }
