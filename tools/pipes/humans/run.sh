@@ -243,7 +243,9 @@ print(a, s)")"
     _FI=$FABRIC_INSEAM; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _FI=${FABRIC_INSEAM-1}
     # FABRIC_DENIM (clothes thread, 16 Dec): twill, waistband, loops, fly, pockets, yoke, seams, fading on her shorts
     _FD=$FABRIC_DENIM; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _FD=${FABRIC_DENIM-1}
-    [ -n "$_CF" ] && [ -f $d/G/${id}_W_bl.glb ] && { FABRIC_INSEAM=$_FI FABRIC_DENIM=$_FD $BL -b -P $H/hybrid/cloth_fabric.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_FABRIC|Error' | cut -c1-400 || true; }
+    # FABRIC_NECK_HEM (16 Dec): frill cut back + clean band over the neckline (no dark base layer showing in the gaps)
+    _FN=$FABRIC_NECK_HEM; [ "$id" = ama ] && [ -z "$NOFLAGS" ] && _FN=${FABRIC_NECK_HEM-1}
+    [ -n "$_CF" ] && [ -f $d/G/${id}_W_bl.glb ] && { FABRIC_INSEAM=$_FI FABRIC_DENIM=$_FD FABRIC_NECK_HEM=$_FN $BL -b -P $H/hybrid/cloth_fabric.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^CLOTH_FABRIC|Error' | cut -c1-400 || true; }
     # FEET_SANDAL: plaited-fibre sandals laid on this body's feet; SKIN_REAL: body-driven skin colour and sheen (joints,
     # palms and soles, warm thin parts, sheen break-up) on the W body's albedo and roughness maps
     [ -n "$FEET_SANDAL" ] && [ -f $d/G/${id}_W_bl.glb ] && { $BL -b -P $H/hybrid/sandal.py -- $d/G/${id}_W_bl.glb $d/G/${id}_W_bl.glb 2>&1 | grep -E '^SANDAL|Error' | cut -c1-250 || true; }
