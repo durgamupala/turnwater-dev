@@ -396,7 +396,7 @@
      }
     ]
    },
-   "photo_query": "buckskin cape | deerskin poncho reenactment | oi:Coat",
+   "photo_query": "buckskin cape | deerskin poncho reenactment | fur cape reenactment",
    "focus_z": 0.72,
    "cam_dist": 1.6,
    "folds": {
@@ -513,7 +513,7 @@
      }
     ]
    },
-   "photo_query": "buckskin shirt reenactment | prehistoric leather tunic",
+   "photo_query": "buckskin shirt | leather tunic reenactment | Otzi coat reconstruction",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "folds": {
@@ -622,7 +622,7 @@
      }
     ]
    },
-   "photo_query": "leather leggings reenactment | buckskin leggings",
+   "photo_query": "leather leggings reconstruction | Otzi leggings | buckskin leggings",
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "folds": {
@@ -866,7 +866,7 @@
      }
     ]
    },
-   "photo_query": "fur hat bearskin cap | oi:Hat",
+   "photo_query": "fur hat bearskin cap | fur hat reenactment | trapper hat fur",
    "focus_z": 0.92,
    "cam_dist": 0.9,
    "cover_margin": 0.03,
@@ -995,7 +995,7 @@
     }
    ],
    "belt_out": 0.04,
-   "photo_query": "leather drawstring pouch | medieval leather belt pouch",
+   "photo_query": "leather pouch reenactment | medieval belt pouch leather | leather drawstring pouch",
    "focus_z": 0.55,
    "cam_dist": 1.0,
    "photo_side_on": -140
@@ -1028,7 +1028,7 @@
      "out": 0.03
     }
    ],
-   "photo_query": "bone bead necklace | prehistoric necklace bone beads | oi:Necklace",
+   "photo_query": "bone bead necklace | prehistoric necklace bone beads | met:bone bead necklace",
    "focus_z": 0.78,
    "cam_dist": 0.8
   },
@@ -2356,7 +2356,7 @@
    "kind": "shell",
    "build_pose": "Idle_Loop@0.5*0.8",
    "material": "linen",
-   "ease": 0.009,
+   "ease": 0.011,
    "thickness": 0.002,
    "hem_amp": 0.0,
    "hem_freq": 5.0,
@@ -2566,7 +2566,7 @@
     ],
     "last": "designed"
    },
-   "photo_query": "medieval ankle boots reenactment | turnshoe boots",
+   "photo_query": "medieval shoes reconstruction | turnshoe | medieval leather ankle boot",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
@@ -2586,7 +2586,7 @@
    "tris": 80000,
    "shoe": {
     "ease": 0.0025,
-    "ease_shaft": 0.006,
+    "ease_shaft": 0.008,
     "shaft_from": 0.7,
     "bottom_ease": 0.002,
     "heel_back": 0.004,
