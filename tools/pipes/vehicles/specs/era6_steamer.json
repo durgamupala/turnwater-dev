@@ -157,7 +157,12 @@
      0.12
     ]
    }
-  ]
+  ],
+  "tug_plating": true,
+  "tug_fendering": true,
+  "tug_rails": true,
+  "tug_glazing": true,
+  "tug_mast": true
  },
  "engine": {
   "need": "travel",
