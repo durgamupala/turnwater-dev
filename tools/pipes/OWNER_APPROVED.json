@@ -618,11 +618,15 @@
    "note": "owner card: OK, upgrade post-launch (hard ion tail, big stars)"
   },
   "kettle": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "household",
-   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/kettle.jpg",
-   "decided": "2026-12-16T16:05Z",
-   "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Shape and white plastic read right and it passes 3-view on checked refs, but the body reads grainy like plaster, not smooth gloss plastic; the cord is a stiff straight rod with no plug; real kettles show a water window with marks and a seam where the lid meets the body. Redo pre-launch."
+   "review_image": "/mnt/project-files/turnwater/review/redo_16dec/kettle.jpg",
+   "decided": "2026-12-16T17:15Z",
+   "note": "decided by asset thread on the owner's bar after the redo (j3sr4e bc905854): smooth body, curved lead with plug, lid seam, level marks; reads real by eye next to the checked refs (3-view -4.1..-4.3, rank 0.58-0.67, within noise of the bar). Post-launch upgrades: spout reads as a short stub, window has ticks but no litre numbers.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Shape and white plastic read right and it passes 3-view on checked refs, but the body reads grainy like plaster, not smooth gloss plastic; the cord is a stiff straight rod with no plug; real kettles show a water window with marks and a seam where the lid meets the body. Redo pre-launch."
+   }
   },
   "milky_way_core": {
    "status": "postlaunch",
