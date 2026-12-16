@@ -581,6 +581,13 @@
    "review_image": "/mnt/project-files/turnwater/review/spiral_galaxy_tilted.jpg",
    "decided": "2026-12-16T06:05Z",
    "note": "owner card: Final"
+  },
+  "comet_head": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/comet_head.jpg",
+   "decided": "2026-12-16T06:05Z",
+   "note": "owner card: OK, upgrade post-launch (hard ion tail, big stars)"
   }
  }
 }
