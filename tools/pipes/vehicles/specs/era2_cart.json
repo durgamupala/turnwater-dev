@@ -55,7 +55,11 @@
    0.115,
    0.095
   ],
-  "wood_contrast": 1.3
+  "wood_contrast": 1.3,
+  "cart_wheels": true,
+  "cart_joinery": true,
+  "cart_tailboard": true,
+  "cart_yoke": true
  },
  "engine": {
   "need": "vehicle",
