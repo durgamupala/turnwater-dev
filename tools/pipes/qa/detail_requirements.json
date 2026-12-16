@@ -1474,6 +1474,532 @@
     ]
    },
    "min_small": 25
+  },
+  "e2_stone_cottage": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_timber_shophouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_brick_terrace": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_family_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_apartment_block": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_office_tower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_smithy": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_village_shop": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_stone_farmhouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_bungalow": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_modern_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_school": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_apartment_tower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e8_highward_flat": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "switches": [
+     "switch_plate"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_townhouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_farmhouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_granary": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_shrine": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_stone_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_harbour_warehouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_copper_workshop": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_potters_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_weavers_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_storehouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_village_hall": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_bakehouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_watchtower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e2_ox_stable": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_lighthouse": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_printing_house": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_clock_tower": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e4_castle_keep": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_garage_shop": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_factory": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e5_station": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_hospital": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_airport_terminal": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e7_launch_control": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e3_temple": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_office_block": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ],
+    "sills": [
+     "sills"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
+  },
+  "e6_skyscraper": {
+   "details": {
+    "door_handles": [
+     "door_handle"
+    ],
+    "hinges": [
+     "door_hinge"
+    ]
+   },
+   "note": "buildings u3aduz 16 Dec: doors carry era hardware + hinge knuckles; gutters/downpipes listed once exterior pass covers every type"
   }
  }
 }
