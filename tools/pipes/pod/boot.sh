@@ -10,9 +10,15 @@ TOK=""
 for t in "$GH1" "$GH2"; do
   [ -n "$t" ] || continue
   h=$(printf 'x-access-token:%s' "$t" | base64 -w0)
-  if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $h" git ls-remote https://github.com/durgamupala/agole HEAD > /dev/null 2>&1; then TOK=$h; break; fi
+  if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $h" git ls-remote https://github.com/durgamupala/agole HEAD > /dev/null 2>&1; then TOK=$h; RAWT=$t; break; fi
 done
 echo "token ok: $([ -n "$TOK" ] && echo yes || echo no)"
+# 16 Dec: a first sign of life within seconds of boot (p69-p73 looked dead: image pull + clones take 10-20 min before
+# 'report started'); one small file via the contents API, no clone needed. Not pushed again by report() (pipes/$POD is rebuilt)
+[ -n "$RAWT" ] && curl -s -o /dev/null -w "marker %{http_code}\n" -X PUT -H "Authorization: token $RAWT" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
+  https://api.github.com/repos/durgamupala/agole/contents/pipes/$POD/boot_marker.txt \
+  -d "{\"message\":\"pipeline pod $POD: booting\",\"branch\":\"$OUT_BRANCH\",\"content\":\"$(printf 'booting %s\n' "$(date -u)" | base64 -w0)\"}"
+echo "$(date -u +%T) clones start"
 GG() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK" git "$@"; }
 git config --global user.name Claude; git config --global user.email noreply@anthropic.com
 GG clone -q --depth 1 --filter=blob:none --sparse -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"   # 15 Dec: blobless sparse (outslim sets paths); full depth-1 tree took 20+ min, pods looked hung (p69)
