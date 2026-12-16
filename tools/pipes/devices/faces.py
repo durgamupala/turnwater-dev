@@ -82,22 +82,30 @@ def phone_screen(w=720, h=1560):
   save(im, 'phone_screen', grain=1.5, blur=0.3)
 
 def laptop_screen(w=1600, h=1000):
-  # desktop: original landscape wallpaper, a document window and a photo window, task bar with plain icons
-  yy = np.linspace(0, 1, h)[:, None, None]; a = (np.array([110, 150, 190], np.float32) * (1 - yy) + np.array([220, 200, 170], np.float32) * yy) * np.ones((1, w, 1))
-  im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-  pts = [(0, h * 0.62)] + [(x, h * 0.62 - 90 * math.sin(x / 210) - 50 * math.sin(x / 77 + 1)) for x in range(0, w + 20, 20)] + [(w, h)] + [(0, h)]
-  d.polygon(pts, fill=(70, 96, 80)); d.rectangle([0, h * 0.8, w, h], fill=(58, 80, 70))
-  d.rectangle([w * 0.08, h * 0.1, w * 0.58, h * 0.78], fill=(250, 250, 248)); d.rectangle([w * 0.08, h * 0.1, w * 0.58, h * 0.14], fill=(232, 232, 236))
-  for k in range(3): d.ellipse([w * 0.09 + k * 26, h * 0.112, w * 0.09 + k * 26 + 16, h * 0.112 + 16], fill=[(230, 90, 80), (240, 190, 60), (90, 190, 110)][k])
-  ctext(d, (w * 0.33, h * 0.19), 'Field notes: the first spark', font(34, bold=True), (40, 40, 44))
-  for k in range(16):
-    L = rnd.uniform(0.55, 0.95) * w * 0.44; d.rectangle([w * 0.11, h * 0.25 + k * 30, w * 0.11 + L, h * 0.25 + k * 30 + 9], fill=(150, 150, 156))
-  d.rectangle([w * 0.62, h * 0.2, w * 0.93, h * 0.62], fill=(30, 30, 34)); d.rectangle([w * 0.635, h * 0.25, w * 0.915, h * 0.6], fill=(200, 140, 90))
-  d.polygon([(w * 0.635, h * 0.6), (w * 0.72, h * 0.42), (w * 0.8, h * 0.52), (w * 0.86, h * 0.38), (w * 0.915, h * 0.6)], fill=(60, 50, 60))
-  d.rectangle([0, h - 56, w, h], fill=(30, 32, 38))
-  for k in range(7): d.rounded_rectangle([w / 2 - 210 + k * 60, h - 48, w / 2 - 170 + k * 60, h - 8], 9, fill=[(80, 150, 230), (90, 190, 120), (240, 180, 60), (230, 90, 80), (160, 110, 220), (200, 200, 205), (70, 200, 200)][k])
-  d.text((w - 110, h - 44), '10:42', font=font(28), fill=(240, 240, 240))
-  save(im, 'laptop_screen', grain=1.5, blur=0.8)   # a camera never resolves screen text pixel-sharp at room distance
+  # 16 Dec review ('cartoon UI'): a real working screen like the refs: a spreadsheet-style document app, light grey
+  # chrome, dense small text runs and table rules, muted colours, a narrow side panel. Original layout, no brand UI.
+  im = Image.new('RGB', (w, h), (246, 246, 244)); d = ImageDraw.Draw(im); g = random.Random(5)
+  d.rectangle([0, 0, w, 34], fill=(222, 222, 224)); d.rectangle([0, 34, w, 92], fill=(236, 236, 238))
+  for k in range(3): d.ellipse([14 + k * 22, 10, 28 + k * 22, 24], fill=(150, 150, 154))
+  d.rounded_rectangle([w * 0.36, 8, w * 0.64, 27], 6, fill=(248, 248, 248))
+  for k in range(26):   # toolbar glyphs
+    x = 20 + k * 34 + (14 if k > 12 else 0); d.rectangle([x, 52, x + 18, 70], fill=(120, 124, 132) if k % 5 else (60, 110, 170))
+  d.rectangle([0, 92, w * 0.15, h], fill=(238, 238, 240)); d.line([(w * 0.15, 92), (w * 0.15, h)], fill=(200, 200, 204), width=2)
+  for k in range(22):
+    L = g.uniform(0.35, 0.9) * w * 0.11; d.rectangle([16, 116 + k * 34, 16 + L, 124 + k * 34], fill=(120, 120, 126))
+  x0, x1 = w * 0.17, w * 0.985; cols = [x0, x0 + 60, x0 + 520, x0 + 820, x1]
+  d.rectangle([x0, 110, x1, 150], fill=(214, 224, 236))
+  for r in range(24):
+    y = 150 + r * 34; d.line([(x0, y), (x1, y)], fill=(205, 205, 210), width=2)
+    for c in range(len(cols) - 1):
+      if r == 0: continue
+      L = g.uniform(0.3, 0.92) * (cols[c + 1] - cols[c] - 24); d.rectangle([cols[c] + 10, y + 12, cols[c] + 10 + L, y + 21], fill=(70, 72, 78) if c else (140, 140, 146))
+  for c in cols: d.line([(c, 110), (c, 150 + 23 * 34)], fill=(205, 205, 210), width=2)
+  for c in range(len(cols) - 1): d.rectangle([cols[c] + 10, 124, cols[c] + 10 + 90, 134], fill=(50, 60, 80))
+  d.rectangle([x0, 150 + 7 * 34, x1, 150 + 8 * 34], outline=(70, 120, 190), width=3)
+  d.rectangle([0, h - 26, w, h], fill=(226, 226, 228)); d.text((w - 90, h - 24), '10:42', font=font(18), fill=(80, 80, 86))
+  a = np.asarray(im, np.float32); yy, xx = np.mgrid[0:h, 0:w]; a *= (0.86 + 0.14 * (1 - ((xx / w - 0.5) ** 2 + (yy / h - 0.45) ** 2)))[..., None]
+  save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), 'laptop_screen', grain=1.5, blur=1.0)   # a camera never resolves screen text pixel-sharp at room distance
 
 def tv_game(w=1600, h=900):
   # what a console shows: an original third-person scene (figure on a ridge at dusk) and a plain HUD
@@ -113,7 +121,7 @@ def keycaps(w=2048, h=768):
   im = Image.new('RGB', (w, h), (42, 42, 45)); d = ImageDraw.Draw(im); rows = ['1234567890-=', 'QWERTYUIOP[]', 'ASDFGHJKL;\'', 'ZXCVBNM,./']
   kw = w / 14.5; kh = h / 6
   for r, s in enumerate(rows):
-    for k, ch in enumerate(s): ctext(d, ((k + 1.0 + r * 0.5) * kw + kw * 0.3, (r + 1.5) * kh), ch, font(48), (225, 225, 228))
+    for k, ch in enumerate(s): ctext(d, ((k + 1.0 + r * 0.5) * kw + kw * 0.3, (r + 1.5) * kh), ch, font(40), (225, 225, 228))
   save(im, 'keycaps', grain=1.0, blur=0.9)   # printed legends are not pixel-sharp (paste focus x1.6)
 
 def camera_view(w=960, h=640):

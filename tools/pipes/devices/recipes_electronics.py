@@ -233,8 +233,8 @@ def laptop():
   well = bm_box(KW + 0.004, KH + 0.004, 0.0014, (0, (ky0 + ky1) / 2, zt + 0.0005)); parts.append(mesh_obj(ID + '_kbwell', well, plastic('kbwell', (0.02, 0.02, 0.022), 0.7)))   # top 1.2 mm above the deck: thinner layers binned with the deck once placed in a room
   keys = bmesh.new(); nkeys = 0
   def key(u0, u1, row):   # u in key units across, row 0 = top (function row) .. 5 = space row
-    nonlocal nkeys; x0, x1 = kx0 + u0 * kw + 0.0015, kx0 + u1 * kw - 0.0015; yc = ky1 - (row + 0.5) * kh; nkeys += 1
-    bm_merge(keys, bm_box(x1 - x0, kh - 0.003 - (0.004 if row == 0 else 0), 0.0012, ((x0 + x1) / 2, yc, zt + 0.0018), bevel=0.0007))
+    nonlocal nkeys; x0, x1 = kx0 + u0 * kw + 0.001, kx0 + u1 * kw - 0.001; yc = ky1 - (row + 0.5) * kh; nkeys += 1   # 16 Dec review ('sparse black blocks'): 2 mm gaps like real chiclet keys
+    bm_merge(keys, bm_box(x1 - x0, kh - 0.002 - (0.003 if row == 0 else 0), 0.0012, ((x0 + x1) / 2, yc, zt + 0.0018), bevel=0.0007))
   for k in range(14): key(0.15 + k * 1.016, 0.15 + (k + 1) * 1.016, 0)
   for r, n_ in enumerate((12, 12, 11, 10)):
     first = 1.0 + r * 0.5 + 0.3 - 0.5; key(0.1, first, r + 1)
@@ -305,11 +305,12 @@ def _controller(nm, loc, yaw):
     st = node(nm + '_stick%d' % k, (sx * 0.021, -0.004, 0.032), {'use': 'steer', 'joint': 'tilt', 'range_deg': 24, 'click': True}, parent=n)
     mesh_obj(st.name + '_post', bm_lathe([(0, 0), (0.0055, 0), (0.0055, 0.008), (0, 0.008)], 20), blk, parent=st)
     mesh_obj(st.name + '_cap', bm_lathe([(0, 0.0105), (0.0095, 0.008), (0.0098, 0.0115), (0.0085, 0.0125), (0, 0.0115)], 32), rub, parent=st)
+  mesh_obj(n.name + '_touchpad', bm_box(0.036, 0.020, 0.0012, (0, 0.024, 0.0326), bevel=0.0006), mat_once('ctrlpad', lambda: flat_mat('controller touch pad plastic', (0.06, 0.06, 0.065), rough=0.3, spec=0.45)), parent=n)
   dp = bm_box(0.020, 0.0065, 0.003, (-0.036, 0.024, 0.0335), bevel=0.001); bm_merge(dp, bm_box(0.0065, 0.020, 0.003, (-0.036, 0.024, 0.0335), bevel=0.001))
   mesh_obj(n.name + '_dpad', dp, grey, parent=n)
   for k, (dx, dy) in enumerate(((0, 0.0085), (0.0085, 0), (0, -0.0085), (-0.0085, 0))):
     b_ = node(nm + '_btn%d' % k, (0.036 + dx, 0.024 + dy, 0.0335), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.0015}, parent=n)
-    mesh_obj(b_.name + '_cap', bm_lathe([(0, 0), (0.0042, 0), (0.0042, 0.0022), (0, 0.0026)], 20), grey, parent=b_)
+    mesh_obj(b_.name + '_cap', bm_lathe([(0, 0), (0.0042, 0), (0.0042, 0.0022), (0, 0.0026)], 20), plastic('ctrlbtn%d' % k, [(0.10, 0.22, 0.14), (0.30, 0.09, 0.08), (0.10, 0.14, 0.28), (0.30, 0.25, 0.07)][k], 0.35), parent=b_)   # 16 Dec review: muted colour caps (plain, no symbols)
   for sx in (-1, 1): mesh_obj(n.name + '_shoulder%d' % (sx + 1), bm_box(0.026, 0.010, 0.008, (sx * 0.038, 0.040, 0.026), bevel=0.003), grey, parent=n)
   mesh_obj(n.name + '_lightbar', bm_box(0.022, 0.0015, 0.002, (0, 0.0420, 0.022), bevel=0.0005), mat_once('ctrllight', lambda: flat_mat('controller light', (0.6, 0.7, 0.9), rough=0.3, emit=((0.6, 0.7, 0.9), 2.0))), parent=n)
   c_use(n, 'press', (0.036, 0.024, 0.037)); c_use(n, 'steer', (-0.021, -0.004, 0.045)); return n
@@ -327,7 +328,13 @@ def game_console():
   parts.append(mesh_obj(ID + '_lowershell', rrect_slab(W_, D_, zs - 0.0006 - 0.004, 0.012, 0.003, (0, 0, 0.004)), shell))   # pod 16 Dec: pale top over black sides failed top_check (luma 0.89 vs 0.21): shells match the top, black shows only in the seams
   parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, 0.004 + H_ - zs - 0.0006, 0.012, 0.003, (0, 0, zs + 0.0006)), shell))
   parts.append(mesh_obj(ID + '_seam', rrect_slab(W_ - 0.0024, D_ - 0.0024, 0.006, 0.011, 0.0, (0, 0, zs - 0.003)), plastic('seam', (0.012, 0.012, 0.013), 0.7)))
-  parts.append(mesh_obj(ID + '_top', rrect_slab(W_ - 0.008, D_ - 0.026, 0.008, 0.010, 0.003, (0, 0.009, 0.004 + H_)), top))
+  # 16 Dec review ('plain'): the top is two panels like real consoles: matte pale front panel + a glossy charcoal rear
+  # strip over the exhaust, split by a 1.5 mm groove (the dark top seam shows through it)
+  parts.append(mesh_obj(ID + '_top', rrect_slab(W_ - 0.008, 0.150, 0.008, 0.010, 0.003, (0, -0.023, 0.004 + H_)), top))
+  parts.append(mesh_obj(ID + '_topgloss', rrect_slab(W_ - 0.008, 0.0625, 0.0072, 0.010, 0.002, (0, 0.08475, 0.004 + H_)), mat_once('cgloss', lambda: flat_mat('console gloss strip plastic', (0.035, 0.035, 0.038), rough=0.22, spec=0.5))))
+  fr = bmesh.new()   # front fascia: three fine moulded ribs across the lower shell (catch light, break the plain face)
+  for k in range(3): bm_merge(fr, bm_box(W_ - 0.030, 0.0012, 0.0011, (0, -D_ / 2 - 0.0005, 0.009 + k * 0.0045), bevel=0.0004))
+  parts.append(mesh_obj(ID + '_frontribs', fr, shell))
   parts.append(mesh_obj(ID + '_topseam', rrect_slab(W_ - 0.0105, D_ - 0.0285, 0.0016, 0.009, 0.0, (0, 0.009, 0.004 + H_ - 0.0004)), plastic('seam', (0.012, 0.012, 0.013), 0.7)))
   gr = bmesh.new()   # side intake grilles: 22 slots each side, set into the upper shell
   for sx in (-1, 1):
@@ -537,14 +544,14 @@ def flashlight():
   # the smooth reflector and a yellow LED die behind it; no loose charging cable (stray cord) on the table, the wrist
   # lanyard stays tied to the tail. Rubber tail switch, USB-C port under a rubber flap. Lies on its side along x (head +x).
   global KIND; parts = []; zc = 0.0175
-  body = alu('torch body', (0.07, 0.07, 0.075), 0.50); rub = plastic('torch rubber', (0.02, 0.02, 0.02), 0.8)
+  body = alu('torch body', (0.24, 0.24, 0.25), 0.62); rub = plastic('torch rubber', (0.02, 0.02, 0.02), 0.8)   # 16 Dec review: knurl did not read on near-black: dark titanium-grey anodise
   bright = mat_once('torchedge', lambda: flat_mat('machined bare aluminium edge metal', (0.62, 0.62, 0.63), rough=0.25, metal=1.0))
   prof = [(0.0, 0.0), (0.0158, 0.0), (0.0168, 0.003), (0.0168, 0.024), (0.0138, 0.027), (0.0135, 0.03), (0.0135, 0.112), (0.0142, 0.116), (0.0172, 0.126), (0.0172, 0.150), (0.0150, 0.150), (0.0150, 0.1535), (0.0, 0.1535)]
   def to_x(bm):   # lathe around z -> lathe around x at height zc
     for v in bm.verts: v.co = Vector((v.co.z, v.co.y, -v.co.x + zc))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
   parts.append(mesh_obj(ID + '_body', to_x(bm_lathe(prof, 64)), body))
-  def knurl(r_in, r_out, x0, x1, n=40, d=0.00045, rows=90):
+  def knurl(r_in, r_out, x0, x1, n=40, d=0.0008, rows=90):
     pitch = 2 * math.pi * r_out / n
     def rf(t, z, r):
       if r < r_out - 1e-6: return r
@@ -584,11 +591,13 @@ def flashlight():
   use_point('charge', (0.14, 0, zc + 0.0172), 'charge', port='usb_c', battery_wh=11, under='rubber flap', cover='flap', port_dir=[0, 0, 1])
   use_point('flap', (0.145, 0, zc + 0.0192), 'open', target='flap')
   # charging cable wound flat in a neat 2.5-turn spiral beside the torch (owner: no stray cord), plugs at both ends
-  wht = plastic('torch cable', (0.05, 0.05, 0.05), 0.55); r_ = 0.0017
-  sp = [((0.075 + (0.020 + 0.0045 * a / (2 * math.pi)) * math.cos(a + 0.6)), (-0.072 + (0.020 + 0.0045 * a / (2 * math.pi)) * math.sin(a + 0.6)), r_) for a in [i * 0.35 for i in range(46)]]
+  wht = plastic('torch cable', (0.32, 0.32, 0.33), 0.55); r_ = 0.0017
+  # 16 Dec review: the flat spiral read as a loose ring: wind it as a tight stacked hank (4 turns, 11 mm radius) tucked
+  # behind the torch's tail, as a cable comes out of the box
+  sp = [(-0.035 + 0.011 * math.cos(a), 0.034 + 0.011 * math.sin(a), r_ + 2.05 * r_ * a / (2 * math.pi)) for a in [i * 0.4 for i in range(int(4 * 2 * math.pi / 0.4))]]
   c_cable('cable', 'USB-C charging cable 0.5 m', sp, r_, wht, ['usb_c'], ends=[(0, 0.0082, 0.022, 0.0042, wht), (1, 0.0082, 0.022, 0.0042, wht)])
   n = content('lanyard', 'wrist lanyard', 'part', ['wear', 'hang'], ROOT, (0, 0, 0))
-  lp = [Vector((-0.003, 0.0, 0.0015)), Vector((-0.03, 0.02, 0.0015)), Vector((-0.07, 0.03, 0.0015)), Vector((-0.09, 0.0, 0.0015)), Vector((-0.07, -0.03, 0.0015)), Vector((-0.03, -0.02, 0.0015)), Vector((-0.003, 0.0, 0.0015))]
+  lp = [Vector((-0.003, 0.0, 0.0015)), Vector((-0.02, 0.012, 0.0015)), Vector((-0.045, 0.016, 0.0015)), Vector((-0.055, 0.0, 0.0015)), Vector((-0.045, -0.016, 0.0015)), Vector((-0.02, -0.012, 0.0015)), Vector((-0.003, 0.0, 0.0015))]   # short wrist loop (was a big floppy ring)
   mesh_obj(n.name + '_cord', bm_tube(smooth_path(lp), 0.0015, 10), plastic('lanyard', (0.05, 0.05, 0.055), 0.8), parent=n)
   KIND = 'device'; era_meta(era='VI', type='flashlight', mass_kg=0.16, stable_margin_m=0.005, battery_wh=11, features=['light', 'modes', 'usb_c'], front=[0, -1], rest='side')
 R_['flashlight'] = flashlight
