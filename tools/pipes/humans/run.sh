@@ -190,6 +190,15 @@ for id in $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(op
     # knee/ankle/elbow/collarbone relief into the bare G body first (clean MakeHuman topology; on the dressed body the
     # push folded small faces over), and the garment is then built on it
     GW=$d/G/${id}_G_bl.glb
+    # BODY_HAIR (16 Dec, owner: body hair on men, "not all men", light on some women): per-person amount from cast.json
+    # 'body_hair' (0..1); unset -> men get a seeded spread 0-0.9 (some little or none), women none. BODY_HAIR=0 skips all.
+    if [ "${BODY_HAIR-1}" != 0 ] && [ -f $GW ]; then
+      read bh_amt bh_seed <<< "$(python3 -c "
+import json,zlib; c=next(x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'); s=zlib.crc32(b'$id')%1000
+a=c.get('body_hair'); a=(round([0.0,0.15,0.35,0.55,0.75,0.9][s%6],2) if int(c.get('gender',1))==1 else 0.0) if a is None else float(a)
+print(a, s)")"
+      [ "${bh_amt:-0}" != 0.0 ] && { AMOUNT=$bh_amt SEED=$bh_seed $BL -b -P $H/param/body_hair.py -- $GW $GW 2>&1 | grep -E '^BODY_HAIR|Error' | cut -c1-200 || true; }
+    fi
     # 16 Dec: Duet's Ama flag set is ON by default for ama (stance build, checked ama_w refs: -5.66 without, -4.42 with,
     # -4.43 after the bilinear fill fix). Only checked on ama: other people keep them off until A/B'd. NOFLAGS=1 = old path;
     # a single flag can still be turned off with FLAG= (empty).
