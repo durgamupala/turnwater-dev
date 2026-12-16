@@ -525,6 +525,13 @@
    "review_image": "/mnt/project-files/turnwater/review/flashlight.jpg",
    "decided": "2026-12-16T06:02Z",
    "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
+  },
+  "pocket_watch": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/pocket_watch.jpg",
+   "decided": "2026-12-16T06:02Z",
+   "note": "owner card: OK, upgrade post-launch"
   }
  }
 }
