@@ -499,25 +499,25 @@
    "note": "owner card: OK, upgrade post-launch"
   },
   "laptop": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/laptop.jpg",
-   "decided": "2026-12-16T16:10Z",
-   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: body and setting read real, but the screen shows a cartoon-like UI graphic and the keyboard reads as sparse black blocks; real refs show a dark screen or real content and full key rows.",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec_b/laptop.jpg",
+   "decided": "2026-12-16T17:58Z",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Real document on screen and grey alu body read real (-5.28 vs scan control -4.98). Post-launch: keys still read as sparse dark blocks rather than a dense keyboard.",
    "previous": {
     "status": "prelaunch",
-    "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
+    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: body and setting read real, but the screen shows a cartoon-like UI graphic and the keyboard reads as sparse black blocks; real refs show a dark screen or real content and full key rows."
    }
   },
   "game_console": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/game_console.jpg",
-   "decided": "2026-12-16T16:10Z",
-   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: the shot is near-greyscale again (owner flagged this), and the box is plain; vents, seams and button detail do not read at this framing.",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec_b/game_console.jpg",
+   "decided": "2026-12-16T17:58Z",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Full colour now; two-tone top, ribs, controller read as a real console (-1.82 vs control -1.97). Post-launch: sides still plain (vents/seams faint at this framing).",
    "previous": {
     "status": "prelaunch",
-    "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
+    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: the shot is near-greyscale again (owner flagged this), and the box is plain; vents, seams and button detail do not read at this framing."
    }
   },
   "desk_telephone": {
@@ -532,14 +532,14 @@
    }
   },
   "flashlight": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/flashlight.jpg",
-   "decided": "2026-12-16T16:10Z",
-   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: torch sits tiny in the frame, knurling and bezel do not read at this size, and a loose ring lies beside it. Needs a closer shot like the refs and visible knurl/lens.",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec_b/flashlight.jpg",
+   "decided": "2026-12-16T17:58Z",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Close shot, grey anodised body with knurl and lens facing camera reads like the refs (-6.66 vs control -6.74). Post-launch: lens/reflector reads dim, bezel edge could catch more light.",
    "previous": {
     "status": "prelaunch",
-    "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
+    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: torch sits tiny in the frame, knurling and bezel do not read at this size, and a loose ring lies beside it. Needs a closer shot like the refs and visible knurl/lens."
    }
   },
   "pocket_watch": {
