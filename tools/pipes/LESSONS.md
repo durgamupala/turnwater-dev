@@ -1237,3 +1237,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - The tug FAILED world_rules surfaces at bake 512: one coplanar down-facing pair at casing top + 0.1. Cause: the old cowl-vent foot and the boat chock both bottom at zc1 + 0.1, and they overlap. With the old tug it passed, so the new plating or fenders exposed it. Fix: vent foot sunk 3 cm; the rail pads were also sunk to the stanchion foot. Tug world PASS.
   - Cart 3-view (unchecked refs, now RR_EYE): -4.75 vs -4.68 = level. Van and tug are not scored until the checked Commons refs land (vehrefs16).
   - Bisect tip: flags let you split a failing build in two builds (all off, then half on).
+
+## Small parts on crafted machines (works, 16 Dec)
+- Problem: detail_gate on works items: crafted parts are JOINED into one mesh per mover with one baked material, so part names are gone; only mover/link node names and separate small pieces (min_small) can be checked. Dynamo had 7 small parts, anvil 0, lift pump 7: they read plain.
+- Fix: works/forms.py nut() (washer + hex + bolt end), rivet(), nuts_ring(), cable() helpers (seated 2 mm into the surface: no flush faces); fittings added to dynamo, lift pump, anvil, dish antenna (7->93, 7->34, 0->10, 9->81). qa/detail_requirements.json lists 11 works machines (mover names + min_small at or under what they build).
+- Gotcha: fit_works weighs each closed part by the NEAREST weighed part in the sidecar. Light seam strips (rho 200) placed between dish ribs made the ribs take 200: dish elevation mass fell 2 t and the drive check flipped to FIX. Give small fittings the density of what they sit on, and re-check measured masses after adding parts.
