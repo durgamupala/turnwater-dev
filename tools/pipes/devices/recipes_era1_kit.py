@@ -303,7 +303,7 @@ def frame_drum():
     return np.clip(1 - np.hypot(xx - 0.5 - 0.38 * R_, (yy - 0.5 + 0.10 * R_) * 1.15) / (0.22 * R_), 0, 1) ** 1.2
   def headmat():
     if real:
-      rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim, base=(0.38, 0.30, 0.19), trans=0.7, tension=tension, strike=scuff)
+      rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim, base=(0.40, 0.34, 0.25), trans=0.35, tension=tension, strike=scuff)
       m = image_mat('translucent rawhide drum head, red ochre paint', rgba, r_, spec=0.14, nrm=nm); m['tile'] = 1.0; return m
     rgba, r_, nm = _k1_hide_image(SEED + 31, 2048, paint=lambda n_, g_: _k1_turnwater_sign(n_, g_, R_uv=0.5 * Rh / (Rh + 0.03)), rim=rim)
     m = image_mat('rawhide drum head, red ochre paint', rgba, r_, spec=0.12, nrm=nm); m['tile'] = 1.0; return m
