@@ -1888,7 +1888,7 @@
    },
    "habitat": "warm, dry, sandy ground; coasts and clearings in hot lands",
    "photo": {
-    "query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | periwinkle plant in garden bed",
+    "query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | vinca rosea plant | oil:Periwinkle",
     "not_title": [
      "drawing",
      "illustration",
@@ -1901,7 +1901,11 @@
     "control_scan": "periwinkle_plant",
     "backplate": "dry_hay_field",
     "cam_elev": 30,
-    "control_query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | periwinkle plant in garden bed"
+    "control_query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | periwinkle plant in garden bed",
+    "not": [
+     "a sea snail shell",
+     "blue vinca flowers ground cover"
+    ]
    },
    "note": "periwinkle_plant_02 scan (0.41 m, pink five-petal flowers = Catharanthus roseus), real scale"
   },
@@ -1971,7 +1975,7 @@
    },
    "habitat": "sandy, acid, dry mountain slopes; winter rain, hot dry summers",
    "photo": {
-    "query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field",
+    "query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field | rooibos plantation | oil:Rooibos",
     "not_title": [
      "drawing",
      "illustration",
@@ -1994,7 +1998,11 @@
     "control_query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
-    "ground_patch": 0
+    "ground_patch": 0,
+    "not": [
+     "a cup of tea",
+     "a pile of dry loose tea"
+    ]
    },
    "note": "wild_rooibos_bush_a scan (0.54 m, Namaqualand), real scale"
   },
@@ -2079,7 +2087,7 @@
     "red_deer"
    ],
    "photo": {
-    "query": "searsia lucida | searsia lucida shrub | glossy currant bush namaqualand | blinktaaibos",
+    "query": "searsia lucida | searsia lucida shrub | rhus lucida | glossy currant bush namaqualand | blinktaaibos",
     "not_title": [
      "drawing",
      "illustration",
@@ -2313,17 +2321,15 @@
   },
   {
    "id": "karee_tree",
-   "name": "karee (multi-stemmed young tree)",
+   "name": "karee (Searsia lancea, weeping tree)",
    "type": "shrub_fruit",
-   "kind": "shrub",
+   "kind": "tree",
    "src": {
-    "scan": "searsia_burchellii",
-    "path": "prep",
+    "path": "grow",
     "tris": 30000,
-    "split": 0,
-    "object": "searsia_burchellii_large_LOD0"
+    "leaf": "draw"
    },
-   "height_m": 3.24,
+   "height_m": 6.0,
    "wood_density": 800,
    "trunk_taper": 0.45,
    "uses": [
@@ -2423,7 +2429,72 @@
      "a potted plant indoors"
     ]
    },
-   "note": "searsia_burchellii_large scan (3.24 m), real scale"
+   "note": "grown form (the Poly Haven searsia_burchellii scan is a different, round-leaved shrub and read as a floating branch); leaves drawn on CPU by leafdraw.py: three long narrow drooping leaflets",
+   "src_scan_old": {
+    "scan": "searsia_burchellii",
+    "path": "prep",
+    "tris": 30000,
+    "split": 0,
+    "object": "searsia_burchellii_large_LOD0"
+   },
+   "grow": {
+    "crown_base_m": 1.6,
+    "crown_rx_m": 3.2,
+    "ry_scale": 0.95,
+    "flat_top": 0.9,
+    "hollow": 0.35,
+    "points": 2400,
+    "seg_m": 0.16,
+    "influence_m": 1.3,
+    "kill_m": 0.28,
+    "tropism": 0.05,
+    "gravity": 0.6,
+    "pipe_exp": 2.4,
+    "tip_r_m": 0.004,
+    "trunk_d_m": 0.3,
+    "trunk_wander": 0.1,
+    "bark": "bark_willow_02",
+    "bark_tile_m": 0.8,
+    "leaf_r_m": 0.014,
+    "sprig_m": 0.35,
+    "sprigs_per_node": 2.0,
+    "atlas_cells": 2,
+    "min_branch_r_m": 0.006,
+    "draw": {
+     "leaflets": 3,
+     "leaf_len_m": [
+      0.07,
+      0.12
+     ],
+     "leaf_w_m": [
+      0.007,
+      0.012
+     ],
+     "leaves": 9,
+     "droop_deg": [
+      40,
+      80
+     ],
+     "srgb": [
+      62,
+      84,
+      48
+     ],
+     "srgb_jitter": 12,
+     "under_srgb": [
+      118,
+      130,
+      92
+     ],
+     "under_share": 0.3,
+     "twig_srgb": [
+      96,
+      70,
+      52
+     ],
+     "petiole_m": 0.03
+    }
+   }
   },
   {
    "id": "gazania",
@@ -2680,7 +2751,7 @@
    },
    "habitat": "sandy desert flats and slopes after winter rain",
    "photo": {
-    "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand",
+    "query": "heliophila coronopifolia flowers | heliophila wildflowers namaqualand | heliophila coronopifolia plant | heliophila in field",
     "not_title": [
      "drawing",
      "illustration",
@@ -2765,7 +2836,7 @@
    },
    "habitat": "tropical swamps and river banks; grows into an 18 m tree with large edible nuts (the mature tree is a later stage)",
    "photo": {
-    "query": "pachira aquatica | pachira aquatica tree | guiana chestnut tree | pachira aquatica in habitat",
+    "query": "pachira aquatica | pachira aquatica tree | guiana chestnut tree | pachira aquatica in habitat | pachira glabra tree",
     "not_title": [
      "drawing",
      "illustration",
@@ -3048,7 +3119,7 @@
    },
    "habitat": "rocky slopes in winter-rain dry lands",
    "photo": {
-    "query": "othonna cerarioides | othonna plant | othonna shrub namaqualand | succulent shrub karoo",
+    "query": "othonna cerarioides | othonna plant | othonna arborescens | othonna sedifolia | othonna succulent shrub",
     "not_title": [
      "drawing",
      "illustration",
@@ -3150,7 +3221,7 @@
     "dry": "grey, cracked"
    },
    "photo": {
-    "query": "dead tree stump | broken dead tree stump in forest | rotting tree stump | snag dead tree trunk standing",
+    "query": "dead tree stump | broken dead tree stump in forest | rotting tree stump | snag dead tree trunk standing | oil:Tree stump",
     "not_title": [
      "drawing",
      "illustration",
@@ -3162,7 +3233,11 @@
     "control_scan": "dead_tree_trunk_02",
     "backplate": "forest_grove",
     "cam_elev": 25,
-    "control_query": "dead tree trunk lying in forest | fallen trunk"
+    "control_query": "dead tree trunk lying in forest | fallen trunk",
+    "not": [
+     "a freshly cut flat stump",
+     "a living tree"
+    ]
    },
    "note": "dead_tree_trunk_02 scan (4.05 m long, 1.06 m high), real scale",
    "bedded_m": 0.08
@@ -5380,7 +5455,7 @@
     "tame": "descends from wolves that lived beside camps"
    },
    "photo": {
-    "query": "village dog standing | free-ranging dog | pariah dog standing | oi:Dog",
+    "query": "village dog standing | free-ranging dog | stray dog standing street | oil:Street dog | oil:Pariah dog",
     "not_title": [
      "drawing",
      "illustration",
@@ -5408,7 +5483,9 @@
      "an animal skull or skeleton",
      "a stuffed museum specimen",
      "a wolf",
-     "a fox"
+     "a fox",
+     "two or more dogs",
+     "a dog lying down asleep"
     ],
     "ground_patch": 0,
     "contact": 0

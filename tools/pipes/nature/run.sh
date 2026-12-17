@@ -54,6 +54,7 @@ while read cls id scan; do
     if [ -n "$obj" ]; then env $(J $id ".get('src',{}).get('env',{})" | python3 -c "import sys,ast; d=ast.literal_eval(sys.stdin.read().strip() or '{}'); print(' '.join('%s=%s' % kv for kv in d.items()))") $BL -b -P $P/pick.py -- $src $d/pick.glb $obj > $d/pick.log 2>&1; src=$d/pick.glb; fi
     tris=$(J $id "['src']['tris']"); split=$(J $id "['src'].get('split', 0)")
     if [ "$(J $id "['src']['path']")" = grow ]; then   # grown form + photographed leaf sprigs (leafgen.py on the GPU)
+      [ "$(J $id "['src'].get('leaf')")" = draw ] && [ ! -s $d/leaf/${id}_atlas.png ] && { python3 $P/leafdraw.py $P/species.json $id $d/leaf > $d/leaf.log 2>&1 || echo "LEAFDRAW FAIL $id"; grep -h "^LEAFDRAW" $d/leaf.log || true; }   # simple narrow leaves: drawn on CPU
       [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
       # bark scan not among the game's committed materials (oak, birch): fetch it like materials/fetch.py does
       bk=$(J $id "['grow']['bark']"); BT=$TEX
