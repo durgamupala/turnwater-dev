@@ -1,0 +1,122 @@
+{
+ "id": "era7_mobile_crane",
+ "era": "VII",
+ "name": "all-terrain mobile crane",
+ "size": 10.6,
+ "tris": 90000,
+ "prompt": "an original modern three-axle all-terrain mobile crane parked on a road, no logos, no brand, no lettering: yellow clear-coated carrier with a driver's cab forward left, six large crane tyres, a slewing upper with operator's cab and grey counterweight, a telescopic box boom stowed level over the front, hook block tied to the bumper, outrigger beams stowed, clean but used",
+ "avoid": [
+  "logo",
+  "brand",
+  "lettering",
+  "a tower crane",
+  "a crawler crane",
+  "a toy",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "oil:Crane (Machine) | mobile crane | truck mounted crane",
+  "subject": "a mobile crane truck with a telescopic boom",
+  "not": [
+   "a tower crane",
+   "a crawler crane on tracks",
+   "a ship crane or harbour crane",
+   "a gantry crane",
+   "a toy",
+   "a drawing",
+   "an excavator",
+   "a scale model",
+   "a bird"
+  ],
+  "not_title": [
+   "tower",
+   "harbour",
+   "harbor",
+   "port",
+   "gantry",
+   "toy",
+   "model",
+   "bird",
+   "excavator"
+  ],
+  "control_query": "truck | oi:Truck",
+  "control_scan": "wooden_ladder",
+  "backplate": "suburban_parking_area",
+  "side_on": -30,
+  "env": {
+   "FIELD_CONTACT": "0"
+  }
+ },
+ "fit": {
+  "form": "mobilecrane",
+  "item_type": "crane_mobile",
+  "bbox_m": [
+   10.9,
+   2.9,
+   3.4
+  ],
+  "wheel_r": 0.65,
+  "track_m": 2.1,
+  "tyre_w": 0.42,
+  "axles_x": [
+   3.0,
+   1.35,
+   -2.75
+  ],
+  "steer_axles": 2,
+  "paint": [
+   0.62,
+   0.42,
+   0.03
+  ],
+  "paint2": [
+   0.6,
+   0.6,
+   0.58
+  ],
+  "density": 1481,
+  "mass_kg": 36000.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "density_note": "effective: box frame, boom sections, cabs and lockers are hollow steel modelled as solids; counterweight solid cast",
+  "clearance_min": 0.3,
+  "steer_deg": 25,
+  "bump_m": 0.06,
+  "features_required": [
+   "head_lamp_left",
+   "head_lamp_right",
+   "tail_lamp_left",
+   "tail_lamp_right",
+   "mirror_left",
+   "mirror_right",
+   "steering_wheel",
+   "door_left",
+   "beacon",
+   "hook",
+   "crane_controls",
+   "outrigger_front_left",
+   "outrigger_front_right",
+   "outrigger_rear_left",
+   "outrigger_rear_right",
+   "fuel_cap"
+  ],
+  "weighted_normals": true,
+  "body_w": 2.55
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "mobile crane",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   }
+  }
+ },
+ "weather": "paint grime=0.12 edge=0.06 var=0.04"
+}
