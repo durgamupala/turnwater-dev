@@ -6,11 +6,14 @@
    "recipe": "log_stool",
    "name": "log stool",
    "era": "I",
-   "photo_query": "log stool | wooden log seat | tree trunk stool | log section seat | oil:Stool",
+   "photo_query": "log stool | stump stool | tree stump seat indoors | wooden stump stool | rustic log seat",
    "not": [
     "a drawing",
     "a forest landscape",
-    "a tree stump in the ground"
+    "a tree stump in the ground",
+    "a pond",
+    "a church",
+    "a bar stool with metal legs"
    ],
    "density": 650,
    "room": "hut",
@@ -25,7 +28,9 @@
     "archival photograph",
     ", NGA",
     "Design for a",
-    "Index of American Design"
+    "Index of American Design",
+    "Pond in",
+    "kyrkje"
    ],
    "photo_room": "modern"
   },
@@ -70,10 +75,14 @@
    "recipe": "hide_bed",
    "name": "hide bed",
    "era": "I",
-   "photo_query": "roundhouse interior bed | reconstructed prehistoric bed furs | sheepskin bed reconstruction",
+   "photo_query": "Iron Age roundhouse interior | reconstructed roundhouse bed | animal skins bed reconstruction | Viking house bed furs | open-air museum sleeping platform",
    "not": [
     "a modern bedroom",
-    "a hotel bed"
+    "a hotel bed",
+    "a baby crib",
+    "a cradle",
+    "a four-poster bed",
+    "an oil painting"
    ],
    "density": 450,
    "room": "hut",

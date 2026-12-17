@@ -5,3 +5,4 @@ hhrefs4: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/ho
 # 17 Dec: remaining owner pre-launch/rethink household items, full pod renders for the eye review (rebuilt 13 Dec, all CPU gates pass)
 hhrefs5: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json fridge,bed_double,hide_bed,wardrobe,log_stool,bath_tub > /workspace/results/hhrefs5.log 2>&1; tail -n 20 /workspace/results/hhrefs5.log
 hh42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh42 fridge,bed_double,hide_bed,wardrobe,log_stool,bath_tub
+hhrefs6: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json hide_bed,log_stool > /workspace/results/hhrefs6.log 2>&1; tail -n 20 /workspace/results/hhrefs6.log
