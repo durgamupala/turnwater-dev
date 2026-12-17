@@ -212,7 +212,7 @@ if __name__ == '__main__':
           k_ = 0 if ('darker' in w_ or 'paler' in w_) else 1 if ('greyer' in w_ or 'saturated' in w_) else 2
           lo_ = 'darker' in w_ or 'greyer' in w_ or 'colder' in w_
           if (lo_ and v[k_] < ctl_v[k_] * (1 - T_)) or (not lo_ and v[k_] > ctl_v[k_] * (1 + T_)):
-            keep.append('%s, and than a real scan in the same shot (%.2f vs control %.2f)' % (w_.replace(' than the real ones', ''), v[k_], ctl_v[k_]))
+            keep.append('%s than the real photos and a real scan in the same shot (%.2f vs control %.2f)' % (w_.replace(' than the real ones', ''), v[k_], ctl_v[k_]))
         iss = keep
       res.append({'render': r, 'luma': round(float(v[0]), 3), 'saturation': round(float(v[1]), 3), 'warmth': round(float(v[2]), 3), 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'})
       print('COLOUR', 'FIX' if iss else 'PASS', s['id'], os.path.basename(os.path.dirname(r)), '; '.join(iss))
