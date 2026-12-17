@@ -72,7 +72,7 @@ def mobilecrane():
       feat('outrigger_%s_%s' % ('front' if xo > 0 else 'rear', 'left' if sgn > 0 else 'right'), 'control', e_, does='beam slides out 3.5 m, jack lowers the pad to lift the crane off its tyres')
   # ---- driver's cab, forward left: a hollow shell you see into (clear glass, seat, wheel, dash)
   cx0, cx1 = xn - 1.45, xn - 0.08; cy0, cy1 = 0.12, W_ / 2 - 0.02; cz0, cz1 = 1.0, 3.18
-  cab = panel(V3(((cx0 + cx1) / 2, (cy0 + cy1) / 2, (cz0 + cz1) / 2)), (cx1 - cx0, cy1 - cy0, cz1 - cz0), paint, bevel=0.12)
+  cab = panel(V3(((cx0 + cx1) / 2, (cy0 + cy1) / 2, (cz0 + cz1) / 2)), (cx1 - cx0, cy1 - cy0, cz1 - cz0), paint, bevel=0.12)   # bevel 0.28 broke the hollowing boolean (walls vanished, -5 t), 17 Dec
   zwb = 2.05   # window bottom
   holes = [((cx1 - 0.2, cy0 + 0.12, zwb), (cx1 + 0.2, cy1 - 0.1, cz1 - 0.14)),                 # windscreen
            ((cx0 + 0.076, cy1 - 0.2, cz0 + 0.096), (cx1 - 0.116, cy1 + 0.2, cz1 - 0.076)),      # left door opening (the door is its own slab: cutting it out of the hollow shell failed)
@@ -82,6 +82,9 @@ def mobilecrane():
   panel(V3((cx1 - 0.02, (cy0 + cy1) / 2, (zwb + cz1 - 0.14) / 2)), (0.008, cy1 - cy0 - 0.2, cz1 - 0.14 - zwb - 0.02), glass, bevel=0.05)
   panel(V3((cx0 + 0.03 + (cx1 - cx0 - 0.17) / 2, cy0 + 0.03, (zwb + cz1 - 0.16) / 2)), (cx1 - cx0 - 0.3, 0.008, cz1 - 0.16 - zwb - 0.02), glass, bevel=0.05)
   for zz in (zwb - 0.01, cz1 - 0.13): panel(V3((cx1 - 0.012, (cy0 + cy1) / 2, zz)), (0.03, cy1 - cy0 - 0.16, 0.03), black, bevel=0.2)   # screen seal
+  # dark lower wrap round the cab front and sides (real cabs: black plastic bumper/step panel below the paint)
+  panel(V3((cx1 + 0.012, (cy0 + cy1) / 2, cz0 + 0.055)), (0.03, cy1 - cy0 - 0.06, 0.1), black, bevel=0.2)
+  panel(V3(((cx0 + cx1) / 2, cy0 - 0.012, cz0 + 0.14)), (cx1 - cx0 - 0.1, 0.03, 0.24), black, bevel=0.2)
   # door: cut from the left side with its window, hinged at its front edge
   dx0, dx1, dz0, dz1 = cx0 + 0.08, cx1 - 0.12, cz0 + 0.1, cz1 - 0.08
   # stop lips inside the opening (door frame rule: pushed past shut it meets its frame within 12 mm)
