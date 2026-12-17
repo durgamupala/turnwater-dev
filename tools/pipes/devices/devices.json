@@ -202,11 +202,15 @@
    "recipe": "iron_hatchet",
    "name": "hand-forged iron hatchet",
    "era": "III",
-   "photo_query": "hand forged hatchet | hatchet with wooden handle | small axe | oi:Axe",
+   "photo_query": "hatchet | hand hatchet wooden handle | forged hatchet | carpenter hatchet | met:hatchet",
    "not": [
     "a chainsaw",
+    "a double-bit axe",
     "a drawing of an axe",
+    "a fantasy battle axe",
     "a felling axe in a log",
+    "a leather sheath",
+    "a splitting maul",
     "a tomahawk toy"
    ],
    "not_title": [

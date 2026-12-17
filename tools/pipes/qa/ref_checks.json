@@ -4993,6 +4993,40 @@
    "File:Unk desert flower 2.jpg"
   ]
  },
+ "iron_hatchet": {
+  "by": "devices-0pmsp1",
+  "date": "2026-12-17 14:42 UTC",
+  "drop": [
+   "File:0R9A5288a (48941049398).jpg",
+   "File:Handle of a model hatchet, wood - Museo Egizio, Turin S 12460 p01.jpg",
+   "File:Handle of a model hatchet, wood - Museo Egizio, Turin S 12465 p01.jpg",
+   "File:Hatchet missing bronze blade, wood - Museo Egizio (Turin) S 7534 p01.jpg",
+   "File:Hatchet missing bronze blade, wood - Museo Egizio (Turin) S 7534 p02.jpg",
+   "OI Axe b14e0706104df113",
+   "OI Axe b266352818edd989",
+   "OI Axe cf9d8325d274c89a",
+   "OI Axe d624be872070e7cd",
+   "OI Axe f5a98afa3c4ca2b6"
+  ],
+  "keep_n": 3,
+  "note": "kept only true small one-hand hatchets (1,7,12); dropped sheath, Egyptian model handles, splitting mauls, double-bit, fantasy axe -> REF_TOO_FEW, query rewritten",
+  "query": "hand forged hatchet | hatchet with wooden handle | small axe | oi:Axe",
+  "seen": [
+   "File:0R9A5288a (48941049398).jpg",
+   "File:Bolta 1.png",
+   "File:Handle of a model hatchet, wood - Museo Egizio, Turin S 12460 p01.jpg",
+   "File:Handle of a model hatchet, wood - Museo Egizio, Turin S 12465 p01.jpg",
+   "File:Hatchet missing bronze blade, wood - Museo Egizio (Turin) S 7534 p01.jpg",
+   "File:Hatchet missing bronze blade, wood - Museo Egizio (Turin) S 7534 p02.jpg",
+   "File:Meteorite and a meteoritic iron hatchet.JPG",
+   "OI Axe 71ce91a1079156c3",
+   "OI Axe b14e0706104df113",
+   "OI Axe b266352818edd989",
+   "OI Axe cf9d8325d274c89a",
+   "OI Axe d624be872070e7cd",
+   "OI Axe f5a98afa3c4ca2b6"
+  ]
+ },
  "jungle_fowl": {
   "by": "flb540",
   "date": "2026-12-15 17:06 UTC",
