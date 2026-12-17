@@ -1,0 +1,21 @@
+[
+ {
+  "id": "rosy_periwinkle",
+  "query": "catharanthus roseus plant | catharanthus roseus whole plant | madagascar periwinkle bush | vinca rosea plant | oil:Periwinkle",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "molecule",
+   "pills",
+   "wallpaper",
+   "vinca minor"
+  ],
+  "not": [
+   "a sea snail shell",
+   "blue vinca flowers ground cover"
+  ],
+  "renders": []
+ }
+]

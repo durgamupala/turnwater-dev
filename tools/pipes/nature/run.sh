@@ -26,7 +26,7 @@ for plan, style in (('quad', d['animal_style']), ('fish', d['fish_style']), ('bi
           'photo_query': a['photo']['query'].split('|')[0].strip()} for a in items if a['_cls'] == 'animal' and a['src'].get('gen') == 'image' and a.get('plan', 'quad') == plan]
   json.dump({'style': style, 'props': gen}, open(R + '/gen_%s.json' % plan, 'w'), indent=1)
 open(R + '/todo.txt', 'w').write('\n'.join('%s %s %s' % (x['_cls'], x['id'], x['src'].get('scan') or 'image') for x in items) + '\n')
-open(R + '/controls.txt', 'w').write('\n'.join(sorted({x['photo']['control_scan'] for x in items})) + '\n')
+open(R + '/controls.txt', 'w').write('\n'.join(sorted({x['photo']['control_scan'] for x in items if x['photo'].get('control_scan')})) + '\n')   # no control_scan = no real scan of this species: fixed photo bar
 print('ITEMS', len(items))
 PY
 J() { python3 -c "import json,sys; x=next(i for i in json.load(open('$R/items.json')) if i['id']=='$1'); v=eval('x'+sys.argv[1]); print('' if v is None else v)" "$2" 2>/dev/null || true; }
@@ -112,12 +112,12 @@ done < $R/todo.txt
 # controls: real scans through the same shots (plants: the untouched scan itself; animals: a real scanned animal)
 mkdir -p $R/ctl
 [ "${CTL:-1}" = 1 ] && while read cs; do [ -z "$cs" ] && continue
-  python3 $P/phfetch.py $cs $PH/$cs 1k > /dev/null 2>&1; BP=$(python3 -c "import json; print(next(i['photo']['backplate'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
-  CE=$(python3 -c "import json; print(next(i['photo']['cam_elev'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
-  export GROUND_PATCH=$(python3 -c "import json; print(next(i['photo'].get('ground_patch', 1) for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
+  python3 $P/phfetch.py $cs $PH/$cs 1k > /dev/null 2>&1; BP=$(python3 -c "import json; print(next(i['photo']['backplate'] for i in json.load(open('$R/items.json')) if i['photo'].get('control_scan')=='$cs'))")
+  CE=$(python3 -c "import json; print(next(i['photo']['cam_elev'] for i in json.load(open('$R/items.json')) if i['photo'].get('control_scan')=='$cs'))")
+  export GROUND_PATCH=$(python3 -c "import json; print(next(i['photo'].get('ground_patch', 1) for i in json.load(open('$R/items.json')) if i['photo'].get('control_scan')=='$cs'))")
   unset GROUND_PATCH_TEX FIELD_CONTACT_SET FIELD_CONTACT   # the control gets its species' habitat ground too
-  gt_=$(python3 -c "import json; print(next(i['photo'].get('ground_tex') or '' for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))"); [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_
-  cs_=$(python3 -c "import json; print(next(i['photo'].get('contact_set') or '' for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))"); [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_
+  gt_=$(python3 -c "import json; print(next(i['photo'].get('ground_tex') or '' for i in json.load(open('$R/items.json')) if i['photo'].get('control_scan')=='$cs'))"); [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_
+  cs_=$(python3 -c "import json; print(next(i['photo'].get('contact_set') or '' for i in json.load(open('$R/items.json')) if i['photo'].get('control_scan')=='$cs'))"); [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_
   $BL -b -P $(dirname $P)/invent/ctl.py -- $PH/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
     && BACKPLATE=$BP CAM_ELEV=$CE $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $TEX $SKY $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
     && BACKPLATE=$BP CAM_ELEV=$CE UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $TEX $SKY $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
@@ -128,14 +128,14 @@ R = sys.argv[1]; out = []; seen = set()
 for it in json.load(open(R + '/items.json')):
   ph = it['photo']; k = 'shot' if ph.get('shot') == 'studio' else 'field'   # fish are photographed as specimens, not lying on a forest floor
   out.append({'id': it['id'], 'query': ph['query'], 'n': 24, 'not_title': ph.get('not_title', []), 'need_title': ph.get('need_title', []), 'not': ph.get('not', []), 'renders': sorted(glob.glob('%s/items/%s/c*/%s.png' % (R, it['id'], k)))})
-  cs = ph['control_scan']
-  if cs not in seen:
+  cs = ph.get('control_scan')
+  if cs and cs not in seen:
     seen.add(cs); out.append({'id': 'control_' + cs, 'query': ph.get('control_query', ph['query']), 'n': 24, 'not_title': ph.get('not_title', []), 'not': ph.get('not', []), 'renders': ['%s/ctl/%s_field.png' % (R, cs)], 'control': '%s/ctl/%s_field.png' % (R, cs)})
 print(json.dumps(out))
 PY
 [ "${PHOTO:-1}" = 1 ] && for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t: $(tail -1 $R/photo_ref.log)"; sleep $((t * 120)); done
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
-python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/items/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/items/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/items/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': '%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])} for it in json.load(open(R + '/items.json'))]))" $R > $R/colour_items.json
+python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/items/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/items/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/items/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': ('%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])) if it['photo'].get('control_scan') else None} for it in json.load(open(R + '/items.json'))]))" $R > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 # real-world rules (shared qa/world_rules.py, owner 11 Dec): no solid through another in any clip frame (legs through
 # legs, body into the ground when lying), rests on the ground, stands. Animals = skinned figure with all their clips.
@@ -157,7 +157,7 @@ R = sys.argv[1]; J = lambda p: json.load(open(p)) if os.path.exists(p) else {}
 GA = lambda d: next(iter(J(d + '/glb_audit.json').values()), {})   # glb_audit.json is keyed by glb path
 ph = J(R + '/photo/photo_ref.json'); col = J(R + '/photo/colour.json'); out = {}
 for it in json.load(open(R + '/items.json')):
-  i = it['id']; ctl = ph.get('control_' + it['photo']['control_scan'], {}); c0r = (ctl.get('renders') or [{}])[0].get('p_photo') if ctl.get('verdict') == 'PASS' else None; rows = []
+  i = it['id']; ctl = ph.get('control_' + str(it['photo'].get('control_scan')), {}); c0r = (ctl.get('renders') or [{}])[0].get('p_photo') if ctl.get('verdict') == 'PASS' else None; rows = []
   for d in sorted(glob.glob('%s/items/%s/c*' % (R, i))):
     g = '%s/fit/%s_bl.glb' % (d, i)
     if not os.path.exists(g): continue
@@ -183,7 +183,7 @@ for it in json.load(open(R + '/items.json')):
              ['top: ' + x for x in (tp or {}).get('issues', [])] + ['pasted: ' + x for x in pa.get('issues', [])] + ['world %s: %s' % (k, '; '.join(v.get('issues', [])) or str(v.get('worst', ''))[:200]) for k, v in wr.items() if v.get('verdict') == 'FAIL'] + ['checklist: ' + x for x in ug['fails'] if not x.startswith('gate ')] + \
              ['material: %s %s' % (x.get('rule'), x.get('msg')) for x in (GA(d).get('issues') or []) if x.get('sev') == 'FAIL'] + \
              ['played %s: %s' % (k, v) for k, v in (J(d + '/animal_check.json').get('reasons') or {}).items()]
-    if ctl.get('verdict') != 'PASS': issues.append('control %s fails the photo bar: fix the shot first' % it['photo']['control_scan'])
+    if it['photo'].get('control_scan') and ctl.get('verdict') != 'PASS': issues.append('control %s fails the photo bar: fix the shot first' % it['photo']['control_scan'])
     rows.append({'cand': os.path.basename(d), 'gates': gates, 'use_gate': ug['verdict'], 'photo_rank': pr.get('clip_rank'), 'realness': pr.get('p_photo'), 'issues': issues, 'verdict': 'PASS' if not issues and ug['verdict'] == 'PASS' else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues'])))
   out[i] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}

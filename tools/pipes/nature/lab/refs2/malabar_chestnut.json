@@ -1,0 +1,22 @@
+[
+ {
+  "id": "malabar_chestnut",
+  "query": "pachira aquatica | pachira aquatica tree | guiana chestnut tree | pachira aquatica in habitat | pachira glabra tree",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "braided",
+   "money tree pot",
+   "bonsai"
+  ],
+  "not": [
+   "a bonsai tree in a pot",
+   "a potted plant indoors"
+  ],
+  "renders": []
+ }
+]

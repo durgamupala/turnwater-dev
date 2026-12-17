@@ -1,0 +1,20 @@
+[
+ {
+  "id": "dead_stump",
+  "query": "dead tree stump | broken dead tree stump in forest | rotting tree stump | snag dead tree trunk standing | oil:Tree stump",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "sawmill",
+   "lumber",
+   "furniture"
+  ],
+  "not": [
+   "a freshly cut flat stump",
+   "a living tree"
+  ],
+  "renders": []
+ }
+]

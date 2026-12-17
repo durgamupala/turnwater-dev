@@ -1,0 +1,35 @@
+[
+ {
+  "id": "village_dog",
+  "query": "village dog standing | free-ranging dog | stray dog standing street | oil:Street dog | oil:Pariah dog",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "skeleton",
+   "cartoon",
+   "toy",
+   "logo",
+   "statue",
+   "museum",
+   "skull",
+   "bone",
+   "specimen",
+   "taxiderm",
+   "puppy",
+   "costume",
+   "show",
+   "leash"
+  ],
+  "not": [
+   "an animal skull or skeleton",
+   "a stuffed museum specimen",
+   "a wolf",
+   "a fox",
+   "two or more dogs",
+   "a dog lying down asleep"
+  ],
+  "renders": []
+ }
+]

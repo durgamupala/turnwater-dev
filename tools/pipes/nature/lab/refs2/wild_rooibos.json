@@ -1,0 +1,28 @@
+[
+ {
+  "id": "wild_rooibos",
+  "query": "aspalathus linearis | aspalathus linearis bush | rooibos plant cederberg | rooibos bush field | rooibos plantation | oil:Rooibos",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "pattern",
+   "tea cup",
+   "teabag",
+   "packet",
+   "mug",
+   "tea",
+   "latte",
+   "cup",
+   "espresso"
+  ],
+  "not": [
+   "a cup of tea",
+   "a pile of dry loose tea"
+  ],
+  "renders": []
+ }
+]

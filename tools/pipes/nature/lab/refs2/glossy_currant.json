@@ -1,0 +1,18 @@
+[
+ {
+  "id": "glossy_currant",
+  "query": "searsia lucida | searsia lucida shrub | rhus lucida | glossy currant bush namaqualand | blinktaaibos",
+  "n": 24,
+  "not_title": [
+   "drawing",
+   "illustration",
+   "map",
+   "wallpaper",
+   "logo",
+   "pattern",
+   "Salix"
+  ],
+  "not": [],
+  "renders": []
+ }
+]

@@ -15,5 +15,12 @@ nature15: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15 jacara
 nature6g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6g lady_fern
 natrefs1: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs1/subjects.json /workspace/results/natrefs1 > /workspace/results/natrefs1.log 2>&1; tail -40 /workspace/results/natrefs1.log
 nature15b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15b jacaranda
-natrefs2: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/subjects.json /workspace/results/natrefs2 > /workspace/results/natrefs2.log 2>&1; tail -40 /workspace/results/natrefs2.log
-nature18: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature18 karee_tree
+natrefs3villagedog: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/village_dog.json /workspace/results/natrefs3villagedog > /workspace/results/natrefs3villagedog.log 2>&1; tail -20 /workspace/results/natrefs3villagedog.log
+natrefs3rosyperiwi: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/rosy_periwinkle.json /workspace/results/natrefs3rosyperiwi > /workspace/results/natrefs3rosyperiwi.log 2>&1; tail -20 /workspace/results/natrefs3rosyperiwi.log
+natrefs3wildrooibo: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/wild_rooibos.json /workspace/results/natrefs3wildrooibo > /workspace/results/natrefs3wildrooibo.log 2>&1; tail -20 /workspace/results/natrefs3wildrooibo.log
+natrefs3deadstump: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/dead_stump.json /workspace/results/natrefs3deadstump > /workspace/results/natrefs3deadstump.log 2>&1; tail -20 /workspace/results/natrefs3deadstump.log
+natrefs3othonna: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/othonna.json /workspace/results/natrefs3othonna > /workspace/results/natrefs3othonna.log 2>&1; tail -20 /workspace/results/natrefs3othonna.log
+natrefs3malabarche: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/malabar_chestnut.json /workspace/results/natrefs3malabarche > /workspace/results/natrefs3malabarche.log 2>&1; tail -20 /workspace/results/natrefs3malabarche.log
+natrefs3glossycurr: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/glossy_currant.json /workspace/results/natrefs3glossycurr > /workspace/results/natrefs3glossycurr.log 2>&1; tail -20 /workspace/results/natrefs3glossycurr.log
+natrefs3heliophila: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/heliophila.json /workspace/results/natrefs3heliophila > /workspace/results/natrefs3heliophila.log 2>&1; tail -20 /workspace/results/natrefs3heliophila.log
+nature18b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature18b karee_tree
