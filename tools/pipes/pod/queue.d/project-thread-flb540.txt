@@ -16,3 +16,4 @@ nature6g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6g lady_f
 natrefs1: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs1/subjects.json /workspace/results/natrefs1 > /workspace/results/natrefs1.log 2>&1; tail -40 /workspace/results/natrefs1.log
 nature15b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15b jacaranda
 natrefs2: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/subjects.json /workspace/results/natrefs2 > /workspace/results/natrefs2.log 2>&1; tail -40 /workspace/results/natrefs2.log
+nature18: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature18 karee_tree

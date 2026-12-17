@@ -127,7 +127,7 @@ import json, sys, glob
 R = sys.argv[1]; out = []; seen = set()
 for it in json.load(open(R + '/items.json')):
   ph = it['photo']; k = 'shot' if ph.get('shot') == 'studio' else 'field'   # fish are photographed as specimens, not lying on a forest floor
-  out.append({'id': it['id'], 'query': ph['query'], 'n': 24, 'not_title': ph.get('not_title', []), 'not': ph.get('not', []), 'renders': sorted(glob.glob('%s/items/%s/c*/%s.png' % (R, it['id'], k)))})
+  out.append({'id': it['id'], 'query': ph['query'], 'n': 24, 'not_title': ph.get('not_title', []), 'need_title': ph.get('need_title', []), 'not': ph.get('not', []), 'renders': sorted(glob.glob('%s/items/%s/c*/%s.png' % (R, it['id'], k)))})
   cs = ph['control_scan']
   if cs not in seen:
     seen.add(cs); out.append({'id': 'control_' + cs, 'query': ph.get('control_query', ph['query']), 'n': 24, 'not_title': ph.get('not_title', []), 'not': ph.get('not', []), 'renders': ['%s/ctl/%s_field.png' % (R, cs)], 'control': '%s/ctl/%s_field.png' % (R, cs)})

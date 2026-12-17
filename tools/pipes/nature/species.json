@@ -2417,16 +2417,21 @@
      "logo",
      "furniture"
     ],
-    "control_scan": "searsia_burchellii",
     "backplate": "aarfontein_dirt_road",
     "cam_elev": 10,
-    "control_query": "searsia lancea | searsia lancea tree | karee tree karoo | rhus lancea tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
     "ground_patch": 0,
     "not": [
      "a bonsai tree in a pot",
-     "a potted plant indoors"
+     "a potted plant indoors",
+     "a close-up of leaves or berries",
+     "a botanical drawing"
+    ],
+    "need_title": [
+     "searsia lancea",
+     "rhus lancea",
+     "karee"
     ]
    },
    "note": "grown form (the Poly Haven searsia_burchellii scan is a different, round-leaved shrub and read as a floating branch); leaves drawn on CPU by leafdraw.py: three long narrow drooping leaflets",
@@ -2438,26 +2443,26 @@
     "object": "searsia_burchellii_large_LOD0"
    },
    "grow": {
-    "crown_base_m": 1.6,
-    "crown_rx_m": 3.2,
+    "crown_base_m": 1.0,
+    "crown_rx_m": 3.0,
     "ry_scale": 0.95,
-    "flat_top": 0.9,
-    "hollow": 0.35,
-    "points": 2400,
+    "flat_top": 0.85,
+    "hollow": 0.25,
+    "points": 3200,
     "seg_m": 0.16,
     "influence_m": 1.3,
     "kill_m": 0.28,
     "tropism": 0.05,
-    "gravity": 0.6,
+    "gravity": 0.8,
     "pipe_exp": 2.4,
     "tip_r_m": 0.004,
-    "trunk_d_m": 0.3,
+    "trunk_d_m": 0.28,
     "trunk_wander": 0.1,
     "bark": "bark_willow_02",
     "bark_tile_m": 0.8,
     "leaf_r_m": 0.014,
     "sprig_m": 0.35,
-    "sprigs_per_node": 2.0,
+    "sprigs_per_node": 3.0,
     "atlas_cells": 2,
     "min_branch_r_m": 0.006,
     "draw": {
@@ -2493,6 +2498,16 @@
       52
      ],
      "petiole_m": 0.03
+    },
+    "bark_tint": {
+     "srgb": [
+      74,
+      62,
+      52
+     ],
+     "lenticels": 0,
+     "relief": 0.9,
+     "note": "karee bark: dark grey-brown, rough and fissured"
     }
    }
   },
