@@ -14,3 +14,10 @@ dev5e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5e hide_scrape
 dev5f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5f laptop
 dev5g: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5g game_console,flashlight
 dev5h: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5h laptop,game_console,flashlight
+dev6fire_extinguisher: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6fire_extinguisher fire_extinguisher
+dev6patient_monitor: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6patient_monitor patient_monitor
+dev6light_switch: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6light_switch light_switch
+dev6pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6pump_drill pump_drill
+dev6laptop: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6laptop laptop
+dev6game_console: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6game_console game_console
+dev6flashlight: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6flashlight flashlight
