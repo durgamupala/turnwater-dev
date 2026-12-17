@@ -15,7 +15,7 @@ humansA1: bash $SRC/tools/pipes/humans/imgto3d/run_a.sh /workspace/results/human
 humans3i: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
 humansG2: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048 --only ama,donF1,donF2,donF3
 humansG3: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048 --only walker,elder,donM1,donM2
-humans4ama: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only ama
-humans4walker: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only walker
-humans4elder: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only elder
-humans4types: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only types
+humans4ama@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only ama
+humans4walker@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only walker
+humans4elder@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only elder
+humans4types@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only types
