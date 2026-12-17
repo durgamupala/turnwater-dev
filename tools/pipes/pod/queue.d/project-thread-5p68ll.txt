@@ -21,3 +21,9 @@ fx48: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx48 explosion_sma
 fx49: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx49 hand_torch
 fx50: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx50 snow_fall rain_heavy
 fx51: cd $SRC/tools/pipes/effects && python3 effects_subjects.py > /workspace/results/fx51_subjects.json && COMMONS_BUDGET_S=240 python3 ../qa/ref_audit.py /workspace/results/fx51_subjects.json /workspace/results/fx51
+# 17 Dec: fx51 sheets were made on p82 but its results never pushed. Re-make them (small jpgs + json only) first.
+fx52refs: cd $SRC/tools/pipes/effects && mkdir -p /workspace/results/fx52refs && python3 effects_subjects.py > /workspace/results/fx52refs/subjects.json && COMMONS_BUDGET_S=240 python3 ../qa/ref_audit.py /workspace/results/fx52refs/subjects.json /workspace/results/fx52refs > /workspace/results/fx52refs/audit.log 2>&1; grep -v REF_DROP /workspace/results/fx52refs/audit.log | tail -30
+# re-judge every not-yet-passing effect on its new on-topic queries (counts only after the refs are eye-checked)
+fx53: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx53 campfire hand_torch campfire_smoke dust_puff explosion_small steam_vent
+fx54: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx54 rain_heavy snow_fall
+fx55: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx55
