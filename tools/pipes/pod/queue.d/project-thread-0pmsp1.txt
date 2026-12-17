@@ -21,3 +21,4 @@ dev6pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6pump
 dev6laptop: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6laptop laptop
 dev6game_console: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6game_console game_console
 dev6flashlight: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6flashlight flashlight
+devrefs4: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs4.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
