@@ -122,6 +122,16 @@ def mobilecrane():
   # front bumper with tow eyes and a shackle bar for the hook block
   panel(V3((xn - 0.04, 0, 0.82)), (0.12, W_ - 0.1, 0.3), grey, bevel=0.15)
   for y_ in (-0.5, 0.5): _hoop(V3((xn + 0.03, y_, 0.82)), V3((0, 1, 0)), 0.05, 0.075, -0.02, 0.02, steel, seg=20, bev=0.004)
+  # ---- carrier covers: a real carrier deck is covered (engine and pump housings, tanks) with walk plates on top;
+  # the open deck read as a flatbed trailer by eye (17 Dec). Painted housings with dark vent slats, one each side of the upper.
+  for (hx0_, hx1_) in ((F.get('turntable_x', -1.6) + 1.45, xn - 1.6), (xb + 0.35, F.get('turntable_x', -1.6) - 2.0)):
+    if hx1_ - hx0_ < 0.4: continue
+    hz_ = 0.48 if hx0_ > 0 else 0.62
+    panel(V3(((hx0_ + hx1_) / 2, 0, zd + 0.03 + hz_ / 2)), (hx1_ - hx0_, W_ - 0.34, hz_), paint, bevel=0.1)
+    for sgn in (-1, 1):
+      nv_ = max(2, int((hx1_ - hx0_ - 0.3) / 0.06))
+      for k in range(nv_): panel(V3((hx0_ + 0.15 + k * (hx1_ - hx0_ - 0.3) / (nv_ - 1), sgn * (W_ / 2 - 0.166), zd + 0.03 + hz_ * 0.55)), (0.022, 0.01, hz_ * 0.5), black, bevel=0.2)
+    panel(V3(((hx0_ + hx1_) / 2, 0, zd + 0.035 + hz_ + 0.01)), (hx1_ - hx0_ - 0.12, W_ - 0.5, 0.02), tread_, bevel=0.1)   # walk plate
   # ---- turntable and upper
   xt = F.get('turntable_x', -1.6); yb = F.get('boom_y', -0.5); zt0 = zd + 0.03
   disc(V3((xt, 0, zt0 + 0.04)), 1.0, 0.08, grey, sides=64, axis='z'); disc(V3((xt, 0, zt0 + 0.11)), 0.92, 0.06, black, sides=64, axis='z')   # slewing ring
@@ -157,9 +167,7 @@ def mobilecrane():
   for k, (a_, b_, w_, h_) in enumerate(sections):
     panel(V3(((a_ + b_) / 2, yb, zb_ - (0.98 - h_) / 2)), (b_ - a_, w_, h_), paint if k == 0 else white, bevel=0.32)   # rounded-oval box sections
     if k: panel(V3((a_ + 0.02, yb, zb_ - (0.98 - h_) / 2)), (0.05, w_ + 0.024, h_ + 0.024), black, bevel=0.2)       # wear pads / seal collar
-  for j in range(8):   # side stiffener seams on the base section
-    xx_ = sections[0][0] + 0.7 + j * (sections[0][1] - sections[0][0] - 1.2) / 7
-    for sgn in (-1, 1): panel(V3((xx_, yb + sgn * 0.401, zb_)), (0.012, 0.008, 0.7), black, bevel=0.1)
+  # (no vertical seams: 8 dark strips read as stacked boxes by eye, 17 Dec; real boom sides are plain welded plate)
   hx = sections[-1][1]
   panel(V3((hx + 0.18, yb, zb_ - 0.12)), (0.36, 0.5, 0.52), white, bevel=0.2)                                  # boom head
   for k in range(3):
