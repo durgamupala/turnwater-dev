@@ -169,11 +169,22 @@ if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--sheen':
 if __name__ == '__main__':
   S = json.load(open(sys.argv[1])); rep = {}
   for s in S:
-    try: ph = pr.commons(s['query'], s.get('n', 24))
-    except Exception as e: ph = []; print('COMMONS_FAIL', s['id'], repr(e)[:80])
+    # 16 Dec (devices: Openverse 401 on every pod, laptop colour FAIL on junk): the SAME reference set photo_ref judges
+    # with (photo_ref.gather: all sources, title filters, eye-check drops, dedupe, relevance gate). COLOUR_OWN_REFS=1 = old path.
+    if os.environ.get('COLOUR_OWN_REFS') == '1':
+      try: ph = pr.commons(s['query'], s.get('n', 24))
+      except Exception as e: ph = []; print('COMMONS_FAIL', s['id'], repr(e)[:80])
+      ims_ = []
+      for t, u in ph:
+        try: ims_.append(pr.fetch(u))
+        except Exception: pass
+    else:
+      pr._deadline[0] = pr._time.time() + pr.BUDGET
+      try: ims_ = pr.gather(s).get('ims', [])
+      except Exception as e: ims_ = []; print('GATHER_FAIL', s['id'], repr(e)[:80])
     st = []; cst = []
-    for t, u in ph:
-      try: im = pr.fetch(u); v = obj_stats(im); cst.append(centre_stats(im))
+    for im in ims_:
+      try: v = obj_stats(im); cst.append(centre_stats(im))
       except Exception: v = None
       if v is not None: st.append(v)
     mode = 'object'
@@ -181,11 +192,28 @@ if __name__ == '__main__':
     if len(st) < 4: rep[s['id']] = {'verdict': 'NO_REFS', 'usable_photos': len(st), 'sheen': [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)], 'tops': [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]}; print('COLOUR NO_REFS', s['id'], len(st)); continue
     st = np.array(st); lim = limits(st)
     res = []
+    ctl_path = s.get('colour_control') or s.get('control'); ctl_v = None
+    if ctl_path and os.path.exists(ctl_path):
+      ctl_path = os.path.abspath(ctl_path); ctl_v = obj_stats(Image.open(ctl_path), strict=False)
     for r in s['renders']:
       if not os.path.exists(r): continue
       v = obj_stats(Image.open(r), strict=False)
       if v is None: res.append({'render': r, 'verdict': 'NO_OBJECT'}); continue
       iss = judge(v, lim)
+      # 17 Dec (works): REAL Poly Haven scans in our studio shot fail 'darker' too (rim key leaves the camera side shaded;
+      # ref photos are front-lit museum shots). With a control (a real scan rendered in the SAME shot: s['colour_control']
+      # or photo_ref's s['control']), a check the control also fails is judged against the control instead: ours must
+      # be within COLOUR_CTL_TOL (15 %) of it. COLOUR_CTL_RELATIVE=0 = old absolute bounds only.
+      if ctl_v is not None and os.path.abspath(r) != ctl_path and os.environ.get('COLOUR_CTL_RELATIVE', '1') != '0':
+        cfail = judge(ctl_v, lim); T_ = float(os.environ.get('COLOUR_CTL_TOL', '0.15')); keep = []
+        for i_ in iss:
+          w_ = i_.split(' (')[0]
+          if not any(c_.split(' (')[0] == w_ for c_ in cfail): keep.append(i_); continue
+          k_ = 0 if ('darker' in w_ or 'paler' in w_) else 1 if ('greyer' in w_ or 'saturated' in w_) else 2
+          lo_ = 'darker' in w_ or 'greyer' in w_ or 'colder' in w_
+          if (lo_ and v[k_] < ctl_v[k_] * (1 - T_)) or (not lo_ and v[k_] > ctl_v[k_] * (1 + T_)):
+            keep.append('%s than the real photos and a real scan in the same shot (%.2f vs control %.2f)' % (w_.replace(' than the real ones', ''), v[k_], ctl_v[k_]))
+        iss = keep
       res.append({'render': r, 'luma': round(float(v[0]), 3), 'saturation': round(float(v[1]), 3), 'warmth': round(float(v[2]), 3), 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'})
       print('COLOUR', 'FIX' if iss else 'PASS', s['id'], os.path.basename(os.path.dirname(r)), '; '.join(iss))
     tops = [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]

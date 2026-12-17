@@ -74,7 +74,8 @@ def check(glb, typ=None):
       try: e = json.loads(e)
       except Exception: e = {}
     return e or {}
-  root = next((tw(n) for n in nodes if tw(n).get('type') and not tw(n).get('content')), None) or next((tw(nodes[i]) for i in range(len(nodes)) if i not in par and tw(nodes[i]).get('kind')), {})
+  # 16 Dec u3aduz: a building's rooms carry 'type' too; its parentless root (kind + id) is the item
+  root = next((tw(nodes[i]) for i in range(len(nodes)) if i not in par and tw(nodes[i]).get('kind') and tw(nodes[i]).get('id')), None) or next((tw(n) for n in nodes if tw(n).get('type') and not tw(n).get('content')), None) or next((tw(nodes[i]) for i in range(len(nodes)) if i not in par and tw(nodes[i]).get('kind')), {})
   typ = typ or root.get('type') or os.path.basename(glb).split('_bl')[0].split('.')[0]
   iid = root.get('id') or os.path.basename(glb).split('_bl')[0].split('.')[0]
   spec = REQ.get('items', {}).get(iid) or REQ['types'].get(typ)   # an item's own list wins over its type's

@@ -483,3 +483,14 @@ pushtest@p68: echo PUSH_TEST_OK $(date -u +%FT%TZ) > /workspace/results/pushtest
 
 # 16 Dec (hukg42, vehicles): Commons/Met ref fetch for coach, goods van, tug, cart, motorcar (Open Images sets TOO FEW after eye-check). Refs land in results/refcache.
 vehrefs16: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs16/subjects.json /workspace/results/vehrefs16 > /workspace/results/vehrefs16.log 2>&1; tail -40 /workspace/results/vehrefs16.log
+
+# 17 Dec (hukg42, vehicles): every remaining pre-launch/rework/rethink vehicle on the current code (Duet forms + wear merged, RR_EYE eye-level shot, bump fix). Each run fetches Commons/Met refs on the pod; verdicts are eye-checked on CPU (qa/ref_audit.py) before any pass counts. vehrefs16 above still wanted (refs only, no Blender).
+vehicles100: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles100 era4_coach
+vehicles101: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles101 era5_motorcar
+vehicles102: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles102 era2_cart
+vehicles103: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles103 era4_goodsvan
+vehicles104: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles104 era6_steamer
+vehicles105: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles105 era4_locomotive
+vehicles106: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles106 era2_plankboat
+vehicles107: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles107 era6_biplane
+vehicles108: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles108 era7_lightjet

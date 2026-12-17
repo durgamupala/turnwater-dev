@@ -286,8 +286,33 @@ def cart():
   if wood == 'weathered':   # 15 Dec (pod: contrast z -2.5, the brief says weathered grey wood; oak read orange and flat)
     wood = _mat('weathered_oak', None, 'rough_wood', float(F.get('wood_scale', 1.0)), target=tuple(F.get('wood_tone', (0.2, 0.18, 0.15))), contrast=float(F.get('wood_contrast', 0.9)), rough=0.85)
   zb = R + 0.12                                                               # bed underside: axle + bolsters
-  for sgn in (-1, 1): n0_ = len(parts); plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood); mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
+  # 15 Dec (b3 work vehicles form): each fit key on = the part made as a wright would, off/absent = the old build. The
+  # spec's cart is bronze age with "no metal": every joint is wood and rawhide (treenails, wedges, a wooden linchpin)
+  cw_, cj_, ct_, cy_ = (bool(F.get(k_, False)) for k_ in ('cart_wheels', 'cart_joinery', 'cart_tailboard', 'cart_yoke'))
+  def peg_(p_, n_, r_=0.014):   # a treenail's end standing a little proud of the face it is driven through
+    return _lathe(p_ - n_ * 0.003, n_, [(0.0, r_), (0.004, r_), (0.008, r_ * 0.65), (0.01, 0.0)], wood, seg=6)
+  def tie_(p_, ax_, r_):   # two turns of rawhide thong (lighter than lash(): these are many and small)
+    q_ = ax_.to_track_quat('Z', 'Y')
+    for k_ in (-1, 1):
+      bpy.ops.mesh.primitive_torus_add(major_radius=r_ * 1.17, minor_radius=r_ * 0.17, major_segments=10, minor_segments=4, location=p_ + q_ @ V3((0, 0, k_ * r_ * 0.21)))
+      o_ = bpy.context.object; o_.rotation_euler = q_.to_euler(); grain_uv(o_, 'hoop', r_ * 1.17, r_ * 0.17); finish(o_, 'hide')
+  for sgn in (-1, 1):
+    n0_ = len(parts); plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood)
+    if cw_:   # two battens across the grain on the outer face (the old ones ran with it, inside the planks), each held to
+      # every plank it crosses by a treenail; a rawhide binding on the nave's outer end
+      yo_ = sgn * (track / 2 + t / 2); ny_ = V3((0, sgn, 0))
+      for dz_ in (-0.45 * R, 0.45 * R):
+        hw_ = math.sqrt(R * R - dz_ * dz_) * 0.86
+        panel(V3((xa, yo_ + sgn * 0.0165, R + dz_)), (2 * hw_, 0.035, 0.075), wood, bevel=0.2)
+        for px_ in (-0.68 * R, 0.0, 0.68 * R):
+          if abs(px_) < hw_ - 0.04: peg_(V3((xa + px_, yo_ + sgn * 0.034, R + dz_)), ny_)
+      for y0_ in (0.733, 0.754): _hoop(V3((xa, 0, R)), V3((0, sgn, 0)), R * 0.2 - 0.004, R * 0.2 + 0.008, y0_, y0_ + 0.014, 'hide', seg=16, bev=0.003)
+    mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
   bar(V3((xa, -track / 2 - t * 2.2, R)), V3((xa, track / 2 + t * 2.2, R)), 0.05, wood, sides=14)   # axle
+  if cw_:   # a wooden linchpin through each axle end outside the nave keeps the wheel on
+    for sgn in (-1, 1):
+      lp_ = V3((xa, sgn * (track / 2 + 0.152), R)); sbar(lp_ + V3((0, 0, -0.085)), lp_ + V3((0, 0, 0.07)), 0.013, wood, sides=6)
+      _lathe(lp_ + V3((0, 0, 0.065)), V3((0, 0, 1)), [(0.0, 0.022), (0.03, 0.026), (0.045, 0.0)], wood, seg=6)
   for sgn in (-1, 1):   # bolster blocks on the axle under each beam
     board(V3((xa - 0.08, sgn * bedW * 0.32, R + 0.05)), V3((xa + 0.08, sgn * bedW * 0.32, R + 0.05)), 0.12, 0.1, wood)
   tip = V3((L_ / 2 - 0.05, 0, H_ - 0.08))
@@ -295,7 +320,23 @@ def cart():
     a_ = V3((x0, sgn * bedW * 0.32, zb + 0.04)); m_ = V3((x0 + bedL, sgn * bedW * 0.3, zb + 0.04))
     bar(a_, m_, 0.05, wood, sides=14); bar(m_, tip + V3((-0.25, sgn * 0.03, 0)), 0.045, wood, sides=14)
   bar(tip + V3((-0.5, 0, 0)), tip, 0.05, wood, sides=14); lash(tip + V3((-0.3, 0, 0)), V3((1, 0, 0)), 0.06)
-  bar(tip + V3((0, -F.get('yoke_w', 1.2) / 2, 0.06)), tip + V3((0, F.get('yoke_w', 1.2) / 2, 0.06)), 0.045, wood, sides=14)   # yoke
+  if cy_:   # a hewn yoke, not a round pole: deepest over the pole, two neck saddles worked into its underside, the ends
+    # lifting; under each saddle a bent-wood neck bow passed up through it and pinned above with a peg
+    yw2_ = F.get('yoke_w', 1.2) / 2; sec_ = []
+    for i_ in range(19):
+      y_ = -yw2_ + 2 * yw2_ * i_ / 18; ay_ = abs(y_); e_ = (ay_ / yw2_) ** 3
+      top_ = 0.05 + 0.02 * e_; bot_ = -0.045 + 0.04 * math.exp(-((ay_ - 0.35) / 0.1) ** 2) + 0.02 * e_; hx_ = 0.05 - 0.012 * (ay_ / yw2_) ** 2
+      rg_ = []
+      for k_ in range(10):
+        a_ = 2 * math.pi * k_ / 10; c_, s_ = math.cos(a_), math.sin(a_)
+        rg_.append((tip.x + hx_ * abs(c_) ** 0.7 * math.copysign(1, c_), y_, tip.z + 0.06 + (top_ + bot_) / 2 + (top_ - bot_) / 2 * abs(s_) ** 0.7 * math.copysign(1, s_)))
+      sec_.append(rg_)
+    _loft(sec_, wood, 'yoke')
+    for sgn in (-1, 1):
+      cb_ = sgn * 0.35; zs_ = tip.z + 0.055; ze_ = tip.z + 0.14
+      stube([V3((tip.x, cb_ + d_ * 0.12, ze_)) for d_ in (-1,)] + [V3((tip.x, cb_ + dy_, zs_ + dz_)) for dy_, dz_ in ((-0.12, -0.08), (-0.115, -0.25), (-0.07, -0.37), (0.0, -0.4), (0.07, -0.37), (0.115, -0.25), (0.12, -0.08))] + [V3((tip.x, cb_ + 0.12, ze_))], 0.017, wood, seg=8, sub=2)
+      for d_ in (-0.12, 0.12): sbar(V3((tip.x - 0.035, cb_ + d_, tip.z + 0.127)), V3((tip.x + 0.035, cb_ + d_, tip.z + 0.127)), 0.007, wood, sides=6)
+  else: bar(tip + V3((0, -F.get('yoke_w', 1.2) / 2, 0.06)), tip + V3((0, F.get('yoke_w', 1.2) / 2, 0.06)), 0.045, wood, sides=14)   # yoke
   lash(tip + V3((0, 0, 0.03)), V3((0, 1, 0)), 0.06)
   n = int(bedL / 0.2); pw = bedL / n
   for q in range(n):   # cross planks of the bed
@@ -303,6 +344,25 @@ def cart():
   for sgn in (-1, 1):   # low side boards on stakes
     for fx in (0.1, 0.5, 0.9): bar(V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.08)), V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.42)), 0.025, wood, sides=10)
     board(V3((x0 + 0.03, sgn * (bedW / 2 + 0.002), zb + 0.3)), V3((x0 + bedL - 0.03, sgn * (bedW / 2 + 0.002), zb + 0.3)), 0.045, 0.18, wood)   # side board on edge, outside the stakes
+  if cj_:   # joinery: each bed plank pinned to both beams with treenails; two cross members through-tenoned into the
+    # beams and wedge-pinned; each stake tenoned down through the bed and wedged under it; rawhide passed through holes in
+    # the side boards and round the end stakes; the beams bound to the pole where they meet it
+    for q in range(n):
+      for sgn in (-1, 1): peg_(V3((x0 + pw * (q + 0.5), sgn * bedW * (0.32 - 0.02 * (q + 0.5) / n), zb + 0.13)), V3((0, 0, 1)))
+    for xc_ in (x0 + 0.06, x0 + bedL - 0.06):
+      yc_ = bedW * (0.32 - 0.02 * (xc_ - x0) / bedL)
+      panel(V3((xc_, 0, zb + 0.035)), (0.07, 2 * (yc_ + 0.07), 0.07), wood, bevel=0.15)
+      for sgn in (-1, 1): sbar(V3((xc_, sgn * (yc_ + 0.05), zb - 0.015)), V3((xc_, sgn * (yc_ + 0.05), zb + 0.085)), 0.011, wood, sides=6)
+    for sgn in (-1, 1):
+      for fx in (0.1, 0.5, 0.9):
+        xs_ = x0 + bedL * fx; ys_ = sgn * (bedW / 2 - 0.03)
+        sbar(V3((xs_, ys_, zb + 0.0)), V3((xs_, ys_, zb + 0.09)), 0.025, wood, sides=8); panel(V3((xs_, ys_, zb + 0.03)), (0.09, 0.016, 0.025), wood, bevel=0.2)
+        if fx != 0.5: tie_(V3((xs_, sgn * (bedW / 2 - 0.012), zb + 0.33)), V3((0, 0, 1)), 0.045)
+    tie_(V3((tip.x - 0.42, 0, tip.z)), V3((1, 0, 0)), 0.09)
+  if ct_:   # a tailboard on edge across the back, standing on the bed against the rear stakes, tied to them with rawhide
+    xt_ = x0 + bedL * 0.1 - 0.0475
+    panel(V3((xt_, 0, zb + 0.22)), (0.045, bedW - 0.06, 0.18), wood, bevel=0.15)
+    for sgn in (-1, 1): tie_(V3((xt_ + 0.024, sgn * (bedW / 2 - 0.05), zb + 0.25)), V3((0, 0, 1)), 0.045)
   USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
   feat('yoke', 'control', tip + V3((0, 0, 0.06)), does='the yoke rests on the oxen necks, tied by rawhide')
   feat('axle', 'control', V3((xa, track / 2 + t * 2.0, R)), does='wheels turn on the fixed axle; greased with fat')
