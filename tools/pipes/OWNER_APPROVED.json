@@ -435,11 +435,12 @@
   "era1_pump_drill": {
    "status": "prelaunch",
    "pipeline": "works",
-   "job": "works5h",
-   "sheet": "p58/results/works5h/photo/OWNER_era1_pump_drill_field.jpg",
-   "review_image": "/mnt/project-files/turnwater/works/pump_drill_ours_vs_real.jpg",
-   "decided": "2026-12-13T04:56Z",
-   "note": "coordinator review on the owner's pattern: OK for now, redo before launch: crossbar and shaft too chunky, flywheel too thick and too white; real ones are slender dark worn wood with a thin disc flywheel"
+   "decided": "2026-12-17T14:25Z",
+   "note": "decided on the owner's bar (owner 16 Dec: decide without me), judged by the works thread on today's p77 render: right shape, reads close to real in the field, but the crossbar is a flat plank (real: tapered spindle bar) and cords read as wire. Only 3 checked refs.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "coordinator review on the owner's pattern: OK for now, redo before launch: crossbar and shaft too chunky, flywheel too thick and too white; real ones are slender dark worn wood with a thin disc flywheel"
+   }
   },
   "sky_core": {
    "status": "final",
