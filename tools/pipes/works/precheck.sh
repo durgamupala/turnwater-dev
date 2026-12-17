@@ -65,12 +65,21 @@ for id_ in ids:
   if os.path.exists(f): out.append({'id': id_, 'query': ph['query'], 'n': 24, 'renders': ([f[:-4] + '.v%d.png' % k for k in (1, 2, 3)] if all(os.path.exists(f[:-4] + '.v%d.png' % k) for k in (1, 2, 3)) else [f]), **{k: ph[k] for k in ('not', 'not_title', 'subject') if k in ph}})
 print(json.dumps(out))
 PY
-SPECS=$P/works/specs python3 - $O "$@" > $O/colour_items.json <<'PY'
+# real-scan control in the same studio shot (17 Dec: colour_gate judges any check the control also fails against it);
+# cached per scan in $CTL (default /tmp/ctl_studio), fetched from Poly Haven like the pod does
+CTL=${CTL:-/tmp/ctl_studio}; mkdir -p $CTL
+for cs in $(for id in "$@"; do python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['photo'].get('control_scan', ''))" $P/works/specs/$id.json; done | sort -u); do
+  [ -s $CTL/${cs}_shot.png ] && continue
+  python3 $P/invent/polyhaven.py $cs $CTL/$cs > /dev/null 2>&1 && $BL -b -P $P/invent/ctl.py -- $CTL/$cs/$cs.gltf $CTL/${cs}_bl.glb > $CTL/$cs.log 2>&1
+  [ -s $CTL/${cs}_bl.glb ] && $BL -b -P $Q/prop_shot.py -- $CTL/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $CTL/${cs}_shot.png late_afternoon 640 studio >> $CTL/$cs.log 2>&1
+  [ -s $CTL/${cs}_shot.png ] || echo "PRECHECK control $cs FAIL"
+done
+SPECS=$P/works/specs CTL=$CTL python3 - $O "$@" > $O/colour_items.json <<'PY'
 import json, sys, os
 O, ids = sys.argv[1], sys.argv[2:]; out = []
 for id_ in ids:
   ph = json.load(open('%s/%s.json' % (os.environ['SPECS'], id_)))['photo']; d = '%s/%s' % (O, id_)
-  if os.path.exists(d + '/shot.png'): out.append({'id': id_, 'query': ph['query'], 'renders': [d + '/shot.png'], 'tops': [d + '/field.png'], 'glbs': ['%s/fit/%s_bl.glb' % (d, id_)]})
+  if os.path.exists(d + '/shot.png'): out.append({'id': id_, 'query': ph['query'], 'renders': [d + '/shot.png'], 'tops': [d + '/field.png'], 'glbs': ['%s/fit/%s_bl.glb' % (d, id_)], **({'colour_control': '%s/%s_shot.png' % (os.environ['CTL'], ph['control_scan'])} if os.path.exists('%s/%s_shot.png' % (os.environ['CTL'], ph.get('control_scan', ''))) else {})})
 print(json.dumps(out))
 PY
 CLIP_ENV=$(dirname $(dirname $CLIP_PY)) REFCACHE_ROOT=${REFCACHE_ROOT:-/tmp/refcache_agole} bash $Q/precheck.sh $O/photo_items.json $O/photo > $O/photo_ref.log 2>&1 || echo "PRECHECK photo_ref failed: $(tail -1 $O/photo_ref.log)"

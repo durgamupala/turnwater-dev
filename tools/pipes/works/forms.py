@@ -3507,9 +3507,11 @@ def pump_drill():
   lash(V3((0, 0, zf + F['fly_t'] / 2 + 0.006)), V3((0, 0, 1)), rs * 1.05)   # a wrap of sinew holding the stone up
   lash(V3((0, 0, zh + 0.013)), V3((0, 0, 1)), rs * 1.05)   # the cords' tie at the head (clear of the wound turns' region)
   # crossbar: oak, thicker at the middle where it is bored for the spindle, ends drilled for the cords
-  zb = F['bar_z']; bar_ = panel(V3((0, 0, zb)), (2 * F['bar_half'], F.get('bar_w', 0.03), F.get('bar_t', 0.022)), oak, bevel=0.2)
-  boss = panel(V3((0, 0, zb)), (0.055, F.get('bar_w', 0.03) + 0.012, F.get('bar_t', 0.022) + 0.008), oak, bevel=0.25)
-  for o_ in (bar_, boss): bore(o_, (0, 0, zb - 0.03), (0, 0, zb + 0.03), rs + 0.0035)
+  zb = F['bar_z']; hb_ = F['bar_half']; rm_ = F.get('bar_t', 0.022) / 2 + 0.004; re_ = F.get('bar_end_r', 0.0075)
+  # 17 Dec review: real crossbars are turned spindle-shaped bars (fat where bored, tapering to rounded ends), not planks
+  prof_ = [(0.001, -hb_), (re_ * 0.7, -hb_ + 0.003), (re_, -hb_ + 0.012)] + [(re_ + (rm_ - re_) * (1 - abs(t_)) ** 1.6, t_ * (hb_ - 0.02)) for t_ in [k / 6 - 1 for k in range(13)]] + [(re_, hb_ - 0.012), (re_ * 0.7, hb_ - 0.003), (0.001, hb_)]
+  bar_ = lathe(prof_, oak, seg=16); bar_.data.transform(Matrix.Translation(V3((0, 0, zb))) @ Matrix.Rotation(math.pi / 2, 4, 'Y')); bar_.data.update()
+  bore(bar_, (0, 0, zb - 0.03), (0, 0, zb + 0.03), rs + 0.0035)
   for sx in (-1, 1): bore(bar_, (sx * a_, 0, zb - 0.03), (sx * a_, 0, zb + 0.03), cr + 0.0008)
   # cords: wound F['wound_turns'] round the head (two interleaved helices, opposite sides), leaving at zl on +x and -x
   for k, sx in enumerate((1, -1)):
