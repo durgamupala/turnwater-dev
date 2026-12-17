@@ -306,7 +306,8 @@ for c in J['cast']:
 print(json.dumps(o))") $R/photo_headG 2>&1 | tail -5 || true
 # crowd bodies (13 Dec): adult parametric B types get a GNM head too, seeded identity (fit to the B head, mix 0.3),
 # face skin = the B skin's tone x same-sex donors' detail (face+ears mask only). Children/teen keep their B heads.
-for f in $H/bodies/types/*_base_bl.glb; do [ -f $GNPZ ] || break; t=$(basename $f _base_bl.glb)
+# --only skips the crowd unless it names 'types' (17 Dec: pod jobs time out at 1 h, so each person is its own line)
+for f in $H/bodies/types/*_base_bl.glb; do [ -f $GNPZ ] || break; [ -n "$ONLY" ] && [[ ",$ONLY," != *",types,"* ]] && break; t=$(basename $f _base_bl.glb)
   case $t in child*|teen*) continue;; esac
   case $t in *f) g_=0;; *) g_=1;; esac; o=$R/types_G/$t; mkdir -p $o
   $BL -b -P $H/hybrid/gnm_head.py -- $GNPZ $f $o $t --mix 0.3 --seed $(( $(printf %s $t | cksum | cut -d' ' -f1) % 997 )) --tex $TEX 2>&1 | grep -E '^GNM_HEAD|Error' | cut -c1-300 || true
