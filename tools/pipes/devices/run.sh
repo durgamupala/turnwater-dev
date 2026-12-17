@@ -55,10 +55,12 @@ while read id rec room place dens uses shotenv; do
   case ",$uses," in *,container,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb container $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
 done < $R/items.txt
 # controls: real scanned objects of the same kind, same shots (if a control fails, the shot is wrong, not the item)
-python3 - "$P/devices.json" "$R/controls" <<'PY'
+# only this run's controls (17 Dec: every job rendered all ~30 controls x 3 shots, so a one-item job ran past the 1 h pod timeout)
+python3 - "$P/devices.json" "$R/controls" "$R/items.txt" <<'PY'
 import json, sys, os, urllib.request
 cfg = json.load(open(sys.argv[1])); D = sys.argv[2]; UA = {'User-Agent': 'tidewright-pipeline'}
-for m in sorted({p['control'] for p in cfg['items'] if p.get('control')}):
+run_ids = {l.split()[0] for l in open(sys.argv[3]) if l.strip()}
+for m in sorted({p['control'] for p in cfg['items'] if p.get('control') and p['id'] in run_ids}):
   try:
     f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + m, headers=UA), timeout=60).read())
     g = f['gltf']['1k']['gltf']; d = os.path.join(D, m); os.makedirs(d, exist_ok=True)
@@ -71,6 +73,7 @@ for m in sorted({p['control'] for p in cfg['items'] if p.get('control')}):
   except Exception as e: print('CONTROL_FAIL', m, repr(e)[:200])
 PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
+  grep -qx "$m" <(python3 -c "import json;ids={l.split()[0] for l in open('$R/items.txt') if l.strip()};[print(i['control']) for i in json.load(open('$P/devices.json'))['items'] if i['id'] in ids and i.get('control')]") || continue   # stale controls left in a reused results dir
   $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
   UPMASK=1 $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
   # the control goes through its item's own room shot (same room, place and camera settings)
