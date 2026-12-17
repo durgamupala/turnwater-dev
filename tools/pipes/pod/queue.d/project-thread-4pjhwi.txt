@@ -44,3 +44,16 @@ hw18a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw18a hw_paper_g
 # 15 Dec 17:30 UTC ref audit (qa/ref_checks.json): on eye-checked refs skiff -5.2 and tram -5.5 are FIX (hw17a parked); paper glider PASS.
 # hwrefs1 fetches photos for the new queries (Commons refuses containers) so the sheets can be eye-checked; no Blender.
 hwrefs1: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs1 hw_lift_hull hw_skytram_cabin hw_mooring_mast hw_escape_glider hw_glass_bridge hw_sky_plaza
+# 16 Dec 10:00 UTC: escape glider + glass bridge have honest refs now (pass 3, PR 309); CPU cannot fetch them (Commons 429) = NO_REFS on CPU -> real verdict on a pod.
+hw19a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw19a hw_escape_glider
+hw19b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw19b hw_glass_bridge
+# 17 Dec 14:20 UTC: hw19a escape glider -6.2, hw19b glass bridge -5.6 (honest refs, p75/p79); hw18a paper glider PASS (owner: pre-launch redo).
+# Next pass = items with model changes since their last pod run, one item per line (JOB_TIMEOUT). Skipped: lift hull + mast (owner FINAL),
+# escape glider + bridge (just judged, no change since), plaza (no honest refs).
+hw20a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20a hw_skytram_cabin
+hw20b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20b hw_sky_skiff
+hw20c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20c hw_paper_glider
+hw20d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20d hw_sky_dock
+hw20e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20e hw_district_island
+hw20f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20f hw_rope_tower
+hw20g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20g hw_lift_cell
