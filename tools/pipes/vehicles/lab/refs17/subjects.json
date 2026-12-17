@@ -1,0 +1,20 @@
+[
+ {
+  "id": "era7_mobile_crane",
+  "query": "mobile crane | truck mounted crane | all terrain crane | mobile crane parked | telescopic crane truck",
+  "n": 48,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs17/ph.jpg"
+  ],
+  "subject": "a mobile crane truck with a telescopic boom",
+  "not": [
+   "a tower crane",
+   "a crawler crane on tracks",
+   "a ship crane or harbour crane",
+   "a toy",
+   "a drawing",
+   "an excavator",
+   "a scale model"
+  ]
+ }
+]
