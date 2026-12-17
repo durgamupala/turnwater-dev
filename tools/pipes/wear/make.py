@@ -1989,7 +1989,10 @@ def sheet():
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50; cam.data.clip_start = 0.05
   ENV.hide_render = True
   shots = []
-  for nm, frac, yaw in [('rest', 0, 0), ('rest', 0, 180), ('Walk_Loop', 0.3, 30), ('Sprint_Loop', 0.5, 60), ('Sitting_Idle_Loop', 0.5, 20), ('Crouch_Idle_Loop', 0.5, 20), ('OverhandThrow', 0.45, 0)]:
+  POSES = [('rest', 0, 0), ('rest', 0, 180), ('Walk_Loop', 0.3, 30), ('Sprint_Loop', 0.5, 60), ('Sitting_Idle_Loop', 0.5, 20), ('Crouch_Idle_Loop', 0.5, 20), ('OverhandThrow', 0.45, 0)]
+  if os.environ.get('SHEET_POSES'):   # debugging a clip: SHEET_POSES='Jump_Start:0.4:20,Jump_Start:0.6:90'
+    POSES = [(a_.split(':')[0], float(a_.split(':')[1]), float(a_.split(':')[2])) for a_ in os.environ['SHEET_POSES'].split(',')]
+  for nm, frac, yaw in POSES:
     if nm == 'rest': rest_pose()
     else:
       a = play(nm)

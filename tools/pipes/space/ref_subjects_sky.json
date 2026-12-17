@@ -1,7 +1,7 @@
 [
  {
   "id": "sky_core",
-  "query": "Milky Way galactic center long exposure | Milky Way core astrophotography | nasa:Milky Way center",
+  "query": "Milky Way galactic center long exposure | Milky Way core astrophotography",
   "n": 30,
   "renders": [],
   "not": [
@@ -15,7 +15,7 @@
  },
  {
   "id": "sky_band",
-  "query": "Milky Way astrophotography wide field | Milky Way band night sky | nasa:Milky Way",
+  "query": "Milky Way astrophotography wide field | Milky Way band night sky",
   "n": 30,
   "renders": [],
   "not": [
@@ -29,7 +29,7 @@
  },
  {
   "id": "sky_field",
-  "query": "star field long exposure | starry sky constellation photograph | nasa:star field",
+  "query": "star field long exposure | starry sky constellation photograph",
   "n": 30,
   "renders": [],
   "not": [

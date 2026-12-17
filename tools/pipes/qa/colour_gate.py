@@ -169,11 +169,22 @@ if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--sheen':
 if __name__ == '__main__':
   S = json.load(open(sys.argv[1])); rep = {}
   for s in S:
-    try: ph = pr.commons(s['query'], s.get('n', 24))
-    except Exception as e: ph = []; print('COMMONS_FAIL', s['id'], repr(e)[:80])
+    # 16 Dec (devices: Openverse 401 on every pod, laptop colour FAIL on junk): the SAME reference set photo_ref judges
+    # with (photo_ref.gather: all sources, title filters, eye-check drops, dedupe, relevance gate). COLOUR_OWN_REFS=1 = old path.
+    if os.environ.get('COLOUR_OWN_REFS') == '1':
+      try: ph = pr.commons(s['query'], s.get('n', 24))
+      except Exception as e: ph = []; print('COMMONS_FAIL', s['id'], repr(e)[:80])
+      ims_ = []
+      for t, u in ph:
+        try: ims_.append(pr.fetch(u))
+        except Exception: pass
+    else:
+      pr._deadline[0] = pr._time.time() + pr.BUDGET
+      try: ims_ = pr.gather(s).get('ims', [])
+      except Exception as e: ims_ = []; print('GATHER_FAIL', s['id'], repr(e)[:80])
     st = []; cst = []
-    for t, u in ph:
-      try: im = pr.fetch(u); v = obj_stats(im); cst.append(centre_stats(im))
+    for im in ims_:
+      try: v = obj_stats(im); cst.append(centre_stats(im))
       except Exception: v = None
       if v is not None: st.append(v)
     mode = 'object'

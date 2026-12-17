@@ -27,7 +27,14 @@ def check(r, surface=None):
   surface = surface or os.environ.get('PASTE_SURFACE', 'ground')   # 'water': afloat, judged at the waterline
   if surface == 'air': return {'render': r, 'surface': 'air', 'issues': [], 'verdict': 'PASS', 'note': 'hangs from a rope (prop_shot HANG): no surface under it to judge contact on'}
   m_ = r + '.up.png'
-  mj = r + '.meta.json'; META_ = json.load(open(mj)) if os.path.exists(mj) else {}; HARD = META_.get('surface') == 'hard'   # room_shot: floor/table
+  # 16 Dec (household): 3-view runs copy NAME.v1.png to NAME.png but not its mask, so every room verdict was NO_MASK
+  # (a false FAIL). Use the v1 view's mask and meta when the copy has none (same pixels).
+  if not os.path.exists(m_) and r.endswith('.png'):
+    v1_ = r[:-4] + '.v1.png'
+    if os.path.exists(v1_ + '.up.png'):
+      m_ = v1_ + '.up.png'
+      if not os.path.exists(r + '.meta.json') and os.path.exists(v1_ + '.meta.json'): r_meta_ = v1_ + '.meta.json'
+  mj = locals().get('r_meta_') or (r + '.meta.json'); META_ = json.load(open(mj)) if os.path.exists(mj) else {}; HARD = META_.get('surface') == 'hard'   # room_shot: floor/table
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
   a = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
   obj = (m[..., 0] > 0.5) | (m[..., 1] > 0.5); H, W = obj.shape

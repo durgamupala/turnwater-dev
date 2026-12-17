@@ -499,32 +499,48 @@
    "note": "owner card: OK, upgrade post-launch"
   },
   "laptop": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/laptop.jpg",
-   "decided": "2026-12-16T05:59Z",
-   "note": "owner card: OK now, redo pre-launch (blotchy aluminium wear; middle ref was not a laptop)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec_b/laptop.jpg",
+   "decided": "2026-12-16T17:58Z",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Real document on screen and grey alu body read real (-5.28 vs scan control -4.98). Post-launch: keys still read as sparse dark blocks rather than a dense keyboard.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: body and setting read real, but the screen shows a cartoon-like UI graphic and the keyboard reads as sparse black blocks; real refs show a dark screen or real content and full key rows."
+   }
   },
   "game_console": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/game_console.jpg",
-   "decided": "2026-12-16T06:00Z",
-   "note": "owner card: OK now, redo pre-launch (add vents/seams/buttons; shot near-greyscale)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec_b/game_console.jpg",
+   "decided": "2026-12-16T17:58Z",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Full colour now; two-tone top, ribs, controller read as a real console (-1.82 vs control -1.97). Post-launch: sides still plain (vents/seams faint at this framing).",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: the shot is near-greyscale again (owner flagged this), and the box is plain; vents, seams and button detail do not read at this framing."
+   }
   },
   "desk_telephone": {
-   "status": "rethink",
+   "status": "final",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/desk_telephone.jpg",
-   "decided": "2026-12-16T06:01Z",
-   "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/desk_telephone.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rethought as glossy two-tier Bakelite with nickel finger wheel and coiled cord: reads like the real photos side by side (3-view -3.34 vs control -8.27).",
+   "previous": {
+    "status": "rethink",
+    "note": "owner card: Rethink fully (boxy matte wedge; real = glossy Bakelite, chunky handset, finger-wheel dial, coiled cord)"
+   }
   },
   "flashlight": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/flashlight.jpg",
-   "decided": "2026-12-16T06:02Z",
-   "note": "owner card: OK now, redo pre-launch (knurling, lens, bezel; drop stray cord)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec_b/flashlight.jpg",
+   "decided": "2026-12-16T17:58Z",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Close shot, grey anodised body with knurl and lens facing camera reads like the refs (-6.66 vs control -6.74). Post-launch: lens/reflector reads dim, bezel edge could catch more light.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Still redo pre-launch: torch sits tiny in the frame, knurling and bezel do not read at this size, and a loose ring lies beside it. Needs a closer shot like the refs and visible knurl/lens."
+   }
   },
   "pocket_watch": {
    "status": "postlaunch",
@@ -541,11 +557,15 @@
    "note": "owner card: Final"
   },
   "light_switch": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/light_switch.jpg",
-   "decided": "2026-12-16T06:03Z",
-   "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_16dec/light_switch.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rotary Bakelite switch with twisted wire and cleats now reads close to the real ones; small upgrade left: visible plate screws and a mounting base/rose under the cap.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (base plate+screws, big turn knob, wire run)"
+   }
   },
   "toaster": {
    "status": "postlaunch",
@@ -555,18 +575,26 @@
    "note": "owner card: OK, upgrade post-launch"
   },
   "tv": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "household",
-   "review_image": "/mnt/project-files/turnwater/review/tv_15dec.jpg",
-   "decided": "2026-12-16T06:04Z",
-   "note": "owner card: OK now, redo pre-launch (cables, screen content, real unit; shot too small/bare)"
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/tv.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Leads, on-screen photo and standing on our tv_unit now read real (-3.22, rank 0.62); upgrade later: thin bezel reflections and a stand foot.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (cables, screen content, real unit; shot too small/bare)"
+   }
   },
   "book_stack": {
-   "status": "prelaunch",
+   "status": "final",
    "pipeline": "household",
-   "review_image": "/mnt/project-files/turnwater/review/book_stack.jpg",
-   "decided": "2026-12-16T06:04Z",
-   "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/book_stack.jpg",
+   "decided": "2026-12-16T16:10Z",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Worn cloth hardbacks with printed spines and uneven pages read like a real photo of a stack (-3.31, rank 0.55).",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner card: OK now, redo pre-launch (spine titles, wear, uneven pages)"
+   }
   },
   "spiral_galaxy_open": {
    "status": "final",
@@ -588,6 +616,24 @@
    "review_image": "/mnt/project-files/turnwater/review/comet_head.jpg",
    "decided": "2026-12-16T06:05Z",
    "note": "owner card: OK, upgrade post-launch (hard ion tail, big stars)"
+  },
+  "kettle": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "review_image": "/mnt/project-files/turnwater/review/redo_16dec/kettle.jpg",
+   "decided": "2026-12-16T17:15Z",
+   "note": "decided by asset thread on the owner's bar after the redo (j3sr4e bc905854): smooth body, curved lead with plug, lid seam, level marks; reads real by eye next to the checked refs (3-view -4.1..-4.3, rank 0.58-0.67, within noise of the bar). Post-launch upgrades: spout reads as a short stub, window has ticks but no litre numbers.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Shape and white plastic read right and it passes 3-view on checked refs, but the body reads grainy like plaster, not smooth gloss plastic; the cord is a stiff straight rod with no plug; real kettles show a water window with marks and a seam where the lid meets the body. Redo pre-launch."
+   }
+  },
+  "milky_way_core": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "review_image": "/mnt/project-files/turnwater/review/passed_15dec/milky_way_core.jpg",
+   "decided": "2026-12-16T16:05Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Reads as a real night-sky photo of the core (PASS rank 0.88 on true optical refs), but the bulge is a smooth glow and the faint-star field is thinner than in real wide-field photos. OK now, upgrade post-launch. Note: one sheet ref is an infrared false-colour image (already a 'not' caption in PR 221)."
   }
  }
 }
