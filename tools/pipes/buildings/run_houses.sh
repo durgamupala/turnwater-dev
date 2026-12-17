@@ -63,6 +63,17 @@ def oi_out(id):
                ('flat', 'oi:Building | oi:Office building'), ('cottage', 'oil:Cottage | oi:House'), ('hut', 'oil:Hut | oi:House'), ('shrine', 'oi:Building | oil:Cottage')):
     if k in id: return a
   return 'oi:House | oi:Building'
+# 17 Dec: eye-checked reference sets (qa/ref_checks.json, templates in buildings/refs/subjects.json): same query + filters as
+# the audit, so photo_ref drops the eye-dropped photos and reports refs_checked. Types/rooms without a checked set keep the old query.
+SUBJ = json.load(open(os.path.join(os.path.dirname(sys.argv[2]), 'refs', 'subjects.json')))
+def chk(rid): return dict(SUBJ[rid], ref_id=rid) if rid in SUBJ else None
+def room_ref(id, typ):
+  era = int(id[1]) if id[:1] == 'e' and id[1:2].isdigit() else 0
+  if typ == 'living': return chk('room_living_oil')
+  if typ == 'kitchen' and era >= 5: return chk('room_kitchen')   # checked kitchen refs are modern fitted kitchens: wrong era before V
+  if typ == 'main' and era <= 2: return chk('room_era2_farm')
+  if typ == 'store' and era <= 3: return chk('room_era2_store')
+  return None
 OIL_IN = {'living': 'oil:Living room', 'kitchen': 'oil:Kitchen', 'bed': 'oil:Bedroom', 'bath': 'oil:Bathroom', 'ward': 'oil:Hospital', 'main': 'oil:Living room | oil:Kitchen'}
 def q_(q, alt): return q if 'oi:' in q or 'oil:' in q else q + ' | ' + alt
 X_OUT = {'not': ['the inside of a room', 'a scale model', 'a drawing or map', 'a painting'], 'not_title': ['interior', 'inside', 'modell', 'model ', '.png', 'map', 'plan']}
@@ -71,9 +82,10 @@ for id in IDS:
   ph = by[id].get('photo', {})
   for s in range(1, N + 1):
     f = '%s/shots/%s_%d_field.png' % (R, id, s)
-    if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT, 'renders': [f]})
+    oref = chk(ph.get('out_ref', ''))
+    if os.path.exists(f): out.append(dict({'id': '%s_%d_out' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT}, **(oref or {}), renders=[f]))
     fs = '%s/shots/%s_%d_street.png' % (R, id, s)   # row types: the same house in its row on a street (16 Dec)
-    if os.path.exists(fs): out.append({'id': '%s_%d_street' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT, 'renders': [fs]})
+    if os.path.exists(fs): out.append(dict({'id': '%s_%d_street' % (id, s), 'query': q_(ph.get('out', by[id]['type']), oi_out(id)), 'n': 30, **X_OUT}, **(oref or {}), renders=[fs]))
     # VIEWS (IN_VIEWS, default 3): ROOM.v1..v3.png are views of one room; photo_ref judges the median view (hukg42 6abfb3a5)
     grp = {}
     for f_ in sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s))): grp.setdefault(re.sub(r'\.v\d+\.png$', '.png', f_), []).append(f_)
@@ -82,6 +94,8 @@ for id in IDS:
     for k, r in enumerate(sorted(grp)):   # one item per room: each room has its own real-scan control (same room, same cameras), listed first
       vs = grp[r]; cs = [v.replace('_%d_in_f' % s, '_%d_ctrl_f' % s) for v in vs]; cs = [c for c in cs if os.path.exists(c)]
       it = {'id': '%s_%d_in%d' % (id, s, k), 'query': q_(ph.get('in', by[id]['type'] + ' interior'), OIL_IN.get(rt.get(os.path.basename(r)), 'oil:Room | oil:Interior design')), 'n': 30, **X_IN, 'renders': vs}
+      rr = room_ref(id, rt.get(os.path.basename(r)))
+      if rr: it.update(rr)
       if cs: it.update(renders=cs + vs, control=cs[0])
       out.append(it)
 print(json.dumps(out))

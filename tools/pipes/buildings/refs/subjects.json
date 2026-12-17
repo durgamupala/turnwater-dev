@@ -1,0 +1,315 @@
+{
+ "room_era2_farm": {
+  "query": "open-air museum farmhouse interior | reconstructed medieval farmhouse interior | historic farmhouse kitchen hearth | oil:Room",
+  "n": 30,
+  "not": [
+   "the outside of a house",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a museum display case",
+   "an architectural 3D visualization",
+   "a close-up of one object"
+  ],
+  "not_title": [
+   "exterior",
+   "facade",
+   "plan",
+   "modell",
+   "drawing",
+   ".png"
+  ]
+ },
+ "room_era2_store": {
+  "query": "farmhouse pantry open-air museum | historic larder interior | storeroom ethnographic museum interior | old farmhouse store room",
+  "n": 40,
+  "not": [
+   "the outside of a house",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a museum display case",
+   "an architectural 3D visualization",
+   "a close-up of one object"
+  ],
+  "not_title": [
+   "exterior",
+   "facade",
+   "plan",
+   "modell",
+   "drawing",
+   ".png",
+   "kibbutz",
+   "cellar beneath",
+   "barn"
+  ]
+ },
+ "ext_era1_hut": {
+  "query": "reconstructed iron age roundhouse | reconstructed prehistoric hut | oil:Hut",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ]
+ },
+ "ext_era1_longhouse": {
+  "query": "reconstructed neolithic longhouse | reconstructed viking longhouse exterior",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ]
+ },
+ "ext_era2_farmhouse": {
+  "query": "open-air museum farmhouse exterior | thatched timber farmhouse | medieval farmhouse exterior",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ]
+ },
+ "ext_era3_stone_house": {
+  "query": "old stone cottage slate roof | medieval stone house village | stone farmhouse geograph | stone built cottage",
+  "n": 40,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map",
+   "glessner",
+   "stone town",
+   "zanzibar"
+  ]
+ },
+ "ext_era4_terrace": {
+  "query": "victorian terraced houses | red brick terraced house street",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ]
+ },
+ "ext_era4_townhouse": {
+  "query": "georgian architecture house | georgian town house | regency town house | georgian terrace",
+  "n": 40,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map",
+   "art nouveau",
+   "modern"
+  ]
+ },
+ "ext_era5_house": {
+  "query": "1930s detached house | suburban detached house exterior | oil:House",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ]
+ },
+ "ext_era6_apartment": {
+  "query": "1960s apartment block exterior | modernist housing estate block",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ]
+ },
+ "ext_era7_modern": {
+  "query": "new build detached house geograph | modern house exterior flat roof | contemporary family house | modern timber clad house",
+  "n": 40,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map",
+   "westcoast contemporary house"
+  ]
+ },
+ "room_living_oil": {
+  "query": "oil:Living room",
+  "n": 30,
+  "not": [
+   "the outside of a house",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a furniture store showroom",
+   "an architectural 3D visualization",
+   "a close-up of one piece of furniture",
+   "a hotel lobby",
+   "an office",
+   "a restaurant"
+  ],
+  "not_title": [
+   "exterior",
+   "facade",
+   "modell",
+   ".png",
+   "plan"
+  ]
+ },
+ "room_kitchen": {
+  "query": "kitchen interior | house kitchen interior | oil:Kitchen",
+  "n": 30,
+  "not": [
+   "the outside of a house",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a furniture store showroom",
+   "an architectural 3D visualization",
+   "a close-up of one piece of furniture",
+   "a hotel lobby",
+   "an office",
+   "a restaurant"
+  ],
+  "not_title": [
+   "exterior",
+   "facade",
+   "modell",
+   ".png",
+   "plan"
+  ]
+ }
+}

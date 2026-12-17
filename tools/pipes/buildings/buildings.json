@@ -1390,7 +1390,8 @@
    "photo": {
     "out": "stone cottage thatched roof | thatched stone cottage | old stone croft house",
     "in": "cottage interior hearth | croft house interior | blackhouse interior",
-    "backplate": "hausdorf_meadow"
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
    }
   },
   {
@@ -1463,7 +1464,8 @@
     "out": "brick terraced house | victorian terraced house | brick row house",
     "in": "victorian house interior | terraced house living room | period house interior",
     "backplate": "german_town_street",
-    "row": 7
+    "row": 7,
+    "out_ref": "ext_era4_terrace"
    },
    "ridge": "x"
   },
@@ -1505,7 +1507,8 @@
    "photo": {
     "out": "detached house | suburban house | family house rendered walls",
     "in": "house interior living room | modern kitchen interior | bedroom interior",
-    "backplate": "german_town_street"
+    "backplate": "german_town_street",
+    "out_ref": "ext_era5_house"
    }
   },
   {
@@ -1546,7 +1549,8 @@
    "photo": {
     "out": "apartment block | residential apartment building | block of flats",
     "in": "apartment interior | flat living room | apartment kitchen",
-    "backplate": "suburban_parking_area"
+    "backplate": "suburban_parking_area",
+    "out_ref": "ext_era6_apartment"
    },
    "units": {
     "flat": [
@@ -1747,7 +1751,8 @@
    "photo": {
     "out": "bungalow house | single storey house | suburban bungalow",
     "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
-    "backplate": "german_town_street"
+    "backplate": "german_town_street",
+    "out_ref": "ext_era5_house"
    }
   },
   {
@@ -1792,7 +1797,8 @@
    "photo": {
     "out": "modern house flat roof | contemporary white house | modern villa",
     "in": "modern house living room | contemporary kitchen interior | modern bedroom",
-    "backplate": "rural_asphalt_road"
+    "backplate": "rural_asphalt_road",
+    "out_ref": "ext_era7_modern"
    }
   },
   {
@@ -1967,7 +1973,8 @@
     "out": "georgian town house | brick town house | three storey terraced house",
     "in": "georgian house interior | town house living room | period house bedroom",
     "backplate": "german_town_street",
-    "row": 7
+    "row": 7,
+    "out_ref": "ext_era4_townhouse"
    }
   },
   {
@@ -2005,7 +2012,8 @@
    "photo": {
     "out": "longhouse farm byre | old farmhouse with byre | traditional thatched farmhouse",
     "in": "farmhouse hearth interior | old farmhouse interior | longhouse interior hearth",
-    "backplate": "hausdorf_meadow"
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
    }
   },
   {
@@ -2112,7 +2120,8 @@
    "photo": {
     "out": "medieval stone house | old stone town house | historic stone house slate roof",
     "in": "medieval house interior hearth | old stone house interior | historic cottage interior",
-    "backplate": "cobblestone_parish_road"
+    "backplate": "cobblestone_parish_road",
+    "out_ref": "ext_era3_stone_house"
    }
   },
   {
@@ -2266,7 +2275,8 @@
    "photo": {
     "out": "wattle and daub house thatched reconstruction | neolithic house reconstruction | thatched daub cottage",
     "in": "pottery workshop old interior | potter's workshop traditional | neolithic house interior reconstruction",
-    "backplate": "hausdorf_meadow"
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
    }
   },
   {
@@ -2312,7 +2322,8 @@
    "photo": {
     "out": "wattle and daub house thatched reconstruction | neolithic house reconstruction | thatched daub cottage",
     "in": "weaving loom old house interior | warp weighted loom reconstruction | old weaver's cottage interior",
-    "backplate": "hausdorf_meadow"
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
    },
    "rooms": {
     "sleep": [

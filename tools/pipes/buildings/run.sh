@@ -33,14 +33,16 @@ for s in $(seq 1 $N); do
     env ${BLD_BP:+BACKPLATE=$BLD_BP} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/${k}_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${k}_${s}_field.png late_afternoon 720 > $R/shots/${k}_${s}_field.log 2>&1 || true
   done
 done
-python3 - $R $N > $R/photo_items.json <<'PY'
+P_DIR=$P python3 - $R $N > $R/photo_items.json <<'PY'
 import json, sys, os
 R, N = sys.argv[1], int(sys.argv[2])
 # our shots are outside views: 9 of 29 roundhouse refs were interiors (11 Dec), which dragged the centroid to dark rooms
 X = {'not': ['the dark inside of a hut or house', 'a scale model', 'a standing stone'], 'not_title': ['interior', 'inside', 'sleeping area', 'modell', 'model ', '.png']}
-print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse | oil:Hut | oil:Thatching', 'n': 30, **X,
+SUBJ = json.load(open(os.environ['P_DIR'] + '/refs/subjects.json'))
+def chk(rid): return dict(SUBJ[rid], ref_id=rid)   # 17 Dec: eye-checked ref sets (qa/ref_checks.json)
+print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse | oil:Hut | oil:Thatching', 'n': 30, **X, **chk('ext_era1_hut'),
   'renders': ['%s/shots/hut_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/hut_%d_field.png' % (R, s))]
-  + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse | oil:Hut | oil:Thatching | oil:Log cabin', 'n': 30, **X,
+  + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse | oil:Hut | oil:Thatching | oil:Log cabin', 'n': 30, **X, **chk('ext_era1_longhouse'),
   'renders': ['%s/shots/long_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/long_%d_field.png' % (R, s))]
   + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent | hide tent | lavvu | reindeer skin tent | oi:Tent | oil:Yurt', 'n': 30, **X,
   'renders': ['%s/shots/tent_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/tent_%d_field.png' % (R, s))]
