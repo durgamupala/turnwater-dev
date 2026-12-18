@@ -494,3 +494,7 @@ vehicles105: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/
 vehicles106: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles106 era2_plankboat
 vehicles107: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles107 era6_biplane
 vehicles108: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles108 era7_lightjet
+# 17 Dec (hukg42, vehicles): Commons refs for the new mobile crane (owner asked 14:54 UTC; Open Images has ~2 mobile cranes). Refs only, no Blender.
+vehrefs17: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs17/subjects.json /workspace/results/vehrefs17 > /workspace/results/vehrefs17.log 2>&1; tail -20 /workspace/results/vehrefs17.log
+# 18 Dec (hukg42, vehicles): more mobile crane refs (vehrefs17 gave only 9 good of 43: z scale stretched). Refs only, no Blender.
+vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs18/subjects.json /workspace/results/vehrefs18 > /workspace/results/vehrefs18.log 2>&1; tail -20 /workspace/results/vehrefs18.log

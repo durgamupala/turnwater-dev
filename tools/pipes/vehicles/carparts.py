@@ -107,18 +107,20 @@ def cp_head_lamp(body, sk, sgn, yi, yo, mats):
   bowls, a daytime strip hooked along the bottom and up the outer edge, an amber indicator at the inner end"""
   smoke_, chrome_, lensc, led_, amber_, black_ = mats
   u = lambda t: yi + (yo - yi) * t   # 0 inner .. 1 outer (signed y)
-  poly = [(u(0.0), 0.618), (u(0.55), 0.605), (u(1.0), 0.612), (u(1.0), 0.735), (u(0.62), 0.712), (u(0.0), 0.668)]
+  # 18 Dec: spec lamp_dz / lamp_h move and stretch the lamp about its bottom (a higher, blunter nose left it small and low)
+  dz_, hh_ = float(F.get('lamp_dz', 0.0)), float(F.get('lamp_h', 1.0)); Z = lambda z: 0.605 + dz_ + (z - 0.605) * hh_
+  poly = [(u(0.0), Z(0.618)), (u(0.55), Z(0.605)), (u(1.0), Z(0.612)), (u(1.0), Z(0.735)), (u(0.62), Z(0.712)), (u(0.0), Z(0.668))]
   xs = [sk.x(y, z, True, 1.9) for y, z in poly]; lo, hi = min(xs) - 0.07, max(xs) + 0.1   # just through the shell: deeper, it met the nose's folded inner skin and the exact cut failed
   cp_bucket(sk, poly, True, 0.085, smoke_)
   ax = V3((1, 0, 0))
   for t_, rr_ in ((0.34, 0.027), (0.7, 0.031)):   # projector modules: chrome bowl, black bezel, glass condenser lens
-    y_ = u(t_); z_ = 0.645 + 0.02 * t_; xs_ = sk.x(y_, z_, True, 1.9) - 0.03; c_ = V3((xs_, y_, z_))
+    y_ = u(t_); z_ = Z(0.645 + 0.02 * t_); xs_ = sk.x(y_, z_, True, 1.9) - 0.03; c_ = V3((xs_, y_, z_))
     turned(c_, ax, [(0.0, -0.055), (rr_ * 0.55, -0.05), (rr_ * 0.9, -0.03), (rr_ * 1.12, -0.004), (rr_ * 1.18, 0.0)], chrome_, seg=24, cap1=False)
     turned(c_, ax, [(rr_ * 1.2, -0.002), (rr_ * 1.2, 0.006), (rr_ * 0.82, 0.008), (rr_ * 0.82, -0.002)], black_, seg=24, closed=True)
     turned(c_ + ax * 0.002, ax, [(rr_ * 0.8, 0.0), (rr_ * 0.6, 0.009), (rr_ * 0.3, 0.014), (0.0, 0.015)], lensc, seg=24)
-  drl = [(u(0.05), 0.627), (u(0.55), 0.616), (u(0.93), 0.623), (u(0.94), 0.712)]   # hooked daytime strip
+  drl = [(u(0.05), Z(0.627)), (u(0.55), Z(0.616)), (u(0.93), Z(0.623)), (u(0.94), Z(0.712))]   # hooked daytime strip
   cp_polyline([V3((sk.x(y, z, True, 1.9) - 0.016, y, z)) for y, z in drl], 0.0045, led_)
-  yA, yB = u(0.03), u(0.16); zA, zB = 0.64, 0.662   # amber indicator block at the inner end
+  yA, yB = u(0.03), u(0.16); zA, zB = Z(0.64), Z(0.662)   # amber indicator block at the inner end
   xm_ = sk.x((yA + yB) / 2, (zA + zB) / 2, True, 1.9) - 0.022
   panel(V3((xm_, (yA + yB) / 2, (zA + zB) / 2)), (0.012, abs(yB - yA), zB - zA), amber_, bevel=0.3)
   return (poly, lo, hi)

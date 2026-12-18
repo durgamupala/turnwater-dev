@@ -1562,7 +1562,7 @@ def hatchback():
     # windscreen (base further forward, top further back), a lower nose and a raked hatch. Spec keys keep the old car reachable.
     s0, s1, hx = F.get('screen_base_x', 0.95), F.get('screen_top_x', 0.2), F.get('hatch_x', -1.45); nd_ = F.get('nose_drop', 0.25)
     if x > s0:   # bonnet falls to the nose
-      u = (x - s0) / (xn - s0); z_ = 0.97 - nd_ * u ** 1.6
+      u = (x - s0) / (xn - s0); z_ = 0.97 - nd_ * u ** F.get('nose_pow', 1.6)   # 18 Dec: nose_pow > 1.6 keeps the bonnet high and blunt (real hatches: ~0.85 m at the front)
       rr_ = F.get('nose_roll_m', 0.0)   # 15 Dec (b2): the bonnet's leading edge rolls over a radius onto the front face
       if rr_ and x > xn - rr_: d_ = x - (xn - rr_); z_ -= rr_ - math.sqrt(max(0.0, rr_ * rr_ - d_ * d_))
       return z_
@@ -2236,6 +2236,7 @@ def lightjet():
 exec(open(os.path.join(os.path.dirname(VEH), 'bakedetail.py')).read())   # shared baked-detail helpers (turned parts, shader detail): motor car, hatchback, coach
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 exec(open(os.path.join(os.path.dirname(VEH), 'motorcar_form.py')).read())   # b3 motor car form pass (MC_* flags): motor car only
+exec(open(os.path.join(os.path.dirname(VEH), 'crane_form.py')).read())   # era VII mobile crane (17 Dec)
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'mobilecrane': lambda: mobilecrane(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(), 'cruiseship': lambda: cruiseship(), 'steamtug': lambda: steamtug(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

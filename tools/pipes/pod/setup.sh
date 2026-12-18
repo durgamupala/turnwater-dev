@@ -9,6 +9,7 @@ comfy_() {
   [ -d ComfyUI ] || git clone -q --depth 1 https://github.com/comfyanonymous/ComfyUI
   pip install -q -r ComfyUI/requirements.txt
   pip install -q -U "huggingface_hub[hf_xet]" hf_transfer open_clip_torch scipy
+  pip install -q rembg onnxruntime || echo "rembg install failed (framing gate will skip)"
 }
 models_() {
   python3 - <<'EOF'

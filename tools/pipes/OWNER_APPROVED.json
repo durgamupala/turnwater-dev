@@ -148,13 +148,15 @@
    "decided": "2026-12-13T02:44Z"
   },
   "frame_drum": {
-   "status": "rework",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "job": "dev3b",
-   "sheet": "p52/results/dev3b/final/photo/OWNER_frame_drum_frame_drum_room.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/frame_drum.jpg",
-   "decided": "2026-12-13T02:44Z",
-   "note": "owner: keep working; improve vs proper real frame-drum photos and re-review"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/frame_drum.jpg",
+   "decided": "2026-12-18T07:00Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). 3-view -5.95 on 11 checked hand-drum refs, between two real drums matte-pasted into the same shots (-7.0, -5.69; devices matte_ctl.py 7d1f0f04). By eye the blotchy rawhide head, rim and beater read real. Post-launch: painted spiral reads flat/new, rim edge thin, beater plain.",
+   "previous": {
+    "status": "rework",
+    "note": "owner: keep working; improve vs proper real frame-drum photos and re-review"
+   }
   },
   "reed_basket": {
    "status": "final",
@@ -226,13 +228,15 @@
    "note": "owner: OK now, redo pre-launch"
   },
   "iron_hatchet": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "job": "dev3d",
-   "sheet": "p56/results/dev3d/final/photo/OWNER_iron_hatchet_iron_hatchet_room.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/iron_hatchet.jpg",
-   "decided": "2026-12-13T02:48Z",
-   "note": "owner: OK now, redo pre-launch"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/iron_hatchet.jpg",
+   "decided": "2026-12-18T06:20Z",
+   "note": "decided by asset thread on the owner's bar after the 18 Dec redo (3-view CPU -12.61 vs real-scan control -15.25 on checked refs, mostly outdoor). Shape and forged dark head with bright edge read real. Post-launch: handle reads smooth, plain and new (add grain, grip wear, darkened hand oils).",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner: OK now, redo pre-launch"
+   }
   },
   "plank_chest": {
    "status": "final",
@@ -635,6 +639,45 @@
    "review_image": "/mnt/project-files/turnwater/review/passed_15dec/milky_way_core.jpg",
    "decided": "2026-12-16T16:05Z",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Reads as a real night-sky photo of the core (PASS rank 0.88 on true optical refs), but the bulge is a smooth glow and the faint-star field is thinner than in real wide-field photos. OK now, upgrade post-launch. Note: one sheet ref is an infrared false-colour image (already a 'not' caption in PR 221)."
+  },
+  "smartphone": {
+   "status": "final",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/smartphone.jpg",
+   "decided": "2026-12-18T17:40Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -1.5 vs real-scan control -6.0 on 15 checked refs. By eye the black case, glass front, lit screen and charger read real; no brand marks."
+  },
+  "screwdriver": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/screwdriver.jpg",
+   "decided": "2026-12-18T17:40Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -2.5 vs flathead scan -4.8 on 27 checked refs (frame contrast fails on the control too). Reads real; post-launch: tool sits small in frame, shaft and tip plain."
+  },
+  "bronze_knife": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/bronze_knife_v2.jpg",
+   "decided": "2026-12-18T19:10Z",
+   "note": "decided by asset thread on the owner's bar after redo v2 (cast dagger-knife: midrib leaf blade, ribbed riveted hilt, pitted green-brown patina, bound leather sheath). CPU 3-view -8.0 level with the dagger scan control (-8.0) on 26 checked refs. Reads as a patinated cast bronze dagger now. Post-launch: sits small in the room shot so hilt detail barely shows; a closer/table framing later.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -5.0 vs dagger scan -6.7 on 10 checked refs, but by eye it reads as a modern gold-coloured paring knife: smooth pale handle with a bolster, clean bright blade, sheath a flat dark slab. Redo pre-launch: cast blade with midrib and pitted green-brown patina, riveted/cast hilt, a sheath with thickness and stitching or binding."
+   }
+  },
+  "pliers": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/pliers.jpg",
+   "decided": "2026-12-18T18:50Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -5.6 vs real control -8.6 on 17 checked refs (TABLE_SAT 0.5). Reads real; post-launch: handles read long and thin, jaw teeth/cutter and pivot rivet plain, no wear on the steel."
+  },
+  "tape_measure": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/tape_measure.jpg",
+   "decided": "2026-12-18T19:12Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -6.7 vs -9.4 on 8 checked refs (control is a pliers scan: no tape scan exists). Yellow case, printed scale and pencil read real. Post-launch: case reads as a plain rounded box (refs: moulded grip shell, lock button, belt clip), end hook small."
   }
  }
 }
