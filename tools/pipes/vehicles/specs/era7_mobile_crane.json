@@ -15,7 +15,7 @@
     "cartoon"
   ],
   "photo": {
-    "query": "mobile crane | truck mounted crane | all terrain crane | mobile crane parked | telescopic crane truck",
+    "query": "Autokran | Mobilkran | grue mobile | all-terrain crane on road | crane truck parked | Autokran Strasse",
     "subject": "a mobile crane truck with a telescopic boom",
     "not": [
       "a tower crane",
@@ -44,7 +44,8 @@
     "env": {
       "FIELD_CONTACT": "0"
     },
-    "n": 48
+    "n": 60,
+    "ref_id": "era7_mobile_crane_b"
   },
   "fit": {
     "form": "mobilecrane",
