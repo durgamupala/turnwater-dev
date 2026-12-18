@@ -53,15 +53,19 @@ def grow(roots, dirs, normals, lengths, colours, opts=None):
   rad = o['root_r'] * (1 - (1 - o['taper']) * (np.arange(K) / (K - 1)))[None].repeat(N, 0)
   return Strands(P, C, np.clip(C * o['tip_tone'], 0, 1), rad)
 
-def hair_material(name='fibre_hair', melanin=None, redness=0.3, rough=0.32):
+def hair_material(name='fibre_hair', melanin=0.93, redness=0.3, rough=0.32, use_colour=False):
+  """Principled Hair. Default: melanin (physically based; the colour attribute route rendered grey-white strands in
+  Blender 5 tests). use_colour=True reads the strands' 'colour' attribute (direct colouring) instead."""
   import bpy
   m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
   out = nt.nodes.new('ShaderNodeOutputMaterial'); h = nt.nodes.new('ShaderNodeBsdfHairPrincipled')
-  try: h.parametrization = 'COLOR'
-  except Exception: pass
-  at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'colour'
-  if 'Color' in h.inputs: nt.links.new(at.outputs['Color'], h.inputs['Color'])
-  if 'Roughness' in h.inputs: h.inputs['Roughness'].default_value = rough
+  if use_colour:
+    h.parametrization = 'COLOR'; at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_type = 'GEOMETRY'; at.attribute_name = 'colour'
+    nt.links.new(at.outputs['Color'], h.inputs['Color'])
+  else:
+    h.parametrization = 'MELANIN'; h.inputs['Melanin'].default_value = melanin; h.inputs['Melanin Redness'].default_value = redness
+    h.inputs['Random Color'].default_value = 0.08
+  h.inputs['Roughness'].default_value = rough; h.inputs['Random Roughness'].default_value = 0.15
   nt.links.new(h.outputs[0], out.inputs['Surface']); return m
 
 def to_curves(st, name='fibres', material=None, parent=None):
