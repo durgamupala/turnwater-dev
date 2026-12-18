@@ -45,7 +45,8 @@ from PIL import Image
 import os as _os; sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import material_words as MW
 METAL = MW.METAL   # pyrite and galena have metallic lustre (opaque, high extinction coefficient): metallic 1 is the right PBR for them
 # straw, reed, thatch, rush: dry stems are really pale (VIS albedo about 0.3-0.4, as bright as dry sand)
-WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|straw|reed|thatch|rush|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
+# shaving, sawdust: fresh-cut light wood (beech, ash, pine) is pale too, about 0.4-0.5 before it oxidises (18 Dec devices)
+WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|straw|reed|thatch|rush|shaving|sawdust|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
 TRANSP = re.compile(r'hair|fur|leaf|leaves|grass|glass|water|card|alpha|fern|plant|lash|brow|feather|smoke|decal|foam|net', re.I)
 HELPER = re.compile(r'^(icosphere|sphere|cube|empty|plane|helper|proxy|collider|bbox)(\.\d+)?$', re.I)
 

@@ -554,6 +554,41 @@ def _outward(bm):
   if vol < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
   return bm
 
+def _plane_end_grain(o, S=0.08):
+  """18 Dec (asset-thread eye call: plane too clean, no end grain): the toe and heel of a real plane show END grain,
+  darker than the side grain (open pores drink oil and dirt), with growth-ring arcs from a pith below the sole and
+  beech's short ray flecks, plus a grimy hammer-tapped heel. Faces looking along x get their own baked texture,
+  projected straight (u = y, v = z over S metres)."""
+  n = 512; rs = np.random.RandomState(SEED + 501)
+  yy, zz = np.meshgrid(np.linspace(-S / 2, S / 2, n), np.linspace(0, S, n)); zz = zz[::-1]
+  py, pz = -0.16, 0.045   # plane bodies are quarter-sawn (rings stand up across the sole): pith far to one side, rings = steep arcs
+  r = np.hypot(yy - py, zz - pz); th = np.arctan2(zz - pz, yy - py)
+  wob = 0.0009 * np.sin(th * 7 + 1.3) + 0.0005 * np.sin(th * 17 + 0.4)
+  ring = ((r + wob) / 0.0024) % 1.0   # ~2.4 mm rings
+  late = np.clip((ring - 0.72) / 0.12, 0, 1) * np.clip((1.0 - ring) / 0.06, 0, 1)   # dense latewood band
+  pores = (rs.rand(n, n) > 0.83).astype(np.float32) * 0.5
+  ray = np.zeros((n, n), np.float32)
+  for _ in range(900):   # rays: short streaks along the radius, 0.3-1.5 mm long
+    i, j = rs.randint(0, n, 2); dy_, dz_ = yy[i, j] - py, zz[i, j] - pz; L_ = math.hypot(dy_, dz_)
+    for t in np.linspace(0, rs.uniform(0.0003, 0.0015), 6):
+      a_ = min(n - 1, max(0, int(round(i - t * dz_ / L_ / S * n)))); b_ = min(n - 1, max(0, int(round(j + t * dy_ / L_ / S * n))))
+      ray[a_, b_] = 1.0
+  base = np.array([0.15, 0.095, 0.058], np.float32)   # linear: oiled old beech end grain, well darker than the faces
+  v = 1.0 - 0.28 * late - 0.18 * pores + 0.12 * ray + 0.06 * (rs.rand(n, n) - 0.5)
+  blot = np.clip(np.cumsum(np.cumsum(rs.randn(n // 16, n // 16), 0), 1), -40, 40); blot = np.kron(blot / 40.0, np.ones((16, 16)))
+  v = v * (1.0 - 0.10 * blot)
+  col = np.clip(base[None, None, :] * v[..., None], 0, 1)
+  h = -0.6 * late - 0.5 * pores + 0.3 * ray
+  m = image_mat('plane beech end grain', np.dstack([col, np.ones((n, n))]).astype(np.float32), np.clip(0.72 + 0.12 * pores, 0, 1).astype(np.float32),
+                spec=0.18, nrm=height_to_normal(h.astype(np.float32), 2.0).astype(np.float32))
+  o.data.materials.append(m); k = len(o.data.materials) - 1
+  bm_ = bmesh.new(); bm_.from_mesh(o.data); uvl = bm_.loops.layers.uv.verify(); bm_.normal_update()
+  for f in bm_.faces:
+    if abs(f.normal.x) > 0.6 and (f.calc_center_median().x < 0.03 or f.calc_center_median().x > 0.19):
+      f.material_index = k
+      for l in f.loops: l[uvl].uv = (l.vert.co.y / S + 0.5, l.vert.co.z / S)
+  bm_.to_mesh(o.data); bm_.free(); return o
+
 def hand_plane():
   # wooden smoothing plane (era IV): beech body 220 x 64 x 62 mm, steel iron bedded at 45 deg, bevel down (25 deg),
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
@@ -574,7 +609,7 @@ def hand_plane():
     body = mesh_obj(ID + '_body', bb, wood)
     thr = [(ex + 0.003, -0.003), (ex + 0.0042, -0.003), (ex + 0.0042, 0.004), (ex + 0.011, 0.016), (ex + 0.026, H + 0.012), (ex - H - 0.012, H + 0.012)]
     tc = _outward(xz_extrude(thr, -0.0235, 0.0235))
-    _k1_cut(body, [tc]); parts.append(body)
+    _k1_cut(body, [tc]); _plane_end_grain(body); parts.append(body)
   # iron: bevel-down plate, sharp edge at E
   io = [(0.0, 0.0), (0.158, 0.0), (0.158, 0.0028), (0.006, 0.0028)]   # 18 Dec refs: iron and wedge stand well clear of the body
   ib = bm_extrude_outline(io, -0.022, 0.022)
@@ -599,21 +634,38 @@ def hand_plane():
   tool_point('cut', (ex, 0, 0.0), 'cut', edge=[list(E + Vector((0, -0.018, 0))), list(E + Vector((0, 0.018, 0)))], blade_normal=list(N), cut_dir=list(-U), blade=ID + '_iron', shaving_mm=0.08)
   tool_point('adjust', (ex - 0.03, 0, 0.03), 'set', target=ID + '_wedge', how='tap the heel to back the iron, the iron head to advance it')
   n = content('shavings', 'curled beech shavings', 'part', ['pick_up', 'burn', 'kindle'], ROOT, (0.07, -0.09, 0.0))
-  rs_ = random.Random(SEED + 77)   # 14 Dec: four equal curls in a row read as fake; a loose heap of different curls
-  for k in range(5):
-    sb = bmesh.new(); rows = []; R_ = rs_.uniform(0.011, 0.022); turn = rs_.uniform(0.55, 0.95); hw_ = rs_.uniform(0.008, 0.013); tw_ = rs_.uniform(-0.006, 0.006)
-    ox, oy, rot_ = [(0.0, 0.0), (0.032, 0.014), (0.012, -0.026), (0.055, -0.012), (-0.024, 0.022)][k] + (rs_.uniform(-0.8, 0.8),)
-    for j in range(13):
-      a = turn * math.pi * j / 12; rr = R_ * (1 - 0.18 * j / 12); dy_ = tw_ * j / 12
+  # 18 Dec (asset-thread eye call: the old shavings read as dark angular metal shards): fresh beech shavings are PALE
+  # thin ribbons the width of the cut that roll into loose spirals (radius shrinking each turn, a little pitch so the
+  # turns step sideways), edges a bit torn, the ribbon cupped across its width; a flat tail where it left the mouth.
+  rs_ = random.Random(SEED + 77)
+  kinds = [(0.013, 1.8, 0.009, 0.014, 0.022), (0.010, 1.5, 0.006, 0.011, 0.014), (0.015, 1.2, 0.012, 0.016, 0.030),
+           (0.008, 2.2, 0.004, 0.008, 0.010), (0.012, 0.9, 0.008, 0.013, 0.034), (0.009, 1.7, 0.007, 0.010, 0.016)]
+  spots = [(0.0, 0.0), (0.034, 0.016), (0.010, -0.030), (0.060, -0.014), (-0.028, 0.020), (0.040, -0.044)]
+  for k, (R0, turns, pitch, hw_, tail) in enumerate(kinds):
+    ox, oy = spots[k]; rot_ = rs_.uniform(-0.7, 0.7); ph = rs_.uniform(0, 6.0); cup = rs_.uniform(0.06, 0.16)
+    shade = rs_.uniform(0.9, 1.06)
+    cl = []   # centre line (x along the ribbon, z up), axial offset y, local radius of curvature
+    for j in range(7): cl.append((-tail + tail * j / 6, 0.0, 0.0))
+    nseg = int(turns * 30)
+    for j in range(1, nseg + 1):
+      a = 2 * math.pi * turns * j / nseg; rr = R0 * (1 - 0.45 * j / nseg)
+      cl.append((rr * math.sin(a), pitch * a / (2 * math.pi), R0 - rr * math.cos(a) + (R0 - rr) * 0.0))
+    sb = bmesh.new(); rows = []; NW = 5
+    for j, (x, y, z) in enumerate(cl):
+      jp, jn = cl[max(j - 1, 0)], cl[min(j + 1, len(cl) - 1)]
+      tx, tz = jn[0] - jp[0], jn[2] - jp[2]; tl = math.hypot(tx, tz) or 1.0; nx, nz = -tz / tl, tx / tl   # in-plane normal
+      e0 = hw_ * (1 + 0.05 * math.sin(0.41 * j + ph) + 0.025 * math.sin(1.3 * j)); e1 = hw_ * (1 + 0.05 * math.sin(0.29 * j + ph * 2) + 0.025 * math.cos(1.1 * j))
       ring = []
-      for y in (-hw_, hw_):
-        lx, ly = rr * math.sin(a), y + dy_ * (1 if y > 0 else 0.4)
-        ring.append(Vector((ox + lx * math.cos(rot_) - ly * math.sin(rot_), oy + lx * math.sin(rot_) + ly * math.cos(rot_), rr * (1 - math.cos(a)) + 0.0004)))
-      rows.append(ring)
-    for j in range(12):
-      vs = [sb.verts.new(p) for p in (rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0])]; sb.faces.new(vs)
-    bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004); bmesh.ops.recalc_face_normals(sb, faces=sb.faces[:])   # inner side rendered black (flipped)
-    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.34, 0.25, 0.155), rough=0.7, spec=0.2)), parent=n, smooth=True, uv=False)
+      for c in range(NW):
+        u = -1 + 2 * c / (NW - 1); w_ = u * (e1 if u > 0 else e0); lift = cup * hw_ * 0.35 * u * u   # cupped: edges curl toward the roll
+        lx, ly, lz = x + nx * lift, y + w_, z + nz * lift + 0.0003
+        ring.append(Vector((ox + lx * math.cos(rot_) - ly * math.sin(rot_), oy + lx * math.sin(rot_) + ly * math.cos(rot_), max(0.0002, lz))))
+      rows.append([sb.verts.new(p) for p in ring])
+    for j in range(len(rows) - 1):
+      for c in range(NW - 1): sb.faces.new((rows[j][c], rows[j][c + 1], rows[j + 1][c + 1], rows[j + 1][c]))
+    sb.normal_update(); bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.00035); sb.normal_update(); bmesh.ops.recalc_face_normals(sb, faces=sb.faces[:])
+    col = tuple(min(1.0, c_ * shade) for c_ in (0.58, 0.43, 0.26))   # fresh-cut beech, linear (sRGB ~200,175,140)
+    mesh_obj(n.name + '_curl%d' % k, sb, flat_mat('beech shaving %d' % k, col, rough=0.62, spec=0.25), parent=n, smooth=True, uv=False)
   KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
 R_['hand_plane'] = hand_plane
 
