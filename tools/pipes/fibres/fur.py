@@ -14,7 +14,7 @@ import numpy as np
 DEF = dict(len_m=0.03, density_cm2=30.0, seed=7, pts=6, lift_deg=28.0, tip_lift_deg=4.0, jitter_deg=16.0,
            len_jit=0.3, clump_m=0.012, clump=0.45, r_root_mm=0.22, r_tip_mm=0.05, root_dark=0.72, tip_light=1.18,
            legs_len=0.35, head_len=0.4, ridge_len=1.35, belly_len=1.15, leg_z=0.42, head_share=0.2, down_w=0.55,
-           smooth_iter=0, skin_dark=0.75, col_gain=0.55, horn_z=None, hoof_z=0.04, rough=0.38, radial_rough=0.55, max_strands=900000, fwd=None, sat=1.0, gravity=0.0, kink_m=0.0, clump_col=0.0, layers=None)
+           smooth_iter=0, skin_dark=0.75, col_gain=0.55, horn_z=None, hoof_z=0.04, rough=0.38, radial_rough=0.55, max_strands=900000, fwd=None, sat=1.0, gravity=0.0, kink_m=0.0, clump_col=0.0, layers=None, col_blur=0, bare_luma=0.0)
 
 def _albedo_image(o):
   for ms in o.material_slots:
@@ -50,9 +50,24 @@ def _samples(o, opts, rng):
     W, H = img.size; px = np.zeros(W * H * img.channels, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(H, W, img.channels)
     X = (np.mod(UV[:, 0], 1) * (W - 1)).astype(int); Y = (np.mod(UV[:, 1], 1) * (H - 1)).astype(int)
     col = px[Y, X, :3].astype(float)
+    raw_l = col.mean(1)   # eyes, nose, lips and pads are the near-black texels: they stay bare (bare_luma, sRGB)
+    if opts.get('col_blur', 0):   # image-to-3D bakes carved fur shading into the texture: blur colour over the mesh, take roots from that
+      Xl = (np.mod(uv[:, 0], 1) * (W - 1)).astype(int); Yl = (np.mod(uv[:, 1], 1) * (H - 1)).astype(int)
+      lc = px[Yl, Xl, :3].astype(float); lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
+      nv = len(me.vertices); vc = np.zeros((nv, 3)); np.add.at(vc, lv, lc); cnt = np.bincount(lv, minlength=nv)[:, None]; vc /= np.maximum(cnt, 1)
+      ed = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+      deg = np.bincount(ed.ravel(), minlength=nv)[:, None]
+      for _ in range(int(opts['col_blur'])):
+        acc = np.zeros_like(vc); np.add.at(acc, ed[:, 0], vc[ed[:, 1]]); np.add.at(acc, ed[:, 1], vc[ed[:, 0]])
+        vc = 0.5 * vc + 0.5 * acc / np.maximum(deg, 1)
+      col = vc[tri[f, 0]] * w[:, None] + vc[tri[f, 1]] * u[:, None] + vc[tri[f, 2]] * v[:, None]
+      sk = me.color_attributes.new('fur_skin', 'FLOAT_COLOR', 'POINT')
+      vl = vc if not (img.colorspace_settings.name == 'sRGB') else np.where(vc <= 0.04045, vc / 12.92, ((vc + 0.055) / 1.055) ** 2.4)
+      sk.data.foreach_set('color', np.concatenate([vl, np.ones((nv, 1))], 1).ravel().astype(np.float32))
     if not img.is_float and img.colorspace_settings.name == 'sRGB':   # bpy gives 8-bit sRGB pixels still sRGB-encoded
       col = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
-  return P, N, col, n
+  bare = (raw_l < opts.get('bare_luma', 0)) if (uvl is not None and img is not None) else np.zeros(n, bool)
+  return P, N, col, n, bare
 
 def _frame(P, opts):
   lo, hi = P.min(0), P.max(0); ext = hi - lo
@@ -135,17 +150,19 @@ def grow(roots, dirs, normals, lengths, colours, opts, name='fur'):
 
 def fur_on(o, **kw):
   opts = dict(DEF); opts.update(kw); rng = np.random.default_rng(opts['seed'])
+  if opts['smooth_iter'] or opts.get('col_blur'):   # image-to-3D meshes are split at every UV seam: weld first, or smoothing tears the islands apart
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(o.data); bm.free()
   if opts['smooth_iter']:
     md = o.modifiers.new('fur_smooth', 'SMOOTH'); md.factor = 0.5; md.iterations = int(opts['smooth_iter'])
     bpy.context.view_layer.objects.active = o
     with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier=md.name)
-  P, N, col, n = _samples(o, opts, rng)
+  P, N, col, n, bare = _samples(o, opts, rng)
   if opts['sat'] != 1.0:
     g = col.mean(1, keepdims=True); col = np.clip(g + (col - g) * opts['sat'], 0, 1)
   # fibre colour: dense fur scatters light many times, so a fibre must be darker than the coat it makes (col_gain)
   col = col * opts['col_gain']
   lo, hi, F = _frame(P, opts); zf = (P[:, 2] - lo[2]) / max(hi[2] - lo[2], 1e-6)
-  keep = zf > opts['hoof_z']
+  keep = (zf > opts['hoof_z']) & ~bare
   if opts['horn_z'] is not None:   # horns / antlers: above horn_z in the head end stay bare
     al = (P @ F); al = (al - al.min()) / max(np.ptp(al), 1e-6)
     keep &= ~((zf > opts['horn_z']) & (al > 1 - opts.get('horn_share', opts['head_share'])))
@@ -164,6 +181,10 @@ def fur_on(o, **kw):
     for nd in m.node_tree.nodes:
       if nd.type == 'BSDF_PRINCIPLED':
         bc = nd.inputs['Base Color']
+        if 'fur_skin' in o.data.color_attributes:
+          an = m.node_tree.nodes.new('ShaderNodeAttribute'); an.attribute_name = 'fur_skin'
+          for l_ in list(bc.links): m.node_tree.links.remove(l_)
+          m.node_tree.links.new(an.outputs['Color'], bc)
         if bc.links:
           mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
           src = bc.links[0].from_socket; m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (opts['skin_dark'],) * 3 + (1,)
