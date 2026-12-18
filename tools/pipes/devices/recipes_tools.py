@@ -171,7 +171,7 @@ def bronze_knife():
   # cast bronze knife (era III): 140 mm leaf blade with a midrib, tang riveted into a bone-plated grip (2 rivets),
   # 250 mm overall; with its leather sheath. Lies flat, edge toward -y.
   global KIND; parts = []; zc = 0.009
-  bronze = _metal('worked bronze', (0.50, 0.34, 0.16), 0.32)
+  bronze = _metal('worked bronze', (0.42, 0.33, 0.21), 0.45)   # 18 Dec: checked refs = dull brown-olive bronze; the bright gold blade ran sat z +1.7
   bl = knapped('blade', 0.14, 0.032, 0.0055, bronze, at=(0.11, 0, zc), base=0.18, scars=0)
   for p in bl.data.polygons: p.use_smooth = True
   parts.append(bl)
@@ -185,7 +185,7 @@ def bronze_knife():
   sh = bmesh.new(); rows = []
   for j in range(13):
     t = j / 12; w = 0.024 * (1 - 0.85 * t ** 2) + 0.002; rows.append(sec_ring((0.16 * t, 0, 0.006), Vector((0, 1, 0)), Vector((0, 0, 1)), w, 0.006 * (1 - 0.5 * t), 2.5, 16))
-  mesh_obj(n.name + '_leather', bm_loft(rows), mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.5, spec=0.3)), parent=n)
+  mesh_obj(n.name + '_leather', bm_loft(rows), mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.5, spec=0.3, sat=0.55, gain=0.8)), parent=n)
   KIND = 'tool'; era_meta(era='III', type='knife', mass_kg=0.18, front=[0, -1], rest='side')
 R_['bronze_knife'] = bronze_knife
 
@@ -583,8 +583,15 @@ def screwdriver():
   hp = plastic('screwdriver handle', (0.24, 0.03, 0.02), 0.3); hb = plastic('handle band', (0.03, 0.03, 0.03), 0.6)
   st = _metal('screwdriver shaft', (0.62, 0.62, 0.63), 0.3)
   def hr(x): return 0.012 + 0.004 * min(1.0, x / 0.03) - 0.001 * max(0.0, (x - 0.03) / 0.05) - 0.006 * max(0.0, (x - 0.08) / 0.02)
-  rows = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x), hr(x), 2.8, 24) for x in [0.1 * j / 30 for j in range(31)]]
-  parts.append(mesh_obj(ID + '_handle', bm_loft(rows), hp))
+  rows = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x), hr(x), 2.8, 64) for x in [0.1 * j / 30 for j in range(31)]]
+  hm = bm_loft(rows)
+  for v in hm.verts:   # 18 Dec: eight moulded flutes along the grip (a smooth round blob read as a toy next to real drivers)
+    y_, z_ = v.co.y, v.co.z - zc; r_ = math.hypot(y_, z_); x_ = v.co.x
+    if r_ < 1e-6 or not 0.006 < x_ < 0.086: continue
+    fade = min(1.0, (x_ - 0.006) / 0.01, (0.086 - x_) / 0.01); th = math.atan2(z_, y_)
+    k_ = 1 - 0.09 * fade * (0.5 + 0.5 * math.cos(8 * th)) ** 6
+    v.co.y, v.co.z = y_ * k_, zc + z_ * k_
+  parts.append(mesh_obj(ID + '_handle', hm, hp))
   parts.append(mesh_obj(ID + '_band', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x) + 0.0004, hr(x) + 0.0004, 2.8, 24) for x in (0.038, 0.048, 0.058, 0.068)]), hb))
   srows = []
   for j in range(25):

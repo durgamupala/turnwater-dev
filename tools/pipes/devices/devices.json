@@ -402,7 +402,7 @@
    "recipe": "smartphone",
    "name": "smartphone with charger and case",
    "era": "VI",
-   "photo_query": "smartphone lying on a wooden table | mobile phone face up on a desk | touchscreen phone on table | oi:Mobile phone",
+   "photo_query": "oi:Mobile phone | smartphone lying on a wooden table | mobile phone face up on a desk | touchscreen phone on table",
    "not": [
     "a person holding a phone",
     "a screenshot",

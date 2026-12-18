@@ -216,7 +216,7 @@ def smartphone():
   rings = [rrect_ring(hx_, hy_, 0.034, 0.034, 0.0085, 0.0, 8), rrect_ring(0, 0, cw - 0.002, cl - 0.002, r0 - 0.001, 0.0, 8), rrect_ring(0, 0, cw, cl, r0, 0.001, 8),
            rrect_ring(0, 0, cw, cl, r0, H_ + 0.002, 8), rrect_ring(0, 0, cw - 0.003, cl - 0.003, r0 - 0.0015, H_ + 0.0022, 8), rrect_ring(0, 0, cw - 2 * t_, cl - 2 * t_, r0 - t_, H_ - 0.001, 8),
            rrect_ring(0, 0, cw - 2 * t_, cl - 2 * t_, r0 - t_, t_, 8), rrect_ring(hx_, hy_, 0.034, 0.034, 0.0085, t_, 8)]
-  mesh_obj(cs.name + '_shell', bm_loft(rings, caps=False, cyclic=True), mat_once('casem', lambda: flat_mat('silicone case', (0.16, 0.15, 0.13), rough=0.7, spec=0.3)), parent=cs)
+  mesh_obj(cs.name + '_shell', bm_loft(rings, caps=False, cyclic=True), mat_once('casem', lambda: flat_mat('silicone case', (0.035, 0.035, 0.038), rough=0.7, spec=0.3)), parent=cs)
   globals()['KIND'] = 'device'
   era_meta(era='VI', type='phone', mass_kg=0.17, battery_wh=12, features=['screen', 'camera', 'speaker', 'microphone', 'vibrate'], front=[0, -1], rest='face_up')
 R_['smartphone'] = smartphone
