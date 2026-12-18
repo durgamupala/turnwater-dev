@@ -179,7 +179,7 @@ def _bronze_patina(name, seed=7, n=512):
     lo_, mid, hi = wn(5), wn(18), wn(70)
     m_ = np.clip((0.7 * lo_ + 0.3 * mid + 0.08 * hi - 0.15) * 1.3, 0, 1)[..., None]   # verdigris patches
     pit = (g.random((n, n)) < 0.0012).astype(np.float32); pit = np.clip(pit + np.roll(pit, 1, 0) + np.roll(pit, 1, 1), 0, 1)
-    metal_c = np.array((0.15, 0.095, 0.045), np.float32) * (1 + 0.22 * mid[..., None] + 0.05 * hi[..., None])
+    metal_c = np.array((0.13, 0.10, 0.065), np.float32) * (1 + 0.22 * mid[..., None] + 0.05 * hi[..., None])
     green = np.array((0.075, 0.115, 0.075), np.float32) * (1 + 0.15 * hi[..., None])
     col = metal_c * (1 - m_) + green * m_
     col = col * (1 - 0.55 * pit[..., None]) * (1 - 0.25 * np.clip(-hi, 0, 1)[..., None])
@@ -216,7 +216,7 @@ def bronze_knife():
   def sh_(t): return 0.0072 * (1 - 0.45 * t)
   zs = 0.0076; Ls = 0.17
   rows = [sec_ring((Ls * t, 0, zs), Vector((0, 1, 0)), Vector((0, 0, 1)), sw(t), sh_(t), 2.2, 32) for t in [j / 24 for j in range(25)]]
-  leather = mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.55, spec=0.3, sat=0.6, gain=1.0))
+  leather = mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.55, spec=0.3, sat=0.4, gain=1.1))
   shp = [mesh_obj(n.name + '_leather', bm_loft(rows), leather, parent=n)]
   cord = mat_once('sheathcord', lambda: flat_mat('rawhide cord binding', (0.08, 0.06, 0.04), rough=0.8, spec=0.25))
   for k, t in enumerate((0.1, 0.42, 0.72)):

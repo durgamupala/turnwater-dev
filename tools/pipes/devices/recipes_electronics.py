@@ -695,7 +695,7 @@ def _tape_measure_v1():
   bl = node('blade', (S / 2, 0, 0.0), {'use': 'pull', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.3], 'length_m': 5.0, 'locked_by': ID + '_lock'})
   BL = 0.11   # 11 cm pulled out: the printed scale is what tells a tape measure (4 cm read as a yellow box)
   bb = bm_box(BL, 0.019, 0.0004, (BL / 2, 0, 0.0012))
-  bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade yellow lacquer', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
+  bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade yellow lacquer printed', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
   mesh_obj(bl.name + '_hook', bm_box(0.0012, 0.021, 0.008, (BL + 0.0006, 0, 0.004), bevel=0.0003), steel, parent=bl)
   lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.004]})   # thumb slide on top: forward 4 mm locks the blade
   mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.02, 0, T + 0.0013)), rub, parent=lk)
@@ -735,7 +735,7 @@ def _tape_blade_mat(BL, n=2048, rows=512):
   img = img * (1 - grime[..., None] * np.array((0.55, 0.6, 0.7), np.float32))
   rough = np.clip(0.32 + 0.25 * grime + 0.1 * wear, 0.25, 0.8).astype(np.float32)
   h = -0.6 * sc + 0.15 * _k1_smooth(g, n, 40)[:H, :]
-  m = image_mat('tape blade yellow lacquer', np.dstack([np.clip(img, 0, 1), np.ones((H, n), np.float32)]).astype(np.float32), rough, spec=0.45, nrm=height_to_normal(h, 1.5).astype(np.float32))
+  m = image_mat('tape blade yellow lacquer printed', np.dstack([np.clip(img, 0, 1), np.ones((H, n), np.float32)]).astype(np.float32), rough, spec=0.45, nrm=height_to_normal(h, 1.5).astype(np.float32))
   m['tile'] = 1.0; return m
 
 def _case_abs_mat(name, lin, n=1024, tile=0.06):
