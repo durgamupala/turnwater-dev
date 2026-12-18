@@ -185,9 +185,9 @@ def _bronze_patina(name, seed=7, n=512):
     col = col * (1 - 0.55 * pit[..., None]) * (1 - 0.25 * np.clip(-hi, 0, 1)[..., None])
     col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)
     rgba = np.dstack([col.astype(np.float32), np.ones((n, n), np.float32)])
-    r = np.clip(0.42 + 0.38 * m_[..., 0] + 0.1 * hi + 0.2 * pit, 0.2, 1).astype(np.float32)
+    r = np.clip(0.58 + 0.3 * m_[..., 0] + 0.1 * hi + 0.2 * pit, 0.3, 1).astype(np.float32)
     nrm = height_to_normal(0.25 * mid + 0.12 * hi - 0.6 * pit, 1.0).astype(np.float32)
-    m = image_mat(name, rgba, r, metal=0.55, spec=0.4, nrm=nrm); m['tile'] = 0.3; return m
+    m = image_mat(name, rgba, r, metal=0.35, spec=0.35, nrm=nrm); m['tile'] = 0.3; return m
   return mat_once(name, mk)
 
 def bronze_knife():
@@ -216,9 +216,9 @@ def bronze_knife():
   def sh_(t): return 0.0072 * (1 - 0.45 * t)
   zs = 0.0076; Ls = 0.17
   rows = [sec_ring((Ls * t, 0, zs), Vector((0, 1, 0)), Vector((0, 0, 1)), sw(t), sh_(t), 2.2, 32) for t in [j / 24 for j in range(25)]]
-  leather = mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.55, spec=0.3, sat=0.55, gain=0.8))
+  leather = mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.55, spec=0.3, sat=0.6, gain=1.0))
   shp = [mesh_obj(n.name + '_leather', bm_loft(rows), leather, parent=n)]
-  cord = mat_once('sheathcord', lambda: flat_mat('rawhide cord binding', (0.12, 0.09, 0.06), rough=0.8, spec=0.25))
+  cord = mat_once('sheathcord', lambda: flat_mat('rawhide cord binding', (0.08, 0.06, 0.04), rough=0.8, spec=0.25))
   for k, t in enumerate((0.1, 0.42, 0.72)):
     bd = bm_loft([sec_ring((Ls * t + dx, 0, zs), Vector((0, 1, 0)), Vector((0, 0, 1)), sw(t) * 1.04 + 0.0006, sh_(t) * 1.03, 2.2, 32) for dx in (-0.0035, 0.0, 0.0035)])
     shp.append(mesh_obj(n.name + '_cord%d' % k, bd, cord, parent=n))
