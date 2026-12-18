@@ -1027,6 +1027,27 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
   json.dump([_mvj(m_) for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
   print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
 elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
+def _outward_all():   # 18 Dec (shared qa/inverted.py): flip any closed island wound inside-out (negative signed volume) before export
+  import bmesh as _bm
+  nflip = 0
+  for o_ in bpy.context.scene.objects:
+    if o_.type != 'MESH' or not o_.data.polygons: continue
+    bm_ = _bm.new(); bm_.from_mesh(o_.data); bm_.faces.ensure_lookup_table(); seen_ = set(); flip_ = []
+    for f0 in bm_.faces:
+      if f0.index in seen_: continue
+      isl, st = [], [f0]; seen_.add(f0.index)
+      while st:
+        f = st.pop(); isl.append(f)
+        for e in f.edges:
+          for g in e.link_faces:
+            if g.index not in seen_: seen_.add(g.index); st.append(g)
+      if not all(len(e.link_faces) == 2 for f in isl for e in f.edges): continue   # open island: not judged
+      vol = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) for f in isl for i in range(1, len(f.verts) - 1)) / 6.0
+      if vol < -1e-9: flip_ += isl
+    if flip_: _bm.ops.reverse_faces(bm_, faces=flip_); bm_.to_mesh(o_.data); o_.data.update(); nflip += 1
+    bm_.free()
+  print('CRAFT_OUTWARD flipped islands in', nflip, 'objects')
+_outward_all()
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
 if FEAT:
   vs_ = [o_.matrix_world @ v.co for o_ in bpy.context.scene.objects if o_.type == 'MESH' for v in o_.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]

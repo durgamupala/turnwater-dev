@@ -33,7 +33,7 @@ def tyre(c, R, h, w, mat, seg=64, rseg=14, axis='y'):
     rows.append(row)
   for i in range(seg):
     for j in range(rseg): bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % rseg], rows[i][(j + 1) % rseg]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('tyre'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('tyre', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, mat)
 
@@ -60,7 +60,7 @@ def tyre_seat(c, R, h, w, mat, arc=34.0, flat=13.0, bulge=0.07, seg=18, rseg=14)
     rows.append(row)
   for i in range(seg):
     for j in range(rseg): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % rseg], rows[i][(j + 1) % rseg]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('tyre_seat'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('tyre_seat', me); bpy.context.collection.objects.link(o)
   o['tw_tyre_seat'] = 1   # wheel_fit: the loaded shell of its own wheel's tyre, not a part the wheel is sunk into
   log_uv(o); return finish(o, mat)
@@ -84,7 +84,7 @@ def stube(pts, r, mat, seg=12, sub=6):
     rows.append([bm.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
   for i in range(len(rows) - 1):
     for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
-  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('pipe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pipe', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, mat)
 
@@ -108,7 +108,7 @@ def guard(c, Rg, a0, a1, w, mat, drop=0.035, n=28, t=0.003):
     rows.append(row)
   for i in range(n):
     for j in range(8): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('guard'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('guard', me); bpy.context.collection.objects.link(o)
   md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = t; md.offset = 0.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
   log_uv(o); return finish(o, mat)
@@ -180,7 +180,7 @@ def skin_sheet(body, cols, z0, z1, nz, lift, mat, thick, name='glass', reach=6.0
   bm = bmesh.new(); vs = [[bm.verts.new(p_) for p_ in r_] for r_ in grid]
   for i in range(len(vs) - 1):
     for j in range(nz - 1): bm.faces.new((vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
   md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = thick; md.offset = 0.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
   log_uv(o); return finish(o, mat)
@@ -1465,7 +1465,7 @@ def _lathe(c, ax, prof, mat, seg=24):
   bm = bmesh.new(); rows = [[bm.verts.new(c + ax * d + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)] for d, r in prof]
   for i in range(len(rows) - 1):
     for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
-  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('nave'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('nave', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, mat)
 
@@ -1478,7 +1478,7 @@ def _rod(p0, p1, a_, w0, d0, w1, d1, mat, seg=12, swell=0.06):
     rows.append([bm.verts.new(p + a_ * math.cos(2 * math.pi * k / seg) * w / 2 + b_ * math.sin(2 * math.pi * k / seg) * d / 2) for k in range(seg)])
   for i in range(len(rows) - 1):
     for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
-  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('spoke'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('spoke', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, mat)
 
@@ -1498,7 +1498,7 @@ def _hoop(c, ax, r0, r1, y0, y1, mat, seg=96, a0=0.0, a1=None, bev=0.004):
     j = (i + 1) % len(rows)
     for k in range(m): bm.faces.new((rows[i][k], rows[i][(k + 1) % m], rows[j][(k + 1) % m], rows[j][k]))
   if not closed: bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('hoop'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('hoop', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, mat)
 
@@ -1520,7 +1520,7 @@ def _loop_tube(pts, r, mat, seg=8, sub=4):
   for i in range(N):
     j = (i + 1) % N
     for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[j][(k + 1) % seg], rows[j][k]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('moulding'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('moulding', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, mat)
 
@@ -1579,9 +1579,9 @@ def _tufted(c, w, h, t, mat, dirn, pitch=0.0, pitch_u=0.075, rows=3):
     for j in range(nv): bm.faces.new((F_[i][j], F_[i + 1][j], F_[i + 1][j + 1], F_[i][j + 1])); bm.faces.new((K_[i][j], K_[i][j + 1], K_[i + 1][j + 1], K_[i + 1][j]))
   for i in range(nu): bm.faces.new((F_[i][0], K_[i][0], K_[i + 1][0], F_[i + 1][0])); bm.faces.new((F_[i][nv], F_[i + 1][nv], K_[i + 1][nv], K_[i][nv]))
   for j in range(nv): bm.faces.new((F_[0][j], F_[0][j + 1], K_[0][j + 1], K_[0][j])); bm.faces.new((F_[nu][j], K_[nu][j], K_[nu][j + 1], F_[nu][j + 1]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   Mx_ = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(pitch, 4, 'Y') @ (mathutils.Matrix.Scale(-1, 4, V3((1, 0, 0))) if dirn < 0 else mathutils.Matrix())
-  bm.transform(Mx_); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.transform(Mx_); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('squab'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('squab', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); finish(o, mat)
   return o, [Mx_ @ V3((t * 0.45 + 0.002, a_, b_)) for a_, b_ in B]
@@ -1605,7 +1605,7 @@ def _curtain(x0, x1, z0, z1, y, mat, folds=5, depth=0.018, waist=0.55, side=-1):
     for i in range(nx_): bm.faces.new((A_[j][i], A_[j][i + 1], A_[j + 1][i + 1], A_[j + 1][i])); bm.faces.new((Bv_[j][i], Bv_[j + 1][i], Bv_[j + 1][i + 1], Bv_[j][i + 1]))
     bm.faces.new((A_[j][0], A_[j + 1][0], Bv_[j + 1][0], Bv_[j][0])); bm.faces.new((A_[j][nx_], Bv_[j][nx_], Bv_[j + 1][nx_], A_[j + 1][nx_]))
   for i in range(nx_): bm.faces.new((A_[0][i], Bv_[0][i], Bv_[0][i + 1], A_[0][i + 1])); bm.faces.new((A_[nz_][i], A_[nz_][i + 1], Bv_[nz_][i + 1], Bv_[nz_][i]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('curtain'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('curtain', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -2749,7 +2749,7 @@ def lifeboat():
   vs_ = [bm.verts.new(V3((x_, -0.04, z_))) for x_, z_ in prof] + [bm.verts.new(V3((x_, 0.04, z_))) for x_, z_ in prof]; n_ = len(prof)   # a slim stem bar on the sharp bow
   bm.faces.new(vs_[:n_][::-1]); bm.faces.new(vs_[n_:])
   for i in range(n_): bm.faces.new((vs_[i], vs_[(i + 1) % n_], vs_[n_ + (i + 1) % n_], vs_[n_ + i]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('keel'); bm.to_mesh(me); bm.free()
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('keel'); bm.to_mesh(me); bm.free()
   kl = bpy.data.objects.new('keel', me); bpy.context.collection.objects.link(kl); log_uv(kl); finish(kl, hullp)
   for sgn in (-1, 1):
     pts = []
@@ -3009,7 +3009,7 @@ def helicopter():
   vs_ = [bm.verts.new(V3((x_, -0.04, z_))) for x_, z_ in prof] + [bm.verts.new(V3((x_, 0.04, z_))) for x_, z_ in prof]; n_ = len(prof)
   bm.faces.new(vs_[:n_][::-1]); bm.faces.new(vs_[n_:])
   for i in range(n_): bm.faces.new((vs_[i], vs_[(i + 1) % n_], vs_[n_ + (i + 1) % n_], vs_[n_ + i]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fin'); bm.to_mesh(me); bm.free()
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fin'); bm.to_mesh(me); bm.free()
   fn = bpy.data.objects.new('fin', me); bpy.context.collection.objects.link(fn); log_uv(fn); finish(fn, paint)
   tl = V3((-7.63, 0, 2.3)); panel(tl, (0.03, 0.05, 0.08), lensw, bevel=0.2)
   feat('tail_light', 'light', tl + V3((-0.02, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.95, 0.85], lumens=80, source='led')
@@ -3207,7 +3207,7 @@ def speedboat():
   vs_ = [bm.verts.new(V3((x_, -0.05, z_))) for x_, z_ in prof] + [bm.verts.new(V3((x_, 0.05, z_))) for x_, z_ in prof]; n_ = len(prof)
   bm.faces.new(vs_[:n_][::-1]); bm.faces.new(vs_[n_:])
   for i in range(n_): bm.faces.new((vs_[i], vs_[(i + 1) % n_], vs_[n_ + (i + 1) % n_], vs_[n_ + i]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('drive_leg'); bm.to_mesh(me); bm.free()
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('drive_leg'); bm.to_mesh(me); bm.free()
   lg = bpy.data.objects.new('drive_leg', me); bpy.context.collection.objects.link(lg); log_uv(lg); finish(lg, legm)
   sbar(V3((px + 0.17, 0, pz)), V3((px + 0.42, 0, pz)), 0.07, legm, sides=16)                              # torpedo (gear case)
   pc = V3((px, 0, pz)); n0_ = len(parts)
@@ -3515,7 +3515,7 @@ def submersible():
   bm = bmesh.new(); rows = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in secs]
   for i in range(len(rows) - 1):
     for k in range(28): bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fairing'); bm.to_mesh(me); bm.free()
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fairing'); bm.to_mesh(me); bm.free()
   fair = bpy.data.objects.new('fairing', me); bpy.context.collection.objects.link(fair)
   md = fair.modifiers.new('t', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = fair; bpy.ops.object.modifier_apply(modifier='t')
   log_uv(fair); finish(fair, hullp)
