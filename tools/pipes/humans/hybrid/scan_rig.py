@@ -199,6 +199,15 @@ if img is not None:
   uvv = np.zeros((ns, 2)); uvv[lv] = uv
   xi = np.clip((uvv[:, 0] % 1) * 1023, 0, 1023).astype(int); yi = np.clip((uvv[:, 1] % 1) * 1023, 0, 1023).astype(int)
   Cs = px[yi, xi]; bpy.data.images.remove(sm_img)
+# small things held in a hand (Ama 042: a bright green item) are not her: drop hand-region scan points whose colour is
+# strongly saturated and outside skin hues (RIG_HELD_SAT; 0 = keep)
+HS = float(E('RIG_HELD_SAT', '0.45'))
+if HS > 0:
+  hdom = np.array([any(k in names[j] for k in HANDK) for j in idx4[:, 0]])
+  mx, mn = Cs.max(1), Cs.min(1); sat = (mx - mn) / np.maximum(mx, 1e-6)
+  r, g, b = Cs[:, 0], Cs[:, 1], Cs[:, 2]; skinhue = (r >= g) & (g >= b * 0.8)
+  held = hdom & (sat > HS) & ~skinhue
+  cut |= held[ST].any(1); rep['held_verts'] = int(held.sum())
 # ---- 4. new skinned mesh
 for pb in arm.pose.bones: pb.rotation_quaternion = Quaternion((1, 0, 0, 0)); pb.location = (0, 0, 0)
 bpy.context.view_layer.update()
