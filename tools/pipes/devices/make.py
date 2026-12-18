@@ -212,5 +212,5 @@ def _outward_all():
     if flip: bmesh.ops.reverse_faces(bm_, faces=flip, flip_multires=False); bm_.to_mesh(o_.data); print('OUTWARD', o_.name, len(flip))
     bm_.free()
 _outward_all(); _uv_uncollapse(); _glass_sharp()
-_tail = _tail.replace('bpy.ops.export_scene.gltf(', '_uv_uncollapse(); bpy.ops.export_scene.gltf(', 1)   # again after LOD decimation
+_tail = _tail.replace('bpy.ops.export_scene.gltf(', '_outward_all(); _uv_uncollapse(); bpy.ops.export_scene.gltf(', 1)   # again after LOD decimation
 exec(compile(_tail, HH, 'exec'))
