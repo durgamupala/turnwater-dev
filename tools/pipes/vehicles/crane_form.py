@@ -165,29 +165,39 @@ def mobilecrane():
   feat('crane_controls', 'control', V3((ox0 + 0.6, (oy0 + oy1) / 2 + 0.3, oz0 + 0.5)), reach_from='operate', does='joysticks: slew, luff, telescope, hoist; load moment display')
   USE.append(('operate', ox0 + 0.5, (oy0 + oy1) / 2, oz0 + 0.5))
   for k in range(3): panel(V3((ox0 - 0.1 - k * 0.25, oy1 - 0.15, zu1 - 0.2 - k * 0.22)), (0.22, 0.24, 0.03), tread_, bevel=0.2)   # steps up to the operator's cab
-  # ---- telescopic boom, stowed level over the front right, on a boom rest
-  bp = V3((xt - 1.1, yb, zu1 + 0.38)); xr_ = xn - 1.15                      # foot pin; the boom rest stands ahead of the cab's back
-  sections = [(bp.x - 0.35, xn - 0.95, 0.8, 0.98), (xn - 0.95, xn - 0.35, 0.69, 0.84), (xn - 0.35, xn + 0.12, 0.58, 0.72)]
-  zb_ = bp.z + 0.05
+  # ---- telescopic boom, stowed over the front right on a boom rest. 18 Dec round 2 (crane_r2, form rethink: real
+  # truck cranes carry the boom foot high at the back and the boom slopes down past the cab to a rest at the front,
+  # its head well out over the bumper; ours lay level and flat over the carrier like a box)
+  R2_ = int(F.get('crane_r2', 1))
+  bp = V3((xt - 1.1, yb, zu1 + (0.62 if R2_ else 0.38))); xr_ = (xn - 0.55) if R2_ else (xn - 1.15)
+  hx_end = (xn + 1.05) if R2_ else (xn + 0.12)
+  L3 = hx_end - (bp.x - 0.35)
+  sections = [(bp.x - 0.35, bp.x - 0.35 + L3 * 0.66, 0.8, 0.98), (bp.x - 0.35 + L3 * 0.66, bp.x - 0.35 + L3 * 0.86, 0.69, 0.84), (bp.x - 0.35 + L3 * 0.86, hx_end, 0.58, 0.72)] if R2_ else \
+             [(bp.x - 0.35, xn - 0.95, 0.8, 0.98), (xn - 0.95, xn - 0.35, 0.69, 0.84), (xn - 0.35, xn + 0.12, 0.58, 0.72)]
+  zb0_ = bp.z + 0.05; drop_ = 0.45 if R2_ else 0.0
+  slope_ = -drop_ / (hx_end - bp.x); th_ = math.atan(-slope_)
+  def zbt(x): return zb0_ + (x - bp.x) * slope_          # boom top at x
+  zb_ = zb0_
   for k, (a_, b_, w_, h_) in enumerate(sections):
-    panel(V3(((a_ + b_) / 2, yb, zb_ - (0.98 - h_) / 2)), (b_ - a_, w_, h_), paint if k == 0 else white, bevel=0.14)   # box sections: real booms are crisp-cornered plate (0.32 read as a round tank, 17 Dec)
-    if k: panel(V3((a_ + 0.02, yb, zb_ - (0.98 - h_) / 2)), (0.05, w_ + 0.024, h_ + 0.024), black, bevel=0.2)       # wear pads / seal collar
-  # (no vertical seams: 8 dark strips read as stacked boxes by eye, 17 Dec; real boom sides are plain welded plate)
-  hx = sections[-1][1]
-  panel(V3((hx + 0.18, yb, zb_ - 0.12)), (0.36, 0.5, 0.52), white, bevel=0.2)                                  # boom head
+    xm_ = (a_ + b_) / 2
+    panel(V3((xm_, yb, zbt(xm_) - (0.98 - h_) / 2)), (b_ - a_, w_, h_), paint if k == 0 else white, pitch=th_, bevel=0.14)   # box sections: crisp-cornered plate (0.32 read as a round tank, 17 Dec)
+    if k: panel(V3((a_ + 0.02, yb, zbt(a_) - (0.98 - h_) / 2)), (0.05, w_ + 0.024, h_ + 0.024), black, pitch=th_, bevel=0.2)       # wear pads / seal collar
+  hx = sections[-1][1]; zh_ = zbt(hx)
+  panel(V3((hx + 0.18, yb, zh_ - 0.12)), (0.36, 0.5, 0.52), white, pitch=th_, bevel=0.2)                                  # boom head
   for k in range(3):
-    disc(V3((hx + 0.3, yb - 0.16 + k * 0.16, zb_ - 0.08)), 0.26, 0.07, grey, sides=40)                         # head sheaves
-    disc(V3((hx + 0.3, yb - 0.16 + k * 0.16, zb_ - 0.08)), 0.08, 0.09, steel, sides=20)
-  panel(V3((xr_, yb, (zd + zb_ - 0.5) / 2)), (0.16, 0.5, zb_ - 0.5 - zd), grey, bevel=0.1)                 # boom rest post
-  panel(V3((xr_, yb, zb_ - 0.535)), (0.3, 0.86, 0.08), black, bevel=0.2)                                         # rest pad
+    disc(V3((hx + 0.3, yb - 0.16 + k * 0.16, zh_ - 0.08)), 0.26, 0.07, grey, sides=40)                         # head sheaves
+    disc(V3((hx + 0.3, yb - 0.16 + k * 0.16, zh_ - 0.08)), 0.08, 0.09, steel, sides=20)
+  zrb_ = zbt(xr_) - 0.98 - 0.004                                                                                  # boom belly over the rest
+  panel(V3((xr_, yb, (zd + zrb_ - 0.08) / 2)), (0.16, 0.5, zrb_ - 0.08 - zd), grey, bevel=0.1)                 # boom rest post
+  panel(V3((xr_, yb, zrb_ - 0.04)), (0.3, 0.86, 0.08), black, bevel=0.2)                                         # rest pad
   # luffing cylinder from the upper frame to the boom's belly
-  la = V3((xt + 0.9, yb, zu1 + 0.05)); lb = V3((xt + 2.4, yb, zb_ - 0.52)); lm = la + (lb - la) * 0.55
+  la = V3((xt + 0.9, yb, zu1 + 0.05)); lb = V3((xt + 2.4, yb, zbt(xt + 2.4) - 0.98 - 0.02)); lm = la + (lb - la) * 0.55
   sbar(la, lm, 0.17, white, sides=24); sbar(lm - (lb - la).normalized() * 0.05, lb, 0.11, chrome, sides=20)
   sbar(la + V3((0, -0.2, 0)), la + V3((0, 0.2, 0)), 0.07, steel, sides=16)
   # rope from the winch over the boom to the head, down to the hook block tied to the front bumper
   hk = V3((xn + 0.22, yb, 1.05))
-  sbar(wc + V3((0.1, 0, 0.26)), V3((hx + 0.3, yb, zb_ + 0.18)), 0.011, rope, sides=6)
-  for dy_ in (-0.05, 0.05): sbar(V3((hx + 0.52, yb + dy_, zb_ - 0.12)), hk + V3((0, dy_, 0.4)), 0.011, rope, sides=6)
+  sbar(wc + V3((0.1, 0, 0.26)), V3((hx + 0.3, yb, zh_ + 0.18)), 0.011, rope, sides=6)
+  for dy_ in (-0.05, 0.05): sbar(V3((hx + 0.52, yb + dy_, zh_ - 0.12)), hk + V3((0, dy_, 0.4)), 0.011, rope, sides=6)
   panel(hk + V3((0, 0, 0.25)), (0.22, 0.32, 0.4), paint, bevel=0.25)                                            # hook block cheeks
   disc(hk + V3((0, 0.165, 0.3)), 0.12, 0.02, black, sides=24); disc(hk + V3((0, -0.165, 0.3)), 0.12, 0.02, black, sides=24)
   _hoop(hk + V3((0, 0, -0.05)), V3((0, 1, 0)), 0.07, 0.12, -0.03, 0.03, steel, seg=24, a0=math.pi * 0.15, a1=math.pi * 1.6, bev=0.006)   # the hook
@@ -229,7 +239,7 @@ def mobilecrane():
     # hydraulic hoses down the luffing cylinder and along the boom side
     for dy_ in (-0.06, 0.06):
       sbar(la + V3((0.05, dy_ + 0.18, 0.1)), lm + V3((0.0, dy_ + 0.18, 0.12)), 0.012, black, sides=8)
-    sbar(V3((sections[0][0] + 0.4, yb + 0.42, zb_ - 0.25)), V3((sections[0][1] - 0.2, yb + 0.42, zb_ - 0.25)), 0.014, black, sides=8)
+    sbar(V3((sections[0][0] + 0.4, yb + 0.42, zbt(sections[0][0] + 0.4) - 0.25)), V3((sections[0][1] - 0.2, yb + 0.42, zbt(sections[0][1] - 0.2) - 0.25)), 0.014, black, sides=8)
     paint_wear('crane_paint', chips_z=(0.4, 1.6), chip_col=(0.3, 0.29, 0.27), streaks_z=(0.6, 2.8), recess=0.5, dust=(0.2, 0.17, 0.13), mottle=0.3, rough_var=0.3)
     paint_wear('crane_white', chips_z=(1.8, 3.2), chip_col=(0.3, 0.29, 0.27), streaks_z=(1.8, 3.2), recess=0.5, dust=(0.2, 0.17, 0.13), mottle=0.3, rough_var=0.3)
   USE.append(('door', cx0 + 0.6, cy1 + 0.4, 0.1)); USE.append(('cab_steps', ox0 - 0.3, oy1, zu1 - 0.3))
