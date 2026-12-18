@@ -1,0 +1,20 @@
+[
+ {
+  "id": "era7_mobile_crane_b",
+  "query": "Autokran | Mobilkran | grue mobile | all-terrain crane on road | crane truck parked | Autokran Strasse",
+  "n": 60,
+  "renders": [
+   "/workspace/src/tools/pipes/vehicles/lab/refs18/ph.jpg"
+  ],
+  "subject": "a mobile crane truck with a telescopic boom",
+  "not": [
+   "a tower crane",
+   "a crawler crane on tracks",
+   "a ship crane or harbour crane",
+   "a toy",
+   "a drawing",
+   "an excavator",
+   "a scale model"
+  ]
+ }
+]

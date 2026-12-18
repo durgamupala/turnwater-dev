@@ -124,6 +124,8 @@ def mobilecrane():
   sbar(V3((cx0 - 0.04, cy1 - 0.12, cz0 + 0.3)), V3((cx0 - 0.04, cy1 - 0.12, zwb)), 0.016, black, sides=8)   # grab handle on the cab back, clear of the door
   # front bumper with tow eyes and a shackle bar for the hook block
   panel(V3((xn - 0.04, 0, 0.82)), (0.12, W_ - 0.1, 0.3), grey, bevel=0.15)
+  panel(V3((xn - 0.13, 0, 0.66)), (0.08, W_ - 0.2, 0.06), grey, bevel=0.2)   # under-bumper lip
+  panel(V3((xn - 0.25, -(W_ / 2 - (W_ / 2 - cy0 + 0.04) / 2), (0.98 + zd) / 2)), (0.3, W_ / 2 - cy0 + 0.04 - 0.02, zd - 0.98), paint, bevel=0.12)   # painted front fascia right of the cab (was an open black frame end)
   for y_ in (-0.5, 0.5): _hoop(V3((xn + 0.03, y_, 0.82)), V3((0, 1, 0)), 0.05, 0.075, -0.02, 0.02, steel, seg=20, bev=0.004)
   # ---- carrier covers: a real carrier deck is covered (engine and pump housings, tanks) with walk plates on top;
   # the open deck read as a flatbed trailer by eye (17 Dec). Painted housings with dark vent slats, one each side of the upper.
@@ -168,7 +170,7 @@ def mobilecrane():
   sections = [(bp.x - 0.35, xn - 0.95, 0.8, 0.98), (xn - 0.95, xn - 0.35, 0.69, 0.84), (xn - 0.35, xn + 0.12, 0.58, 0.72)]
   zb_ = bp.z + 0.05
   for k, (a_, b_, w_, h_) in enumerate(sections):
-    panel(V3(((a_ + b_) / 2, yb, zb_ - (0.98 - h_) / 2)), (b_ - a_, w_, h_), paint if k == 0 else white, bevel=0.32)   # rounded-oval box sections
+    panel(V3(((a_ + b_) / 2, yb, zb_ - (0.98 - h_) / 2)), (b_ - a_, w_, h_), paint if k == 0 else white, bevel=0.14)   # box sections: real booms are crisp-cornered plate (0.32 read as a round tank, 17 Dec)
     if k: panel(V3((a_ + 0.02, yb, zb_ - (0.98 - h_) / 2)), (0.05, w_ + 0.024, h_ + 0.024), black, bevel=0.2)       # wear pads / seal collar
   # (no vertical seams: 8 dark strips read as stacked boxes by eye, 17 Dec; real boom sides are plain welded plate)
   hx = sections[-1][1]
