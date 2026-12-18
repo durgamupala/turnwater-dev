@@ -683,20 +683,24 @@
  },
  "camera": {
   "by": "devices-0pmsp1",
-  "date": "2026-12-15 17:03 UTC",
+  "date": "2026-12-18 14:57 UTC",
   "drop": [
    "File:Camera Zenit 11, lens Gelios 44M. View from three sides.jpg",
    "File:Cameras and lenses in a suitcase.jpg",
+   "File:Kodak DC50 Digital Camera (6288344356).jpg",
    "File:Olympus C-960 ZOOM compact digital camera - bottom view.jpg",
    "File:Olympus C-960 ZOOM lens details.jpg",
+   "File:Olympus C-960ZOOM compact digital camera - back view.jpg",
    "File:Olympus C-960ZOOM compact digital camera -opened.jpg",
+   "File:Olympus C-960ZOOM compact digital camera -top view.jpg",
+   "File:Photographer with telephoto lens on football game (cropped).jpg",
    "File:Photographer with telephoto lens on football game.jpg",
    "File:Side Zoom M.Zuiko 14-150mm Lens Ooty Jun26 A7CR 11321.jpg",
    "File:Zoom H4n Digital Recorder-back PNr\u00b00429.jpg"
   ],
-  "keep_n": 7,
-  "note": "dropped montage, suitcase collection, audio recorder, lens alone, internals/teardowns, photographer at football",
-  "query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens | oi:Camera",
+  "keep_n": 3,
+  "note": "18 Dec devrefs4: kept front 3/4 views of cameras with lens (1-3); back/top views, photographer, camcorder-like DC50 dropped",
+  "query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens | dslr camera on desk | system camera with kit lens | oi:Camera",
   "seen": [
    "File:Camera On The Table (219955815).jpeg",
    "File:Camera Zenit 11, lens Gelios 44M. View from three sides.jpg",
@@ -710,6 +714,7 @@
    "File:Olympus C-960ZOOM compact digital camera -top view.jpg",
    "File:Olympus Camedia C-310 Zoom Digital Camera.JPG",
    "File:Panasonic Lumix DMC-TZ18 digital camera (2010) set to maximum tele, no.2.jpg",
+   "File:Photographer with telephoto lens on football game (cropped).jpg",
    "File:Photographer with telephoto lens on football game.jpg",
    "File:Side Zoom M.Zuiko 14-150mm Lens Ooty Jun26 A7CR 11321.jpg",
    "File:Zoom H4n Digital Recorder-back PNr\u00b00429.jpg"

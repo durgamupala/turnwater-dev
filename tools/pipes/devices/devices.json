@@ -424,7 +424,7 @@
    "room": "modern",
    "place": "table",
    "shot": {
-    "FILL": "0.8",
+    "FILL": "0.95",
     "MIN_DIST": "0.2",
     "ELEV": "55"
    },
@@ -976,7 +976,7 @@
    "recipe": "camera",
    "name": "interchangeable-lens camera",
    "era": "VI",
-   "photo_query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens | dslr camera on desk | system camera with kit lens | oi:Camera",
+   "photo_query": "mirrorless camera | digital camera with lens | interchangeable lens camera | camera with zoom lens | oi:Camera",
    "not": [
     "a person holding a camera",
     "a photo taken by a camera",
