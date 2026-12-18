@@ -660,6 +660,13 @@
    "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/bronze_knife.jpg",
    "decided": "2026-12-18T17:40Z",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -5.0 vs dagger scan -6.7 on 10 checked refs, but by eye it reads as a modern gold-coloured paring knife: smooth pale handle with a bolster, clean bright blade, sheath a flat dark slab. Redo pre-launch: cast blade with midrib and pitted green-brown patina, riveted/cast hilt, a sheath with thickness and stitching or binding."
+  },
+  "pliers": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/pliers.jpg",
+   "decided": "2026-12-18T18:50Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -5.6 vs real control -8.6 on 17 checked refs (TABLE_SAT 0.5). Reads real; post-launch: handles read long and thin, jaw teeth/cutter and pivot rivet plain, no wear on the steel."
   }
  }
 }
