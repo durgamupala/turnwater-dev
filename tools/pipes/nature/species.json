@@ -3704,12 +3704,15 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a stocky wild horse with a dun coat, dark erect mane, dark legs and a dark stripe along the back, thick neck, large head",
+    "prompt": "a Przewalski's wild horse standing side-on in a field: sandy dun coat, pale mealy muzzle, short stiff upright dark mane standing straight up like a brush, no forelock, dark lower legs, dark stripe along the back, thick neck, large head",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
-     "an animal lying down"
+     "an animal lying down",
+     "a long flowing mane",
+     "a forelock over the forehead",
+     "a bay or chestnut riding horse"
     ]
    },
    "scale_to_total_m": 2.6,
@@ -3832,6 +3835,13 @@
     ],
     "ground_patch": 0,
     "contact": 0
+   },
+   "fur": {
+    "note": "fibres/fur.py settings (18 Dec CPU): short coat + mane/tail hair parts",
+    "len_m": 0.012,
+    "head_len": 0.6,
+    "bare_luma": 0.1,
+    "sat": 1.2
    }
   },
   {

@@ -157,6 +157,23 @@ def fur_on(o, **kw):
     md = o.modifiers.new('fur_smooth', 'SMOOTH'); md.factor = 0.5; md.iterations = int(opts['smooth_iter'])
     bpy.context.view_layer.objects.active = o
     with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier=md.name)
+  if opts.get('cut_thin'):   # image-to-3D manes/forelocks are thin solid sheets: cut faces whose mesh is thinner than cut_thin m, in a zone
+    import mathutils.bvhtree as _bvh
+    ct = opts['cut_thin']; bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bm.normal_update()
+    tree = _bvh.BVHTree.FromBMesh(bm); mw = np.array(o.matrix_world)
+    vv = np.array([v.co[:] for v in bm.verts]); lo0, hi0, F0 = _frame(vv @ mw[:3, :3].T + mw[:3, 3], opts)
+    a0 = vv @ mw[:3, :3].T @ F0; amin, aptp = a0.min(), max(np.ptp(a0), 1e-6)
+    kill = []
+    for f in bm.faces:
+      c = f.calc_center_median(); cw = np.array(mw[:3, :3]) @ np.array(c[:]) + mw[:3, 3]
+      al = (cw @ F0 - amin) / aptp; zf = (cw[2] - lo0[2]) / max(hi0[2] - lo0[2], 1e-6)
+      if not (ct['al'][0] <= al <= ct['al'][1] and ct['z'][0] <= zf <= ct['z'][1]): continue
+      h = tree.ray_cast(c - f.normal * 1e-3, -f.normal, ct['thick_m'])
+      if h[0] is not None: kill.append(f)
+    bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY')
+    # drop loose bits left hanging
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(o.data); bm.free()
+    print('FUR cut thin faces', len(kill))
   P, N, col, n, bare, raw_l = _samples(o, opts, rng)
   if opts['sat'] != 1.0:
     g = col.mean(1, keepdims=True); col = np.clip(g + (col - g) * opts['sat'], 0, 1)
@@ -169,11 +186,16 @@ def fur_on(o, **kw):
     keep &= ~((zf > opts['horn_z']) & (al > 1 - opts.get('horn_share', opts['head_share'])))
   for pi, pt in enumerate(opts['parts'] or []):   # mane / tail / beard: long hair grown on the dark mesh lump it replaces, hanging
     al_ = (P @ F); al_ = (al_ - al_.min()) / max(np.ptp(al_), 1e-6)
-    m_ = (al_ >= pt['al'][0]) & (al_ <= pt['al'][1]) & (zf >= pt['z'][0]) & (zf <= pt['z'][1]) & (raw_l < pt.get('dark', 0.12))
+    m_ = (al_ >= pt['al'][0]) & (al_ <= pt['al'][1]) & (zf >= pt['z'][0]) & (zf <= pt['z'][1])
+    if pt.get('crest'):   # roots along the top of the zone (neck crest): within crest m of each slice's highest point, near the midline
+      b_ = np.floor(al_ * 200).astype(int); top = np.full(201, -1e9); np.maximum.at(top, b_[m_], P[m_, 2])
+      side = np.abs(P @ np.cross(F, [0, 0, 1.0]) - np.median(P[m_] @ np.cross(F, [0, 0, 1.0])))
+      m_ &= (P[:, 2] > top[b_] - pt['crest']) & (side < pt.get('half_w', 0.04))
+    else: m_ &= raw_l < pt.get('dark', 0.12)
     r_ = np.random.default_rng(opts['seed'] + 101 + pi); m_ &= r_.random(len(P)) < pt.get('share', 0.5)
     po = dict(opts); po.update(pt); po['seed'] = opts['seed'] + 101 + pi
     Pp, Np = P[m_], N[m_]
-    d_ = np.array([0, 0, -1.0]) + F * pt.get('back', 0.3) * -1; d_ = np.tile(d_, (len(Pp), 1)); d_ -= Np * (d_ * Np).sum(1)[:, None]
+    d_ = np.array([0, 0, -1.0 if not pt.get('crest') else 0.0]) + F * pt.get('back', 0.3) * -1; d_ = np.tile(d_, (len(Pp), 1)); d_ -= Np * (d_ * Np).sum(1)[:, None]
     d_ /= np.linalg.norm(d_, axis=1)[:, None] + 1e-9
     Lp = pt['len_m'] * (1 + 0.35 * (r_.random(len(Pp)) * 2 - 1))
     obp = grow(Pp, d_, Np, Lp, col[m_] * pt.get('col_mul', 1.0), po, name='fur_part_%d' % pi)
