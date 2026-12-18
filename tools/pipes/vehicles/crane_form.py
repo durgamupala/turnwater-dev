@@ -204,4 +204,32 @@ def mobilecrane():
     for xs_ in (axles[1] - 0.3, axles[2] + 0.8): sbar(V3((xs_, sgn * (W_ / 2 - 0.07), zd + 0.03)), V3((xs_, sgn * (W_ / 2 - 0.07), zd + 0.9)), 0.018, black, sides=8)
     sbar(V3((axles[2] + 0.8, sgn * (W_ / 2 - 0.07), zd + 0.9)), V3((axles[1] - 0.3, sgn * (W_ / 2 - 0.07), zd + 0.9)), 0.018, black, sides=8)   # deck handrail
   feat('fuel_cap', 'openable', V3(((axles[0] + axles[1]) / 2, W_ / 2 - 0.01, zd - 0.2)), hinge=[0, 0, 1], does='diesel tank filler')
+  # ---- 18 Dec round 1 (real cranes pasted into our shot score ~-4, ours -11.8: the object is the gap). Every real crane
+  # photo shows diagonal warning stripes on the bumpers and beam ends, and used, dusty, chipped paint.
+  if int(F.get('crane_r1', 1)):
+    hz_y = _mat('hazard_yellow', None, 'rusty_painted_metal', 1.0, target=(0.64, 0.46, 0.02), contrast=0.0, rough=0.4, smooth=True, spec=0.35)
+    def _bar_roll(c, size, roll, mat):   # a stripe bar turned in the y-z plane (panel() only yaws and pitches)
+      bpy.ops.mesh.primitive_cube_add(size=1, location=c, rotation=(roll, 0, 0)); o = bpy.context.object
+      o.scale = size; bpy.ops.object.transform_apply(scale=True, rotation=True); log_uv(o); return finish(o, mat)
+    def hazard_x(xf_, sgnx, y0_, y1_, z0_, z1_, n_):   # plate on an x-facing face: yellow board, black 45 deg bars, clipped inside
+      t_ = 0.012; panel(V3((xf_ + sgnx * t_ / 2, (y0_ + y1_) / 2, (z0_ + z1_) / 2)), (t_, y1_ - y0_, z1_ - z0_), hz_y, bevel=0.1)
+      h_ = z1_ - z0_; w_ = (y1_ - y0_) / n_
+      for k in range(n_):
+        if k % 2: continue
+        yc_ = y0_ + (k + 0.5) * w_; _bar_roll(V3((xf_ + sgnx * (t_ + 0.003), yc_, (z0_ + z1_) / 2)), (0.006, w_ * 0.45, h_ * 1.1), math.radians(35), black)
+    def hazard_y(yf_, sgny, x0_, x1_, z0_, z1_, n_):   # plate on a y-facing face, bars pitched 45 deg
+      t_ = 0.012; panel(V3(((x0_ + x1_) / 2, yf_ + sgny * t_ / 2, (z0_ + z1_) / 2)), (x1_ - x0_, t_, z1_ - z0_), hz_y, bevel=0.1)
+      w_ = (x1_ - x0_) / n_; h_ = z1_ - z0_
+      for k in range(0, n_, 2):
+        xc_ = x0_ + (k + 0.5) * w_; panel(V3((xc_, yf_ + sgny * (t_ + 0.003), (z0_ + z1_) / 2)), (w_ * 0.5, 0.006, h_ * 0.9), black, pitch=math.radians(35), bevel=0.1)
+    hazard_x(xb + 0.04, -1, -(W_ / 2 - 0.12), W_ / 2 - 0.12, 0.7, 0.9, 12)          # rear bumper face
+    hazard_x(xn + 0.02, 1, -(W_ / 2 - 0.12), W_ / 2 - 0.12, 0.7, 0.94, 12)          # front bumper face
+    for xo in (axles[0] + R + 0.42, axles[2] - R - 0.42):
+      for sgn in (-1, 1): hazard_y(sgn * (W_ / 2 + 0.01), sgn, xo - 0.26, xo + 0.26, 0.64, 0.96, 6)   # outrigger beam ends
+    # hydraulic hoses down the luffing cylinder and along the boom side
+    for dy_ in (-0.06, 0.06):
+      sbar(la + V3((0.05, dy_ + 0.18, 0.1)), lm + V3((0.0, dy_ + 0.18, 0.12)), 0.012, black, sides=8)
+    sbar(V3((sections[0][0] + 0.4, yb + 0.42, zb_ - 0.25)), V3((sections[0][1] - 0.2, yb + 0.42, zb_ - 0.25)), 0.014, black, sides=8)
+    paint_wear('crane_paint', chips_z=(0.4, 1.6), chip_col=(0.3, 0.29, 0.27), streaks_z=(0.6, 2.8), recess=0.5, dust=(0.2, 0.17, 0.13), mottle=0.3, rough_var=0.3)
+    paint_wear('crane_white', chips_z=(1.8, 3.2), chip_col=(0.3, 0.29, 0.27), streaks_z=(1.8, 3.2), recess=0.5, dust=(0.2, 0.17, 0.13), mottle=0.3, rough_var=0.3)
   USE.append(('door', cx0 + 0.6, cy1 + 0.4, 0.1)); USE.append(('cab_steps', ox0 - 0.3, oy1, zu1 - 0.3))

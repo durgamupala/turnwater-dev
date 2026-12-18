@@ -40,9 +40,10 @@
     "control_query": "truck | oi:Truck",
     "control_scan": "wooden_ladder",
     "backplate": "suburban_parking_area",
-    "side_on": -30,
+    "side_on": 150,
     "env": {
-      "FIELD_CONTACT": "0"
+      "FIELD_CONTACT": "0",
+      "GROUND_PATCH_TEX": "asphalt_02"
     },
     "n": 60,
     "ref_id": "era7_mobile_crane_b"
