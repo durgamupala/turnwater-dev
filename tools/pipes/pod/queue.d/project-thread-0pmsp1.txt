@@ -25,3 +25,4 @@ devrefs4: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3
 dev7fire_extinguisher: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7fire_extinguisher fire_extinguisher
 dev7pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7pump_drill pump_drill
 dev7iron_hatchet: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7iron_hatchet iron_hatchet
+dev7frame_drum: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7frame_drum frame_drum
