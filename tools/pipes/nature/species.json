@@ -3384,12 +3384,15 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a wild goat with long backward-curving ridged horns, coarse grey-brown coat with a dark stripe along the back, short beard, slender legs, small hooves",
+    "prompt": "a wild goat with long backward-curving ridged horns, coarse grey-brown coat with a dark stripe along the back, short beard, slender legs, small hooves, clear open eyes, smooth short coat lying flat (fur added later), smooth back line with no tufts",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
-     "an animal lying down"
+     "an animal lying down",
+     "shaggy carved fur relief",
+     "tufts or spikes along the back",
+     "closed or hidden eyes"
     ]
    },
    "scale_to_total_m": 1.7,

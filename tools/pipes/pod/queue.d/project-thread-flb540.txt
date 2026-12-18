@@ -27,3 +27,4 @@ nature18b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature18b kare
 natrefs4malabarche: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/malabar_chestnut.json /workspace/results/natrefs4malabarche > /workspace/results/natrefs4malabarche.log 2>&1; tail -20 /workspace/results/natrefs4malabarche.log
 natrefs4villagedog: python3 $SRC/tools/pipes/qa/photo_ref.py $SRC/tools/pipes/nature/lab/refs2/village_dog.json /workspace/results/natrefs4villagedog > /workspace/results/natrefs4villagedog.log 2>&1; tail -20 /workspace/results/natrefs4villagedog.log
 nature1h: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1h wild_horse
+nature1g: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1g wild_goat
