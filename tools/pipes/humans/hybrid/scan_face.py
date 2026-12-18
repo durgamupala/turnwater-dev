@@ -87,8 +87,22 @@ for i in np.nonzero(sH > 0.3)[0]:
   ww = np.array([1 / (h[2] + 1e-4) for h in hits]); dl = (ww[:, None] * D[[h[1] for h in hits]]).sum(0) / ww.sum()
   fall = float(np.clip((2 * NEAR - hits[0][2]) / NEAR, 0, 1)) * min(1.0, sH[i] / 0.8); mv[i] = dl * fall
 # weld-consistent (UV-split islands share positions): average by position
-key = np.round(S / 1e-5).astype(np.int64); _, wid = np.unique(key, axis=0, return_inverse=True); wid = wid.ravel()
+wk = KDTree(len(S))   # weld by 0.2 mm (UV-split copies are not always bit-identical: a 1e-5 grid left cracks once smoothed)
+for i, p in enumerate(S): wk.insert(Vector(p), i)
+wk.balance(); rep_ = np.arange(len(S))
+for i in np.nonzero(sH > 0.05)[0]: rep_[i] = min(j for _, j, _ in wk.find_range(Vector(S[i]), 2e-4))
+_, wid = np.unique(rep_, return_inverse=True); wid = wid.ravel()
 acc = np.zeros((wid.max() + 1, 3)); np.add.at(acc, wid, mv); cnt = np.bincount(wid); mv = acc[wid] / cnt[wid, None]
+# smooth the move over the welded scan surface (--smooth passes): the GNM delta has creases where its soft mask and
+# the scan's hairline/nose sides disagree (a ridge across the forehead read as a scar)
+NS = int(opt('--smooth', '0'))
+if NS:
+  ev = np.empty(len(sm.edges) * 2, np.int64); sm.edges.foreach_get('vertices', ev); ev = wid[ev.reshape(-1, 2)]; ev = ev[ev[:, 0] != ev[:, 1]]
+  nw = wid.max() + 1; mw = acc / cnt[:, None]; deg = np.bincount(ev.ravel(), minlength=nw).astype(float)
+  for _ in range(NS):
+    sacc = np.zeros_like(mw); np.add.at(sacc, ev[:, 0], mw[ev[:, 1]]); np.add.at(sacc, ev[:, 1], mw[ev[:, 0]])
+    mw = np.where(deg[:, None] > 0, 0.5 * mw + 0.5 * sacc / np.maximum(deg, 1)[:, None], mw)
+  mv = mw[wid]
 mag = np.linalg.norm(mv, axis=1); rep['moved_verts'] = int((mag > 1e-4).sum()); rep['moved_mm_p95'] = round(float(np.percentile(mag[mag > 1e-4], 95)) * 1000, 2) if (mag > 1e-4).any() else 0
 M = np.array(scan.matrix_world); Sl = (S + mv - M[:3, 3]) @ np.linalg.inv(M[:3, :3]).T
 sm.vertices.foreach_set('co', Sl.ravel()); sm.update()
