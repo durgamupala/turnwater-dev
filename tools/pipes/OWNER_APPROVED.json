@@ -639,6 +639,27 @@
    "review_image": "/mnt/project-files/turnwater/review/passed_15dec/milky_way_core.jpg",
    "decided": "2026-12-16T16:05Z",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec 16:00: decide without me). Reads as a real night-sky photo of the core (PASS rank 0.88 on true optical refs), but the bulge is a smooth glow and the faint-star field is thinner than in real wide-field photos. OK now, upgrade post-launch. Note: one sheet ref is an infrared false-colour image (already a 'not' caption in PR 221)."
+  },
+  "smartphone": {
+   "status": "final",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/smartphone.jpg",
+   "decided": "2026-12-18T17:40Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -1.5 vs real-scan control -6.0 on 15 checked refs. By eye the black case, glass front, lit screen and charger read real; no brand marks."
+  },
+  "screwdriver": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/screwdriver.jpg",
+   "decided": "2026-12-18T17:40Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -2.5 vs flathead scan -4.8 on 27 checked refs (frame contrast fails on the control too). Reads real; post-launch: tool sits small in frame, shaft and tip plain."
+  },
+  "bronze_knife": {
+   "status": "prelaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/bronze_knife.jpg",
+   "decided": "2026-12-18T17:40Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -5.0 vs dagger scan -6.7 on 10 checked refs, but by eye it reads as a modern gold-coloured paring knife: smooth pale handle with a bolster, clean bright blade, sheath a flat dark slab. Redo pre-launch: cast blade with midrib and pitted green-brown patina, riveted/cast hilt, a sheath with thickness and stitching or binding."
   }
  }
 }
