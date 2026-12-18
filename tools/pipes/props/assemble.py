@@ -245,7 +245,28 @@ def flat(name, rgb, rough=0.6, spec=0.5, trans=0.0, sss=0.0):
   if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = spec
   if trans and 'Transmission Weight' in b.inputs: b.inputs['Transmission Weight'].default_value = trans
   return m
+def outward(bm):
+  """18 Dec (devices finding, qa/inverted.py): recalc_face_normals after verts moved reads stale normals unless
+  normal_update() runs first, so closed parts came out inside-out (water_skin water). Flip every CLOSED connected
+  shell whose signed volume is negative; open shells (cards, sheets) are left alone."""
+  bm.normal_update(); bm.faces.ensure_lookup_table(); seen = set()
+  for f0 in bm.faces:
+    if f0.index in seen: continue
+    st = [f0]; comp = []; seen.add(f0.index)
+    while st:
+      f = st.pop(); comp.append(f)
+      for e in f.edges:
+        for g in e.link_faces:
+          if g.index not in seen: seen.add(g.index); st.append(g)
+    if any(len(e.link_faces) != 2 for f in comp for e in f.edges): continue
+    c = sum((v.co for f in comp for v in f.verts), Vector()) / max(1, sum(len(f.verts) for f in comp)); vol = 0.0
+    for f in comp:
+      vs = [v.co - c for v in f.verts]
+      for i in range(1, len(vs) - 1): vol += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
+    if vol < 0: bmesh.ops.reverse_faces(bm, faces=comp)
+  bm.normal_update()
 def bm_obj(name, bm, mats, smooth=True):
+  outward(bm)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
   for m_ in mats: me.materials.append(m_)
   for f in me.polygons: f.use_smooth = smooth
@@ -1560,6 +1581,7 @@ for i, frac in enumerate((1.0, 0.35, 0.1)):
   if n > want:
     d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = want / n; d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
+    b_ = bmesh.new(); b_.from_mesh(o.data); outward(b_); b_.to_mesh(o.data); b_.free()   # 18 Dec: heavy decimation turned small closed lashings inside-out (sledge LOD2, qa/inverted.py)
   lods.append((o, sum(len(p.vertices) - 2 for p in o.data.polygons)))
 bpy.data.objects.remove(ob)
 for im in bpy.data.images:

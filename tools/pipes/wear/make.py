@@ -1975,6 +1975,34 @@ G = {'pins': all(v.get('pin_depth_mm', 0) <= PIN_MM for v in per.values()), 'gro
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 print('WEAR', IID, rep['verdict'], json.dumps(G), 'poke', pk, 'stretch', stv, flush=True)
 
+def outward_all(objs):
+  """closed shells wound inside-out (negative signed volume) are flipped before export: shared qa/inverted.py
+  (hukg42 11458100) FAILs them; the pouch's drawstring/thong rings came out wound inward (18 Dec). Open sheets
+  (single-sided cloth before solidify) are left alone."""
+  n = 0
+  for o in objs:
+    if o.type != 'MESH' or not o.data.polygons: continue
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); seen = set(); flip = []
+    for f0 in bm.faces:
+      if f0.index in seen: continue
+      comp = []; stack = [f0]; seen.add(f0.index)
+      while stack:
+        f = stack.pop(); comp.append(f)
+        for e in f.edges:
+          for g in e.link_faces:
+            if g.index not in seen: seen.add(g.index); stack.append(g)
+      if any(not e.is_manifold for f in comp for e in f.edges): continue
+      vol = 0.0
+      for f in comp:
+        vs = [v.co for v in f.verts]
+        for i in range(1, len(vs) - 1): vol += vs[0].dot(vs[i].cross(vs[i + 1]))
+      if vol < 0: flip.extend(comp)
+    if flip:
+      bmesh.ops.reverse_faces(bm, faces=flip, flip_multires=True); bm.to_mesh(o.data); o.data.update(); n += len(flip)
+      print('OUTWARD', o.name, len(flip), 'faces flipped', flush=True)
+    bm.free()
+  return n
+
 # ---- pose sheet (grey room, the same clips as the people rig sheet) for the eye
 def sheet():
   sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SHEET_SPP', '24')); sc.cycles.use_denoising = True
@@ -2086,6 +2114,7 @@ if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
         print('WEATHER', IID, p.name, pre, [b['size'] for b in info.get('baked', [])], flush=True)
   except Exception as e_:
     import traceback; traceback.print_exc(); print('WEATHER FAIL', IID, repr(e_), flush=True); rep['weather_error'] = repr(e_)
+outward_all(parts + FURS)   # before the idle copy and both exports
 # idle-posed static copy (body + garment) for the photo bar field shot (qa/prop_shot.py photographs static meshes)
 a_ = play('Idle_Loop')
 if a_:
