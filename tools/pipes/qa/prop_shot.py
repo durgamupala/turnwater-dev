@@ -87,6 +87,8 @@ def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (Coffee
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
 if os.environ.get('PS_DROP_VCOL') == '1': drop_bake_colours(obs)   # controls only: OUR glbs DO carry COLOR_0 on purpose (buildings' daub weathering, hut.py), so never by default
+if os.environ.get('PS_HOOK'):   # opt-in: a script run with obs in scope after import (fibres/fur.py grows real fibre fur for the photo bar)
+  exec(compile(open(os.environ['PS_HOOK']).read(), os.environ['PS_HOOK'], 'exec'), globals())
 HASLOD = any(o.type == 'MESH' and '_LOD' in o.name for o in obs)      # buildings are parts without LOD names
 def _lod_of(o):
   while o:

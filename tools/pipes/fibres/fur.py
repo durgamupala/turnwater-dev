@@ -1,0 +1,178 @@
+"""Fur as real fibres on an animal skin (shared fibre method, fur side; hair core lives with the people thread).
+
+Builds the fur INPUTS on a skin mesh -- area-weighted roots, groom direction field (head to tail, down the legs),
+length map (short face/legs, long ridge), root colour sampled from the skin's own albedo (scan / coat.py texture) --
+and grows Blender hair curves (Cycles Principled Hair, per-point colour: darker roots, lighter tips) with clumps.
+
+Use as a prop_shot hook:  PS_HOOK=tools/pipes/fibres/fur.py FUR='{"len_m":0.035,...}'  (prop_shot exec()s it with obs)
+or import: from fur import fur_on; fur_on(mesh_obj, **opts)
+grow(roots, dirs, normals, lengths, colours, opts) keeps the call shape of the shared grower.
+"""
+import bpy, bmesh, math, os, json
+import numpy as np
+
+DEF = dict(len_m=0.03, density_cm2=30.0, seed=7, pts=6, lift_deg=28.0, tip_lift_deg=4.0, jitter_deg=16.0,
+           len_jit=0.3, clump_m=0.012, clump=0.45, r_root_mm=0.22, r_tip_mm=0.05, root_dark=0.72, tip_light=1.18,
+           legs_len=0.35, head_len=0.4, ridge_len=1.35, belly_len=1.15, leg_z=0.42, head_share=0.2, down_w=0.55,
+           smooth_iter=0, skin_dark=0.75, col_gain=0.55, horn_z=None, hoof_z=0.04, rough=0.38, radial_rough=0.55, max_strands=900000, fwd=None, sat=1.0, gravity=0.0, kink_m=0.0, clump_col=0.0, layers=None)
+
+def _albedo_image(o):
+  for ms in o.material_slots:
+    m = ms.material
+    if not m or not m.use_nodes: continue
+    for n in m.node_tree.nodes:
+      if n.type == 'BSDF_PRINCIPLED':
+        l = n.inputs['Base Color'].links
+        while l:
+          fn = l[0].from_node
+          if fn.type == 'TEX_IMAGE': return fn.image
+          l = next((i.links for i in fn.inputs if i.links), None)
+  return None
+
+def _samples(o, opts, rng):
+  me = o.data; me.calc_loop_triangles()
+  mw = np.array(o.matrix_world)
+  co = np.array([v.co[:] for v in me.vertices]); co = co @ mw[:3, :3].T + mw[:3, 3]
+  tri = np.array([t.vertices[:] for t in me.loop_triangles]); tl = np.array([t.loops[:] for t in me.loop_triangles])
+  a, b, c = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]
+  cr = np.cross(b - a, c - a); area = np.linalg.norm(cr, axis=1) / 2
+  n = int(min(opts['max_strands'], area.sum() * 1e4 * opts['density_cm2']))
+  f = rng.choice(len(tri), n, p=area / area.sum())
+  u, v = rng.random(n), rng.random(n); s = u + v > 1; u[s], v[s] = 1 - u[s], 1 - v[s]; w = 1 - u - v
+  P = a[f] * w[:, None] + b[f] * u[:, None] + c[f] * v[:, None]
+  N = cr[f] / (np.linalg.norm(cr[f], axis=1)[:, None] + 1e-12)
+  uvl = me.uv_layers.active
+  col = np.full((n, 3), 0.25)
+  img = _albedo_image(o)
+  if uvl is not None and img is not None:
+    uv = np.zeros(len(me.loops) * 2); uvl.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    UV = uv[tl[f, 0]] * w[:, None] + uv[tl[f, 1]] * u[:, None] + uv[tl[f, 2]] * v[:, None]
+    W, H = img.size; px = np.zeros(W * H * img.channels, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(H, W, img.channels)
+    X = (np.mod(UV[:, 0], 1) * (W - 1)).astype(int); Y = (np.mod(UV[:, 1], 1) * (H - 1)).astype(int)
+    col = px[Y, X, :3].astype(float)
+    if not img.is_float and img.colorspace_settings.name == 'sRGB':   # bpy gives 8-bit sRGB pixels still sRGB-encoded
+      col = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
+  return P, N, col, n
+
+def _frame(P, opts):
+  lo, hi = P.min(0), P.max(0); ext = hi - lo
+  if opts.get('fwd') is not None: F = np.array(opts['fwd'], float)
+  else:
+    ax = 0 if ext[0] > ext[1] else 1   # long horizontal axis; head end = the end whose top is higher (raised head)
+    t = (P[:, ax] - lo[ax]) / ext[ax]
+    zA = np.percentile(P[t < 0.15, 2], 95); zB = np.percentile(P[t > 0.85, 2], 95)
+    F = np.zeros(3); F[ax] = 1.0 if zB > zA else -1.0
+  return lo, hi, F
+
+def groom(P, N, opts, rng):
+  lo, hi, F = _frame(P, opts); H = hi[2] - lo[2]
+  rel = (P - lo) / np.maximum(hi - lo, 1e-6)
+  zf = rel[:, 2]
+  along = (P @ F - (lo @ F if F.sum() > 0 else hi @ F)) / max(abs((hi - lo) @ F), 1e-6)   # 0 = tail end, 1 = nose end
+  along = np.clip(along if F.sum() > 0 else -along, 0, 1)
+  up = np.array([0, 0, 1.0])
+  legw = np.clip((opts['leg_z'] - zf) / opts['leg_z'], 0, 1)
+  d = -F[None, :] * (1 - legw[:, None]) + (-up[None, :]) * (opts['down_w'] + 1.6 * legw[:, None])
+  d = d - N * (d * N).sum(1)[:, None]
+  bad = np.linalg.norm(d, axis=1) < 1e-4; d[bad] = np.cross(N[bad], F)
+  d /= np.linalg.norm(d, axis=1)[:, None] + 1e-12
+  ja = np.radians(opts['jitter_deg']) * rng.standard_normal(len(P))
+  bt = np.cross(N, d); d = d * np.cos(ja)[:, None] + bt * np.sin(ja)[:, None]
+  L = np.full(len(P), opts['len_m'])
+  L *= 1 - (1 - opts['legs_len']) * legw
+  head = along > 1 - opts['head_share']; L[head] *= opts['head_len']
+  ridge = (N[:, 2] > 0.75) & (zf > 0.6) & ~head; L[ridge] *= opts['ridge_len']
+  belly = (N[:, 2] < -0.6) & (legw < 0.5); L[belly] *= opts['belly_len']
+  L *= 1 + opts['len_jit'] * (rng.random(len(P)) * 2 - 1)
+  return d, L
+
+def grow(roots, dirs, normals, lengths, colours, opts, name='fur'):
+  rng = np.random.default_rng(opts.get('seed', 7) + 1); n, k = len(roots), opts['pts']
+  # clumps: roots hashed to clump_m cells; tips pulled toward the clump's mean tip
+  cell = np.floor(roots / opts['clump_m']).astype(np.int64); key = cell[:, 0] * 73856093 ^ cell[:, 1] * 19349663 ^ cell[:, 2] * 83492791
+  _, inv = np.unique(key, return_inverse=True)
+  a0, a1 = np.radians(opts['lift_deg']), np.radians(opts['tip_lift_deg'])
+  s = np.linspace(0, 1, k)
+  pts = np.zeros((n, k, 3)); p = roots.copy()
+  seg = lengths / (k - 1)
+  for i in range(k):
+    pts[:, i] = p
+    if i == k - 1: break
+    ang = a0 + (a1 - a0) * s[i]
+    step = dirs * np.cos(ang) + normals * np.sin(ang)
+    p = p + step * seg[:, None]
+  if opts.get('gravity', 0):   # long hair sags under its own weight, more toward the tip
+    pts[:, :, 2] -= opts['gravity'] * lengths[:, None] * (s ** 2)[None, :]
+  if opts.get('kink_m', 0):   # coarse guard hairs are not straight: a small random bend per strand
+    kv = rng.standard_normal((n, 3)) * opts['kink_m']; pts += kv[:, None, :] * np.sin(np.pi * s)[None, :, None]
+  tips = pts[:, -1]
+  cnt = np.bincount(inv); ct = np.stack([np.bincount(inv, tips[:, j]) for j in range(3)], 1) / cnt[:, None]
+  pull = opts['clump'] * (s ** 1.5)
+  pts += (ct[inv] - tips)[:, None, :] * pull[None, :, None]
+  cv = bpy.data.hair_curves.new(name); cv.add_curves([k] * n)
+  cv.attributes['position'].data.foreach_set('vector', pts.reshape(-1).astype(np.float32))
+  rad = (opts['r_root_mm'] + (opts['r_tip_mm'] - opts['r_root_mm']) * s) * 1e-3
+  ra = cv.attributes.new('radius', 'FLOAT', 'POINT'); ra.data.foreach_set('value', np.tile(rad, n).astype(np.float32))
+  if opts.get('clump_col', 0):   # whole locks differ in shade (sun bleach, dirt): one factor per clump
+    cf = 1 + opts['clump_col'] * rng.standard_normal(inv.max() + 1); colours = colours * np.clip(cf[inv], 0.5, 1.6)[:, None]
+  if opts.get('strand_col', 0):   # every fibre its own shade (real coats are a mix of lighter and darker hairs)
+    colours = colours * np.clip(1 + opts['strand_col'] * rng.standard_normal(n), 0.4, 1.8)[:, None]
+  tone = opts['root_dark'] + (opts['tip_light'] - opts['root_dark']) * np.sqrt(s)
+  c = np.clip(colours[:, None, :] * tone[None, :, None], 0, 1)
+  ca = cv.attributes.new('fcol', 'FLOAT_COLOR', 'POINT')
+  ca.data.foreach_set('color', np.concatenate([c, np.ones((n, k, 1))], 2).reshape(-1).astype(np.float32))
+  ob = bpy.data.objects.new(name, cv); bpy.context.scene.collection.objects.link(ob)
+  m = bpy.data.materials.new('fur_fibre'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+  out = nt.nodes.new('ShaderNodeOutputMaterial'); hb = nt.nodes.new('ShaderNodeBsdfHairPrincipled')
+  try: hb.parametrization = 'COLOR'
+  except Exception: pass
+  at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'fcol'
+  nt.links.new(at.outputs['Color'], hb.inputs['Color'])
+  for k_, v_ in (('Roughness', opts['rough']), ('Radial Roughness', opts['radial_rough']), ('Coat', 0.0), ('IOR', 1.55)):
+    if k_ in hb.inputs: hb.inputs[k_].default_value = v_
+  nt.links.new(hb.outputs[0], out.inputs['Surface']); cv.materials.append(m)
+  return ob
+
+def fur_on(o, **kw):
+  opts = dict(DEF); opts.update(kw); rng = np.random.default_rng(opts['seed'])
+  if opts['smooth_iter']:
+    md = o.modifiers.new('fur_smooth', 'SMOOTH'); md.factor = 0.5; md.iterations = int(opts['smooth_iter'])
+    bpy.context.view_layer.objects.active = o
+    with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier=md.name)
+  P, N, col, n = _samples(o, opts, rng)
+  if opts['sat'] != 1.0:
+    g = col.mean(1, keepdims=True); col = np.clip(g + (col - g) * opts['sat'], 0, 1)
+  # fibre colour: dense fur scatters light many times, so a fibre must be darker than the coat it makes (col_gain)
+  col = col * opts['col_gain']
+  lo, hi, F = _frame(P, opts); zf = (P[:, 2] - lo[2]) / max(hi[2] - lo[2], 1e-6)
+  keep = zf > opts['hoof_z']
+  if opts['horn_z'] is not None:   # horns / antlers: above horn_z in the head end stay bare
+    al = (P @ F); al = (al - al.min()) / max(np.ptp(al), 1e-6)
+    keep &= ~((zf > opts['horn_z']) & (al > 1 - opts.get('horn_share', opts['head_share'])))
+  P, N, col = P[keep], N[keep], col[keep]; n = len(P)
+  layers = opts['layers'] or [{}]
+  for li, lay in enumerate(layers):   # e.g. dense short undercoat + sparse long guard hairs, each its own density/length/radius
+    lo_ = dict(opts); lo_.update(lay); lo_['len_m'] = opts['len_m'] * lay.get('len_m', 1.0); lo_['seed'] = opts['seed'] + 11 * li
+    r_ = np.random.default_rng(lo_['seed']); share = min(1.0, lo_['density_cm2'] / opts['density_cm2'])
+    pick = r_.random(n) < share
+    d, L = groom(P[pick], N[pick], lo_, r_)
+    ob = grow(P[pick], d, N[pick], L, col[pick] * lo_.get('col_mul', 1.0), lo_, name='fur_%d' % li)
+    print('FUR layer', li, int(pick.sum()), 'len', round(float(np.median(L)), 4))
+  for ms in o.material_slots:   # skin under the fur = dense undercoat: darker
+    m = ms.material
+    if not m or not m.use_nodes: continue
+    for nd in m.node_tree.nodes:
+      if nd.type == 'BSDF_PRINCIPLED':
+        bc = nd.inputs['Base Color']
+        if bc.links:
+          mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
+          src = bc.links[0].from_socket; m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (opts['skin_dark'],) * 3 + (1,)
+          m.node_tree.links.new(mx.outputs[2], bc)
+  print('FUR strands', n, 'len_m', round(float(np.median(L)), 4))
+  return ob
+
+if 'obs' in globals() and os.environ.get('PS_HOOK', '').endswith('fur.py'):   # prop_shot PS_HOOK: fur on every subject mesh
+  _o = json.loads(os.environ.get('FUR', '{}'))
+  _sc = bpy.context.scene   # the denoiser smears single fibres into felt: render fur with more samples and no denoising
+  _sc.cycles.samples = int(_o.pop('samples', 256)); _sc.cycles.use_denoising = bool(_o.pop('denoise', False))
+  for _m in [x for x in obs if x.type == 'MESH']: fur_on(_m, **_o)
