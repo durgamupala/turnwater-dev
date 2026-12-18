@@ -1614,13 +1614,15 @@
    "recipe": "launch_console",
    "name": "launch control operator console",
    "era": "VII",
-   "photo_query": "mission control console museum | empty control room console desk | apollo mission control consoles | operator console with screens and buttons | launch control console",
+   "photo_query": "Apollo mission control console | historic mission control console | mission control console display | flight controller console | launch control console | met:control panel",
    "not": [
     "a drawing",
     "a logo",
     "a portrait of a person at work",
     "a crew in a submarine",
-    "a music mixing desk"
+    "a music mixing desk",
+    "a wide view of a crowded control room",
+    "a group of people in a room"
    ],
    "not_title": [
     "logo",
