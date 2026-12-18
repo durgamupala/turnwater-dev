@@ -11,7 +11,7 @@ def xz_extrude(outline, y0, y1):
   """front outline (x, z) pushed back from y0 to y1 (cabinets, cases)"""
   bm = bm_extrude_outline(outline, y0, y1)
   for v in bm.verts: v.co = Vector((v.co.x, v.co.z, v.co.y))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm   # 18 Dec: without normal_update the swizzled prism came out inside-out (stale face normals): booleans cut nothing, normals exported inverted
 def smooth_path(pts, n=6):
   """Catmull-Rom through the points (cables lie in smooth curves)"""
   P = [Vector(p) for p in pts]; out = []

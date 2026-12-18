@@ -188,6 +188,29 @@ def _glass_sharp(deg=35.0):
       if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(deg): e.smooth = False; n_ += 1
     if n_: bm_.to_mesh(o_.data); print('GLASS_SHARP', o_.name, n_)
     bm_.free()
-_uv_uncollapse(); _glass_sharp()
+def _outward_all():
+  """18 Dec: closed parts came out INSIDE-OUT on 17 of 40 devices (bmesh recalc_face_normals after moving/mirroring
+  verts reads stale face normals: xz_extrude cases, frame-mapped irons, wedges, caps). Inverted normals export as
+  wrong shading in single-sided engines and make exact booleans cut nothing. Per closed shell: negative signed volume
+  -> reverse its faces."""
+  for o_ in [o for o in bpy.data.objects if o.type == 'MESH']:
+    bm_ = bmesh.new(); bm_.from_mesh(o_.data); bm_.faces.ensure_lookup_table(); seen = set(); flip = []
+    for f0 in bm_.faces:
+      if f0.index in seen: continue
+      isl = []; st = [f0]; seen.add(f0.index)
+      while st:
+        f = st.pop(); isl.append(f)
+        for e in f.edges:
+          for g in e.link_faces:
+            if g.index not in seen: seen.add(g.index); st.append(g)
+      if not all(e.is_manifold for f in isl for e in f.edges): continue
+      v = 0.0
+      for f in isl:
+        vs = [x.co for x in f.verts]
+        for i in range(1, len(vs) - 1): v += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
+      if v < 0: flip += isl
+    if flip: bmesh.ops.reverse_faces(bm_, faces=flip, flip_multires=False); bm_.to_mesh(o_.data); print('OUTWARD', o_.name, len(flip))
+    bm_.free()
+_outward_all(); _uv_uncollapse(); _glass_sharp()
 _tail = _tail.replace('bpy.ops.export_scene.gltf(', '_uv_uncollapse(); bpy.ops.export_scene.gltf(', 1)   # again after LOD decimation
 exec(compile(_tail, HH, 'exec'))

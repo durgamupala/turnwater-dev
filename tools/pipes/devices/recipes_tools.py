@@ -544,6 +544,16 @@ def _xcuts(bm, step=0.008):
     g = bm.verts[:] + bm.edges[:] + bm.faces[:]; bmesh.ops.bisect_plane(bm, geom=g, plane_co=(k * step, 0, 0), plane_no=(1, 0, 0))
   return bm
 
+def _outward(bm):
+  """make a closed bmesh's normals point out (signed volume > 0): recalc_face_normals left the swizzled xz prisms
+  inside-out, and an inside-out cutter makes the exact boolean cut nothing (18 Dec plane throat)"""
+  bm.normal_update(); vol = 0.0
+  for f in bm.faces:
+    vs = [v.co for v in f.verts]
+    for i in range(1, len(vs) - 1): vol += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
+  if vol < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+  return bm
+
 def hand_plane():
   # wooden smoothing plane (era IV): beech body 220 x 64 x 62 mm, steel iron bedded at 45 deg, bevel down (25 deg),
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
@@ -552,28 +562,19 @@ def hand_plane():
   wood = _wood('plane beech', 'ash_veneer', tint=(0.74, 0.57, 0.41), sat=0.5)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
   steel = _metal('plane iron', (0.27, 0.26, 0.25), 0.5)   # 18 Dec: old irons are dark, the bright plate read as a scraper
   c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
-  # rear block: sole to the 45 deg bed (its front face carries the iron), top falling to the heel
-  bed = lambda z: ex - z   # x of the bed face at height z
-  rear = [(0.004, 0.0), (bed(0.0), 0.0), (bed(H - 0.012), H - 0.012), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
-  parts.append(mesh_obj(ID + '_rear', _xcuts(xz_extrude(rear, -W / 2 + ch, W / 2 - ch)), wood))
-  # front block: mouth 1 mm in front of the edge, escapement rising forward
-  front = [(ex + 0.0012, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (ex + 0.024, H - 0.006), (ex + 0.01, 0.026), (ex + 0.0012, 0.004)]   # 18 Dec: steep escapement, the long low ramp read as a hollow trough (-10.8 vs ctl -4.4)
-  parts.append(mesh_obj(ID + '_front', _xcuts(xz_extrude(front, -W / 2 + ch, W / 2 - ch)), wood))
-  # cheeks: full-length sides; the wedge and iron rise out of the throat opening between them
-  cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.09, H - 0.003), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]   # 14 Dec: full-height cheeks, flat top; the throat is an opening in the top (the dipped cheeks read as a swoop, -7.3)
-  for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))):
-    cb_ = xz_extrude(cheek, y0, y1); yo = y0 if k == 0 else y1
-    # chamfered sole arris (every used plane has one): a dead-sharp bottom edge left no contact line on the table
-    # worn, rounded top outline on the outer face (hands wear every upper arris round; sharp box edges read as CG)
-    eo = [e for e in cb_.edges if all(abs(v.co.y - yo) < 1e-5 for v in e.verts) and not all(abs(v.co.z) < 1e-5 for v in e.verts)]
-    bmesh.ops.bevel(cb_, geom=eo, offset=0.0035, segments=3, affect='EDGES', profile=0.5)
-    ed = [e for e in cb_.edges if all(abs(v.co.z) < 1e-5 and abs(v.co.y - yo) < 1e-5 for v in e.verts)]
-    bmesh.ops.bevel(cb_, geom=ed, offset=0.0025, segments=2, affect='EDGES', profile=0.5)
-    parts.append(mesh_obj(ID + '_cheek%d' % k, _xcuts(cb_), wood))
-  # coffin plan: the sides swell at the throat and taper to both ends (a straight box read as a block of wood)
-  for o_ in parts:
-    for v in o_.data.vertices:
-      v.co.y *= 1.0 - 0.22 * ((v.co.x - ex) / (0.13 if v.co.x > ex else ex)) ** 2
+  if True:   # 18 Dec rebuild (old open-cheek body: git e1026274) (checked refs, -11 vs ctl -4.4): ONE coffin body like the real ones: flat sides, flat top
+    # rounding down at toe and heel, every arris worn round, and only a narrow throat through it (bed 45 deg, steep
+    # escapement, fine mouth in the sole) instead of open cheeks over a trough
+    side = [(0.0, 0.0), (0.22, 0.0), (0.22, 0.034), (0.214, H - 0.008), (0.2, H - 0.001), (0.17, H), (0.05, H), (0.022, H - 0.002), (0.006, H - 0.012), (0.0, 0.03)]
+    bb = _outward(xz_extrude(side, -W / 2, W / 2))
+    bmesh.ops.bevel(bb, geom=bb.edges[:], offset=0.0032, segments=3, affect='EDGES', profile=0.5, clamp_overlap=True)
+    _xcuts(bb, 0.006)
+    for v in bb.verts:   # coffin plan: widest at the throat, narrowing to toe and heel
+      v.co.y *= 1.0 - 0.18 * ((v.co.x - ex) / (0.13 if v.co.x > ex else ex)) ** 2
+    body = mesh_obj(ID + '_body', bb, wood)
+    thr = [(ex + 0.003, -0.003), (ex + 0.0042, -0.003), (ex + 0.0042, 0.004), (ex + 0.011, 0.016), (ex + 0.026, H + 0.012), (ex - H - 0.012, H + 0.012)]
+    tc = _outward(xz_extrude(thr, -0.0235, 0.0235))
+    _k1_cut(body, [tc]); parts.append(body)
   # iron: bevel-down plate, sharp edge at E
   io = [(0.0, 0.0), (0.115, 0.0), (0.115, 0.0028), (0.006, 0.0028)]
   ib = bm_extrude_outline(io, -0.022, 0.022)
