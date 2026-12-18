@@ -49,6 +49,7 @@ except Exception as _e: print('NORMAL_FLIP_SKIP', repr(_e)[:80])
 # But if another rest pose is far more stable (support area / centre-of-mass height), the object would topple onto it
 # in reality (a hand axe on its edge, a log on its end), so use that one instead.
 import bmesh
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common')); import outward as _outward
 bm = bmesh.new(); bm.from_mesh(ob.data)
 cm = sum((v.co for v in bm.verts), mathutils.Vector()) / max(1, len(bm.verts))
 hull = bmesh.ops.convex_hull(bm, input=bm.verts, use_existing_faces=False)
@@ -153,13 +154,15 @@ for i, frac in enumerate((1.0, 0.35, 0.1)):
   if n > want:
     d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = want / n; d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
+    fl_ = _outward.mesh(o.data)   # 18 Dec: decimation turned closed shells inside-out (Highward lobed keel, qa/inverted.py)
+    if fl_: print('LOD_OUTWARD', o.name, fl_)
   lods.append((o, sum(len(p.vertices) - 2 for p in o.data.polygons)))
   for m_ in MV:   # panel LODs at the same share: ID_mv_<panel>_LOD<i> (every LOD0 reader sees the whole vehicle)
     p_ = m_.copy(); p_.data = m_.data.copy(); bpy.context.collection.objects.link(p_); p_.name = '%s_%s_LOD%d' % (ID, m_.name, i)
     n_ = len(p_.data.polygons) * 2; w_ = max(40, int(n_ * min(1.0, want / max(n, 1))))
     if n_ > w_:
       d = p_.modifiers.new('dec', 'DECIMATE'); d.ratio = w_ / n_; d.use_collapse_triangulate = True
-      bpy.context.view_layer.objects.active = p_; bpy.ops.object.modifier_apply(modifier='dec')
+      bpy.context.view_layer.objects.active = p_; bpy.ops.object.modifier_apply(modifier='dec'); _outward.mesh(p_.data)
     MVL.setdefault(i, []).append(p_)
 bpy.data.objects.remove(ob)
 for m_ in MV: bpy.data.objects.remove(m_)
