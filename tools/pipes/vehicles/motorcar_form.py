@@ -59,7 +59,7 @@ def _mc_sweep(path, prof, mat, name='sweep', closed=True):
   for i in range(len(R_) if closed else len(R_) - 1):
     for k in range(m_): bm.faces.new((R_[i][k], R_[i][(k + 1) % m_], R_[(i + 1) % len(R_)][(k + 1) % m_], R_[(i + 1) % len(R_)][k]))
   if not closed: bm.faces.new(R_[0][::-1]); bm.faces.new(R_[-1])
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
   for p_ in me.polygons: p_.use_smooth = True
   log_uv(o); return finish(o, mat)
@@ -106,7 +106,7 @@ def mc_tub(xb0, xs, xd, zf, bw, hs, hf, paint, leather, lining, wood):
   me = o.data; me.calc_loop_triangles() if hasattr(me, 'calc_loop_triangles') else None
   # floor: the tub outline at the sill, 2 cm in, a 3 cm board (top at zf + 0.015, as the old floor)
   bm = bmesh.new(); vs = [bm.verts.new(V3((x - nx * 0.06, y - ny * 0.06, zf - 0.015))) for x, y, nx, ny in plan]
-  bm.faces.new(vs); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(vs); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me2 = bpy.data.meshes.new('floor'); bm.to_mesh(me2); bm.free(); fl = bpy.data.objects.new('floor', me2); bpy.context.collection.objects.link(fl)
   if fl.data.polygons[0].normal.z < 0: fl.data.flip_normals()
   md = fl.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.03; md.offset = 1.0; bpy.context.view_layer.objects.active = fl; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(fl); finish(fl, wood)
@@ -222,7 +222,7 @@ def mc_art_wheel(c, R, wood, tread, cap, rimp, hubm, n=12, tyre_r=0.05, out=1, d
       rows.append(row)
     for i in range(len(rows) - 1):
       for m in range(10): bm.faces.new((rows[i][m], rows[i][(m + 1) % 10], rows[i + 1][(m + 1) % 10], rows[i + 1][m]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('spoke'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('spoke', me); bpy.context.collection.objects.link(o)
     for p_ in me.polygons: p_.use_smooth = True
     log_uv(o); finish(o, wood)
@@ -409,7 +409,7 @@ def mc_radiator_core(xrad, zc, zt):
     y = y0 + (y1 - y0) * (k + 0.5) / nt; obox(xrad, xrad + 0.036, y - 0.0016, y + 0.0016, z0, z1)
   for k in range(nf):   # fins
     z = z0 + (z1 - z0) * (k + 0.5) / nf; obox(xrad, xrad + 0.033, y0, y1, z - 0.0007, z + 0.0007)
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('radiator_core'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('radiator_core', me); bpy.context.collection.objects.link(o)
   log_uv(o); return finish(o, fin)
 

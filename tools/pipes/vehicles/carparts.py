@@ -43,7 +43,7 @@ def cp_xprism(poly, x0, x1, name='cp_cut'):
   """outline [(y, z)] swept along x from x0 to x1: a closed cutter"""
   bm = bmesh.new(); a = [bm.verts.new(V3((x0, y, z))) for y, z in poly]; b = [bm.verts.new(V3((x1, y, z))) for y, z in poly]; n = len(poly)
   for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
-  bm.faces.new(a); bm.faces.new(b[::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(a); bm.faces.new(b[::-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
 
 
@@ -68,7 +68,7 @@ def cp_bucket(sk, poly, front, depth, mat, grow=0.004):
   xb_ = (min(p_.x for p_ in rim) - depth) if front else (max(p_.x for p_ in rim) + depth)
   bm = bmesh.new(); a = [bm.verts.new(p_) for p_ in rim]; b = [bm.verts.new(V3((xb_, p_.y, p_.z))) for p_ in rim]; n = len(rim)
   for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
-  bm.faces.new(b[::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(b[::-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   for f_ in bm.faces: f_.normal_flip()   # seen from inside the pocket
   me = bpy.data.meshes.new('lamp_bucket'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('lamp_bucket', me); bpy.context.collection.objects.link(o)
   log_uv(o); finish(o, mat); return xb_
