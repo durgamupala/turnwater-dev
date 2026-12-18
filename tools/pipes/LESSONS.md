@@ -48,6 +48,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.
 - Near/far ground colour ratios vary 0.3-2.7 across real photos: not usable as a gate.
 - Read photo_titles in photo_ref.json BEFORE tuning to stats. 'open sea surface' gave SST anomaly maps and frozen Sea of Azov ice; 'iron age roundhouse' was 9/29 interiors. photo_ref now takes 'a | b' query unions, per-item CLIP negatives ('not') and title negatives ('not_title'); buildings drop interiors/models.
+- (devices 0pmsp1, 18 Dec) Problem: when Commons is rate-limited (429), photo_ref shortens long Commons queries, and the short form fills the 2n ref slots with junk before any oi: alternative is reached ('smartphone lying on a wooden table' -> 'a wooden table' = table photos). Fix: put 'oi:Class' FIRST in the query union when Open Images has an honest class. Gate: ref_audit eye-check (REF_TOO_FEW) catches it; check REF_DROP / photo_titles before tuning.
 - Commons repeats one museum shot 3-4 times: dedupe at cosine 0.95; keep only on-topic photos (CLIP vs drawing/map/building/text/people captions).
 - Realness z (CLIP photo vs render prompts) rewards an EMPTY backplate frame (+1..+2.5): never trust realness without the subject-in-frame check.
 
