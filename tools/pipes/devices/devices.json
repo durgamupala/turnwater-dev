@@ -1265,7 +1265,7 @@
     "cut",
     "set"
    ],
-   "weather": "wood grey=0 grime=0.4 edge=0.15 use=0.5"
+   "weather": "wood grey=0.15 grime=0.65 edge=0.25 var=0.35 use=0.6"
   },
   {
    "id": "ink_brayer",
@@ -1479,7 +1479,7 @@
     "icon",
     "set"
    ],
-   "control": "pliers",
+   "control": "measuring_tape_01",
    "density": 900,
    "room": "modern",
    "place": "table",

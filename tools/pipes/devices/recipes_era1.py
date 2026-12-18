@@ -5,7 +5,7 @@
 # silently replaces this one (recipes_tools._wood took over _wood here once).
 
 def _e1_flint(name='flint'):
-  if name == 'grey flint': return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.25, target=(0.40, 0.385, 0.36), spec=0.18))   # sickle teeth: refs show light grey flint
+  if name == 'grey flint': return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.25, target=(0.20, 0.195, 0.19), spec=0.22))   # sickle teeth: 18 Dec checked refs show dark grey flint insets (pale tiles read as plastic)
   return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.45, target=(0.30, 0.27, 0.235), spec=0.18))   # fresh flint: waxy grey-brown (spec 0.4 exported as factor 0.8: wet film, glb_audit)
 def _e1_bark(): return mat_once('twigbark', lambda: flat_mat('thin branch bark', (0.10, 0.08, 0.06), rough=0.8, spec=0.25))   # trunk bark scans at real tile size read as stripes on a 2 cm branch
 def _e1_wood(): return mat_once('shaftwood', lambda: scan_mat('stripped ash wood', 'ash_veneer', '1k', rough_min=0.55, sat=0.85, tint=(0.74, 0.63, 0.50), spec=0.12))   # dev3b: bow stave read white, tops lost colour to sky sheen
@@ -211,7 +211,7 @@ def flint_sickle():
   # harvest sickle (era II, first farmers): curved ash haft 420 mm with a groove along its inner edge holding four
   # retouched flint blade segments set in birch tar; the cutting edge faces the inside of the curve (+y).
   global KIND; parts = []; r = 0.013; rows = []
-  def c_(t): a = math.radians(-12 + 80 * t ** 1.3); return Vector((0.28 * math.sin(a) + 0.10 * t, 0.20 * (1 - math.cos(a)), r))   # 14 Dec: stronger curve, refs are crescent hafts
+  def c_(t): a = math.radians(-12 + 118 * t ** 1.3); return Vector((0.24 * math.sin(a) + 0.10 * t, 0.17 * (1 - math.cos(a)), r))   # 18 Dec checked refs: hooked crescent hafts (Cycladic/Gaziantep reconstructions)   # 14 Dec: stronger curve, refs are crescent hafts
   for j in range(41):
     t = j / 40; c = c_(t); d = (c_(min(1, t + 0.02)) - c_(max(0, t - 0.02))).normalized(); n = Vector((-d.y, d.x, 0))
     rr = r * (1.0 if t < 0.4 else 1 - 0.35 * (t - 0.4) / 0.6) * (1 + 0.05 * math.sin(j * 1.9) + 0.035 * math.sin(j * 4.3 + 1)) * (1 + 0.22 * max(0.0, 1 - t / 0.06))   # carved, not turned: uneven section, swelling grip end
@@ -221,7 +221,7 @@ def flint_sickle():
     ii = [lp.vert.index % 18 for lp in fc.loops]; wrap = 17 in ii and 0 in ii
     for lp in fc.loops:
       j_, i_ = divmod(lp.vert.index, 18); lp[uvh].uv = (j_ / 40 * 0.46 + 0.12, (18 if (wrap and i_ == 0) else i_) / 18 * 0.075 + 0.31)   # ash_veneer grain runs along U
-  hw_ = mat_once('sicklehaft', lambda: scan_mat('aged ash haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.55, tint=(0.62, 0.52, 0.40), spec=0.12))   # 14 Dec: orange haft gave saturation z +2.7; museum hafts are dull grey-brown
+  hw_ = mat_once('sicklehaft', lambda: scan_mat('aged ash haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.55, tint=(0.56, 0.49, 0.41), spec=0.12))   # 14 Dec: orange haft gave saturation z +2.7; museum hafts are dull grey-brown
   parts.append(mesh_obj(ID + '_haft', hb_, hw_, uv=False))
   edges = []
   for k in range(5):
