@@ -7602,34 +7602,46 @@
  },
  "throwing_stick": {
   "by": "devices-0pmsp1",
-  "date": "2026-12-15 16:54 UTC",
+  "date": "2026-12-18 14:47 UTC",
   "drop": [
    "File:Akhenaten Throwing Stick EA34213.jpg",
    "File:Bast\u00f3nArrojadizoEgipcio2 (32328099018).jpg",
    "File:Catapult 1.jpg",
    "File:Handbook to the ethnographical collections (1910) (14783266245).jpg",
    "File:Handbook to the ethnographical collections (1910) (14783370975).jpg",
+   "File:Handy man's workshop and laboratory (1910) (14759472596).jpg",
    "File:The history of mankind (1896) (14577299109).jpg",
    "File:The history of mankind (1896) (14740946216).jpg",
+   "File:The uncivilized races of men in all countries of the world - being a comprehensive account of their manners and customs, and of their physical, social, mental, moral and religious characteristics (14770196111).jpg",
    "File:Throwstick - Pharaoh exhibit - Cleveland Museum of Art (27764952560).jpg",
-   "File:Tut bumerangs.JPG"
+   "File:Tut bumerangs.JPG",
+   "File:Wurfstock Sch\u00f6ningen Thieme 1994 - Milks et al 2023.png",
+   "File:Wurfstock Sch\u00f6ningen Thieme 1994 in situ - Milks et al 2023.png"
   ],
-  "keep_n": 3,
-  "note": "blue Egyptian faience and painted ivory sticks (not plain wood), drawings, a catapult; only 2, 3, 12 are wooden throwing sticks",
-  "query": "hunting throwing stick | rabbit stick wooden | aboriginal hunting stick non returning | met:throwing stick",
+  "keep_n": 5,
+  "note": "18 Dec devrefs4: 1-5 true curved throwing sticks kept; straight Schoningen sticks, kite photo, drawing dropped",
+  "query": "wooden throwing stick | hopi rabbit stick | non-returning boomerang wooden | aboriginal hunting boomerang wood | met:throwing stick",
   "seen": [
    "File:Akhenaten Throwing Stick EA34213.jpg",
    "File:Bast\u00f3nArrojadizoEgipcio2 (32328099018).jpg",
    "File:Catapult 1.jpg",
    "File:Egyptian Hunting Boomerangs Tutankhamun 2019.jpg",
+   "File:Egyptian throwing stick EA5464.jpg",
    "File:Handbook to the ethnographical collections (1910) (14783266245).jpg",
    "File:Handbook to the ethnographical collections (1910) (14783370975).jpg",
+   "File:Handy man's workshop and laboratory (1910) (14759472596).jpg",
    "File:Hopi rabbit stick Am1907,-.76.jpg",
    "File:The history of mankind (1896) (14577299109).jpg",
    "File:The history of mankind (1896) (14740946216).jpg",
+   "File:The uncivilized races of men in all countries of the world - being a comprehensive account of their manners and customs, and of their physical, social, mental, moral and religious characteristics (14770196111).jpg",
    "File:Throw Stick MET LC-36 3 204 EGDP026733.jpg",
+   "File:Throwing stick Af1936,0715.28.jpg",
+   "File:Throwing stick, wood - Museo Egizio (Turin) S 11112 p02.jpg",
+   "File:Throwing stick, wood - Museo Egizio (Turin) S 11112 p03.jpg",
    "File:Throwstick - Pharaoh exhibit - Cleveland Museum of Art (27764952560).jpg",
-   "File:Tut bumerangs.JPG"
+   "File:Tut bumerangs.JPG",
+   "File:Wurfstock Sch\u00f6ningen Thieme 1994 - Milks et al 2023.png",
+   "File:Wurfstock Sch\u00f6ningen Thieme 1994 in situ - Milks et al 2023.png"
   ]
  },
  "toaster": {

@@ -513,7 +513,7 @@
    "recipe": "throwing_stick",
    "name": "hunting throwing stick",
    "era": "I",
-   "photo_query": "wooden throwing stick | hopi rabbit stick | non-returning boomerang wooden | aboriginal hunting boomerang wood | met:throwing stick",
+   "photo_query": "throwing stick | rabbit stick | hunting boomerang | wooden boomerang | met:throwing stick | met:boomerang",
    "not": [
     "a boomerang toy",
     "a drawing",
