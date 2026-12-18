@@ -559,7 +559,7 @@ def hand_plane():
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
   # a closed tote behind the iron for the hand. With wood shavings and a board edge to plane. Sole down, front +x.
   global KIND; parts = []; W = 0.064; ch = 0.009; H = 0.062; ex = 0.09
-  wood = _wood('plane beech', 'ash_veneer', tint=(0.74, 0.57, 0.41), sat=0.5)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
+  wood = _wood('plane beech', 'ash_veneer', tint=(0.50, 0.41, 0.33), sat=0.32)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
   steel = _metal('plane iron', (0.27, 0.26, 0.25), 0.5)   # 18 Dec: old irons are dark, the bright plate read as a scraper
   c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
   if True:   # 18 Dec rebuild (old open-cheek body: git e1026274) (checked refs, -11 vs ctl -4.4): ONE coffin body like the real ones: flat sides, flat top
@@ -576,20 +576,20 @@ def hand_plane():
     tc = _outward(xz_extrude(thr, -0.0235, 0.0235))
     _k1_cut(body, [tc]); parts.append(body)
   # iron: bevel-down plate, sharp edge at E
-  io = [(0.0, 0.0), (0.115, 0.0), (0.115, 0.0028), (0.006, 0.0028)]
+  io = [(0.0, 0.0), (0.158, 0.0), (0.158, 0.0028), (0.006, 0.0028)]   # 18 Dec refs: iron and wedge stand well clear of the body
   ib = bm_extrude_outline(io, -0.022, 0.022)
   for v in ib.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
   bmesh.ops.recalc_face_normals(ib, faces=ib.faces[:]); parts.append(mesh_obj(ID + '_iron', ib, steel))
   # cap iron (chip breaker) on the iron, its screw head showing above the wedge (14 Dec: a bare plate read as CG)
-  co_ = [(0.004, 0.0028), (0.108, 0.0028), (0.108, 0.0046), (0.012, 0.0046), (0.006, 0.0040)]
+  co_ = [(0.004, 0.0028), (0.152, 0.0028), (0.152, 0.0046), (0.012, 0.0046), (0.006, 0.0040)]
   cb2 = bm_extrude_outline(co_, -0.021, 0.021)
   for v in cb2.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
   bmesh.ops.recalc_face_normals(cb2, faces=cb2.faces[:]); parts.append(mesh_obj(ID + '_capiron', cb2, steel))
   sc_ = bm_lathe([(0, 0), (0.0062, 0), (0.0062, 0.0012), (0.0045, 0.0028), (0, 0.0031)], 20)
-  for v in sc_.verts: v.co = E + U * (0.1035 + v.co.x) + N * (0.0046 + v.co.z) + Vector((0, -v.co.y, 0))
+  for v in sc_.verts: v.co = E + U * (0.1475 + v.co.x) + N * (0.0046 + v.co.z) + Vector((0, -v.co.y, 0))
   bmesh.ops.recalc_face_normals(sc_, faces=sc_.faces[:]); parts.append(mesh_obj(ID + '_capscrew', sc_, _metal('cap screw brass', (0.55, 0.42, 0.20), 0.35)))
   # wedge on the cap iron, in the throat: tapered, its top cut to a rounded finial
-  wo = [(0.03, 0.0046), (0.098, 0.0046), (0.103, 0.0075), (0.1, 0.0112), (0.091, 0.0124), (0.06, 0.0092)]   # 18 Dec: slimmer wedge (the round lump dominated the plane)
+  wo = [(0.03, 0.0046), (0.136, 0.0046), (0.142, 0.0085), (0.14, 0.0145), (0.131, 0.0175), (0.095, 0.0145), (0.06, 0.0095)]   # 18 Dec: slimmer wedge (the round lump dominated the plane)
   wb = bm_extrude_outline(wo, -0.02, 0.02)
   for v in wb.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
   bmesh.ops.recalc_face_normals(wb, faces=wb.faces[:]); parts.append(mesh_obj(ID + '_wedge', wb, wood))
