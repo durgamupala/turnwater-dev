@@ -117,6 +117,7 @@ def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
   bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=R, radius2=R, depth=t)
   if axis == 'y':
     for v in bm.verts: v.co = V3((v.co.x, v.co.z, v.co.y))
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)   # the y/z swap is a mirror: it turned every disc inside out (18 Dec qa/inverted)
   for v in bm.verts: v.co += V3(c)
   me = bpy.data.meshes.new('disc'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('disc', me); bpy.context.collection.objects.link(o)
   md = o.modifiers.new('bv', 'BEVEL'); md.width = min(t, R) * 0.12; md.segments = 2
@@ -379,7 +380,7 @@ def updraught_kiln():
   for k in range(seg):
     for j in range(npf):
       bm.faces.new((rings[k][j], rings[(k + 1) % seg][j], rings[(k + 1) % seg][(j + 1) % npf], rings[k][(j + 1) % npf]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   ph = rnd.random() * 9
   for v in bm.verts:   # hand-daubed: lumpy, a slight lean
     v.co += v.co.normalized() * (mathutils.noise.noise(v.co * 3.0 + V3((ph, 0, 0))) * 0.018) + V3((v.co.z * 0.015, 0, 0))
@@ -578,7 +579,7 @@ def annulus(c, R0, R1, t, mat, seg=64, axis='y'):
     rows.append([bm.verts.new(V3((ca * r, h, sa * r)) if axis == 'y' else (V3((h, ca * r, sa * r)) if axis == 'x' else V3((ca * r, sa * r, h)))) for (r, h) in sec])
   for i in range(seg):
     for j in range(4): bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % 4], rows[i][(j + 1) % 4]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   for v in bm.verts: v.co += V3(c)
   me = bpy.data.meshes.new('ring_solid'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ring_solid', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
@@ -767,7 +768,7 @@ def power_pole():
       a = 2 * math.pi * i / 20; rows.append([bm.verts.new((x + math.cos(a) * rr, math.sin(a) * rr, zi + 0.05 + h)) for rr, h in prof])
     for i in range(20):
       for j in range(len(prof) - 1): bm.faces.new((rows[i][j], rows[(i + 1) % 20][j], rows[(i + 1) % 20][j + 1], rows[i][j + 1]))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('insulator'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('insulator', me); bpy.context.collection.objects.link(o)
     me.uv_layers.new(); log_uv(o); finish(o, glaze)
   cu = _mat('copper_wire', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.11, 0.08, 0.06), contrast=0.2, rough=0.45, smooth=True)   # dark weathered copper
@@ -804,7 +805,7 @@ def rail_track():
   for j in range(4): bm.faces.new((ends[0][j], ends[1][j], ends[1][(j + 1) % 4], ends[0][(j + 1) % 4]))
   bm.faces.new(ends[0][::-1]); bm.faces.new(ends[1])
   bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) > 1], cuts=24)
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('ballast'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ballast', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); jitter(o, 0.01); finish(o, bal)
   for k in range(60):
@@ -823,7 +824,7 @@ def rail_track():
     bm = bmesh.new(); rows = [[bm.verts.new((x0, yc + y, zr + z)) for (y, z) in RAIL_PROFILE] for x0 in (-L / 2, L / 2)]
     n_ = len(RAIL_PROFILE)
     for j in range(n_): bm.faces.new((rows[0][j], rows[1][j], rows[1][(j + 1) % n_], rows[0][(j + 1) % n_]))
-    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('rail'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('rail', me); bpy.context.collection.objects.link(o)
     me.uv_layers.new(); log_uv(o); finish(o, steel)
     panel(V3((0, yc, zr + 0.1415)), (L, 0.05, 0.007), head, bevel=0.3)   # the bright running band on the head
@@ -1172,7 +1173,7 @@ def post_mill():
     bm = bmesh.new(); vs = [bm.verts.new(V3((sx * Bx + dx, y_, z_))) for dx in (-0.011, 0.011) for (y_, z_) in ((-By, ze), (By, ze), (0, zr))]
     bm.faces.new(vs[0:3][::-1]); bm.faces.new(vs[3:6])
     for i in range(3): bm.faces.new((vs[i], vs[(i + 1) % 3], vs[3 + (i + 1) % 3], vs[3 + i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('gable'); bm.to_mesh(me); bm.free()
+    bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('gable'); bm.to_mesh(me); bm.free()
     go = bpy.data.objects.new('gable', me); bpy.context.collection.objects.link(go); me.uv_layers.new(); log_uv(go); finish(go, 'pine')
   # stones: bed stone on the stone floor, the runner on it, a vat round them; lantern stone nut on the spindle up to the cogs
   Cb = M_sh @ V3((xl_w - 0.085, 0, -(Rg - 0.06)))   # the bottom cog's centre (bottom of the brake wheel)
@@ -1430,7 +1431,7 @@ def canal_lock():
     bm_ = bmesh.new(); vs = [bm_.verts.new((p[0], p[1], z)) for p in pts]; f_ = bm_.faces.new(vs)
     if f_.normal.z < 0: f_.normal_flip()
     ex = bmesh.ops.extrude_face_region(bm_, geom=[f_]); vv = [e for e in ex['geom'] if isinstance(e, bmesh.types.BMVert)]
-    bmesh.ops.translate(bm_, vec=(0, 0, -0.25), verts=vv); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
+    bmesh.ops.translate(bm_, vec=(0, 0, -0.25), verts=vv); bm_.normal_update(); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
     me_ = bpy.data.meshes.new('water'); bm_.to_mesh(me_); bm_.free(); o = bpy.data.objects.new('water', me_); bpy.context.collection.objects.link(o)
     me_.uv_layers.new(); log_uv(o); return finish(o, wm)
   def face_pt(sy, off, ytarget=None, xtarget=None):   # a point on a closed bottom leaf's face line, offset off (+ upstream)
@@ -1607,7 +1608,7 @@ def prism_xz(pts, y0, y1, mat, uv=None):
   bm = bmesh.new(); a = [bm.verts.new((x, y0, z)) for x, z in pts]; b = [bm.verts.new((x, y1, z)) for x, z in pts]
   bm.faces.new(a[::-1]); bm.faces.new(b)
   for k in range(len(pts)): bm.faces.new((a[k], a[(k + 1) % len(pts)], b[(k + 1) % len(pts)], b[k]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('prism'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('prism', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o)
   if uv: uv(o)
@@ -1689,7 +1690,7 @@ def lathe(prof, mat, seg=32, c=(0.0, 0.0), flutes=0, depth=0.0, a0=0.0):
   for k in range(seg):
     for j in range(n - 1): bm.faces.new((rows[k][j], rows[(k + 1) % seg][j], rows[(k + 1) % seg][j + 1], rows[k][j + 1]))
   bm.faces.new([rows[k][0] for k in range(seg)][::-1]); bm.faces.new([rows[k][n - 1] for k in range(seg)])
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('lathe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('lathe', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -1739,7 +1740,7 @@ def street_lamp():
     bm = bmesh.new(); vs = [bm.verts.new(p - nrm * 0.0015) for p in q] + [bm.verts.new(p + nrm * 0.0015) for p in q]
     bm.faces.new(vs[:4][::-1]); bm.faces.new(vs[4:])
     for i in range(4): bm.faces.new((vs[i], vs[(i + 1) % 4], vs[4 + (i + 1) % 4], vs[4 + i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('pane'); bm.to_mesh(me); bm.free()
+    bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('pane'); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new('pane', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, g_); panes.append((q, nrm))
     if k == 0:   # the door pane: an iron frame round it, a knob; hinged on its corner bar side
       for p0, p1 in zip(q, q[1:] + q[:1]): bar(p0 + nrm * 0.006, p1 + nrm * 0.006, 0.006, 'lamp_iron', sides=6)
@@ -2150,7 +2151,7 @@ def ring_lathe(loop, mat, seg=48):
   n = len(loop)
   for k in range(seg):
     for j in range(n): bm.faces.new((rows[k][j], rows[(k + 1) % seg][j], rows[(k + 1) % seg][(j + 1) % n], rows[k][(j + 1) % n]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('ring_lathe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ring_lathe', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -2201,7 +2202,7 @@ def slab(p0, p1, w, t, nrm, mat, bevel=0.0):
   for a in (p0, p1):
     for (i, j) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): vs.append(bm.verts.new(a + v * (i * w / 2) + n * (j * t / 2)))
   for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([vs[k] for k in f])
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('slab'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('slab', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -2211,7 +2212,7 @@ def leg_prism(c0, c1, h, mat):
   for c in (V3(c0), V3(c1)):
     for (i, j) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): vs.append(bm.verts.new((c.x + i * h / 2, c.y + j * h / 2, c.z)))
   for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([vs[k] for k in f])
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('leg'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('leg', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -2526,7 +2527,7 @@ def prism_yz(pts, x0, x1, mat):
   bm = bmesh.new(); a = [bm.verts.new((x0, y, z)) for y, z in pts]; b = [bm.verts.new((x1, y, z)) for y, z in pts]
   bm.faces.new(a[::-1]); bm.faces.new(b)
   for k in range(len(pts)): bm.faces.new((a[k], a[(k + 1) % len(pts)], b[(k + 1) % len(pts)], b[k]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('prism'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('prism', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -2804,7 +2805,7 @@ def _mesh_grid(a, b, z0, z1, pitch, wire, mat):
   for i in range(nv): box(a + u * (off + i * pitch) + n * (-wire) + V3((0, 0, (z0 + z1) / 2)), wire, wire, z1 - z0)
   nh = max(1, int((z1 - z0) / pitch)); offz = (z1 - z0 - (nh - 1) * pitch) / 2
   for k in range(nh): box(a + u * (L / 2) + n * wire + V3((0, 0, z0 + offz + k * pitch)), L, wire, wire)
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('mesh_grid'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('mesh_grid', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -3365,7 +3366,7 @@ def prism(pts, z0, z1):
   bm = bmesh.new(); bot = [bm.verts.new((x, y, z0)) for x, y in pts]; top = [bm.verts.new((x, y, z1)) for x, y in pts]
   bm.faces.new(bot[::-1]); bm.faces.new(top)
   for k in range(len(pts)): bm.faces.new((bot[k], bot[(k + 1) % len(pts)], top[(k + 1) % len(pts)], top[k]))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cutter'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cutter', me); bpy.context.collection.objects.link(o); return o
 
 def heap(c, r, h, mat, seg=20):
