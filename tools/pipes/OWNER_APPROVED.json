@@ -655,11 +655,15 @@
    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -2.5 vs flathead scan -4.8 on 27 checked refs (frame contrast fails on the control too). Reads real; post-launch: tool sits small in frame, shaft and tip plain."
   },
   "bronze_knife": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/bronze_knife.jpg",
-   "decided": "2026-12-18T17:40Z",
-   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -5.0 vs dagger scan -6.7 on 10 checked refs, but by eye it reads as a modern gold-coloured paring knife: smooth pale handle with a bolster, clean bright blade, sheath a flat dark slab. Redo pre-launch: cast blade with midrib and pitted green-brown patina, riveted/cast hilt, a sheath with thickness and stitching or binding."
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/bronze_knife_v2.jpg",
+   "decided": "2026-12-18T19:10Z",
+   "note": "decided by asset thread on the owner's bar after redo v2 (cast dagger-knife: midrib leaf blade, ribbed riveted hilt, pitted green-brown patina, bound leather sheath). CPU 3-view -8.0 level with the dagger scan control (-8.0) on 26 checked refs. Reads as a patinated cast bronze dagger now. Post-launch: sits small in the room shot so hilt detail barely shows; a closer/table framing later.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -5.0 vs dagger scan -6.7 on 10 checked refs, but by eye it reads as a modern gold-coloured paring knife: smooth pale handle with a bolster, clean bright blade, sheath a flat dark slab. Redo pre-launch: cast blade with midrib and pitted green-brown patina, riveted/cast hilt, a sheath with thickness and stitching or binding."
+   }
   },
   "pliers": {
    "status": "postlaunch",
