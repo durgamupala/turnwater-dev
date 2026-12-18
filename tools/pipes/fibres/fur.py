@@ -174,6 +174,7 @@ def fur_on(o, **kw):
     pick = r_.random(n) < share
     d, L = groom(P[pick], N[pick], lo_, r_)
     ob = grow(P[pick], d, N[pick], L, col[pick] * lo_.get('col_mul', 1.0), lo_, name='fur_%d' % li)
+    ob.parent = o; ob.matrix_parent_inverse = o.matrix_world.inverted()   # turns with the subject (prop_shot SIDE_ON)
     print('FUR layer', li, int(pick.sum()), 'len', round(float(np.median(L)), 4))
   for ms in o.material_slots:   # skin under the fur = dense undercoat: darker
     m = ms.material
