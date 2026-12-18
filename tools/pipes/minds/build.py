@@ -223,7 +223,7 @@ def make_shape(kind, d, name):
     if kind == 'rod_path':   # rounded ends, as the physics gate's capsule: a pole's foot meets the ground where the gate says it does
       for p in (pts[0], pts[-1]):
         bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=rw, matrix=mathutils.Matrix.Translation(mathutils.Vector([float(v) for v in p])))
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])   # lathe/extrude order can leave closed shells inside out (glass then refracts wrong)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])   # lathe/extrude order can leave closed shells inside out (glass then refracts wrong)
   me = bpy.data.meshes.new(name); bm.normal_update(); return bm, me
 
 
