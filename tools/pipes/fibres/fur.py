@@ -180,6 +180,13 @@ def fur_on(o, **kw):
   # fibre colour: dense fur scatters light many times, so a fibre must be darker than the coat it makes (col_gain)
   col = col * opts['col_gain']
   lo, hi, F = _frame(P, opts); zf = (P[:, 2] - lo[2]) / max(hi[2] - lo[2], 1e-6)
+  _alb = (P @ F); _alb = (_alb - _alb.min()) / max(np.ptp(_alb), 1e-6)
+  bare = bare & (_alb > 1 - opts.get('bare_share', 0.25))   # eyes/nose/lips are in the head end: dark coat marks elsewhere keep their fur
+  if opts.get('bare_r', 0) and bare.any():   # eyes/nostrils: a ring round each dark spot stays bare too, or fur closes over the eye
+    from mathutils.kdtree import KDTree
+    kd = KDTree(int(bare.sum())); [kd.insert(p_, i) for i, p_ in enumerate(P[bare])]; kd.balance()
+    near = np.array([kd.find(p_)[2] < opts['bare_r'] for p_ in P])
+    bare = bare | near
   keep = (zf > opts['hoof_z']) & ~bare
   if opts.get('horn_thin'):   # horns/antlers = thin tubes above horn_z in the head end (by shape: colour failed, a zone left the face bare)
     import mathutils, mathutils.bvhtree as _bvh
