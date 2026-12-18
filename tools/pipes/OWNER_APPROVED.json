@@ -226,13 +226,15 @@
    "note": "owner: OK now, redo pre-launch"
   },
   "iron_hatchet": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "job": "dev3d",
-   "sheet": "p56/results/dev3d/final/photo/OWNER_iron_hatchet_iron_hatchet_room.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/iron_hatchet.jpg",
-   "decided": "2026-12-13T02:48Z",
-   "note": "owner: OK now, redo pre-launch"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/iron_hatchet.jpg",
+   "decided": "2026-12-18T06:20Z",
+   "note": "decided by asset thread on the owner's bar after the 18 Dec redo (3-view CPU -12.61 vs real-scan control -15.25 on checked refs, mostly outdoor). Shape and forged dark head with bright edge read real. Post-launch: handle reads smooth, plain and new (add grain, grip wear, darkened hand oils).",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner: OK now, redo pre-launch"
+   }
   },
   "plank_chest": {
    "status": "final",
