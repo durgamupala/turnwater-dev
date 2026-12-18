@@ -161,9 +161,16 @@ if HL > 0:
   # shaded dark skin under the chin passes the colour test too (forced to Head it tore when the head turned): below eye
   # level only points standing off the posed body (hair volume) count as hair; skin lies on it
   ez = (Aw @ np.append(np.array(arm.pose.bones['Head'].head), 1))[2] + 0.06
-  for i in np.nonzero(hair & (Sb[:, 2] < ez))[0]:
+  # (grey hair lying on the shoulder beside the face is not skin: only tinted dark points count, RIG_HAIR_SKIN_SAT)
+  for i in np.nonzero(hair & (Sb[:, 2] < ez) & (sat_ > float(E('RIG_HAIR_SKIN_SAT', '0.18'))))[0]:
     if bbvh.find_nearest(Vector(Sb[i]))[3] < float(E('RIG_HAIR_OFF_MM', '12')) / 1000: hair[i] = False
   hi = names.index('Head'); Ws[hair] = 0; Ws[hair, hi] = 1; rep['hair_verts'] = int(hair.sum())
+  # hair lying on the shoulders (below the neck base) rides the upper chest only: led by the arm bones it lifted past
+  # the mouth whenever the arm moved (Ama 042, dark smear beside the mouth in profile)
+  njx = (Aw @ np.append(np.array(arm.pose.bones['neck_01'].head), 1))[:3]
+  shh = (lum_ < HL) & (sat_ < 0.3) & ~hair & (Sb[:, 2] > nz - float(E('RIG_SHOULDER_HAIR_CM', '10')) / 100) & (np.linalg.norm(Sb[:, :2] - njx[:2], axis=1) < 0.22)
+  if E('RIG_SHOULDER_HAIR', 'drop') == 'chest': s3 = names.index('spine_03'); Ws[shh] = 0; Ws[shh, s3] = 1
+  rep['shoulder_hair_verts'] = int(shh.sum())
 Ww = np.zeros_like(Ws); np.add.at(Ww, weld, Ws); cnt = np.bincount(weld, minlength=ns).astype(np.float32); Ww /= np.maximum(cnt, 1)[:, None]
 ed_all = ed; ed = ed[np.abs(Ww[ed[:, 0]] - Ww[ed[:, 1]]).sum(1) < 1.2]   # no smoothing across a palm/hip seam
 deg = np.bincount(ed.ravel(), minlength=ns).astype(np.float32)
@@ -247,11 +254,13 @@ else:
 st = (L1 / np.maximum(L0, 1e-5)).max(1)
 cut = (contact & (st > 1.5)) | ((st > float(E('RIG_CUT', '5'))) & (L1.max(1) > 0.01) & limbf)
 if E('RIG_GROW', '1') == '1': cut |= legleg
+# shoulder hair (scan pose only: it hung there because her head was turned) goes; the head's fibres fall over the shoulders
+if HL > 0 and E('RIG_SHOULDER_HAIR', 'drop') == 'drop': cut |= shh[ST].any(1)
 if E('RIG_CUT_HEAD', '') and E('RIG_GROW', '1') == '1':   # under-chin skin stretches when the neck pose is corrected: own limit
   hf = hb_[ST].any(1) & ~armf & ~(hb_[ST].any(1) & tb_[ST].any(1))
   cut[hf] = (st[hf] > float(E('RIG_CUT_HEAD', '5'))) & (L1[hf].max(1) > 0.01)
 rep['cut_faces'] = int(cut.sum()); rep['contact_faces'] = int(contact.sum())
-if E('RIG_DEBUG', ''): np.savez(E('RIG_DEBUG', ''), b0=idx4[:, 0], names=np.array(names), lab=lab if E('RIG_GROW', '1') == '1' else dom, seed=seed if E('RIG_GROW', '1') == '1' else dom, Sb=Sb, R=R, ST=ST, dom=dom, cut=cut, P=Pb, Pdom=ch[np.argmax(Wb, 1)], Cs=Cs)
+if E('RIG_DEBUG', ''): np.savez(E('RIG_DEBUG', ''), b0=idx4[:, 0], names=np.array(names), lab=lab if E('RIG_GROW', '1') == '1' else dom, seed=seed if E('RIG_GROW', '1') == '1' else dom, Sb=Sb, R=R, ST=ST, dom=dom, cut=cut, P=Pb, Pdom=ch[np.argmax(Wb, 1)], Cs=Cs, Rr=R, hair=hair if HL > 0 else np.zeros(ns, bool))
 # the scan's own hands are not usable when they were hidden (Ama: in her back pockets, fused with the denim): scan
 # points that lie on the posed body's hands (RIG_HAND_CM) go; the backing body's hand comes out of the scan wrist
 HANDK = ('hand', 'index', 'middle', 'pinky', 'ring', 'thumb'); Phand = np.array([any(k in names[j] for k in HANDK) for j in np.argmax(Wb, 1)])
@@ -269,6 +278,38 @@ if HS > 0:
   r, g, b = Cs[:, 0], Cs[:, 1], Cs[:, 2]; skinhue = (r >= g) & (g >= b * 0.8)
   held = hdom & (sat > HS) & ~skinhue
   cut |= held[ST].any(1); rep['held_verts'] = int(held.sum())
+# the scan's neck skin only fits the scan's own head turn (Ama 042: 38 deg): unposed and posed again it tears into
+# shards under the chin. RIG_NECK_SWAP=1 drops the scan's SKIN from the collar up to just under the chin (rest frame)
+# and lets the fitted backing neck (smooth, one skin tone) show there; the backing under the jaw stays for it
+NSW = E('RIG_NECK_SWAP', '') == '1'; nsw_z = None
+if NSW:
+  rz = lambda b: (Aw @ np.append(np.array(arm.data.bones[b].head_local), 1))[:3]
+  hj, nj = rz('Head'), rz('neck_01')
+  mx_, mn_ = Cs.max(1), Cs.min(1); sat_ = (mx_ - mn_) / np.maximum(mx_, 1e-6)
+  skin_s = (Cs[:, 0] >= Cs[:, 1]) & (Cs[:, 1] >= Cs[:, 2] * 0.8) & (sat_ > 0.25) & (sat_ < 0.85)
+  if HL > 0: skin_s &= ~hair
+  hd = Ws.argmax(1) == names.index('Head')
+  NR = vnorm(R, ST)   # the chin = lowest forward-facing face skin ahead of the jaw angle (under-chin faces point down)
+  facef = skin_s & hd & (R[:, 1] < hj[1] - 0.06) & (NR[:, 1] < -0.6) & (np.abs(R[:, 0] - hj[0]) < 0.05)
+  chin = float(np.percentile(R[facef, 2], 0.5)) if facef.sum() > 50 else hj[2] - 0.08
+  rep['chin_dbg'] = [round(float(x), 3) for x in (hj[2], nj[2], np.percentile(R[facef, 2], 0.5), np.percentile(R[facef, 2], 5), R[facef, 1].min())]
+  z0 = nj[2] - float(E('RIG_NECK_SWAP_LO_CM', '8')) / 100; z1 = chin - float(E('RIG_NECK_SWAP_GAP_CM', '0.5')) / 100
+  nsw = skin_s & (R[:, 2] > z0) & (R[:, 2] < z1) & (np.abs(R[:, 0] - hj[0]) < 0.09)
+  # the jaw underside rises toward the ears (above the chin height): skin there facing down tears the same way
+  JU = float(E('RIG_NECK_SWAP_JAW_CM', '4')) / 100
+  yfr = float(R[facef, 1].min()) if facef.sum() > 50 else hj[1] - 0.17
+  nsw |= skin_s & (NR[:, 2] < -0.55) & (R[:, 1] > yfr + float(E('RIG_NECK_SWAP_BACK_CM', '4')) / 100) & (R[:, 2] < chin + JU) & (R[:, 2] > z0) & (np.abs(R[:, 0] - hj[0]) < 0.09)
+  # the neck rises toward the ears above the chin height: neck skin there is led by the chest/neck bones, not the head
+  nsw |= skin_s & ~hd & (R[:, 2] > z0) & (R[:, 2] < hj[2]) & (np.abs(R[:, 0] - hj[0]) < 0.09)
+  # hair locks in front of the neck (Ama 042: hair that hung beside her turned face, led by the chest once the head is
+  # straight) sit under the chin like a beard: dark, grey-ish, chest-led points ahead of the neck go (lit hair, not skin)
+  lumc = Cs @ np.array([0.2126, 0.7152, 0.0722])
+  lock = (lumc < float(E('RIG_NECK_LOCK_LUMA', '0.06'))) & (sat_ < 0.3) & ~hd & (R[:, 2] > z0) & (R[:, 2] < chin + 0.04) & (np.abs(R[:, 0] - hj[0]) < 0.12) & (R[:, 1] < nj[1] - 0.03)
+  # thin dark hair shreds along the jaw below the mouth (Head-led, inside the face box so no fibres grow there)
+  lock |= (lumc < float(E('RIG_JAW_SHRED_LUMA', '0.12'))) & (sat_ < 0.3) & hd & (R[:, 2] > z0) & (R[:, 2] < chin + float(E('RIG_JAW_SHRED_CM', '5')) / 100) & (np.abs(R[:, 0] - hj[0]) < 0.12) & (R[:, 1] < hj[1] - 0.02) & (R[:, 1] > yfr + 0.05)
+  nsw |= lock; rep['neck_locks'] = int(lock.sum())
+  nsw_z = (z0, z1 + 0.01, chin, hj[1]); nsw_col = np.median(Cs[nsw], 0) if nsw.sum() > 20 else None
+  cut |= nsw[ST].any(1); rep['neck_swap'] = [int(nsw.sum()), round(chin, 3), round(z0, 3)]
 # ---- 4. new skinned mesh
 for pb in arm.pose.bones: pb.rotation_quaternion = Quaternion((1, 0, 0, 0)); pb.location = (0, 0, 0)
 bpy.context.view_layer.update()
@@ -325,6 +366,27 @@ for m in sm.materials:
   if m: m.name = 'skin_scan'   # 'skin' prefix: the body for the shared tools (shots, audits)
 so.parent = arm; so.matrix_parent_inverse = arm.matrix_world.inverted()
 mod = so.modifiers.new('Armature', 'ARMATURE'); mod.object = arm
+# small holes in the scanned hands (fingers the scanner could not see between) show the dark inside of the hand as
+# black specks. Weld the hand region by distance (UV islands are split meshes) and close holes up to RIG_HOLE_SIDES
+# edges; the new faces take the UV of their own vertices from a neighbouring face (a few mm of stretched skin)
+HSD = int(E('RIG_HOLE_SIDES', '16'))
+if HSD > 0:
+  bmh = bmesh.new(); bmh.from_mesh(sm); dl = bmh.verts.layers.deform.verify(); uvh = bmh.loops.layers.uv.active
+  oil = bmh.verts.layers.int.new('oi'); bmh.verts.ensure_lookup_table()
+  for v in bmh.verts: v[oil] = v.index
+  hidx = [names.index(n) for n in names if any(k in n for k in HANDK)]
+  hverts = [v for v in bmh.verts if sum(v[dl].get(g, 0) for g in hidx) > 0.5]
+  bmesh.ops.remove_doubles(bmh, verts=hverts, dist=2e-5)
+  hs = set(v for v in bmh.verts if v.is_valid and sum(v[dl].get(g, 0) for g in hidx) > 0.5)
+  bed = [e for e in bmh.edges if e.is_boundary and e.verts[0] in hs and e.verts[1] in hs]
+  nf0 = len(bmh.faces); res = bmesh.ops.holes_fill(bmh, edges=bed, sides=HSD); newf = res['faces']
+  for f in newf:
+    for l in f.loops:
+      old = next((l2 for l2 in l.vert.link_loops if l2.face not in newf), None)
+      if old is not None: l[uvh].uv = old[uvh].uv
+    f.material_index = 0
+  bmh.verts.ensure_lookup_table(); oi_ = np.array([v[oil] for v in bmh.verts]); alive = alive[oi_]; idx4, W4 = idx4[oi_], W4[oi_]; ns = len(oi_)
+  bmh.verts.layers.int.remove(oil); rep['hand_holes_filled'] = len(newf); bmh.to_mesh(sm); bmh.free(); sm.update()
 # backing: the fitted D body (closed surface, same skeleton weights) kept RIG_BACK_MM under the scan wherever the scan
 # is near, so spots the scan never saw (armpits, hip skin under her hands, hands) show a surface, not a hole; coloured
 # per vertex from the nearest scan point (denim under the pockets, skin at the wrist)
@@ -347,6 +409,17 @@ if BACK > 0:
   skd = KDTree(int(skin_a.sum()))
   for j, i in enumerate(np.nonzero(skin_a)[0]): skd.insert(Vector(Rw[i]), int(i))
   skd.balance(); neckb = np.array([names[j] in ('neck_01', 'Head') for j in np.argmax(Wb, 1)])
+  # the shirt side the arm touched is cut open: the torso backing seen through it took the nearest point (the arm's
+  # skin) = dark smears. Torso backing takes the nearest TORSO-labelled cloth point instead (RIG_BACK_TORSO_CLOTH)
+  tkd = None
+  if E('RIG_BACK_TORSO_CLOTH', '1') == '1' and E('RIG_GROW', '1') == '1':
+    tc = (lab[alive] == 0) & ~skin_a; tkd = KDTree(int(tc.sum()))
+    for i in np.nonzero(tc)[0]: tkd.insert(Vector(Rw[i]), int(i))
+    tkd.balance(); torsob = np.array([chain(names[j]) in ('core', 'hip') and names[j] not in ('neck_01', 'Head') for j in np.argmax(Wb, 1)])
+    # hips/legs under the hem (the scan's hands hid her front crotch): never paint them from an ARM point (skin patch)
+    na_ = ~np.isin(lab[alive], [1, 2]); nkd = KDTree(int(na_.sum()))
+    for i in np.nonzero(na_)[0]: nkd.insert(Vector(Rw[i]), int(i))
+    nkd.balance(); legb = np.array([chain(names[j]).startswith('leg') or chain(names[j]) == 'hip' for j in np.argmax(Wb, 1)])
   for i in range(len(Vb)):
     q, n, fi, dd = rbvh.find_nearest(Vector(Vb[i]))
     if q is not None and dd < 0.03:
@@ -356,12 +429,20 @@ if BACK > 0:
     if skin_a.any():   # an exposed neck/collar spot takes skin when skin is about as near as the collar cloth
       c2, j2, d2 = skd.find(Vector(Vb[i]))
       if neckb[i] or (not skin_a[j1] and d1 > BACK + 0.004 and d2 < 1.6 * d1 + 0.005): j = j2
+    if tkd is not None and torsob[i] and not skin_a[j]:
+      c3, j3, d3 = tkd.find(Vector(Vb[i]))
+      if j3 is not None and d3 < 0.1: j = j3
+    elif tkd is not None and torsob[i] and skin_a[j] and d1 > BACK + 0.004:   # arm skin painted on the torso side
+      c3, j3, d3 = tkd.find(Vector(Vb[i]))
+      if j3 is not None and d3 < 1.5 * d1 + 0.01: j = j3
+    if tkd is not None and (legb[i] or torsob[i]) and lab[alive[j]] in (1, 2): j = nkd.find(Vector(Vb[i]))[1]
     Cb[i] = Cs[alive[j]]
   Vb = (Vb - Mb[:3, 3]) @ np.linalg.inv(Mb[:3, :3]).T; bm_.vertices.foreach_set('co', Vb.ravel()); bm_.update()
   ca = bm_.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[Cb, np.ones(len(Cb))].ravel().astype(np.float32))
   mat = bpy.data.materials.new('back_skin'); mat.use_nodes = True; nt = mat.node_tree
   bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); cn = nt.nodes.new('ShaderNodeVertexColor'); cn.layer_name = 'Col'
   nt.links.new(cn.outputs['Color'], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = 0.65
+  dimg = next((n.image for m in bm_.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.size[0] >= 1024), None)
   bm_.materials.clear(); bm_.materials.append(mat)
   # the scan's head (face, hair) is whole: a backing head only pokes through the hair
   hv = np.array([names[j] == 'Head' for j in np.argmax(Wb, 1)])
@@ -371,6 +452,41 @@ if BACK > 0:
   for i in range(len(Vb)):
     p = Vector(Vw[i]); nn = Vector(Nw[i])
     if rbvh.ray_cast(p + nn * 5e-4, nn, 0.05)[0] is None and rbvh.ray_cast(p - nn * 5e-4, -nn, 0.03)[0] is not None: outside[i] = True
+  if nsw_z is not None:   # neck band backing: never 'outside' (the scan there is gone), under-jaw head backing kept
+    xin = np.abs(Vw[:, 0] - hj[0]) < 0.1
+    inb = (Vw[:, 2] > nsw_z[0]) & (Vw[:, 2] < nsw_z[1]) & xin
+    far = np.array([rkd.find(Vector(p))[2] > float(E('RIG_NECK_SWAP_FAR_MM', '6')) / 1000 for p in Vw])   # where the scan skin was taken away
+    zin = xin & (Vw[:, 2] > nsw_z[0] - 0.03) & (Vw[:, 2] < nsw_z[2] + 0.03)
+    # backing in front of the collar: dropping it opens a hole into the shirt, keeping it paints skin on the collar;
+    # tuck it behind the scan along its inward ray instead
+    tuck = zin & outside & ~far; Vt = Vw.copy()
+    for i in np.nonzero(tuck)[0]:
+      h_ = rbvh.ray_cast(Vector(Vw[i] - Nw[i] * 5e-4), Vector(-Nw[i]), 0.03)
+      if h_[0] is not None: Vt[i] = Vw[i] - Nw[i] * (h_[3] + BACK)
+    if tuck.any():
+      Vl = (Vt - Mb[:3, 3]) @ np.linalg.inv(Mb[:3, :3]).T; bm_.vertices.foreach_set('co', Vl.ravel()); bm_.update()
+    rep['neck_tuck'] = int(tuck.sum()); outside &= ~zin
+    jaw = xin & (Vw[:, 2] < nsw_z[2] + float(E('RIG_NECK_SWAP_JAW_CM', '4')) / 100 + 0.005) & (Vw[:, 1] < nsw_z[3] + 0.02); hv &= ~jaw
+    # neck tone: nearest skin colour, smoothed over the backing surface (the albedo keeps shade under the chin)
+    sm_ = inb | jaw
+    for i in np.nonzero(sm_)[0]: Cb[i] = Cs[alive[skd.find(Vector(Vw[i]))[1]]]   # skin only (never the collar cloth)
+    E2 = np.concatenate([Tb0[:, [0, 1]], Tb0[:, [1, 2]], Tb0[:, [2, 0]]]); E2 = E2[sm_[E2[:, 0]] & sm_[E2[:, 1]]]
+    dg = np.bincount(E2.ravel(), minlength=len(Cb)).astype(float)
+    for _ in range(int(E('RIG_NECK_SWAP_BLUR', '40'))):
+      t = np.zeros_like(Cb); np.add.at(t, E2[:, 0], Cb[E2[:, 1]]); np.add.at(t, E2[:, 1], Cb[E2[:, 0]])
+      k_ = sm_ & (dg > 0); Cb[k_] = 0.5 * Cb[k_] + 0.5 * t[k_] / dg[k_, None]
+    Cb[sm_] *= float(E('RIG_NECK_SWAP_TONE', '0.85'))
+    # the fitted body's own texture was baked from this scan in the scan pose: her real neck skin (creases, tone) at
+    # 2k, far better than per-vertex colour. Neck-band faces take it (second material); the rest keeps vertex colour
+    if dimg is not None and E('RIG_NECK_SWAP_TEX', '1') == '1':
+      m2 = bpy.data.materials.new('back_neck_skin'); m2.use_nodes = True; n2 = m2.node_tree; b2 = next(n for n in n2.nodes if n.type == 'BSDF_PRINCIPLED')
+      ti = n2.nodes.new('ShaderNodeTexImage'); ti.image = dimg; n2.links.new(ti.outputs['Color'], b2.inputs['Base Color']); b2.inputs['Roughness'].default_value = 0.6
+      bm_.materials.append(m2); pi = np.zeros(len(bm_.polygons), np.int64)
+      for f_ in bm_.polygons:
+        if sm_[list(f_.vertices)].mean() > 0.5: pi[f_.index] = 1
+      bm_.polygons.foreach_set('material_index', pi); rep['neck_tex_faces'] = int(pi.sum())
+    ca.data.foreach_set('color', np.c_[Cb, np.ones(len(Cb))].ravel().astype(np.float32))
+    rep['neck_back'] = int(inb.sum())
   rep['back_outside'] = int(outside.sum()); hv |= outside
   # the scan's shoes are whole: a backing foot only pokes through them as crumpled white skin when the foot swings
   hv |= np.array([names[j].startswith(('foot_', 'ball_')) for j in np.argmax(Wb, 1)])
