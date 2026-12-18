@@ -55,6 +55,9 @@ for id in $IDS; do for s in $(seq 1 $N); do
     [ -f $R/${id}_${s}_ctrl.glb ] && { VIEWS=${IN_VIEWS:-3} CAM_FROM=$R/shots/${id}_${s}_in_interiors.json ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $R/${id}_${s}_ctrl.glb $R/shots/${id}_${s}_ctrl 960 > $R/shots/${id}_${s}_ctrl.log 2>&1 || true; }
   fi
 done; done
+# 18 Dec: RENDER_ONLY=1 = the pod does only GPU work (build, weather bake, furnish, shots, controls) and pushes shots;
+# scoring (photo_ref, colour, paste, world rules, coincident, audits) runs on CPU from the pushed results (~1 h of a pod job)
+if [ "${RENDER_ONLY:-0}" = 1 ]; then rm -f $R/*_furnished.glb $R/*_ctrl.glb $R/*_street.glb; echo "RENDER_ONLY_DONE $IDS"; exit 0; fi
 python3 - $R $P/buildings.json "$IDS" $N > $R/photo_items.json <<'PY'
 import json, sys, os, glob, re
 R, S, IDS, N = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3].split(), int(sys.argv[4])
