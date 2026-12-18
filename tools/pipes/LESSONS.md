@@ -1252,3 +1252,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Crane on the car pipeline (17 Dec, vehicles thread hukg42)
 - Problem: raising a hollow cab's bevel (0.12 -> 0.28) made the boxes_cut hollowing drop whole walls; every gate still PASSED. Cause: bevelled shell + room cutter boolean fails silently. Fix: keep shell bevel <= ~0.12 on boxes_cut shells. Gate: FIT mass drift (36 t -> 31 t) was the only signal; check mass after any shell edit and look at the render.
 - Problem: coplanar FAIL with no part names (craft merges LOD0). Fix: run qa/coincident.py on raw_5.glb (form coordinates) and read the hit points against the form code; two hole cutters sharing a sill plane and seal strips flush with a shell face were the causes.
+
+## Typicality fails on the SHOT, not the car (18 Dec, vehicles thread hukg42)
+- Problem: the hatchback beats a real scanned car on realness (-3.1 vs -4.0 bar) but fails typicality (rank 0.08, bar 0.3); body edits (screen rake, wheel size, nose height, front 3/4 view, two street backdrops) never moved it.
+- Check: vehicles/lab/typ/matte.py inpaints our car out of our own render (cv2 TELEA) and pastes rembg cutouts of 8 REAL hatchback photos (not in the judging set) into the same shot; typ.py scores CLIP typicality on the same refs. Real cars: 0.63-0.79 (best rank 0.23); ours 0.75-0.76, better than 6 of 8. The empty shot alone is 0.65.
+- Rule: before tuning an object for typicality, paste real photos into the exact shot. If real ones fail too, the bar is unreachable in that rig: fix the rig (or judge relative to the pasted real-photo control), not the object. CLIP text probe (lab/typ/txt.py) is a quick hint ("plain", "small wheels") but single-render CLIP noise is ~0.02.
+- Kept: hatchback screen_top_x 0.25 (more upright screen): realness -3.49 -> -3.08 (3-view median).

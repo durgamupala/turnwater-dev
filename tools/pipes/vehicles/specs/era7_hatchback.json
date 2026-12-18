@@ -51,7 +51,7 @@
  "fit": {
   "form": "hatchback",
   "screen_base_x": 1.08,
-  "screen_top_x": -0.02,
+  "screen_top_x": 0.25,
   "hatch_x": -1.32,
   "hatch_pow": 1.0,
   "nose_drop": 0.31,
@@ -160,7 +160,8 @@
   "density_note": "seats (foam), plastics, glass, alloy wheels and tyres modelled solid; body skin by area",
   "steer_deg": 38,
   "bump_m": 0.08,
-  "clearcoat": false, "coat_rough": 0.04,
+  "clearcoat": false,
+  "coat_rough": 0.04,
   "smooth_deg": 20,
   "weighted_normals": true,
   "grime": 0.12,
