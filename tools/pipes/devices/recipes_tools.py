@@ -340,7 +340,7 @@ def _wood_chisel_real():
 
 def wood_chisel():
   # CHISEL_REAL=0 builds the earlier chisel exactly
-  return _wood_chisel_real() if os.environ.get('CHISEL_REAL', '0') != '0' else _wood_chisel_v1()
+  return _wood_chisel_real() if os.environ.get('CHISEL_REAL', '1') != '0' else _wood_chisel_v1()   # 18 Dec: real build default (honed edge + ground steel: detail_gate; the 15 Dec 'worse' score was on unchecked refs)
 R_['wood_chisel'] = wood_chisel
 
 _PUNCH = {'1': '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.', '7': '##### ....# ...#. ..#.. .#... .#... .#...',
