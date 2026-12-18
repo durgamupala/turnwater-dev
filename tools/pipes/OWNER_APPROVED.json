@@ -671,6 +671,13 @@
    "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/pliers.jpg",
    "decided": "2026-12-18T18:50Z",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -5.6 vs real control -8.6 on 17 checked refs (TABLE_SAT 0.5). Reads real; post-launch: handles read long and thin, jaw teeth/cutter and pivot rivet plain, no wear on the steel."
+  },
+  "tape_measure": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/tape_measure.jpg",
+   "decided": "2026-12-18T19:12Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -6.7 vs -9.4 on 8 checked refs (control is a pliers scan: no tape scan exists). Yellow case, printed scale and pencil read real. Post-launch: case reads as a plain rounded box (refs: moulded grip shell, lock button, belt clip), end hook small."
   }
  }
 }
