@@ -270,16 +270,19 @@
    "recipe": "hand_saw",
    "name": "carpenter's hand saw",
    "era": "V",
-   "photo_query": "carpenter's handsaw wooden handle | panel saw woodworking | crosscut handsaw | rip saw wooden handle | old hand saw on workbench",
+   "photo_query": "handsaw | hand saw | panel saw | crosscut saw | rip saw | met:saw",
    "not": [
+    "a bench vise",
+    "a bow saw",
     "a chainsaw",
     "a circular saw",
-    "a bow saw",
-    "a pruning saw",
-    "a two-man saw",
     "a drawing or catalogue page",
+    "a japanese pull saw",
+    "a monkey wrench",
+    "a pruning saw",
     "a sawmill machine",
-    "a japanese pull saw"
+    "a two-man saw",
+    "a workbench"
    ],
    "not_title": [
     "logo",
