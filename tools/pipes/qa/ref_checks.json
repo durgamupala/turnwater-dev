@@ -7675,7 +7675,7 @@
  },
  "tape_measure": {
   "by": "devices-0pmsp1",
-  "date": "2026-12-15 17:19 UTC",
+  "date": "2026-12-18 19:05 UTC",
   "drop": [
    "File:2023 Metr krawiecki.jpg",
    "File:Blue tape measure.jpg",
@@ -7685,12 +7685,13 @@
    "File:Free coiled tape measure healthy living stock photo Creative Commons (3209939998).jpg",
    "File:Measuring Tape Inch+CM.jpg",
    "File:Measuring tape ubt 203.JPG",
+   "File:Plastic tape measure.jpg",
    "File:Sewing tape measure.jpg",
    "File:Tape measure.JPG",
    "File:Tape measures - centymetr.jpg"
   ],
-  "keep_n": 9,
-  "note": "dropped soft sewing tapes and a blade close-up; kept case tapes",
+  "keep_n": 8,
+  "note": "18 Dec: dropped coiled sewing tape; 8 retractable tapes kept",
   "query": "tape measure | measuring tape 5m | retractable tape measure",
   "seen": [
    "File:2023 Metr krawiecki.jpg",
@@ -7703,6 +7704,7 @@
    "File:Measuring Tape Inch+CM.jpg",
    "File:Measuring tape ubt 203.JPG",
    "File:Measuring-tape.jpg",
+   "File:Plastic tape measure.jpg",
    "File:Sewing tape measure.jpg",
    "File:SvinovaciMetr.jpg",
    "File:Tape Measure (4915969081).jpg",
