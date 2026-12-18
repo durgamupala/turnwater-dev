@@ -1078,7 +1078,7 @@
    "recipe": "wood_chisel",
    "name": "wood chisel",
    "era": "IV",
-   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel | oi:Chisel",
+   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel | firmer chisel | woodworking chisel | socket chisel | oi:Chisel | met:chisel",
    "not_title": [
     "Model chisel",
     "Model of a chisel",
@@ -1092,6 +1092,7 @@
    "room": "modern",
    "place": "table",
    "shot": {
+    "METER": "0.56",
     "TABLE_SAT": "0.5",
     "FILL": "0.8",
     "MIN_DIST": "0.2",
