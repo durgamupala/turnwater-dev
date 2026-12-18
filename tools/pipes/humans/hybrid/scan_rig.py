@@ -32,6 +32,14 @@ def evald(o):
 for pb in arm.pose.bones:
   pb.rotation_mode = 'QUATERNION'
   if pb.name in fj['scan_pose'] and pb.name not in E('RIG_REST', '').split(','): pb.rotation_quaternion = Quaternion(fj['scan_pose'][pb.name])
+# the fit can twist the neck wrongly (Ama 042: 38 deg): RIG_HEAD_YAW (deg, measured by scan_face.py face_yaw_deg on a first
+# rig) is added half to neck_01, half to Head about their own long axis, so the unposed face looks straight ahead
+HY = float(E('RIG_HEAD_YAW', '0'))
+if HY:   # about the world vertical through each bone's head (a turn about the bone axis also rolled the head)
+  bpy.context.view_layer.update(); up = (arm.matrix_world.inverted().to_3x3() @ Vector((0, 0, 1))).normalized()
+  for n in ('neck_01', 'Head'):
+    pb = arm.pose.bones[n]; piv = pb.head.copy(); Rm = Quaternion(up, np.radians(HY / 2)).to_matrix().to_4x4()
+    pb.matrix = Matrix.Translation(piv) @ Rm @ Matrix.Translation(-piv) @ pb.matrix; bpy.context.view_layer.update()
 bpy.context.view_layer.update()
 Aw = np.array(arm.matrix_world)
 def jhead(n): return (Aw @ np.append(np.array(arm.pose.bones[n].head), 1))[:3]
@@ -90,6 +98,17 @@ for i in range(ns):
   for _, j, _ in kd.find_range(Vector(Sb[i]), 1e-5):
     if j < weld[i]: weld[i] = j
 ed = np.concatenate([ST[:, [0, 1]], ST[:, [1, 2]], ST[:, [2, 0]]]); ed = weld[ed]; ed = ed[ed[:, 0] != ed[:, 1]]
+# scan colour per vertex (for the backing), from a small copy of its texture
+img = next((n.image for m in sm.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+Cs = np.full((ns, 3), 0.2)
+if img is not None:
+  sm_img = img.copy(); sm_img.scale(1024, 1024); px = np.empty(1024 * 1024 * 4, np.float32); sm_img.pixels.foreach_get(px)
+  px = px.reshape(1024, 1024, 4)[..., :3]; px = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+  uvl = sm.uv_layers.active.data; uv = np.empty(len(uvl) * 2); uvl.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+  lv = np.empty(len(sm.loops), np.int64); sm.loops.foreach_get('vertex_index', lv)
+  uvv = np.zeros((ns, 2)); uvv[lv] = uv
+  xi = np.clip((uvv[:, 0] % 1) * 1023, 0, 1023).astype(int); yi = np.clip((uvv[:, 1] % 1) * 1023, 0, 1023).astype(int)
+  Cs = px[yi, xi]; bpy.data.images.remove(sm_img)
 # limb labels by growth over the scan surface: a loose sleeve or shirt hem hanging beside the arm is closer to the arm
 # in space but joined to the torso on the surface. Seeds = scan points that sit on one limb of the posed body without
 # doubt; every other point takes the label of the nearest seed ALONG THE SURFACE, then its weights from that limb only
@@ -128,6 +147,14 @@ if E('RIG_GROW', '1') == '1':
   for i in np.nonzero(lab != Dch[PJ])[0]:
     j = ckd[lab[i]].find(Vector(Sb[i]))[1]; Ws[i] = Wb[j]; moved_ += 1
   rep['grow_seeds'] = int(seed.sum()); rep['grow_relabel'] = moved_
+# scalp hair (dark, grey-ish, above the neck base) rides the head: weighted to the shoulders it tore away from the chin
+# whenever the head turned (Ama 042). Springs come on top later.
+HL = float(E('RIG_HAIR_LUMA', '0.12'))
+if HL > 0:
+  mx_, mn_ = Cs.max(1), Cs.min(1); sat_ = (mx_ - mn_) / np.maximum(mx_, 1e-6); lum_ = Cs @ np.array([0.2126, 0.7152, 0.0722])
+  nz = (Aw @ np.append(np.array(arm.pose.bones['neck_01'].head), 1))[2]
+  hair = (lum_ < HL) & (sat_ < float(E('RIG_HAIR_SAT', '0.3'))) & (Sb[:, 2] > nz - 0.03)
+  hi = names.index('Head'); Ws[hair] = 0; Ws[hair, hi] = 1; rep['hair_verts'] = int(hair.sum())
 Ww = np.zeros_like(Ws); np.add.at(Ww, weld, Ws); cnt = np.bincount(weld, minlength=ns).astype(np.float32); Ww /= np.maximum(cnt, 1)[:, None]
 ed = ed[np.abs(Ww[ed[:, 0]] - Ww[ed[:, 1]]).sum(1) < 1.2]   # no smoothing across a palm/hip seam
 deg = np.bincount(ed.ravel(), minlength=ns).astype(np.float32)
@@ -173,13 +200,16 @@ if E('RIG_GROW', '1') == '1':
   lf = lab[ST]; armf = ((lf == 1) | (lf == 2)).any(1)
   lowv = ((lab == 0) & np.isin(dom, ['hip'])) | (lab == 3) | (lab == 4)
   contact = (armf & lowv[ST].any(1)) | ((lf == 1).any(1) & (lf == 2).any(1))
-  limbf = armf
+  # hair (on the head) lying on the shoulders/back is contact too: cut where Head meets the torso/arm bones
+  hb_ = np.array([n == 'Head' for n in names])[idx4[:, 0]]; tb_ = np.array([n in ('spine_03', 'spine_02', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r') for n in names])[idx4[:, 0]]
+  contact |= hb_[ST].any(1) & tb_[ST].any(1)
+  limbf = armf | contact | hb_[ST].any(1)   # chin fused to the collar/neck when the scan's head was turned
 else:
   limbf = np.ones(len(ST), bool)
 st = (L1 / np.maximum(L0, 1e-5)).max(1)
 cut = (contact & (st > 1.5)) | ((st > float(E('RIG_CUT', '5'))) & (L1.max(1) > 0.01) & limbf)
 rep['cut_faces'] = int(cut.sum()); rep['contact_faces'] = int(contact.sum())
-if E('RIG_DEBUG', ''): np.savez(E('RIG_DEBUG', ''), lab=lab if E('RIG_GROW', '1') == '1' else dom, seed=seed if E('RIG_GROW', '1') == '1' else dom, Sb=Sb, R=R, ST=ST, dom=dom, cut=cut, P=Pb, Pdom=ch[np.argmax(Wb, 1)])
+if E('RIG_DEBUG', ''): np.savez(E('RIG_DEBUG', ''), b0=idx4[:, 0], names=np.array(names), lab=lab if E('RIG_GROW', '1') == '1' else dom, seed=seed if E('RIG_GROW', '1') == '1' else dom, Sb=Sb, R=R, ST=ST, dom=dom, cut=cut, P=Pb, Pdom=ch[np.argmax(Wb, 1)])
 # the scan's own hands are not usable when they were hidden (Ama: in her back pockets, fused with the denim): scan
 # points that lie on the posed body's hands (RIG_HAND_CM) go; the backing body's hand comes out of the scan wrist
 HANDK = ('hand', 'index', 'middle', 'pinky', 'ring', 'thumb'); Phand = np.array([any(k in names[j] for k in HANDK) for j in np.argmax(Wb, 1)])
@@ -188,17 +218,6 @@ if HCM > 0:
   for i in range(ns):
     co, j, dd = bkd.find(Vector(Sb[i])); hand[i] = Phand[j] and dd < HCM
 cut |= hand[ST].any(1); rep['hand_verts'] = int(hand.sum())
-# scan colour per vertex (for the backing), from a small copy of its texture
-img = next((n.image for m in sm.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
-Cs = np.full((ns, 3), 0.2)
-if img is not None:
-  sm_img = img.copy(); sm_img.scale(1024, 1024); px = np.empty(1024 * 1024 * 4, np.float32); sm_img.pixels.foreach_get(px)
-  px = px.reshape(1024, 1024, 4)[..., :3]; px = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
-  uvl = sm.uv_layers.active.data; uv = np.empty(len(uvl) * 2); uvl.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
-  lv = np.empty(len(sm.loops), np.int64); sm.loops.foreach_get('vertex_index', lv)
-  uvv = np.zeros((ns, 2)); uvv[lv] = uv
-  xi = np.clip((uvv[:, 0] % 1) * 1023, 0, 1023).astype(int); yi = np.clip((uvv[:, 1] % 1) * 1023, 0, 1023).astype(int)
-  Cs = px[yi, xi]; bpy.data.images.remove(sm_img)
 # small things held in a hand (Ama 042: a bright green item) are not her: drop hand-region scan points whose colour is
 # strongly saturated and outside skin hues (RIG_HELD_SAT; 0 = keep)
 HS = float(E('RIG_HELD_SAT', '0.45'))
@@ -292,7 +311,7 @@ if BACK > 0:
   nt.links.new(cn.outputs['Color'], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = 0.65
   bm_.materials.clear(); bm_.materials.append(mat)
   # the scan's head (face, hair) is whole: a backing head only pokes through the hair
-  hv = np.array([names[j] in ('Head', 'neck_01') for j in np.argmax(Wb, 1)])
+  hv = np.array([names[j] == 'Head' for j in np.argmax(Wb, 1)])
   if hv.any():
     bmb = bmesh.new(); bmb.from_mesh(bm_); bmb.verts.ensure_lookup_table()
     bmesh.ops.delete(bmb, geom=[bmb.verts[k] for k in np.nonzero(hv)[0]], context='VERTS'); bmb.to_mesh(bm_); bmb.free()
