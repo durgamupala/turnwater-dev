@@ -215,36 +215,42 @@ def flint_sickle():
   global KIND; parts = []; S = 1.25; T_ = 0.017
   C = Vector((0.155 * S, 0.12 * S, 0)); rin = 0.11 * S
   def dr(a): return Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
-  def w(a): return (0.004 + 0.033 * max(0.0, (385 - a) / 220) ** 0.8) * S
+  def w(a): return (0.0015 + 0.0355 * max(0.0, (385 - a) / 220) ** 0.8) * S   # 18 Dec sheet: real tips run out to a fine claw point
+  def ri(a): return rin * (1 - 0.10 * max(0.0, (a - 330) / 55) ** 1.6)   # and hook inward at the end
   K = Vector((0.042 * S, 0.207 * S, 0)); rk = 0.024 * S
   out = [(0.004 * S, 0.08 * S), (0.0, 0.19 * S)]
   for k in range(1, 12):   # hooked knob at the grip top, curling over toward the crescent
     t = math.radians(180 - 250 * k / 11); out.append((K.x + rk * math.cos(t), K.y + rk * math.sin(t)))
   out += [(K.x + 0.004 * S, K.y - 0.012 * S), (0.047 * S, 0.172 * S)]   # the hook's lip turns back down toward the grip
   for k in range(45):      # inner (concave) edge, grip to tip
-    a = 165 + 220 * k / 44; q = C + dr(a) * rin; out.append((q.x, q.y))
+    a = 165 + 220 * k / 44; q = C + dr(a) * ri(a); out.append((q.x, q.y))
   for k in range(44, -1, -1):   # outer edge back from the tip
-    a = 200 + 185 * k / 44; q = C + dr(a) * (rin + w(a)); out.append((q.x, q.y))
+    a = 200 + 185 * k / 44; q = C + dr(a) * (ri(a) + w(a)); out.append((q.x, q.y))
   bb = bm_extrude_outline(out, 0.0, T_); bb.normal_update(); bmesh.ops.recalc_face_normals(bb, faces=bb.faces[:])
   ed = [e for e in bb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.6]
   bmesh.ops.bevel(bb, geom=ed, offset=0.0035, segments=3, affect='EDGES', profile=0.5, clamp_overlap=True)
   hw_ = mat_once('sicklehaft', lambda: scan_mat('aged ash haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.5, tint=(0.52, 0.42, 0.33), spec=0.12))
   parts.append(mesh_obj(ID + '_haft', bb, hw_))
   # bitumen bed along the inner edge, flint teeth standing out of it toward the crescent's centre
-  tr = [sec_ring(C + dr(a) * (rin - 0.0005), dr(a), Vector((0, 0, 1)), 0.0045, 0.0062, 2.2, 12) for a in np.linspace(198, 352, 40)]
+  # 18 Dec sheet: on the real ones a WIDE crumbly grey-black bitumen band wraps the inner edge and the teeth barely
+  # show out of it (ours read as a row of black tiles)
+  tr = []
+  for j_, a in enumerate(np.linspace(196, 356, 64)):
+    ry = 0.0105 + 0.0012 * math.sin(j_ * 1.7) + 0.0008 * math.sin(j_ * 4.3); tr.append(sec_ring(C + dr(a) * (ri(a) + 0.0035), dr(a), Vector((0, 0, 1)), ry, T_ / 2 + 0.0011, 2.6, 16))
   tr = [[v + Vector((0, 0, T_ / 2)) for v in ring] for ring in tr]
-  parts.append(mesh_obj(ID + '_tar', bm_loft(tr), _e1_pitch()))
+  bit = mat_once('bitumen', lambda: flat_mat('aged bitumen pitch crust', (0.042, 0.040, 0.037), rough=0.78, spec=0.3, bump=3.0))
+  parts.append(mesh_obj(ID + '_tar', bm_loft(tr), bit))
   edges = []
-  for k in range(11):   # a continuous serrated row, each segment overlapping the next
-    a = 203 + 14.5 * k; q = C + dr(a) * (rin - 0.003); tg = Vector((-math.sin(math.radians(a)), math.cos(math.radians(a)), 0))
-    o = knapped('blade%d' % k, 0.036, 0.02, 0.0042, _e1_flint('grey flint'), at=(0, 0, 0), base=0.3, scars=8, tip_cut=0.25)
-    M = Matrix.Translation(q + Vector((0, 0, T_ / 2)) - tg * 0.018) @ Matrix.Rotation(math.atan2(tg.y, tg.x) + math.radians(4 * ((-1) ** k)), 4, 'Z')
-    o.data.transform(M); parts.append(o); edges.append(C + dr(a) * (rin - 0.0122) + Vector((0, 0, T_ / 2)))
+  for k in range(15):   # small teeth, a serrated row standing a few mm out of the bitumen
+    a = 202 + 10.5 * k; q = C + dr(a) * (ri(a) - 0.0045); tg = Vector((-math.sin(math.radians(a)), math.cos(math.radians(a)), 0))
+    o = knapped('blade%d' % k, 0.026, 0.016, 0.0040, _e1_flint('grey flint'), at=(0, 0, 0), base=0.3, scars=7, tip_cut=0.25)
+    M = Matrix.Translation(q + Vector((0, 0, T_ / 2)) - tg * 0.013) @ Matrix.Rotation(math.atan2(tg.y, tg.x) + math.radians(5 * ((-1) ** k)), 4, 'Z')
+    o.data.transform(M); parts.append(o); edges.append(C + dr(a) * (ri(a) - 0.0122) + Vector((0, 0, T_ / 2)))
   parts = [weld(parts)]   # teeth set in bitumen in the board: one rigid solid
   finish_static(parts); info['parts'] += ['haft', 'blades', 'tar']
   tool_point('hold', (0.022 * S, 0.12 * S, T_ / 2), 'hold', grip_axis=[0, 1, 0], grip='power')
-  m0, m1 = edges[4], edges[6]; mid = (m0 + m1) / 2; cdir = (C + Vector((0, 0, T_ / 2)) - mid).normalized()
-  tool_point('cut', tuple(edges[5]), 'cut', edge=[list(m0), list(m1)], blade_normal=[0, 0, 1], cut_dir=list(cdir), pull_stroke=True)
-  tool_point('reap', tuple(edges[5]), 'reap', crop='grain stalks')
+  m0, m1 = edges[6], edges[8]; mid = (m0 + m1) / 2; cdir = (C + Vector((0, 0, T_ / 2)) - mid).normalized()
+  tool_point('cut', tuple(edges[7]), 'cut', edge=[list(m0), list(m1)], blade_normal=[0, 0, 1], cut_dir=list(cdir), pull_stroke=True)
+  tool_point('reap', tuple(edges[7]), 'reap', crop='grain stalks')
   KIND = 'tool'; era_meta(era='II', type='sickle', stable_margin_m=0.005, mass_kg=0.35, front=[0, -1], rest='ground')
 R_['flint_sickle'] = flint_sickle
