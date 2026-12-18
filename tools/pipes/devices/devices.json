@@ -105,7 +105,7 @@
    "recipe": "pump_drill",
    "name": "pump drill with stone flywheel and shell bead blanks",
    "era": "I",
-   "photo_query": "pump drill primitive | pump drill stone flywheel | bead making pump drill | met:pump drill",
+   "photo_query": "pump drill | pump drill flywheel | bow and pump drill | met:pump drill | met:drill",
    "not": [
     "a power drill",
     "a bow drill",
