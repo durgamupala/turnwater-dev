@@ -342,7 +342,7 @@ def game_console():
   parts.append(mesh_obj(ID + '_grille', gr, plastic('port', (0.02, 0.02, 0.02), 0.6)))
   parts.append(mesh_obj(ID + '_ejectkey', bm_box(0.014, 0.0016, 0.005, (0.104, -D_ / 2 - 0.0006, 0.004 + H_ * 0.62), bevel=0.0012), plastic('ckey', (0.06, 0.06, 0.065), 0.35)))
   parts.append(mesh_obj(ID + '_statusled', bm_box(0.0022, 0.0010, 0.0022, (0.136, -D_ / 2 - 0.0003, 0.004 + H_ * 0.62)), mat_once('cled', lambda: flat_mat('status led white plastic', (0.9, 0.9, 0.95), rough=0.3, spec=0.5, emit=((0.9, 0.95, 1.0), 2.0)))))
-  for k in range(2): parts.append(mesh_obj(ID + '_usbtongue%d' % k, bm_box(0.0058, 0.0014, 0.0010, (-0.122 + k * 0.016, -D_ / 2 - 0.0004, 0.004 + H_ * 0.40)), plastic('tongue', (0.35, 0.35, 0.36), 0.5)))
+  for k in range(2): parts.append(mesh_obj(ID + '_usbtongue%d' % k, bm_box(0.0058, 0.0014, 0.0010, (-0.122 + k * 0.016, -D_ / 2 - 0.0004, 0.004 + H_ * 0.40)), plastic('tongue white', (0.35, 0.35, 0.36), 0.5)))
   # recessed rubber plinth (not four corner feet): a lit gap under the body read as floating (paste contact 5%)
   parts.append(mesh_obj(ID + '_plinth', bm_box(W_ - 0.008, D_ - 0.008, 0.004, (0, 0, 0.002), bevel=0.001), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
   lt = mat_once('conlight', lambda: flat_mat('console light line', (0.75, 0.82, 0.95), rough=0.3, emit=((0.75, 0.82, 0.95), 3.0)))
