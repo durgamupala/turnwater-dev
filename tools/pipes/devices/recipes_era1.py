@@ -215,7 +215,7 @@ def flint_sickle():
   for j in range(41):
     t = j / 40; c = c_(t); d = (c_(min(1, t + 0.02)) - c_(max(0, t - 0.02))).normalized(); n = Vector((-d.y, d.x, 0))
     rr = r * (1.0 if t < 0.4 else 1 - 0.35 * (t - 0.4) / 0.6) * (1 + 0.05 * math.sin(j * 1.9) + 0.035 * math.sin(j * 4.3 + 1)) * (1 + 0.22 * max(0.0, 1 - t / 0.06))   # carved, not turned: uneven section, swelling grip end
-    rows.append(sec_ring(c, n, Vector((0, 0, 1)), rr, rr * (0.86 + 0.06 * math.sin(j * 2.7)), 2.0, 18))
+    rows.append(sec_ring(c, n, Vector((0, 0, 1)), rr * 1.45, rr * (0.86 + 0.06 * math.sin(j * 2.7)), 2.6, 18))   # 18 Dec checked refs: flat-sided board hafts, wider than thick
   hb_ = bm_loft(rows); hb_.verts.ensure_lookup_table(); uvh = hb_.loops.layers.uv.verify()
   for fc in hb_.faces:   # 14 Dec: box UVs ran across the bent haft (grain read as rings): U follows the haft, V goes round
     ii = [lp.vert.index % 18 for lp in fc.loops]; wrap = 17 in ii and 0 in ii
