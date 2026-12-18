@@ -181,7 +181,18 @@ def fur_on(o, **kw):
   col = col * opts['col_gain']
   lo, hi, F = _frame(P, opts); zf = (P[:, 2] - lo[2]) / max(hi[2] - lo[2], 1e-6)
   keep = (zf > opts['hoof_z']) & ~bare
-  if opts['horn_z'] is not None:   # horns / antlers: above horn_z in the head end stay bare
+  if opts.get('horn_thin'):   # horns/antlers = thin tubes above horn_z in the head end (by shape: colour failed, a zone left the face bare)
+    import mathutils, mathutils.bvhtree as _bvh
+    bm_ = bmesh.new(); bm_.from_mesh(o.data); bm_.transform(o.matrix_world); tree_ = _bvh.BVHTree.FromBMesh(bm_)
+    al = (P @ F); al = (al - al.min()) / max(np.ptp(al), 1e-6)
+    cand = np.where(keep & (al > 1 - opts.get('horn_share', 0.4)) & (zf > (opts.get('horn_z') or 0.6)))[0]
+    th = opts['horn_thin']
+    for i in cand:
+      h_ = tree_.ray_cast(mathutils.Vector(P[i] - N[i] * 1e-3), mathutils.Vector(-N[i]), th)
+      h2 = tree_.ray_cast(mathutils.Vector(P[i] + N[i] * 1e-3), mathutils.Vector(N[i]), th)   # image-to-3D horns often have flipped normals
+      if h_[0] is not None or h2[0] is not None: keep[i] = False
+    bm_.free(); print('FUR horn roots bare', int(len(cand) - keep[cand].sum()), 'of', len(cand))
+  elif opts['horn_z'] is not None:   # horns / antlers: above horn_z in the head end stay bare
     al = (P @ F); al = (al - al.min()) / max(np.ptp(al), 1e-6)
     keep &= ~((zf > opts['horn_z']) & (al > 1 - opts.get('horn_share', opts['head_share'])))
   for pi, pt in enumerate(opts['parts'] or []):   # mane / tail / beard: long hair grown on the dark mesh lump it replaces, hanging
