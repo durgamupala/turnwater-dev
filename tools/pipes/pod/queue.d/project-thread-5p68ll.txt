@@ -38,3 +38,7 @@ fx57refsb: cd $SRC/tools/pipes/effects && mkdir -p /workspace/results/fx57refsb 
 # re-judge on eye-checked refs only: flint (9 kept), sand (13), snow footprint (15)
 fx58: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx58 flint_sparks
 fx59: REF_SOURCE=commons bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx59
+# 18 Dec round 3: refs re-audited (embers 8, dust 10, snowfall 13 now usable). Re-judge those on checked refs; flint closer + denser (fx58 rank 0: sparks a speck in 2 of 6 frames)
+fx60: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx60 flint_sparks campfire_embers dust_puff snow_fall
+# sheets still missing: fire_scar (fx57refsb ran out), footprint_sand unseen titles (fx59 used 19, refs unchecked)
+fx61refs: cd $SRC/tools/pipes/effects && mkdir -p /workspace/results/fx61refs && python3 effects_subjects.py > /workspace/results/fx61refs/subjects.json && COMMONS_BUDGET_S=120 timeout 3300 python3 ../qa/ref_audit.py /workspace/results/fx61refs/subjects.json /workspace/results/fx61refs fire_scar footprint_sand > /workspace/results/fx61refs/audit.log 2>&1; grep -v REF_DROP /workspace/results/fx61refs/audit.log | tail -20
