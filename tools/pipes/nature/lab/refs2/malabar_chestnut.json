@@ -13,6 +13,12 @@
    "money tree pot",
    "bonsai"
   ],
+  "need_title": [
+   "pachira",
+   "guiana chestnut",
+   "malabar chestnut",
+   "money tree"
+  ],
   "not": [
    "a bonsai tree in a pot",
    "a potted plant indoors"

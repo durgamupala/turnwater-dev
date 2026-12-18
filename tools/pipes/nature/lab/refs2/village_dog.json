@@ -1,7 +1,7 @@
 [
  {
   "id": "village_dog",
-  "query": "village dog standing | free-ranging dog | stray dog standing street | oil:Street dog | oil:Pariah dog",
+  "query": "africanis dog | indian pariah dog | mixed-breed dog standing | free-ranging dog | stray dog standing street | oi:Dog",
   "n": 24,
   "not_title": [
    "drawing",
@@ -22,13 +22,18 @@
    "show",
    "leash"
   ],
+  "need_title": [],
   "not": [
    "an animal skull or skeleton",
    "a stuffed museum specimen",
    "a wolf",
    "a fox",
    "two or more dogs",
-   "a dog lying down asleep"
+   "a dog lying down asleep",
+   "a puppy",
+   "a small toy dog breed",
+   "a person holding a dog",
+   "a close-up of a dog face"
   ],
   "renders": []
  }
