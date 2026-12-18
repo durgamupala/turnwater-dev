@@ -61,7 +61,7 @@ def revolve(c, prof, mat, n=64, name='rev'):
   # profile points on the axis (r = 0: discs, tips) give n coincident verts and zero-area quads; recalc_face_normals
   # then flipped whole discs (island paving baked black, 12 Dec): weld the axis, drop degenerate faces first
   bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
   for p_ in me.polygons: p_.use_smooth = True
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
@@ -151,7 +151,7 @@ def _pipe(pts, r0, mat, taper=0.0, seg=10, wide=1.0, tall=1.0):
     rows.append([bm.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) * wide + b_ * math.sin(2 * math.pi * k / seg) * tall) * r) for k in range(seg)])
   for i in range(n - 1):
     for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k])).smooth = True
-  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('pipe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pipe', me); bpy.context.collection.objects.link(o)
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
@@ -262,7 +262,7 @@ def skytram():
       try: f_ = bm.faces.new(q_ if sgn > 0 else q_[::-1])
       except ValueError: continue
       f_.material_index = 1 if sum(v_.co.z for v_ in q_) / len(q_) > zw0 - 0.06 else 0
-  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
   me.uv_layers.new(); log_uv(body); finish(body, paint); body.data.materials.append(M[silver])
@@ -739,7 +739,7 @@ def lifthull():
     bm = bmesh.new(); th = 0.15; n_ = V3((0, -math.sin(ang), math.cos(ang))) * th
     vs = [bm.verts.new(p + n_) for p in (root0, root1, tip1, tip0)] + [bm.verts.new(p - n_) for p in (root0, root1, tip1, tip0)]
     for f_ in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([vs[q] for q in f_])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('fin', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, skin)
+    bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('fin', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, skin)
   for sx in (1, -1):   # ducted trim fans on pylons, both sides, fore and aft
     for sy in (1, -1):
       x = sx * a * 0.42; r_ = rad(x); ang = sy * math.radians(-20); base = pt(x, math.pi / 2 - sy * math.radians(110), 0)
@@ -1509,7 +1509,7 @@ def liftcell():
       rows.append([bm.verts.new(p_ + V3((dx_ * w_ / 2, 0, 0)) + n_ * dn_ * t_ / 2) for dx_, dn_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     for k in range(len(rows) - 1):
       for q in range(4): bm.faces.new((rows[k][q], rows[k][(q + 1) % 4], rows[k + 1][(q + 1) % 4], rows[k + 1][q]))
-    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('strap'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('strap', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, web)
     panel(V3((sx, -yo - 0.02, zc + 0.6)), (0.07, 0.03, 0.12), frame, bevel=0.3)   # ratchet buckle
     feat('tie_down_%s' % ('fwd' if sx > 0 else 'aft'), 'control', V3((sx, -yo - 0.035, zc + 0.6)), tags=['tie_down'], does='ratchet strap: holds the cell down in its cradle; release both and the cell rises')
