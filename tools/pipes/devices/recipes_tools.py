@@ -549,15 +549,15 @@ def hand_plane():
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
   # a closed tote behind the iron for the hand. With wood shavings and a board edge to plane. Sole down, front +x.
   global KIND; parts = []; W = 0.064; ch = 0.009; H = 0.062; ex = 0.09
-  wood = _wood('plane beech', 'ash_veneer', tint=(0.58, 0.45, 0.33), sat=0.5)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
-  steel = _metal('plane iron', (0.50, 0.50, 0.52), 0.3)
+  wood = _wood('plane beech', 'ash_veneer', tint=(0.74, 0.57, 0.41), sat=0.5)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
+  steel = _metal('plane iron', (0.27, 0.26, 0.25), 0.5)   # 18 Dec: old irons are dark, the bright plate read as a scraper
   c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
   # rear block: sole to the 45 deg bed (its front face carries the iron), top falling to the heel
   bed = lambda z: ex - z   # x of the bed face at height z
   rear = [(0.004, 0.0), (bed(0.0), 0.0), (bed(H - 0.012), H - 0.012), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
   parts.append(mesh_obj(ID + '_rear', _xcuts(xz_extrude(rear, -W / 2 + ch, W / 2 - ch)), wood))
   # front block: mouth 1 mm in front of the edge, escapement rising forward
-  front = [(ex + 0.0012, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (ex + 0.03, 0.038), (ex + 0.0012, 0.004)]
+  front = [(ex + 0.0012, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (ex + 0.024, H - 0.006), (ex + 0.01, 0.026), (ex + 0.0012, 0.004)]   # 18 Dec: steep escapement, the long low ramp read as a hollow trough (-10.8 vs ctl -4.4)
   parts.append(mesh_obj(ID + '_front', _xcuts(xz_extrude(front, -W / 2 + ch, W / 2 - ch)), wood))
   # cheeks: full-length sides; the wedge and iron rise out of the throat opening between them
   cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.09, H - 0.003), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]   # 14 Dec: full-height cheeks, flat top; the throat is an opening in the top (the dipped cheeks read as a swoop, -7.3)
@@ -588,7 +588,7 @@ def hand_plane():
   for v in sc_.verts: v.co = E + U * (0.1035 + v.co.x) + N * (0.0046 + v.co.z) + Vector((0, -v.co.y, 0))
   bmesh.ops.recalc_face_normals(sc_, faces=sc_.faces[:]); parts.append(mesh_obj(ID + '_capscrew', sc_, _metal('cap screw brass', (0.55, 0.42, 0.20), 0.35)))
   # wedge on the cap iron, in the throat: tapered, its top cut to a rounded finial
-  wo = [(0.035, 0.0046), (0.096, 0.0046), (0.101, 0.008), (0.100, 0.0135), (0.096, 0.0175), (0.088, 0.019), (0.06, 0.0105)]
+  wo = [(0.03, 0.0046), (0.098, 0.0046), (0.103, 0.0075), (0.1, 0.0112), (0.091, 0.0124), (0.06, 0.0092)]   # 18 Dec: slimmer wedge (the round lump dominated the plane)
   wb = bm_extrude_outline(wo, -0.02, 0.02)
   for v in wb.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
   bmesh.ops.recalc_face_normals(wb, faces=wb.faces[:]); parts.append(mesh_obj(ID + '_wedge', wb, wood))
@@ -612,7 +612,7 @@ def hand_plane():
     for j in range(12):
       vs = [sb.verts.new(p) for p in (rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0])]; sb.faces.new(vs)
     bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004); bmesh.ops.recalc_face_normals(sb, faces=sb.faces[:])   # inner side rendered black (flipped)
-    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.37, 0.27, 0.165), rough=0.7, spec=0.2)), parent=n, smooth=True, uv=False)
+    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.34, 0.25, 0.155), rough=0.7, spec=0.2)), parent=n, smooth=True, uv=False)
   KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
 R_['hand_plane'] = hand_plane
 

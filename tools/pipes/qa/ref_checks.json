@@ -3324,6 +3324,32 @@
    "OI Flower dc838368819ea7d6"
   ]
  },
+ "flint_sickle": {
+  "by": "devices-0pmsp1",
+  "date": "2026-12-18 19:46 UTC",
+  "drop": [
+   "File:020220516 a iron sickle and heat-shattered rubbing stone as votive gift.jpg",
+   "File:Neolithic, Franchthi Cave, flint, obsidian, AM of Nafplio, 202060.jpg",
+   "File:Obsidian blades and flint blade, Tsoungiza, 6500-5800 BC, AM of Nemea, 201870.jpg"
+  ],
+  "keep_n": 9,
+  "note": "18 Dec: kept hafted flint/stone sickles and a flint sickle blade; dropped mixed flint cases + iron sickle",
+  "query": "neolithic flint sickle | flint sickle reconstruction | stone age sickle | met:sickle",
+  "seen": [
+   "File:020220516 a iron sickle and heat-shattered rubbing stone as votive gift.jpg",
+   "File:Dagon Museum, Neolithic Sickle.JPG",
+   "File:Gaziantep in 2025 9482.jpg",
+   "File:Neolithic, Franchthi Cave, flint, obsidian, AM of Nafplio, 202060.jpg",
+   "File:Obsidian blades and flint blade, Tsoungiza, 6500-5800 BC, AM of Nemea, 201870.jpg",
+   "File:Palafitta di San Sivino - sickle.JPG",
+   "File:Panorama 25 Aralik M\u00fczesi Town history and sights in 2025 in 2025 9481.jpg",
+   "File:Reconstruction of Early Cycladic sickle with obsidian blades, Milos Mining Museum, 153046.jpg",
+   "File:Reconstruction of Early Cycladic sickle with obsidian blades, Milos Mining Museum, 236863.jpg",
+   "File:Reconstruction of a Sickle, with ancient flints MET 09.180.1605-emf-2.jpeg",
+   "File:Shang Stone Sickle (9830124935).jpg",
+   "File:Sickle flint - see 09.180.1605 MET 09.180.1605-emf.jpeg"
+  ]
+ },
  "flint_sparks": {
   "by": "effects-5p68ll",
   "date": "2026-12-15 16:29 UTC",
@@ -7716,25 +7742,29 @@
  },
  "stone_adze": {
   "by": "devices-0pmsp1",
-  "date": "2026-12-15 16:54 UTC",
+  "date": "2026-12-18 19:41 UTC",
   "drop": [
    "File:Adze (AM 1926.47-2).jpg",
    "File:Adze (AM 1926.47-3).jpg",
    "File:Adze (AM 1926.47-4).jpg",
    "File:Adze (AM 1926.47-8).jpg",
    "File:Adze (AM 1926.47-9).jpg",
+   "File:Bronze Adze with Lacquered Handle (9965026983).jpg",
+   "File:Coast watch (1979) (20651525002).jpg",
    "File:ExpArchTreeFelling.jpg",
    "File:Hafted adze, wood, basalt and coconut fibers, Cook Islands, Bishop Museum, 00017.JPG"
   ],
   "keep_n": 2,
-  "note": "5 refs are loose unhafted blade heads on museum card, 1 a red fibre-wrapped ceremonial adze, 1 people felling a tree; only 7 and 8 are hafted adzes",
-  "query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | met:adze",
+  "note": "18 Dec: only 2 hafted stone adzes (bronze lacquered adze + photo collage dropped) -> REF_TOO_FEW, query widened (Polynesian/Maori hafted adzes)",
+  "query": "hafted stone adze replica | knee hafted adze wooden handle | elbow adze stone blade lashed | neolithic adze reconstruction | met:adze",
   "seen": [
    "File:Adze (AM 1926.47-2).jpg",
    "File:Adze (AM 1926.47-3).jpg",
    "File:Adze (AM 1926.47-4).jpg",
    "File:Adze (AM 1926.47-8).jpg",
    "File:Adze (AM 1926.47-9).jpg",
+   "File:Bronze Adze with Lacquered Handle (9965026983).jpg",
+   "File:Coast watch (1979) (20651525002).jpg",
    "File:ExpArchTreeFelling.jpg",
    "File:Hafted adze, wood, basalt and coconut fibers, Cook Islands, Bishop Museum, 00017.JPG",
    "File:Hammer and Adze (9964901045).jpg",
