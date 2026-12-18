@@ -153,13 +153,16 @@ def _graph(nt, colour_sock, p, box):
     for u in p['_uses']:
       a = u['at']
       if u['kind'] == 'hold':
-        ax = u['axis']; L = p['use_len'] / 2; r = p['use_r']
+        ax = u['axis']; L = (u.get('len') or p['use_len']) / 2; r = u.get('r') or p['use_r']   # a recipe may give its own worn length/radius (wear_len_m, wear_r_m on the hold point; Duet b3 tools fix 3)
         d = vm('SUBTRACT', pos, a); t = vm('DOT_PRODUCT', d, ax)
         tc = _mr(nt, t, -L, L, -L, L)   # clamp along the grip
         sc = nt.nodes.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[0].default_value = tuple(ax); nt.links.new(tc, sc.inputs['Scale'])
         dist = vm('DISTANCE', d, sc.outputs['Vector'])
-        f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, r * 0.7, r * 1.4, 1.0, 0.0), brk), p['use'])
-        col = _mix(nt, f, col, _mix(nt, 1.0, col, (0.62, 0.55, 0.48), 'MULTIPLY'))
+        # a recipe may also ask for a harder, darker grip (wear_k: strength x, wear_tint: multiply colour, wear_edge: falloff
+        # width as a share of r); without them the grip is exactly as before (edge 0.35 = r*0.7..1.4). Adze grip read at 1 m, not 2 m
+        k_ = u.get('k'); e_ = u.get('edge') or 0.35
+        f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, r * (1.05 - e_), r * (1.05 + e_), 1.0, 0.0), brk), p['use'] if not k_ else min(1.0, p['use'] * k_))
+        col = _mix(nt, f, col, _mix(nt, 1.0, col, tuple(u.get('tint') or (0.62, 0.55, 0.48)), 'MULTIPLY'))
       elif u['kind'] == 'strike':
         dist = vm('DISTANCE', pos, a)
         f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, 0.012, 0.022, 1.0, 0.0), brk), p['use'] * 0.8)
@@ -248,6 +251,29 @@ def _dark(bs, im_):
 def mathutils_vec(v):
   import mathutils; return mathutils.Vector(tuple(float(x) for x in v))
 
+def _lod_uv_one_island(s_, o, layer='wx'):
+  """18 Dec (devices, newer glb_audit uvstretch on TEXCOORD_1): DATA_TRANSFER POLYINTERP_NEAREST takes each LOD corner
+  from its own nearest LOD0 face, so a decimated face spanning a smart_project seam gets corners from two islands: a
+  strip smeared across the atlas (spear shaft LOD1 11% of the surface at x20-x300). Re-map every LOD face from ONE LOD0
+  triangle (the one nearest its centre), extending that triangle's UV plane to the face's corners."""
+  from mathutils.bvhtree import BVHTree
+  from mathutils.geometry import barycentric_transform
+  from mathutils import Vector
+  me0 = o.data; me0.calc_loop_triangles(); M0 = o.matrix_world; M1 = s_.matrix_world
+  if layer not in me0.uv_layers or layer not in s_.data.uv_layers or not len(me0.loop_triangles): return
+  V0 = [M0 @ v.co for v in me0.vertices]; tris = list(me0.loop_triangles)
+  bvh = BVHTree.FromPolygons(V0, [t.vertices for t in tris]); u0 = me0.uv_layers[layer].data; u1 = s_.data.uv_layers[layer].data
+  for poly in s_.data.polygons:
+    hit = bvh.find_nearest(M1 @ poly.center)
+    if hit[2] is None: continue
+    t = tris[hit[2]]; A, B, C = (V0[i] for i in t.vertices); UA, UB, UC = (Vector((*u0[l].uv, 0.0)) for l in t.loops)
+    n = (B - A).cross(C - A)
+    if n.length < 1e-14: continue
+    n.normalize()
+    for li in poly.loop_indices:
+      p = M1 @ s_.data.vertices[s_.data.loops[li].vertex_index].co; p = p - n * (p - A).dot(n)
+      w = barycentric_transform(p, A, B, C, UA, UB, UC); u1[li].uv = (w.x, w.y)
+
 def apply(objs, preset='stone', **over):
   p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over)
   if p['grime'] <= 0 and p['edge'] <= 0 and p['var'] <= 0 and p['soot'] <= 0 and p['lichen'] <= 0 and p['grey'] <= 0 and p['use'] <= 0: return {'preset': preset, 'baked': []}
@@ -267,7 +293,7 @@ def apply(objs, preset='stone', **over):
       at = tuple(o.matrix_world.translation)
       if d_.get('use') == 'hold' and d_.get('grip_axis'):
         ax = tuple(mathutils_vec(d_['grip_axis']).normalized())   # recipes write grip_axis in the item's (world) frame
-        us.append({'kind': 'hold', 'at': at, 'axis': ax})
+        us.append({'kind': 'hold', 'at': at, 'axis': ax, 'len': d_.get('wear_len_m'), 'r': d_.get('wear_r_m'), 'k': d_.get('wear_k'), 'tint': d_.get('wear_tint'), 'edge': d_.get('wear_edge')})
       elif d_.get('use') == 'strike': us.append({'kind': 'strike', 'at': at})
     p['_uses'] = us; report['uses'] = us
   import mathutils
@@ -284,6 +310,7 @@ def apply(objs, preset='stone', **over):
         _, _, im_ = _base_src(m)
         if im_ is not None: size = max(size, *im_.image.size)
     size = int(min(4096, max(1024, size or 1024)))
+    if p.get('size_max'): size = int(min(size, p['size_max']))   # cap for very large items: a 4k bake over ~500k faces ran past the pod's 1 h job cap (Highward islands, 13 Dec)
     if relay:   # own layout for the baked colour; LOD siblings get it by nearest-face transfer
       render_uv = o.data.uv_layers.active.name if o.data.uv_layers.active else None
       wx = o.data.uv_layers.new(name='wx'); o.data.uv_layers.active = wx
@@ -297,12 +324,22 @@ def apply(objs, preset='stone', **over):
         dim = max(o.dimensions); cap = 4096 if dim > 1.0 else 2048
         want = math.sqrt(src_tex / new_area); floor = 256 if dim < 0.03 else 512 if dim < 0.1 else 1024   # small parts (knobs, pins) need no 1k image: bake time and texture memory go with texels (37-part reckoner: 10 min CPU at 1k each)
         size = int(min(cap, max(floor, 2 ** math.ceil(math.log2(max(1.0, want)) - 0.25))))
+        if p.get("size_max"): size = int(min(size, p["size_max"]))
       report['relayout'].append(o.name)
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
     SENT = (1.0, 0.0, 1.0, 1.0); img.generated_color = SENT
+    # the object's own colour atlas = the image under most of its faces. Parts that bring their own textures in their own
+    # UVs (scanned shrubs joined in, tiled over the whole 0..1 square) keep them: baked into the shared image they painted
+    # leaf colour over a 1 km keel (highward island 12 Dec), as glass once painted the tram white
+    import collections as _co
+    _cnt = _co.Counter(p_.material_index for p_ in o.data.polygons)
+    def _im(i_):
+      m_ = o.data.materials[i_] if i_ < len(o.data.materials) else None
+      if not m_ or not m_.use_nodes: return None
+      n_ = _base_src(m_)[2]; return n_.image if n_ is not None else None
+    srcim = next((_im(i_) for i_, _ in _cnt.most_common() if _im(i_) is not None), None)
     if not relay:   # start from the source colour: a part that uses only a corner of a shared atlas leaves the rest unbaked
-      srcim = next((im_.image for m in o.data.materials if m and m.use_nodes for _, _, im_ in [_base_src(m)] if im_ is not None), None)
       if srcim is not None and srcim.size[0] > 0:
         cp = srcim.copy()
         if tuple(cp.size) != (size, size): cp.scale(size, size)
@@ -310,16 +347,17 @@ def apply(objs, preset='stone', **over):
     copies = {}; restore = []; skip = []
     for i, m in enumerate(o.data.materials):
       if not m or not m.use_nodes: continue
-      if m.name not in copies: copies[m.name] = m.copy(); copies[m.name].name = m.name + ' wx'   # 13 Dec: no object name (iron_hatchet put 'iron' into the haft's material name; material gates read names)
+      if m.name not in copies: copies[m.name] = m.copy(); copies[m.name].name = m.name + ' wx'   # 13 Dec (devices 026fed8e): no object name (iron_hatchet put 'iron' into the haft's material name; material gates read names)
       mc = copies[m.name]; o.data.materials[i] = mc
       nt = mc.node_tree; bs, src, im_ = _base_src(mc)
       if not bs: continue
       tw_ = bs.inputs.get('Transmission Weight') or bs.inputs.get('Transmission')
       es_ = bs.inputs.get('Emission Strength')
-      lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb|filament|printed', m.name, re.I))   # 18 Dec: printed scales (tape blade) came out black after relayout
+      lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb|filament|printed', m.name, re.I))   # 18 Dec (devices d1d4951b): printed scales on relaid-out parts baked black
       # lamp lenses, screens, glowing dials keep their own colour; an LED lens that is off imports with no emission at all, hence the name words (drill: pale wear texture -> glb_audit albedo FAIL)
       if _dark(bs, im_): lit_ = True   # near-black flat holes (ports, vents): no wear to show, the bake only pushed them under 0.01 (flashlight port: glb_audit dark FAIL)
-      if mc.get('tw_clear') or lit_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
+      own_ = (not relay) and im_ is not None and srcim is not None and im_.image != srcim   # its own texture set (see srcim)
+      if mc.get('tw_clear') or lit_ or own_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
         # glass keeps its own colour: bake it into a throwaway image so it never paints the shared one
         dummy = bpy.data.images.get('_wx_skip') or bpy.data.images.new('_wx_skip', 8, 8)
         t0 = _np(nt, 'ShaderNodeTexImage'); t0.image = dummy; nt.nodes.active = t0
@@ -357,8 +395,56 @@ def apply(objs, preset='stone', **over):
         md.layers_uv_select_dst = 'NAME'
         bpy.ops.object.select_all(action='DESELECT'); s_.select_set(True); bpy.context.view_layer.objects.active = s_
         bpy.ops.object.modifier_apply(modifier=md.name)
+        _lod_uv_one_island(s_, o)
     report['baked'].append({'object': o.name, 'image': img.name, 'size': size, 'siblings': [x.name for x in sib]})
   return report
+
+def apply_vc(objs, preset='stone', **over):
+  """WEATHERING AS VERTEX COLOUR (wear thread, 12 Dec): apply() re-bakes the base colour into one new image laid out
+  by smart_project, so a tiled scan's fine weave (denim twill, jersey knit) is resampled at ~1-2 mm per texel and
+  goes soft. Here only the weathering MULTIPLIER (the same grime/edge/variation graph on white) is baked into the
+  mesh's colour attribute (glTF COLOR_0, multiplied with the base colour by every renderer), multiplied into any
+  colour attribute already there; the tiled scan stays sharp. Needs about 1 cm mesh density for crisp grime.
+  Values above 1 (edge lightening) are scaled down by the 99th percentile, so the attribute stays in 0..1."""
+  import numpy as np
+  p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over); p.setdefault('use', 0)
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(p['samples'])
+  try:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import cycles_gpu; cycles_gpu.use_gpu(sc)
+  except Exception: pass
+  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.target = 'VERTEX_COLORS'
+  rep = {'preset': preset, 'vc': []}
+  import mathutils
+  for o in _lod0(objs):
+    if o.type != 'MESH' or not len(o.data.vertices): continue
+    me = o.data; pts = [mathutils.Vector(c) for c in o.bound_box]
+    box = (tuple(min(v[i] for v in pts) for i in range(3)), tuple(max(v[i] for v in pts) for i in range(3)))
+    old = me.color_attributes.active_color.name if me.color_attributes.active_color else None
+    wx = me.color_attributes.new('wx_vc', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = wx
+    mat = bpy.data.materials.new('wx_bake'); mat.use_nodes = True; nt = mat.node_tree
+    for n in list(nt.nodes):
+      if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); rgb = _np(nt, 'ShaderNodeRGB'); rgb.outputs[0].default_value = (1, 1, 1, 1)
+    em = _np(nt, 'ShaderNodeEmission'); nt.links.new(_graph(nt, rgb.outputs[0], p, box), em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    mats = list(me.materials); me.materials.clear(); me.materials.append(mat)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.bake(type='EMIT')
+    me.materials.clear()
+    for m in mats: me.materials.append(m)
+    bpy.data.materials.remove(mat)
+    n = len(me.loops); a = np.empty(n * 4, np.float32); me.color_attributes['wx_vc'].data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
+    a = a / max(1.0, float(np.percentile(a, 99)))
+    if old and old in me.color_attributes:
+      ca = me.color_attributes[old]
+      if ca.domain == 'CORNER':
+        b = np.empty(n * 4, np.float32); ca.data.foreach_get('color', b); b = b.reshape(-1, 4); b[:, :3] *= a; ca.data.foreach_set('color', b.ravel())
+      me.color_attributes.remove(me.color_attributes['wx_vc']); me.color_attributes.active_color = me.color_attributes[old]
+    else:
+      b = np.ones((n, 4), np.float32); b[:, :3] = a; me.color_attributes['wx_vc'].data.foreach_set('color', b.ravel()); me.color_attributes['wx_vc'].name = 'Col'
+    me.color_attributes.render_color_index = me.color_attributes.active_color_index
+    rep['vc'].append({'object': o.name, 'mean': [round(float(x), 3) for x in a.mean(0)], 'p5': round(float(np.percentile(a.mean(1), 5)), 3)})
+  sc.render.bake.target = 'IMAGE_TEXTURES'
+  return rep
 
 if __name__ == '__main__':
   a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -368,7 +454,8 @@ if __name__ == '__main__':
     k, v = kv.split('=', 1); over[k] = tuple(float(x) for x in v.split(',')) if ',' in v else float(v)
   bpy.ops.wm.read_factory_settings(use_empty=True)
   bpy.ops.import_scene.gltf(filepath=src)
-  info = apply(list(bpy.context.scene.objects), preset, **over)
-  bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='AUTO', export_extras=True)
+  vc = over.pop('vc', 0)   # vc=1: weathering as vertex colour (apply_vc), no texture bake: for very large meshes (Highward islands ~500k faces ran past the pod's 1 h cap baking 4k images, 13 Dec)
+  info = (apply_vc if vc else apply)(list(bpy.context.scene.objects), preset, **over)
+  bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='AUTO', export_extras=True, **({'export_vertex_color': 'ACTIVE'} if vc else {}))   # vc: the default 'MATERIAL' drops a colour attribute no material node reads
   json.dump(info, open(dst + '.weather.json', 'w'), indent=1, default=str)
-  print('WEATHER', preset, 'baked', [b['object'] for b in info.get('baked', [])], 'relayout', info.get('relayout'))
+  print('WEATHER', preset, 'baked', [b['object'] for b in info.get('baked', [])] or [v['object'] for v in info.get('vc', [])], 'relayout', info.get('relayout'))
