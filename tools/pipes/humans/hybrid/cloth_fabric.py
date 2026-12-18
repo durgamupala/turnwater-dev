@@ -457,7 +457,7 @@ if E('FABRIC_NECK_HEM'):
     # gathers: real knit gathers under an elastic band are 2-4 mm deep with round crests, not paper zigzags. Within
     # FABRIC_GATHER_CM of the band: base = the cloth smoothed hard; relief = offset from it along the normal, clamped
     # softly to FABRIC_GATHER_MM, then smoothed (round crests); folds outside +-1 ring of shallow relief vanish
-    GR = float(E('FABRIC_GATHER_CM', '9')) / 100; GD = float(E('FABRIC_GATHER_MM', '3')) / 1000
+    GR = float(E('FABRIC_GATHER_CM', '9')) / 100; GD = float(E('FABRIC_GATHER_MM', '3')) / 1000; cw = None
     if GR > 0:
       gs = [v for v in bm.verts if v.link_faces and not any(f[cl3] for f in v.link_faces) and ke.find(v.co)[2] < GR]
       gw = {v: min(1.0, 1.6 * (1 - ke.find(v.co)[2] / GR)) for v in gs}; gset = set(gs)
@@ -475,10 +475,29 @@ if E('FABRIC_NECK_HEM'):
       bm.normal_update()
       h = {v: (v.co - base[v]).dot(v.normal) for v in gs}
       h = {v: GD * math.tanh(x / GD) for v, x in h.items()}
+      # FABRIC_CORNER_CM (17 Dec, opt-in: 6 tried; 0 = off): the square neckline's two lower corners fan out into sharp pleat lines
+      # (shiny crinkles at the shoulder corners). Corners = the two sharpest turns of the band edge loop (turn over a
+      # +-4 cm window, >= 12 cm apart); round them: no gather relief there and the cloth lies on its smooth base.
+      CR = float(E('FABRIC_CORNER_CM', '0')) / 100; cw = {}
+      if CR > 0 and len(edge_co) > 12:
+        EC = np.array([c_[:] for c_ in edge_co]); n_ = len(EC); seg = np.linalg.norm(np.roll(EC, -1, 0) - EC, axis=1)
+        k_ = max(2, int(round(0.04 / max(np.median(seg), 1e-4))))
+        a_ = EC - np.roll(EC, k_, 0); b_ = np.roll(EC, -k_, 0) - EC
+        cs_ = (a_ * b_).sum(1) / np.maximum(np.linalg.norm(a_, axis=1) * np.linalg.norm(b_, axis=1), 1e-9)
+        # front half of the loop only (the figure faces -Y), one corner each side of the loop's centre line
+        fr_ = EC[:, 1] < np.median(EC[:, 1]); xc_ = np.median(EC[:, 0]); cor = []
+        for sd_ in (EC[:, 0] < xc_, EC[:, 0] >= xc_):
+          m_ = np.where(fr_ & sd_)[0]
+          if len(m_): cor.append(int(m_[np.argmin(cs_[m_])]))
+        rn['corners'] = [[round(float(x), 3) for x in EC[i_]] for i_ in cor]
+        for v in gs:
+          dmin = min(np.linalg.norm(np.array(v.co[:]) - EC[i_]) for i_ in cor)
+          if dmin < CR: cw[v] = (dmin / CR) ** 2
+        h = {v: x * cw.get(v, 1.0) for v, x in h.items()}
       for _ in range(int(E('FABRIC_GATHER_ROUND_IT', '6'))):
         h = {v: 0.5 * h[v] + 0.5 * np.mean([h.get(w, 0.0) for w in (e.other_vert(v) for e in v.link_edges)]) for v in gs}
       for v in gs:
-        q = base[v] + v.normal * h[v]; v.co = v.co.lerp(q, gw[v])
+        q = base[v] + v.normal * h[v]; v.co = v.co.lerp(q, max(gw[v], 1 - cw.get(v, 1.0)))
         wq = mw @ v.co; hit = btN.find_nearest(wq)
         if hit[0] is not None and hit[3] < 0.05 and (wq - hit[0]).dot(hit[1]) < gapN: v.co = inv @ (hit[0] + hit[1] * gapN)
       # one winding over the neck region (mixed winding left sharp dark creases at the shoulder corners)
@@ -489,6 +508,31 @@ if E('FABRIC_NECK_HEM'):
         if vv and (np.mean([x > 0 for x in vv]) >= 0.5) != out_: bmesh.ops.reverse_faces(bm, faces=gf)
         bm.normal_update()
       rn['gather_verts'] = len(gs); rn['gather_mm_p90'] = round(float(np.percentile(np.abs(list(h.values())), 90)) * 1000, 2)
+    # corner relax: the pleat fans at the corners live in the band and the soft ring too, not only in the gathers;
+    # Taubin-smooth every top vertex (band included, open edge along its own line) within FABRIC_CORNER_CM of each
+    # corner, FABRIC_CORNER_IT passes, then keep it off the skin
+    if GR > 0 and cw is not None and rn.get('corners') and int(E('FABRIC_CORNER_IT', '40')):
+      CC = np.array(rn['corners']); CR2 = float(E('FABRIC_CORNER_CM', '6')) / 100 * 1.4
+      cv = [v for v in bm.verts if v.link_faces and not any(f[cl3] for f in v.link_faces)]
+      cwt = {}
+      for v in cv:
+        dd = float(np.min(np.linalg.norm(CC - np.array(v.co[:]), axis=1)))
+        if dd < CR2: cwt[v] = 1 - (dd / CR2) ** 2
+      for _ in range(int(E('FABRIC_CORNER_IT', '40'))):
+        for lam in (0.55, -0.58):
+          nw = {}
+          for v, wv in cwt.items():
+            if v.is_boundary:
+              bn = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+              if len(bn) != 2: continue
+              tgt = (bn[0].co + bn[1].co) / 2
+            else: tgt = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+            nw[v] = v.co + (tgt - v.co) * (lam * wv)
+          for v, q in nw.items(): v.co = q
+      for v in cwt:
+        wq = mw @ v.co; hit = btN.find_nearest(wq)
+        if hit[0] is not None and hit[3] < 0.05 and (wq - hit[0]).dot(hit[1]) < gapN: v.co = inv @ (hit[0] + hit[1] * gapN)
+      bm.normal_update(); rn['corner_relax_verts'] = len(cwt)
     rn['band_faces'] = nfn
   bm.faces.index_update(); bm.verts.index_update(); bm.edges.index_update()
   bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
