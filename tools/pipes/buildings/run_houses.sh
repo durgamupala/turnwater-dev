@@ -16,6 +16,7 @@ export TEXRES=${TEXRES:-2k}
 # WEATHER_LAYER=0 skips it. The gates below judge the weathered glb.
 wx() { [ "${WEATHER_LAYER:-1}" = 1 ] || return 0; rm -f ${1%.glb}_wx.glb; $B -b -P $P/weather.py -- $1 ${1%.glb}_wx.glb > ${1%.glb}_wx.log 2>&1 || true
   if grep -q '^WEATHER_DONE' ${1%.glb}_wx.log && [ -s ${1%.glb}_wx.glb ]; then mv ${1%.glb}_wx.glb $1; mv ${1%.glb}_wx.glb.weather.json ${1%.glb}.weather.json 2>/dev/null || true; grep '^WEATHER_DONE' ${1%.glb}_wx.log | cut -c1-160; else echo "WEATHER FAIL $1 (unweathered glb kept)"; fi; }
+IT=${ITEMS_DIR:-$R/items}; todo=""   # 17 Dec: pods share one furniture cache across jobs (ITEMS_DIR) so one-type lines fit the 1 h cap
 for id in $IDS; do for s in $(seq 1 $N); do
   g=$R/${id}_$s.glb
   $B -b -P $P/house.py -- $P/buildings.json $id $g $R/tex $s > $R/${id}_$s.log 2>&1 || { echo "HOUSE FAIL $id $s"; tail -3 $R/${id}_$s.log; continue; }
@@ -34,13 +35,16 @@ for id in $IDS; do for s in $(seq 1 $N); do
   env SINK=${HOUSE_SINK:-0.255} $pe BACKPLATE=$bp METER=${HOUSE_METER:-0.55} GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
   gi=$g
   if [ -n "$HH" ]; then   # furnish with household-pipeline items (built on CPU from the household branch, cached per kind)
-    mkdir -p $R/items
+    mkdir -p $IT
     for k in $(python3 -c "import json;print(' '.join(sorted({s['kind'] for s in json.load(open('$R/${id}_$s.plan.json'))['slots']})))"); do
-      for wm in ${WORKS_MAP//,/ }; do [ "${wm%%=*}" = "$k" ] && [ -f "$WORKS/${wm#*=}_bl.glb" ] && cp "$WORKS/${wm#*=}_bl.glb" $R/items/${k}_bl.glb || true; done   # works-thread machines (forge, kick wheel, press): WORKS dir of unoptimised *_bl.glb, WORKS_MAP kind=id,...
-      case " ${DEV_KINDS:-ink_brayer patient_monitor departures_board desktop_computer launch_console} " in *" $k "*) [ -n "$DEV" ] && [ ! -f $R/items/${k}_bl.glb ] && { $B -b -P $DEV/tools/pipes/devices/make.py -- $k $k $R/items 1 > $R/items/$k.log 2>&1 || true; } ;; esac   # devices-thread items (DEV = devices branch checkout)
-      [ -f $R/items/${k}_bl.glb ] || [ -f $R/items/$k.skip ] || { rec=$k; for rm in ${RECIPE_MAP:-hearth=fire_ring}; do [ "${rm%%=*}" = "$k" ] && rec=${rm#*=}; done; LABELS=$R/items/lbl $B -b -P $HH/tools/pipes/household/make.py -- $rec $k $R/items 1 > $R/items/$k.log 2>&1 || true; [ -f $R/items/${k}_bl.glb ] || touch $R/items/$k.skip; }   # set -e: the last command of an || list is NOT exempt; an unknown recipe (under_stair_store) killed bld17
+      for wm in ${WORKS_MAP//,/ }; do [ "${wm%%=*}" = "$k" ] && [ -f "$WORKS/${wm#*=}_bl.glb" ] && cp "$WORKS/${wm#*=}_bl.glb" $IT/${k}_bl.glb || true; done   # works-thread machines (forge, kick wheel, press): WORKS dir of unoptimised *_bl.glb, WORKS_MAP kind=id,...
+      case " ${DEV_KINDS:-ink_brayer patient_monitor departures_board desktop_computer launch_console} " in *" $k "*) [ -n "$DEV" ] && [ ! -f $IT/${k}_bl.glb ] && { $B -b -P $DEV/tools/pipes/devices/make.py -- $k $k $IT 1 > $IT/$k.log 2>&1 || true; } ;; esac   # devices-thread items (DEV = devices branch checkout)
+      [ -f $IT/${k}_bl.glb ] || [ -f $IT/$k.skip ] || { rec=$k; for rm in ${RECIPE_MAP:-hearth=fire_ring}; do [ "${rm%%=*}" = "$k" ] && rec=${rm#*=}; done; todo="$todo $rec:$k"; }   # set -e: the last command of an || list is NOT exempt; an unknown recipe (under_stair_store) killed bld17
     done
-    $B -b -P $P/furnish.py -- $g $R/items $R/${id}_${s}_furnished.glb > $R/${id}_${s}_furnish.log 2>&1 && gi=$R/${id}_${s}_furnished.glb
+    # 18 Dec: household builds (weather bake ~3 min each) ran one by one = most of a 1.5 h pod job; build ITEM_JOBS at once
+    for rk in $todo; do echo $rk; done | xargs -r -P ${ITEM_JOBS:-4} -I{} bash -c 'rk={}; rec=${rk%%:*}; k=${rk#*:}; LABELS=$0/lbl $1 -b -P $2/tools/pipes/household/make.py -- $rec $k $0 1 > $0/$k.log 2>&1; [ -f $0/${k}_bl.glb ] || touch $0/$k.skip' $IT "$B" $HH || true
+    todo=""
+    $B -b -P $P/furnish.py -- $g $IT $R/${id}_${s}_furnished.glb > $R/${id}_${s}_furnish.log 2>&1 && gi=$R/${id}_${s}_furnished.glb
     grep '^FURNISH' $R/${id}_${s}_furnish.log | sed "s/^/$id $s /" || true
   fi
   VIEWS=${IN_VIEWS:-3} ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $gi $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
