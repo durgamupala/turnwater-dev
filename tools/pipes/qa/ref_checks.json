@@ -6396,7 +6396,7 @@
  },
  "pliers": {
   "by": "devices-0pmsp1",
-  "date": "2026-12-15 18:35 UTC",
+  "date": "2026-12-18 18:02 UTC",
   "drop": [
    "File:CAP 24 ANTICHISPA.jpg",
    "File:HOZANTOOL.jpg",
@@ -6407,8 +6407,8 @@
    "File:Screw pliers-head.jpg",
    "File:Screw pliers.jpg"
   ],
-  "keep_n": 16,
-  "note": "dropped multi-pliers sets, red-lit art shot, jaw close-ups, screw pliers, in-use vise shot",
+  "keep_n": 17,
+  "note": "18 Dec re-audit: all 17 are real combination/lineman pliers (incl. new Boker lineman's)",
   "query": "combination pliers | lineman pliers | pliers on workbench",
   "seen": [
    "File:160 Year Klein Tools Pliers.png",
@@ -6428,6 +6428,7 @@
    "File:Kombinationszange detail.jpg",
    "File:Kombinationszangen.jpg",
    "File:Lineman's Plier.jpg",
+   "File:Mid 20th century H Boker and Co steel linemans pliers made in USA Boker New York.jpg",
    "File:PINZE UNIV VARIE.jpg",
    "File:Pinchilo 1.jpg",
    "File:Pliers tool.jpg",
