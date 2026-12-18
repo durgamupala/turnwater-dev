@@ -1,0 +1,16 @@
+# name	seconds	prompt  (life engine + missions; same names as humans/motion where they exist)
+Walk_Loop	4	A person walks forward at a relaxed pace, arms swinging naturally.
+Sprint_Loop	3	A person sprints forward at full speed.
+Idle_Loop	6	A person stands still, shifting weight gently from foot to foot and breathing.
+Sitting_Idle_Loop	6	A person sits on a bench, relaxed, hands resting on thighs.
+Crouch_Idle_Loop	5	A person crouches low and looks around carefully.
+Ground_Sit_Work	8	A person sits cross-legged on the ground grinding grain with both hands.
+Crouch_Stir	6	A person crouches beside a fire and stirs a pot with a stick.
+Carry_Water	5	A person walks carrying a heavy pot on one shoulder.
+Hug	4	Two people hug warmly. The person steps in and wraps both arms around someone.
+Lie_Sleep_Loop	6	A person lies on their side asleep, breathing slowly.
+Climb_Ladder	5	A person climbs up a ladder.
+Throw_Overhand	3	A person throws a stone overhand.
+Push_Heavy	5	A person pushes a heavy cart forward with effort.
+Wave_Greet	3	A person waves hello with the right hand and smiles.
+Kneel_Pick	4	A person kneels down and picks something up from the ground.
