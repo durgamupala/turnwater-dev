@@ -167,26 +167,66 @@ R_['hand_saw'] = hand_saw
 def _metal(name, rgb, rough=0.35):
   return mat_once(name, lambda: flat_mat(name + ' metal', rgb, rough=rough, metal=1.0, spec=0.5))
 
+def _bronze_patina(name, seed=7, n=512):
+  # 18 Dec eye call: the knife read as a modern gold paring knife. Excavated/kept cast bronze = dull brown metal with
+  # pitted, patchy green-brown patina (refs: Afanasievo, Malia, Zhou daggers). Baked into images (survives glTF).
+  def mk():
+    g = np.random.default_rng(seed)
+    def wn(k):
+      c = g.normal(0, 1, (k, k)).astype(np.float32); y, x = np.mgrid[0:n, 0:n].astype(np.float32) * k / n; y0, x0 = y.astype(int), x.astype(int)
+      ty, tx = y - y0, x - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+      return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
+    lo_, mid, hi = wn(5), wn(18), wn(70)
+    m_ = np.clip((0.7 * lo_ + 0.3 * mid + 0.08 * hi - 0.15) * 1.3, 0, 1)[..., None]   # verdigris patches
+    pit = (g.random((n, n)) < 0.0012).astype(np.float32); pit = np.clip(pit + np.roll(pit, 1, 0) + np.roll(pit, 1, 1), 0, 1)
+    metal_c = np.array((0.15, 0.095, 0.045), np.float32) * (1 + 0.22 * mid[..., None] + 0.05 * hi[..., None])
+    green = np.array((0.075, 0.115, 0.075), np.float32) * (1 + 0.15 * hi[..., None])
+    col = metal_c * (1 - m_) + green * m_
+    col = col * (1 - 0.55 * pit[..., None]) * (1 - 0.25 * np.clip(-hi, 0, 1)[..., None])
+    col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)
+    rgba = np.dstack([col.astype(np.float32), np.ones((n, n), np.float32)])
+    r = np.clip(0.42 + 0.38 * m_[..., 0] + 0.1 * hi + 0.2 * pit, 0.2, 1).astype(np.float32)
+    nrm = height_to_normal(0.25 * mid + 0.12 * hi - 0.6 * pit, 1.0).astype(np.float32)
+    m = image_mat(name, rgba, r, metal=0.55, spec=0.4, nrm=nrm); m['tile'] = 0.3; return m
+  return mat_once(name, mk)
+
 def bronze_knife():
-  # cast bronze knife (era III): 140 mm leaf blade with a midrib, tang riveted into a bone-plated grip (2 rivets),
-  # 250 mm overall; with its leather sheath. Lies flat, edge toward -y.
-  global KIND; parts = []; zc = 0.009
-  bronze = _metal('worked bronze', (0.42, 0.33, 0.21), 0.45)   # 18 Dec: checked refs = dull brown-olive bronze; the bright gold blade ran sat z +1.7
-  bl = knapped('blade', 0.14, 0.032, 0.0055, bronze, at=(0.11, 0, zc), base=0.18, scars=0)
-  for p in bl.data.polygons: p.use_smooth = True
-  parts.append(bl)
-  hb = rrect_slab(0.11, 0.022, 0.018, 0.008, 0.005, (0.055, 0, 0)); parts.append(mesh_obj(ID + '_grip', hb, mat_once('bonegrip', lambda: flat_mat('bone grip plates', (0.44, 0.38, 0.27), rough=0.5, spec=0.35))))
-  for k, x in enumerate((0.035, 0.08)):
-    rv = bm_lathe([(0, 0), (0.0032, 0), (0.0032, 0.0195), (0, 0.0195)], 16); bmesh.ops.translate(rv, verts=rv.verts, vec=(x, 0, -0.0007)); parts.append(mesh_obj(ID + '_rivet%d' % k, rv, bronze))
+  # cast bronze knife-dagger (era III): leaf blade 150 mm with a raised midrib (diamond section, concave flanks), cast
+  # in one with a crescent shoulder, ribbed oval grip and disc pommel; two rivets through the shoulder; 260 mm overall.
+  # With a thick leather sheath bound with three cord wraps. Lies flat, edge toward -y.
+  global KIND; parts = []; zc = 0.0085
+  bronze = _bronze_patina('cast bronze patina')
+  L = 0.15
+  def w(t): return max(0.0004, 0.0165 * max(0.0, 1 - t ** 1.8) ** 0.9 * (1 + 0.25 * math.sin(math.pi * t)))
+  rows = [sec_ring((0.004 + L * t, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), w(t), max(0.0004, 0.0032 * (1 - 0.75 * t)), 0.9, 24) for t in [j / 30 for j in range(31)]]
+  bl = mesh_obj(ID + '_blade', bm_loft(rows), bronze); parts.append(bl)
+  # hilt stations: x, half width (y), half height (z)
+  st_ = [(-0.108, 0.006, 0.004), (-0.106, 0.015, 0.0075), (-0.101, 0.016, 0.008), (-0.096, 0.012, 0.0072), (-0.092, 0.0082, 0.0068),
+         (-0.080, 0.0088, 0.0072), (-0.077, 0.0097, 0.0079), (-0.074, 0.0088, 0.0072), (-0.058, 0.0084, 0.0069), (-0.055, 0.0094, 0.0077),
+         (-0.052, 0.0084, 0.0069), (-0.036, 0.0088, 0.0072), (-0.033, 0.0098, 0.0079), (-0.030, 0.0090, 0.0073), (-0.018, 0.0105, 0.0072),
+         (-0.010, 0.019, 0.0058), (-0.002, 0.021, 0.0050), (0.006, 0.0185, 0.0040), (0.012, 0.0165, 0.0030)]
+  hilt = mesh_obj(ID + '_grip', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), a, b, 2.4, 32) for x, a, b in st_]), bronze); parts.append(hilt)
+  for k, y in enumerate((0.011, -0.011)):
+    rv = bm_lathe([(0, 0), (0.0024, 0), (0.0024, 0.0004), (0.0019, 0.0009), (0, 0.0011)], 16); bmesh.ops.translate(rv, verts=rv.verts, vec=(-0.002, y, zc + 0.0047)); parts.append(mesh_obj(ID + '_rivet%d' % k, rv, bronze))
   finish_static(parts); info['parts'] += ['blade', 'grip', 'rivets']
-  tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
-  tool_point('cut', (0.18, -0.012, zc), 'cut', edge=[[0.14, -0.0145, zc], [0.21, -0.010, zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0])
-  n = content('sheath', 'leather knife sheath', 'tool', ['sheathe', 'draw', 'wear'], ROOT, (0.12, -0.075, 0.0), (0, 0, 0.06))
-  sh = bmesh.new(); rows = []
-  for j in range(13):
-    t = j / 12; w = 0.024 * (1 - 0.85 * t ** 2) + 0.002; rows.append(sec_ring((0.16 * t, 0, 0.006), Vector((0, 1, 0)), Vector((0, 0, 1)), w, 0.006 * (1 - 0.5 * t), 2.5, 16))
-  mesh_obj(n.name + '_leather', bm_loft(rows), mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.5, spec=0.3, sat=0.55, gain=0.8)), parent=n)
-  KIND = 'tool'; era_meta(era='III', type='knife', mass_kg=0.18, front=[0, -1], rest='side')
+  tool_point('hold', (-0.055, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  tool_point('cut', (0.08, -0.015, zc), 'cut', edge=[[0.03, -0.0165, zc], [0.13, -0.008, zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0])
+  n = content('sheath', 'leather knife sheath', 'tool', ['sheathe', 'draw', 'wear'], ROOT, (0.03, -0.075, 0.0), (0, 0, 0.06))
+  def sw(t): return 0.026 * (1 - 0.82 * t ** 2) + 0.0025
+  def sh_(t): return 0.0072 * (1 - 0.45 * t)
+  zs = 0.0076; Ls = 0.17
+  rows = [sec_ring((Ls * t, 0, zs), Vector((0, 1, 0)), Vector((0, 0, 1)), sw(t), sh_(t), 2.2, 32) for t in [j / 24 for j in range(25)]]
+  leather = mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.55, spec=0.3, sat=0.55, gain=0.8))
+  shp = [mesh_obj(n.name + '_leather', bm_loft(rows), leather, parent=n)]
+  cord = mat_once('sheathcord', lambda: flat_mat('rawhide cord binding', (0.12, 0.09, 0.06), rough=0.8, spec=0.25))
+  for k, t in enumerate((0.1, 0.42, 0.72)):
+    bd = bm_loft([sec_ring((Ls * t + dx, 0, zs), Vector((0, 1, 0)), Vector((0, 0, 1)), sw(t) * 1.04 + 0.0006, sh_(t) * 1.03, 2.2, 32) for dx in (-0.0035, 0.0, 0.0035)])
+    shp.append(mesh_obj(n.name + '_cord%d' % k, bd, cord, parent=n))
+  # stitched welt along the back edge: a rolled seam you can see
+  wpts = [Vector((Ls * t, sw(t) * 0.97, zs)) for t in [j / 20 for j in range(1, 20)]]
+  shp.append(mesh_obj(n.name + '_welt', bm_tube(wpts, 0.0016, 8), leather, parent=n))
+  weld(shp)
+  KIND = 'tool'; era_meta(era='III', type='knife', mass_kg=0.2, front=[0, -1], rest='side')
 R_['bronze_knife'] = bronze_knife
 
 def bronze_hammer():
