@@ -14,7 +14,7 @@ for e in S['effects']:
                 'not': J.get('photo_not', []), 'not_title': J.get('photo_not_title', [])})
   elif e.get('maker') in ('footprint', 'scorch'):
     fp = e['maker'] == 'footprint'; ph = e['photo']
-    out.append({'id': e['id'], 'query': ph['query'], 'subject': ph.get('subject'), 'title_any': ph.get('title_any', []), 'n': 30,
+    out.append({'id': e['id'], 'query': ph['query'], 'subject': ph.get('subject'), 'title_any': ph.get('title_any', []), 'n': int(ph.get('n', 30)),
                 'not': ['a drawing or illustration'] + (['a shoe or boot print', 'a dinosaur track', 'an animal track'] if fp else ['a burning fire with flames', 'a forest fire seen from far away', 'a fireplace indoors']),
                 'not_title': ['logo', 'icon'] + (['dinosaur', 'fossil', 'shoe', 'boot', 'tyre', 'tire', 'paw'] if fp else ['map', 'satellite', 'diagram']) + ph.get('not_title', [])})
 print(json.dumps(out, indent=1))

@@ -304,13 +304,14 @@
      },
      "bed_png": "beds/hand_torch.png"
     },
-    "photo_query": "burning torch | flaming torch | wooden torch fire | fire torch at night",
+    "photo_query": "tiki torch | torches burning | burning torches | fire torch | torchlight procession | burning torch | flaming torch | wooden torch fire",
     "photo_not": [
      "an electric flashlight",
      "an olympic torch ceremony",
      "a welding torch"
     ],
-    "photo_subject": "a hand-held wooden torch burning with an open flame"
+    "photo_subject": "a hand-held wooden torch burning with an open flame",
+    "photo_n": 40
    },
    "atlas": {
     "fill_min": 0.08
@@ -544,13 +545,14 @@
      "cast_light": 0,
      "base_effect": "campfire"
     },
-    "photo_query": "oil:Campfire | campfire sparks long exposure | sparks rising from a campfire",
+    "photo_query": "campfire sparks | bonfire sparks | sparks from fire | fire sparks night | embers campfire | oil:Campfire | campfire sparks long exposure | sparks rising from a campfire",
     "photo_not": [
      "a fireworks display in the sky",
      "a fireplace indoors",
      "a barbecue grill"
     ],
-    "photo_subject": "glowing sparks rising from a campfire at night"
+    "photo_subject": "glowing sparks rising from a campfire at night",
+    "photo_n": 40
    }
   },
   {
@@ -757,13 +759,14 @@
      "ev": -3,
      "base_light": 4
     },
-    "photo_query": "campfire smoke | smoke rising from a campfire | smoking campfire | wood fire smoke",
+    "photo_query": "smoke from campfire | campfire smoke | bonfire smoke | smoky campfire | camp fire smoke | smoke rising from a campfire | smoking campfire | wood fire smoke",
     "photo_not": [
      "a factory chimney",
      "a cigarette",
      "a forest fire seen from far away"
     ],
-    "photo_subject": "smoke rising from a wood campfire"
+    "photo_subject": "smoke rising from a wood campfire",
+    "photo_n": 40
    }
   },
   {
@@ -890,13 +893,14 @@
      "bottom": 0.85,
      "albedo": 0.5
     },
-    "photo_query": "dust puff | dust kicked up by hooves | stamping dust | cloud of dust from the ground",
+    "photo_query": "dust cloud horses | horses dust | cattle dust | dust kicked up | rodeo dust | dust cloud behind | dust puff | stamping dust",
     "photo_subject": "a small puff of dust kicked up from dry ground",
     "photo_not": [
      "a dust storm covering a whole city",
      "dusty furniture indoors",
      "a vacuum cleaner"
-    ]
+    ],
+    "photo_n": 40
    }
   },
   {
@@ -1283,13 +1287,14 @@
       ]
      ]
     },
-    "photo_query": "snowfall | falling snow | heavy snowfall | snowing in a park",
+    "photo_query": "snowing | snow falling | snowfall in | snowstorm street | blizzard street | heavy snowfall | falling snow | snowfall",
     "photo_not": [
      "a snow-covered mountain with clear sky",
      "a ski resort",
      "snow on the ground with no falling snow"
     ],
-    "photo_subject": "snow falling from the sky in a winter landscape"
+    "photo_subject": "snow falling from the sky in a winter landscape",
+    "photo_n": 40
    }
   },
   {
@@ -1519,13 +1524,14 @@
      "bottom": 0.85,
      "albedo": 0.3
     },
-    "photo_query": "fireball explosion | propane explosion | gas explosion test | explosion fireball",
+    "photo_query": "fireball | explosion test | pyrotechnic explosion | BLEVE | gasoline explosion | propane explosion | gas explosion test | explosion fireball",
     "photo_not": [
      "a fireworks display in the sky",
      "a nuclear mushroom cloud",
      "a war scene with soldiers"
     ],
-    "photo_subject": "a fireball explosion in the open air with dark smoke"
+    "photo_subject": "a fireball explosion in the open air with dark smoke",
+    "photo_n": 40
    }
   },
   {
@@ -1670,7 +1676,7 @@
    },
    "real": null,
    "photo": {
-    "query": "footprint in mud | muddy footprint | bare footprint mud | oil:Footprint",
+    "query": "footprint in mud | muddy footprint | boot print mud | footprints in the mud | foot print mud | bare footprint mud | oil:Footprint",
     "title_any": [
      "foot",
      "print",
@@ -1694,7 +1700,8 @@
      "squirrel",
      "iguanodon",
      "gull"
-    ]
+    ],
+    "n": 40
    },
    "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   },
@@ -1952,7 +1959,7 @@
    },
    "real": null,
    "photo": {
-    "query": "campfire ashes | fire pit ashes ground | remains of a campfire | burnt campfire site | oil:Ash | oil:Campfire | oil:Bonfire",
+    "query": "campfire remains | remains of campfire | fire pit ashes | fire ring | firepit | ashes of a campfire | burnt campfire site | campfire ashes",
     "title_any": [
      "ash",
      "fire",
@@ -1971,7 +1978,8 @@
      "lapland",
      "fire and ashes",
      "cave"
-    ]
+    ],
+    "n": 40
    },
    "status": "testing: CPU build, photo bar on pod"
   },
