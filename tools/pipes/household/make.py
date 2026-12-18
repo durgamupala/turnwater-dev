@@ -616,7 +616,7 @@ elif RECIPE == 'fridge':
   front = [f for f in bm.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.002]
   bmesh.ops.delete(bm, geom=front, context='FACES')
   for z_a, z_b in ((0.01, cav[0][0]), (cav[0][1], cav[1][0]), (cav[1][1], Ht - 0.01)):
-    fb = bm_box(Wd - 0.02, 0.002, z_b - z_a, (0, y0 + 0.001, (z_a + z_b) / 2)); bm_merge(bm, fb)
+    fb = bm_box(Wd - 2 * (t_ - 0.005), 0.002, z_b - z_a, (0, y0 + 0.001, (z_a + z_b) / 2)); bm_merge(bm, fb)   # 18 Dec: span only between the side strips (corner overlaps were coplanar faces)
   for sx in (-1, 1):
     fb = bm_box(t_ - 0.01, 0.002, Ht - 0.02, (sx * (Wd / 2 - t_ / 2), y0 + 0.001, Ht / 2)); bm_merge(bm, fb)
   # liners join the shell: one hollow solid (as separate objects the shell alone read as a closed box and everything
@@ -1918,7 +1918,7 @@ elif RECIPE == 'meeting_table':
   for k, (x, sy) in enumerate([(x, sy) for sy in (-1, 1) for x in (-0.75, 0.75)]):
     c_glass('glass%d' % k, ROOT, (x + 0.2, sy * 0.3, Ht))
     n = content('pad%d' % k, 'notepad and pen', 'tool', ['open', 'write', 'read'], ROOT, (x, sy * 0.33, Ht), (0, 0, rnd.uniform(-0.15, 0.15) + (math.pi if sy > 0 else 0)))
-    mesh_obj(n.name + '_pad', bm_box(0.15, 0.21, 0.008, (0, 0, 0.004), bevel=0.0015), mat_once('padp', lambda: flat_mat('notepad paper', (0.92, 0.92, 0.88), rough=0.7)), parent=n)
+    mesh_obj(n.name + '_pad', bm_box(0.15, 0.21, 0.008, (0, 0, 0.004), bevel=0.0015), mat_once('padp', lambda: flat_mat('notepad white paper', (0.80, 0.80, 0.76), rough=0.7)), parent=n)
     mesh_obj(n.name + '_pen', bm_taper_leg((0.1, -0.08, 0.005), (0.1, 0.06, 0.005), 0.009, 0.007, round_=True, seg=10), mat_once('pen', lambda: flat_mat('pen plastic', (0.05, 0.05, 0.06), rough=0.3)), parent=n)
   META.update(era='VI', type='meeting_table', mass_kg=90, front=[0, -1], seats=6)
 
@@ -2114,7 +2114,7 @@ elif RECIPE == 'shop_counter':
     bmesh.ops.translate(e, verts=e.verts, vec=(rr * math.cos(a_), rr * math.sin(a_), 0.007 + rnd.random() * 0.15)); bm_merge(sb, e)
   mesh_obj(n.name + '_sweets', sb, mat_once('sweet', lambda: flat_mat('boiled sweet sugar', (0.50, 0.08, 0.05), rough=0.15, spec=0.5)), parent=n)
   n = content('bags', 'stack of paper bags', 'tool', ['hold', 'fill', 'trade'], ROOT, (0.45, 0.15, Hc))
-  mesh_obj(n.name + '_stack', bm_box(0.18, 0.26, 0.03, (0, 0, 0.015), bevel=0.002), mat_once('kraft', lambda: flat_mat('kraft paper', (0.6, 0.45, 0.3), rough=0.75)), parent=n)
+  mesh_obj(n.name + '_stack', bm_box(0.18, 0.26, 0.03, (0, 0, 0.015), bevel=0.002), mat_once('kraft', lambda: flat_mat('kraft paper', (0.30, 0.20, 0.11), rough=0.75)), parent=n)
   n = content('ledger', 'shop ledger and pencil', 'tool', ['open', 'read', 'write'], ROOT, (-0.15, 0.08, Hc), (0, 0, 0.1))
   mesh_obj(n.name + '_book', bm_box(0.25, 0.34, 0.035, (0, 0, 0.0175), bevel=0.003), mat_once('ledg', lambda: flat_mat('ledger cloth binding', (0.28, 0.08, 0.07), rough=0.6)), parent=n)
   use_point('trade', (0, -Dc / 2 - 0.35, 0), 'trade', facing=[0, 1], side='customer'); use_point('serve', (0, Dc / 2 + 0.35, 0), 'trade', facing=[0, -1], side='keeper')
@@ -2585,7 +2585,7 @@ elif RECIPE in ('microwave', 'dishwasher'):
     parts.append(mesh_obj(ID + '_kick', bm_box(Wd - 0.02, 0.02, zk - 0.01, (0, y0 + 0.04, zk / 2), bevel=0.002), dark))
     for sx in (-1, 1):
       for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_lathe([(0, 0), (0.018, 0), (0.018, 0.006), (0.008, 0.008), (0.008, zk + 0.001), (0, zk + 0.001)], 12), dark)); parts[-1].location = (sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.06), 0)
-    wire = flat_mat('rack plastic coated wire', (0.55, 0.57, 0.6), rough=0.35, spec=0.45)
+    wire = flat_mat('rack white plastic coated wire', (0.55, 0.57, 0.6), rough=0.35, spec=0.45)
     for k, zr in enumerate((cz0 + 0.03, cz0 + 0.33)):   # rack rails on the tub walls
       for sx in (-1, 1): parts.append(mesh_obj(ID + '_rail%d%d' % (k, sx), bm_box(0.012, Dp - 0.08, 0.012, (sx * (cx1 - 0.006), 0.0, zr - 0.012), bevel=0.002), wire))
     finish_static(parts)
@@ -3091,6 +3091,31 @@ def _deoverlap(min_area=0.0004, step=0.002):
         o.data.vertices[vi].co += dl; done.add((vi, ax))
     o.data.update()
   if moved: print('DEOVERLAP', len(moved), 'faces pushed', step * 1000, 'mm into their parts')
+def outward_all(objs):
+  """18 Dec (hukg42 qa/inverted.py, devices _outward_all): closed shells exported INSIDE-OUT on 16 of 114 items
+  (recalc_face_normals on stale normals after moving/mirroring verts: lathes, swizzled boxes, content mugs/bags/fish).
+  Per closed shell: signed volume (in world handedness: a mirrored object flips the sign) < 0 -> reverse its faces.
+  Runs before the weather bake and LOD copies so both inherit outward faces."""
+  for o_ in [o for o in objs if o.type == 'MESH']:
+    neg = o_.matrix_world.to_3x3().determinant() < 0
+    bm_ = bmesh.new(); bm_.from_mesh(o_.data); bm_.faces.ensure_lookup_table(); seen = set(); flip = []
+    for f0 in bm_.faces:
+      if f0.index in seen: continue
+      isl = []; st = [f0]; seen.add(f0.index)
+      while st:
+        f = st.pop(); isl.append(f)
+        for e in f.edges:
+          for g in e.link_faces:
+            if g.index not in seen: seen.add(g.index); st.append(g)
+      if not all(e.is_manifold for f in isl for e in f.edges): continue
+      v = 0.0
+      for f in isl:
+        vs = [x.co for x in f.verts]
+        for i in range(1, len(vs) - 1): v += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
+      if (v < 0) != neg and abs(v) > 1e-12: flip += isl
+    if flip: bmesh.ops.reverse_faces(bm_, faces=flip, flip_multires=False); bm_.to_mesh(o_.data); print('OUTWARD', o_.name, len(flip))
+    bm_.free()
+outward_all(list(sc.objects))   # before _deoverlap: it pushes faces along their normals
 if os.environ.get('DEOVERLAP', '1') != '0': _deoverlap()
 # use history (owner gap sheet 12 Dec: "too clean"): grime, edge wear, colour variation, soot by fire, baked into one
 def uv_repair(objs, k=1e-3):
@@ -3157,6 +3182,7 @@ meta = META
 ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, contents=CONTENTS, made_by='household/make.py', sources=sorted(set(info['sources'])), **({'offline_stand_ins': sorted(set(info['offline']))} if info.get('offline') else {}), **meta))
 info['meta'] = meta; info['uses'] = USES; info['contents'] = [c['id'] for c in CONTENTS]
 for o in sc.objects: o.select_set(True)
+outward_all(list(sc.objects))   # again after the LODs: decimated LOD2 leaf/bloom clumps closed up inside-out
 uv_repair(list(sc.objects))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa', 'vcol_active.py')).read()); vcol_active(list(sc.objects))   # 13 Dec shared fix: any colour layer ships as COLOR_0, never a white COLOR_0 beside it
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, **globals().get('EXPORT_KW', {}))   # a recipe with a clip (spinning wheel) sets EXPORT_KW

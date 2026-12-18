@@ -40,6 +40,11 @@ Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.m
           or a face spanning > half the texture (UVSTRETCH_SPAN) at > UVSTRETCH_X x the material's median stretch (a seam
           never split), over > UVSTRETCH_SHARE (2%) of the material's area. Poly Haven trees (bark tiled down thin
           branches): <= 0.75%.
+  inverted  closed shells wound inside-out (qa/inverted.py, devices 18 Dec: bmesh recalc_face_normals on moved/mirrored
+          verts without bm.normal_update() first). A single-sided engine draws them hollow/black and exact booleans on them
+          cut nothing. FAIL when > INVERTED_FAIL (1%) of a mesh's closed volume is inside-out, else WARN. Open shells
+          (cards, planes, cloth sheets) are not judged; a mirrored node's det < 0 is applied. Fix: bm.normal_update()
+          before recalc, or flip closed shells with negative signed volume before export (devices make._outward_all).
   albedo/dark on a material with no base-colour texture (baseColorFactor only): WARN, same limits.
 Allowed by name: qa/material_words.json (metal / dielectric / dry / semi, shared with low_spec and glb_fix; white_ok for
 albedo), hair/fur (blend). uvstretch/uvcollapse read the UV set the material's textures use (texCoord), not always TEXCOORD_0.
@@ -376,6 +381,13 @@ def audit(path):
       elif extra:
         out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'FAIL' if white0 or 'COLOR_0' not in cs else 'WARN', 'msg': '%s exported beside %s: only COLOR_0 is read (set the intended colour attribute active + render before export: qa/vcol_active.py)' % (','.join(extra), 'a WHITE COLOR_0' if white0 else 'COLOR_0' if cs[:1] == ['COLOR_0'] else 'no COLOR_0')})
       elif white0: out.append({'material': mh.get('name', '?'), 'rule': 'vcol', 'sev': 'WARN', 'msg': 'COLOR_0 is all white: a colour layer that carries nothing (or the intended one was not active at export)'})
+  if os.environ.get('GLB_AUDIT_INVERTED', '1') != '0':
+    try:
+      import inverted as INV
+      for k, a_, b_, sh_ in INV.find(path):
+        out.append({'material': k, 'rule': 'inverted', 'sev': 'FAIL' if sh_ > E('INVERTED_FAIL', '0.01') else 'WARN',
+                    'msg': '%d of %d closed shells wound inside-out (%.1f%% of its closed volume): drawn hollow/black single-sided; bm.normal_update() before recalc_face_normals' % (a_, b_, 100 * sh_)})
+    except Exception as e_: out.append({'material': '', 'rule': 'inverted', 'sev': 'WARN', 'msg': 'not checked: %s' % str(e_)[:80]})
   verdict = 'FAIL' if any(o['sev'] == 'FAIL' for o in out) else 'PASS'
   return verdict, out
 

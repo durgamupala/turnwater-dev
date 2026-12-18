@@ -41,7 +41,7 @@ def c_use(node, verb, loc, **kw):
 def m_pet(): return flat_mat('bottle clear plastic glass', (0.92, 0.96, 0.98), rough=0.05, spec=0.5, transmission=1.0)
 def m_water(): return flat_mat('drinking water glass', (0.95, 0.98, 1.0), rough=0.02, spec=0.5, transmission=1.0)
 def m_cap(rgb): return flat_mat('cap plastic %.2f' % rgb[0], rgb, rough=0.4, spec=0.4)
-def m_ceramic(): return flat_mat('ceramic glaze', (0.90, 0.89, 0.86), rough=0.22, spec=0.5)
+def m_ceramic(): return flat_mat('ceramic glaze', (0.84, 0.83, 0.80), rough=0.22, spec=0.5)
 
 # ---- drinks
 def c_bottle(nm, parent, loc, litres=1.0):
@@ -148,7 +148,7 @@ def c_butter(nm, parent, loc, rot=(0, 0, 0)):
 def c_yoghurt(nm, parent, loc, rot=(0, 0, 0)):
   """500 g pot: printed wrap, foil lid you peel back with its tab"""
   n = content(nm, 'pot of natural yoghurt', 'food', ['peel', 'open', 'eat'], parent, loc, rot, keep='cold')
-  pot = mat_once('potw', lambda: flat_mat('pot white plastic', (0.95, 0.94, 0.92), rough=0.35, spec=0.45))
+  pot = mat_once('potw', lambda: flat_mat('pot white plastic', (0.80, 0.79, 0.77), rough=0.35, spec=0.45))
   mesh_obj(n.name + '_pot', bm_lathe([(0, 0.0), (0.038, 0.0), (0.039, 0.004), (0.046, 0.085), (0.049, 0.087), (0.049, 0.089), (0.0, 0.089)], 48), pot, parent=n)
   wr = bm_lathe([(0.0396, 0.01), (0.0458, 0.082)], 64); cyl_uv(wr, 0.01, 0.082)
   mesh_obj(n.name + '_wrap', wr, mat_once('ywrap', lambda: label_mat('yoghurt wrap print', 'yoghurt_wrap')), parent=n, uv=False)
@@ -326,6 +326,7 @@ def c_pillow(nm, parent, loc, w=0.66, d=0.44, rot=(0, 0, 0)):
   mesh_obj(n.name + '_pad', c, mat_once('pillowcase', lambda: scan_mat('pillowcase cotton', 'stretch_poplin', '1k', rough_min=0.75, sat=0.3, target=(0.88, 0.88, 0.86))), parent=n); return n
 def c_bottle_wash(nm, name, parent, loc, rgb, rot=(0, 0, 0)):
   n = content(nm, name, 'tool', ['open', 'pour', 'wash'], parent, loc, rot, volume_l=0.4)
+  rgb = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb); k_ = min(1.0, 0.28 / max(rgb)); rgb = tuple(c * k_ for c in rgb)   # 18 Dec glb_audit: callers give sRGB picks; flat_mat is linear, coloured plastic stays <= 0.3
   mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.03, 0), (0.032, 0.01), (0.032, 0.15), (0.022, 0.175), (0.012, 0.18), (0, 0.18)], 32, lambda t, z, r: r * (0.65 if abs(math.sin(t)) > 0.7 else 1)), mat_once('wb%.2f' % rgb[0], lambda: flat_mat('bottle plastic %.2f' % rgb[0], rgb, rough=0.3, spec=0.5)), parent=n)
   cap = empty(n.name + '_cap', (0, 0, 0.18), n, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'open_deg': 120})
   mesh_obj(cap.name + '_flip', bm_lathe([(0, 0), (0.014, 0), (0.014, 0.02), (0, 0.021)], 24), mat_once('capw', lambda: m_cap((0.92, 0.92, 0.9))), parent=cap); return n
