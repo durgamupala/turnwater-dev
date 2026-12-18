@@ -27,3 +27,4 @@ dev7pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7pump
 dev7iron_hatchet: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7iron_hatchet iron_hatchet
 dev7frame_drum: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7frame_drum frame_drum
 devrefs5: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs5.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
+dev8smartphone: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev8smartphone smartphone
