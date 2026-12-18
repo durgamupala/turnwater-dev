@@ -148,13 +148,15 @@
    "decided": "2026-12-13T02:44Z"
   },
   "frame_drum": {
-   "status": "rework",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "job": "dev3b",
-   "sheet": "p52/results/dev3b/final/photo/OWNER_frame_drum_frame_drum_room.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/frame_drum.jpg",
-   "decided": "2026-12-13T02:44Z",
-   "note": "owner: keep working; improve vs proper real frame-drum photos and re-review"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/frame_drum.jpg",
+   "decided": "2026-12-18T07:00Z",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). 3-view -5.95 on 11 checked hand-drum refs, between two real drums matte-pasted into the same shots (-7.0, -5.69; devices matte_ctl.py 7d1f0f04). By eye the blotchy rawhide head, rim and beater read real. Post-launch: painted spiral reads flat/new, rim edge thin, beater plain.",
+   "previous": {
+    "status": "rework",
+    "note": "owner: keep working; improve vs proper real frame-drum photos and re-review"
+   }
   },
   "reed_basket": {
    "status": "final",
@@ -226,13 +228,15 @@
    "note": "owner: OK now, redo pre-launch"
   },
   "iron_hatchet": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "devices",
-   "job": "dev3d",
-   "sheet": "p56/results/dev3d/final/photo/OWNER_iron_hatchet_iron_hatchet_room.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/iron_hatchet.jpg",
-   "decided": "2026-12-13T02:48Z",
-   "note": "owner: OK now, redo pre-launch"
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/iron_hatchet.jpg",
+   "decided": "2026-12-18T06:20Z",
+   "note": "decided by asset thread on the owner's bar after the 18 Dec redo (3-view CPU -12.61 vs real-scan control -15.25 on checked refs, mostly outdoor). Shape and forged dark head with bright edge read real. Post-launch: handle reads smooth, plain and new (add grain, grip wear, darkened hand oils).",
+   "previous": {
+    "status": "prelaunch",
+    "note": "owner: OK now, redo pre-launch"
+   }
   },
   "plank_chest": {
    "status": "final",
