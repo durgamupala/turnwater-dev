@@ -594,7 +594,7 @@ def hand_plane():
   # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
   # a closed tote behind the iron for the hand. With wood shavings and a board edge to plane. Sole down, front +x.
   global KIND; parts = []; W = 0.064; ch = 0.009; H = 0.062; ex = 0.09
-  wood = _wood('plane beech', 'ash_veneer', tint=(0.50, 0.41, 0.33), sat=0.32)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
+  wood = _wood('plane beech', 'ash_veneer', tint=(0.66, 0.52, 0.38), sat=0.42)   # 14 Dec: centre saturation z +2.1, old beech is duller   # dev precheck: fine_grained_wood read dark red-brown and coarse
   steel = _metal('plane iron', (0.27, 0.26, 0.25), 0.5)   # 18 Dec: old irons are dark, the bright plate read as a scraper
   c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
   if True:   # 18 Dec rebuild (old open-cheek body: git e1026274) (checked refs, -11 vs ctl -4.4): ONE coffin body like the real ones: flat sides, flat top
