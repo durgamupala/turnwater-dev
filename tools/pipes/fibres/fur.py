@@ -14,7 +14,7 @@ import numpy as np
 DEF = dict(len_m=0.03, density_cm2=30.0, seed=7, pts=6, lift_deg=28.0, tip_lift_deg=4.0, jitter_deg=16.0,
            len_jit=0.3, clump_m=0.012, clump=0.45, r_root_mm=0.22, r_tip_mm=0.05, root_dark=0.72, tip_light=1.18,
            legs_len=0.35, head_len=0.4, ridge_len=1.35, belly_len=1.15, leg_z=0.42, head_share=0.2, down_w=0.55,
-           smooth_iter=0, skin_dark=0.75, col_gain=0.55, horn_z=None, hoof_z=0.04, rough=0.38, radial_rough=0.55, max_strands=900000, fwd=None, sat=1.0, gravity=0.0, kink_m=0.0, clump_col=0.0, layers=None, col_blur=0, bare_luma=0.0)
+           smooth_iter=0, skin_dark=0.75, col_gain=0.55, horn_z=None, hoof_z=0.04, rough=0.38, radial_rough=0.55, max_strands=900000, fwd=None, sat=1.0, gravity=0.0, kink_m=0.0, clump_col=0.0, layers=None, col_blur=0, bare_luma=0.0, parts=None)
 
 def _albedo_image(o):
   for ms in o.material_slots:
@@ -66,8 +66,9 @@ def _samples(o, opts, rng):
       sk.data.foreach_set('color', np.concatenate([vl, np.ones((nv, 1))], 1).ravel().astype(np.float32))
     if not img.is_float and img.colorspace_settings.name == 'sRGB':   # bpy gives 8-bit sRGB pixels still sRGB-encoded
       col = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
-  bare = (raw_l < opts.get('bare_luma', 0)) if (uvl is not None and img is not None) else np.zeros(n, bool)
-  return P, N, col, n, bare
+  if not (uvl is not None and img is not None): raw_l = np.ones(n)
+  bare = raw_l < opts.get('bare_luma', 0)
+  return P, N, col, n, bare, raw_l
 
 def _frame(P, opts):
   lo, hi = P.min(0), P.max(0); ext = hi - lo
@@ -156,7 +157,7 @@ def fur_on(o, **kw):
     md = o.modifiers.new('fur_smooth', 'SMOOTH'); md.factor = 0.5; md.iterations = int(opts['smooth_iter'])
     bpy.context.view_layer.objects.active = o
     with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier=md.name)
-  P, N, col, n, bare = _samples(o, opts, rng)
+  P, N, col, n, bare, raw_l = _samples(o, opts, rng)
   if opts['sat'] != 1.0:
     g = col.mean(1, keepdims=True); col = np.clip(g + (col - g) * opts['sat'], 0, 1)
   # fibre colour: dense fur scatters light many times, so a fibre must be darker than the coat it makes (col_gain)
@@ -166,6 +167,32 @@ def fur_on(o, **kw):
   if opts['horn_z'] is not None:   # horns / antlers: above horn_z in the head end stay bare
     al = (P @ F); al = (al - al.min()) / max(np.ptp(al), 1e-6)
     keep &= ~((zf > opts['horn_z']) & (al > 1 - opts.get('horn_share', opts['head_share'])))
+  for pi, pt in enumerate(opts['parts'] or []):   # mane / tail / beard: long hair grown on the dark mesh lump it replaces, hanging
+    al_ = (P @ F); al_ = (al_ - al_.min()) / max(np.ptp(al_), 1e-6)
+    m_ = (al_ >= pt['al'][0]) & (al_ <= pt['al'][1]) & (zf >= pt['z'][0]) & (zf <= pt['z'][1]) & (raw_l < pt.get('dark', 0.12))
+    r_ = np.random.default_rng(opts['seed'] + 101 + pi); m_ &= r_.random(len(P)) < pt.get('share', 0.5)
+    po = dict(opts); po.update(pt); po['seed'] = opts['seed'] + 101 + pi
+    Pp, Np = P[m_], N[m_]
+    d_ = np.array([0, 0, -1.0]) + F * pt.get('back', 0.3) * -1; d_ = np.tile(d_, (len(Pp), 1)); d_ -= Np * (d_ * Np).sum(1)[:, None]
+    d_ /= np.linalg.norm(d_, axis=1)[:, None] + 1e-9
+    Lp = pt['len_m'] * (1 + 0.35 * (r_.random(len(Pp)) * 2 - 1))
+    obp = grow(Pp, d_, Np, Lp, col[m_] * pt.get('col_mul', 1.0), po, name='fur_part_%d' % pi)
+    obp.parent = o; obp.matrix_parent_inverse = o.matrix_world.inverted()
+    print('FUR part', pi, len(Pp), 'len', pt['len_m'])
+  _del = [pt for pt in (opts['parts'] or []) if pt.get('delete')]
+  if _del:   # remove the mesh lump the part's hair replaces (image-to-3D manes are solid ribbons): dark faces in the part's zone
+    me = o.data; img = _albedo_image(o); uvl = me.uv_layers.active
+    W, H = img.size; px = np.zeros(W * H * img.channels, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(H, W, img.channels)
+    uv = np.zeros(len(me.loops) * 2); uvl.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    lum = px[(np.mod(uv[:, 1], 1) * (H - 1)).astype(int), (np.mod(uv[:, 0], 1) * (W - 1)).astype(int), :3].mean(1)
+    mw = np.array(o.matrix_world); bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    fc = np.array([f.calc_center_median()[:] for f in bm.faces]) @ mw[:3, :3].T + mw[:3, 3]
+    fl = np.array([np.mean([lum[l.index] for l in f.loops]) for f in bm.faces])
+    afc = (fc @ F); afc = (afc - (P @ F).min()) / max(np.ptp(P @ F), 1e-6); zfc = (fc[:, 2] - lo[2]) / max(hi[2] - lo[2], 1e-6)
+    kill = np.zeros(len(fc), bool)
+    for pt in _del: kill |= (afc >= pt['al'][0]) & (afc <= pt['al'][1]) & (zfc >= pt.get('del_z', pt['z'])[0]) & (zfc <= pt.get('del_z', pt['z'])[1]) & (fl < pt.get('dark', 0.12))
+    bmesh.ops.delete(bm, geom=[f for f, k in zip(bm.faces, kill) if k], context='FACES_ONLY'); bm.to_mesh(me); bm.free()
+    print('FUR deleted mesh faces', int(kill.sum()))
   P, N, col = P[keep], N[keep], col[keep]; n = len(P)
   layers = opts['layers'] or [{}]
   for li, lay in enumerate(layers):   # e.g. dense short undercoat + sparse long guard hairs, each its own density/length/radius
