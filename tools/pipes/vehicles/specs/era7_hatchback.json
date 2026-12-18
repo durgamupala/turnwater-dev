@@ -54,7 +54,7 @@
   "screen_top_x": 0.25,
   "hatch_x": -1.32,
   "hatch_pow": 1.0,
-  "nose_drop": 0.31,
+  "nose_drop": 0.14,
   "item_type": "car",
   "bbox_m": [
    4.0,
@@ -169,11 +169,11 @@
   "paint_rough": 0.12,
   "paint_metal": 0.0,
   "nose_taper_m": 0.8,
-  "nose_w": 0.78,
-  "nose_corner_m": 0.36,
+  "nose_w": 0.9,
+  "nose_corner_m": 0.28,
   "nose_corner_p": 2.6,
-  "nose_cap_w": 0.42,
-  "nose_roll_m": 0.07,
+  "nose_cap_w": 0.68,
+  "nose_roll_m": 0.12,
   "tail_taper_m": 0.4,
   "roof_w0": 0.9,
   "roof_wg": 0.18,
@@ -185,7 +185,10 @@
    0.22
   ],
   "window_trim": true,
-  "baked_detail": false
+  "baked_detail": false,
+  "nose_pow": 2.4,
+  "lamp_dz": 0.03,
+  "lamp_h": 1.15
  },
  "engine": {
   "need": "travel",
