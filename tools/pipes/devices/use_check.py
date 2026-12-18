@@ -690,9 +690,14 @@ if _hold is not None and _hold.get('grip') not in ('pair', 'two hands', 'bow', '
   # a hatchet head hung with its bit facing down the haft, a knife blade set across with its edge toward the fingers,
   # both passed). cos 70 deg: a sickle or knife cuts square to the hand or away (all real items <= 0.01).
   for u in meta.get('uses', []):
-    if u['use'] not in ('cut', 'chop') or not u.get('edge') or u.get('pull_stroke'): continue
+    if u['use'] not in ('cut', 'chop') or not u.get('edge'): continue
     em_ = (Vector(u['edge'][0]) + Vector(u['edge'][1])) / 2; cd_ = Vector(u.get('cut_dir', [0, -1, 0])).normalized(); to_ = (H_ - em_)
     dt_ = cd_.dot(to_.normalized()) if to_.length > 1e-6 else 1.0
+    if u.get('pull_stroke'):   # 18 Dec (asset thread): a sickle cuts by pulling its crescent back toward the user, so its
+      # inner-curve edge faces back toward the hand side; an edge on the OUTER curve (pointing away) is the fault
+      c_ = {'toward_hand': round(dt_, 2), 'min': 0.0, 'pass': bool(dt_ >= 0.0), 'pull_stroke': True}
+      if not c_['pass']: c_['why'] = 'pull-stroke edge faces away from the hand: a sickle cuts on the inner curve as it is drawn back'
+      rep['checks']['edge_hand_' + u['name'][4:]] = c_; continue
     c_ = {'toward_hand': round(dt_, 2), 'max': 0.34, 'pass': bool(dt_ <= 0.34)}
     if not c_['pass']: c_['why'] = 'cutting edge faces the hand that holds it: the cut points %d deg from straight at the hand (needs over 70)' % round(math.degrees(math.acos(max(-1, min(1, dt_)))))
     rep['checks']['edge_hand_' + u['name'][4:]] = c_

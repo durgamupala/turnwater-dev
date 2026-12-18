@@ -208,34 +208,43 @@ def hunting_bow():
 R_['hunting_bow'] = hunting_bow
 
 def flint_sickle():
-  # harvest sickle (era II, first farmers): curved ash haft 420 mm with a groove along its inner edge holding four
-  # retouched flint blade segments set in birch tar; the cutting edge faces the inside of the curve (+y).
-  global KIND; parts = []; r = 0.013; rows = []
-  def c_(t): a = math.radians(-12 + 118 * t ** 1.3); return Vector((0.24 * math.sin(a) + 0.10 * t, 0.17 * (1 - math.cos(a)), r))   # 18 Dec checked refs: hooked crescent hafts (Cycladic/Gaziantep reconstructions)   # 14 Dec: stronger curve, refs are crescent hafts
-  for j in range(41):
-    t = j / 40; c = c_(t); d = (c_(min(1, t + 0.02)) - c_(max(0, t - 0.02))).normalized(); n = Vector((-d.y, d.x, 0))
-    rr = r * (1.0 if t < 0.4 else 1 - 0.35 * (t - 0.4) / 0.6) * (1 + 0.05 * math.sin(j * 1.9) + 0.035 * math.sin(j * 4.3 + 1)) * (1 + 0.22 * max(0.0, 1 - t / 0.06))   # carved, not turned: uneven section, swelling grip end
-    rows.append(sec_ring(c, n, Vector((0, 0, 1)), rr * 1.45, rr * (0.86 + 0.06 * math.sin(j * 2.7)), 2.6, 18))   # 18 Dec checked refs: flat-sided board hafts, wider than thick
-  hb_ = bm_loft(rows); hb_.verts.ensure_lookup_table(); uvh = hb_.loops.layers.uv.verify()
-  for fc in hb_.faces:   # 14 Dec: box UVs ran across the bent haft (grain read as rings): U follows the haft, V goes round
-    ii = [lp.vert.index % 18 for lp in fc.loops]; wrap = 17 in ii and 0 in ii
-    for lp in fc.loops:
-      j_, i_ = divmod(lp.vert.index, 18); lp[uvh].uv = (j_ / 40 * 0.46 + 0.12, (18 if (wrap and i_ == 0) else i_) / 18 * 0.075 + 0.31)   # ash_veneer grain runs along U
-  hw_ = mat_once('sicklehaft', lambda: scan_mat('aged ash haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.55, tint=(0.56, 0.49, 0.41), spec=0.12))   # 14 Dec: orange haft gave saturation z +2.7; museum hafts are dull grey-brown
-  parts.append(mesh_obj(ID + '_haft', hb_, hw_, uv=False))
+  # harvest sickle (era II, first farmers), 18 Dec RETHINK on checked refs (MET 09.180.1605, Cycladic/Gaziantep
+  # reconstructions): a flat wooden board cut to a deep crescent, a straight grip with a hooked knob at its top, and a
+  # row of flint teeth set in black bitumen along the concave INNER edge. Cut by pulling the crescent toward you.
+  # Lies flat on its side (board face down).
+  global KIND; parts = []; S = 1.25; T_ = 0.017
+  C = Vector((0.155 * S, 0.12 * S, 0)); rin = 0.11 * S
+  def dr(a): return Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
+  def w(a): return (0.004 + 0.033 * max(0.0, (385 - a) / 220) ** 0.8) * S
+  K = Vector((0.042 * S, 0.207 * S, 0)); rk = 0.024 * S
+  out = [(0.004 * S, 0.08 * S), (0.0, 0.19 * S)]
+  for k in range(1, 12):   # hooked knob at the grip top, curling over toward the crescent
+    t = math.radians(180 - 250 * k / 11); out.append((K.x + rk * math.cos(t), K.y + rk * math.sin(t)))
+  out += [(K.x + 0.004 * S, K.y - 0.012 * S), (0.047 * S, 0.172 * S)]   # the hook's lip turns back down toward the grip
+  for k in range(45):      # inner (concave) edge, grip to tip
+    a = 165 + 220 * k / 44; q = C + dr(a) * rin; out.append((q.x, q.y))
+  for k in range(44, -1, -1):   # outer edge back from the tip
+    a = 200 + 185 * k / 44; q = C + dr(a) * (rin + w(a)); out.append((q.x, q.y))
+  bb = bm_extrude_outline(out, 0.0, T_); bb.normal_update(); bmesh.ops.recalc_face_normals(bb, faces=bb.faces[:])
+  ed = [e for e in bb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.6]
+  bmesh.ops.bevel(bb, geom=ed, offset=0.0035, segments=3, affect='EDGES', profile=0.5, clamp_overlap=True)
+  hw_ = mat_once('sicklehaft', lambda: scan_mat('aged ash haft', 'ash_veneer', '1k', rough_min=0.55, sat=0.5, tint=(0.52, 0.42, 0.33), spec=0.12))
+  parts.append(mesh_obj(ID + '_haft', bb, hw_))
+  # bitumen bed along the inner edge, flint teeth standing out of it toward the crescent's centre
+  tr = [sec_ring(C + dr(a) * (rin - 0.0005), dr(a), Vector((0, 0, 1)), 0.0045, 0.0062, 2.2, 12) for a in np.linspace(198, 352, 40)]
+  tr = [[v + Vector((0, 0, T_ / 2)) for v in ring] for ring in tr]
+  parts.append(mesh_obj(ID + '_tar', bm_loft(tr), _e1_pitch()))
   edges = []
-  for k in range(5):
-    t = 0.40 + k * 0.105; c = c_(t); d = (c_(t + 0.02) - c_(t - 0.02)).normalized(); n = Vector((-d.y, d.x, 0))
-    o = knapped('blade%d' % k, 0.052, 0.030, 0.006, _e1_flint('grey flint'), at=(0, 0, 0), base=0.35, scars=8, tip_cut=0.3)   # teeth stand 12+ mm proud of the haft, as in the refs
-    M = Matrix.Translation(c + n * (r * 0.75) - d * 0.020) @ Matrix.Rotation(math.atan2(d.y, d.x) + math.radians(7), 4, 'Z')   # teeth overlap, each set a little skew: one serrated edge
-    o.data.transform(M); parts.append(o); edges.append(c + n * (r * 0.75 + 0.014))
-    tr = [sec_ring(c + d * s_ + n * r * 0.5, n, Vector((0, 0, 1)), 0.0042, 0.0050, 2.0, 12) for s_ in np.linspace(-0.019, 0.019, 6)]   # birch tar bedding the segment
-    parts.append(mesh_obj(ID + '_tar%d' % k, bm_loft(tr), _e1_pitch()))
-  parts = [weld(parts)]   # flint blades set in the haft groove with tar: one rigid solid
+  for k in range(11):   # a continuous serrated row, each segment overlapping the next
+    a = 203 + 14.5 * k; q = C + dr(a) * (rin - 0.003); tg = Vector((-math.sin(math.radians(a)), math.cos(math.radians(a)), 0))
+    o = knapped('blade%d' % k, 0.036, 0.02, 0.0042, _e1_flint('grey flint'), at=(0, 0, 0), base=0.3, scars=8, tip_cut=0.25)
+    M = Matrix.Translation(q + Vector((0, 0, T_ / 2)) - tg * 0.018) @ Matrix.Rotation(math.atan2(tg.y, tg.x) + math.radians(4 * ((-1) ** k)), 4, 'Z')
+    o.data.transform(M); parts.append(o); edges.append(C + dr(a) * (rin - 0.0122) + Vector((0, 0, T_ / 2)))
+  parts = [weld(parts)]   # teeth set in bitumen in the board: one rigid solid
   finish_static(parts); info['parts'] += ['haft', 'blades', 'tar']
-  tool_point('hold', tuple(c_(0.15)), 'hold', grip_axis=list((c_(0.2) - c_(0.1)).normalized()), grip='power')
-  mid = edges[2]; dm = (edges[3] - edges[2]).normalized()
-  tool_point('cut', tuple(mid), 'cut', edge=[list(edges[2] - dm * 0.006), list(edges[3] + dm * 0.006)], blade_normal=[0, 0, 1], cut_dir=list(Vector((-dm.y, dm.x, 0))))
-  tool_point('reap', tuple(mid), 'reap', crop='grain stalks')
-  KIND = 'tool'; era_meta(era='II', type='sickle', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='ground')
+  tool_point('hold', (0.022 * S, 0.12 * S, T_ / 2), 'hold', grip_axis=[0, 1, 0], grip='power')
+  m0, m1 = edges[4], edges[6]; mid = (m0 + m1) / 2; cdir = (C + Vector((0, 0, T_ / 2)) - mid).normalized()
+  tool_point('cut', tuple(edges[5]), 'cut', edge=[list(m0), list(m1)], blade_normal=[0, 0, 1], cut_dir=list(cdir), pull_stroke=True)
+  tool_point('reap', tuple(edges[5]), 'reap', crop='grain stalks')
+  KIND = 'tool'; era_meta(era='II', type='sickle', stable_margin_m=0.005, mass_kg=0.35, front=[0, -1], rest='ground')
 R_['flint_sickle'] = flint_sickle
