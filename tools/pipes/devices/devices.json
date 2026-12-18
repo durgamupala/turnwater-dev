@@ -67,15 +67,18 @@
    "recipe": "bow_drill",
    "name": "bow drill fire kit",
    "era": "I",
-   "photo_query": "bow drill fire starting kit | fire by friction bow drill | bow drill spindle and hearth board | friction fire bow drill",
+   "photo_query": "bow drill fire | bow drill friction fire | fire bow and drill | bow drill fire making | met:fire drill",
    "not": [
-    "a power drill",
-    "a lighter",
-    "soldiers or military training",
-    "a firearm",
-    "firefighters",
     "a drawing or diagram",
-    "people in a group"
+    "a ferro rod fire starter",
+    "a firearm",
+    "a fireplace",
+    "a furnace",
+    "a lighter",
+    "a power drill",
+    "firefighters",
+    "people in a group",
+    "soldiers or military training"
    ],
    "not_title": [
     "logo",
