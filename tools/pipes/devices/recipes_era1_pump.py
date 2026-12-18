@@ -97,8 +97,9 @@ def _p1_fly_mat(R, rw, zr, zb):
   the ground faces (dark, smoother), drilling rings in the bore. Atlas: top face u 0-0.5 v 0.5-1, bottom face u 0.5-1
   v 0.5-1, rim u 0-1 v 0.40-0.45 (square texels), bore u 0-0.5 v 0-0.2. zr, zb: z ranges of the rim and the bore."""
   def mk():
-    from PIL import Image as _I
-    def ld(sfx): return np.asarray(_I.open(os.path.join(SHIPPED, 'rock_face_03_' + sfx + '.webp')).convert('RGB'), np.float32) / 255.0
+    def ld(sfx):   # Blender's own image reader: the pod's Blender python has no PIL (dev6pump_drill MAKE FAIL)
+      im_ = bpy.data.images.load(os.path.join(SHIPPED, 'rock_face_03_' + sfx + '.webp'), check_existing=False); im_.colorspace_settings.name = 'Non-Color'
+      w_, h_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(h_, w_, 4)[::-1, :, :3].copy(); bpy.data.images.remove(im_); return a_
     D, A, Nn = ld('d'), ld('arm'), ld('n'); W_ = D.shape[1]; H_ = D.shape[0]; tile = SHIP_TILE.get('rock_face_03', 2.0)
     N_ = 1024; v_, u_ = np.mgrid[0:N_, 0:N_].astype(np.float32); U = (u_ + 0.5) / N_; V = 1.0 - (v_ + 0.5) / N_   # row 0 = top (image_mat flips)
     Rm = R * 1.08; C = 2 * math.pi * R; Cb = 2 * math.pi * rw

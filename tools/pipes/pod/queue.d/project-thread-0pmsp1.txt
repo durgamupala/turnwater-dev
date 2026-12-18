@@ -23,3 +23,4 @@ dev6game_console: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6ga
 dev6flashlight: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6flashlight flashlight
 devrefs4: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs4.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
 dev7fire_extinguisher: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7fire_extinguisher fire_extinguisher
+dev7pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7pump_drill pump_drill
