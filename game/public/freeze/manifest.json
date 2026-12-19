@@ -1,0 +1,613 @@
+{
+ "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
+ "agole_commit": "895afa257720e0b5c7c4be2548b1b05cc6b00cfc",
+ "pipes_branch": "claude/project-thread-hukg42",
+ "items": {
+  "bone_flute": {
+   "status": "final",
+   "pipeline": "devices",
+   "src": "pipes/p52/results/dev3b/final/bone_flute.glb",
+   "file": "bone_flute.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "hw_mooring_mast": {
+   "status": "final",
+   "pipeline": "highward",
+   "src": "pipes/p47/results/hw9g/final/hw_mooring_mast.glb",
+   "file": "hw_mooring_mast.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "hide_tent": {
+   "status": "final",
+   "pipeline": "props/buildings",
+   "src": "pipes/p37/results/era1v30/final/hide_tent.glb",
+   "file": "hide_tent.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "era5_glider": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "src": "pipes/p37/results/vehicles43/final/era5_glider.glb",
+   "file": "era5_glider.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "hw_lift_hull": {
+   "status": "final",
+   "pipeline": "highward",
+   "src": "pipes/p51/results/hw10b/final/hw_lift_hull.glb",
+   "file": "hw_lift_hull.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "frame_drum": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p95/results/dev7frame_drum/final/frame_drum.glb",
+   "file": "frame_drum.glb",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). 3-view -5.95 on 11 checked hand-drum refs, between two real drums matte-pasted into the same shots (-7.0, -5.69; devices m",
+   "source": "newest pod final"
+  },
+  "reed_basket": {
+   "status": "final",
+   "pipeline": "props",
+   "src": "pipes/p37/results/era1v30/final/reed_basket.glb",
+   "file": "reed_basket.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "fridge": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "src": "pipes/p86/results/hh42/final/fridge.glb",
+   "file": "fridge.glb",
+   "note": "owner: OK now, redo later (before launch)",
+   "source": "newest pod final"
+  },
+  "dining_table": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/dining_table.glb",
+   "file": "dining_table.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "wild_horse": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "src": "pipes/p96/results/nature1h/final/wild_horse.glb",
+   "file": "wild_horse.glb",
+   "note": "owner: OK now, redo pre-launch",
+   "source": "newest pod final"
+  },
+  "era7_lightjet": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "src": "pipes/p91/results/vehicles108/final/era7_lightjet.glb",
+   "file": "era7_lightjet.glb",
+   "note": "owner: OK now, redo pre-launch",
+   "source": "newest pod final"
+  },
+  "era6_biplane": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "src": "pipes/p91/results/vehicles107/final/era6_biplane.glb",
+   "file": "era6_biplane.glb",
+   "note": "owner: OK now, redo later (pre-launch)",
+   "source": "newest pod final"
+  },
+  "era2_plankboat": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "src": "pipes/p92/results/vehicles106/final/era2_plankboat.glb",
+   "file": "era2_plankboat.glb",
+   "note": "owner: OK now, redo pre-launch",
+   "source": "newest pod final"
+  },
+  "iron_hatchet": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p93/results/dev7iron_hatchet/final/iron_hatchet.glb",
+   "file": "iron_hatchet.glb",
+   "note": "decided by asset thread on the owner's bar after the 18 Dec redo (3-view CPU -12.61 vs real-scan control -15.25 on checked refs, mostly outdoor). Shape and forged dark head with bright edge read real.",
+   "source": "newest pod final"
+  },
+  "plank_chest": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/plank_chest.glb",
+   "file": "plank_chest.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "stove": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/stove.glb",
+   "file": "stove.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "sofa": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/sofa.glb",
+   "file": "sofa.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "coffee_machine": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/coffee_machine.glb",
+   "file": "coffee_machine.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "carved_ladle": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/carved_ladle.glb",
+   "file": "carved_ladle.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "water_skin": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "src": "pipes/p47/results/fire5/final/water_skin.glb",
+   "file": "water_skin.glb",
+   "note": "owner 14:13 \"Mark as ok\" on the CPU pre-check sheet (folds, seam welt, stitches; field z -4.4, rank 0.35). Redo before launch.",
+   "source": "same build the 13 Dec CPU pre-check sheet judged (fire5, 12 Dec)"
+  },
+  "table_lamp": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/table_lamp.glb",
+   "file": "table_lamp.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "era5_bicycle": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "src": "pipes/p40/results/vehicles49/final/era5_bicycle.glb",
+   "file": "era5_bicycle.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "era1_dugout_oak": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "src": "pipes/p40/results/vehicles49/final/era1_dugout_oak.glb",
+   "file": "era1_dugout_oak.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "era4_locomotive": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "src": "pipes/p90/results/vehicles105/final/era4_locomotive.glb",
+   "file": "era4_locomotive.glb",
+   "note": "owner: OK now, redo pre-launch",
+   "source": "newest pod final"
+  },
+  "chest_of_drawers": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p56/results/hh11b/final/chest_of_drawers.glb",
+   "file": "chest_of_drawers.glb",
+   "note": "",
+   "source": "judged sheet job"
+  },
+  "dining_chair": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/dining_chair.glb",
+   "file": "dining_chair.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok",
+   "source": "judged sheet job"
+  },
+  "sink_unit": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p41/results/hh8b/final/sink_unit.glb",
+   "file": "sink_unit.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): ok",
+   "source": "judged sheet job"
+  },
+  "bed_double": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "src": "pipes/p86/results/hh42/final/bed_double.glb",
+   "file": "bed_double.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): flat, plain bedding",
+   "source": "newest pod final"
+  },
+  "hide_bed": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "src": "pipes/p86/results/hh42/final/hide_bed.glb",
+   "file": "hide_bed.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): odd log frame, harsh room light",
+   "source": "newest pod final"
+  },
+  "hand_axe": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "src": "pipes/p47/results/fire5/final/hand_axe.glb",
+   "file": "hand_axe.glb",
+   "note": "owner 14:13 \"Mark as ok\" on the CPU pre-check sheet (4524e0a: remeshed ridges, baked flint bands; studio z -7.4 / field -5.5 vs real-rock control -6.8 / -5.9). Redo before launch.",
+   "source": "same build the 13 Dec CPU pre-check sheet judged (fire5, 12 Dec)"
+  },
+  "era2_cart": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "src": "pipes/p86/results/vehicles102/final/era2_cart.glb",
+   "file": "era2_cart.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): cartoon-flat wood",
+   "source": "newest pod final"
+  },
+  "wild_goat": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "src": "pipes/p89/results/nature1g/final/wild_goat.glb",
+   "file": "wild_goat.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands",
+   "source": "newest pod final"
+  },
+  "wardrobe": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "src": "pipes/p86/results/hh42/final/wardrobe.glb",
+   "file": "wardrobe.glb",
+   "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware",
+   "source": "newest pod final"
+  },
+  "era1_pump_drill": {
+   "status": "prelaunch",
+   "pipeline": "works",
+   "src": "pipes/p94/results/dev7pump_drill/final/pump_drill.glb",
+   "file": "era1_pump_drill.glb",
+   "note": "decided on the owner's bar (owner 16 Dec: decide without me), judged by the works thread on today's p77 render: right shape, reads close to real in the field, but the crossbar is a flat plank (real: t",
+   "source": "newest pod final"
+  },
+  "era7_hatchback": {
+   "status": "postlaunch",
+   "pipeline": "vehicles",
+   "src": "pipes/p62/results/vehicles95/final/era7_hatchback.glb",
+   "file": "era7_hatchback.glb",
+   "note": "owner card: OK, upgrade post-launch (nose/body sides later)",
+   "source": "newest pod final"
+  },
+  "paper_glider": {
+   "status": "prelaunch",
+   "pipeline": "highward",
+   "src": "pipes/p84/results/hw20c/final/hw_paper_glider.glb",
+   "file": "paper_glider.glb",
+   "note": "owner card: OK now, redo pre-launch",
+   "source": "newest pod final"
+  },
+  "spanner": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p75/results/dev4a/final/spanner.glb",
+   "file": "spanner.glb",
+   "note": "owner card: OK, upgrade post-launch",
+   "source": "newest pod final"
+  },
+  "quern": {
+   "status": "final",
+   "pipeline": "props",
+   "src": "pipes/p47/results/fire5/final/quern.glb",
+   "file": "quern.glb",
+   "note": "owner card: Final",
+   "source": "newest pod final"
+  },
+  "offering_stone": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "src": "pipes/p59/results/hh16b/final/offering_stone.glb",
+   "file": "offering_stone.glb",
+   "note": "owner card: OK, upgrade post-launch",
+   "source": "newest pod final"
+  },
+  "laptop": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p89/results/dev6laptop/final/laptop.glb",
+   "file": "laptop.glb",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Real document on screen and grey alu body read real (-5.28 vs scan control -4.98). Post-launch: keys still read as sparse dar",
+   "source": "newest pod final"
+  },
+  "game_console": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p91/results/dev6game_console/final/game_console.glb",
+   "file": "game_console.glb",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Full colour now; two-tone top, ribs, controller read as a real console (-1.82 vs control -1.97). Post-launch: sides still pla",
+   "source": "newest pod final"
+  },
+  "desk_telephone": {
+   "status": "final",
+   "pipeline": "devices",
+   "src": "pipes/p77/results/dev5d/final/desk_telephone.glb",
+   "file": "desk_telephone.glb",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rethought as glossy two-tier Bakelite with nickel finger wheel and coiled cord: reads like the real p",
+   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
+   "source": "newest pod final"
+  },
+  "flashlight": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p92/results/dev6flashlight/final/flashlight.glb",
+   "file": "flashlight.glb",
+   "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Close shot, grey anodised body with knurl and lens facing camera reads like the refs (-6.66 vs control -6.74). Post-launch: l",
+   "source": "newest pod final"
+  },
+  "pocket_watch": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p78/results/dev5c/final/pocket_watch.glb",
+   "file": "pocket_watch.glb",
+   "note": "owner card: OK, upgrade post-launch",
+   "source": "newest pod final"
+  },
+  "fire_extinguisher": {
+   "status": "final",
+   "pipeline": "devices",
+   "src": "pipes/p92/results/dev7fire_extinguisher/final/fire_extinguisher.glb",
+   "file": "fire_extinguisher.glb",
+   "note": "owner card: Final",
+   "source": "newest pod final"
+  },
+  "light_switch": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p91/results/dev6light_switch/final/light_switch.glb",
+   "file": "light_switch.glb",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rotary Bakelite switch with twisted wire and cleats now reads close to the real ones; small upgrade l",
+   "source": "newest pod final"
+  },
+  "toaster": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "src": "pipes/p78/results/hh38/final/toaster.glb",
+   "file": "toaster.glb",
+   "note": "owner card: OK, upgrade post-launch",
+   "source": "newest pod final"
+  },
+  "tv": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "src": "pipes/p79/results/hh40/final/tv.glb",
+   "file": "tv.glb",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Leads, on-screen photo and standing on our tv_unit now read real (-3.22, rank 0.62); upgrade later: t",
+   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
+   "source": "newest pod final"
+  },
+  "book_stack": {
+   "status": "final",
+   "pipeline": "household",
+   "src": "pipes/p79/results/hh40/final/book_stack.glb",
+   "file": "book_stack.glb",
+   "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Worn cloth hardbacks with printed spines and uneven pages read like a real photo of a stack (-3.31, r",
+   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
+   "source": "newest pod final"
+  },
+  "kettle": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "src": "pipes/p79/results/hh39/final/kettle.glb",
+   "file": "kettle.glb",
+   "note": "decided by asset thread on the owner's bar after the redo (j3sr4e bc905854): smooth body, curved lead with plug, lid seam, level marks; reads real by eye next to the checked refs (3-view -4.1..-4.3, r",
+   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
+   "source": "newest pod final"
+  },
+  "smartphone": {
+   "status": "final",
+   "pipeline": "devices",
+   "src": "pipes/p96/results/dev8smartphone/final/smartphone.glb",
+   "file": "smartphone.glb",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -1.5 vs real-scan control -6.0 on 15 checked refs. By eye the black case, glass front, lit screen and charger r",
+   "source": "newest pod final"
+  },
+  "pliers": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p97/results/dev8pliers/final/pliers.glb",
+   "file": "pliers.glb",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -5.6 vs real control -8.6 on 17 checked refs (TABLE_SAT 0.5). Reads real; post-launch: handles read long and th",
+   "source": "newest pod final"
+  },
+  "tape_measure": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p89/results/dev8tape_measure/final/tape_measure.glb",
+   "file": "tape_measure.glb",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -6.7 vs -9.4 on 8 checked refs (control is a pliers scan: no tape scan exists). Yellow case, printed scale and ",
+   "source": "newest pod final"
+  },
+  "hand_plane": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p58/results/dev3e/final/hand_plane.glb",
+   "file": "hand_plane.glb",
+   "note": "decided by asset thread on the owner's bar after redo v2 (pale curled beech shavings, end grain, edge wear, mid-brown body). CLIP flat (-11.5..-11.8 vs real-plane matte -10.4), so judged by eye: reads",
+   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
+   "source": "newest pod final"
+  },
+  "flint_sickle": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "pipes/p52/results/dev3b/final/flint_sickle.glb",
+   "file": "flint_sickle.glb",
+   "note": "decided by asset thread on the owner's bar after the rethink (hooked-board crescent, grip hook knob, claw tip, flint teeth in a bitumen band; use_check pull_stroke rule). 3-view -6.0 vs MET sickle mat",
+   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
+   "source": "newest pod final"
+  }
+ },
+ "not_loadable": {
+  "icymoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p40/results/space4/maps",
+   "maps": "warm_giant_ice_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "smallbody_full": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p41/results/space1/maps",
+   "maps": "small_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "moon_crescent": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p41/results/space1/maps",
+   "maps": "great_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "giant_ice": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p40/results/space7/maps",
+   "maps": "giant_ice_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "moon_half": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p41/results/space1/maps",
+   "maps": "great_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "darkmoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p40/results/space4/maps",
+   "maps": "warm_giant_dark_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "sky_field": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "giant_ringed": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p40/results/space7/maps",
+   "maps": "giant_ringed_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "redplanet_full": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p49/results/space6/maps",
+   "maps": "ember_sister_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "firemoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p40/results/space11/maps",
+   "maps": "warm_giant_fire_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "asteroid": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p40/results/space4/maps",
+   "maps": "asteroid_rubble_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "giant_banded": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p51/results/space7/maps",
+   "maps": "giant_warm_{albedo,normal,height16,mask}.png (equirect; giants albedo only)"
+  },
+  "sky_core": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "emission_nebula_shell": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "emission_nebula_blister": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "spiral_galaxy_open": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "spiral_galaxy_tilted": {
+   "status": "final",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "comet_head": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "milky_way_core": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "screwdriver": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "bronze_knife": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
+  }
+ },
+ "world": {
+  "planet_globe": {
+   "best": "pipes/p75/results/space18/maps/",
+   "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
+   "status": "planet/hydro/lights/landcover gates PASS (16 Dec, p75 space18); photo: crescent PASS, full disk FIX",
+   "game_copy": "turnwater-dev public/tex/planet/{albedo,normal,clouds,lights,mask}.webp is an OLDER export (pre-erosion): re-export with tools/pipes/planet/export.py from the space18 maps",
+   "owner": "space thread (planet/) + asset thread"
+  },
+  "sky_weather": {
+   "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",
+   "times": "dawn sunrise morning noon afternoon late_afternoon sunset dusk night night_town misty partly_cloudy storm",
+   "source": "tools/pipes/sky/sky.py from Poly Haven CC0 puresky HDRIs (sun cut out of the probe; sun as its own lamp)",
+   "status": "used by every passing check render (same light as the judged sheets)"
+  },
+  "terrain": {
+   "status": "NOT photo-passed. tools/pipes/terrain (Copernicus GLO-30 + priority flood) last judged 10 Dec (terrain1-6 FIX). Ground materials that ARE used in passing shots: public/tex/pbr (Poly Haven scans) + scatter ground cover. Do not treat terrain tiles as frozen."
+  },
+  "water": {
+   "status": "NOT photo-passed. tools/pipes/water/water.py (Blender Ocean FFT) best sea -3.97 marginal (water17 sea_4, calm, owner rejected flat look 11 Dec); later runs water27-38 all FIX. Real-sea HDRI controls read -0.2..-1, ours -6..-8. Treat ocean/shore/river as open work."
+  }
+ },
+ "render": {
+  "_doc": "What every judged sheet used (tools/pipes/qa/prop_shot.py + qa/light.py). The game must match these to look like the sheets.",
+  "engine": "Blender Cycles, 64 spp (RR_SAMPLES), denoise (prefilter ACCURATE), indirect clamp 10",
+  "world": "env_<time>.hdr at strength 1 with the sun cut out",
+  "sun": "directional light, irradiance = mean(sky.json sun_irradiance_rgb) W/m2, colour = rgb / max(rgb), direction = sun_azimuth_deg + yaw_deg, elevation >= 4 deg",
+  "exposure": "EV = log2(pi / (E_sun*sin(el) + E_sky)) (light.py: 18% grey card on flat ground = mid grey); field/room shots then METER the frame to mean output luma 0.44 (camera auto-exposure, +-2 EV steps); studio shots METER 0",
+  "tonemap": "AgX view transform, look \"AgX - Medium High Contrast\" (three.js: AgXToneMapping, r160+; ACES reads more saturated/contrasty than the sheets)",
+  "camera": "50 mm studio, 35 mm field/room (FIELD_LENS), eye a little above the object, object ~60% of frame",
+  "materials": "glTF PBR as exported: KHR_materials_specular (dry 0.3, semi <= 0.5, dielectric 1.0), KHR_materials_transmission for clear glass/water, sheen on cloth; keep single-sided culling ON only after the inverted check passes"
+ }
+}

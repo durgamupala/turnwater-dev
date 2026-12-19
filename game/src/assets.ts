@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+// Only frozen pipeline output can enter the game (owner 10 Dec: game scenes come ONLY from pipeline assets).
+// tools/game/freeze.py writes public/freeze/manifest.json from the owner's decisions; anything else is refused.
+
+export interface FrozenItem { status: 'final' | 'prelaunch' | 'postlaunch'; pipeline: string; src: string; file: string; note: string }
+export interface Manifest { agole_commit: string; items: Record<string, FrozenItem>; not_loadable: Record<string, { status: string; pipeline: string; why: string }> }
+
+const base = import.meta.env.BASE_URL;
+export const url = (p: string) => base + p;
+
+let manifest: Manifest | null = null;
+export async function getManifest(): Promise<Manifest> {
+  if (!manifest) manifest = await (await fetch(url('freeze/manifest.json'))).json();
+  return manifest!;
+}
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map<string, Promise<GLTF>>();
+
+export interface Model {
+  id: string; item: FrozenItem; root: THREE.Group; gltf: GLTF;
+  size: THREE.Vector3; box: THREE.Box3;
+  uses: Record<string, THREE.Object3D>;   // use_* empties: where a hand/body goes to use the item (ITEM_CHECKLIST)
+  movers: Record<string, THREE.Object3D>; // *_mv_* nodes: doors, hatches, wheels, with their hinge at the pivot
+}
+
+// Pipelines export every part three times (name_LOD0/1/2). Join each triple into one THREE.LOD so far things get
+// cheaper with no pop the pipeline did not test (LOD distances from the part's size: LOD1 at 12x, LOD2 at 40x).
+function joinLods(root: THREE.Object3D) {
+  const groups = new Map<THREE.Object3D, Map<string, THREE.Object3D[]>>();
+  root.traverse((o) => {
+    const m = /^(.*)_LOD([0-2])$/.exec(o.name); if (!m || !o.parent) return;
+    const byParent = groups.get(o.parent) ?? new Map(); groups.set(o.parent, byParent);
+    const arr = byParent.get(m[1]) ?? []; arr[Number(m[2])] = o; byParent.set(m[1], arr);
+  });
+  for (const [parent, byName] of groups) for (const [name, lods] of byName) {
+    const l0 = lods[0]; if (!l0) continue;
+    const lod = new THREE.LOD(); lod.name = name;
+    lod.position.copy(l0.position); lod.quaternion.copy(l0.quaternion); lod.scale.copy(l0.scale);
+    const r = new THREE.Box3().setFromObject(l0).getSize(new THREE.Vector3()).length() || 1;
+    lods.forEach((o, i) => { if (!o) return; parent.remove(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); lod.addLevel(o, [0, r * 12, r * 40][i]); });
+    parent.add(lod);
+  }
+}
+
+export async function loadModel(id: string): Promise<Model> {
+  const man = await getManifest();
+  const item = man.items[id];
+  if (!item) throw new Error(`"${id}" is not in the frozen pipeline set (tools/game/freeze.py)`);
+  let p = cache.get(id);
+  if (!p) { p = loader.loadAsync(url('freeze/' + item.file)); cache.set(id, p); }
+  const gltf = await p;
+  const root = (gltf.scene.clone(true) as THREE.Group); root.name = id;
+  joinLods(root);
+  const uses: Record<string, THREE.Object3D> = {}, movers: Record<string, THREE.Object3D> = {};
+  root.traverse((o) => {
+    if (o.name.startsWith('use_')) uses[o.name.slice(4)] = o;
+    const mv = /_mv_(.+)$/.exec(o.name); if (mv && !/_LOD\d$/.test(o.name)) movers[mv[1]] = o;
+    const m = o as THREE.Mesh;
+    if (m.isMesh) { m.castShadow = m.receiveShadow = true; }
+  });
+  root.updateMatrixWorld(true);
+  // size from the most detailed level only
+  const box = new THREE.Box3();
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const lod = o.parent as THREE.LOD; if (lod?.isLOD && lod.levels[0]?.object !== o) return; box.expandByObject(o); } });
+  return { id, item, root, gltf, size: box.getSize(new THREE.Vector3()), box, uses, movers };
+}
