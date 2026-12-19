@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { loadModel } from '../assets';
+import type { Terrain } from '../world/terrain';
+import type { TimePowers } from '../opening/uninvent';
+import { ValleyEcho, type RootSite } from './valleyEcho';
+
+// Chapter 1 "Root", 6:00-15:00 of the beat sheet: three places fire could still be born. Each is a short open area
+// with its own hazard that Hold (time stop) gets you through; reaching its heart shows the ghost of the moment fire
+// would be found there. Goals are places and needs, never items. Order is free.
+//   lightning_tree (ridge): gusts shove you off the crest unless time is held
+//   flint_stream: thin ice cracks under you if you stand still on the water (back to the bank)
+//   steam_vent: jets fire every few seconds; a live jet throws you back, a held one is safe to pass
+// The ghost moments use frozen models: the stream's struck stone = hand_axe, the vent's drill = era1_pump_drill.
+type SiteState = { site: RootSite; found: boolean; ghost: THREE.Object3D | null; t: number };
+const RADIUS = 60, HEART = 7;
+const NAMES: Record<RootSite['kind'], string> = { lightning_tree: 'THE STRUCK TREE', flint_stream: 'THE SPARKING STREAM', steam_vent: 'THE WARM VENT' };
+
+export class RootChapter {
+  group = new THREE.Group(); states: SiteState[] = []; private hud = document.createElement('div'); private msg = document.createElement('div');
+  private msgT = 0; private iceT = 0; private safe = new THREE.Vector3(); private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.75, 0.25), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  private jets: THREE.Mesh[] = []; private jetMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+  constructor(private terrain: Terrain, private powers: TimePowers) {}
+
+  static async load(terrain: Terrain, powers: TimePowers) {
+    const c = new RootChapter(terrain, powers);
+    for (const site of ValleyEcho.findSites(terrain)) {
+      const s: SiteState = { site, found: false, ghost: null, t: 0 }; c.states.push(s);
+      const id = site.kind === 'flint_stream' ? 'hand_axe' : site.kind === 'steam_vent' ? 'era1_pump_drill' : null;
+      if (id) { const g = (await loadModel(id)).root.clone(true); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = c.ghostMat; }); g.scale.setScalar(4); g.position.copy(site.pos).add(new THREE.Vector3(0, 1.2, 0)); g.visible = false; c.group.add(g); s.ghost = g; }
+      if (site.kind === 'steam_vent') for (let k = 0; k < 5; k++) { // a line of vents across the approach
+        const a = k / 5 * Math.PI * 2, p = site.pos.clone().add(new THREE.Vector3(Math.cos(a) * 16, 0, Math.sin(a) * 16)); p.y = terrain.heightAt(p.x, p.z);
+        const j = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.6, 9, 12, 1, true), c.jetMat); j.position.copy(p).add(new THREE.Vector3(0, 4.5, 0)); j.userData.phase = k * 1.3; c.group.add(j); c.jets.push(j); }
+    }
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '38%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    document.body.append(c.hud, c.msg); c.drawHud(); return c;
+  }
+  get done() { return this.states.every((s) => s.found); }
+  private say(t: string) { this.msg.textContent = t; this.msg.style.opacity = '1'; this.msgT = 3.5; }
+  private drawHud() { this.hud.innerHTML = 'FIND WHERE FIRE CAN STILL BEGIN<br>' + this.states.map((s) => `${s.found ? '◆' : '◇'} ${NAMES[s.site.kind].toLowerCase()}`).join('<br>'); }
+
+  /** pos: the walker (eye) position, moved here by hazards; dt in world time (0 while held), dtReal for the HUD */
+  update(pos: THREE.Vector3, dt: number, dtReal: number) {
+    const held = this.powers.scale < 0.3; const t = performance.now() / 1000;
+    if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
+    for (const j of this.jets) { const live = Math.sin(t * 1.6 + j.userData.phase) > 0.2; j.userData.live = live && !held; this.jetMat.opacity = held ? 0.25 : 0.4; j.visible = live; j.scale.y = held ? 1 : 0.8 + 0.2 * Math.sin(t * 9 + j.userData.phase); }
+    for (const s of this.states) {
+      const d = Math.hypot(pos.x - s.site.pos.x, pos.z - s.site.pos.z);
+      if (s.ghost) { s.ghost.visible = s.found; if (s.found) { s.t += dtReal; this.ghostMat.opacity = 0.55 + 0.2 * Math.sin(s.t * 3); s.ghost.rotation.y += dtReal * 0.4; } }
+      if (s.found || d > RADIUS) continue;
+      if (s.site.kind === 'lightning_tree' && !held && d > HEART) { // gusts along the crest
+        const g = Math.max(0, Math.sin(t * 0.9) * Math.sin(t * 2.3)); if (g > 0.4) { pos.x += Math.cos(t * 0.2) * g * 3 * dt; pos.z += Math.sin(t * 0.2) * g * 3 * dt; if (g > 0.85) this.say('THE WIND — HOLD TIME'); }
+      }
+      if (s.site.kind === 'flint_stream') {
+        const wet = this.terrain.waterAt(pos.x, pos.z) > this.terrain.heightAt(pos.x, pos.z);
+        if (!wet) this.safe.copy(pos); else if (!held && (this.iceT += dt) > 2.2) { this.iceT = 0; pos.x = this.safe.x; pos.z = this.safe.z; this.say('THE ICE GIVES — HOLD TIME TO CROSS'); }
+        if (!wet) this.iceT = 0;
+      }
+      if (s.site.kind === 'steam_vent') for (const j of this.jets) if (j.userData.live && Math.hypot(pos.x - j.position.x, pos.z - j.position.z) < 2.2) {
+        const a = Math.atan2(pos.z - s.site.pos.z, pos.x - s.site.pos.x); pos.x += Math.cos(a) * 4; pos.z += Math.sin(a) * 4; this.say('STEAM — HOLD TIME TO PASS'); }
+      if (d < HEART) { s.found = true; s.t = 0; this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) setTimeout(() => this.say('NIGHT IS COMING. BACK TO THE CAVE'), 3800); }
+    }
+  }
+}

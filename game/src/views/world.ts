@@ -10,6 +10,7 @@ import { Water } from '../world/water';
 import { DayCycle } from '../world/daycycle';
 import { TimePowers } from '../opening/uninvent';
 import { ValleyEcho } from '../era1/valleyEcho';
+import { RootChapter } from '../era1/root';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -59,6 +60,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
+  // ?ch=1: chapter 1 "Root" (the three fire sites, their hazards, Hold to pass)
+  const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   const echo = q.get('echo') === '0' ? null : await ValleyEcho.load(terrain); let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
   if (echo) { scene.add(echo.group); echo.strength = echoK; (window as any).__echo = echo;
@@ -78,6 +81,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
+    ch1?.update(pos, dt, dtReal);
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
