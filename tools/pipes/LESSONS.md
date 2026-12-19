@@ -1354,3 +1354,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: pod launched with ONLY_ALL=<job> idled 35 min and stopped itself; nothing ran.
 - Cause: boot.sh runs nothing before the pod's own 'setup' line, and the ONLY_ALL filter dropped setup and comfy.
 - Fix: ONLY_ALL='setup|comfy|<job>' for any job needing Blender/ComfyUI.
+
+## Rigged glbs float in prop_shot (19 Dec, game thread report)
+- Problem: rigged goat shot hung ~1 m over its shadow; grounding.json 'floating'.
+- Cause: Blender's glTF importer adds a 2 m Icosphere bone-shape object (unlinked); prop_shot's bounds counted it, so the ground went 1 m low.
+- Fix (4126f690): skip bone custom shapes and meshes not in the scene; bounds from the posed (evaluated) mesh. Gate: grounding.json.
