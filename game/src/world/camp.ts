@@ -1,0 +1,49 @@
+import * as THREE from 'three';
+import { loadModel, type Model } from '../assets';
+import type { Terrain } from './terrain';
+
+// Ama's band's camp, era I: frozen pipeline models only, set on the real ground of the valley. The site (found with
+// tools/game/probe.mjs on the region maps): flat meadow 45 m from the river, woods on most sides for fuel and shelter.
+export const CAMP = { x: 277, z: -440, river: { x: 232, z: -440 }, clear: 11 };
+
+interface Placed { id: string; x: number; z: number; yaw: number; scale?: number; anim?: RegExp }
+
+const r = (a: number, d: number): [number, number] => [CAMP.x + Math.cos(a) * d, CAMP.z + Math.sin(a) * d];
+function layout(): Placed[] {
+  const P: Placed[] = [];
+  // three tents in an arc, doors toward the hearth space and the river
+  [-0.9, 0, 0.9].forEach((a, i) => { const [x, z] = r(Math.PI + a * 0.8 + 0.3, 7.5 + i % 2); P.push({ id: 'hide_tent', x, z, yaw: Math.atan2(CAMP.x - x, CAMP.z - z) }); });
+  // everyday things where people sit and work
+  const small: [string, number, number][] = [['quern', 0.4, 2.4], ['reed_basket', 1.2, 2.8], ['reed_basket', 1.5, 3.4], ['water_skin', -0.6, 2.2], ['hand_axe', 2.4, 1.6], ['carved_ladle', -1.3, 1.9], ['bone_flute', 2.9, 2.6], ['era1_pump_drill', -2.2, 3.1]];
+  small.forEach(([id, a, d], i) => { const [x, z] = r(a, d); P.push({ id, x, z, yaw: i * 1.7 }); });
+  // the offering stone at the edge, toward the woods
+  { const [x, z] = r(0.2, 13); P.push({ id: 'offering_stone', x, z, yaw: 0.4 }); }
+  // the dugout drawn up on the bank, bow to the water
+  P.push({ id: 'era1_dugout_oak', x: CAMP.river.x + 6, z: CAMP.river.z + 2, yaw: Math.PI / 2 + 0.15 });
+  // horses and goats grazing out on the meadow
+  [[2.6, 70], [2.8, 78], [2.45, 86]].forEach(([a, d], i) => { const [x, z] = r(a, d); P.push({ id: 'wild_horse', x, z, yaw: a + 1.2 * i, anim: /graze|eat|idle/i }); });
+  [[-1.2, 32], [-1.05, 36], [-1.35, 38], [-1.15, 41]].forEach(([a, d], i) => { const [x, z] = r(a, d); P.push({ id: 'wild_goat', x, z, yaw: 2.1 * i, anim: /graze|eat|idle/i }); });
+  return P;
+}
+
+export class Camp {
+  group = new THREE.Group(); models: Model[] = []; mixers: THREE.AnimationMixer[] = [];
+  static async load(terrain: Terrain) {
+    const c = new Camp();
+    for (const p of layout()) {
+      const m = await loadModel(p.id).catch((e) => { console.warn('camp: skip', p.id, e.message); return null; }); if (!m) continue;
+      const g = m.root; g.rotation.y = p.yaw;
+      // stand on the ground: lowest point of the model on the highest ground under its footprint
+      const hw = Math.max(m.size.x, m.size.z) / 2; let gy = -Infinity;
+      for (const [dx, dz] of [[0, 0], [hw, 0], [-hw, 0], [0, hw], [0, -hw]]) gy = Math.max(gy, terrain.heightAt(p.x + dx * 0.7, p.z + dz * 0.7));
+      g.position.set(p.x, gy - m.box.min.y - Math.min(0.04, hw * 0.05), p.z);
+      if (m.gltf.animations.length) {
+        const mx = new THREE.AnimationMixer(g); const clip = m.gltf.animations.find((a) => p.anim?.test(a.name)) ?? m.gltf.animations[0];
+        const act = mx.clipAction(clip); act.time = Math.random() * clip.duration; act.play(); c.mixers.push(mx);
+      }
+      c.group.add(g); c.models.push(m);
+    }
+    return c;
+  }
+  update(dt: number) { for (const m of this.mixers) m.update(dt); }
+}

@@ -26,7 +26,7 @@ export class Terrain {
   h!: Float32Array; info!: RegionInfo; half = 0;
   private chunks: { mesh: THREE.Mesh; level: number; cx: number; cz: number; geos: (THREE.BufferGeometry | null)[] }[] = [];
   material!: THREE.MeshPhysicalMaterial;
-  maps!: { lay: ImageData; rock: ImageData; cover: ImageData };
+  maps!: { lay: ImageData; rock: ImageData; cover: ImageData; rivers: ImageData };
   // region maps at (x, z): ground layers {meadow, dry, soil, rock} and cover {woods, scrub, canopy 0..1 of 25 m}, 0..1
   private px(img: ImageData, x: number, z: number, c: number) {
     const i = Math.max(0, Math.min(img.width - 1, Math.round((x + this.half) / this.info.size_m * (img.width - 1))));
@@ -34,6 +34,7 @@ export class Terrain {
     return img.data[(j * img.width + i) * 4 + c] / 255;
   }
   layersAt(x: number, z: number) { const L = this.maps.lay; return { meadow: this.px(L, x, z, 0), dry: this.px(L, x, z, 1), soil: this.px(L, x, z, 2), rock: this.px(this.maps.rock, x, z, 0) }; }
+  riverAt(x: number, z: number) { return this.px(this.maps.rivers, x, z, 0); }
   coverAt(x: number, z: number) { const C = this.maps.cover; return { woods: this.px(C, x, z, 0), scrub: this.px(C, x, z, 1), canopy: this.px(C, x, z, 2) }; }
 
   static async load(name: string) {
@@ -46,8 +47,8 @@ export class Terrain {
     for (let i = 0; i < raw.length; i++) t.h[i] = raw[i] * k;
     t.half = t.info.size_m / 2;
     t.material = await makeGroundMaterial(base, t.info);
-    const [lay, rock, cover] = await Promise.all(['layers', 'rock', 'cover'].map((n) => readImage(base + n + '.webp')));
-    t.maps = { lay, rock, cover };
+    const [lay, rock, cover, rivers] = await Promise.all(['layers', 'rock', 'cover', 'rivers'].map((n) => readImage(base + n + '.webp')));
+    t.maps = { lay, rock, cover, rivers };
     const n = (t.info.res - 1) / CHUNK;
     for (let cz = 0; cz < n; cz++) for (let cx = 0; cx < n; cx++) {
       const mesh = new THREE.Mesh(undefined, t.material); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = true;

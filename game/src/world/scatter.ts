@@ -87,6 +87,7 @@ class Layer {
 export interface ScatterOpts { quality: number } // 1 = desktop, 0.35 = phone
 
 export class Scatter {
+  clear: { x: number; z: number; r: number }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay
   group = new THREE.Group(); layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = []; private last = new THREE.Vector3(1e9, 0, 0);
   constructor(private terrain: Terrain, private opts: ScatterOpts) {}
   static async load(terrain: Terrain, opts: ScatterOpts = { quality: 1 }) {
@@ -124,6 +125,7 @@ export class Scatter {
         const L = T.layersAt(x, z); const on = (r.on.meadow ?? 0) * L.meadow + (r.on.dry ?? 0) * L.dry + (r.on.soil ?? 0) * L.soil + (r.on.rock ?? 0) * L.rock;
         if (hash(x, z, li + 3) > on) continue;
         const nrm = T.normalAt(x, z); if (Math.acos(nrm.y) > THREE.MathUtils.degToRad(r.slope)) continue;
+        if (!/moss|stone|branch|root/.test(r.a) && this.trampled(x, z, li)) continue;
         out.push(this.place(ent.L, x, z, nrm, r.scale, r.tilt, li));
       }
     } else {
@@ -133,13 +135,17 @@ export class Scatter {
       for (let k = 0; k < n; k++) {
         const x = x0 + hash(tx, tz, li * 31 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 31 + k * 2 + 1) * TILE;
         const C = T.coverAt(x, z); if (hash(x, z, li + 11) > C[key] * 1.15) continue;
-        const nrm = T.normalAt(x, z); if (nrm.y < 0.8) continue;
+        const nrm = T.normalAt(x, z); if (nrm.y < 0.8) continue; if (this.clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 2)) continue;
         const want = key === 'woods' ? THREE.MathUtils.clamp(C.canopy * 25, 12, 24) * (0.8 + 0.4 * hash(x, z, li + 13)) : 2.5; // broadleaf woods stand 12-24 m
         const h = ent.L.variants[0].height || 10; const s = want / h;
         out.push(this.place(ent.L, x, z, new THREE.Vector3(0, 1, 0), [s * 0.8, s * 1.15], 3, li));
       }
     }
     return out;
+  }
+  private trampled(x: number, z: number, li: number) {
+    for (const c of this.clear) { const d = Math.hypot(x - c.x, z - c.z); if (d < c.r + 4 && hash(x, z, li + 21) > (d - c.r) / 4) return true; }
+    return false;
   }
   private place(L: Layer, x: number, z: number, nrm: THREE.Vector3, sc: [number, number], tilt: number, li: number): Inst {
     const v = Math.floor(hash(x, z, li + 5) * L.variants.length) % L.variants.length;
