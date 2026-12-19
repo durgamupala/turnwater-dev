@@ -465,6 +465,135 @@
    ],
    "use_check": "store",
    "weather": "plaster"
+  },
+  {
+   "id": "wood_store",
+   "name": "stacked wood store",
+   "size": 1.3,
+   "tris": 14000,
+   "prompt": "a prehistoric wood store: lengths of branch wood stacked crosswise between pairs of stakes on two poles",
+   "photo_query": "oi:Firewood | stacked firewood between stakes | log pile stacked between posts | woodpile stacked branches",
+   "use": "none",
+   "density": 600,
+   "control": "dead_tree_trunk",
+   "shot": "field",
+   "gen": "assemble:wood_stack",
+   "field_elev": 30,
+   "type": "firewood",
+   "uses": [
+    "take",
+    "burn"
+   ],
+   "use_check": "carry",
+   "weather": "wood",
+   "not": [
+    "a loose brush pile in a forest",
+    "a sawmill or timber yard",
+    "modern metal log rack"
+   ]
+  },
+  {
+   "id": "fish_trap",
+   "name": "basket fish trap",
+   "size": 1.0,
+   "tris": 14000,
+   "prompt": "a traditional woven willow basket fish trap with a funnel entrance, lying on a stream bank",
+   "photo_query": "fish trap basket | wicker fish trap | woven fish trap funnel | eel trap willow",
+   "use": "none",
+   "density": 500,
+   "control": "wicker_basket_01",
+   "shot": "field",
+   "gen": "assemble:fish_trap",
+   "field_elev": 30,
+   "type": "basket",
+   "uses": [
+    "carry",
+    "set",
+    "empty"
+   ],
+   "use_check": "carry",
+   "weather": "wood",
+   "not": [
+    "a lobster pot made of netting and metal",
+    "a crab pot",
+    "a museum drawing"
+   ]
+  },
+  {
+   "id": "clay_pit",
+   "name": "clay pit with drying bowls",
+   "size": 2.2,
+   "tris": 16000,
+   "prompt": "a small prehistoric clay pit dug in the ground, wet grey clay, spoil heap, raw clay bowls drying on bark",
+   "photo_query": "clay pit dug | digging clay pit | wet clay pit | primitive pottery clay digging",
+   "use": "none",
+   "density": 1800,
+   "control": "-",
+   "shot": "field",
+   "gen": "assemble:clay_pit",
+   "field_elev": 40,
+   "type": "site",
+   "uses": [
+    "dig",
+    "make"
+   ],
+   "use_check": "none",
+   "weather": "none",
+   "env": {
+    "CLAYPIT_BOWL": "<raw bowl glb>"
+   }
+  },
+  {
+   "id": "clay_bowl_raw",
+   "name": "raw clay bowl (unfired)",
+   "size": 0.24,
+   "tris": 6000,
+   "prompt": "a hand-built raw unfired clay bowl, grey damp clay",
+   "photo_query": "unfired clay bowl | raw clay pot drying | greenware bowl handmade",
+   "use": "container",
+   "density": 1800,
+   "control": "ceramic_pot",
+   "shot": "field",
+   "gen": "assemble:coil_pot",
+   "field_elev": 40,
+   "type": "pot",
+   "uses": [
+    "carry",
+    "fire"
+   ],
+   "use_check": "carry",
+   "weather": "none",
+   "env": {
+    "POT_FORM": "bowl",
+    "POT_FILL": "0",
+    "POT_RAW": "1"
+   }
+  },
+  {
+   "id": "clay_bowl_fired",
+   "name": "fired clay bowl",
+   "size": 0.24,
+   "tris": 6000,
+   "prompt": "a hand-built bonfired earthenware bowl with fire clouds",
+   "photo_query": "pit fired bowl | bonfire pottery bowl | primitive fired clay bowl",
+   "use": "container",
+   "density": 1800,
+   "control": "ceramic_pot",
+   "shot": "field",
+   "gen": "assemble:coil_pot",
+   "field_elev": 40,
+   "type": "pot",
+   "uses": [
+    "carry",
+    "eat",
+    "cook"
+   ],
+   "use_check": "carry",
+   "weather": "none",
+   "env": {
+    "POT_FORM": "bowl",
+    "POT_FILL": "0"
+   }
   }
  ],
  "moved": {

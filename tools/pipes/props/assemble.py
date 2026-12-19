@@ -8,6 +8,7 @@
 #   branch_pile - era I firewood: gathered dead branches (scans) laid in a loose pile, ~1.2 m long
 #   woven_basket - willow rods woven on stakes; hand_axe - knapped biface (sphere-strike flake scars, rock-scan colour)
 #   quern - worn saddle slab + loaf rubbing stone (rock_boulder_dry scan); sledge - bark poles, crossbars, rawhide lashings
+#   wood_stack - era I wood store: branch-wood billets stacked crosswise between two pairs of stakes on two sleeper poles
 import bpy, bmesh, sys, os, json, math, random, urllib.request
 import numpy as np
 from mathutils import Vector, Matrix, Euler
@@ -154,12 +155,12 @@ def grade(src_mat, sat=1.0, tint=(1, 1, 1)):
       im = n.image.copy(); im.name = n.image.name + '_g'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
       l_ = px[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32); px[:, :3] = np.clip((l_[:, None] + (px[:, :3] - l_[:, None]) * sat) * np.array(tint, np.float32), 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
   return m
-def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
+def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None, taper=0.45):
   """a gathered dead branch: tapered, gently bent tube with bark-scan sides and pale cut/broken ends"""
   rings = rings or max(6, int(L / 0.05)); bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
   ph = [rnd.uniform(0, 6.28) for _ in range(4)]; rows = []
   for j in range(rings + 1):
-    t = j / rings; r = r0 * (1 - 0.45 * t) * (1 + 0.08 * math.sin(t * 17 + ph[0]))
+    t = j / rings; r = r0 * (1 - taper * t) * (1 + 0.08 * math.sin(t * 17 + ph[0]))
     c = Vector((L * t, bend * L * (0.5 * math.sin(math.pi * t + ph[1]) + 0.12 * math.sin(3.1 * math.pi * t + ph[0])), bend * L * 0.4 * math.sin(math.pi * t * 1.3 + ph[2])))
     rows.append([bm.verts.new(c + Vector((0, math.cos(2 * math.pi * k / seg) * r, math.sin(2 * math.pi * k / seg) * r * rnd.uniform(0.9, 1.0)))) for k in range(seg)])
   for j in range(rings):
@@ -437,6 +438,148 @@ elif RECIPE == 'branch_pile':
       c_ = (round(p.x / 0.1), round(p.y / 0.1)); hmap[c_] = max(hmap.get(c_, 0.0), p.z)
     parts.append(o)
   physics_settle(parts)
+elif RECIPE == 'wood_stack':
+  # 19 Dec (game ch4): a wood store, not a loose pile. Billets = cut lengths of dead branch-wood (bark scan sides, pale
+  # cut ends, little taper), laid parallel across two sleeper poles and held at the open ends by pairs of stakes;
+  # each billet is dropped with physics onto what is already there, so the stack has the real interlocking sag.
+  bark = weathered(pbr('bark', 'bark_brown_01')); grain = grade(pbr('grain', 'rough_wood'), 0.8, (1.5, 1.38, 1.18)); bark2 = weathered(pbr('bark2', 'pine_bark'), 0.35, 0.8)   # cut ends: fresh pale wood
+  WX = float(os.environ.get('WS_W', 1.3)); DY = float(os.environ.get('WS_D', 0.62)); HZ = float(os.environ.get('WS_H', 0.75))
+  statics = []
+  for x_ in (-WX / 2 + 0.12, WX / 2 - 0.12):          # sleepers: two poles along the depth, keep the wood off the wet ground
+    o = stick(DY + 0.25, 0.045, bark2, grain, bend=0.02, taper=0.15); o.rotation_euler = Euler((rnd.uniform(0, 6.28), 0, math.pi / 2)); o.location = Vector((x_, -(DY + 0.25) / 2, 0.04)); statics.append(o)
+  for x_ in (-WX / 2 - 0.05, WX / 2 + 0.05):          # stakes: a pair at each open end, driven in, leaning a little out
+    for y_ in (-DY / 2 + 0.08, DY / 2 - 0.08):
+      Ls = HZ + 0.25 + rnd.uniform(-0.04, 0.08); o = stick(Ls, 0.035, bark, grain, bend=0.015, taper=0.25)
+      o.rotation_euler = Euler((0, -math.pi / 2 + math.copysign(math.radians(rnd.uniform(2, 6)), x_), rnd.uniform(-0.2, 0.2))); o.location = Vector((x_, y_, -0.12)); statics.append(o)
+  bpy.context.view_layer.update(); parts += statics
+  movers = []; z_ = 0.09; k = 0
+  while z_ < HZ:
+    x_ = -WX / 2 + 0.02
+    while x_ < WX / 2 - 0.02:
+      r0 = rnd.uniform(0.028, 0.06); L = DY * rnd.uniform(0.92, 1.06)
+      o = stick(L, r0, bark if rnd.random() < 0.6 else bark2, grain, bend=0.025, taper=rnd.uniform(0.05, 0.18))
+      flip = rnd.random() < 0.5
+      o.rotation_euler = Euler((rnd.uniform(0, 6.28), 0, math.pi / 2 + (math.pi if flip else 0) + math.radians(rnd.uniform(-4, 4))))
+      o.location = Vector((x_ + r0, (-L / 2 if not flip else L / 2) + rnd.uniform(-0.03, 0.03), z_ + r0))
+      o.name = 'billet%03d' % k; k += 1; movers.append(o); x_ += 2 * r0 + rnd.uniform(0.0, 0.012)
+    z_ += 0.085
+  bpy.context.view_layer.update()
+  physics_settle(movers, statics, frames=int(os.environ.get('WS_FRAMES', 90)))
+  parts += movers
+  info['note'] = 'era I wood store: %d branch-wood billets stacked between stakes on sleeper poles; bark + wood scans' % len(movers)
+elif RECIPE == 'clay_pit':
+  # 19 Dec (game ch4): where the people dig their clay. The game cannot cut its terrain, so the pit is a hollow
+  # inside a heaped bank of dug spoil (all above ground, its outer edge feathered to the terrain); the floor is wet
+  # grey clay with a damp sheen, a heap of dug lumps on one side, a digging stick across the bank, and freshly made
+  # raw bowls drying on a bark slab (CLAYPIT_BOWL = a raw-bowl glb from coil_pot POT_FORM=bowl POT_RAW=1).
+  from mathutils import noise as _nz
+  RX, RY = rnd.uniform(0.95, 1.1), rnd.uniform(0.7, 0.8)   # outer half-axes (m); the bank crest sits at ~0.62 of them
+  earth = grade(pbr('pit_earth', 'brown_mud_02'), 0.9, (0.62, 0.56, 0.5))   # fresh-dug damp earth: darker than the dry scan
+  wet = grade(pbr('pit_clay', 'brown_mud_02'), 0.3, (0.56, 0.54, 0.5))   # wet grey clay, darker than dry
+  for n_ in list(wet.node_tree.nodes):   # wet clay: a damp sheen instead of the scan's matte roughness
+    if n_.type == 'SEPARATE_COLOR' or (n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name == 'Non-Color' and any(l.to_socket.name == 'Roughness' for l in n_.outputs[0].links)):
+      for l in list(n_.outputs[0].links):
+        if l.to_socket.name == 'Roughness': wet.node_tree.links.remove(l)
+  wet.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.32
+  N_ = 180; bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); grid = {}
+  def hgt(u, v):   # u, v in -1..1 of the outer ellipse
+    r = math.hypot(u, v)
+    if r >= 1: return None
+    a = math.atan2(v, u); n1 = _nz.noise(Vector((u * 3 + SEED, v * 3, 0.3))); n2 = _nz.noise(Vector((u * 11, v * 11 + SEED, 1.7))); n3 = _nz.noise(Vector((u * 34, v * 34, SEED + 3.1)))   # clods
+    crest = 0.62 + 0.05 * _nz.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, SEED)))
+    if r > crest: hb = 0.13 * (1 - ((r - crest) / (1 - crest))) ** 2.2   # outside slope of the spoil bank, feathered to 0
+    else: hb = 0.13 * (r / crest) ** 4 + 0.035   # floor 3.5 cm up: clear of the terrain it is set on                        # inside wall down to the floor
+    heap = 0.14 * max(0.0, 1 - math.hypot(u - 0.55, v + 0.5) / 0.32) ** 1.3   # heap of dug lumps on the bank
+    edge = min(1.0, (1 - r) / 0.12)
+    return max(0.0, (hb * (1 + 0.25 * n1) + (0.012 * n2 + 0.018 * max(0.0, n3)) * (0.3 if r < crest * 0.7 else 1.0) + heap) * edge)
+  for i in range(N_ + 1):
+    for j in range(N_ + 1):
+      u, v = -1 + 2 * i / N_, -1 + 2 * j / N_; h = hgt(u, v)
+      if h is not None: grid[(i, j)] = bm.verts.new((u * RX, v * RY, h))
+  for i in range(N_):
+    for j in range(N_):
+      q = [grid.get(k) for k in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+      if any(x is None for x in q): continue
+      f = bm.faces.new(q); c_ = f.calc_center_median()
+      f.material_index = 1 if math.hypot(c_.x / RX, c_.y / RY) < 0.5 and c_.z < 0.06 else 0
+      for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.4, l.vert.co.y / 0.4)
+  bm.normal_update(); pit = bm_obj('pit', bm, [earth, wet]); parts.append(pit)
+  for p_ in pit.data.polygons: p_.use_smooth = True
+  stk = stick(1.15, 0.022, weathered(pbr('dig_bark', 'bark_brown_01')), grade(pbr('dig_end', 'rough_wood'), 0.8, (1.4, 1.3, 1.15)), bend=0.03, taper=0.3)
+  stk.rotation_euler = Euler((0, math.radians(-4), math.radians(rnd.uniform(70, 110)))); stk.location = Vector((-0.62 * RX, -0.55, 0.17)); parts.append(stk)
+  BOWL = os.environ.get('CLAYPIT_BOWL', '')
+  if BOWL and os.path.exists(BOWL):
+    slab = stick(0.55, 0.12, weathered(pbr('slab_bark', 'bark_brown_01')), grade(pbr('slab_end', 'rough_wood'), 0.8, (1.4, 1.3, 1.15)), bend=0.01, taper=0.05, seg=12)
+    slab.scale = (1, 1, 0.22); slab.rotation_euler = Euler((0, 0, math.radians(15))); slab.location = Vector((-0.2, RY * 0.98 + 0.12, 0.02)); parts.append(slab)
+    bpy.context.view_layer.update(); top_ = max((slab.matrix_world @ v.co).z for v in slab.data.vertices)
+    for k, dx in enumerate((-0.05, 0.2, 0.42)[:int(os.environ.get('CLAYPIT_NBOWLS', 3))]):
+      before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=BOWL); new_ = [o for o in bpy.data.objects if o not in before]
+      ms_ = [o for o in new_ if o.type == 'MESH' and o.name.endswith('LOD0')] or [o for o in new_ if o.type == 'MESH']
+      keep = ms_[0]
+      for o in new_:
+        if o is not keep: bpy.data.objects.remove(o)
+      keep.parent = None; keep.rotation_euler = Euler((0, 0, rnd.uniform(0, 6.28))); keep.scale = (1 + 0.08 * (k - 1),) * 3
+      keep.location = Vector((dx - 0.2, RY * 0.98 + 0.12 + rnd.uniform(-0.04, 0.04), top_ - 0.004)); parts.append(keep)
+  info['note'] = 'clay pit: dug hollow with wet clay floor inside a spoil bank, lumps heap, digging stick, raw bowls drying on a bark slab'
+elif RECIPE == 'fish_trap':
+  # 19 Dec (game ch3): a basket fish trap: long tapering cylinder of willow rods held by bound hoops (open work so water
+  # runs through), a funnel throat set into the mouth (fish swim in, can't find the way out), the far end gathered
+  # and tied. Lies on its side as if just lifted from the stream.
+  rod = weathered(pbr('rod', 'bark_willow'), 0.3, 0.95)   # stream-worn rods go grey-brown, not orange
+  for n_ in rod.node_tree.nodes:
+    if n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name == 'sRGB':
+      px_ = np.array(n_.image.pixels[:], np.float32).reshape(-1, 4); px_[:, :3] = np.clip(px_[:, :3] * np.array([1.3, 1.22, 1.08], np.float32), 0, 1); n_.image.pixels[:] = px_.ravel(); n_.image.pack()
+  bind = weathered(pbr('bind', 'bark_brown_01'), 0.2, 0.7)
+  LT = rnd.uniform(0.85, 1.0); RM = rnd.uniform(0.17, 0.2); RE = 0.035
+  def prof(x): t = min(1.0, max(0.0, x / LT)); return RE + (RM - RE) * (1 - t) ** 0.8 + 0.01 * math.sin(math.pi * t)
+  bmt = bmesh.new(); uvt = bmt.loops.layers.uv.new('UVMap'); mats_ = [rod, bind]
+  def tube(pts, r, seg=5, mat=0):
+    rows_ = []
+    for i, p in enumerate(pts):
+      t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); a_ = t.orthogonal().normalized(); b_ = t.cross(a_)
+      rows_.append([bmt.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+    L_ = 0.0
+    for i in range(len(rows_) - 1):
+      d_ = (pts[i + 1] - pts[i]).length
+      for k in range(seg):
+        f = bmt.faces.new((rows_[i][k], rows_[i][(k + 1) % seg], rows_[i + 1][(k + 1) % seg], rows_[i + 1][k])); f.material_index = mat
+        for l, (u_, v_) in zip(f.loops, ((k, L_), (k + 1, L_), (k + 1, L_ + d_), (k, L_ + d_))): l[uvt].uv = (u_ / seg * 2 * math.pi * r / 0.2, v_ / 0.2)
+      L_ += d_
+    for row, flip in ((rows_[0], True), (rows_[-1], False)):   # closed rod ends
+      f = bmt.faces.new(row[::-1] if flip else row); f.material_index = mat
+  NR = 2 * rnd.randint(11, 13)
+  for k in range(NR):   # long rods, mouth to tail, gathered at the tail
+    a = 2 * math.pi * k / NR + rnd.uniform(-0.03, 0.03)
+    pts = [Vector((x, math.cos(a) * prof(x), math.sin(a) * prof(x))) for x in [LT * i / 24 for i in range(25)]]
+    pts.append(Vector((LT + 0.06 + rnd.uniform(0, 0.03), math.cos(a) * 0.012, math.sin(a) * 0.012)))
+    tube(pts, rnd.uniform(0.0045, 0.006))
+  nh = rnd.randint(5, 6)
+  for j in range(nh + 1):   # bound hoops: a thicker rod ring, wrapped with bark binding where it meets the rods
+    x = 0.015 + (LT - 0.12) * j / nh; r_ = prof(x) + 0.006
+    tube([Vector((x, math.cos(a) * r_, math.sin(a) * r_)) for a in [2 * math.pi * i / 72 for i in range(73)]], 0.0065 if j else 0.009)
+    pts = []; turns = NR * 2
+    for i in range(turns * 8 + 1):
+      a = 2 * math.pi * i / (turns * 8); w = math.sin(a * turns) * 0.008
+      pts.append(Vector((x + w, math.cos(a) * (r_ + 0.004), math.sin(a) * (r_ + 0.004))))
+    tube(pts, 0.0022, 4, 1)
+  # tail tie
+  for d_ in range(6):
+    x = LT + 0.015 + d_ * 0.006; tube([Vector((x, math.cos(a) * 0.024, math.sin(a) * 0.024)) for a in [2 * math.pi * i / 24 for i in range(25)]], 0.003, 4, 1)
+  # funnel throat: rods from the mouth rim converging inward to a narrow opening ~35% down the trap
+  NF = NR; XF = LT * 0.35; RF = 0.045
+  for k in range(NF):
+    a = 2 * math.pi * (k + 0.5) / NF
+    pts = [Vector((XF * t, math.cos(a) * (prof(0) * (1 - t) + RF * t), math.sin(a) * (prof(0) * (1 - t) + RF * t))) for t in [i / 12 for i in range(13)]]
+    tube(pts, 0.0042)
+  for t in (0.45, 1.0):
+    r_ = prof(0) * (1 - t) + RF * t; x = XF * t
+    tube([Vector((x, math.cos(a) * r_, math.sin(a) * r_)) for a in [2 * math.pi * i / 60 for i in range(61)]], 0.004, 4, 1)
+  me = bpy.data.meshes.new('trap'); bmt.to_mesh(me); bmt.free(); o = bpy.data.objects.new('trap', me); sc.collection.objects.link(o)
+  for m_ in mats_: me.materials.append(m_)
+  o.location.z = RM + 0.014; o.rotation_euler = Euler((rnd.uniform(0, 6.28), 0, 0)); parts.append(o)
+  bpy.context.view_layer.update()
+  zmin = min((o.matrix_world @ v.co).z for v in me.vertices); o.location.z -= zmin; o.location.x = -LT / 2
+  info['note'] = 'willow-rod basket fish trap with bound hoops, funnel throat and tied tail; willow + bark scans'
 elif RECIPE == 'woven_basket':
   # stake-and-strand wicker (willow rods): stakes follow the profile, weavers pass in front of / behind alternate stakes,
   # each row offset by one stake; coiled base; rolled rim; one bent-rod handle
@@ -1007,6 +1150,8 @@ elif RECIPE == 'coil_pot':
   # base, swelling belly, short neck and slightly everted wavy rim; coil ridges and finger dents in the wall; real wall
   # thickness (inner surface) so it holds water; grit clay scan graded to brown earthenware, fire clouding near the base
   from mathutils import noise as _nz
+  if os.environ.get('POT_RAW') == '1':   # 19 Dec: unfired (green) clay: grey-brown, damp sheen, no fire clouds
+    for k_, v_ in (('POT_TINT', '0.66,0.62,0.57'), ('POT_SAT', '0.15'), ('POT_CLOUD', '0'), ('POT_MOTTLE', '0.35'), ('POT_ROUGH', '0.5')): os.environ.setdefault(k_, v_)
   Hp = rnd.uniform(0.26, 0.32); Rb = Hp * rnd.uniform(0.5, 0.58); Rn = Rb * rnd.uniform(0.72, 0.8); T = 0.009
   def prof(t):       # radius at height fraction t (0 base .. 1 rim)
     belly = lambda u: Rb * (1 - 0.06 * ((u - 0.45) / 0.2) ** 2)
@@ -1020,6 +1165,14 @@ elif RECIPE == 'coil_pot':
       t = min(max(t, 0.0), 1.0); i = max(k for k in range(len(_K) - 1) if _K[k][0] <= t) if t < 1 else len(_K) - 2
       p0, p1, p2, p3 = _K[max(i - 1, 0)][1], _K[i][1], _K[i + 1][1], _K[min(i + 2, len(_K) - 1)][1]
       u = (t - _K[i][0]) / (_K[i + 1][0] - _K[i][0])
+      return Rb * 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+  if os.environ.get('POT_FORM') == 'bowl':   # 19 Dec (game ch4 clay pit): open hand-built bowl, wide and shallow
+    Hp = rnd.uniform(0.075, 0.095); Rb = rnd.uniform(0.1, 0.12); Rn = Rb
+    _KB = [(0.0, 0.42), (0.12, 0.66), (0.35, 0.86), (0.65, 0.96), (0.9, 1.0), (1.0, 1.01)]
+    def prof(t):
+      t = min(max(t, 0.0), 1.0); i = max(k for k in range(len(_KB) - 1) if _KB[k][0] <= t) if t < 1 else len(_KB) - 2
+      p0, p1, p2, p3 = _KB[max(i - 1, 0)][1], _KB[i][1], _KB[i + 1][1], _KB[min(i + 2, len(_KB) - 1)][1]
+      u = (t - _KB[i][0]) / (_KB[i + 1][0] - _KB[i][0])
       return Rb * 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
   NR, NS = 64, 96; LOBES = rnd.choice((3, 4, 5))
   HAND = os.environ.get('POT_HAND', '0') == '1'; BAKE_ = os.environ.get('POT_BAKE', '1') == '1'; pot_hi_bm = None
@@ -1134,6 +1287,8 @@ elif RECIPE == 'coil_pot':
       return out
     ts = [i / NR for i in range(NR + 1)]
     outer = [ring(t, False) for t in ts]; inner = [ring(t, True) for t in ts[1:]]
+    if os.environ.get('POT_FORM') == 'bowl':   # shallow bowl: the inner wall starts AT the floor height (a cone floor from the first ring read as a hole)
+      t0_ = T * 1.2 / Hp; inner = [ring(t0_ + (1 - t0_) * i / NR, True) for i in range(NR + 1)]
     def strip(rows, flip, mi, u0):
       for i in range(len(rows) - 1):
         for k in range(NS):
@@ -1161,7 +1316,7 @@ elif RECIPE == 'coil_pot':
   clay = grade(pbr('pot_clay', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), PS_, PT_)   # coarse brown earthenware
   c0_, c1_ = PT_, tuple(float(x) for x in os.environ.get('POT_SOOT', '0.36,0.31,0.27').split(','))   # clay -> fire-cloud soot, 6 steps (3 hard bands read as painted blocks, pot1)
   NSOOT = 6; pmats = [clay] + [grade(pbr('pot_cloud%d' % i, os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), PS_ - 0.1 * i / NSOOT, tuple(a + (b - a) * i / NSOOT for a, b in zip(c0_, c1_))) for i in range(1, NSOOT + 1)]
-  for m_ in pmats: m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
+  for m_ in pmats: m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = float(os.environ.get('POT_ROUGH', 0.85))
   for f in bm.faces:
     c_ = f.calc_center_median(); t = c_.z / Hp
     if HAND: c_ = c_ - Vector((SX * c_.z, SY * c_.z, 0))   # judge outside/inside about the leaning axis
@@ -1178,7 +1333,7 @@ elif RECIPE == 'coil_pot':
     # patches, dark-grey fire clouds with soft edges, pale grit specks. Per-face soot steps made faceted blotches.
     # One material: clay scan x mottle x fire clouds + grit (object space), baked into a 2k albedo on a packed UV.
     for f in me.polygons: f.material_index = 0
-    me.materials.clear(); me.materials.append(clay); clay.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
+    me.materials.clear(); me.materials.append(clay); clay.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = float(os.environ.get('POT_ROUGH', 0.85))
     nt = clay.node_tree; N_ = nt.nodes; Lk = nt.links; bsdf = N_['Principled BSDF']
     PA_ = os.environ.get('POT_ALB', '')   # lab 13 Dec: planter scan albedo as the bake base -8.8 (bk8 -6.4): off. Smaller in frame (FILL 0.6/0.45) also worse (-9.9/-8.7)
     if PA_:
@@ -1255,16 +1410,17 @@ elif RECIPE == 'coil_pot':
   def r_in(a, z):
     t = z / Hp; r_ = prof(t) - (wall(t) if HAND else T) + 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED))) - 0.0015
     return r_ * oor(a, t) - 0.0006 if HAND else r_   # POT_HAND: same squeeze as the wall, 0.6 mm more clear of the coil steps (the fill is sheared with the pot below)
-  zf = Hp * float(os.environ.get('POT_FILL', 0.75))
-  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.46, 0.33, 0.2)]   # emmer/einkorn: golden-tan, some darker
-  gm = seed_tex('pot_grain', 1024, 9000, 22, gcols, (0.3, 0.22, 0.13), 0.45, 1)
-  fill = lathe_fill('pot_grain_fill', r_in, (TBASE if HAND else T * 1.2) + 0.0015, zf, [gm], dome=0.012)
-  if HAND: fill.data.transform(Matrix(((1, 0, SX, 0), (0, 1, SY, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); fill.data.update()   # lean with the pot
-  from mathutils.bvhtree import BVHTree as _BV
-  bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.85
-  xy = [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(220)]]
-  kern = kernels('pot_grain_kernels', surface_pts(bvf, xy, Hp * 2, 0.0016), (0.0062, 0.0031, 0.0028), [flat('grain%d' % i, c, 0.6, 0.35) for i, c in enumerate(gcols)], seed=1)
-  content('grain', 'wild grain (emmer)', 'food', ['eat', 'cook', 'grind'], [fill, kern], volume_l=volume_l(fill), fill=round(zf / Hp, 2))
+  if float(os.environ.get('POT_FILL', 0.75)) > 0:   # POT_FILL=0: an empty bowl (clay pit)
+    zf = Hp * float(os.environ.get('POT_FILL', 0.75))
+    gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.46, 0.33, 0.2)]   # emmer/einkorn: golden-tan, some darker
+    gm = seed_tex('pot_grain', 1024, 9000, 22, gcols, (0.3, 0.22, 0.13), 0.45, 1)
+    fill = lathe_fill('pot_grain_fill', r_in, (TBASE if HAND else T * 1.2) + 0.0015, zf, [gm], dome=0.012)
+    if HAND: fill.data.transform(Matrix(((1, 0, SX, 0), (0, 1, SY, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); fill.data.update()   # lean with the pot
+    from mathutils.bvhtree import BVHTree as _BV
+    bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.85
+    xy = [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(220)]]
+    kern = kernels('pot_grain_kernels', surface_pts(bvf, xy, Hp * 2, 0.0016), (0.0062, 0.0031, 0.0028), [flat('grain%d' % i, c, 0.6, 0.35) for i, c in enumerate(gcols)], seed=1)
+    content('grain', 'wild grain (emmer)', 'food', ['eat', 'cook', 'grind'], [fill, kern], volume_l=volume_l(fill), fill=round(zf / Hp, 2))
   info['sources'] += [os.environ.get('POT_CLAY', 'clay_plaster')]
 elif RECIPE == 'water_skin':
   # goatskin water bag (era1v29 image-to-3D: a round orange-blue blob): bulging hide body lying on its side, two

@@ -613,6 +613,31 @@
    "kind": "effect",
    "maps_dir": "turnwater-dev branch claude/project-thread-5p68ll (d55ca747): tools/pipes/effects/passed/flint_sparks/",
    "source": "effects CPU pass (no pod), eye-checked refs"
+  },
+  "wood_store": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/wood_store.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "fish_trap": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/fish_trap.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_pit": {
+   "status": "prelaunch",
+   "glb": "pipes/cpu19/final/clay_pit.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_bowl_raw": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/clay_bowl_raw.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_bowl_fired": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/clay_bowl_fired.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
   }
  },
  "ask_threads": {},
