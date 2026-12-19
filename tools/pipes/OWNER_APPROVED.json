@@ -678,6 +678,28 @@
    "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/tape_measure.jpg",
    "decided": "2026-12-18T19:12Z",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -6.7 vs -9.4 on 8 checked refs (control is a pliers scan: no tape scan exists). Yellow case, printed scale and pencil read real. Post-launch: case reads as a plain rounded box (refs: moulded grip shell, lock button, belt clip), end hook small."
+  },
+  "hand_plane": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/hand_plane_v2.jpg",
+   "decided": "2026-12-18T22:50Z",
+   "note": "decided by asset thread on the owner's bar after redo v2 (pale curled beech shavings, end grain, edge wear, mid-brown body). CLIP flat (-11.5..-11.8 vs real-plane matte -10.4), so judged by eye: reads as a real wooden smoothing plane with shavings now. Post-launch: shavings read thick and tube-like (real: thin translucent ribbons), body arrises still a little crisp.",
+   "previous": {
+    "status": "prelaunch",
+    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). Matte control (real wooden smoother): ours -8.9 vs -10.4; CLIP sim 0.69 vs 0.82. Coffin body, iron and wedge read right, but the shavings on the table read as dark angular metal shards (real: pale curled wood ribbons), and the body is clean with no wear on the sole edges, mouth or grip end. Redo pre-launch: curled pale shavings, worn arrises and handling grime, visible end grain."
+   }
+  },
+  "flint_sickle": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "review_image": "/mnt/project-files/turnwater/review/devices_redo_18dec/flint_sickle_v2.jpg",
+   "decided": "2026-12-18T22:40Z",
+   "note": "decided by asset thread on the owner's bar after the rethink (hooked-board crescent, grip hook knob, claw tip, flint teeth in a bitumen band; use_check pull_stroke rule). 3-view -6.0 vs MET sickle matte -5.0. By eye it now reads as the refs' form. Post-launch: the flint teeth don't read as grey stone in the band, and the wood is a little even and new.",
+   "previous": {
+    "status": "rethink",
+    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). Ours is a shallow banana-curved stick with black tabs; the checked refs are the hooked-board form (deep crescent, flint teeth on the concave inner edge, a knob or hook at the grip end). Rethink as that form. Note: a sickle cuts by pulling toward the user, so the use check that forbids the edge facing the hand side must allow it for sickles (inner concave edge, hand on the grip below the crescent)."
+   }
   }
  }
 }

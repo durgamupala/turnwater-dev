@@ -251,6 +251,29 @@ def _dark(bs, im_):
 def mathutils_vec(v):
   import mathutils; return mathutils.Vector(tuple(float(x) for x in v))
 
+def _lod_uv_one_island(s_, o, layer='wx'):
+  """18 Dec (devices, newer glb_audit uvstretch on TEXCOORD_1): DATA_TRANSFER POLYINTERP_NEAREST takes each LOD corner
+  from its own nearest LOD0 face, so a decimated face spanning a smart_project seam gets corners from two islands: a
+  strip smeared across the atlas (spear shaft LOD1 11% of the surface at x20-x300). Re-map every LOD face from ONE LOD0
+  triangle (the one nearest its centre), extending that triangle's UV plane to the face's corners."""
+  from mathutils.bvhtree import BVHTree
+  from mathutils.geometry import barycentric_transform
+  from mathutils import Vector
+  me0 = o.data; me0.calc_loop_triangles(); M0 = o.matrix_world; M1 = s_.matrix_world
+  if layer not in me0.uv_layers or layer not in s_.data.uv_layers or not len(me0.loop_triangles): return
+  V0 = [M0 @ v.co for v in me0.vertices]; tris = list(me0.loop_triangles)
+  bvh = BVHTree.FromPolygons(V0, [t.vertices for t in tris]); u0 = me0.uv_layers[layer].data; u1 = s_.data.uv_layers[layer].data
+  for poly in s_.data.polygons:
+    hit = bvh.find_nearest(M1 @ poly.center)
+    if hit[2] is None: continue
+    t = tris[hit[2]]; A, B, C = (V0[i] for i in t.vertices); UA, UB, UC = (Vector((*u0[l].uv, 0.0)) for l in t.loops)
+    n = (B - A).cross(C - A)
+    if n.length < 1e-14: continue
+    n.normalize()
+    for li in poly.loop_indices:
+      p = M1 @ s_.data.vertices[s_.data.loops[li].vertex_index].co; p = p - n * (p - A).dot(n)
+      w = barycentric_transform(p, A, B, C, UA, UB, UC); u1[li].uv = (w.x, w.y)
+
 def apply(objs, preset='stone', **over):
   p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over)
   if p['grime'] <= 0 and p['edge'] <= 0 and p['var'] <= 0 and p['soot'] <= 0 and p['lichen'] <= 0 and p['grey'] <= 0 and p['use'] <= 0: return {'preset': preset, 'baked': []}
@@ -372,6 +395,7 @@ def apply(objs, preset='stone', **over):
         md.layers_uv_select_dst = 'NAME'
         bpy.ops.object.select_all(action='DESELECT'); s_.select_set(True); bpy.context.view_layer.objects.active = s_
         bpy.ops.object.modifier_apply(modifier=md.name)
+        _lod_uv_one_island(s_, o)
     report['baked'].append({'object': o.name, 'image': img.name, 'size': size, 'siblings': [x.name for x in sib]})
   return report
 

@@ -180,6 +180,7 @@ def photo(lin, rng, G, res):
     g_ = np.exp(-2 * (np.pi * sig) ** 2 * (fx ** 2 + fy ** 2))
     return np.stack([np.fft.irfft2(np.fft.rfft2(a[..., c]) * g_, s=(H, W)) for c in range(3)], -1).astype(np.float32)
   st = blur(st, max(0.9, 1.0 * kr)) * 6
+  if os.environ.get('SPRITE') == '1': st = st * 0   # billboard for the game sky (space/sprite.py)
   lin = blur(lin, G.get('seeing_px', 0.8) * kr)
   lin = lin / np.percentile(lin.max(-1), G.get('pct', 99.7)) * G.get('gain', 0.9) + st
   # optics wing: a few per cent of the light in a wide halo round the bright core (every real photo)
@@ -192,7 +193,7 @@ def photo(lin, rng, G, res):
   # render tell); a stretched photo's core rolls off into white over many pixels
   K = G.get('knee', 0.0)
   if K > 0: out = np.where(out > K, K + (1 - K) * np.tanh((out - K) / (1 - K)), out)
-  out = out + G.get('sky', 0.03) + G.get('noise', 0.012) * kr * rng.standard_normal((H, W, 1)).astype(np.float32)
+  if os.environ.get('SPRITE') != '1': out = out + G.get('sky', 0.03) + G.get('noise', 0.012) * kr * rng.standard_normal((H, W, 1)).astype(np.float32)
   return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
@@ -240,7 +241,10 @@ if __name__ == '__main__':
   rng = np.random.default_rng(G['seed']); g = Galaxy(G, rng)
   lin, mp, tau, Ur, Vr = render(g, G['inc_deg'], G.get('pa_deg', 0.0), res, rng, ns=int(os.environ.get('GAL_NS', 64)), fov_Rd=G.get('fov_Rd', 10.0))
   from PIL import Image
-  Image.fromarray(photo(lin, np.random.default_rng(G['seed'] + 7), G, res)).save(os.path.join(OUT, tag + '.png'))
+  img_ = photo(lin, np.random.default_rng(G['seed'] + 7), G, res)
+  if os.environ.get('SPRITE') == '1':
+    from sprite import to_rgba; Image.fromarray(to_rgba(img_), 'RGBA').save(os.path.join(OUT, tag + '.sprite.png')); sys.exit(0)
+  Image.fromarray(img_).save(os.path.join(OUT, tag + '.png'))
   st = faceon_stats(g)
   # inclined view: near side (dust in front of the bulge light) vs far side across the major axis, centre band
   H, W = lin.shape[:2]; band = slice(int(W * 0.35), int(W * 0.65)); yl = lin.mean(-1)

@@ -35,6 +35,9 @@ git -C $W/out config gc.auto 0   # sparse: status/refs/own dir only (src is clon
 outgc() { bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out > /dev/null 2>&1; }
 git clone -q --depth 1 -b $SRC_BRANCH https://github.com/durgamupala/turnwater-dev $W/src; echo "$(date -u +%T) src clone $?"
 bash $W/src/tools/pipes/pod/outslim.sh $POD $W/out 2>&1 | tail -3; echo "$(date -u +%T) outslim done"
+# 19 Dec: a pod launched under a reused name (p89 x3) overwrote its old pipes/$POD/status.txt with an empty done list, so
+# every fresh pod re-ran the old one's jobs. Carry the old done list forward first (per-pod setup/comfy excluded).
+[ -s $W/.jobs-done ] || { tail -n +5 $W/out/pipes/$POD/status.txt 2>/dev/null | awk 'NF==1 && $1!="setup" && $1!="comfy"' > $W/.jobs-done.old; cat $W/.jobs-done.old >> $W/.jobs-done; echo "carried $(wc -l < $W/.jobs-done.old) done jobs from an earlier $POD"; }
 report() {
   # each pod owns pipes/$POD only: start from the branch tip every time, copy our files, commit, push (no rebases)
   for i in 1 2 3 4 5; do

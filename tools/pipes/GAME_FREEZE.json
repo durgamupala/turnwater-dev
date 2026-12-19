@@ -1,0 +1,635 @@
+{
+ "_doc": "Freeze of first-release assets (OWNER_APPROVED final/prelaunch/postlaunch) for the game build, 19 Dec. Paths are on agole branch claude/project-thread-hukg42 unless absolute. glb = game-ready (LOD0/1/2 in one file, meshopt+webp; not *_bl.glb which is the Blender check copy). Entries with \"needs\" are not exact yet.",
+ "generated": "2026-12-19T14:30Z",
+ "items": {
+  "asteroid": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:43Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p40/results/space4/maps",
+   "maps": "asteroid_rubble_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "bed_double": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:52Z",
+   "glb": "pipes/p86/results/hh42/final/bed_double.glb",
+   "source": "newest pod final"
+  },
+  "bone_flute": {
+   "status": "final",
+   "pipeline": "devices",
+   "decided": "2026-12-13T02:34Z",
+   "glb": "pipes/p52/results/dev3b/final/bone_flute.glb",
+   "source": "judged sheet job"
+  },
+  "book_stack": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-16T16:10Z",
+   "glb": "pipes/p79/results/hh40/final/book_stack.glb",
+   "source": "p79 hh40 ran on the redo commits = the judged build (household thread)"
+  },
+  "bronze_knife": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T19:10Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/bronze_knife.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 cast dagger + sheath"
+  },
+  "carved_ladle": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:49Z",
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/carved_ladle.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
+  },
+  "chest_of_drawers": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:52Z",
+   "glb": "pipes/p56/results/hh11b/final/chest_of_drawers.glb",
+   "source": "judged sheet job"
+  },
+  "coffee_machine": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:49Z",
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/coffee_machine.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)",
+   "note": "judged build: fails gates tightened since (use_gate wants espresso/coffee with it; a white_ok part at albedo 0.91 > 0.90). Ships as frozen."
+  },
+  "comet_head": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "decided": "2026-12-16T06:05Z",
+   "kind": "sky_sprite",
+   "file": "turnwater-dev public/sky/sprites/comet_great_head.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "darkmoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p40/results/space4/maps",
+   "maps": "warm_giant_dark_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "desk_telephone": {
+   "status": "final",
+   "pipeline": "devices",
+   "decided": "2026-12-16T16:10Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/desk_telephone.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: rethought Bakelite build"
+  },
+  "dining_chair": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:52Z",
+   "glb": "pipes/p41/results/hh8b/final/dining_chair.glb",
+   "source": "judged sheet job"
+  },
+  "dining_table": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:45Z",
+   "glb": "pipes/p41/results/hh8b/final/dining_table.glb",
+   "source": "judged sheet job"
+  },
+  "emission_nebula_blister": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-16T05:57Z",
+   "kind": "sky_sprite",
+   "file": "turnwater-dev public/sky/sprites/nebula_blister.v3.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "emission_nebula_shell": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "decided": "2026-12-16T05:57Z",
+   "kind": "sky_sprite",
+   "file": "turnwater-dev public/sky/sprites/nebula_shell.v1.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "era1_dugout_oak": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:51Z",
+   "glb": "pipes/p40/results/vehicles49/final/era1_dugout_oak.glb",
+   "source": "judged sheet job"
+  },
+  "era1_pump_drill": {
+   "status": "prelaunch",
+   "pipeline": "works",
+   "decided": "2026-12-17T14:25Z",
+   "glb": "pipes/p94/results/dev7pump_drill/final/pump_drill.glb",
+   "source": "newest pod final"
+  },
+  "era2_cart": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:53Z",
+   "glb": "pipes/p86/results/vehicles102/final/era2_cart.glb",
+   "source": "newest pod final"
+  },
+  "era2_plankboat": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:48Z",
+   "glb": "pipes/p92/results/vehicles106/final/era2_plankboat.glb",
+   "source": "newest pod final"
+  },
+  "era4_locomotive": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:51Z",
+   "glb": "pipes/p90/results/vehicles105/final/era4_locomotive.glb",
+   "source": "newest pod final"
+  },
+  "era5_bicycle": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:51Z",
+   "glb": "pipes/p40/results/vehicles49/final/era5_bicycle.glb",
+   "source": "judged sheet job"
+  },
+  "era5_glider": {
+   "status": "final",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:43Z",
+   "glb": "pipes/p37/results/vehicles43/final/era5_glider.glb",
+   "source": "judged sheet job"
+  },
+  "era6_biplane": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:47Z",
+   "glb": "pipes/p91/results/vehicles107/final/era6_biplane.glb",
+   "source": "newest pod final"
+  },
+  "era7_hatchback": {
+   "status": "postlaunch",
+   "pipeline": "vehicles",
+   "decided": "2026-12-16T05:55Z",
+   "glb": "pipes/p62/results/vehicles95/final/era7_hatchback.glb",
+   "source": "newest pod final"
+  },
+  "era7_lightjet": {
+   "status": "prelaunch",
+   "pipeline": "vehicles",
+   "decided": "2026-12-13T02:46Z",
+   "glb": "pipes/p91/results/vehicles108/final/era7_lightjet.glb",
+   "source": "newest pod final"
+  },
+  "fire_extinguisher": {
+   "status": "final",
+   "pipeline": "devices",
+   "decided": "2026-12-16T06:03Z",
+   "glb": "pipes/p92/results/dev7fire_extinguisher/final/fire_extinguisher.glb",
+   "source": "newest pod final"
+  },
+  "firemoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:43Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p40/results/space11/maps",
+   "maps": "warm_giant_fire_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "flashlight": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-16T17:58Z",
+   "glb": "pipes/p92/results/dev6flashlight/final/flashlight.glb",
+   "source": "newest pod final"
+  },
+  "flint_sickle": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T22:40Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/flint_sickle.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 hooked board"
+  },
+  "frame_drum": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T07:00Z",
+   "glb": "pipes/p95/results/dev7frame_drum/final/frame_drum.glb",
+   "source": "newest pod final"
+  },
+  "fridge": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:45Z",
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/fridge.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)",
+   "note": "pot white plastic albedo 0.94 in this build (current code fixes it; pick up the pre-launch redo)"
+  },
+  "game_console": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-16T17:58Z",
+   "glb": "pipes/p91/results/dev6game_console/final/game_console.glb",
+   "source": "newest pod final"
+  },
+  "giant_banded": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:46Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p51/results/space7/maps",
+   "maps": "giant_warm_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "giant_ice": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p40/results/space7/maps",
+   "maps": "giant_ice_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "giant_ringed": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:36Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p40/results/space7/maps",
+   "maps": "giant_ringed_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "hand_axe": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "decided": "2026-12-13T14:13Z",
+   "glb": "pipes/p47/results/fire5/final/hand_axe.glb",
+   "source": "same build the 13 Dec CPU pre-check sheet judged (fire5, 12 Dec)"
+  },
+  "hand_plane": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T22:50Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/hand_plane.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 (body mid-brown e6405207, slightly warmer than the v2 sheet)"
+  },
+  "hide_bed": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:53Z",
+   "glb": "pipes/p86/results/hh42/final/hide_bed.glb",
+   "source": "newest pod final"
+  },
+  "hide_tent": {
+   "status": "final",
+   "pipeline": "props/buildings",
+   "decided": "2026-12-13T02:34Z",
+   "glb": "pipes/p37/results/era1v30/final/hide_tent.glb",
+   "source": "judged sheet job"
+  },
+  "hw_lift_hull": {
+   "status": "final",
+   "pipeline": "highward",
+   "decided": "2026-12-13T02:44Z",
+   "glb": "pipes/p51/results/hw10b/final/hw_lift_hull.glb",
+   "source": "judged sheet job"
+  },
+  "hw_mooring_mast": {
+   "status": "final",
+   "pipeline": "highward",
+   "decided": "2026-12-13T02:34Z",
+   "glb": "pipes/p47/results/hw9g/final/hw_mooring_mast.glb",
+   "source": "judged sheet job"
+  },
+  "icymoon_full": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p40/results/space4/maps",
+   "maps": "warm_giant_ice_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "iron_hatchet": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T06:20Z",
+   "glb": "pipes/p93/results/dev7iron_hatchet/final/iron_hatchet.glb",
+   "source": "newest pod final"
+  },
+  "kettle": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "decided": "2026-12-16T17:15Z",
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/kettle.glb",
+   "source": "judged post-launch redo bc905854 (household thread)"
+  },
+  "laptop": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-16T17:58Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/laptop.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: photo-viewer screen, FULL PASS on CPU (pod finals have the old screen)"
+  },
+  "light_switch": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-16T16:10Z",
+   "glb": "pipes/p91/results/dev6light_switch/final/light_switch.glb",
+   "source": "newest pod final"
+  },
+  "milky_way_core": {
+   "status": "postlaunch",
+   "pipeline": "space",
+   "decided": "2026-12-16T16:05Z",
+   "kind": "star_sky",
+   "file": "turnwater-dev public/sky/stars/veyra_stars_4096.hdr (equirect, linear, lux/sr; same stars.py code+seed as the owner-final p64 views)",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "moon_crescent": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p41/results/space1/maps",
+   "maps": "great_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "moon_half": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p41/results/space1/maps",
+   "maps": "great_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "offering_stone": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "decided": "2026-12-16T05:58Z",
+   "glb": "pipes/p59/results/hh16b/final/offering_stone.glb",
+   "source": "newest pod final"
+  },
+  "paper_glider": {
+   "status": "prelaunch",
+   "pipeline": "highward",
+   "decided": "2026-12-16T05:55Z",
+   "glb": "pipes/p84/results/hw20c/final/hw_paper_glider.glb",
+   "source": "newest pod final"
+  },
+  "plank_chest": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:48Z",
+   "glb": "pipes/p41/results/hh8b/final/plank_chest.glb",
+   "source": "judged sheet job"
+  },
+  "pliers": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T18:50Z",
+   "glb": "pipes/p97/results/dev8pliers/final/pliers.glb",
+   "source": "newest pod final"
+  },
+  "pocket_watch": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-16T06:02Z",
+   "glb": "pipes/p78/results/dev5c/final/pocket_watch.glb",
+   "source": "newest pod final"
+  },
+  "quern": {
+   "status": "final",
+   "pipeline": "props",
+   "decided": "2026-12-16T05:58Z",
+   "glb": "pipes/p47/results/fire5/final/quern.glb",
+   "source": "newest pod final"
+  },
+  "redplanet_full": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:40Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p49/results/space6/maps",
+   "maps": "ember_sister_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "reed_basket": {
+   "status": "final",
+   "pipeline": "props",
+   "decided": "2026-12-13T02:44Z",
+   "glb": "pipes/p37/results/era1v30/final/reed_basket.glb",
+   "source": "judged sheet job"
+  },
+  "screwdriver": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T17:40Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/screwdriver.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: fluted grip"
+  },
+  "sink_unit": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:52Z",
+   "glb": "pipes/p41/results/hh8b/final/sink_unit.glb",
+   "source": "judged sheet job"
+  },
+  "sky_core": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T08:20Z",
+   "kind": "star_sky",
+   "file": "turnwater-dev public/sky/stars/veyra_stars_4096.hdr (equirect, linear, lux/sr; same stars.py code+seed as the owner-final p64 views)",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "sky_field": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "star_sky",
+   "file": "turnwater-dev public/sky/stars/veyra_stars_4096.hdr (equirect, linear, lux/sr; same stars.py code+seed as the owner-final p64 views)",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "smallbody_full": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-13T02:34Z",
+   "kind": "sphere_maps",
+   "maps_dir": "pipes/p41/results/space1/maps",
+   "maps": "small_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
+  },
+  "smartphone": {
+   "status": "final",
+   "pipeline": "devices",
+   "decided": "2026-12-18T17:40Z",
+   "glb": "pipes/p96/results/dev8smartphone/final/smartphone.glb",
+   "source": "newest pod final"
+  },
+  "sofa": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:49Z",
+   "glb": "pipes/p41/results/hh8b/final/sofa.glb",
+   "source": "judged sheet job"
+  },
+  "spanner": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-16T05:56Z",
+   "glb": "pipes/p75/results/dev4a/final/spanner.glb",
+   "source": "newest pod final"
+  },
+  "spiral_galaxy_open": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-16T06:04Z",
+   "kind": "sky_sprite",
+   "file": "turnwater-dev public/sky/sprites/galaxy_open_spiral.v3.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "spiral_galaxy_tilted": {
+   "status": "final",
+   "pipeline": "space",
+   "decided": "2026-12-16T06:05Z",
+   "kind": "sky_sprite",
+   "file": "turnwater-dev public/sky/sprites/galaxy_tilted_spiral.v3.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
+  },
+  "stove": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:48Z",
+   "glb": "pipes/p41/results/hh8b/final/stove.glb",
+   "source": "judged sheet job"
+  },
+  "table_lamp": {
+   "status": "final",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:50Z",
+   "glb": "pipes/p41/results/hh8b/final/table_lamp.glb",
+   "source": "judged sheet job"
+  },
+  "tape_measure": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "decided": "2026-12-18T19:12Z",
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/tape_measure.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: belt case 15d1e13c (better top check than the dev8 pod final)"
+  },
+  "toaster": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "decided": "2026-12-16T06:04Z",
+   "glb": "pipes/p78/results/hh38/final/toaster.glb",
+   "source": "newest pod final"
+  },
+  "tv": {
+   "status": "postlaunch",
+   "pipeline": "household",
+   "decided": "2026-12-16T16:10Z",
+   "glb": "pipes/p79/results/hh40/final/tv.glb",
+   "source": "p79 hh40 ran on the redo commits = the judged build (household thread)"
+  },
+  "wardrobe": {
+   "status": "prelaunch",
+   "pipeline": "household",
+   "decided": "2026-12-13T02:53Z",
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/wardrobe.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
+  },
+  "water_skin": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "decided": "2026-12-13T14:13Z",
+   "glb": "pipes/p47/results/fire5/final/water_skin.glb",
+   "source": "same build the 13 Dec CPU pre-check sheet judged (fire5, 12 Dec)",
+   "note": "its water contents mesh is wound inside-out in this glb (fixed in props assemble 46cd1cf8, not rebuilt on a pod yet): render water double-sided or take the rebuild"
+  },
+  "wild_goat": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "decided": "2026-12-13T02:53Z",
+   "glb": "pipes/p89/results/nature1g/final/wild_goat.glb",
+   "source": "newest pod final"
+  },
+  "wild_horse": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "decided": "2026-12-13T02:46Z",
+   "glb": "pipes/p96/results/nature1h/final/wild_horse.glb",
+   "source": "newest pod final"
+  }
+ },
+ "ask_threads": {},
+ "caveats": [
+  "Shared fixes after 18 Dec (inside-out shells common/outward.py, weathering printed labels and LOD UV smear) are NOT in older pod glbs: run qa/glb_audit.py (inverted, uvstretch) on each glb at import and rebuild failures.",
+  "prelaunch items are approved to ship as is but are slated for a redo before launch; pick up newer glbs when their threads push them."
+ ],
+ "world": {
+  "planet_globe": {
+   "best": "pipes/planetfix19/maps/ (agole 5f6a9db73; landcover/treecover/climate/rivers stay in pipes/p75/results/space18/maps/)",
+   "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
+   "status": "planet/hydro/lights/landcover gates PASS (16 Dec, p75 space18); photo: crescent PASS, full disk FIX. 19 Dec: game thread found a tile checker (land) + 16 px blocks (seas). Fixed set planetfix19: land de-gridded (phase energy 2.03 -> 1.23 vs 1.15-1.19 at unrelated periods), seas = webp q95 (blocks were q86-88 compression). Faint diamonds remain in deserts at full zoom; real fix is surface.py v6 (turnwater-dev d5777cc2, tile_grid gate) on the next pod round.",
+   "owner": "space thread (planet/) + asset thread",
+   "game_export": "pipes/planetfix19/export/{albedo,normal,clouds,lights,mask}.webp = planet/export.py form, ready to drop into public/tex/planet/"
+  },
+  "sky_weather": {
+   "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",
+   "times": "dawn sunrise morning noon afternoon late_afternoon sunset dusk night night_town misty partly_cloudy storm",
+   "source": "tools/pipes/sky/sky.py from Poly Haven CC0 puresky HDRIs (sun cut out of the probe; sun as its own lamp)",
+   "status": "used by every passing check render (same light as the judged sheets)"
+  },
+  "terrain": {
+   "status": "NOT photo-passed. tools/pipes/terrain (Copernicus GLO-30 + priority flood) last judged 10 Dec (terrain1-6 FIX). Ground materials that ARE used in passing shots: public/tex/pbr (Poly Haven scans) + scatter ground cover. Do not treat terrain tiles as frozen."
+  },
+  "water": {
+   "status": "NOT photo-passed. tools/pipes/water/water.py (Blender Ocean FFT) best sea -3.97 marginal (water17 sea_4, calm, owner rejected flat look 11 Dec); later runs water27-38 all FIX. Real-sea HDRI controls read -0.2..-1, ours -6..-8. Treat ocean/shore/river as open work."
+  }
+ },
+ "render": {
+  "_doc": "What every judged sheet used (tools/pipes/qa/prop_shot.py + qa/light.py). The game must match these to look like the sheets.",
+  "engine": "Blender Cycles, 64 spp (RR_SAMPLES), denoise (prefilter ACCURATE), indirect clamp 10",
+  "world": "env_<time>.hdr at strength 1 with the sun cut out",
+  "sun": "directional light, irradiance = mean(sky.json sun_irradiance_rgb) W/m2, colour = rgb / max(rgb), direction = sun_azimuth_deg + yaw_deg, elevation >= 4 deg",
+  "exposure": "EV = log2(pi / (E_sun*sin(el) + E_sky)) (light.py: 18% grey card on flat ground = mid grey); field/room shots then METER the frame to mean output luma 0.44 (camera auto-exposure, +-2 EV steps); studio shots METER 0",
+  "tonemap": "AgX view transform, look \"AgX - Medium High Contrast\" (three.js: AgXToneMapping, r160+; ACES reads more saturated/contrasty than the sheets)",
+  "camera": "50 mm studio, 35 mm field/room (FIELD_LENS), eye a little above the object, object ~60% of frame",
+  "materials": "glTF PBR as exported: KHR_materials_specular (dry 0.3, semi <= 0.5, dielectric 1.0), KHR_materials_transmission for clear glass/water, sheen on cloth; keep single-sided culling ON only after the inverted check passes",
+  "camera_post": "qa/camera_post.py apply(rgb, 1.0) on every judged sheet (prop_shot CAMERA_POST=1, studio too), AFTER the AgX view LUT on display-referred 0..1: lateral chromatic aberration, slight lens softness, vignette, tanh S-curve TONE 1.7 about the frame mean, luminance-dependent sensor noise. AWB off (env AWB=0). Game thread applies it post-LUT: render-match within 1% on hide_tent and quern."
+ }
+}
