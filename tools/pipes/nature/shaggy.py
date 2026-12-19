@@ -51,7 +51,7 @@ for f in bm.faces:
 horn = np.array(mk_h)[::-1] > 0; hoof = np.array(mk_f)[::-1] > 0   # Blender pixels are bottom-up
 col = px[..., :3]; lum = col.mean(2, keepdims=True); rel = lum / max(float(np.median(lum)), 1e-4)
 tgt = lin(SPEC['coat_srgb']); mix = SPEC.get('coat_mix', 0.85)
-coat = col * (1 - mix) + np.clip(tgt[None, None, :] * SPEC.get('body_gain', 0.8) * np.clip(rel, 0.45, 1.3) ** 0.6, 0, 1) * mix   # same base as the locks: under-coat and locks must match
+coat = col * (1 - mix) + np.clip(tgt[None, None, :] * SPEC.get('body_gain', 0.8) * np.clip(rel, SPEC.get('rel_floor', 0.45), SPEC.get('rel_cap', 1.3)) ** 0.6, 0, 1) * mix   # same base as the locks: under-coat and locks must match
 coat = np.where(hoof[..., None], lin(SPEC.get('hoof_srgb', [70, 62, 55]))[None, None, :] * np.clip(rel, 0.6, 1.4), coat)
 px[..., :3] = np.where(horn[..., None], col, coat)
 im2 = bpy.data.images.new(ID + '_coat', W_, H_); im2.pixels.foreach_set(px.ravel()); im2.file_format = 'PNG'; im2.pack()
@@ -65,19 +65,21 @@ base = tgt * SPEC.get('card_gain', 0.85)
 for k in range(NL):
   cx = (k + 0.5) * AW / NL; hw = AW / NL * 0.5; lk = [0.8, 1.0, 1.15, 0.9][k]   # each lock its own shade
   for s in range(SPEC.get('strands', 120)):   # near-parallel strands filling the whole card width: a lock, not a feather
-    x0 = cx + rng.uniform(-0.8, 0.8) * hw; x1 = x0 + rng.uniform(-0.25, 0.25) * hw; L = rng.uniform(0.45, 1.0)
+    x0 = cx + rng.uniform(-0.95, 0.95) * hw; x1 = cx + (x0 - cx) * SPEC.get('tip_gather', 0.45) + rng.uniform(-0.12, 0.12) * hw; L = rng.uniform(0.45, 1.0)   # bundle tapers to its tip
     ph, amp = rng.uniform(0, 6.3), rng.uniform(1, 5); c_ = base * lk * rng.uniform(0.6, 1.3) * np.array([1, rng.uniform(0.95, 1.05), rng.uniform(0.9, 1.08)])
     t = np.linspace(0, L, int(AH * L * 1.5)); x = x0 + (x1 - x0) * t ** 1.3 + amp * np.sin(t * rng.uniform(6, 14) + ph); y = t * (AH - 2)
     wpx = rng.uniform(0.9, 1.9) * (1 - 0.4 * t / L)
     for dx in (-1, 0, 1):
       xi = np.clip((x + dx).astype(int), 0, AW - 1); yi = np.clip(y.astype(int), 0, AH - 1)
-      a_ = np.clip(wpx - abs(dx) * 1.0, 0, 1) * np.clip((L - t) / 0.08, 0.15, 1)
+      a_ = np.clip(wpx - abs(dx) * 1.0, 0, 1) * np.clip((L - t) / 0.18, 0.0, 1)
       m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + SPEC.get('tip_bleach', 0.5) * (t[m] / L) ** 2)[:, None]   # sun-bleached tips
 fillc = acol[aal > 0.5].mean(0); acol[aal < 0.05] = fillc   # transparent texels keep lock colour (no dark mip fringe)
 apx = np.ones((AH, AW, 4), np.float32); apx[..., :3] = acol[::-1]; apx[..., 3] = aal[::-1]   # v=1 is the root (top row)
 ima = bpy.data.images.new(ID + '_locks', AW, AH, alpha=True); ima.pixels.foreach_set(apx.ravel()); ima.file_format = 'PNG'; ima.pack()
 mc = bpy.data.materials.new(ID + '_locks'); mc.use_nodes = True; nb = mc.node_tree.nodes['Principled BSDF']; tn = mc.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = ima
 mc.node_tree.links.new(tn.outputs['Color'], nb.inputs['Base Color']); mc.node_tree.links.new(tn.outputs['Alpha'], nb.inputs['Alpha'])
+ca = mc.node_tree.nodes.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'; mm = mc.node_tree.nodes.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1.0
+mc.node_tree.links.new(tn.outputs['Color'], mm.inputs['A']); mc.node_tree.links.new(ca.outputs['Color'], mm.inputs['B']); mc.node_tree.links.new(mm.outputs['Result'], nb.inputs['Base Color'])   # per-lock tint (COLOR_0)
 nb.inputs['Roughness'].default_value = 0.72; mc.use_backface_culling = False
 try: mc.blend_method = 'CLIP'; mc.alpha_threshold = 0.4
 except Exception: pass
@@ -96,31 +98,42 @@ def zone_len(zf, al, nz):
   return Z['skirt_len'] + Z.get('drape', 0.0) * (zf - Z['leg_z']) * H / SPEC.get('scale', 1)   # locks rooted high on the flank fall past the belly line
 w_f = np.array([fa[i] * (zone_len(zf_f[i], al_f[i], fn[i][2]) > 0) for i in range(len(fa))])
 down = Vector((0, 0, -1))
-def make_cards(n_cards, segs, width_mul):
-  idx = rng.choice(len(fa), n_cards, p=w_f / w_f.sum()); P, Nn, Ls = [], [], []
-  bm2 = bmesh.new(); uv2 = bm2.loops.layers.uv.new('UVMap'); roots = []
+SZ = SPEC.get('short', {})
+def short_zone(zf, al):   # head, neck top, upper back and whole legs get a short lying coat (review: bare thin legs, crumpled head)
+  if zf < hoof_band + 0.02: return False
+  if al > Z['head_al']: return zf < hz - 0.03 and al < SZ.get('muzzle_al', 0.97)
+  return zf < Z['leg_z'] or zf > SZ.get('top_z', 0.8)
+ws_f = np.array([fa[i] * short_zone(zf_f[i], al_f[i]) for i in range(len(fa))], float)
+def make_cards(n_cards, segs, width_mul, short=False):
+  wts = ws_f if short else w_f
+  idx = rng.choice(len(fa), n_cards, p=wts / wts.sum())
+  bm2 = bmesh.new(); uv2 = bm2.loops.layers.uv.new('UVMap'); cl2 = bm2.loops.layers.float_color.new('Col'); roots = []
   for i in idx:
     f = bm.faces[int(i)]; a_, b_ = rng.uniform(0, 1, 2)
     if a_ + b_ > 1: a_, b_ = 1 - a_, 1 - b_
     vs = [v.co for v in f.verts]; p = vs[0] + (vs[1] - vs[0]) * a_ + (vs[-1] - vs[0]) * b_; n = f.normal.copy()
-    L = zone_len(zf_f[i], al_f[i], n.z) * SPEC.get('scale', 1) * rng.uniform(0.7, 1.15)
+    L = (SPEC['short']['len'] * rng.uniform(0.7, 1.3) if short else zone_len(zf_f[i], al_f[i], n.z) * rng.uniform(0.7, 1.15)) * SPEC.get('scale', 1)
     if L <= 0: continue
-    d = (down - n * down.dot(n)); d = d.normalized() if d.length > 1e-4 else n.cross(Vector(F)).normalized()
-    d = (d + n * SPEC.get('lift', 0.35)).normalized()
-    side = d.cross(n).normalized(); wid = rng.uniform(0.035, 0.065) * SPEC.get('scale', 1) * width_mul
+    g_ = down if not short else (down * 0.6 - Vector(F) * 0.8).normalized()   # short coat lies back toward the tail and down the legs
+    d = (g_ - n * g_.dot(n)); d = d.normalized() if d.length > 1e-4 else n.cross(Vector(F)).normalized()
+    d = (d + n * (SPEC['short']['lift'] if short else SPEC.get('lift', 0.35))).normalized()
+    ww = SPEC['short']['width'] if short else SPEC.get('lock_width', [0.02, 0.038])
+    side = d.cross(n).normalized(); wid = rng.uniform(*ww) * SPEC.get('scale', 1) * width_mul
+    tint = rng.uniform(0.72, 1.22) * np.array([1, rng.uniform(0.96, 1.03), rng.uniform(0.9, 1.06)])
     pts = [p - n * 0.006]; dd = d.copy(); seg = L / segs
     for s in range(segs):
-      dd = (dd + down * SPEC.get('gravity', 0.55)).normalized(); q = pts[-1] + dd * seg
+      dd = (dd + g_ * (0.15 if short else SPEC.get('gravity', 0.55))).normalized(); q = pts[-1] + dd * seg
       loc, nrm, _, dist = bvh.find_nearest(q)
-      if loc is not None and (q - loc).dot(nrm) < 0.012 + 0.01 * s: q = loc + nrm * (0.012 + 0.01 * s)   # drape over the body, never through it
+      off = 0.004 if short else 0.012 + 0.01 * s
+      if loc is not None and (q - loc).dot(nrm) < off: q = loc + nrm * off   # drape over the body, never through it
       pts.append(q)
     col_ = int(rng.integers(0, NL)); u0, u1 = col_ / NL, (col_ + 1) / NL; row = []
     for s, q in enumerate(pts):
-      t = s / segs; w = wid * (0.75 + 0.5 * t)   # locks spread toward the tips
+      t = s / segs; w = wid * (1.0 - 0.55 * t)   # locks taper to their tips
       row.append((bm2.verts.new(q - side * w / 2), bm2.verts.new(q + side * w / 2), 1 - t))
     for s in range(segs):
       fq = bm2.faces.new((row[s][0], row[s][1], row[s + 1][1], row[s + 1][0]))
-      for lp, uv in zip(fq.loops, ((u0, row[s][2]), (u1, row[s][2]), (u1, row[s + 1][2]), (u0, row[s + 1][2]))): lp[uv2].uv = uv
+      for lp, uv in zip(fq.loops, ((u0, row[s][2]), (u1, row[s][2]), (u1, row[s + 1][2]), (u0, row[s + 1][2]))): lp[uv2].uv = uv; lp[cl2] = (*tint, 1.0)
     roots.append((p, 2 * (segs + 1)))
   me2 = bpy.data.meshes.new('locks'); bm2.to_mesh(me2); bm2.free()
   return me2, roots
@@ -132,14 +145,18 @@ for v in body.data.vertices: bw.append([(gnames[g.group], g.weight) for g in v.g
 kd = KDTree(len(V)); [kd.insert(V[i], i) for i in range(len(V))]; kd.balance()
 inv = body.matrix_world.inverted()
 lods = []
-for li, (btris, ncards, segs) in enumerate(SPEC['lod']):
+for li, (btris, ncards, segs, nshort) in enumerate(SPEC['lod']):
   ob = body.copy(); ob.data = body.data.copy(); bpy.context.scene.collection.objects.link(ob); ob.name = '%s_LOD%d' % (ID, li); ob.parent = body.parent; ob.matrix_world = body.matrix_world
   tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
   if btris < tris:
     md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = btris / tris; ob.modifiers.move(len(ob.modifiers) - 1, 0)
     bpy.context.view_layer.objects.active = ob
     with bpy.context.temp_override(object=ob): bpy.ops.object.modifier_apply(modifier='dec')
+  ca_ = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca_.data.foreach_set('color', np.ones(len(ob.data.loops) * 4, np.float32))   # body: white tint, else joined COLOR_0 = black body in three.js
   me2, roots = make_cards(ncards, segs, SPEC['lod_width'][li])
+  if nshort:
+    me3, roots3 = make_cards(nshort, 1, SPEC['lod_width'][li], short=True)
+    bmj = bmesh.new(); bmj.from_mesh(me2); bmj.from_mesh(me3); bmj.to_mesh(me2); bmj.free(); roots += roots3
   me2.transform(inv); co = bpy.data.objects.new('locks', me2); bpy.context.scene.collection.objects.link(co); co.matrix_world = body.matrix_world
   for g in body.vertex_groups: co.vertex_groups.new(name=g.name)
   vi = 0
@@ -152,7 +169,7 @@ for li, (btris, ncards, segs) in enumerate(SPEC['lod']):
   ob.select_set(True); co.select_set(True); bpy.context.view_layer.objects.active = ob
   bpy.ops.object.join()
   ob.data.name = ob.name + '_mesh'
-  print('SHAGGY LOD%d tris %d (cards %d x %d segs)' % (li, sum(len(p.vertices) - 2 for p in ob.data.polygons), len(roots), segs))
+  print('SHAGGY LOD%d tris %d (cards %d, short %d)' % (li, sum(len(p.vertices) - 2 for p in ob.data.polygons), ncards, nshort))
   lods.append(ob)
 bpy.data.objects.remove(body)
 info = json.loads(tw) if isinstance(tw, str) else {}
