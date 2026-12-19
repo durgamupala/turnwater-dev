@@ -83,6 +83,17 @@ def _tops(r):
   if not (os.path.exists(r) and os.path.exists(m_)): return None
   f = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
   up = m[..., 0] > 0.5; sd = (m[..., 1] > 0.5) & ~up
+  mf = r + '.mat.png'
+  if os.path.exists(mf) and os.environ.get('TOP_SAME_MAT', '1') != '0':   # devices 19 Dec: tops vs sides of the SAME finish only
+    # (prop_shot UPMASK_MAT: one flat colour per material, self-lit black); a finish seen only from above or only from
+    # the side (black glass bezel, painted label) says nothing about skylight on tops
+    q = (np.asarray(Image.open(mf).convert('RGB'), np.int32) // 16); ids = q[..., 0] * 256 + q[..., 1] * 16 + q[..., 2]
+    ids[q.sum(-1) == 0] = -1; keep = np.zeros(up.shape, bool); MINPX = int(os.environ.get('TOP_MAT_MINPX', '60'))
+    for i_ in np.unique(ids[up | sd]):
+      if i_ < 0: continue
+      w_ = ids == i_; nu, ns = int((w_ & up).sum()), int((w_ & sd).sum())
+      if nu >= MINPX and ns >= MINPX: keep |= w_
+    if (keep & up).sum() >= 200 and (keep & sd).sum() >= 200: up &= keep; sd &= keep
   if up.sum() < 200 or sd.sum() < 200: return 'few'
   if up.sum() < float(os.environ.get('TOP_MIN_SHARE', '0.03')) * (up.sum() + sd.sum()): return 'few'   # shot from below (hanging cabins, HANG): the 'tops' are a sky-lit sliver of silhouette edge (highward tram 1.2 %)
   def st(px):
