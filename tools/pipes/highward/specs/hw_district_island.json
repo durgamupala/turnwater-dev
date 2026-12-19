@@ -35,7 +35,7 @@
    "a tower crane"
   ],
   "invention": true,
-  "material_query": "steel plate cladding | weathered steel plate wall | ship hull steel plates | metal panel wall"
+  "material_query": "metal siding | corrugated metal wall | metal cladding wall"
  },
  "fit": {
   "form": "districtisland",
