@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "4bbe9093fb933011de0c0e45f9256e74c1aca0ae",
+ "agole_commit": "594f49dfe3d0854b6a6341e65338195bc99f7ff6",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -540,12 +540,20 @@
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "shaggy_beast": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": null,
    "src": "pipes/nature19/shaggy_beast.glb",
    "file": "shaggy_beast.glb",
-   "note": "nature thread CPU build 19 Dec (flb540 43276f43): p78 rigged ox x1.35, 8 clips, skinned hair cards, LOD0/1/2",
-   "source": "nature thread CPU build 19 Dec (flb540 43276f43): p78 rigged ox x1.35, 8 clips, skinned hair cards, LOD0/1/2"
+   "note": "nature thread CPU build 19 Dec v4 (flb540 4e1b1547): voxel-remeshed head, clumped locks, LOD0/1/2",
+   "source": "nature thread CPU build 19 Dec v4 (flb540 4e1b1547): voxel-remeshed head, clumped locks, LOD0/1/2"
+  },
+  "hw_skytram_cabin": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/p100/results/hw21a/final/hw_skytram_cabin.glb",
+   "file": "hw_skytram_cabin.glb",
+   "note": "pod p100 hw21a 19 Dec (judged sheet job, cand 5)",
+   "source": "pod p100 hw21a 19 Dec (judged sheet job, cand 5)"
   }
  },
  "not_loadable": {

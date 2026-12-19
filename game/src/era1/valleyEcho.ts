@@ -27,7 +27,7 @@ export class ValleyEcho {
   group = new THREE.Group(); sites: RootSite[] = [];
   private ghostMat = ghost(); private rootMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 0.68, 0.18), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   private cutMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.35, 0.38), transparent: true, opacity: 0, depthWrite: false, fog: false });
-  private siteMats: THREE.MeshBasicMaterial[] = []; private glider: THREE.Object3D | null = null; private t = 0; private k = 0;
+  private siteMats: THREE.MeshBasicMaterial[] = []; private glider: THREE.Object3D | null = null; private tram: THREE.Object3D | null = null; private t = 0; private k = 0;
 
   // the three fire sites, found on the real landform around the camp
   static findSites(t: Terrain): RootSite[] {
@@ -53,6 +53,8 @@ export class ValleyEcho {
     const ring = [[0, 0, 0, 1.6], [150, 40, 20, 1.2], [-130, -20, 90, 1.1], [40, 60, -160, 1.3], [-60, -60, -120, 1], [190, -30, -110, 0.9], [-200, 30, -20, 1]];
     for (const [x, y, z, s] of ring) { const g = asGhost(hull.root.clone(true)); g.position.set(x, y, z); g.scale.setScalar(s * 2.2); g.rotation.y = x * 0.01; hw.add(g); }
     e.group.add(hw);
+    // the sky-tram (frozen hw_skytram_cabin, PRELAUNCH) shuttling on its rope between the two nearest hulls, at the hulls' scale
+    try { const tr = asGhost((await loadModel('hw_skytram_cabin')).root.clone(true)); tr.scale.setScalar(2.2); hw.add(tr); e.tram = tr; } catch { /* the city reads without it */ }
     // roots: from the city down into each fire site and the camp; the fire root (to the camp) is grey and cut
     let seed = 0;
     const root = (to: THREE.Vector3, mat: THREE.Material, cut = false) => {
@@ -89,6 +91,9 @@ export class ValleyEcho {
   }
   update(dt: number) {
     this.t += dt; this.strength = this.k;
+    // the tram runs hull 0 -> hull 1 and back (90 s a leg), hanging below the line between their keels
+    if (this.tram) { const u = 0.5 - 0.5 * Math.cos(this.t * Math.PI / 90), a = new THREE.Vector3(0, -55, 0), b = new THREE.Vector3(150, -15, 20);
+      this.tram.position.lerpVectors(a, b, u); this.tram.position.y -= Math.sin(u * Math.PI) * 12; this.tram.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); }
     // the glider circles the meadow 70 m up, banked into the turn
     if (this.glider) { const a = this.t * 0.08; this.glider.position.set(CAMP.x + Math.cos(a) * 160, this.baseY + 70, CAMP.z + Math.sin(a) * 160); this.glider.rotation.set(0, -a, -0.25); }
   }
