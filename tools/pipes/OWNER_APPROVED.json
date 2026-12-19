@@ -819,8 +819,8 @@
   "status": "prelaunch",
   "pipeline": "nature",
   "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/shaggy_beast_cpu_19dec.jpg",
-  "decided": "2026-12-19T20:55Z",
-  "note": "Decided by asset thread on the owner bar, by eye. Body, rig and the Cycles fibre target read right, but the game glb does not: hair cards read as a stiff thatch/grass skirt of wide flat strips, head is a dark crumpled mass with a pale muzzle patch, legs bare and thin under the skirt, coat near-black vs the warm brown target. Redo: many more, narrower cards with tapered alpha tips and per-card tint, short shell/fur layer over head, neck and legs, coat colour from the fibre target, clean head/horn base. Frozen only as a placeholder."
+  "review_image": "review/nature_release1_19dec/shaggy_beast_v2_cpu_19dec.jpg",
+  "decided": "2026-12-19T21:15Z",
+  "note": "Decided by asset thread on the owner bar, by eye. v2 (21:15): warm brown, legs/neck coated, beard: body now reads as a shaggy ox at game distance. Still PRELAUNCH because the head is a crumpled mass of flaky scale-like patches (worst on LOD1/LOD2) and the horn bases carry pale blotches; locks hang as straight even strips (no clumps, waves or sun-bleached tips). Redo: smooth/rebuild the head mesh under the short coat, horn base dark keratin ring, clumped wavy locks with lighter tips. v1 note: cards read as a grass skirt, near-black coat (fixed)."
  }
 }
