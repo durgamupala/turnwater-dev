@@ -721,6 +721,13 @@
    "decided": "2026-12-19T16:40Z",
    "review_image": "review/effects_flint_sparks_ours_vs_real.jpg",
    "note": "Decided by asset thread on the owner bar (effects proposed final): hot thin streaks from a bright strike point read real (CPU photo bar on 9 checked refs rank 0.22, z +0.59), but streaks render as dashed stair-stepped segments and the fan is too even. Later: continuous motion-blurred curved streaks, a few branching bursts, spread up and out like the refs."
+  },
+  "sky_storm_green": {
+   "status": "postlaunch",
+   "pipeline": "sky",
+   "decided": "2026-12-19T18:10Z",
+   "review_image": "review/sky_storm_green_19dec.jpg",
+   "note": "Decided by asset thread on the owner bar: real shelf-cloud capture (Poly Haven cedar_bridge, CC0) graded green-black, rain curtains + horizon rain veil (sky/storm_grade.py). Reads like a hail storm by eye; no CPU photo refs for green storms. Later: lightning-lit variant, finer rain texture near the camera (effects rain does that in game)."
   }
  }
 }
