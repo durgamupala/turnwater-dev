@@ -1277,3 +1277,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: tile patches were AVERAGED at overlaps (texture contrast halves at seams) and the detail band was mosaic minus a sigma T/4 blur, which keeps ~70% of tile-mean differences at period T. The seam-ratio gate measured edge steps, not a periodic pattern, so it passed. Sea blocks = webp q86-88 on dark smooth water.
 - Fix: surface.py v6: each patch's own detail (patch minus its own blur), summed with w/sqrt(sum w^2) (variance-preserving), A/B syntheses combined the same way; no mosaic mid band; dithered 8-bit; webp q95 method 6. planet/degrid/ = stopgap for old maps.
 - Gate: surface_gate 'tile_grid': land detail per (y mod T, x mod T) phase, mean and energy vs the worst of 3 unrelated periods (FIX > 1.6 / 1.25). Any tiled synthesis should get a phase check like this.
+
+## Re-judge on CPU instead of a pod (19 Dec, effects thread)
+- effects/kept_refs.py (branch 5p68ll) runs the photo bar on CPU against ONLY the eye-checked refs (ref_checks.json kept titles -> cached search json URLs -> pods' pushed refcache). Same score as the pod (flint fx60 rank 0.11 z -0.87 both). Use it for re-judges before asking for any pod.
