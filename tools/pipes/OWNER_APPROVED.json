@@ -774,5 +774,45 @@
    "decided": "2026-12-19T18:30Z",
    "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Same bowl bonfired: orange earthenware with fire clouds. Later: softer floor-to-wall curve."
   }
+ },
+ "bird_nest": {
+  "status": "postlaunch",
+  "pipeline": "nature",
+  "job": "CPU build 19 Dec, no pod",
+  "review_image": "review/nature_release1_19dec/bird_nest_cpu_19dec.jpg",
+  "decided": "2026-12-19T19:10Z",
+  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Woven twig cup with loose ends, reads as a real nest. Later: finer grass/feather lining inside, thinner twig ends, more colour variation."
+ },
+ "dry_moss": {
+  "status": "postlaunch",
+  "pipeline": "nature",
+  "job": "CPU build 19 Dec, no pod",
+  "review_image": "review/nature_release1_19dec/dry_moss_cpu_19dec.jpg",
+  "decided": "2026-12-19T19:10Z",
+  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Branching dry tufts read like dry reindeer moss/lichen. Later: denser base so the dark core shows less, a few green tips."
+ },
+ "wood_shavings": {
+  "status": "prelaunch",
+  "pipeline": "nature",
+  "job": "CPU build 19 Dec, no pod",
+  "review_image": "review/nature_release1_19dec/wood_shavings_cpu_19dec.jpg",
+  "decided": "2026-12-19T19:10Z",
+  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Right idea but curls are thick, uniform tubes (read like pasta): need thin translucent ribbons, varied widths, some flat/broken strips, darker cut edges."
+ },
+ "silver_birch_fall": {
+  "status": "prelaunch",
+  "pipeline": "nature",
+  "job": "CPU build 19 Dec, no pod",
+  "review_image": "review/nature_release1_19dec/birch_fall_frames_19dec.jpg",
+  "decided": "2026-12-19T19:10Z",
+  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch4. Fall clip works; but trunk has a sharp kink near the base, the lying tree floats with the crown hanging in air (crown must crush/rest on the ground), and the stump cut is a clean plain disc. Frame 2 of the sheet is black (check render)."
+ },
+ "frozen_fish_under_ice": {
+  "status": "prelaunch",
+  "pipeline": "nature",
+  "job": "CPU build 19 Dec, no pod",
+  "review_image": "review/nature_release1_19dec/frozen_fish_under_ice_cpu_19dec.jpg",
+  "decided": "2026-12-19T19:10Z",
+  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch1. Salmon under ice reads; but the rime is a uniform noise speckle over the whole sheet and the fish sits too clear, like on glass. Need patchy frost + cracks/air sheets, more ice murk over the fish."
  }
 }
