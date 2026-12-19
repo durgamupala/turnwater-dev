@@ -45,7 +45,8 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 // Pass 1: scene HDR -> exposure -> view LUT -> display sRGB into a mipmapped target (its top mip = the frame mean).
 // Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
 export class Look {
-  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern
+  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {

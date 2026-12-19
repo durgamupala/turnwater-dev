@@ -7,7 +7,7 @@ import type { Sky } from '../look';
 // the seams. Every material in the world is registered (chaining any onBeforeCompile it already has).
 export class SunShadows {
   csm: CSM; private seen = new WeakSet<THREE.Material>();
-  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, sky: Sky, opts: { far?: number; cascades?: number; size?: number } = {}) {
+  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, private sky: Sky, opts: { far?: number; cascades?: number; size?: number } = {}) {
     const sun = sky.sun; scene.remove(sun, sun.target);
     this.csm = new CSM({
       camera, parent: scene, cascades: opts.cascades ?? 4, maxFar: opts.far ?? 420, mode: 'practical',
@@ -33,5 +33,10 @@ export class SunShadows {
       }
     });
   }
-  update() { this.csm.update(); }
+  // follows the sky's sun (day cycle): direction, colour, irradiance
+  update() {
+    const s = this.sky.sun; this.csm.lightDirection.copy(this.sky.sunDir).negate();
+    for (const l of this.csm.lights) { l.intensity = s.intensity; l.color.copy(s.color); l.castShadow = s.castShadow; }
+    this.csm.update();
+  }
 }

@@ -7,6 +7,7 @@ import { Camp, CAMP } from '../world/camp';
 import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
+import { DayCycle } from '../world/daycycle';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -17,6 +18,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // the valley floor below the light probe: meadow (leafy + sparse grass, ground.ts GROUND_ALBEDO mean)
   const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon', q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
+  // the day goes round unless a fixed ?time= is asked for
+  const day = q.has('time') ? null : await DayCycle.load(renderer, url(''), sky, new THREE.Color(0.11, 0.108, 0.057));
+  const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon); };
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
   const terrain = await Terrain.load(q.get('region') ?? 'valley');
@@ -42,10 +46,13 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // cascaded sun shadows (?csm=0 = the old single fitted map)
   const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
   shadows?.register(scene); let reg = 0;
-  (window as any).__ready = 'world';
+  const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
+  if (day) syncSky();
+  (window as any).__ready = 'world'; (window as any).__day = day;
   (window as any).__terrain = terrain; (window as any).__scene = scene;
   function update(dt: number) {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
+    if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     const mv = ctl.move(dt, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     pos.addScaledVector(f, mv.y).addScaledVector(r, mv.x);
