@@ -17,7 +17,7 @@ export class SparkChapter {
   aim: Target = 'old_tree'; struck: Target | null = null; private bolt: Flipbook | null = null; private bolt3: BoltMesh | null = null; private boltLight = new THREE.Color();
   private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   private label = document.createElement('div'); private wasHeld = false; private t = 0; private gap = 0; private lowX = 0;
-  constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number) {}
+  constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number) {}
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number) {
     const c = new SparkChapter(terrain, powers, ev);
@@ -42,6 +42,12 @@ export class SparkChapter {
   pick(ray: THREE.Ray) { if (this.powers.scale > 0.3 || this.struck) return false;
     let best: Target | null = null, bd = 1e9; for (const t of this.targets) { const d = ray.distanceToPoint(t.pos); if (d < Math.max(6, t.pos.distanceTo(ray.origin) * 0.08) && d < bd) { bd = d; best = t.kind; } }
     if (best) this.setAim(best); return !!best; }
+  // the clay pit's payoff: the fire dies in the rain, but the bowls come out fired (frozen clay_bowl_fired beside the pit)
+  private async bake() { const p = this.targets.find((t) => t.kind === 'clay_pit')!.pos; const m = await loadModel('clay_bowl_fired');
+    for (let i = 0; i < 3; i++) { const b = m.root.clone(true), a = i * 2.1 + 0.4, x = p.x + Math.cos(a) * 1.6, z = p.z + Math.sin(a) * 1.6;
+      b.position.set(x, this.terrain.heightAt(x, z) - m.box.min.y, z); b.rotation.y = a * 1.3; this.group.add(b); }
+    this.fired = true; }
+  fired = false;
   update(dt: number, dtReal: number) {
     if (!this.bolt) return; const held = this.powers.scale < 0.3; this.t += dtReal;
     this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt);
@@ -50,7 +56,7 @@ export class SparkChapter {
     this.flash.intensity = live ? 2e4 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;
     (this.ring.material as THREE.MeshBasicMaterial).opacity = held && live ? 0.6 + 0.3 * Math.sin(this.t * 6) : 0;
     this.label.style.opacity = held && live && !this.struck ? '1' : '0';
-    if (this.wasHeld && !held && live && !this.struck) this.struck = this.aim;   // released: it lands where you aimed
+    if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; if (this.aim === 'clay_pit') void this.bake(); }   // released: it lands where you aimed
     if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
     this.wasHeld = held;
   }
