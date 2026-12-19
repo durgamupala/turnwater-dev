@@ -29,7 +29,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer) {
   const meter = new Meter(); let first = true;
   terrain.update(pos); scatter?.update(pos);
   (window as any).__ready = 'world';
-  (window as any).__terrain = terrain;
+  (window as any).__terrain = terrain; (window as any).__scene = scene;
   function update(dt: number) {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     const mv = ctl.move(dt, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));

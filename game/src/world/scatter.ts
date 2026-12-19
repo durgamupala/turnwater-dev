@@ -25,7 +25,25 @@ function vn(x: number, y: number) { const xi = Math.floor(x), yi = Math.floor(y)
 const fbm = (x: number, y: number) => 0.55 * vn(x, y) + 0.3 * vn(x * 2.1 + 5.2, y * 2.1 + 1.3) + 0.15 * vn(x * 4.3 + 9.1, y * 4.3 + 3.7);
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-async function loadVariants(name: string): Promise<Variant[]> {
+// Thin foliage (grass, herbs) lit with its own blade normals goes near-black wherever a blade faces away from the sun;
+// real blades pass light through. Bending the normals toward up (the usual foliage treatment) shades a clump like the
+// sward it stands in, which is how it reads in a photo.
+function foliageNormals(g: THREE.BufferGeometry, k: number) {
+  const n = g.attributes.normal; if (!n) return g; const out = new Float32Array(n.count * 3); const v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i).normalize(); v.x *= 1 - k; v.z *= 1 - k; v.y = Math.abs(v.y) * (1 - k) + k; v.normalize(); out.set([v.x, v.y, v.z], i * 3); }
+  const c = g.clone(); c.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return c;
+}
+
+// ...and both faces of a blade keep that up-bent normal (three flips it on back faces of double-sided cards, which
+// pointed it into the ground and turned every blade seen from behind black)
+const foliageMats = new Map<THREE.Material, THREE.Material>();
+function foliageMaterial(m: THREE.Material) {
+  let f = foliageMats.get(m); if (f) return f;
+  f = m.clone(); f.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;')); };
+  f.customProgramCacheKey = () => 'foliage'; foliageMats.set(m, f); return f;
+}
+
+async function loadVariants(name: string, foliage = 0): Promise<Variant[]> {
   const g = await loader.loadAsync(url(`scatter/${name}.glb`)); g.scene.updateMatrixWorld(true);
   const byV = new Map<string, Variant>();
   g.scene.traverse((o) => {
@@ -35,7 +53,7 @@ async function loadVariants(name: string): Promise<Variant[]> {
     const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); const back = new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z);
     o.traverse((c) => { const mesh = c as THREE.Mesh; if (!mesh.isMesh) return;
       const local = new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld);
-      (m[2] === '0' ? v.lod0 : v.lod1).push({ geo: mesh.geometry, mat: mesh.material as THREE.Material, local });
+      (m[2] === '0' ? v.lod0 : v.lod1).push({ geo: foliage ? foliageNormals(mesh.geometry, foliage) : mesh.geometry, mat: foliage ? foliageMaterial(mesh.material as THREE.Material) : mesh.material as THREE.Material, local });
       if (m[2] === '0') { mesh.geometry.computeBoundingBox(); const bb = mesh.geometry.boundingBox!.clone().applyMatrix4(local); v.height = Math.max(v.height, bb.max.y); }
     });
   });
@@ -81,7 +99,7 @@ export class Scatter {
     const q = opts.quality;
     const radiusOf = (r: Rule) => (r.density >= 4 ? 26 : r.density >= 1 ? 32 : r.density >= 0.3 ? 40 : 90) * (0.6 + 0.4 * q);
     await Promise.all(rules.map(async (r) => {
-      const vs = await loadVariants(r.a); if (!vs.length) return;
+      const vs = await loadVariants(r.a, /grass|weed|dandelion|celandine|nettle|fern|moss/.test(r.a) ? 0.75 : 0); if (!vs.length) return;
       const R = radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;
       s.layers.push({ L: new Layer(r.a, vs, cap, R, r.density >= 1 ? 10 : 25, s.group, r.density < 0.3), rule: r });
     }));
@@ -116,7 +134,7 @@ export class Scatter {
         const x = x0 + hash(tx, tz, li * 31 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 31 + k * 2 + 1) * TILE;
         const C = T.coverAt(x, z); if (hash(x, z, li + 11) > C[key] * 1.15) continue;
         const nrm = T.normalAt(x, z); if (nrm.y < 0.8) continue;
-        const want = key === 'woods' ? THREE.MathUtils.clamp(C.canopy * 25, 6, 22) : 2.5;
+        const want = key === 'woods' ? THREE.MathUtils.clamp(C.canopy * 25, 12, 24) * (0.8 + 0.4 * hash(x, z, li + 13)) : 2.5; // broadleaf woods stand 12-24 m
         const h = ent.L.variants[0].height || 10; const s = want / h;
         out.push(this.place(ent.L, x, z, new THREE.Vector3(0, 1, 0), [s * 0.8, s * 1.15], 3, li));
       }
