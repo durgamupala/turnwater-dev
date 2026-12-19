@@ -1359,3 +1359,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: rigged goat shot hung ~1 m over its shadow; grounding.json 'floating'.
 - Cause: Blender's glTF importer adds a 2 m Icosphere bone-shape object (unlinked); prop_shot's bounds counted it, so the ground went 1 m low.
 - Fix (4126f690): skip bone custom shapes and meshes not in the scene; bounds from the posed (evaluated) mesh. Gate: grounding.json.
+
+- 19 Dec (nature, game thread): PROBLEM birch fall crush morph did nothing in the game. CAUSE gltf-transform meshopt moves the mesh onto a new UNNAMED child node; the 'weights' channel targets it and three.js binds unnamed nodes by uuid, so a cloned model loses the track. FIX run nature/name_nodes.py on every game glb after gltf-transform (names = parent + '_mesh'). GATE: no unnamed node may be an animation target.
+- 19 Dec (nature): image-to-3D animals often have chalk-white hooves under long fur -> fur.py hoof_srgb/hoof_band darkens the mesh below the band (shader mask on world z).

@@ -264,6 +264,20 @@ def fur_on(o, **kw):
     near = np.array([kd.find(p_)[2] < opts['bare_r'] for p_ in P])
     bare = bare | near
   keep = (zf > opts['hoof_z']) & ~bare
+  if opts.get('hoof_srgb'):   # bare hooves below the fur: image-to-3D paints them chalk-white; real hooves are dark horn
+    hz = lo[2] + (hi[2] - lo[2]) * opts.get('hoof_band', 0.06); hc = np.array(opts['hoof_srgb'], float) / 255.0; hc = np.where(hc <= 0.04045, hc / 12.92, ((hc + 0.055) / 1.055) ** 2.4)
+    for ms in o.material_slots:
+      m_ = ms.material
+      if not m_ or not m_.use_nodes: continue
+      nt_ = m_.node_tree; bsdf = next((x for x in nt_.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+      if not bsdf or not bsdf.inputs['Base Color'].links: continue
+      src_ = bsdf.inputs['Base Color'].links[0].from_socket
+      geo = nt_.nodes.new('ShaderNodeNewGeometry'); sep = nt_.nodes.new('ShaderNodeSeparateXYZ'); mr = nt_.nodes.new('ShaderNodeMapRange')
+      mr.inputs['From Min'].default_value = hz; mr.inputs['From Max'].default_value = hz - 0.03; mr.inputs['To Min'].default_value = 0; mr.inputs['To Max'].default_value = 1
+      mx = nt_.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['B'].default_value = (*hc, 1)
+      nt_.links.new(geo.outputs['Position'], sep.inputs[0]); nt_.links.new(sep.outputs['Z'], mr.inputs['Value']); nt_.links.new(mr.outputs['Result'], mx.inputs['Factor'])
+      nt_.links.new(src_, mx.inputs['A']); nt_.links.new(mx.outputs['Result'], bsdf.inputs['Base Color'])
+    print('FUR hooves darkened below z', round(hz, 3))
   if opts.get('horn_thin'):   # horns/antlers = thin tubes above horn_z in the head end (by shape: colour failed, a zone left the face bare)
     import mathutils, mathutils.bvhtree as _bvh
     bm_ = bmesh.new(); bm_.from_mesh(o.data); bm_.transform(o.matrix_world); tree_ = _bvh.BVHTree.FromBMesh(bm_)
