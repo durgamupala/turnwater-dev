@@ -11,6 +11,7 @@ import { DayCycle } from '../world/daycycle';
 import { TimePowers } from '../opening/uninvent';
 import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
+import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -65,6 +66,13 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('hold')) powers.holding = true;
   // ?ch=1: chapter 1 "Root" (the three fire sites, their hazards, Hold to pass)
   const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers, () => sky.ev) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
+  // ?ch=2: chapter 2 "The Silent Lesson", lesson one (Hold the long spark, drag tinder under it in frozen time)
+  const ch2 = q.get('ch') === '2' ? await LessonChapter.load(terrain, powers, () => sky.ev) : null;
+  if (ch2) { scene.add(ch2.group); (window as any).__ch2 = ch2; const rc = new THREE.Raycaster();
+    const ray = (e: PointerEvent) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); return rc.ray; };
+    addEventListener('pointerdown', (e) => { if (e.target === renderer.domElement && ch2.grabAt(ray(e))) e.stopImmediatePropagation(); }, true);   // a grabbed item keeps the look-drag off
+    addEventListener('pointermove', (e) => { if (ch2.dragging) { ch2.dragTo(ray(e)); e.stopImmediatePropagation(); } }, true);
+    addEventListener('pointerup', () => ch2.drop(), true); }
   // ?ch=4: chapter 4 "The Spark" (storm; Hold the bolt, tap where it lands)
   const ch4 = q.get('ch') === '4' ? await SparkChapter.load(terrain, powers, () => sky.ev) : null;
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; const rc = new THREE.Raycaster();
@@ -88,7 +96,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal); ch4?.update(dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
+    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
