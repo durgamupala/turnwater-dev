@@ -65,8 +65,8 @@ while true; do
   # on its OWN branch; its jobs run with SRC=/workspace/br/<slug> (a fresh checkout of that branch tip) as cwd
   cp $W/src/tools/pipes/pod/queue.txt $W/queue.all
   # ONLY (13 Dec, owner-approved single-purpose pods): a regex of job names; the pod skips other branches' queues and runs
-  # only main-queue lines whose name matches it exactly
-  [ -n "$ONLY" ] && { grep -E "^($ONLY)(@[a-z0-9]+)?: " $W/src/tools/pipes/pod/queue.txt > $W/queue.all || true; }
+  # only main-queue lines whose name matches it exactly (19 Dec: plus setup ALWAYS; p98 ONLY=planetv6 filtered setup out, so nothing ran)
+  [ -n "$ONLY" ] && { grep -E "^(setup|$ONLY)(@[a-z0-9]+)?: " $W/src/tools/pipes/pod/queue.txt > $W/queue.all || true; }
   for b in $( [ -n "$ONLY" ] || grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
     sl=${b##*/}; d=$W/br/$sl; mkdir -p $W/br
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
