@@ -23,6 +23,8 @@ function layout(): Placed[] {
   // horses and goats grazing out on the meadow
   [[2.6, 70], [2.8, 78], [2.45, 86]].forEach(([a, d], i) => { const [x, z] = r(a, d); P.push({ id: 'wild_horse', x, z, yaw: a + 1.2 * i, anim: /graze|eat|idle/i }); });
   [[-1.2, 32], [-1.05, 36], [-1.35, 38], [-1.15, 41]].forEach(([a, d], i) => { const [x, z] = r(a, d); P.push({ id: 'wild_goat', x, z, yaw: 2.1 * i, anim: /graze|eat|idle/i }); });
+  // a few shaggy oxen further out on the river flats, grazing / lying (PRELAUNCH placeholder hair: kept at distance, no close-ups)
+  [[3.3, 95, /graze/i], [3.4, 104, /graze/i], [3.2, 110, /lie_rest|ruminate/i]].forEach(([a, d, anim], i) => { const [x, z] = r(a as number, d as number); P.push({ id: 'shaggy_beast', x, z, yaw: 1.3 + 2.4 * i, anim: anim as RegExp }); });
   return P;
 }
 

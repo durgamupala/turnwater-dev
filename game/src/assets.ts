@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 // qa/prop_shot.py GLOSSY_OK (same list as qa/low_spec.py)
@@ -57,13 +58,17 @@ export async function loadModel(id: string): Promise<Model> {
   let p = cache.get(id);
   if (!p) { p = loader.loadAsync(url('freeze/' + item.file)); cache.set(id, p); }
   const gltf = await p;
-  const root = (gltf.scene.clone(true) as THREE.Group); root.name = id;
+  // SkeletonUtils.clone: a plain clone leaves skinned meshes bound to the cached scene's bones (every rigged animal then
+  // drew at the world origin, whatever its root's position)
+  const root = (cloneSkinned(gltf.scene) as THREE.Group); root.name = id;
   joinLods(root);
   const uses: Record<string, THREE.Object3D> = {}, movers: Record<string, THREE.Object3D> = {};
   root.traverse((o) => {
     if (o.name.startsWith('use_')) uses[o.name.slice(4)] = o;
     const mv = /_mv_(.+)$/.exec(o.name); if (mv && !/_LOD\d$/.test(o.name)) movers[mv[1]] = o;
     const m = o as THREE.Mesh;
+    // skinned bounds are bind-pose (and an armature scale can put them far off): never cull a rigged animal by them
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false;
     if (m.isMesh) { m.castShadow = m.receiveShadow = true;
       // prop_shot.py caps dielectric specular at SPEC_MAX 0.2 (Blender 'Specular IOR Level'; 0.5 = glTF factor 1) on every
       // subject material whose name is not in its glossy list: the judged sheets carry that cap, so the game does too

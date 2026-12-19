@@ -40,7 +40,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const phone = matchMedia('(pointer: coarse)').matches;
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
-  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) scene.add(camp.group);
+  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; }
   const ctl = new Controls(renderer.domElement);
   const at = q.get('at') === 'camp' ? [CAMP.x + 16, CAMP.z + 9] : (q.get('at') ?? `${CAMP.x + 16},${CAMP.z + 9}`).split(',').map(Number);
   const lk = (q.get('look') ?? '60,-6').split(',').map(Number);
