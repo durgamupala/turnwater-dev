@@ -82,28 +82,24 @@ def phone_screen(w=720, h=1560):
   save(im, 'phone_screen', grain=1.5, blur=0.3)
 
 def laptop_screen(w=1600, h=1000):
-  # 16 Dec review ('cartoon UI'): a real working screen like the refs: a spreadsheet-style document app, light grey
-  # chrome, dense small text runs and table rules, muted colours, a narrow side panel. Original layout, no brand UI.
-  im = Image.new('RGB', (w, h), (246, 246, 244)); d = ImageDraw.Draw(im); g = random.Random(5)
-  d.rectangle([0, 0, w, 34], fill=(222, 222, 224)); d.rectangle([0, 34, w, 92], fill=(236, 236, 238))
-  for k in range(3): d.ellipse([14 + k * 22, 10, 28 + k * 22, 24], fill=(150, 150, 154))
-  d.rounded_rectangle([w * 0.36, 8, w * 0.64, 27], 6, fill=(248, 248, 248))
-  for k in range(26):   # toolbar glyphs
-    x = 20 + k * 34 + (14 if k > 12 else 0); d.rectangle([x, 52, x + 18, 70], fill=(120, 124, 132) if k % 5 else (60, 110, 170))
-  d.rectangle([0, 92, w * 0.15, h], fill=(238, 238, 240)); d.line([(w * 0.15, 92), (w * 0.15, h)], fill=(200, 200, 204), width=2)
-  for k in range(22):
-    L = g.uniform(0.35, 0.9) * w * 0.11; d.rectangle([16, 116 + k * 34, 16 + L, 124 + k * 34], fill=(120, 120, 126))
-  x0, x1 = w * 0.17, w * 0.985; cols = [x0, x0 + 60, x0 + 520, x0 + 820, x1]
-  d.rectangle([x0, 110, x1, 150], fill=(214, 224, 236))
-  for r in range(24):
-    y = 150 + r * 34; d.line([(x0, y), (x1, y)], fill=(205, 205, 210), width=2)
-    for c in range(len(cols) - 1):
-      if r == 0: continue
-      L = g.uniform(0.3, 0.92) * (cols[c + 1] - cols[c] - 24); d.rectangle([cols[c] + 10, y + 12, cols[c] + 10 + L, y + 21], fill=(70, 72, 78) if c else (140, 140, 146))
-  for c in cols: d.line([(c, 110), (c, 150 + 23 * 34)], fill=(205, 205, 210), width=2)
-  for c in range(len(cols) - 1): d.rectangle([cols[c] + 10, 124, cols[c] + 10 + 90, 134], fill=(50, 60, 80))
-  d.rectangle([x0, 150 + 7 * 34, x1, 150 + 8 * 34], outline=(70, 120, 190), width=3)
-  d.rectangle([0, h - 26, w, h], fill=(226, 226, 228)); d.text((w - 90, h - 24), '10:42', font=font(18), fill=(80, 80, 86))
+  # 19 Dec (colour gate, centre mode: the grey spreadsheet left the frame centre at saturation 0.05 vs real laptop photos
+  # >= 0.11; refs show screens with pictures on): a photo viewer showing a real landscape photo (Poly Haven
+  # autumn_hill_view, CC0, crops in devices/assets), neutral dark chrome, a filmstrip of the other shots. No brand UI.
+  A = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
+  im = Image.new('RGB', (w, h), (38, 38, 40)); d = ImageDraw.Draw(im)
+  d.rectangle([0, 0, w, 34], fill=(52, 52, 55))
+  for k in range(3): d.ellipse([14 + k * 22, 10, 28 + k * 22, 24], fill=(120, 120, 124))
+  for k in range(9): x = w * 0.30 + k * 44; d.rounded_rectangle([x, 9, x + 26, 25], 4, fill=(92, 92, 96))
+  ph = Image.open(os.path.join(A, 'screen_photo_a.jpg')).convert('RGB'); pw = int(w * 0.80); phh = int(pw * ph.size[1] / ph.size[0])
+  if phh > h - 230: phh = h - 230; pw = int(phh * ph.size[0] / ph.size[1])
+  im.paste(ph.resize((pw, phh), Image.LANCZOS), ((w - pw) // 2, 52))
+  ty = 52 + phh + 26; tw_ = 150; th_ = int(tw_ * 0.625); xs = (w - 6 * (tw_ + 14)) // 2
+  for k, nm in enumerate(('screen_photo_b', 'screen_photo_a', 'screen_photo_c', 'screen_photo_b', 'screen_photo_c', 'screen_photo_a')):
+    t = Image.open(os.path.join(A, nm + '.jpg')).convert('RGB')
+    if k % 2: t = t.transpose(Image.FLIP_LEFT_RIGHT)
+    x = xs + k * (tw_ + 14); im.paste(t.resize((tw_, th_), Image.LANCZOS), (x, ty))
+    if k == 1: d.rectangle([x - 3, ty - 3, x + tw_ + 2, ty + th_ + 2], outline=(210, 210, 214), width=3)
+  d.rectangle([0, h - 26, w, h], fill=(30, 30, 32)); d.text((w - 90, h - 24), '10:42', font=font(18), fill=(170, 170, 176))
   a = np.asarray(im, np.float32); yy, xx = np.mgrid[0:h, 0:w]; a *= (0.86 + 0.14 * (1 - ((xx / w - 0.5) ** 2 + (yy / h - 0.45) ** 2)))[..., None]
   save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), 'laptop_screen', grain=1.5, blur=1.0)   # a camera never resolves screen text pixel-sharp at room distance
 

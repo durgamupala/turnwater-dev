@@ -18,7 +18,7 @@
 #        only "paler / greyer / colder" were judged. Now also FAIL if darker than 0.55 x the 15th percentile of the real
 #        ones (COLOUR_DARK_X; the mix-up takes mid tones to about 0.3-0.45 x, while a real dark lichen rock sits at 0.59 x
 #        the other stones), or more saturated than 85% of them + 0.12 (COLOUR_SAT_M).
-# Needs >= 4 plain-background photos; otherwise the centre of >= 8 field photos stands in (mode 'centre'); else NO_REFS.
+# Needs >= COLOUR_MIN_REFS (8) plain-background photos; otherwise the centre of >= 8 field photos stands in (mode 'centre'); else NO_REFS.
 #   python3 colour_gate.py SUBJECTS.json OUT.json      SUBJECTS = [{"id","query","renders":[studio shot pngs]}]
 # Reference photos come from qa/photo_ref.py's shared cache (fetching from Commons on a pod when missing).
 import json, os, sys, types, glob
@@ -188,16 +188,19 @@ if __name__ == '__main__':
       except Exception: v = None
       if v is not None: st.append(v)
     mode = 'object'
-    if len(st) < 4 and len(cst) >= 8: st = cst; mode = 'centre'   # field photos only (towers, boats afloat): centre of frame
-    if len(st) < 4: rep[s['id']] = {'verdict': 'NO_REFS', 'usable_photos': len(st), 'sheen': [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)], 'tops': [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]}; print('COLOUR NO_REFS', s['id'], len(st)); continue
+    MINR = int(os.environ.get('COLOUR_MIN_REFS', '8'))   # 19 Dec (devices): smartphone judged on 5 usable photos (median luma 0.16) failed; the 15 eye-checked refs pass it. Same floor as photo_ref.
+    if len(st) < MINR and len(cst) >= 8: st = cst; mode = 'centre'   # field photos only (towers, boats afloat): centre of frame
+    if len(st) < MINR: rep[s['id']] = {'verdict': 'NO_REFS', 'usable_photos': len(st), 'sheen': [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)], 'tops': [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]}; print('COLOUR NO_REFS', s['id'], len(st)); continue
     st = np.array(st); lim = limits(st)
     res = []
     ctl_path = s.get('colour_control') or s.get('control'); ctl_v = None
     if ctl_path and os.path.exists(ctl_path):
-      ctl_path = os.path.abspath(ctl_path); ctl_v = obj_stats(Image.open(ctl_path), strict=False)
+      ctl_path = os.path.abspath(ctl_path); ctl_v = (centre_stats if mode == 'centre' else lambda i_: obj_stats(i_, strict=False))(Image.open(ctl_path))
     for r in s['renders']:
       if not os.path.exists(r): continue
-      v = obj_stats(Image.open(r), strict=False)
+      # 19 Dec (devices laptop: NO_OBJECT on every room shot counted as a FAIL): refs judged by their frame centre
+      # ('centre' mode, field photos) judge the render's frame centre too
+      v = centre_stats(Image.open(r)) if mode == 'centre' else obj_stats(Image.open(r), strict=False)
       if v is None: res.append({'render': r, 'verdict': 'NO_OBJECT'}); continue
       iss = judge(v, lim)
       # 17 Dec (works): REAL Poly Haven scans in our studio shot fail 'darker' too (rim key leaves the camera side shaded;
