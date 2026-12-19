@@ -9,8 +9,8 @@ import { groundMaterial } from '../ground';
 
 export interface RegionInfo { res: number; size_m: number; cell_m: number; height_min_m: number; height_max_m: number; layers: string; attribution: string }
 
-const CHUNK = 64;              // cells per chunk side at full source resolution (~250 m)
-const LEVELS = [0.25, 1, 2, 4, 8]; // vertex step in source cells: 0.25 = ~1 m (detail added), 8 = ~31 m
+const CHUNK0 = 64;              // cells per chunk side on a 3.9 m grid (~250 m); finer grids (rivers.py --up) scale it
+const LEVELS0 = [0.25, 1, 2, 4, 8]; // vertex step in 3.9 m cells: 0.25 = ~1 m (detail added), 8 = ~31 m
 const RANGES = [140, 420, 900, 1700, Infinity];
 
 // small-scale relief the 30 m DEM cannot hold (hummocks, ruts), deterministic so every system agrees on the ground
@@ -25,7 +25,8 @@ export class Terrain {
   group = new THREE.Group();
   h!: Float32Array; info!: RegionInfo; half = 0;
   private chunks: { mesh: THREE.Mesh; level: number; cx: number; cz: number; geos: (THREE.BufferGeometry | null)[] }[] = [];
-  material!: THREE.MeshPhysicalMaterial;
+  material!: THREE.MeshPhysicalMaterial; CHUNK = CHUNK0; LEVELS = LEVELS0;
+  water: Uint16Array | null = null; flow: Int8Array | null = null;
   maps!: { lay: ImageData; rock: ImageData; cover: ImageData; rivers: ImageData };
   // region maps at (x, z): ground layers {meadow, dry, soil, rock} and cover {woods, scrub, canopy 0..1 of 25 m}, 0..1
   private px(img: ImageData, x: number, z: number, c: number) {
@@ -35,6 +36,12 @@ export class Terrain {
   }
   layersAt(x: number, z: number) { const L = this.maps.lay; return { meadow: this.px(L, x, z, 0), dry: this.px(L, x, z, 1), soil: this.px(L, x, z, 2), rock: this.px(this.maps.rock, x, z, 0) }; }
   riverAt(x: number, z: number) { return this.px(this.maps.rivers, x, z, 0); }
+  // river water surface height at (x, z) (nearest source cell), or -Infinity where dry
+  waterAt(x: number, z: number) {
+    if (!this.water) return -Infinity; const r = this.info.res, c = this.info.cell_m;
+    const i = Math.round((x + this.half) / c), j = Math.round((z + this.half) / c); if (i < 0 || j < 0 || i >= r || j >= r) return -Infinity;
+    const v = this.water[j * r + i]; return v ? (v - 1) * (this.info.height_max_m - this.info.height_min_m) / 65534 : -Infinity;
+  }
   coverAt(x: number, z: number) { const C = this.maps.cover; return { woods: this.px(C, x, z, 0), scrub: this.px(C, x, z, 1), canopy: this.px(C, x, z, 2) }; }
 
   static async load(name: string) {
@@ -46,10 +53,15 @@ export class Terrain {
     // centre the heights on the valley floor so y=0 is near the river
     for (let i = 0; i < raw.length; i++) t.h[i] = raw[i] * k;
     t.half = t.info.size_m / 2;
+    const f = Math.max(1, Math.round(3.90625 / t.info.cell_m)); t.CHUNK = CHUNK0 * f; t.LEVELS = LEVELS0.map((l) => l * f);
+    if ((t.info as any).water) {
+      const [w, fl] = await Promise.all(['water.bin', 'flow.bin'].map((n) => fetch(base + n).then((r) => r.arrayBuffer())));
+      t.water = new Uint16Array(w); t.flow = new Int8Array(fl);
+    }
     t.material = await makeGroundMaterial(base, t.info);
     const [lay, rock, cover, rivers] = await Promise.all(['layers', 'rock', 'cover', 'rivers'].map((n) => readImage(base + n + '.webp')));
     t.maps = { lay, rock, cover, rivers };
-    const n = (t.info.res - 1) / CHUNK;
+    const n = (t.info.res - 1) / t.CHUNK;
     for (let cz = 0; cz < n; cz++) for (let cx = 0; cx < n; cx++) {
       const mesh = new THREE.Mesh(undefined, t.material); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = true;
       t.group.add(mesh); t.chunks.push({ mesh, level: -1, cx, cz, geos: [] });
@@ -66,11 +78,11 @@ export class Terrain {
     return cr(row(j - 1), row(j), row(j + 1), row(j + 2), fz);
   }
   // world height at (x, z) metres, including the fine relief
-  heightAt(x: number, z: number) { const c = this.info.cell_m; return this.heightAtGrid((x + this.half) / c, (z + this.half) / c) + detail(x, z); }
+  heightAt(x: number, z: number) { const c = this.info.cell_m; return this.heightAtGrid((x + this.half) / c, (z + this.half) / c) + detail(x, z) * (this.waterAt(x, z) > -Infinity ? 0.25 : 1); } // river beds stay smooth: hummocks would poke through the water
   normalAt(x: number, z: number, out = new THREE.Vector3()) { const e = 0.5; return out.set(this.heightAt(x - e, z) - this.heightAt(x + e, z), 2 * e, this.heightAt(x, z - e) - this.heightAt(x, z + e)).normalize(); }
 
   private build(cx: number, cz: number, level: number) {
-    const step = LEVELS[level], cells = Math.round(CHUNK / step), c = this.info.cell_m;
+    const CHUNK = this.CHUNK, step = this.LEVELS[level], cells = Math.round(CHUNK / step), c = this.info.cell_m;
     const n = cells + 1, skirt = 4 * n; const pos = new Float32Array((n * n + skirt) * 3), nor = new Float32Array((n * n + skirt) * 3), uv = new Float32Array((n * n + skirt) * 2);
     const x0 = cx * CHUNK, z0 = cz * CHUNK; const S = this.info.res - 1;
     const v = new THREE.Vector3();
@@ -95,7 +107,7 @@ export class Terrain {
   }
 
   update(cam: THREE.Vector3) {
-    const c = this.info.cell_m * CHUNK;
+    const c = this.info.cell_m * this.CHUNK;
     for (const ch of this.chunks) {
       const mx = (ch.cx + 0.5) * c - this.half, mz = (ch.cz + 0.5) * c - this.half;
       const d = Math.max(0, Math.hypot(cam.x - mx, cam.z - mz) - c * 0.71);

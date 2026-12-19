@@ -133,6 +133,7 @@ export class Scatter {
         if (hash(x, z, li + 3) > on) continue;
         const nrm = T.normalAt(x, z); if (Math.acos(nrm.y) > THREE.MathUtils.degToRad(r.slope)) continue;
         if (!/moss|stone|branch|root/.test(r.a) && this.trampled(x, z, li)) continue;
+        if (T.waterAt(x, z) > T.heightAt(x, z) - 0.05) continue;   // nothing grows under the river
         out.push(this.place(ent.L, x, z, nrm, r.scale, r.tilt, li));
       }
     } else {
@@ -142,7 +143,7 @@ export class Scatter {
       for (let k = 0; k < n; k++) {
         const x = x0 + hash(tx, tz, li * 31 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 31 + k * 2 + 1) * TILE;
         const C = T.coverAt(x, z); if (hash(x, z, li + 11) > C[key] * 1.15) continue;
-        const nrm = T.normalAt(x, z); if (nrm.y < 0.8) continue; if (this.clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 2)) continue;
+        const nrm = T.normalAt(x, z); if (nrm.y < 0.8 || T.waterAt(x, z) > -Infinity) continue; if (this.clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 2)) continue;
         const want = key === 'woods' ? THREE.MathUtils.clamp(C.canopy * 25, 12, 24) * (0.8 + 0.4 * hash(x, z, li + 13)) : 2.5; // broadleaf woods stand 12-24 m
         const h = ent.L.variants[0].height || 10; const s = want / h;
         out.push(this.place(ent.L, x, z, new THREE.Vector3(0, 1, 0), [s * 0.8, s * 1.15], 3, li));

@@ -6,6 +6,7 @@ import { Scatter } from '../world/scatter';
 import { Camp, CAMP } from '../world/camp';
 import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
+import { Water } from '../world/water';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -20,6 +21,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
   const terrain = await Terrain.load(q.get('region') ?? 'valley');
   scene.add(terrain.group);
+  const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`)); if (water) {
+    scene.add(water.group);
+    // bank radiance: meadow/woods albedo lit by sun + sky, half of it in its own shade
+    const d = sky.data, sinEl = Math.sin(THREE.MathUtils.degToRad(Math.max(0, d.sun_elevation_deg)));
+    water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
+  }
   const phone = matchMedia('(pointer: coarse)').matches;
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)) });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
@@ -38,7 +45,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   (window as any).__ready = 'world';
   (window as any).__terrain = terrain; (window as any).__scene = scene;
   function update(dt: number) {
-    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
     const mv = ctl.move(dt, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     pos.addScaledVector(f, mv.y).addScaledVector(r, mv.x);

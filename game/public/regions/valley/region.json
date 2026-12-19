@@ -1,7 +1,7 @@
 {
- "res": 1025,
+ "res": 2049,
  "size_m": 4000.0,
- "cell_m": 3.90625,
+ "cell_m": 1.953125,
  "height_min_m": 138.28846228800853,
  "height_max_m": 491.5040504015505,
  "layers": "R meadow (leafy_grass) G dry (sparse_grass) B mud/riverbank (brown_mud_02) A rock (rocky_terrain_02)",
@@ -20,5 +20,17 @@
    "drainage not channelised (channel share 0.002)"
   ],
   "verdict": "FIX"
+ },
+ "up": 2,
+ "water": {
+  "channels": "rivers >= 0.5",
+  "width_m": [
+   3,
+   7
+  ],
+  "trunk_width_m": 26.0,
+  "trunk_cells": 631,
+  "wet_share": 0.0079,
+  "files": "water.bin uint16 (0 dry, else level*65534/(max-min)+1), flow.bin int8 xz*127"
  }
 }
