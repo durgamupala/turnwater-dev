@@ -5,6 +5,7 @@ import { Terrain } from '../world/terrain';
 import { Scatter } from '../world/scatter';
 import { Camp, CAMP } from '../world/camp';
 import { Controls } from '../controls';
+import { SunShadows } from '../world/shadows';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -30,6 +31,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
   const meter = new Meter(); let first = true;
   terrain.update(pos); scatter?.update(pos);
+  // cascaded sun shadows (?csm=0 = the old single fitted map)
+  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
+  shadows?.register(scene); let reg = 0;
   (window as any).__ready = 'world';
   (window as any).__terrain = terrain; (window as any).__scene = scene;
   function update(dt: number) {
@@ -43,7 +47,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
     terrain.update(pos); scatter?.update(pos);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
+    if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
+    else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
     meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
   }
   return { scene, camera, update };
