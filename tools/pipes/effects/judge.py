@@ -97,8 +97,18 @@ if PHOTO_BAR:
     rr = ref['P'] @ T[0] - (ref['P'] @ T[1:].T).mean(1); rm, rs = float(rr.mean()), float(rr.std() + 1e-4)
     rz = (float((oe @ T[0] - (oe @ T[1:].T).mean(1)).mean()) - rm) / rs
     V['clip'] = {'bar': 'photos', 'photos': int(len(ref['P'])), 'rank': round(rank, 2), 'sim': round(sim, 3), 'realness_z': round(rz, 2)}
+    # control: the bare plate (a real photo) on the same realness scale. With few, very alike refs the scale's spread is
+    # tiny and a real snowy-park photo alone scored z -10.9 (19 Dec), so an absolute z can't separate effect from plate.
+    # The effect then has to keep the picture as real as the plate itself (within 1 z) instead.
+    try:
+      pp = os.path.join(FD, 'ctx', 'plate.jpg'); Image.fromarray((np.clip(backplate.context_plate(J['context']), 0, 1) * 255).astype(np.uint8)).save(pp, quality=92)
+      pe = PR.emb([Image.open(pp).convert('RGB')]); pz = float(((pe @ T[0] - (pe @ T[1:].T).mean(1)).mean() - rm) / rs); V['clip']['plate_realness_z'] = round(pz, 2)
+    except Exception as ex: pz = None; print('plate realness failed:', ex, flush=True)
+    if pz is not None and pz < J.get('realz_min', -2.5) and rz >= pz - 1.0:
+      V['clip']['realness_vs_plate'] = round(rz - pz, 2); rz_ok = True
+    else: rz_ok = rz >= J.get('realz_min', -2.5)
     if rank < J.get('rank_min', 0.2): issues.append('less typical than %d%% of real photos (CLIP)' % round((1 - rank) * 100))
-    if rz < J.get('realz_min', -2.5): issues.append('reads as CGI, not a photo (realness z %+.1f)' % rz)
+    if not rz_ok: issues.append('reads as CGI, not a photo (realness z %+.1f%s)' % (rz, '' if pz is None else ', bare plate %+.1f' % pz))
   except Exception as ex:
     V['clip'] = {'note': 'photo bar failed: %s' % str(ex)[:120]}; issues.append('no real footage and no real photos: bar not trustworthy')
 # CLIP
