@@ -607,6 +607,12 @@
    "maps_dir": "pipes/p83/results/fx46/lightning_strike/game",
    "maps": "lightning_strike.fx.json, lightning_strike_atlas.webp, lightning_strike_bolt.json",
    "source": "judged job fx46 (p83)"
+  },
+  "flint_sparks": {
+   "status": "postlaunch",
+   "kind": "effect",
+   "maps_dir": "turnwater-dev branch claude/project-thread-5p68ll (d55ca747): tools/pipes/effects/passed/flint_sparks/",
+   "source": "effects CPU pass (no pod), eye-checked refs"
   }
  },
  "ask_threads": {},
