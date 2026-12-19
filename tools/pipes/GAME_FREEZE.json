@@ -9,8 +9,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p40/results/space4/maps",
    "maps": "asteroid_rubble_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "bed_double": {
    "status": "prelaunch",
@@ -68,7 +69,9 @@
    "pipeline": "space",
    "decided": "2026-12-16T06:05Z",
    "kind": "sky_sprite",
-   "note": "render-only (nebula/galaxy/comet images, pipes/*/results/space13c|21|15b). Use as sky billboards; ask space thread for alpha versions."
+   "file": "turnwater-dev public/sky/sprites/comet_great_head.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "darkmoon_full": {
    "status": "final",
@@ -77,8 +80,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p40/results/space4/maps",
    "maps": "warm_giant_dark_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "desk_telephone": {
    "status": "final",
@@ -107,14 +111,18 @@
    "pipeline": "space",
    "decided": "2026-12-16T05:57Z",
    "kind": "sky_sprite",
-   "note": "render-only (nebula/galaxy/comet images, pipes/*/results/space13c|21|15b). Use as sky billboards; ask space thread for alpha versions."
+   "file": "turnwater-dev public/sky/sprites/nebula_blister.v3.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "emission_nebula_shell": {
    "status": "postlaunch",
    "pipeline": "space",
    "decided": "2026-12-16T05:57Z",
    "kind": "sky_sprite",
-   "note": "render-only (nebula/galaxy/comet images, pipes/*/results/space13c|21|15b). Use as sky billboards; ask space thread for alpha versions."
+   "file": "turnwater-dev public/sky/sprites/nebula_shell.v1.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "era1_dugout_oak": {
    "status": "final",
@@ -200,8 +208,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p40/results/space11/maps",
    "maps": "warm_giant_fire_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "flashlight": {
    "status": "postlaunch",
@@ -247,8 +256,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p51/results/space7/maps",
    "maps": "giant_warm_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "giant_ice": {
    "status": "final",
@@ -257,8 +267,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p40/results/space7/maps",
    "maps": "giant_ice_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "giant_ringed": {
    "status": "final",
@@ -267,8 +278,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p40/results/space7/maps",
    "maps": "giant_ringed_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "hand_axe": {
    "status": "prelaunch",
@@ -320,8 +332,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p40/results/space4/maps",
    "maps": "warm_giant_ice_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "iron_hatchet": {
    "status": "postlaunch",
@@ -355,9 +368,9 @@
    "status": "postlaunch",
    "pipeline": "space",
    "decided": "2026-12-16T16:05Z",
-   "kind": "sky_views",
-   "views": "pipes/p64/results/space2b/stars_{core,field,band,anticentre}.png",
-   "note": "only photo views were pushed; the game needs the equirect star HDR from space/stars.py (not on agole): ask the space thread to export public/sky/stars_equirect.hdr"
+   "kind": "star_sky",
+   "file": "turnwater-dev public/sky/stars/veyra_stars_4096.hdr (equirect, linear, lux/sr; same stars.py code+seed as the owner-final p64 views)",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "moon_crescent": {
    "status": "final",
@@ -366,8 +379,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p41/results/space1/maps",
    "maps": "great_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "moon_half": {
    "status": "final",
@@ -376,8 +390,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p41/results/space1/maps",
    "maps": "great_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "offering_stone": {
    "status": "postlaunch",
@@ -428,8 +443,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p49/results/space6/maps",
    "maps": "ember_sister_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "reed_basket": {
    "status": "final",
@@ -457,17 +473,17 @@
    "status": "final",
    "pipeline": "space",
    "decided": "2026-12-13T08:20Z",
-   "kind": "sky_views",
-   "views": "pipes/p64/results/space2b/stars_{core,field,band,anticentre}.png",
-   "note": "only photo views were pushed; the game needs the equirect star HDR from space/stars.py (not on agole): ask the space thread to export public/sky/stars_equirect.hdr"
+   "kind": "star_sky",
+   "file": "turnwater-dev public/sky/stars/veyra_stars_4096.hdr (equirect, linear, lux/sr; same stars.py code+seed as the owner-final p64 views)",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "sky_field": {
    "status": "final",
    "pipeline": "space",
    "decided": "2026-12-13T02:34Z",
-   "kind": "sky_views",
-   "views": "pipes/p64/results/space2b/stars_{core,field,band,anticentre}.png",
-   "note": "only photo views were pushed; the game needs the equirect star HDR from space/stars.py (not on agole): ask the space thread to export public/sky/stars_equirect.hdr"
+   "kind": "star_sky",
+   "file": "turnwater-dev public/sky/stars/veyra_stars_4096.hdr (equirect, linear, lux/sr; same stars.py code+seed as the owner-final p64 views)",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "smallbody_full": {
    "status": "final",
@@ -476,8 +492,9 @@
    "kind": "sphere_maps",
    "maps_dir": "pipes/p41/results/space1/maps",
    "maps": "small_moon_{albedo,normal,height16,mask}.png (equirect; giants albedo only)",
-   "source": "judged sheet job",
-   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json."
+   "source": "judged sheet job (space thread checked vs owner 13 Dec sheets)",
+   "note": "render as a lit sphere (space render_body: lunar-Lambert airless, Lambert+dusty shell for ember_sister, Minnaert limb giants). Sizes/orbits: space/bodies.json + system.json.",
+   "recipe": "tools/pipes/space/game_render.json (per kind; giants follow the approved render: ice/ringed p40 plain Lambert haze 3.0 exp 0.83, banded p51 Minnaert k 1.15); rings pipes/p40/results/space7/maps/giant_ringed_rings.json"
   },
   "smartphone": {
    "status": "final",
@@ -505,14 +522,18 @@
    "pipeline": "space",
    "decided": "2026-12-16T06:04Z",
    "kind": "sky_sprite",
-   "note": "render-only (nebula/galaxy/comet images, pipes/*/results/space13c|21|15b). Use as sky billboards; ask space thread for alpha versions."
+   "file": "turnwater-dev public/sky/sprites/galaxy_open_spiral.v3.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "spiral_galaxy_tilted": {
    "status": "final",
    "pipeline": "space",
    "decided": "2026-12-16T06:05Z",
    "kind": "sky_sprite",
-   "note": "render-only (nebula/galaxy/comet images, pipes/*/results/space13c|21|15b). Use as sky billboards; ask space thread for alpha versions."
+   "file": "turnwater-dev public/sky/sprites/galaxy_tilted_spiral.v3.sprite.png",
+   "blend": "straight alpha (alpha = brightest channel), normal blending over the star sky",
+   "recipe": "tools/pipes/space/game_render.json"
   },
   "stove": {
    "status": "final",
@@ -588,19 +609,6 @@
     "flint_sickle",
     "hand_plane",
     "screwdriver"
-   ]
-  },
-  "space": {
-   "thread": "Build space and planets pipeline",
-   "items": [
-    "comet_head: billboard image with alpha",
-    "emission_nebula_blister: billboard image with alpha",
-    "emission_nebula_shell: billboard image with alpha",
-    "milky_way_core: equirect star sky for the game",
-    "sky_core: equirect star sky for the game",
-    "sky_field: equirect star sky for the game",
-    "spiral_galaxy_open: billboard image with alpha",
-    "spiral_galaxy_tilted: billboard image with alpha"
    ]
   }
  },
