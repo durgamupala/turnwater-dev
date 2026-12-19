@@ -1,0 +1,52 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  5.750580787658691,
+  1.8669885396957397,
+  4.345730304718018
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.03143228590488434,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.05099037289619446,
+  -0.03528805449604988
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  0.046047963201999664,
+  -0.346402108669281,
+  -1.60198974609375
+ ],
+ "subject_hi_three": [
+  4.2309746742248535,
+  1.3039391040802002,
+  0.0019896626472473145
+ ],
+ "subjects": [
+  "era2_cart_LOD0",
+  "era2_cart_mv_wheel_left_LOD0",
+  "era2_cart_mv_wheel_right_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "era2_cart",
+  "era2_cart_LOD0",
+  "era2_cart_mv_wheel_left_LOD0",
+  "era2_cart_mv_wheel_right_LOD0",
+  "Plane",
+  "cam"
+ ]
+}

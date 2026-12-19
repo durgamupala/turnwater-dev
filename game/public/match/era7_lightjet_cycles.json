@@ -1,0 +1,58 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  19.317716598510742,
+  6.5866899490356445,
+  11.105746269226074
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.03143230080604553,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.01044253259897232,
+  -0.014114191755652428
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.2208080291748047,
+  -2.5331974029541016e-07,
+  -13.307289123535156
+ ],
+ "subject_hi_three": [
+  13.920806884765625,
+  3.932779550552368,
+  -0.09271049499511719
+ ],
+ "subjects": [
+  "era7_lightjet_LOD0",
+  "era7_lightjet_mv_cabin_door_LOD0",
+  "era7_lightjet_mv_main_wheel_left_LOD0",
+  "era7_lightjet_mv_main_wheel_right_LOD0",
+  "era7_lightjet_mv_nose_wheel_carried_LOD0",
+  "era7_lightjet_mv_nose_wheel_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "era7_lightjet",
+  "era7_lightjet_LOD0",
+  "era7_lightjet_mv_cabin_door_LOD0",
+  "era7_lightjet_mv_main_wheel_left_LOD0",
+  "era7_lightjet_mv_main_wheel_right_LOD0",
+  "era7_lightjet_mv_nose_wheel_carried_LOD0",
+  "era7_lightjet_mv_nose_wheel_LOD0",
+  "Plane",
+  "cam"
+ ]
+}

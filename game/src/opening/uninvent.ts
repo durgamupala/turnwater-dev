@@ -72,3 +72,27 @@ export class TimePowers {
   update(dt: number) { const target = this.holding ? 0 : 1; this.scale += (target - this.scale) * Math.min(1, dt * (this.holding ? 14 : 3)); this.echo += ((this.echoOn ? 1 : 0) - this.echo) * Math.min(1, dt * 4); }
   echoOn = false;
 }
+
+// Echo (time power 2): every thing grows glowing roots back into the past. Here: the older forms of the current
+// invention stand as light-ghosts receding behind it, joined by one glowing root that runs low over the ground into each
+// ancestor (the beat sheet's "the city is a tree of inventions").
+export class Echo {
+  group = new THREE.Group(); private mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 0.45), transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.55, 1.0), transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  static async load(un: Unmaking, from: number) {
+    const e = new Echo(); const ms = un.models; let z = 0; const pts: THREE.Vector3[] = [new THREE.Vector3(0, Math.max(0.03, ms[from].size.y * 0.12), 0)];
+    for (let i = from + 1; i < ms.length; i++) {
+      const src = ms[i]; z -= Math.max(ms[i - 1].size.z, ms[i - 1].size.x) * 0.9 + src.size.length() * 0.6;
+      const g = src.root.clone(true); g.visible = true; g.position.set(0, -src.box.min.y, z);
+      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = e.ghostMat; m.castShadow = false; m.receiveShadow = false; } });
+      e.group.add(g);
+      const prev = pts[pts.length - 1]; const h = Math.max(0.03, src.size.y * 0.12); pts.push(new THREE.Vector3(0.04 * (i % 2 ? 1 : -1), h * 0.35, (prev.z + z) / 2), new THREE.Vector3(0, h, z));
+    }
+    if (pts.length > 2) {
+      const curve = new THREE.CatmullRomCurve3(pts); const r = Math.max(0.006, ms[from].size.length() * 0.025);
+      e.group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 96, r, 8), e.mat));
+    }
+    return e;
+  }
+  set strength(k: number) { this.mat.opacity = k * 0.9; this.ghostMat.opacity = k * 0.35; this.group.visible = k > 0.01; }
+}

@@ -1,0 +1,60 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.30742016434669495,
+  0.7218104600906372,
+  0.42125529050827026
+ ],
+ "cam_quat_three": [
+  -0.44037747383117676,
+  0.2667292654514313,
+  0.13885048031806946,
+  0.8459572792053223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.02324225753545761,
+  -0.10337352752685547
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.2124435305595398,
+  -9.10833477973938e-07,
+  -0.21261857450008392
+ ],
+ "subject_hi_three": [
+  0.2777242660522461,
+  0.06990784406661987,
+  0.2671990394592285
+ ],
+ "subjects": [
+  "frame_drum_c_beater_knob_LOD0",
+  "frame_drum_c_beater_stick_LOD0",
+  "frame_drum_c_beater_tie_LOD0",
+  "frame_drum_hoop_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "frame_drum",
+  "frame_drum_c_beater",
+  "frame_drum_c_beater_knob_LOD0",
+  "frame_drum_c_beater_stick_LOD0",
+  "frame_drum_c_beater_tie_LOD0",
+  "frame_drum_c_beater_use_hold",
+  "frame_drum_c_beater_use_strike",
+  "frame_drum_hoop_LOD0",
+  "use_hold",
+  "use_play",
+  "use_strike",
+  "Plane",
+  "cam"
+ ]
+}

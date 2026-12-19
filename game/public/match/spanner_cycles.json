@@ -1,0 +1,58 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.20686063170433044,
+  0.2657233476638794,
+  0.15494027733802795
+ ],
+ "cam_quat_three": [
+  -0.44037747383117676,
+  0.26672929525375366,
+  0.13885051012039185,
+  0.8459572792053223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.08874689787626266,
+  -0.033470116555690765
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.001990094780921936,
+  -5.58607280254364e-06,
+  -0.023201264441013336
+ ],
+ "subject_hi_three": [
+  0.22435739636421204,
+  0.054999999701976776,
+  0.05979999899864197
+ ],
+ "subjects": [
+  "spanner_c_bolt_head_LOD0",
+  "spanner_c_bolt_nut_LOD0",
+  "spanner_c_bolt_shank_LOD0",
+  "spanner_shank_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "spanner",
+  "spanner_c_bolt",
+  "spanner_c_bolt_head_LOD0",
+  "spanner_c_bolt_nut_LOD0",
+  "spanner_c_bolt_shank_LOD0",
+  "spanner_shank_LOD0",
+  "use_hold",
+  "use_ring",
+  "use_turn",
+  "Plane",
+  "cam"
+ ]
+}

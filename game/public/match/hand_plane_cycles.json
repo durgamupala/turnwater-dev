@@ -1,0 +1,72 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.31290170550346375,
+  0.13586747646331787,
+  0.36459362506866455
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905861616134644,
+  0.03143228590488434,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.09879305958747864,
+  -0.03910275548696518
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.021720387041568756,
+  -0.00020000338554382324,
+  -0.03200262412428856
+ ],
+ "subject_hi_three": [
+  0.2199999988079071,
+  0.11350277066230774,
+  0.15062275528907776
+ ],
+ "subjects": [
+  "hand_plane_body_LOD0",
+  "hand_plane_c_shavings_curl0_LOD0",
+  "hand_plane_c_shavings_curl1_LOD0",
+  "hand_plane_c_shavings_curl2_LOD0",
+  "hand_plane_c_shavings_curl3_LOD0",
+  "hand_plane_c_shavings_curl4_LOD0",
+  "hand_plane_c_shavings_curl5_LOD0",
+  "hand_plane_capiron_LOD0",
+  "hand_plane_capscrew_LOD0",
+  "hand_plane_iron_LOD0",
+  "hand_plane_wedge_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "hand_plane",
+  "hand_plane_body_LOD0",
+  "hand_plane_c_shavings",
+  "hand_plane_c_shavings_curl0_LOD0",
+  "hand_plane_c_shavings_curl1_LOD0",
+  "hand_plane_c_shavings_curl2_LOD0",
+  "hand_plane_c_shavings_curl3_LOD0",
+  "hand_plane_c_shavings_curl4_LOD0",
+  "hand_plane_c_shavings_curl5_LOD0",
+  "hand_plane_capiron_LOD0",
+  "hand_plane_capscrew_LOD0",
+  "hand_plane_iron_LOD0",
+  "hand_plane_wedge_LOD0",
+  "use_adjust",
+  "use_cut",
+  "use_hold",
+  "Plane",
+  "cam"
+ ]
+}

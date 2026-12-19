@@ -1,0 +1,102 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.11857268214225769,
+  0.3536669611930847,
+  0.2346026599407196
+ ],
+ "cam_quat_three": [
+  -0.44037750363349915,
+  0.26672929525375366,
+  0.13885043561458588,
+  0.8459572792053223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.022730780765414238,
+  -0.10396464169025421
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.13225066661834717,
+  -1.2516975402832031e-06,
+  -0.07322744280099869
+ ],
+ "subject_hi_three": [
+  0.09656020253896713,
+  0.028001252561807632,
+  0.1527705192565918
+ ],
+ "subjects": [
+  "smartphone_back_LOD0",
+  "smartphone_c_cable_cord_LOD0",
+  "smartphone_c_cable_end0_LOD0",
+  "smartphone_c_cable_end1_LOD0",
+  "smartphone_c_case_shell_LOD0",
+  "smartphone_c_charger_body_LOD0",
+  "smartphone_c_charger_pin0_LOD0",
+  "smartphone_c_charger_pin2_LOD0",
+  "smartphone_c_charger_socket_LOD0",
+  "smartphone_camisland_LOD0",
+  "smartphone_earpiece_LOD0",
+  "smartphone_frame_LOD0",
+  "smartphone_front_LOD0",
+  "smartphone_frontcam_LOD0",
+  "smartphone_key_power_cap_LOD0",
+  "smartphone_key_vol_down_cap_LOD0",
+  "smartphone_key_vol_up_cap_LOD0",
+  "smartphone_lens0_LOD0",
+  "smartphone_lens1_LOD0",
+  "smartphone_port_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "smartphone",
+  "smartphone_back_LOD0",
+  "smartphone_c_cable",
+  "smartphone_c_cable_cord_LOD0",
+  "smartphone_c_cable_end0_LOD0",
+  "smartphone_c_cable_end1_LOD0",
+  "smartphone_c_case",
+  "smartphone_c_case_shell_LOD0",
+  "smartphone_c_charger",
+  "smartphone_c_charger_body_LOD0",
+  "smartphone_c_charger_pin0_LOD0",
+  "smartphone_c_charger_pin2_LOD0",
+  "smartphone_c_charger_socket_LOD0",
+  "smartphone_camisland_LOD0",
+  "smartphone_earpiece_LOD0",
+  "smartphone_frame_LOD0",
+  "smartphone_front_LOD0",
+  "smartphone_frontcam_LOD0",
+  "smartphone_key_power",
+  "smartphone_key_power_cap_LOD0",
+  "smartphone_key_vol_down",
+  "smartphone_key_vol_down_cap_LOD0",
+  "smartphone_key_vol_up",
+  "smartphone_key_vol_up_cap_LOD0",
+  "smartphone_lens0_LOD0",
+  "smartphone_lens1_LOD0",
+  "smartphone_light_screen",
+  "smartphone_port_LOD0",
+  "smartphone_screen_LOD0",
+  "smartphone_speaker_LOD0",
+  "use_call",
+  "use_charge",
+  "use_photo",
+  "use_switch",
+  "use_touch",
+  "use_volume",
+  "use_watch",
+  "Plane",
+  "cam"
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  2.0487558841705322,
+  1.1886863708496094,
+  2.9095113277435303
+ ],
+ "cam_quat_three": [
+  -0.09969064593315125,
+  0.2990584373474121,
+  0.03143228590488434,
+  0.9484922885894775
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.022732436656951904,
+  -0.058363188058137894
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -1.0500062704086304,
+  -0.001206040382385254,
+  -0.47506436705589294
+ ],
+ "subject_hi_three": [
+  1.0729506015777588,
+  0.8845648169517517,
+  0.4749999940395355
+ ],
+ "subjects": [
+  "sofa_arm-1_LOD0",
+  "sofa_arm1_LOD0",
+  "sofa_back0_LOD0",
+  "sofa_back1_LOD0",
+  "sofa_back2_LOD0",
+  "sofa_backframe_LOD0",
+  "sofa_base_LOD0",
+  "sofa_c_cushion0_pad_LOD0",
+  "sofa_c_cushion1_pad_LOD0",
+  "sofa_c_throw_cloth_LOD0",
+  "sofa_foot-1-1_LOD0",
+  "sofa_foot-11_LOD0",
+  "sofa_foot1-1_LOD0",
+  "sofa_foot11_LOD0",
+  "sofa_seat0_LOD0",
+  "sofa_seat1_LOD0",
+  "sofa_seat2_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "sofa",
+  "sofa_arm-1_LOD0",
+  "sofa_arm1_LOD0",
+  "sofa_back0_LOD0",
+  "sofa_back1_LOD0",
+  "sofa_back2_LOD0",
+  "sofa_backframe_LOD0",
+  "sofa_base_LOD0",
+  "sofa_c_cushion0",
+  "sofa_c_cushion0_pad_LOD0",
+  "sofa_c_cushion1",
+  "sofa_c_cushion1_pad_LOD0",
+  "sofa_c_throw",
+  "sofa_c_throw_cloth_LOD0",
+  "sofa_foot-1-1_LOD0",
+  "sofa_foot-11_LOD0",
+  "sofa_foot1-1_LOD0",
+  "sofa_foot11_LOD0",
+  "sofa_seat0_LOD0",
+  "sofa_seat1_LOD0",
+  "sofa_seat2_LOD0",
+  "use_lie",
+  "use_sit0",
+  "use_sit1",
+  "use_sit2",
+  "Plane",
+  "cam"
+ ]
+}

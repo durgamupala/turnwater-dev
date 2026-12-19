@@ -1,0 +1,91 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.1549764722585678,
+  0.2743574380874634,
+  0.12852586805820465
+ ],
+ "cam_quat_three": [
+  -0.4403775930404663,
+  0.26672932505607605,
+  0.13885051012039185,
+  0.8459571599960327
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.016716990619897842,
+  -0.08738435804843903
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.05648510158061981,
+  -0.00019999966025352478,
+  -0.05524393916130066
+ ],
+ "subject_hi_three": [
+  0.16039972007274628,
+  0.035899873822927475,
+  0.018042534589767456
+ ],
+ "subjects": [
+  "flashlight_bezel_LOD0",
+  "flashlight_bezeledge_LOD0",
+  "flashlight_body_LOD0",
+  "flashlight_c_cable_cord_LOD0",
+  "flashlight_c_cable_end0_LOD0",
+  "flashlight_c_cable_end1_LOD0",
+  "flashlight_c_lanyard_cord_LOD0",
+  "flashlight_fin0_LOD0",
+  "flashlight_fin1_LOD0",
+  "flashlight_fin2_LOD0",
+  "flashlight_flap_rubber_LOD0",
+  "flashlight_knurl_LOD0",
+  "flashlight_led_LOD0",
+  "flashlight_lens_LOD0",
+  "flashlight_port_LOD0",
+  "flashlight_reflector_LOD0",
+  "flashlight_tailbutton_LOD0",
+  "flashlight_tailknurl_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "flashlight",
+  "flashlight_bezel_LOD0",
+  "flashlight_bezeledge_LOD0",
+  "flashlight_body_LOD0",
+  "flashlight_c_cable",
+  "flashlight_c_cable_cord_LOD0",
+  "flashlight_c_cable_end0_LOD0",
+  "flashlight_c_cable_end1_LOD0",
+  "flashlight_c_lanyard",
+  "flashlight_c_lanyard_cord_LOD0",
+  "flashlight_fin0_LOD0",
+  "flashlight_fin1_LOD0",
+  "flashlight_fin2_LOD0",
+  "flashlight_flap",
+  "flashlight_flap_rubber_LOD0",
+  "flashlight_knurl_LOD0",
+  "flashlight_led_LOD0",
+  "flashlight_lens_LOD0",
+  "flashlight_light_beam",
+  "flashlight_port_LOD0",
+  "flashlight_reflector_LOD0",
+  "flashlight_tailbutton_LOD0",
+  "flashlight_tailknurl_LOD0",
+  "use_aim",
+  "use_charge",
+  "use_flap",
+  "use_hold",
+  "use_switch",
+  "Plane",
+  "cam"
+ ]
+}

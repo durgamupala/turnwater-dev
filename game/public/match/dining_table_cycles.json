@@ -1,0 +1,101 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  1.6894700527191162,
+  1.0559968948364258,
+  2.412813425064087
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.03143228590488434,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.013099085539579391,
+  -0.06453760713338852
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.800000011920929,
+  -0.0001773238182067871,
+  -0.4499649107456207
+ ],
+ "subject_hi_three": [
+  0.800000011920929,
+  0.8600000143051147,
+  0.4499649107456207
+ ],
+ "subjects": [
+  "dining_table_apron_l-1_LOD0",
+  "dining_table_apron_l1_LOD0",
+  "dining_table_apron_s-1_LOD0",
+  "dining_table_apron_s1_LOD0",
+  "dining_table_c_cutlery0_fork_LOD0",
+  "dining_table_c_cutlery0_knife_LOD0",
+  "dining_table_c_cutlery1_fork_LOD0",
+  "dining_table_c_cutlery1_knife_LOD0",
+  "dining_table_c_glass0_glass_LOD0",
+  "dining_table_c_glass0_water_LOD0",
+  "dining_table_c_glass1_glass_LOD0",
+  "dining_table_c_glass1_water_LOD0",
+  "dining_table_c_mug_cup_LOD0",
+  "dining_table_c_mug_handle_LOD0",
+  "dining_table_c_plate0_plate_LOD0",
+  "dining_table_c_plate1_plate_LOD0",
+  "dining_table_leg-1-1_LOD0",
+  "dining_table_leg-11_LOD0",
+  "dining_table_leg1-1_LOD0",
+  "dining_table_leg11_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "dining_table",
+  "dining_table_apron_l-1_LOD0",
+  "dining_table_apron_l1_LOD0",
+  "dining_table_apron_s-1_LOD0",
+  "dining_table_apron_s1_LOD0",
+  "dining_table_c_cutlery0",
+  "dining_table_c_cutlery0_fork_LOD0",
+  "dining_table_c_cutlery0_knife_LOD0",
+  "dining_table_c_cutlery1",
+  "dining_table_c_cutlery1_fork_LOD0",
+  "dining_table_c_cutlery1_knife_LOD0",
+  "dining_table_c_glass0",
+  "dining_table_c_glass0_glass_LOD0",
+  "dining_table_c_glass0_use_drink",
+  "dining_table_c_glass0_water_LOD0",
+  "dining_table_c_glass1",
+  "dining_table_c_glass1_glass_LOD0",
+  "dining_table_c_glass1_use_drink",
+  "dining_table_c_glass1_water_LOD0",
+  "dining_table_c_mug",
+  "dining_table_c_mug_cup_LOD0",
+  "dining_table_c_mug_handle_LOD0",
+  "dining_table_c_plate0",
+  "dining_table_c_plate0_plate_LOD0",
+  "dining_table_c_plate1",
+  "dining_table_c_plate1_plate_LOD0",
+  "dining_table_leg-1-1_LOD0",
+  "dining_table_leg-11_LOD0",
+  "dining_table_leg1-1_LOD0",
+  "dining_table_leg11_LOD0",
+  "dining_table_top_LOD0",
+  "use_eat0",
+  "use_eat1",
+  "use_eat2",
+  "use_eat3",
+  "use_place",
+  "Plane",
+  "cam"
+ ]
+}

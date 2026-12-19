@@ -1,0 +1,98 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.3146160840988159,
+  0.20456388592720032,
+  0.4284244179725647
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.03143228590488434,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.002306785434484482,
+  -0.1413084864616394
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.18380865454673767,
+  -0.0003942078910768032,
+  -0.19871526956558228
+ ],
+ "subject_hi_three": [
+  0.1774783730506897,
+  0.17399457097053528,
+  0.14788681268692017
+ ],
+ "subjects": [
+  "desk_telephone_body_LOD0",
+  "desk_telephone_c_coil_cord_LOD0",
+  "desk_telephone_c_line_cord_LOD0",
+  "desk_telephone_c_line_end0_LOD0",
+  "desk_telephone_card_LOD0",
+  "desk_telephone_dial_wheel_LOD0",
+  "desk_telephone_dialrim_LOD0",
+  "desk_telephone_fingerstop_LOD0",
+  "desk_telephone_fork0_LOD0",
+  "desk_telephone_fork2_LOD0",
+  "desk_telephone_handset_earcap_LOD0",
+  "desk_telephone_handset_mouthcap_LOD0",
+  "desk_telephone_handset_shell_LOD0",
+  "desk_telephone_louvre00_LOD0",
+  "desk_telephone_louvre01_LOD0",
+  "desk_telephone_louvre02_LOD0",
+  "desk_telephone_louvre03_LOD0",
+  "desk_telephone_louvre20_LOD0",
+  "desk_telephone_louvre21_LOD0",
+  "desk_telephone_louvre22_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "desk_telephone",
+  "desk_telephone_body_LOD0",
+  "desk_telephone_c_coil",
+  "desk_telephone_c_coil_cord_LOD0",
+  "desk_telephone_c_line",
+  "desk_telephone_c_line_cord_LOD0",
+  "desk_telephone_c_line_end0_LOD0",
+  "desk_telephone_card_LOD0",
+  "desk_telephone_dial",
+  "desk_telephone_dial_wheel_LOD0",
+  "desk_telephone_dialrim_LOD0",
+  "desk_telephone_fingerstop_LOD0",
+  "desk_telephone_fork0_LOD0",
+  "desk_telephone_fork2_LOD0",
+  "desk_telephone_handset",
+  "desk_telephone_handset_earcap_LOD0",
+  "desk_telephone_handset_mouthcap_LOD0",
+  "desk_telephone_handset_shell_LOD0",
+  "desk_telephone_louvre00_LOD0",
+  "desk_telephone_louvre01_LOD0",
+  "desk_telephone_louvre02_LOD0",
+  "desk_telephone_louvre03_LOD0",
+  "desk_telephone_louvre20_LOD0",
+  "desk_telephone_louvre21_LOD0",
+  "desk_telephone_louvre22_LOD0",
+  "desk_telephone_louvre23_LOD0",
+  "desk_telephone_numbers_LOD0",
+  "desk_telephone_pedestal_LOD0",
+  "use_call",
+  "use_dial",
+  "use_lift",
+  "use_line",
+  "use_listen",
+  "Plane",
+  "cam"
+ ]
+}

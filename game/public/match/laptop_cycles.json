@@ -1,0 +1,99 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.3985655605792999,
+  0.28201764822006226,
+  0.6286416053771973
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.031432315707206726,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.030589468777179718,
+  -0.07451266050338745
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.2930046021938324,
+  -2.1364539861679077e-06,
+  -0.1845485419034958
+ ],
+ "subject_hi_three": [
+  0.15600000321865082,
+  0.21907901763916016,
+  0.10899576544761658
+ ],
+ "subjects": [
+  "laptop_base_LOD0",
+  "laptop_c_cable_cord_LOD0",
+  "laptop_c_cable_end0_LOD0",
+  "laptop_c_cable_end1_LOD0",
+  "laptop_c_charger_body_LOD0",
+  "laptop_c_charger_pin0_LOD0",
+  "laptop_c_charger_pin2_LOD0",
+  "laptop_foot00_LOD0",
+  "laptop_foot02_LOD0",
+  "laptop_foot20_LOD0",
+  "laptop_foot22_LOD0",
+  "laptop_kbwell_LOD0",
+  "laptop_keys_LOD0",
+  "laptop_lid_bezel_LOD0",
+  "laptop_lid_display_LOD0",
+  "laptop_lid_hingecap0_LOD0",
+  "laptop_lid_hingecap2_LOD0",
+  "laptop_lid_shell_LOD0",
+  "laptop_lid_webcam_LOD0",
+  "laptop_port_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "laptop",
+  "laptop_base_LOD0",
+  "laptop_c_cable",
+  "laptop_c_cable_cord_LOD0",
+  "laptop_c_cable_end0_LOD0",
+  "laptop_c_cable_end1_LOD0",
+  "laptop_c_charger",
+  "laptop_c_charger_body_LOD0",
+  "laptop_c_charger_pin0_LOD0",
+  "laptop_c_charger_pin2_LOD0",
+  "laptop_foot00_LOD0",
+  "laptop_foot02_LOD0",
+  "laptop_foot20_LOD0",
+  "laptop_foot22_LOD0",
+  "laptop_kbwell_LOD0",
+  "laptop_keys_LOD0",
+  "laptop_lid",
+  "laptop_lid_bezel_LOD0",
+  "laptop_lid_display_LOD0",
+  "laptop_lid_hingecap0_LOD0",
+  "laptop_lid_hingecap2_LOD0",
+  "laptop_lid_shell_LOD0",
+  "laptop_lid_webcam_LOD0",
+  "laptop_light_screen",
+  "laptop_port_LOD0",
+  "laptop_speaker0_LOD0",
+  "laptop_speaker2_LOD0",
+  "laptop_touchpad_LOD0",
+  "use_charge",
+  "use_open",
+  "use_switch",
+  "use_touch",
+  "use_type",
+  "use_watch",
+  "Plane",
+  "cam"
+ ]
+}

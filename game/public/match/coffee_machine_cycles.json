@@ -1,0 +1,94 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.49370384216308594,
+  0.33542388677597046,
+  0.7200936675071716
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.03143230080604553,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.0473347045481205,
+  -0.053131867200136185
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.13000237941741943,
+  -1.6028061509132385e-06,
+  -0.14999450743198395
+ ],
+ "subject_hi_three": [
+  0.2570027709007263,
+  0.3519987165927887,
+  0.3613930344581604
+ ],
+ "subjects": [
+  "coffee_machine_body_LOD0",
+  "coffee_machine_c_beans_beans_LOD0",
+  "coffee_machine_c_beans_jar_LOD0",
+  "coffee_machine_c_beans_lid_cap_LOD0",
+  "coffee_machine_c_cup_cup_LOD0",
+  "coffee_machine_c_cup_handle_LOD0",
+  "coffee_machine_gauge_face_LOD0",
+  "coffee_machine_gauge_rim_LOD0",
+  "coffee_machine_grille_LOD0",
+  "coffee_machine_group_LOD0",
+  "coffee_machine_groupneck_LOD0",
+  "coffee_machine_lamp_LOD0",
+  "coffee_machine_pf_arm_LOD0",
+  "coffee_machine_pf_basket_LOD0",
+  "coffee_machine_pf_handle_LOD0",
+  "coffee_machine_rail_LOD0",
+  "coffee_machine_side-1_LOD0",
+  "coffee_machine_side1_LOD0",
+  "coffee_machine_switch_LOD0",
+  "coffee_machine_tray_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "coffee_machine",
+  "coffee_machine_body_LOD0",
+  "coffee_machine_c_beans",
+  "coffee_machine_c_beans_beans_LOD0",
+  "coffee_machine_c_beans_jar_LOD0",
+  "coffee_machine_c_beans_lid",
+  "coffee_machine_c_beans_lid_cap_LOD0",
+  "coffee_machine_c_cup",
+  "coffee_machine_c_cup_cup_LOD0",
+  "coffee_machine_c_cup_handle_LOD0",
+  "coffee_machine_gauge_face_LOD0",
+  "coffee_machine_gauge_rim_LOD0",
+  "coffee_machine_grille_LOD0",
+  "coffee_machine_group_LOD0",
+  "coffee_machine_groupneck_LOD0",
+  "coffee_machine_lamp_LOD0",
+  "coffee_machine_light_lamp",
+  "coffee_machine_portafilter",
+  "coffee_machine_pf_arm_LOD0",
+  "coffee_machine_pf_basket_LOD0",
+  "coffee_machine_pf_handle_LOD0",
+  "coffee_machine_rail_LOD0",
+  "coffee_machine_side-1_LOD0",
+  "coffee_machine_side1_LOD0",
+  "coffee_machine_switch_LOD0",
+  "coffee_machine_tray_LOD0",
+  "coffee_machine_wand_LOD0",
+  "use_pour",
+  "use_switch",
+  "Plane",
+  "cam"
+ ]
+}

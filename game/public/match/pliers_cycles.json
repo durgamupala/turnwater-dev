@@ -1,0 +1,61 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.05225742980837822,
+  0.2269710898399353,
+  0.14952954649925232
+ ],
+ "cam_quat_three": [
+  -0.44037747383117676,
+  0.26672929525375366,
+  0.13885052502155304,
+  0.8459572792053223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.0518474355340004,
+  -0.044642675668001175
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.1335543692111969,
+  1.5040859580039978e-06,
+  -0.02739339880645275
+ ],
+ "subject_hi_three": [
+  0.060536421835422516,
+  0.011901691555976868,
+  0.07290936261415482
+ ],
+ "subjects": [
+  "pliers_c_wire_wire_LOD0",
+  "pliers_lower_grip_LOD0",
+  "pliers_lower_part0_LOD0",
+  "pliers_upperhalf_grip_LOD0",
+  "pliers_upperhalf_part0_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "pliers",
+  "pliers_c_wire",
+  "pliers_c_wire_wire_LOD0",
+  "pliers_lower_grip_LOD0",
+  "pliers_lower_part0_LOD0",
+  "pliers_upper",
+  "pliers_upperhalf_grip_LOD0",
+  "pliers_upperhalf_part0_LOD0",
+  "use_cut",
+  "use_grip",
+  "use_hold",
+  "Plane",
+  "cam"
+ ]
+}

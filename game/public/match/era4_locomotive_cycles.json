@@ -1,0 +1,68 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  10.654899597167969,
+  4.357681751251221,
+  8.33980941772461
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905861616134644,
+  0.03143230080604553,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.04458250105381012,
+  -0.026360398158431053
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.053066253662109375,
+  -1.7881393432617188e-07,
+  -2.955738067626953
+ ],
+ "subject_hi_three": [
+  7.653066635131836,
+  3.6347708702087402,
+  0.055737853050231934
+ ],
+ "subjects": [
+  "era4_locomotive_LOD0",
+  "era4_locomotive_mv_cab_gate_left_LOD0",
+  "era4_locomotive_mv_cab_gate_right_LOD0",
+  "era4_locomotive_mv_fire_door_LOD0",
+  "era4_locomotive_mv_smokebox_door_LOD0",
+  "era4_locomotive_mv_tank_lid_left_LOD0",
+  "era4_locomotive_mv_tank_lid_right_LOD0",
+  "era4_locomotive_mv_wheel_front_left_LOD0",
+  "era4_locomotive_mv_wheel_front_right_LOD0",
+  "era4_locomotive_mv_wheel_rear_left_LOD0",
+  "era4_locomotive_mv_wheel_rear_right_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "era4_locomotive",
+  "era4_locomotive_LOD0",
+  "era4_locomotive_mv_cab_gate_left_LOD0",
+  "era4_locomotive_mv_cab_gate_right_LOD0",
+  "era4_locomotive_mv_fire_door_LOD0",
+  "era4_locomotive_mv_smokebox_door_LOD0",
+  "era4_locomotive_mv_tank_lid_left_LOD0",
+  "era4_locomotive_mv_tank_lid_right_LOD0",
+  "era4_locomotive_mv_wheel_front_left_LOD0",
+  "era4_locomotive_mv_wheel_front_right_LOD0",
+  "era4_locomotive_mv_wheel_rear_left_LOD0",
+  "era4_locomotive_mv_wheel_rear_right_LOD0",
+  "Plane",
+  "cam"
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.18921798467636108,
+  0.23470211029052734,
+  0.1527789831161499
+ ],
+ "cam_quat_three": [
+  -0.44037747383117676,
+  0.2667292356491089,
+  0.13885049521923065,
+  0.8459572792053223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.09586897492408752,
+  0.06570150703191757
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  0.00010251079220324755,
+  -0.01567082852125168,
+  -0.016235848888754845
+ ],
+ "subject_hi_three": [
+  0.20222477614879608,
+  0.03482668101787567,
+  0.06878695636987686
+ ],
+ "subjects": [
+  "screwdriver_c_screw0_head_LOD0",
+  "screwdriver_c_screw0_shank_LOD0",
+  "screwdriver_c_screw1_head_LOD0",
+  "screwdriver_c_screw1_shank_LOD0",
+  "screwdriver_c_screw2_head_LOD0",
+  "screwdriver_c_screw2_shank_LOD0",
+  "screwdriver_handle_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "screwdriver",
+  "screwdriver_c_screw0",
+  "screwdriver_c_screw0_head_LOD0",
+  "screwdriver_c_screw0_shank_LOD0",
+  "screwdriver_c_screw1",
+  "screwdriver_c_screw1_head_LOD0",
+  "screwdriver_c_screw1_shank_LOD0",
+  "screwdriver_c_screw2",
+  "screwdriver_c_screw2_head_LOD0",
+  "screwdriver_c_screw2_shank_LOD0",
+  "screwdriver_handle_LOD0",
+  "use_drive",
+  "use_hold",
+  "Plane",
+  "cam"
+ ]
+}

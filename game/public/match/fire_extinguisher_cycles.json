@@ -1,0 +1,84 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.5659787654876709,
+  0.49479448795318604,
+  0.7670009732246399
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.03143228590488434,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.01952669396996498,
+  -0.00021725893020629883
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.08151371777057648,
+  0.0,
+  -0.1420000046491623
+ ],
+ "subject_hi_three": [
+  0.09699857234954834,
+  0.5763669013977051,
+  0.08151371777057648
+ ],
+ "subjects": [
+  "fire_extinguisher_c_bracket_hook_LOD0",
+  "fire_extinguisher_c_bracket_plate_LOD0",
+  "fire_extinguisher_carry_LOD0",
+  "fire_extinguisher_clip_LOD0",
+  "fire_extinguisher_cylinder_LOD0",
+  "fire_extinguisher_gauge_LOD0",
+  "fire_extinguisher_gaugeface_LOD0",
+  "fire_extinguisher_head_LOD0",
+  "fire_extinguisher_hose_LOD0",
+  "fire_extinguisher_label_LOD0",
+  "fire_extinguisher_lever_bar_LOD0",
+  "fire_extinguisher_nozzle_LOD0",
+  "fire_extinguisher_pin_ring_LOD0",
+  "fire_extinguisher_pin_rod_LOD0",
+  "fire_extinguisher_valve_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "fire_extinguisher",
+  "fire_extinguisher_c_bracket",
+  "fire_extinguisher_c_bracket_hook_LOD0",
+  "fire_extinguisher_c_bracket_plate_LOD0",
+  "fire_extinguisher_carry_LOD0",
+  "fire_extinguisher_clip_LOD0",
+  "fire_extinguisher_cylinder_LOD0",
+  "fire_extinguisher_gauge_LOD0",
+  "fire_extinguisher_gaugeface_LOD0",
+  "fire_extinguisher_head_LOD0",
+  "fire_extinguisher_hose_LOD0",
+  "fire_extinguisher_label_LOD0",
+  "fire_extinguisher_lever",
+  "fire_extinguisher_lever_bar_LOD0",
+  "fire_extinguisher_nozzle_LOD0",
+  "fire_extinguisher_pin",
+  "fire_extinguisher_pin_ring_LOD0",
+  "fire_extinguisher_pin_rod_LOD0",
+  "fire_extinguisher_valve_LOD0",
+  "use_aim",
+  "use_hold",
+  "use_pull_pin",
+  "use_read",
+  "use_squeeze",
+  "Plane",
+  "cam"
+ ]
+}

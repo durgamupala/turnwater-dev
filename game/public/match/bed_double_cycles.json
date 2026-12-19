@@ -1,0 +1,101 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  2.3543012142181396,
+  1.4321391582489014,
+  3.384279727935791
+ ],
+ "cam_quat_three": [
+  -0.09969034790992737,
+  0.2990585267543793,
+  0.03143233060836792,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.02976388670504093,
+  -0.07508964091539383
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.8639998435974121,
+  -0.000640183687210083,
+  -1.0700150728225708
+ ],
+ "subject_hi_three": [
+  0.8639998435974121,
+  1.1200000047683716,
+  1.1139930486679077
+ ],
+ "subjects": [
+  "bed_double_c_duvet_cover_LOD0",
+  "bed_double_c_pillow0_pad_LOD0",
+  "bed_double_c_pillow1_pad_LOD0",
+  "bed_double_c_pillowback0_pad_LOD0",
+  "bed_double_c_pillowback1_pad_LOD0",
+  "bed_double_c_throw_knit_LOD0",
+  "bed_double_c_topsheet_turn_LOD0",
+  "bed_double_chan0_LOD0",
+  "bed_double_chan1_LOD0",
+  "bed_double_chan2_LOD0",
+  "bed_double_chan3_LOD0",
+  "bed_double_chan4_LOD0",
+  "bed_double_chan5_LOD0",
+  "bed_double_chan6_LOD0",
+  "bed_double_chan7_LOD0",
+  "bed_double_chan8_LOD0",
+  "bed_double_footrail_LOD0",
+  "bed_double_headback_LOD0",
+  "bed_double_leg-1-1_LOD0",
+  "bed_double_leg-11_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "bed_double",
+  "bed_double_c_duvet",
+  "bed_double_c_duvet_cover_LOD0",
+  "bed_double_c_pillow0",
+  "bed_double_c_pillow0_pad_LOD0",
+  "bed_double_c_pillow1",
+  "bed_double_c_pillow1_pad_LOD0",
+  "bed_double_c_pillowback0",
+  "bed_double_c_pillowback0_pad_LOD0",
+  "bed_double_c_pillowback1",
+  "bed_double_c_pillowback1_pad_LOD0",
+  "bed_double_c_throw",
+  "bed_double_c_throw_knit_LOD0",
+  "bed_double_c_topsheet",
+  "bed_double_c_topsheet_turn_LOD0",
+  "bed_double_chan0_LOD0",
+  "bed_double_chan1_LOD0",
+  "bed_double_chan2_LOD0",
+  "bed_double_chan3_LOD0",
+  "bed_double_chan4_LOD0",
+  "bed_double_chan5_LOD0",
+  "bed_double_chan6_LOD0",
+  "bed_double_chan7_LOD0",
+  "bed_double_chan8_LOD0",
+  "bed_double_footrail_LOD0",
+  "bed_double_headback_LOD0",
+  "bed_double_leg-1-1_LOD0",
+  "bed_double_leg-11_LOD0",
+  "bed_double_leg1-1_LOD0",
+  "bed_double_leg11_LOD0",
+  "bed_double_mattress_LOD0",
+  "bed_double_rail-1_LOD0",
+  "bed_double_rail1_LOD0",
+  "bed_double_slats_LOD0",
+  "use_lie",
+  "use_sit_edge",
+  "Plane",
+  "cam"
+ ]
+}

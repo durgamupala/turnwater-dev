@@ -1,0 +1,62 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.29822805523872375,
+  -0.062023334205150604,
+  0.45706433057785034
+ ],
+ "cam_quat_three": [
+  -0.09969058632850647,
+  0.29905855655670166,
+  0.03143230080604553,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.033371586352586746,
+  0.03728383779525757
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.054999999701976776,
+  -0.34508195519447327,
+  3.664754331111908e-07
+ ],
+ "subject_hi_three": [
+  0.054999999701976776,
+  0.0,
+  0.06230088323354721
+ ],
+ "subjects": [
+  "light_switch_base_LOD0",
+  "light_switch_cleat0_LOD0",
+  "light_switch_cleat1_LOD0",
+  "light_switch_knob_wing_LOD0",
+  "light_switch_pattress_LOD0",
+  "light_switch_wire0_LOD0",
+  "light_switch_wire2_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "light_switch",
+  "light_switch_base_LOD0",
+  "light_switch_cleat0_LOD0",
+  "light_switch_cleat1_LOD0",
+  "light_switch_knob",
+  "light_switch_knob_wing_LOD0",
+  "light_switch_pattress_LOD0",
+  "light_switch_wire0_LOD0",
+  "light_switch_wire2_LOD0",
+  "use_flip",
+  "Plane",
+  "cam"
+ ]
+}

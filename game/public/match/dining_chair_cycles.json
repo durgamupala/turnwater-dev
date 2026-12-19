@@ -1,0 +1,77 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.8954572081565857,
+  0.750633180141449,
+  1.2373822927474976
+ ],
+ "cam_quat_three": [
+  -0.09969034790992737,
+  0.29905855655670166,
+  0.03143230080604553,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.018466873094439507,
+  -0.05415615811944008
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.2199999988079071,
+  -0.0020491182804107666,
+  -0.2929359972476959
+ ],
+ "subject_hi_three": [
+  0.2199999988079071,
+  0.839636504650116,
+  0.21000945568084717
+ ],
+ "subjects": [
+  "dining_chair_legb-1_LOD0",
+  "dining_chair_legb1_LOD0",
+  "dining_chair_legf-1_LOD0",
+  "dining_chair_legf1_LOD0",
+  "dining_chair_post-1_LOD0",
+  "dining_chair_post1_LOD0",
+  "dining_chair_rail_LOD0",
+  "dining_chair_seat_LOD0",
+  "dining_chair_spindle-1_LOD0",
+  "dining_chair_spindle0_LOD0",
+  "dining_chair_spindle1_LOD0",
+  "dining_chair_sstr-1_LOD0",
+  "dining_chair_sstr1_LOD0",
+  "dining_chair_str7_LOD0",
+  "dining_chair_str8_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "dining_chair",
+  "dining_chair_legb-1_LOD0",
+  "dining_chair_legb1_LOD0",
+  "dining_chair_legf-1_LOD0",
+  "dining_chair_legf1_LOD0",
+  "dining_chair_post-1_LOD0",
+  "dining_chair_post1_LOD0",
+  "dining_chair_rail_LOD0",
+  "dining_chair_seat_LOD0",
+  "dining_chair_spindle-1_LOD0",
+  "dining_chair_spindle0_LOD0",
+  "dining_chair_spindle1_LOD0",
+  "dining_chair_sstr-1_LOD0",
+  "dining_chair_sstr1_LOD0",
+  "dining_chair_str7_LOD0",
+  "dining_chair_str8_LOD0",
+  "use_sit",
+  "Plane",
+  "cam"
+ ]
+}

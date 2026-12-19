@@ -1,0 +1,80 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  2.2136101722717285,
+  0.9309890270233154,
+  3.097870349884033
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.031432315707206726,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.0024515576660633087,
+  -0.04043594375252724
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -1.0590888261795044,
+  -0.006567507982254028,
+  -0.654884397983551
+ ],
+ "subject_hi_three": [
+  1.1480072736740112,
+  0.2608526647090912,
+  0.6548871397972107
+ ],
+ "subjects": [
+  "hide_bed_fill_LOD0",
+  "hide_bed_fleece_LOD0",
+  "hide_bed_hide1_LOD0",
+  "hide_bed_hide2_LOD0",
+  "hide_bed_log0_LOD0",
+  "hide_bed_log1_LOD0",
+  "hide_bed_log2_LOD0",
+  "hide_bed_log3_LOD0",
+  "hide_bed_stake10_LOD0",
+  "hide_bed_stake11_LOD0",
+  "hide_bed_stake4_LOD0",
+  "hide_bed_stake5_LOD0",
+  "hide_bed_stake6_LOD0",
+  "hide_bed_stake7_LOD0",
+  "hide_bed_stake8_LOD0",
+  "hide_bed_stake9_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "hide_bed",
+  "hide_bed_fill_LOD0",
+  "hide_bed_fleece_LOD0",
+  "hide_bed_hide1_LOD0",
+  "hide_bed_hide2_LOD0",
+  "hide_bed_log0_LOD0",
+  "hide_bed_log1_LOD0",
+  "hide_bed_log2_LOD0",
+  "hide_bed_log3_LOD0",
+  "hide_bed_stake10_LOD0",
+  "hide_bed_stake11_LOD0",
+  "hide_bed_stake4_LOD0",
+  "hide_bed_stake5_LOD0",
+  "hide_bed_stake6_LOD0",
+  "hide_bed_stake7_LOD0",
+  "hide_bed_stake8_LOD0",
+  "hide_bed_stake9_LOD0",
+  "use_lie",
+  "use_sit_edge",
+  "Plane",
+  "cam"
+ ]
+}

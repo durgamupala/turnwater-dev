@@ -1,0 +1,68 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  5.669832229614258,
+  2.066680908203125,
+  4.266059875488281
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.03143228590488434,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.03052474930882454,
+  -0.0449313148856163
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  0.023084640502929688,
+  -2.9802322387695312e-08,
+  -2.0109200477600098
+ ],
+ "subject_hi_three": [
+  3.9769153594970703,
+  1.4134221076965332,
+  0.060914650559425354
+ ],
+ "subjects": [
+  "era7_hatchback_LOD0",
+  "era7_hatchback_mv_bonnet_LOD0",
+  "era7_hatchback_mv_door_front_left_LOD0",
+  "era7_hatchback_mv_door_front_right_LOD0",
+  "era7_hatchback_mv_door_rear_left_LOD0",
+  "era7_hatchback_mv_door_rear_right_LOD0",
+  "era7_hatchback_mv_tailgate_LOD0",
+  "era7_hatchback_mv_wheel_front_left_LOD0",
+  "era7_hatchback_mv_wheel_front_right_LOD0",
+  "era7_hatchback_mv_wheel_rear_left_LOD0",
+  "era7_hatchback_mv_wheel_rear_right_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "era7_hatchback",
+  "era7_hatchback_LOD0",
+  "era7_hatchback_mv_bonnet_LOD0",
+  "era7_hatchback_mv_door_front_left_LOD0",
+  "era7_hatchback_mv_door_front_right_LOD0",
+  "era7_hatchback_mv_door_rear_left_LOD0",
+  "era7_hatchback_mv_door_rear_right_LOD0",
+  "era7_hatchback_mv_tailgate_LOD0",
+  "era7_hatchback_mv_wheel_front_left_LOD0",
+  "era7_hatchback_mv_wheel_front_right_LOD0",
+  "era7_hatchback_mv_wheel_rear_left_LOD0",
+  "era7_hatchback_mv_wheel_rear_right_LOD0",
+  "Plane",
+  "cam"
+ ]
+}

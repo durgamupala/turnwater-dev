@@ -1,0 +1,60 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  1.1363469362258911,
+  0.7887721061706543,
+  1.6229783296585083
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.031432315707206726,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.008430682122707367,
+  -0.08103354275226593
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.5059199333190918,
+  -0.040010035037994385,
+  -0.30662551522254944
+ ],
+ "subject_hi_three": [
+  0.5063645839691162,
+  0.7755016088485718,
+  0.3074738085269928
+ ],
+ "subjects": [
+  "offering_stone_block_LOD0",
+  "offering_stone_c_offering_grain_barley_LOD0",
+  "offering_stone_c_offering_milk_cup_LOD0",
+  "offering_stone_c_offering_milk_milk_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "offering_stone",
+  "offering_stone_block_LOD0",
+  "offering_stone_c_offering_grain",
+  "offering_stone_c_offering_grain_barley_LOD0",
+  "offering_stone_c_offering_milk",
+  "offering_stone_c_offering_milk_cup_LOD0",
+  "offering_stone_c_offering_milk_milk_LOD0",
+  "offering_stone_c_offering_milk_use_take",
+  "use_place",
+  "use_place_top",
+  "use_pray",
+  "Plane",
+  "cam"
+ ]
+}

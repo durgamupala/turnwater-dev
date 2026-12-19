@@ -1,0 +1,87 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.9800515174865723,
+  0.6199859380722046,
+  1.3988969326019287
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.031432315707206726,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.01284174993634224,
+  -0.06587612628936768
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.45951080322265625,
+  -1.5527009963989258e-05,
+  -0.26499998569488525
+ ],
+ "subject_hi_three": [
+  0.46057772636413574,
+  0.5140056610107422,
+  0.26499998569488525
+ ],
+ "subjects": [
+  "plank_chest_c_blankets_b0_LOD0",
+  "plank_chest_c_blankets_b1_LOD0",
+  "plank_chest_c_blankets_b2_LOD0",
+  "plank_chest_lid_hasp_LOD0",
+  "plank_chest_lid_strap-1_LOD0",
+  "plank_chest_lid_strap1_LOD0",
+  "plank_chest_lid_top_LOD0",
+  "plank_chest_plank0_LOD0",
+  "plank_chest_plank1_LOD0",
+  "plank_chest_plank2_LOD0",
+  "plank_chest_plank3_LOD0",
+  "plank_chest_plank4_LOD0",
+  "plank_chest_skid-1_LOD0",
+  "plank_chest_skid1_LOD0",
+  "plank_chest_strap-1-1_LOD0",
+  "plank_chest_strap-11_LOD0",
+  "plank_chest_strap1-1_LOD0",
+  "plank_chest_strap11_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "plank_chest",
+  "plank_chest_c_blankets",
+  "plank_chest_c_blankets_b0_LOD0",
+  "plank_chest_c_blankets_b1_LOD0",
+  "plank_chest_c_blankets_b2_LOD0",
+  "plank_chest_lid",
+  "plank_chest_lid_hasp_LOD0",
+  "plank_chest_lid_strap-1_LOD0",
+  "plank_chest_lid_strap1_LOD0",
+  "plank_chest_lid_top_LOD0",
+  "plank_chest_plank0_LOD0",
+  "plank_chest_plank1_LOD0",
+  "plank_chest_plank2_LOD0",
+  "plank_chest_plank3_LOD0",
+  "plank_chest_plank4_LOD0",
+  "plank_chest_skid-1_LOD0",
+  "plank_chest_skid1_LOD0",
+  "plank_chest_strap-1-1_LOD0",
+  "plank_chest_strap-11_LOD0",
+  "plank_chest_strap1-1_LOD0",
+  "plank_chest_strap11_LOD0",
+  "use_open_lid",
+  "use_sit",
+  "use_store",
+  "Plane",
+  "cam"
+ ]
+}

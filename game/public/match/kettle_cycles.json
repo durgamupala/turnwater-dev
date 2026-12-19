@@ -1,0 +1,90 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.4141855835914612,
+  0.27594301104545593,
+  0.43044015765190125
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.031432315707206726,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.031112726777791977,
+  -0.08636040985584259
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.10779237002134323,
+  -9.052455425262451e-07,
+  -0.3744206726551056
+ ],
+ "subject_hi_three": [
+  0.137716144323349,
+  0.2559974193572998,
+  0.0949999988079071
+ ],
+ "subjects": [
+  "kettle_band_LOD0",
+  "kettle_base_LOD0",
+  "kettle_body_LOD0",
+  "kettle_water_LOD0",
+  "kettle_cord_LOD0",
+  "kettle_cord_plug_LOD0",
+  "kettle_filter_LOD0",
+  "kettle_handle_LOD0",
+  "kettle_lid_dome_LOD0",
+  "kettle_lid_gasket_LOD0",
+  "kettle_lid_seal_LOD0",
+  "kettle_lid_button_LOD0",
+  "kettle_light_ring_LOD0",
+  "kettle_plug_pin.001_LOD0",
+  "kettle_plug_pin_LOD0",
+  "kettle_rocker_LOD0",
+  "kettle_spout_LOD0",
+  "kettle_window_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "kettle",
+  "kettle_band_LOD0",
+  "kettle_base_LOD0",
+  "kettle_body_LOD0",
+  "kettle_c_water",
+  "kettle_water_LOD0",
+  "kettle_cord_LOD0",
+  "kettle_cord_plug_LOD0",
+  "kettle_filter_LOD0",
+  "kettle_handle_LOD0",
+  "kettle_lid",
+  "kettle_lid_dome_LOD0",
+  "kettle_lid_gasket_LOD0",
+  "kettle_lid_seal_LOD0",
+  "kettle_lid_button_LOD0",
+  "kettle_light_kettle",
+  "kettle_light_ring_LOD0",
+  "kettle_plug_pin.001_LOD0",
+  "kettle_plug_pin_LOD0",
+  "kettle_rocker_LOD0",
+  "kettle_spout_LOD0",
+  "kettle_window_LOD0",
+  "use_fill",
+  "use_hold",
+  "use_open_lid",
+  "use_pour",
+  "use_switch",
+  "Plane",
+  "cam"
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.5035505890846252,
+  0.447301983833313,
+  0.719904363155365
+ ],
+ "cam_quat_three": [
+  -0.09969055652618408,
+  0.2990584969520569,
+  0.031432315707206726,
+  0.9484924077987671
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.0007334807887673378,
+  0.018595799803733826
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.1737636923789978,
+  0.0,
+  -0.17270000278949738
+ ],
+ "subject_hi_three": [
+  0.17270000278949738,
+  0.5209972262382507,
+  0.17270000278949738
+ ],
+ "subjects": [
+  "table_lamp_band8_LOD0",
+  "table_lamp_band9_LOD0",
+  "table_lamp_base_LOD0",
+  "table_lamp_bulb_LOD0",
+  "table_lamp_finial_LOD0",
+  "table_lamp_harp-1_LOD0",
+  "table_lamp_harp1_LOD0",
+  "table_lamp_seam_LOD0",
+  "table_lamp_shade_LOD0",
+  "table_lamp_socket_LOD0",
+  "table_lamp_stem_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "table_lamp",
+  "table_lamp_band8_LOD0",
+  "table_lamp_band9_LOD0",
+  "table_lamp_base_LOD0",
+  "table_lamp_bulb_LOD0",
+  "table_lamp_finial_LOD0",
+  "table_lamp_harp-1_LOD0",
+  "table_lamp_harp1_LOD0",
+  "table_lamp_light_bulb",
+  "table_lamp_seam_LOD0",
+  "table_lamp_shade_LOD0",
+  "table_lamp_socket_LOD0",
+  "table_lamp_stem_LOD0",
+  "use_switch",
+  "Plane",
+  "cam"
+ ]
+}
