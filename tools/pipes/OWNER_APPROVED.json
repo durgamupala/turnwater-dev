@@ -822,5 +822,14 @@
   "review_image": "review/nature_release1_19dec/shaggy_beast_v3_cpu_19dec.jpg",
   "decided": "2026-12-19T21:50Z",
   "note": "Decided by asset thread on the owner bar, by eye. v3 (21:50): locks now clumped/wavy with light tips, horns one keratin colour: body reads well. Still PRELAUNCH: crown between the horns is torn thin flaps with pale specks, visible at game distance in every view; face lost a readable muzzle/eye. Fix: voxel-remesh the head region into a closed surface (then shrinkwrap/transfer weights+UVs) or graft a clean CC0 bovine head; no pod until it passes on CPU."
+ },
+ "hw_skytram_cabin": {
+  "status": "prelaunch",
+  "pipeline": "highward",
+  "job": "p100 hw21a",
+  "sheet": "p100/hw21a",
+  "review_image": "review/highward_19dec/hw_skytram_cabin_p100.jpg",
+  "decided": "2026-12-19T22:05Z",
+  "note": "Decided by asset thread on the owner bar, by eye + p100 gates. colour/top/sheen/paste/world/motion PASS; photo FIX realness z -4.4 (bar -4) and small in frame (0.06 vs real 0.13), but the ladder control also failed on frame size, so the photo verdict is weak. By eye it reads as a cable car from afar, but the body is a flat-sided railcar box with small windows (real cabins: wrap-around glazing, tapered underside) and the hanger is short and stubby (real hangers are tall, about one cabin height). Material audit: white/silver albedo ~70% texels > linear 0.3 (too bright). Redo: tall hanger, wrap glazing + tapered floor pan, albedo <= 0.3, shot FILL so it fills ~0.13 of frame."
  }
 }

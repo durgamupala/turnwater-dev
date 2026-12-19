@@ -669,6 +669,12 @@
    "glb": "pipes/nature19/shaggy_beast.glb",
    "source": "nature thread CPU build 19 Dec v3 (flb540 95f6cc43): clumped wavy locks w/ light tips, forelock, keratin horns, LOD0/1/2",
    "note": "placeholder until the redo; must be replaced before launch"
+  },
+  "hw_skytram_cabin": {
+   "status": "prelaunch",
+   "glb": "pipes/p100/results/hw21a/final/hw_skytram_cabin.glb",
+   "source": "pod p100 hw21a 19 Dec (judged sheet job, cand 5)",
+   "note": "placeholder until the redo"
   }
  },
  "ask_threads": {},
