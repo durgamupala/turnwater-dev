@@ -814,5 +814,13 @@
   "review_image": "review/nature_release1_19dec/frozen_fish_under_ice_cpu_19dec.jpg",
   "decided": "2026-12-19T20:20Z",
   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature be832a92): drift frost patches with streaks and black-ice lanes, murk/green with depth (KHR_materials_volume in glb). Reads as a fish frozen in lake ice. Later: cracks read as thin white lines only; give them some depth."
+ },
+ "shaggy_beast": {
+  "status": "prelaunch",
+  "pipeline": "nature",
+  "job": "CPU build 19 Dec, no pod",
+  "review_image": "review/nature_release1_19dec/shaggy_beast_cpu_19dec.jpg",
+  "decided": "2026-12-19T20:55Z",
+  "note": "Decided by asset thread on the owner bar, by eye. Body, rig and the Cycles fibre target read right, but the game glb does not: hair cards read as a stiff thatch/grass skirt of wide flat strips, head is a dark crumpled mass with a pale muzzle patch, legs bare and thin under the skirt, coat near-black vs the warm brown target. Redo: many more, narrower cards with tapered alpha tips and per-card tint, short shell/fur layer over head, neck and legs, coat colour from the fibre target, clean head/horn base. Frozen only as a placeholder."
  }
 }
