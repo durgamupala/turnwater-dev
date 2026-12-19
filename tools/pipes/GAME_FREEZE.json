@@ -31,8 +31,7 @@
    "pipeline": "household",
    "decided": "2026-12-16T16:10Z",
    "glb": "pipes/p79/results/hh40/final/book_stack.glb",
-   "source": "newest pod final",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "source": "p79 hh40 ran on the redo commits = the judged build (household thread)"
   },
   "bronze_knife": {
    "status": "postlaunch",
@@ -46,8 +45,8 @@
    "status": "final",
    "pipeline": "household",
    "decided": "2026-12-13T02:49Z",
-   "glb": "pipes/p41/results/hh8b/final/carved_ladle.glb",
-   "source": "judged sheet job"
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/carved_ladle.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
   },
   "chest_of_drawers": {
    "status": "final",
@@ -60,8 +59,9 @@
    "status": "final",
    "pipeline": "household",
    "decided": "2026-12-13T02:49Z",
-   "glb": "pipes/p41/results/hh8b/final/coffee_machine.glb",
-   "source": "judged sheet job"
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/coffee_machine.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)",
+   "note": "judged build: fails gates tightened since (use_gate wants espresso/coffee with it; a white_ok part at albedo 0.91 > 0.90). Ships as frozen."
   },
   "comet_head": {
    "status": "postlaunch",
@@ -229,8 +229,9 @@
    "status": "prelaunch",
    "pipeline": "household",
    "decided": "2026-12-13T02:45Z",
-   "glb": "pipes/p86/results/hh42/final/fridge.glb",
-   "source": "newest pod final"
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/fridge.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)",
+   "note": "pot white plastic albedo 0.94 in this build (current code fixes it; pick up the pre-launch redo)"
   },
   "game_console": {
    "status": "postlaunch",
@@ -333,9 +334,8 @@
    "status": "postlaunch",
    "pipeline": "household",
    "decided": "2026-12-16T17:15Z",
-   "glb": "pipes/p79/results/hh39/final/kettle.glb",
-   "source": "newest pod final",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/kettle.glb",
+   "source": "judged post-launch redo bc905854 (household thread)"
   },
   "laptop": {
    "status": "postlaunch",
@@ -547,15 +547,14 @@
    "pipeline": "household",
    "decided": "2026-12-16T16:10Z",
    "glb": "pipes/p79/results/hh40/final/tv.glb",
-   "source": "newest pod final",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "source": "p79 hh40 ran on the redo commits = the judged build (household thread)"
   },
   "wardrobe": {
    "status": "prelaunch",
    "pipeline": "household",
    "decided": "2026-12-13T02:53Z",
-   "glb": "pipes/p86/results/hh42/final/wardrobe.glb",
-   "source": "newest pod final"
+   "glb": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/wardrobe.glb",
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
   },
   "water_skin": {
    "status": "prelaunch",
@@ -581,14 +580,6 @@
   }
  },
  "ask_threads": {
-  "household": {
-   "thread": "Build household items pipeline",
-   "items": [
-    "book_stack",
-    "kettle",
-    "tv"
-   ]
-  },
   "devices": {
    "thread": "Build electronics and tools pipeline",
    "items": [
