@@ -2065,7 +2065,7 @@ def districtisland():
       for k in range(nsb_):
         a0_ = 2 * math.pi * (k + off_) / nsb_; a1_ = 2 * math.pi * (k + 1 + off_) / nsb_; rm_ = (ri_f(a0_) + ro_f(a0_)) / 2; g_ = 1.2 / rm_
         sector_slab(ri_f, ro_f, a0_ + g_, a1_ - g_, zg0_, zg0_ + gt_, mixes[(k + band_) % 3], 'green_roof')
-        sector_slab(ri_f, ro_f, a1_ - g_, a1_ + g_, zg0_, zg0_ + gt_ - 0.02, gravel, 'roof_path', n=1)   # radial path
+        sector_slab(ri_f, ro_f, a1_ - g_, a1_ + g_, zg0_, zg0_ + gt_ - 0.025, gravel, 'roof_path', n=1)   # radial path, 5 mm under the ring path (the ring's chords overlap its ends by mm: equal tops were coplanar faces)
     import random as _rnd
     rg_ = _rnd.Random(F.get('seed', 7))
     for k in range(F.get('roof_clumps', 16)):   # shrub clumps either side of the path
