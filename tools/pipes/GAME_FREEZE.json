@@ -667,7 +667,7 @@
   "shaggy_beast": {
    "status": "prelaunch",
    "glb": "pipes/nature19/shaggy_beast.glb",
-   "source": "nature thread CPU build 19 Dec v2 (flb540 b98f1f24): 4000 tinted lock cards + short coat, LOD0/1/2 37k/13k/5.6k",
+   "source": "nature thread CPU build 19 Dec v3 (flb540 95f6cc43): clumped wavy locks w/ light tips, forelock, keratin horns, LOD0/1/2",
    "note": "placeholder until the redo; must be replaced before launch"
   }
  },

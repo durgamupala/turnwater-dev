@@ -819,8 +819,8 @@
   "status": "prelaunch",
   "pipeline": "nature",
   "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/shaggy_beast_v2_cpu_19dec.jpg",
-  "decided": "2026-12-19T21:15Z",
-  "note": "Decided by asset thread on the owner bar, by eye. v2 (21:15): warm brown, legs/neck coated, beard: body now reads as a shaggy ox at game distance. Still PRELAUNCH because the head is a crumpled mass of flaky scale-like patches (worst on LOD1/LOD2) and the horn bases carry pale blotches; locks hang as straight even strips (no clumps, waves or sun-bleached tips). Redo: smooth/rebuild the head mesh under the short coat, horn base dark keratin ring, clumped wavy locks with lighter tips. v1 note: cards read as a grass skirt, near-black coat (fixed)."
+  "review_image": "review/nature_release1_19dec/shaggy_beast_v3_cpu_19dec.jpg",
+  "decided": "2026-12-19T21:50Z",
+  "note": "Decided by asset thread on the owner bar, by eye. v3 (21:50): locks now clumped/wavy with light tips, horns one keratin colour: body reads well. Still PRELAUNCH: crown between the horns is torn thin flaps with pale specks, visible at game distance in every view; face lost a readable muzzle/eye. Fix: voxel-remesh the head region into a closed surface (then shrinkwrap/transfer weights+UVs) or graft a clean CC0 bovine head; no pod until it passes on CPU."
  }
 }
