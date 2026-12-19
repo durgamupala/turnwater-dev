@@ -44,18 +44,30 @@ export class Terrain {
   }
   coverAt(x: number, z: number) { const C = this.maps.cover; return { woods: this.px(C, x, z, 0), scrub: this.px(C, x, z, 1), canopy: this.px(C, x, z, 2) }; }
 
+  // packed grids (tools/game/pack_region.py) when the browser can gunzip, else the raw .bin
+  private static async grid(base: string, name: string): Promise<ArrayBuffer> {
+    const gz = name === 'height' ? 'height.d16.pack' : name + '.pack';
+    if ('DecompressionStream' in window) { const r = await fetch(base + gz); if (r.ok && r.body) {
+      const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      if (name !== 'height') return buf;
+      const b = new Uint8Array(buf), n = b.length / 2, out = new Uint16Array(n), res = Math.round(Math.sqrt(n));
+      for (let j = 0; j < res; j++) { let v = 0; for (let i = 0; i < res; i++) { const k = j * res + i; v = (v + (b[k] | (b[n + k] << 8))) & 0xffff; out[k] = v; } }
+      return out.buffer; } }
+    return (await fetch(base + name + '.bin')).arrayBuffer();
+  }
+
   static async load(name: string) {
     const t = new Terrain();
     const base = url(`regions/${name}/`);
     t.info = await (await fetch(base + 'region.json')).json();
-    const raw = new Uint16Array(await (await fetch(base + 'height.bin')).arrayBuffer());
+    const raw = new Uint16Array(await Terrain.grid(base, 'height'));
     const k = (t.info.height_max_m - t.info.height_min_m) / 65535; t.h = new Float32Array(raw.length);
     // centre the heights on the valley floor so y=0 is near the river
     for (let i = 0; i < raw.length; i++) t.h[i] = raw[i] * k;
     t.half = t.info.size_m / 2;
     const f = Math.max(1, Math.round(3.90625 / t.info.cell_m)); t.CHUNK = CHUNK0 * f; t.LEVELS = LEVELS0.map((l) => l * f);
     if ((t.info as any).water) {
-      const [w, fl] = await Promise.all(['water.bin', 'flow.bin'].map((n) => fetch(base + n).then((r) => r.arrayBuffer())));
+      const [w, fl] = await Promise.all(['water', 'flow'].map((n) => Terrain.grid(base, n)));
       t.water = new Uint16Array(w); t.flow = new Int8Array(fl);
     }
     t.material = await makeGroundMaterial(base, t.info);
