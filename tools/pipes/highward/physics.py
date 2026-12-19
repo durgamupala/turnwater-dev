@@ -120,6 +120,69 @@ if form == 'skytram':
                'hull_sphere_equiv_d_m': round((6 * hull_m3 / math.pi) ** (1 / 3), 1), 'floor_z_m': round(zf, 3) if zf else None,
                'clear_height_m': round(ch, 3) if ch else None, 'board_half_w_m': round(bw_, 3), 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
   notes.append('lift hull must displace %.0f m3 at %d m (ISA %.3f kg/m3) with a 10%% margin: a separate item (hw_lift_hull)' % (hull_m3, alt, rho_a))
+elif form == 'glassbridge' and F.get('suspension'):
+  # ---- 19 Dec: glass SUSPENSION footbridge (the real cousin of a long glass bridge). Two parabolic main cables carry
+  # the deck through hangers; backstays run over the tower saddles to anchor blocks bolted into rock. Checks, all from
+  # the spec numbers that the form also draws: cable and hanger stress vs strand strength / 2.2, tower legs in
+  # compression + buckling, anchors (rock bolts + block weight) vs backstay pull x 1.5, the edge girders between
+  # hangers (span/360, S355/1.5), and the first vertical + lateral frequencies kept out of the footfall bands
+  # (Setra 2006: vertical 1.0-2.6 Hz, lateral 0.5-1.2 Hz) unless tuned mass dampers (spec tmd) are drawn and sized.
+  L = F['span_m']; Wd = F.get('deck_w', 3.4); fs = F.get('sag_m', L / 11.0); s_h = L / max(2, int(round(L / F.get('hanger_m', 3.0))))
+  E_s = 210e9; fy = 355e6; fu = F.get('strand_fu_MPa', 1770.0) * 1e6; zd = F.get('deck_z', 1.6)
+  q_c = max(2.5, min(5.0, 2.0 + 120.0 / (L + 30.0)))   # EN 1991-2 5.3.2.1 crowd load on a long footbridge, kPa
+  m_lin = (kg['glass'] + kg['parts'] + kg['skin']) / (L + 2 * F.get('backstay_m', 7.0))   # kg/m: towers/cables/anchors smeared over the cable length (conservative)
+  dead = m_lin * G0; live = q_c * 1000 * (Wd - 0.2); w = dead + live
+  H = w * L ** 2 / (8 * fs); slope = 4 * fs / L; T_main = H * math.sqrt(1 + slope ** 2)   # both cables together
+  rc = F.get('cable_r', 0.045); A_c = math.pi * rc ** 2 * 0.75   # locked-coil/strand fill ~0.75 of the circle
+  sig_c = T_main / 2 / A_c
+  if sig_c > fu / 2.2: issues.append('main cable stress %.0f MPa > %.0f MPa (strand / 2.2)' % (sig_c / 1e6, fu / 2.2 / 1e6))
+  T_h = w * s_h / 2; A_h = math.pi * F.get('hanger_r', 0.018) ** 2 * 0.75; sig_h = T_h / A_h
+  if sig_h > fu / 2.2: issues.append('hanger stress %.0f MPa > %.0f MPa' % (sig_h / 1e6, fu / 2.2 / 1e6))
+  # backstay: saddle (zt) down to the anchor point at deck + 1.0, back_m behind the tower
+  zt = zd + F.get('cable_low_m', 1.7) + fs; back = F.get('backstay_m', 7.0); drop = zt - (zd + 1.0)
+  T_back = H / 2 * math.sqrt(1 + (drop / back) ** 2)   # per cable: horizontal balances the main span at a free saddle
+  V_leg = H / 2 * (slope + drop / back)   # per leg: vertical from the main span + the backstay
+  rt = F.get('tower_r', 0.3); tt = F.get('tower_t', 0.025); Lt = zt + 0.5 - (zd - 0.2)
+  A_t = math.pi * (rt ** 2 - (rt - tt) ** 2); I_t = math.pi / 4 * (rt ** 4 - (rt - tt) ** 4)
+  P_cr = math.pi ** 2 * E_s * I_t / (2.0 * Lt) ** 2   # cantilever out of the portal plane (K = 2)
+  if V_leg / A_t > fy / 1.5: issues.append('tower leg stress %.0f MPa > %.0f MPa' % (V_leg / A_t / 1e6, fy / 1.5 / 1e6))
+  if V_leg * 2.0 > P_cr: issues.append('tower leg buckles: load %.0f kN x 2 > Euler %.0f kN' % (V_leg / 1e3, P_cr / 1e3))
+  ab = F.get('anchor_m', [2.4, 1.6, 1.4]); W_blk = ab[0] * ab[1] * ab[2] * 2300 * G0
+  R_anc = F.get('anchor_bolts', 0) * F.get('bolt_kN', 400.0) * 1e3 + 0.5 * W_blk   # rock bolts (design capacity) + block friction
+  if R_anc < 1.5 * T_back: issues.append('cable anchor holds %.0f kN < 1.5 x backstay pull %.0f kN' % (R_anc / 1e3, T_back / 1e3))
+  # edge girders (rolled channels) between hangers carry half the deck each
+  hg = F.get('edge_h', 0.45); bg = F.get('edge_b', 0.2); tg = F.get('edge_t', 0.02)
+  A_g = hg * tg + 2 * (bg - tg) * tg; I_g = tg * hg ** 3 / 12 + 2 * (bg - tg) * tg * (hg / 2 - tg / 2) ** 2
+  m_deck = (kg['glass'] + kg['parts'] * 0.5) / L   # deck share of the steel; towers/anchors are not on the bay
+  w_g = (m_deck * G0 + live) / 2; d_b = 5 * w_g * s_h ** 4 / (384 * E_s * I_g); sig_b = w_g * s_h ** 2 / 8 * (hg / 2) / I_g
+  if d_b > s_h / 360: issues.append('deck bay deflection %.1f mm > %.1f mm' % (d_b * 1e3, s_h / 360 * 1e3))
+  if sig_b > fy / 1.5: issues.append('edge girder stress %.0f MPa > %.0f MPa' % (sig_b / 1e6, fy / 1.5 / 1e6))
+  # frequencies: first antisymmetric vertical mode of the stiffened cable (n = 2), dead-load H; lateral = deck plate
+  # (two channels at +-Wd/2) as a simple beam
+  H_d = dead * L ** 2 / (8 * fs); EI_d = 2 * E_s * I_g; n_ = 2
+  f_v = n_ / (2 * L) * math.sqrt(H_d / m_lin + (n_ * math.pi / L) ** 2 * EI_d / m_lin)
+  I_lat = 2 * A_g * (Wd / 2) ** 2; f_l = math.pi / (2 * L ** 2) * math.sqrt(E_s * I_lat / m_lin)
+  tmd = F.get('tmd', {}); tm_kg = tmd.get('kg', 0) * tmd.get('n', 0); modal = m_lin * L / 2
+  damped = tm_kg >= 0.02 * modal   # >= 2 % of the modal mass (Millennium Bridge retrofit practice)
+  for nm_, f_, lo_, hi_ in (('vertical', f_v, 1.0, 2.6), ('lateral', f_l, 0.5, 1.2)):
+    if lo_ <= f_ <= hi_:
+      if damped: notes.append('%s f1 %.2f Hz is in the footfall band %.1f-%.1f Hz: carried by %d tuned mass dampers (%.0f kg, %.1f %% of modal mass)' % (nm_, f_, lo_, hi_, tmd.get('n', 0), tm_kg, 100 * tm_kg / modal))
+      else: issues.append('%s f1 %.2f Hz is in the footfall band %.1f-%.1f Hz and no tuned mass dampers are drawn' % (nm_, f_, lo_, hi_))
+  rail = ray((0.0, Wd / 2 - 0.05, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  if rail_h < 1.08: issues.append('handrail %.2f m above the deck < 1.10 m' % rail_h)
+  l_ = ray((0.37, 0.0, zd + 0.9), (0, 1, 0)); r_ = ray((0.37, 0.0, zd + 0.9), (0, -1, 0)); cw = (l_[0].y - r_[0].y) if (l_ and r_) else 0
+  if cw < 2.4: issues.append('clear width %.2f m < 2.4 m (two prams pass)' % cw)
+  hd = ray((0.37, 0.0, zd + 0.3), (0, 0, 1), far=4.0); head = (hd[0].z - zd) if hd else 99
+  if head < 2.5: issues.append('headroom %.2f m < 2.5 m over the walkway' % head)
+  gs = ray((L * 0.25 + 0.43, 0.0, zd + 0.5), (0, 0, -1))
+  floor_glass = bool(gs) and gs[1] is not None and L0.data.polygons[gs[1]].material_index in glass_idx
+  if not floor_glass: issues.append('walking surface is not glass at quarter span')
+  func.update({'how': 'hangs', 'span_m': L, 'sag_m': fs, 'crowd_kPa': round(q_c, 2), 'deck_kg_m': round(m_lin, 1),
+               'load_N_m': {'dead': round(dead), 'crowd': round(live)}, 'cable_H_kN': round(H / 1e3), 'cable_stress_MPa': round(sig_c / 1e6),
+               'hanger_stress_MPa': round(sig_h / 1e6), 'backstay_kN': round(T_back / 1e3), 'tower_leg_kN': round(V_leg / 1e3), 'tower_euler_kN': round(P_cr / 1e3),
+               'anchor_kN': round(R_anc / 1e3), 'bay_deflection_mm': round(d_b * 1e3, 2), 'edge_girder_MPa': round(sig_b / 1e6),
+               'f1_vertical_Hz': round(f_v, 2), 'f1_lateral_Hz': round(f_l, 2), 'handrail_m': round(rail_h, 3), 'clear_width_m': round(cw, 3),
+               'headroom_m': round(head, 2), 'glass_walk_surface': floor_glass, 'glass_area_m2': round(glass_area, 1)})
 elif form == 'glassbridge':
   # ---- footbridge: two steel box girders carry dead + crowd load; deflection, stress, first vertical frequency
   L = F['span_m']; Wd = F.get('deck_w', F['bbox_m'][1]); h = F['girder_h']; b = F['girder_b']; t = F.get('girder_t', 0.02); E_s = 210e9; fy = 355e6

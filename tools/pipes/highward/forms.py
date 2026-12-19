@@ -188,7 +188,7 @@ def skytram():
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
   silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
-  roofp = _mat('hw_roof', None, 'blue_metal_plate', 1.5, target=(0.32, 0.32, 0.31), contrast=0.15, rough=0.55, smooth=True)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a); rusty_painted_metal at contrast 0.5 read as blotchy concrete (13 Dec)
+  roofp = _mat('hw_roof', None, 'blue_metal_plate', 1.5, target=tuple(F.get('roof', (0.32, 0.32, 0.31))), contrast=0.15, rough=0.55, smooth=True)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a); rusty_painted_metal at contrast 0.5 read as blotchy concrete (13 Dec)
   carr = _mat('hw_carriage', None, 'blue_metal_plate', 1.5, target=(0.16, 0.17, 0.18), contrast=0.15, rough=0.4, smooth=True)   # carriage + hanger: dark grey painted steel, like real tram carriages
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
   dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
@@ -561,7 +561,7 @@ def skytram():
     zdf_ = zfl + 2.29
     for sgn in (-1, 1):
       yk_ = side_y(0.0, zdf_) - 0.01; yo2_ = yo_ + 0.1
-      panel(V3((0, sgn * (yk_ + yo2_) / 2, zdf_)), (xd1 - xd0 + 0.16, yo2_ - yk_, 0.006), steel, pitch=0, bevel=0.2)
+      panel(V3((0, sgn * (yk_ + yo2_ - 0.006) / 2, zdf_)), (xd1 - xd0 + 0.16, yo2_ - 0.006 - yk_, 0.006), steel, pitch=0, bevel=0.2)   # ends 6 mm inside the lip's outer face (flush ends welded into a coplanar pair in lod, 19 Dec)
       panel(V3((0, sgn * (yo2_ - 0.004), zdf_ - 0.02)), (xd1 - xd0 + 0.16, 0.008, 0.04), steel, bevel=0.2)   # turned-down lip
   if F.get('wear_paint', False):
     dust_ = (0.2, 0.18, 0.15)
@@ -588,6 +588,7 @@ def glassbridge():
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
   gl = glass_mat(); glf = glass_mat('hw_glass_floor', (0.8, 0.9, 0.88), 0.06)   # floor glass: fritted anti-slip top, a little hazier
   x0, x1 = -span / 2, span / 2
+  if F.get('suspension'): return _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber, lens, gl, glf)
   for sx in (-1, 1):   # landings: cast-stone blocks the girders bear on, top flush with the deck
     xc = sx * (span / 2 + land / 2 - 0.3)
     panel(V3((xc, 0, zd / 2 - 0.05)), (land, Wd + 0.6, zd - 0.1), stone, bevel=0.03)
@@ -624,6 +625,83 @@ def glassbridge():
       xa = x0 + span * i / npn + 0.006; xb_ = x0 + span * (i + 1) / npn - 0.006
       sheet_grid([[(xa, ys, zd + 0.08), (xa, ys, zd + 1.06)], [(xb_, ys, zd + 0.08), (xb_, ys, zd + 1.06)]], gl, 0.024, 'baluster_glass')
     bar(V3((x0 - 0.2, ys, zd + 1.1)), V3((x1 + 0.2, ys, zd + 1.1)), 0.028, stainless, sides=20)
+    panel(V3((0, ys - sy * 0.03, zd + 1.06)), (span, 0.025, 0.012), lens, bevel=0.3)
+    feat('handrail_light_%s' % ('north' if sy > 0 else 'south'), 'light', V3((0, ys - sy * 0.03, zd + 1.05)), dir=V3((0, -sy * 0.3, -1)), colour=[1.0, 0.92, 0.8], lumens=1800, source='led', tags=['light'])
+    USE.append(('hold', 0.0, ys - sy * 0.15, zd + 1.0))
+  USE.append(('walk', 0.0, 0.0, zd)); USE.append(('look', span * 0.25, 0.0, zd)); USE.append(('lean', -span * 0.2, W2 - 0.4, zd))
+  feat('glass_floor', 'control', V3((0, 0, zd)), does='walk on laminated glass and see straight down', tags=['walk_surface'])
+
+
+def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber, lens, gl, glf):
+  """19 Dec: the real cousin of a long glass footbridge is a GLASS SUSPENSION BRIDGE (Zhangjiajie, Shanchuan,
+  Nizhuhe), not a short box-girder beam: two portal towers, two main cables hanging in a parabola, vertical hangers
+  every few metres to outriggers on the cross beams, a shallow steel deck frame with laminated glass floor panels,
+  glass balustrades. The cables run back over the towers to gravity anchor blocks in the landings. physics.py checks
+  cable and hanger stress, tower legs, the anchor blocks against sliding, the deck bay between hangers and the
+  first vertical frequency. Everything is read from the spec fit block (sag_m, hanger_m, cable_r, tower_r ...)."""
+  W2 = Wd / 2; x0, x1 = -span / 2, span / 2
+  f_ = F.get('sag_m', span / 11.0); s_ = F.get('hanger_m', 3.0); rc = F.get('cable_r', 0.06); rt = F.get('tower_r', 0.3)
+  yc = W2 + F.get('cable_out_m', 0.3)   # cable plane, just outside the deck edge
+  zc0 = zd + F.get('cable_low_m', 1.7)  # cable low point at midspan, above the handrail
+  zt = zc0 + f_                         # cable saddle on the tower top
+  back = F.get('backstay_m', 7.0); za = F.get('anchor_z', 0.6)
+  hg = F.get('edge_h', 0.45); bg = F.get('edge_b', 0.25); zgt = zd - 0.09
+  white = steel
+  # landings: one stone block per end from the tower base back past the anchor, top 5 mm under the deck top
+  for sx in (-1, 1):
+    xa, xb_ = sx * (span / 2 - 0.6), sx * (span / 2 + land)
+    xc = (xa + xb_) / 2; Ll = abs(xb_ - xa)
+    panel(V3((xc, 0, zd / 2 - 0.05)), (Ll, Wd + 2 * (yc - W2) + 2 * rt + 1.2, zd - 0.1), stone, bevel=0.03)
+    panel(V3((xc, 0, zd - 0.05)), (Ll - 0.2, Wd + 0.4, 0.1), grip, bevel=0.05)
+    USE.append(('step', sx * (span / 2 + 1.5), 0.0, zd))
+    # gravity anchor block for each backstay, rising out of the landing
+    for sy in (-1, 1):
+      ax = sx * (span / 2 + back)
+      ab = F.get('anchor_m', [2.4, 1.6, 1.4])
+      panel(V3((ax + sx * 0.4, sy * yc, zd + ab[2] / 2 - 0.12)), (ab[0], ab[1], ab[2]), stone, bevel=0.04)
+  # portal towers: two tube legs either side of the deck, a cross head at the top and a strut under the saddles
+  for sx in (-1, 1):
+    xt = sx * span / 2
+    for sy in (-1, 1):
+      steel_tube(V3((xt, sy * yc, zd - 0.2)), V3((xt, sy * yc, zt + 0.5)), rt, white, sides=20)
+      panel(V3((xt, sy * yc, zd - 0.04)), (rt * 3.2, rt * 3.2, 0.12), stainless, bevel=0.1)   # base plate bolted down on the landing, 2 cm proud
+      panel(V3((xt, sy * yc, zt + 0.18)), (rt * 2.6, rt * 1.6, 0.36), stainless, bevel=0.15)   # cable saddle
+    panel(V3((xt, 0, zt + 0.75)), (rt * 1.6, 2 * yc + 2 * rt, 0.5), white, bevel=0.1)   # cross head
+    panel(V3((xt, 0, zt - 1.6)), (rt * 1.2, 2 * yc - 2 * rt + 0.02, 0.36), white, bevel=0.1)   # lower strut, clear of the walkway (zt - 1.6 well above head height)
+  # main cables (parabola) + backstays, as one polyline each side; hangers every s_ to the cross-beam outriggers
+  nb = max(2, int(round(span / s_))); s_ = span / nb
+  def zc(x): return zc0 + 4 * f_ * (x / span) ** 2
+  for sy in (-1, 1):
+    pts = [V3((-(span / 2 + back), sy * yc, zd + 1.0))]
+    pts += [V3((x0 + span * i / 40, sy * yc, zc(x0 + span * i / 40))) for i in range(41)]
+    pts += [V3((span / 2 + back, sy * yc, zd + 1.0))]
+    tube(pts, rc, stainless, taper=0.0, seg=10, wide=1.0, tall=1.0)
+    for i in range(1, nb):
+      x = x0 + s_ * i
+      steel_tube(V3((x, sy * yc, zgt - 0.12)), V3((x, sy * yc, zc(x) - rc * 0.5)), F.get('hanger_r', 0.018), stainless, sides=8)
+      panel(V3((x, sy * yc, zc(x) - rc - 0.04)), (0.09, 0.09, 0.1), stainless, bevel=0.2)   # cable clamp
+  # deck frame: two white edge girders, cross beams at every hanger with outriggers to the cable planes
+  tg = F.get('edge_t', 0.02)
+  for sy in (-1, 1):   # edge girders: rolled channels, web on the outer face, flanges pointing in (open side hidden under the deck)
+    yo = sy * W2; yi = sy * (W2 - bg); yw = sy * (W2 - tg); zb = zgt - hg
+    prof = [(yo, zb), (yi, zb), (yi, zb + tg), (yw, zb + tg), (yw, zgt - tg), (yi, zgt - tg), (yi, zgt), (yo, zgt)]
+    _loft([[(x, y_, z_) for y_, z_ in prof] for x in (x0 - 0.5, x1 + 0.5)], white, 'edge_girder')
+  for i in range(nb + 1):
+    x = x0 + s_ * i
+    panel(V3((x, 0, zgt - 0.2)), (0.18, 2 * yc + 0.2, 0.26), white, bevel=0.06)   # cross beam out to the hanger anchors
+  for i in range(nb):   # glass floor panels per bay, on rubber pads, 8 mm joints
+    xa = x0 + s_ * i + 0.004; xb_ = x0 + s_ * (i + 1) - 0.004
+    panel(V3(((xa + xb_) / 2, 0, zgt + 0.01)), (xb_ - xa, Wd - 0.1, 0.02), rubber, bevel=0.2)
+    sheet_grid([[(xa, -W2 + 0.06, zd - 0.04), (xa, W2 - 0.06, zd - 0.04)], [(xb_, -W2 + 0.06, zd - 0.04), (xb_, W2 - 0.06, zd - 0.04)]], glf, 0.066, 'floor_glass')
+  for sy in (-1, 1):   # balustrade: glass in a stainless shoe, handrail, light line
+    ys = sy * (W2 - 0.05)
+    secs = [[(x, ys - 0.04, zd - 0.06), (x, ys + 0.04, zd - 0.06), (x, ys + 0.04, zd + 0.1), (x, ys - 0.04, zd + 0.1)] for x in (x0 - 0.5, x1 + 0.5)]
+    _loft(secs, stainless, 'shoe')
+    npn = int(span / 1.5)
+    for i in range(npn):
+      xa = x0 + span * i / npn + 0.006; xb_ = x0 + span * (i + 1) / npn - 0.006
+      sheet_grid([[(xa, ys, zd + 0.08), (xa, ys, zd + 1.06)], [(xb_, ys, zd + 0.08), (xb_, ys, zd + 1.06)]], gl, 0.024, 'baluster_glass')
+    bar(V3((x0 - 0.5, ys, zd + 1.1)), V3((x1 + 0.5, ys, zd + 1.1)), 0.028, stainless, sides=20)
     panel(V3((0, ys - sy * 0.03, zd + 1.06)), (span, 0.025, 0.012), lens, bevel=0.3)
     feat('handrail_light_%s' % ('north' if sy > 0 else 'south'), 'light', V3((0, ys - sy * 0.03, zd + 1.05)), dir=V3((0, -sy * 0.3, -1)), colour=[1.0, 0.92, 0.8], lumens=1800, source='led', tags=['light'])
     USE.append(('hold', 0.0, ys - sy * 0.15, zd + 1.0))
