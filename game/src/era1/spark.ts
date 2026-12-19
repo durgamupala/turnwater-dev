@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadModel, url } from '../assets';
+import { FallingTree } from './fallTree';
 import { Flipbook, BoltMesh } from '../fx';
 import type { Terrain } from '../world/terrain';
 import type { TimePowers } from '../opening/uninvent';
@@ -24,7 +25,10 @@ export class SparkChapter {
     const at = (a: number, d: number) => { const x = CAMP.x + Math.cos(a) * d, z = CAMP.z + Math.sin(a) * d; return new THREE.Vector3(x, terrain.heightAt(x, z), z); };
     const place = async (id: string, p: THREE.Vector3, yaw: number) => { const m = await loadModel(id); m.root.position.copy(p).add(new THREE.Vector3(0, -m.box.min.y - 0.02, 0)); m.root.rotation.y = yaw; c.group.add(m.root); return m.root; };
     const ws = at(-0.5, 16), cp = at(0.9, 19), tree = at(2.0, 34);
-    c.targets = [{ kind: 'old_tree', pos: tree, root: null }, { kind: 'wood_store', pos: ws, root: await place('wood_store', ws, 1.1) }, { kind: 'clay_pit', pos: cp, root: await place('clay_pit', cp, -0.4) }];
+    // the old tree is the frozen silver_birch_fall (its clip throws the top toward model +x, turned here to face downhill); it goes over when the bolt is let land on it
+    const dh = new THREE.Vector2(terrain.heightAt(tree.x - 10, tree.z) - terrain.heightAt(tree.x + 10, tree.z), terrain.heightAt(tree.x, tree.z - 10) - terrain.heightAt(tree.x, tree.z + 10));
+    try { c.birch = await FallingTree.load(terrain, tree, Math.atan2(-dh.y, dh.x)); c.group.add(c.birch.root); if (new URLSearchParams(location.search).has('fell')) c.birch.skip(); } catch { c.birch = null; }
+    c.targets = [{ kind: 'old_tree', pos: tree, root: c.birch?.root ?? null }, { kind: 'wood_store', pos: ws, root: await place('wood_store', ws, 1.1) }, { kind: 'clay_pit', pos: cp, root: await place('clay_pit', cp, -0.4) }];
     const path = await (await fetch(url('fx/lightning_strike_bolt.json'))).json();
     c.lowX = path.segments.filter((g: any) => g.main).reduce((m: any, g: any) => (g.b[2] < m.b[2] ? g : m)).b[0];
     c.bolt = await Flipbook.load(url('fx/'), 'lightning_strike', c.boltLight, c.lowX); c.bolt.t = 1e9; c.group.add(c.bolt.mesh, c.flash);
@@ -47,7 +51,7 @@ export class SparkChapter {
     for (let i = 0; i < 3; i++) { const b = m.root.clone(true), a = i * 2.1 + 0.4, x = p.x + Math.cos(a) * 1.6, z = p.z + Math.sin(a) * 1.6;
       b.position.set(x, this.terrain.heightAt(x, z) - m.box.min.y, z); b.rotation.y = a * 1.3; this.group.add(b); }
     this.fired = true; }
-  fired = false;
+  fired = false; birch: FallingTree | null = null;
   update(dt: number, dtReal: number) {
     if (!this.bolt) return; const held = this.powers.scale < 0.3; this.t += dtReal;
     this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt);
@@ -56,8 +60,8 @@ export class SparkChapter {
     this.flash.intensity = live ? 2e4 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;
     (this.ring.material as THREE.MeshBasicMaterial).opacity = held && live ? 0.6 + 0.3 * Math.sin(this.t * 6) : 0;
     this.label.style.opacity = held && live && !this.struck ? '1' : '0';
-    if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; if (this.aim === 'clay_pit') void this.bake(); }   // released: it lands where you aimed
+    if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
     if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
-    this.wasHeld = held;
+    this.birch?.update(dt); this.wasHeld = held;
   }
 }
