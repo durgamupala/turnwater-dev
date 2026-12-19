@@ -131,7 +131,7 @@ export class Scatter {
         // trees past the cap dropped out at random (the list is in tile order, not by distance)
         const L = new Layer(n, vs, imp ? Math.ceil(Math.PI * impD * impD / 180 * 1.3) + 16 : low ? 480 : 900, R, low ? 40 : 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
         if (low) for (const e of L.meshes) if (e.lod === 1) e.im.castShadow = false;
-        if (imp) { L.impDist = impD; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, low ? 1400 : 3200); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
+        if (imp) { L.impDist = impD; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, Math.ceil(Math.PI * R * R / 180 * 1.3 / vs.length) + 16); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
       }
     }
     return s;
