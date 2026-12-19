@@ -1,0 +1,44 @@
+import * as THREE from 'three';
+import { url } from '../assets';
+import { loadSky, applySky, aimSun, Meter } from '../look';
+import { Terrain } from '../world/terrain';
+import { Controls } from '../controls';
+
+// The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
+//   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
+export async function makeWorld(renderer: THREE.WebGLRenderer) {
+  const q = new URLSearchParams(location.search);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 30000);
+  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon');
+  applySky(scene, sky);
+  // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
+  scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
+  const terrain = await Terrain.load(q.get('region') ?? 'valley');
+  scene.add(terrain.group);
+  const ctl = new Controls(renderer.domElement);
+  const at = (q.get('at') ?? '0,0').split(',').map(Number);
+  const lk = (q.get('look') ?? '200,-4').split(',').map(Number);
+  ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
+  const eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
+  const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
+  const meter = new Meter(); let first = true;
+  terrain.update(pos);
+  (window as any).__ready = 'world';
+  (window as any).__terrain = terrain;
+  function update(dt: number) {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    const mv = ctl.move(dt, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
+    const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
+    pos.addScaledVector(f, mv.y).addScaledVector(r, mv.x);
+    const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
+    const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
+    camera.position.copy(pos);
+    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
+    terrain.update(pos);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
+    meter.update(renderer, scene, camera, sky.ev, dt, first); first = false;
+  }
+  return { scene, camera, update };
+}

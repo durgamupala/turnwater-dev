@@ -1,0 +1,137 @@
+import * as THREE from 'three';
+import { url } from '../assets';
+import { groundMaterial } from '../ground';
+
+// A playable region of Veyra: real landform from the terrain pipeline (Copernicus GLO-30, tools/game/region.py), drawn
+// as chunks whose detail follows the camera, and dressed with the pipelines' scanned ground materials mixed by the
+// region's own layer map (meadow / dry grass / mud & riverbank / rock) plus rock on steep faces.
+// World space: x east, z south, y up, metres, region centred on the origin.
+
+export interface RegionInfo { res: number; size_m: number; cell_m: number; height_min_m: number; height_max_m: number; layers: string; attribution: string }
+
+const CHUNK = 64;              // cells per chunk side at full source resolution (~250 m)
+const LEVELS = [0.25, 1, 2, 4, 8]; // vertex step in source cells: 0.25 = ~1 m (detail added), 8 = ~31 m
+const RANGES = [140, 420, 900, 1700, Infinity];
+
+// small-scale relief the 30 m DEM cannot hold (hummocks, ruts), deterministic so every system agrees on the ground
+function hash(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x: number, y: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(xi, yi), hash(xi + 1, yi), u), THREE.MathUtils.lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v) * 2 - 1;
+}
+function detail(x: number, z: number) { let s = 0, a = 0.22, f = 0.09; for (let i = 0; i < 4; i++) { s += a * vnoise(x * f, z * f); a *= 0.5; f *= 2.1; } return s; }
+
+export class Terrain {
+  group = new THREE.Group();
+  h!: Float32Array; info!: RegionInfo; half = 0;
+  private chunks: { mesh: THREE.Mesh; level: number; cx: number; cz: number; geos: (THREE.BufferGeometry | null)[] }[] = [];
+  material!: THREE.MeshStandardMaterial;
+
+  static async load(name: string) {
+    const t = new Terrain();
+    const base = url(`regions/${name}/`);
+    t.info = await (await fetch(base + 'region.json')).json();
+    const raw = new Uint16Array(await (await fetch(base + 'height.bin')).arrayBuffer());
+    const k = (t.info.height_max_m - t.info.height_min_m) / 65535; t.h = new Float32Array(raw.length);
+    // centre the heights on the valley floor so y=0 is near the river
+    for (let i = 0; i < raw.length; i++) t.h[i] = raw[i] * k;
+    t.half = t.info.size_m / 2;
+    t.material = await makeGroundMaterial(base, t.info);
+    const n = (t.info.res - 1) / CHUNK;
+    for (let cz = 0; cz < n; cz++) for (let cx = 0; cx < n; cx++) {
+      const mesh = new THREE.Mesh(undefined, t.material); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = true;
+      t.group.add(mesh); t.chunks.push({ mesh, level: -1, cx, cz, geos: [] });
+    }
+    return t;
+  }
+
+  // source grid height, bicubic (Catmull-Rom) so ~1 m vertices don't show the 4 m grid
+  private src(i: number, j: number) { const r = this.info.res; i = Math.max(0, Math.min(r - 1, i)); j = Math.max(0, Math.min(r - 1, j)); return this.h[j * r + i]; }
+  heightAtGrid(gx: number, gz: number) {
+    const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
+    const cr = (p0: number, p1: number, p2: number, p3: number, t: number) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+    const row = (jj: number) => cr(this.src(i - 1, jj), this.src(i, jj), this.src(i + 1, jj), this.src(i + 2, jj), fx);
+    return cr(row(j - 1), row(j), row(j + 1), row(j + 2), fz);
+  }
+  // world height at (x, z) metres, including the fine relief
+  heightAt(x: number, z: number) { const c = this.info.cell_m; return this.heightAtGrid((x + this.half) / c, (z + this.half) / c) + detail(x, z); }
+  normalAt(x: number, z: number, out = new THREE.Vector3()) { const e = 0.5; return out.set(this.heightAt(x - e, z) - this.heightAt(x + e, z), 2 * e, this.heightAt(x, z - e) - this.heightAt(x, z + e)).normalize(); }
+
+  private build(cx: number, cz: number, level: number) {
+    const step = LEVELS[level], cells = Math.round(CHUNK / step), c = this.info.cell_m;
+    const n = cells + 1, skirt = 4 * n; const pos = new Float32Array((n * n + skirt) * 3), nor = new Float32Array((n * n + skirt) * 3), uv = new Float32Array((n * n + skirt) * 2);
+    const x0 = cx * CHUNK, z0 = cz * CHUNK; const S = this.info.res - 1;
+    const v = new THREE.Vector3();
+    const put = (k: number, gx: number, gz: number, drop: number) => {
+      const wx = gx * c - this.half, wz = gz * c - this.half;
+      const y = (step < 1 ? this.heightAt(wx, wz) : this.heightAtGrid(gx, gz) + (step <= 1 ? detail(wx, wz) : 0)) - drop;
+      pos[k * 3] = wx; pos[k * 3 + 1] = y; pos[k * 3 + 2] = wz;
+      this.normalAt(wx, wz, v); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
+      uv[k * 2] = gx / S; uv[k * 2 + 1] = 1 - gz / S;
+    };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(j * n + i, x0 + i * step, z0 + j * step, 0);
+    const idx: number[] = [];
+    for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) { const a = j * n + i, b = a + 1, d = a + n, e = d + 1; idx.push(a, d, b, b, d, e); }
+    // skirts: a curtain hanging under every edge hides cracks between chunks at different detail
+    let k = n * n; const edge = (list: number[]) => { const s0 = k; for (const vi of list) { const gx = x0 + (vi % n) * step, gz = z0 + Math.floor(vi / n) * step; put(k++, gx, gz, 2 + step * 3); } for (let t = 0; t < list.length - 1; t++) { idx.push(list[t], s0 + t, list[t + 1], list[t + 1], s0 + t, s0 + t + 1); } };
+    const top = [...Array(n).keys()], bottom = top.map((i) => (n - 1) * n + i).reverse(), left = top.map((j) => j * n).reverse(), right = top.map((j) => j * n + n - 1);
+    edge(top.slice().reverse()); edge(bottom.slice().reverse()); edge(left.slice().reverse()); edge(right.slice().reverse());
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, k * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(0, k * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, k * 2), 2));
+    g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
+    return g;
+  }
+
+  update(cam: THREE.Vector3) {
+    const c = this.info.cell_m * CHUNK;
+    for (const ch of this.chunks) {
+      const mx = (ch.cx + 0.5) * c - this.half, mz = (ch.cz + 0.5) * c - this.half;
+      const d = Math.max(0, Math.hypot(cam.x - mx, cam.z - mz) - c * 0.71);
+      let lv = RANGES.findIndex((r) => d < r);
+      if (lv !== ch.level) { ch.geos[lv] ??= this.build(ch.cx, ch.cz, lv); ch.mesh.geometry = ch.geos[lv]!; ch.level = lv; if (lv >= 3) ch.geos[0] = null; }
+    }
+  }
+}
+
+// Ground material: the scans mixed by the layer map. Each scan is sampled at two scales blended by a noise field so a
+// 3 m tile never repeats visibly; rock comes in on slopes past ~32 deg whatever the layer map says.
+async function makeGroundMaterial(base: string, info: RegionInfo) {
+  const names = ['leafy_grass', 'sparse_grass', 'brown_mud_02', 'rocky_terrain_02'];
+  const mats = await Promise.all(names.map((n) => groundMaterial(n)));
+  const layers = await new THREE.TextureLoader().loadAsync(base + 'layers.webp'); layers.colorSpace = THREE.NoColorSpace; layers.flipY = true;
+  const m = new THREE.MeshStandardMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0 });
+  const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, uTile: { value: 3.0 } };
+  names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorldP; varying vec3 vWorldN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldN = normalize(mat3(modelMatrix) * objectNormal);');
+    const decl = names.map((_, i) => `uniform sampler2D tD${i}, tN${i}, tA${i};`).join('\n');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
+varying vec3 vWorldP; varying vec3 vWorldN; uniform sampler2D tLayers; uniform float uTile;
+${decl}
+float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), u.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), u.x), u.y); }
+vec4 gW; vec3 gN; float gR; vec3 gC;
+void groundMix() {
+  vec4 L = texture2D(tLayers, vMapUv);
+  float slope = 1.0 - clamp(vWorldN.y, 0.0, 1.0);
+  float rock = max(L.a, smoothstep(0.13, 0.25, slope));
+  vec4 w = vec4(L.r, L.g, L.b, 0.0); w.rgb *= (1.0 - rock); w.a = rock;
+  // break up hard layer edges the way real ground mixes (patches of each other)
+  float bn = gn(vWorldP.xz * 0.18) * 0.6 + gn(vWorldP.xz * 0.9) * 0.4;
+  w = max(w + (bn - 0.5) * 0.35 * (w.r + w.g), 0.0); w /= max(w.r + w.g + w.b + w.a, 1e-4);
+  vec2 wp = vec2(vWorldP.x, -vWorldP.z); vec2 p1 = wp / uTile, p2 = wp / (uTile * 3.7) + 0.31; float mixS = smoothstep(0.35, 0.65, gn(vWorldP.xz * 0.05));
+  gC = vec3(0.0); gN = vec3(0.0); gR = 0.0;
+  ${names.map((_, i) => `{ vec3 c = mix(texture2D(tD${i}, p1).rgb, texture2D(tD${i}, p2).rgb, mixS); vec3 nn = mix(texture2D(tN${i}, p1).xyz, texture2D(tN${i}, p2).xyz, mixS); float r = mix(texture2D(tA${i}, p1).g, texture2D(tA${i}, p2).g, mixS);
+    float wi = w[${i}]; gC += c * wi; gN += nn * wi; gR += r * wi; }`).join('\n  ')}
+}`)
+      .replace('#include <map_fragment>', 'groundMix(); diffuseColor.rgb *= gC;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gR;')
+      .replace('#include <normal_fragment_maps>', `vec3 mapN = gN * 2.0 - 1.0; mapN.xy *= normalScale; normal = normalize( tbn * mapN );`);
+  };
+  // the map/normal/roughness on the base material only switch on the right shader paths (uv, tangent frame)
+  m.map!.colorSpace = THREE.SRGBColorSpace;
+  m.userData.attribution = info.attribution;
+  return m;
+}

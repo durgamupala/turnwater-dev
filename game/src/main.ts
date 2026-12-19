@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { makeRenderer } from './look';
 import { makeOrbit } from './planet/orbit';
 import { makeHall } from './views/hall';
+import { makeWorld } from './views/world';
 
 // Turnwater (fresh game build from 19 Dec: owner lifted the step-1 gate; the game is built from frozen pipeline output).
 //   ?view=orbit           Veyra from orbit (?pshot=full|crescent|limb = the planet pipeline's own cameras)
 //   ?view=hall&id=<item>  one frozen pipeline model, lit and framed like its pipeline photo
+//   ?view=world          the era I valley on foot (?fly to fly)
 //   &shot                 keep the drawing buffer and hide text (render-match captures)
 
 const q = new URLSearchParams(location.search);
@@ -18,6 +20,7 @@ async function boot() {
   const view = q.get('view') ?? 'orbit';
   let scene: THREE.Scene, camera: THREE.PerspectiveCamera, update: (dt: number) => void;
   if (view === 'hall') ({ scene, camera, update } = await makeHall(renderer));
+  else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer));
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; o.update(dt, true); };
     (window as any).__ready = 'orbit';

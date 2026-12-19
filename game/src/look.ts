@@ -65,7 +65,7 @@ export interface SkyTime {
   source: string; sun_azimuth_deg: number; sun_elevation_deg: number; sun_irradiance_rgb: number[]; sky_irradiance_rgb: number[];
   backdrop_exposure?: number; horizon_fog?: number[];
 }
-export interface Sky { time: string; data: SkyTime; env: THREE.Texture; backdrop: THREE.Texture; sun: THREE.DirectionalLight; sunDir: THREE.Vector3; ev: number }
+export interface Sky { time: string; data: SkyTime; env: THREE.Texture; backdrop: THREE.Texture; sun: THREE.DirectionalLight; sunDir: THREE.Vector3; ev: number; horizon: THREE.Color }
 
 let skyJson: Promise<{ times: Record<string, SkyTime> }> | null = null;
 
@@ -75,8 +75,13 @@ export async function loadSky(renderer: THREE.WebGLRenderer, base: string, time 
   const hdr = await new HDRLoader().setDataType(THREE.HalfFloatType).loadAsync(base + `sky/env_${time}.hdr`);
   hdr.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(hdr).texture; pm.dispose();
-  const backdrop = await new THREE.TextureLoader().loadAsync(base + `sky/sky_${time}.webp`);
-  backdrop.mapping = THREE.EquirectangularReflectionMapping; backdrop.colorSpace = THREE.SRGBColorSpace;
+  // the camera sees the same world HDR the pipeline's camera sees (Blender world at strength 1), not a graded photo
+  const backdrop = hdr;
+  // mean sky radiance just above the horizon (0-6 deg), all round: the colour distant land fades into
+  const im = hdr.image as { data: Uint16Array; width: number; height: number }; const hz = [0, 0, 0]; let hn = 0;
+  for (let y = Math.floor(im.height * (0.5 - 6 / 180)); y < Math.floor(im.height / 2); y++) for (let x = 0; x < im.width; x++) {
+    const i = (y * im.width + x) * 4; for (let c = 0; c < 3; c++) hz[c] += THREE.DataUtils.fromHalfFloat(im.data[i + c]); hn++; }
+  const horizon = new THREE.Color(hz[0] / hn, hz[1] / hn, hz[2] / hn);
   const rgb = data.sun_irradiance_rgb, E = (rgb[0] + rgb[1] + rgb[2]) / 3, mx = Math.max(...rgb, 1e-6);
   const az = THREE.MathUtils.degToRad(data.sun_azimuth_deg), el = THREE.MathUtils.degToRad(Math.max(4, data.sun_elevation_deg));
   const sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
@@ -84,13 +89,12 @@ export async function loadSky(renderer: THREE.WebGLRenderer, base: string, time 
   sun.castShadow = E > 0; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02;
   const skyE = data.sky_irradiance_rgb.reduce((a, b) => a + b, 0) / 3;
   const ev = Math.log2(Math.PI / Math.max(E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(data.sun_elevation_deg))) + skyE, 1e-4));
-  return { time, data, env, backdrop, sun, sunDir, ev };
+  return { time, data, env, backdrop, sun, sunDir, ev, horizon };
 }
 
 export function applySky(scene: THREE.Scene, s: Sky) {
   scene.environment = s.env; scene.background = s.backdrop;
-  // the backdrop is a display-graded photo of the same sky: bring it to scene radiance at this exposure
-  scene.backgroundIntensity = (s.data.backdrop_exposure ?? 1) / Math.pow(2, s.ev);
+  scene.backgroundIntensity = 1;
   scene.add(s.sun, s.sun.target);
 }
 
