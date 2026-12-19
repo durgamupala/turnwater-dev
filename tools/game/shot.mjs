@@ -9,6 +9,6 @@ const logs = []; p.on('console', (m) => logs.push(m.type() + ': ' + m.text())); 
 await p.goto(`http://localhost:5173/?${q}&shot`, { waitUntil: 'load' });
 await p.waitForFunction(() => window.__ready, null, { timeout: 180000 }).catch(() => logs.push('TIMEOUT waiting for __ready'));
 await p.waitForTimeout(+wait);
-await p.screenshot({ path: out });
+await p.screenshot({ path: out, timeout: 240000 });
 const errs = logs.filter((l) => /^(error|ERR|TIMEOUT|log: SKY)/.test(l)); if (errs.length) console.log(errs.slice(0, 8).join('\n'));
 await b.close();

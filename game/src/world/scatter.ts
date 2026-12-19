@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { url } from '../assets';
+import type { Terrain } from './terrain';
+
+// Ground cover and trees from the scatter pipeline (tools/pipes/scatter: Poly Haven CC0 scans, delit, LOD0/LOD1 per
+// variant), placed with the pipeline's own biome rules (public/scatter/biomes.json: density per m2, patch noise
+// freq/thresh, which ground layers each grows on, max slope, scale, lean), here on the region's real layer map. Placement
+// is deterministic per 8 m tile, so the same ground always grows the same plants. Trees grow where the region's cover
+// map says woods/scrub (real canopy from the elevation model), full meshes near and lit billboards far.
+
+interface Rule { a: string; density: number; freq: number; thresh: number; scale: [number, number]; tilt: number; slope: number; on: Record<string, number> }
+interface Part { geo: THREE.BufferGeometry; mat: THREE.Material; local: THREE.Matrix4 }
+interface Variant { lod0: Part[]; lod1: Part[]; height: number }
+interface Inst { m: THREE.Matrix4; v: number; x: number; z: number }
+
+const TILE = 8;
+// integer mixing hash (a sin() hash of small integers lines up into visible rows of plants)
+const hash = (a: number, b: number, c: number) => {
+  let h = (Math.imul(Math.floor(a * 64) | 0, 0x27d4eb2d) ^ Math.imul(Math.floor(b * 64) | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function vn(x: number, y: number) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const h = (i: number, j: number) => hash(i, j, 7.1); return THREE.MathUtils.lerp(THREE.MathUtils.lerp(h(xi, yi), h(xi + 1, yi), u), THREE.MathUtils.lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v); }
+const fbm = (x: number, y: number) => 0.55 * vn(x, y) + 0.3 * vn(x * 2.1 + 5.2, y * 2.1 + 1.3) + 0.15 * vn(x * 4.3 + 9.1, y * 4.3 + 3.7);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+async function loadVariants(name: string): Promise<Variant[]> {
+  const g = await loader.loadAsync(url(`scatter/${name}.glb`)); g.scene.updateMatrixWorld(true);
+  const byV = new Map<string, Variant>();
+  g.scene.traverse((o) => {
+    const m = /_v(\d+)_LOD([01])$/.exec(o.name); if (!m) return;
+    const v = byV.get(m[1]) ?? { lod0: [], lod1: [], height: 0 }; byV.set(m[1], v);
+    // variants are laid out side by side in the file: move each to the origin, keeping its own scale and turn
+    const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); const back = new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z);
+    o.traverse((c) => { const mesh = c as THREE.Mesh; if (!mesh.isMesh) return;
+      const local = new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld);
+      (m[2] === '0' ? v.lod0 : v.lod1).push({ geo: mesh.geometry, mat: mesh.material as THREE.Material, local });
+      if (m[2] === '0') { mesh.geometry.computeBoundingBox(); const bb = mesh.geometry.boundingBox!.clone().applyMatrix4(local); v.height = Math.max(v.height, bb.max.y); }
+    });
+  });
+  return [...byV.values()].filter((v) => v.lod0.length);
+}
+
+class Layer {
+  meshes: { im: THREE.InstancedMesh; v: number; lod: number; part: Part }[] = [];
+  tiles = new Map<string, Inst[]>();
+  constructor(public name: string, public variants: Variant[], cap: number, public radius: number, public lod0: number, group: THREE.Group, shadow: boolean) {
+    variants.forEach((vr, vi) => ([vr.lod0, vr.lod1] as Part[][]).forEach((parts, lod) => parts.forEach((part) => {
+      const im = new THREE.InstancedMesh(part.geo, part.mat, cap); im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); this.meshes.push({ im, v: vi, lod, part });
+    })));
+  }
+  fill(cam: THREE.Vector3, list: Inst[]) {
+    const tmp = new THREE.Matrix4(); const counts = new Map<THREE.InstancedMesh, number>();
+    for (const e of this.meshes) counts.set(e.im, 0);
+    for (const it of list) {
+      const lod = Math.hypot(it.x - cam.x, it.z - cam.z) < this.lod0 ? 0 : 1;
+      for (const e of this.meshes) {
+        if (e.v !== it.v || e.lod !== lod) continue;
+        const n = counts.get(e.im)!; if (n >= e.im.instanceMatrix.count) continue;
+        e.im.setMatrixAt(n, tmp.multiplyMatrices(it.m, e.part.local)); counts.set(e.im, n + 1);
+      }
+    }
+    for (const e of this.meshes) { e.im.count = counts.get(e.im)!; e.im.instanceMatrix.needsUpdate = true; }
+  }
+}
+
+export interface ScatterOpts { quality: number } // 1 = desktop, 0.35 = phone
+
+export class Scatter {
+  group = new THREE.Group(); layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = []; private last = new THREE.Vector3(1e9, 0, 0);
+  constructor(private terrain: Terrain, private opts: ScatterOpts) {}
+  static async load(terrain: Terrain, opts: ScatterOpts = { quality: 1 }) {
+    const s = new Scatter(terrain, opts);
+    const biomes = await (await fetch(url('scatter/biomes.json'))).json();
+    const rules: Rule[] = biomes.era1_camp.layers;
+    const q = opts.quality;
+    const radiusOf = (r: Rule) => (r.density >= 1 ? 32 : r.density >= 0.3 ? 40 : 90) * (0.6 + 0.4 * q);
+    await Promise.all(rules.map(async (r) => {
+      const vs = await loadVariants(r.a); if (!vs.length) return;
+      const R = radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;
+      s.layers.push({ L: new Layer(r.a, vs, cap, R, r.density >= 1 ? 10 : 25, s.group, r.density < 0.3), rule: r });
+    }));
+    // trees: woods (broadleaf) and scrub (saplings), from the cover map
+    for (const [names, key] of [[['island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02'], 'woods'], [['fir_sapling_medium', 'pine_sapling_medium', 'shrub_03', 'shrub_04'], 'scrub']] as const) {
+      for (const n of names) {
+        const vs = await loadVariants(n).catch(() => [] as Variant[]); if (!vs.length) continue;
+        const L = new Layer(n, vs, 900, 260, 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+      }
+    }
+    return s;
+  }
+
+  private tileInsts(ent: { L: Layer; rule: Rule | null; tree?: boolean }, tx: number, tz: number, li: number): Inst[] {
+    const T = this.terrain, out: Inst[] = []; const q = this.opts.quality;
+    const r = ent.rule; const x0 = tx * TILE, z0 = tz * TILE;
+    if (r) {
+      const n = Math.floor(r.density * TILE * TILE * q + hash(tx, tz, li));
+      for (let k = 0; k < n; k++) {
+        const x = x0 + hash(tx, tz, li * 97 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 97 + k * 2 + 1) * TILE;
+        if (fbm(x * r.freq, z * r.freq) < 0.5 - (1 - r.thresh) * 0.3) continue; // patchy growth: the rule's thresh on a 0..1 fbm
+        const L = T.layersAt(x, z); const on = (r.on.meadow ?? 0) * L.meadow + (r.on.dry ?? 0) * L.dry + (r.on.soil ?? 0) * L.soil + (r.on.rock ?? 0) * L.rock;
+        if (hash(x, z, li + 3) > on) continue;
+        const nrm = T.normalAt(x, z); if (Math.acos(nrm.y) > THREE.MathUtils.degToRad(r.slope)) continue;
+        out.push(this.place(ent.L, x, z, nrm, r.scale, r.tilt, li));
+      }
+    } else {
+      // trees: one candidate per ~45 m2, kept with the cover map's probability; canopy height sets the size
+      const key = (ent.L as any).coverKey as 'woods' | 'scrub'; const per = key === 'woods' ? 45 : 70; const kinds = this.layers.filter((e) => e.tree && (e.L as any).coverKey === key).length;
+      const n = Math.floor(TILE * TILE / per / kinds + hash(tx, tz, li));
+      for (let k = 0; k < n; k++) {
+        const x = x0 + hash(tx, tz, li * 31 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 31 + k * 2 + 1) * TILE;
+        const C = T.coverAt(x, z); if (hash(x, z, li + 11) > C[key] * 1.15) continue;
+        const nrm = T.normalAt(x, z); if (nrm.y < 0.8) continue;
+        const want = key === 'woods' ? THREE.MathUtils.clamp(C.canopy * 25, 6, 22) : 2.5;
+        const h = ent.L.variants[0].height || 10; const s = want / h;
+        out.push(this.place(ent.L, x, z, new THREE.Vector3(0, 1, 0), [s * 0.8, s * 1.15], 3, li));
+      }
+    }
+    return out;
+  }
+  private place(L: Layer, x: number, z: number, nrm: THREE.Vector3, sc: [number, number], tilt: number, li: number): Inst {
+    const v = Math.floor(hash(x, z, li + 5) * L.variants.length) % L.variants.length;
+    const s = THREE.MathUtils.lerp(sc[0], sc[1], hash(x, z, li + 6));
+    const up = new THREE.Vector3(0, 1, 0).lerp(nrm, 0.5).normalize();
+    const lean = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up)
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad((hash(x, z, li + 7) - 0.5) * 2 * tilt), hash(x, z, li + 8) * Math.PI * 2, THREE.MathUtils.degToRad((hash(x, z, li + 9) - 0.5) * 2 * tilt))));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, this.terrain.heightAt(x, z) - 0.03 * s, z), lean, new THREE.Vector3(s, s, s));
+    return { m, v, x, z };
+  }
+
+  update(cam: THREE.Vector3) {
+    if (cam.distanceTo(this.last) < 2.5) return; this.last.copy(cam);
+    this.layers.forEach((ent, li) => {
+      const L = ent.L, R = L.radius, t0x = Math.floor((cam.x - R) / TILE), t1x = Math.floor((cam.x + R) / TILE), t0z = Math.floor((cam.z - R) / TILE), t1z = Math.floor((cam.z + R) / TILE);
+      const keep = new Set<string>(); const list: Inst[] = [];
+      for (let tz = t0z; tz <= t1z; tz++) for (let tx = t0x; tx <= t1x; tx++) {
+        const cx = (tx + 0.5) * TILE - cam.x, cz = (tz + 0.5) * TILE - cam.z; if (cx * cx + cz * cz > (R + TILE) * (R + TILE)) continue;
+        const k = tx + ',' + tz; keep.add(k); let ins = L.tiles.get(k); if (!ins) { ins = this.tileInsts(ent, tx, tz, li); L.tiles.set(k, ins); }
+        for (const it of ins) if ((it.x - cam.x) ** 2 + (it.z - cam.z) ** 2 < R * R) list.push(it);
+      }
+      for (const k of L.tiles.keys()) if (!keep.has(k)) L.tiles.delete(k);
+      L.fill(cam, list);
+    });
+  }
+}

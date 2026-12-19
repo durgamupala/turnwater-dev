@@ -26,6 +26,15 @@ export class Terrain {
   h!: Float32Array; info!: RegionInfo; half = 0;
   private chunks: { mesh: THREE.Mesh; level: number; cx: number; cz: number; geos: (THREE.BufferGeometry | null)[] }[] = [];
   material!: THREE.MeshStandardMaterial;
+  maps!: { lay: ImageData; rock: ImageData; cover: ImageData };
+  // region maps at (x, z): ground layers {meadow, dry, soil, rock} and cover {woods, scrub, canopy 0..1 of 25 m}, 0..1
+  private px(img: ImageData, x: number, z: number, c: number) {
+    const i = Math.max(0, Math.min(img.width - 1, Math.round((x + this.half) / this.info.size_m * (img.width - 1))));
+    const j = Math.max(0, Math.min(img.height - 1, Math.round((z + this.half) / this.info.size_m * (img.height - 1))));
+    return img.data[(j * img.width + i) * 4 + c] / 255;
+  }
+  layersAt(x: number, z: number) { const L = this.maps.lay; return { meadow: this.px(L, x, z, 0), dry: this.px(L, x, z, 1), soil: this.px(L, x, z, 2), rock: this.px(this.maps.rock, x, z, 0) }; }
+  coverAt(x: number, z: number) { const C = this.maps.cover; return { woods: this.px(C, x, z, 0), scrub: this.px(C, x, z, 1), canopy: this.px(C, x, z, 2) }; }
 
   static async load(name: string) {
     const t = new Terrain();
@@ -37,6 +46,8 @@ export class Terrain {
     for (let i = 0; i < raw.length; i++) t.h[i] = raw[i] * k;
     t.half = t.info.size_m / 2;
     t.material = await makeGroundMaterial(base, t.info);
+    const [lay, rock, cover] = await Promise.all(['layers', 'rock', 'cover'].map((n) => readImage(base + n + '.webp')));
+    t.maps = { lay, rock, cover };
     const n = (t.info.res - 1) / CHUNK;
     for (let cz = 0; cz < n; cz++) for (let cx = 0; cx < n; cx++) {
       const mesh = new THREE.Mesh(undefined, t.material); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = true;
@@ -93,14 +104,21 @@ export class Terrain {
   }
 }
 
+async function readImage(u: string) {
+  const bmp = await createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const c = new OffscreenCanvas(bmp.width, bmp.height); const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0);
+  return g.getImageData(0, 0, bmp.width, bmp.height);
+}
+
 // Ground material: the scans mixed by the layer map. Each scan is sampled at two scales blended by a noise field so a
 // 3 m tile never repeats visibly; rock comes in on slopes past ~32 deg whatever the layer map says.
 async function makeGroundMaterial(base: string, info: RegionInfo) {
   const names = ['leafy_grass', 'sparse_grass', 'brown_mud_02', 'rocky_terrain_02'];
   const mats = await Promise.all(names.map((n) => groundMaterial(n)));
-  const layers = await new THREE.TextureLoader().loadAsync(base + 'layers.webp'); layers.colorSpace = THREE.NoColorSpace; layers.flipY = true;
+  const layers = await new THREE.TextureLoader().loadAsync(base + 'layers.webp'); layers.colorSpace = THREE.NoColorSpace;
+  const rockT = await new THREE.TextureLoader().loadAsync(base + 'rock.webp'); rockT.colorSpace = THREE.NoColorSpace;
   const m = new THREE.MeshStandardMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0 });
-  const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, uTile: { value: 3.0 } };
+  const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, tRock: { value: rockT }, uTile: { value: 3.0 } };
   names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -108,13 +126,13 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldN = normalize(mat3(modelMatrix) * objectNormal);');
     const decl = names.map((_, i) => `uniform sampler2D tD${i}, tN${i}, tA${i};`).join('\n');
     sh.fragmentShader = sh.fragmentShader.replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
-varying vec3 vWorldP; varying vec3 vWorldN; uniform sampler2D tLayers; uniform float uTile;
+varying vec3 vWorldP; varying vec3 vWorldN; uniform sampler2D tLayers, tRock; uniform float uTile;
 ${decl}
 float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), u.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), u.x), u.y); }
 vec4 gW; vec3 gN; float gR; vec3 gC;
 void groundMix() {
-  vec4 L = texture2D(tLayers, vMapUv);
+  vec4 L = vec4(texture2D(tLayers, vMapUv).rgb, texture2D(tRock, vMapUv).r);
   float slope = 1.0 - clamp(vWorldN.y, 0.0, 1.0);
   float rock = max(L.a, smoothstep(0.13, 0.25, slope));
   vec4 w = vec4(L.r, L.g, L.b, 0.0); w.rgb *= (1.0 - rock); w.a = rock;
