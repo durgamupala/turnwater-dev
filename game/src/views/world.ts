@@ -61,7 +61,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
   // ?ch=1: chapter 1 "Root" (the three fire sites, their hazards, Hold to pass)
-  const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
+  const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers, () => sky.ev) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   const echo = q.get('echo') === '0' ? null : await ValleyEcho.load(terrain); let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
   if (echo) { scene.add(echo.group); echo.strength = echoK; (window as any).__echo = echo;

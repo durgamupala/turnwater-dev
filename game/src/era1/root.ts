@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { loadModel } from '../assets';
+import { loadModel, url } from '../assets';
+import { Flipbook } from '../fx';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Terrain } from '../world/terrain';
 import type { TimePowers } from '../opening/uninvent';
 import { ValleyEcho, type RootSite } from './valleyEcho';
@@ -19,10 +22,12 @@ export class RootChapter {
   group = new THREE.Group(); states: SiteState[] = []; private hud = document.createElement('div'); private msg = document.createElement('div');
   private msgT = 0; private iceT = 0; private safe = new THREE.Vector3(); private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.75, 0.25), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   private jets: THREE.Mesh[] = []; private jetMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
-  constructor(private terrain: Terrain, private powers: TimePowers) {}
+  // the struck tree's moment: the effects pipeline's lightning (passes its footage bar), struck point on the tree
+  private bolt: Flipbook | null = null; private boltLight = new THREE.Color(); private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private boltT = 0;
+  constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number) {}
 
-  static async load(terrain: Terrain, powers: TimePowers) {
-    const c = new RootChapter(terrain, powers);
+  static async load(terrain: Terrain, powers: TimePowers, ev: () => number) {
+    const c = new RootChapter(terrain, powers, ev);
     for (const site of ValleyEcho.findSites(terrain)) {
       const s: SiteState = { site, found: false, ghost: null, t: 0 }; c.states.push(s);
       const id = site.kind === 'flint_stream' ? 'hand_axe' : site.kind === 'steam_vent' ? 'era1_pump_drill' : null;
@@ -31,6 +36,14 @@ export class RootChapter {
         const a = k / 5 * Math.PI * 2, p = site.pos.clone().add(new THREE.Vector3(Math.cos(a) * 16, 0, Math.sin(a) * 16)); p.y = terrain.heightAt(p.x, p.z);
         const j = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.6, 9, 12, 1, true), c.jetMat); j.position.copy(p).add(new THREE.Vector3(0, 4.5, 0)); j.userData.phase = k * 1.3; c.group.add(j); c.jets.push(j); }
     }
+    const tree = c.states.find((s) => s.site.kind === 'lightning_tree')!.site.pos;
+    // the lone tree on the crest (scatter pipeline scan), the one the storm will strike
+    try { const g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('scatter/island_tree_01.glb'))).scene;
+      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/LOD[12]$/.test(m.name)) m.visible = false; } }); g.position.copy(tree).add(new THREE.Vector3(0, -0.15, 0)); c.group.add(g); } catch { /* the strike still reads without it */ }
+    try { const path = await (await fetch(url('fx/lightning_strike_bolt.json'))).json(); // the main channel's lowest point = where it strikes
+      const low = path.segments.filter((g: any) => g.main).reduce((m: any, g: any) => (g.b[2] < m.b[2] ? g : m)); c.bolt = await Flipbook.load(url('fx/'), 'lightning_strike', c.boltLight, low.b[0]);
+      c.bolt.mesh.position.copy(tree); c.bolt.t = 1e9; c.group.add(c.bolt.mesh); c.flash.position.copy(tree).add(new THREE.Vector3(0, 60, 0)); c.group.add(c.flash); } catch { c.bolt = null; }
+    const bq = new URLSearchParams(location.search).get('bolt'); if (bq && c.bolt) { c.states[0].found = true; c.bolt.t = Number(bq); }   // shots: ?bolt=<s>&hold
     Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '38%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.append(c.hud, c.msg); c.drawHud(); return c;
@@ -44,6 +57,10 @@ export class RootChapter {
     const held = this.powers.scale < 0.3; const t = performance.now() / 1000;
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
     for (const j of this.jets) { const live = Math.sin(t * 1.6 + j.userData.phase) > 0.2; j.userData.live = live && !held; this.jetMat.opacity = held ? 0.25 : 0.4; j.visible = live; j.scale.y = held ? 1 : 0.8 + 0.2 * Math.sin(t * 9 + j.userData.phase); }
+    if (this.bolt) { // additive radiance: display value x3 at the frame's exposure (pi/E = 2^EV)
+      this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt); const live = !this.bolt.done; this.bolt.mesh.visible = live;
+      this.flash.intensity = live ? 3e5 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;
+      const tree = this.states[0]; if (tree.found && Math.hypot(pos.x - tree.site.pos.x, pos.z - tree.site.pos.z) < 400 && (this.boltT += dt) > 9) { this.boltT = 0; this.bolt.play(); } }
     for (const s of this.states) {
       const d = Math.hypot(pos.x - s.site.pos.x, pos.z - s.site.pos.z);
       if (s.ghost) { s.ghost.visible = s.found; if (s.found) { s.t += dtReal; this.ghostMat.opacity = 0.55 + 0.2 * Math.sin(s.t * 3); s.ghost.rotation.y += dtReal * 0.4; } }
@@ -58,7 +75,7 @@ export class RootChapter {
       }
       if (s.site.kind === 'steam_vent') for (const j of this.jets) if (j.userData.live && Math.hypot(pos.x - j.position.x, pos.z - j.position.z) < 2.2) {
         const a = Math.atan2(pos.z - s.site.pos.z, pos.x - s.site.pos.x); pos.x += Math.cos(a) * 4; pos.z += Math.sin(a) * 4; this.say('STEAM — HOLD TIME TO PASS'); }
-      if (d < HEART) { s.found = true; s.t = 0; this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) setTimeout(() => this.say('NIGHT IS COMING. BACK TO THE CAVE'), 3800); }
+      if (d < HEART) { s.found = true; s.t = 0; if (s.site.kind === 'lightning_tree' && this.bolt) { this.bolt.play(); this.boltT = 0; } this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) setTimeout(() => this.say('NIGHT IS COMING. BACK TO THE CAVE'), 3800); }
     }
   }
 }

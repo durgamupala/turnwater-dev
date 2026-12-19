@@ -11,9 +11,9 @@ const cache = new Map<string, Promise<{ meta: FxMeta; tex: THREE.Texture }>>();
 
 export class Flipbook {
   mesh: THREE.Mesh; t = 0; private u: Record<string, THREE.IUniform>;
-  constructor(public meta: FxMeta, tex: THREE.Texture, light: THREE.Color) {
+  constructor(public meta: FxMeta, tex: THREE.Texture, light: THREE.Color, pivotX = 0) {
     const [w, h] = meta.size_m.length ? meta.size_m : [1, 1]; const g = new THREE.PlaneGeometry(w, h);
-    if ((meta.pivot ?? 'bottom_centre') === 'bottom_centre') g.translate(0, h / 2, 0);
+    if ((meta.pivot ?? 'bottom_centre') === 'bottom_centre') g.translate(-pivotX, h / 2, 0);   // pivotX: a point on the card's base (m from centre) to stand on the ground point
     this.u = { tAtlas: { value: tex }, uGrid: { value: new THREE.Vector2(meta.cols, meta.rows) }, uFrame: { value: 0 }, uNext: { value: 1 }, uMix: { value: 0 }, uLight: { value: light }, uOpacity: { value: 1 } };
     const m = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, premultipliedAlpha: true, fog: false,
       blending: meta.blend === 'additive' ? THREE.AdditiveBlending : THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -27,11 +27,13 @@ export class Flipbook {
     this.mesh.onBeforeRender = (_r, _s, cam) => { // face the camera about the vertical axis
       const p = new THREE.Vector3().setFromMatrixPosition(this.mesh.matrixWorld); this.mesh.rotation.set(0, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), 0); this.mesh.updateMatrixWorld(); };
   }
-  static async load(base: string, id: string, light: THREE.Color) {
+  static async load(base: string, id: string, light: THREE.Color, pivotX = 0) {
     let p = cache.get(base + id);
     if (!p) { p = (async () => { const meta = (await (await fetch(base + id + '.fx.json')).json()) as FxMeta; const tex = await new THREE.TextureLoader().loadAsync(base + meta.atlas); tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; return { meta, tex }; })(); cache.set(base + id, p); }
-    const { meta, tex } = await p; return new Flipbook(meta, tex, light);
+    const { meta, tex } = await p; return new Flipbook(meta, tex, light, pivotX);
   }
+  get done() { return this.meta.loop === false && this.t * this.meta.fps >= this.meta.frames; }
+  play() { this.t = 0; }
   get emitter() { return EMITTERS.has(this.meta.kind); }
   set opacity(v: number) { this.u.uOpacity.value = v; this.mesh.visible = v > 0.003; }
   update(dt: number) {
