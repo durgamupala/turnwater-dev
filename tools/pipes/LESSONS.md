@@ -1277,3 +1277,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: tile patches were AVERAGED at overlaps (texture contrast halves at seams) and the detail band was mosaic minus a sigma T/4 blur, which keeps ~70% of tile-mean differences at period T. The seam-ratio gate measured edge steps, not a periodic pattern, so it passed. Sea blocks = webp q86-88 on dark smooth water.
 - Fix: surface.py v6: each patch's own detail (patch minus its own blur), summed with w/sqrt(sum w^2) (variance-preserving), A/B syntheses combined the same way; no mosaic mid band; dithered 8-bit; webp q95 method 6. planet/degrid/ = stopgap for old maps.
 - Gate: surface_gate 'tile_grid': land detail per (y mod T, x mod T) phase, mean and energy vs the worst of 3 unrelated periods (FIX > 1.6 / 1.25). Any tiled synthesis should get a phase check like this.
+
+## Top colour check on one-material liveries (highward, 19 Dec)
+- Problem: the sky-tram (red skirt, silver upper body, white roof like real cabins) failed top_check: tops sat 0.04 vs sides 0.63. Painting the roof cap red passed the gate but made the cabin read like a toy (realness -3.3 -> -4.7).
+- Cause: craft bakes every part into ONE material, so the devices same-finish split (.mat.png) sees one finish; a white roof was compared with red sides.
+- Fix: prop_shot UPMASK also writes OUT.alb.png (base colour as flat emission). colour_gate top_check judges only COLOURED finishes (albedo sat >= TOP_ALB_SAT 0.2) on tops vs sides; white/silver tops go to the achromatic luma rule. A coloured albedo that renders white on top is still caught. TOP_ALBEDO=0 = old behaviour.
+- Pale-albedo faults (sledge bleached grey) are the object colour gate's job, not top_check's.

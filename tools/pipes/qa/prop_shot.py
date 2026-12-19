@@ -918,4 +918,20 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
     try: sc.render.filter_size = 0.01
     except Exception: pass
     sc.render.filepath = OUT + '.mat.png'; bpy.ops.render.render(write_still=True); print('UPMASK_MAT', OUT + '.mat.png', len(cache_))
+  if os.environ.get('UPMASK_ALB', '1') != '0':   # highward 19 Dec: base colour (albedo) as flat emission, so colour_gate can
+    # tell a finish that IS white/silver (a real cabin's white roof over a red skirt, all baked into ONE material, so the
+    # .mat.png split sees one finish) from a coloured finish that sunlight washes out. Lit materials black.
+    acache_ = {}
+    def _alb(m_):
+      if m_ is None or _lit(m_) or not m_.use_nodes: return mb
+      if m_.name not in acache_:
+        ma = m_.copy(); nt = ma.node_tree; bs = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        e_ = nt.nodes.new('ShaderNodeEmission'); o_ = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None) or nt.nodes.new('ShaderNodeOutputMaterial')
+        if bs is not None and bs.inputs['Base Color'].is_linked: nt.links.new(bs.inputs['Base Color'].links[0].from_socket, e_.inputs[0])
+        elif bs is not None: e_.inputs[0].default_value = bs.inputs['Base Color'].default_value
+        nt.links.new(e_.outputs[0], o_.inputs['Surface']); acache_[m_.name] = ma
+      return acache_[m_.name]
+    for o in subj:
+      for k in range(len(o.material_slots)): o.material_slots[k].material = _alb(orig_[(o.name, k)])
+    sc.render.filepath = OUT + '.alb.png'; bpy.ops.render.render(write_still=True); print('UPMASK_ALB', OUT + '.alb.png', len(acache_))
 print('PROP_SHOT_DONE')

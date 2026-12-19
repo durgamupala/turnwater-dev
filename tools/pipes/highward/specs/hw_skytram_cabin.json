@@ -121,7 +121,8 @@
    0.12,
    0.042,
    0.032
-  ]
+  ],
+  "roof_cap": false
  },
  "engine": {
   "need": "vehicle",
