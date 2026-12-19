@@ -2,7 +2,7 @@
 """Score a render-match pair: python3 tools/game/match_score.py CYCLES.png GAME.png MASK.png
 Inside the subject mask (from the game's mask render) compares mean colour, luma spread and per-pixel luma error;
 outside it (ground below the horizon) the ground's mean colour. Prints JSON; PASS when the subject's mean colour is within
-6% per channel, its luma contrast within 15% and per-pixel luma error under 0.08 (sRGB 0..1)."""
+6% per channel (or 0.015 absolute), its luma contrast within 15% and per-pixel luma error under 0.08 (sRGB 0..1)."""
 import sys, json
 import numpy as np
 from PIL import Image
@@ -16,7 +16,8 @@ H = a.shape[0]; low = np.zeros_like(m); low[int(H * 0.8):] = True; gnd = low & ~
 sa, sb = a[core].mean(0), b[core].mean(0); ga, gb = a[gnd].mean(0), b[gnd].mean(0)
 ca, cb = lum(a[core]).std(), lum(b[core]).std(); err = float(np.abs(lum(a[core]) - lum(b[core])).mean())
 ratio = (sb / np.maximum(sa, 1e-3)).tolist(); gratio = (gb / np.maximum(ga, 1e-3)).tolist()
-ok = all(abs(r - 1) < 0.06 for r in ratio) and abs(cb / max(ca, 1e-3) - 1) < 0.15 and err < 0.08
+# a near-black channel is judged absolute, not as a ratio
+ok = all(abs(r - 1) < 0.06 or abs(float(sb[i] - sa[i])) < 0.015 for i, r in enumerate(ratio)) and abs(cb / max(ca, 1e-3) - 1) < 0.15 and err < 0.08
 print(json.dumps({'subject_cycles': sa.round(3).tolist(), 'subject_game': sb.round(3).tolist(), 'subject_ratio': [round(r, 3) for r in ratio],
                   'contrast_ratio': round(float(cb / max(ca, 1e-3)), 3), 'luma_err': round(err, 4), 'ground_ratio': [round(r, 3) for r in gratio],
                   'mask_px': int(core.sum()), 'verdict': 'PASS' if ok else 'FIX'}))

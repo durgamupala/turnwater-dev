@@ -45,18 +45,51 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 // Pass 1: scene HDR -> exposure -> view LUT -> display sRGB into a mipmapped target (its top mip = the frame mean).
 // Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
 export class Look {
-  exposureEv = 0; post = 1; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
     const ps = new URLSearchParams(location.search).get('post'); if (ps !== null) this.post = Number(ps);
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    const pa = new URLSearchParams(location.search).get('ao'); if (pa !== null) this.ao = Number(pa);
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+    this.aoRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false });
     this.disp = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    // ambient occlusion (screen space, half resolution): Cycles' path tracing darkens what the sky cannot reach (finger
+    // holes, a ladle's bowl, the ground under a tent, grass roots); without it every crevice reads flat and lit
+    this.qa = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tDepth: { value: this.rt.depthTexture }, uProj: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 0.6 } },
+      depthTest: false, depthWrite: false, vertexShader: vs,
+      fragmentShader: /* glsl */ `uniform sampler2D tDepth; uniform mat4 uProj, uProjInv; uniform vec2 uTexel; uniform float uRadius; varying vec2 vUv;
+        vec3 vpos(vec2 uv){ float d = texture2D(tDepth, uv).x; vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){
+          float d0 = texture2D(tDepth, vUv).x; if (d0 >= 0.99999) { gl_FragColor = vec4(1.0); return; }
+          vec3 P = vpos(vUv);
+          vec3 px = vpos(vUv + vec2(uTexel.x, 0.0)) - P, nx = P - vpos(vUv - vec2(uTexel.x, 0.0));
+          vec3 py = vpos(vUv + vec2(0.0, uTexel.y)) - P, ny = P - vpos(vUv - vec2(0.0, uTexel.y));
+          vec3 dx = abs(px.z) < abs(nx.z) ? px : nx, dy = abs(py.z) < abs(ny.z) ? py : ny;
+          vec3 N = normalize(cross(dx, dy)); if (dot(N, -P) < 0.0) N = -N;
+          float rs = uRadius * uProj[1][1] / max(-P.z, 1e-3) * 0.5;   // radius in uv
+          if (rs < uTexel.y * 1.5) { gl_FragColor = vec4(1.0); return; }
+          rs = min(rs, 0.25);
+          float a0 = hash(gl_FragCoord.xy) * 6.2831853, occ = 0.0;
+          for (int i = 0; i < 12; i++) {
+            float t = (float(i) + 0.5) / 12.0; float a = a0 + float(i) * 2.399963;
+            vec2 o = vec2(cos(a), sin(a)) * rs * t * t * vec2(uProj[0][0] / uProj[1][1], 1.0);
+            vec3 v = vpos(vUv + o) - P; float L = length(v);
+            float f = clamp(1.0 - L * L / (uRadius * uRadius), 0.0, 1.0);
+            occ += max(dot(N, v) / max(L, 1e-4) - 0.12, 0.0) * f;
+          }
+          gl_FragColor = vec4(vec3(clamp(1.0 - occ / 12.0 * 1.6, 0.0, 1.0)), 1.0); }` }));
+    this.sa.add(this.qa);
     this.q1 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
-      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; varying vec2 vUv;
+      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 }, tAO: { value: this.aoRT.texture }, uAOk: { value: 0 }, uAOTexel: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
+      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; uniform sampler2D tAO; uniform float uAOk; uniform vec2 uAOTexel; varying vec2 vUv;
         vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
-        void main(){ vec3 c = max(texture2D(tScene, vUv).rgb * uExp, vec3(${(2 ** LOG_MIN).toExponential()}));
+        void main(){ vec3 c = texture2D(tScene, vUv).rgb;
+          if (uAOk > 0.0) { float a = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) a += texture2D(tAO, vUv + vec2(x, y) * uAOTexel * 1.5).r; c *= mix(1.0, a / 9.0, uAOk); }
+          c = max(c * uExp, vec3(${(2 ** LOG_MIN).toExponential()}));
           vec3 t = clamp((log2(c) - ${LOG_MIN.toFixed(1)}) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_N - 1) / LUT_N).toFixed(6)} + ${(0.5 / LUT_N).toFixed(6)};
           gl_FragColor = vec4(enc(clamp(texture(tLut, t.bgr).rgb, 0.0, 1.0)), 1.0); }` }));
     this.q2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -90,8 +123,15 @@ export class Look {
   }
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
-    if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); }
+    if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); this.aoRT.setSize(Math.ceil(s.x / 2), Math.ceil(s.y / 2)); }
     r.setRenderTarget(this.rt); r.render(scene, camera);
+    const u1 = (this.q1.material as THREE.ShaderMaterial).uniforms; u1.uAOk.value = this.ao;
+    if (this.ao > 0 && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+      const ua = (this.qa.material as THREE.ShaderMaterial).uniforms; const pc = camera as THREE.PerspectiveCamera;
+      ua.uProj.value.copy(pc.projectionMatrix); ua.uProjInv.value.copy(pc.projectionMatrixInverse); ua.uTexel.value.set(2 / s.x, 2 / s.y); ua.uRadius.value = this.aoRadius;
+      u1.uAOTexel.value.set(2 / s.x, 2 / s.y);
+      r.setRenderTarget(this.aoRT); r.render(this.sa, this.cam);
+    } else u1.uAOk.value = 0;
     (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
     if (this.post <= 0) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
     r.setRenderTarget(this.disp); r.render(this.s1, this.cam); r.setRenderTarget(null);
@@ -165,6 +205,7 @@ export function applySky(scene: THREE.Scene, s: Sky) {
 // Fit the sun's shadow camera around the part of the world in view so the shadow is sharp there.
 export function aimSun(s: Sky, centre: THREE.Vector3, radius: number) {
   const L = s.sun; L.position.copy(centre).addScaledVector(s.sunDir, radius * 4); L.target.position.copy(centre); L.target.updateMatrixWorld();
+  L.shadow.normalBias = 0.02 * Math.min(1, radius / 6); L.shadow.bias = -0.0002 * Math.min(1, radius / 6); // a 2 cm push hid every shadow inside a 10 cm ladle bowl
   const c = L.shadow.camera; c.left = c.bottom = -radius * 1.5; c.right = c.top = radius * 1.5; c.near = radius * 0.1; c.far = radius * 10; c.updateProjectionMatrix();
 }
 

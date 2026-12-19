@@ -62,7 +62,7 @@ export async function loadModel(id: string): Promise<Model> {
     const m = o as THREE.Mesh;
     if (m.isMesh) { m.castShadow = m.receiveShadow = true;
       // Cycles (the judged sheets) never uses glTF occlusion; three would darken indirect light with it (render-match)
-      for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) if (mt.aoMap) { mt.aoMap = null; mt.needsUpdate = true; } }
+      for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) if (mt.aoMap && new URLSearchParams(location.search).get('mao') === '0') { mt.aoMap = null; mt.needsUpdate = true; } }
   });
   root.updateMatrixWorld(true);
   // size from the most detailed level only

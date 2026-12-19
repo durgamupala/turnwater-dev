@@ -20,7 +20,7 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
   // exposure and subject box): same camera, same fixed exposure, leafy_grass plane 2 mm under the subject, no metering
   const M = q.get('match') ? await (await fetch(url(`match/${q.get('match')}_cycles.json`))).json() : null;
   const maskOnly = q.has('mask');
-  const ground = await makeGround(gname, 60);
+  const ground = await makeGround(gname, M ? Math.max(...[0, 1, 2].map((i) => M.subject_hi_three[i] - M.subject_lo_three[i])) * 40 : 60)  // match: prop_shot's plane is 40x the subject;
   if (!maskOnly) scene.add(ground);
   const meter = new Meter(); if (q.get('meter') === '0' || M) meter.target = 0;
   if (M) {
@@ -53,7 +53,7 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
     scene.add(m.root);
     const r = m.size.length() / 2; target.set((m.box.min.x + m.box.max.x) / 2, m.size.y / 2, (m.box.min.z + m.box.max.z) / 2);
     dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / 0.62 * 1.0;
-    aimSun(sky, target, Math.max(r, 0.5));
+    aimSun(sky, target, Math.max(r, 0.5)); look.aoRadius = Math.max(0.01, r * 0.35);
     mixer.m = null;
     if (m.gltf.animations.length) { mixer.m = new THREE.AnimationMixer(m.root); const clip = m.gltf.animations.find((a) => /idle|graze|stand/i.test(a.name)) ?? m.gltf.animations[0]; mixer.m.clipAction(clip).play(); }
     hud.textContent = q.has('shot') ? '' : `${m.item.status.toUpperCase()} · ${id.replace(/_/g, ' ')} · ${m.size.x.toFixed(2)} × ${m.size.y.toFixed(2)} × ${m.size.z.toFixed(2)} m   (tap sides to change)`;
