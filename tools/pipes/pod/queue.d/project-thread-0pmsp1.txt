@@ -1,32 +1,8 @@
 # electronics + tools pipeline (thread "Build electronics and tools pipeline"); run by the shared pod via pod/branches.txt
-# 13 Dec 20:30 UTC: coordinator rule = queue only items that PASS the CPU photo pre-check (devices/precheck.sh) or have NO_REFS.
-# 15 Dec 17:10 UTC ref audit: bow_drill, throwing_stick, smartphone, hand_saw, camera (too few true refs; later also bronze_knife, screwdriver, launch_console; and pliers, tape_measure FIX on checked refs) and frame_drum, wood_chisel (3-view FIX) taken out until they re-pass on eye-checked refs.
-# Older dev3* lines removed (their results are on agole hukg42 pipes/<pod>/results); a new pod reruns every line, so keep this short.
-devrefs3: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs3.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
-dev4a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4a laptop,spanner
-dev4b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4b game_console,rawhide_rattle
-dev4e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev4e fire_extinguisher,patient_monitor,light_switch
-dev5a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5a spear_thrower,smart_speaker
-dev5b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5b pump_drill
-dev5c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5c pocket_watch,flashlight
-dev5d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5d desk_telephone
-dev5e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5e hide_scraper,bronze_hammer
-dev5f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5f laptop
-dev5g: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5g game_console,flashlight
-dev5h: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev5h laptop,game_console,flashlight
-dev6fire_extinguisher: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6fire_extinguisher fire_extinguisher
-dev6patient_monitor: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6patient_monitor patient_monitor
-dev6light_switch: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6light_switch light_switch
-dev6pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6pump_drill pump_drill
-dev6laptop: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6laptop laptop
-dev6game_console: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6game_console game_console
-dev6flashlight: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev6flashlight flashlight
-devrefs4: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs4.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
-dev7fire_extinguisher: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7fire_extinguisher fire_extinguisher
-dev7pump_drill: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7pump_drill pump_drill
-dev7iron_hatchet: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7iron_hatchet iron_hatchet
-dev7frame_drum: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev7frame_drum frame_drum
-devrefs5: mkdir -p /workspace/results && REF_SOURCE=commons setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/devices/devices.json > /workspace/results/devrefs5.log 2>&1 < /dev/null & sleep 5; echo DEVREFS_STARTED
-dev8smartphone: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev8smartphone smartphone
-dev8pliers: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev8pliers pliers
-dev8tape_measure: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev8tape_measure tape_measure
+# 19 Dec 11:45 UTC (owner rule via asset thread): a line goes here ONLY after the item passes the FULL gate set on CPU
+# (devices/fullcheck.sh: photo 3-view + colour + top + paste, eye-checked refs, same control). All older lines removed:
+# their results are on agole hukg42 pipes/<pod>/results and a new pod reruns every line. Ride along on the next shared round.
+# expect FULL PASS (CPU fullcheck 19 Dec: photo, colour 3 views on 15 checked OI refs, top, paste); pod colour needs >= 8 usable refs
+dev9smartphone: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev9smartphone smartphone
+# expect FULL PASS (CPU fullcheck 19 Dec, photo-viewer screen 4d11a754, top via same-finish top_check 8e48b7ca/9fd35c07)
+dev9laptop: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev9laptop laptop
