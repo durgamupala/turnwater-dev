@@ -684,7 +684,7 @@ def _tape_measure_v1():
   # (yellow, printed mm/cm) out of the mouth with its sliding end hook, thumb lock, belt clip; with a carpenter's pencil.
   # Lies on its side (clip up).
   global KIND; parts = []; S = 0.068; T = 0.036
-  body = plastic('tape case', (0.62, 0.50, 0.06), 0.45); rub = plastic('tape rubber', (0.04, 0.04, 0.045), 0.8)
+  body = plastic('tape case yellow moulded white_ok', (0.62, 0.50, 0.06), 0.45); rub = plastic('tape rubber', (0.04, 0.04, 0.045), 0.8)
   steel = _metal('tape hook', (0.62, 0.62, 0.63), 0.35)
   parts.append(mesh_obj(ID + '_case', rrect_slab(S, S, T, 0.016, 0.004, (0, 0, 0.0)), body))
   parts.append(mesh_obj(ID + '_grip', rrect_slab(S - 0.02, S - 0.02, 0.0015, 0.012, 0.0006, (0, -0.002, T - 0.0004)), rub))
@@ -1153,7 +1153,7 @@ def patient_monitor():
   # wire basket on the pole's front at 0.85 m: a cup lofted from rounded-rectangle rings (rim, inner, floor)
   bz, by = 0.85, -0.13
   bk = bm_loft([rrect_ring(0, by, 0.24, 0.20, 0.03, bz, 6), rrect_ring(0, by, 0.25, 0.21, 0.03, bz + 0.09, 6), rrect_ring(0, by, 0.242, 0.202, 0.03, bz + 0.09, 6), rrect_ring(0, by, 0.232, 0.192, 0.03, bz + 0.004, 6)])
-  parts.append(mesh_obj(ID + '_basket', bk, plastic('basket grey', (0.35, 0.36, 0.38), 0.5)))
+  parts.append(mesh_obj(ID + '_basket', bk, plastic('basket pale grey', (0.35, 0.36, 0.38), 0.5)))
   parts.append(mesh_obj(ID + '_arm', bm_box(0.04, 0.036, 0.03, (0, -0.018, bz + 0.05), bevel=0.003), met))   # pole to the basket's back rim
   # monitor: mount block on the pole top, the body standing above it facing -y
   mz = 1.08; Wm, Hm, Dm = 0.32, 0.24, 0.12
@@ -1274,7 +1274,7 @@ def launch_console():
   keys = [('go', -0.38, (0.15, 0.75, 0.25)), ('hold', -0.29, (0.95, 0.62, 0.10)), ('comms1', -0.20, (0.20, 0.45, 0.85)), ('comms2', -0.11, (0.20, 0.45, 0.85)), ('ack', -0.02, (0.85, 0.85, 0.82)), ('reset', 0.07, (0.85, 0.85, 0.82))]
   for nm, x, rgb in keys:
     k_ = node('key_' + nm, (x, ky - 0.01, kz), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.003, 'lit': True})
-    mesh_obj(k_.name + '_cap', bm_box(0.045, 0.045, 0.012, (0, 0, 0.006), bevel=0.002), plastic('key ' + nm, rgb, 0.35), parent=k_)
+    mesh_obj(k_.name + '_cap', bm_box(0.045, 0.045, 0.012, (0, 0, 0.006), bevel=0.002), plastic('key ' + nm + ' lamp cap', rgb, 0.35), parent=k_)
   kp = node('key_power', (0.40, ky - 0.01, kz), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.002})
   mesh_obj(kp.name + '_cap', bm_lathe([(0, 0), (0.012, 0), (0.012, 0.008), (0, 0.008)], 24), plastic('power key black', (0.03, 0.03, 0.03), 0.5), parent=kp)
   ka = node('key_abort', (0.24, ky - 0.01, kz), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.004, 'guarded_by': 'guard'})

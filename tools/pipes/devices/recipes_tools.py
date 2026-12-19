@@ -930,7 +930,7 @@ def first_aid_kit():
   # ISO safety-sign cross, not any society's emblem), fold-flat carry handle on the front, two snap latches. Stocked:
   # roll bandages, sterile pads, a box of plasters, scissors, gloves. Lies flat, lid down.
   global KIND; parts = []; W_, D_, Ht = 0.26, 0.18, 0.045; w = 0.0025
-  case = plastic('first aid case', (0.055, 0.125, 0.075), 0.45); white = plastic('first aid cross', (0.80, 0.80, 0.78), 0.45)   # precheck: green (0.04,0.24,0.10) was saturation z +2.7
+  case = plastic('first aid case', (0.055, 0.125, 0.075), 0.45); white = plastic('first aid cross white', (0.80, 0.80, 0.78), 0.45)   # precheck: green (0.04,0.24,0.10) was saturation z +2.7
   def tray(z0, h, up):   # open box: floor (top or bottom) + four walls, rounded corners outside
     o = rrect_slab(W_, D_, h, 0.014, 0.003, (0, 0, z0))
     inner = rrect_slab(W_ - 2 * w, D_ - 2 * w, h, 0.012, 0.0, (0, 0, z0 + (w if up else -w)))
