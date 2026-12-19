@@ -1,8 +1,5 @@
 # household thread (j3sr4e) jobs; boot.sh runs them with SRC = a fresh checkout of this branch. Lines name@podN.
 # 14 Dec 00:30 UTC: queue rewritten. Only items that PASS the CPU photo pre-check (household/lphoto.sh, hukg42 qa/precheck.sh)
 # or have NO_REFS locally go to pods. Older lines (hh8c..hh34) ran or held failing items: dropped. History: git log of this file.
-hhrefs4: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json armchair,spinning_wheel,tv_unit > /workspace/results/hhrefs4.log 2>&1; tail -n 20 /workspace/results/hhrefs4.log
 # 17 Dec: remaining owner pre-launch/rethink household items, full pod renders for the eye review (rebuilt 13 Dec, all CPU gates pass)
-hhrefs5: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json fridge,bed_double,hide_bed,wardrobe,log_stool,bath_tub > /workspace/results/hhrefs5.log 2>&1; tail -n 20 /workspace/results/hhrefs5.log
-hh42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh42 fridge,bed_double,hide_bed,wardrobe,log_stool,bath_tub
-hhrefs6: mkdir -p /workspace/results && timeout 3300 python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json hide_bed,log_stool > /workspace/results/hhrefs6.log 2>&1; tail -n 20 /workspace/results/hhrefs6.log
+# 19 Dec (owner: pods money wasted): EMPTY. Queue nothing until the item passes the FULL gate set on CPU (photo on eye-checked refs, colour, top, paste); every pod card lists what each job delivers.
