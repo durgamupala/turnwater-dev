@@ -3707,7 +3707,7 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a Przewalski's wild horse standing side-on in a field: sandy dun coat, pale mealy muzzle, short stiff upright dark mane standing straight up like a brush, no forelock, dark lower legs, dark stripe along the back, thick neck, large head",
+    "prompt": "a Przewalski's wild horse standing side-on in a field: sandy dun coat, pale mealy muzzle, short stiff upright dark mane standing straight up like a brush, no forelock, dark lower legs, dark stripe along the back, thick neck, large head, clear open dark eyes, smooth short summer coat lying flat with no carved hair relief (hair added later)",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
@@ -3715,7 +3715,9 @@
      "an animal lying down",
      "a long flowing mane",
      "a forelock over the forehead",
-     "a bay or chestnut riding horse"
+     "a bay or chestnut riding horse",
+     "closed or hidden eyes",
+     "shaggy carved fur relief"
     ]
    },
    "scale_to_total_m": 2.6,
