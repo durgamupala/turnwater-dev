@@ -1,21 +1,3 @@
-# people pipeline (thread "Build realistic people pipeline"); run by boot.sh from p38 on with SRC = checkout of this branch
-humcov1@p40: python3 $SRC/tools/pipes/humans/scan/covers.py /workspace/results/humcov1
-humans2@p40: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans2 --tex 2048
-humans3@p42: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3b@p42: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3c: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3d: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3e: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3f: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3g: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humans3h: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-gnmfetch1: bash $SRC/tools/pipes/humans/hybrid/gnm_fetch.sh /workspace/results/gnm
-gnmfetch2: bash $SRC/tools/pipes/humans/hybrid/gnm_fetch.sh /workspace/results/gnm2
-humansA1: bash $SRC/tools/pipes/humans/imgto3d/run_a.sh /workspace/results/humansA --cands 4
-humans3i: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
-humansG2: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048 --only ama,donF1,donF2,donF3
-humansG3: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048 --only walker,elder,donM1,donM2
-humans4ama@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only ama
-humans4walker@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only walker
-humans4elder@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only elder
-humans4types@p84: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans4 --tex 2048 --only types
+# People thread: no pod jobs. Owner 19 Dec: nothing goes to a pod until it passes every CPU gate (photo on eye-checked refs,
+# colour, top, paste) and an 8-side eye check, and the owner taps a card that says what it should deliver.
+# Old lines (humansA1, humans3i, humansG2/G3, humans4*) were for the paused rebuilt-people route: removed.
