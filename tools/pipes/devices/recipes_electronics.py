@@ -687,7 +687,8 @@ def _tape_measure_v1():
   body = plastic('tape case yellow moulded white_ok', (0.62, 0.50, 0.06), 0.45); rub = plastic('tape rubber', (0.04, 0.04, 0.045), 0.8)
   steel = _metal('tape hook', (0.62, 0.62, 0.63), 0.35)
   parts.append(mesh_obj(ID + '_case', rrect_slab(S, S, T, 0.016, 0.004, (0, 0, 0.0)), body))
-  parts.append(mesh_obj(ID + '_grip', rrect_slab(S - 0.02, S - 0.02, 0.0015, 0.012, 0.0006, (0, -0.002, T - 0.0004)), rub))
+  # rubber over-moulding as a belt round the case wall (like most real tapes); the faces stay case colour
+  parts.append(mesh_obj(ID + '_grip', rrect_slab(S + 0.003, S + 0.003, T * 0.46, 0.0175, 0.003, (0, 0, T * 0.27)), rub))
   for k_, (sx_, sy_) in enumerate(((0.017, 0.015), (0.017, -0.019))):   # case screws through the over-moulded side, clear of clip and lock
     parts.append(mesh_obj(ID + '_screw%d' % k_, bm_box(0.004, 0.004, 0.0008, (sx_, sy_, T + 0.0012), bevel=0.0012, seg=3), steel))
   parts.append(mesh_obj(ID + '_clip', rrect_slab(0.018, 0.05, 0.0025, 0.004, 0.001, (-0.012, 0.0, T + 0.0011)), steel))
