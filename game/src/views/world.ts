@@ -8,6 +8,7 @@ import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
 import { DayCycle } from '../world/daycycle';
+import { TimePowers } from '../opening/uninvent';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -50,10 +51,18 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (day) syncSky();
   (window as any).__ready = 'world'; (window as any).__day = day;
   (window as any).__terrain = terrain; (window as any).__scene = scene;
-  function update(dt: number) {
+  // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
+  const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
+  Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
+  if (!q.has('shot')) document.body.append(holdBtn);
+  holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
+  addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
+  if (q.has('hold')) powers.holding = true;
+  function update(dtReal: number) {
+    powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
-    const mv = ctl.move(dt, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
+    const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     pos.addScaledVector(f, mv.y).addScaledVector(r, mv.x);
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
@@ -64,7 +73,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
     else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
-    meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
+    meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;
   }
   return { scene, camera, update };
 }

@@ -46,7 +46,7 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 // Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
 export class Look {
   // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern
-  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
@@ -85,11 +85,13 @@ export class Look {
           gl_FragColor = vec4(vec3(clamp(1.0 - occ / 12.0 * 1.6, 0.0, 1.0)), 1.0); }` }));
     this.sa.add(this.qa);
     this.q1 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 }, tAO: { value: this.aoRT.texture }, uAOk: { value: 0 }, uAOTexel: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
-      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; uniform sampler2D tAO; uniform float uAOk; uniform vec2 uAOTexel; varying vec2 vUv;
+      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 }, tAO: { value: this.aoRT.texture }, uAOk: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uHold: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
+      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; uniform sampler2D tAO; uniform float uAOk; uniform vec2 uAOTexel; uniform float uHold; varying vec2 vUv;
         vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
         void main(){ vec3 c = texture2D(tScene, vUv).rgb;
           if (uAOk > 0.0) { float a = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) a += texture2D(tAO, vUv + vec2(x, y) * uAOTexel * 1.5).r; c *= mix(1.0, a / 9.0, uAOk); }
+          // Hold (time stopped): colour drains toward a cool grey, the world is a held breath
+          if (uHold > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, l * vec3(0.86, 0.97, 1.18), 0.55 * uHold); }
           c = max(c * uExp, vec3(${(2 ** LOG_MIN).toExponential()}));
           vec3 t = clamp((log2(c) - ${LOG_MIN.toFixed(1)}) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_N - 1) / LUT_N).toFixed(6)} + ${(0.5 / LUT_N).toFixed(6)};
           gl_FragColor = vec4(enc(clamp(texture(tLut, t.bgr).rgb, 0.0, 1.0)), 1.0); }` }));
@@ -126,7 +128,7 @@ export class Look {
     const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
     if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); this.aoRT.setSize(Math.ceil(s.x / 2), Math.ceil(s.y / 2)); }
     r.setRenderTarget(this.rt); r.render(scene, camera);
-    const u1 = (this.q1.material as THREE.ShaderMaterial).uniforms; u1.uAOk.value = this.ao;
+    const u1 = (this.q1.material as THREE.ShaderMaterial).uniforms; u1.uAOk.value = this.ao; u1.uHold.value = this.hold;
     if (this.ao > 0 && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
       const ua = (this.qa.material as THREE.ShaderMaterial).uniforms; const pc = camera as THREE.PerspectiveCamera;
       ua.uProj.value.copy(pc.projectionMatrix); ua.uProjInv.value.copy(pc.projectionMatrixInverse); ua.uTexel.value.set(2 / s.x, 2 / s.y); ua.uRadius.value = this.aoRadius;

@@ -1,0 +1,74 @@
+import * as THREE from 'three';
+import { loadModel, type Model } from '../assets';
+
+// The Unmaking of Highward: when the Unturner cuts an invention's thread, a thing becomes what came before it, newest
+// first (mission doc, prologue 0:22). Each step is a real frozen pipeline model; the change is a dissolve that runs
+// up the old form while the older one grows in under it, with a thin hot edge where the two meet (the "unmaking front").
+export const CHAINS: Record<string, string[]> = {
+  phone: ['smartphone', 'desk_telephone'],
+  flight: ['era7_lightjet', 'era6_biplane', 'era5_glider', 'paper_glider'],
+  rail: ['era4_locomotive', 'era2_cart'],
+  kitchen: ['coffee_machine', 'kettle', 'stove'],
+};
+
+// dissolve: world-height front, noise-broken, glowing edge; uCut 0 = whole, 1 = gone (dir +1 erases bottom-up, -1 grows)
+function dissolvable(root: THREE.Object3D, box: THREE.Box3, dir: 1 | -1) {
+  const u = { uCut: { value: dir === 1 ? 0 : 1 }, uY0: { value: box.min.y }, uY1: { value: box.max.y }, uDir: { value: dir } };
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mt) => {
+      const c = (mt as THREE.MeshStandardMaterial).clone(); const prev = c.onBeforeCompile;
+      c.onBeforeCompile = (sh, r) => {
+        prev?.call(c, sh, r); Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUnW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvUnW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vUnW; uniform float uCut, uY0, uY1, uDir;
+          float unN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float n = dot(i, vec3(1.0, 57.0, 113.0));
+            vec4 a = fract(sin(vec4(n, n+1.0, n+57.0, n+58.0)) * 43758.5453), b = fract(sin(vec4(n+113.0, n+114.0, n+170.0, n+171.0)) * 43758.5453);
+            vec4 m = mix(a, b, f.z); vec2 k = mix(m.xy, m.zw, f.y); return mix(k.x, k.y, f.x); }`)
+          .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          float unH = (vUnW.y - uY0) / max(uY1 - uY0, 1e-3);
+          // unmaking eats the old form from the base up; the older form builds from the ground up
+          float unF = unH + (unN(vUnW * 9.0 / max(uY1 - uY0, 0.05)) - 0.5) * 0.25 - ((uDir > 0.0 ? uCut : 1.0 - uCut) * 1.3 - 0.15);
+          if (uDir > 0.0 ? unF < 0.0 : unF > 0.0) discard;
+          float unEdge = 1.0 - smoothstep(0.0, 0.035, abs(unF));`)
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(4.0, 2.2, 0.9) * 6.0 * unEdge * step(0.001, uCut) * step(uCut, 0.999);');
+      };
+      c.customProgramCacheKey = () => 'unmake' + dir; return c;
+    });
+    m.material = Array.isArray(m.material) ? mats : mats[0];
+  });
+  return u;
+}
+
+export class Unmaking {
+  group = new THREE.Group(); step = 0; models: Model[] = []; private anim: { t: number; out: any; inn: any } | null = null;
+  static async load(chain: string[]) {
+    const u = new Unmaking(); u.models = await Promise.all(chain.map((id) => loadModel(id)));
+    for (const m of u.models) { m.root.position.y -= m.box.min.y; m.root.updateMatrixWorld(true); m.root.visible = false; u.group.add(m.root); }
+    u.models[0].root.visible = true; return u;
+  }
+  get current() { return this.models[this.step]; }
+  get done() { return this.step >= this.models.length - 1; }
+  // cut the thread: the current thing unmakes into the one before it (2 s, as the beat sheet)
+  unmake() {
+    if (this.done || this.anim) return false;
+    const a = this.models[this.step], b = this.models[this.step + 1];
+    const ba = new THREE.Box3().setFromObject(a.root), bb = new THREE.Box3().setFromObject(b.root);
+    b.root.visible = true; this.anim = { t: 0, out: dissolvable(a.root, ba, 1), inn: dissolvable(b.root, bb, -1) }; return true;
+  }
+  update(dt: number) {
+    if (!this.anim) return; const A = this.anim; A.t += dt / 2;
+    A.out.uCut.value = Math.min(1, A.t * 1.4); A.inn.uCut.value = Math.max(0, 1 - (A.t - 0.25) * 1.4);
+    if (A.t > 0.5) this.models[this.step].root.traverse((o) => { o.castShadow = false; }); // shadow maps don't see the dissolve: hand the shadow over mid-way
+    if (A.t >= 1) { this.models[this.step].root.visible = false; this.step++; this.anim = null; }
+  }
+}
+
+// Hold: the whole world stops (simulation time 0) while the player still moves; the view desaturates a little and
+// cools, as the beat sheet's "the sound drops to a low hum". Release eases time back over a third of a second.
+export class TimePowers {
+  holding = false; scale = 1; echo = 0;
+  update(dt: number) { const target = this.holding ? 0 : 1; this.scale += (target - this.scale) * Math.min(1, dt * (this.holding ? 14 : 3)); this.echo += ((this.echoOn ? 1 : 0) - this.echo) * Math.min(1, dt * 4); }
+  echoOn = false;
+}

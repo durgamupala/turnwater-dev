@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+import { url } from '../assets';
+import { loadSky, applySky, aimSun, Meter, Look } from '../look';
+import { makeGround, groundAlbedo } from '../ground';
+import { Unmaking, CHAINS } from '../opening/uninvent';
+
+// Test stage for the Unmaking: one invention chain from frozen models on scanned ground under the pipeline sky.
+//   ?view=unmake&chain=flight|phone|rail|kitchen   tap (or every ?every=3 s) cuts the thread
+//   &freeze=<steps>,<t>   shots: run <steps> unmakings, then stop the next one at fraction t (0..1)
+export async function makeUnmake(renderer: THREE.WebGLRenderer, look: Look) {
+  const q = new URLSearchParams(location.search);
+  const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.05, 2000);
+  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon', groundAlbedo('leafy_grass')); applySky(scene, sky);
+  scene.add(await makeGround('leafy_grass', 200));
+  const chain = CHAINS[q.get('chain') ?? 'kitchen'] ?? CHAINS.kitchen;
+  const un = await Unmaking.load(chain); scene.add(un.group);
+  const meter = new Meter(); let first = true;
+  let auto = Number(q.get('every') ?? 3), tAuto = 0;
+  addEventListener('pointerdown', () => un.unmake());
+  const fr = q.get('freeze')?.split(',').map(Number);
+  if (fr) { auto = 0; for (let i = 0; i < fr[0]; i++) { un.unmake(); un.update(2.01); } if (fr[1] > 0) { un.unmake(); un.update(2 * fr[1]); } }
+  (window as any).__ready = 'unmake';
+  function update(dt: number) {
+    const sz = un.models.reduce((m, x) => Math.max(m, x.size.length()), 0.3);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    const d = sz / 2 / Math.tan(THREE.MathUtils.degToRad(27.2)) / 0.62, h = sz * 0.35;
+    camera.position.set(Math.sin(0.6) * d, h + d * 0.2, Math.cos(0.6) * d); camera.lookAt(0, h * 0.8, 0);
+    aimSun(sky, new THREE.Vector3(0, h, 0), sz); look.aoRadius = sz * 0.15;
+    if (!fr) { un.update(dt); if (auto > 0 && (tAuto += dt) > auto) { tAuto = 0; if (!un.unmake() && un.done) { /* end of chain */ } } }
+    meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
+  }
+  return { scene, camera, update };
+}
