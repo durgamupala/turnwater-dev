@@ -126,7 +126,7 @@ export class Scatter {
         // (phones 320 m) for less than the old 260 m of LOD1 trees; phones: far LOD1 casts no shadow. Without a
         // renderer: LOD1 to 260 m (phones 180 m), as before (2,400 LOD1 trees in three cascades were ~100 M tris/frame)
         const low = q < 0.5, imp = !!opts.renderer; const R = imp ? (low ? 320 : 500) : low ? 180 : 260;
-        const L = new Layer(n, vs, imp ? (low ? 160 : 260) : low ? 480 : 900, R, 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+        const L = new Layer(n, vs, imp ? (low ? 160 : 260) : low ? 480 : 900, R, low ? 40 : 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
         if (low) for (const e of L.meshes) if (e.lod === 1) e.im.castShadow = false;
         if (imp) { L.impDist = low ? 90 : 120; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, low ? 1400 : 3200); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
       }
