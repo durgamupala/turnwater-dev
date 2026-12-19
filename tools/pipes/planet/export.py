@@ -9,10 +9,10 @@ M, OUT = sys.argv[1], sys.argv[2]; W = int(sys.argv[3]) if len(sys.argv) > 3 els
 os.makedirs(OUT, exist_ok=True)
 def ld(f, mode='RGB'): return Image.open(os.path.join(M, f)).convert(mode).resize((W, H), Image.LANCZOS)
 src = 'veyra_albedo_8192.jpg' if os.path.exists(os.path.join(M, 'veyra_albedo_8192.jpg')) else 'veyra_albedo_4096.webp'
-ld(src).save(os.path.join(OUT, 'albedo.webp'), quality=88)
+ld(src).save(os.path.join(OUT, 'albedo.webp'), quality=95, method=6)   # q88 drew 16 px blocks on the dark seas (game thread, 19 Dec)
 ld('veyra_normal_4096.webp').save(os.path.join(OUT, 'normal.webp'), quality=90)
 cl = np.asarray(ld('veyra_clouds_4096.webp', 'L'))
-Image.fromarray(np.stack([cl, cl, cl], -1)).save(os.path.join(OUT, 'clouds.webp'), quality=88)
+Image.fromarray(np.stack([cl, cl, cl], -1)).save(os.path.join(OUT, 'clouds.webp'), quality=92, method=6)
 mk = np.asarray(ld('veyra_mask_4096.webp'), np.float32) / 255
 sea, ice, li = mk[..., 0] > 0.5, mk[..., 1], mk[..., 2]
 pad = W // 8; L = np.concatenate([~sea[:, -pad:], ~sea, ~sea[:, :pad]], 1)
