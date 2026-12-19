@@ -42,9 +42,9 @@ function dissolvable(root: THREE.Object3D, box: THREE.Box3, dir: 1 | -1) {
 }
 
 export class Unmaking {
-  group = new THREE.Group(); step = 0; models: Model[] = []; private anim: { t: number; out: any; inn: any } | null = null;
+  group = new THREE.Group(); step = 0; models: Model[] = []; chain: string[] = []; private anim: { t: number; out: any; inn: any } | null = null;
   static async load(chain: string[]) {
-    const u = new Unmaking(); u.models = await Promise.all(chain.map((id) => loadModel(id)));
+    const u = new Unmaking(); u.chain = chain; u.models = await Promise.all(chain.map((id) => loadModel(id)));
     for (const m of u.models) { m.root.position.y -= m.box.min.y; m.root.updateMatrixWorld(true); m.root.visible = false; u.group.add(m.root); }
     u.models[0].root.visible = true; return u;
   }
@@ -79,13 +79,16 @@ export class TimePowers {
 export class Echo {
   group = new THREE.Group(); private mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 0.45), transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
   private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.55, 1.0), transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  ghosts: { root: THREE.Object3D; id: string; orig: Map<THREE.Mesh, THREE.Material | THREE.Material[]> }[] = [];
+  private k = 0; private w = -1; private wt = 0;
   static async load(un: Unmaking, from: number) {
     const e = new Echo(); const ms = un.models; let z = 0; const pts: THREE.Vector3[] = [new THREE.Vector3(0, Math.max(0.03, ms[from].size.y * 0.12), 0)];
     for (let i = from + 1; i < ms.length; i++) {
       const src = ms[i]; z -= Math.max(ms[i - 1].size.z, ms[i - 1].size.x) * 0.9 + src.size.length() * 0.6;
       const g = src.root.clone(true); g.visible = true; g.position.set(0, -src.box.min.y, z);
-      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = e.ghostMat; m.castShadow = false; m.receiveShadow = false; } });
-      e.group.add(g);
+      const orig = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { orig.set(m, m.material); m.material = e.ghostMat; m.castShadow = false; m.receiveShadow = false; } });
+      e.group.add(g); e.ghosts.push({ root: g, id: un.chain[i] ?? '', orig });
       const prev = pts[pts.length - 1]; const h = Math.max(0.03, src.size.y * 0.12); pts.push(new THREE.Vector3(0.04 * (i % 2 ? 1 : -1), h * 0.35, (prev.z + z) / 2), new THREE.Vector3(0, h, z));
     }
     if (pts.length > 2) {
@@ -94,5 +97,25 @@ export class Echo {
     }
     return e;
   }
-  set strength(k: number) { this.mat.opacity = k * 0.9; this.ghostMat.opacity = k * 0.35; this.group.visible = k > 0.01; }
+  set strength(k: number) { this.k = k; this.apply(); }
+  /** Witness (time power 3): touch a ghost and its moment stands real for a few seconds, the root flaring. */
+  witness(i: number) { if (i < 0 || i >= this.ghosts.length) return; this.w = i; this.wt = 0; }
+  get witnessing() { return this.w >= 0 ? this.ghosts[this.w].id : ''; }
+  pick(ray: THREE.Raycaster) {
+    for (let i = 0; i < this.ghosts.length; i++) if (ray.intersectObject(this.ghosts[i].root, true).length) return i;
+    return -1;
+  }
+  update(dt: number) {
+    if (this.w < 0) return; this.wt += dt; if (this.wt > 4) { this.setSolid(this.w, false); this.w = -1; }
+    else this.setSolid(this.w, this.wt > 0.35 && this.wt < 3.6);
+    this.apply();
+  }
+  private setSolid(i: number, on: boolean) {
+    const g = this.ghosts[i]; g.orig.forEach((m0, m) => { m.material = on ? m0 : this.ghostMat; m.castShadow = on; m.receiveShadow = on; });
+  }
+  private apply() {
+    const f = this.w >= 0 ? Math.sin(Math.min(1, this.wt / 4) * Math.PI) : 0; // root flare while witnessing
+    this.mat.opacity = Math.min(1, this.k * (0.9 + f)); this.mat.color.setRGB(1.6 + 2 * f, 1.1 + 1.4 * f, 0.45 + 0.5 * f);
+    this.ghostMat.opacity = this.k * 0.35; this.group.visible = this.k > 0.01;
+  }
 }
