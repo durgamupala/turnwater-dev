@@ -856,10 +856,23 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
   inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(gt.outputs[0], inv.inputs[1])
   cc = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(gt.outputs[0], cc.inputs[0]); nt.links.new(inv.outputs[0], cc.inputs[1])
   em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cc.outputs[0], em.inputs[0]); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out_.inputs[0])
-  _orig = {}   # (object, slot) -> material name before the mask, for UPMASK_SKIP below
+  # self-lit materials (screens, lamps, dials) are neither tops nor sides: their colour is the picture they show, not
+  # skylight on a surface (devices 19 Dec: laptop photo-viewer screen raised side saturation, top ratio 0.37 -> 0.23)
+  mb = bpy.data.materials.new('tw_upmask_lit'); mb.use_nodes = True; mb.node_tree.nodes.clear()
+  eb = mb.node_tree.nodes.new('ShaderNodeEmission'); eb.inputs[0].default_value = (0, 0, 0, 1); ob_ = mb.node_tree.nodes.new('ShaderNodeOutputMaterial'); mb.node_tree.links.new(eb.outputs[0], ob_.inputs[0])
+  def _lit(m_):
+    if m_ is None or not m_.use_nodes: return False
+    for nd in m_.node_tree.nodes:
+      if nd.type == 'EMISSION' and nd.inputs[1].default_value > 0 and (nd.inputs[0].is_linked or max(nd.inputs[0].default_value[:3]) > 0.01): return True
+      if nd.type == 'BSDF_PRINCIPLED':
+        es = nd.inputs.get('Emission Strength'); ec = nd.inputs.get('Emission Color') or nd.inputs.get('Emission')
+        if es is not None and ec is not None and es.default_value > 0 and (ec.is_linked or max(ec.default_value[:3]) > 0.01): return True
+    return False
+  orig_ = {(o.name, k): o.material_slots[k].material for o in subj for k in range(len(o.material_slots))}
+  _orig = {kk: (vv.name if vv else '') for kk, vv in orig_.items()}   # (object, slot) -> material name, for UPMASK_SKIP below
   for o in subj:
     if True:
-      for k in range(len(o.material_slots)): _orig[(o.name, k)] = (o.material_slots[k].material.name if o.material_slots[k].material else ''); o.material_slots[k].material = mm
+      for k in range(len(o.material_slots)): o.material_slots[k].material = mb if (os.environ.get('UPMASK_LIT', '1') != '0' and _lit(o.material_slots[k].material)) else mm
       if not o.material_slots: o.data.materials.append(mm)
   w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
   for o in bpy.data.objects:
@@ -882,4 +895,20 @@ if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck
       for k in range(len(o.material_slots)):
         if _rx.search(_orig.get((o.name, k), '')): o.material_slots[k].material = mk; _n += 1
     sc.render.filepath = OUT + '.upc.png'; bpy.ops.render.render(write_still=True); print('UPMASK_SKIP', _n, 'slots', OUT + '.upc.png')
+  if os.environ.get('UPMASK_MAT', '1') != '0':   # devices 19 Dec: one flat colour per source material (lit ones black), so
+    # colour_gate can compare tops with sides OF THE SAME FINISH (a silver deck over a black glass bezel is design, not sky)
+    import colorsys; cache_ = {}
+    def _mid(m_):
+      if m_ is None or _lit(m_): return mb
+      if m_.name not in cache_:
+        k_ = len(cache_); h_ = (k_ * 0.618034) % 1.0; r_, g_, b_ = colorsys.hsv_to_rgb(h_, 1.0 if k_ % 2 == 0 else 0.6, 1.0 if (k_ // 2) % 2 == 0 else 0.55)
+        mi = bpy.data.materials.new('tw_matid_%d' % k_); mi.use_nodes = True; mi.node_tree.nodes.clear()
+        e_ = mi.node_tree.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (r_, g_, b_, 1); o_ = mi.node_tree.nodes.new('ShaderNodeOutputMaterial'); mi.node_tree.links.new(e_.outputs[0], o_.inputs[0])
+        cache_[m_.name] = mi
+      return cache_[m_.name]
+    for o in subj:
+      for k in range(len(o.material_slots)): o.material_slots[k].material = _mid(orig_[(o.name, k)])
+    try: sc.render.filter_size = 0.01
+    except Exception: pass
+    sc.render.filepath = OUT + '.mat.png'; bpy.ops.render.render(write_still=True); print('UPMASK_MAT', OUT + '.mat.png', len(cache_))
 print('PROP_SHOT_DONE')
