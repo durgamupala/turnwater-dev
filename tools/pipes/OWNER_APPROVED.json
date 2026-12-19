@@ -721,6 +721,58 @@
    "decided": "2026-12-19T16:40Z",
    "review_image": "review/effects_flint_sparks_ours_vs_real.jpg",
    "note": "Decided by asset thread on the owner bar (effects proposed final): hot thin streaks from a bright strike point read real (CPU photo bar on 9 checked refs rank 0.22, z +0.59), but streaks render as dashed stair-stepped segments and the fan is too even. Later: continuous motion-blurred curved streaks, a few branching bursts, spread up and out like the refs."
+  },
+  "sky_storm_green": {
+   "status": "postlaunch",
+   "pipeline": "sky",
+   "decided": "2026-12-19T18:10Z",
+   "review_image": "review/sky_storm_green_19dec.jpg",
+   "note": "Decided by asset thread on the owner bar: real shelf-cloud capture (Poly Haven cedar_bridge, CC0) graded green-black, rain curtains + horizon rain veil (sky/storm_grade.py). Reads like a hail storm by eye; no CPU photo refs for green storms. Later: lightning-lit variant, finer rain texture near the camera (effects rain does that in game)."
+  },
+  "wood_store": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "job": "cpu19 (CPU build, no pod)",
+   "sheet": "cpu19/final",
+   "review_image": "review/ch34_props_19dec/wood_store.jpg",
+   "decided": "2026-12-19T18:30Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Branch-wood billets stacked between stakes on sleepers, physics-laid, pale cut ends: reads as a woodpile. Later: rougher bark relief, a few split billets."
+  },
+  "fish_trap": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "job": "cpu19 (CPU build, no pod)",
+   "sheet": "cpu19/final",
+   "review_image": "review/ch34_props_19dec/fish_trap.jpg",
+   "decided": "2026-12-19T18:30Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Willow-rod funnel trap with bound hoops, throat and tied tail: reads real in the field shot. Later: rod thickness variation, wet darkening at the mouth."
+  },
+  "clay_pit": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "job": "cpu19 (CPU build, no pod)",
+   "sheet": "cpu19/final",
+   "review_image": "review/ch34_props_19dec/clay_pit.jpg",
+   "decided": "2026-12-19T18:30Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Right idea (spoil bank, wet clay floor, digging stick, raw bowls drying on bark) but the bank reads as a mud pancake and the floor as a flat grey pad. Redo: lumpier clods, wet sheen gradient, a puddle."
+  },
+  "clay_bowl_raw": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "job": "cpu19 (CPU build, no pod)",
+   "sheet": "cpu19/final",
+   "review_image": "review/ch34_props_19dec/clay_bowl_raw.jpg",
+   "decided": "2026-12-19T18:30Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Hand-built bowl, grey damp unfired clay. Later: softer floor-to-wall curve (floor disc edge shows), finger smoothing marks."
+  },
+  "clay_bowl_fired": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "job": "cpu19 (CPU build, no pod)",
+   "sheet": "cpu19/final",
+   "review_image": "review/ch34_props_19dec/clay_bowl_fired.jpg",
+   "decided": "2026-12-19T18:30Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Same bowl bonfired: orange earthenware with fire clouds. Later: softer floor-to-wall curve."
   }
  }
 }

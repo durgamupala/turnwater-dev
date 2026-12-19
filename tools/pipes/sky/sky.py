@@ -41,7 +41,11 @@ for s in L['skies']:
   else:
     fails.append(t); print('GATE FAIL', t, tried, flush=True)
   res = '4k' if WID <= 4096 else '8k'
-  im = fetch(hid, res); H, W = im.shape[:2]
+  im = fetch(hid, res)
+  if s.get('grade') == 'storm_green':   # 19 Dec: green-black storm with rain, graded from a real capture (storm_grade.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import storm_grade
+    im = storm_grade.grade(im, **{k: (tuple(map(tuple, v)) if k == 'paint' else v) for k, v in s.get('grade_args', {}).items()})
+  H, W = im.shape[:2]
   lum = im @ np.array([0.2126, 0.7152, 0.0722], np.float32)
   # sun: brightest blurred spot (ignore a tiny hot pixel)
   bl = cv2.GaussianBlur(lum, (0, 0), W / 512)

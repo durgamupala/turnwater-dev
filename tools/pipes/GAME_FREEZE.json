@@ -613,6 +613,31 @@
    "kind": "effect",
    "maps_dir": "turnwater-dev branch claude/project-thread-5p68ll (d55ca747): tools/pipes/effects/passed/flint_sparks/",
    "source": "effects CPU pass (no pod), eye-checked refs"
+  },
+  "wood_store": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/wood_store.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "fish_trap": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/fish_trap.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_pit": {
+   "status": "prelaunch",
+   "glb": "pipes/cpu19/final/clay_pit.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_bowl_raw": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/clay_bowl_raw.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_bowl_fired": {
+   "status": "postlaunch",
+   "glb": "pipes/cpu19/final/clay_bowl_fired.glb",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
   }
  },
  "ask_threads": {},
@@ -632,7 +657,8 @@
    "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",
    "times": "dawn sunrise morning noon afternoon late_afternoon sunset dusk night night_town misty partly_cloudy storm",
    "source": "tools/pipes/sky/sky.py from Poly Haven CC0 puresky HDRIs (sun cut out of the probe; sun as its own lamp)",
-   "status": "used by every passing check render (same light as the judged sheets)"
+   "status": "used by every passing check render (same light as the judged sheets)",
+   "storm_green": "public/sky/sky_storm_green.webp + env_storm_green.hdr + sky.json times.storm_green (19 Dec, ch4 storm: postlaunch, asset thread call)"
   },
   "terrain": {
    "status": "NOT photo-passed. tools/pipes/terrain (Copernicus GLO-30 + priority flood) last judged 10 Dec (terrain1-6 FIX). Ground materials that ARE used in passing shots: public/tex/pbr (Poly Haven scans) + scatter ground cover. Do not treat terrain tiles as frozen."

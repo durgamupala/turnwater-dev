@@ -65,6 +65,24 @@
    "id": "qwantani_night_puresky",
    "exposure_scale": 0.22,
    "_doc": "later eras: distant town glow on the horizon is right there"
+  },
+  {
+   "time": "storm_green",
+   "id": "cedar_bridge",
+   "grade": "storm_green",
+   "exposure_scale": 0.55,
+   "grade_args": {
+    "paint": [
+     [
+      0.07,
+      0.115,
+      2,
+      12
+     ]
+    ],
+    "veil_deg": 7
+   },
+   "_doc": "green-black storm with rain (ch4): Poly Haven cedar_bridge (real shelf-cloud capture) graded by storm_grade.py; town on the horizon hidden by the rain veil, crane cloned out"
   }
  ],
  "era": "I (no settlements beyond camps: pristine nights)"
