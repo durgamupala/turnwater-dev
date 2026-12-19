@@ -37,7 +37,9 @@
   "beard_len": 0.25,
   "leg_len": 0.15,
   "rump_len": 0.3,
-  "drape": 0.75
+  "drape": 0.75,
+  "forelock_len": 0.22,
+  "forelock_dz": 0.1
  },
  "lod": [
   [
@@ -79,8 +81,32 @@
    0.034
   ],
   "lift": 0.12,
-  "top_z": 0.8,
+  "top_z": 1.1,
   "muzzle_al": 0.965
  },
- "rel_floor": 0.7
+ "rel_floor": 0.7,
+ "head_smooth": {
+  "al": 0.8,
+  "al_max": 0.93,
+  "z_max": 0.95,
+  "iters": 10,
+  "factor": 0.35,
+  "horn_keep_dz": 0.06,
+  "flap_m": 0,
+  "flap_dz": 0.14
+ },
+ "horn_ring": 0.1,
+ "horn_ring_srgb": [
+  58,
+  50,
+  42
+ ],
+ "clump": 3,
+ "tip_bleach": 0.6,
+ "horn_srgb": [
+  132,
+  120,
+  100
+ ],
+ "horn_tex_dz": 0.06
 }

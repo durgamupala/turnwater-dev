@@ -26,12 +26,39 @@ for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 
 bpy.context.view_layer.update()
 
 # ---- rest-pose world geometry of the body (what the cards are rooted on)
-dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me_ev = ev.to_mesh()
-mw = body.matrix_world; bm = bmesh.new(); bm.from_mesh(me_ev); bm.transform(mw); bm.normal_update()
-bvh = BVHTree.FromBMesh(bm); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
-V = np.array([v.co[:] for v in bm.verts]); lo, hi = V.min(0), V.max(0); H = hi[2] - lo[2]
-F = np.array(SPEC.get('fwd', [0, -1, 0]), float); al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
-ev.to_mesh_clear()
+def rest_geo():
+  global bm, bvh, V, lo, hi, H, F, amin, aptp
+  dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me_ev = ev.to_mesh()
+  mw = body.matrix_world; bm = bmesh.new(); bm.from_mesh(me_ev); bm.transform(mw); bm.normal_update()
+  bvh = BVHTree.FromBMesh(bm); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
+  V = np.array([v.co[:] for v in bm.verts]); lo, hi = V.min(0), V.max(0); H = hi[2] - lo[2]
+  F = np.array(SPEC.get('fwd', [0, -1, 0]), float); al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
+  ev.to_mesh_clear()
+rest_geo()
+if SPEC.get('head_smooth'):   # review 19 Dec: image-to-3D head = crumpled flaky lumps -> smooth the head below the horns (weights untouched)
+  hs = SPEC['head_smooth']; al_v = (V @ F - amin) / aptp; zf_v = (V[:, 2] - lo[2]) / H
+  hornf = set(); hornv = set()   # crown flaps are thin too: only horn ABOVE the crown (horn_keep_dz) is kept. horn verts (thin tubes, found by inward ray like the horn texel mask) + a 2-ring margin stay put
+  for f in bm.faces:
+    c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
+    if zf_ > SPEC.get('horn_z', 0.62) + hs.get('horn_keep_dz', 0.06) and al_ > 0.75 and bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.15) * SPEC.get('scale', 1))[0] is not None:
+      hornv.update(v.index for v in f.verts); hornf.add(f.index)
+  for _ in range(2): hornv |= {e.other_vert(bm.verts[i]).index for i in list(hornv) for e in bm.verts[i].link_edges}
+  sel = np.array([i for i in np.where((al_v > hs.get('al', 0.8)) & (al_v < hs.get('al_max', 0.93)) & (zf_v < hs.get('z_max', 0.62)) & (zf_v > 0.3))[0] if i not in hornv], int)   # muzzle/lips and horns excluded (thin parts collapse)
+  flap = []   # crown flaps: thin loose sheets (image-to-3D noise) round the horn roots -> cut away, the skull is under them
+  if hs.get('flap_m'):
+    for f in bm.faces:
+      c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
+      if al_ > 0.78 and SPEC.get('horn_z', 0.62) - hs.get('flap_dz', 0.14) < zf_ < SPEC.get('horn_z', 0.62) + 0.06 and f.index not in hornf:
+        th = hs['flap_m'] * SPEC.get('scale', 1)
+        if bvh.ray_cast(c - f.normal * 1e-3, -f.normal, th)[0] is not None and bvh.ray_cast(c + f.normal * 1e-3, f.normal, th)[0] is None: flap.append(f.index)
+  bmh = bmesh.new(); bmh.from_mesh(body.data); bmh.verts.ensure_lookup_table(); vs_ = [bmh.verts[int(i)] for i in sel]
+  for _ in range(hs.get('iters', 12)): bmesh.ops.smooth_vert(bmh, verts=vs_, factor=hs.get('factor', 0.5), use_axis_x=True, use_axis_y=True, use_axis_z=True)
+  if flap:
+    bmh.faces.ensure_lookup_table(); bmesh.ops.delete(bmh, geom=[bmh.faces[i] for i in flap], context='FACES')
+    bmesh.ops.delete(bmh, geom=[v for v in bmh.verts if not v.link_faces], context='VERTS')
+  print('SHAGGY crown flap faces cut', len(flap))
+  bmh.to_mesh(body.data); bmh.free(); body.data.update(); bm.free(); rest_geo()
+  print('SHAGGY head smoothed verts', len(sel))
 
 # ---- body texture: coat colour (keeps the scan's light/dark pattern), dark hooves, horns untouched
 mat = body.data.materials[0]; bsdf = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -39,21 +66,24 @@ img = bsdf.inputs['Base Color'].links[0].from_node.image; W_, H_ = img.size
 px = np.array(img.pixels[:], np.float32).reshape(H_, W_, 4)
 uvl = bm.loops.layers.uv.active
 from PIL import Image, ImageDraw
-mk_h = Image.new('L', (W_, H_), 0); mk_f = Image.new('L', (W_, H_), 0); dh, df = ImageDraw.Draw(mk_h), ImageDraw.Draw(mk_f)
+mk_h = Image.new('L', (W_, H_), 0); mk_f = Image.new('L', (W_, H_), 0); mk_r = Image.new('L', (W_, H_), 0); dh, df, dr = ImageDraw.Draw(mk_h), ImageDraw.Draw(mk_f), ImageDraw.Draw(mk_r)
 hz = SPEC.get('horn_z', 0.62); hoof_band = SPEC.get('hoof_band', 0.07)
 for f in bm.faces:
   c = f.calc_center_median(); zf = (c.z - lo[2]) / H; al = (np.array(c[:]) @ F - amin) / aptp
   poly = [(l[uvl].uv.x * W_, (1 - l[uvl].uv.y) * H_) for l in f.loops]
   if zf < hoof_band: df.polygon(poly, fill=255)
-  elif zf > hz and al > 0.75:
+  elif zf > hz + SPEC.get('horn_tex_dz', 0.0) and al > 0.75:   # crown flaps are thin too: horn colour only above the crown
     h1 = bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.15) * SPEC.get('scale', 1))
     if h1[0] is not None: dh.polygon(poly, fill=255)
+    if h1[0] is not None and zf < hz + SPEC.get('horn_ring', 0.07): dr.polygon(poly, fill=255)   # dark keratin ring at the horn base
 horn = np.array(mk_h)[::-1] > 0; hoof = np.array(mk_f)[::-1] > 0   # Blender pixels are bottom-up
 col = px[..., :3]; lum = col.mean(2, keepdims=True); rel = lum / max(float(np.median(lum)), 1e-4)
 tgt = lin(SPEC['coat_srgb']); mix = SPEC.get('coat_mix', 0.85)
 coat = col * (1 - mix) + np.clip(tgt[None, None, :] * SPEC.get('body_gain', 0.8) * np.clip(rel, SPEC.get('rel_floor', 0.45), SPEC.get('rel_cap', 1.3)) ** 0.6, 0, 1) * mix   # same base as the locks: under-coat and locks must match
 coat = np.where(hoof[..., None], lin(SPEC.get('hoof_srgb', [70, 62, 55]))[None, None, :] * np.clip(rel, 0.6, 1.4), coat)
-px[..., :3] = np.where(horn[..., None], col, coat)
+hc_ = lin(SPEC['horn_srgb']) * np.clip(rel, 0.5, 1.6) ** 0.5 if SPEC.get('horn_srgb') else col   # one keratin colour: no pale blotches
+px[..., :3] = np.where(horn[..., None], hc_, coat)
+ring = np.array(mk_r)[::-1] > 0; print('SHAGGY horn ring texels', int(ring.sum())); px[..., :3] = np.where(ring[..., None], lin(SPEC.get('horn_ring_srgb', [58, 50, 42]))[None, None, :] * np.clip(rel, 0.7, 1.3), px[..., :3])
 im2 = bpy.data.images.new(ID + '_coat', W_, H_); im2.pixels.foreach_set(px.ravel()); im2.file_format = 'PNG'; im2.pack()
 bsdf.inputs['Base Color'].links[0].from_node.image = im2
 print('SHAGGY body texels horn', int(horn.sum()), 'hoof', int(hoof.sum()))
@@ -64,15 +94,17 @@ acol = np.zeros((AH, AW, 3), np.float32); aal = np.zeros((AH, AW), np.float32)
 base = tgt * SPEC.get('card_gain', 0.85)
 for k in range(NL):
   cx = (k + 0.5) * AW / NL; hw = AW / NL * 0.5; lk = [0.8, 1.0, 1.15, 0.9][k]   # each lock its own shade
+  wph, wamp, wfr = rng.uniform(0, 6.3), rng.uniform(6, 14), rng.uniform(5, 9)   # the whole lock waves together
+  subs = cx + rng.uniform(-0.7, 0.7, 4) * hw   # strands gather into sub-clumps
   for s in range(SPEC.get('strands', 120)):   # near-parallel strands filling the whole card width: a lock, not a feather
-    x0 = cx + rng.uniform(-0.95, 0.95) * hw; x1 = cx + (x0 - cx) * SPEC.get('tip_gather', 0.45) + rng.uniform(-0.12, 0.12) * hw; L = rng.uniform(0.45, 1.0)   # bundle tapers to its tip
+    x0 = cx + rng.uniform(-0.95, 0.95) * hw; sc = subs[int(rng.integers(0, 4))]; x1 = sc + (x0 - sc) * SPEC.get('tip_gather', 0.45) + rng.uniform(-0.06, 0.06) * hw; L = rng.uniform(0.45, 1.0)   # bundle tapers to its tip
     ph, amp = rng.uniform(0, 6.3), rng.uniform(1, 5); c_ = base * lk * rng.uniform(0.6, 1.3) * np.array([1, rng.uniform(0.95, 1.05), rng.uniform(0.9, 1.08)])
-    t = np.linspace(0, L, int(AH * L * 1.5)); x = x0 + (x1 - x0) * t ** 1.3 + amp * np.sin(t * rng.uniform(6, 14) + ph); y = t * (AH - 2)
+    t = np.linspace(0, L, int(AH * L * 1.5)); x = x0 + (x1 - x0) * t ** 1.3 + wamp * t * np.sin(t * wfr + wph) + amp * 0.4 * np.sin(t * rng.uniform(6, 14) + ph); y = t * (AH - 2)
     wpx = rng.uniform(0.9, 1.9) * (1 - 0.4 * t / L)
     for dx in (-1, 0, 1):
       xi = np.clip((x + dx).astype(int), 0, AW - 1); yi = np.clip(y.astype(int), 0, AH - 1)
       a_ = np.clip(wpx - abs(dx) * 1.0, 0, 1) * np.clip((L - t) / 0.18, 0.0, 1)
-      m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + SPEC.get('tip_bleach', 0.5) * (t[m] / L) ** 2)[:, None]   # sun-bleached tips
+      m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + SPEC.get('tip_bleach', 0.5) * (t[m] / L) ** 1.5)[:, None]   # sun-bleached tips
 fillc = acol[aal > 0.5].mean(0); acol[aal < 0.05] = fillc   # transparent texels keep lock colour (no dark mip fringe)
 apx = np.ones((AH, AW, 4), np.float32); apx[..., :3] = acol[::-1]; apx[..., 3] = aal[::-1]   # v=1 is the root (top row)
 ima = bpy.data.images.new(ID + '_locks', AW, AH, alpha=True); ima.pixels.foreach_set(apx.ravel()); ima.file_format = 'PNG'; ima.pack()
@@ -91,6 +123,7 @@ Z = SPEC['zones']
 def zone_len(zf, al, nz):
   if zf < Z['leg_z']: return Z['leg_len'] if zf > Z['leg_z'] * 0.55 else 0.0
   if al > Z['head_al']:
+    if Z.get('forelock_len') and hz - Z.get('forelock_dz', 0.16) < zf < hz + 0.03: return Z['forelock_len']   # shaggy forelock over the poll: real yaks have one, and it covers the scan's crumpled crown
     if zf > hz - 0.06: return 0.0   # crown/horn base
     return Z['beard_len'] if nz < -0.2 else Z['head_len']
   if al < Z['tail_al']: return Z['rump_len']
@@ -101,40 +134,46 @@ down = Vector((0, 0, -1))
 SZ = SPEC.get('short', {})
 def short_zone(zf, al):   # head, neck top, upper back and whole legs get a short lying coat (review: bare thin legs, crumpled head)
   if zf < hoof_band + 0.02: return False
-  if al > Z['head_al']: return zf < hz - 0.03 and al < SZ.get('muzzle_al', 0.97)
+  if al > Z['head_al']: return SZ.get('head', False) and zf < hz - 0.03 and al < SZ.get('muzzle_al', 0.97)   # off: head cards read as flakes
   return zf < Z['leg_z'] or zf > SZ.get('top_z', 0.8)
 ws_f = np.array([fa[i] * short_zone(zf_f[i], al_f[i]) for i in range(len(fa))], float)
 def make_cards(n_cards, segs, width_mul, short=False):
   wts = ws_f if short else w_f
   idx = rng.choice(len(fa), n_cards, p=wts / wts.sum())
   bm2 = bmesh.new(); uv2 = bm2.loops.layers.uv.new('UVMap'); cl2 = bm2.loops.layers.float_color.new('Col'); roots = []
-  for i in idx:
+  NC = 1 if short else SPEC.get('clump', 3)
+  for i in idx[:max(1, len(idx) // NC)]:
     f = bm.faces[int(i)]; a_, b_ = rng.uniform(0, 1, 2)
     if a_ + b_ > 1: a_, b_ = 1 - a_, 1 - b_
-    vs = [v.co for v in f.verts]; p = vs[0] + (vs[1] - vs[0]) * a_ + (vs[-1] - vs[0]) * b_; n = f.normal.copy()
-    L = (SPEC['short']['len'] * rng.uniform(0.7, 1.3) if short else zone_len(zf_f[i], al_f[i], n.z) * rng.uniform(0.7, 1.15)) * SPEC.get('scale', 1)
-    if L <= 0: continue
+    vs = [v.co for v in f.verts]; p0 = vs[0] + (vs[1] - vs[0]) * a_ + (vs[-1] - vs[0]) * b_; n = f.normal.copy()
+    L0 = (SPEC['short']['len'] * rng.uniform(0.7, 1.3) if short else zone_len(zf_f[i], al_f[i], n.z) * rng.uniform(0.7, 1.15)) * SPEC.get('scale', 1)
+    if L0 <= 0: continue
     g_ = down if not short else (down * 0.6 - Vector(F) * 0.8).normalized()   # short coat lies back toward the tail and down the legs
     d = (g_ - n * g_.dot(n)); d = d.normalized() if d.length > 1e-4 else n.cross(Vector(F)).normalized()
     d = (d + n * (SPEC['short']['lift'] if short else SPEC.get('lift', 0.35))).normalized()
     ww = SPEC['short']['width'] if short else SPEC.get('lock_width', [0.02, 0.038])
-    side = d.cross(n).normalized(); wid = rng.uniform(*ww) * SPEC.get('scale', 1) * width_mul
-    tint = rng.uniform(0.72, 1.22) * np.array([1, rng.uniform(0.96, 1.03), rng.uniform(0.9, 1.06)])
-    pts = [p - n * 0.006]; dd = d.copy(); seg = L / segs
-    for s in range(segs):
-      dd = (dd + g_ * (0.15 if short else SPEC.get('gravity', 0.55))).normalized(); q = pts[-1] + dd * seg
-      loc, nrm, _, dist = bvh.find_nearest(q)
-      off = 0.004 if short else 0.012 + 0.01 * s
-      if loc is not None and (q - loc).dot(nrm) < off: q = loc + nrm * off   # drape over the body, never through it
-      pts.append(q)
-    col_ = int(rng.integers(0, NL)); u0, u1 = col_ / NL, (col_ + 1) / NL; row = []
-    for s, q in enumerate(pts):
-      t = s / segs; w = wid * (1.0 - 0.55 * t)   # locks taper to their tips
-      row.append((bm2.verts.new(q - side * w / 2), bm2.verts.new(q + side * w / 2), 1 - t))
-    for s in range(segs):
-      fq = bm2.faces.new((row[s][0], row[s][1], row[s + 1][1], row[s + 1][0]))
-      for lp, uv in zip(fq.loops, ((u0, row[s][2]), (u1, row[s][2]), (u1, row[s + 1][2]), (u0, row[s + 1][2]))): lp[uv2].uv = uv; lp[cl2] = (*tint, 1.0)
-    roots.append((p, 2 * (segs + 1)))
+    side = d.cross(n).normalized(); wid0 = rng.uniform(*ww) * SPEC.get('scale', 1) * width_mul
+    tint0 = rng.uniform(0.72, 1.22) * np.array([1, rng.uniform(0.96, 1.03), rng.uniform(0.9, 1.06)])
+    wav, wph = (0.0 if short else rng.uniform(0.01, 0.025) * SPEC.get('scale', 1)), rng.uniform(0, 6.3)
+    for c in range(NC):   # a clump: neighbouring locks rooted side by side whose tips gather together
+      off_c = (c - (NC - 1) / 2) * wid0 * 0.7; p = p0 + side * off_c; L = L0 * rng.uniform(0.85, 1.1); wid = wid0 * rng.uniform(0.8, 1.1)
+      tint = tint0 * rng.uniform(0.92, 1.08)
+      pts = [p - n * 0.006]; dd = d.copy(); seg = L / segs
+      for s in range(segs):
+        dd = (dd + g_ * (0.15 if short else SPEC.get('gravity', 0.55))).normalized(); q = pts[-1] + dd * seg
+        tt = (s + 1) / segs; q = q - side * off_c * 0.6 * tt / segs + side * wav * math.sin(wph + 2.4 * tt)   # gather + wave
+        loc, nrm, _, dist = bvh.find_nearest(q)
+        off = 0.004 if short else 0.012 + 0.01 * s
+        if loc is not None and (q - loc).dot(nrm) < off: q = loc + nrm * off   # drape over the body, never through it
+        pts.append(q)
+      col_ = int(rng.integers(0, NL)); u0, u1 = col_ / NL, (col_ + 1) / NL; row = []
+      for s, q in enumerate(pts):
+        t = s / segs; w = wid * (1.0 - 0.55 * t)   # locks taper to their tips
+        row.append((bm2.verts.new(q - side * w / 2), bm2.verts.new(q + side * w / 2), 1 - t))
+      for s in range(segs):
+        fq = bm2.faces.new((row[s][0], row[s][1], row[s + 1][1], row[s + 1][0]))
+        for lp, uv in zip(fq.loops, ((u0, row[s][2]), (u1, row[s][2]), (u1, row[s + 1][2]), (u0, row[s + 1][2]))): lp[uv2].uv = uv; lp[cl2] = (*tint, 1.0)
+      roots.append((p, 2 * (segs + 1)))
   me2 = bpy.data.meshes.new('locks'); bm2.to_mesh(me2); bm2.free()
   return me2, roots
 
