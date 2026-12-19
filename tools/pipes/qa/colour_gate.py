@@ -94,6 +94,16 @@ def _tops(r):
       w_ = ids == i_; nu, ns = int((w_ & up).sum()), int((w_ & sd).sum())
       if nu >= MINPX and ns >= MINPX: keep |= w_
     if (keep & up).sum() >= 200 and (keep & sd).sum() >= 200: up &= keep; sd &= keep
+  af = r + '.alb.png'
+  if os.path.exists(af) and os.environ.get('TOP_ALBEDO', '1') != '0':   # highward 19 Dec: judge only COLOURED finishes (albedo
+    # saturation >= TOP_ALB_SAT). A white/silver finish has no colour for sunlight to wash out: a real cabin's white roof
+    # over a red skirt, baked into one material, read as 'tops lose their colour'. Tops with no coloured finish at all
+    # fall to the achromatic rule (luma only) below.
+    A = np.asarray(Image.open(af).convert('RGB'), np.float32) / 255
+    asat = (A.max(-1) - A.min(-1)) / np.maximum(A.max(-1), 1e-4); col = asat >= float(os.environ.get('TOP_ALB_SAT', '0.2'))
+    if (up & col).sum() >= 200 and (sd & col).sum() >= 200: up &= col; sd &= col
+    elif (sd & col).sum() >= 200 and (up & ~col).sum() >= 200:   # coloured sides, white tops: compare white with white sides
+      if (sd & ~col).sum() >= 200: up &= ~col; sd &= ~col
   if up.sum() < 200 or sd.sum() < 200: return 'few'
   if up.sum() < float(os.environ.get('TOP_MIN_SHARE', '0.03')) * (up.sum() + sd.sum()): return 'few'   # shot from below (hanging cabins, HANG): the 'tops' are a sky-lit sliver of silhouette edge (highward tram 1.2 %)
   def st(px):

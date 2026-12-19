@@ -209,6 +209,10 @@ def skytram():
     return hwid(x) * cs ** PY + lift
   # window band: big panes between slim pillars, wrapping round both ends; double sliding door mid-length each side
   zw0, zw1 = zfl + 0.78, zr - 0.32; xd0, xd1 = -0.85, 0.85
+  # 19 Dec (hw20a top FIX: the silver roof shoulders went white in sun, top sat 0.03 x the sides): fit.roof_cap paints the
+  # skin above the window band in the roof colour, a painted cap as on many real cabins
+  CAP_ = bool(F.get('roof_cap'))
+  def _liv(z_): return 2 if (CAP_ and z_ > zw1 + 0.08) else (1 if z_ > zw0 - 0.06 else 0)
   bays = [(-3.95, -2.35), (-2.25, -0.95), (0.95, 2.25), (2.35, 3.95)]; wins = [(x0, x1, sgn) for sgn in (-1, 1) for x0, x1 in bays]
   xe_f, xe_b = xn - 1.15, xb + 1.15; ye = W_ * 0.27
   # the skin is built as one open grid with the openings left out (booleans on the hollowed loft ate the whole body):
@@ -241,7 +245,7 @@ def skytram():
     for k in range(na):
       q = (G[i][k], G[i + 1][k], G[i + 1][(k + 1) % na], G[i][(k + 1) % na]); a2 = ang[(k + 1) % na] + (2 * math.pi if k + 1 == na else 0); h = hole(sum((v.co for v in q), V3()) / 4, (ang[k] + a2) / 2)
       if h is None:
-        f_ = bm.faces.new(q); f_.material_index = 1 if sum(v.co.z for v in q) / 4 > zw0 - 0.06 else 0   # two-tone livery: silver window band + roof sides above the belt line
+        f_ = bm.faces.new(q); f_.material_index = _liv(sum(v.co.z for v in q) / 4)   # two-tone livery: silver window band + roof sides above the belt line
       elif h == 'win': glazing.append([v.co.copy() for v in q])
   # ends: each ring closed onto a vertical spine on the centre line, one spine point per ring height, bowed out 6 cm at
   # mid-height (a rounded nose in profile). 15 Dec: the old fan met ONE nose point at mid-height, so the red lower-body
@@ -261,11 +265,12 @@ def skytram():
       if len(q_) < 3: continue
       try: f_ = bm.faces.new(q_ if sgn > 0 else q_[::-1])
       except ValueError: continue
-      f_.material_index = 1 if sum(v_.co.z for v_ in q_) / len(q_) > zw0 - 0.06 else 0
+      f_.material_index = _liv(sum(v_.co.z for v_ in q_) / len(q_))
   bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
   me.uv_layers.new(); log_uv(body); finish(body, paint); body.data.materials.append(M[silver])
+  if CAP_: body.data.materials.append(M[roofp])
   # glazing: exactly the openings' own skin quads, set 3 cm in from the paint (the rubber gasket line), solidified
   gb = bmesh.new(); vmap = {}
   def gv(co):
@@ -647,6 +652,8 @@ def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber,
   back = F.get('backstay_m', 7.0); za = F.get('anchor_z', 0.6)
   hg = F.get('edge_h', 0.45); bg = F.get('edge_b', 0.25); zgt = zd - 0.09
   white = steel
+  # 19 Dec: real glass suspension bridges read white: wrapped light-grey cables, white posts and rails (pod sheet hw19b)
+  cablem = _mat('hw_cable', None, 'metal_plate_02', 3.0, target=tuple(F.get('cable_paint', (0.5, 0.5, 0.49))), contrast=0.1, rough=0.45, smooth=True)
   # landings: one stone block per end from the tower base back past the anchor, top 5 mm under the deck top
   for sx in (-1, 1):
     xa, xb_ = sx * (span / 2 - 0.6), sx * (span / 2 + land)
@@ -675,11 +682,24 @@ def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber,
     pts = [V3((-(span / 2 + back), sy * yc, zd + 1.0))]
     pts += [V3((x0 + span * i / 40, sy * yc, zc(x0 + span * i / 40))) for i in range(41)]
     pts += [V3((span / 2 + back, sy * yc, zd + 1.0))]
-    tube(pts, rc, stainless, taper=0.0, seg=10, wide=1.0, tall=1.0)
+    tube(pts, rc, cablem, taper=0.0, seg=10, wide=1.0, tall=1.0)
     for i in range(1, nb):
       x = x0 + s_ * i
       steel_tube(V3((x, sy * yc, zgt - 0.12)), V3((x, sy * yc, zc(x) - rc * 0.5)), F.get('hanger_r', 0.018), stainless, sides=8)
       panel(V3((x, sy * yc, zc(x) - rc - 0.04)), (0.09, 0.09, 0.1), stainless, bevel=0.2)   # cable clamp
+  if F.get('wind_cables'):   # wind cables: one each side under the deck, bowed out in plan (widest at the landings),
+    # tied to every second cross beam; they hold the deck against sway (the lateral mode)
+    wo = F.get('wind_out_m', 3.0); zw = zgt - 0.75
+    def yw(x): return yc + 0.25 + wo * (2 * x / span) ** 2
+    for sy in (-1, 1):
+      pts = [V3((x0 + span * i / 40, sy * yw(x0 + span * i / 40), zw)) for i in range(41)]
+      pts = [V3((x0 - 0.9, sy * yw(x0), zw))] + pts + [V3((x1 + 0.9, sy * yw(x1), zw))]
+      tube(pts, F.get('wind_r', 0.03), cablem, taper=0.0, seg=8, wide=1.0, tall=1.0)
+      for i in range(2, nb - 1, 2):
+        x = x0 + s_ * i
+        steel_tube(V3((x, sy * (yc + 0.08), zgt - 0.2)), V3((x, sy * (yw(x) - 0.02), zw)), 0.012, stainless, sides=6)
+      for sx in (-1, 1):   # anchor block on the landing for each wind cable end
+        panel(V3((sx * (span / 2 + 0.2), sy * yw(sx * span / 2), zd / 2 - 0.05)), (2.2, 1.2, zd - 0.1), stone, bevel=0.03)
   # deck frame: two white edge girders, cross beams at every hanger with outriggers to the cable planes
   tg = F.get('edge_t', 0.02)
   for sy in (-1, 1):   # edge girders: rolled channels, web on the outer face, flanges pointing in (open side hidden under the deck)
@@ -701,7 +721,11 @@ def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber,
     for i in range(npn):
       xa = x0 + span * i / npn + 0.006; xb_ = x0 + span * (i + 1) / npn - 0.006
       sheet_grid([[(xa, ys, zd + 0.08), (xa, ys, zd + 1.06)], [(xb_, ys, zd + 0.08), (xb_, ys, zd + 1.06)]], gl, 0.024, 'baluster_glass')
-    bar(V3((x0 - 0.5, ys, zd + 1.1)), V3((x1 + 0.5, ys, zd + 1.1)), 0.028, stainless, sides=20)
+    bar(V3((x0 - 0.5, ys, zd + 1.1)), V3((x1 + 0.5, ys, zd + 1.1)), F.get('rail_r', 0.028), white if F.get('posts') else stainless, sides=20)
+    if F.get('posts'):   # white steel posts at every panel joint, outboard of the glass (the glass clamps to them)
+      for i in range(npn + 1):
+        xp_ = x0 + span * i / npn
+        panel(V3((xp_, ys + sy * 0.045, zd + 0.57)), (0.06, 0.03, 1.02), white, bevel=0.2)
     panel(V3((0, ys - sy * 0.03, zd + 1.06)), (span, 0.025, 0.012), lens, bevel=0.3)
     feat('handrail_light_%s' % ('north' if sy > 0 else 'south'), 'light', V3((0, ys - sy * 0.03, zd + 1.05)), dir=V3((0, -sy * 0.3, -1)), colour=[1.0, 0.92, 0.8], lumens=1800, source='led', tags=['light'])
     USE.append(('hold', 0.0, ys - sy * 0.15, zd + 1.0))
