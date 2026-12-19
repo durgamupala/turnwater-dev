@@ -209,6 +209,7 @@ def build(name, N=160):
   return B, Rs, box, ha, oiii, sii, dust, c
 
 
+SPRITE = os.environ.get('SPRITE') == '1'
 SAT = float(os.environ.get('NEB_SAT', '0.55')); NOISE = float(os.environ.get('NEB_NOISE', '0.015'))
 SUBGRID = float(os.environ.get('NEB_SUBGRID', '0.15'))
 STRETCH = float(os.environ.get('NEB_STRETCH', '0.1')); HALO = float(os.environ.get('NEB_HALO', '0.3')); SPIKES = float(os.environ.get('NEB_SPIKES', '1.0')); WHITE = float(os.environ.get('NEB_WHITE', '0.8'))
@@ -290,6 +291,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
       for dy, dx in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         yy = y0 + dy * L_; xx = x0 + dx * L_; ok = (yy >= 0) & (yy < res) & (xx >= 0) & (xx < res)
         st[yy[ok], xx[ok]] += w[ok]
+  if SPRITE: st = st * 0   # billboard for the game sky (space/sprite.py): object light only
   lin = img / np.percentile(img.max(-1), float(os.environ.get('NEB_PCT', '98.5'))) * 0.9 + st
   # optics + atmosphere scatter a few per cent of all light into wide power-law wings (every real photo: a glow round
   # the bright core and haloes round bright stars; without it the gas reads as hard-edged render clumps)
@@ -308,7 +310,7 @@ def render(B, box, ha, oiii, sii, dust, c, res, rng):
   if SAT_F is not None:   # (15 Dec) faint gas keeps its deep line colour, bright gas washes toward white as the sensor fills (one SAT for all turned faint wisps grey)
     out = g_ + (out - g_) * (SAT_F + (SAT - SAT_F) * np.clip(g_ / 0.6, 0, 1))
   else: out = g_ + (out - g_) * SAT                   # line colours through a broadband camera are less pure than the line ratios
-  out = out + 0.035 + NOISE * kr * rng.standard_normal(out.shape[:2] + (1,)).astype(np.float32) * (0.5 + 0.5 * rng.random((1, 1, 3)).astype(np.float32))   # sensor grain
+  if not SPRITE: out = out + 0.035 + NOISE * kr * rng.standard_normal(out.shape[:2] + (1,)).astype(np.float32) * (0.5 + 0.5 * rng.random((1, 1, 3)).astype(np.float32))   # sensor grain
   out = np.clip(out, 0, 1)
   return (out * 255 + 0.5).astype(np.uint8), tau
 
@@ -360,6 +362,8 @@ if __name__ == '__main__':
     tag = name + ('.' + VIEW if VIEW else '')
     B, box, ha, oiii, sii, dust, c = orient(B0, box0, ha0, oiii0, sii0, dust0, c0, VIEW or 'v1')
     rgb, tau = render(B, box, ha, oiii, sii, dust, c, res, np.random.default_rng(B['seed'] + 1))
+    if SPRITE:
+      from sprite import to_rgba; Image.fromarray(to_rgba(rgb), 'RGBA').save(os.path.join(OUT, tag + '.sprite.png')); continue
     Image.fromarray(rgb).save(os.path.join(OUT, tag + '.png'))
     st = view_stats(name, B, Rs, box, ha, oiii, sii, dust, tau, c)
     json.dump(st, open(os.path.join(OUT, tag + '_stats.json'), 'w'), indent=1)

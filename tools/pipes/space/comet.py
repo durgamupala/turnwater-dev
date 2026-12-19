@@ -90,7 +90,7 @@ def image(B, rng):
   st = np.stack([blur2(st[..., c], 0.9 * kr) for c in range(3)], -1) * 6 * kr * kr * B.get('star_gain', 1.0)
   out = lin + st
   y = out.mean(-1, keepdims=True); s = np.arcsinh(y / 0.03) / np.arcsinh(1 / 0.03)   # 13 Dec CPU check: luma z -1.6 vs real long exposures: lift the sky glow, keep the stretch
-  out = np.clip(out / np.maximum(y, 1e-6) * s + np.array(B.get('sky_rgb', [0.03] * 3)) + 0.006 * rng.standard_normal((Hd, Wd, 1)), 0, 1)
+  out = np.clip(out / np.maximum(y, 1e-6) * s + np.array(B.get('sky_rgb', [0.03] * 3)) + B.get('grain', 0.006) * rng.standard_normal((Hd, Wd, 1)), 0, 1)
   return (out * 255 + 0.5).astype(np.uint8)
 
 
@@ -120,6 +120,9 @@ if __name__ == '__main__':
   allst = {'name': name, 'r_au': C['r_au']}
   for view in ('wide', 'head'):
     rng = np.random.default_rng(C['seed'] + (view == 'head'))
+    if os.environ.get('SPRITE') == '1':   # billboard for the game sky (space/sprite.py): no stars, no sky floor, no grain
+      C_ = dict(C, star_gain=0.0, sky_rgb=[0.0, 0.0, 0.0]); B = build(C_, res, view, rng); B['grain'] = 0.0
+      from sprite import to_rgba; Image.fromarray(to_rgba(image(B, rng)), 'RGBA').save(os.path.join(OUT, '%s_%s.sprite.png' % (name, view))); continue
     B = build(C, res, view, rng); Image.fromarray(image(B, rng)).save(os.path.join(OUT, '%s_%s.png' % (name, view)))
     if view == 'wide': allst.update(stats(B))
   json.dump(allst, open(os.path.join(OUT, name + '_stats.json'), 'w'), indent=1)
