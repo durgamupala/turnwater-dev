@@ -792,27 +792,27 @@
   "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Branching dry tufts read like dry reindeer moss/lichen. Later: denser base so the dark core shows less, a few green tips."
  },
  "wood_shavings": {
-  "status": "prelaunch",
+  "status": "postlaunch",
   "pipeline": "nature",
   "job": "CPU build 19 Dec, no pod",
   "review_image": "review/nature_release1_19dec/wood_shavings_cpu_19dec.jpg",
-  "decided": "2026-12-19T19:10Z",
-  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Right idea but curls are thick, uniform tubes (read like pasta): need thin translucent ribbons, varied widths, some flat/broken strips, darker cut edges."
+  "decided": "2026-12-19T20:20Z",
+  "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature 9fa4c5c9): thin varied ribbons, tight curls + loose rolls + flat strips, torn ends: reads as real plane shavings. Later: slightly thinner/more translucent edges."
  },
  "silver_birch_fall": {
-  "status": "prelaunch",
+  "status": "postlaunch",
   "pipeline": "nature",
   "job": "CPU build 19 Dec, no pod",
   "review_image": "review/nature_release1_19dec/birch_fall_frames_19dec.jpg",
-  "decided": "2026-12-19T19:10Z",
-  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch4. Fall clip works; but trunk has a sharp kink near the base, the lying tree floats with the crown hanging in air (crown must crush/rest on the ground), and the stump cut is a clean plain disc. Frame 2 of the sheet is black (check render)."
+  "decided": "2026-12-19T20:20Z",
+  "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix: lies flat on the ground, crown crushed on impact, end-grain caps. Final pose ~frame 160 at 24 fps. Later: soften the sharp kink at the trunk base, a few snapped branches."
  },
  "frozen_fish_under_ice": {
-  "status": "prelaunch",
+  "status": "postlaunch",
   "pipeline": "nature",
   "job": "CPU build 19 Dec, no pod",
   "review_image": "review/nature_release1_19dec/frozen_fish_under_ice_cpu_19dec.jpg",
-  "decided": "2026-12-19T19:10Z",
-  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch1. Salmon under ice reads; but the rime is a uniform noise speckle over the whole sheet and the fish sits too clear, like on glass. Need patchy frost + cracks/air sheets, more ice murk over the fish."
+  "decided": "2026-12-19T20:20Z",
+  "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature be832a92): drift frost patches with streaks and black-ice lanes, murk/green with depth (KHR_materials_volume in glb). Reads as a fish frozen in lake ice. Later: cracks read as thin white lines only; give them some depth."
  }
 }

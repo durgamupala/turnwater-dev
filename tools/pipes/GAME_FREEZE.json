@@ -650,17 +650,17 @@
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "wood_shavings": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "glb": "pipes/nature19/wood_shavings.glb",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "silver_birch_fall": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "glb": "pipes/nature19/silver_birch_fall.glb",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "frozen_fish_under_ice": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "glb": "pipes/nature19/frozen_fish_under_ice.glb",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   }
