@@ -1,0 +1,170 @@
+# Shaggy beast for the GAME: a rigged quad_rig animal (all clips kept) wearing skinned long-lock hair cards, so the
+# fibre-fur look (fibres/fur.py, judged by eye in Cycles) ships as a plain glb any loader plays. Hair curves can't go in
+# a glb; cards drawn as strand locks, rooted on the body and draped by gravity around it, skinned to the root's bones.
+#   blender -b -P shaggy.py -- RIGGED.glb OUT.glb SPEC.json
+# SPEC: scale, coat_srgb, hoof_srgb, fwd, lod: [[body_tris, cards, segs], ...], zones (len by height/along), seed
+# Output nodes: ID_LOD0/1/2 skinned meshes on one armature, every clip of the source, tw extras copied + fur info.
+import bpy, bmesh, math, os, sys, json
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+A = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT, SPEC = A[0], A[1], json.load(open(A[2]))
+ID = SPEC.get('id', 'shaggy_beast'); rng = np.random.default_rng(SPEC.get('seed', 7))
+def lin(c): c = np.array(c, float) / 255.0; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=SRC)
+for o in list(bpy.data.objects):   # importer's bone-shape icosphere
+  if o.type == 'MESH' and o.name.startswith('Icosphere'): bpy.data.objects.remove(o)
+arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); body = next(o for o in bpy.data.objects if o.type == 'MESH' and o.parent == arm)
+tw = body.get('tw') or arm.get('tw')
+root = arm
+while root.parent: root = root.parent
+root.scale = (SPEC.get('scale', 1.0),) * 3; bpy.context.view_layer.update()
+if arm.animation_data: arm.animation_data.action = None
+for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0); pb.scale = (1, 1, 1)
+bpy.context.view_layer.update()
+
+# ---- rest-pose world geometry of the body (what the cards are rooted on)
+dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me_ev = ev.to_mesh()
+mw = body.matrix_world; bm = bmesh.new(); bm.from_mesh(me_ev); bm.transform(mw); bm.normal_update()
+bvh = BVHTree.FromBMesh(bm); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
+V = np.array([v.co[:] for v in bm.verts]); lo, hi = V.min(0), V.max(0); H = hi[2] - lo[2]
+F = np.array(SPEC.get('fwd', [0, -1, 0]), float); al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
+ev.to_mesh_clear()
+
+# ---- body texture: coat colour (keeps the scan's light/dark pattern), dark hooves, horns untouched
+mat = body.data.materials[0]; bsdf = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+img = bsdf.inputs['Base Color'].links[0].from_node.image; W_, H_ = img.size
+px = np.array(img.pixels[:], np.float32).reshape(H_, W_, 4)
+uvl = bm.loops.layers.uv.active
+from PIL import Image, ImageDraw
+mk_h = Image.new('L', (W_, H_), 0); mk_f = Image.new('L', (W_, H_), 0); dh, df = ImageDraw.Draw(mk_h), ImageDraw.Draw(mk_f)
+hz = SPEC.get('horn_z', 0.62); hoof_band = SPEC.get('hoof_band', 0.07)
+for f in bm.faces:
+  c = f.calc_center_median(); zf = (c.z - lo[2]) / H; al = (np.array(c[:]) @ F - amin) / aptp
+  poly = [(l[uvl].uv.x * W_, (1 - l[uvl].uv.y) * H_) for l in f.loops]
+  if zf < hoof_band: df.polygon(poly, fill=255)
+  elif zf > hz and al > 0.75:
+    h1 = bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.15) * SPEC.get('scale', 1))
+    if h1[0] is not None: dh.polygon(poly, fill=255)
+horn = np.array(mk_h)[::-1] > 0; hoof = np.array(mk_f)[::-1] > 0   # Blender pixels are bottom-up
+col = px[..., :3]; lum = col.mean(2, keepdims=True); rel = lum / max(float(np.median(lum)), 1e-4)
+tgt = lin(SPEC['coat_srgb']); mix = SPEC.get('coat_mix', 0.85)
+coat = col * (1 - mix) + np.clip(tgt[None, None, :] * SPEC.get('body_gain', 0.8) * np.clip(rel, 0.45, 1.3) ** 0.6, 0, 1) * mix   # same base as the locks: under-coat and locks must match
+coat = np.where(hoof[..., None], lin(SPEC.get('hoof_srgb', [70, 62, 55]))[None, None, :] * np.clip(rel, 0.6, 1.4), coat)
+px[..., :3] = np.where(horn[..., None], col, coat)
+im2 = bpy.data.images.new(ID + '_coat', W_, H_); im2.pixels.foreach_set(px.ravel()); im2.file_format = 'PNG'; im2.pack()
+bsdf.inputs['Base Color'].links[0].from_node.image = im2
+print('SHAGGY body texels horn', int(horn.sum()), 'hoof', int(hoof.sum()))
+
+# ---- lock atlas: 4 locks side by side, each drawn from ~110 strands (root narrow, tips spread and ragged)
+AW, AH, NL = 1024, 1024, 4
+acol = np.zeros((AH, AW, 3), np.float32); aal = np.zeros((AH, AW), np.float32)
+base = tgt * SPEC.get('card_gain', 0.85)
+for k in range(NL):
+  cx = (k + 0.5) * AW / NL; hw = AW / NL * 0.5; lk = [0.8, 1.0, 1.15, 0.9][k]   # each lock its own shade
+  for s in range(SPEC.get('strands', 120)):   # near-parallel strands filling the whole card width: a lock, not a feather
+    x0 = cx + rng.uniform(-0.8, 0.8) * hw; x1 = x0 + rng.uniform(-0.25, 0.25) * hw; L = rng.uniform(0.45, 1.0)
+    ph, amp = rng.uniform(0, 6.3), rng.uniform(1, 5); c_ = base * lk * rng.uniform(0.6, 1.3) * np.array([1, rng.uniform(0.95, 1.05), rng.uniform(0.9, 1.08)])
+    t = np.linspace(0, L, int(AH * L * 1.5)); x = x0 + (x1 - x0) * t ** 1.3 + amp * np.sin(t * rng.uniform(6, 14) + ph); y = t * (AH - 2)
+    wpx = rng.uniform(0.9, 1.9) * (1 - 0.4 * t / L)
+    for dx in (-1, 0, 1):
+      xi = np.clip((x + dx).astype(int), 0, AW - 1); yi = np.clip(y.astype(int), 0, AH - 1)
+      a_ = np.clip(wpx - abs(dx) * 1.0, 0, 1) * np.clip((L - t) / 0.08, 0.15, 1)
+      m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + SPEC.get('tip_bleach', 0.5) * (t[m] / L) ** 2)[:, None]   # sun-bleached tips
+fillc = acol[aal > 0.5].mean(0); acol[aal < 0.05] = fillc   # transparent texels keep lock colour (no dark mip fringe)
+apx = np.ones((AH, AW, 4), np.float32); apx[..., :3] = acol[::-1]; apx[..., 3] = aal[::-1]   # v=1 is the root (top row)
+ima = bpy.data.images.new(ID + '_locks', AW, AH, alpha=True); ima.pixels.foreach_set(apx.ravel()); ima.file_format = 'PNG'; ima.pack()
+mc = bpy.data.materials.new(ID + '_locks'); mc.use_nodes = True; nb = mc.node_tree.nodes['Principled BSDF']; tn = mc.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = ima
+mc.node_tree.links.new(tn.outputs['Color'], nb.inputs['Base Color']); mc.node_tree.links.new(tn.outputs['Alpha'], nb.inputs['Alpha'])
+nb.inputs['Roughness'].default_value = 0.72; mc.use_backface_culling = False
+try: mc.blend_method = 'CLIP'; mc.alpha_threshold = 0.4
+except Exception: pass
+
+# ---- roots: area-weighted over faces, length by zone
+fa = np.array([f.calc_area() for f in bm.faces]); fc = np.array([f.calc_center_median()[:] for f in bm.faces]); fn = np.array([f.normal[:] for f in bm.faces])
+zf_f = (fc[:, 2] - lo[2]) / H; al_f = (fc @ F - amin) / aptp
+Z = SPEC['zones']
+def zone_len(zf, al, nz):
+  if zf < Z['leg_z']: return Z['leg_len'] if zf > Z['leg_z'] * 0.55 else 0.0
+  if al > Z['head_al']:
+    if zf > hz - 0.06: return 0.0   # crown/horn base
+    return Z['beard_len'] if nz < -0.2 else Z['head_len']
+  if al < Z['tail_al']: return Z['rump_len']
+  if zf > Z['back_z']: return Z['back_len']
+  return Z['skirt_len'] + Z.get('drape', 0.0) * (zf - Z['leg_z']) * H / SPEC.get('scale', 1)   # locks rooted high on the flank fall past the belly line
+w_f = np.array([fa[i] * (zone_len(zf_f[i], al_f[i], fn[i][2]) > 0) for i in range(len(fa))])
+down = Vector((0, 0, -1))
+def make_cards(n_cards, segs, width_mul):
+  idx = rng.choice(len(fa), n_cards, p=w_f / w_f.sum()); P, Nn, Ls = [], [], []
+  bm2 = bmesh.new(); uv2 = bm2.loops.layers.uv.new('UVMap'); roots = []
+  for i in idx:
+    f = bm.faces[int(i)]; a_, b_ = rng.uniform(0, 1, 2)
+    if a_ + b_ > 1: a_, b_ = 1 - a_, 1 - b_
+    vs = [v.co for v in f.verts]; p = vs[0] + (vs[1] - vs[0]) * a_ + (vs[-1] - vs[0]) * b_; n = f.normal.copy()
+    L = zone_len(zf_f[i], al_f[i], n.z) * SPEC.get('scale', 1) * rng.uniform(0.7, 1.15)
+    if L <= 0: continue
+    d = (down - n * down.dot(n)); d = d.normalized() if d.length > 1e-4 else n.cross(Vector(F)).normalized()
+    d = (d + n * SPEC.get('lift', 0.35)).normalized()
+    side = d.cross(n).normalized(); wid = rng.uniform(0.035, 0.065) * SPEC.get('scale', 1) * width_mul
+    pts = [p - n * 0.006]; dd = d.copy(); seg = L / segs
+    for s in range(segs):
+      dd = (dd + down * SPEC.get('gravity', 0.55)).normalized(); q = pts[-1] + dd * seg
+      loc, nrm, _, dist = bvh.find_nearest(q)
+      if loc is not None and (q - loc).dot(nrm) < 0.012 + 0.01 * s: q = loc + nrm * (0.012 + 0.01 * s)   # drape over the body, never through it
+      pts.append(q)
+    col_ = int(rng.integers(0, NL)); u0, u1 = col_ / NL, (col_ + 1) / NL; row = []
+    for s, q in enumerate(pts):
+      t = s / segs; w = wid * (0.75 + 0.5 * t)   # locks spread toward the tips
+      row.append((bm2.verts.new(q - side * w / 2), bm2.verts.new(q + side * w / 2), 1 - t))
+    for s in range(segs):
+      fq = bm2.faces.new((row[s][0], row[s][1], row[s + 1][1], row[s + 1][0]))
+      for lp, uv in zip(fq.loops, ((u0, row[s][2]), (u1, row[s][2]), (u1, row[s + 1][2]), (u0, row[s + 1][2]))): lp[uv2].uv = uv
+    roots.append((p, 2 * (segs + 1)))
+  me2 = bpy.data.meshes.new('locks'); bm2.to_mesh(me2); bm2.free()
+  return me2, roots
+
+# ---- skin weights: every card vertex takes the weights of the body vertex nearest its root (rigid follow)
+bw = []   # per body vertex: [(group name, w)]
+gnames = {g.index: g.name for g in body.vertex_groups}
+for v in body.data.vertices: bw.append([(gnames[g.group], g.weight) for g in v.groups if g.weight > 0.01])
+kd = KDTree(len(V)); [kd.insert(V[i], i) for i in range(len(V))]; kd.balance()
+inv = body.matrix_world.inverted()
+lods = []
+for li, (btris, ncards, segs) in enumerate(SPEC['lod']):
+  ob = body.copy(); ob.data = body.data.copy(); bpy.context.scene.collection.objects.link(ob); ob.name = '%s_LOD%d' % (ID, li); ob.parent = body.parent; ob.matrix_world = body.matrix_world
+  tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+  if btris < tris:
+    md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = btris / tris; ob.modifiers.move(len(ob.modifiers) - 1, 0)
+    bpy.context.view_layer.objects.active = ob
+    with bpy.context.temp_override(object=ob): bpy.ops.object.modifier_apply(modifier='dec')
+  me2, roots = make_cards(ncards, segs, SPEC['lod_width'][li])
+  me2.transform(inv); co = bpy.data.objects.new('locks', me2); bpy.context.scene.collection.objects.link(co); co.matrix_world = body.matrix_world
+  for g in body.vertex_groups: co.vertex_groups.new(name=g.name)
+  vi = 0
+  for p, nv in roots:
+    _, j, _ = kd.find(p)
+    for gname, w in bw[j]: co.vertex_groups[gname].add(list(range(vi, vi + nv)), w, 'REPLACE')
+    vi += nv
+  me2.materials.append(mc)
+  for o_ in bpy.context.selected_objects: o_.select_set(False)
+  ob.select_set(True); co.select_set(True); bpy.context.view_layer.objects.active = ob
+  bpy.ops.object.join()
+  ob.data.name = ob.name + '_mesh'
+  print('SHAGGY LOD%d tris %d (cards %d x %d segs)' % (li, sum(len(p.vertices) - 2 for p in ob.data.polygons), len(roots), segs))
+  lods.append(ob)
+bpy.data.objects.remove(body)
+info = json.loads(tw) if isinstance(tw, str) else {}
+info.update({'species': ID, 'name': SPEC.get('name', 'shaggy beast'), 'fur': 'long-lock hair cards (skinned) from fibres/fur.py look', 'scale_from': SPEC.get('from', SRC.split('/')[-1]), 'lods': [o.name for o in lods]})
+for o in lods: o['tw'] = json.dumps(info)
+arm['tw'] = json.dumps(info)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_extras=True, export_animations=True, export_animation_mode='ACTIONS', export_skins=True)
+import struct   # alpha-tested locks: glTF MASK (exporter may write BLEND from a plain alpha link)
+d = open(OUT, 'rb').read(); nj = struct.unpack('<I', d[12:16])[0]; J = json.loads(d[20:20 + nj]); rest = d[20 + nj:]
+for m_ in J['materials']:
+  if m_['name'].endswith('_locks'): m_['alphaMode'] = 'MASK'; m_['alphaCutoff'] = 0.4; m_['doubleSided'] = True
+js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+open(OUT, 'wb').write(d[:8] + struct.pack('<I', 12 + 8 + len(js) + len(rest)) + struct.pack('<I', len(js)) + b'JSON' + js + rest)
+print('SHAGGY clips', [a.get('name') for a in J.get('animations', [])])
+print('SHAGGY_DONE', OUT)

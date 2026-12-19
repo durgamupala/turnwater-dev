@@ -1,0 +1,66 @@
+{
+ "id": "shaggy_beast",
+ "name": "giant shaggy beast",
+ "from": "p78 nature1ox c1 aurochs_ox (rigged)",
+ "scale": 1.35,
+ "seed": 7,
+ "fwd": [
+  0,
+  -1,
+  0
+ ],
+ "coat_srgb": [
+  98,
+  86,
+  74
+ ],
+ "coat_mix": 0.85,
+ "hoof_srgb": [
+  70,
+  62,
+  55
+ ],
+ "hoof_band": 0.07,
+ "horn_z": 0.62,
+ "horn_thin": 0.1,
+ "card_gain": 1.3,
+ "lift": 0.35,
+ "gravity": 0.55,
+ "zones": {
+  "leg_z": 0.35,
+  "back_z": 0.9,
+  "head_al": 0.82,
+  "tail_al": 0.06,
+  "skirt_len": 0.2,
+  "back_len": 0.0,
+  "head_len": 0.0,
+  "beard_len": 0.25,
+  "leg_len": 0.15,
+  "rump_len": 0.3,
+  "drape": 0.75
+ },
+ "lod": [
+  [
+   10000,
+   2600,
+   4
+  ],
+  [
+   7000,
+   900,
+   3
+  ],
+  [
+   3800,
+   300,
+   2
+  ]
+ ],
+ "lod_width": [
+  0.8,
+  1.3,
+  2.0
+ ],
+ "body_gain": 1.1,
+ "strands": 120
+}
