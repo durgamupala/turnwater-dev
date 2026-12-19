@@ -23,6 +23,7 @@ export class RootChapter {
   private msgT = 0; private iceT = 0; private safe = new THREE.Vector3(); private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.75, 0.25), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   private jets: THREE.Mesh[] = []; private jetMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
   // the struck tree's moment: the effects pipeline's lightning (passes its footage bar), struck point on the tree
+  private sparks: Flipbook | null = null; private sparkLight = new THREE.Color(); private sparkT = 0;
   private bolt: Flipbook | null = null; private boltLight = new THREE.Color(); private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private boltT = 0;
   constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number) {}
 
@@ -31,7 +32,7 @@ export class RootChapter {
     for (const site of ValleyEcho.findSites(terrain)) {
       const s: SiteState = { site, found: false, ghost: null, t: 0 }; c.states.push(s);
       const id = site.kind === 'flint_stream' ? 'hand_axe' : site.kind === 'steam_vent' ? 'era1_pump_drill' : null;
-      if (id) { const g = (await loadModel(id)).root.clone(true); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = c.ghostMat; }); g.scale.setScalar(4); g.position.copy(site.pos).add(new THREE.Vector3(0, 1.2, 0)); g.visible = false; c.group.add(g); s.ghost = g; }
+      if (id) { const g = (await loadModel(id)).root.clone(true); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = c.ghostMat; }); g.scale.setScalar(site.kind === 'flint_stream' ? 2 : 4); g.position.copy(site.pos).add(new THREE.Vector3(0, site.kind === 'flint_stream' ? 0.6 : 1.2, 0)); g.visible = false; c.group.add(g); s.ghost = g; }
       if (site.kind === 'steam_vent') for (let k = 0; k < 5; k++) { // a line of vents across the approach
         const a = k / 5 * Math.PI * 2, p = site.pos.clone().add(new THREE.Vector3(Math.cos(a) * 16, 0, Math.sin(a) * 16)); p.y = terrain.heightAt(p.x, p.z);
         const j = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.6, 9, 12, 1, true), c.jetMat); j.position.copy(p).add(new THREE.Vector3(0, 4.5, 0)); j.userData.phase = k * 1.3; c.group.add(j); c.jets.push(j); }
@@ -43,7 +44,12 @@ export class RootChapter {
     try { const path = await (await fetch(url('fx/lightning_strike_bolt.json'))).json(); // the main channel's lowest point = where it strikes
       const low = path.segments.filter((g: any) => g.main).reduce((m: any, g: any) => (g.b[2] < m.b[2] ? g : m)); c.bolt = await Flipbook.load(url('fx/'), 'lightning_strike', c.boltLight, low.b[0]);
       c.bolt.mesh.position.copy(tree); c.bolt.t = 1e9; c.group.add(c.bolt.mesh); c.flash.position.copy(tree).add(new THREE.Vector3(0, 60, 0)); c.group.add(c.flash); } catch { c.bolt = null; }
-    const bq = new URLSearchParams(location.search).get('bolt'); if (bq && c.bolt) { c.states[0].found = true; c.bolt.t = Number(bq); }   // shots: ?bolt=<s>&hold
+    // the sparking stream's moment: flint struck on the ghost stone, the effects pipeline's flint_sparks (strike point
+    // 0.9 m left of the card's pivot, 0.4 m up: fx note from the effects thread)
+    const st = c.states.find((s) => s.site.kind === 'flint_stream')!;
+    try { c.sparks = await Flipbook.load(url('fx/'), 'flint_sparks', c.sparkLight, -0.9); c.sparks.mesh.position.copy(st.site.pos).add(new THREE.Vector3(0, 0.6 - 0.4, 0)); c.sparks.t = 1e9; c.group.add(c.sparks.mesh); } catch { c.sparks = null; }
+    const bq = new URLSearchParams(location.search).get('bolt'); if (bq && c.bolt) { c.states[0].found = true; c.bolt.t = Number(bq); }
+    const sq = new URLSearchParams(location.search).get('spark'); if (sq && c.sparks) { c.states[1].found = true; c.sparks.t = Number(sq); }   // shots: ?bolt=<s>&hold
     Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '38%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.append(c.hud, c.msg); c.drawHud(); return c;
@@ -57,6 +63,8 @@ export class RootChapter {
     const held = this.powers.scale < 0.3; const t = performance.now() / 1000;
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
     for (const j of this.jets) { const live = Math.sin(t * 1.6 + j.userData.phase) > 0.2; j.userData.live = live && !held; this.jetMat.opacity = held ? 0.25 : 0.4; j.visible = live; j.scale.y = held ? 1 : 0.8 + 0.2 * Math.sin(t * 9 + j.userData.phase); }
+    if (this.sparks) { const st = this.states[1]; this.sparkLight.setScalar(2 * Math.pow(2, -this.ev())); this.sparks.update(dt); this.sparks.mesh.visible = !this.sparks.done;
+      if (st.found && Math.hypot(pos.x - st.site.pos.x, pos.z - st.site.pos.z) < 60 && (this.sparkT += dt) > 2.4) { this.sparkT = 0; this.sparks.play(); } }
     if (this.bolt) { // additive radiance: display value x3 at the frame's exposure (pi/E = 2^EV)
       this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt); const live = !this.bolt.done; this.bolt.mesh.visible = live;
       this.flash.intensity = live ? 3e5 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;

@@ -40,7 +40,7 @@ export class ValleyEcho {
       if (w > 0 && w < 0.35 && d < 650 && Math.abs(d - 400) < stream.s) stream = { s: Math.abs(d - 400), x, z };   // a shallow stream bed
       const n = t.normalAt(x, z); const slope = 1 - n.y; if (w < -1e3 && d < 600 && slope > vent.s) vent = { s: slope, x, z };   // the steepest bank: the cave of steam
     }
-    const v = (p: { x: number; z: number }) => new THREE.Vector3(p.x, t.heightAt(p.x, p.z), p.z);
+    const v = (p: { x: number; z: number }) => new THREE.Vector3(p.x, Math.max(t.heightAt(p.x, p.z), t.waterAt(p.x, p.z)), p.z);   // on the water where the stream runs
     return [{ kind: 'lightning_tree', pos: v(best) }, { kind: 'flint_stream', pos: v(stream.s < 1e9 ? stream : CAMP.river) }, { kind: 'steam_vent', pos: v(vent) }];
   }
 

@@ -22,7 +22,7 @@ export class Flipbook {
         vec4 cell(float f) { vec2 c = vec2(mod(f, uGrid.x), floor(f / uGrid.x)); return texture2D(tAtlas, (c + vec2(vUv.x, 1.0 - vUv.y)) / uGrid); }   // row 0 = top of the atlas (flipY off)
         void main() { vec4 a = cell(uFrame), b = cell(uNext); vec4 c = mix(a, b, uMix);
           c.rgb = pow(max(c.rgb, 0.0), vec3(2.2)) * uLight; gl_FragColor = c * uOpacity; }` });
-    m.side = THREE.DoubleSide; tex.flipY = false;
+    m.side = THREE.DoubleSide; tex.flipY = false; this.u = m.uniforms;   // the material may hold its own copy
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false;
     this.mesh.onBeforeRender = (_r, _s, cam) => { // face the camera about the vertical axis
       const p = new THREE.Vector3().setFromMatrixPosition(this.mesh.matrixWorld); this.mesh.rotation.set(0, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), 0); this.mesh.updateMatrixWorld(); };

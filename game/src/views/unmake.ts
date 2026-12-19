@@ -33,7 +33,7 @@ export async function makeUnmake(renderer: THREE.WebGLRenderer, look: Look) {
   addEventListener('keydown', (e) => { if (e.code === 'KeyE') echoOn = !echoOn; });
   let sy = 0; addEventListener('pointerdown', (e) => { sy = e.clientY; }); addEventListener('pointerup', (e) => { if (sy - e.clientY > 60) echoOn = !echoOn; });
   echo.strength = echoK;
-  (window as any).__ready = 'unmake';
+  (window as any).__viewReady = 'unmake';
   function update(dt: number) {
     const sz = un.models.reduce((m, x) => Math.max(m, x.size.length()), 0.3);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

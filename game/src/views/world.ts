@@ -51,7 +51,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   shadows?.register(scene); let reg = 0;
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
   if (day) syncSky();
-  (window as any).__ready = 'world'; (window as any).__day = day;
+  (window as any).__viewReady = 'world'; (window as any).__day = day;
   (window as any).__terrain = terrain; (window as any).__scatter = scatter; (window as any).__renderer = renderer; (window as any).__scene = scene;
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
@@ -81,7 +81,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal);
+    ch1?.update(pos, dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);

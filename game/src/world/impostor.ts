@@ -47,7 +47,7 @@ export class Impostor {
           gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * 0.5 / PI, 1.0);
           #include <fog_fragment>
         }` });
-    this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
+    this.u = m.uniforms; this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.name = 'impostor';
   }
   light(sky: Sky) { this.u.uSunDir.value.copy(sky.sunDir); this.u.uSunE.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity); const e = sky.data.sky_irradiance_rgb; this.u.uSkyE.value.setRGB(e[0], e[1], e[2]); }
