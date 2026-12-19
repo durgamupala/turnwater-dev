@@ -706,6 +706,59 @@
     }
    ],
    "verdict": "PASS"
+  },
+  "storm_green": {
+   "source": "cedar_bridge",
+   "sun_azimuth_deg": 12.22,
+   "sun_elevation_deg": 15.25,
+   "sun_rgb": [
+    1.0,
+    0.9926,
+    0.9775
+   ],
+   "sun_strength": 0.29,
+   "sky_ambient": [
+    0.0588,
+    0.0631,
+    0.0629
+   ],
+   "ground_ambient": [
+    0.0192,
+    0.0172,
+    0.0128
+   ],
+   "horizon_fog": [
+    0.04,
+    0.0451,
+    0.0421
+   ],
+   "backdrop_exposure": 2.2735,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    0.188,
+    0.2,
+    0.202
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
+   "yaw_deg": 0.0,
+   "horizon": {
+    "glow": 1.46,
+    "warm": 0.95
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "cedar_bridge",
+     "glow": 2.19,
+     "warm": 0.89
+    }
+   ],
+   "verdict": "PASS"
   }
  }
 }

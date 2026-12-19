@@ -11,6 +11,7 @@ import { DayCycle } from '../world/daycycle';
 import { TimePowers } from '../opening/uninvent';
 import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
+import { SparkChapter } from '../era1/spark';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -19,10 +20,11 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 30000);
   // the valley floor below the light probe: meadow (leafy + sparse grass, ground.ts GROUND_ALBEDO mean)
-  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon', q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
+  const storm = q.get('ch') === '4';   // ch4 plays in the green-black storm (sky pipeline storm_green), no day cycle
+  const sky = await loadSky(renderer, url(''), q.get('time') ?? (storm ? 'storm_green' : 'late_afternoon'), q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
   // the day goes round unless a fixed ?time= is asked for
-  const day = q.has('time') ? null : await DayCycle.load(renderer, url(''), sky, new THREE.Color(0.11, 0.108, 0.057));
+  const day = q.has('time') || storm ? null : await DayCycle.load(renderer, url(''), sky, new THREE.Color(0.11, 0.108, 0.057));
   const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon); };
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
@@ -45,6 +47,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
   const meter = new Meter(); let first = true;
+  if (/storm/.test(sky.time)) meter.target = 0.24;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
   const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
@@ -62,6 +65,10 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('hold')) powers.holding = true;
   // ?ch=1: chapter 1 "Root" (the three fire sites, their hazards, Hold to pass)
   const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers, () => sky.ev) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
+  // ?ch=4: chapter 4 "The Spark" (storm; Hold the bolt, tap where it lands)
+  const ch4 = q.get('ch') === '4' ? await SparkChapter.load(terrain, powers, () => sky.ev) : null;
+  if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; const rc = new THREE.Raycaster();
+    renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   const echo = q.get('echo') === '0' ? null : await ValleyEcho.load(terrain); let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
   if (echo) { scene.add(echo.group); echo.strength = echoK; (window as any).__echo = echo;
@@ -81,7 +88,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
+    ch1?.update(pos, dt, dtReal); ch4?.update(dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
