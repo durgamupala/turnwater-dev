@@ -74,9 +74,12 @@ export class Scatter {
   static async load(terrain: Terrain, opts: ScatterOpts = { quality: 1 }) {
     const s = new Scatter(terrain, opts);
     const biomes = await (await fetch(url('scatter/biomes.json'))).json();
-    const rules: Rule[] = biomes.era1_camp.layers;
+    // the pipeline's rules are for the trampled ground of a camp; open river-valley meadow (no grazing yet) grows the
+    // same grasses taller and thicker (UK unmanaged grassland ~0.3-0.6 m sward, near-closed cover)
+    const MEADOW: Record<string, { dens: number; scale: number }> = { grass_medium_01: { dens: 2.6, scale: 2.4 }, grass_medium_02: { dens: 2.6, scale: 2.2 }, grass_bermuda_01: { dens: 2, scale: 1.6 }, weed_plant_02: { dens: 1.3, scale: 1.5 } };
+    const rules: Rule[] = biomes.era1_camp.layers.map((r: Rule) => { const m = MEADOW[r.a]; return m ? { ...r, density: r.density * m.dens, scale: [r.scale[0] * m.scale, r.scale[1] * m.scale] as [number, number] } : r; });
     const q = opts.quality;
-    const radiusOf = (r: Rule) => (r.density >= 1 ? 32 : r.density >= 0.3 ? 40 : 90) * (0.6 + 0.4 * q);
+    const radiusOf = (r: Rule) => (r.density >= 4 ? 26 : r.density >= 1 ? 32 : r.density >= 0.3 ? 40 : 90) * (0.6 + 0.4 * q);
     await Promise.all(rules.map(async (r) => {
       const vs = await loadVariants(r.a); if (!vs.length) return;
       const R = radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;

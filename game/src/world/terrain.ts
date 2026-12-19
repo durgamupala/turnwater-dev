@@ -25,7 +25,7 @@ export class Terrain {
   group = new THREE.Group();
   h!: Float32Array; info!: RegionInfo; half = 0;
   private chunks: { mesh: THREE.Mesh; level: number; cx: number; cz: number; geos: (THREE.BufferGeometry | null)[] }[] = [];
-  material!: THREE.MeshStandardMaterial;
+  material!: THREE.MeshPhysicalMaterial;
   maps!: { lay: ImageData; rock: ImageData; cover: ImageData };
   // region maps at (x, z): ground layers {meadow, dry, soil, rock} and cover {woods, scrub, canopy 0..1 of 25 m}, 0..1
   private px(img: ImageData, x: number, z: number, c: number) {
@@ -117,7 +117,9 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
   const mats = await Promise.all(names.map((n) => groundMaterial(n)));
   const layers = await new THREE.TextureLoader().loadAsync(base + 'layers.webp'); layers.colorSpace = THREE.NoColorSpace;
   const rockT = await new THREE.TextureLoader().loadAsync(base + 'rock.webp'); rockT.colorSpace = THREE.NoColorSpace;
-  const m = new THREE.MeshStandardMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0 });
+  // dry ground is a weak reflector: the pipelines export it with KHR_materials_specular 0.3 (GAME_FREEZE render.materials);
+  // at the default 1.0 a grassy slope seen at a low angle turns into a white sky-sheen
+  const m = new THREE.MeshPhysicalMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0, specularIntensity: 0.3 });
   const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, tRock: { value: rockT }, uTile: { value: 3.0 } };
   names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
   m.onBeforeCompile = (sh) => {
