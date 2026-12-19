@@ -99,11 +99,18 @@ export class Scatter {
     const rules: Rule[] = biomes.era1_camp.layers.map((r: Rule) => { const m = MEADOW[r.a]; return m ? { ...r, density: r.density * m.dens, scale: [r.scale[0] * m.scale, r.scale[1] * m.scale] as [number, number] } : r; });
     const q = opts.quality;
     const radiusOf = (r: Rule) => (r.density >= 4 ? 26 : r.density >= 1 ? 32 : r.density >= 0.3 ? 40 : 90) * (0.6 + 0.4 * q);
-    await Promise.all(rules.map(async (r) => {
-      const vs = await loadVariants(r.a, /grass|weed|dandelion|celandine|nettle|fern|moss/.test(r.a) ? 0.75 : 0); if (!vs.length) return;
-      const R = radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;
-      s.layers.push({ L: new Layer(r.a, vs, cap, R, r.density >= 1 ? 10 : 25, s.group, r.density < 0.3), rule: r });
-    }));
+    // near carpet: a standing walker sees closed sward at their feet, not clumps on bare scan. Extra grass (same pipeline
+    // clumps, slightly smaller) only within ~12 m, so the cost stays a few thousand instances
+    const CARPET: Rule[] = (['grass_medium_01', 'grass_medium_02', 'grass_bermuda_01'] as const).map((a) => {
+      const r = rules.find((x) => x.a === a)!; return { ...r, density: a === 'grass_bermuda_01' ? 5 : 9, thresh: 0, scale: [r.scale[0] * 0.7, r.scale[1] * 0.85] as [number, number], carpet: true } as Rule;
+    });
+    const all = [...rules, ...CARPET];
+    const loaded = await Promise.all(all.map((r) => loadVariants(r.a, /grass|weed|dandelion|celandine|nettle|fern|moss/.test(r.a) ? 0.75 : 0)));
+    all.forEach((r, i) => {   // pushed in rule order so every layer keeps the same hash seed on every load
+      const vs = loaded[i]; if (!vs.length) return; const carpet = (r as any).carpet;
+      const R = carpet ? 12 * (0.6 + 0.4 * q) : radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;
+      s.layers.push({ L: new Layer(r.a + (carpet ? '_carpet' : ''), vs, cap, R, carpet ? 5 : r.density >= 1 ? 10 : 25, s.group, r.density < 0.3), rule: r });
+    });
     // trees: woods (broadleaf) and scrub (saplings), from the cover map
     for (const [names, key] of [[['island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02'], 'woods'], [['fir_sapling_medium', 'pine_sapling_medium', 'shrub_03', 'shrub_04'], 'scrub']] as const) {
       for (const n of names) {
