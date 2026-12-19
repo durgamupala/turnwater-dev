@@ -1,0 +1,35 @@
+{
+ "_doc": "How the game draws space items so they match the judged renders (19 Dec, for GAME_FREEZE.json). One recipe per body kind; render_body.py / render_giant.py / stars.py / sprite.py are the reference code.",
+ "star_sky": {
+  "file": "public/sky/stars/veyra_stars_4096.hdr",
+  "made_by": "space/stars.py OUT 4096 (code unchanged since the owner-final p64 space2b views; same seed 7)",
+  "format": "Radiance RGBE, flat (no RLE), 4096x2048 equirect, linear. Blender's equirect convention: column u = 0.5 - atan2(y, x)/2pi, row v from +90 deg (top) to -90; z = Veyra's celestial north. Galaxy glow + stars to m 9.5 only: the game adds its own airglow/twilight and moonlight on top.",
+  "units": "lux per steradian (a mag-0 star = 2.54e-6 lx). Median pixel ~2e-5, galactic core ~3e-2, brightest star pixel ~3.4.",
+  "display": "to match the approved photo views: scale so the map median reads 0.016 linear, add the night sky glow, then tone on luminance as stars.py tone_photo (black point 0.012, asinh a 0.0042, top 0.6, lift 0.05), colour kept. 8192 px is available from stars.py if 4096 is too soft (134 MB).",
+  "turn": "the sky turns once per Veyra sidereal day about z; the planets in it come from system.py sky_planets.json, not from this map"
+ },
+ "sky_sprites": {
+  "dir": "public/sky/sprites/",
+  "files": {"emission_nebula_blister": "nebula_blister.v3.sprite.png", "emission_nebula_shell": "nebula_shell.v1.sprite.png", "spiral_galaxy_open": "galaxy_open_spiral.v3.sprite.png", "spiral_galaxy_tilted": "galaxy_tilted_spiral.v3.sprite.png", "comet_head": "comet_great_head.sprite.png", "comet_wide": "comet_great_wide.sprite.png (not passed; same comet, wide sky framing)"},
+  "made_by": "SPRITE=1 with nebula.py (NEB_VIEWS = the judged view, NEB_N 256, 1024 px), galaxy.py (GAL_VIEW v3, 1024 px), comet.py (1536 px); space/sprite.py to_rgba",
+  "blend": "straight (non-premultiplied) alpha, normal blending over the star sky. alpha = the object's brightest channel, colour = rgb / alpha, outer 8 % of the frame fades to 0. Over black it gives the judged render exactly (without its photo stars, sky floor and grain); bright gas hides the stars behind it.",
+  "size_on_sky": "nebulae and galaxies: a few degrees across (they are faint telescope/long-exposure subjects; show them where the player uses an instrument or a long-exposure view); comet: head view spans ~1.2e6 km, wide ~6e7 km at r 0.8 au"
+ },
+ "bodies": {
+  "rocky_airless": {
+   "items": ["great_moon (moon_crescent, moon_half)", "small_moon (smallbody_full)", "asteroid_rubble", "warm_giant_dark_moon", "warm_giant_ice_moon", "ringed_giant_ice_moon", "warm_giant_fire_moon"],
+   "recipe": "lunar-Lambert: diffuse = albedo * cos_i * min(2 / (max(cos_i, 0.02) + max(cos_e, 0.02)), 6), cos_i and cos_e on the SMOOTH sphere normal; local shading from the normal map (+ height bump), true relief in silhouette from height16; sun disc 0.53 deg (hard but not knife-edge shadows); no ambient (black space); camera faces +X (tidally locked face). Exposure: brightest 0.5 % of disk pixels at 0.83 linear; full disks (phase < 20 deg) lower, disk median 0.25 linear; plain sRGB (no filmic)."
+  },
+  "rocky_dusty": {
+   "items": ["ember_sister (redplanet_full)"],
+   "recipe": "Lambert (no lunar factor) + a dust shell: density exp(-h / 11 km), vertical optical depth 0.22, scatter colour [1.0, 0.58, 0.34], forward anisotropy g 0.6, absorption colour [0.75, 0.55, 0.40], shell to 1 + 8 H / R; exposure as above. The approved p49 view had no tilt (TILT_DEG/FILL came later)."
+  },
+  "giants": {
+   "giant_banded": "p51 render (approved): Minnaert I = albedo * mu0^k * mu^(k-1), k 1.15 (ammonia_warm); haze shell r 1.012 x (1 - flattening) scatter density 1.0 g 0.3 colour [0.85, 0.85, 0.9] + absorption density 1.2 colour [0.75, 0.7, 0.65]; exposure brightest 0.5 % at 0.83 linear; flattening 0.0614.",
+   "giant_ice": "p40 render (approved, older renderer): plain Lambert (k = 1); haze shell r 1.012 x (1 - flattening) pure scatter density 3.0 g 0.3, no absorption; exposure brightest 0.5 % at 0.83 linear; flattening 0.0204. (The current renderer would use Minnaert k 1.35 + absorbing haze + exposure 0.68; the owner approved the older look.)",
+   "giant_ringed": "p40 render (approved, older renderer): plain Lambert, haze scatter density 3.0 g 0.3, exposure 0.83; flattening 0.0901.",
+   "rings": "pipes/p40/results/space7/maps/giant_ringed_rings.json: r (planet equatorial radii, 1.24-2.28, 2048 samples), tau (normal optical depth), bright (particle brightness by radius), colour [0.82, 0.76, 0.66]. Ring opacity = 1 - exp(-tau / |mu|) with mu = cos of the view angle to the ring normal (the reference render fixed mu 0.3); lit face = diffuse colour * bright; unlit face = 0.25 * colour (light through the ring); the planet's shadow on the rings and the rings' shadow on the clouds by real shadowing (sphere-plane shadow is analytic)."
+  }
+ },
+ "map_dirs_checked": "19 Dec: freeze map dirs compared with the owner's 13 Dec review sheets: moons p41 space1, asteroid/dark/icy moons p40 space4 (round asteroid, not the later triaxial p47), fire moon p40 space11 (not p58), red planet p49 space6, giants ice + ringed p40 space7, banded p51 space7. All match what the owner approved."
+}
