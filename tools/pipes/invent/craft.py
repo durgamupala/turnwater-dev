@@ -1043,8 +1043,13 @@ def _outward_all():   # 18 Dec (shared qa/inverted.py): flip any closed island w
             if g.index not in seen_: seen_.add(g.index); st.append(g)
       if not all(len(e.link_faces) == 2 for f in isl for e in f.edges): continue   # open island: not judged
       vol = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) for f in isl for i in range(1, len(f.verts) - 1)) / 6.0
-      if vol < -1e-9: flip_ += isl
-    if flip_: _bm.ops.reverse_faces(bm_, faces=flip_); bm_.to_mesh(o_.data); o_.data.update(); nflip += 1
+      if vol * (1 if o_.matrix_world.determinant() >= 0 else -1) < -1e-9: flip_ += isl
+    # 19 Dec (highward): flipping a whole island by its volume sign is wrong when the island's winding is MIXED (welded
+    # lamp body + bezel + lens): the sign follows the biggest part and the right-way faces turned in (island warning
+    # lenses faced away from their beams; fit 'no lens facing its beam'). Make each flagged island consistent and
+    # outward with recalc (normal_update first) instead of reversing it.
+    if flip_:
+      bm_.normal_update(); _bm.ops.recalc_face_normals(bm_, faces=flip_); bm_.to_mesh(o_.data); o_.data.update(); nflip += 1
     bm_.free()
   print('CRAFT_OUTWARD flipped islands in', nflip, 'objects')
 _outward_all()
