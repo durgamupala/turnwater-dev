@@ -61,3 +61,7 @@ hw20g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20g hw_lift_ce
 hw21a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21a hw_skytram_cabin
 # 19 Dec: island + glass bridge judged by their materials (coordinator): fetch + sheet the crop refs for the eye check, then their runs
 hwrefs2: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs2 hw_district_island hw_glass_bridge
+# 19 Dec late: tram rework after p100 (glazing, floor pan, hanger, duller silver, cam 5): CPU realness -3.8, all CPU gates pass
+hw21b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21b hw_skytram_cabin
+# crop refs with queries that return real close-ups (p100 sheets were off-subject)
+hwrefs3: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs3 hw_district_island hw_glass_bridge
