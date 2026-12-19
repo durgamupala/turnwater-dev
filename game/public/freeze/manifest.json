@@ -62,10 +62,10 @@
   "fridge": {
    "status": "prelaunch",
    "pipeline": "household",
-   "src": "pipes/p86/results/hh42/final/fridge.glb",
+   "src": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/fridge.glb",
    "file": "fridge.glb",
    "note": "owner: OK now, redo later (before launch)",
-   "source": "newest pod final"
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
   },
   "dining_table": {
    "status": "final",
@@ -142,18 +142,18 @@
   "coffee_machine": {
    "status": "final",
    "pipeline": "household",
-   "src": "pipes/p41/results/hh8b/final/coffee_machine.glb",
+   "src": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/coffee_machine.glb",
    "file": "coffee_machine.glb",
    "note": "",
-   "source": "judged sheet job"
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
   },
   "carved_ladle": {
    "status": "final",
    "pipeline": "household",
-   "src": "pipes/p41/results/hh8b/final/carved_ladle.glb",
+   "src": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/carved_ladle.glb",
    "file": "carved_ladle.glb",
    "note": "",
-   "source": "judged sheet job"
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
   },
   "water_skin": {
    "status": "prelaunch",
@@ -262,10 +262,10 @@
   "wardrobe": {
    "status": "prelaunch",
    "pipeline": "household",
-   "src": "pipes/p86/results/hh42/final/wardrobe.glb",
+   "src": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/wardrobe.glb",
    "file": "wardrobe.glb",
    "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware",
-   "source": "newest pod final"
+   "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
   },
   "era1_pump_drill": {
    "status": "prelaunch",
@@ -318,10 +318,10 @@
   "laptop": {
    "status": "postlaunch",
    "pipeline": "devices",
-   "src": "pipes/p89/results/dev6laptop/final/laptop.glb",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/laptop.glb",
    "file": "laptop.glb",
    "note": "decided by asset thread on the owner's bar after redo b (0pmsp1 7ee41cdd). Real document on screen and grey alu body read real (-5.28 vs scan control -4.98). Post-launch: keys still read as sparse dar",
-   "source": "newest pod final"
+   "source": "devices thread game build, eye-checked vs the judged sheet: photo-viewer screen, FULL PASS on CPU (pod finals have the old screen)"
   },
   "game_console": {
    "status": "postlaunch",
@@ -334,11 +334,10 @@
   "desk_telephone": {
    "status": "final",
    "pipeline": "devices",
-   "src": "pipes/p77/results/dev5d/final/desk_telephone.glb",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/desk_telephone.glb",
    "file": "desk_telephone.glb",
    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Rethought as glossy two-tier Bakelite with nickel finger wheel and coiled cord: reads like the real p",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
-   "source": "newest pod final"
+   "source": "devices thread game build, eye-checked vs the judged sheet: rethought Bakelite build"
   },
   "flashlight": {
    "status": "postlaunch",
@@ -386,8 +385,7 @@
    "src": "pipes/p79/results/hh40/final/tv.glb",
    "file": "tv.glb",
    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Leads, on-screen photo and standing on our tv_unit now read real (-3.22, rank 0.62); upgrade later: t",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
-   "source": "newest pod final"
+   "source": "p79 hh40 ran on the redo commits = the judged build (household thread)"
   },
   "book_stack": {
    "status": "final",
@@ -395,17 +393,15 @@
    "src": "pipes/p79/results/hh40/final/book_stack.glb",
    "file": "book_stack.glb",
    "note": "decided by asset thread on the owner's bar after the redo (owner 16 Dec 16:00: decide without me). Worn cloth hardbacks with printed spines and uneven pages read like a real photo of a stack (-3.31, r",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
-   "source": "newest pod final"
+   "source": "p79 hh40 ran on the redo commits = the judged build (household thread)"
   },
   "kettle": {
    "status": "postlaunch",
    "pipeline": "household",
-   "src": "pipes/p79/results/hh39/final/kettle.glb",
+   "src": "turnwater-dev branch claude/project-thread-j3sr4e (f770d4ee): tools/pipes/household/game/kettle.glb",
    "file": "kettle.glb",
    "note": "decided by asset thread on the owner's bar after the redo (j3sr4e bc905854): smooth body, curved lead with plug, lid seam, level marks; reads real by eye next to the checked refs (3-view -4.1..-4.3, r",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
-   "source": "newest pod final"
+   "source": "judged post-launch redo bc905854 (household thread)"
   },
   "smartphone": {
    "status": "final",
@@ -414,6 +410,22 @@
    "file": "smartphone.glb",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -1.5 vs real-scan control -6.0 on 15 checked refs. By eye the black case, glass front, lit screen and charger r",
    "source": "newest pod final"
+  },
+  "screwdriver": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/screwdriver.glb",
+   "file": "screwdriver.glb",
+   "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). -2.5 vs flathead scan -4.8 on 27 checked refs (frame contrast fails on the control too). Reads real; post-launch: tool sit",
+   "source": "devices thread game build, eye-checked vs the judged sheet: fluted grip"
+  },
+  "bronze_knife": {
+   "status": "postlaunch",
+   "pipeline": "devices",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/bronze_knife.glb",
+   "file": "bronze_knife.glb",
+   "note": "decided by asset thread on the owner's bar after redo v2 (cast dagger-knife: midrib leaf blade, ribbed riveted hilt, pitted green-brown patina, bound leather sheath). CPU 3-view -8.0 level with the da",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 cast dagger + sheath"
   },
   "pliers": {
    "status": "postlaunch",
@@ -426,28 +438,26 @@
   "tape_measure": {
    "status": "postlaunch",
    "pipeline": "devices",
-   "src": "pipes/p89/results/dev8tape_measure/final/tape_measure.glb",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/tape_measure.glb",
    "file": "tape_measure.glb",
    "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). CPU 3-view -6.7 vs -9.4 on 8 checked refs (control is a pliers scan: no tape scan exists). Yellow case, printed scale and ",
-   "source": "newest pod final"
+   "source": "devices thread game build, eye-checked vs the judged sheet: belt case 15d1e13c (better top check than the dev8 pod final)"
   },
   "hand_plane": {
    "status": "postlaunch",
    "pipeline": "devices",
-   "src": "pipes/p58/results/dev3e/final/hand_plane.glb",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/hand_plane.glb",
    "file": "hand_plane.glb",
    "note": "decided by asset thread on the owner's bar after redo v2 (pale curled beech shavings, end grain, edge wear, mid-brown body). CLIP flat (-11.5..-11.8 vs real-plane matte -10.4), so judged by eye: reads",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
-   "source": "newest pod final"
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 (body mid-brown e6405207, slightly warmer than the v2 sheet)"
   },
   "flint_sickle": {
    "status": "postlaunch",
    "pipeline": "devices",
-   "src": "pipes/p52/results/dev3b/final/flint_sickle.glb",
+   "src": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/flint_sickle.glb",
    "file": "flint_sickle.glb",
    "note": "decided by asset thread on the owner's bar after the rethink (hooked-board crescent, grip hook knob, claw tip, flint teeth in a bitumen band; use_check pull_stroke rule). 3-view -6.0 vs MET sickle mat",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry",
-   "source": "newest pod final"
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 hooked board"
   }
  },
  "not_loadable": {
@@ -566,16 +576,6 @@
   "milky_way_core": {
    "status": "postlaunch",
    "pipeline": "space",
-   "why": "no glb path (render-only item, or sheet without a pod job)"
-  },
-  "screwdriver": {
-   "status": "postlaunch",
-   "pipeline": "devices",
-   "why": "no glb path (render-only item, or sheet without a pod job)"
-  },
-  "bronze_knife": {
-   "status": "postlaunch",
-   "pipeline": "devices",
    "why": "no glb path (render-only item, or sheet without a pod job)"
   }
  },

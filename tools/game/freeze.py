@@ -62,7 +62,12 @@ def main():
         def get(kv):
             k, v = kv; dst = os.path.join(OUT, v['file'])
             if os.path.exists(dst) and os.path.getsize(dst) > 0 and not os.environ.get('REFETCH'): return k, 'cached'
-            b = gh(f'repos/durgamupala/agole/contents/{v["src"]}?ref={sha}', raw=True)
+            m = re.match(r'turnwater-dev branch (\S+) \((\w+)\): (\S+)', v['src'])
+            if m:   # a pipeline thread's own game build on its turnwater-dev branch, pinned to a commit
+                subprocess.run(['git', '-C', ROOT, 'fetch', '-q', 'origin', m.group(1)], check=False)
+                b = subprocess.run(['git', '-C', ROOT, 'show', f'{m.group(2)}:{m.group(3)}'], capture_output=True).stdout
+            else:
+                b = gh(f'repos/durgamupala/agole/contents/{v["src"]}?ref={sha}', raw=True)
             open(dst, 'wb').write(b); return k, len(b)
         with ThreadPoolExecutor(6) as ex:
             for r in ex.map(get, items.items()): print(*r)

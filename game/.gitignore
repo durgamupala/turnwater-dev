@@ -2,3 +2,4 @@ node_modules
 dist
 public/freeze/*.glb
 public/hdri/*.hdr
+public/freeze/.src.json
