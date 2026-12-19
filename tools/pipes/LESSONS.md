@@ -1349,3 +1349,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: horse mane/forelock and goat ears/back tufts are solid mesh sheets with hair painted on; fibre fur grown over them still shows the lumps, and the eye is a closed smear.
 - Tried on CPU (fibres/fur.py `flatten`): Laplacian relax (no change), radial pull to skin radius by angle (mane gone but neck thin with a notch at its base; head slices spike because body-axis slices cut the drooping head obliquely), ellipse fit (mane hangs on the side, so barely moved).
 - Fix: regenerate the base with a smooth short coat, no mane/forelock geometry, open eyes ("fur added later" in the prompt), then grow all hair as fibres. Keep `flatten` only for small lumps on otherwise clean meshes.
+
+## ONLY_ALL pods must include setup and comfy (19 Dec, natregen19)
+- Problem: pod launched with ONLY_ALL=<job> idled 35 min and stopped itself; nothing ran.
+- Cause: boot.sh runs nothing before the pod's own 'setup' line, and the ONLY_ALL filter dropped setup and comfy.
+- Fix: ONLY_ALL='setup|comfy|<job>' for any job needing Blender/ComfyUI.

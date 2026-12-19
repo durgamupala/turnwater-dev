@@ -1,3 +1,3 @@
-# 19 Dec owner tap: ONE regen job (pod natregen19, ONLY_ALL=natregen1). Delivers 4 new wild_horse + 4 new wild_goat bodies
+# 19 Dec owner tap: ONE regen job (pod natregen19b, ONLY_ALL=setup|comfy|natregen1 (natregen19 ran nothing: ONLY_ALL without setup)). Delivers 4 new wild_horse + 4 new wild_goat bodies
 # (open eyes, flat coat, no mesh mane) as items/ID/cK/fit/ID_static_bl.glb + concept images; fur/checks/close-ups then run on CPU.
 natregen1: CANDS=4 bash $SRC/tools/pipes/nature/run.sh /workspace/results/natregen1 wild_horse wild_goat
