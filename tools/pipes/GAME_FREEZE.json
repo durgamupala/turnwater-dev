@@ -602,11 +602,11 @@
  ],
  "world": {
   "planet_globe": {
-   "best": "pipes/p75/results/space18/maps/",
+   "best": "pipes/planetfix19/maps/ (agole 5f6a9db73; landcover/treecover/climate/rivers stay in pipes/p75/results/space18/maps/)",
    "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
-   "status": "planet/hydro/lights/landcover gates PASS (16 Dec, p75 space18); photo: crescent PASS, full disk FIX. GAME THREAD 19 Dec 15:20: space18 albedo shows a visible square-patch checker over continents and a darker checker over oceans on full-disk views (seam gate misses it); game keeps the older public/tex/planet export until a fixed set is re-exported.",
-   "game_copy": "turnwater-dev public/tex/planet/{albedo,normal,clouds,lights,mask}.webp is an OLDER export (pre-erosion): re-export with tools/pipes/planet/export.py from the space18 maps",
-   "owner": "space thread (planet/) + asset thread"
+   "status": "planet/hydro/lights/landcover gates PASS (16 Dec, p75 space18); photo: crescent PASS, full disk FIX. 19 Dec: game thread found a tile checker (land) + 16 px blocks (seas). Fixed set planetfix19: land de-gridded (phase energy 2.03 -> 1.23 vs 1.15-1.19 at unrelated periods), seas = webp q95 (blocks were q86-88 compression). Faint diamonds remain in deserts at full zoom; real fix is surface.py v6 (turnwater-dev d5777cc2, tile_grid gate) on the next pod round.",
+   "owner": "space thread (planet/) + asset thread",
+   "game_export": "pipes/planetfix19/export/{albedo,normal,clouds,lights,mask}.webp = planet/export.py form, ready to drop into public/tex/planet/"
   },
   "sky_weather": {
    "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",
