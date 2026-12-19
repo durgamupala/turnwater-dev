@@ -1902,6 +1902,13 @@ def districtisland():
     if k_ not in skins:
       skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=F.get('keel_rough', 0.5), smooth=True)
       M[skins[k_]]['tw_texel'] = 0.1
+      ks_ = F.get('keel_scan')
+      if ks_:   # 19 Dec (island judged by its materials): a 0.1 m/texel bake is blank at storey distance (crops showed flat grey
+        # panels). The keel skin keeps a REAL tiled scan instead (kept out of the atlas, tinted to the paint colour via
+        # baseColorFactor), so it stays sharp at any distance, as a game trim texture would
+        mk_ = _mat(skins[k_] + '_scan', None, ks_['tex'], ks_.get('scale', 1.0), target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=ks_.get('contrast', 0.6), rough=F.get('keel_rough', 0.5))
+        mo_ = bpy.data.materials.get(mk_) if isinstance(mk_, str) else mk_; mo_['tw_keep'] = 1; _keep_tint(mo_, tuple(c_ * tones[q] * b_ for c_ in sk))
+        skins[k_] = mk_
     return skins[k_]
   for m_ in [back, kframe]: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
   bms = {}; gap = 0.06

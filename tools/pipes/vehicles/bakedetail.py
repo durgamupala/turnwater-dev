@@ -33,7 +33,7 @@ def turned(c, axis, prof, mat, seg=32, closed=False, cap0=True, cap1=True, v0=0.
       if cap and prof[j][0] > 1e-4:
         f = bm.faces.new([rows[i][j] for i in range(seg)])
         for l_ in f.loops: co_ = l_.vert.co - c; l_[uvl].uv = (co_.dot(e1), co_.dot(e2))
-  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)   # normal_update first (LESSONS 'Inside-out closed shells')
   me = bpy.data.meshes.new('turned'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('turned', me); bpy.context.collection.objects.link(o)
   for p_ in me.polygons: p_.use_smooth = True
   return finish(o, mat)

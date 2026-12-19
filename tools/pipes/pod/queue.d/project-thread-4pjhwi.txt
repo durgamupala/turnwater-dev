@@ -57,3 +57,5 @@ hw20d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20d hw_sky_doc
 hw20e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20e hw_district_island
 hw20f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20f hw_rope_tower
 hw20g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20g hw_lift_cell
+# 19 Dec: sky-tram passes every CPU gate (photo vs eye-checked refs -3.3/0.56, colour, top, sheen, world, audit, detail): final pod check
+hw21a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21a hw_skytram_cabin
