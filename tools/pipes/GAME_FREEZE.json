@@ -638,6 +638,31 @@
    "status": "postlaunch",
    "glb": "pipes/cpu19/final/clay_bowl_fired.glb",
    "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "bird_nest": {
+   "status": "postlaunch",
+   "glb": "pipes/nature19/bird_nest.glb",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "dry_moss": {
+   "status": "postlaunch",
+   "glb": "pipes/nature19/dry_moss.glb",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "wood_shavings": {
+   "status": "prelaunch",
+   "glb": "pipes/nature19/wood_shavings.glb",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "silver_birch_fall": {
+   "status": "prelaunch",
+   "glb": "pipes/nature19/silver_birch_fall.glb",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "frozen_fish_under_ice": {
+   "status": "prelaunch",
+   "glb": "pipes/nature19/frozen_fish_under_ice.glb",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   }
  },
  "ask_threads": {},
