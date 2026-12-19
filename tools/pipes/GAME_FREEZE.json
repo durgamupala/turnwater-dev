@@ -38,9 +38,8 @@
    "status": "postlaunch",
    "pipeline": "devices",
    "decided": "2026-12-18T19:10Z",
-   "glb": null,
-   "source": "missing",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/bronze_knife.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 cast dagger + sheath"
   },
   "carved_ladle": {
    "status": "final",
@@ -88,9 +87,8 @@
    "status": "final",
    "pipeline": "devices",
    "decided": "2026-12-16T16:10Z",
-   "glb": "pipes/p77/results/dev5d/final/desk_telephone.glb",
-   "source": "newest pod final",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/desk_telephone.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: rethought Bakelite build"
   },
   "dining_chair": {
    "status": "final",
@@ -223,9 +221,8 @@
    "status": "postlaunch",
    "pipeline": "devices",
    "decided": "2026-12-18T22:40Z",
-   "glb": "pipes/p52/results/dev3b/final/flint_sickle.glb",
-   "source": "newest pod final",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/flint_sickle.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 hooked board"
   },
   "frame_drum": {
    "status": "postlaunch",
@@ -293,9 +290,8 @@
    "status": "postlaunch",
    "pipeline": "devices",
    "decided": "2026-12-18T22:50Z",
-   "glb": "pipes/p58/results/dev3e/final/hand_plane.glb",
-   "source": "newest pod final",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/hand_plane.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: v2 (body mid-brown e6405207, slightly warmer than the v2 sheet)"
   },
   "hide_bed": {
    "status": "prelaunch",
@@ -354,8 +350,8 @@
    "status": "postlaunch",
    "pipeline": "devices",
    "decided": "2026-12-16T17:58Z",
-   "glb": "pipes/p89/results/dev6laptop/final/laptop.glb",
-   "source": "newest pod final"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/laptop.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: photo-viewer screen, FULL PASS on CPU (pod finals have the old screen)"
   },
   "light_switch": {
    "status": "postlaunch",
@@ -458,9 +454,8 @@
    "status": "postlaunch",
    "pipeline": "devices",
    "decided": "2026-12-18T17:40Z",
-   "glb": null,
-   "source": "missing",
-   "needs": "the judged build was a CPU redo newer than any pod glb (or no glb pushed): owning thread must push its game glb (meshopt, LODs) to agole and update this entry"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/screwdriver.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: fluted grip"
   },
   "sink_unit": {
    "status": "final",
@@ -553,8 +548,8 @@
    "status": "postlaunch",
    "pipeline": "devices",
    "decided": "2026-12-18T19:12Z",
-   "glb": "pipes/p89/results/dev8tape_measure/final/tape_measure.glb",
-   "source": "newest pod final"
+   "glb": "turnwater-dev branch claude/project-thread-0pmsp1 (49201449): tools/pipes/devices/game/tape_measure.glb",
+   "source": "devices thread game build, eye-checked vs the judged sheet: belt case 15d1e13c (better top check than the dev8 pod final)"
   },
   "toaster": {
    "status": "postlaunch",
@@ -600,18 +595,7 @@
    "source": "newest pod final"
   }
  },
- "ask_threads": {
-  "devices": {
-   "thread": "Build electronics and tools pipeline",
-   "items": [
-    "bronze_knife",
-    "desk_telephone",
-    "flint_sickle",
-    "hand_plane",
-    "screwdriver"
-   ]
-  }
- },
+ "ask_threads": {},
  "caveats": [
   "Shared fixes after 18 Dec (inside-out shells common/outward.py, weathering printed labels and LOD UV smear) are NOT in older pod glbs: run qa/glb_audit.py (inverted, uvstretch) on each glb at import and rebuild failures.",
   "prelaunch items are approved to ship as is but are slated for a redo before launch; pick up newer glbs when their threads push them."
