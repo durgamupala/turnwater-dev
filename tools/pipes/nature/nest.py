@@ -8,6 +8,8 @@ A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = A[0] if A else '/tmp/nest.glb'; SEED = int(A[1]) if len(A) > 1 else 7
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = os.path.join(HERE, '..', '..', '..', 'public', 'tex', 'pbr')
 rng = np.random.default_rng(SEED); random.seed(SEED)
+LOD = int(os.environ.get('NLOD', '-1'))   # -1 hero (shots); 0/1/2 runtime LODs (~30k / 10k / 3k faces): fewer, plainer strands, thicker to keep the volume
+LODC = {-1: (420, 1100, 1.0), 0: (360, 700, 1.1), 1: (200, 300, 1.35), 2: (90, 100, 1.8)}[LOD]
 RO, H, RI, D = 0.085, 0.07, 0.048, 0.042   # outer radius, height, cup radius, cup depth (songbird nest, ~17 cm across)
 
 
@@ -29,9 +31,9 @@ def strand(kind):
       if r < RI and h > cup_floor(r) - 0.004: continue
     break
   L = rng.uniform(0.07, 0.15) if kind == 'twig' else rng.uniform(0.06, 0.14)
-  n = 9; bend = rng.uniform(0.5, 1.0) / max(r, 0.02)   # follows the ring, but stiffer than it
+  n = 9 if LOD < 0 else 5; bend = rng.uniform(0.5, 1.0) / max(r, 0.02)   # follows the ring, but stiffer than it
   if kind == 'twig' and rng.random() < 0.06: bend *= 0.3; L *= 0.8   # stray straight twigs poke out
-  kinks = set(rng.choice(range(1, 8), 3, replace=False).tolist())
+  kinks = set(rng.choice(range(1, 8), 3, replace=False).tolist()) if LOD < 0 else {1, 2, 3}
   P = []; dirn = 1 if rng.random() < 0.5 else -1; tilt = rng.normal(0, 0.12)
   x, y = r * math.cos(th), r * math.sin(th); a = th + dirn * math.pi / 2; z = h
   for i in range(n):
@@ -48,8 +50,8 @@ def strand(kind):
 
 
 def build(kind, count, r0, r1, mat):
-  cu = bpy.data.curves.new(kind, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = 1 if kind == 'twig' else 0
-  cu.use_fill_caps = True; cu.resolution_u = 3
+  cu = bpy.data.curves.new(kind, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = (1 if kind == 'twig' else 0) if LOD < 0 else 0
+  cu.use_fill_caps = LOD < 0; cu.resolution_u = 3 if LOD < 0 else 1
   for k in range(count):
     P = strand(kind); sp = cu.splines.new('NURBS'); sp.points.add(len(P) - 1); sp.use_endpoint_u = True; sp.order_u = 3
     rad = float(np.clip(rng.lognormal(math.log(math.sqrt(r0 * r1)), 0.35), r0 * 0.6, r1 * 1.6))
@@ -102,7 +104,7 @@ def mat(name, tex, tint, rough=0.85, desat=0.0):   # scan texture with the tint 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 twig = mat('nest_twig', 'bark_brown_01', (0.55, 0.5, 0.45), 0.95, desat=0.5); grass = mat('nest_grass', 'thatch_roof_angled', (0.95, 0.85, 0.7), 0.9)
-obs = [build('twig', 420, 0.0008, 0.0022, twig), build('grass', 1100, 0.00035, 0.0006, grass)]
+k_ = LODC[2]; obs = [build('twig', LODC[0], 0.0008 * k_, 0.0022 * k_, twig), build('grass', LODC[1], 0.00035 * k_, 0.0006 * k_, grass)]
 with bpy.context.temp_override(active_object=obs[0], selected_objects=obs, selected_editable_objects=obs): bpy.ops.object.join()
 o = bpy.context.view_layer.objects.active if bpy.context.view_layer.objects.active in obs else obs[0]; o.name = 'bird_nest'
 tw = {'kind': 'nest', 'species': 'songbird_nest', 'size_m': [2 * RO, 2 * RO, H], 'mass_kg': 0.035, 'dryness': 'dry', 'moisture_pct': 9,

@@ -7,13 +7,15 @@ A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = A[0] if A else '/tmp/shavings.glb'; SEED = int(A[1]) if len(A) > 1 else 3; N = int(A[2]) if len(A) > 2 else 70
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = os.path.join(HERE, '..', '..', '..', 'public', 'tex', 'pbr')
 rng = np.random.default_rng(SEED)
+LOD = int(os.environ.get('NLOD', '-1'))   # -1 hero (solid 0.4 mm); 0/1/2 runtime: one double-sided sheet, fewer rows
+NS, NW = {-1: (90, 5), 0: (60, 5), 1: (24, 3), 2: (10, 2)}[LOD]
 TILE_M = 0.3   # grain scale: rough_wood tile shown at 30 cm so growth rings/grain read on a 2 cm ribbon
 
 
 def curl(bm, uvl, M):
   L = rng.uniform(0.08, 0.2); W = rng.uniform(0.008, 0.022); r0 = rng.uniform(0.003, 0.008); grow = rng.uniform(0.02, 0.12)
   twist = rng.normal(0, 0.25); pitch = rng.normal(0, 0.15) * W   # a curl drifts sideways as it winds
-  ns, nw = 90, 5; off = rng.uniform(0, 1, 2); ang = 0.0; s_prev = 0.0
+  ns, nw = NS, NW; off = rng.uniform(0, 1, 2); ang = 0.0; s_prev = 0.0
   rows = []
   for i in range(ns + 1):
     s = L * i / ns; r = r0 * (1 + grow * s / 0.01); ang += (s - s_prev) / r; s_prev = s
@@ -43,9 +45,10 @@ for k in range(N):   # heap: more near the centre, stacked higher there
   curl(bm, uvl, M)
 me = bpy.data.meshes.new('wood_shavings'); bm.to_mesh(me); bm.free()
 o = bpy.data.objects.new('wood_shavings', me); bpy.context.scene.collection.objects.link(o)
-md = o.modifiers.new('thick', 'SOLIDIFY'); md.thickness = 0.0004; md.offset = 0
 bpy.context.view_layer.objects.active = o
-with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier='thick')
+if LOD < 0:
+  md = o.modifiers.new('thick', 'SOLIDIFY'); md.thickness = 0.0004; md.offset = 0
+  with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier='thick')
 # sit the heap on the ground: drop to lowest point
 co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); co[:, 2] -= co[:, 2].min(); me.vertices.foreach_set('co', co.ravel())
 for p in me.polygons: p.use_smooth = True
@@ -57,6 +60,7 @@ im = bpy.data.images.new('shaving_wood_d', W_, H_); im.pixels.foreach_set(px.rav
 t = n.new('ShaderNodeTexImage'); t.image = im; L.new(t.outputs[0], b.inputs['Base Color'])
 b.inputs['Roughness'].default_value = 0.8; b.inputs['Subsurface Weight'].default_value = 0.15; b.inputs['Subsurface Radius'].default_value = (0.004, 0.0025, 0.0012)
 b.inputs['Transmission Weight'].default_value = 0.0
+m.use_backface_culling = False   # runtime LODs are one sheet: both faces shown (glTF doubleSided)
 me.materials.append(m)
 o['tw'] = json.dumps({'kind': 'tinder', 'species': 'wood_shavings', 'mass_kg': round(N * 0.0007, 3), 'dryness': 'dry', 'moisture_pct': 8,
                       'uses': ['tinder', 'carry', 'pick_up'], 'burns': {'ignites_from': 'spark', 'burn_s': 40}, 'made_of': ['wood']})
