@@ -95,7 +95,7 @@ for tg in TG:
       hit, nrm, idx, dist = tree.ray_cast(start, (c - start).normalized())
       if hit is None or nrm.dot(-(c - start).normalized()) < 0.4: continue
       # a material close-up is about a metre across at most (a few stones, a few logs), smaller on small things
-      frame = min(size * 0.4, 1.0) if size < 4 else min(size * 0.22, float(os.environ.get('CROP_FRAME', '3.2')))   # CROP_FRAME (highward 19 Dec): the widest close-up in m; a 375 m island's cladding is photographed by the storey, not the metre   # big builds: a stretch of wall, as real wall photos show it, not a 1 m patch
+      frame = min(size * 0.4, 1.0) if size < 4 else min(size * 0.22, float(os.environ.get('CROP_FRAME', str(max(3.2, size * 0.04)))))   # CROP_FRAME (highward 19 Dec): the widest close-up in m; a 375 m island's cladding is photographed by the storey, not the metre   # big builds: a stretch of wall, as real wall photos show it, not a 1 m patch
     back = frame / (2 * math.tan(math.radians(39.6) / 2)); cam.data.clip_start = min(0.1, back * 0.05)   # small parts: the 0.1 m default clip cut into the part (black insides)
     look = (nrm * 0.7 + d * 0.3).normalized()
     cam.location = hit + look * back

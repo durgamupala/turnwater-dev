@@ -11,7 +11,9 @@ import json, sys, os
 d, ids = sys.argv[1], sys.argv[2:]; L = []
 for i in ids:
   ph = json.load(open(os.path.join(d, i + '.json'))).get('photo', {})
-  L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': []}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
+  if not ph.get('invention'): L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': []}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
+  if ph.get('material_query') and json.load(open(os.path.join(d, i + '.json')))['fit'].get('shape_bar') == 'novel':   # judged by its materials: the crops' refs (invent/run.sh id crops_<id>)
+    L.append({'id': 'crops_' + i, 'query': ph['material_query'], 'n': 24, 'renders': []})
 print(json.dumps(L))
 PY
 $PY $Q/ref_audit.py $OUT/subjects.json $OUT 2>&1 | grep -v '^COMMONS_' | tail -n 40

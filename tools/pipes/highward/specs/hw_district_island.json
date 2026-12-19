@@ -14,8 +14,8 @@
  ],
  "photo": {
   "query": "elevated steel water tank | water tower tank | spheroid water tower | oil:Water tower",
-  "control_query": "wooden ladder | oi:Ladder",
-  "control_scan": "wooden_ladder",
+  "control_query": "factory building facade | industrial building wall",
+  "control_scan": "modular_factory_facade",
   "backplate": "kloofendal_48d_partly_cloudy",
   "hang": true,
   "cam_elev": -18,
@@ -34,10 +34,8 @@
    "a tank farm seen from far away",
    "a tower crane"
   ],
-  "control_not": [
-   "a step stool",
-   "a staircase"
-  ]
+  "invention": true,
+  "material_query": "steel plate cladding | weathered steel plate wall | ship hull steel plates | metal panel wall"
  },
  "fit": {
   "form": "districtisland",
@@ -77,7 +75,7 @@
   ],
   "spec_level": 0.5,
   "rough_min": 0.3,
-  "shape_bar": "real",
+  "shape_bar": "novel",
   "density": 1600,
   "solid_share": 0.035,
   "shell_kg_m2": 0.8,
@@ -165,7 +163,12 @@
    0.045,
    0.065,
    0.025
-  ]
+  ],
+  "keel_scan": {
+   "tex": "metal_plate_02",
+   "scale": 0.06,
+   "contrast": 0.7
+  }
  },
  "engine": {
   "need": "structure",
