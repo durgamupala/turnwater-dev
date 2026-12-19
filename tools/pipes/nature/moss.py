@@ -7,7 +7,7 @@ A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = A[0] if A else '/tmp/moss.glb'; SEED = int(A[1]) if len(A) > 1 else 5; NF = int(A[2]) if len(A) > 2 else 1800
 rng = np.random.default_rng(SEED)
 LOD = int(__import__('os').environ.get('NLOD', '-1'))   # -1 hero; 0/1/2 runtime LODs: fewer fronds, fewer branchlets, thicker
-if LOD >= 0: NF = (780, 380, 160)[LOD]
+if LOD >= 0: NF = (420, 200, 90)[LOD]
 THK = (1.0, 1.5, 1.9, 2.4)[LOD + 1]; NBR = 8 if LOD < 0 else (5 if LOD < 2 else 3); NPT = 8 if LOD < 0 else (5 if LOD < 2 else 4)
 RX, RY, HZ = 0.07, 0.055, 0.035   # clump half-size and mat thickness
 PAL = np.array([[128, 124, 92], [112, 110, 80], [140, 130, 100], [98, 94, 68], [120, 108, 82]], float) / 255.0 * 1.25   # dried feather moss: grey-olive to tan, low saturation
