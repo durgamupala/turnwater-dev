@@ -496,3 +496,6 @@ vehrefs17: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/too
 vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs18/subjects.json /workspace/results/vehrefs18 > /workspace/results/vehrefs18.log 2>&1; tail -20 /workspace/results/vehrefs18.log
 
 # 19 Dec (hukg42, owner: "wasting pods money"): vehicles105-108 removed unrun. Rule: no pod line until the item passes the full gate set on CPU (photo on eye-checked refs, colour, top, paste); each pod card lists what it should deliver.
+# 19 Dec (hukg42): planet surface v6 (tile checker fix, tile_grid gate; CPU-tested on a stand-in Earth). Single-purpose pod ONLY=planet6.
+# Delivers: maps/ (albedo 8192 + webp, normal, clouds, mask, lights), surface_gate.json (tile_grid), planet/hydro/lights gates, veyra vs earth renders, full-disk + crescent photo verdicts.
+planet6: python3 -m pip install -q scipy >/dev/null 2>&1; bash $SRC/tools/pipes/planet/run.sh /workspace/results/planet6
