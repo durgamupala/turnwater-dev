@@ -1,0 +1,26 @@
+{
+ "id": "flint_sparks",
+ "kind": "sparks",
+ "atlas": "flint_sparks_atlas.webp",
+ "cols": 8,
+ "rows": 3,
+ "frames": 20,
+ "fps": 25,
+ "cell_px": [
+  512,
+  120
+ ],
+ "size_m": [
+  2.6,
+  0.611
+ ],
+ "pivot": "bottom_centre",
+ "blend": "additive",
+ "loop": false,
+ "loop_how": null,
+ "tile_x": false,
+ "premultiplied": true,
+ "light": null,
+ "smoke_albedo": null,
+ "source": "tools/pipes/effects (own solver, real-light render)"
+}

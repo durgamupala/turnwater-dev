@@ -58,6 +58,7 @@ if PHOTO_BAR:
   V['bar'] = 'photos (no footage: motion not judged)'
   try:
     sys.path.insert(0, os.path.join(HERE, '..', 'qa')); sys.path.insert(0, os.environ.get('FX_PHOTO_REF_DIR', os.path.join(HERE, '..', 'qa'))); import photo_ref as PR   # tests stub it
+    if os.environ.get('FX_KEPT_REFS') == '1' and hasattr(PR, 'gather'): import kept_refs; kept_refs.patch(PR)   # CPU: eye-checked refs from the pod refcache
     subj = J.get('subject', E.get('catalog', ID))
     SUBJ = photo_subject_spec(ID, E)
     if hasattr(PR, 'gather'):

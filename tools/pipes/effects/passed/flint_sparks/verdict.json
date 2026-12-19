@@ -1,0 +1,129 @@
+{
+ "id": "flint_sparks",
+ "kind": "sparks",
+ "real_clips": [],
+ "visible_share": {
+  "value": 0.1329,
+  "min": 0.05,
+  "measure": "extent",
+  "pass": true
+ },
+ "stats": {
+  "change": {
+   "ours": 0.42978280782699585,
+   "note": "too few clips"
+  },
+  "rg": {
+   "ours": 1.0724297335054218,
+   "note": "too few clips"
+  },
+  "gb": {
+   "ours": 1.3220042694239122,
+   "note": "too few clips"
+  },
+  "rough": {
+   "ours": 140.22910216718265,
+   "note": "too few clips"
+  }
+ },
+ "real_self_pass": null,
+ "bar": "photos (no footage: motion not judged)",
+ "refs_checked": true,
+ "photo_titles": [
+  "File:Blast Off - liber.jpg",
+  "File:Feuerzeug Funken.jpg",
+  "File:Flint spark lighter striking.jpg",
+  "File:Lighter flint spark trails.png",
+  "File:Lighter sparks and flame.jpg",
+  "File:Magnesium Sparks.jpg",
+  "File:Sparked and Lit.jpg",
+  "File:Z\u00fcndstein Funken (Auermetall).jpg",
+  "File:\u592a\u967d\u5149\u4e0b\u3067\u306e\u30e1\u30bf\u30eb\u30de\u30c3\u30c1\u306b\u3088\u308b\u706b\u82b1.jpg"
+ ],
+ "refs_dropped": [],
+ "clip": {
+  "bar": "photos",
+  "photos": 9,
+  "rank": 0.22,
+  "sim": 0.807,
+  "realness_z": 0.59
+ },
+ "atlas": {
+  "edge_leak": {
+   "value": 0.0078,
+   "max": 0.03,
+   "domain_lost": null,
+   "domain_max": null,
+   "domain_judged": false,
+   "pass": true
+  },
+  "loop_seam": {
+   "value": 0.04,
+   "max": 1.2,
+   "judged": false,
+   "maker_check": null,
+   "pass": true
+  },
+  "fill": {
+   "value": 0.066,
+   "min": 0.12,
+   "sparse_kind": true,
+   "pass": true
+  },
+  "budget": {
+   "px": [
+    4096,
+    360
+   ],
+   "mb": 0.14,
+   "pass": true
+  },
+  "alive": {
+   "value": 1.492,
+   "min": 0.05,
+   "pass": true
+  },
+  "pass": true
+ },
+ "world": {
+  "solids": {
+   "min_z_m": 0.0,
+   "drawn_min_z_m": 0.0,
+   "checked": 150825,
+   "below": 0,
+   "first_below": null,
+   "image_px_below": 0,
+   "tol_m": 0.01,
+   "pass": true
+  }
+ },
+ "ours": {
+  "kind": "sparks",
+  "fps": 25,
+  "n": 20,
+  "area_mean": 0.0022974537037037035,
+  "area_cv": 0.9477990637826059,
+  "flicker_hz": 7.5,
+  "flicker_centroid_hz": 5.993080778520092,
+  "bright_hz": 1.25,
+  "bright_centroid_hz": 4.501148424364056,
+  "change": 0.42978280782699585,
+  "rg": 1.0724297335054218,
+  "gb": 1.3220042694239122,
+  "mask_sat": 0.3111797869205475,
+  "mask_luma": 0.7516628503799438,
+  "frame_luma": 0.022789854556322098,
+  "frame_contrast": 0.04775511100888252,
+  "rough": 140.22910216718265,
+  "flicker_robust_hz": 0.0,
+  "flicker_prominence": 8.025977455844131,
+  "flicker_hcoh": 0.3187339659325069,
+  "flicker_depth": 0.0,
+  "coherent_centroid_hz": 5.48696762138984,
+  "medium_tiles": 79,
+  "noise_levels": 0.0,
+  "repeat_frames": 0
+ },
+ "issues": [],
+ "verdict": "PASS"
+}
