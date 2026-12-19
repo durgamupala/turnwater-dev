@@ -1286,3 +1286,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Pale-albedo faults (sledge bleached grey) are the object colour gate's job, not top_check's.
 ## Re-judge on CPU instead of a pod (19 Dec, effects thread)
 - effects/kept_refs.py (branch 5p68ll) runs the photo bar on CPU against ONLY the eye-checked refs (ref_checks.json kept titles -> cached search json URLs -> pods' pushed refcache). Same score as the pod (flint fx60 rank 0.11 z -0.87 both). Use it for re-judges before asking for any pod.
+
+## Kept (tw_keep) parts were never smoothed (highward 19 Dec)
+- Problem: a glass-bridge tower tube with a kept real scan rendered as flat facets in a material close-up.
+- Cause: invent/craft.py pulls tw_keep parts out before the join, and shade_smooth_by_angle ran only on the joined mesh.
+- Fix: craft smooths kept parts by angle too (skips imported scans that carry custom normals, e.g. plants).
+- Also: _keep_tint can only darken; highward forms._keep_recolour repaints a kept scan to a target colour (keeps its scratches) so pale paints can use dark scans. invent/asm/crop_targets.py takes spec photo.materials boxes (m from min corner, frame, samples) for crafted builds with no assembly.

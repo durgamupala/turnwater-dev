@@ -606,6 +606,15 @@ parts[:] = [o for o in parts if o not in CLEAR]
 # own scan materials and UVs: an atlas bake loses the alpha cut-out, so leaves would bake as opaque cards
 KEEP = [o for o in parts if o.data.materials and all(m_ is not None and m_.get('tw_keep') for m_ in o.data.materials)]
 parts[:] = [o for o in parts if o not in KEEP]
+# kept parts skip the join below, so they missed its smoothing too: a kept-scan tube (highward glass bridge towers, 19 Dec)
+# rendered as flat facets in a close-up. Smooth them the same way, except imported scans that carry their own normals
+_kp = [o for o in KEEP if not o.data.has_custom_normals]
+if _kp:
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in _kp: o.select_set(True)
+  bpy.context.view_layer.objects.active = _kp[0]
+  try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
+  except Exception: bpy.ops.object.shade_smooth()
 # one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)

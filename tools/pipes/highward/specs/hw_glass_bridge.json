@@ -14,12 +14,12 @@
  ],
  "photo": {
   "query": "glass bottom bridge | glass suspension bridge | glass skywalk cliff | glass walkway canyon",
-  "control_query": "wooden ladder | oi:Ladder",
-  "control_scan": "wooden_ladder",
+  "control_query": "overhead crane | gantry crane | oi:Crane (machine)",
+  "control_scan": "overhead_crane",
   "backplate": "harties_cliff_view",
   "side_on": 25,
   "cam_elev": 16,
-  "material_query": "painted steel beam",
+  "material_query": "painted steel beam | white painted steel structure | painted steel column",
   "gap": "0.14:0.86",
   "not": [
    "a glass building facade",
@@ -29,10 +29,121 @@
    "feet standing on glass",
    "a city skyline"
   ],
-  "control_not": [
-   "a step stool",
-   "a staircase"
-  ]
+  "invention": true,
+  "materials": {
+   "paint": {
+    "queries": [
+     "painted steel beam | white painted steel structure | painted steel column | painted steel girder"
+    ],
+    "control_scan": "overhead_crane",
+    "boxes": [
+     {
+      "lo": [
+       21,
+       2,
+       3
+      ],
+      "hi": [
+       28,
+       10,
+       15.2
+      ],
+      "frame": 0.4
+     },
+     {
+      "lo": [
+       136,
+       2,
+       3
+      ],
+      "hi": [
+       143,
+       10,
+       15.2
+      ],
+      "frame": 0.4
+     }
+    ]
+   },
+   "cable": {
+    "queries": [
+     "suspension bridge main cable | suspension bridge cable close-up | bridge cable band | steel cable suspension bridge detail"
+    ],
+    "control_scan": "overhead_crane",
+    "boxes": [
+     {
+      "lo": [
+       50,
+       3,
+       3
+      ],
+      "hi": [
+       114,
+       9,
+       8
+      ],
+      "frame": 0.07,
+      "samples": [
+       [
+        95.46,
+        3.89,
+        3.72
+       ],
+       [
+        100.04,
+        7.92,
+        4.24
+       ],
+       [
+        90.97,
+        7.91,
+        3.42
+       ],
+       [
+        73.03,
+        3.82,
+        3.41
+       ],
+       [
+        54.96,
+        7.91,
+        5.46
+       ],
+       [
+        102.97,
+        7.91,
+        4.59
+       ],
+       [
+        75.96,
+        7.99,
+        3.37
+       ],
+       [
+        107.47,
+        7.91,
+        5.23
+       ],
+       [
+        98.46,
+        7.92,
+        4.01
+       ],
+       [
+        59.54,
+        3.82,
+        4.7
+       ],
+       [
+        97.01,
+        3.89,
+        3.95
+       ]
+      ]
+     }
+    ]
+   }
+  }
  },
  "fit": {
   "form": "glassbridge",
@@ -53,7 +164,7 @@
   ],
   "spec_level": 0.5,
   "rough_min": 0.25,
-  "shape_bar": "real",
+  "shape_bar": "novel",
   "density": 7850,
   "crowd_kpa": 5.0,
   "glass_t": 0.066,
@@ -100,7 +211,19 @@
    0.5,
    0.5,
    0.49
-  ]
+  ],
+  "paint_scan": {
+   "tex": "blue_metal_plate",
+   "scale": 0.5,
+   "contrast": 0.7,
+   "detail": 0.8
+  },
+  "cable_scan": {
+   "tex": "blue_metal_plate",
+   "scale": 2.0,
+   "contrast": 0.7,
+   "detail": 0.6
+  }
  },
  "engine": {
   "need": "structure",

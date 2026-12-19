@@ -7,14 +7,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from matkind imp
 it, asm, out = sys.argv[1:4]; mj = sys.argv[4] if len(sys.argv) > 4 else ''
 try:
   S = json.load(open(it)); M = S.get('photo', {}).get('materials') or {}; SP = {p['id']: p for p in S.get('fit', {}).get('assembly', {}).get('parts', [])}
-  P = {b['id']: b for b in json.load(open(asm)).get('parts', []) if b.get('bbox_rel')}
-except Exception: M, P, SP = {}, {}, {}
+except Exception: S, M, SP = {}, {}, {}
+try: P = {b['id']: b for b in json.load(open(asm)).get('parts', []) if b.get('bbox_rel')}
+except Exception: P = {}   # crafted builds with no assembly: materials may name their own boxes (below)
 ID = {}
 if mj and os.path.exists(mj):
   for name, col in json.load(open(mj)).items():
     n_ = name[4:] if name.startswith('asm_') else name; ID.setdefault(kind(n_), []).append(col)
 T = []
+MJ = json.load(open(mj)) if mj and os.path.exists(mj) else {}
 for k, e in M.items():
+  if e.get('boxes'):
+    # crafted builds (highward 19 Dec, glass bridge): the spec names the part's box in m from the build's min corner
+    # ({lo, hi, frame}) and the craft material names ('mats') whose matid colours the crop must show
+    t_ = {'tag': k, 'boxes': [dict(b_) for b_ in e['boxes']]}; t_.update({'lo': t_['boxes'][0]['lo'], 'hi': t_['boxes'][0]['hi']})
+    ids_ = [MJ[m_] for m_ in e.get('mats', []) if m_ in MJ]
+    if ids_: t_['ids'] = ids_
+    T.append(t_); continue
   ps = [P[i] for i in e.get('parts', []) if i in P]
   def thick(p):   # the part's own thickness: a cord's diameter, a rod's diameter, a box's smallest side
     q = SP.get(p['id'], {})

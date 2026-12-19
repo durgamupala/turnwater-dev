@@ -14,6 +14,8 @@ for i in ids:
   if not ph.get('invention'): L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': []}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
   if ph.get('material_query') and json.load(open(os.path.join(d, i + '.json')))['fit'].get('shape_bar') == 'novel':   # judged by its materials: the crops' refs (invent/run.sh id crops_<id>)
     L.append({'id': 'crops_' + i, 'query': ph['material_query'], 'n': 24, 'renders': []})
+  for k, e in (ph.get('materials') or {}).items():   # per-material crop refs (same ids as invent/run.sh: crops_<id>__<mat>__<n>)
+    for qi, q_ in enumerate(e.get('queries') or [e['query']]): L.append({'id': 'crops_%s__%s__%d' % (i, k, qi), 'query': q_, 'n': 24, 'renders': []})
 print(json.dumps(L))
 PY
 $PY $Q/ref_audit.py $OUT/subjects.json $OUT 2>&1 | grep -v '^COMMONS_' | tail -n 40

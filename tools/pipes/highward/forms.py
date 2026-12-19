@@ -33,6 +33,22 @@ def _keep_tint(m, target):
   mx.inputs[7].default_value = (*f, 1.0); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
   m['tw_keep_tint'] = [round(x, 3) for x in f]
 
+def _keep_recolour(m, target, detail=1.0):
+  """19 Dec (glass bridge judged by its materials): _keep_tint can only darken, so a pale paint can't come from a dark
+  scan. This repaints a kept scan's albedo image itself: each texel = target x (its luminance / the scan's mean)^detail
+  (linear), so the scan's own scratches, orange peel and grime stay and only its colour changes. Works on a copy."""
+  nt = m.node_tree; tn = next((n for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB'), None)
+  if tn is None: return
+  import numpy as _np
+  img = tn.image; W_, H_ = img.size; px = _np.empty(W_ * H_ * 4, _np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
+  rgb = px[:, :3] if img.is_float else _np.where(px[:, :3] <= 0.04045, px[:, :3] / 12.92, ((px[:, :3] + 0.055) / 1.055) ** 2.4)
+  lum = rgb @ _np.array([0.2126, 0.7152, 0.0722], _np.float32); rel = _np.clip(lum / max(float(lum.mean()), 1e-4), 0, 4) ** detail
+  out = _np.clip(rel[:, None] * _np.array(target, _np.float32)[None, :], 0, 1)
+  out = _np.where(out <= 0.0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - 0.055)
+  ni = bpy.data.images.new(img.name.rsplit('.', 1)[0] + '_rc', W_, H_, alpha=False); ni.colorspace_settings.name = 'sRGB'
+  ni.pixels.foreach_set(_np.concatenate([out, _np.ones((len(out), 1), _np.float32)], 1).ravel()); ni.pack()
+  tn.image = ni; m['tw_keep_recolour'] = [round(x, 3) for x in target]
+
 def glass_mat(name='hw_glass', tint=(0.86, 0.93, 0.91), rough=0.02):
   """laminated soda-lime glass: clear, faint green edge tint (iron), IOR 1.52"""
   if name in M: return name
@@ -593,6 +609,10 @@ def glassbridge():
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
   gl = glass_mat(); glf = glass_mat('hw_glass_floor', (0.8, 0.9, 0.88), 0.06)   # floor glass: fritted anti-slip top, a little hazier
   x0, x1 = -span / 2, span / 2
+  ps_ = F.get('paint_scan')
+  if ps_:   # 19 Dec: the bridge is judged by its materials: painted steel keeps a real tiled scan (sharp in a close-up), repainted to the spec paint
+    steel = _mat('hw_paint_scan', None, ps_['tex'], ps_.get('scale', 1.0), target=tuple(F.get('paint', (0.06, 0.045, 0.03))), contrast=ps_.get('contrast', 0.6), rough=0.4)
+    mo_ = bpy.data.materials.get(steel) if isinstance(steel, str) else steel; mo_['tw_keep'] = 1; _keep_recolour(mo_, tuple(F.get('paint', (0.06, 0.045, 0.03))), ps_.get('detail', 1.0))
   if F.get('suspension'): return _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber, lens, gl, glf)
   for sx in (-1, 1):   # landings: cast-stone blocks the girders bear on, top flush with the deck
     xc = sx * (span / 2 + land / 2 - 0.3)
@@ -654,6 +674,10 @@ def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber,
   white = steel
   # 19 Dec: real glass suspension bridges read white: wrapped light-grey cables, white posts and rails (pod sheet hw19b)
   cablem = _mat('hw_cable', None, 'metal_plate_02', 3.0, target=tuple(F.get('cable_paint', (0.5, 0.5, 0.49))), contrast=0.1, rough=0.45, smooth=True)
+  cs_ = F.get('cable_scan')
+  if cs_:   # wrapped main cables are painted too: same kept, repainted scan as the steel
+    cablem = _mat('hw_cable_paint_scan', None, cs_['tex'], cs_.get('scale', 1.0), target=tuple(F.get('cable_paint', (0.5, 0.5, 0.49))), contrast=cs_.get('contrast', 0.6), rough=0.45)
+    mo_ = bpy.data.materials.get(cablem) if isinstance(cablem, str) else cablem; mo_['tw_keep'] = 1; _keep_recolour(mo_, tuple(F.get('cable_paint', (0.5, 0.5, 0.49))), cs_.get('detail', 1.0))
   # landings: one stone block per end from the tower base back past the anchor, top 5 mm under the deck top
   for sx in (-1, 1):
     xa, xb_ = sx * (span / 2 - 0.6), sx * (span / 2 + land)
@@ -670,7 +694,7 @@ def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber,
   for sx in (-1, 1):
     xt = sx * span / 2
     for sy in (-1, 1):
-      steel_tube(V3((xt, sy * yc, zd - 0.2)), V3((xt, sy * yc, zt + 0.5)), rt, white, sides=20)
+      steel_tube(V3((xt, sy * yc, zd - 0.2)), V3((xt, sy * yc, zt + 0.5)), rt, white, sides=40)   # 40 sides: 20 showed facets in a material close-up
       panel(V3((xt, sy * yc, zd - 0.04)), (rt * 3.2, rt * 3.2, 0.12), stainless, bevel=0.1)   # base plate bolted down on the landing, 2 cm proud
       panel(V3((xt, sy * yc, zt + 0.18)), (rt * 2.6, rt * 1.6, 0.36), stainless, bevel=0.15)   # cable saddle
     panel(V3((xt, 0, zt + 0.75)), (rt * 1.6, 2 * yc + 2 * rt, 0.5), white, bevel=0.1)   # cross head
@@ -682,7 +706,7 @@ def _glass_suspension(span, Wd, zd, land, steel, stainless, stone, grip, rubber,
     pts = [V3((-(span / 2 + back), sy * yc, zd + 1.0))]
     pts += [V3((x0 + span * i / 40, sy * yc, zc(x0 + span * i / 40))) for i in range(41)]
     pts += [V3((span / 2 + back, sy * yc, zd + 1.0))]
-    tube(pts, rc, cablem, taper=0.0, seg=10, wide=1.0, tall=1.0)
+    tube(pts, rc, cablem, taper=0.0, seg=16, wide=1.0, tall=1.0)
     for i in range(1, nb):
       x = x0 + s_ * i
       steel_tube(V3((x, sy * yc, zgt - 0.12)), V3((x, sy * yc, zc(x) - rc * 0.5)), F.get('hanger_r', 0.018), stainless, sides=8)
