@@ -195,10 +195,12 @@ if __name__ == '__main__':
     res = []
     ctl_path = s.get('colour_control') or s.get('control'); ctl_v = None
     if ctl_path and os.path.exists(ctl_path):
-      ctl_path = os.path.abspath(ctl_path); ctl_v = obj_stats(Image.open(ctl_path), strict=False)
+      ctl_path = os.path.abspath(ctl_path); ctl_v = (centre_stats if mode == 'centre' else lambda i_: obj_stats(i_, strict=False))(Image.open(ctl_path))
     for r in s['renders']:
       if not os.path.exists(r): continue
-      v = obj_stats(Image.open(r), strict=False)
+      # 19 Dec (devices laptop: NO_OBJECT on every room shot counted as a FAIL): refs judged by their frame centre
+      # ('centre' mode, field photos) judge the render's frame centre too
+      v = centre_stats(Image.open(r)) if mode == 'centre' else obj_stats(Image.open(r), strict=False)
       if v is None: res.append({'render': r, 'verdict': 'NO_OBJECT'}); continue
       iss = judge(v, lim)
       # 17 Dec (works): REAL Poly Haven scans in our studio shot fail 'darker' too (rim key leaves the camera side shaded;
