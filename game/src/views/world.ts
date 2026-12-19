@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { url } from '../assets';
-import { loadSky, applySky, aimSun, Meter } from '../look';
+import { loadSky, applySky, aimSun, Meter, Look } from '../look';
 import { Terrain } from '../world/terrain';
 import { Scatter } from '../world/scatter';
 import { Camp, CAMP } from '../world/camp';
@@ -8,7 +8,7 @@ import { Controls } from '../controls';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
-export async function makeWorld(renderer: THREE.WebGLRenderer) {
+export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const q = new URLSearchParams(location.search);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 30000);
@@ -44,7 +44,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer) {
     terrain.update(pos); scatter?.update(pos);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
-    meter.update(renderer, scene, camera, sky.ev, dt, first); first = false;
+    meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
   }
   return { scene, camera, update };
 }

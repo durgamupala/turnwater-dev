@@ -120,7 +120,7 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
   const rockT = await new THREE.TextureLoader().loadAsync(base + 'rock.webp'); rockT.colorSpace = THREE.NoColorSpace;
   // dry ground is a weak reflector: the pipelines export it with KHR_materials_specular 0.3 (GAME_FREEZE render.materials);
   // at the default 1.0 a grassy slope seen at a low angle turns into a white sky-sheen
-  const m = new THREE.MeshPhysicalMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0, specularIntensity: 0.3 });
+  const m = new THREE.MeshPhysicalMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0, specularIntensity: 0.15 }); // see ground.ts
   const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, tRock: { value: rockT }, uTile: { value: 3.0 } };
   names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
   m.onBeforeCompile = (sh) => {

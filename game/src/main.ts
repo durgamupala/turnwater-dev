@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { makeRenderer } from './look';
+import { makeRenderer, loadLut, Look } from './look';
+import { url } from './assets';
 import { makeOrbit } from './planet/orbit';
 import { makeHall } from './views/hall';
 import { makeWorld } from './views/world';
@@ -18,14 +19,15 @@ fit(); addEventListener('resize', fit);
 
 async function boot() {
   const view = q.get('view') ?? 'orbit';
+  const look = new Look(renderer, await loadLut(url('')));
   let scene: THREE.Scene, camera: THREE.PerspectiveCamera, update: (dt: number) => void;
-  if (view === 'hall') ({ scene, camera, update } = await makeHall(renderer));
-  else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer));
+  if (view === 'hall') ({ scene, camera, update } = await makeHall(renderer, look));
+  else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer, look));
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; o.update(dt, true); };
     (window as any).__ready = 'orbit';
   }
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); update(dt); renderer.render(scene, camera); });
+  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); update(dt); look.render(scene, camera); });
 }
 boot().catch((e) => { document.getElementById('hud')!.textContent = String(e?.message ?? e); console.error(e); });

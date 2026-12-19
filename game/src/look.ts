@@ -9,53 +9,64 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 //    meter the frame to mean output luma 0.44 (Meter below, like a camera / the eye adapting)
 //  - AgX with the look "AgX - Medium High Contrast" (Blender: contrast 1.2 in AgX log space about middle grey)
 // three.js uses the same physical units (DirectionalLight intensity = irradiance, Lambert = albedo/pi), so the numbers
-// carry over 1:1. The env files have the sun at azimuth `sun_azimuth_deg` in three's own equirect longitude
-// (checked: circumsolar glow at lon 36 in every time, az 36); yaw_deg was only the pipeline's camera framing.
+// carry over 1:1. Sun direction = Blender's formula d = (-cos az cos el, sin az cos el, sin el) mapped (x, z, -y); three's
+// equirect then puts the env's circumsolar glow on that sun with no extra turn (render-match on hide_tent: the opposite
+// guess lit the subject from the blue side, +11-20%). yaw_deg was only the pipeline's camera framing and is not applied.
 
-export const LOOK_CONTRAST = 1.2;
-const AGX_MIN = -12.47393, AGX_MAX = 4.026069, PIVOT = (Math.log2(0.18) - AGX_MIN) / (AGX_MAX - AGX_MIN);
-
-THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
-  'vec3 CustomToneMapping( vec3 color ) { return color; }',
-  /* glsl */ `
-vec3 CustomToneMapping( vec3 color ) {
-  const mat3 AgXInsetMatrix = mat3( vec3( 0.856627153315983, 0.137318972929847, 0.11189821299995 ), vec3( 0.0951212405381588, 0.761241990602591, 0.0767994186031903 ), vec3( 0.0482516061458583, 0.101439036467562, 0.811302368396859 ) );
-  const mat3 AgXOutsetMatrix = mat3( vec3( 1.1271005818144368, - 0.1413297634984383, - 0.14132976349843826 ), vec3( - 0.11060664309660323, 1.157823702216272, - 0.11060664309660294 ), vec3( - 0.016493938717834573, - 0.016493938717834257, 1.2519364065950405 ) );
-  color *= toneMappingExposure;
-  color = LINEAR_SRGB_TO_LINEAR_REC2020 * color;
-  color = AgXInsetMatrix * color;
-  color = log2( max( color, 1e-10 ) );
-  color = ( color - ${AGX_MIN.toFixed(6)} ) / ( ${(AGX_MAX - AGX_MIN).toFixed(6)} );
-  color = ( color - ${PIVOT.toFixed(6)} ) * ${LOOK_CONTRAST.toFixed(3)} + ${PIVOT.toFixed(6)}; // the look
-  color = clamp( color, 0.0, 1.0 );
-  color = agxDefaultContrastApprox( color );
-  color = AgXOutsetMatrix * color;
-  color = pow( max( vec3( 0.0 ), color ), vec3( 2.2 ) );
-  color = LINEAR_REC2020_TO_LINEAR_SRGB * color;
-  return clamp( color, 0.0, 1.0 );
-}`);
-
-// The same curve on the CPU (metering): linear sRGB in -> linear sRGB out.
-const M = (m: number[], v: number[]) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
-const S2R = [0.6274, 0.0691, 0.0164, 0.3293, 0.9195, 0.0880, 0.0433, 0.0113, 0.8956];
-const R2S = [1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187];
-const INS = [0.856627153315983, 0.137318972929847, 0.11189821299995, 0.0951212405381588, 0.761241990602591, 0.0767994186031903, 0.0482516061458583, 0.101439036467562, 0.811302368396859];
-const OUTS = [1.1271005818144368, -0.1413297634984383, -0.14132976349843826, -0.11060664309660323, 1.157823702216272, -0.11060664309660294, -0.016493938717834573, -0.016493938717834257, 1.2519364065950405];
-export function agx(rgb: number[]): number[] {
-  let c = M(INS, M(S2R, rgb)).map((x) => {
-    let v = (Math.log2(Math.max(x, 1e-10)) - AGX_MIN) / (AGX_MAX - AGX_MIN); v = Math.min(1, Math.max(0, (v - PIVOT) * LOOK_CONTRAST + PIVOT));
-    const x2 = v * v, x4 = x2 * x2; return 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + 0.4298 * x2 + 0.1191 * v - 0.00232;
-  });
-  c = M(OUTS, c).map((x) => Math.pow(Math.max(0, x), 2.2));
-  return M(R2S, c).map((x) => Math.min(1, Math.max(0, x)));
+// The view transform is Blender's own (AgX, look "AgX - Medium High Contrast"), baked by tools/game/bake_view_lut.py
+// into a 33^3 LUT over log2 scene values and applied in a final full-screen pass. three's AgX approximation measured
+// 15-25% brighter and ~20% flatter than the pipeline renders on the same scene (render-match, hide_tent grey pass).
+const LUT_N = 33, LOG_MIN = -12, LOG_MAX = 10;
+let lutData: Float32Array | null = null;
+export async function loadLut(base: string) {
+  const h = new Uint16Array(await (await fetch(base + 'look/agx_mhc.bin')).arrayBuffer());
+  lutData = new Float32Array(h.length); for (let i = 0; i < h.length; i++) lutData[i] = THREE.DataUtils.fromHalfFloat(h[i]);
+  const rgba = new Float32Array(LUT_N ** 3 * 4); for (let i = 0; i < LUT_N ** 3; i++) { rgba[i * 4] = lutData[i * 3]; rgba[i * 4 + 1] = lutData[i * 3 + 1]; rgba[i * 4 + 2] = lutData[i * 3 + 2]; rgba[i * 4 + 3] = 1; }
+  const t = new THREE.Data3DTexture(rgba, LUT_N, LUT_N, LUT_N); t.type = THREE.FloatType; t.format = THREE.RGBAFormat;
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+// the same transform on the CPU (metering): scene linear in, display-linear out (trilinear in the LUT)
+export function viewTransform(rgb: number[]): number[] {
+  const L = lutData!; const t = rgb.map((x) => Math.min(1, Math.max(0, (Math.log2(Math.max(x, 2 ** LOG_MIN)) - LOG_MIN) / (LOG_MAX - LOG_MIN))) * (LUT_N - 1));
+  const i0 = t.map((x) => Math.min(LUT_N - 2, Math.floor(x))), f = t.map((x, k) => x - i0[k]); const out = [0, 0, 0];
+  for (let dr = 0; dr < 2; dr++) for (let dg = 0; dg < 2; dg++) for (let db = 0; db < 2; db++) {
+    const w = (dr ? f[0] : 1 - f[0]) * (dg ? f[1] : 1 - f[1]) * (db ? f[2] : 1 - f[2]); const idx = ((i0[0] + dr) * LUT_N * LUT_N + (i0[1] + dg) * LUT_N + (i0[2] + db)) * 3;
+    out[0] += w * L[idx]; out[1] += w * L[idx + 1]; out[2] += w * L[idx + 2];
+  }
+  return out;
 }
 const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
+
+// Renders the scene in scene-linear light to a float target, then exposure + Blender's view transform to the screen.
+export class Look {
+  exposureEv = 0; private rt: THREE.WebGLRenderTarget; private quad: THREE.Mesh; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private qs = new THREE.Scene();
+  constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; varying vec2 vUv;
+        vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+        void main(){ vec3 c = max(texture2D(tScene, vUv).rgb * uExp, vec3(${(2 ** LOG_MIN).toExponential()}));
+          vec3 t = clamp((log2(c) - ${LOG_MIN.toFixed(1)}) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_N - 1) / LUT_N).toFixed(6)} + ${(0.5 / LUT_N).toFixed(6)};
+          gl_FragColor = vec4(enc(clamp(texture(tLut, t.bgr).rgb, 0.0, 1.0)), 1.0); }` }));
+    this.qs.add(this.quad);
+  }
+  render(scene: THREE.Scene, camera: THREE.Camera) {
+    const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
+    if (this.rt.width !== s.x || this.rt.height !== s.y) this.rt.setSize(s.x, s.y);
+    r.setRenderTarget(this.rt); r.render(scene, camera); r.setRenderTarget(null);
+    (this.quad.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
+    r.render(this.qs, this.cam);
+  }
+}
 
 export function makeRenderer(canvas?: HTMLCanvasElement) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
   r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.CustomToneMapping;
+  r.toneMapping = THREE.NoToneMapping; // the view transform is applied by Look (Blender's own, baked)
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
   return r;
@@ -84,7 +95,7 @@ export async function loadSky(renderer: THREE.WebGLRenderer, base: string, time 
   const horizon = new THREE.Color(hz[0] / hn, hz[1] / hn, hz[2] / hn);
   const rgb = data.sun_irradiance_rgb, E = (rgb[0] + rgb[1] + rgb[2]) / 3, mx = Math.max(...rgb, 1e-6);
   const az = THREE.MathUtils.degToRad(data.sun_azimuth_deg), el = THREE.MathUtils.degToRad(Math.max(4, data.sun_elevation_deg));
-  const sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+  const sunDir = new THREE.Vector3(-Math.cos(az) * Math.cos(el), Math.sin(el), -Math.sin(az) * Math.cos(el)); // = Blender's own sun formula with yaw 0, mapped to y-up
   const sun = new THREE.DirectionalLight(new THREE.Color(rgb[0] / mx, rgb[1] / mx, rgb[2] / mx), E);
   sun.castShadow = E > 0; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02;
   const skyE = data.sky_irradiance_rgb.reduce((a, b) => a + b, 0) / 3;
@@ -109,18 +120,18 @@ export function aimSun(s: Sky, centre: THREE.Vector3, radius: number) {
 // curve, and eases toward the target (an eye adapts in about a second). Limits +-2 EV like the pipeline.
 export class Meter {
   target = 0.44; offset = 0; private rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }); private buf = new Uint16Array(32 * 32 * 4); private n = 0;
-  update(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, baseEv: number, dt: number, instant = false) {
+  update(renderer: THREE.WebGLRenderer, look: Look, scene: THREE.Scene, camera: THREE.Camera, baseEv: number, dt: number, instant = false) {
     if (this.target > 0 && (instant || this.n++ % 6 === 0)) {
       const prev = renderer.getRenderTarget(); renderer.setRenderTarget(this.rt); renderer.render(scene, camera);
       renderer.readRenderTargetPixels(this.rt, 0, 0, 32, 32, this.buf); renderer.setRenderTarget(prev);
       const k = Math.pow(2, baseEv + this.offset); let s = 0;
       for (let i = 0; i < 1024; i++) {
-        const c = agx([THREE.DataUtils.fromHalfFloat(this.buf[i * 4]) * k, THREE.DataUtils.fromHalfFloat(this.buf[i * 4 + 1]) * k, THREE.DataUtils.fromHalfFloat(this.buf[i * 4 + 2]) * k]);
+        const c = viewTransform([THREE.DataUtils.fromHalfFloat(this.buf[i * 4]) * k, THREE.DataUtils.fromHalfFloat(this.buf[i * 4 + 1]) * k, THREE.DataUtils.fromHalfFloat(this.buf[i * 4 + 2]) * k]);
         s += 0.2126 * toSrgb(c[0]) + 0.7152 * toSrgb(c[1]) + 0.0722 * toSrgb(c[2]);
       }
       const step = 1.6 * Math.log2(this.target / Math.max(s / 1024, 1e-3));
       this.offset = Math.max(-2, Math.min(2, this.offset + Math.max(-2, Math.min(2, step)) * (instant ? 1 : Math.min(1, dt * 6))));
     }
-    renderer.toneMappingExposure = Math.pow(2, baseEv + this.offset);
+    look.exposureEv = baseEv + this.offset;
   }
 }
