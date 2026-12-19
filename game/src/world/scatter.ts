@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Impostor } from './impostor';
+import type { Sky } from '../look';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../assets';
@@ -62,6 +64,7 @@ async function loadVariants(name: string, foliage = 0): Promise<Variant[]> {
 
 class Layer {
   meshes: { im: THREE.InstancedMesh; v: number; lod: number; part: Part }[] = [];
+  imps: Impostor[] = []; impDist = Infinity;   // trees: beyond impDist each variant is its baked impostor
   tiles = new Map<string, Inst[]>();
   constructor(public name: string, public variants: Variant[], cap: number, public radius: number, public lod0: number, group: THREE.Group, shadow: boolean) {
     variants.forEach((vr, vi) => ([vr.lod0, vr.lod1] as Part[][]).forEach((parts, lod) => parts.forEach((part) => {
@@ -72,8 +75,10 @@ class Layer {
   fill(cam: THREE.Vector3, list: Inst[]) {
     const tmp = new THREE.Matrix4(); const counts = new Map<THREE.InstancedMesh, number>();
     for (const e of this.meshes) counts.set(e.im, 0);
+    for (const p of this.imps) counts.set(p.mesh, 0);
     for (const it of list) {
-      const lod = Math.hypot(it.x - cam.x, it.z - cam.z) < this.lod0 ? 0 : 1;
+      const d = Math.hypot(it.x - cam.x, it.z - cam.z); const lod = d < this.lod0 ? 0 : 1;
+      if (d > this.impDist && this.imps[it.v]) { const im = this.imps[it.v].mesh, n = counts.get(im) ?? 0; if (n < im.instanceMatrix.count) { im.setMatrixAt(n, it.m); counts.set(im, n + 1); } continue; }
       for (const e of this.meshes) {
         if (e.v !== it.v || e.lod !== lod) continue;
         const n = counts.get(e.im)!; if (n >= e.im.instanceMatrix.count) continue;
@@ -81,14 +86,16 @@ class Layer {
       }
     }
     for (const e of this.meshes) { e.im.count = counts.get(e.im)!; e.im.instanceMatrix.needsUpdate = true; }
+    for (const p of this.imps) { p.mesh.count = counts.get(p.mesh) ?? 0; p.mesh.instanceMatrix.needsUpdate = true; }
   }
 }
 
-export interface ScatterOpts { quality: number } // 1 = desktop, 0.35 = phone
+export interface ScatterOpts { quality: number; renderer?: THREE.WebGLRenderer } // 1 = desktop, 0.35 = phone; renderer = bake far-tree impostors
 
 export class Scatter {
   clear: { x: number; z: number; r: number }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay
-  group = new THREE.Group(); layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = []; private last = new THREE.Vector3(1e9, 0, 0);
+  group = new THREE.Group(); imps: Impostor[] = []; layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = [];
+  light(sky: Sky) { for (const p of this.imps) p.light(sky); } private last = new THREE.Vector3(1e9, 0, 0);
   constructor(private terrain: Terrain, private opts: ScatterOpts) {}
   static async load(terrain: Terrain, opts: ScatterOpts = { quality: 1 }) {
     const s = new Scatter(terrain, opts);
@@ -115,10 +122,13 @@ export class Scatter {
     for (const [names, key] of [[['island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02'], 'woods'], [['fir_sapling_medium', 'pine_sapling_medium', 'shrub_03', 'shrub_04'], 'scrub']] as const) {
       for (const n of names) {
         const vs = await loadVariants(n).catch(() => [] as Variant[]); if (!vs.length) continue;
-        // phones (quality < 0.5): trees to 180 m, and the far (LOD1) trees cast no shadow: 2,400 LOD1 trees in three
-        // cascades were ~100 M triangles a frame
-        const low = q < 0.5; const L = new Layer(n, vs, low ? 480 : 900, low ? 180 : 260, 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+        // far trees: impostors baked from the LOD0 tree (impostor.ts) past 120 m (phones 90 m), so woods reach 500 m
+        // (phones 320 m) for less than the old 260 m of LOD1 trees; phones: far LOD1 casts no shadow. Without a
+        // renderer: LOD1 to 260 m (phones 180 m), as before (2,400 LOD1 trees in three cascades were ~100 M tris/frame)
+        const low = q < 0.5, imp = !!opts.renderer; const R = imp ? (low ? 320 : 500) : low ? 180 : 260;
+        const L = new Layer(n, vs, imp ? (low ? 160 : 260) : low ? 480 : 900, R, 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
         if (low) for (const e of L.meshes) if (e.lod === 1) e.im.castShadow = false;
+        if (imp) { L.impDist = low ? 90 : 120; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, low ? 1400 : 3200); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
       }
     }
     return s;

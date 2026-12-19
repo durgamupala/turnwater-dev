@@ -35,7 +35,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
   }
   const phone = matchMedia('(pointer: coarse)').matches;
-  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)) });
+  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) scene.add(camp.group);
   const ctl = new Controls(renderer.domElement);
@@ -52,7 +52,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
   if (day) syncSky();
   (window as any).__ready = 'world'; (window as any).__day = day;
-  (window as any).__terrain = terrain; (window as any).__scene = scene;
+  (window as any).__terrain = terrain; (window as any).__scatter = scatter; (window as any).__renderer = renderer; (window as any).__scene = scene;
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
@@ -86,7 +86,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
     camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
-    terrain.update(pos); scatter?.update(pos);
+    terrain.update(pos); scatter?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
     else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
