@@ -29,7 +29,7 @@ fov = 2 * math.atan(cam.data.sensor_width / 2 / cam.data.lens)
 info = {'time': t, 'res': int(res), 'cam_pos': b2t(cam.location), 'cam_quat_three': [qt.x, qt.y, qt.z, qt.w], 'fov_deg_h': math.degrees(fov),
         'shift': [cam.data.shift_x, cam.data.shift_y], 'exposure': sc.view_settings.exposure, 'look': sc.view_settings.look,
         'subject_lo_three': [lo[0], lo[2], -hi[1]], 'subject_hi_three': [hi[0], hi[2], -lo[1]], 'subjects': [o.name for o in subj][:20],
-        'sun_dir_three': b2t(sd), 'sun_energy': sun.data.energy if sun else 0, 'objects': [o.name for o in sc.objects][:60]}
+        'ground_y_three': next((o.location.z for o in sc.objects if o.name.startswith('Plane')), None), 'sun_dir_three': b2t(sd), 'sun_energy': sun.data.energy if sun else 0, 'objects': [o.name for o in sc.objects][:60]}
 json.dump(info, open(out + '_cycles.json', 'w'), indent=1); print('MATCH_CYCLES', json.dumps(info)[:400])
 # Grey-card pass (?grey in the game): every surface 18% grey Lambert-ish, no maps: isolates light + tone from materials
 GREY_RGB = [float(v) for v in os.environ.get('GREY_RGB', '0.18,0.18,0.18').split(',')]  # a saturated card tests tone/light chroma too

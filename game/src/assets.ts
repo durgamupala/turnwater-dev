@@ -33,6 +33,9 @@ export interface Model {
 // cheaper with no pop the pipeline did not test (LOD distances from the part's size: LOD1 at 12x, LOD2 at 40x).
 function joinLods(root: THREE.Object3D) {
   const groups = new Map<THREE.Object3D, Map<string, THREE.Object3D[]>>();
+  // switch distances from the whole thing's size, not the part's: a 2 cm lever paddle sized on its own dropped to LOD2
+  // at 0.8 m (toaster lever and dial vanished in render-match)
+  root.updateMatrixWorld(true); const R = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).length() || 1;
   root.traverse((o) => {
     const m = /^(.*)_LOD([0-2])$/.exec(o.name); if (!m || !o.parent) return;
     const byParent = groups.get(o.parent) ?? new Map(); groups.set(o.parent, byParent);
@@ -41,9 +44,8 @@ function joinLods(root: THREE.Object3D) {
   for (const [parent, byName] of groups) for (const [name, lods] of byName) {
     const l0 = lods[0]; if (!l0) continue;
     const lod = new THREE.LOD(); lod.name = name;
-    lod.position.copy(l0.position); lod.quaternion.copy(l0.quaternion); lod.scale.copy(l0.scale);
-    const r = new THREE.Box3().setFromObject(l0).getSize(new THREE.Vector3()).length() || 1;
-    lods.forEach((o, i) => { if (!o) return; parent.remove(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); lod.addLevel(o, [0, r * 12, r * 40][i]); });
+    // each level keeps its own node transform (LOD1/2 of a part can carry a different one: the toaster's bread slices)
+    lods.forEach((o, i) => { if (!o) return; parent.remove(o); lod.addLevel(o, [0, R * 12, R * 40][i]); });
     parent.add(lod);
   }
 }
@@ -79,6 +81,6 @@ export async function loadModel(id: string): Promise<Model> {
   root.updateMatrixWorld(true);
   // size from the most detailed level only
   const box = new THREE.Box3();
-  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const lod = o.parent as THREE.LOD; if (lod?.isLOD && lod.levels[0]?.object !== o) return; box.expandByObject(o); } });
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const lod = o.parent as THREE.LOD; if (lod?.isLOD && lod.levels[0]?.object !== o) return; box.expandByObject(o, true); } });
   return { id, item, root, gltf, size: box.getSize(new THREE.Vector3()), box, uses, movers };
 }
