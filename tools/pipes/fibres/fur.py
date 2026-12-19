@@ -249,6 +249,10 @@ def fur_on(o, **kw):
   P, N, col, n, bare, raw_l = _samples(o, opts, rng)
   if opts['sat'] != 1.0:
     g = col.mean(1, keepdims=True); col = np.clip(g + (col - g) * opts['sat'], 0, 1)
+  if opts.get('coat_srgb'):   # recolour toward a field-guide coat colour, keeping the scan's light/dark pattern (black Heck ox -> brown shaggy beast)
+    tgt = np.array(opts['coat_srgb'], float) / 255.0; tgt = np.where(tgt <= 0.04045, tgt / 12.92, ((tgt + 0.055) / 1.055) ** 2.4)
+    lum = col.mean(1, keepdims=True); rel = lum / max(float(np.median(lum)), 1e-4)
+    col = col * (1 - opts.get('coat_mix', 0.8)) + np.clip(tgt[None, :] * rel ** 0.6, 0, 1) * opts.get('coat_mix', 0.8)
   # fibre colour: dense fur scatters light many times, so a fibre must be darker than the coat it makes (col_gain)
   col = col * opts['col_gain']
   lo, hi, F = _frame(P, opts); zf = (P[:, 2] - lo[2]) / max(hi[2] - lo[2], 1e-6)
