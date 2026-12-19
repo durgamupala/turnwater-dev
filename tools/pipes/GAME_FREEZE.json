@@ -593,6 +593,20 @@
    "decided": "2026-12-13T02:46Z",
    "glb": "pipes/p96/results/nature1h/final/wild_horse.glb",
    "source": "newest pod final"
+  },
+  "footprint_sand": {
+   "status": "final",
+   "kind": "decal",
+   "maps_dir": "pipes/p94/results/fx59/footprint_sand/game",
+   "maps": "footprint_sand_{albedo_mul,height,normal}.png",
+   "source": "owner-final job fx59 (p94)"
+  },
+  "lightning_strike": {
+   "status": "postlaunch",
+   "kind": "effect",
+   "maps_dir": "pipes/p83/results/fx46/lightning_strike/game",
+   "maps": "lightning_strike.fx.json, lightning_strike_atlas.webp, lightning_strike_bolt.json",
+   "source": "judged job fx46 (p83)"
   }
  },
  "ask_threads": {},
