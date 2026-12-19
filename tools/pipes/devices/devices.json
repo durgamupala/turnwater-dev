@@ -67,7 +67,7 @@
    "recipe": "bow_drill",
    "name": "bow drill fire kit",
    "era": "I",
-   "photo_query": "bow drill fire | bow drill friction fire | fire bow and drill | bow drill fire making | met:fire drill",
+   "photo_query": "bowdrill | bow-drill | fire by friction | friction fire kit | bow drill spindle hearth board | met:bow drill",
    "not": [
     "a drawing or diagram",
     "a ferro rod fire starter",
@@ -81,8 +81,15 @@
     "soldiers or military training"
    ],
    "not_title": [
+    "brandövning",
+    "chaplain",
+    "deepwater",
+    "diagram",
+    "fire drill",
+    "kenseicho",
     "logo",
-    "diagram"
+    "tinder box",
+    "zelt"
    ],
    "control": "wooden_axe",
    "density": 500,
@@ -270,7 +277,7 @@
    "recipe": "hand_saw",
    "name": "carpenter's hand saw",
    "era": "V",
-   "photo_query": "handsaw | hand saw | panel saw | crosscut saw | rip saw | met:saw",
+   "photo_query": "handsaw | hand saw woodworking | carpenter's handsaw | panel saw handsaw | antique handsaw | met:saw",
    "not": [
     "a bench vise",
     "a bow saw",
@@ -285,8 +292,22 @@
     "a workbench"
    ],
    "not_title": [
+    "bigfoot",
+    "blade.jpg",
+    "chainsaw",
+    "circular",
+    "diagram",
+    "folding",
+    "frame saw",
+    "history of inventions",
+    "jaws",
     "logo",
-    "chainsaw"
+    "musical",
+    "perley",
+    "pruning",
+    "rallies",
+    "rally",
+    "table saw"
    ],
    "control": "handsaw_wood",
    "density": 3000,
@@ -1459,7 +1480,8 @@
     "hold",
     "squeeze"
    ],
-   "weather": "metal grime=0.35 edge=0.2 use=0.5"
+   "weather": "metal grime=0.35 edge=0.2 use=0.5",
+   "control_rot": "90 0 0"
   },
   {
    "id": "tape_measure",

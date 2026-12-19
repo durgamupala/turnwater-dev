@@ -73,13 +73,17 @@ for m in sorted({p['control'] for p in cfg['items'] if p.get('control') and p['i
   except Exception as e: print('CONTROL_FAIL', m, repr(e)[:200])
 PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
+  # 19 Dec: devices.json control_rot = "rx ry rz" poses the scan the way our item lies (pliers scan stands upright:
+  # top_check compared its steel nose with our whole flat tool); devices/ctl_pose.py writes a posed copy
+  cg=$d/$m.gltf; crot=$(python3 -c "import json;print(next((i.get('control_rot','') for i in json.load(open('$P/devices.json'))['items'] if i.get('control')=='$m' and i.get('control_rot')),''))")
+  if [ -n "$crot" ]; then pg=$d/$m.posed_${crot// /_}.glb; [ -f $pg ] || $BL -b -P $P/ctl_pose.py -- $cg $pg "$crot" > /dev/null 2>&1; [ -f $pg ] && cg=$pg; fi
   grep -qx "$m" <(python3 -c "import json;ids={l.split()[0] for l in open('$R/items.txt') if l.strip()};[print(i['control']) for i in json.load(open('$P/devices.json'))['items'] if i['id'] in ids and i.get('control')]") || continue   # stale controls left in a reused results dir
-  $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
-  UPMASK=1 $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
+  $BL -b -P $Q/prop_shot.py -- $cg $TEX $SKY $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
+  UPMASK=1 $BL -b -P $Q/prop_shot.py -- $cg $TEX $SKY $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
   # the control goes through its item's own room shot (same room, place and camera settings)
   read croom cplace cenv < <(python3 -c "import json;print(next(('%s %s %s' % (i.get('room','modern'), i.get('place','table'), ' '.join('%s=%s' % kv for kv in i.get('shot', {}).items()) or 'NOSHOT=1') for i in json.load(open('$P/devices.json'))['items'] if i.get('control')=='$m'),'modern table NOSHOT=1'))")
   cm=; [ "$cplace" = wall ] && cm="MOUNT=wall"   # Poly Haven controls carry no tw mount: hang them like the wall item
-  env $cenv $cm UPMASK=1 ROOM=$croom PLACE=$cplace SAMPLES=256 $BL -b -P $(dirname $P)/household/room_shot.py -- $d/$m.gltf $R/final/shots/control_${m}_room.png 720 > /dev/null 2>&1 || true
+  env $cenv $cm UPMASK=1 ROOM=$croom PLACE=$cplace SAMPLES=256 $BL -b -P $(dirname $P)/household/room_shot.py -- $cg $R/final/shots/control_${m}_room.png 720 > /dev/null 2>&1 || true
 done
 # photo bar: studio / field / room shots of each item (and its control first) vs real photos of the thing
 python3 - "$P/devices.json" "$R" > $R/final/photo_items.json <<'EOF'

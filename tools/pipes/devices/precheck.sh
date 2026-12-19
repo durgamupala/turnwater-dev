@@ -43,8 +43,11 @@ get(g['url'], os.path.join(d, m + '.gltf'))
 for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
 PY
     fi
-    cm=; [ "$place" = wall ] && cm="MOUNT=wall"; env $shotenv $cm ROOM=$room PLACE=$place SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $d/$ctl.gltf $R/final/shots/control_${ctl}_${id}_room.png 720 > /dev/null 2>&1
-    views "$shotenv" $R/final/shots/control_${ctl}_${id}_room.png $d/$ctl.gltf $place $cm ROOM=$room PLACE=$place
+    # 19 Dec: devices.json control_rot = "rx ry rz" poses the scan the way our item lies (pliers scan stands upright)
+    cg=$d/$ctl.gltf; crot=$(python3 -c "import json;print(next((i.get('control_rot','') for i in json.load(open('$P/devices.json'))['items'] if i['id']=='$id'),''))")
+    if [ -n "$crot" ]; then pg=$d/$ctl.posed_${crot// /_}.glb; [ -f $pg ] || $BL $P/ctl_pose.py -- $cg $pg "$crot" > /dev/null 2>&1; [ -f $pg ] && cg=$pg; fi
+    cm=; [ "$place" = wall ] && cm="MOUNT=wall"; env $shotenv $cm ROOM=$room PLACE=$place SAMPLES=$S $BL $(dirname $P)/household/room_shot.py -- $cg $R/final/shots/control_${ctl}_${id}_room.png 720 > /dev/null 2>&1
+    views "$shotenv" $R/final/shots/control_${ctl}_${id}_room.png $cg $place $cm ROOM=$room PLACE=$place
   fi
 done < $R/items.txt
 python3 - "$P/devices.json" "$R" "$1" > $R/subjects.json <<'PY'
