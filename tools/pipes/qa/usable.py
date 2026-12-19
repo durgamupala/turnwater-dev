@@ -4,6 +4,7 @@
 #   entry      - with the door open, the walker reaches the interior; >= 60% of the free floor inside is reachable
 #   headroom   - >= 50% of reachable interior floor has >= 1.8 m clear above it
 #   use points - every hearth/bed/store/sit point is within reach (0.7 m + its own radius) of reachable floor
+# Root tw 'solid_rock' (cave): cells inside that rock shell's solid mass are not interior (see below).
 # Walker = capsule radius 0.25 m (entry) / 0.12 m (enclosure: squeezing sideways), sampled at 0.3 / 0.9 / 1.5 m (a 1.75 m adult). Grid 0.1 m.
 #   python usable.py -- IN.glb OUT.json [OUT_MAP.png]
 import bpy, sys, json, math, os
@@ -74,6 +75,18 @@ for j, y in enumerate(ys):
     for k in range(8):
       a = 2 * math.pi * k / 8
       if B_int.ray_cast(Vector((x, y, 1.0)), Vector((math.cos(a), math.sin(a), 0)), RAYMAX)[0] is None: INT[j, i] = False; break
+# a building made from a thick rock shell (cave: tw solid_rock = mesh name prefixes, outward normals) holds solid rock
+# between its surfaces: walker cells there are 'roofed' and 'walled' too, but they are inside the rock (the first surface
+# straight up is seen from behind), so they are not interior. Only buildings that declare solid_rock are affected.
+ROCK = (tw(root) or {}).get('solid_rock') if root else None
+if ROCK:
+  B_rock = bvh([o for o in solid if any(o.name.startswith(p_) for p_ in ROCK)]); n_in = 0
+  for j, y in enumerate(ys):
+    for i, x in enumerate(xs):
+      if not INT[j, i]: continue
+      h_ = B_rock.ray_cast(Vector((x, y, 0.1)), Vector((0, 0, 1)), 60.0)
+      if h_[0] is not None and h_[1].z > 0: INT[j, i] = False; n_in += 1
+  rep['inside_rock_cells'] = n_in
 start = (1, 1)                                     # a grid corner, outside everything
 B_door_closed = bvh(door_meshes) if door_meshes else None
 RAD_ENC = float(os.environ.get('ENC_RAD', '0.1'))   # enclosure: a person squeezing sideways (0.2 m) - the 0.5 m walker missed gaps under ~0.6 m (duet walk tests, 12 Dec)

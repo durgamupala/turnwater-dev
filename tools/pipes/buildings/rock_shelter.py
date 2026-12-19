@@ -11,13 +11,18 @@
 # The cliff is a shell like a cliff scan: its flanks fall away into the ground at both ends, its top runs back into the
 # hill and its back is left open below 2 m where the hillside takes over, so it is set into a slope like a real shelter
 # (and the walk-through gates never take the inside of the rock mass for roofed floor).
-#   python rock_shelter.py -- OUT.glb TEX_DIR [SEED] [MOUTH_WIDTH_M]
+#   python rock_shelter.py -- OUT.glb TEX_DIR [SEED] [MOUTH_WIDTH_M] [cave]
+# CAVE mode (5th arg 'cave'; ch1 home, game build 19 Dec): the same cliff, but the recess is a deep chamber behind a
+# narrow arched mouth through a thick rock lip (MOUTH_WIDTH_M is then the chamber width). The wattle and its door close
+# the mouth below the arch, leaving a smoke gap at the top; generations of hearth smoke have blackened the whole roof
+# and the upper walls (heaviest over the hearth and along the way out under the arch) and the cliff face above the mouth.
 import bpy, bmesh, sys, os, math, json
 from mathutils import Vector, Matrix, noise
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kit
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; WM = float(A[3]) if len(A) > 3 else 8.6
+CAVE = len(A) > 4 and A[4] == 'cave'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 K = kit.Kit(TEX, SEED); rnd = K.rnd
 NS = Vector((SEED * 3.1, SEED * 1.7, SEED * 0.9))      # noise offset per seed
@@ -30,6 +35,15 @@ D = WM * rnd.uniform(0.5, 0.56)                        # depth of the recess at 
 ZB = rnd.uniform(3.0, 3.35)                            # brow (drip edge) height over the floor at the middle
 ZW = rnd.uniform(1.95, 2.15)                           # where the back wall turns into the roof, at the middle
 ZT = ZB + rnd.uniform(2.4, 3.0)                        # cliff top
+if CAVE:   # a living cave: chamber 7-10 m wide, deeper than wide, vault 3.3-3.8 m; mouth 5.1-5.7 m wide at the floor, 2.6-2.9 m high
+  D = WM * rnd.uniform(1.05, 1.2); ZB = rnd.uniform(3.3, 3.8); ZW = rnd.uniform(1.5, 1.8); ZT = ZB + rnd.uniform(2.2, 2.7)
+  LIP = rnd.uniform(1.1, 1.35); HM = rnd.uniform(2.55, 2.85); MZ = rnd.uniform(2.6, 2.9)   # rock lip thickness, mouth half width, mouth crown
+def mouth_z(x):
+  """underside of the arch over the mouth at x (-0.05 = closed: the lip comes down into the floor)"""
+  t = abs(x) / HM
+  # a low pointed-round arch whose sides meet the floor at a slant (about 70 deg): a vertical jamb would have to be made
+  # by quads between columns 3 cm apart whose wall points sit at very different heights, and the noise folds those
+  return -0.05 + (MZ + 0.05) * (1 - t ** 2.5) * (1 + 0.04 * nz(Vector((x * 0.9, 11, 0)))) if t < 1 else -0.05
 Y0 = -0.53 * D - 0.45                                  # brow line; the camp floor centre comes out near the origin
 XW = HW + 3.6                                          # the cliff runs on past the recess on both sides, then dips into the ground
 XWL, XWR = XW - rnd.uniform(0.0, 0.9), XW - rnd.uniform(0.0, 0.9)
@@ -53,7 +67,7 @@ M = {'rock': K.mat('rock', 'rock_face_03', breakup=True), 'rock_top': K.tint(K.m
      'fur': K.tint(K.mat('fur', 'brown_leather'), (0.8, 0.7, 0.6)), 'fur_dark': K.tint(K.mat('fur_dark', 'brown_leather'), (0.55, 0.47, 0.4)),
      'hide': K.tint(K.mat('hide', 'leather_white', breakup=True), (0.66, 0.52, 0.37)), 'skin_bag': K.tint(K.mat('skin_bag', 'brown_leather'), (0.7, 0.58, 0.48)),
      'bracken': K.tint(K.mat('bracken', 'thatch_roof_angled', breakup=True), (1.1, 0.88, 0.62))}
-root = bpy.data.objects.new('rock_shelter_camp', None); sc.collection.objects.link(root); K.root = root
+root = bpy.data.objects.new('cave_dwelling' if CAVE else 'rock_shelter_camp', None); sc.collection.objects.link(root); K.root = root
 
 # ---------------------------------------------------------------- the cliff
 def g_of(x):
@@ -62,13 +76,41 @@ def g_of(x):
   return max(0.0, 1 - t * t) ** 0.6 if t < 1 else 0.0
 def y_face(x):
   """cliff face line: the cliff juts a little forward either side of the recess, never back (see header)"""
+  if CAVE:   # the cliff face stays near one line across the mouth so the wattle sits in the arch, not in front of it
+    return Y0 - 0.35 * smooth(HW + 0.2, HW + 2.2, abs(x)) + (0.35 + 0.65 * smooth(HM, HM + 1.6, abs(x))) * (0.3 * nz(Vector((x * 0.22, 0, 0))) + 0.1 * nz(Vector((x * 0.7, 1, 0))))
   return Y0 - 0.35 * smooth(HW + 0.2, HW + 2.2, abs(x)) + 0.3 * nz(Vector((x * 0.22, 0, 0))) + 0.1 * nz(Vector((x * 0.7, 1, 0)))
+BOUNDS = []   # cave: where the chamber / inner wall / arch underside / face runs end in the last profile()
+SEG_N = (118, 40, 26)   # cave: points per run (the rest go to the face and top), so a face point always meets a face point
 def profile(x):
   """section of the cliff at x, as (y, z) points: wall foot -> back wall -> roof -> brow -> face -> top -> back slope"""
   g = g_of(x); yf = y_face(x); d = D * g; hm = ZB * g ** 0.35 * (1 + 0.05 * nz(Vector((x * 0.5, 3, 0))))
   zw = min(ZW * g ** 0.5 * (1 - 0.22 * math.exp(-((x - NICHE_X) / 1.3) ** 2)), hm * 0.8)   # the niche: roof comes down low
   P = []
-  if g > 1e-3:
+  if CAVE:
+    # chamber behind the lip (shrinks to nothing towards its ends: then the column is plain face), inner front wall down
+    # to the arch, the arch underside out through the lip, then the face. Collapsed chambers are zero-length runs that
+    # resample() skips, so neighbouring columns stay matched point for point.
+    yl = yf + LIP; dch = max(0.0, D * g - LIP); k_ = min(1.0, dch / 1.2)
+    hm = (ZB * g ** 0.35 * (1 + 0.05 * nz(Vector((x * 0.5, 3, 0))))) * k_ - 0.05 * (1 - k_)
+    zw = min(ZW * g ** 0.5 * (1 - 0.22 * math.exp(-((x - NICHE_X) / 1.3) ** 2)), hm * 0.7) * k_ - 0.05 * (1 - k_)
+    zm = mouth_z(x); zm = min(zm, hm - 0.3) if dch > 0 else -0.05
+    yb = yl + dch
+    for k in range(9):
+      z = -0.05 + (zw + 0.05) * k / 8; P.append((yb + 0.18 * g * k_ * (1 - k / 8) ** 2, z))
+    rr = min(0.5, max(0.0, (hm - zm) * 0.45), dch * 0.3)   # rounded corner where the vault meets the front wall
+    n = 30
+    for k in range(1, n + 1):                           # vault: springs from the back wall, levels out towards the front
+      t = k / n; y = yb + (yl + rr - yb) * t; P.append((y, zw + (hm - zw) * math.sin(math.pi / 2 * min(1.0, t * 1.3))))
+    for k in range(1, 7):
+      a = math.pi / 2 * k / 6; P.append((yl + rr - rr * math.sin(a), hm - rr * (1 - math.cos(a))))
+    BOUNDS[:] = [len(P)]
+    for k in range(1, 9):                               # inner front wall down to the arch (or the floor, beside the mouth)
+      P.append((yl, hm - rr + (zm - hm + rr) * k / 8))
+    BOUNDS.append(len(P)); rl = min(0.25, LIP * 0.3)
+    for k in range(1, 13):                              # under the arch: out through the lip, edges rounded
+      t = k / 12; P.append((yl + (yf - yl) * t, zm + rl * 0.3 * math.sin(math.pi * t) * smooth(0.0, 0.3, zm)))   # closed columns stay at -0.05 (bedded_m)
+    zs = zm; BOUNDS.append(len(P))
+  elif g > 1e-3:
     yb = yf + d
     for k in range(9):                                  # back wall: its foot recessed a little (undercut by frost and wear)
       z = -0.05 + (zw + 0.05) * k / 8; P.append((yb + 0.18 * g * (1 - k / 8) ** 2, z))
@@ -130,20 +172,34 @@ def strata(z):
       t = (z - z0) / (z1 - z0); return 0.045 * hard * math.sin(math.pi * t) ** 0.6 - 0.035 * math.exp(-((min(t, 1 - t)) / 0.08) ** 2)
   return 0.0
 XS = sorted(set([round(-XWL + (XWL - HW - 0.3) * i / 16, 4) for i in range(17)] + [round(x, 4) for x in [-HW - 0.3 + i * 0.09 for i in range(int((2 * HW + 0.6) / 0.09) + 1)]] +
-                [round(XWR - (XWR - HW - 0.3) * i / 16, 4) for i in range(17)]))
+                [round(XWR - (XWR - HW - 0.3) * i / 16, 4) for i in range(17)] +
+                ([round(s_ * (HM - 0.6 + 0.03 * i), 4) for s_ in (-1, 1) for i in range(34)] if CAVE else [])))   # the arch's jambs: dense columns
+if CAVE:   # merged grids can put two columns millimetres apart: their quads are slivers with random normals (sd() reads them as rock)
+  XS_ = [XS[0]]
+  for x_ in XS[1:]:
+    if x_ - XS_[-1] >= 0.02: XS_.append(x_)
+  XS = XS_
 NR = 300
 cols = []
 for x in XS:
-  pts = resample(profile(x), NR); col = []
+  if CAVE:   # run by run: the arch jambs are made by the arch-underside quads between columns, not by sheared face quads
+    P_ = profile(x); b0, b1, b2 = BOUNDS; pts = []
+    for (i0, i1), n_ in zip(((0, b0), (b0 - 1, b1), (b1 - 1, b2), (b2 - 1, len(P_))), SEG_N + (NR - sum(SEG_N) + 3,)):
+      pts += resample(P_[i0:i1], n_)[(1 if i0 else 0):]
+    assert len(pts) == NR, len(pts)
+  else: pts = resample(profile(x), NR)
+  col = []
   for k, (y, z) in enumerate(pts):
     yp, zp = pts[max(0, k - 1)]; yn, zn = pts[min(NR - 1, k + 1)]; ty, tz = yn - yp, zn - zp; l = math.hypot(ty, tz) or 1.0
     ny, nzz = -tz / l, ty / l                           # outward normal in the section plane (rock lies behind it)
     p = Vector((x, y, z))
-    outer = smooth(ZB * 0.8, ZB + 0.6, z) if ny < 0 else 1.0                    # the face and top: weathered harder, joints open wider
+    outer = 0.0 if CAVE and k < sum(SEG_N) else smooth(ZB * 0.8, ZB + 0.6, z) if ny < 0 else 1.0   # (cave: the inner front wall faces +y but is inside)                   # the face and top: weathered harder, joints open wider
     dsp = 0.13 * nz(p, 0.55) + 0.05 * nz(p, 1.7) + 0.016 * nz(p, 5.5) + strata(z) * abs(ny) * (0.3 if z > ZT - 0.8 else 1.0) * (1 + outer)
     dsp += outer * (0.22 * nz(p, 0.28) - 0.16 * min(1.0, joint(x)) * abs(ny))
     dsp *= smooth(-0.05, 0.25, z)                       # the foot meets the floor clean (no lip to trip over)
-    q = Vector((x + 0.03 * nz(p, 2.3), y + ny * dsp, z + nzz * dsp))
+    if CAVE and SEG_N[0] - 4 <= k < sum(SEG_N):         # inner front wall + arch underside near the jambs: neighbouring columns
+      dsp *= 1 - 0.8 * math.exp(-((abs(x) - HM) / 0.7) ** 2)   # sample them at different heights, so relief there folds the quads
+    q = Vector((x + (0.006 if CAVE else 0.03) * nz(p, 2.3), y + ny * dsp, z + nzz * dsp))   # cave: columns 2-3 cm apart at the jambs, a 3 cm jitter folds them
     if k == 0: q.z = -0.05
     col.append(q)
   cols.append(col)
@@ -152,21 +208,40 @@ V = [[bm.verts.new(p) for p in col] for col in cols]
 S = [[0.0] * NR for _ in cols]                          # arc length down each column, for UVs in metres
 for i, col in enumerate(cols):
   for k in range(1, NR): S[i][k] = S[i][k - 1] + (col[k] - col[k - 1]).length
-HEARTH = Vector((0.4 * SS, 0.2, 0)); BREAK_Y0 = Y0 + 0.95
+HEARTH = Vector((0.4 * SS, 0.2, 0)); BREAK_Y0 = Y0 + 0.95; IN_Y = BREAK_Y0 + 0.3   # IN_Y: a line surely inside, for rays to the walls
+if CAVE: BREAK_Y0 = Y0 + 0.25;   # the wattle closes the arch near its outer edge: nothing roofed is left outside it
+if CAVE: IN_Y = Y0 + LIP + 0.6; HEARTH = Vector((0.35 * SS, Y0 + LIP + 2.6, 0))
 def soot(p, n):
+  if CAVE: return soot_cave(p, n)
   """smoke blackening: over the hearth and along the way the smoke runs out under the roof, over the windbreak"""
   if n.z > -0.2 or p.z < 1.2: return 0.0
   a = HEARTH.to_2d(); b = Vector((HEARTH.x * 0.6, Y0 + 0.1)); ab = b - a; t = max(0.0, min(1.0, (p.to_2d() - a).dot(ab) / ab.length_squared))
   d = (p.to_2d() - (a + ab * t)).length
   return min(0.62, 0.7 * math.exp(-(d / (0.9 + 0.8 * t)) ** 2) * (0.75 + 0.25 * nz(p, 1.5)))
+def soot_cave(p, n):
+  """years of hearth smoke in a cave: it pools under the vault and leaves by the top of the arch. Black over the hearth
+  and along that path, a grey-brown film over the whole roof and the upper walls, a plume up the face above the mouth."""
+  mod = 0.8 + 0.2 * nz(p, 1.3) + 0.08 * nz(p, 5.0)
+  if p.y < Y0 + LIP * 0.2:                              # outside: the plume where the smoke rolls out over the lip
+    if n.y > -0.2 or p.z < MZ - 0.4: return 0.0
+    w = HM * 0.55 + 0.3 * max(0.0, p.z - MZ)
+    return min(0.5, 0.5 * math.exp(-(p.x / w) ** 2) * smooth(MZ + 2.0, MZ + 0.1, p.z) * mod)
+  if p.y < Y0 + LIP + 0.1:                              # the arch underside and the lip: the smoke's way out
+    return min(0.7, 0.75 * smooth(MZ * 0.55, MZ * 0.9, p.z) * math.exp(-(p.x / (HM * 0.8)) ** 2) * mod) if n.z < 0.3 else 0.0
+  a = HEARTH.to_2d(); b = Vector((HEARTH.x * 0.3, Y0 + LIP * 0.5)); ab = b - a; t = max(0.0, min(1.0, (p.to_2d() - a).dot(ab) / ab.length_squared))
+  d = (p.to_2d() - (a + ab * t)).length
+  core = 0.95 * math.exp(-(d / (1.3 + 0.6 * t)) ** 2) * smooth(1.2, 2.4, p.z)
+  film = (0.93 if n.z < -0.3 else 0.85) * smooth(0.5, 1.8, p.z) * (0.7 + 0.3 * smooth(Y0 + D, Y0 + LIP, p.y))
+  film *= 0.85 + 0.15 * nz(p, 0.35)                     # the film is patchy: thicker in hollows the smoke eddies in
+  return min(0.97, (1 - (1 - core) * (1 - film)) * mod)
 def tone(p, n):
   c = 1.0 + 0.08 * nz(p, 0.4)
-  if n.y < -0.5 and p.z > ZB * 0.7:                     # rain runs down the face and drips off the brow: dark streaks
+  if n.y < -0.5 and p.z > ZB * 0.7 and (not CAVE or p.y < Y0 + 0.4):   # rain runs down the face and drips off the brow: dark streaks
     st = nz(Vector((p.x * 3.5, 0, p.z * 0.25)), 1.0)
     if st > 0.15: c *= 1 - 0.35 * min(1.0, (st - 0.15) * 3)
   if n.z > 0.5: c *= 0.9                                # weathered tops
   c *= 1 - soot(p, n)
-  dust = 0.12 * smooth(0.6, 0.0, p.z) * (1 if p.y > Y0 + 0.2 else 0)   # pale dust on the wall foot inside (dry, scuffed)
+  dust = 0.12 * smooth(0.6, 0.0, p.z) * (1 if p.y > (Y0 + LIP if CAVE else Y0 + 0.2) else 0)   # pale dust on the wall foot inside (dry, scuffed)
   return (min(1.0, c + dust), min(1.0, c * 0.97 + dust), min(1.0, c * 0.93 + dust), 1.0)
 for i in range(len(cols) - 1):
   for k in range(NR - 1):
@@ -175,8 +250,11 @@ for i in range(len(cols) - 1):
     if f.normal.z > 0.55 and c.z > ZB + 0.6: f.material_index = 1
     for l, (di, dk) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
       co = l.vert.co; n_ = f.normal                     # flanks and top take the scan from the side and from above, not stretched
+      if CAVE:
+        ax_ = max(range(3), key=lambda a_: abs(n_[a_])); l[uv].uv = ((co.y, co.z), (co.x, co.z), (co.x, co.y))[ax_]; l[uv].uv = (l[uv].uv[0] / 2.0, l[uv].uv[1] / 2.0); l[colL] = tone(co, n_); continue
       l[uv].uv = (co.y / 2.0, co.z / 2.0) if abs(n_.x) > 0.62 else ((co.x / 2.0, co.y / 2.0) if n_.z > 0.75 else (XS[i + di] / 2.0, S[i + di][k + dk] / 2.0))
       l[colL] = tone(co, n_)
+if CAVE: bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-7], context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')   # collapsed chamber runs
 rock = K.obj('rock_wall', bm, M['rock'], root); rock.data.materials.append(M['rock_top'])
 for m_ in (M['rock'], M['rock_top']):                   # vertex colour (soot, streaks) multiplies the scan, survives glTF
   nt = m_.node_tree; bs = nt.nodes['Principled BSDF']; src = bs.inputs['Base Color'].links[0].from_socket
@@ -188,6 +266,9 @@ def sd(p):
   """signed distance to the rock: + in the open air, - inside the rock"""
   loc, nrm, _, dist = RB.find_nearest(p)
   if loc is None: return 99.0
+  if CAVE:   # nearest point on an edge or corner (the jamb foot): one face's side is a coin toss, so all faces that touch it vote
+    near = RB.find_nearest_range(p, dist + 0.01)
+    return dist if sum((p - l_).dot(n_) for l_, n_, _, _ in near) >= 0 else -dist
   return dist if (p - loc).dot(nrm) >= 0 else -dist
 def ceiling(x, y):
   h = RB.ray_cast(Vector((x, y, 0.05)), Vector((0, 0, 1)), 20.0); return h[0].z if h[0] is not None else 99.0
@@ -200,7 +281,7 @@ nx_, ny_ = int((fx1 - fx0) / STEP) + 1, int((fy1 - fy0) / STEP) + 1
 fb = bmesh.new(); fuv = fb.loops.layers.uv.new('UVMap'); FV = {}; inside = {}
 def apron_keep(x, y):
   if y >= Y0: return True
-  r = ((x / (HW + 0.6)) ** 2 + ((y - Y0) / (3.0 * (1 + 0.18 * nz(Vector((x * 0.6, 5, 0)))))) ** 2)
+  r = ((x / ((HM + 1.8) if CAVE else (HW + 0.6))) ** 2 + ((y - Y0) / (3.0 * (1 + 0.18 * nz(Vector((x * 0.6, 5, 0)))))) ** 2)
   return r < 1.0
 for j in range(ny_):
   for i in range(nx_):
@@ -231,6 +312,12 @@ def _fold(f):   # a pulled wall-foot vertex can cross its neighbour: the quad bo
 bmesh.ops.delete(fb, geom=[f for f in fb.faces if _fold(f)], context='FACES')
 bmesh.ops.delete(fb, geom=[v for v in fb.verts if not v.link_faces], context='VERTS')
 floor = K.obj('floor', fb, M['floor'], root); floor.data.materials.append(M['apron'])
+if CAVE:   # the floor stops 14 mm off the undercut wall foot: from inside, that slit looked through to the sky under the
+  sb = bmesh.new(); suv_ = sb.loops.layers.uv.new('UVMap')   # model. A sub-floor 3 cm down closes it (under the floor everywhere else)
+  q_ = [sb.verts.new(Vector(c_)) for c_ in ((fx0, Y0 + 0.3, -0.03), (fx1, Y0 + 0.3, -0.03), (fx1, Y0 + D + 0.4, -0.03), (fx0, Y0 + D + 0.4, -0.03))]
+  f_ = sb.faces.new(q_)
+  for l in f_.loops: l[suv_].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
+  K.obj('subfloor', sb, M['floor'], root)
 
 # ---------------------------------------------------------------- helpers for loose things
 def lump(bm_, c, r, sq=(1.0, 1.0, 0.62), rot=0.0, seed=0.0, sub=2):
@@ -262,7 +349,7 @@ def uv_box(bm_, s=3.0):
       l[l_].uv = (co.x * s, co.y * s) if abs(n.z) > 0.6 else ((co.x + co.y) * s, co.z * s)
 def wall_point(xt, z=0.4):
   """where the back wall stands behind floor point (xt, 0), and its outward normal (level)"""
-  o = Vector((xt * 0.5, BREAK_Y0 + 0.3, z)); d = (Vector((xt, Y0 + D * g_of(xt) + 0.2, z)) - o).normalized(); p, n = wall_hit(o, d)
+  o = Vector((xt * 0.5, IN_Y, z)); d = (Vector((xt, Y0 + D * g_of(xt) + 0.2, z)) - o).normalized(); p, n = wall_hit(o, d)
   if p is None or n.dot(d) > 0: return None, None      # missed, or hit the rock from inside: no wall there to use
   n = Vector((n.x, n.y, 0)).normalized(); return p, n
 AVOID = []                                              # (centre xy, radius): things placed so far, kept apart
@@ -270,9 +357,10 @@ def free_spot(c, r):
   return all((c.to_2d() - a).length > r + ra for a, ra in AVOID)
 
 # ---------------------------------------------------------------- windbreak: wattle across the mouth, fitted to the rock
-def wcurve(x): return Vector((x, BREAK_Y0 + 0.55 * (x / HW) ** 2, 0))
+BOW = 0.1 * (HW / HM) ** 2 if CAVE else 0.55          # the windbreak bows in towards its ends (cave: only a little, it stays under the arch)
+def wcurve(x): return Vector((x, BREAK_Y0 + BOW * (x / HW) ** 2, 0))
 def wnorm(x):
-  t = Vector((1, 2 * 0.55 * x / HW ** 2, 0)).normalized(); return Vector((-t.y, t.x, 0))   # points inward (+y)
+  t = Vector((1, 2 * BOW * x / HW ** 2, 0)).normalized(); return Vector((-t.y, t.x, 0))   # points inward (+y)
 XP = DW / 2 + 0.06; POST_R = 0.06; ROD_R = 0.016; STAKE_R = 0.028; AMP = STAKE_R + ROD_R + 0.002; LINTEL_Z = DH + 0.08
 CLEAR = AMP + ROD_R + 0.018
 def reach(z, sgn):
@@ -495,15 +583,20 @@ spears = K.obj('spears', spb, M['wood'], root) if spb.verts else None
 # ---------------------------------------------------------------- firewood: stacked dry under the brow, outside by the door
 fx = SS * (1.05 + 0.25 * rnd.random()); fl = 1.15; fc = wcurve(fx + SS * fl / 2); fn = wnorm(fx + SS * fl / 2); ft = Vector((fn.y, -fn.x, 0))
 wd = bmesh.new(); wduv = wd.loops.layers.uv.new('UVMap'); R0 = 0.055; out = -fn       # away from the wattle, outward
+FW_OFF = AMP + ROD_R + 0.03 + R0 * 5
+if CAVE:   # in a cave the wood is kept dry inside, stacked against the front wall beside the mouth (store side)
+  fl = 0.9; fx_ = SS * (HM + 0.15 + fl / 2); hp_, hn_ = wall_hit(Vector((fx_, IN_Y + 0.8, 0.3)), Vector((0, -1, 0)))
+  fc = Vector((fx_, (hp_.y if hp_ is not None else Y0 + LIP) + 0.05, 0)); out = Vector((0, 1, 0)); ft = Vector((1, 0, 0)); FW_OFF = R0 * 5 + 0.08
 rows = [(5, 0), (4, 1), (3, 2)]
 for n_, lvl in rows:
   for i in range(n_):
     r_ = R0 * rnd.uniform(0.94, 1.0); yo = (i - (n_ - 1) / 2) * 2 * R0
-    c = fc + out * (AMP + ROD_R + 0.03 + R0 * 5) + out * yo; c.z = R0 + lvl * R0 * math.sqrt(3) + 0.002
+    c = fc + out * FW_OFF + out * yo; c.z = R0 + lvl * R0 * math.sqrt(3) + 0.002
     L_ = fl * rnd.uniform(0.9, 1.0); sh = rnd.uniform(-0.06, 0.06)
     tube(wd, [c - ft * (L_ / 2 + sh), c + ft * (L_ / 2 - sh)], r_, wduv, 9)
+if CAVE: clear_of_rock(list(wd.verts), 0.02)
 K.obj('firewood_stack', wd, M['bark'], root)
-AVOID.append(((fc + out * (AMP + ROD_R + 0.03 + R0 * 5)).to_2d(), 0.75))
+AVOID.append(((fc + out * FW_OFF).to_2d(), 0.75))
 
 # ---------------------------------------------------------------- roof-fall stones along the wall foot
 tb = bmesh.new()
@@ -548,7 +641,7 @@ if FM.on('FORM_DOOR') or FM.on('FORM_GROUND'):
     for nm in ('door_post_l', 'door_post_r', 'lintel'):
       o_ = bpy.data.objects.get(nm); me_ = o_.data; bpy.data.objects.remove(o_); bpy.data.meshes.remove(me_)
     for nm, sgn in (('door_post_l', -1), ('door_post_r', 1)):
-      A_ = FM.Acc(); p_ = wcurve(sgn * XP); tg_ = Vector((1, 2 * 0.55 * p_.x / HW ** 2, 0)).normalized()
+      A_ = FM.Acc(); p_ = wcurve(sgn * XP); tg_ = Vector((1, 2 * BOW * p_.x / HW ** 2, 0)).normalized()
       FM.tube(A_, FM.line(p_ + Vector((0, 0, -0.035)), p_ + Vector((0, 0, LINTEL_Z - 0.066)), 8), HEWN_(0.12, 0.15, 0.016), tg_, seed=SEED + (3 if sgn < 0 else 6), wob=0.03)
       A_.done(K.obj, nm, M['wood'], root)
     A_ = FM.Acc(); pl_, pr_ = wcurve(-XP - 0.05), wcurve(XP + 0.05); pl_.z = pr_.z = LINTEL_Z
@@ -586,7 +679,7 @@ if FM.on('FORM_DOOR') or FM.on('FORM_GROUND'):
     A_.done(K.obj, 'door_hide_ties', M['skin_bag'], door)
     A_ = FM.Acc(); F.slab(A_, dmid - dn * 0.4, -dn, 0.6, DW + 0.1, 0.07, dish=0.02, top=0.04, seed=SEED + 11); A_.done(K.obj, 'door_step', F.M['stone'], root)
   if FM.on('FORM_GROUND'):
-    FWC = (fc + out * (AMP + ROD_R + 0.03 + R0 * 5)).to_2d()
+    FWC = (fc + out * FW_OFF).to_2d()
     xa_, xb_ = min(v for v in xl_end.values() if v is not None), max(v for v in xr_end.values() if v is not None)
     nS = max(8, int((xb_ - xa_) / 0.1)); smp_ = []
     for i in range(nS + 1):
@@ -596,13 +689,16 @@ if FM.on('FORM_DOOR') or FM.on('FORM_GROUND'):
       return max(v, 1.0 if (p.to_2d() - FWC).length < 0.85 else 0.0)
     F.skirt(smp_, width=(0.35, 0.6), bank=0.05, drip=None, flatten=fl_, name='soil_bank_wattle_foot', inner=-0.008, tread=0.006, closed=False)
     keep_ = [(s_[1].to_2d(), s_[2] + 0.25) for s_ in SLOTS] + [(FWC, 0.9), (Vector((0, BREAK_Y0 - 0.9)), 0.9), (dmid.to_2d() - dn.to_2d() * 0.5, 0.8)]
-    spots_ = []; rq_ = F.rnd; x_ = -HW + 0.3
-    while x_ < HW - 0.3:   # the drip line: rain off the brow falls here, the only grass in front of the shelter
+    spots_ = []; rq_ = F.rnd; XG_ = (HM + 1.2) if CAVE else HW; x_ = -XG_ + 0.3
+    while x_ < XG_ - 0.3:   # the drip line: rain off the brow falls here, the only grass in front of the shelter
       yb_ = Y0 - 0.15 + rq_.uniform(-0.25, 0.15); q_ = Vector((x_, yb_, 0.0))
       if apron_keep(x_, yb_) and all((q_.to_2d() - c_).length > r_ for c_, r_ in keep_): spots_.append((q_, rq_.uniform(0.1, 0.22), rq_.uniform(0.18, 0.4), Vector((0, -1, 0))))
       x_ += rq_.uniform(0.18, 0.4)
     F.tufts(spots_, name='drip_line_grass')
-root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'rock_shelter_camp', 'enterable': True, 'mouth_width_m': WM, 'depth_m': round(D, 2),
+CAVE_TW = {'mouth_width_m': round(2 * HM, 2), 'mouth_h': round(MZ, 2), 'chamber_width_m': WM, 'lip_m': round(LIP, 2), 'vault_h': round(ZB, 2),
+           'smoke': 'roof, upper walls, arch and the face above the mouth blackened by hearth smoke (vertex colour over the rock scan)',
+           'solid_rock': ['rock_wall']} if CAVE else {'mouth_width_m': WM}
+root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'cave_dwelling' if CAVE else 'rock_shelter_camp', 'enterable': True, **CAVE_TW, 'depth_m': round(D, 2),
                          'brow_h': round(ZB, 2), 'back_wall_h': round(ZW, 2), 'cliff_h': round(ZT, 2), 'front_az': DOOR_AZ, 'door_width': DW, 'door_height': DH,
                          'windbreak_h': WB_TOP, 'interior_floor_z': 0.0, 'bedded_m': 0.05,
                          'set_into': 'a hillside: the cliff is a shell like a cliff scan, its flanks sink into the ground, its back is open below 2 m where the slope takes over',
@@ -617,4 +713,4 @@ for _o in bpy.data.objects:
     _ca = _o.data.color_attributes; _ca.active_color = _ca.get('Col') or _ca[0]; _ca.render_color_index = _ca.active_color_index
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
-print('ROCK_SHELTER_DONE', OUT, json.dumps({'W': WM, 'D': round(D, 2), 'brow': round(ZB, 2), 'back': round(ZW, 2), 'stakes': len(STAKES), 'rods': len(RODS)}))
+print('CAVE_DONE' if CAVE else 'ROCK_SHELTER_DONE', OUT, json.dumps({'W': WM, 'D': round(D, 2), 'brow': round(ZB, 2), 'back': round(ZW, 2), 'stakes': len(STAKES), 'rods': len(RODS)}))

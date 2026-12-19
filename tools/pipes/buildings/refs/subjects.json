@@ -311,5 +311,26 @@
    ".png",
    "plan"
   ]
+ },
+ "cave_era1": {
+  "query": "oil:Cave",
+  "n": 60,
+  "not": [
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a 3D render",
+   "a street map",
+   "a person close up",
+   "underwater"
+  ],
+  "not_title": [
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "map"
+  ]
  }
 }
