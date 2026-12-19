@@ -43,7 +43,8 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
     if (cur) scene.remove(cur.root);
     cur = await loadModel(id); const m = cur;
     m.root.position.y -= m.box.min.y; // stand on the ground
-    if (M) { m.root.position.set(M.subject_lo_three[0] - m.box.min.x, M.subject_lo_three[1] - m.box.min.y, M.subject_lo_three[2] - m.box.min.z); ground.position.y = M.subject_lo_three[1] - 0.002; }
+    if (M) { const hB = M.subject_hi_three[1] - M.subject_lo_three[1]; // Blender's box can miss a part hanging below the base (a kettle cord): then align the tops
+      m.root.position.set(M.subject_lo_three[0] - m.box.min.x, Math.abs(hB - m.size.y) > 0.01 ? M.subject_hi_three[1] - m.box.max.y : M.subject_lo_three[1] - m.box.min.y, M.subject_lo_three[2] - m.box.min.z); ground.position.y = M.subject_lo_three[1] - 0.002; }
     if (q.has('grey')) { const gm = new THREE.MeshStandardMaterial({ color: new THREE.Color(...((q.get('grey') || '0.18,0.18,0.18').split(',').map(Number) as [number, number, number])), roughness: 0.8, metalness: 0 }); m.root.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = gm; }); (ground as THREE.Mesh).material = gm; }
     const dbg = (q.get('mat') ?? '').split(','); if (dbg[0]) m.root.traverse((o) => { const mt = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial; if (!(o as THREE.Mesh).isMesh || !mt) return;
       if (dbg.includes('noao')) mt.aoMap = null; if (dbg.includes('nonrm')) mt.normalMap = null; if (dbg.includes('norough')) { mt.roughnessMap = null; mt.roughness = 0.8; }
@@ -57,7 +58,7 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
     mixer.m = null;
     if (m.gltf.animations.length) { mixer.m = new THREE.AnimationMixer(m.root); const clip = m.gltf.animations.find((a) => /idle|graze|stand/i.test(a.name)) ?? m.gltf.animations[0]; mixer.m.clipAction(clip).play(); }
     hud.textContent = q.has('shot') ? '' : `${m.item.status.toUpperCase()} · ${id.replace(/_/g, ' ')} · ${m.size.x.toFixed(2)} × ${m.size.y.toFixed(2)} × ${m.size.z.toFixed(2)} m   (tap sides to change)`;
-    (window as any).__ready = id;
+    (window as any).__model = m; (window as any).__ready = id;
   }
   await show(idx);
   addEventListener('pointerdown', (e) => { if (e.clientX < innerWidth * 0.25) show(idx - 1); else if (e.clientX > innerWidth * 0.75) show(idx + 1); });

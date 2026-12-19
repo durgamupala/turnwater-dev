@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+// qa/prop_shot.py GLOSSY_OK (same list as qa/low_spec.py)
+const GLOSSY = /flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair/i;
 
 // Only frozen pipeline output can enter the game (owner 10 Dec: game scenes come ONLY from pipeline assets).
 // tools/game/freeze.py writes public/freeze/manifest.json from the owner's decisions; anything else is refused.
@@ -61,6 +63,16 @@ export async function loadModel(id: string): Promise<Model> {
     const mv = /_mv_(.+)$/.exec(o.name); if (mv && !/_LOD\d$/.test(o.name)) movers[mv[1]] = o;
     const m = o as THREE.Mesh;
     if (m.isMesh) { m.castShadow = m.receiveShadow = true;
+      // prop_shot.py caps dielectric specular at SPEC_MAX 0.2 (Blender 'Specular IOR Level'; 0.5 = glTF factor 1) on every
+      // subject material whose name is not in its glossy list: the judged sheets carry that cap, so the game does too
+      const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[];
+      const capped = mats.map((mt) => {
+        if (!mt?.isMeshStandardMaterial || mt.metalness >= 0.5 || mt.metalnessMap || GLOSSY.test(mt.name)) return mt;
+        let p = mt as THREE.MeshPhysicalMaterial;
+        if (!(mt as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) { p = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(p, mt); p.defines = { STANDARD: '', PHYSICAL: '' }; p.name = mt.name; }
+        p.specularIntensity = Math.min(p.specularIntensity, 0.4); return p;
+      });
+      m.material = Array.isArray(m.material) ? capped : capped[0];
       // Cycles (the judged sheets) never uses glTF occlusion; three would darken indirect light with it (render-match)
       for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) if (mt.aoMap && new URLSearchParams(location.search).get('mao') === '0') { mt.aoMap = null; mt.needsUpdate = true; } }
   });
