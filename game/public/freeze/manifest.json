@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "73f5770df51c9d698c8417f3ff4b0effbb0f1149",
+ "agole_commit": "5bb6180998767fd2c98f4d15b28d786d1578ca40",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -516,7 +516,7 @@
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "wood_shavings": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": null,
    "src": "pipes/nature19/wood_shavings.glb",
    "file": "wood_shavings.glb",
@@ -524,7 +524,7 @@
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "silver_birch_fall": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": null,
    "src": "pipes/nature19/silver_birch_fall.glb",
    "file": "silver_birch_fall.glb",
@@ -532,7 +532,7 @@
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "frozen_fish_under_ice": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": null,
    "src": "pipes/nature19/frozen_fish_under_ice.glb",
    "file": "frozen_fish_under_ice.glb",
