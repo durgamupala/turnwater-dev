@@ -1283,3 +1283,5 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: craft bakes every part into ONE material, so the devices same-finish split (.mat.png) sees one finish; a white roof was compared with red sides.
 - Fix: prop_shot UPMASK also writes OUT.alb.png (base colour as flat emission). colour_gate top_check judges only COLOURED finishes (albedo sat >= TOP_ALB_SAT 0.2) on tops vs sides; white/silver tops go to the achromatic luma rule. A coloured albedo that renders white on top is still caught. TOP_ALBEDO=0 = old behaviour.
 - Pale-albedo faults (sledge bleached grey) are the object colour gate's job, not top_check's.
+## Re-judge on CPU instead of a pod (19 Dec, effects thread)
+- effects/kept_refs.py (branch 5p68ll) runs the photo bar on CPU against ONLY the eye-checked refs (ref_checks.json kept titles -> cached search json URLs -> pods' pushed refcache). Same score as the pod (flint fx60 rank 0.11 z -0.87 both). Use it for re-judges before asking for any pod.

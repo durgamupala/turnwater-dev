@@ -700,6 +700,27 @@
     "status": "rethink",
     "note": "decided by asset thread on the owner's bar (owner 16 Dec: decide without me). Ours is a shallow banana-curved stick with black tabs; the checked refs are the hooked-board form (deep crescent, flint teeth on the concave inner edge, a knob or hook at the grip end). Rethink as that form. Note: a sickle cuts by pulling toward the user, so the use check that forbids the edge facing the hand side must allow it for sickles (inner concave edge, hand on the grip below the crescent)."
    }
+  },
+  "footprint_sand": {
+   "status": "final",
+   "pipeline": "effects",
+   "decided": "2026-12-18T13:30Z",
+   "sheet": "p94/results/fx59/footprint_sand",
+   "note": "Owner FINAL 18 Dec 13:30 UTC (later: prints from foot shape/footwear/weight). Recorded by asset thread 19 Dec."
+  },
+  "lightning_strike": {
+   "status": "postlaunch",
+   "pipeline": "effects",
+   "decided": "2026-12-19T16:25Z",
+   "sheet": "p83/results/fx46/lightning_strike/sheet.jpg",
+   "note": "Decided by asset thread on the owner bar: branched channel + glow + sky flash read real (photo PASS; CPU re-judge on eye-checked refs rank 0.32, z -0.57). Later: brightness variation along the channel, return-stroke flicker."
+  },
+  "flint_sparks": {
+   "status": "postlaunch",
+   "pipeline": "effects",
+   "decided": "2026-12-19T16:40Z",
+   "review_image": "review/effects_flint_sparks_ours_vs_real.jpg",
+   "note": "Decided by asset thread on the owner bar (effects proposed final): hot thin streaks from a bright strike point read real (CPU photo bar on 9 checked refs rank 0.22, z +0.59), but streaks render as dashed stair-stepped segments and the fan is too even. Later: continuous motion-blurred curved streaks, a few branching bursts, spread up and out like the refs."
   }
  }
 }
