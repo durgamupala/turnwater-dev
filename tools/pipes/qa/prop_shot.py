@@ -97,8 +97,15 @@ def _lod_of(o):
   return None
 for o in obs:   # keep the wanted LOD and what hangs under it (modelled contents, plugs, lids: 12 Dec, grain in the pot vanished)
   if HASLOD and o.type == 'MESH' and _lod_of(o) != os.environ.get('LOD', '0'): bpy.data.objects.remove(o)
-ms = [o for o in bpy.data.objects if o.type == 'MESH' and not o.get('tw_ground')]   # tw_ground: ground dressing shipped with a building (trodden path): rendered, never framed
-pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+_shapes = {pb.custom_shape for a in bpy.data.objects if a.type == 'ARMATURE' and a.pose for pb in a.pose.bones if pb.custom_shape}   # 19 Dec (game thread): glTF import adds a 2 m Icosphere bone shape for rigged glbs; framed, it put the ground 1 m under the animal
+ms = [o for o in bpy.data.objects if o.type == 'MESH' and not o.get('tw_ground') and o not in _shapes and o.name in bpy.context.scene.objects]   # tw_ground: ground dressing shipped with a building (trodden path): rendered, never framed
+def _posed_pts(ms):   # 19 Dec (game thread): a rigged glb renders POSED (armature/shape keys); rest-pose verts put the ground plane under the rest feet and the animal floated
+  bpy.context.scene.frame_set(bpy.context.scene.frame_current); dg_ = bpy.context.evaluated_depsgraph_get(); out_ = []
+  for o in ms:
+    oe_ = o.evaluated_get(dg_); me_ = oe_.to_mesh()
+    out_ += [oe_.matrix_world @ v.co for v in me_.vertices]; oe_.to_mesh_clear()
+  return out_
+pts = _posed_pts(ms) if os.environ.get('POSED_PTS', '1') == '1' else [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
 size = max(dims)
 bpy.ops.mesh.primitive_plane_add(size=size * 40, calc_uvs=True); g = bpy.context.object; g.location.z = lo.z - 0.002
