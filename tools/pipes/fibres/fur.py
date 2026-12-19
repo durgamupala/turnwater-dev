@@ -157,6 +157,78 @@ def fur_on(o, **kw):
     md = o.modifiers.new('fur_smooth', 'SMOOTH'); md.factor = 0.5; md.iterations = int(opts['smooth_iter'])
     bpy.context.view_layer.objects.active = o
     with bpy.context.temp_override(object=o): bpy.ops.object.modifier_apply(modifier=md.name)
+  for fl in (opts.get('flatten') or []):   # sculpt away image-to-3D hair lumps (mane, forelock): dark verts in a zone, relaxed into the skin around them
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(o.data); bm.free()
+    me = o.data; img = _albedo_image(o); uvl = me.uv_layers.active
+    W, H = img.size; px = np.zeros(W * H * img.channels, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(H, W, img.channels)
+    uv = np.zeros(len(me.loops) * 2); uvl.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    lum = px[(np.mod(uv[:, 1], 1) * (H - 1)).astype(int), (np.mod(uv[:, 0], 1) * (W - 1)).astype(int), :3].mean(1)
+    lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv); nv = len(me.vertices)
+    vl = np.bincount(lv, lum, nv) / np.maximum(np.bincount(lv, minlength=nv), 1)
+    co = np.zeros(nv * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); mw = np.array(o.matrix_world); cw = co @ mw[:3, :3].T + mw[:3, 3]
+    lo0, hi0, F0 = _frame(cw, opts); al0 = cw @ F0; al0 = (al0 - al0.min()) / max(np.ptp(al0), 1e-6); zf0 = (cw[:, 2] - lo0[2]) / max(hi0[2] - lo0[2], 1e-6)
+    sel = (al0 >= fl['al'][0]) & (al0 <= fl['al'][1]) & (zf0 >= fl['z'][0]) & (zf0 <= fl['z'][1]) & (vl < fl.get('dark', 0.12))
+    ed = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+    for _ in range(int(fl.get('grow_rings', 2))):
+      g = sel.copy(); g[ed[sel[ed[:, 0]], 1]] = True; g[ed[sel[ed[:, 1]], 0]] = True; sel = g
+    if fl.get('mode') == 'ellipse':   # colour-blind: per slice, fit the neck/head as an ellipse from its lower half; every upper vert outside it (mesh mane, forelock) is pulled onto it
+      lat = np.cross(F0, [0, 0, 1.0]); lat /= np.linalg.norm(lat); Mi = np.linalg.inv(mw[:3, :3])
+      zon = (al0 >= fl['al'][0]) & (al0 <= fl['al'][1]) & (zf0 >= fl['z'][0]) & (zf0 <= fl['z'][1])
+      nb = int(fl.get('slices', 60)); edges_ = np.linspace(fl['al'][0], fl['al'][1], nb + 1); moved = 0
+      for k in range(nb):
+        sl = zon & (al0 >= edges_[k]) & (al0 < edges_[k + 1])
+        if sl.sum() < 30: continue
+        X = cw[sl] @ lat; Z = cw[sl, 2]
+        cx = np.median(X); zlo = np.percentile(Z, 2); zmid = np.percentile(Z, 50)
+        low = Z <= zmid
+        a = np.percentile(np.abs(X[low] - cx), 97); cz = zmid; b = (cz - zlo) * fl.get('top_mul', 1.0)
+        if a < 1e-3 or b < 1e-3: continue
+        up = Z > cz; e = np.hypot((X - cx) / a, (Z - cz) / b)
+        m = up & (e > 1.0)
+        if not m.any(): continue
+        ids = np.where(sl)[0][m]; f = 1.0 / e[m]
+        nx = cx + (X[m] - cx) * f; nz = cz + (Z[m] - cz) * f
+        cw[ids] += lat[None, :] * (nx - X[m])[:, None]; cw[ids, 2] = nz; moved += int(m.sum())
+      co = (cw - mw[:3, 3]) @ Mi.T
+      me.vertices.foreach_set('co', co.ravel()); me.update()
+      if fl.get('relax', 0):   # smooth the pulled surface a little so it is not a hard shell
+        co = co.reshape(-1, 3); deg = np.bincount(ed.ravel(), minlength=nv)[:, None]; zs = zon.copy()
+        for _ in range(int(fl['relax'])):
+          acc = np.zeros_like(co); np.add.at(acc, ed[:, 0], co[ed[:, 1]]); np.add.at(acc, ed[:, 1], co[ed[:, 0]])
+          co[zs] = 0.5 * co[zs] + 0.5 * (acc[zs] / np.maximum(deg[zs], 1))
+        me.vertices.foreach_set('co', co.ravel()); me.update()
+      print('FUR ellipse-flattened verts', moved); continue
+    if fl.get('mode') == 'radial':   # per slice along the body: the skin's radius by angle from the non-hair verts; hair verts pulled onto it
+      lat = np.cross(F0, [0, 0, 1.0]); lat /= np.linalg.norm(lat); Mi = np.linalg.inv(mw[:3, :3])
+      nb = int(fl.get('slices', 40)); a0_, a1_ = fl['al']; edges_ = np.linspace(a0_, a1_, nb + 1)
+      for k in range(nb):
+        sl = (al0 >= edges_[k]) & (al0 < edges_[k + 1])
+        if not (sl & sel).any() or (sl & ~sel).sum() < 20: continue
+        X = cw[sl] @ lat; Z = cw[sl, 2]; ns = ~sel[sl]
+        cx, cz = np.median(X[ns]), np.median(Z[ns])
+        th = np.arctan2(Z - cz, X - cx); r = np.hypot(X - cx, Z - cz)
+        tb = ((th + np.pi) / (2 * np.pi) * 36).astype(int) % 36
+        rr = np.full(36, np.nan)
+        for b in range(36):
+          mm = ns & (tb == b)
+          if mm.sum() >= 3: rr[b] = np.percentile(r[mm], 90)
+        if np.isnan(rr).all(): continue
+        ok = ~np.isnan(rr); idx = np.arange(36)
+        rr = np.interp(idx, np.concatenate([idx[ok] - 36, idx[ok], idx[ok] + 36]), np.tile(rr[ok], 3))
+        rr[~ok] *= fl.get('fill_mul', 1.0)   # bins with no skin verts (all hair) were filled from the sides: a neck crest is fuller than its sides
+        ids = np.where(sl)[0][sel[sl]]; s_ = sel[sl]
+        tgt = rr[tb[s_]] * fl.get('r_mul', 0.98)
+        scale = np.minimum(1.0, tgt / np.maximum(r[s_], 1e-6))
+        nx = cx + (X[s_] - cx) * scale; nz = cz + (Z[s_] - cz) * scale
+        cw[ids] += lat[None, :] * (nx - X[s_])[:, None]; cw[ids, 2] = nz
+      co = (cw - mw[:3, 3]) @ Mi.T
+      me.vertices.foreach_set('co', co.ravel()); me.update(); print('FUR radial-flattened verts', int(sel.sum())); continue
+    deg = np.bincount(ed.ravel(), minlength=nv)[:, None]
+    for _ in range(int(fl.get('iters', 80))):
+      acc = np.zeros_like(co); np.add.at(acc, ed[:, 0], co[ed[:, 1]]); np.add.at(acc, ed[:, 1], co[ed[:, 0]])
+      co[sel] = 0.5 * co[sel] + 0.5 * (acc[sel] / np.maximum(deg[sel], 1))
+    me.vertices.foreach_set('co', co.ravel()); me.update()
+    print('FUR flattened verts', int(sel.sum()))
   if opts.get('cut_thin'):   # image-to-3D manes/forelocks are thin solid sheets: cut faces whose mesh is thinner than cut_thin m, in a zone
     import mathutils.bvhtree as _bvh
     ct = opts['cut_thin']; bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bm.normal_update()
