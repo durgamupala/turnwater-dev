@@ -665,10 +665,9 @@
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "shaggy_beast": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "glb": "pipes/nature19/shaggy_beast.glb",
-   "source": "nature thread CPU build 19 Dec v3 (flb540 95f6cc43): clumped wavy locks w/ light tips, forelock, keratin horns, LOD0/1/2",
-   "note": "placeholder until the redo; must be replaced before launch"
+   "source": "nature thread CPU build 19 Dec v4 (flb540 4e1b1547): voxel-remeshed head, clumped locks, LOD0/1/2"
   },
   "hw_skytram_cabin": {
    "status": "prelaunch",
