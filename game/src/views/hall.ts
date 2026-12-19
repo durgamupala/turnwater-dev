@@ -43,9 +43,9 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
     if (cur) scene.remove(cur.root);
     cur = await loadModel(id); const m = cur;
     m.root.position.y -= m.box.min.y; // stand on the ground
-    // match: prop_shot never moves the subject (glTF root at the origin, as Blender imports it) and lifts its plane by
-    // SINK 1 cm for grounded shots (BACKPLATE=none counts), so the thing settles into the ground
-    if (M) { m.root.position.set(0, 0, 0); ground.position.y = M.ground_y_three ?? M.subject_lo_three[1] - 0.002 + 0.01; }
+    // match: prop_shot never moves the subject (glTF root at the origin, as Blender imports it); its plane sits 2 mm
+    // under the subject (match dumps from now on carry the plane's own height: SINK lifts it for backplate shots)
+    if (M) { m.root.position.set(0, 0, 0); ground.position.y = M.ground_y_three ?? M.subject_lo_three[1] - 0.002; }
     if (q.has('grey')) { const gm = new THREE.MeshStandardMaterial({ color: new THREE.Color(...((q.get('grey') || '0.18,0.18,0.18').split(',').map(Number) as [number, number, number])), roughness: 0.8, metalness: 0 }); m.root.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = gm; }); (ground as THREE.Mesh).material = gm; }
     const dbg = (q.get('mat') ?? '').split(','); if (dbg[0]) m.root.traverse((o) => { const mt = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial; if (!(o as THREE.Mesh).isMesh || !mt) return;
       if (dbg.includes('noao')) mt.aoMap = null; if (dbg.includes('nonrm')) mt.normalMap = null; if (dbg.includes('norough')) { mt.roughnessMap = null; mt.roughness = 0.8; }
