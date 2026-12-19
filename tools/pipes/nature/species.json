@@ -3942,25 +3942,25 @@
        1.0
       ],
       "z": [
-       0.78,
+       0.86,
        1.0
       ],
       "down": 1.0,
-      "len_m": 0.1,
+      "len_m": 0.12,
       "taper_al": null,
-      "share": 0.3,
+      "share": 1.0,
       "colour": "dark_median",
       "lift_deg": 20,
       "tip_lift_deg": 0,
-      "gravity": 0.8,
-      "r_root_mm": 0.08,
-      "r_tip_mm": 0.025,
-      "clump": 0.6,
-      "clump_m": 0.02,
-      "kink_m": 0.002,
+      "gravity": 0.9,
+      "r_root_mm": 0.06,
+      "r_tip_mm": 0.018,
+      "clump": 0.35,
+      "clump_m": 0.012,
+      "kink_m": 0.003,
       "strand_col": 0.25,
       "back": -0.5,
-      "dark": 0.12
+      "dark": 0.14
      },
      {
       "al": [
@@ -3987,7 +3987,7 @@
       "back": 0.6
      }
     ],
-    "note": "fibres/fur.py FUR json (19 Dec owner-marked mane gap fixed)"
+    "note": "fibres/fur.py FUR json (19 Dec: forelock as real hair over the mesh lump, roots dark<0.14 on poll)"
    }
   },
   {
