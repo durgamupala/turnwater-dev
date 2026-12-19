@@ -1,0 +1,85 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.33381733298301697,
+  0.22820112109184265,
+  0.4516837000846863
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905855655670166,
+  0.03143228590488434,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.003444705158472061,
+  -0.06022598221898079
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.14999957382678986,
+  1.037726178765297e-06,
+  -0.08750108629465103
+ ],
+ "subject_hi_three": [
+  0.18508948385715485,
+  0.22199216485023499,
+  0.08750108629465103
+ ],
+ "subjects": [
+  "toaster_body_LOD0",
+  "toaster_cancel_LOD0",
+  "toaster_cancel_ring_LOD0",
+  "toaster_channel_LOD0",
+  "toaster_crumb_tray_tab_LOD0",
+  "toaster_dial_cap_LOD0",
+  "toaster_elements_LOD0",
+  "toaster_feet_LOD0",
+  "toaster_guards_LOD0",
+  "toaster_c_bread0_slice_LOD0",
+  "toaster_c_bread1_slice_LOD0",
+  "toaster_carriage_LOD0",
+  "toaster_lever_paddle_LOD0",
+  "toaster_lever_stem_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "toaster",
+  "toaster_body_LOD0",
+  "toaster_cancel_LOD0",
+  "toaster_cancel_ring_LOD0",
+  "toaster_channel_LOD0",
+  "toaster_crumb_tray",
+  "toaster_crumb_tray_tab_LOD0",
+  "toaster_dial",
+  "toaster_dial_cap_LOD0",
+  "toaster_elements_LOD0",
+  "toaster_feet_LOD0",
+  "toaster_guards_LOD0",
+  "toaster_lever",
+  "toaster_c_bread0",
+  "toaster_c_bread0_slice_LOD0",
+  "toaster_c_bread0_use_eat",
+  "toaster_c_bread1",
+  "toaster_c_bread1_slice_LOD0",
+  "toaster_c_bread1_use_eat",
+  "toaster_carriage_LOD0",
+  "toaster_lever_paddle_LOD0",
+  "toaster_lever_stem_LOD0",
+  "toaster_light_cancel",
+  "toaster_light_toast",
+  "use_switch",
+  "use_toast",
+  "Plane",
+  "cam"
+ ]
+}

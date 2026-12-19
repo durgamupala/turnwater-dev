@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "895afa257720e0b5c7c4be2548b1b05cc6b00cfc",
+ "agole_commit": "73f5770df51c9d698c8417f3ff4b0effbb0f1149",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -458,6 +458,86 @@
    "file": "flint_sickle.glb",
    "note": "decided by asset thread on the owner's bar after the rethink (hooked-board crescent, grip hook knob, claw tip, flint teeth in a bitumen band; use_check pull_stroke rule). 3-view -6.0 vs MET sickle mat",
    "source": "devices thread game build, eye-checked vs the judged sheet: v2 hooked board"
+  },
+  "wood_store": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "src": "pipes/cpu19/final/wood_store.glb",
+   "file": "wood_store.glb",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Branch-wood billets stacked between stakes on sleepers, physics-laid, pale",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "fish_trap": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "src": "pipes/cpu19/final/fish_trap.glb",
+   "file": "fish_trap.glb",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Willow-rod funnel trap with bound hoops, throat and tied tail: reads real ",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_pit": {
+   "status": "prelaunch",
+   "pipeline": "props",
+   "src": "pipes/cpu19/final/clay_pit.glb",
+   "file": "clay_pit.glb",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Right idea (spoil bank, wet clay floor, digging stick, raw bowls drying on",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_bowl_raw": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "src": "pipes/cpu19/final/clay_bowl_raw.glb",
+   "file": "clay_bowl_raw.glb",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Hand-built bowl, grey damp unfired clay. Later: softer floor-to-wall curve",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "clay_bowl_fired": {
+   "status": "postlaunch",
+   "pipeline": "props",
+   "src": "pipes/cpu19/final/clay_bowl_fired.glb",
+   "file": "clay_bowl_fired.glb",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Same bowl bonfired: orange earthenware with fire clouds. Later: softer flo",
+   "source": "CPU build 19 Dec (props/assemble.py; game ch3/ch4 needs list)"
+  },
+  "bird_nest": {
+   "status": "postlaunch",
+   "pipeline": null,
+   "src": "pipes/nature19/bird_nest.glb",
+   "file": "bird_nest.glb",
+   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "dry_moss": {
+   "status": "postlaunch",
+   "pipeline": null,
+   "src": "pipes/nature19/dry_moss.glb",
+   "file": "dry_moss.glb",
+   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "wood_shavings": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/nature19/wood_shavings.glb",
+   "file": "wood_shavings.glb",
+   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "silver_birch_fall": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/nature19/silver_birch_fall.glb",
+   "file": "silver_birch_fall.glb",
+   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
+  },
+  "frozen_fish_under_ice": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/nature19/frozen_fish_under_ice.glb",
+   "file": "frozen_fish_under_ice.glb",
+   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   }
  },
  "not_loadable": {
@@ -577,21 +657,49 @@
    "status": "postlaunch",
    "pipeline": "space",
    "why": "no glb path (render-only item, or sheet without a pod job)"
+  },
+  "footprint_sand": {
+   "status": "final",
+   "pipeline": "effects",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p94/results/fx59/footprint_sand/game",
+   "maps": "footprint_sand_{albedo_mul,height,normal}.png"
+  },
+  "lightning_strike": {
+   "status": "postlaunch",
+   "pipeline": "effects",
+   "why": "sphere maps",
+   "maps_dir": "pipes/p83/results/fx46/lightning_strike/game",
+   "maps": "lightning_strike.fx.json, lightning_strike_atlas.webp, lightning_strike_bolt.json"
+  },
+  "flint_sparks": {
+   "status": "postlaunch",
+   "pipeline": "effects",
+   "why": "sphere maps",
+   "maps_dir": "turnwater-dev branch claude/project-thread-5p68ll (d55ca747): tools/pipes/effects/passed/flint_sparks/",
+   "maps": null
+  },
+  "sky_storm_green": {
+   "status": "postlaunch",
+   "pipeline": "sky",
+   "why": "no glb path (render-only item, or sheet without a pod job)"
   }
  },
  "world": {
   "planet_globe": {
-   "best": "pipes/p75/results/space18/maps/",
+   "best": "pipes/planetv6fix/maps/ (agole f4dee2e2; p99 surface.py v6, land detail band x0.72; landcover/treecover/climate/rivers stay in pipes/p75/results/space18/maps/)",
    "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
-   "status": "planet/hydro/lights/landcover gates PASS (16 Dec, p75 space18); photo: crescent PASS, full disk FIX",
-   "game_copy": "turnwater-dev public/tex/planet/{albedo,normal,clouds,lights,mask}.webp is an OLDER export (pre-erosion): re-export with tools/pipes/planet/export.py from the space18 maps",
-   "owner": "space thread (planet/) + asset thread"
+   "status": "19 Dec p99 planetv6: tile_grid gate PASS (1.33/1.14), checker gone by eye; crescent photo PASS; land fine contrast was +39% vs Earth -> detail x0.72 = +14% (gate 15%). Seas webp q95 (no 16 px blocks). Supersedes planetfix19 stopgap.",
+   "owner": "space thread (planet/) + asset thread",
+   "game_export": "pipes/planetv6fix/export/{albedo,normal,clouds,lights,mask}.webp = planet/export.py form, ready to drop into public/tex/planet/",
+   "previous": "pipes/planetfix19/ (stopgap, faint desert diamonds)"
   },
   "sky_weather": {
    "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",
    "times": "dawn sunrise morning noon afternoon late_afternoon sunset dusk night night_town misty partly_cloudy storm",
    "source": "tools/pipes/sky/sky.py from Poly Haven CC0 puresky HDRIs (sun cut out of the probe; sun as its own lamp)",
-   "status": "used by every passing check render (same light as the judged sheets)"
+   "status": "used by every passing check render (same light as the judged sheets)",
+   "storm_green": "public/sky/sky_storm_green.webp + env_storm_green.hdr + sky.json times.storm_green (19 Dec, ch4 storm: postlaunch, asset thread call)"
   },
   "terrain": {
    "status": "NOT photo-passed. tools/pipes/terrain (Copernicus GLO-30 + priority flood) last judged 10 Dec (terrain1-6 FIX). Ground materials that ARE used in passing shots: public/tex/pbr (Poly Haven scans) + scatter ground cover. Do not treat terrain tiles as frozen."
@@ -608,6 +716,7 @@
   "exposure": "EV = log2(pi / (E_sun*sin(el) + E_sky)) (light.py: 18% grey card on flat ground = mid grey); field/room shots then METER the frame to mean output luma 0.44 (camera auto-exposure, +-2 EV steps); studio shots METER 0",
   "tonemap": "AgX view transform, look \"AgX - Medium High Contrast\" (three.js: AgXToneMapping, r160+; ACES reads more saturated/contrasty than the sheets)",
   "camera": "50 mm studio, 35 mm field/room (FIELD_LENS), eye a little above the object, object ~60% of frame",
-  "materials": "glTF PBR as exported: KHR_materials_specular (dry 0.3, semi <= 0.5, dielectric 1.0), KHR_materials_transmission for clear glass/water, sheen on cloth; keep single-sided culling ON only after the inverted check passes"
+  "materials": "glTF PBR as exported: KHR_materials_specular (dry 0.3, semi <= 0.5, dielectric 1.0), KHR_materials_transmission for clear glass/water, sheen on cloth; keep single-sided culling ON only after the inverted check passes",
+  "camera_post": "qa/camera_post.py apply(rgb, 1.0) on every judged sheet (prop_shot CAMERA_POST=1, studio too), AFTER the AgX view LUT on display-referred 0..1: lateral chromatic aberration, slight lens softness, vignette, tanh S-curve TONE 1.7 about the frame mean, luminance-dependent sensor noise. AWB off (env AWB=0). Game thread applies it post-LUT: render-match within 1% on hide_tent and quern."
  }
 }

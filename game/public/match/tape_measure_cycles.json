@@ -1,0 +1,75 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  0.15603405237197876,
+  0.33686530590057373,
+  0.20548918843269348
+ ],
+ "cam_quat_three": [
+  -0.44037753343582153,
+  0.2667292356491089,
+  0.13885048031806946,
+  0.8459572196006775
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  -0.00410924106836319,
+  0.0010017100721597672
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.08741445094347,
+  -2.9676593840122223e-06,
+  -0.03550000116229057
+ ],
+ "subject_hi_three": [
+  0.14519988000392914,
+  0.041299790143966675,
+  0.08401080965995789
+ ],
+ "subjects": [
+  "tape_measure_blade_hook_LOD0",
+  "tape_measure_blade_strip_LOD0",
+  "tape_measure_c_pencil_cedar_LOD0",
+  "tape_measure_c_pencil_lead_LOD0",
+  "tape_measure_c_pencil_wood_LOD0",
+  "tape_measure_case_LOD0",
+  "tape_measure_clip_LOD0",
+  "tape_measure_grip_LOD0",
+  "tape_measure_lock_button_LOD0",
+  "tape_measure_screw0_LOD0",
+  "tape_measure_screw1_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "tape_measure",
+  "tape_measure_blade",
+  "tape_measure_blade_hook_LOD0",
+  "tape_measure_blade_strip_LOD0",
+  "tape_measure_c_pencil",
+  "tape_measure_c_pencil_cedar_LOD0",
+  "tape_measure_c_pencil_lead_LOD0",
+  "tape_measure_c_pencil_wood_LOD0",
+  "tape_measure_case_LOD0",
+  "tape_measure_clip_LOD0",
+  "tape_measure_grip_LOD0",
+  "tape_measure_lock",
+  "tape_measure_lock_button_LOD0",
+  "tape_measure_screw0_LOD0",
+  "tape_measure_screw1_LOD0",
+  "use_hold",
+  "use_lock",
+  "use_pull",
+  "use_read",
+  "Plane",
+  "cam"
+ ]
+}

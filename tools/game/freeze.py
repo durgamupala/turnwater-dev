@@ -35,6 +35,9 @@ def main():
     except Exception: gf, gfi = {}, {}
     sha = json.loads(gh(f'repos/durgamupala/agole/branches/{PIPES}'))['commit']['sha']
     items, missing = {}, {}
+    # GAME_FREEZE entries the approval list doesn't carry (yet) count with their own status (the asset thread owns both)
+    for k, g in gfi.items():
+        if k not in approved and g.get('status') in KEEP: approved[k] = {'status': g['status'], 'pipeline': g.get('pipeline'), 'note': g.get('source', '')}
     for k, v in approved.items():
         if v['status'] not in KEEP: continue
         g = gfi.get(k, {}); glb = g.get('glb') or v.get('glb')

@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { Terrain } from '../world/terrain';
 import type { TimePowers } from '../opening/uninvent';
 import { ValleyEcho, type RootSite } from './valleyEcho';
+import { CAMP } from '../world/camp';
 
 // Chapter 1 "Root", 6:00-15:00 of the beat sheet: three places fire could still be born. Each is a short open area
 // with its own hazard that Hold (time stop) gets you through; reaching its heart shows the ghost of the moment fire
@@ -48,6 +49,24 @@ export class RootChapter {
     // 0.9 m left of the card's pivot, 0.4 m up: fx note from the effects thread)
     const st = c.states.find((s) => s.site.kind === 'flint_stream')!;
     try { c.sparks = await Flipbook.load(url('fx/'), 'flint_sparks', c.sparkLight, -0.9); c.sparks.mesh.position.copy(st.site.pos).add(new THREE.Vector3(0, 0.6 - 0.4, 0)); c.sparks.t = 1e9; c.group.add(c.sparks.mesh); } catch { c.sparks = null; }
+    // the river walk (beat 1:00-4:00): a salmon frozen under a sheet of ice on a still, shallow stretch near the camp
+    // (frozen frozen_fish_under_ice: ice + fish only, the river supplies the bed)
+    // Shore ice: the sheet lies against a bank (long side along it, as shelf ice forms), top flush with the water,
+    // under open sky; the ice casts no shadow (clear), only the fish does.
+    try { const D = (x: number, z: number) => terrain.waterAt(x, z) - terrain.heightAt(x, z);
+      let best: { p: THREE.Vector3; yaw: number } | null = null, bs = 1e9;
+      const ring = [[14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, -10], [10, -10], [-10, 10], [0, 0]];
+      for (let a = 0; a < 64; a++) for (let d = 8; d <= 160; d += 2) { const x = CAMP.river.x + Math.cos(a / 64 * Math.PI * 2) * d, z = CAMP.river.z + Math.sin(a / 64 * Math.PI * 2) * d;
+        const dep = D(x, z); if (!(dep > 0.2 && dep < 0.6)) continue;
+        const gx = D(x + 1, z) - D(x - 1, z), gz = D(x, z + 1) - D(x, z - 1), gl = Math.hypot(gx, gz); if (gl < 1e-3) continue;
+        const bx = -gx / gl, bz = -gz / gl, tx = -bz, tz = bx;            // b: toward the bank, t: along it
+        if (!(D(x + bx * 1.2, z + bz * 1.2) > 0.03 && D(x + bx * 2.4, z + bz * 2.4) < 0.03)) continue;
+        if ([[-1.1, 1.5], [-1.1, -1.5], [0.9, 1.5], [0.9, -1.5]].some(([u, v]) => D(x + bx * u + tx * v, z + bz * u + tz * v) < 0.08)) continue;
+        if (ring.some(([u, v]) => terrain.coverAt(x + u, z + v).woods > 0.08)) continue;
+        const sc = Math.abs(dep - 0.35) + d * 0.003; if (sc < bs) { bs = sc; best = { p: new THREE.Vector3(x, terrain.waterAt(x, z), z), yaw: Math.atan2(bx, bz) }; } }
+      if (best) { const ice = await loadModel('frozen_fish_under_ice'); ice.root.position.copy(best.p).add(new THREE.Vector3(0, -ice.box.max.y + 0.012, 0)); ice.root.rotation.y = best.yaw;
+        ice.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !/fish/i.test(o.name + ((o as THREE.Mesh).material as THREE.Material).name)) o.castShadow = false; });
+        c.group.add(ice.root); (c as any).ice = { ...best.p, yaw: best.yaw }; } } catch { /* the walk reads without it */ }
     const bq = new URLSearchParams(location.search).get('bolt'); if (bq && c.bolt) { c.states[0].found = true; c.bolt.t = Number(bq); }
     const sq = new URLSearchParams(location.search).get('spark'); if (sq && c.sparks) { c.states[1].found = true; c.sparks.t = Number(sq); }   // shots: ?bolt=<s>&hold
     Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });

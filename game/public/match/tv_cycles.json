@@ -1,0 +1,85 @@
+{
+ "time": "late_afternoon",
+ "res": 400,
+ "cam_pos": [
+  1.0513191223144531,
+  0.7749173641204834,
+  1.5145397186279297
+ ],
+ "cam_quat_three": [
+  -0.0996904969215393,
+  0.29905861616134644,
+  0.031432315707206726,
+  0.9484923481941223
+ ],
+ "fov_deg_h": 39.597752709049864,
+ "shift": [
+  0.09197898954153061,
+  -0.06316178292036057
+ ],
+ "exposure": -0.2766380310058594,
+ "look": "AgX - Medium High Contrast",
+ "subject_lo_three": [
+  -0.6150000095367432,
+  -4.719709977507591e-06,
+  -0.19413380324840546
+ ],
+ "subject_hi_three": [
+  0.6402987241744995,
+  0.7800171375274658,
+  0.25791800022125244
+ ],
+ "subjects": [
+  "tv_c_remote_case_LOD0",
+  "tv_c_remote_keys_LOD0",
+  "tv_c_remote_power_LOD0",
+  "tv_cable0_LOD0",
+  "tv_cable0_plug_LOD0",
+  "tv_cable1_LOD0",
+  "tv_cable1_plug_LOD0",
+  "tv_housing_LOD0",
+  "tv_irwin_LOD0",
+  "tv_panel_LOD0",
+  "tv_portbay_LOD0",
+  "tv_screen_LOD0",
+  "tv_stand_pads_LOD0",
+  "tv_stand_plate_LOD0",
+  "tv_stand_spine_LOD0",
+  "tv_status_LOD0",
+  "tv_vents_LOD0"
+ ],
+ "sun_dir_three": [
+  0.8878540992736816,
+  0.32754769921302795,
+  0.3231526017189026
+ ],
+ "sun_energy": 7.304666519165039,
+ "objects": [
+  "sun",
+  "tv",
+  "tv_c_remote",
+  "tv_c_remote_case_LOD0",
+  "tv_c_remote_keys_LOD0",
+  "tv_c_remote_power_LOD0",
+  "tv_c_remote_use_switch",
+  "tv_cable0_LOD0",
+  "tv_cable0_plug_LOD0",
+  "tv_cable1_LOD0",
+  "tv_cable1_plug_LOD0",
+  "tv_housing_LOD0",
+  "tv_irwin_LOD0",
+  "tv_light_screen",
+  "tv_panel_LOD0",
+  "tv_portbay_LOD0",
+  "tv_screen_LOD0",
+  "tv_stand_pads_LOD0",
+  "tv_stand_plate_LOD0",
+  "tv_stand_spine_LOD0",
+  "tv_status_LOD0",
+  "tv_vents_LOD0",
+  "use_switch",
+  "use_watch",
+  "Plane",
+  "cam"
+ ]
+}
