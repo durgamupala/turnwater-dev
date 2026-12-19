@@ -1273,6 +1273,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Gate: queue rule (owner 19 Dec): a pod line only after full CPU gates pass, with the expected deliverable in its comment.
 
 ## Planet tile checker (19 Dec, game thread spotted it)
+- p99 (19 Dec): v6 killed the checker, but DGAIN 1.4 on full-contrast per-patch detail gave land fine contrast +39% vs Earth (full-disk photo FIX). Default now 1.0; landstats measured on clipped albedo (unclipped negatives read as +145% saturation).
 - Problem: p75 planet albedo had a 64 px checker (bright crosses, smooth diamonds) over every continent; seas had 16 px blocks.
 - Cause: tile patches were AVERAGED at overlaps (texture contrast halves at seams) and the detail band was mosaic minus a sigma T/4 blur, which keeps ~70% of tile-mean differences at period T. The seam-ratio gate measured edge steps, not a periodic pattern, so it passed. Sea blocks = webp q86-88 on dark smooth water.
 - Fix: surface.py v6: each patch's own detail (patch minus its own blur), summed with w/sqrt(sum w^2) (variance-preserving), A/B syntheses combined the same way; no mosaic mid band; dithered 8-bit; webp q95 method 6. planet/degrid/ = stopgap for old maps.

@@ -119,7 +119,7 @@ def mblur(img, s):
   den = ndimage.gaussian_filter(lmf, s, mode=('reflect', 'wrap'))[..., None]
   return num / np.maximum(den, 1e-4)
 lo = mblur(mosaic, T * 2.2)   # v6: no mid band from the mosaic at all (it carried tile means)
-DGAIN = float(os.environ.get("SURF_DGAIN", 1.4))
+DGAIN = float(os.environ.get("SURF_DGAIN", 1.0))  # p99: 1.4 gave fine contrast +39% vs Earth; x0.72 -> +14%
 # v5b: the band between the patch scale and the biome scale is where tile means differ -> block checker.
 # Drop the mosaic's own mid band and replace it with variation that follows Veyra's OWN relief (valleys and
 # lowlands darker/greener, ridges and high ground paler/drier), which no tile grid can imprint.
@@ -235,7 +235,7 @@ grid = {'mean_rel': round(float(pl_t[0] / pl_c[0]), 2), 'energy_rel': round(floa
 def landstats(img, land):
   l = img.mean(-1); mx, mn = img.max(-1), img.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-4)
   hp = l - ndimage.gaussian_filter(l, 3); return np.array([l[land].mean(), sat[land].mean(), hp[land].std()])
-es, vs_ = landstats(bm, eland & (LAT < 60)), landstats(alb, vland & (LAT < 60))
+es, vs_ = landstats(bm, eland & (LAT < 60)), landstats(np.clip(alb, 0, 1), vland & (LAT < 60))
 rel = (vs_ - es) / es
 issues = []
 if seam > 1.12: issues.append('tile seams visible (edge/interior gradient %.2f > 1.12)' % seam)
