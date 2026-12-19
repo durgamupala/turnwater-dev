@@ -220,11 +220,14 @@ def skytram():
   def zt(x): e = min(1.0, min(x - xb, xn - x) / 1.2); return zr - 0.35 * (1 - e) ** 2
   def zbt(x): e = min(1.0, min(x - xb, xn - x) / 1.2); return zs + 0.25 * (1 - e) ** 2
   sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
+  # window band: big panes between slim pillars, wrapping round both ends; double sliding door mid-length each side
+  # (19 Dec p100 eye check: real cabins glaze most of the side: fit.win_sill / win_head move the band's edges)
+  zw0, zw1 = zfl + F.get('win_sill', 0.78), zr - F.get('win_head', 0.32); xd0, xd1 = -0.85, 0.85
+  TB_ = F.get('belly_taper', 0.0)   # 19 Dec: real cabins sit on a floor pan that narrows under the floor line (the doors above it stay plumb)
+  def tpr(z): return 1.0 - TB_ * max(0.0, min(1.0, (zfl - z) / max(0.05, zfl - zs)))
   def side_y(x, z, lift=0.0):
     t_, b_ = zt(x), zbt(x); h2 = (t_ - b_) / 2; tt = max(-1.0, min(1.0, (z - (t_ + b_) / 2) / h2)); sn = abs(tt) ** (1 / PZ); cs = math.sqrt(max(0.0, 1 - sn * sn))
-    return hwid(x) * cs ** PY + lift
-  # window band: big panes between slim pillars, wrapping round both ends; double sliding door mid-length each side
-  zw0, zw1 = zfl + 0.78, zr - 0.32; xd0, xd1 = -0.85, 0.85
+    return hwid(x) * cs ** PY * tpr(z) + lift
   # 19 Dec (hw20a top FIX: the silver roof shoulders went white in sun, top sat 0.03 x the sides): fit.roof_cap paints the
   # skin above the window band in the roof colour, a painted cap as on many real cabins
   CAP_ = bool(F.get('roof_cap'))
@@ -245,7 +248,7 @@ def skytram():
     ang |= {a0 % (2 * math.pi), (math.pi - a0) % (2 * math.pi)}
   ang = sorted(ang)
   def P(x, a):
-    t_, b_ = zt(x), zbt(x); y_ = hwid(x) * sq(math.cos(a), PY); z_ = (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(a), PZ)
+    t_, b_ = zt(x), zbt(x); y_ = hwid(x) * sq(math.cos(a), PY); z_ = (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(a), PZ); y_ *= tpr(z_)
     if round(x, 4) in GRV_ and zs + 0.24 < z_ < zw0 - 0.1: y_ -= math.copysign(0.004, y_)   # 16 Dec (HW_TRAM_GAPS): panel joint, a groove 6 mm wide, 4 mm deep
     return V3((x, y_, z_))
   def hole(c, am=None):

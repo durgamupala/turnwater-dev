@@ -21,7 +21,7 @@
   "material_query": "painted aluminium panel",
   "hang": true,
   "hang_drop": 0.596,
-  "cam_elev": 12,
+  "cam_elev": 5,
   "not": [
    "a ski chairlift",
    "a city bus",
@@ -32,7 +32,7 @@
    "a staircase"
   ],
   "env": {
-   "FILL": "0.25"
+   "FILL": "0.3"
   }
  },
  "fit": {
@@ -42,13 +42,13 @@
   "bbox_m": [
    9.6,
    3.0,
-   6.2
+   7.6
   ],
   "cabin_h": 3.0,
   "paint_upper": [
-   0.3,
-   0.31,
-   0.32
+   0.24,
+   0.25,
+   0.26
   ],
   "paint": [
    0.3,
@@ -122,7 +122,10 @@
    0.042,
    0.032
   ],
-  "roof_cap": false
+  "roof_cap": false,
+  "win_sill": 0.6,
+  "win_head": 0.24,
+  "belly_taper": 0.22
  },
  "engine": {
   "need": "vehicle",

@@ -33,7 +33,7 @@
   "materials": {
    "paint": {
     "queries": [
-     "painted steel beam | white painted steel structure | painted steel column | painted steel girder"
+     "white painted steel | painted steel surface | painted steel pipe | painted metal railing"
     ],
     "control_scan": "overhead_crane",
     "boxes": [
@@ -67,7 +67,7 @@
    },
    "cable": {
     "queries": [
-     "suspension bridge main cable | suspension bridge cable close-up | bridge cable band | steel cable suspension bridge detail"
+     "suspension bridge cable close-up | bridge main cable | Golden Gate Bridge cables"
     ],
     "control_scan": "overhead_crane",
     "boxes": [
