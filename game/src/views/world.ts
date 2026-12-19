@@ -9,6 +9,7 @@ import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
 import { DayCycle } from '../world/daycycle';
 import { TimePowers } from '../opening/uninvent';
+import { ValleyEcho } from '../era1/valleyEcho';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -58,9 +59,17 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
+  // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
+  const echo = q.get('echo') === '0' ? null : await ValleyEcho.load(terrain); let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
+  if (echo) { scene.add(echo.group); echo.strength = echoK; (window as any).__echo = echo;
+    const eb = document.createElement('button'); eb.textContent = 'ECHO'; Object.assign(eb.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
+    if (!q.has('shot')) document.body.appendChild(eb);
+    eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); echoOn = !echoOn; });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) echoOn = !echoOn; }); }
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
+    if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
