@@ -213,10 +213,17 @@ def fur_on(o, **kw):
     r_ = np.random.default_rng(opts['seed'] + 101 + pi); m_ &= r_.random(len(P)) < pt.get('share', 0.5)
     po = dict(opts); po.update(pt); po['seed'] = opts['seed'] + 101 + pi
     Pp, Np = P[m_], N[m_]
-    d_ = np.array([0, 0, -1.0 if not pt.get('crest') else 0.0]) + F * pt.get('back', 0.3) * -1; d_ = np.tile(d_, (len(Pp), 1)); d_ -= Np * (d_ * Np).sum(1)[:, None]
+    d_ = np.array([0, 0, -float(pt.get('down', 0.0 if pt.get('crest') else 1.0))]) + F * pt.get('back', 0.3) * -1; d_ = np.tile(d_, (len(Pp), 1)); d_ -= Np * (d_ * Np).sum(1)[:, None]
     d_ /= np.linalg.norm(d_, axis=1)[:, None] + 1e-9
     Lp = pt['len_m'] * (1 + 0.35 * (r_.random(len(Pp)) * 2 - 1))
-    obp = grow(Pp, d_, Np, Lp, col[m_] * pt.get('col_mul', 1.0), po, name='fur_part_%d' % pi)
+    if pt.get('taper_al'):   # mane shortens toward the withers end instead of stopping dead
+      a0_, a1_ = pt['taper_al']; Lp *= np.clip(0.25 + 0.75 * (al_[m_] - a0_) / max(a1_ - a0_, 1e-6), 0.25, 1.0)
+    cp = col[m_] * pt.get('col_mul', 1.0)
+    if pt.get('colour') == 'dark_median':   # one hair colour for the whole mane: the median of the mesh mane's own dark texels
+      zone = (al_ >= pt['al'][0]) & (al_ <= pt['al'][1]) & (raw_l < pt.get('dark', 0.12))
+      mc = np.median(col[zone], 0) if zone.any() else np.median(cp, 0)
+      cp = np.tile(mc * pt.get('col_mul', 1.0), (len(Pp), 1))
+    obp = grow(Pp, d_, Np, Lp, cp, po, name='fur_part_%d' % pi)
     obp.parent = o; obp.matrix_parent_inverse = o.matrix_world.inverted()
     print('FUR part', pi, len(Pp), 'len', pt['len_m'])
   _del = [pt for pt in (opts['parts'] or []) if pt.get('delete')]

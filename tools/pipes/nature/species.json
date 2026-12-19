@@ -3840,11 +3840,152 @@
     "contact": 0
    },
    "fur": {
-    "note": "fibres/fur.py settings (18 Dec CPU): short coat + mane/tail hair parts",
     "len_m": 0.012,
+    "density_cm2": 50,
+    "max_strands": 1600000,
+    "col_gain": 0.45,
+    "sat": 1.2,
     "head_len": 0.6,
     "bare_luma": 0.1,
-    "sat": 1.2
+    "bare_r": 0.012,
+    "samples": 128,
+    "layers": [
+     {
+      "len_m": 0.5,
+      "r_root_mm": 0.05,
+      "r_tip_mm": 0.02,
+      "lift_deg": 15,
+      "clump": 0.2,
+      "density_cm2": 50,
+      "strand_col": 0.2,
+      "clump_col": 0.15
+     },
+     {
+      "len_m": 1.8,
+      "r_root_mm": 0.07,
+      "r_tip_mm": 0.015,
+      "lift_deg": 30,
+      "clump": 0.7,
+      "gravity": 0.35,
+      "kink_m": 0.006,
+      "clump_col": 0.25,
+      "strand_col": 0.3,
+      "density_cm2": 7
+     }
+    ],
+    "parts": [
+     {
+      "al": [
+       0.45,
+       0.86
+      ],
+      "z": [
+       0.6,
+       1.0
+      ],
+      "crest": 0.07,
+      "half_w": 0.08,
+      "down": 1.0,
+      "len_m": 0.32,
+      "taper_al": [
+       0.45,
+       0.58
+      ],
+      "share": 1.0,
+      "colour": "dark_median",
+      "lift_deg": 40,
+      "tip_lift_deg": 0,
+      "gravity": 1.0,
+      "r_root_mm": 0.08,
+      "r_tip_mm": 0.025,
+      "clump": 0.6,
+      "clump_m": 0.02,
+      "kink_m": 0.003,
+      "strand_col": 0.25,
+      "back": 0.15
+     },
+     {
+      "al": [
+       0.45,
+       0.84
+      ],
+      "z": [
+       0.55,
+       1.0
+      ],
+      "crest": 0.28,
+      "half_w": 0.3,
+      "down": 1.0,
+      "len_m": 0.07,
+      "taper_al": [
+       0.45,
+       0.55
+      ],
+      "share": 0.8,
+      "colour": "dark_median",
+      "lift_deg": 12,
+      "tip_lift_deg": 0,
+      "gravity": 0.4,
+      "r_root_mm": 0.06,
+      "r_tip_mm": 0.02,
+      "clump": 0.4,
+      "clump_m": 0.015,
+      "strand_col": 0.2,
+      "back": 0.15,
+      "kink_m": 0.0
+     },
+     {
+      "al": [
+       0.9,
+       1.0
+      ],
+      "z": [
+       0.78,
+       1.0
+      ],
+      "down": 1.0,
+      "len_m": 0.1,
+      "taper_al": null,
+      "share": 0.3,
+      "colour": "dark_median",
+      "lift_deg": 20,
+      "tip_lift_deg": 0,
+      "gravity": 0.8,
+      "r_root_mm": 0.08,
+      "r_tip_mm": 0.025,
+      "clump": 0.6,
+      "clump_m": 0.02,
+      "kink_m": 0.002,
+      "strand_col": 0.25,
+      "back": -0.5,
+      "dark": 0.12
+     },
+     {
+      "al": [
+       0.0,
+       0.1
+      ],
+      "z": [
+       0.25,
+       0.72
+      ],
+      "dark": 0.12,
+      "len_m": 0.45,
+      "share": 0.6,
+      "lift_deg": 10,
+      "tip_lift_deg": 0,
+      "gravity": 0.6,
+      "r_root_mm": 0.09,
+      "r_tip_mm": 0.03,
+      "clump": 0.7,
+      "clump_m": 0.02,
+      "kink_m": 0.012,
+      "strand_col": 0.25,
+      "col_mul": 0.9,
+      "back": 0.6
+     }
+    ],
+    "note": "fibres/fur.py FUR json (19 Dec owner-marked mane gap fixed)"
    }
   },
   {
