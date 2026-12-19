@@ -32,12 +32,14 @@ info = {'time': t, 'res': int(res), 'cam_pos': b2t(cam.location), 'cam_quat_thre
         'sun_dir_three': b2t(sd), 'sun_energy': sun.data.energy if sun else 0, 'objects': [o.name for o in sc.objects][:60]}
 json.dump(info, open(out + '_cycles.json', 'w'), indent=1); print('MATCH_CYCLES', json.dumps(info)[:400])
 # Grey-card pass (?grey in the game): every surface 18% grey Lambert-ish, no maps: isolates light + tone from materials
+GREY_RGB = [float(v) for v in os.environ.get('GREY_RGB', '0.18,0.18,0.18').split(',')]  # a saturated card tests tone/light chroma too
 if os.environ.get('GREY', '1') == '1':
   for mat in bpy.data.materials:
     if not mat.node_tree: continue
     for nd in mat.node_tree.nodes:
       if nd.type == 'BSDF_PRINCIPLED':
-        for k in ('Base Color', 'Normal', 'Roughness', 'Metallic', 'Alpha'):
+        keep = os.environ.get('KEEP', '').split(',')  # e.g. KEEP='Base Color,Normal': diagnose which input differs
+        for k in [k for k in ('Base Color', 'Normal', 'Roughness', 'Metallic', 'Alpha') if k not in keep]:
           for l in list(nd.inputs[k].links): mat.node_tree.links.remove(l)
-        nd.inputs['Base Color'].default_value = (0.18, 0.18, 0.18, 1); nd.inputs['Roughness'].default_value = 0.8; nd.inputs['Metallic'].default_value = 0.0; nd.inputs['Alpha'].default_value = 1.0
+        nd.inputs['Base Color'].default_value = (*GREY_RGB, 1); nd.inputs['Roughness'].default_value = 0.8; nd.inputs['Metallic'].default_value = 0.0; nd.inputs['Alpha'].default_value = 1.0
   sc.render.filepath = out + '_cycles_grey.png'; bpy.ops.render.render(write_still=True); print('GREY_DONE')

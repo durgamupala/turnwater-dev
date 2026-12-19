@@ -118,9 +118,7 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
   const mats = await Promise.all(names.map((n) => groundMaterial(n)));
   const layers = await new THREE.TextureLoader().loadAsync(base + 'layers.webp'); layers.colorSpace = THREE.NoColorSpace;
   const rockT = await new THREE.TextureLoader().loadAsync(base + 'rock.webp'); rockT.colorSpace = THREE.NoColorSpace;
-  // dry ground is a weak reflector: the pipelines export it with KHR_materials_specular 0.3 (GAME_FREEZE render.materials);
-  // at the default 1.0 a grassy slope seen at a low angle turns into a white sky-sheen
-  const m = new THREE.MeshPhysicalMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0, specularIntensity: 0.15 }); // see ground.ts
+  const m = new THREE.MeshPhysicalMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0, specularIntensity: 0.3 }); // dry ground: KHR_materials_specular 0.3 as the pipelines export it (GAME_FREEZE render.materials). A scan is a flat photo of a ground that grass blades really shade and mask: at 1.0 (the hall plane match, steep view) a meadow seen at a walker's grazing angle turns into a white sky-sheen
   const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, tRock: { value: rockT }, uTile: { value: 3.0 } };
   names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
   m.onBeforeCompile = (sh) => {

@@ -13,7 +13,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const q = new URLSearchParams(location.search);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 30000);
-  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon');
+  // the valley floor below the light probe: meadow (leafy + sparse grass, ground.ts GROUND_ALBEDO mean)
+  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon', q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);

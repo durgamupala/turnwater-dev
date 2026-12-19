@@ -39,26 +39,66 @@ export function viewTransform(rgb: number[]): number[] {
 const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
 
 // Renders the scene in scene-linear light to a float target, then exposure + Blender's view transform to the screen.
+// Blender's view transform (baked LUT), then what qa/camera_post.py adds to every pipeline photo (prop_shot CAMERA_POST=1:
+// the judged sheets all carry it): lateral chromatic aberration, 3x3 lens softness mixed 35%, cos^4-like vignette (25% at
+// the corners), the in-camera tanh S-curve about the frame's mean luma (TONE 1.7) and luminance-dependent sensor noise.
+// Pass 1: scene HDR -> exposure -> view LUT -> display sRGB into a mipmapped target (its top mip = the frame mean).
+// Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
 export class Look {
-  exposureEv = 0; private rt: THREE.WebGLRenderTarget; private quad: THREE.Mesh; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private qs = new THREE.Scene();
+  exposureEv = 0; post = 1; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
+    const ps = new URLSearchParams(location.search).get('post'); if (ps !== null) this.post = Number(ps);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false,
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    this.disp = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    this.q1 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
       fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; varying vec2 vUv;
         vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
         void main(){ vec3 c = max(texture2D(tScene, vUv).rgb * uExp, vec3(${(2 ** LOG_MIN).toExponential()}));
           vec3 t = clamp((log2(c) - ${LOG_MIN.toFixed(1)}) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_N - 1) / LUT_N).toFixed(6)} + ${(0.5 / LUT_N).toFixed(6)};
           gl_FragColor = vec4(enc(clamp(texture(tLut, t.bgr).rgb, 0.0, 1.0)), 1.0); }` }));
-    this.qs.add(this.quad);
+    this.q2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tDisp: { value: this.disp.texture }, uTexel: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uMaxLod: { value: 0 }, uK: { value: 1 }, uTone: { value: 1.7 }, uSeed: { value: 0 }, uM: { value: Number(new URLSearchParams(location.search).get('postm') ?? -1) } },
+      depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
+      fragmentShader: /* glsl */ `uniform sampler2D tDisp; uniform vec2 uTexel, uRes; uniform float uMaxLod, uK, uTone, uSeed, uM; varying vec2 vUv;
+        vec3 D(vec2 uv){ return textureLod(tDisp, uv, 0.0).rgb; }
+        float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423) + uSeed); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+        float gauss(vec2 p){ float u = max(hash(p), 1e-6), v = hash(p + 17.3); return sqrt(-2.0 * log(u)) * cos(6.2831853 * v); }
+        void main(){
+          vec2 c = vec2(0.5); float k = uK;
+          // lateral CA: red magnified, blue shrunk about the centre
+          vec3 o = vec3(D(c + (vUv - c) / (1.0 + 0.0012 * k)).r, D(vUv).g, D(c + (vUv - c) / (1.0 - 0.0012 * k)).b);
+          vec3 bl = vec3(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) bl += D(vUv + vec2(x, y) * uTexel); bl /= 9.0;
+          o = o * (1.0 - 0.35 * k) + bl * 0.35 * k;
+          vec2 r = (vUv - c) * uRes / (0.5 * length(uRes)); o *= 1.0 - 0.25 * k * dot(r, r);
+          float g = 1.0 + (uTone - 1.0) * k;
+          if (g > 1.0) {
+            // frame mean luma after the vignette: top mip of the display image x mean vignette (1 - 0.25k/3)
+            vec3 mm = vec3(0.0); for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) mm += textureLod(tDisp, (vec2(i, j) + 0.5) / 8.0, max(uMaxLod - 4.0, 0.0)).rgb;
+            float m = dot(mm / 64.0, vec3(0.2126, 0.7152, 0.0722)) * (1.0 - 0.25 * k / 3.0); if (uM >= 0.0) m = uM;
+            vec3 A = mix(vec3(m), vec3(1.0 - m), step(vec3(m), o));
+            vec3 z = clamp((o - m) / max(A, vec3(1e-3)) * g, -15.0, 15.0); vec3 e2 = exp(2.0 * z);
+            o = m + A * (e2 - 1.0) / (e2 + 1.0);
+          }
+          float sig = (0.012 * sqrt(clamp((o.r + o.g + o.b) / 3.0, 0.0, 1.0)) + 0.004) * k;
+          vec2 px = floor(vUv * uRes);
+          o += gauss(px) * sig + vec3(gauss(px + 3.1), gauss(px + 5.7), gauss(px + 9.3)) * sig * 0.35;
+          gl_FragColor = vec4(clamp(o, 0.0, 1.0), 1.0); }` }));
+    this.s1.add(this.q1); this.s2.add(this.q2);
   }
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
-    if (this.rt.width !== s.x || this.rt.height !== s.y) this.rt.setSize(s.x, s.y);
-    r.setRenderTarget(this.rt); r.render(scene, camera); r.setRenderTarget(null);
-    (this.quad.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
-    r.render(this.qs, this.cam);
+    if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); }
+    r.setRenderTarget(this.rt); r.render(scene, camera);
+    (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
+    if (this.post <= 0) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
+    r.setRenderTarget(this.disp); r.render(this.s1, this.cam); r.setRenderTarget(null);
+    const u = (this.q2.material as THREE.ShaderMaterial).uniforms;
+    u.uTexel.value.set(1 / s.x, 1 / s.y); u.uRes.value.set(s.x, s.y); u.uMaxLod.value = Math.floor(Math.log2(Math.max(s.x, s.y)));
+    u.uK.value = this.post; u.uSeed.value = (this.frame++ % 64) * 0.137;
+    r.render(this.s2, this.cam);
   }
 }
 
@@ -80,12 +120,25 @@ export interface Sky { time: string; data: SkyTime; env: THREE.Texture; backdrop
 
 let skyJson: Promise<{ times: Record<string, SkyTime> }> | null = null;
 
-export async function loadSky(renderer: THREE.WebGLRenderer, base: string, time = 'late_afternoon'): Promise<Sky> {
+// ground: linear albedo of the ground the subject stands on. The lower half of the sky HDR is the photographer's
+// ground (bluish, ~0.6 W/m2 here); in the pipeline's Cycles shot the subject only ever sees its own lit ground plane
+// below, so the light probe's lower hemisphere is replaced by that ground: radiance = albedo * (E_sun sin el + E_sky) / pi.
+export async function loadSky(renderer: THREE.WebGLRenderer, base: string, time = 'late_afternoon', ground?: THREE.Color): Promise<Sky> {
   skyJson ??= fetch(base + 'sky/sky.json').then((r) => r.json());
   const data = (await skyJson).times[time];
   const hdr = await new HDRLoader().setDataType(THREE.HalfFloatType).loadAsync(base + `sky/env_${time}.hdr`);
   hdr.mapping = THREE.EquirectangularReflectionMapping;
-  const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(hdr).texture; pm.dispose();
+  const rgb0 = data.sun_irradiance_rgb, sinEl = Math.sin(Math.max(0, THREE.MathUtils.degToRad(data.sun_elevation_deg)));
+  let probe: THREE.DataTexture = hdr;
+  if (ground) {
+    const im0 = hdr.image as { data: Uint16Array; width: number; height: number }; const d = im0.data.slice();
+    const L = [0, 1, 2].map((c) => [ground.r, ground.g, ground.b][c] * (rgb0[c] * sinEl + data.sky_irradiance_rgb[c]) / Math.PI);
+    const h = [0, 1, 2].map((c) => THREE.DataUtils.toHalfFloat(L[c]));
+    for (let y = Math.ceil(im0.height / 2); y < im0.height; y++) for (let x = 0; x < im0.width; x++) { const i = (y * im0.width + x) * 4; d[i] = h[0]; d[i + 1] = h[1]; d[i + 2] = h[2]; }
+    probe = new THREE.DataTexture(d, im0.width, im0.height, THREE.RGBAFormat, THREE.HalfFloatType); probe.mapping = THREE.EquirectangularReflectionMapping;
+    probe.colorSpace = hdr.colorSpace; probe.minFilter = probe.magFilter = THREE.LinearFilter; probe.flipY = hdr.flipY; probe.needsUpdate = true;
+  }
+  const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(probe).texture; pm.dispose();
   // the camera sees the same world HDR the pipeline's camera sees (Blender world at strength 1), not a graded photo
   const backdrop = hdr;
   // mean sky radiance just above the horizon (0-6 deg), all round: the colour distant land fades into
