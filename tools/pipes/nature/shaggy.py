@@ -35,6 +35,49 @@ def rest_geo():
   F = np.array(SPEC.get('fwd', [0, -1, 0]), float); al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
   ev.to_mesh_clear()
 rest_geo()
+if SPEC.get('head_remesh'):   # review 19 Dec: crown = loose thin flaps -> voxel-remesh the head (horns kept) into one closed skin,
+  hr = SPEC['head_remesh']    # carry UVs + bone weights over from the original, overlap a band at the neck
+  sc_ = SPEC.get('scale', 1); hz_ = SPEC.get('horn_z', 0.62); a0 = hr.get('al', 0.8)
+  head_f, horn_f = [], set()
+  for f in bm.faces:
+    c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
+    if al_ <= a0 or zf_ < 0.25: continue
+    if zf_ > hz_ + hr.get('horn_keep_dz', 0.06) and bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.15) * sc_)[0] is not None: horn_f.add(f.index); continue
+    head_f.append((f.index, al_))
+  src = body.copy(); src.data = body.data.copy(); bpy.context.scene.collection.objects.link(src); src.modifiers.clear()
+  hd = body.copy(); hd.data = body.data.copy(); bpy.context.scene.collection.objects.link(hd); hd.modifiers.clear(); hd.name = 'head_remesh'
+  keep = {i for i, _ in head_f}
+  bmx = bmesh.new(); bmx.from_mesh(hd.data); bmx.faces.ensure_lookup_table()
+  bmesh.ops.delete(bmx, geom=[f for f in bmx.faces if f.index not in keep], context='FACES'); bmx.to_mesh(hd.data); bmx.free()
+  for o_ in bpy.context.selected_objects: o_.select_set(False)
+  bpy.context.view_layer.objects.active = hd; hd.select_set(True)
+  ls_ = max(hd.matrix_world.to_scale()); vox = hr.get('voxel_m', 0.012) / ls_
+  md = hd.modifiers.new('th', 'SOLIDIFY'); md.thickness = hr.get('shell_m', 0.03) / ls_; md.offset = -1; md.use_even_offset = False   # scan skin is open: thicken so the voxel pass sees a volume
+  with bpy.context.temp_override(object=hd): bpy.ops.object.modifier_apply(modifier='th')
+  md = hd.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = vox; md.use_smooth_shade = True
+  print('SHAGGY head piece faces', len(hd.data.polygons))
+  with bpy.context.temp_override(object=hd): bpy.ops.object.modifier_apply(modifier='rm')
+  print('SHAGGY remeshed faces', len(hd.data.polygons))
+  md = hd.modifiers.new('sm', 'SMOOTH'); md.factor = hr.get('smooth', 0.6); md.iterations = hr.get('smooth_iters', 6)
+  with bpy.context.temp_override(object=hd): bpy.ops.object.modifier_apply(modifier='sm')
+  hd.vertex_groups.clear()
+  for g in src.vertex_groups: hd.vertex_groups.new(name=g.name)
+  if not hd.data.uv_layers: hd.data.uv_layers.new(name=src.data.uv_layers[0].name)
+  md = hd.modifiers.new('dt', 'DATA_TRANSFER'); md.object = src
+  md.use_vert_data = True; md.data_types_verts = {'VGROUP_WEIGHTS'}; md.vert_mapping = 'POLYINTERP_NEAREST'; md.layers_vgroup_select_src = 'ALL'; md.layers_vgroup_select_dst = 'NAME'
+  md.use_loop_data = True; md.data_types_loops = {'UV'}; md.loop_mapping = 'POLYINTERP_NEAREST'
+  with bpy.context.temp_override(object=hd): bpy.ops.object.modifier_apply(modifier='dt')
+  hd.data.materials.clear(); hd.data.materials.append(body.data.materials[0])
+  cut = {i for i, a_ in head_f if a_ > a0 + hr.get('overlap_al', 0.03)}   # original head faces go; a thin band at the neck stays under the remeshed skin
+  bmx = bmesh.new(); bmx.from_mesh(body.data); bmx.faces.ensure_lookup_table()
+  bmesh.ops.delete(bmx, geom=[bmx.faces[i] for i in cut], context='FACES'); bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if not v.link_faces], context='VERTS'); bmx.to_mesh(body.data); bmx.free()
+  for o_ in bpy.context.selected_objects: o_.select_set(False)
+  hd.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = body
+  REMESH_START = len(body.data.polygons)   # faces from here on are the remeshed head skin
+  with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, hd]): bpy.ops.object.join()
+  print('SHAGGY after join body faces', len(body.data.polygons), 'hd alive', 'head_remesh' in bpy.data.objects)
+  bpy.data.objects.remove(src); body.data.update(); bm.free(); rest_geo()
+  print('SHAGGY head remeshed: head faces', len(head_f), 'horn kept', len(horn_f), 'cut', len(cut), 'voxel', round(vox, 4))
 if SPEC.get('head_smooth'):   # review 19 Dec: image-to-3D head = crumpled flaky lumps -> smooth the head below the horns (weights untouched)
   hs = SPEC['head_smooth']; al_v = (V @ F - amin) / aptp; zf_v = (V[:, 2] - lo[2]) / H
   hornf = set(); hornv = set()   # crown flaps are thin too: only horn ABOVE the crown (horn_keep_dz) is kept. horn verts (thin tubes, found by inward ray like the horn texel mask) + a 2-ring margin stay put
@@ -68,14 +111,19 @@ uvl = bm.loops.layers.uv.active
 from PIL import Image, ImageDraw
 mk_h = Image.new('L', (W_, H_), 0); mk_f = Image.new('L', (W_, H_), 0); mk_r = Image.new('L', (W_, H_), 0); dh, df, dr = ImageDraw.Draw(mk_h), ImageDraw.Draw(mk_f), ImageDraw.Draw(mk_r)
 hz = SPEC.get('horn_z', 0.62); hoof_band = SPEC.get('hoof_band', 0.07)
+rm_polys, mz_polys = [], []
 for f in bm.faces:
   c = f.calc_center_median(); zf = (c.z - lo[2]) / H; al = (np.array(c[:]) @ F - amin) / aptp
   poly = [(l[uvl].uv.x * W_, (1 - l[uvl].uv.y) * H_) for l in f.loops]
   if zf < hoof_band: df.polygon(poly, fill=255)
+  elif f.index >= globals().get('REMESH_START', 10 ** 9):
+    rm_polys.append(poly)
+    if al > SPEC.get('muzzle_al', 2): mz_polys.append(poly)   # dark moist muzzle so the face reads   # remeshed head skin: always coat (its UVs come from flaps that were horn-coloured)
   elif zf > hz + SPEC.get('horn_tex_dz', 0.0) and al > 0.75:   # crown flaps are thin too: horn colour only above the crown
     h1 = bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.15) * SPEC.get('scale', 1))
     if h1[0] is not None: dh.polygon(poly, fill=255)
     if h1[0] is not None and zf < hz + SPEC.get('horn_ring', 0.07): dr.polygon(poly, fill=255)   # dark keratin ring at the horn base
+for poly in rm_polys: dh.polygon(poly, fill=0); dr.polygon(poly, fill=0)
 horn = np.array(mk_h)[::-1] > 0; hoof = np.array(mk_f)[::-1] > 0   # Blender pixels are bottom-up
 col = px[..., :3]; lum = col.mean(2, keepdims=True); rel = lum / max(float(np.median(lum)), 1e-4)
 tgt = lin(SPEC['coat_srgb']); mix = SPEC.get('coat_mix', 0.85)
@@ -83,6 +131,9 @@ coat = col * (1 - mix) + np.clip(tgt[None, None, :] * SPEC.get('body_gain', 0.8)
 coat = np.where(hoof[..., None], lin(SPEC.get('hoof_srgb', [70, 62, 55]))[None, None, :] * np.clip(rel, 0.6, 1.4), coat)
 hc_ = lin(SPEC['horn_srgb']) * np.clip(rel, 0.5, 1.6) ** 0.5 if SPEC.get('horn_srgb') else col   # one keratin colour: no pale blotches
 px[..., :3] = np.where(horn[..., None], hc_, coat)
+mk_m = Image.new('L', (W_, H_), 0); dm = ImageDraw.Draw(mk_m)
+for poly in mz_polys: dm.polygon(poly, fill=255)
+mz = np.array(mk_m)[::-1] > 0; px[..., :3] = np.where(mz[..., None], lin(SPEC.get('muzzle_srgb', [44, 38, 34]))[None, None, :] * np.clip(rel, 0.7, 1.3), px[..., :3])
 ring = np.array(mk_r)[::-1] > 0; print('SHAGGY horn ring texels', int(ring.sum())); px[..., :3] = np.where(ring[..., None], lin(SPEC.get('horn_ring_srgb', [58, 50, 42]))[None, None, :] * np.clip(rel, 0.7, 1.3), px[..., :3])
 im2 = bpy.data.images.new(ID + '_coat', W_, H_); im2.pixels.foreach_set(px.ravel()); im2.file_format = 'PNG'; im2.pack()
 bsdf.inputs['Base Color'].links[0].from_node.image = im2

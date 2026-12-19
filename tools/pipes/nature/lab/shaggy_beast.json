@@ -38,8 +38,8 @@
   "leg_len": 0.15,
   "rump_len": 0.3,
   "drape": 0.75,
-  "forelock_len": 0.22,
-  "forelock_dz": 0.1
+  "forelock_len": 0.12,
+  "forelock_dz": 0.08
  },
  "lod": [
   [
@@ -85,16 +85,6 @@
   "muzzle_al": 0.965
  },
  "rel_floor": 0.7,
- "head_smooth": {
-  "al": 0.8,
-  "al_max": 0.93,
-  "z_max": 0.95,
-  "iters": 10,
-  "factor": 0.35,
-  "horn_keep_dz": 0.06,
-  "flap_m": 0,
-  "flap_dz": 0.14
- },
  "horn_ring": 0.1,
  "horn_ring_srgb": [
   58,
@@ -108,5 +98,14 @@
   120,
   100
  ],
- "horn_tex_dz": 0.06
+ "horn_tex_dz": 0.06,
+ "head_remesh": {
+  "al": 0.8,
+  "voxel_m": 0.013,
+  "smooth": 0.6,
+  "smooth_iters": 6,
+  "overlap_al": 0.03,
+  "horn_keep_dz": 0.06
+ },
+ "muzzle_al": 0.965
 }
