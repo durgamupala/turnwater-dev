@@ -59,3 +59,5 @@ hw20f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20f hw_rope_to
 hw20g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20g hw_lift_cell
 # 19 Dec: sky-tram passes every CPU gate (photo vs eye-checked refs -3.3/0.56, colour, top, sheen, world, audit, detail): final pod check
 hw21a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21a hw_skytram_cabin
+# 19 Dec: island judged by its materials (coordinator): fetch + sheet the steel-plate cladding refs for the eye check, then the island run
+hwrefs2: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs2 hw_district_island
