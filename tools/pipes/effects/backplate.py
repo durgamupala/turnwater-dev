@@ -49,6 +49,15 @@ def composite(fl, P, S):
   # S: {'height': card height as share of plate height, 'bottom': card bottom row as share, 'albedo': smoke albedo,
   #     'tile': True for sheets that cover the whole view (rain, snow)}
   H, W = P.shape[:2]; out = P.copy()
+  if S.get('copies'):
+    # a field of vents (fumaroles, hot springs): the same card again at other places/depths, far ones first so near
+    # ones cover them. copies [[x_centre, bottom, height, frame_shift], ...] as shares of the plate (19 Dec: every
+    # real fumarole photo is a steaming FIELD; one plume over a plain landscape scored rank 0 whatever the plate)
+    fl_all = S.get('_frames'); i_ = S.get('_i', 0)
+    for c_ in sorted(S['copies'], key=lambda c: c[2]):
+      f_ = fl if fl_all is None else fl_all[(i_ + int(c_[3] if len(c_) > 3 else 0)) % len(fl_all)]
+      out = composite(f_, out, dict(S, copies=None, x=c_[0], bottom=c_[1], height=c_[2]))
+    S = dict(S, copies=None)
   amb = P.reshape(-1, 3).mean(0) * S.get('light_gain', 1.6)          # scene light reaching the effect ~ plate average
   if S.get('tile'):
     # a tiling sheet sits some metres away: tile_scale = card width as share of the view (2 m sheet, ~6 m view)
@@ -69,7 +78,7 @@ def composite(fl, P, S):
     ch = int(H * S.get('height', 0.55)); cw = max(1, int(fl.shape[1] * ch / fl.shape[0]))
     if cw > W: cw = W; ch = int(fl.shape[0] * W / fl.shape[1])
     im = resize_premult(fl, (cw, ch))
-    y0 = int(H * S.get('bottom', 0.88)) - ch; x0 = (W - cw) // 2
+    y0 = int(H * S.get('bottom', 0.88)) - ch; x0 = int(W * S.get('x', 0.5) - cw / 2)
     yc0, xc0 = max(0, -y0), max(0, -x0); y0, x0 = max(0, y0), max(0, x0); im = im[yc0:yc0 + H - y0, xc0:xc0 + W - x0]
   hh, ww = im.shape[:2]; a = im[..., 3:4]
   if S.get('cast_light', 0) and not S.get('tile'):
@@ -163,10 +172,11 @@ def context_frames(flip_dir, out_dir, S, every=1, base=None):
   os.makedirs(out_dir, exist_ok=True)
   P = context_plate(base[1] if base else S); F = bed_front(base[1] if base else S, P.shape)
   bfl = sorted(glob.glob(os.path.join(base[0], '*.png'))) if base else []
-  outs = []
-  for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
+  outs = []; FL = sorted(glob.glob(os.path.join(flip_dir, '*.png')))
+  if S.get('copies'): S = dict(S, _frames=[np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255 for f in FL])   # copies play shifted in time
+  for i, f in enumerate(FL[::every]):
     fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
-    Si = S
+    Si = dict(S, _i=i * every) if S.get('copies') else S
     if bfl:
       bf = np.asarray(Image.open(bfl[i % len(bfl)]).convert('RGBA'), np.float32) / 255; Pi = composite(bf, P, base[1])
       if S.get('base_light', 0):
