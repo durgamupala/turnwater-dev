@@ -116,7 +116,12 @@
   "wear_trim": true,
   "wear_paint": true,
   "grime": 0.3,
-  "grime_h": 1.2
+  "grime_h": 1.2,
+  "roof": [
+   0.12,
+   0.042,
+   0.032
+  ]
  },
  "engine": {
   "need": "vehicle",

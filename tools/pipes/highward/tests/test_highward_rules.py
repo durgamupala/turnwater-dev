@@ -118,9 +118,10 @@ TMP = {}
 # (name, item, spec patch, geometry ops, words that must appear in the fit issues). Positions: fit frame (x, y from
 # the centre, z from the lowest point). Numbers are read off the clean builds' fit.json (function block).
 FAULTS = [
-  # glass bridge: girders, crowd, rail, width, glass floor
-  ('bridge_shallow_girders', 'hw_glass_bridge', {'fit.girder_h': 0.9}, None, ['deflection', 'first vertical frequency']),
-  ('bridge_thin_girder_walls', 'hw_glass_bridge', {'fit.girder_t': 0.004}, None, ['girder stress']),
+  # glass suspension bridge (19 Dec): cables, towers, anchors, crowd, rail, width, glass floor
+  ('bridge_thin_cables', 'hw_glass_bridge', {'fit.cable_r': 0.02}, None, ['main cable stress']),
+  ('bridge_thin_tower_walls', 'hw_glass_bridge', {'fit.tower_t': 0.006}, None, ['tower leg buckles']),
+  ('bridge_few_anchor_bolts', 'hw_glass_bridge', {'fit.anchor_bolts': 2}, None, ['cable anchor']),
   ('bridge_light_crowd', 'hw_glass_bridge', {'fit.crowd_kpa': 2.5}, None, ['crowd_kpa']),
   ('bridge_rail_cut_down', 'hw_glass_bridge', {}, [{'op': 'drop_faces', 'box': [[-15, 1.0, 2.55], [15, 2.2, 3.5]]}], ['handrail']),
   ('bridge_planter_in_the_way', 'hw_glass_bridge', {}, [{'op': 'add_box', 'c': [0.37, 0.6, 2.2], 's': [1.2, 0.5, 1.2]}], ['clear width']),
