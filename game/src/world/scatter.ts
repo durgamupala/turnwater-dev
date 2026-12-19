@@ -65,7 +65,7 @@ class Layer {
   tiles = new Map<string, Inst[]>();
   constructor(public name: string, public variants: Variant[], cap: number, public radius: number, public lod0: number, group: THREE.Group, shadow: boolean) {
     variants.forEach((vr, vi) => ([vr.lod0, vr.lod1] as Part[][]).forEach((parts, lod) => parts.forEach((part) => {
-      const im = new THREE.InstancedMesh(part.geo, part.mat, cap); im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false;
+      const im = new THREE.InstancedMesh(part.geo, part.mat, cap); im.name = `${name}#${lod}`; im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false;
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); this.meshes.push({ im, v: vi, lod, part });
     })));
   }
@@ -115,7 +115,10 @@ export class Scatter {
     for (const [names, key] of [[['island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02'], 'woods'], [['fir_sapling_medium', 'pine_sapling_medium', 'shrub_03', 'shrub_04'], 'scrub']] as const) {
       for (const n of names) {
         const vs = await loadVariants(n).catch(() => [] as Variant[]); if (!vs.length) continue;
-        const L = new Layer(n, vs, 900, 260, 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+        // phones (quality < 0.5): trees to 180 m, and the far (LOD1) trees cast no shadow: 2,400 LOD1 trees in three
+        // cascades were ~100 M triangles a frame
+        const low = q < 0.5; const L = new Layer(n, vs, low ? 480 : 900, low ? 180 : 260, 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+        if (low) for (const e of L.meshes) if (e.lod === 1) e.im.castShadow = false;
       }
     }
     return s;

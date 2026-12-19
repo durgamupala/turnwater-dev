@@ -31,6 +31,14 @@ async function boot() {
     (window as any).__ready = 'orbit';
   }
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); update(dt); look.render(scene, camera); });
+  // ?stats: frame time, draw calls and triangles for the whole frame (all Look passes), for phone budgets
+  const stats = q.has('stats') ? document.createElement('div') : null; let ft = 1 / 60;
+  if (stats) { Object.assign(stats.style, { position: 'fixed', right: '8px', top: '8px', color: '#0f0', font: '12px monospace', background: 'rgba(0,0,0,.5)', padding: '4px', zIndex: '9' }); document.body.appendChild(stats); renderer.info.autoReset = false; }
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.1); ft += (dt - ft) * 0.05; if (stats) renderer.info.reset();
+    update(dt); look.render(scene, camera);
+    if (stats) { const i = renderer.info; (window as any).__stats = { ms: ft * 1000, calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures };
+      stats.textContent = `${(ft * 1000).toFixed(1)} ms  ${i.render.calls} calls  ${(i.render.triangles / 1e6).toFixed(2)} Mtri  ${i.memory.textures} tex`; }
+  });
 }
 boot().catch((e) => { document.getElementById('hud')!.textContent = String(e?.message ?? e); console.error(e); });
