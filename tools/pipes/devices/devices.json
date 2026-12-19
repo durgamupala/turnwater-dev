@@ -776,7 +776,7 @@
    "recipe": "rawhide_rattle",
    "name": "rawhide rattle with river pebbles",
    "era": "I",
-   "photo_query": "rawhide rattle | Native American rawhide rattle | rawhide hand rattle with wooden handle | met:rawhide rattle | met:gourd rattle",
+   "photo_query": "met:rattle | met:gourd rattle | rawhide rattle | hide rattle | ceremonial rattle | gourd rattle",
    "not": [
     "a plastic maraca",
     "a baby rattle",
@@ -787,9 +787,15 @@
     "a notched rasp"
    ],
    "not_title": [
-    "logo",
+    "among the pueblo",
+    "baby",
     "drawing",
-    "painting"
+    "forestry",
+    "logo",
+    "painting",
+    "rattlesnake",
+    "snake",
+    "toy"
    ],
    "control": "wooden_axe",
    "density": 500,
@@ -1099,7 +1105,7 @@
    "recipe": "wood_chisel",
    "name": "wood chisel",
    "era": "IV",
-   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel | firmer chisel | woodworking chisel | socket chisel | oi:Chisel | met:chisel",
+   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel | firmer chisel | woodworking chisel | socket chisel | oi:Chisel | met:chisel | oil:Chisel | chisel tool | old chisel",
    "not_title": [
     "Model chisel",
     "Model of a chisel",
