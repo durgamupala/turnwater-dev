@@ -165,7 +165,7 @@
    0.025
   ],
   "keel_scan": {
-   "tex": "metal_plate_02",
+   "tex": "exterior_wall_cladding",
    "scale": 0.06,
    "contrast": 0.7
   }
