@@ -56,6 +56,7 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.node
 RIM = float(opt('--rim', '0'))   # back light: bright coil edges so each coil separates up close (launch lead 20 Dec)
 for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)) + ((((0.0, 0.8, 0.5), RIM), ((0.6, 0.5, 0.2), RIM * 0.5)) if RIM > 0 else ()):
   l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = 1.0; l.location = loc; sc.collection.objects.link(l)
+  if loc[1] > 0: l.data.color = (1.0, 0.72, 0.5)   # rim warm: a cool/white rim read as silver springs up close (launch lead 20 Dec)
   from mathutils import Vector; l.rotation_euler = (Vector((0, 0, Lc / 2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
 ATL = os.path.join(OUTD, 'ama_coils_atlas.png'); sc.render.filepath = ATL; bpy.ops.render.render(write_still=True)

@@ -107,7 +107,7 @@ if LMF:
 if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
   hairf = hairf | (shellf & ~in_face(C, FCJ))
 BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf headband is modern -> plain hide or plant-fibre band
-bandv = np.zeros(len(C), bool)
+bandv = np.zeros(len(C), bool); bandcut = np.zeros(len(C), bool)
 if BAND and bandf.any():   # computed before growth so ringlets rooted on/against the band are dropped too
   if LMF:   # landmark rule (20 Dec): above the brows, outside the face oval, not hair-like; print = bright, blue, or vivid
     _sk = (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.2) & (sat < 0.62) & (lum < 0.4)   # forehead skin (caught on the first try)
@@ -122,8 +122,14 @@ if BAND and bandf.any():   # computed before growth so ringlets rooted on/agains
     _A = coo_matrix((np.ones(len(_r)), (_r, _tv.ravel() if _tv.ndim == 2 else _tv)), shape=(len(_fi), _nv)).tocsr(); _ff = (_A @ _A.T)
     _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
     bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
-    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.01)   # orange print specks along the edge
-    bandv |= head & ~oval & np.isfinite(_ob) & (sat > 0.42) & (lum > 0.1) & ~_sk
+    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.015)   # orange / white print specks along the edge and by the ears
+    bandv |= head & ~oval & np.isfinite(_ob) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25))) & ~_sk
+    # opening (erode then dilate), OFF by default: cut shards fell back to shell = darkened print showing (20 Dec)
+    _OP = float(opt('--band-open', '0')); _nb = head & ~bandv
+    _de, _ = cKDTree(C[_nb]).query(C[bandv], distance_upper_bound=max(_OP, 1e-4)); _core = np.nonzero(bandv)[0][~np.isfinite(_de)]
+    if _OP > 0 and len(_core):
+      _do, _ = cKDTree(C[_core]).query(C, distance_upper_bound=_OP * 1.15); bandcut = bandv & ~np.isfinite(_do); bandv &= ~bandcut
+      rep['band_shards_cut'] = int(bandcut.sum())
     _htop = np.percentile(C[hairf, 2], 99.5) if hairf.any() else top
     tuft = bandv & (C[:, 2] > _htop + 0.004); rep['band_tuft_faces'] = int(tuft.sum())   # scarf knot tails sticking up: removed
   else:
@@ -194,7 +200,7 @@ if BAND and bandf.any():
   _hc = {'hide': (0.075, 0.045, 0.026, 1), 'fibre': (0.16, 0.12, 0.07, 1)}[BAND]
   bb_.inputs['Base Color'].default_value = _hc   # constant: glTF export drops procedural nodes
   bb_.inputs['Roughness'].default_value = 0.85; bb_.inputs['Specular IOR Level'].default_value = 0.2
-  me.materials.append(bm_); bi_ = len(me.materials) - 1; mi[fpoly[bandv]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_' + BAND] = int(bandv.sum())
+  me.materials.append(bm_); bi_ = len(me.materials) - 1; mi[fpoly[bandv]] = bi_; mi[fpoly[bandcut]] = si; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_' + BAND] = int(bandv.sum())
 if tuft.any():
   import bmesh
   _bm = bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _del = set(fpoly[tuft].tolist())
