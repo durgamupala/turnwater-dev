@@ -54,7 +54,7 @@ export interface Sway { h: number; amp: number; flutter: number }   // h = typic
 const swayMats = new Map<string, THREE.Material>();
 export function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
   const key = m.uuid + (upNormals ? 'n' : '') + sw.h + ':' + sw.amp + ':' + sw.flutter; let f = swayMats.get(key); if (f) return f;
-  f = m.clone(); const W = wind.dir;
+  f = m.clone(); const W = wind.dir; if ((f as any).alphaTest > 0) f.alphaToCoverage = true;   // leaf/blade cut edges anti-aliased by MSAA coverage
   f.onBeforeCompile = (sh) => {
     sh.uniforms.uWindT = wind.t; sh.uniforms.uWindS = wind.strength;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWindT; uniform float uWindS;')

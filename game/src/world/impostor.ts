@@ -16,7 +16,8 @@ export class Impostor {
     this.u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tA: { value: null }, tN: { value: null }, uSize: { value: new THREE.Vector2() }, uCentre: { value: new THREE.Vector2() },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunE: { value: new THREE.Color() }, uSkyE: { value: new THREE.Color() } }]);
     this.u.tA.value = albedo; this.u.tN.value = normal; this.u.uSize.value.copy(size); this.u.uCentre.value.copy(centre);
-    const m = new THREE.ShaderMaterial({ uniforms: this.u, fog: true, alphaToCoverage: false,
+    const m = new THREE.ShaderMaterial({ uniforms: this.u, fog: true, alphaToCoverage: true,   // MSAA scene target (look.ts samples 4): soft crown edges against the sky, not stair-steps
+     
       vertexShader: `uniform vec2 uSize, uCentre; varying vec2 vUv; varying float vA; varying float vYaw;
         #include <common>
         #include <fog_pars_vertex>
@@ -37,7 +38,7 @@ export class Impostor {
         vec4 view(sampler2D t, float k) { k = mod(k, ${N}.0); return texture2D(t, vec2((k + vUv.x) / ${N}.0, vUv.y)); }
         void main() {
           float f = mod(vA / (2.0 * PI) * ${N}.0, ${N}.0); float k0 = floor(f), m = f - k0;
-          vec4 a0 = view(tA, k0), a1 = view(tA, k0 + 1.0); vec4 a = mix(a0, a1, m); if (a.a < 0.5) discard;
+          vec4 a0 = view(tA, k0), a1 = view(tA, k0 + 1.0); vec4 a = mix(a0, a1, m); float cov = clamp((a.a - 0.5) / max(fwidth(a.a), 1e-4) + 0.5, 0.0, 1.0); if (cov <= 0.0) discard;
           a.rgb /= max(a.a, 1e-3);   // mips average leaf colour with the clear (0,0,0,0) background: undo, or every crown gets a dark rim
           vec4 n0 = view(tN, k0), n1 = view(tN, k0 + 1.0); vec4 nm = mix(n0, n1, m); vec3 nv = normalize(nm.xyz / max(nm.a, 1e-3) * 2.0 - 1.0);
           // view-space normal of the bake (x right, y up, z toward that bake camera) -> world, through the view's azimuth and the tree's yaw
@@ -45,7 +46,7 @@ export class Impostor {
           vec3 n = normalize(nv.x * right + nv.y * vec3(0.0, 1.0, 0.0) + nv.z * back);
           float ndl = max(0.0, dot(n, uSunDir) * 0.7 + 0.3);   // wrapped: leaves pass light
           // 0.5: a crown shades its own inside (the real tree gets that from its shadow maps and AO, the card cannot)
-          gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * 0.5 / PI, 1.0);
+          gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * 0.5 / PI, cov);
           #include <fog_fragment>
         }` });
     this.u = m.uniforms; this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
