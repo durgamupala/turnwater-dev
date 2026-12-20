@@ -831,5 +831,21 @@
   "review_image": "review/highward_19dec/hw_skytram_cabin_p101.jpg",
   "decided": "2026-12-20T05:45Z",
   "note": "Decided by asset thread on the owner bar, by eye + p101 gates. Rework (PR 326: taller glazing, tapered floor pan, hanger ~1 cabin tall, FILL 0.3): photo PASS (rank 0.625, realness passes), paste/sheen/world/motion PASS. Reads as a real aerial tram next to the Masada/Owakudani cabins. Colour FIX is marginal (saturation 0.12 at the 0.12 limit; top sat ratio 0.80 vs control 0.92) and the material audit still has ~70% of albedo texels > linear 0.3 (white body panels). POSTLAUNCH notes: white panels down to ~0.6 sRGB, a touch more red saturation, roof less washed out; cabin still a little long/railcar-like. p100 (prelaunch) note superseded."
+ },
+ "hw_district_island": {
+  "status": "prelaunch",
+  "pipeline": "highward",
+  "job": "CPU build 20 Dec, no pod",
+  "review_image": "review/highward_19dec/hw_district_island_cpu_20dec.png",
+  "decided": "2026-12-20T06:30Z",
+  "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). Island realness -3.3..-3.9 on material crops but rank 0.13-0.27. By eye (CPU field shot): a plain beige tiled lift hull, panels flat and untextured, seam bands read clean; right form, plain finish. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
+ },
+ "hw_glass_bridge": {
+  "status": "prelaunch",
+  "pipeline": "highward",
+  "job": "CPU build 20 Dec, no pod",
+  "review_image": "review/highward_19dec/hw_glass_bridge_cpu_20dec.png",
+  "decided": "2026-12-20T06:30Z",
+  "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-ups for its materials. By eye: suspension footbridge form reads right (towers, catenary, hangers, glass deck); white towers and pale abutments plain. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
  }
 }

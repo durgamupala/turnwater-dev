@@ -673,6 +673,18 @@
    "status": "postlaunch",
    "glb": "pipes/p101/results/hw21b/final/hw_skytram_cabin.glb",
    "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
+  },
+  "hw_district_island": {
+   "status": "prelaunch",
+   "glb": "pipes/hw20/hw_district_island.glb",
+   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
+  },
+  "hw_glass_bridge": {
+   "status": "prelaunch",
+   "glb": "pipes/hw20/hw_glass_bridge.glb",
+   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
   }
  },
  "ask_threads": {},
