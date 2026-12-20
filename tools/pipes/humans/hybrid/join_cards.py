@@ -21,9 +21,14 @@ if sk and sh:
   si = {n.image.colorspace_settings.name == 'sRGB': n.image for n in sk.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.name != 'nrm'}
   for n in list(sh.node_tree.nodes):
     if n.type != 'TEX_IMAGE' or not n.image: continue
-    if n.image.colorspace_settings.name == 'sRGB': n.image = si.get(True, n.image)
-    else: sh.node_tree.nodes.remove(n)   # matte hair: a skin roughness map made the jaw-side locks glossy grey lumps
+    sh.node_tree.nodes.remove(n)   # shell = plain dark hair colour (hair thread 20 Dec: a skin texture on it shows as glossy lumps)   # matte hair: a skin roughness map made the jaw-side locks glossy grey lumps
   bs = next((n for n in sh.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-  if bs: bs.inputs['Roughness'].default_value = float(os.environ.get('SHELL_ROUGH', '0.85'))
+  if bs:
+    bs.inputs['Roughness'].default_value = float(os.environ.get('SHELL_ROUGH', '0.85'))
+    c = [float(x) for x in os.environ.get('SHELL_RGB_LIN', '0.018,0.012,0.009').split(',')]
+    for l in list(bs.inputs['Base Color'].links): sh.node_tree.links.remove(l)
+    bs.inputs['Base Color'].default_value = (*c, 1)
+    for k in ('Specular IOR Level', 'Coat Weight', 'Sheen Weight'):
+      if k in bs.inputs and not bs.inputs[k].is_linked: bs.inputs[k].default_value = 0.3 if k == 'Specular IOR Level' else 0.0
   print('SHELL_TEX', [n.image.name for n in sh.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image])
 bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True); print('JOINED', len(new))
