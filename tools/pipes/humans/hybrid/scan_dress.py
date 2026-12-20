@@ -252,19 +252,32 @@ if BT0:
   Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; coat.data.vertices.foreach_set('co', loc.ravel()); coat.data.update()
   # sleeve BVH (after the cut) to measure its inner radius
   _t = coat.data.copy(); _t.transform(coat.matrix_world); _cb = bmesh.new(); _cb.from_mesh(_t); bpy.data.meshes.remove(_t); cbv = _BV.FromBMesh(_cb); _cb.free()
-  NA = 48; RW = 10; Vs = []; Fs = []; WT = []
+  NA = int(E('DRESS_BAND_NA', '96')); RW = int(E('DRESS_BAND_RW', '16')); Vs = []; Fs = []; WT = []
   for b_, h, ax, L in segs:
     u = np.cross(ax, [0, 0, 1.0]); u /= np.linalg.norm(u); w = np.cross(ax, u); base = len(Vs)
     ts = np.linspace(BT0 - BOV, BT1, RW)
+    RS = np.zeros((RW, NA)); RC = np.zeros((RW, NA)); DV = []
+    for k in range(NA):
+      a = 2 * np.pi * k / NA; DV.append(np.cos(a) * u + np.sin(a) * w)
     for j, tt in enumerate(ts):
-      org = h + ax * tt * L; s_ = (tt - (BT0 - BOV)) / max(1e-6, BT1 - (BT0 - BOV))
+      org = h + ax * tt * L
       for k in range(NA):
-        a = 2 * np.pi * k / NA; dirv = np.cos(a) * u + np.sin(a) * w
-        hs = sbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.12); Rs = (hs[0] - _V(org.tolist())).length if hs[0] is not None else 0.03
-        hc = cbv.ray_cast(_V((org + dirv * (Rs + 0.0005)).tolist()), _V(dirv.tolist()), 0.06)
-        Rc = (hc[0] - _V(org.tolist())).length - 0.001 if hc[0] is not None else Rs + 0.008
-        ss = s_ * s_ * (3 - 2 * s_); R_ = max(Rs + BG, (1 - ss) * Rc + ss * (Rs + BG))
-        Vs.append(org + dirv * R_)
+        dirv = DV[k]; hs = sbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.12); RS[j, k] = (hs[0] - _V(org.tolist())).length if hs[0] is not None else np.nan
+        hc = cbv.ray_cast(_V((org + dirv * ((RS[j, k] if RS[j, k] == RS[j, k] else 0.03) + 0.0005)).tolist()), _V(dirv.tolist()), 0.06)
+        RC[j, k] = (hc[0] - _V(org.tolist())).length - 0.001 if hc[0] is not None else np.nan
+    # rays that missed or caught a stray scan flap made spikes (v7v): fill misses from the ring, median + smooth
+    from scipy.ndimage import median_filter as _mf, uniform_filter1d as _u1
+    for A_ in (RS, RC):
+      for j in range(RW):
+        r_ = A_[j]; ok = r_ == r_
+        if not ok.any(): r_[:] = np.nanmedian(A_) if np.isfinite(A_).any() else 0.03; continue
+        r_[~ok] = np.median(r_[ok])
+      A_[:] = _u1(_mf(A_, size=(1, 9), mode='wrap'), 5, axis=1, mode='wrap'); A_[:] = _u1(A_, 3, axis=0, mode='nearest')
+    RC = np.minimum(RC, RS + BG + 0.015)
+    for j, tt in enumerate(ts):
+      org = h + ax * tt * L; s_ = (tt - (BT0 - BOV)) / max(1e-6, BT1 - (BT0 - BOV)); ss = s_ * s_ * (3 - 2 * s_)
+      for k in range(NA):
+        R_ = max(RS[j, k] + BG, (1 - ss) * RC[j, k] + ss * (RS[j, k] + BG)); Vs.append(org + DV[k] * R_)
     for j in range(RW - 1):
       for k in range(NA):
         k2 = (k + 1) % NA; Fs.append((base + j * NA + k, base + j * NA + k2, base + (j + 1) * NA + k2, base + (j + 1) * NA + k))
@@ -272,6 +285,7 @@ if BT0:
   uvl = bme.uv_layers.new(name='UVMap')
   for p_ in bme.polygons:
     for li, vi in zip(p_.loop_indices, p_.vertices): uvl.data[li].uv = ((vi % NA) / NA * 0.9 + 0.05, ((vi // NA) % RW) / RW * 0.3 + 0.3)
+  for p_ in bme.polygons: p_.use_smooth = True   # flat faces read as faceted paper cards (v7s review)
   cb = bpy.data.objects.new('hide_coat_ama_long_cuffband', bme); bpy.context.scene.collection.objects.link(cb); bme.materials.append(coat.data.materials[0])
   # weights: average of the 6 nearest scan vertices
   gn = {g.index: g.name for g in so.vertex_groups}; _, nn = skd.query(np.array(Vs), k=6); acc = {}
@@ -319,6 +333,12 @@ if BP > 0:
     if o.type == 'MESH' and o.name.startswith('belt_pouch_belt'):
       for v in o.data.vertices: v.co += v.normal * BP
       for p_ in o.data.polygons: p_.use_smooth = True   # faceted roll read as crumpled foil
+      _bs = bmesh.new(); _bs.from_mesh(o.data)
+      for _ in range(int(E('DRESS_BELT_SMOOTH', '6'))): bmesh.ops.smooth_vert(_bs, verts=list(_bs.verts), factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+      _bs.to_mesh(o.data); _bs.free()
+      if hasattr(o.data, 'free_normals_split'): o.data.free_normals_split()
+      try: bpy.context.view_layer.objects.active = o; bpy.ops.mesh.customdata_custom_splitnormals_clear()
+      except Exception: pass
       o.data.update(); print('DRESS belt pushed', o.name, flush=True)
 # upper-arm scan faces: drop only those within DRESS_SLEEVE_CM of a garment (sleeve-edge shards); the rest of her
 # real upper arm stays (the D arm under it is lighter and showed as a seam)
