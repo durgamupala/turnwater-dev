@@ -55,6 +55,24 @@ shellf |= head & np.isfinite(_dd) & (lum < 0.4) & ~_skin_hue & (sat < 0.35) & ~_
 bandf = head & (C[:, 2] > top - 0.12) & (sat > 0.35) & (lum > 0.2); rep['band_faces'] = int(bandf.sum())
 P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
 hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -fn, fn)
+# face thread rule (20 Dec, --lm MediaPipe 478 landmarks raycast on the rest figure): shell faces inside the face oval and
+# in the throat (under the jaw, in front of the neck) are skin, never shell: pulled in + darkened they showed as black
+# shards on her throat under the strands. Rest figure faces -y.
+LMF = opt('--lm', '')
+if LMF:
+  from matplotlib.path import Path as MP
+  L3 = np.array([q if q is not None else [np.nan] * 3 for q in json.load(open(LMF))], float)
+  OV = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
+  ov = L3[OV][:, [0, 2]]; ov = ov[~np.isnan(ov).any(1)]; chin = L3[152]
+  oval = MP(ov).contains_points(C[:, [0, 2]]) & (C[:, 1] < chin[1] + 0.06) & (C[:, 2] > chin[2] + 0.005)
+  throat = (C[:, 2] < chin[2] + 0.02) & (C[:, 1] < chin[1] + 0.09) & (np.abs(C[:, 0] - chin[0]) < float(opt('--throat-w', '0.065')))   # 0.11 also took the jaw-side locks: raw grey lumps beside the neck
+  rep['lm_oval_faces'] = int((shellf & oval).sum()); rep['lm_throat_faces'] = int((shellf & throat).sum())
+  shellf &= ~(oval | throat); hairf &= ~(oval | throat)
+  # front hairline (face thread rule, 20 Dec): shell under the headband/temples darkened + pulled = jagged black triangles
+  # in 3/4 and profile; left as the scan's own short scalp hair it reads clean. Roots stay (strands still grow there).
+  fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2]))
+  hl = (C[:, 2] > brow_z + 0.01) & (C[:, 1] < fh[1] + float(opt('--hl-depth', '0.11'))) & (np.abs(C[:, 0] - fh[0]) < float(opt('--hl-half', '0.10')))
+  rep['lm_hairline_faces'] = int((shellf & hl).sum()); shellf &= ~hl
 if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
   hairf = hairf | (shellf & ~in_face(C, FCJ))
 idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)

@@ -7,7 +7,7 @@ const r=new THREE.WebGLRenderer({antialias:true}); r.setPixelRatio(devicePixelRa
 const sc=new THREE.Scene(); sc.background=new THREE.Color(0x8a8d92);
 sc.add(new THREE.HemisphereLight(0xdfe6ef,0x4a4038,1.4)); const k=new THREE.DirectionalLight(0xffffff,2.6); k.position.set(1,1.4,1.6); sc.add(k); const rim=new THREE.DirectionalLight(0xffffff,1.2); rim.position.set(-1,1,-1.5); sc.add(rim);
 const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,0.05,20);
-const L=new GLTFLoader(); const fig=await L.loadAsync(q.get('f')||'both.glb'); const h={scene:fig.scene};
+const L=new GLTFLoader(); const fig=await L.loadAsync(q.get('f')||'both.glb'); const h={scene:fig.scene}; if(q.get('h')){ const hh=await L.loadAsync(q.get('h')); hh.scene.traverse(o=>{if(o.isMesh)o.material.name='ama_coils_mat'}); fig.scene.add(hh.scene); }
 fig.scene.traverse(o=>{if(o.name==='Icosphere')o.visible=false}); sc.add(fig.scene);
 const uni={uTime:{value:T},uWind:{value:wind}};
 { h.scene.traverse(o=>{ if(o.isMesh && o.material.name==='ama_coils_mat'){ o.visible=hair; const m=o.material; m.alphaTest=0.35; m.transparent=false; m.side=THREE.DoubleSide; m.alphaToCoverage=true; m.vertexColors=true;

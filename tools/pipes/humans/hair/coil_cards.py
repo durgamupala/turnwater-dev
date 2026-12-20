@@ -38,14 +38,20 @@ ai = bpy.data.images.load(ATL); px = np.array(ai.pixels[:], np.float32).reshape(
 _, (iy, ix) = ndimage.distance_transform_edt(~op, return_indices=True); px[..., :3] = px[iy, ix, :3]
 ai.pixels.foreach_set(px.ravel()); ai.filepath_raw = ATL; ai.file_format = 'PNG'; ai.save(); bpy.data.images.remove(ai)
 # ---- 2. cards from ringlet centrelines
-H = np.load(RINGS).astype(float); Mr, K = H.shape[:2]
+H = np.load(RINGS).astype(float)
+KEEP = int(opt('--keep', '0'))   # phone LODs (launch budget 20 Dec: hair ~19k tris LOD0, ~3k LOD1): farthest-point subset of ringlets by root, cards widened
+if 0 < KEEP < len(H):
+  r0 = H[:, 0]; sel = [int(np.argmax(r0[:, 2]))]; dmin = np.linalg.norm(r0 - r0[sel[0]], axis=1)
+  for _ in range(KEEP - 1): j = int(np.argmax(dmin)); sel.append(j); dmin = np.minimum(dmin, np.linalg.norm(r0 - r0[j], axis=1))
+  H = H[np.array(sel)]
+Mr, K = H.shape[:2]
 k = np.ones(9) / 9; S = np.stack([np.stack([np.convolve(np.pad(H[:, :, j], ((0, 0), (4, 4)), mode='edge')[i], k, 'valid') for i in range(Mr)]) for j in range(3)], -1)   # spine = helix smoothed
 SEG = int(opt('--seg', '6')); idx = np.linspace(0, K - 1, SEG + 1).round().astype(int); S = S[:, idx]
 hc = np.array([float(x) for x in opt('--head', ','.join(map(str, np.r_[H[:, 0, :2].mean(0), H[:, 0, 2].max() - 0.12])) ).split(',')])
 tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
 out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
-WID = float(opt('--width', '0.0165')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
+WID = float(opt('--width', '0.0165')) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
 cr = np.random.default_rng(5).integers(0, COLS, Mr); tone = np.random.default_rng(6).uniform(0.8, 1.15, Mr)
 # crossed pair per ringlet (+-CROSS about the spine): a single flat ribbon read as a drawn zigzag side-on (r1 phone check)
@@ -74,7 +80,7 @@ if FIGB:
   RIG_ARM = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 else:
   for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-ob = bpy.data.objects.new('ama_coils', me); bpy.context.scene.collection.objects.link(ob)
+ob = bpy.data.objects.new(opt('--name', 'ama_coils'), me); bpy.context.scene.collection.objects.link(ob)
 m = bpy.data.materials.new('ama_coils_mat'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
 tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(ATL); nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = float(opt('--cutoff', '0.35'))
 nt.links.new(tx.outputs['Alpha'], gt.inputs[0]); nt.links.new(gt.outputs[0], bs.inputs['Alpha'])   # glTF exporter -> alphaMode MASK, alphaCutoff
@@ -99,7 +105,8 @@ if FIGB or RIG:
     gH.add([i], float(w_), 'REPLACE')
     if w_ < 1: gS.add([i], float(1 - w_), 'REPLACE')
   ob.parent = arm; mo = ob.modifiers.new('arm', 'ARMATURE'); mo.object = arm; rep['rig'] = os.path.basename(RIG)
-GLB = os.path.join(OUTD, 'ama_with_coils.glb' if FIGB else 'ama_coils.glb')
+if opt('--no-cards', '0') == '1': bpy.data.objects.remove(ob, do_unlink=True); rep['tris'] = 0
+GLB = os.path.join(OUTD, opt('--glb', 'ama_with_coils.glb' if FIGB else 'ama_coils.glb'))
 bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', use_selection=False, export_yup=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False)
 rep['glb_kb'] = os.path.getsize(GLB) >> 10; json.dump(rep, open(os.path.join(OUTD, 'cards.json'), 'w'))
 print('COIL_CARDS', json.dumps(rep))
