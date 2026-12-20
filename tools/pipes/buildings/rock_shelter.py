@@ -43,7 +43,7 @@ def mouth_z(x):
   t = abs(x) / HM
   # a low pointed-round arch whose sides meet the floor at a slant (about 70 deg): a vertical jamb would have to be made
   # by quads between columns 3 cm apart whose wall points sit at very different heights, and the noise folds those
-  return -0.05 + (MZ + 0.05) * (1 - t ** 2.5) * (1 + 0.04 * nz(Vector((x * 0.9, 11, 0)))) if t < 1 else -0.05
+  return -0.05 + (MZ + 0.05) * (1 - t ** 2.5) * (1 + 0.05 * nz(Vector((x * 0.9, 11, 0))) + 0.035 * nz(Vector((x * 3.1, 12, 0)))) if t < 1 else -0.05
 Y0 = -0.53 * D - 0.45                                  # brow line; the camp floor centre comes out near the origin
 XW = HW + 3.6                                          # the cliff runs on past the recess on both sides, then dips into the ground
 XWL, XWR = XW - rnd.uniform(0.0, 0.9), XW - rnd.uniform(0.0, 0.9)
@@ -202,12 +202,23 @@ for x in XS:
     if CAVE and k < SEG_N[0] - 4:                       # cave chamber: broken rock, not a smooth dome. Large bulges, sharp
       cr = 1 - abs(nz(p, 0.75))                         # creases where joints opened, and on the vault flat scars where
       dsp += 0.3 * nz(p, 0.3) + 0.16 * (cr ** 3 - 0.3) + 0.06 * nz(p, 2.6)   # blocks have dropped out (stepped back into the rock)
+      # limestone breaks along bedding planes and joints: terrace the relief into ledges (each bed stands proud or is cut
+      # back by its own amount, sharp at the plane), so the walls read as stacked broken beds, not as clay
+      sh_ = int(os.environ.get('CAVE_LEDGES', '1'))
+      if sh_:
+        for z0_, z1_, hard_ in BEDS:
+          if z0_ <= z < z1_:
+            t_ = (z - z0_) / (z1_ - z0_); dsp += abs(ny) * (0.11 * hard_ + 0.05 * nz(Vector((x * 0.6, z0_ * 3, 0)))) * (1 - 0.6 * t_ ** 3) - 0.05 * math.exp(-(min(t_, 1 - t_) / 0.06) ** 2)
+            break
       if nzz < -0.4:
         sc_ = smooth(0.15, 0.3, nz(p, 0.45) + 0.12 * nz(p, 1.9)); dsp -= 0.22 * sc_ * smooth(1.2, 2.2, z)
       dsp *= 0.55 + 0.45 * smooth(0.3, 1.6, z)          # the lower walls are worn smoother by people and dust
+    if CAVE and k >= sum(SEG_N) and ny < -0.3:          # cave: the cliff face round the mouth is broken rock too, not a
+      cr2 = 1 - abs(nz(p, 0.6))                         # rendered wall: big bulges and bays, open joints, proud beds
+      dsp += (0.38 * nz(p, 0.25) + 0.2 * (cr2 ** 3 - 0.3) + 0.07 * nz(p, 2.2)) * smooth(0.0, 0.6, z) * (1 - 0.6 * math.exp(-(max(0.0, z - mouth_z(x)) / 0.35) ** 2) * (1 if abs(x) < HM + 0.3 else 0))
     dsp *= smooth(-0.05, 0.25, z)                       # the foot meets the floor clean (no lip to trip over)
     if CAVE and SEG_N[0] - 4 <= k < sum(SEG_N):         # inner front wall + arch underside near the jambs: neighbouring columns
-      dsp *= 1 - 0.8 * math.exp(-((abs(x) - HM) / 0.7) ** 2)   # sample them at different heights, so relief there folds the quads
+      dsp *= 1 - 0.7 * math.exp(-((abs(x) - HM) / 0.4) ** 2)   # sample them at different heights, so relief there folds the quads
     q = Vector((x + (0.006 if CAVE else 0.03) * nz(p, 2.3), y + ny * dsp, z + nzz * dsp))   # cave: columns 2-3 cm apart at the jambs, a 3 cm jitter folds them
     if k == 0: q.z = -0.05
     col.append(q)
@@ -247,16 +258,23 @@ def tone(p, n):
   c = 1.0 + 0.08 * nz(p, 0.4)
   if n.y < -0.5 and p.z > ZB * 0.7 and (not CAVE or p.y < Y0 + 0.4):   # rain runs down the face and drips off the brow: dark streaks
     st = nz(Vector((p.x * 3.5, 0, p.z * 0.25)), 1.0)
-    if st > 0.15: c *= 1 - 0.35 * min(1.0, (st - 0.15) * 3)
+    if CAVE:   # cave face: streaks broken up along their length and fainter (even comb-like stripes read as a texture)
+      st = st * (0.6 + 0.4 * nz(Vector((p.x * 0.8, 4, p.z * 1.1)))) - 0.05
+    if st > 0.15: c *= 1 - (0.22 if CAVE else 0.35) * min(1.0, (st - 0.15) * 3)
   if n.z > 0.5: c *= 0.9                                # weathered tops
+  g_ = 1.0
+  if CAVE and p.y < Y0 + 0.4 and n.y < 0.3:            # outside: weathered limestone greys down, with lichen and algae
+    lich = nz(p, 0.9) + 0.5 * nz(p, 3.3)               # patches (dark grey-green) and a damp darker band along the foot
+    c *= 0.72 - 0.22 * smooth(0.1, 0.7, lich) - 0.12 * smooth(1.2, 0.0, p.z)
+    g_ = 1.0 + 0.06 * smooth(0.2, 0.8, lich)
   c *= 1 - soot(p, n)
   dust = 0.12 * smooth(0.6, 0.0, p.z) * (1 if p.y > (Y0 + LIP if CAVE else Y0 + 0.2) else 0)   # pale dust on the wall foot inside (dry, scuffed)
-  return (min(1.0, c + dust), min(1.0, c * 0.97 + dust), min(1.0, c * 0.93 + dust), 1.0)
+  return (min(1.0, c + dust), min(1.0, c * 0.97 * g_ + dust), min(1.0, c * 0.93 + dust), 1.0)
 for i in range(len(cols) - 1):
   for k in range(NR - 1):
     f = bm.faces.new((V[i][k], V[i + 1][k], V[i + 1][k + 1], V[i][k + 1]))
     f.normal_update(); c = f.calc_center_median()
-    if f.normal.z > 0.55 and c.z > ZB + 0.6: f.material_index = 1
+    if f.normal.z > 0.55 and c.z > ZB + 0.6 and not CAVE: f.material_index = 1   # (cave: one rock; per-face moss read as blocky pixels)
     for l, (di, dk) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
       co = l.vert.co; n_ = f.normal                     # flanks and top take the scan from the side and from above, not stretched
       if CAVE:
@@ -649,6 +667,19 @@ if CAVE:   # breakdown: angular blocks that fell from the vault (the scars above
   for v in [v for v in bb.verts if not v.link_faces]: bb.verts.remove(v)
   uv_box(bb, 1.2); K.obj('breakdown_blocks', bb, M['stone'], root)
 
+if CAVE:   # the cave floor is not a plane: trodden hollows and humps, and a talus of grit banked against the wall feet.
+  # Kept level (0) under everything that stands on it, so nothing floats or sinks.
+  fl_me = floor.data; T_ = floor.matrix_world.inverted()
+  STAND = [(a.to_2d() if hasattr(a, 'to_2d') else a, r_) for a, r_ in AVOID] + [(HEARTH.to_2d(), RING_OUT + 0.25), (bc.to_2d(), max(BL_, BWD) / 2 + 0.2), (sc_.to_2d(), 0.9)]
+  for v in fl_me.vertices:
+    w_ = floor.matrix_world @ v.co
+    if w_.y < Y0 + 0.2: continue                       # outside: the apron keeps its own litter
+    keep = min([smooth(r_, r_ + 0.35, (w_.to_2d() - a).length) for a, r_ in STAND] + [1.0])
+    s_ = sd(Vector((w_.x, w_.y, 0.1)))
+    talus = 0.07 * smooth(0.6, 0.05, s_) * (0.6 + 0.4 * nz(w_, 1.3))
+    hump = 0.03 * nz(w_, 0.8) + 0.012 * nz(w_, 3.0)
+    w_.z = 0.005 + keep * max(-0.025, hump + talus); v.co = T_ @ w_
+  fl_me.update()
 # ---------------------------------------------------------------- where people sit, and places for the band's camp things
 K.marker('use_sit', HEARTH + Vector((0.9 * BS, -0.15, 0)), 'sit', {'height': 0.0})
 K.marker('use_sit_2', HEARTH + Vector((-0.15 * SS, -0.9, 0)), 'sit', {'height': 0.0})
