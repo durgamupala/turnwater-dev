@@ -38,12 +38,21 @@ for o in meshes:
             if l.to_socket.name == 'Base Color': img = n.image
   if img is None or not me.uv_layers: continue
   W, H = img.size; T = np.empty(W * H * img.channels, np.float32); img.pixels.foreach_get(T); T = T.reshape(H, W, -1)
+  if os.environ.get('CRACKS', '1') == '1':
+    from scipy.ndimage import median_filter
+    L_ = T[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    med = median_filter(L_, size=9)
+    crack = (L_ < 0.5 * med) & (med > 0.03)
+    if crack.any():
+      for ch in range(3): T[..., ch] = np.where(crack, median_filter(T[..., ch], size=9), T[..., ch])
+      img.pixels.foreach_set(T.ravel()); img.update(); img.pack()
+    rep.setdefault('cracks', {})[o.name] = int(crack.sum())
   mw = o.matrix_world; V = np.array([tuple(mw @ v.co) for v in me.vertices])
   me.calc_loop_triangles(); uvl = me.uv_layers.active.data
   acc = np.zeros((H, W), np.float32); col = np.zeros((H, W, 3), np.float32)
   rel = V - tgt; ix = (rel @ right / side + 0.5) * PW; iy = (0.5 - rel[:, 2] / side) * PH
   nrm = np.array([tuple((mw.to_3x3() @ p.normal).normalized()) for p in me.polygons])
-  n_tri = 0
+  n_tri = 0; painted_polys = []
   for lt in me.loop_triangles:
     vi = lt.vertices; z = V[list(vi), 2]
     if z.max() < bot + 0.02 * side: continue
@@ -72,17 +81,32 @@ for o in meshes:
     ys, xs = np.nonzero(ok); gyi, gxi = ys + y0, xs + x0
     ww = w[ok]; keep = ww > acc[gyi, gxi]
     acc[gyi[keep], gxi[keep]] = ww[keep]; col[gyi[keep], gxi[keep]] = smp[ok][keep]
-    n_tri += 1
+    n_tri += 1; painted_polys.append(lt.polygon_index)
   m_ = acc > 0
   if not m_.any(): continue
   # brightness match portrait -> body on the strongly projected texels (img2img lifts or drops exposure)
   lum = lambda c: c @ np.array([0.2126, 0.7152, 0.0722])
   strong = acc > 0.6
-  g = float(np.clip(np.median(lum(T[..., :3][strong])) / max(1e-4, np.median(lum(col[strong]))), 0.75, 1.3)) if strong.sum() > 50 else 1.0
+  # per-channel match to the body's own face texels (the concept's skin tone; Z-Image portraits come out warm/orange)
+  # brightness match to the body's own face texels, and 15% less saturation (Z-Image portraits come out warm/orange;
+  # a per-channel match to the clay face made it worse)
+  gl = float(np.clip(np.median(lum(T[..., :3][strong])) / max(1e-4, np.median(lum(col[strong]))), 0.8, 1.25)) if strong.sum() > 50 else 1.0
+  gray = lum(col)[..., None]; col = gray + (col - gray) * 0.85; g = np.full(3, gl)
   a_ = acc[..., None]
   T[..., :3] = T[..., :3] * (1 - a_) + np.clip(col * g, 0, 1) * a_
-  img.pixels.foreach_set(T.ravel()); img.update(); img.pack()
-  rep['objects'].append({'name': o.name, 'tris': n_tri, 'texels': int(m_.sum()), 'gain': round(g, 3)})
+  # image-to-3D atlases share texels between the face and far parts (back of head, legs showed portrait stripes), so
+  # the painted polygons get their own material + texture copy; everything else keeps the untouched original
+  imgB = img.copy(); imgB.name = img.name + '_face'; imgB.pixels.foreach_set(T.ravel()); imgB.update(); imgB.pack()
+  painted = set(painted_polys)
+  for mi, mat in enumerate(list(me.materials)):
+    if not mat: continue
+    matB = mat.copy(); matB.name = mat.name + '_face'
+    for n in matB.node_tree.nodes:
+      if n.type == 'TEX_IMAGE' and n.image == img: n.image = imgB
+    me.materials.append(matB); nb = len(me.materials) - 1
+    for pi in painted:
+      if me.polygons[pi].material_index == mi: me.polygons[pi].material_index = nb
+  rep['objects'].append({'name': o.name, 'tris': n_tri, 'texels': int(m_.sum()), 'gain': [round(float(x), 3) for x in g]})
 print('PROJECT', json.dumps(rep))
 if REP: json.dump(rep, open(REP, 'w'), indent=1)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB')

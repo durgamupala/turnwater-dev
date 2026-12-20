@@ -121,7 +121,14 @@ export class Tribe {
     // ?tribe=still (shots/eye checks): walkers stand at their start and talk
     const still = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tribe') === 'still';
     const walkers = new Set(use.filter((s) => s.path));
-    if (still) for (const s of use) if (s.path) { s.path = undefined; s.role = 'talk'; s.face = 0; }
+    // stood at the far bend of their loop (their starts sit near the hearth ring), then pushed >= 1.3 m apart
+    if (still) {
+      for (const s of use) if (s.path) { s.pos = s.path[1].clone(); s.path = undefined; s.role = 'talk'; s.face = 0; }
+      for (let it = 0; it < 8; it++) for (const a of use) for (const b of use) {
+        if (a === b) continue; const d = a.pos.clone().sub(b.pos); d.y = 0; const L = d.length();
+        if (L < 1.3) { const w = d.lengthSq() > 1e-6 ? d.normalize() : new THREE.Vector3(1, 0, 0); a.pos.addScaledVector(w, (1.3 - L) / 2); b.pos.addScaledVector(w, -(1.3 - L) / 2); }
+      }
+    }
     for (const s of use) {
       const g = got.get(s.who.file); if (!g) continue;
       const root = cloneSkinned(g.scene); root.name = 'tribe_' + s.who.id;
@@ -207,6 +214,9 @@ const stripped = new Map<string, THREE.AnimationClip>();
 function fitClip(clip: THREE.AnimationClip, k: number) {
   const key = clip.name + '@' + k; const c0 = stripped.get(key); if (c0) return c0;
   const c = clip.clone();
+  // rotations only (Ama face thread 20 Dec): the clip's per-bone translation tracks carry ANOTHER body's bone lengths;
+  // on Ama they pulled the head into the shoulders (collar over the mouth, torn cheek). Pelvis/root keep translation.
+  c.tracks = c.tracks.filter((t) => !/\.(position|scale)$/.test(t.name) || /(pelvis|root)\.position$/.test(t.name));
   // CMU takes turn the whole body (Idle_Talk faces ~180 deg off the root): take the clip's mean pelvis yaw about the
   // pelvis parent's up axis (local z under 'root') back out of pelvis rotation + position, so every clip faces forward
   const qt = c.tracks.find((t) => /pelvis\.quaternion$/.test(t.name));
