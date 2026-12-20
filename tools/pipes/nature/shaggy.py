@@ -192,6 +192,14 @@ mk_m = Image.new('L', (W_, H_), 0); dm = ImageDraw.Draw(mk_m)
 for poly in mz_polys: dm.polygon(poly, fill=255)
 mz = np.array(mk_m)[::-1] > 0; px[..., :3] = np.where(mz[..., None], lin(SPEC.get('muzzle_srgb', [44, 38, 34]))[None, None, :] * np.clip(rel, 0.7, 1.3), px[..., :3])
 ring = np.array(mk_r)[::-1] > 0; print('SHAGGY horn ring texels', int(ring.sum())); px[..., :3] = np.where(ring[..., None], lin(SPEC.get('horn_ring_srgb', [58, 50, 42]))[None, None, :] * np.clip(rel, 0.7, 1.3), px[..., :3])
+if BC:   # texels outside every UV chart take the nearest chart colour: bilinear taps and LOD bakes at chart edges read them (pale seam lines on the dark crest)
+  mk_c = Image.new('L', (W_, H_), 0); dc_ = ImageDraw.Draw(mk_c)
+  for f in bm.faces: dc_.polygon([(l[uvl].uv.x * W_, (1 - l[uvl].uv.y) * H_) for l in f.loops], fill=255)
+  cov = np.array(mk_c)[::-1] > 0; acc = px[..., :3] * cov[..., None]; cv = cov.astype(np.float32)
+  for _ in range(BC.get('dilate_px', 12)):
+    sa = sum(np.roll(np.roll(acc, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)); sc = sum(np.roll(np.roll(cv, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    new_ = (cv == 0) & (sc > 0); acc[new_] = sa[new_] / sc[new_][:, None]; cv[new_] = 1.0
+  px[..., :3] = np.where(cov[..., None], px[..., :3], acc)
 im2 = bpy.data.images.new(ID + '_coat', W_, H_); im2.pixels.foreach_set(px.ravel()); im2.file_format = 'PNG'; im2.pack()
 bsdf.inputs['Base Color'].links[0].from_node.image = im2
 print('SHAGGY body texels horn', int(horn.sum()), 'hoof', int(hoof.sum()))
@@ -360,6 +368,7 @@ def bake_lod(ob, res):
   for p_ in ob.data.polygons: p_.use_smooth = True
   for u in list(ob.data.uv_layers):
     if u.name != 'bake': ob.data.uv_layers.remove(u)
+  ob.data.uv_layers['bake'].name = 'UVMap'   # same name as the cards' UV layer: joined under another name, the cards read the bake UVs (zeros) = no strands
   bpy.data.objects.remove(src); print('SHAGGY baked', ob.name, res)
 
 lods = []

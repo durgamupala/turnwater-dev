@@ -129,7 +129,7 @@
    "mane",
    "forelock"
   ],
-  "pad_al": 0.08,
+  "pad_al": 0.12,
   "pad_z": 0.1,
   "dark_by_box": {
    "mane": 1.0,
