@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { url } from '../assets';
-import { loadSky, applySky, aimSun, Meter, Look } from '../look';
+import { loadSky, applySky, aimSun, Meter, Look , fitFieldCamera } from '../look';
 import { Terrain } from '../world/terrain';
 import { Scatter } from '../world/scatter';
 import { Camp, CAMP } from '../world/camp';
@@ -41,12 +41,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const phone = matchMedia('(pointer: coarse)').matches;
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
-  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; if (q.has('shot')) await camp.startRest(); }
+  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   const ctl = new Controls(renderer.domElement);
   const at = q.get('at') === 'camp' ? [CAMP.x + 16, CAMP.z + 9] : (q.get('at') ?? `${CAMP.x + 16},${CAMP.z + 9}`).split(',').map(Number);
   const lk = (q.get('look') ?? '60,-6').split(',').map(Number);
   ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
-  const eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
+  let eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true;
   if (/storm/.test(sky.time)) meter.target = 0.24;   // a storm reads dark: metering it to field grey made it an overcast noon
@@ -69,6 +69,13 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers, () => sky.ev) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
   // ?ch=2: chapter 2 "The Silent Lesson", lesson one (Hold the long spark, drag tinder under it in frozen time)
   const ch2 = q.get('ch') === '2' ? await LessonChapter.load(terrain, powers, () => sky.ev) : null;
+  if (ch2 && !q.has('look') && !q.has('at')) {   // open with the knapping place and all the tinder in frame, standing inside the camp ring
+    const pts = [(ch2 as any).S as THREE.Vector3, ...ch2.tinder.map((t) => t.home)], C = pts.reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    let best = 0, bs = 1e9; for (let k = 0; k < 32; k++) { const an = k / 32 * Math.PI * 2, x = C.x + Math.cos(an) * 2.6, z = C.z + Math.sin(an) * 2.6;
+      const ax = Math.atan2(C.z - z, C.x - x); let off = 0; for (const p of pts) { const d = Math.atan2(p.z - z, p.x - x) - ax; off = Math.max(off, Math.abs(Math.atan2(Math.sin(d), Math.cos(d)))); }
+      const sc = off + (Math.hypot(x - CAMP.x, z - CAMP.z) > 6 ? 1 : 0); if (sc < bs) { bs = sc; best = an; } }   // all tinder inside the narrow upright view, standing inside the tent ring
+    pos.set(C.x + Math.cos(best) * 2.6, 0, C.z + Math.sin(best) * 2.6); if (!q.has('h')) eye = 1.15; pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // crouched at the work
+    ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y, 2.6); }
   if (ch2) { scene.add(ch2.group); (window as any).__ch2 = ch2; const rc = new THREE.Raycaster();
     const ray = (e: PointerEvent) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); return rc.ray; };
     addEventListener('pointerdown', (e) => { if (e.target === renderer.domElement && ch2.grabAt(ray(e))) e.stopImmediatePropagation(); }, true);   // a grabbed item keeps the look-drag off
@@ -101,7 +108,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const sound = valleySound({ storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
-    if ((window as any).__ready) camp?.startRest(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
+    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); water?.update(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));

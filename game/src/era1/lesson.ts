@@ -38,11 +38,11 @@ export class LessonChapter {
     c.L.copy(c.ground(kx + 0.95, kz + 0.35));
     try { c.sparks = await Flipbook.load(url('fx/'), 'flint_sparks', c.sparkLight, -0.9); c.sparks.mesh.position.copy(c.S).add(new THREE.Vector3(0, -0.2, 0)); c.sparks.t = 1e9; c.group.add(c.sparks.mesh); } catch { c.sparks = null; }
     // tinder where it would be found: moss on the shaded ground, a fallen nest by the woods side, shavings by the work stone
-    const spots: [string, number, number][] = [['dry_moss', -1.9, 2.2], ['bird_nest', 2.2, 2.6], ['wood_shavings', -0.7, 1.4]];
+    const spots: [string, number, number][] = [['dry_moss', -1.9, 1.15], ['bird_nest', 2.2, 1.3], ['wood_shavings', -0.7, 0.85]]   // within arm's reach on a phone screen;
     for (const [id, ang, d] of spots) {
       try { const m = await loadModel(id); const x = kx + Math.cos(a + ang) * d, z = kz + Math.sin(a + ang) * d;
         const t: Tinder = { id, m, dry: DRY[id], home: c.ground(x, z), ring: new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })) };
-        const r = Math.max(m.size.x, m.size.z) / 2; t.ring.scale.setScalar(r + 0.04); t.ring.rotation.x = -Math.PI / 2;
+        const r = Math.max(m.size.x, m.size.z) / 2; t.ring.scale.setScalar((r + 0.12) / 0.75); t.ring.rotation.x = -Math.PI / 2;
         t.ring.userData.base = new THREE.Color(0.25 + 0.35 * t.dry, 0.3 + 0.12 * t.dry, 0.45 - 0.38 * t.dry);   // wet cold blue .. dry warm gold (display-relative)
         m.root.userData.tinder = t; c.put(t, t.home); c.group.add(m.root, t.ring); c.tinder.push(t);
       } catch { /* a missing item just isn't offered */ }
@@ -51,6 +51,9 @@ export class LessonChapter {
     c.group.add(c.spark, c.sparkL, c.ember, c.glow, c.mark); c.spark.visible = false;
     Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '16%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.appendChild(c.msg);
+    // objective, same place and style as chapters 1 and 4
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    document.body.appendChild(c.hud);
     const q = new URLSearchParams(location.search);
     if (q.has('fly')) c.flyT = Number(q.get('fly'));      // shots/tests: the long spark already in the air
     const put = q.get('place'); if (put) for (const id of put.split(',')) { const t = c.tinder.find((k) => k.id === id); if (t) c.put(t, c.L.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.1, 0, (Math.random() - 0.5) * 0.1))); }
@@ -73,7 +76,11 @@ export class LessonChapter {
   drop() { this.grab = null; }
   get dragging() { return !!this.grab; }
 
+  private hud = document.createElement('div'); private hudKey = '';
   update(dt: number, dtReal: number) {
+    { const step = this.state === 'caught' ? 3 : this.state === 'frozen' ? 1 : 0, key = String(step);
+      if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, t: string) => `${step > i ? '◆' : '◇'} ${t}`;
+        this.hud.innerHTML = 'THE SILENT LESSON<br>' + [mk(0, 'hold the long spark in the air'), mk(1, 'drag the driest tinder under it'), mk(2, 'let go and catch the ember')].join('<br>'); } }
     this.t += dt; const e = Math.pow(2, -this.ev()); this.sparkLight.setScalar(3 * e);
     if (this.msgT > 0 && (this.msgT -= dtReal) <= 0) this.msg.style.opacity = '0';
     // the strike: a shower every 2.6 s while the lesson is open; every second strike throws the long spark
@@ -95,7 +102,7 @@ export class LessonChapter {
     const show = this.frozen && this.state !== 'caught' ? 1 : 0;
     (this.mark.material as THREE.MeshBasicMaterial).opacity += (show * 0.7 - (this.mark.material as THREE.MeshBasicMaterial).opacity) * Math.min(1, dtReal * 6);
     this.mark.position.set(this.L.x, this.L.y + 0.02, this.L.z);
-    for (const t of this.tinder) { const mt = t.ring.material as THREE.MeshBasicMaterial; mt.opacity += (show * 0.55 - mt.opacity) * Math.min(1, dtReal * 6); }
+    for (const t of this.tinder) { const mt = t.ring.material as THREE.MeshBasicMaterial; mt.opacity += ((this.state === 'caught' ? 0 : show ? 0.6 : 0.45) - mt.opacity) * Math.min(1, dtReal * 6); }
     // one breath: the ember glow swells and dies
     if (this.emberT >= 0) { this.emberT += dt; const k = this.emberT < 0.6 ? this.emberT / 0.6 : Math.max(0, 1 - (this.emberT - 0.6) / 1.6);
       this.ember.intensity = 0.5 * e * k; (this.glow.material as THREE.MeshBasicMaterial).opacity = 0.8 * k;

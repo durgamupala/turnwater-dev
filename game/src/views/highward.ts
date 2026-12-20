@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { computeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { loadModel, url, type Model } from '../assets';
-import { loadSky, applySky, Meter, Look } from '../look';
+import { loadSky, applySky, Meter, Look , fitFieldCamera } from '../look';
 import { Terrain } from '../world/terrain';
 import { Water } from '../world/water';
 import { Controls } from '../controls';
@@ -113,7 +113,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
-    if (every > 0 && stations.length && (cutT += dt) > every) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; break; } } } camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (every > 0 && stations.length && (cutT += dt) > every) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; break; } } } fitFieldCamera(camera);
     const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const nx = pos.x + f.x * mv.y + r.x * mv.x, nz = pos.z + f.z * mv.y + r.z * mv.x;

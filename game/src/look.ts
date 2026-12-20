@@ -234,3 +234,10 @@ export class Meter {
     look.exposureEv = baseEv + this.offset;
   }
 }
+
+/** field lens on any screen: 35 mm (54.4 deg vertical) in landscape; in portrait the view widens so it keeps at least
+ *  ~46 deg across (a phone held upright no longer looks through a keyhole), capped at 85 deg vertical */
+export function fitFieldCamera(camera: THREE.PerspectiveCamera) {
+  const a = innerWidth / innerHeight, d = THREE.MathUtils.radToDeg;
+  camera.aspect = a; camera.fov = Math.min(85, Math.max(54.4, 2 * d(Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / a)))); camera.updateProjectionMatrix();
+}
