@@ -1,0 +1,74 @@
+# Scan clothes -> era clothes, step 1 (Blender): class every face of a scan-first figure's scan mesh by what it is
+# (skin, hair, top, bottoms, shoe), on the welded surface, so printed text/graphics on a T-shirt count as the shirt.
+# A face's class comes from its texture colour (3 corners + centre); unclear faces (print, shadowed seams) take the
+# majority of their welded neighbours over a few passes. Writes OUT.npz: uv tris (n,3,2), class per tri, names.
+#   blender -b -P scan_reclothe_cls.py -- RIG_bl.glb TEX.png OUT.npz
+# Class colours are tuned per scan by env (Ama 042: lavender tee, blue denim, white sneakers):
+#   RC_TOP_HUE 112-160, RC_BOT_HUE 88-112 (OpenCV hue 0-180), shoes = bright low-chroma under RC_SHOE_Z (m above floor)
+import bpy, sys, os, json
+import numpy as np
+from mathutils.kdtree import KDTree
+A = sys.argv[sys.argv.index('--') + 1:]; RIG, TEX, OUT = A[:3]
+E = lambda k, d: os.environ.get(k, d)
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=RIG)
+so = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_scan')); me = so.data
+img = bpy.data.images.load(TEX); W, H = img.size
+px = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(px); px = (px.reshape(H, W, 4)[..., :3] * 255).astype(np.uint8)
+me.calc_loop_triangles(); LT = me.loop_triangles; nt = len(LT)
+uvl = np.empty(len(me.loops) * 2); me.uv_layers.active.data.foreach_get('uv', uvl); uvl = uvl.reshape(-1, 2)
+TL = np.array([tuple(t.loops) for t in LT]); TV = np.array([tuple(t.vertices) for t in LT]); UV = uvl[TL]
+V = np.array([so.matrix_world @ v.co for v in me.vertices]); C3 = V[TV].mean(1)
+# sample: 3 corners pulled 20% in + centre
+pts = np.concatenate([0.8 * UV + 0.2 * UV.mean(1, keepdims=True), UV.mean(1, keepdims=True)], 1)   # (n,4,2)
+xi = np.clip((pts[..., 0] % 1) * (W - 1), 0, W - 1).astype(int); yi = np.clip((pts[..., 1] % 1) * (H - 1), 0, H - 1).astype(int)
+rgb = px[yi, xi].astype(float) / 255   # (n,4,3) image rows bottom-up = blender v
+def hsv(c):
+  mx, mn = c.max(-1), c.min(-1); d = mx - mn + 1e-9; r, g, b = c[..., 0], c[..., 1], c[..., 2]
+  h = np.where(mx == r, (g - b) / d % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 30   # opencv scale 0-180
+  return h, np.where(mx > 0, d / np.maximum(mx, 1e-9), 0), mx
+h, s, v = hsv(rgb)
+def vote(m): return m.mean(1) >= 0.5
+t0, t1 = map(float, E('RC_TOP_HUE', '112,160').split(',')); b0, b1 = map(float, E('RC_BOT_HUE', '88,112').split(','))
+top = vote((h >= t0) & (h <= t1) & (s > 0.16) & (v > 0.24)); bot = vote((h >= b0) & (h < b1) & (s > 0.12) & (v > 0.2))
+hair = vote((v < 0.22) & (s < 0.35)); skin = vote((h < 25) & (s > 0.28) & (v > 0.12) & (v < 0.85))
+gz = V[:, 2].min(); shoe = vote((s < 0.16) & (v > 0.6)) & (C3[:, 2] < gz + float(E('RC_SHOE_Z', '0.16')))
+NAMES = ['other', 'skin', 'hair', 'top', 'bottom', 'shoe']
+cls = np.zeros(nt, int)
+for k, m in ((1, skin), (2, hair), (3, top), (4, bot), (5, shoe)): cls[(cls == 0) & m] = k
+cls[top & bot] = 0   # mixed: decide by neighbours
+# welded adjacency (UV islands are split meshes): vertex key by position
+key = np.round(V / 2e-5).astype(np.int64); _, wid = np.unique(key, axis=0, return_inverse=True); wid = wid.ravel(); TW = wid[TV]
+from collections import defaultdict
+ef = defaultdict(list)
+for f, (a, b, c) in enumerate(TW):
+  for e in ((a, b), (b, c), (c, a)): ef[(min(e), max(e))].append(f)
+nb = [[] for _ in range(nt)]
+for fs in ef.values():
+  for f in fs:
+    nb[f].extend(g for g in fs if g != f)
+# unclear faces (print, seams): majority of neighbours over passes; then a smoothing pass for lone faces
+for it in range(int(E('RC_PASSES', '60'))):
+  ch = 0; new = cls.copy()
+  for f in np.nonzero(cls == 0)[0]:
+    c = [cls[g] for g in nb[f] if cls[g] > 0]
+    if c: new[f] = max(set(c), key=c.count); ch += 1
+  cls = new
+  if ch == 0: break
+for it in range(int(E('RC_SMOOTH', '3'))):
+  new = cls.copy()
+  for f in range(nt):
+    c = [cls[g] for g in nb[f]]
+    if len(c) >= 2:
+      m = max(set(c), key=c.count)
+      if m != cls[f] and c.count(m) >= 2 and cls[f] in (3, 4) and m in (3, 4): new[f] = m   # only top/bottom flips
+  cls = new
+# torso faces still 'other' with no classed neighbours: nearest classed face in 3D
+left = np.nonzero(cls == 0)[0]
+if len(left):
+  kd = KDTree(int((cls > 0).sum())); ids = np.nonzero(cls > 0)[0]
+  for i, f in enumerate(ids): kd.insert(C3[f], i)
+  kd.balance()
+  for f in left: cls[f] = cls[ids[kd.find(C3[f])[1]]]
+rep = {n: int((cls == k).sum()) for k, n in enumerate(NAMES)}
+np.savez_compressed(OUT, uv=UV.astype(np.float32), cls=cls.astype(np.int8), z=C3[:, 2].astype(np.float32), names=np.array(NAMES))
+print('RECLOTHE_CLS', OUT, json.dumps(rep))
