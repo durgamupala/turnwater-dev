@@ -1,0 +1,12 @@
+{
+ "motion": "tribe_motion.glb",
+ "people": [],
+ "ama": {
+  "id": "ama_era1",
+  "file": "ama_era1_lod0.glb",
+  "lod1": "ama_era1_lod1.glb",
+  "height": 1.65,
+  "kind": "woman"
+ },
+ "credits": []
+}

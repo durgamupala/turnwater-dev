@@ -6,6 +6,7 @@ import { Scatter } from '../world/scatter';
 import { Grass } from '../world/grass';
 import { Reeds } from '../world/reeds';
 import { Camp, CAMP } from '../world/camp';
+import { Tribe } from '../world/tribe';
 import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
@@ -46,6 +47,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
+  const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene);
   const ctl = new Controls(renderer.domElement);
   const at = q.get('at') === 'camp' ? [CAMP.x + 16, CAMP.z + 9] : (q.get('at') ?? `${CAMP.x + 16},${CAMP.z + 9}`).split(',').map(Number);
   const lk = (q.get('look') ?? '60,-6').split(',').map(Number);
@@ -115,7 +117,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
-    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); water?.update(dt);
+    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));

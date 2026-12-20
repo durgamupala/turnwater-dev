@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "b716b8e72cbe8902b3e2b73bef958530dc12b637",
+ "agole_commit": "41000a86f209cb7095ca2337b0ad8555139740c9",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -76,12 +76,12 @@
    "source": "judged sheet job"
   },
   "wild_horse": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "nature",
    "src": "pipes/nature19/wild_horse.glb",
    "file": "wild_horse.glb",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v5 asset thread, by eye: warm dun, dark points, open eye, slimmer barrel; side views read as a real dun pony. Still PRELAUNCH only for the mane: a blotchy",
-   "source": "nature CPU build 20 Dec v5 (flb540 9cd0384d): v4 + slimmed barrel"
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec asset thread: redo done over v1-v6 (warm dun, dark points, open eye, slim barrel, lit mane wisps); reads as a real dun pony at game distance. POSTLAUNCH: ",
+   "source": "nature CPU build 20 Dec v6 (flb540 f5e32cfa): v5 + lit mane wisps"
   },
   "era7_lightjet": {
    "status": "prelaunch",
