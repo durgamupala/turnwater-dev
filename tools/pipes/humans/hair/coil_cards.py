@@ -32,6 +32,11 @@ for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)):
   from mathutils import Vector; l.rotation_euler = (Vector((0, 0, Lc / 2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
 ATL = os.path.join(OUTD, 'ama_coils_atlas.png'); sc.render.filepath = ATL; bpy.ops.render.render(write_still=True)
+# bleed colour into the transparent texels (mip levels averaged hair with black/white there = pale card fringes on the phone)
+from scipy import ndimage
+ai = bpy.data.images.load(ATL); px = np.array(ai.pixels[:], np.float32).reshape(AT, AT, 4); op = px[..., 3] > 0.05
+_, (iy, ix) = ndimage.distance_transform_edt(~op, return_indices=True); px[..., :3] = px[iy, ix, :3]
+ai.pixels.foreach_set(px.ravel()); ai.filepath_raw = ATL; ai.file_format = 'PNG'; ai.save(); bpy.data.images.remove(ai)
 # ---- 2. cards from ringlet centrelines
 H = np.load(RINGS).astype(float); Mr, K = H.shape[:2]
 k = np.ones(9) / 9; S = np.stack([np.stack([np.convolve(np.pad(H[:, :, j], ((0, 0), (4, 4)), mode='edge')[i], k, 'valid') for i in range(Mr)]) for j in range(3)], -1)   # spine = helix smoothed
