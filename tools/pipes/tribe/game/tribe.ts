@@ -12,7 +12,7 @@ import type { Terrain } from './terrain';
 // Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
 
 interface PersonEntry { id: string; file: string; lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
-interface TribeManifest { motion: string; people: PersonEntry[]; baby?: { file: string; bone: string; pos: number[]; rot: number[]; scale?: number; mother?: string } }
+interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; pos: number[]; rot: number[]; scale?: number; mother?: string } }
 type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
@@ -60,10 +60,10 @@ export class Tribe {
     const at = (a: number, d: number) => new THREE.Vector3(CAMP.x + Math.cos(a) * d, 0, CAMP.z + Math.sin(a) * d);
     const slots: { who: PersonEntry; role: Role; pos: THREE.Vector3; face: THREE.Vector3 | number; path?: THREE.Vector3[] }[] = [];
     const hearth = at(0, 0);
-    // hearth circle: elder + sitters facing the fire
+    // hearth circle round the stone fire pit at CAMP centre (game camp.ts): 1.2-2 m out, elder + workers facing the fire
     // (owner rejects hunched backs: CMU ground sits read as a rounded lump from behind, so the circle crouches to work or stands)
     const ring = [['elder', 'talk'], ['woman', 'stir'], ['man', 'talk'], ['woman', 'stir'], ['child', 'talk'], ['man', 'stir'], ['woman', 'talk'], ['teen', 'stir']] as const;
-    ring.forEach(([k, role], i) => { const a = (i / ring.length) * Math.PI * 2 + 0.3; slots.push({ who: pick(k, i), role, pos: at(a, (role === 'stir' ? 1.6 : 2.6) + (i % 2) * 0.3), face: hearth }); });
+    ring.forEach(([k, role], i) => { const a = (i / ring.length) * Math.PI * 2 + 0.3; slots.push({ who: pick(k, i), role, pos: at(a, (role === 'stir' ? 1.25 : 1.75) + (i % 2) * 0.2), face: hearth }); });
     // work at the quern / baskets (camp.ts small items sit 1.5-3.5 m out at angles -2.2..2.9)
     [[0.4, 2.9, 'woman'], [1.3, 3.4, 'woman'], [2.5, 2.1, 'man'], [-2.2, 3.6, 'man']].forEach(([a, d, k], i) => slots.push({ who: pick(k as PersonEntry['kind'], i + 3), role: 'stir', pos: at(a as number, d as number), face: at(a as number, (d as number) - 0.6) }));
     // talking pairs out by the tents
@@ -76,13 +76,13 @@ export class Tribe {
     [[Math.PI + 0.2, 13], [Math.PI + 0.35, 13.6], [Math.PI - 0.3, 12.4]].forEach(([a, d], i) => { const c = at(a, d); const pth = ring2(c, 1.6 + i * 0.4); if (i === 1) pth.reverse();
       slots.push({ who: pick(i === 2 ? 'teen' : 'child', i + 1), role: 'play', pos: pth[0].clone(), face: 0, path: pth }); });
     // walkers on loops: camp <-> river bank, camp <-> woods edge
-    const river = new THREE.Vector3(CAMP.river.x + 4, 0, CAMP.river.z), woods = at(0.25, 15);
+    const river = new THREE.Vector3(CAMP.river.x + 4, 0, CAMP.river.z), woods = at(-0.55, 15);   // north-east: the windbreaks stand east (10.5 m, angles 0.15/0.75)
     const loop = (a: THREE.Vector3, b: THREE.Vector3, bend: number) => {
       const m = a.clone().lerp(b, 0.5); const n = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize().multiplyScalar(bend);
       return [a, m.clone().add(n), b, m.clone().sub(n)];
     };
     slots.push({ who: pick('woman', 9), role: 'carry', pos: at(Math.PI, 4), face: 0, path: loop(at(Math.PI, 4), river, 3) });
-    slots.push({ who: pick('man', 9), role: 'walk', pos: at(0.1, 5), face: 0, path: loop(at(0.1, 5), woods, 2.5) });
+    slots.push({ who: pick('man', 9), role: 'walk', pos: at(-0.5, 5), face: 0, path: loop(at(-0.5, 5), woods, 2.5) });
     slots.push({ who: pick('teen', 3), role: 'walk', pos: at(Math.PI + 0.3, 5), face: 0, path: loop(at(Math.PI + 0.3, 5), river.clone().add(new THREE.Vector3(0, 0, 6)), 4) });
     // at the river: two crouched at the water's edge (washing hides / filling skins), two by the dugout talking
     { const w1 = new THREE.Vector3(CAMP.river.x + 3.2, 0, CAMP.river.z - 4), w2 = new THREE.Vector3(CAMP.river.x + 3.0, 0, CAMP.river.z - 2.6);
@@ -91,24 +91,34 @@ export class Tribe {
       const d1 = new THREE.Vector3(CAMP.river.x + 8.5, 0, CAMP.river.z + 3.5), d2 = new THREE.Vector3(CAMP.river.x + 9.3, 0, CAMP.river.z + 2.4);
       slots.push({ who: pick('man', 12), role: 'talk', pos: d1, face: d2 }); slots.push({ who: pick('man', 13), role: 'talk', pos: d2, face: d1 }); }
     // the woods edge: one gathering (crouched), one carrying wood back, a child following
-    { const g = at(0.35, 16.5); slots.push({ who: pick('woman', 12), role: 'stir', pos: g, face: at(0.35, 18) });
-      slots.push({ who: pick('man', 14), role: 'carry', pos: at(-0.2, 6), face: 0, path: loop(at(-0.2, 6), at(-0.1, 17), 2) });
-      slots.push({ who: pick('child', 4), role: 'walk', pos: at(-0.25, 7), face: 0, path: loop(at(-0.25, 7), at(-0.15, 16), 2.4) }); }
+    { const g = at(-0.6, 16.5); slots.push({ who: pick('woman', 12), role: 'stir', pos: g, face: at(-0.6, 18) });
+      slots.push({ who: pick('man', 14), role: 'carry', pos: at(-0.75, 6), face: 0, path: loop(at(-0.75, 6), at(-0.65, 17), 2) });
+      slots.push({ who: pick('child', 4), role: 'walk', pos: at(-0.85, 7), face: 0, path: loop(at(-0.85, 7), at(-0.7, 16), 2.4) }); }
     // the elder's listener: a child sitting close by is a crouch beside him
-    slots.push({ who: pick('child', 5), role: 'stir', pos: at(0.3 + 0.35, 2.2), face: hearth });
+    slots.push({ who: pick('child', 5), role: 'stir', pos: at(0.3 + 0.38, 2.0), face: hearth });
+    // Ama (era I v4, people threads): fetches water, camp <-> river bank, on the far (west) side from the player's start
+    const amaAt = slots.length;
+    if (man.ama) slots.push({ who: man.ama, role: 'walk', pos: at(Math.PI - 0.35, 4.5), face: 0, path: loop(at(Math.PI - 0.35, 4.5), river.clone().add(new THREE.Vector3(0, 0, -7)), 2.5) });
     // game build: everyone >= 3 m from the ch2 knapping spot (5 m from CAMP at angle pi+0.55, tinder within 1.3 m of it)
-    const knap = at(Math.PI + 0.55, 5), CLEAR = 3.2;
-    const push = (v: THREE.Vector3) => { const d = v.clone().sub(knap); d.y = 0; const L = d.length(); if (L < CLEAR) v.add(d.multiplyScalar((CLEAR - L) / Math.max(L, 1e-3))); return v; };
+    // + clear of the windbreaks (10.5 m east, angles 0.15/0.75) and the drying rack (angle 1.55, 9 m);
+    // nobody within 4 m of the player's start (CAMP+(16,9)), Ama never within 6 m of it
+    const start = new THREE.Vector3(CAMP.x + 16, 0, CAMP.z + 9);
+    const keep: [THREE.Vector3, number][] = [[at(Math.PI + 0.55, 5), 3.2], [at(0.15, 10.5), 2.4], [at(0.75, 10.5), 2.4], [at(1.55, 9), 2.0], [start, 4]];
+    const away = (v: THREE.Vector3, c: THREE.Vector3, r: number) => { const d = v.clone().sub(c); d.y = 0; const L = d.length(); if (L < r) v.add(d.multiplyScalar((r - L) / Math.max(L, 1e-3))); };
+    let amaSlot: unknown = null;
+    const push = (v: THREE.Vector3) => { for (const [c, r] of keep) away(v, c, r); if (amaSlot) away(v, start, 6); return v; };
     for (const sl of slots) {
+      amaSlot = man.ama && sl === slots[amaAt] ? sl : null;
       const before = sl.pos.clone(); push(sl.pos);
       if (typeof sl.face !== 'number' && sl.face !== hearth) sl.face.add(sl.pos.clone().sub(before));
       if (sl.path) for (const q of sl.path) push(q);
     }
-    const n = Math.min(opts.count ?? 30, slots.length);
+    const n = Math.min(opts.count ?? 31, slots.length);
+    const use = slots.slice(0, n); if (man.ama && amaAt >= n && slots[amaAt]) use.push(slots[amaAt]);   // Ama always comes
     // fetch every distinct file at once, then build in one synchronous pass (an await per person costs a frame each)
-    const files = [...new Set(slots.slice(0, n).flatMap((s) => [s.who.file, s.who.lod1 ?? s.who.file]))];
+    const files = [...new Set(use.flatMap((s) => [s.who.file, s.who.lod1 ?? s.who.file]))];
     const got = new Map<string, GLTF | null>(await Promise.all(files.map(async (f) => [f, await load(f).catch((e) => { console.warn('tribe: skip', f, e?.message); return null; })] as const)));
-    for (const s of slots.slice(0, n)) {
+    for (const s of use) {
       const g = got.get(s.who.file); if (!g) continue;
       const root = cloneSkinned(g.scene); root.name = 'tribe_' + s.who.id;
       root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } if (m.isSkinnedMesh) m.frustumCulled = false; });

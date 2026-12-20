@@ -23,5 +23,6 @@ import json,sys; P=json.load(open(sys.argv[1])); o=sys.argv[2]
 m={'motion':'tribe_motion.glb','people':[{'id':p['id'],'file':p['id']+'.glb','lod1':p['id']+'_lod1.glb','height':p['height'],'kind':p['kind']} for p in P['people']],
    'credits':'Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)'}
 if P.get('baby'): m['baby']=P['baby']
+if P.get('ama'): m['ama']=P['ama']   # Ama glbs come as-is from the people threads (agole ku2jai), copied in by the game
 json.dump(m,open(o+'/manifest.json','w'),indent=1); print('MANIFEST', len(m['people']))
 PY
