@@ -28,7 +28,7 @@ export class Water {
   // planar reflection (the bank, its trees and reeds mirrored in the river): the scene seen from a camera mirrored in the
   // water level nearest the walker, at reduced resolution; water far from that level falls back to the sky probe/bank
   refl = { rt: null as THREE.WebGLRenderTarget | null, mat: { value: new THREE.Matrix4() }, h: { value: -1e9 }, on: { value: 0 }, tex: { value: null as THREE.Texture | null } };
-  private mirror = new THREE.PerspectiveCamera(); private terrain!: Terrain; private lvlAt = new THREE.Vector3(1e9, 0, 0); private lvl = -1e9; bank = { value: new THREE.Color(0.1, 0.1, 0.06) };
+  private mirror = new THREE.PerspectiveCamera(); private terrain!: Terrain; private lvlAt = new THREE.Vector3(1e9, 0, 0); private lvl = -1e9; private passes = 0; bank = { value: new THREE.Color(0.1, 0.1, 0.06) };
   static async load(t: Terrain, base: string) {
     const w = new Water(); w.terrain = t; const info = t.info as any; if (!info.water) return w;
     void base; if (!t.water || !t.flow) return w;
@@ -111,7 +111,8 @@ export class Water {
     cp.multiplyScalar(2 / cp.dot(qv)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1 - 0.003; P[14] = cp.w; M.projectionMatrixInverse.copy(M.projectionMatrix).invert();
     this.refl.mat.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(M.projectionMatrix).multiply(M.matrixWorldInverse);
     const was = hide.map((o) => (o ? o.visible : false)); hide.forEach((o) => { if (o) o.visible = false; }); this.group.visible = false;
-    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(this.refl.rt); renderer.clear(); renderer.render(scene, M); renderer.setRenderTarget(prev);
+    const prev = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; if (++this.passes > 3) renderer.shadowMap.autoUpdate = false;   // (only once the main pass has made the shadow maps: with none yet, every receiver drew nothing)   // the mirror reuses this frame's shadow maps (re-rendering them per pass doubled the frame on phones)
+    renderer.setRenderTarget(this.refl.rt); renderer.clear(); renderer.render(scene, M); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = au;
     hide.forEach((o, i) => { if (o) o.visible = was[i]; }); this.group.visible = true; this.refl.h.value = h; this.refl.on.value = 1;
   }
 }

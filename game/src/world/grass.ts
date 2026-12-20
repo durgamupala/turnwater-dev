@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Terrain } from './terrain';
 import { wind } from './scatter';
+import { url } from '../assets';
 
 // Close meadow sward: what a walker sees at their feet in an unmanaged river-valley meadow is a near-closed carpet of
 // thousands of fine blades (0.15-0.6 m, green mixed with last year's straw), not separate clumps on bare ground. The scan
@@ -69,7 +70,7 @@ export class Grass {
     const x0 = Math.floor(cam.x - R), x1 = Math.ceil(cam.x + R), z0 = Math.floor(cam.z - R), z1 = Math.ceil(cam.z + R);
     for (let cz = z0; cz < z1; cz++) for (let cx = x0; cx < x1; cx++) {
       const dc = Math.hypot(cx + 0.5 - cam.x, cz + 0.5 - cam.z); if (dc > R + 1) continue;
-      const L = T.layersAt(cx + 0.5, cz + 0.5); const cover = Math.min(1, L.meadow * 1.1 + L.dry * 0.8 + L.soil * 0.25) * (1 - L.rock);
+      const L = T.layersAt(cx + 0.5, cz + 0.5); const Cv = T.coverAt(cx + 0.5, cz + 0.5); const cover = Math.min(1, L.meadow * 1.1 + L.dry * 0.8 + L.soil * 0.25) * (1 - L.rock) * (1 - 0.8 * Math.min(1, Cv.woods * 1.3));   // shade under a closed canopy: sparse grass on a leaf-litter floor
       if (cover < 0.05) continue;
       if (T.waterAt(cx + 0.5, cz + 0.5) > T.heightAt(cx + 0.5, cz + 0.5) - 0.1) continue;
       let k = Math.floor(this.dens * cover + hash(cx, cz, 1)); if (this.clear.some((c) => Math.hypot(cx - c.x, cz - c.z) < c.r)) k = Math.floor(k * 0.15);
@@ -85,5 +86,56 @@ export class Grass {
       }
     }
     this.geo.instanceCount = n; this.aPos.needsUpdate = true; this.aShape.needsUpdate = true;
+  }
+}
+
+// Woodland floor: last autumn's leaves (oak, birch, alder, hazel; drawn atlas public/scatter/litter_atlas.webp) lying
+// almost flat under the trees, thickest where the cover map says woods, thinning into the meadow at the wood edge.
+// Within ~12 m (phones ~8 m), one instanced draw; farther out the scan ground reads as the floor. Per 1 m world cell
+// from a hash, like the blades.
+export class Litter {
+  mesh: THREE.Mesh; private geo: THREE.InstancedBufferGeometry; private aPos: THREE.InstancedBufferAttribute; private aLeaf: THREE.InstancedBufferAttribute;
+  private last = new THREE.Vector3(1e9, 0, 0); private cap: number; private R: number; private dens: number;
+  constructor(private terrain: Terrain, quality: number, tex: THREE.Texture) {
+    this.R = 6 + 6 * Math.min(1, quality); this.dens = 110 + 150 * Math.min(1, quality); this.cap = Math.ceil(Math.PI * this.R * this.R * this.dens * 0.8);
+    const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+    this.aPos = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); this.aLeaf = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
+    this.aPos.setUsage(THREE.DynamicDrawUsage); this.aLeaf.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPos', this.aPos); g.setAttribute('aLeaf', this.aLeaf); g.instanceCount = 0; this.geo = g;
+    const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }); m.alphaToCoverage = true;
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPos; attribute vec4 aLeaf;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = (vec2(mod(aLeaf.x, 4.0), floor(aLeaf.x / 4.0)) + vec2(uv.x, uv.y)) / 4.0; vMapUv.y = 1.0 - vMapUv.y; vMapUv.y = 1.0 - vMapUv.y;')
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(sin(aLeaf.z) * 0.3, 1.0, sin(aLeaf.w) * 0.3);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(1.0, 0.0, 0.0);\n#endif')
+        .replace('#include <begin_vertex>', `
+          vec3 p = vec3(position.x, 0.0, -position.y) * aLeaf.y;
+          p.y += (p.x * sin(aLeaf.z) + p.z * sin(aLeaf.w)) + 0.02 * aLeaf.y * (1.0 - 4.0 * position.x * position.x);   // tilt + slight curl
+          float cy = cos(aPos.w), sy = sin(aPos.w);
+          vec3 transformed = aPos.xyz + vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);`);
+    };
+    m.customProgramCacheKey = () => 'litter';
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'leaf_litter';
+  }
+  static async load(terrain: Terrain, quality = 1) {
+    const tex = await new THREE.TextureLoader().loadAsync(url('scatter/litter_atlas.webp')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    return new Litter(terrain, quality, tex);
+  }
+  update(cam: THREE.Vector3) {
+    if (cam.distanceTo(this.last) < 1.5) return; this.last.copy(cam);
+    const T = this.terrain, R = this.R, P = this.aPos.array as Float32Array, S = this.aLeaf.array as Float32Array; let n = 0;
+    for (let cz = Math.floor(cam.z - R); cz < cam.z + R; cz++) for (let cx = Math.floor(cam.x - R); cx < cam.x + R; cx++) {
+      if ((cx + 0.5 - cam.x) ** 2 + (cz + 0.5 - cam.z) ** 2 > (R + 1) ** 2) continue;
+      const C = T.coverAt(cx + 0.5, cz + 0.5); const w = Math.min(1, C.woods * 1.3 + C.scrub * 0.5); if (w < 0.08) continue;
+      if (T.waterAt(cx + 0.5, cz + 0.5) > T.heightAt(cx + 0.5, cz + 0.5) - 0.1) continue;
+      const k = Math.floor(this.dens * w * w + hash(cx, cz, 41));
+      for (let i = 0; i < k && n < this.cap; i++) {
+        const x = cx + hash(cx, cz, i * 3 + 51), z = cz + hash(cx, cz, i * 3 + 52); const d = Math.hypot(x - cam.x, z - cam.z); if (d > R) continue;
+        const r = hash(cx, cz, i * 5 + 53);
+        P[n * 4] = x; P[n * 4 + 1] = T.heightAt(x, z) + 0.012 + 0.006 * (i % 3); P[n * 4 + 2] = z; P[n * 4 + 3] = r * 6.2831;
+        S[n * 4] = Math.floor(hash(cx, cz, i * 5 + 54) * 16); S[n * 4 + 1] = 0.08 + 0.08 * hash(cx, cz, i * 5 + 55); S[n * 4 + 2] = (hash(cx, cz, i * 5 + 56) - 0.5) * 0.5; S[n * 4 + 3] = (hash(cx, cz, i * 5 + 57) - 0.5) * 0.5;
+        n++;
+      }
+    }
+    this.geo.instanceCount = n; this.aPos.needsUpdate = true; this.aLeaf.needsUpdate = true;
   }
 }

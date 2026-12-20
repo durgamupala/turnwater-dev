@@ -95,7 +95,7 @@ export class Terrain {
 
   private build(cx: number, cz: number, level: number) {
     const CHUNK = this.CHUNK, step = this.LEVELS[level], cells = Math.round(CHUNK / step), c = this.info.cell_m;
-    const n = cells + 1, skirt = 4 * n; const wet = new Float32Array(n * n + skirt); const pos = new Float32Array((n * n + skirt) * 3), nor = new Float32Array((n * n + skirt) * 3), uv = new Float32Array((n * n + skirt) * 2);
+    const n = cells + 1, skirt = 4 * n; const wet = new Float32Array(n * n + skirt), wood = new Float32Array(n * n + skirt); const pos = new Float32Array((n * n + skirt) * 3), nor = new Float32Array((n * n + skirt) * 3), uv = new Float32Array((n * n + skirt) * 2);
     const x0 = cx * CHUNK, z0 = cz * CHUNK; const S = this.info.res - 1;
     const v = new THREE.Vector3();
     const put = (k: number, gx: number, gz: number, drop: number) => {
@@ -104,6 +104,7 @@ export class Terrain {
       pos[k * 3] = wx; pos[k * 3 + 1] = y; pos[k * 3 + 2] = wz;
       // wet margin: ground within ~0.7 m above the nearest river level is dark, wet and glossy (capillary rise + splash)
       let wl = -Infinity; if (this.water) for (const [dx, dz] of [[0, 0], [c, 0], [-c, 0], [0, c], [0, -c]]) wl = Math.max(wl, this.waterAt(wx + dx, wz + dz));
+      wood[k] = Math.min(1, this.coverAt(wx, wz).woods * 1.3);
       wet[k] = wl > -Infinity ? Math.min(1, Math.max(0, 1 - (y - wl) / 0.7)) : 0;
       this.normalAt(wx, wz, v); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
       uv[k * 2] = gx / S; uv[k * 2 + 1] = 1 - gz / S;
@@ -116,7 +117,7 @@ export class Terrain {
     const top = [...Array(n).keys()], bottom = top.map((i) => (n - 1) * n + i).reverse(), left = top.map((j) => j * n).reverse(), right = top.map((j) => j * n + n - 1);
     edge(top.slice().reverse()); edge(bottom.slice().reverse()); edge(left.slice().reverse()); edge(right.slice().reverse());
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, k * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(0, k * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, k * 2), 2)); g.setAttribute('wet', new THREE.BufferAttribute(wet.subarray(0, k), 1));
+    g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, k * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(0, k * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, k * 2), 2)); g.setAttribute('wet', new THREE.BufferAttribute(wet.subarray(0, k), 1)); g.setAttribute('wood', new THREE.BufferAttribute(wood.subarray(0, k), 1));
     g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
@@ -150,11 +151,11 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
   names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorldP; varying vec3 vWorldN; attribute float wet; varying float vWet;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldN = normalize(mat3(modelMatrix) * objectNormal); vWet = wet;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorldP; varying vec3 vWorldN; attribute float wet; varying float vWet; attribute float wood; varying float vWood;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldN = normalize(mat3(modelMatrix) * objectNormal); vWet = wet; vWood = wood;');
     const decl = names.map((_, i) => `uniform sampler2D tD${i}, tN${i}, tA${i};`).join('\n');
     sh.fragmentShader = sh.fragmentShader.replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
-varying vec3 vWorldP; varying vec3 vWorldN; varying float vWet; uniform sampler2D tLayers, tRock; uniform float uTile;
+varying vec3 vWorldP; varying vec3 vWorldN; varying float vWet; varying float vWood; uniform sampler2D tLayers, tRock; uniform float uTile;
 ${decl}
 float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), u.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), u.x), u.y); }
@@ -172,7 +173,7 @@ void groundMix() {
   ${names.map((_, i) => `{ vec3 c = mix(texture2D(tD${i}, p1).rgb, texture2D(tD${i}, p2).rgb, mixS); vec3 nn = mix(texture2D(tN${i}, p1).xyz, texture2D(tN${i}, p2).xyz, mixS); float r = mix(texture2D(tA${i}, p1).g, texture2D(tA${i}, p2).g, mixS);
     float wi = w[${i}]; gC += c * wi; gN += nn * wi; gR += r * wi; }`).join('\n  ')}
 }`)
-      .replace('#include <map_fragment>', 'groundMix(); float wetK = vWet * vWet * (0.75 + 0.25 * gn(vWorldP.xz * 0.7)); diffuseColor.rgb *= gC * mix(1.0, 0.45, wetK);')
+      .replace('#include <map_fragment>', 'groundMix(); { float lk = smoothstep(0.15, 0.7, vWood) * (0.55 + 0.45 * smoothstep(0.25, 0.7, gn(vWorldP.xz * 0.12))) * (0.75 + 0.25 * gn(vWorldP.xz * 1.3)); vec3 lit = vec3(0.115, 0.075, 0.042) * (0.7 + 0.6 * gn(vWorldP.xz * 6.0 + 3.1)); gC = mix(gC, lit, lk * 0.8); }   /* woodland floor: leaf litter browns the ground under a closed canopy */ float wetK = vWet * vWet * (0.75 + 0.25 * gn(vWorldP.xz * 0.7)); diffuseColor.rgb *= gC * mix(1.0, 0.45, wetK);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gR * mix(1.0, 0.6, wetK);')
       .replace('#include <normal_fragment_maps>', `vec3 mapN = gN * 2.0 - 1.0; mapN.xy *= normalScale; normal = normalize( tbn * mapN );`);
   };
