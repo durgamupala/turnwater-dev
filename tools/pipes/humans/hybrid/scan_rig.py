@@ -168,8 +168,10 @@ if HL > 0:
   # hair lying on the shoulders (below the neck base) rides the upper chest only: led by the arm bones it lifted past
   # the mouth whenever the arm moved (Ama 042, dark smear beside the mouth in profile)
   njx = (Aw @ np.append(np.array(arm.pose.bones['neck_01'].head), 1))[:3]
-  shh = (lum_ < HL) & (sat_ < 0.3) & ~hair & (Sb[:, 2] > nz - float(E('RIG_SHOULDER_HAIR_CM', '10')) / 100) & (np.linalg.norm(Sb[:, :2] - njx[:2], axis=1) < 0.22)
+  shh = (lum_ < HL) & (sat_ < float(E('RIG_SHOULDER_HAIR_SAT', '0.3'))) & ~hair & (Sb[:, 2] > nz - float(E('RIG_SHOULDER_HAIR_CM', '10')) / 100) & (np.linalg.norm(Sb[:, :2] - njx[:2], axis=1) < 0.22)
   if E('RIG_SHOULDER_HAIR', 'drop') == 'chest': s3 = names.index('spine_03'); Ws[shh] = 0; Ws[shh, s3] = 1
+  if E('RIG_SHOULDER_HAIR_SKIN', '') == '1':   # dark skin passes the dark+low-sat test: keep warm-hued points (face/skin thread, 20 Dec)
+    shh &= ~((Cs[:, 0] > Cs[:, 1] * 1.04) & (Cs[:, 1] >= Cs[:, 2] * 0.85) & (sat_ > 0.12))
   rep['shoulder_hair_verts'] = int(shh.sum())
 Ww = np.zeros_like(Ws); np.add.at(Ww, weld, Ws); cnt = np.bincount(weld, minlength=ns).astype(np.float32); Ww /= np.maximum(cnt, 1)[:, None]
 ed_all = ed; ed = ed[np.abs(Ww[ed[:, 0]] - Ww[ed[:, 1]]).sum(1) < 1.2]   # no smoothing across a palm/hip seam
@@ -209,6 +211,13 @@ Bm = {}
 for j, n in enumerate(names):
   if n in arm.pose.bones:
     pb = arm.pose.bones[n]; Bm[j] = np.array(pb.matrix) @ np.linalg.inv(np.array(pb.bone.matrix_local))
+# RIG_HEAD_CHEST=1 (face/skin thread, 20 Dec): neck and head unpose rigidly with the chest, so the scan's own neck and
+# head carriage (straightened first by scan_neck.py) stand as scanned in the rest pose: no swing or twist is forced
+# through the neck skin, which is what stretched it past the cut limits into shards under the chin
+if E('RIG_HEAD_CHEST', '') == '1' and 'spine_03' in names:
+  cj = names.index('spine_03')
+  for j, n in enumerate(names):
+    if n in ('neck_01', 'neck_02', 'Head') and j in Bm: Bm[j] = Bm[cj]
 Sa = (np.c_[Sb, np.ones(ns)] @ Ainv.T)
 R = np.zeros((ns, 3)); bad = 0
 for i in range(ns):
