@@ -3,6 +3,8 @@
 #   blender -b -P fur_cards.py -- IN.glb ATLAS.png OUT.glb   env FUR_BASE fur_collar_ama, FUR_N 1300, FUR_LEN "0.025,0.04",
 #       FUR_LIFT .28 (edge tufts .6 + crossed; inner tufts lie combed down, one card), FUR_UNDER '58,40,28' base colour,
 #       FUR_BASE_RATIO (decimate the collar base under the cards, e.g. .12),
+#       FUR_COLS atlas columns (match fur_atlas), FUR_SEG1 1 = inner cards one segment (2 tris),
+#       FUR_UNDER_TEX 1 = base colour from the shell fur image (else flat FUR_UNDER),
 #       FUR_W 0.016, FUR_KEEP_SHELLS "0" (shell indices kept, '' = none), FUR_EDGE 3 (boundary face weight)
 import bpy, bmesh, sys, os, math, numpy as np
 from mathutils import Vector, kdtree
@@ -10,6 +12,11 @@ A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A[0])
 BN = E('FUR_BASE', 'fur_collar_ama'); base = bpy.data.objects[BN]; arm = base.find_armature() or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 keep = [k for k in E('FUR_KEEP_SHELLS', '0').split(',') if k != '']
+shimg = None  # the shells' fur image doubles as the under-coat colour (shells share the base UVs)
+for o in bpy.data.objects:
+  if o.type == 'MESH' and o.name.startswith(BN + '_fur') and o.data.materials:
+    shimg = next((nd.image for nd in o.data.materials[0].node_tree.nodes if nd.type == 'TEX_IMAGE' and nd.image), None)
+    if shimg: break
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(BN + '_fur')]:
   if o.name[len(BN) + 4:] not in keep: bpy.data.objects.remove(o)
 M = np.array(base.matrix_world); me = base.data; nv = len(me.vertices)
@@ -33,14 +40,15 @@ for j, f in enumerate(pick):
   b = rng.dirichlet([1, 1, 1]); p = (V[fi[f]] * b[:, None]).sum(0); n = fn[f]; edge = isedge[f]
   comb = down - n * (down @ n); comb = comb / np.linalg.norm(comb) if np.linalg.norm(comb) > 0.2 else rng.normal(0, 1, 3)
   lift = 0.6 if edge else LIFT; d = comb * (1 - lift) + n * lift + rng.normal(0, 0.18, 3); d /= np.linalg.norm(d); L = rng.uniform(*Lr) * (1.15 if edge else 1)
-  mid = p + n * 0.003 + d * L * 0.5; d2 = d + down * 0.35; d2 /= np.linalg.norm(d2); tip = mid + d2 * L * 0.5; root = p + n * 0.0015
-  t = np.cross(n, d); t /= max(np.linalg.norm(t), 1e-9); bb = np.cross(d, t); col = rng.integers(0, 4); u0, u1 = col / 4 + 0.004, (col + 1) / 4 - 0.004
+  mid = p + n * 0.003 + d * L * 0.5; d2 = d + down * 0.35; d2 /= np.linalg.norm(d2); tip = mid + d2 * L * 0.5; root = p + n * float(E('FUR_ROOT_OFS', '0.0015'))  # negative buries the dense root band under the under-coat
+  t = np.cross(n, d); t /= max(np.linalg.norm(t), 1e-9); bb = np.cross(d, t); NC = int(E('FUR_COLS', '4')); col = rng.integers(0, NC); u0, u1 = col / NC + 0.002, (col + 1) / NC - 0.002
   for sgn in ((1, -1) if edge else (0,)):
     ax = (t * c50 + bb * s50 * sgn) if sgn else t; cn = np.cross(ax, d); cn /= max(np.linalg.norm(cn), 1e-9); vn = 0.2 * cn * np.sign(cn @ n or 1) + 0.8 * n; vn /= np.linalg.norm(vn)
     k = len(verts)
-    for q, vv, ww in ((root, 0.0, W0), (mid, 0.5, W0 * 0.95), (tip, 1.0, W0 * 0.8)):
+    pts = ((root, 0.0, W0), (mid, 0.5, W0 * 0.95), (tip, 1.0, W0 * 0.8)) if (edge or E('FUR_SEG1', '0') != '1') else ((root, 0.0, W0), (p + n * 0.002 + d * L * 0.95 + down * L * 0.12, 1.0, W0 * 0.85))
+    for q, vv, ww in pts:
       verts += [tuple(q - ax * ww / 2), tuple(q + ax * ww / 2)]; uvs += [(u0, vv), (u1, vv)]; nrm += [tuple(vn)] * 2; root_of += [p, p]
-    faces += [(k, k + 1, k + 3, k + 2), (k + 2, k + 3, k + 5, k + 4)]
+    faces += [(k + 2 * i, k + 2 * i + 1, k + 2 * i + 3, k + 2 * i + 2) for i in range(len(pts) - 1)]
 cm = bpy.data.meshes.new('fur_cards'); cm.from_pydata(verts, [], faces); cm.update()
 uv = cm.uv_layers.new(name='UVMap')
 for poly in cm.polygons:
@@ -60,6 +68,8 @@ for m in base.data.materials:
   if bsd:
     for l in list(bsd.inputs['Base Color'].links): m.node_tree.links.remove(l)
     bsd.inputs['Base Color'].default_value = (uc[0] ** 2.2, uc[1] ** 2.2, uc[2] ** 2.2, 1); bsd.inputs['Roughness'].default_value = 0.9
+    if shimg is not None and E('FUR_UNDER_TEX', '1') == '1':
+      ti = m.node_tree.nodes.new('ShaderNodeTexImage'); ti.image = shimg; m.node_tree.links.new(ti.outputs['Color'], bsd.inputs['Base Color'])
 mat = bpy.data.materials.new('fur_cards'); mat.use_nodes = True; nt = mat.node_tree; bs = nt.nodes['Principled BSDF']
 tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(A[1]); tx.image.name = 'fur_cards_atlas'
 nt.links.new(tx.outputs['Color'], bs.inputs['Base Color'])
@@ -77,4 +87,4 @@ if br < 1:  # under-coat only shows between tufts: thin it here (weld first) and
   bpy.context.view_layer.objects.active = base; bpy.ops.object.modifier_apply(modifier='dec')
   for x in am: x.show_viewport = True
 bpy.ops.export_scene.gltf(filepath=A[2], export_format='GLB', export_skins=True, export_animations=False, export_image_format='AUTO')
-print('FUR_CARDS', N, 'tufts', len(faces) * 2, 'tris kept shells', keep)
+print('FUR_CARDS', N, 'tufts', sum(2 for f in faces), 'tris kept shells', keep)

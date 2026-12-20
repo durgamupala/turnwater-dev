@@ -1,0 +1,54 @@
+# Close-up judge shots of one body region from N sides, game sky (env_late_afternoon, rot 120, AgX MHC, expo .9).
+#   blender -b -P region_shot.py -- IN.glb OUTPREFIX   env REGION neck|chin|hands_l|hands_r|wrist_l|wrist_r|torso|hips|legs|feet|shoulders|full
+#   ARMS_DOWN deg (65 = T-pose arms hang at the sides), HIDE 'fur_,coils' name parts, VIEWS '0 1 2 3 4 5 6 7', RX RY SPP, DIST m
+import bpy, sys, os, math, json
+from mathutils import Vector, Euler
+A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A[0]); sc = bpy.context.scene
+arm = next(o for o in sc.objects if o.type == 'ARMATURE')
+ad = float(E('ARMS_DOWN', '0'))
+if ad:
+  for s, sg in (('l', -1), ('r', 1)):
+    pb = arm.pose.bones.get('upperarm_' + s)
+    if pb:
+      pb.rotation_mode = 'XYZ'
+      # rotate about the bone's own axis that swings it down: try local Z first, keep the one that lowers the hand
+      best = None
+      for ax in range(3):
+        for sign in (1, -1):
+          r = [0, 0, 0]; r[ax] = math.radians(ad) * sign; pb.rotation_euler = r; bpy.context.view_layer.update()
+          z = (arm.matrix_world @ arm.pose.bones['hand_' + s].head).z
+          if best is None or z < best[0]: best = (z, list(r))
+      pb.rotation_euler = best[1]; bpy.context.view_layer.update()
+if E('IDPASS'):
+  import colorsys; ms = [o for o in sc.objects if o.type == 'MESH']
+  for k, o in enumerate(ms):
+    rgb = colorsys.hsv_to_rgb((k * 0.618) % 1, 0.9, 1); print('IDCOL', o.name, [int(255 * x) for x in rgb])
+    m = bpy.data.materials.new('id_' + o.name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (*rgb, 1); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(em.outputs[0], out.inputs[0]); o.data.materials.clear(); o.data.materials.append(m)
+for o in sc.objects:
+  if E('HIDE') and any(h in o.name for h in E('HIDE').split(',')): o.hide_render = True
+P = lambda b: arm.matrix_world @ arm.pose.bones[b].head
+R = E('REGION', 'neck')
+T = {'neck': lambda: (P('neck_01') * 0.8 + P('Head') * 0.2 + Vector((0, -0.02, -0.01)), 0.42), 'chin': lambda: (P('Head') + Vector((0, -0.05, 0.0)), 0.3),
+     'shoulders': lambda: ((P('upperarm_l') + P('upperarm_r')) / 2, 0.75), 'torso': lambda: (P('spine_02'), 0.85),
+     'hips': lambda: (P('pelvis'), 0.85), 'hands_l': lambda: (P('hand_l'), 0.35), 'hands_r': lambda: (P('hand_r'), 0.35),
+     'wrist_l': lambda: (P('hand_l') * 0.7 + P('lowerarm_l') * 0.3, 0.3), 'wrist_r': lambda: (P('hand_r') * 0.7 + P('lowerarm_r') * 0.3, 0.3),
+     'legs': lambda: ((P('calf_l') + P('calf_r')) / 2 + Vector((0, 0, 0.1)), 1.3), 'feet': lambda: ((P('foot_l') + P('foot_r')) / 2, 0.6),
+     'full': lambda: (P('spine_01'), 2.6)}[R]
+c, d = T(); d = float(E('DIST', d))
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; t = nt.nodes.new('ShaderNodeTexEnvironment')
+t.image = bpy.data.images.load('/home/user/tw/public/sky/env_late_afternoon.hdr'); nt.links.new(t.outputs['Color'], nt.nodes['Background'].inputs[0])
+mp = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], t.inputs['Vector']); mp.inputs['Rotation'].default_value[2] = math.radians(120)
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50; cam.data.clip_start = 0.01
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(E('SPP', '64')); sc.cycles.use_denoising = True; sc.cycles.transparent_max_bounces = 64
+sc.render.resolution_x = int(E('RX', '900')); sc.render.resolution_y = int(E('RY', '900'))
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = 0.9
+el = math.radians(float(E('ELEV', '5')))
+for i in [int(x) for x in E('VIEWS', '0 1 2 3 4 5 6 7').split()]:
+  y = math.radians(45 * i); cam.location = c + Vector((math.sin(y) * math.cos(el) * d, -math.cos(y) * math.cos(el) * d, math.sin(el) * d))
+  cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = '%s_%d.png' % (A[1], i); bpy.context.view_layer.update()
+  json.dump({'loc': list(cam.location), 'mat': [list(r) for r in cam.matrix_world], 'lens': cam.data.lens, 'sensor': cam.data.sensor_width, 'rx': sc.render.resolution_x, 'ry': sc.render.resolution_y}, open(sc.render.filepath + '.cam.json', 'w'))
+  if E('NORENDER') != '1': bpy.ops.render.render(write_still=True)
+print('REGION_SHOT', R, A[1])
