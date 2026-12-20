@@ -51,6 +51,7 @@ if harm:   # head from a RIGGED figure (e.g. a scan-first person): rest pose, ke
     for g in list(o.vertex_groups): o.vertex_groups.remove(g)
     bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context='VERTS'); bm.to_mesh(o.data); bm.free()
+  HB_RIG = np.array(harm[0].matrix_world @ harm[0].data.bones['Head'].head_local)
   for a_ in harm: bpy.data.objects.remove(a_, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
 for o in hm: o.select_set(True)
@@ -71,9 +72,11 @@ def crad(V, topz, unit):   # mean radius of horizontal slices 4/6/8 cm (in body 
     if len(sl) > 8: r.append(np.mean(np.linalg.norm(sl[:, :2] - sl[:, :2].mean(0), axis=1)))
   return np.mean(r) if r else None
 rb = crad(HP, top, 1.0); s0 = hspan / max(1e-6, (z1 - hz_neck) * 0.92)
-for _ in range(8):
-  rh = crad(HV, z1, 1.0 / s0)
-  if rb and rh: s0 = rb / rh
+if harm: s0 = 1.0   # rigged figure: already metres on the same skeleton; ICP refines within +-15%
+else:
+  for _ in range(8):
+    rh = crad(HV, z1, 1.0 / s0)
+    if rb and rh: s0 = rb / rh
 def sim(P, Q):   # Umeyama similarity P->Q
   mp, mq = P.mean(0), Q.mean(0); X, Y = P - mp, Q - mq
   U, S, Vt = np.linalg.svd(Y.T @ X / len(P)); D = np.eye(3)
@@ -98,6 +101,9 @@ for yaw in (0, 90, 180, 270):
   P = (s * (Rr @ src.T)).T + t; err = float(np.mean(cKDTree(P).query(tgt)[0]))
   if best is None or err < best[0]: best = (err, yaw, s, Rr, t)
 err, yaw, s, Rr, t = best
+if harm:   # same skeleton, same facing: put its Head joint on ours, no turn, no scale (ICP on unlike hair picks wrong yaws)
+  s, Rr, yaw = 1.0, np.eye(3), 0; t = np.array(arm.matrix_world @ hb.head_local) - HB_RIG
+  err = float(np.mean(cKDTree((s * (Rr @ src.T)).T + t).query(tgt)[0]))
 M = Matrix.Translation(Vector(t)) @ Matrix(np.vstack([np.hstack([s * Rr, np.zeros((3, 1))]), [0, 0, 0, 1]]).tolist())
 head.matrix_world = M; bpy.context.view_layer.objects.active = head; head.select_set(True)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -131,8 +137,10 @@ def tex_of(o):
     if m and m.use_nodes:
       for n in m.node_tree.nodes:
         if n.type == 'TEX_IMAGE' and n.image and 'nor' not in n.image.name.lower() and n.image.colorspace_settings.name.lower().startswith('s'): return n.image
+def pix(img):   # foreach_get: img.pixels[:] of an 8k scan texture is a 268M-item Python list (OOM)
+  a = np.empty(img.size[0] * img.size[1] * img.channels, np.float32); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], -1)
 def sample(o, img, sel):
-  uv = o.data.uv_layers.active.data; W_, H_ = img.size; px = np.array(img.pixels[:]).reshape(H_, W_, -1)
+  uv = o.data.uv_layers.active.data; W_, H_ = img.size; px = pix(img)
   out = []
   for p in o.data.polygons:
     if sel(p):
@@ -141,14 +149,15 @@ def sample(o, img, sel):
   return np.array(out) if out else None
 toneinfo = {}
 try:
+  if harm and os.environ.get('GRAFT_TONE', '0') != '1': raise RuntimeError('rigged scan head keeps its own skin tone')
   bi, hi_ = tex_of(src_body), tex_of(head)
   BVs = wco(src_body); HVn = wco(head)
   bs = sample(src_body, bi, lambda p: zc - 0.06 < BVs[p.vertices[0], 2] < zc - 0.01 and wN[p.vertices[0]] + wH[p.vertices[0]] > 0.3)
   hs = sample(head, hi_, lambda p: zc - OVL < HVn[p.vertices[0], 2] < zc + 0.02)
   if bs is not None and hs is not None and len(bs) > 20 and len(hs) > 20:
     g = np.clip(np.median(bs, 0) / np.maximum(1e-3, np.median(hs, 0)), 0.7, 1.4)
-    W_, H_ = hi_.size; px = np.array(hi_.pixels[:]).reshape(H_, W_, -1); px[..., :3] = np.clip(px[..., :3] * g, 0, 1)
-    hi_.pixels[:] = px.ravel(); hi_.update(); toneinfo = {'gain': g.round(3).tolist()}
+    px = pix(hi_); px[..., :3] = np.clip(px[..., :3] * g, 0, 1)
+    hi_.pixels.foreach_set(px.ravel()); hi_.update(); toneinfo = {'gain': g.round(3).tolist()}
     hi_.pack()
 except Exception as e: toneinfo = {'err': repr(e)[:200]}
 # skin the head from the original body

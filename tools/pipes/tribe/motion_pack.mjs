@@ -4,6 +4,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import * as THREE from 'three';
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const [out, ...ins] = process.argv.slice(2);
@@ -36,6 +37,22 @@ for (const a of base.getRoot().listAnimations()) { const w = TRIM[a.getName()]; 
     s.setInput(base.createAccessor().setArray(new Float32Array(ti)).setType('SCALAR'));
     s.setOutput(base.createAccessor().setArray(new Float32Array(vi)).setType(s.getOutput().getType()));
   }
+}
+// FACE FORWARD: CMU takes turn the whole body (Idle_Talk ~175 deg off, ground sit ~95): take each clip's mean pelvis
+// heading (pelvis local +z on the ground plane of its parent; rest = -y = 0) out of the pelvis rotation and position
+for (const a of base.getRoot().listAnimations()) {
+  const ch = a.listChannels().filter((c) => c.getTargetNode()?.getName() === 'pelvis');
+  const rc = ch.find((c) => c.getTargetPath() === 'rotation'), tc = ch.find((c) => c.getTargetPath() === 'translation'); if (!rc) continue;
+  const v = rc.getSampler().getOutput().getArray(); const q = new THREE.Quaternion(), f = new THREE.Vector3(); let sx = 0, sy = 0;
+  for (let i = 0; i < v.length; i += 4) { q.set(v[i], v[i + 1], v[i + 2], v[i + 3]); f.set(0, 0, 1).applyQuaternion(q); const h = Math.atan2(f.x, -f.y); sx += Math.sin(h); sy += Math.cos(h); }
+  const yaw = Math.atan2(sx, sy); if (Math.abs(yaw) < 0.02) continue;
+  const qc = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -yaw);
+  const nv = new Float32Array(v.length); for (let i = 0; i < v.length; i += 4) { q.set(v[i], v[i + 1], v[i + 2], v[i + 3]).premultiply(qc); nv.set([q.x, q.y, q.z, q.w], i); }
+  rc.getSampler().setOutput(base.createAccessor().setArray(nv).setType('VEC4'));
+  if (tc) { const t = tc.getSampler().getOutput().getArray(), nt = new Float32Array(t.length), c = Math.cos(-yaw), s_ = Math.sin(-yaw);
+    for (let i = 0; i < t.length; i += 3) { nt[i] = c * t[i] - s_ * t[i + 1]; nt[i + 1] = s_ * t[i] + c * t[i + 1]; nt[i + 2] = t[i + 2]; }
+    tc.getSampler().setOutput(base.createAccessor().setArray(nt).setType('VEC3')); }
+  console.log('FACE_FORWARD', a.getName(), (yaw * 180 / Math.PI).toFixed(0), 'deg');
 }
 for (const m of base.getRoot().listMeshes()) m.dispose();
 for (const n of base.getRoot().listNodes()) if (n.getSkin()) n.setSkin(null);

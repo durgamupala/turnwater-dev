@@ -16,7 +16,7 @@ interface TribeManifest { motion: string; people: PersonEntry[]; baby?: { file: 
 type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
-  talk: /^Idle_Talk/, walk: /^Walk_Loop_cmu02_01/, carry: /^Carry_Loop/, play: /^Gesture_Loop|^Wave/,
+  talk: /^Idle_Talk/, walk: /^Walk_Loop_cmu02_01/, carry: /^Carry_Loop/, play: /^Walk_Loop_cmu02_01/,   // Gesture/Wave takes turn round mid-clip: kids walk small loops instead
 };
 const HIDE_AT = 140, SLOW_AT = 30, LOD1_AT = 8;   // game build: portrait phones see the camp at 10-30 m, LOD1 past 8 m
 
@@ -62,7 +62,7 @@ export class Tribe {
     const hearth = at(0, 0);
     // hearth circle: elder + sitters facing the fire
     // (owner rejects hunched backs: CMU ground sits read as a rounded lump from behind, so the circle crouches to work or stands)
-    const ring = [['elder', 'talk'], ['woman', 'stir'], ['man', 'play'], ['woman', 'stir'], ['child', 'talk'], ['man', 'stir'], ['woman', 'talk'], ['teen', 'stir']] as const;
+    const ring = [['elder', 'talk'], ['woman', 'stir'], ['man', 'talk'], ['woman', 'stir'], ['child', 'talk'], ['man', 'stir'], ['woman', 'talk'], ['teen', 'stir']] as const;
     ring.forEach(([k, role], i) => { const a = (i / ring.length) * Math.PI * 2 + 0.3; slots.push({ who: pick(k, i), role, pos: at(a, (role === 'stir' ? 1.6 : 2.6) + (i % 2) * 0.3), face: hearth }); });
     // work at the quern / baskets (camp.ts small items sit 1.5-3.5 m out at angles -2.2..2.9)
     [[0.4, 2.9, 'woman'], [1.3, 3.4, 'woman'], [2.5, 2.1, 'man'], [-2.2, 3.6, 'man']].forEach(([a, d, k], i) => slots.push({ who: pick(k as PersonEntry['kind'], i + 3), role: 'stir', pos: at(a as number, d as number), face: at(a as number, (d as number) - 0.6) }));
@@ -72,7 +72,9 @@ export class Tribe {
       slots.push({ who: pick('man', i + 5), role: 'talk', pos: p, face: q }); slots.push({ who: pick('woman', i + 6), role: 'talk', pos: q, face: p });
     });
     // children playing near the tents
-    [[Math.PI + 0.2, 13], [Math.PI + 0.35, 13.6], [Math.PI - 0.3, 12.4]].forEach(([a, d], i) => slots.push({ who: pick(i === 2 ? 'teen' : 'child', i + 1), role: 'play', pos: at(a, d), face: at(a + 1, d) }));
+    const ring2 = (c: THREE.Vector3, r: number) => [0, 1, 2, 3, 4, 5].map((k) => new THREE.Vector3(c.x + Math.cos(k * Math.PI / 3) * r, 0, c.z + Math.sin(k * Math.PI / 3) * r));
+    [[Math.PI + 0.2, 13], [Math.PI + 0.35, 13.6], [Math.PI - 0.3, 12.4]].forEach(([a, d], i) => { const c = at(a, d); const pth = ring2(c, 1.6 + i * 0.4); if (i === 1) pth.reverse();
+      slots.push({ who: pick(i === 2 ? 'teen' : 'child', i + 1), role: 'play', pos: pth[0].clone(), face: 0, path: pth }); });
     // walkers on loops: camp <-> river bank, camp <-> woods edge
     const river = new THREE.Vector3(CAMP.river.x + 4, 0, CAMP.river.z), woods = at(0.25, 15);
     const loop = (a: THREE.Vector3, b: THREE.Vector3, bend: number) => {
@@ -87,7 +89,7 @@ export class Tribe {
       slots.push({ who: pick('woman', 11), role: 'stir', pos: w1, face: new THREE.Vector3(CAMP.river.x, 0, w1.z) });
       slots.push({ who: pick('teen', 4), role: 'stir', pos: w2, face: new THREE.Vector3(CAMP.river.x, 0, w2.z) });
       const d1 = new THREE.Vector3(CAMP.river.x + 8.5, 0, CAMP.river.z + 3.5), d2 = new THREE.Vector3(CAMP.river.x + 9.3, 0, CAMP.river.z + 2.4);
-      slots.push({ who: pick('man', 12), role: 'talk', pos: d1, face: d2 }); slots.push({ who: pick('man', 13), role: 'play', pos: d2, face: d1 }); }
+      slots.push({ who: pick('man', 12), role: 'talk', pos: d1, face: d2 }); slots.push({ who: pick('man', 13), role: 'talk', pos: d2, face: d1 }); }
     // the woods edge: one gathering (crouched), one carrying wood back, a child following
     { const g = at(0.35, 16.5); slots.push({ who: pick('woman', 12), role: 'stir', pos: g, face: at(0.35, 18) });
       slots.push({ who: pick('man', 14), role: 'carry', pos: at(-0.2, 6), face: 0, path: loop(at(-0.2, 6), at(-0.1, 17), 2) });
@@ -130,7 +132,7 @@ export class Tribe {
       root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
       if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
       root.rotation.y += (Math.random() - 0.5) * 0.25;
-      const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : 1.25, acc: 0 };
+      const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
       t.members.push(m); t.group.add(root);
     }
     // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
@@ -177,12 +179,25 @@ const stripped = new Map<string, THREE.AnimationClip>();
 function fitClip(clip: THREE.AnimationClip, k: number) {
   const key = clip.name + '@' + k; const c0 = stripped.get(key); if (c0) return c0;
   const c = clip.clone();
+  // CMU takes turn the whole body (Idle_Talk faces ~180 deg off the root): take the clip's mean pelvis yaw about the
+  // pelvis parent's up axis (local z under 'root') back out of pelvis rotation + position, so every clip faces forward
+  const qt = c.tracks.find((t) => /pelvis\.quaternion$/.test(t.name));
+  let yaw = 0;
+  if (qt) {
+    const q = new THREE.Quaternion(), f = new THREE.Vector3(); let sx = 0, sy = 0; const v = qt.values;
+    // heading = where pelvis local +z points on the ground (rest pelvis (0.788,0,0,0.616) sends it to -y = forward): 0 at rest
+    for (let i = 0; i < v.length; i += 4) { q.set(v[i], v[i + 1], v[i + 2], v[i + 3]); f.set(0, 0, 1).applyQuaternion(q); const h = Math.atan2(f.x, -f.y); sx += Math.sin(h); sy += Math.cos(h); }
+    yaw = Math.atan2(sx, sy);
+    const qc = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -yaw);
+    for (let i = 0; i < v.length; i += 4) { q.set(v[i], v[i + 1], v[i + 2], v[i + 3]).premultiply(qc); v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w; }
+  }
   for (const tr of c.tracks) if (/pelvis\.position$/.test(tr.name)) {
     // pelvis sits under 'root' (rotated -90 deg about x: Blender z-up), so its local z is HEIGHT and x/y are the ground
     // plane. Centre the ground-plane track on the rest pelvis (0, 0.046): some CMU sits sit 1 m off to one side.
     const v = tr.values; let mx = 0, my = 0; const n = v.length / 3;
     for (let i = 0; i < v.length; i += 3) { mx += v[i] / n; my += v[i + 1] / n; }
-    for (let i = 0; i < v.length; i += 3) { v[i] = (v[i] - mx) * k; v[i + 1] = (v[i + 1] - my) * k + 0.046 * k; v[i + 2] *= k; }
+    const cy = Math.cos(-yaw), sy_ = Math.sin(-yaw);
+    for (let i = 0; i < v.length; i += 3) { const x = v[i] - mx, y = v[i + 1] - my; v[i] = (cy * x - sy_ * y) * k; v[i + 1] = (sy_ * x + cy * y) * k + 0.046 * k; v[i + 2] *= k; }
   }
   stripped.set(key, c); return c;
 }
