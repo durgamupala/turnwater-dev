@@ -46,23 +46,31 @@ def skin_face(f):
   if cls is None: return True
   u = np.mean([l[uvl].uv[0] for l in f.loops]); v = np.mean([l[uvl].uv[1] for l in f.loops]); H, W = cls.shape
   return cls[min(H - 1, max(0, int((1 - v) * H))), min(W - 1, max(0, int(u * W)))] in (0, 1, 2, 3, 8)
+armcut = []
 HT = float(E('HAIR_THROAT_CM', '0')) / 100  # shell hair faces in front of/under the jaw (grey glossy shards; coils carry the hair)
 for f in bm.faces:
   if f.material_index in hair:
+    c0 = Ms[:3, :3] @ np.array(f.calc_center_median()) + Ms[:3, 3]
+    if c0[2] < chin[2] - float(E('HAIR_LOW_CM', '35')) / 100: dead.append(f); continue
+    if abs(c0[0] - chin[0]) > float(E('HAIR_SIDE_CM', '24')) / 100: dead.append(f); continue  # 'hair' on the arms: black tears in the sleeves  # 'hair' faces at hip height: black holes in the skirt
     if HT and E('HAIR_LOCK_ONLY', '0') != '1' or (HT and so.data.materials[f.material_index].name.startswith('hair_lock')):
       c = Ms[:3, :3] @ np.array(f.calc_center_median()) + Ms[:3, 3]
       if c[2] < chin[2] + 0.015 and abs(c[0] - chin[0]) < HT and c[1] < chin[1] + float(E('HAIR_THROAT_BACK', '0.07')): dead.append(f)
     continue
   c = Ms[:3, :3] @ np.array(f.calc_center_median()) + Ms[:3, 3]
+  if NK and kd.find(c)[2] <= R and abs(c[0] - chin[0]) < float(E('NECK_HALF_CM', '12')) / 100 and chin[2] - NK < c[2] < chin[2] + 0.02 and skin_face(f):
+    keepneck.append(c)  # scan neck faces kept because a dressed face is near: still cut the D-body neck under them (waxy rings otherwise)
   if kd.find(c)[2] > R:
-    if NK and chin[2] - NK < c[2] < chin[2] + float(E('NECK_TOP_CM', '2')) / 100 and (skin_face(f) or c[2] > chin[2] - float(E('NECK_ANYCLS_CM', '0')) / 100): keepneck.append(c); continue
+    if NK and abs(c[0] - chin[0]) < float(E('NECK_HALF_CM', '12')) / 100 and chin[2] - NK < c[2] < chin[2] + float(E('NECK_TOP_CM', '2')) / 100 and (skin_face(f) or c[2] > chin[2] - float(E('NECK_ANYCLS_CM', '0')) / 100): keepneck.append(c); continue
     if FK and np.mean([lw[v.index] for v in f.verts]) > FK and skin_face(f): keeparm.append(c); continue
     if HK:
       fh = np.mean([hw[v.index] for v in f.verts]); fa = np.mean([aw[v.index] for v in f.verts])
       # keep the scan hand, but not the forearm skin just above it (torn shards at the cuff; sleeve + D forearm cover it)
       if fh > HK and not (fh < float(E('SCAN_HAND_MIN', '0')) and fa > float(E('SCAN_ARM_MIN', '0.2'))): continue
     dead.append(f); continue
-  if E('CLOTH_CUT', '0') == '1' and cls is not None and c[2] < chin[2] - 0.03 and not skin_face(f):
+  if HK and E('ARM_CUT', '0') != '0' and np.mean([aw[v.index] for v in f.verts]) > float(E('ARM_CUT', '0')) and np.mean([hw[v.index] for v in f.verts]) < .05:
+    armcut.append(f); dead.append(f); continue  # scan arm skin under the long sleeve pokes through it when the arms move (black tears, blue tee bits)
+  if E('CLOTH_CUT', '0') == '1' and cls is not None and c[2] < chin[2] - float(E('CLOTH_TOP_CM', '3')) / 100 and not skin_face(f):
     dead.append(f); continue  # scan tee/jeans texels left under the garments: blue bits and torn shards at cuffs
   if HK and (c[2] < chin[2] - 0.15 or abs(c[0] - chin[0]) > 0.3) and np.mean([hw[v.index] for v in f.verts]) < float(E('SCAN_HAND_MIN', '0')) and np.mean([aw[v.index] for v in f.verts]) > 0.2:
     dead.append(f)  # scan forearm remnant next to the hand: torn shards at the cuff; the D-body forearm covers it
@@ -170,4 +178,4 @@ if bo is not None:
   bm = bmesh.new(); bm.from_mesh(bo.data); Mb = np.array(bo.matrix_world); cz = chin[2] - float(E('BACK_KEEP_CM', '9')) / 100
   bmesh.ops.delete(bm, geom=[f for f in bm.faces if (Mb[:3, :3] @ np.array(f.calc_center_median()) + Mb[:3, 3])[2] < cz], context='FACES'); bm.to_mesh(bo.data); bm.free()
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_skins=True, export_animations=False, export_image_format='AUTO')
-print('COMPOSE', json.dumps({'scan_removed': len(dead), 'scan_left': len(so.data.polygons), 'garments': n, 'back_left': len(bo.data.polygons) if bo else 0}))
+print('ARM_CUT faces', len(armcut)); print('COMPOSE', json.dumps({'scan_removed': len(dead), 'scan_left': len(so.data.polygons), 'garments': n, 'back_left': len(bo.data.polygons) if bo else 0}))

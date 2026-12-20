@@ -42,6 +42,16 @@ if E('UVS_TEX'):  # faces in the hands/fingers whose texels are atlas filler (bl
   for f in zone:  # the darkness test only on fingertips (knuckle creases are dark for real); filler colours anywhere
     DK = DK_ALL if np.mean([sum(x for k, x in v[dl].items() if k in ti) for v in f.verts]) > .4 else 90
     if not skinlike(f): badc.add(f)
+  # wrist (UVS_WRIST_DARK e.g. .8, default OFF: borrowed patches read as a faceted decal; a garment band covers it instead)
+  # wrist = zone faces near the zone's open edge (the scan is cut at the wrist; fingers have no open edge)
+  zs = set(zone); ev = [v for f in zone for e in f.edges if e.is_boundary or any(g not in zs and g.material_index not in hair for g in e.link_faces) for v in e.verts]
+  kb = KDTree(len(ev))
+  for i, v in enumerate(ev): kb.insert(v.co, i)
+  kb.balance()
+  WD = float(E('UVS_WRIST_DARK', '0')) * np.median([csum(f) for f in zone]); WR = float(E('UVS_WRIST_CM', '3.5')) / 100; nw = 0
+  for f in zone:
+    if ev and kb.find(f.calc_center_median())[2] < WR and csum(f) < WD: badc.add(f); nw += 1
+  print('UV_SHARDS wrist_dark', nw)
   goodz = [f for f in zone if f not in badc and f not in bad]
   kd = KDTree(len(goodz))
   for i, f in enumerate(goodz): kd.insert(f.calc_center_median(), i)
