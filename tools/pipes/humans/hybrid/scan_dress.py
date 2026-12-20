@@ -349,6 +349,68 @@ if TR:
 for o in bpy.data.objects:   # shoes/garment shells: smooth shading (flat triangles showed as facets on the moccasin heels)
   if o.type == 'MESH' and any(o.name.startswith(k) for k in E('DRESS_SMOOTH_PREFIX', '').split(',') if k):
     for p_ in o.data.polygons: p_.use_smooth = True
+# ANKLE WRAP (20 Dec v8d review: saw-tooth boot tops with a dark gap where the legging goes in): a hide thong wrap
+# round each moccasin collar, from DRESS_ANKLE_LO cm below the collar top to DRESS_ANKLE_HI above, over the outer of
+# shoe/legging + 2 mm (rays from the calf axis), weights from the shoe.
+if E('DRESS_ANKLE_WRAP', '0') == '1':
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  from scipy.spatial import cKDTree as _KD
+  from scipy.ndimage import median_filter as _mf, uniform_filter1d as _u1
+  sh = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_shoes') and 'tie' not in o.name]
+  lg = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_leggings') and 'sewn' not in o.name]
+  if sh:
+    _b = bmesh.new()
+    for o in sh + lg:
+      t_ = o.data.copy(); t_.transform(o.matrix_world); _b.from_mesh(t_); bpy.data.meshes.remove(t_)
+    bv = _BV.FromBMesh(_b); _b.free(); mat = None
+    for m_ in bpy.data.materials:
+      if 'thong' in m_.name or 'boot_leather' in m_.name: mat = m_; break
+    SP = np.array([sh[0].matrix_world @ v.co for v in sh[0].data.vertices]); lo = float(E('DRESS_ANKLE_LO', '1.0')) / 100; hi = float(E('DRESS_ANKLE_HI', '1.2')) / 100
+    NA = 64; RW = 7; Vs = []; Fs = []
+    for side, b_ in ((1, 'calf_l'), (-1, 'calf_r')):
+      bb = arm.data.bones[b_]; AM = arm.matrix_world; h = np.array(AM @ bb.head_local); tl = np.array(AM @ bb.tail_local)
+      ax = (tl - h) / np.linalg.norm(tl - h); m_ = np.abs(SP[:, 0] - tl[0]) < 0.08
+      if not m_.any(): continue
+      top = float(SP[m_, 2].max()); base = len(Vs)
+      u = np.cross(ax, [0, 1.0, 0]); u /= np.linalg.norm(u); w = np.cross(ax, u); R = np.zeros((RW, NA))
+      zs = np.linspace(top - lo, top + hi, RW)
+      for j, z in enumerate(zs):
+        tt = (z - h[2]) / ax[2]; org = h + ax * tt
+        for k in range(NA):
+          a = 2 * np.pi * k / NA; d = np.cos(a) * u + np.sin(a) * w
+          hit = bv.ray_cast(_V((org + d * 0.12).tolist()), _V((-d).tolist()), 0.12)
+          R[j, k] = (hit[0] - _V(org.tolist())).length if hit[0] is not None else np.nan
+      for j in range(RW):
+        ok = R[j] == R[j]; R[j][~ok] = np.median(R[j][ok]) if ok.any() else 0.05
+      R = _u1(_mf(R, size=(1, 7), mode='wrap'), 5, axis=1, mode='wrap'); Rm = np.maximum.accumulate(R[::-1], 0)[::-1].max(0)
+      for j, z in enumerate(zs):
+        tt = (z - h[2]) / ax[2]; org = h + ax * tt; bul = 0.0015 * np.sin(np.pi * j / (RW - 1))
+        for k in range(NA):
+          a = 2 * np.pi * k / NA; d = np.cos(a) * u + np.sin(a) * w; Vs.append(tuple(org + d * (Rm[k] + 0.002 + bul)))
+      Fs += [(base + j * NA + k, base + j * NA + (k + 1) % NA, base + (j + 1) * NA + (k + 1) % NA, base + (j + 1) * NA + k) for j in range(RW - 1) for k in range(NA)]
+    me = bpy.data.meshes.new('hide_shoes_ankle_wrap'); me.from_pydata(Vs, [], Fs); me.update()
+    if mat: me.materials.append(mat)
+    uvl = me.uv_layers.new(name='UVMap')
+    for p_ in me.polygons:
+      p_.use_smooth = True
+      for li, vi in zip(p_.loop_indices, p_.vertices): uvl.data[li].uv = ((vi % NA) / NA, (vi // NA % RW) / RW * 0.2)
+    ao = bpy.data.objects.new('hide_shoes_ankle_wrap', me); bpy.context.scene.collection.objects.link(ao)
+    sd = ao.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = 0.002; sd.offset = -1.0; sd.use_rim = True
+    bpy.context.view_layer.objects.active = ao; bpy.ops.object.modifier_apply(modifier='sd')
+    src = sh[0]; gn = {g.index: g.name for g in src.vertex_groups}; kd = _KD(SP)
+    _, nn = kd.query(np.array([v.co[:] for v in ao.data.vertices]), k=6); acc = {}
+    for vi, row in enumerate(nn):
+      wd = {}
+      for ci in row:
+        for g in src.data.vertices[int(ci)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 6
+      for nm_, wv in wd.items():
+        if wv > 0.01: acc.setdefault(nm_, []).append((vi, wv))
+    for nm_, lst in acc.items():
+      vg = ao.vertex_groups.new(name=nm_)
+      for vi, wv in lst: vg.add([vi], wv, 'REPLACE')
+    ao.modifiers.new('arm', 'ARMATURE').object = arm; _mw = ao.matrix_world.copy(); ao.parent = arm; ao.matrix_world = _mw
+    print('DRESS ankle wrap', len(Vs), 'mat', mat.name if mat else None, flush=True)
 # BELT BUILD (20 Dec v8b review: the wear belt was a decimated roll, faceted shards in every close-up): replaced by a
 # clean strap built round the tunic at the old belt's height: per angle the tunic radius (ray from the spine axis) +
 # DRESS_BELT_GAP_MM, a gentle rounded profile, solidified, weights copied from the nearest tunic points.
