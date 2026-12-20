@@ -3,3 +3,4 @@ dist
 public/freeze/*.glb
 public/hdri/*.hdr
 public/freeze/.src.json
+public/people/tribe/ama_*.glb
