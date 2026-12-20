@@ -121,7 +121,14 @@ export class Tribe {
     // ?tribe=still (shots/eye checks): walkers stand at their start and talk
     const still = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tribe') === 'still';
     const walkers = new Set(use.filter((s) => s.path));
-    if (still) for (const s of use) if (s.path) { s.path = undefined; s.role = 'talk'; s.face = 0; }
+    // stood at the far bend of their loop (their starts sit near the hearth ring), then pushed >= 1.3 m apart
+    if (still) {
+      for (const s of use) if (s.path) { s.pos = s.path[1].clone(); s.path = undefined; s.role = 'talk'; s.face = 0; }
+      for (let it = 0; it < 8; it++) for (const a of use) for (const b of use) {
+        if (a === b) continue; const d = a.pos.clone().sub(b.pos); d.y = 0; const L = d.length();
+        if (L < 1.3) { const w = d.lengthSq() > 1e-6 ? d.normalize() : new THREE.Vector3(1, 0, 0); a.pos.addScaledVector(w, (1.3 - L) / 2); b.pos.addScaledVector(w, -(1.3 - L) / 2); }
+      }
+    }
     for (const s of use) {
       const g = got.get(s.who.file); if (!g) continue;
       const root = cloneSkinned(g.scene); root.name = 'tribe_' + s.who.id;
