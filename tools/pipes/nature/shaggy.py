@@ -76,6 +76,9 @@ if SPEC.get('head_remesh'):   # review 19 Dec: crown = loose thin flaps -> voxel
   print('SHAGGY remeshed faces', len(hd.data.polygons))
   md = hd.modifiers.new('sm', 'SMOOTH'); md.factor = hr.get('smooth', 0.6); md.iterations = hr.get('smooth_iters', 6)
   with bpy.context.temp_override(object=hd): bpy.ops.object.modifier_apply(modifier='sm')
+  if hr.get('laplacian'):   # volume-keeping smooth: melts the remeshed lumps (wolf) without thinning ears and legs
+    md = hd.modifiers.new('ls', 'LAPLACIANSMOOTH'); md.iterations = hr['laplacian'].get('iters', 20); md.lambda_factor = hr['laplacian'].get('lambda', 1.0); md.lambda_border = 0.0; md.use_volume_preserve = True; md.use_normalized = True
+    with bpy.context.temp_override(object=hd): bpy.ops.object.modifier_apply(modifier='ls')
   hd.vertex_groups.clear()
   for g in src.vertex_groups: hd.vertex_groups.new(name=g.name)
   if not hd.data.uv_layers: hd.data.uv_layers.new(name=src.data.uv_layers[0].name)
@@ -234,7 +237,13 @@ if SPEC.get('eye'):
   hm = V[:, 1] < frame['tip_y'] + frame['length']; frame['xc'] = float(np.median(V[hm, 0]))
   f_, u_, s_, head_ = _gr.head_local(fcs, frame)
   eyes = _gr.find_eyes(fcs, lumf, f_, u_, s_, head_, frame, cfgq, float(np.median(lumf[head_])))
-  if len(eyes) == 2 and abs(eyes[0]['u'] - eyes[1]['u']) > ES.get('max_du', 0.08):   # disagreeing pair: the higher blob is forelock/mane shadow
+  if ES.get('at'):   # fixed head-local spot (finder unreliable on a smeared scan face): nearest side-facing face on each side
+    eyes = []
+    for sg in (1, -1):
+      ok = head_ & (np.sign(s_) == sg) & (np.abs(s_) > ES.get('s_min', 0.5))
+      j = np.where(ok)[0][np.argmin((f_[ok] - ES['at'][0]) ** 2 + (u_[ok] - ES['at'][1]) ** 2)]
+      eyes.append({'side': 'L' if sg > 0 else 'R', 'centre': fcs[j], 'f': float(f_[j]), 'u': float(u_[j]), 'r': 0.0, 'mirrored': False})
+  if len(eyes) == 2 and (abs(eyes[0]['u'] - eyes[1]['u']) > ES.get('max_du', 0.08) or abs(eyes[0]['f'] - eyes[1]['f']) > ES.get('max_df', 0.06)):   # disagreeing pair: the higher blob is forelock/mane shadow
     good = min(eyes, key=lambda e: e['u']) if ES.get('prefer', 'low') == 'low' else max(eyes, key=lambda e: e['u'])
     ok = head_ & (np.sign(s_) != np.sign(s_[np.argmin(((fcs - good['centre']) ** 2).sum(1))])) & (np.abs(s_) > 0.5)
     j = np.where(ok)[0][np.argmin((f_[ok] - good['f']) ** 2 + (u_[ok] - good['u']) ** 2)]   # mirror in head-local f/u (the rest-pose head is turned: no x mirror)
@@ -357,6 +366,8 @@ def make_cards(n_cards, segs, width_mul, short=False):
     tint0 = rng.uniform(0.72, 1.22) * np.array([1, rng.uniform(0.96, 1.03), rng.uniform(0.9, 1.06)])
     if bx.get('srgb'): tint0 = tint0 * lin(bx['srgb']) / np.maximum(base, 1e-4)   # this box's hair colour (dark mane on a dun horse)
     wav, wph = (0.0 if short else rng.uniform(0.01, 0.025) * SPEC.get('scale', 1)), rng.uniform(0, 6.3)
+    if not short and rng.uniform() < bx.get('wisp_share', 0.0):   # review 20 Dec (horse mane = dark mass): sparse narrow sun-lit wisps over the mass so single strands read
+      wid0 *= bx.get('wisp_w', 0.35); L0 *= bx.get('wisp_len', 1.1); tint0 = tint0 * bx.get('wisp_light', 1.8); d = (d + n * 0.12).normalized(); wav *= 1.6
     for c in range(NC):   # a clump: neighbouring locks rooted side by side whose tips gather together
       off_c = (c - (NC - 1) / 2) * wid0 * 0.7; p = p0 + side * off_c; L = L0 * rng.uniform(0.85, 1.1); wid = wid0 * rng.uniform(0.8, 1.1)
       tint = tint0 * rng.uniform(0.92, 1.08)
