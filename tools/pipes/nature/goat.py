@@ -397,6 +397,61 @@ if 'tw_horn' in body.data.attributes and SPEC.get('horn_material', True):   # ho
     if n.type == 'BSDF_PRINCIPLED': n.inputs['Roughness'].default_value = 0.55
   body.data.materials.append(hm); hi_ = len(body.data.materials) - 1; mi = np.zeros(len(body.data.polygons), np.int32); body.data.polygons.foreach_get('material_index', mi)
   mi[hv == 1] = hi_; body.data.polygons.foreach_set('material_index', mi); body.data.attributes.remove(body.data.attributes['tw_horn']); REP['horn_faces_final'] = int(hv.sum())
+GF = SPEC.get('ground_fix')
+if GF:   # legs through the ground (ox c0: lying thighs -0.18 m, gallop/trot loop seam hind hoof -0.19 m): per frame, turn that leg's upper bone the least angle that brings it to the ground
+  arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); msh = body; sc_ = bpy.context.scene; tol = GF.get('tol_m', 0.01)
+  gi = {g.index: g.name for g in msh.vertex_groups}; dom = np.array([gi.get(max(v.groups, key=lambda g: g.weight).group, '') if v.groups else '' for v in msh.data.vertices])
+  legs = {k: np.isin(dom, ['leg_%s_upper' % k, 'leg_%s_lower' % k, 'foot_%s' % k]) for k in ('FL', 'FR', 'HL', 'HR')}
+  def zs():
+    dg = bpy.context.evaluated_depsgraph_get(); oe = msh.evaluated_get(dg); me_ = oe.to_mesh(); n_ = len(me_.vertices); co_ = np.zeros(n_ * 3); me_.vertices.foreach_get('co', co_); oe.to_mesh_clear()
+    co_ = co_.reshape(-1, 3) @ np.array(msh.matrix_world)[:3, :3].T + np.array(msh.matrix_world)[:3, 3]; return co_[:, 2]
+  angs = [d * s_ for d in GF.get('deg', [2, 4, 6, 9, 12, 16, 20, 25, 30, 36, 42]) for s_ in (1, -1)]
+  fixed = {}; bridged = {}
+  for act in bpy.data.actions:   # 1) short sinking runs in a looping clip (gallop/trot seam): re-draw those frames as a blend of the good frames either side (cyclic)
+    arm.animation_data.action = act; f0, f1 = (int(round(x)) for x in act.frame_range); n_ = f1 - f0
+    bad = []
+    if any(act.name.startswith(x) for x in GF.get('skip', [])): continue
+    for f in range(f0, f1 + 1): sc_.frame_set(f); bad.append(zs().min() < -tol)
+    if not any(bad) or sum(bad) > GF.get('bridge_max', 0.25) * n_: continue
+    ring = bad[:-1]; runs = []; i = 0   # last frame == first frame of the loop
+    while i < n_:
+      if ring[i] and not ring[i - 1]:
+        j = i
+        while ring[j % n_]: j += 1
+        runs.append((i - 1, j))   # good frame before, good frame after (j may wrap)
+      i += 1
+    if ring[0] and all(ring): continue
+    for a0, a1 in runs:
+      for fc in act.fcurves:
+        val = lambda fr: fc.evaluate(f0 + (fr % n_))
+        v0, v1 = val(a0), val(a1); L_ = a1 - a0
+        for k in range(1, L_):
+          fr = f0 + ((a0 + k) % n_); t = k / L_; v = v0 + (v1 - v0) * (3 * t * t - 2 * t ** 3)
+          fc.keyframe_points.insert(fr, v, options={'REPLACE', 'FAST'})
+          if fr == f0: fc.keyframe_points.insert(f1, v, options={'REPLACE', 'FAST'})
+      bridged.setdefault(act.name, []).append((a0, a1))
+    for fc in act.fcurves: fc.update()
+  REP['ground_bridge'] = bridged
+  for act in bpy.data.actions:
+    if any(act.name.startswith(x) for x in GF.get('skip', [])): continue
+    arm.animation_data.action = act; f0, f1 = (int(round(x)) for x in act.frame_range); nfix = 0
+    for f in range(f0, f1 + 1):
+      sc_.frame_set(f); z = zs()
+      for k, m in legs.items():
+        if not m.any() or z[m].min() >= -tol: continue
+        pb = arm.pose.bones.get('leg_%s_upper' % k)
+        if pb is None: continue
+        pb.rotation_mode = 'QUATERNION'; q0 = pb.rotation_quaternion.copy(); best = None
+        for ax in GF.get('axes', ['X', 'Z']):
+          for a_ in angs:
+            pb.rotation_quaternion = q0 @ Matrix.Rotation(math.radians(a_), 4, ax).to_quaternion(); bpy.context.view_layer.update(); z2 = zs()
+            if z2[m].min() >= -tol and z2.min() >= min(-tol, z.min()):
+              if best is None or abs(a_) < abs(best[1]): best = (ax, a_)
+              break
+        pb.rotation_quaternion = q0 @ Matrix.Rotation(math.radians(best[1]), 4, best[0]).to_quaternion() if best else q0
+        pb.keyframe_insert('rotation_quaternion', frame=f, group=pb.name); nfix += 1; bpy.context.view_layer.update(); z = zs()
+    fixed[act.name] = nfix
+  REP['ground_fix'] = fixed
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 for o_ in bpy.context.selected_objects: o_.select_set(False)
 for ac in bpy.data.actions: ac.use_frame_range = True; ac.frame_start, ac.frame_end = ac.frame_range   # each clip keeps its own loop length (scene range cut gallop: 'ends 0.097 m from start')
