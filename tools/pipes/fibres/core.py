@@ -79,3 +79,47 @@ def to_curves(st, name='fibres', material=None, parent=None):
   hc.materials.append(material or hair_material(name + '_mat'))
   if parent is not None: ob.parent = parent
   return ob
+
+def ringlets(roots, dirs, normals, lengths, colours, opts=None):
+  """Coily / curly hair as RINGLETS (20 Dec): real type-3/4 hair forms clumps whose strands wind round one shared helix,
+  so the curl reads as defined spirals, not fuzz. Per-strand random curl phases (grow with curl_r) average out to frizz.
+  roots/dirs/normals/lengths/colours are per RINGLET; each ringlet holds `per` strands spread in a disc about its
+  helical centreline, each with a fine kink, plus a few loose strays for the halo seen round real curly heads.
+  Returns Strands (N = ringlets * per) and the centrelines (for game cards / spring chains)."""
+  o = {'seed': 1, 'K': 64, 'stiff': 0.6, 'gravity': 0.35, 'lift': 0.001, 'per': 36, 'coil_r': 0.005, 'coil_period': 0.014,
+       'coil_ramp': 0.12, 'spread': 0.0016, 'spread_tip': 0.6, 'kink_r': 0.0005, 'kink_period': 0.0035, 'stray': 0.03,
+       'stray_frizz': 0.004, 'root_r': 5e-5, 'taper': 0.35, 'tip_tone': 1.15, 'collide': None, 'clear': 0.0015}
+  o.update(opts or {}); rng = np.random.default_rng(o['seed']); K = int(o['K']); S = int(o['per'])
+  R = np.asarray(roots, float); M = len(R); D = _unit(np.asarray(dirs, float)); Nn = _unit(np.asarray(normals, float))
+  L = np.asarray(lengths, float); C = np.asarray(colours, float); g = np.array([0, 0, -1.0])
+  P = np.zeros((M, K, 3)); P[:, 0] = R + Nn * o['lift']; d = D.copy(); step = L / (K - 1)
+  for k in range(1, K):   # centreline spine: held by stiffness, bends under gravity, pushed off the collider
+    t = k / (K - 1); w = o['stiff'] ** (k * 12.0 / K)
+    d = _unit(w * D + (1 - w) * d + o['gravity'] * t * g * (1 - w * 0.5)); p = P[:, k - 1] + d * step[:, None]
+    if o['collide'] is not None:
+      for i in range(M):
+        q, n = o['collide'](p[i])
+        if q is not None and (p[i] - q) @ n < o['clear']: p[i] = q + n * o['clear']; d[i] = _unit(d[i] + n * 0.5)
+    P[:, k] = p
+  tng = _unit(np.gradient(P, axis=1)); u, v = _perp(tng.reshape(-1, 3)); u = u.reshape(M, K, 3); v = v.reshape(M, K, 3)
+  s = np.cumsum(np.c_[np.zeros(M), np.linalg.norm(np.diff(P, axis=1), axis=2)], 1); sn = s / np.maximum(L[:, None], 1e-6)
+  ramp = np.clip((sn - o['coil_ramp']) / 0.25, 0, 1)
+  per = o['coil_period'] * rng.uniform(0.75, 1.3, (M, 1)); cr = o['coil_r'] * rng.uniform(0.7, 1.35, (M, 1))
+  hand = rng.choice([-1.0, 1.0], (M, 1)); a = hand * 2 * np.pi * s / per + rng.uniform(0, 2 * np.pi, (M, 1))
+  Hc = P + ((cr * ramp) * np.cos(a))[..., None] * u + ((cr * ramp) * np.sin(a))[..., None] * v   # ringlet helix
+  # strands: disc offset about the helix (fixed in the ringlet's rotating frame so strands twist WITH the coil),
+  # widening a little toward the tip, plus a fine per-strand kink
+  N = M * S; lab = np.repeat(np.arange(M), S); rr = np.sqrt(rng.random(N)) * o['spread']; th = rng.uniform(0, 2 * np.pi, N)
+  sp = (1 + o['spread_tip'] * sn[lab])   # (N,K)
+  ca, sa = np.cos(a[lab]), np.sin(a[lab])   # rotate the offset with the coil phase
+  ox = rr[:, None] * sp * (np.cos(th)[:, None] * ca - np.sin(th)[:, None] * sa); oy = rr[:, None] * sp * (np.cos(th)[:, None] * sa + np.sin(th)[:, None] * ca)
+  X = Hc[lab] + ox[..., None] * u[lab] + oy[..., None] * v[lab]
+  kp = o['kink_period'] * rng.uniform(0.7, 1.4, (N, 1)); kr = o['kink_r'] * rng.uniform(0.5, 1.5, (N, 1)); ka = 2 * np.pi * s[lab] / kp + rng.uniform(0, 6.3, (N, 1))
+  X = X + (kr * np.cos(ka))[..., None] * u[lab] + (kr * np.sin(ka))[..., None] * v[lab]
+  st = rng.random(N) < o['stray']   # strays: escape the ringlet toward the tip and frizz (the halo)
+  if st.any():
+    t3 = (sn[lab[st]] ** 1.5)[..., None]; X[st] = X[st] + rng.normal(0, o['stray_frizz'], X[st].shape) * t3 + rng.normal(0, o['stray_frizz'] * 1.5, (st.sum(), 1, 3)) * t3
+  X[:, 0] = R[lab] + Nn[lab] * o['lift'] + (X[:, 0] - Hc[lab, 0])   # roots stay on the surface
+  rad = o['root_r'] * (1 - (1 - o['taper']) * (np.arange(K) / (K - 1)))[None].repeat(N, 0)
+  col = np.clip(C[lab] * rng.uniform(0.85, 1.15, (N, 1)), 0, 1)
+  return Strands(X, col, np.clip(col * o['tip_tone'], 0, 1), rad), Hc

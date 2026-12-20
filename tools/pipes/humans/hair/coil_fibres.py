@@ -1,0 +1,154 @@
+# Ama's coily hair as real RINGLETS over her scan (20 Dec). 18 Dec scan_fibres.py gave each strand its own random curl
+# phase: averaged over thousands of strands that read as straight frizz ("hair like sticker" / fuzz), while her real
+# hair (HSRD scan photo) is defined type-3c/4a spirals. Here strands are grouped in ringlets that share one helix
+# (fibres/core.ringlets), rooted in depth layers under the scan's hair shell and hanging along it under gravity; the
+# shell stays as a dark, matte under-volume pulled in so gaps read as depth. Works on the raw HSRD obj (+ texture) or
+# a posed/rigged glb (Head weights then pick the scalp).
+#   blender -b -P coil_fibres.py -- SCAN.obj|glb TEX.png|- OUT.blend [--rings 2200] [--per 36] [--shot PREFIX] [--spp 64]
+import bpy, sys, os, json
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+A = sys.argv[sys.argv.index('--') + 1:]; IN, TEX, OUT = A[:3]
+def opt(k, d): return A[A.index(k) + 1] if k in A else d
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'fibres'))
+from core import ringlets, to_curves, hair_material, Strands
+rng = np.random.default_rng(int(opt('--seed', '5'))); rep = {}
+bpy.ops.wm.read_factory_settings(use_empty=True)
+if IN.endswith('.obj'):
+  bpy.ops.wm.obj_import(filepath=IN, forward_axis='Y', up_axis='Z')
+  so = [o for o in bpy.data.objects if o.type == 'MESH'][0]; im = bpy.data.images.load(TEX)
+  m = bpy.data.materials.new('scan'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+  t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.links.new(t.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.7
+  so.data.materials.clear(); so.data.materials.append(m)
+else:
+  bpy.ops.import_scene.gltf(filepath=IN); so = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith(('_scan', '_scan_posed')))
+  im = next(n.image for m in so.data.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
+me = so.data; M = np.array(so.matrix_world)
+V = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+me.calc_loop_triangles(); T = np.array([tuple(t.vertices) for t in me.loop_triangles]); TL = np.array([tuple(t.loops) for t in me.loop_triangles])
+uv = np.empty(len(me.loops) * 2); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+RES = 2048; sm = im.copy(); sm.scale(RES, RES); px = np.empty(RES * RES * 4, np.float32); sm.pixels.foreach_get(px); px = px.reshape(RES, RES, 4)[..., :3]
+fuv = uv[TL].mean(1); fc = px[np.clip((fuv[:, 1] % 1) * (RES - 1), 0, RES - 1).astype(int), np.clip((fuv[:, 0] % 1) * (RES - 1), 0, RES - 1).astype(int)]
+mx, mn = fc.max(1), fc.min(1); sat = (mx - mn) / np.maximum(mx, 1e-6); lum = fc @ np.array([0.2126, 0.7152, 0.0722])
+C = V[T].mean(1); top = V[:, 2].max(); ax = V[V[:, 2] > top - 0.2][:, :2].mean(0)
+# front of the face = mean of skin-coloured faces between chin and brow (hair is near-neutral: sat ~0.05; skin ~0.45)
+zone = (C[:, 2] > top - 0.23) & (C[:, 2] < top - 0.1) & (np.linalg.norm(C[:, :2] - ax, axis=1) < 0.15)
+skin = zone & (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2]) & (lum > 0.05)
+fr = C[skin][:, :2].mean(0) - ax; fr /= np.linalg.norm(fr); fz = np.percentile(C[skin][:, 2], [1, 99]); rep['front'] = fr.round(3).tolist()
+FC = float(opt('--face-cos', '0.62')); FCJ = float(opt('--jaw-cos', '0.8')); FCD = float(opt('--drop-cos', '0.74')) if opt('--jaw-roots', '1') == '1' else FC
+def in_face(X, fc=None):   # cone in front of the face, chin to brow (+margins)
+  h = X[..., :2] - ax; r = np.linalg.norm(h, axis=-1); c = (h @ fr) / np.maximum(r, 1e-6)
+  return ((c > (FC if fc is None else fc)) & (X[..., 2] > fz[0] - 0.03) & (X[..., 2] < fz[1] + 0.012)) | ((c > 0.2) & (X[..., 2] <= fz[0] - 0.03) & (r < 0.11))   # + neck front
+head = (C[:, 2] > top - 0.42) & (np.linalg.norm(C[:, :2] - ax, axis=1) < 0.24)
+hairf = head & (lum < float(opt('--luma', '0.25'))) & (sat < float(opt('--sat', '0.22'))) & ~in_face(C)
+# the matte under-volume also covers dark neutral faces inside the face cone (sideburn / jaw-side locks): left with the
+# scan's own material they rendered as glossy black shards beside the jaw. Skin never passes sat < 0.18 (skin ~0.44).
+shellf = hairf | (head & (lum < 0.2) & (sat < float(opt('--shell-sat', '0.18'))))
+# grow the shell set: scan-shell shards beside the jaw and under the band had specular highlights in their texels
+# (lum 0.2-0.35) and stayed glossy black. Any head face within 12 mm of the shell set that is darkish and not skin-hued joins.
+from scipy.spatial import cKDTree
+_kd = cKDTree(C[shellf]); _dd, _ = _kd.query(C, distance_upper_bound=float(opt('--shell-grow', '0.012')))
+_skin_hue = (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2])
+_eyes = in_face(C, 0.55) & (C[:, 2] > fz[0] + 0.05)   # eyes/brows are dark and neutral too: never shell (r g3 = black mask slashes)
+shellf |= head & np.isfinite(_dd) & (lum < 0.4) & ~_skin_hue & (sat < 0.35) & ~_eyes
+bandf = head & (C[:, 2] > top - 0.12) & (sat > 0.35) & (lum > 0.2); rep['band_faces'] = int(bandf.sum())
+P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
+hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -fn, fn)
+# face thread rule (20 Dec, --lm MediaPipe 478 landmarks raycast on the rest figure): shell faces inside the face oval and
+# in the throat (under the jaw, in front of the neck) are skin, never shell: pulled in + darkened they showed as black
+# shards on her throat under the strands. Rest figure faces -y.
+LMF = opt('--lm', '')
+if LMF:
+  from matplotlib.path import Path as MP
+  L3 = np.array([q if q is not None else [np.nan] * 3 for q in json.load(open(LMF))], float)
+  OV = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
+  ov = L3[OV][:, [0, 2]]; ov = ov[~np.isnan(ov).any(1)]; chin = L3[152]
+  oval = MP(ov).contains_points(C[:, [0, 2]]) & (C[:, 1] < chin[1] + 0.06) & (C[:, 2] > chin[2] + 0.005)
+  throat = (C[:, 2] < chin[2] + 0.02) & (C[:, 1] < chin[1] + 0.09) & (np.abs(C[:, 0] - chin[0]) < float(opt('--throat-w', '0.065')))   # 0.11 also took the jaw-side locks: raw grey lumps beside the neck
+  rep['lm_oval_faces'] = int((shellf & oval).sum()); rep['lm_throat_faces'] = int((shellf & throat).sum())
+  shellf &= ~(oval | throat); hairf &= ~(oval | throat)
+  # front hairline (face thread rule, 20 Dec): shell under the headband/temples darkened + pulled = jagged black triangles
+  # in 3/4 and profile; left as the scan's own short scalp hair it reads clean. Roots stay (strands still grow there).
+  fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2]))
+  hl = (C[:, 2] > brow_z + 0.01) & (C[:, 1] < fh[1] + float(opt('--hl-depth', '0.11'))) & (np.abs(C[:, 0] - fh[0]) < float(opt('--hl-half', '0.10')))
+  rep['lm_hairline_faces'] = int((shellf & hl).sum()); shellf &= ~hl
+if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
+  hairf = hairf | (shellf & ~in_face(C, FCJ))
+idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)
+NR = int(opt('--rings', '2200')); pick = rng.choice(idx, NR, p=area[idx] / area[idx].sum())
+a, b = rng.random(NR), rng.random(NR); fl = a + b > 1; a[fl], b[fl] = 1 - a[fl], 1 - b[fl]
+R = P0[pick] + a[:, None] * (P1[pick] - P0[pick]) + b[:, None] * (P2[pick] - P0[pick]); n = fn[pick]
+dep = rng.uniform(float(opt('--dmin', '-0.018')), float(opt('--dmax', '0.002')), NR); R = R + n * dep[:, None]   # layers under the shell
+g = np.array([0, 0, -1.0]); tg = g - (n @ g)[:, None] * n; tl = np.linalg.norm(tg, axis=1, keepdims=True)
+rad = np.c_[R[:, :2] - ax, np.zeros(NR)]; rad /= np.maximum(np.linalg.norm(rad, axis=1, keepdims=True), 1e-6)
+tg = np.where(tl > 0.3, tg / np.maximum(tl, 1e-6), rad - (rad * n).sum(1, keepdims=True) * n)   # crown: fall away from the parting
+d = tg + n * float(opt('--out', '0.25')) + rng.normal(0, 0.15, (NR, 3))
+col = np.clip(fc[pick] ** 2.2 * 0.45, 0, 1)
+crown = (R[:, 2] - (top - 0.15)) / 0.15; Lm = float(opt('--len', '0.085'))
+L = Lm * rng.uniform(0.65, 1.3, NR) * np.clip(1 - 0.35 * crown, 0.6, 1.1)   # crown ringlets shorter, they sit on top
+# ringlets end where the scanned hair ends: a ringlet hangs at most to the shell's local lower edge (+1.5 cm), so it
+# never trails onto the shirt (r2 had 8 cm coils lying on her chest and neck)
+Hz = C[idx]; ang = np.arctan2(Hz[:, 1] - ax[1], Hz[:, 0] - ax[0]); bins = np.linspace(-np.pi, np.pi, 25)
+lo = np.array([np.percentile(Hz[(ang >= bins[i]) & (ang < bins[i + 1]), 2], 3) if ((ang >= bins[i]) & (ang < bins[i + 1])).sum() > 20 else top - 0.3 for i in range(24)])
+ra = np.clip(np.digitize(np.arctan2(R[:, 1] - ax[1], R[:, 0] - ax[0]), bins) - 1, 0, 23)
+L = np.minimum(L, np.maximum(R[:, 2] - lo[ra] + 0.015, 0.02) * 1.15); rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
+shell = BVHTree.FromPolygons([Vector(p) for p in V], T[hairf | skin | bandf].tolist())
+st, Hc = ringlets(R, d, n, L, col, {'seed': int(opt('--seed', '5')), 'K': int(opt('--K', '56')), 'per': int(opt('--per', '36')), 'stiff': 0.55,
+     'gravity': float(opt('--grav', '0.35')), 'coil_r': float(opt('--coil', '0.0045')), 'coil_period': float(opt('--period', '0.013')),
+     'spread': float(opt('--spread', '0.0018')), 'stray': float(opt('--stray', '0.04')), 'root_r': float(opt('--r', '5e-5')), 'tip_tone': 1.3})
+# drop strands that cross the face or run into the headband
+Pm = st.P; bad = in_face(Pm[:, 3:], FCD).any(1)
+if bandf.any():
+  bb = BVHTree.FromPolygons([Vector(p) for p in V], T[bandf].tolist()); lab = np.repeat(np.arange(len(Hc)), int(opt('--per', '36')))
+  hitr = np.array([any((lambda r: r[0] is not None and r[3] < 0.004)(bb.find_nearest(Vector(q))) for q in Hc[i, 4::4]) for i in range(len(Hc))])
+  bad |= hitr[lab]; rep['band_rings_dropped'] = int(hitr.sum())
+rep['face_strands_dropped'] = int(in_face(Pm[:, 3:], FCD).any(1).sum()); keep = ~bad
+st = Strands(st.P[keep], st.colour[keep], st.tip[keep], st.radius[keep]); rep['strands'] = len(st)
+ob = to_curves(st, 'coil_fibres', hair_material('coil_mat', melanin=float(opt('--mel', '0.96')), redness=0.15, rough=float(opt('--rough', '0.28'))))
+ring_keep = keep.reshape(len(Hc), -1).mean(1) > 0.5   # cards only where the strands survived the face/band drops
+np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); rep['rings_kept'] = int(ring_keep.sum())   # centrelines for game cards / springs
+# under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
+SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf]); vn = np.zeros_like(V); np.add.at(vn, T[shellf].ravel(), np.repeat(fn[shellf], 3, 0))
+vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); h = V[hv, :2] - ax; cfa = (h @ fr) / np.maximum(np.linalg.norm(h, axis=1), 1e-6)
+pull = np.clip((FC - cfa) / 0.25, 0, 1); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+co[hv] -= (vn[hv] * SIN * pull[:, None]) @ np.linalg.inv(M[:3, :3]).T; me.vertices.foreach_set('co', co.ravel()); me.update()
+src = me.materials[0]; sh = src.copy(); sh.name = 'hair_shell'; me.materials.append(sh); si = len(me.materials) - 1
+bs = next(x for x in sh.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); tx = next(x for x in sh.node_tree.nodes if x.type == 'TEX_IMAGE')
+mul = sh.node_tree.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1.0
+mul.inputs[7].default_value = (0.3, 0.28, 0.27, 1); sh.node_tree.links.new(tx.outputs['Color'], mul.inputs[6]); sh.node_tree.links.new(mul.outputs[2], bs.inputs['Base Color'])
+bs.inputs['Roughness'].default_value = 0.95; bs.inputs['Specular IOR Level'].default_value = 0.05
+mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', mi); fpoly = np.array([t.polygon_index for t in me.loop_triangles])
+mi[fpoly[shellf & ~in_face(C, FC)]] = si;   # inside the face cone (hairline, jaw locks) keep the scan's own texture: darkened there it read as jagged black blocks on the forehead
+rep['shell_faces'] = int(shellf.sum()); me.polygons.foreach_set('material_index', mi); me.update()
+bpy.ops.wm.save_as_mainfile(filepath=OUT)
+SHOT = opt('--shot', '')
+if SHOT:
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(opt('--spp', '64')); sc.cycles.use_denoising = False
+  sys.path.insert(0, os.path.join(HERE, '..', '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc); sc.render.resolution_x = int(opt('--w', '600')); sc.render.resolution_y = int(opt('--h', '700'))
+  f = np.r_[ax, top - float(opt('--aimz', '0.16'))]; cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 85
+  w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.62, 0.65, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.35
+  base = np.degrees(np.arctan2(fr[1], fr[0]))
+  for dl, e in ((40, 160), (-60, 70), (170, 90)):   # key, fill, rim relative to the face direction
+    q = np.radians(base + dl); loc = (f[0] + 2 * np.cos(q), f[1] + 2 * np.sin(q), f[2] + 0.9)
+    l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = 1.2; l.location = loc; sc.collection.objects.link(l)
+    l.rotation_euler = (Vector(f) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+  sc.view_settings.view_transform = 'AgX'
+  for nm in opt('--views', 'front,q34,back').split(','):
+    dl = {'front': 0, 'q34': 40, 'side': 90, 'back': 180, 'q34b': 135}.get(nm) if not nm.lstrip('-').isdigit() else float(nm); q = np.radians(base + dl); DI = float(opt('--dist', '0.95'))
+    c = Vector((f[0] + DI * np.cos(q), f[1] + DI * np.sin(q), f[2])); cam.location = c; cam.rotation_euler = (Vector(f) - c).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.filepath = '%s_%s.png' % (SHOT, nm); bpy.ops.render.render(write_still=True)
+  WIND = int(opt('--wind', '0'))   # wind clip: ringlets sway as wholes (stiff near the root, free at the tip), gusts travel across the head
+  if WIND:
+    sc.render.resolution_x = int(opt('--ww', '540')); sc.render.resolution_y = int(opt('--wh', '630')); sc.cycles.samples = int(opt('--wspp', '96'))
+    q = np.radians(base + float(opt('--wview', '30'))); DI = float(opt('--dist', '0.95')); c = Vector((f[0] + DI * np.cos(q), f[1] + DI * np.sin(q), f[2]))
+    cam.location = c; cam.rotation_euler = (Vector(f) - c).to_track_quat('-Z', 'Y').to_euler()
+    hcur = ob.data; P0w = st.P.copy(); Nn_, Kn = P0w.shape[:2]; tn = (np.arange(Kn) / (Kn - 1)) ** 1.6
+    wd = np.r_[-fr * 0.3 + np.r_[-fr[1], fr[0]] * 0.95, 0.15]; wd /= np.linalg.norm(wd); ph = (P0w[:, 0] @ wd)[:, None] * 25.0
+    amp = float(opt('--wamp', '0.02')); jit = rng.normal(0, 1, (Nn_, 1, 3)) * 0.15
+    for fi in range(WIND):
+      tt = fi / 24.0; gust = 0.55 + 0.45 * np.sin(2 * np.pi * 0.35 * tt - ph) + 0.25 * np.sin(2 * np.pi * 1.3 * tt - 1.7 * ph)
+      D_ = amp * tn[None, :, None] * gust[..., None] * (wd[None, None] + jit) + amp * 0.25 * tn[None, :, None] * np.sin(2 * np.pi * 2.1 * tt - 3 * ph)[..., None] * np.array([0, 0, 1.0])
+      hcur.position_data.foreach_set('vector', (P0w + D_).reshape(-1).astype(np.float32)); hcur.update_tag()
+      sc.render.filepath = '%s_wind_%03d.png' % (SHOT, fi); bpy.ops.render.render(write_still=True)
+print('COIL_FIBRES', OUT, json.dumps(rep))

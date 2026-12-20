@@ -1,0 +1,112 @@
+# Game hair for Ama's coils (20 Dec), BAKED FROM THE STRANDS (hair_fur_research: never hand-drawn atlases):
+#  1. atlas: real ringlets grown with fibres/core.ringlets (same settings as coil_fibres.py), hung straight, rendered
+#     side-on in Cycles (Principled Hair, soft light, transparent film) -> 8 columns RGBA, 1024x1024.
+#  2. cards: one ribbon per ringlet centreline (coil_fibres.py OUT_rings.npy, helix smoothed out = spine), facing
+#     out of the head, 8 segments, random atlas column, per-ringlet tone; uv.y = 0 root -> 1 tip drives the wind sway.
+#  3. glb: one mesh 'ama_coils' (+ COLOR_0 tone), material alpha-tested, unlit-safe (albedo carries the baked light).
+#   blender -b -P coil_cards.py -- RINGS.npy OUT_DIR [--cols 8] [--seg 8] [--width 0.016] [--head x,y,z]
+import bpy, sys, os, json
+import numpy as np
+A = sys.argv[sys.argv.index('--') + 1:]; RINGS, OUTD = A[:2]
+def opt(k, d): return A[A.index(k) + 1] if k in A else d
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'fibres'))
+from core import ringlets, to_curves, hair_material
+os.makedirs(OUTD, exist_ok=True); rep = {}
+COLS = int(opt('--cols', '8')); AT = int(opt('--atlas', '1024')); Lc = 0.11; Wc = Lc / 8   # one column: 13.75 mm wide x 110 mm
+# ---- 1. atlas from strands
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+M = COLS; R = np.c_[(np.arange(M) - (M - 1) / 2) * Wc, np.zeros(M), np.full(M, Lc * 0.995)]   # roots at the top edge
+rng = np.random.default_rng(7); col = np.full((M, 3), 0.012)
+st, _ = ringlets(R, np.tile([0, 0, -1.0], (M, 1)), np.tile([0, -1.0, 0], (M, 1)), np.full(M, Lc * 0.97), col,
+                 {'seed': 11, 'K': 80, 'per': int(opt('--per', '110')), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': 0.0036, 'coil_period': 0.012,
+                  'coil_ramp': 0.03, 'spread': 0.0026, 'spread_tip': 0.5, 'stray': 0.05, 'stray_frizz': 0.0015, 'root_r': 7e-5})
+ob = to_curves(st, 'atlas', hair_material('atlas_mat', melanin=0.96, redness=0.15, rough=0.28))
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
+cam.data.type = 'ORTHO'; cam.data.ortho_scale = M * Wc; cam.location = (0, -0.5, Lc / 2); cam.rotation_euler = (np.pi / 2, 0, 0)
+sc.render.resolution_x = AT; sc.render.resolution_y = AT; cam.data.sensor_fit = 'HORIZONTAL'
+# columns are M*Wc wide and Lc tall: the square frame covers M*Wc = Lc exactly
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(opt('--spp', '96')); sc.cycles.use_denoising = False; sc.render.film_transparent = True
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.3
+for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)):
+  l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = 1.0; l.location = loc; sc.collection.objects.link(l)
+  from mathutils import Vector; l.rotation_euler = (Vector((0, 0, Lc / 2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
+ATL = os.path.join(OUTD, 'ama_coils_atlas.png'); sc.render.filepath = ATL; bpy.ops.render.render(write_still=True)
+# bleed colour into the transparent texels (mip levels averaged hair with black/white there = pale card fringes on the phone)
+from scipy import ndimage
+ai = bpy.data.images.load(ATL); px = np.array(ai.pixels[:], np.float32).reshape(AT, AT, 4); op = px[..., 3] > 0.05
+_, (iy, ix) = ndimage.distance_transform_edt(~op, return_indices=True); px[..., :3] = px[iy, ix, :3]
+ai.pixels.foreach_set(px.ravel()); ai.filepath_raw = ATL; ai.file_format = 'PNG'; ai.save(); bpy.data.images.remove(ai)
+# ---- 2. cards from ringlet centrelines
+H = np.load(RINGS).astype(float)
+KEEP = int(opt('--keep', '0'))   # phone LODs (launch budget 20 Dec: hair ~19k tris LOD0, ~3k LOD1): farthest-point subset of ringlets by root, cards widened
+if 0 < KEEP < len(H):
+  r0 = H[:, 0]; sel = [int(np.argmax(r0[:, 2]))]; dmin = np.linalg.norm(r0 - r0[sel[0]], axis=1)
+  for _ in range(KEEP - 1): j = int(np.argmax(dmin)); sel.append(j); dmin = np.minimum(dmin, np.linalg.norm(r0 - r0[j], axis=1))
+  H = H[np.array(sel)]
+Mr, K = H.shape[:2]
+k = np.ones(9) / 9; S = np.stack([np.stack([np.convolve(np.pad(H[:, :, j], ((0, 0), (4, 4)), mode='edge')[i], k, 'valid') for i in range(Mr)]) for j in range(3)], -1)   # spine = helix smoothed
+SEG = int(opt('--seg', '6')); idx = np.linspace(0, K - 1, SEG + 1).round().astype(int); S = S[:, idx]
+hc = np.array([float(x) for x in opt('--head', ','.join(map(str, np.r_[H[:, 0, :2].mean(0), H[:, 0, 2].max() - 0.12])) ).split(',')])
+tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
+out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
+WID = float(opt('--width', '0.0165')) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
+L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
+cr = np.random.default_rng(5).integers(0, COLS, Mr); tone = np.random.default_rng(6).uniform(0.8, 1.15, Mr)
+# crossed pair per ringlet (+-CROSS about the spine): a single flat ribbon read as a drawn zigzag side-on (r1 phone check)
+CROSS = np.radians(float(opt('--cross', '50'))); NC = 2 if CROSS > 0 else 1
+sides = [np.cos(CROSS) * side + np.sin(CROSS) * nrm, np.cos(CROSS) * side - np.sin(CROSS) * nrm] if NC == 2 else [side]
+verts, uvs, faces, cols, nrms = [], [], [], [], []
+for i in range(Mr):
+ for ci in range(NC):
+  sd = sides[ci]; cc = (cr[i] + 3 * ci) % COLS
+  b = len(verts); vfrac = min(1.0, L[i] / Lc)   # a short ringlet uses the top part of its column (root..its length)
+  for j in range(SEG + 1):
+    t = j / SEG; wj = WID[i, 0, 0] * (0.8 + 0.2 * t)
+    for sgn in (-1, 1):
+      verts.append(S[i, j] + sd[i, j] * sgn * wj / 2); nrms.append(nrm[i, j])
+      uvs.append(((cc + (sgn + 1) / 2) / COLS, 1 - t * vfrac)); cols.append((tone[i], tone[i], tone[i], t))   # alpha channel of COLOR_0 = sway weight
+  for j in range(SEG): a = b + 2 * j; faces.append((a, a + 1, a + 3, a + 2))
+me = bpy.data.meshes.new('ama_coils'); me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
+ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array([uvs[li] for p in me.polygons for li in p.vertices]).ravel())
+ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.array(cols).ravel())
+FIGB = opt('--fig-blend', '')   # coil_fibres.py OUT.blend of the rigged figure: its scan shell is already pulled in + darkened
+if FIGB:
+  bpy.ops.wm.open_mainfile(filepath=FIGB); me = bpy.data.meshes.new('ama_coils'); me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
+  ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array([uvs[li] for p in me.polygons for li in p.vertices]).ravel())
+  ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.array(cols).ravel())
+  for o in [o for o in bpy.data.objects if o.type in ('CURVES', 'CAMERA', 'LIGHT')]: bpy.data.objects.remove(o, do_unlink=True)
+  RIG_ARM = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+else:
+  for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+ob = bpy.data.objects.new(opt('--name', 'ama_coils'), me); bpy.context.scene.collection.objects.link(ob)
+m = bpy.data.materials.new('ama_coils_mat'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(ATL); nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = float(opt('--cutoff', '0.35'))
+nt.links.new(tx.outputs['Alpha'], gt.inputs[0]); nt.links.new(gt.outputs[0], bs.inputs['Alpha'])   # glTF exporter -> alphaMode MASK, alphaCutoff
+mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.55')),) * 3, 1)
+nt.links.new(tx.outputs['Color'], mt.inputs[6]); nt.links.new(mt.outputs[2], bs.inputs['Base Color'])   # -> glTF baseColorFactor: baked atlas light is too grey on a lit head
+bs.inputs['Roughness'].default_value = 0.85; bs.inputs['Specular IOR Level'].default_value = 0.0
+m.blend_method = 'CLIP' if hasattr(m, 'blend_method') else None; m.use_backface_culling = False
+try: m.surface_render_method = 'DITHERED'
+except Exception: pass
+me.materials.append(m); rep['tris'] = len(faces) * 2
+RIG = opt('--rig', '')   # bind to the figure's own skeleton (same bone names): Head for the hair, fading to spine_03 below the jaw
+if FIGB: arm = RIG_ARM
+elif RIG:
+  keep = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=RIG)
+  arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE' and o not in keep)
+  for o in [o for o in bpy.data.objects if o not in keep and o.type != 'ARMATURE']: bpy.data.objects.remove(o, do_unlink=True)
+if FIGB or RIG:
+  hz = (arm.matrix_world @ arm.data.bones['Head'].head_local).z; V_ = np.array(verts)
+  wh = np.clip((V_[:, 2] - (hz - float(opt('--fade', '0.11')))) / 0.09, float(opt('--minhead', '0.45')), 1.0)
+  gH = ob.vertex_groups.new(name='Head'); gS = ob.vertex_groups.new(name='spine_03')
+  for i, w_ in enumerate(wh):
+    gH.add([i], float(w_), 'REPLACE')
+    if w_ < 1: gS.add([i], float(1 - w_), 'REPLACE')
+  ob.parent = arm; mo = ob.modifiers.new('arm', 'ARMATURE'); mo.object = arm; rep['rig'] = os.path.basename(RIG)
+if opt('--no-cards', '0') == '1': bpy.data.objects.remove(ob, do_unlink=True); rep['tris'] = 0
+GLB = os.path.join(OUTD, opt('--glb', 'ama_with_coils.glb' if FIGB else 'ama_coils.glb'))
+bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', use_selection=False, export_yup=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False)
+rep['glb_kb'] = os.path.getsize(GLB) >> 10; json.dump(rep, open(os.path.join(OUTD, 'cards.json'), 'w'))
+print('COIL_CARDS', json.dumps(rep))
