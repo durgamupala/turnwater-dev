@@ -8,7 +8,7 @@ export const SCENES: Record<string, Scene> = {
     hints: ['move', 'look', 'hold'] },
   ch1: { q: 'view=world&ch=1', kicker: 'Chapter 1', name: 'Root',
     line: 'Find the three places fire can still begin.',
-    tips: ['Three places can still give fire: the struck tree, the sparking stream, the warm vent.', 'Hold time to pass what stands in your way.', 'Every place you find is a root of something Highward will one day build.'],
+    tips: ['Two places can still give fire: the struck tree and the sparking stream.', 'Hold time to pass what stands in your way.', 'Every place you find is a root of something Highward will one day build.'],
     hints: ['move', 'look', 'hold'] },
   ch2: { q: 'view=world&ch=2&time=morning', kicker: 'Chapter 2', name: 'The Silent Lesson',
     line: 'Freeze a spark in mid-air. Choose what it falls on.',
