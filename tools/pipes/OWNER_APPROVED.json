@@ -847,5 +847,13 @@
   "review_image": "review/highward_19dec/hw_glass_bridge_cpu_20dec.png",
   "decided": "2026-12-20T06:30Z",
   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-ups for its materials. By eye: suspension footbridge form reads right (towers, catenary, hangers, glass deck); white towers and pale abutments plain. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
+ },
+ "e8_highward_tower": {
+  "status": "prelaunch",
+  "pipeline": "highward/buildings",
+  "job": "CPU build 20 Dec, no pod",
+  "review_image": "review/highward_19dec/e8_highward_tower_look.png",
+  "decided": "2026-12-20T10:15Z",
+  "note": "Decided by asset thread on the owner bar, by eye: PRELAUNCH placeholder (game thread request). building_gate, world_rules, glb_audit, tower_physics PASS; photo/colour FAIL from hw11p (13 Dec) still stand. Reads as a modern curtain-wall tower with glass balconies, but clean and uniform: every bay identical, no reflections variety, no interiors/blinds, no grime or mullion depth variation. Redo: per-bay blinds/lights/furnishing hints, glass reflection variation, weathering streaks under sills."
  }
 }

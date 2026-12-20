@@ -685,6 +685,12 @@
    "glb": "pipes/hw20/hw_glass_bridge.glb",
    "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
    "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
+  },
+  "e8_highward_tower": {
+   "status": "prelaunch",
+   "glb": "pipes/hw20/e8_highward_tower.glb",
+   "source": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)",
+   "note": "placeholder"
   }
  },
  "ask_threads": {},
