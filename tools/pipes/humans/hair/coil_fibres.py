@@ -215,6 +215,15 @@ if BAND and bandf.any():
   bb_.inputs['Base Color'].default_value = _hc   # constant: glTF export drops procedural nodes
   bb_.inputs['Roughness'].default_value = 0.95; bb_.inputs['Specular IOR Level'].default_value = 0.0   # matte: 0.85/0.2 read as a glossy flat sheet
   me.materials.append(bm_); bi_ = len(me.materials) - 1; mi[fpoly[bandv]] = bi_; mi[fpoly[bandcut]] = si; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_' + BAND] = int(bandv.sum())
+if LMF and opt('--island-cut', '1') == '1':   # thin dark slivers floating on the tunic back (reviewer 20:31): small shell islands below the chin
+  from scipy.sparse import coo_matrix
+  from scipy.sparse.csgraph import connected_components
+  _fi = np.nonzero(shellf | lockf)[0]
+  if len(_fi):
+    _, _wid = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True); _tv = _wid.ravel()[T[_fi]]
+    _A = coo_matrix((np.ones(_tv.size), (np.repeat(np.arange(len(_fi)), 3), _tv.ravel())), shape=(len(_fi), int(_wid.max()) + 1)).tocsr()
+    _nc, _lb = connected_components(_A @ _A.T, directed=False); _sz = np.bincount(_lb)
+    _isl = (_sz[_lb] < int(opt('--island-faces', '40'))) & (C[_fi, 2] < chin[2]); tuft[_fi[_isl]] = True; rep['shell_islands_cut'] = int(_isl.sum())
 if tuft.any():
   import bmesh
   _bm = bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _del = set(fpoly[tuft].tolist())
