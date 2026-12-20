@@ -36,18 +36,27 @@ C = V[T].mean(1); top = V[:, 2].max(); ax = V[V[:, 2] > top - 0.2][:, :2].mean(0
 zone = (C[:, 2] > top - 0.23) & (C[:, 2] < top - 0.1) & (np.linalg.norm(C[:, :2] - ax, axis=1) < 0.15)
 skin = zone & (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2]) & (lum > 0.05)
 fr = C[skin][:, :2].mean(0) - ax; fr /= np.linalg.norm(fr); fz = np.percentile(C[skin][:, 2], [1, 99]); rep['front'] = fr.round(3).tolist()
-FC = float(opt('--face-cos', '0.62'))
-def in_face(X):   # cone in front of the face, chin to brow (+margins)
+FC = float(opt('--face-cos', '0.62')); FCJ = float(opt('--jaw-cos', '0.8')); FCD = float(opt('--drop-cos', '0.74')) if opt('--jaw-roots', '1') == '1' else FC
+def in_face(X, fc=None):   # cone in front of the face, chin to brow (+margins)
   h = X[..., :2] - ax; r = np.linalg.norm(h, axis=-1); c = (h @ fr) / np.maximum(r, 1e-6)
-  return ((c > FC) & (X[..., 2] > fz[0] - 0.03) & (X[..., 2] < fz[1] + 0.012)) | ((c > 0.2) & (X[..., 2] <= fz[0] - 0.03) & (r < 0.11))   # + neck front
+  return ((c > (FC if fc is None else fc)) & (X[..., 2] > fz[0] - 0.03) & (X[..., 2] < fz[1] + 0.012)) | ((c > 0.2) & (X[..., 2] <= fz[0] - 0.03) & (r < 0.11))   # + neck front
 head = (C[:, 2] > top - 0.42) & (np.linalg.norm(C[:, :2] - ax, axis=1) < 0.24)
 hairf = head & (lum < float(opt('--luma', '0.25'))) & (sat < float(opt('--sat', '0.22'))) & ~in_face(C)
 # the matte under-volume also covers dark neutral faces inside the face cone (sideburn / jaw-side locks): left with the
 # scan's own material they rendered as glossy black shards beside the jaw. Skin never passes sat < 0.18 (skin ~0.44).
 shellf = hairf | (head & (lum < 0.2) & (sat < float(opt('--shell-sat', '0.18'))))
+# grow the shell set: scan-shell shards beside the jaw and under the band had specular highlights in their texels
+# (lum 0.2-0.35) and stayed glossy black. Any head face within 12 mm of the shell set that is darkish and not skin-hued joins.
+from scipy.spatial import cKDTree
+_kd = cKDTree(C[shellf]); _dd, _ = _kd.query(C, distance_upper_bound=float(opt('--shell-grow', '0.012')))
+_skin_hue = (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2])
+_eyes = in_face(C, 0.55) & (C[:, 2] > fz[0] + 0.05)   # eyes/brows are dark and neutral too: never shell (r g3 = black mask slashes)
+shellf |= head & np.isfinite(_dd) & (lum < 0.4) & ~_skin_hue & (sat < 0.35) & ~_eyes
 bandf = head & (C[:, 2] > top - 0.12) & (sat > 0.35) & (lum > 0.2); rep['band_faces'] = int(bandf.sum())
 P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
 hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -fn, fn)
+if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
+  hairf = hairf | (shellf & ~in_face(C, FCJ))
 idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)
 NR = int(opt('--rings', '2200')); pick = rng.choice(idx, NR, p=area[idx] / area[idx].sum())
 a, b = rng.random(NR), rng.random(NR); fl = a + b > 1; a[fl], b[fl] = 1 - a[fl], 1 - b[fl]
@@ -71,15 +80,16 @@ st, Hc = ringlets(R, d, n, L, col, {'seed': int(opt('--seed', '5')), 'K': int(op
      'gravity': float(opt('--grav', '0.35')), 'coil_r': float(opt('--coil', '0.0045')), 'coil_period': float(opt('--period', '0.013')),
      'spread': float(opt('--spread', '0.0018')), 'stray': float(opt('--stray', '0.04')), 'root_r': float(opt('--r', '5e-5')), 'tip_tone': 1.3})
 # drop strands that cross the face or run into the headband
-Pm = st.P; bad = in_face(Pm[:, 3:]).any(1)
+Pm = st.P; bad = in_face(Pm[:, 3:], FCD).any(1)
 if bandf.any():
   bb = BVHTree.FromPolygons([Vector(p) for p in V], T[bandf].tolist()); lab = np.repeat(np.arange(len(Hc)), int(opt('--per', '36')))
   hitr = np.array([any((lambda r: r[0] is not None and r[3] < 0.004)(bb.find_nearest(Vector(q))) for q in Hc[i, 4::4]) for i in range(len(Hc))])
   bad |= hitr[lab]; rep['band_rings_dropped'] = int(hitr.sum())
-rep['face_strands_dropped'] = int(in_face(Pm[:, 3:]).any(1).sum()); keep = ~bad
+rep['face_strands_dropped'] = int(in_face(Pm[:, 3:], FCD).any(1).sum()); keep = ~bad
 st = Strands(st.P[keep], st.colour[keep], st.tip[keep], st.radius[keep]); rep['strands'] = len(st)
 ob = to_curves(st, 'coil_fibres', hair_material('coil_mat', melanin=float(opt('--mel', '0.96')), redness=0.15, rough=float(opt('--rough', '0.28'))))
-np.save(OUT.replace('.blend', '_rings.npy'), Hc.astype(np.float32))   # centrelines for game cards / springs
+ring_keep = keep.reshape(len(Hc), -1).mean(1) > 0.5   # cards only where the strands survived the face/band drops
+np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); rep['rings_kept'] = int(ring_keep.sum())   # centrelines for game cards / springs
 # under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
 SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf]); vn = np.zeros_like(V); np.add.at(vn, T[shellf].ravel(), np.repeat(fn[shellf], 3, 0))
 vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); h = V[hv, :2] - ax; cfa = (h @ fr) / np.maximum(np.linalg.norm(h, axis=1), 1e-6)
