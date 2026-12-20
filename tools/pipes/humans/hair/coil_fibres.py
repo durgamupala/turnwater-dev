@@ -107,6 +107,8 @@ if LMF:
   fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2]))
   hl = (C[:, 2] > brow_z + 0.01) & (C[:, 1] < fh[1] + float(opt('--hl-depth', '0.11'))) & (np.abs(C[:, 0] - fh[0]) < float(opt('--hl-half', '0.10')))
   rep['lm_hairline_faces'] = int((shellf & hl).sum()); shellf &= ~hl
+  _ear_y = float(np.nanmax(L3[[234, 454], 1])); _fl = head & ~oval & ~throat & ~hl & (C[:, 1] > _ear_y + 0.01) & (C[:, 2] > chin[2]) & (lum > float(opt('--fleck-lum', '0.3')))
+  shellf |= _fl; rep['hair_flecks_shelled'] = int(_fl.sum())   # round 6: white specks glinting inside the hair behind the ear
 if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
   hairf = hairf | (shellf & ~in_face(C, FCJ))
 BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf headband is modern -> plain hide or plant-fibre band
@@ -125,8 +127,8 @@ if BAND and bandf.any():   # computed before growth so ringlets rooted on/agains
     _A = coo_matrix((np.ones(len(_r)), (_r, _tv.ravel() if _tv.ndim == 2 else _tv)), shape=(len(_fi), _nv)).tocsr(); _ff = (_A @ _A.T)
     _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
     bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
-    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.015)   # orange / white print specks along the edge and by the ears
-    bandv |= head & ~oval & np.isfinite(_ob) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25)) | ((sat > 0.28) & (fc[:, 1] > fc[:, 0]))) & ~_sk
+    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=float(opt('--speck-r', '0.015')))   # orange / white print specks along the edge and by the ears
+    _blo = np.percentile(C[bandv, 2], 3) if bandv.any() else brow_z; bandv |= head & ~oval & np.isfinite(_ob) & (C[:, 2] > _blo) & ((_ob < 0.015) | (C[:, 1] > fh[1] + 0.06)) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25)) | ((sat > 0.28) & (fc[:, 1] > fc[:, 0]))) & ~_sk
     # opening (erode then dilate), OFF by default: cut shards fell back to shell = darkened print showing (20 Dec)
     _OP = float(opt('--band-open', '0')); _nb = head & ~bandv
     _de, _ = cKDTree(C[_nb]).query(C[bandv], distance_upper_bound=max(_OP, 1e-4)); _core = np.nonzero(bandv)[0][~np.isfinite(_de)]
@@ -174,7 +176,8 @@ ring_cut = np.zeros(len(Hc), bool)
 if LMF:   # owner 20 Dec (GPU turntable): strands grew from the chin / across the throat. Nothing may enter the box in front of
   # the throat under the jaw: whole ringlets that enter it are dropped (cards too), and any stray strand point there.
   def _thr(X): return (X[..., 2] < chin[2] + float(opt('--thr-z', '0.012'))) & (np.abs(X[..., 0] - chin[0]) < float(opt('--thr-w', '0.075'))) & (X[..., 1] < chin[1] + float(opt('--thr-y', '0.065')))
-  ring_cut = _thr(Hc).any(1); bad |= ring_cut[lab] | _thr(Pm).any(1); rep['throat_rings_dropped'] = int(ring_cut.sum())
+  _ey = float(np.nanmax(L3[[234, 454], 1])); _jaw = lambda X: (X[..., 2] < chin[2] + float(opt('--jaw-z', '0'))) & (X[..., 1] < _ey + float(opt('--jaw-y', '0')))
+  ring_cut = _thr(Hc).any(1) | (_jaw(Hc).any(1) if '--jaw-z' in A else False); bad |= ring_cut[lab] | _thr(Pm).any(1); rep['throat_rings_dropped'] = int(ring_cut.sum())
 rep['face_strands_dropped'] = int(in_face(Pm[:, 3:], FCD).any(1).sum()); keep = ~bad
 st = Strands(st.P[keep], st.colour[keep], st.tip[keep], st.radius[keep]); rep['strands'] = len(st)
 ob = to_curves(st, 'coil_fibres', hair_material('coil_mat', melanin=float(opt('--mel', '0.96')), redness=float(opt('--red', '0.15')), rough=float(opt('--rough', '0.28')), grey=float(opt('--grey', '0'))))
@@ -182,13 +185,37 @@ ring_keep = (keep.reshape(len(Hc), -1).mean(1) > 0.5) & ~ring_cut   # cards only
 ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = float(opt('--rand', '0.08'))
 np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); rep['rings_kept'] = int(ring_keep.sum())   # centrelines for game cards / springs
 # under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
-SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf]); vn = np.zeros_like(V); np.add.at(vn, T[shellf].ravel(), np.repeat(fn[shellf], 3, 0))
+SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf])
+# normals on WELDED positions: the scan is UV-split, per-copy normals pulled seam copies apart = the shell tore into ~6k floating shards (round 5)
+_kw = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); vn = np.zeros((_kw.max() + 1, 3)); np.add.at(vn, _kw[T[shellf]].ravel(), np.repeat(fn[shellf], 3, 0)); vn = vn[_kw]
 vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); h = V[hv, :2] - ax; cfa = (h @ fr) / np.maximum(np.linalg.norm(h, axis=1), 1e-6)
 pull = np.clip((FC - cfa) / 0.25, 0, 1)
 if bandf.any():   # no pull next to the band: pulled shell there left dark spikes poking over the band edge (launch lead 20 Dec)
   _bd, _ = cKDTree(C[bandf | bandv]).query(V[hv], distance_upper_bound=0.02); pull = pull * np.clip(np.nan_to_num(_bd, posinf=0.02) / 0.02, 0, 1)
 co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
-co[hv] -= (vn[hv] * SIN * pull[:, None]) @ np.linalg.inv(M[:3, :3]).T; me.vertices.foreach_set('co', co.ravel()); me.update()
+dW = -(vn[hv] * SIN * pull[:, None])
+NSM = int(opt('--shell-smooth', '0'))   # face thread round 5: the scan shell's spiky triangles poked past the cards as shards: smooth it to a soft volume
+if NSM > 0:
+  _k = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel()   # weld by position (UV-split scan)
+  _U = np.zeros((_k.max() + 1, 3)); np.add.at(_U, _k, V); _U /= np.maximum(np.bincount(_k, minlength=len(_U)), 1)[:, None]
+  _Ts = _k[T[shellf]]; _E = np.r_[_Ts[:, [0, 1]], _Ts[:, [1, 2]], _Ts[:, [2, 0]]]; _E = np.r_[_E, _E[:, ::-1]]
+  _fix = np.zeros(len(_U), bool); _fix[_k[T[~shellf]].ravel()] = True   # rim shared with skin/band stays put
+  _mv = np.zeros(len(_U), bool); _mv[_Ts.ravel()] = True; _mv &= ~_fix; _deg = np.maximum(np.bincount(_E[:, 0], minlength=len(_U)), 1)[:, None]
+  _W = _U.copy()
+  for _ in range(NSM):
+    _nb = np.zeros_like(_W); np.add.at(_nb, _E[:, 0], _W[_E[:, 1]]); _W[_mv] = 0.5 * _W[_mv] + 0.5 * (_nb / _deg)[_mv]
+  dW = dW + (_W - _U)[_k[hv]] * pull[:, None]   # round 6: smoothing by the band/face moved hairline faces into a floating flap; rep['shell_smooth'] = NSM
+co[hv] += dW @ np.linalg.inv(M[:3, :3]).T; me.vertices.foreach_set('co', co.ravel()); me.update()
+if NSM > 0 and me.has_custom_normals:   # the scan's stored normals still described the old spiky shell = faceted shards in shading: re-derive them on the shell (welded, smooth)
+  _cn = np.empty(len(me.loops) * 3); me.corner_normals.foreach_get('vector', _cn) if hasattr(me, 'corner_normals') else None; _cn = _cn.reshape(-1, 3)
+  _co = co.reshape(-1, 3); _tl = np.array([p_.vertices[:3] for p_ in me.polygons]); _fn = np.cross(_co[_tl[:, 1]] - _co[_tl[:, 0]], _co[_tl[:, 2]] - _co[_tl[:, 0]])
+  _kl = np.unique(np.round(_co / 0.0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); _vn = np.zeros((_kl.max() + 1, 3))
+  me.calc_loop_triangles(); _sh = np.zeros(len(me.polygons), bool); _sh[np.array([t.polygon_index for t in me.loop_triangles])[shellf]] = True
+  _fw = (_co[_tl[:, 0]] @ M[:3, :3].T + M[:3, 3]) - hc; _fn = np.where(((_fn @ M[:3, :3].T) * _fw).sum(1)[:, None] < 0, -_fn, _fn)   # outward like fn
+  for c_ in range(3): np.add.at(_vn, _kl[_tl[_sh, c_]], _fn[_sh])
+  _vn /= np.maximum(np.linalg.norm(_vn, axis=1, keepdims=True), 1e-12)
+  _lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', _lv); _lp = np.repeat(np.arange(len(me.polygons)), [p_.loop_total for p_ in me.polygons])
+  _m = _sh[_lp]; _cn[_m] = _vn[_kl[_lv[_m]]]; me.normals_split_custom_set([tuple(x) for x in _cn]); me.update(); rep['shell_normals'] = int(_m.sum())
 src = me.materials[0]; sh = src.copy(); sh.name = 'hair_shell'; me.materials.append(sh); si = len(me.materials) - 1
 bs = next(x for x in sh.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); tx = next(x for x in sh.node_tree.nodes if x.type == 'TEX_IMAGE')
 mul = sh.node_tree.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1.0
