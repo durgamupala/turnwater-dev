@@ -1,3 +1,4 @@
+import { settings } from './ui/settings';
 // Touch first (the owner plays on an iPhone): left half of the screen = move stick, right half = look by dragging.
 // Keyboard/mouse too: WASD/arrows move, Shift runs, drag to look, Q/E down/up when flying.
 export class Controls {
@@ -19,8 +20,8 @@ export class Controls {
     el.addEventListener('pointermove', (e) => {
       if (this.stick?.id === e.pointerId) { this.stick.x = e.clientX; this.stick.y = e.clientY; }
       else if (this.look?.id === e.pointerId) {
-        const k = e.pointerType === 'touch' ? 0.006 : 0.004;
-        this.yaw -= (e.clientX - this.look.x) * k; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - (e.clientY - this.look.y) * k));
+        const st = settings(); const k = (e.pointerType === 'touch' ? 0.006 : 0.004) * st.lookSpeed;   // Settings > Controls
+        this.yaw -= (e.clientX - this.look.x) * k; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - (e.clientY - this.look.y) * k * (st.invertY ? -1 : 1)));
         this.look.x = e.clientX; this.look.y = e.clientY;
       }
     });
