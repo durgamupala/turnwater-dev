@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "6fdd9aaea843e98747805c0be2ca0d3ae3ceb1fe",
+ "agole_commit": "b716b8e72cbe8902b3e2b73bef958530dc12b637",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -568,8 +568,8 @@
    "pipeline": "highward",
    "src": "pipes/hw20/hw_district_island.glb",
    "file": "hw_district_island.glb",
-   "note": "Asset thread, by eye: v2 keel reads as grey metal cladding with tone bands (v1 beige scan colour bug fixed). Still PRELAUNCH: panels flat and clean, no weathering; 4k weathered build hw22a waits for a",
-   "source": "CPU build 20 Dec v2 (keel panels per tone: forms._keep_tint fix)"
+   "note": "Asset thread, by eye: 4k weathered keel reads as grey metal cladding with tone bands and faint wear; world_rules/glb_audit/inverted PASS. Still PRELAUNCH: panels read clean and even, wear barely visib",
+   "source": "pod p102 hw22a 4k weathered build (cand 5, FIT PASS; QA shots cut by timeout), wrapped in fit root + meshopt by Highward thread"
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
@@ -609,7 +609,7 @@
    "src": "pipes/camp20/windbreak_brush.glb",
    "file": "windbreak_brush.glb",
    "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak of stakes and leafy branches; reads real by eye. Later: more leaf variation, ground litter at the base.",
-   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
   },
   "windbreak_hide": {
    "status": "prelaunch",
@@ -617,7 +617,7 @@
    "src": "pipes/camp20/windbreak_hide.glb",
    "file": "windbreak_hide.glb",
    "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak with hides; hides read a bit flat/stiff (no sag between stakes).",
-   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
   },
   "drying_rack": {
    "status": "prelaunch",
@@ -625,7 +625,7 @@
    "src": "pipes/camp20/drying_rack.glb",
    "file": "drying_rack.glb",
    "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. pole rack with a hide and drying strips; strips evenly spaced and uniform.",
-   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
   },
   "stone_fire_pit": {
    "status": "postlaunch",
@@ -634,6 +634,14 @@
    "file": "stone_fire_pit.glb",
    "note": "Real photogrammetry scan used as the ch1 camp hearth (launch lead). POSTLAUNCH: a modern-looking neat stone ring; later an era I hearth with charred logs/ash on top.",
    "source": "Poly Haven CC0 scan 'Stone Fire Pit 2' (Sebastian Platen), 2k, webp+meshopt"
+  },
+  "drying_rack_fish": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "src": "pipes/camp20/drying_rack_fish.glb",
+   "file": "drying_rack_fish.glb",
+   "note": "GO from launch lead; asset thread by eye: PRELAUNCH. Fish read as flat uniform paddles; hide fine at distance.",
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
   }
  },
  "not_loadable": {

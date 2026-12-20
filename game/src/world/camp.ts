@@ -30,7 +30,7 @@ function layout(): Placed[] {
   // a drying rack by the tents. Planted posts: set at ground height.
   const face = (x: number, z: number) => Math.atan2(CAMP.x - x, CAMP.z - z);   // model -y (three +z) toward the camp
   P.push({ id: 'stone_fire_pit', x: CAMP.x, z: CAMP.z, yaw: 0.3 });   // Poly Haven CC0 scan (Sebastian Platen), cold
-  for (const [id, a, d] of [['windbreak_brush', 0.15, 10.5], ['windbreak_hide', 0.75, 10.5], ['drying_rack', 1.55, 9]] as [string, number, number][]) {
+  for (const [id, a, d] of [['windbreak_brush', 0.15, 10.5], ['windbreak_hide', 0.75, 10.5], ['drying_rack', 1.55, 9], ['drying_rack_fish', -0.75, 9.5]] as [string, number, number][]) {
     const [x, z] = r(a, d); P.push({ id, x, z, yaw: face(x, z), planted: true }); }
   return P;
 }
