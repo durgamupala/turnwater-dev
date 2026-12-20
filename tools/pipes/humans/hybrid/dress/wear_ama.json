@@ -3757,7 +3757,7 @@
    "sole": {
     "mm": 0.6,
     "overhang": -0.002,
-    "bevel": 0.0005,
+    "bevel": 0.0015,
     "col": [
      0.2,
      0.14,
@@ -3771,24 +3771,24 @@
     "back": 0.36,
     "len": 0.28,
     "pitch": 0.012,
-    "amp": 0.002,
+    "amp": 0.0008,
     "welt": 0.002
    },
    "tris": 80000,
    "build_pose": "rest",
    "shoe": {
     "ease": 0.001,
-    "ease_shaft": 0.017,
+    "ease_shaft": 0.012,
     "shaft_from": 0.7,
     "bottom_ease": 0.001,
-    "heel_back": 0.003,
+    "heel_back": 0.006,
     "slice": 0.0035,
     "ring": 64,
     "corner": 0.012,
     "toe": {
      "allow": 0.005,
      "shape": "foot",
-     "height": 0.022,
+     "height": 0.02,
      "spring": 0.003,
      "pull": 0.7
     },
@@ -3810,18 +3810,10 @@
       0.078
      ]
     ],
-    "seams": [
-     {
-      "kind": "heelseam",
-      "to": 0.14,
-      "depth": 0.001,
-      "width": 0.0018,
-      "lift": 0.0
-     }
-    ]
+    "seams": []
    },
    "folds": {
-    "amp": 0.001,
+    "amp": 0.0,
     "wave": 0.03,
     "joints": [
      "foot_l",

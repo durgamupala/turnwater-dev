@@ -249,10 +249,16 @@ if BT0:
   for b_, h, ax, L in segs:
     t = (P - h) @ ax / L; r = np.linalg.norm(P - (h + np.outer(t * L, ax)), axis=1); m_ = (t > BT0) & (r < 0.09)
     NP[m_] = P[m_] - np.outer((t[m_] - BT0) * L, ax)
+    # v8r: a clamped fold stood out past the band top as a dark chip; the squashed verts lie in the t0 plane, so
+    # cap their radius at the sleeve's own radius just above the plane
+    ring = (t > BT0 - 0.04) & (t <= BT0) & (r < 0.09)
+    if ring.any():
+      rc = float(np.percentile(r[ring], 60)); ov = m_ & (r > rc)
+      c_ = h + np.outer(BT0 * L * np.ones(ov.sum()), ax); NP[ov] = c_ + (NP[ov] - c_) * (rc / r[ov])[:, None]
   Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; coat.data.vertices.foreach_set('co', loc.ravel()); coat.data.update()
   # sleeve BVH (after the cut) to measure its inner radius
   _t = coat.data.copy(); _t.transform(coat.matrix_world); _cb = bmesh.new(); _cb.from_mesh(_t); bpy.data.meshes.remove(_t); cbv = _BV.FromBMesh(_cb); _cb.free()
-  NA = int(E('DRESS_BAND_NA', '96')); RW = int(E('DRESS_BAND_RW', '16')); Vs = []; Fs = []; WT = []
+  NA = int(E('DRESS_BAND_NA', '96')); RW = int(E('DRESS_BAND_RW', '16')); Vs = []; Fs = []; WT = []; SHR = []; BGR = []
   for b_, h, ax, L in segs:
     u = np.cross(ax, [0, 0, 1.0]); u /= np.linalg.norm(u); w = np.cross(ax, u); base = len(Vs)
     ts = np.linspace(BT0 - BOV, BT1, RW)
@@ -274,13 +280,55 @@ if BT0:
         r_[~ok] = np.median(r_[ok])
       A_[:] = _u1(_mf(A_, size=(1, 9), mode='wrap'), 5, axis=1, mode='wrap'); A_[:] = _u1(A_, 3, axis=0, mode='nearest')
     RC = np.minimum(RC, RS + BG + 0.015)
+    SHR.append((h, ax, L, ts, np.median(RS, axis=1)))
+    RB = np.zeros((RW, NA))
     for j, tt in enumerate(ts):
       org = h + ax * tt * L; s_ = (tt - (BT0 - BOV)) / max(1e-6, BT1 - (BT0 - BOV)); ss = s_ * s_ * (3 - 2 * s_)
       for k in range(NA):
         R_ = max(RS[j, k] + BG, (1 - ss) * (RC[j, k] + float(E('DRESS_BAND_OVER_MM', '5')) / 1000) + ss * (RS[j, k] + BG)); Vs.append(org + DV[k] * R_)   # top ring OVER the sleeve end (inside it, the clamped edge showed as torn flaps)
+        RB[j, k] = R_
+    BGR.append((h, ax, L, u, w, ts, RB.copy()))
     for j in range(RW - 1):
       for k in range(NA):
         k2 = (k + 1) % NA; Fs.append((base + j * NA + k, base + j * NA + k2, base + (j + 1) * NA + k2, base + (j + 1) * NA + k))
+  # WRIST SHARDS (v8p review: dark blades + pale chips stuck out under/below the band): scan faces in the band zone
+  # (and DRESS_SHARD_T past its end) standing more than DRESS_SHARD_MM off the wrist skin ring go; under the band
+  # they are hidden anyway, below it they read as torn cloth on the skin. Hand-led faces past the band end are kept.
+  SHM = float(E('DRESS_SHARD_MM', '0')) / 1000
+  if SHM > 0:
+    SM = np.array(so.matrix_world); sco = np.empty(len(so.data.vertices) * 3); so.data.vertices.foreach_get('co', sco); sco = sco.reshape(-1, 3) @ SM[:3, :3].T + SM[:3, 3]
+    hgi = [g.index for g in so.vertex_groups if any(x in g.name for x in ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
+    hw_ = np.zeros(len(sco))
+    for v in so.data.vertices:
+      for g in v.groups:
+        if g.group in hgi: hw_[v.index] += g.weight
+    out = np.zeros(len(sco), bool); ST = float(E('DRESS_SHARD_T', '0.04'))
+    for h, ax, L, ts_, rm in SHR:
+      t = (sco - h) @ ax / L; r = np.linalg.norm(sco - (h + np.outer(t * L, ax)), axis=1)
+      z = (t > ts_[0]) & (t < BT1 + ST) & (r < 0.09)
+      out |= z & (r > np.interp(t, ts_, rm) + SHM) & ((t < BT1) | (hw_ < 0.5))
+      # v8q: the few coarse scan wrist faces under the band stretched into dark blades when the wrist bent: every
+      # scan vertex under the band (t < BT1 - DRESS_SHARD_UNDER) goes; the band hides the gap
+      out |= (t > ts_[0]) & (t < BT1 - float(E('DRESS_SHARD_UNDER', '9'))) & (r < 0.09)
+    _b = bmesh.new(); _b.from_mesh(so.data); _b.verts.ensure_lookup_table()
+    _b.faces.ensure_lookup_table(); dfs = [f for f in _b.faces if any(out[v.index] for v in f.verts)]
+    _gone = np.zeros(len(_b.faces), bool); _gone[[f.index for f in dfs]] = True
+    if 'UA_left' in globals() and len(UA_left) == len(_gone): UA_left = UA_left[~_gone]   # per-face mask used later
+    bmesh.ops.delete(_b, geom=dfs, context='FACES'); _b.to_mesh(so.data); _b.free(); so.data.update()
+    SV = np.array([so.matrix_world @ v.co for v in so.data.vertices]); skd = _KD(SV)   # indices shifted
+    print('DRESS wrist shards: scan faces cut', len(dfs), flush=True)
+  # v8s: a sleeve fold under the band top stood out through it as a dark chip: coat verts in the band zone are held
+  # 1.5 mm inside the band
+  co = np.empty(len(coat.data.vertices) * 3); coat.data.vertices.foreach_get('co', co); P = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; NP = P.copy(); nin = 0
+  for h, ax, L, u, w, ts_, RB in BGR:
+    t = (P - h) @ ax / L; c_ = h + np.outer(t * L, ax); rv = P - c_; r = np.linalg.norm(rv, axis=1)
+    z = (t >= ts_[0]) & (t <= ts_[-1]) & (r < 0.09) & (r > 1e-5)
+    ang = (np.arctan2(rv @ w, rv @ u) % (2 * np.pi)) / (2 * np.pi) * NA; k0 = np.floor(ang).astype(int) % NA; fk = ang - np.floor(ang)
+    jf = np.clip((t - ts_[0]) / (ts_[-1] - ts_[0]) * (len(ts_) - 1), 0, len(ts_) - 1.001); j0 = np.floor(jf).astype(int); fj = jf - j0
+    rb = (RB[j0, k0] * (1 - fk) + RB[j0, (k0 + 1) % NA] * fk) * (1 - fj) + (RB[j0 + 1, k0] * (1 - fk) + RB[j0 + 1, (k0 + 1) % NA] * fk) * fj
+    o_ = z & (r > rb - 0.0015); nin += int(o_.sum())
+    NP[o_] = c_[o_] + rv[o_] * ((rb[o_] - 0.0015) / r[o_])[:, None]
+  loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; coat.data.vertices.foreach_set('co', loc.ravel()); coat.data.update(); print('DRESS sleeve held inside band', nin, flush=True)
   bme = bpy.data.meshes.new('hide_coat_ama_long_cuffband'); bme.from_pydata([tuple(v) for v in Vs], [], Fs); bme.update()
   uvl = bme.uv_layers.new(name='UVMap')
   for p_ in bme.polygons:
@@ -374,16 +422,27 @@ if SO:
       for g in lg:
         t_ = g.data.copy(); t_.transform(g.matrix_world); _b.from_mesh(t_); bpy.data.meshes.remove(t_)
       bmesh.ops.delete(_b, geom=[v for v in _b.verts if (v.co.x - _cx) * sg < 0], context='VERTS'); bv = _BV.FromBMesh(_b); _b.free()
-      for i in np.nonzero(sel)[0]:
+      # v8p review: a per-vertex push flattened the inner and outer shells onto one radius (saw-tooth rim, dark
+      # notches, V pinch lines). Now the push is per angle x height cell (max need in the cell, smoothed) and every
+      # vertex in a cell moves by the same amount, so the solidified wall keeps its thickness.
+      u_ = np.cross(ax, [0, 1.0, 0]); u_ /= np.linalg.norm(u_); w_ = np.cross(ax, u_); NAB = 48; NZB = max(2, int(hcm * 200) + 1)
+      idx = np.nonzero(sel)[0]; need = np.zeros(len(idx)); ab = np.zeros(len(idx), int); zb = np.zeros(len(idx), int); dirs = np.zeros((len(idx), 3)); ff = np.zeros(len(idx))
+      for q, i in enumerate(idx):
         p = P[i]; tt = (p - h) @ ax; c = h + ax * tt; rv = p - c; r = np.linalg.norm(rv)
         if r < 1e-4: continue
-        d = rv / r; hit = bv.ray_cast(_V((c + d * 0.12).tolist()), _V((-d).tolist()), 0.12)
+        d = rv / r; dirs[q] = d; ab[q] = int((np.arctan2(d @ w_, d @ u_) + np.pi) / (2 * np.pi) * NAB) % NAB
+        zb[q] = min(NZB - 1, max(0, int((top - p[2]) * 200))); ff[q] = min(1.0, (p[2] - (top - hcm)) / (hcm * 0.25))
+        hit = bv.ray_cast(_V((c + d * 0.12).tolist()), _V((-d).tolist()), 0.12)
         if hit[0] is None: continue
         RL = (hit[0] - _V(c.tolist())).length
         if RL > 0.09: continue
-        f = min(1.0, (p[2] - (top - hcm)) / (hcm * 0.5))   # full push over the top half, fading below
-        want = RL + gap
-        if r < want: NP[i] = c + d * (r + (want - r) * f); n_ += 1
+        need[q] = max(0.0, RL + gap - r)
+      G = np.zeros((NZB, NAB)); np.maximum.at(G, (zb, ab), need)
+      from scipy.ndimage import uniform_filter1d as _u1, maximum_filter1d as _x1
+      G = _x1(_x1(G, 5, axis=1, mode='wrap'), 3, axis=0, mode='nearest')
+      for _ in range(3): G = _u1(_u1(G, 9, axis=1, mode='wrap'), 7, axis=0, mode='nearest')   # wide + soft: a steep push edge folded into V creases (v8t)
+      dl = G[zb, ab] * ff
+      NP[idx] = P[idx] + dirs * dl[:, None]; n_ += int((dl > 1e-4).sum())
     Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; o.data.vertices.foreach_set('co', loc.ravel()); o.data.update()
     print('DRESS shoe over', o.name, n_, flush=True)
 # ANKLE WRAP (20 Dec v8d review: saw-tooth boot tops with a dark gap where the legging goes in): a hide thong wrap
@@ -513,16 +572,37 @@ if E('DRESS_BELT_BUILD', '0') == '1':
     kang = -np.pi / 2 + float(E('DRESS_BELT_KNOT_DEG', '25')) * np.pi / 180; kk = int(round(kang / (2 * np.pi) * NA)) % NA
     kr = Rm[kk] + gap + 0.004; kp = _V((sp.x + kr * np.cos(kang), sp.y + kr * np.sin(kang), zc)); out_ = _V((np.cos(kang), np.sin(kang), 0))
     parts = []
-    kb = bmesh.new(); bmesh.ops.create_uvsphere(kb, u_segments=16, v_segments=10, radius=0.011)
-    for v in kb.verts: v.co = kp + _V((v.co.x * 1.1, v.co.y * 1.1, v.co.z * 0.9)) - out_ * (v.co.dot(out_) * 0.45)
+    # v8p review: a smooth ball knot + round rods read as plastic. Now a small lump (overhand knot) with a thong
+    # wrap round the belt band beside it, and flat thong tails (8 x 2.5 mm) that sway and twist as they hang.
+    side_ = _V((-np.sin(kang), np.cos(kang), 0)); zz_ = _V((0, 0, 1))
+    kb = bmesh.new(); bmesh.ops.create_uvsphere(kb, u_segments=16, v_segments=10, radius=0.0075)
+    rng_ = np.random.default_rng(7)
+    for v in kb.verts:
+      n_ = v.co.normalized(); lump = 1 + 0.18 * np.sin(3 * np.arctan2(n_.y, n_.x) + 2 * n_.z) + 0.05 * rng_.standard_normal()
+      v.co = kp + (side_ * v.co.dot(side_) * 1.3 + zz_ * v.co.dot(zz_) * 1.0 + out_ * v.co.dot(out_) * 0.6) * lump
     km = bpy.data.meshes.new('belt_knot'); kb.to_mesh(km); kb.free(); parts.append(km)
-    for ti, (dx, ln) in enumerate(((-0.012, 0.11), (0.014, 0.085))):
-      side_ = _V((-np.sin(kang), np.cos(kang), 0)); pts = [kp + side_ * dx * f + out_ * (0.006 - 0.004 * f) + _V((0, 0, -ln * f)) for f in np.linspace(0, 1, 8)]
-      cu = bpy.data.curves.new('tail', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0035; cu.bevel_resolution = 2; cu.use_fill_caps = True
+    TV = []; TF = []; NU, NV = 20, 8
+    for iu in range(NU):
+      a_ = 2 * np.pi * iu / NU; cc = kp + side_ * 0.011 - out_ * 0.004 + (zz_ * np.cos(a_) * 0.0185 + out_ * np.sin(a_) * 0.0085)
+      rad = (zz_ * np.cos(a_) * 0.0185 + out_ * np.sin(a_) * 0.0085).normalized()
+      for iv in range(NV):
+        b_ = 2 * np.pi * iv / NV; TV.append(cc + (rad * np.cos(b_) * 0.0016 + side_ * np.sin(b_) * 0.0035))
+    for iu in range(NU):
+      for iv in range(NV): TF.append((iu * NV + iv, iu * NV + (iv + 1) % NV, ((iu + 1) % NU) * NV + (iv + 1) % NV, ((iu + 1) % NU) * NV + iv))
+    wm_ = bpy.data.meshes.new('belt_wrap'); wm_.from_pydata([tuple(v) for v in TV], [], TF); wm_.update(); parts.append(wm_)
+    for ti, (dx, ln, sw) in enumerate(((-0.010, 0.12, 1.0), (0.012, 0.09, -1.0))):
+      F_ = np.linspace(0, 1, 12)
+      pts = [kp + side_ * (dx * f + sw * 0.007 * np.sin(f * np.pi * 1.4)) + out_ * (0.005 - 0.004 * f) + _V((0, 0, -ln * f)) for f in F_]
+      cu = bpy.data.curves.new('tail', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.004; cu.bevel_resolution = 2; cu.use_fill_caps = True
       spl = cu.splines.new('POLY'); spl.points.add(len(pts) - 1)
-      for i_, q in enumerate(pts): spl.points[i_].co = (q.x, q.y, q.z, 1); spl.points[i_].radius = 1.0 - 0.6 * i_ / (len(pts) - 1)
+      for i_, q in enumerate(pts): spl.points[i_].co = (q.x, q.y, q.z, 1); spl.points[i_].radius = 1.0 - 0.45 * i_ / (len(pts) - 1); spl.points[i_].tilt = sw * 0.6 * i_ / (len(pts) - 1)
       to = bpy.data.objects.new('tail', cu); bpy.context.scene.collection.objects.link(to); dg = bpy.context.evaluated_depsgraph_get()
-      parts.append(bpy.data.meshes.new_from_object(to.evaluated_get(dg))); bpy.data.objects.remove(to)
+      tm_ = bpy.data.meshes.new_from_object(to.evaluated_get(dg)); bpy.data.objects.remove(to)
+      PA = np.array([[q.x, q.y, q.z] for q in pts]); ov_ = np.array(out_)
+      for v in tm_.vertices:   # flatten to a strap: squash the offset from the centreline along the body normal
+        c3 = np.array(v.co); j_ = int(np.argmin(np.linalg.norm(PA - c3, axis=1))); off = c3 - PA[j_]
+        v.co = tuple(PA[j_] + off - ov_ * (off @ ov_) * 0.68)
+      parts.append(tm_)
     for pi_, pm in enumerate(parts):
       pm.materials.append(mat)
       for p_ in pm.polygons: p_.use_smooth = True
