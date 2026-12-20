@@ -502,8 +502,9 @@ planetv6: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/t
 # 20 Dec qwdmja (owner tap 11:44 UTC, ONE pod 4 h): era I herd animals. Pod runs with SRC_BRANCH=claude/project-thread-qwdmja,
 # ONLY='comfy|natanim[0-9a-z]+|natfur[0-9a-z]+'. Delivers 4 new bodies each (open eyes, flat coat) rigged + checked, then fibre-fur views on 8 sides.
 natanimA: CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimA red_deer_hind grey_wolf
-natanimB: CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimB wild_boar aurochs_ox
-natanimC: CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimC red_deer
+natanimA2: [ -s /workspace/results/natanimA/items/grey_wolf/c3/fit/grey_wolf_static_bl.glb ] && echo 'wolf already rigged' || NOGEN=1 PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimA grey_wolf
+natanimB: PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimB wild_boar aurochs_ox
+natanimC: PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimC red_deer
 natfurA: RES=1024 BL=/workspace/blender/blender bash /workspace/src/tools/pipes/nature/lab/furviews.sh /workspace/results/natanimA /workspace/results/natfurA red_deer_hind grey_wolf
 natfurB: RES=1024 BL=/workspace/blender/blender bash /workspace/src/tools/pipes/nature/lab/furviews.sh /workspace/results/natanimB /workspace/results/natfurB wild_boar aurochs_ox
 natfurC: RES=1024 BL=/workspace/blender/blender bash /workspace/src/tools/pipes/nature/lab/furviews.sh /workspace/results/natanimC /workspace/results/natfurC red_deer
