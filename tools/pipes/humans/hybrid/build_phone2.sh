@@ -15,7 +15,7 @@ $GT weld $O/head.glb $O/head_w.glb > /dev/null; $GT weld $O/rest.glb $O/rest_w.g
 for L in 0 1; do
   if [ $L = 0 ]; then C=$C0; RH=${H0:-1.0}; RR=${R0:-0.31}; DL=0; else C=$C1; RH=${H1:-0.35}; RR=${R1:-0.11}; DL=1; fi
   if [ "$RH" = "1.0" ]; then cp $O/head_w.glb $O/h$L.glb; else $GT simplify $O/head_w.glb $O/h$L.glb --ratio $RH --error 0.01 --lock-border true > /dev/null; fi
-  $GT simplify $O/rest_w.glb $O/r$L.glb --ratio $RR --error 0.05 > /dev/null
+  NODE_PATH=${GT_MODULES:-$(dirname $(dirname $(readlink -f $(command -v $GT))))/..} node $H/simplify_sel.cjs $O/rest_w.glb $O/r$L.glb $RR 0.05 | cut -c1-300
   $B -b -P $H/glb2blend.py -- $O/r$L.glb $O/r$L.blend | grep -c SAVED > /dev/null
   $B -b -P $H/join_cards.py -- $O/r$L.blend $O/h$L.glb $O/rh$L.blend | grep -E "JOINED"
   DROP_LASHES=$DL $B -b -P $H/join_cards.py -- $O/rh$L.blend $C $O/full$L.blend | grep -E "JOINED"

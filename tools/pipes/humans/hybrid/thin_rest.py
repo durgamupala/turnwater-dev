@@ -1,6 +1,7 @@
 # Thin the dressed garments inside a joined phone blend (meshes not named ama_*), after join_cards and before game_pack.
 # Weld first: glTF import splits verts at UV seams and an unwelded collapse tears the garment into shards.
 # meshopt simplify stops early on the modelled garments (many UV islands), so LOD1 kept LOD0's garment counts.
+# THIN_MIN 'skirt:.45' floors the ratio per name part (thin skirt tube vanished inside the leggings at .12).
 #   blender -b -P thin_rest.py -- IN.blend OUT.blend RATIO   env THIN_DROP_SEWN 1 deletes sewn lacing / ties (LOD1)
 import bpy, sys, os, bmesh
 A = sys.argv[sys.argv.index('--') + 1:]; r = float(A[2])
@@ -8,9 +9,10 @@ bpy.ops.wm.open_mainfile(filepath=A[0]); rep = {}
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('ama_')]:
   if os.environ.get('THIN_DROP_SEWN') == '1' and ('sewn' in o.name or o.name.startswith('tie')):
     rep[o.name] = 0; bpy.data.objects.remove(o); continue
-  if len(o.data.polygons) < 1000 or r >= 1: continue
+  rr = max([r] + [float(v) for k, v in (x.split(':') for x in os.environ.get('THIN_MIN', 'skirt:.45').split(',') if x) if k in o.name])
+  if len(o.data.polygons) < 1000 or rr >= 1: continue
   bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002); bm.to_mesh(o.data); bm.free()
-  m = o.modifiers.new('thin', 'DECIMATE'); m.decimate_type = 'COLLAPSE'; m.ratio = r; m.use_collapse_triangulate = True
+  m = o.modifiers.new('thin', 'DECIMATE'); m.decimate_type = 'COLLAPSE'; m.ratio = rr; m.use_collapse_triangulate = True
   am = [x for x in o.modifiers if x.type == 'ARMATURE']
   for x in am: x.show_viewport = False
   bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='thin')
