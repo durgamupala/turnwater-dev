@@ -741,7 +741,7 @@
   "knapping_kit": {
    "status": "prelaunch",
    "glb": "pipes/camp20/knapping_kit.glb",
-   "source": "buildings camp.py v3 (u3aduz 9346053e; agole u3aduz d0831ad)",
+   "source": "buildings camp.py v4 (agole u3aduz 70be68a): matte waxy flint, concave scars + cortex, lighter flake edges",
    "note": "camp prop 4 m+, never framed close (launch lead)"
   }
  },

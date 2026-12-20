@@ -913,8 +913,8 @@
    "pipeline": "buildings",
    "job": "CPU build 20 Dec",
    "review_image": "review/nature_release1_19dec/knapping_kit_v3_sheet.jpg",
-   "decided": "2026-12-20T16:15Z",
-   "note": "GO from launch lead at 4 m+. Asset thread by eye: PRELAUNCH. Hide mat reads right; flint core is a low-poly faceted blob and flakes read as glossy black tiles (no conchoidal ripples, no translucent edges); hammerstone fine. Replaces the household knapping_kit (NO-GO twice)."
+   "decided": "2026-12-20T16:35Z",
+   "note": "GO from launch lead (v4 replaces v3), mid distance+. PRELAUNCH. v4: matte waxy flint, concave core scars with cortex rind, lighter thin flake edges. Post-launch: core still a few big planes close up, no ripple rings."
   }
  }
 }
