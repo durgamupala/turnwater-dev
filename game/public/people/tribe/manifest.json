@@ -165,6 +165,14 @@
   }
  ],
  "credits": "Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
+ "baby": {
+  "bone": "spine_03",
+  "length": 0.5,
+  "out": 0.12,
+  "down": -0.2,
+  "mother": "t_woman3",
+  "file": "t_baby.glb"
+ },
  "ama": {
   "id": "ama_era1",
   "file": "ama_era1_lod0.glb",
