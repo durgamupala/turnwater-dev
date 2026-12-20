@@ -57,31 +57,31 @@ def m_meat():
   n = 512; f = fbm(n, 11 + SEED); y = np.mgrid[0:n, 0:n][0] / n; x = np.mgrid[0:n, 0:n][1] / n
   fib = 0.5 + 0.5 * np.sin(2 * math.pi * (y * 90 + 3 * fbm(n, 12, 3, 2)))   # muscle grain along the strip
   fat = np.clip(fbm(n, 13, 4, 3) * 3 - 1.1, 0, 1)                            # dried fat streaks, waxy pale
-  col = np.array((0.06, 0.028, 0.017))[None, None] * (0.8 + 0.35 * f[..., None] + 0.15 * fib[..., None])
+  col = np.array((0.06, 0.028, 0.017))[None, None] * (0.75 + 0.45 * f[..., None] + 0.04 * fib[..., None])
   col = col * (1 - 0.5 * fat[..., None]) + np.array((0.12, 0.07, 0.04))[None, None] * 0.5 * fat[..., None]
-  return img_mat('dried meat', col, 0.55 - 0.15 * fat + 0.05 * f, h=fib * 0.4 + f * 0.6, bump=2.0)
+  return img_mat('dried meat', col, 0.55 - 0.15 * fat + 0.05 * f, h=fib * 0.1 + f * 0.8, bump=2.0)
 
 def m_fish():
-  # skin of a split smoked/dried fish, uv unit per half (u across, 0 = back edge; v along, 0 = tail): dark bronze back,
-  # silver-gold flank, fine scale lattice, a dark lateral line; low roughness so it catches light as real skin does
+  # skin of a split, hot-smoked fish (uv unit per half: u across, 0 = back edge; v along, 0 = tail): smoke-darkened
+  # bronze to near black at the back, a dull gold flank, fine scale lattice, soot streaks along the length
   n = 512; f = fbm(n, 21 + SEED); y, x = np.mgrid[0:n, 0:n] / n
   scale = np.abs(np.sin(math.pi * (x * 40 + y * 60))) * np.abs(np.sin(math.pi * (x * 40 - y * 60)))
-  back = np.clip(1 - x / 0.35, 0, 1) ** 1.5; lat = np.exp(-((x - 0.45 - 0.03 * np.sin(y * 6)) / 0.015) ** 2)
-  base = np.array((0.17, 0.13, 0.075))[None, None] * (1 - back[..., None]) + np.array((0.04, 0.033, 0.024))[None, None] * back[..., None]
-  col = base * (0.8 + 0.35 * f[..., None]) * (0.85 + 0.25 * scale[..., None]) * (1 - 0.4 * lat[..., None])
-  return img_mat('smoked fish skin', col, 0.32 + 0.12 * f, h=scale * 0.5 + f * 0.2, bump=1.2)
+  back = np.clip(1 - x / 0.45, 0, 1) ** 1.2; streak = np.clip(fbm(n, 24, 4, 2)[:, :] * 2, -1, 1)
+  base = np.array((0.11, 0.075, 0.035))[None, None] * (1 - back[..., None]) + np.array((0.03, 0.022, 0.014))[None, None] * back[..., None]
+  col = base * (0.8 + 0.35 * f[..., None]) * (0.85 + 0.25 * scale[..., None]) * (0.85 + 0.2 * streak[..., None])
+  return img_mat('smoked fish skin', col, 0.4 + 0.12 * f, h=scale * 0.5 + f * 0.3, bump=1.2)
 
 def m_flesh():
-  # the cut face: smoked flesh in W-shaped muscle blocks (myomeres) parted by pale fat lines, the backbone channel
-  # down the middle, edges darker where the smoke took hardest
-  n = 512; f = fbm(n, 31 + SEED); y, x = np.mgrid[0:n, 0:n] / n
-  chev = y * 11 + 0.9 * np.abs(x - 0.5) + 0.15 * fbm(n, 32, 3, 3)
-  fat = np.exp(-((chev - np.round(chev)) / 0.05) ** 2)
-  spine = np.exp(-((x - 0.5) / 0.03) ** 2); edge = np.clip(1 - np.minimum(x, 1 - x) / 0.12, 0, 1) ** 1.5
-  col = np.array((0.30, 0.12, 0.045))[None, None] * (0.85 + 0.3 * f[..., None])
-  col = col * (1 - 0.55 * fat[..., None]) + np.array((0.42, 0.27, 0.15))[None, None] * 0.55 * fat[..., None]
-  col = col * (1 - 0.45 * spine[..., None]) * (1 - 0.45 * edge[..., None])
-  return img_mat('smoked fish flesh', col, 0.42 + 0.1 * f - 0.08 * fat, h=-fat * 0.6 - spine * 0.8 + f * 0.3, bump=1.5)
+  # the cut face after a few days over the smudge: smoke-browned, glazed where the fat came up, muscle blocks only just
+  # showing through (uneven, warped), darkest in the middle where it is thickest, thin edges amber and see-through-looking
+  n = 512; f = fbm(n, 31 + SEED); g = fbm(n, 33, 5, 6); y, x = np.mgrid[0:n, 0:n] / n
+  chev = y * 9 + 0.8 * np.abs(x - 0.5) + 0.6 * fbm(n, 32, 4, 3)
+  fat = np.exp(-((chev - np.round(chev)) / 0.07) ** 2) * (0.5 + 0.5 * np.clip(fbm(n, 34, 3, 4) * 2 + 0.5, 0, 1))
+  spine = np.exp(-((x - 0.5) / 0.035) ** 2); edge = np.clip(1 - np.minimum(x, 1 - x) / 0.14, 0, 1) ** 1.3
+  core = np.array((0.085, 0.04, 0.017))[None, None]; rim = np.array((0.30, 0.15, 0.045))[None, None]
+  col = core * (1 - edge[..., None]) + rim * edge[..., None]
+  col = col * (0.75 + 0.45 * f[..., None] + 0.15 * g[..., None]) * (1 + 0.35 * fat[..., None]) * (1 - 0.35 * spine[..., None])
+  return img_mat('smoked fish flesh', col, 0.38 + 0.12 * f - 0.1 * fat, h=g * 0.8 - spine * 0.6 + fat * 0.15, bump=2.2)
 
 def fish_half(x, side, top, L, wmax, seed, lean, twist):
   """one half of a split fish hanging from the pole: tail wrist at the top, blunt shoulder cut at the bottom. A closed
@@ -92,11 +92,12 @@ def fish_half(x, side, top, L, wmax, seed, lean, twist):
   ys = Vector((0, side, 0)); xs = Vector((math.cos(twist), math.sin(twist) * 0.3, 0)).normalized()
   def P(i, j, face):
     s = j / NV; u = i / NU; w = W(s); xx = (u - 0.5) * w
-    xx += 0.004 * noise.noise(Vector((u * 3, s * 5, seed)))   # ragged knife edges
+    xx += 0.009 * noise.noise(Vector((u * 3, s * 6, seed))) * abs(2 * u - 1)   # ragged, shrunken edges
     th = T(s) * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2))
-    curl = 0.02 * (2 * u - 1) ** 2   # the cut face cups a little as it dries
+    curl = (0.03 + 0.015 * noise.noise(Vector((s * 3, seed, 4)))) * (2 * u - 1) ** 2   # thin edges curl back as they dry
+    wr = 0.006 * noise.noise(Vector((u * 5, s * 14, seed + 7))) + 0.0035 * math.sin(s * 55 + 3 * noise.noise(Vector((u * 2, s * 3, seed))))   # shrink wrinkles
     base = top + xs * xx + ys * (lean * s * L + 0.01 * math.sin(math.pi * s) + 0.01 * noise.noise(Vector((s * 2, seed, 1)))) - Vector((0, 0, s * L))
-    return base + ys * (curl * (1 if face == 0 else 1) + (0.0 if face == 0 else -th))
+    return base + ys * (curl + wr + (0.0 if face == 0 else -th))
   for face in (0, 1):
     bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); V = {}
     for j in range(NV + 1):
@@ -127,6 +128,18 @@ def fish_half(x, side, top, L, wmax, seed, lean, twist):
     for l, c in zip(f.loops, ((i / NU, 1), ((i + 1) / NU, 1), ((i + 1) / NU, 0.98), (i / NU, 0.98))): l[uvs].uv = c
   return bf, bs
 
+def m_rawhide():
+  # the flesh side of a fresh hide laced out to dry (uv = the whole hide): cream to amber membrane, darker translucent
+  # patches where it is thin, a branching net of blood vessels, scraps of fat and meat the scraper missed
+  n = 1024; f = fbm(n, 81); g = fbm(n, 82, 5, 3); y, x = np.mgrid[0:n, 0:n] / n
+  r1 = 1 - np.abs(fbm(n, 83, 5, 3)); r2 = 1 - np.abs(fbm(n, 84, 5, 6)); vein = 0.5 * np.clip((r1 - 0.96) / 0.04, 0, 1) ** 2 + 0.3 * np.clip((r2 - 0.97) / 0.03, 0, 1) ** 2
+  thin = np.clip(g * 2.2 - 0.3, 0, 1); scrap = np.clip(fbm(n, 85, 4, 24) * 3 - 2.0, 0, 1)
+  col = np.array((0.25, 0.16, 0.07))[None, None] * (0.75 + 0.4 * f[..., None] + 0.15 * g[..., None])
+  col = col * (1 - 0.45 * thin[..., None]) + np.array((0.13, 0.065, 0.025))[None, None] * 0.45 * thin[..., None]
+  col = col * (1 - 0.5 * vein[..., None]) + np.array((0.1, 0.035, 0.02))[None, None] * 0.5 * vein[..., None]
+  col = col * (1 - 0.6 * scrap[..., None]) + np.array((0.12, 0.06, 0.03))[None, None] * 0.6 * scrap[..., None]
+  return img_mat('rawhide flesh side', col, 0.5 - 0.15 * thin + 0.1 * scrap, h=f * 0.4 + vein * 0.5 + scrap * 0.8, bump=2.0)
+
 def m_leaf():
   # one dead oak/hazel leaf filling the image: brown blade, paler midrib and veins, darker curled edge
   n = 256; y, x = np.mgrid[0:n, 0:n] / n; f = fbm(n, 51)
@@ -137,7 +150,7 @@ def m_leaf():
 
 def m_thong():
   n = 128; f = fbm(n, 41)
-  return img_mat('rawhide thong', np.array((0.30, 0.21, 0.13))[None, None] * (0.85 + 0.3 * f[..., None]), 0.7 + 0.1 * f)
+  return img_mat('rawhide thong', np.array((0.15, 0.1, 0.06))[None, None] * (0.85 + 0.3 * f[..., None]), 0.7 + 0.1 * f)
 
 M = {'bark': K.tint(K.mat('bark', 'bark_brown_01'), (0.5, 0.46, 0.42)), 'willow': K.mat('willow', 'bark_willow'),
      'peeled': K.tint(K.mat('peeled', 'rough_wood'), (0.95, 0.85, 0.7)),
@@ -402,7 +415,7 @@ if KIND.startswith('drying_rack'):
     FO, FI = bmesh.new(), bmesh.new()
     for i in range(6):
       x = -SPAN / 2 + 0.22 + i * (SPAN - 0.44) / 5 + rnd.uniform(-0.03, 0.03); k_ = rnd.uniform(0.8, 1.15)
-      L = 0.42 * k_; wmax = 0.13 * k_ * rnd.uniform(0.9, 1.1); tw_ = rnd.uniform(-0.25, 0.25)
+      L = 0.4 * k_ * rnd.uniform(0.85, 1.15); wmax = 0.11 * k_ * rnd.uniform(0.75, 1.25); tw_ = rnd.uniform(-0.25, 0.25)
       def tail(v):   # forked tail fin over the pole, widest at the pole top
         d = abs(v - 0.5) * 2; hw = 0.5 - 0.3 * d - 0.12 * math.exp(-((v - 0.5) / 0.08) ** 2)
         return 0.5 - hw, 0.5 + hw
@@ -423,26 +436,32 @@ if KIND.startswith('drying_rack'):
       a, b = corners[k], corners[(k + 1) % 4]; d = (b - a).normalized()
       taper_tube(FR, FM.line(a - d * 0.12 + UP * (0.02 * (k % 2)), b + d * 0.12 + UP * (0.02 * (k % 2)), 5), 0.024, 0.02, 7, SEED + 90 + k, (b - a).cross(UP).normalized() if k % 2 == 0 else Vector((1, 0, 0)))
     FR.done(obj, 'stretch_frame', M['willow'], root)
-    shape = hide_outline(SEED * 13); HO, HI = bmesh.new(), bmesh.new(); nu, nv = 18, 24; m_ = 0.14; nrm = Vector((0, -math.cos(lean_a), math.sin(lean_a)))
-    EDGE = []
+    shape = hide_outline(SEED * 13); HO, HI, HR = bmesh.new(), bmesh.new(), bmesh.new(); nu, nv = 28, 34; m_ = 0.14; nrm = Vector((0, -math.cos(lean_a), math.sin(lean_a)))
+    EDGE = []; rawhide = FM.vc_mat(m_rawhide()); uvr = HR.loops.layers.uv.new('UVMap'); clr = HR.loops.layers.color.new('Col')
+    def hp(i, j, off):
+      v = j / nv; u0, u1 = shape(v); u = u0 + (u1 - u0) * i / nu; U, Vv = m_ + (1 - 2 * m_) * u, m_ + (1 - 2 * m_) * v
+      e = min(min(i, nu - i) / nu * (u1 - u0) / 0.7, min(j, nv - j) / nv)   # distance to the edge (fraction of the hide)
+      sag = 0.02 * math.sin(math.pi * i / nu) * math.sin(math.pi * j / nv)
+      wr = 0.01 * noise.noise(Vector((u * 9, v * 9, SEED + 31))) + 0.004 * noise.noise(Vector((u * 25, v * 25, SEED + 32)))   # stretched skin buckles
+      curl = 0.05 * math.exp(-e / 0.025) * (0.6 + 0.4 * noise.noise(Vector((u * 6, v * 6, SEED + 33))))   # the free edge curls back, hair out
+      return fp(U, Vv) + nrm * (0.03 + off - sag + wr - curl), (u, v, e, U, Vv)
     for bm_, off in ((HO, 0.0), (HI, -0.006)):
       uvl = bm_.loops.layers.uv.new('UVMap'); cl = bm_.loops.layers.color.new('Col'); V = {}; E = {}
       for j in range(nv + 1):
-        v = j / nv; u0, u1 = shape(v)
         for i in range(nu + 1):
-          u = u0 + (u1 - u0) * i / nu; U, Vv = m_ + (1 - 2 * m_) * u, m_ + (1 - 2 * m_) * v
-          sag = 0.02 * math.sin(math.pi * i / nu) * math.sin(math.pi * j / nv) + 0.005 * noise.noise(Vector((u * 8, v * 8, SEED)))
-          V[i, j] = bm_.verts.new(fp(U, Vv) + nrm * (0.03 + off - sag)); E[i, j] = (u, v, min(i, nu - i) / nu, min(j, nv - j) / nv)
-          if off == 0 and (i in (0, nu)) and j % 4 == 2: EDGE.append((U, Vv, i == 0))
+          co, E[i, j] = hp(i, j, off); V[i, j] = bm_.verts.new(co)
+          if off == 0 and (i in (0, nu)) and j % 5 == 2: EDGE.append((E[i, j][3], E[i, j][4], i == 0))
       for j in range(nv):
         for i in range(nu):
-          q = (V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]); ij = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
-          f = bm_.faces.new(q if off == 0 else q[::-1])
+          ij = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)); ec = min(E[k][2] for k in ij)
+          rim = off == 0 and ec < 0.012   # the curled lip shows its hair: those faces take the hair-side material
+          tgt, tuv, tcl = (HR, uvr, clr) if rim else (bm_, uvl, cl)
+          vs = [V[k] for k in ij] if not rim else [HR.verts.new(V[k].co.copy()) for k in ij]
+          f = tgt.faces.new(vs if off == 0 else vs[::-1])
           for l, k in zip(f.loops, ij if off == 0 else ij[::-1]):
-            l[uvl].uv = (l.vert.co.x / 0.6, l.vert.co.z / 0.6); u, v, eu, ev = E[k]
-            mm = 1 + 0.6 * (0.6 * noise.noise(Vector((u * 2.5, v * 2.5, SEED + 21))) + 0.35 * noise.noise(Vector((u * 9, v * 9, SEED + 22))) + 0.25 * noise.noise(Vector((u * 25, v * 25, SEED + 23))))
-            mm *= 1 - 0.45 * math.exp(-min(eu, ev) / 0.06); mm = min(1.0, max(0.2, 0.8 * mm)); l[cl] = (mm, mm * 0.96, mm * 0.88, 1.0)
-    obj('stretched_hide_flesh', HO, M['hide_flesh']); obj('stretched_hide_hair', HI, M['hide_hair'])
+            u, v, e, U, Vv = E[k]; l[tuv].uv = (u, v) if not rim and off == 0 else (U / 0.5, Vv / 0.5)
+            mm = 1 + 0.35 * noise.noise(Vector((u * 3, v * 3, SEED + 21))); mm *= 1 - 0.4 * math.exp(-e / 0.04); mm = min(1.0, max(0.25, 0.85 * mm)); l[tcl] = (mm, mm * 0.96, mm * 0.9, 1.0)
+    obj('stretched_hide_flesh', HO, rawhide); obj('stretched_hide_hair', HI, M['hide_hair']); obj('stretched_hide_rim', HR, M['hide_hair'])
     # lacing: thongs from the hide's edge out round the frame poles
     LC = FM.Acc()
     for k_, (U, Vv, left) in enumerate(EDGE):
