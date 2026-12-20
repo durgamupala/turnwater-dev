@@ -240,7 +240,7 @@ def m_fired_clay(name, target, seed=140, tile=0.14):
   return mat_once('cp_fclay_' + name, mk)
 
 def m_stone(tone):
-  T = {'warm': (0.44, 0.39, 0.33), 'grey': (0.40, 0.39, 0.37), 'dark': (0.31, 0.30, 0.28), 'soot': (0.15, 0.14, 0.13)}   # display values, as scan_mat's target
+  T = {'quartzite': (0.3, 0.27, 0.22), 'warm': (0.44, 0.39, 0.33), 'grey': (0.40, 0.39, 0.37), 'dark': (0.31, 0.30, 0.28), 'soot': (0.15, 0.14, 0.13)}   # display values, as scan_mat's target
   return mat_once('cp_st_' + tone, lambda: cp_scan('river stone %s' % tone if tone != 'soot' else 'river stone sooted', 'rock_face_03', rough_min=0.6, sat=0.35, target=T[tone]))
 
 @recipe
@@ -839,14 +839,14 @@ def m_flint():
   def mk():
     n = 512; g = _cg(121); f = _fbm(n, g); y = np.mgrid[0:n, 0:n][0] / n
     band = np.sin(2 * math.pi * (y * 7 + 0.8 * _wn(n, 3, g))) * 0.5 + 0.5   # faint banding through the nodule
-    col = np.array((0.062, 0.055, 0.048))[None, None] * (1 + 0.35 * f[..., None] + 0.3 * band[..., None]) + np.clip(_wn(n, 12, g) - 1.2, 0, 1)[..., None] * np.array((0.06, 0.05, 0.035))
+    col = np.array((0.026, 0.022, 0.019))[None, None] * (1 + 0.45 * f[..., None] + 0.35 * band[..., None]) + np.clip(_wn(n, 12, g) - 1.2, 0, 1)[..., None] * np.array((0.025, 0.021, 0.015))   # 20 Dec: 0.062 + gloss read as milky grey plastic; real flint is near-black brown glass (speckle scaled with the base)
     ripple = np.sin(2 * math.pi * (np.hypot(np.mgrid[0:n, 0:n][1] / n - 0.1, y - 0.5) * 40 + 0.5 * _wn(n, 5, g)))   # conchoidal ripples
-    return cp_mat('flint glossy fracture', col.astype(np.float32), np.full((n, n), 0.32, np.float32), h=ripple * 0.1 + f * 0.1, bump=0.8, spec=0.4, tile=0.08)
+    return cp_mat('flint glossy fracture', col.astype(np.float32), np.full((n, n), 0.26, np.float32), h=ripple * 0.25 + f * 0.1, bump=1.2, spec=0.4, tile=0.08)
   return mat_once('cp_flint', mk)
 def m_cortex():
   def mk():
     n = 256; g = _cg(122); f = _fbm(n, g); pit = np.clip(_wn(n, 50, g) - 1.0, 0, 1)
-    col = np.array((0.36, 0.32, 0.25))[None, None] * (1 + 0.2 * f[..., None]) * (1 - 0.4 * pit[..., None])
+    col = np.array((0.075, 0.056, 0.034))[None, None] * (1 + 0.6 * f[..., None]) * (1 - 0.45 * pit[..., None])   # 20 Dec launch lead: pale cortex read as white plastic; the low sun hits the rind face-on, so keep it a stained brown rind
     return cp_mat('chalk cortex', col.astype(np.float32), np.full((n, n), 0.9, np.float32), h=f - pit, bump=2.0, spec=0.25, tile=0.06)
   return mat_once('cp_cortex', mk)
 def knap_bm(base_bm, cuts, seed):
@@ -922,10 +922,10 @@ def r_knapping_kit():
   core = content('flint_core', 'flint core', 'tool', ['hold', 'knap', 'carry'], ROOT, (-0.07, 0.05, 0))
   bm = cp_rock(0.065, 0.05, 0.045, 1210, lump=0.3, sub=3, flat=0.2)
   cuts = []
-  for k in range(18):
-    a = 2 * math.pi * k / 18 + rnd.uniform(-0.12, 0.12); tilt = rnd.uniform(-0.2, 0.7)
+  for k in range(28):
+    a = 2 * math.pi * k / 28 + rnd.uniform(-0.12, 0.12); tilt = rnd.uniform(-0.3, 0.9)
     nrm = Vector((math.cos(a) * math.cos(tilt), math.sin(a) * math.cos(tilt) * 1.2, math.sin(tilt) + 0.2)).normalized()
-    if nrm.x < -0.5 and nrm.z > 0: continue   # keep the cortex on the back
+    if nrm.x < -0.7 and nrm.z > 0.2: continue   # keep a patch of cortex on the back (a worked core is mostly scars)
     cuts.append((nrm * rnd.uniform(0.034, 0.043) + Vector((0, 0, 0.045)), nrm))
   cuts.append((Vector((0, 0, 0.078)), Vector((0.25, 0.1, 1))))   # the striking platform
   bm = knap_bm(bm, cuts, 1211); place_bm(bm, (0, 0, T - zmin_bm(bm) + 0.0003), rz=0.6)
@@ -934,7 +934,7 @@ def r_knapping_kit():
   c_use(core, 'knap', (0, 0, 0.09), tool='hammerstone or antler billet'); c_use(core, 'hold', (0, 0, 0.05), grip='one_hand')
   hs = content('hammerstone', 'quartzite hammerstone', 'tool', ['hold', 'strike', 'carry'], ROOT, (0.14, 0.1, 0))
   bm = cp_rock(0.042, 0.034, 0.03, 1220, lump=0.08, flat=0.3); place_bm(bm, (0, 0, T - zmin_bm(bm) + 0.0003), rz=-0.4)
-  mesh_multi(hs.name + '_stone', bm, [m_stone('warm')], parent=hs); c_use(hs, 'hold', (0, 0, 0.05), grip='one_hand'); c_use(hs, 'strike', (0.04, 0, 0.03))
+  mesh_multi(hs.name + '_stone', bm, [m_stone('quartzite')], parent=hs); c_use(hs, 'hold', (0, 0, 0.05), grip='one_hand'); c_use(hs, 'strike', (0.04, 0, 0.03))
   ab = content('antler_billet', 'antler billet', 'tool', ['hold', 'press', 'strike'], ROOT, (0.13, -0.08, 0))
   pts = [Vector((-0.09 + 0.18 * k / 10, 0.012 * math.sin(math.pi * k / 10), 0)) for k in range(11)]
   bm = bm_tube(pts, 0.014, seg=14)
@@ -943,7 +943,7 @@ def r_knapping_kit():
   place_bm(bm, (0, 0, T - zmin_bm(bm) + 0.0003), rz=0.35)
   def antler_m():
     n = 256; g = _cg(125); x = np.mgrid[0:n, 0:n][1] / n; groove = np.abs(np.sin(2 * math.pi * (x * 14 + 0.6 * _wn(n, 3, g)))) ** 0.4; pearl = np.clip(_wn(n, 40, g) - 0.8, 0, 1)
-    col = np.array((0.23, 0.17, 0.11))[None, None] * (0.7 + 0.3 * groove[..., None]) * (1 + 0.3 * _fbm(n, g)[..., None]) + pearl[..., None] * np.array((0.08, 0.07, 0.05))
+    col = np.array((0.1, 0.07, 0.045))[None, None] * (0.7 + 0.3 * groove[..., None]) * (1 + 0.3 * _fbm(n, g)[..., None]) + pearl[..., None] * np.array((0.08, 0.07, 0.05))
     return cp_mat('antler bone', col.astype(np.float32), np.full((n, n), 0.6, np.float32), h=groove + pearl, bump=2.5, spec=0.3, tile=0.06)
   uvl = bm.loops.layers.uv.verify()
   for f in bm.faces:
