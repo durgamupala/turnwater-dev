@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "2c7a8629b0cd6cba101417f0c6a1769961831b73",
+ "agole_commit": "8dd97b0e8724df58e8a6c194ac38cbaa730b5b6b",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -80,8 +80,8 @@
    "pipeline": "nature",
    "src": "pipes/nature19/wild_horse.glb",
    "file": "wild_horse.glb",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v2 asset thread, by eye: even dun coat, dark points, mealy muzzle, dorsal stripe; reads as a dun pony. Still PRELAUNCH: mane reads as a heavy dark helmet/",
-   "source": "nature CPU build 20 Dec v2 (flb540 a3c3209b: hair cards keep their own UVs on baked LODs; 39.6k/11.8k/7.9k) from the p49 horse"
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v4 asset thread, by eye: warm dun coat, dark points, open eye, no pale mane chips; best game horse so far. Still PRELAUNCH: mane is a blotchy dark mass (n",
+   "source": "nature CPU build 20 Dec v4 (flb540 d82eeaf7): open eye, hair-flow normal, warm dun, mane flakes cut; from the p49 horse"
   },
   "era7_lightjet": {
    "status": "prelaunch",
@@ -576,8 +576,8 @@
    "pipeline": "highward/buildings",
    "src": "pipes/hw20/e8_highward_tower.glb",
    "file": "e8_highward_tower.glb",
-   "note": "Asset thread, by eye: v2 street shot reads like a real 1960s-70s curtain-wall block (pane tints, blinds, spandrel tones). PRELAUNCH until the photo check: CPU realness -4.96 (bar -4, rank 0.31, unchec",
-   "source": "CPU shell build 20 Dec v2 (curtain-wall variety: off-plane panes, tints, blinds, spandrel tones; PR 334)"
+   "note": "Asset thread, by eye: v2 street shot read like a real curtain-wall block; v3 adds sill streaks, louvred plant room, roof units/rooflights/walkway (roof reads right from above, a bit sparse). PRELAUNCH",
+   "source": "CPU shell build 20 Dec v3 (sill rain streaks, louvred plant room, roof kit; PR 337)"
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
@@ -585,7 +585,15 @@
    "src": "pipes/hw20/e8_highward_tower_furnished.glb",
    "file": "e8_highward_tower_furnished.glb",
    "note": "Furnished variant of e8_highward_tower (848 of 876 slots). Same look verdict as the shell; interiors not eye-checked.",
-   "source": "CPU build 20 Dec v2, 848/876 slots furnished (25 MB; for enterable floors)"
+   "source": "CPU build 20 Dec v3, furnished (25 MB)"
+  },
+  "red_deer": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "src": "pipes/herd20/red_deer/red_deer.glb",
+   "file": "red_deer.glb",
+   "note": "Decided by asset thread on the owner bar, by eye: stag colour and antlers read right next to a real red deer; animal_check/world_rules/glb_audit PASS. PRELAUNCH: coat reads carved/sculpted with lumpy ",
+   "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)"
   }
  },
  "not_loadable": {
