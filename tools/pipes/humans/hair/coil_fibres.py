@@ -42,7 +42,13 @@ C = V[T].mean(1); top = V[:, 2].max(); ax = V[V[:, 2] > top - 0.2][:, :2].mean(0
 # front of the face = mean of skin-coloured faces between chin and brow (hair is near-neutral: sat ~0.05; skin ~0.45)
 zone = (C[:, 2] > top - 0.23) & (C[:, 2] < top - 0.1) & (np.linalg.norm(C[:, :2] - ax, axis=1) < 0.15)
 skin = zone & (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2]) & (lum > 0.05)
-fr = C[skin][:, :2].mean(0) - ax; fr /= np.linalg.norm(fr); fz = np.percentile(C[skin][:, 2], [1, 99]); rep['front'] = fr.round(3).tolist()
+if opt('--front', ''):   # rigged rest-pose figures (tribe): front given (e.g. 0,-1); skin = skin-hued faces in the front cone
+  fr = np.array([float(x) for x in opt('--front', '').split(',')]); fr /= np.linalg.norm(fr)
+  _h = C[:, :2] - ax; _c = (_h @ fr) / np.maximum(np.linalg.norm(_h, axis=1), 1e-6)
+  skin = (C[:, 2] > top - 0.27) & (C[:, 2] < top - 0.06) & (np.linalg.norm(_h, axis=1) < 0.15) & (_c > 0.75) & (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.12)
+else:
+  fr = C[skin][:, :2].mean(0) - ax; fr /= np.linalg.norm(fr)
+fz = np.percentile(C[skin][:, 2], [1, 99]) if skin.sum() > 50 else np.array([top - 0.24, top - 0.07]); rep['front'] = fr.round(3).tolist(); rep['face_z'] = (top - fz).round(3).tolist()
 FC = float(opt('--face-cos', '0.62')); FCJ = float(opt('--jaw-cos', '0.8')); FCD = float(opt('--drop-cos', '0.74')) if opt('--jaw-roots', '1') == '1' else FC
 def in_face(X, fc=None):   # cone in front of the face, chin to brow (+margins)
   h = X[..., :2] - ax; r = np.linalg.norm(h, axis=-1); c = (h @ fr) / np.maximum(r, 1e-6)
@@ -70,7 +76,7 @@ hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -
 # face thread rule (20 Dec, --lm MediaPipe 478 landmarks raycast on the rest figure): shell faces inside the face oval and
 # in the throat (under the jaw, in front of the neck) are skin, never shell: pulled in + darkened they showed as black
 # shards on her throat under the strands. Rest figure faces -y.
-LMF = opt('--lm', '')
+LMF = opt('--lm', ''); lockf = np.zeros(len(C), bool)
 if LMF:
   from matplotlib.path import Path as MP
   L3 = np.array([q if q is not None else [np.nan] * 3 for q in json.load(open(LMF))], float)
@@ -80,6 +86,10 @@ if LMF:
   throat = (C[:, 2] < chin[2] + 0.02) & (C[:, 1] < chin[1] + 0.09) & (np.abs(C[:, 0] - chin[0]) < float(opt('--throat-w', '0.065')))   # 0.11 also took the jaw-side locks: raw grey lumps beside the neck
   rep['lm_oval_faces'] = int((shellf & oval).sum()); rep['lm_throat_faces'] = int((shellf & throat).sum())
   shellf &= ~(oval | throat); hairf &= ~(oval | throat)
+  # neck locks (launch lead 20 Dec: dark GLOSSY lump beside her left neck): hair-coloured scan faces beside the throat kept the
+  # scan skin material. They become 'hair_lock': scan texture x0.6, matte, no pull (pulled/darker = the old black shards).
+  lockf = (C[:, 2] < chin[2] + 0.03) & (np.abs(C[:, 0] - chin[0]) > 0.025) & (np.abs(C[:, 0] - chin[0]) < 0.12) & (C[:, 1] < chin[1] + 0.12) & (lum < 0.16) & (sat < 0.22) & ~oval
+  rep['lm_lock_faces'] = int(lockf.sum())
   # front hairline (face thread rule, 20 Dec): shell under the headband/temples darkened + pulled = jagged black triangles
   # in 3/4 and profile; left as the scan's own short scalp hair it reads clean. Roots stay (strands still grow there).
   fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2]))
@@ -110,8 +120,8 @@ def collide(p_):   # flat styles: keep the ringlet on/over the baked hair shell
   q, nn, i, dd = shell.find_nearest(Vector(p_))
   return (np.array(q[:]), np.array(nn[:])) if q is not None and dd < 0.03 else (None, None)
 FLAT = opt('--flat', '0') == '1'   # tied back / pinned / braids lying on the head: stiff, hugging the shell
-st, Hc = ringlets(R, d, n, L, col, {'seed': int(opt('--seed', '5')), 'K': int(opt('--K', '56')), 'per': int(opt('--per', '36')), 'stiff': 0.85 if FLAT else 0.55, 'braid': int(float(opt('--braid', '0'))),
-     'collide': collide if FLAT else None,
+st, Hc = ringlets(R, d, n, L, col, {'seed': int(opt('--seed', '5')), 'K': int(opt('--K', '56')), 'per': int(opt('--per', '36')), 'stiff': 0.45 if FLAT else 0.55, 'braid': int(float(opt('--braid', '0'))),
+     'collide': None,
      'gravity': float(opt('--grav', '0.35')), 'coil_r': float(opt('--coil', '0.0045')), 'coil_period': float(opt('--period', '0.013')),
      'spread': float(opt('--spread', '0.0018')), 'stray': float(opt('--stray', '0.04')), 'root_r': float(opt('--r', '5e-5')), 'tip_tone': 1.3})
 # drop strands that cross the face or run into the headband
@@ -138,12 +148,33 @@ mul.inputs[7].default_value = (0.3, 0.28, 0.27, 1); sh.node_tree.links.new(tx.ou
 bs.inputs['Roughness'].default_value = 0.95; bs.inputs['Specular IOR Level'].default_value = 0.05
 mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', mi); fpoly = np.array([t.polygon_index for t in me.loop_triangles])
 mi[fpoly[shellf & ~in_face(C, FC)]] = si;   # inside the face cone (hairline, jaw locks) keep the scan's own texture: darkened there it read as jagged black blocks on the forehead
+lockf |= shellf & in_face(C, FC) & (C[:, 2] < fz[0] + 0.03)   # jaw-side locks in the face cone: same matte lock look
+if lockf.any():
+  lk = sh.copy(); lk.name = 'hair_lock'; me.materials.append(lk); li_ = len(me.materials) - 1
+  next(x for x in lk.node_tree.nodes if x.type == 'MIX' and x.blend_type == 'MULTIPLY').inputs[7].default_value = (0.6, 0.58, 0.56, 1)
+  mi[fpoly[lockf]] = li_
 rep['shell_faces'] = int(shellf.sum()); me.polygons.foreach_set('material_index', mi); me.update()
 BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf headband is modern -> plain hide or plant-fibre band
 if BAND and bandf.any():
-  bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
-  bm_ = bpy.data.materials.new('era_band'); bm_.use_nodes = True; bb_ = bm_.node_tree.nodes['Principled BSDF']
-  bb_.inputs['Base Color'].default_value = {'hide': (0.16, 0.095, 0.055, 1), 'fibre': (0.30, 0.24, 0.15, 1)}[BAND]
+  if LMF:   # landmark rule (20 Dec): above the brows, outside the face oval, not hair-like; print = bright, blue, or vivid
+    _sk = (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.2) & (sat < 0.62) & (lum < 0.4)   # forehead skin (caught on the first try)
+    bandv = head & ~oval & (C[:, 2] > brow_z + 0.012) & ~((lum < 0.16) & (sat < 0.22)) & ~_sk & ((lum > 0.2) | (fc[:, 2] > fc[:, 0]) | (sat > 0.6))
+    bandv &= ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))   # forehead highlights below the hairline landmark
+    _kb = cKDTree(C[bandv]); _db, _ = _kb.query(C, distance_upper_bound=0.006)   # close pin-holes in the print
+    bandv |= head & ~oval & (C[:, 2] > brow_z + 0.012) & np.isfinite(_db) & ~((lum < 0.12) & (sat < 0.22)) & ~_sk & ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))
+    # keep only big connected pieces of the band (stray forehead/temple highlights are small islands, 20 Dec); scan is UV-split: weld by position
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _fi = np.nonzero(bandv)[0]; _, _wid = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True); _tv = _wid.ravel()[T[_fi]]; _nv = int(_wid.max()) + 1; _r = np.repeat(np.arange(len(_fi)), 3)
+    _A = coo_matrix((np.ones(len(_r)), (_r, _tv.ravel() if _tv.ndim == 2 else _tv)), shape=(len(_fi), _nv)).tocsr(); _ff = (_A @ _A.T)
+    _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
+    bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
+  else:
+    bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
+  bm_ = bpy.data.materials.new('era_band'); bm_.use_nodes = True; nt_ = bm_.node_tree; bb_ = nt_.nodes['Principled BSDF']
+  # plain dyed hide, flat colour (the scan's own shading carried the print through, 20 Dec)
+  _hc = {'hide': (0.075, 0.045, 0.026, 1), 'fibre': (0.16, 0.12, 0.07, 1)}[BAND]
+  bb_.inputs['Base Color'].default_value = _hc   # constant: glTF export drops procedural nodes
   bb_.inputs['Roughness'].default_value = 0.85; bb_.inputs['Specular IOR Level'].default_value = 0.2
   me.materials.append(bm_); bi_ = len(me.materials) - 1; mi[fpoly[bandv]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_' + BAND] = int(bandv.sum())
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
