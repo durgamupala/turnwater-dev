@@ -49,7 +49,7 @@ for f, p in zip(bm.faces, src.data.polygons):
   out = Vector((c.x - ax.x, c.y - ax.y, 0))
   if front(c) and H(c) < 0 and out.length > 1e-6 and p.normal.dot(out.normalized()) < -.2: dead.append(f)
 bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(src.data); bm.free()
-nref = np.array([texel(p, src.data.uv_layers.active.data) for p in src.data.polygons if .01 < H(p.center) < .04 and front(p.center)]) * float(E('NR_TONE', '.92'))  # jaw-side skin, not the under-chin shadow
+nref = np.array([texel(p, src.data.uv_layers.active.data) for p in src.data.polygons if .01 < H(p.center) < .04 and front(p.center)]) * float(E('NR_TONE', '1.02'))  # jaw-side skin, not the under-chin shadow
 # real skin grain for the invented texels: a window of her own jaw-side skin from the scan texture (most skin-like one)
 sul = src.data.uv_layers.active.data; best = (-1, None); WN = int(E('NR_GRAIN_PX', '192'))
 for p in src.data.polygons:
