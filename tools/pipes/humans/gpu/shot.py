@@ -8,6 +8,7 @@ A = sys.argv[sys.argv.index('--') + 1:]; bpy.ops.wm.open_mainfile(filepath=A.pop
 import re as _re
 for _o in bpy.data.objects:
   if os.environ.get('SHOT_HIDE') and _re.search(os.environ['SHOT_HIDE'], _o.name): _o.hide_render = True
+  if _o.name.startswith('Icosphere'): _o.hide_render = True   # glTF importer's bone-display sphere (the 'orange speck')
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; S = float(os.environ.get('SHOT_SCALE', '1'))
 sc.render.resolution_x = int(700 * S); sc.render.resolution_y = int(800 * S); sc.view_settings.view_transform = 'AgX'
 if os.environ.get('GPU', '1') == '1':
