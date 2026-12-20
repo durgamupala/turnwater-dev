@@ -9,14 +9,15 @@ BL=${BL:-blender}; RES=${RES:-1024}; SIDES=${SIDES:-"0 45 90 135 180 225 270 315
 TEX=$SRCP/public/tex/pbr; SKY=$SRCP/public/sky; mkdir -p $O
 for id in "$@"; do
   FUR=$(python3 -c "import json,sys;A=json.load(open('$P/species.json'))['animals'];a=next(x for x in A if x['id']=='$id');import os;f=a.get('fur',{});f.update(json.loads(os.environ.get('FUR_X','{}')));print(json.dumps(f))")
+  HOOK=$F; echo "$FUR" | grep -q '"off": true' && HOOK=   # species fur.off: plain scan coat, no fibres
   for g in $R/items/$id/c*/fit/${id}_static_bl.glb; do [ -s $g ] || continue
     c=$(basename $(dirname $(dirname $g)))
     for s in $SIDES; do
       out=$O/${id}_${c}_s$s.png; [ -s $out ] && continue
-      FIELD_CONTACT=0 PS_HOOK=$F FUR="$FUR" SIDE_ON=$s BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $out late_afternoon $RES > $out.log 2>&1 || echo "FURVIEW FAIL $id $c $s"
+      FIELD_CONTACT=0 PS_HOOK=$HOOK FUR="$FUR" SIDE_ON=$s BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $out late_afternoon $RES > $out.log 2>&1 || echo "FURVIEW FAIL $id $c $s"
     done
     hd=$O/${id}_${c}_hd.png   # one 2048 px three-quarter view: crop it to judge eyes, face and fur close up
-    [ -s $hd ] || FIELD_CONTACT=0 PS_HOOK=$F FUR="$FUR" SIDE_ON=30 BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $hd late_afternoon ${RES_HD:-2048} > $hd.log 2>&1 || echo "FURVIEW HD FAIL $id $c"
+    [ -s $hd ] || FIELD_CONTACT=0 PS_HOOK=$HOOK FUR="$FUR" SIDE_ON=30 BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $hd late_afternoon ${RES_HD:-2048} > $hd.log 2>&1 || echo "FURVIEW HD FAIL $id $c"
     python3 - $O ${id}_${c} <<'PY' || true
 import sys, glob
 from PIL import Image

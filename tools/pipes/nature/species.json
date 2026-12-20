@@ -4398,7 +4398,7 @@
     "len_m": 0.014,
     "density_cm2": 50,
     "max_strands": 1400000,
-    "col_gain": 0.45,
+    "col_gain": 0.5,
     "sat": 1.15,
     "head_len": 0.6,
     "bare_luma": 0.1,
@@ -4428,16 +4428,24 @@
       "density_cm2": 8
      }
     ],
-    "note": "qwdmja 20 Dec first settings (horse short-coat base)",
-    "horn_z": 0.62,
-    "horn_share": 0.4,
+    "note": "qwdmja 20 Dec: fibres off for now (7 mm sleek coat; a hard-edged blue sheen patch formed over the forequarters on the p78 body); judge the bare scan texture",
+    "horn_z": 0.7,
+    "horn_share": 0.2,
     "horn_thin": 0.12,
     "hoof_srgb": [
      40,
      36,
      32
     ],
-    "hoof_band": 0.06
+    "hoof_band": 0.06,
+    "coat_srgb": [
+     44,
+     36,
+     30
+    ],
+    "coat_mix": 0.85,
+    "rough": 0.5,
+    "off": true
    }
   },
   {
@@ -4774,13 +4782,13 @@
     "len_m": 0.045,
     "density_cm2": 22,
     "max_strands": 1200000,
-    "col_gain": 0.5,
+    "col_gain": 0.42,
     "sat": 1.0,
-    "legs_len": 0.4,
+    "legs_len": 0.3,
     "head_len": 0.4,
     "ridge_len": 2.2,
     "belly_len": 1.1,
-    "bare_luma": 0.08,
+    "bare_luma": 0.12,
     "bare_r": 0.012,
     "samples": 128,
     "layers": [
@@ -4795,9 +4803,9 @@
      },
      {
       "len_m": 1.2,
-      "r_root_mm": 0.11,
+      "r_root_mm": 0.09,
       "r_tip_mm": 0.02,
-      "lift_deg": 35,
+      "lift_deg": 22,
       "clump": 0.25,
       "kink_m": 0.008,
       "clump_col": 0.15,
@@ -4805,7 +4813,19 @@
       "density_cm2": 9
      }
     ],
-    "note": "qwdmja 20 Dec first settings (coarse bristles)"
+    "note": "qwdmja 20 Dec first settings (coarse bristles)",
+    "coat_srgb": [
+     60,
+     50,
+     42
+    ],
+    "coat_mix": 0.75,
+    "hoof_srgb": [
+     38,
+     34,
+     30
+    ],
+    "hoof_band": 0.07
    }
   },
   {
