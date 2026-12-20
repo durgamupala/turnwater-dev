@@ -14,3 +14,7 @@ The scan is unwelded along UV seams: face neighbours by shared position. Outputs
 v3 (20 Dec 15:10 UTC): scoop neck (local tilted neck cut on hide_coat_ama_long), hide_leggings_ama (ease 2 cm, waist gather),
 belt_pouch, env DRESS_HIDE_RGB=64,42,28 DRESS_PLAIN=128,88,58 DRESS_KEEP_BACK=1 DRESS_DROP_BONES=Head.
 Layer order: DRESS_UNDER (default hide_leggings:hide_coat) cuts every under-garment face the outer one covers.
+
+v4 (20 Dec ~15:35 UTC): hybrid/hide_skirt.py lofts a one-tube tunic skirt (hull of hip/thigh slices + ease + flare, ragged hem,
+side slits, pelvis->leg weights) from 5 cm under the tunic hem to mid-thigh:
+`hide_skirt.py -- hide_coat_ama_long_bl.glb D/ama_base_bl.glb hide_coat_skirt_bl.glb`, then pass it after the tunic in GARMENTS.
