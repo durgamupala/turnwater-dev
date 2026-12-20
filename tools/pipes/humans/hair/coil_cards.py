@@ -99,6 +99,29 @@ if STAND > 0:
   _r0 = np.linalg.norm(S[:, :1] - hc, axis=2); _ok = (np.linalg.norm(S - hc, axis=2) - _r0).max(1) < STAND
   S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['stand_dropped'] = int((~_ok).sum())
   out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+COL = opt('--collide', '')   # posecoat.py npz (dressed rig, rest + arms-down coat): face thread round 5, curls under the bulged shoulder cloth = dashes on the back
+if COL:
+  from scipy.spatial import cKDTree
+  _z = np.load(COL); CP = np.r_[_z['P0'], _z['P1']]; CN = np.r_[_z['N0'], _z['N1']]; _kt = cKDTree(CP); GAP = float(opt('--collide-gap', '0.012'))
+  _n0 = 0; _S0 = S.copy()
+  for _it in range(4):
+    _d, _ix = _kt.query(S.reshape(-1, 3), k=6); _q = CP[_ix].mean(1); _nn = CN[_ix].mean(1); _nn /= np.maximum(np.linalg.norm(_nn, axis=1, keepdims=True), 1e-9)
+    _sd = ((S.reshape(-1, 3) - _q) * _nn).sum(1); _near = _d[:, 0] < 0.04
+    _push = np.where(_near, np.maximum(GAP - _sd, 0), 0).reshape(S.shape[:2]); _push[:, 0] = 0
+    _push = np.maximum.accumulate(_push, axis=1)   # once pushed, the tail keeps clear
+    if _it == 0: _n0 = int((_push.max(1) > 1e-4).sum()); rep['collide_mm_max'] = round(float(_push.max()) * 1000, 1)
+    S = S + _push[..., None] * _nn.reshape(S.shape)
+  rep['collide_rings'] = _n0
+  _d, _ix = _kt.query(S[:, 0], k=6); _rs = ((S[:, 0] - CP[_ix].mean(1)) * CN[_ix].mean(1)).sum(1)   # root itself under/at the cloth: can't be pushed
+  _ok = (np.linalg.norm(S - _S0, axis=2).max(1) < float(opt('--collide-max', '0.018'))) & ~((_d[:, 0] < 0.04) & (_rs < GAP))   # pushed further = trapped under the cloth (flew off as spikes): drop
+  S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['collide_dropped'] = int((~_ok).sum())
+  _ISO = float(opt('--isolated', '0.02'))   # a lone curl left on the back after its neighbours went = black blob on the cloth
+  if _ISO > 0:
+    _pts = S[:, 1:].reshape(-1, 3); _own = np.repeat(np.arange(Mr), S.shape[1] - 1); _kd = cKDTree(_pts); _dd, _ii = _kd.query(_pts, k=24)
+    _dd = np.where(_own[_ii] == _own[:, None], np.inf, _dd).min(1).reshape(Mr, -1); _ok = np.median(_dd, 1) < _ISO
+    S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['isolated_dropped'] = int((~_ok).sum())
+  tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
 WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
