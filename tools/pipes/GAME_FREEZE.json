@@ -590,9 +590,9 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "decided": "2026-12-20T13:15Z",
+   "decided": "2026-12-20T14:10Z",
    "glb": "pipes/nature19/wild_horse.glb",
-   "source": "nature CPU build 20 Dec v2 (flb540 a3c3209b: hair cards keep their own UVs on baked LODs; 39.6k/11.8k/7.9k) from the p49 horse"
+   "source": "nature CPU build 20 Dec v4 (flb540 d82eeaf7): open eye, hair-flow normal, warm dun, mane flakes cut; from the p49 horse"
   },
   "footprint_sand": {
    "status": "final",
@@ -677,7 +677,7 @@
   "hw_district_island": {
    "status": "prelaunch",
    "glb": "pipes/hw20/hw_district_island.glb",
-   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "source": "CPU build 20 Dec v2 (keel panels per tone: forms._keep_tint fix)",
    "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
   },
   "hw_glass_bridge": {
@@ -689,8 +689,20 @@
   "e8_highward_tower": {
    "status": "prelaunch",
    "glb": "pipes/hw20/e8_highward_tower.glb",
-   "source": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)",
+   "source": "CPU shell build 20 Dec v2 (curtain-wall variety: off-plane panes, tints, blinds, spandrel tones; PR 334)",
    "note": "placeholder"
+  },
+  "e8_highward_tower_furnished": {
+   "status": "prelaunch",
+   "glb": "pipes/hw20/e8_highward_tower_furnished.glb",
+   "source": "CPU build 20 Dec v2, 848/876 slots furnished (25 MB; for enterable floors)",
+   "note": "placeholder"
+  },
+  "red_deer": {
+   "status": "prelaunch",
+   "glb": "pipes/herd20/red_deer/red_deer.glb",
+   "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)",
+   "note": "herds at 30 m+ only"
   }
  },
  "ask_threads": {},
