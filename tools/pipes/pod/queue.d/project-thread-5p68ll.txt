@@ -44,3 +44,6 @@ fx60: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx60 flint_sparks 
 fx61refs: cd $SRC/tools/pipes/effects && mkdir -p /workspace/results/fx61refs && python3 effects_subjects.py > /workspace/results/fx61refs/subjects.json && COMMONS_BUDGET_S=120 timeout 3300 python3 ../qa/ref_audit.py /workspace/results/fx61refs/subjects.json /workspace/results/fx61refs fire_scar footprint_sand > /workspace/results/fx61refs/audit.log 2>&1; grep -v REF_DROP /workspace/results/fx61refs/audit.log | tail -20
 # 19 Dec owner: pods were wasted on items that then FIXed (fx60: embers, dust, flint, snowfall all FIX). RULE: queue nothing here
 # until the item passes every gate on CPU (photo bar on eye-checked refs, atlas gates, eye check); each pod line must name what it delivers.
+# 20 Dec (owner card: one pod, max 45 min): fetch CC0/public-domain real fire clips for the filmed-fire campfire (fire_key.py).
+# Delivers results/fx62fire/NN/*.jpg (2.6 s, 25 fps, <=720p) + previews + manifest.json (licence, artist, page). No judging on the pod.
+fx62fire: command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null); cd $SRC/tools/pipes/effects && timeout 2100 python3 fire_footage.py /workspace/results/fx62fire 10; ls /workspace/results/fx62fire | head -30
