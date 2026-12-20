@@ -38,7 +38,8 @@ export class Impostor {
         void main() {
           float f = mod(vA / (2.0 * PI) * ${N}.0, ${N}.0); float k0 = floor(f), m = f - k0;
           vec4 a0 = view(tA, k0), a1 = view(tA, k0 + 1.0); vec4 a = mix(a0, a1, m); if (a.a < 0.5) discard;
-          vec4 n0 = view(tN, k0), n1 = view(tN, k0 + 1.0); vec3 nv = normalize(mix(n0.xyz, n1.xyz, m) * 2.0 - 1.0);
+          a.rgb /= max(a.a, 1e-3);   // mips average leaf colour with the clear (0,0,0,0) background: undo, or every crown gets a dark rim
+          vec4 n0 = view(tN, k0), n1 = view(tN, k0 + 1.0); vec4 nm = mix(n0, n1, m); vec3 nv = normalize(nm.xyz / max(nm.a, 1e-3) * 2.0 - 1.0);
           // view-space normal of the bake (x right, y up, z toward that bake camera) -> world, through the view's azimuth and the tree's yaw
           float az = (k0 + m) * 2.0 * PI / ${N}.0 + vYaw; vec3 back = vec3(sin(az), 0.0, cos(az)), right = vec3(back.z, 0.0, -back.x);
           vec3 n = normalize(nv.x * right + nv.y * vec3(0.0, 1.0, 0.0) + nv.z * back);
@@ -58,7 +59,7 @@ export class Impostor {
     const albedoMats: THREE.Material[] = [], normalMats: THREE.Material[] = [];
     for (const p of parts) {
       const src = p.mat as THREE.MeshStandardMaterial; const cut = src.alphaTest > 0 || src.transparent || !!src.alphaMap ? 0.5 : 0;
-      albedoMats.push(new THREE.MeshBasicMaterial({ map: src.map ?? null, color: src.color ?? new THREE.Color(1, 1, 1), alphaTest: cut, side: THREE.DoubleSide }));
+      albedoMats.push(new THREE.MeshBasicMaterial({ map: src.map ?? null, color: src.color ?? new THREE.Color(1, 1, 1), alphaTest: cut, side: THREE.DoubleSide, vertexColors: !!p.geo.attributes.color && !!(src as any).vertexColors }));   // tint/crown-depth shade live in COLOR_0
       normalMats.push(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: src.map ?? null }, cut: { value: cut } },
         vertexShader: 'varying vec3 vN; varying vec2 vUv; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
         fragmentShader: `uniform sampler2D map; uniform float cut; varying vec3 vN; varying vec2 vUv; void main(){
