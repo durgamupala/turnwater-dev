@@ -50,6 +50,16 @@ for f, p in zip(bm.faces, src.data.polygons):
   if front(c) and H(c) < 0 and out.length > 1e-6 and p.normal.dot(out.normalized()) < -.2: dead.append(f)
 bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(src.data); bm.free()
 nref = np.array([texel(p, src.data.uv_layers.active.data) for p in src.data.polygons if .01 < H(p.center) < .04 and front(p.center)]) * float(E('NR_TONE', '.92'))  # jaw-side skin, not the under-chin shadow
+# real skin grain for the invented texels: a window of her own jaw-side skin from the scan texture (most skin-like one)
+sul = src.data.uv_layers.active.data; best = (-1, None); WN = int(E('NR_GRAIN_PX', '192'))
+for p in src.data.polygons:
+  if not (.01 < H(p.center) < .05 and front(p.center)) or p.index % 7: continue
+  u = sum((sul[li].uv for li in p.loop_indices), Vector((0, 0))) / p.loop_total
+  y0 = int((1 - u[1]) * TH) - WN // 2; x0 = int(u[0] * TW) - WN // 2
+  if y0 < 0 or x0 < 0 or y0 + WN > TH or x0 + WN > TW: continue
+  c = T[y0:y0 + WN, x0:x0 + WN]; fr = ((c[..., 0] - c[..., 2]) > HUE).mean() * (c.sum(-1) > .3).mean()
+  if fr > best[0]: best = (fr, c.copy())
+GRAIN = best[1]; print('NR_GRAIN skin_frac %.2f' % best[0])
 print('NR_SRC faces', len(src.data.polygons), 'dropped', len(dead))
 bvh = BVHTree.FromObject(src, bpy.context.evaluated_depsgraph_get())
 # 2) patch = under-body neck faces below plane+OVER in front, split into their own object
@@ -133,7 +143,15 @@ rgb8 = np.clip(rgb8.astype(np.float32) * gain, 0, 255).astype(np.uint8)
 fill = cv2.inpaint(rgb8, miss.astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA)
 # fine skin grain where texels were invented (pore-scale noise, scan-like), then back to linear
 rng = np.random.default_rng(7); nz = cv2.GaussianBlur(rng.normal(0, 1, (RES, RES)).astype(np.float32), (0, 0), 1.2)
-fl = fill.astype(np.float32) * (1 + .05 * nz[..., None] * miss[..., None])
+if GRAIN is not None:  # multiplicative high-pass of real skin, mirror-tiled (pores, fine tone), on invented texels only
+  g = cv2.cvtColor((GRAIN * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32) + 1
+  hp = g / cv2.GaussianBlur(g, (0, 0), 6); hp = np.clip(hp, .7, 1.3)
+  tile = np.block([[hp, hp[:, ::-1]], [hp[::-1], hp[::-1, ::-1]]]); reps = RES // tile.shape[0] + 1
+  hpf = np.tile(tile, (reps, reps))[:RES, :RES]; k = float(E('NR_GRAIN', '1'))
+  mult = 1 + (hpf - 1) * k * miss
+else:
+  mult = 1 + .05 * nz * miss
+fl = fill.astype(np.float32) * mult[..., None]
 lin = np.clip(fl, 0, 255) / 255
 P[..., :3] = lin; P[..., 3] = 1; bi.pixels[:] = P.ravel(); bi.pack()
 print('NR_BAKE miss %.3f' % miss.mean())
