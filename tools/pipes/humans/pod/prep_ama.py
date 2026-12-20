@@ -44,12 +44,14 @@ if LM3:
     from matplotlib.path import Path as MP
     ov = L3[OV][:, [0, 2]]; ov = ov[~np.isnan(ov).any(1)]; path = MP(ov)
     chin = L3[152]; Mw_ = np.array(so_.matrix_world)
+    fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2])); hl_on = E('HAIRLINE', '1') == '1'
     bm = bmesh.new(); bm.from_mesh(so_.data); to_del = []; back = 0
     for f in bm.faces:
       if f.material_index != hs: continue
       p = Mw_[:3, :3] @ np.array(f.calc_center_median()) + Mw_[:3, 3]
       if path.contains_point((p[0], p[2])) and p[1] < chin[1] + 0.06 and p[2] > chin[2] + 0.005: f.material_index = sk; back += 1
       elif p[2] < chin[2] + 0.02 and p[1] < chin[1] + 0.09 and abs(p[0] - chin[0]) < 0.11: to_del.append(f)
+      elif hl_on and p[2] > brow_z + 0.01 and p[1] < fh[1] + float(E('HAIRLINE_DEPTH_CM', '4')) / 100 and abs(p[0] - fh[0]) < float(E('HAIRLINE_HALF_CM', '8')) / 100: to_del.append(f)   # front hairline: the scan's own short hair under the headband
     # throat pieces: back to skin AND back to the figure's own surface (the shell step pulled them in 12 mm)
     rv = set()
     for f in to_del:
