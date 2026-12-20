@@ -102,7 +102,7 @@ for s in (tuple(E('WRAP_SIDES', 'lr')) if E('WRAP_TUBE', '1') == '1' else ()):  
   bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
   made.append((ob, w0, ax, R))
   if E('WRAP_CUT', '1') == '1':
-    inside = set(np.where(skinv & (r < .07) & (t > ST + .004) & (t < ST + L + float(E('WRAP_CUT_UP', '0'))))[0])  # WRAP_CUT_UP: also the torn scan above the wrap, under the sleeve
+    inside = set(np.where(skinv & (r < .07) & (t > ST + float(E('WRAP_CUT_IN', '.004'))) & (t < ST + L + float(E('WRAP_CUT_UP', '0'))))[0])  # WRAP_CUT_UP: also the torn scan above the wrap, under the sleeve
     bm = bmesh.new(); bm.from_mesh(so.data)
     dead = [f for f in bm.faces if f.material_index not in hairmat and all(v.index in inside for v in f.verts)]
     bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(so.data); bm.free()

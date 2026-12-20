@@ -8,7 +8,7 @@ ARM_CUT=${ARM_CUT:-.5} ARM_CUT_HAND=${ARM_CUT_HAND:-.3} HAIR_MATTE=${HAIR_MATTE:
   $B -b -P $H/compose_dressed.py -- $SH $DR $LM $W/a.glb | grep -E "COMPOSE|NECK_KEEP|HAND_KEEP"
 $B -b -P $SWAP -- $W/a.glb $TX $CM $W/b.glb | grep SWAP_DONE
 HM_W=${HM_W:-.85} HM_DROP_W=${HM_DROP_W:-.05} $B -b -P $H/hand_mirror.py -- $W/b.glb $W/c.glb | grep HAND_MIRROR
-WRAP_TUBE=${WRAP_TUBE:-1} WRAP_MAT_FROM=${WRAP_MAT_FROM:-hide_coat_ama_long} WRAP_TINT=${WRAP_TINT:-.48,.36,.27} WRAP_CUT_UP=${WRAP_CUT_UP:-.04} WRAP_OFS=${WRAP_OFS:-.001} HOLE_SIDES=12 WRAP_TEX=$TX WRAP_START=${WRAP_START:--.067} WRAP_LEN=${WRAP_LEN:-.072} $B -b -P $H/wrist_wrap.py -- $W/c.glb $W/d.glb | grep -E "WRAP |BLUE|HOLE"
+WRAP_TUBE=${WRAP_TUBE:-1} WRAP_MAT_FROM=${WRAP_MAT_FROM:-hide_coat_ama_long} WRAP_TINT=${WRAP_TINT:-.48,.36,.27} WRAP_CUT_UP=${WRAP_CUT_UP:-.04} WRAP_CUT_IN=${WRAP_CUT_IN:-.014} WRAP_OFS=${WRAP_OFS:-.004} HOLE_SIDES=12 WRAP_TEX=$TX WRAP_START=${WRAP_START:--.067} WRAP_LEN=${WRAP_LEN:-.072} $B -b -P $H/wrist_wrap.py -- $W/c.glb $W/d.glb | grep -E "WRAP |BLUE|HOLE"
 UVS_DARK=.7 UVS_TEX=$TX $B -b -P $H/uv_shards.py -- $W/d.glb $W/e.glb | grep UV_SHARDS
 $B -b -P $H/neck_resurf.py -- $W/e.glb $LM $OUT | grep -E "NR_(SCAN|GAIN|BAKE)"
 [ -n "$KEEP" ] && cp $W/e.glb $KEEP; rm -rf $W; echo AMA_FULL $OUT
