@@ -101,6 +101,17 @@ for yaw in (0, 90, 180, 270):
   P = (s * (Rr @ src.T)).T + t; err = float(np.mean(cKDTree(P).query(tgt)[0]))
   if best is None or err < best[0]: best = (err, yaw, s, Rr, t)
 err, yaw, s, Rr, t = best
+if os.environ.get('GRAFT_FRAME') == '1' and not harm:
+  # 20 Dec (heads.py --crops): the head photo is headshot.py's front ortho frame of THIS body, so the head mesh spans the
+  # same box: crown ~ body top, bottom edge = top - 0.97 * side (side = (top - Head joint z) * 2.6 + 0.06). Scale and
+  # place from that frame (ICP on big hair vs clay hair put the face low and cut the chin open); keep ICP's best yaw.
+  hbz = (arm.matrix_world @ hb.head_local)
+  side = (top - hbz.z) * 2.6 + 0.06; bot = top - 0.97 * side
+  zmin, zmax = HV[:, 2].min(), HV[:, 2].max(); s = (top - bot) / max(1e-6, zmax - zmin)
+  c_, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); Rr = np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1]])
+  up = HV[HV[:, 2] > zmax - 0.35 * (zmax - zmin)]; hcen = np.array([np.median(up[:, 0]), np.median(up[:, 1]), zmin])
+  t = np.array([hc[0], hc[1], bot]) - s * Rr @ hcen
+  err = float(np.mean(cKDTree((s * (Rr @ src.T)).T + t).query(tgt)[0]))
 if harm:   # same skeleton, same facing: put its Head joint on ours, no turn, no scale (ICP on unlike hair picks wrong yaws)
   s, Rr, yaw = 1.0, np.eye(3), 0; t = np.array(arm.matrix_world @ hb.head_local) - HB_RIG
   err = float(np.mean(cKDTree((s * (Rr @ src.T)).T + t).query(tgt)[0]))
@@ -155,7 +166,9 @@ try:
   bs = sample(src_body, bi, lambda p: zc - 0.06 < BVs[p.vertices[0], 2] < zc - 0.01 and wN[p.vertices[0]] + wH[p.vertices[0]] > 0.3)
   hs = sample(head, hi_, lambda p: zc - OVL < HVn[p.vertices[0], 2] < zc + 0.02)
   if bs is not None and hs is not None and len(bs) > 20 and len(hs) > 20:
-    g = np.clip(np.median(bs, 0) / np.maximum(1e-3, np.median(hs, 0)), 0.7, 1.4)
+    # 20 Dec: brightness only (per-channel gains turned faces orange: the neck band picks up hide collars)
+    lum = lambda c: float(c @ np.array([0.2126, 0.7152, 0.0722]))
+    g = np.full(3, np.clip(lum(np.median(bs, 0)) / max(1e-3, lum(np.median(hs, 0))), 0.85, 1.2))
     px = pix(hi_); px[..., :3] = np.clip(px[..., :3] * g, 0, 1)
     hi_.pixels.foreach_set(px.ravel()); hi_.update(); toneinfo = {'gain': g.round(3).tolist()}
     hi_.pack()

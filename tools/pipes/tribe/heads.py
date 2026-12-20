@@ -12,7 +12,8 @@ from PIL import Image
 ap = argparse.ArgumentParser(); ap.add_argument('cfg'); ap.add_argument('comfy'); ap.add_argument('out')
 ap.add_argument('--only', default=''); ap.add_argument('--denoise', type=float, default=0.42)
 ap.add_argument('--faces', type=int, default=70000); ap.add_argument('--best', default=''); ap.add_argument('--tex', type=int, default=2048)
-ap.add_argument('--crops', default='')   # DIR of <id>.png front head photos (headshot.py) when the concept photo is gone
+ap.add_argument('--crops', default='')
+ap.add_argument('--img-only', action='store_true')   # 20 Dec: portrait only; faces are projected onto the body on CPU (project_face.py)   # DIR of <id>.png front head photos (headshot.py) when the concept photo is gone
 a = ap.parse_args()
 cfg = json.load(open(a.cfg)); P = {p['id']: p for p in cfg['props']}
 INP = os.path.join(a.comfy, 'input'); OUTD = os.path.join(a.comfy, 'output')
@@ -71,7 +72,7 @@ if a.crops:   # 20 Dec: tr5 never ran heads and its concepts were not pushed: he
     if pid not in P or (a.only and pid not in a.only.split(',')): continue
     c = str(B.get(pid, {}).get('cand', 0)); d = os.path.join(a.out, pid); os.makedirs(d, exist_ok=True)
     outg = os.path.join(d, 'head_%s.glb' % c)
-    if os.path.exists(outg): continue
+    if os.path.exists(outg) or (a.img_only and os.path.exists(os.path.join(d, 'headimg_%s.png' % c))): continue
     try:
       crop = Image.open(png).convert('RGB').resize((1024, 1024), Image.LANCZOS); cn = 'tw_head_%s_%s.png' % (pid, c)
       crop.save(os.path.join(INP, cn)); crop.save(os.path.join(d, 'headcrop_%s.png' % c))
@@ -80,6 +81,7 @@ if a.crops:   # 20 Dec: tr5 never ran heads and its concepts were not pushed: he
               'clear detailed eyes, individual hair strands, no text')
       hp = img2img(cn, text, 4242 + int(c), 'tw_headimg_%s_%s' % (pid, c))
       shutil.copy(hp, os.path.join(d, 'headimg_%s.png' % c)); hn = 'tw_headimg_%s_%s.png' % (pid, c); shutil.copy(hp, os.path.join(INP, hn))
+      if a.img_only: print('HEADIMG OK', pid, c, flush=True); continue
       g = to3d(hn, '3d/tw_head_%s_%s' % (pid, c)); shutil.copy(g, outg)
       json.dump({'crops': png, 'denoise': a.denoise}, open(os.path.join(d, 'head_%s.json' % c), 'w'))
       print('HEAD OK', pid, c, os.path.getsize(outg) >> 10, 'KB', flush=True)
