@@ -24,42 +24,54 @@ function rippleTexture(n = 256) {
 }
 
 export class Water {
-  group = new THREE.Group(); material!: THREE.MeshPhysicalMaterial; private uTime = { value: 0 }; bank = { value: new THREE.Color(0.1, 0.1, 0.06) };
+  group = new THREE.Group(); material!: THREE.MeshPhysicalMaterial; private uTime = { value: 0 };
+  // planar reflection (the bank, its trees and reeds mirrored in the river): the scene seen from a camera mirrored in the
+  // water level nearest the walker, at reduced resolution; water far from that level falls back to the sky probe/bank
+  refl = { rt: null as THREE.WebGLRenderTarget | null, mat: { value: new THREE.Matrix4() }, h: { value: -1e9 }, on: { value: 0 }, tex: { value: null as THREE.Texture | null } };
+  private mirror = new THREE.PerspectiveCamera(); private terrain!: Terrain; private lvlAt = new THREE.Vector3(1e9, 0, 0); private lvl = -1e9; bank = { value: new THREE.Color(0.1, 0.1, 0.06) };
   static async load(t: Terrain, base: string) {
-    const w = new Water(); const info = t.info as any; if (!info.water) return w;
+    const w = new Water(); w.terrain = t; const info = t.info as any; if (!info.water) return w;
     void base; if (!t.water || !t.flow) return w;
     const L = t.water, F = t.flow; const CHUNK = t.CHUNK; const R = info.res, c = info.cell_m, k = (info.height_max_m - info.height_min_m) / 65534;
     const ripple = rippleTexture();
-    const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.035, 0.032, 0.022), roughness: 0.04, metalness: 0, ior: 1.33, specularIntensity: 1, transparent: true, vertexColors: true, depthWrite: false });
+    const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.035, 0.032, 0.022), roughness: 0.04, metalness: 0, ior: 1.33, specularIntensity: 1, transparent: true, vertexColors: true, depthWrite: true });   // depth: SSAO and fog read the depth buffer; without it they saw the carved bed under the water (dark terrace bands across the river)
     m.userData.ripple = ripple;
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = w.uTime; sh.uniforms.tRipple = { value: ripple }; sh.uniforms.uBank = w.bank;
+      sh.uniforms.uTime = w.uTime; sh.uniforms.tRipple = { value: ripple }; sh.uniforms.uBank = w.bank; sh.uniforms.tRefl = w.refl.tex; sh.uniforms.uReflMat = w.refl.mat; sh.uniforms.uReflH = w.refl.h; sh.uniforms.uReflOn = w.refl.on;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 flow; varying vec2 vFlow; varying vec3 vWPos;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFlow = flow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uBank; uniform sampler2D tRipple; varying vec2 vFlow; varying vec3 vWPos;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uBank; uniform sampler2D tRipple; varying vec2 vFlow; varying vec3 vWPos; uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float uReflH; uniform float uReflOn; vec2 twRip;')
         .replace('#include <normal_fragment_maps>', `{
           vec2 f = length(vFlow) > 0.01 ? normalize(vFlow) : vec2(1.0, 0.0); mat2 rot = mat2(f.x, f.y, -f.y, f.x);
           vec2 p = rot * vWPos.xz;   // along-flow / across-flow coordinates: ripples stretched across the current, carried by it
           vec3 a = texture2D(tRipple, vec2(p.x * 0.11 - uTime * 0.09, p.y * 0.16)).xyz * 2.0 - 1.0;
           vec3 b = texture2D(tRipple, vec2(p.x * 0.37 - uTime * 0.21, p.y * 0.45 + 0.3)).xyz * 2.0 - 1.0;
-          vec2 s = (a.xy * 0.6 + b.xy * 0.4);
+          vec2 s = (a.xy * 0.6 + b.xy * 0.4) * 0.3;   // a lowland river's surface is nearly flat: strong ripple slopes mirrored the bright zenith everywhere (white sheet)
           vec2 sw = transpose(rot) * s;   // back to world xz
-          vec3 wn = normalize(vec3(sw.x, 1.0, sw.y));
+          vec3 wn = normalize(vec3(sw.x, 1.0, sw.y)); twRip = sw;
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
         }`)
         // a low reflected ray in a channel meets the far bank, its plants and trees, not open sky (no screen-space
         // reflections here): below ~12 deg the sky probe gives way to the lit bank's radiance (set by the world)
         .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('radiance += iblRadiance;',
-          'vec3 rvw = (vec4(reflect(-geometryViewDir, geometryNormal), 0.0) * viewMatrix).xyz; iblRadiance = mix(uBank, iblRadiance, smoothstep(0.0, 0.21, rvw.y)); radiance += iblRadiance;'));
+          `vec3 rvw = (vec4(reflect(-geometryViewDir, geometryNormal), 0.0) * viewMatrix).xyz; iblRadiance = mix(uBank, iblRadiance, smoothstep(0.02, 0.45, rvw.y));
+          vec4 rc = uReflMat * vec4(vWPos, 1.0); vec2 ruv = rc.xy / rc.w + twRip * 0.06;
+          float rw = uReflOn * (1.0 - smoothstep(0.6, 1.8, abs(vWPos.y - uReflH))) * step(0.001, ruv.x) * step(ruv.x, 0.999) * step(0.001, ruv.y) * step(ruv.y, 0.999);
+          if (rw > 0.0) iblRadiance = mix(iblRadiance, texture2D(tRefl, ruv).rgb, rw);
+          radiance += iblRadiance;`));
     };
     w.material = m;
     for (let cz = 0; cz < (R - 1) / CHUNK; cz++) for (let cx = 0; cx < (R - 1) / CHUNK; cx++) {
       const pos: number[] = [], col: number[] = [], flow: number[] = [], idx: number[] = []; const map = new Map<number, number>();
       const vtx = (i: number, j: number) => {
         const key = j * R + i; let v = map.get(key); if (v !== undefined) return v;
-        const x = i * c - t.half, z = j * c - t.half, gnd = t.heightAt(x, z), lvl = (L[key] - 1) * k, y = gnd > lvl ? lvl - 0.4 : lvl; const depth = y - gnd; // a vertex on the dry bank dips under it, so the bank cuts the shoreline
+        const x = i * c - t.half, z = j * c - t.half, gnd = t.heightAt(x, z);
+        // level smoothed over the neighbouring wet cells (5x5): the per-cell levels step down the valley in terraces
+        let ls = 0, ln = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= R || jj >= R) continue; const q = L[jj * R + ii]; if (q) { const wgt = 1 / (1 + di * di + dj * dj); ls += (q - 1) * k * wgt; ln += wgt; } }
+        const lvl = ln ? ls / ln : (L[key] - 1) * k, y = gnd > lvl ? lvl - 0.4 : lvl; const depth = y - gnd; // a vertex on the dry bank dips under it, so the bank cuts the shoreline
         v = pos.length / 3; pos.push(x, y, z); flow.push(F[key * 2] / 127, F[key * 2 + 1] / 127);
-        const a = THREE.MathUtils.clamp(1 - Math.exp(-Math.max(depth, 0) / 0.45), 0.25, 0.97); col.push(1, 1, 1, a); map.set(key, v); return v;
+        const a = THREE.MathUtils.clamp(1 - Math.exp(-Math.max(depth, 0) / 0.12), 0.88, 0.98);   // peat-stained river water hides its bed within ~0.3 m (at 0.25 the carved bed terraces showed through as pale blocks)
+        col.push(1, 1, 1, a); map.set(key, v); return v;
       };
       for (let j = cz * CHUNK; j < Math.min((cz + 1) * CHUNK, R - 1); j++) for (let i = cx * CHUNK; i < Math.min((cx + 1) * CHUNK, R - 1); i++) {
         const a = j * R + i; if (!L[a] || !L[a + 1] || !L[a + R] || !L[a + R + 1]) continue;
@@ -68,9 +80,36 @@ export class Water {
       if (!idx.length) continue;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
       g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-      const mesh = new THREE.Mesh(g, new URLSearchParams(location.search).has('waterdbg') ? new THREE.MeshBasicMaterial({ color: 0xff0000 }) : m); mesh.receiveShadow = true; mesh.renderOrder = 2; w.group.add(mesh);
+      const mesh = new THREE.Mesh(g, new URLSearchParams(location.search).has('waterdbg') ? new THREE.MeshBasicMaterial({ color: 0xff0000 }) : m); mesh.receiveShadow = !new URLSearchParams(location.search).has("wnoshadow"); mesh.renderOrder = 2; w.group.add(mesh);
     }
     return w;
   }
   update(dt: number) { this.uTime.value += dt; }
+  // water level the mirror uses: the wet cell nearest the walker (searched on rings out to ~120 m when they move >5 m)
+  private level(cam: THREE.Vector3) {
+    if (cam.distanceToSquared(this.lvlAt) < 25) return this.lvl; this.lvlAt.copy(cam); const T = this.terrain;
+    for (let r = 0; r <= 120; r += 4) { const n = Math.max(1, Math.round(r * 1.6)); let best = -1e9;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, w = T.waterAt(cam.x + Math.cos(a) * r, cam.z + Math.sin(a) * r); if (w > best) best = w; }
+      if (best > -1e9) return (this.lvl = best); }
+    return (this.lvl = -1e9);
+  }
+  reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, hide: (THREE.Object3D | null | undefined)[], scale = 0.5) {
+    const h = this.level(cam.position); this.refl.on.value = 0; if (h < -1e8 || cam.position.y < h + 0.05 || !this.group.children.length) return;
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2()); const W = Math.max(64, Math.round(size.x * scale)), H = Math.max(64, Math.round(size.y * scale));
+    if (!this.refl.rt) { this.refl.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }); this.refl.tex.value = this.refl.rt.texture; }
+    if (this.refl.rt.width !== W || this.refl.rt.height !== H) this.refl.rt.setSize(W, H);
+    const M = this.mirror; cam.updateMatrixWorld();
+    M.copy(cam, false); M.position.set(cam.position.x, 2 * h - cam.position.y, cam.position.z);
+    const dir = cam.getWorldDirection(new THREE.Vector3()); const tgt = cam.position.clone().add(dir); tgt.y = 2 * h - tgt.y;
+    M.up.set(0, -1, 0); M.lookAt(tgt); M.updateMatrixWorld(); M.projectionMatrix.copy(cam.projectionMatrix);
+    // oblique near plane at the water surface: nothing under the water ends up in the mirror
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -h).applyMatrix4(M.matrixWorldInverse);
+    const cp = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), P = M.projectionMatrix.elements;
+    const qv = new THREE.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
+    cp.multiplyScalar(2 / cp.dot(qv)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1 - 0.003; P[14] = cp.w; M.projectionMatrixInverse.copy(M.projectionMatrix).invert();
+    this.refl.mat.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(M.projectionMatrix).multiply(M.matrixWorldInverse);
+    const was = hide.map((o) => (o ? o.visible : false)); hide.forEach((o) => { if (o) o.visible = false; }); this.group.visible = false;
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(this.refl.rt); renderer.clear(); renderer.render(scene, M); renderer.setRenderTarget(prev);
+    hide.forEach((o, i) => { if (o) o.visible = was[i]; }); this.group.visible = true; this.refl.h.value = h; this.refl.on.value = 1;
+  }
 }

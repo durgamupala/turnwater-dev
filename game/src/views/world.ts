@@ -135,6 +135,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
     else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
+    // river mirror: trees, reeds and banks reflected (ground cover hidden in the mirror pass: it costs most and barely shows)
+    if (water && !q.has('norefl')) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? [])], phone ? 0.3 : 0.5); }
     meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;
   }
   return { scene, camera, update };

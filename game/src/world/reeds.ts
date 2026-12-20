@@ -16,7 +16,7 @@ export class Reeds {
   group = new THREE.Group(); private meshes: THREE.InstancedMesh[] = []; private last = new THREE.Vector3(1e9, 0, 0); private R: number;
   private constructor(private terrain: Terrain, quality: number, tex: THREE.Texture) {
     this.R = 40 + 20 * Math.min(1, quality);
-    const base = new THREE.MeshStandardMaterial({ map: tex, color: new THREE.Color(0.5, 0.56, 0.42), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 })   // flat-lay photos are lit flat and bright; a standing bed shades itself and its plumes read brown, not lilac;
+    const base = new THREE.MeshStandardMaterial({ map: tex, color: new THREE.Color(0.62, 0.66, 0.5), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 })   // flat-lay photos are lit flat and bright; a standing bed shades itself and its plumes read brown, not lilac;
     const mat = windMaterial(base, true, { h: 2.0, amp: 0.16, flutter: 0.02 });
     const cap = Math.ceil(Math.PI * this.R * this.R * 0.6);
     for (let c = 0; c < 4; c++) {
