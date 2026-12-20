@@ -70,3 +70,5 @@ hw22a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22a hw_distric
 hw22b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22b hw_glass_bridge
 # 20 Dec pm: tower curtain wall varied (skin_vary) + glass-building refs + FILL 0.6 (CPU -4.96, rank 0.31): honest pod photo verdict, shell only
 hw23a: FURNISH=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw23a e8_highward_tower
+# 20 Dec pm: tower refs = street-level mid-century curtain-wall slab blocks (asset thread); refs only, eye-check before hw23a
+hwrefs4: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs4 e8_highward_tower

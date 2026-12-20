@@ -42,10 +42,12 @@
     ]
    },
    "photo": {
-    "out": "glass curtain wall building | glass facade apartment building | curtain wall facade | modern glass office building | oi:Office building",
+    "out": "1960s office block curtain wall facade | modernist slab block spandrel panels | curtain wall office block | modernist office building glass facade street",
     "in": "high rise apartment living room view | modern apartment interior floor to ceiling windows",
     "backplate": "kloofendal_48d_partly_cloudy",
-    "env": "FILL=0.6"
+    "env": "FILL=0.6",
+    "subject": "a mid-century modernist slab block with a curtain wall facade, seen from the street",
+    "not": "interior, aerial view of a city skyline, night, construction site, drawing, skyscraper"
    },
    "note": "Highward homes: a curtain-wall tower of four flats a floor over a shop floor, standing on its own lift keel (towers/keel.py).",
    "kit_over": {
