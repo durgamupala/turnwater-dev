@@ -39,13 +39,25 @@ def rest_geo():
   al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
   ev.to_mesh_clear()
 rest_geo()
+if SPEC.get('slim'):   # review 20 Dec (horse): image-to-3D barrel too round -> squeeze the barrel sides toward the midline, tuck the belly
+  sl = SPEC['slim']; mw = body.matrix_world; inv_ = mw.inverted(); S_ = np.cross(F, [0, 0, 1.0]); mid = float(np.median(V @ S_))
+  def ramp(x, a, b, w): return np.clip((x - a) / w, 0, 1) * np.clip((b - x) / w, 0, 1)
+  co = np.array([mw @ v.co for v in body.data.vertices]); al_ = (co @ F - amin) / aptp; zf_ = (co[:, 2] - lo[2]) / H
+  wgt = np.minimum(ramp(al_, *sl.get('al', [0.25, 0.65]), sl.get('al_ramp', 0.1)), 1.0) * np.clip((zf_ - sl.get('z0', 0.33)) / sl.get('z_ramp', 0.08), 0, 1)
+  lat = co @ S_ - mid; zc = sl.get('zc', 0.5) * H + lo[2]
+  side = wgt * (1 - sl.get('side', 0.9)) * np.clip(1 - np.abs(co[:, 2] - zc) / (sl.get('side_band', 0.25) * H), 0.3, 1)   # widest part squeezes most
+  co = co - (lat * side)[:, None] * S_[None, :]
+  tuck = wgt * sl.get('tuck_m', 0.0) * SPEC.get('scale', 1) * np.clip((zc - co[:, 2]) / (zc - (sl.get('z0', 0.33) * H + lo[2])), 0, 1)
+  co[:, 2] += tuck
+  for v, c in zip(body.data.vertices, co): v.co = inv_ @ Vector(c)
+  body.data.update(); bm.free(); rest_geo(); print('SHAGGY barrel slimmed: verts', int((wgt > 0).sum()), 'max side cut', round(float((np.abs(lat) * side).max()), 3))
 if SPEC.get('head_remesh'):   # review 19 Dec: crown = loose thin flaps -> voxel-remesh the head (horns kept) into one closed skin,
   hr = SPEC['head_remesh']    # carry UVs + bone weights over from the original, overlap a band at the neck
   sc_ = SPEC.get('scale', 1); hz_ = SPEC.get('horn_z', 0.62); a0 = hr.get('al', 0.8)
   head_f, horn_f = [], set()
   for f in bm.faces:
     c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
-    if al_ <= a0 or zf_ < 0.25: continue
+    if al_ <= a0 or zf_ < hr.get('z_min', 0.25): continue   # al -1 + z_min -1 = whole-body remesh (wolf: carved TRELLIS fur ridges)
     if zf_ > hz_ + hr.get('horn_keep_dz', 0.06) and bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.15) * sc_)[0] is not None: horn_f.add(f.index); continue
     head_f.append((f.index, al_))
   src = body.copy(); src.data = body.data.copy(); bpy.context.scene.collection.objects.link(src); src.modifiers.clear()
