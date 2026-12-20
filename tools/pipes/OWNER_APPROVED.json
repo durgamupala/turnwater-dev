@@ -851,9 +851,9 @@
    "status": "prelaunch",
    "pipeline": "highward/buildings",
    "job": "CPU build 20 Dec, no pod",
-   "review_image": "review/highward_19dec/e8_highward_tower_v2_street.png",
-   "decided": "2026-12-20T14:05Z",
-   "note": "Asset thread, by eye: v2 street shot reads like a real 1960s-70s curtain-wall block (pane tints, blinds, spandrel tones). PRELAUNCH until the photo check: CPU realness -4.96 (bar -4, rank 0.31, unchecked glass-building refs). Left: streaks under sills, roof plant box plain."
+   "review_image": "review/highward_19dec/e8_highward_tower_v3_roof.png",
+   "decided": "2026-12-20T14:20Z",
+   "note": "Asset thread, by eye: v2 street shot read like a real curtain-wall block; v3 adds sill streaks, louvred plant room, roof units/rooflights/walkway (roof reads right from above, a bit sparse). PRELAUNCH until the photo check on the 11 eye-checked glass-building refs passes (unchecked set -5.04, bar -4)."
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
