@@ -1,4 +1,5 @@
 # tribe heads-only pod trh7 (pod.sh runs each name once, in order; 'end' removes the pod)
 headsB: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeB_heads/people --crops /workspace/src/tools/pipes/tribe/headcrops_B --denoise 0.6
 facesA: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeA_heads/people --crops /workspace/src/tools/pipes/tribe/headcrops_A --denoise 0.6 --img-only
+facesB: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeB_heads/people --crops /workspace/src/tools/pipes/tribe/headcrops_B --denoise 0.6 --img-only
 end
