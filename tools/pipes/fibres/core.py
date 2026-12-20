@@ -53,7 +53,7 @@ def grow(roots, dirs, normals, lengths, colours, opts=None):
   rad = o['root_r'] * (1 - (1 - o['taper']) * (np.arange(K) / (K - 1)))[None].repeat(N, 0)
   return Strands(P, C, np.clip(C * o['tip_tone'], 0, 1), rad)
 
-def hair_material(name='fibre_hair', melanin=0.93, redness=0.3, rough=0.32, use_colour=False):
+def hair_material(name='fibre_hair', melanin=0.93, redness=0.3, rough=0.32, use_colour=False, grey=0.0):
   """Principled Hair. Default: melanin (physically based; the colour attribute route rendered grey-white strands in
   Blender 5 tests). use_colour=True reads the strands' 'colour' attribute (direct colouring) instead."""
   import bpy
@@ -65,6 +65,12 @@ def hair_material(name='fibre_hair', melanin=0.93, redness=0.3, rough=0.32, use_
   else:
     h.parametrization = 'MELANIN'; h.inputs['Melanin'].default_value = melanin; h.inputs['Melanin Redness'].default_value = redness
     h.inputs['Random Color'].default_value = 0.08
+    if grey > 0:   # greying / grey / white hair = a MIX of unpigmented (white) and pigmented strands, not one low melanin
+      # (melanin 0.2 alone renders blond). Per strand: Hair Info Random < grey -> melanin 0.02, else the base melanin.
+      hi = nt.nodes.new('ShaderNodeHairInfo'); lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = grey
+      mx = nt.nodes.new('ShaderNodeMapRange'); mx.inputs['To Min'].default_value = melanin; mx.inputs['To Max'].default_value = 0.02
+      nt.links.new(hi.outputs['Random'], lt.inputs[0]); nt.links.new(lt.outputs[0], mx.inputs['Value']); nt.links.new(mx.outputs['Result'], h.inputs['Melanin'])
+      h.inputs['Melanin Redness'].default_value = min(redness, 0.1)
   h.inputs['Roughness'].default_value = rough; h.inputs['Random Roughness'].default_value = 0.15
   nt.links.new(h.outputs[0], out.inputs['Surface']); return m
 
@@ -88,7 +94,7 @@ def ringlets(roots, dirs, normals, lengths, colours, opts=None):
   Returns Strands (N = ringlets * per) and the centrelines (for game cards / spring chains)."""
   o = {'seed': 1, 'K': 64, 'stiff': 0.6, 'gravity': 0.35, 'lift': 0.001, 'per': 36, 'coil_r': 0.005, 'coil_period': 0.014,
        'coil_ramp': 0.12, 'spread': 0.0016, 'spread_tip': 0.6, 'kink_r': 0.0005, 'kink_period': 0.0035, 'stray': 0.03,
-       'stray_frizz': 0.004, 'root_r': 5e-5, 'taper': 0.35, 'tip_tone': 1.15, 'collide': None, 'clear': 0.0015}
+       'stray_frizz': 0.004, 'root_r': 5e-5, 'taper': 0.35, 'tip_tone': 1.15, 'collide': None, 'clear': 0.0015, 'braid': 0}
   o.update(opts or {}); rng = np.random.default_rng(o['seed']); K = int(o['K']); S = int(o['per'])
   R = np.asarray(roots, float); M = len(R); D = _unit(np.asarray(dirs, float)); Nn = _unit(np.asarray(normals, float))
   L = np.asarray(lengths, float); C = np.asarray(colours, float); g = np.array([0, 0, -1.0])
@@ -103,7 +109,7 @@ def ringlets(roots, dirs, normals, lengths, colours, opts=None):
     P[:, k] = p
   tng = _unit(np.gradient(P, axis=1)); u, v = _perp(tng.reshape(-1, 3)); u = u.reshape(M, K, 3); v = v.reshape(M, K, 3)
   s = np.cumsum(np.c_[np.zeros(M), np.linalg.norm(np.diff(P, axis=1), axis=2)], 1); sn = s / np.maximum(L[:, None], 1e-6)
-  ramp = np.clip((sn - o['coil_ramp']) / 0.25, 0, 1)
+  ramp = np.clip((sn - o['coil_ramp']) / (0.03 if o.get('braid') else 0.25), 0, 1)   # a braid is plaited right from the root
   per = o['coil_period'] * rng.uniform(0.75, 1.3, (M, 1)); cr = o['coil_r'] * rng.uniform(0.7, 1.35, (M, 1))
   hand = rng.choice([-1.0, 1.0], (M, 1)); a = hand * 2 * np.pi * s / per + rng.uniform(0, 2 * np.pi, (M, 1))
   Hc = P + ((cr * ramp) * np.cos(a))[..., None] * u + ((cr * ramp) * np.sin(a))[..., None] * v   # ringlet helix
@@ -111,15 +117,21 @@ def ringlets(roots, dirs, normals, lengths, colours, opts=None):
   # widening a little toward the tip, plus a fine per-strand kink
   N = M * S; lab = np.repeat(np.arange(M), S); rr = np.sqrt(rng.random(N)) * o['spread']; th = rng.uniform(0, 2 * np.pi, N)
   sp = (1 + o['spread_tip'] * sn[lab])   # (N,K)
+  if o['braid']:   # braids / plaits / twists: strands split into n plies, each ply its own helix (phase 2*pi*g/n) about the
+    # shared centreline, tight inside the ply -> a 3-ply rope that reads as a braid at game distance
+    nb = int(o['braid']); g = rng.integers(0, nb, N); aa = a[lab] + 2 * np.pi * g[:, None] / nb; rb = (cr[lab] * ramp[lab])
+    Hs = P[lab] + (rb * np.cos(aa))[..., None] * u[lab] + (rb * np.sin(aa))[..., None] * v[lab]
+    Hc_lab = Hs
+  else: Hc_lab = Hc[lab]
   ca, sa = np.cos(a[lab]), np.sin(a[lab])   # rotate the offset with the coil phase
   ox = rr[:, None] * sp * (np.cos(th)[:, None] * ca - np.sin(th)[:, None] * sa); oy = rr[:, None] * sp * (np.cos(th)[:, None] * sa + np.sin(th)[:, None] * ca)
-  X = Hc[lab] + ox[..., None] * u[lab] + oy[..., None] * v[lab]
+  X = Hc_lab + ox[..., None] * u[lab] + oy[..., None] * v[lab]
   kp = o['kink_period'] * rng.uniform(0.7, 1.4, (N, 1)); kr = o['kink_r'] * rng.uniform(0.5, 1.5, (N, 1)); ka = 2 * np.pi * s[lab] / kp + rng.uniform(0, 6.3, (N, 1))
   X = X + (kr * np.cos(ka))[..., None] * u[lab] + (kr * np.sin(ka))[..., None] * v[lab]
   st = rng.random(N) < o['stray']   # strays: escape the ringlet toward the tip and frizz (the halo)
   if st.any():
     t3 = (sn[lab[st]] ** 1.5)[..., None]; X[st] = X[st] + rng.normal(0, o['stray_frizz'], X[st].shape) * t3 + rng.normal(0, o['stray_frizz'] * 1.5, (st.sum(), 1, 3)) * t3
-  X[:, 0] = R[lab] + Nn[lab] * o['lift'] + (X[:, 0] - Hc[lab, 0])   # roots stay on the surface
+  X[:, 0] = R[lab] + Nn[lab] * o['lift'] + (X[:, 0] - Hc_lab[:, 0])   # roots stay on the surface
   rad = o['root_r'] * (1 - (1 - o['taper']) * (np.arange(K) / (K - 1)))[None].repeat(N, 0)
   col = np.clip(C[lab] * rng.uniform(0.85, 1.15, (N, 1)), 0, 1)
   return Strands(X, col, np.clip(col * o['tip_tone'], 0, 1), rad), Hc

@@ -1,0 +1,30 @@
+{
+ "_doc": "Hair style presets for fibres/core.ringlets (20 Dec, tribe ch1). coil_r/period in m; braid = plies per ringlet (0 = none); len = mean ringlet length (capped by the figure's baked hair shell anyway); per = strands per ringlet; rings_per_m2 sets ringlet density on the hair surface; mel/red = Principled Hair melanin/redness; rand = random colour (grey mix). flat = hair lies along the scalp (tied back / pinned / top knot): low outward lift, stiff, short.",
+ "coils":        {"coil_r": 0.0045, "period": 0.013, "spread": 0.0018, "per": 36, "len": 0.085, "stray": 0.04, "rings_per_m2": 6000, "out": 0.25, "grav": 0.35},
+ "short_coils":  {"coil_r": 0.0025, "period": 0.007, "spread": 0.0012, "per": 26, "len": 0.03, "stray": 0.05, "rings_per_m2": 9000, "out": 0.6, "grav": 0.1},
+ "thin_braids":  {"coil_r": 0.0016, "period": 0.011, "spread": 0.0005, "per": 40, "len": 0.22, "stray": 0.01, "braid": 3, "rings_per_m2": 2200, "out": 0.1, "grav": 0.6},
+ "two_braids":   {"coil_r": 0.004, "period": 0.022, "spread": 0.0012, "per": 120, "len": 0.30, "stray": 0.02, "braid": 3, "rings_per_m2": 900, "out": 0.05, "grav": 0.7, "flat": 1},
+ "wavy":         {"coil_r": 0.007, "period": 0.06, "spread": 0.004, "per": 60, "len": 0.20, "stray": 0.03, "rings_per_m2": 2600, "out": 0.1, "grav": 0.6},
+ "straight":     {"coil_r": 0.0012, "period": 0.12, "spread": 0.004, "per": 60, "len": 0.20, "stray": 0.02, "rings_per_m2": 2600, "out": 0.08, "grav": 0.7},
+ "messy":        {"coil_r": 0.004, "period": 0.04, "spread": 0.004, "per": 45, "len": 0.07, "stray": 0.15, "rings_per_m2": 3500, "out": 0.35, "grav": 0.3},
+ "short_crop":   {"coil_r": 0.0015, "period": 0.03, "spread": 0.0025, "per": 40, "len": 0.035, "stray": 0.05, "rings_per_m2": 5000, "out": 0.5, "grav": 0.15},
+ "tied_back":    {"coil_r": 0.003, "period": 0.05, "spread": 0.003, "per": 60, "len": 0.12, "stray": 0.02, "rings_per_m2": 3000, "out": 0.02, "grav": 0.2, "flat": 1},
+ "colours": {
+  "black":      {"mel": 0.97, "red": 0.12, "rand": 0.05},
+  "dark_brown": {"mel": 0.85, "red": 0.25, "rand": 0.08},
+  "brown":      {"mel": 0.7,  "red": 0.3,  "rand": 0.1},
+  "auburn":     {"mel": 0.55, "red": 0.85, "rand": 0.08},
+  "sandy":      {"mel": 0.35, "red": 0.3,  "rand": 0.1},
+  "greying":    {"mel": 0.9,  "red": 0.1,  "rand": 0.1, "grey": 0.35},
+  "grey":       {"mel": 0.85, "red": 0.05, "rand": 0.1, "grey": 0.7},
+  "white":      {"mel": 0.6,  "red": 0.02, "rand": 0.1, "grey": 0.92}
+ },
+ "tribe": {
+  "t_elder":  ["tied_back", "white"],   "t_man1": ["short_coils", "black"],  "t_man2": ["wavy", "brown"],
+  "t_man3":   ["messy", "auburn"],      "t_man4": ["tied_back", "black"],    "t_man5": ["short_crop", "greying"],
+  "t_man6":   ["messy", "black"],       "t_woman1": ["thin_braids", "black"], "t_woman2": ["two_braids", "dark_brown"],
+  "t_woman3": ["tied_back", "auburn"],  "t_woman4": ["straight", "black"],   "t_woman5": ["two_braids", "grey"],
+  "t_woman6": ["short_coils", "black"], "t_teen1": ["tied_back", "dark_brown"], "t_teen2": ["messy", "brown"],
+  "t_child1": ["short_coils", "black"], "t_child2": ["messy", "brown"],     "t_child3": ["straight", "sandy"]
+ }
+}

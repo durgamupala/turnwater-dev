@@ -13,14 +13,22 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 from core import ringlets, to_curves, hair_material
 os.makedirs(OUTD, exist_ok=True); rep = {}
 COLS = int(opt('--cols', '8')); AT = int(opt('--atlas', '1024')); Lc = 0.11; Wc = Lc / 8   # one column: 13.75 mm wide x 110 mm
+# --style NAME --colour C (hair_styles.json, tribe 20 Dec): atlas ringlets, colour and card width follow the preset
+SP = {'per': 110, 'coil_r': 0.0036, 'period': 0.012, 'spread': 0.0026, 'stray': 0.05, 'braid': 0}; CC = {'mel': 0.96, 'red': 0.15, 'rand': 0.08}; CW = 0.0165
+if '--style' in A:
+  _J = json.load(open(os.path.join(HERE, 'hair_styles.json'))); _p = _J[opt('--style', '')]; CC = _J['colours'][opt('--colour', 'black')]
+  SP = {'per': int(_p['per'] * 2.5), 'coil_r': _p['coil_r'], 'period': _p['period'], 'spread': _p['spread'] * 1.3, 'stray': _p['stray'], 'braid': _p.get('braid', 0)}
+  CW = max(0.008, 2.4 * (_p['coil_r'] + 2.2 * _p['spread'])); Lc = min(max(_p['len'] * 1.2, 0.04), 0.32)
+  COLS = int(np.clip(round(Lc / CW), 2, 16)); Wc = Lc / COLS
 # ---- 1. atlas from strands
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 M = COLS; R = np.c_[(np.arange(M) - (M - 1) / 2) * Wc, np.zeros(M), np.full(M, Lc * 0.995)]   # roots at the top edge
 rng = np.random.default_rng(7); col = np.full((M, 3), 0.012)
 st, _ = ringlets(R, np.tile([0, 0, -1.0], (M, 1)), np.tile([0, -1.0, 0], (M, 1)), np.full(M, Lc * 0.97), col,
-                 {'seed': 11, 'K': 80, 'per': int(opt('--per', '110')), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': 0.0036, 'coil_period': 0.012,
-                  'coil_ramp': 0.03, 'spread': 0.0026, 'spread_tip': 0.5, 'stray': 0.05, 'stray_frizz': 0.0015, 'root_r': 7e-5})
-ob = to_curves(st, 'atlas', hair_material('atlas_mat', melanin=0.96, redness=0.15, rough=0.28))
+                 {'seed': 11, 'K': 96, 'per': int(opt('--per', str(SP['per']))), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': SP['coil_r'], 'coil_period': SP['period'],
+                  'spread': SP['spread'], 'spread_tip': 0.5, 'stray': SP['stray'] * 0.5, 'stray_frizz': 0.0015, 'coil_ramp': 0.01 if SP['braid'] else 0.03, 'root_r': 7e-5, 'braid': SP['braid']})
+ob = to_curves(st, 'atlas', hair_material('atlas_mat', melanin=CC['mel'], redness=CC['red'], rough=0.28, grey=CC.get('grey', 0)))
+ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = CC['rand']
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = M * Wc; cam.location = (0, -0.5, Lc / 2); cam.rotation_euler = (np.pi / 2, 0, 0)
 sc.render.resolution_x = AT; sc.render.resolution_y = AT; cam.data.sensor_fit = 'HORIZONTAL'
@@ -51,7 +59,7 @@ hc = np.array([float(x) for x in opt('--head', ','.join(map(str, np.r_[H[:, 0, :
 tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
 out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
-WID = float(opt('--width', '0.0165')) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
+WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
 cr = np.random.default_rng(5).integers(0, COLS, Mr); tone = np.random.default_rng(6).uniform(0.8, 1.15, Mr)
 # crossed pair per ringlet (+-CROSS about the spine): a single flat ribbon read as a drawn zigzag side-on (r1 phone check)
@@ -84,7 +92,7 @@ ob = bpy.data.objects.new(opt('--name', 'ama_coils'), me); bpy.context.scene.col
 m = bpy.data.materials.new('ama_coils_mat'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
 tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(ATL); nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = float(opt('--cutoff', '0.35'))
 nt.links.new(tx.outputs['Alpha'], gt.inputs[0]); nt.links.new(gt.outputs[0], bs.inputs['Alpha'])   # glTF exporter -> alphaMode MASK, alphaCutoff
-mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.55')),) * 3, 1)
+mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.55' if CC['mel'] > 0.8 else '0.8')),) * 3, 1)
 nt.links.new(tx.outputs['Color'], mt.inputs[6]); nt.links.new(mt.outputs[2], bs.inputs['Base Color'])   # -> glTF baseColorFactor: baked atlas light is too grey on a lit head
 bs.inputs['Roughness'].default_value = 0.85; bs.inputs['Specular IOR Level'].default_value = 0.0
 m.blend_method = 'CLIP' if hasattr(m, 'blend_method') else None; m.use_backface_culling = False
