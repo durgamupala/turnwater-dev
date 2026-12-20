@@ -55,8 +55,10 @@ export class Water {
         // reflections here): below ~12 deg the sky probe gives way to the lit bank's radiance (set by the world)
         .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('radiance += iblRadiance;',
           `vec3 rvw = (vec4(reflect(-geometryViewDir, geometryNormal), 0.0) * viewMatrix).xyz; iblRadiance = mix(uBank, iblRadiance, smoothstep(0.02, 0.45, rvw.y));
-          vec4 rc = uReflMat * vec4(vWPos, 1.0); vec2 ruv = rc.xy / rc.w + twRip * 0.06;
-          float rw = uReflOn * (1.0 - smoothstep(0.6, 1.8, abs(vWPos.y - uReflH))) * step(0.001, ruv.x) * step(ruv.x, 0.999) * step(0.001, ruv.y) * step(ruv.y, 0.999);
+          // water at another level than the mirror plane (up/downstream): the world mirrored in ITS level is the plane's
+          // mirror shifted by 2 dy, so look the mirror up at the point shifted down by 2 dy (parallax error small at range)
+          float dyR = vWPos.y - uReflH; vec4 rc = uReflMat * vec4(vWPos.x, vWPos.y - 2.0 * dyR, vWPos.z, 1.0); vec2 ruv = rc.xy / rc.w + twRip * 0.06;
+          float rw = uReflOn * (1.0 - smoothstep(6.0, 14.0, abs(dyR))) * step(0.001, ruv.x) * step(ruv.x, 0.999) * step(0.001, ruv.y) * step(ruv.y, 0.999);
           if (rw > 0.0) iblRadiance = mix(iblRadiance, texture2D(tRefl, ruv).rgb, rw);
           radiance += iblRadiance;`));
     };
@@ -88,7 +90,7 @@ export class Water {
   // water level the mirror uses: the wet cell nearest the walker (searched on rings out to ~120 m when they move >5 m)
   private level(cam: THREE.Vector3) {
     if (cam.distanceToSquared(this.lvlAt) < 25) return this.lvl; this.lvlAt.copy(cam); const T = this.terrain;
-    for (let r = 0; r <= 120; r += 4) { const n = Math.max(1, Math.round(r * 1.6)); let best = -1e9;
+    for (let r = 0; r <= 400; r += r < 60 ? 4 : 10) { const n = Math.max(1, Math.round(r * (r < 60 ? 1.6 : 0.7))); let best = -1e9;
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, w = T.waterAt(cam.x + Math.cos(a) * r, cam.z + Math.sin(a) * r); if (w > best) best = w; }
       if (best > -1e9) return (this.lvl = best); }
     return (this.lvl = -1e9);
