@@ -8,15 +8,16 @@ const sc=new THREE.Scene(); sc.background=new THREE.Color(0x8a8d92);
 sc.add(new THREE.HemisphereLight(0xdfe6ef,0x4a4038,1.4)); const k=new THREE.DirectionalLight(0xffffff,2.6); k.position.set(1,1.4,1.6); sc.add(k); const rim=new THREE.DirectionalLight(0xffffff,1.2); rim.position.set(-1,1,-1.5); sc.add(rim);
 const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,0.05,20);
 const L=new GLTFLoader(); const fig=await L.loadAsync(q.get('f')||'both.glb'); const h={scene:fig.scene}; if(q.get('h')){ const hh=await L.loadAsync(q.get('h')); hh.scene.traverse(o=>{if(o.isMesh)o.material.name='ama_coils_mat'}); fig.scene.add(hh.scene); }
+if(q.get('s')){ const ss=await L.loadAsync(q.get('s')); ss.scene.traverse(o=>{if(o.isMesh){const m=o.material; m.userData.at=m.alphaTest; m.name='ama_coils_mat_shell'; o.frustumCulled=false;}}); fig.scene.add(ss.scene); }
 fig.scene.traverse(o=>{if(o.name==='Icosphere')o.visible=false}); sc.add(fig.scene);
 const uni={uTime:{value:T},uWind:{value:wind}};
-{ h.scene.traverse(o=>{ if(o.isMesh && o.material.name==='ama_coils_mat'){ o.visible=hair; const m=o.material; m.alphaTest=0.35; m.transparent=false; m.side=THREE.DoubleSide; m.alphaToCoverage=true; m.vertexColors=true;
+{ h.scene.traverse(o=>{ if(o.isMesh && o.material.name.startsWith('ama_coils_mat')){ const m=o.material; o.visible=hair||m.name.endsWith('_shell'); m.alphaTest=m.userData.at||0.35; m.transparent=false; m.side=THREE.DoubleSide; m.alphaToCoverage=true; m.vertexColors=true;
   m.onBeforeCompile=s=>{ s.uniforms.uTime=uni.uTime; s.uniforms.uWind=uni.uWind; s.vertexShader='uniform float uTime; uniform float uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    float sw = pow(color.a, 1.6) * uWind; vec3 wp = (modelMatrix*vec4(position,1.)).xyz; float ph = dot(wp, vec3(18.,9.,14.));
    float g = 0.55+0.45*sin(6.283*0.35*uTime-ph)+0.25*sin(6.283*1.3*uTime-1.7*ph);
    transformed += sw * (vec3(0.016,0.0,0.004)*g + vec3(0.,0.004,0.)*sin(6.283*2.1*uTime-3.*ph));`).replace('#include <color_vertex>','#include <color_vertex>\n vColor.a = 1.0;'); };
   }});}
-const head=new THREE.Vector3(-0.005,1.56,0.0); fig.scene.updateMatrixWorld(true);
+const head=new THREE.Vector3(+(q.get('hx')||-0.005),+(q.get('hy')||1.56),+(q.get('hz')||0.0)); fig.scene.updateMatrixWorld(true);
 const a=THREE.MathUtils.degToRad(yaw), D=+(q.get('d')||1.1); cam.position.set(head.x+D*Math.sin(a), head.y+0.02, head.z+D*Math.cos(a)); cam.lookAt(head);
 function f(t){uni.uTime.value=q.get('t')?T:t/1000; r.render(sc,cam); requestAnimationFrame(f)} requestAnimationFrame(f); window.READY=true;
 </script></body></html>
