@@ -71,8 +71,17 @@ def main():
                 b = subprocess.run(['git', '-C', ROOT, 'show', f'{m.group(2)}:{m.group(3)}'], capture_output=True).stdout
             else:
                 b = gh(f'repos/durgamupala/agole/contents/{v["src"]}?ref={sha}', raw=True)
+            if b[:4] != b'glTF':   # a 404 body or an LFS pointer is not a model: never ship it as one
+                if os.path.exists(dst): os.remove(dst)
+                return k, 'NOT A GLB (' + b[:60].decode('utf-8', 'replace').replace(chr(10), ' ') + ')'
             open(dst, 'wb').write(b); return k, len(b)
+        bad = []
         with ThreadPoolExecutor(6) as ex:
-            for r in ex.map(get, items.items()): print(*r)
+            for r in ex.map(get, items.items()):
+                print(*r)
+                if str(r[1]).startswith('NOT A GLB'): bad.append(r[0])
+        if bad:   # drop them from the manifest, so the game skips them instead of requesting a missing file
+            for k in bad: man['not_loadable'][k] = 'glb path not found at the pinned commit'; items.pop(k, None)
+            json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 if __name__ == '__main__': main()

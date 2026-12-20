@@ -1,12 +1,94 @@
 {
  "motion": "tribe_motion.glb",
- "people": [],
+ "people": [
+  {
+   "id": "t_elder",
+   "file": "t_elder.glb",
+   "lod1": "t_elder_lod1.glb",
+   "height": 1.7,
+   "kind": "elder",
+   "hair": "t_elder_hair.glb",
+   "hair_lod1": "t_elder_hair_lod1.glb"
+  },
+  {
+   "id": "t_man1",
+   "file": "t_man1.glb",
+   "lod1": "t_man1_lod1.glb",
+   "height": 1.7,
+   "kind": "man",
+   "hair": "t_man1_hair.glb",
+   "hair_lod1": "t_man1_hair_lod1.glb"
+  },
+  {
+   "id": "t_man2",
+   "file": "t_man2.glb",
+   "lod1": "t_man2_lod1.glb",
+   "height": 1.7,
+   "kind": "man",
+   "hair": "t_man2_hair.glb",
+   "hair_lod1": "t_man2_hair_lod1.glb"
+  },
+  {
+   "id": "t_man3",
+   "file": "t_man3.glb",
+   "lod1": "t_man3_lod1.glb",
+   "height": 1.7,
+   "kind": "man",
+   "hair": "t_man3_hair.glb",
+   "hair_lod1": "t_man3_hair_lod1.glb"
+  },
+  {
+   "id": "t_man4",
+   "file": "t_man4.glb",
+   "lod1": "t_man4_lod1.glb",
+   "height": 1.7,
+   "kind": "man",
+   "hair": "t_man4_hair.glb",
+   "hair_lod1": "t_man4_hair_lod1.glb"
+  },
+  {
+   "id": "t_man5",
+   "file": "t_man5.glb",
+   "lod1": "t_man5_lod1.glb",
+   "height": 1.7,
+   "kind": "man",
+   "hair": "t_man5_hair.glb",
+   "hair_lod1": "t_man5_hair_lod1.glb"
+  },
+  {
+   "id": "t_man6",
+   "file": "t_man6.glb",
+   "lod1": "t_man6_lod1.glb",
+   "height": 1.7,
+   "kind": "man",
+   "hair": "t_man6_hair.glb",
+   "hair_lod1": "t_man6_hair_lod1.glb"
+  },
+  {
+   "id": "t_woman1",
+   "file": "t_woman1.glb",
+   "lod1": "t_woman1_lod1.glb",
+   "height": 1.7,
+   "kind": "woman",
+   "hair": "t_woman1_hair.glb",
+   "hair_lod1": "t_woman1_hair_lod1.glb"
+  },
+  {
+   "id": "t_woman2",
+   "file": "t_woman2.glb",
+   "lod1": "t_woman2_lod1.glb",
+   "height": 1.7,
+   "kind": "woman",
+   "hair": "t_woman2_hair.glb",
+   "hair_lod1": "t_woman2_hair_lod1.glb"
+  }
+ ],
+ "credits": "Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
  "ama": {
   "id": "ama_era1",
   "file": "ama_era1_lod0.glb",
   "lod1": "ama_era1_lod1.glb",
   "height": 1.65,
   "kind": "woman"
- },
- "credits": []
+ }
 }

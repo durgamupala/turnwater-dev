@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "e494ed50c5f87e3ee86839981b3376d2490cfad5",
+ "agole_commit": "e7cfbca56b7752fca618d141b36202c4c0e59b8d",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -595,14 +595,6 @@
    "note": "Furnished variant of e8_highward_tower (848 of 876 slots). Same look verdict as the shell; interiors not eye-checked.",
    "source": "CPU build 20 Dec v4 furnished (35 MB, dedup + 1024 resize). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking. Household contents (13 Dec builds) fail glb_audit albedo/uvcollapse; tower materials pass."
   },
-  "red_deer": {
-   "status": "prelaunch",
-   "pipeline": "nature",
-   "src": "pipes/herd20/red_deer/red_deer.glb",
-   "file": "red_deer.glb",
-   "note": "Decided by asset thread on the owner bar, by eye: stag colour and antlers read right next to a real red deer; animal_check/world_rules/glb_audit PASS. PRELAUNCH: coat reads carved/sculpted with lumpy ",
-   "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)"
-  },
   "windbreak_brush": {
    "status": "prelaunch",
    "pipeline": "buildings",
@@ -795,7 +787,8 @@
    "status": "postlaunch",
    "pipeline": "sky",
    "why": "no glb path (render-only item, or sheet without a pod job)"
-  }
+  },
+  "red_deer": "glb path not found at the pinned commit"
  },
  "world": {
   "planet_globe": {

@@ -11,7 +11,7 @@ import type { Terrain } from './terrain';
 // clips, they hunch). public/people/tribe/manifest.json lists the people; this places ~30 of them round CAMP.
 // Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
 
-interface PersonEntry { id: string; file: string; lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
+interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
 interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; pos: number[]; rot: number[]; scale?: number; mother?: string } }
 type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
@@ -116,7 +116,7 @@ export class Tribe {
     const n = Math.min(opts.count ?? 31, slots.length);
     const use = slots.slice(0, n).filter((s) => s.who); if (man.ama && amaAt >= n && slots[amaAt]?.who) use.push(slots[amaAt]);   // Ama always comes
     // fetch every distinct file at once, then build in one synchronous pass (an await per person costs a frame each)
-    const files = [...new Set(use.flatMap((s) => [s.who.file, s.who.lod1 ?? s.who.file]))];
+    const files = [...new Set(use.flatMap((s) => [s.who.file, s.who.lod1, s.who.hair, s.who.hair_lod1].filter((f): f is string => !!f)))];
     const got = new Map<string, GLTF | null>(await Promise.all(files.map(async (f) => [f, await load(f).catch((e) => { console.warn('tribe: skip', f, e?.message); return null; })] as const)));
     for (const s of use) {
       const g = got.get(s.who.file); if (!g) continue;
@@ -125,16 +125,21 @@ export class Tribe {
       // LOD1 skinned to THIS clone's bones (one skeleton, one mixer drives both levels)
       const lod0: THREE.Object3D[] = [], lod1: THREE.Object3D[] = [];
       root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) lod0.push(o); });
-      const g1 = s.who.lod1 ? got.get(s.who.lod1) ?? null : null;
-      if (g1) {
-        const bones = new Map<string, THREE.Bone>(); root.traverse((o) => { if ((o as THREE.Bone).isBone) bones.set(o.name, o as THREE.Bone); });
+      // extra skinned parts (LOD1 body, hair cards) bound to THIS clone's bones: one skeleton, one mixer drives them all
+      const bones = new Map<string, THREE.Bone>(); root.traverse((o) => { if ((o as THREE.Bone).isBone) bones.set(o.name, o as THREE.Bone); });
+      const host = lod0[0]?.parent ?? root;
+      const bindFrom = (f: string | undefined, into: THREE.Object3D[], vis: boolean) => {
+        const g1 = f ? got.get(f) ?? null : null; if (!g1) return;
         g1.scene.traverse((o) => { const sm = o as THREE.SkinnedMesh; if (!sm.isSkinnedMesh) return;
-          const m1 = new THREE.SkinnedMesh(sm.geometry, sm.material); m1.name = sm.name + '_lod1';
           const bb = sm.skeleton.bones.map((b) => bones.get(b.name)!); if (bb.some((b) => !b)) return;
-          const host = lod0[0]?.parent ?? root; host.add(m1); m1.position.copy(sm.position); m1.quaternion.copy(sm.quaternion); m1.scale.copy(sm.scale);
+          const m1 = new THREE.SkinnedMesh(sm.geometry, sm.material); m1.name = sm.name + '_x';
+          host.add(m1); m1.position.copy(sm.position); m1.quaternion.copy(sm.quaternion); m1.scale.copy(sm.scale);
           m1.bind(new THREE.Skeleton(bb, sm.skeleton.boneInverses.map((m) => m.clone())), sm.bindMatrix.clone());
-          m1.castShadow = true; m1.receiveShadow = true; m1.frustumCulled = false; m1.visible = false; lod1.push(m1); });
-      }
+          m1.castShadow = true; m1.receiveShadow = true; m1.frustumCulled = false; m1.visible = vis; into.push(m1); });
+      };
+      bindFrom(s.who.lod1, lod1, false);
+      bindFrom(s.who.hair, lod0, true);
+      if (s.who.lod1) bindFrom(s.who.hair_lod1 ?? s.who.hair, lod1, false); else lod0.push(...lod1.splice(0));
       const mixer = new THREE.AnimationMixer(root);
       const clip = motion.animations.find((c) => CLIP[s.role].test(c.name)) ?? motion.animations.find((c) => CLIP.talk.test(c.name)) ?? motion.animations[0];
       const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
