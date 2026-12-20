@@ -590,9 +590,9 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "decided": "2026-12-20T12:15Z",
+   "decided": "2026-12-20T13:15Z",
    "glb": "pipes/nature19/wild_horse.glb",
-   "source": "nature CPU build 20 Dec from the p49 horse the owner liked (flb540 f4421a0d; 3 LODs, strand-card mane/tail, 7 clips). Replaces p96 nature1h c0 (photo -6.18, carved look, pink forelock, white hooves)."
+   "source": "nature CPU build 20 Dec v2 (flb540 a3c3209b: hair cards keep their own UVs on baked LODs; 39.6k/11.8k/7.9k) from the p49 horse"
   },
   "footprint_sand": {
    "status": "final",
