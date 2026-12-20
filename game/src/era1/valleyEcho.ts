@@ -53,7 +53,7 @@ export class ValleyEcho {
     const ring = [[0, 0, 0, 1.6], [150, 40, 20, 1.2], [-130, -20, 90, 1.1], [40, 60, -160, 1.3], [-60, -60, -120, 1], [190, -30, -110, 0.9], [-200, 30, -20, 1]];
     for (const [x, y, z, s] of ring) { const g = asGhost(hull.root.clone(true)); g.position.set(x, y, z); g.scale.setScalar(s * 2.2); g.rotation.y = x * 0.01; hw.add(g); }
     e.group.add(hw);
-    // the sky-tram (frozen hw_skytram_cabin, PRELAUNCH) shuttling on its rope between the two nearest hulls, at the hulls' scale
+    // the sky-tram (frozen hw_skytram_cabin, photo-passed) shuttling on its rope between the two nearest hulls, at the hulls' scale
     try { const tr = asGhost((await loadModel('hw_skytram_cabin')).root.clone(true)); tr.scale.setScalar(2.2); hw.add(tr); e.tram = tr; } catch { /* the city reads without it */ }
     // roots: from the city down into each fire site and the camp; the fire root (to the camp) is grey and cut
     let seed = 0;

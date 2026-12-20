@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "594f49dfe3d0854b6a6341e65338195bc99f7ff6",
+ "agole_commit": "86d33072e4990974c76728bae6762f990f254f61",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -548,12 +548,12 @@
    "source": "nature thread CPU build 19 Dec v4 (flb540 4e1b1547): voxel-remeshed head, clumped locks, LOD0/1/2"
   },
   "hw_skytram_cabin": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": null,
-   "src": "pipes/p100/results/hw21a/final/hw_skytram_cabin.glb",
+   "src": "pipes/p101/results/hw21b/final/hw_skytram_cabin.glb",
    "file": "hw_skytram_cabin.glb",
-   "note": "pod p100 hw21a 19 Dec (judged sheet job, cand 5)",
-   "source": "pod p100 hw21a 19 Dec (judged sheet job, cand 5)"
+   "note": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)",
+   "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
   }
  },
  "not_loadable": {
