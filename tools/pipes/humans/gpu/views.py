@@ -49,11 +49,12 @@ def mat(kind):
 
 M = {k: mat(k) for k in 'cmu'}
 # crops as fractions of height: (name, zlo, zhi, w, h)
-CR = {'full': [('full', -0.02, 1.03, 832, 1216)],
+CR = {'full': [('full', -0.02, 1.03, 832, 1216)], 'quad': [('full', -0.02, 1.03, 832, 1216)],
+      'bands4': [('top', 0.44, 0.88, 1024, 1024), ('legs', 0.08, 0.58, 832, 1216), ('feet', -0.02, 0.2, 1024, 1024)],
       'bands': [('top', 0.44, 0.88, 1024, 1024), ('legs', 0.08, 0.58, 832, 1216), ('feet', -0.02, 0.2, 1024, 1024)]}[SET]
 views = []
 for cname, a, b, rw, rh in CR:
-  for k in range(8):
+  for k in (range(8) if SET in ('full', 'bands') else (0, 2, 4, 6)):
     yaw = -26 + 45 * k; nm = '%s_%d' % (cname, k)
     za, zb = z0 + a * Hh, z0 + b * Hh; f = Vector((cx, cy, (za + zb) / 2))
     sel = V[(V[:, 2] > za) & (V[:, 2] < zb)]; halfw = max(np.abs(sel[:, 0] - cx).max(), np.abs(sel[:, 1] - cy).max()) if len(sel) else 0.3

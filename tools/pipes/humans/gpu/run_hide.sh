@@ -8,13 +8,13 @@ set -u; G=$(cd $(dirname $0); pwd); B=${BLENDER:-/workspace/blender/blender}; IN
 mkdir -p $R; bash $G/fetch_in.sh $IN || { echo "FAIL fetch inputs"; exit 1; }
 nvidia-smi --query-gpu=name,memory.used --format=csv,noheader
 st() { echo "== $1 $(date -u +%T)"; }
-st viewsA; $B -b -P $G/views.py -- $IN/scan42f.glb $IN/tex_hide.jpg $IN/clsmap.png $R/a full 2>&1 | grep -E 'VIEWS|UVFIX|Error'
-st zgenA; python3 $G/zgen.py $R/a ${DA:-0.62} || { echo "FAIL zgen A"; exit 1; }
-st bakeA; $B -b -P $G/bake.py -- $IN/tex_hide.jpg $IN/clsmap.png $R/texA.jpg $R/a 2>&1 | grep -E 'BAKE|Error'
+st viewsA; $B -b -P $G/views.py -- $IN/scan42f.glb $IN/tex_hide.jpg $IN/clsmap.png $R/a ${SETA:-quad} 2>&1 | grep -E 'VIEWS|UVFIX|Error'
+st zgenA; ZCLS=${ZCLSA:-4,5} python3 $G/zgen.py $R/a ${DA:-0.5} || { echo "FAIL zgen A"; exit 1; }
+st bakeA; BAKE_CLS=${ZCLSA:-4,5} BAKE_GROW=${GROW:-10} $B -b -P $G/bake.py -- $IN/tex_hide.jpg $IN/clsmap.png $R/texA.jpg $R/a 2>&1 | grep -E 'BAKE|Error'
 st swapA; $B -b -P $G/swap_tex.py -- $IN/ama_rig.glb $R/texA.jpg $IN/clsmap.png $R/ama_hideA.glb 2>&1 | grep -E 'BACKING|SWAP_DONE|Error'
-st viewsB; $B -b -P $G/views.py -- $IN/scan42f.glb $R/texA.jpg $IN/clsmap.png $R/b bands 2>&1 | grep -E 'VIEWS|Error'
-st zgenB; python3 $G/zgen.py $R/b ${DB:-0.35} || echo "FAIL zgen B (pass A stands)"
-st bakeB; [ -f $R/b/top_0_g.png ] && BAKE_GRID=8192 $B -b -P $G/bake.py -- $R/texA.jpg $IN/clsmap.png $R/texB.jpg $R/b 2>&1 | grep -E 'BAKE|Error'
+st viewsB; $B -b -P $G/views.py -- $IN/scan42f.glb $R/texA.jpg $IN/clsmap.png $R/b ${SETB:-bands4} 2>&1 | grep -E 'VIEWS|Error'
+st zgenB; python3 $G/zgen.py $R/b ${DB:-0.3} || echo "FAIL zgen B (pass A stands)"
+st bakeB; [ -f $R/b/top_0_g.png ] && BAKE_GRID=8192 BAKE_GROW=${GROW:-10} $B -b -P $G/bake.py -- $R/texA.jpg $IN/clsmap.png $R/texB.jpg $R/b 2>&1 | grep -E 'BAKE|Error'
 [ -f $R/texB.jpg ] && { st swapB; $B -b -P $G/swap_tex.py -- $IN/ama_rig.glb $R/texB.jpg $IN/clsmap.png $R/ama_hideB.glb 2>&1 | grep -E 'BACKING|SWAP_DONE|Error'; }
 # keep the push small: drop the exr/class renders and the coverage arrays (base/repaint pngs + sheets stay)
 rm -f $R/*/*_u.exr $R/*/*_m.png $R/*.npy; rm -f /workspace/ComfyUI/input/a_* /workspace/ComfyUI/input/b_*

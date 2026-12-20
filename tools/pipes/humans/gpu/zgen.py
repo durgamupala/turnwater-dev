@@ -8,16 +8,16 @@ from PIL import Image
 sys.path.insert(0, os.environ.get('PROPS', '/workspace/src/tools/pipes/props')); import comfy
 VD, DN = sys.argv[1], float(sys.argv[2]); SEED = int(os.environ.get('ZSEED', '7'))
 CIN, COUT = '/workspace/ComfyUI/input', '/workspace/ComfyUI/output'
-CL = [int(x) for x in os.environ.get('BAKE_CLS', '4,5,6').split(',')]
-STYLE = ('Real photograph, natural daylight, documentary photo of a young African woman from the Stone Age. '
+CL = [int(x) for x in os.environ.get('ZCLS', os.environ.get('BAKE_CLS', '4,5,6')).split(',')]
+STYLE = ('Real photograph, plain solid colours, no pattern, no tie-dye, no camouflage, natural daylight, documentary photo of a young African woman from the Stone Age. '
          'She wears clothes hand-made from tanned animal hide: ')
 P = {'full': STYLE + 'a short-sleeved tunic of soft brushed deerskin with visible thick sinew stitching along the shoulder '
-             'and side seams, a raw uneven hem, smoke-tanned leather with natural colour variation, creases and wear; '
+             'and side seams, a raw uneven hem, smoke-tanned leather with one smooth even pale-brown tone, plain undyed leather, natural creases; '
              'fitted buckskin leggings with a laced side seam; soft hide moccasins tied with leather thong. '
              'Realistic leather texture, no modern fabric, no print, no logo, no zip, no buttons.',
      'top': STYLE + 'close-up of a short-sleeved tunic of soft smoke-tanned deerskin, thick hand sinew stitching on the '
-            'shoulder and side seams, raw cut edges, real suede nap and leather grain, natural creases. No print, no logo.',
-     'legs': STYLE + 'close-up of fitted buckskin leggings, soft suede with real leather grain, a hand-laced side seam '
+            'shoulder and side seams, raw cut edges, real suede nap and leather grain, one even plain tone, natural creases. No print, no logo.',
+     'legs': STYLE + 'close-up of fitted buckskin leggings, soft plain suede of one even tone with real leather grain, a hand-laced side seam '
              'with leather thong, natural creases at the knees, worn and dusty. No denim, no pockets, no rivets.',
      'feet': STYLE + 'close-up of soft hide moccasins, one-piece tanned leather gathered and stitched over the toes, '
              'tied around the ankle with a leather thong, dusty and worn. No rubber soles, no laces, no logo.'}
@@ -54,7 +54,7 @@ tag = os.path.basename(os.path.normpath(VD)); rows = {}
 for i, v in enumerate(views):
   n = v['name']; c = Image.open(os.path.join(VD, n + '_c.png')).convert('RGBA')
   bg = Image.new('RGBA', c.size, (150, 152, 156, 255)); bg.alpha_composite(c); base = bg.convert('RGB')   # photo-grey backdrop
-  m = np.isin(np.array(Image.open(os.path.join(VD, n + '_m.png')).convert('RGB'))[..., 0], CL); m = dilate(m, 6)
+  m = np.isin(np.array(Image.open(os.path.join(VD, n + '_m.png')).convert('RGB'))[..., 0], CL); m = dilate(m, int(os.environ.get('ZDILATE', '8')))
   bi, mi = '%s_%s_c.png' % (tag, n), '%s_%s_m.png' % (tag, n)
   base.save(os.path.join(CIN, bi)); Image.fromarray((m * 255).astype(np.uint8)).convert('RGB').save(os.path.join(CIN, mi))
   h = comfy.run(wf(bi, mi, P[v['crop']], SEED + i, 'ama_%s_%s' % (tag, n), v['w'], v['h']))

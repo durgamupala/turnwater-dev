@@ -26,10 +26,14 @@ for f in order:
 # onto texels that are unassigned or still carry the old garment hue
 hsv0 = cv2.cvtColor(t, cv2.COLOR_BGR2HSV); hh0 = hsv0[..., 0].astype(int)
 oldc = ((hh0 >= 88) & (hh0 <= 160) & (hsv0[..., 1] > 30)) | (hsv0[..., 1] < 40) & (hsv0[..., 2] > 150)
-for _ in range(int(E('RC_RIM', '4'))):
+for _ in range(int(E('RC_RIM', '10'))):
   for k in (3, 4, 5):
     gm = cv2.dilate((cm == k).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
     cm[gm & ((cm < 0) | ((cm != k) & (cm < 3) & oldc))] = k
+# lavender/violet texels of the old tee left in other classes (seam rims, armpits): the shirt hue at real saturation is
+# never skin or hair on this scan -> top (20 Dec pod: lavender fringes at the sides survived the repaint)
+hsv_ = cv2.cvtColor(t, cv2.COLOR_BGR2HSV); h_ = hsv_[..., 0].astype(int); lav = (h_ >= 118) & (h_ <= 160) & (hsv_[..., 1] > 45) & (hsv_[..., 2] > 60)
+cm[lav & (cm < names.index('top'))] = names.index('top')   # gutters too; del hsv_, h_, lav
 # printed graphics: faces of a chest print fail the shirt colour test and may be classed skin/hair. Any non-top
 # region (UV space) that the top encloses (>= RC_ENCL of its rim is top) and is small becomes top
 kt = names.index('top'); nt_ = ((cm >= 0) & (cm != kt)).astype(np.uint8)   # gutters (-1) are not part of a region
@@ -44,6 +48,11 @@ for i in range(1, n_):
   if (np.isin(inside, [names.index('bottom'), names.index('shoe')])).mean() > 0.3: continue   # never eat the trousers/shoes
   if np.median(cv2.cvtColor(t[sl], cv2.COLOR_BGR2HSV)[..., 2][cb]) < float(E('RC_ENCL_V', '110')): continue   # dark = skin/hair, a print is bright
   if rv.size and (rv == kt).mean() >= float(E('RC_ENCL', '0.8')): cm[sl][cb] = kt
+# bright warm print colours (orange/yellow/red, far brighter than her skin) mostly surrounded by shirt -> top
+hsv_ = cv2.cvtColor(t, cv2.COLOR_BGR2HSV); h_ = hsv_[..., 0].astype(int)
+warm = ((h_ < 35) | (h_ > 165)) & (hsv_[..., 1] > 70) & (hsv_[..., 2] > 100) & (cm != kt)
+near = cv2.blur((cm == kt).astype(np.float32), (201, 201)) > float(E('RC_PRINT_NEAR', '0.15'))
+cm[warm & near] = kt; print('print texels -> top', int((warm & near).sum()))
 lum = cv2.cvtColor(t, cv2.COLOR_BGR2GRAY).astype(np.float32) + 1
 hsv = cv2.cvtColor(t, cv2.COLOR_BGR2HSV)
 lea = cv2.imread(LEA, cv2.IMREAD_COLOR) if not LEA.endswith('.webp') else cv2.imread(LEA)

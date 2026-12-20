@@ -26,7 +26,7 @@ def erode(m, r):
   return o
 
 
-acc = np.zeros((G, G, 3), np.float64); wsum = np.zeros((G, G), np.float64); nv = 0
+acc = np.zeros((G, G, 3), np.float64); wsum = np.zeros((G, G), np.float64); dhit = np.zeros((G, G), bool); nv = 0
 for vd in VDS:
   for v in json.load(open(os.path.join(vd, 'views.json'))):
     gp = os.path.join(vd, '%s_%s.png' % (v['name'], GEN))
@@ -36,10 +36,16 @@ for vd in VDS:
     if g.shape != c.shape:   # model output size can differ by rounding: nearest resize
       yy = (np.arange(c.shape[0]) * g.shape[0] / c.shape[0]).astype(int); xx = (np.arange(c.shape[1]) * g.shape[1] / c.shape[1]).astype(int); g = g[yy][:, xx]
     cloth = erode(np.isin(m, CL) & (u[..., 3] > 0.99), 2)
+    dm = np.isin(m, CL)
+    for _ in range(8): d_ = dm.copy(); d_[1:] |= dm[:-1]; d_[:-1] |= dm[1:]; d_[:, 1:] |= dm[:, :-1]; d_[:, :-1] |= dm[:, 1:]; dm = d_
+    dm &= (u[..., 3] > 0.99) & (u[..., 2] > 0.2)   # what the model repainted (zgen dilates its mask by 8 px too)
     f = np.clip(u[..., 2], 0, 1); w = cloth * f ** P * (f > 0.2)
     r = np.clip((g[..., :3] + 0.03) / (c[..., :3] + 0.03), 0.3, 2.4)
     ix = np.clip((u[..., 0] % 1 * G).astype(int), 0, G - 1); iy = np.clip((u[..., 1] % 1 * G).astype(int), 0, G - 1)
     k = w > 0
+    dhit[(u[..., 1] % 1 * G).astype(int).clip(0, G - 1)[dm], (u[..., 0] % 1 * G).astype(int).clip(0, G - 1)[dm]] = True
+    k = k | (dm & (f > 0.2))   # repainted rim pixels (print leftovers inside the shirt) also carry their ratio
+    w = np.where(k & (w == 0), 0.05 * f ** P, w)
     np.add.at(acc, (iy[k], ix[k]), r[k] * w[k, None]); np.add.at(wsum, (iy[k], ix[k]), w[k]); nv += 1
 print('BAKE views', nv, 'texels hit', int((wsum > 0).sum()))
 rat = np.where(wsum[..., None] > 0, acc / np.maximum(wsum[..., None], 1e-9), 0).astype(np.float32); wt = (wsum > 0).astype(np.float32)
@@ -65,6 +71,12 @@ px = np.empty(W * H * 4, np.float32); base.pixels.foreach_get(px); px = px.resha
 mask = np.isin(cl, CL)
 for _ in range(int(E('BAKE_GROW', '6'))):   # thin leftovers (print text strokes, lavender seam texels) inside the cloth take the new colour too
   g_ = mask.copy(); g_[1:] |= mask[:-1]; g_[:-1] |= mask[1:]; g_[:, 1:] |= mask[:, :-1]; g_[:, :-1] |= mask[:, 1:]; mask = g_
+# texels the model repainted that still hold bright warm print colours (classed skin by the colour test) count as cloth
+di = bpy.data.images.new('dh', G, G); di.pixels.foreach_set(np.repeat(dhit.astype(np.float32)[..., None], 4, -1).ravel()); di.scale(W, H)
+dh = np.empty(W * H * 4, np.float32); di.pixels.foreach_get(dh); dh = dh.reshape(H, W, 4)[..., 0] > 0.5; bpy.data.images.remove(di)
+r_, g_, b_ = px[..., 0], px[..., 1], px[..., 2]; mx_ = np.maximum(np.maximum(r_, g_), b_); mn_ = np.minimum(np.minimum(r_, g_), b_)
+warm = (r_ >= g_) & (r_ > b_) & (mx_ > 0.55) & ((mx_ - mn_) / np.maximum(mx_, 1e-3) > 0.3)
+mask |= dh & warm; print('BAKE print texels', int((dh & warm).sum()))
 px[..., :3] = np.where(mask[..., None], np.clip(px[..., :3] * up, 0, 1), px[..., :3])
 base.pixels.foreach_set(px.ravel()); base.filepath_raw = OUT; base.file_format = 'JPEG' if OUT.lower().endswith('.jpg') else 'PNG'; base.save()
 np.save(OUT + '.cov.npy', (wsum > 0).astype(np.uint8)); print('BAKE_DONE', OUT, 'cloth texels', int(mask.sum()))

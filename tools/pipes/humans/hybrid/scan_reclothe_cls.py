@@ -69,6 +69,22 @@ if len(left):
   for i, f in enumerate(ids): kd.insert(C3[f], i)
   kd.balance()
   for f in left: cls[f] = cls[ids[kd.find(C3[f])[1]]]
+# chest print: small non-top islands (skin/hair/other by colour) lying ON the shirt -> top. An island counts when most
+# of its welded rim is top, it is small, and it sits near the torso axis (arms, neck and face are off-axis or big)
+ax = np.median(C3[cls == 3][:, :2], 0); seen = np.zeros(nt, bool); nfix = 0
+for f0 in np.nonzero((cls != 3) & (cls != 4) & (cls != 5))[0]:
+  if seen[f0]: continue
+  comp = [f0]; seen[f0] = True; i = 0; c0 = cls[f0]
+  while i < len(comp):
+    for g in nb[comp[i]]:
+      if not seen[g] and cls[g] not in (3, 4, 5): seen[g] = True; comp.append(g)
+    i += 1
+  if len(comp) > int(E('RC_PRINT_FACES', '8000')): continue
+  rim = [cls[g] for f in comp for g in nb[f] if cls[g] in (3, 4, 5)]
+  d = np.linalg.norm(C3[comp][:, :2].mean(0) - ax)
+  if len(comp) > 30 and d < 0.3: print('island', len(comp), 'rim top', round(rim.count(3) / max(len(rim), 1), 2), 'd', round(float(d), 3), 'z', round(float(C3[comp][:, 2].mean()), 2))
+  if rim and rim.count(3) / len(rim) >= 0.8 and d < float(E('RC_PRINT_AXIS_M', '0.2')): cls[comp] = 3; nfix += len(comp)
+print('print faces -> top', nfix)
 rep = {n: int((cls == k).sum()) for k, n in enumerate(NAMES)}
 np.savez_compressed(OUT, uv=UV.astype(np.float32), cls=cls.astype(np.int8), z=C3[:, 2].astype(np.float32), names=np.array(NAMES))
 print('RECLOTHE_CLS', OUT, json.dumps(rep))
