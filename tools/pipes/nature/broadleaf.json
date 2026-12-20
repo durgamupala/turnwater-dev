@@ -165,28 +165,28 @@
  "birch": {
   "name": "silver birch (Betula pendula)",
   "height_m": [
-   12,
+   15,
    18
   ],
   "leaf": {
    "kind": "birch",
-   "spray_m": 0.5,
+   "spray_m": 0.6,
    "leaf_m": [
-    0.035,
-    0.055
+    0.028,
+    0.048
    ],
    "petiole_m": 0.015,
    "srgb": [
-    104,
     130,
-    44
+    152,
+    70
    ],
    "twig_srgb": [
     70,
     52,
     46
    ],
-   "inner_shade": 0.25,
+   "inner_shade": 0.3,
    "photo": {
     "spray_m": 0.38,
     "per_cell": [
@@ -199,33 +199,42 @@
     "reach": 0.35,
     "stem": "top",
     "gain_max": 1.45
-   }
+   },
+   "style": "cascade",
+   "twiglets": [
+    7,
+    11
+   ],
+   "fan": 1.55,
+   "nodes": 17,
+   "gravity": 0.07,
+   "single": 0.4
   },
   "tree": {
    "crown_center_frac": 0.6,
-   "crown_rz_frac": 0.4,
+   "crown_rz_frac": 0.42,
    "crown_w_frac": [
-    0.5,
-    0.65
+    0.6,
+    0.72
    ],
-   "lumps": 0.2,
-   "n_lumps": 9,
+   "lumps": 0.22,
+   "n_lumps": 12,
    "bottom_flat": 0.0,
    "pipe_a": 2.5,
    "tip_r": 0.004,
    "twig_end_r": 0.003,
    "leaf_load": 0.2,
    "trunk_d_m": [
-    0.26,
-    0.4
+    0.36,
+    0.5
    ],
    "tube_min_r": 0.006,
    "buttress": 0.05,
    "bark": "bark_platanus",
    "tile_m": 0.6,
    "bark_budget": [
-    11000,
-    1800
+    6500,
+    700
    ],
    "lod1_min_r": 0.03,
    "bark_tint": {
@@ -247,13 +256,7 @@
     "thin_r": [
      0.012,
      0.045
-    ],
-    "base_rgb": [
-     0.22,
-     0.2,
-     0.19
-    ],
-    "base_h": 1.6
+    ]
    },
    "levels": [
     {
@@ -263,64 +266,119 @@
      "trop": 0.1
     },
     {
-     "spacing": 0.33,
-     "start": 0.22,
-     "end": 0.97,
+     "spacing": 0.3,
+     "start": 0.24,
+     "end": 0.96,
      "angle": [
-      45,
-      60
+      38,
+      58
      ],
-     "angle_low": 30,
+     "angle_low": 25,
      "len": [
-      0.5,
-      0.5
+      0.54,
+      0.54
      ],
      "len_h": 1,
-     "len_fall": 0.55,
+     "len_fall": 0.6,
      "seg": 0.5,
      "wobble": 0.12,
      "kink": 0.03,
-     "trop": 0.1,
-     "droop": -0.22,
-     "light": 0.05,
+     "trop": 0.12,
+     "droop": -0.2,
+     "light": 0.1,
      "slack": 1.0
     },
     {
-     "spacing": 0.16,
-     "start": 0.2,
+     "spacing": 0.28,
+     "start": 0.15,
      "angle": [
       40,
-      80
+      75
      ],
      "len": [
-      0.6,
-      1.7
+      1.0,
+      2.6
+     ],
+     "len_fall": 0.4,
+     "seg": 0.4,
+     "wobble": 0.12,
+     "trop": -0.02,
+     "droop": -0.35,
+     "light": 0.04,
+     "slack": 1.12
+    },
+    {
+     "spacing": 0.24,
+     "start": 0.1,
+     "angle": [
+      25,
+      55
+     ],
+     "len": [
+      0.5,
+      1.3
      ],
      "len_fall": 0.3,
-     "seg": 0.45,
-     "wobble": 0.12,
-     "trop": -0.08,
-     "droop": -0.45,
+     "seg": 0.25,
+     "wobble": 0.1,
+     "trop": -0.1,
+     "droop": -0.8,
      "slack": 1.3
     }
    ],
    "cards": {
-    "min_level": 1,
-    "size_m": 0.55,
+    "min_level": 2,
+    "size_m": 0.62,
     "aspect": 1.0,
-    "hang": 0.65,
-    "spacing": 0.13,
-    "from": 0.1,
-    "parent_from": 0.55,
+    "hang": 0.45,
+    "spacing": 0.2,
+    "from": 0.15,
+    "parent_from": 0.5,
     "tip_extra": 1,
-    "budget": 6000,
-    "lod1_cards": 1500,
-    "val_sd": 0.08,
-    "hue_sd": 0.05,
-    "depth_shade": 0.3,
-    "low_shade": 0.15,
-    "jitter": 0.45,
-    "min_z": 2.5
+    "budget": 8000,
+    "lod1_cards": 1800,
+    "val_sd": 0.12,
+    "hue_sd": 0.07,
+    "depth_shade": 0.22,
+    "low_shade": 0.1,
+    "jitter": 0.5,
+    "min_z": 3.0,
+    "size_sd": 0.25,
+    "hang_out": 0.45,
+    "hang_d": 0.35,
+    "hang_nz": 0.55,
+    "nrm_up": 0.35
+   },
+   "tri_max": [
+    18000,
+    4000
+   ],
+   "foot": {
+    "h": [
+     1.0,
+     1.4
+    ],
+    "K": [
+     24,
+     8
+    ],
+    "ring_m": [
+     0.12,
+     0.35
+    ],
+    "fissures": 11,
+    "relief": 0.16,
+    "plate_rgb": [
+     0.08,
+     0.075,
+     0.07
+    ],
+    "fissure_rgb": [
+     0.012,
+     0.011,
+     0.01
+    ],
+    "scurf_m": 0.9
    }
   }
  },

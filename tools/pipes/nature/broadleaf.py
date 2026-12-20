@@ -110,7 +110,20 @@ def tube_mesh(brs, H, rng, lod, minr=None):
       pass
     r0 = rr[0]; K = 12 if r0 > 0.25 else 9 if r0 > 0.1 else 6 if r0 > 0.04 else 4 if r0 > 0.02 else 3
     if lod: K = max(3, K // 2 + 1) if r0 > 0.04 else 3
-    if lod and len(pts) > 3: pts = pts[::2] + ([pts[-1]] if (len(pts) - 1) % 2 else []); rr = rr[::2] + ([rr[-1]] if (len(rr) - 1) % 2 else [])
+    FT = T.get('foot') if b.lvl == 0 and b.parent is None else None
+    if FT:   # old birch foot: rings every ~12 cm up the dark zone (its ragged upper edge and fissures need them), more sides
+      K = FT['K'][lod]; dz = FT['ring_m'][lod]; np_, nr_ = [pts[0]], [rr[0]]
+      for i in range(1, len(pts)):
+        if pts[i - 1].z < FT['h'][1] + 0.5:
+          k = max(1, int(math.ceil((pts[i] - pts[i - 1]).length / dz)))
+          for j in range(1, k): np_.append(pts[i - 1].lerp(pts[i], j / k)); nr_.append(rr[i - 1] + (rr[i] - rr[i - 1]) * j / k)
+        np_.append(pts[i]); nr_.append(rr[i])
+      pts, rr = np_, nr_
+      fz = [rng.uniform(0, 2 * math.pi) for _ in range(4)]; fh = rng.uniform(*FT['h'])
+      edge = lambda th: fh * (1 + 0.22 * math.sin(2 * th + fz[0]) + 0.16 * math.sin(3 * th + fz[1]) + 0.12 * math.sin(7 * th + fz[2]))   # ragged, tongues up
+      nf = FT.get('fissures', 9); fph = [rng.uniform(-0.25, 0.25) for _ in range(nf)]
+    vcol = {}
+    if lod and len(pts) > 3 and not FT: pts = pts[::2] + ([pts[-1]] if (len(pts) - 1) % 2 else []); rr = rr[::2] + ([rr[-1]] if (len(rr) - 1) % 2 else [])
     circ = 2 * math.pi * r0; nt = max(1, round(circ / TILE)); s_m = circ / nt   # metres per texture tile (isotropic)
     up = pts[-1] - pts[0]; up = up.orthogonal().normalized() if up.length > 1e-6 else Vector((1, 0, 0))
     prev = None; vacc = 0.0; tw = b.tint
@@ -125,13 +138,24 @@ def tube_mesh(brs, H, rng, lod, minr=None):
         th = 2 * math.pi * q / K; rad = rr[m]
         if b.lvl == 0 and p.z < 1.2:   # root flare + buttresses
           rad *= 1 + 0.45 * math.exp(-max(p.z, 0) / 0.35) + T.get('buttress', 0.12) * math.cos(5 * th + 0.7) * math.exp(-max(p.z, 0) / 0.5)
+        if FT:   # black fissured foot: plates (ridges) and deep vertical fissures, ragged upper edge
+          ez = edge(th); f = min(1.0, max(0.0, (ez - p.z) / 0.18 + 0.5))
+          ph = nf * th / 2 + fph[int(nf * th / (2 * math.pi)) % nf] * 6 + 0.6 * math.sin(p.z * 3.1 + q)
+          ridge = abs(math.sin(ph)) ** 0.6   # 1 on a plate, 0 in a fissure
+          rad *= 1 + f * FT['relief'] * (ridge - 0.6)
+          v = bm.verts.new(p + rad * (math.cos(th) * x + math.sin(th) * y))
+          c0 = np.array(bark_col(v.co, rr[m], b, rng)[:3]); blk = np.array(FT['plate_rgb']) * (0.75 + 0.5 * ridge) * rng.normal(1, 0.08)
+          blk = blk * ridge + np.array(FT['fissure_rgb']) * (1 - ridge)
+          if p.z > ez and p.z < ez + FT.get('scurf_m', 0.9) and rng.random() < 0.25: blk = np.array(FT['plate_rgb']) * 1.6; f = max(f, rng.uniform(0.4, 0.8))   # grey-black scurf flecks above the edge
+          vcol[v] = tuple(float(z) for z in np.clip(c0 * (1 - f) + blk * f, 0, 1.5)) + (1.0,)
+          ring.append(v); continue
         ring.append(bm.verts.new(p + rad * (math.cos(th) * x + math.sin(th) * y)))
       if prev:
         for q in range(K):
           f = bm.faces.new((prev[0][q], prev[0][(q + 1) % K], ring[(q + 1) % K], ring[q])); tri += 2
           for lo, (uu, vv) in zip(f.loops, ((q / K, prev[1]), ((q + 1) / K, prev[1]), ((q + 1) / K, vacc), (q / K, vacc))):
             lo[uvl].uv = (uu * nt, vv / s_m)
-            lo[cl] = bark_col(lo.vert.co, rr[m], b, rng)
+            lo[cl] = vcol[lo.vert] if lo.vert in vcol else bark_col(lo.vert.co, rr[m], b, rng)
       prev = (ring, vacc)
   bm.normal_update(); me = bpy.data.meshes.new('bark'); bm.to_mesh(me); bm.free()
   for p in me.polygons: p.use_smooth = True
@@ -148,7 +172,7 @@ def bark_col(co, r, b, rng):
     f = C['algae'] * min(1, 0.5 + rng.normal(0, 0.25)); c = c * (1 - f) + np.array(C['algae_rgb']) * f
   return tuple(float(x) for x in np.clip(c, 0, 1.5)) + (1.0,)
 
-def cards_mesh(brs, H, envp, env, rng, lod, cards_all=None):
+def cards_mesh(brs, H, envp, env, rng, lod, cards_all=None, cap=None):
   cz, rz, rx, sq = envp; C = T['cards']; ctr = Vector((0, 0, cz))
   if cards_all is None:
     cards_all = []
@@ -160,6 +184,7 @@ def cards_mesh(brs, H, envp, env, rng, lod, cards_all=None):
       seg = [(b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1)]; L = sum(seg)
       if L < 0.1: continue
       tint = (rng.normal(1, C['val_sd']), rng.normal(0, C['hue_sd']))   # one tint per twig: crowns are patchy
+      if C.get('size_sd'): tint = tint + (float(np.exp(rng.normal(0, C['size_sd']))),)   # sprays differ in size per twig (birch v3)
       s = tlo * L + rng.uniform(0, C['spacing'])
       while s <= L + 1e-6:
         q = s; i = 0
@@ -169,21 +194,23 @@ def cards_mesh(brs, H, envp, env, rng, lod, cards_all=None):
         s += C['spacing'] * rng.uniform(0.7, 1.3)
       for _ in range(C.get('tip_extra', 1) if b.pts[-1].z > C.get('min_z', 0) else 0): cards_all.append((b.pts[-1], (b.pts[-1] - b.pts[-2]).normalized(), tint))
     rng.shuffle(cards_all)
-  cards = cards_all[:C['budget']] if not lod else cards_all[:min(C['lod1_cards'], int(0.3 * min(len(cards_all), C['budget'])))]
+  cap = cap if cap is not None else 10 ** 9
+  cards = cards_all[:min(C['budget'], cap)] if not lod else cards_all[:min(C['lod1_cards'], cap, int(0.3 * min(len(cards_all), C['budget'])))]
   scale = C['size_m'] * (math.sqrt(min(len(cards_all), C['budget']) / len(cards)) * 0.95 if lod else 1.0)
   bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); cl = bm.loops.layers.float_color.new('Color'); nrm_out = []
   cells = 2; hang = C.get('hang', 0)
-  for p, d, (vv, hh) in cards:
+  for p, d, tn in cards:
+    vv, hh = tn[:2]; ksz = tn[2] if len(tn) > 2 else 1.0
     o = Vector((p.x / rx, p.y / (rx * sq), (p.z - cz) / rz)); out = Vector((o.x, o.y, o.z * 0.6)).normalized() if o.length > 1e-6 else UP
     nz = Vector(rng.normal(0, 1, 3)) * C.get('jitter', 0.35)
     if hang:   # birch: sprays hang from the twig (card axis down and a little out), face out
-      ax = (Vector((0, 0, -1)) * hang + out * 0.35 + d * 0.2 + nz * 0.4).normalized()
+      ax = (Vector((0, 0, -1)) * hang + out * C.get('hang_out', 0.35) + d * C.get('hang_d', 0.2) + nz * C.get('hang_nz', 0.4)).normalized()
       nrm = (out + nz * 0.6); nrm.z *= 0.3
     else:
       ax = (d * 0.6 + out * 0.5 + UP * 0.35 + nz * 0.6).normalized()
       nrm = out * 0.6 + UP * 0.5 + nz
     nrm = (nrm - ax * nrm.dot(ax)); nrm = nrm.normalized() if nrm.length > 1e-4 else ax.orthogonal().normalized()
-    side = ax.cross(nrm).normalized(); sz = scale * float(rng.uniform(0.8, 1.2)); w = sz * C.get('aspect', 1.0)
+    side = ax.cross(nrm).normalized(); sz = scale * ksz * float(rng.uniform(0.8, 1.2)); w = sz * C.get('aspect', 1.0)
     base = p - ax * sz * 0.08
     vs = [bm.verts.new(base - side * w / 2), bm.verts.new(base + side * w / 2), bm.verts.new(base + side * w / 2 + ax * sz), bm.verts.new(base - side * w / 2 + ax * sz)]
     f = bm.faces.new(vs); f.normal_update()
@@ -198,7 +225,7 @@ def cards_mesh(brs, H, envp, env, rng, lod, cards_all=None):
     for lo in f.loops:
       k = vs.index(lo.vert); u, v = uvs[k]; lo[uvl].uv = (cu + (0.002 + u * 0.996) / cells, cv + (0.002 + v * 0.996) / cells)
       lo[cl] = tuple(float(x) for x in np.clip(col, 0, 1.2)) + (1.0,)
-    nrm_out.append(((f.normal * 0.6 + out * 0.4).normalized()))
+    nrm_out.append(((f.normal * 0.6 + out * 0.4 + UP * C.get('nrm_up', 0.0)).normalized()))   # nrm_up: sky-lit look on hanging sprays
   me = bpy.data.meshes.new('leaves'); bm.to_mesh(me); bm.free()
   ln = []
   for pi, poly in enumerate(me.polygons):
@@ -262,7 +289,8 @@ for vi, seed in enumerate(SEEDS):
     bme, tb = tube_mesh(brs, H, rng, lod); mr = T.get('lod1_min_r', 0.03) if lod else T['tube_min_r']
     while tb > T.get('bark_budget', [11000, 1800])[lod]:   # over budget: drop the thinnest wood first (the leaf sprays carry twigs)
       bpy.data.meshes.remove(bme); mr *= 1.12; bme, tb = tube_mesh(brs, H, rng, lod, mr)
-    lme, cards_all, tl = cards_mesh(brs, H, envp, env, rng, lod, cards_all)
+    cap = (T['tri_max'][lod] - tb) // 2 if T.get('tri_max') else None   # whole-tree triangle cap (bark first, sprays fill the rest)
+    lme, cards_all, tl = cards_mesh(brs, H, envp, env, rng, lod, cards_all, cap)
     ob = bpy.data.objects.new('b', bme); ol = bpy.data.objects.new('l', lme)
     for o in (ob, ol): bpy.context.scene.collection.objects.link(o)
     bme.materials.append(MB); lme.materials.append(ML)

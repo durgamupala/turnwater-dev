@@ -89,6 +89,34 @@ def spray(cell):
       for j in range(2):
         p = pts[int(rng.integers(1, 5))]; aa = a + (1 if j else -1) * U(0.6, 1.3)
         items.append((rng.random(), lambda p=p, aa=aa: leaf(dr, p, aa, U(*lm) * PX * 0.8, kind, col(base_c, 12), 1.0)))
+  elif L.get('style') == 'cascade':
+    # mature silver birch (v3): a short twig from the attachment (bottom centre) splits into 5-9 fine whippy
+    # twiglets that splay out and then fall (in the cell 'up' = world down, the card hangs by its stem end), so one
+    # card is a broad rounded curtain of leaves, not a single combed streak; leaves alternate at every node on
+    # 1-2 cm petioles and hang along the twiglet. Each cell has its own small hue/value shift (crown not one green).
+    cshift = np.array([rng.normal(1, 0.06)] * 3) * np.array([1 + rng.normal(0, 0.04), 1, 1 - rng.normal(0, 0.06)])
+    base_c = base_c * cshift
+    a0 = up + U(-0.12, 0.12); trunk = path((W / 2, W - 1), a0, W * U(0.14, 0.22), 6, 0.05)
+    items.append((0, lambda pts=trunk: stem(dr, pts, 0.0035 * PX, 0.0022 * PX, twig)))
+    nt = int(rng.integers(*L.get('twiglets', [5, 9]))); fan = L.get('fan', 1.0)
+    for k in range(nt):
+      st = trunk[int(rng.integers(2, len(trunk)))] if k else trunk[-1]
+      side = (k - (nt - 1) / 2) / max(1, (nt - 1) / 2)   # -1 .. 1 across the fan
+      a = a0 + side * fan * U(0.7, 1.05) + rng.normal(0, 0.12); ln = W * U(0.5, 0.8) * (1 - 0.2 * abs(side))
+      n = L.get('nodes', 16); pts = [st]; aa = a
+      for i in range(n):   # splay out, then gravity pulls the whip toward cell 'up' (world down)
+        aa += rng.normal(0, 0.05); aa += (up - aa) * L.get('gravity', 0.09)
+        pts.append((pts[-1][0] + math.cos(aa) * ln / n, pts[-1][1] + math.sin(aa) * ln / n))
+      pts = [(min(W - 8, max(8, x)), min(W - 1, max(8, y))) for x, y in pts]
+      items.append((0, lambda sp=pts: stem(dr, sp, 0.0018 * PX, 0.0008 * PX, twig)))
+      for i in range(1, len(pts)):
+        d = (pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); ta = math.atan2(d[1], d[0])
+        for rep in range(1 if rng.random() < L.get('single', 0.6) else 2):   # short spurs carry 2 leaves
+          sgn = 1 if (i + rep) % 2 else -1; la = ta + sgn * U(0.5, 1.2); la += (up - la) * 0.25   # leaves hang
+          pl = L.get('petiole_m', 0.015) * PX * U(0.7, 1.3); p0 = pts[i]; p1 = (p0[0] + math.cos(la) * pl, p0[1] + math.sin(la) * pl)
+          sz = U(*lm) * PX * (1 - 0.35 * i / n)   # young leaves near the whip tip are smaller
+          items.append((0.1, lambda p0=p0, p1=p1: dr.line([p0, p1], fill=tuple(twig) + (255,), width=max(2, int(0.0012 * PX)))))
+          items.append((rng.random(), lambda p1=p1, la=la, sz=sz: leaf(dr, p1, la + rng.normal(0, 0.3), sz, kind, col(base_c, 14), 1.0)))
   else:
     # birch: fine twig hanging DOWN the card (card is hung by its top: stem end at the bottom centre is the twig's
     # attachment, the spray falls away from it), alternate leaves on 1-2 cm petioles; alder: stiff shoot, upward
