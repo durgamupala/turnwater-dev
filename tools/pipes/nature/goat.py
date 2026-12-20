@@ -225,12 +225,23 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
     bs = next(n for n in nt0.nodes if n.type == 'BSDF_PRINCIPLED')
     for l_ in list(bs.inputs['Roughness'].links): nt0.links.remove(l_)
     bs.inputs['Roughness'].default_value = CO['rough']; bs.inputs['Specular IOR Level'].default_value = CO.get('spec', 0.25)
+  PAL = None
   if CO.get('decarve', 0) > 0:
     from scipy.ndimage import gaussian_filter
     W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels)
     rgb = px[..., :3]; L = rgb.mean(2, keepdims=True) + 1e-4; ch = rgb / L
     Lb = gaussian_filter(L[..., 0], CO.get('decarve_px', 5))[..., None]; k = CO['decarve']
     L2 = Lb + (1 - k) * (L - Lb); px[..., :3] = np.clip(ch * L2 * CO.get('gain', 1.0), 0, 1); IMG.pixels.foreach_set(px.ravel()); IMG.update()
+  PAL = CO.get('palette')
+  if PAL:   # two-tone coat: flatten the scan's large-scale tone + most of its tint to a bright neutral (fine hair detail kept); colour comes from COLOR_0 regions
+    from scipy.ndimage import gaussian_filter
+    W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels)
+    rgb = px[..., :3]; L = rgb.mean(2) + 1e-4; msk = (L > 0.03).astype(np.float32); sg = PAL.get('flatten_px', 40)
+    Lw = gaussian_filter(L * msk, sg) / (gaussian_filter(msk, sg) + 1e-4)
+    g = PAL.get('neutral', 0.8); det = np.clip(L / (Lw + 1e-4), 0, 3) ** PAL.get('detail', 1.0)
+    ch = rgb / L[..., None]; ck = PAL.get('chroma_keep', 0.35); ch = 1 + ck * (ch - 1)
+    px[..., :3] = np.clip(ch * (g * det)[..., None], 0, 1) * msk[..., None] + rgb * (1 - msk[..., None]); IMG.pixels.foreach_set(px.ravel()); IMG.update()
+    PAL['_g_lin'] = float(lin([g * 255])[0])
   me = body.data; nl = len(me.loops); lv = np.zeros(nl, int); me.loops.foreach_get('vertex_index', lv)
   mw = np.array(body.matrix_world); Vw = np.array([v.co[:] for v in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
   Nw = np.array([v.normal[:] for v in me.vertices]) @ mw[:3, :3].T; Nw /= np.linalg.norm(Nw, axis=1)[:, None] + 1e-9
@@ -257,8 +268,20 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
   white = np.zeros(nl, bool)
   for i, poly in enumerate(me.polygons):
     if pm[i] != 0: white[poly.loop_start:poly.loop_start + poly.loop_total] = True
-  fl = np.clip(f[lv], 0, 1); fl[white] = 1.0
-  col = np.repeat(fl[:, None], 4, 1).astype(np.float32); col[:, 3] = 1
+  if PAL:   # RGB: base -> dark (dark weight) -> pale (pale weight), as multipliers over the neutral texture
+    gl = PAL['_g_lin']; cb, cd, cp = (lin(PAL[k_]) / gl for k_ in ('base', 'dark', 'pale'))
+    if PAL.get('back'):   # back/upper flank a touch darker+greyer than the pale side (wild-goat saddle)
+      up = torso * np.clip((zf - PAL.get('back_z', 0.62)) / 0.08, 0, 1); cbv = cb[None, :] * (1 - up[:, None]) + (lin(PAL['back']) / gl)[None, :] * up[:, None]
+    else: cbv = np.repeat(cb[None, :], len(f), 0)
+    c = cbv * (1 - dark[:, None]) + cd[None, :] * dark[:, None]; c = c + pale[:, None] * (cp[None, :] - c) * CO.get('pale', 0.6)
+    c *= (1 + CO.get('mottle', 0.04) * rng.standard_normal(len(f)))[:, None]
+    hz = (zf > SPEC.get('horn_z', 0.74) + 0.04) * (al > 0.8)   # horns keep their own colour (texture was neutralised)
+    c[hz > 0] = lin(PAL.get('horn', [128, 112, 92])) / gl
+    cl = np.clip(c[lv], 0, 1); cl[white] = 1.0
+    col = np.ones((nl, 4), np.float32); col[:, :3] = cl
+  else:
+    fl = np.clip(f[lv], 0, 1); fl[white] = 1.0
+    col = np.repeat(fl[:, None], 4, 1).astype(np.float32); col[:, 3] = 1
   ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca.data.foreach_set('color', col.ravel())
   for mat in me.materials:
     tn = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None); bc = tn.inputs['Base Color']
