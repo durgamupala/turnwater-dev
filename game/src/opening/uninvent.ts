@@ -55,6 +55,7 @@ export class Unmaking {
     if (this.done || this.anim) return false;
     const a = this.models[this.step], b = this.models[this.step + 1];
     const ba = new THREE.Box3().setFromObject(a.root), bb = new THREE.Box3().setFromObject(b.root);
+    { const p = ba.getCenter(new THREE.Vector3()); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y, z: p.z } })); }   // sound (src/audio)
     b.root.visible = true; this.anim = { t: 0, out: dissolvable(a.root, ba, 1), inn: dissolvable(b.root, bb, -1) }; return true;
   }
   update(dt: number) {

@@ -4,6 +4,7 @@
 import { SCENES, ORDER } from './scenes';
 import { settings, saveSettings, graphicsParams, local, Settings } from './settings';
 import { t, LANGS, Key } from './strings';
+import { audio } from '../audio/audio';
 
 const svg = (d: string, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -183,6 +184,7 @@ function openInstall() {
 // ---------- title ----------
 function startTitle() {
   $('title').classList.add('on');
+  void audio.music('theme', 0.9);   // starts on the first tap (iPhone rule); prefetched meanwhile
   const last = local.get('last'); const cont = last && SCENES[last] && last !== 'highward' && last !== 'orbit' ? last : null;
   const go = cont ?? 'highward'; const s = SCENES[go];
   $('tPlayL').textContent = cont ? t('continue') : t('play'); $('tPlayS').textContent = `${s.kicker} \u00b7 ${s.name}`;
@@ -191,6 +193,9 @@ function startTitle() {
   if (!standalone && ios) $('tInstall').classList.add('on');
   $('tInstall').onclick = openInstall;
 }
+
+// menu buttons click softly (sound effects level)
+document.addEventListener('click', (e) => { const b = (e.target as HTMLElement)?.closest?.('button, a'); if (b && !(b.id === 'holdBtn')) audio.ui(b.classList.contains('pri') ? 'confirm' : 'click'); }, true);
 
 // ---------- pause ----------
 const pauseBtn = h('button', '', ICON.pause); pauseBtn.id = 'pauseBtn'; pauseBtn.setAttribute('aria-label', t('paused'));

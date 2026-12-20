@@ -9,6 +9,7 @@ import { SunShadows } from '../world/shadows';
 import { CAMP } from '../world/camp';
 import { farLand } from '../world/farland';
 import { Unmaking, CHAINS, TimePowers } from '../opening/uninvent';
+import { highwardSound } from '../audio/scene';
 
 (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -106,6 +107,8 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const meter = new Meter(); let first = true, t = 0;
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
+  const brBox = new THREE.Box3().setFromObject(br.root); brBox.expandByScalar(0.5);
+  const sound = highwardSound({ tram: () => tram, onBridge: (p) => brBox.containsPoint(new THREE.Vector3(p.x, p.y - eye + 0.3, p.z)) });
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
@@ -116,6 +119,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (fly) { pos.x = nx; pos.z = nz; pos.y += mv.z; }
     else if (mv.x || mv.y) { const g = groundAt(nx, nz, pos.y - eye); if (g !== null && g < pos.y - eye + 0.45) { pos.x = nx; pos.z = nz; pos.y = g + eye; } }
     camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
+    if (!fly) sound.update(dtReal, camera, pos, powers.holding);
     // the tram runs the rope out and back (4 min a round), hanger on the rope
     if (tram) { const u = 0.5 - 0.5 * Math.cos(t * Math.PI / 120); const p = ropeA.clone().lerp(ropeB, u); p.y -= tram.userData.hang; tram.position.copy(p); tram.rotation.y = -Math.atan2(ropeB.z - ropeA.z, ropeB.x - ropeA.x); }
     terrain.update(new THREE.Vector3(pos.x, terrain.heightAt(pos.x, pos.z), pos.z));

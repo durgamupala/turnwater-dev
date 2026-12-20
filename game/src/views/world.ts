@@ -13,6 +13,7 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
+import { valleySound } from '../audio/scene';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -97,6 +98,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
+  const sound = valleySound({ storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
@@ -114,6 +116,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
     camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
+    if (!fly) sound.update(dtReal, camera, pos, day ? day.hour : null, powers.holding, echoOn);
     terrain.update(pos); scatter?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }

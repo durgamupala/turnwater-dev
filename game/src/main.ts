@@ -39,7 +39,8 @@ async function boot() {
   else if (view === 'highward') ({ scene, camera, update } = await makeHighward(renderer, look));
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); o.update(dt, true); };
-    (window as any).__ready = 'orbit'; (window as any).__viewReady = 'orbit';
+    (window as any).__ready = 'orbit';
+    void import('./audio/audio').then(({ audio }) => audio.music('theme', 0.7)); (window as any).__viewReady = 'orbit';
   }
   const clock = new THREE.Clock();
   // ?stats: frame time, draw calls and triangles for the whole frame (all Look passes), for phone budgets
