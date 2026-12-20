@@ -500,7 +500,4 @@ vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/too
 # Delivers: maps/ (albedo 8192 + webp, normal, clouds, mask, lights), surface_gate.json (tile_grid), planet/hydro/lights gates, veyra vs earth renders, full-disk + crescent photo verdicts.
 planetv6: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planetv6 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planetv6/maps /workspace/results/planetv6/game 4096
 
-# 20 Dec (ld250h, nature): owner card "1 L40S pod for 4 h": photo-real leaf sprays (oak, birch, alder, hazel, reed, meadow grass heads). Single-purpose pod plants20, ONLY='comfy|plants20a|plants20z'.
-# Delivers: results/plants20a/<id>/<id>_atlas.png + leafgen.json + cands/*.png (raw candidates for CPU re-cut). plants20z removes the pod 7 min after (results pushed by then).
-plants20a@plants20: d=/workspace/br/ld250h; rm -rf $d; git clone -q --depth 1 -b claude/project-thread-ld250h https://github.com/durgamupala/turnwater-dev $d && cd $d && bash $d/tools/pipes/nature/leafgen_v2.sh /workspace/results/plants20a
-plants20z@plants20: setsid nohup bash -c 'sleep 420; runpodctl remove pod $RUNPOD_POD_ID' > /dev/null 2>&1 < /dev/null &
+# 20 Dec (ld250h, nature): plants20 (L40S im1rohjcda6kjh, 12:21-12:42 UTC, ~$0.4) ran plants20a (6 leaf-spray/stem atlases + 96 raw cands -> agole pipes/plants20) and was stopped; lines removed.
