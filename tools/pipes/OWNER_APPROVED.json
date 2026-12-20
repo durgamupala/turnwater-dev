@@ -188,9 +188,9 @@
    "pipeline": "nature",
    "job": "CPU build 20 Dec (nature)",
    "sheet": "p49/results/nature1r2b/photo/OWNER_wild_horse_field.jpg",
-   "review_image": "review/nature_release1_19dec/wild_horse_v4_cpu_20dec.jpg",
-   "decided": "2026-12-20T14:10Z",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v4 asset thread, by eye: warm dun coat, dark points, open eye, no pale mane chips; best game horse so far. Still PRELAUNCH: mane is a blotchy dark mass (no single strands, few dark chips at withers on LOD2), coat smooth, barrel very round (post-launch). Redo: mane with visible strands and lighter strand tips."
+   "review_image": "review/nature_release1_19dec/wild_horse_v5_cpu_20dec.jpg",
+   "decided": "2026-12-20T15:05Z",
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v5 asset thread, by eye: warm dun, dark points, open eye, slimmer barrel; side views read as a real dun pony. Still PRELAUNCH only for the mane: a blotchy dark mass with no single strands (few chips at withers on LOD2). Redo: visible strands with lighter tips."
   },
   "giant_banded": {
    "status": "final",
@@ -419,13 +419,12 @@
    "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
   },
   "aurochs_ox": {
-   "status": "rethink",
+   "status": "postlaunch",
    "pipeline": "nature",
-   "job": "nature1",
-   "sheet": "p39/results/nature1/photo/OWNER_aurochs_ox_field.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
-   "decided": "2026-12-13T02:53Z",
-   "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/wild_ox_v2_new_body_20dec.jpg",
+   "decided": "2026-12-20T15:00Z",
+   "note": "Decided by asset thread on the owner bar, by eye on 8 field views + close-ups: reads as a real black-brown wild ox in every field view (de-carved coat, dark hooves, lidded eyes, pale-tipped horns). animal_check + world_rules PASS. POSTLAUNCH notes: muzzle is a pale flat block at close range, a few lumpy coat folds on the flank, rear view tail plain."
   },
   "bath_tub": {
    "status": "rethink",
@@ -851,9 +850,9 @@
    "status": "prelaunch",
    "pipeline": "highward/buildings",
    "job": "CPU build 20 Dec, no pod",
-   "review_image": "review/highward_19dec/e8_highward_tower_v3_roof.png",
-   "decided": "2026-12-20T14:20Z",
-   "note": "Asset thread, by eye: v2 street shot read like a real curtain-wall block; v3 adds sill streaks, louvred plant room, roof units/rooflights/walkway (roof reads right from above, a bit sparse). PRELAUNCH until the photo check on the 11 eye-checked glass-building refs passes (unchecked set -5.04, bar -4)."
+   "review_image": "review/highward_19dec/e8_highward_tower_v4_roof.png",
+   "decided": "2026-12-20T14:45Z",
+   "note": "Asset thread, by eye: reads like a real curtain-wall block (v2 street shot); v3/v4 add sill streaks, plant room, roof kit + hatch. PRELAUNCH: CPU photo on the 11 eye-checked refs best -6.4 / rank 0.08 over 8 shot variants. Refs are dramatic upward views of blue reflective glass towers (a different building type), so the bar is set by an off-type ref set: needs mid-century curtain-wall/slab-block refs before tuning further."
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
@@ -869,6 +868,37 @@
    "review_image": "review/nature_release1_19dec/red_deer_stag_game_model_before_after_real.jpg",
    "decided": "2026-12-20T14:10Z",
    "note": "Decided by asset thread on the owner bar, by eye: stag colour and antlers read right next to a real red deer; animal_check/world_rules/glb_audit PASS. PRELAUNCH: coat reads carved/sculpted with lumpy neck mane at close range, legs a touch thick at the hock; use for herds at 30 m+. Redo: fur normal + sheen like the horse v3, smoother neck ruff."
+  },
+  "windbreak_brush": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak of stakes and leafy branches; reads real by eye. Later: more leaf variation, ground litter at the base."
+  },
+  "windbreak_hide": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak with hides; hides read a bit flat/stiff (no sag between stakes)."
+  },
+  "drying_rack": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. pole rack with a hide and drying strips; strips evenly spaced and uniform."
+  },
+  "stone_fire_pit": {
+   "status": "postlaunch",
+   "pipeline": "scan (CC0)",
+   "job": "Poly Haven download 20 Dec",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Real photogrammetry scan used as the ch1 camp hearth (launch lead). POSTLAUNCH: a modern-looking neat stone ring; later an era I hearth with charred logs/ash on top."
   }
  }
 }
