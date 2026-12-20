@@ -8,7 +8,7 @@ if sys.argv[1] == '--kill': print(gql('mutation($i:PodTerminateInput!){podTermin
 name = sys.argv[1]; assert name.isalnum()
 boot = 'https://raw.githubusercontent.com/durgamupala/turnwater-dev/%s/tools/pipes/humans/hair/pod_hair.sh' % SRC
 for g in (sys.argv[2] if len(sys.argv) > 2 else 'NVIDIA RTX A6000,NVIDIA L40S,NVIDIA RTX 6000 Ada Generation').split(','):
-  inp = {'cloudType': 'SECURE', 'gpuCount': 1, 'gpuTypeId': g, 'name': 'tw-hair-' + name, 'containerDiskInGb': 60, 'volumeInGb': 0,
+  inp = {'cloudType': 'SECURE', 'gpuCount': 1, 'gpuTypeId': g, 'name': 'tw-hair-' + name, 'containerDiskInGb': 60, 'volumeInGb': 0, 'minCudaVersion': '12.8',
          'imageName': 'runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04', 'startSsh': False,
          'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
          'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
