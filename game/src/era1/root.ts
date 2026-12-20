@@ -89,6 +89,9 @@ export class RootChapter {
       pin.style.display = 'block'; pin.style.left = `${(cx * 0.5 + 0.5) * innerWidth}px`; pin.style.top = `${(-THREE.MathUtils.clamp(behind ? 0.2 : p.y, -0.5, 0.6) * 0.5 + 0.5) * innerHeight}px`;
       const m = dist > 950 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist / 10) * 10} m`;
       pin.innerHTML = `${edge && sx < 0 ? '\u2039 ' : ''}${NAMES[s.site.kind]}${edge && sx > 0 ? ' \u203a' : ''}<br><span style="font-size:11px;opacity:.8">${m}</span>`; }
+    // pins never overlap: one that would sit on an earlier one steps up two lines
+    const placed: [number, number][] = []; for (const pin of this.pins) { if (pin.style.display === 'none') continue; const x = parseFloat(pin.style.left); let y = parseFloat(pin.style.top);
+      for (let k = 0; k < 4 && placed.some(([px, py]) => Math.abs(px - x) < 150 && Math.abs(py - y) < 34); k++) y -= 36; pin.style.top = `${y}px`; placed.push([x, y]); }
   }
   private say(t: string) { this.msg.textContent = t; this.msg.style.opacity = '1'; this.msgT = 3.5; }
   private drawHud() { this.hud.innerHTML = 'FIND WHERE FIRE CAN STILL BEGIN<br>' + this.states.map((s) => `${s.found ? '◆' : '◇'} ${NAMES[s.site.kind].toLowerCase()}`).join('<br>'); }
