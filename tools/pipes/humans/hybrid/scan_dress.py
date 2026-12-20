@@ -445,6 +445,13 @@ if SO:
       NP[idx] = P[idx] + dirs * dl[:, None]; n_ += int((dl > 1e-4).sum())
     Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; o.data.vertices.foreach_set('co', loc.ravel()); o.data.update()
     print('DRESS shoe over', o.name, n_, flush=True)
+    SSM = int(E('DRESS_SHOE_SMOOTH', '0'))
+    if SSM:   # v8z review: X-shaped pinch creases on the heels read as folded paper; relax the upper (not the sole)
+      zf = float(P[:, 2].min()) + float(E('DRESS_SHOE_SMOOTH_Z', '0.012'))
+      _b = bmesh.new(); _b.from_mesh(o.data); _b.verts.ensure_lookup_table(); Mw = o.matrix_world
+      vs_ = [v for v in _b.verts if (Mw @ v.co).z > zf and not v.is_boundary]
+      for _ in range(SSM): bmesh.ops.smooth_vert(_b, verts=vs_, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+      _b.to_mesh(o.data); _b.free(); o.data.update(); print('DRESS shoe smooth', len(vs_), flush=True)
 # ANKLE WRAP (20 Dec v8d review: saw-tooth boot tops with a dark gap where the legging goes in): a hide thong wrap
 # round each moccasin collar, from DRESS_ANKLE_LO cm below the collar top to DRESS_ANKLE_HI above, over the outer of
 # shoe/legging + 2 mm (rays from the calf axis), weights from the shoe.
