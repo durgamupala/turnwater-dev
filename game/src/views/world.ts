@@ -59,7 +59,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
   let eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
-  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true;
+  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true; let sprintT = 0, sprintK = 0;
   if (/storm/.test(sky.time)) meter.target = 0.3;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
@@ -125,7 +125,11 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
-    const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
+    // sprint: full stick (or Shift) held past 1 s ramps from a run (3.6 m/s) to a hard run (6.5 m/s) over 1.5 s, so the
+    // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
+    sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
+    sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
+    const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     // wading: water slows you; past chest depth (1.1 m) the river stops you (no swimming yet)
     const wet = (x: number, z: number) => Math.max(0, terrain.waterAt(x, z) - terrain.heightAt(x, z));
