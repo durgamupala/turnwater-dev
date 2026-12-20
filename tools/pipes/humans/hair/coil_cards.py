@@ -81,6 +81,15 @@ SEG = int(opt('--seg', '6')); idx = np.linspace(0, K - 1, SEG + 1).round().astyp
 hc = np.array([float(x) for x in opt('--head', ','.join(map(str, np.r_[H[:, 0, :2].mean(0), H[:, 0, 2].max() - 0.12])) ).split(',')])
 tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
 out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+HUG = float(opt('--hug', '0'))   # pull card spines toward the scalp (tribe sheet A 20 Dec: short/tied cards stood off the head like paper flakes)
+if HUG > 0:
+  _d = ((S - S[:, :1]) * out).sum(2, keepdims=True); S = S - HUG * np.maximum(_d, 0) * out
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+STAND = float(opt('--stand-max', '0'))   # drop ringlets that still stand off the head (flyaway sticks on tribe sheet B)
+if STAND > 0:
+  _r0 = np.linalg.norm(S[:, :1] - hc, axis=2); _ok = (np.linalg.norm(S - hc, axis=2) - _r0).max(1) < STAND
+  S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['stand_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
 WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
