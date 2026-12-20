@@ -26,7 +26,7 @@ C = wpos(coat); hem = float(np.percentile(C[:, 2], 1.5))   # tunic hem height (l
 zt = hem + E('SKIRT_OVERLAP_CM', '5') / 100
 kz = float(bh('calf_l').z); hz = float(bh('thigh_l').z); zb = hz - (hz - kz) * E('SKIRT_KNEE_FRAC', '0.45')
 N = int(E('SKIRT_N', '96')); ease = E('SKIRT_EASE_CM', '1.8') / 100; flare = E('SKIRT_FLARE_CM', '3.5') / 100
-rows = max(4, int(round((zt - zb) / 0.01))); zs = np.linspace(zt, zb, rows + 1)
+rows = max(4, int(round((zt - zb) / E('SKIRT_ROW_CM', '1.0') * 100))); zs = np.linspace(zt, zb, rows + 1)
 leg = (armw < 0.2)
 ang = np.linspace(0, 2 * math.pi, N, endpoint=False); U = np.stack([np.cos(ang), np.sin(ang)], 1)
 def hull_r(Q, c):
@@ -40,12 +40,21 @@ def hull_r(Q, c):
       t, s_ = np.linalg.solve(M_, a_ - c)
       if t > 0 and -1e-6 <= s_ <= 1 + 1e-6: r[k] = max(r[k], t)
   return r
-rng = np.random.default_rng(3); V = []; cprev = None
+rng = np.random.default_rng(3); V = []; cprev = None; RR = []; CC = []
 for i, z in enumerate(zs):
   m = leg & (np.abs(P[:, 2] - z) < 0.012)
   Q = P[m, :2]; c = Q.mean(0) if cprev is None else cprev   # one centre down the skirt (no wobble)
-  cprev = c; r = hull_r(Q, c)
-  t = i / rows; r = r + ease + flare * t ** 1.3
+  cprev = c; RR.append(hull_r(Q, c)); CC.append(c)
+# HANG (20 Dec v7 review: stacked ridges under the seat = the tube followed the body in under the buttocks): below
+# each direction's widest point the hide hangs, it does not tuck in; it may narrow by SKIRT_TAPER_MM per 1 cm row
+RR = np.array(RR); TP = E('SKIRT_TAPER_MM', '1.5') / 1000 * E('SKIRT_ROW_CM', '1.0')
+for i in range(1, len(RR)): RR[i] = np.maximum(RR[i], RR[i - 1] - TP)
+from scipy.ndimage import uniform_filter1d as _uf   # rows: hull radius noise row to row read as horizontal bands
+for _ in range(int(E('SKIRT_RSMOOTH', '0'))): RR = _uf(RR, 5, axis=0, mode='nearest'); RR = _uf(RR, 3, axis=1, mode='wrap')
+for i, z in enumerate(zs):
+  c = CC[i]; t = i / rows; r = RR[i] + ease + flare * t ** 1.3
+  FA = E('SKIRT_FOLDS_CM', '0') / 100   # soft hanging folds: radial waves that grow toward the hem (hide falls in a few broad folds)
+  if FA > 0: r = r + FA * t ** 1.5 * (0.6 * np.sin(ang * 7 + 0.4) + 0.4 * np.sin(ang * 11 + 2.1))
   zz = np.full(N, z)
   if i == rows: zz = zz + E('SKIRT_HEM_CM', '0.6') / 100 * np.sin(ang * 7 + 1.3) * rng.uniform(0.6, 1, N)   # soft cut hem (spiky noise showed dark slivers)
   V += [(c[0] + r[k] * U[k, 0], c[1] + r[k] * U[k, 1], zz[k]) for k in range(N)]

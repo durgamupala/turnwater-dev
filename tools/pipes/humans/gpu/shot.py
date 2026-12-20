@@ -1,9 +1,13 @@
 # Render a scan_fibres .blend (figure '<id>_scan_posed' + fibre hair) from one camera; GPU when there is one.
 # blender -b -P shot.py -- BLEND OUT.png YAW DIST LENS DZ [SPP]     env SHOT_SCALE (1 = 700x800), GPU 1/0
+#   SHOT_HIDE=regex hides matching objects (isolate which mesh makes a defect)
 #   DZ = how far below the top of the head the camera aims; the camera sits level with that point
 import bpy, sys, os, numpy as np
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--') + 1:]; bpy.ops.wm.open_mainfile(filepath=A.pop(0)); out, yaw, DI, lens, dz = A[0], float(A[1]), float(A[2]), float(A[3]), float(A[4]); spp = int(A[5]) if len(A) > 5 else 96
+import re as _re
+for _o in bpy.data.objects:
+  if os.environ.get('SHOT_HIDE') and _re.search(os.environ['SHOT_HIDE'], _o.name): _o.hide_render = True
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; S = float(os.environ.get('SHOT_SCALE', '1'))
 sc.render.resolution_x = int(700 * S); sc.render.resolution_y = int(800 * S); sc.view_settings.view_transform = 'AgX'
 if os.environ.get('GPU', '1') == '1':

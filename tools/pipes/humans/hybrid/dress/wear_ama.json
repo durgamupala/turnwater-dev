@@ -3359,7 +3359,7 @@
    "kind": "shell",
    "build_pose": "Idle_Loop@0.5*0.65",
    "material": "smoked_buckskin",
-   "ease": 0.012,
+   "ease": 0.028,
    "thickness": 0.002,
    "hem_amp": 0.0,
    "hem_freq": 5.0,
@@ -3454,7 +3454,7 @@
        0.7,
        -1
       ],
-      "offset": -0.07,
+      "offset": -0.012,
       "local": 0.17
      }
     ]
@@ -3483,7 +3483,21 @@
    },
    "pit_frac": 0.35,
    "convex": 1.0,
-   "sewn": [],
+   "sewn": [
+    {
+     "k": "seamline",
+     "line": "side",
+     "from": 0.04,
+     "to": 0.5,
+     "col": [
+      0.3,
+      0.22,
+      0.15
+     ],
+     "pitch": 0.011,
+     "w": 0.0035
+    }
+   ],
    "cuffs": [
     {
      "h": 0.06,
@@ -3496,7 +3510,7 @@
    ],
    "sleeve_ease": 0.008,
    "drape_low": 1.0,
-   "smooth_out": 8
+   "smooth_out": 14
   },
   {
    "id": "hide_leggings_ama",
@@ -3507,9 +3521,9 @@
    "layer": 1,
    "kind": "shell",
    "material": "smoked_hide",
-   "ease": 0.009,
+   "ease": 0.013,
    "thickness": 0.003,
-   "hem_amp": 0.012,
+   "hem_amp": 0.0,
    "hem_freq": 7.0,
    "weight_smooth": 2,
    "warmth_clo": 0.35,
@@ -3534,7 +3548,7 @@
      {
       "at": [
        "thigh_l",
-       0.3
+       0.38
       ],
       "dir": [
        0,
@@ -3553,7 +3567,7 @@
        0,
        1
       ],
-      "offset": -0.065
+      "offset": -0.035
      }
     ]
    },
@@ -3561,7 +3575,7 @@
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "folds": {
-    "amp": 0.003,
+    "amp": 0.002,
     "wave": 0.05,
     "joints": [
      "calf_l",
@@ -3580,14 +3594,16 @@
      "from": 0.05,
      "to": 0.9,
      "col": [
-      0.62,
-      0.55,
-      0.42
+      0.2,
+      0.14,
+      0.09
      ],
-     "pitch": 0.01
+     "pitch": 0.013,
+     "r": 0.0006
     }
    ],
-   "drape": 0.2
+   "drape": 0.2,
+   "smooth_out": 8
   },
   {
    "id": "fur_collar_ama",
@@ -3700,6 +3716,148 @@
    "photo_query": "fur collar",
    "focus_z": 0.8,
    "cam_dist": 1.2
+  },
+  {
+   "id": "hide_shoes_ama",
+   "name": "hide shoes with grass lining",
+   "type": "footwear",
+   "era": 1,
+   "slot": "feet",
+   "layer": 2,
+   "kind": "shell",
+   "material": "smoked_buckskin",
+   "ease": 0.0,
+   "thickness": 0.003,
+   "hem_amp": 0.0,
+   "hem_freq": 9.0,
+   "weight_smooth": 1,
+   "warmth_clo": 0.1,
+   "uses": [
+    "wear",
+    "tie",
+    "walk"
+   ],
+   "features": [
+    "grass_lining"
+   ],
+   "pieces": 2,
+   "contents": [
+    {
+     "id": "dry_grass_lining",
+     "name": "dry grass lining",
+     "kind": "insulation",
+     "uses": [
+      "stuff",
+      "replace"
+     ]
+    }
+   ],
+   "shell": {
+    "bones": [
+     "foot_l",
+     "foot_r",
+     "ball_l",
+     "ball_r",
+     "calf_l",
+     "calf_r",
+     "ball_leaf_l",
+     "ball_leaf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.06
+     }
+    ],
+    "last": "designed"
+   },
+   "photo_query": "prehistoric leather shoes reconstruction | moccasins | oil:Moccasin",
+   "focus_z": 0.04,
+   "cam_dist": 0.9,
+   "sole": {
+    "mm": 1.2,
+    "overhang": 0.0,
+    "bevel": 0.0015,
+    "col": [
+     0.2,
+     0.14,
+     0.09
+    ],
+    "rough": 0.85,
+    "name": "rawhide"
+   },
+   "pucker": {
+    "w": 0.62,
+    "back": 0.36,
+    "len": 0.28,
+    "pitch": 0.012,
+    "amp": 0.004,
+    "welt": 0.002
+   },
+   "tris": 80000,
+   "build_pose": "rest",
+   "shoe": {
+    "ease": 0.001,
+    "ease_shaft": 0.017,
+    "shaft_from": 0.7,
+    "bottom_ease": 0.001,
+    "heel_back": 0.003,
+    "slice": 0.0035,
+    "ring": 64,
+    "corner": 0.012,
+    "toe": {
+     "allow": 0.005,
+     "shape": "foot",
+     "height": 0.022,
+     "spring": 0.003,
+     "pull": 0.7
+    },
+    "collar": [
+     [
+      0,
+      0.066
+     ],
+     [
+      40,
+      0.072
+     ],
+     [
+      100,
+      0.08
+     ],
+     [
+      180,
+      0.084
+     ]
+    ],
+    "seams": [
+     {
+      "kind": "heelseam",
+      "to": 0.14,
+      "depth": 0.001,
+      "width": 0.0018,
+      "lift": 0.0
+     }
+    ]
+   },
+   "folds": {
+    "amp": 0.0015,
+    "wave": 0.03,
+    "joints": [
+     "foot_l",
+     "foot_r",
+     "ball_l",
+     "ball_r"
+    ]
+   }
   }
  ]
 }

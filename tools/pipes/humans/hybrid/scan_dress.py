@@ -32,6 +32,17 @@ LONG = E('DRESS_LONG', '0') == '1'   # long sleeves: forearm scan skin under the
 if LONG:
   la = fw(vw({'lowerarm_l', 'lowerarm_r', 'lowerarm_twist_01_l', 'lowerarm_twist_01_r'})); ha = fw(vw({n_ for n_ in (g.name for g in so.vertex_groups) if 'hand' in n_ or any(f in n_ for f in ('thumb', 'index', 'middle', 'ring', 'pinky'))}))
   UA = ((ua + la) > 0.5) & (ha < float(E('DRESS_HAND_KEEP_W', '0.3')))
+  WT = E('DRESS_WRIST_T', '')   # geometric wrist ring: scan arm faces below t on the forearm bone go (weights gave a saw-tooth border that showed as shreds at the cuff)
+  if WT:
+    fc = np.zeros((len(ls), 3)); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    M = np.array(so.matrix_world); co = co @ M[:3, :3].T + M[:3, 3]; np.add.at(fc, fid, co[vi]); fc /= lt[:, None]
+    AM = np.array(arm.matrix_world); best = np.full(len(ls), 9.0); tt = np.full(len(ls), 9.0)
+    for b_ in ('lowerarm_l', 'lowerarm_r'):
+      bb = arm.data.bones[b_]; h_ = AM[:3, :3] @ np.array(bb.head_local) + AM[:3, 3]; t_ = AM[:3, :3] @ np.array(bb.tail_local) + AM[:3, 3]
+      d_ = t_ - h_; t = ((fc - h_) @ d_) / (d_ @ d_); q = h_ + np.clip(t, 0, 1.3)[:, None] * d_; dist = np.linalg.norm(fc - q, axis=1)
+      sel = dist < best; best[sel] = dist[sel]; tt[sel] = t[sel]
+    UA = ((ua + la + ha) > 0.5) & np.where(best < 0.08, tt < float(WT), ha < float(E('DRESS_HAND_KEEP_W', '0.3')))
+    print('DRESS wrist ring t <', WT, 'faces', int(UA.sum()))
 else:
   UA = (ua > float(E('DRESS_UPPERARM_W', '0.5'))) & ~np.isin(k, [8])
 drop |= (k == 3) & (hd < float(E('DRESS_HAIR_HEAD_W', '0.5')))
@@ -175,6 +186,117 @@ for pr in [x for x in E('DRESS_UNDER', 'hide_leggings:hide_coat').split(',') if 
     dead = [f for f in dead if f.index in ds]
     _b1.ops.delete(bm1, geom=dead, context='FACES'); bm1.to_mesh(o.data); bm1.free(); o.data.update(); moved += len(dead)
   ob.free(); print('DRESS under', pr, 'hidden faces cut', moved)
+# SNUG CUFF (20 Dec v7 review: shreds at the wrist were the loose cuff's pinched fold + the dark open gap inside the
+# sleeve, not skin): near the sleeve end the tunic is moved radially (about the forearm bone) so its inner face sits
+# DRESS_CUFF_MM over the scan wrist, blended in from t DRESS_CUFF_T0 on the bone; both solidify shells move together
+# (one shift per (t, angle) bin, from the bin's innermost point), then a light smooth irons the fold out.
+CS = E('DRESS_CUFF_MM', '')
+if CS:
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  _t = so.data.copy(); _t.transform(so.matrix_world); _sb = bmesh.new(); _sb.from_mesh(_t); bpy.data.meshes.remove(_t); sbv = _BV.FromBMesh(_sb)
+  gap = float(CS) / 1000; t0 = float(E('DRESS_CUFF_T0', '0.75')); AM = arm.matrix_world
+  for o in bpy.data.objects:
+    if o.type != 'MESH' or not o.name.startswith('hide_coat_ama_long') or 'sewn' in o.name: continue
+    M = np.array(o.matrix_world); co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', co); P = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    newP = P.copy(); moved = np.zeros(len(P), bool)
+    for b_ in ('lowerarm_l', 'lowerarm_r'):
+      bb = arm.data.bones[b_]; h = np.array(AM @ bb.head_local); tl = np.array(AM @ bb.tail_local); d = tl - h; L = np.linalg.norm(d); ax = d / L
+      t = (P - h) @ ax / L; ax_pt = h + np.outer(t * L, ax); rv = P - ax_pt; r = np.linalg.norm(rv, axis=1)
+      sel = (t > t0) & (t < 1.15) & (r < 0.08)
+      if not sel.any(): continue
+      u = np.cross(ax, [0, 0, 1.0]); u /= np.linalg.norm(u); w = np.cross(ax, u)
+      ang = np.arctan2(rv @ w, rv @ u); bt = np.floor((t - t0) / 0.025).astype(int); ba = np.floor((ang + np.pi) / (2 * np.pi) * 32).astype(int) % 32
+      idx = np.nonzero(sel)[0]; key = bt[idx] * 64 + ba[idx]
+      for k_ in np.unique(key):
+        ii = idx[key == k_]; rin = r[ii].min(); a_ = float(np.mean(ang[ii])); tm = float(np.mean(t[ii]))
+        dirv = np.cos(a_) * u + np.sin(a_) * w; org = h + ax * (tm * L)
+        hit = sbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.1)
+        if hit[0] is None: continue
+        Rs = (hit[0] - _V(org.tolist())).length; s_ = min(1.0, (tm - t0) / max(1e-3, 1.0 - t0)); s_ = s_ * s_ * (3 - 2 * s_)
+        shift = s_ * (Rs + gap - rin)
+        newP[ii] = P[ii] + (rv[ii] / np.maximum(r[ii], 1e-6)[:, None]) * shift; moved[ii] = True
+    if moved.any():
+      bm_ = bmesh.new(); bm_.from_mesh(o.data); bm_.verts.ensure_lookup_table(); Mi = np.linalg.inv(M)
+      loc = newP @ Mi[:3, :3].T + Mi[:3, 3]
+      for i in np.nonzero(moved)[0]: bm_.verts[i].co = loc[i].tolist()
+      for _ in range(int(E('DRESS_CUFF_SMOOTH', '3'))):
+        bmesh.ops.smooth_vert(bm_, verts=[bm_.verts[i] for i in np.nonzero(moved)[0]], factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+      bm_.to_mesh(o.data); bm_.free(); o.data.update(); print('DRESS cuff snug', o.name, int(moved.sum()), 'verts', flush=True)
+  _sb.free()
+# CUFF BAND (20 Dec v7 review, after the radial snug tore the solidified sleeve): the sleeve is cut back at forearm
+# t DRESS_BAND_T0 (its pinched gathered rim goes) and a clean hide band is built in its place: a tube from just inside
+# the sleeve end (radius = sleeve inner radius - 1 mm, measured by ray) narrowing to DRESS_BAND_GAP_MM over the scan
+# wrist at t DRESS_BAND_T1. Weights from the nearest scan vertices, so it rides the wrist like the skin.
+BT0 = E('DRESS_BAND_T0', '')
+if BT0:
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  from scipy.spatial import cKDTree as _KD
+  BT0 = float(BT0); BT1 = float(E('DRESS_BAND_T1', '1.0')); BG = float(E('DRESS_BAND_GAP_MM', '3')) / 1000; BOV = float(E('DRESS_BAND_OVER', '0.07'))
+  _t = so.data.copy(); _t.transform(so.matrix_world); _sb = bmesh.new(); _sb.from_mesh(_t); bpy.data.meshes.remove(_t); sbv = _BV.FromBMesh(_sb); _sb.free()
+  SV = np.array([so.matrix_world @ v.co for v in so.data.vertices]); skd = _KD(SV); AM = arm.matrix_world
+  coat = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_coat_ama_long') and 'sewn' not in o.name)
+  M = np.array(coat.matrix_world); co = np.empty(len(coat.data.vertices) * 3); coat.data.vertices.foreach_get('co', co); P = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+  dv = np.zeros(len(P), bool); segs = []
+  for b_ in ('lowerarm_l', 'lowerarm_r'):
+    bb = arm.data.bones[b_]; h = np.array(AM @ bb.head_local); tl = np.array(AM @ bb.tail_local); d = tl - h; L = np.linalg.norm(d); ax = d / L
+    t = (P - h) @ ax / L; r = np.linalg.norm(P - (h + np.outer(t * L, ax)), axis=1)
+    dv |= (t > BT0) & (r < 0.09); segs.append((b_, h, ax, L))
+  # clamp, not delete: sleeve points past t0 slide back along the bone onto the t0 plane (a deleted face border was a
+  # saw-tooth line over the band); the squashed faces lie flat in the plane, the edge is one clean ring
+  NP = P.copy()
+  for b_, h, ax, L in segs:
+    t = (P - h) @ ax / L; r = np.linalg.norm(P - (h + np.outer(t * L, ax)), axis=1); m_ = (t > BT0) & (r < 0.09)
+    NP[m_] = P[m_] - np.outer((t[m_] - BT0) * L, ax)
+  Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; coat.data.vertices.foreach_set('co', loc.ravel()); coat.data.update()
+  # sleeve BVH (after the cut) to measure its inner radius
+  _t = coat.data.copy(); _t.transform(coat.matrix_world); _cb = bmesh.new(); _cb.from_mesh(_t); bpy.data.meshes.remove(_t); cbv = _BV.FromBMesh(_cb); _cb.free()
+  NA = 48; RW = 10; Vs = []; Fs = []; WT = []
+  for b_, h, ax, L in segs:
+    u = np.cross(ax, [0, 0, 1.0]); u /= np.linalg.norm(u); w = np.cross(ax, u); base = len(Vs)
+    ts = np.linspace(BT0 - BOV, BT1, RW)
+    for j, tt in enumerate(ts):
+      org = h + ax * tt * L; s_ = (tt - (BT0 - BOV)) / max(1e-6, BT1 - (BT0 - BOV))
+      for k in range(NA):
+        a = 2 * np.pi * k / NA; dirv = np.cos(a) * u + np.sin(a) * w
+        hs = sbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.12); Rs = (hs[0] - _V(org.tolist())).length if hs[0] is not None else 0.03
+        hc = cbv.ray_cast(_V((org + dirv * (Rs + 0.0005)).tolist()), _V(dirv.tolist()), 0.06)
+        Rc = (hc[0] - _V(org.tolist())).length - 0.001 if hc[0] is not None else Rs + 0.008
+        ss = s_ * s_ * (3 - 2 * s_); R_ = max(Rs + BG, (1 - ss) * Rc + ss * (Rs + BG))
+        Vs.append(org + dirv * R_)
+    for j in range(RW - 1):
+      for k in range(NA):
+        k2 = (k + 1) % NA; Fs.append((base + j * NA + k, base + j * NA + k2, base + (j + 1) * NA + k2, base + (j + 1) * NA + k))
+  bme = bpy.data.meshes.new('hide_coat_ama_long_cuffband'); bme.from_pydata([tuple(v) for v in Vs], [], Fs); bme.update()
+  uvl = bme.uv_layers.new(name='UVMap')
+  for p_ in bme.polygons:
+    for li, vi in zip(p_.loop_indices, p_.vertices): uvl.data[li].uv = ((vi % NA) / NA * 0.9 + 0.05, ((vi // NA) % RW) / RW * 0.3 + 0.3)
+  cb = bpy.data.objects.new('hide_coat_ama_long_cuffband', bme); bpy.context.scene.collection.objects.link(cb); bme.materials.append(coat.data.materials[0])
+  # weights: average of the 6 nearest scan vertices
+  gn = {g.index: g.name for g in so.vertex_groups}; _, nn = skd.query(np.array(Vs), k=6); acc = {}
+  for vi, row in enumerate(nn):
+    wd = {}
+    for si in row:
+      for g in so.data.vertices[int(si)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 6
+    for name, wv in wd.items():
+      if wv > 0.01: acc.setdefault(name, []).append((vi, wv))
+  for name, lst in acc.items():
+    vg = cb.vertex_groups.new(name=name)
+    for vi, wv in lst: vg.add([vi], wv, 'REPLACE')
+  sd = cb.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = 0.002; sd.offset = 1.0; sd.use_rim = True
+  bpy.context.view_layer.objects.active = cb; bpy.ops.object.modifier_apply(modifier='sd')
+  for m_ in coat.modifiers:
+    if m_.type == 'ARMATURE': cb.modifiers.new('arm', 'ARMATURE').object = m_.object
+  _mw = cb.matrix_world.copy(); cb.parent = arm; cb.matrix_world = _mw; print('DRESS cuff band', len(Vs), 'verts; sleeve verts cut', int(dv.sum()), flush=True)
+# BELT OUT (20 Dec: skirt/tunic slivers showed through the belt): belt parts pushed out along their normals
+BP = float(E('DRESS_BELT_PUSH_MM', '0')) / 1000
+if BP > 0:
+  for o in bpy.data.objects:
+    if o.type == 'MESH' and o.name.startswith('belt_pouch_belt'):
+      for v in o.data.vertices: v.co += v.normal * BP
+      for p_ in o.data.polygons: p_.use_smooth = True   # faceted roll read as crumpled foil
+      o.data.update(); print('DRESS belt pushed', o.name, flush=True)
 # upper-arm scan faces: drop only those within DRESS_SLEEVE_CM of a garment (sleeve-edge shards); the rest of her
 # real upper arm stays (the D arm under it is lighter and showed as a seam)
 from mathutils.bvhtree import BVHTree
@@ -212,7 +334,10 @@ for m in bpy.data.materials:
     bc.default_value = (*[(float(x) / 255) ** 2.2 for x in cc.split(',')], 1)
     rl = bs.inputs['Roughness']   # its scan roughness/AO maps showed as pale chips on a flat-colour belt
     for l in list(rl.links): nt.links.remove(l)
-    rl.default_value = 0.6; continue
+    rl.default_value = 0.6
+    nl = bs.inputs['Normal']   # its normal map lit up pale chips on the flat belt too
+    for l in list(nl.links): nt.links.remove(l)
+    continue
   if PL and ('buckskin' in m.name or 'hide' in m.name):
     rgb = [(float(x) / 255) ** 2.2 for x in PL.split(',')]
     if 'hide' in m.name: rgb = [x * float(E('DRESS_HIDE_DARK', '0.62')) for x in rgb]
@@ -234,6 +359,8 @@ for m in bpy.data.materials:
       im = tn.image; w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)
       g = px[:, :3].mean(1); g = g / max(float(np.median(g)), 1e-4)
       g = 1 + (g - 1) * float(E('DRESS_GRAIN', '0.6'))   # soft grain around the plain colour
+      gc = float(E('DRESS_GRAIN_CLIP', '0'))   # clip dark/bright blotches of the source image (a dark oval showed on the skirt hem)
+      if gc > 0: g = np.clip(g, 1 - gc, 1 + gc)
       MO = float(E('DRESS_MOTTLE', '0.18'))   # low-frequency smoke/wear mottle in texture space (vertex weathering does not export)
       if MO > 0:
         from scipy.ndimage import gaussian_filter
