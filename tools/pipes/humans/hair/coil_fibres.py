@@ -106,6 +106,28 @@ if LMF:
   rep['lm_hairline_faces'] = int((shellf & hl).sum()); shellf &= ~hl
 if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
   hairf = hairf | (shellf & ~in_face(C, FCJ))
+BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf headband is modern -> plain hide or plant-fibre band
+bandv = np.zeros(len(C), bool)
+if BAND and bandf.any():   # computed before growth so ringlets rooted on/against the band are dropped too
+  if LMF:   # landmark rule (20 Dec): above the brows, outside the face oval, not hair-like; print = bright, blue, or vivid
+    _sk = (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.2) & (sat < 0.62) & (lum < 0.4)   # forehead skin (caught on the first try)
+    bandv = head & ~oval & (C[:, 2] > brow_z + 0.012) & ~((lum < 0.16) & (sat < 0.22)) & ~_sk & ((lum > 0.2) | (fc[:, 2] > fc[:, 0]) | (sat > 0.6))
+    bandv &= ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))   # forehead highlights below the hairline landmark
+    _kb = cKDTree(C[bandv]); _db, _ = _kb.query(C, distance_upper_bound=0.006)   # close pin-holes in the print
+    bandv |= head & ~oval & (C[:, 2] > brow_z + 0.012) & np.isfinite(_db) & ~((lum < 0.12) & (sat < 0.22)) & ~_sk & ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))
+    # keep only big connected pieces of the band (stray forehead/temple highlights are small islands, 20 Dec); scan is UV-split: weld by position
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _fi = np.nonzero(bandv)[0]; _, _wid = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True); _tv = _wid.ravel()[T[_fi]]; _nv = int(_wid.max()) + 1; _r = np.repeat(np.arange(len(_fi)), 3)
+    _A = coo_matrix((np.ones(len(_r)), (_r, _tv.ravel() if _tv.ndim == 2 else _tv)), shape=(len(_fi), _nv)).tocsr(); _ff = (_A @ _A.T)
+    _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
+    bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
+    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.01)   # orange print specks along the edge
+    bandv |= head & ~oval & np.isfinite(_ob) & (sat > 0.42) & (lum > 0.1) & ~_sk
+    _htop = np.percentile(C[hairf, 2], 99.5) if hairf.any() else top
+    tuft = bandv & (C[:, 2] > _htop + 0.004); rep['band_tuft_faces'] = int(tuft.sum())   # scarf knot tails sticking up: removed
+  else:
+    bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
 idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)
 NR = int(opt('--rings', '0')) or (int(float(opt('--rings-per-m2', '0')) * area[idx].sum()) if '--rings-per-m2' in A or STY else 2200); rep['rings'] = NR; pick = rng.choice(idx, NR, p=area[idx] / area[idx].sum())
 a, b = rng.random(NR), rng.random(NR); fl = a + b > 1; a[fl], b[fl] = 1 - a[fl], 1 - b[fl]
@@ -136,8 +158,8 @@ st, Hc = ringlets(R, d, n, L, col, {'seed': int(opt('--seed', '5')), 'K': int(op
 # drop strands that cross the face or run into the headband
 Pm = st.P; bad = in_face(Pm[:, 3:], FCD).any(1)
 if bandf.any():
-  bb = BVHTree.FromPolygons([Vector(p) for p in V], T[bandf].tolist()); lab = np.repeat(np.arange(len(Hc)), int(opt('--per', '36')))
-  hitr = np.array([any((lambda r: r[0] is not None and r[3] < 0.004)(bb.find_nearest(Vector(q))) for q in Hc[i, 4::4]) for i in range(len(Hc))])
+  bb = BVHTree.FromPolygons([Vector(p) for p in V], T[bandf | bandv].tolist()); lab = np.repeat(np.arange(len(Hc)), int(opt('--per', '36')))
+  hitr = np.array([any((lambda r: r[0] is not None and r[3] < float(opt('--band-clear', '0.006')))(bb.find_nearest(Vector(q))) for q in Hc[i, 4::4]) for i in range(len(Hc))])
   bad |= hitr[lab]; rep['band_rings_dropped'] = int(hitr.sum())
 rep['face_strands_dropped'] = int(in_face(Pm[:, 3:], FCD).any(1).sum()); keep = ~bad
 st = Strands(st.P[keep], st.colour[keep], st.tip[keep], st.radius[keep]); rep['strands'] = len(st)
@@ -150,7 +172,7 @@ SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf]); vn = np.zero
 vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); h = V[hv, :2] - ax; cfa = (h @ fr) / np.maximum(np.linalg.norm(h, axis=1), 1e-6)
 pull = np.clip((FC - cfa) / 0.25, 0, 1)
 if bandf.any():   # no pull next to the band: pulled shell there left dark spikes poking over the band edge (launch lead 20 Dec)
-  _bd, _ = cKDTree(C[bandf]).query(V[hv], distance_upper_bound=0.02); pull = pull * np.clip(np.nan_to_num(_bd, posinf=0.02) / 0.02, 0, 1)
+  _bd, _ = cKDTree(C[bandf | bandv]).query(V[hv], distance_upper_bound=0.02); pull = pull * np.clip(np.nan_to_num(_bd, posinf=0.02) / 0.02, 0, 1)
 co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
 co[hv] -= (vn[hv] * SIN * pull[:, None]) @ np.linalg.inv(M[:3, :3]).T; me.vertices.foreach_set('co', co.ravel()); me.update()
 src = me.materials[0]; sh = src.copy(); sh.name = 'hair_shell'; me.materials.append(sh); si = len(me.materials) - 1
@@ -166,27 +188,7 @@ if lockf.any():
   next(x for x in lk.node_tree.nodes if x.type == 'MIX' and x.blend_type == 'MULTIPLY').inputs[7].default_value = (0.6, 0.58, 0.56, 1)
   mi[fpoly[lockf]] = li_
 rep['shell_faces'] = int(shellf.sum()); me.polygons.foreach_set('material_index', mi); me.update()
-BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf headband is modern -> plain hide or plant-fibre band
 if BAND and bandf.any():
-  if LMF:   # landmark rule (20 Dec): above the brows, outside the face oval, not hair-like; print = bright, blue, or vivid
-    _sk = (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.2) & (sat < 0.62) & (lum < 0.4)   # forehead skin (caught on the first try)
-    bandv = head & ~oval & (C[:, 2] > brow_z + 0.012) & ~((lum < 0.16) & (sat < 0.22)) & ~_sk & ((lum > 0.2) | (fc[:, 2] > fc[:, 0]) | (sat > 0.6))
-    bandv &= ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))   # forehead highlights below the hairline landmark
-    _kb = cKDTree(C[bandv]); _db, _ = _kb.query(C, distance_upper_bound=0.006)   # close pin-holes in the print
-    bandv |= head & ~oval & (C[:, 2] > brow_z + 0.012) & np.isfinite(_db) & ~((lum < 0.12) & (sat < 0.22)) & ~_sk & ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))
-    # keep only big connected pieces of the band (stray forehead/temple highlights are small islands, 20 Dec); scan is UV-split: weld by position
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    _fi = np.nonzero(bandv)[0]; _, _wid = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True); _tv = _wid.ravel()[T[_fi]]; _nv = int(_wid.max()) + 1; _r = np.repeat(np.arange(len(_fi)), 3)
-    _A = coo_matrix((np.ones(len(_r)), (_r, _tv.ravel() if _tv.ndim == 2 else _tv)), shape=(len(_fi), _nv)).tocsr(); _ff = (_A @ _A.T)
-    _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
-    bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
-    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.01)   # orange print specks along the edge
-    bandv |= head & ~oval & np.isfinite(_ob) & (sat > 0.42) & (lum > 0.1) & ~_sk
-    _htop = np.percentile(C[hairf, 2], 99.5) if hairf.any() else top
-    tuft = bandv & (C[:, 2] > _htop + 0.004); rep['band_tuft_faces'] = int(tuft.sum())   # scarf knot tails sticking up: removed
-  else:
-    bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
   bm_ = bpy.data.materials.new('era_band'); bm_.use_nodes = True; nt_ = bm_.node_tree; bb_ = nt_.nodes['Principled BSDF']
   # plain dyed hide, flat colour (the scan's own shading carried the print through, 20 Dec)
   _hc = {'hide': (0.075, 0.045, 0.026, 1), 'fibre': (0.16, 0.12, 0.07, 1)}[BAND]

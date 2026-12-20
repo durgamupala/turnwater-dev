@@ -30,9 +30,21 @@ SUB = int(opt('--sub', '3')); M = COLS * SUB; xo = np.random.default_rng(8).norm
 R = np.c_[np.repeat((np.arange(COLS) - (COLS - 1) / 2) * Wc, SUB) + xo, np.random.default_rng(9).normal(0, 0.05 * Wc, M), np.full(M, Lc * 0.995)]
 rng = np.random.default_rng(7); col = np.full((M, 3), 0.012)
 _cr = min(SP['coil_r'], float(opt('--coil-frac', '0.2')) * Wc); _sp = min(SP['spread'], float(opt('--spread-frac', '0.09')) * Wc)
-st, _ = ringlets(R, np.tile([0, 0, -1.0], (M, 1)), np.tile([0, -1.0, 0], (M, 1)), np.full(M, Lc * 0.97) * np.random.default_rng(10).uniform(0.9, 1.0, M), col,
-                 {'seed': 11, 'K': 96, 'per': max(12, int(int(opt('--per', str(SP['per']))) / SUB * 1.2)), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': _cr, 'coil_period': SP['period'],
-                  'spread': _sp, 'spread_tip': 0.5, 'stray': SP['stray'] * 0.5, 'stray_frizz': 0.0025, 'coil_ramp': 0.01 if SP['braid'] else 0.03, 'root_r': 7e-5, 'braid': SP['braid']})
+VARY = float(opt('--vary', '0'))   # per-column coil radius/period/looseness jitter: identical columns read as a regular zigzag up close
+def _col_ringlets(R, Ln, col, cr_, per_, sp_, seed):
+  return ringlets(R, np.tile([0, 0, -1.0], (len(R), 1)), np.tile([0, -1.0, 0], (len(R), 1)), Ln, col,
+                 {'seed': seed, 'K': 96, 'per': max(12, int(int(opt('--per', str(SP['per']))) / SUB * 1.2)), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': cr_, 'coil_period': per_,
+                  'spread': sp_, 'spread_tip': 0.5, 'stray': SP['stray'] * 0.5, 'stray_frizz': 0.0025, 'coil_ramp': 0.01 if SP['braid'] else 0.03, 'root_r': 7e-5, 'braid': SP['braid']})[0]
+_Ln = np.full(M, Lc * 0.97) * np.random.default_rng(10).uniform(0.9, 1.0, M)
+if VARY > 0:
+  from core import Strands
+  _rv = np.random.default_rng(12); parts = []
+  for c_ in range(COLS):
+    sl = slice(c_ * SUB, (c_ + 1) * SUB); u = _rv.uniform(1 - VARY, 1 + VARY, 3)
+    parts.append(_col_ringlets(R[sl], _Ln[sl], col[sl], _cr * min(u[0], 1.0), SP['period'] * u[1], _sp * min(u[2], 1.0), 11 + c_))
+  st = Strands(np.concatenate([q.P for q in parts]), np.concatenate([q.colour for q in parts]), np.concatenate([q.tip for q in parts]), np.concatenate([q.radius for q in parts]))
+else:
+  st = _col_ringlets(R, _Ln, col, _cr, SP['period'], _sp, 11)
 ob = to_curves(st, 'atlas', hair_material('atlas_mat', melanin=CC['mel'], redness=CC['red'], rough=0.28, grey=CC.get('grey', 0)))
 ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = CC['rand']
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
