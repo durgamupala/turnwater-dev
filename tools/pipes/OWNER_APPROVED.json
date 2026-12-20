@@ -419,13 +419,12 @@
    "note": "coordinator under owner delegation (13 Dec 02:52): toy-like box body"
   },
   "aurochs_ox": {
-   "status": "rethink",
+   "status": "postlaunch",
    "pipeline": "nature",
-   "job": "nature1",
-   "sheet": "p39/results/nature1/photo/OWNER_aurochs_ox_field.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/aurochs_ox.jpg",
-   "decided": "2026-12-13T02:53Z",
-   "note": "coordinator under owner delegation (13 Dec 02:52): blobby head, white muzzle ring, wrong build vs refs"
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/wild_ox_v2_new_body_20dec.jpg",
+   "decided": "2026-12-20T15:00Z",
+   "note": "Decided by asset thread on the owner bar, by eye on 8 field views + close-ups: reads as a real black-brown wild ox in every field view (de-carved coat, dark hooves, lidded eyes, pale-tipped horns). animal_check + world_rules PASS. POSTLAUNCH notes: muzzle is a pale flat block at close range, a few lumpy coat folds on the flank, rear view tail plain."
   },
   "bath_tub": {
    "status": "rethink",
