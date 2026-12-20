@@ -4,6 +4,7 @@ import { loadSky, applySky, aimSun, Meter, Look , fitFieldCamera } from '../look
 import { Terrain } from '../world/terrain';
 import { Scatter } from '../world/scatter';
 import { Grass } from '../world/grass';
+import { Reeds } from '../world/reeds';
 import { Camp, CAMP } from '../world/camp';
 import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
@@ -43,6 +44,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
   const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
+  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   const ctl = new Controls(renderer.domElement);
   const at = q.get('at') === 'camp' ? [CAMP.x + 16, CAMP.z + 9] : (q.get('at') ?? `${CAMP.x + 16},${CAMP.z + 9}`).split(',').map(Number);
@@ -52,7 +54,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true;
   if (/storm/.test(sky.time)) meter.target = 0.24;   // a storm reads dark: metering it to field grey made it an overcast noon
-  terrain.update(pos); scatter?.update(pos); grass?.update(pos);
+  terrain.update(pos); scatter?.update(pos); grass?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
   const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
   shadows?.register(scene); let reg = 0;
@@ -126,7 +128,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     camera.position.copy(pos);
     camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
     if (!fly) sound.update(dtReal, camera, pos, day ? day.hour : null, powers.holding, echoOn);
-    terrain.update(pos); scatter?.update(pos); grass?.update(pos); scatter?.light(sky);
+    terrain.update(pos); scatter?.update(pos); grass?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
     else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);

@@ -50,9 +50,9 @@ function foliageMaterial(m: THREE.Material) {
   f.customProgramCacheKey = () => 'foliage'; foliageMats.set(m, f); return f;
 }
 export const wind = { t: { value: 0 }, dir: new THREE.Vector3(0.94, 0, 0.34).normalize(), strength: { value: 1 } };
-interface Sway { h: number; amp: number; flutter: number }   // h = typical plant height (m), amp = bend at h (m)
+export interface Sway { h: number; amp: number; flutter: number }   // h = typical plant height (m), amp = bend at h (m)
 const swayMats = new Map<string, THREE.Material>();
-function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
+export function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
   const key = m.uuid + (upNormals ? 'n' : '') + sw.h + ':' + sw.amp + ':' + sw.flutter; let f = swayMats.get(key); if (f) return f;
   f = m.clone(); const W = wind.dir;
   f.onBeforeCompile = (sh) => {
