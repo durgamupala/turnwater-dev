@@ -18,7 +18,7 @@ dz = Vector((0, 0, float(E('NR_DROP_CM', '1.2')) / 100))
 # face landmarks were ray-cast from the front (all sit on the face surface), so they give the jaw's roll but not its
 # depth: the plane goes through the chin, rises toward the ears by NR_TILT deg, and rolls with the jaw corners
 import math
-p0 = Vector(L[152]) - dz; ta = math.radians(float(E('NR_TILT', '25')))
+p0 = Vector(L[152]) - dz; ta = math.radians(float(E('NR_TILT', '32')))
 roll = (L[288][2] - L[58][2]) / (L[288][0] - L[58][0])
 pn = Vector((-roll * math.cos(ta), -math.sin(ta), math.cos(ta))).normalized()
 H = lambda p: (p - p0).dot(pn)  # height above the cut plane
@@ -35,7 +35,7 @@ def texel(p, ul=None):
 # neck axis from scan skin just under the plane
 mid = [v.co for v in so.data.vertices if -.04 < H(v.co) < -.015 and abs(v.co.x - L[152][0]) < .09]
 ax = Vector(((min(p.x for p in mid) + max(p.x for p in mid)) / 2, (min(p.y for p in mid) + max(p.y for p in mid)) / 2))
-BACK = ax.y + float(E('NR_BACK', '.03'))
+BACK = ax.y + float(E('NR_BACK', '.06'))
 def front(p): return p.y < BACK and (Vector((p.x, p.y)) - ax).length < .16 and p.z > 1.15
 # 1) source = intact scan skin only (no hair shell/locks/band, no grey hair texels, no inward-facing shards)
 src = so.copy(); src.data = so.data.copy(); sc.collection.objects.link(src); src.name = 'nr_src'
@@ -72,7 +72,7 @@ for ob, keep in ((pa, True), (db, False)):
   bm.to_mesh(ob.data); bm.free()
 bk = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name == 'ama_back'), None)
 if bk:
-  bm = bmesh.new(); bm.from_mesh(bk.data); dd = [f for f in bm.faces if (bk.matrix_world @ f.calc_center_median()).y < ax.y - .01 and H(bk.matrix_world @ f.calc_center_median()) > -.02]
+  bm = bmesh.new(); bm.from_mesh(bk.data); dd = [f for f in bm.faces if front(bk.matrix_world @ f.calc_center_median()) and H(bk.matrix_world @ f.calc_center_median()) > -.02]  # also at the jaw angle (red slivers under the ear)
   bmesh.ops.delete(bm, geom=dd, context='FACES'); bm.to_mesh(bk.data); bm.free(); print('NR_BACK_CUT', len(dd))
 bm = bmesh.new(); bm.from_mesh(pa.data)
 for _ in range(int(E('NR_SUB', '1'))):
@@ -111,7 +111,18 @@ print('NR_PATCH verts', len(pa.data.vertices), 'hit', int(hit.sum()))
 # 3) cut the scan skin below the plane in front (the patch replaces it)
 bm = bmesh.new(); bm.from_mesh(so.data)
 cut = [f for f in bm.faces if f.material_index in skinmat and front(f.calc_center_median()) and H(f.calc_center_median()) < 0]
-bmesh.ops.delete(bm, geom=cut, context='FACES'); bm.to_mesh(so.data); bm.free(); print('NR_SCAN_CUT', len(cut))
+bmesh.ops.delete(bm, geom=cut, context='FACES')
+# the scan's ragged cut edge stood proud of the patch (stepped ledge + jagged silhouette under the jaw): sink the scan
+# just above the plane toward the neck axis (radial, so the unwelded duplicate verts move together), fading over NR_EDGE_CM
+ET = float(E('NR_EDGE_TUCK_MM', '2.5')) / 1000; EC = float(E('NR_EDGE_CM', '1.2')) / 100; nt_ = 0
+if ET > 0:
+  sk = {v for f in bm.faces if f.material_index in skinmat for v in f.verts}
+  for v in sk:
+    h = H(v.co)
+    if 0 <= h < EC and front(v.co):
+      r = Vector((v.co.x - ax.x, v.co.y - ax.y, 0))
+      if r.length > 1e-6: v.co -= r.normalized() * ET * (1 - h / EC); nt_ += 1
+bm.to_mesh(so.data); bm.free(); print('NR_SCAN_CUT', len(cut), 'edge_tuck', nt_)
 # 4) bake the scan skin colour onto the patch
 for o in bpy.context.view_layer.objects: o.select_set(False)
 bpy.context.view_layer.objects.active = pa; pa.select_set(True)
@@ -159,5 +170,6 @@ P[..., :3] = lin; P[..., 3] = 1; bi.pixels[:] = P.ravel(); bi.pack()
 print('NR_BAKE miss %.3f' % miss.mean())
 for o in (so, db): o.hide_render = False
 bpy.data.objects.remove(src)
+for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Icosphere')]: bpy.data.objects.remove(o, do_unlink=True)  # importer bone shapes: floating orange specks in renders
 bpy.ops.export_scene.gltf(filepath=A[2], export_format='GLB', export_yup=True, export_apply=False)
 print('NR_DONE', A[2])

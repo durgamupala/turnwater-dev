@@ -8,6 +8,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 arm = next(o for o in sc.objects if o.type == 'ARMATURE')
 for ex in [x for x in E('EXTRA', '').split(',') if x]:  # extra glbs (hair coils) at rest pose
   bpy.ops.import_scene.gltf(filepath=ex)
+for o in [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('Icosphere')]: bpy.data.objects.remove(o, do_unlink=True)  # importer bone shapes (orange specks)
 if E('ACTION_GLB'):  # pose from a clip (e.g. game tribe_motion.glb, meshopt-decoded): ACTION name part, FRAME
   before = set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=E('ACTION_GLB'))
   for o in [o for o in sc.objects if o.type == 'ARMATURE' and o != arm]: bpy.data.objects.remove(o)
