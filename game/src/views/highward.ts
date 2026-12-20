@@ -134,7 +134,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('hold')) powers.holding = true;
   city.updateMatrixWorld(true); const cuts = q.get('cuts'); if (cuts) for (let k = 0; k < Number(cuts); k++) { const st = stations[k % stations.length]; st.un.unmake(); st.un.update(2.01); }
   // objective (same place and style as the valley chapters): watch the cut, Hold it, then cross the glass bridge
-  const hud = document.createElement('div'); let hudKey = '', heldOnce = q.has('hold'), crossed = false;
+  const hud = document.createElement('div'); let hudKey = '', heldOnce = q.has('hold'), crossed = false, onBr = 0, fallT = -1, fallV = 0, faded = false;
   Object.assign(hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
   document.body.appendChild(hud);
   const drawHud = () => { const step = crossed ? 3 : heldOnce ? 2 : cutI > 0 || stations.some((st) => st.un.busy) ? 1 : 0, key = String(step); if (key === hudKey) return; hudKey = key;
@@ -160,7 +160,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   addEventListener('pointerdown', () => { intro = 1; }, { once: true });
   const wideFrom = new THREE.Vector3(C.x - 260, 0, C.z + 210).add(city.position); wideFrom.y = pos.y + 140;
   const lookAtC = new THREE.Vector3(C.x - 6, 0, C.z - 36).add(city.position); lookAtC.y = pos.y - eye;   // aim first at the locomotive's station
-  let introT0 = 0;
+  let introT0 = 0, lastU = 0;
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
@@ -169,13 +169,21 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const nx = pos.x + f.x * mv.y + r.x * mv.x, nz = pos.z + f.z * mv.y + r.z * mv.x;
     if (fly) { pos.x = nx; pos.z = nz; pos.y += mv.z; }
-    else if (mv.x || mv.y) { const g = groundAt(nx, nz, pos.y - eye); if (g !== null && g < pos.y - eye + 0.45) { pos.x = nx; pos.z = nz; pos.y = g + eye; } }
+    else if (fallT < 0 && (mv.x || mv.y)) { const g = groundAt(nx, nz, pos.y - eye); if (g !== null && g < pos.y - eye + 0.45) { pos.x = nx; pos.z = nz; pos.y = g + eye; } }
     camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
     if (intro < 1) {   // wall-clock timed (a slow phone still lands in 6 s); the aim point slides from the plaza onto the view ahead
-      if (!introT0) introT0 = performance.now(); intro = Math.min(1, (performance.now() - introT0) / 6000); const u = intro * intro * (3 - 2 * intro);
+      { const nowT = performance.now(); if (!introT0) introT0 = nowT; else if (nowT - lastU > 400) introT0 += nowT - lastU; lastU = nowT; } intro = Math.min(1, (performance.now() - introT0) / 6000); const u = intro * intro * (3 - 2 * intro);
       const ahead = pos.clone().add(new THREE.Vector3(0, 0, -30).applyQuaternion(camera.quaternion));
       camera.position.lerpVectors(wideFrom, pos, u); camera.lookAt(lookAtC.clone().lerp(ahead, u)); if (intro < 1) cutT = Math.min(cutT, every - 3); }
     if (powers.holding) heldOnce = true; if (brBox.containsPoint(new THREE.Vector3(pos.x, pos.y - eye + 0.3, pos.z)) && heldOnce) crossed = true; drawHud();
+    // the prologue's end (engagement review): a few steps onto the bridge the Unturner cuts it. The deck shudders, drops
+    // away, you fall, white-out, and the story flow carries you nine thousand years down into chapter 1 (src/ui/flow.ts).
+    if (crossed && fallT < 0 && (onBr += dtReal) > 2.2) { fallT = 0; holdBtn.remove(); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: pos.x, y: pos.y, z: pos.z } })); }
+    if (fallT >= 0) { fallT += dtReal;
+      if (fallT < 0.9) { camera.position.x += (Math.random() - 0.5) * 0.12 * (1 - fallT); camera.position.y += (Math.random() - 0.5) * 0.12 * (1 - fallT); }
+      else { fallV += 9.8 * dtReal; pos.y -= fallV * dtReal; ctl.pitch += (-1.0 - ctl.pitch) * Math.min(1, dtReal * 1.5); brG.visible = false;
+        if (!faded) { faded = true; dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['The Unturner cut the bridge.', 'You fell.', 'Nine thousand years.'], ms: 1400 } }));
+          addEventListener('tw:faded', () => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'highward' } })), { once: true }); } } }
     if (!fly) sound.update(dtReal, camera, pos, powers.holding);
     // the tram runs the rope out and back (4 min a round), hanger on the rope
     if (tram) { const u = 0.5 - 0.5 * Math.cos(t * Math.PI / 120); const p = ropeA.clone().lerp(ropeB, u); p.y -= tram.userData.hang; tram.position.copy(p); tram.rotation.y = -Math.atan2(ropeB.z - ropeA.z, ropeB.x - ropeA.x); }

@@ -77,7 +77,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
   // ?ch=1: chapter 1 "Root" (the three fire sites, their hazards, Hold to pass)
-  const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers, () => sky.ev) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; }
+  const ch1 = q.get('ch') === '1' ? await RootChapter.load(terrain, powers, () => sky.ev) : null; if (ch1) { scene.add(ch1.group); (window as any).__ch1 = ch1; ch1.camera = camera; }
   // ?ch=2: chapter 2 "The Silent Lesson", lesson one (Hold the long spark, drag tinder under it in frozen time)
   const ch2 = q.get('ch') === '2' ? await LessonChapter.load(terrain, powers, () => sky.ev) : null;
   if (ch2 && !q.has('look') && !q.has('at')) {   // open with the knapping place and all the tinder in frame, standing inside the camp ring

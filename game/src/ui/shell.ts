@@ -5,6 +5,7 @@ import { SCENES, ORDER } from './scenes';
 import { settings, saveSettings, graphicsParams, local, Settings } from './settings';
 import { t, LANGS, Key } from './strings';
 import { audio } from '../audio/audio';
+import * as flow from './flow';
 
 const svg = (d: string, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -115,7 +116,7 @@ function openChapters() {
   const list = c.querySelector('.chs')!;
   for (const id of ORDER) {
     const s = SCENES[id]; const a = h('a', 'ch') as HTMLAnchorElement; a.href = `?s=${id}`;
-    a.innerHTML = `<img src="ui/th_${id}.webp" alt="" loading="lazy"><div><small>${esc(s.kicker)}</small><b>${esc(s.name)}</b><span>${esc(s.line)}</span></div><i data-mb="${id}"></i>`;
+    a.innerHTML = `<img src="ui/th_${id}.webp" alt="" loading="lazy"><div><small>${esc(s.kicker)}${flow.isDone(id) ? ' \u00b7 \u2713 played' : ''}</small><b>${esc(s.name)}</b><span>${esc(s.line)}</span></div><i data-mb="${id}"></i>`;
     list.append(a);
   }
 }
@@ -188,7 +189,7 @@ function openInstall() {
 function startTitle() {
   $('title').classList.add('on');
   void audio.music('theme', 0.9);   // starts on the first tap (iPhone rule); prefetched meanwhile
-  const last = local.get('last'); const cont = last && SCENES[last] && last !== 'highward' && last !== 'orbit' ? last : null;
+  const nx = flow.nextScene(); const cont = flow.isDone('highward') ? nx : null;
   const go = cont ?? 'highward'; const s = SCENES[go];
   $('tPlayL').textContent = cont ? t('continue') : t('play'); $('tPlayS').textContent = `${s.kicker} \u00b7 ${s.name}`;
   ($('tPlay') as HTMLAnchorElement).href = `?s=${go}`;
@@ -219,6 +220,12 @@ function resume() { if (failed) return; ui.paused = false; pauseBtn.classList.ad
 addEventListener('keydown', (e) => { if ((e.code === 'Escape' || e.code === 'KeyP') && playing && isReady) { const p = document.getElementById('sh_pause'); if (p) (p as any).close(); else pause(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing && isReady && !ui.paused) pause(); });
 
+// ---------- story flow: the game fires tw:complete / tw:fade (src/ui/flow.ts) ----------
+addEventListener('tw:complete', (e) => { if (shot || failed) return; const d = (e as CustomEvent).detail ?? {};
+  ui.paused = true; pauseBtn.classList.remove('on'); closeSheets(); document.getElementById('hints')?.remove();
+  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); }); });
+addEventListener('tw:fade', (e) => { if (shot) return; const d = (e as CustomEvent).detail ?? {}; void flow.fade(d.lines ?? [], d.ms).then(() => dispatchEvent(new Event('tw:faded'))); });
+
 // ---------- first-play hints (once per scene, Settings can bring them back) ----------
 function showHints() {
   if (!sceneId || !settings().hints || local.get('hint_' + sceneId) === '1') return;
@@ -248,7 +255,8 @@ export const ui = {
   ready() {
     if (isReady || failed) return; isReady = true; clearInterval(paintTimer); clearInterval(tipTimer);
     $('ldFill').style.width = '100%'; $('ldPct').textContent = '100%';
-    setTimeout(() => { $('ld').classList.add('out'); setTimeout(() => { $('ld').classList.remove('on', 'out'); }, 600); if (!shot) { document.body.append(pauseBtn); pauseBtn.classList.add('on'); showHints(); } }, 250);
+    setTimeout(() => { $('ld').classList.add('out'); setTimeout(() => { $('ld').classList.remove('on', 'out'); }, 600); if (!shot) { document.body.append(pauseBtn); pauseBtn.classList.add('on'); flow.shadeTop();
+      if (sceneId && flow.STORY[sceneId] && !q0.has('nostory')) { ui.paused = true; flow.intro(sceneId, () => { ui.paused = false; showHints(); }); } else showHints(); } }, 250);
   },
   fail,
   /** the Graphics setting's pixel-ratio cap (call right after the renderer exists, before views size targets) */

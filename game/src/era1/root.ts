@@ -74,12 +74,28 @@ export class RootChapter {
     document.body.append(c.hud, c.msg); c.drawHud(); return c;
   }
   get done() { return this.states.every((s) => s.found); }
+  // where to go: each unfound site wears a screen pin with its distance (off screen it waits at the edge with an arrow),
+  // so the walk between sites always has a heading (engagement review: 200-800 m walks with no marker)
+  camera: THREE.Camera | null = null; private pins: HTMLDivElement[] = [];
+  private drawPins(pos: THREE.Vector3) {
+    if (!this.camera) return;
+    if (!this.pins.length) for (const s of this.states) { const d = document.createElement('div'); d.textContent = NAMES[s.site.kind];
+      Object.assign(d.style, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#ffe9c0', font: '600 12px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000, 0 0 12px #a60', pointerEvents: 'none', zIndex: '5', whiteSpace: 'nowrap', textAlign: 'center' });
+      document.body.appendChild(d); this.pins.push(d); }
+    for (let i = 0; i < this.states.length; i++) { const s = this.states[i], pin = this.pins[i], dist = Math.hypot(pos.x - s.site.pos.x, pos.z - s.site.pos.z);
+      if (s.found || dist < HEART + 4) { pin.style.display = 'none'; continue; }
+      const p = s.site.pos.clone().add(new THREE.Vector3(0, 6, 0)).project(this.camera);
+      const behind = p.z > 1, sx = behind ? -Math.sign(p.x || 1) : p.x, edge = behind || Math.abs(sx) > 0.6, cx = THREE.MathUtils.clamp(sx, -0.6, 0.6);
+      pin.style.display = 'block'; pin.style.left = `${(cx * 0.5 + 0.5) * innerWidth}px`; pin.style.top = `${(-THREE.MathUtils.clamp(behind ? 0.2 : p.y, -0.5, 0.6) * 0.5 + 0.5) * innerHeight}px`;
+      const m = dist > 950 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist / 10) * 10} m`;
+      pin.innerHTML = `${edge && sx < 0 ? '\u2039 ' : ''}${NAMES[s.site.kind]}${edge && sx > 0 ? ' \u203a' : ''}<br><span style="font-size:11px;opacity:.8">${m}</span>`; }
+  }
   private say(t: string) { this.msg.textContent = t; this.msg.style.opacity = '1'; this.msgT = 3.5; }
   private drawHud() { this.hud.innerHTML = 'FIND WHERE FIRE CAN STILL BEGIN<br>' + this.states.map((s) => `${s.found ? '◆' : '◇'} ${NAMES[s.site.kind].toLowerCase()}`).join('<br>'); }
 
   /** pos: the walker (eye) position, moved here by hazards; dt in world time (0 while held), dtReal for the HUD */
   update(pos: THREE.Vector3, dt: number, dtReal: number) {
-    const held = this.powers.scale < 0.3; const t = performance.now() / 1000;
+    const held = this.powers.scale < 0.3; const t = performance.now() / 1000; this.drawPins(pos);
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
     for (const j of this.jets) { const live = Math.sin(t * 1.6 + j.userData.phase) > 0.2; j.userData.live = live && !held; this.jetMat.opacity = held ? 0.25 : 0.4; j.visible = live; j.scale.y = held ? 1 : 0.8 + 0.2 * Math.sin(t * 9 + j.userData.phase); }
     if (this.sparks) { const st = this.states[1]; this.sparkLight.setScalar(2 * Math.pow(2, -this.ev())); this.sparks.update(dt); this.sparks.mesh.visible = !this.sparks.done;
@@ -102,7 +118,7 @@ export class RootChapter {
       }
       if (s.site.kind === 'steam_vent') for (const j of this.jets) if (j.userData.live && Math.hypot(pos.x - j.position.x, pos.z - j.position.z) < 2.2) {
         const a = Math.atan2(pos.z - s.site.pos.z, pos.x - s.site.pos.x); pos.x += Math.cos(a) * 4; pos.z += Math.sin(a) * 4; this.say('STEAM — HOLD TIME TO PASS'); }
-      if (d < HEART) { s.found = true; s.t = 0; if (s.site.kind === 'lightning_tree' && this.bolt) { this.bolt.play(); this.boltT = 0; } this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) setTimeout(() => this.say('NIGHT IS COMING. BACK TO THE CAVE'), 3800); }
+      if (d < HEART) { s.found = true; s.t = 0; if (s.site.kind === 'lightning_tree' && this.bolt) { this.bolt.play(); this.boltT = 0; } this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) { setTimeout(() => this.say('NIGHT IS COMING'), 3800); setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch1' } })), 7600); } }
     }
   }
 }

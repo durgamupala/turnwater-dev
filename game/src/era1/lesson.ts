@@ -106,7 +106,7 @@ export class LessonChapter {
     // one breath: the ember glow swells and dies
     if (this.emberT >= 0) { this.emberT += dt; const k = this.emberT < 0.6 ? this.emberT / 0.6 : Math.max(0, 1 - (this.emberT - 0.6) / 1.6);
       this.ember.intensity = 0.5 * e * k; (this.glow.material as THREE.MeshBasicMaterial).opacity = 0.8 * k;
-      if (this.emberT > 2.2) { this.emberT = -1; this.say('SO CLOSE'); } }
+      if (this.emberT > 2.2) { this.emberT = -1; this.say('SO CLOSE'); const on = this.caughtOn ?? undefined; setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch2', outcome: on } })), 3200); } }
   }
   private land() {
     if (this.state === 'watch') return;   // never frozen: just another spark dying on cold ground
