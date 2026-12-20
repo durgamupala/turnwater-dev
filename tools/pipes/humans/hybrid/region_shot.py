@@ -6,6 +6,8 @@ from mathutils import Vector, Euler
 A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A[0]); sc = bpy.context.scene
 arm = next(o for o in sc.objects if o.type == 'ARMATURE')
+for ex in [x for x in E('EXTRA', '').split(',') if x]:  # extra glbs (hair coils) at rest pose
+  bpy.ops.import_scene.gltf(filepath=ex)
 ad = float(E('ARMS_DOWN', '0'))
 if ad:
   for s, sg in (('l', -1), ('r', 1)):
@@ -27,13 +29,21 @@ if E('IDPASS'):
     m = bpy.data.materials.new('id_' + o.name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (*rgb, 1); out = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(em.outputs[0], out.inputs[0]); o.data.materials.clear(); o.data.materials.append(m)
+if E('BACKFACE'):  # debug: front faces grey, back faces red (inverted shells / holes seen from inside)
+  m = bpy.data.materials.new('bf'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+  g = nt.nodes.new('ShaderNodeNewGeometry'); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+  mx.inputs[6].default_value = (.5, .5, .5, 1); mx.inputs[7].default_value = (1, 0, 0, 1)
+  em = nt.nodes.new('ShaderNodeEmission'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+  nt.links.new(g.outputs['Backfacing'], mx.inputs[0]); nt.links.new(mx.outputs[2], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
+  for o in [o for o in sc.objects if o.type == 'MESH']:
+    o.data.materials.clear(); o.data.materials.append(m)
 for o in sc.objects:
   if E('HIDE') and any(h in o.name for h in E('HIDE').split(',')): o.hide_render = True
 P = lambda b: arm.matrix_world @ arm.pose.bones[b].head
 R = E('REGION', 'neck')
 T = {'neck': lambda: (P('neck_01') * 0.8 + P('Head') * 0.2 + Vector((0, -0.02, -0.01)), 0.42), 'chin': lambda: (P('Head') + Vector((0, -0.05, 0.0)), 0.3),
      'shoulders': lambda: ((P('upperarm_l') + P('upperarm_r')) / 2, 0.75), 'torso': lambda: (P('spine_02'), 0.85),
-     'hips': lambda: (P('pelvis'), 0.85), 'hands_l': lambda: (P('hand_l'), 0.35), 'hands_r': lambda: (P('hand_r'), 0.35),
+     'hips': lambda: (P('pelvis'), 0.85), 'fingers_l': lambda: ((P('middle_01_l') + P('middle_03_l')) / 2, 0.26), 'fingers_r': lambda: ((P('middle_01_r') + P('middle_03_r')) / 2, 0.26), 'hands_l': lambda: (P('hand_l'), 0.35), 'hands_r': lambda: (P('hand_r'), 0.35),
      'wrist_l': lambda: (P('hand_l') * 0.7 + P('lowerarm_l') * 0.3, 0.3), 'wrist_r': lambda: (P('hand_r') * 0.7 + P('lowerarm_r') * 0.3, 0.3),
      'legs': lambda: ((P('calf_l') + P('calf_r')) / 2 + Vector((0, 0, 0.1)), 1.3), 'feet': lambda: ((P('foot_l') + P('foot_r')) / 2, 0.6),
      'full': lambda: (P('spine_01'), 2.6)}[R]

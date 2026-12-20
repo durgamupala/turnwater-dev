@@ -55,7 +55,7 @@ for s in ('l', 'r'):
       # wound thong: a spiral ridge (3 turns over the length) + a rolled edge at both ends
       ph = (j / NA + 3 * i / (NR - 1)) * 2 * math.pi
       bump = .0012 * (0.5 + 0.5 * math.cos(ph * 1.0)) + (.0015 if i in (0, NR - 1) else 0)
-      rad = R[i, j % NA] + OF + bump - (.003 if i in (0, NR - 1) else 0)
+      rad = R[i, j % NA] + OF + bump - (.003 if i == NR - 1 else 0)  # no tuck at the hand end: skin poked out there
       p = w0 + ax * ti + (b1 * math.cos(aj) + b2 * math.sin(aj)) * rad
       verts.append(p[:]); uvs.append((j / NA, i / (NR - 1)))
   for i in range(NR - 1):
@@ -114,13 +114,20 @@ if E('HOLE_FILL', '1') == '1':
   bmesh.ops.remove_doubles(bm, verts=zone, dist=.0003)
   bm.verts.ensure_lookup_table(); before = len(bm.faces)
   ed = [e for e in bm.edges if e.is_boundary and all(sum(x for k, x in v[dl].items() if k in gi) > .5 for v in e.verts)]
-  res = bmesh.ops.holes_fill(bm, edges=ed, sides=8)
+  res = bmesh.ops.holes_fill(bm, edges=ed, sides=int(E('HOLE_SIDES', '8')))
   for f in res['faces']:
     f.material_index = next((g.material_index for v in f.verts for g in v.link_faces if g is not f), 0)
     nb = next((g for e in f.edges for g in e.link_faces if g is not f), None)
     if nb:  # one neighbouring face's UV centre for every loop: a flat patch of the skin next to it (no stretched texels)
       cu = sum((l2[uv].uv for l2 in nb.loops), nb.loops[0][uv].uv * 0) / len(nb.loops)
       for l in f.loops: l[uv].uv = cu
-  bm.to_mesh(so.data); bm.free(); print('HOLE_FILL', len(res['faces']))
+  # fingers: low-poly scan tips read faceted -> smooth shading + a light volume-keeping Laplacian on finger verts
+  fi = {g.index for g in so.vertex_groups if g.name.startswith(('thumb_', 'index_', 'middle_', 'ring_', 'pinky_'))}
+  fv = [v for v in bm.verts if v.is_valid and sum(x for k, x in v[dl].items() if k in fi) > .5]
+  for _ in range(int(E('FINGER_SMOOTH', '3'))):
+    bmesh.ops.smooth_laplacian_vert(bm, verts=fv, lambda_factor=.4, lambda_border=0, use_x=True, use_y=True, use_z=True, preserve_volume=True)
+  for f in bm.faces:
+    if any(v in set(fv) for v in f.verts[:1]): f.smooth = True
+  bm.to_mesh(so.data); bm.free(); print('HOLE_FILL', len(res['faces']), 'finger_verts', len(fv))
 bpy.ops.export_scene.gltf(filepath=A[1], export_format='GLB', export_yup=True, export_apply=False)
 print('WRAP_DONE', A[1])

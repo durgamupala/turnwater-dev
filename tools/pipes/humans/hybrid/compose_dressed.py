@@ -137,6 +137,8 @@ if E('DBODY_RGB', ''):  # the D body under the garments renders near-white in ga
         if b:
           for l in list(b.inputs['Base Color'].links): m.node_tree.links.remove(l)
           b.inputs['Base Color'].default_value = (rgb[0] ** 2.2, rgb[1] ** 2.2, rgb[2] ** 2.2, 1); b.inputs['Roughness'].default_value = float(E('DBODY_ROUGH', '0.62'))
+          for nm in ('Subsurface Weight', 'Sheen Weight', 'Coat Weight', 'Specular IOR Level'):
+            if nm in b.inputs: b.inputs[nm].default_value = 0.0 if nm != 'Specular IOR Level' else 0.35
           if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = 0.3
 if HK:
   db = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('dress_body')), None)
