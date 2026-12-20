@@ -18,6 +18,6 @@ const uni={uTime:{value:T},uWind:{value:wind}};
    transformed += sw * (vec3(0.016,0.0,0.004)*g + vec3(0.,0.004,0.)*sin(6.283*2.1*uTime-3.*ph));`).replace('#include <color_vertex>','#include <color_vertex>\n vColor.a = 1.0;'); };
   }});}
 const head=new THREE.Vector3(+(q.get('hx')||-0.005),+(q.get('hy')||1.56),+(q.get('hz')||0.0)); fig.scene.updateMatrixWorld(true);
-const a=THREE.MathUtils.degToRad(yaw), D=+(q.get('d')||1.1); cam.position.set(head.x+D*Math.sin(a), head.y+0.02, head.z+D*Math.cos(a)); cam.lookAt(head);
+const a=THREE.MathUtils.degToRad(yaw), D=+(q.get('d')||1.1); cam.position.set(head.x+D*Math.sin(a), head.y+0.02+(+(q.get('cy')||0)), head.z+D*Math.cos(a)); cam.lookAt(head);
 function f(t){uni.uTime.value=q.get('t')?T:t/1000; r.render(sc,cam); requestAnimationFrame(f)} requestAnimationFrame(f); window.READY=true;
 </script></body></html>

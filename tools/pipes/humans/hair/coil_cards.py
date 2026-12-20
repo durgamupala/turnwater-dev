@@ -29,10 +29,22 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 SUB = int(opt('--sub', '3')); M = COLS * SUB; xo = np.random.default_rng(8).normal(0, 0.07 * Wc, M)
 R = np.c_[np.repeat((np.arange(COLS) - (COLS - 1) / 2) * Wc, SUB) + xo, np.random.default_rng(9).normal(0, 0.05 * Wc, M), np.full(M, Lc * 0.995)]
 rng = np.random.default_rng(7); col = np.full((M, 3), 0.012)
-_cr = min(SP['coil_r'], 0.2 * Wc); _sp = min(SP['spread'], 0.09 * Wc)
-st, _ = ringlets(R, np.tile([0, 0, -1.0], (M, 1)), np.tile([0, -1.0, 0], (M, 1)), np.full(M, Lc * 0.97) * np.random.default_rng(10).uniform(0.9, 1.0, M), col,
-                 {'seed': 11, 'K': 96, 'per': max(12, int(int(opt('--per', str(SP['per']))) / SUB * 1.2)), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': _cr, 'coil_period': SP['period'],
-                  'spread': _sp, 'spread_tip': 0.5, 'stray': SP['stray'] * 0.5, 'stray_frizz': 0.0025, 'coil_ramp': 0.01 if SP['braid'] else 0.03, 'root_r': 7e-5, 'braid': SP['braid']})
+_cr = min(SP['coil_r'], float(opt('--coil-frac', '0.2')) * Wc); _sp = min(SP['spread'], float(opt('--spread-frac', '0.09')) * Wc)
+VARY = float(opt('--vary', '0'))   # per-column coil radius/period/looseness jitter: identical columns read as a regular zigzag up close
+def _col_ringlets(R, Ln, col, cr_, per_, sp_, seed):
+  return ringlets(R, np.tile([0, 0, -1.0], (len(R), 1)), np.tile([0, -1.0, 0], (len(R), 1)), Ln, col,
+                 {'seed': seed, 'K': 96, 'per': max(12, int(int(opt('--per', str(SP['per']))) / SUB * 1.2)), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': cr_, 'coil_period': per_,
+                  'spread': sp_, 'spread_tip': 0.5, 'stray': SP['stray'] * 0.5, 'stray_frizz': 0.0025, 'coil_ramp': 0.01 if SP['braid'] else 0.03, 'root_r': 7e-5, 'braid': SP['braid']})[0]
+_Ln = np.full(M, Lc * 0.97) * np.random.default_rng(10).uniform(0.9, 1.0, M)
+if VARY > 0:
+  from core import Strands
+  _rv = np.random.default_rng(12); parts = []
+  for c_ in range(COLS):
+    sl = slice(c_ * SUB, (c_ + 1) * SUB); u = _rv.uniform(1 - VARY, 1 + VARY, 3)
+    parts.append(_col_ringlets(R[sl], _Ln[sl], col[sl], _cr * min(u[0], 1.0), SP['period'] * u[1], _sp * min(u[2], 1.0), 11 + c_))
+  st = Strands(np.concatenate([q.P for q in parts]), np.concatenate([q.colour for q in parts]), np.concatenate([q.tip for q in parts]), np.concatenate([q.radius for q in parts]))
+else:
+  st = _col_ringlets(R, _Ln, col, _cr, SP['period'], _sp, 11)
 ob = to_curves(st, 'atlas', hair_material('atlas_mat', melanin=CC['mel'], redness=CC['red'], rough=0.28, grey=CC.get('grey', 0)))
 ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = CC['rand']
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
@@ -41,8 +53,10 @@ sc.render.resolution_x = AT; sc.render.resolution_y = AT; cam.data.sensor_fit = 
 # columns are COLS*Wc wide and Lc tall: the square frame covers COLS*Wc = Lc exactly
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(opt('--spp', '96')); sc.cycles.use_denoising = False; sc.render.film_transparent = True
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.3
-for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)):
+RIM = float(opt('--rim', '0'))   # back light: bright coil edges so each coil separates up close (launch lead 20 Dec)
+for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)) + ((((0.0, 0.8, 0.5), RIM), ((0.6, 0.5, 0.2), RIM * 0.5)) if RIM > 0 else ()):
   l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = 1.0; l.location = loc; sc.collection.objects.link(l)
+  if loc[1] > 0: l.data.color = (1.0, 0.72, 0.5)   # rim warm: a cool/white rim read as silver springs up close (launch lead 20 Dec)
   from mathutils import Vector; l.rotation_euler = (Vector((0, 0, Lc / 2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
 ATL = os.path.join(OUTD, 'ama_coils_atlas.png'); sc.render.filepath = ATL; bpy.ops.render.render(write_still=True)
@@ -67,6 +81,24 @@ SEG = int(opt('--seg', '6')); idx = np.linspace(0, K - 1, SEG + 1).round().astyp
 hc = np.array([float(x) for x in opt('--head', ','.join(map(str, np.r_[H[:, 0, :2].mean(0), H[:, 0, 2].max() - 0.12])) ).split(',')])
 tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
 out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+HUG = float(opt('--hug', '0'))   # pull card spines toward the scalp (tribe sheet A 20 Dec: short/tied cards stood off the head like paper flakes)
+if HUG > 0:
+  _d = ((S - S[:, :1]) * out).sum(2, keepdims=True); S = S - HUG * np.maximum(_d, 0) * out
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+UP = float(opt('--no-up', '0'))   # drop ringlets whose tip rises above their root (Ama crown spike, reviewer 18:45)
+if UP > 0:
+  _ok = S[:, -1, 2] < S[:, 0, 2] + UP; S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['up_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+FWD = float(opt('--no-forward', '0'))   # rest figures face -y: drop top-front ringlets whose tip falls forward over the band/forehead (Ama crown spike from below)
+if FWD > 0:
+  _top = S[:, 0, 2] > S[:, 0, 2].max() - 0.03; _ok = ~(_top & (S[:, -1, 1] < S[:, 0, 1] - FWD) & (S[:, 0, 1] < hc[1]))
+  S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['fwd_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+STAND = float(opt('--stand-max', '0'))   # drop ringlets that still stand off the head (flyaway sticks on tribe sheet B)
+if STAND > 0:
+  _r0 = np.linalg.norm(S[:, :1] - hc, axis=2); _ok = (np.linalg.norm(S - hc, axis=2) - _r0).max(1) < STAND
+  S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['stand_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
 WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
@@ -102,7 +134,7 @@ ob = bpy.data.objects.new(opt('--name', 'ama_coils'), me); bpy.context.scene.col
 m = bpy.data.materials.new(opt('--name', 'ama_coils') + '_mat'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
 tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(ATL); nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = float(opt('--cutoff', '0.35'))
 nt.links.new(tx.outputs['Alpha'], gt.inputs[0]); nt.links.new(gt.outputs[0], bs.inputs['Alpha'])   # glTF exporter -> alphaMode MASK, alphaCutoff
-mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.8' if CC['mel'] > 0.8 else '0.95')),) * 3, 1)
+mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.8' if CC['mel'] > 0.8 else ('0.72' if CC.get('grey', 0) > 0.3 else '0.9'))),) * 3, 1)
 nt.links.new(tx.outputs['Color'], mt.inputs[6]); nt.links.new(mt.outputs[2], bs.inputs['Base Color'])   # -> glTF baseColorFactor: baked atlas light is too grey on a lit head
 bs.inputs['Roughness'].default_value = 0.85; bs.inputs['Specular IOR Level'].default_value = 0.0
 m.blend_method = 'CLIP' if hasattr(m, 'blend_method') else None; m.use_backface_culling = False
