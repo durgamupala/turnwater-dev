@@ -499,3 +499,11 @@ vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/too
 # 19 Dec (hukg42): planet surface v6 (tile checker fix, tile_grid gate; CPU-tested on a stand-in Earth). Single-purpose pod ONLY=planetv6.
 # Delivers: maps/ (albedo 8192 + webp, normal, clouds, mask, lights), surface_gate.json (tile_grid), planet/hydro/lights gates, veyra vs earth renders, full-disk + crescent photo verdicts.
 planetv6: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planetv6 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planetv6/maps /workspace/results/planetv6/game 4096
+
+# 20 Dec (ld250h, nature): plants20 (L40S im1rohjcda6kjh, 12:21-12:42 UTC, ~$0.4) ran plants20a (6 leaf-spray/stem atlases + 96 raw cands -> agole pipes/plants20) and was stopped; lines removed.
+
+# 20 Dec (g4lufs, launch lead ask): original continent layout. Seed 1209 read as Australia/Asia from orbit; seed 2106 picked
+# from 16 by a shape-likeness check vs Earth's continents (lowest for its big landmasses). 2107 = backup (hydro gates pass at
+# 2048; landcover desert low). Single-purpose pod ONLY='planet2106|planet2107'. Delivers maps/, gates, renders, game/ export.
+planet2106: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planet2106 2106 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planet2106/maps /workspace/results/planet2106/game 4096
+planet2107: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planet2107 2107 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planet2107/maps /workspace/results/planet2107/game 4096

@@ -186,11 +186,11 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "job": "nature1r2b",
+   "job": "CPU build 20 Dec (nature)",
    "sheet": "p49/results/nature1r2b/photo/OWNER_wild_horse_field.jpg",
-   "review_image": "/mnt/project-files/turnwater/review/wild_horse.jpg",
-   "decided": "2026-12-13T02:46Z",
-   "note": "owner: OK now, redo pre-launch"
+   "review_image": "review/nature_release1_19dec/wild_horse_v2_cpu_20dec.jpg",
+   "decided": "2026-12-20T13:15Z",
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v2 asset thread, by eye: even dun coat, dark points, mealy muzzle, dorsal stripe; reads as a dun pony. Still PRELAUNCH: mane reads as a heavy dark helmet/mass (flaky flaps on LOD views), eye looks half-shut, coat smooth like plastic (no hair direction or sheen), barrel very round. Redo: thinner, lighter-edged strand-card mane with visible strands, open eye with lid, coat hair-flow normal + sheen."
   },
   "giant_banded": {
    "status": "final",
@@ -773,79 +773,87 @@
    "review_image": "review/ch34_props_19dec/clay_bowl_fired.jpg",
    "decided": "2026-12-19T18:30Z",
    "note": "Decided by asset thread on the owner bar, by eye (no checked photo refs yet: Commons blocked on CPU; glb_audit + paste PASS). Same bowl bonfired: orange earthenware with fire clouds. Later: softer floor-to-wall curve."
+  },
+  "bird_nest": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "job": "CPU build 19 Dec, no pod",
+   "review_image": "review/nature_release1_19dec/bird_nest_cpu_19dec.jpg",
+   "decided": "2026-12-19T19:10Z",
+   "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Woven twig cup with loose ends, reads as a real nest. Later: finer grass/feather lining inside, thinner twig ends, more colour variation."
+  },
+  "dry_moss": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "job": "CPU build 19 Dec, no pod",
+   "review_image": "review/nature_release1_19dec/dry_moss_cpu_19dec.jpg",
+   "decided": "2026-12-19T19:10Z",
+   "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Branching dry tufts read like dry reindeer moss/lichen. Later: denser base so the dark core shows less, a few green tips."
+  },
+  "wood_shavings": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "job": "CPU build 19 Dec, no pod",
+   "review_image": "review/nature_release1_19dec/wood_shavings_cpu_19dec.jpg",
+   "decided": "2026-12-19T20:20Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature 9fa4c5c9): thin varied ribbons, tight curls + loose rolls + flat strips, torn ends: reads as real plane shavings. Later: slightly thinner/more translucent edges."
+  },
+  "silver_birch_fall": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "job": "CPU build 19 Dec, no pod",
+   "review_image": "review/nature_release1_19dec/birch_fall_frames_19dec.jpg",
+   "decided": "2026-12-19T20:20Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix: lies flat on the ground, crown crushed on impact, end-grain caps. Final pose ~frame 160 at 24 fps. Later: soften the sharp kink at the trunk base, a few snapped branches."
+  },
+  "frozen_fish_under_ice": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "job": "CPU build 19 Dec, no pod",
+   "review_image": "review/nature_release1_19dec/frozen_fish_under_ice_cpu_19dec.jpg",
+   "decided": "2026-12-19T20:20Z",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature be832a92): drift frost patches with streaks and black-ice lanes, murk/green with depth (KHR_materials_volume in glb). Reads as a fish frozen in lake ice. Later: cracks read as thin white lines only; give them some depth."
+  },
+  "shaggy_beast": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "job": "CPU build 19 Dec, no pod",
+   "review_image": "review/nature_release1_19dec/shaggy_beast_v4_cpu_19dec.jpg",
+   "decided": "2026-12-19T22:15Z",
+   "note": "Decided by asset thread on the owner bar, by eye. v4 (22:15): head voxel-remeshed (thicken 3 cm, 1.3 cm voxels, weights/UVs transferred): crown flaps gone, clean silhouette in every view and LOD, dark moist muzzle; reads as a shaggy ox at herd/game distance. POSTLAUNCH notes: no distinct eye, one pale ear flap, horns read flat-shaded, LOD2 back cards patchy, face skin a bit smooth vs the fibre target."
+  },
+  "hw_skytram_cabin": {
+   "status": "postlaunch",
+   "pipeline": "highward",
+   "job": "p101 hw21b",
+   "sheet": "p101/hw21b",
+   "review_image": "review/highward_19dec/hw_skytram_cabin_p101.jpg",
+   "decided": "2026-12-20T05:45Z",
+   "note": "Decided by asset thread on the owner bar, by eye + p101 gates. Rework (PR 326: taller glazing, tapered floor pan, hanger ~1 cabin tall, FILL 0.3): photo PASS (rank 0.625, realness passes), paste/sheen/world/motion PASS. Reads as a real aerial tram next to the Masada/Owakudani cabins. Colour FIX is marginal (saturation 0.12 at the 0.12 limit; top sat ratio 0.80 vs control 0.92) and the material audit still has ~70% of albedo texels > linear 0.3 (white body panels). POSTLAUNCH notes: white panels down to ~0.6 sRGB, a touch more red saturation, roof less washed out; cabin still a little long/railcar-like. p100 (prelaunch) note superseded."
+  },
+  "hw_district_island": {
+   "status": "prelaunch",
+   "pipeline": "highward",
+   "job": "CPU build 20 Dec, no pod",
+   "review_image": "review/highward_19dec/hw_district_island_cpu_20dec.png",
+   "decided": "2026-12-20T06:30Z",
+   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). Island realness -3.3..-3.9 on material crops but rank 0.13-0.27. By eye (CPU field shot): a plain beige tiled lift hull, panels flat and untextured, seam bands read clean; right form, plain finish. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
+  },
+  "hw_glass_bridge": {
+   "status": "prelaunch",
+   "pipeline": "highward",
+   "job": "CPU build 20 Dec, no pod",
+   "review_image": "review/highward_19dec/hw_glass_bridge_cpu_20dec.png",
+   "decided": "2026-12-20T06:30Z",
+   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-ups for its materials. By eye: suspension footbridge form reads right (towers, catenary, hangers, glass deck); white towers and pale abutments plain. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
+  },
+  "e8_highward_tower": {
+   "status": "prelaunch",
+   "pipeline": "highward/buildings",
+   "job": "CPU build 20 Dec, no pod",
+   "review_image": "review/highward_19dec/e8_highward_tower_look.png",
+   "decided": "2026-12-20T10:15Z",
+   "note": "Decided by asset thread on the owner bar, by eye: PRELAUNCH placeholder (game thread request). building_gate, world_rules, glb_audit, tower_physics PASS; photo/colour FAIL from hw11p (13 Dec) still stand. Reads as a modern curtain-wall tower with glass balconies, but clean and uniform: every bay identical, no reflections variety, no interiors/blinds, no grime or mullion depth variation. Redo: per-bay blinds/lights/furnishing hints, glass reflection variation, weathering streaks under sills."
   }
- },
- "bird_nest": {
-  "status": "postlaunch",
-  "pipeline": "nature",
-  "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/bird_nest_cpu_19dec.jpg",
-  "decided": "2026-12-19T19:10Z",
-  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Woven twig cup with loose ends, reads as a real nest. Later: finer grass/feather lining inside, thinner twig ends, more colour variation."
- },
- "dry_moss": {
-  "status": "postlaunch",
-  "pipeline": "nature",
-  "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/dry_moss_cpu_19dec.jpg",
-  "decided": "2026-12-19T19:10Z",
-  "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Branching dry tufts read like dry reindeer moss/lichen. Later: denser base so the dark core shows less, a few green tips."
- },
- "wood_shavings": {
-  "status": "postlaunch",
-  "pipeline": "nature",
-  "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/wood_shavings_cpu_19dec.jpg",
-  "decided": "2026-12-19T20:20Z",
-  "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature 9fa4c5c9): thin varied ribbons, tight curls + loose rolls + flat strips, torn ends: reads as real plane shavings. Later: slightly thinner/more translucent edges."
- },
- "silver_birch_fall": {
-  "status": "postlaunch",
-  "pipeline": "nature",
-  "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/birch_fall_frames_19dec.jpg",
-  "decided": "2026-12-19T20:20Z",
-  "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix: lies flat on the ground, crown crushed on impact, end-grain caps. Final pose ~frame 160 at 24 fps. Later: soften the sharp kink at the trunk base, a few snapped branches."
- },
- "frozen_fish_under_ice": {
-  "status": "postlaunch",
-  "pipeline": "nature",
-  "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/frozen_fish_under_ice_cpu_19dec.jpg",
-  "decided": "2026-12-19T20:20Z",
-  "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature be832a92): drift frost patches with streaks and black-ice lanes, murk/green with depth (KHR_materials_volume in glb). Reads as a fish frozen in lake ice. Later: cracks read as thin white lines only; give them some depth."
- },
- "shaggy_beast": {
-  "status": "postlaunch",
-  "pipeline": "nature",
-  "job": "CPU build 19 Dec, no pod",
-  "review_image": "review/nature_release1_19dec/shaggy_beast_v4_cpu_19dec.jpg",
-  "decided": "2026-12-19T22:15Z",
-  "note": "Decided by asset thread on the owner bar, by eye. v4 (22:15): head voxel-remeshed (thicken 3 cm, 1.3 cm voxels, weights/UVs transferred): crown flaps gone, clean silhouette in every view and LOD, dark moist muzzle; reads as a shaggy ox at herd/game distance. POSTLAUNCH notes: no distinct eye, one pale ear flap, horns read flat-shaded, LOD2 back cards patchy, face skin a bit smooth vs the fibre target."
- },
- "hw_skytram_cabin": {
-  "status": "postlaunch",
-  "pipeline": "highward",
-  "job": "p101 hw21b",
-  "sheet": "p101/hw21b",
-  "review_image": "review/highward_19dec/hw_skytram_cabin_p101.jpg",
-  "decided": "2026-12-20T05:45Z",
-  "note": "Decided by asset thread on the owner bar, by eye + p101 gates. Rework (PR 326: taller glazing, tapered floor pan, hanger ~1 cabin tall, FILL 0.3): photo PASS (rank 0.625, realness passes), paste/sheen/world/motion PASS. Reads as a real aerial tram next to the Masada/Owakudani cabins. Colour FIX is marginal (saturation 0.12 at the 0.12 limit; top sat ratio 0.80 vs control 0.92) and the material audit still has ~70% of albedo texels > linear 0.3 (white body panels). POSTLAUNCH notes: white panels down to ~0.6 sRGB, a touch more red saturation, roof less washed out; cabin still a little long/railcar-like. p100 (prelaunch) note superseded."
- },
- "hw_district_island": {
-  "status": "prelaunch",
-  "pipeline": "highward",
-  "job": "CPU build 20 Dec, no pod",
-  "review_image": "review/highward_19dec/hw_district_island_cpu_20dec.png",
-  "decided": "2026-12-20T06:30Z",
-  "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). Island realness -3.3..-3.9 on material crops but rank 0.13-0.27. By eye (CPU field shot): a plain beige tiled lift hull, panels flat and untextured, seam bands read clean; right form, plain finish. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
- },
- "hw_glass_bridge": {
-  "status": "prelaunch",
-  "pipeline": "highward",
-  "job": "CPU build 20 Dec, no pod",
-  "review_image": "review/highward_19dec/hw_glass_bridge_cpu_20dec.png",
-  "decided": "2026-12-20T06:30Z",
-  "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-ups for its materials. By eye: suspension footbridge form reads right (towers, catenary, hangers, glass deck); white towers and pale abutments plain. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
  }
 }
