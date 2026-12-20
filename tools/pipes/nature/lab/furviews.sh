@@ -15,11 +15,13 @@ for id in "$@"; do
       out=$O/${id}_${c}_s$s.png; [ -s $out ] && continue
       FIELD_CONTACT=0 PS_HOOK=$F FUR="$FUR" SIDE_ON=$s BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $out late_afternoon $RES > $out.log 2>&1 || echo "FURVIEW FAIL $id $c $s"
     done
+    hd=$O/${id}_${c}_hd.png   # one 2048 px three-quarter view: crop it to judge eyes, face and fur close up
+    [ -s $hd ] || FIELD_CONTACT=0 PS_HOOK=$F FUR="$FUR" SIDE_ON=30 BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $hd late_afternoon ${RES_HD:-2048} > $hd.log 2>&1 || echo "FURVIEW HD FAIL $id $c"
     python3 - $O ${id}_${c} <<'PY' || true
 import sys, glob
 from PIL import Image
 o, k = sys.argv[1], sys.argv[2]
-fs = sorted(glob.glob('%s/%s_s*.png' % (o, k)), key=lambda f: int(f.rsplit('_s', 1)[1][:-4]))
+fs = sorted([f for f in glob.glob('%s/%s_s*.png' % (o, k)) if f.rsplit('_s', 1)[1][:-4].isdigit()], key=lambda f: int(f.rsplit('_s', 1)[1][:-4]))
 if fs:
   ims = [Image.open(f).convert('RGB').resize((480, 480)) for f in fs]; W = Image.new('RGB', (480 * 4, 480 * ((len(ims) + 3) // 4)))
   for i, im in enumerate(ims): W.paste(im, ((i % 4) * 480, (i // 4) * 480))
