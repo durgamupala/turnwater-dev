@@ -3,6 +3,7 @@ import { makeRenderer, loadLut, Look } from './look';
 import { url } from './assets';
 import { makeOrbit } from './planet/orbit';
 import { makeHall } from './views/hall';
+import { makeHighward } from './views/highward';
 import { makeWorld } from './views/world';
 import { makeUnmake } from './views/unmake';
 
@@ -26,6 +27,7 @@ async function boot() {
   if (view === 'hall') ({ scene, camera, update } = await makeHall(renderer, look));
   else if (view === 'unmake') ({ scene, camera, update } = await makeUnmake(renderer, look));
   else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer, look));
+  else if (view === 'highward') ({ scene, camera, update } = await makeHighward(renderer, look));
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; o.update(dt, true); };
     (window as any).__ready = 'orbit';
