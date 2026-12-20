@@ -2,7 +2,7 @@
 
 ## Original
 
-- Music: "Main Theme (Lead the Current)" and "The Valley", original compositions by Wavecairn Games, with the chapter cues "Root", "The Silent Lesson" and "The Spark". Instruments rendered with the FluidR3_GM SoundFont by Frank Wen (MIT licence).
+- Music: "Main Theme (Lead the Current)" and "The Valley", original compositions by Wavecairn Games, with the chapter cues "Root", "The Silent Lesson" and "The Spark". Performed with the VSCO 2 Community Edition orchestral samples by Versilian Studios (CC0 1.0); harp, celesta and flute from the FluidR3_GM SoundFont by Frank Wen (MIT licence).
 - Time-power sounds (Hold, release, Echo), the Unmaking, lightning crack, ox lows and menu sounds: own synthesis by Wavecairn Games, no samples.
 
 ## Field recordings and effects (CC0)

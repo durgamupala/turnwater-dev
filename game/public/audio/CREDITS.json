@@ -5,14 +5,14 @@
    "title": "Turnwater - Main Theme (Lead the Current)",
    "author": "Wavecairn Games (original composition)",
    "licence": "Owned by Wavecairn Games",
-   "notes": "Composed for Turnwater; rendered with the FluidR3_GM SoundFont (Frank Wen, MIT licence) plus own synthesis and reverb; chapter cues root/lesson/spark likewise"
+   "notes": "Original composition; performed with VSCO 2 Community Edition orchestral samples (Versilian Studios, CC0 1.0) and the FluidR3_GM SoundFont (Frank Wen, MIT) for harp/celesta/flute; own mixing and reverb"
   },
   {
    "file": "music/valley.mp3",
    "title": "Turnwater - The Valley",
    "author": "Wavecairn Games (original composition)",
    "licence": "Owned by Wavecairn Games",
-   "notes": "Same as above"
+   "notes": "Original composition; performed with VSCO 2 Community Edition orchestral samples (Versilian Studios, CC0 1.0) and the FluidR3_GM SoundFont (Frank Wen, MIT) for harp/celesta/flute; own mixing and reverb"
   },
   {
    "file": "sfx/power_hold.mp3, power_hold_loop.mp3, power_release.mp3, power_echo.mp3, unmake.mp3, lightning_crack.mp3, ui_click.mp3, ui_confirm.mp3, ui_back.mp3",
@@ -26,7 +26,7 @@
    "title": "Turnwater - Root / The Silent Lesson / The Spark",
    "author": "Wavecairn Games (original composition)",
    "licence": "Owned by Wavecairn Games",
-   "notes": "FluidR3_GM SoundFont (MIT) + own synthesis"
+   "notes": "Original composition; performed with VSCO 2 Community Edition orchestral samples (Versilian Studios, CC0 1.0) and the FluidR3_GM SoundFont (Frank Wen, MIT) for harp/celesta/flute; own mixing and reverb"
   },
   {
    "file": "sfx/boom.mp3",
@@ -667,5 +667,12 @@
   "author": "Frank Wen",
   "licence": "MIT",
   "url": "https://packages.debian.org/fluid-soundfont-gm"
+ },
+ "samples": {
+  "name": "VSCO 2 Community Edition",
+  "author": "Versilian Studios (Sam Gossner)",
+  "licence": "CC0 1.0",
+  "url": "https://github.com/sgossner/VSCO-2-CE",
+  "used": "string sections, French horn, trombone, tuba, upright piano, timpani in all music"
  }
 }
