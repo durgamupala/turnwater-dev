@@ -602,20 +602,21 @@ if KIND == 'knapping_kit':
   # a flint knapper's spot (ch2 lesson): a worn hide lap pad, a worked flint core, the flakes and chips struck off
   # it, and a river-cobble hammerstone (Poly Haven stone_01 scan). Flint: conchoidal scars and flakes with ripple
   # rings spreading from the point of impact, knife-sharp feathered edges that go grey-brown where they are thin.
-  def m_flint():
+  def m_flint(name='flint conchoidal', rough=0.58, rip_k=0.4, bump=1.8, tone=1.0):   # waxy semi-matte, not glassy (launch lead: glossy chips)
     n = 1024; f = fbm(n, 201, 5, 3); g = fbm(n, 202, 4, 8); y, x = np.mgrid[0:n, 0:n] / n
     r = np.hypot(x - 0.5, y) + 0.004 * fbm(n, 203, 4, 6)           # uv (0.5, 0) = point of impact, 1 uv = 10 cm
-    rip = np.sin(2 * math.pi * (r / 0.034 + 1.5 * fbm(n, 206, 3, 3))) * np.exp(-r / 0.35) * (0.4 + 0.6 * np.clip(g + 0.5, 0, 1))   # faint, uneven ripples
+    rip = np.sin(2 * math.pi * (r / 0.06 + 1.2 * fbm(n, 206, 3, 3))) * np.exp(-r / 0.5) * (0.4 + 0.6 * np.clip(g + 0.5, 0, 1))   # faint, uneven ripples
     cloud = np.clip(fbm(n, 204, 5, 2) * 1.6 + 0.2, -1, 1)           # cloudy bands inside the flint
     speck = np.clip(fbm(n, 205, 3, 40) * 4 - 2.6, 0, 1)             # rare chalky specks
-    col = np.array((0.17, 0.14, 0.11))[None, None] * (0.8 + 0.25 * cloud[..., None] + 0.08 * f[..., None]) + speck[..., None] * np.array((0.08, 0.07, 0.06))
-    return img_mat('flint conchoidal', col, 0.46 + 0.08 * f + 0.25 * speck, h=rip * 0.25 + 0.2 * f, bump=1.2, tile=0.1)
+    col = tone * np.array((0.17, 0.145, 0.12))[None, None] * (0.8 + 0.25 * cloud[..., None] + 0.08 * f[..., None]) + speck[..., None] * np.array((0.08, 0.07, 0.06))
+    col = col * (1 + rip_k * 0.3 * rip[..., None])   # the ripple rings show as soft light/dark bands in the sheen
+    return img_mat(name, col, rough + 0.08 * f + 0.2 * speck, h=rip * rip_k + 0.2 * f, bump=bump, tile=0.1)
   def m_cortex():
     n = 512; f = fbm(n, 211, 5, 4); pit = np.clip(fbm(n, 212, 3, 30) * 3 - 1.2, 0, 1); st = fbm(n, 213, 4, 2)
     col = np.array((0.085, 0.068, 0.045))[None, None] * (0.7 + 0.4 * f[..., None]) * (1 - 0.4 * pit[..., None])
     col = col * (1 - 0.35 * np.clip(st[..., None] * 2, 0, 1)) + np.array((0.09, 0.05, 0.02))[None, None] * 0.35 * np.clip(st[..., None] * 2, 0, 1)   # iron stain
     return img_mat('flint cortex chalky rind', col, np.full((n, n), 0.93, np.float32), h=f * 0.6 - pit, bump=3.0)
-  FL, CX = FM.vc_mat(m_flint()), m_cortex()
+  FL, CX = FM.vc_mat(m_flint()), m_cortex(); FLC = FM.vc_mat(m_flint('flint core matte', rough=0.72, rip_k=0.7, bump=3.5, tone=1.25))   # core: matte, ripples catch the light
   # ------------------------------------------------------------------ pad: worn hide, flesh side up, hair at the rim
   RX, RY, PT = 0.34, 0.26, 0.005
   NR, NS = 14, 56; ph_ = [rnd.uniform(0, 6.3) for _ in range(4)]
@@ -728,7 +729,7 @@ if KIND == 'knapping_kit':
       f = bm.faces.new(vs)
       for l in f.loops:
         q = rot.inverted() @ (l.vert.co - c); l[uvl].uv = (0.5 + q.x / 0.1, q.y / 0.1)
-        th = l.vert[dl]; k_ = 0.3 + 0.4 * math.exp(-th / 0.0009); l[cl] = (k_, k_ * 0.94, k_ * 0.86, 1)   # thin edges show the flint's grey-brown translucency
+        th = l.vert[dl]; k_ = 0.32 + 0.55 * math.exp(-th / 0.0011); l[cl] = (k_, k_ * 0.94, k_ * 0.86, 1)   # thin edges show the flint's grey-brown translucency
     for j in range(nb):
       for i in range(na):
         face([('t', i, j), ('t', i + 1, j), ('t', i + 1, j + 1), ('t', i, j + 1)])
@@ -779,8 +780,8 @@ if KIND == 'knapping_kit':
   fl_o = obj('flint_flakes', FA.bm, FL)
   for p_ in fl_o.data.polygons: p_.use_smooth = False
   # ------------------------------------------------------------------ core: nodule worked down by scars
-  CB = bmesh.new(); cuv = CB.loops.layers.uv.new('UVMap'); ccl = CB.loops.layers.color.new('Col')
-  bmesh.ops.create_icosphere(CB, subdivisions=4, radius=1.0)
+  CB = bmesh.new(); bmesh.ops.create_icosphere(CB, subdivisions=4, radius=1.0)
+  cuv = CB.loops.layers.uv.verify(); ccl = CB.loops.layers.color.new('Col')   # verify: the icosphere may bring its own active UV layer
   for v in CB.verts:
     d = v.co.normalized(); v.co = Vector((d.x * 0.058, d.y * 0.047, d.z * 0.043)) * (1 + 0.16 * noise.noise(d * 1.4 + Vector((SEED, 3, 0))) + 0.05 * noise.noise(d * 4 + Vector((0, SEED, 5))))
   for f in CB.faces: f.material_index = 0
@@ -789,7 +790,7 @@ if KIND == 'knapping_kit':
   dirs = [Vector((0.05, -0.1, -1)).normalized()]
   while len(dirs) < 26:
     d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
-    if d.dot(cdir) > 0.62: continue
+    if d.dot(cdir) > 0.3: continue
     if any(d.dot(q) > 0.93 for q in dirs): continue
     dirs.append(d)
   dirs = dirs[1:] + dirs[:1]   # the flat base it sits on is cut last: a clean plane through every scar (no slivers)
@@ -807,7 +808,25 @@ if KIND == 'knapping_kit':
     scars[si] = (d, e1, e2, Rc, d * o)
     tri = bmesh.ops.triangulate(CB, faces=[f for f in nf if f.is_valid], quad_method='BEAUTY', ngon_method='EAR_CLIP')['faces']   # ear clipping: scar outlines are concave
     for f in tri: f.material_index = 1; f[sid] = si
+  bmesh.ops.dissolve_degenerate(CB, edges=CB.edges[:], dist=1e-5)   # bisect slivers (zero area)
+  # concave scars with ripple rings: subdivide scar faces, then sink each vertex that lies inside ONE scar into a dish
+  # (deepest mid-scar, 0 at the ridges) with ripples spreading from that scar's point of impact
+  sf = [f for f in CB.faces if f.material_index == 1 and f[sid] in scars]
+  ed = list({e for f in sf for e in f.edges})
+  bmesh.ops.subdivide_edges(CB, edges=ed, cuts=1, use_grid_fill=True)
+  bmesh.ops.triangulate(CB, faces=[f for f in CB.faces if len(f.verts) > 4])
+  for v in CB.verts:
+    ids = {f[sid] for f in v.link_faces}
+    if len(ids) != 1 or not all(f.material_index == 1 for f in v.link_faces): continue
+    si_ = ids.pop()
+    if si_ not in scars or si_ == len(dirs): continue
+    d, e1, e2, Rc, c0 = scars[si_]; q = v.co - c0; lat = (q - d * q.dot(d)).length / max(Rc, 1e-4)
+    imp = (q - d * q.dot(d) + e2 * Rc).length
+    v.co -= d * (Rc * 0.09 * max(0.0, 1 - lat * lat) + 0.00035 * math.sin(2 * math.pi * imp / 0.0065) * max(0.0, 1 - lat))
   bmesh.ops.recalc_face_normals(CB, faces=CB.faces)
+  for e in CB.edges:   # ridges between scars stay crisp, scars shade smooth (concave)
+    lf = e.link_faces
+    if len(lf) == 2 and (lf[0][sid] != lf[1][sid] or lf[0].material_index != lf[1].material_index): e.smooth = False
   for f in CB.faces:
     for l in f.loops:
       if f.material_index == 1 and f[sid] in scars:
@@ -818,9 +837,17 @@ if KIND == 'knapping_kit':
         k_ = 0.8 + 0.2 * noise.noise(c_ * 50 + Vector((SEED, 1, 2))); l[ccl] = (k_, k_ * 0.97, k_ * 0.93, 1)
   zmin = min(v.co.z for v in CB.verts)
   for v in CB.verts: v.co += CORE_AT + Vector((0, 0, pad_top(None) + 0.0003 - zmin))
-  me = bpy.data.meshes.new('flint_core'); CB.to_mesh(me); CB.free(); me.materials.append(CX); me.materials.append(FL)
+  CB.normal_update()
+  if os.environ.get('UVDBG'):
+    for f in list(CB.faces)[:400:40]: print('UVDBG', f.material_index, f[sid], [tuple(round(x, 3) for x in l[cuv].uv) for l in f.loops], round(f.calc_area() * 1e6, 2))
+  if os.environ.get('UVDBG'):
+    print('UVDBG layers', [l.name for l in CB.loops.layers.uv], CB.loops.layers.uv.active.name, cuv.name)
+    z = [f for f in CB.faces if abs((f.loops[1][cuv].uv - f.loops[0][cuv].uv).cross(f.loops[2][cuv].uv - f.loops[0][cuv].uv)) < 1e-9]
+    print('UVDBG zero', len(z), len(CB.faces), [(f.material_index, f[sid], round(f.calc_area() * 1e6, 3)) for f in z[:6]])
+  print('COREUV', uvfix.fix_collapsed(CB))
+  me = bpy.data.meshes.new('flint_core'); CB.to_mesh(me); CB.free(); me.materials.append(CX); me.materials.append(FLC)
   co_ = bpy.data.objects.new('flint_core', me); sc.collection.objects.link(co_); co_.parent = root
-  for p_ in me.polygons: p_.use_smooth = False
+  for p_ in me.polygons: p_.use_smooth = True
   # ------------------------------------------------------------------ hammerstone: scanned river cobble (decimated)
   PHS = os.environ.get('HAMMERSTONE', '/tmp/ph_knap/stone_01/stone_01_2k.gltf')
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=PHS); new = [o for o in bpy.data.objects if o not in before]

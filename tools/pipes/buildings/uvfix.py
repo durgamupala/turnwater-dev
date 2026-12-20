@@ -15,7 +15,7 @@ def fix_collapsed(bm, k=1e-4):
   if not dens: return 0
   md = dens[len(dens) // 2]; s = math.sqrt(md); n = 0
   for f, a, u in st:
-    if a > 1e-8 and u < k * md:
+    if a > 1e-8 and u < k * md * a:   # density test (u/a), as glb_audit does: u alone flagged every small face (20 Dec knapping kit)
       ax = max(range(3), key=lambda i: abs(f.normal[i])); i0, i1 = [i for i in range(3) if i != ax]
       for l in f.loops: l[uv].uv = (l.vert.co[i0] * s, l.vert.co[i1] * s)
       n += 1
