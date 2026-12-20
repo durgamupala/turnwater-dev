@@ -251,6 +251,15 @@ if LMF and opt('--island-cut', '1') == '1':   # thin dark slivers floating on th
     _A = coo_matrix((np.ones(_tv.size), (np.repeat(np.arange(len(_fi)), 3), _tv.ravel())), shape=(len(_fi), int(_wid.max()) + 1)).tocsr()
     _nc, _lb = connected_components(_A @ _A.T, directed=False); _sz = np.bincount(_lb)
     _isl = (_sz[_lb] < int(opt('--island-faces', '40'))) & (C[_fi, 2] < chin[2]); tuft[_fi[_isl]] = True; rep['shell_islands_cut'] = int(_isl.sum())
+SCOL = opt('--collide', '')   # round 7: shell/lock faces on the shoulders poked through the tunic once the arms are down (posecoat.py npz)
+if SCOL and LMF:
+  _z = np.load(SCOL); _CP = np.r_[_z['P0'], _z['P1']]; _CN = np.r_[_z['N0'], _z['N1']]; _fi = np.nonzero((shellf | lockf) & (C[:, 2] < chin[2]))[0]
+  if len(_fi):
+    _d, _ix = cKDTree(_CP).query(C[_fi], k=6); _sd = ((C[_fi] - _CP[_ix].mean(1)) * _CN[_ix].mean(1)).sum(1)
+    _hit = (_d[:, 0] < 0.05) & (_sd < float(opt('--collide-gap', '0.012'))); tuft[_fi[_hit]] = True; rep['shell_collide_cut'] = int(_hit.sum())
+if LMF and '--jaw-z' in A:   # round 7: dark lock clump under the jaw in front of the ear (chin_1/neck_7)
+  _ey2 = float(np.nanmax(L3[[234, 454], 1])); _jf = (shellf | lockf) & (C[:, 2] < chin[2] + float(opt('--jaw-z', '0')) + 0.01) & (C[:, 1] < _ey2 + float(opt('--jaw-y', '0')))
+  tuft |= _jf; rep['jaw_lock_faces_cut'] = int(_jf.sum())
 if tuft.any():
   import bmesh
   _bm = bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _del = set(fpoly[tuft].tolist())
