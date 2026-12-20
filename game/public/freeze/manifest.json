@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "d924fa02cc14a52d4c0e93eb1bc70f20b7204702",
+ "agole_commit": "3f49b1a43fb41c8e390aca0448f98e8beaefeda5",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -78,10 +78,10 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "src": "pipes/p96/results/nature1h/final/wild_horse.glb",
+   "src": "pipes/nature19/wild_horse.glb",
    "file": "wild_horse.glb",
-   "note": "owner: OK now, redo pre-launch",
-   "source": "newest pod final"
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec asset thread, by eye: new game horse (from p49) is a clear step up from p96 (no carved coat, dark hooves, dun colour with dark points). Still PRELAUNCH: m",
+   "source": "nature CPU build 20 Dec from the p49 horse the owner liked (flb540 f4421a0d; 3 LODs, strand-card mane/tail, 7 clips). Replaces p96 nature1h c0 (photo -6.18, carved look, pink forelock, white hooves)."
   },
   "era7_lightjet": {
    "status": "prelaunch",
@@ -501,82 +501,82 @@
   },
   "bird_nest": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "nature",
    "src": "pipes/nature19/bird_nest.glb",
    "file": "bird_nest.glb",
-   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Woven twig cup with loose ends, reads as a real nest. Later: finer grass/feath",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "dry_moss": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "nature",
    "src": "pipes/nature19/dry_moss.glb",
    "file": "dry_moss.glb",
-   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "note": "Decided by asset thread on the owner bar, by eye on the nature sheet (no photo precheck on checked refs yet). ch2 tinder. Branching dry tufts read like dry reindeer moss/lichen. Later: denser base so ",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "wood_shavings": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "nature",
    "src": "pipes/nature19/wood_shavings.glb",
    "file": "wood_shavings.glb",
-   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature 9fa4c5c9): thin varied ribbons, tight curls + loose rolls + flat strips, torn end",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "silver_birch_fall": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "nature",
    "src": "pipes/nature19/silver_birch_fall.glb",
    "file": "silver_birch_fall.glb",
-   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix: lies flat on the ground, crown crushed on impact, end-grain caps. Final pose ~frame 160 ",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "frozen_fish_under_ice": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "nature",
    "src": "pipes/nature19/frozen_fish_under_ice.glb",
    "file": "frozen_fish_under_ice.glb",
-   "note": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)",
+   "note": "Decided by asset thread on the owner bar, by eye (no checked-ref photo precheck yet). Re-check 20:20 after fix (nature be832a92): drift frost patches with streaks and black-ice lanes, murk/green with ",
    "source": "nature thread CPU build 19 Dec (turnwater-dev flb540 9a49171b; webp+meshopt game glb from /mnt/project-files/turnwater/nature/release1)"
   },
   "shaggy_beast": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "nature",
    "src": "pipes/nature19/shaggy_beast.glb",
    "file": "shaggy_beast.glb",
-   "note": "nature thread CPU build 19 Dec v4 (flb540 4e1b1547): voxel-remeshed head, clumped locks, LOD0/1/2",
+   "note": "Decided by asset thread on the owner bar, by eye. v4 (22:15): head voxel-remeshed (thicken 3 cm, 1.3 cm voxels, weights/UVs transferred): crown flaps gone, clean silhouette in every view and LOD, dark",
    "source": "nature thread CPU build 19 Dec v4 (flb540 4e1b1547): voxel-remeshed head, clumped locks, LOD0/1/2"
   },
   "hw_skytram_cabin": {
    "status": "postlaunch",
-   "pipeline": null,
+   "pipeline": "highward",
    "src": "pipes/p101/results/hw21b/final/hw_skytram_cabin.glb",
    "file": "hw_skytram_cabin.glb",
-   "note": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)",
+   "note": "Decided by asset thread on the owner bar, by eye + p101 gates. Rework (PR 326: taller glazing, tapered floor pan, hanger ~1 cabin tall, FILL 0.3): photo PASS (rank 0.625, realness passes), paste/sheen",
    "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
   },
   "hw_district_island": {
    "status": "prelaunch",
-   "pipeline": null,
+   "pipeline": "highward",
    "src": "pipes/hw20/hw_district_island.glb",
    "file": "hw_district_island.glb",
-   "note": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). Island realness -3.3..-",
    "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)"
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
-   "pipeline": null,
+   "pipeline": "highward",
    "src": "pipes/hw20/hw_glass_bridge.glb",
    "file": "hw_glass_bridge.glb",
-   "note": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-",
    "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)"
   },
   "e8_highward_tower": {
    "status": "prelaunch",
-   "pipeline": null,
+   "pipeline": "highward/buildings",
    "src": "pipes/hw20/e8_highward_tower.glb",
    "file": "e8_highward_tower.glb",
-   "note": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)",
+   "note": "Decided by asset thread on the owner bar, by eye: PRELAUNCH placeholder (game thread request). building_gate, world_rules, glb_audit, tower_physics PASS; photo/colour FAIL from hw11p (13 Dec) still st",
    "source": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)"
   }
  },
