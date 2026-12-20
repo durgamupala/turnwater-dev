@@ -65,3 +65,6 @@ hwrefs2: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs2
 hw21b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21b hw_skytram_cabin
 # crop refs with queries that return real close-ups (p100 sheets were off-subject)
 hwrefs3: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs3 hw_district_island hw_glass_bridge
+# 20 Dec: island + glass bridge frozen PRELAUNCH from CPU 1k builds; 4k weathered builds to swap the freeze (asset thread adds to next owner pod card)
+hw22a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22a hw_district_island
+hw22b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22b hw_glass_bridge
