@@ -260,6 +260,7 @@ if SPEC.get('eye'):
     bme = bmesh.new(); bmesh.ops.create_uvsphere(bme, u_segments=24, v_segments=14, radius=1.0)
     R3 = Matrix((fw * r * ES.get('len', 1.0), up * r * ES.get('ht', 0.75), n * r * ES.get('depth', 0.7))).transposed()
     for v in bme.verts: v.co = c + R3 @ v.co
+    if R3.determinant() < 0: bmesh.ops.reverse_faces(bme, faces=bme.faces)   # left-handed frame mirrors the sphere: eyeballs came out inside-out (glb_audit 'inverted')
     me_e = bpy.data.meshes.new('eye_' + e['side']); bme.to_mesh(me_e); bme.free(); me_e.transform(inv_w)
     for pl in me_e.polygons: pl.use_smooth = True
     ce_ = me_e.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ce_.data.foreach_set('color', np.ones(len(me_e.loops) * 4, np.float32))   # joined COLOR_0 must be white
@@ -499,4 +500,8 @@ for m_ in J['materials']:
 js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
 open(OUT, 'wb').write(d[:8] + struct.pack('<I', 12 + 8 + len(js) + len(rest)) + struct.pack('<I', len(js)) + b'JSON' + js + rest)
 print('SHAGGY clips', [a.get('name') for a in J.get('animations', [])])
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
+try:
+  import low_spec; low_spec.fix(OUT); print('SHAGGY low_spec applied')   # glTF default specular mirrors the sky on dry fur (glb_audit 'spec')
+except Exception as e: print('SHAGGY low_spec failed', e)
 print('SHAGGY_DONE', OUT)
