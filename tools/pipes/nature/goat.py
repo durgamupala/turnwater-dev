@@ -72,7 +72,7 @@ def find_eyes():
         hot = (px_[:, 0] > px_[:, 2] * 1.5) & (px_.max(1) > 0.08); g_ = px_[hot].mean(1, keepdims=True); full[yy[hot], xx[hot], :3] = dark * (0.7 + 0.6 * g_ / max(float(px_.mean()), 1e-3))
     IMG.pixels.foreach_set(full.ravel()); IMG.update(); REP['painted_out_loops'] = int(near.sum())
   return None if best is None else (best[1], best[2])
-EYES = find_eyes() if SPEC.get('eye', {}) is not None else None
+EYES = (np.array(SPEC['eyes_xyz'], float) if SPEC.get('eyes_xyz') else find_eyes()) if SPEC.get('eye', {}) is not None else None   # eyes_xyz: hand-placed pair for bodies whose painted eyes are dark/closed (ox)
 REP['eyes'] = None if EYES is None else [[round(float(x), 3) for x in e] for e in EYES]
 print('GOAT eyes', REP['eyes'])
 
@@ -236,12 +236,23 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
   if PAL:   # two-tone coat: flatten the scan's large-scale tone + most of its tint to a bright neutral (fine hair detail kept); colour comes from COLOR_0 regions
     from scipy.ndimage import gaussian_filter
     W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels)
-    rgb = px[..., :3]; L = rgb.mean(2) + 1e-4; msk = (L > 0.03).astype(np.float32); sg = PAL.get('flatten_px', 40)
+    rgb = px[..., :3].copy(); L = rgb.mean(2) + 1e-4; msk = (L > PAL.get('min_l', 0.03)).astype(np.float32); sg = PAL.get('flatten_px', 40)
+    KEEP = np.clip((gaussian_filter(L, PAL.get('keep_px', 6)) - PAL['keep_l']) / PAL.get('keep_soft', 0.12) + 0.5, 0, 1) if PAL.get('keep_l') else None   # bright texels (muzzle ring, horns) keep the scan's own colour
+    if KEEP is not None: msk = msk * (1 - KEEP)
     Lw = gaussian_filter(L * msk, sg) / (gaussian_filter(msk, sg) + 1e-4)
+    if PAL.get('mode') == 'tint':   # texture-only: dark coat texels take the target hue at their own luminance (kills a blue/green cast); bright parts untouched, COLOR_0 stays white
+      tg = np.array(PAL['tint_srgb'], np.float32) / 255.0; tch = tg / tg.mean(); w_ = msk[..., None]
+      chn = rgb / L[..., None]; nc = np.clip(L[..., None] * (tch * PAL.get('tint_k', 1.0) + chn * (1 - PAL.get('tint_k', 1.0))) * PAL.get('tint_gain', 1.0), 0, 1)
+      px[..., :3] = nc * w_ + rgb * (1 - w_); IMG.pixels.foreach_set(px.ravel()); IMG.update(); PAL['_tint'] = True
+  if PAL and not PAL.get('_tint'):
+    W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels); rgb = px[..., :3]; L = rgb.mean(2) + 1e-4
     g = PAL.get('neutral', 0.8); det = np.clip(L / (Lw + 1e-4), 0, 3) ** PAL.get('detail', 1.0)
     ch = rgb / L[..., None]; ck = PAL.get('chroma_keep', 0.35); ch = 1 + ck * (ch - 1)
     px[..., :3] = np.clip(ch * (g * det)[..., None], 0, 1) * msk[..., None] + rgb * (1 - msk[..., None]); IMG.pixels.foreach_set(px.ravel()); IMG.update()
     PAL['_g_lin'] = float(lin([g * 255])[0])
+    if KEEP is not None:
+      uv_ = np.zeros(len(body.data.loops) * 2); body.data.uv_layers.active.data.foreach_get('uv', uv_); uv_ = uv_.reshape(-1, 2)
+      PAL['_keep_loops'] = KEEP[(np.mod(uv_[:, 1], 1) * (Hh - 1)).astype(int), (np.mod(uv_[:, 0], 1) * (W - 1)).astype(int)]
   me = body.data; nl = len(me.loops); lv = np.zeros(nl, int); me.loops.foreach_get('vertex_index', lv)
   mw = np.array(body.matrix_world); Vw = np.array([v.co[:] for v in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
   Nw = np.array([v.normal[:] for v in me.vertices]) @ mw[:3, :3].T; Nw /= np.linalg.norm(Nw, axis=1)[:, None] + 1e-9
@@ -268,16 +279,23 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
   white = np.zeros(nl, bool)
   for i, poly in enumerate(me.polygons):
     if pm[i] != 0: white[poly.loop_start:poly.loop_start + poly.loop_total] = True
-  if PAL:   # RGB: base -> dark (dark weight) -> pale (pale weight), as multipliers over the neutral texture
+  if PAL and PAL.get('_tint'):   # tint mode: colour lives in the texture
+    col = np.ones((nl, 4), np.float32)
+  elif PAL:   # RGB: base -> dark (dark weight) -> pale (pale weight), as multipliers over the neutral texture
     gl = PAL['_g_lin']; cb, cd, cp = (lin(PAL[k_]) / gl for k_ in ('base', 'dark', 'pale'))
     if PAL.get('back'):   # back/upper flank a touch darker+greyer than the pale side (wild-goat saddle)
       up = torso * np.clip((zf - PAL.get('back_z', 0.62)) / 0.08, 0, 1); cbv = cb[None, :] * (1 - up[:, None]) + (lin(PAL['back']) / gl)[None, :] * up[:, None]
     else: cbv = np.repeat(cb[None, :], len(f), 0)
     c = cbv * (1 - dark[:, None]) + cd[None, :] * dark[:, None]; c = c + pale[:, None] * (cp[None, :] - c) * CO.get('pale', 0.6)
+    if PAL.get('stripe'):   # pale eel stripe along the spine (aurochs)
+      st = PAL['stripe']; sw = torso * np.clip(1 - dtop / st.get('m', 0.03), 0, 1) ** 1.5 * st.get('k', 1.0)
+      c = c * (1 - sw[:, None]) + (lin(st['srgb']) / gl)[None, :] * sw[:, None]
     c *= (1 + CO.get('mottle', 0.04) * rng.standard_normal(len(f)))[:, None]
     hz = (zf > SPEC.get('horn_z', 0.74) + 0.04) * (al > 0.8)   # horns keep their own colour (texture was neutralised)
-    c[hz > 0] = lin(PAL.get('horn', [128, 112, 92])) / gl
-    cl = np.clip(c[lv], 0, 1); cl[white] = 1.0
+    if PAL.get('horn_tint', True): c[hz > 0] = lin(PAL.get('horn', [128, 112, 92])) / gl
+    cl = np.clip(c[lv], 0, 1)
+    if '_keep_loops' in PAL: kl = PAL['_keep_loops'][:, None]; cl = cl * (1 - kl) + kl
+    cl[white] = 1.0
     col = np.ones((nl, 4), np.float32); col[:, :3] = cl
   else:
     fl = np.clip(f[lv], 0, 1); fl[white] = 1.0
