@@ -18,3 +18,6 @@ Layer order: DRESS_UNDER (default hide_leggings:hide_coat) cuts every under-garm
 v4 (20 Dec ~15:35 UTC): hybrid/hide_skirt.py lofts a one-tube tunic skirt (hull of hip/thigh slices + ease + flare, ragged hem,
 side slits, pelvis->leg weights) from 5 cm under the tunic hem to mid-thigh:
 `hide_skirt.py -- hide_coat_ama_long_bl.glb D/ama_base_bl.glb hide_coat_skirt_bl.glb`, then pass it after the tunic in GARMENTS.
+
+v5 (20 Dec ~16:05 UTC): fur_collar_ama (brown_fur shells, layer 3, scoop top cut, bottom at spine_03 0.7, arms at upperarm 0.18),
+added last in GARMENTS. Full v5 GARMENTS: hide_coat_ama_long, hide_coat_skirt, hide_leggings_ama, hide_shoes, belt_pouch, fur_collar_ama.

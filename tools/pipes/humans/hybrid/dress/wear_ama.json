@@ -3639,6 +3639,118 @@
      ]
     }
    ]
+  },
+  {
+   "id": "fur_collar_ama",
+   "name": "fur shoulder wrap",
+   "type": "garment_upper_outer",
+   "era": 1,
+   "slot": "shoulders",
+   "layer": 3,
+   "kind": "shell",
+   "material": "brown_fur",
+   "ease": 0.03,
+   "thickness": 0.004,
+   "hem_amp": 0.018,
+   "hem_freq": 6.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.3,
+   "uses": [
+    "wear"
+   ],
+   "features": [],
+   "bridge": 30,
+   "drape": 0.2,
+   "convex": 0.6,
+   "cover_margin": 0.05,
+   "shell": {
+    "bones": [
+     "spine_02",
+     "spine_03",
+     "clavicle_l",
+     "clavicle_r",
+     "upperarm_l",
+     "upperarm_r",
+     "neck_01"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ]
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0.7,
+       -1
+      ],
+      "offset": -0.035,
+      "local": 0.15
+     },
+     {
+      "at": [
+       "spine_03",
+       0.7
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ]
+     },
+     {
+      "at": [
+       "upperarm_l",
+       0.18
+      ],
+      "dir": [
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "upperarm_l",
+        0
+       ]
+      ]
+     },
+     {
+      "at": [
+       "upperarm_r",
+       0.18
+      ],
+      "dir": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "upperarm_r",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "folds": {
+    "amp": 0.004,
+    "wave": 0.05,
+    "joints": []
+   },
+   "photo_query": "fur collar",
+   "focus_z": 0.8,
+   "cam_dist": 1.2
   }
  ]
 }
