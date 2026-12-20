@@ -78,12 +78,17 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
-  const echo = q.get('echo') === '0' ? null : await ValleyEcho.load(terrain); let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
-  if (echo) { scene.add(echo.group); echo.strength = echoK; (window as any).__echo = echo;
+  // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
+  let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
+  const startEcho = async () => { if (echo || echoLoading || q.get('echo') === '0') return; echoLoading = true;
+    try { const e = await ValleyEcho.load(terrain); scene.add(e.group); e.strength = echoK; (window as any).__echo = e; echo = e; } catch { /* no echo */ } echoLoading = false; };
+  if (q.has('echo')) await startEcho();
+  if (q.get('echo') !== '0') {
     const eb = document.createElement('button'); eb.textContent = 'ECHO'; Object.assign(eb.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
     if (!q.has('shot')) document.body.appendChild(eb);
-    eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); echoOn = !echoOn; });
-    addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) echoOn = !echoOn; }); }
+    const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
+    eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);

@@ -50,20 +50,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const islB = await loadModel('hw_district_island'); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
   const br = await loadModel('hw_glass_bridge'); br.root.position.copy(bridgePos); city.add(br.root); addWalk(br);
 
-  // lift hulls riding round the district, and the tram line from island B's far rim out to the nearest hull
-  const extras: THREE.Object3D[] = [];
-  try { const hull = await loadModel('hw_lift_hull');
-    for (const [x, y, z, yaw] of [[-260, 330, 120, 0.4], [700, 300, -420, 1.9], [420, 410, 260, 2.6], [-120, 250, -460, 1.1], [980, 360, 40, 0.2]]) {
-      const h = hull.root.clone(true); h.position.set(x, y, z); h.rotation.y = yaw; city.add(h); extras.push(h); } } catch { /* sky without hulls */ }
-  try { const mast = await loadModel('hw_mooring_mast'); mast.root.position.set(97.3 + 30, 367.1, -97.3 - 30); city.add(mast.root); } catch { /* optional */ }
-  let tram: THREE.Object3D | null = null; const ropeA = new THREE.Vector3(islandB.x + 97.3 + 110, 372 + 22, islandB.z + 97.3), ropeB = new THREE.Vector3(980, 360 + 40, 40);
-  try { const t = await loadModel('hw_skytram_cabin'); tram = t.root; city.add(tram);
-    const hang = t.box.max.y;   // hanger top rides the rope (cabin 9.6 x 3.0 m, hanger and carriage top at 7.6 m)
-    tram.userData.hang = hang;
-    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.4 }));
-    const d = ropeB.clone().sub(ropeA); rope.scale.y = d.length(); rope.position.copy(ropeA).addScaledVector(d, 0.5); rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); city.add(rope);
-  } catch { tram = null; }
-
+  const extras: THREE.Object3D[] = []; let tram: THREE.Object3D | null = null; const ropeA = new THREE.Vector3(islandB.x + 97.3 + 110, 372 + 22, islandB.z + 97.3), ropeB = new THREE.Vector3(980, 360 + 40, 40);
   // towers (frozen e8_highward_tower, PRELAUNCH shell): origin = footprint centre at ground-floor level, stood on the
   // island's tower_pad_0/1 mount points (Blender (97.3, 112.303, 370.24) and (97.3, 82.297, 370.24)), yaw 0, both islands
   try { const tw = await loadModel('e8_highward_tower');
@@ -76,9 +63,26 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const deckAt = (lx: number, lz: number) => { const w = new THREE.Vector3(lx, 600, lz).applyMatrix4(city.matrixWorld); rc.set(w, new THREE.Vector3(0, -1, 0)); rc.far = 400; const h = rc.intersectObjects(walkables, false)[0]; return h ? city.worldToLocal(h.point.clone()).y : 370.4; };
   const C = new THREE.Vector3(97.3, 0, -97.3);   // island A deck centre (fit.json sit ring)
   const stations: { un: Unmaking; at: [number, number]; yaw: number }[] = [];
-  for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 18.7, 13, -0.6], ['flight', -26, 26, 2.4], ['rail', -6, -36, 0.1]] as [string, number, number, number][]) {   // clear of the tower footprints (x 85-110, z -123..-100 and -93..-70)
-    try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ }
-  }
+  // first load = islands, bridge, towers (the player's ground). The plaza chains, hulls, mast and tram stream in after
+  // the scene is on screen (phone first load ~250 MB -> ~60 MB); captures and ?cuts wait for them.
+  const streamIn = (async () => {
+    for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 18.7, 13, -0.6], ['flight', -26, 26, 2.4], ['rail', -6, -36, 0.1]] as [string, number, number, number][]) {   // clear of the tower footprints (x 85-110, z -123..-100 and -93..-70)
+      try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ }
+    }
+    // lift hulls riding round the district, and the tram line from island B's far rim out to the nearest hull
+    try { const hull = await loadModel('hw_lift_hull');
+      for (const [x, y, z, yaw] of [[-260, 330, 120, 0.4], [700, 300, -420, 1.9], [420, 410, 260, 2.6], [-120, 250, -460, 1.1], [980, 360, 40, 0.2]]) {
+        const h = hull.root.clone(true); h.position.set(x, y, z); h.rotation.y = yaw; city.add(h); extras.push(h); } } catch { /* sky without hulls */ }
+    try { const mast = await loadModel('hw_mooring_mast'); mast.root.position.set(97.3 + 30, 367.1, -97.3 - 30); city.add(mast.root); } catch { /* optional */ }
+    try { const t = await loadModel('hw_skytram_cabin'); const tr = t.root; city.add(tr);
+      const hang = t.box.max.y;   // hanger top rides the rope (cabin 9.6 x 3.0 m, hanger and carriage top at 7.6 m)
+      tr.userData.hang = hang;
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.4 }));
+      const d = ropeB.clone().sub(ropeA); rope.scale.y = d.length(); rope.position.copy(ropeA).addScaledVector(d, 0.5); rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); city.add(rope);
+      tram = tr; } catch { tram = null; }
+
+  })();
+  if (q.has('shot') || q.has('cuts')) await streamIn;
   const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5);
   const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
