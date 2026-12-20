@@ -188,9 +188,9 @@
    "pipeline": "nature",
    "job": "CPU build 20 Dec (nature)",
    "sheet": "p49/results/nature1r2b/photo/OWNER_wild_horse_field.jpg",
-   "review_image": "review/nature_release1_19dec/wild_horse_v4_cpu_20dec.jpg",
-   "decided": "2026-12-20T14:10Z",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v4 asset thread, by eye: warm dun coat, dark points, open eye, no pale mane chips; best game horse so far. Still PRELAUNCH: mane is a blotchy dark mass (no single strands, few dark chips at withers on LOD2), coat smooth, barrel very round (post-launch). Redo: mane with visible strands and lighter strand tips."
+   "review_image": "review/nature_release1_19dec/wild_horse_v5_cpu_20dec.jpg",
+   "decided": "2026-12-20T15:05Z",
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v5 asset thread, by eye: warm dun, dark points, open eye, slimmer barrel; side views read as a real dun pony. Still PRELAUNCH only for the mane: a blotchy dark mass with no single strands (few chips at withers on LOD2). Redo: visible strands with lighter tips."
   },
   "giant_banded": {
    "status": "final",

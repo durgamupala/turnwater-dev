@@ -590,9 +590,9 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "decided": "2026-12-20T14:10Z",
+   "decided": "2026-12-20T15:05Z",
    "glb": "pipes/nature19/wild_horse.glb",
-   "source": "nature CPU build 20 Dec v4 (flb540 d82eeaf7): open eye, hair-flow normal, warm dun, mane flakes cut; from the p49 horse"
+   "source": "nature CPU build 20 Dec v5 (flb540 9cd0384d): v4 + slimmed barrel"
   },
   "footprint_sand": {
    "status": "final",
