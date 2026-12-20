@@ -8,6 +8,7 @@ import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { CAMP } from '../world/camp';
 import { farLand } from '../world/farland';
+import { Unmaking, CHAINS, TimePowers } from '../opening/uninvent';
 
 (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -63,12 +64,33 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     const d = ropeB.clone().sub(ropeA); rope.scale.y = d.length(); rope.position.copy(ropeA).addScaledVector(d, 0.5); rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); city.add(rope);
   } catch { tram = null; }
 
+  const rc = new THREE.Raycaster(); rc.firstHitOnly = true;
+  // THE UNMAKING (opening beat): the Unturner cuts Highward's threads newest-first. Four chains stand on island A's
+  // plaza (frozen models): a cafe counter (coffee machine), a bench phone, a parked light jet, a locomotive on the deck
+  // line. Every few seconds the next thing unmakes into its ancestor; Hold (time power 1) stops the cut mid-dissolve.
+  city.updateMatrixWorld(true);
+  const deckAt = (lx: number, lz: number) => { const w = new THREE.Vector3(lx, 600, lz).applyMatrix4(city.matrixWorld); rc.set(w, new THREE.Vector3(0, -1, 0)); rc.far = 400; const h = rc.intersectObjects(walkables, false)[0]; return h ? city.worldToLocal(h.point.clone()).y : 370.4; };
+  const C = new THREE.Vector3(97.3, 0, -97.3);   // island A deck centre (fit.json sit ring)
+  const stations: { un: Unmaking; at: [number, number]; yaw: number }[] = [];
+  for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 13, 13, -0.6], ['flight', -18, 22, 2.4], ['rail', -6, -26, 0.1]] as [string, number, number, number][]) {
+    try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ }
+  }
+  const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5);
+  const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
+  Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
+  if (!q.has('shot')) document.body.append(holdBtn);
+  holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
+  addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
+  if (q.has('hold')) powers.holding = true;
+  const cuts = q.get('cuts'); if (cuts) for (let k = 0; k < Number(cuts); k++) { const st = stations[k % stations.length]; st.un.unmake(); st.un.update(2.01); }
+  const banner = document.createElement('div'); banner.textContent = 'HIGHWARD IS UNMAKING. HOLD TO STOP THE CUT';
+  Object.assign(banner.style, { position: 'fixed', left: '0', right: '0', top: '14%', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', zIndex: '5', opacity: q.has('shot') && !q.has('banner') ? '0' : '1', transition: 'opacity 1s' });
+  document.body.appendChild(banner); setTimeout(() => { banner.style.opacity = '0'; }, 6000);
+  (window as any).__unmake = { stations, powers };
   // walking: a downward ray against the decks and bridge (BVH); no ground under the next step = the rail holds you
   const ctl = new Controls(renderer.domElement); const fly = q.has('fly'); const eye = Number(q.get('h') ?? 1.65);
   const at = (q.get('at') ?? `${midW.x - 30},${midW.z + 0.3}`).split(',').map(Number);
   const lk = (q.get('look') ?? '-90,-4').split(',').map(Number); ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
-  const rc = new THREE.Raycaster(); rc.firstHitOnly = true;
-  city.updateMatrixWorld(true);
   const groundAt = (x: number, z: number, fromY: number) => { rc.set(new THREE.Vector3(x, fromY + 1.2, z), new THREE.Vector3(0, -1, 0)); rc.far = 6; const h = rc.intersectObjects(walkables, false)[0]; return h ? h.point.y : null; };
   const pos = new THREE.Vector3(at[0], 0, at[1]).add(city.position);
   { rc.set(new THREE.Vector3(pos.x, city.position.y + 500, pos.z), new THREE.Vector3(0, -1, 0)); rc.far = 1000; const h = rc.intersectObjects(walkables, false)[0]; pos.y = (h ? h.point.y : city.position.y + midW.y) + eye; }
@@ -76,9 +98,11 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const meter = new Meter(); let first = true, t = 0;
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
-  function update(dt: number) {
-    t += dt; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    const mv = ctl.move(dt, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
+  function update(dtReal: number) {
+    powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
+    for (const st of stations) st.un.update(dt);
+    if (every > 0 && stations.length && (cutT += dt) > every) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; break; } } } camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const nx = pos.x + f.x * mv.y + r.x * mv.x, nz = pos.z + f.z * mv.y + r.z * mv.x;
     if (fly) { pos.x = nx; pos.z = nz; pos.y += mv.z; }
@@ -88,7 +112,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (tram) { const u = 0.5 - 0.5 * Math.cos(t * Math.PI / 120); const p = ropeA.clone().lerp(ropeB, u); p.y -= tram.userData.hang; tram.position.copy(p); tram.rotation.y = -Math.atan2(ropeB.z - ropeA.z, ropeB.x - ropeA.x); }
     terrain.update(new THREE.Vector3(pos.x, terrain.heightAt(pos.x, pos.z), pos.z));
     camera.updateMatrixWorld(); shadows.update();
-    meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
+    meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;
   }
   return { scene, camera, update };
 }
