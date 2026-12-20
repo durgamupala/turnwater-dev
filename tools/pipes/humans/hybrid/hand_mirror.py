@@ -14,7 +14,7 @@ hair = {i for i, m in enumerate(so.data.materials) if m and 'hair' in m.name}
 S = Matrix.Diagonal((-1, 1, 1, 1))
 Bf = arm.matrix_world @ arm.data.bones['hand_' + F].matrix_local; Bt = arm.matrix_world @ arm.data.bones['hand_' + T].matrix_local
 X = Bt @ (S @ Bf @ S).inverted() @ S  # world: from-hand point -> to-hand point
-def hand_faces(bm, o, s):
+def hand_faces(bm, o, s, W=W):
   gi = fam(o, s); dl = bm.verts.layers.deform.active
   return [f for f in bm.faces if f.material_index not in hair and np.mean([sum(x for k, x in v[dl].items() if k in gi) for v in f.verts]) > W]
 # copy
@@ -32,7 +32,7 @@ for g in cp.vertex_groups:
 for g in cp.vertex_groups:
   if g.name.endswith('_@'): g.name = g.name[:-2] + '_' + T
 # drop the old hand on the target side
-bm = bmesh.new(); bm.from_mesh(so.data); dead = hand_faces(bm, so, T)
+bm = bmesh.new(); bm.from_mesh(so.data); dead = hand_faces(bm, so, T, float(E('HM_DROP_W', '.05')))  # also the torn wrist bits around the old hand
 bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(so.data); bm.free()
 bpy.ops.object.select_all(action='DESELECT'); cp.select_set(True); so.select_set(True); bpy.context.view_layer.objects.active = so
 bpy.ops.object.join()

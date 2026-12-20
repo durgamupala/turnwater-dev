@@ -18,6 +18,13 @@ if E('ACTION_GLB'):  # pose from a clip (e.g. game tribe_motion.glb, meshopt-dec
   sc.frame_set(int(float(E('FRAME', '0')))); bpy.context.view_layer.update(); print('ACTION', act.name, E('FRAME', '0'))
 if E('FRAME') and not E('ACTION_GLB'):  # glb carries its own clip (tools: addclip.mjs)
   sc.frame_set(int(float(E('FRAME')))); bpy.context.view_layer.update(); print('FRAME', E('FRAME'), arm.animation_data and arm.animation_data.action)
+if E('HAIR_SOFT', '1') == '1':  # glTF alpha MASK imports as a hard round/compare on alpha; the game uses alphaToCoverage
+  for m in bpy.data.materials:
+    if not m.use_nodes: continue
+    nt = m.node_tree
+    for l in list(nt.links):
+      if l.to_socket.name == 'Alpha' and l.from_node.type == 'MATH' and l.from_node.inputs[0].is_linked:
+        src = l.from_node.inputs[0].links[0].from_socket; nt.links.new(src, l.to_socket)
 ad = float(E('ARMS_DOWN', '0'))
 if ad:
   for s, sg in (('l', -1), ('r', 1)):

@@ -151,6 +151,9 @@ if E('HAIR_MATTE', '0') == '1':  # scan hair shell/locks under the coils: matte 
         if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = 0.15
         if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.0
         if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = 0.0
+import re as _re
+if E('DROP_OBJ', ''):  # e.g. '_cuffband$' when wrist_wrap covers the wrist
+  for o in [o for o in bpy.data.objects if o.type == 'MESH' and _re.search(E('DROP_OBJ', ''), o.name)]: print('DROP_OBJ', o.name); bpy.data.objects.remove(o)
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in ('Cube', 'Icosphere')]:
   bpy.data.objects.remove(o, do_unlink=True)  # make.py helper meshes left in older dressed rigs / shells
 if E('DBODY_RGB', ''):  # the D body under the garments renders near-white in gaps: give it Ama's skin colour (sRGB)

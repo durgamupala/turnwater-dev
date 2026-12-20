@@ -18,7 +18,7 @@ L = float(E('WRAP_LEN', '.085')); OF = float(E('WRAP_OFS', '.004')); ST = float(
 NA, NR = 40, 18
 src = next((m for o in sc.objects if o.type == 'MESH' and 'belt' in o.name for m in o.data.materials if m), None)
 made = []
-for s in (('l', 'r') if E('WRAP_TUBE', '1') == '1' else ()):  # WRAP_TUBE=0: garment has its own wrist band; keep cuts/fills only
+for s in (tuple(E('WRAP_SIDES', 'lr')) if E('WRAP_TUBE', '1') == '1' else ()):  # WRAP_TUBE=0: garment has its own wrist band; keep cuts/fills only
   bl = arm.data.bones['lowerarm_' + s]; bh = arm.data.bones['hand_' + s]
   w0 = Ma @ bh.head_local; e0 = Ma @ bl.head_local; ax = (e0 - w0).normalized()
   ref = Vector((0, 0, 1)) if abs(ax.z) < .9 else Vector((1, 0, 0))
@@ -71,6 +71,18 @@ for s in (('l', 'r') if E('WRAP_TUBE', '1') == '1' else ()):  # WRAP_TUBE=0: gar
     rgb = [int(x) / 255 for x in E('WRAP_SKIN').split(',')]; sm = bpy.data.materials.get('wrist_skin') or bpy.data.materials.new('wrist_skin')
     sm.use_nodes = True; bs = sm.node_tree.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value = (rgb[0] ** 2.2, rgb[1] ** 2.2, rgb[2] ** 2.2, 1)
     bs.inputs['Roughness'].default_value = .6; bs.inputs['Specular IOR Level'].default_value = .2; me.materials.append(sm)
+  elif E('WRAP_MAT_FROM'):  # real hide grain: a garment's own material, tinted darker (glTF baseColorFactor) + UV scale
+    gm = next((m for o in sc.objects if o.type == 'MESH' and o.name == E('WRAP_MAT_FROM') for m in o.data.materials if m), None)
+    if gm:
+      wm = gm.copy(); wm.name = 'wrist_rawhide'; tint = [float(x) for x in E('WRAP_TINT', '.55,.42,.33').split(',')]
+      b = wm.node_tree.nodes.get('Principled BSDF'); bc = b.inputs['Base Color']
+      if bc.is_linked:
+        mix = wm.node_tree.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
+        wm.node_tree.links.new(bc.links[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*tint, 1); wm.node_tree.links.new(mix.outputs['Result'], bc)
+      else: bc.default_value = (*tint, 1)
+      me.materials.append(wm); k = float(E('WRAP_UVS', '.18'))
+      for d in uvl.data: d.uv = (d.uv[0] * k + .4, d.uv[1] * k * .5 + .4)
+    elif src: me.materials.append(src)
   elif src: me.materials.append(src)
   # weights: copied from the nearest scan skin vertex (the wrap bends exactly as the skin under it)
   kd = KDTree(int(sel.sum())); ids = np.where(sel)[0]
@@ -90,7 +102,7 @@ for s in (('l', 'r') if E('WRAP_TUBE', '1') == '1' else ()):  # WRAP_TUBE=0: gar
   bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
   made.append((ob, w0, ax, R))
   if E('WRAP_CUT', '1') == '1':
-    inside = set(np.where(sel & (t > ST + .004) & (t < ST + L - .004))[0])
+    inside = set(np.where(skinv & (r < .07) & (t > ST + .004) & (t < ST + L + float(E('WRAP_CUT_UP', '0'))))[0])  # WRAP_CUT_UP: also the torn scan above the wrap, under the sleeve
     bm = bmesh.new(); bm.from_mesh(so.data)
     dead = [f for f in bm.faces if f.material_index not in hairmat and all(v.index in inside for v in f.verts)]
     bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(so.data); bm.free()
