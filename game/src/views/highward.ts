@@ -8,7 +8,7 @@ import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { CAMP } from '../world/camp';
 import { farLand } from '../world/farland';
-import { Unmaking, CHAINS, TimePowers } from '../opening/uninvent';
+import { Unmaking, CHAINS, TimePowers, unmakeGlow } from '../opening/uninvent';
 import { highwardSound } from '../audio/scene';
 
 (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
@@ -28,7 +28,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const q = new URLSearchParams(location.search);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 40000);
-  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'late_afternoon', new THREE.Color(0.11, 0.108, 0.057));
+  const sky = await loadSky(renderer, url(''), q.get('time') ?? 'partly_cloudy', new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 14000);   // thinner air up here: the valley stays legible 2 km down
   const terrain = await Terrain.load('valley'); scene.add(terrain.group, farLand(terrain));   // the region folded out to the horizon
@@ -76,6 +76,18 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   for (const st of FIRST) await addStation(st);   // the deck-line locomotive loads with the scene: the first cut (loco -> cart) happens in front of you
   const streamIn = (async () => { if (!now) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
     for (const st of LATER) await addStation(st);
+    // plaza life by the spawn (frozen items only): a pavement cafe between you and the deck line, bikes in a rack
+    if (q.get('dress') !== '0') {
+      const put = async (id: string, spots: [number, number, number][]) => { try { const m = await loadModel(id);
+        for (const [dx, dz, yaw] of spots) { const g = m.root.clone(true); const x = C.x + dx, z = C.z + dz; g.position.set(x, deckAt(x, z) - m.box.min.y, z); g.rotation.y = yaw; city.add(g); } } catch (e) { console.warn('plaza: skip', id, (e as Error).message); } };
+      // placed along the spawn's line of sight to the locomotive (forward m, left m), so a portrait phone frames them
+      const S0 = new THREE.Vector2(C.x + 15, C.z - 31), F0 = new THREE.Vector2(C.x - 6, C.z - 36).sub(S0).normalize(), L0 = new THREE.Vector2(F0.y, -F0.x);
+      const sight = (f: number, l: number): [number, number] => [S0.x + F0.x * f + L0.x * l - C.x, S0.y + F0.y * f + L0.y * l - C.z];
+      const cafe: [number, number][] = [sight(12.5, 4.2), sight(15.5, 6.2), sight(18, 3.8)];
+      await put('dining_table', cafe.map(([x, z], i) => [x, z, 0.3 + i * 0.7]));
+      await put('dining_chair', cafe.flatMap(([x, z], i) => [0, Math.PI].map((a) => { const r = 0.85, t = 0.3 + i * 0.7 + a; return [x + Math.sin(t) * r, z + Math.cos(t) * r, t + Math.PI] as [number, number, number]; })));
+      const yawF = Math.atan2(F0.x, F0.y); await put('era5_bicycle', [[...sight(8.5, 5.2), yawF + 1.45], [...sight(9.6, 5.3), yawF + 1.45], [...sight(10.7, 5.4), yawF + 1.5]] as [number, number, number][]);
+    }
     // lift hulls riding round the district, and the tram line from island B's far rim out to the nearest hull
     try { const hull = await loadModel('hw_lift_hull');
       for (const [x, y, z, yaw] of [[-260, 330, 120, 0.4], [700, 300, -420, 1.9], [420, 410, 260, 2.6], [-120, 250, -460, 1.1], [980, 360, 40, 0.2]]) {
@@ -115,7 +127,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const pos = new THREE.Vector3(at[0], 0, at[1]).add(city.position);
   { rc.set(new THREE.Vector3(pos.x, city.position.y + 500, pos.z), new THREE.Vector3(0, -1, 0)); rc.far = 1000; const h = rc.intersectObjects(walkables, false)[0]; pos.y = (h ? h.point.y : city.position.y + midW.y) + eye; }
   const shadows = new SunShadows(scene, camera, sky, { far: 420, cascades: 4, size: 2048 }); shadows.register(scene);
-  const meter = new Meter(); let first = true, t = 0;
+  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36);   // pale concrete under a high sun: 0.44 burnt the deck white let first = true, t = 0;
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
   const brBox = new THREE.Box3().setFromObject(br.root); brBox.expandByScalar(0.5);
@@ -147,7 +159,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (tram) { const u = 0.5 - 0.5 * Math.cos(t * Math.PI / 120); const p = ropeA.clone().lerp(ropeB, u); p.y -= tram.userData.hang; tram.position.copy(p); tram.rotation.y = -Math.atan2(ropeB.z - ropeA.z, ropeB.x - ropeA.x); }
     terrain.update(new THREE.Vector3(pos.x, terrain.heightAt(pos.x, pos.z), pos.z));
     camera.updateMatrixWorld(); shadows.update();
-    meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;
+    meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false; unmakeGlow.value = Math.pow(2, -look.exposureEv);
   }
   return { scene, camera, update };
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { url } from '../assets';
 import { loadSky, applySky, aimSun, Meter, Look } from '../look';
 import { makeGround, groundAlbedo } from '../ground';
-import { Unmaking, CHAINS, Echo } from '../opening/uninvent';
+import { Unmaking, CHAINS, Echo, unmakeGlow } from '../opening/uninvent';
 
 // Test stage for the Unmaking: one invention chain from frozen models on scanned ground under the pipeline sky.
 //   ?view=unmake&chain=flight|phone|rail|kitchen   tap (or every ?every=3 s) cuts the thread
@@ -44,7 +44,7 @@ export async function makeUnmake(renderer: THREE.WebGLRenderer, look: Look) {
     if (un.step !== echoStep && !wq) { echoStep = un.step; scene.remove(echo.group); Echo.load(un, un.step).then((e) => { echo = e; scene.add(e.group); e.strength = echoK; }); }
     echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dt * 4); echo.strength = echoK; if (!wq) echo.update(dt);
     const w = echo.witnessing; label.textContent = w.replace(/^era\d_/, '').replace(/_/g, ' ').toUpperCase(); label.style.opacity = w ? '1' : '0';
-    meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
+    meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false; unmakeGlow.value = Math.pow(2, -look.exposureEv);
   }
   return { scene, camera, update };
 }

@@ -12,8 +12,11 @@ export const CHAINS: Record<string, string[]> = {
 };
 
 // dissolve: world-height front, noise-broken, glowing edge; uCut 0 = whole, 1 = gone (dir +1 erases bottom-up, -1 grows)
+// unmakeGlow: display-relative scale for the hot edge (views set it to 2^-exposureEv each frame, like every other glow:
+// a fixed emission blew the edge out to a white noisy fringe under a bright sky)
+export const unmakeGlow = { value: 1 };
 function dissolvable(root: THREE.Object3D, box: THREE.Box3, dir: 1 | -1) {
-  const u = { uCut: { value: dir === 1 ? 0 : 1 }, uY0: { value: box.min.y }, uY1: { value: box.max.y }, uDir: { value: dir } };
+  const u = { uCut: { value: dir === 1 ? 0 : 1 }, uY0: { value: box.min.y }, uY1: { value: box.max.y }, uDir: { value: dir }, uGlow: unmakeGlow };
   root.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
     const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mt) => {
@@ -22,17 +25,17 @@ function dissolvable(root: THREE.Object3D, box: THREE.Box3, dir: 1 | -1) {
         prev?.call(c, sh, r); Object.assign(sh.uniforms, u);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUnW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvUnW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vUnW; uniform float uCut, uY0, uY1, uDir;
+          varying vec3 vUnW; uniform float uCut, uY0, uY1, uDir, uGlow;
           float unN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float n = dot(i, vec3(1.0, 57.0, 113.0));
             vec4 a = fract(sin(vec4(n, n+1.0, n+57.0, n+58.0)) * 43758.5453), b = fract(sin(vec4(n+113.0, n+114.0, n+170.0, n+171.0)) * 43758.5453);
             vec4 m = mix(a, b, f.z); vec2 k = mix(m.xy, m.zw, f.y); return mix(k.x, k.y, f.x); }`)
           .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
           float unH = (vUnW.y - uY0) / max(uY1 - uY0, 1e-3);
           // unmaking eats the old form from the base up; the older form builds from the ground up
-          float unF = unH + (unN(vUnW * 9.0 / max(uY1 - uY0, 0.05)) - 0.5) * 0.25 - ((uDir > 0.0 ? uCut : 1.0 - uCut) * 1.3 - 0.15);
+          float unF = unH + (unN(vUnW * 6.0 / max(uY1 - uY0, 0.05)) - 0.5) * 0.14 - ((uDir > 0.0 ? uCut : 1.0 - uCut) * 1.3 - 0.15);
           if (uDir > 0.0 ? unF < 0.0 : unF > 0.0) discard;
           float unEdge = 1.0 - smoothstep(0.0, 0.035, abs(unF));`)
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(4.0, 2.2, 0.9) * 6.0 * unEdge * step(0.001, uCut) * step(uCut, 0.999);');
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.2, 1.05, 0.38) * uGlow * unEdge * step(0.001, uCut) * step(uCut, 0.999);');
       };
       c.customProgramCacheKey = () => 'unmake' + dir; return c;
     });
@@ -46,7 +49,20 @@ export class Unmaking {
   static async load(chain: string[]) {
     const u = new Unmaking(); u.chain = chain; u.models = await Promise.all(chain.map((id) => loadModel(id)));
     for (const m of u.models) { m.root.position.y -= m.box.min.y; m.root.updateMatrixWorld(true); m.root.visible = false; u.group.add(m.root); }
-    u.models[0].root.visible = true; return u;
+    u.models[0].root.visible = true; if (new URLSearchParams(location.search).get('contact') !== '0') u.fitShadow(); return u;
+  }
+  // contact shadow: a soft dark footprint under whichever form stands now (sun shadows alone left big things looking
+  // parked a hand above the deck, SSAO is too faint at this size)
+  shadow: THREE.Mesh | null = null;
+  private fitShadow() {
+    const m = this.models[this.step]; if (!m) return;
+    if (!this.shadow) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      this.shadow.renderOrder = 1; this.group.add(this.shadow);
+    }
+    const ctr = m.box.getCenter(new THREE.Vector3()); this.shadow.position.set(ctr.x, 0.015, ctr.z); this.shadow.scale.set(m.size.x * 1.15, 1, m.size.z * 1.25);
   }
   get current() { return this.models[this.step]; }
   get done() { return this.step >= this.models.length - 1; }
@@ -63,7 +79,7 @@ export class Unmaking {
     if (!this.anim) return; const A = this.anim; A.t += dt / 2;
     A.out.uCut.value = Math.min(1, A.t * 1.4); A.inn.uCut.value = Math.max(0, 1 - (A.t - 0.25) * 1.4);
     if (A.t > 0.5) this.models[this.step].root.traverse((o) => { o.castShadow = false; }); // shadow maps don't see the dissolve: hand the shadow over mid-way
-    if (A.t >= 1) { this.models[this.step].root.visible = false; this.step++; this.anim = null; }
+    if (A.t >= 1) { this.models[this.step].root.visible = false; this.step++; this.anim = null; if (this.shadow) this.fitShadow(); }
   }
 }
 
