@@ -677,8 +677,8 @@
   "hw_district_island": {
    "status": "prelaunch",
    "glb": "pipes/hw20/hw_district_island.glb",
-   "source": "CPU build 20 Dec v2 (keel panels per tone: forms._keep_tint fix)",
-   "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
+   "source": "pod p102 hw22a 4k weathered build (cand 5, FIT PASS; QA shots cut by timeout), wrapped in fit root + meshopt by Highward thread",
+   "note": "16 MB; pads unchanged"
   },
   "hw_glass_bridge": {
    "status": "prelaunch",

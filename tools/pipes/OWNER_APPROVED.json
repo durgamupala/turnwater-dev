@@ -834,9 +834,9 @@
    "status": "prelaunch",
    "pipeline": "highward",
    "job": "CPU build 20 Dec, no pod",
-   "review_image": "review/highward_19dec/hw_district_island_v2_look.png",
-   "decided": "2026-12-20T14:05Z",
-   "note": "Asset thread, by eye: v2 keel reads as grey metal cladding with tone bands (v1 beige scan colour bug fixed). Still PRELAUNCH: panels flat and clean, no weathering; 4k weathered build hw22a waits for a pod."
+   "review_image": "review/highward_19dec/hw_district_island_4k_look.png",
+   "decided": "2026-12-20T15:25Z",
+   "note": "Asset thread, by eye: 4k weathered keel reads as grey metal cladding with tone bands and faint wear; world_rules/glb_audit/inverted PASS. Still PRELAUNCH: panels read clean and even, wear barely visible at distance. Judged by materials (crop realness -3.3..-3.9, rank 0.13-0.27)."
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
