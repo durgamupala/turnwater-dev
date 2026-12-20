@@ -1,0 +1,12 @@
+# Ama in era I hides over her real scan (scan_dress.py, 20 Dec)
+
+1. Garments on Ama's D body (wear pipeline, branch 8lnc2o):
+   `bpy_run.sh make.py -- D/ama_base_bl.glb hybrid/dress/wear_ama.json hide_coat_ama_long OUT` (+ hide_leggings, hide_shoes from wear.json)
+2. Band mask (bright/saturated non-skin texels of the scan texture, 2k png) from the texture + class map.
+3. `dress_chain.sh NAME` with env:
+   DRESS_BANDMASK=bandmask.png DRESS_LONG=1 DRESS_SLEEVE_CM=5 DRESS_PLAIN=118,80,52 DRESS_GRAIN=0.7 DRESS_MOTTLE=0.12 DRESS_SHEEN=0.05
+   GARMENTS="coat_long leggings shoes"
+
+Gotchas: glTF export drops Mix/VertexColor graphs (garment rendered white) -> colour is baked into the image.
+ShaderNodeMix RGBA sockets are inputs[6]/[7], outputs[2] ('A'/'B'/'Result' by name hit the float ones).
+The scan is unwelded along UV seams: face neighbours by shared position. Outputs hold the real scan texture: never commit them.

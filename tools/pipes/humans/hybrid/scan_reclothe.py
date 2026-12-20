@@ -56,10 +56,16 @@ warm &= E('RC_PRINT_TEX', '0') == '1'   # off: catches her lit skin; the 3D prin
 cm[warm & near] = kt; print('print texels -> top', int((warm & near).sum()))
 lum = cv2.cvtColor(t, cv2.COLOR_BGR2GRAY).astype(np.float32) + 1
 hsv = cv2.cvtColor(t, cv2.COLOR_BGR2HSV)
-lea = cv2.imread(LEA, cv2.IMREAD_COLOR) if not LEA.endswith('.webp') else cv2.imread(LEA)
-gp = int(E('RC_GRAIN_PX', '900')); lea = cv2.resize(lea, (gp, gp), interpolation=cv2.INTER_AREA)
-gl = cv2.cvtColor(lea, cv2.COLOR_BGR2GRAY).astype(np.float32); gl = gl / cv2.GaussianBlur(gl, (0, 0), gp / 16) - 1   # high-pass grain
-grain = np.tile(gl, (H // gp + 1, W // gp + 1))[:H, :W]
+def grain_for(path, gp):
+  # high-pass grain (pores, creases of the scanned hide) + a soft colour mottle from the same scan, tiled in UV
+  lea = cv2.imread(path, cv2.IMREAD_COLOR); lea = cv2.resize(lea, (gp, gp), interpolation=cv2.INTER_AREA).astype(np.float32)
+  gl = cv2.cvtColor(lea.astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32); gl = gl / cv2.GaussianBlur(gl, (0, 0), gp / 16) - 1
+  mo = cv2.GaussianBlur(lea, (0, 0), gp / 24); mo = mo / mo.reshape(-1, 3).mean(0) - 1
+  t_ = lambda x: np.tile(x, (H // gp + 1, W // gp + 1) + ((1,) if x.ndim == 3 else ()))[:H, :W]
+  return t_(gl), t_(mo)
+GP = int(E('RC_GRAIN_PX', '900')); GR = {}
+for nm in ('top', 'bottom', 'shoe'):
+  GR[nm] = grain_for(E('RC_LEATHER_' + nm.upper(), LEA), GP)
 s0, s1 = map(float, E('RC_SHADE', '0.62,1.35').split(','))
 out = t.copy(); rep = {}
 for name, base in PRE.items():
@@ -78,8 +84,8 @@ for name, base in PRE.items():
   sh = np.where(own, sh, np.where(cv2.GaussianBlur(of, (0, 0), 6) > 0.05, shs, 1.0))
   low = mblur(np.where(own, lum, np.nan_to_num(loc)), 120); med = np.median(low[own]) if own.any() else 1
   lowf = np.clip(low / med, 0.72, 1.12) ** 0.7
-  g = 1 + float(E('RC_GRAIN', '0.22')) * grain
-  c = base[None, None, :] * (sh * lowf * g)[..., None]
+  grain, mott = GR[name]; g = 1 + float(E('RC_GRAIN', '0.22')) * grain
+  c = base[None, None, :] * (sh * lowf * g)[..., None] * (1 + float(E('RC_MOTTLE', '0')) * mott)
   out[m] = np.clip(c[m], 0, 255).astype(np.uint8); rep[name] = int(m.sum())
 # arm skin that carries the tee colour in the scan: her own median skin colour x the texel's fold shading
 if 'armskin' in names and (cm == names.index('armskin')).any():
