@@ -3,7 +3,8 @@
 # (re-checked every minute, so new jobs can be added while the machine is up and the models stay loaded), runs
 # each new line once, and pushes results + logs to the private agole branch OUT_BRANCH under pipes/$POD/ every
 # 5 minutes. Env: GH1/GH2 (tokens to try), SRC_BRANCH, OUT_BRANCH, POD, KILL (seconds, hard stop).
-[ -n "$ONLY_ALL_B64" ] && ONLY_ALL=$(echo "$ONLY_ALL_B64" | base64 -d)   # 16 Dec: regex chars (| [ *) passed raw in pod env; p69-p72 never started
+[ -n "$ONLY_ALL_B64" ] && ONLY_ALL=$(echo "$ONLY_ALL_B64" | base64 -d)
+[ -n "$ONLY_B64" ] && ONLY=$(echo "$ONLY_B64" | base64 -d)   # 20 Dec: ONLY='a|b' also arrived mangled (p102 ran branch queues)   # 16 Dec: regex chars (| [ *) passed raw in pod env; p69-p72 never started
 export DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC; W=/workspace; mkdir -p $W/results; cd $W
 exec > $W/boot.log 2>&1
 TOK=""
