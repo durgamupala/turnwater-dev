@@ -63,7 +63,7 @@ export class SparkChapter {
     for (let i = 0; i < 3; i++) { const b = m.root.clone(true), a = i * 2.1 + 0.4, x = p.x + Math.cos(a) * 1.6, z = p.z + Math.sin(a) * 1.6;
       b.position.set(x, this.terrain.heightAt(x, z) - m.box.min.y, z); b.rotation.y = a * 1.3; this.group.add(b); }
     this.fired = true; }
-  fired = false; birch: FallingTree | null = null;
+  fired = false; birch: FallingTree | null = null; private endT = 0;
   update(dt: number, dtReal: number) {
     if (!this.bolt) return; const held = this.powers.scale < 0.3; this.t += dtReal;
     this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt);
@@ -74,6 +74,7 @@ export class SparkChapter {
     this.label.style.opacity = held && live && !this.struck ? '1' : '0';
     if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; { const p = this.target().pos; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'bolt_lands', kind: this.aim, x: p.x, y: p.y, z: p.z } })); }   // sound (src/audio)
       if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
+    if (this.struck && this.endT >= 0 && (this.endT += dtReal) > 6.5) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch4', outcome: this.struck } })); }   // story flow (src/ui/flow.ts)
     if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
     const e = Math.pow(2, -this.ev());
     if (this.camera) for (let i = 0; i < this.pins.length; i++) { const t = this.targets[i], top = t.kind === 'old_tree' ? 9 : 2.2;

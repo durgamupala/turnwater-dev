@@ -1,0 +1,111 @@
+// Story flow between scenes (engagement review, 20 Dec): every chapter opens on a short story card (why you are here,
+// what is at stake) and ends on a completion card (what your choice did, what comes next, one tap into the next
+// chapter). Progress is kept in localStorage so Continue on the title goes to the next unplayed chapter, and choices
+// are kept for later chapters (tw.choices). Game code only fires events, so views never import the front end:
+//   dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch4', outcome: 'clay_pit' } }))
+//   dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['...'], ms: 2600 } }))   // white-out with text (falls)
+import { SCENES } from './scenes';
+import { local } from './settings';
+
+type Story = { intro: string[]; next: string | null; done: string; end: (o?: string) => { title: string; body: string } };
+export const STORY: Record<string, Story> = {
+  highward: {
+    intro: ['Veyra. The year Highward was finished.', 'Everything in this city stands on something older: a train on a cart, a jet on a paper glider.',
+      'Tonight someone is cutting those threads, newest first. Only you can stop time.'],
+    next: 'ch1', done: 'Prologue complete',
+    end: () => ({ title: 'The oldest thread', body: 'The Unturner cut the thread all the others grow from: fire. Highward fell out of time, and you fell with it, nine thousand years down to the same valley.' }),
+  },
+  ch1: {
+    intro: ['Nine thousand years before Highward.', 'The same valley. No city, no roads, no fire. Winter is coming and the band sleeps cold.',
+      'Highward\u2019s roots still reach down here. Find where fire can begin before the Unturner does.'],
+    next: 'ch2', done: 'Chapter 1 complete',
+    end: () => ({ title: 'Two roots of fire', body: 'The struck tree and the sparking stream. Fire is possible here. Nobody has learned to keep it yet.' }),
+  },
+  ch2: {
+    intro: ['Nobody on Veyra has made fire on purpose.', 'At the knapping stone, sparks fly every time flint meets flint. Every one dies on cold ground.',
+      'Freeze one in the air. Give it something to fall on.'],
+    next: 'ch4', done: 'Chapter 2 complete',
+    end: (o) => ({ title: 'One breath of fire', body: `The ember glowed on the ${({ dry_moss: 'moss', bird_nest: 'nest', wood_shavings: 'shavings' } as Record<string, string>)[o ?? ''] ?? 'tinder'} and died. It was enough: someone at the stone saw it, and will try again.` }),
+  },
+  ch4: {
+    intro: ['The green storm.', 'Lightning has only ever taken from the band. Tonight you choose where it lands.',
+      'Each choice teaches the valley something different. There is no right answer, and the valley will remember.'],
+    next: 'valley', done: 'Chapter 4 complete',
+    end: (o) => o === 'wood_store' ? { title: 'Fire that lasts', body: 'The wood store caught and burned all night. The band has its first lasting fire, and no winter fuel left. They will have to go out and find more.' }
+      : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
+      : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
+  },
+};
+const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
+
+const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean));
+export const isDone = (id: string) => done().has(id);
+export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
+/** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4']) if (!isDone(id)) return id; return 'valley'; }
+
+const css = `
+.fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));
+  background:radial-gradient(ellipse at 50% 55%,rgba(6,8,11,.72),rgba(6,8,11,.93));opacity:0;transition:opacity .6s;text-align:center;pointer-events:auto}
+.fl.on{opacity:1}
+.fl .k{font-size:11.5px;font-weight:650;letter-spacing:.42em;text-indent:.42em;text-transform:uppercase;color:var(--gold)}
+.fl .l{max-width:30em;margin:14px 0 0;font-size:clamp(17px,4.6vw,22px);line-height:1.45;font-weight:560;color:#f6eedf;text-shadow:0 2px 16px #000;opacity:0;transform:translateY(8px);transition:opacity .9s,transform .9s}
+.fl .l.on{opacity:1;transform:none}
+.fl .l.first{font-size:clamp(22px,6vw,30px);font-weight:700;letter-spacing:.02em}
+.fl .tap{position:absolute;bottom:calc(var(--sa-b) + 26px);left:0;right:0;font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,240,215,.55);opacity:0;transition:opacity .6s}
+.fl .tap.on{opacity:1}
+.fl h2{margin:10px 0 0;font-size:clamp(26px,7vw,36px);font-weight:750;color:#fff6e4;text-shadow:0 2px 18px #000}
+.fl p{max-width:28em;margin:14px 0 0;font-size:16px;line-height:1.5;color:#e8dfcd}
+.fl .n{margin-top:12px;font-size:13px;color:var(--dim)}
+.fl .b{display:flex;flex-direction:column;gap:10px;width:min(88vw,380px);margin-top:26px}
+.fl .b a,.fl .b button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:16px;text-decoration:none;font-size:15px;font-weight:650;border:1px solid var(--line);background:var(--glass);color:var(--ink)}
+.fl .b a.pri{color:#1b1307;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0}
+.fl .b a.pri b{font-size:16px;letter-spacing:.12em;text-transform:uppercase}.fl .b a.pri span{font-size:12px;opacity:.72;margin-top:2px}
+.fl.white{background:#fff;transition:opacity 1.2s}.fl.white .l{color:#1d1a14;text-shadow:none}
+#flShade{position:fixed;left:0;right:0;top:0;height:150px;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,0))}
+`;
+let styled = false;
+function style() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+/** the shell pauses the game loop while a card is up (ui.paused) */
+function overlay(cls = '') { style(); const o = document.createElement('div'); o.className = 'fl ' + cls; document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
+  o.addEventListener('pointerdown', (e) => e.stopPropagation()); return o; }
+function close(o: HTMLElement) { o.classList.remove('on'); setTimeout(() => o.remove(), 650); }
+
+/** opening story card: lines fade in one by one, tap to hurry or close. Shown every first play of a scene. */
+export function intro(id: string, then: () => void) {
+  const st = STORY[id]; if (!st || local.get('story_' + id) === '1') { then(); return; }
+  const o = overlay(); const sc = SCENES[id];
+  o.innerHTML = `<div class="k">${esc(sc.kicker)}</div>` + st.intro.map((l, i) => `<div class="l${i === 0 ? ' first' : ''}">${esc(l)}</div>`).join('') + '<div class="tap">Tap to begin</div>';
+  const ls = [...Array.from(o.querySelectorAll<HTMLElement>('.l')), o.querySelector<HTMLElement>('.tap')!]; let i = 0, timer = 0;
+  const step = () => { if (i < ls.length) { ls[i++].classList.add('on'); timer = window.setTimeout(step, i === 1 ? 1500 : 2300); } };
+  timer = window.setTimeout(step, 350);
+  o.addEventListener('pointerup', () => { if (i < ls.length) { clearTimeout(timer); while (i < ls.length) ls[i++].classList.add('on'); return; }
+    local.set('story_' + id, '1'); close(o); then(); });
+}
+
+/** white-out with lines (the fall from Highward); resolves when it has played */
+export function fade(lines: string[], ms = 2600) {
+  return new Promise<void>((res) => { const o = overlay('white'); o.innerHTML = lines.map((l, i) => `<div class="l${i === 0 ? ' first' : ''}">${esc(l)}</div>`).join('');
+    const ls = o.querySelectorAll<HTMLElement>('.l'); ls.forEach((l, i) => setTimeout(() => l.classList.add('on'), 900 + i * 1100));
+    setTimeout(() => { res(); setTimeout(() => close(o), 400); }, 900 + lines.length * 1100 + ms); });
+}
+
+/** completion card: what happened, then one tap into what comes next */
+export function complete(id: string, outcome: string | undefined, onStay: () => void) {
+  const st = STORY[id]; if (!st || document.getElementById('flEnd')) return;
+  const d = done(); d.add(id); local.set('done', [...d].join(','));
+  if (outcome) { const c = choices(); c[id] = outcome; local.set('choices', JSON.stringify(c)); }
+  const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
+  const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
+  const last = id === 'ch4';
+  o.innerHTML = `<div class="k">${esc(st.done)}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
+    <div class="b">${nx ? `<a class="pri" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
+    ${id === 'highward' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
+  o.querySelector('[data-a=stay]')?.addEventListener('click', () => { close(o); onStay(); });
+}
+
+/** a soft shade behind the top-left objective so it reads over a bright sky */
+export function shadeTop() { style(); if (!document.getElementById('flShade')) { const s = document.createElement('div'); s.id = 'flShade'; document.body.append(s); } }
+
