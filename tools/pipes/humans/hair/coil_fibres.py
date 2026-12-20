@@ -107,6 +107,8 @@ if LMF:
   fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2]))
   hl = (C[:, 2] > brow_z + 0.01) & (C[:, 1] < fh[1] + float(opt('--hl-depth', '0.11'))) & (np.abs(C[:, 0] - fh[0]) < float(opt('--hl-half', '0.10')))
   rep['lm_hairline_faces'] = int((shellf & hl).sum()); shellf &= ~hl
+  _ear_y = float(np.nanmax(L3[[234, 454], 1])); _fl = head & ~oval & ~throat & ~hl & (C[:, 1] > _ear_y + 0.01) & (C[:, 2] > chin[2]) & (lum > float(opt('--fleck-lum', '0.3')))
+  shellf |= _fl; rep['hair_flecks_shelled'] = int(_fl.sum())   # round 6: white specks glinting inside the hair behind the ear
 if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
   hairf = hairf | (shellf & ~in_face(C, FCJ))
 BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf headband is modern -> plain hide or plant-fibre band
@@ -126,7 +128,7 @@ if BAND and bandf.any():   # computed before growth so ringlets rooted on/agains
     _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
     bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
     _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=float(opt('--speck-r', '0.015')))   # orange / white print specks along the edge and by the ears
-    bandv |= head & ~oval & np.isfinite(_ob) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25)) | ((sat > 0.28) & (fc[:, 1] > fc[:, 0]))) & ~_sk
+    _blo = np.percentile(C[bandv, 2], 3) if bandv.any() else brow_z; bandv |= head & ~oval & np.isfinite(_ob) & (C[:, 2] > _blo) & ((_ob < 0.015) | (C[:, 1] > fh[1] + 0.06)) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25)) | ((sat > 0.28) & (fc[:, 1] > fc[:, 0]))) & ~_sk
     # opening (erode then dilate), OFF by default: cut shards fell back to shell = darkened print showing (20 Dec)
     _OP = float(opt('--band-open', '0')); _nb = head & ~bandv
     _de, _ = cKDTree(C[_nb]).query(C[bandv], distance_upper_bound=max(_OP, 1e-4)); _core = np.nonzero(bandv)[0][~np.isfinite(_de)]
@@ -174,7 +176,8 @@ ring_cut = np.zeros(len(Hc), bool)
 if LMF:   # owner 20 Dec (GPU turntable): strands grew from the chin / across the throat. Nothing may enter the box in front of
   # the throat under the jaw: whole ringlets that enter it are dropped (cards too), and any stray strand point there.
   def _thr(X): return (X[..., 2] < chin[2] + float(opt('--thr-z', '0.012'))) & (np.abs(X[..., 0] - chin[0]) < float(opt('--thr-w', '0.075'))) & (X[..., 1] < chin[1] + float(opt('--thr-y', '0.065')))
-  ring_cut = _thr(Hc).any(1); bad |= ring_cut[lab] | _thr(Pm).any(1); rep['throat_rings_dropped'] = int(ring_cut.sum())
+  _ey = float(np.nanmax(L3[[234, 454], 1])); _jaw = lambda X: (X[..., 2] < chin[2] + float(opt('--jaw-z', '0'))) & (X[..., 1] < _ey + float(opt('--jaw-y', '0')))
+  ring_cut = _thr(Hc).any(1) | (_jaw(Hc).any(1) if '--jaw-z' in A else False); bad |= ring_cut[lab] | _thr(Pm).any(1); rep['throat_rings_dropped'] = int(ring_cut.sum())
 rep['face_strands_dropped'] = int(in_face(Pm[:, 3:], FCD).any(1).sum()); keep = ~bad
 st = Strands(st.P[keep], st.colour[keep], st.tip[keep], st.radius[keep]); rep['strands'] = len(st)
 ob = to_curves(st, 'coil_fibres', hair_material('coil_mat', melanin=float(opt('--mel', '0.96')), redness=float(opt('--red', '0.15')), rough=float(opt('--rough', '0.28')), grey=float(opt('--grey', '0'))))
@@ -201,7 +204,7 @@ if NSM > 0:
   _W = _U.copy()
   for _ in range(NSM):
     _nb = np.zeros_like(_W); np.add.at(_nb, _E[:, 0], _W[_E[:, 1]]); _W[_mv] = 0.5 * _W[_mv] + 0.5 * (_nb / _deg)[_mv]
-  dW = dW + (_W - _U)[_k[hv]]; rep['shell_smooth'] = NSM
+  dW = dW + (_W - _U)[_k[hv]] * pull[:, None]   # round 6: smoothing by the band/face moved hairline faces into a floating flap; rep['shell_smooth'] = NSM
 co[hv] += dW @ np.linalg.inv(M[:3, :3]).T; me.vertices.foreach_set('co', co.ravel()); me.update()
 if NSM > 0 and me.has_custom_normals:   # the scan's stored normals still described the old spiky shell = faceted shards in shading: re-derive them on the shell (welded, smooth)
   _cn = np.empty(len(me.loops) * 3); me.corner_normals.foreach_get('vector', _cn) if hasattr(me, 'corner_normals') else None; _cn = _cn.reshape(-1, 3)
