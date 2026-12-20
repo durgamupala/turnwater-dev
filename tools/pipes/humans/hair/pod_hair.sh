@@ -23,7 +23,7 @@ set -x
 apt-get update -qq && apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libxrender1 libgl1 libegl1 ffmpeg fonts-dejavu-core > /dev/null
 pip install -q uv && uv venv -q -p 3.13 $W/bv && VIRTUAL_ENV=$W/bv uv pip install -q bpy==5.3.1 numpy scipy pillow
 B=$W/bv/bin/python; H=$W/src/tools/pipes/humans/hair; echo '{"scans":[{"id":"HSR0102-Body-042"}]}' > $W/s.json
-python3 $W/src/tools/pipes/humans/scan/fetch.py $W/s.json $W/hs lod0 || python3 $W/src/tools/pipes/humans/scan/fetch.py $W/s.json $W/hs lod1
+python3 $W/src/tools/pipes/humans/scan/fetch.py $W/s.json $W/hs lod1
 S=$W/hs/HSR0102-Body-042; OBJ=$(ls $S/*.obj | head -1); TEX=$(ls $S/*diffuse*.png | head -1); echo "scan $OBJ $TEX"
 report "renders"
 REQUIRE_GPU=1 $B $H/coil_fibres.py -- $OBJ $TEX $W/r.blend --rings ${RINGS:-6000} --per ${PER:-40} --K 64 --shot $W/results/side --spp ${SPP:-384} \
