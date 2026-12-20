@@ -21,7 +21,12 @@ def sprig(k):
   g = np.clip(P.get('luma', 0.30) / max(lum, 1e-3), 0.7, P.get('gain_max', 1.15)); ks = np.clip(P.get('sat', 0.38) / max(s, 1e-3), 0.7, 1.0)
   rgb = np.clip(((rgb - rgb.mean(2, keepdims=True)) * ks + rgb.mean(2, keepdims=True)) * g, 0, 1)
   ys, xs = np.where(m); im = Image.fromarray((np.dstack([rgb, al]) * 255).astype(np.uint8), 'RGBA').crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
-  return im.rotate(180) if P.get('stem') == 'top' else im   # the photos are posed: stem at the bottom (birch twigs hang from the top)
+  im = im.rotate(180) if P.get('stem') == 'top' else im   # the photos are posed: stem at the bottom (birch twigs hang from the top)
+  # centre the stem foot (place() puts the bottom centre on the twig end; a lopsided spray floated off its twig)
+  A_ = np.asarray(im)[..., 3] > 128; h_ = A_.shape[0]; xs_ = np.where(A_[int(h_ * 0.97):].any(0))[0]
+  if len(xs_):
+    fx = int(xs_.mean()); w_ = im.size[0]; nw = 2 * max(fx, w_ - fx); pad = Image.new('RGBA', (nw, h_), (0, 0, 0, 0)); pad.paste(im, (nw // 2 - fx, 0)); im = pad
+  return im
 
 def place(cell, im, length_m, ang, shade, at=None):
   w, h = im.size; sc = length_m * PX / h; im = im.resize((max(1, int(w * sc)), max(1, int(h * sc))), Image.LANCZOS)

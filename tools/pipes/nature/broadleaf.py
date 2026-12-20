@@ -256,7 +256,7 @@ def mat_leaf():
   mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
   nt.links.new(t.outputs['Color'], mx.inputs[6]); nt.links.new(vc.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
   rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'; nt.links.new(t.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], b.inputs['Alpha'])
-  b.inputs['Roughness'].default_value = 0.6; b.inputs['Specular IOR Level'].default_value = 0.2   # specularFactor 0.4 (waxy leaf cuticle)
+  b.inputs['Roughness'].default_value = SP['leaf'].get('rough', 0.6); b.inputs['Specular IOR Level'].default_value = 0.2   # specularFactor 0.4 (waxy leaf cuticle); alder: glossy (rough 0.45)
   return m
 
 bk = T['bark']; ext = '.jpg'

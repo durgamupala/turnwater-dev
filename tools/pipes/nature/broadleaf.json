@@ -177,16 +177,16 @@
    ],
    "petiole_m": 0.015,
    "srgb": [
-    130,
-    152,
-    70
+    150,
+    170,
+    78
    ],
    "twig_srgb": [
     70,
     52,
     46
    ],
-   "inner_shade": 0.3,
+   "inner_shade": 0.15,
    "photo": {
     "spray_m": 0.38,
     "per_cell": [
@@ -207,18 +207,18 @@
    ],
    "fan": 1.55,
    "nodes": 17,
-   "gravity": 0.07,
+   "gravity": 0.1,
    "single": 0.4
   },
   "tree": {
-   "crown_center_frac": 0.6,
-   "crown_rz_frac": 0.42,
+   "crown_center_frac": 0.58,
+   "crown_rz_frac": 0.45,
    "crown_w_frac": [
-    0.6,
-    0.72
+    0.46,
+    0.56
    ],
-   "lumps": 0.22,
-   "n_lumps": 12,
+   "lumps": 0.4,
+   "n_lumps": 14,
    "bottom_flat": 0.0,
    "pipe_a": 2.5,
    "tip_r": 0.004,
@@ -228,13 +228,13 @@
     0.36,
     0.5
    ],
-   "tube_min_r": 0.006,
+   "tube_min_r": 0.005,
    "buttress": 0.05,
    "bark": "bark_platanus",
    "tile_m": 0.6,
    "bark_budget": [
-    6500,
-    700
+    8500,
+    1000
    ],
    "lod1_min_r": 0.03,
    "bark_tint": {
@@ -254,8 +254,8 @@
      0.22
     ],
     "thin_r": [
-     0.012,
-     0.045
+     0.005,
+     0.018
     ]
    },
    "levels": [
@@ -266,17 +266,17 @@
      "trop": 0.1
     },
     {
-     "spacing": 0.3,
+     "spacing": 0.45,
      "start": 0.24,
      "end": 0.96,
      "angle": [
-      38,
-      58
+      30,
+      50
      ],
      "angle_low": 25,
      "len": [
-      0.54,
-      0.54
+      0.46,
+      0.46
      ],
      "len_h": 1,
      "len_fall": 0.6,
@@ -284,13 +284,13 @@
      "wobble": 0.12,
      "kink": 0.03,
      "trop": 0.12,
-     "droop": -0.2,
-     "light": 0.1,
+     "droop": -0.3,
+     "light": 0.05,
      "slack": 1.0
     },
     {
      "spacing": 0.28,
-     "start": 0.15,
+     "start": 0.35,
      "angle": [
       40,
       75
@@ -302,8 +302,8 @@
      "len_fall": 0.4,
      "seg": 0.4,
      "wobble": 0.12,
-     "trop": -0.02,
-     "droop": -0.35,
+     "trop": -0.05,
+     "droop": -0.6,
      "light": 0.04,
      "slack": 1.12
     },
@@ -315,39 +315,39 @@
       55
      ],
      "len": [
-      0.5,
-      1.3
+      0.6,
+      1.6
      ],
      "len_fall": 0.3,
      "seg": 0.25,
      "wobble": 0.1,
-     "trop": -0.1,
-     "droop": -0.8,
-     "slack": 1.3
+     "trop": -0.2,
+     "droop": -1.3,
+     "slack": 1.45
     }
    ],
    "cards": {
     "min_level": 2,
-    "size_m": 0.62,
+    "size_m": 0.56,
     "aspect": 1.0,
-    "hang": 0.45,
-    "spacing": 0.2,
+    "hang": 0.6,
+    "spacing": 0.28,
     "from": 0.15,
-    "parent_from": 0.5,
+    "parent_from": 0.6,
     "tip_extra": 1,
-    "budget": 8000,
+    "budget": 4000,
     "lod1_cards": 1800,
     "val_sd": 0.12,
     "hue_sd": 0.07,
-    "depth_shade": 0.22,
-    "low_shade": 0.1,
+    "depth_shade": 0.08,
+    "low_shade": 0.03,
     "jitter": 0.5,
     "min_z": 3.0,
     "size_sd": 0.25,
     "hang_out": 0.45,
     "hang_d": 0.35,
     "hang_nz": 0.55,
-    "nrm_up": 0.35
+    "nrm_up": 0.65
    },
    "tri_max": [
     18000,
@@ -410,14 +410,16 @@
    "photo": {
     "spray_m": 0.28,
     "per_cell": [
-     3,
-     4
+     4,
+     5
     ],
     "fan_deg": 40,
-    "luma": 0.31,
+    "luma": 0.3,
     "sat": 0.36,
-    "reach": 0.5
-   }
+    "reach": 0.5,
+    "synth": "leafshape.py cands 2,5,6,7,9,12,13,14 -> 8 sprays (seed 3); atlas keys 0-7"
+   },
+   "rough": 0.45
   },
   "tree": {
    "crown_center_frac": 0.56,
