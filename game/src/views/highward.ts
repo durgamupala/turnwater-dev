@@ -127,7 +127,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const pos = new THREE.Vector3(at[0], 0, at[1]).add(city.position);
   { rc.set(new THREE.Vector3(pos.x, city.position.y + 500, pos.z), new THREE.Vector3(0, -1, 0)); rc.far = 1000; const h = rc.intersectObjects(walkables, false)[0]; pos.y = (h ? h.point.y : city.position.y + midW.y) + eye; }
   const shadows = new SunShadows(scene, camera, sky, { far: 420, cascades: 4, size: 2048 }); shadows.register(scene);
-  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36);   // pale concrete under a high sun: 0.44 burnt the deck white let first = true, t = 0;
+  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36); let first = true, t = 0;   // mt: pale concrete under a high sun, 0.44 burnt the deck white
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
   const brBox = new THREE.Box3().setFromObject(br.root); brBox.expandByScalar(0.5);
