@@ -67,10 +67,11 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   // first load = islands, bridge, towers (the player's ground). The plaza chains, hulls, mast and tram stream in after
   // the scene is on screen (phone first load ~250 MB -> ~60 MB); captures and ?cuts wait for them.
   const now = q.has('shot') || q.has('cuts');
+  type St = [string, number, number, number]; const FIRST: St[] = [['rail', -6, -36, 0.1]], LATER: St[] = [['kitchen', 16, 9, -1.2], ['phone', 18.7, 13, -0.6], ['flight', -26, 26, 2.4]];
+  const addStation = async ([name, dx, dz, yaw]: St) => { try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ } };
+  for (const st of FIRST) await addStation(st);   // the deck-line locomotive loads with the scene: the first cut (loco -> cart) happens in front of you
   const streamIn = (async () => { if (!now) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
-    for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 18.7, 13, -0.6], ['flight', -26, 26, 2.4], ['rail', -6, -36, 0.1]] as [string, number, number, number][]) {   // clear of the tower footprints (x 85-110, z -123..-100 and -93..-70)
-      try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ }
-    }
+    for (const st of LATER) await addStation(st);
     // lift hulls riding round the district, and the tram line from island B's far rim out to the nearest hull
     try { const hull = await loadModel('hw_lift_hull');
       for (const [x, y, z, yaw] of [[-260, 330, 120, 0.4], [700, 300, -420, 1.9], [420, 410, 260, 2.6], [-120, 250, -460, 1.1], [980, 360, 40, 0.2]]) {
@@ -85,22 +86,27 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
 
   })();
   if (now) await streamIn;
-  const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5);
+  const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5); cutT = every - 3;   // first cut 3 s in
   const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
   if (!q.has('shot')) document.body.append(holdBtn);
   holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
-  const cuts = q.get('cuts'); if (cuts) for (let k = 0; k < Number(cuts); k++) { const st = stations[k % stations.length]; st.un.unmake(); st.un.update(2.01); }
-  const banner = document.createElement('div'); banner.textContent = 'HIGHWARD IS UNMAKING. HOLD TO STOP THE CUT';
-  Object.assign(banner.style, { position: 'fixed', left: '0', right: '0', top: '14%', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', zIndex: '5', opacity: q.has('shot') && !q.has('banner') ? '0' : '1', transition: 'opacity 1s' });
-  document.body.appendChild(banner); setTimeout(() => { banner.style.opacity = '0'; }, 6000);
+  city.updateMatrixWorld(true); const cuts = q.get('cuts'); if (cuts) for (let k = 0; k < Number(cuts); k++) { const st = stations[k % stations.length]; st.un.unmake(); st.un.update(2.01); }
+  // objective (same place and style as the valley chapters): watch the cut, Hold it, then cross the glass bridge
+  const hud = document.createElement('div'); let hudKey = '', heldOnce = q.has('hold'), crossed = false;
+  Object.assign(hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+  document.body.appendChild(hud);
+  const drawHud = () => { const step = crossed ? 3 : heldOnce ? 2 : cutI > 0 || stations.some((st) => st.un.busy) ? 1 : 0, key = String(step); if (key === hudKey) return; hudKey = key;
+    const mk = (i: number, t: string) => `${step > i ? '◆' : '◇'} ${t}`;
+    hud.innerHTML = 'HIGHWARD IS BEING UNMADE<br>' + [mk(0, 'watch the locomotive ahead'), mk(1, 'press and hold HOLD to stop the cut'), mk(2, 'cross the glass bridge')].join('<br>'); };
   (window as any).__unmake = { stations, powers };
   // walking: a downward ray against the decks and bridge (BVH); no ground under the next step = the rail holds you
   const ctl = new Controls(renderer.domElement); const fly = q.has('fly'); const eye = Number(q.get('h') ?? 1.65);
-  const at = (q.get('at') ?? `${midW.x - 30},${midW.z + 0.3}`).split(',').map(Number);
-  const lk = (q.get('look') ?? '-90,-4').split(',').map(Number); ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
+  const at = (q.get('at') ?? `${C.x + 15},${C.z - 31}`).split(',').map(Number);   // island A deck south of the towers, the locomotive ahead
+  const face = THREE.MathUtils.radToDeg(Math.atan2(-(C.x - 6 - at[0]), -(C.z - 36 - at[1])));
+  const lk = (q.get('look') ?? `${face},-6`).split(',').map(Number); ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
   const groundAt = (x: number, z: number, fromY: number) => { rc.set(new THREE.Vector3(x, fromY + 1.2, z), new THREE.Vector3(0, -1, 0)); rc.far = 6; const h = rc.intersectObjects(walkables, false)[0]; return h ? h.point.y : null; };
   const pos = new THREE.Vector3(at[0], 0, at[1]).add(city.position);
   { rc.set(new THREE.Vector3(pos.x, city.position.y + 500, pos.z), new THREE.Vector3(0, -1, 0)); rc.far = 1000; const h = rc.intersectObjects(walkables, false)[0]; pos.y = (h ? h.point.y : city.position.y + midW.y) + eye; }
@@ -110,6 +116,12 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
   const brBox = new THREE.Box3().setFromObject(br.root); brBox.expandByScalar(0.5);
   const sound = highwardSound({ tram: () => tram, onBridge: (p) => brBox.containsPoint(new THREE.Vector3(p.x, p.y - eye + 0.3, p.z)) });
+  // opening shot: 6 s from wide over the district down onto the plaza (tap skips); not for captures or set views
+  let intro = q.has('shot') || q.has('at') || q.has('look') || q.has('nointro') ? 1 : 0;
+  addEventListener('pointerdown', () => { intro = 1; }, { once: true });
+  const wideFrom = new THREE.Vector3(C.x - 260, 0, C.z + 210).add(city.position); wideFrom.y = pos.y + 140;
+  const lookAtC = new THREE.Vector3(C.x + 10, 0, C.z + 6).add(city.position); lookAtC.y = pos.y - eye;
+  const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
@@ -120,6 +132,10 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (fly) { pos.x = nx; pos.z = nz; pos.y += mv.z; }
     else if (mv.x || mv.y) { const g = groundAt(nx, nz, pos.y - eye); if (g !== null && g < pos.y - eye + 0.45) { pos.x = nx; pos.z = nz; pos.y = g + eye; } }
     camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
+    if (intro < 1) { intro = Math.min(1, intro + dtReal / 6); const u = intro * intro * (3 - 2 * intro);
+      qb.copy(camera.quaternion); m4.lookAt(wideFrom, lookAtC, new THREE.Vector3(0, 1, 0)); qa.setFromRotationMatrix(m4);
+      camera.position.lerpVectors(wideFrom, pos, u); camera.quaternion.slerpQuaternions(qa, qb, u); if (intro < 1) cutT = Math.min(cutT, every - 3); }
+    if (powers.holding) heldOnce = true; if (brBox.containsPoint(new THREE.Vector3(pos.x, pos.y - eye + 0.3, pos.z)) && heldOnce) crossed = true; drawHud();
     if (!fly) sound.update(dtReal, camera, pos, powers.holding);
     // the tram runs the rope out and back (4 min a round), hanger on the rope
     if (tram) { const u = 0.5 - 0.5 * Math.cos(t * Math.PI / 120); const p = ropeA.clone().lerp(ropeB, u); p.y -= tram.userData.hang; tram.position.copy(p); tram.rotation.y = -Math.atan2(ropeB.z - ropeA.z, ropeB.x - ropeA.x); }

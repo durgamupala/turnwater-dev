@@ -50,6 +50,7 @@ export class Unmaking {
   }
   get current() { return this.models[this.step]; }
   get done() { return this.step >= this.models.length - 1; }
+  get busy() { return !!this.anim; }
   // cut the thread: the current thing unmakes into the one before it (2 s, as the beat sheet)
   unmake() {
     if (this.done || this.anim) return false;
