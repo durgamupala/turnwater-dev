@@ -58,6 +58,15 @@ if opt('--mask', 'dark') == 'ref':   # any hair colour (white, auburn, sandy): r
   crw = head & (C[:, 2] > top - 0.025) & ~((sat > 0.45) & (lum > 0.25)); ref = np.median(fc[crw], 0); rl = ref @ np.array([0.2126, 0.7152, 0.0722]); rs = (ref.max() - ref.min()) / max(ref.max(), 1e-6)
   hairf = head & (np.abs(np.log((lum + 0.03) / (rl + 0.03))) < float(opt('--ref-lum', '0.8'))) & (np.abs(sat - rs) < float(opt('--ref-sat', '0.16'))) & ~in_face(C)
   rep['ref_rgb'] = ref.round(3).tolist()
+  # tribe 20 Dec: light/neutral hides and shirts pass the ref colour test -> below the chin keep only faces near the head axis
+  # (not shoulders), then only pieces connected to the crown (welded by position: scans are UV-split)
+  hairf &= ~((C[:, 2] < fz[0] - 0.03) & (np.linalg.norm(C[:, :2] - ax, axis=1) > float(opt('--neck-r', '0.12'))))
+  from scipy.sparse import coo_matrix
+  from scipy.sparse.csgraph import connected_components
+  _fi = np.nonzero(hairf)[0]; _, _wid = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True); _tv = _wid.ravel()[T[_fi]]
+  _A = coo_matrix((np.ones(_tv.size), (np.repeat(np.arange(len(_fi)), 3), _tv.ravel())), shape=(len(_fi), int(_wid.max()) + 1)).tocsr()
+  _nc, _lb = connected_components(_A @ _A.T, directed=False); _crown = np.unique(_lb[C[_fi, 2] > top - 0.06])
+  _keep = np.isin(_lb, _crown); rep['ref_off_crown_faces'] = int((~_keep).sum()); hairf[_fi[~_keep]] = False
 else:
   hairf = head & (lum < float(opt('--luma', '0.25'))) & (sat < float(opt('--sat', '0.22'))) & ~in_face(C)
 # the matte under-volume also covers dark neutral faces inside the face cone (sideburn / jaw-side locks): left with the
