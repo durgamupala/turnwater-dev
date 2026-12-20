@@ -78,7 +78,7 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "src": "pipes/nature19/wild_horse.glb",
+   "src": "pipes/nature19/wild_horse.glb (2119bb51)",
    "file": "wild_horse.glb",
    "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec asset thread, by eye: new game horse (from p49) is a clear step up from p96 (no carved coat, dark hooves, dun colour with dark points). Still PRELAUNCH: m",
    "source": "nature CPU build 20 Dec from the p49 horse the owner liked (flb540 f4421a0d; 3 LODs, strand-card mane/tail, 7 clips). Replaces p96 nature1h c0 (photo -6.18, carved look, pink forelock, white hooves)."
