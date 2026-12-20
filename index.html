@@ -3,66 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Turnwater: Lead the current</title>
-<meta name="description" content="Turnwater, a story game by Wavecairn Games. The first chapter arrives Monday 14 December.">
+<title>Turnwater · Play free</title>
+<meta name="description" content="Change one moment and watch a world invent itself. Turnwater is a free story game you play in your browser on iPhone, Android and PC.">
 <meta name="theme-color" content="#070B14">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Turnwater">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Turnwater">
+<meta property="og:title" content="Turnwater · Play free">
+<meta property="og:description" content="Change one moment and watch a world invent itself. Free in your browser.">
+<meta property="og:url" content="https://turnwater.app/">
+<meta property="og:image" content="https://turnwater.app/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="/hero.webp">
 <style>
-  html, body { margin: 0; height: 100%; background: #070B14; color: #F4F1EA; overflow: hidden; }
-  body { font-family: Georgia, 'Times New Roman', serif; -webkit-font-smoothing: antialiased; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  main { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 7vw; pointer-events: none; }
-  .title { width: min(86vw, 760px); height: auto; opacity: 0; transform: translateY(10px); animation: rise 2.4s 0.3s ease-out forwards; filter: drop-shadow(0 6px 30px rgba(232, 163, 61, 0.18)); }
-  .tag { margin-top: 3.2vh; font-size: clamp(17px, 2.6vw, 26px); letter-spacing: 0.32em; text-transform: uppercase; color: #E8A33D; opacity: 0; animation: rise 2s 1.6s ease-out forwards; }
-  .when { margin-top: 1.8vh; font-size: clamp(14px, 1.8vw, 18px); letter-spacing: 0.12em; color: rgba(244, 241, 234, 0.72); opacity: 0; animation: rise 2s 2.4s ease-out forwards; }
-  footer { position: fixed; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; letter-spacing: 0.42em; color: rgba(63, 184, 175, 0.75); opacity: 0; animation: rise 2s 3s ease-out forwards; }
-  @keyframes rise { to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .title, .tag, .when, footer { animation-duration: 0.01s; animation-delay: 0s; } }
+  :root { --ink:#F4F1EA; --amber:#E8A33D; --teal:#3FB8AF; --night:#070B14; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--night); color: var(--ink); }
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;
+          padding: 0 6vw calc(56px + env(safe-area-inset-bottom)); overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: url(/hero.webp) center 40%/cover no-repeat; transform: scale(1.06); animation: drift 24s ease-in-out infinite alternate; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,11,20,.15) 0%, rgba(7,11,20,.05) 35%, rgba(7,11,20,.78) 72%, var(--night) 100%); }
+  .hero > * { position: relative; z-index: 1; }
+  .ea { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: var(--night); background: var(--amber); padding: 5px 10px 4px; border-radius: 4px; margin-bottom: 18px; }
+  body.full .ea { display: none; }
+  h1 { margin: 0; line-height: 0; }
+  h1 img { width: min(84vw, 640px); height: auto; filter: drop-shadow(0 6px 28px rgba(0,0,0,.55)); }
+  .tag { margin: 18px 0 0; font-size: clamp(17px, 2.4vw, 22px); color: rgba(244,241,234,.92); max-width: 30em; }
+  .play { margin-top: 28px; display: inline-flex; align-items: center; gap: 12px; padding: 17px 40px; border-radius: 999px; background: var(--amber); color: #1a1206; font-weight: 800; font-size: 18px;
+          letter-spacing: .06em; text-decoration: none; text-transform: uppercase; box-shadow: 0 10px 40px rgba(232,163,61,.35); transition: transform .15s, box-shadow .15s; }
+  .play:hover, .play:focus-visible { transform: translateY(-2px); box-shadow: 0 14px 48px rgba(232,163,61,.5); outline: none; }
+  .play svg { width: 18px; height: 18px; }
+  .meta { margin-top: 14px; font-size: 13px; color: rgba(244,241,234,.62); }
+  .ios { display: none; margin-top: 10px; font-size: 13px; color: rgba(244,241,234,.7); }
+  .ios.show { display: block; }
+  section { max-width: 1080px; margin: 0 auto; padding: 64px 6vw; }
+  .pillars { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .pillars h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--amber); }
+  .pillars p { margin: 0; color: rgba(244,241,234,.8); }
+  .shots { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); padding-top: 0; }
+  .shots img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; display: block; background: #111827; }
+  .shots:empty { display: none; }
+  footer { border-top: 1px solid rgba(244,241,234,.08); padding: 28px 6vw calc(28px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: rgba(244,241,234,.55); }
+  footer nav { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+  footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
+  @keyframes drift { to { transform: scale(1.12) translateY(-1.5%); } }
+  @media (prefers-reduced-motion: reduce) { .hero::before { animation: none; } }
 </style>
 </head>
-<body>
-<canvas id="sea" aria-hidden="true"></canvas>
-<main>
-  <h1 style="margin:0"><img class="title" src="/title.webp" alt="Turnwater" width="1400" height="208"></h1>
-  <div class="tag">Lead the current.</div>
-  <div class="when">First chapter · Monday 14 December</div>
-</main>
-<footer>WAVECAIRN GAMES</footer>
+<body class="full">
+<header class="hero">
+  <span class="ea">Early Access</span>
+  <h1><img src="/title.webp" alt="Turnwater" width="1400" height="208"></h1>
+  <p class="tag">Change one moment. Watch a world invent itself.</p>
+  <a class="play" href="/play/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>Play free</a>
+  <div class="meta">In your browser · iPhone, Android and PC · No download, no ads</div>
+  <div class="ios" id="ios">On iPhone: tap Share, then Add to Home Screen to play full screen.</div>
+</header>
+<section class="pillars">
+  <div><h2>Stop time</h2><p>Hold to freeze the moment a world is about to lose its future, then choose what happens next.</p></div>
+  <div><h2>A world that invents</h2><p>Veyra's people work things out for themselves with real physics and chemistry, and every age you visit grew from your choices.</p></div>
+  <div><h2>From fire to sky-cities</h2><p>Begin in Highward, a city two kilometres above the clouds, then fall nine thousand years to the first spark.</p></div>
+</section>
+<section class="shots" id="shots"></section>
+<footer>
+  <nav><a href="/press/">Press</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/credits/">Credits</a></nav>
+  © 2026 Wavecairn Games
+</footer>
 <script>
-(function () {
-  var c = document.getElementById('sea'), g = c.getContext('2d'), W = 0, H = 0, dpr = 1;
-  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function size() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = c.width = Math.floor(innerWidth * dpr); H = c.height = Math.floor(innerHeight * dpr); }
-  size(); addEventListener('resize', size);
-  var LINES = 46;
-  function frame(ms) {
-    var t = ms / 1000;
-    var bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#070B14'); bg.addColorStop(0.55, '#0B2A3C'); bg.addColorStop(1, '#070B14');
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    var glow = g.createRadialGradient(W * 0.5, H * 0.58, 0, W * 0.5, H * 0.58, Math.max(W, H) * 0.55);
-    glow.addColorStop(0, 'rgba(232,163,61,0.16)'); glow.addColorStop(1, 'rgba(232,163,61,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    for (var i = 0; i < LINES; i++) {
-      var k = i / (LINES - 1), y0 = H * (0.52 + 0.5 * k * k), amp = (6 + 26 * k) * dpr, sp = 0.25 + 0.5 * k;
-      var warm = Math.max(0, 1 - Math.abs(k - 0.25) * 3);
-      g.strokeStyle = 'rgba(' + Math.round(63 + 169 * warm) + ',' + Math.round(184 - 21 * warm) + ',' + Math.round(175 - 114 * warm) + ',' + (0.05 + 0.22 * (1 - k)) + ')';
-      g.lineWidth = (0.6 + 1.4 * k) * dpr;
-      g.beginPath();
-      for (var x = -20; x <= W + 20; x += 14 * dpr) {
-        var u = x / W;
-        var y = y0 + Math.sin(u * (7 - 3 * k) + t * sp + i * 0.7) * amp + Math.sin(u * 17 + t * sp * 1.7 + i) * amp * 0.25
-              - Math.exp(-Math.pow((u - 0.5) * 3.2, 2)) * Math.sin(t * 0.4 + i * 0.3) * amp * 0.6;
-        if (x === -20) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-    if (!still) requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-})();
+  (function () {
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (ios && !standalone) document.getElementById('ios').classList.add('show');
+    // Screenshots: filled from /shots.json at launch (only images that passed the gate).
+    fetch('/shots.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+      var box = document.getElementById('shots');
+      (list || []).forEach(function (s) { var i = new Image(); i.src = s.src; i.alt = s.alt || ''; i.loading = 'lazy'; i.decoding = 'async'; box.appendChild(i); });
+    }).catch(function () {});
+  })();
 </script>
 </body>
 </html>
