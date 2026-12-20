@@ -51,7 +51,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
-  const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene);
+  // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
+  const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
   const ctl = new Controls(renderer.domElement);
   const at = q.get('at') === 'camp' ? [CAMP.x + 16, CAMP.z + 9] : (q.get('at') ?? `${CAMP.x + 16},${CAMP.z + 9}`).split(',').map(Number);
   const lk = (q.get('look') ?? '60,-6').split(',').map(Number);

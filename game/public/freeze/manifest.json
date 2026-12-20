@@ -642,6 +642,12 @@
    "file": "knapping_kit.glb",
    "note": "GO from launch lead (v4 replaces v3), mid distance+. PRELAUNCH. v4: matte waxy flint, concave core scars with cortex rind, lighter thin flake edges. Post-launch: core still a few big planes close up, ",
    "source": "buildings camp.py v4 (agole u3aduz 70be68a): matte waxy flint, concave scars + cortex, lighter flake edges"
+  },
+  "red_deer": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "src": "pipes/freeze20/red_deer/red_deer.glb",
+   "file": "red_deer.glb"
   }
  },
  "not_loadable": {
@@ -787,8 +793,7 @@
    "status": "postlaunch",
    "pipeline": "sky",
    "why": "no glb path (render-only item, or sheet without a pod job)"
-  },
-  "red_deer": "glb path not found at the pinned commit"
+  }
  },
  "world": {
   "planet_globe": {

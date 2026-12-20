@@ -81,6 +81,87 @@
    "kind": "woman",
    "hair": "t_woman2_hair.glb",
    "hair_lod1": "t_woman2_hair_lod1.glb"
+  },
+  {
+   "id": "t_woman3",
+   "file": "t_woman3.glb",
+   "lod1": "t_woman3_lod1.glb",
+   "height": 1.7,
+   "kind": "woman",
+   "hair": "t_woman3_hair.glb",
+   "hair_lod1": "t_woman3_hair_lod1.glb"
+  },
+  {
+   "id": "t_woman4",
+   "file": "t_woman4.glb",
+   "lod1": "t_woman4_lod1.glb",
+   "height": 1.7,
+   "kind": "woman",
+   "hair": "t_woman4_hair.glb",
+   "hair_lod1": "t_woman4_hair_lod1.glb"
+  },
+  {
+   "id": "t_woman5",
+   "file": "t_woman5.glb",
+   "lod1": "t_woman5_lod1.glb",
+   "height": 1.7,
+   "kind": "woman",
+   "hair": "t_woman5_hair.glb",
+   "hair_lod1": "t_woman5_hair_lod1.glb"
+  },
+  {
+   "id": "t_woman6",
+   "file": "t_woman6.glb",
+   "lod1": "t_woman6_lod1.glb",
+   "height": 1.7,
+   "kind": "woman",
+   "hair": "t_woman6_hair.glb",
+   "hair_lod1": "t_woman6_hair_lod1.glb"
+  },
+  {
+   "id": "t_teen1",
+   "file": "t_teen1.glb",
+   "lod1": "t_teen1_lod1.glb",
+   "height": 1.7,
+   "kind": "teen",
+   "hair": "t_teen1_hair.glb",
+   "hair_lod1": "t_teen1_hair_lod1.glb"
+  },
+  {
+   "id": "t_teen2",
+   "file": "t_teen2.glb",
+   "lod1": "t_teen2_lod1.glb",
+   "height": 1.7,
+   "kind": "teen",
+   "hair": "t_teen2_hair.glb",
+   "hair_lod1": "t_teen2_hair_lod1.glb"
+  },
+  {
+   "id": "t_child1",
+   "file": "t_child1.glb",
+   "lod1": "t_child1_lod1.glb",
+   "height": 1.7,
+   "kind": "child",
+   "hair": "t_child1_hair.glb",
+   "hair_lod1": "t_child1_hair_lod1.glb"
+  },
+  {
+   "id": "t_child2",
+   "file": "t_child2.glb",
+   "lod1": "t_child2_lod1.glb",
+   "height": 1.7,
+   "kind": "child",
+   "hair": "t_child2_hair.glb",
+   "hair_lod1": "t_child2_hair_lod1.glb"
+  },
+  {
+   "id": "t_child3",
+   "file": "t_child3.glb",
+   "lod1": "t_child3_lod1.glb",
+   "height": 1.7,
+   "kind": "child",
+   "hair": "t_child3_hair.glb",
+   "hair_lod1": "t_child3_hair_lod1.glb"
   }
  ],
  "credits": "Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
