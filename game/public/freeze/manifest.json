@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "3f49b1a43fb41c8e390aca0448f98e8beaefeda5",
+ "agole_commit": "2c7a8629b0cd6cba101417f0c6a1769961831b73",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -78,10 +78,10 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "src": "pipes/nature19/wild_horse.glb (2119bb51)",
+   "src": "pipes/nature19/wild_horse.glb",
    "file": "wild_horse.glb",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec asset thread, by eye: new game horse (from p49) is a clear step up from p96 (no carved coat, dark hooves, dun colour with dark points). Still PRELAUNCH: m",
-   "source": "nature CPU build 20 Dec from the p49 horse the owner liked (flb540 f4421a0d; 3 LODs, strand-card mane/tail, 7 clips). Replaces p96 nature1h c0 (photo -6.18, carved look, pink forelock, white hooves)."
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v2 asset thread, by eye: even dun coat, dark points, mealy muzzle, dorsal stripe; reads as a dun pony. Still PRELAUNCH: mane reads as a heavy dark helmet/",
+   "source": "nature CPU build 20 Dec v2 (flb540 a3c3209b: hair cards keep their own UVs on baked LODs; 39.6k/11.8k/7.9k) from the p49 horse"
   },
   "era7_lightjet": {
    "status": "prelaunch",
@@ -254,9 +254,9 @@
   "wild_goat": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "src": "agole claude/project-thread-do0gj4 ded472e pipes/goat20/wild_goat.glb",
+   "src": "agole claude/project-thread-do0gj4 e7c3482 pipes/goat20/wild_goat.glb",
    "file": "wild_goat.glb",
-   "note": "goat v3 (goat thread 20 Dec): fresh GPU body, eyes, beard, matte coat; PRELAUNCH",
+   "note": "goat v4 (goat thread 20 Dec): two-tone coat, eyes, beard; PRELAUNCH",
    "source": "goat thread hand-off"
   },
   "wardrobe": {
@@ -560,8 +560,8 @@
    "pipeline": "highward",
    "src": "pipes/hw20/hw_district_island.glb",
    "file": "hw_district_island.glb",
-   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). Island realness -3.3..-",
-   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)"
+   "note": "Asset thread, by eye: v2 keel reads as grey metal cladding with tone bands (v1 beige scan colour bug fixed). Still PRELAUNCH: panels flat and clean, no weathering; 4k weathered build hw22a waits for a",
+   "source": "CPU build 20 Dec v2 (keel panels per tone: forms._keep_tint fix)"
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
@@ -576,8 +576,16 @@
    "pipeline": "highward/buildings",
    "src": "pipes/hw20/e8_highward_tower.glb",
    "file": "e8_highward_tower.glb",
-   "note": "Decided by asset thread on the owner bar, by eye: PRELAUNCH placeholder (game thread request). building_gate, world_rules, glb_audit, tower_physics PASS; photo/colour FAIL from hw11p (13 Dec) still st",
-   "source": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)"
+   "note": "Asset thread, by eye: v2 street shot reads like a real 1960s-70s curtain-wall block (pane tints, blinds, spandrel tones). PRELAUNCH until the photo check: CPU realness -4.96 (bar -4, rank 0.31, unchec",
+   "source": "CPU shell build 20 Dec v2 (curtain-wall variety: off-plane panes, tints, blinds, spandrel tones; PR 334)"
+  },
+  "e8_highward_tower_furnished": {
+   "status": "prelaunch",
+   "pipeline": "highward/buildings",
+   "src": "pipes/hw20/e8_highward_tower_furnished.glb",
+   "file": "e8_highward_tower_furnished.glb",
+   "note": "Furnished variant of e8_highward_tower (848 of 876 slots). Same look verdict as the shell; interiors not eye-checked.",
+   "source": "CPU build 20 Dec v2, 848/876 slots furnished (25 MB; for enterable floors)"
   }
  },
  "not_loadable": {
