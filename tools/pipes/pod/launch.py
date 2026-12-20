@@ -26,7 +26,7 @@ for g in gpus:
          'imageName': 'runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04', 'startSsh': False,
          'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
          'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
-                 {'key': 'SRC_BRANCH', 'value': BR}, {'key': 'OUT_BRANCH', 'value': BR}, {'key': 'POD', 'value': name},
+                 {'key': 'SRC_BRANCH', 'value': os.environ.get('SRC_BRANCH', BR)}, {'key': 'OUT_BRANCH', 'value': BR}, {'key': 'POD', 'value': name},
                  {'key': 'KILL', 'value': os.environ.get('KILL', '14400')}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}, {'key': 'ONLY', 'value': os.environ.get('ONLY', '')}, {'key': 'ONLY_ALL_B64', 'value': __import__('base64').b64encode(os.environ.get('ONLY_ALL', '').encode()).decode()}, {'key': 'JOB_TIMEOUT', 'value': os.environ.get('JOB_TIMEOUT', '3600')}]}
   r = gql('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', {'i': inp})
   if r.get('data') and r['data'].get('podFindAndDeployOnDemand'):

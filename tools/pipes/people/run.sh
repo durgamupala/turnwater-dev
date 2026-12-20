@@ -7,8 +7,8 @@
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/people $R/final
-PHOTO_ONLY=0; if [ "$1" = "--photo-only" ]; then PHOTO_ONLY=1; shift; elif [ "$1" = "--rig-only" ]; then shift; else python3 $(dirname $P)/props/generate.py $P/people.json $W/ComfyUI $R/people --faces 80000 "$@"; fi
-python3 - "$P/people.json" "$R" > $R/items.txt <<'PY'
+PHOTO_ONLY=0; if [ "$1" = "--photo-only" ]; then PHOTO_ONLY=1; shift; elif [ "$1" = "--rig-only" ]; then shift; else python3 $(dirname $P)/props/generate.py ${PEOPLE_JSON:-$P/people.json} $W/ComfyUI $R/people --faces 80000 "$@"; fi
+python3 - "${PEOPLE_JSON:-$P/people.json}" "$R" > $R/items.txt <<'PY'
 import json, sys, glob
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
 for p in cfg['props']:
@@ -57,7 +57,7 @@ for g in $R/people/*/c*/idle_posed.glb; do [ -f "$g" ] || continue
   python3 $(dirname $P)/qa/low_spec.py $g > /dev/null
   UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $(dirname $g)/field.png late_afternoon 640 > $(dirname $g)/field.log 2>&1 || echo "FIELD FAIL $g"
 done
-python3 - "$P/people.json" "$R" > $R/photo_items.json <<'PY'
+python3 - "${PEOPLE_JSON:-$P/people.json}" "$R" > $R/photo_items.json <<'PY'
 import json, sys, os
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]; out = []
 for p in cfg['props']:
@@ -73,7 +73,7 @@ python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
 python3 -c "import json,sys; S=json.load(open(sys.argv[1])); [s.update(tops=s['renders'], glbs=[s['renders'][0].replace('field.png','idle_posed.glb')], renders=[]) for s in S]; print(json.dumps(S))" $R/photo_items.json > $R/colour_items.json
 python3 $(dirname $P)/qa/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1; grep -hE '^(COLOUR|SHEEN)' $R/colour.log || true
 python3 $(dirname $P)/qa/paste_gate.py $R/people/*/c*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # feet planted, not pasted
-python3 - "$P/people.json" "$R" <<'PY'
+python3 - "${PEOPLE_JSON:-$P/people.json}" "$R" <<'PY'
 import json, sys, os, shutil
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
 ph = {}

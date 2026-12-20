@@ -1,0 +1,365 @@
+{
+ "style": "full body photograph of one whole person standing in a T-pose: arms held straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, facing the camera, head to feet fully in frame and centred, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin, no text, clothing fitted close to the body, upper garment ending at the waist belt (never below the hips), hips and both legs in fitted hide leggings from the waist down to the ankles, the leggings hugging the thighs like trousers, nothing carried, no cape, nothing on the back, hands empty (rigs cleanly for animation), correct realistic human anatomy, natural upright posture with a straight back, sharp detailed realistic face",
+ "props": [
+  {
+   "id": "t_elder",
+   "name": "prehistoric elder",
+   "height": 1.66,
+   "prompt": "a 68-year-old prehistoric man, the tribe's elder, long white hair tied back, short white beard, deep wrinkles and weathered sun-darkened skin, upright proud posture, a fur-trimmed smoked hide jacket that ends at the waist, a woven fibre sash, a bone and shell necklace, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_man1",
+   "name": "prehistoric hunter",
+   "height": 1.78,
+   "prompt": "a strong 30-year-old prehistoric hunter, dark brown skin, short black curly hair and short beard, a sleeveless belted deer hide top that ends at the waist, bare muscular arms, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_man2",
+   "name": "prehistoric man",
+   "height": 1.72,
+   "prompt": "a lean 24-year-old prehistoric man, olive skin, shoulder-length wavy brown hair, light stubble, a long-sleeved stitched hide shirt that ends at the waist belt, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_man3",
+   "name": "prehistoric man",
+   "height": 1.75,
+   "prompt": "a stocky 40-year-old prehistoric man, pale weathered skin, red-brown hair and thick beard, a fur-collared hide shirt that ends at the waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_man4",
+   "name": "prehistoric man",
+   "height": 1.7,
+   "prompt": "a wiry 35-year-old prehistoric man, East Asian features, black hair in a top knot, thin moustache, a light tan buckskin top that ends at the waist with fringe at the shoulders, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_man5",
+   "name": "prehistoric man",
+   "height": 1.8,
+   "prompt": "a tall 50-year-old prehistoric man, deep brown skin, greying short hair and grey stubble, a dark smoked hide vest that ends at the waist, bare arms with a few old scars, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_man6",
+   "name": "prehistoric youth",
+   "height": 1.68,
+   "prompt": "a slim 19-year-old prehistoric young man, light brown skin, messy black hair, no beard, a short sleeveless hide top that ends at the waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_woman1",
+   "name": "prehistoric woman",
+   "height": 1.62,
+   "prompt": "a 28-year-old prehistoric woman, dark brown skin, hair in many thin braids tied back, a fitted sleeveless deer hide top that ends at her waist, a woven plant-fibre belt, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_woman2",
+   "name": "prehistoric woman",
+   "height": 1.66,
+   "prompt": "a 35-year-old prehistoric woman, olive skin, long dark wavy hair in a loose plait, a long-sleeved soft buckskin top that ends at her waist, a shell bead necklace, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_woman3",
+   "name": "prehistoric woman",
+   "height": 1.6,
+   "prompt": "a 45-year-old prehistoric woman, fair weathered skin with freckles, auburn hair pinned up with a bone pin, a fur-trimmed hide top that ends at her waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_woman4",
+   "name": "prehistoric woman",
+   "height": 1.58,
+   "prompt": "a 22-year-old prehistoric woman, East Asian features, straight black hair to the shoulders with a woven headband, a light tan sleeveless hide top that ends at her waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_woman5",
+   "name": "prehistoric grandmother",
+   "height": 1.55,
+   "prompt": "a 62-year-old prehistoric grandmother, brown wrinkled skin, grey hair in two braids, a warm dark hide top with fur collar that ends at her waist, upright posture, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_woman6",
+   "name": "prehistoric woman",
+   "height": 1.68,
+   "prompt": "a tall 32-year-old prehistoric woman, deep brown skin, short natural hair, a smoked hide top with sinew stitching that ends at her waist, bone bead bracelet, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_teen1",
+   "name": "prehistoric teenage girl",
+   "height": 1.52,
+   "prompt": "a 14-year-old prehistoric girl, light brown skin, long dark hair tied with a leather thong, a simple sleeveless hide top that ends at her waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_teen2",
+   "name": "prehistoric teenage boy",
+   "height": 1.58,
+   "prompt": "a 15-year-old prehistoric boy, tanned skin, short tousled brown hair, a short hide top that ends at his waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_child1",
+   "name": "prehistoric child",
+   "height": 1.15,
+   "prompt": "a 7-year-old prehistoric girl, dark brown skin, short curly hair, a small soft hide top that ends at her waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes, child proportions",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_child2",
+   "name": "prehistoric child",
+   "height": 1.05,
+   "prompt": "a 6-year-old prehistoric boy, olive skin, shaggy brown hair, a small hide top that ends at his waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes, child proportions",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  },
+  {
+   "id": "t_child3",
+   "name": "prehistoric child",
+   "height": 1.25,
+   "prompt": "a 9-year-old prehistoric boy, light skin with freckles, straight sandy hair, a small fur-trimmed hide top that ends at his waist, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes, child proportions",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  }
+ ]
+}

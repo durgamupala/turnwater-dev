@@ -499,3 +499,6 @@ vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/too
 # 19 Dec (hukg42): planet surface v6 (tile checker fix, tile_grid gate; CPU-tested on a stand-in Earth). Single-purpose pod ONLY=planetv6.
 # Delivers: maps/ (albedo 8192 + webp, normal, clouds, mask, lights), surface_gate.json (tile_grid), planet/hydro/lights gates, veyra vs earth renders, full-disk + crescent photo verdicts.
 planetv6: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planetv6 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planetv6/maps /workspace/results/planetv6/game 4096
+tribeA@tr1: PEOPLE_JSON=/workspace/src/tools/pipes/people/tribe.json bash /workspace/src/tools/pipes/people/run.sh /workspace/results/tribeA --only t_elder,t_man1,t_man2,t_man3,t_man4,t_man5,t_man6,t_woman1,t_woman2 --cands 3 --model trellis2
+tribeB@tr2: PEOPLE_JSON=/workspace/src/tools/pipes/people/tribe.json bash /workspace/src/tools/pipes/people/run.sh /workspace/results/tribeB --only t_woman3,t_woman4,t_woman5,t_woman6,t_teen1,t_teen2,t_child1,t_child2,t_child3 --cands 3 --model trellis2
+tribebaby@tr2: python3 /workspace/src/tools/pipes/props/generate.py /workspace/src/tools/pipes/people/tribe_baby.json /workspace/ComfyUI /workspace/results/tribebaby --cands 3 --model trellis2

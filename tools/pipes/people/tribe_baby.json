@@ -1,0 +1,17 @@
+{
+ "style": "product photograph of a single object on a plain light grey studio background, soft even light, sharp focus, photorealistic, the whole object in frame, no text",
+ "props": [
+  {
+   "id": "t_baby",
+   "name": "swaddled baby",
+   "height": 0.55,
+   "prompt": "a sleeping newborn baby wrapped snugly in soft brown deer hide and a rabbit fur blanket, only the baby's small peaceful face visible, lying on its back, realistic skin",
+   "avoid": [
+    "a doll",
+    "a toy",
+    "a cartoon"
+   ],
+   "photo_query": "newborn swaddled in fur"
+  }
+ ]
+}
