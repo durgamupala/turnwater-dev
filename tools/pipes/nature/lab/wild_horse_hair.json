@@ -1,0 +1,125 @@
+{
+ "id": "wild_horse",
+ "name": "wild horse",
+ "from": "p49 nature1r2b c0 wild_horse (rigged; owner liked this horse 19 Dec)",
+ "scale": 1.0,
+ "seed": 5,
+ "fwd": "auto",
+ "coat_srgb": [
+  46,
+  36,
+  30
+ ],
+ "coat_mix": 0.0,
+ "hoof_srgb": [
+  58,
+  52,
+  46
+ ],
+ "hoof_band": 0.06,
+ "horn_z": 2.0,
+ "horn_thin": 0.0,
+ "card_gain": 1.0,
+ "lift": 0.2,
+ "gravity": 0.7,
+ "clump": 3,
+ "strands": 70,
+ "tip_gather": 0.6,
+ "tip_bleach": 0.3,
+ "zones": {},
+ "short": {
+  "len": 0.05,
+  "width": [
+   0.02,
+   0.03
+  ],
+  "lift": 0.1
+ },
+ "boxes": [
+  {
+   "name": "forelock",
+   "al": [
+    0.9,
+    0.98
+   ],
+   "z": [
+    0.86,
+    1.0
+   ],
+   "len": 0.18,
+   "gravity": 0.9,
+   "lift": 0.15,
+   "width": [
+    0.015,
+    0.03
+   ]
+  },
+  {
+   "name": "mane",
+   "al": [
+    0.6,
+    0.9
+   ],
+   "z": [
+    0.7,
+    1.0
+   ],
+   "nz_min": 0.05,
+   "len": 0.32,
+   "gravity": 0.8,
+   "lift": 0.25,
+   "width": [
+    0.018,
+    0.034
+   ]
+  },
+  {
+   "name": "tail",
+   "al": [
+    0.0,
+    0.05
+   ],
+   "z": [
+    0.4,
+    0.75
+   ],
+   "len": 0.62,
+   "gravity": 1.2,
+   "lift": 0.1,
+   "width": [
+    0.02,
+    0.04
+   ]
+  }
+ ],
+ "lod": [
+  [
+   14000,
+   2400,
+   3,
+   0
+  ],
+  [
+   7000,
+   900,
+   2,
+   0
+  ],
+  [
+   5500,
+   300,
+   2,
+   0
+  ]
+ ],
+ "lod_width": [
+  1.0,
+  1.5,
+  2.2
+ ],
+ "lod_bake": [
+  2048,
+  1024,
+  512
+ ]
+}

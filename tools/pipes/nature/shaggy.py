@@ -32,7 +32,11 @@ def rest_geo():
   mw = body.matrix_world; bm = bmesh.new(); bm.from_mesh(me_ev); bm.transform(mw); bm.normal_update()
   bvh = BVHTree.FromBMesh(bm); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
   V = np.array([v.co[:] for v in bm.verts]); lo, hi = V.min(0), V.max(0); H = hi[2] - lo[2]
-  F = np.array(SPEC.get('fwd', [0, -1, 0]), float); al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
+  if SPEC.get('fwd') == 'auto':   # head end = the end whose top is higher (raised head), like fibres/fur.py
+    ext = hi - lo; ax = 0 if ext[0] > ext[1] else 1; t_ = (V[:, ax] - lo[ax]) / ext[ax]
+    F = np.zeros(3); F[ax] = 1.0 if np.percentile(V[t_ > 0.85, 2], 95) > np.percentile(V[t_ < 0.15, 2], 95) else -1.0
+  else: F = np.array(SPEC.get('fwd', [0, -1, 0]), float)
+  al_all = V @ F; amin, aptp = al_all.min(), np.ptp(al_all)
   ev.to_mesh_clear()
 rest_geo()
 if SPEC.get('head_remesh'):   # review 19 Dec: crown = loose thin flaps -> voxel-remesh the head (horns kept) into one closed skin,
@@ -171,7 +175,13 @@ except Exception: pass
 fa = np.array([f.calc_area() for f in bm.faces]); fc = np.array([f.calc_center_median()[:] for f in bm.faces]); fn = np.array([f.normal[:] for f in bm.faces])
 zf_f = (fc[:, 2] - lo[2]) / H; al_f = (fc @ F - amin) / aptp
 Z = SPEC['zones']
+def zone_box(zf, al, nz):   # SPEC 'boxes': hair only where a box says (horse mane/forelock/tail); first match wins
+  for b in SPEC.get('boxes', []):
+    if b['al'][0] <= al <= b['al'][1] and b['z'][0] <= zf <= b['z'][1] and nz >= b.get('nz_min', -2): return b
+  return None
 def zone_len(zf, al, nz):
+  if 'boxes' in SPEC:
+    b = zone_box(zf, al, nz); return b['len'] if b else 0.0
   if zf < Z['leg_z']: return Z['leg_len'] if zf > Z['leg_z'] * 0.55 else 0.0
   if al > Z['head_al']:
     if Z.get('forelock_len') and hz - Z.get('forelock_dz', 0.16) < zf < hz + 0.03: return Z['forelock_len']   # shaggy forelock over the poll: real yaks have one, and it covers the scan's crumpled crown
@@ -187,7 +197,7 @@ def short_zone(zf, al):   # head, neck top, upper back and whole legs get a shor
   if zf < hoof_band + 0.02: return False
   if al > Z['head_al']: return SZ.get('head', False) and zf < hz - 0.03 and al < SZ.get('muzzle_al', 0.97)   # off: head cards read as flakes
   return zf < Z['leg_z'] or zf > SZ.get('top_z', 0.8)
-ws_f = np.array([fa[i] * short_zone(zf_f[i], al_f[i]) for i in range(len(fa))], float)
+ws_f = np.array([fa[i] * short_zone(zf_f[i], al_f[i]) for i in range(len(fa))], float) if 'head_al' in Z else np.zeros(len(fa))
 def make_cards(n_cards, segs, width_mul, short=False):
   wts = ws_f if short else w_f
   idx = rng.choice(len(fa), n_cards, p=wts / wts.sum())
@@ -201,17 +211,19 @@ def make_cards(n_cards, segs, width_mul, short=False):
     if L0 <= 0: continue
     g_ = down if not short else (down * 0.6 - Vector(F) * 0.8).normalized()   # short coat lies back toward the tail and down the legs
     d = (g_ - n * g_.dot(n)); d = d.normalized() if d.length > 1e-4 else n.cross(Vector(F)).normalized()
-    d = (d + n * (SPEC['short']['lift'] if short else SPEC.get('lift', 0.35))).normalized()
-    ww = SPEC['short']['width'] if short else SPEC.get('lock_width', [0.02, 0.038])
+    bx = {} if short else (zone_box(zf_f[i], al_f[i], n.z) or {})
+    d = (d + n * (SPEC['short']['lift'] if short else bx.get('lift', SPEC.get('lift', 0.35)))).normalized()
+    ww = SPEC['short']['width'] if short else bx.get('width', SPEC.get('lock_width', [0.02, 0.038]))
     side = d.cross(n).normalized(); wid0 = rng.uniform(*ww) * SPEC.get('scale', 1) * width_mul
     tint0 = rng.uniform(0.72, 1.22) * np.array([1, rng.uniform(0.96, 1.03), rng.uniform(0.9, 1.06)])
+    if bx.get('srgb'): tint0 = tint0 * lin(bx['srgb']) / np.maximum(base, 1e-4)   # this box's hair colour (dark mane on a dun horse)
     wav, wph = (0.0 if short else rng.uniform(0.01, 0.025) * SPEC.get('scale', 1)), rng.uniform(0, 6.3)
     for c in range(NC):   # a clump: neighbouring locks rooted side by side whose tips gather together
       off_c = (c - (NC - 1) / 2) * wid0 * 0.7; p = p0 + side * off_c; L = L0 * rng.uniform(0.85, 1.1); wid = wid0 * rng.uniform(0.8, 1.1)
       tint = tint0 * rng.uniform(0.92, 1.08)
       pts = [p - n * 0.006]; dd = d.copy(); seg = L / segs
       for s in range(segs):
-        dd = (dd + g_ * (0.15 if short else SPEC.get('gravity', 0.55))).normalized(); q = pts[-1] + dd * seg
+        dd = (dd + g_ * (0.15 if short else bx.get('gravity', SPEC.get('gravity', 0.55)))).normalized(); q = pts[-1] + dd * seg
         tt = (s + 1) / segs; q = q - side * off_c * 0.6 * tt / segs + side * wav * math.sin(wph + 2.4 * tt)   # gather + wave
         loc, nrm, _, dist = bvh.find_nearest(q)
         off = 0.004 if short else 0.012 + 0.01 * s
@@ -234,14 +246,57 @@ gnames = {g.index: g.name for g in body.vertex_groups}
 for v in body.data.vertices: bw.append([(gnames[g.group], g.weight) for g in v.groups if g.weight > 0.01])
 kd = KDTree(len(V)); [kd.insert(V[i], i) for i in range(len(V))]; kd.balance()
 inv = body.matrix_world.inverted()
+
+def bake_lod(ob, res):
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 4; sc.cycles.device = 'CPU'
+  src = body.copy(); src.data = body.data.copy(); bpy.context.scene.collection.objects.link(src); src.modifiers.clear(); src.matrix_world = ob.matrix_world
+  for o_ in bpy.context.view_layer.objects: o_.select_set(False)
+  uvn = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = uvn
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+  with bpy.context.temp_override(active_object=ob, object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004); bpy.ops.object.mode_set(mode='OBJECT')
+  img = bpy.data.images.new(ob.name + '_d', res, res); m_ = bpy.data.materials.new(ob.name + '_coat'); m_.use_nodes = True
+  nt_ = m_.node_tree; tx = nt_.nodes.new('ShaderNodeTexImage'); tx.image = img; nt_.nodes.active = tx
+  bs_ = nt_.nodes['Principled BSDF']; ob_m = body.data.materials[0]; ob_b = next(n for n in ob_m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+  for k in ('Roughness', 'Metallic'): bs_.inputs[k].default_value = ob_b.inputs[k].default_value
+  ob.data.materials.clear(); ob.data.materials.append(m_)
+  src.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+  sc.render.bake.use_selected_to_active = True; sc.render.bake.cage_extrusion = SPEC.get('bake_cage', 0.12) * SPEC.get('scale', 1); sc.render.bake.max_ray_distance = 0.0; sc.render.bake.margin = 16   # far LODs sit up to ~10 cm off the scan: short rays missed = black seams
+  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
+  with bpy.context.temp_override(active_object=ob, selected_objects=[src, ob], selected_editable_objects=[src, ob]): bpy.ops.object.bake(type='DIFFUSE')
+  img.pack(); nt_.links.new(tx.outputs['Color'], bs_.inputs['Base Color'])
+  for p_ in ob.data.polygons: p_.use_smooth = True
+  for u in list(ob.data.uv_layers):
+    if u.name != 'bake': ob.data.uv_layers.remove(u)
+  bpy.data.objects.remove(src); print('SHAGGY baked', ob.name, res)
+
 lods = []
 for li, (btris, ncards, segs, nshort) in enumerate(SPEC['lod']):
   ob = body.copy(); ob.data = body.data.copy(); bpy.context.scene.collection.objects.link(ob); ob.name = '%s_LOD%d' % (ID, li); ob.parent = body.parent; ob.matrix_world = body.matrix_world
   tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
   if btris < tris:
-    md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = btris / tris; ob.modifiers.move(len(ob.modifiers) - 1, 0)
+    bmw = bmesh.new(); bmw.from_mesh(ob.data); bmesh.ops.remove_doubles(bmw, verts=bmw.verts, dist=1e-5)
+    if li >= SPEC.get('drop_loose_from_lod', 99):   # far LODs: the scan's loose mesh-hair ribbons can't collapse and eat the whole budget (body folds to a box); hair cards replace them
+      bmw.faces.ensure_lookup_table(); seen = set(); parts = []
+      for f0 in bmw.faces:
+        if f0.index in seen: continue
+        st = [f0]; seen.add(f0.index); comp = []
+        while st:
+          f_ = st.pop(); comp.append(f_)
+          for e in f_.edges:
+            for g in e.link_faces:
+              if g.index not in seen: seen.add(g.index); st.append(g)
+        parts.append(comp)
+      big = max(len(c) for c in parts); drop = [f_ for c in parts if len(c) < big * SPEC.get('loose_keep', 0.05) for f_ in c]
+      bmesh.ops.delete(bmw, geom=drop, context='FACES'); print('SHAGGY LOD%d dropped loose faces' % li, len(drop), 'of parts', len(parts))
+    bmw.to_mesh(ob.data); bmw.free()   # glTF splits verts at every UV chart: unwelded, decimation opens cracks between charts (dark slivers)
     bpy.context.view_layer.objects.active = ob
-    with bpy.context.temp_override(object=ob): bpy.ops.object.modifier_apply(modifier='dec')
+    for _ in range(8):   # halve at most per pass: one deep collapse on the welded scan folded the far LOD into big sheets
+      cur = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+      if cur <= btris * 1.05: break
+      md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = max(btris / cur, 0.5); ob.modifiers.move(len(ob.modifiers) - 1, 0)
+      with bpy.context.temp_override(object=ob): bpy.ops.object.modifier_apply(modifier='dec')
+    if SPEC.get('lod_bake'): bake_lod(ob, SPEC['lod_bake'][li])   # decimation drags triangles across the scan's UV charts (dark slivers): fresh UVs + baked colour
   ca_ = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca_.data.foreach_set('color', np.ones(len(ob.data.loops) * 4, np.float32))   # body: white tint, else joined COLOR_0 = black body in three.js
   me2, roots = make_cards(ncards, segs, SPEC['lod_width'][li])
   if nshort:
