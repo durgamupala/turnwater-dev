@@ -126,7 +126,7 @@ if BAND and bandf.any():   # computed before growth so ringlets rooted on/agains
     _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
     bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
     _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.015)   # orange / white print specks along the edge and by the ears
-    bandv |= head & ~oval & np.isfinite(_ob) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25))) & ~_sk
+    bandv |= head & ~oval & np.isfinite(_ob) & (((sat > 0.42) & (lum > 0.1)) | ((lum > 0.3) & (sat < 0.25)) | ((sat > 0.28) & (fc[:, 1] > fc[:, 0]))) & ~_sk
     # opening (erode then dilate), OFF by default: cut shards fell back to shell = darkened print showing (20 Dec)
     _OP = float(opt('--band-open', '0')); _nb = head & ~bandv
     _de, _ = cKDTree(C[_nb]).query(C[bandv], distance_upper_bound=max(_OP, 1e-4)); _core = np.nonzero(bandv)[0][~np.isfinite(_de)]
