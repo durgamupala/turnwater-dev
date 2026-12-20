@@ -136,7 +136,8 @@ if E('HOLE_FILL', '1') == '1':
     nb = next((g for e in f.edges for g in e.link_faces if g is not f), None)
     if nb:  # one neighbouring face's UV centre for every loop: a flat patch of the skin next to it (no stretched texels)
       cu = sum((l2[uv].uv for l2 in nb.loops), nb.loops[0][uv].uv * 0) / len(nb.loops)
-      for l in f.loops: l[uv].uv = cu
+      gl = [l2[uv].uv.copy() for l2 in nb.loops]  # borrow the neighbour's texel patch (a flat texel read as a dark triangle decal)
+      for k, l in enumerate(f.loops): l[uv].uv = cu + (gl[k % len(gl)] - cu) * .7
   # fingers: low-poly scan tips read faceted -> smooth shading + a light volume-keeping Laplacian on finger verts
   fi = {g.index for g in so.vertex_groups if g.name.startswith(('thumb_', 'index_', 'middle_', 'ring_', 'pinky_'))}
   if int(E('FINGER_SUB', '0')):  # low-poly scan fingers read as claws: one smooth subdivision of the finger faces

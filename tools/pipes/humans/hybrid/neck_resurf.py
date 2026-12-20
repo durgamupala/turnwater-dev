@@ -100,7 +100,7 @@ for i, v in enumerate(bm.verts):
   v.co += d * w
 bm.normal_update()
 pv = [v for v in bm.verts if H(v.co) < -.004]
-for _ in range(2):
+for _ in range(int(E('NR_GSMOOTH', '6'))):
   bmesh.ops.smooth_laplacian_vert(bm, verts=pv, lambda_factor=.3, lambda_border=0, use_x=True, use_y=True, use_z=True, preserve_volume=True)
 bm.normal_update()
 for v in bm.verts:  # the strip above the plane tucks just under the scan skin: hides the join, no z-fighting
@@ -129,7 +129,7 @@ src.select_set(True); pa.select_set(True); bpy.context.view_layer.objects.active
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 1; sc.cycles.device = 'CPU'
 sc.render.bake.use_selected_to_active = True; sc.render.bake.cage_extrusion = REACH; sc.render.bake.max_ray_distance = REACH * 2
 sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
-sc.render.bake.margin = 0
+sc.render.bake.margin = int(E('NR_MARGIN', '16'))
 for o in (so, db): o.hide_render = True
 bpy.ops.object.bake(type='DIFFUSE')
 P = np.array(bi.pixels[:], dtype=np.float32).reshape(RES, RES, 4)
@@ -143,6 +143,8 @@ rgb8 = np.clip(rgb8.astype(np.float32) * gain, 0, 255).astype(np.uint8)
 fill = cv2.inpaint(rgb8, miss.astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA)
 # fine skin grain where texels were invented (pore-scale noise, scan-like), then back to linear
 rng = np.random.default_rng(7); nz = cv2.GaussianBlur(rng.normal(0, 1, (RES, RES)).astype(np.float32), (0, 0), 1.2)
+if float(E('NR_BLUR', '10')) > 0:  # the few baked hits are scan fragments of uneven tone: keep only their low-frequency tone
+  fill = cv2.GaussianBlur(fill, (0, 0), float(E('NR_BLUR', '10'))); miss = np.ones_like(miss)  # grain everywhere then
 if GRAIN is not None:  # multiplicative high-pass of real skin, mirror-tiled (pores, fine tone), on invented texels only
   g = cv2.cvtColor((GRAIN * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32) + 1
   hp = g / cv2.GaussianBlur(g, (0, 0), 6); hp = np.clip(hp, .7, 1.3)
