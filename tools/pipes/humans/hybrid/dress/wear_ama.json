@@ -3483,21 +3483,7 @@
    },
    "pit_frac": 0.35,
    "convex": 1.0,
-   "sewn": [
-    {
-     "k": "seamline",
-     "line": "side",
-     "from": 0.04,
-     "to": 0.5,
-     "col": [
-      0.3,
-      0.22,
-      0.15
-     ],
-     "pitch": 0.011,
-     "w": 0.0035
-    }
-   ],
+   "sewn": [],
    "cuffs": [
     {
      "h": 0.06,
@@ -3587,21 +3573,7 @@
     ]
    },
    "cover_margin": 0.04,
-   "sewn": [
-    {
-     "k": "seamline",
-     "line": "side",
-     "from": 0.05,
-     "to": 0.9,
-     "col": [
-      0.2,
-      0.14,
-      0.09
-     ],
-     "pitch": 0.013,
-     "r": 0.0006
-    }
-   ],
+   "sewn": [],
    "drape": 0.2,
    "smooth_out": 8
   },
