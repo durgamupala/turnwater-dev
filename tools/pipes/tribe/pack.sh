@@ -5,9 +5,9 @@
 set -e; T=$(cd "$(dirname "$0")" && pwd); OUT=$2; mkdir -p $OUT; GT=${GT:-/tmp/gt/node_modules/.bin/gltf-transform}
 python3 - "$1" > /tmp/tribe_pack.txt <<'PY'
 import json,sys; P=json.load(open(sys.argv[1]))
-for p in P['people']: print(p['id'], p['src'])
+for p in P['people']: print(p['id'], p['src'], p.get('hair', '-'), p.get('hair_lod1', '-'))
 PY
-while read id src; do
+while read id src hair hair1; do
   t=/tmp/tribe_pack_$id; mkdir -p $t
   $GT resize $src $t/a.glb --width 1024 --height 1024 > /dev/null
   $GT webp $t/a.glb $t/b.glb --quality 84 > /dev/null
@@ -16,11 +16,14 @@ while read id src; do
   $GT resize $t/c.glb $t/d.glb --width 512 --height 512 > /dev/null
   $GT webp $t/d.glb $t/e.glb --quality 80 > /dev/null
   $GT meshopt $t/e.glb $OUT/${id}_lod1.glb --level high > /dev/null
+  # hair cards (hair thread: skinned to the same skeleton; alpha MASK) ride the person's bones in tribe.ts
+  [ "$hair" != - ] && { $GT resize $hair $t/h.glb --width 512 --height 512 > /dev/null; $GT meshopt $t/h.glb $OUT/${id}_hair.glb --level high > /dev/null; }
+  [ "$hair1" != - ] && { $GT resize $hair1 $t/h1.glb --width 256 --height 256 > /dev/null; $GT meshopt $t/h1.glb $OUT/${id}_hair_lod1.glb --level high > /dev/null; }
   echo "PACK $id $(du -k $OUT/$id.glb | cut -f1) KB lod1 $(du -k $OUT/${id}_lod1.glb | cut -f1) KB"
 done < /tmp/tribe_pack.txt
 python3 - "$1" $OUT <<'PY'
 import json,sys; P=json.load(open(sys.argv[1])); o=sys.argv[2]
-m={'motion':'tribe_motion.glb','people':[{'id':p['id'],'file':p['id']+'.glb','lod1':p['id']+'_lod1.glb','height':p['height'],'kind':p['kind']} for p in P['people']],
+m={'motion':'tribe_motion.glb','people':[{'id':p['id'],'file':p['id']+'.glb','lod1':p['id']+'_lod1.glb','height':p['height'],'kind':p['kind'],**({'hair':p['id']+'_hair.glb'} if p.get('hair') else {}),**({'hair_lod1':p['id']+'_hair_lod1.glb'} if p.get('hair_lod1') else {})} for p in P['people']],
    'credits':'Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)'}
 if P.get('baby'): m['baby']=P['baby']
 if P.get('ama'): m['ama']=P['ama']   # Ama glbs come as-is from the people threads (agole ku2jai), copied in by the game
