@@ -12,7 +12,7 @@ import type { Terrain } from './terrain';
 // Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
 
 interface PersonEntry { id: string; file: string; lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
-interface TribeManifest { motion: string; people: PersonEntry[] }
+interface TribeManifest { motion: string; people: PersonEntry[]; baby?: { file: string; bone: string; pos: number[]; rot: number[]; scale?: number; mother?: string } }
 type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
@@ -77,6 +77,17 @@ export class Tribe {
       root.rotation.y += (Math.random() - 0.5) * 0.25;
       const m: Member = { root, mixer, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : 1.25, acc: 0 };
       t.members.push(m); t.group.add(root);
+    }
+    // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
+    if (man.baby) {
+      const b = man.baby; const g = await load(b.file).catch(() => null);
+      const mom = t.members.find((m) => m.root.name === 'tribe_' + (b.mother ?? '')) ?? t.members.find((m) => /woman/.test(m.root.name) && m.path);
+      const bone = mom?.root.getObjectByName(b.bone);
+      if (g && bone) {
+        const baby = g.scene.clone(true); baby.position.fromArray(b.pos); baby.rotation.set(b.rot[0], b.rot[1], b.rot[2]); baby.scale.setScalar(b.scale ?? 1);
+        baby.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+        bone.add(baby); mom!.carry = baby;
+      }
     }
     return t;
   }
