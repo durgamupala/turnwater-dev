@@ -41,7 +41,8 @@ window.fetch = async (...a: Parameters<typeof fetch>) => {
   let r: Response;
   try { r = await nativeFetch(...a); }
   catch (e) { if (!isReady) { record(`fetch failed ${String(a[0])}`); if (!navigator.onLine) fail('offline', e); } throw e; }
-  try { const rd = r.clone().body?.getReader(); if (rd) (async () => { for (;;) { const { done, value } = await rd.read(); if (done) break; loaded += value.length; lastByte = performance.now(); } })().catch(() => {}); } catch { /* counted as zero */ }
+  const src = String(a[0] instanceof Request ? a[0].url : a[0]);   // blob:/data: = textures unpacked from a glb already counted
+  if (!/^(blob|data):/.test(src)) try { const rd = r.clone().body?.getReader(); if (rd) (async () => { for (;;) { const { done, value } = await rd.read(); if (done) break; loaded += value.length; lastByte = performance.now(); } })().catch(() => {}); } catch { /* counted as zero */ }
   if (!r.ok) record(`${r.status} ${String(a[0])}`);
   return r;
 };

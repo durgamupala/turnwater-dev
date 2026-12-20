@@ -65,7 +65,8 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const stations: { un: Unmaking; at: [number, number]; yaw: number }[] = [];
   // first load = islands, bridge, towers (the player's ground). The plaza chains, hulls, mast and tram stream in after
   // the scene is on screen (phone first load ~250 MB -> ~60 MB); captures and ?cuts wait for them.
-  const streamIn = (async () => {
+  const now = q.has('shot') || q.has('cuts');
+  const streamIn = (async () => { if (!now) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
     for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 18.7, 13, -0.6], ['flight', -26, 26, 2.4], ['rail', -6, -36, 0.1]] as [string, number, number, number][]) {   // clear of the tower footprints (x 85-110, z -123..-100 and -93..-70)
       try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ }
     }
@@ -82,7 +83,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
       tram = tr; } catch { tram = null; }
 
   })();
-  if (q.has('shot') || q.has('cuts')) await streamIn;
+  if (now) await streamIn;
   const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5);
   const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });

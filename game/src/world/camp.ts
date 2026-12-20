@@ -30,22 +30,32 @@ function layout(): Placed[] {
 
 export class Camp {
   group = new THREE.Group(); models: Model[] = []; mixers: THREE.AnimationMixer[] = [];
-  static async load(terrain: Terrain) {
-    const c = new Camp();
-    for (const p of layout()) {
-      const m = await loadModel(p.id).catch((e) => { console.warn('camp: skip', p.id, e.message); return null; }); if (!m) continue;
-      const g = m.root; g.rotation.y = p.yaw;
-      // stand on the ground: lowest point of the model on the highest ground under its footprint
-      const hw = Math.max(m.size.x, m.size.z) / 2; let gy = -Infinity;
-      for (const [dx, dz] of [[0, 0], [hw, 0], [-hw, 0], [0, hw], [0, -hw]]) gy = Math.max(gy, terrain.heightAt(p.x + dx * 0.7, p.z + dz * 0.7));
-      g.position.set(p.x, gy - m.box.min.y - Math.min(0.04, hw * 0.05), p.z);
-      if (m.gltf.animations.length) {
-        const mx = new THREE.AnimationMixer(g); const clip = m.gltf.animations.find((a) => p.anim?.test(a.name)) ?? m.gltf.animations[0];
-        const act = mx.clipAction(clip); act.time = Math.random() * clip.duration; act.play(); c.mixers.push(mx);
-      }
-      c.group.add(g); c.models.push(m);
+  /** resolves once the far things (dugout, herds) have streamed in after the scene is on screen */
+  rest: Promise<void> = Promise.resolve();
+  private async place(terrain: Terrain, p: ReturnType<typeof layout>[number]) {
+    const m = await loadModel(p.id).catch((e) => { console.warn('camp: skip', p.id, e.message); return null; }); if (!m) return;
+    const g = m.root; g.rotation.y = p.yaw;
+    // stand on the ground: lowest point of the model on the highest ground under its footprint
+    const hw = Math.max(m.size.x, m.size.z) / 2; let gy = -Infinity;
+    for (const [dx, dz] of [[0, 0], [hw, 0], [-hw, 0], [0, hw], [0, -hw]]) gy = Math.max(gy, terrain.heightAt(p.x + dx * 0.7, p.z + dz * 0.7));
+    g.position.set(p.x, gy - m.box.min.y - Math.min(0.04, hw * 0.05), p.z);
+    if (m.gltf.animations.length) {
+      const mx = new THREE.AnimationMixer(g); const clip = m.gltf.animations.find((a) => p.anim?.test(a.name)) ?? m.gltf.animations[0];
+      const act = mx.clipAction(clip); act.time = Math.random() * clip.duration; act.play(); this.mixers.push(mx);
     }
+    this.group.add(g); this.models.push(m);
+  }
+  static async load(terrain: Terrain) {
+    const c = new Camp(); const L = layout(), near = L.filter((p) => Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < 20);
+    for (const p of near) await c.place(terrain, p);
+    // first load = the camp itself; the dugout and the herds out on the meadow stream in behind it
+    c.far = L.filter((p) => !near.includes(p)); c.terrain = terrain;
     return c;
+  }
+  private far: ReturnType<typeof layout> = []; private terrain!: Terrain; private started = false;
+  /** call once the scene is on screen (or at once for captures) */
+  startRest() { if (this.started) return this.rest; this.started = true;
+    this.rest = (async () => { for (const p of this.far) await this.place(this.terrain, p); })(); return this.rest;
   }
   update(dt: number) { for (const m of this.mixers) m.update(dt); }
 }
