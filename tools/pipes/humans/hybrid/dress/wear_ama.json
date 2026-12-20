@@ -3756,7 +3756,7 @@
    "cam_dist": 0.9,
    "sole": {
     "mm": 0.6,
-    "overhang": -0.002,
+    "overhang": -0.003,
     "bevel": 0.0015,
     "col": [
      0.2,
@@ -3764,7 +3764,8 @@
      0.09
     ],
     "rough": 0.85,
-    "name": "rawhide"
+    "name": "rawhide",
+    "band": 0.004
    },
    "pucker": {
     "w": 0.62,

@@ -583,8 +583,8 @@ if E('DRESS_BELT_BUILD', '0') == '1':
     km = bpy.data.meshes.new('belt_knot'); kb.to_mesh(km); kb.free(); parts.append(km)
     TV = []; TF = []; NU, NV = 20, 8
     for iu in range(NU):
-      a_ = 2 * np.pi * iu / NU; cc = kp + side_ * 0.011 - out_ * 0.004 + (zz_ * np.cos(a_) * 0.0185 + out_ * np.sin(a_) * 0.0085)
-      rad = (zz_ * np.cos(a_) * 0.0185 + out_ * np.sin(a_) * 0.0085).normalized()
+      a_ = 2 * np.pi * iu / NU; cc = kp + side_ * 0.011 - out_ * 0.004 + (zz_ * np.cos(a_) * 0.0165 + out_ * np.sin(a_) * 0.0085)
+      rad = (zz_ * np.cos(a_) * 0.0165 + out_ * np.sin(a_) * 0.0085).normalized()
       for iv in range(NV):
         b_ = 2 * np.pi * iv / NV; TV.append(cc + (rad * np.cos(b_) * 0.0016 + side_ * np.sin(b_) * 0.0035))
     for iu in range(NU):
@@ -606,6 +606,8 @@ if E('DRESS_BELT_BUILD', '0') == '1':
     for pi_, pm in enumerate(parts):
       pm.materials.append(mat)
       for p_ in pm.polygons: p_.use_smooth = True
+      ul_ = pm.uv_layers[0] if len(pm.uv_layers) else pm.uv_layers.new(name='UVMap')
+      for li_, lp_ in enumerate(pm.loops): ul_.data[li_].uv = (0.37 + (pm.vertices[lp_.vertex_index].co.z % 0.05) * 4, 0.125)   # mid-strap grain, not the worn rim
       po = bpy.data.objects.new('belt_pouch_belt_tie%d' % pi_, pm); bpy.context.scene.collection.objects.link(po)
       vg = po.vertex_groups.new(name='pelvis'); vg.add(list(range(len(pm.vertices))), 1.0, 'REPLACE')
       po.modifiers.new('arm', 'ARMATURE').object = arm; _mw = po.matrix_world.copy(); po.parent = arm; po.matrix_world = _mw
@@ -652,6 +654,26 @@ if len(gb.verts):
 gb.free()
 # garment look: wear materials carry a full sheen (felt/knit read on a whole garment) and grey weathering; leather
 # wants little sheen and a warm tint over the weathered colour
+_TG = {}
+def _thong_grain(rgb):
+  key = tuple(round(x, 3) for x in rgb)
+  if key in _TG: return _TG[key]
+  from scipy.ndimage import gaussian_filter as _gf
+  N = 1024; rng = np.random.default_rng(11)
+  def fld(sig, ax=(1.0, 1.0)):   # tileable gaussian field (wrap)
+    a = _gf(rng.standard_normal((N, N)), (sig * ax[0], sig * ax[1]), mode='wrap'); return (a - a.mean()) / (a.std() + 1e-9)
+  low = fld(60); mid = fld(14); pore = fld(1.2); crease = np.abs(fld(10, (0.25, 1.6)))
+  hgt = 0.55 * pore + 0.35 * mid - 0.9 * np.exp(-crease * 3.0)
+  v = np.arange(N)[:, None] / N   # strap uses v 0..0.25 of the tile: worn edges near v 0 and 0.25
+  ed = np.exp(-np.minimum(np.abs(v - 0.0), np.minimum(np.abs(v - 0.25), np.abs(v - 1.0))) / 0.012)
+  shade = 1 + 0.13 * low + 0.06 * mid + 0.05 * pore - 0.10 * np.exp(-crease * 3.0) + 0.22 * ed
+  col = np.clip(np.array(rgb)[None, None, :] * shade[..., None], 0, 1)
+  gy, gx = np.gradient(hgt); st = 0.35; nz = np.ones_like(hgt); nn = np.stack([-gx * st, -gy * st, nz], -1); nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
+  out = []
+  for nm, arr in (('thong_grain_col', col), ('thong_grain_nrm', nn * 0.5 + 0.5)):
+    im = bpy.data.images.new(nm, N, N, alpha=False); px = np.ones((N, N, 4), np.float32); px[..., :3] = arr
+    im.pixels.foreach_set(px.ravel()); im.filepath_raw = '/tmp/' + nm + '.png'; im.file_format = 'PNG'; im.save(); im.pack(); out.append(im)
+  _TG[key] = tuple(out); return _TG[key]
 SH = float(E('DRESS_SHEEN', '0.12')); TI = [float(x) for x in E('DRESS_TINT', '1.25,1.0,0.78').split(',')]
 for m in bpy.data.materials:
   if not m.name.startswith('wear_') or not m.node_tree: continue
@@ -669,6 +691,14 @@ for m in bpy.data.materials:
     rl.default_value = float(E('DRESS_THONG_ROUGH', '0.6'))
     nl = bs.inputs['Normal']   # its normal map lit up pale chips on the flat belt too
     for l in list(nl.links): nt.links.remove(l)
+    if E('DRESS_THONG_GRAIN', '0') == '1' and not ('sinew' in m.name or 'stitch' in m.name):
+      # v8w review: the belt read as untextured rubber. A tileable leather grain made here (colour mottle + pore
+      # grain + soft creases, worn lighter edges along the strap's v rim) as colour + normal images: glTF keeps both.
+      ci, ni = _thong_grain([(float(x) / 255) ** (1 / 1) for x in cc.split(',')])
+      tc = nt.nodes.new('ShaderNodeTexImage'); tc.image = ci; nt.links.new(tc.outputs['Color'], bc)
+      tn_ = nt.nodes.new('ShaderNodeTexImage'); tn_.image = ni; ni.colorspace_settings.name = 'Non-Color'
+      nm_ = nt.nodes.new('ShaderNodeNormalMap'); nm_.inputs['Strength'].default_value = float(E('DRESS_THONG_NSTR', '0.8'))
+      nt.links.new(tn_.outputs['Color'], nm_.inputs['Color']); nt.links.new(nm_.outputs['Normal'], nl)
     continue
   if PL and ('buckskin' in m.name or 'hide' in m.name):
     rgb = [(float(x) / 255) ** 2.2 for x in PL.split(',')]
