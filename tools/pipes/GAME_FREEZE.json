@@ -671,8 +671,8 @@
   },
   "hw_skytram_cabin": {
    "status": "postlaunch",
-   "glb": "pipes/p101/results/hw21b/final/hw_skytram_cabin.glb",
-   "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
+   "glb": "pipes/hw20/hw_skytram_cabin.glb",
+   "source": "p101 hw21b final _bl build (fit root, webp only, no meshopt); 4 door materials baseColorFactor 0.75 to match body silver; 29 MB"
   },
   "hw_district_island": {
    "status": "prelaunch",
