@@ -1,6 +1,57 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#06080b">
 <title>Turnwater</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none}canvas{display:block;width:100vw;height:100vh}
-#hud{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;color:#e8eef5;font:500 14px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px #000a;pointer-events:none}</style>
-</head><body><div id="hud"></div><script type="module" src="/src/main.ts"></script></body></html>
+<link rel="preload" as="image" href="ui/keyart.jpg"><link rel="preload" as="image" href="ui/wordmark.png">
+<style>
+html,body{margin:0;height:100%;background:#06080b;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;color:#e8eef5;font:500 14px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px #000a;pointer-events:none}
+.scr{position:fixed;inset:0;z-index:30;display:none;color:#f3ead8;font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;background:#06080b center/cover no-repeat url(ui/keyart.jpg)}
+.scr.on{display:block}
+.scr::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,11,.55) 0%,rgba(6,8,11,.05) 34%,rgba(6,8,11,.25) 58%,rgba(6,8,11,.92) 100%)}
+.in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 7vh) 22px calc(env(safe-area-inset-bottom) + 22px)}
+.mark{width:min(78vw,560px);filter:drop-shadow(0 6px 24px rgba(0,0,0,.6))}
+.tag{margin-top:12px;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:#e9c98f;opacity:.9}
+.list{margin-top:auto;width:min(92vw,520px);display:flex;flex-direction:column;gap:10px}
+.sc{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;text-decoration:none;color:#f6efe2;background:rgba(14,18,24,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,236,200,.12)}
+.sc:active{transform:scale(.985);background:rgba(30,26,20,.75)}
+.sc b{display:block;font-size:16px;font-weight:650;letter-spacing:.02em}.sc span{display:block;font-size:12.5px;color:#c9c0b0;margin-top:3px;line-height:1.35}
+.sc i{margin-left:auto;font-style:normal;font-size:11px;color:#9f957f;white-space:nowrap}
+.sc.hero{border-color:rgba(233,201,143,.55);background:rgba(40,30,16,.62)}
+.foot{margin-top:14px;font-size:11px;color:#8c8577;letter-spacing:.08em;text-align:center}
+#ld .in{justify-content:flex-end}
+#ldName{font-size:13px;letter-spacing:.34em;text-transform:uppercase;color:#e9c98f}
+#ldTip{margin-top:10px;font-size:14px;color:#d8cfbf;text-align:center;max-width:520px;line-height:1.45;min-height:40px}
+.bar{margin-top:22px;width:min(86vw,520px);height:3px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}
+#ldFill{height:100%;width:0;background:linear-gradient(90deg,#b8863a,#f3d28e);transition:width .25s ease}
+#ldPct{margin-top:10px;font:600 12px ui-monospace,SFMono-Regular,monospace;letter-spacing:.12em;color:#bfb6a5}
+#ldErr{margin-top:14px;color:#ff9a8a;font:12px ui-monospace,monospace;white-space:pre-wrap;max-width:90vw;text-align:center}
+#ldErr a{color:#f3d28e}
+</style>
+</head><body><div id="hud"></div>
+<div id="title" class="scr"><div class="in">
+  <img class="mark" src="ui/wordmark.png" alt="Turnwater"><div class="tag">Lead the current</div>
+  <div class="list">
+    <a class="sc hero" href="?s=highward"><div><b>The Unmaking of Highward</b><span>A sky-city 2 km above the valley is coming apart, newest things first. Hold time to stop the cut.</span></div><i data-s="highward"></i></a>
+    <a class="sc" href="?s=ch1"><div><b>Chapter 1 · Root</b><span>Find the three places fire can still begin.</span></div><i data-s="ch1"></i></a>
+    <a class="sc" href="?s=ch2"><div><b>Chapter 2 · The Silent Lesson</b><span>Freeze a spark mid-air. Set what it will fall on.</span></div><i data-s="ch2"></i></a>
+    <a class="sc" href="?s=ch4"><div><b>Chapter 4 · The Spark</b><span>A storm. Hold the bolt and choose where it lands.</span></div><i data-s="ch4"></i></a>
+    <a class="sc" href="?s=valley"><div><b>The Valley</b><span>Walk era I at any hour. Echo shows Highward's roots in the sky.</span></div><i data-s="valley"></i></a>
+    <a class="sc" href="?s=orbit"><div><b>Veyra</b><span>The planet from orbit.</span></div><i data-s="orbit"></i></a>
+  </div>
+  <div class="foot">PRIVATE PREVIEW · WORK IN PROGRESS · LEFT THUMB MOVE · RIGHT THUMB LOOK · HOLD STOPS TIME</div>
+</div></div>
+<div id="ld" class="scr"><div class="in">
+  <div id="ldName"></div><div id="ldTip"></div>
+  <div class="bar"><div id="ldFill"></div></div><div id="ldPct">0%</div><div id="ldErr"></div>
+</div></div>
+<script>
+// shown before any game code runs: the title (no ?s) or this scene's loading screen
+(function () { var q = new URLSearchParams(location.search), s = q.get('s');
+  if (q.has('shot')) return;
+  if (!s && !q.get('view')) { document.getElementById('title').classList.add('on');
+    fetch('ui/loadsize.json').then(function (r) { return r.json(); }).then(function (m) { document.querySelectorAll('i[data-s]').forEach(function (e) { var v = m[e.dataset.s]; if (v) e.textContent = Math.round(v / 1e6) + ' MB'; }); }).catch(function () {}); }
+  else document.getElementById('ld').classList.add('on'); })();
+</script>
+<script type="module" src="/src/main.ts"></script></body></html>

@@ -21,8 +21,9 @@ let lutData: Float32Array | null = null;
 export async function loadLut(base: string) {
   const h = new Uint16Array(await (await fetch(base + 'look/agx_mhc.bin')).arrayBuffer());
   lutData = new Float32Array(h.length); for (let i = 0; i < h.length; i++) lutData[i] = THREE.DataUtils.fromHalfFloat(h[i]);
-  const rgba = new Float32Array(LUT_N ** 3 * 4); for (let i = 0; i < LUT_N ** 3; i++) { rgba[i * 4] = lutData[i * 3]; rgba[i * 4 + 1] = lutData[i * 3 + 1]; rgba[i * 4 + 2] = lutData[i * 3 + 2]; rgba[i * 4 + 3] = 1; }
-  const t = new THREE.Data3DTexture(rgba, LUT_N, LUT_N, LUT_N); t.type = THREE.FloatType; t.format = THREE.RGBAFormat;
+  // half floats: iPhones can't filter 32-bit float textures (no OES_texture_float_linear), a FloatType LUT drew black there
+  const rgba = new Uint16Array(LUT_N ** 3 * 4); for (let i = 0; i < LUT_N ** 3; i++) { rgba[i * 4] = h[i * 3]; rgba[i * 4 + 1] = h[i * 3 + 1]; rgba[i * 4 + 2] = h[i * 3 + 2]; rgba[i * 4 + 3] = 0x3c00; }
+  const t = new THREE.Data3DTexture(rgba, LUT_N, LUT_N, LUT_N); t.type = THREE.HalfFloatType; t.format = THREE.RGBAFormat;
   t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace;
   return t;
 }
