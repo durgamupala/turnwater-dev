@@ -14,7 +14,7 @@ for slug in sys.argv[1:]:
     lics=sorted(set(re.findall(r'class=[\'"]license-name[\'"]>([^<]+)',h)))
     files=sorted(set(re.findall(r'https://opengameart.org/sites/default/files/[^"\']+',h)))
     files=[f for f in files if re.search(r'\.(ogg|wav|mp3|flac|zip)$',f,re.I)]
-    d=f'/tmp/snd/raw/oga/{slug}'; os.makedirs(d,exist_ok=True)
+    d=f'/tmp/snd/raw2/oga/{slug}'; os.makedirs(d,exist_ok=True)
     for f in files:
         fn=os.path.join(d,os.path.basename(f))
         if not os.path.exists(fn): get(f,fn)

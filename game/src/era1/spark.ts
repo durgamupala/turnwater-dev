@@ -72,7 +72,8 @@ export class SparkChapter {
     this.flash.intensity = live ? 2e4 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;
     (this.ring.material as THREE.MeshBasicMaterial).opacity = held && live ? 0.6 + 0.3 * Math.sin(this.t * 6) : 0;
     this.label.style.opacity = held && live && !this.struck ? '1' : '0';
-    if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
+    if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; { const p = this.target().pos; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'bolt_lands', kind: this.aim, x: p.x, y: p.y, z: p.z } })); }   // sound (src/audio)
+      if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
     if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
     const e = Math.pow(2, -this.ev());
     if (this.camera) for (let i = 0; i < this.pins.length; i++) { const t = this.targets[i], top = t.kind === 'old_tree' ? 9 : 2.2;

@@ -9,8 +9,12 @@ const url = (p: string) => import.meta.env.BASE_URL + p;   // not from assets.ts
 import { settings, Settings } from '../ui/settings';
 
 type Bus = 'music' | 'world' | 'power';
-const MUSIC_LEN: Record<string, number> = { theme: 106.6667, valley: 123.8710 };   // s, loop length of each piece
-const VARIANTS: Record<string, number> = { flint: 3 };                            // fs_<surface> have 6
+const MUSIC_LEN: Record<string, number> = { theme: 106.6667, valley: 123.8710, root: 116.3636, lesson: 132.4138, spark: 91.4286 };   // s, loop length of each piece
+// phone speakers lose the lows (measured with a 550 Hz high-pass speaker model): these sounds get lifted on touch devices
+const PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const PHONE_TRIM: Record<string, number> = { thunder_close: 1.9, thunder_far: 1.7, highward_wind: 1.45, campfire: 1.45, highward_city: 1.3, boom: 1.5, theme: 1.15, valley: 1.2, spark: 1.15 };
+const trim = (id: string) => (PHONE ? PHONE_TRIM[id] ?? 1 : 1);
+const VARIANTS: Record<string, number> = { flint: 3, goat: 4, ox: 4, horse: 4, call_man: 3, call_woman: 3, laugh: 2 };                            // fs_<surface> have 6
 const XF = 2;   // s, ambience overlap (= the fades baked into the files)
 
 class Engine {
@@ -19,7 +23,7 @@ class Engine {
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
   private beds = new Map<string, Bed>(); private musicNow: { id: string; src: AudioBufferSourceNode; g: GainNode } | null = null;
   private wantMusic: { id: string; gain: number } | null = null;
-  private unlocked = false; private paused = false; private holding = false;
+  private unlocked = false; private paused = false; private holding = false; private dropped = false; private dropT = 0;
   listener = { x: 0, y: 0, z: 0, yaw: 0 };   // set by the scene each frame (yaw: three's camera yaw, 0 = looking -z)
 
   constructor() {
@@ -49,16 +53,18 @@ class Engine {
     // a gentle glue limiter on the master: loud moments (thunder over music) never clip on phone speakers
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.25;
     lim.connect(this.master);
-    this.holdLP = c.createBiquadFilter(); this.holdLP.type = 'lowpass'; this.holdLP.frequency.value = 20000; this.holdLP.Q.value = 0.5; this.holdLP.connect(lim);
-    this.musicLP = c.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 20000; this.musicLP.connect(lim);
+    let into: AudioNode = lim;
+    if (PHONE) { const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 140; ls.gain.value = -6; const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 900; pk.Q.value = 0.8; pk.gain.value = 3; ls.connect(pk).connect(lim); into = ls; }
+    this.holdLP = c.createBiquadFilter(); this.holdLP.type = 'lowpass'; this.holdLP.frequency.value = 20000; this.holdLP.Q.value = 0.5; this.holdLP.connect(into);
+    this.musicLP = c.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 20000; this.musicLP.connect(into);
     for (const b of ['music', 'world', 'power'] as Bus[]) { this.bus[b] = c.createGain(); }
-    this.bus.music.connect(this.musicLP); this.bus.world.connect(this.holdLP); this.bus.power.connect(lim);
+    this.bus.music.connect(this.musicLP); this.bus.world.connect(this.holdLP); this.bus.power.connect(into);
     this.levels(settings(), 0);
   }
   private levels(s: Settings, ramp = 0.15) {
     if (!this.ctx) return; const t = this.ctx.currentTime, sq = (v: number) => v * v;   // squared: the slider feels even
     this.master.gain.setTargetAtTime(this.paused ? 0 : sq(s.master), t, ramp || 0.001);
-    this.bus.music.gain.setTargetAtTime(sq(s.music), t, ramp || 0.001);
+    this.bus.music.gain.setTargetAtTime(this.dropped ? 0 : sq(s.music) * (this.holding ? 0.45 : 1), t, this.dropped ? 0.05 : ramp || 0.001);
     this.bus.world.gain.setTargetAtTime(sq(s.effects) * (this.holding ? 0.55 : 1), t, ramp || 0.001);
     this.bus.power.gain.setTargetAtTime(sq(s.effects), t, ramp || 0.001);
   }
@@ -86,6 +92,7 @@ class Engine {
   async music(id: string | null, gain = 1, fade = 2.5) {
     if (!this.ctx || !this.unlocked) { this.wantMusic = id ? { id, gain } : null; if (id) void this.load('music/' + id); return; }
     const c = this.ctx, t = c.currentTime;
+    gain *= id ? trim(id) : 1;
     if (this.musicNow && this.musicNow.id === id) { this.musicNow.g.gain.setTargetAtTime(gain, t, fade / 3); return; }
     if (this.musicNow) { const o = this.musicNow; o.g.gain.setTargetAtTime(0, t, fade / 3); setTimeout(() => { try { o.src.stop(); } catch { /* */ } }, fade * 2000); this.musicNow = null; }
     if (!id) return;
@@ -112,7 +119,7 @@ class Engine {
     const b = await this.load('sfx/' + file); if (!b || !this.ctx) return;
     const c = this.ctx, s = c.createBufferSource(); s.buffer = b;
     const vary = o.vary ?? n > 0; s.playbackRate.value = (o.rate ?? 1) * (vary ? 0.94 + Math.random() * 0.12 : 1);
-    const g = c.createGain(); g.gain.value = (o.gain ?? 1) * (vary ? 0.8 + Math.random() * 0.2 : 1);
+    const g = c.createGain(); g.gain.value = (o.gain ?? 1) * trim(name) * (vary ? 0.8 + Math.random() * 0.2 : 1);
     let node: AudioNode = s.connect(g);
     if (o.pan && (c as any).createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node = node.connect(p); }
     node.connect(this.bus[o.bus ?? 'world']); s.start(c.currentTime + (o.delay ?? 0));
@@ -137,10 +144,22 @@ class Engine {
     const b = this.beds.get('hold') ?? (this.beds.set('hold', new Bed(this, 'hold', 'sfx/power_hold_loop', 'power', 1.5)), this.beds.get('hold')!);
     b.set(on ? 0.45 : 0, on ? 0.6 : 0.3);
   }
+  /** silence before a big beat: the score drops out now and returns (with a low hit) after `sec` */
+  drop(sec: number, hit = true) {
+    if (!this.ctx) return; this.dropped = true; this.levels(settings(), 0.05); clearTimeout(this.dropT);
+    this.dropT = setTimeout(() => { this.dropped = false; this.levels(settings(), 0.25); if (hit) void this.sfx('boom', { bus: 'power', gain: 0.7 }); }, sec * 1000) as any;
+  }
   ui(kind: 'click' | 'confirm' | 'back' = 'click') { void this.sfx('ui_' + kind, { bus: 'power', gain: 0.35 }); }
   /** world events raised by game code as window 'tw:fx' {id, x, y, z} (flipbooks, the Unmaking) */
-  private fx(e: { id: string; x: number; y: number; z: number }) {
+  private unmakes = 0;
+  private fx(e: { id: string; kind?: string; x: number; y: number; z: number }) {
     if (!e) return;
+    if (e.id === 'bolt_lands') {   // ch4 release: the bolt lands where aimed; the score falls silent under the roll, returns on the hit
+      this.at('lightning_crack', e.x, e.y, e.z, { gain: 1, ref: 80 }); this.at('thunder_close', e.x, e.y, e.z, { gain: 1, ref: 150 });
+      this.drop(2.2); if (e.kind !== 'clay_pit') setTimeout(() => this.at('fire_ignite', e.x, e.y, e.z, { gain: 1, ref: 40 }), 900);
+      return;
+    }
+    if (e.id === 'unmake' && this.unmakes++ === 0) this.drop(1.1);   // the first cut: silence, then the score lands with it
     if (e.id === 'lightning_strike') {
       const d = Math.hypot(e.x - this.listener.x, e.z - this.listener.z);
       if (d < 250) this.at('lightning_crack', e.x, e.y, e.z, { gain: 1, ref: 60 });
@@ -158,7 +177,7 @@ class Bed {
   set(gain: number, fade: number) {
     this.target = gain; const c = this.e.ctx; if (!c) return;
     if (!this.g) { this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(this.e.out(this.bus)); }
-    this.g.gain.setTargetAtTime(gain, c.currentTime, Math.max(0.01, fade / 3));
+    this.g.gain.setTargetAtTime(gain * trim(this.id), c.currentTime, Math.max(0.01, fade / 3));
     if (gain > 0.0005) this.kick(); else { clearTimeout(this.off); this.off = setTimeout(() => { if (this.target <= 0.0005) this.stop(); }, fade * 3000 + 500) as any; }
   }
   async kick() {
