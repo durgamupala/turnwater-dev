@@ -221,6 +221,10 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
   m0 = body.data.materials[0]; nt0 = m0.node_tree
   for n in nt0.nodes:
     if n.type == 'NORMAL_MAP': n.inputs['Strength'].default_value = CO.get('normal_strength', 0.45)
+  if CO.get('rough') is not None:   # fur is matte: the scan's roughness map left wet-looking streaks over the face ('plastic')
+    bs = next(n for n in nt0.nodes if n.type == 'BSDF_PRINCIPLED')
+    for l_ in list(bs.inputs['Roughness'].links): nt0.links.remove(l_)
+    bs.inputs['Roughness'].default_value = CO['rough']; bs.inputs['Specular IOR Level'].default_value = CO.get('spec', 0.25)
   if CO.get('decarve', 0) > 0:
     from scipy.ndimage import gaussian_filter
     W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels)
@@ -243,6 +247,8 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
   if CO.get('shoulder', False): dark = np.maximum(dark, band(al, *CO.get('shoulder_al', [0.66, 0.71]), 0.02) * band(zf, 0.4, 0.62, 0.04) * (np.abs(Nw[:, 2]) < 0.8))   # shoulder stripe
   dark = np.maximum(dark, (zf < 0.36) * np.clip((fwd - 0.1) / 0.4, 0, 1) * band(al, 0.0, 1.0, 0.01))                # front of legs
   if CO.get('flank', False): dark = np.maximum(dark, torso * band(zf, CO.get('flank_z', [0.38, 0.42])[0], CO.get('flank_z', [0.38, 0.42])[1], 0.015) * (np.abs(Nw[:, 2]) < 0.7))   # flank line
+  if CO.get('face'):   # wild-goat face: darker nose bridge/forehead front, lighter muzzle sides
+    fz = CO['face']; dark = np.maximum(dark, (al > fz.get('al', 0.9)) * np.clip((fwd + Nw[:, 2] - fz.get('front', 0.6)) / 0.4, 0, 1) * fz.get('k', 0.7) * (zf < SPEC.get('horn_z', 0.74)))
   pale = np.maximum(np.clip((-Nw[:, 2] - 0.4) / 0.3, 0, 1) * (zf > 0.33) * (zf < 0.5), (zf < 0.36) * np.clip((-fwd - 0.1) / 0.4, 0, 1))   # belly, back of legs
   f = f * (1 - dark * (1 - CO.get('dark', 0.4))) ; f = f + pale * (1 - f) * CO.get('pale', 0.6)
   rng = np.random.default_rng(5); f *= 1 + CO.get('mottle', 0.04) * rng.standard_normal(len(f))
@@ -261,6 +267,88 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
     else: mm.inputs['A'].default_value = bc.default_value
     mat.node_tree.links.new(vc.outputs['Color'], mm.inputs['B']); mat.node_tree.links.new(mm.outputs['Result'], bc)
   REP['coat'] = dict(dark_share=round(float((dark > 0.5).mean()), 3), pale_share=round(float((pale > 0.5).mean()), 3))
+LK = SPEC.get('locks')
+if LK:   # beard + neck-crest guard hair as skinned alpha-tested hair cards (game-safe; the fibre look lives in fibres/fur.py)
+  from mathutils.kdtree import KDTree
+  rng = np.random.default_rng(LK.get('seed', 11))
+  bm.free(); bm, bvh, V = geo()
+  # lock atlas: NL locks side by side, each drawn from many strands (narrow root, ragged tips)
+  AW, AH, NL = 512, 1024, 4; acol = np.zeros((AH, AW, 3), np.float32); aal = np.zeros((AH, AW), np.float32); base = lin(LK.get('srgb', [44, 34, 27]))
+  for k in range(NL):
+    cx = (k + 0.5) * AW / NL; hw = AW / NL * 0.5; lk = [0.85, 1.0, 1.15, 0.92][k]; wph, wamp = rng.uniform(0, 6.3), rng.uniform(2, 6)
+    for s_ in range(LK.get('strands', 45)):
+      x0 = cx + rng.uniform(-0.9, 0.9) * hw; x1 = cx + (x0 - cx) * 0.35 + rng.uniform(-0.08, 0.08) * hw; L = rng.uniform(0.55, 1.0)
+      c_ = base * lk * rng.uniform(0.6, 1.4); t = np.linspace(0, L, int(AH * L * 1.5)); x = x0 + (x1 - x0) * t ** 1.2 + wamp * t * np.sin(t * 6 + wph); y = t * (AH - 2)
+      wpx = rng.uniform(0.6, 1.2) * (1 - 0.5 * t / L)
+      for dx in (-1, 0, 1):
+        xi = np.clip((x + dx).astype(int), 0, AW - 1); yi = np.clip(y.astype(int), 0, AH - 1); a_ = np.clip(wpx - abs(dx), 0, 1) * np.clip((L - t) / 0.15, 0, 1)
+        m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + LK.get('tip_light', 0.6) * (t[m] / L) ** 1.5)[:, None]
+  acol[aal < 0.05] = acol[aal > 0.5].mean(0)
+  apx = np.ones((AH, AW, 4), np.float32); apx[..., :3] = np.where(acol <= 0.0031308, acol * 12.92, 1.055 * np.clip(acol, 0, None) ** (1 / 2.4) - 0.055)[::-1]; apx[..., 3] = aal[::-1]
+  ima = bpy.data.images.new('goat_locks', AW, AH, alpha=True); ima.pixels.foreach_set(apx.ravel()); ima.update(); ima.file_format = 'PNG'; ima.pack()
+  mc = bpy.data.materials.new('goat_locks'); mc.use_nodes = True; nb = mc.node_tree.nodes['Principled BSDF']; tn = mc.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = ima
+  vc = mc.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; mm = mc.node_tree.nodes.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1.0
+  mc.node_tree.links.new(tn.outputs['Color'], mm.inputs['A']); mc.node_tree.links.new(vc.outputs['Color'], mm.inputs['B']); mc.node_tree.links.new(mm.outputs['Result'], nb.inputs['Base Color'])
+  mc.node_tree.links.new(tn.outputs['Alpha'], nb.inputs['Alpha']); nb.inputs['Roughness'].default_value = 0.7; mc.use_backface_culling = False
+  try: mc.blend_method = 'CLIP'; mc.alpha_threshold = 0.4
+  except Exception: pass
+  fa = np.array([f.calc_area() for f in bm.faces]); fc = np.array([f.calc_center_median()[:] for f in bm.faces]); fn = np.array([f.normal[:] for f in bm.faces])
+  pmi = np.array([f.material_index for f in bm.faces]); al_f = (fc @ F - amin) / aptp; zf_f = (fc[:, 2] - lo[2]) / H
+  bins = np.clip((al_f * 60).astype(int), 0, 59); top = np.full(60, -1e9); np.maximum.at(top, bins, fc[:, 2]); dtop_f = top[bins] - fc[:, 2]
+  head = (al_f > LK.get('chin_al', 0.88)) & (pmi == 0); zh = fc[head, 2].min() if head.any() else lo[2]
+  zones = []
+  bd = LK.get('beard')
+  sax = np.cross(F, [0, 0, 1.0]); latf = fc @ sax; mid_ = float(np.mean([np.dot(e, sax) for e in EYES])) if EYES is not None else float(np.median(latf[head]))
+  if bd:
+    chin = head & (fc[:, 2] < zh + bd.get('band_m', 0.07)) & (fn[:, 2] < bd.get('nz', -0.1))
+    if chin.any(): mid_ = float(np.average(latf[chin], weights=fa[chin]))   # the chin's own midline (heads come turned: eye midline missed it)
+    zones.append(('beard', chin & (np.abs(latf - mid_) < bd.get('half_m', 0.03)), bd))
+  mn = LK.get('mane')
+  if mn: zones.append(('mane', (al_f > mn['al'][0]) & (al_f < mn['al'][1]) & (dtop_f < mn.get('top_m', 0.03)) & (pmi == 0), mn))
+  down = Vector((0, 0, -1)); bm2 = bmesh.new(); uv2 = bm2.loops.layers.uv.new('UVMap'); cl2 = bm2.loops.layers.float_color.new('Col'); roots = []; REP['locks'] = {}
+  for zn, msk, z in zones:
+    w = fa * msk
+    if w.sum() <= 0: REP['locks'][zn] = 0; continue
+    idx = rng.choice(len(fa), z.get('cards', 60), p=w / w.sum()); segs = z.get('segs', 4)
+    g_ = (down * z.get('down', 1.0) + Vector(F) * z.get('fwd', 0.0)).normalized()
+    for i in idx:
+      f = bm.faces[int(i)]; a_, b_ = rng.uniform(0, 1, 2)
+      if a_ + b_ > 1: a_, b_ = 1 - a_, 1 - b_
+      vs = [v.co for v in f.verts]; p = vs[0] + (vs[1] - vs[0]) * a_ + (vs[-1] - vs[0]) * b_; n = f.normal.copy()
+      L = z['len_m'] * rng.uniform(0.7, 1.15)
+      if zn == 'beard': L *= max(0.25, 1 - abs(float(np.dot(np.array(p[:]), sax)) - mid_) / z.get('half_m', 0.03)) ** 0.7   # pointed goat beard: longest on the midline
+      d = g_ - n * g_.dot(n); d = d.normalized() if d.length > 1e-4 else g_
+      d = (d + n * z.get('lift', 0.25)).normalized(); side = d.cross(n).normalized() if z.get('flat', True) else d.cross(Vector((0, 0, 1))).normalized()
+      if side.length < 1e-4: side = Vector(F).cross(Vector((0, 0, 1))).normalized()
+      wid = rng.uniform(*z.get('width_m', [0.012, 0.022])); tint = rng.uniform(0.8, 1.2) * np.array([1, rng.uniform(0.96, 1.03), rng.uniform(0.92, 1.05)])
+      pts = [p - n * 0.004]; dd = d.copy(); seg = L / segs
+      for s_ in range(segs):
+        dd = (dd + g_ * z.get('gravity', 0.5)).normalized(); q = pts[-1] + dd * seg
+        loc, nrm, _, _ = bvh.find_nearest(q)
+        if loc is not None and (q - loc).dot(nrm) < 0.006: q = loc + nrm * 0.006
+        pts.append(q)
+      col_ = int(rng.integers(0, NL)); u0, u1 = col_ / NL, (col_ + 1) / NL; row = []
+      for s_, q in enumerate(pts):
+        t = s_ / segs; ww = wid * (1 - 0.5 * t); row.append((bm2.verts.new(q - side * ww / 2), bm2.verts.new(q + side * ww / 2), 1 - t))
+      for s_ in range(segs):
+        fq = bm2.faces.new((row[s_][0], row[s_][1], row[s_ + 1][1], row[s_ + 1][0]))
+        for lp, uv in zip(fq.loops, ((u0, row[s_][2]), (u1, row[s_][2]), (u1, row[s_ + 1][2]), (u0, row[s_ + 1][2]))): lp[uv2].uv = uv; lp[cl2] = (*tint, 1.0)
+      roots.append((p, 2 * (segs + 1)))
+    REP['locks'][zn] = int(len(idx))
+  me2 = bpy.data.meshes.new('locks'); bm2.to_mesh(me2); bm2.free(); me2.transform(body.matrix_world.inverted())
+  co = bpy.data.objects.new('locks', me2); bpy.context.scene.collection.objects.link(co); co.matrix_world = body.matrix_world.copy()
+  gnames = {g.index: g.name for g in body.vertex_groups}; bw = [[(gnames[g.group], g.weight) for g in v.groups if g.weight > 0.01] for v in body.data.vertices]
+  kd = KDTree(len(V)); [kd.insert(V[i], i) for i in range(len(V))]; kd.balance()
+  for g in body.vertex_groups: co.vertex_groups.new(name=g.name)
+  vi = 0
+  for p, nv in roots:
+    _, j, _ = kd.find(p)
+    for gname, w_ in bw[j]: co.vertex_groups[gname].add(list(range(vi, vi + nv)), w_, 'REPLACE')
+    vi += nv
+  me2.materials.append(mc)
+  if 'Col' not in body.data.color_attributes:
+    ca_ = body.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca_.data.foreach_set('color', np.ones(len(body.data.loops) * 4, np.float32))
+  with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, co]): bpy.ops.object.join()
 if 'tw_horn' in body.data.attributes and SPEC.get('horn_material', True):   # horns get their own material slot: bare under fibre fur, own keratin finish
   hv = np.zeros(len(body.data.polygons), np.int32); body.data.attributes['tw_horn'].data.foreach_get('value', hv)
   hm = body.data.materials[0].copy(); hm.name = 'goat_horn'
@@ -277,4 +365,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 try:
   import low_spec; REP['low_spec'] = str(low_spec.fix(OUT))[:200]
 except Exception as ex: REP['low_spec'] = 'failed: %s' % ex
+if LK:   # alpha-tested cards: glTF MASK, double sided (exporter may write BLEND)
+  import struct
+  d_ = open(OUT, 'rb').read(); nj = struct.unpack('<I', d_[12:16])[0]; J = json.loads(d_[20:20 + nj]); rest = d_[20 + nj:]
+  for m_ in J['materials']:
+    if m_['name'].startswith('goat_locks'): m_['alphaMode'] = 'MASK'; m_['alphaCutoff'] = 0.4; m_['doubleSided'] = True
+  js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+  open(OUT, 'wb').write(d_[:8] + struct.pack('<I', 12 + 8 + len(js) + len(rest)) + struct.pack('<I', len(js)) + b'JSON' + js + rest)
 json.dump(REP, open(OUT + '.goat.json', 'w'), indent=1); print('GOAT done', json.dumps(REP)[:600])
