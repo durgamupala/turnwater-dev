@@ -140,6 +140,26 @@ for g in GS:
             bn = nd.image.name.split('.0')[0] if '.0' in nd.image.name[-4:] else nd.image.name; suf = '_g' if bn.endswith('_g') else bn.rsplit('_', 1)[-1]
             cand = sorted(glob.glob(os.path.join(LD, 'brown_leather*_g.png'))) if suf == '_g' else glob.glob(os.path.join(LD, 'brown_leather_%s.jpg' % suf))
             if cand: cs = nd.image.colorspace_settings.name; nd.image = bpy.data.images.load(cand[0]); nd.image.colorspace_settings.name = cs; print('DRESS garment', os.path.basename(g), names)
+# layer order: an under-garment that pokes through the outer one (leggings seat through the tunic back = speckle)
+# loses every face the outer one covers (within DRESS_UNDER_CM along its normal, either side). DRESS_UNDER="under_prefix:outer_prefix,..."
+from mathutils.bvhtree import BVHTree as _BT
+for pr in [x for x in E('DRESS_UNDER', 'hide_leggings:hide_coat').split(',') if x]:
+  ua_, ob_ = pr.split(':'); U = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(ua_)]   # incl. its _sewn trims
+  Os = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(ob_) and not o.name.endswith('_sewn')]
+  if not U or not Os: continue
+  import bmesh as _b1; ob = _b1.new()
+  for o in Os:
+    t = o.data.copy(); t.transform(o.matrix_world); ob.from_mesh(t); bpy.data.meshes.remove(t)
+  ob.normal_update(); bt = _BT.FromBMesh(ob); R_ = float(E('DRESS_UNDER_CM', '6')) / 100; moved = 0
+  # the part of the under-garment the outer one covers is never seen: delete it (no layer can poke through then)
+  for o in U:
+    mw = o.matrix_world; nm3 = mw.to_3x3().inverted().transposed()
+    bm1 = _b1.new(); bm1.from_mesh(o.data); bm1.faces.ensure_lookup_table(); bm1.normal_update(); dead = []
+    for f in bm1.faces:
+      c_ = mw @ f.calc_center_median(); n_ = (nm3 @ f.normal).normalized()
+      if bt.ray_cast(c_, n_, R_)[0] is not None or bt.ray_cast(c_, -n_, R_)[0] is not None: dead.append(f)
+    _b1.ops.delete(bm1, geom=dead, context='FACES'); bm1.to_mesh(o.data); bm1.free(); o.data.update(); moved += len(dead)
+  ob.free(); print('DRESS under', pr, 'hidden faces cut', moved)
 # upper-arm scan faces: drop only those within DRESS_SLEEVE_CM of a garment (sleeve-edge shards); the rest of her
 # real upper arm stays (the D arm under it is lighter and showed as a seam)
 from mathutils.bvhtree import BVHTree
@@ -173,10 +193,12 @@ for m in bpy.data.materials:
   PL = E('DRESS_PLAIN', '')   # "r,g,b" sRGB 0-255: plain leather colour x weathering vertex colour, soft grain only
   if PL and not ('buckskin' in m.name or 'hide' in m.name):   # thongs, sinew stitches, ties: dark leather, not white
     for l in list(bc.links): nt.links.remove(l)
-    bc.default_value = (*[(float(x) / 255) ** 2.2 for x in E('DRESS_THONG_RGB', '70,48,32').split(',')], 1); continue
+    cc = E('DRESS_SINEW_RGB', '150,122,88') if ('sinew' in m.name or 'stitch' in m.name) else E('DRESS_THONG_RGB', '70,48,32')   # sinew seams read lighter
+    bc.default_value = (*[(float(x) / 255) ** 2.2 for x in cc.split(',')], 1); continue
   if PL and ('buckskin' in m.name or 'hide' in m.name):
     rgb = [(float(x) / 255) ** 2.2 for x in PL.split(',')]
-    if 'hide' in m.name: rgb = [x * 0.62 for x in rgb]   # leggings a smoked shade darker than the coat
+    if 'hide' in m.name: rgb = [x * float(E('DRESS_HIDE_DARK', '0.62')) for x in rgb]
+    if 'hide' in m.name and E('DRESS_HIDE_RGB', ''): rgb = [(float(x) / 255) ** 2.2 for x in E('DRESS_HIDE_RGB', '').split(',')]   # own colour for leggings/belt   # leggings a smoked shade darker than the coat
     # glTF keeps only Principled factor + one image: tint the garment's own colour image (grain kept), link it straight
     # to Base Color. A Mix/VertexColor graph does not survive export (rendered white).
     def _img(sock, d=0):

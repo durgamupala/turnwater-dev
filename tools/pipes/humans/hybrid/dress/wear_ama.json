@@ -3410,7 +3410,8 @@
        0,
        0,
        -1
-      ]
+      ],
+      "offset": 0.0
      },
      {
       "at": [
@@ -3443,6 +3444,19 @@
         0
        ]
       ]
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0.7,
+       -1
+      ],
+      "offset": -0.045,
+      "local": 0.15
      }
     ]
    },
@@ -3504,6 +3518,124 @@
      "bones": [
       "lowerarm",
       "hand"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hide_leggings_ama",
+   "name": "hide leggings",
+   "type": "garment_lower",
+   "era": 1,
+   "slot": "legs",
+   "layer": 1,
+   "kind": "shell",
+   "material": "smoked_hide",
+   "ease": 0.02,
+   "thickness": 0.003,
+   "hem_amp": 0.012,
+   "hem_freq": 7.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.35,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "sinew_ties",
+    "belt_loops"
+   ],
+   "pieces": 2,
+   "shell": {
+    "bones": [
+     "pelvis",
+     "thigh_l",
+     "thigh_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "spine_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.03
+     },
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": -0.065
+     }
+    ]
+   },
+   "photo_query": "leather leggings reconstruction | Otzi leggings | buckskin leggings",
+   "focus_z": 0.3,
+   "cam_dist": 2.0,
+   "folds": {
+    "amp": 0.013,
+    "wave": 0.05,
+    "joints": [
+     "calf_l",
+     "calf_r",
+     "foot_l",
+     "foot_r",
+     "thigh_l",
+     "thigh_r"
+    ]
+   },
+   "cover_margin": 0.04,
+   "sewn": [
+    {
+     "k": "seamline",
+     "line": "side",
+     "from": 0.05,
+     "to": 0.9,
+     "col": [
+      0.62,
+      0.55,
+      0.42
+     ],
+     "pitch": 0.01
+    },
+    {
+     "k": "tie",
+     "pts": [
+      [
+       0.09,
+       0.02,
+       "f"
+      ]
+     ],
+     "sym": true,
+     "tail": 0.08,
+     "col": [
+      0.16,
+      0.1,
+      0.06
+     ]
+    }
+   ],
+   "drape": 0.4,
+   "cuffs": [
+    {
+     "h": 0.2,
+     "ease": 0.004,
+     "bones": [
+      "pelvis",
+      "spine_01"
      ]
     }
    ]

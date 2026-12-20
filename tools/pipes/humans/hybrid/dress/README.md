@@ -10,3 +10,7 @@
 Gotchas: glTF export drops Mix/VertexColor graphs (garment rendered white) -> colour is baked into the image.
 ShaderNodeMix RGBA sockets are inputs[6]/[7], outputs[2] ('A'/'B'/'Result' by name hit the float ones).
 The scan is unwelded along UV seams: face neighbours by shared position. Outputs hold the real scan texture: never commit them.
+
+v3 (20 Dec 15:10 UTC): scoop neck (local tilted neck cut on hide_coat_ama_long), hide_leggings_ama (ease 2 cm, waist gather),
+belt_pouch, env DRESS_HIDE_RGB=64,42,28 DRESS_PLAIN=128,88,58 DRESS_KEEP_BACK=1 DRESS_DROP_BONES=Head.
+Layer order: DRESS_UNDER (default hide_leggings:hide_coat) cuts every under-garment face the outer one covers.
