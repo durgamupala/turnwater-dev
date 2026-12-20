@@ -1,6 +1,6 @@
 #!/bin/bash
 # Phone pack of the picked tribe people -> game/public/people/tribe/: <id>.glb (LOD0: textures 1024 webp, meshopt) and
-# <id>_lod1.glb (simplified to ~8k tris, 512 textures) + tribe_motion.glb + manifest.json.
+# <id>_lod1.glb (same mesh, 512 textures) + tribe_motion.glb + manifest.json.
 #   bash pack.sh PICKS.json OUT_DIR      PICKS: {"people":[{"id","src":"..._bl.glb","height","kind"}...], "motion_src":[...]}
 set -e; T=$(cd "$(dirname "$0")" && pwd); OUT=$2; mkdir -p $OUT; GT=${GT:-/tmp/gt/node_modules/.bin/gltf-transform}
 python3 - "$1" > /tmp/tribe_pack.txt <<'PY'
@@ -12,8 +12,9 @@ while read id src hair hair1; do
   $GT resize $src $t/a.glb --width 1024 --height 1024 > /dev/null
   $GT webp $t/a.glb $t/b.glb --quality 84 > /dev/null
   $GT meshopt $t/b.glb $OUT/$id.glb --level high > /dev/null
-  $GT simplify $t/a.glb $t/c.glb --ratio 0.25 --error 0.004 > /dev/null
-  $GT resize $t/c.glb $t/d.glb --width 512 --height 512 > /dev/null
+  # 20 Dec: NO simplify. meshopt collapses across the image-to-3D UV seams -> speckled 'nude' textures and one spiky
+  # body at 15 m (game thread phone check). Bodies are only ~40k tris; LOD1 = same mesh, 512 textures.
+  $GT resize $t/a.glb $t/d.glb --width 512 --height 512 > /dev/null
   $GT webp $t/d.glb $t/e.glb --quality 80 > /dev/null
   $GT meshopt $t/e.glb $OUT/${id}_lod1.glb --level high > /dev/null
   # hair cards (hair thread: skinned to the same skeleton; alpha MASK) ride the person's bones in tribe.ts
