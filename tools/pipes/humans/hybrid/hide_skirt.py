@@ -47,7 +47,7 @@ for i, z in enumerate(zs):
   cprev = c; r = hull_r(Q, c)
   t = i / rows; r = r + ease + flare * t ** 1.3
   zz = np.full(N, z)
-  if i == rows: zz = zz + 0.012 * np.sin(ang * 7 + 1.3) * rng.uniform(0.4, 1, N) + rng.normal(0, 0.003, N)   # ragged cut hem
+  if i == rows: zz = zz + E('SKIRT_HEM_CM', '0.6') / 100 * np.sin(ang * 7 + 1.3) * rng.uniform(0.6, 1, N)   # soft cut hem (spiky noise showed dark slivers)
   V += [(c[0] + r[k] * U[k, 0], c[1] + r[k] * U[k, 1], zz[k]) for k in range(N)]
 # side slits: columns nearest +x / -x get no faces in the bottom SKIRT_SLIT_CM
 slit_rows = int(round(E('SKIRT_SLIT_CM', '14') / 100 / ((zt - zb) / rows)))

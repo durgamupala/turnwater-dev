@@ -95,6 +95,11 @@ print('DRESS scan cloth faces dropped', int(drop.sum()), 'of', len(drop))
 # the scan rig's backing patches stood in for unseen cloth: the full D body replaces them
 for o in list(bpy.data.objects):
   if o.type == 'MESH' and 'back' in o.name and E('DRESS_KEEP_BACK', '0') != '1': bpy.data.objects.remove(o)
+  elif o.type == 'MESH' and 'back' in o.name:   # keep only the neck/jaw backing; elsewhere the D body is under (lavender armpit patch)
+    gk = {g.index for g in o.vertex_groups if g.name in ('neck_01', 'Head')}
+    dv = [v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in gk) < float(E('DRESS_BACK_NECK_W', '0.3'))]
+    import bmesh as _bb; bk = _bb.new(); bk.from_mesh(o.data); bk.verts.ensure_lookup_table()
+    _bb.ops.delete(bk, geom=[bk.verts[i] for i in dv], context='VERTS'); bk.to_mesh(o.data); bk.free(); print('DRESS backing kept', len(o.data.vertices))
 
 
 def bind(objs):
@@ -158,6 +163,10 @@ for pr in [x for x in E('DRESS_UNDER', 'hide_leggings:hide_coat').split(',') if 
     for f in bm1.faces:
       c_ = mw @ f.calc_center_median(); n_ = (nm3 @ f.normal).normalized()
       if bt.ray_cast(c_, n_, R_)[0] is not None or bt.ray_cast(c_, -n_, R_)[0] is not None: dead.append(f)
+    ds = set(f.index for f in dead)   # optional erosion: 3 rings put leggings back where they poked through the skirt when posed (off)
+    for _ in range(int(E('DRESS_UNDER_ERODE', '0'))):
+      ds -= {f.index for f in dead if f.index in ds and any(f2.index not in ds for e_ in f.edges for f2 in e_.link_faces)}
+    dead = [f for f in dead if f.index in ds]
     _b1.ops.delete(bm1, geom=dead, context='FACES'); bm1.to_mesh(o.data); bm1.free(); o.data.update(); moved += len(dead)
   ob.free(); print('DRESS under', pr, 'hidden faces cut', moved)
 # upper-arm scan faces: drop only those within DRESS_SLEEVE_CM of a garment (sleeve-edge shards); the rest of her

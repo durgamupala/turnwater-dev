@@ -17,7 +17,7 @@ if os.environ.get('GPU', '1') == '1':
   except Exception as e: print('no gpu', e)
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.62, 0.65, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.35
-so = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_scan_posed'))
+so = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_scan_posed')), None) or next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_scan'))
 V = np.array([so.matrix_world @ v.co for v in so.data.vertices]); top = V[:, 2].max(); m = V[V[:, 2] > top - 0.3]
 f = Vector((float(m[:, 0].mean()), float(m[:, 1].mean()), top - dz))
 cam.data.lens = lens; c = f + Vector((DI * np.sin(np.radians(yaw)), -DI * np.cos(np.radians(yaw)), 0)); cam.location = c
