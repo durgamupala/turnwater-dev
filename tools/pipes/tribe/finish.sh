@@ -8,6 +8,8 @@ mkdir -p $R/sheets
 for d in $R/people/*/c*; do [ -d $d ] || continue
   id=$(basename $(dirname $d)); c=${d##*/c}; b=$d/${id}_bl.glb; h=$R/people/$id/head_$c.glb
   [ -f $b ] || continue
+  # only the rig-picked candidate (final/best.json) unless ALL=1
+  [ -n "$ALL" ] || python3 -c "import json,sys; B=json.load(open('$R/final/best.json')); sys.exit(0 if str(B.get('$id',{}).get('cand'))=='$c' else 1)" 2>/dev/null || continue
   MOTION=$T/motion/mocap_fit.glb SPP=64 $BL -b -P $T/eight.py -- $b $R/sheets/${id}_c${c}_body.jpg Walk_Loop_cmu02_01 0.3 300 2>&1 | grep -E '^EIGHT|Error' | cut -c1-200
   if [ -f $h ]; then
     $BL -b -P $T/graft.py -- $b $h $d/${id}_head_bl.glb $d/graft.json 2>&1 | grep -E '^GRAFT|Error' | cut -c1-300

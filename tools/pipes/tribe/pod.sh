@@ -11,8 +11,8 @@ if ! python3 -c "import sys; sys.path.insert(0,'$P/props'); import comfy; comfy.
   cd /workspace/ComfyUI && (nohup python3 main.py --listen 127.0.0.1 --port 8188 > /workspace/comfy.log 2>&1 &) && sleep 5
   python3 -c "import sys; sys.path.insert(0,'$P/props'); import comfy; comfy.wait_up(); print('COMFY_UP')"; fi
 cd /workspace
-if [ "$L" = B ]; then python3 $P/props/generate.py $P/people/tribe_baby.json /workspace/ComfyUI $R/tribebaby --cands 3 --model trellis2 2>&1 | grep -E "^(OK|FAIL|CONCEPTS|GENERATE)" ; fi
-PEOPLE_JSON=$P/people/tribe.json bash $P/people/run.sh $R/tribe$L --only $IDS --cands 3 --model trellis2 2>&1 | grep -vE "^\s*$" | tail -400
+if [ "$L" = B ]; then python3 $P/props/generate.py $P/people/tribe_baby.json /workspace/ComfyUI $R/tribebaby --cands 2 --model pixal3d 2>&1 | grep -E "^(OK|FAIL|CONCEPTS|GENERATE)" ; fi
+SKIP_PHOTO=1 RIG_VARIANTS='1.0:0 0.3:0' PEOPLE_JSON=$P/people/tribe.json bash $P/people/run.sh $R/tribe$L --only $IDS --cands 2 --model pixal3d 2>&1 | grep -vE "^\s*$" | tail -400
 echo "TRIBE_MAIN_DONE $(date -u +%T)"
 touch /workspace/.tribe_done_list
 for i in $(seq 1 400); do

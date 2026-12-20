@@ -1,0 +1,27 @@
+#!/bin/bash
+# Phone pack of the picked tribe people -> game/public/people/tribe/: <id>.glb (LOD0: textures 1024 webp, meshopt) and
+# <id>_lod1.glb (simplified to ~8k tris, 512 textures) + tribe_motion.glb + manifest.json.
+#   bash pack.sh PICKS.json OUT_DIR      PICKS: {"people":[{"id","src":"..._bl.glb","height","kind"}...], "motion_src":[...]}
+set -e; T=$(cd "$(dirname "$0")" && pwd); OUT=$2; mkdir -p $OUT; GT=${GT:-/tmp/gt/node_modules/.bin/gltf-transform}
+python3 - "$1" > /tmp/tribe_pack.txt <<'PY'
+import json,sys; P=json.load(open(sys.argv[1]))
+for p in P['people']: print(p['id'], p['src'])
+PY
+while read id src; do
+  t=/tmp/tribe_pack_$id; mkdir -p $t
+  $GT resize $src $t/a.glb --width 1024 --height 1024 > /dev/null
+  $GT webp $t/a.glb $t/b.glb --quality 84 > /dev/null
+  $GT meshopt $t/b.glb $OUT/$id.glb --level high > /dev/null
+  $GT simplify $t/a.glb $t/c.glb --ratio 0.25 --error 0.004 > /dev/null
+  $GT resize $t/c.glb $t/d.glb --width 512 --height 512 > /dev/null
+  $GT webp $t/d.glb $t/e.glb --quality 80 > /dev/null
+  $GT meshopt $t/e.glb $OUT/${id}_lod1.glb --level high > /dev/null
+  echo "PACK $id $(du -k $OUT/$id.glb | cut -f1) KB lod1 $(du -k $OUT/${id}_lod1.glb | cut -f1) KB"
+done < /tmp/tribe_pack.txt
+python3 - "$1" $OUT <<'PY'
+import json,sys; P=json.load(open(sys.argv[1])); o=sys.argv[2]
+m={'motion':'tribe_motion.glb','people':[{'id':p['id'],'file':p['id']+'.glb','lod1':p['id']+'_lod1.glb','height':p['height'],'kind':p['kind']} for p in P['people']],
+   'credits':'Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)'}
+if P.get('baby'): m['baby']=P['baby']
+json.dump(m,open(o+'/manifest.json','w'),indent=1); print('MANIFEST', len(m['people']))
+PY

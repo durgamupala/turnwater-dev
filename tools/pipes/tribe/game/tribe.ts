@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { url } from '../assets';
+import { CAMP } from './camp';
+import type { Terrain } from './terrain';
+
+// Ama's band in era I (thread "Build era I tribe people for launch"): image-to-3D people in hides with hi-res grafted
+// heads, rigged on the game skeleton, playing ONE shared mocap set (tribe_motion.glb, CMU + posture fix: no stock
+// clips, they hunch). public/people/tribe/manifest.json lists the people; this places ~30 of them round CAMP.
+// Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
+
+interface PersonEntry { id: string; file: string; lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
+interface TribeManifest { motion: string; people: PersonEntry[] }
+type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
+const CLIP: Record<Role, RegExp> = {
+  sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
+  talk: /^Idle_Talk/, walk: /^Walk_Loop_cmu02_01/, carry: /^Carry_Loop/, play: /^Gesture_Loop|^Wave/,
+};
+const HIDE_AT = 140, SLOW_AT = 30;
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const glbs = new Map<string, Promise<GLTF>>();
+const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)); glbs.set(f, p); } return p; };
+
+interface Member { root: THREE.Object3D; mixer: THREE.AnimationMixer; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
+
+export class Tribe {
+  group = new THREE.Group(); members: Member[] = [];
+  private tmp = new THREE.Vector3();
+
+  static async load(terrain: Terrain, opts: { count?: number } = {}) {
+    const t = new Tribe();
+    let man: TribeManifest;
+    try { man = await (await fetch(url('people/tribe/manifest.json'))).json(); } catch { console.warn('tribe: no manifest'); return t; }
+    const motion = await load(man.motion);
+    const byKind = (k: PersonEntry['kind']) => man.people.filter((p) => p.kind === k);
+    const pick = (k: PersonEntry['kind'], i: number) => { const l = byKind(k); return l.length ? l[i % l.length] : man.people[i % man.people.length]; };
+    const ground = (x: number, z: number) => terrain.heightAt(x, z);
+    const at = (a: number, d: number) => new THREE.Vector3(CAMP.x + Math.cos(a) * d, 0, CAMP.z + Math.sin(a) * d);
+    const slots: { who: PersonEntry; role: Role; pos: THREE.Vector3; face: THREE.Vector3 | number; path?: THREE.Vector3[] }[] = [];
+    const hearth = at(0, 0);
+    // hearth circle: elder + sitters facing the fire
+    // (owner rejects hunched backs: CMU ground sits read as a rounded lump from behind, so the circle crouches to work or stands)
+    const ring = [['elder', 'talk'], ['woman', 'stir'], ['man', 'play'], ['woman', 'stir'], ['child', 'talk'], ['man', 'stir'], ['woman', 'talk'], ['teen', 'stir']] as const;
+    ring.forEach(([k, role], i) => { const a = (i / ring.length) * Math.PI * 2 + 0.3; slots.push({ who: pick(k, i), role, pos: at(a, (role === 'stir' ? 1.6 : 2.6) + (i % 2) * 0.3), face: hearth }); });
+    // work at the quern / baskets (camp.ts small items sit 1.5-3.5 m out at angles -2.2..2.9)
+    [[0.4, 2.9, 'woman'], [1.3, 3.4, 'woman'], [2.5, 2.1, 'man'], [-2.2, 3.6, 'man']].forEach(([a, d, k], i) => slots.push({ who: pick(k as PersonEntry['kind'], i + 3), role: 'stir', pos: at(a as number, d as number), face: at(a as number, (d as number) - 0.6) }));
+    // talking pairs out by the tents
+    [[Math.PI + 0.9, 10.5], [Math.PI - 0.6, 11]].forEach(([a, d], i) => {
+      const p = at(a, d), q = at(a + 0.09, d + 0.2);
+      slots.push({ who: pick('man', i + 5), role: 'talk', pos: p, face: q }); slots.push({ who: pick('woman', i + 6), role: 'talk', pos: q, face: p });
+    });
+    // children playing near the tents
+    [[Math.PI + 0.2, 13], [Math.PI + 0.35, 13.6], [Math.PI - 0.3, 12.4]].forEach(([a, d], i) => slots.push({ who: pick(i === 2 ? 'teen' : 'child', i + 1), role: 'play', pos: at(a, d), face: at(a + 1, d) }));
+    // walkers on loops: camp <-> river bank, camp <-> woods edge
+    const river = new THREE.Vector3(CAMP.river.x + 4, 0, CAMP.river.z), woods = at(0.25, 15);
+    const loop = (a: THREE.Vector3, b: THREE.Vector3, bend: number) => {
+      const m = a.clone().lerp(b, 0.5); const n = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize().multiplyScalar(bend);
+      return [a, m.clone().add(n), b, m.clone().sub(n)];
+    };
+    slots.push({ who: pick('woman', 9), role: 'carry', pos: at(Math.PI, 4), face: 0, path: loop(at(Math.PI, 4), river, 3) });
+    slots.push({ who: pick('man', 9), role: 'walk', pos: at(0.1, 5), face: 0, path: loop(at(0.1, 5), woods, 2.5) });
+    slots.push({ who: pick('teen', 3), role: 'walk', pos: at(Math.PI + 0.3, 5), face: 0, path: loop(at(Math.PI + 0.3, 5), river.clone().add(new THREE.Vector3(0, 0, 6)), 4) });
+    const n = Math.min(opts.count ?? 30, slots.length);
+    for (const s of slots.slice(0, n)) {
+      const g = await load(s.who.file).catch(() => null); if (!g) continue;
+      const root = cloneSkinned(g.scene); root.name = 'tribe_' + s.who.id;
+      root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } if (m.isSkinnedMesh) m.frustumCulled = false; });
+      const mixer = new THREE.AnimationMixer(root);
+      const clip = motion.animations.find((c) => CLIP[s.role].test(c.name)) ?? motion.animations.find((c) => CLIP.talk.test(c.name)) ?? motion.animations[0];
+      const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
+      const act = mixer.clipAction(fitClip(clip, Math.round((pz / mz) * 100) / 100)); act.time = Math.random() * clip.duration; act.play();
+      root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
+      if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
+      root.rotation.y += (Math.random() - 0.5) * 0.25;
+      const m: Member = { root, mixer, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : 1.25, acc: 0 };
+      t.members.push(m); t.group.add(root);
+    }
+    return t;
+  }
+
+  update(dt: number, cam: THREE.Camera, terrain: Terrain) {
+    for (const m of this.members) {
+      const d = m.root.position.distanceTo(cam.position);
+      m.root.visible = d < HIDE_AT; if (!m.root.visible) continue;
+      m.acc += dt;
+      const step = d > SLOW_AT ? 1 / 12 : 0;   // far people animate at 12 fps
+      if (m.acc >= step) { m.mixer.update(m.acc); m.acc = 0; }
+      if (m.path) {
+        const tgt = m.path[(m.seg + 1) % m.path.length]; const p = m.root.position;
+        this.tmp.set(tgt.x - p.x, 0, tgt.z - p.z); const L = this.tmp.length();
+        if (L < 0.4) m.seg = (m.seg + 1) % m.path.length;
+        else {
+          const want = Math.atan2(this.tmp.x, this.tmp.z); let dy = want - m.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          m.root.rotation.y += dy * Math.min(1, dt * 3);
+          p.x += Math.sin(m.root.rotation.y) * m.speed * dt; p.z += Math.cos(m.root.rotation.y) * m.speed * dt;
+          p.y = terrain.heightAt(p.x, p.z);
+        }
+      }
+    }
+  }
+}
+
+// The mocap walk travels forward in its pelvis track; people that walk a path move their root instead, and every
+// clip keeps the pelvis over its feet (ground-plane drift out, height kept so sits and crouches still go down).
+// k = this body's rest pelvis height over the motion skeleton's: children get the hip heights of their own legs.
+const stripped = new Map<string, THREE.AnimationClip>();
+function fitClip(clip: THREE.AnimationClip, k: number) {
+  const key = clip.name + '@' + k; const c0 = stripped.get(key); if (c0) return c0;
+  const c = clip.clone();
+  for (const tr of c.tracks) if (/pelvis\.position$/.test(tr.name)) {
+    // pelvis sits under 'root' (rotated -90 deg about x: Blender z-up), so its local z is HEIGHT and x/y are the ground
+    // plane. Centre the ground-plane track on the rest pelvis (0, 0.046): some CMU sits sit 1 m off to one side.
+    const v = tr.values; let mx = 0, my = 0; const n = v.length / 3;
+    for (let i = 0; i < v.length; i += 3) { mx += v[i] / n; my += v[i + 1] / n; }
+    for (let i = 0; i < v.length; i += 3) { v[i] = (v[i] - mx) * k; v[i + 1] = (v[i + 1] - my) * k + 0.046 * k; v[i + 2] *= k; }
+  }
+  stripped.set(key, c); return c;
+}

@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 ap = argparse.ArgumentParser(); ap.add_argument('cfg'); ap.add_argument('comfy'); ap.add_argument('out')
 ap.add_argument('--only', default=''); ap.add_argument('--denoise', type=float, default=0.42)
-ap.add_argument('--faces', type=int, default=70000); ap.add_argument('--tex', type=int, default=2048)
+ap.add_argument('--faces', type=int, default=70000); ap.add_argument('--best', default=''); ap.add_argument('--tex', type=int, default=2048)
 a = ap.parse_args()
 cfg = json.load(open(a.cfg)); P = {p['id']: p for p in cfg['props']}
 INP = os.path.join(a.comfy, 'input'); OUTD = os.path.join(a.comfy, 'output')
@@ -66,7 +66,9 @@ def to3d(img_name, prefix):
 for d in sorted(glob.glob(os.path.join(a.out, '*'))):
   pid = os.path.basename(d)
   if pid not in P or (a.only and pid not in a.only.split(',')): continue
+  B = json.load(open(a.best)) if a.best and os.path.exists(a.best) else {}
   for png in sorted(glob.glob(d + '/concept_*.png')):
+    if pid in B and png.rsplit('_', 1)[1].split('.')[0] != str(B[pid]['cand']): continue
     c = png.rsplit('_', 1)[1].split('.')[0]; outg = os.path.join(d, 'head_%s.glb' % c)
     if os.path.exists(outg): continue
     try:

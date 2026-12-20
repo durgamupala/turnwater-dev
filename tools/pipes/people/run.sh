@@ -27,7 +27,7 @@ while read id c h; do
   # garment blend search: same body rigged at three blend strengths, the gates pick (PASS first, then fewest fails,
   # then lowest worst stretch)
   # rig search: garment blend x skirt helper joints (thigh-driven, 10 Dec); the gates pick
-  for v in 1.0:0 0.3:0 1.0:1 0.3:1; do gb=${v%:*}; sb=${v#*:}; o=$d/gb${gb}_s$sb; mkdir -p $o
+  for v in ${RIG_VARIANTS:-1.0:0 0.3:0 1.0:1 0.3:1}; do gb=${v%:*}; sb=${v#*:}; o=$d/gb${gb}_s$sb; mkdir -p $o
     SKIRT_BONES=$sb GARMENT_BLEND=$gb GPU=1 $W/blender/blender -b -P $P/rig.py -- $src $P/assets/skeleton.glb $P/assets/motion.glb $o $id $h 30000 > $o/blender.log 2>&1 || echo "RIG FAIL $id $c $v"
     grep '^RIG ' $o/blender.log || true
   done
@@ -50,6 +50,7 @@ fs=sorted(glob.glob('$d/pose_*.png')); fs=[f for f in fs if 'rest' in f]+[f for 
 ims=[Image.open(f).convert('RGBA') for f in fs]; w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h),(128,128,128))
 [s.paste(im,(i*w,0),im) for i,im in enumerate(ims)]; s.save('$d/rig_sheet.jpg',quality=88)" || true
 done < $R/items.txt
+if [ -z "$SKIP_PHOTO" ]; then   # SKIP_PHOTO=1: rig + eye-check sheets only (tribe launch run, 20 Dec)
 # photo bar: the idle pose (after leg collision) shot outdoors on the real backplate like a photo of a person, not the
 # grey-room rig render (people9: every candidate luma z -3.3 on the rig render)
 SRC=$(cd $P/../../.. && pwd)
@@ -73,6 +74,7 @@ python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
 python3 -c "import json,sys; S=json.load(open(sys.argv[1])); [s.update(tops=s['renders'], glbs=[s['renders'][0].replace('field.png','idle_posed.glb')], renders=[]) for s in S]; print(json.dumps(S))" $R/photo_items.json > $R/colour_items.json
 python3 $(dirname $P)/qa/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1; grep -hE '^(COLOUR|SHEEN)' $R/colour.log || true
 python3 $(dirname $P)/qa/paste_gate.py $R/people/*/c*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # feet planted, not pasted
+fi
 python3 - "${PEOPLE_JSON:-$P/people.json}" "$R" <<'PY'
 import json, sys, os, shutil
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
