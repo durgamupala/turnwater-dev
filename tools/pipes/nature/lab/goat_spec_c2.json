@@ -1,1 +1,1 @@
-{"fwd": [0, -1, 0], "horn_z": 0.74, "horn_thin": 0.115, "eye": {"r_m": 0.0155, "proud": 0.33}}
+{"fwd": [0, -1, 0], "horn_z": 0.74, "horn_thin": 0.115, "eye": {"r_m": 0.0155, "proud": 0.33}, "coat": {"normal_strength": 0.45, "decarve": 0.55, "decarve_px": 4, "gain": 1.2, "base": 0.9, "dark": 0.42, "pale": 0.55}}

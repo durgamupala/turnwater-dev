@@ -216,6 +216,51 @@ if EYES is not None and SPEC.get('eye', {}) is not None:
   with bpy.context.temp_override(active_object=body, selected_editable_objects=[body] + eye_objs): bpy.ops.object.join()
   REP['eye_r_m'] = r
 body.data.update()
+CO = SPEC.get('coat')
+if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal map, and the bezoar markings as COLOR_0 (multiplies base colour in glTF/three.js)
+  m0 = body.data.materials[0]; nt0 = m0.node_tree
+  for n in nt0.nodes:
+    if n.type == 'NORMAL_MAP': n.inputs['Strength'].default_value = CO.get('normal_strength', 0.45)
+  if CO.get('decarve', 0) > 0:
+    from scipy.ndimage import gaussian_filter
+    W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels)
+    rgb = px[..., :3]; L = rgb.mean(2, keepdims=True) + 1e-4; ch = rgb / L
+    Lb = gaussian_filter(L[..., 0], CO.get('decarve_px', 5))[..., None]; k = CO['decarve']
+    L2 = Lb + (1 - k) * (L - Lb); px[..., :3] = np.clip(ch * L2 * CO.get('gain', 1.0), 0, 1); IMG.pixels.foreach_set(px.ravel()); IMG.update()
+  me = body.data; nl = len(me.loops); lv = np.zeros(nl, int); me.loops.foreach_get('vertex_index', lv)
+  mw = np.array(body.matrix_world); Vw = np.array([v.co[:] for v in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+  Nw = np.array([v.normal[:] for v in me.vertices]) @ mw[:3, :3].T; Nw /= np.linalg.norm(Nw, axis=1)[:, None] + 1e-9
+  al = (Vw @ F - amin) / aptp; zf = (Vw[:, 2] - lo[2]) / H; side = np.cross(F, [0, 0, 1.0]); lat = Vw @ side; latc = np.median(lat)
+  f = np.full(len(Vw), CO.get('base', 0.85))
+  def band(x, a, b, soft): return np.clip(np.minimum((x - a) / soft + 0.5, (b - x) / soft + 0.5), 0, 1)
+  # top of the back at each along-position (dorsal stripe follows the spine)
+  bins = np.clip((al * 60).astype(int), 0, 59); top = np.full(60, -1e9)
+  np.maximum.at(top, bins, Vw[:, 2]); dtop = top[bins] - Vw[:, 2]
+  torso = band(al, CO.get('torso_al', [0.12, 0.78])[0], CO.get('torso_al', [0.12, 0.78])[1], 0.04) * (zf > 0.38)
+  dark = np.zeros(len(Vw))
+  dark = np.maximum(dark, torso * np.clip(1 - dtop / CO.get('dorsal_m', 0.06), 0, 1) ** 1.5 * CO.get('dorsal_k', 0.7))                           # dorsal stripe
+  fwd = Nw @ F; dark = np.maximum(dark, band(al, 0.74, 0.9, 0.03) * band(zf, 0.33, 0.66, 0.05) * np.clip((fwd - 0.2) / 0.4, 0, 1))   # throat + chest
+  if CO.get('shoulder', False): dark = np.maximum(dark, band(al, *CO.get('shoulder_al', [0.66, 0.71]), 0.02) * band(zf, 0.4, 0.62, 0.04) * (np.abs(Nw[:, 2]) < 0.8))   # shoulder stripe
+  dark = np.maximum(dark, (zf < 0.36) * np.clip((fwd - 0.1) / 0.4, 0, 1) * band(al, 0.0, 1.0, 0.01))                # front of legs
+  if CO.get('flank', False): dark = np.maximum(dark, torso * band(zf, CO.get('flank_z', [0.38, 0.42])[0], CO.get('flank_z', [0.38, 0.42])[1], 0.015) * (np.abs(Nw[:, 2]) < 0.7))   # flank line
+  pale = np.maximum(np.clip((-Nw[:, 2] - 0.4) / 0.3, 0, 1) * (zf > 0.33) * (zf < 0.5), (zf < 0.36) * np.clip((-fwd - 0.1) / 0.4, 0, 1))   # belly, back of legs
+  f = f * (1 - dark * (1 - CO.get('dark', 0.4))) ; f = f + pale * (1 - f) * CO.get('pale', 0.6)
+  rng = np.random.default_rng(5); f *= 1 + CO.get('mottle', 0.04) * rng.standard_normal(len(f))
+  # eye / lid / horn faces stay white (no tint)
+  pm = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', pm)
+  white = np.zeros(nl, bool)
+  for i, poly in enumerate(me.polygons):
+    if pm[i] != 0: white[poly.loop_start:poly.loop_start + poly.loop_total] = True
+  fl = np.clip(f[lv], 0, 1); fl[white] = 1.0
+  col = np.repeat(fl[:, None], 4, 1).astype(np.float32); col[:, 3] = 1
+  ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca.data.foreach_set('color', col.ravel())
+  for mat in me.materials:
+    tn = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None); bc = tn.inputs['Base Color']
+    vc = mat.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; mm = mat.node_tree.nodes.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1.0
+    if bc.links: mat.node_tree.links.new(bc.links[0].from_socket, mm.inputs['A'])
+    else: mm.inputs['A'].default_value = bc.default_value
+    mat.node_tree.links.new(vc.outputs['Color'], mm.inputs['B']); mat.node_tree.links.new(mm.outputs['Result'], bc)
+  REP['coat'] = dict(dark_share=round(float((dark > 0.5).mean()), 3), pale_share=round(float((pale > 0.5).mean()), 3))
 if 'tw_horn' in body.data.attributes and SPEC.get('horn_material', True):   # horns get their own material slot: bare under fibre fur, own keratin finish
   hv = np.zeros(len(body.data.polygons), np.int32); body.data.attributes['tw_horn'].data.foreach_get('value', hv)
   hm = body.data.materials[0].copy(); hm.name = 'goat_horn'
