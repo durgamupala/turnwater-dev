@@ -7,10 +7,11 @@ import type { Sky, SkyTime } from '../look';
 // a small equirect target that is re-filtered for image lighting whenever the blend moves; the sun lamp's direction,
 // colour and irradiance and the sky irradiance interpolate, so exposure (EV = log2(pi / E)) and the meter follow.
 // Each key's sky turns by its sky.json yaw_deg so the sun rises in the east and crosses the sky (sun azimuth + yaw).
-//   ?clock=17:00 start time, ?day=24 real minutes per game day (0 = frozen)
+//   ?clock=14:00 start time, ?day=48 real minutes per game day (0 = frozen)
 const KEYS: [string, number][] = [
-  ['night', 1.0], ['dawn', 5.4], ['sunrise', 6.1], ['morning', 8.5], ['noon', 12.8], ['afternoon', 15.2],
-  ['late_afternoon', 17.4], ['sunset', 19.0], ['dusk', 19.6], ['night', 21.2],
+  // midday is the partly cloudy capture: the clear 'puresky' noon/afternoon read as a flat white wall on a phone
+  ['night', 1.0], ['dawn', 5.4], ['sunrise', 6.1], ['morning', 8.5], ['partly_cloudy', 11.5], ['partly_cloudy', 16.0],
+  ['late_afternoon', 17.8], ['sunset', 19.0], ['dusk', 19.6], ['night', 21.2],
 ];
 
 interface Key { name: string; hour: number; tex: THREE.DataTexture; data: SkyTime; az: number; el: number; ground: THREE.Color }
@@ -20,8 +21,8 @@ export class DayCycle {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private pm: THREE.PMREMGenerator; private lastBlend = '';
   private envRT: THREE.WebGLRenderTarget | null = null;
   constructor(private renderer: THREE.WebGLRenderer, private sky: Sky, private groundAlbedo: THREE.Color) {
-    const q = new URLSearchParams(location.search); const c = (q.get('clock') ?? '17:00').split(':').map(Number);
-    this.hour = c[0] + (c[1] || 0) / 60; this.speed = 24 / Math.max(1e-6, Number(q.get('day') ?? 24) * 60); if (q.get('day') === '0') this.speed = 0;
+    const q = new URLSearchParams(location.search); const c = (q.get('clock') ?? '14:00').split(':').map(Number);
+    this.hour = c[0] + (c[1] || 0) / 60; this.speed = 24 / Math.max(1e-6, Number(q.get('day') ?? 48) * 60); if (q.get('day') === '0') this.speed = 0;
     this.rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, depthBuffer: false });
     this.rt.texture.mapping = THREE.EquirectangularReflectionMapping;
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({

@@ -30,7 +30,10 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   applySky(scene, sky);
   // the day goes round unless a fixed ?time= is asked for
   const day = q.has('time') || storm ? null : await DayCycle.load(renderer, url(''), sky, new THREE.Color(0.11, 0.108, 0.057));
-  const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon); };
+  // sky as seen (not as light): a camera exposed for sunlit grass burns a clear sky to white, so the backdrop is drawn
+  // darker, like a photographer's graduated ND filter; lighting (scene.environment) is untouched. Fog follows the same filter.
+  const skyK = Number(q.get('skyk') ?? 1);
+  const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; scene.backgroundIntensity = skyK; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon).multiplyScalar(q.has('fogk') ? Number(q.get('fogk')) : skyK); };
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
   const terrain = await Terrain.load(q.get('region') ?? 'valley');
@@ -62,7 +65,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
   shadows?.register(scene); let reg = 0;
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
-  if (day) syncSky();
+  syncSky();
   (window as any).__viewReady = 'world'; (window as any).__day = day;
   (window as any).__terrain = terrain; (window as any).__scatter = scatter; (window as any).__renderer = renderer; (window as any).__scene = scene;
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
