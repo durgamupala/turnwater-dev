@@ -907,6 +907,14 @@
    "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
    "decided": "2026-12-20T15:25Z",
    "note": "GO from launch lead; asset thread by eye: PRELAUNCH. Fish read as flat uniform paddles; hide fine at distance."
+  },
+  "knapping_kit": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/knapping_kit_v3_sheet.jpg",
+   "decided": "2026-12-20T16:15Z",
+   "note": "GO from launch lead at 4 m+. Asset thread by eye: PRELAUNCH. Hide mat reads right; flint core is a low-poly faceted blob and flakes read as glossy black tiles (no conchoidal ripples, no translucent edges); hammerstone fine. Replaces the household knapping_kit (NO-GO twice)."
   }
  }
 }

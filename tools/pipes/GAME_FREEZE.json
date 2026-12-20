@@ -737,6 +737,12 @@
    "glb": "pipes/camp20/drying_rack_fish.glb",
    "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)",
    "note": "6 m+ from the camera, off the walk path (launch lead)"
+  },
+  "knapping_kit": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/knapping_kit.glb",
+   "source": "buildings camp.py v3 (u3aduz 9346053e; agole u3aduz d0831ad)",
+   "note": "camp prop 4 m+, never framed close (launch lead)"
   }
  },
  "ask_threads": {},
