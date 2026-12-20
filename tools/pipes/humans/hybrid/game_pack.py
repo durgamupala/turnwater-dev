@@ -22,6 +22,7 @@ for im in bpy.data.images:
   if im.size[0] == 0 or im.users == 0: continue
   data = im.colorspace_settings.name in ('Non-Color', 'Linear', 'Raw')
   tgt = DP if data else TP
+  if not data and any(im.name.startswith(k) for k in ('wear_', 'ama_base', 'brown_leather')): tgt = min(tgt, int(os.environ.get('GARMENT_PX', '1024')))   # plain hide garments / hidden D body
   if max(im.size) > tgt:
     s = tgt / max(im.size); im.scale(max(1, int(im.size[0] * s)), max(1, int(im.size[1] * s)))
   rep.append((im.name, tuple(im.size)))
