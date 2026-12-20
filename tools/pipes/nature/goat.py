@@ -281,6 +281,10 @@ if CO:   # wild-goat coat: soften the carved image-to-3D strokes, flatter normal
     if pm[i] != 0: white[poly.loop_start:poly.loop_start + poly.loop_total] = True
   if PAL and PAL.get('_tint'):   # tint mode: colour lives in the texture
     col = np.ones((nl, 4), np.float32)
+    if PAL.get('hoof_srgb'):   # chalk-white image-to-3D hooves -> dark horn (multiplier over the scan's own hoof colour)
+      hz_ = np.clip((PAL.get('hoof_z_m', 0.09) - (Vw[:, 2] - lo[2])) / 0.02, 0, 1)[lv]
+      hm = np.clip(lin(PAL['hoof_srgb']) / lin(PAL.get('hoof_ref_srgb', [215, 208, 196])), 0, 1)
+      col[:, :3] = col[:, :3] * (1 - hz_[:, None]) + hm[None, :] * hz_[:, None]
   elif PAL:   # RGB: base -> dark (dark weight) -> pale (pale weight), as multipliers over the neutral texture
     gl = PAL['_g_lin']; cb, cd, cp = (lin(PAL[k_]) / gl for k_ in ('base', 'dark', 'pale'))
     if PAL.get('back'):   # back/upper flank a touch darker+greyer than the pale side (wild-goat saddle)
@@ -407,6 +411,13 @@ if GF:   # legs through the ground (ox c0: lying thighs -0.18 m, gallop/trot loo
     co_ = co_.reshape(-1, 3) @ np.array(msh.matrix_world)[:3, :3].T + np.array(msh.matrix_world)[:3, 3]; return co_[:, 2]
   angs = [d * s_ for d in GF.get('deg', [2, 4, 6, 9, 12, 16, 20, 25, 30, 36, 42]) for s_ in (1, -1)]
   fixed = {}; bridged = {}
+  for pre, bones in GF.get('pose_offset', {}).items():   # constant bone offsets per clip (ox gallop: front leg reached into the dewlap -> carry the neck higher)
+    for act in [a for a in bpy.data.actions if a.name.startswith(pre)]:
+      arm.animation_data.action = act; f0, f1 = (int(round(x)) for x in act.frame_range)
+      for bn, (ax, deg) in bones.items():
+        pb = arm.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'; dq = Matrix.Rotation(math.radians(deg), 4, ax).to_quaternion(); qs = []
+        for f in range(f0, f1 + 1): sc_.frame_set(f); qs.append(pb.rotation_quaternion.copy())
+        for f, q in zip(range(f0, f1 + 1), qs): pb.rotation_quaternion = q @ dq; pb.keyframe_insert('rotation_quaternion', frame=f, group=bn)
   for act in bpy.data.actions:   # 1) short sinking runs in a looping clip (gallop/trot seam): re-draw those frames as a blend of the good frames either side (cyclic)
     arm.animation_data.action = act; f0, f1 = (int(round(x)) for x in act.frame_range); n_ = f1 - f0
     bad = []
