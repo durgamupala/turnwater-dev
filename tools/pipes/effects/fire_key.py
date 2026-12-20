@@ -25,7 +25,9 @@ def key(f):
     fe = K.get('feather', 0.06)   # soft roi sides: a hard crop drew vertical cut lines through the flames
     if fe:
       xs_ = np.linspace(0, 1, a.shape[1]); a = a * np.clip(np.minimum(xs_, 1 - xs_) / fe, 0, 1)[None, :]
-    if K.get('recolour'):
+    if K.get('wb'):   # warm white balance instead of a ramp: keeps the flame's own inner detail (20 Dec: the ramp read flat)
+      f = np.clip(f * np.array(K['wb'], np.float32), 0, 1)
+    elif K.get('recolour'):
       # daylight white balance films flame pink (B high). Keep the real shape and brightness, take the colour from a
       # flame-temperature ramp (deep red -> orange -> yellow -> near white), as the solver's blackbody render does
       L = np.clip(0.45 * R + 0.45 * G + 0.1 * B, 0, 1)
