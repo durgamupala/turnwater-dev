@@ -55,6 +55,29 @@ else:
     o.animation_data_create(); o.animation_data.action = idle
     if hasattr(idle, 'slots') and len(idle.slots): o.animation_data.action_slot = idle.slots[0]
   f0, f1 = idle.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC))
+  # POSE_FINGERS_REST=1 (20 Dec, scan-first dressed Ama): mocap finger keys bent the scan's real hand into claw-like
+  # fingers; the scan's own rest hand is a natural relaxed hand, so fingers go back to rest
+  # POSE_ARM_OUT_DEG: swing each arm out from the side (hands passed into the tunic skirt at the hips)
+  if os.environ.get('POSE_FINGERS_REST') or os.environ.get('POSE_ARM_OUT_DEG'):
+    from mathutils import Matrix as _M
+    import math as _m
+    for o in [o for o in mine if o.type == 'ARMATURE']:
+      bpy.context.view_layer.update(); o.animation_data.action = None   # pose props keep this frame; no curve overrides our edits
+      if os.environ.get('POSE_FINGERS_REST'):
+        for pb in o.pose.bones:
+          if any(k in pb.name for k in ('thumb', 'index', 'middle', 'ring', 'pinky')):
+            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+      ao = float(os.environ.get('POSE_ARM_OUT_DEG', '0'))
+      if ao:
+        bpy.context.view_layer.update()
+        fwd = (o.matrix_world.inverted().to_3x3() @ __import__('mathutils').Vector((0, -1, 0))).normalized()
+        for bn, sg in (('upperarm_l', 1), ('upperarm_r', -1)):
+          pb = o.pose.bones.get(bn)
+          if pb is None: continue
+          side_x = 1 if pb.head.x > 0 else -1
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(ao) * side_x, 4, fwd) @ _M.Translation(-piv)
+          pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+    print('POSE_FINGERS/ARM', os.environ.get('POSE_FINGERS_REST'), os.environ.get('POSE_ARM_OUT_DEG'), flush=True)
   if os.environ.get('POSE_WEIGHT'):   # Duet 15 Dec, people realism A/B: weight on one leg, feet planted (param/weight_shift.py)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import weight_shift
     # heading is read off the pelvis below: take it from the clip's pelvis, before the hip drop tips it

@@ -78,6 +78,22 @@ for vi_ in range(len(V)):
   s = sum(acc.values())
   for n, w in acc.items():
     if w / s > 0.01 and n in sk.vertex_groups: sk.vertex_groups[n].add([vi_], w / s, 'REPLACE')
+# smooth the weights round the ring and down the rows: nearest-vertex weights flip from one thigh to the other at
+# the centre front/back (hem stepped there when posed) and banded across the seat (stacked ridges)
+names_ = [g.name for g in sk.vertex_groups]; Wm = np.zeros((len(V), len(names_)))
+for g in sk.vertex_groups:
+  for vi_ in range(len(V)):
+    try: Wm[vi_, g.index] = g.weight(vi_)
+    except RuntimeError: pass
+Wg = Wm.reshape(rows + 1, N, -1)
+for _ in range(int(E('SKIRT_WSMOOTH', '12'))):
+  Wg = (Wg + np.roll(Wg, 1, 1) + np.roll(Wg, -1, 1)) / 3
+  Wg[1:-1] = (Wg[1:-1] * 2 + Wg[:-2] + Wg[2:]) / 4
+Wm = Wg.reshape(len(V), -1); Wm /= np.maximum(Wm.sum(1, keepdims=True), 1e-9)
+for g in sk.vertex_groups:
+  col = Wm[:, g.index]; on = np.nonzero(col > 0.005)[0]; off = np.nonzero(col <= 0.005)[0]
+  if len(off): g.remove([int(i) for i in off])
+  for i in on: g.add([int(i)], float(col[i]), 'REPLACE')
 # outward normals, thickness, rig
 import bmesh
 bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()

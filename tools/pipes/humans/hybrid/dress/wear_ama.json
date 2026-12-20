@@ -3359,18 +3359,17 @@
    "kind": "shell",
    "build_pose": "Idle_Loop@0.5*0.65",
    "material": "smoked_buckskin",
-   "ease": 0.016,
+   "ease": 0.012,
    "thickness": 0.002,
-   "hem_amp": 0.028,
+   "hem_amp": 0.0,
    "hem_freq": 5.0,
-   "weight_smooth": 2,
+   "weight_smooth": 3,
    "warmth_clo": 0.6,
    "uses": [
     "wear",
     "tie"
    ],
    "features": [
-    "side_lacing",
     "sinew_seams"
    ],
    "shell": {
@@ -3391,7 +3390,7 @@
     "cuts": [
      {
       "at": [
-       "pelvis",
+       "spine_01",
        0.0
       ],
       "dir": [
@@ -3399,7 +3398,7 @@
        0,
        1
       ],
-      "offset": 0.06
+      "offset": -0.008
      },
      {
       "at": [
@@ -3416,7 +3415,7 @@
      {
       "at": [
        "lowerarm_l",
-       0.82
+       1.0
       ],
       "dir": [
        [
@@ -3432,7 +3431,7 @@
      {
       "at": [
        "lowerarm_r",
-       0.82
+       1.0
       ],
       "dir": [
        [
@@ -3455,8 +3454,8 @@
        0.7,
        -1
       ],
-      "offset": -0.045,
-      "local": 0.15
+      "offset": -0.07,
+      "local": 0.17
      }
     ]
    },
@@ -3464,7 +3463,7 @@
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "folds": {
-    "amp": 0.011,
+    "amp": 0.004,
     "wave": 0.06,
     "joints": [
      "spine_01",
@@ -3475,7 +3474,7 @@
     ]
    },
    "bridge": 40,
-   "drape": 0.55,
+   "drape": 0.35,
    "cinch": {
     "bone": "pelvis",
     "dz": 0.12,
@@ -3483,44 +3482,21 @@
     "fade": 0.06
    },
    "pit_frac": 0.35,
-   "convex": 0.9,
-   "sewn": [
-    {
-     "k": "lacing",
-     "line": "side",
-     "from": 0.08,
-     "to": 0.55,
-     "pitch": 0.04,
-     "w": 0.011,
-     "col": [
-      0.16,
-      0.1,
-      0.06
-     ]
-    },
-    {
-     "k": "seamline",
-     "line": "shoulder",
-     "x0": 0.08,
-     "x1": 0.32,
-     "col": [
-      0.62,
-      0.55,
-      0.42
-     ],
-     "pitch": 0.009
-    }
-   ],
+   "convex": 1.0,
+   "sewn": [],
    "cuffs": [
     {
-     "h": 0.07,
-     "ease": 0.006,
+     "h": 0.06,
+     "ease": 0.008,
      "bones": [
       "lowerarm",
       "hand"
      ]
     }
-   ]
+   ],
+   "sleeve_ease": 0.008,
+   "drape_low": 1.0,
+   "smooth_out": 8
   },
   {
    "id": "hide_leggings_ama",
@@ -3531,7 +3507,7 @@
    "layer": 1,
    "kind": "shell",
    "material": "smoked_hide",
-   "ease": 0.02,
+   "ease": 0.009,
    "thickness": 0.003,
    "hem_amp": 0.012,
    "hem_freq": 7.0,
@@ -3557,15 +3533,15 @@
     "cuts": [
      {
       "at": [
-       "spine_01",
-       0.0
+       "thigh_l",
+       0.3
       ],
       "dir": [
        0,
        0,
        -1
       ],
-      "offset": 0.03
+      "offset": 0.0
      },
      {
       "at": [
@@ -3585,7 +3561,7 @@
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "folds": {
-    "amp": 0.013,
+    "amp": 0.003,
     "wave": 0.05,
     "joints": [
      "calf_l",
@@ -3609,36 +3585,9 @@
       0.42
      ],
      "pitch": 0.01
-    },
-    {
-     "k": "tie",
-     "pts": [
-      [
-       0.09,
-       0.02,
-       "f"
-      ]
-     ],
-     "sym": true,
-     "tail": 0.08,
-     "col": [
-      0.16,
-      0.1,
-      0.06
-     ]
     }
    ],
-   "drape": 0.4,
-   "cuffs": [
-    {
-     "h": 0.2,
-     "ease": 0.004,
-     "bones": [
-      "pelvis",
-      "spine_01"
-     ]
-    }
-   ]
+   "drape": 0.2
   },
   {
    "id": "fur_collar_ama",
@@ -3649,9 +3598,9 @@
    "layer": 3,
    "kind": "shell",
    "material": "brown_fur",
-   "ease": 0.03,
+   "ease": 0.01,
    "thickness": 0.004,
-   "hem_amp": 0.018,
+   "hem_amp": 0.004,
    "hem_freq": 6.0,
    "weight_smooth": 2,
    "warmth_clo": 0.3,
@@ -3695,8 +3644,8 @@
        0.7,
        -1
       ],
-      "offset": -0.035,
-      "local": 0.15
+      "offset": -0.075,
+      "local": 0.17
      },
      {
       "at": [

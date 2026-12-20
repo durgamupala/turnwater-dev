@@ -31,7 +31,7 @@ ua = fw(vw({'upperarm_l', 'upperarm_r', 'upperarm_twist_01_l', 'upperarm_twist_0
 LONG = E('DRESS_LONG', '0') == '1'   # long sleeves: forearm scan skin under the sleeve goes too (hands stay)
 if LONG:
   la = fw(vw({'lowerarm_l', 'lowerarm_r', 'lowerarm_twist_01_l', 'lowerarm_twist_01_r'})); ha = fw(vw({n_ for n_ in (g.name for g in so.vertex_groups) if 'hand' in n_ or any(f in n_ for f in ('thumb', 'index', 'middle', 'ring', 'pinky'))}))
-  UA = ((ua + la) > 0.5) & (ha < 0.3)
+  UA = ((ua + la) > 0.5) & (ha < float(E('DRESS_HAND_KEEP_W', '0.3')))
 else:
   UA = (ua > float(E('DRESS_UPPERARM_W', '0.5'))) & ~np.isin(k, [8])
 drop |= (k == 3) & (hd < float(E('DRESS_HAIR_HEAD_W', '0.5')))
@@ -121,7 +121,8 @@ for o in new:
     o.name = 'dress_body'; sk = float(E('DRESS_SINK_MM', '2')) / 1000
     for v in o.data.vertices: v.co -= v.normal * sk
     # the scan keeps its own head and neck: drop the D head (it showed as a second head behind the scan's)
-    gi = {g.index for g in o.vertex_groups if g.name in E('DRESS_DROP_BONES', 'Head,neck_01').split(',')}
+    HT = ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')   # DRESS_DROP_HANDS: the scan's real hands stay; the D hand showed beside them once fingers were re-posed
+    gi = {g.index for g in o.vertex_groups if g.name in E('DRESS_DROP_BONES', 'Head,neck_01').split(',') or (E('DRESS_DROP_HANDS', '1') == '1' and any(t in g.name for t in HT))}
     hv = [v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in gi) > 0.3]
     bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[bm.verts[i] for i in hv], context='VERTS'); bm.to_mesh(o.data); bm.free(); print('DRESS D head verts dropped', len(hv))
@@ -131,6 +132,11 @@ for g in GS:
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=g); new = [o for o in bpy.data.objects if o not in before]
   body = [o for o in new if o.type == 'MESH' and not o.get('tw') and ('body' in o.name.lower() or o.name.lower().endswith('_base'))]
   for o in body: new.remove(o); bpy.data.objects.remove(o)
+  # stray scene helpers in make.py outputs (Cube, Icosphere, Camera, Light) and parts left out via DRESS_SKIP_PARTS
+  SKIP = [x for x in E('DRESS_SKIP_PARTS', '').split(',') if x]
+  for o in list(new):
+    if o.type in ('CAMERA', 'LIGHT') or (o.type == 'MESH' and (o.name.split('.')[0] in ('Cube', 'Icosphere') or any(o.name.startswith(k) for k in SKIP))):
+      new.remove(o); bpy.data.objects.remove(o)
   names = [o.name for o in new if o.type == 'MESH']; bind(new)
   # suede reads as knitted felt on a whole garment: smooth brown leather scan instead (same Poly Haven set layout)
   LD = E('DRESS_LEATHER_DIR', '')
@@ -184,7 +190,7 @@ if len(gb.verts):
     r = bv.find_nearest(c)
     if r[0] is None or r[3] > lim: return False
     return (not LONG) or (c - r[0]).dot(r[1]) < 0.004   # long mode: only faces under the sleeve (garment normals face out)
-  near = np.array([_cov(mw @ p.center) for p in me.polygons])
+  near = np.ones(len(me.polygons), bool) if E('DRESS_LONG_ALL', '0') == '1' else np.array([_cov(mw @ p.center) for p in me.polygons])   # LONG_ALL: sleeve reaches the hand, every scan arm face under it goes (shreds at the cuff)
   print('DRESS near-garment scan faces', int(near.sum()))
   bm = _bm.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
   ua_keep = UA_left
@@ -203,7 +209,10 @@ for m in bpy.data.materials:
   if PL and not ('buckskin' in m.name or 'hide' in m.name):   # thongs, sinew stitches, ties: dark leather, not white
     for l in list(bc.links): nt.links.remove(l)
     cc = E('DRESS_SINEW_RGB', '150,122,88') if ('sinew' in m.name or 'stitch' in m.name) else E('DRESS_THONG_RGB', '70,48,32')   # sinew seams read lighter
-    bc.default_value = (*[(float(x) / 255) ** 2.2 for x in cc.split(',')], 1); continue
+    bc.default_value = (*[(float(x) / 255) ** 2.2 for x in cc.split(',')], 1)
+    rl = bs.inputs['Roughness']   # its scan roughness/AO maps showed as pale chips on a flat-colour belt
+    for l in list(rl.links): nt.links.remove(l)
+    rl.default_value = 0.6; continue
   if PL and ('buckskin' in m.name or 'hide' in m.name):
     rgb = [(float(x) / 255) ** 2.2 for x in PL.split(',')]
     if 'hide' in m.name: rgb = [x * float(E('DRESS_HIDE_DARK', '0.62')) for x in rgb]

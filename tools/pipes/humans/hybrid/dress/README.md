@@ -21,3 +21,10 @@ side slits, pelvis->leg weights) from 5 cm under the tunic hem to mid-thigh:
 
 v5 (20 Dec ~16:05 UTC): fur_collar_ama (brown_fur shells, layer 3, scoop top cut, bottom at spine_03 0.7, arms at upperarm 0.18),
 added last in GARMENTS. Full v5 GARMENTS: hide_coat_ama_long, hide_coat_skirt, hide_leggings_ama, hide_shoes, belt_pouch, fur_collar_ama.
+
+v7 (20 Dec ~19:00 UTC, owner-marked faults): tunic cut under the belt (spine_01), hide_skirt.py one tube from there (no slits,
+ease 3 cm, weights smoothed round the ring/rows: the nearest-thigh flip made a centre hem step + seat ridges), sleeves to
+lowerarm 1.0 with a loose gathered cuff, scan forearm under them removed (DRESS_LONG_ALL, DRESS_HAND_KEEP_W 0.05), D hands
+dropped (DRESS_DROP_HANDS), leggings cut at thigh 0.3 (under the skirt) instead of the covered-face cut, stray Cube/Icosphere
+helpers from make.py outputs removed, pouch + fur collar left out. Pose: POSE_FINGERS_REST=1 POSE_ARM_OUT_DEG=8.
+Env + render set: v7run.sh. Fresh-reviewer subagent on 8 sides + 11 close-ups after every round.
