@@ -63,6 +63,18 @@ export class Tribe {
     slots.push({ who: pick('woman', 9), role: 'carry', pos: at(Math.PI, 4), face: 0, path: loop(at(Math.PI, 4), river, 3) });
     slots.push({ who: pick('man', 9), role: 'walk', pos: at(0.1, 5), face: 0, path: loop(at(0.1, 5), woods, 2.5) });
     slots.push({ who: pick('teen', 3), role: 'walk', pos: at(Math.PI + 0.3, 5), face: 0, path: loop(at(Math.PI + 0.3, 5), river.clone().add(new THREE.Vector3(0, 0, 6)), 4) });
+    // at the river: two crouched at the water's edge (washing hides / filling skins), two by the dugout talking
+    { const w1 = new THREE.Vector3(CAMP.river.x + 3.2, 0, CAMP.river.z - 4), w2 = new THREE.Vector3(CAMP.river.x + 3.0, 0, CAMP.river.z - 2.6);
+      slots.push({ who: pick('woman', 11), role: 'stir', pos: w1, face: new THREE.Vector3(CAMP.river.x, 0, w1.z) });
+      slots.push({ who: pick('teen', 4), role: 'stir', pos: w2, face: new THREE.Vector3(CAMP.river.x, 0, w2.z) });
+      const d1 = new THREE.Vector3(CAMP.river.x + 8.5, 0, CAMP.river.z + 3.5), d2 = new THREE.Vector3(CAMP.river.x + 9.3, 0, CAMP.river.z + 2.4);
+      slots.push({ who: pick('man', 12), role: 'talk', pos: d1, face: d2 }); slots.push({ who: pick('man', 13), role: 'play', pos: d2, face: d1 }); }
+    // the woods edge: one gathering (crouched), one carrying wood back, a child following
+    { const g = at(0.35, 16.5); slots.push({ who: pick('woman', 12), role: 'stir', pos: g, face: at(0.35, 18) });
+      slots.push({ who: pick('man', 14), role: 'carry', pos: at(-0.2, 6), face: 0, path: loop(at(-0.2, 6), at(-0.1, 17), 2) });
+      slots.push({ who: pick('child', 4), role: 'walk', pos: at(-0.25, 7), face: 0, path: loop(at(-0.25, 7), at(-0.15, 16), 2.4) }); }
+    // the elder's listener: a child sitting close by is a crouch beside him
+    slots.push({ who: pick('child', 5), role: 'stir', pos: at(0.3 + 0.35, 2.2), face: hearth });
     const n = Math.min(opts.count ?? 30, slots.length);
     for (const s of slots.slice(0, n)) {
       const g = await load(s.who.file).catch(() => null); if (!g) continue;
