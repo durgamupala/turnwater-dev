@@ -8,6 +8,16 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 arm = next(o for o in sc.objects if o.type == 'ARMATURE')
 for ex in [x for x in E('EXTRA', '').split(',') if x]:  # extra glbs (hair coils) at rest pose
   bpy.ops.import_scene.gltf(filepath=ex)
+if E('ACTION_GLB'):  # pose from a clip (e.g. game tribe_motion.glb, meshopt-decoded): ACTION name part, FRAME
+  before = set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=E('ACTION_GLB'))
+  for o in [o for o in sc.objects if o.type == 'ARMATURE' and o != arm]: bpy.data.objects.remove(o)
+  act = next(a for a in bpy.data.actions if a not in before and E('ACTION', 'Walk') in a.name)
+  arm.animation_data_create(); arm.animation_data.action = act
+  if hasattr(arm.animation_data, 'action_suitable_slots') and arm.animation_data.action_suitable_slots:
+    arm.animation_data.action_slot = arm.animation_data.action_suitable_slots[0]
+  sc.frame_set(int(float(E('FRAME', '0')))); bpy.context.view_layer.update(); print('ACTION', act.name, E('FRAME', '0'))
+if E('FRAME') and not E('ACTION_GLB'):  # glb carries its own clip (tools: addclip.mjs)
+  sc.frame_set(int(float(E('FRAME')))); bpy.context.view_layer.update(); print('FRAME', E('FRAME'), arm.animation_data and arm.animation_data.action)
 ad = float(E('ARMS_DOWN', '0'))
 if ad:
   for s, sg in (('l', -1), ('r', 1)):
