@@ -277,7 +277,7 @@ if BT0:
     for j, tt in enumerate(ts):
       org = h + ax * tt * L; s_ = (tt - (BT0 - BOV)) / max(1e-6, BT1 - (BT0 - BOV)); ss = s_ * s_ * (3 - 2 * s_)
       for k in range(NA):
-        R_ = max(RS[j, k] + BG, (1 - ss) * RC[j, k] + ss * (RS[j, k] + BG)); Vs.append(org + DV[k] * R_)
+        R_ = max(RS[j, k] + BG, (1 - ss) * (RC[j, k] + float(E('DRESS_BAND_OVER_MM', '5')) / 1000) + ss * (RS[j, k] + BG)); Vs.append(org + DV[k] * R_)   # top ring OVER the sleeve end (inside it, the clamped edge showed as torn flaps)
     for j in range(RW - 1):
       for k in range(NA):
         k2 = (k + 1) % NA; Fs.append((base + j * NA + k, base + j * NA + k2, base + (j + 1) * NA + k2, base + (j + 1) * NA + k))
@@ -363,7 +363,10 @@ if E('DRESS_ANKLE_WRAP', '0') == '1':
     _b = bmesh.new()
     for o in sh + lg:
       t_ = o.data.copy(); t_.transform(o.matrix_world); _b.from_mesh(t_); bpy.data.meshes.remove(t_)
-    bv = _BV.FromBMesh(_b); _b.free(); mat = None
+    _cx = float((arm.matrix_world @ arm.data.bones['pelvis'].head_local).x); BVS = {}
+    for sg in (1, -1):   # one BVH per leg: rays must never reach the other leg (handle loops at the inner ankle)
+      _s = _b.copy(); bmesh.ops.delete(_s, geom=[v for v in _s.verts if (v.co.x - _cx) * sg < 0], context='VERTS'); BVS[sg] = _BV.FromBMesh(_s); _s.free()
+    _b.free(); mat = None
     for m_ in bpy.data.materials:
       if 'thong' in m_.name or 'boot_leather' in m_.name: mat = m_; break
     SP = np.array([sh[0].matrix_world @ v.co for v in sh[0].data.vertices]); lo = float(E('DRESS_ANKLE_LO', '1.0')) / 100; hi = float(E('DRESS_ANKLE_HI', '1.2')) / 100
@@ -372,6 +375,7 @@ if E('DRESS_ANKLE_WRAP', '0') == '1':
       bb = arm.data.bones[b_]; AM = arm.matrix_world; h = np.array(AM @ bb.head_local); tl = np.array(AM @ bb.tail_local)
       ax = (tl - h) / np.linalg.norm(tl - h); m_ = np.abs(SP[:, 0] - tl[0]) < 0.08
       if not m_.any(): continue
+      bv = BVS[1 if tl[0] > _cx else -1]
       top = float(SP[m_, 2].max()); base = len(Vs)
       u = np.cross(ax, [0, 1.0, 0]); u /= np.linalg.norm(u); w = np.cross(ax, u); R = np.zeros((RW, NA))
       zs = np.linspace(top - lo, top + hi, RW)
@@ -381,6 +385,7 @@ if E('DRESS_ANKLE_WRAP', '0') == '1':
           a = 2 * np.pi * k / NA; d = np.cos(a) * u + np.sin(a) * w
           hit = bv.ray_cast(_V((org + d * 0.12).tolist()), _V((-d).tolist()), 0.12)
           R[j, k] = (hit[0] - _V(org.tolist())).length if hit[0] is not None else np.nan
+          if R[j, k] > 0.1: R[j, k] = np.nan
       for j in range(RW):
         ok = R[j] == R[j]; R[j][~ok] = np.median(R[j][ok]) if ok.any() else 0.05
       R = _u1(_mf(R, size=(1, 7), mode='wrap'), 5, axis=1, mode='wrap'); Rm = np.maximum.accumulate(R[::-1], 0)[::-1].max(0)
