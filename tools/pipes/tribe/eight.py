@@ -64,8 +64,15 @@ def shoot(target, dist, yaw, lens, name, ry=1.6):
   cam.location = target + d.normalized() * dist; cam.data.lens = lens
   cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
   p = os.path.join(tmp, name + '.png'); sc.render.filepath = p; bpy.ops.render.render(write_still=True); return p
-row1 = [shoot(c, H * 2.0, y, 50, 'b%03d' % y) for y in range(0, 360, 45)]
-row2 = [shoot(head + Vector((0, 0, 0.02)), 0.75, y, 85, 'f%03d' % y, 1.0) for y in (0, 45, 90, 315)]
+# start from the FRONT whatever the clip does: forward = foot -> ball direction of both feet (camera dir (sin y, -cos y))
+fw = Vector((0, 0, 0))
+for sd in ('_l', '_r'):
+  if 'ball' + sd in arm.pose.bones and 'foot' + sd in arm.pose.bones:
+    fw += (arm.matrix_world @ arm.pose.bones['ball' + sd].head) - (arm.matrix_world @ arm.pose.bones['foot' + sd].head)
+Y0 = float(os.environ['YAW0']) if 'YAW0' in os.environ else (math.degrees(math.atan2(fw.x, -fw.y)) if fw.length > 1e-4 else 0.0)
+row1 = [shoot(c, H * 2.0, Y0 + y, 50, 'b%03d' % y) for y in range(0, 360, 45)]
+ft = Vector((head.x, head.y, hi.z - 0.12 * H / 1.7))   # eyes ~12 cm under the crown (scaled for kids)
+row2 = [shoot(ft, 0.9, Y0 + y, 85, 'f%03d' % y, 1.0) for y in (0, 45, 90, 315)]   # Head joint sits at the skull base: aim at the face
 from PIL import Image
 ims1 = [Image.open(p) for p in row1]; ims2 = [Image.open(p) for p in row2]
 W1 = sum(i.width for i in ims1); fh = ims1[0].height; s2 = W1 // 4
