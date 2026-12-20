@@ -3783,9 +3783,9 @@
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
-    "mm": 1.2,
-    "overhang": 0.0,
-    "bevel": 0.0015,
+    "mm": 0.6,
+    "overhang": -0.002,
+    "bevel": 0.0005,
     "col": [
      0.2,
      0.14,

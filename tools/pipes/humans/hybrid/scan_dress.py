@@ -346,6 +346,65 @@ if TR:
         o.vertex_groups[gi].add([v.index], nw, 'REPLACE')
       n_ += 1
     print('DRESS torso rigid', o.name, n_, flush=True)
+for o in bpy.data.objects:   # shoes/garment shells: smooth shading (flat triangles showed as facets on the moccasin heels)
+  if o.type == 'MESH' and any(o.name.startswith(k) for k in E('DRESS_SMOOTH_PREFIX', '').split(',') if k):
+    for p_ in o.data.polygons: p_.use_smooth = True
+# BELT BUILD (20 Dec v8b review: the wear belt was a decimated roll, faceted shards in every close-up): replaced by a
+# clean strap built round the tunic at the old belt's height: per angle the tunic radius (ray from the spine axis) +
+# DRESS_BELT_GAP_MM, a gentle rounded profile, solidified, weights copied from the nearest tunic points.
+if E('DRESS_BELT_BUILD', '0') == '1':
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  from scipy.spatial import cKDTree as _KD
+  ob = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('belt_pouch_belt')]
+  coat = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_coat_ama_long') and 'sewn' not in o.name and 'cuff' not in o.name)
+  if ob:
+    BZ = np.array([o.matrix_world @ v.co for o in ob for v in o.data.vertices]); z0, z1 = np.percentile(BZ[:, 2], 5), np.percentile(BZ[:, 2], 95)
+    zc = 0.5 * (z0 + z1); hh = max(0.025, min(0.045, z1 - z0)); mat = ob[0].data.materials[0]
+    for o in ob: bpy.data.objects.remove(o)
+    tgt = [coat] + [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_coat_skirt')]
+    _cb = bmesh.new()
+    for o in tgt:
+      t_ = o.data.copy(); t_.transform(o.matrix_world); _cb.from_mesh(t_); bpy.data.meshes.remove(t_)
+    cbv = _BV.FromBMesh(_cb); _cb.free()
+    sp = arm.matrix_world @ arm.data.bones['spine_01'].head_local; NA = 128; RW = 9; gap = float(E('DRESS_BELT_GAP_MM', '3')) / 1000
+    R = np.zeros((RW, NA)); zs = np.linspace(zc - hh / 2, zc + hh / 2, RW)
+    for j, z in enumerate(zs):
+      org = _V((sp.x, sp.y, z))
+      for k in range(NA):
+        a = 2 * np.pi * k / NA; d = _V((np.cos(a), np.sin(a), 0)); hit = cbv.ray_cast(org + d * 0.4, -d, 0.4)
+        R[j, k] = (hit[0] - org).length if hit[0] is not None else np.nan
+    for j in range(RW):
+      ok = R[j] == R[j]; R[j][~ok] = np.median(R[j][ok]) if ok.any() else 0.15
+    from scipy.ndimage import median_filter as _mf, uniform_filter1d as _u1
+    R = _u1(_mf(R, size=(1, 7), mode='wrap'), 7, axis=1, mode='wrap'); Rm = R.max(0)   # one straight strap: the widest row
+    Vs = []
+    for j, z in enumerate(zs):
+      s_ = j / (RW - 1); bul = 0.0025 * np.sin(np.pi * s_)
+      for k in range(NA):
+        a = 2 * np.pi * k / NA; r = Rm[k] + gap + bul; Vs.append((sp.x + r * np.cos(a), sp.y + r * np.sin(a), z))
+    Fs = [(j * NA + k, j * NA + (k + 1) % NA, (j + 1) * NA + (k + 1) % NA, (j + 1) * NA + k) for j in range(RW - 1) for k in range(NA)]
+    me = bpy.data.meshes.new('belt_strap'); me.from_pydata(Vs, [], Fs); me.update(); me.materials.append(mat)
+    uvl = me.uv_layers.new(name='UVMap')
+    for p_ in me.polygons:
+      p_.use_smooth = True
+      for li, vi in zip(p_.loop_indices, p_.vertices): uvl.data[li].uv = ((vi % NA) / NA * 4.0, (vi // NA) / RW * 0.25)
+    bo = bpy.data.objects.new('belt_pouch_belt_strap', me); bpy.context.scene.collection.objects.link(bo)
+    sd = bo.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = 0.003; sd.offset = -1.0; sd.use_rim = True
+    bpy.context.view_layer.objects.active = bo; bpy.ops.object.modifier_apply(modifier='sd')
+    CP = np.array([coat.matrix_world @ v.co for v in coat.data.vertices]); kd = _KD(CP); gn = {g.index: g.name for g in coat.vertex_groups}
+    _, nn = kd.query(np.array([bo.matrix_world @ v.co for v in bo.data.vertices]), k=8); acc = {}
+    for vi, row in enumerate(nn):
+      wd = {}
+      for ci in row:
+        for g in coat.data.vertices[int(ci)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 8
+      for nm_, wv in wd.items():
+        if wv > 0.01: acc.setdefault(nm_, []).append((vi, wv))
+    for nm_, lst in acc.items():
+      vg = bo.vertex_groups.new(name=nm_)
+      for vi, wv in lst: vg.add([vi], wv, 'REPLACE')
+    bo.modifiers.new('arm', 'ARMATURE').object = arm; _mw = bo.matrix_world.copy(); bo.parent = arm; bo.matrix_world = _mw
+    print('DRESS belt built z', round(zc, 3), 'h', round(hh, 3), flush=True)
 # BELT OUT (20 Dec: skirt/tunic slivers showed through the belt): belt parts pushed out along their normals
 BP = float(E('DRESS_BELT_PUSH_MM', '0')) / 1000
 if BP > 0:
