@@ -117,11 +117,12 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const brBox = new THREE.Box3().setFromObject(br.root); brBox.expandByScalar(0.5);
   const sound = highwardSound({ tram: () => tram, onBridge: (p) => brBox.containsPoint(new THREE.Vector3(p.x, p.y - eye + 0.3, p.z)) });
   // opening shot: 6 s from wide over the district down onto the plaza (tap skips); not for captures or set views
+  (window as any).__intro = () => intro;
   let intro = q.has('shot') || q.has('at') || q.has('look') || q.has('nointro') ? 1 : 0;
   addEventListener('pointerdown', () => { intro = 1; }, { once: true });
   const wideFrom = new THREE.Vector3(C.x - 260, 0, C.z + 210).add(city.position); wideFrom.y = pos.y + 140;
-  const lookAtC = new THREE.Vector3(C.x + 10, 0, C.z + 6).add(city.position); lookAtC.y = pos.y - eye;
-  const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  const lookAtC = new THREE.Vector3(C.x - 6, 0, C.z - 36).add(city.position); lookAtC.y = pos.y - eye;   // aim first at the locomotive's station
+  let introT0 = 0;
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
@@ -132,9 +133,10 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (fly) { pos.x = nx; pos.z = nz; pos.y += mv.z; }
     else if (mv.x || mv.y) { const g = groundAt(nx, nz, pos.y - eye); if (g !== null && g < pos.y - eye + 0.45) { pos.x = nx; pos.z = nz; pos.y = g + eye; } }
     camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
-    if (intro < 1) { intro = Math.min(1, intro + dtReal / 6); const u = intro * intro * (3 - 2 * intro);
-      qb.copy(camera.quaternion); m4.lookAt(wideFrom, lookAtC, new THREE.Vector3(0, 1, 0)); qa.setFromRotationMatrix(m4);
-      camera.position.lerpVectors(wideFrom, pos, u); camera.quaternion.slerpQuaternions(qa, qb, u); if (intro < 1) cutT = Math.min(cutT, every - 3); }
+    if (intro < 1) {   // wall-clock timed (a slow phone still lands in 6 s); the aim point slides from the plaza onto the view ahead
+      if (!introT0) introT0 = performance.now(); intro = Math.min(1, (performance.now() - introT0) / 6000); const u = intro * intro * (3 - 2 * intro);
+      const ahead = pos.clone().add(new THREE.Vector3(0, 0, -30).applyQuaternion(camera.quaternion));
+      camera.position.lerpVectors(wideFrom, pos, u); camera.lookAt(lookAtC.clone().lerp(ahead, u)); if (intro < 1) cutT = Math.min(cutT, every - 3); }
     if (powers.holding) heldOnce = true; if (brBox.containsPoint(new THREE.Vector3(pos.x, pos.y - eye + 0.3, pos.z)) && heldOnce) crossed = true; drawHud();
     if (!fly) sound.update(dtReal, camera, pos, powers.holding);
     // the tram runs the rope out and back (4 min a round), hanger on the rope

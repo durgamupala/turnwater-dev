@@ -6,7 +6,7 @@ import type { Terrain } from './terrain';
 // tools/game/probe.mjs on the region maps): flat meadow 45 m from the river, woods on most sides for fuel and shelter.
 export const CAMP = { x: 277, z: -440, river: { x: 232, z: -440 }, clear: 11 };
 
-interface Placed { id: string; x: number; z: number; yaw: number; scale?: number; anim?: RegExp }
+interface Placed { id: string; x: number; z: number; yaw: number; scale?: number; anim?: RegExp; planted?: boolean }
 
 const r = (a: number, d: number): [number, number] => [CAMP.x + Math.cos(a) * d, CAMP.z + Math.sin(a) * d];
 function layout(): Placed[] {
@@ -26,6 +26,12 @@ function layout(): Placed[] {
   // wild oxen (aurochs_ox, POSTLAUNCH-grade) out on the river flats, grazing / lying, and red deer at the wood edge (PRELAUNCH: 30 m+ only)
   [[3.3, 95, /graze/i], [3.4, 104, /graze/i], [3.2, 110, /lie_rest|ruminate/i]].forEach(([a, d, anim], i) => { const [x, z] = r(a as number, d as number); P.push({ id: 'aurochs_ox', x, z, yaw: 1.3 + 2.4 * i, anim: anim as RegExp }); });
   [[1.9, 62, /graze/i], [1.95, 66, /alert|idle/i]].forEach(([a, d, anim], i) => { const [x, z] = r(a as number, d as number); P.push({ id: 'red_deer', x, z, yaw: 0.6 + 2.2 * i, anim: anim as RegExp }); });
+  // camp dressing (buildings pipeline): the cold stone fire pit at the centre, windbreaks on the open east side (lee to the tents),
+  // a drying rack by the tents. Planted posts: set at ground height.
+  const face = (x: number, z: number) => Math.atan2(CAMP.x - x, CAMP.z - z);   // model -y (three +z) toward the camp
+  P.push({ id: 'stone_fire_pit', x: CAMP.x, z: CAMP.z, yaw: 0.3 });   // Poly Haven CC0 scan (Sebastian Platen), cold
+  for (const [id, a, d] of [['windbreak_brush', 0.15, 10.5], ['windbreak_hide', 0.75, 10.5], ['drying_rack', 1.55, 9]] as [string, number, number][]) {
+    const [x, z] = r(a, d); P.push({ id, x, z, yaw: face(x, z), planted: true }); }
   return P;
 }
 
@@ -39,7 +45,7 @@ export class Camp {
     // stand on the ground: lowest point of the model on the highest ground under its footprint
     const hw = Math.max(m.size.x, m.size.z) / 2; let gy = -Infinity;
     for (const [dx, dz] of [[0, 0], [hw, 0], [-hw, 0], [0, hw], [0, -hw]]) gy = Math.max(gy, terrain.heightAt(p.x + dx * 0.7, p.z + dz * 0.7));
-    g.position.set(p.x, gy - m.box.min.y - Math.min(0.04, hw * 0.05), p.z);
+    g.position.set(p.x, p.planted ? gy : gy - m.box.min.y - Math.min(0.04, hw * 0.05), p.z);
     if (m.gltf.animations.length) {
       const mx = new THREE.AnimationMixer(g); const clip = m.gltf.animations.find((a) => p.anim?.test(a.name)) ?? m.gltf.animations[0];
       const act = mx.clipAction(clip); act.time = Math.random() * clip.duration; act.play(); this.mixers.push(mx);

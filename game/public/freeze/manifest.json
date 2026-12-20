@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "e09fdf261a1bc1d8bc0a8f364c2a270cd2d94fe3",
+ "agole_commit": "6fdd9aaea843e98747805c0be2ca0d3ae3ceb1fe",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -80,8 +80,8 @@
    "pipeline": "nature",
    "src": "pipes/nature19/wild_horse.glb",
    "file": "wild_horse.glb",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v4 asset thread, by eye: warm dun coat, dark points, open eye, no pale mane chips; best game horse so far. Still PRELAUNCH: mane is a blotchy dark mass (n",
-   "source": "nature CPU build 20 Dec v4 (flb540 d82eeaf7): open eye, hair-flow normal, warm dun, mane flakes cut; from the p49 horse"
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v5 asset thread, by eye: warm dun, dark points, open eye, slimmer barrel; side views read as a real dun pony. Still PRELAUNCH only for the mane: a blotchy",
+   "source": "nature CPU build 20 Dec v5 (flb540 9cd0384d): v4 + slimmed barrel"
   },
   "era7_lightjet": {
    "status": "prelaunch",
@@ -602,6 +602,38 @@
    "file": "red_deer.glb",
    "note": "Decided by asset thread on the owner bar, by eye: stag colour and antlers read right next to a real red deer; animal_check/world_rules/glb_audit PASS. PRELAUNCH: coat reads carved/sculpted with lumpy ",
    "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)"
+  },
+  "windbreak_brush": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "src": "pipes/camp20/windbreak_brush.glb",
+   "file": "windbreak_brush.glb",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak of stakes and leafy branches; reads real by eye. Later: more leaf variation, ground litter at the base.",
+   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+  },
+  "windbreak_hide": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "src": "pipes/camp20/windbreak_hide.glb",
+   "file": "windbreak_hide.glb",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak with hides; hides read a bit flat/stiff (no sag between stakes).",
+   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+  },
+  "drying_rack": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "src": "pipes/camp20/drying_rack.glb",
+   "file": "drying_rack.glb",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. pole rack with a hide and drying strips; strips evenly spaced and uniform.",
+   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+  },
+  "stone_fire_pit": {
+   "status": "postlaunch",
+   "pipeline": "scan (CC0)",
+   "src": "pipes/camp20/stone_fire_pit.glb",
+   "file": "stone_fire_pit.glb",
+   "note": "Real photogrammetry scan used as the ch1 camp hearth (launch lead). POSTLAUNCH: a modern-looking neat stone ring; later an era I hearth with charred logs/ash on top.",
+   "source": "Poly Haven CC0 scan 'Stone Fire Pit 2' (Sebastian Platen), 2k, webp+meshopt"
   }
  },
  "not_loadable": {
