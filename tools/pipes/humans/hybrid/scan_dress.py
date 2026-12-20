@@ -293,6 +293,9 @@ if BT0:
     wd = {}
     for si in row:
       for g in so.data.vertices[int(si)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 6
+    HT_ = ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')   # band ends at the hand head: hand weights twisted/folded it
+    hw = sum(v_ for n_, v_ in wd.items() if any(t in n_ for t in HT_)); tot = sum(wd.values())
+    if 0 < hw < tot: wd = {n_: v_ * tot / (tot - hw) for n_, v_ in wd.items() if not any(t in n_ for t in HT_)}
     for name, wv in wd.items():
       if wv > 0.01: acc.setdefault(name, []).append((vi, wv))
   for name, lst in acc.items():
@@ -349,6 +352,40 @@ if TR:
 for o in bpy.data.objects:   # shoes/garment shells: smooth shading (flat triangles showed as facets on the moccasin heels)
   if o.type == 'MESH' and any(o.name.startswith(k) for k in E('DRESS_SMOOTH_PREFIX', '').split(',') if k):
     for p_ in o.data.polygons: p_.use_smooth = True
+# SHOE OVER (20 Dec v8l: every ankle strap either floated or sank): the moccasin shaft's top DRESS_SHOE_OVER_CM is
+# pushed out radially (about the calf bone) to sit DRESS_SHOE_OVER_MM outside the legging, so the legging always
+# goes into the shoe; the legging is not cut (its own end is deep inside).
+SO = E('DRESS_SHOE_OVER_MM', '')
+if SO:
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  gap = float(SO) / 1000; hcm = float(E('DRESS_SHOE_OVER_CM', '3')) / 100
+  sh = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_shoes') and 'tie' not in o.name and 'wrap' not in o.name]
+  lg = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_leggings') and 'sewn' not in o.name]
+  _cx = float((arm.matrix_world @ arm.data.bones['pelvis'].head_local).x); AM = arm.matrix_world
+  for o in sh:
+    M = np.array(o.matrix_world); co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', co); P = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; NP = P.copy(); n_ = 0
+    for b_ in ('calf_l', 'calf_r'):
+      bb = arm.data.bones[b_]; h = np.array(AM @ bb.head_local); tl = np.array(AM @ bb.tail_local); ax = (tl - h) / np.linalg.norm(tl - h)
+      sg = 1 if tl[0] > _cx else -1; side = (P[:, 0] - _cx) * sg > 0
+      if not side.any(): continue
+      top = float(P[side, 2].max()); sel = side & (P[:, 2] > top - hcm)
+      _b = bmesh.new()
+      for g in lg:
+        t_ = g.data.copy(); t_.transform(g.matrix_world); _b.from_mesh(t_); bpy.data.meshes.remove(t_)
+      bmesh.ops.delete(_b, geom=[v for v in _b.verts if (v.co.x - _cx) * sg < 0], context='VERTS'); bv = _BV.FromBMesh(_b); _b.free()
+      for i in np.nonzero(sel)[0]:
+        p = P[i]; tt = (p - h) @ ax; c = h + ax * tt; rv = p - c; r = np.linalg.norm(rv)
+        if r < 1e-4: continue
+        d = rv / r; hit = bv.ray_cast(_V((c + d * 0.12).tolist()), _V((-d).tolist()), 0.12)
+        if hit[0] is None: continue
+        RL = (hit[0] - _V(c.tolist())).length
+        if RL > 0.09: continue
+        f = min(1.0, (p[2] - (top - hcm)) / (hcm * 0.5))   # full push over the top half, fading below
+        want = RL + gap
+        if r < want: NP[i] = c + d * (r + (want - r) * f); n_ += 1
+    Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; o.data.vertices.foreach_set('co', loc.ravel()); o.data.update()
+    print('DRESS shoe over', o.name, n_, flush=True)
 # ANKLE WRAP (20 Dec v8d review: saw-tooth boot tops with a dark gap where the legging goes in): a hide thong wrap
 # round each moccasin collar, from DRESS_ANKLE_LO cm below the collar top to DRESS_ANKLE_HI above, over the outer of
 # shoe/legging + 2 mm (rays from the calf axis), weights from the shoe.
@@ -388,11 +425,12 @@ if E('DRESS_ANKLE_WRAP', '0') == '1':
           if R[j, k] > 0.1: R[j, k] = np.nan
       for j in range(RW):
         ok = R[j] == R[j]; R[j][~ok] = np.median(R[j][ok]) if ok.any() else 0.05
-      R = _u1(_mf(R, size=(1, 7), mode='wrap'), 5, axis=1, mode='wrap'); Rm = np.maximum.accumulate(R[::-1], 0)[::-1].max(0)
+      R = np.minimum(R, np.median(R, axis=1, keepdims=True) + 0.008)   # per row: a flap on the collar made the strap bulge into a handle
+      R = _u1(_mf(R, size=(1, 11), mode='wrap'), 7, axis=1, mode='wrap'); R = np.maximum.accumulate(R[::-1], 0)[::-1]   # a cone: legging at the top row, over the shoe collar below
       for j, z in enumerate(zs):
         tt = (z - h[2]) / ax[2]; org = h + ax * tt; bul = 0.0015 * np.sin(np.pi * j / (RW - 1))
         for k in range(NA):
-          a = 2 * np.pi * k / NA; d = np.cos(a) * u + np.sin(a) * w; Vs.append(tuple(org + d * (Rm[k] + 0.002 + bul)))
+          a = 2 * np.pi * k / NA; d = np.cos(a) * u + np.sin(a) * w; Vs.append(tuple(org + d * (R[j, k] + 0.002 + bul)))
       Fs += [(base + j * NA + k, base + j * NA + (k + 1) % NA, base + (j + 1) * NA + (k + 1) % NA, base + (j + 1) * NA + k) for j in range(RW - 1) for k in range(NA)]
     me = bpy.data.meshes.new('hide_shoes_ankle_wrap'); me.from_pydata(Vs, [], Fs); me.update()
     if mat: me.materials.append(mat)
@@ -471,6 +509,31 @@ if E('DRESS_BELT_BUILD', '0') == '1':
       vg = bo.vertex_groups.new(name=nm_)
       for vi, wv in lst: vg.add([vi], wv, 'REPLACE')
     bo.modifiers.new('arm', 'ARMATURE').object = arm; _mw = bo.matrix_world.copy(); bo.parent = arm; bo.matrix_world = _mw
+    # tie: a flattened knot at the front, a little to her left, and two tapering thong tails hanging from it
+    kang = -np.pi / 2 + float(E('DRESS_BELT_KNOT_DEG', '25')) * np.pi / 180; kk = int(round(kang / (2 * np.pi) * NA)) % NA
+    kr = Rm[kk] + gap + 0.004; kp = _V((sp.x + kr * np.cos(kang), sp.y + kr * np.sin(kang), zc)); out_ = _V((np.cos(kang), np.sin(kang), 0))
+    parts = []
+    kb = bmesh.new(); bmesh.ops.create_uvsphere(kb, u_segments=16, v_segments=10, radius=0.011)
+    for v in kb.verts: v.co = kp + _V((v.co.x * 1.1, v.co.y * 1.1, v.co.z * 0.9)) - out_ * (v.co.dot(out_) * 0.45)
+    km = bpy.data.meshes.new('belt_knot'); kb.to_mesh(km); kb.free(); parts.append(km)
+    for ti, (dx, ln) in enumerate(((-0.012, 0.11), (0.014, 0.085))):
+      side_ = _V((-np.sin(kang), np.cos(kang), 0)); pts = [kp + side_ * dx * f + out_ * (0.006 - 0.004 * f) + _V((0, 0, -ln * f)) for f in np.linspace(0, 1, 8)]
+      cu = bpy.data.curves.new('tail', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0035; cu.bevel_resolution = 2; cu.use_fill_caps = True
+      spl = cu.splines.new('POLY'); spl.points.add(len(pts) - 1)
+      for i_, q in enumerate(pts): spl.points[i_].co = (q.x, q.y, q.z, 1); spl.points[i_].radius = 1.0 - 0.6 * i_ / (len(pts) - 1)
+      to = bpy.data.objects.new('tail', cu); bpy.context.scene.collection.objects.link(to); dg = bpy.context.evaluated_depsgraph_get()
+      parts.append(bpy.data.meshes.new_from_object(to.evaluated_get(dg))); bpy.data.objects.remove(to)
+    for pi_, pm in enumerate(parts):
+      pm.materials.append(mat)
+      for p_ in pm.polygons: p_.use_smooth = True
+      po = bpy.data.objects.new('belt_pouch_belt_tie%d' % pi_, pm); bpy.context.scene.collection.objects.link(po)
+      vg = po.vertex_groups.new(name='pelvis'); vg.add(list(range(len(pm.vertices))), 1.0, 'REPLACE')
+      po.modifiers.new('arm', 'ARMATURE').object = arm; _mw = po.matrix_world.copy(); po.parent = arm; po.matrix_world = _mw
+    tie_objs = [o for o in bpy.data.objects if o.name.startswith('belt_pouch_belt_tie')]   # one object with the strap (pose_idle drops meshes under 200 verts)
+    if tie_objs:
+      bpy.ops.object.select_all(action='DESELECT')
+      for o in tie_objs + [bo]: o.select_set(True)
+      bpy.context.view_layer.objects.active = bo; bpy.ops.object.join()
     print('DRESS belt built z', round(zc, 3), 'h', round(hh, 3), flush=True)
 # BELT OUT (20 Dec: skirt/tunic slivers showed through the belt): belt parts pushed out along their normals
 BP = float(E('DRESS_BELT_PUSH_MM', '0')) / 1000
@@ -523,7 +586,7 @@ for m in bpy.data.materials:
     bc.default_value = (*[(float(x) / 255) ** 2.2 for x in cc.split(',')], 1)
     rl = bs.inputs['Roughness']   # its scan roughness/AO maps showed as pale chips on a flat-colour belt
     for l in list(rl.links): nt.links.remove(l)
-    rl.default_value = 0.6
+    rl.default_value = float(E('DRESS_THONG_ROUGH', '0.6'))
     nl = bs.inputs['Normal']   # its normal map lit up pale chips on the flat belt too
     for l in list(nl.links): nt.links.remove(l)
     continue
@@ -569,5 +632,7 @@ for m in bpy.data.materials:
   if bc.is_linked:
     src = bc.links[0].from_socket; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
     nt.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (TI[0], TI[1], TI[2], 1); nt.links.new(mx.outputs[2], bc)
+for o in list(bpy.data.objects):   # helper meshes from any import (an Icosphere came in with the D body)
+  if o.type == 'MESH' and o.name.split('.')[0] in ('Cube', 'Icosphere'): bpy.data.objects.remove(o)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_skins=True, export_animations=False, export_extras=True, export_image_format='JPEG', export_jpeg_quality=92)
 print('DRESS_DONE', OUT); os._exit(0)
