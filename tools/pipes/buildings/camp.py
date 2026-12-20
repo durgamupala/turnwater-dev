@@ -598,6 +598,255 @@ if KIND == 'hearth_cold':
   TW.update(type='hearth', state='cold: raked ash, charcoal, burnt-back log ends, no flame', ring_radius_m=RR, front=[0, -1], bedded_m=0.07, area_m=[1.8, 1.8],
             materials=['burned_ground_01', 'rock_05', 'bark_brown_01', 'bark_willow'])
 
+if KIND == 'knapping_kit':
+  # a flint knapper's spot (ch2 lesson): a worn hide lap pad, a worked flint core, the flakes and chips struck off
+  # it, and a river-cobble hammerstone (Poly Haven stone_01 scan). Flint: conchoidal scars and flakes with ripple
+  # rings spreading from the point of impact, knife-sharp feathered edges that go grey-brown where they are thin.
+  def m_flint():
+    n = 1024; f = fbm(n, 201, 5, 3); g = fbm(n, 202, 4, 8); y, x = np.mgrid[0:n, 0:n] / n
+    r = np.hypot(x - 0.5, y) + 0.004 * fbm(n, 203, 4, 6)           # uv (0.5, 0) = point of impact, 1 uv = 10 cm
+    rip = np.sin(2 * math.pi * (r / 0.034 + 1.5 * fbm(n, 206, 3, 3))) * np.exp(-r / 0.35) * (0.4 + 0.6 * np.clip(g + 0.5, 0, 1))   # faint, uneven ripples
+    cloud = np.clip(fbm(n, 204, 5, 2) * 1.6 + 0.2, -1, 1)           # cloudy bands inside the flint
+    speck = np.clip(fbm(n, 205, 3, 40) * 4 - 2.6, 0, 1)             # rare chalky specks
+    col = np.array((0.17, 0.14, 0.11))[None, None] * (0.8 + 0.25 * cloud[..., None] + 0.08 * f[..., None]) + speck[..., None] * np.array((0.08, 0.07, 0.06))
+    return img_mat('flint conchoidal', col, 0.46 + 0.08 * f + 0.25 * speck, h=rip * 0.25 + 0.2 * f, bump=1.2, tile=0.1)
+  def m_cortex():
+    n = 512; f = fbm(n, 211, 5, 4); pit = np.clip(fbm(n, 212, 3, 30) * 3 - 1.2, 0, 1); st = fbm(n, 213, 4, 2)
+    col = np.array((0.085, 0.068, 0.045))[None, None] * (0.7 + 0.4 * f[..., None]) * (1 - 0.4 * pit[..., None])
+    col = col * (1 - 0.35 * np.clip(st[..., None] * 2, 0, 1)) + np.array((0.09, 0.05, 0.02))[None, None] * 0.35 * np.clip(st[..., None] * 2, 0, 1)   # iron stain
+    return img_mat('flint cortex chalky rind', col, np.full((n, n), 0.93, np.float32), h=f * 0.6 - pit, bump=3.0)
+  FL, CX = FM.vc_mat(m_flint()), m_cortex()
+  # ------------------------------------------------------------------ pad: worn hide, flesh side up, hair at the rim
+  RX, RY, PT = 0.34, 0.26, 0.005
+  NR, NS = 14, 56; ph_ = [rnd.uniform(0, 6.3) for _ in range(4)]
+  def rad(t): return 1 + 0.1 * math.sin(2 * t + ph_[0]) + 0.06 * math.sin(3 * t + ph_[1]) + 0.05 * noise.noise(Vector((math.cos(t) * 2, math.sin(t) * 2, SEED + 40))) + 0.12 * max(0.0, math.cos(4 * t + ph_[2])) ** 6
+  curl = [max(0.0, 0.018 * noise.noise(Vector((math.cos(t) * 1.3, math.sin(t) * 1.3, SEED + 41))) + 0.008) for t in [2 * math.pi * k / NS for k in range(NS)]]
+  creases = [(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized(), rnd.uniform(0.62, 0.8)) for _ in range(3)]
+  def pz(s, k):   # pad top height at ring fraction s (0 centre .. 1 rim), segment k
+    t = 2 * math.pi * k / NS; d = Vector((math.cos(t), math.sin(t), 0)); z = PT
+    e = max(0.0, (s - 0.72) / 0.28); z += curl[k % NS] * e * e + 0.006 * e
+    for cd, c0 in creases:
+      if s > 0.5: z += 0.012 * math.exp(-((d - cd).length / 0.14) ** 2) * min(1, (s - 0.5) / 0.15)
+    p_ = Vector((d.x * s * 3, d.y * s * 3, SEED + 44)); wv = 1 - abs(noise.noise(p_ * 1.7)); z += 0.006 * max(0, wv - 0.6) / 0.4 * min(1, max(0, s - 0.35) / 0.25)   # leather wrinkles
+    return z
+  def pxy(s, k):
+    t = 2 * math.pi * k / NS; r = rad(t) * s; return Vector((math.cos(t) * RX * r, math.sin(t) * RY * r, 0))
+  PB = bmesh.new(); puv = PB.loops.layers.uv.new('UVMap'); pcl = PB.loops.layers.color.new('Col'); RB = bmesh.new(); ruv = RB.loops.layers.uv.new('UVMap')
+  TOP, BOT = {}, {}; RB_V = {}
+  for j in range(1, NR + 1):
+    s = j / NR
+    for k in range(NS):
+      q = pxy(s, k); zt = pz(s, k); TOP[j, k] = PB.verts.new((q.x, q.y, zt)); BOT[j, k] = PB.verts.new((q.x, q.y, max(0.0, zt - PT)))
+  TOP[0] = PB.verts.new((0, 0, PT)); BOT[0] = PB.verts.new((0, 0, 0))
+  def tv(j, k, D): return D[0] if j == 0 else D[j, k % NS]
+  def pcol(v):
+    s = min(1, v.co.xy.length / 0.4); m_ = 0.82 + 0.14 * noise.noise(v.co * 9 + Vector((SEED, 0, 3))) + 0.06 * noise.noise(v.co * 40)
+    m_ *= 1 - 0.38 * max(0, s - 0.6) / 0.4 - 0.15 * max(0, 0.25 - s) / 0.25   # sweat-dark where the knapper's knee and hands rest, dark dried rim
+    return (m_, m_ * 0.96, m_ * 0.9, 1)
+  for j in range(NR):
+    for k in range(NS):
+      for D, flip in ((TOP, False), (BOT, True)):
+        vs = [tv(j, k, D), tv(j + 1, k, D), tv(j + 1, k + 1, D), tv(j, k + 1, D)]
+        vs = list(dict.fromkeys(vs)); vs = vs[::-1] if flip else vs
+        if flip:   # underside = hair side (shows where the rim curls up)
+          f = RB.faces.new([RB_V.setdefault(v, RB.verts.new(v.co.copy())) for v in vs])
+          for l in f.loops: l[ruv].uv = (l.vert.co.x / 0.3, l.vert.co.y / 0.3)
+          continue
+        f = PB.faces.new(vs)
+        for l in f.loops: c_ = l.vert.co; rd = c_.xy.normalized() if c_.xy.length > 1e-6 else Vector((0, 0)); l[puv].uv = ((c_.x + rd.x * c_.z * 2) / 0.5, (c_.y + rd.y * c_.z * 2) / 0.5); l[pcl] = pcol(l.vert) if not flip else (0.6, 0.58, 0.55, 1)
+  # rim: the cut edge with the hair showing past it (hair side down), a short fringe of hair out from under the edge
+  for k in range(NS):
+    a, b = TOP[NR, k], TOP[NR, (k + 1) % NS]; c, d = BOT[NR, (k + 1) % NS], BOT[NR, k]
+    o1 = pxy(1.0, k) * 1.018; o2 = pxy(1.0, k + 1) * 1.018
+    fa = RB.verts.new((o1.x, o1.y, max(0.0005, d.co.z + 0.0015))); fb = RB.verts.new((o2.x, o2.y, max(0.0005, c.co.z + 0.0015)))
+    va, vb = [RB.verts.new(v.co.copy()) for v in (a, b)]; vc, vd = [RB_V.setdefault(v, RB.verts.new(v.co.copy())) for v in (c, d)]
+    for q in ((va, fa, fb, vb), (fa, vd, vc, fb)):
+      f = RB.faces.new(q)
+      for l in f.loops: co = l.vert.co; l[ruv].uv = ((math.atan2(co.y, co.x) + 3.2) * 0.6, co.z * 20 + co.xy.length * 3)
+  bmesh.ops.recalc_face_normals(RB, faces=RB.faces)
+  if sum(f.normal.z * f.calc_area() for f in RB.faces) > 0:   # underside faces down, band faces out
+    for f in RB.faces: f.normal_flip()
+  def m_pad():
+    n = 1024; f = fbm(n, 221, 6, 3); g = fbm(n, 222, 5, 6); nap = fbm(n, 223, 3, 90); y, x = np.mgrid[0:n, 0:n] / n
+    smoke = np.clip(fbm(n, 224, 4, 2) * 1.8, -1, 1)
+    sc_ = np.zeros((n, n), np.float32); g_ = np.random.default_rng(225)
+    for _ in range(140):   # scuffs and scratches where flakes and the hammerstone have been dragged
+      cx, cy, a, L = g_.random(), g_.random(), g_.uniform(0, math.pi), g_.uniform(0.01, 0.06)
+      d = np.abs((x - cx) * math.sin(a) - (y - cy) * math.cos(a)); t = (x - cx) * math.cos(a) + (y - cy) * math.sin(a)
+      sc_ = np.maximum(sc_, np.exp(-(d / 0.0012) ** 2) * (np.abs(t) < L) * g_.uniform(0.3, 1))
+    wr = 1 - np.abs(fbm(n, 226, 5, 5)); wr = np.clip((wr - 0.82) / 0.18, 0, 1) ** 2   # creases
+    col = np.array((0.30, 0.2, 0.11))[None, None] * (0.72 + 0.3 * f[..., None] + 0.08 * nap[..., None])
+    col *= (1 - 0.35 * np.clip(smoke, 0, 1))[..., None]; col *= (1 - 0.08 * wr)[..., None]; col = col * (1 - 0.25 * sc_[..., None]) + 0.25 * sc_[..., None] * np.array((0.4, 0.3, 0.2))
+    return img_mat('hide pad flesh side', col, 0.82 + 0.08 * nap - 0.1 * sc_, h=0.5 * f + 0.15 * nap - 0.3 * wr - 0.2 * sc_, bump=4.0, tile=0.5)
+  padmat = FM.vc_mat(m_pad())
+  PB.normal_update(); RB.normal_update()
+  print('PADUV', uvfix.fix_collapsed(PB)); obj('hide_pad', PB, padmat); obj('hide_pad_hair_edge', RB, K.tint(K.mat('pad_hair', 'curly_teddy_natural'), (0.06, 0.042, 0.03)))
+  def pad_top(p): return PT   # items sit in the flat middle (s < 0.55)
+  # ------------------------------------------------------------------ flakes and chips
+  def flake(Acc_, c, yaw, L, W, Tm, seed, flipv=False, na=8, nb=10):
+    r2 = random.Random(seed); ridges = sorted(r2.uniform(-0.45, 0.45) for _ in range(r2.choice((1, 1, 2))))
+    bend = r2.uniform(0.04, 0.12) * Tm * 10; w0 = r2.uniform(0.12, 0.3); peak = r2.uniform(0.45, 0.7)
+    cps = {side: [(0.0, w0)] + sorted((r2.uniform(0.15, 0.85), r2.uniform(0.55, 1.0)) for _ in range(r2.randint(2, 3))) + [(1.0, r2.uniform(0.02, 0.25))] for side in (-1, 1)}
+    def ws(b, side):   # straight runs between a few corners: flakes break along facets, not smooth ovals
+      c_ = cps[side]
+      for (b0, h0), (b1, h1) in zip(c_, c_[1:]):
+        if b0 <= b <= b1: return W * (h0 + (h1 - h0) * (b - b0) / max(1e-6, b1 - b0))
+      return W * c_[-1][1]
+    def prof(a):
+      pts = [(-1.0, 0.0)] + [(rr, 1.0 - 0.12 * i) for i, rr in enumerate(ridges)] + [(1.0, 0.0)]
+      for (a0, h0), (a1, h1) in zip(pts, pts[1:]):
+        if a0 <= a <= a1: t = (a - a0) / max(1e-6, a1 - a0); return (h0 + (h1 - h0) * t) * (1 - 0.18 * math.sin(math.pi * t))   # facets are concave scars
+      return 0.0
+    def td(b): return Tm * (1 - b) ** 0.9 * (0.7 + 0.3 * min(1, b / 0.2))
+    def tb(b, a): return Tm * 0.45 * math.exp(-((b - 0.06) / 0.09) ** 2) * (1 - a * a)   # bulb of percussion
+    bm = Acc_.bm; uvl = Acc_.uv; cl = bm.loops.layers.color.get('Col') or bm.loops.layers.color.new('Col')
+    rot = Matrix.Rotation(yaw, 3, 'Z'); V = {}; TH = {}
+    for j in range(nb + 1):
+      b = j / nb
+      for i in range(na + 1):
+        a = -1 + 2 * i / na; x = a * ws(b, 1 if a > 0 else -1) + 0.03 * W * noise.noise(Vector((a * 3, b * 5, seed + 2))) * (1 - abs(a)); y = b * L
+        zo = bend * math.sin(math.pi * b) * 0.1
+        edge = i in (0, na) or j == nb
+        zt = zo if edge else zo + td(b) * prof(a) ** 0.85; zb = zo if edge else zo - tb(b, a) - 0.12 * Tm * (1 - a * a) * (1 - b)
+        if j == 0 and not edge: zt, zb = zo + 0.55 * Tm * (1 - a * a) ** 0.5, zo - 0.35 * Tm * (1 - a * a) ** 0.5   # striking platform
+        for side, z in (('t', zt), ('b', zb)):
+          if side == 'b' and edge: V['b', i, j] = V['t', i, j]; continue
+          V[side, i, j] = (x, y, z)
+        TH[i, j] = 0.0 if edge else zt - zb
+    VV = {}
+    def gv(key):
+      k = key if key in V else None
+      p = V[key]
+      if isinstance(p, tuple):
+        q = Vector(p); q.z = -q.z if flipv else q.z; vv = bm.verts.new(c + rot @ q); VV[key] = vv; V[key] = vv; vv[dl] = TH[key[1], key[2]]
+        return vv
+      return p
+    def face(keys):
+      vs = list(dict.fromkeys(gv(k) for k in keys))
+      if len(vs) < 3: return
+      if flipv: vs = vs[::-1]
+      f = bm.faces.new(vs)
+      for l in f.loops:
+        q = rot.inverted() @ (l.vert.co - c); l[uvl].uv = (0.5 + q.x / 0.1, q.y / 0.1)
+        th = l.vert[dl]; k_ = 0.3 + 0.4 * math.exp(-th / 0.0009); l[cl] = (k_, k_ * 0.94, k_ * 0.86, 1)   # thin edges show the flint's grey-brown translucency
+    for j in range(nb):
+      for i in range(na):
+        face([('t', i, j), ('t', i + 1, j), ('t', i + 1, j + 1), ('t', i, j + 1)])
+        face([('b', i, j + 1), ('b', i + 1, j + 1), ('b', i + 1, j), ('b', i, j)])
+    for i in range(na): face([('t', i, 0), ('b', i, 0), ('b', i + 1, 0), ('t', i + 1, 0)])
+  FA = FM.Acc(); dl = FA.bm.verts.layers.float.new('th')
+  placed = []
+  def free_spot(rmin, rmax, cl_, tries=60):
+    for _ in range(tries):
+      a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(rmin, rmax); p = Vector((math.cos(a) * r * RX / 0.42, math.sin(a) * r * RY / 0.42 * 0.9, 0))
+      if all((p - q).length > cl_ + rq for q, rq in placed): return p
+    return None
+  CORE_AT = Vector((-0.06, 0.03, 0)); placed.append((CORE_AT, 0.07)); HS_AT = Vector((0.14, -0.05, 0)); placed.append((HS_AT, 0.075))
+  nfl = 0
+  for k in range(11):
+    L = rnd.uniform(0.035, 0.075); W = L * rnd.uniform(0.3, 0.5); p = free_spot(0.05, 0.2, L * 0.55)
+    if p is None: continue
+    placed.append((p, L * 0.55)); Tm = L * rnd.uniform(0.09, 0.14)
+    flake(FA, p - Matrix.Rotation(0, 3, 'Z') @ Vector((0, 0, 0)), rnd.uniform(0, 6.3), L, W, Tm, SEED * 100 + k, flipv=rnd.random() < 0.25); nfl += 1
+  for k in range(16):
+    L = rnd.uniform(0.008, 0.018); p = free_spot(0.03, 0.24, 0.012)
+    if p is None: continue
+    placed.append((p, 0.01)); flake(FA, p, rnd.uniform(0, 6.3), L, L * rnd.uniform(0.6, 1.0), L * 0.12, SEED * 100 + 50 + k, na=4, nb=4)
+  # sit every flake on the pad: lowest point of each connected piece onto the pad top
+  bmesh.ops.recalc_face_normals(FA.bm, faces=FA.bm.faces)
+  seenf = set()   # recalc can leave a thin shell inside-out: flip any with negative signed volume (qa/inverted.py)
+  for f0 in FA.bm.faces:
+    if f0 in seenf: continue
+    shell, st = [], [f0]; seenf.add(f0)
+    while st:
+      f = st.pop(); shell.append(f)
+      for e in f.edges:
+        for g in e.link_faces:
+          if g not in seenf: seenf.add(g); st.append(g)
+    vol = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) for f in shell for i in range(1, len(f.verts) - 1))
+    if vol < 0: bmesh.ops.reverse_faces(FA.bm, faces=shell)
+  seen = set()
+  for v0 in FA.bm.verts:
+    if v0 in seen: continue
+    isl, st = [], [v0]; seen.add(v0)
+    while st:
+      v = st.pop(); isl.append(v)
+      for e in v.link_edges:
+        o_ = e.other_vert(v)
+        if o_ not in seen: seen.add(o_); st.append(o_)
+    dz = pad_top(None) + 0.0003 - min(v.co.z for v in isl)
+    for v in isl: v.co.z += dz
+  fl_o = obj('flint_flakes', FA.bm, FL)
+  for p_ in fl_o.data.polygons: p_.use_smooth = False
+  # ------------------------------------------------------------------ core: nodule worked down by scars
+  CB = bmesh.new(); cuv = CB.loops.layers.uv.new('UVMap'); ccl = CB.loops.layers.color.new('Col')
+  bmesh.ops.create_icosphere(CB, subdivisions=4, radius=1.0)
+  for v in CB.verts:
+    d = v.co.normalized(); v.co = Vector((d.x * 0.058, d.y * 0.047, d.z * 0.043)) * (1 + 0.16 * noise.noise(d * 1.4 + Vector((SEED, 3, 0))) + 0.05 * noise.noise(d * 4 + Vector((0, SEED, 5))))
+  for f in CB.faces: f.material_index = 0
+  sid = CB.faces.layers.int.new('scar'); scars = {}
+  cdir = Vector((-0.5, 0.4, 0.75)).normalized()
+  dirs = [Vector((0.05, -0.1, -1)).normalized()]
+  while len(dirs) < 26:
+    d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+    if d.dot(cdir) > 0.62: continue
+    if any(d.dot(q) > 0.93 for q in dirs): continue
+    dirs.append(d)
+  dirs = dirs[1:] + dirs[:1]   # the flat base it sits on is cut last: a clean plane through every scar (no slivers)
+  for si, d in enumerate(dirs, 1):
+    base = si == len(dirs)
+    top = max(v.co.dot(d) for v in CB.verts); o = top - (0.012 if base else rnd.uniform(0.004, 0.011))
+    res = bmesh.ops.bisect_plane(CB, geom=CB.verts[:] + CB.edges[:] + CB.faces[:], dist=1e-6, plane_co=d * o, plane_no=d, clear_outer=True)
+    cut = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+    if not cut: continue
+    nf = bmesh.ops.holes_fill(CB, edges=cut, sides=0)['faces']
+    if not nf: continue
+    for f in nf: f.material_index = 1; f[sid] = si
+    e1 = d.orthogonal().normalized(); e1 = Matrix.Rotation(rnd.uniform(0, 6.3), 3, d) @ e1; e2 = d.cross(e1)
+    rim = [v for f in nf for v in f.verts]; Rc = max((v.co - d * v.co.dot(d)).length for v in rim) if rim else 0.02
+    scars[si] = (d, e1, e2, Rc, d * o)
+    tri = bmesh.ops.triangulate(CB, faces=[f for f in nf if f.is_valid], quad_method='BEAUTY', ngon_method='EAR_CLIP')['faces']   # ear clipping: scar outlines are concave
+    for f in tri: f.material_index = 1; f[sid] = si
+  bmesh.ops.recalc_face_normals(CB, faces=CB.faces)
+  for f in CB.faces:
+    for l in f.loops:
+      if f.material_index == 1 and f[sid] in scars:
+        d, e1, e2, Rc, c0 = scars[f[sid]]; q = l.vert.co - c0; l[cuv].uv = (0.5 + q.dot(e1) / 0.1, (q.dot(e2) + Rc) / 0.1)
+        k_ = 0.32 + 0.05 * noise.noise(l.vert.co * 60); l[ccl] = (k_, k_ * 0.95, k_ * 0.88, 1)
+      else:
+        c_ = l.vert.co; ax = max(range(3), key=lambda i: abs(f.normal[i])); l[cuv].uv = [(c_.y * 8, c_.z * 8), (c_.x * 8, c_.z * 8), (c_.x * 8, c_.y * 8)][ax]
+        k_ = 0.8 + 0.2 * noise.noise(c_ * 50 + Vector((SEED, 1, 2))); l[ccl] = (k_, k_ * 0.97, k_ * 0.93, 1)
+  zmin = min(v.co.z for v in CB.verts)
+  for v in CB.verts: v.co += CORE_AT + Vector((0, 0, pad_top(None) + 0.0003 - zmin))
+  me = bpy.data.meshes.new('flint_core'); CB.to_mesh(me); CB.free(); me.materials.append(CX); me.materials.append(FL)
+  co_ = bpy.data.objects.new('flint_core', me); sc.collection.objects.link(co_); co_.parent = root
+  for p_ in me.polygons: p_.use_smooth = False
+  # ------------------------------------------------------------------ hammerstone: scanned river cobble (decimated)
+  PHS = os.environ.get('HAMMERSTONE', '/tmp/ph_knap/stone_01/stone_01_2k.gltf')
+  before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=PHS); new = [o for o in bpy.data.objects if o not in before]
+  hs = [o for o in new if o.type == 'MESH'][0]
+  for o in new:
+    if o is not hs: bpy.data.objects.remove(o)
+    hs.data.materials.clear(); hs.data.materials.append(FM.vc_mat(K.tint(K.mat('cobble', 'rock_boulder_dry'), (0.3, 0.29, 0.27))))
+  hb = bmesh.new(); hb.from_mesh(hs.data); huv = hb.loops.layers.uv.verify(); hcl = hb.loops.layers.color.new('Col')
+  for f in hb.faces:
+    n_ = f.normal; ax = max(range(3), key=lambda i: abs(n_[i]))
+    for l in f.loops:
+      c_ = l.vert.co; l[huv].uv = ((c_.y, c_.z), (c_.x, c_.z), (c_.x, c_.y))[ax]; l[huv].uv = (l[huv].uv[0] * 3, l[huv].uv[1] * 3)
+      k_ = 0.85 + 0.15 * noise.noise(c_ * 30); l[hcl] = (k_, k_, k_ * 0.97, 1)
+  hb.to_mesh(hs.data); hb.free()
+  for ca_ in list(hs.data.color_attributes):
+    if ca_.name != 'Col': hs.data.color_attributes.remove(ca_)
+  hs.parent = None; hs.matrix_world = Matrix.Identity(4); hs.name = 'hammerstone'
+  md = hs.modifiers.new('dec', 'DECIMATE'); md.ratio = 0.035; bpy.context.view_layer.objects.active = hs; bpy.ops.object.modifier_apply(modifier='dec')
+  S_ = 0.78; hs.data.transform(Matrix.Scale(S_, 4))
+  zmin = min(v.co.z for v in hs.data.vertices); hs.data.transform(Matrix.Translation(Vector((0, 0, -zmin))))
+  hs.location = HS_AT + Vector((0, 0, pad_top(None) + 0.0003)); hs.rotation_euler = (0, 0, rnd.uniform(0, 6.3)); hs.parent = root
+  K.marker('use_knap', CORE_AT + Vector((0, 0, 0.06)), 'craft', {'craft': 'knapping', 'tool': 'hammerstone', 'makes': ['flake', 'blade', 'scraper']})
+  K.marker('use_sit', Vector((0, -0.45, 0)), 'sit', {'floor': True})
+  TW.update(type='knapping_kit', state='flint core part-worked, %d flakes + chips struck off it, hammerstone' % nfl, area_m=[2 * RX, 2 * RY],
+            materials=['leather_white', 'curly_teddy_natural', 'stone_01 (scan)', 'flint (baked)'], bedded_m=0.0)
+
 root['tw'] = json.dumps(TW)
 for _o in bpy.data.objects:
   if _o.type == 'MESH' and len(_o.data.color_attributes) and not _o.data.color_attributes.active_color:
