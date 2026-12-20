@@ -217,7 +217,8 @@ export function aimSun(s: Sky, centre: THREE.Vector3, radius: number) {
 // field shots, 0 = off for studio). Renders a 32x32 linear copy every few frames, tone maps it on the CPU with the same
 // curve, and eases toward the target (an eye adapts in about a second). Limits +-2 EV like the pipeline.
 export class Meter {
-  target = 0.44; offset = 0; private rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }); private buf = new Uint16Array(32 * 32 * 4); private n = 0;
+  // cap: per-pixel luma ceiling for the average (field views 0.7: a white sky no longer pushes the ground to black)
+  target = 0.44; offset = 0; cap = 1; private rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }); private buf = new Uint16Array(32 * 32 * 4); private n = 0;
   update(renderer: THREE.WebGLRenderer, look: Look, scene: THREE.Scene, camera: THREE.Camera, baseEv: number, dt: number, instant = false) {
     if (this.target > 0 && (instant || this.n++ % 6 === 0)) {
       const prev = renderer.getRenderTarget(); renderer.setRenderTarget(this.rt); renderer.render(scene, camera);
@@ -225,7 +226,7 @@ export class Meter {
       const k = Math.pow(2, baseEv + this.offset); let s = 0;
       for (let i = 0; i < 1024; i++) {
         const c = viewTransform([THREE.DataUtils.fromHalfFloat(this.buf[i * 4]) * k, THREE.DataUtils.fromHalfFloat(this.buf[i * 4 + 1]) * k, THREE.DataUtils.fromHalfFloat(this.buf[i * 4 + 2]) * k]);
-        s += 0.2126 * toSrgb(c[0]) + 0.7152 * toSrgb(c[1]) + 0.0722 * toSrgb(c[2]);
+        s += Math.min(this.cap, 0.2126 * toSrgb(c[0]) + 0.7152 * toSrgb(c[1]) + 0.0722 * toSrgb(c[2]));
       }
       const step = 1.6 * Math.log2(this.target / Math.max(s / 1024, 1e-3));
       this.offset = Math.max(-2, Math.min(2, this.offset + Math.max(-2, Math.min(2, step)) * (instant ? 1 : Math.min(1, dt * 6))));

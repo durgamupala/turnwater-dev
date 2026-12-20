@@ -17,6 +17,7 @@ export class SparkChapter {
   group = new THREE.Group(); targets: { kind: Target; pos: THREE.Vector3; root: THREE.Object3D | null }[] = [];
   aim: Target = 'old_tree'; struck: Target | null = null; private bolt: Flipbook | null = null; private bolt3: BoltMesh | null = null; private boltLight = new THREE.Color();
   private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  private hud = document.createElement('div'); private hudKey = '';
   private label = document.createElement('div'); private wasHeld = false; private t = 0; private gap = 0; private lowX = 0;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number) {}
 
@@ -37,6 +38,9 @@ export class SparkChapter {
     c.ring.rotation.x = -Math.PI / 2; c.group.add(c.ring);
     Object.assign(c.label.style, { position: 'fixed', left: '0', right: '0', bottom: '16%', textAlign: 'center', color: '#e8f0ff', font: '600 17px system-ui', letterSpacing: '.08em', textShadow: '0 0 12px #48f', pointerEvents: 'none', opacity: '0', transition: 'opacity .3s', zIndex: '5' });
     document.body.appendChild(c.label);
+    // objective, same place and style as chapter 1's
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    document.body.appendChild(c.hud);
     c.setAim('old_tree'); c.bolt.play(); c.bolt.t = 0.12;   // the strike is already falling when the chapter opens: hold to catch it
     return c;
   }
@@ -62,6 +66,10 @@ export class SparkChapter {
     this.label.style.opacity = held && live && !this.struck ? '1' : '0';
     if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
     if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
+    const step = this.struck ? 2 : held && live ? 1 : 0, key = `${step}${this.struck ?? ''}`;
+    if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, t: string) => `${step > i ? '◆' : '◇'} ${t}`;
+      this.hud.innerHTML = 'CATCH THE LIGHTNING<br>' + [mk(0, 'hold the bolt as it falls'), mk(1, 'tap where it lands: tree, wood store or clay pit')].join('<br>')
+        + (this.struck ? `<br><br>${LABEL[this.struck].toLowerCase()}` : ''); }
     this.birch?.update(dt); this.wasHeld = held;
   }
 }

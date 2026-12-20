@@ -47,7 +47,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   ctl.yaw = THREE.MathUtils.degToRad(lk[0]); ctl.pitch = THREE.MathUtils.degToRad(lk[1]);
   const eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
-  const meter = new Meter(); let first = true;
+  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true;
   if (/storm/.test(sky.time)) meter.target = 0.24;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
@@ -75,6 +75,14 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     addEventListener('pointerup', () => ch2.drop(), true); }
   // ?ch=4: chapter 4 "The Spark" (storm; Hold the bolt, tap where it lands)
   const ch4 = q.get('ch') === '4' ? await SparkChapter.load(terrain, powers, () => sky.ev) : null;
+  // ch4 opens facing the strike: stand where the old tree is in clear sight (no woods on the line), 45-160 m off
+  if (ch4 && !q.has('look') && !q.has('at')) { const tp = ch4.targets[0].pos; let best: [number, number] | null = null, bs = 1e9;
+    for (let a = 0; a < 48; a++) for (let d = 45; d <= 160; d += 15) { const x = tp.x + Math.cos(a / 48 * 6.283) * d, z = tp.z + Math.sin(a / 48 * 6.283) * d;
+      if (terrain.waterAt(x, z) > terrain.heightAt(x, z) - 0.05) continue; let w = 0;
+      for (let k = 1; k < 12; k++) { const u = k / 12; w += terrain.coverAt(x + (tp.x - x) * u, z + (tp.z - z) * u).woods; }
+      const sc = w * 10 + Math.hypot(x - CAMP.x, z - CAMP.z) * 0.01 + Math.abs(d - 80) * 0.01; if (sc < bs) { bs = sc; best = [x, z]; } }
+    if (best) { pos.set(best[0], terrain.heightAt(best[0], best[1]) + eye, best[1]); }
+    ctl.yaw = Math.atan2(-(tp.x - pos.x), -(tp.z - pos.z)); ctl.pitch = THREE.MathUtils.degToRad(4); }
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo

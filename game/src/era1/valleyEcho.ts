@@ -41,7 +41,10 @@ export class ValleyEcho {
       const n = t.normalAt(x, z); const slope = 1 - n.y; if (w < -1e3 && d < 600 && slope > vent.s) vent = { s: slope, x, z };   // the steepest bank: the cave of steam
     }
     const v = (p: { x: number; z: number }) => new THREE.Vector3(p.x, Math.max(t.heightAt(p.x, p.z), t.waterAt(p.x, p.z)), p.z);   // on the water where the stream runs
-    return [{ kind: 'lightning_tree', pos: v(best) }, { kind: 'flint_stream', pos: v(stream.s < 1e9 ? stream : CAMP.river) }, { kind: 'steam_vent', pos: v(vent) }];
+    // launch build: the warm vent waits for a steam effect that passes its photo bar (?vent shows the WIP site)
+    const out: RootSite[] = [{ kind: 'lightning_tree', pos: v(best) }, { kind: 'flint_stream', pos: v(stream.s < 1e9 ? stream : CAMP.river) }];
+    if (new URLSearchParams(location.search).has('vent')) out.push({ kind: 'steam_vent', pos: v(vent) });
+    return out;
   }
 
   static async load(t: Terrain) {
