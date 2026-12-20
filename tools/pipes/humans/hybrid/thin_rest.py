@@ -1,12 +1,15 @@
 # Thin the dressed garments inside a joined phone blend (meshes not named ama_*), after join_cards and before game_pack.
 # Weld first: glTF import splits verts at UV seams and an unwelded collapse tears the garment into shards.
 # meshopt simplify stops early on the modelled garments (many UV islands), so LOD1 kept LOD0's garment counts.
+# THIN_DROP regex deletes meshes by name (e.g. extra fur shells: 'fur_collar_ama_fur[13579]').
 # THIN_MIN 'skirt:.45' floors the ratio per name part (thin skirt tube vanished inside the leggings at .12).
 #   blender -b -P thin_rest.py -- IN.blend OUT.blend RATIO   env THIN_DROP_SEWN 1 deletes sewn lacing / ties (LOD1)
 import bpy, sys, os, bmesh
 A = sys.argv[sys.argv.index('--') + 1:]; r = float(A[2])
 bpy.ops.wm.open_mainfile(filepath=A[0]); rep = {}
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('ama_')]:
+  if os.environ.get('THIN_DROP') and __import__('re').search(os.environ['THIN_DROP'], o.name):
+    rep[o.name] = 0; bpy.data.objects.remove(o); continue
   if os.environ.get('THIN_DROP_SEWN') == '1' and ('sewn' in o.name or o.name.startswith('tie')):
     rep[o.name] = 0; bpy.data.objects.remove(o); continue
   rr = max([r] + [float(v) for k, v in (x.split(':') for x in os.environ.get('THIN_MIN', 'skirt:.45').split(',') if x) if k in o.name])

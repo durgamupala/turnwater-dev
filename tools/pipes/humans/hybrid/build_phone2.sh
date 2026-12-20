@@ -20,7 +20,7 @@ for L in 0 1; do
   $B -b -P $H/join_cards.py -- $O/r$L.blend $O/h$L.glb $O/rh$L.blend | grep -E "JOINED"
   DROP_LASHES=$DL $B -b -P $H/join_cards.py -- $O/rh$L.blend $C $O/full$L.blend | grep -E "JOINED"
   if [ $L = 0 ]; then GR=${G0:-1}; DS=0; else GR=${G1:-1}; DS=1; fi
-  if [ "$GR" != "1" ]; then THIN_DROP_SEWN=$DS $B -b -P $H/thin_rest.py -- $O/full$L.blend $O/full$L.blend $GR | grep THIN_REST; fi
+  if [ "$GR" != "1" ]; then THIN_DROP_SEWN=$DS THIN_DROP=$([ $L = 0 ] && echo "${DROP0:-}" || echo "${DROP1:-}") $B -b -P $H/thin_rest.py -- $O/full$L.blend $O/full$L.blend $GR | grep THIN_REST; fi
   $B -b -P $H/game_pack.py -- $O/full$L.blend $O/raw_lod$L.glb 2048 1024 | grep GAME_PACK
   $GT meshopt $O/raw_lod$L.glb $O/ama_phone_lod$L.glb | tail -1
 done
