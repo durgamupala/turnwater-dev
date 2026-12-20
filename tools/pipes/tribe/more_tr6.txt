@@ -1,4 +1,3 @@
 # tribe follow-up jobs for pod tr6 (pod.sh runs each name once, in order)
 babycopy: for f in /workspace/results/tribebaby/t_baby/raw_*.glb; do cp $f ${f/raw_/baby_}; done; ls -la /workspace/results/tribebaby/t_baby/
 heads1: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeB/people --best /workspace/results/tribeB/final/best.json
-headsA: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeA_heads/people --crops /workspace/src/tools/pipes/tribe/headcrops_A --denoise 0.6
