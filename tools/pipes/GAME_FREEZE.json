@@ -590,9 +590,9 @@
   "wild_horse": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "decided": "2026-12-13T02:46Z",
-   "glb": "pipes/p96/results/nature1h/final/wild_horse.glb",
-   "source": "newest pod final"
+   "decided": "2026-12-20T12:15Z",
+   "glb": "pipes/nature19/wild_horse.glb",
+   "source": "nature CPU build 20 Dec from the p49 horse the owner liked (flb540 f4421a0d; 3 LODs, strand-card mane/tail, 7 clips). Replaces p96 nature1h c0 (photo -6.18, carved look, pink forelock, white hooves)."
   },
   "footprint_sand": {
    "status": "final",
