@@ -62,16 +62,70 @@ def m_meat():
   return img_mat('dried meat', col, 0.55 - 0.15 * fat + 0.05 * f, h=fib * 0.4 + f * 0.6, bump=2.0)
 
 def m_fish():
-  n = 512; f = fbm(n, 21 + SEED); y = np.mgrid[0:n, 0:n][0] / n; x = np.mgrid[0:n, 0:n][1] / n
-  scale = np.abs(np.sin(math.pi * (x * 70 + y * 35))) * np.abs(np.sin(math.pi * (x * 70 - y * 35)))
-  col = np.array((0.11, 0.095, 0.075))[None, None] * (1 + 0.5 * f[..., None]) * (0.85 + 0.3 * scale[..., None])
-  return img_mat('dried fish skin', col, 0.62 + 0.1 * f, h=scale * 0.4 + f * 0.3, bump=1.5)
+  # skin of a split smoked/dried fish, uv unit per half (u across, 0 = back edge; v along, 0 = tail): dark bronze back,
+  # silver-gold flank, fine scale lattice, a dark lateral line; low roughness so it catches light as real skin does
+  n = 512; f = fbm(n, 21 + SEED); y, x = np.mgrid[0:n, 0:n] / n
+  scale = np.abs(np.sin(math.pi * (x * 40 + y * 60))) * np.abs(np.sin(math.pi * (x * 40 - y * 60)))
+  back = np.clip(1 - x / 0.35, 0, 1) ** 1.5; lat = np.exp(-((x - 0.45 - 0.03 * np.sin(y * 6)) / 0.015) ** 2)
+  base = np.array((0.17, 0.13, 0.075))[None, None] * (1 - back[..., None]) + np.array((0.04, 0.033, 0.024))[None, None] * back[..., None]
+  col = base * (0.8 + 0.35 * f[..., None]) * (0.85 + 0.25 * scale[..., None]) * (1 - 0.4 * lat[..., None])
+  return img_mat('smoked fish skin', col, 0.32 + 0.12 * f, h=scale * 0.5 + f * 0.2, bump=1.2)
 
 def m_flesh():
-  n = 256; f = fbm(n, 31 + SEED); y = np.mgrid[0:n, 0:n][0] / n
-  flake = 0.5 + 0.5 * np.sin(2 * math.pi * (y * 26 + 1.5 * fbm(n, 32, 3, 2)))
-  col = np.array((0.24, 0.115, 0.04))[None, None] * (0.8 + 0.4 * f[..., None] + 0.04 * flake[..., None])
-  return img_mat('dried fish flesh', col, 0.65 + 0.05 * f, h=flake * 0.08 + f * 0.4, bump=1.2)
+  # the cut face: smoked flesh in W-shaped muscle blocks (myomeres) parted by pale fat lines, the backbone channel
+  # down the middle, edges darker where the smoke took hardest
+  n = 512; f = fbm(n, 31 + SEED); y, x = np.mgrid[0:n, 0:n] / n
+  chev = y * 11 + 0.9 * np.abs(x - 0.5) + 0.15 * fbm(n, 32, 3, 3)
+  fat = np.exp(-((chev - np.round(chev)) / 0.05) ** 2)
+  spine = np.exp(-((x - 0.5) / 0.03) ** 2); edge = np.clip(1 - np.minimum(x, 1 - x) / 0.12, 0, 1) ** 1.5
+  col = np.array((0.30, 0.12, 0.045))[None, None] * (0.85 + 0.3 * f[..., None])
+  col = col * (1 - 0.55 * fat[..., None]) + np.array((0.42, 0.27, 0.15))[None, None] * 0.55 * fat[..., None]
+  col = col * (1 - 0.45 * spine[..., None]) * (1 - 0.45 * edge[..., None])
+  return img_mat('smoked fish flesh', col, 0.42 + 0.1 * f - 0.08 * fat, h=-fat * 0.6 - spine * 0.8 + f * 0.3, bump=1.5)
+
+def fish_half(x, side, top, L, wmax, seed, lean, twist):
+  """one half of a split fish hanging from the pole: tail wrist at the top, blunt shoulder cut at the bottom. A closed
+  shell: flat-ish cut face (flesh) out, skin face rounded toward the pole. Returns (bm_flesh, bm_skin)."""
+  NU, NV = 7, 14; out = []
+  def W(s): return 0.045 + (wmax - 0.045) * math.sin(math.pi / 2 * min(1, s / 0.6)) ** 1.2 * (1 - 0.25 * max(0, (s - 0.75) / 0.25))
+  def T(s): return 0.006 + 0.02 * math.sin(math.pi * min(1, s / 0.95) * 0.85)
+  ys = Vector((0, side, 0)); xs = Vector((math.cos(twist), math.sin(twist) * 0.3, 0)).normalized()
+  def P(i, j, face):
+    s = j / NV; u = i / NU; w = W(s); xx = (u - 0.5) * w
+    xx += 0.004 * noise.noise(Vector((u * 3, s * 5, seed)))   # ragged knife edges
+    th = T(s) * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2))
+    curl = 0.02 * (2 * u - 1) ** 2   # the cut face cups a little as it dries
+    base = top + xs * xx + ys * (lean * s * L + 0.01 * math.sin(math.pi * s) + 0.01 * noise.noise(Vector((s * 2, seed, 1)))) - Vector((0, 0, s * L))
+    return base + ys * (curl * (1 if face == 0 else 1) + (0.0 if face == 0 else -th))
+  for face in (0, 1):
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); V = {}
+    for j in range(NV + 1):
+      for i in range(NU + 1):
+        if face == 1 and i in (0, NU): continue
+        V[i, j] = bm.verts.new(P(i, j, face))
+    out.append((bm, uv, V))
+  (bf, uvf, VF), (bs, uvs, VS) = out
+  for j in range(NV + 1):   # skin shares the edge rows with the flesh: make them in the skin mesh too (same positions)
+    for i in (0, NU): VS[i, j] = bs.verts.new(VF[i, j].co.copy())
+  for j in range(NV):
+    for i in range(NU):
+      q = [VF[i, j], VF[i + 1, j], VF[i + 1, j + 1], VF[i, j + 1]]
+      if side < 0: q = q[::-1]
+      f = bf.faces.new(q)
+      for l in f.loops:
+        k = [kk for kk, vv in VF.items() if vv is l.vert][0]; l[uvf].uv = (k[0] / NU, k[1] / NV)
+      q = [VS[i, j], VS[i + 1, j], VS[i + 1, j + 1], VS[i, j + 1]]
+      if side > 0: q = q[::-1]
+      f = bs.faces.new(q)
+      for l in f.loops:
+        k = [kk for kk, vv in VS.items() if vv is l.vert][0]; l[uvs].uv = (k[0] / NU, k[1] / NV)
+  # head-end cut: close the bottom between the two faces with skin (a short band)
+  for i in range(NU):
+    q = [VS[i, NV], VS[i + 1, NV], bs.verts.new(VF[i + 1, NV].co.copy()), bs.verts.new(VF[i, NV].co.copy())]
+    if side > 0: q = q[::-1]
+    f = bs.faces.new(q)
+    for l, c in zip(f.loops, ((i / NU, 1), ((i + 1) / NU, 1), ((i + 1) / NU, 0.98), (i / NU, 0.98))): l[uvs].uv = c
+  return bf, bs
 
 def m_leaf():
   # one dead oak/hazel leaf filling the image: brown blade, paler midrib and veins, darker curled edge
@@ -343,20 +397,22 @@ if KIND.startswith('drying_rack'):
     strips(-SPAN / 2 + 0.1, SPAN / 2 - 0.1, 11, zl, 0.022, yl, 'meat_strips', meat)
   else:
     fs, ff = m_fish(), m_flesh()
-    # split fish hung by the tail over the top pole: skin out, both halves down
+    # split fish hung by the tail over the top pole: each fish opened along the back into two halves joined at the
+    # tail, the tail laid over the pole, a half hanging each side with its cut face out and its skin to the pole
     FO, FI = bmesh.new(), bmesh.new()
-    for i in range(7):
-      x = -SPAN / 2 + 0.18 + i * (SPAN - 0.36) / 6 + rnd.uniform(-0.02, 0.02); w = rnd.uniform(0.15, 0.19)
-      la = rnd.uniform(0.34, 0.42); lb = la + rnd.uniform(-0.03, 0.03)
-      def fin(v, la=la, lb=lb):
-        L = la + lb + math.pi * RP; s = v * L; d = min(s, L - s) / max(la, lb)   # 0 at the head ends, ~1 at the tail over the pole
-        if d < 0.3: hw = 0.32 + 0.18 * math.sin(math.pi / 2 * d / 0.3)              # blunt head end out to the shoulder
-        elif d < 0.88: hw = 0.5 - 0.42 * ((d - 0.3) / 0.58) ** 1.3                 # body tapering to the wrist of the tail
-        else: hw = 0.08 + 0.3 * ((d - 0.88) / 0.12) ** 1.5                         # tail fin flaring over the pole
+    for i in range(6):
+      x = -SPAN / 2 + 0.22 + i * (SPAN - 0.44) / 5 + rnd.uniform(-0.03, 0.03); k_ = rnd.uniform(0.8, 1.15)
+      L = 0.42 * k_; wmax = 0.13 * k_ * rnd.uniform(0.9, 1.1); tw_ = rnd.uniform(-0.25, 0.25)
+      def tail(v):   # forked tail fin over the pole, widest at the pole top
+        d = abs(v - 0.5) * 2; hw = 0.5 - 0.3 * d - 0.12 * math.exp(-((v - 0.5) / 0.08) ** 2)
         return 0.5 - hw, 0.5 + hw
-      o_, i_ = drape(x - w / 2, w, zt, RP, la, lb, fin, 6, 22, SEED * 53 + i, lean=0.03, fold=0.01, t=0.007)
-      merge(FO, o_); merge(FI, i_)
-    obj('fish_flesh', FO, ff); obj('fish_skin', FI, fs)   # split fish hang cut face out, skin to the pole
+      to, ti = drape(x - 0.07 * k_, 0.14 * k_, zt, RP, 0.03, 0.03, tail, 4, 8, SEED * 53 + i, lean=0.0, fold=0.004, t=0.004)
+      merge(FI, to); merge(FI, ti)
+      for side in (-1, 1):
+        top = Vector((x, side * (RP + 0.006), zt - 0.03))
+        bf, bs = fish_half(x, side, top, L * rnd.uniform(0.95, 1.05), wmax, SEED * 61 + i * 2 + side, rnd.uniform(0.02, 0.08), tw_ + rnd.uniform(-0.1, 0.1))
+        merge(FO, bf); merge(FI, bs)
+    obj('fish_flesh', FO, ff); obj('fish_skin', FI, fs)
     strips(-SPAN / 2 + 0.1, SPAN / 2 - 0.1, 10, zl, 0.022, yl, 'meat_strips', meat)
     # a stretching frame: four poles lashed in a square, a hide laced in with thongs, leant on the rack's back
     FR = FM.Acc(); S_ = 1.45; lean_a = math.radians(18)
