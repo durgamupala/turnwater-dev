@@ -500,10 +500,9 @@ vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/too
 # Delivers: maps/ (albedo 8192 + webp, normal, clouds, mask, lights), surface_gate.json (tile_grid), planet/hydro/lights gates, veyra vs earth renders, full-disk + crescent photo verdicts.
 planetv6: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planetv6 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planetv6/maps /workspace/results/planetv6/game 4096
 # 20 Dec qwdmja (owner tap 11:44 UTC, ONE pod 4 h): era I herd animals. Pod runs with SRC_BRANCH=claude/project-thread-qwdmja,
-# ONLY='comfy|natanim[A-D]|natfur[A-C] (launched with [A-C]; D matches too)'. Delivers 4 new bodies each (open eyes, flat coat) rigged + checked, then fibre-fur views on 8 sides.
+# ONLY='comfy|natanim[A-C]|natfur[A-C]; natanimB first rigs the wolf from kept meshes if natanimA timed out'. Delivers 4 new bodies each (open eyes, flat coat) rigged + checked, then fibre-fur views on 8 sides.
 natanimA: CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimA red_deer_hind grey_wolf
-natanimD: [ -s /workspace/results/natanimA/items/grey_wolf/c3/fit/grey_wolf_static_bl.glb ] && echo 'wolf already rigged' || NOGEN=1 PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimA grey_wolf
-natanimB: PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimB wild_boar aurochs_ox
+natanimB: ( [ -s /workspace/results/natanimA/items/grey_wolf/c3/fit/grey_wolf_static_bl.glb ] && echo 'wolf already rigged' || NOGEN=1 PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimA grey_wolf ) ; PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimB wild_boar aurochs_ox
 natanimC: PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/natanimC red_deer
 natfurA: RES=1024 BL=/workspace/blender/blender bash /workspace/src/tools/pipes/nature/lab/furviews.sh /workspace/results/natanimA /workspace/results/natfurA red_deer_hind grey_wolf
 natfurB: RES=1024 BL=/workspace/blender/blender bash /workspace/src/tools/pipes/nature/lab/furviews.sh /workspace/results/natanimB /workspace/results/natfurB wild_boar aurochs_ox
