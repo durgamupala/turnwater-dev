@@ -29,7 +29,7 @@ if IN.endswith('.obj'):
   t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.links.new(t.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.7
   so.data.materials.clear(); so.data.materials.append(m)
 else:
-  bpy.ops.import_scene.gltf(filepath=IN); so = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith(('_scan', '_scan_posed')))
+  bpy.ops.import_scene.gltf(filepath=IN); so = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith(('_scan', '_scan_posed'))), None) or max((o for o in bpy.data.objects if o.type == 'MESH' and o.name != 'Icosphere'), key=lambda o: len(o.data.polygons))   # tribe rigs: mesh named <id>
   im = next(n.image for m in so.data.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
 me = so.data; M = np.array(so.matrix_world)
 V = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
@@ -184,7 +184,8 @@ co[hv] -= (vn[hv] * SIN * pull[:, None]) @ np.linalg.inv(M[:3, :3]).T; me.vertic
 src = me.materials[0]; sh = src.copy(); sh.name = 'hair_shell'; me.materials.append(sh); si = len(me.materials) - 1
 bs = next(x for x in sh.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); tx = next(x for x in sh.node_tree.nodes if x.type == 'TEX_IMAGE')
 mul = sh.node_tree.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1.0
-mul.inputs[7].default_value = (0.3, 0.28, 0.27, 1); sh.node_tree.links.new(tx.outputs['Color'], mul.inputs[6]); sh.node_tree.links.new(mul.outputs[2], bs.inputs['Base Color'])
+_st = 0.3 if (float(opt('--mel', '0.96')) > 0.8 and float(opt('--grey', '0')) < 0.3) else 0.6   # light/grey hair: a 0.3 shell read as a dark cap under pale cards (tribe elder 20 Dec)
+mul.inputs[7].default_value = (_st, _st * 0.95, _st * 0.92, 1); rep['shell_tone'] = _st; sh.node_tree.links.new(tx.outputs['Color'], mul.inputs[6]); sh.node_tree.links.new(mul.outputs[2], bs.inputs['Base Color'])
 bs.inputs['Roughness'].default_value = 0.95; bs.inputs['Specular IOR Level'].default_value = 0.05
 mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', mi); fpoly = np.array([t.polygon_index for t in me.loop_triangles])
 mi[fpoly[shellf & ~in_face(C, FC)]] = si;   # inside the face cone (hairline, jaw locks) keep the scan's own texture: darkened there it read as jagged black blocks on the forehead

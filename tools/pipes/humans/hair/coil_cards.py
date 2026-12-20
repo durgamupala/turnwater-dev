@@ -116,7 +116,7 @@ ob = bpy.data.objects.new(opt('--name', 'ama_coils'), me); bpy.context.scene.col
 m = bpy.data.materials.new(opt('--name', 'ama_coils') + '_mat'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
 tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(ATL); nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = float(opt('--cutoff', '0.35'))
 nt.links.new(tx.outputs['Alpha'], gt.inputs[0]); nt.links.new(gt.outputs[0], bs.inputs['Alpha'])   # glTF exporter -> alphaMode MASK, alphaCutoff
-mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.8' if CC['mel'] > 0.8 else '0.95')),) * 3, 1)
+mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'; mt.inputs[0].default_value = 1.0; mt.inputs[7].default_value = (*(float(opt('--tone', '0.8' if CC['mel'] > 0.8 else ('0.72' if CC.get('grey', 0) > 0.3 else '0.9'))),) * 3, 1)
 nt.links.new(tx.outputs['Color'], mt.inputs[6]); nt.links.new(mt.outputs[2], bs.inputs['Base Color'])   # -> glTF baseColorFactor: baked atlas light is too grey on a lit head
 bs.inputs['Roughness'].default_value = 0.85; bs.inputs['Specular IOR Level'].default_value = 0.0
 m.blend_method = 'CLIP' if hasattr(m, 'blend_method') else None; m.use_backface_culling = False
