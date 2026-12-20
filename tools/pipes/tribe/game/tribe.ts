@@ -114,7 +114,7 @@ export class Tribe {
       if (sl.path) for (const q of sl.path) push(q);
     }
     const n = Math.min(opts.count ?? 31, slots.length);
-    const use = slots.slice(0, n); if (man.ama && amaAt >= n && slots[amaAt]) use.push(slots[amaAt]);   // Ama always comes
+    const use = slots.slice(0, n).filter((s) => s.who); if (man.ama && amaAt >= n && slots[amaAt]?.who) use.push(slots[amaAt]);   // Ama always comes
     // fetch every distinct file at once, then build in one synchronous pass (an await per person costs a frame each)
     const files = [...new Set(use.flatMap((s) => [s.who.file, s.who.lod1 ?? s.who.file]))];
     const got = new Map<string, GLTF | null>(await Promise.all(files.map(async (f) => [f, await load(f).catch((e) => { console.warn('tribe: skip', f, e?.message); return null; })] as const)));
