@@ -67,6 +67,9 @@ M = {'rock': K.mat('rock', 'rock_face_03', breakup=True), 'rock_top': K.tint(K.m
      'fur': K.tint(K.mat('fur', 'brown_leather'), (0.8, 0.7, 0.6)), 'fur_dark': K.tint(K.mat('fur_dark', 'brown_leather'), (0.55, 0.47, 0.4)),
      'hide': K.tint(K.mat('hide', 'leather_white', breakup=True), (0.66, 0.52, 0.37)), 'skin_bag': K.tint(K.mat('skin_bag', 'brown_leather'), (0.7, 0.58, 0.48)),
      'bracken': K.tint(K.mat('bracken', 'thatch_roof_angled', breakup=True), (1.1, 0.88, 0.62))}
+if CAVE:   # caves form in limestone: a pale grey-buff rock, not the red-brown sandstone of the shelter's overhang
+  CROCK = os.environ.get('CAVE_ROCK', 'rock_boulder_dry')
+  M['rock'] = K.tint(K.mat('rock', CROCK, breakup=True), (0.76, 0.74, 0.7)); M['stone'] = K.tint(K.mat('stone', CROCK), (0.6, 0.57, 0.53))   # fallen stone carries the cave's dust and soot
 root = bpy.data.objects.new('cave_dwelling' if CAVE else 'rock_shelter_camp', None); sc.collection.objects.link(root); K.root = root
 
 # ---------------------------------------------------------------- the cliff
@@ -196,6 +199,12 @@ for x in XS:
     outer = 0.0 if CAVE and k < sum(SEG_N) else smooth(ZB * 0.8, ZB + 0.6, z) if ny < 0 else 1.0   # (cave: the inner front wall faces +y but is inside)                   # the face and top: weathered harder, joints open wider
     dsp = 0.13 * nz(p, 0.55) + 0.05 * nz(p, 1.7) + 0.016 * nz(p, 5.5) + strata(z) * abs(ny) * (0.3 if z > ZT - 0.8 else 1.0) * (1 + outer)
     dsp += outer * (0.22 * nz(p, 0.28) - 0.16 * min(1.0, joint(x)) * abs(ny))
+    if CAVE and k < SEG_N[0] - 4:                       # cave chamber: broken rock, not a smooth dome. Large bulges, sharp
+      cr = 1 - abs(nz(p, 0.75))                         # creases where joints opened, and on the vault flat scars where
+      dsp += 0.3 * nz(p, 0.3) + 0.16 * (cr ** 3 - 0.3) + 0.06 * nz(p, 2.6)   # blocks have dropped out (stepped back into the rock)
+      if nzz < -0.4:
+        sc_ = smooth(0.15, 0.3, nz(p, 0.45) + 0.12 * nz(p, 1.9)); dsp -= 0.22 * sc_ * smooth(1.2, 2.2, z)
+      dsp *= 0.55 + 0.45 * smooth(0.3, 1.6, z)          # the lower walls are worn smoother by people and dust
     dsp *= smooth(-0.05, 0.25, z)                       # the foot meets the floor clean (no lip to trip over)
     if CAVE and SEG_N[0] - 4 <= k < sum(SEG_N):         # inner front wall + arch underside near the jambs: neighbouring columns
       dsp *= 1 - 0.8 * math.exp(-((abs(x) - HM) / 0.7) ** 2)   # sample them at different heights, so relief there folds the quads
@@ -609,6 +618,36 @@ for i, x in enumerate(XS):
   vs = lump(tb, c, r_, (1.3, 1.0, 0.6), rnd.uniform(0, 6), 200 + i); rest_on_floor(vs, -0.004)
   if not clear_of_rock(vs): bmesh.ops.delete(tb, geom=vs, context='VERTS')
 uv_box(tb, 1.5); K.obj('fallen_stones', tb, M['stone'], root)
+if CAVE:   # breakdown: angular blocks that fell from the vault (the scars above), lying where they landed by the walls,
+  def block(bm_, c, r, sq, seed):   # and rubble. A block is the hull of points on a squashed ellipsoid: flat fracture faces
+    import random as _r; g_ = _r.Random(seed); pts = []
+    for _ in range(16):
+      v = Vector((g_.gauss(0, 1), g_.gauss(0, 1), g_.gauss(0, 1))).normalized() * r * g_.uniform(0.75, 1.0)
+      pts.append(bm_.verts.new(c + Vector((v.x * sq[0], v.y * sq[1], v.z * sq[2]))))
+    h_ = bmesh.ops.convex_hull(bm_, input=pts); hv_ = {v for f in h_['geom'] if isinstance(f, bmesh.types.BMFace) for v in f.verts}
+    bmesh.ops.delete(bm_, geom=[v for v in pts if v not in hv_], context='VERTS')
+    vs = list({v for f in h_['geom'] if isinstance(f, bmesh.types.BMFace) for v in f.verts}); bmesh.ops.recalc_face_normals(bm_, faces=[f for f in h_['geom'] if isinstance(f, bmesh.types.BMFace)])
+    return vs
+  bb = bmesh.new(); placed = 0; tries = 0
+  while placed < 9 and tries < 120:
+    tries += 1; xt = rnd.uniform(-HW * 0.85, HW * 0.85); p, n = wall_point(xt, 0.3)
+    if p is None: continue
+    r_ = rnd.uniform(0.28, 0.6) if placed < 6 else rnd.uniform(0.15, 0.28)
+    c = Vector((p.x, p.y, 0)) + n * (r_ * 1.25 + 0.03)
+    if not free_spot(c, r_ * 1.3) or (c - HEARTH).to_2d().length < 1.4: continue
+    vs = block(bb, c + Vector((0, 0, r_)), r_, (rnd.uniform(1.0, 1.5), rnd.uniform(0.8, 1.2), rnd.uniform(0.45, 0.7)), SEED * 100 + tries)
+    rest_on_floor(vs, -0.03)
+    if not clear_of_rock(vs): bmesh.ops.delete(bb, geom=vs, context='VERTS'); continue
+    AVOID.append((c.to_2d(), r_ * 1.3)); placed += 1
+  for i in range(70):   # rubble and spalls along the wall feet and in the corners
+    xt = rnd.uniform(-HW * 0.92, HW * 0.92); p, n = wall_point(xt, 0.2)
+    if p is None: continue
+    r_ = rnd.uniform(0.03, 0.11); c = Vector((p.x, p.y, 0)) + n * (r_ + 0.02 + abs(rnd.gauss(0, 0.25)))
+    if not free_spot(c, r_) or (c - HEARTH).to_2d().length < 1.0: continue
+    vs = block(bb, c + Vector((0, 0, r_)), r_, (1.2, 1.0, 0.6), SEED * 1000 + i); rest_on_floor(vs, -0.006)
+    if not clear_of_rock(vs): bmesh.ops.delete(bb, geom=vs, context='VERTS')
+  for v in [v for v in bb.verts if not v.link_faces]: bb.verts.remove(v)
+  uv_box(bb, 1.2); K.obj('breakdown_blocks', bb, M['stone'], root)
 
 # ---------------------------------------------------------------- where people sit, and places for the band's camp things
 K.marker('use_sit', HEARTH + Vector((0.9 * BS, -0.15, 0)), 'sit', {'height': 0.0})
