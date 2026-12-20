@@ -326,6 +326,26 @@ if HT:
     fx = np.clip((0.17 - np.abs(P[:, 0] - cx)) / 0.04, 0, 1); NP = P.copy(); NP[:, 1] += dy * fx
     Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; o.data.vertices.foreach_set('co', loc.ravel()); o.data.update()
     print('DRESS hang front', o.name, int((dy < -1e-4).sum()), 'pts, max mm', round(float(-dy.min()) * 1000, 1), flush=True)
+# TORSO WEIGHTS (20 Dec: the under-bust crease appeared only once posed - arm/clavicle weights on the chest panel
+# pulled it in as the arms came down): the front/back torso panel keeps spine weights only, fading in from the sides
+TR = E('DRESS_TORSO_RIGID', '')
+if TR:
+  x0, x1 = [float(v) for v in TR.split(',')]; cx = float((arm.matrix_world @ arm.data.bones['spine_01'].head_local).x)
+  zw = float((arm.matrix_world @ arm.data.bones['spine_01'].head_local).z); zn = float((arm.matrix_world @ arm.data.bones['neck_01'].head_local).z)
+  for o in bpy.data.objects:
+    if o.type != 'MESH' or not o.name.startswith('hide_coat_ama_long') or 'cuff' in o.name: continue
+    armg = {g.index for g in o.vertex_groups if 'upperarm' in g.name or 'clavicle' in g.name}; n_ = 0
+    for v in o.data.vertices:
+      p = o.matrix_world @ v.co; dx = abs(p.x - cx)
+      if dx > x1 or p.z > zn - 0.03 or p.z < zw - 0.1: continue
+      f = 1.0 if dx < x0 else (x1 - dx) / (x1 - x0); ws = [(g.group, g.weight) for g in v.groups]
+      tot = sum(w for _, w in ws); keep = sum(w for gi, w in ws if gi not in armg)
+      if tot <= 0 or keep <= 0 or keep >= tot - 1e-6: continue
+      for gi, w in ws:
+        nw = w * (1 - f) if gi in armg else w * ((1 - f) + f * tot / keep)
+        o.vertex_groups[gi].add([v.index], nw, 'REPLACE')
+      n_ += 1
+    print('DRESS torso rigid', o.name, n_, flush=True)
 # BELT OUT (20 Dec: skirt/tunic slivers showed through the belt): belt parts pushed out along their normals
 BP = float(E('DRESS_BELT_PUSH_MM', '0')) / 1000
 if BP > 0:
