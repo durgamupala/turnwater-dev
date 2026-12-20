@@ -677,25 +677,25 @@
   "hw_district_island": {
    "status": "prelaunch",
    "glb": "pipes/hw20/hw_district_island.glb",
-   "source": "pod p102 hw22a 4k weathered build (cand 5, FIT PASS; QA shots cut by timeout), wrapped in fit root + meshopt by Highward thread",
-   "note": "16 MB; pads unchanged"
+   "source": "pod p102 hw22a 4k weathered build (cand 5), fit root. Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking.",
+   "note": "40 MB; pads unchanged"
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
    "glb": "pipes/hw20/hw_glass_bridge.glb",
-   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
-   "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
+   "source": "pod p102 hw22b 4k weathered build (cand 5), paint/cable specularFactor 0.4, fit root. Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking.",
+   "note": "6.7 MB"
   },
   "e8_highward_tower": {
    "status": "prelaunch",
    "glb": "pipes/hw20/e8_highward_tower.glb",
-   "source": "CPU shell build 20 Dec v4 (roof units + access hatch; PR 338)",
+   "source": "CPU shell build 20 Dec v4 (16 MB). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking.",
    "note": "placeholder"
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
    "glb": "pipes/hw20/e8_highward_tower_furnished.glb",
-   "source": "CPU build 20 Dec v4, furnished (25 MB)",
+   "source": "CPU build 20 Dec v4 furnished (35 MB, dedup + 1024 resize). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking. Household contents (13 Dec builds) fail glb_audit albedo/uvcollapse; tower materials pass.",
    "note": "placeholder"
   },
   "red_deer": {

@@ -842,9 +842,9 @@
    "status": "prelaunch",
    "pipeline": "highward",
    "job": "CPU build 20 Dec, no pod",
-   "review_image": "review/highward_19dec/hw_glass_bridge_cpu_20dec.png",
-   "decided": "2026-12-20T06:30Z",
-   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-ups for its materials. By eye: suspension footbridge form reads right (towers, catenary, hangers, glass deck); white towers and pale abutments plain. Redo: weathered 4k materials (streaks, grime at seams/landings), panel variation."
+   "review_image": "review/highward_19dec/hw_glass_bridge_p102_field.png",
+   "decided": "2026-12-20T16:25Z",
+   "note": "Asset thread, by eye on p102 field shot: reads as a suspension footbridge between rock outcrops. world_rules/glb_audit/sheen PASS after spec 0.4. PRELAUNCH: photo/build FAIL only because the cable/paint material refs are not judgeable (no passing real-scan control); white towers and deck read plain."
   },
   "e8_highward_tower": {
    "status": "prelaunch",
