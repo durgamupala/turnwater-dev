@@ -1,0 +1,1 @@
+{"fwd": [0, -1, 0], "horn_z": 0.74, "horn_thin": 0.115, "head_remesh": {"al": 0.82, "voxel_m": 0.008, "shell_m": 0.03, "smooth": 0.6, "smooth_iters": 8, "overlap_al": 0.02, "crown_m": 0.135, "crown_half_m": 0.075, "horn_base_m": 0.14, "crown_keep": 0.25}, "eye": {"r_m": 0.017, "proud": 0.4}}
