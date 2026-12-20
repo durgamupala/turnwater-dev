@@ -868,6 +868,37 @@
    "review_image": "review/nature_release1_19dec/red_deer_stag_game_model_before_after_real.jpg",
    "decided": "2026-12-20T14:10Z",
    "note": "Decided by asset thread on the owner bar, by eye: stag colour and antlers read right next to a real red deer; animal_check/world_rules/glb_audit PASS. PRELAUNCH: coat reads carved/sculpted with lumpy neck mane at close range, legs a touch thick at the hock; use for herds at 30 m+. Redo: fur normal + sheen like the horse v3, smoother neck ruff."
+  },
+  "windbreak_brush": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak of stakes and leafy branches; reads real by eye. Later: more leaf variation, ground litter at the base."
+  },
+  "windbreak_hide": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. brush windbreak with hides; hides read a bit flat/stiff (no sag between stakes)."
+  },
+  "drying_rack": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Eye-checked by launch lead + asset thread: PRELAUNCH. pole rack with a hide and drying strips; strips evenly spaced and uniform."
+  },
+  "stone_fire_pit": {
+   "status": "postlaunch",
+   "pipeline": "scan (CC0)",
+   "job": "Poly Haven download 20 Dec",
+   "decided": "2026-12-20T15:10Z",
+   "note": "Real photogrammetry scan used as the ch1 camp hearth (launch lead). POSTLAUNCH: a modern-looking neat stone ring; later an era I hearth with charred logs/ash on top."
   }
  }
 }

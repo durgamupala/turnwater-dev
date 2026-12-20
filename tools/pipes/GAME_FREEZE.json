@@ -702,12 +702,34 @@
    "status": "prelaunch",
    "glb": "pipes/herd20/red_deer/red_deer.glb",
    "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)",
-   "note": "herds at 30 m+ only"
+   "note": "herds at 30 m+ only (launch lead 20 Dec)"
   },
   "aurochs_ox": {
    "status": "postlaunch",
    "glb": "pipes/ox20/aurochs_ox.glb",
-   "source": "CPU build 20 Dec (agole do0gj4 19663dc; herd20 natanimB c0 + nature/goat.py do0gj4 bf4b31c6; 8 clips)"
+   "source": "CPU build 20 Dec (agole do0gj4 19663dc; herd20 natanimB c0 + nature/goat.py do0gj4 bf4b31c6; 8 clips)",
+   "note": "keep 30 m+ from the camera at launch (launch lead 20 Dec)"
+  },
+  "windbreak_brush": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/windbreak_brush.glb",
+   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+  },
+  "windbreak_hide": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/windbreak_hide.glb",
+   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+  },
+  "drying_rack": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/drying_rack.glb",
+   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+  },
+  "stone_fire_pit": {
+   "status": "postlaunch",
+   "glb": "pipes/camp20/stone_fire_pit.glb",
+   "source": "Poly Haven CC0 scan 'Stone Fire Pit 2' (Sebastian Platen), 2k, webp+meshopt",
+   "note": "ch1 camp hearth"
   }
  },
  "ask_threads": {},
