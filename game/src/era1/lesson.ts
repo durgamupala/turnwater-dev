@@ -1,3 +1,4 @@
+import { kick } from '../juice';
 import * as THREE from 'three';
 import { loadModel, url, type Model } from '../assets';
 import { Flipbook } from '../fx';
@@ -111,7 +112,7 @@ export class LessonChapter {
   private land() {
     if (this.state === 'watch') return;   // never frozen: just another spark dying on cold ground
     const near = this.tinder.filter((t) => Math.hypot(t.m.root.position.x - this.L.x, t.m.root.position.z - this.L.z) < Math.max(0.12, Math.max(t.m.size.x, t.m.size.z) * 0.45));
-    if (near.length) { const best = near.sort((a, b) => b.dry - a.dry)[0]; this.state = 'caught'; this.emberT = 0; this.caughtOn = best.id;
+    if (near.length) { const best = near.sort((a, b) => b.dry - a.dry)[0]; this.state = 'caught'; this.emberT = 0; kick(0.3, '#ff9a40'); this.caughtOn = best.id;
       const p = best.m.root.position.clone(); p.y += best.m.size.y * 0.6; this.ember.position.copy(p); this.glow.position.copy(p); }
     else { this.state = 'watch'; this.say('IT DIES ON COLD GROUND. HOLD THE NEXT ONE'); }
   }

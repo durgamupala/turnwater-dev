@@ -1,3 +1,4 @@
+import { kick } from '../juice';
 import * as THREE from 'three';
 import { loadModel, url } from '../assets';
 import { Flipbook } from '../fx';
@@ -121,7 +122,7 @@ export class RootChapter {
       }
       if (s.site.kind === 'steam_vent') for (const j of this.jets) if (j.userData.live && Math.hypot(pos.x - j.position.x, pos.z - j.position.z) < 2.2) {
         const a = Math.atan2(pos.z - s.site.pos.z, pos.x - s.site.pos.x); pos.x += Math.cos(a) * 4; pos.z += Math.sin(a) * 4; this.say('STEAM — HOLD TIME TO PASS'); }
-      if (d < HEART) { s.found = true; s.t = 0; if (s.site.kind === 'lightning_tree' && this.bolt) { this.bolt.play(); this.boltT = 0; } this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) { setTimeout(() => this.say('NIGHT IS COMING'), 3800); setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch1' } })), 7600); } }
+      if (d < HEART) { s.found = true; s.t = 0; kick(s.site.kind === 'lightning_tree' ? 0.9 : 0.45, s.site.kind === 'lightning_tree' ? '#e8eeff' : '#ffd9a0'); if (s.site.kind === 'lightning_tree' && this.bolt) { this.bolt.play(); this.boltT = 0; } this.say(NAMES[s.site.kind]); this.drawHud(); if (this.done) { setTimeout(() => this.say('NIGHT IS COMING'), 3800); setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch1' } })), 7600); } }
     }
   }
 }

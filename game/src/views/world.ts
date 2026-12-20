@@ -1,3 +1,4 @@
+import { shake } from '../juice';
 import * as THREE from 'three';
 import { url } from '../assets';
 import { loadSky, applySky, aimSun, Meter, Look , fitFieldCamera } from '../look';
@@ -140,7 +141,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
-    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
+    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); shake(camera, dtReal);
     if (!fly) sound.update(dtReal, camera, pos, day ? day.hour : null, powers.holding, echoOn);
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
