@@ -3604,12 +3604,13 @@
     ],
     "coat": {
      "srgb": [
-      78,
-      56,
-      42
+      98,
+      70,
+      54
      ],
-     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
-     "l_keep": 0.85
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch) | qwdmja 20 Dec: [78,56,42] rendered at luma 0.06 vs real 0.16 (colour gate FIX) -> [124,88,68]",
+     "l_keep": 0.85,
+     "head_cut": 0.45
     }
    },
    "uses": [
