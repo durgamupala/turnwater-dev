@@ -398,12 +398,26 @@ def bake_lod(ob, res):
   ob.data.uv_layers['bake'].name = 'UVMap'   # same name as the cards' UV layer: joined under another name, the cards read the bake UVs (zeros) = no strands
   bpy.data.objects.remove(src); print('SHAGGY baked', ob.name, res)
 
+FAR_CUT = []
+if SPEC.get('flap_cut', {}).get('far_from_lod') is not None:   # far LODs: decimation blows the leftover thin mane flakes up into big pale chips -> cut every thin face in the hair boxes (eyes, ears kept)
+  fc_ = SPEC['flap_cut']; th = fc_.get('far_thin_m', 0.06) * SPEC.get('scale', 1)
+  ecs_ = [np.array(eo.matrix_world @ (sum((v.co for v in eo.data.vertices), Vector()) / len(eo.data.vertices))) for eo in eye_obs]
+  for f in bm.faces:
+    c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
+    b = next((b for b in SPEC.get('boxes', []) if b['name'] in fc_.get('boxes', ['mane', 'forelock']) and b['al'][0] - fc_.get('pad_al', 0.03) <= al_ <= b['al'][1] and b['z'][0] - fc_.get('pad_z', 0.1) <= zf_ <= b['z'][1]), None)
+    if b is None or zf_ > fc_.get('ear_z', {}).get(b['name'], 2.0): continue
+    if ecs_ and min(np.linalg.norm(np.array(c[:]) - e_) for e_ in ecs_) < fc_.get('eye_keep_m', 0.09) * SPEC.get('scale', 1): continue
+    if bvh.ray_cast(c - f.normal * 1e-3, -f.normal, th)[0] is not None: FAR_CUT.append(f.index)
+  print('SHAGGY far-LOD flake faces', len(FAR_CUT))
 lods = []
 for li, (btris, ncards, segs, nshort) in enumerate(SPEC['lod']):
   ob = body.copy(); ob.data = body.data.copy(); bpy.context.scene.collection.objects.link(ob); ob.name = '%s_LOD%d' % (ID, li); ob.parent = body.parent; ob.matrix_world = body.matrix_world
   tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
   if btris < tris:
-    bmw = bmesh.new(); bmw.from_mesh(ob.data); bmesh.ops.remove_doubles(bmw, verts=bmw.verts, dist=1e-5)
+    bmw = bmesh.new(); bmw.from_mesh(ob.data)
+    if FAR_CUT and li >= SPEC['flap_cut']['far_from_lod']:
+      bmw.faces.ensure_lookup_table(); bmesh.ops.delete(bmw, geom=[bmw.faces[i] for i in FAR_CUT], context='FACES'); bmesh.ops.delete(bmw, geom=[v for v in bmw.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.remove_doubles(bmw, verts=bmw.verts, dist=1e-5)
     if li >= SPEC.get('drop_loose_from_lod', 99):   # far LODs: the scan's loose mesh-hair ribbons can't collapse and eat the whole budget (body folds to a box); hair cards replace them
       bmw.faces.ensure_lookup_table(); seen = set(); parts = []
       for f0 in bmw.faces:

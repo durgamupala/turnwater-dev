@@ -25,7 +25,7 @@
  "clump": 3,
  "strands": 70,
  "tip_gather": 0.6,
- "tip_bleach": 0.7,
+ "tip_bleach": 0.3,
  "zones": {},
  "short": {
   "len": 0.05,
@@ -140,7 +140,10 @@
   },
   "z_min": {
    "forelock": 0.86
-  }
+  },
+  "far_from_lod": 0,
+  "far_thin_m": 0.06,
+  "eye_keep_m": 0.09
  },
  "body_coat": {
   "srgb": [
@@ -231,17 +234,17 @@
   ]
  },
  "card_srgb": [
-  42,
-  33,
-  27
+  36,
+  28,
+  23
  ],
- "edge_light": 0.6,
+ "edge_light": 0.2,
  "coat_normal": {
   "res": 512,
   "tile": 24,
   "strength": 1.5,
   "map_strength": 0.35,
-  "sheen": 0.1,
+  "sheen": 0.0,
   "sheen_rough": 0.45,
   "sheen_srgb": [
    230,
