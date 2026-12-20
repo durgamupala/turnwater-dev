@@ -50,9 +50,30 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   // centre the meshes on their bounds instead, so a centred model is moved back into its use-point frame.
   const toUseFrame = (m: Model) => { m.root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m.root);
     if (b.min.x < -1) { const d = new THREE.Vector3(-b.min.x, 0, -b.max.z); for (const c of m.root.children) c.position.add(d); } return m; };
-  const isl = toUseFrame(await loadModel('hw_district_island'));
+  // deck surface detail (game-side, launch lead 20 Dec: the baked deck read as blank white concrete): on the island's
+  // baked atlas, upward faces at deck height get a world-planar real paving scan (Poly Haven concrete_pavement_02, 1.8 m
+  // tile; slab joints, stains) where the bake is pale, and an asphalt scan (asphalt_02) where it is the dark track band.
+  // Pale deck goes to linear albedo ~0.30 (was near-white); the band keeps its own brightness, gains texture. ?pave=0 off
+  const texL = new THREE.TextureLoader(); const tex = (f: string) => { const t = texL.load(url('tex/pbr/' + f)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  const pave = q.get('pave') === '0' ? null : { tPave: { value: tex('hw_pave_d.webp') }, tAsph: { value: tex('hw_asph_d.webp') } };
+  let nDeck = 0; const deckDetail = (m: Model) => { if (!pave) return; m.root.traverse((o) => { const mm = o as THREE.Mesh; if (!mm.isMesh) return;
+    const mats = Array.isArray(mm.material) ? mm.material : [mm.material];
+    for (const mt of mats) { if (!/^baked_lacquer/.test(mt.name) || mt.userData.deck) continue; mt.userData.deck = true;
+      mt.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, pave);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDk; varying float vDkUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDk = position; vDkUp = normal.y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDk; varying float vDkUp; uniform sampler2D tPave, tAsph;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          { float dk = (1.0 - smoothstep(0.08, 0.14, abs(vDk.y - 370.0))) * smoothstep(0.86, 0.97, vDkUp);
+            if (dk > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              vec3 pv = texture2D(tPave, vDk.xz / 1.8).rgb; float pl = dot(pv, vec3(0.2126, 0.7152, 0.0722)); pv = mix(vec3(pl), pv, 0.45) * (0.21 / 0.208);
+              vec3 as = texture2D(tAsph, vDk.xz / 3.0).rgb * (lum / 0.11);
+              diffuseColor.rgb = mix(diffuseColor.rgb, pv, smoothstep(0.16, 0.23, lum) * dk);
+              diffuseColor.rgb = mix(diffuseColor.rgb, as, (1.0 - smoothstep(0.1, 0.15, lum)) * dk); }
+             }`); };
+      mt.customProgramCacheKey = () => 'hwdeck'; mt.needsUpdate = true; nDeck++; } }); if (q.has('dbg')) console.log('deck mats', nDeck); };
+  const isl = toUseFrame(await loadModel('hw_district_island')); deckDetail(isl);
   const A = isl.root; city.add(A); addWalk(isl);
-  const islB = toUseFrame(await loadModel('hw_district_island')); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
+  const islB = toUseFrame(await loadModel('hw_district_island')); deckDetail(islB); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
   // the glass bridge streams in right after the first frame (it is the walk's end, not the spawn view; keeps the phone first load under 60 MB)
   const brG = new THREE.Group(); brG.position.copy(bridgePos); city.add(brG); const brBox = new THREE.Box3();
 
