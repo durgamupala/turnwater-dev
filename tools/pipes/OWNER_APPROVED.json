@@ -861,6 +861,14 @@
    "job": "CPU build 20 Dec",
    "decided": "2026-12-20T14:05Z",
    "note": "Furnished variant of e8_highward_tower (848 of 876 slots). Same look verdict as the shell; interiors not eye-checked."
+  },
+  "red_deer": {
+   "status": "prelaunch",
+   "pipeline": "nature",
+   "job": "CPU re-rig 20 Dec",
+   "review_image": "review/nature_release1_19dec/red_deer_stag_game_model_before_after_real.jpg",
+   "decided": "2026-12-20T14:10Z",
+   "note": "Decided by asset thread on the owner bar, by eye: stag colour and antlers read right next to a real red deer; animal_check/world_rules/glb_audit PASS. PRELAUNCH: coat reads carved/sculpted with lumpy neck mane at close range, legs a touch thick at the hock; use for herds at 30 m+. Redo: fur normal + sheen like the horse v3, smoother neck ruff."
   }
  }
 }
