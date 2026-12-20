@@ -69,9 +69,9 @@
   ],
   "trees": 8,
   "skin": [
-   0.26,
-   0.25,
-   0.235
+   0.215,
+   0.215,
+   0.21
   ],
   "spec_level": 0.5,
   "rough_min": 0.3,
@@ -151,8 +151,11 @@
   ],
   "keel_tones": [
    1.0,
+   0.92,
+   1.07,
    0.96,
-   1.04
+   1.03,
+   0.89
   ],
   "keel_strips": 6,
   "keel_rough": 0.75,
@@ -167,8 +170,11 @@
   "keel_scan": {
    "tex": "exterior_wall_cladding",
    "scale": 0.06,
-   "contrast": 0.7
-  }
+   "contrast": 0.7,
+   "recolour": true,
+   "detail": 1.4
+  },
+  "keel_tone_keep": true
  },
  "engine": {
   "need": "structure",

@@ -1292,3 +1292,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: invent/craft.py pulls tw_keep parts out before the join, and shade_smooth_by_angle ran only on the joined mesh.
 - Fix: craft smooths kept parts by angle too (skips imported scans that carry custom normals, e.g. plants).
 - Also: _keep_tint can only darken; highward forms._keep_recolour repaints a kept scan to a target colour (keeps its scratches) so pale paints can use dark scans. invent/asm/crop_targets.py takes spec photo.materials boxes (m from min corner, frame, samples) for crafted builds with no assembly.
+
+## 20 Dec: highward forms._keep_tint never reached the glb (Highward island)
+- Problem: every island keel panel came out the same beige although six tones were declared; the asset thread called it "plain beige hull, flat untextured panels".
+- Cause: the kept (tw_keep) scan materials are tinted by a Multiply Mix node; the glb had no baseColorFactor on them, so every tone exported as the raw scan.
+- Fix: keel_scan.recolour repaints the scan image per tone (forms._keep_recolour, detail 1.4 also lifts scan contrast). Check a material's exported baseColorFactor/image before trusting a node-based tint.
+- Also: gltf-transform `optimize` drops node extras (tw use points, doors) on building glbs; run `webp` then `meshopt` separately.
