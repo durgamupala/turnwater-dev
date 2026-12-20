@@ -788,15 +788,15 @@ if KIND == 'knapping_kit':
   sid = CB.faces.layers.int.new('scar'); scars = {}
   cdir = Vector((-0.5, 0.4, 0.75)).normalized()
   dirs = [Vector((0.05, -0.1, -1)).normalized()]
-  while len(dirs) < 26:
+  while len(dirs) < int(os.environ.get('CORE_SCARS', '46')):
     d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
     if d.dot(cdir) > 0.3: continue
-    if any(d.dot(q) > 0.93 for q in dirs): continue
+    if any(d.dot(q) > 0.975 for q in dirs): continue
     dirs.append(d)
   dirs = dirs[1:] + dirs[:1]   # the flat base it sits on is cut last: a clean plane through every scar (no slivers)
   for si, d in enumerate(dirs, 1):
     base = si == len(dirs)
-    top = max(v.co.dot(d) for v in CB.verts); o = top - (0.012 if base else rnd.uniform(0.004, 0.011))
+    top = max(v.co.dot(d) for v in CB.verts); o = top - (0.012 if base else (rnd.uniform(0.005, 0.011) if si <= 8 else rnd.uniform(0.0022, 0.0055)))   # big removals first, then small overlapping scars and edge trimming
     res = bmesh.ops.bisect_plane(CB, geom=CB.verts[:] + CB.edges[:] + CB.faces[:], dist=1e-6, plane_co=d * o, plane_no=d, clear_outer=True)
     cut = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
     if not cut: continue
@@ -822,7 +822,7 @@ if KIND == 'knapping_kit':
     if si_ not in scars or si_ == len(dirs): continue
     d, e1, e2, Rc, c0 = scars[si_]; q = v.co - c0; lat = (q - d * q.dot(d)).length / max(Rc, 1e-4)
     imp = (q - d * q.dot(d) + e2 * Rc).length
-    v.co -= d * (Rc * 0.09 * max(0.0, 1 - lat * lat) + 0.00035 * math.sin(2 * math.pi * imp / 0.0065) * max(0.0, 1 - lat))
+    v.co -= d * (Rc * 0.16 * max(0.0, 1 - lat * lat) + 0.00035 * math.sin(2 * math.pi * imp / 0.0065) * max(0.0, 1 - lat))
   bmesh.ops.recalc_face_normals(CB, faces=CB.faces)
   for e in CB.edges:   # ridges between scars stay crisp, scars shade smooth (concave)
     lf = e.link_faces
