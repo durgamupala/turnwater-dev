@@ -1,0 +1,183 @@
+// Turnwater audio engine (Web Audio). Small and three-free so the title screen can use it.
+// - iPhone/Safari: nothing sounds until the first tap/key (unlock() runs inside that gesture, plays a silent buffer).
+// - Buses: music, world (ambience + world sounds, muffled while time is held), power (time powers + UI, never muffled).
+//   Levels follow settings().master/.music/.effects live ('tw:settings'); 'tw:pause' fades out and suspends, 'tw:resume' back.
+// - Files are lazy: each scene loads only what it asks for (public/audio/{music,amb,sfx}/*.mp3).
+// - Loops: ambience files carry 2 s fades at both ends and are chained with a 2 s overlap (no seam, any decoder padding);
+//   music loops sample-exact between its first sound and its nominal length (MP3 decoder delay measured, not assumed).
+const url = (p: string) => import.meta.env.BASE_URL + p;   // not from assets.ts: that pulls three into the title page
+import { settings, Settings } from '../ui/settings';
+
+type Bus = 'music' | 'world' | 'power';
+const MUSIC_LEN: Record<string, number> = { theme: 106.6667, valley: 123.8710 };   // s, loop length of each piece
+const VARIANTS: Record<string, number> = { flint: 3 };                            // fs_<surface> have 6
+const XF = 2;   // s, ambience overlap (= the fades baked into the files)
+
+class Engine {
+  ctx: AudioContext | null = null;
+  private master!: GainNode; private bus = {} as Record<Bus, GainNode>; private holdLP!: BiquadFilterNode; private musicLP!: BiquadFilterNode;
+  private bufs = new Map<string, Promise<AudioBuffer | null>>();
+  private beds = new Map<string, Bed>(); private musicNow: { id: string; src: AudioBufferSourceNode; g: GainNode } | null = null;
+  private wantMusic: { id: string; gain: number } | null = null;
+  private unlocked = false; private paused = false; private holding = false;
+  listener = { x: 0, y: 0, z: 0, yaw: 0 };   // set by the scene each frame (yaw: three's camera yaw, 0 = looking -z)
+
+  constructor() {
+    const once = () => this.unlock();
+    for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, once, { capture: true, passive: true } as any);
+    addEventListener('tw:settings', (e) => this.levels((e as CustomEvent).detail));
+    addEventListener('tw:pause', () => this.pause(true)); addEventListener('tw:resume', () => this.pause(false));
+    // iOS suspends ('interrupted') the context on calls/app switch; bring it back when the page is visible again
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.ctx && !this.paused) void this.ctx.resume().catch(() => {}); });
+    addEventListener('tw:fx', (e) => this.fx((e as CustomEvent).detail));
+  }
+  /** first gesture: create/resume the context inside the gesture (iOS rule) and play one silent sample */
+  unlock() {
+    if (this.unlocked && this.ctx?.state === 'running') return;
+    try {
+      if (!this.ctx) this.build();
+      const c = this.ctx!; void c.resume().catch(() => {});
+      const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0);
+      this.unlocked = true;
+      if (this.wantMusic) { const w = this.wantMusic; this.wantMusic = null; void this.music(w.id, w.gain); }
+      this.beds.forEach((b) => b.kick());
+    } catch { /* no Web Audio: the game stays silent */ }
+  }
+  private build() {
+    const AC = (window as any).AudioContext ?? (window as any).webkitAudioContext; const c: AudioContext = new AC({ latencyHint: 'interactive' }); this.ctx = c;
+    this.master = c.createGain(); this.master.connect(c.destination);
+    // a gentle glue limiter on the master: loud moments (thunder over music) never clip on phone speakers
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.25;
+    lim.connect(this.master);
+    this.holdLP = c.createBiquadFilter(); this.holdLP.type = 'lowpass'; this.holdLP.frequency.value = 20000; this.holdLP.Q.value = 0.5; this.holdLP.connect(lim);
+    this.musicLP = c.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 20000; this.musicLP.connect(lim);
+    for (const b of ['music', 'world', 'power'] as Bus[]) { this.bus[b] = c.createGain(); }
+    this.bus.music.connect(this.musicLP); this.bus.world.connect(this.holdLP); this.bus.power.connect(lim);
+    this.levels(settings(), 0);
+  }
+  private levels(s: Settings, ramp = 0.15) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, sq = (v: number) => v * v;   // squared: the slider feels even
+    this.master.gain.setTargetAtTime(this.paused ? 0 : sq(s.master), t, ramp || 0.001);
+    this.bus.music.gain.setTargetAtTime(sq(s.music), t, ramp || 0.001);
+    this.bus.world.gain.setTargetAtTime(sq(s.effects) * (this.holding ? 0.55 : 1), t, ramp || 0.001);
+    this.bus.power.gain.setTargetAtTime(sq(s.effects), t, ramp || 0.001);
+  }
+  private pause(on: boolean) {
+    this.paused = on; const c = this.ctx; if (!c) return;
+    if (on) { this.master.gain.setTargetAtTime(0, c.currentTime, 0.08); setTimeout(() => { if (this.paused) void c.suspend().catch(() => {}); }, 400); }
+    else { void c.resume().catch(() => {}); this.levels(settings(), 0.2); }
+  }
+  load(path: string) {
+    let p = this.bufs.get(path);
+    if (!p) {
+      p = (async () => {
+        try { const r = await fetch(url('audio/' + path + '.mp3')); if (!r.ok) throw new Error(String(r.status)); const data = await r.arrayBuffer();
+          const c = this.ctx ?? new ((window as any).OfflineAudioContext ?? (window as any).webkitOfflineAudioContext)(2, 44100, 44100);
+          return await new Promise<AudioBuffer>((res, rej) => { const q = c.decodeAudioData(data, res, rej); if (q && q.catch) q.catch(rej); });
+        } catch (e) { console.warn('[audio] could not load', path, e); return null; }
+      })();
+      this.bufs.set(path, p);
+    }
+    return p;
+  }
+  preload(paths: string[]) { for (const p of paths) void this.load(p); }
+
+  /** music: one piece at a time, crossfaded; asked before the first tap it starts on that tap */
+  async music(id: string | null, gain = 1, fade = 2.5) {
+    if (!this.ctx || !this.unlocked) { this.wantMusic = id ? { id, gain } : null; if (id) void this.load('music/' + id); return; }
+    const c = this.ctx, t = c.currentTime;
+    if (this.musicNow && this.musicNow.id === id) { this.musicNow.g.gain.setTargetAtTime(gain, t, fade / 3); return; }
+    if (this.musicNow) { const o = this.musicNow; o.g.gain.setTargetAtTime(0, t, fade / 3); setTimeout(() => { try { o.src.stop(); } catch { /* */ } }, fade * 2000); this.musicNow = null; }
+    if (!id) return;
+    const b = await this.load('music/' + id); if (!b || !this.ctx) return;
+    const src = c.createBufferSource(); src.buffer = b; const g = c.createGain(); g.gain.value = 0; src.connect(g).connect(this.bus.music);
+    const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 1e-4) i++;   // decoder delay
+    const off = i / b.sampleRate, len = MUSIC_LEN[id] ?? b.duration - off; src.loop = true; src.loopStart = off; src.loopEnd = Math.min(b.duration, off + len);
+    src.start(c.currentTime + 0.02, off); g.gain.setTargetAtTime(gain, c.currentTime, fade / 3); this.musicNow = { id, src, g };
+  }
+  /** ambience bed: keeps looping; gain 0 fades it out (and stops it after a while) */
+  bed(id: string, gain: number, fade = 1.5) {
+    let b = this.beds.get(id); if (!b) { if (gain <= 0.0005) return; b = new Bed(this, id); this.beds.set(id, b); }
+    b.set(gain, fade);
+  }
+  stopBeds(fade = 1.5) { this.beds.forEach((b) => b.set(0, fade)); }
+  out(bus: Bus) { return this.bus[bus]; }
+  get ready() { return !!this.ctx && this.unlocked; }
+
+  /** one-shot; name may be a family ('fs_grass', 'flint') picked at random; pan -1..1 */
+  async sfx(name: string, o: { gain?: number; rate?: number; pan?: number; bus?: Bus; delay?: number; vary?: boolean } = {}) {
+    if (!this.ctx || !this.unlocked || this.paused) return;
+    const n = VARIANTS[name] ?? (name.startsWith('fs_') ? 6 : 0);
+    const file = n ? `${name}_${1 + Math.floor(Math.random() * n)}` : name;
+    const b = await this.load('sfx/' + file); if (!b || !this.ctx) return;
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = b;
+    const vary = o.vary ?? n > 0; s.playbackRate.value = (o.rate ?? 1) * (vary ? 0.94 + Math.random() * 0.12 : 1);
+    const g = c.createGain(); g.gain.value = (o.gain ?? 1) * (vary ? 0.8 + Math.random() * 0.2 : 1);
+    let node: AudioNode = s.connect(g);
+    if (o.pan && (c as any).createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node = node.connect(p); }
+    node.connect(this.bus[o.bus ?? 'world']); s.start(c.currentTime + (o.delay ?? 0));
+  }
+  /** one-shot at a world point: distance fall-off, pan from the listener's yaw, sound travel delay for far sources */
+  at(name: string, x: number, y: number, z: number, o: { gain?: number; ref?: number; delay?: boolean } = {}) {
+    const L = this.listener, dx = x - L.x, dy = y - L.y, dz = z - L.z, d = Math.hypot(dx, dy, dz), ref = o.ref ?? 8;
+    const gain = (o.gain ?? 1) * Math.min(1, ref / Math.max(ref, d));
+    const ang = Math.atan2(dx, -dz) + L.yaw;   // 0 = straight ahead
+    void this.sfx(name, { gain, pan: Math.sin(ang) * Math.min(1, d / 6) * 0.8, delay: o.delay ? Math.min(6, d / 343) : 0 });
+    return d;
+  }
+  /** Hold (time stopped): the world drops to a low hum; the freeze sound and a frozen-time bed on the power bus */
+  hold(on: boolean) {
+    if (on === this.holding) return; this.holding = on; if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    this.holdLP.frequency.cancelScheduledValues(t); this.holdLP.frequency.setValueAtTime(this.holdLP.frequency.value, t);
+    this.holdLP.frequency.exponentialRampToValueAtTime(on ? 320 : 20000, t + (on ? 0.35 : 0.5));
+    this.musicLP.frequency.cancelScheduledValues(t); this.musicLP.frequency.setValueAtTime(this.musicLP.frequency.value, t);
+    this.musicLP.frequency.exponentialRampToValueAtTime(on ? 900 : 20000, t + (on ? 0.35 : 0.6));
+    this.levels(settings(), 0.12);
+    void this.sfx(on ? 'power_hold' : 'power_release', { bus: 'power', gain: on ? 0.75 : 0.6 });
+    const b = this.beds.get('hold') ?? (this.beds.set('hold', new Bed(this, 'hold', 'sfx/power_hold_loop', 'power', 1.5)), this.beds.get('hold')!);
+    b.set(on ? 0.45 : 0, on ? 0.6 : 0.3);
+  }
+  ui(kind: 'click' | 'confirm' | 'back' = 'click') { void this.sfx('ui_' + kind, { bus: 'power', gain: 0.35 }); }
+  /** world events raised by game code as window 'tw:fx' {id, x, y, z} (flipbooks, the Unmaking) */
+  private fx(e: { id: string; x: number; y: number; z: number }) {
+    if (!e) return;
+    if (e.id === 'lightning_strike') {
+      const d = Math.hypot(e.x - this.listener.x, e.z - this.listener.z);
+      if (d < 250) this.at('lightning_crack', e.x, e.y, e.z, { gain: 1, ref: 60 });
+      this.at(d < 600 ? 'thunder_close' : 'thunder_far', e.x, e.y, e.z, { gain: 1, ref: 120, delay: true });
+    } else if (e.id === 'flint_sparks') this.at('flint', e.x, e.y, e.z, { gain: 0.9, ref: 3 });
+    else if (e.id === 'unmake') this.at('unmake', e.x, e.y, e.z, { gain: 1, ref: 12 });
+    else if (e.id === 'fire_ignite') this.at('fire_ignite', e.x, e.y, e.z, { gain: 1, ref: 15 });
+  }
+}
+
+/** a looping bed, chained copies overlapping by XF (files carry XF fades at both ends) */
+class Bed {
+  private g: GainNode | null = null; private target = 0; private next = 0; private timer = 0; private live: AudioBufferSourceNode[] = []; private off = 0;
+  constructor(private e: Engine, private id: string, private path = 'amb/' + id, private bus: Bus = 'world', private xf = XF) {}
+  set(gain: number, fade: number) {
+    this.target = gain; const c = this.e.ctx; if (!c) return;
+    if (!this.g) { this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(this.e.out(this.bus)); }
+    this.g.gain.setTargetAtTime(gain, c.currentTime, Math.max(0.01, fade / 3));
+    if (gain > 0.0005) this.kick(); else { clearTimeout(this.off); this.off = setTimeout(() => { if (this.target <= 0.0005) this.stop(); }, fade * 3000 + 500) as any; }
+  }
+  async kick() {
+    if (this.timer || this.target <= 0.0005 || !this.e.ready) return; if (!this.g) { this.set(this.target, 1.5); return; }
+    this.timer = -1; const b = await this.e.load(this.path); const c = this.e.ctx;
+    if (!b || !c || this.target <= 0.0005) { this.timer = 0; return; }
+    this.next = c.currentTime + 0.05; this.timer = 0; this.chain(b);
+  }
+  private chain(b: AudioBuffer) {
+    const c = this.e.ctx!; if (this.target <= 0.0005 && !this.live.length) return;
+    while (this.next < c.currentTime + 4) {   // keep ~4 s scheduled ahead
+      const s = c.createBufferSource(); s.buffer = b; s.connect(this.g!); s.start(this.next);
+      s.onended = () => { this.live = this.live.filter((x) => x !== s); }; this.live.push(s);
+      this.next += Math.max(1, b.duration - this.xf);
+    }
+    this.timer = setTimeout(() => this.chain(b), 1000) as any;
+  }
+  stop() { clearTimeout(this.timer); this.timer = 0; for (const s of this.live) { try { s.stop(); } catch { /* */ } } this.live = []; }
+}
+
+export const audio = new Engine();
+(window as any).__audio = audio;

@@ -30,10 +30,11 @@ export class Flipbook {
   static async load(base: string, id: string, light: THREE.Color, pivotX = 0) {
     let p = cache.get(base + id);
     if (!p) { p = (async () => { const meta = (await (await fetch(base + id + '.fx.json')).json()) as FxMeta; const tex = await new THREE.TextureLoader().loadAsync(base + meta.atlas); tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; return { meta, tex }; })(); cache.set(base + id, p); }
-    const { meta, tex } = await p; return new Flipbook(meta, tex, light, pivotX);
+    const { meta, tex } = await p; const f = new Flipbook(meta, tex, light, pivotX); f.id = id; return f;
   }
   get done() { return this.meta.loop === false && this.t * this.meta.fps >= this.meta.frames; }
-  play() { this.t = 0; }
+  id = '';
+  play() { this.t = 0; const p = new THREE.Vector3().setFromMatrixPosition(this.mesh.matrixWorld); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: this.id, x: p.x, y: p.y, z: p.z } })); }   // sound (src/audio)
   get emitter() { return EMITTERS.has(this.meta.kind); }
   set opacity(v: number) { this.u.uOpacity.value = v; this.mesh.visible = v > 0.003; }
   update(dt: number) {
