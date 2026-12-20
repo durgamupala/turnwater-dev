@@ -65,17 +65,20 @@ while true; do
   # other threads' queues: each branch listed in pod/branches.txt keeps its own lines in tools/pipes/pod/queue.d/<slug>.txt
   # on its OWN branch; its jobs run with SRC=/workspace/br/<slug> (a fresh checkout of that branch tip) as cwd
   cp $W/src/tools/pipes/pod/queue.txt $W/queue.all
-  # ONLY (13 Dec, owner-approved single-purpose pods): a regex of job names; the pod skips other branches' queues and runs
-  # only main-queue lines whose name matches it exactly (19 Dec: plus setup ALWAYS; p98 ONLY=planetv6 filtered setup out, so nothing ran)
-  [ -n "$ONLY" ] && { grep -E "^(setup|$ONLY)(@[a-z0-9]+)?: " $W/src/tools/pipes/pod/queue.txt > $W/queue.all || true; }
-  for b in $( [ -n "$ONLY" ] || grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
+  # job filter (20 Dec, pod/jobfilter.sh + test_jobfilter.sh): ONLY and ONLY_ALL are one rule now, a regex of job names
+  # matched in EVERY queue (main + branch), setup always kept. A launch that asked for a filter (FILTERED=1) but whose
+  # filter arrived empty stops here instead of running every thread's queue (p102/effects pods, 20 Dec).
+  . $W/src/tools/pipes/pod/jobfilter.sh; pod_filter_norm
+  if ! pod_filter_ok; then echo "FILTER EMPTY on a filtered launch: stopping"; report filter_empty; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
+  echo "$(date -u +%H:%M) filter: ${ONLY_ALL:-<none: all queues>}"
+  for b in $(grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
     sl=${b##*/}; d=$W/br/$sl; mkdir -p $W/br
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
   done
   # ONLY_ALL (15 Dec ref audit: one cheap pod for every thread's photo-fetch jobs): a regex of job names matched in EVERY
   # queue (main and branch queues, 'slug.' prefix ignored); all other lines are skipped
-  if [ -n "$ONLY_ALL" ]; then grep -E "^([A-Za-z0-9_-]+\.)?($ONLY_ALL)(@[a-z0-9]+)?: " $W/queue.all > $W/queue.only || true; mv $W/queue.only $W/queue.all; fi
+  pod_filter $W/queue.all > $W/queue.only; mv $W/queue.only $W/queue.all
   # static lint of every checkout (warn only, logged with the results): swallowed code, unclosed heredocs, '| cut || FAIL'
   for d in $W/src $W/br/*; do [ -f $d/tools/pipes/qa/lint_pipes.py ] && (cd $d && python3 tools/pipes/qa/lint_pipes.py > $W/job-lint-$(basename $d).log 2>&1) || true; done   # pushed with the job logs
   # fair share (11 Dec: main-queue lines kept jumping ahead of every branch queue): drop done lines, then interleave
