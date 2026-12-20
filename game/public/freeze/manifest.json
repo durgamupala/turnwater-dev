@@ -254,10 +254,10 @@
   "wild_goat": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "src": "pipes/p89/results/nature1g/final/wild_goat.glb",
+   "src": "agole claude/project-thread-do0gj4 ded472e pipes/goat20/wild_goat.glb",
    "file": "wild_goat.glb",
-   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands",
-   "source": "newest pod final"
+   "note": "goat v3 (goat thread 20 Dec): fresh GPU body, eyes, beard, matte coat; PRELAUNCH",
+   "source": "goat thread hand-off"
   },
   "wardrobe": {
    "status": "prelaunch",
