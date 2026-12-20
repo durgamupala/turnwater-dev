@@ -1,5 +1,5 @@
 diff --git a/tools/pipes/buildings/house.py b/tools/pipes/buildings/house.py
-index 91c68c6..2bc1c03 100644
+index 91c68c6..6f0b218 100644
 --- a/tools/pipes/buildings/house.py
 +++ b/tools/pipes/buildings/house.py
 @@ -646,6 +646,32 @@ if K.get('skin') == 'curtain' and N > 1:
@@ -60,7 +60,7 @@ index 91c68c6..2bc1c03 100644
    box('roof_parapet', cx if cx else -0.03, -0.03, ZT + pa, W + 0.03, TE + 0.03, ZT + pa + 0.06, M['metal']); box('roof_parapet', cx if cx else -0.03, D - TE - 0.03, ZT + pa, W + 0.03, D + 0.03, ZT + pa + 0.06, M['metal'])
    if E8:   # b3 building-form: the coping runs round the side parapets too (it stopped at the corners and read as two caps)
      for x0_, x1_ in ((-0.03, TE + 0.03), (W - TE - 0.03, W + 0.03)):
-@@ -939,7 +974,33 @@ if K.get('roof_kind') == 'flat':
+@@ -939,7 +974,38 @@ if K.get('roof_kind') == 'flat':
        box('roof_parapet', x0_, TE + 0.033, ZT + pa, x1_, D - TE - 0.033, ZT + pa + 0.057, M['metal'])
    # stair core rises above the roof as a small house with its own roof (roof access)
    if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg':
@@ -83,12 +83,17 @@ index 91c68c6..2bc1c03 100644
 +      M.setdefault('paver', flat('roof_paver_concrete', (0.2, 0.195, 0.185), rough=0.85, spec=0.3))
 +      rv2 = random.Random(31 + SEED); xs0 = xc_ + 2.5
 +      box('roof_plant', xs0 - 1.8, D / 2 - 0.45, ZT + 0.045, W - TE - 1.2, D / 2 + 0.45, ZT + 0.09, M['paver'])   # walkway
-+      for i_, (ux, uy) in enumerate(((W - TE - 4.2, D / 2 - 2.6), (W - TE - 2.6, D / 2 - 2.6), (W - TE - 4.2, D / 2 + 1.4), (W - TE - 2.6, D / 2 + 1.4), (xs0 + 2.0, D / 2 + 1.6))):
++      for i_, (ux, uy) in enumerate(((W - TE - 4.2, D / 2 - 2.6), (W - TE - 2.6, D / 2 - 2.6), (W - TE - 4.2, D / 2 + 1.4), (W - TE - 2.6, D / 2 + 1.4), (xs0 + 2.0, D / 2 + 1.6), (xs0 + 2.0, 1.2), (W - TE - 4.2, D - TE - 2.4), (W - TE - 2.6, D - TE - 2.4))):
 +        box('roof_plant', ux - 0.05, uy - 0.05, ZT + 0.045, ux + 1.35, uy + 1.05, ZT + 0.2, M['paver'])          # plinth
 +        box('roof_plant', ux, uy, ZT + 0.2, ux + 1.3, uy + 1.0, ZT + 1.1 + 0.1 * (i_ % 2), M['plant'])          # casing
 +        for fx_ in (ux + 0.35, ux + 0.95):
 +          cx_, cy_, r_ = fx_, uy + 0.5, 0.27; ztop_ = ZT + 1.1 + 0.1 * (i_ % 2)
 +          poly('roof_plant', [(cx_ + r_ * math.cos(a), cy_ + r_ * math.sin(a), ztop_ + 0.004) for a in [2 * math.pi * k / 16 for k in range(16)]], M['fan'])   # fan guard 4 mm proud of the top
++      hx_, hy_ = W - TE - 2.0, 1.4   # roof access hatch: kerbed upstand, lid, grab rails
++      box('roof_plant', hx_, hy_, ZT + 0.045, hx_ + 1.0, hy_ + 1.0, ZT + 0.55, M['mullion']); box('roof_plant', hx_ - 0.03, hy_ - 0.03, ZT + 0.55, hx_ + 1.03, hy_ + 1.03, ZT + 0.6, M['plant'])
++      for gx_ in (hx_ - 0.18, hx_ + 1.12):
++        box('roof_plant', gx_, hy_ + 0.1, ZT + 0.045, gx_ + 0.04, hy_ + 0.14, ZT + 1.15, M['metal']); box('roof_plant', gx_, hy_ + 0.86, ZT + 0.045, gx_ + 0.04, hy_ + 0.9, ZT + 1.15, M['metal'])
++        box('roof_plant', gx_, hy_ + 0.14, ZT + 1.11, gx_ + 0.04, hy_ + 0.86, ZT + 1.15, M['metal'])
 +      for k_ in range(3):   # rooflights over the stair: upstands with glazed tops
 +        y0r = 2.0 + k_ * (D - 4.0) / 3; box('roof_plant', xs0 + 4.0, y0r, ZT + 0.045, xs0 + 5.2, y0r + 1.2, ZT + 0.4, M['mullion'])
 +        box('roof_plant', xs0 + 4.06, y0r + 0.06, ZT + 0.4, xs0 + 5.14, y0r + 1.14, ZT + 0.43, M['vision'])
