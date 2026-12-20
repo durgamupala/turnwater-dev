@@ -13,7 +13,7 @@ for id in "$@"; do
     c=$(basename $(dirname $(dirname $g)))
     for s in $SIDES; do
       out=$O/${id}_${c}_s$s.png; [ -s $out ] && continue
-      PS_HOOK=$F FUR="$FUR" SIDE_ON=$s BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $out late_afternoon $RES > $out.log 2>&1 || echo "FURVIEW FAIL $id $c $s"
+      FIELD_CONTACT=0 PS_HOOK=$F FUR="$FUR" SIDE_ON=$s BACKPLATE=hausdorf_meadow CAM_ELEV=10 GROUND_PATCH=0 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $out late_afternoon $RES > $out.log 2>&1 || echo "FURVIEW FAIL $id $c $s"
     done
     python3 - $O ${id}_${c} <<'PY' || true
 import sys, glob

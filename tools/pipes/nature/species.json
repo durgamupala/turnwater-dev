@@ -4570,7 +4570,7 @@
     "len_m": 0.05,
     "density_cm2": 40,
     "max_strands": 1600000,
-    "col_gain": 0.5,
+    "col_gain": 0.42,
     "sat": 1.1,
     "legs_len": 0.3,
     "head_len": 0.35,
@@ -4604,7 +4604,13 @@
       "density_cm2": 10
      }
     ],
-    "note": "qwdmja 20 Dec first settings (thick undercoat + grizzled guard hairs)"
+    "note": "qwdmja 20 Dec first settings (thick undercoat + grizzled guard hairs)",
+    "coat_srgb": [
+     96,
+     88,
+     76
+    ],
+    "coat_mix": 0.45
    }
   },
   {
