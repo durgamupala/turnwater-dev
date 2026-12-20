@@ -289,6 +289,29 @@ if BT0:
   for m_ in coat.modifiers:
     if m_.type == 'ARMATURE': cb.modifiers.new('arm', 'ARMATURE').object = m_.object
   _mw = cb.matrix_world.copy(); cb.parent = arm; cb.matrix_world = _mw; print('DRESS cuff band', len(Vs), 'verts; sleeve verts cut', int(dv.sum()), flush=True)
+# HANG FRONT (20 Dec v7 review: the tunic read as a bodysuit - bust contour and an under-bust crease): below the bust
+# the hide falls from the apex instead of tucking back in. Per 1 cm x column, the front envelope (most forward point
+# per 1 cm z row) is held from the top down, receding at most DRESS_HANG_TAPER_MM per cm; every point in that cell
+# shifts by the same amount, so both solidify shells move together.
+HT = E('DRESS_HANG_TAPER_MM', '')
+if HT:
+  HT = float(HT) / 1000; zw = float((arm.matrix_world @ arm.data.bones['spine_01'].head_local).z); zn = float((arm.matrix_world @ arm.data.bones['neck_01'].head_local).z)
+  cx = float((arm.matrix_world @ arm.data.bones['spine_01'].head_local).x)
+  for o in bpy.data.objects:
+    if o.type != 'MESH' or not o.name.startswith('hide_coat_ama_long') or 'sewn' in o.name or 'cuffband' in o.name: continue
+    M = np.array(o.matrix_world); co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', co); P = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    reg = (P[:, 2] > zw - 0.02) & (P[:, 2] < zn - 0.06) & (np.abs(P[:, 0] - cx) < 0.17) & (P[:, 1] < float(np.median(P[:, 1])))
+    xb = np.floor((P[:, 0] - cx) / 0.01).astype(int); zb_ = np.floor((zn - P[:, 2]) / 0.01).astype(int); dy = np.zeros(len(P))
+    for xv in np.unique(xb[reg]):
+      cm = reg & (xb == xv); rows_ = np.unique(zb_[cm]); env = {r_: float(P[cm & (zb_ == r_), 1].min()) for r_ in rows_}
+      run = None
+      for r_ in sorted(rows_):
+        e = env[r_]; run = e if run is None else min(e, run + HT)
+        if run < e: dy[cm & (zb_ == r_)] = run - e
+    # blend the shift out over the side edges (|x| 0.13 -> 0.17) and keep it smooth row to row
+    fx = np.clip((0.17 - np.abs(P[:, 0] - cx)) / 0.04, 0, 1); NP = P.copy(); NP[:, 1] += dy * fx
+    Mi = np.linalg.inv(M); loc = NP @ Mi[:3, :3].T + Mi[:3, 3]; o.data.vertices.foreach_set('co', loc.ravel()); o.data.update()
+    print('DRESS hang front', o.name, int((dy < -1e-4).sum()), 'pts, max mm', round(float(-dy.min()) * 1000, 1), flush=True)
 # BELT OUT (20 Dec: skirt/tunic slivers showed through the belt): belt parts pushed out along their normals
 BP = float(E('DRESS_BELT_PUSH_MM', '0')) / 1000
 if BP > 0:

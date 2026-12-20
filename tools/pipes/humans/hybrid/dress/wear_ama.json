@@ -3474,7 +3474,7 @@
     ]
    },
    "bridge": 40,
-   "drape": 0.35,
+   "drape": 0.8,
    "cinch": {
     "bone": "pelvis",
     "dz": 0.12,
