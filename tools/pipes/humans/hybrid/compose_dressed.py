@@ -68,7 +68,7 @@ for f in bm.faces:
       # keep the scan hand, but not the forearm skin just above it (torn shards at the cuff; sleeve + D forearm cover it)
       if fh > HK and not (fh < float(E('SCAN_HAND_MIN', '0')) and fa > float(E('SCAN_ARM_MIN', '0.2'))): continue
     dead.append(f); continue
-  if HK and E('ARM_CUT', '0') != '0' and np.mean([aw[v.index] for v in f.verts]) > float(E('ARM_CUT', '0')) and np.mean([hw[v.index] for v in f.verts]) < .05:
+  if HK and E('ARM_CUT', '0') != '0' and np.mean([aw[v.index] for v in f.verts]) > float(E('ARM_CUT', '0')) and np.mean([hw[v.index] for v in f.verts]) < float(E('ARM_CUT_HAND', '.05')):
     armcut.append(f); dead.append(f); continue  # scan arm skin under the long sleeve pokes through it when the arms move (black tears, blue tee bits)
   if E('CLOTH_CUT', '0') == '1' and cls is not None and c[2] < chin[2] - float(E('CLOTH_TOP_CM', '3')) / 100 and not skin_face(f):
     dead.append(f); continue  # scan tee/jeans texels left under the garments: blue bits and torn shards at cuffs

@@ -18,7 +18,7 @@ L = float(E('WRAP_LEN', '.085')); OF = float(E('WRAP_OFS', '.004')); ST = float(
 NA, NR = 40, 18
 src = next((m for o in sc.objects if o.type == 'MESH' and 'belt' in o.name for m in o.data.materials if m), None)
 made = []
-for s in ('l', 'r'):
+for s in (('l', 'r') if E('WRAP_TUBE', '1') == '1' else ()):  # WRAP_TUBE=0: garment has its own wrist band; keep cuts/fills only
   bl = arm.data.bones['lowerarm_' + s]; bh = arm.data.bones['hand_' + s]
   w0 = Ma @ bh.head_local; e0 = Ma @ bl.head_local; ax = (e0 - w0).normalized()
   ref = Vector((0, 0, 1)) if abs(ax.z) < .9 else Vector((1, 0, 0))
@@ -67,7 +67,11 @@ for s in ('l', 'r'):
     for li in poly.loop_indices: uvl.data[li].uv = uvs[me.loops[li].vertex_index]
   for poly in me.polygons: poly.use_smooth = True
   ob = bpy.data.objects.new('wrist_wrap_' + s, me); sc.collection.objects.link(ob)
-  if src: me.materials.append(src)
+  if E('WRAP_SKIN'):  # skin bridge from hand to inside a garment cuff (covers the torn scan wrist), not a leather wrap
+    rgb = [int(x) / 255 for x in E('WRAP_SKIN').split(',')]; sm = bpy.data.materials.get('wrist_skin') or bpy.data.materials.new('wrist_skin')
+    sm.use_nodes = True; bs = sm.node_tree.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value = (rgb[0] ** 2.2, rgb[1] ** 2.2, rgb[2] ** 2.2, 1)
+    bs.inputs['Roughness'].default_value = .6; bs.inputs['Specular IOR Level'].default_value = .2; me.materials.append(sm)
+  elif src: me.materials.append(src)
   # weights: copied from the nearest scan skin vertex (the wrap bends exactly as the skin under it)
   kd = KDTree(int(sel.sum())); ids = np.where(sel)[0]
   for n, vi in enumerate(ids): kd.insert(V[vi], n)
