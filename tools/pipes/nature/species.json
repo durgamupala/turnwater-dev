@@ -3710,7 +3710,7 @@
     "density_cm2": 50,
     "max_strands": 1400000,
     "col_gain": 0.45,
-    "sat": 1.15,
+    "sat": 1.0,
     "head_len": 0.6,
     "bare_luma": 0.1,
     "bare_r": 0.012,
@@ -3742,7 +3742,13 @@
     "note": "qwdmja 20 Dec first settings (horse short-coat base)",
     "horn_z": 0.7,
     "horn_share": 0.4,
-    "horn_thin": 0.06
+    "horn_thin": 0.06,
+    "coat_srgb": [
+     104,
+     74,
+     58
+    ],
+    "coat_mix": 0.6
    }
   },
   {
