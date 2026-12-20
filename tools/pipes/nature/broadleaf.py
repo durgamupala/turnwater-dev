@@ -76,6 +76,12 @@ def build(seed):
       grow(p, d, ln, b.lvl + 1, b, i)
   # trunk: starts 25 cm under the ground (slopes), slight lean
   trunk = grow(Vector((0, 0, -0.25)), Vector((rng.normal(0, 0.02), rng.normal(0, 0.02), 1)), T['levels'][0]['len_frac'] * H, 0)
+  if T.get('stems'):   # multi-stem shrubs (hazel coppice): more stems from one stool, leaning out, a little shorter
+    ns = int(rng.integers(T['stems'][0], T['stems'][1] + 1)); a0 = rng.uniform(0, 2 * math.pi); lean = T.get('stem_lean', 0.3)
+    for j in range(1, ns):
+      az = a0 + 2 * math.pi * j / ns + rng.normal(0, 0.4); r0 = rng.uniform(0.05, T.get('stool_r', 0.25))
+      p0 = Vector((r0 * math.cos(az), r0 * math.sin(az), -0.2)); d0 = Vector((lean * math.cos(az) * rng.uniform(0.5, 1.2), lean * math.sin(az) * rng.uniform(0.5, 1.2), 1))
+      grow(p0, d0, T['levels'][0]['len_frac'] * H * rng.uniform(0.6, 0.95), 0)
   # ---- pipe-model radii (children first: they were created after their parents)
   a = T['pipe_a']; tip = T['tip_r']; lam = T.get('leaf_load', 0.0)
   for b in reversed(brs):
@@ -213,7 +219,7 @@ def mat_bark():
   nt.links.new(t.outputs['Color'], mx.inputs[6]); nt.links.new(vc.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
   tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = BARK_N; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
   ta = nt.nodes.new('ShaderNodeTexImage'); ta.image = BARK_ARM; spn = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(ta.outputs['Color'], spn.inputs['Color'])
-  nt.links.new(spn.outputs['Green'], b.inputs['Roughness']); b.inputs['Specular IOR Level'].default_value = 0.3
+  nt.links.new(spn.outputs['Green'], b.inputs['Roughness']); b.inputs['Specular IOR Level'].default_value = 0.15   # exports specularFactor 0.3 (glb_audit: dry natural surfaces <= 0.4)
   return m
 
 def mat_leaf():
@@ -223,7 +229,7 @@ def mat_leaf():
   mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
   nt.links.new(t.outputs['Color'], mx.inputs[6]); nt.links.new(vc.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
   rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'; nt.links.new(t.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], b.inputs['Alpha'])
-  b.inputs['Roughness'].default_value = 0.6; b.inputs['Specular IOR Level'].default_value = 0.35
+  b.inputs['Roughness'].default_value = 0.6; b.inputs['Specular IOR Level'].default_value = 0.2   # specularFactor 0.4 (waxy leaf cuticle)
   return m
 
 bk = T['bark']; ext = '.jpg'
