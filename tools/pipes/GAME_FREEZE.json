@@ -713,23 +713,30 @@
   "windbreak_brush": {
    "status": "prelaunch",
    "glb": "pipes/camp20/windbreak_brush.glb",
-   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
   },
   "windbreak_hide": {
    "status": "prelaunch",
    "glb": "pipes/camp20/windbreak_hide.glb",
-   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)",
+   "note": "6 m+ from the camera (launch lead)"
   },
   "drying_rack": {
    "status": "prelaunch",
    "glb": "pipes/camp20/drying_rack.glb",
-   "source": "buildings thread camp_ch1 CPU build 20 Dec"
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
   },
   "stone_fire_pit": {
    "status": "postlaunch",
    "glb": "pipes/camp20/stone_fire_pit.glb",
    "source": "Poly Haven CC0 scan 'Stone Fire Pit 2' (Sebastian Platen), 2k, webp+meshopt",
    "note": "ch1 camp hearth"
+  },
+  "drying_rack_fish": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/drying_rack_fish.glb",
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)",
+   "note": "6 m+ from the camera, off the walk path (launch lead)"
   }
  },
  "ask_threads": {},

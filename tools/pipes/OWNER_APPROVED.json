@@ -899,6 +899,14 @@
    "job": "Poly Haven download 20 Dec",
    "decided": "2026-12-20T15:10Z",
    "note": "Real photogrammetry scan used as the ch1 camp hearth (launch lead). POSTLAUNCH: a modern-looking neat stone ring; later an era I hearth with charred logs/ash on top."
+  },
+  "drying_rack_fish": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "job": "CPU build 20 Dec",
+   "review_image": "review/nature_release1_19dec/camp_ch1_sheet.jpg",
+   "decided": "2026-12-20T15:25Z",
+   "note": "GO from launch lead; asset thread by eye: PRELAUNCH. Fish read as flat uniform paddles; hide fine at distance."
   }
  }
 }
