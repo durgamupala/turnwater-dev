@@ -1,0 +1,457 @@
+{
+ "note": "temperate broadleaf trees for the Tweed valley (Era I): grown by broadleaf.py, leaves drawn by broadleaf_leaves.py. Lengths in metres.",
+ "oak": {
+  "name": "pedunculate oak (Quercus robur)",
+  "height_m": [
+   14,
+   22
+  ],
+  "leaf": {
+   "kind": "oak",
+   "spray_m": 0.6,
+   "leaf_m": [
+    0.075,
+    0.11
+   ],
+   "srgb": [
+    84,
+    110,
+    46
+   ],
+   "twig_srgb": [
+    88,
+    80,
+    66
+   ],
+   "inner_shade": 0.4
+  },
+  "tree": {
+   "crown_center_frac": 0.55,
+   "crown_rz_frac": 0.45,
+   "crown_w_frac": [
+    1.0,
+    1.25
+   ],
+   "lumps": 0.18,
+   "n_lumps": 9,
+   "bottom_flat": 0.3,
+   "pipe_a": 2.4,
+   "tip_r": 0.006,
+   "leaf_load": 0.25,
+   "trunk_d_m": [
+    0.7,
+    0.95
+   ],
+   "tube_min_r": 0.011,
+   "buttress": 0.12,
+   "bark": "jolcham_oak_bark_01",
+   "tile_m": 0.9,
+   "bark_col": {
+    "algae_rgb": [
+     0.75,
+     0.85,
+     0.6
+    ],
+    "algae": 0.25,
+    "tint_rgb": [
+     0.55,
+     0.54,
+     0.53
+    ]
+   },
+   "levels": [
+    {
+     "len_frac": 0.72,
+     "seg": 0.45,
+     "wobble": 0.03,
+     "trop": 0.1
+    },
+    {
+     "n": [
+      6,
+      9
+     ],
+     "start": 0.22,
+     "end": 0.95,
+     "angle": [
+      35,
+      55
+     ],
+     "len": [
+      1.0,
+      1.0
+     ],
+     "len_h": 1,
+     "len_fall": 0.0,
+     "seg": 0.6,
+     "wobble": 0.16,
+     "kink": 0.08,
+     "trop": 0.06,
+     "droop": -0.06,
+     "slack": 1.0,
+     "light": 0.08,
+     "angle_low": 30
+    },
+    {
+     "spacing": 0.4,
+     "start": 0.12,
+     "angle": [
+      35,
+      65
+     ],
+     "len": [
+      3.0,
+      7.0
+     ],
+     "len_fall": 0.3,
+     "seg": 0.7,
+     "wobble": 0.22,
+     "kink": 0.1,
+     "trop": 0.05,
+     "droop": -0.1,
+     "slack": 1.0,
+     "light": 0.12
+    },
+    {
+     "spacing": 0.25,
+     "start": 0.1,
+     "angle": [
+      35,
+      65
+     ],
+     "len": [
+      0.5,
+      1.2
+     ],
+     "len_fall": 0.3,
+     "seg": 0.5,
+     "wobble": 0.3,
+     "trop": 0.12,
+     "droop": -0.05,
+     "slack": 1.08,
+     "light": 0.05
+    }
+   ],
+   "cards": {
+    "min_level": 2,
+    "size_m": 0.75,
+    "spacing": 0.24,
+    "from": 0.15,
+    "parent_from": 0.6,
+    "tip_extra": 1,
+    "budget": 6000,
+    "lod1_cards": 1500,
+    "val_sd": 0.09,
+    "hue_sd": 0.05,
+    "depth_shade": 0.35,
+    "low_shade": 0.2,
+    "jitter": 0.35,
+    "min_z": 2.2
+   },
+   "lod1_min_r": 0.05
+  }
+ },
+ "birch": {
+  "name": "silver birch (Betula pendula)",
+  "height_m": [
+   12,
+   18
+  ],
+  "leaf": {
+   "kind": "birch",
+   "spray_m": 0.5,
+   "leaf_m": [
+    0.035,
+    0.055
+   ],
+   "petiole_m": 0.015,
+   "srgb": [
+    104,
+    130,
+    44
+   ],
+   "twig_srgb": [
+    70,
+    52,
+    46
+   ],
+   "inner_shade": 0.25
+  },
+  "tree": {
+   "crown_center_frac": 0.6,
+   "crown_rz_frac": 0.4,
+   "crown_w_frac": [
+    0.5,
+    0.65
+   ],
+   "lumps": 0.2,
+   "n_lumps": 9,
+   "bottom_flat": 0.0,
+   "pipe_a": 2.5,
+   "tip_r": 0.004,
+   "twig_end_r": 0.003,
+   "leaf_load": 0.2,
+   "trunk_d_m": [
+    0.26,
+    0.4
+   ],
+   "tube_min_r": 0.006,
+   "buttress": 0.05,
+   "bark": "bark_platanus",
+   "tile_m": 0.6,
+   "bark_budget": [
+    11000,
+    1800
+   ],
+   "lod1_min_r": 0.03,
+   "bark_tint": {
+    "srgb": [
+     204,
+     200,
+     190
+    ],
+    "lenticels": 320,
+    "patches": 30,
+    "relief": 0.4
+   },
+   "bark_col": {
+    "thin_rgb": [
+     0.3,
+     0.24,
+     0.22
+    ],
+    "thin_r": [
+     0.012,
+     0.045
+    ],
+    "base_rgb": [
+     0.22,
+     0.2,
+     0.19
+    ],
+    "base_h": 1.6
+   },
+   "levels": [
+    {
+     "len_frac": 0.97,
+     "seg": 0.45,
+     "wobble": 0.03,
+     "trop": 0.1
+    },
+    {
+     "spacing": 0.33,
+     "start": 0.22,
+     "end": 0.97,
+     "angle": [
+      45,
+      60
+     ],
+     "angle_low": 30,
+     "len": [
+      0.5,
+      0.5
+     ],
+     "len_h": 1,
+     "len_fall": 0.55,
+     "seg": 0.5,
+     "wobble": 0.12,
+     "kink": 0.03,
+     "trop": 0.1,
+     "droop": -0.22,
+     "light": 0.05,
+     "slack": 1.0
+    },
+    {
+     "spacing": 0.16,
+     "start": 0.2,
+     "angle": [
+      40,
+      80
+     ],
+     "len": [
+      0.6,
+      1.7
+     ],
+     "len_fall": 0.3,
+     "seg": 0.45,
+     "wobble": 0.12,
+     "trop": -0.08,
+     "droop": -0.45,
+     "slack": 1.3
+    }
+   ],
+   "cards": {
+    "min_level": 1,
+    "size_m": 0.55,
+    "aspect": 1.0,
+    "hang": 0.65,
+    "spacing": 0.13,
+    "from": 0.1,
+    "parent_from": 0.55,
+    "tip_extra": 1,
+    "budget": 6000,
+    "lod1_cards": 1500,
+    "val_sd": 0.08,
+    "hue_sd": 0.05,
+    "depth_shade": 0.3,
+    "low_shade": 0.15,
+    "jitter": 0.45,
+    "min_z": 2.5
+   }
+  }
+ },
+ "alder": {
+  "name": "common alder (Alnus glutinosa)",
+  "height_m": [
+   12,
+   18
+  ],
+  "leaf": {
+   "kind": "alder",
+   "spray_m": 0.5,
+   "leaf_m": [
+    0.06,
+    0.09
+   ],
+   "petiole_m": 0.02,
+   "srgb": [
+    72,
+    98,
+    40
+   ],
+   "twig_srgb": [
+    80,
+    66,
+    56
+   ],
+   "inner_shade": 0.35
+  },
+  "tree": {
+   "crown_center_frac": 0.56,
+   "crown_rz_frac": 0.44,
+   "crown_w_frac": [
+    0.5,
+    0.65
+   ],
+   "lumps": 0.18,
+   "n_lumps": 9,
+   "bottom_flat": 0.0,
+   "pipe_a": 2.45,
+   "tip_r": 0.005,
+   "twig_end_r": 0.003,
+   "leaf_load": 0.2,
+   "trunk_d_m": [
+    0.35,
+    0.5
+   ],
+   "tube_min_r": 0.007,
+   "buttress": 0.08,
+   "bark": "bark_willow_02",
+   "tile_m": 0.7,
+   "bark_budget": [
+    10000,
+    1700
+   ],
+   "lod1_min_r": 0.035,
+   "bark_col": {
+    "tint_rgb": [
+     0.4,
+     0.39,
+     0.38
+    ],
+    "thin_rgb": [
+     0.42,
+     0.36,
+     0.32
+    ],
+    "thin_r": [
+     0.01,
+     0.03
+    ]
+   },
+   "levels": [
+    {
+     "len_frac": 0.95,
+     "seg": 0.45,
+     "wobble": 0.03,
+     "trop": 0.1
+    },
+    {
+     "spacing": 0.38,
+     "start": 0.2,
+     "end": 0.96,
+     "angle": [
+      55,
+      72
+     ],
+     "angle_low": 15,
+     "len": [
+      0.5,
+      0.5
+     ],
+     "len_h": 1,
+     "len_fall": 0.55,
+     "seg": 0.55,
+     "wobble": 0.12,
+     "kink": 0.05,
+     "trop": 0.05,
+     "droop": -0.06,
+     "light": 0.04,
+     "slack": 1.0
+    },
+    {
+     "spacing": 0.24,
+     "start": 0.15,
+     "angle": [
+      40,
+      65
+     ],
+     "len": [
+      1.0,
+      2.6
+     ],
+     "len_fall": 0.4,
+     "seg": 0.5,
+     "wobble": 0.2,
+     "trop": 0.08,
+     "droop": -0.05,
+     "slack": 1.1
+    },
+    {
+     "spacing": 0.24,
+     "start": 0.1,
+     "angle": [
+      35,
+      60
+     ],
+     "len": [
+      0.4,
+      0.9
+     ],
+     "len_fall": 0.3,
+     "seg": 0.45,
+     "wobble": 0.25,
+     "trop": 0.1,
+     "droop": -0.05,
+     "slack": 1.1
+    }
+   ],
+   "cards": {
+    "min_level": 2,
+    "size_m": 0.62,
+    "spacing": 0.2,
+    "from": 0.1,
+    "parent_from": 0.5,
+    "tip_extra": 1,
+    "budget": 6000,
+    "lod1_cards": 1500,
+    "val_sd": 0.08,
+    "hue_sd": 0.04,
+    "depth_shade": 0.35,
+    "low_shade": 0.15,
+    "jitter": 0.35,
+    "min_z": 2.0
+   }
+  }
+ }
+}
