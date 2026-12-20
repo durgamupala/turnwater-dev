@@ -123,6 +123,10 @@ if E('HOLE_FILL', '1') == '1':
       for l in f.loops: l[uv].uv = cu
   # fingers: low-poly scan tips read faceted -> smooth shading + a light volume-keeping Laplacian on finger verts
   fi = {g.index for g in so.vertex_groups if g.name.startswith(('thumb_', 'index_', 'middle_', 'ring_', 'pinky_'))}
+  if int(E('FINGER_SUB', '0')):  # low-poly scan fingers read as claws: one smooth subdivision of the finger faces
+    fe = {e for v in bm.verts if v.is_valid and sum(x for k, x in v[dl].items() if k in fi) > .3 for e in v.link_edges}
+    bmesh.ops.subdivide_edges(bm, edges=list(fe), cuts=1, smooth=1.0, use_grid_fill=True, use_smooth_even=True)
+    bm.verts.ensure_lookup_table()
   fv = [v for v in bm.verts if v.is_valid and sum(x for k, x in v[dl].items() if k in fi) > .5]
   for _ in range(int(E('FINGER_SMOOTH', '3'))):
     bmesh.ops.smooth_laplacian_vert(bm, verts=fv, lambda_factor=.4, lambda_border=0, use_x=True, use_y=True, use_z=True, preserve_volume=True)

@@ -46,11 +46,16 @@ def skin_face(f):
   if cls is None: return True
   u = np.mean([l[uvl].uv[0] for l in f.loops]); v = np.mean([l[uvl].uv[1] for l in f.loops]); H, W = cls.shape
   return cls[min(H - 1, max(0, int((1 - v) * H))), min(W - 1, max(0, int(u * W)))] in (0, 1, 2, 3, 8)
+HT = float(E('HAIR_THROAT_CM', '0')) / 100  # shell hair faces in front of/under the jaw (grey glossy shards; coils carry the hair)
 for f in bm.faces:
-  if f.material_index in hair: continue
+  if f.material_index in hair:
+    if HT and E('HAIR_LOCK_ONLY', '0') != '1' or (HT and so.data.materials[f.material_index].name.startswith('hair_lock')):
+      c = Ms[:3, :3] @ np.array(f.calc_center_median()) + Ms[:3, 3]
+      if c[2] < chin[2] + 0.015 and abs(c[0] - chin[0]) < HT and c[1] < chin[1] + float(E('HAIR_THROAT_BACK', '0.07')): dead.append(f)
+    continue
   c = Ms[:3, :3] @ np.array(f.calc_center_median()) + Ms[:3, 3]
   if kd.find(c)[2] > R:
-    if NK and chin[2] - NK < c[2] < chin[2] + 0.02 and skin_face(f): keepneck.append(c); continue
+    if NK and chin[2] - NK < c[2] < chin[2] + float(E('NECK_TOP_CM', '2')) / 100 and (skin_face(f) or c[2] > chin[2] - float(E('NECK_ANYCLS_CM', '0')) / 100): keepneck.append(c); continue
     if FK and np.mean([lw[v.index] for v in f.verts]) > FK and skin_face(f): keeparm.append(c); continue
     if HK:
       fh = np.mean([hw[v.index] for v in f.verts]); fa = np.mean([aw[v.index] for v in f.verts])
@@ -128,6 +133,18 @@ if FK and keeparm:  # drop D-body forearm faces under the kept scan forearm
     bm2 = bmesh.new(); bm2.from_mesh(db.data); Mdb = np.array(db.matrix_world)
     gone = [f for f in bm2.faces if ka.find(Mdb[:3, :3] @ np.array(f.calc_center_median()) + Mdb[:3, 3])[2] < float(E('ARM_D_CM', '2')) / 100]
     bmesh.ops.delete(bm2, geom=gone, context='FACES'); bm2.to_mesh(db.data); bm2.free(); print('FOREARM_KEEP', len(keeparm), 'dbody_cut', len(gone))
+if E('HAIR_MATTE', '0') == '1':  # scan hair shell/locks under the coils: matte + darker (glossy grey low-poly shards otherwise)
+  for m in so.data.materials:
+    if m and m.name.split('.')[0] in ('hair_shell', 'hair_lock') and m.node_tree:
+      b = next((nd for nd in m.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None)
+      if b:
+        for l in list(b.inputs['Roughness'].links): m.node_tree.links.remove(l)
+        b.inputs['Roughness'].default_value = 0.9
+        if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = 0.15
+        if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.0
+        if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = 0.0
+for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in ('Cube', 'Icosphere')]:
+  bpy.data.objects.remove(o, do_unlink=True)  # make.py helper meshes left in older dressed rigs / shells
 if E('DBODY_RGB', ''):  # the D body under the garments renders near-white in gaps: give it Ama's skin colour (sRGB)
   rgb = [float(x) / 255 for x in E('DBODY_RGB', '').split(',')]
   for o in bpy.data.objects:

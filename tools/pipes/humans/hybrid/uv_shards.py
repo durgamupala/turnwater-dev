@@ -48,7 +48,9 @@ if E('UVS_TEX'):  # faces in the hands/fingers whose texels are atlas filler (bl
   kd.balance(); nc = 0
   for f in badc:
     g = goodz[kd.find(f.calc_center_median())[1]]; c = sum((l[uv].uv for l in g.loops), g.loops[0][uv].uv * 0) / len(g.loops)
-    for l in f.loops: l[uv].uv = c
+    # borrow the neighbour's texel patch (its loop UVs, shrunk 30% to its centre), not one flat texel: no flat patches
+    gl = [l[uv].uv for l in g.loops]
+    for k, l in enumerate(f.loops): l[uv].uv = c + (gl[k % len(gl)] - c) * .7
     nc += 1
   print('UV_SHARDS colour_fixed', nc, 'of zone', len(zone))
 fixed = 0
