@@ -1,3 +1,3 @@
 # tribe follow-up jobs for pod tr5 (pod.sh runs each name once, in order)
 heads1: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeA/people --best /workspace/results/tribeA/final/best.json
-finish1: bash /workspace/src/tools/pipes/tribe/finish.sh /workspace/results/tribeA
+end
