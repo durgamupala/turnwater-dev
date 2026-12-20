@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "8dd97b0e8724df58e8a6c194ac38cbaa730b5b6b",
+ "agole_commit": "e09fdf261a1bc1d8bc0a8f364c2a270cd2d94fe3",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -256,7 +256,7 @@
    "pipeline": "nature",
    "src": "agole claude/project-thread-do0gj4 e7c3482 pipes/goat20/wild_goat.glb",
    "file": "wild_goat.glb",
-   "note": "goat v4 (goat thread 20 Dec): two-tone coat, eyes, beard; PRELAUNCH",
+   "note": "goat v4 (goat thread 20 Dec); PRELAUNCH",
    "source": "goat thread hand-off"
   },
   "wardrobe": {
@@ -266,6 +266,14 @@
    "file": "wardrobe.glb",
    "note": "coordinator under owner delegation (13 Dec 02:52): plain box, no panels or hardware",
    "source": "same frozen build with inside-out shells re-wound (household thread, inverted.py 0)"
+  },
+  "aurochs_ox": {
+   "status": "postlaunch",
+   "pipeline": "nature",
+   "src": "pipes/ox20/aurochs_ox.glb",
+   "file": "aurochs_ox.glb",
+   "note": "Decided by asset thread on the owner bar, by eye on 8 field views + close-ups: reads as a real black-brown wild ox in every field view (de-carved coat, dark hooves, lidded eyes, pale-tipped horns). an",
+   "source": "CPU build 20 Dec (agole do0gj4 19663dc; herd20 natanimB c0 + nature/goat.py do0gj4 bf4b31c6; 8 clips)"
   },
   "era1_pump_drill": {
    "status": "prelaunch",
@@ -576,8 +584,8 @@
    "pipeline": "highward/buildings",
    "src": "pipes/hw20/e8_highward_tower.glb",
    "file": "e8_highward_tower.glb",
-   "note": "Asset thread, by eye: v2 street shot read like a real curtain-wall block; v3 adds sill streaks, louvred plant room, roof units/rooflights/walkway (roof reads right from above, a bit sparse). PRELAUNCH",
-   "source": "CPU shell build 20 Dec v3 (sill rain streaks, louvred plant room, roof kit; PR 337)"
+   "note": "Asset thread, by eye: reads like a real curtain-wall block (v2 street shot); v3/v4 add sill streaks, plant room, roof kit + hatch. PRELAUNCH: CPU photo on the 11 eye-checked refs best -6.4 / rank 0.08",
+   "source": "CPU shell build 20 Dec v4 (roof units + access hatch; PR 338)"
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
@@ -585,7 +593,7 @@
    "src": "pipes/hw20/e8_highward_tower_furnished.glb",
    "file": "e8_highward_tower_furnished.glb",
    "note": "Furnished variant of e8_highward_tower (848 of 876 slots). Same look verdict as the shell; interiors not eye-checked.",
-   "source": "CPU build 20 Dec v3, furnished (25 MB)"
+   "source": "CPU build 20 Dec v4, furnished (25 MB)"
   },
   "red_deer": {
    "status": "prelaunch",
