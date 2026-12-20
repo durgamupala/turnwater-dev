@@ -53,7 +53,8 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const isl = toUseFrame(await loadModel('hw_district_island'));
   const A = isl.root; city.add(A); addWalk(isl);
   const islB = toUseFrame(await loadModel('hw_district_island')); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
-  const br = toUseFrame(await loadModel('hw_glass_bridge')); br.root.position.copy(bridgePos); city.add(br.root); addWalk(br);
+  // the glass bridge streams in right after the first frame (it is the walk's end, not the spawn view; keeps the phone first load under 60 MB)
+  const brG = new THREE.Group(); brG.position.copy(bridgePos); city.add(brG); const brBox = new THREE.Box3();
 
   const extras: THREE.Object3D[] = []; let tram: THREE.Object3D | null = null; const ropeA = new THREE.Vector3(islandB.x + 97.3 + 110, 372 + 22, islandB.z + 97.3), ropeB = new THREE.Vector3(980, 360 + 40, 40);
   // towers (frozen e8_highward_tower, PRELAUNCH shell): origin = footprint centre at ground-floor level, stood on the
@@ -75,6 +76,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const addStation = async ([name, dx, dz, yaw]: St) => { try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ } };
   for (const st of FIRST) await addStation(st);   // the deck-line locomotive loads with the scene: the first cut (loco -> cart) happens in front of you
   const streamIn = (async () => { if (!now) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
+    try { const br = toUseFrame(await loadModel('hw_glass_bridge')); brG.add(br.root); addWalk(br); brG.updateMatrixWorld(true); brBox.setFromObject(br.root).expandByScalar(0.5); } catch { /* bridge missing: no crossing */ }
     for (const st of LATER) await addStation(st);
     // plaza life by the spawn (frozen items only): a pavement cafe between you and the deck line, bikes in a rack
     if (q.get('dress') !== '0') {
@@ -130,7 +132,6 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36); let first = true, t = 0;   // mt: pale concrete under a high sun, 0.44 burnt the deck white
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
-  const brBox = new THREE.Box3().setFromObject(br.root); brBox.expandByScalar(0.5);
   const sound = highwardSound({ tram: () => tram, onBridge: (p) => brBox.containsPoint(new THREE.Vector3(p.x, p.y - eye + 0.3, p.z)) });
   // opening shot: 6 s from wide over the district down onto the plaza (tap skips); not for captures or set views
   (window as any).__intro = () => intro;
