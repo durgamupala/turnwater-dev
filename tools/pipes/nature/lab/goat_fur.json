@@ -1,0 +1,4 @@
+{"len_m": 0.028, "density_cm2": 45, "max_strands": 700000, "col_gain": 0.45, "sat": 1.3, "horn_z": 0.74, "horn_thin": 0.115, "horn_share": 0.4,
+ "head_len": 0.35, "legs_len": 0.45, "ridge_len": 1.6, "belly_len": 1.4, "leg_z": 0.42, "bare_luma": 0.08, "bare_r": 0.01, "samples": 64,
+ "layers": [{"len_m": 0.6, "r_root_mm": 0.04, "r_tip_mm": 0.015, "lift_deg": 14, "clump": 0.25, "density_cm2": 45, "strand_col": 0.2, "clump_col": 0.12},
+            {"len_m": 1.5, "r_root_mm": 0.06, "r_tip_mm": 0.015, "lift_deg": 24, "clump": 0.6, "gravity": 0.3, "kink_m": 0.004, "clump_col": 0.2, "strand_col": 0.3, "density_cm2": 8}]}

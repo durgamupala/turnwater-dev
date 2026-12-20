@@ -68,11 +68,17 @@ print('GOAT eyes', REP['eyes'])
 # ---- 2) head remesh (crown lumps), horns kept
 if SPEC.get('head_remesh'):
   hr = SPEC['head_remesh']; a0 = hr.get('al', 0.8); hz_ = SPEC.get('horn_z', 0.75)
-  head_f, horn_f = [], set()
+  head_f, horn_f, flap_f = [], set(), set()
+  EYE_Z = (min(e[2] for e in EYES) - lo[2]) / H if EYES is not None else hz_ - 0.1; EYE_ZM = lo[2] + EYE_Z * H   # below horn_base_m over the eyes everything (horn roots, crown tuft) is remeshed into one skull
   for f in bm.faces:
     c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
     if al_ <= a0 or zf_ < 0.3: continue
-    if zf_ > hz_ + hr.get('horn_keep_dz', 0.0) and bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.115))[0] is not None: horn_f.add(f.index); continue
+    if c.z > EYE_ZM + hr.get('horn_base_m', 0.14) and zf_ > hz_:   # horn = thick keratin tube (2.5-11.5 cm through); crown flaps are thin sheets (<2 cm) and go to the remesh
+      hit = bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.115))
+      if hit[0] is not None and hit[3] > SPEC.get('horn_min', 0.025): horn_f.add(f.index); continue
+    if zf_ > EYE_Z + hr.get('flap_dz', 0.02) and hr.get('flap_m', 0.02) > 0:   # crown flaps: thin loose sheets above the eyes -> dropped (remeshing them made a blob)
+      th = hr.get('flap_m', 0.02); hi_ = bvh.ray_cast(c - f.normal * 1e-3, -f.normal, 0.2)
+      if hi_[0] is not None and hi_[3] < th: flap_f.add(f.index); continue
     head_f.append((f.index, al_))
   src = body.copy(); src.data = body.data.copy(); bpy.context.scene.collection.objects.link(src); src.modifiers.clear()
   hd = body.copy(); hd.data = body.data.copy(); bpy.context.scene.collection.objects.link(hd); hd.modifiers.clear(); hd.name = 'head_remesh'
@@ -84,27 +90,54 @@ if SPEC.get('head_remesh'):
     with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_apply(modifier=md.name)
   md = hd.modifiers.new('th', 'SOLIDIFY'); md.thickness = hr.get('shell_m', 0.03) / ls_; md.offset = -1; md.use_even_offset = False; app(hd, md)
   md = hd.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = vox; md.use_smooth_shade = True; app(hd, md)
+  if EYES is not None and hr.get('crown_m'):   # crown tuft = solid lump between the horn roots: squash it down to a skull line over the eyes
+    mwh = hd.matrix_world; mwhi = mwh.inverted(); e0, e1 = Vector(EYES[0]), Vector(EYES[1]); ax = (e1 - e0); ax.z = 0; ax.normalize(); mid = (e0 + e1) / 2
+    top = EYE_ZM + hr['crown_m']; half = hr.get('crown_half_m', 0.07); nsq = 0
+    for v in hd.data.vertices:
+      w = mwh @ v.co; lat = abs((w - mid).dot(ax))
+      if w.z > top and lat < half + 0.03:
+        k = min(1.0, max(0.0, (half + 0.03 - lat) / 0.03)); w.z = w.z - k * (w.z - top) * (1 - hr.get('crown_keep', 0.12)); v.co = mwhi @ w; nsq += 1
+    REP['crown_squashed'] = nsq
   md = hd.modifiers.new('sm', 'SMOOTH'); md.factor = hr.get('smooth', 0.6); md.iterations = hr.get('smooth_iters', 8); app(hd, md)
   hd.vertex_groups.clear()
   for g in src.vertex_groups: hd.vertex_groups.new(name=g.name)
+  uvn = src.data.uv_layers.active.name
+  while hd.data.uv_layers: hd.data.uv_layers.remove(hd.data.uv_layers[0])
+  hd.data.uv_layers.new(name=uvn)   # remesh drops UVs: without a named target layer the transfer wrote nothing (grey head, 20 Dec)
   md = hd.modifiers.new('dt', 'DATA_TRANSFER'); md.object = src
   md.use_vert_data = True; md.data_types_verts = {'VGROUP_WEIGHTS'}; md.vert_mapping = 'POLYINTERP_NEAREST'; md.layers_vgroup_select_src = 'ALL'; md.layers_vgroup_select_dst = 'NAME'
-  md.use_loop_data = True; md.data_types_loops = {'UV'}; md.loop_mapping = 'POLYINTERP_NEAREST'; app(hd, md)
+  md.use_loop_data = True; md.data_types_loops = {'UV'}; md.loop_mapping = 'POLYINTERP_NEAREST'; md.layers_uv_select_src = 'ALL'; md.layers_uv_select_dst = 'NAME'; app(hd, md)
   hd.data.materials.clear(); hd.data.materials.append(body.data.materials[0])
-  cut = {i for i, a_ in head_f if a_ > a0 + hr.get('overlap_al', 0.02)}
+  cut = {i for i, a_ in head_f if a_ > a0 + hr.get('overlap_al', 0.02)} | flap_f
   bmx = bmesh.new(); bmx.from_mesh(body.data); bmx.faces.ensure_lookup_table()
   bmesh.ops.delete(bmx, geom=[bmx.faces[i] for i in cut], context='FACES'); bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if not v.link_faces], context='VERTS'); bmx.to_mesh(body.data); bmx.free()
   for o_ in bpy.context.selected_objects: o_.select_set(False)
   with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, hd]): bpy.ops.object.join()
-  bpy.data.objects.remove(src); body.data.update(); bm.free(); bm, bvh, V = geo()
-  REP['head_remesh'] = dict(head_faces=len(head_f), horn_faces=len(horn_f), cut=len(cut), faces_after=len(body.data.polygons))
+  bpy.data.objects.remove(src); body.data.update()
+  bmx = bmesh.new(); bmx.from_mesh(body.data); fl_ = bmx.faces.layers.int.new('oi')   # loose shreds left by the cut (floating flakes); glTF splits verts at UV seams, so weld a copy first
+  for f_ in bmx.faces: f_[fl_] = f_.index
+  bmesh.ops.remove_doubles(bmx, verts=bmx.verts, dist=1e-5); bmx.faces.ensure_lookup_table(); seen = set(); drop = []
+  for f0 in bmx.faces:
+    if f0.index in seen: continue
+    comp = [f0]; seen.add(f0.index); k = 0
+    while k < len(comp):
+      for e in comp[k].edges:
+        for g in e.link_faces:
+          if g.index not in seen: seen.add(g.index); comp.append(g)
+      k += 1
+    if len(comp) < hr.get('min_part', 400): drop += comp
+  dropi = {f_[fl_] for f_ in drop}; bmx.free(); bmx = bmesh.new(); bmx.from_mesh(body.data); bmx.faces.ensure_lookup_table()
+  drop = [bmx.faces[i] for i in dropi]
+  bmesh.ops.delete(bmx, geom=drop, context='FACES'); bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if not v.link_faces], context='VERTS'); bmx.to_mesh(body.data); bmx.free()
+  REP['loose_faces_dropped'] = len(drop); body.data.update(); bm.free(); bm, bvh, V = geo()
+  REP['head_remesh'] = dict(flap_faces=len(flap_f), head_faces=len(head_f), horn_faces=len(horn_f), cut=len(cut), faces_after=len(body.data.polygons))
   print('GOAT head remesh', REP['head_remesh'])
 
 # ---- 3) eyeballs
 def iris_image(spec, n=256):
   y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1; r = np.hypot(x, y); th = np.arctan2(y, x)
   rng = np.random.default_rng(3)
-  base = lin(spec.get('iris_srgb', [196, 140, 52])); dark = lin(spec.get('iris_dark_srgb', [120, 72, 22]))
+  base = lin(spec.get('iris_srgb', [222, 160, 58])); dark = lin(spec.get('iris_dark_srgb', [120, 72, 22]))
   streak = 0.5 + 0.5 * np.sin(th * 37 + rng.random() * 6) * np.sin(th * 11 + 1.3)
   t = np.clip(r / 0.82, 0, 1)
   col = base[None, None] * (1 - 0.45 * t[..., None]) * (0.85 + 0.3 * streak[..., None]) + dark[None, None] * 0.35 * t[..., None]
@@ -122,7 +155,8 @@ def eye_material(spec):
   m = bpy.data.materials.new('goat_eye'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
   t = nt.nodes.new('ShaderNodeTexImage'); t.image = iris_image(spec); nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
   b.inputs['Roughness'].default_value = 0.35; b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = 0.03
-  b.inputs['Specular IOR Level'].default_value = 0.5; return m
+  b.inputs['Specular IOR Level'].default_value = 0.0   # the wet coat gives the only reflection; a second spec layer greyed the iris
+  return m
 
 def lid_material(spec):
   m = bpy.data.materials.new('goat_lid'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
