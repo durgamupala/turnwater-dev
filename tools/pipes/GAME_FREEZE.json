@@ -689,13 +689,13 @@
   "e8_highward_tower": {
    "status": "prelaunch",
    "glb": "pipes/hw20/e8_highward_tower.glb",
-   "source": "CPU shell build 20 Dec v3 (sill rain streaks, louvred plant room, roof kit; PR 337)",
+   "source": "CPU shell build 20 Dec v4 (roof units + access hatch; PR 338)",
    "note": "placeholder"
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
    "glb": "pipes/hw20/e8_highward_tower_furnished.glb",
-   "source": "CPU build 20 Dec v3, furnished (25 MB)",
+   "source": "CPU build 20 Dec v4, furnished (25 MB)",
    "note": "placeholder"
   },
   "red_deer": {

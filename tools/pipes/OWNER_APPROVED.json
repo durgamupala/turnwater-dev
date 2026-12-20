@@ -851,9 +851,9 @@
    "status": "prelaunch",
    "pipeline": "highward/buildings",
    "job": "CPU build 20 Dec, no pod",
-   "review_image": "review/highward_19dec/e8_highward_tower_v3_roof.png",
-   "decided": "2026-12-20T14:20Z",
-   "note": "Asset thread, by eye: v2 street shot read like a real curtain-wall block; v3 adds sill streaks, louvred plant room, roof units/rooflights/walkway (roof reads right from above, a bit sparse). PRELAUNCH until the photo check on the 11 eye-checked glass-building refs passes (unchecked set -5.04, bar -4)."
+   "review_image": "review/highward_19dec/e8_highward_tower_v4_roof.png",
+   "decided": "2026-12-20T14:45Z",
+   "note": "Asset thread, by eye: reads like a real curtain-wall block (v2 street shot); v3/v4 add sill streaks, plant room, roof kit + hatch. PRELAUNCH: CPU photo on the 11 eye-checked refs best -6.4 / rank 0.08 over 8 shot variants. Refs are dramatic upward views of blue reflective glass towers (a different building type), so the bar is set by an off-type ref set: needs mid-century curtain-wall/slab-block refs before tuning further."
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
