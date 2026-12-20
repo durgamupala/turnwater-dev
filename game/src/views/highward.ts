@@ -183,7 +183,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
       { const nowT = performance.now(); if (!introT0) introT0 = nowT; else if (nowT - lastU > 400) introT0 += nowT - lastU; lastU = nowT; } intro = Math.min(1, (performance.now() - introT0) / 6000); const u = intro * intro * (3 - 2 * intro);
       const ahead = pos.clone().add(new THREE.Vector3(0, 0, -30).applyQuaternion(camera.quaternion));
       camera.position.lerpVectors(wideFrom, pos, u); camera.lookAt(lookAtC.clone().lerp(ahead, u)); if (intro < 1) cutT = Math.min(cutT, every - 3); }
-    if ((lineT -= dtReal) < 0) line.style.opacity = '0';
+    if ((lineT -= dtReal) < 0 || fallT >= 0) line.style.opacity = '0';   // the fall clears the story line (it showed through the end card)
     if (powers.holding && !heldSaid && fallT < 0) { heldSaid = true; beat(stations.some((st) => st.un.busy) ? 'Held. While you hold, nothing more is lost.' : 'Time stops for everyone but you.'); }
     if (heldSaid && !powers.holding && !bridgeSaid && lineT < 1) { bridgeSaid = true; beat('Cross the glass bridge to the other district before the city comes apart.'); }
     if (heldOnce && !crossed && !brBox.isEmpty() && intro >= 1) { const c = brBox.getCenter(new THREE.Vector3()); const d = Math.hypot(c.x - pos.x, c.z - pos.z) - (brBox.max.x - brBox.min.x) / 2;
