@@ -29,7 +29,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 SUB = int(opt('--sub', '3')); M = COLS * SUB; xo = np.random.default_rng(8).normal(0, 0.07 * Wc, M)
 R = np.c_[np.repeat((np.arange(COLS) - (COLS - 1) / 2) * Wc, SUB) + xo, np.random.default_rng(9).normal(0, 0.05 * Wc, M), np.full(M, Lc * 0.995)]
 rng = np.random.default_rng(7); col = np.full((M, 3), 0.012)
-_cr = min(SP['coil_r'], 0.2 * Wc); _sp = min(SP['spread'], 0.09 * Wc)
+_cr = min(SP['coil_r'], float(opt('--coil-frac', '0.2')) * Wc); _sp = min(SP['spread'], float(opt('--spread-frac', '0.09')) * Wc)
 st, _ = ringlets(R, np.tile([0, 0, -1.0], (M, 1)), np.tile([0, -1.0, 0], (M, 1)), np.full(M, Lc * 0.97) * np.random.default_rng(10).uniform(0.9, 1.0, M), col,
                  {'seed': 11, 'K': 96, 'per': max(12, int(int(opt('--per', str(SP['per']))) / SUB * 1.2)), 'stiff': 0.9, 'gravity': 0.0, 'coil_r': _cr, 'coil_period': SP['period'],
                   'spread': _sp, 'spread_tip': 0.5, 'stray': SP['stray'] * 0.5, 'stray_frizz': 0.0025, 'coil_ramp': 0.01 if SP['braid'] else 0.03, 'root_r': 7e-5, 'braid': SP['braid']})
@@ -41,7 +41,8 @@ sc.render.resolution_x = AT; sc.render.resolution_y = AT; cam.data.sensor_fit = 
 # columns are COLS*Wc wide and Lc tall: the square frame covers COLS*Wc = Lc exactly
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(opt('--spp', '96')); sc.cycles.use_denoising = False; sc.render.film_transparent = True
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.3
-for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)):
+RIM = float(opt('--rim', '0'))   # back light: bright coil edges so each coil separates up close (launch lead 20 Dec)
+for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)) + ((((0.0, 0.8, 0.5), RIM), ((0.6, 0.5, 0.2), RIM * 0.5)) if RIM > 0 else ()):
   l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = 1.0; l.location = loc; sc.collection.objects.link(l)
   from mathutils import Vector; l.rotation_euler = (Vector((0, 0, Lc / 2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
