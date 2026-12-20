@@ -915,6 +915,13 @@
    "review_image": "review/nature_release1_19dec/knapping_kit_v3_sheet.jpg",
    "decided": "2026-12-20T16:45Z",
    "note": "GO from launch lead (v5, final for launch), mid distance+. PRELAUNCH. v5: overlapping concave core scars with ripples, cortex rind, matte waxy flint, lighter flake edges."
+  },
+  "wild_boar": {
+   "status": "rethink",
+   "pipeline": "nature",
+   "job": "herd20 natanimB c0",
+   "decided": "2026-12-20T16:55Z",
+   "note": "Decided by asset thread on the owner bar, by eye + play gates: NOT for launch. Reads carved/sculpted, pale pink blotchy face, blue eye, pale hooves; gallop sinks 0.065 m, 440 verts pulled by head bone, lie_rest pose wrong, colour luma 0.04 (linear saved as sRGB). Rebuild like aurochs_ox (de-carve, dark hooves, eyes, rig reach fix)."
   }
  }
 }

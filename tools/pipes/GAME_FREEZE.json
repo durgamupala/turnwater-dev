@@ -700,7 +700,7 @@
   },
   "red_deer": {
    "status": "prelaunch",
-   "glb": "pipes/herd20/red_deer/red_deer.glb",
+   "glb": "pipes/freeze20/red_deer/red_deer.glb",
    "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)",
    "note": "herds at 30 m+ only (launch lead 20 Dec)"
   },
