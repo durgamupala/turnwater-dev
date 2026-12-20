@@ -85,7 +85,7 @@ hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -
 # face thread rule (20 Dec, --lm MediaPipe 478 landmarks raycast on the rest figure): shell faces inside the face oval and
 # in the throat (under the jaw, in front of the neck) are skin, never shell: pulled in + darkened they showed as black
 # shards on her throat under the strands. Rest figure faces -y.
-LMF = opt('--lm', ''); lockf = np.zeros(len(C), bool)
+LMF = opt('--lm', ''); lockf = np.zeros(len(C), bool); tuft = np.zeros(len(C), bool)
 if LMF:
   from matplotlib.path import Path as MP
   L3 = np.array([q if q is not None else [np.nan] * 3 for q in json.load(open(LMF))], float)
@@ -148,7 +148,10 @@ np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); 
 # under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
 SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf]); vn = np.zeros_like(V); np.add.at(vn, T[shellf].ravel(), np.repeat(fn[shellf], 3, 0))
 vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); h = V[hv, :2] - ax; cfa = (h @ fr) / np.maximum(np.linalg.norm(h, axis=1), 1e-6)
-pull = np.clip((FC - cfa) / 0.25, 0, 1); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+pull = np.clip((FC - cfa) / 0.25, 0, 1)
+if bandf.any():   # no pull next to the band: pulled shell there left dark spikes poking over the band edge (launch lead 20 Dec)
+  _bd, _ = cKDTree(C[bandf]).query(V[hv], distance_upper_bound=0.02); pull = pull * np.clip(np.nan_to_num(_bd, posinf=0.02) / 0.02, 0, 1)
+co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
 co[hv] -= (vn[hv] * SIN * pull[:, None]) @ np.linalg.inv(M[:3, :3]).T; me.vertices.foreach_set('co', co.ravel()); me.update()
 src = me.materials[0]; sh = src.copy(); sh.name = 'hair_shell'; me.materials.append(sh); si = len(me.materials) - 1
 bs = next(x for x in sh.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); tx = next(x for x in sh.node_tree.nodes if x.type == 'TEX_IMAGE')
@@ -178,6 +181,10 @@ if BAND and bandf.any():
     _A = coo_matrix((np.ones(len(_r)), (_r, _tv.ravel() if _tv.ndim == 2 else _tv)), shape=(len(_fi), _nv)).tocsr(); _ff = (_A @ _A.T)
     _nc, _lb = connected_components(_ff, directed=False); _sz = np.bincount(_lb)
     bandv[_fi[_sz[_lb] < 0.08 * len(_fi)]] = False; rep['band_islands_dropped'] = int((_sz < 0.08 * len(_fi)).sum())
+    _ob, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.01)   # orange print specks along the edge
+    bandv |= head & ~oval & np.isfinite(_ob) & (sat > 0.42) & (lum > 0.1) & ~_sk
+    _htop = np.percentile(C[hairf, 2], 99.5) if hairf.any() else top
+    tuft = bandv & (C[:, 2] > _htop + 0.004); rep['band_tuft_faces'] = int(tuft.sum())   # scarf knot tails sticking up: removed
   else:
     bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
   bm_ = bpy.data.materials.new('era_band'); bm_.use_nodes = True; nt_ = bm_.node_tree; bb_ = nt_.nodes['Principled BSDF']
@@ -186,6 +193,10 @@ if BAND and bandf.any():
   bb_.inputs['Base Color'].default_value = _hc   # constant: glTF export drops procedural nodes
   bb_.inputs['Roughness'].default_value = 0.85; bb_.inputs['Specular IOR Level'].default_value = 0.2
   me.materials.append(bm_); bi_ = len(me.materials) - 1; mi[fpoly[bandv]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_' + BAND] = int(bandv.sum())
+if tuft.any():
+  import bmesh
+  _bm = bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _del = set(fpoly[tuft].tolist())
+  bmesh.ops.delete(_bm, geom=[_bm.faces[i] for i in _del], context='FACES'); _bm.to_mesh(me); _bm.free(); me.update()
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 SHOT = opt('--shot', '')
 if SHOT:
