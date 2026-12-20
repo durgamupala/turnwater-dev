@@ -18,9 +18,9 @@ touch /workspace/.tribe_done_list
 for i in $(seq 1 400); do
   ( cd $S && git fetch -q --depth 1 origin claude/project-thread-a7y1xc && git reset -q --hard FETCH_HEAD ) 2>/dev/null
   F=$P/tribe/more_$POD.txt; [ -f $F ] || { sleep 60; continue; }
-  grep -qx end $F && { echo TRIBE_END; break; }
   ran=0
   while IFS= read -r line; do n=${line%%:*}; c=${line#*: }
+    [ "$line" = end ] && { echo TRIBE_END; exit 0; }   # 20 Dec: 'end' only after every line above it ran (tr5 ended before heads)
     [ -z "$n" ] || [ "${n:0:1}" = "#" ] || [ "$line" = "$n" ] && continue
     grep -qx "$n" /workspace/.tribe_done_list && continue
     echo "== tribe $n $(date -u +%T)"; cp -r $P/tribe /tmp/tribe_run_$n

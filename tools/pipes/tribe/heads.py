@@ -12,6 +12,7 @@ from PIL import Image
 ap = argparse.ArgumentParser(); ap.add_argument('cfg'); ap.add_argument('comfy'); ap.add_argument('out')
 ap.add_argument('--only', default=''); ap.add_argument('--denoise', type=float, default=0.42)
 ap.add_argument('--faces', type=int, default=70000); ap.add_argument('--best', default=''); ap.add_argument('--tex', type=int, default=2048)
+ap.add_argument('--crops', default='')   # DIR of <id>.png front head photos (headshot.py) when the concept photo is gone
 a = ap.parse_args()
 cfg = json.load(open(a.cfg)); P = {p['id']: p for p in cfg['props']}
 INP = os.path.join(a.comfy, 'input'); OUTD = os.path.join(a.comfy, 'output')
@@ -63,6 +64,27 @@ def to3d(img_name, prefix):
   new = sorted(set(glob.glob(OUTD + '/**/*.glb', recursive=True)) - before, key=os.path.getmtime)
   return new[-1]
 
+if a.crops:   # 20 Dec: tr5 never ran heads and its concepts were not pushed: head photos rendered from the rigged bodies
+  B = json.load(open(a.best)) if a.best and os.path.exists(a.best) else {}
+  for png in sorted(glob.glob(os.path.join(a.crops, '*.png'))):
+    pid = os.path.basename(png)[:-4]
+    if pid not in P or (a.only and pid not in a.only.split(',')): continue
+    c = str(B.get(pid, {}).get('cand', 0)); d = os.path.join(a.out, pid); os.makedirs(d, exist_ok=True)
+    outg = os.path.join(d, 'head_%s.glb' % c)
+    if os.path.exists(outg): continue
+    try:
+      crop = Image.open(png).convert('RGB').resize((1024, 1024), Image.LANCZOS); cn = 'tw_head_%s_%s.png' % (pid, c)
+      crop.save(os.path.join(INP, cn)); crop.save(os.path.join(d, 'headcrop_%s.png' % c))
+      text = ('close-up photograph of the head, neck and top of the shoulders of ' + P[pid]['prompt'] +
+              '. Facing the camera, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin with pores, '
+              'clear detailed eyes, individual hair strands, no text')
+      hp = img2img(cn, text, 4242 + int(c), 'tw_headimg_%s_%s' % (pid, c))
+      shutil.copy(hp, os.path.join(d, 'headimg_%s.png' % c)); hn = 'tw_headimg_%s_%s.png' % (pid, c); shutil.copy(hp, os.path.join(INP, hn))
+      g = to3d(hn, '3d/tw_head_%s_%s' % (pid, c)); shutil.copy(g, outg)
+      json.dump({'crops': png, 'denoise': a.denoise}, open(os.path.join(d, 'head_%s.json' % c), 'w'))
+      print('HEAD OK', pid, c, os.path.getsize(outg) >> 10, 'KB', flush=True)
+    except Exception as e: print('HEAD FAIL', pid, c, repr(e)[:400], flush=True)
+  print('HEADS_DONE'); sys.exit(0)
 for d in sorted(glob.glob(os.path.join(a.out, '*'))):
   pid = os.path.basename(d)
   if pid not in P or (a.only and pid not in a.only.split(',')): continue
