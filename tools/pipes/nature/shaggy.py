@@ -107,6 +107,30 @@ if SPEC.get('head_smooth'):   # review 19 Dec: image-to-3D head = crumpled flaky
   bmh.to_mesh(body.data); bmh.free(); body.data.update(); bm.free(); rest_geo()
   print('SHAGGY head smoothed verts', len(sel))
 
+if SPEC.get('flap_cut'):   # review 20 Dec (horse): image-to-3D mane/forelock = dark ragged mesh ribbons. Thin sheets (inward ray hits own
+  fc_ = SPEC['flap_cut']   # back side within th, outward ray free) inside the hair boxes are cut: the strand cards replace them
+  im_ = body.data.materials[0].node_tree.nodes; im_ = next(n for n in im_ if n.type == 'TEX_IMAGE').image; Wi, Hi = im_.size
+  pxi = np.array(im_.pixels[:], np.float32).reshape(Hi, Wi, 4); uvl_ = bm.loops.layers.uv.active
+  th = fc_.get('thin_m', 0.05) * SPEC.get('scale', 1); dark = fc_.get('dark', 0.12); cut_ = []
+  for f in bm.faces:
+    c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
+    b = next((b for b in SPEC.get('boxes', []) if b['name'] in fc_.get('boxes', ['mane', 'forelock']) and b['al'][0] - fc_.get('pad_al', 0.03) <= al_ <= b['al'][1] and b['z'][0] - fc_.get('pad_z', 0.1) <= zf_ <= b['z'][1]), None)
+    if b is None or zf_ > fc_.get('ear_z', {}).get(b['name'], 2.0): continue
+    dark = fc_.get('dark_by_box', {}).get(b['name'], fc_.get('dark', 0.12))   # mane flaps come pale too; the forelock box holds the ears (thin, pale): colour-gated there
+    u = np.mean([l[uvl_].uv.x for l in f.loops]); v = np.mean([l[uvl_].uv.y for l in f.loops])
+    lum = float(pxi[min(int(v * Hi), Hi - 1), min(int(u * Wi), Wi - 1), :3].mean())
+    if lum > dark: continue
+    if bvh.ray_cast(c - f.normal * 1e-3, -f.normal, th)[0] is not None: cut_.append(f.index)   # a flap's back side is within th; skin under a flap has the whole neck behind it
+  if os.environ.get('SHAGGY_FLAP_DEBUG'):
+    mr = bpy.data.materials.new('flapdbg'); mr.use_nodes = True; mr.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (1, 0, 0, 1)
+    body.data.materials.append(mr); ki = len(body.data.materials) - 1
+    for i in cut_: body.data.polygons[i].material_index = ki
+  else:
+    bmx = bmesh.new(); bmx.from_mesh(body.data); bmx.faces.ensure_lookup_table()
+    bmesh.ops.delete(bmx, geom=[bmx.faces[i] for i in cut_], context='FACES'); bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if not v.link_faces], context='VERTS'); bmx.to_mesh(body.data); bmx.free()
+    body.data.update(); bm.free(); rest_geo()
+  print('SHAGGY mane flap faces cut', len(cut_))
+
 # ---- body texture: coat colour (keeps the scan's light/dark pattern), dark hooves, horns untouched
 mat = body.data.materials[0]; bsdf = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
 img = bsdf.inputs['Base Color'].links[0].from_node.image; W_, H_ = img.size
@@ -133,6 +157,35 @@ col = px[..., :3]; lum = col.mean(2, keepdims=True); rel = lum / max(float(np.me
 tgt = lin(SPEC['coat_srgb']); mix = SPEC.get('coat_mix', 0.85)
 coat = col * (1 - mix) + np.clip(tgt[None, None, :] * SPEC.get('body_gain', 0.8) * np.clip(rel, SPEC.get('rel_floor', 0.45), SPEC.get('rel_cap', 1.3)) ** 0.6, 0, 1) * mix   # same base as the locks: under-coat and locks must match
 coat = np.where(hoof[..., None], lin(SPEC.get('hoof_srgb', [70, 62, 55]))[None, None, :] * np.clip(rel, 0.6, 1.4), coat)
+BC = SPEC.get('body_coat')
+if BC:   # review 20 Dec (horse): even dun coat (scan's pale blotches clipped), dark points below the knee, mealy belly, dorsal stripe
+  S_ = np.cross(F, [0, 0, 1.0]); lat_v = V @ S_; mid = float(np.median(lat_v)); lw = np.ptp(lat_v)
+  mk_t = Image.new('RGB', (W_, H_), tuple(BC['srgb'])); mk_w = Image.new('L', (W_, H_), 0); mk_k = Image.new('L', (W_, H_), 0); dt_, dw_, dk_ = ImageDraw.Draw(mk_t), ImageDraw.Draw(mk_w), ImageDraw.Draw(mk_k)
+  bt, lt, pt, st = [np.array(BC.get(k, BC['srgb']), float) for k in ('srgb', 'leg_srgb', 'belly_srgb', 'stripe_srgb')]
+  for f in bm.faces:
+    c = f.calc_center_median(); zf = (c.z - lo[2]) / H; al = (np.array(c[:]) @ F - amin) / aptp; nz = f.normal.z
+    t_ = bt.copy(); w = BC.get('mix', 0.9) if al < BC.get('head_al', 0.88) else BC.get('head_mix', 0.5)
+    k = np.clip((BC.get('leg_z', 0.3) - zf) / BC.get('leg_fade', 0.08), 0, 1); t_ = t_ * (1 - k) + lt * k
+    if nz < -0.4 and zf > BC.get('leg_z', 0.3): t_ = t_ * 0.4 + pt * 0.6
+    if al > BC.get('muzzle_al', 2): t_ = np.array(BC.get('muzzle_srgb', BC.get('belly_srgb', BC['srgb'])), float)   # mealy muzzle
+    if 'stripe_srgb' in BC and abs(float(np.array(c[:]) @ S_) - mid) < BC.get('stripe_w', 0.025) * SPEC.get('scale', 1) and nz > 0.5 and BC.get('stripe_al', [0.06, 0.62])[0] < al < BC.get('stripe_al', [0.06, 0.62])[1]: t_ = st
+    if 'crest_srgb' in BC and nz > BC.get('crest_nz', 0.2) and abs(float(np.array(c[:]) @ S_) - mid) < BC.get('crest_w', 0.07) * SPEC.get('scale', 1) and any(b['name'] in ('mane', 'forelock') and b['al'][0] <= al <= b['al'][1] and b['z'][0] <= zf <= min(b['z'][1], BC.get('crest_zmax', {}).get(b['name'], 2.0)) for b in SPEC.get('boxes', [])):
+      k_ = np.clip((zf - min(b_['z'][0] for b_ in SPEC['boxes'] if b_['name'] == 'mane')) / BC.get('crest_fade', 0.08), 0, 1) if al < next(b_ for b_ in SPEC['boxes'] if b_['name'] == 'mane')['al'][1] else 1.0
+      t_ = t_ * (1 - k_) + np.array(BC['crest_srgb'], float) * k_; w = w * (1 - k_) + k_   # fades in above the mane box floor (hard dark edge on the neck side)   # skin under the mane is mane-dark (pale crest showed through the card gaps)
+    poly = [(l[uvl].uv.x * W_, (1 - l[uvl].uv.y) * H_) for l in f.loops]
+    dt_.polygon(poly, fill=tuple(int(x) for x in t_)); dw_.polygon(poly, fill=int(w * 255)); dk_.polygon(poly, fill=255 if zf > BC.get('leg_z', 0.3) else 0)   # legs: no keep-dark (scan's dark legs are red-brown)
+  from PIL import ImageFilter
+  bl_ = BC.get('blur_px', 4); mk_t = mk_t.filter(ImageFilter.GaussianBlur(bl_)); mk_w = mk_w.filter(ImageFilter.MaxFilter(2 * bl_ + 1)).filter(ImageFilter.GaussianBlur(bl_))   # grow weights past chart edges first: blur alone left the scan's colour as seam lines
+  tg = np.array(mk_t)[::-1].astype(np.float32) / 255.0   # Blender byte-image pixels are sRGB-encoded: targets go in as sRGB
+  wg = (np.array(mk_w)[::-1].astype(np.float32) / 255.0)[..., None]
+  kd = (np.array(mk_k.filter(ImageFilter.GaussianBlur(bl_)))[::-1].astype(np.float32) / 255.0)[..., None]
+  wg = wg * (1 - kd + kd * np.clip((rel - BC.get('keep_dark', [0.35, 0.6])[0]) / np.ptp(BC.get('keep_dark', [0.35, 0.6])), 0, 1))   # very dark scan texels (mane base, eye, nostril) stay
+  r_ = np.clip(rel, *BC.get('rel', [0.8, 1.1])) ** 0.6
+  if BC.get('grain', 0) > 0:   # short hair strokes (nature/coat.py): an evened coat with no grain reads as plastic
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from coat import grain as _grain
+    r_ = r_ * (1 + _grain(H_, W_, np.random.default_rng(11), contrast=BC['grain'])[..., None])
+  coat = np.where(hoof[..., None], coat, col * (1 - wg) + np.clip(tg * r_, 0, 1) * wg)
+  print('SHAGGY body coat: mean weight', round(float(wg.mean()), 3))
 hc_ = lin(SPEC['horn_srgb']) * np.clip(rel, 0.5, 1.6) ** 0.5 if SPEC.get('horn_srgb') else col   # one keratin colour: no pale blotches
 px[..., :3] = np.where(horn[..., None], hc_, coat)
 mk_m = Image.new('L', (W_, H_), 0); dm = ImageDraw.Draw(mk_m)
@@ -142,6 +195,45 @@ ring = np.array(mk_r)[::-1] > 0; print('SHAGGY horn ring texels', int(ring.sum()
 im2 = bpy.data.images.new(ID + '_coat', W_, H_); im2.pixels.foreach_set(px.ravel()); im2.file_format = 'PNG'; im2.pack()
 bsdf.inputs['Base Color'].links[0].from_node.image = im2
 print('SHAGGY body texels horn', int(horn.sum()), 'hoof', int(hoof.sum()))
+
+# ---- eyes (review 20 Dec, horse: the scan's eye is a closed dark smear): a glossy eyeball set into each eye socket,
+# found the way qa/gloss_regions finds wet eyes (darkest compact round blob in the eye box), skinned to the head bone
+eye_obs = []
+if SPEC.get('eye'):
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions as _gr
+  ES = SPEC['eye']; cfgq = _gr.CFG['kinds']['quad']
+  fcs = np.array([f.calc_center_median()[:] for f in bm.faces])
+  uvl_ = bm.loops.layers.uv.active; uvc = np.array([[np.mean([l[uvl_].uv.x for l in f.loops]), np.mean([l[uvl_].uv.y for l in f.loops])] for f in bm.faces])
+  ii = np.clip(((1 - uvc[:, 1]) * H_).astype(int), 0, H_ - 1)[:, None]; jj = np.clip((uvc[:, 0] * W_).astype(int), 0, W_ - 1)[:, None]
+  srcpx = np.array(img.pixels[:], np.float32).reshape(H_, W_, 4)[::-1]   # scan colours (before recolour), top-down
+  lumf = _gr.srgb2lin(srcpx[ii[:, 0], jj[:, 0], :3]) @ _gr.LUM
+  if F[1] > -0.5: raise SystemExit('eye finder assumes the head at -Y')
+  frame = {'tip_y': float(V[:, 1].min()), 'length': ES.get('head_len_al', 0.27) * aptp}
+  hm = V[:, 1] < frame['tip_y'] + frame['length']; frame['xc'] = float(np.median(V[hm, 0]))
+  f_, u_, s_, head_ = _gr.head_local(fcs, frame)
+  eyes = _gr.find_eyes(fcs, lumf, f_, u_, s_, head_, frame, cfgq, float(np.median(lumf[head_])))
+  if len(eyes) == 2 and abs(eyes[0]['u'] - eyes[1]['u']) > ES.get('max_du', 0.08):   # disagreeing pair: the higher blob is forelock/mane shadow
+    good = min(eyes, key=lambda e: e['u']) if ES.get('prefer', 'low') == 'low' else max(eyes, key=lambda e: e['u'])
+    ok = head_ & (np.sign(s_) != np.sign(s_[np.argmin(((fcs - good['centre']) ** 2).sum(1))])) & (np.abs(s_) > 0.5)
+    j = np.where(ok)[0][np.argmin((f_[ok] - good['f']) ** 2 + (u_[ok] - good['u']) ** 2)]   # mirror in head-local f/u (the rest-pose head is turned: no x mirror)
+    eyes = [good, dict(good, side='L' if good['side'] == 'R' else 'R', centre=fcs[j], f=float(f_[j]), u=float(u_[j]), mirrored=True)]
+  print('SHAGGY eyes', [(e['side'], round(e['f'], 3), round(e['u'], 3), round(e['r'], 3), e['mirrored']) for e in eyes])
+  me_ = bpy.data.materials.new(ID + '_eye'); me_.use_nodes = True; nb_ = me_.node_tree.nodes['Principled BSDF']
+  nb_.inputs['Base Color'].default_value = tuple(list(lin(ES.get('srgb', [34, 24, 18]))) + [1])
+  nb_.inputs['Roughness'].default_value = ES.get('rough', 0.04)
+  hb = ES.get('bone', 'head'); inv_w = body.matrix_world.inverted()
+  for e in eyes:
+    loc, nrm, _, _ = bvh.find_nearest(Vector(e['centre']))
+    r = ES.get('r_m', 0.03) * SPEC.get('scale', 1); n = nrm.normalized(); up = Vector((0, 0, 1)); fw = n.cross(up).normalized(); up = fw.cross(n).normalized()
+    c = loc - n * r * ES.get('inset', 0.5) + up * ES.get('up_m', 0.0) * SPEC.get('scale', 1) + Vector(F) * ES.get('fwd_m', 0.0) * SPEC.get('scale', 1)   # blob centre sits behind the scan's eye slit
+    bme = bmesh.new(); bmesh.ops.create_uvsphere(bme, u_segments=24, v_segments=14, radius=1.0)
+    R3 = Matrix((fw * r * ES.get('len', 1.0), up * r * ES.get('ht', 0.75), n * r * ES.get('depth', 0.7))).transposed()
+    for v in bme.verts: v.co = c + R3 @ v.co
+    me_e = bpy.data.meshes.new('eye_' + e['side']); bme.to_mesh(me_e); bme.free(); me_e.transform(inv_w)
+    for pl in me_e.polygons: pl.use_smooth = True
+    ce_ = me_e.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ce_.data.foreach_set('color', np.ones(len(me_e.loops) * 4, np.float32))   # joined COLOR_0 must be white
+    me_e.materials.append(me_); eo = bpy.data.objects.new('eye_' + e['side'], me_e); bpy.context.scene.collection.objects.link(eo); eo.matrix_world = body.matrix_world
+    vg = eo.vertex_groups.new(name=hb); vg.add(list(range(len(me_e.vertices))), 1.0, 'REPLACE'); eye_obs.append(eo)
 
 # ---- lock atlas: 4 locks side by side, each drawn from ~110 strands (root narrow, tips spread and ragged)
 AW, AH, NL = 1024, 1024, 4
@@ -312,11 +404,16 @@ for li, (btris, ncards, segs, nshort) in enumerate(SPEC['lod']):
   me2.materials.append(mc)
   for o_ in bpy.context.selected_objects: o_.select_set(False)
   ob.select_set(True); co.select_set(True); bpy.context.view_layer.objects.active = ob
+  for eo in eye_obs:   # every LOD gets the eyeballs (copies: join consumes them)
+    ec = eo.copy(); ec.data = eo.data.copy(); bpy.context.scene.collection.objects.link(ec); ec.select_set(True)
+    for g in body.vertex_groups:
+      if g.name not in ec.vertex_groups: ec.vertex_groups.new(name=g.name)
   bpy.ops.object.join()
   ob.data.name = ob.name + '_mesh'
   print('SHAGGY LOD%d tris %d (cards %d, short %d)' % (li, sum(len(p.vertices) - 2 for p in ob.data.polygons), ncards, nshort))
   lods.append(ob)
 bpy.data.objects.remove(body)
+for eo in eye_obs: bpy.data.objects.remove(eo)
 info = json.loads(tw) if isinstance(tw, str) else {}
 info.update({'species': ID, 'name': SPEC.get('name', 'shaggy beast'), 'fur': 'long-lock hair cards (skinned) from fibres/fur.py look', 'scale_from': SPEC.get('from', SRC.split('/')[-1]), 'lods': [o.name for o in lods]})
 for o in lods: o['tw'] = json.dumps(info)
