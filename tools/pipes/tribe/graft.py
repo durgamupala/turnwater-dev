@@ -35,7 +35,23 @@ HP = BV[wH > 0.25]; top = HP[:, 2].max(); hspan = top - neck_z
 hc = np.array([np.median(HP[:, 0]), np.median(HP[:, 1]), 0])
 # head mesh
 b1 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=HEAD)
-hm = [o for o in bpy.data.objects if o not in b1 and o.type == 'MESH']
+hm = [o for o in bpy.data.objects if o not in b1 and o.type == 'MESH' and len(o.data.vertices) >= 200]
+harm = [o for o in bpy.data.objects if o not in b1 and o.type == 'ARMATURE']
+for o in [o for o in bpy.data.objects if o not in b1 and o.type == 'MESH' and len(o.data.vertices) < 200]: bpy.data.objects.remove(o, do_unlink=True)
+if harm:   # head from a RIGGED figure (e.g. a scan-first person): rest pose, keep only its Head + neck_01 weighted part
+  for pb in harm[0].pose.bones: pb.matrix_basis.identity()
+  bpy.context.view_layer.update()
+  HW = float(os.environ.get('GRAFT_RIG_HEADW', '0.5'))
+  for o in list(hm):
+    ks = [o.vertex_groups[n].index for n in ('Head', 'neck_01') if n in o.vertex_groups]
+    keep = set(v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in ks) > HW)
+    if not keep: hm.remove(o); bpy.data.objects.remove(o, do_unlink=True); continue
+    dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(ev)
+    me.transform(o.matrix_world); o.modifiers.clear(); o.parent = None; o.matrix_world = Matrix.Identity(4); o.data = me
+    for g in list(o.vertex_groups): o.vertex_groups.remove(g)
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context='VERTS'); bm.to_mesh(o.data); bm.free()
+  for a_ in harm: bpy.data.objects.remove(a_, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
 for o in hm: o.select_set(True)
 bpy.context.view_layer.objects.active = hm[0]

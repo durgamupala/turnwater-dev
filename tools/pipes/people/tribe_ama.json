@@ -1,0 +1,25 @@
+{
+ "style": "full body photograph of one whole person standing in a T-pose: arms held straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, facing the camera, head to feet fully in frame and centred, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin, no text, clothing fitted close to the body, upper garment ending at the waist belt (never below the hips), hips and both legs in fitted hide leggings from the waist down to the ankles, the leggings hugging the thighs like trousers, nothing carried, no cape, nothing on the back, hands empty (rigs cleanly for animation), correct realistic human anatomy, natural upright posture with a straight back, sharp detailed realistic face",
+ "props": [
+  {
+   "id": "t_ama_hide",
+   "name": "prehistoric woman",
+   "height": 1.64,
+   "prompt": "a 22-year-old prehistoric woman with natural curly dark hair and a woven headband, in a stitched hide tunic, laced hide leggings and moccasins",
+   "avoid": [
+    "a fantasy costume",
+    "a mannequin",
+    "a person carrying a spear, staff or bag",
+    "a person wearing a cape or cloak",
+    "a person wearing a long robe or skirt",
+    "a person with arms down at the sides",
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt",
+    "a cartoon or video game character",
+    "a hunched back"
+   ],
+   "photo_query": "stone age reenactment hide clothing"
+  }
+ ]
+}
