@@ -1303,3 +1303,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: ONLY matched the MAIN queue only (a thread's queue.d lines never ran) and, if it arrived mangled/empty, the pod silently ran every queue; two threads also launched 'p102' at once (shared pipes/p102, wrong pod killed for the other's output).
 - Fix: pod/jobfilter.sh: ONLY folds into ONLY_ALL (one rule, all queues, setup kept); launch.py sends it base64 only + FILTERED=1; boot.sh stops a FILTERED pod whose filter arrived empty; launch.py refuses a name a live pod already has.
 - Gate: bash tools/pipes/pod/test_jobfilter.sh. Launch only via hukg42 tools/pipes/pod/launch.py with ONLY_ALL='job1|job2' and a new pod name.
+
+## meshopt quantization fakes coplanar/uvcollapse faults (Highward, 20 Dec)
+- Problem: gltf-transform `meshopt` (KHR_mesh_quantization) game glbs failed world_rules surfaces (bridge 0 -> 337 coplanar pairs, tower 281 + enclose FAIL) and glb_audit uvcollapse (island 1.86%, bridge 2.68%), though the same build unquantized passed.
+- Cause: quantized positions/UVs snap faces kept 2-8 mm apart onto one plane, and tiny UV islands to a point. --quantize-position 16 still left 2 pairs.
+- Fix: freeze/deliver webp-only glbs (gates run on what ships); apply meshopt in the game's ship step, after gates, if size matters.
+- Gate: run world_rules + glb_audit on the exact file you deliver, never on a pre-meshopt copy.
