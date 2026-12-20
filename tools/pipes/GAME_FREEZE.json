@@ -752,12 +752,12 @@
  ],
  "world": {
   "planet_globe": {
-   "best": "pipes/planetv6fix/maps/ (agole f4dee2e2; p99 surface.py v6, land detail band x0.72; landcover/treecover/climate/rivers stay in pipes/p75/results/space18/maps/)",
+   "best": "pipes/planet2106/maps/ (agole hukg42; seed 2106, original continent layout, space thread pod p104)",
    "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
-   "status": "19 Dec p99 planetv6: tile_grid gate PASS (1.33/1.14), checker gone by eye; crescent photo PASS; land fine contrast was +39% vs Earth -> detail x0.72 = +14% (gate 15%). Seas webp q95 (no 16 px blocks). Supersedes planetfix19 stopgap.",
+   "status": "20 Dec planet2106: planet/landcover/lights/lakes gates PASS, tile_grid 1.06, biome gate PASS (PR 343 per-zone grading), Hack 0.493 vs 0.5 floor (marginal); crescent photo PASS, full disk FIX realness -4.5 (v6fix -3.9, same band). Asset thread eye check: no seams/tile grid, no Earth shapes; polar ice edge is blobby/cottony up close (post-launch).",
    "owner": "space thread (planet/) + asset thread",
-   "game_export": "pipes/planetv6fix/export/{albedo,normal,clouds,lights,mask}.webp = planet/export.py form, ready to drop into public/tex/planet/",
-   "previous": "pipes/planetfix19/ (stopgap, faint desert diamonds)"
+   "game_export": "pipes/planet2106/export/{albedo,normal,clouds,lights,mask}.webp (4096x2048, same form as planetv6fix/export)",
+   "previous": "pipes/planetv6fix/ (Earth-like layout, 19 Dec); before that planetfix19"
   },
   "sky_weather": {
    "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",
