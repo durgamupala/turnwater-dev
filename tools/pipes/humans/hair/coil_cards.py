@@ -85,6 +85,15 @@ HUG = float(opt('--hug', '0'))   # pull card spines toward the scalp (tribe shee
 if HUG > 0:
   _d = ((S - S[:, :1]) * out).sum(2, keepdims=True); S = S - HUG * np.maximum(_d, 0) * out
   out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+UP = float(opt('--no-up', '0'))   # drop ringlets whose tip rises above their root (Ama crown spike, reviewer 18:45)
+if UP > 0:
+  _ok = S[:, -1, 2] < S[:, 0, 2] + UP; S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['up_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+FWD = float(opt('--no-forward', '0'))   # rest figures face -y: drop top-front ringlets whose tip falls forward over the band/forehead (Ama crown spike from below)
+if FWD > 0:
+  _top = S[:, 0, 2] > S[:, 0, 2].max() - 0.03; _ok = ~(_top & (S[:, -1, 1] < S[:, 0, 1] - FWD) & (S[:, 0, 1] < hc[1]))
+  S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['fwd_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 STAND = float(opt('--stand-max', '0'))   # drop ringlets that still stand off the head (flyaway sticks on tribe sheet B)
 if STAND > 0:
   _r0 = np.linalg.norm(S[:, :1] - hc, axis=2); _ok = (np.linalg.norm(S - hc, axis=2) - _r0).max(1) < STAND

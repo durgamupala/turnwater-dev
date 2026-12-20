@@ -113,7 +113,7 @@ BAND = opt('--band', '')   # era I (people thread 20 Dec): the printed scarf hea
 bandv = np.zeros(len(C), bool); bandcut = np.zeros(len(C), bool)
 if BAND and bandf.any():   # computed before growth so ringlets rooted on/against the band are dropped too
   if LMF:   # landmark rule (20 Dec): above the brows, outside the face oval, not hair-like; print = bright, blue, or vivid
-    _sk = (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.2) & (sat < 0.62) & (lum < 0.4)   # forehead skin (caught on the first try)
+    _sk = (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.2) & (sat < 0.62) & (lum < 0.4) & (C[:, 2] < brow_z + float(opt('--skin-zone', '0.045')))   # forehead skin; higher up orange = print (reviewer 18:45: orange specks across the band)
     bandv = head & ~oval & (C[:, 2] > brow_z + 0.012) & ~((lum < 0.16) & (sat < 0.22)) & ~_sk & ((lum > 0.2) | (fc[:, 2] > fc[:, 0]) | (sat > 0.6))
     bandv &= ~((C[:, 1] < fh[1] + 0.05) & (C[:, 2] < fh[2] + 0.004))   # forehead highlights below the hairline landmark
     _kb = cKDTree(C[bandv]); _db, _ = _kb.query(C, distance_upper_bound=0.006)   # close pin-holes in the print
@@ -134,7 +134,7 @@ if BAND and bandf.any():   # computed before growth so ringlets rooted on/agains
       _do, _ = cKDTree(C[_core]).query(C, distance_upper_bound=_OP * 1.15); bandcut = bandv & ~np.isfinite(_do); bandv &= ~bandcut
       rep['band_shards_cut'] = int(bandcut.sum())
     _htop = np.percentile(C[hairf, 2], 99.5) if hairf.any() else top
-    _tf = bandv & (C[:, 2] > _htop + 0.004); tuft |= _tf; rep['band_tuft_faces'] = int(_tf.sum())   # scarf knot tails sticking up: removed
+    _tf = bandv & (C[:, 2] > _htop + 0.004); _tf |= head & ~bandv & (C[:, 2] > _htop + float(opt('--crown-cut', '0.006'))); tuft |= _tf;   # + spiky knot remnant on the crown (reviewer 18:45) rep['band_tuft_faces'] = int(_tf.sum())   # scarf knot tails sticking up: removed
   else:
     bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
 idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)
@@ -195,6 +195,11 @@ mul = sh.node_tree.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend
 _st = 0.3 if (float(opt('--mel', '0.96')) > 0.8 and float(opt('--grey', '0')) < 0.3) else 0.6   # light/grey hair: a 0.3 shell read as a dark cap under pale cards (tribe elder 20 Dec)
 mul.inputs[7].default_value = (_st, _st * 0.95, _st * 0.92, 1); rep['shell_tone'] = _st; sh.node_tree.links.new(tx.outputs['Color'], mul.inputs[6]); sh.node_tree.links.new(mul.outputs[2], bs.inputs['Base Color'])
 bs.inputs['Roughness'].default_value = 0.95; bs.inputs['Specular IOR Level'].default_value = 0.05
+if opt('--shell-flat', '') :   # constant shell colour: scan texels under the hair carried shirt purple / print flecks (reviewer 18:45)
+  _fl = [float(x) for x in opt('--shell-flat', '').split(',')]
+  for l_ in list(sh.node_tree.links):
+    if l_.to_socket == bs.inputs['Base Color']: sh.node_tree.links.remove(l_)
+  bs.inputs['Base Color'].default_value = (*_fl, 1)
 mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', mi); fpoly = np.array([t.polygon_index for t in me.loop_triangles])
 mi[fpoly[shellf & ~in_face(C, FC)]] = si;   # inside the face cone (hairline, jaw locks) keep the scan's own texture: darkened there it read as jagged black blocks on the forehead
 lockf |= shellf & in_face(C, FC) & (C[:, 2] < fz[0] + 0.03)   # jaw-side locks in the face cone: same matte lock look
@@ -208,7 +213,7 @@ if BAND and bandf.any():
   # plain dyed hide, flat colour (the scan's own shading carried the print through, 20 Dec)
   _hc = {'hide': (0.075, 0.045, 0.026, 1), 'fibre': (0.16, 0.12, 0.07, 1)}[BAND]
   bb_.inputs['Base Color'].default_value = _hc   # constant: glTF export drops procedural nodes
-  bb_.inputs['Roughness'].default_value = 0.85; bb_.inputs['Specular IOR Level'].default_value = 0.2
+  bb_.inputs['Roughness'].default_value = 0.95; bb_.inputs['Specular IOR Level'].default_value = 0.0   # matte: 0.85/0.2 read as a glossy flat sheet
   me.materials.append(bm_); bi_ = len(me.materials) - 1; mi[fpoly[bandv]] = bi_; mi[fpoly[bandcut]] = si; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_' + BAND] = int(bandv.sum())
 if tuft.any():
   import bmesh
