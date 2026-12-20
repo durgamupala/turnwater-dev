@@ -97,6 +97,9 @@ if LMF:
   shellf &= ~(oval | throat); hairf &= ~(oval | throat)
   # neck locks (launch lead 20 Dec: dark GLOSSY lump beside her left neck): hair-coloured scan faces beside the throat kept the
   # scan skin material. They become 'hair_lock': scan texture x0.6, matte, no pull (pulled/darker = the old black shards).
+  # front-of-throat locks (owner 20 Dec: hair growing from the chin): cut away, the rig's backing neck shows there
+  tuft = tuft | ((C[:, 2] < chin[2] + float(opt('--cut-z', '0.03'))) & (np.abs(C[:, 0] - chin[0]) < float(opt('--cut-w', '0'))) & (C[:, 1] < chin[1] + float(opt('--cut-y', '0.09'))) & (lum < 0.2) & (sat < 0.25) & ~oval)   # OFF by default: cutting exposed a ragged grey/tan backing (20 Dec); --cut-w 0.11 to try
+  rep['throat_lock_faces_cut'] = int(tuft.sum())
   lockf = (C[:, 2] < chin[2] + 0.03) & (np.abs(C[:, 0] - chin[0]) > 0.025) & (np.abs(C[:, 0] - chin[0]) < 0.12) & (C[:, 1] < chin[1] + 0.12) & (lum < 0.16) & (sat < 0.22) & ~oval
   rep['lm_lock_faces'] = int(lockf.sum())
   # front hairline (face thread rule, 20 Dec): shell under the headband/temples darkened + pulled = jagged black triangles
@@ -131,7 +134,7 @@ if BAND and bandf.any():   # computed before growth so ringlets rooted on/agains
       _do, _ = cKDTree(C[_core]).query(C, distance_upper_bound=_OP * 1.15); bandcut = bandv & ~np.isfinite(_do); bandv &= ~bandcut
       rep['band_shards_cut'] = int(bandcut.sum())
     _htop = np.percentile(C[hairf, 2], 99.5) if hairf.any() else top
-    tuft = bandv & (C[:, 2] > _htop + 0.004); rep['band_tuft_faces'] = int(tuft.sum())   # scarf knot tails sticking up: removed
+    _tf = bandv & (C[:, 2] > _htop + 0.004); tuft |= _tf; rep['band_tuft_faces'] = int(_tf.sum())   # scarf knot tails sticking up: removed
   else:
     bandv = bandf | (head & (C[:, 2] > top - 0.12) & (sat > 0.25) & (lum > 0.12) & ~_skin_hue & ~in_face(C, FC))   # navy/white print parts too
 idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)
@@ -167,10 +170,15 @@ if bandf.any():
   bb = BVHTree.FromPolygons([Vector(p) for p in V], T[bandf | bandv].tolist()); lab = np.repeat(np.arange(len(Hc)), int(opt('--per', '36')))
   hitr = np.array([any((lambda r: r[0] is not None and r[3] < float(opt('--band-clear', '0.006')))(bb.find_nearest(Vector(q))) for q in Hc[i, 4::4]) for i in range(len(Hc))])
   bad |= hitr[lab]; rep['band_rings_dropped'] = int(hitr.sum())
+ring_cut = np.zeros(len(Hc), bool)
+if LMF:   # owner 20 Dec (GPU turntable): strands grew from the chin / across the throat. Nothing may enter the box in front of
+  # the throat under the jaw: whole ringlets that enter it are dropped (cards too), and any stray strand point there.
+  def _thr(X): return (X[..., 2] < chin[2] + float(opt('--thr-z', '0.012'))) & (np.abs(X[..., 0] - chin[0]) < float(opt('--thr-w', '0.075'))) & (X[..., 1] < chin[1] + float(opt('--thr-y', '0.065')))
+  ring_cut = _thr(Hc).any(1); bad |= ring_cut[lab] | _thr(Pm).any(1); rep['throat_rings_dropped'] = int(ring_cut.sum())
 rep['face_strands_dropped'] = int(in_face(Pm[:, 3:], FCD).any(1).sum()); keep = ~bad
 st = Strands(st.P[keep], st.colour[keep], st.tip[keep], st.radius[keep]); rep['strands'] = len(st)
 ob = to_curves(st, 'coil_fibres', hair_material('coil_mat', melanin=float(opt('--mel', '0.96')), redness=float(opt('--red', '0.15')), rough=float(opt('--rough', '0.28')), grey=float(opt('--grey', '0'))))
-ring_keep = keep.reshape(len(Hc), -1).mean(1) > 0.5   # cards only where the strands survived the face/band drops
+ring_keep = (keep.reshape(len(Hc), -1).mean(1) > 0.5) & ~ring_cut   # cards only where the strands survived the face/band drops
 ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = float(opt('--rand', '0.08'))
 np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); rep['rings_kept'] = int(ring_keep.sum())   # centrelines for game cards / springs
 # under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
