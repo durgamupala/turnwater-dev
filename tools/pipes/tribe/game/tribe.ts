@@ -18,15 +18,34 @@ const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
   talk: /^Idle_Talk/, walk: /^Walk_Loop_cmu02_01/, carry: /^Carry_Loop/, play: /^Gesture_Loop|^Wave/,
 };
-const HIDE_AT = 140, SLOW_AT = 30;
+const HIDE_AT = 140, SLOW_AT = 30, LOD1_AT = 8;   // game build: portrait phones see the camp at 10-30 m, LOD1 past 8 m
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// same specular cap as assets.ts (prop_shot.py SPEC_MAX 0.2 on non-glossy dielectrics): the judged sheets carry it
+function capSpec(root: THREE.Object3D) {
+  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return;
+    const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[];
+    const out = mats.map((mt) => {
+      if (!mt?.isMeshStandardMaterial || mt.metalness >= 0.5 || mt.metalnessMap) return mt;
+      let p = mt as THREE.MeshPhysicalMaterial;
+      if (!p.isMeshPhysicalMaterial) { p = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(p, mt); p.defines = { STANDARD: '', PHYSICAL: '' }; p.name = mt.name; }
+      p.specularIntensity = Math.min(p.specularIntensity, 0.4); p.metalness = 0; return p; });
+    m.material = Array.isArray(m.material) ? out : out[0]; });
+}
 const glbs = new Map<string, Promise<GLTF>>();
-const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)); glbs.set(f, p); } return p; };
+const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)).then((g) => { capSpec(g.scene); return g; }); glbs.set(f, p); } return p; };
 
-interface Member { root: THREE.Object3D; mixer: THREE.AnimationMixer; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
+interface Member { root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
 
 export class Tribe {
+  // game build: start only after window.__ready (first scene load is capped ~30-50 MB; people stream in behind it)
+  static loadAfterReady(terrain: Terrain, scene: THREE.Object3D, opts: { count?: number } = {}) {
+    const holder: { tribe: Tribe | null } = { tribe: null };
+    const go = () => Tribe.load(terrain, opts).then((t) => { scene.add(t.group); holder.tribe = t; (window as any).__tribe = t; });
+    const w = window as any; if (w.__ready) go(); else { const iv = setInterval(() => { if (w.__ready) { clearInterval(iv); go(); } }, 250); }
+    return holder;
+  }
+
   group = new THREE.Group(); members: Member[] = [];
   private tmp = new THREE.Vector3();
 
@@ -75,11 +94,35 @@ export class Tribe {
       slots.push({ who: pick('child', 4), role: 'walk', pos: at(-0.25, 7), face: 0, path: loop(at(-0.25, 7), at(-0.15, 16), 2.4) }); }
     // the elder's listener: a child sitting close by is a crouch beside him
     slots.push({ who: pick('child', 5), role: 'stir', pos: at(0.3 + 0.35, 2.2), face: hearth });
+    // game build: everyone >= 3 m from the ch2 knapping spot (5 m from CAMP at angle pi+0.55, tinder within 1.3 m of it)
+    const knap = at(Math.PI + 0.55, 5), CLEAR = 3.2;
+    const push = (v: THREE.Vector3) => { const d = v.clone().sub(knap); d.y = 0; const L = d.length(); if (L < CLEAR) v.add(d.multiplyScalar((CLEAR - L) / Math.max(L, 1e-3))); return v; };
+    for (const sl of slots) {
+      const before = sl.pos.clone(); push(sl.pos);
+      if (typeof sl.face !== 'number' && sl.face !== hearth) sl.face.add(sl.pos.clone().sub(before));
+      if (sl.path) for (const q of sl.path) push(q);
+    }
     const n = Math.min(opts.count ?? 30, slots.length);
+    // fetch every distinct file at once, then build in one synchronous pass (an await per person costs a frame each)
+    const files = [...new Set(slots.slice(0, n).flatMap((s) => [s.who.file, s.who.lod1 ?? s.who.file]))];
+    const got = new Map<string, GLTF | null>(await Promise.all(files.map(async (f) => [f, await load(f).catch((e) => { console.warn('tribe: skip', f, e?.message); return null; })] as const)));
     for (const s of slots.slice(0, n)) {
-      const g = await load(s.who.file).catch(() => null); if (!g) continue;
+      const g = got.get(s.who.file); if (!g) continue;
       const root = cloneSkinned(g.scene); root.name = 'tribe_' + s.who.id;
       root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } if (m.isSkinnedMesh) m.frustumCulled = false; });
+      // LOD1 skinned to THIS clone's bones (one skeleton, one mixer drives both levels)
+      const lod0: THREE.Object3D[] = [], lod1: THREE.Object3D[] = [];
+      root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) lod0.push(o); });
+      const g1 = s.who.lod1 ? got.get(s.who.lod1) ?? null : null;
+      if (g1) {
+        const bones = new Map<string, THREE.Bone>(); root.traverse((o) => { if ((o as THREE.Bone).isBone) bones.set(o.name, o as THREE.Bone); });
+        g1.scene.traverse((o) => { const sm = o as THREE.SkinnedMesh; if (!sm.isSkinnedMesh) return;
+          const m1 = new THREE.SkinnedMesh(sm.geometry, sm.material); m1.name = sm.name + '_lod1';
+          const bb = sm.skeleton.bones.map((b) => bones.get(b.name)!); if (bb.some((b) => !b)) return;
+          const host = lod0[0]?.parent ?? root; host.add(m1); m1.position.copy(sm.position); m1.quaternion.copy(sm.quaternion); m1.scale.copy(sm.scale);
+          m1.bind(new THREE.Skeleton(bb, sm.skeleton.boneInverses.map((m) => m.clone())), sm.bindMatrix.clone());
+          m1.castShadow = true; m1.receiveShadow = true; m1.frustumCulled = false; m1.visible = false; lod1.push(m1); });
+      }
       const mixer = new THREE.AnimationMixer(root);
       const clip = motion.animations.find((c) => CLIP[s.role].test(c.name)) ?? motion.animations.find((c) => CLIP.talk.test(c.name)) ?? motion.animations[0];
       const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
@@ -87,7 +130,7 @@ export class Tribe {
       root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
       if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
       root.rotation.y += (Math.random() - 0.5) * 0.25;
-      const m: Member = { root, mixer, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : 1.25, acc: 0 };
+      const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : 1.25, acc: 0 };
       t.members.push(m); t.group.add(root);
     }
     // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
@@ -108,6 +151,7 @@ export class Tribe {
     for (const m of this.members) {
       const d = m.root.position.distanceTo(cam.position);
       m.root.visible = d < HIDE_AT; if (!m.root.visible) continue;
+      if (m.lod1.length) { const far = d > LOD1_AT; for (const o of m.lod0) o.visible = !far; for (const o of m.lod1) o.visible = far; }
       m.acc += dt;
       const step = d > SLOW_AT ? 1 / 12 : 0;   // far people animate at 12 fps
       if (m.acc >= step) { m.mixer.update(m.acc); m.acc = 0; }

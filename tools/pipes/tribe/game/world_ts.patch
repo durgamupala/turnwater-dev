@@ -1,5 +1,5 @@
 diff --git a/game/src/views/world.ts b/game/src/views/world.ts
-index 0ad88b13..4f5a8593 100644
+index 0ad88b13..21c41ef6 100644
 --- a/game/src/views/world.ts
 +++ b/game/src/views/world.ts
 @@ -4,6 +4,7 @@ import { loadSky, applySky, aimSun, Meter, Look } from '../look';
@@ -14,7 +14,7 @@ index 0ad88b13..4f5a8593 100644
    const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
    if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
    const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; }
-+  const tribe = q.get('tribe') === '0' ? null : await Tribe.load(terrain); if (tribe) { scene.add(tribe.group); (window as any).__tribe = tribe; }
++  const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene);
    const ctl = new Controls(renderer.domElement);
    const at = q.get('at') === 'camp' ? [CAMP.x + 16, CAMP.z + 9] : (q.get('at') ?? `${CAMP.x + 16},${CAMP.z + 9}`).split(',').map(Number);
    const lk = (q.get('look') ?? '60,-6').split(',').map(Number);
@@ -23,7 +23,7 @@ index 0ad88b13..4f5a8593 100644
    function update(dtReal: number) {
      powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
 -    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); water?.update(dt);
-+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); tribe?.update(dt, camera, terrain); water?.update(dt);
++    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
      if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
      if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
      const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
