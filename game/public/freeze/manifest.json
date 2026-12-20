@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "86d33072e4990974c76728bae6762f990f254f61",
+ "agole_commit": "d924fa02cc14a52d4c0e93eb1bc70f20b7204702",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -554,6 +554,30 @@
    "file": "hw_skytram_cabin.glb",
    "note": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)",
    "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
+  },
+  "hw_district_island": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/hw20/hw_district_island.glb",
+   "file": "hw_district_island.glb",
+   "note": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)"
+  },
+  "hw_glass_bridge": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/hw20/hw_glass_bridge.glb",
+   "file": "hw_glass_bridge.glb",
+   "note": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
+   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)"
+  },
+  "e8_highward_tower": {
+   "status": "prelaunch",
+   "pipeline": null,
+   "src": "pipes/hw20/e8_highward_tower.glb",
+   "file": "e8_highward_tower.glb",
+   "note": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)",
+   "source": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)"
   }
  },
  "not_loadable": {

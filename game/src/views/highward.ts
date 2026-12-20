@@ -64,6 +64,10 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     const d = ropeB.clone().sub(ropeA); rope.scale.y = d.length(); rope.position.copy(ropeA).addScaledVector(d, 0.5); rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); city.add(rope);
   } catch { tram = null; }
 
+  // towers (frozen e8_highward_tower, PRELAUNCH shell): origin = footprint centre at ground-floor level, stood on the
+  // island's tower_pad_0/1 mount points (Blender (97.3, 112.303, 370.24) and (97.3, 82.297, 370.24)), yaw 0, both islands
+  try { const tw = await loadModel('e8_highward_tower');
+    for (const island of [A, islB.root]) for (const pz of [-112.303, -82.297]) { const g = tw.root.clone(true); g.position.set(97.3, 370.24, pz); island.add(g); } } catch { /* not frozen yet: pads stay bare */ }
   const rc = new THREE.Raycaster(); rc.firstHitOnly = true;
   // THE UNMAKING (opening beat): the Unturner cuts Highward's threads newest-first. Four chains stand on island A's
   // plaza (frozen models): a cafe counter (coffee machine), a bench phone, a parked light jet, a locomotive on the deck
@@ -72,7 +76,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const deckAt = (lx: number, lz: number) => { const w = new THREE.Vector3(lx, 600, lz).applyMatrix4(city.matrixWorld); rc.set(w, new THREE.Vector3(0, -1, 0)); rc.far = 400; const h = rc.intersectObjects(walkables, false)[0]; return h ? city.worldToLocal(h.point.clone()).y : 370.4; };
   const C = new THREE.Vector3(97.3, 0, -97.3);   // island A deck centre (fit.json sit ring)
   const stations: { un: Unmaking; at: [number, number]; yaw: number }[] = [];
-  for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 13, 13, -0.6], ['flight', -18, 22, 2.4], ['rail', -6, -26, 0.1]] as [string, number, number, number][]) {
+  for (const [name, dx, dz, yaw] of [['kitchen', 16, 9, -1.2], ['phone', 18.7, 13, -0.6], ['flight', -26, 26, 2.4], ['rail', -6, -36, 0.1]] as [string, number, number, number][]) {   // clear of the tower footprints (x 85-110, z -123..-100 and -93..-70)
     try { const un = await Unmaking.load(CHAINS[name]); const x = C.x + dx, z = C.z + dz; un.group.position.set(x, deckAt(x, z), z); un.group.rotation.y = yaw; city.add(un.group); stations.push({ un, at: [x, z], yaw }); } catch { /* a missing chain is skipped */ }
   }
   const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5);
