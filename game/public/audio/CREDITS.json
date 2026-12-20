@@ -33,6 +33,13 @@
    "title": "Low hit",
    "author": "Wavecairn Games (own synthesis)",
    "licence": "Owned by Wavecairn Games"
+  },
+  {
+   "file": "sfx/ox_1-4.mp3 (and the distant lows in amb/herd.mp3)",
+   "title": "Ox lows",
+   "author": "Wavecairn Games (own synthesis)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "Source-filter synthesis, no samples"
   }
  ],
  "third_party": [
@@ -554,15 +561,6 @@
    "licence": "Public domain",
    "licence_url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
    "edits": "isolated bleats, high-pass, trimmed; distant layer in herd bed"
-  },
-  {
-   "file": "sfx/ox_[1-4].mp3, amb/herd.mp3",
-   "source_url": "https://commons.wikimedia.org/wiki/File%3ASound_Ideas%2C_COW_-_SINGLE_MOO%2C_ANIMAL_02.wav",
-   "title": "Sound Ideas, COW - SINGLE MOO, ANIMAL 02.wav",
-   "author": "Sound Ideas",
-   "licence": "Public domain",
-   "licence_url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
-   "edits": "pitch lowered 11-26% and time-stretched into 4 variants; distant layer in herd bed"
   },
   {
    "file": "sfx/horse_1.mp3",

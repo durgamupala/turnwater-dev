@@ -3,7 +3,7 @@
 ## Original
 
 - Music: "Main Theme (Lead the Current)" and "The Valley", original compositions by Wavecairn Games, with the chapter cues "Root", "The Silent Lesson" and "The Spark". Instruments rendered with the FluidR3_GM SoundFont by Frank Wen (MIT licence).
-- Time-power sounds (Hold, release, Echo), the Unmaking, lightning crack and menu sounds: own synthesis by Wavecairn Games, no samples.
+- Time-power sounds (Hold, release, Echo), the Unmaking, lightning crack, ox lows and menu sounds: own synthesis by Wavecairn Games, no samples.
 
 ## Field recordings and effects (CC0)
 
@@ -42,7 +42,6 @@ Edits for each file are listed in LICENCES.json.
 Licences: CC0 1.0, public domain, or CC BY 3.0/4.0. CC BY sources NEED attribution in the credits (marked below). No CC BY-SA or NC.
 
 - **Herd of goats bleating.ogg** by stephan (https://commons.wikimedia.org/wiki/File%3AHerd_of_goats_bleating.ogg), Public domain. Used in: sfx/goat_[1-4].mp3, amb/herd.mp3. Edits: isolated bleats, high-pass, trimmed; distant layer in herd bed.
-- **Sound Ideas, COW - SINGLE MOO, ANIMAL 02.mp3** by Sound Ideas (https://commons.wikimedia.org/wiki/File%3ASound_Ideas%2C_COW_-_SINGLE_MOO%2C_ANIMAL_02.mp3), Public domain. Used in: sfx/ox_[1-4].mp3, amb/herd.mp3. Edits: pitch lowered 11-26% and time-stretched into 4 variants; distant layer in herd bed.
 - **Mares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s003.oga** by Lemasson A, Remeuf K, Trabalon M, Cuir F, Hausberger M (https://commons.wikimedia.org/wiki/File%3AMares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s003.oga), CC BY 4.0 (ATTRIBUTION REQUIRED). Used in: sfx/horse_1.mp3. Edits: trimmed, high-pass.
 - **Mares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s004.oga** by Lemasson A, Remeuf K, Trabalon M, Cuir F, Hausberger M (https://commons.wikimedia.org/wiki/File%3AMares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s004.oga), CC BY 4.0 (ATTRIBUTION REQUIRED). Used in: sfx/horse_3.mp3, amb/herd.mp3. Edits: trimmed, high-pass.
 - **Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga** by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E (https://commons.wikimedia.org/wiki/File%3ASegregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga), CC BY 4.0 (ATTRIBUTION REQUIRED). Used in: sfx/horse_2.mp3. Edits: trimmed, high-pass.
