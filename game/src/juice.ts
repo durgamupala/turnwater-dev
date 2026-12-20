@@ -8,8 +8,9 @@ Object.assign(flashEl.style, { position: 'fixed', inset: '0', pointerEvents: 'no
 const off = new URLSearchParams(location.search).has('shot');
 /** strength 0..1; flash = CSS colour of a full-screen flash (omit for none) */
 export function kick(strength: number, flash?: string) {
-  if (off) return; amp = Math.max(amp, strength); rot = Math.max(rot, strength);
-  if (flash) { if (!flashEl.isConnected) document.body.append(flashEl); flashEl.style.transition = 'none'; flashEl.style.background = flash; flashEl.style.opacity = String(Math.min(0.85, 0.35 + strength * 0.5));
+  if (off) return; const calm = document.documentElement.classList.contains('calm');   // Reduce motion (settings / OS): no shake, soft flash
+  if (!calm) { amp = Math.max(amp, strength); rot = Math.max(rot, strength); }
+  if (flash) { if (!flashEl.isConnected) document.body.append(flashEl); flashEl.style.transition = 'none'; flashEl.style.background = flash; flashEl.style.opacity = String(calm ? 0.2 : Math.min(0.85, 0.35 + strength * 0.5));
     requestAnimationFrame(() => requestAnimationFrame(() => { flashEl.style.transition = 'opacity .6s ease-out'; flashEl.style.opacity = '0'; })); }
   try { if (strength > 0.3) navigator.vibrate?.(Math.round(30 + strength * 90)); } catch { /* no haptics */ }
 }
