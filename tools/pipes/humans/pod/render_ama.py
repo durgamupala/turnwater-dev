@@ -26,8 +26,11 @@ sc.cycles.samples = int(E('SPP', '384')); sc.cycles.use_denoising = False
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(E('EXPO', '0.9'))
 sc.render.film_transparent = False
 # face centre: nose tip found on the evaluated scan mesh near the Head bone
-dg = bpy.context.evaluated_depsgraph_get(); so = bpy.data.objects['ama_scan']; e = so.evaluated_get(dg); me = e.to_mesh()
-P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', P); Mw = np.array(so.matrix_world); P = P.reshape(-1, 3) @ Mw[:3, :3].T + Mw[:3, 3]; e.to_mesh_clear()
+dg = bpy.context.evaluated_depsgraph_get(); PP = []
+for so in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('ama_scan')]:   # split head/body builds too
+  e = so.evaluated_get(dg); me = e.to_mesh()
+  P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', P); Mw = np.array(so.matrix_world); PP.append(P.reshape(-1, 3) @ Mw[:3, :3].T + Mw[:3, 3]); e.to_mesh_clear()
+P = np.concatenate(PP)
 top = P[:, 2].max(); hb = P[(P[:, 2] > top - 0.30) & (P[:, 2] < top - 0.08)]; nose = hb[np.argmin(hb[:, 1])]
 c = Vector((float(nose[0]), float(nose[1]) + 0.07, float(nose[2]) - 0.01))
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 85

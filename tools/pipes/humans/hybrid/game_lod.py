@@ -17,7 +17,7 @@ def decimate(o, target, face_keep=1.0):
   # the scan comes as UV-split islands: collapsing open island borders tears cracks, so weld them first (UVs are per
   # face corner and survive the weld; the seam stays a UV seam)
   import bmesh
-  bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=float(E('WELD_MM', '0.2')) / 1000); bm.to_mesh(o.data); bm.free(); o.data.update()
+  if E('WELD', '1') == '1': bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=float(E('WELD_MM', '0.2')) / 1000); bm.to_mesh(o.data); bm.free(); o.data.update()
   n = tri_count(o)
   if n <= target: return
   ratio = target / n

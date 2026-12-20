@@ -2,6 +2,8 @@
 import bpy, sys, os
 A = sys.argv[sys.argv.index('--') + 1:]; BL, CG, OUT = A
 bpy.ops.wm.open_mainfile(filepath=BL)
+if os.environ.get('DROP_LASHES') == '1':
+  for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_lashes')]: bpy.data.objects.remove(o, do_unlink=True)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=CG); new = [o for o in bpy.data.objects if o not in before]
 n = 0
@@ -17,7 +19,7 @@ for o in new:
 # the shell material must read the same base colour / roughness as the skin (swap_tex swaps every >=4k image, so the
 # shell's roughness slot held the hide colour map and its base colour missed later texture edits)
 sk = bpy.data.materials.get('skin_scan'); sh = bpy.data.materials.get('hair_shell')
-if sk and sh:
+if sk and sh and os.environ.get('SHELL_FIX', '0') == '1':   # off: the hair thread's r10+ shell/lock materials ship as exported
   si = {n.image.colorspace_settings.name == 'sRGB': n.image for n in sk.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.name != 'nrm'}
   for n in list(sh.node_tree.nodes):
     if n.type != 'TEX_IMAGE' or not n.image: continue
