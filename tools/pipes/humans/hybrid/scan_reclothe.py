@@ -29,18 +29,18 @@ oldc = ((hh0 >= 88) & (hh0 <= 160) & (hsv0[..., 1] > 30)) | (hsv0[..., 1] < 40) 
 for _ in range(int(E('RC_RIM', '10'))):
   for k in (3, 4, 5):
     gm = cv2.dilate((cm == k).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-    cm[gm & ((cm < 0) | ((cm != k) & (cm < 3) & oldc))] = k
+    cm[gm & ((cm < 0) | ((cm == 0) & oldc))] = k   # never onto skin/hair texels (eye whites, teeth are 'old garment' white)
 # lavender/violet texels of the old tee left in other classes (seam rims, armpits): the shirt hue at real saturation is
 # never skin or hair on this scan -> top (20 Dec pod: lavender fringes at the sides survived the repaint)
 hsv_ = cv2.cvtColor(t, cv2.COLOR_BGR2HSV); h_ = hsv_[..., 0].astype(int); lav = (h_ >= 118) & (h_ <= 160) & (hsv_[..., 1] > 45) & (hsv_[..., 2] > 60)
-cm[lav & (cm < names.index('top'))] = names.index('top')   # gutters too; del hsv_, h_, lav
+cm[lav & ((cm <= 0) | ((cm == 1) & (hsv_[..., 1] > 70) & (hsv_[..., 2] > 140)))] = names.index('top')   # unclassed; skin only when light, clear lavender (her shaded skin takes a violet cast from the tee)   # gutters too; del hsv_, h_, lav
 # printed graphics: faces of a chest print fail the shirt colour test and may be classed skin/hair. Any non-top
 # region (UV space) that the top encloses (>= RC_ENCL of its rim is top) and is small becomes top
 kt = names.index('top'); nt_ = ((cm >= 0) & (cm != kt)).astype(np.uint8)   # gutters (-1) are not part of a region
 n_, lab_, st_, _ = cv2.connectedComponentsWithStats(nt_, connectivity=4)
 for i in range(1, n_):
   x_, y_, w_, h_, a_ = st_[i]
-  if a_ > float(E('RC_ENCL_AREA', '0.012')) * H * W: continue
+  if a_ > float(E('RC_ENCL_AREA', '0')) * H * W: continue
   sl = (slice(max(y_ - 2, 0), y_ + h_ + 2), slice(max(x_ - 2, 0), x_ + w_ + 2)); comp = (lab_[sl] == i).astype(np.uint8)
   rim = cv2.dilate(comp, np.ones((5, 5), np.uint8)).astype(bool) & ~comp.astype(bool)
   rv = cm[sl][rim]; rv = rv[rv >= 0]
@@ -52,6 +52,7 @@ for i in range(1, n_):
 hsv_ = cv2.cvtColor(t, cv2.COLOR_BGR2HSV); h_ = hsv_[..., 0].astype(int)
 warm = ((h_ < 35) | (h_ > 165)) & (hsv_[..., 1] > 70) & (hsv_[..., 2] > 100) & (cm != kt)
 near = cv2.blur((cm == kt).astype(np.float32), (201, 201)) > float(E('RC_PRINT_NEAR', '0.15'))
+warm &= E('RC_PRINT_TEX', '0') == '1'   # off: catches her lit skin; the 3D print rule in scan_reclothe_cls does it
 cm[warm & near] = kt; print('print texels -> top', int((warm & near).sum()))
 lum = cv2.cvtColor(t, cv2.COLOR_BGR2GRAY).astype(np.float32) + 1
 hsv = cv2.cvtColor(t, cv2.COLOR_BGR2HSV)
@@ -80,6 +81,12 @@ for name, base in PRE.items():
   g = 1 + float(E('RC_GRAIN', '0.22')) * grain
   c = base[None, None, :] * (sh * lowf * g)[..., None]
   out[m] = np.clip(c[m], 0, 255).astype(np.uint8); rep[name] = int(m.sum())
+# arm skin that carries the tee colour in the scan: her own median skin colour x the texel's fold shading
+if 'armskin' in names and (cm == names.index('armskin')).any():
+  ka = names.index('armskin'); am = cm == ka; sk = (cm == names.index('skin'))
+  skc = np.median(t[sk].reshape(-1, 3)[::97], 0) if sk.any() else np.array([60, 80, 110])
+  sh_ = np.clip(lum / np.maximum(cv2.GaussianBlur(lum * am, (0, 0), 24) / np.maximum(cv2.GaussianBlur(am.astype(np.float32), (0, 0), 24), 1e-4), 1), 0.75, 1.25)
+  out[am] = np.clip(skc[None, :] * sh_[am][:, None], 0, 255).astype(np.uint8); rep['armskin'] = int(am.sum())
 # gutters (no face): spread the new colours a few px so mip filtering never pulls old blue/violet in
 assigned = cm >= 0; gut = ~assigned
 o2 = out.copy(); a2 = assigned.copy()

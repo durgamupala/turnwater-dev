@@ -32,7 +32,7 @@ t0, t1 = map(float, E('RC_TOP_HUE', '112,160').split(',')); b0, b1 = map(float, 
 top = vote((h >= t0) & (h <= t1) & (s > 0.16) & (v > 0.24)); bot = vote((h >= b0) & (h < b1) & (s > 0.12) & (v > 0.2))
 hair = vote((v < 0.22) & (s < 0.35)); skin = vote((h < 25) & (s > 0.28) & (v > 0.12) & (v < 0.85))
 gz = V[:, 2].min(); shoe = vote((s < 0.16) & (v > 0.6)) & (C3[:, 2] < gz + float(E('RC_SHOE_Z', '0.16')))
-NAMES = ['other', 'skin', 'hair', 'top', 'bottom', 'shoe']
+NAMES = ['other', 'skin', 'hair', 'top', 'bottom', 'shoe', 'band', 'armskin']
 cls = np.zeros(nt, int)
 for k, m in ((1, skin), (2, hair), (3, top), (4, bot), (5, shoe)): cls[(cls == 0) & m] = k
 cls[top & bot] = 0   # mixed: decide by neighbours
@@ -84,7 +84,63 @@ for f0 in np.nonzero((cls != 3) & (cls != 4) & (cls != 5))[0]:
   d = np.linalg.norm(C3[comp][:, :2].mean(0) - ax)
   if len(comp) > 30 and d < 0.3: print('island', len(comp), 'rim top', round(rim.count(3) / max(len(rim), 1), 2), 'd', round(float(d), 3), 'z', round(float(C3[comp][:, 2].mean()), 2))
   if rim and rim.count(3) / len(rim) >= 0.8 and d < float(E('RC_PRINT_AXIS_M', '0.2')): cls[comp] = 3; nfix += len(comp)
+# denim-hued print bits on the chest: small bottom-class islands ringed by shirt -> top
+seen = np.zeros(nt, bool)
+for f0 in np.nonzero(cls == 4)[0]:
+  if seen[f0]: continue
+  comp = [f0]; seen[f0] = True; i = 0
+  while i < len(comp):
+    for g in nb[comp[i]]:
+      if not seen[g] and cls[g] == 4: seen[g] = True; comp.append(g)
+    i += 1
+  if len(comp) > 3000: continue
+  rim = [cls[g] for f in comp for g in nb[f] if cls[g] != 4]
+  if rim and rim.count(3) / len(rim) >= 0.8: cls[comp] = 3; nfix += len(comp)
 print('print faces -> top', nfix)
+# head faces (Head-weighted) are never clothes: eye whites, teeth and scarf print pass the tee/denim colour tests
+hg = so.vertex_groups.get('Head')
+if hg is not None:
+  hw = np.zeros(len(me.vertices))
+  for vv in me.vertices:
+    for g in vv.groups:
+      if g.group == hg.index: hw[vv.index] = g.weight
+  headf = hw[TV].mean(1) > 0.5; bad = headf & np.isin(cls, (3, 4, 5))
+  cls[bad] = np.where(vote(v < 0.22)[bad], 2, 1); print('head faces out of clothes', int(bad.sum()))
+# tee collar band (navy/lavender rib at the neckline, dark enough to pass as hair, blue enough to pass as denim):
+# neck/upper-chest faces with a blue-violet hue -> top
+def wgt(name):
+  g_ = so.vertex_groups.get(name); w_ = np.zeros(len(me.vertices))
+  if g_ is None: return w_
+  for vv in me.vertices:
+    for g in vv.groups:
+      if g.group == g_.index: w_[vv.index] = g.weight
+  return w_
+nw = (wgt('neck_01') + wgt('spine_03') + wgt('clavicle_l') + wgt('clavicle_r'))[TV].mean(1)
+col = (nw > 0.5) & ~headf & vote((h >= 95) & (h <= 165) & (s > 0.15)) & (cls != 3)
+col &= E('RC_COLLAR', '1') == '1'; cls[col] = 3; print('collar faces -> top', int(col.sum()), 'z', np.round(np.percentile(C3[col][:, 2], [5, 50, 95]), 2) if col.any() else '', 'neck z', round(float(V[:, 2].max()), 2))
+# forearms that touched the tee in the scan carry its colour: lower-arm/hand faces are skin, re-coloured as skin later
+aw = sum(wgt(n) for n in ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'))[TV].mean(1)
+uw = sum(wgt(n) for n in ('upperarm_l', 'upperarm_r'))[TV].mean(1)
+arm = (aw > 0.5) & np.isin(cls, (3, 4))   # upper arm = sleeve, left alone
+cls[arm] = 7; print('arm faces with cloth colour -> armskin', int(arm.sum()))
+# headband (class 6, for era swaps): bright faces (any hue; dark hair and her darker skin fail) in the top RC_BAND_CM of
+# the figure, grown over welded neighbours that stay bright, largest components only
+zt = C3[:, 2].max(); vb = v.mean(1); sb = s.mean(1)
+cand = (C3[:, 2] > zt - float(E('RC_BAND_CM', '14')) / 100) & ((vb > float(E('RC_BAND_V', '0.52'))) | ((sb < 0.12) & (vb > 0.42)) | (bad if hg is not None else False))   # scarf print has tee/denim hues too
+seen = np.zeros(nt, bool); comps = []
+for f0 in np.nonzero(cand)[0]:
+  if seen[f0]: continue
+  comp = [f0]; seen[f0] = True; i = 0
+  while i < len(comp):
+    for g in nb[comp[i]]:
+      if not seen[g] and cand[g]: seen[g] = True; comp.append(g)
+    i += 1
+  comps.append(comp)
+comps.sort(key=len, reverse=True); nb_ = 0
+for comp in comps:
+  if len(comp) < int(E('RC_BAND_MIN', '150')): break
+  cls[comp] = 6; nb_ += len(comp)
+print('band faces', nb_, 'components', [len(c) for c in comps[:6]])
 rep = {n: int((cls == k).sum()) for k, n in enumerate(NAMES)}
 np.savez_compressed(OUT, uv=UV.astype(np.float32), cls=cls.astype(np.int8), z=C3[:, 2].astype(np.float32), names=np.array(NAMES))
 print('RECLOTHE_CLS', OUT, json.dumps(rep))

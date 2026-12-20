@@ -13,7 +13,8 @@ print('UVFIX', uvfix.fix(so.data))
 new = bpy.data.images.load(TEX); new.pack()
 for m in so.data.materials:
   for nd in m.node_tree.nodes:
-    if nd.type == 'TEX_IMAGE' and nd.image and nd.image.size[0] >= 4096: nd.image = new
+    # colour maps only, never Non-Color data maps (20 Dec: also replaced the face thread's 4k roughness map)
+    if nd.type == 'TEX_IMAGE' and nd.image and nd.image.size[0] >= 4096 and nd.image.colorspace_settings.name != 'Non-Color': nd.image = new; print('swapped', nd.image.name, m.name)
 
 
 def pix(path, size, nc=False):
