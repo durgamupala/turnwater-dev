@@ -588,11 +588,11 @@
    "source": "newest pod final"
   },
   "wild_horse": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "nature",
-   "decided": "2026-12-20T15:05Z",
+   "decided": "2026-12-20T16:00Z",
    "glb": "pipes/nature19/wild_horse.glb",
-   "source": "nature CPU build 20 Dec v5 (flb540 9cd0384d): v4 + slimmed barrel"
+   "source": "nature CPU build 20 Dec v6 (flb540 f5e32cfa): v5 + lit mane wisps"
   },
   "footprint_sand": {
    "status": "final",

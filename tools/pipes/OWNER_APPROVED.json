@@ -184,13 +184,13 @@
    "decided": "2026-12-13T02:45Z"
   },
   "wild_horse": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "nature",
    "job": "CPU build 20 Dec (nature)",
    "sheet": "p49/results/nature1r2b/photo/OWNER_wild_horse_field.jpg",
-   "review_image": "review/nature_release1_19dec/wild_horse_v5_cpu_20dec.jpg",
-   "decided": "2026-12-20T15:05Z",
-   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec v5 asset thread, by eye: warm dun, dark points, open eye, slimmer barrel; side views read as a real dun pony. Still PRELAUNCH only for the mane: a blotchy dark mass with no single strands (few chips at withers on LOD2). Redo: visible strands with lighter tips."
+   "review_image": "review/nature_release1_19dec/wild_horse_v6_cpu_20dec.jpg",
+   "decided": "2026-12-20T16:00Z",
+   "note": "owner 13 Dec: OK now, redo pre-launch. 20 Dec asset thread: redo done over v1-v6 (warm dun, dark points, open eye, slim barrel, lit mane wisps); reads as a real dun pony at game distance. POSTLAUNCH: mane still mostly a dark mass up close; true fibre hair after launch."
   },
   "giant_banded": {
    "status": "final",
