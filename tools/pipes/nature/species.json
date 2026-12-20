@@ -3384,7 +3384,7 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a wild goat with long backward-curving ridged horns, coarse grey-brown coat with a dark stripe along the back, short beard, slender legs, small hooves, clear open eyes, smooth short coat lying flat (fur added later), smooth back line with no tufts",
+    "prompt": "a wild goat (bezoar ibex) with long backward-curving ridged horns, coarse grey-brown coat with a dark stripe along the back, short dark beard, slender legs, small dark hooves, large clear open amber eyes with horizontal pupils, clean smooth forehead and crown between the horns, smooth short coat lying flat (fur added later), smooth back line with no tufts",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
@@ -3392,7 +3392,9 @@
      "an animal lying down",
      "shaggy carved fur relief",
      "tufts or spikes along the back",
-     "closed or hidden eyes"
+     "closed or hidden eyes",
+     "a tuft or lump of hair between the horns",
+     "a white or pink face"
     ]
    },
    "scale_to_total_m": 1.7,

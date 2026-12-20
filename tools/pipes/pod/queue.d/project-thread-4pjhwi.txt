@@ -44,3 +44,27 @@ hw18a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw18a hw_paper_g
 # 15 Dec 17:30 UTC ref audit (qa/ref_checks.json): on eye-checked refs skiff -5.2 and tram -5.5 are FIX (hw17a parked); paper glider PASS.
 # hwrefs1 fetches photos for the new queries (Commons refuses containers) so the sheets can be eye-checked; no Blender.
 hwrefs1: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs1 hw_lift_hull hw_skytram_cabin hw_mooring_mast hw_escape_glider hw_glass_bridge hw_sky_plaza
+# 16 Dec 10:00 UTC: escape glider + glass bridge have honest refs now (pass 3, PR 309); CPU cannot fetch them (Commons 429) = NO_REFS on CPU -> real verdict on a pod.
+hw19a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw19a hw_escape_glider
+hw19b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw19b hw_glass_bridge
+# 17 Dec 14:20 UTC: hw19a escape glider -6.2, hw19b glass bridge -5.6 (honest refs, p75/p79); hw18a paper glider PASS (owner: pre-launch redo).
+# Next pass = items with model changes since their last pod run, one item per line (JOB_TIMEOUT). Skipped: lift hull + mast (owner FINAL),
+# escape glider + bridge (just judged, no change since), plaza (no honest refs).
+hw20a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20a hw_skytram_cabin
+hw20b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20b hw_sky_skiff
+hw20c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20c hw_paper_glider
+hw20d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20d hw_sky_dock
+hw20e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20e hw_district_island
+hw20f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20f hw_rope_tower
+hw20g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw20g hw_lift_cell
+# 19 Dec: sky-tram passes every CPU gate (photo vs eye-checked refs -3.3/0.56, colour, top, sheen, world, audit, detail): final pod check
+hw21a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21a hw_skytram_cabin
+# 19 Dec: island + glass bridge judged by their materials (coordinator): fetch + sheet the crop refs for the eye check, then their runs
+hwrefs2: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs2 hw_district_island hw_glass_bridge
+# 19 Dec late: tram rework after p100 (glazing, floor pan, hanger, duller silver, cam 5): CPU realness -3.8, all CPU gates pass
+hw21b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw21b hw_skytram_cabin
+# crop refs with queries that return real close-ups (p100 sheets were off-subject)
+hwrefs3: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs3 hw_district_island hw_glass_bridge
+# 20 Dec: island + glass bridge frozen PRELAUNCH from CPU 1k builds; 4k weathered builds to swap the freeze (asset thread adds to next owner pod card)
+hw22a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22a hw_district_island
+hw22b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22b hw_glass_bridge

@@ -483,3 +483,22 @@ pushtest@p68: echo PUSH_TEST_OK $(date -u +%FT%TZ) > /workspace/results/pushtest
 
 # 16 Dec (hukg42, vehicles): Commons/Met ref fetch for coach, goods van, tug, cart, motorcar (Open Images sets TOO FEW after eye-check). Refs land in results/refcache.
 vehrefs16: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs16/subjects.json /workspace/results/vehrefs16 > /workspace/results/vehrefs16.log 2>&1; tail -40 /workspace/results/vehrefs16.log
+
+# 17 Dec (hukg42, vehicles): every remaining pre-launch/rework/rethink vehicle on the current code (Duet forms + wear merged, RR_EYE eye-level shot, bump fix). Each run fetches Commons/Met refs on the pod; verdicts are eye-checked on CPU (qa/ref_audit.py) before any pass counts. vehrefs16 above still wanted (refs only, no Blender).
+vehicles100: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles100 era4_coach
+vehicles101: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles101 era5_motorcar
+vehicles102: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles102 era2_cart
+vehicles103: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles103 era4_goodsvan
+vehicles104: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles104 era6_steamer
+# 17 Dec (hukg42, vehicles): Commons refs for the new mobile crane (owner asked 14:54 UTC; Open Images has ~2 mobile cranes). Refs only, no Blender.
+vehrefs17: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs17/subjects.json /workspace/results/vehrefs17 > /workspace/results/vehrefs17.log 2>&1; tail -20 /workspace/results/vehrefs17.log
+# 18 Dec (hukg42, vehicles): more mobile crane refs (vehrefs17 gave only 9 good of 43: z scale stretched). Refs only, no Blender.
+vehrefs18: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/vehicles/lab/refs18/subjects.json /workspace/results/vehrefs18 > /workspace/results/vehrefs18.log 2>&1; tail -20 /workspace/results/vehrefs18.log
+
+# 19 Dec (hukg42, owner: "wasting pods money"): vehicles105-108 removed unrun. Rule: no pod line until the item passes the full gate set on CPU (photo on eye-checked refs, colour, top, paste); each pod card lists what it should deliver.
+# 19 Dec (hukg42): planet surface v6 (tile checker fix, tile_grid gate; CPU-tested on a stand-in Earth). Single-purpose pod ONLY=planetv6.
+# Delivers: maps/ (albedo 8192 + webp, normal, clouds, mask, lights), surface_gate.json (tile_grid), planet/hydro/lights gates, veyra vs earth renders, full-disk + crescent photo verdicts.
+planetv6: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planetv6 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planetv6/maps /workspace/results/planetv6/game 4096
+# 20 Dec goat thread (do0gj4), owner card tap 11:42 UTC: pod goat20, ONLY=goatgen1|goatfur1. Delivers 4 new wild_goat bodies
+# (open eyes, clean crown, flat coat) rigged + gated in results/goatgen1/items/wild_goat/cK/fit; fur/eye fix then on CPU + goatfur1.
+goatgen1: cd /workspace/src && export SRC=/workspace/src && CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/goatgen1 wild_goat

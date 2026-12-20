@@ -1,0 +1,174 @@
+# Goat (and any horned image-to-3D quad) clean-up for the game: real eyeballs + a clean head, rig and clips kept.
+#   blender -b -P goat.py -- RIGGED_bl.glb OUT_bl.glb SPEC.json
+# 1) head_remesh: the crown between the horns is a crumpled lump of image-to-3D noise -> the head below the horns is
+#    cut out, thickened (open scan skin), voxel-remeshed, smoothed, and gets UVs + bone weights back from the original
+#    (same method as shaggy.py v4). Horns (thin tubes found by an inward ray) are kept as generated.
+# 2) eyes: image-to-3D paints an eye onto a flat head (owner: "no eyes"). The painted iris texels (amber, saturated) are
+#    found on the skin, paired left/right, and a real eyeball goes in each socket: a UV sphere with a drawn iris
+#    (horizontal bar pupil, as goats have), dark limbal ring, wet clear coat (KHR_materials_clearcoat), set into the head
+#    so ~40% stands proud, and the skin over it pushed back into a socket with a dark lid rim. Skinned 100% to 'head'.
+# SPEC keys: fwd [0,-1,0], head_remesh {al, voxel_m, shell_m, smooth, smooth_iters, overlap_al, horn_keep_dz},
+#            horn_z, horn_thin, eye {r_m, proud, iris_srgb, pupil_w, pupil_h, iris_frac, socket, lid_srgb}
+import bpy, bmesh, sys, os, json, math
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+a = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT = a[0], a[1]; SPEC = json.load(open(a[2])) if len(a) > 2 else {}
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=SRC)
+for o in list(bpy.data.objects):
+  if o.type == 'MESH' and o.name.startswith('Icosphere'): bpy.data.objects.remove(o)   # importer's bone shape
+arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); body = next(o for o in bpy.data.objects if o.type == 'MESH' and o.parent == arm)
+for ar_ in [arm]:
+  if ar_.animation_data: ar_.animation_data.action = None
+for pb in arm.pose.bones: pb.matrix_basis = Matrix()
+bpy.context.view_layer.update()
+REP = {'src': os.path.basename(SRC)}
+def lin(c): c = np.array(c, float) / 255.0; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+def geo():
+  bm = bmesh.new(); bm.from_mesh(body.data); bm.transform(body.matrix_world); bm.normal_update(); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
+  V = np.array([v.co[:] for v in bm.verts]); return bm, BVHTree.FromBMesh(bm), V
+F = np.array(SPEC.get('fwd', [0, -1, 0]), float)
+bm, bvh, V = geo(); lo, hi = V.min(0), V.max(0); H = hi[2] - lo[2]; amin = (V @ F).min(); aptp = np.ptp(V @ F)
+def albedo():
+  for n in body.data.materials[0].node_tree.nodes:
+    if n.type == 'TEX_IMAGE' and any(l.to_socket.name == 'Base Color' for l in n.outputs[0].links): return n.image
+IMG = albedo()
+
+# ---- 1) find the painted eyes BEFORE any remesh (texels are sharp on the original UVs)
+def find_eyes():
+  me = body.data; W, Hh = IMG.size; px = np.array(IMG.pixels[:], np.float32).reshape(Hh, W, IMG.channels)[..., :3]
+  uv = np.zeros(len(me.loops) * 2); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+  lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
+  c = px[(np.mod(uv[:, 1], 1) * (Hh - 1)).astype(int), (np.mod(uv[:, 0], 1) * (W - 1)).astype(int)]
+  co = V[lv]; al = (co @ F - amin) / aptp; zf = (co[:, 2] - lo[2]) / H
+  mx, mn = c.max(1), c.min(1); sat = (mx - mn) / (mx + 1e-4)
+  am = (al > 0.78) & (zf > 0.45) & (zf < SPEC.get('horn_z', 0.75)) & (c[:, 0] > c[:, 2] * 1.8) & (sat > 0.55) & (mx > 0.10)
+  P = co[am]
+  if len(P) < 10: return None
+  from scipy.cluster.hierarchy import fcluster, linkage
+  lab = fcluster(linkage(P, 'single'), 0.02, 'distance'); cl = []
+  for k in np.unique(lab):
+    m = lab == k
+    if m.sum() >= 8: cl.append((int(m.sum()), P[m].mean(0)))
+  best = None   # a pair: same height (+-3 cm), 8-30 cm apart, both high on the head; prefer the biggest painted irises
+  for i in range(len(cl)):
+    for j in range(i + 1, len(cl)):
+      p, q = cl[i][1], cl[j][1]; d = np.linalg.norm(p - q)
+      if abs(p[2] - q[2]) < 0.03 * H / 1.7 and 0.08 < d < 0.3:
+        s = cl[i][0] + cl[j][0] + 200 * (p[2] + q[2])
+        if best is None or s > best[0]: best = (s, p, q)
+  REP['eye_clusters'] = [[n, [round(float(x), 3) for x in p]] for n, p in cl]
+  return None if best is None else (best[1], best[2])
+EYES = find_eyes() if SPEC.get('eye', {}) is not None else None
+REP['eyes'] = None if EYES is None else [[round(float(x), 3) for x in e] for e in EYES]
+print('GOAT eyes', REP['eyes'])
+
+# ---- 2) head remesh (crown lumps), horns kept
+if SPEC.get('head_remesh'):
+  hr = SPEC['head_remesh']; a0 = hr.get('al', 0.8); hz_ = SPEC.get('horn_z', 0.75)
+  head_f, horn_f = [], set()
+  for f in bm.faces:
+    c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
+    if al_ <= a0 or zf_ < 0.3: continue
+    if zf_ > hz_ + hr.get('horn_keep_dz', 0.0) and bvh.ray_cast(c - f.normal * 1e-3, -f.normal, SPEC.get('horn_thin', 0.115))[0] is not None: horn_f.add(f.index); continue
+    head_f.append((f.index, al_))
+  src = body.copy(); src.data = body.data.copy(); bpy.context.scene.collection.objects.link(src); src.modifiers.clear()
+  hd = body.copy(); hd.data = body.data.copy(); bpy.context.scene.collection.objects.link(hd); hd.modifiers.clear(); hd.name = 'head_remesh'
+  keep = {i for i, _ in head_f}
+  bmx = bmesh.new(); bmx.from_mesh(hd.data); bmx.faces.ensure_lookup_table()
+  bmesh.ops.delete(bmx, geom=[f for f in bmx.faces if f.index not in keep], context='FACES'); bmx.to_mesh(hd.data); bmx.free()
+  ls_ = max(hd.matrix_world.to_scale()); vox = hr.get('voxel_m', 0.009) / ls_
+  def app(o, md):
+    with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_apply(modifier=md.name)
+  md = hd.modifiers.new('th', 'SOLIDIFY'); md.thickness = hr.get('shell_m', 0.03) / ls_; md.offset = -1; md.use_even_offset = False; app(hd, md)
+  md = hd.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = vox; md.use_smooth_shade = True; app(hd, md)
+  md = hd.modifiers.new('sm', 'SMOOTH'); md.factor = hr.get('smooth', 0.6); md.iterations = hr.get('smooth_iters', 8); app(hd, md)
+  hd.vertex_groups.clear()
+  for g in src.vertex_groups: hd.vertex_groups.new(name=g.name)
+  md = hd.modifiers.new('dt', 'DATA_TRANSFER'); md.object = src
+  md.use_vert_data = True; md.data_types_verts = {'VGROUP_WEIGHTS'}; md.vert_mapping = 'POLYINTERP_NEAREST'; md.layers_vgroup_select_src = 'ALL'; md.layers_vgroup_select_dst = 'NAME'
+  md.use_loop_data = True; md.data_types_loops = {'UV'}; md.loop_mapping = 'POLYINTERP_NEAREST'; app(hd, md)
+  hd.data.materials.clear(); hd.data.materials.append(body.data.materials[0])
+  cut = {i for i, a_ in head_f if a_ > a0 + hr.get('overlap_al', 0.02)}
+  bmx = bmesh.new(); bmx.from_mesh(body.data); bmx.faces.ensure_lookup_table()
+  bmesh.ops.delete(bmx, geom=[bmx.faces[i] for i in cut], context='FACES'); bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if not v.link_faces], context='VERTS'); bmx.to_mesh(body.data); bmx.free()
+  for o_ in bpy.context.selected_objects: o_.select_set(False)
+  with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, hd]): bpy.ops.object.join()
+  bpy.data.objects.remove(src); body.data.update(); bm.free(); bm, bvh, V = geo()
+  REP['head_remesh'] = dict(head_faces=len(head_f), horn_faces=len(horn_f), cut=len(cut), faces_after=len(body.data.polygons))
+  print('GOAT head remesh', REP['head_remesh'])
+
+# ---- 3) eyeballs
+def iris_image(spec, n=256):
+  y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1; r = np.hypot(x, y); th = np.arctan2(y, x)
+  rng = np.random.default_rng(3)
+  base = lin(spec.get('iris_srgb', [196, 140, 52])); dark = lin(spec.get('iris_dark_srgb', [120, 72, 22]))
+  streak = 0.5 + 0.5 * np.sin(th * 37 + rng.random() * 6) * np.sin(th * 11 + 1.3)
+  t = np.clip(r / 0.82, 0, 1)
+  col = base[None, None] * (1 - 0.45 * t[..., None]) * (0.85 + 0.3 * streak[..., None]) + dark[None, None] * 0.35 * t[..., None]
+  ring = np.clip((r - 0.74) / 0.12, 0, 1)[..., None]; col = col * (1 - ring) + lin([28, 20, 14])[None, None] * ring   # dark limbal ring
+  pw, ph = spec.get('pupil_w', 0.5), spec.get('pupil_h', 0.16)   # horizontal bar pupil with rounded ends
+  pd = (np.clip(np.abs(x) - pw + ph, 0, None) ** 2 + y ** 2) ** 0.5 - ph
+  pm = np.clip(0.5 - pd / 0.03, 0, 1)[..., None]; col = col * (1 - pm) + np.array([0.006, 0.005, 0.005])[None, None] * pm
+  outer = np.clip((r - 0.86) / 0.06, 0, 1)[..., None]; col = col * (1 - outer) + lin(spec.get('sclera_srgb', [52, 40, 30]))[None, None] * outer   # goats show little white
+  im = bpy.data.images.new('goat_iris', n, n, alpha=False); rgba = np.concatenate([col, np.ones((n, n, 1))], 2)[::-1].astype(np.float32)
+  im.pixels.foreach_set(rgba.ravel()); im.colorspace_settings.name = 'sRGB'
+  # Blender stores float pixels linear for a generated image; pack as PNG so the glb carries it
+  im.file_format = 'PNG'; im.pack(); return im
+
+def eye_material(spec):
+  m = bpy.data.materials.new('goat_eye'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+  t = nt.nodes.new('ShaderNodeTexImage'); t.image = iris_image(spec); nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+  b.inputs['Roughness'].default_value = 0.35; b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = 0.03
+  b.inputs['Specular IOR Level'].default_value = 0.5; return m
+
+def lid_material(spec):
+  m = bpy.data.materials.new('goat_lid'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+  b.inputs['Base Color'].default_value = (*lin(spec.get('lid_srgb', [24, 18, 14])), 1); b.inputs['Roughness'].default_value = 0.45; return m
+
+if EYES is not None and SPEC.get('eye', {}) is not None:
+  es = SPEC.get('eye', {}); r = es.get('r_m', 0.017); proud = es.get('proud', 0.4)
+  mid = (EYES[0] + EYES[1]) / 2; emat = eye_material(es); lmat = lid_material(es)
+  eye_objs = []
+  for k, e in enumerate(EYES):
+    p = Vector(e); loc, n, fi, d = bvh.find_nearest(p)
+    side = Vector(e - mid); side.z = 0; side.normalize()
+    look = (Vector(n) * 0.5 + side * 0.4 + Vector(F) * es.get('fwd_look', 0.35)).normalized()   # goats' eyes sit on the sides, a little forward
+    ctr = loc - look * r * (1 - 2 * proud)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=ctr)
+    eo = bpy.context.object; eo.name = 'eye_%d' % k
+    eo.rotation_euler = look.to_track_quat('Z', 'Y').to_euler(); bpy.context.view_layer.update()
+    me = eo.data; uvl = me.uv_layers.active
+    for poly in me.polygons:   # planar UV from the front: iris in the middle of the image
+      for li in poly.loop_indices:
+        v = me.vertices[me.loops[li].vertex_index].co; uvl.data[li].uv = (0.5 + 0.5 * v.x / r, 0.5 + 0.5 * v.y / r * (1 if v.z > 0 else -1))
+    eo.scale.y = es.get('almond', 0.82); eo.data.materials.append(emat)
+    # lid rim: a flat torus round the visible part (dark skin), hides the seam between eyeball and the remeshed skin
+    rr = r * math.sqrt(max(0.05, 1 - (1 - 2 * proud) ** 2)) * es.get('lid_r', 1.05)
+    bpy.ops.mesh.primitive_torus_add(major_radius=rr, minor_radius=r * es.get('lid_t', 0.22), major_segments=40, minor_segments=8, location=ctr + look * r * (1 - 2 * proud))
+    lo_ = bpy.context.object; lo_.rotation_euler = eo.rotation_euler; lo_.scale = (1, es.get('almond', 0.82), 0.6); lo_.data.materials.append(lmat); lo_.name = 'lid_%d' % k
+    bpy.context.view_layer.update()
+    # socket: skin inside the eyeball pushed back so it doesn't cover the cornea
+    me_b = body.data; mw = body.matrix_world; mwi = mw.inverted(); pushed = 0
+    for v in me_b.vertices:
+      w = mw @ v.co; dv = w - ctr
+      if dv.length < r * es.get('socket', 1.08) and dv.dot(look) > -0.2 * r:
+        v.co = mwi @ (ctr + dv.normalized() * r * es.get('socket', 1.08) - look * r * 0.15); pushed += 1
+    REP.setdefault('eye_pushed', []).append(pushed)
+    eye_objs += [eo, lo_]
+  for o in eye_objs:   # skin to head, join into the body (one skinned mesh for the game)
+    bpy.context.view_layer.objects.active = o
+    with bpy.context.temp_override(object=o, active_object=o, selected_editable_objects=[o]): bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.matrix_world = body.matrix_world.inverted() @ o.matrix_world
+    o.data.transform(body.matrix_world.inverted()); o.matrix_world = Matrix()
+    vg = o.vertex_groups.new(name=SPEC.get('eye_bone', 'head')); vg.add(range(len(o.data.vertices)), 1.0, 'REPLACE')
+  for o in eye_objs: o.matrix_world = body.matrix_world.copy()
+  with bpy.context.temp_override(active_object=body, selected_editable_objects=[body] + eye_objs): bpy.ops.object.join()
+  REP['eye_r_m'] = r
+body.data.update()
+os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+for o_ in bpy.context.selected_objects: o_.select_set(False)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_extras=True, export_animations=True, export_animation_mode='ACTIONS', export_skins=True)
+json.dump(REP, open(OUT + '.goat.json', 'w'), indent=1); print('GOAT done', json.dumps(REP)[:600])
