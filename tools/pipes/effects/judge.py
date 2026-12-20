@@ -101,7 +101,7 @@ if PHOTO_BAR:
     # tiny and a real snowy-park photo alone scored z -10.9 (19 Dec), so an absolute z can't separate effect from plate.
     # The effect then has to keep the picture as real as the plate itself (within 1 z) instead.
     try:
-      pp = os.path.join(FD, 'ctx', 'plate.jpg'); Image.fromarray((np.clip(backplate.context_plate(J['context']), 0, 1) * 255).astype(np.uint8)).save(pp, quality=92)
+      pp = os.path.join(FD, 'ctx', 'plate.jpg'); Image.fromarray((np.clip(backplate.context_plate({k: v for k, v in J['context'].items() if k not in ('bed_png', 'ground_tex')}), 0, 1) * 255).astype(np.uint8)).save(pp, quality=92)   # the control is the REAL photo only: our own hearth/ground props in it would let a CGI prop lower the bar (20 Dec)
       pe = PR.emb([Image.open(pp).convert('RGB')]); pz = float(((pe @ T[0] - (pe @ T[1:].T).mean(1)).mean() - rm) / rs); V['clip']['plate_realness_z'] = round(pz, 2)
     except Exception as ex: pz = None; print('plate realness failed:', ex, flush=True)
     if pz is not None and pz < J.get('realz_min', -2.5) and rz >= pz - 1.0:
