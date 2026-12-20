@@ -12,7 +12,7 @@ import type { Terrain } from './terrain';
 // Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
 
 interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
-interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; pos: number[]; rot: number[]; scale?: number; mother?: string } }
+interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; length?: number; out?: number; down?: number; mother?: string } }
 type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
@@ -35,7 +35,7 @@ function capSpec(root: THREE.Object3D) {
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)).then((g) => { capSpec(g.scene); return g; }); glbs.set(f, p); } return p; };
 
-interface Member { root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
+interface Member { walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
 
 export class Tribe {
   // game build: start only after window.__ready (first scene load is capped ~30-50 MB; people stream in behind it)
@@ -81,7 +81,7 @@ export class Tribe {
       const m = a.clone().lerp(b, 0.5); const n = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize().multiplyScalar(bend);
       return [a, m.clone().add(n), b, m.clone().sub(n)];
     };
-    slots.push({ who: pick('woman', 9), role: 'carry', pos: at(Math.PI, 4), face: 0, path: loop(at(Math.PI, 4), river, 3) });
+    slots.push({ who: pick('woman', 8), role: 'carry', pos: at(Math.PI, 4), face: 0, path: loop(at(Math.PI, 4), river, 3) });
     slots.push({ who: pick('man', 9), role: 'walk', pos: at(-0.5, 5), face: 0, path: loop(at(-0.5, 5), woods, 2.5) });
     slots.push({ who: pick('teen', 3), role: 'walk', pos: at(Math.PI + 0.3, 5), face: 0, path: loop(at(Math.PI + 0.3, 5), river.clone().add(new THREE.Vector3(0, 0, 6)), 4) });
     // at the river: two crouched at the water's edge (washing hides / filling skins), two by the dugout talking
@@ -118,6 +118,10 @@ export class Tribe {
     // fetch every distinct file at once, then build in one synchronous pass (an await per person costs a frame each)
     const files = [...new Set(use.flatMap((s) => [s.who.file, s.who.lod1, s.who.hair, s.who.hair_lod1].filter((f): f is string => !!f)))];
     const got = new Map<string, GLTF | null>(await Promise.all(files.map(async (f) => [f, await load(f).catch((e) => { console.warn('tribe: skip', f, e?.message); return null; })] as const)));
+    // ?tribe=still (shots/eye checks): walkers stand at their start and talk
+    const still = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tribe') === 'still';
+    const walkers = new Set(use.filter((s) => s.path));
+    if (still) for (const s of use) if (s.path) { s.path = undefined; s.role = 'talk'; s.face = 0; }
     for (const s of use) {
       const g = got.get(s.who.file); if (!g) continue;
       const root = cloneSkinned(g.scene); root.name = 'tribe_' + s.who.id;
@@ -147,18 +151,27 @@ export class Tribe {
       root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
       if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
       root.rotation.y += (Math.random() - 0.5) * 0.25;
-      const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
+      const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), walker: walkers.has(s), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
       t.members.push(m); t.group.add(root);
     }
     // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
     if (man.baby) {
       const b = man.baby; const g = await load(b.file).catch(() => null);
-      const mom = t.members.find((m) => m.root.name === 'tribe_' + (b.mother ?? '')) ?? t.members.find((m) => /woman/.test(m.root.name) && m.path);
+      const mom = t.members.find((m) => m.root.name === 'tribe_' + (b.mother ?? '')) ?? t.members.find((m) => /woman/.test(m.root.name) && m.walker);
       const bone = mom?.root.getObjectByName(b.bone);
-      if (g && bone) {
-        const baby = g.scene.clone(true); baby.position.fromArray(b.pos); baby.rotation.set(b.rot[0], b.rot[1], b.rot[2]); baby.scale.setScalar(b.scale ?? 1);
+      if (g && bone && mom) {
+        // bundle sized by its longest side (image-to-3D comes out ~1 m), centred, hung behind the upper back at rest pose,
+        // then attached to the bone so it rides the walk; it faces the same way as the mother (face against her back)
+        const V = THREE.Vector3, baby = g.scene.clone(true);
         baby.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
-        bone.add(baby); mom!.carry = baby;
+        const box = new THREE.Box3().setFromObject(baby), size = box.getSize(new V());
+        baby.position.copy(box.getCenter(new V()).multiplyScalar(-1));
+        const wrap = new THREE.Group(); wrap.name = 'tribe_baby'; wrap.add(baby); wrap.scale.setScalar((b.length ?? 0.5) / Math.max(size.x, size.y, size.z));
+        t.group.add(wrap); t.group.updateMatrixWorld(true);
+        const back = new V(0, 0, -1).applyQuaternion(mom.root.quaternion);   // people face +z
+        wrap.position.copy(bone.getWorldPosition(new V())).addScaledVector(back, b.out ?? 0.12).add(new V(0, b.down ?? -0.2, 0));
+        wrap.quaternion.copy(mom.root.quaternion); wrap.updateMatrixWorld(true);
+        bone.attach(wrap); mom.carry = wrap;
       }
     }
     return t;

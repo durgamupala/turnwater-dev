@@ -22,11 +22,14 @@ while read id src hair hair1; do
   [ "$hair1" != - ] && { $GT resize $hair1 $t/h1.glb --width 256 --height 256 > /dev/null; $GT meshopt $t/h1.glb $OUT/${id}_hair_lod1.glb --level high > /dev/null; }
   echo "PACK $id $(du -k $OUT/$id.glb | cut -f1) KB lod1 $(du -k $OUT/${id}_lod1.glb | cut -f1) KB"
 done < /tmp/tribe_pack.txt
+BS=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('baby',{}).get('src',''))" $1)
+if [ -n "$BS" ]; then $GT resize $BS /tmp/tribe_baby_a.glb --width 1024 --height 1024 > /dev/null; $GT webp /tmp/tribe_baby_a.glb /tmp/tribe_baby_b.glb --quality 84 > /dev/null
+  $GT simplify /tmp/tribe_baby_b.glb /tmp/tribe_baby_c.glb --ratio 0.5 --error 0.002 > /dev/null; $GT meshopt /tmp/tribe_baby_c.glb $OUT/t_baby.glb --level high > /dev/null; echo "PACK t_baby $(du -k $OUT/t_baby.glb | cut -f1) KB"; fi
 python3 - "$1" $OUT <<'PY'
 import json,sys; P=json.load(open(sys.argv[1])); o=sys.argv[2]
 m={'motion':'tribe_motion.glb','people':[{'id':p['id'],'file':p['id']+'.glb','lod1':p['id']+'_lod1.glb','height':p['height'],'kind':p['kind'],**({'hair':p['id']+'_hair.glb'} if p.get('hair') else {}),**({'hair_lod1':p['id']+'_hair_lod1.glb'} if p.get('hair_lod1') else {})} for p in P['people']],
    'credits':'Image-to-3D people (Z-Image-Turbo Apache-2.0, TRELLIS.2 MIT); motion CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)'}
-if P.get('baby'): m['baby']=P['baby']
+if P.get('baby'): m['baby']={k:v for k,v in P['baby'].items() if k!='src'}; m['baby'].setdefault('file','t_baby.glb')
 if P.get('ama'): m['ama']=P['ama']   # Ama glbs come as-is from the people threads (agole ku2jai), copied in by the game
 json.dump(m,open(o+'/manifest.json','w'),indent=1); print('MANIFEST', len(m['people']))
 PY
