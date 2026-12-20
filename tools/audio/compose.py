@@ -3,8 +3,9 @@ import mido, numpy as np, subprocess, soundfile as sf, sys, os, random
 from scipy.signal import fftconvolve, butter, sosfilt
 SR=48000; SF2='/usr/share/sounds/sf2/FluidR3_GM.sf2'
 N={'C':0,'C#':1,'Db':1,'D':2,'Eb':3,'E':4,'F':5,'F#':6,'G':7,'Ab':8,'A':9,'Bb':10,'B':11}
+TR=0
 def m(s):
-    s=s.strip(); o=int(s[-1]); return 12*(o+1)+N[s[:-1]]
+    s=s.strip(); o=int(s[-1]); return 12*(o+1)+N[s[:-1]]+TR
 CH={'Dm':['D3','F3','A3','D4'],'Bb':['D3','F3','Bb3','D4'],'F':['C3','F3','A3','C4'],'C':['C3','E3','G3','C4'],
     'Gm':['D3','G3','Bb3','D4'],'A':['C#3','E3','A3','C#4'],'Asus':['D3','E3','A3','D4']}
 ROOT={'Dm':'D2','Bb':'Bb1','F':'F2','C':'C2','Gm':'G1','A':'A1','Asus':'A1'}
@@ -46,7 +47,39 @@ def swell(song,stem,b0,b1,lo,hi,step=0.25):
     T0,T1=b0*4,b1*4; t=T0
     while t<=T1:
         x=(t-T0)/(T1-T0); song.cc(stem,t,lo+(hi-lo)*np.sin(np.pi*x/1.0 if False else x*np.pi/2)); t+=step
+CUES={'root':dict(tr=2,bpm=66),'lesson':dict(tr=5,bpm=58),'spark':dict(tr=-2,bpm=84)}
+def build_cue(kind):
+    global TR; c=CUES[kind]; TR=c['tr']; random.seed(11); S=Song(c['bpm'],0)
+    for b,h in enumerate(HARM):
+        t=b*4; sec=b//8
+        if kind=='root':   # wonder: harp ostinato, low strings, solo cello then flute take the theme, no drums
+            S.ev('low',48,t,4,m(ROOT[h]),hum([50,60,70,56][sec]),0)
+            if sec>0:
+                for n in CH[h]: S.ev('pad',49,t,4,m(n)+12,hum([0,52,62,50][sec]),1)
+            for i,n in enumerate(ARP[h]): S.ev('arp',46,t+i*0.5,0.9,m(n),hum(56-(0 if i%4==0 else 8)),2)
+        elif kind=='lesson':   # intimacy: celesta + soft strings, piano carries the line
+            for n in CH[h]: S.ev('pad',49,t,4,m(n)+12,hum([42,50,56,44][sec]),1)
+            S.ev('low',48,t,4,m(ROOT[h])+12,hum(44),0)
+            for i,n in enumerate(ARP[h][::2]): S.ev('arp',8,t+i,1.8,m(n)+12,hum(46),2)
+        else:   # spark: storm tension: driving cello ostinato, timpani, choir and horns
+            for i in range(8): S.ev('ost',42,t+i*.5,.42,m(ROOT[h])+12,hum(92 if i%2==0 else 72),3)
+            S.ev('low',48,t,4,m(ROOT[h]),hum([70,82,98,80][sec]),0)
+            for n in CH[h]: S.ev('pad',49,t,4,m(n)+12,hum([56,70,92,66][sec]),1)
+            tn=m(ROOT[h])+12 if ROOT[h][-1]=='1' else m(ROOT[h])
+            S.ev('timp',47,t,1,tn,hum(90 if sec else 70),4); S.ev('timp',47,t+2,1,tn,hum(76),4)
+            if sec>=1: S.ev('timp',47,t+3.5,.5,tn,hum(84),4)
+            if sec>=2:
+                for n in CH[h][1:]: S.ev('choir',52,t,4,m(n)+12,hum(64),10)
+    if kind=='root':
+        mel(S,'cello',42,8,MEL_A,80,leg=1.0,ch=6); mel(S,'flute',73,16,MEL_B,66,oct=-1,leg=.98,ch=5); mel(S,'flute',73,24,MEL_C,58,oct=-1,leg=.98,ch=5)
+    elif kind=='lesson':
+        mel(S,'piano',0,0,MEL_A,60,leg=1.0,ch=11); mel(S,'piano',0,16,MEL_B,60,oct=-1,leg=1.0,ch=11); mel(S,'cello',42,24,MEL_C,64,oct=-1,leg=1.0,ch=6)
+    else:
+        mel(S,'horn',60,8,MEL_A,92,leg=.95,ch=6); mel(S,'lead',48,16,MEL_B,104,leg=1.0,ch=7); mel(S,'horn',60,16,MEL_B,98,oct=-1,leg=.95,ch=6)
+    for b0 in (0,8,16,24): swell(S,'pad',b0,b0+2,50,110); swell(S,'low',b0,b0+2,56,112)
+    return S
 def build(kind):
+    if kind in CUES: return build_cue(kind)
     random.seed(7); bpm=72 if kind=='theme' else 62
     S=Song(bpm,len(HARM)*4)
     for b,h in enumerate(HARM):
@@ -142,19 +175,22 @@ def master(x,target):
 def main(kind):
     os.chdir('/tmp/mus'); S=build(kind); ir=hall_ir(3.6 if kind=='theme' else 3.0)
     stems={}; bl=4*60/S.bpm; total=int(len(HARM)*bl*SR)+SR*7
-    WET={'low':.35,'pad':.45,'arp':.55,'ost':.3,'timp':.4,'flute':.6,'horn':.5,'lead':.5,'lead2':.45,'choir':.65,'piano':.5}
-    GAIN={'low':1.0,'pad':.75,'arp':.6,'ost':.55,'timp':.9,'flute':.7,'horn':.9,'lead':.85,'lead2':.6,'choir':.55,'piano':2.4}
+    WET={'cello':.45,'low':.35,'pad':.45,'arp':.55,'ost':.3,'timp':.4,'flute':.6,'horn':.5,'lead':.5,'lead2':.45,'choir':.65,'piano':.5}
+    GAIN={'cello':1.1,'low':1.0,'pad':.75,'arp':.6,'ost':.55,'timp':.9,'flute':.7,'horn':.9,'lead':.85,'lead2':.6,'choir':.55,'piano':2.4}
     if kind=='menu': GAIN.update(arp=.45,pad=.7,piano=2.6,flute=1.1)
+    if kind=='lesson': GAIN.update(pad=.45,arp=1.0,piano=2.8,cello=1.3)
+    if kind=='root': GAIN.update(pad=.55,flute=.9,cello=1.2)
     mix=np.zeros((total,2))
     for stem in [k for k in S.tr if not k.endswith('#cc')]:
         S.write(stem,f'{kind}_{stem}.mid'); x=render(f'{kind}_{stem}.mid',f'{kind}_{stem}.wav')
         y=verb(x,ir,WET.get(stem,.4)); L=min(total,len(y)); mix[:L]+=y[:L]*GAIN.get(stem,.7)
     ps=pad_synth(HARM,S.bpm,0,0.012 if kind=='theme' else 0.010); ps=verb(ps,ir,.5); L=min(total,len(ps)); mix[:L]+=ps[:L]
+    if kind=='spark': mix+=boom(8*bl,total,.6)+boom(16*bl,total,.9)
     if kind=='theme':
         mix+=boom(8*bl,total,.5)+boom(16*bl,total,1.0)+boom(24*bl,total,.35)+riser(16*bl,total,gain=.06)
     loopend=int(len(HARM)*bl*SR)
     # loop: fold the reverb tail past the loop end back onto the start, so the file loops seamlessly at loopend
     tail=mix[loopend:]; mix=mix[:loopend].copy(); mix[:len(tail)]+=tail
-    out=master(mix,-16 if kind=='theme' else -19)
+    out=master(mix,{'theme':-16,'spark':-17}.get(kind,-19))
     sf.write(f'/tmp/mus/{kind}.wav',out,SR,subtype='PCM_16'); print(kind,len(out)/SR,'s',round(lufs(out),1),'LUFS peak',round(20*np.log10(abs(out).max()),2))
 if __name__=='__main__': main(sys.argv[1])
