@@ -116,10 +116,17 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const hud = document.createElement('div'); let hudKey = '', heldOnce = q.has('hold'), crossed = false, onBr = 0, fallT = -1, fallV = 0, faded = false;
   Object.assign(hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
   document.body.appendChild(hud);
-  const drawHud = () => { const step = crossed ? 3 : heldOnce ? 2 : cutI > 0 || stations.some((st) => st.un.busy) ? 1 : 0, key = String(step); if (key === hudKey) return; hudKey = key;
+  const drawHud = () => { const step = crossed ? 3 : heldOnce ? 2 : cutI > 0 || stations.some((st) => st.un.busy) ? 1 : 0, key = `${step}${lost}`; if (key === hudKey) return; hudKey = key;
     const mk = (i: number, t: string) => `${step > i ? '◆' : '◇'} ${t}`;
-    hud.innerHTML = 'HIGHWARD IS BEING UNMADE<br>' + [mk(0, 'watch the locomotive ahead'), mk(1, 'press and hold HOLD to stop the cut'), mk(2, 'cross the glass bridge')].join('<br>'); };
+    hud.innerHTML = `HIGHWARD IS BEING UNMADE${lost ? ` \u00b7 ${lost} lost` : ''}<br>` + [mk(0, 'watch the locomotive ahead'), mk(1, 'press and hold HOLD to stop the cut'), mk(2, 'cross the glass bridge')].join('<br>'); };
   (window as any).__unmake = { stations, powers };
+  // engagement review (20 Dec): the cut speeds up with every thing lost, a line of story lands on each beat, the camera
+  // kicks when a thing unmakes, and once Hold is learned the bridge wears a pin with its distance
+  let lost = 0, kick = 0, heldSaid = false, bridgeSaid = false; const line = document.createElement('div'); let lineT = 0;
+  Object.assign(line.style, { position: 'fixed', left: '8%', right: '8%', top: '24%', textAlign: 'center', color: '#ffe9c0', font: '600 18px system-ui', lineHeight: '1.35', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+  const pin = document.createElement('div'); Object.assign(pin.style, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#ffe9c0', font: '600 12px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000', pointerEvents: 'none', zIndex: '5', whiteSpace: 'nowrap', textAlign: 'center', display: 'none' });
+  if (!q.has('shot')) document.body.append(line, pin);
+  const beat = (t: string) => { if (!t) return; line.textContent = t; line.style.opacity = '1'; lineT = 4; };
   // walking: a downward ray against the decks and bridge (BVH); no ground under the next step = the rail holds you
   const ctl = new Controls(renderer.domElement); const fly = q.has('fly'); const eye = Number(q.get('h') ?? 1.65);
   const at = (q.get('at') ?? `${C.x + 15},${C.z - 31}`).split(',').map(Number);   // island A deck south of the towers, the locomotive ahead
@@ -143,7 +150,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
-    if (every > 0 && stations.length && (cutT += dt) > every) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; break; } } } fitFieldCamera(camera);
+    if (every > 0 && stations.length && (cutT += dt) > Math.max(2.4, every - 0.7 * lost)) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; lost++; kick = 0.35; beat(lost === 1 ? 'The locomotive is turning back into what came before it.' : lost === 2 ? 'Faster now. Something is cutting the city\u2019s threads.' : !heldOnce ? 'HOLD. Stop the cut before it takes everything.' : ''); break; } } } fitFieldCamera(camera);
     const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const nx = pos.x + f.x * mv.y + r.x * mv.x, nz = pos.z + f.z * mv.y + r.z * mv.x;
@@ -154,6 +161,14 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
       { const nowT = performance.now(); if (!introT0) introT0 = nowT; else if (nowT - lastU > 400) introT0 += nowT - lastU; lastU = nowT; } intro = Math.min(1, (performance.now() - introT0) / 6000); const u = intro * intro * (3 - 2 * intro);
       const ahead = pos.clone().add(new THREE.Vector3(0, 0, -30).applyQuaternion(camera.quaternion));
       camera.position.lerpVectors(wideFrom, pos, u); camera.lookAt(lookAtC.clone().lerp(ahead, u)); if (intro < 1) cutT = Math.min(cutT, every - 3); }
+    if ((lineT -= dtReal) < 0) line.style.opacity = '0';
+    if (powers.holding && !heldSaid && fallT < 0) { heldSaid = true; beat(stations.some((st) => st.un.busy) ? 'Held. While you hold, nothing more is lost.' : 'Time stops for everyone but you.'); }
+    if (heldSaid && !powers.holding && !bridgeSaid && lineT < 1) { bridgeSaid = true; beat('Cross the glass bridge to the other district before the city comes apart.'); }
+    if (kick > 0 && fallT < 0) { kick -= dtReal; camera.position.x += (Math.random() - 0.5) * 0.06 * kick; camera.position.y += (Math.random() - 0.5) * 0.06 * kick; }
+    if (heldOnce && !crossed && !brBox.isEmpty() && intro >= 1) { const c = brBox.getCenter(new THREE.Vector3()); const d = Math.hypot(c.x - pos.x, c.z - pos.z) - (brBox.max.x - brBox.min.x) / 2;
+      const p = new THREE.Vector3(brBox.min.x + 2, brBox.max.y + 3, (brBox.min.z + brBox.max.z) / 2).project(camera); const behind = p.z > 1, sx = behind ? -Math.sign(p.x || 1) : p.x, edge = behind || Math.abs(sx) > 0.6, cx = THREE.MathUtils.clamp(sx, -0.6, 0.6);
+      pin.style.display = 'block'; pin.style.left = `${(cx * 0.5 + 0.5) * innerWidth}px`; pin.style.top = `${(-THREE.MathUtils.clamp(behind ? 0.2 : p.y, -0.5, 0.6) * 0.5 + 0.5) * innerHeight}px`;
+      pin.innerHTML = `${edge && sx < 0 ? '\u2039 ' : ''}GLASS BRIDGE${edge && sx > 0 ? ' \u203a' : ''}<br><span style="font-size:11px;opacity:.8">${Math.max(0, Math.round(d / 5) * 5)} m</span>`; } else pin.style.display = 'none';
     if (powers.holding) heldOnce = true; if (brBox.containsPoint(new THREE.Vector3(pos.x, pos.y - eye + 0.3, pos.z)) && heldOnce) crossed = true; drawHud();
     // the prologue's end (engagement review): a few steps onto the bridge the Unturner cuts it. The deck shudders, drops
     // away, you fall, white-out, and the story flow carries you nine thousand years down into chapter 1 (src/ui/flow.ts).
