@@ -38,14 +38,64 @@ function foliageNormals(g: THREE.BufferGeometry, k: number) {
 
 // ...and both faces of a blade keep that up-bent normal (three flips it on back faces of double-sided cards, which
 // pointed it into the ground and turned every blade seen from behind black)
+//
+// WIND: every plant sways in one shared wind field. Bend grows with height squared (stems and trunks are stiff at the
+// root), the direction is the world wind turned into each instance's own frame (so a meadow leans together, not every
+// clump its own way), gusts roll across the valley as slow travelling waves, and leaf cards flutter on top. Heights are
+// in the plant's own metres because loadVariants bakes each part's node transform into its geometry.
 const foliageMats = new Map<THREE.Material, THREE.Material>();
 function foliageMaterial(m: THREE.Material) {
   let f = foliageMats.get(m); if (f) return f;
   f = m.clone(); f.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;')); };
   f.customProgramCacheKey = () => 'foliage'; foliageMats.set(m, f); return f;
 }
+export const wind = { t: { value: 0 }, dir: new THREE.Vector3(0.94, 0, 0.34).normalize(), strength: { value: 1 } };
+interface Sway { h: number; amp: number; flutter: number }   // h = typical plant height (m), amp = bend at h (m)
+const swayMats = new Map<string, THREE.Material>();
+function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
+  const key = m.uuid + (upNormals ? 'n' : '') + sw.h + ':' + sw.amp + ':' + sw.flutter; let f = swayMats.get(key); if (f) return f;
+  f = m.clone(); const W = wind.dir;
+  f.onBeforeCompile = (sh) => {
+    sh.uniforms.uWindT = wind.t; sh.uniforms.uWindS = wind.strength;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWindT; uniform float uWindS;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        #ifdef USE_INSTANCING
+          mat3 R = mat3(instanceMatrix); vec2 ip = instanceMatrix[3].xz;
+        #else
+          mat3 R = mat3(1.0); vec2 ip = vec2(0.0);
+        #endif
+        vec3 wd = transpose(R) * vec3(${W.x.toFixed(4)}, 0.0, ${W.z.toFixed(4)}); wd.y = 0.0; wd = normalize(wd + 1e-5);
+        vec3 side = vec3(-wd.z, 0.0, wd.x);
+        float along = dot(ip, vec2(${W.x.toFixed(4)}, ${W.z.toFixed(4)}));
+        // gust front travelling downwind ~6 m/s, plus slow lulls
+        float gust = 0.55 + 0.45 * sin(along * 0.045 - uWindT * 0.27) * (0.7 + 0.3 * sin(uWindT * 0.13 + ip.y * 0.01));
+        float h = max(transformed.y, 0.0) / ${sw.h.toFixed(3)};
+        float ph = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;
+        float sway = (gust + 0.35 * sin(uWindT * ${(1.6 / Math.sqrt(sw.h)).toFixed(3)} + ph) * gust) * uWindS;
+        float b = ${sw.amp.toFixed(3)} * h * h * sway;
+        transformed += wd * b + side * b * 0.25 * sin(uWindT * 0.9 + ph);
+        transformed.y -= 0.5 * b * b / max(${sw.h.toFixed(3)}, 0.01) * h;   // keep length: tips dip as they bend
+        ${sw.flutter > 0 ? `transformed += normalize(vec3(sin(transformed.y * 3.1 + ph), 0.6, cos(transformed.x * 2.7 + ph))) * ${sw.flutter.toFixed(3)} * h * uWindS * gust * sin(uWindT * 7.0 + dot(transformed, vec3(2.3, 1.7, 3.1)));` : ''}
+      }`);
+    if (upNormals) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;'));
+  };
+  f.customProgramCacheKey = () => 'wind' + key; swayMats.set(key, f); return f;
+}
 
-async function loadVariants(name: string, foliage = 0): Promise<Variant[]> {
+// bake a part's node transform into float positions/normals (meshopt-quantised glbs keep int16 positions + a node
+// scale/offset, so the shader would otherwise see quantised units, not metres)
+function bake(g: THREE.BufferGeometry, local: THREE.Matrix4) {
+  const c = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g.attributes)) {
+    const src = a as THREE.BufferAttribute; const out = new Float32Array(src.count * src.itemSize);
+    for (let i = 0; i < src.count; i++) for (let j = 0; j < src.itemSize; j++) out[i * src.itemSize + j] = src.getComponent(i, j);
+    c.setAttribute(k, new THREE.BufferAttribute(out, src.itemSize));
+  }
+  if (g.index) c.setIndex(g.index.clone()); c.applyMatrix4(local); return c;
+}
+
+async function loadVariants(name: string, foliage = 0, sw?: Sway): Promise<Variant[]> {
   const g = await loader.loadAsync(url(`scatter/${name}.glb`)); g.scene.updateMatrixWorld(true);
   const byV = new Map<string, Variant>();
   g.scene.traverse((o) => {
@@ -55,8 +105,11 @@ async function loadVariants(name: string, foliage = 0): Promise<Variant[]> {
     const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); const back = new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z);
     o.traverse((c) => { const mesh = c as THREE.Mesh; if (!mesh.isMesh) return;
       const local = new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld);
-      (m[2] === '0' ? v.lod0 : v.lod1).push({ geo: foliage ? foliageNormals(mesh.geometry, foliage) : mesh.geometry, mat: foliage ? foliageMaterial(mesh.material as THREE.Material) : mesh.material as THREE.Material, local });
-      if (m[2] === '0') { mesh.geometry.computeBoundingBox(); const bb = mesh.geometry.boundingBox!.clone().applyMatrix4(local); v.height = Math.max(v.height, bb.max.y); }
+      const mat0 = mesh.material as THREE.Material; const leaf = (mat0 as any).alphaTest > 0 || mat0.side === THREE.DoubleSide;
+      let geo = bake(mesh.geometry, local); if (foliage || (sw && leaf)) geo = foliageNormals(geo, foliage || 0.35);
+      const mat = sw ? windMaterial(mat0, !!foliage || leaf, { ...sw, flutter: leaf ? sw.flutter : 0 }) : foliage ? foliageMaterial(mat0) : mat0;
+      (m[2] === '0' ? v.lod0 : v.lod1).push({ geo, mat, local: new THREE.Matrix4() });
+      if (m[2] === '0') { geo.computeBoundingBox(); v.height = Math.max(v.height, geo.boundingBox!.max.y); }
     });
   });
   return [...byV.values()].filter((v) => v.lod0.length);
@@ -112,16 +165,19 @@ export class Scatter {
       const r = rules.find((x) => x.a === a)!; return { ...r, density: a === 'grass_bermuda_01' ? 5 : 9, thresh: 0, scale: [r.scale[0] * 0.7, r.scale[1] * 0.85] as [number, number], carpet: true } as Rule;
     });
     const all = [...rules, ...CARPET];
-    const loaded = await Promise.all(all.map((r) => loadVariants(r.a, /grass|weed|dandelion|celandine|nettle|fern|moss/.test(r.a) ? 0.75 : 0)));
+    const SOFT: Record<string, Sway> = { grass: { h: 0.5, amp: 0.09, flutter: 0.01 }, weed: { h: 0.5, amp: 0.06, flutter: 0.01 }, dandelion: { h: 0.3, amp: 0.05, flutter: 0 }, celandine: { h: 0.2, amp: 0.03, flutter: 0 },
+      nettle: { h: 0.8, amp: 0.07, flutter: 0.01 }, fern: { h: 0.7, amp: 0.06, flutter: 0.015 }, shrub: { h: 1.5, amp: 0.06, flutter: 0.015 } };
+    const swayOf = (a: string) => Object.entries(SOFT).find(([k]) => a.startsWith(k))?.[1];
+    const loaded = await Promise.all(all.map((r) => loadVariants(r.a, /grass|weed|dandelion|celandine|nettle|fern|moss/.test(r.a) ? 0.75 : 0, swayOf(r.a))));
     all.forEach((r, i) => {   // pushed in rule order so every layer keeps the same hash seed on every load
       const vs = loaded[i]; if (!vs.length) return; const carpet = (r as any).carpet;
       const R = carpet ? 12 * (0.6 + 0.4 * q) : radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;
       s.layers.push({ L: new Layer(r.a + (carpet ? '_carpet' : ''), vs, cap, R, carpet ? 5 : r.density >= 1 ? 10 : 25, s.group, r.density < 0.3), rule: r });
     });
     // trees: woods (broadleaf) and scrub (saplings), from the cover map
-    for (const [names, key] of [[['island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02'], 'woods'], [['fir_sapling_medium', 'pine_sapling_medium', 'shrub_03', 'shrub_04'], 'scrub']] as const) {
+    for (const [names, key] of [[['oak_tree', 'birch_tree', 'alder_tree'], 'woods'], [['hazel_bush', 'fir_sapling_medium', 'pine_sapling_medium', 'shrub_03'], 'scrub']] as const) {
       for (const n of names) {
-        const vs = await loadVariants(n).catch(() => [] as Variant[]); if (!vs.length) continue;
+        const vs = await loadVariants(n, 0, n.endsWith('_tree') ? { h: 16, amp: 0.22, flutter: 0.035 } : { h: 2.5, amp: 0.05, flutter: 0.015 }).catch((e) => { console.warn('tree', n, e); return [] as Variant[]; }); if (!vs.length) continue;
         // far trees: impostors baked from the LOD0 tree (impostor.ts) past 120 m (phones 90 m), so woods reach 500 m
         // (phones 320 m) for less than the old 260 m of LOD1 trees; phones: far LOD1 casts no shadow. Without a
         // renderer: LOD1 to 260 m (phones 180 m), as before (2,400 LOD1 trees in three cascades were ~100 M tris/frame)
@@ -182,6 +238,7 @@ export class Scatter {
   }
 
   update(cam: THREE.Vector3) {
+    wind.t.value = performance.now() / 1000;
     if (cam.distanceTo(this.last) < 2.5) return; this.last.copy(cam);
     this.layers.forEach((ent, li) => {
       const L = ent.L, R = L.radius, t0x = Math.floor((cam.x - R) / TILE), t1x = Math.floor((cam.x + R) / TILE), t0z = Math.floor((cam.z - R) / TILE), t1z = Math.floor((cam.z + R) / TILE);
