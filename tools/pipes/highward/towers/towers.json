@@ -42,9 +42,10 @@
     ]
    },
    "photo": {
-    "out": "residential tower | glass apartment tower | modern high rise apartment building",
+    "out": "glass curtain wall building | glass facade apartment building | curtain wall facade | modern glass office building | oi:Office building",
     "in": "high rise apartment living room view | modern apartment interior floor to ceiling windows",
-    "backplate": "kloofendal_48d_partly_cloudy"
+    "backplate": "kloofendal_48d_partly_cloudy",
+    "env": "FILL=0.6"
    },
    "note": "Highward homes: a curtain-wall tower of four flats a floor over a shop floor, standing on its own lift keel (towers/keel.py).",
    "kit_over": {
@@ -62,7 +63,11 @@
      0.55,
      0.55,
      0.56
-    ]
+    ],
+    "skin_vary": {
+     "tilt_deg": 0.35,
+     "blind_p": 0.65
+    }
    }
   }
  ]

@@ -1,0 +1,45 @@
+diff --git a/tools/pipes/buildings/house.py b/tools/pipes/buildings/house.py
+index 91c68c6..7797d04 100644
+--- a/tools/pipes/buildings/house.py
++++ b/tools/pipes/buildings/house.py
+@@ -646,6 +646,31 @@ if K.get('skin') == 'curtain' and N > 1:
+   M['mullion'] = flat('mullion_aluminium_steel', tuple(K.get('mullion_rgb', (0.33, 0.34, 0.35))), rough=0.35, metal=1.0)
+   ws_, wh_, sl_ = sp.get('window', [1.0, 1.3, 0.9])
+   ztop = N * H + K.get('parapet', 1.0)
++  # 20 Dec (Highward tower eye check: 'every bay identical'): kit 'skin_vary' (opt-in) varies the skin the way a real
++  # curtain wall reads from the street. Each vision pane sits a fraction of a degree off true (real IGUs pillow and are
++  # glazed slightly out of plane, so neighbouring panes reflect different bits of sky), the glass tint varies a little
++  # pane to pane, roller blinds hang 5 cm behind the glass at the occupants' own heights, and spandrel panels vary in
++  # tone. SKIN_VARY=0 gives the old uniform skin.
++  SV_ = None
++  if K.get('skin_vary') and os.environ.get('SKIN_VARY', '1') == '1':
++    sv = K['skin_vary']; rv_ = random.Random(7919 + SEED); vb_ = tuple(K.get('vision_rgb', (0.55, 0.62, 0.64))); sb_ = tuple(K.get('spandrel_rgb', (0.16, 0.19, 0.21)))
++    SV_ = {'rnd': rv_, 'tilt': sv.get('tilt_deg', 0.35), 'blind_p': sv.get('blind_p', 0.65),
++           'vision': [flat('window_glass_vision_%d' % i, tuple(min(1, max(0, c + rv_.uniform(-0.04, 0.04))) for c in vb_), rough=0.02 + 0.015 * i, transmission=1.0, spec=0.6) for i in range(4)],
++           'spandrel': [flat('spandrel_glass_backpainted_%d' % i, tuple(max(0, c * (0.85 + 0.1 * i)) for c in sb_), rough=0.06 + 0.02 * i, spec=0.6) for i in range(4)],
++           'blind': [flat('fabric_blind_%d' % i, rgb, rough=0.9, spec=0.2) for i, rgb in enumerate(sv.get('blind_rgb', [(0.86, 0.85, 0.82), (0.78, 0.76, 0.72), (0.62, 0.62, 0.6), (0.3, 0.3, 0.3)]))]}
++  def SKIN_PANE(o, line, s_, p0, p1, z0_, z1_, B):
++    rv_ = SV_['rnd']; t_ = math.radians(SV_['tilt']); a_ = rv_.uniform(-t_, t_); b_ = rv_.uniform(-t_, t_)
++    pc, zc_ = (p0 + p1) / 2, (z0_ + z1_) / 2
++    def d_(p, z): return a_ * (p - pc) + b_ * (z - zc_)
++    def P3(p, z, dd):
++      q = line + s_ * (d_(p, z) + dd); return (p, q, z) if o == 'x' else (q, p, z)
++    ring = [(p0, z0_), (p1, z0_), (p1, z1_), (p0, z1_)]
++    solid_out('skin_vision', [P3(p, z, -0.004) for p, z in ring], [P3(p, z, 0.004) for p, z in ring], SV_['vision'][rv_.randrange(len(SV_['vision']))])
++    if rv_.random() < SV_['blind_p']:   # roller blind behind the glass: cassette at the head, fabric pulled down 10-100%, bottom bar
++      hb = (z1_ - z0_) * min(1.0, rv_.choice((rv_.uniform(0.1, 0.5), rv_.uniform(0.4, 0.8), 1.0))); bm_ = SV_['blind'][rv_.randrange(len(SV_['blind']))]
++      B('skin_blind', p0 + 0.012, p1 - 0.012, z1_ - 0.06, z1_ - 0.004, -0.085, -0.035, M['mullion'])
++      B('skin_blind', p0 + 0.02, p1 - 0.02, max(z0_ + 0.004, z1_ - hb), z1_ - 0.062, -0.062, -0.056, bm_)
++      if hb < (z1_ - z0_) * 0.97: B('skin_blind', p0 + 0.02, p1 - 0.02, max(z0_ + 0.004, z1_ - hb) - 0.025, max(z0_ + 0.004, z1_ - hb) - 0.002, -0.066, -0.052, M['mullion'])
+   for o, line, L, s_ in (('x', -SO, W, -1), ('x', D + SO, W, 1), ('y', -SO, D, -1), ('y', W + SO, D, 1)):
+     n = max(1, int(round((L + 2 * SO) / MOD))); a0 = -SO; step = (L + 2 * SO) / n
+     ey = 0.003 if o == 'y' else 0.0   # side faces' members a few mm slimmer: where they meet the front's at a corner no faces coincide
+@@ -662,6 +687,8 @@ if K.get('skin') == 'curtain' and N > 1:
+     for z0_, z1_, kind_ in bands:
+       for k in range(n):
+         p0, p1 = a0 + k * step + mw / 2 + 0.003, a0 + (k + 1) * step - mw / 2 - 0.003
++        if SV_ and kind_ == 'vision': SKIN_PANE(o, line, s_, p0, p1, z0_ + 0.015, z1_ - 0.015, B); continue
++        if SV_ and kind_ == 'spandrel': B('skin_spandrel', p0, p1, z0_ + 0.015, z1_ - 0.015, -0.004, 0.004, SV_['spandrel'][SV_['rnd'].randrange(len(SV_['spandrel']))]); continue
+         B('skin_%s' % kind_, p0, p1, z0_ + 0.015, z1_ - 0.015, -0.004, 0.004, M[kind_])
+       B('skin_frame', a0, a0 + L + 2 * SO, z0_ - 0.012 + ey, z0_ + 0.012 - ey, -0.01, 0.07, M['mullion'])   # transom
+     B('skin_frame', a0, a0 + L + 2 * SO, ztop - 0.02 + ey, ztop + 0.04 - ey, -0.03 - ey, 0.1, M['mullion'])      # coping

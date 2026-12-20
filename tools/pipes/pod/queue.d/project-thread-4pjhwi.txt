@@ -68,3 +68,5 @@ hwrefs3: bash $SRC/tools/pipes/highward/ref_sheets.sh /workspace/results/hwrefs3
 # 20 Dec: island + glass bridge frozen PRELAUNCH from CPU 1k builds; 4k weathered builds to swap the freeze (asset thread adds to next owner pod card)
 hw22a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22a hw_district_island
 hw22b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw22b hw_glass_bridge
+# 20 Dec pm: tower curtain wall varied (skin_vary) + glass-building refs + FILL 0.6 (CPU -4.96, rank 0.31): honest pod photo verdict, shell only
+hw23a: FURNISH=0 bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw23a e8_highward_tower
