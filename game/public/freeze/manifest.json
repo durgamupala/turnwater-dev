@@ -1,6 +1,6 @@
 {
  "_doc": "Freeze the game's asset set from the pipelines' owner decisions.",
- "agole_commit": "41000a86f209cb7095ca2337b0ad8555139740c9",
+ "agole_commit": "e494ed50c5f87e3ee86839981b3376d2490cfad5",
  "pipes_branch": "claude/project-thread-hukg42",
  "items": {
   "bone_flute": {
@@ -254,10 +254,10 @@
   "wild_goat": {
    "status": "prelaunch",
    "pipeline": "nature",
-   "src": "agole claude/project-thread-do0gj4 e7c3482 pipes/goat20/wild_goat.glb",
+   "src": "agole do0gj4 e7c3482 goat v4",
    "file": "wild_goat.glb",
-   "note": "goat v4 (goat thread 20 Dec); PRELAUNCH",
-   "source": "goat thread hand-off"
+   "note": "coordinator under owner delegation (13 Dec 02:52): patchy coat, odd leg bands",
+   "source": "newest pod final"
   },
   "wardrobe": {
    "status": "prelaunch",
@@ -558,10 +558,10 @@
   "hw_skytram_cabin": {
    "status": "postlaunch",
    "pipeline": "highward",
-   "src": "pipes/p101/results/hw21b/final/hw_skytram_cabin.glb",
+   "src": "pipes/hw20/hw_skytram_cabin.glb",
    "file": "hw_skytram_cabin.glb",
    "note": "Decided by asset thread on the owner bar, by eye + p101 gates. Rework (PR 326: taller glazing, tapered floor pan, hanger ~1 cabin tall, FILL 0.3): photo PASS (rank 0.625, realness passes), paste/sheen",
-   "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
+   "source": "p101 hw21b final _bl build (fit root, webp only, no meshopt); 4 door materials baseColorFactor 0.75 to match body silver; 29 MB"
   },
   "hw_district_island": {
    "status": "prelaunch",
@@ -569,15 +569,15 @@
    "src": "pipes/hw20/hw_district_island.glb",
    "file": "hw_district_island.glb",
    "note": "Asset thread, by eye: 4k weathered keel reads as grey metal cladding with tone bands and faint wear; world_rules/glb_audit/inverted PASS. Still PRELAUNCH: panels read clean and even, wear barely visib",
-   "source": "pod p102 hw22a 4k weathered build (cand 5, FIT PASS; QA shots cut by timeout), wrapped in fit root + meshopt by Highward thread"
+   "source": "pod p102 hw22a 4k weathered build (cand 5), fit root. Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking."
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
    "pipeline": "highward",
    "src": "pipes/hw20/hw_glass_bridge.glb",
    "file": "hw_glass_bridge.glb",
-   "note": "Decided by coordinator call 06:15 UTC, confirmed by asset thread by eye: PRELAUNCH. All CPU physical/quality gates PASS (fit/physics, world_rules, inverted, glb_audit, detail). No matching real close-",
-   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)"
+   "note": "Asset thread, by eye on p102 field shot: reads as a suspension footbridge between rock outcrops. world_rules/glb_audit/sheen PASS after spec 0.4. PRELAUNCH: photo/build FAIL only because the cable/pai",
+   "source": "pod p102 hw22b 4k weathered build (cand 5), paint/cable specularFactor 0.4, fit root. Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking."
   },
   "e8_highward_tower": {
    "status": "prelaunch",
@@ -585,7 +585,7 @@
    "src": "pipes/hw20/e8_highward_tower.glb",
    "file": "e8_highward_tower.glb",
    "note": "Asset thread, by eye: reads like a real curtain-wall block (v2 street shot); v3/v4 add sill streaks, plant room, roof kit + hatch. PRELAUNCH: CPU photo on the 11 eye-checked refs best -6.4 / rank 0.08",
-   "source": "CPU shell build 20 Dec v4 (roof units + access hatch; PR 338)"
+   "source": "CPU shell build 20 Dec v4 (16 MB). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking."
   },
   "e8_highward_tower_furnished": {
    "status": "prelaunch",
@@ -593,7 +593,7 @@
    "src": "pipes/hw20/e8_highward_tower_furnished.glb",
    "file": "e8_highward_tower_furnished.glb",
    "note": "Furnished variant of e8_highward_tower (848 of 876 slots). Same look verdict as the shell; interiors not eye-checked.",
-   "source": "CPU build 20 Dec v4, furnished (25 MB)"
+   "source": "CPU build 20 Dec v4 furnished (35 MB, dedup + 1024 resize). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking. Household contents (13 Dec builds) fail glb_audit albedo/uvcollapse; tower materials pass."
   },
   "red_deer": {
    "status": "prelaunch",
@@ -642,6 +642,14 @@
    "file": "drying_rack_fish.glb",
    "note": "GO from launch lead; asset thread by eye: PRELAUNCH. Fish read as flat uniform paddles; hide fine at distance.",
    "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
+  },
+  "knapping_kit": {
+   "status": "prelaunch",
+   "pipeline": "buildings",
+   "src": "pipes/camp20/knapping_kit.glb",
+   "file": "knapping_kit.glb",
+   "note": "GO from launch lead (v4 replaces v3), mid distance+. PRELAUNCH. v4: matte waxy flint, concave core scars with cortex rind, lighter thin flake edges. Post-launch: core still a few big planes close up, ",
+   "source": "buildings camp.py v4 (agole u3aduz 70be68a): matte waxy flint, concave scars + cortex, lighter flake edges"
   }
  },
  "not_loadable": {
@@ -791,12 +799,12 @@
  },
  "world": {
   "planet_globe": {
-   "best": "pipes/planetv6fix/maps/ (agole f4dee2e2; p99 surface.py v6, land detail band x0.72; landcover/treecover/climate/rivers stay in pipes/p75/results/space18/maps/)",
+   "best": "pipes/planet2106/maps/ (agole hukg42; seed 2106, original continent layout, space thread pod p104)",
    "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
-   "status": "19 Dec p99 planetv6: tile_grid gate PASS (1.33/1.14), checker gone by eye; crescent photo PASS; land fine contrast was +39% vs Earth -> detail x0.72 = +14% (gate 15%). Seas webp q95 (no 16 px blocks). Supersedes planetfix19 stopgap.",
+   "status": "20 Dec planet2106: planet/landcover/lights/lakes gates PASS, tile_grid 1.06, biome gate PASS (PR 343 per-zone grading), Hack 0.493 vs 0.5 floor (marginal); crescent photo PASS, full disk FIX realness -4.5 (v6fix -3.9, same band). Asset thread eye check: no seams/tile grid, no Earth shapes; polar ice edge is blobby/cottony up close (post-launch).",
    "owner": "space thread (planet/) + asset thread",
-   "game_export": "pipes/planetv6fix/export/{albedo,normal,clouds,lights,mask}.webp = planet/export.py form, ready to drop into public/tex/planet/",
-   "previous": "pipes/planetfix19/ (stopgap, faint desert diamonds)"
+   "game_export": "pipes/planet2106/export/{albedo,normal,clouds,lights,mask}.webp (4096x2048, same form as planetv6fix/export)",
+   "previous": "pipes/planetv6fix/ (Earth-like layout, 19 Dec); before that planetfix19"
   },
   "sky_weather": {
    "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",

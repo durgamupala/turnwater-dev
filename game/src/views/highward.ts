@@ -46,10 +46,14 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const lod0 = (m: Model) => { const out: THREE.Mesh[] = []; m.root.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh && !/_LOD[12]/.test(o.name + (o.parent?.name ?? ''))) out.push(mm); }); return out; };
   const addWalk = (m: Model) => { for (const mm of lod0(m)) { (mm.geometry as any).computeBoundsTree(); walkables.push(mm); } };
 
-  const isl = await loadModel('hw_district_island');
+  // use points are in the build's own frame (Blender x >= 0, y >= 0 -> three x >= 0, z <= 0). The 20 Dec webp re-exports
+  // centre the meshes on their bounds instead, so a centred model is moved back into its use-point frame.
+  const toUseFrame = (m: Model) => { m.root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m.root);
+    if (b.min.x < -1) { const d = new THREE.Vector3(-b.min.x, 0, -b.max.z); for (const c of m.root.children) c.position.add(d); } return m; };
+  const isl = toUseFrame(await loadModel('hw_district_island'));
   const A = isl.root; city.add(A); addWalk(isl);
-  const islB = await loadModel('hw_district_island'); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
-  const br = await loadModel('hw_glass_bridge'); br.root.position.copy(bridgePos); city.add(br.root); addWalk(br);
+  const islB = toUseFrame(await loadModel('hw_district_island')); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
+  const br = toUseFrame(await loadModel('hw_glass_bridge')); br.root.position.copy(bridgePos); city.add(br.root); addWalk(br);
 
   const extras: THREE.Object3D[] = []; let tram: THREE.Object3D | null = null; const ropeA = new THREE.Vector3(islandB.x + 97.3 + 110, 372 + 22, islandB.z + 97.3), ropeB = new THREE.Vector3(980, 360 + 40, 40);
   // towers (frozen e8_highward_tower, PRELAUNCH shell): origin = footprint centre at ground-floor level, stood on the
