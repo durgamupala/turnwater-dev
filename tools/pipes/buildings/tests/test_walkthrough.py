@@ -148,7 +148,7 @@ class Coverage(unittest.TestCase):
       with open(p) as f:
         if re.search(r"""['"]era['"]\s*:\s*['"]I['"]""", f.read()): found.add(os.path.basename(p))
     # era I monuments nobody walks into (stones.py: standing stones, stone circle) have their own tests, test_stones.py
-    OWN = {'stones.py': 'test_stones.py'}
+    OWN = {'stones.py': 'test_stones.py', 'camp.py': 'test_camp.py'}   # camp props (camp.py) are walked around, not into
     found = {b for b in found if not (b in OWN and os.path.exists(os.path.join(HERE, OWN[b])))}
     self.assertEqual(found, {v[0] for v in TYPES.values()}, 'era I builders vs tested types')
   def test_shipped_game_buildings_keep_their_door(self):

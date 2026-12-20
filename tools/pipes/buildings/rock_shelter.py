@@ -338,6 +338,14 @@ def _fold(f):   # a pulled wall-foot vertex can cross its neighbour: the quad bo
   return any(((v[(k + 1) % n] - v[k]).cross(v[(k + 2) % n] - v[(k + 1) % n])).z <= 1e-7 for k in range(n))
 bmesh.ops.delete(fb, geom=[f for f in fb.faces if _fold(f)], context='FACES')
 bmesh.ops.delete(fb, geom=[v for v in fb.verts if not v.link_faces], context='VERTS')
+if os.environ.get('APRON_SMOOTH', '1') == '1':   # the apron's outer edge followed the 10 cm grid: a stair-stepped outline on the
+  for v in [v for v in fb.verts if v.is_boundary and v.co.y < Y0 - 0.1]:   # ground (cave sheet 20 Dec). Slide each outer edge vertex onto the smooth ellipse
+    if sd(v.co + Vector((0, 0, 0.1))) < 0.3: continue   # (wall-foot edges stay where they were pulled)
+    x, y = v.co.x, v.co.y; ax_ = (HM + 1.8) if CAVE else (HW + 0.6); ay_ = 3.0 * (1 + 0.18 * nz(Vector((x * 0.6, 5, 0))))
+    r = math.sqrt((x / ax_) ** 2 + ((y - Y0) / ay_) ** 2)
+    if r > 1e-3: v.co.x, v.co.y = x / r, Y0 + (y - Y0) / r
+  for f in fb.faces:
+    for l in f.loops: l[fuv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
 floor = K.obj('floor', fb, M['floor'], root); floor.data.materials.append(M['apron'])
 if CAVE:   # the floor stops 14 mm off the undercut wall foot: from inside, that slit looked through to the sky under the
   sb = bmesh.new(); suv_ = sb.loops.layers.uv.new('UVMap')   # model. A sub-floor 3 cm down closes it (under the floor everywhere else)
