@@ -53,7 +53,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   let eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true;
-  if (/storm/.test(sky.time)) meter.target = 0.24;   // a storm reads dark: metering it to field grey made it an overcast noon
+  if (/storm/.test(sky.time)) meter.target = 0.3;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos); grass?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
   const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
@@ -87,15 +87,18 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     addEventListener('pointerup', () => ch2.drop(), true); }
   // ?ch=4: chapter 4 "The Spark" (storm; Hold the bolt, tap where it lands)
   const ch4 = q.get('ch') === '4' ? await SparkChapter.load(terrain, powers, () => sky.ev) : null;
-  // ch4 opens facing the strike: stand where the old tree is in clear sight (no woods on the line), 45-160 m off
-  if (ch4 && !q.has('look') && !q.has('at')) { const tp = ch4.targets[0].pos; let best: [number, number] | null = null, bs = 1e9;
-    for (let a = 0; a < 48; a++) for (let d = 45; d <= 160; d += 15) { const x = tp.x + Math.cos(a / 48 * 6.283) * d, z = tp.z + Math.sin(a / 48 * 6.283) * d;
-      if (terrain.waterAt(x, z) > terrain.heightAt(x, z) - 0.05) continue; let w = 0;
-      for (let k = 1; k < 12; k++) { const u = k / 12; w += terrain.coverAt(x + (tp.x - x) * u, z + (tp.z - z) * u).woods; }
-      const sc = w * 10 + Math.hypot(x - CAMP.x, z - CAMP.z) * 0.01 + Math.abs(d - 80) * 0.01; if (sc < bs) { bs = sc; best = [x, z]; } }
-    if (best) { pos.set(best[0], terrain.heightAt(best[0], best[1]) + eye, best[1]); }
-    ctl.yaw = Math.atan2(-(tp.x - pos.x), -(tp.z - pos.z)); ctl.pitch = THREE.MathUtils.degToRad(4); }
-  if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; const rc = new THREE.Raycaster();
+  // ch4 opens with all three targets (old tree, wood store, clay pit) inside the upright view, standing on open ground
+  if (ch4 && !q.has('look') && !q.has('at')) { const T = ch4.targets.map((t) => t.pos), C = T.reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / T.length);
+    let best: [number, number] | null = null, bs = 1e9;
+    for (let a = 0; a < 48; a++) for (let d = 20; d <= 44; d += 4) { const x = C.x + Math.cos(a / 48 * 6.283) * d, z = C.z + Math.sin(a / 48 * 6.283) * d;
+      if (terrain.waterAt(x, z) > terrain.heightAt(x, z) - 0.05 || terrain.coverAt(x, z).woods > 0.1) continue;
+      const ax = Math.atan2(C.z - z, C.x - x); let off = 0, w = 0;
+      for (const p of T) { const dd = Math.atan2(p.z - z, p.x - x) - ax; off = Math.max(off, Math.abs(Math.atan2(Math.sin(dd), Math.cos(dd))));
+        for (let k = 1; k < 10; k++) { const u = k / 10; w += terrain.coverAt(x + (p.x - x) * u, z + (p.z - z) * u).woods; } }
+      const sc = Math.max(0, off - 0.36) * 6 + w * 2 + d * 0.02; if (sc < bs) { bs = sc; best = [x, z]; } }
+    if (best) pos.set(best[0], terrain.heightAt(best[0], best[1]) + eye, best[1]);
+    ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y - 6, Math.hypot(C.x - pos.x, C.z - pos.z)); }
+  if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
