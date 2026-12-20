@@ -32,13 +32,13 @@ export class ValleyEcho {
   // the three fire sites, found on the real landform around the camp
   static findSites(t: Terrain): RootSite[] {
     let best = { h: -1e9, x: 0, z: 0 }, stream = { s: 1e9, x: 0, z: 0 }, vent = { s: -1, x: 0, z: 0 };
-    for (let a = 0; a < 64; a++) for (let d = 200; d <= 800; d += 25) {
+    for (let a = 0; a < 64; a++) for (let d = 120; d <= 450; d += 15) {   // 120-450 m (engagement review: 200-800 m walks were minutes of nothing)
       const x = CAMP.x + Math.cos(a / 64 * Math.PI * 2) * d, z = CAMP.z + Math.sin(a / 64 * Math.PI * 2) * d;
       if (Math.abs(x) > t.half - 60 || Math.abs(z) > t.half - 60) continue;
       const h = t.heightAt(x, z), w = t.waterAt(x, z) - h;
       if (h > best.h && w < -1e3) best = { h, x, z };                                // ridge: the highest dry ground
-      if (w > 0 && w < 0.35 && d < 650 && Math.abs(d - 400) < stream.s) stream = { s: Math.abs(d - 400), x, z };   // a shallow stream bed
-      const n = t.normalAt(x, z); const slope = 1 - n.y; if (w < -1e3 && d < 600 && slope > vent.s) vent = { s: slope, x, z };   // the steepest bank: the cave of steam
+      if (w > 0 && w < 0.35 && Math.abs(d - 240) < stream.s) stream = { s: Math.abs(d - 240), x, z };   // a shallow stream bed
+      const n = t.normalAt(x, z); const slope = 1 - n.y; if (w < -1e3 && slope > vent.s) vent = { s: slope, x, z };   // the steepest bank: the cave of steam
     }
     const v = (p: { x: number; z: number }) => new THREE.Vector3(p.x, Math.max(t.heightAt(p.x, p.z), t.waterAt(p.x, p.z)), p.z);   // on the water where the stream runs
     // launch build: the warm vent waits for a steam effect that passes its photo bar (?vent shows the WIP site)
