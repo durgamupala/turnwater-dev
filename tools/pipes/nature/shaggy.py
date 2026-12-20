@@ -115,7 +115,7 @@ if SPEC.get('flap_cut'):   # review 20 Dec (horse): image-to-3D mane/forelock = 
   for f in bm.faces:
     c = f.calc_center_median(); zf_ = (c.z - lo[2]) / H; al_ = (np.array(c[:]) @ F - amin) / aptp
     b = next((b for b in SPEC.get('boxes', []) if b['name'] in fc_.get('boxes', ['mane', 'forelock']) and b['al'][0] - fc_.get('pad_al', 0.03) <= al_ <= b['al'][1] and b['z'][0] - fc_.get('pad_z', 0.1) <= zf_ <= b['z'][1]), None)
-    if b is None or zf_ > fc_.get('ear_z', {}).get(b['name'], 2.0): continue
+    if b is None or zf_ > fc_.get('ear_z', {}).get(b['name'], 2.0) or zf_ < fc_.get('z_min', {}).get(b['name'], -1.0): continue   # z_min: keep the eye socket (thin dark lids) out of the forelock cut
     dark = fc_.get('dark_by_box', {}).get(b['name'], fc_.get('dark', 0.12))   # mane flaps come pale too; the forelock box holds the ears (thin, pale): colour-gated there
     u = np.mean([l[uvl_].uv.x for l in f.loops]); v = np.mean([l[uvl_].uv.y for l in f.loops])
     lum = float(pxi[min(int(v * Hi), Hi - 1), min(int(u * Wi), Wi - 1), :3].mean())
@@ -209,7 +209,9 @@ print('SHAGGY body texels horn', int(horn.sum()), 'hoof', int(hoof.sum()))
 eye_obs = []
 if SPEC.get('eye'):
   sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions as _gr
-  ES = SPEC['eye']; cfgq = _gr.CFG['kinds']['quad']
+  ES = SPEC['eye']; import copy as _cp; cfgq = _cp.deepcopy(_gr.CFG['kinds']['quad'])
+  if 'f' in ES: cfgq['eye']['f'] = ES['f']   # eye box along the head (snout tip = 0): keeps dark poll/forelock patches out
+  if 'u' in ES: cfgq['eye']['u'] = ES['u']
   fcs = np.array([f.calc_center_median()[:] for f in bm.faces])
   uvl_ = bm.loops.layers.uv.active; uvc = np.array([[np.mean([l[uvl_].uv.x for l in f.loops]), np.mean([l[uvl_].uv.y for l in f.loops])] for f in bm.faces])
   ii = np.clip(((1 - uvc[:, 1]) * H_).astype(int), 0, H_ - 1)[:, None]; jj = np.clip((uvc[:, 0] * W_).astype(int), 0, W_ - 1)[:, None]
@@ -243,10 +245,35 @@ if SPEC.get('eye'):
     me_e.materials.append(me_); eo = bpy.data.objects.new('eye_' + e['side'], me_e); bpy.context.scene.collection.objects.link(eo); eo.matrix_world = body.matrix_world
     vg = eo.vertex_groups.new(name=hb); vg.add(list(range(len(me_e.vertices))), 1.0, 'REPLACE'); eye_obs.append(eo)
 
+if eye_obs and SPEC['eye'].get('lid_srgb'):   # dark lid + lashes round the eyeball (a bare ball in dun skin read half-shut)
+  mk_l = Image.new('L', (W_, H_), 0); dl_ = ImageDraw.Draw(mk_l); rl = SPEC['eye'].get('lid_r', 1.6) * SPEC['eye'].get('r_m', 0.03) * SPEC.get('scale', 1)
+  ecs = [np.array(eo.matrix_world @ (sum((v.co for v in eo.data.vertices), Vector()) / len(eo.data.vertices))) for eo in eye_obs]
+  for f in bm.faces:
+    c = np.array(f.calc_center_median()[:])
+    if min(np.linalg.norm(c - e_) for e_ in ecs) < rl: dl_.polygon([(l[uvl].uv.x * W_, (1 - l[uvl].uv.y) * H_) for l in f.loops], fill=255)
+  from PIL import ImageFilter as _IF
+  lm = (np.array(mk_l.filter(_IF.GaussianBlur(3)))[::-1].astype(np.float32) / 255.0)[..., None]
+  p2 = np.array(im2.pixels[:], np.float32).reshape(H_, W_, 4); p2[..., :3] = p2[..., :3] * (1 - lm) + (np.array(SPEC['eye']['lid_srgb']) / 255.0) * lm
+  im2.pixels.foreach_set(p2.ravel()); im2.pack(); print('SHAGGY eyelid texels', int((lm > 0.5).sum()))
+COATN = None
+if SPEC.get('coat_normal'):   # hair-flow normal (tiling strokes) + sheen: the evened coat read as smooth plastic
+  cn = SPEC['coat_normal']; NN = cn.get('res', 512); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import coat as _ct
+  hgt = _ct.grain(NN, NN, np.random.default_rng(3), width=cn.get('width', 2.5), length=cn.get('length', 12), contrast=1.0)
+  nm = _ct.add_normal(np.dstack([np.full((NN, NN), 0.5), np.full((NN, NN), 0.5), np.ones((NN, NN))]).astype(np.float32), hgt, cn.get('strength', 1.5))
+  COATN = bpy.data.images.new(ID + '_coat_n', NN, NN); COATN.colorspace_settings.name = 'Non-Color'; COATN.pixels.foreach_set(np.dstack([nm, np.ones((NN, NN, 1), np.float32)]).ravel()); COATN.file_format = 'PNG'; COATN.pack()   # colour space first: setting it after regenerates the buffer (all-zero normal map = black body)
+def coat_look(m):   # adds the tiling hair normal + sheen to a body material
+  if COATN is None: return
+  cn = SPEC['coat_normal']; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+  tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (cn.get('tile', 12),) * 3
+  tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = COATN; nm_ = nt.nodes.new('ShaderNodeNormalMap'); nm_.inputs['Strength'].default_value = cn.get('map_strength', 0.7)
+  nt.links.new(tc.outputs['UV'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], tx.inputs['Vector']); nt.links.new(tx.outputs['Color'], nm_.inputs['Color']); nt.links.new(nm_.outputs['Normal'], b.inputs['Normal'])
+  b.inputs['Sheen Weight'].default_value = cn.get('sheen', 0.35); b.inputs['Sheen Roughness'].default_value = cn.get('sheen_rough', 0.45); b.inputs['Sheen Tint'].default_value = tuple(list(np.array(cn.get('sheen_srgb', [230, 200, 160])) / 255.0) + [1])
+if COATN is not None and not SPEC.get('lod_bake'): coat_look(body.data.materials[0])
+
 # ---- lock atlas: 4 locks side by side, each drawn from ~110 strands (root narrow, tips spread and ragged)
 AW, AH, NL = 1024, 1024, 4
 acol = np.zeros((AH, AW, 3), np.float32); aal = np.zeros((AH, AW), np.float32)
-base = tgt * SPEC.get('card_gain', 0.85)
+base = np.array(SPEC['card_srgb'], float) / 255.0 if 'card_srgb' in SPEC else tgt * SPEC.get('card_gain', 0.85)   # atlas pixels are sRGB-encoded: lin() targets drew near-black locks (horse mane read as a helmet)
 for k in range(NL):
   cx = (k + 0.5) * AW / NL; hw = AW / NL * 0.5; lk = [0.8, 1.0, 1.15, 0.9][k]   # each lock its own shade
   wph, wamp, wfr = rng.uniform(0, 6.3), rng.uniform(6, 14), rng.uniform(5, 9)   # the whole lock waves together
@@ -259,7 +286,7 @@ for k in range(NL):
     for dx in (-1, 0, 1):
       xi = np.clip((x + dx).astype(int), 0, AW - 1); yi = np.clip(y.astype(int), 0, AH - 1)
       a_ = np.clip(wpx - abs(dx) * 1.0, 0, 1) * np.clip((L - t) / 0.18, 0.0, 1)
-      m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + SPEC.get('tip_bleach', 0.5) * (t[m] / L) ** 1.5)[:, None]   # sun-bleached tips
+      m = a_ > aal[yi, xi]; aal[yi[m], xi[m]] = a_[m]; acol[yi[m], xi[m]] = c_[None, :] * (1 + SPEC.get('tip_bleach', 0.5) * (t[m] / L) ** 1.5)[:, None] * (1 + SPEC.get('edge_light', 0.0) * (abs(x0 - cx) / hw) ** 2)   # sun-bleached tips; lone outer strands catch light
 fillc = acol[aal > 0.5].mean(0); acol[aal < 0.05] = fillc   # transparent texels keep lock colour (no dark mip fringe)
 apx = np.ones((AH, AW, 4), np.float32); apx[..., :3] = acol[::-1]; apx[..., 3] = aal[::-1]   # v=1 is the root (top row)
 ima = bpy.data.images.new(ID + '_locks', AW, AH, alpha=True); ima.pixels.foreach_set(apx.ravel()); ima.file_format = 'PNG'; ima.pack()
@@ -364,7 +391,7 @@ def bake_lod(ob, res):
   sc.render.bake.use_selected_to_active = True; sc.render.bake.cage_extrusion = SPEC.get('bake_cage', 0.12) * SPEC.get('scale', 1); sc.render.bake.max_ray_distance = 0.0; sc.render.bake.margin = 16   # far LODs sit up to ~10 cm off the scan: short rays missed = black seams
   sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
   with bpy.context.temp_override(active_object=ob, selected_objects=[src, ob], selected_editable_objects=[src, ob]): bpy.ops.object.bake(type='DIFFUSE')
-  img.pack(); nt_.links.new(tx.outputs['Color'], bs_.inputs['Base Color'])
+  img.pack(); nt_.links.new(tx.outputs['Color'], bs_.inputs['Base Color']); coat_look(m_)
   for p_ in ob.data.polygons: p_.use_smooth = True
   for u in list(ob.data.uv_layers):
     if u.name != 'bake': ob.data.uv_layers.remove(u)
