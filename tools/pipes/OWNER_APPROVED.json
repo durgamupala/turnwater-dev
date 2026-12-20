@@ -824,12 +824,12 @@
   "note": "Decided by asset thread on the owner bar, by eye. v4 (22:15): head voxel-remeshed (thicken 3 cm, 1.3 cm voxels, weights/UVs transferred): crown flaps gone, clean silhouette in every view and LOD, dark moist muzzle; reads as a shaggy ox at herd/game distance. POSTLAUNCH notes: no distinct eye, one pale ear flap, horns read flat-shaded, LOD2 back cards patchy, face skin a bit smooth vs the fibre target."
  },
  "hw_skytram_cabin": {
-  "status": "prelaunch",
+  "status": "postlaunch",
   "pipeline": "highward",
-  "job": "p100 hw21a",
-  "sheet": "p100/hw21a",
-  "review_image": "review/highward_19dec/hw_skytram_cabin_p100.jpg",
-  "decided": "2026-12-19T22:05Z",
-  "note": "Decided by asset thread on the owner bar, by eye + p100 gates. colour/top/sheen/paste/world/motion PASS; photo FIX realness z -4.4 (bar -4) and small in frame (0.06 vs real 0.13), but the ladder control also failed on frame size, so the photo verdict is weak. By eye it reads as a cable car from afar, but the body is a flat-sided railcar box with small windows (real cabins: wrap-around glazing, tapered underside) and the hanger is short and stubby (real hangers are tall, about one cabin height). Material audit: white/silver albedo ~70% texels > linear 0.3 (too bright). Redo: tall hanger, wrap glazing + tapered floor pan, albedo <= 0.3, shot FILL so it fills ~0.13 of frame."
+  "job": "p101 hw21b",
+  "sheet": "p101/hw21b",
+  "review_image": "review/highward_19dec/hw_skytram_cabin_p101.jpg",
+  "decided": "2026-12-20T05:45Z",
+  "note": "Decided by asset thread on the owner bar, by eye + p101 gates. Rework (PR 326: taller glazing, tapered floor pan, hanger ~1 cabin tall, FILL 0.3): photo PASS (rank 0.625, realness passes), paste/sheen/world/motion PASS. Reads as a real aerial tram next to the Masada/Owakudani cabins. Colour FIX is marginal (saturation 0.12 at the 0.12 limit; top sat ratio 0.80 vs control 0.92) and the material audit still has ~70% of albedo texels > linear 0.3 (white body panels). POSTLAUNCH notes: white panels down to ~0.6 sRGB, a touch more red saturation, roof less washed out; cabin still a little long/railcar-like. p100 (prelaunch) note superseded."
  }
 }
