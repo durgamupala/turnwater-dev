@@ -588,11 +588,11 @@
    "source": "newest pod final"
   },
   "wild_horse": {
-   "status": "prelaunch",
+   "status": "postlaunch",
    "pipeline": "nature",
-   "decided": "2026-12-13T02:46Z",
-   "glb": "pipes/p96/results/nature1h/final/wild_horse.glb",
-   "source": "newest pod final"
+   "decided": "2026-12-20T16:00Z",
+   "glb": "pipes/nature19/wild_horse.glb",
+   "source": "nature CPU build 20 Dec v6 (flb540 f5e32cfa): v5 + lit mane wisps"
   },
   "footprint_sand": {
    "status": "final",
@@ -671,26 +671,78 @@
   },
   "hw_skytram_cabin": {
    "status": "postlaunch",
-   "glb": "pipes/p101/results/hw21b/final/hw_skytram_cabin.glb",
-   "source": "pod p101 hw21b 20 Dec (judged sheet job, cand 5; rework turnwater-dev PR 326)"
+   "glb": "pipes/hw20/hw_skytram_cabin.glb",
+   "source": "p101 hw21b final _bl build (fit root, webp only, no meshopt); 4 door materials baseColorFactor 0.75 to match body silver; 29 MB"
   },
   "hw_district_island": {
    "status": "prelaunch",
    "glb": "pipes/hw20/hw_district_island.glb",
-   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
-   "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
+   "source": "pod p102 hw22a 4k weathered build (cand 5), fit root. Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking.",
+   "note": "40 MB; pads unchanged"
   },
   "hw_glass_bridge": {
    "status": "prelaunch",
    "glb": "pipes/hw20/hw_glass_bridge.glb",
-   "source": "Highward CPU build 20 Dec (turnwater-dev 4pjhwi ec253068; 1k atlas, unweathered)",
-   "note": "placeholder; swap for a 4k weathered pod build once a pod round runs"
+   "source": "pod p102 hw22b 4k weathered build (cand 5), paint/cable specularFactor 0.4, fit root. Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking.",
+   "note": "6.7 MB"
   },
   "e8_highward_tower": {
    "status": "prelaunch",
    "glb": "pipes/hw20/e8_highward_tower.glb",
-   "source": "CPU shell build 20 Dec (buildings u3aduz house.py + highward towers.json; 2k, unfurnished; meshopt+webp, tw extras kept)",
+   "source": "CPU shell build 20 Dec v4 (16 MB). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking.",
    "note": "placeholder"
+  },
+  "e8_highward_tower_furnished": {
+   "status": "prelaunch",
+   "glb": "pipes/hw20/e8_highward_tower_furnished.glb",
+   "source": "CPU build 20 Dec v4 furnished (35 MB, dedup + 1024 resize). Webp only, NO meshopt: KHR_mesh_quantization snapped faces mm apart onto one plane (coplanar/uvcollapse fails = z-fight risk); apply meshopt at ship time only after re-checking. Household contents (13 Dec builds) fail glb_audit albedo/uvcollapse; tower materials pass.",
+   "note": "placeholder"
+  },
+  "red_deer": {
+   "status": "prelaunch",
+   "glb": "pipes/herd20/red_deer/red_deer.glb",
+   "source": "nature herd CPU re-rig 20 Dec (agole qwdmja 6c14b38; p39 nature1 c1 body, quad_rig, 8 clips)",
+   "note": "herds at 30 m+ only (launch lead 20 Dec)"
+  },
+  "aurochs_ox": {
+   "status": "postlaunch",
+   "glb": "pipes/ox20/aurochs_ox.glb",
+   "source": "CPU build 20 Dec (agole do0gj4 19663dc; herd20 natanimB c0 + nature/goat.py do0gj4 bf4b31c6; 8 clips)",
+   "note": "keep 30 m+ from the camera at launch (launch lead 20 Dec)"
+  },
+  "windbreak_brush": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/windbreak_brush.glb",
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
+  },
+  "windbreak_hide": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/windbreak_hide.glb",
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)",
+   "note": "6 m+ from the camera (launch lead)"
+  },
+  "drying_rack": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/drying_rack.glb",
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)"
+  },
+  "stone_fire_pit": {
+   "status": "postlaunch",
+   "glb": "pipes/camp20/stone_fire_pit.glb",
+   "source": "Poly Haven CC0 scan 'Stone Fire Pit 2' (Sebastian Platen), 2k, webp+meshopt",
+   "note": "ch1 camp hearth"
+  },
+  "drying_rack_fish": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/drying_rack_fish.glb",
+   "source": "buildings thread game glb (agole u3aduz ef5a0ea pipes/camp_ch1; camp.py eb3976d5); z=0 ground, stakes 0.30-0.35 m below (tw planted_m)",
+   "note": "6 m+ from the camera, off the walk path (launch lead)"
+  },
+  "knapping_kit": {
+   "status": "prelaunch",
+   "glb": "pipes/camp20/knapping_kit.glb",
+   "source": "buildings camp.py v3 (u3aduz 9346053e; agole u3aduz d0831ad)",
+   "note": "camp prop 4 m+, never framed close (launch lead)"
   }
  },
  "ask_threads": {},
@@ -700,12 +752,12 @@
  ],
  "world": {
   "planet_globe": {
-   "best": "pipes/planetv6fix/maps/ (agole f4dee2e2; p99 surface.py v6, land detail band x0.72; landcover/treecover/climate/rivers stay in pipes/p75/results/space18/maps/)",
+   "best": "pipes/planet2106/maps/ (agole hukg42; seed 2106, original continent layout, space thread pod p104)",
    "files": "veyra_{albedo_4096,normal_4096,clouds_4096,mask_4096}.webp, veyra_lights_4096.png, veyra_height_4096.png, veyra_landcover_2048.png, veyra_treecover_2048.png, veyra_planet.json",
-   "status": "19 Dec p99 planetv6: tile_grid gate PASS (1.33/1.14), checker gone by eye; crescent photo PASS; land fine contrast was +39% vs Earth -> detail x0.72 = +14% (gate 15%). Seas webp q95 (no 16 px blocks). Supersedes planetfix19 stopgap.",
+   "status": "20 Dec planet2106: planet/landcover/lights/lakes gates PASS, tile_grid 1.06, biome gate PASS (PR 343 per-zone grading), Hack 0.493 vs 0.5 floor (marginal); crescent photo PASS, full disk FIX realness -4.5 (v6fix -3.9, same band). Asset thread eye check: no seams/tile grid, no Earth shapes; polar ice edge is blobby/cottony up close (post-launch).",
    "owner": "space thread (planet/) + asset thread",
-   "game_export": "pipes/planetv6fix/export/{albedo,normal,clouds,lights,mask}.webp = planet/export.py form, ready to drop into public/tex/planet/",
-   "previous": "pipes/planetfix19/ (stopgap, faint desert diamonds)"
+   "game_export": "pipes/planet2106/export/{albedo,normal,clouds,lights,mask}.webp (4096x2048, same form as planetv6fix/export)",
+   "previous": "pipes/planetv6fix/ (Earth-like layout, 19 Dec); before that planetfix19"
   },
   "sky_weather": {
    "best": "turnwater-dev public/sky/ (env_<time>.hdr world lights, sky_<time>.webp backdrops, sky.json per time: sun_azimuth/elevation, sun_irradiance_rgb, sky_irradiance_rgb, yaw_deg)",

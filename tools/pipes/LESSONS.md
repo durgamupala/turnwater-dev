@@ -1292,3 +1292,20 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: invent/craft.py pulls tw_keep parts out before the join, and shade_smooth_by_angle ran only on the joined mesh.
 - Fix: craft smooths kept parts by angle too (skips imported scans that carry custom normals, e.g. plants).
 - Also: _keep_tint can only darken; highward forms._keep_recolour repaints a kept scan to a target colour (keeps its scratches) so pale paints can use dark scans. invent/asm/crop_targets.py takes spec photo.materials boxes (m from min corner, frame, samples) for crafted builds with no assembly.
+
+## 20 Dec: highward forms._keep_tint never reached the glb (Highward island)
+- Problem: every island keel panel came out the same beige although six tones were declared; the asset thread called it "plain beige hull, flat untextured panels".
+- Cause: the kept (tw_keep) scan materials are tinted by a Multiply Mix node; the glb had no baseColorFactor on them, so every tone exported as the raw scan.
+- Fix: keel_scan.recolour repaints the scan image per tone (forms._keep_recolour, detail 1.4 also lifts scan contrast). Check a material's exported baseColorFactor/image before trusting a node-based tint.
+- Also: gltf-transform `optimize` drops node extras (tw use points, doors) on building glbs; run `webp` then `meshopt` separately.
+
+## Pod job filter ran other threads' queues (20 Dec, p102 + an effects pod, ~$1.20)
+- Problem: ONLY matched the MAIN queue only (a thread's queue.d lines never ran) and, if it arrived mangled/empty, the pod silently ran every queue; two threads also launched 'p102' at once (shared pipes/p102, wrong pod killed for the other's output).
+- Fix: pod/jobfilter.sh: ONLY folds into ONLY_ALL (one rule, all queues, setup kept); launch.py sends it base64 only + FILTERED=1; boot.sh stops a FILTERED pod whose filter arrived empty; launch.py refuses a name a live pod already has.
+- Gate: bash tools/pipes/pod/test_jobfilter.sh. Launch only via hukg42 tools/pipes/pod/launch.py with ONLY_ALL='job1|job2' and a new pod name.
+
+## meshopt quantization fakes coplanar/uvcollapse faults (Highward, 20 Dec)
+- Problem: gltf-transform `meshopt` (KHR_mesh_quantization) game glbs failed world_rules surfaces (bridge 0 -> 337 coplanar pairs, tower 281 + enclose FAIL) and glb_audit uvcollapse (island 1.86%, bridge 2.68%), though the same build unquantized passed.
+- Cause: quantized positions/UVs snap faces kept 2-8 mm apart onto one plane, and tiny UV islands to a point. --quantize-position 16 still left 2 pairs.
+- Fix: freeze/deliver webp-only glbs (gates run on what ships); apply meshopt in the game's ship step, after gates, if size matters.
+- Gate: run world_rules + glb_audit on the exact file you deliver, never on a pre-meshopt copy.

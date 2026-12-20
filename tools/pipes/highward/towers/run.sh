@@ -12,6 +12,9 @@ for x in "$BS claude/project-thread-u3aduz" "$HS claude/project-thread-j3sr4e"; 
   [ -d $1/tools/pipes ] || git clone -q --depth 1 -b $2 https://github.com/durgamupala/turnwater-dev.git $1 || { echo "CLONE FAIL $2"; exit 3; }
 done
 BP=$BS/tools/pipes/buildings
+# 20 Dec: curtain-wall variety (kit skin_vary: panes off-plane, tint variety, roller blinds, spandrel tones) until the
+# buildings branch carries it
+grep -q skin_vary $BP/house.py || git -C $BS apply $H/skin_vary.diff || echo "SKIN_VARY patch did not apply"
 python3 $H/merge.py $BP/buildings.json $H/towers.json $BP/buildings.json   # the clone is ours to change
 if [ "${FURNISH:-1}" = 0 ]; then HH= bash $BP/run_houses.sh $R "$IDS" 1; else HH=$HS bash $BP/run_houses.sh $R "$IDS" 1; fi
 for id in $IDS; do

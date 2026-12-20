@@ -1922,7 +1922,7 @@ def districtisland():
   brow.sort(); loft(brow, back, 'keel')
   # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
   sk = F.get('skin', (0.26, 0.25, 0.235)); tones = F.get('keel_tones', [1.0, 0.9, 1.1]); bands = F.get('keel_bands') or [1.0]
-  if os.environ.get('HW_KEEL_FADE', '1') == '1': tones = [1.0 + (t_ - 1.0) * 0.25 for t_ in tones]   # 15 Dec: one coat of paint; the three batch tones read as a checkerboard. Breakup comes from _keel_wear (panels touched up or faded on the panel grid, soft mottle) instead
+  if os.environ.get('HW_KEEL_FADE', '1') == '1' and not F.get('keel_tone_keep'): tones = [1.0 + (t_ - 1.0) * 0.25 for t_ in tones]   # 20 Dec: specs with keel_tone_keep keep their full panel-to-panel spread (asset-thread eye check: 'plain beige hull, flat untextured panels')   # 15 Dec: one coat of paint; the three batch tones read as a checkerboard. Breakup comes from _keel_wear (panels touched up or faded on the panel grid, soft mottle) instead
   skins = {}
   def skin_mat(q, b_):
     k_ = (q, round(b_, 3))
@@ -1934,7 +1934,9 @@ def districtisland():
         # panels). The keel skin keeps a REAL tiled scan instead (kept out of the atlas, tinted to the paint colour via
         # baseColorFactor), so it stays sharp at any distance, as a game trim texture would
         mk_ = _mat(skins[k_] + '_scan', None, ks_['tex'], ks_.get('scale', 1.0), target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=ks_.get('contrast', 0.6), rough=F.get('keel_rough', 0.5))
-        mo_ = bpy.data.materials.get(mk_) if isinstance(mk_, str) else mk_; mo_['tw_keep'] = 1; _keep_tint(mo_, tuple(c_ * tones[q] * b_ for c_ in sk))
+        mo_ = bpy.data.materials.get(mk_) if isinstance(mk_, str) else mk_; mo_['tw_keep'] = 1
+        if ks_.get('recolour'): _keep_recolour(mo_, tuple(c_ * tones[q] * b_ for c_ in sk), ks_.get('detail', 1.0))   # 20 Dec: _keep_tint's Mix node never reached the glb (no baseColorFactor: every panel tone came out the same); repaint the image per tone instead
+        else: _keep_tint(mo_, tuple(c_ * tones[q] * b_ for c_ in sk))
         skins[k_] = mk_
     return skins[k_]
   for m_ in [back, kframe]: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
@@ -1944,7 +1946,7 @@ def districtisland():
     if z1 - z0 < 0.5: continue
     b_ = bands[(len(zs) - 2 - j) % len(bands)] if zs[j] >= Dt else 1.0   # bands counted down from the deck
     for i in range(NB):
-      key_ = (rnd.randrange(3), b_); bm = bms.setdefault(key_, bmesh.new())
+      key_ = (rnd.randrange(len(tones)), b_); bm = bms.setdefault(key_, bmesh.new())
       a0 = 2 * math.pi * i / NB; a1 = 2 * math.pi * (i + 1) / NB; ring_ = []
       ns_ = int(F.get('keel_strips', 1))   # 14 Dec: one flat plate per bay faceted the drum into bright/dark stripes (each facet mirrored a different patch of sky); real tank shells are rolled plates: the bay bends across ns_ facets
       nv_ = max(1, int(math.ceil((z1 - z0) / F['keel_rows_m']))) if F.get('keel_rows_m') else 1   # rows too: vertex-colour weathering is sampled per corner, so 20 m plates came out as sawtooth bands

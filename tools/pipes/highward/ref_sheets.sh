@@ -10,6 +10,9 @@ python3 - $H/specs "$@" > $OUT/subjects.json <<'PY'
 import json, sys, os
 d, ids = sys.argv[1], sys.argv[2:]; L = []
 for i in ids:
+  if not os.path.exists(os.path.join(d, i + '.json')):   # 20 Dec: Highward towers live in towers/towers.json (buildings format, photo.out)
+    b = next(b for b in json.load(open(os.path.join(d, '..', 'towers', 'towers.json')))['buildings'] if b['id'] == i); ph = b.get('photo', {})
+    L.append(dict({'id': i, 'query': ph['out'], 'n': 24, 'renders': []}, **{k: ph[k] for k in ('subject', 'not') if k in ph})); continue
   ph = json.load(open(os.path.join(d, i + '.json'))).get('photo', {})
   if not ph.get('invention'): L.append(dict({'id': i, 'query': ph['query'], 'n': 24, 'renders': []}, **{k: ph[k] for k in ('subject', 'not') if k in ph}))
   if ph.get('material_query') and json.load(open(os.path.join(d, i + '.json')))['fit'].get('shape_bar') == 'novel':   # judged by its materials: the crops' refs (invent/run.sh id crops_<id>)

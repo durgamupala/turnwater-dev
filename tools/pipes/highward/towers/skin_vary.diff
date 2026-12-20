@@ -1,0 +1,102 @@
+diff --git a/tools/pipes/buildings/house.py b/tools/pipes/buildings/house.py
+index 91c68c6..6f0b218 100644
+--- a/tools/pipes/buildings/house.py
++++ b/tools/pipes/buildings/house.py
+@@ -646,6 +646,32 @@ if K.get('skin') == 'curtain' and N > 1:
+   M['mullion'] = flat('mullion_aluminium_steel', tuple(K.get('mullion_rgb', (0.33, 0.34, 0.35))), rough=0.35, metal=1.0)
+   ws_, wh_, sl_ = sp.get('window', [1.0, 1.3, 0.9])
+   ztop = N * H + K.get('parapet', 1.0)
++  # 20 Dec (Highward tower eye check: 'every bay identical'): kit 'skin_vary' (opt-in) varies the skin the way a real
++  # curtain wall reads from the street. Each vision pane sits a fraction of a degree off true (real IGUs pillow and are
++  # glazed slightly out of plane, so neighbouring panes reflect different bits of sky), the glass tint varies a little
++  # pane to pane, roller blinds hang 5 cm behind the glass at the occupants' own heights, and spandrel panels vary in
++  # tone. SKIN_VARY=0 gives the old uniform skin.
++  SV_ = None
++  if K.get('skin_vary') and os.environ.get('SKIN_VARY', '1') == '1':
++    sv = K['skin_vary']; rv_ = random.Random(7919 + SEED); vb_ = tuple(K.get('vision_rgb', (0.55, 0.62, 0.64))); sb_ = tuple(K.get('spandrel_rgb', (0.16, 0.19, 0.21)))
++    SV_ = {'rnd': rv_, 'tilt': sv.get('tilt_deg', 0.35), 'blind_p': sv.get('blind_p', 0.65),
++           'vision': [flat('window_glass_vision_%d' % i, tuple(min(1, max(0, c + rv_.uniform(-0.04, 0.04))) for c in vb_), rough=0.02 + 0.015 * i, transmission=1.0, spec=0.6) for i in range(4)],
++           'spandrel': [flat('spandrel_glass_backpainted_%d' % i, tuple(max(0, c * (0.85 + 0.1 * i)) for c in sb_), rough=0.06 + 0.02 * i, spec=0.6) for i in range(4)],
++           'streak_p': sv.get('streak_p', 0.3), 'streak': flat('spandrel_rain_streak', tuple(c * 0.55 for c in sb_), rough=0.45, spec=0.4),
++           'blind': [flat('fabric_blind_%d' % i, rgb, rough=0.9, spec=0.2) for i, rgb in enumerate(sv.get('blind_rgb', [(0.86, 0.85, 0.82), (0.78, 0.76, 0.72), (0.62, 0.62, 0.6), (0.3, 0.3, 0.3)]))]}
++  def SKIN_PANE(o, line, s_, p0, p1, z0_, z1_, B, corner=False):
++    rv_ = SV_['rnd']; t_ = math.radians(SV_['tilt']); a_ = rv_.uniform(-t_, t_); b_ = rv_.uniform(-t_, t_)
++    pc, zc_ = (p0 + p1) / 2, (z0_ + z1_) / 2
++    def d_(p, z): return a_ * (p - pc) + b_ * (z - zc_)
++    def P3(p, z, dd):
++      q = line + s_ * (d_(p, z) + dd); return (p, q, z) if o == 'x' else (q, p, z)
++    ring = [(p0, z0_), (p1, z0_), (p1, z1_), (p0, z1_)]
++    solid_out('skin_vision', [P3(p, z, -0.004) for p, z in ring], [P3(p, z, 0.004) for p, z in ring], SV_['vision'][rv_.randrange(len(SV_['vision']))])
++    if rv_.random() < SV_['blind_p'] and not corner:   # (corner modules: the two faces' blinds would meet in the corner) roller blind behind the glass: cassette at the head, fabric pulled down 10-100%, bottom bar
++      hb = (z1_ - z0_) * min(1.0, rv_.choice((rv_.uniform(0.1, 0.5), rv_.uniform(0.4, 0.8), 1.0))); bm_ = SV_['blind'][rv_.randrange(len(SV_['blind']))]
++      B('skin_blind', p0 + 0.012, p1 - 0.012, z1_ - 0.06, z1_ - 0.004, -0.085, -0.035, M['mullion'])
++      B('skin_blind', p0 + 0.02, p1 - 0.02, max(z0_ + 0.004, z1_ - hb), z1_ - 0.062, -0.062, -0.056, bm_)
++      if hb < (z1_ - z0_) * 0.97: B('skin_blind', p0 + 0.02, p1 - 0.02, max(z0_ + 0.004, z1_ - hb) - 0.025, max(z0_ + 0.004, z1_ - hb) - 0.002, -0.066, -0.052, M['mullion'])
+   for o, line, L, s_ in (('x', -SO, W, -1), ('x', D + SO, W, 1), ('y', -SO, D, -1), ('y', W + SO, D, 1)):
+     n = max(1, int(round((L + 2 * SO) / MOD))); a0 = -SO; step = (L + 2 * SO) / n
+     ey = 0.003 if o == 'y' else 0.0   # side faces' members a few mm slimmer: where they meet the front's at a corner no faces coincide
+@@ -662,6 +688,15 @@ if K.get('skin') == 'curtain' and N > 1:
+     for z0_, z1_, kind_ in bands:
+       for k in range(n):
+         p0, p1 = a0 + k * step + mw / 2 + 0.003, a0 + (k + 1) * step - mw / 2 - 0.003
++        if SV_ and kind_ == 'vision': SKIN_PANE(o, line, s_, p0, p1, z0_ + 0.015, z1_ - 0.015, B, corner=k in (0, n - 1)); continue
++        if SV_ and kind_ == 'spandrel':
++          B('skin_spandrel', p0, p1, z0_ + 0.015, z1_ - 0.015, -0.004, 0.004, SV_['spandrel'][SV_['rnd'].randrange(len(SV_['spandrel']))])
++          rv_ = SV_['rnd']
++          if z1_ < ztop - 0.1 and rv_.random() < SV_['streak_p']:   # rain streaks: water off the sill above runs down the panel beside the mullions
++            for q_ in range(rv_.randint(1, 3)):
++              w_ = rv_.uniform(0.015, 0.04); u_ = (p0 + rv_.uniform(0.03, 0.14)) if rv_.random() < 0.5 else (p1 - rv_.uniform(0.03, 0.14) - w_); l_ = min(z1_ - z0_ - 0.05, rv_.uniform(0.15, 0.7))
++              B('skin_streak', u_, u_ + w_, z1_ - 0.015 - l_, z1_ - 0.017, 0.006 + 0.004 * q_, 0.008 + 0.004 * q_, SV_['streak'])   # each streak its own plane: overlapping ones never share a face
++          continue
+         B('skin_%s' % kind_, p0, p1, z0_ + 0.015, z1_ - 0.015, -0.004, 0.004, M[kind_])
+       B('skin_frame', a0, a0 + L + 2 * SO, z0_ - 0.012 + ey, z0_ + 0.012 - ey, -0.01, 0.07, M['mullion'])   # transom
+     B('skin_frame', a0, a0 + L + 2 * SO, ztop - 0.02 + ey, ztop + 0.04 - ey, -0.03 - ey, 0.1, M['mullion'])      # coping
+@@ -931,7 +966,7 @@ if K.get('roof_kind') == 'flat':
+   cx = core_['x1'] + TI / 2 if core_ else 0.0   # the roof-access core rises from the facade line there: no parapet inside it
+   for x0_, y0_, x1_, y1_ in ((cx, 0, W, TE), (cx, D - TE, W, D), (0, TE, TE, D - TE), (W - TE, TE, W, D - TE)):
+     if core_ and x1_ <= TE + 1e-6: continue
+-    box('roof_parapet', x0_, y0_, ZT, x1_, y1_, ZT + pa, M['ext'])
++    box('roof_parapet', x0_, y0_, ZT, x1_, y1_, ZT + pa, M['spandrel'] if (K.get('skin_vary') and K['skin_vary'].get('core_louvre') and M.get('spandrel') and os.environ.get('SKIN_VARY', '1') == '1') else M['ext'])   # 20 Dec: a curtain-wall tower's parapet is skin behind, not the base course
+   box('roof_parapet', cx if cx else -0.03, -0.03, ZT + pa, W + 0.03, TE + 0.03, ZT + pa + 0.06, M['metal']); box('roof_parapet', cx if cx else -0.03, D - TE - 0.03, ZT + pa, W + 0.03, D + 0.03, ZT + pa + 0.06, M['metal'])
+   if E8:   # b3 building-form: the coping runs round the side parapets too (it stopped at the corners and read as two caps)
+     for x0_, x1_ in ((-0.03, TE + 0.03), (W - TE - 0.03, W + 0.03)):
+@@ -939,7 +974,38 @@ if K.get('roof_kind') == 'flat':
+       box('roof_parapet', x0_, TE + 0.033, ZT + pa, x1_, D - TE - 0.033, ZT + pa + 0.057, M['metal'])
+   # stair core rises above the roof as a small house with its own roof (roof access)
+   if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg':
+-    st = P['stairs'][0]; box('roof_core', 0, 0, ZT, st['x1'] + TI / 2, D, ZT + 2.8, M['ext']); box('roof_core', -0.05, -0.05, ZT + 2.8, st['x1'] + TI / 2 + 0.05, D + 0.05, ZT + 3.0, M['metal'])
++    st = P['stairs'][0]; cm_ = M['ext']
++    if K.get('skin_vary') and K['skin_vary'].get('core_louvre') and M.get('spandrel') and os.environ.get('SKIN_VARY', '1') == '1': cm_ = M['spandrel']
++    box('roof_core', 0, 0, ZT, st['x1'] + TI / 2, D, ZT + 2.8, cm_); box('roof_core', -0.05, -0.05, ZT + 2.8, st['x1'] + TI / 2 + 0.05, D + 0.05, ZT + 3.0, M['metal'])
++    if cm_ is not M['ext']:   # 20 Dec (Highward tower eye check: 'plain roof plant box'): a curtain-wall tower's roof plant room is louvred
++      xc_ = st['x1'] + TI / 2
++      for k_ in range(8):   # horizontal aerofoil louvres over the top 1.4 m (above the skin's mullion tops), on stand-offs, each face's slats inset from the corners
++        zl_ = ZT + 1.25 + k_ * 0.18
++        box('roof_louvre', 0.08, -0.07, zl_, xc_ - 0.08, -0.02, zl_ + 0.035, M['mullion']); box('roof_louvre', 0.08, D + 0.02, zl_, xc_ - 0.08, D + 0.07, zl_ + 0.035, M['mullion'])
++        box('roof_louvre', -0.07, 0.08, zl_, -0.02, D - 0.08, zl_ + 0.035, M['mullion'])
++      for y_ in (-0.07, D + 0.02):   # louvre frame posts at the ends
++        for x_ in (0.02, xc_ - 0.07): box('roof_louvre', x_, y_, ZT + 1.2, x_ + 0.05, y_ + 0.05, ZT + 2.7, M['mullion'])
++      for y_ in (0.02, D - 0.07): box('roof_louvre', -0.07, y_, ZT + 1.2, -0.02, y_ + 0.05, ZT + 2.7, M['mullion'])
++      # roof plant seen from above (Highward is looked down on from the islands): condensing units on sunk plinths, a
++      # paver walkway from the plant-room door, rooflights over the stair
++      M.setdefault('plant', flat('plant_casing_powder_coat', (0.62, 0.63, 0.62), rough=0.45, spec=0.4)); M.setdefault('fan', flat('fan_guard_black', (0.03, 0.03, 0.03), rough=0.6, spec=0.3))
++      M.setdefault('paver', flat('roof_paver_concrete', (0.2, 0.195, 0.185), rough=0.85, spec=0.3))
++      rv2 = random.Random(31 + SEED); xs0 = xc_ + 2.5
++      box('roof_plant', xs0 - 1.8, D / 2 - 0.45, ZT + 0.045, W - TE - 1.2, D / 2 + 0.45, ZT + 0.09, M['paver'])   # walkway
++      for i_, (ux, uy) in enumerate(((W - TE - 4.2, D / 2 - 2.6), (W - TE - 2.6, D / 2 - 2.6), (W - TE - 4.2, D / 2 + 1.4), (W - TE - 2.6, D / 2 + 1.4), (xs0 + 2.0, D / 2 + 1.6), (xs0 + 2.0, 1.2), (W - TE - 4.2, D - TE - 2.4), (W - TE - 2.6, D - TE - 2.4))):
++        box('roof_plant', ux - 0.05, uy - 0.05, ZT + 0.045, ux + 1.35, uy + 1.05, ZT + 0.2, M['paver'])          # plinth
++        box('roof_plant', ux, uy, ZT + 0.2, ux + 1.3, uy + 1.0, ZT + 1.1 + 0.1 * (i_ % 2), M['plant'])          # casing
++        for fx_ in (ux + 0.35, ux + 0.95):
++          cx_, cy_, r_ = fx_, uy + 0.5, 0.27; ztop_ = ZT + 1.1 + 0.1 * (i_ % 2)
++          poly('roof_plant', [(cx_ + r_ * math.cos(a), cy_ + r_ * math.sin(a), ztop_ + 0.004) for a in [2 * math.pi * k / 16 for k in range(16)]], M['fan'])   # fan guard 4 mm proud of the top
++      hx_, hy_ = W - TE - 2.0, 1.4   # roof access hatch: kerbed upstand, lid, grab rails
++      box('roof_plant', hx_, hy_, ZT + 0.045, hx_ + 1.0, hy_ + 1.0, ZT + 0.55, M['mullion']); box('roof_plant', hx_ - 0.03, hy_ - 0.03, ZT + 0.55, hx_ + 1.03, hy_ + 1.03, ZT + 0.6, M['plant'])
++      for gx_ in (hx_ - 0.18, hx_ + 1.12):
++        box('roof_plant', gx_, hy_ + 0.1, ZT + 0.045, gx_ + 0.04, hy_ + 0.14, ZT + 1.15, M['metal']); box('roof_plant', gx_, hy_ + 0.86, ZT + 0.045, gx_ + 0.04, hy_ + 0.9, ZT + 1.15, M['metal'])
++        box('roof_plant', gx_, hy_ + 0.14, ZT + 1.11, gx_ + 0.04, hy_ + 0.86, ZT + 1.15, M['metal'])
++      for k_ in range(3):   # rooflights over the stair: upstands with glazed tops
++        y0r = 2.0 + k_ * (D - 4.0) / 3; box('roof_plant', xs0 + 4.0, y0r, ZT + 0.045, xs0 + 5.2, y0r + 1.2, ZT + 0.4, M['mullion'])
++        box('roof_plant', xs0 + 4.06, y0r + 0.06, ZT + 0.4, xs0 + 5.14, y0r + 1.14, ZT + 0.43, M['vision'])
+ else:
+   pitch = math.radians(K.get('pitch', 40)); ev = K.get('eave', 0.4); rt = K.get('roof_t', 0.22); along_x = {'x': True, 'y': False}.get(sp.get('ridge'), W >= D * 0.9)   # terraces: ridge parallel to the street
+   span = D if along_x else W; L_ = W if along_x else D; rise_ = span / 2 * math.tan(pitch); zr = ZT + rise_
