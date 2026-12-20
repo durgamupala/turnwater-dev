@@ -3562,12 +3562,18 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a red deer stag with large branching antlers, reddish-brown summer coat, pale rump patch, long slender legs, thick neck",
+    "prompt": "a red deer stag standing side-on: reddish-brown summer coat, pale buff rump patch, slender legs, thick neck with a short darker neck mane, large branching antlers with slim tapering tines, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
-     "an animal lying down"
+     "an animal lying down",
+     "closed or hidden eyes",
+     "shaggy carved fur relief",
+     "clumped wet-looking fur",
+     "thick stubby antlers",
+     "a reindeer",
+     "an elk"
     ]
    },
    "scale_to_total_m": 2.2,
@@ -3698,6 +3704,223 @@
     ],
     "ground_patch": 0,
     "contact": 0
+   },
+   "fur": {
+    "len_m": 0.02,
+    "density_cm2": 50,
+    "max_strands": 1400000,
+    "col_gain": 0.45,
+    "sat": 1.15,
+    "head_len": 0.6,
+    "bare_luma": 0.1,
+    "bare_r": 0.012,
+    "samples": 128,
+    "layers": [
+     {
+      "len_m": 0.5,
+      "r_root_mm": 0.05,
+      "r_tip_mm": 0.02,
+      "lift_deg": 15,
+      "clump": 0.2,
+      "density_cm2": 50,
+      "strand_col": 0.2,
+      "clump_col": 0.15
+     },
+     {
+      "len_m": 1.6,
+      "r_root_mm": 0.07,
+      "r_tip_mm": 0.015,
+      "lift_deg": 25,
+      "clump": 0.6,
+      "gravity": 0.3,
+      "kink_m": 0.004,
+      "clump_col": 0.2,
+      "strand_col": 0.3,
+      "density_cm2": 8
+     }
+    ],
+    "note": "qwdmja 20 Dec first settings (horse short-coat base)",
+    "horn_z": 0.7,
+    "horn_share": 0.4,
+    "horn_thin": 0.06
+   }
+  },
+  {
+   "id": "red_deer_hind",
+   "name": "red deer hind",
+   "type": "animal_wild",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a red deer hind (female, no antlers) standing side-on: reddish-brown summer coat, pale buff rump patch and short tail, long slender legs, long neck, large ears, long narrow face, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down",
+     "closed or hidden eyes",
+     "shaggy carved fur relief",
+     "clumped wet-looking fur",
+     "a reindeer",
+     "an elk",
+     "antlers",
+     "spots on the coat",
+     "a fallow deer"
+    ]
+   },
+   "scale_to_total_m": 2.0,
+   "mass_kg": 100,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.3,
+    "trot": 3.5,
+    "gallop": 12
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.17,
+     "neck": 0.14,
+     "shoulder": 0.33,
+     "hip": 0.85
+    },
+    "extra_clips": [
+     "lie_rest",
+     "ruminate"
+    ],
+    "coat": {
+     "srgb": [
+      78,
+      56,
+      42
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
+   },
+   "uses": [
+    "track",
+    "hunt",
+    "butcher"
+   ],
+   "behaviour": {
+    "diet": "grazer-browser: grass, shoots, bark",
+    "group": "herd; stags alone outside the rut",
+    "flees_at_m": 80,
+    "senses": "smell and hearing far beyond people",
+    "rut": "autumn roaring"
+   },
+   "yields": [
+    {
+     "id": "venison",
+     "kind": "food",
+     "name": "venison",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "deer_hide",
+     "kind": "material",
+     "name": "deer hide",
+     "uses": [
+      "tan",
+      "sew",
+      "wear",
+      "carry"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "sinew",
+     "kind": "material",
+     "name": "sinew",
+     "uses": [
+      "tie",
+      "string",
+      "sew"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "red deer hind cervus elaphus | red deer female standing | oi:Deer",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "hausdorf_meadow",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus | oi:Mouse",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen",
+     "a reindeer",
+     "a moose",
+     "a fallow deer with spots",
+     "a stag with antlers"
+    ],
+    "ground_patch": 0,
+    "contact": 0
+   },
+   "fur": {
+    "len_m": 0.018,
+    "density_cm2": 50,
+    "max_strands": 1400000,
+    "col_gain": 0.45,
+    "sat": 1.15,
+    "head_len": 0.6,
+    "bare_luma": 0.1,
+    "bare_r": 0.012,
+    "samples": 128,
+    "layers": [
+     {
+      "len_m": 0.5,
+      "r_root_mm": 0.05,
+      "r_tip_mm": 0.02,
+      "lift_deg": 15,
+      "clump": 0.2,
+      "density_cm2": 50,
+      "strand_col": 0.2,
+      "clump_col": 0.15
+     },
+     {
+      "len_m": 1.6,
+      "r_root_mm": 0.07,
+      "r_tip_mm": 0.015,
+      "lift_deg": 25,
+      "clump": 0.6,
+      "gravity": 0.3,
+      "kink_m": 0.004,
+      "clump_col": 0.2,
+      "strand_col": 0.3,
+      "density_cm2": 8
+     }
+    ],
+    "note": "qwdmja 20 Dec first settings (horse short-coat base)"
    }
   },
   {
@@ -3997,7 +4220,7 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a wild aurochs-type ox bull like large Heck cattle: tall long-legged athletic build, straight back, narrow long head with a flat forehead, long forward-and-upward curving lyre-shaped horns pale with black tips, short sleek black-brown coat with a thin pale stripe along the spine, dark muzzle, muscular neck and shoulders",
+    "prompt": "a wild aurochs-type ox bull like large Heck cattle: tall long-legged athletic build, straight back, narrow long head with a flat forehead, long forward-and-upward curving lyre-shaped horns pale with black tips, short sleek black-brown coat with a thin pale stripe along the spine, dark muzzle, muscular neck and shoulders, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
@@ -4007,7 +4230,10 @@
      "a white ring around the muzzle",
      "a round blobby head",
      "a humped zebu",
-     "a bison with a shaggy mane"
+     "a bison with a shaggy mane",
+     "closed or hidden eyes",
+     "shaggy carved fur relief",
+     "clumped wet-looking fur"
     ]
    },
    "scale_to_total_m": 3.0,
@@ -4167,6 +4393,51 @@
     ],
     "ground_patch": 0,
     "contact": 0
+   },
+   "fur": {
+    "len_m": 0.014,
+    "density_cm2": 50,
+    "max_strands": 1400000,
+    "col_gain": 0.45,
+    "sat": 1.15,
+    "head_len": 0.6,
+    "bare_luma": 0.1,
+    "bare_r": 0.012,
+    "samples": 128,
+    "layers": [
+     {
+      "len_m": 0.5,
+      "r_root_mm": 0.05,
+      "r_tip_mm": 0.02,
+      "lift_deg": 15,
+      "clump": 0.2,
+      "density_cm2": 50,
+      "strand_col": 0.2,
+      "clump_col": 0.15
+     },
+     {
+      "len_m": 1.6,
+      "r_root_mm": 0.07,
+      "r_tip_mm": 0.015,
+      "lift_deg": 25,
+      "clump": 0.6,
+      "gravity": 0.3,
+      "kink_m": 0.004,
+      "clump_col": 0.2,
+      "strand_col": 0.3,
+      "density_cm2": 8
+     }
+    ],
+    "note": "qwdmja 20 Dec first settings (horse short-coat base)",
+    "horn_z": 0.62,
+    "horn_share": 0.4,
+    "horn_thin": 0.12,
+    "hoof_srgb": [
+     40,
+     36,
+     32
+    ],
+    "hoof_band": 0.06
    }
   },
   {
@@ -4176,12 +4447,18 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a grey wolf with thick grizzled grey-brown winter fur, pale belly and legs, bushy tail, long legs and narrow chest, alert ears",
+    "prompt": "a Eurasian grey wolf standing side-on: grizzled grey-brown coat with buff legs and pale cheeks and throat, bushy tail hanging low, long legs, narrow chest, upright pointed ears, amber eyes, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
-     "an animal lying down"
+     "an animal lying down",
+     "closed or hidden eyes",
+     "shaggy carved fur relief",
+     "clumped wet-looking fur",
+     "a husky",
+     "a dog with a collar",
+     "a snarling mouth"
     ]
    },
    "scale_to_total_m": 1.6,
@@ -4288,6 +4565,46 @@
     ],
     "ground_patch": 0,
     "contact": 0
+   },
+   "fur": {
+    "len_m": 0.05,
+    "density_cm2": 40,
+    "max_strands": 1600000,
+    "col_gain": 0.5,
+    "sat": 1.1,
+    "legs_len": 0.3,
+    "head_len": 0.35,
+    "ridge_len": 1.3,
+    "belly_len": 1.2,
+    "bare_luma": 0.08,
+    "bare_r": 0.01,
+    "samples": 128,
+    "layers": [
+     {
+      "len_m": 0.55,
+      "r_root_mm": 0.04,
+      "r_tip_mm": 0.015,
+      "lift_deg": 22,
+      "clump": 0.35,
+      "density_cm2": 40,
+      "strand_col": 0.15,
+      "clump_col": 0.1,
+      "kink_m": 0.003
+     },
+     {
+      "len_m": 1.3,
+      "r_root_mm": 0.06,
+      "r_tip_mm": 0.012,
+      "lift_deg": 28,
+      "clump": 0.55,
+      "gravity": 0.25,
+      "kink_m": 0.006,
+      "clump_col": 0.2,
+      "strand_col": 0.35,
+      "density_cm2": 10
+     }
+    ],
+    "note": "qwdmja 20 Dec first settings (thick undercoat + grizzled guard hairs)"
    }
   },
   {
@@ -4297,12 +4614,17 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a wild boar with a coarse dark grey-brown bristly coat, high shoulders with a bristle crest, long snout, short curved tusks, thin legs",
+    "prompt": "a Eurasian wild boar standing side-on: dark grey-brown bristly coat, high shoulders with a low bristle crest, long straight snout with a flat disc nose, short upward tusks, small dark eyes, thin legs with dark hooves, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
      "a person",
-     "an animal lying down"
+     "an animal lying down",
+     "closed or hidden eyes",
+     "shaggy carved fur relief",
+     "clumped wet-looking fur",
+     "a pink farm pig",
+     "a warthog"
     ]
    },
    "scale_to_total_m": 1.6,
@@ -4441,6 +4763,43 @@
     ],
     "ground_patch": 0,
     "contact": 0
+   },
+   "fur": {
+    "len_m": 0.045,
+    "density_cm2": 22,
+    "max_strands": 1200000,
+    "col_gain": 0.5,
+    "sat": 1.0,
+    "legs_len": 0.4,
+    "head_len": 0.4,
+    "ridge_len": 2.2,
+    "belly_len": 1.1,
+    "bare_luma": 0.08,
+    "bare_r": 0.012,
+    "samples": 128,
+    "layers": [
+     {
+      "len_m": 0.4,
+      "r_root_mm": 0.05,
+      "r_tip_mm": 0.02,
+      "lift_deg": 20,
+      "clump": 0.3,
+      "density_cm2": 22,
+      "strand_col": 0.2
+     },
+     {
+      "len_m": 1.2,
+      "r_root_mm": 0.11,
+      "r_tip_mm": 0.02,
+      "lift_deg": 35,
+      "clump": 0.25,
+      "kink_m": 0.008,
+      "clump_col": 0.15,
+      "strand_col": 0.4,
+      "density_cm2": 9
+     }
+    ],
+    "note": "qwdmja 20 Dec first settings (coarse bristles)"
    }
   },
   {
