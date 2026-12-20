@@ -1,4 +1,4 @@
 # tribe follow-up jobs for pod tr5 (pod.sh runs each name once, in order)
 heads1: python3 /workspace/src/tools/pipes/tribe/heads.py /workspace/src/tools/pipes/people/tribe.json /workspace/ComfyUI /workspace/results/tribeA/people --best /workspace/results/tribeA/final/best.json
 finish1: bash /workspace/src/tools/pipes/tribe/finish.sh /workspace/results/tribeA
-amabody: mkdir -p /workspace/results/amaA/people/t_ama_hide && cd /workspace/out && git fetch -q --depth 1 origin claude/project-thread-hukg42 && git show FETCH_HEAD:pipes/pama20b/results/amahide/a/full_0_g.png > /workspace/results/amaA/people/t_ama_hide/concept_0.png && cd /workspace && SKIP_PHOTO=1 RIG_VARIANTS='1.0:0 0.3:0' PEOPLE_JSON=/workspace/src/tools/pipes/people/tribe_ama.json bash /workspace/src/tools/pipes/people/run.sh /workspace/results/amaA --cands 1 --model pixal3d --skip-images
+amabody: SKIP_PHOTO=1 RIG_VARIANTS='1.0:0 0.3:0' PEOPLE_JSON=/workspace/src/tools/pipes/people/tribe_ama.json bash /workspace/src/tools/pipes/people/run.sh /workspace/results/amaA --cands 2 --model pixal3d
