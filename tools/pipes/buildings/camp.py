@@ -70,8 +70,8 @@ def m_fish():
 def m_flesh():
   n = 256; f = fbm(n, 31 + SEED); y = np.mgrid[0:n, 0:n][0] / n
   flake = 0.5 + 0.5 * np.sin(2 * math.pi * (y * 26 + 1.5 * fbm(n, 32, 3, 2)))
-  col = np.array((0.33, 0.25, 0.16))[None, None] * (0.85 + 0.25 * f[..., None] + 0.12 * flake[..., None])
-  return img_mat('dried fish flesh', col, 0.65 + 0.05 * f, h=flake * 0.5 + f * 0.3, bump=1.5)
+  col = np.array((0.24, 0.115, 0.04))[None, None] * (0.8 + 0.4 * f[..., None] + 0.04 * flake[..., None])
+  return img_mat('dried fish flesh', col, 0.65 + 0.05 * f, h=flake * 0.08 + f * 0.4, bump=1.2)
 
 def m_leaf():
   # one dead oak/hazel leaf filling the image: brown blade, paler midrib and veins, darker curled edge
@@ -356,7 +356,7 @@ if KIND.startswith('drying_rack'):
         return 0.5 - hw, 0.5 + hw
       o_, i_ = drape(x - w / 2, w, zt, RP, la, lb, fin, 6, 22, SEED * 53 + i, lean=0.03, fold=0.01, t=0.007)
       merge(FO, o_); merge(FI, i_)
-    obj('fish_skin', FO, fs); obj('fish_flesh', FI, ff)
+    obj('fish_flesh', FO, ff); obj('fish_skin', FI, fs)   # split fish hang cut face out, skin to the pole
     strips(-SPAN / 2 + 0.1, SPAN / 2 - 0.1, 10, zl, 0.022, yl, 'meat_strips', meat)
     # a stretching frame: four poles lashed in a square, a hide laced in with thongs, leant on the rack's back
     FR = FM.Acc(); S_ = 1.45; lean_a = math.radians(18)
@@ -384,8 +384,8 @@ if KIND.startswith('drying_rack'):
           f = bm_.faces.new(q if off == 0 else q[::-1])
           for l, k in zip(f.loops, ij if off == 0 else ij[::-1]):
             l[uvl].uv = (l.vert.co.x / 0.6, l.vert.co.z / 0.6); u, v, eu, ev = E[k]
-            mm = 1 + 0.35 * (0.6 * noise.noise(Vector((u * 2.5, v * 2.5, SEED + 21))) + 0.35 * noise.noise(Vector((u * 9, v * 9, SEED + 22))))
-            mm *= 1 - 0.3 * math.exp(-min(eu, ev) / 0.05); mm = min(1.0, 0.85 * mm); l[cl] = (mm, mm * 0.96, mm * 0.88, 1.0)
+            mm = 1 + 0.6 * (0.6 * noise.noise(Vector((u * 2.5, v * 2.5, SEED + 21))) + 0.35 * noise.noise(Vector((u * 9, v * 9, SEED + 22))) + 0.25 * noise.noise(Vector((u * 25, v * 25, SEED + 23))))
+            mm *= 1 - 0.45 * math.exp(-min(eu, ev) / 0.06); mm = min(1.0, max(0.2, 0.8 * mm)); l[cl] = (mm, mm * 0.96, mm * 0.88, 1.0)
     obj('stretched_hide_flesh', HO, M['hide_flesh']); obj('stretched_hide_hair', HI, M['hide_hair'])
     # lacing: thongs from the hide's edge out round the frame poles
     LC = FM.Acc()
@@ -446,7 +446,7 @@ if KIND == 'hearth_cold':
   for i in range(NA2):
     a = 2 * math.pi * i / NA2; rim = RA * (1 + 0.1 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, SEED + 5))))
     for j in range(1, NR2 + 1):
-      t = j / NR2; r = rim * t; zz = 0.006 + 0.036 * (1 - t ** 1.6) + 0.006 * noise.noise(Vector((math.cos(a) * r * 5, math.sin(a) * r * 5, SEED + 16))) + 0.005 * noise.noise(Vector((math.cos(a) * r * 14, math.sin(a) * r * 14, SEED + 6)))
+      t = j / NR2; r = rim * t; zz = 0.006 + 0.036 * (1 - t ** 1.6) + 0.012 * noise.noise(Vector((math.cos(a) * r * 5, math.sin(a) * r * 5, SEED + 16))) + 0.005 * noise.noise(Vector((math.cos(a) * r * 14, math.sin(a) * r * 14, SEED + 6)))
       V[i, j] = bm.verts.new(Vector((math.cos(a) * r, math.sin(a) * r, zz if j < NR2 else 0.003)))
   for i in range(NA2):
     bm.faces.new((ctr, V[i, 1], V[(i + 1) % NA2, 1]))
@@ -460,12 +460,12 @@ if KIND == 'hearth_cold':
   # ring: cobbles of mixed size bedded 2 cm, the faces toward the fire sooted (vertex colour)
   bm = bmesh.new(); NS_ = 26; tops = []   # many fist-to-head size cobbles (real rings: 20-30 stones)
   for k in range(NS_):
-    a = 2 * math.pi * k / NS_ + rnd.uniform(-0.06, 0.06); r_ = rnd.uniform(0.05, 0.095); c = Vector((math.cos(a) * (RR + rnd.uniform(-0.04, 0.04)), math.sin(a) * (RR + rnd.uniform(-0.04, 0.04)), 0))
-    g_ = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r_); sx, sy, sz = rnd.uniform(1.0, 1.35), rnd.uniform(0.8, 1.1), rnd.uniform(0.6, 0.8)
-    rot = Matrix.Rotation(a + math.pi / 2 + rnd.uniform(-0.3, 0.3), 3, 'Z')
+    a = 2 * math.pi * (k + 0.35 * rnd.uniform(-1, 1)) / NS_; r_ = rnd.uniform(0.045, 0.11); c = Vector((math.cos(a) * (RR + rnd.uniform(-0.04, 0.04)), math.sin(a) * (RR + rnd.uniform(-0.04, 0.04)), 0))
+    g_ = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r_); sx, sy, sz = rnd.uniform(0.9, 1.7), rnd.uniform(0.7, 1.15), rnd.uniform(0.45, 0.85)
+    rot = Matrix.Rotation(a + math.pi / 2 + rnd.uniform(-0.6, 0.6), 3, 'Z') @ Matrix.Rotation(rnd.uniform(-0.35, 0.35), 3, 'X')
     bur = 0.0
     for v in g_['verts']:
-      d = v.co.normalized(); q = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) * (1 + 0.22 * noise.noise(d * 1.8 + Vector((k, SEED, 0))) + 0.07 * noise.noise(d * 5 + Vector((k, 0, SEED))))
+      d = v.co.normalized(); q = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) * (1 + 0.3 * noise.noise(d * 1.6 + Vector((k, SEED, 0))) + 0.1 * noise.noise(d * 4 + Vector((k, 0, SEED))) + 0.03 * noise.noise(d * 12 + Vector((SEED, k, 0))))
       bur = rnd.uniform(0.0, 0.3) if v is g_['verts'][0] else bur; v.co = c + rot @ q + Vector((0, 0, r_ * sz * (0.72 - bur) - 0.02))
     tops.append((c, r_ * sz * (1.72 - bur) - 0.02))
   uvs_ = bm.loops.layers.uv.new('UVMap'); cl = bm.loops.layers.color.new('Col'); bm.normal_update()
@@ -489,8 +489,8 @@ if KIND == 'hearth_cold':
     pts[2].z = max(pts[2].z, rl - 0.005)
     burn = 0.2 + rnd.uniform(0, 0.1)
     p_b = pts[0] + (pts[1] - pts[0]).normalized() * burn
-    taper_tube(LC, FM.line(pts[0], p_b, 2), rl * 0.6, rl * 0.95, 9, SEED + 200 + j, UP)
-    taper_tube(LB, FM.line(p_b, pts[1], 3) + [pts[2]], rl * 0.95, rl, 9, SEED + 210 + j, UP)
+    taper_tube(LC, FM.line(pts[0], p_b + (pts[1] - pts[0]).normalized() * 0.01, 3), rl * 0.7, rl * 0.98, 9, SEED + 200 + j, UP)
+    taper_tube(LB, FM.line(p_b, pts[1], 3) + [pts[2]], rl * 0.97, rl, 9, SEED + 200 + j, UP)
   LB.done(obj, 'log_ends', K.tint(K.mat('log_bark', 'bark_willow'), (0.55, 0.53, 0.5)), root)
   # charcoal crumbs on the ash
   for i in range(55):
@@ -501,7 +501,19 @@ if KIND == 'hearth_cold':
       q = Vector((v.co.x * s_ * rnd.uniform(1.2, 2.2), v.co.y * s_, v.co.z * s_ * 0.7)); v.co = Vector((math.cos(a) * r, math.sin(a) * r, ash_z(math.cos(a) * r, math.sin(a) * r) + s_ * 0.15)) + rot @ q
     for f in g_['geom'] if 'geom' in g_ else []: pass
   FM.uv_rescue(LC.bm, LC.uv, 4.0)
-  LC.done(obj, 'charcoal', char, root)
+  bmesh.ops.recalc_face_normals(LC.bm, faces=LC.bm.faces)
+  seen = set()   # any closed shell still inside-out (signed volume < 0) is flipped (qa/inverted.py)
+  for f0 in LC.bm.faces:
+    if f0 in seen: continue
+    shell, st = [], [f0]; seen.add(f0)
+    while st:
+      f = st.pop(); shell.append(f)
+      for e in f.edges:
+        for g in e.link_faces:
+          if g not in seen: seen.add(g); st.append(g)
+    vol = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) for f in shell for i in range(1, len(f.verts) - 1))
+    if vol < 0: bmesh.ops.reverse_faces(LC.bm, faces=shell)
+  obj('charcoal', LC.bm, char)   # not Acc.done: its normal recalc would undo the shell fix above
   stick = FM.Acc(); a = rnd.uniform(0, 6.28); d = Vector((math.cos(a), math.sin(a), 0)); side_ = Vector((-d.y, d.x, 0))
   p0 = d * (RR + 0.25) + side_ * 0.25; taper_tube(stick, FM.line(p0 + Vector((0, 0, 0.015)), p0 + side_ * 0.9 + Vector((0, 0, 0.015)), 3), 0.016, 0.012, 7, SEED + 300, UP)
   stick.done(obj, 'fire_stick', M['willow'], root)
