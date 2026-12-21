@@ -124,6 +124,20 @@ if COL:
     S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['isolated_dropped'] = int((~_ok).sum())
   tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
   out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+SQZ = opt('--side-squeeze', '')   # r30 (6 m review): curls flared sideways like wings at ear level -> lateral offset past W (m from head centre x) scaled by k, faded in over the first 3 points
+if SQZ:
+  _w, _k = [float(x) for x in SQZ.split(',')]; _dx = S[:, :, 0] - hc[0]; _ex = np.abs(_dx) - _w
+  _fade = np.clip(np.arange(S.shape[1]) / 3.0, 0, 1)[None, :]; _m = _ex > 0
+  S[:, :, 0] = np.where(_m, hc[0] + np.sign(_dx) * (_w + _ex * (1 - (1 - _k) * _fade)), S[:, :, 0]); rep['side_squeezed'] = int(_m.any(1).sum())
+TJ = float(opt('--tail-jitter', '0'))   # r30: ends cut in a straight line across the shoulders -> each ring keeps a random 1-U(0,TJ) of its points (ragged natural ends)
+if TJ > 0:
+  _keep = np.maximum(3, np.round(S.shape[1] * (1 - np.random.default_rng(11).uniform(0, TJ, Mr))).astype(int))
+  for i_ in range(Mr):
+    if _keep[i_] < S.shape[1]: S[i_, _keep[i_]:] = S[i_, _keep[i_] - 1] + (S[i_, _keep[i_]:] - S[i_, _keep[i_] - 1]) * 1e-3
+  rep['tail_jittered'] = int((_keep < S.shape[1]).sum())
+if SQZ or TJ > 0:
+  tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 SFL = opt('--side-floor', '')   # z,xw (round 9): card tails on the shoulders (|x|>xw, below z) went black sheets against the arms-down tunic: end the card there
 if SFL:
   _zf, _xw = [float(x) for x in SFL.split(',')]; _bad = (S[:, :, 2] < _zf) & (np.abs(S[:, :, 0] - hc[0]) > _xw); _bad[:, 0] = False
