@@ -43,6 +43,10 @@ hb = db.copy(); hb.data = db.data.copy(); sc.collection.objects.link(hb); hb.nam
 bm = bmesh.new(); bm.from_mesh(hb.data); w = famw(hb, bm)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if np.mean([w[v.index] for v in f.verts]) <= float(E('HS_KEEP_W', '.02'))], context='FACES')
 bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=float(E('HS_WELD_MM', '1')) / 1000)  # glTF split the D hand at UV seams: a dark crack across the wrist, flaps at the tips
+# nail plate edges stay unwelded to the tip (forked/split tips with dark slits): weld harder on the distal finger verts
+dl0 = bm.verts.layers.deform.active; gd0 = {g.index for g in hb.vertex_groups if g.name.startswith(FAM[1:]) and ('_03' in g.name or '_04' in g.name)}
+tv = [v for v in bm.verts if dl0 and sum(x for k, x in v[dl0].items() if k in gd0) > .3]
+bmesh.ops.remove_doubles(bm, verts=tv, dist=float(E('HS_TIP_WELD_MM', '2.5')) / 1000); print('HS_TIP_WELD verts', len(tv))
 # small loose islands (nail shells): one stood off the curled pinky as a flat flap
 seen = set(); isl = []
 for f0 in bm.faces:

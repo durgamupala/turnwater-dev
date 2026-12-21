@@ -126,6 +126,16 @@ if E('NR_BACKHAIR', '1') == '1':
       u = sum((l[sul_].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
       t = T[min(TH - 1, max(0, int((1 - u[1]) * TH))), min(TW - 1, max(0, int(u[0] * TW)))]
       if t.sum() < float(E('NR_BH_DARK', '.33')) or t[0] - t[2] < HUE: cut.append(f); nb_ += 1
+  SHG = {g.index for g in so.vertex_groups if g.name.startswith(('clavicle_', 'upperarm_', 'lowerarm_'))}
+  for f in bm.faces:  # old navy tee texels left on scan faces at the shoulders: blue slivers on the tunic
+    if f.material_index not in skinmat or f in cut: continue
+    c = f.calc_center_median()
+    dl_ = bm.verts.layers.deform.active
+    sh = np.mean([sum(x for k, x in v[dl_].items() if k in SHG) for v in f.verts]) if dl_ else 0
+    if c.z < L[152][2] - .02 or sh > .2:  # sh: faces carried by the shoulder/arm swing onto the tunic with arms down
+      u = sum((l[sul_].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+      t = T[min(TH - 1, max(0, int((1 - u[1]) * TH))), min(TW - 1, max(0, int(u[0] * TW)))]
+      if t[2] > t[0] + .02: cut.append(f); nb_ += 1
   print('NR_BACKHAIR cut', nb_)
 bmesh.ops.delete(bm, geom=cut, context='FACES')
 # the scan's ragged cut edge stood proud of the patch (stepped ledge + jagged silhouette under the jaw): sink the scan
