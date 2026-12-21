@@ -258,6 +258,12 @@ if SCOL and LMF:
   if len(_fi):
     _d, _ix = cKDTree(_CP).query(C[_fi], k=6); _sd = ((C[_fi] - _CP[_ix].mean(1)) * _CN[_ix].mean(1)).sum(1)
     _hit = (_d[:, 0] < 0.05) & (_sd < float(opt('--collide-gap', '0.012'))); tuft[_fi[_hit]] = True; rep['shell_collide_cut'] = int(_hit.sum())
+if LMF and BAND and opt('--band-fill', ''):   # round 9: star-shaped scalp holes inside the band: faces mostly surrounded by band become band
+  _r = float(opt('--band-fill', '0.008')); _bt = cKDTree(C[bandv]); _at = cKDTree(C[head & ~oval])
+  _cand = np.nonzero(head & ~bandv & ~oval & ~tuft & (C[:, 2] > _blo))[0]
+  _nb_b = np.array([len(x) for x in _bt.query_ball_point(C[_cand], _r)]); _nb_a = np.array([len(x) for x in _at.query_ball_point(C[_cand], _r)])
+  _fill = _cand[(_nb_b > 0.6 * np.maximum(_nb_a, 1)) & (_nb_b >= 3)]
+  bandv[_fill] = True; shellf[_fill] = False; lockf[_fill] = False; mi[fpoly[_fill]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_fill_faces'] = int(len(_fill))
 if LMF and opt('--shell-floor', ''):   # round 8: solid black shell sheet hanging below the cards onto shoulders/back; below this the cards alone carry the hair
   _sf = (shellf | lockf) & (C[:, 2] < chin[2] + float(opt('--shell-floor', '0'))); tuft |= _sf; rep['shell_floor_cut'] = int(_sf.sum())
 if LMF and BAND and opt('--band-skin', ''):   # round 8: rainbow/white strips at the band edge are skin_scan faces: fold them into the band
@@ -272,6 +278,12 @@ if tuft.any():
   import bmesh
   _bm = bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _del = set(fpoly[tuft].tolist())
   bmesh.ops.delete(_bm, geom=[_bm.faces[i] for i in _del], context='FACES'); _bm.to_mesh(me); _bm.free(); me.update()
+if opt('--head-skin', '0') == '1' and 'Head' in so.vertex_groups:   # face thread round 9: shell faces by the ears were skinned to shoulder/arm and swung onto the tunic with the arms down
+  _hm = {i for i, m_ in enumerate(me.materials) if m_ and m_.name.startswith(('hair_shell', 'hair_lock', 'era_band'))}
+  _vs = sorted({v for p_ in me.polygons if p_.material_index in _hm for v in p_.vertices}); _gH = so.vertex_groups['Head']
+  for g_ in so.vertex_groups:
+    if g_.name != 'Head': g_.remove(_vs)
+  _gH.add(_vs, 1.0, 'REPLACE'); rep['head_skinned_verts'] = len(_vs)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 SHOT = opt('--shot', '')
 if SHOT:
