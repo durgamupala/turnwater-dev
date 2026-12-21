@@ -40,6 +40,12 @@ for wd in SPEC.get('widen', []):   # bushier tail from behind: lateral offset fr
     m_ = sel & (bins == b); cl = np.median(Wn[m_] @ lat); off = Wn[m_] @ lat - cl
     Wn[m_] += np.outer(off * (f_ - 1), lat); nsel += int(m_.sum())
   rep['widen_' + wd['bones'][0]] = nsel
+for sh in SPEC.get('shorten', []):   # shorter/thinner tail tip: pull verts toward a bone's rest head, by that bone's skin weight
+  gi = {g.index: g.name for g in body.vertex_groups}; bn = sh['bone']
+  anc = np.array(arm.matrix_world @ arm.data.bones[bn].head_local)
+  w = np.array([sum(g.weight for g in v.groups if gi.get(g.group, '').startswith(tuple(sh.get('bones', [bn])))) for v in me.vertices])
+  w = np.clip(w, 0, 1) ** sh.get('gamma', 1.0); f_ = sh.get('factor', 0.6)
+  Wn += (anc - Wn) * ((1 - f_) * w)[:, None]; rep['shorten_' + bn] = int((w > 0.5).sum())
 P2 = (Wn - mw[:3, 3]) @ np.linalg.inv(mw[:3, :3]).T
 me.vertices.foreach_set('co', P2.ravel()); me.update()
 keep = SPEC.get('keep_clips')

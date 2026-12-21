@@ -40,6 +40,7 @@ for R in SPEC['regions']:
     lat = V @ np.cross(F, [0, 0, 1.0]); vm &= (lat - np.median(lat)) * R['side'] > 0
   mask = Image.new('L', (W, H), 0); dr = ImageDraw.Draw(mask); nf = 0
   for p in me.polygons:
+    if p.material_index != 0: continue   # joined parts with their own material (beast_ears shells) share UV space
     ls = range(p.loop_start, p.loop_start + p.loop_total)
     if vm[lv[list(ls)]].mean() >= R.get('share', 0.5):
       dr.polygon([(uv[i, 0] * W, (1 - uv[i, 1]) * H) for i in ls], fill=255); nf += 1
