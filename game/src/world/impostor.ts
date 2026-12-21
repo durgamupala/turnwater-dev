@@ -46,11 +46,11 @@ export class Impostor {
           // view-space normal of the bake (x right, y up, z toward that bake camera) -> world, through the view's azimuth and the tree's yaw
           float az = (k0 + m) * 2.0 * PI / ${N}.0 + vYaw; vec3 back = vec3(sin(az), 0.0, cos(az)), right = vec3(back.z, 0.0, -back.x);
           vec3 n = normalize(nv.x * right + nv.y * vec3(0.0, 1.0, 0.0) + nv.z * back);
-          float up = smoothstep(0.2, 0.75, vDown); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), up * 0.7));   // from above: the crown top faces the sky
+          float up = smoothstep(0.04, 0.4, vDown); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), up * 0.85));   // from above: the crown top faces the sky
           float ndl = max(0.0, dot(n, uSunDir) * 0.7 + 0.3);   // wrapped: leaves pass light
           // 0.5: a crown shades its own inside (the real tree gets that from its shadow maps and AO, the card cannot); seen from above
           // the camera sees the lit outer leaves instead (aerial views read as black blobs at 0.5). Eye level: unchanged
-          gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * mix(0.5, 0.8, up) / PI, cov);
+          gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * mix(0.5, 1.0, up) / PI, cov);
           #include <fog_fragment>
         }` });
     this.u = m.uniforms; this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
