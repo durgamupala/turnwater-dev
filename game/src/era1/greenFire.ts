@@ -34,7 +34,7 @@ export class GreenFireChapter {
   heat = 650; hot = 0; clock = CLOCK; result: 'bead' | 'cold' | null = null; good = 0;
   private t = 0; private tribe: { tribe: Tribe | null } | null = null; private amaT = 0;
   private dust = new Dust(); private coal: THREE.Mesh; private light = new THREE.PointLight(0xff8030, 0, 12, 1.6);
-  private stone: THREE.Mesh; private bead: THREE.Mesh; private ring = document.createElement('div');
+  private stone: THREE.Mesh; private bead: THREE.Mesh; private halo: THREE.Sprite; private ring = document.createElement('div');
   private hud = document.createElement('div'); private bar = document.createElement('div'); private msg = document.createElement('div'); private msgT = 0; private hudKey = '';
   private beatT = 0; private tapped = false; private greenT = 0; private endT = -1; private idleT = 0; private sayNo = 0;
   // Ama's script: arrive -> drop (stone into the fire) -> tend; for each lever set down: fetch -> back -> tend|pump
@@ -57,8 +57,14 @@ export class GreenFireChapter {
     this.light.position.copy(HEARTH).add(new THREE.Vector3(0, 0.6, 0));
     this.stone = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 1), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.05, 0.42, 0.22), roughness: 0.35, emissive: new THREE.Color(0.02, 0.25, 0.1) }));
     this.bead = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.95, 0.62, 0.5), metalness: 1, roughness: 0.25, emissive: new THREE.Color() }));
+    // heat glow: a soft additive bloom over the coals whose size and brightness follow the heat (dull ember at 650 C,
+    // a white-hot ball past 1100 C); drawn once into a small radial texture
+    { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d')!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.45)'); gr.addColorStop(0.6, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      this.halo.position.copy(HEARTH).add(new THREE.Vector3(0, 0.35, 0)); this.halo.renderOrder = 6; }
     this.stone.visible = false; this.bead.visible = false;
-    this.group.add(this.coal, this.light, this.dust.points, this.stone, this.bead);
+    this.group.add(this.coal, this.halo, this.light, this.dust.points, this.stone, this.bead);
   }
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number, camp: Camp, tribe: { tribe: Tribe | null } | null) {
@@ -89,7 +95,7 @@ export class GreenFireChapter {
     if (skin) await mk('skin', 'WATER SKIN', skin, lieAt(3.4, 0.25), near(0.85), skin.size ? Math.max(skin.size.x, skin.size.y, skin.size.z) : 0.5);
     css(c.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     css(c.bar, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 160px)', width: '190px', height: '30px', pointerEvents: 'none', zIndex: '5', font: '600 11px system-ui', color: '#f4ecd8', textShadow: '0 1px 3px #000' });
-    css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '22%', textAlign: 'center', color: '#fbeed8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '27%', textAlign: 'center', color: '#fbeed8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     css(c.ring, { position: 'fixed', left: '0', top: '0', width: '60px', height: '60px', marginLeft: '-30px', marginTop: '-30px', borderRadius: '50%', border: '2px solid rgba(255,214,150,.9)', boxShadow: '0 0 12px rgba(255,170,80,.7)', pointerEvents: 'none', zIndex: '5', display: 'none' });
     document.body.append(c.hud, c.bar, c.msg, c.ring);
     return c;
@@ -173,6 +179,9 @@ export class GreenFireChapter {
     // look: coal glow, light, embers, the green flare
     const col = glow(this.heat), cu = this.coal.material as THREE.ShaderMaterial; this.greenT = Math.max(0, this.greenT - dt);
     cu.uniforms.uC.value.copy(col).multiplyScalar(e * (1.2 + Math.max(0, this.heat - 700) / 260)); cu.uniforms.uT.value += dt; cu.uniforms.uK.value = 0.55 + 0.45 * Math.min(1, (this.heat - 600) / 600); cu.uniforms.uG.value = Math.min(1, this.greenT / 1.5);
+    { const k = THREE.MathUtils.clamp((this.heat - 620) / 600, 0, 1), fl = 0.92 + 0.08 * Math.sin(this.t * 11) * Math.sin(this.t * 4.3);
+      this.halo.scale.setScalar((0.9 + 3.2 * k * k) * fl); (this.halo.material as THREE.SpriteMaterial).color.copy(col).lerp(new THREE.Color(0.3, 1, 0.5), Math.min(1, this.greenT / 1.5) * 0.7).multiplyScalar(e * (0.5 + 3.0 * k * k));
+      this.coal.scale.setScalar(1 + 0.35 * k); }
     this.light.color.copy(col).lerp(new THREE.Color(0.3, 1, 0.5), Math.min(1, this.greenT / 1.5) * 0.6); this.light.intensity = e * Math.PI * (3 + Math.max(0, this.heat - 650) / 70) * (0.9 + 0.1 * Math.sin(this.t * 13));
     if (Math.random() < dt * (6 + Math.max(0, this.heat - 650) / 25)) this.dust.emit(HEARTH.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.15, (Math.random() - 0.5) * 0.7)), this.greenT > 0 ? new THREE.Color(0.3, 1.6, 0.6) : glow(this.heat + 100).multiplyScalar(1.6), 1.6);
     if (this.greenT > 0 && Math.random() < 0.6) this.dust.emit(HEARTH.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.25, (Math.random() - 0.5) * 0.4)), new THREE.Color(0.25, 1.8, 0.7), 2.4);

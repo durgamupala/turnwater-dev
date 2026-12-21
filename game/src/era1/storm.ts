@@ -20,7 +20,7 @@ const GUSTS: string[][] = [['windbreak_hide'], ['reed_basket', 'water_skin'], ['
 const WALL_S = 5;   // s for the storm to build from first drops to full rain
 
 class Rain {
-  mesh: THREE.Mesh; u = { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uBox: { value: new THREE.Vector3(44, 26, 44) }, uWind: { value: new THREE.Vector3(3.5, -9.5, 1.2) }, uLen: { value: 1 }, uE: { value: 1 }, uK: { value: 0 } };
+  mesh: THREE.Mesh; u = { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uBox: { value: new THREE.Vector3(34, 22, 34) }, uWind: { value: new THREE.Vector3(3.5, -9.5, 1.2) }, uLen: { value: 1 }, uE: { value: 1 }, uK: { value: 0 } };
   constructor(n: number) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const seed = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) seed[i] = Math.random(); g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
@@ -44,7 +44,7 @@ class Rain {
 export class StormChapter {
   group = new THREE.Group(); things: Thing[] = []; gust = -1; choice: 'move' | 'stay' | null = null; camera: THREE.Camera | null = null; done = false;
   wind = new THREE.Vector3(1, 0, 0.3).normalize(); lookAt: THREE.Vector3 | null = null; lookT = 0;
-  private rain = new Rain(14000); private wallT = 0; private dust = new Dust(); private t = 0; private gap = 1.5; private endT = -1; private gustT = 0;
+  private rain = new Rain(24000); private wallT = 0; private dust = new Dust(); private t = 0; private gap = 1.5; private endT = -1; private gustT = 0;
   private sheet = new THREE.HemisphereLight(0xc8d4ff, 0x30302a, 0); private sheetT = 3; private sheetK = 0;
   private hud = document.createElement('div'); private hudKey = ''; private msg = document.createElement('div'); private msgT = 0; private asked = false;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number, private fog: THREE.FogExp2 | null) {}
@@ -113,7 +113,7 @@ export class StormChapter {
     const rk = 0.08 + 0.92 * THREE.MathUtils.smoothstep(wk, 0.1, 1.0);
     const r = this.rain.u; r.uK.value = rk; r.uT.value += dt; r.uE.value = e; r.uLen.value = this.powers.scale; r.uWind.value.set(this.wind.x * 4, -9.5, this.wind.z * 4);
     if (this.camera) r.uCam.value.copy(this.camera.position);
-    if (this.fog) { if (this.fog0 < 0) this.fog0 = this.fog.density; this.fog.density = this.fog0 + rk * 1 / 900; }
+    if (this.fog) { if (this.fog0 < 0) this.fog0 = this.fog.density; this.fog.density = this.fog0 + rk * 1 / 520; }
     if (wk >= 1 && !this.done && !this.paused) {
       const busy = this.things.some((t) => t.state === 'shake' || t.state === 'fly' || t.state === 'back');
       if (!busy) { if (this.gust === 2 && !this.asked) { if ((this.gap -= dt) <= 0) this.ask(); }
@@ -160,11 +160,11 @@ export class StormChapter {
   start(): { pos: THREE.Vector3; yaw: number; pitch: number } {
     const c = new THREE.Vector3(); for (const t of this.things) c.add(t.home); if (this.things.length) c.divideScalar(this.things.length); else c.set(CAMP.x, 0, CAMP.z);
     const w = this.wind; let best = -1, out = { pos: new THREE.Vector3(), yaw: 0, pitch: 0.12 };
-    for (const sd of [1, -1]) { const px = w.z * sd, pz = -w.x * sd, x = c.x + px * 11, z = c.z + pz * 11;
+    for (const sd of [1, -1]) { const px = w.z * sd, pz = -w.x * sd, x = c.x + px * 7.5, z = c.z + pz * 7.5;
       const P = new THREE.Vector2(x, z); let clear = 1e9;
-      for (const t of this.things) { const H = new THREE.Vector2(t.home.x, t.home.z), d = P.distanceTo(H); if (d < 9) clear = Math.min(clear, d); }
+      for (const t of this.things) { const H = new THREE.Vector2(t.home.x, t.home.z), d = P.distanceTo(H); if (d < 6) clear = Math.min(clear, d); }
       if (this.terrain.coverAt(x, z).woods > 0.35) clear -= 5;
-      if (clear > best) { best = clear; out = { pos: new THREE.Vector3(x, this.terrain.heightAt(x, z), z), yaw: Math.atan2(px, pz), pitch: 0.12 }; } }
+      if (clear > best) { best = clear; out = { pos: new THREE.Vector3(x, this.terrain.heightAt(x, z), z), yaw: Math.atan2(px, pz), pitch: 0.0 }; } }
     return out;
   }
 }
