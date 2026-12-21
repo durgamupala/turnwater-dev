@@ -30,16 +30,16 @@ Daemon will be stopped at the end of the build
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
 > Task :app:processReleaseManifestForPackage
-> Task :app:javaPreCompileRelease
 > Task :app:checkReleaseDuplicateClasses
+> Task :app:javaPreCompileRelease
 > Task :app:mergeReleaseArtProfile
 > Task :app:extractProguardFiles
 > Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:mergeReleaseStartupProfile
 > Task :app:processReleaseResources
+> Task :app:mergeReleaseJniLibFolders
 > Task :app:compileReleaseJavaWithJavac NO-SOURCE
 > Task :app:mergeReleaseGeneratedProguardFiles
-> Task :app:mergeReleaseStartupProfile
-> Task :app:mergeReleaseJniLibFolders
 > Task :app:mergeReleaseNativeLibs NO-SOURCE
 > Task :app:stripReleaseDebugSymbols NO-SOURCE
 > Task :app:writeReleaseAppMetadata
@@ -49,12 +49,12 @@ Daemon will be stopped at the end of the build
 > Task :app:parseReleaseIntegrityConfig
 > Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
 > Task :app:compressReleaseAssets
-> Task :app:expandReleaseArtProfileWildcards
 > Task :app:bundleReleaseResources
-> Task :app:mergeReleaseJavaResource
+> Task :app:expandReleaseArtProfileWildcards
 > Task :app:sdkReleaseDependencyData
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:optimizeReleaseResources
+> Task :app:mergeReleaseJavaResource
 > Task :app:minifyReleaseWithR8
 > Task :app:buildReleasePreBundle
 > Task :app:compileReleaseArtProfile
@@ -66,7 +66,7 @@ Daemon will be stopped at the end of the build
 > Task :app:produceReleaseBundleIdeListingFile
 > Task :app:createReleaseBundleListingFileRedirect
 > Task :app:bundleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797817650402.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797817853369.json
 
-BUILD SUCCESSFUL in 1m
+BUILD SUCCESSFUL in 1m 1s
 44 actionable tasks: 44 executed
