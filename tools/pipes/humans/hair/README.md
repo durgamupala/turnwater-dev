@@ -28,3 +28,8 @@ Inputs and outputs that carry real scan textures (HSRD-100) are PRIVATE: keep th
 ## Checks
 - Phone preview: `preview/` page + shot.mjs (swiftshader), serve with `python3 -m http.server 8765`.
 - Hair casts NO shadows in game and renders (card shadows read as black flakes).
+
+## Ama r30: bare curly hair, no headwrap (21 Dec, 6 m review: wrap read as a beret)
+    DENS=4 python ama_crownrings.py -- FIG_shell.glb RINGS.npy r30_rings.npy   # coils grown on the old band area + short fringe over the hairline
+    JAWBOX=1 ZFLOOR=1.45 ISL=150 python ama_nowrap.py -- FIG_shell.glb ama_r30_fig_shell.glb
+    coil_cards.py (v14 recipe) ... --side-squeeze 0.12,0.5 --tail-jitter 0.3 --keep 1850   # LOD0 20.8k tris; LOD1 --keep 560 --wmul 2.4 --cross 0
