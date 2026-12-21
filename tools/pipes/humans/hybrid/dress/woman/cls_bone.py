@@ -38,6 +38,13 @@ if os.environ.get("CB_NECKSKIN"):   # shadowed throat under the chin (neck_01 we
   r_, g_, b_ = col[:, 0], col[:, 1], col[:, 2]
   ns = (nk > 0.3) & (lum > float(os.environ.get("CB_NECKSKIN"))) & ((r_ - b_) / np.maximum(lum, 1e-3) > 0.15) & (r_ >= g_) & (cls == 3)
   cls[ns] = 1; print('CB_NECKSKIN', int(ns.sum()))
+if os.environ.get("CB_COOLCLOTH"):   # navy polo collar on neck_01 weights stayed as 'skin' (David): cool dark texels below the chin = cloth
+  zc = top - float(os.environ.get("CB_COOL_DROP_CM", "20")) / 100
+  cc = (cls == 1) & (col[:, 2] > col[:, 0] * float(os.environ.get("CB_COOLCLOTH"))) & (lum < 0.4)
+  cc &= (C3[:, 2] < zc) | ((C3[:, 2] < top - float(os.environ.get("CB_BACK_DROP_CM", "14")) / 100) & (C3[:, 1] > np.median(C3[hd > 0.5, 1])))   # back collar sits higher
+  cls[cc] = 3; print('CB_COOLCLOTH', int(cc.sum()))
+  if os.environ.get("CB_DARKCLOTH"):   # shadowed collar texels below the chin
+    zd = top - float(os.environ.get("CB_DARK_DROP_CM", "20")) / 100; dc = (cls == 1) & (C3[:, 2] < zd) & (lum < float(os.environ["CB_DARKCLOTH"])) & (C3[:, 1] > np.median(C3[hd > 0.5, 1])); cls[dc] = 3; print('CB_DARKCLOTH', int(dc.sum()))
 print('CLS_BONE', {n: int((cls == i).sum()) for i, n in enumerate(['other', 'skin', 'hair', 'top', 'bottom', 'shoe'])})
 np.savez_compressed(OUT, uv=UV.astype(np.float32), cls=cls, z=C3[:, 2].astype(np.float32), c3=C3.astype(np.float32), names=np.array(['other', 'skin', 'hair', 'top', 'bottom', 'shoe', 'band', 'armskin']))
 os._exit(0)
