@@ -12,7 +12,8 @@ import { Tribe } from '../world/tribe';
 import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
-import { DayCycle } from '../world/daycycle';
+import { DayCycle, skyLook, SKY_LOOK } from '../world/daycycle';
+import { SkyDome, loadDomeSky } from '../world/skydome';
 import { TimePowers } from '../opening/uninvent';
 import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
@@ -40,7 +41,18 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // sky as seen (not as light): a camera exposed for sunlit grass burns a clear sky to white, so the backdrop is drawn
   // darker, like a photographer's graduated ND filter; lighting (scene.environment) is untouched. Fog follows the same filter.
   const skyK = Number(q.get('skyk') ?? 1);
-  const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; scene.backgroundIntensity = skyK; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon).multiplyScalar(q.has('fogk') ? Number(q.get('fogk')) : skyK); };
+  // the sky as seen: the high-resolution dome (world/skydome.ts) held per time of day (daycycle.ts SKY_LOOK); ?skyhdr = the old 256x128 HDR backdrop
+  const dome = q.has('skyhdr') ? null : new SkyDome(); let fixedLook = skyLook(sky.time);
+  if (dome) { scene.add(dome.mesh); dome.u.uGain.value = fixedLook.gain * skyK; dome.u.uDeck.value = fixedLook.deck; }
+  if (!day) {   // a fixed ?time= (or the storm chapters): that sky's look, once
+    if (q.has('nolook')) fixedLook = skyLook(''); sky.ev += fixedLook.bias;
+    if (fixedLook.moon > sky.sun.intensity) { sky.sun.intensity = fixedLook.moon; sky.sun.color.setRGB(0.72, 0.84, 1.0); sky.sun.castShadow = true; }
+    if (dome) { const ds = await loadDomeSky(url(''), sky.time, sky.backdrop as THREE.DataTexture); dome.set(ds, ds, 0, fixedLook.yaw ?? 0, fixedLook.yaw ?? 0); }
+  } else if (dome) await day.useDome(dome, url(''));
+  const skyLookNow = () => (day ? day.look : fixedLook);
+  const syncSky = () => { scene.environment = sky.env; scene.background = dome ? null : sky.backdrop; scene.backgroundIntensity = skyK;
+    if (dome) dome.u.uGain.value = skyLookNow().gain * skyK;
+    (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon).multiplyScalar((q.has('fogk') ? Number(q.get('fogk')) : skyK) * (dome ? skyLookNow().gain : 1)); };
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
   const terrain = await Terrain.load(q.get('region') ?? 'valley');
@@ -78,6 +90,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   let eye = Number(q.get('h') ?? 1.65); const fly = q.has('fly');
   const pos = new THREE.Vector3(at[0], 0, at[1]); pos.y = terrain.heightAt(pos.x, pos.z) + eye;
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); let first = true; let sprintT = 0, sprintK = 0;
+  (window as any).__meter = meter; (window as any).__look = look; (window as any).__sky = sky; (window as any).__dome = dome; (window as any).__skyLook = SKY_LOOK;
   if (/storm/.test(sky.time)) meter.target = 0.3;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
@@ -168,6 +181,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
+    else if (dome) { dome.u.uGain.value = fixedLook.gain * skyK; dome.u.uDeck.value = fixedLook.deck; }
     // sprint: full stick (or Shift) held past 1 s ramps from a run (3.6 m/s) to a hard run (6.5 m/s) over 1.5 s, so the
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
@@ -212,6 +226,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     if (water && !q.has('norefl') && wetAhead) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, litter?.mesh, ...(lowQ ? [camp?.group] : []), ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? []),
       // phones: near full-detail trees are left out of the river mirror (they were ~4 M triangles a frame in woods by the river)
       ...(lowQ ? scatter?.layers.filter((e) => e.tree).flatMap((e) => e.L.meshes.filter((m) => m.lod === 0).map((m) => m.im)) ?? [] : [])], phone ? 0.3 : 0.5); }
+    meter.up = q.has('mup') ? Number(q.get('mup')) : skyLookNow().up;
     meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;
   }
   return { scene, camera, update };

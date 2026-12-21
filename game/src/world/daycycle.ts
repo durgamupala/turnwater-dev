@@ -1,6 +1,28 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import type { Sky, SkyTime } from '../look';
+import { loadDomeSky, releaseDomeSky, type DomeSky, type SkyDome } from './skydome';
+
+// How a camera holds each sky (a photographer's exposure, not an auto-exposure that turns every hour into mid grey).
+// EV = log2(pi / E) exposes an 18% card to mid grey whatever the light: right for day, but at dawn, dusk and night the
+// sky is the light, so the sky itself lands ~2.5 stops over mid grey (flat white), and the meter then lifted the dark
+// ground further. Per sky: bias = stops added to EV; gain = backdrop as seen relative to the light probe (a graduated ND,
+// like holding the sky in a landscape photo); up = most the meter may lift (it may always darken 2 stops); deck =
+// darkening toward the zenith (storm cell overhead); yaw = turn of a fixed sky's backdrop (the storm faces its darkest
+// cloud over the camp); moon = cool moonlight lamp irradiance (night has no sun lamp).
+export interface SkyLook { bias: number; gain: number; up: number; deck: number; moon: number; /** fixed skies only: backdrop turn (fraction of a circle) */ yaw?: number }
+const DAY: SkyLook = { bias: 0, gain: 1, up: 2, deck: 0, moon: 0 };
+export const SKY_LOOK: Record<string, SkyLook> = {
+  dawn: { bias: -0.6, gain: 0.22, up: 0.4, deck: 0, moon: 0 },
+  sunrise: { bias: -0.3, gain: 0.3, up: 0.8, deck: 0, moon: 0 },
+  sunset: { bias: -0.3, gain: 0.45, up: 0.8, deck: 0, moon: 0 },
+  dusk: { bias: -0.6, gain: 0.14, up: 0.4, deck: 0, moon: 0 },
+  night: { bias: -1.6, gain: 0.12, up: 0.5, deck: 0, moon: 0.5 },
+  storm_green: { bias: -1.0, gain: 0.22, up: 0.3, deck: 0.5, moon: 0, yaw: 0.25 },
+  storm: { bias: -1.0, gain: 0.3, up: 0.3, deck: 0.55, moon: 0 },
+};
+export const skyLook = (name: string): SkyLook => SKY_LOOK[name] ?? DAY;
+const lerpLook = (a: SkyLook, b: SkyLook, t: number): SkyLook => ({ bias: a.bias + (b.bias - a.bias) * t, gain: a.gain + (b.gain - a.gain) * t, up: a.up + (b.up - a.up) * t, deck: a.deck + (b.deck - a.deck) * t, moon: a.moon + (b.moon - a.moon) * t });
 
 // The day goes round: the pipeline's captured skies (public/sky, the same light every judged sheet used) are keyframes
 // on a 24 h clock. Between two keys the world light is their blend: sky probe (sun cut out) and backdrop cross-fade in
@@ -17,7 +39,7 @@ const KEYS: [string, number][] = [
 interface Key { name: string; hour: number; tex: THREE.DataTexture; data: SkyTime; az: number; el: number; ground: THREE.Color }
 
 export class DayCycle {
-  hour: number; speed: number; /** sky probe re-filters per key transition (fewer when time races) */ quant = 48; meterTarget = 0.44; private keys: Key[] = []; private rt: THREE.WebGLRenderTarget; private q: THREE.Mesh; private qs = new THREE.Scene();
+  hour: number; speed: number; /** sky probe re-filters per key transition (fewer when time races) */ quant = 48; meterTarget = 0.44; look: SkyLook = DAY; dome: SkyDome | null = null; private domeSky = new Map<string, DomeSky>(); private keys: Key[] = []; private rt: THREE.WebGLRenderTarget; private q: THREE.Mesh; private qs = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private pm: THREE.PMREMGenerator; private lastBlend = '';
   private envRT: THREE.WebGLRenderTarget | null = null;
   constructor(private renderer: THREE.WebGLRenderer, private sky: Sky, private groundAlbedo: THREE.Color) {
@@ -50,14 +72,29 @@ export class DayCycle {
     }
     d.update(0, true); return d;
   }
+  /** draw the sky with the high-resolution dome (loads the current pair now, the rest in the background) */
+  async useDome(dome: SkyDome, base: string) {
+    this.dome = dome; this.domeBase = base; const i = this.pair(); await Promise.all([this.wantDome(i.a), this.wantDome(i.b)]); this.lastBlend = ''; this.update(0, true);
+  }
+  private domeBase = ''; private domeShown: string[] = []; private lastKeep = '';
+  private wantDome(k: Key) { return loadDomeSky(this.domeBase, k.name, k.tex).then((s) => { this.domeSky.set(k.name, s); return s; }); }
+  /** only the pair in view, the key after it and what the dome still shows stay loaded */
+  private keepDome(a: Key, b: Key) {
+    const K = this.keys, next = K[(K.indexOf(b) + 1) % K.length]; const keep = new Set([a.name, b.name, next.name, ...this.domeShown]);
+    for (const k of [a, b, next]) if (!this.domeSky.has(k.name)) this.wantDome(k).catch(() => {});
+    for (const n of [...this.domeSky.keys()]) if (!keep.has(n)) { this.domeSky.delete(n); releaseDomeSky(n); }
+  }
   get clock() { const h = Math.floor(this.hour), m = Math.floor((this.hour - h) * 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
-  update(dt: number, force = false) {
-    this.hour = (this.hour + dt * this.speed) % 24;
+  private pair() {
     const K = this.keys; let i = K.findIndex((k, n) => n < K.length - 1 && this.hour >= k.hour && this.hour < K[n + 1].hour);
     let a: Key, b: Key, t: number;
     if (i < 0) { a = K[K.length - 1]; b = K[0]; const span = 24 - a.hour + b.hour; t = ((this.hour - a.hour + 24) % 24) / span; }
     else { a = K[i]; b = K[i + 1]; t = (this.hour - a.hour) / (b.hour - a.hour); }
-    t = t * t * (3 - 2 * t);
+    return { a, b, t: t * t * (3 - 2 * t) };
+  }
+  update(dt: number, force = false) {
+    this.hour = (this.hour + dt * this.speed) % 24;
+    const { a, b, t } = this.pair();
     const s = this.sky, da = a.data, db = b.data;
     // sun: azimuth along the short arc, elevation and irradiance blended; a key with no sun (dawn, dusk, night) fades it
     let dAz = ((b.az - a.az + 540) % 360) - 180; const az = THREE.MathUtils.degToRad(a.az + dAz * t);
@@ -71,10 +108,19 @@ export class DayCycle {
     // this the meter lifts night to an overcast day. Target follows the sun's light on the ground
     const sunGround = E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(elDeg)));
     const nightK = (a.name === 'night' ? 1 - t : 0) + (b.name === 'night' ? t : 0);
-    this.meterTarget = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.3, 0.44, THREE.MathUtils.clamp(sunGround / 2.5, 0, 1)), 0.1, nightK);
-    s.ev = Math.log2(Math.PI / Math.max(E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(elDeg))) + skyE, 1e-4));
+    this.meterTarget = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.3, 0.44, THREE.MathUtils.clamp(sunGround / 2.5, 0, 1)), 0.07, nightK);
+    this.look = lerpLook(skyLook(a.name), skyLook(b.name), t);
+    s.ev = Math.log2(Math.PI / Math.max(E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(elDeg))) + skyE, 1e-4)) + this.look.bias;
+    // night: the lamp becomes the moon (cool, low irradiance, soft shadows) so the ground reads by moonlight, not black
+    if (this.look.moon > E) { const m = this.look.moon; s.sun.intensity = m; s.sun.color.setRGB(0.72, 0.84, 1.0); s.sun.castShadow = true; }
     s.data = { ...da, sun_azimuth_deg: THREE.MathUtils.radToDeg(az), sun_elevation_deg: elDeg, sun_irradiance_rgb: rgb, sky_irradiance_rgb: skyRgb };
     // probe + backdrop: re-filter when the blend moved by 1/48 (a few times per transition)
+    if (this.dome) {
+      const da2 = this.domeSky.get(a.name), db2 = this.domeSky.get(b.name);
+      if (da2 && db2) { this.dome.set(da2, db2, t, ((a.data as any).yaw_deg ?? 0) / 360, ((b.data as any).yaw_deg ?? 0) / 360); this.domeShown = [a.name, b.name]; }
+      this.dome.u.uGain.value = this.look.gain; this.dome.u.uDeck.value = this.look.deck;
+      const pk = a.name + '>' + b.name + (this.domeShown.join()); if (force || pk !== this.lastKeep) { this.lastKeep = pk; this.keepDome(a, b); }
+    }
     const key = `${a.name}${b.name}${Math.round(t * this.quant)}`; if (key === this.lastBlend && !force) return; this.lastBlend = key;
     const u = (this.q.material as THREE.ShaderMaterial).uniforms; u.tA.value = a.tex; u.tB.value = b.tex; u.uT.value = Math.round(t * this.quant) / this.quant;
     u.uYawA.value = ((a.data as any).yaw_deg ?? 0) / 360; u.uYawB.value = ((b.data as any).yaw_deg ?? 0) / 360; u.uGround.value.copy(a.ground).lerp(b.ground, t);
