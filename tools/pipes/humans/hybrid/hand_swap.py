@@ -68,6 +68,21 @@ tip = [v for v in bm.verts if dl and sum(x for k, x in v[dl].items() if k in gd)
 for _ in range(int(E('HS_TIP_SMOOTH', '8'))):
   bmesh.ops.smooth_vert(bm, verts=tip, factor=float(E('HS_TIP_F', '.5')), use_axis_x=True, use_axis_y=True, use_axis_z=True)
 print('HS_TIP verts', len(tip))
+# the D fingers are long and taper to thorn-like tips (claws in close-ups): shorten the distal segment along its bone
+K = float(E('HS_TIP_SHORT', '.8'))
+if K < 1:
+  Mh = hb.matrix_world; Mi = Mh.inverted(); ns = 0
+  for b in arm.data.bones:
+    if not (b.name.startswith(FAM[1:]) and '_03_' in b.name): continue
+    leaf = b.name.replace('_03_', '_04_leaf_'); gi = {hb.vertex_groups[n].index for n in (b.name, leaf) if n in hb.vertex_groups}
+    if not gi: continue
+    h = arm.matrix_world @ b.head_local; ax_ = (arm.matrix_world @ b.tail_local - h).normalized()
+    for v in bm.verts:
+      w = sum(x for k, x in v[dl].items() if k in gi) if dl else 0
+      if w < .2: continue
+      p = Mh @ v.co; t = (p - h).dot(ax_)
+      if t > 0: v.co = Mi @ (p - ax_ * t * (1 - K) * min(1, w)); ns += 1
+  print('HS_TIP_SHORT', K, 'verts', ns)
 for f in bm.faces: f.smooth = True
 bm.to_mesh(hb.data); bm.free()
 mw = hb.matrix_world.copy(); hb.parent = arm; hb.matrix_world = mw
