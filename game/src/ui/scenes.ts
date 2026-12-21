@@ -18,6 +18,10 @@ export const SCENES: Record<string, Scene> = {
     line: 'A storm. Hold the bolt and choose where it lands.',
     tips: ['HOLD the bolt, tap where it should land, then let go.', 'The wood store, the clay pit or the old tree: each strike teaches the valley something different.', 'Storms on Veyra come in green before they break.'],
     hints: ['hold', 'tap'] },
+  ch5: { q: 'view=world&ch=5&time=dusk', kicker: 'Chapter 5', name: 'The Forgetting',
+    line: 'The band\u2019s things are fading from the camp. Hold time and keep what you can.',
+    tips: ['When something fades, press HOLD. While time is held, tap it (or its name) to keep it.', 'Hold only slows the Unturner. Look around: he cuts more than one thing at once.', 'At the last cut you can keep only one: how to make blades, or the band\u2019s songs.'],
+    hints: ['hold', 'tap', 'look'] },
   valley: { q: 'view=world', kicker: 'Free roam', name: 'The Valley',
     line: 'Walk era I at any hour. Echo shows Highward\u2019s roots in the sky.',
     tips: ['Left thumb walks, right thumb looks. ECHO shows the roots of what this place becomes.', 'The day turns on its own. Come back at dusk.', 'The river is real water: wading slows you, deep water stops you.'],
@@ -26,4 +30,4 @@ export const SCENES: Record<string, Scene> = {
     line: 'The whole world, from orbit.',
     tips: ['Veyra turns once a day. Its night side shows where people have learned to make light.'], hints: [] },
 };
-export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'valley', 'orbit'];
+export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'valley', 'orbit'];
