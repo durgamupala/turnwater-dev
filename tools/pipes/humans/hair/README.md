@@ -20,7 +20,7 @@ Inputs and outputs that carry real scan textures (HSRD-100) are PRIVATE: keep th
    `TH=0.5 NSM=12 python elder_scanhair.py -- FIG.glb OUT.glb 150 1.36` then `python elder_nape_tone.py -- OUT.glb OUT2.glb`
 2. Nape: smooth cut + skin cap: `python elder_nape_strip.py -- IN.glb A.glb && CUT=0.15 python elder_nape_cap.py -- A.glb B.glb`
 3. One short-crop hair material on the low back of the head + cap + nape patch:
-   `SPAN=70 FALL=0.015 TONE=1.0 CUTB=0.10 GRADK=0.97 python elder_nape_hair.py -- DRESSED.glb OUT.glb`
+   `NAPESKIN=1 SPAN=70 FALL=0.015 TONE=1.0 CUTB=0.15 GRADK=0.85 GRAD=0.04 python elder_nape_hair.py -- DRESSED.glb OUT.glb`
 
 ## Tribe batch (cards on image-to-3D bodies)
 `bash tribe_hair.sh FIG.glb ID OUTDIR` (presets in hair_styles.json).
