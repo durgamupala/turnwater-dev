@@ -966,7 +966,7 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
     def ash_z(x, y): r = math.hypot(x, y) / RA; return 0.006 + 0.036 * max(0.0, 1 - min(1.0, r) ** 1.6)
     obj('ash_bed', bm, ash)
   # ring: cobbles of mixed size bedded 2 cm, the faces toward the fire sooted (vertex colour)
-  LOGA = [2 * math.pi * j / 3 + rnd.uniform(-0.3, 0.3) + 0.4 for j in range(3)] if SFP else []   # SFP: the logs come in through gaps in the ring
+  LOGA = [a_ + rnd.uniform(-0.1, 0.1) for a_ in (0.17, 2.6, 3.75)] if SFP else []   # uneven spread, none along +-y (end-on from the front/back views a log read as an upright stub)   # SFP: the logs come in through gaps in the ring
   bm = bmesh.new(); NS_ = 26; tops = []   # many fist-to-head size cobbles (real rings: 20-30 stones)
   for k in range(NS_):
     a = 2 * math.pi * (k + 0.35 * rnd.uniform(-1, 1)) / NS_; r_ = rnd.uniform(0.045, 0.11); c = Vector((math.cos(a) * (RR + rnd.uniform(-0.04, 0.04)), math.sin(a) * (RR + rnd.uniform(-0.04, 0.04)), 0))
