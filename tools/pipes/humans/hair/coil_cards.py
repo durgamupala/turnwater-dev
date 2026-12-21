@@ -122,6 +122,14 @@ if COL:
     S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['isolated_dropped'] = int((~_ok).sum())
   tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
   out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+SFL = opt('--side-floor', '')   # z,xw (round 9): card tails on the shoulders (|x|>xw, below z) went black sheets against the arms-down tunic: end the card there
+if SFL:
+  _zf, _xw = [float(x) for x in SFL.split(',')]; _bad = (S[:, :, 2] < _zf) & (np.abs(S[:, :, 0] - hc[0]) > _xw); _bad[:, 0] = False
+  _first = np.where(_bad.any(1), _bad.argmax(1), S.shape[1]); _ok = _first >= 2
+  for i_ in np.nonzero(_ok & (_first < S.shape[1]))[0]: S[i_, _first[i_]:] = S[i_, _first[i_] - 1] + (S[i_, _first[i_]:] - S[i_, _first[i_] - 1]) * 1e-3
+  S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['side_floor_cut'] = int((_first < S.shape[1]).sum()); rep['side_floor_dropped'] = int((~_ok).sum())
+  tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
 WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
