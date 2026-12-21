@@ -47,10 +47,10 @@ function erodable(root: THREE.Object3D, radius: number): ErodeU {
             erF = an - uCut + (erN(vErW * 9.0) - 0.5) * 0.012;
           } else { float erR = length(erV) / uR; erF = 1.08 - erR + (erN(vErW * 2.2 / uR) - 0.5) * 0.14 - uCut * 1.12; }
           if (uCut > 0.001 && erF < 0.0) discard;
-          float erEdge = (1.0 - smoothstep(0.0, 0.07, erF)) * step(0.001, uCut);`)
+          float erEdge = (1.0 - smoothstep(0.0, 0.022, erF)) * step(0.001, uCut);`)
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float erFr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
-          totalEmissiveRadiance += mix(vec3(1.5, 0.55, 0.12), vec3(1.3, 0.8, 0.35), uFrz) * uGlow * erEdge * erEdge * 0.55
+          totalEmissiveRadiance += mix(vec3(1.5, 0.5, 0.08), vec3(1.2, 0.55, 0.12), uFrz) * uGlow * erEdge * erEdge * 0.5
             + diffuseColor.rgb * vec3(1.7, 1.15, 0.6) * uGlow * uPulse * (erFr * 2.2 + 0.28);   // the re-tie glow lights the item's own grain`);
       };
       c.customProgramCacheKey = () => 'erode2'; return c;
@@ -63,7 +63,9 @@ function erodable(root: THREE.Object3D, radius: number): ErodeU {
 export interface RoadPlan { look: THREE.Vector3; ford: THREE.Vector3; across: THREE.Vector2; water: THREE.Vector2; road: THREE.Vector3[]; start: THREE.Vector3; roots: { kind: Kind; pos: THREE.Vector3; yaw: number }[]; hill: THREE.Vector3; paths: { hill: THREE.Vector3[]; river: THREE.Vector3[] }; boat: THREE.Vector3; boatYaw: number }
 
 /** where everything goes, found on the real landform around the old camp (pure terrain maths: views call it early to clear scatter) */
-export function planRoad(t: Terrain): RoadPlan {
+export function planRoad(t: Terrain, sun?: THREE.Vector3): RoadPlan {
+  // the camera looks along the bank past the cart: keep the sun at its back or side (backlit oxen read as black cut-outs)
+  const sl2 = sun ? Math.hypot(sun.x, sun.z) || 1 : 1, sx = sun ? sun.x / sl2 : 0, sz = sun ? sun.z / sl2 : 0;
   const D = (x: number, z: number) => t.waterAt(x, z) - t.heightAt(x, z);
   const wet = (x: number, z: number) => D(x, z) > 0.02;
   // the cart stands on DRY open ground on the river road, 9-16 m back from the water (a reviewer read the cart in the
@@ -84,7 +86,8 @@ export function planRoad(t: Terrain): RoadPlan {
         if (!okGround(px, pz)) bad++; const h = t.heightAt(px, pz); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); }
       for (const [u, v] of [[-7, 0], [-6, 3], [-6, -3], [-9, 0]]) { const px = x + wx * u + tx * v, pz = z + wz * u + tz * v; if (!okGround(px, pz)) bad++; }
       if (bad) continue; const slope = (hmax - hmin) / 28; if (slope > 0.12) continue;
-      const sc = slope * 20 + Math.abs(w.r - 12) * 0.2 + Math.abs(d - 70) * 0.01; if (sc < bs) { bs = sc; best = { x, z, wx, wz, tx, tz }; } }
+      const vx = wx * 4.3 + tx * 5.6, vz = wz * 4.3 + tz * 5.6, vl = Math.hypot(vx, vz), into = (vx * sx + vz * sz) / vl;
+      const sc = slope * 20 + Math.abs(w.r - 12) * 0.2 + Math.abs(d - 70) * 0.01 + Math.max(0, into + 0.25) * 4; if (sc < bs) { bs = sc; best = { x, z, wx, wz, tx, tz }; } }
   }
   const f = best ?? { x: CAMP.x + 30, z: CAMP.z, wx: 1, wz: 0, tx: 0, tz: 1 };
   const ax = f.tx, az = f.tz;   // "across" = the cart's heading (along the bank)
@@ -234,6 +237,8 @@ export class LongRoad {
     // the pair of oxen that pull it, yoked either side of the cart's pole (a pair yoke: beam over both necks, a bow
     // round each throat, the pole run up from the cart's front to the beam's middle). Walk clip when it rolls.
     try { for (const side of [-1, 1]) { const ox = await loadModel('aurochs_ox'); ox.root.updateMatrixWorld(true);
+        // working oxen: a lighter dun-brown hide than the wild aurochs (near-black at 0.04 albedo read as a silhouette)
+        ox.root.traverse((o) => { const k = o as THREE.Mesh; if (!k.isMesh) return; k.material = (Array.isArray(k.material) ? k.material : [k.material]).map((mt) => { const c = (mt as THREE.MeshStandardMaterial).clone(); if (!/eye|lid/i.test(c.name) && c.color) { c.color.setRGB(2.2, 1.75, 1.35); } return c; }) as any; if ((k.material as any).length === 1) k.material = (k.material as any)[0]; });
         const bone = (n: string) => { let b: THREE.Object3D | undefined; ox.root.traverse((o) => { if (o.name === n) b = o; }); return b; };
         const nk = bone('neck') ?? bone('head'), pv = bone('pelvis'); if (!nk || !pv) throw new Error('ox bones');
         const a = nk.getWorldPosition(new THREE.Vector3()), b2 = pv.getWorldPosition(new THREE.Vector3()); c.oxFwd.set(a.x - b2.x, 0, a.z - b2.z).normalize();
@@ -326,15 +331,16 @@ export class LongRoad {
   /** where the camera stands for the ending: the hill road from low behind the cart (the road climbing ahead of it);
    *  the river road from the land side, cart, oxen, boat and water in one frame */
   get endView(): { pos: THREE.Vector3; look: THREE.Vector3 } | null { if (!this.chosen) return null; const p = this.pivot.position, h = this.heading, T = this.terrain;
-    if (this.chosen === 'hill') { const x = p.x - h.x * 9 + h.y * 2.2, z = p.z - h.y * 9 - h.x * 2.2; const lx = p.x + h.x * 8, lz = p.z + h.y * 8; return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 1.0, lz) }; }
-    // the river road: stand past the boat on its land side, looking back up the road, so the boat and the water are in
-    // front and the oxen and the cart come down toward it
-    const b = this.plan.boat; let ux = b.x - p.x, uz = b.z - p.z; const bl = Math.hypot(ux, uz); if (bl < 1) { ux = h.x; uz = h.y; } else { ux /= bl; uz /= bl; }
-    let nx = -uz, nz = ux; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // n: away from the water
-    let x = b.x + ux * 5 + nx * 3.5, z = b.z + uz * 5 + nz * 3.5;
+    let nx = -h.y, nz = h.x; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // n: the land side
+    if (this.chosen === 'hill') {   // low, close behind and to the land side: oxen and cart big in frame, the road climbing ahead of them
+      const x = p.x - h.x * 6.5 + nx * 2.8, z = p.z - h.y * 6.5 + nz * 2.8; const lx = p.x + h.x * 5, lz = p.z + h.y * 5;
+      return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 1.1, lz) }; }
+    // the river road: three-quarter from behind on the land side, looking down the road over the cart and the oxen to
+    // the boat and the water (the cart in front, never hidden behind oxen walking at the camera)
+    const b = this.plan.boat; let x = p.x - h.x * 6 + nx * 4.2, z = p.z - h.y * 6 + nz * 4.2;
     for (let k = 0; k < 12 && T.waterAt(x, z) > T.heightAt(x, z) - 0.3; k++) { x += nx; z += nz; }
-    const lx = b.x + (p.x - b.x) * 0.3, lz = b.z + (p.z - b.z) * 0.3;
-    return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.7, lz) }; }
+    const lx = p.x + (b.x - p.x) * 0.6, lz = p.z + (b.z - p.z) * 0.6;
+    return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.6, lz) }; }
   /** set by the view: put the walker back at the opening spot facing the cart */
   home: (() => void) | null = null; atHome = false;
   /** the boards' top between the wheels: a high percentile of the body's vertices within 0.7 m of the axle line */
@@ -402,7 +408,7 @@ export class LongRoad {
   }
   /** the closing choice: two big buttons over the lower screen */
   private ask() {
-    this.wheelPulse = 0;
+    this.wheelPulse = 0; for (const bm of this.beams) bm.mesh.visible = false;
     const q = new URLSearchParams(location.search); if (q.has('shot') && !q.has('hud')) return;
     Object.assign(this.choiceEl.style, { position: 'fixed', left: '0', right: '0', bottom: 'calc(124px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', zIndex: '7', padding: '0 20px' });
     const btn = (label: string, sub: string, o: 'hill' | 'river') => { const b = document.createElement('button'); b.innerHTML = `<b style="letter-spacing:.12em">${label}</b><br><span style="font-size:12px;opacity:.75;font-weight:500">${sub}</span>`;
@@ -424,7 +430,7 @@ export class LongRoad {
     if (!this.locked) {
       const was = this.cutT; this.cutT += dt;
       if (was < 0 && this.cutT >= 0) { kick(0.7, '#ffd9a0'); this.say('THE WHEEL IS BEING CUT \u2014 HOLD', 4); const p = this.plan.ford; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y + 0.6, z: p.z } })); }
-      if (this.cutT > 0) { this.cut = Math.min(0.8, this.cut + dt * 0.3); if (this.cut >= 0.8 && this.msgT < 0) this.say('HOLD TIME', 2); }
+      if (this.cutT > 0) { this.cut = Math.min(0.5, this.cut + dt * 0.2); if (this.cut >= 0.5 && this.msgT < 0) this.say('HOLD TIME', 2); }
       if (this.cutT > 0 && held) { this.heldFor += dtReal; if (this.heldFor > 0.9) { this.locked = true; this.lockCut = this.target = Math.max(0.3, this.cut); kick(0.5); this.say('THE CUT IS HELD. FIND THE WHEEL\u2019S ROOTS', 4); } }
     } else if (!this.restored) { const tgt = this.done && !this.atHome ? Math.max(this.target, 0.55) : this.target; this.cut += (tgt - this.cut) * Math.min(1, dtReal * (this.done ? (this.atHome ? 0.55 : 3) : 1.6)); }
     // re-tying: stand by a root and Hold; it unmakes while you are near and not holding
@@ -439,15 +445,15 @@ export class LongRoad {
     // last root re-tied: a white cut back to the ford (the walker is far away), the wheel grows whole in front of them
     if (this.locked && this.done && !this.homing && !this.restored) { this.homing = true;
       setTimeout(() => { dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['Back at the ford.'], ms: 300 } })); setTimeout(() => this.home?.(), 1400); }, Number(new URLSearchParams(location.search).get('e2home') ?? 4000)); }
-    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; this.pushT = 0; this.wheelPulse = 1; { const cb = this.cart ? new THREE.Box3().setFromObject(this.cart.root).getCenter(new THREE.Vector3()) : this.pivot.position.clone(); cb.y = this.terrain.heightAt(cb.x, cb.z); const bm = new Beam(cb, this.camera); this.beams.push(bm); this.group.add(bm.mesh); } kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600 / Math.max(FXK, 0.1)); }
+    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; this.pushT = 0; this.wheelPulse = 0.45;   /* no beam at the cart: it stood over the hitch (reviewer) */ kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600 / Math.max(FXK, 0.1)); }
     if (this.atHome && !this.saidHome) { this.saidHome = true; this.say('THREE ROOTS HELD \u2014 THE WHEEL GROWS BACK', 3.4); }
     // the cart: wheels erode with the cut; with the wheels going the bed slumps about the shafts' stand into the ford
     this.wheelPulse = Math.max(0, this.wheelPulse - dtReal * 0.4 * FXK);
     for (const bm of this.beams) { bm.update(dtReal * FXK, this.camera); if (this.chosen) bm.mesh.visible = false; }   // the beams have done their work once the road is chosen this.motes?.update(dtReal, this.wheels.map((w) => ({ c: w.u.uC.value, ax: w.u.uAx.value })), this.restored ? 0 : this.cut, this.wheelR);
     const frz = (held && !this.restored) || (this.locked && !this.done) ? 1 : 0;
     for (const w of this.wheels) { w.u.uCut.value = this.cut; w.u.uFrz.value = frz; w.u.uPulse.value = this.wheelPulse; w.u.uC.value.copy(w.hub).applyMatrix4(w.o.parent!.matrixWorld); w.u.uAx.value.copy(w.ax).transformDirection(w.o.parent!.matrixWorld); }
-    const sl = THREE.MathUtils.smoothstep(this.cut, 0.25, 0.75);
-    this.slump = Math.asin(Math.min(0.5, this.wheelR * 0.25 * sl / this.armL)); this.tiltG.rotation.z = this.tilt0 + this.slump;
+    const sl = THREE.MathUtils.smoothstep(this.cut, 0.1, 0.5);
+    this.slump = Math.asin(Math.min(0.5, this.wheelR * 0.28 * sl / this.armL)); this.tiltG.rotation.z = this.tilt0 + this.slump;
     // the choice made: the ox walks and the cart rolls 20 m down its road (the hill road curves away from the water,
     // the river road toward it), the shafts lifted to the ox's yoke, wheels turning about their hubs
     // the cart is hitched from the start: its pole's foot held up at the yoke's hitch height, the stand riding along

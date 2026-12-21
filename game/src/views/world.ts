@@ -56,7 +56,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); if (q.get('ch') === 'e3') scatter.clear.push(...COAST_CLEAR); scene.add(scatter.group); }
   const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
   // ?e2: era II chapter 1 "The Long Road" (src/era2/longRoad.ts); the ford and the root sites are kept clear of scatter
-  const e2plan = q.has('e2') ? planRoad(terrain) : null;
+  if (q.has('e2')) day?.update(0);   // the sun where the chapter starts
+  const e2plan = q.has('e2') ? planRoad(terrain, sky.sunDir) : null;
   if (e2plan) for (const p of e2plan.road) { scatter?.clear.push({ x: p.x, z: p.z, r: 4.5 }); grass?.clear.push({ x: p.x, z: p.z, r: 2.2 }); }
   if (e2plan) for (const p of [e2plan.ford, e2plan.boat, ...e2plan.roots.map((r) => r.pos)]) { scatter?.clear.push({ x: p.x, z: p.z, r: 9 }, { x: p.x, z: p.z, r: 7, bare: true }); grass?.clear.push({ x: p.x, z: p.z, r: 5 }); }
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
