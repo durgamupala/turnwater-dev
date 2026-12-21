@@ -1,1 +1,1 @@
-/usr/local/lib/android/sdk/build-tools/37.0.0 82d8db69b9ddaca9fa91b8dc34108bbadca55a40
+/usr/local/lib/android/sdk/build-tools/37.0.0 a170a0de2f1a3fc6e9bc73502d92b3b6f94e7048
