@@ -4,7 +4,7 @@
 # Run in place of hand_mirror.py, before wrist_wrap.py (the wrap covers the scan/D join at the wrist).
 #   blender -b -P hand_swap.py -- IN.glb HAND_SRC.glb OUT.glb   (HAND_SRC: a dressed rig whose dress_body still has hands, e.g. v1)
 #   env HS_DROP_W .05 (scan faces with hand-family weight above this go), HS_KEEP_W .3 (D faces kept as hand),
-#       HS_SUB 1 (smooth subdivisions), HS_TONE 1.0 (extra gain), HS_ROUGH .55
+#       HS_SUB 1 (smooth subdivisions), HS_TONE .8 (extra gain), HS_DETAIL .55 (texture detail kept), HS_ROUGH .55
 import bpy, bmesh, sys, os, numpy as np
 A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A[0]); sc = bpy.context.scene
@@ -96,7 +96,7 @@ if tex is not None and ref:
   dw, dh = tex.image.size; dp = np.array(tex.image.pixels[:], dtype=np.float32).reshape(dh, dw, 4)
   bm = bmesh.new(); bm.from_mesh(hb.data); uvl = bm.loops.layers.uv.active
   hs = np.array([dp[min(dh - 1, int(l[uvl].uv[1] * dh)), min(dw - 1, int(l[uvl].uv[0] * dw)), :3] for f in bm.faces for l in f.loops]); bm.free()
-  r = np.median(np.array(ref), 0); h = np.median(hs, 0); gain = r / np.maximum(h, 1e-3) * float(E('HS_TONE', '1.0'))
+  r = np.median(np.array(ref), 0); h = np.median(hs, 0); gain = r / np.maximum(h, 1e-3) * float(E('HS_TONE', '.8'))  # .8: the scan hand texels sit lighter than the face/jaw skin (lit side): pale pink hands
   print('HS_TONE ref', np.round(r * 255).astype(int), 'hand', np.round(h * 255).astype(int), 'gain', np.round(gain, 3))
   # glTF exports a factor on baseColor only as one RGBA multiply: bake the gain into a copy of the image instead
   p = dp.copy(); p[..., :3] = np.clip(p[..., :3] * gain, 0, 1)
@@ -114,6 +114,9 @@ if tex is not None and ref:
     return (q[k:, k:] - q[:-k, k:] - q[k:, :-k] + q[:-k, :-k]) / (k * k)
   RR = int(E('HS_RIM_R', '8')); bl = box(c, RR); lum = c.mean(-1); bll = bl.mean(-1)
   dark = lum < bll * float(E('HS_RIM_K', '.7')); c[dark] = bl[dark]; print('HS_RIM texels', int(dark.sum()))
+  # the D texture's knuckle/tendon marks read as grey bruises and streaks on the back of the hand: soften the detail
+  DK = float(E('HS_DETAIL', '.55'))
+  if DK < 1: lo = box(c, int(E('HS_DETAIL_R', '6'))); c[:] = np.clip(lo + (c - lo) * DK, 0, 1)
   p[..., :3] = c
   # edited pixels must go through a file: the glTF exporter writes a packed copy's ORIGINAL bytes
   import tempfile; fn = os.path.join(tempfile.mkdtemp(), 'ama_hand_tex.png')

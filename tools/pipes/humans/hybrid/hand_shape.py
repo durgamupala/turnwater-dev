@@ -3,7 +3,7 @@
 # so game clips still drive the fingers; the relaxed curl is added on top of any finger rotation a clip carries).
 #   blender -b -P hand_shape.py -- IN.glb OUT.glb
 #   env HSH_FAT 1.25 (radial scale of finger flesh about its bone), HSH_LEN .88 (proximal+middle segment length),
-#       HSH_CURL 6,10,14 (deg at the knuckle, middle joint, end joint; thumb gets HSH_TCURL), HSH_SIGN 1,
+#       HSH_CURL 8,10,6 (a strong end-joint curl read as hooked tips) (deg at the knuckle, middle joint, end joint; thumb gets HSH_TCURL), HSH_SIGN 1,
 #       HSH_SPREAD .6 (fraction of each finger's fan angle away from the middle finger that is closed)
 import bpy, bmesh, sys, os, math, numpy as np
 from mathutils import Vector, Matrix
@@ -12,7 +12,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 for o in [o for o in sc.objects if o.name.startswith('Icosphere')]: bpy.data.objects.remove(o)
 arm = next(o for o in sc.objects if o.type == 'ARMATURE'); hb = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith('ama_hands'))
 FING = ('index', 'middle', 'ring', 'pinky'); FAT = float(E('HSH_FAT', '1.25')); LEN = float(E('HSH_LEN', '.88'))
-CURL = [float(x) for x in E('HSH_CURL', '6,10,14').split(',')]; TC = [float(x) for x in E('HSH_TCURL', '0,4,6').split(',')]
+CURL = [float(x) for x in E('HSH_CURL', '8,10,6').split(',')]; TC = [float(x) for x in E('HSH_TCURL', '0,4,6').split(',')]
 SIGN = float(E('HSH_SIGN', '1')); SPREAD = float(E('HSH_SPREAD', '.6'))
 Mw = arm.matrix_world; B = {b.name: (Mw @ b.head_local, Mw @ b.tail_local) for b in arm.data.bones}
 def bn(f, k, s): return f'{f}_0{k}_{s}'
