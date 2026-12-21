@@ -402,6 +402,13 @@ if 'tw_horn' in body.data.attributes and SPEC.get('horn_material', True):   # ho
   body.data.materials.append(hm); hi_ = len(body.data.materials) - 1; mi = np.zeros(len(body.data.polygons), np.int32); body.data.polygons.foreach_get('material_index', mi)
   mi[hv == 1] = hi_; body.data.polygons.foreach_set('material_index', mi); body.data.attributes.remove(body.data.attributes['tw_horn']); REP['horn_faces_final'] = int(hv.sum())
 GF = SPEC.get('ground_fix')
+def _fcs(act):   # Blender 5 layered actions have no act.fcurves: gather from every channelbag
+  if hasattr(act, 'fcurves'): return list(act.fcurves)
+  out = []
+  for ly in act.layers:
+    for st in ly.strips:
+      for cb in getattr(st, 'channelbags', []): out += list(cb.fcurves)
+  return out
 if GF:   # legs through the ground (ox c0: lying thighs -0.18 m, gallop/trot loop seam hind hoof -0.19 m): per frame, turn that leg's upper bone the least angle that brings it to the ground
   arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); msh = body; sc_ = bpy.context.scene; tol = GF.get('tol_m', 0.01)
   gi = {g.index: g.name for g in msh.vertex_groups}; dom = np.array([gi.get(max(v.groups, key=lambda g: g.weight).group, '') if v.groups else '' for v in msh.data.vertices])
@@ -433,7 +440,7 @@ if GF:   # legs through the ground (ox c0: lying thighs -0.18 m, gallop/trot loo
       i += 1
     if ring[0] and all(ring): continue
     for a0, a1 in runs:
-      for fc in act.fcurves:
+      for fc in _fcs(act):
         val = lambda fr: fc.evaluate(f0 + (fr % n_))
         v0, v1 = val(a0), val(a1); L_ = a1 - a0
         for k in range(1, L_):
@@ -441,7 +448,7 @@ if GF:   # legs through the ground (ox c0: lying thighs -0.18 m, gallop/trot loo
           fc.keyframe_points.insert(fr, v, options={'REPLACE', 'FAST'})
           if fr == f0: fc.keyframe_points.insert(f1, v, options={'REPLACE', 'FAST'})
       bridged.setdefault(act.name, []).append((a0, a1))
-    for fc in act.fcurves: fc.update()
+    for fc in _fcs(act): fc.update()
   REP['ground_bridge'] = bridged
   for act in bpy.data.actions:
     if any(act.name.startswith(x) for x in GF.get('skip', [])): continue

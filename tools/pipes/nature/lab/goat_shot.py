@@ -60,3 +60,12 @@ if E('HEAD', '1') == '1':
     if E('HEADK') and str(k) not in E('HEADK').split(','): continue
     loc = hc + mathutils.Vector((math.cos(az), math.sin(az), 0.15)) * hd
     look(loc, hc); sc.render.filepath = '%s_head%d.png' % (OUT, k); bpy.ops.render.render(write_still=True)
+if E('LEGS', '0') == '1':   # 21 Dec reviewer close-ups: legs+feet (4 sides, low) and rump/tail
+  lt = mathutils.Vector((c[0], c[1], lo[2] + (hi[2] - lo[2]) * 0.2)); ld = size * float(E('LEG_DIST', '0.55'))
+  for k in range(4):
+    az = -math.pi / 2 + math.pi / 4 + math.pi / 2 * k
+    look(lt + mathutils.Vector((math.cos(az), math.sin(az), 0.12)) * ld, lt); sc.render.filepath = '%s_legs%d.png' % (OUT, k); bpy.ops.render.render(write_still=True)
+  L = hi[1] - lo[1]; HS = float(E('HEADSIDE', '-1')); sel = pts[((pts[:, 1] < lo[1] + 0.25 * L) if HS > 0 else (pts[:, 1] > hi[1] - 0.25 * L)) & (pts[:, 2] > lo[2] + 0.3 * (hi[2] - lo[2]))]
+  rc = mathutils.Vector(np.median(sel, 0)); rd = size * 0.4
+  for k, az in enumerate([math.radians(a_ * (-1 if HS > 0 else 1)) for a_ in (60, 90, 120)]):
+    look(rc + mathutils.Vector((math.cos(az), math.sin(az), 0.2)) * rd, rc); sc.render.filepath = '%s_rump%d.png' % (OUT, k); bpy.ops.render.render(write_still=True)
