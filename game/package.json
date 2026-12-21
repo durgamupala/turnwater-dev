@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "bash ../tools/game/factory_overrides.sh",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

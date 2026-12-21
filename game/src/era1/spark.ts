@@ -76,7 +76,7 @@ export class SparkChapter {
     if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; kick(1, '#e8eeff'); { const p = this.target().pos; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'bolt_lands', kind: this.aim, x: p.x, y: p.y, z: p.z } })); }   // sound (src/audio)
       if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
     if (this.struck && this.endT >= 0 && (this.endT += dtReal) > 6.5) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch4', outcome: this.struck } })); }   // story flow (src/ui/flow.ts)
-    if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
+    if (this.bolt.done && !this.struck && !document.getElementById('hints') && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
     const e = Math.pow(2, -this.ev());
     if (this.camera) for (let i = 0; i < this.pins.length; i++) { const t = this.targets[i], top = t.kind === 'old_tree' ? 9 : 2.2;
       const p = t.pos.clone().add(new THREE.Vector3(0, top, 0)).project(this.camera); const pin = this.pins[i], on = t.kind === this.aim && held && live;
