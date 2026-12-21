@@ -71,6 +71,10 @@ else:
   hairf = head & (lum < float(opt('--luma', '0.25'))) & (sat < float(opt('--sat', '0.22'))) & ~in_face(C)
 # the matte under-volume also covers dark neutral faces inside the face cone (sideburn / jaw-side locks): left with the
 # scan's own material they rendered as glossy black shards beside the jaw. Skin never passes sat < 0.18 (skin ~0.44).
+if opt('--hair-grow', ''):   # scan elder 21 Dec: grey hair texels painted on skin faces at the temple (missed by the ref test) showed as a flat grey square: they grow hair too
+  from scipy.spatial import cKDTree as _KD
+  _gd, _ = _KD(C[hairf]).query(C, distance_upper_bound=float(opt('--hair-grow', '0.015'))); _hg = head & ~hairf & np.isfinite(_gd) & (sat < 0.13) & (lum > 0.2) & ~in_face(C, 0.75)
+  hairf |= _hg; rep['hair_grown_faces'] = int(_hg.sum())
 shellf = hairf | (head & (lum < 0.2) & (sat < float(opt('--shell-sat', '0.18'))))
 # grow the shell set: scan-shell shards beside the jaw and under the band had specular highlights in their texels
 # (lum 0.2-0.35) and stayed glossy black. Any head face within 12 mm of the shell set that is darkish and not skin-hued joins.
@@ -79,13 +83,16 @@ _kd = cKDTree(C[shellf]); _dd, _ = _kd.query(C, distance_upper_bound=float(opt('
 _skin_hue = (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2])
 _eyes = in_face(C, 0.55) & (C[:, 2] > fz[0] + 0.05)   # eyes/brows are dark and neutral too: never shell (r g3 = black mask slashes)
 shellf |= head & np.isfinite(_dd) & (lum < 0.4) & ~_skin_hue & (sat < 0.35) & ~_eyes
+if opt('--scalp', ''):   # short hair (scan elder 21 Dec): bare-scalp/blown-out patches in the crown and back read as pink holes -> all shell
+  _sz, _sb = [float(x) for x in opt('--scalp', '').split(',')]; _hh = C[:, :2] - ax; _cc = (_hh @ fr) / np.maximum(np.linalg.norm(_hh, axis=1), 1e-6)
+  _sc = head & ~in_face(C) & ~((_cc > 0.45) & ~hairf) & (((C[:, 2] > top - _sz)) | ((_cc < float(opt('--scalp-back', '-0.3'))) & (C[:, 2] > top - _sb))); shellf |= _sc; rep['scalp_faces'] = int(_sc.sum())
 bandf = head & (C[:, 2] > top - 0.12) & (sat > 0.35) & (lum > 0.2); rep['band_faces'] = int(bandf.sum())
 P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
 hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -fn, fn)
 # face thread rule (20 Dec, --lm MediaPipe 478 landmarks raycast on the rest figure): shell faces inside the face oval and
 # in the throat (under the jaw, in front of the neck) are skin, never shell: pulled in + darkened they showed as black
 # shards on her throat under the strands. Rest figure faces -y.
-LMF = opt('--lm', ''); lockf = np.zeros(len(C), bool); tuft = np.zeros(len(C), bool)
+LMF = opt('--lm', ''); TMF = np.zeros(len(C), bool); lockf = np.zeros(len(C), bool); tuft = np.zeros(len(C), bool)
 if LMF:
   from matplotlib.path import Path as MP
   L3 = np.array([q if q is not None else [np.nan] * 3 for q in json.load(open(LMF))], float)
@@ -107,6 +114,9 @@ if LMF:
   fh = L3[10]; brow_z = float(np.nanmax(L3[[105, 334, 66, 296], 2]))
   hl = (C[:, 2] > brow_z + 0.01) & (C[:, 1] < fh[1] + float(opt('--hl-depth', '0.11'))) & (np.abs(C[:, 0] - fh[0]) < float(opt('--hl-half', '0.10')))
   rep['lm_hairline_faces'] = int((shellf & hl).sum()); shellf &= ~hl
+  if opt('--temple-matte', '0') == '1':   # round 12: grey-blue mottled scalp between band and curls at the temples -> flat matte lock material (no pull)
+    _tm = hl & head & ~oval & (np.abs(C[:, 0] - fh[0]) > 0.045)
+    lockf |= _tm; TMF = _tm; rep['temple_matte_faces'] = int(_tm.sum())
   _ear_y = float(np.nanmax(L3[[234, 454], 1])); _fl = head & ~oval & ~throat & ~hl & (C[:, 1] > _ear_y + 0.01) & (C[:, 2] > chin[2]) & (lum > float(opt('--fleck-lum', '0.3')))
   shellf |= _fl; rep['hair_flecks_shelled'] = int(_fl.sum())   # round 6: white specks glinting inside the hair behind the ear
 if opt('--jaw-roots', '1') == '1':   # jaw-side locks (dark neutral faces in the face cone): roots there too, strands entering the face box are dropped anyway
@@ -148,6 +158,8 @@ g = np.array([0, 0, -1.0]); tg = g - (n @ g)[:, None] * n; tl = np.linalg.norm(t
 rad = np.c_[R[:, :2] - ax, np.zeros(NR)]; rad /= np.maximum(np.linalg.norm(rad, axis=1, keepdims=True), 1e-6)
 tg = np.where(tl > 0.3, tg / np.maximum(tl, 1e-6), rad - (rad * n).sum(1, keepdims=True) * n)   # crown: fall away from the parting
 d = tg + n * float(opt('--out', '0.25')) + rng.normal(0, 0.15, (NR, 3))
+if opt('--comb', ''):   # combed-back short hair (scan elder 21 Dec): bias growth toward the back, kept on the scalp tangent
+  _cb = np.array([float(x) for x in opt('--comb', '').split(',')]); _cb = _cb - (n @ _cb)[:, None] * n; d = d + _cb
 col = np.clip(fc[pick] ** 2.2 * 0.45, 0, 1)
 crown = (R[:, 2] - (top - 0.15)) / 0.15; Lm = float(opt('--len', '0.085'))
 L = Lm * rng.uniform(0.65, 1.3, NR) * np.clip(1 - 0.35 * crown, 0.6, 1.1)   # crown ringlets shorter, they sit on top
@@ -185,6 +197,9 @@ ring_keep = (keep.reshape(len(Hc), -1).mean(1) > 0.5) & ~ring_cut   # cards only
 ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = float(opt('--rand', '0.08'))
 np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); rep['rings_kept'] = int(ring_keep.sum())   # centrelines for game cards / springs
 # under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
+if opt('--shell-bare', ''):   # scan elder 21 Dec: skin-hued shell faces with no hair rooted near them showed as flat grey patches on bare temples
+  _rd, _ = cKDTree(Hc[ring_keep][:, 0]).query(C, distance_upper_bound=float(opt('--shell-bare', '0.01')))
+  _bare = shellf & ~np.isfinite(_rd) & (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.12); shellf &= ~_bare; rep['shell_bare_faces'] = int(_bare.sum())
 SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf])
 # normals on WELDED positions: the scan is UV-split, per-copy normals pulled seam copies apart = the shell tore into ~6k floating shards (round 5)
 _kw = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); vn = np.zeros((_kw.max() + 1, 3)); np.add.at(vn, _kw[T[shellf]].ravel(), np.repeat(fn[shellf], 3, 0)); vn = vn[_kw]
@@ -258,11 +273,18 @@ if SCOL and LMF:
   if len(_fi):
     _d, _ix = cKDTree(_CP).query(C[_fi], k=6); _sd = ((C[_fi] - _CP[_ix].mean(1)) * _CN[_ix].mean(1)).sum(1)
     _hit = (_d[:, 0] < 0.05) & (_sd < float(opt('--collide-gap', '0.012'))); tuft[_fi[_hit]] = True; rep['shell_collide_cut'] = int(_hit.sum())
+if LMF and BAND and opt('--band-fill', ''):   # round 9: star-shaped scalp holes inside the band: faces mostly surrounded by band become band
+  _r = float(opt('--band-fill', '0.008')); _bt = cKDTree(C[bandv]); _at = cKDTree(C[head & ~oval])
+  _cand = np.nonzero(head & ~bandv & ~oval & ~tuft & (C[:, 2] > _blo))[0]
+  _nb_b = np.array([len(x) for x in _bt.query_ball_point(C[_cand], _r)]); _nb_a = np.array([len(x) for x in _at.query_ball_point(C[_cand], _r)])
+  _fill = _cand[(_nb_b > 0.6 * np.maximum(_nb_a, 1)) & (_nb_b >= 3)]
+  bandv[_fill] = True; shellf[_fill] = False; lockf[_fill] = False; mi[fpoly[_fill]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_fill_faces'] = int(len(_fill))
 if LMF and opt('--shell-floor', ''):   # round 8: solid black shell sheet hanging below the cards onto shoulders/back; below this the cards alone carry the hair
   _sf = (shellf | lockf) & (C[:, 2] < chin[2] + float(opt('--shell-floor', '0'))); tuft |= _sf; rep['shell_floor_cut'] = int(_sf.sum())
 if LMF and BAND and opt('--band-skin', ''):   # round 8: rainbow/white strips at the band edge are skin_scan faces: fold them into the band
   _bs = ~(shellf | lockf | bandv | oval | tuft) & head & (C[:, 2] > brow_z + 0.015) & ~((C[:, 1] < fh[1] + 0.06) & (C[:, 2] < _blo + 0.012))
   _bd2, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=float(opt('--band-skin', '0.01'))); _bs &= np.isfinite(_bd2)
+  _bd4, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=float(opt('--temple-band', '0.025'))); _tb = TMF & np.isfinite(_bd4) & ~tuft; _bs |= _tb; lockf &= ~_tb   # temple faces next to the band: band, not black lock shards
   _bd3, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.02); _bs |= hl & np.isfinite(_bd3) & ~bandv & ~tuft & (((sat > 0.3) & (lum > 0.08)) | (lum > 0.3))   # round 9: multicolour print speck at the temple (hairline faces keep scan texels)
   mi[fpoly[_bs]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_skin_faces'] = int(_bs.sum())
 if LMF and '--jaw-z' in A:   # round 7: dark lock clump under the jaw in front of the ear (chin_1/neck_7)
@@ -272,6 +294,47 @@ if tuft.any():
   import bmesh
   _bm = bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _del = set(fpoly[tuft].tolist())
   bmesh.ops.delete(_bm, geom=[_bm.faces[i] for i in _del], context='FACES'); _bm.to_mesh(me); _bm.free(); me.update()
+if BAND and opt('--band-grain', ''):   # round 12: flat painted band -> hide grain (tunic buckskin, darker) on cylindrical UVs of the band corners only
+  _bi = [i for i, m_ in enumerate(me.materials) if m_ and m_.name == 'era_band']
+  if _bi:
+    _bi = _bi[0]; _pm = np.empty(len(me.polygons), np.int64); me.polygons.foreach_get('material_index', _pm)
+    _cw = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', _cw); _cw = _cw.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    # majority filter on the band edge (sawtooth teeth): faces with >=2 band neighbours join, band faces with none leave
+    _kv = np.unique(np.round(_cw / 0.0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    _pv = [tuple(_kv[list(p_.vertices)]) for p_ in me.polygons]; from collections import defaultdict; _ed = defaultdict(list)
+    for fi_, vs_ in enumerate(_pv):
+      for j_ in range(len(vs_)): _ed[tuple(sorted((vs_[j_], vs_[(j_ + 1) % len(vs_)])))].append(fi_)
+    _nbr = defaultdict(set)
+    for fs_ in _ed.values():
+      for a_ in fs_:
+        for b_ in fs_:
+          if a_ != b_: _nbr[a_].add(b_)
+    _isb = _pm == _bi; _skin0 = _pm == 0; _add = _rm = 0
+    for _ in range(int(opt('--band-smooth', '2'))):
+      _new = _isb.copy()
+      for fi_ in np.nonzero(_isb | _skin0)[0]:
+        nb_ = [b_ for b_ in _nbr[fi_]]; k_ = sum(_isb[b_] for b_ in nb_)
+        if not _isb[fi_] and _skin0[fi_] and k_ >= 2: _new[fi_] = True; _add += 1
+        elif _isb[fi_] and k_ == 0: _new[fi_] = False; _rm += 1
+      _isb = _new
+    _pm[_isb] = _bi; _pm[(~_isb) & (_pm == _bi)] = 0; me.polygons.foreach_set('material_index', _pm); me.update(); rep['band_smooth_add_rm'] = [_add, _rm]
+    _tile = float(opt('--band-grain', '0.15')); ul_ = me.uv_layers.active; _uv = np.empty(len(me.loops) * 2); ul_.data.foreach_get('uv', _uv); _uv = _uv.reshape(-1, 2)
+    _lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', _lv); _lp = np.repeat(np.arange(len(me.polygons)), [p_.loop_total for p_ in me.polygons])
+    _m = _isb[_lp]; _P = _cw[_lv[_m]]; _ang = np.arctan2(_P[:, 1] - ax[1], _P[:, 0] - ax[0])
+    _uv[_m] = np.c_[_ang * 0.09 / _tile, _P[:, 2] / _tile]; ul_.data.foreach_set('uv', _uv.ravel()); me.update()
+    bm_ = me.materials[_bi]; nt_ = bm_.node_tree; bb_ = next(x for x in nt_.nodes if x.type == 'BSDF_PRINCIPLED'); GD = opt('--band-tex-dir', '/tmp/ah')
+    _ti = nt_.nodes.new('ShaderNodeTexImage'); _ti.image = bpy.data.images.load(os.path.join(GD, 'buck_wear_smoked_buckskin_plain.png'))
+    _mx = nt_.nodes.new('ShaderNodeMix'); _mx.data_type = 'RGBA'; _mx.blend_type = 'MULTIPLY'; _mx.inputs[0].default_value = 1.0; _mx.inputs[7].default_value = (*([float(opt('--band-tint', '0.42'))] * 3), 1)
+    nt_.links.new(_ti.outputs['Color'], _mx.inputs[6]); nt_.links.new(_mx.outputs[2], bb_.inputs['Base Color'])
+    _tn = nt_.nodes.new('ShaderNodeTexImage'); _tn.image = bpy.data.images.load(os.path.join(GD, 'buck_brown_leather_n.png')); _tn.image.colorspace_settings.name = 'Non-Color'
+    _nm = nt_.nodes.new('ShaderNodeNormalMap'); _nm.inputs['Strength'].default_value = 0.7; nt_.links.new(_tn.outputs['Color'], _nm.inputs['Color']); nt_.links.new(_nm.outputs['Normal'], bb_.inputs['Normal'])
+    bb_.inputs['Roughness'].default_value = 0.85; rep['band_grain_loops'] = int(_m.sum())
+if opt('--head-skin', '0') == '1' and 'Head' in so.vertex_groups:   # face thread round 9: shell faces by the ears were skinned to shoulder/arm and swung onto the tunic with the arms down
+  _hm = {i for i, m_ in enumerate(me.materials) if m_ and m_.name.startswith(('hair_shell', 'hair_lock', 'era_band'))}
+  _vs = sorted({v for p_ in me.polygons if p_.material_index in _hm for v in p_.vertices}); _gH = so.vertex_groups['Head']
+  for g_ in so.vertex_groups:
+    if g_.name != 'Head': g_.remove(_vs)
+  _gH.add(_vs, 1.0, 'REPLACE'); rep['head_skinned_verts'] = len(_vs)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 SHOT = opt('--shot', '')
 if SHOT:
