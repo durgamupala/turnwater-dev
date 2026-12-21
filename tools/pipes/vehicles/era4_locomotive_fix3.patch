@@ -13,6 +13,22 @@ index 55e3fe83..71c5ab6a 100644
  
  ## 12 Dec: "pods hung since 08:00" was a stale pod directory
  - Problem: a thread read agole pipes/p44 and pipes/p45. Their status.txt files stopped at 08:33 and 09:47 on their first job, so it reported the shared pods as hung.
+diff --git a/tools/pipes/common/weathering.py b/tools/pipes/common/weathering.py
+index 42c40cf2..ae1abfb1 100644
+--- a/tools/pipes/common/weathering.py
++++ b/tools/pipes/common/weathering.py
+@@ -246,7 +246,10 @@ def _dark(bs, im_):
+   if n == 0: return False
+   px = np.empty(n, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+   lin = px if im.is_float else np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+-  return float(lin.max(1).mean()) < 0.04
++  # 21 Dec (factory, loco): the MEAN of a dark crafted atlas (black smokebox + frames, deep green, dark empty space) fell
++  # under 0.04 and the whole loco was skipped (baked [], only relaid out: glb_audit uvcollapse FAIL). Judge p90: a truly
++  # near-black part stays under it, an atlas with any lit colour does not
++  return float(np.percentile(lin.max(1), 90)) < 0.04
+ 
+ def mathutils_vec(v):
+   import mathutils; return mathutils.Vector(tuple(float(x) for x in v))
 diff --git a/tools/pipes/invent/craft.py b/tools/pipes/invent/craft.py
 index 31010665..e0e950d8 100644
 --- a/tools/pipes/invent/craft.py
