@@ -17,6 +17,7 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
+import { GliderChapter } from '../era5/glider';
 import { valleySound } from '../audio/scene';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -108,6 +109,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y - 6, Math.hypot(C.x - pos.x, C.z - pos.z)); }
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
+  // ?ch=e5: Era V "The Unbuilt Machine" (fly the inventor's glider; while it runs, src/era5/glider.ts owns the camera)
+  const e5 = q.get('ch') === 'e5' ? await GliderChapter.load(terrain, powers, () => sky.ev, look, renderer.domElement) : null; if (e5) { scene.add(e5.group); (window as any).__e5 = e5; }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
@@ -137,12 +140,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
+    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); if (e5) { e5.update(dt, dtReal); pos.x = e5.eye.x; pos.z = e5.eye.z; } (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);
-    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); shake(camera, dtReal);
-    if (!fly) sound.update(dtReal, camera, pos, day ? day.hour : null, powers.holding, echoOn);
+    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); e5?.place(camera); shake(camera, dtReal);
+    if (!fly) sound.update(dtReal, camera, e5 ? e5.still : pos, day ? day.hour : null, powers.holding, echoOn);
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
