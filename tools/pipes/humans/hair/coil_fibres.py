@@ -71,6 +71,10 @@ else:
   hairf = head & (lum < float(opt('--luma', '0.25'))) & (sat < float(opt('--sat', '0.22'))) & ~in_face(C)
 # the matte under-volume also covers dark neutral faces inside the face cone (sideburn / jaw-side locks): left with the
 # scan's own material they rendered as glossy black shards beside the jaw. Skin never passes sat < 0.18 (skin ~0.44).
+if opt('--hair-grow', ''):   # scan elder 21 Dec: grey hair texels painted on skin faces at the temple (missed by the ref test) showed as a flat grey square: they grow hair too
+  from scipy.spatial import cKDTree as _KD
+  _gd, _ = _KD(C[hairf]).query(C, distance_upper_bound=float(opt('--hair-grow', '0.015'))); _hg = head & ~hairf & np.isfinite(_gd) & (sat < 0.13) & (lum > 0.2) & ~in_face(C, 0.75)
+  hairf |= _hg; rep['hair_grown_faces'] = int(_hg.sum())
 shellf = hairf | (head & (lum < 0.2) & (sat < float(opt('--shell-sat', '0.18'))))
 # grow the shell set: scan-shell shards beside the jaw and under the band had specular highlights in their texels
 # (lum 0.2-0.35) and stayed glossy black. Any head face within 12 mm of the shell set that is darkish and not skin-hued joins.
@@ -79,6 +83,9 @@ _kd = cKDTree(C[shellf]); _dd, _ = _kd.query(C, distance_upper_bound=float(opt('
 _skin_hue = (sat > 0.3) & (fc[:, 0] > fc[:, 1]) & (fc[:, 1] > fc[:, 2])
 _eyes = in_face(C, 0.55) & (C[:, 2] > fz[0] + 0.05)   # eyes/brows are dark and neutral too: never shell (r g3 = black mask slashes)
 shellf |= head & np.isfinite(_dd) & (lum < 0.4) & ~_skin_hue & (sat < 0.35) & ~_eyes
+if opt('--scalp', ''):   # short hair (scan elder 21 Dec): bare-scalp/blown-out patches in the crown and back read as pink holes -> all shell
+  _sz, _sb = [float(x) for x in opt('--scalp', '').split(',')]; _hh = C[:, :2] - ax; _cc = (_hh @ fr) / np.maximum(np.linalg.norm(_hh, axis=1), 1e-6)
+  _sc = head & ~in_face(C) & ~((_cc > 0.45) & ~hairf) & (((C[:, 2] > top - _sz)) | ((_cc < float(opt('--scalp-back', '-0.3'))) & (C[:, 2] > top - _sb))); shellf |= _sc; rep['scalp_faces'] = int(_sc.sum())
 bandf = head & (C[:, 2] > top - 0.12) & (sat > 0.35) & (lum > 0.2); rep['band_faces'] = int(bandf.sum())
 P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
 hc = np.r_[ax, top - 0.12]; fn = np.where(((C - hc) * fn).sum(1)[:, None] < 0, -fn, fn)
@@ -148,6 +155,8 @@ g = np.array([0, 0, -1.0]); tg = g - (n @ g)[:, None] * n; tl = np.linalg.norm(t
 rad = np.c_[R[:, :2] - ax, np.zeros(NR)]; rad /= np.maximum(np.linalg.norm(rad, axis=1, keepdims=True), 1e-6)
 tg = np.where(tl > 0.3, tg / np.maximum(tl, 1e-6), rad - (rad * n).sum(1, keepdims=True) * n)   # crown: fall away from the parting
 d = tg + n * float(opt('--out', '0.25')) + rng.normal(0, 0.15, (NR, 3))
+if opt('--comb', ''):   # combed-back short hair (scan elder 21 Dec): bias growth toward the back, kept on the scalp tangent
+  _cb = np.array([float(x) for x in opt('--comb', '').split(',')]); _cb = _cb - (n @ _cb)[:, None] * n; d = d + _cb
 col = np.clip(fc[pick] ** 2.2 * 0.45, 0, 1)
 crown = (R[:, 2] - (top - 0.15)) / 0.15; Lm = float(opt('--len', '0.085'))
 L = Lm * rng.uniform(0.65, 1.3, NR) * np.clip(1 - 0.35 * crown, 0.6, 1.1)   # crown ringlets shorter, they sit on top
@@ -185,6 +194,9 @@ ring_keep = (keep.reshape(len(Hc), -1).mean(1) > 0.5) & ~ring_cut   # cards only
 ob.data.materials[0].node_tree.nodes['Principled Hair BSDF'].inputs['Random Color'].default_value = float(opt('--rand', '0.08'))
 np.save(OUT.replace('.blend', '_rings.npy'), Hc[ring_keep].astype(np.float32)); rep['rings_kept'] = int(ring_keep.sum())   # centrelines for game cards / springs
 # under-volume: hair faces pulled in and darkened (no pull near the face so the hairline does not open)
+if opt('--shell-bare', ''):   # scan elder 21 Dec: skin-hued shell faces with no hair rooted near them showed as flat grey patches on bare temples
+  _rd, _ = cKDTree(Hc[ring_keep][:, 0]).query(C, distance_upper_bound=float(opt('--shell-bare', '0.01')))
+  _bare = shellf & ~np.isfinite(_rd) & (fc[:, 0] >= fc[:, 1]) & (fc[:, 1] >= fc[:, 2]) & (sat > 0.12); shellf &= ~_bare; rep['shell_bare_faces'] = int(_bare.sum())
 SIN = float(opt('--shell-in', '0.012')); hv = np.unique(T[shellf])
 # normals on WELDED positions: the scan is UV-split, per-copy normals pulled seam copies apart = the shell tore into ~6k floating shards (round 5)
 _kw = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); vn = np.zeros((_kw.max() + 1, 3)); np.add.at(vn, _kw[T[shellf]].ravel(), np.repeat(fn[shellf], 3, 0)); vn = vn[_kw]
