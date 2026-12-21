@@ -118,7 +118,7 @@ async function loadVariants(name: string, foliage = 0, sw?: Sway): Promise<Varia
 class Layer {
   meshes: { im: THREE.InstancedMesh; v: number; lod: number; part: Part }[] = [];
   imps: Impostor[] = []; impDist = Infinity;   // trees: beyond impDist each variant is its baked impostor
-  tiles = new Map<string, Inst[]>();
+  tiles = new Map<string, Inst[]>(); tile = TILE; last = new THREE.Vector3(1e9, 0, 0);
   constructor(public name: string, public variants: Variant[], cap: number, public radius: number, public lod0: number, group: THREE.Group, shadow: boolean) {
     variants.forEach((vr, vi) => ([vr.lod0, vr.lod1] as Part[][]).forEach((parts, lod) => parts.forEach((part) => {
       const im = new THREE.InstancedMesh(part.geo, part.mat, cap); im.name = `${name}#${lod}`; im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false;
@@ -143,7 +143,10 @@ class Layer {
   }
 }
 
-export interface ScatterOpts { quality: number; renderer?: THREE.WebGLRenderer } // 1 = desktop, 0.35 = phone; renderer = bake far-tree impostors
+export interface ScatterOpts { quality: number; renderer?: THREE.WebGLRenderer; trees?: TreeOpts } // 1 = desktop, 0.35 = phone; renderer = bake far-tree impostors
+/** a chapter seen from the air (era V's flight) asks for more: trees out to `reach` m as impostors, `k` x the candidates,
+ *  coarse `tile`s for the trees (a 1.4 km disc of 8 m tiles is 120 k tiles a layer) and its own extra `cover` */
+export interface TreeOpts { reach: number; k: number; tile: number; cover?: (x: number, z: number, layer: string, kind: 'woods' | 'scrub', base: number) => number }
 
 export class Scatter {
   clear: { x: number; z: number; r: number }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay
@@ -181,14 +184,18 @@ export class Scatter {
         // far trees: impostors baked from the LOD0 tree (impostor.ts) past 120 m (phones 90 m), so woods reach 500 m
         // (phones 320 m) for less than the old 260 m of LOD1 trees; phones: far LOD1 casts no shadow. Without a
         // renderer: LOD1 to 260 m (phones 180 m), as before (2,400 LOD1 trees in three cascades were ~100 M tris/frame)
-        const low = q < 0.5, imp = !!opts.renderer; const R = imp ? (low ? 320 : 500) : low ? 180 : 260;
-        const impD = Number(new URLSearchParams(location.search).get('impd') ?? (low ? 90 : 120));
+        const low = q < 0.5, imp = !!opts.renderer; const TO = opts.trees; const R = imp ? (TO ? TO.reach : low ? 320 : 500) : low ? 180 : 260;
+        const impD = Number(new URLSearchParams(location.search).get('impd') ?? (low ? 90 : TO ? 80 : 120));   // wide reaches (e5's flight, 1.6x trees): full trees nearer, or a laptop drew ~27 M triangles over the woods
         // instance cap: every tree inside the impostor distance at full woods cover (one per ~180 m2 per kind), else
         // trees past the cap dropped out at random (the list is in tile order, not by distance)
         // phones: full trees only within 22 m (in woods ~110 trees stood inside the old 40 m, each drawn again in 3 shadow cascades: ~10 M triangles)
-        const L = new Layer(n, vs, imp ? Math.ceil(Math.PI * impD * impD / 180 * 1.3) + 16 : low ? 480 : 900, R, low ? 22 : 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+        const L = new Layer(n, vs, imp ? Math.ceil(Math.PI * impD * impD / 180 * 1.3 * (TO ? TO.k : 1)) + 16 : low ? 480 : 900, R, low ? 22 : 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
         if (low) for (const e of L.meshes) if (e.lod === 1) e.im.castShadow = false;
-        if (imp) { L.impDist = impD; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, Math.ceil(Math.PI * R * R / 180 * 1.3 / vs.length) + 16); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
+        if (TO) L.tile = TO.tile;
+        // impostor cap: one tree per 180 m2 everywhere (woods cover ~1/4 of the region); wide reaches: ~45% cover at the
+        // chapter's density (the matrices of a 1.4 km disc at full cover would be ~30 MB)
+        const capI = TO ? Math.ceil(Math.PI * R * R * 0.45 / (key === 'woods' ? 45 : 70) * TO.k / names.length / vs.length) + 16 : Math.ceil(Math.PI * R * R / 180 * 1.3 / vs.length) + 16;
+        if (imp) { L.impDist = impD; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, capI); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
       }
     }
     return s;
@@ -196,11 +203,11 @@ export class Scatter {
 
   private tileInsts(ent: { L: Layer; rule: Rule | null; tree?: boolean }, tx: number, tz: number, li: number): Inst[] {
     const T = this.terrain, out: Inst[] = []; const q = this.opts.quality;
-    const r = ent.rule; const x0 = tx * TILE, z0 = tz * TILE;
+    const r = ent.rule; const TL = ent.L.tile; const x0 = tx * TL, z0 = tz * TL;
     if (r) {
-      const n = Math.floor(r.density * TILE * TILE * q + hash(tx, tz, li));
+      const n = Math.floor(r.density * TL * TL * q + hash(tx, tz, li));
       for (let k = 0; k < n; k++) {
-        const x = x0 + hash(tx, tz, li * 97 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 97 + k * 2 + 1) * TILE;
+        const x = x0 + hash(tx, tz, li * 97 + k * 2) * TL, z = z0 + hash(tx, tz, li * 97 + k * 2 + 1) * TL;
         if (fbm(x * r.freq, z * r.freq) < 0.5 - (1 - r.thresh) * 0.3) continue; // patchy growth: the rule's thresh on a 0..1 fbm
         const L = T.layersAt(x, z); const on = (r.on.meadow ?? 0) * L.meadow + (r.on.dry ?? 0) * L.dry + (r.on.soil ?? 0) * L.soil + (r.on.rock ?? 0) * L.rock;
         if (hash(x, z, li + 3) > on) continue;
@@ -212,10 +219,10 @@ export class Scatter {
     } else {
       // trees: one candidate per ~45 m2, kept with the cover map's probability; canopy height sets the size
       const key = (ent.L as any).coverKey as 'woods' | 'scrub'; const per = key === 'woods' ? 45 : 70; const kinds = this.layers.filter((e) => e.tree && (e.L as any).coverKey === key).length;
-      const n = Math.floor(TILE * TILE / per / kinds + hash(tx, tz, li));
+      const TO = this.opts.trees; const n = Math.floor(TL * TL / per / kinds * (TO ? TO.k : 1) + hash(tx, tz, li));
       for (let k = 0; k < n; k++) {
-        const x = x0 + hash(tx, tz, li * 31 + k * 2) * TILE, z = z0 + hash(tx, tz, li * 31 + k * 2 + 1) * TILE;
-        const C = T.coverAt(x, z); if (hash(x, z, li + 11) > C[key] * 1.15) continue;
+        const x = x0 + hash(tx, tz, li * 31 + k * 2) * TL, z = z0 + hash(tx, tz, li * 31 + k * 2 + 1) * TL;
+        const C = T.coverAt(x, z); const cv = TO?.cover ? TO.cover(x, z, ent.L.name, key, C[key]) : C[key]; if (hash(x, z, li + 11) > cv * 1.15) continue;
         const nrm = T.normalAt(x, z); if (nrm.y < 0.8 || T.waterAt(x, z) > -Infinity) continue; if (this.clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 2)) continue;
         const want = key === 'woods' ? THREE.MathUtils.clamp(C.canopy * 25, 12, 24) * (0.8 + 0.4 * hash(x, z, li + 13)) : 2.5; // broadleaf woods stand 12-24 m
         const h = ent.L.variants[0].height || 10; const s = want / h;
@@ -242,7 +249,10 @@ export class Scatter {
     wind.t.value = performance.now() / 1000;
     if (cam.distanceTo(this.last) < 2.5) return; this.last.copy(cam);
     this.layers.forEach((ent, li) => {
-      const L = ent.L, R = L.radius, t0x = Math.floor((cam.x - R) / TILE), t1x = Math.floor((cam.x + R) / TILE), t0z = Math.floor((cam.z - R) / TILE), t1z = Math.floor((cam.z + R) / TILE);
+      const L = ent.L, R = L.radius, TILE = L.tile;
+      // wide reaches: the far edge cannot show a few metres of movement, the near full trees can (their own LOD swap)
+      if (R > 600 && cam.distanceTo(L.last) < Math.min(L.lod0 * 0.4, 12)) return; L.last.copy(cam);
+      const t0x = Math.floor((cam.x - R) / TILE), t1x = Math.floor((cam.x + R) / TILE), t0z = Math.floor((cam.z - R) / TILE), t1z = Math.floor((cam.z + R) / TILE);
       const keep = new Set<string>(); const list: Inst[] = [];
       for (let tz = t0z; tz <= t1z; tz++) for (let tx = t0x; tx <= t1x; tx++) {
         const cx = (tx + 0.5) * TILE - cam.x, cz = (tz + 0.5) * TILE - cam.z; if (cx * cx + cz * cz > (R + TILE) * (R + TILE)) continue;
