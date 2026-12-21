@@ -123,7 +123,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
         const da = Math.atan2(mz, mx) - ax; return d < (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < 1.15 ? 3.2 : 1.0); }) ? 2 : 0;   // nothing (a tent's poles) poking into the lens at the screen edge
       const sc = off + near + (Math.hypot(x - CAMP.x, z - CAMP.z) > 6 ? 1 : 0); if (sc < bs) { bs = sc; best = an; } }   // all tinder inside the narrow upright view, standing inside the tent ring
     pos.set(C.x + Math.cos(best) * 2.6, 0, C.z + Math.sin(best) * 2.6); if (!q.has('h')) eye = 1.15; pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // crouched at the work
-    ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y, 2.6); }
+    ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)) - (innerWidth > innerHeight ? 0.14 : 0); ctl.pitch = -Math.atan2(pos.y - C.y, 2.6); }   // landscape: a few degrees right keeps the hide stack out of the bottom-left corner
   if (ch2) { scene.add(ch2.group); (window as any).__ch2 = ch2; const rc = new THREE.Raycaster();
     const ray = (e: PointerEvent) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); return rc.ray; };
     addEventListener('pointerdown', (e) => { if (e.target === renderer.domElement && ch2.grabAt(ray(e))) e.stopImmediatePropagation(); }, true);   // a grabbed item keeps the look-drag off
