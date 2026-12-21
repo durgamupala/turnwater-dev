@@ -117,6 +117,7 @@ export class RippleChapter {
   }
   static async load(terrain: Terrain, day: DayCycle | null, ev: () => number) {
     const c = new RippleChapter(terrain, day, ev); c.group.add(c.fire);
+    addEventListener('tw:stay', () => { if (c.phase === 'kept') c.released = true; });
     // models used by every future, warmed so the first beats don't hitch
     await Promise.all(['stone_fire_pit', 'hide_tent'].map((id) => loadModel(id).catch(() => null)));
     const css = (e: HTMLElement, s: Partial<CSSStyleDeclaration>) => Object.assign(e.style, s);
@@ -192,6 +193,8 @@ export class RippleChapter {
   keep() { if (this.phase !== 'result') return; this.card.style.display = 'none'; this.phase = 'kept'; for (const p of this.pins) p.style.display = 'none'; this.hudKey = '';
     if (this.day) { this.day.speed = this.dayK.speed; this.day.hour = 18.2; }
     setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch3', outcome: this.site } })), 1600); }   // story flow (src/ui/flow.ts)
+  /** after Keep the orbit holds behind the end card; Stay here (shell fires tw:stay) hands the player back on foot */
+  released = false;
   /** test hook: run the current lapse to its end */
   finish() { if (this.phase === 'lapse') { this.t = SECS; } }
 
@@ -233,7 +236,7 @@ export class RippleChapter {
   /** the chapter's own camera: a high view over all three places while choosing, a slow orbit over the chosen one while years pass.
    *  Returns false once a future is kept (the player walks again). */
   drive(cam: THREE.PerspectiveCamera, dtReal: number) {
-    if (this.phase === 'kept') return false;
+    if (this.phase === 'kept' && this.released) return false;
     const T = this.terrain, P = Object.values(this.sites);
     if (this.phase === 'choose') {
       const C = P.reduce((m, p) => m.clone().add(p), new THREE.Vector3()).multiplyScalar(1 / 3);
