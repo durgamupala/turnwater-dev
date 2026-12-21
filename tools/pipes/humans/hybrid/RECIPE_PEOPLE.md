@@ -31,10 +31,21 @@ Scan and donor textures are of real people: never commit glbs or images that car
 - STEP: repaint baked reflections out of the irises (face_texels.py + face_eyes.py; dark flat iris,
   lid shadow). Roughness map: cornea .06, sclera .22, lips .4, T-zone .5, base .6.
 - STEP: keep the scan's own face texture; skip donor-skin mixing and smoothing (they go waxy).
-- STEP: rebuild a torn throat with neck_resurf.py. GATE: bake miss well under 1.0. On very dark skin
-  the skin-texel thresholds reject everything (band man: miss 1.0): tune NR_HUE / NR_DARK first.
-- STEP: hands: drop the scan hand and wrist, use the D hand (hand_swap.py), WELD it (HS_WELD_MM 3),
-  gain-match its skin to the scan hand. Curl fingers in the idle pose (POSE_FINGERS_CURL 12).
+- STEP: rebuild a torn throat with neck_resurf.py (cut plane NR_DROP_CM .4 under the chin, NR_TILT 32;
+  .4 also covers a ragged low-poly jaw underside; NR_TILT 40 opened the neck front). NOTE: the printed
+  "NR_BAKE miss" is always 1.000 while NR_BLUR > 0 (blur mode marks every texel invented), so it is no gate.
+  GATE instead: NR_GAIN close to 1 (each channel .8-1.2) and a flat-colour render (region_shot FLAT=...)
+  of the jaw in low 3/4 profile with no flaps. On very dark skin tune NR_HUE / NR_BH_DARK first.
+- GATE: find any shard's owner by raycasting the render pixel (/tmp-style probe: cam.json + ray_cast) or
+  region_shot IDPASS=1 (per object) / IDPASS=mat (per scan material) before fixing anything.
+- STEP: hands: drop the scan hand and wrist, use the D hand (hand_swap.py, HAND_SRC = a rig whose dress_body
+  still has hands, e.g. ama_dressed_v1_rig). WELD it (HS_WELD_MM 1; 3 collapsed faces into holes) plus a
+  2.5 mm tip weld (split nail tips). Tone: gain-match to the scan hand x HS_TONE .8 (scan hand texels sit
+  lighter than the face: pale pink hands), soften knuckle marks (HS_DETAIL .55). Then hand_shape.py (last
+  chain step): the D fingers do NOT lie on the figure's finger bones, so axes come from vertex PCA; fingers
+  thicker (HSH_FAT 1.25) and shorter (HSH_LEN .88), fan closed (SPREAD .6), relaxed curl 8,10,6 (a strong
+  end-joint curl reads as hooked claws), rounded tips (HSH_TIPFAT 1.3). Idle-pose finger curl on top is fine.
+- GATE: fingers from the side and back at 0.4 m: no pointed, split or hooked tips; no spidery fan.
 - GATE: judge skin under the game sky (env_late_afternoon.hdr), not grey studio light.
 
 ## 3. Hair
@@ -79,7 +90,12 @@ Scan and donor textures are of real people: never commit glbs or images that car
 ## 7. Phone pack (face thread)
 - STEP: build_phone2.sh: lock_weights, pad_tex, swap_tex, split_head, weld + meshopt simplify (never
   Blender collapse decimate on UV-split meshes), join_cards, game_pack. LOD0 about 60k, LOD1 about 18k.
-- GATE: the LOD1 neck, skirt and hair don't vanish (THIN_MIN per mesh).
+- STEP: thin the matte hair shell first (shell_dec.py .4 / .25: meshopt can't reduce its loose islands);
+  simplify SEL '^ama_(hands|back|wrap)' (a modelled wrap left out of SEL stays 8.5k tris).
+- GATE: the LOD1 neck, skirt, tunic neckline and hair don't vanish or tear (THIN_MIN per mesh, Ama LOD1:
+  'skirt:.06,neck_skin:.7,coat_ama_long:.12'; lower coat values tore a V notch into the neckline).
+- GATE: 8-side sheets of BOTH raw LODs (raw_lod*.glb: Blender can't read meshopt) before sending;
+  Ama v8 = LOD0 51.7k, LOD1 17.9k (agole ku2jai 420c0ac).
 
 ## Status by person (21 Dec)
 - Ama: launch v7b at 6 m+. Open close-up items: jaw underside, headwrap, finger shape, moccasin shape.
