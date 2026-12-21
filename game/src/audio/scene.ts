@@ -14,7 +14,7 @@ const HERDS = [
 // each chapter's own cue; free roam gets the valley piece
 const CUE: Record<string, { id: string; gain: number; at: number; rest: number }> = {
   '1': { id: 'root', gain: 0.55, at: 6, rest: 120 }, '2': { id: 'lesson', gain: 0.5, at: 4, rest: 90 },
-  '4': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '': { id: 'valley', gain: 0.5, at: 25, rest: 150 },
+  '4': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '3': { id: 'valley', gain: 0.55, at: 2, rest: 0 }, '': { id: 'valley', gain: 0.5, at: 25, rest: 150 },
 };
 
 /** footsteps from distance walked: a step every stride metres (longer when running), surface chosen by the scene */

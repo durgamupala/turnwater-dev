@@ -30,19 +30,26 @@ export const STORY: Record<string, Story> = {
   ch4: {
     intro: ['The green storm.', 'Lightning has only ever taken from the band. Tonight you choose where it lands.',
       'Each choice teaches the valley something different. There is no right answer, and the valley will remember.'],
-    next: 'valley', done: 'Chapter 4 complete',
+    next: 'ch3', done: 'Chapter 3 complete',
     end: (o) => o === 'wood_store' ? { title: 'Fire that lasts', body: 'The wood store caught and burned all night. The band has its first lasting fire, and no winter fuel left. They will have to go out and find more.' }
       : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
+  ch3: {
+    intro: ['The storm has passed. The band has fire, and does not mean to lose it.', 'Where they carry it decides who they become.',
+      'You hold a Ripple stone. Set it down, and watch fifty years happen.'],
+    next: 'valley', done: 'Chapter 4 complete',
+    end: (o) => ({ title: o === 'river' ? 'The people of the bend' : o === 'high' ? 'The watchers on the high ground' : 'The herders of the plain',
+      body: 'This is the future you kept. Fifty years of fire, and a band that remembers a walker who came out of the storm.' }),
+  },
 };
-const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
+const LAUNCH_END = 'The Night of Torches comes next. The Unturner is coming for the future you kept.';
 
 const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean));
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));
@@ -99,7 +106,7 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   if (outcome) { const c = choices(); c[id] = outcome; local.set('choices', JSON.stringify(c)); }
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
-  const last = id === 'ch4';
+  const last = id === 'ch3';
   o.innerHTML = `<div class="k">${esc(st.done)}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
     <div class="b">${nx ? `<a class="pri" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
     ${id === 'highward' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
