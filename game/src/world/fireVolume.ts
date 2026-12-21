@@ -19,6 +19,9 @@ const FLAME_FS = `
   // flame "fuel" field: > 0 inside the burning gas
   float field(vec3 p, out float heat){
     float y = p.y / uH; float t = uT;
+    // cheap reject first (most samples in the box are nowhere near the flame): saves the noise on a phone GPU
+    float dmin = 9.; for (int i = 0; i < 4; i++){ vec4 r = uRoots[i]; if (r.w > 0.) dmin = min(dmin, length(p.xz - r.xz)); }
+    if (dmin > .19 + .015 + .12 + .3 * y || y > 1.25) { heat = 0.; return -1.; }
     // buoyant turbulence: big slow sway low down, fast small tearing higher up
     vec3 q = p * vec3(13., 3.8, 13.) - vec3(0., t * 3.8, 0.);
     vec2 w = vec2(fbm3(q * .55 + vec3(0., 0., t * .3)), fbm3(q * .55 + vec3(4.2, 1.3, -t * .3))) - .5;
