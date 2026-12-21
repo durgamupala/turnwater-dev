@@ -1,0 +1,1 @@
+{"fwd":[0,-1,0],"smooth":[{"al":[0.7,1.0],"zf":[0.8,1.0],"iters":30,"lam":0.7,"feather":0.04}],"keep_clips":["idle","alert","walk","trot"]}

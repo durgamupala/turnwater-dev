@@ -34,6 +34,8 @@ for R in SPEC['regions']:
   if 'al' in R: vm &= inside(al, R['al'])
   if 'zf' in R: vm &= inside(zf, R['zf'])
   if 'z_m' in R: vm &= inside(zm, R['z_m'])
+  if 'lat_abs' in R:   # metres from the body midline (sheath/underside between the legs)
+    lat = V @ np.cross(F, [0, 0, 1.0]); vm &= np.abs(lat - np.median(lat)) < R['lat_abs']
   if 'side' in R:   # lateral half: +1 / -1 along cross(F, up)
     lat = V @ np.cross(F, [0, 0, 1.0]); vm &= (lat - np.median(lat)) * R['side'] > 0
   mask = Image.new('L', (W, H), 0); dr = ImageDraw.Draw(mask); nf = 0
