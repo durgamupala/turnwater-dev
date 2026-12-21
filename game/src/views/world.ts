@@ -19,6 +19,7 @@ import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
 import { RippleChapter, rippleSites } from '../era1/ripple';
 import { ForgettingChapter } from '../era1/forgetting';
+import { FirstFiresChapter } from '../era1/firstFires';
 import { valleySound } from '../audio/scene';
 import { ultra, ULTRA_Q } from '../tier';
 
@@ -78,7 +79,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-  if (!q.has('shot') && !r3) document.body.append(holdBtn);   // Ripple has no Hold
+  const ch6q = q.get('ch') === '6';   // chapter 6 is a strategy view: no Hold, no Echo, no walking
+  if (!q.has('shot') && !r3 && !ch6q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
   // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
   let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; });
   const letGo = (e: PointerEvent) => { if (holdId === -1 || e.pointerId === holdId) { powers.holding = false; holdId = -1; } };
@@ -124,6 +126,13 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ?ch=3: chapter "Ripple" (after the storm: set the stone at a place, watch fifty years, keep or rewind)
   const ch3 = r3 ? await RippleChapter.load(terrain, day, () => sky.ev) : null; let ch3Drive = !!ch3; const still = new THREE.Vector3(CAMP.x, 0, CAMP.z);
   if (ch3) { scene.add(ch3.group); (window as any).__ch3 = ch3; ch3.camera = camera; }
+  // ?ch=6: chapter 6 "First Fires" (crane up to a strategy view; mark needs, the band builds; first snow tests the camp)
+  const ch6 = ch6q ? await FirstFiresChapter.load(terrain, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
+  if (ch6) { scene.add(ch6.group); (window as any).__ch6 = ch6; ch6.camera = camera; const rc = new THREE.Raycaster(); const el = renderer.domElement;
+    const ray = (x: number, y: number) => { rc.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); return rc.ray; };
+    el.addEventListener('pointerdown', (e) => ch6.down(e)); el.addEventListener('pointermove', (e) => ch6.move(e));
+    el.addEventListener('pointerup', (e) => ch6.up(e, ray)); el.addEventListener('pointercancel', (e) => ch6.up(e, () => new THREE.Ray()));
+    el.addEventListener('wheel', (e) => { e.preventDefault(); ch6.wheel(e.deltaY); }, { passive: false }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
@@ -132,7 +141,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('echo')) await startEcho();
   if (q.get('echo') !== '0') {
     const eb = document.createElement('button'); eb.textContent = 'ECHO'; Object.assign(eb.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-    if (!q.has('shot') && !r3) document.body.appendChild(eb);
+    if (!q.has('shot') && !r3 && !ch6q) document.body.appendChild(eb);
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
@@ -146,7 +155,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
     sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
-    const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
+    const mv = ch6 ? { x: 0, y: 0, z: 0 } : ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     // wading: water slows you; past chest depth (1.1 m) the river stops you (no swimming yet)
     const wet = (x: number, z: number) => Math.max(0, terrain.waterAt(x, z) - terrain.heightAt(x, z));
@@ -159,16 +168,6 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
-    camera.position.copy(pos);
-    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ');
-    // Ripple flies its own camera; the world streams (terrain LOD, grass, trees) around it. Once a future is kept the
-    // player stands in that new camp, facing its fire
-    if (ch3 && ch3Drive) { if (ch3.drive(camera, dtReal)) { pos.x = camera.position.x; pos.z = camera.position.z; }
-      else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], st = ch3.standPoint(new THREE.Vector2(camera.position.x, camera.position.z));
-        pos.set(st.x, 0, st.y); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
-        ctl.yaw = Math.atan2(-(S.x - pos.x), -(S.z - pos.z)); ctl.pitch = -0.12; camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); } }
-    shake(camera, dtReal);
-    if (!fly) sound.update(dtReal, camera, ch3Drive ? still : pos, day ? day.hour : null, powers.holding, echoOn);   // no footsteps while Ripple flies the camera
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }

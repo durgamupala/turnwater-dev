@@ -38,17 +38,28 @@ export const STORY: Record<string, Story> = {
   ch5: {
     intro: ['The first frost.', 'The band has fire now, and its first tools. Tonight they begin to vanish. Not stolen: forgotten. The Unturner is cutting what they have learned.',
       'He stands outside time, so Hold only slows him. While time is held, tap what is fading to keep it.'],
-    next: 'ch3', done: 'Chapter 4 complete',
+    next: 'ch6', done: 'Chapter 4 complete',
     end: (o) => { const [c, n] = (o ?? 'none-0').split('-'), kept = `You kept ${n} of the 6 things he cut first. `,
       glass = ' By the cold hearth he left something behind: a sliver of glass, still warm, with a child\u2019s handprint in it. Nobody on Veyra will make glass for thousands of years.';
       return c === 'blades' ? { title: 'The songs are gone', body: kept + 'The band can still make blades, but nobody remembers the old songs. The flute lies by the fire and nobody knows what it is for.' + glass }
         : c === 'songs' ? { title: 'The blades are gone', body: kept + 'The flute still plays and the band still sings, but nobody remembers how to knap a blade. They will have to learn it again, the slow way.' + glass }
         : { title: 'Both forgotten', body: kept + 'The last cut took the knapping stones and the flute together. The band is quieter now, and its hands are empty.' + glass }; },
   },
+  ch6: {
+    intro: ['The first snow is coming.', 'For the first time, see the band from above. They need warmth, shelter and food to get through the winter.',
+      'You never tell them what to build. Mark what they need, and watch them work out how.'],
+    next: 'ch3', done: 'Chapter 5 complete',
+    end: (o) => { const [short, fam] = (o ?? 'held-alone').split('-'), joined = fam === 'joined';
+      const famLine = joined ? ' Two families wintered as one band, the biggest the valley has ever seen.' : ' The family you turned away was never seen again.';
+      const orbit = ' From orbit tonight, Veyra is dark except for one small light: yours.';
+      if (short === 'held') return { title: 'The camp holds', body: 'Snow on every roof, smoke from every fire, food enough for the dark months.' + famLine + orbit };
+      const lack = short.split('+').map((n) => ({ warmth: 'warmth', shelter: 'shelter', food: 'food' } as Record<string, string>)[n] ?? n).join(' and ');
+      return { title: 'A hard winter', body: `The camp ran short of ${lack}. Some of the band will not see the spring, and the ones who do will build differently next time.` + famLine + orbit }; },
+  },
   ch3: {
     intro: ['Winter has passed. The band kept its fire, and some of what it nearly forgot.', 'Where they carry that fire now decides who they become.',
       'You hold a Ripple stone. Set it down, and watch fifty years happen.'],
-    next: 'valley', done: 'Chapter 5 complete',
+    next: 'valley', done: 'Chapter 6 complete',
     end: (o) => ({ title: o === 'river' ? 'The people of the bend' : o === 'high' ? 'The watchers on the high ground' : 'The herders of the plain',
       body: 'This is the future you kept. Fifty years of fire, and a band that remembers a walker who came out of the storm.' }),
   },
@@ -60,7 +71,7 @@ const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean))
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));

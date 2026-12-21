@@ -13,7 +13,7 @@ export class Controls {
     addEventListener('keydown', (e) => { this.keys.add(e.code); this.run = e.shiftKey; });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); this.run = e.shiftKey; });
     el.addEventListener('pointerdown', (e) => {
-      el.setPointerCapture(e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already-ended pointer */ }
       if (e.pointerType === 'touch' && e.clientX < innerWidth / 2 && !this.stick) this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       else this.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
