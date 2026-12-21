@@ -3754,25 +3754,12 @@
    "photo_query": "prehistoric leather shoes reconstruction | moccasins | oil:Moccasin",
    "focus_z": 0.04,
    "cam_dist": 0.9,
-   "sole": {
-    "mm": 0.6,
-    "overhang": -0.003,
-    "bevel": 0.0015,
-    "col": [
-     0.2,
-     0.14,
-     0.09
-    ],
-    "rough": 0.85,
-    "name": "rawhide",
-    "band": 0.004
-   },
    "pucker": {
     "w": 0.62,
     "back": 0.36,
     "len": 0.28,
     "pitch": 0.012,
-    "amp": 0.0008,
+    "amp": 0.0018,
     "welt": 0.002
    },
    "tris": 80000,
@@ -3811,7 +3798,17 @@
       0.078
      ]
     ],
-    "seams": []
+    "seams": [
+     {
+      "kind": "heelseam",
+      "to": 0.12,
+      "depth": 0.0007,
+      "width": 0.0014,
+      "lift": 0.0002,
+      "stitch": 0.0025
+     }
+    ],
+    "heel_round": 0.025
    },
    "folds": {
     "amp": 0.0,

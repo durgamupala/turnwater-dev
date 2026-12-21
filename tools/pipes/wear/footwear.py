@@ -188,7 +188,13 @@ def last_source(spec, R):
     Rr = _gauss1(mx, S.get('smooth_u', 2.0)); Rr = np.maximum(Rr, raw)
     Rr = _gauss1(Rr.T, S.get('smooth_a', 1.2), wrap=True).T; Rr = np.maximum(Rr, raw * 0.999)
     # ends close round: the first and last ring shrink toward their centre
-    Rr[0] *= 0.25; Rr[-1] *= 0.2
+    Rr0 = Rr.copy(); Rr[0] *= 0.25; Rr[-1] *= 0.2
+    HR = S.get('heel_round', 0.0)   # 21 Dec (Ama moccasins): one shrunk end ring pinched the heel into an X crease;
+    if HR > 0:                       # round the back over HR metres instead (quarter-ellipse radius profile)
+      for i, u in enumerate(us):
+        x = (u - us[0]) / HR
+        if x >= 1: break
+        Rr[i] = Rr0[i] * max(0.22, math.sqrt(max(0.0, 1 - (1 - x) ** 2)))
     bm = bmesh.new(); V = []
     for i, u in enumerate(us):
       row = []
