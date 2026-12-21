@@ -15,7 +15,7 @@ for (const site of ['river', 'high', 'plain']) {
   res.push(await p.evaluate(() => ({ site: window.__ch3.site, phase: window.__ch3.phase, built: window.__ch3.built.length, storm: window.__ch3.storm.kind, bowls: window.__ch3.built.filter((b) => b.obj.userData.id === 'clay_bowl_fired').length })));
   if (site !== 'plain') { await p.evaluate(() => window.__ch3.rewind()); await frames(2); }
 }
-await p.evaluate(() => window.__ch3.keep()); await p.waitForTimeout(2500);
+await p.evaluate(() => window.__ch3.keep()); await p.waitForFunction(() => window.__done, null, { timeout: 60000 }).catch(() => {});
 const done = await p.evaluate(() => window.__done);
 console.log(JSON.stringify({ res, done }), errs.join('; '));
 await b.close();
