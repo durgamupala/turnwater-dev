@@ -19,6 +19,7 @@ await tapPin(choice); await p.waitForTimeout(800); await snap('5aim');
 await p.evaluate(() => { window.__e4.powers.holding = false; });
 await p.waitForFunction(() => window.__e4.hidden, null, { timeout: 60000 }); await p.waitForTimeout(2500); await snap('6after');
 await p.waitForTimeout(3000); await snap('7after');
+if (choice === 'past') { await p.waitForFunction(() => window.__e4.landT > 0.5, null, { timeout: 120000 }).catch(() => {}); await snap('7ripple'); }
 await p.waitForFunction(() => window.__done, null, { timeout: 300000 }).catch(() => errs.push('NO tw:complete'));
 await p.waitForTimeout(1500); await snap('8end');
 console.log('done', JSON.stringify(await p.evaluate(() => window.__done)), 'errors', errs.length, errs.slice(0, 5).join(' | '));

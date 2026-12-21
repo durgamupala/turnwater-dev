@@ -161,7 +161,7 @@ export class HiddenIdea {
   private un!: Unmaking; private loco!: Model; private holder = new THREE.Group(); private wagons: { g: THREE.Group; m: Model }[] = []; private dist = 0;
   private wheels: { o: THREE.Object3D; r: number; c: THREE.Vector3; p0: THREE.Vector3; q0: THREE.Quaternion }[] = []; private chest = new THREE.Vector3(); private idea: THREE.Group | null = null; private ideaSpin = new THREE.Group(); private ideaU = { uIdea: { value: 0 } }; private ideaMats: THREE.Material[] = [];
   private halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  private embers = new Glints(140, [1.0, 0.3, 0.04], 0.085, 0.8, 0.6); private trail = new Glints(380, [1.0, 0.38, 0.07], 0.06, 1.6, -0.2); private ripples: THREE.Mesh[] = []; private landT = -1; private emitAcc = 0; private trailAcc = 0; private snake = new THREE.Vector3(); private snakeDir = new THREE.Vector3(); private rumble = 0; private passed = false;
+  private embers = new Glints(140, [1.0, 0.3, 0.04], 0.085, 0.8, 0.6); private trail = new Glints(380, [1.0, 0.38, 0.07], 0.085, 1.6, -0.2); private ripples: THREE.Mesh[] = []; private landT = -1; private emitAcc = 0; private trailAcc = 0; private snake = new THREE.Vector3(); private snakeDir = new THREE.Vector3(); private rumble = 0; private snakeAcc = 0; private landLight = new THREE.PointLight(0xff7a2a, 0, 9, 2); private passed = false;
   private hull: THREE.Object3D | null = null; private hullMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, fog: false }); /* a translucent silhouette: additive light vanishes on a bright sky */ private sky = new THREE.Vector3(); private pastAt = new THREE.Vector3();
   private frontLight = new THREE.PointLight(0xff6a1e, 0, 7, 2); private hud = document.createElement('div'); private hudKey = ''; private label = document.createElement('div'); private voice = document.createElement('div');
   private pins: { kind: 'idea' | Hide; el: HTMLDivElement }[] = []; private wasHeld = false; private heal = 0; private ideaFly = 0; private flyFrom = new THREE.Vector3(); private ideaK = 0;
@@ -214,13 +214,13 @@ export class HiddenIdea {
     for (const o of drop) { const L = o.parent as THREE.LOD; if (L && (L as any).isLOD) { const i = L.levels.findIndex((l) => l.object === o); if (i >= 0) L.levels.splice(i, 1); } o.removeFromParent(); }
     // the scan lies flat, dial up (+y), case 50 mm across centred on the origin: stand the dial toward the viewer
     ig.position.set(0, -0.008, 0); const flat = new THREE.Group(); flat.add(ig); flat.rotation.x = Math.PI / 2;
-    c.ideaSpin.add(flat); c.idea = new THREE.Group(); c.idea.add(c.ideaSpin); c.idea.userData.k = 0.34 / 0.05;   // ~34 cm across: reads from the player's spot c.idea.scale.setScalar(c.idea.userData.k); c.idea.visible = false;
+    c.ideaSpin.add(flat); c.idea = new THREE.Group(); c.idea.add(c.ideaSpin); c.idea.userData.k = 0.46 / 0.05;   // ~46 cm across: reads from the player's spot c.idea.scale.setScalar(c.idea.userData.k); c.idea.visible = false;
     c.halo.scale.setScalar(1.6); c.halo.renderOrder = 2; c.group.add(c.idea, c.halo); c.halo.visible = false;
-    c.group.add(c.embers.points, c.trail.points);
+    c.group.add(c.embers.points, c.trail.points, c.landLight);
     for (let k = 0; k < 2; k++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: haloTex(true), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4 }));
       r.rotation.x = -Math.PI / 2; r.visible = false; r.renderOrder = 2; c.ripples.push(r); c.group.add(r); }
     // PAST: the ground by the line, where the idea sinks into the valley's roots (toward Ama's time); FUTURE: Highward's ghost
-    c.pastAt.set(vx + 7.5, 0, vz - 0.3); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
+    c.pastAt.set(vx + 11, 0, vz + 0.8); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
     const camY = terrain.heightAt(vx, vz); c.sky.set(vx + 700, camY + 200, vz - 20);
     // light under the hot front
     c.group.add(c.frontLight);
@@ -305,7 +305,7 @@ export class HiddenIdea {
     if (this.idea) { this.idea.visible = this.halo.visible = this.found && this.ideaFly < 1; const K = this.idea.userData.k as number;
       if (this.found) { this.ideaK = Math.min(1, this.ideaK + dtReal * 1.5);
         // it rises out of the chest and drifts a little toward the player, turning slowly in the light
-        const home = this.chest.clone().add(new THREE.Vector3(0, 0.5 + 0.85 * this.ideaK + 0.06 * Math.sin(this.t * 1.7), 0)); if (this.camera) home.lerp(new THREE.Vector3(this.camera.position.x, home.y, this.camera.position.z), 0.28 * this.ideaK);
+        const home = this.chest.clone().add(new THREE.Vector3(0, 0.5 + 0.85 * this.ideaK + 0.06 * Math.sin(this.t * 1.7), 0)); if (this.camera) home.lerp(new THREE.Vector3(this.camera.position.x, home.y, this.camera.position.z), 0.36 * this.ideaK);
         if (!this.hidden) { this.idea.position.copy(home); const g = 1 - Math.pow(1 - this.ideaK, 3); this.idea.scale.setScalar(K * Math.max(0.01, g)); if (this.aim) { const to = (this.aim === 'future' ? this.sky : this.pastAt).clone().sub(home).normalize(); this.idea.position.addScaledVector(to, 0.3 * (0.6 + 0.4 * Math.sin(this.t * 3))); } }
         else { const dur = this.hidden === 'future' ? 2.6 : 1.5; this.ideaFly = Math.min(1, this.ideaFly + dtReal / dur); const u = this.ideaFly * this.ideaFly;
           if (this.hidden === 'future') { this.idea.position.lerpVectors(this.flyFrom, this.sky, u); this.idea.scale.setScalar(K * (1 + u * 30)); }
@@ -323,11 +323,12 @@ export class HiddenIdea {
     // Ama's camp, sinking as it goes
     if (this.landT >= 0) { this.landT += dtReal;
       this.ripples.forEach((r, k) => { const u = (this.landT - k * 0.45) / 1.9; r.visible = u > 0 && u < 1; if (!r.visible) return; const R = 0.6 + 7 * Math.sqrt(u);
-        r.position.set(this.pastAt.x, this.terrain.heightAt(this.pastAt.x, this.pastAt.z) + 0.06, this.pastAt.z); r.scale.setScalar(R * 2);
-        (r.material as THREE.MeshBasicMaterial).color.setRGB(1.0, 0.45, 0.12).multiplyScalar(e * 0.9 * (1 - u) * (1 - u)); });
-      if (this.landT < 3.2) { const sp = 9; const step = sp * dtReal; this.snake.addScaledVector(this.snakeDir, step); this.snakeDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(this.landT * 5) * 0.06);
+        r.position.set(this.pastAt.x, this.terrain.heightAt(this.pastAt.x, this.pastAt.z) + 0.14, this.pastAt.z); r.scale.setScalar(R * 2);
+        (r.material as THREE.MeshBasicMaterial).color.setRGB(1.0, 0.36, 0.07).multiplyScalar(e * 2.0 * (1 - u) * (1 - u)); });
+      this.landLight.position.set(this.pastAt.x, this.terrain.heightAt(this.pastAt.x, this.pastAt.z) + 0.5, this.pastAt.z); this.landLight.intensity = 14 * e * Math.max(0, 1 - this.landT / 2.6) * (0.85 + 0.15 * Math.sin(this.t * 30));
+      if (this.landT < 4.5) { const sp = 4; const step = sp * dtReal; this.snake.addScaledVector(this.snakeDir, step); this.snakeDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(this.landT * 5) * 0.06);
         const g = this.terrain.heightAt(this.snake.x, this.snake.z) + 0.07 - Math.max(0, this.landT - 1.4) * 0.12;
-        for (let k = 0; k < 4; k++) this.trail.emit(new THREE.Vector3(this.snake.x + (Math.random() - 0.5) * 0.35, g, this.snake.z + (Math.random() - 0.5) * 0.35), new THREE.Vector3(0, -0.05, 0), 1.0 + Math.random() * 1.2); } }
+        this.snakeAcc += dtReal * 110; for (; this.snakeAcc >= 1; this.snakeAcc -= 1) this.trail.emit(new THREE.Vector3(this.snake.x + (Math.random() - 0.5) * 0.35, g, this.snake.z + (Math.random() - 0.5) * 0.35), new THREE.Vector3(0, -0.05, 0), 1.0 + Math.random() * 1.2); } }
     this.trail.update(dtReal, e * 0.8, this.t);
     // Highward's ghost: faint until the idea is found, bright once the idea lives there
     const hk = this.hidden === 'future' ? 0.4 + 0.3 * this.ideaFly : this.found ? (this.aim === 'future' ? 0.55 : 0.4) : 0.18;
