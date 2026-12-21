@@ -20,6 +20,7 @@ import { SparkChapter } from '../era1/spark';
 import { RippleChapter, rippleSites } from '../era1/ripple';
 import { ForgettingChapter } from '../era1/forgetting';
 import { FirstFiresChapter } from '../era1/firstFires';
+import { StormChapter } from '../era1/storm';
 import { valleySound } from '../audio/scene';
 import { ultra, ULTRA_Q } from '../tier';
 
@@ -133,6 +134,11 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     el.addEventListener('pointerdown', (e) => ch6.down(e)); el.addEventListener('pointermove', (e) => ch6.move(e));
     el.addEventListener('pointerup', (e) => ch6.up(e, ray)); el.addEventListener('pointercancel', (e) => ch6.up(e, () => new THREE.Ray()));
     el.addEventListener('wheel', (e) => { e.preventDefault(); ch6.wheel(e.deltaY); }, { passive: false }); }
+  // ?ch=7: chapter 7 "Weather of Ages" (storm wall; gusts throw camp things; Hold freezes rain and flight; tap to peg down)
+  const ch7 = q.get('ch') === '7' && camp ? await StormChapter.load(terrain, powers, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
+  if (ch7 && !q.has('look') && !q.has('at')) { const st = StormChapter.start(terrain, ch7.wind); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  if (ch7) { scene.add(ch7.group); (window as any).__ch7 = ch7; ch7.camera = camera; const rc = new THREE.Raycaster();
+    renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch7.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
@@ -163,11 +169,21 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
     ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal); ch3?.update(dt, dtReal);
+    ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
     if (ch5 && ch5.lookT > 0 && ch5.lookAt) { const L = ch5.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw));
       ctl.yaw += d * Math.min(1, dtReal * 3.2); ctl.pitch += (-Math.atan2(pos.y - L.y, Math.hypot(L.x - pos.x, L.z - pos.z)) * 0.7 - ctl.pitch) * Math.min(1, dtReal * 3); }   // turn toward the new cut
     (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
+    if (ch6) { ch6.update(dt, dtReal); pos.copy(ch6.frame(camera)); } else { camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); }   // First Fires flies its own strategy camera
+    // Ripple flies its own camera; the world streams (terrain LOD, grass, trees) around it. Once a future is kept the
+    // player stands in that new camp, facing its fire
+    if (ch3 && ch3Drive) { if (ch3.drive(camera, dtReal)) { pos.x = camera.position.x; pos.z = camera.position.z; }
+      else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], st = ch3.standPoint(new THREE.Vector2(camera.position.x, camera.position.z));
+        pos.set(st.x, 0, st.y); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
+        ctl.yaw = Math.atan2(-(S.x - pos.x), -(S.z - pos.z)); ctl.pitch = -0.12; camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); } }
+    shake(camera, dtReal);
+    if (!fly) sound.update(dtReal, camera, ch3Drive ? still : pos, day ? day.hour : null, powers.holding, echoOn);   // no footsteps while Ripple flies the camera
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
