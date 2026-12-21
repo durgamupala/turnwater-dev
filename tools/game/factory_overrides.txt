@@ -1,0 +1,11 @@
+# id sha256[:16] of the reviewed factory glb (handoff 1, 21 Dec 07:55 UTC)
+windbreak_brush 9733b3c58cc7cb31
+windbreak_hide 8de6294d07ce291b
+drying_rack e2e9d26948c45ec5
+drying_rack_fish ac270db163177840
+stone_fire_pit 8e3f391f7c3f99b3
+hide_tent 1faa5ef552e5f68a
+quern 4843f985540334db
+hand_axe 18b0cd9016d9569a
+knapping_kit a12383ac6ba3a3b2
+era4_locomotive 797a972e8088fe13
