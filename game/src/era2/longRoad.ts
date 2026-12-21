@@ -272,7 +272,7 @@ export class LongRoad {
     c.pivot.updateMatrixWorld(true); c.contact();
     c.motes = new Motes(blobTex!); c.group.add(c.motes.pts); c.road = new RoadRibbon(terrain, plan, c.group, far);
     // the day's load waiting beside the cart (camera side): a plank chest, a basket, a fired bowl
-    for (const [id, u, w, ry] of [['plank_chest', -3.3, 1.2, 0.5], ['reed_basket', -2.3, 1.9, 1.2], ['clay_bowl_fired', -3.0, 2.2, 0]] as [string, number, number, number][]) {
+    for (const [id, u, w, ry] of [['plank_chest', -3.3, 1.2, 0.5], ['reed_basket', -1.4, 1.3, 1.2], ['clay_bowl_fired', -3.0, 2.2, 0]] as [string, number, number, number][]) {
       const x = plan.ford.x + plan.across.x * u - plan.water.x * w, z = plan.ford.z + plan.across.y * u - plan.water.y * w;
       try { const m = await loadModel(id); settle(terrain, m, x, z, ry, 0.02); c.group.add(m.root); c.group.add(blobUnder(terrain, m.root, 0.4, 1.1)); } catch { /* */ } }
     // the boat waiting at the end of the river road
@@ -331,9 +331,9 @@ export class LongRoad {
     // front and the oxen and the cart come down toward it
     const b = this.plan.boat; let ux = b.x - p.x, uz = b.z - p.z; const bl = Math.hypot(ux, uz); if (bl < 1) { ux = h.x; uz = h.y; } else { ux /= bl; uz /= bl; }
     let nx = -uz, nz = ux; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // n: away from the water
-    let x = b.x + ux * 2.5 + nx * 5, z = b.z + uz * 2.5 + nz * 5;
+    let x = b.x + ux * 5 + nx * 3.5, z = b.z + uz * 5 + nz * 3.5;
     for (let k = 0; k < 12 && T.waterAt(x, z) > T.heightAt(x, z) - 0.3; k++) { x += nx; z += nz; }
-    const lx = b.x + (p.x - b.x) * 0.45, lz = b.z + (p.z - b.z) * 0.45;
+    const lx = b.x + (p.x - b.x) * 0.3, lz = b.z + (p.z - b.z) * 0.3;
     return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.7, lz) }; }
   /** set by the view: put the walker back at the opening spot facing the cart */
   home: (() => void) | null = null; atHome = false;
@@ -443,7 +443,7 @@ export class LongRoad {
     if (this.atHome && !this.saidHome) { this.saidHome = true; this.say('THREE ROOTS HELD \u2014 THE WHEEL GROWS BACK', 3.4); }
     // the cart: wheels erode with the cut; with the wheels going the bed slumps about the shafts' stand into the ford
     this.wheelPulse = Math.max(0, this.wheelPulse - dtReal * 0.4 * FXK);
-    for (const bm of this.beams) bm.update(dtReal * FXK, this.camera); this.motes?.update(dtReal, this.wheels.map((w) => ({ c: w.u.uC.value, ax: w.u.uAx.value })), this.restored ? 0 : this.cut, this.wheelR);
+    for (const bm of this.beams) { bm.update(dtReal * FXK, this.camera); if (this.chosen) bm.mesh.visible = false; }   // the beams have done their work once the road is chosen this.motes?.update(dtReal, this.wheels.map((w) => ({ c: w.u.uC.value, ax: w.u.uAx.value })), this.restored ? 0 : this.cut, this.wheelR);
     const frz = (held && !this.restored) || (this.locked && !this.done) ? 1 : 0;
     for (const w of this.wheels) { w.u.uCut.value = this.cut; w.u.uFrz.value = frz; w.u.uPulse.value = this.wheelPulse; w.u.uC.value.copy(w.hub).applyMatrix4(w.o.parent!.matrixWorld); w.u.uAx.value.copy(w.ax).transformDirection(w.o.parent!.matrixWorld); }
     const sl = THREE.MathUtils.smoothstep(this.cut, 0.25, 0.75);

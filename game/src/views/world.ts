@@ -125,6 +125,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ?ch=e3: era III opening "The Coast That Isn't Yet" (src/era3/coast.ts; coastal region, own Echo of the ship to come)
   const e3 = q.get('ch') === 'e3' ? await CoastChapter.load(terrain, powers, () => sky.ev, camera, renderer.domElement) : null; if (e3) { scene.add(e3.group); (window as any).__e3 = e3; e3.walker = pos; e3.ctl = ctl; }
   const e2 = e2plan ? await LongRoad.load(terrain, powers, () => sky.ev, e2plan) : null;
+  // a story or end card is up: the game loop is paused, so a timer (not the loop) steps the chapter's HUD, Hold and clock out of its way
+  let e2Card = false; if (e2plan) setInterval(() => { const c = !!document.querySelector('.fl'); if (c === e2Card) return; e2Card = c; holdBtn.style.display = c || e2?.restored ? 'none' : ''; const hc = document.getElementById('hud'); if (hc) hc.style.visibility = c ? 'hidden' : ''; if (e2) e2.cardUp = c; }, 150);
   if (e2) { scene.add(e2.group); (window as any).__e2 = e2; (window as any).__camp0 = CAMP; (window as any).__pos = pos; (window as any).__ctl = ctl; e2.camera = camera;
     e2.home = () => { const st = e2plan!.start, f = e2plan!.look; pos.set(st.x, terrain.heightAt(st.x, st.z) + eye, st.z); ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y, Math.hypot(f.x - pos.x, f.z - pos.z)) + 0.04; /* the cart a little under mid-frame */ e2.atHome = true; };
     if (!q.has('at')) { pos.set(e2plan!.start.x, terrain.heightAt(e2plan!.start.x, e2plan!.start.z) + eye, e2plan!.start.z); }
@@ -152,7 +154,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
     sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
-    if (e2) { const k = e2.fovPush(dtReal); if (k) { camera.fov -= k; camera.updateProjectionMatrix(); } const card = !!document.querySelector('.fl'); holdBtn.style.display = e2.restored || card ? 'none' : ''; e2.cardUp = card;
+    if (e2) { const k = e2.fovPush(dtReal); if (k) { camera.fov -= k; camera.updateProjectionMatrix(); } holdBtn.style.display = e2.restored || e2Card ? 'none' : '';
       const ev2 = e2.endView; if (ev2) { const k = Math.min(1, dtReal * 1.6); pos.x += (ev2.pos.x - pos.x) * k; pos.z += (ev2.pos.z - pos.z) * k; pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // the ending's own shot
        const fc = ev2.look; const ty = Math.atan2(-(fc.x - pos.x), -(fc.z - pos.z)); let dy = ty - ctl.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl.yaw += dy * Math.min(1, dtReal * 3); const tp = -Math.atan2(pos.y - fc.y, Math.hypot(fc.x - pos.x, fc.z - pos.z)); ctl.pitch += (tp - ctl.pitch) * Math.min(1, dtReal * 3); } }
     const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint

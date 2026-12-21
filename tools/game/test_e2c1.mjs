@@ -29,7 +29,7 @@ for (const [i, name] of [[0, 'quern'], [1, 'dugout'], [2, 'hull']]) {
   await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; const f = i === 0 ? { x: r.pos.x + (r.pos.x - window.__camp0.x), z: r.pos.z + (r.pos.z - window.__camp0.z) } : window.__e2.plan.ford, dx = r.pos.x - f.x, dz = r.pos.z - f.z, dl = Math.hypot(dx, dz) || 1, D = i === 0 ? 3.4 : i === 2 ? 7.5 : 5.5; P.x = r.pos.x - dx / dl * D; P.z = r.pos.z - dz / dl * D;   /* the quern from outside the village (hearth behind it), the boats arriving from the ford */ C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); C.pitch = i === 0 ? -0.34 : -0.2; }, i);
   await frames(3); await shot(`4_${i}_${name}_near`);
   // the tied beat from a step back and a little round, looking up a little so the thread of light rising from it reads
-  await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; const dx = P.x - r.pos.x, dz = P.z - r.pos.z, a = Math.atan2(dz, dx) + 0.35, d = Math.hypot(dx, dz) * 1.25; P.x = r.pos.x + Math.cos(a) * d; P.z = r.pos.z + Math.sin(a) * d; C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); C.pitch = -0.02; }, i);
+  await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; const dx = P.x - r.pos.x, dz = P.z - r.pos.z, a = Math.atan2(dz, dx) + 0.35, d = Math.hypot(dx, dz) * 1.25; P.x = r.pos.x + Math.cos(a) * d; P.z = r.pos.z + Math.sin(a) * d; C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); C.pitch = i === 0 ? -0.16 : -0.06; }, i);
   await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down();
   await p.waitForFunction((i) => window.__e2.roots[i].tied, i, { timeout: 300000 }); await p.mouse.up();
   await frames(1); await shot(`4_${i}_${name}_tied`);
@@ -41,6 +41,7 @@ await p.waitForFunction(() => window.__e2.restored, null, { timeout: 300000, pol
 await p.waitForSelector('button:has-text("OVER THE HILL")', { timeout: 120000 }); await shot('6_choice');
 await p.click(`button:has-text("${pick === 'hill' ? 'OVER THE HILL' : 'DOWN TO THE RIVER'}")`);
 await p.waitForFunction(() => window.__e2.rollT > 12, null, { timeout: 300000 }); await frames(6); await shot('7_roll');
+if (pick === 'river') { await p.waitForFunction(() => window.__e2.endT < 0, null, { timeout: 300000, polling: 50 }); await shot('7b_at_boat'); }   // the cart arrived at the boat
 await p.waitForSelector('#flEnd', { timeout: 300000 }); await p.waitForTimeout(1200); await shot('8_end');
 const tw = await p.evaluate(() => ({ twErrors: window.__twErrors ?? [], choices: localStorage.getItem('tw.choices'), done: localStorage.getItem('tw.done') }));
 errs.push(...tw.twErrors.map((e) => 'tw ' + e));
