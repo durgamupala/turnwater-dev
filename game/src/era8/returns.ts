@@ -5,10 +5,11 @@ import { TimePowers } from '../opening/uninvent';
 import { choices } from '../ui/flow';
 import { kick } from '../juice';
 import { makeStage, C } from './stage';
-import { Station, Root, cityInv, glow, dissolvable, MEND, CUT, type Front } from './remake';
+import { Station, Root, cityInv, glow, holdU, dissolvable, MEND, CUT, type Front } from './remake';
+import { Lamps } from './lights';
 import { audio } from '../audio/audio';
 
-// ERA VIII, HIGHWARD RETURNS: "The Remaking". The prologue, replayed at dusk with the player's history in it.
+// ERA VIII, HIGHWARD RETURNS: "The Remaking". The prologue, replayed at sunset (its last light) with the player's history in it.
 //   ?view=returns (or ?s=e8)   &nostory skips the story card; &e8=w2|bridge|choice jumps to a beat (tests, captures)
 // Beats (3-4 min): 1 the same city at the end of the same day, every station's root glowing down to the valley.
 // 2 the cut starts again (locomotive -> cart); new verb REMAKE: hold time, tap the thing, the dissolve runs backwards
@@ -46,51 +47,85 @@ export async function makeReturns(renderer: THREE.WebGLRenderer, look: Look) {
   // (the prologue faced the locomotive from the north rim; this time the whole choice and the bridge share one view)
   const SP = new THREE.Vector2(C.x + 16, C.z), F0 = new THREE.Vector2(1, 0), L0 = new THREE.Vector2(0, -1);
   const sight = (f: number, l: number) => new THREE.Vector2(SP.x + F0.x * f + L0.x * l, SP.y + F0.y * f + L0.y * l);
-  const LOCO = sight(13.5, 1.6);
-  const st = await makeStage(renderer, look, { time: 'dusk', at: [16, 0], face: [-90, -2.5] });
+  const LOCO = sight(15, 3.3);
+  const st = await makeStage(renderer, look, { time: 'sunset', at: [16, 0], face: [-90, -6], sunAt: 145 });
   const { scene, camera, city } = st; city.updateMatrixWorld(true); cityInv.value.copy(city.matrixWorld).invert();
   const R = roots();
 
-  // ---- stations (all in front of the spawn, so a portrait phone sees the whole choice without turning) ----
-  const PLACE: Record<Name, { at: THREE.Vector2; yaw: number; on?: string }> = {
-    rail: { at: LOCO.clone(), yaw: 1.3 },
-    phone: { at: sight(3.3, -0.75), yaw: 2.2, on: 'dining_table' },
-    kitchen: { at: sight(5.8, 1.15), yaw: -1.2, on: 'dining_table' },
-    flight: { at: sight(27, -4.6), yaw: 2.3 },
+  // ---- stations: a near table (the phone and the coffee machine side by side, read at arm's length), the locomotive
+  // mid-left, the jet far right behind it: one depth-staggered group a portrait phone sees whole without turning ----
+  const TABLE = sight(2.9, 0.1);
+  const PLACE: Record<Name, { at: THREE.Vector2; yaw: number; on?: boolean }> = {
+    rail: { at: LOCO.clone(), yaw: 0.38 },
+    phone: { at: sight(2.85, 0.42), yaw: -1.2, on: true },
+    kitchen: { at: sight(2.95, -0.38), yaw: -1.9, on: true },
+    flight: { at: sight(26, -7.2), yaw: 2.5 },
   };
+  let table: Promise<THREE.Object3D | null> | null = null;
+  const tableObj = () => (table ??= loadModel('dining_table').then((b) => { const y = st.deckAt(TABLE.x, TABLE.y); b.root.position.set(TABLE.x, y - b.box.min.y, TABLE.y); b.root.rotation.y = Math.PI / 2 + 0.06;
+    city.add(b.root); st.shadows.register(b.root); city.updateMatrixWorld(true); return b.root; }).catch(() => null));
   const stations = new Map<Name, Station>(); const rootOf = new Map<Name, Root>();
+  // the walker no longer passes through the plaza's things: circles (city frame x, z, radius) it is pushed out of
+  const solid: [number, number, number][] = [[TABLE.x, TABLE.y, 1.05]];
+  const solidBox = (o: THREE.Object3D, pad = 0) => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o).applyMatrix4(cityInv.value); const sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const r = Math.min(sz.x, sz.z) / 2 + pad, along = sz.x > sz.z ? 0 : 1, n = Math.max(1, Math.ceil(Math.max(sz.x, sz.z) / (2 * r)));
+    for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * (Math.max(sz.x, sz.z) - 2 * r); solid.push([c.x + (along === 0 ? t : 0), c.z + (along === 1 ? t : 0), r]); } };
   const addStation = async (n: Name) => {
-    const p = PLACE[n]; const s = await Station.load(n, CHAIN[n], LABEL[n]); let y = st.deckAt(p.at.x, p.at.y);
-    if (p.on) { try { const b = await loadModel(p.on); b.root.position.set(p.at.x, y - b.box.min.y, p.at.y); b.root.rotation.y = p.yaw; city.add(b.root); st.shadows.register(b.root); city.updateMatrixWorld(true);
-      const off = n === 'phone' ? [0.18, 0.12] : [0.12, -0.15]; p.at.x += off[0]; p.at.y += off[1];
-      const top = new THREE.Raycaster(new THREE.Vector3(p.at.x, y + 3, p.at.y).applyMatrix4(city.matrixWorld), new THREE.Vector3(0, -1, 0)).intersectObject(b.root, true)[0]; y = top ? city.worldToLocal(top.point.clone()).y : y + b.box.max.y - b.box.min.y; } catch { /* stands on the deck */ } }
+    const p = PLACE[n]; const s = await Station.load(n, CHAIN[n], LABEL[n]);
+    let y = st.deckAt(p.at.x, p.at.y);
+    if (!p.on) { const c = s.models[0].box.getCenter(new THREE.Vector3()).applyAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw); p.at.x -= c.x; p.at.y -= c.z; }   // place by the form's middle, not its file origin (deck height taken there too)
+    if (p.on) { const b = await tableObj(); if (b) { const top = new THREE.Raycaster(new THREE.Vector3(p.at.x, y + 3, p.at.y).applyMatrix4(city.matrixWorld), new THREE.Vector3(0, -1, 0)).intersectObject(b, true)[0]; if (top) y = city.worldToLocal(top.point.clone()).y; } }
     s.group.position.set(p.at.x, y, p.at.y); s.group.rotation.y = p.yaw; city.add(s.group); st.shadows.register(s.group); city.updateMatrixWorld(true);
-    stations.set(n, s); const r = makeRoot(n, s); rootOf.set(n, r); city.add(r.mesh);
+    if (!p.on) solidBox(s.models[0].root, n === 'flight' ? -2 : 0.1);
+    stations.set(n, s); const r = makeRoot(n, s); rootOf.set(n, r); city.add(r.mesh, r.ribbon);
     if (q.has('dbg')) console.log('station', n, s.models.map((m) => m.size.toArray().map((v) => v.toFixed(2)).join('x')).join(' | '));
   };
   // a root: along the deck from the station to the nearest rim, over the edge, down to the camp in the valley 2 km below
   const midW = st.midW; const valleyY = midW.y - 2000;
   const ENDS: Record<Name, [number, number]> = { rail: [-14, 6], kitchen: [10, 14], phone: [4, -12], flight: [-6, -20] };
   function makeRoot(n: Name, s: Station) {
-    const p = s.group.position; const a = ({ rail: 1.2, kitchen: 1.5, phone: 1.8, flight: 2.1 } as Record<Name, number>)[n]; const dir = new THREE.Vector2(Math.cos(a), Math.sin(a));   // out over the south rim, where the opening shot sees them const dir = new THREE.Vector2(Math.cos(a), Math.sin(a));
-    // (on the deck itself a root read as a grey rod lying on the asphalt, and Hold's grey wash drains it: the deck stays clean)
-    let last = new THREE.Vector3(p.x, 370, p.z);
-    for (let d = 2; d < 160; d += 1) { const x = p.x + dir.x * d, z = p.z + dir.y * d; const y = deckY(x, z); if (y === null) break; last = new THREE.Vector3(x, y, z); }
+    const p = s.group.position; const a = ({ rail: 1.25, kitchen: 0.95, phone: 1.12, flight: 1.45 } as Record<Name, number>)[n]; const dir = new THREE.Vector2(Math.cos(a), Math.sin(a));   // forward-right, out over the south rim, where the opening shot sees them
+    // on the deck: a glowing seam in the paving from the station's foot to the rim (flat, additive: it reads as light, not a rod)
+    let last = new THREE.Vector3(p.x, 370, p.z); const deck: THREE.Vector3[] = [new THREE.Vector3(p.x, st.deckAt(p.x, p.z) + 0.035, p.z)];
+    const ph = n.length * 1.7;   // a root wanders: a slow lateral meander (it grew, nobody drew it)
+    for (let d = 1; d < 160; d += 1) { const w = Math.sin(d * 0.55 + ph) * 0.5 * Math.min(1, d / 4) + Math.sin(d * 0.21 + ph * 2) * 0.9 * Math.min(1, d / 8);
+      const x = p.x + dir.x * d - dir.y * w, z = p.z + dir.y * d + dir.x * w; const y = deckY(x, z); if (y === null) break; last = new THREE.Vector3(x, y, z); deck.push(new THREE.Vector3(x, y + 0.035, z)); }
     const out = new THREE.Vector3(dir.x, 0, dir.y); const pts: THREE.Vector3[] = [];
     pts.push(last.clone().addScaledVector(out, 3).add(new THREE.Vector3(0, -1.2, 0)), last.clone().addScaledVector(out, 9).add(new THREE.Vector3(0, -14, 0)), last.clone().addScaledVector(out, 26).add(new THREE.Vector3(0, -80, 0)), last.clone().addScaledVector(out, 50).add(new THREE.Vector3(0, -220, 0)));
     const end = new THREE.Vector3(midW.x + ENDS[n][0], valleyY, midW.z + ENDS[n][1]);
     for (const k of [0.25, 0.55, 0.85]) { const m = pts[pts.length - 1].clone().lerp(end, k); m.x += Math.sin(k * 9 + n.length) * 30 * (1 - k); m.z += Math.cos(k * 7 + n.length) * 30 * (1 - k); pts.push(m); }
     pts.push(end);
-    return new Root(pts, 0.55, 8);
+    return new Root(pts, 0.55, 8, deck);
   }
   const rcD = new THREE.Raycaster(); rcD.firstHitOnly = true;
   function deckY(x: number, z: number) { const w = new THREE.Vector3(x, 600, z).applyMatrix4(city.matrixWorld); rcD.set(w, new THREE.Vector3(0, -1, 0)); rcD.far = 400;
     const isl = city.children.filter((o) => o.name === 'hw_district_island'); const h = rcD.intersectObjects(isl, true)[0]; return h ? city.worldToLocal(h.point.clone()).y : null; }
+  // ---- plaza life at last light: deck lamps, a cafe of frozen tables and chairs with lamps lit, bicycles left for the
+  // evening. Kept to the sides of the sight line so the stations stay clear; streamed after __ready ----
+  const lamps = new Lamps(); city.add(lamps.group);
+  for (const [f, l] of [[8.5, 3.7], [8.5, -3.7], [21, 4.6], [21, -4.6], [33, 4.6], [33, -4.6], [-4, 5.2], [-4, -5.2]] as [number, number][]) { const v = sight(f, l); lamps.add(v.x, st.deckAt(v.x, v.y), v.y); solid.push([v.x, v.y, 0.2]); }
+  const dressPlaza = async () => {
+    const put = async (id: string, spots: [number, number, number][], onTop?: (o: THREE.Object3D, top: number) => void) => { try { const m = await loadModel(id);
+      for (const [f, l, yaw] of spots) { const v = sight(f, l); const g = m.root.clone(true); g.position.set(v.x, st.deckAt(v.x, v.y) - m.box.min.y, v.y); g.rotation.y = yaw; city.add(g); st.shadows.register(g); onTop?.(g, g.position.y + m.box.max.y); solid.push([v.x, v.y, Math.max(0.35, Math.min(1.1, Math.max(m.size.x, m.size.z) / 2))]); } } catch (e) { console.warn('e8 plaza: skip', id, (e as Error).message); } };
+    const cafe: [number, number, number][] = [[12, -3.3, 0.35], [14.6, -5.3, 1.1], [17.2, -3.5, 2.0]];
+    const tops: THREE.Vector3[] = [];
+    await put('dining_table', cafe, (o, top) => tops.push(new THREE.Vector3(o.position.x, top, o.position.z)));
+    await put('dining_chair', cafe.flatMap(([f, l, yaw]) => [0, Math.PI].map((a): [number, number, number] => { const t = yaw + Math.PI / 2 + a, r = 0.75; return [f + Math.cos(t) * r, l - Math.sin(t) * r, t - Math.PI / 2]; })));
+    try { const lm = await loadModel('table_lamp'); lm.root.traverse((o) => { const mm = o as THREE.Mesh; if (!mm.isMesh) return; const mt = mm.material as THREE.MeshStandardMaterial; if (/shade|bulb/i.test(mt.name)) { mt.emissive = new THREE.Color(1, 0.6, 0.3); mt.userData.e8lamp = true; } });
+      for (const p of tops) { const g = lm.root.clone(true); g.position.set(p.x + 0.15, p.y - lm.box.min.y - 0.005, p.z - 0.1); city.add(g); }
+      lampMats = []; lm.root.traverse((o) => { const mt = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (mt?.userData?.e8lamp && !lampMats.includes(mt)) lampMats.push(mt); }); } catch { /* unlit tables */ }
+    const yawF = Math.atan2(-1, 0); await put('era5_bicycle', [[6.6, -2.2, yawF + 0.2], [7.4, -2.6, yawF + 0.25]]);
+    await put('dining_chair', [[3.85, 0.45, Math.PI / 2 + 0.1], [3.9, -0.5, Math.PI / 2 - 0.15]]);
+  };
+  let lampMats: THREE.MeshStandardMaterial[] = [];
   await addStation('rail');
   const later = (async () => { if (!q.has('e8now') && !shot) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
-    for (const n of ['phone', 'kitchen', 'flight'] as Name[]) { try { await addStation(n); } catch (e) { console.warn('e8: station skipped', n, (e as Error).message); } } })();
+    for (const n of ['phone', 'kitchen', 'flight'] as Name[]) { try { await addStation(n); } catch (e) { console.warn('e8: station skipped', n, (e as Error).message); } }
+    if (q.get('dress') !== '0') await dressPlaza(); })();
   if (shot || q.has('e8now')) { await later; await st.streamIn; }
 
+  // the undo's cut-back camera: where it stands for each station (sight f, l), clear of the plaza dress
+  const CUTCAM: Partial<Record<Name, [number, number]>> = { flight: [18.5, -13], rail: [17.5, 9.8], phone: [0.9, 0.6], kitchen: [0.9, -0.5] };
   // ---- the bridge's own front (cut from the middle outward, remade from the rims back in) ----
   let brF: Front | null = null; const brMid = st.bridgePos.x + (20.5 + 143.5) / 2, brHalf = (143.5 - 20.5) / 2;
   const bridgeReady = () => { if (brF || !st.bridge) return !!brF; brF = { uOn: { value: 0 }, uSide: { value: 1 }, uFront: { value: -0.15 }, uA: { value: brMid }, uB: { value: brHalf }, uMid: { value: 1 }, uNs: { value: 0.35 }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uCol: { value: CUT.clone() }, uEw: { value: 0.006 } };   // a thin edge: a 2 m band burnt the glass deck white
@@ -199,11 +234,12 @@ export async function makeReturns(renderer: THREE.WebGLRenderer, look: Look) {
       p.classList.toggle('go', can); (p.firstChild as HTMLElement).textContent = s!.remaking ? 'REMAKING' : LABEL[n][Math.min(s!.step + (s!.anim && !s!.remaking ? 1 : 0), LABEL[n].length - 1)] ?? ''; }
   };
 
-  // intro: from out beside the island, low, the roots hanging into the dusk, up and in onto the deck (6.5 s, tap skips)
-  // intro: out past the south-west rim at deck height, island A's keel and its four roots falling away into the dusk;
-  // in over the rim and round the south-east corner of the south tower onto the deck (path checked clear of both towers)
-  const wide0 = new THREE.Vector3(C.x - 120, 400, C.z + 190), wideC = new THREE.Vector3(C.x + 45, 392, C.z + 50);
-  const look0 = new THREE.Vector3(C.x + 10, 330, C.z + 40), lookL = new THREE.Vector3(LOCO.x + 10, 371, LOCO.y);
+  // intro (7 s, tap skips): out in the south-west air with the low sun behind the towers (both islands, the lit windows,
+  // the roots hanging off the south rim toward the valley), then in over the rim onto the deck
+  // path: a slow drift outside the south-west rim (the island whole, towers against the sun), then low over the south
+  // rim at railing height and in onto the deck (the green roofs stay a thin band under the horizon, never the subject)
+  const introPts = [new THREE.Vector3(C.x - 215, 450, C.z + 205), new THREE.Vector3(C.x - 110, 404, C.z + 150), new THREE.Vector3(C.x - 15, 377.5, C.z + 98), new THREE.Vector3(C.x + 12, 374, C.z + 30)];
+  const look0 = new THREE.Vector3(C.x + 10, 382, C.z - 10), lookL = new THREE.Vector3(LOCO.x + 10, 375, LOCO.y);
   const introFix = q.get('e8intro'); let introAcc = 0; let intro = introFix ? 0 : shot || q.has('at') || q.has('look') || q.has('nointro') || q.has('e8') ? 1 : 0, introT0 = 0, lastU = 0;
   if (!shot) addEventListener('pointerdown', () => { if (intro > 0.15) intro = 1; }, { once: false });
   const bez = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, u: number) => a.clone().multiplyScalar((1 - u) ** 2).addScaledVector(b, 2 * u * (1 - u)).addScaledVector(c, u * u);
@@ -239,7 +275,8 @@ export async function makeReturns(renderer: THREE.WebGLRenderer, look: Look) {
     city.updateMatrixWorld(true); cityInv.value.copy(city.matrixWorld).invert();
     // the cut runs on held time, the remaking on the player's (real) time
     for (const s of stations.values()) s.update(s.remaking || s.gone ? dtReal : dt);
-    for (const [n, r] of rootOf) { r.target = phase === 'intro' ? 1 : 0.6; r.update(dtReal, tReal); }
+    holdU.value = look.hold; lamps.update(); for (const m of lampMats) m.emissiveIntensity = 1.3 * glow.value;
+    for (const [, r] of rootOf) { r.target = phase === 'intro' ? 1.1 : holding ? 1.6 : 0.85; r.update(dtReal, tReal); }
 
     // ---- beats ----
     if (phase === 'intro') {
@@ -292,9 +329,14 @@ export async function makeReturns(renderer: THREE.WebGLRenderer, look: Look) {
       if (pt > 0.4 && pt - dtReal <= 0.4) say('The bridge remakes itself. Highward holds.', 3.4);
       if (pt > 3.6 && pt - dtReal <= 3.6) { locked = false; kick(0.3, '#fff3e0');
         // a cut back to the deck: the thing they chose to save first goes, root and all
-        const s = stations.get(cost!); if (s) { const w = s.group.getWorldPosition(new THREE.Vector3()); const back = new THREE.Vector3(C.x + 16, 0, C.z).applyMatrix4(city.matrixWorld); const dir = w.clone().sub(back).setY(0).normalize();
-          const at = w.clone().addScaledVector(dir, -Math.max(3.5, s.models[s.step].size.length() * 0.7)); at.y = 2.2 + city.position.y + st.deckAt(...([at.clone().applyMatrix4(cityInv.value)].map((v) => [v.x, v.z])[0] as [number, number])) + st.eye; st.pos.copy(at);
-          const d = w.clone().sub(at); st.ctl.yaw = Math.atan2(-d.x, -d.z); st.ctl.pitch = Math.atan2(d.y + s.models[s.step].size.y * 0.4 - 0.2, Math.hypot(d.x, d.z)); }
+        // framed on the form's own middle (station origins sit off-centre since forms are placed by their middle), from
+        // the spawn's side so the camera always stands on the plaza between the player's start and the thing
+        const s = stations.get(cost!); if (s) { const m = s.models[s.step]; const bb = new THREE.Box3().setFromObject(m.root); const w = bb.getCenter(new THREE.Vector3()); const sz = bb.getSize(new THREE.Vector3());
+          const back = new THREE.Vector3(C.x + 16, 0, C.z).applyMatrix4(city.matrixWorld); const dir = w.clone().sub(back).setY(0); const far = dir.length(); dir.normalize();
+          const dist = Math.min(far, Math.max(2.2, Math.max(sz.x, sz.z) * 1.15)); const spot = CUTCAM[cost!]; let at = w.clone().addScaledVector(dir, -dist);
+          if (spot) { const sw = toW(new THREE.Vector3(sight(...spot).x, 0, sight(...spot).y)); const dv = sw.sub(w).setY(0).normalize(); at = w.clone().addScaledVector(dv, Math.max(2.2, Math.max(sz.x, sz.z) * (innerWidth < innerHeight ? 1.45 : 0.95) * (cost === "flight" ? 0.72 : 1))); }   // hand-picked bearings keep lamps, planters and bicycles out of the shot
+          const loc = at.clone().applyMatrix4(cityInv.value); at.y = city.position.y + st.deckAt(loc.x, loc.z) + st.eye + THREE.MathUtils.clamp(sz.y * 0.35, 0.15, 2.2); st.pos.copy(at);
+          const d = w.clone().sub(at); st.ctl.yaw = Math.atan2(-d.x, -d.z); st.ctl.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)) - 0.05; }
         say(`The price: ${R[cost!].lost} never happened.`, 4.5); }
       if (pt > 4.4 && pt - dtReal <= 4.4) { stations.get(cost!)?.vanish(); rootOf.get(cost!)?.cutOff(); }
       if (pt > 8.5 && !faded) { faded = true; dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['Highward holds.', `${cap(R[cost!].lost)} is gone from your people\u2019s history.`, 'Something else will grow where it stood.'], ms: 1600 } }));
@@ -313,15 +355,23 @@ export async function makeReturns(renderer: THREE.WebGLRenderer, look: Look) {
     st.cine = null;
     if (intro < 1) {
       { const nowT = performance.now(); if (!introT0) introT0 = nowT; else if (nowT - lastU > 1500) introT0 += nowT - lastU; lastU = nowT; }
-      introAcc += dtReal; intro = introFix ? Number(introFix) : Math.min(1, Math.max(introAcc / 7, (performance.now() - introT0) / 7000)); const u = intro * intro * (3 - 2 * intro);
-      st.cine = (cam) => { const end = st.pos.clone(); const p = bez(toW(wide0), toW(wideC), end, u); cam.position.copy(p);
+      introAcc += dtReal; intro = introFix ? Number(introFix) : Math.min(1, Math.max(introAcc / 7, (performance.now() - introT0) / 7000)); const u0 = intro * intro * (3 - 2 * intro), u = u0 < 0.45 ? u0 * 0.8 : u0 < 0.62 ? 0.36 + (u0 - 0.45) / 0.17 * 0.44 : 0.8 + (u0 - 0.62) / 0.38 * 0.2;   // brisk over the rim (the lawns are a blur, the city is the subject)
+      st.cine = (cam) => { const end = st.pos.clone(); const p = new THREE.CatmullRomCurve3([...introPts.map(toW), end], false, 'centripetal').getPoint(u); cam.position.copy(p);
         const ahead = end.clone().add(new THREE.Vector3(0, 0, -30).applyEuler(new THREE.Euler(st.ctl.pitch, st.ctl.yaw, 0, 'YXZ')));
-        cam.lookAt(bez(toW(look0), toW(lookL), ahead, Math.min(1, u * 1.15))); };
+        cam.lookAt(bez(toW(look0), toW(lookL), ahead, Math.min(1, Math.max(0, u - 0.25) / 0.75 * 1.1))); };
       if (intro > 0.05 && intro - dtReal / 7 <= 0.05) say('Highward. The day it fell.', 3.2);
     }
+    if (st.walk && !st.fly && st.cine === null) { const lp = st.pos.clone().applyMatrix4(cityInv.value); let moved = false;
+      for (const [x, z, r] of solid) { const dx = lp.x - x, dz = lp.z - z, d = Math.hypot(dx, dz), R = r + 0.3; if (d < R && d > 1e-4) { lp.x = x + dx / d * R; lp.z = z + dz / d * R; moved = true;
+        // head-on (walking straight at it): slide round it toward the bridge side instead of stopping dead
+        const fx = -Math.sin(st.ctl.yaw), fz = -Math.cos(st.ctl.yaw); if (-(dx * fx + dz * fz) / d > 0.8) { const sgn = (dx * -fz + dz * fx) >= 0 ? 1 : -1; lp.x += -fz * sgn * 0.6 * dtReal * 2.2; lp.z += fx * sgn * 0.6 * dtReal * 2.2; } } }
+      if (moved) { const w = lp.applyMatrix4(city.matrixWorld); st.pos.x = w.x; st.pos.z = w.z; } }
     st.update(dtReal, t, holding);
     if ((lineT -= dtReal) < 0) line.style.opacity = '0';
     line.classList.toggle('up', phase === 'choice'); drawHud(); drawPins(); holdBtn.style.display = phase === 'intro' || phase === 'choice' || phase === 'undo' || phase === 'fall' || phase === 'end' ? 'none' : '';
+    // exposure floor: the low sun in frame pins the meter at its -2 EV limit and the deck went to silhouettes; last light
+    // should still read (the sky can bloom a little instead)
+    if (intro >= 1 && (phase === 'w1' || phase === 'w2' || phase === 'w2end' || phase === 'walk')) look.exposureEv = Math.max(look.exposureEv, st.sky.ev - Number(q.get('evfloor') ?? 1.25));
     glow.value = Math.pow(2, -look.exposureEv);
   }
   return { scene, camera, update };

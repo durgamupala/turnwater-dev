@@ -13,8 +13,8 @@ export const cityInv = { value: new THREE.Matrix4() };
 export const glow = { value: 1 };   // views set 2^-exposureEv each frame (display-relative glow, like every glow in the game)
 export const CUT = new THREE.Color(2.2, 1.05, 0.38), MEND = new THREE.Color(0.55, 1.25, 2.6);
 
-export interface Front { uOn: { value: number }; uSide: { value: number }; uFront: { value: number }; uA: { value: number }; uB: { value: number }; uMid: { value: number }; uNs: { value: number }; uAx: { value: THREE.Vector3 }; uCol: { value: THREE.Color }; uEw?: { value: number } }
-const front = (): Front => ({ uOn: { value: 0 }, uSide: { value: 1 }, uFront: { value: 0 }, uA: { value: 0 }, uB: { value: 1 }, uMid: { value: 0 }, uNs: { value: 4 }, uAx: { value: new THREE.Vector3(0, 1, 0) }, uCol: { value: CUT.clone() }, uEw: { value: 0.03 } });
+export interface Front { uOn: { value: number }; uSide: { value: number }; uFront: { value: number }; uA: { value: number }; uB: { value: number }; uMid: { value: number }; uNs: { value: number }; uAx: { value: THREE.Vector3 }; uCol: { value: THREE.Color }; uEw?: { value: number }; uTop?: { value: number } }
+const front = (): Front => ({ uOn: { value: 0 }, uSide: { value: 1 }, uFront: { value: 0 }, uA: { value: 0 }, uB: { value: 1 }, uMid: { value: 0 }, uNs: { value: 4 }, uAx: { value: new THREE.Vector3(0, 1, 0) }, uCol: { value: CUT.clone() }, uEw: { value: 0.03 }, uTop: { value: 9 } });
 
 /** give every mesh under root its own material copy carrying the two-way dissolve, driven by u */
 export function dissolvable(root: THREE.Object3D, u: Front) {
@@ -23,11 +23,11 @@ export function dissolvable(root: THREE.Object3D, u: Front) {
     const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mt) => {
       const c = (mt as THREE.MeshStandardMaterial).clone();
       c.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, { uEw: { value: 0.03 } }, u, { uCity: cityInv, uGlowE8: glow });
+        Object.assign(sh.uniforms, { uEw: { value: 0.03 }, uTop: { value: 9 } }, u, { uCity: cityInv, uGlowE8: glow });
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vE8; uniform mat4 uCity;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvE8 = (uCity * modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vE8; uniform float uOn, uSide, uFront, uA, uB, uMid, uNs, uGlowE8, uEw; uniform vec3 uAx, uCol; float e8Edge = 0.0;
+          varying vec3 vE8; uniform float uOn, uSide, uFront, uA, uB, uMid, uNs, uGlowE8, uEw, uTop; uniform vec3 uAx, uCol; float e8Edge = 0.0;
           float e8N(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float n = dot(i, vec3(1.0, 57.0, 113.0));
             vec4 a = fract(sin(vec4(n, n+1.0, n+57.0, n+58.0)) * 43758.5453), b = fract(sin(vec4(n+113.0, n+114.0, n+170.0, n+171.0)) * 43758.5453);
             vec4 m = mix(a, b, f.z); vec2 k = mix(m.xy, m.zw, f.y); return mix(k.x, k.y, f.x); }`)
@@ -35,9 +35,11 @@ export function dissolvable(root: THREE.Object3D, u: Front) {
           if (uOn > 0.5) {
             float d = dot(vE8, uAx);
             float h = uMid > 0.5 ? abs(d - uA) / max(uB, 1e-3) : (d - uA) / max(uB - uA, 1e-3);
-            float f = h + (e8N(vE8 * uNs) - 0.5) * 0.12 - uFront;
+            float hn = h + (e8N(vE8 * uNs) - 0.5) * 0.12; float f = hn - uFront;
             if (f * uSide < 0.0) discard;
-            e8Edge = 1.0 - smoothstep(0.0, uEw, abs(f));
+            // a cut form also burns down from its top (uTop), so no slab of it is left hanging over the ancestor
+            if (uSide > 0.0 && hn > uTop) discard;
+            e8Edge = max(1.0 - smoothstep(0.0, uEw, abs(f)), uSide > 0.0 ? 1.0 - smoothstep(0.0, uEw, abs(hn - uTop)) : 0.0);
           }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCol * uGlowE8 * e8Edge;');
       };
@@ -77,7 +79,7 @@ export class Station {
   }
   /** the cost: the form standing now unmakes into nothing (its root is cut out of history) */
   vanish() { if (this.gone) return; this.anim = null; this.remakeTo = -1; this.gone = true; this.goneK = 0; for (let i = 0; i < this.models.length; i++) this.models[i].root.visible = i === this.step;
-    const m = this.models[this.step], f = this.fronts[this.step]; const b = this.boxOf([this.step]); f.uOn.value = 1; f.uSide.value = 1; f.uA.value = b.min.y; f.uB.value = b.max.y; f.uNs.value = 6 / Math.max(b.max.y - b.min.y, 0.05); f.uCol.value.copy(CUT); f.uFront.value = -0.1; m.root.traverse((o) => { o.castShadow = false; }); }
+    const m = this.models[this.step], f = this.fronts[this.step]; const b = this.boxOf([this.step]); f.uOn.value = 1; f.uSide.value = 1; f.uA.value = b.min.y; f.uB.value = b.max.y; f.uNs.value = 6 / Math.max(b.max.y - b.min.y, 0.05); f.uCol.value.copy(CUT); f.uFront.value = -0.1; f.uTop!.value = 9; m.root.traverse((o) => { o.castShadow = false; }); }
   private boxOf(ix: number[]) { const b = new THREE.Box3(); const inv = cityInv.value; for (const i of ix) { const r = this.models[i].root; const was = r.visible; r.visible = true; r.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(r).applyMatrix4(inv); b.union(bb); r.visible = was; } return b; }
   private begin(a: number, b: number, dur: number) { this.anim = { a, b, k: 0, dur }; this.models[a].root.visible = this.models[b].root.visible = true; this.style();
     if (b > a) { const p = new THREE.Box3().setFromObject(this.models[a].root).getCenter(new THREE.Vector3()); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y, z: p.z } })); } }
@@ -86,14 +88,15 @@ export class Station {
   /** front height for progress k: rising when unmaking, falling when remaking (ends pushed past the noise) */
   private fh(k: number, up: boolean) { const e = k * k * (3 - 2 * k); return up ? -0.12 + e * 1.24 : 1.12 - e * 1.24; }
   update(dt: number) {
-    if (this.gone && this.goneK >= 0) { this.goneK = Math.min(1, this.goneK + dt / 1.6); this.fronts[this.step].uFront.value = -0.12 + this.goneK * 1.24; if (this.goneK >= 1) { this.models[this.step].root.visible = false; if (this.shadow) this.shadow.visible = false; this.goneK = -1; } else if (this.shadow) (this.shadow.material as THREE.MeshBasicMaterial).opacity = 1 - this.goneK; return; }
+    if (this.gone && this.goneK >= 0) { this.goneK = Math.min(1, this.goneK + dt / 1.6); { const e = this.goneK * this.goneK * (3 - 2 * this.goneK); this.fronts[this.step].uFront.value = -0.12 + e * 1.24; this.fronts[this.step].uTop!.value = 1.12 - e * 0.62; } if (this.goneK >= 1) { this.models[this.step].root.visible = false; if (this.shadow) this.shadow.visible = false; this.goneK = -1; } else if (this.shadow) (this.shadow.material as THREE.MeshBasicMaterial).opacity = 1 - this.goneK; return; }
     const A = this.anim; if (!A) return;
     A.k = Math.min(1, A.k + dt / A.dur); const up = A.b > A.a; const fv = this.fh(A.k, up);
     this.fronts[A.a].uFront.value = this.fronts[A.b].uFront.value = fv;
+    { const e = A.k * A.k * (3 - 2 * A.k); this.fronts[Math.min(A.a, A.b)].uTop!.value = up ? 1.12 - e * 0.62 : 0.5 + e * 0.62; }   // remaking: the top comes back with the front (continuous when a cut is reversed mid-way)
     // sun shadow maps don't see the dissolve: hand the shadow from one form to the other half way
     const half = A.k > 0.5; this.models[A.a].root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = !half; }); this.models[A.b].root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = half; });
     if (A.k >= 1) {
-      this.models[A.a].root.visible = false; this.fronts[A.a].uOn.value = 0; this.fronts[A.b].uOn.value = 0; this.step = A.b; this.anim = null; this.fitShadow();
+      this.models[A.a].root.visible = false; this.fronts[A.a].uOn.value = 0; this.fronts[A.b].uOn.value = 0; this.fronts[A.a].uTop!.value = this.fronts[A.b].uTop!.value = 9; this.step = A.b; this.anim = null; this.fitShadow();
       if (this.remakeTo >= 0 && this.step > this.remakeTo) this.begin(this.step, this.step - 1, 0.7); else this.remakeTo = -1;
     }
   }
@@ -116,19 +119,35 @@ export class Station {
 // thread of light runs down through the deck, out under the island and 2 km down to the valley floor where era I was
 // played. Thin at the city, thickening with depth so it still reads from far off. A pulse climbs it when it is remade;
 // when a root is cut (the cost) it goes dark from the valley up.
+export const holdU = { value: 0 };   // Look's Hold wash (0..1): roots pre-compensate it, so held time makes them glow, not grey
 const rootVS = `varying float vT; varying float vR; attribute float aT; void main(){ vT = aT; vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vR = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
-const rootFS = `uniform float uK, uP, uCut, uG, uTime; uniform vec3 uCol; varying float vT; varying float vR;
+const rootHead = `uniform float uK, uP, uCut, uG, uTime, uHold; uniform vec3 uCol;
+  vec3 e8Hold(vec3 c){ float s = 0.55 * uHold / (1.0 - 0.55 * uHold); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(c * (1.0 + s) - s * l * vec3(0.86, 0.97, 1.18), 0.0); }`;
+const rootFS = `${rootHead} varying float vT; varying float vR;
   void main(){ if (vT < uCut) discard;
     float core = vR * vR;
     float shimmer = 0.75 + 0.25 * sin(vT * 90.0 - uTime * 3.0);
     float pulse = exp(-pow((vT - uP) * 14.0, 2.0)) * step(0.0, uP) * 2.0;
     float k = uK * (shimmer + pulse) * core * (0.6 + 0.4 * vT);
-    gl_FragColor = vec4(uCol * uG * k, 1.0); }`;
+    gl_FragColor = vec4(e8Hold(uCol * (1.0 + pulse * 0.6)) * uG * k, 1.0); }`;
+// the deck seam: a flat ribbon (aS = -1..1 across), bright core, soft falloff, a slow light running out toward the rim
+// drawn as a line facing the camera (side = tangent x view), never thinner than ~2 px: a flat strip vanished edge-on
+const ribVS = `attribute float aT; attribute float aS; attribute float aD; attribute vec3 aTan; varying float vT; varying float vS; varying float vD;
+  void main(){ vT = aT; vS = aS; vD = aD; vec4 wc = modelMatrix * vec4(position, 1.0); vec3 v = wc.xyz - cameraPosition; float dist = length(v); float w = max(0.075, dist * 0.004);
+    vec3 tg = normalize(mat3(modelMatrix) * aTan); vec3 sd = cross(tg, v / dist); sd = length(sd) > 1e-3 ? normalize(sd) : vec3(0.0, 1.0, 0.0);
+    wc.xyz += sd * aS * w; wc.y += w * 0.7; gl_Position = projectionMatrix * viewMatrix * wc; }`;
+const ribFS = `${rootHead} varying float vT; varying float vS; varying float vD;
+  void main(){ if (vT < uCut) discard;
+    float across = exp(-vS * vS * 5.0) * 0.35 + exp(-vS * vS * 40.0) * 0.9;
+    float run = 0.75 + 0.25 * sin(vD * 0.9 - uTime * 2.4);
+    float pulse = exp(-pow((vT - uP) * 14.0, 2.0)) * step(0.0, uP) * 2.5;
+    float k = uK * (run + pulse) * across * smoothstep(0.0, 0.5, vD);
+    gl_FragColor = vec4(e8Hold(uCol * (1.0 + pulse * 0.5)) * uG * k * 0.5, 1.0); }`;
 export class Root {
-  mesh: THREE.Mesh; u = { uK: { value: 0 }, uP: { value: -1 }, uCut: { value: 0 }, uG: glow, uTime: { value: 0 }, uCol: { value: new THREE.Color(1.0, 0.55, 0.16) } };
+  mesh: THREE.Mesh; ribbon: THREE.Mesh; u = { uK: { value: 0 }, uP: { value: -1 }, uCut: { value: 0 }, uG: glow, uHold: holdU, uTime: { value: 0 }, uCol: { value: new THREE.Color(1.0, 0.55, 0.16) } };
   private pulseT = -1; private cutT = -1; k = 0; target = 0.55;
-  constructor(pts: THREE.Vector3[], r0: number, r1: number) {
+  constructor(pts: THREE.Vector3[], r0: number, r1: number, deck: THREE.Vector3[] = []) {
     const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3); const N = 260, R = 6;
     const pos: number[] = [], aT: number[] = [], nrm: number[] = [], idx: number[] = [];
     const fr = curve.computeFrenetFrames(N, false);
@@ -139,6 +158,15 @@ export class Root {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: rootVS, fragmentShader: rootFS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
+    // deck ribbon (station -> rim), then a short drop over the rim edge into the tube's first point
+    const rp = deck.length ? [...deck, pts[0]] : []; const rpos: number[] = [], rT: number[] = [], rS: number[] = [], rD: number[] = [], rSd: number[] = [], rix: number[] = []; let dist = 0;
+    for (let i = 0; i < rp.length; i++) { const a = rp[Math.max(0, i - 1)], b = rp[Math.min(rp.length - 1, i + 1)]; const tg = b.clone().sub(a).setY(0).normalize();
+      if (i) dist += rp[i].distanceTo(rp[i - 1]);
+      for (const sgn of [-1, 1]) { rpos.push(rp[i].x, rp[i].y, rp[i].z); rSd.push(tg.x, 0, tg.z); rS.push(sgn); rD.push(dist); rT.push(1 - 0.004 * i / Math.max(1, rp.length - 1)); } }
+    for (let i = 0; i + 1 < rp.length; i++) { const a = i * 2; rix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rpos, 3)); rg.setAttribute('aT', new THREE.Float32BufferAttribute(rT, 1)); rg.setAttribute('aS', new THREE.Float32BufferAttribute(rS, 1)); rg.setAttribute('aD', new THREE.Float32BufferAttribute(rD, 1)); rg.setAttribute('aTan', new THREE.Float32BufferAttribute(rSd, 3)); rg.setIndex(rix);
+    this.ribbon = new THREE.Mesh(rg, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: ribVS, fragmentShader: ribFS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
+    this.ribbon.frustumCulled = false; this.ribbon.renderOrder = 2;
   }
   pulse() { this.pulseT = 0; }
   cutOff() { this.cutT = 0; }
@@ -146,6 +174,6 @@ export class Root {
     this.k += (this.target - this.k) * Math.min(1, dt * 2); this.u.uK.value = this.k; this.u.uTime.value = time;
     if (this.pulseT >= 0) { this.pulseT += dt; this.u.uP.value = this.pulseT / 2.2 * 1.2 - 0.1; if (this.pulseT > 2.4) { this.pulseT = -1; this.u.uP.value = -1; } }
     if (this.cutT >= 0) { this.cutT += dt; this.u.uCut.value = Math.min(1.01, this.cutT / 2.5); }
-    this.mesh.visible = this.k > 0.003 && this.u.uCut.value < 1;
+    this.mesh.visible = this.ribbon.visible = this.k > 0.003 && this.u.uCut.value < 1;
   }
 }

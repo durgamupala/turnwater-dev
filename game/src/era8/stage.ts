@@ -10,13 +10,14 @@ import { CAMP } from '../world/camp';
 import { farLand } from '../world/farland';
 import { highwardSound } from '../audio/scene';
 import { shake } from '../juice';
+import { litWindows, valleyLights, skyGrade } from './lights';
 
 (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 // Era VIII stage: Highward again, built exactly as the prologue builds it (src/views/highward.ts, copied 21 Dec rather
 // than hooked, so the prologue's file stays untouched while the game thread keeps editing it). What differs: the hour
-// (dusk by default, ?time= to change), no prologue cut / HUD / fall (src/era8/returns.ts runs this chapter's beats), and
+// (sunset by default, the sky turned to put the sun ahead-left of the deck road; ?time= to change), no prologue cut / HUD / fall (src/era8/returns.ts runs this chapter's beats), and
 // the plaza stations are placed by the chapter. Same frozen models, same first-load split (islands + towers first, the
 // bridge, plaza dress, hulls, mast and tram stream in after __ready), so the phone first load matches the prologue's.
 const RIM = new THREE.Vector3(194.08, 361.01, -97.3), STEP1 = new THREE.Vector3(20.5, 1.601, -5.9), STEP2 = new THREE.Vector3(143.5, 1.601, -5.9);
@@ -25,13 +26,19 @@ export const C = new THREE.Vector3(97.3, 0, -97.3);   // island A deck centre (c
 
 export type Stage = Awaited<ReturnType<typeof makeStage>>;
 
-export async function makeStage(renderer: THREE.WebGLRenderer, look: Look, opts: { time: string; at: [number, number]; face: [number, number] }) {
+export async function makeStage(renderer: THREE.WebGLRenderer, look: Look, opts: { time: string; at: [number, number]; face: [number, number]; sunAt?: number }) {
   const q = new URLSearchParams(location.search);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 40000);
   const sky = await loadSky(renderer, url(''), q.get('time') ?? opts.time, new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
-  scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 14000);
+  // last light: the sky turned so the low sun sits ahead-left of the deck road (opts.sunAt: bearing in degrees as atan2(z, x)
+  // of sky.sunDir; the light arrives from the opposite bearing, as the HDR's own sun does; ?sunat= to try others). Background, light probe and sun turn together (as era6/jetfall.ts).
+  { const want = THREE.MathUtils.degToRad(Number(q.get('sunat') ?? opts.sunAt ?? 120)); const now0 = Math.atan2(sky.sunDir.z, sky.sunDir.x); const th = now0 - want;
+    scene.backgroundRotation.set(0, th, 0); scene.environmentRotation.set(0, th, 0); sky.sunDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), th); }
+  scene.fog = new THREE.FogExp2(sky.horizon.clone().multiply(new THREE.Color(1.3, 0.86, 0.62)), 1 / 14000);
+  if (q.get('grade') !== '0') scene.add(skyGrade(sky.sunDir.clone().negate()));
+  scene.environmentIntensity = Number(q.get('envk') ?? 1.35);   // a little more sky fill: the deck reads in the low light (the prologue's high sun lit it directly)
   const terrain = await Terrain.load('valley'); scene.add(terrain.group, farLand(terrain));
   try { const water = await Water.load(terrain, url('regions/valley/')); scene.add(water.group); } catch { /* the valley reads without rivers */ }
 
@@ -71,8 +78,10 @@ export async function makeStage(renderer: THREE.WebGLRenderer, look: Look, opts:
   const brG = new THREE.Group(); brG.position.copy(bridgePos); city.add(brG); const brBox = new THREE.Box3();
   let bridge: Model | null = null;
   let tram: THREE.Object3D | null = null; const ropeA = new THREE.Vector3(islandB.x + 97.3 + 110, 372 + 22, islandB.z + 97.3), ropeB = new THREE.Vector3(980, 360 + 40, 40);
-  try { const tw = await loadModel('e8_highward_tower');
+  try { const tw = await loadModel('e8_highward_tower'); litWindows(tw.root);
     for (const island of [A, islB.root]) for (const pz of [-112.303, -82.297]) { const g = tw.root.clone(true); g.position.set(97.3, 370.24, pz); island.add(g); } } catch { /* pads stay bare */ }
+  litWindows(A); litWindows(islB.root);
+  scene.add(valleyLights(terrain));
   const rc = new THREE.Raycaster(); rc.firstHitOnly = true;
   city.updateMatrixWorld(true);
   /** deck height (city frame) under a city-frame x, z */
@@ -110,12 +119,12 @@ export async function makeStage(renderer: THREE.WebGLRenderer, look: Look, opts:
   const groundAt = (x: number, z: number, fromY: number) => { rc.set(new THREE.Vector3(x, fromY + 1.2, z), new THREE.Vector3(0, -1, 0)); rc.far = 6; const h = rc.intersectObjects(walkables, false)[0]; return h ? h.point.y : null; };
   const pos = new THREE.Vector3(at[0], 0, at[1]).add(city.position);
   { rc.set(new THREE.Vector3(pos.x, city.position.y + 500, pos.z), new THREE.Vector3(0, -1, 0)); rc.far = 1000; const h = rc.intersectObjects(walkables, false)[0]; pos.y = (h ? h.point.y : city.position.y + midW.y) + eye; }
-  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36); let first = true;
+  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.3); let first = true;
   terrain.update(pos);
   const sound = highwardSound({ tram: () => tram, onBridge: (p) => brBox.containsPoint(new THREE.Vector3(p.x, p.y - eye + 0.3, p.z)) });
 
   const st = {
-    scene, camera, sky, city, brG, brBox, get bridge() { return bridge; }, pos, ctl, eye, fly, deckAt, streamIn, shadows, midW, bridgePos,
+    meter, terrain, scene, camera, sky, city, brG, brBox, get bridge() { return bridge; }, pos, ctl, eye, fly, deckAt, streamIn, shadows, midW, bridgePos,
     /** set false to freeze walking (cinematic beats); the look stays free */
     walk: true,
     /** an override camera for cinematic beats: when set, update() places the camera from it instead of the walker */

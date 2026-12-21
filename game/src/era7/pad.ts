@@ -28,6 +28,8 @@ function concrete(tex: THREE.Texture, tint: number, scale: number) {
 }
 
 export interface Pad {
+  /** sky bounce added to the dark field round the pad (scene radiance) */
+  fill: THREE.Color;
   group: THREE.Group; arms: THREE.Group[]; floods: THREE.SpotLight[]; glows: THREE.Mesh[]; beams: THREE.Mesh[];
   /** emissive scale: radiance per display unit (2^-EV) and the floods' on-level 0..1 */
   setLights(emit: number, on: number, t: number): void;
@@ -44,6 +46,7 @@ export function glowMaterial(color: THREE.Color, soft = 2.2) {
 const quad = new THREE.PlaneGeometry(1, 1);
 
 export function buildPad(terrain: Terrain, at: THREE.Vector3, yaw: number, tex: THREE.Texture): Pad {
+  const groundU = { uL: { value: [] as THREE.Vector4[] }, uLC: { value: [] as THREE.Vector3[] }, uOn: { value: [1, 1] }, uK: { value: 1 }, uRoadX: { value: 0 }, uRoadW: { value: 0 }, uFill: { value: new THREE.Color(0.0, 0.0, 0.0) } };
   const group = new THREE.Group(); group.position.copy(at); group.rotation.y = yaw; group.updateMatrixWorld(true);
   const con = concrete(tex, 0x9a968e, 3.0), conDark = concrete(tex, 0x605c56, 3.0);
   // apron: a slab a little over the flattened ground, bevelled so its edge never floats or sinks into the relief
@@ -119,6 +122,61 @@ export function buildPad(terrain: Terrain, at: THREE.Vector3, yaw: number, tex: 
   for (let y = 7; y < H; y += 7) { const b = new THREE.Mesh(quad, glowMaterial(warm)); b.position.set(TOWER_X + W / 2 + 0.35, y + 1, (y % 14 ? 1 : -1) * 1.8); b.scale.setScalar(1.1); group.add(b); work.push(b); }
   for (const m of [...beacons, ...work, ...glows]) m.frustumCulled = false;
 
+  // ---- light on the ground: the apron, the service road and the lamp pools (portrait shows a lot of foreground) ----
+  // A grid draped on the levelled ground (above the apron slab inside its rim) that ADDS the light these lamps throw on
+  // the ground: E = I cos / d^2 from each lamp, times a concrete / dirt albedo, in scene radiance units (the same units the
+  // SpotLights use), so it meters with everything else. Pools fall off physically, with a soft shoulder under each head.
+  // Also the service road itself (a concrete strip from the apron to the blockhouse) with its own lamps.
+  const inv0 = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const groundLocal = (lx: number, lz: number) => { const w = group.localToWorld(new THREE.Vector3(lx, 0, lz)); const gy = terrain.heightAt(w.x, w.z); return new THREE.Vector3(w.x, gy, w.z).applyMatrix4(inv0).y; };
+  const lampsG: number[] = [], lampsCol: number[] = [];   // x, y, z, intensity (cd); colour 0 sodium, 1 white (switched with the floods)
+  const roadX = -7, roadW = 7;
+  { const rg: number[] = [], ri: number[] = []; const nz = 70, z0 = 76, z1 = 292;
+    for (let j = 0; j <= nz; j++) { const z = z0 + (z1 - z0) * j / nz; for (const sx of [-1, 1]) { const x = roadX + sx * roadW / 2; rg.push(x, Math.max(groundLocal(x, z), groundLocal(x + sx * 2, z)) + 0.09, z); } }
+    for (let j = 0; j < nz; j++) { const a = j * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(rg, 3)); g.setIndex(ri); g.computeVertexNormals();
+    const road = new THREE.Mesh(g, conDark); road.receiveShadow = true; group.add(road); }
+  const sodC = new THREE.Color(1, 0.55, 0.18), whiteC = new THREE.Color(1.0, 0.93, 0.82);
+  const nearLamps: THREE.Mesh[] = []; const nPole: THREE.BufferGeometry[] = [];
+  for (let z = 100; z < 215; z += 36) { const x = roadX - roadW / 2 - 1.2, gy = groundLocal(x, z);
+    nPole.push(box(0.2, 8, 0.2, x, gy + 4, z), box(1.8, 0.16, 0.26, x + 0.8, gy + 8, z));
+    const l = new THREE.Mesh(quad, glowMaterial(sodC)); l.position.set(x + 1.6, gy + 7.8, z); l.scale.setScalar(1.3); l.renderOrder = 6; l.frustumCulled = false; group.add(l); nearLamps.push(l);
+    lampsG.push(x + 1.6, gy + 7.8, z, 700); lampsCol.push(0); }
+  // low floods on the apron rim, aimed up at the vehicle; their spill pools the slab in front of it
+  const rimLamps: THREE.Mesh[] = [];
+  for (const [x, z] of [[-17, 62], [19, 60], [-58, 8], [60, 0]]) { const y = 0.5; const head = new THREE.Vector3(x, y + 1.0, z);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.6), new THREE.MeshStandardMaterial({ color: 0x232323, roughness: 0.6, metalness: 0.4 })); b.position.copy(head); b.lookAt(group.localToWorld(new THREE.Vector3(0, 30, 0))); b.rotateY(Math.PI); group.add(b);
+    nPole.push(box(0.5, 0.5, 0.5, x, y + 0.25, z));
+    const gl = new THREE.Mesh(quad, glowMaterial(whiteC)); gl.position.copy(head).add(new THREE.Vector3(-x, 30 - y, -z).normalize().multiplyScalar(0.45)); gl.scale.setScalar(1.6); gl.renderOrder = 6; gl.frustumCulled = false; group.add(gl); rimLamps.push(gl);
+    lampsG.push(head.x, head.y + 0.6, head.z, 700); lampsCol.push(1); }
+  // the tall masts' banks spill onto the ground around their feet, and the old road lamps out to the left
+  for (const [x, z, h] of mastSpots) { lampsG.push(x, h + 0.9, z, 2600); lampsCol.push(1); }
+  for (let s2 = 60; s2 < 175; s2 += 28) { lampsG.push(-30 + 1.4, groundLocal(-30, s2) + 8.8, s2, 900); lampsCol.push(0); }
+  { const NL = lampsG.length / 4; const gp: number[] = [], gi: number[] = []; const X0 = -95, X1 = 95, Z0 = -95, Z1 = 300, nx = 48, nz = 100;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + (X1 - X0) * i / nx, z = Z0 + (Z1 - Z0) * j / nz; const r = Math.hypot(x, z);
+      let y = groundLocal(x, z) + 0.14; if (r < 81.5) y = Math.max(y, 0.62); const onRoad = Math.abs(x - roadX) < roadW / 2 + 0.5 && z > 74; if (onRoad) y = Math.max(y, groundLocal(x, z) + 0.2);
+      gp.push(x, y, z); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; gi.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); g.setIndex(gi);
+    const L: THREE.Vector4[] = [], C: THREE.Vector3[] = [];
+    for (let i = 0; i < NL; i++) { L.push(new THREE.Vector4(lampsG[i * 4], lampsG[i * 4 + 1], lampsG[i * 4 + 2], lampsG[i * 4 + 3])); const c = lampsCol[i] ? whiteC : sodC; C.push(new THREE.Vector3(c.r, c.g, c.b)); }
+    groundU.uL.value = L; groundU.uLC.value = C;
+    const gm = new THREE.ShaderMaterial({ uniforms: groundU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      defines: { NL },
+      vertexShader: 'varying vec3 vP; varying float vR; void main(){ vP = position; vR = length(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec4 uL[NL]; uniform vec3 uLC[NL]; uniform float uOn[2]; uniform float uK; uniform float uRoadX, uRoadW; uniform vec3 uFill; varying vec3 vP; varying float vR;
+        void main(){ vec3 E = vec3(0.0);
+          for (int i = 0; i < NL; i++) { vec3 d = uL[i].xyz - vP; float d2 = dot(d, d); float c = d.y / sqrt(d2);
+            float on = uLC[i].b > 0.5 ? uOn[1] : uOn[0]; E += uLC[i] * uL[i].w * on * c / (d2 + 9.0); }
+          float alb = vR < 81.0 ? 0.26 : 0.12; if (abs(vP.x - uRoadX) < uRoadW * 0.5 && vP.z > 74.0) alb = 0.22;
+          vec3 col = (E * alb / 3.14159 + uFill * smoothstep(80.0, 120.0, vR)) * uK;   // + a little sky bounce on the dark field
+          // the edge of the grid fades out so it never shows as a shape
+          float edge = smoothstep(95.0, 80.0, abs(vP.x)) * smoothstep(-95.0, -80.0, vP.z) * smoothstep(300.0, 285.0, vP.z);
+          gl_FragColor = vec4(col * edge, 1.0); }` });
+    groundU.uRoadX.value = roadX; groundU.uRoadW.value = roadW;
+    const gmesh = new THREE.Mesh(g, gm); gmesh.renderOrder = 1; gmesh.frustumCulled = false; group.add(gmesh); }
+  if (nPole.length) { const np = new THREE.Mesh(mergeGeometries(nPole), new THREE.MeshStandardMaterial({ color: 0x3a3b3d, roughness: 0.6, metalness: 0.6 })); np.castShadow = true; group.add(np); }
+
   // sodium lamps along the service road to the blockhouse, and a town on the far shore (lights only, kilometres off)
   const far = new THREE.Group(); const sod = new THREE.Color(1, 0.55, 0.18); const roadLamps: THREE.Mesh[] = [];
   const poleG: THREE.BufferGeometry[] = []; const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
@@ -138,7 +196,7 @@ export function buildPad(terrain: Terrain, at: THREE.Vector3, yaw: number, tex: 
     fragmentShader: 'uniform float uK; varying vec3 vC; void main(){ vec2 d = gl_PointCoord * 2.0 - 1.0; float r = dot(d, d); if (r > 1.0) discard; gl_FragColor = vec4(vC * uK * exp(-r * 3.0), 1.0); }' });
   const town = new THREE.Points(tg2, townMat); town.frustumCulled = false; far.add(town);
 
-  return { group: Object.assign(group, { userData: { far } }), arms, floods, glows, beams,
+  return { fill: groundU.uFill.value, group: Object.assign(group, { userData: { far } }), arms, floods, glows, beams,
     setLights(emit, on, t) {
       for (const sp of floods) sp.intensity = 20000 * on;
       for (const g of glows) (g.material as THREE.ShaderMaterial).uniforms.uK.value = 26 * emit * on;
@@ -147,6 +205,9 @@ export function buildPad(terrain: Terrain, at: THREE.Vector3, yaw: number, tex: 
       for (const b of beacons) (b.material as THREE.ShaderMaterial).uniforms.uK.value = 9 * emit * blink;
       for (const b of work) (b.material as THREE.ShaderMaterial).uniforms.uK.value = 7 * emit;
       for (const b of roadLamps) (b.material as THREE.ShaderMaterial).uniforms.uK.value = 10 * emit;
+      for (const b of nearLamps) (b.material as THREE.ShaderMaterial).uniforms.uK.value = 10 * emit;
+      for (const b of rimLamps) (b.material as THREE.ShaderMaterial).uniforms.uK.value = 22 * emit * on;
+      groundU.uOn.value[0] = 1; groundU.uOn.value[1] = on;
       townMat.uniforms.uK.value = 3.0 * emit; townMat.uniforms.uPx.value = Math.max(1.5, devicePixelRatio * 1.4);
     } };
 }
