@@ -211,6 +211,8 @@ export class RippleChapter {
       if (!blocked) { best = p; break; } }
     return best;
   }
+  /** bottom of the objective list on screen (its band, measured, so safe areas and font sizes count) */
+  private hudBottom() { const r = this.hud.getBoundingClientRect(); return r.height ? r.bottom : 120; }
   /** test hook: run the current lapse to its end */
   finish() { if (this.phase === 'lapse') { this.t = SECS; } }
 
@@ -245,7 +247,10 @@ export class RippleChapter {
       const tried = this.tried.includes(k); pin.style.opacity = tried ? '0.45' : '1';
       (pin.firstChild as HTMLElement).textContent = (edge && sx < 0 ? '\u2039 ' : '') + NAMES[k] + (tried ? ' \u2713' : '') + (edge && sx > 0 ? ' \u203a' : ''); });
     { const placed: [number, number][] = []; for (const pin of this.pins) { if (pin.style.display === 'none') continue; const x = parseFloat(pin.style.left); let y = parseFloat(pin.style.top);
-      for (let k = 0; k < 4 && placed.some(([px, py]) => Math.abs(px - x) < 120 && Math.abs(py - y) < 26); k++) y -= 28; pin.style.top = `${y}px`; placed.push([x, y]); } }
+      // labels stay below the objective list (top safe area + ~120 px; landscape put HIGH GROUND on it): too high = step down, not up
+      const minY = this.hudBottom() + 46;   // pin y is the label's bottom edge (label ~40 px tall)
+      y = Math.max(y, minY); for (let k = 0; k < 4 && placed.some(([px, py]) => Math.abs(px - x) < 120 && Math.abs(py - y) < 26); k++) y += y - 28 < minY ? 28 : -28;
+      pin.style.top = `${y}px`; placed.push([x, y]); } }
     const step = this.phase === 'choose' ? 0 : this.phase === 'lapse' ? 1 : this.phase === 'result' ? 2 : 3, key = `${step}${this.stones}`;
     if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, t: string) => `${step > i ? '\u25c6' : '\u25c7'} ${t}`;
       this.hud.innerHTML = `RIPPLE \u00b7 ${'\u25cf'.repeat(this.stones)}${'\u25cb'.repeat(3 - this.stones)}<br>` + [mk(0, 'tap where the band carries the fire'), mk(1, 'watch fifty years'), mk(2, 'keep that future, or rewind')].join('<br>'); }
