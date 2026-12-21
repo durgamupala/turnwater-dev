@@ -27,6 +27,9 @@ class Camp(unittest.TestCase):
     self.assertLess(json.loads(m.group(1))['tris'], 16000, kind + ' over the camp prop budget')   # launch lead asked ~15k; the GO'd brush windbreak is 15.6k
     wr = run([B, '-b', '-P', os.path.join(QA, 'world_rules.py'), '--', g + '.wr.json', g, 'item'])
     self.assertIn('WORLD_RULES PASS', wr, kind + ':\n' + wr[-1500:])
+    if kind in ('windbreak_brush', 'windbreak_hide', 'drying_rack', 'drying_rack_fish', 'stone_fire_pit'):   # round 2: brass rods/wire, curtains, ash lid, rag fish
+      cg = run([B, '-b', '-P', os.path.join(QA, 'camp_gate.py'), '--', g])
+      self.assertIn('CAMP_GATE PASS', cg, kind + ':\n' + cg[-1500:])
     inv = run(['python3' if not os.environ.get('BPY_PYTHON') else os.environ['BPY_PYTHON'], os.path.join(QA, 'inverted.py'), g])
     self.assertIn('0 with inside-out shells', inv, kind + ':\n' + inv[-800:])
 for _k in KINDS:

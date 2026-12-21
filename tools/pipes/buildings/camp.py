@@ -62,6 +62,10 @@ def fbm(n, seed, oct_=5, base=4):
     out += amp * (a * (1 - f)[:, None] + b * f[:, None]); tot += amp; amp *= 0.5
   return out / tot
 
+def streaks(n, seed, k=0.08, base=16):
+  """fbm stretched along v (rows): hair lie / scraper strokes. Tiles: the m rows used wrap back to row 0."""
+  s2 = fbm(n, seed, 4, base); m = max(2, int(round(n * k))); fi = np.arange(n) * m / n; i0 = fi.astype(int) % m; i1 = (i0 + 1) % m; fr = (fi - fi.astype(int))[:, None]
+  return s2[i0] * (1 - fr) + s2[i1] * fr
 def m_meat(k=0, tone=(0.06, 0.028, 0.017)):
   # dried meat: uneven dark red-brown, irregular fat streaks, faint broken grain (a regular sine grain read as corduroy)
   n = 512; f = fbm(n, 11 + SEED + 7 * k); g = fbm(n, 14 + k, 5, 6)
@@ -72,14 +76,19 @@ def m_meat(k=0, tone=(0.06, 0.028, 0.017)):
   return img_mat('dried meat %d' % k, col, 0.62 - 0.12 * fat + 0.05 * f, h=fib * 0.15 + f * 0.6 + g * 0.3, bump=1.6)
 
 def m_fish():
-  # skin of a split, hot-smoked fish (uv unit per half: u across, 0 = back edge; v along, 0 = tail): smoke-darkened
-  # bronze to near black at the back, a dull gold flank, fine scale lattice, soot streaks along the length
-  n = 512; f = fbm(n, 21 + SEED); y, x = np.mgrid[0:n, 0:n] / n
+  # skin of a whole hot-smoked fish (uv: u 0 = the back .. 1 = the belly, v 0 = tail .. 1 = snout): smoke-gold to
+  # bronze flank, near-black back, fine scale lattice, soot streaks along the length; head darker with a gill-cover
+  # arc and an eye (review 21 Dec round 2: the pale grey-green read as a sausage)
+  n = 512; f = fbm(n, 21 + SEED); y, x = np.mgrid[0:n, 0:n] / n   # y = v (rows), x = u
   scale = np.abs(np.sin(math.pi * (x * 40 + y * 60))) * np.abs(np.sin(math.pi * (x * 40 - y * 60)))
-  back = np.clip(1 - x / 0.45, 0, 1) ** 1.2; streak = np.clip(fbm(n, 24, 4, 2)[:, :] * 2, -1, 1)
-  base = np.array((0.16, 0.13, 0.08))[None, None] * (1 - back[..., None]) + np.array((0.04, 0.035, 0.028))[None, None] * back[..., None]   # dull smoked gold-silver flank, dark back
+  back = np.clip(1 - x / 0.4, 0, 1) ** 1.2; streak = np.clip(fbm(n, 24, 4, 2) * 2, -1, 1)
+  flank = np.array((0.2, 0.115, 0.045))[None, None] * (1 - 0.35 * np.clip((x - 0.75) / 0.25, 0, 1)[..., None]) + np.array((0.24, 0.16, 0.07))[None, None] * 0.35 * np.clip((x - 0.75) / 0.25, 0, 1)[..., None]
+  base = flank * (1 - back[..., None]) + np.array((0.03, 0.022, 0.016))[None, None] * back[..., None]
+  head = np.clip((y - 0.8) / 0.04, 0, 1); gill = np.exp(-((y - 0.8 - 0.05 * np.sin(math.pi * x)) / 0.008) ** 2) * (x > 0.15) * (x < 0.9)
+  eye = np.exp(-(((x - 0.33) / 0.05) ** 2 + ((y - 0.93) / 0.012) ** 2))
   col = base * (0.8 + 0.35 * f[..., None]) * (0.85 + 0.25 * scale[..., None]) * (0.85 + 0.2 * streak[..., None])
-  return img_mat('smoked fish skin', col, 0.62 + 0.1 * f, h=scale * 0.5 + f * 0.3, bump=1.2)
+  col = col * (1 - 0.3 * head[..., None]) * (1 - 0.6 * gill[..., None]) * (1 - 0.85 * eye[..., None])
+  return img_mat('smoked fish skin', col, np.clip(0.6 + 0.1 * f + 0.15 * head, 0.55, 0.85), h=scale * 0.5 * (1 - head) + f * 0.3 - gill * 0.8 + eye * 0.5, bump=1.2)
 
 def m_flesh():
   # the cut face after a few days over the smudge: smoke-browned, glazed where the fat came up, muscle blocks only just
@@ -97,11 +106,16 @@ def fish_half(x, side, top, L, wmax, seed, lean, twist):
   """one half of a split fish hanging from the pole: tail wrist at the top, blunt shoulder cut at the bottom. A closed
   shell: flat-ish cut face (flesh) out, skin face rounded toward the pole. Returns (bm_flesh, bm_skin)."""
   NU, NV = 7, 14; out = []
-  def W(s): return 0.045 + (wmax - 0.045) * math.sin(math.pi / 2 * min(1, s / 0.6)) ** 1.2 * (1 - 0.25 * max(0, (s - 0.75) / 0.25))
-  def T(s): return 0.006 + 0.02 * math.sin(math.pi * min(1, s / 0.95) * 0.85)
+  # outline (review 21 Dec round 2: rectangular slabs with square-cut ends read as rags): a narrow tail wrist at the
+  # pole, the body swelling to the shoulder, then rounding off to a narrow head end (gill cut), belly side fuller
+  def W(s):
+    w = 0.022 + (wmax - 0.022) * math.sin(math.pi / 2 * min(1, s / 0.55)) ** 1.4
+    if s > 0.72: w *= math.sqrt(max(0.0, 1 - ((s - 0.72) / 0.3) ** 2)) * 0.75 + 0.25
+    return w
+  def T(s): return 0.007 + 0.03 * math.sin(math.pi * min(1, s / 0.62) * 0.5) ** 1.3 * (1 - 0.45 * max(0, (s - 0.7) / 0.3))   # body depth: thick shoulder, thin tail
   ys = Vector((0, side, 0)); xs = Vector((math.cos(twist), math.sin(twist) * 0.3, 0)).normalized()
   def P(i, j, face):
-    s = j / NV; u = i / NU; w = W(s); xx = (u - 0.5) * w
+    s = j / NV; u = i / NU; w = W(s); xx = (u - 0.5) * w + 0.14 * w * math.sin(math.pi * s) * u   # belly side fuller
     xx += 0.009 * noise.noise(Vector((u * 3, s * 6, seed))) * abs(2 * u - 1)   # ragged, shrunken edges
     th = T(s) * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2))
     curl = (0.03 + 0.015 * noise.noise(Vector((s * 3, seed, 4)))) * (2 * u - 1) ** 2   # thin edges curl back as they dry
@@ -138,6 +152,57 @@ def fish_half(x, side, top, L, wmax, seed, lean, twist):
     for l, c in zip(f.loops, ((i / NU, 1), ((i + 1) / NU, 1), ((i + 1) / NU, 0.98), (i / NU, 0.98))): l[uvs].uv = c
   return bf, bs
 
+def fish_body(top, side, L, Dm, seed, tw, dors=1, hang=None):
+  """a whole gutted, smoked fish hanging head down from its tail (review 21 Dec round 2: flat split halves read as
+  square-cut rags from the side). Body of revolution with a real fish profile: narrow tail wrist at the top, deepest
+  at the shoulder, rounding to the head and snout; flattened sideways (thickness ~0.42 x depth); its flanks face +-y,
+  the back toward +x*dors; the slit belly (orange flesh) is the ventral band. Returns (bm_skin, bm_flesh).
+  hang(s) -> y offset of the body centre from top (default: tight against the pole, then back to back)."""
+  NU, NV = 12, 16; th0 = 0.32 * math.pi
+  def D(s):
+    d = Dm * (0.26 + 0.74 * math.sin(math.pi / 2 * min(1.0, s / 0.5)) ** 1.5)
+    if s > 0.62: q = (s - 0.62) / 0.38; d *= 1 - 0.78 * q ** 1.3   # head: a blunt cone to the snout, not a bulb
+    return d
+  def Wt(s): return 0.42 * D(s) * (1 - 0.15 * s)
+  sk, fl = bmesh.new(), bmesh.new(); us, uf = sk.loops.layers.uv.new('UVMap'), fl.loops.layers.uv.new('UVMap')
+  P = {}
+  for j in range(NV + 1):
+    s = j / NV; d, w = D(s), Wt(s); yc = hang(s) if hang else side * (w / 2 + 0.005)
+    a_ = tw * s; ca, sa = math.cos(a_), math.sin(a_)
+    for i in range(NU):
+      th = 2 * math.pi * i / NU; cx = d / 2 * math.cos(th) * dors; cy = w / 2 * math.sin(th)
+      if math.cos(th) < 0: cx += dors * 0.16 * d * math.sin(math.pi * min(1.0, s / 0.8)) * math.cos(th)   # fuller belly
+      else: cx *= 0.85   # flatter back
+      cx += 0.003 * noise.noise(Vector((th, s * 6, seed)))
+      P[i, j] = (top.x + cx * ca - cy * sa, top.y + yc + cx * sa + cy * ca, top.z - s * L + 0.004 * math.sin(th) * s)
+  def uvs(i, j):
+    th = 2 * math.pi * i / NU; return (min(th, 2 * math.pi - th) / math.pi, j / NV)
+  def mk(bm, key, VV):
+    if key not in VV: VV[key] = bm.verts.new(P[key])
+    return VV[key]
+  VS, VF = {}, {}
+  for j in range(NV):
+    for i in range(NU):
+      i2 = (i + 1) % NU; thm = 2 * math.pi * (i + 0.5) / NU; belly = abs(thm - math.pi) < th0 and 0.15 < j / NV < 0.8
+      bm, uvl, VV = (fl, uf, VF) if belly else (sk, us, VS)
+      q = [mk(bm, (i, j), VV), mk(bm, (i2, j), VV), mk(bm, (i2, j + 1), VV), mk(bm, (i, j + 1), VV)]
+      if side * dors < 0: q = q[::-1]
+      f = bm.faces.new(q)
+      for l, k in zip(f.loops, ((i, j), (i2, j), (i2, j + 1), (i, j + 1)) if side * dors > 0 else ((i, j + 1), (i2, j + 1), (i2, j), (i, j))):
+        u, v = uvs(*k)
+        if belly: u = (u - (1 - th0 / math.pi)) / (th0 / math.pi) * 0.5 + 0.25
+        l[uvl].uv = (u, v)
+  for j, sgn in ((0, 1), (NV, -1)):   # close the tail wrist and the snout
+    c = sk.verts.new(Vector(P[0, j]) * 0 + Vector(tuple(sum(P[i, j][k] for i in range(NU)) / NU for k in range(3))) + Vector((0, 0, -0.006 if j else 0.004)))
+    for i in range(NU):
+      q = [mk(sk, (i, j), VS), mk(sk, ((i + 1) % NU, j), VS), c]
+      if (sgn * side * dors) > 0: q = q[::-1]
+      try:
+        f = sk.faces.new(q)
+        for l in f.loops: l[us].uv = (0.5, j / NV)
+      except ValueError: pass
+  return sk, fl
+
 def m_rawhide():
   # the flesh side of a fresh hide laced out to dry (uv = the whole hide): cream to amber membrane, darker translucent
   # patches where it is thin, a branching net of blood vessels, scraps of fat and meat the scraper missed
@@ -155,18 +220,44 @@ def m_leaf():
   n = 256; y, x = np.mgrid[0:n, 0:n] / n; f = fbm(n, 51)
   rib = np.exp(-((x - 0.5) / 0.012) ** 2); vein = np.exp(-(np.abs(np.sin(math.pi * (y * 7 - np.abs(x - 0.5) * 5))) / 0.08) ** 2) * (np.abs(x - 0.5) < 0.42)
   edge = np.clip((np.abs(x - 0.5) * 2 + np.abs(y - 0.5) * 2 - 0.75) * 3, 0, 1)
-  col = np.array((0.17, 0.085, 0.032))[None, None] * (0.85 + 0.35 * f[..., None]) * (1 - 0.35 * edge[..., None]) + (0.1 * rib + 0.04 * vein)[..., None] * np.array((0.6, 0.45, 0.3))
+  col = np.array((0.135, 0.085, 0.048))[None, None] * (0.85 + 0.35 * f[..., None]) * (1 - 0.35 * edge[..., None])   # muted brown (round 2: orange read as paper) + (0.1 * rib + 0.04 * vein)[..., None] * np.array((0.6, 0.45, 0.3))
   # outline: a lobed oak/hazel leaf on a short stalk (y = 0 stalk end, 1 tip), cut out by alpha (diamond cards read as cards)
   half = 0.44 * np.sin(np.pi * np.clip((y - 0.06) / 0.94, 0, 1)) ** 0.75 * (1 + 0.13 * np.sin(y * np.pi * 9)) + 0.012 * (y < 0.08)
+  half = np.minimum(half, 0.49 - np.abs(y - 0.5))   # inside the diamond card (stalk (0.5, 0), tip (0.5, 1)) that folds on its midrib
+  half *= 1 - 0.12 * np.clip(fbm(n, 52, 3, 12) * 2, 0, 1) * (y > 0.15)   # nibbled, broken edges
   al = (np.abs(x - 0.5) < half).astype(np.float32)
   return img_mat('dead leaf', col, 0.62 + 0.1 * f, h=rib * 0.6 + vein * 0.3 + f * 0.2, bump=1.0, alpha=al)
 
 def m_thong():
-  n = 128; f = fbm(n, 41)
-  return img_mat('rawhide thong', np.array((0.15, 0.1, 0.06))[None, None] * (0.85 + 0.3 * f[..., None]), 0.7 + 0.1 * f)
+  # twisted rawhide / bast cord (review 21 Dec round 2: the flat mid-brown thong at roughness 0.7 read as brass wire in
+  # sun): dark dull brown, a two-ply twist that catches no specular stripe, roughness >= 0.88
+  n = 128; f = fbm(n, 41); y, x = np.mgrid[0:n, 0:n] / n
+  ply = 0.5 + 0.5 * np.sin(2 * math.pi * (x * 2 + y * 6))   # u round the cord, v along: the plies spiral
+  col = np.array((0.062, 0.045, 0.031))[None, None] * (0.8 + 0.25 * f[..., None]) * (0.75 + 0.35 * ply[..., None])
+  return img_mat('rawhide thong', col, np.clip(0.9 + 0.05 * f, 0.88, 0.97), h=ply * 0.6 + f * 0.2, bump=1.5)
+
+def m_peeled():
+  # peeled sapling pole (review 21 Dec round 2: the tinted rough_wood scan read as a glossy brass curtain rod):
+  # weathered grey-tan sapwood with fine split grain along the pole, dark bark strips the knife missed, knots with a
+  # dark ring, roughness 0.75-0.95. Tube UVs are 0.5 m round x 2 m along per tile: features are drawn 4x short in v.
+  n = 512; y, x = np.mgrid[0:n, 0:n] / n; c4 = lambda a: np.tile(a[::4], (4, 1))
+  f = c4(fbm(n, 321, 5, 4)); gr = streaks(n, 322, 0.02, 96); g2 = c4(fbm(n, 323, 4, 3))
+  col = np.array((0.15, 0.118, 0.082))[None, None] * (0.75 + 0.3 * f[..., None] + 0.22 * gr[..., None] + 0.1 * g2[..., None])
+  bark = np.clip(c4(fbm(n, 324, 4, 3)) * 3.2 - 1.0, 0, 1)   # bark patches left on: long strips along the pole
+  bk = np.array((0.055, 0.042, 0.032))[None, None] * (0.8 + 0.4 * c4(fbm(n, 325, 3, 24))[..., None])
+  col = col * (1 - bark[..., None]) + bk * bark[..., None]
+  kn = np.zeros((n, n), np.float32); g_ = np.random.default_rng(326)
+  for _ in range(9):   # knots: round on the pole = 4x wider in u than in v in the image
+    cx, cy, r = g_.random(), g_.random(), g_.uniform(0.012, 0.03)
+    for oy in (-1, 0, 1):
+      for ox in (-1, 0, 1):
+        d = np.sqrt(((x - cx - ox) / r) ** 2 + ((y - cy - oy) / (r / 4)) ** 2); kn = np.maximum(kn, np.exp(-d ** 2 * 1.5) + 0.6 * np.exp(-((d - 1.3) / 0.35) ** 2))
+  kn = np.clip(kn, 0, 1)
+  col = col * (1 - 0.65 * kn[..., None])
+  rough = np.clip(0.82 + 0.06 * f + 0.08 * bark + 0.05 * kn, 0.75, 0.97)
+  return img_mat('peeled pole', col, rough, h=0.3 * gr + 0.4 * f + 0.5 * bark + 0.6 * kn, bump=2.5)
 
 M = {'bark': K.tint(K.mat('bark', 'bark_brown_01'), (0.36, 0.34, 0.32)), 'willow': K.mat('willow', 'bark_willow'),
-     'peeled': K.tint(K.mat('peeled', 'rough_wood'), (0.95, 0.85, 0.7)),
      'stone': K.tint(K.mat('stone', 'rock_05'), (0.9, 0.88, 0.85)),
      'hide_flesh': FM.vc_mat(K.tint(K.mat('hide_flesh', 'leather_white', breakup=True), (0.58, 0.45, 0.31))),
      'hide_hair': FM.vc_mat(K.tint(K.mat('hide_hair', 'curly_teddy_natural', breakup=True), (0.24, 0.18, 0.125)))}
@@ -182,7 +273,7 @@ def m_litter(path):
   from PIL import Image
   a = np.asarray(Image.open(path).convert('RGB').resize((1024, 1024)), np.float32) / 255
   a = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4); L = a @ np.array([0.2126, 0.7152, 0.0722])
-  col = (a * 0.45 + L[..., None] * np.array((1.0, 0.86, 0.68)) * 0.55) * 0.8
+  col = (a * 0.2 + L[..., None] * np.array((0.82, 0.74, 0.62)) * 0.8) * 0.72   # review 21 Dec round 2: still rust-red: muted to brown-grey
   return img_mat('leaf litter', col, np.clip(0.9 - 0.1 * L, 0.75, 0.95), h=L / max(1e-3, float(L.max())), bump=3.0)
 def m_bark():
   # hazel/birch-hazel brush bark, baked: grey-brown, reddish where young, pale lenticel dashes, grey lichen patches.
@@ -194,7 +285,7 @@ def m_bark():
   col = col * (1 - 0.5 * li[..., None]) + np.array((0.11, 0.105, 0.095))[None, None] * 0.5 * li[..., None]
   col = col * (1 - 0.5 * le[..., None]) + np.array((0.16, 0.13, 0.1))[None, None] * 0.5 * le[..., None]
   return img_mat('hazel bark', col, np.clip(0.8 + 0.1 * f, 0.7, 0.95), h=0.5 * f + 0.3 * g + 0.3 * le, bump=2.0)
-M['fieldstone'] = m_fieldstone(); M['bark'] = m_bark()   # the tinted bark_brown_01 scan read yellow with stretched black streaks
+M['fieldstone'] = m_fieldstone(); M['bark'] = m_bark(); M['peeled'] = m_peeled()   # the tinted bark_brown_01 scan read yellow with stretched black streaks
 
 # ---------------------------------------------------------------- helpers
 def obj(name, bm, mat, parent=None):
@@ -217,6 +308,45 @@ def taper_tube(A, pts, r0, r1, nsec, seed, side=None):
     t = i / (len(rows) - 1); r = r0 + (r1 - r0) * t; c = pts[i]
     for v in row: v.co = c + (v.co - c) * (r / ra)
   return rows
+
+def nat_pole(A, pts, r0, r1, nsec, seed, side, broken=(True, True), knots=4):
+  """a cut/peeled sapling, not a dowel (review 21 Dec round 2): taper_tube + out-of-round girth, knot swellings and
+  snapped, splintered ends (each end ring pushed in/out along the pole by up to 0.7 r). pts should be dense (<= 12 cm)."""
+  rows = taper_tube(A, pts, r0, r1, nsec, seed, side); rg = random.Random(seed); n = len(rows)
+  ks = [(rg.uniform(0.08, 0.92), rg.uniform(0, 2 * math.pi), rg.uniform(0.1, 0.22)) for _ in range(knots)]
+  Ltot = sum((pts[i + 1] - pts[i]).length for i in range(n - 1))
+  for i, row in enumerate(rows):
+    t = i / (n - 1); c = pts[i]; ax = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+    for j, v in enumerate(row):
+      d = v.co - c; a = 2 * math.pi * j / len(row)
+      k = 1 + 0.05 * noise.noise(Vector((t * 9, a, seed))) + 0.04 * math.cos(2 * a + seed)
+      for kt, ka, kh in ks: k += kh * math.exp(-((t - kt) * Ltot / 0.035) ** 2) * max(0.0, math.cos(a - ka)) ** 3
+      v.co = c + d * k
+    if (i == 0 and broken[0]) or (i == n - 1 and broken[1]):
+      out = -ax if i == 0 else ax; r_ = r0 if i == 0 else r1
+      for j, v in enumerate(row): v.co = c + (v.co - c) * 0.85 + out * r_ * rg.uniform(-0.5, 0.7)
+  return rows
+
+def coil(A, c, ax, r, half, turns, rc, seed, npt=7):
+  """tight helical wraps of cord round a member (axis ax, radius r) from c - ax*half to c + ax*half"""
+  ax = ax.normalized(); u = ax.cross(Vector((0.3, 0.5, 0.8)).normalized()).normalized(); w = ax.cross(u)
+  N = int(turns * npt) + 1; pts = []
+  for k in range(N):
+    q = k / (N - 1); th = 2 * math.pi * turns * q + seed
+    pts.append(c + ax * (-half + 2 * half * q) + (u * math.cos(th) + w * math.sin(th)) * (r + rc * (1.05 + 0.15 * noise.noise(Vector((q * 5, seed, 3))))))
+  FM.tube(A, pts, FM.sec_round(rc, 5), ax, seed=seed, cap=True)
+def ring_round(A, c, ax, r, rc, seed, npt=10):
+  """one closed turn of cord round a member"""
+  ax = ax.normalized(); u = ax.cross(Vector((0.3, 0.5, 0.8)).normalized()).normalized(); w = ax.cross(u)
+  pts = [c + (u * math.cos(th) + w * math.sin(th)) * (r + rc * 1.1) for th in np.linspace(0, 2 * math.pi, npt + 1)]
+  FM.tube(A, pts, FM.sec_round(rc, 5), ax, seed=seed, cap=False)
+def lash_cross(A, S, sax, rs, R, rax, rr, seed, rc=0.0042):
+  """a rail (centre R, axis rax, radius rr) bound across an upright (axis point S at the rail's height, axis sax, radius
+  rs): tight wraps round the rail either side of the upright and a turn round the upright above and below the rail.
+  Round dull cord in coils, no crossing chevrons (review 21 Dec round 2: tilted alternating rings read as brass zig-zag)."""
+  rax = rax.normalized(); sax = sax.normalized(); a = rs + 2 * rc + 0.006
+  for k, sg in enumerate((-1, 1)): coil(A, R + rax * sg * (a + 0.011), rax, rr, 0.01, 2.0, rc, seed + k, npt=6)
+  for k, sg in enumerate((-1, 1)): ring_round(A, S + sax * sg * (rr + rc * 1.3), sax, rs, rc, seed + 5 + k, npt=8)
 
 def fork_post(base, top_z, r, seed, lean=Vector()):
   """a forked post driven 35 cm in: the stem to the crotch, two short arms either side of the rail (rail along x)"""
@@ -303,10 +433,6 @@ TW = {'kind': 'item', 'era': 'I', 'sources': 'Poly Haven CC0 scans + baked image
 
 # ---------------------------------------------------------------- windbreaks
 GD = 0.06   # deepest any windbreak part goes below grade (GROUND CONTACT at the top of this file)
-def streaks(n, seed, k=0.08, base=16):
-  """fbm stretched along v (rows): hair lie / scraper strokes. Tiles: the m rows used wrap back to row 0."""
-  s2 = fbm(n, seed, 4, base); m = max(2, int(round(n * k))); fi = np.arange(n) * m / n; i0 = fi.astype(int) % m; i1 = (i0 + 1) % m; fr = (fi - fi.astype(int))[:, None]
-  return s2[i0] * (1 - fr) + s2[i1] * fr
 def m_hide_flesh(seed=91):
   # flesh side of a scraped, smoked deer hide: dull tan to grey-brown, darker smoke clouds, scraper strokes, dry edges
   n = 512; f = fbm(n, seed); g = fbm(n, seed + 1, 5, 3); scr = streaks(n, seed + 2, 0.05, 24); sm = np.clip(fbm(n, seed + 3, 4, 2) * 2, 0, 1)
@@ -318,6 +444,56 @@ def m_hide_hair(seed=95):
   n = 512; f = fbm(n, seed); h1 = streaks(n, seed + 1, 0.035, 48); h2 = streaks(n, seed + 2, 0.06, 96); w = fbm(n, seed + 3, 3, 3)
   col = np.array((0.11, 0.085, 0.062))[None, None] * (0.8 + 0.3 * f[..., None] + 0.04 * h1[..., None] + 0.03 * h2[..., None] + 0.2 * w[..., None])
   return img_mat('deer hide hair side', np.clip(col, 0, 1), np.clip(0.86 + 0.05 * h2, 0.75, 0.97), h=0.08 * h2 + 0.5 * f, bump=1.0)   # strong hair streaks read as wood grain
+def m_hide_hair_flow(seed=97):
+  # hair side of a whole deer hide hung neck-up (uv: u = (X + 0.15) / 1.6 across, v = Z / 1.6 down from the tie line,
+  # spine down u ~ 0.5): the hair lies down and out from the spine and swirls at the shoulders and haunches (flow
+  # field, line-integral smear of noise in 8 directions), a dark dorsal stripe, paler belly edges, darker tips in
+  # waves (review 21 Dec round 2: uniform vertical streaks read as a burlap curtain)
+  n = 512; g = np.random.default_rng(seed); y, x = np.mgrid[0:n, 0:n] / n
+  wn = g.random((n, n)).astype(np.float32); f = fbm(n, seed + 1); w2 = fbm(n, seed + 2, 3, 3)
+  ang = 1.1 * np.tanh((x - 0.5) * 3) * np.clip(y * 3, 0.3, 1) + 0.9 * w2 + 0.5 * np.exp(-(((x - 0.5) ** 2 - 0.09) / 0.02) ** 2 - ((y - 0.18) / 0.07) ** 2) - 0.5 * np.exp(-(((x - 0.5) ** 2 - 0.09) / 0.02) ** 2 - ((y - 0.78) / 0.08) ** 2)
+  sm = []
+  for k in range(8):   # smear along 8 directions (0 = straight down the image)
+    a = math.pi * k / 8; acc = np.zeros_like(wn)
+    for st in range(-5, 6):
+      acc += np.roll(np.roll(wn, int(round(st * 1.6 * math.cos(a))), 0), int(round(st * 1.6 * math.sin(a))), 1)
+    sm.append(acc / 11)
+  q = (ang % math.pi) / (math.pi / 8); i0 = np.floor(q).astype(int) % 8; i1 = (i0 + 1) % 8; fr = q - np.floor(q)
+  S = np.stack(sm); lic = np.take_along_axis(S, i0[None], 0)[0] * (1 - fr) + np.take_along_axis(S, i1[None], 0)[0] * fr
+  lic = (lic - lic.mean()) / max(1e-4, lic.std())
+  spine = np.exp(-((x - 0.5) / 0.06) ** 2) * np.clip(y * 4, 0, 1); belly = np.clip((np.abs(x - 0.5) - 0.25) / 0.2, 0, 1)
+  col = np.array((0.105, 0.08, 0.056))[None, None] * (0.85 + 0.12 * lic[..., None] + 0.25 * f[..., None])
+  col = col * (1 - 0.45 * spine[..., None]) + np.array((0.17, 0.14, 0.11))[None, None] * 0.6 * belly[..., None] * (1 - 0.4 * spine[..., None])
+  return img_mat('deer hide hair flow', np.clip(col, 0, 1), np.clip(0.88 + 0.04 * lic, 0.8, 0.97), h=0.35 * lic + 0.4 * f, bump=1.6)
+
+def hide_outline_poly(w, Hh, seed):
+  """a deer hide laid out neck-up, in metres (X across 0..w, Z down from the tie line): neck at the top middle, foreleg
+  lobes out at the upper corners, a waist at the flanks, hind-leg lobes at the lower corners, the tail at the bottom;
+  ragged edge. Smoothed closed polygon [(X, Z)]."""
+  rg = random.Random(seed); j = lambda a: a + rg.uniform(-0.025, 0.025)
+  half = [(0.5, -0.03), (0.42, -0.02), (0.34, 0.03), (0.2, 0.03), (0.08, 0.02), (-0.04, 0.05), (-0.1, 0.11), (-0.07, 0.17), (0.02, 0.17),
+          (0.06, 0.3), (0.09, 0.45), (0.07, 0.6), (0.02, 0.72), (-0.07, 0.8), (-0.1, 0.9), (-0.04, 0.95), (0.06, 0.92), (0.18, 0.99), (0.36, 1.02), (0.46, 1.03), (0.5, 1.07)]
+  L_ = [(j(a), j(b)) for a, b in half[:-1]]; R_ = [(1 - j(a), j(b)) for a, b in half[1:-1]][::-1]
+  pts = [(a * w, b * Hh) for a, b in L_ + [half[-1]] + R_]
+  out = []
+  for i in range(len(pts)):   # Catmull-Rom, 5 per span
+    p0, p1, p2, p3 = (np.array(pts[(i + k) % len(pts)]) for k in (-1, 0, 1, 2))
+    for t in np.linspace(0, 1, 5, endpoint=False):
+      out.append(0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+  P_ = np.array(out); c = P_.mean(0); d = P_ - c; nn = np.linalg.norm(d, axis=1, keepdims=True)
+  P_ = P_ + d / nn * np.array([[0.012 * noise.noise(Vector((k * 0.4, seed, 2))) + 0.006 * noise.noise(Vector((k * 1.7, seed, 3)))] for k in range(len(P_))])   # ragged
+  return P_
+
+def poly_inside(P_, q):
+  x, y = q[..., 0], q[..., 1]; ins = np.zeros(x.shape, bool); n = len(P_)
+  for i in range(n):
+    (x1, y1), (x2, y2) = P_[i], P_[(i + 1) % n]
+    c = ((y1 > y) != (y2 > y)) & (x < (x2 - x1) * (y - y1) / np.where(y2 - y1 == 0, 1e-9, y2 - y1) + x1); ins ^= c
+  return ins
+def poly_closest(P_, q):
+  A = P_; B = np.roll(P_, -1, 0); AB = B - A; t = np.clip(((q[None] - A) * AB).sum(1) / np.maximum((AB * AB).sum(1), 1e-12), 0, 1)
+  C = A + AB * t[:, None]; k = np.argmin(((C - q[None]) ** 2).sum(1)); return C[k], math.sqrt(((C[k] - q) ** 2).sum())
+
 if KIND.startswith('windbreak'):
   HIDE = KIND == 'windbreak_hide'
   LEN = 3.0 + rnd.uniform(-0.15, 0.2); BOW = 0.35; H = 1.3 + rnd.uniform(-0.05, 0.1)
@@ -330,7 +506,7 @@ if KIND.startswith('windbreak'):
   # leaf-litter strip along the foot: a low heap (2-6 cm) of dead leaves and soil caught by the brush, its rim dipping to
   # -GD. Parametrised by t (x) and o = y - P(t).y so gz(x, y) is exact for everything placed on it.
   T0 = 1.18; HW = {-1: 0.6, 1: 0.95 if HIDE else 0.72}
-  def lit_w(t, side): return HW[side] * (1 + 0.16 * noise.noise(Vector((t * 3, side * 2.0, SEED + 5))))
+  def lit_w(t, side): return HW[side] * (1 + 0.16 * noise.noise(Vector((t * 3, side * 2.0, SEED + 5))) + 0.12 * noise.noise(Vector((t * 11, side * 2.0, SEED + 8))))   # ragged: tongues of leaves, not a mat edge
   def lit_z(t, o):
     e = min(o + lit_w(t, -1), lit_w(t, 1) - o, (T0 - abs(t)) * LEN / 2)
     s_ = max(0.0, min(1.0, e / 0.34)); s_ = s_ * s_ * (3 - 2 * s_)   # a long low bank: a steep one read as a mat
@@ -338,7 +514,7 @@ if KIND.startswith('windbreak'):
     return top * s_ - GD * (1 - s_)
   def gz(x, y):
     t = max(-T0, min(T0, x / (LEN / 2))); return lit_z(t, y - P(t).y)
-  LB_ = bmesh.new(); luv = LB_.loops.layers.uv.new('UVMap'); NT_, NO_ = 46, 12; LV_ = {}
+  LB_ = bmesh.new(); luv = LB_.loops.layers.uv.new('UVMap'); lcl = LB_.loops.layers.color.new('Col'); NT_, NO_ = 46, 12; LV_ = {}
   for i in range(NT_ + 1):
     t = -T0 + 2 * T0 * i / NT_; o0, o1 = -lit_w(t, -1), lit_w(t, 1)
     for j in range(NO_ + 1):
@@ -347,10 +523,13 @@ if KIND.startswith('windbreak'):
   for i in range(NT_):
     for j in range(NO_):
       f = LB_.faces.new((LV_[i, j], LV_[i + 1, j], LV_[i + 1, j + 1], LV_[i, j + 1]))
-      for l in f.loops: l[luv].uv = (l.vert.co.x / 1.6, l.vert.co.y / 1.6)
+      for l in f.loops:
+        l[luv].uv = (l.vert.co.x / 0.9, l.vert.co.y / 0.9)   # 1.6 m tiles showed the scan's big repeat (cobble-like)
+        e_ = max(0.0, min(1.0, (l.vert.co.z + GD) / (GD + 0.006)))   # rim: ragged outline (lit_w) + sinks under the turf in the world
+        k_ = min(1.0, (0.86 + 0.14 * e_) * (1 + 0.1 * noise.noise(l.vert.co * 3))); l[lcl] = (k_, k_ * 0.99, k_ * 0.98, 1.0)   # a dark rim read as a shadowed slab edge: only a little toning
   LB_.normal_update()
   if sum(f.normal.z for f in LB_.faces) < 0: bmesh.ops.reverse_faces(LB_, faces=LB_.faces)
-  litter = obj('leaf_litter', LB_, m_litter(K.ph('dry_decay_leaves')['d'])); litter['tw_ground'] = 1
+  litter = obj('leaf_litter', LB_, FM.vc_mat(m_litter(K.ph('dry_decay_leaves')['d']))); litter['tw_ground'] = 1
   # stakes: forked at each end, straight between, pushed 5-7 cm through the litter into the soil; tops dip toward the ends
   NS = 6; tops = []
   ST = FM.Acc()
@@ -368,35 +547,43 @@ if KIND.startswith('windbreak'):
     for i in range(len(ext) - 1): dense += [ext[i].lerp(ext[i + 1], s / 3) for s in range(3)]
     dense.append(ext[-1]); taper_tube(RL, dense, 0.026, 0.02, 8, SEED + 40 + half_, UP)
   RL.done(obj, 'rail', M['willow'], root)
-  # lashings: bark-fibre cord wrapped round every rail/stake crossing (X wraps plus turns)
+  # lashings: dull cord coiled round the rail either side of each stake and a turn round the stake above and below it
+  # (review 21 Dec round 2: alternately tilted rings read as bright brass zig-zag bands). Shared with the racks: lash_cross.
   LS = FM.Acc()
   for i, tp in enumerate(tops):
-    n_ = N(-0.95 + 1.9 * i / (NS - 1)); c = tp + n_ * 0.028 + UP * 0.005; tt = T(-0.95 + 1.9 * i / (NS - 1))
-    for w_ in range(4):
-      cc = c + tt * (w_ - 1.5) * 0.012; tilt = (0.35 if w_ % 2 else -0.35)
-      ring = [cc + (n_ * math.cos(a) * 0.058 + UP * math.sin(a) * 0.042 + tt * math.sin(a) * tilt * 0.03) for a in np.linspace(0, 2 * math.pi, 11)]
-      FM.tube(LS, ring, FM.sec_round(0.0045, 4), tt, seed=SEED + 60 + i * 4 + w_, cap=False)
+    t_ = -0.95 + 1.9 * i / (NS - 1); n_ = N(t_); tt = T(t_); p0 = P(t_)
+    sax = (tp + UP * 0.08) - Vector((p0.x, p0.y, gz(p0.x, p0.y) - 0.065))
+    rr_ = (0.0256, 0.0238, 0.029, 0.028, 0.0222, 0.0208)[i] if NS == 6 else 0.026   # the rail's girth there (two lengths overlap at stakes 2-3)
+    lash_cross(LS, tp, sax, 0.026, tp + n_ * 0.055 + UP * (0.003 if 2 <= i <= 3 else 0), tt, rr_, SEED + 60 + i * 7)
   thong = m_thong(); LS.done(obj, 'lashings', thong, root)
   # brush: branches pushed butt-down 5-8 cm into the ground, leant through the rail
   BR = FM.Acc(); TW_ = FM.Acc(); LV = FM.Acc(colour=True)
-  nb = 34 if HIDE else 58
+  nb = 34 if HIDE else 55   # 58 -> 55: room for the coiled lashings in the 16k budget
   HSPAN = ((-0.92, -0.05), (0.08, 0.9))
   def on_hide(x, y, z=1.0):   # inside a hide span where the hide hangs (windward fall + flap on the ground, and the neck flap high on the lee side): no brush through it
     t = x / (LEN / 2); dy = y - P(max(-1, min(1, t))).y
     return HIDE and any(a - 0.06 <= t <= b + 0.06 for a, b in HSPAN) and (dy > 0.02 or (dy > -0.12 and z > 0.5))
-  def leaf(p, d1, d2, L_, W_):
-    W_ = W_ * 1.5; cup = (d1.cross(d2)).normalized() * 0.12 * W_   # a card the alpha cuts to a leaf, its sides curled up a little
-    vs = [LV.bm.verts.new(p - d1 * L_ / 2 - d2 * W_ / 2 + cup), LV.bm.verts.new(p - d1 * L_ / 2 + d2 * W_ / 2 + cup), LV.bm.verts.new(p + d1 * L_ / 2 + d2 * W_ / 2 + cup), LV.bm.verts.new(p + d1 * L_ / 2 - d2 * W_ / 2 + cup)]
-    k_ = rnd.uniform(0.7, 1.15); cc_ = (k_, k_ * rnd.uniform(0.88, 0.98), k_ * rnd.uniform(0.7, 0.9), 1.0)
-    f = LV.bm.faces.new(vs)   # one face: the glTF material is double-sided
-    for l, uu in zip(f.loops, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))): l[LV.uv].uv = uu; l[LV.col] = cc_
+  def leaf(p, d1, d2, L_, W_, ground=False):
+    # a diamond card folded on its midrib (two triangles, stalk -> tip), the halves curled up 15-55 deg, tinted from
+    # orange-brown to grey-brown (review 21 Dec round 2: flat hard-edged single-tint cards read as paper cut-outs)
+    W_ = W_ * 1.5; nrm = d1.cross(d2).normalized(); fo = rnd.uniform(0.25, 0.95) * W_ / 2
+    st, tp_ = LV.bm.verts.new(p - d1 * L_ / 2), LV.bm.verts.new(p + d1 * L_ / 2 + nrm * rnd.uniform(-0.15, 0.25) * L_)
+    lf = LV.bm.verts.new(p - d2 * W_ / 2 * 0.9 + nrm * fo); rt = LV.bm.verts.new(p + d2 * W_ / 2 * 0.9 + nrm * fo * rnd.uniform(0.6, 1.2))
+    k_ = rnd.uniform(0.6, 1.1); g_ = rnd.random()   # g_: 0 orange-brown .. 1 grey-brown
+    cc_ = (k_ * (1 - 0.25 * g_), k_ * (0.92 - 0.1 * g_ + 0.12 * g_), k_ * (0.78 + 0.15 * g_), 1.0)
+    if ground:   # lying on the litter: settle the folded leaf so its lowest corner touches the surface (qa/grounded)
+      dz_ = min(v.co.z - gz(v.co.x, v.co.y) for v in (st, tp_, lf, rt)) - 0.003
+      for v in (st, tp_, lf, rt): v.co.z -= dz_
+    for tri, uvs_ in (((st, lf, tp_), ((0.5, 0.0), (0.0, 0.5), (0.5, 1.0))), ((st, tp_, rt), ((0.5, 0.0), (0.5, 1.0), (1.0, 0.5)))):
+      f = LV.bm.faces.new(tri)   # one face each: the glTF material is double-sided
+      for l, uu in zip(f.loops, uvs_): l[LV.uv].uv = uu; l[LV.col] = cc_
   def leaf_clump(c, r, nleaf, seed):
     # dead leaves still on a twig end: each leaf's stalk end AT the twig (they hang from it, not around it)
     if on_hide(c.x, c.y, c.z): return
     for k in range(nleaf):
       a = rnd.uniform(0, 2 * math.pi); b = rnd.uniform(-1.2, 0.6); L_ = rnd.uniform(0.06, 0.1); W_ = L_ * 0.5
       d1 = Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b))); d2 = d1.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 1)).normalized()).normalized()
-      leaf(c + d1 * (L_ / 2 + 0.004), d1, d2, L_, W_)
+      leaf(c + d1 * (L_ / 2 - 0.004), d1, d2, L_, W_)   # stalk end inside the twig (the folded card touches it only there)
   def leaf_drift(c, r, nleaf):
     # dead leaves lying on the litter: nearly flat, the lowest corner on the surface, a few stacked
     for k in range(nleaf):
@@ -407,7 +594,7 @@ if KIND.startswith('windbreak'):
       d2 = d2.normalized()
       if d1.cross(d2).z < 0: d2 = -d2   # face up: down-facing stacked leaves read as coplanar overlaps (qa/coincident)
       zc = max(gz(*(p - d1 * L_ / 2).xy), gz(*(p + d1 * L_ / 2).xy), gz(p.x, p.y)) + 0.003 + abs(math.sin(b)) * L_ / 2 + abs(d2.z) * W_ * 0.75 + 0.004 * (k % 4)
-      leaf(Vector((p.x, p.y, zc)), d1, d2, L_, W_)
+      leaf(Vector((p.x, p.y, zc)), d1, d2, L_, W_, ground=True)
   for b in range(nb):
     # each branch stands butt-down on one side of the line and leans across it and along it, so neighbours cross
     # in X's (real brush walls are a tangle, not a fence); the crown splays out above the rail. With hides hung on the
@@ -450,28 +637,104 @@ if KIND.startswith('windbreak'):
   lv = LV.done(obj, 'dry_leaves', FM.vc_mat(m_leaf()), root)
   stone_pts = []; hide_top = None
   if HIDE:
-    HF, HH = m_hide_flesh(), m_hide_hair(); flat = []
+    # whole deer hides hung neck-up on the windward face of the rail, tied through holes at the neck and both
+    # shoulders (review 21 Dec round 2: rectangular sheets folded over the rail read as cloth curtains). Real outline
+    # (neck, foreleg and hind-leg lobes, waist, tail; ragged) cut from a grid and its rim snapped onto the outline;
+    # 9 mm thick with a rim band (thick dried edges), sagging unevenly between the ties, bellied by the wind, uneven
+    # vertical folds; the rump and hind legs reach the litter and lie on it, where stones hold them.
+    HF = m_hide_flesh(); HH = FM.vc_mat(m_hide_hair_flow()); flat = []; TIES = FM.Acc()
+    TX = [tp.x for tp in tops]; TZ = [tp.z for tp in tops]
+    def rail_z(x): return float(np.interp(x, TX, TZ))
     for hk, (t0, t1) in enumerate(HSPAN):
-      xa, xb = P(t0).x, P(t1).x; w = xb - xa
-      inside = hide_outline(SEED * 10 + hk)
-      # hung over the rail: mostly down the windward (+y) side, the neck and forelegs over onto the lee side; long
-      # enough that the rump end reaches the ground and lies on the litter, where stones hold it
-      zr = min(tops[i].z for i in range(NS)) + 0.02
-      bo, bi = drape(xa, w, zr, 0.04, 0.35, zr + 0.32, inside, 16, 44, SEED + hk, lean=0.05, fold=0.04, yc=0.1, mottle=0.35)
-      bo.verts.ensure_lookup_table(); bi.verts.ensure_lookup_table()
-      for vo, vi in zip(bo.verts, bi.verts):   # the two layers move as one sheet (moved apart, the flesh layer poked through as black squares)
-        for v in (vo, vi):
-          t_ = max(-1, min(1, v.co.x / (LEN / 2))); v.co.y += -BOW * t_ * t_
-        if vo.co.y > P(max(-1, min(1, vo.co.x / (LEN / 2)))).y + 0.05:   # windward fall: what reaches the litter lies down on it, outward
-          zl = gz(vo.co.x, vo.co.y) + 0.018
-          if vo.co.z < zl:
-            ex = zl - vo.co.z; vo.co.y += ex * 0.97; vi.co.y = vo.co.y; vi.co.x = vo.co.x
-            vo.co.z = gz(vo.co.x, vo.co.y) + 0.018 + 0.006 * (0.5 + 0.5 * noise.noise(vo.co * 6)); vi.co.z = vo.co.z - 0.007
-            flat.append(vo.co.copy())
-      obj('hide_%d_hair' % hk, bo, HH); obj('hide_%d_flesh' % hk, bi, HF)
-      for x_ in np.linspace(xa + 0.18, xb - 0.18, 3):
-        ys = [q.y for q in flat if abs(q.x - x_) < 0.06]
-        if ys: stone_pts.append(Vector((x_ + rnd.uniform(-0.04, 0.04), (min(ys) + max(ys)) / 2 + 0.03, 0)))
+      xa, xb = P(t0).x, P(t1).x; w = xb - xa; rg = random.Random(SEED * 10 + hk)
+      ztie = rail_z((xa + xb) / 2); Hh = ztie + 0.1   # long enough that rump and hind legs lie ~10 cm onto the litter
+      PO = hide_outline_poly(w, Hh, SEED * 10 + hk)
+      ties = [w * 0.5 + rg.uniform(-0.03, 0.03), w * 0.18 + rg.uniform(-0.03, 0.03), w * 0.82 + rg.uniform(-0.03, 0.03)]
+      sags = {k: rg.uniform(0.03, 0.07) for k in range(4)}
+      def sag(X):
+        tl = sorted(ties); edges = [PO[:, 0].min()] + tl + [PO[:, 0].max()]
+        for k in range(len(edges) - 1):
+          a_, b_ = edges[k], edges[k + 1]
+          if a_ <= X <= b_:
+            u = (X - a_) / max(1e-6, b_ - a_)
+            if k == 0: return sags[0] * (1 - u) ** 1.5   # the free corner droops
+            if k == len(edges) - 2: return sags[3] * u ** 1.5
+            return sags[k] * math.sin(math.pi * u) ** 1.2
+        return 0.0
+      fph = rg.uniform(0, 6)
+      def pos(X, Z, layer):
+        x = xa + X; t_ = max(-1, min(1, x / (LEN / 2))); yb = P(t_).y + 0.094 + 0.022 * hk   # the second hide overlaps the first in front (no coplanar overlap)
+        sv = sag(X) * max(0.0, 1 - Z / 0.6); z = rail_z(x) - Z - sv
+        fz = min(1.0, max(0.0, Z / 0.35))
+        fo = (0.028 * math.sin(2 * math.pi * (X / 0.31 + 0.5 * noise.noise(Vector((X * 2, Z * 1.5, fph))))) * (0.4 + 0.6 * abs(noise.noise(Vector((X * 1.3, Z, fph + 3))))) + 0.012 * noise.noise(Vector((X * 6, Z * 5, fph + 5)))) * fz
+        bel = 0.035 * math.sin(math.pi * min(1.0, max(0.0, X / w))) * math.sin(math.pi * min(1.0, Z / max(0.3, ztie - 0.1)))
+        y = yb + 0.03 * Z + fo + bel - (0.009 if layer else 0.0)
+        g = gz(x, y) + 0.016
+        if z < g:   # on the litter: what is left lies down outward, rumpled
+          ex = g - z; y += ex * 0.95; g = gz(x, y) + 0.016 + 0.008 * (0.5 + 0.5 * noise.noise(Vector((X * 7, Z * 7, fph))))
+          z = g - (0.007 if layer else 0.0)
+        return Vector((x, y, z))
+      st_ = 0.055; xs_ = np.arange(PO[:, 0].min() - st_, PO[:, 0].max() + st_, st_); zs_ = np.arange(PO[:, 1].min() - st_, PO[:, 1].max() + st_, st_)
+      NXg, NZg = len(xs_), len(zs_)
+      cen = np.stack(np.meshgrid((xs_[:-1] + xs_[1:]) / 2, (zs_[:-1] + zs_[1:]) / 2, indexing='ij'), -1)
+      keep = poly_inside(PO, cen)
+      use = {}
+      for i in range(NXg - 1):
+        for j in range(NZg - 1):
+          if keep[i, j]:
+            for q in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)): use[q] = use.get(q, 0) + 1
+      ecount = {}
+      for i in range(NXg - 1):
+        for j in range(NZg - 1):
+          if keep[i, j]:
+            q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+            for k in range(4):
+              e = tuple(sorted((q[k], q[(k + 1) % 4]))); ecount[e] = ecount.get(e, 0) + 1
+      bedges = [e for e, c in ecount.items() if c == 1]; bverts = {v for e in bedges for v in e}
+      XZ = {}
+      for q in use:
+        X, Z = xs_[q[0]], zs_[q[1]]
+        if q in bverts:
+          c, d = poly_closest(PO, np.array((X, Z)))
+          if d < 0.8 * st_: X, Z = float(c[0]), float(c[1])
+        XZ[q] = (X, Z)
+      dist_e = {q: min(1.0, poly_closest(PO, np.array(XZ[q]))[1] / 0.12) for q in use}   # 0 at the edge .. 1 inside
+      bms = []
+      for layer in (0, 1):
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); cl_ = bm.loops.layers.color.new('Col'); V = {q: bm.verts.new(pos(*XZ[q], layer)) for q in use}
+        for i in range(NXg - 1):
+          for j in range(NZg - 1):
+            if not keep[i, j]: continue
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if layer: q = q[::-1]
+            try: f = bm.faces.new([V[k] for k in q])
+            except ValueError: continue
+            for l, k in zip(f.loops, q):
+              X, Z = XZ[k]; l[uvl].uv = ((X + 0.15) / 1.6, 1 - Z / 1.6)
+              m_ = (0.62 + 0.38 * dist_e[k]) * (1 + 0.15 * noise.noise(Vector((X * 2.5, Z * 2.5, fph + 11))))   # dried, darker rim
+              m_ = min(1.0, m_); l[cl_] = (m_, m_ * 0.97, m_ * 0.93, 1.0)
+        if layer == 0:   # the rim band: the hide's cut edge, 9 mm thick, between the two layers
+          for a_, b_ in bedges:
+            pa0, pb0, pa1, pb1 = pos(*XZ[a_], 0), pos(*XZ[b_], 0), pos(*XZ[a_], 1), pos(*XZ[b_], 1)
+            try: f = bm.faces.new([bm.verts.new(p_) for p_ in (pa0, pb0, pb1, pa1)])
+            except ValueError: continue
+            for l, (X, Z) in zip(f.loops, (XZ[a_], XZ[b_], XZ[b_], XZ[a_])): l[uvl].uv = ((X + 0.15) / 1.6, 1 - Z / 1.6); l[cl_] = (0.45, 0.42, 0.38, 1.0)
+        bm.normal_update(); ny = sum(f.normal.y * f.calc_area() for f in bm.faces)
+        if (layer == 0 and ny < 0) or (layer == 1 and ny > 0): bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bms.append(bm)
+      for q in use:
+        p_ = pos(*XZ[q], 0)
+        if p_.z < gz(p_.x, p_.y) + 0.03: flat.append(p_)
+      obj('hide_%d_hair' % hk, bms[0], HH); obj('hide_%d_flesh' % hk, bms[1], HF)
+      for X in ties:   # rawhide tie through a hole in the hide edge, round the rail
+        x = xa + X; t_ = max(-1, min(1, x / (LEN / 2))); yr = P(t_).y + 0.055; zr_ = rail_z(x); yh = P(t_).y + 0.094 + 0.022 * hk; rr_ = 0.027
+        cy = (yr + yh) / 2; ay = (yh - yr) / 2 + rr_ + 0.007; az = rr_ + 0.01
+        ring = [Vector((x, cy + ay * math.cos(a), zr_ - sag(X) * 0.0 + az * math.sin(a))) for a in np.linspace(0, 2 * math.pi, 13)]
+        FM.tube(TIES, ring, FM.sec_round(0.0042, 5), Vector((1, 0, 0)), seed=SEED + 90 + hk * 5, cap=False)
+      for x_ in np.linspace(xa + 0.15, xb - 0.15, 4):
+        ys = [q.y for q in flat if abs(q.x - x_) < 0.07]
+        if ys and rg.random() < 0.85: stone_pts.append(Vector((x_ + rnd.uniform(-0.04, 0.04), (min(ys) + max(ys)) / 2 + 0.02, 0)))
+    TIES.done(obj, 'hide_ties', m_thong(), root)
     hide_top = lambda x, y: gz(x, y) + 0.022
   else:
     for k in range(5):
@@ -491,25 +754,34 @@ if KIND.startswith('windbreak'):
 if KIND.startswith('drying_rack'):
   FISH = KIND == 'drying_rack_fish'
   SPAN = 2.0 + rnd.uniform(-0.1, 0.1); HZ = 1.65 + rnd.uniform(-0.05, 0.08); RP = 0.03
-  posts = FM.Acc()
+  posts = FM.Acc(); LEANS = {}
   for s_ in (-1, 1):
-    a = fork_post(Vector((s_ * SPAN / 2, 0, 0)), HZ, 0.045, SEED + 3 + s_, Vector((s_ * 0.03, rnd.uniform(-0.02, 0.02), 0)))
+    LEANS[s_] = Vector((s_ * 0.03, rnd.uniform(-0.02, 0.02), 0))
+    a = fork_post(Vector((s_ * SPAN / 2, 0, 0)), HZ, 0.045, SEED + 3 + s_, LEANS[s_])
     merge(posts.bm, a.bm)
   posts.done(obj, 'posts', M['bark'], root)
   zt = HZ + RP - 0.01
-  poles = FM.Acc()
-  taper_tube(poles, curve_pts(Vector((-SPAN / 2 - 0.3, 0, zt)), Vector((SPAN / 2 + 0.25, 0, zt + 0.01)), Vector((0, 0, -0.015)), 8, SEED + 7), RP, RP * 0.8, 9, SEED + 7, UP)
-  # lower pole: lashed across the posts at 1.05 m on the front (-y) side
+  # the top pole is a peeled sapling (review 21 Dec round 2: a straight glossy pale-gold rod read as a brass curtain
+  # rod): bowed ~2.5 cm sideways and sagging ~2 cm between the forks, tapering 1.1 RP -> 0.85 RP, knots, snapped ends.
+  # Everything hung on it is built on the straight line (x, 0, zt) and moved onto the real pole after (bend_top).
+  PX0, PX1 = -SPAN / 2 - 0.3, SPAN / 2 + 0.25; BY, BZ = 0.035 * rnd.choice((-1, 1)), 0.022
+  def top_off(x):
+    t = max(0.0, min(1.0, (x - PX0) / (PX1 - PX0))); return Vector((0, BY * math.sin(math.pi * t), -BZ * math.sin(math.pi * t) + 0.004 * noise.noise(Vector((t * 4, SEED, 9)))))
+  def top_r(x):
+    t = max(0.0, min(1.0, (x - PX0) / (PX1 - PX0))); return RP * (1.1 - 0.25 * t)
+  poles = FM.Acc(); NPP = 26
+  tpts = [Vector((PX0 + (PX1 - PX0) * k / NPP, 0, zt)) + top_off(PX0 + (PX1 - PX0) * k / NPP) for k in range(NPP + 1)]
+  nat_pole(poles, tpts, RP * 1.1, RP * 0.85, 10, SEED + 7, UP, knots=3)
+  # lower pole: lashed across the posts at 1.05 m on the front (-y) side; a thinner peeled sapling, its own small bow
   zl = 1.05; yl = -0.05 - 0.022
-  taper_tube(poles, FM.line(Vector((-SPAN / 2 - 0.15, yl, zl)), Vector((SPAN / 2 + 0.15, yl, zl)), 6), 0.022, 0.019, 8, SEED + 8, UP)
+  lpts = [Vector((-SPAN / 2 - 0.17 + (SPAN + 0.32) * k / 18, yl - 0.008 * math.sin(math.pi * k / 18), zl - 0.008 * math.sin(math.pi * k / 18))) for k in range(19)]
+  nat_pole(poles, lpts, 0.023, 0.019, 9, SEED + 8, UP, knots=2)
   poles.done(obj, 'poles', M['peeled'], root)
   LS = FM.Acc()
-  for s_ in (-1, 1):
-    c = Vector((s_ * (SPAN / 2 + 0.03 * (zl / HZ)), -0.036, zl))   # on the post at that height (its lean is s_ * 3 cm at the crotch)
-    for w_ in range(5):   # square lashing: wraps tilted alternately so they cross over the pole/post joint
-      cc = c + Vector((0, 0, (w_ - 2) * 0.011)); tl = 0.4 if w_ % 2 else -0.4
-      ring = [cc + Vector((math.cos(a) * 0.062, math.sin(a) * 0.058, math.cos(a) * tl * 0.05)) for a in np.linspace(0, 2 * math.pi, 13)]
-      FM.tube(LS, ring, FM.sec_round(0.0055, 5), UP, seed=SEED + 70 + w_ + s_ * 5, cap=False)
+  for s_ in (-1, 1):   # lashed with cord coils (round dull cord, see lash_cross), not loose loops
+    b0 = Vector((s_ * SPAN / 2, 0, -0.35)); cr = Vector((s_ * SPAN / 2, 0, 0)) + LEANS[s_] + UP * HZ; f_ = (zl + 0.35) / (HZ + 0.35)
+    S = b0.lerp(cr, f_); xs = S.x; R = Vector((xs, yl - 0.008 * math.sin(math.pi * (xs + SPAN / 2 + 0.17) / (SPAN + 0.32)), zl))
+    lash_cross(LS, S, (cr - b0), 0.045 * (1 - 0.18 * f_) * 1.1, R, Vector((1, 0, 0)), 0.022, SEED + 70 + 10 * s_)
   thong = m_thong(); LS.done(obj, 'lashings', thong, root)
   meat = [m_meat(0), m_meat(1, (0.075, 0.03, 0.016)), m_meat(2, (0.05, 0.03, 0.022))]
   def strips(x0, x1, n, zp, rp, yc, name, mat, wmin=0.035, wmax=0.055):
@@ -533,7 +805,7 @@ if KIND.startswith('drying_rack'):
   if not FISH:
     # a hide folded over the top pole, hair side out on the front fall
     inside = hide_outline(SEED * 7); w = 1.25; x0 = -0.95 + rnd.uniform(-0.05, 0.05)
-    bo, bi = drape(x0, w, zt, RP, 0.85, 0.75, inside, 16, 44, SEED + 1, lean=0.03, fold=0.045, mottle=0.35)
+    bo, bi = drape(x0, w, zt, RP, 0.85, 0.75, inside, 22, 60, SEED + 1, lean=0.03, fold=0.045, mottle=0.35)   # finer: 16 x 44 showed faceted folds
     obj('hide_hair', bo, FM.vc_mat(m_hide_hair())); obj('hide_flesh', bi, FM.vc_mat(m_hide_flesh()))   # baked, seamless (the tinted scan with breakup showed pale seam triangles)
     strips(x0 + w + 0.08, SPAN / 2 - 0.08, 4, zt, RP, 0.0, 'meat_strips_top', meat)
     strips(-SPAN / 2 + 0.1, SPAN / 2 - 0.1, 11, zl, 0.022, yl, 'meat_strips', meat)
@@ -561,20 +833,27 @@ if KIND.startswith('drying_rack'):
         xc = x + (w_ - 1) * 0.011 * k_; tl = 0.25 if w_ % 2 else -0.25
         ring = [Vector((xc + math.cos(a) * tl * 0.02, math.sin(a) * (RP + 0.011), zt + math.cos(a) * (RP + 0.011))) for a in np.linspace(0, 2 * math.pi, 11)]
         FM.tube(TIE, ring, FM.sec_round(0.0028, 4), Vector((1, 0, 0)), seed=SEED + 400 + i * 3 + w_, cap=False)
-      for side in (-1, 1):
-        top = Vector((x, side * (RP + 0.006), zt - 0.03))
-        bf, bs = fish_half(x, side, top, L * rnd.uniform(0.95, 1.05), wmax, SEED * 61 + i * 2 + side, rnd.uniform(0.02, 0.08), tw_ + rnd.uniform(-0.1, 0.1))
+      for side in (-1, 1):   # a pair tied tail to tail over the pole, one each side, hanging back to back below it
+        top = Vector((x, 0, zt - 0.03)); Dm = wmax * 0.95
+        hang = lambda s_, side=side, Dm=Dm: side * (RP * max(0.0, 1 - s_ * 0.4 / 0.07) * 0.9 + 0.42 * Dm * 0.5 * min(1.0, 0.3 + s_ * 1.6) + 0.006)
+        bs, bf = fish_body(top, side, L * rnd.uniform(0.95, 1.05), Dm, SEED * 61 + i * 2 + side, tw_ + rnd.uniform(-0.1, 0.1), rnd.choice((-1, 1)), hang)
         merge(FO, bf); merge(FI, bs)
     obj('fish_flesh', FO, ff); obj('fish_skin', FI, fs)
-    n_ = 128; f_ = fbm(n_, 47); TIE.done(obj, 'fish_ties', img_mat('grass cord', np.array((0.2, 0.15, 0.08))[None, None] * (0.8 + 0.3 * f_[..., None]), 0.9 + 0.05 * f_), root)
+    TIE.done(obj, 'fish_ties', m_thong(), root)   # same dull cord as the lashings (the pale grass cord read gold: qa/camp_gate)
     strips(-SPAN / 2 + 0.1, SPAN / 2 - 0.1, 10, zl, 0.022, yl, 'meat_strips', meat)
     # (review 21 Dec: the leant hide-stretching frame read as a second ladder with rungs and its foot floated: removed;
     # the fish rack carries fish and meat only)
+  for o in list(root.children):   # bend_top: what hangs on the top pole follows its bow, sag and taper
+    if o.type == 'MESH' and o.name.startswith(('hide_hair', 'hide_flesh', 'meat_strips_top', 'fish_flesh', 'fish_skin', 'fish_ties')):
+      for v in o.data.vertices:
+        c = v.co; d = Vector((0, c.y, c.z - zt)); dl = d.length
+        if dl < RP + 0.035 and dl > 1e-6: c += d / dl * (top_r(c.x) - RP)
+        c += top_off(c.x)
   K.marker('use_hang', Vector((0, 0, zt + 0.03)), 'hang', {'bar_m': round(SPAN, 2), 'load_kg': 25})
   K.marker('use_hang_low', Vector((0, yl, zl + 0.03)), 'hang', {'bar_m': round(SPAN, 2), 'load_kg': 15})
   TW.update(type='drying_rack', variant='fish' if FISH else 'hide', span_m=round(SPAN, 2), height_m=round(HZ, 2), front=[0, -1],
             planted_m=0.35, bedded_m=0.35, area_m=[round(SPAN + 0.6, 2), 0.9],
-            contents=['split smoked fish', 'dried meat strips'] if FISH else ['deer hide', 'dried meat strips'],
+            contents=['gutted smoked fish', 'dried meat strips'] if FISH else ['deer hide', 'dried meat strips'],
             materials=['bark_brown_01', 'bark_willow', 'rough_wood', 'leather_white', 'curly_teddy_natural'])
 
 # ---------------------------------------------------------------- cold hearth (the campfire effect does not pass yet:
@@ -586,9 +865,15 @@ if KIND.startswith('drying_rack'):
 if KIND in ('hearth_cold', 'stone_fire_pit'):
   HD = 0.05   # deepest point below grade: the deepest stone bed; the scorched rim dips to it
   SFP = KIND == 'stone_fire_pit'; RIM0 = 1.1 if SFP else 0.64; DIP0 = 0.45 if SFP else 0.75   # a long low bank (a short one read as a platform)   # the pit's scorched/trodden earth reaches past the log ends (they rest on it)
+  def rim_r(a):   # the scorched/trodden patch's edge: ragged (review 21 Dec round 2: a perfect circle read as a pasted mat)
+    q = Vector((math.cos(a), math.sin(a), 0))
+    if not SFP: return RIM0 + 0.08 * noise.noise(q * 2 + Vector((0, 0, SEED + 1)))
+    return RIM0 * (1 + 0.07 * noise.noise(q * 2 + Vector((0, 0, SEED + 1))) + 0.09 * noise.noise(q * 3.5 + Vector((0, 0, SEED + 2))) + 0.04 * noise.noise(q * 8 + Vector((0, 0, SEED + 3))))
+  PIT = 0.47   # SFP: the fire was laid in a shallow scoop: the earth inside the ring dishes down to -3 cm (the ash lies IN it)
+  def pit_dip(r): t = max(0.0, 1 - r / PIT); return -0.03 * t * t * (3 - 2 * t) if SFP else 0.0
   def scorch_z(x, y):
-    a = math.atan2(y, x); rim = RIM0 + 0.08 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, SEED + 1))); t = min(1.0, math.hypot(x, y) / rim) ** (1 / 0.9)
-    return max(0.004 - 0.012 * t ** 3 - (HD - 0.008) * max(0.0, (t - DIP0) / (1 - DIP0)) ** 1.5, -HD)
+    a = math.atan2(y, x); rim = rim_r(a); t = min(1.0, math.hypot(x, y) / rim) ** (1 / 0.9)
+    return max(0.004 - 0.012 * t ** 3 - (HD - 0.008) * max(0.0, (t - DIP0) / (1 - DIP0)) ** 1.5 + pit_dip(math.hypot(x, y)), -HD)
   def m_ash():
     n = 512; f = fbm(n, 61); g = fbm(n, 62, 4, 16)
     fleck = np.clip(fbm(n, 63, 3, 40) * 4 - (2.0 if SFP else 2.3), 0, 1)   # charcoal crumbs through the ash
@@ -606,11 +891,11 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
   if KIND == 'stone_fire_pit': scorch = FM.vc_mat(K.tint(K.mat('trodden_soil', 'forest_ground_04'), (0.6, 0.55, 0.5)))   # trodden soil, darkened toward the ring by vertex colour (the burned_ground scan read as a pale plate)
   RA, RR = 0.38, 0.56
   # scorched earth: a disc out to ~0.9 m, darkest at the ring, its rim dipping under the terrain on a ragged line
-  bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); cl = bm.loops.layers.color.new('Col'); NA, NRr = (64, 12) if SFP else (48, 8); V = {}
+  bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); cl = bm.loops.layers.color.new('Col'); NA, NRr = (64, 18) if SFP else (48, 8); V = {}
   for i in range(NA):
-    a = 2 * math.pi * i / NA; rim = RIM0 + 0.08 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, SEED + 1)))
+    a = 2 * math.pi * i / NA; rim = rim_r(a)
     for j in range(NRr + 1):
-      r = rim * (j / NRr) ** 0.9; zz = 0.004 - 0.012 * (j / NRr) ** 3 - (HD - 0.008) * max(0.0, (j / NRr - DIP0) / (1 - DIP0)) ** 1.5 + 0.003 * noise.noise(Vector((math.cos(a) * r * 6, math.sin(a) * r * 6, SEED)))
+      r = rim * (j / NRr) ** 0.9; zz = 0.004 - 0.012 * (j / NRr) ** 3 - (HD - 0.008) * max(0.0, (j / NRr - DIP0) / (1 - DIP0)) ** 1.5 + 0.003 * noise.noise(Vector((math.cos(a) * r * 6, math.sin(a) * r * 6, SEED))) + pit_dip(r)
       V[i, j] = bm.verts.new(Vector((math.cos(a) * r, math.sin(a) * r, max(zz, -HD) if j else 0.004)))
   for i in range(NA):
     for j in range(NRr):
@@ -626,27 +911,63 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
   bm.normal_update()
   if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
   og = obj('scorched_ground', bm, scorch); og['tw_ground'] = 1
-  # ash bed: a low mound, raked out unevenly, thickest at the heart
-  bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); V = {}; NA2, NR2 = (64, 10) if SFP else (40, 6)   # finer: 6 rings shaded as light/dark wedges
-  ctr = bm.verts.new(Vector((0, 0, 0.042)))
-  for i in range(NA2):
-    a = 2 * math.pi * i / NA2; rim = RA * (1 + 0.1 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, SEED + 5))))
-    for j in range(1, NR2 + 1):
-      t = j / NR2; r = rim * t; zz = 0.006 + 0.036 * (1 - t ** 1.6) + 0.012 * noise.noise(Vector((math.cos(a) * r * 5, math.sin(a) * r * 5, SEED + 16))) + 0.005 * noise.noise(Vector((math.cos(a) * r * 14, math.sin(a) * r * 14, SEED + 6)))
-      V[i, j] = bm.verts.new(Vector((math.cos(a) * r, math.sin(a) * r, zz if j < NR2 else 0.003)))
-  for i in range(NA2):
-    bm.faces.new((ctr, V[i, 1], V[(i + 1) % NA2, 1]))
-    for j in range(1, NR2): bm.faces.new((V[i, j], V[i, j + 1], V[(i + 1) % NA2, j + 1], V[(i + 1) % NA2, j]))
-  bm.normal_update()
-  if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
-  for f in bm.faces:
-    for l in f.loops: l[uv].uv = (l.vert.co.x / 0.5, l.vert.co.y / 0.5)
-  def ash_z(x, y): r = math.hypot(x, y) / RA; return 0.006 + 0.036 * max(0.0, 1 - min(1.0, r) ** 1.6)
-  obj('ash_bed', bm, ash)
+  if SFP:
+    # ash and charcoal IN the scoop (review 21 Dec round 2: a raised flat grey 12-gon read as a slab/lid): the bed's
+    # edge is ragged and runs in under the ring stones, it lies 0.5-1 cm on the dished earth at the edge and heaps
+    # unevenly to ~3 cm in two raked humps off centre, so its top stays 2-10 cm under the stone tops. Vertex colour
+    # darkens it to soot/char toward the edge and in burnt-out patches, so no hard grey outline is left.
+    hum = [(Vector((rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), 0)), rnd.uniform(0.12, 0.2), rnd.uniform(0.012, 0.022)) for _ in range(3)]
+    def ash_rim(a):
+      q = Vector((math.cos(a), math.sin(a), 0)); return 0.44 * (1 + 0.1 * noise.noise(q * 2.2 + Vector((0, 0, SEED + 5))) + 0.06 * noise.noise(q * 6 + Vector((0, 0, SEED + 15))))
+    def ash_th(x, y):
+      r = math.hypot(x, y); t = min(1.0, r / ash_rim(math.atan2(y, x)))
+      th = 0.006 + 0.012 * (1 - t ** 1.5) + sum(h * math.exp(-((Vector((x, y, 0)) - c).length / w) ** 2) for c, w, h in hum)
+      th += 0.004 * noise.noise(Vector((x * 9, y * 9, SEED + 16))) + 0.002 * noise.noise(Vector((x * 30, y * 30, SEED + 6)))
+      return max(0.003, th * (1 - t ** 6))
+    def ash_z(x, y): return scorch_z(x, y) + 0.003 + ash_th(x, y)
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); acl = bm.loops.layers.color.new('Col'); V = {}; NA2, NR2 = 72, 12
+    ctr = bm.verts.new(Vector((0, 0, ash_z(0, 0))))
+    for i in range(NA2):
+      a = 2 * math.pi * i / NA2; rim = ash_rim(a)
+      for j in range(1, NR2 + 1):
+        r = rim * (j / NR2) ** 0.8; x, y = math.cos(a) * r, math.sin(a) * r
+        V[i, j] = bm.verts.new(Vector((x, y, ash_z(x, y) if j < NR2 else scorch_z(x, y) + 0.0035)))
+    for i in range(NA2):
+      bm.faces.new((ctr, V[i, 1], V[(i + 1) % NA2, 1]))
+      for j in range(1, NR2): bm.faces.new((V[i, j], V[i, j + 1], V[(i + 1) % NA2, j + 1], V[(i + 1) % NA2, j]))
+    bm.normal_update()
+    if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    for f in bm.faces:
+      for l in f.loops:
+        co = l.vert.co; l[uv].uv = (co.x / 0.5, co.y / 0.5); r = co.xy.length; t = min(1.0, r / ash_rim(math.atan2(co.y, co.x)))
+        k = 1.0 - 0.75 * max(0.0, (t - 0.55) / 0.45) ** 1.2                       # sooty, charcoal-dark toward the edge
+        k *= 1 - 0.45 * max(0.0, min(1.0, noise.noise(co * 7 + Vector((SEED, 3, 0))) * 2.5))   # burnt-out patches
+        k = max(0.18, min(1.0, k + 0.06 * noise.noise(co * 25))); l[acl] = (k, k * 0.98, k * 0.96, 1.0)
+    obj('ash_bed', bm, FM.vc_mat(ash))
+  else:
+    # ash bed: a low mound, raked out unevenly, thickest at the heart
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); V = {}; NA2, NR2 = (64, 10) if SFP else (40, 6)   # finer: 6 rings shaded as light/dark wedges
+    ctr = bm.verts.new(Vector((0, 0, 0.042)))
+    for i in range(NA2):
+      a = 2 * math.pi * i / NA2; rim = RA * (1 + 0.1 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, SEED + 5))))
+      for j in range(1, NR2 + 1):
+        t = j / NR2; r = rim * t; zz = 0.006 + 0.036 * (1 - t ** 1.6) + 0.012 * noise.noise(Vector((math.cos(a) * r * 5, math.sin(a) * r * 5, SEED + 16))) + 0.005 * noise.noise(Vector((math.cos(a) * r * 14, math.sin(a) * r * 14, SEED + 6)))
+        V[i, j] = bm.verts.new(Vector((math.cos(a) * r, math.sin(a) * r, zz if j < NR2 else 0.003)))
+    for i in range(NA2):
+      bm.faces.new((ctr, V[i, 1], V[(i + 1) % NA2, 1]))
+      for j in range(1, NR2): bm.faces.new((V[i, j], V[i, j + 1], V[(i + 1) % NA2, j + 1], V[(i + 1) % NA2, j]))
+    bm.normal_update()
+    if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    for f in bm.faces:
+      for l in f.loops: l[uv].uv = (l.vert.co.x / 0.5, l.vert.co.y / 0.5)
+    def ash_z(x, y): r = math.hypot(x, y) / RA; return 0.006 + 0.036 * max(0.0, 1 - min(1.0, r) ** 1.6)
+    obj('ash_bed', bm, ash)
   # ring: cobbles of mixed size bedded 2 cm, the faces toward the fire sooted (vertex colour)
+  LOGA = [2 * math.pi * j / 3 + rnd.uniform(-0.3, 0.3) + 0.4 for j in range(3)] if SFP else []   # SFP: the logs come in through gaps in the ring
   bm = bmesh.new(); NS_ = 26; tops = []   # many fist-to-head size cobbles (real rings: 20-30 stones)
   for k in range(NS_):
     a = 2 * math.pi * (k + 0.35 * rnd.uniform(-1, 1)) / NS_; r_ = rnd.uniform(0.045, 0.11); c = Vector((math.cos(a) * (RR + rnd.uniform(-0.04, 0.04)), math.sin(a) * (RR + rnd.uniform(-0.04, 0.04)), 0))
+    if any(abs(math.remainder(a - la, 2 * math.pi)) * RR < 0.14 + r_ * 1.3 for la in LOGA): continue   # a clear gap: a log over a stone stood its burnt end up in the air
     g_ = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r_); sx, sy, sz = rnd.uniform(0.9, 1.7), rnd.uniform(0.7, 1.15), rnd.uniform(0.45, 0.85)
     rot = Matrix.Rotation(a + math.pi / 2 + rnd.uniform(-0.6, 0.6), 3, 'Z') @ Matrix.Rotation(rnd.uniform(-0.35, 0.35), 3, 'X')
     bur = 0.0
@@ -661,34 +982,91 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
   for f in bm.faces:
     for l in f.loops:
       v = l.vert; cc = v.co; inward = -Vector((cc.x, cc.y, 0)).normalized(); sooty = max(0.0, v.normal.dot(inward)) * min(1, max(0, (cc.z + 0.02) / 0.1))
-      k = (1 - (0.45 if KIND == 'stone_fire_pit' else 0.8) * min(1.0, sooty * 1.6 + 0.12 * noise.noise(cc * 25))) * ((0.8 + 0.2 * (0.5 + 0.5 * noise.noise(Vector((round(cc.x * 4), round(cc.y * 4), SEED + 9))))) if KIND == 'stone_fire_pit' else (0.5 + 0.45 * (0.5 + 0.5 * noise.noise(Vector((round(cc.x * 4), round(cc.y * 4), SEED + 9))))))   # stones of different tone, soot only toward the fire
+      k = (1 - (0.45 if KIND == 'stone_fire_pit' else 0.8) * min(1.0, sooty * 1.6 + 0.12 * noise.noise(cc * 25))) * ((0.62 + 0.2 * (0.5 + 0.5 * noise.noise(Vector((round(cc.x * 4), round(cc.y * 4), SEED + 9))))) if KIND == 'stone_fire_pit' else (0.5 + 0.45 * (0.5 + 0.5 * noise.noise(Vector((round(cc.x * 4), round(cc.y * 4), SEED + 9))))))   # stones of different tone, soot only toward the fire
       ax_ = max(range(3), key=lambda i: abs(f.normal[i]))
       l[uvs_].uv = [(cc.y * 4, cc.z * 4), (cc.x * 4, cc.z * 4), (cc.x * 4, cc.y * 4)][ax_] if SFP else (cc.x * 6 + cc.z * 4, cc.y * 6 + cc.z * 4); l[cl] = (k, k, k * 0.98, 1.0)   # box map: the planar map streaked down the sides
   obj('ring_stones', bm, FM.vc_mat(m_fieldstone() if SFP else K.tint(K.mat('ring_stone', 'rock_boulder_dry'), (0.5, 0.48, 0.45))))
   # burnt-back log ends: three logs pushed in from outside the ring, their inner ends burnt to charcoal
-  LB, LC = FM.Acc(), FM.Acc()
-  for j in range(3):
-    a = 2 * math.pi * j / 3 + rnd.uniform(-0.3, 0.3) + 0.4; d = Vector((math.cos(a), math.sin(a), 0)); rl = rnd.uniform(0.045, 0.06)
-    r_in = rnd.uniform(0.08, 0.16); r_out = RR + rnd.uniform(0.25, 0.45)
-    ring_top = max((t for c, t in tops if (c.xy - d.xy * RR).length < 0.16), default=0.1)
-    z_in = ash_z(d.x * r_in, d.y * r_in) + rl * 0.8; z_out = rl - 0.005
-    z_ring = ring_top + rl + 0.004
-    pts = [d * r_in + Vector((0, 0, z_in)), d * (RR - 0.02) + Vector((0, 0, max(z_ring, z_in))), d * r_out + Vector((0, 0, z_out))]
-    # straight log resting on the ash and the ring stone: lift the outer end so the log stays straight
-    pts[2].z = pts[1].z + (pts[1].z - pts[0].z) * ((r_out - RR) / max(0.05, RR - r_in)) * 0.2
-    pts[2].z = max(pts[2].z, rl - 0.005)
-    if SFP:   # pushed in over the ring: outer end ON the trodden earth, resting on the stone, burnt end over the ash (no log end in the air)
-      r_out = RR + rnd.uniform(0.4, 0.48); po = d * r_out + Vector((0, 0, scorch_z(d.x * r_out, d.y * r_out) + rl * 0.92)); ps = d * (RR - 0.02) + Vector((0, 0, z_ring))
-      u_ = (ps - po).normalized(); pi_ = ps + u_ * ((RR - 0.02 - max(r_in, 0.16)) / max(0.2, u_.xy.length))
-      pts = [pi_, ps, po]
-    burn = 0.2 + rnd.uniform(0, 0.1)
-    p_b = pts[0] + (pts[1] - pts[0]).normalized() * burn
-    taper_tube(LC, FM.line(pts[0], p_b + (pts[1] - pts[0]).normalized() * 0.01, 3), rl * 0.7, rl * 0.98, 9, SEED + 200 + j, UP)
-    taper_tube(LB, FM.line(p_b, pts[1], 3) + [pts[2]], rl * 0.97, rl, 9, SEED + 200 + j, UP)
-  LB.done(obj, 'log_ends', K.tint(K.mat('log_bark', 'bark_willow'), (0.55, 0.53, 0.5)), root)
+  if SFP:
+    # crooked branch wood (review 21 Dec round 2: straight sawn cylinders with flat ends and a ring seam read as
+    # pipe): each comes in through a gap in the ring, bowed and wandering, tapering to a charred, burnt-thin inner end
+    # that lies IN the ash, the outer end snapped off on the earth. One tube per log; the char is vertex colour
+    # (no seam ring). The log rests on its highest supports (upper hull of ash/earth/stone heights along it).
+    LB, LC = FM.Acc(colour=True), FM.Acc()
+    sv = [v.co.copy() for v in bpy.data.objects['ring_stones'].data.vertices]   # ring stone vertices (object at the origin)
+    for j in range(3):
+      a = LOGA[j]; d = Vector((math.cos(a), math.sin(a), 0)); sd = Vector((-d.y, d.x, 0)); rl = rnd.uniform(0.04, 0.055)
+      r_in = rnd.uniform(0.07, 0.15); r_out = RR + rnd.uniform(0.38, 0.5); bend = rnd.uniform(0.025, 0.05) * rnd.choice((-1, 1)); NPT = 16
+      xy = []
+      for k in range(NPT + 1):
+        t = k / NPT; r = r_in + (r_out - r_in) * t
+        xy.append(d * r + sd * (bend * math.sin(math.pi * t) + 0.012 * noise.noise(Vector((t * 4, j, SEED + 30)))))
+      def rad(t): return rl * (0.68 + 0.32 * min(1.0, t / 0.22)) * (1 - 0.15 * t)   # burnt thinner at the inner end
+      need = []
+      for k, p in enumerate(xy):
+        t = k / NPT; rr_ = rad(t); z = (ash_z(p.x, p.y) if p.length < PIT else scorch_z(p.x, p.y)) + rr_ * 0.9
+        for v in sv:
+          if (v.xy - p.xy).length < rr_ + 0.004: z = max(z, v.z + rr_ + 0.003)
+        need.append((p.length, z))
+      hull = []   # upper hull of (r, z)
+      for q in need:
+        while len(hull) >= 2 and (hull[-1][0] - hull[-2][0]) * (q[1] - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (q[0] - hull[-2][0]) >= 0: hull.pop()
+        hull.append(q)
+      def hz(r):   # resting on its supports (upper hull of ash/earth heights along it; the ring is clear where it passes)
+        for (r0, z0), (r1, z1) in zip(hull, hull[1:]):
+          if r0 <= r <= r1: return z0 + (z1 - z0) * (r - r0) / max(1e-6, r1 - r0)
+        return hull[-1][1]
+      pts = [Vector((p.x, p.y, hz(p.length))) for p in xy]
+      rows = nat_pole(LB, pts, rl, rl * 0.85, 9, SEED + 200 + j, UP, knots=2)
+      for k, row in enumerate(rows):
+        c = pts[k]; f_ = rad(k / NPT) / (rl * (1 - 0.15 * k / NPT))
+        for v in row: v.co = c + (v.co - c) * f_
+    for f in LB.bm.faces:
+      for l in f.loops:
+        r = l.vert.co.xy.length; ch = max(0.0, min(1.0, (RR - 0.06 - r) / 0.14)); ch = ch * ch * (3 - 2 * ch)
+        k = 1 - 0.9 * ch + 0.06 * ch * noise.noise(l.vert.co * 40); l[LB.col] = (k, k * 0.97, k * 0.95, 1.0)
+    # half-burnt sticks in the ash: thin crooked twigs, one end charred to a point in the heart, the other still barked
+    for j in range(7):
+      a = rnd.uniform(0, 2 * math.pi); r0 = rnd.uniform(0.02, 0.12); L_ = rnd.uniform(0.14, 0.3); dd = Vector((math.cos(a + rnd.uniform(-0.6, 0.6)), math.sin(a + rnd.uniform(-0.6, 0.6)), 0))
+      p0 = Vector((math.cos(a) * r0, math.sin(a) * r0, 0)); rs = rnd.uniform(0.007, 0.014); NP_ = 6
+      pts = []
+      for k in range(NP_ + 1):
+        t = k / NP_; p = p0 + dd * L_ * t + Vector((-dd.y, dd.x, 0)) * 0.015 * math.sin(math.pi * t) * rnd.choice((-1, 1))
+        p.z = ash_z(p.x, p.y) + rs * 0.6; pts.append(p)
+      if max(p.xy.length for p in pts) > PIT - 0.05: continue
+      before = set(LB.bm.faces); nat_pole(LB, pts, rs * 0.45, rs, 6, SEED + 500 + j, UP, knots=1)
+      bt = rnd.uniform(0.35, 0.7)   # charred from the inner end to here
+      for f in LB.bm.faces:
+        if f in before: continue
+        for l in f.loops:
+          t = max(0.0, min(1.0, (l.vert.co - p0).dot(dd) / L_)); ch = max(0.0, min(1.0, (bt + 0.08 - t) / 0.16))
+          k = 1 - 0.88 * ch; l[LB.col] = (k, k * 0.97, k * 0.95, 1.0)
+    LB.done(obj, 'log_ends', FM.vc_mat(K.tint(K.mat('log_bark', 'bark_willow'), (0.5, 0.47, 0.43))), root)   # the willow scan: real fissured bark (the baked hazel bark read smooth orange on logs)
+  else:
+    # burnt-back log ends: three logs pushed in from outside the ring, their inner ends burnt to charcoal
+    LB, LC = FM.Acc(), FM.Acc()
+    for j in range(3):
+      a = 2 * math.pi * j / 3 + rnd.uniform(-0.3, 0.3) + 0.4; d = Vector((math.cos(a), math.sin(a), 0)); rl = rnd.uniform(0.045, 0.06)
+      r_in = rnd.uniform(0.08, 0.16); r_out = RR + rnd.uniform(0.25, 0.45)
+      ring_top = max((t for c, t in tops if (c.xy - d.xy * RR).length < 0.16), default=0.1)
+      z_in = ash_z(d.x * r_in, d.y * r_in) + rl * 0.8; z_out = rl - 0.005
+      z_ring = ring_top + rl + 0.004
+      pts = [d * r_in + Vector((0, 0, z_in)), d * (RR - 0.02) + Vector((0, 0, max(z_ring, z_in))), d * r_out + Vector((0, 0, z_out))]
+      # straight log resting on the ash and the ring stone: lift the outer end so the log stays straight
+      pts[2].z = pts[1].z + (pts[1].z - pts[0].z) * ((r_out - RR) / max(0.05, RR - r_in)) * 0.2
+      pts[2].z = max(pts[2].z, rl - 0.005)
+      if SFP:   # pushed in over the ring: outer end ON the trodden earth, resting on the stone, burnt end over the ash (no log end in the air)
+        r_out = RR + rnd.uniform(0.4, 0.48); po = d * r_out + Vector((0, 0, scorch_z(d.x * r_out, d.y * r_out) + rl * 0.92)); ps = d * (RR - 0.02) + Vector((0, 0, z_ring))
+        u_ = (ps - po).normalized(); pi_ = ps + u_ * ((RR - 0.02 - max(r_in, 0.16)) / max(0.2, u_.xy.length))
+        pts = [pi_, ps, po]
+      burn = 0.2 + rnd.uniform(0, 0.1)
+      p_b = pts[0] + (pts[1] - pts[0]).normalized() * burn
+      taper_tube(LC, FM.line(pts[0], p_b + (pts[1] - pts[0]).normalized() * 0.01, 3), rl * 0.7, rl * 0.98, 9, SEED + 200 + j, UP)
+      taper_tube(LB, FM.line(p_b, pts[1], 3) + [pts[2]], rl * 0.97, rl, 9, SEED + 200 + j, UP)
+    LB.done(obj, 'log_ends', K.tint(K.mat('log_bark', 'bark_willow'), (0.55, 0.53, 0.5)), root)
   # charcoal crumbs on the ash
-  for i in range(55):
-    a = rnd.uniform(0, 2 * math.pi); r = 0.26 * math.sqrt(rnd.random()); s_ = rnd.uniform(0.008, 0.022) * (1.8 if r < 0.12 else 1.0)
+  for i in range(85 if SFP else 55):
+    a = rnd.uniform(0, 2 * math.pi); r = (0.36 if SFP else 0.26) * math.sqrt(rnd.random()); s_ = rnd.uniform(0.008, 0.022) * (1.8 if r < 0.12 else 1.0) * (rnd.choice((1, 1, 1, 1.8)) if SFP else 1)
     g_ = bmesh.ops.create_icosphere(LC.bm, subdivisions=1, radius=0.5)
     rot = Matrix.Rotation(rnd.uniform(0, 6.3), 3, 'Z') @ Matrix.Rotation(rnd.uniform(-0.4, 0.4), 3, 'X')
     for v in g_['verts']:
@@ -713,7 +1091,8 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
     ring_top = max((t for c, t in tops if (c.xy - d.xy * RR).length < 0.14), default=0.1); rs = 0.016
     pa = d * 0.12 + Vector((0, 0, ash_z(d.x * 0.12, d.y * 0.12) + rs * 0.8)); pb = d * RR + Vector((0, 0, ring_top + rs))
     pc = pb + Vector((d.x, d.y, 0)) * 0.12   # ends just past the stone: its weight stays on the ash side
-    taper_tube(stick, [pa, pb, pc], 0.012, rs, 7, SEED + 300, UP)
+    dense = [pa.lerp(pb, k / 8) for k in range(8)] + [pb.lerp(pc, k / 3) for k in range(4)]
+    nat_pole(stick, dense, 0.011, rs, 7, SEED + 300, UP, knots=2)   # a crooked stick with snapped ends, not a dowel
   else:
     p0 = d * (RR + 0.25) + side_ * 0.25; taper_tube(stick, FM.line(p0 + Vector((0, 0, 0.015)), p0 + side_ * 0.9 + Vector((0, 0, 0.015)), 3), 0.016, 0.012, 7, SEED + 300, UP)
   stick.done(obj, 'fire_stick', M['willow'], root)
