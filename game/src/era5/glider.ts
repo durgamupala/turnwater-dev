@@ -291,7 +291,7 @@ export class GliderChapter {
     if (!this.cutOn && this.ft > (this.design === 'daring' ? 15 : 12)) { this.cutOn = true; kick(0.55, 'rgba(255,130,40,.35)');
       dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: this.p.x, y: this.p.y, z: this.p.z } }));
       this.say('The wingtips! Something is unmaking her. Get her down to the meadow, fast. Hold stops it, for a while.', 4800, 'cut'); }
-    if (this.stalled) this.say(this.design === 'daring' ? 'She\u2019s stalling! Hold time, push her nose down, then let go.' : 'Ease off. Let her nose come down.', 3000, 'stall');
+    if (this.stalled) this.say(this.design === 'daring' ? 'She\u2019s stalling! Hold time, push her nose down, then let go.' : 'Ease off. Let her nose come down.', 3000, 'stall' + Math.floor(this.ft / 8));
     if (this.cut > 0.55) this.say('Half the wing is gone. Down, now!', 2600, 'half');
     // snapshots for Rewind (world time)
     if ((this.snapT += dt) > 0.1) { this.snapT = 0; this.snaps.push({ p: this.p.clone(), v: this.v.clone(), th: this.th, ph: this.ph, cut: this.cut, t: this.ft, stalled: this.stalled }); if (this.snaps.length > 400) this.snaps.shift(); }
