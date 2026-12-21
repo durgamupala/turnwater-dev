@@ -62,7 +62,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
   const reeds = q.get('reeds') === '0' || !water || (terrain.info as any).sea ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   // e2: the reeds stay along the bank (they hide the river sheet's straight cell edges behind the cart)
-  if (reeds && e2plan) { for (const r of e2plan.roots) reeds.clear.push({ x: r.pos.x, z: r.pos.z, r: 10 }); reeds.clear.push({ x: e2plan.boat.x, z: e2plan.boat.z, r: 3.5 }); }   // but not over the boats drawn up on the bank
+  if (reeds && e2plan) { for (const r of e2plan.roots) reeds.clear.push({ x: r.pos.x, z: r.pos.z, r: 10 }); reeds.clear.push({ x: e2plan.boat.x, z: e2plan.boat.z, r: 6.5 }); }   // but not over the boats drawn up on the bank
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
@@ -150,7 +150,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
     sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
-    if (e2) { const k = e2.fovPush(dtReal); if (k) { camera.fov -= k; camera.updateProjectionMatrix(); } holdBtn.style.display = e2.restored ? 'none' : '';
+    if (e2) { const k = e2.fovPush(dtReal); if (k) { camera.fov -= k; camera.updateProjectionMatrix(); } const card = !!document.querySelector('.fl'); holdBtn.style.display = e2.restored || card ? 'none' : ''; e2.cardUp = card;
       const ev2 = e2.endView; if (ev2) { const k = Math.min(1, dtReal * 1.6); pos.x += (ev2.pos.x - pos.x) * k; pos.z += (ev2.pos.z - pos.z) * k; pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // the ending's own shot
        const fc = ev2.look; const ty = Math.atan2(-(fc.x - pos.x), -(fc.z - pos.z)); let dy = ty - ctl.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl.yaw += dy * Math.min(1, dtReal * 3); const tp = -Math.atan2(pos.y - fc.y, Math.hypot(fc.x - pos.x, fc.z - pos.z)); ctl.pitch += (tp - ctl.pitch) * Math.min(1, dtReal * 3); } }
     const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint

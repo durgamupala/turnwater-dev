@@ -50,7 +50,8 @@ function erodable(root: THREE.Object3D, radius: number): ErodeU {
           float erEdge = (1.0 - smoothstep(0.0, 0.07, erF)) * step(0.001, uCut);`)
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float erFr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
-          totalEmissiveRadiance += mix(vec3(1.5, 0.55, 0.12), vec3(1.3, 0.8, 0.35), uFrz) * uGlow * (erEdge * erEdge * 0.55 + uPulse * (erFr * 1.2 + 0.12));`);
+          totalEmissiveRadiance += mix(vec3(1.5, 0.55, 0.12), vec3(1.3, 0.8, 0.35), uFrz) * uGlow * erEdge * erEdge * 0.55
+            + diffuseColor.rgb * vec3(1.7, 1.15, 0.6) * uGlow * uPulse * (erFr * 2.2 + 0.5);   // the re-tie glow lights the item's own grain`);
       };
       c.customProgramCacheKey = () => 'erode2'; return c;
     });
@@ -108,8 +109,9 @@ export function planRoad(t: Terrain): RoadPlan {
       const tx = -Math.sin(near), tz = Math.cos(near); let hmin = 1e9, hmax = -1e9, wetk = 0;
       for (const [u, v] of [[-3.2, -1], [3.2, -1], [-3.2, 1], [3.2, 1], [0, 0], [-1.6, 0], [1.6, 0]]) { const px = x + tx * u + Math.cos(near) * v, pz = z + tz * u + Math.sin(near) * v;
         const h = t.heightAt(px, pz); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); if (wet(px, pz)) wetk++; }
-      if (wetk || hmax - hmin > 0.7 || t.coverAt(x, z).woods > 0.04) continue;
-      { let wd = 0; for (let k = 0; k < 8; k++) { const an = k / 8 * 6.2832; wd = Math.max(wd, t.coverAt(x + Math.cos(an) * 7, z + Math.sin(an) * 7).woods); } if (wd > 0.06) continue; }   // open bank: woodland litter read as a carpet of stickers
+      const lit = (px: number, pz: number) => { const C = t.coverAt(px, pz); return C.woods * 1.3 + C.scrub * 0.5; };   // where the valley lays leaf litter
+      if (wetk || hmax - hmin > 0.7 || lit(x, z) > 0.04) continue;
+      { let wd = 0; for (const rr of [4, 9]) for (let k = 0; k < 10; k++) { const an = k / 10 * 6.2832; wd = Math.max(wd, lit(x + Math.cos(an) * rr, z + Math.sin(an) * rr)); } if (wd > 0.06) continue; }   // open bank: woodland litter read as a carpet of stickers
       const sc = (hmax - hmin) * 3 + Math.abs(d - (dmin + dmax) / 2) * 0.01; if (sc < s0) { s0 = sc; bb = { x, z, yaw: Math.atan2(tx, tz) }; }
     }
     return bb ?? { x: f.x + f.tx * side * (dmin + dmax) / 2 + f.wx * 8, z: f.z + f.tz * side * (dmin + dmax) / 2 + f.wz * 8, yaw: 0 };
@@ -322,10 +324,10 @@ export class LongRoad {
   get endView(): { pos: THREE.Vector3; look: THREE.Vector3 } | null { if (!this.chosen) return null; const p = this.pivot.position, h = this.heading, T = this.terrain;
     if (this.chosen === 'hill') { const x = p.x - h.x * 9 + h.y * 2.2, z = p.z - h.y * 9 - h.x * 2.2; const lx = p.x + h.x * 8, lz = p.z + h.y * 8; return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 1.0, lz) }; }
     const b = this.plan.boat; const bx = b.x - p.x, bz = b.z - p.z, bl = Math.hypot(bx, bz) || 1; const ux = bx / bl, uz = bz / bl;   // toward the boat
-    const x = p.x - ux * 8.5 + uz * 5.5, z = p.z - uz * 8.5 - ux * 5.5, x2 = p.x - ux * 8.5 - uz * 5.5, z2 = p.z - uz * 8.5 + ux * 5.5;
-    const dry = T.waterAt(x, z) < T.heightAt(x, z) - 0.2 ? [x, z] : [x2, z2];   // behind the cart and off to its land side
-    const lx = p.x + ux * Math.min(bl, 12) * 0.45, lz = p.z + uz * Math.min(bl, 12) * 0.45;
-    return { pos: new THREE.Vector3(dry[0], T.heightAt(dry[0], dry[1]), dry[1]), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.8, lz) }; }
+    const k = bl < 14 ? 0.5 : 6 / bl; const lx = p.x + bx * k, lz = p.z + bz * k;   // the cart and the boat, or the cart and the way ahead
+    let nx = -uz, nz = ux; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // side view from the land side
+    const x = lx + nx * 10.5 - ux * 3, z = lz + nz * 10.5 - uz * 3;
+    return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.6, lz) }; }
   /** set by the view: put the walker back at the opening spot facing the cart */
   home: (() => void) | null = null; atHome = false;
   /** the boards' top between the wheels: a high percentile of the body's vertices within 0.7 m of the axle line */
@@ -337,6 +339,8 @@ export class LongRoad {
   }
   startRest() { if (this.started) return Promise.resolve(); this.started = true; return (async () => { for (const f of this.far) await f(); })(); }
 
+  /** a story or end card is up: the chapter's own HUD steps out of its way */
+  set cardUp(v: boolean) { const d = v ? 'none' : ''; this.hud.style.display = d; this.msg.style.display = d; for (const p of this.pins) if (v) p.style.display = 'none'; }
   get done() { return this.roots.every((r) => r.tied); }
   private say(t: string, s = 3.2) { this.msg.textContent = t; this.msg.style.opacity = '1'; this.msgT = s; }
   private hudKey = '';
@@ -391,6 +395,7 @@ export class LongRoad {
   }
   /** the closing choice: two big buttons over the lower screen */
   private ask() {
+    this.wheelPulse = 0;
     const q = new URLSearchParams(location.search); if (q.has('shot') && !q.has('hud')) return;
     Object.assign(this.choiceEl.style, { position: 'fixed', left: '0', right: '0', bottom: 'calc(124px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', zIndex: '7', padding: '0 20px' });
     const btn = (label: string, sub: string, o: 'hill' | 'river') => { const b = document.createElement('button'); b.innerHTML = `<b style="letter-spacing:.12em">${label}</b><br><span style="font-size:12px;opacity:.75;font-weight:500">${sub}</span>`;
@@ -475,12 +480,12 @@ class Beam {
     const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `varying vec2 vUv; uniform float uK;
-        void main(){ float w = mix(0.16, 0.05, vUv.y); float x = (vUv.x - 0.5) / w; float core = exp(-x * x * 0.5), halo = exp(-x * x * 0.06) * 0.35;
-          float a = (core + halo) * pow(1.0 - vUv.y, 1.3) * smoothstep(0.0, 0.012, vUv.y);
+        void main(){ float u = abs(vUv.x - 0.5) * 2.0; float w = mix(0.12, 0.04, vUv.y); float core = exp(-(u / w) * (u / w) * 0.5), halo = pow(max(0.0, 1.0 - u), 3.0) * 0.18;
+          float a = (core + halo) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.02, vUv.y);
           gl_FragColor = vec4(vec3(1.6, 0.95, 0.42) * uK * a, 1.0); }` });
     this.mesh = new THREE.Mesh(geo, mat); this.mesh.position.copy(at); this.mesh.renderOrder = 4; this.mesh.frustumCulled = false; this.update(0, cam);
   }
-  update(dt: number, cam: THREE.Camera | null) { this.t += dt; const fl = Math.exp(-this.t * 0.9); this.u.uK.value = e2Glow.value * (0.16 + 1.3 * fl * Math.min(1, this.t * 6 + 0.2));
+  update(dt: number, cam: THREE.Camera | null) { this.t += dt; const fl = Math.exp(-this.t * 0.9); this.u.uK.value = e2Glow.value * (0.12 + 0.55 * fl * Math.min(1, this.t * 6 + 0.2));
     if (cam) this.mesh.rotation.set(0, Math.atan2(cam.position.x - this.mesh.position.x, cam.position.z - this.mesh.position.z), 0); }
 }
 
