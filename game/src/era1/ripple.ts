@@ -212,7 +212,7 @@ export class RippleChapter {
 
   update(dt: number, dtReal: number) {
     const e = Math.pow(2, -this.ev());
-    const card = !!document.querySelector('.fl') || !(window as any).__ready; this.hud.style.visibility = card || this.phase === 'result' ? 'hidden' : 'visible';   // nothing over the story card (it opens at ready)
+    const card = !!document.querySelector('.fl') || !(window as any).__ready; this.hud.style.visibility = card || this.phase !== 'choose' ? 'hidden' : 'visible';   // the objective list is for choosing; the year counter carries the lapse   // nothing over the story card (it opens at ready)
     if (this.phase === 'lapse' && this.site) {
       this.t += dtReal * (this.fast ? 4 : 1); this.year = Math.min(YEARS, (this.t / SECS) * YEARS);
       const f = future(this.site, this.storm.kind);
@@ -221,7 +221,7 @@ export class RippleChapter {
         if (b.drop) { const tents = this.built.filter((x) => x.obj.userData.id === 'hide_tent' && x.s); const t = tents.pop() ?? this.built.find((x) => x.obj.position.distanceTo(this.sites[this.site!]) > 5); if (t) t.s = 0; }
         if (b.shake) kick(0.45); this.say(b.line); }
       this.yearEl.textContent = `YEAR ${Math.floor(this.year)}`; this.yearEl.style.opacity = '1';
-      if (this.day) { this.day.speed = 24 / (this.fast ? 1.35 : 5.4); if (this.day.hour > 20.0 || this.day.hour < 5.3) { this.day.hour = 5.3; this.day.update(0, true); } }   // dusk runs into dawn: the deep night read near-black on phones
+      if (this.day) { this.day.speed = 24 / (this.fast ? 1.35 : 5.4); if (this.day.hour > 19.7 || this.day.hour < 6.4) { this.day.hour = 6.4; this.day.update(0, true); } }   // sunset cuts to sunrise: night and the dim dawn read near-black on phones
       if (this.year >= YEARS) this.showResult();
     }
     // models grow in (and a lost one shrinks away); animals graze
@@ -231,7 +231,8 @@ export class RippleChapter {
     const night = this.day ? THREE.MathUtils.clamp(1 - (this.day.hour > 6 && this.day.hour < 18.5 ? 1 : this.day.hour >= 18.5 && this.day.hour < 20.5 ? (20.5 - this.day.hour) / 2 : this.day.hour >= 5 && this.day.hour <= 6 ? this.day.hour - 5 : 0), 0, 1) : 1;
     this.fire.intensity = this.site && this.phase !== 'choose' && this.built.length ? 200 * (1 + 0.12 * Math.sin(this.t * 9)) * e * (0.15 + 0.85 * night) : 0;
     for (const r of this.ringEls) { const on = this.phase === 'choose' && !this.tried.includes(r.userData.site); r.visible = on || (this.phase === 'lapse' && r.userData.site === this.site && this.year < 2);
-      (r.material as THREE.MeshBasicMaterial).color.setRGB(2 * e, 1.4 * e, 0.6 * e); (r.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.2 * Math.sin(performance.now() / 300); }
+      (r.material as THREE.MeshBasicMaterial).color.setRGB(2 * e, 1.4 * e, 0.6 * e); (r.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.2 * Math.sin(performance.now() / 300);
+      if (this.camera) r.scale.setScalar(this.phase === 'choose' ? Math.max(1, this.camera.position.distanceTo(r.position) / 160) : 1); }
     // pins over the three places while choosing (tried ones dimmed); at screen edges with an arrow when off view
     if (this.camera) (['river', 'plain', 'high'] as Site[]).forEach((k, i) => { const pin = this.pins[i];
       if (this.phase !== 'choose' || card) { pin.style.display = 'none'; return; }

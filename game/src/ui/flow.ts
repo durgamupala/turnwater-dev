@@ -74,7 +74,7 @@ const css = `
 .fl .tap.on{opacity:1}
 .fl h2{margin:10px 0 0;font-size:clamp(26px,7vw,36px);font-weight:750;color:#fff6e4;text-shadow:0 2px 18px #000}
 .fl p{max-width:28em;margin:14px 0 0;font-size:16px;line-height:1.5;color:#e8dfcd}
-.fl .n{margin-top:12px;font-size:13px;color:var(--dim)}
+.fl .n{max-width:26em;margin-top:14px;font-size:14.5px;line-height:1.45;color:#d8ccb4}
 .fl .b{display:flex;flex-direction:column;gap:10px;width:min(88vw,380px);margin-top:26px}
 .fl .b a,.fl .b button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:16px;text-decoration:none;font-size:15px;font-weight:650;border:1px solid var(--line);background:var(--glass);color:var(--ink)}
 .fl .b a.pri{color:#1b1307;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0}
