@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Flipbook } from '../fx';
 import type { Model } from '../assets';
+import { FireVolume } from './fireVolume';
 
 // The camp's lit fire, built into the frozen stone_fire_pit scan: a bed of ash and live coals, four charred logs leaning
 // in (bark crazed into char "alligator" blocks whose cracks glow), the flame (filmed fire, public/fx/campfire.fx.json,
@@ -10,6 +11,7 @@ import type { Model } from '../assets';
 // a fixed radiance, so it reads hot and bright at dusk and night and paler, but still clearly burning, at noon.
 // `level` 0..1 is how much is burning (0 = cold pit, nothing drawn; ch2 grows it from the caught ember over ~2.5 s).
 
+const VOLUME = true;   /* ray-marched 3D flame + puff smoke (fireVolume.ts); false = the filmed cards */
 const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
 
 // charred bark: voronoi blocks (dark, slightly glossy) parted by cracks; the cracks carry the glow map
@@ -51,11 +53,11 @@ function bedTextures(n = 384) {
     // grey wood ash, darker charcoal toward the burning centre, fine grit everywhere (no blotches)
     // radial: glowing coals under the fire -> black char -> grey-white ash toward the stones, with a ragged boundary
     const rr = r + (ash - 0.5) * 0.3 + (A(u * 2.5 + 9, v * 2.5) - 0.5) * 0.45;   // char edge wanders: no round vignette
-    const charc = Math.min(1, Math.max(0, (0.6 - rr) / 0.14 + (C(u * 9 + 4, v * 9, 3) - 0.5) * 2.2));   // char in broken patches mixed into the ash
-    let c = (0.36 + 0.24 * (ash - 0.5)) * (1 - charc) + (0.035 + 0.04 * lump) * charc; c *= 0.8 + 0.4 * grain;
+    const charc = Math.min(1, Math.max(0, (0.4 - rr) / 0.14 + (C(u * 9 + 4, v * 9, 3) - 0.5) * 2.6)) * 0.9;   // char in broken patches mixed into the ash
+    let c = (0.27 + 0.36 * (ash - 0.5) + 0.12 * (lump - 0.5)) * (1 - charc) + (0.035 + 0.04 * lump) * charc; c *= 0.8 + 0.4 * grain;
     const hot = Math.min(1, Math.max(0, (0.6 - rr) / 0.25)); const ember = C(u * 30 + 3, v * 30, 4); const vein = 1 - Math.min(1, Math.abs(ember - 0.5) / 0.06); const patch = Math.min(1, Math.max(0, (lump - 0.38) / 0.18));
     const g = Math.min(1, Math.max(0, (0.45 - rr) / 0.2)) * patch * vein * vein * (0.6 + 0.4 * grain);   // coals glow in clustered patches under the logs, brightest along their cracks   // coals glow in grains between black charcoal
-    const rim = Math.min(1, Math.max(0, (r - 0.78) / 0.22)); c *= 1 - rim * 0.45;   // soot where the bed meets the stones
+    const rim = Math.min(1, Math.max(0, (r - 0.86) / 0.14)); c *= 1 - rim * 0.3 * (0.5 + A(u * 11, v * 11));   // soot where the bed meets the stones
     const a = r > 1 ? 0 : 255 * Math.min(1, (1 - r) / 0.08);
     col[o] = Math.min(255, c * 255); col[o + 1] = Math.min(255, c * 255 * 1.02); col[o + 2] = c * 255 * 0.84; col[o + 3] = a;   // wood ash: neutral-warm grey (the grade pulls greys toward lilac)
     glow[o] = glow[o + 1] = glow[o + 2] = Math.min(255, g * 255); glow[o + 3] = 255;
@@ -80,7 +82,7 @@ function scorchTexture(n = 256) {
 // one charred log: tapered, bent, knobbly cylinder; v runs 0 (outer end) -> 1 (end in the fire)
 function logGeometry(len: number, r0: number, r1: number) {
   const g = new THREE.CylinderGeometry(1, 1, len, 14, 18, false); g.rotateZ(Math.PI / 2);   // along x
-  const p = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute; const bend = (rnd() - 0.5) * 0.06, ph = rnd() * 9;
+  const p = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute; const bend = (rnd() - 0.5) * 0.06, ph = rnd() * 9, h1 = 1 + Math.floor(rnd() * 3), h2 = 3 + Math.floor(rnd() * 4), sk = 0.6 + rnd() * 0.7;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const t = x / len + 0.5;           // 0..1 along
     const cap = Math.abs(Math.abs(x) - len / 2) < 1e-4 && Math.hypot(y, z) < 0.999;
@@ -89,9 +91,9 @@ function logGeometry(len: number, r0: number, r1: number) {
     if (t > 0.82) r *= 1 - Math.pow((t - 0.82) / 0.18, 2) * 0.45;                          // the burnt end thins and rounds
     const k = cap ? Math.hypot(y, z) : 1;
     // outer end broken, not sawn: a torn, splintered end (wood snapped or hacked with a stone tool)
-    const brk = t < 0.02 ? -r0 * 1.6 * Math.max(0, 0.25 + 0.6 * Math.sin(a * 2 + ph) + 0.4 * Math.sin(a * 5 + ph * 2) + 0.25 * Math.sin(a * 11 + ph)) * (cap ? k * k : 1) : 0;
+    const brk = t < 0.02 ? -r0 * sk * Math.max(0, 0.2 + 0.6 * Math.sin(a * h1 + ph) + 0.4 * Math.sin(a * h2 + ph * 2) + 0.25 * Math.sin(a * 11 + ph) + 0.5 * Math.cos(a) * (sk - 1)) * (cap ? 1.45 - 0.45 * k : 1) : 0;   /* end face bulges out a little: torn wood, never a hollow pipe */
     p.setXYZ(i, x + brk, y * r * k + Math.sin(t * Math.PI) * bend * len, z * r * k);
-    uv.setXY(i, cap ? 0.5 + y * 0.15 : a / 6.283 + 0.5, cap ? (t > 0.5 ? 0.97 : 0.55) : t);   // end grain: outer cut cool, burnt end hot
+    uv.setXY(i, cap ? 0.5 + y * 0.15 : a / 6.283 + 0.5, cap ? (t > 0.5 ? 0.97 : 0.3) : t);   // end grain: outer cut cool, burnt end hot
   }
   g.computeVertexNormals(); return g;
 }
@@ -114,20 +116,49 @@ const FLAME_FS = `uniform float uT, uEmit, uLevel, uSeed; varying vec2 vUv;
     vec3 c = mix(vec3(.55,.06,.0), vec3(1.,.3,.03), smoothstep(.0,.35,f)); c = mix(c, vec3(1.,.62,.2), smoothstep(.3,.7,f)); c = mix(c, vec3(1.,.9,.7), smoothstep(.7,1.,f));
     gl_FragColor = vec4(c * f * f * uEmit * 2.6, 0.); }`;
 
+// the coal heap under the fire: a low lumpy mound of charcoal, grey ash skin on the cooler lumps, orange glowing
+// cracks between them (hotter toward the middle), all in its own shader so it is real relief, not a painted disc
+function coalMound(c: THREE.Vector3, glowU: { value: number }) {
+  const R = 0.26, geo = new THREE.RingGeometry(0.002, R, 64, 16).rotateX(-Math.PI / 2); const P = geo.attributes.position as THREE.BufferAttribute; const N = vnoise(21);
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z) / R;
+    P.setY(i, 0.034 * Math.pow(Math.min(1, (1 - r) * 2.5), 0.8) + 0.06 * Math.pow(Math.max(0, 1 - r), 1.2) * (0.6 + 0.8 * N(x * 9 + 3, z * 9)) + 0.018 * (N(x * 40, z * 40, 2) - 0.5) * (1 - r)); }
+  geo.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, emissive: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = glowU;
+    sh.vertexShader = 'varying vec3 vC;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC = position;');
+    sh.fragmentShader = `uniform float uGlow; varying vec3 vC;
+      vec2 hh(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      vec3 cell(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; float id = 0.;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), o = hh(i + g); float d = length(g + o - f); if (d < d1){ d2 = d1; d1 = d; id = hh(i + g + 7.).x; } else if (d < d2) d2 = d; }
+        return vec3(d1, d2 - d1, id); }
+      ` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float rr = length(vC.xz) / ${R.toFixed(3)}; vec2 wp = vC.xz * 34. + vec2(sin(vC.z * 95. + sin(vC.x * 60.)), cos(vC.x * 85. + sin(vC.z * 70.))) * .45; vec3 cl = cell(wp); vec3 cs = cell(vC.xz * 140. + 3.);
+        float ashy = 0.;   // grey ash skin on cooler lumps
+        diffuseColor.rgb = mix(vec3(.035, .032, .03) * (.7 + .6 * cs.z), vec3(.24, .235, .225) * (.8 + .4 * cs.z), ashy * smoothstep(.0, .25, cl.y));
+        diffuseColor.rgb = vec3(.03, .028, .026) * (.6 + 1.2 * cl.z * cs.z) * (1. - .5 * smoothstep(.0, .06, cl.y) * 0.);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .195, .185) * (.8 + .4 * cs.z), smoothstep(.8, 1.05, rr + (cs.z - .5) * .25));   /* coals thin out into the ash */`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float crack = 1. - smoothstep(.0, .28, cl.y); float fine = 1. - smoothstep(.0, .18, cs.y);
+        float hot = pow(clamp(1. - rr * 1.15, 0., 1.), 1.3) * (.55 + .45 * cl.z);
+        totalEmissiveRadiance = vec3(1., .26, .03) * uGlow * hot * (crack * crack * 2.2 + fine * .6 + .1) * (1. - ashy);`); };
+  const mesh = new THREE.Mesh(geo, m); mesh.position.copy(c); mesh.receiveShadow = true; return mesh;
+}
+
 export class Campfire {
   group = new THREE.Group(); private body = new THREE.Group(); level = 1; private target = 1; private t = 0;
   private light = new THREE.PointLight(0xff8840, 0, 16, 2);   // hung ~1.6 m up (the flame is a tall source): keeps the ash under it from blowing out while the grass 3-4 m out still gets a warm pool
   private glowU = { value: 1 }; private logMats: THREE.MeshStandardMaterial[] = []; private bedMat!: THREE.MeshStandardMaterial;
   private flames: Flipbook[] = []; private standIn: THREE.Mesh; private standU = { uT: { value: 0 }, uEmit: { value: 1 }, uLevel: { value: 1 } }; private standIns: THREE.Mesh[] = [];
   private sparks: THREE.Points; private sp: { p: THREE.Vector3; v: THREE.Vector3; life: number; age: number }[] = [];
-  private emit = 1; private occ = { value: 0 }; private smokeU = { uT: { value: 0 }, uA: { value: 0 }, uCol: { value: new THREE.Color() } };
+  vol!: FireVolume; private emit = 1; private occ = { value: 0 }; private smokeU = { uT: { value: 0 }, uA: { value: 0 }, uCol: { value: new THREE.Color() } };
   /** ground point inside the pit (on the ash) and the inner radius of the stone ring */
   constructor(public base: THREE.Vector3, public inner: number, groundY = base.y, groundAt?: (x: number, z: number) => number) {
     this.group.position.copy(base); this.group.add(this.body); const g = this.body;   // the light stays in the scene when cold (no shader recompile when it lights)
     // ash + coal bed: lumpy, sunk in the middle and banked up against the stones' inner faces (a hollow, not a plate)
     const lumpN = vnoise(11);
     const bt = bedTextures(); const bedR = inner * 1.12; const bed = new THREE.RingGeometry(0.002, bedR, 64, 22); bed.rotateX(-Math.PI / 2);   // runs in under the stones: no gap
-    { const p = bed.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)) / bedR; const L = lumpN(p.getX(i) * 9, p.getZ(i) * 9, 3); p.setY(i, 0.07 * Math.pow(Math.max(0, (r - 0.55) / 0.45), 1.6) + 0.03 * (L - 0.5) * Math.min(1, r * 2.5)); } bed.computeVertexNormals(); }
+    { const p = bed.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)) / bedR; const L = lumpN(p.getX(i) * 9, p.getZ(i) * 9, 3); const heap = 0.085 * Math.exp(-Math.pow(Math.hypot(p.getX(i), p.getZ(i)) / (inner * 0.38), 2)); p.setY(i, heap + 0.07 * Math.pow(Math.max(0, (r - 0.55) / 0.45), 1.6) + 0.03 * (L - 0.5) * Math.min(1, r * 2.5)); } bed.computeVertexNormals(); }
     this.bedMat = new THREE.MeshStandardMaterial({ map: bt.map, roughness: 1, transparent: true, alphaTest: 0.02, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, emissive: 0xffffff, emissiveMap: bt.glow });
     this.glowing(this.bedMat, new THREE.Color(1.0, 0.28, 0.04), 0.6);
     const bedM = new THREE.Mesh(bed, this.bedMat); bedM.receiveShadow = true; g.add(bedM);
@@ -140,37 +171,45 @@ export class Campfire {
     // four logs leaning in to a point a little off-centre, ends buried in the coals
     const ct = charTextures();
     // loose charcoal and coals: small broken lumps on the bed, the ones near the middle glowing
-    { const N = 90, geo = new THREE.DodecahedronGeometry(1, 0); const mat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.9, emissive: 0xffffff });
+    { const N = 170, geo = new THREE.DodecahedronGeometry(1, 0); const mat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.9, emissive: 0xffffff });
       mat.onBeforeCompile = (sh) => { sh.uniforms.uGlow = this.glowU; sh.vertexShader = 'attribute float heat; varying float vHeat; varying vec3 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHeat = heat; vP = position * 3.7 + vec3(heat * 31.);');
         sh.fragmentShader = 'uniform float uGlow; varying float vHeat; varying vec3 vP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float cr = sin(vP.x * 2.1 + sin(vP.y * 3.3)) * sin(vP.y * 2.7 + sin(vP.z * 2.9)) * sin(vP.z * 2.3 + sin(vP.x * 3.1)); float ck = pow(max(0., 1. - abs(cr) * 4.), 2.);\n totalEmissiveRadiance = vec3(.9, .2, .03) * 1.4 * vHeat * vHeat * uGlow * (0.08 + 0.92 * ck);'); };   /* dark charcoal with glowing cracks, not orange pebbles */
       const im = new THREE.InstancedMesh(geo, mat, N); const heat = new Float32Array(N); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = Math.pow(rnd(), 1.5) * inner * 0.5, s = 0.01 + rnd() * rnd() * 0.026;
+      for (let i = 0; i < N; i++) { const wide = i >= 90, a = rnd() * 6.283, r = wide ? (0.25 + 0.65 * Math.sqrt(rnd())) * inner : Math.pow(rnd(), 1.2) * inner * 0.42, s = wide ? 0.004 + rnd() * rnd() * 0.012 : 0.01 + rnd() * rnd() * 0.026;   /* the rest lie scattered over the ash, cold */
         q.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)); M.compose(new THREE.Vector3(Math.cos(a) * r, 0.004 + s * (0.5 + rnd() * 0.6) * (1 - r / inner), Math.sin(a) * r), q, new THREE.Vector3(s * (1.1 + rnd() * 1.2), s * (0.35 + rnd() * 0.3), s * (0.8 + rnd())));
-        im.setMatrixAt(i, M); heat[i] = r < inner * 0.35 && rnd() < 0.6 ? 0.4 + rnd() * 0.6 : 0; }
+        im.setMatrixAt(i, M); heat[i] = !wide && r < inner * 0.35 && rnd() < 0.6 ? 0.4 + rnd() * 0.6 : 0; }
       geo.setAttribute('heat', new THREE.InstancedBufferAttribute(heat, 1)); im.castShadow = true; im.receiveShadow = true; g.add(im); }
     // a "star" fire: six logs laid radially, burnt ends pushed together under the flame (that part is in the filmed
     // flame's own wood), cooler outer ends lying out on the ash toward the stones, each a different girth and bend
-    const n = 8;
+    const n = 8; const ends: THREE.Vector3[] = []; const caps: { a: THREE.Vector3; b: THREE.Vector3; r: number }[] = [];
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.283 + (rnd() - 0.5) * 1.6, r0 = 0.022 + rnd() * rnd() * 0.055;
+      const a = (i / n) * 6.283 + (rnd() - 0.5) * 1.3, r0 = 0.018 + rnd() * 0.05;
       const O = new THREE.Vector3(Math.cos(a) * inner * (0.45 + rnd() * 0.37), 0.035 + r0 * 0.8, Math.sin(a) * inner * (0.62 + rnd() * 0.2));   // outer end on the ash
-      const ia = a + 2.2 + rnd() * 2, ir = 0.04 + rnd() * 0.12; const I = new THREE.Vector3(Math.cos(ia) * ir, 0.04 + r0 + rnd() * rnd() * 0.24, Math.sin(ia) * ir);   // ends cross and overlap, not one hub                           // burnt end under the flame
-      const len = O.distanceTo(I), geo = logGeometry(len, r0, r0 * 0.75), dir = I.clone().sub(O).normalize();
+      const fallen = i >= 5, ia = a + (fallen ? 2.6 + rnd() * 1.0 : 2.2 + rnd() * 2), ir = fallen ? 0.12 + rnd() * 0.15 : 0.02 + rnd() * 0.07;
+      /* a part-collapsed teepee: five leaning in to a rough apex, the rest fallen flat across the coals */
+      const I = new THREE.Vector3(Math.cos(ia) * ir, fallen ? 0.04 + r0 : 0.16 + rnd() * 0.16, Math.sin(ia) * ir);   // ends cross and overlap, not one hub                           // burnt end under the flame
+      ends.push(I.clone()); caps.push({ a: O.clone(), b: I.clone(), r: r0 * 1.3 }); const len = O.distanceTo(I), geo = logGeometry(len, r0, r0 * 0.75), dir = I.clone().sub(O).normalize();
       const m = new THREE.MeshStandardMaterial({ map: ct.map.clone(), normalMap: ct.normal, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.72, metalness: 0, emissive: 0xffffff, emissiveMap: ct.glow });
-      m.map!.offset.set(rnd(), 0); m.map!.needsUpdate = true; this.glowing(m, new THREE.Color(1.0, 0.3, 0.05), 2.2); this.logMats.push(m);
+      m.map!.offset.set(rnd(), 0); m.map!.needsUpdate = true; this.glowing(m, new THREE.Color(1.0, 0.3, 0.05), 0.35); m.color.setRGB(1, 0.92, 0.82);   /* warm the bark (the grade pulls it magenta) */ this.logMats.push(m);
       const log = new THREE.Mesh(geo, m); log.castShadow = true; log.receiveShadow = true;
       log.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir); log.rotateX(rnd() * 6.28);
       log.position.copy(O).addScaledVector(dir, len / 2); g.add(log);
     }
-    // stand-in flame
-    for (let k = 0; k < 3; k++) {
+    // the burning heart: a mound of coals under the crossing, the flame volume rooted in it and in the log ends
+    const c = ends.reduce((m, e) => m.add(e), new THREE.Vector3()).multiplyScalar(1 / ends.length); c.y = 0;
+    /* coalMound(c, this.glowU) read as a plate: the coals are the charcoal chunks between the logs instead */
+    const near = ends.map((e) => e.clone()).sort((x, y) => x.distanceTo(c) - y.distanceTo(c));
+    const roots = [new THREE.Vector4(c.x, 0.03, c.z, 0.95), ...near.slice(0, 3).map((e, k) => new THREE.Vector4(e.x * 0.35 + c.x * 0.65, 0.04, e.z * 0.35 + c.z * 0.65, [0.85, 0.75, 0.65][k]))];
+    this.vol = new FireVolume(roots, caps, new THREE.Vector3(c.x, c.z, 0.0001), 0.82); g.add(this.vol.group);
+    // (old) stand-in card flame, only without the volume
+    for (let k = 0; k < (VOLUME ? 0 : 3); k++) {
       const sm = new THREE.ShaderMaterial({ uniforms: { ...this.standU, uSeed: { value: k * 1.7 } }, vertexShader: FLAME_VS, fragmentShader: FLAME_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, fog: false });
       const sg = new THREE.PlaneGeometry(inner * (1.5 - k * 0.25), inner * (2.1 - k * 0.3)); sg.translate((k - 1) * inner * 0.18, inner * (1.05 - k * 0.15), 0);
       const m = new THREE.Mesh(sg, sm); m.position.y = 0.03; m.renderOrder = 2; this.facing(m); g.add(m); this.standIns.push(m);
     }
     this.standIn = this.standIns[0];
-    // smoke: a thin grey column that leans and tears in the breeze (what a fire mostly reads as by day)
-    { const sm = new THREE.ShaderMaterial({ uniforms: this.smokeU, transparent: true, depthWrite: false, fog: false, vertexShader: FLAME_VS,
+    // (old) smoke card, only without the volume
+    if (!VOLUME) { const sm = new THREE.ShaderMaterial({ uniforms: this.smokeU, transparent: true, depthWrite: false, fog: false, vertexShader: FLAME_VS,
         fragmentShader: `uniform float uT, uA; uniform vec3 uCol; varying vec2 vUv;
           float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
           float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -187,7 +226,7 @@ export class Campfire {
       vertexShader: `attribute float heat; varying float vH; uniform float uPx; void main(){ vH = heat; vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv; gl_PointSize = max(1.0, uPx * 0.012 / -mv.z); }`,
       fragmentShader: `varying float vH; uniform float uEmit; void main(){ vec2 d = gl_PointCoord - .5; float a = smoothstep(.5, .1, length(d)); if (vH <= 0.) discard; gl_FragColor = vec4(vec3(1., .55, .18) * vH * a * uEmit * 2.5, 0.); }` });
     this.sparks = new THREE.Points(pg, pm); this.sparks.frustumCulled = false; g.add(this.sparks);
-    this.light.position.set(0, 1.6, 0); this.group.add(this.light);
+    this.light.position.set(0, 0.7, 0); this.group.add(this.light);
   }
   private facing(o: THREE.Object3D) { o.onBeforeRender = (_r, _s, cam) => { const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); o.rotation.set(0, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), 0); o.updateMatrixWorld(); }; }
   // emissive x shared flicker x display-relative exposure
@@ -206,6 +245,7 @@ export class Campfire {
   async loadFilm(base = 'fx/') {
     this.loadLogTex(base).catch((e) => console.warn('campfire: log textures', (e as Error).message));
     try {
+      if (VOLUME) return true;
       const a = await Flipbook.load(base, 'campfire', new THREE.Color(1, 1, 1)), b = await Flipbook.load(base, 'campfire', new THREE.Color(1, 1, 1));
       b.t = a.meta.frames / a.meta.fps * 0.5; b.mesh.scale.set(-0.72, 0.68, 1); a.mesh.scale.set(0.88, 0.85, 1); b.mesh.position.set(0.05, 0.06, -0.04); a.mesh.position.set(0, 0.07, 0);
       for (const f of [a, b]) { f.mesh.userData.s0 = f.mesh.scale.clone();
@@ -238,10 +278,11 @@ export class Campfire {
     this.standU.uT.value = t; this.standU.uEmit.value = rel; this.standU.uLevel.value = lv;
     // light: the flame centre wanders a few cm with the flicker (moving shadows are most of what sells a fire)
     // fire light only matters once the sky dims: off at noon (no orange cast on the stones by day), full by night
-    this.dark = Math.pow(Math.min(1, Math.max(0, (skyEv + 0.6) / 2.0)), 0.7); this.occ.value = 0.35 * (1 - this.dark);
+    this.dark = Math.pow(Math.min(1, Math.max(0, (skyEv + 0.6) / 2.0)), 0.7); this.occ.value = 0.45;
     this.smokeU.uT.value = t; this.smokeU.uA.value = (0.12 + 0.28 * (1 - this.dark)) * Math.min(1, lv * 1.5); this.smokeU.uCol.value.setScalar(0.5 * Math.pow(2, -ev) * (0.25 + 0.75 * (1 - this.dark)));
-    this.light.intensity = 30 * rel * (0.01 + 0.99 * this.dark) * fl * lv;   // one light only: every lit material in view pays per light on a phone
-    this.light.position.set(Math.sin(t * 3.3) * 0.04, 1.6 + Math.sin(t * 5.1) * 0.05, Math.cos(t * 2.7) * 0.04);
+    this.light.intensity = 7 * rel * (0.01 + 0.99 * this.dark) * fl * lv;   // one light only: every lit material in view pays per light on a phone
+    this.vol.update(dt, t, lv, 1.35 * rel * Math.min(1, lv * 1.3) * (0.42 + 0.58 * this.dark), this.occ.value, this.dark, ev, camera);
+    this.light.position.set(Math.sin(t * 3.3) * 0.04, 0.7 + Math.sin(t * 5.1) * 0.05, Math.cos(t * 2.7) * 0.04);
     // sparks: a few at a time, lofted by the plume, cooling as they climb
     const pos = this.sparks.geometry.attributes.position as THREE.BufferAttribute, heat = this.sparks.geometry.attributes.heat as THREE.BufferAttribute;
     this.sp.forEach((s, i) => {
