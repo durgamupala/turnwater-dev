@@ -151,8 +151,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     // Ripple flies its own camera; the world streams (terrain LOD, grass, trees) around it. Once a future is kept the
     // player stands in that new camp, facing its fire
     if (ch3 && ch3Drive) { if (ch3.drive(camera, dtReal)) { pos.x = camera.position.x; pos.z = camera.position.z; }
-      else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], d = new THREE.Vector2(camera.position.x - S.x, camera.position.z - S.z).normalize();
-        pos.set(S.x + d.x * 14, 0, S.z + d.y * 14); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
+      else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], st = ch3.standPoint(new THREE.Vector2(camera.position.x, camera.position.z));
+        pos.set(st.x, 0, st.y); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
         ctl.yaw = Math.atan2(-(S.x - pos.x), -(S.z - pos.z)); ctl.pitch = -0.12; camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); } }
     shake(camera, dtReal);
     if (!fly) sound.update(dtReal, camera, ch3Drive ? still : pos, day ? day.hour : null, powers.holding, echoOn);   // no footsteps while Ripple flies the camera

@@ -57,7 +57,7 @@ interface Future { beats: Beat[]; title: string; people: number; invented: strin
 function future(site: Site, storm: Storm): Future {
   const base: Record<Site, Future> = {
     river: { title: 'The people of the bend', people: 41, invented: ['woven fish traps', 'fish smoked to last the winter'],
-      ama: 'Ama lived to fifty-eight. Old, she told the children about a walker who came out of the storm.',
+      ama: 'Ama lived to fifty-eight. When she was old, she told the children about a walker who came out of the storm.',
       beats: [
         { year: 0, line: 'Year 0. The fire is carried down to the river bend.', put: [['stone_fire_pit', 0, 0], ['hide_tent', 2.4, 6.5]] },
         { year: 4, line: 'Year 4. Fish hang in the smoke and keep for days.', put: [['drying_rack_fish', 1.2, 6.5]] },
@@ -70,7 +70,7 @@ function future(site: Site, storm: Storm): Future {
         { year: 47, line: 'Year 47. Other bands come down the river to trade for smoked fish.', put: [['reed_basket', 0.9, 3.1], ['water_skin', -0.5, 2.4]] },
       ] },
     plain: { title: 'The herders of the plain', people: 52, invented: ['herding goats', 'windbreaks against the open wind'],
-      ama: 'Ama lived to sixty-three. Old, she still counted the herd every dusk, and told the children about the walker.',
+      ama: 'Ama lived to sixty-three. When she was old, she still counted the herd every dusk, and told the children about the walker.',
       beats: [
         { year: 0, line: 'Year 0. The fire is carried out onto the open plain.', put: [['stone_fire_pit', 0, 0], ['hide_tent', 2.4, 6.5]] },
         { year: 3, line: 'Year 3. The wind out here never stops. They learn to break it.', put: [['windbreak_hide', 0.3, 7.5]] },
@@ -125,20 +125,23 @@ export class RippleChapter {
     css(c.yearEl, { position: 'fixed', left: '0', right: '0', bottom: 'calc(24% + env(safe-area-inset-bottom))', textAlign: 'center', color: '#ffe7b8', font: '750 34px system-ui', letterSpacing: '.18em', textShadow: '0 2px 18px #000, 0 0 2px #000', pointerEvents: 'none', zIndex: '5', opacity: '0', transition: 'opacity .4s' });
     css(c.lineEl, { position: 'fixed', left: '7vw', right: '7vw', bottom: 'calc(13% + env(safe-area-inset-bottom))', textAlign: 'center', color: '#f6eedf', font: '560 16px/1.45 system-ui', textShadow: '0 2px 12px #000, 0 0 3px #000', pointerEvents: 'none', zIndex: '5', opacity: '0', transition: 'opacity .35s' });
     c.fastBtn.textContent = 'FAST';
-    css(c.fastBtn, { position: 'fixed', right: 'calc(24px + env(safe-area-inset-right))', bottom: 'calc(28px + env(safe-area-inset-bottom))', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 14px system-ui', zIndex: '5', touchAction: 'none', display: 'none' });
+    css(c.fastBtn, { position: 'fixed', right: 'calc(12px + env(safe-area-inset-right))', top: 'calc(70px + env(safe-area-inset-top))', width: '58px', height: '58px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '650 12px system-ui', zIndex: '5', touchAction: 'none', display: 'none' });
     c.fastBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); c.fast = !c.fast; c.fastBtn.style.background = c.fast ? 'rgba(200,150,60,0.55)' : 'rgba(40,30,10,0.35)'; });
     css(c.card, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'min(88vw,400px)', maxHeight: '84vh', overflow: 'auto', boxSizing: 'border-box', padding: '22px 20px 18px', borderRadius: '20px',
       background: 'rgba(10,12,14,.78)', border: '1px solid rgba(255,230,190,.22)', color: '#efe6d4', font: '15px/1.45 system-ui', textAlign: 'center', zIndex: '12', display: 'none', WebkitBackdropFilter: 'blur(10px)', backdropFilter: 'blur(10px)' } as any);
     c.card.addEventListener('pointerdown', (e) => e.stopPropagation());
-    document.body.append(c.hud, c.yearEl, c.lineEl, c.fastBtn, c.card);
+    // story / end cards (flow.ts .fl) sit over the scene while the loop is paused: hide the chapter's own HUD under them in CSS
+    const st = document.createElement('style'); st.textContent = 'body:has(.fl) .rp{visibility:hidden!important}'; document.head.append(st);
+    for (const e of [c.hud, c.yearEl, c.lineEl, c.fastBtn]) e.classList.add('rp');
+    c.hud.style.visibility = 'hidden'; document.body.append(c.hud, c.yearEl, c.lineEl, c.fastBtn, c.card);
     for (const k of ['river', 'plain', 'high'] as Site[]) {
-      const d = document.createElement('div'); d.dataset.site = k;
-      css(d, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#ffe9c0', font: '650 13px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000, 0 0 3px #000', zIndex: '6', whiteSpace: 'nowrap', touchAction: 'none', padding: '10px 10px 20px', cursor: 'pointer' });
+      const d = document.createElement('div'); d.dataset.site = k; d.className = 'rp';
+      css(d, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#ffe9c0', font: '650 13px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000, 0 0 3px #000', zIndex: '6', whiteSpace: 'nowrap', touchAction: 'none', padding: '14px 14px 22px', cursor: 'pointer' });
       d.innerHTML = `<span></span><i style="position:absolute;left:50%;bottom:0;width:1px;height:16px;background:rgba(255,233,192,.85)"></i>`;
       d.addEventListener('pointerdown', (e) => { e.stopPropagation(); c.choose(k); });
       document.body.append(d); c.pins.push(d);
       // a soft gold ring on the ground marks each place
-      const ring = new THREE.Mesh(new THREE.RingGeometry(7, 7.6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.4, 0.6), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(8, 9.2, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.4, 0.6), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(c.sites[k]).add(new THREE.Vector3(0, 0.25, 0)); ring.userData.site = k; c.group.add(ring); c.ringEls.push(ring);
     }
     if (day) { c.dayK = { speed: day.speed, quant: day.quant, hour: day.hour }; day.hour = 16.5; day.update(0, true); }   // after the storm: a clear late afternoon
@@ -164,9 +167,9 @@ export class RippleChapter {
     g.userData.id = id; g.position.set(x, planted ? gy : gy - m.box.min.y - Math.min(0.04, hw * 0.05), z); g.scale.setScalar(0.001);
     if (m.gltf.animations.length) { const mx = new THREE.AnimationMixer(g); const clip = m.gltf.animations.find((c) => /graze|eat|idle/i.test(c.name)) ?? m.gltf.animations[0]; mx.clipAction(clip).play(); g.userData.mixer = mx; }
     g.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
-    this.group.add(g); this.built.push({ obj: g, t: 0, s: 1 }); if (id === 'stone_fire_pit') this.fire.position.set(x, gy + 0.7, z);
+    this.group.add(g); this.built.push({ obj: g, t: 0, s: 1 }); if (id === 'stone_fire_pit') this.fire.position.set(x, gy + 1.6, z);
   }
-  private say(line?: string) { if (!line) return; this.lineEl.textContent = line; this.lineEl.style.opacity = '1'; }
+  private say(line?: string) { if (!line) return; this.lineEl.textContent = line.replace(/^Year \d+\.\s*/, ''); this.lineEl.style.opacity = '1'; }
   private clear() { for (const b of this.built) { this.group.remove(b.obj); } this.built = []; this.fire.intensity = 0; }
 
   private showResult() {
@@ -182,7 +185,7 @@ export class RippleChapter {
       <p style="margin:8px 0 6px;color:#e8dfcd">${f.ama}</p>
       ${this.storm.played ? '' : '<p style="margin:4px 0;font-size:13px;opacity:.65">Play The Spark first and your storm choice changes every future.</p>'}
       <button data-a="keep" style="${btn}border:0;color:#1b1307;background:linear-gradient(180deg,#f3cf86,#d9a54a)">KEEP THIS FUTURE</button>
-      ${left > 0 && others.length ? `<button data-a="rewind" style="${btn}border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#efe6d4">Rewind and try another place \u00b7 ${left} stone${left > 1 ? 's' : ''} left</button>` : ''}`;
+      ${left > 0 && others.length ? `<button data-a="rewind" style="${btn}border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#efe6d4">Rewind \u00b7 ${left} stone${left > 1 ? 's' : ''} left</button>` : ''}`;
     this.card.style.display = 'block';
     this.card.querySelector('[data-a=keep]')!.addEventListener('click', () => this.keep());
     this.card.querySelector('[data-a=rewind]')?.addEventListener('click', () => this.rewind());
@@ -195,11 +198,21 @@ export class RippleChapter {
     setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch3', outcome: this.site } })), 1600); }   // story flow (src/ui/flow.ts)
   /** after Keep the orbit holds behind the end card; Stay here (shell fires tw:stay) hands the player back on foot */
   released = false;
+  /** where to stand after Stay here: 14 m out from the fire, on the bearing nearest 'from' whose sight line to the fire is clear */
+  standPoint(from: THREE.Vector2) {
+    const S = this.sites[this.site ?? 'plain'], a0 = Math.atan2(from.y - S.z, from.x - S.x); let best = new THREE.Vector2(S.x + Math.cos(a0) * 14, S.z + Math.sin(a0) * 14);
+    for (let k = 0; k < 24; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, p = new THREE.Vector2(S.x + Math.cos(a) * 14, S.z + Math.sin(a) * 14);
+      const seg = new THREE.Line3(new THREE.Vector3(p.x, 0, p.y), new THREE.Vector3(S.x, 0, S.z)), q = new THREE.Vector3();
+      const blocked = this.built.some((b) => b.s && /tent|rack|windbreak|wood_store|dugout/.test(b.obj.userData.id) && seg.closestPointToPoint(new THREE.Vector3(b.obj.position.x, 0, b.obj.position.z), true, q).distanceTo(new THREE.Vector3(b.obj.position.x, 0, b.obj.position.z)) < 3.2);
+      if (!blocked) { best = p; break; } }
+    return best;
+  }
   /** test hook: run the current lapse to its end */
   finish() { if (this.phase === 'lapse') { this.t = SECS; } }
 
   update(dt: number, dtReal: number) {
     const e = Math.pow(2, -this.ev());
+    const card = !!document.querySelector('.fl') || !(window as any).__ready; this.hud.style.visibility = card || this.phase === 'result' ? 'hidden' : 'visible';   // nothing over the story card (it opens at ready)
     if (this.phase === 'lapse' && this.site) {
       this.t += dtReal * (this.fast ? 4 : 1); this.year = Math.min(YEARS, (this.t / SECS) * YEARS);
       const f = future(this.site, this.storm.kind);
@@ -208,7 +221,7 @@ export class RippleChapter {
         if (b.drop) { const tents = this.built.filter((x) => x.obj.userData.id === 'hide_tent' && x.s); const t = tents.pop() ?? this.built.find((x) => x.obj.position.distanceTo(this.sites[this.site!]) > 5); if (t) t.s = 0; }
         if (b.shake) kick(0.45); this.say(b.line); }
       this.yearEl.textContent = `YEAR ${Math.floor(this.year)}`; this.yearEl.style.opacity = '1';
-      if (this.day) { this.day.speed = 24 / (this.fast ? 1.35 : 5.4); }
+      if (this.day) { this.day.speed = 24 / (this.fast ? 1.35 : 5.4); if (this.day.hour > 20.0 || this.day.hour < 5.3) { this.day.hour = 5.3; this.day.update(0, true); } }   // dusk runs into dawn: the deep night read near-black on phones
       if (this.year >= YEARS) this.showResult();
     }
     // models grow in (and a lost one shrinks away); animals graze
@@ -216,12 +229,12 @@ export class RippleChapter {
       if (!b.s && b.t >= 1) b.obj.visible = false; b.obj.scale.setScalar(b.s ? Math.max(0.001, k) : k); (b.obj.userData.mixer as THREE.AnimationMixer | undefined)?.update(dt); }
     // the hearth glows when the light goes (display-relative, so exposure can't blow it out)
     const night = this.day ? THREE.MathUtils.clamp(1 - (this.day.hour > 6 && this.day.hour < 18.5 ? 1 : this.day.hour >= 18.5 && this.day.hour < 20.5 ? (20.5 - this.day.hour) / 2 : this.day.hour >= 5 && this.day.hour <= 6 ? this.day.hour - 5 : 0), 0, 1) : 1;
-    this.fire.intensity = this.site && this.phase !== 'choose' && this.built.length ? 260 * (1 + 0.12 * Math.sin(this.t * 9)) * e * (0.15 + 0.85 * night) : 0;
+    this.fire.intensity = this.site && this.phase !== 'choose' && this.built.length ? 200 * (1 + 0.12 * Math.sin(this.t * 9)) * e * (0.15 + 0.85 * night) : 0;
     for (const r of this.ringEls) { const on = this.phase === 'choose' && !this.tried.includes(r.userData.site); r.visible = on || (this.phase === 'lapse' && r.userData.site === this.site && this.year < 2);
       (r.material as THREE.MeshBasicMaterial).color.setRGB(2 * e, 1.4 * e, 0.6 * e); (r.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.2 * Math.sin(performance.now() / 300); }
     // pins over the three places while choosing (tried ones dimmed); at screen edges with an arrow when off view
     if (this.camera) (['river', 'plain', 'high'] as Site[]).forEach((k, i) => { const pin = this.pins[i];
-      if (this.phase !== 'choose') { pin.style.display = 'none'; return; }
+      if (this.phase !== 'choose' || card) { pin.style.display = 'none'; return; }
       const p = this.sites[k].clone().add(new THREE.Vector3(0, 3, 0)).project(this.camera!); const behind = p.z > 1, sx = behind ? -Math.sign(p.x || 1) : p.x, edge = behind || Math.abs(sx) > 0.7, cx = THREE.MathUtils.clamp(sx, -0.7, 0.7);
       pin.style.display = 'block'; pin.style.left = `${(cx * 0.5 + 0.5) * innerWidth}px`; pin.style.top = `${(-THREE.MathUtils.clamp(behind ? 0.1 : p.y, -0.55, 0.62) * 0.5 + 0.5) * innerHeight}px`;
       const tried = this.tried.includes(k); pin.style.opacity = tried ? '0.45' : '1';
