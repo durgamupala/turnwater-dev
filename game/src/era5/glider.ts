@@ -19,7 +19,7 @@ export type Design = 'daring' | 'safe';
 interface Spec { span: number; S: number; CD0: number; k: number; CLa: number; aStall: number; aTrim: number; aMin: number; aMax: number; kStab: number; kStall: number; kRoll: number; vLaunch: number; cutTime: number }
 const SPEC: Record<Design, Spec> = {
   // long wings: aspect ratio ~9, L/D ~12; stalls at 12 deg, and the stick reaches past it
-  daring: { span: 1.24, S: 16, CD0: 0.036, k: 0.042, CLa: 5.0, aStall: 0.21, aTrim: 0.1, aMin: -0.02, aMax: 0.34, kStab: 2.2, kStall: 0.5, kRoll: 2.2, vLaunch: 13.5, cutTime: 40 },
+  daring: { span: 1.24, S: 16, CD0: 0.036, k: 0.042, CLa: 5.0, aStall: 0.21, aTrim: 0.1, aMin: -0.04, aMax: 0.34, kStab: 2.2, kStall: 0.5, kRoll: 2.2, vLaunch: 13.5, cutTime: 50 },
   // short wings: L/D ~7, strong pitch stability, the stick cannot reach the stall
   safe: { span: 1, S: 14, CD0: 0.058, k: 0.066, CLa: 4.5, aStall: 0.26, aTrim: 0.12, aMin: 0.0, aMax: 0.21, kStab: 4, kStall: 2, kRoll: 1.6, vLaunch: 10.5, cutTime: 46 },
 };
@@ -182,8 +182,9 @@ export class GliderChapter {
     const to = new THREE.Vector3().subVectors(this.M, this.p).setY(0); const hv = new THREE.Vector3(this.v.x, 0, this.v.z);
     const err = Math.atan2(hv.x * to.z - hv.z * to.x, hv.x * to.x + hv.z * to.z);   // >0: the meadow lies to the right
     const agl = this.p.y - this.under - this.ground(this.p.x, this.p.z);
-    this.stick.x = THREE.MathUtils.clamp(err * 2, -0.7, 0.7);
-    this.stick.y = this.stalled ? -1 : agl < 4 ? 0.5 : this.cutOn && to.length() > 120 ? -0.12 : 0;
+    this.stick.x = agl < 12 ? 0 : THREE.MathUtils.clamp(err * 2, -0.7, 0.7);
+    const high = this.p.y - this.M.y - to.length() * 0.22;
+    this.stick.y = this.stalled ? -1 : agl < 4 ? 0.5 : agl < 25 && this.v.y < -5 ? 0.6 : this.cutOn && high > 0 ? -0.5 : this.cutOn ? -0.2 : 0;
   }
 
   // ------------------------------------------------------------------ story beats
@@ -246,7 +247,7 @@ export class GliderChapter {
     const T = this.terrain, e = 24; const gx = (T.heightAt(p.x + e, p.z) - T.heightAt(p.x - e, p.z)) / (2 * e), gz = (T.heightAt(p.x, p.z + e) - T.heightAt(p.x, p.z - e)) / (2 * e);
     const up = THREE.MathUtils.clamp(WIND * 1.25 * (gx * this.wdir.x + gz * this.wdir.z), -0.9, 2.6) * Math.exp(-Math.max(0, agl) / 75);
     const gust = Math.sin(this.ft * 0.9) * 0.25 + Math.sin(this.ft * 2.3 + 1) * 0.15;
-    return out.copy(this.wdir).multiplyScalar(WIND).setY(up + gust);
+    return out.copy(this.wdir).multiplyScalar(WIND * 0.5).setY(up + gust);   // a light breeze over the meadow, stronger where the slope lifts it
   }
   private forces(acc: THREE.Vector3) {
     const s = this.spec, w = this.wind(this.p, this.agl(), new THREE.Vector3()); const va = this.v.clone().sub(w), V = Math.max(0.5, va.length());
@@ -256,7 +257,7 @@ export class GliderChapter {
     const CLmax = s.CLa * (s.aStall - A0); let CL = this.stalled ? CLmax * 0.5 : Math.max(-0.3, s.CLa * (this.alpha - A0));
     const area = s.S * (1 - 0.4 * this.cut);   // the burning wing loses area and, worse, its clean shape (drag)
     const h = Math.max(0.05, this.agl()) / (this.halfSpan * 2), ge = (16 * h) ** 2 / (1 + (16 * h) ** 2);   // ground effect on induced drag
-    const CD = s.CD0 + s.k * CL * CL * ge + (this.stalled ? 0.3 : 0) + this.cut * 0.24; const q = 0.5 * RHO * V * V * area;
+    const CD = s.CD0 + s.k * CL * CL * ge + (this.stalled ? 0.3 : 0) + this.cut * 0.18; const q = 0.5 * RHO * V * V * area;
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize();
     const upP = new THREE.Vector3().crossVectors(right, fwd); const liftDir = upP.multiplyScalar(Math.cos(this.ph)).addScaledVector(right, Math.sin(this.ph));
     acc.copy(liftDir).multiplyScalar(q * CL / MASS).addScaledVector(fwd, -q * CD / MASS); acc.y -= G; return gam;
@@ -275,7 +276,7 @@ export class GliderChapter {
       const gam = this.forces(acc); this.v.addScaledVector(acc, h); this.p.addScaledVector(this.v, h);
       // pitch: the tail weathervanes the nose toward the commanded angle of attack; stalled, it answers slowly
       const pull = this.stick.y, aC = pull > 0 ? s.aTrim + pull * (s.aMax - s.aTrim) : s.aTrim + pull * (s.aTrim - s.aMin);
-      const flare = this.agl() < 5 && !this.stalled && this.v.y < -1.5 ? 0.07 * (1 - this.agl() / 5) : 0;   // she flares a little by herself
+      const flare = this.agl() < 7 && !this.stalled && this.v.y < -1.5 ? 0.1 * (1 - this.agl() / 7) : 0;   // she flares a little by herself
       this.th += (gam + aC + flare - this.th) * (this.stalled ? s.kStall : s.kStab) * h;
       const phC = this.stick.x * 0.62; this.ph += (phC - this.ph) * s.kRoll * h + (this.stalled && this.design === 'daring' ? this.dropDir * 0.55 * h : 0);
       this.ph = THREE.MathUtils.clamp(this.ph, -1.0, 1.0);
@@ -284,7 +285,7 @@ export class GliderChapter {
     }
     this.setCut(this.cut);
     // the Unturner: once she is well away from the ridge, the cut catches up with the machine
-    if (!this.cutOn && this.ft > (this.design === 'daring' ? 11 : 8)) { this.cutOn = true; kick(0.55, 'rgba(255,130,40,.35)');
+    if (!this.cutOn && this.ft > (this.design === 'daring' ? 15 : 12)) { this.cutOn = true; kick(0.55, 'rgba(255,130,40,.35)');
       dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: this.p.x, y: this.p.y, z: this.p.z } }));
       this.say('The wingtips! Something is unmaking her. Get her down to the meadow, fast. Hold stops it, for a while.', 4800, 'cut'); }
     if (this.stalled) this.say(this.design === 'daring' ? 'She\u2019s stalling! Hold time, push her nose down, then let go.' : 'Ease off. Let her nose come down.', 3000, 'stall');
@@ -306,10 +307,10 @@ export class GliderChapter {
     if (T.waterAt(this.p.x, this.p.z) > gy - 0.05) { this.crash('Into the river.'); return true; }
     const vs = -this.v.y, hs = Math.hypot(this.v.x, this.v.z);
     if (tipLow <= 0 && Math.abs(this.ph) > 0.3) { this.crash('A wingtip caught the ground.'); return true; }
-    if (vs > 4.2 || hs > 19) { this.crash('Too hard. She broke.'); return true; }
+    if (vs > 5.5 || hs > 21) { this.crash('Too hard. She broke.'); return true; }
     // touchdown: on the meadow it is a landing; anywhere else, the wrong place
     const dM = Math.hypot(this.p.x - this.M.x, this.p.z - this.M.z), n = T.normalAt(this.p.x, this.p.z);
-    if (dM > LAND_R || n.y < 0.96) { this.crash(dM > LAND_R ? 'Down, but not in the meadow.' : 'Down on the slope.'); return true; }
+    if (dM > LAND_R || n.y < 0.93) { this.crash(dM > LAND_R ? 'Down, but not in the meadow.' : 'Down on the slope.'); return true; }
     this.p.y = gy + this.under; this.v.y = 0; this.phase = 'roll'; kick(0.3); void audio.sfx('fs_grass', { gain: 0.8 }); return true;
   }
   private rollOut(dt: number) {
@@ -321,7 +322,7 @@ export class GliderChapter {
       this.say(this.cut > 0.4 ? 'She flew. What\u2019s left of her flew. I will build her again, and better.' : 'She flew! Did you see her? She flew!', 5000, 'end'); }
   }
   private crash(why: string) {
-    if (this.phase !== 'fly') return; this.phase = 'crash'; this.crashT = 0; this.crashes++; this.why = why; this.v.multiplyScalar(0.15);
+    if (this.phase !== 'fly') return; this.phase = 'crash'; this.crashT = 0; this.crashes++; this.why = `${why} (${(-this.v.y).toFixed(1)} m/s down, ${Math.hypot(this.v.x, this.v.z).toFixed(1)} along)`; this.v.multiplyScalar(0.15);
     kick(0.9, 'rgba(255,240,220,.5)'); void audio.sfx('boom', { bus: 'power', gain: 0.6 });
     this.say(why + ' Again: I can turn this back.', 2400);
   }
@@ -336,7 +337,7 @@ export class GliderChapter {
   private startRewind() {
     // the last good moment: 3 s or more before the fall, flying clean, well above ground
     const end = this.snaps.length - 1; let to = 0;
-    for (let i = end; i >= 0; i--) { const s = this.snaps[i]; if (this.ft - s.t >= 3 && !s.stalled && s.p.y - this.ground(s.p.x, s.p.z) > 22 && s.cut < 0.7) { to = i; break; } }
+    for (let i = end; i >= 0; i--) { const s = this.snaps[i]; if (this.ft - s.t >= 4 && !s.stalled && s.v.y > -4.5 && s.v.length() < 20 && s.p.y - this.ground(s.p.x, s.p.z) > 25 && s.cut < 0.7) { to = i; break; } }
     if (this.paper) { this.group.remove(this.paper); this.paper = null; } this.glider.visible = true;
     this.phase = 'rewind'; this.rw = { from: Math.max(0, end), to, k: 0 }; this.rewinds++; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'rewind' } }));
     void audio.sfx('power_release', { bus: 'power', gain: 0.6, rate: 0.7 });
@@ -348,7 +349,7 @@ export class GliderChapter {
     this.p.lerpVectors(a.p, b.p, u); this.v.lerpVectors(a.v, b.v, u); this.th = a.th + (b.th - a.th) * u; this.ph = a.ph + (b.ph - a.ph) * u; this.setCut(a.cut + (b.cut - a.cut) * u);
     if (R.k >= 1) { const s = this.snaps[R.to]; this.snaps.length = R.to + 1; this.p.copy(s.p); this.v.copy(s.v); this.th = s.th; this.ph = s.ph; this.ft = s.t; this.stalled = false;
       // mercy: the cut gives back a little each time time is turned
-      this.cut = Math.max(0, s.cut - 0.12); this.setCut(this.cut); this.phase = 'fly'; this.rw = null; this.hold = Math.max(this.hold, 3);
+      this.cut = Math.max(0, s.cut - 0.2); this.setCut(this.cut); this.phase = 'fly'; this.rw = null; this.hold = Math.max(this.hold, 3);
       this.say(this.cut > 0.3 ? 'Again. Nose down, straight for the meadow: speed beats the cut.' : 'Again. Gently, this time.', 3000); }
   }
 
@@ -422,7 +423,7 @@ export class GliderChapter {
     if (this.cutOn && flying) { this.bar.title = 'wing'; }
     // stall / hold coaching
     let w = ''; if (this.phase === 'fly') { if (this.stalled && held) w = 'PUSH THE NOSE DOWN\nthen let go'; else if (this.stalled) w = this.design === 'daring' ? 'STALL\nhold time \u00b7 push the nose down' : 'STALL\npush the nose down';
-      else if (held) w = 'TIME HELD'; else if (this.agl() < 9 && this.v.y < -2.6) w = 'PULL UP GENTLY'; }
+      else if (held) w = 'TIME HELD'; else if (this.agl() < 9 && this.v.y < -2.6) w = 'PULL UP GENTLY'; else if (this.agl() < 12 && Math.abs(this.ph) > 0.2) w = 'LEVEL THE WINGS'; }
     else if (this.phase === 'rewind') w = 'REWIND';
     this.warn.textContent = w; this.warn.style.opacity = w && !this.shot ? '1' : '0';
     this.warn.style.color = w === 'REWIND' || w === 'TIME HELD' ? '#cfe6ff' : '#ffd2a0'; this.warn.style.textShadow = w === 'REWIND' || w === 'TIME HELD' ? '0 0 14px #38f, 0 1px 3px #000' : '0 0 14px #c40, 0 1px 3px #000';
