@@ -65,14 +65,14 @@ bvh = BVHTree.FromObject(src, bpy.context.evaluated_depsgraph_get())
 # 2) patch = under-body neck faces below plane+OVER in front, split into their own object
 pa = db.copy(); pa.data = db.data.copy(); sc.collection.objects.link(pa); pa.name = 'neck_skin'; pa.data.name = 'neck_skin'
 def inpatch(c): return front(c) and H(c) < OVER and H(c) > -.10
-def inhead(c): return front(c) and H(c) >= OVER  # under-body/back-skin pieces inside the jaw: seen through scan gaps
+def inhead(c): return (front(c) and H(c) >= OVER) or (H(c) > float(E('NR_INHEAD_H', '-.005')) and c.y < BACK + .04 and (Vector((c.x, c.y)) - ax).length < .16 and c.z > 1.15 and not inpatch(c))  # under-body seen between scan and patch at the jaw angle  # under-body/back-skin pieces inside the jaw: seen through scan gaps
 for ob, keep in ((pa, True), (db, False)):
   bm = bmesh.new(); bm.from_mesh(ob.data)
   bmesh.ops.delete(bm, geom=[f for f in bm.faces if (inpatch(f.calc_center_median()) != keep) or (not keep and inhead(f.calc_center_median()))], context='FACES')
   bm.to_mesh(ob.data); bm.free()
 bk = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name == 'ama_back'), None)
 if bk:
-  bm = bmesh.new(); bm.from_mesh(bk.data); dd = [f for f in bm.faces if front(bk.matrix_world @ f.calc_center_median()) and H(bk.matrix_world @ f.calc_center_median()) > -.02]  # also at the jaw angle (red slivers under the ear)
+  bm = bmesh.new(); bm.from_mesh(bk.data); dd = [f for f in bm.faces if (front(bk.matrix_world @ f.calc_center_median()) and H(bk.matrix_world @ f.calc_center_median()) > -.02) or inhead(bk.matrix_world @ f.calc_center_median())]  # also at the jaw angle (red slivers under the ear)
   bmesh.ops.delete(bm, geom=dd, context='FACES'); bm.to_mesh(bk.data); bm.free(); print('NR_BACK_CUT', len(dd))
 bm = bmesh.new(); bm.from_mesh(pa.data)
 for _ in range(int(E('NR_SUB', '1'))):
