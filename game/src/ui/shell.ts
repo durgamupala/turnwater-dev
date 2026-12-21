@@ -3,6 +3,7 @@
 // so the title is interactive while the game code is still arriving. main.ts talks to it through `ui`.
 import { SCENES, ORDER } from './scenes';
 import { settings, saveSettings, graphicsParams, local, Settings } from './settings';
+import { ultra } from '../tier';
 import { t, LANGS, Key } from './strings';
 import { audio } from '../audio/audio';
 import * as flow from './flow';
@@ -71,7 +72,8 @@ function paint() {
   else if (expect && el > 3 && loaded > 2e6) { const left = (expect - loaded) / (loaded / el); sub += ` \u00b7 ${left < 60 ? `about ${Math.max(5, Math.round(left / 5) * 5)} s` : `about ${Math.round(left / 60)} min`} ${t('left')}`; }
   $('ldSub').textContent = sub;
   // a stall with nothing arriving: say so instead of sitting on a frozen bar
-  if (performance.now() - lastByte > 60000 && el > 60) fail(navigator.onLine ? 'load' : 'offline', 'no data for 60 s');
+  // (desktop 4K tier: once every byte is in, a long first build is the GPU compiling/drawing the bigger frame, not a stall)
+  if (performance.now() - lastByte > 60000 && el > 60 && !(expect && loaded >= expect * 0.985 && ultra())) fail(navigator.onLine ? 'load' : 'offline', 'no data for 60 s');
 }
 addEventListener('offline', () => { if (playing && !isReady) fail('offline', 'went offline while loading'); });
 addEventListener('error', (e) => { record(String(e.message)); });

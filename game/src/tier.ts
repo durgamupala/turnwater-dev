@@ -16,7 +16,9 @@ function hardwareGpu(): boolean {
     const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     const big = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) >= 8192;
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return big && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    // older Intel HD/UHD laptop graphics stay on the desktop tier (Settings > Ultra still forces it); Iris Xe, Arc,
+    // Apple, AMD, NVIDIA take it automatically
+    return big && !/swiftshader|llvmpipe|softpipe|software|basic render|intel\(r\) u?hd graphics|intel.*\bu?hd\b/i.test(name);
   } catch { return false; }
 }
 
