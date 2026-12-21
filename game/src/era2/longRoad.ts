@@ -187,7 +187,10 @@ export class LongRoad {
     // the roots
     for (const r of plan.roots) c.roots.push({ ...r, model: null, u: null, tie: 0, tied: false, seen: false });
     const placeRoot = async (r: Root) => { const id = r.kind === 'quern' ? 'quern' : r.kind === 'dugout' ? 'era1_dugout_oak' : 'era2_plankboat';
-      try { const m = await loadModel(id); settle(terrain, m, r.pos.x, r.pos.z, r.yaw, r.kind === 'quern' ? 0.02 : 0.08); r.u = erodable(m.root, r.kind === 'quern' ? 9 : 2.2); r.model = m; c.group.add(m.root); } catch { console.warn('e2: skip root', id); } };
+      try { const m = await loadModel(id); settle(terrain, m, r.pos.x, r.pos.z, r.yaw, r.kind === 'quern' ? 0.02 : 0.08);
+        // the models' origins are not their centres: put the middle of the footprint on the root's spot, then settle again
+        { m.root.updateMatrixWorld(true); const cb = new THREE.Box3().setFromObject(m.root).getCenter(new THREE.Vector3()); const ox = r.pos.x - cb.x, oz = r.pos.z - cb.z;
+          if (Math.hypot(ox, oz) > 0.05) settle(terrain, m, r.pos.x + ox, r.pos.z + oz, r.yaw, r.kind === 'quern' ? 0.02 : 0.08); } r.u = erodable(m.root, r.kind === 'quern' ? 9 : 2.2); r.model = m; c.group.add(m.root); } catch { console.warn('e2: skip root', id); } };
     await placeRoot(c.roots[0]);
     // far things stream in once the scene is on screen (first load stays small on phones)
     c.far.push(() => placeRoot(c.roots[1]), () => placeRoot(c.roots[2]));
@@ -304,7 +307,7 @@ export class LongRoad {
       const wx = p.x - this.plan.across.x * this.armL, wz = p.z - this.plan.across.y * this.armL; this.tilt0 = Math.asin(THREE.MathUtils.clamp((p.y - this.terrain.heightAt(wx, wz) - this.wheelR * 0) / this.armL, -0.35, 0.35));
       for (const w of this.wheels) w.o.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(w.ax, -this.rollT / this.wheelR)).multiply(w.q0);
       if (this.endT > 5.2) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e2c1', outcome: this.chosen } })); } }
-    for (const a of this.arcs) { a.t += dtReal; { const mt = a.line.material as THREE.MeshBasicMaterial; mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 0.9); } (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.7; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
+    for (const a of this.arcs) { a.t += dtReal; { const mt = a.line.material as THREE.MeshBasicMaterial; mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 0.35); } (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.7; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
     this.arcs = this.arcs.filter((a) => a.t <= 2.6);
     this.drawHud();
   }
