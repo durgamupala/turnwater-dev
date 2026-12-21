@@ -16,7 +16,7 @@ const hash = (a: number, b: number, c: number) => {
 export class Grass {
   mesh: THREE.Mesh; private geo: THREE.InstancedBufferGeometry; private aPos: THREE.InstancedBufferAttribute; private aShape: THREE.InstancedBufferAttribute;
   private last = new THREE.Vector3(1e9, 0, 0); private cap: number; private R: number; private dens: number;
-  clear: { x: number; z: number; r: number }[] = [];
+  clear: { x: number; z: number; r: number; bare?: boolean }[] = [];   // bare: no blades at all (a model lies there)
   constructor(private terrain: Terrain, quality = 1) {
     this.R = 8 + 6 * Math.min(1, quality); this.dens = 40 + 60 * Math.min(1, quality);
     this.cap = Math.ceil(Math.PI * this.R * this.R * this.dens * 0.9);
@@ -73,7 +73,7 @@ export class Grass {
       const L = T.layersAt(cx + 0.5, cz + 0.5); const Cv = T.coverAt(cx + 0.5, cz + 0.5); const cover = Math.min(1, L.meadow * 1.1 + L.dry * 0.8 + L.soil * 0.25) * (1 - L.rock) * (1 - 0.8 * Math.min(1, Cv.woods * 1.3));   // shade under a closed canopy: sparse grass on a leaf-litter floor
       if (cover < 0.05) continue;
       if (T.waterAt(cx + 0.5, cz + 0.5) > T.heightAt(cx + 0.5, cz + 0.5) - 0.1) continue;
-      let k = Math.floor(this.dens * cover + hash(cx, cz, 1)); if (this.clear.some((c) => Math.hypot(cx - c.x, cz - c.z) < c.r)) k = Math.floor(k * 0.15);
+      let k = Math.floor(this.dens * cover + hash(cx, cz, 1)); if (this.clear.some((c) => Math.hypot(cx - c.x, cz - c.z) < c.r)) k = Math.floor(k * 0.15); if (this.clear.some((c) => c.bare && Math.hypot(cx - c.x, cz - c.z) < c.r)) k = 0;
       const tall = 0.6 + 0.8 * hash(cx >> 3, cz >> 3, 9);   // sward height varies in patches
       for (let i = 0; i < k && n < this.cap; i++) {
         const x = cx + hash(cx, cz, i * 3 + 11), z = cz + hash(cx, cz, i * 3 + 12); const d = Math.hypot(x - cam.x, z - cam.z); if (d > R) continue;
@@ -96,6 +96,7 @@ export class Grass {
 export class Litter {
   mesh: THREE.Mesh; private geo: THREE.InstancedBufferGeometry; private aPos: THREE.InstancedBufferAttribute; private aLeaf: THREE.InstancedBufferAttribute;
   private last = new THREE.Vector3(1e9, 0, 0); private cap: number; private R: number; private dens: number;
+  clear: { x: number; z: number; r: number }[] = [];   // no leaves here (a scene keeps its own ground tidy)
   constructor(private terrain: Terrain, quality: number, tex: THREE.Texture) {
     this.R = 6 + 6 * Math.min(1, quality); this.dens = 110 + 150 * Math.min(1, quality); this.cap = Math.ceil(Math.PI * this.R * this.R * this.dens * 0.8);
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
@@ -127,6 +128,7 @@ export class Litter {
       if ((cx + 0.5 - cam.x) ** 2 + (cz + 0.5 - cam.z) ** 2 > (R + 1) ** 2) continue;
       const C = T.coverAt(cx + 0.5, cz + 0.5); const w = Math.min(1, C.woods * 1.3 + C.scrub * 0.5); if (w < 0.08) continue;
       if (T.waterAt(cx + 0.5, cz + 0.5) > T.heightAt(cx + 0.5, cz + 0.5) - 0.1) continue;
+      if (this.clear.some((c) => Math.hypot(cx + 0.5 - c.x, cz + 0.5 - c.z) < c.r)) continue;
       const k = Math.floor(this.dens * w * w + hash(cx, cz, 41));
       for (let i = 0; i < k && n < this.cap; i++) {
         const x = cx + hash(cx, cz, i * 3 + 51), z = cz + hash(cx, cz, i * 3 + 52); const d = Math.hypot(x - cam.x, z - cam.z); if (d > R) continue;

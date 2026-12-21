@@ -37,7 +37,7 @@ for (const [i, name] of [[0, 'quern'], [1, 'dugout'], [2, 'hull']]) {
 // back at the ford: the wheel holds, the choice comes up
 // the chapter fades back to the ford by itself
 await p.waitForFunction(() => window.__e2.atHome && window.__e2.cut > 0.15 && window.__e2.cut < 0.4, null, { timeout: 300000, polling: 50 }); await shot('5a_reforming');
-await p.waitForFunction(() => window.__e2.restored, null, { timeout: 300000 }); await frames(1); await shot('5_restored');
+await p.waitForFunction(() => window.__e2.restored, null, { timeout: 300000, polling: 50 }); await shot('5_restored');
 await p.waitForSelector('button:has-text("OVER THE HILL")', { timeout: 120000 }); await shot('6_choice');
 await p.click(`button:has-text("${pick === 'hill' ? 'OVER THE HILL' : 'DOWN TO THE RIVER'}")`);
 await p.waitForFunction(() => window.__e2.rollT > 12, null, { timeout: 300000 }); await frames(6); await shot('7_roll');

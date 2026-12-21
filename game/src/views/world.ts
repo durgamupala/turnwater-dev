@@ -62,6 +62,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
   const reeds = q.get('reeds') === '0' || !water || (terrain.info as any).sea ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   // e2: the reeds stay along the bank (they hide the river sheet's straight cell edges behind the cart)
+  if (litter && e2plan) for (const p of [e2plan.ford, e2plan.boat, ...e2plan.roots.map((r) => r.pos)]) litter.clear.push({ x: p.x, z: p.z, r: 12 });   // no sticker-leaf carpet at the story's places
+  if (grass && e2plan) for (const p of [e2plan.boat, ...e2plan.roots.map((r) => r.pos)]) grass.clear.push({ x: p.x, z: p.z, r: 3.2, bare: true });   // no blades through the boats
   if (reeds && e2plan) { for (const r of e2plan.roots) reeds.clear.push({ x: r.pos.x, z: r.pos.z, r: 10 }); reeds.clear.push({ x: e2plan.boat.x, z: e2plan.boat.z, r: 6.5 }); }   // but not over the boats drawn up on the bank
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes

@@ -17,8 +17,8 @@ const NAMES: Record<Kind, string> = { quern: 'THE TURNING STONE', dugout: 'THE H
 const LINES: Record<Kind, string> = { quern: 'A stone that turns on a peg', dugout: 'A log that carries a load', hull: 'Planks that carry a weight' };
 const HEART = 7, TIE = 1.3;
 const FXK = new URLSearchParams(location.search).has('e2fxslow') ? 0.06 : 1;   // shots: hold the tie/restore glow at its peak while swiftshader renders
-const HITCH = 0.62, POLE_L = 1.75, YOKE_HALF = 0.62, YOKE_UP = 0.3;   // pole foot height (m); stand to the necks; neck from the pole; yoke above the neck bone
-interface Ox { m: Model; side: number; neck: THREE.Object3D; wither: THREE.Object3D; off: THREE.Vector3; mix: THREE.AnimationMixer | null; walk: THREE.AnimationAction | null; idle: THREE.AnimationAction | null }   // metres from a root to start re-tying it; seconds of Hold to re-tie it
+const HITCH = 0.62, POLE_L = 1.35, YOKE_HALF = 0.7, YOKE_UP = 0.42;   // pole foot height (m); stand to the necks; neck from the pole; yoke above the neck bone
+interface Ox { top?: number; m: Model; side: number; neck: THREE.Object3D; wither: THREE.Object3D; off: THREE.Vector3; mix: THREE.AnimationMixer | null; walk: THREE.AnimationAction | null; idle: THREE.AnimationAction | null }   // metres from a root to start re-tying it; seconds of Hold to re-tie it
 
 // unmaking as a clean front: the form burns away from its outer edge toward its centre (a wheel from the rim to the hub),
 // a soft low-frequency wobble on the front and a wide hot gold edge; the whole part glows faintly while it is cut and
@@ -51,7 +51,7 @@ function erodable(root: THREE.Object3D, radius: number): ErodeU {
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float erFr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
           totalEmissiveRadiance += mix(vec3(1.5, 0.55, 0.12), vec3(1.3, 0.8, 0.35), uFrz) * uGlow * erEdge * erEdge * 0.55
-            + diffuseColor.rgb * vec3(1.7, 1.15, 0.6) * uGlow * uPulse * (erFr * 2.2 + 0.5);   // the re-tie glow lights the item's own grain`);
+            + diffuseColor.rgb * vec3(1.7, 1.15, 0.6) * uGlow * uPulse * (erFr * 2.2 + 0.28);   // the re-tie glow lights the item's own grain`);
       };
       c.customProgramCacheKey = () => 'erode2'; return c;
     });
@@ -91,8 +91,8 @@ export function planRoad(t: Terrain): RoadPlan {
   const ford = new THREE.Vector3(f.x, t.heightAt(f.x, f.z), f.z);
   // the camera: on the land side, three-quarter on to the cart (wheels read), looking past it toward the far water
   // framing cart AND ox: aim at a point 2.8 m ahead of the axle; stand 7 m off on the land side, a little behind
-  const look = new THREE.Vector3(f.x + ax * 2.6, 0, f.z + az * 2.6); look.y = t.heightAt(look.x, look.z) + 0.8;
-  const start = new THREE.Vector3(look.x - f.wx * 5.4 - ax * 7.4, 0, look.z - f.wz * 5.4 - az * 7.4); start.y = t.heightAt(start.x, start.z);
+  const look = new THREE.Vector3(f.x + ax * 1.9, 0, f.z + az * 1.9); look.y = t.heightAt(look.x, look.z) + 0.8;
+  const start = new THREE.Vector3(look.x - f.wx * 4.3 - ax * 5.6, 0, look.z - f.wz * 4.3 - az * 5.6); start.y = t.heightAt(start.x, start.z);
   const water = new THREE.Vector2(f.wx, f.wz);
   // the roots: the quern in the village; the old dugout and the new hull drawn up on dry banks up and down the stream
   const bank = (dmin: number, dmax: number, side: number) => {
@@ -310,7 +310,11 @@ export class LongRoad {
       o.m.root.position.set(tx - off.x, this.terrain.heightAt(bx, bz) - this.oxBox.min.y - 0.03, tz - off.z); o.m.root.updateMatrixWorld(true); }
     // the yoke: across both necks, sitting on top of them
     // on the top of the neck just ahead of the withers: between the front spine bone and the neck bone, above the spine
-    const at = (o: Ox) => { const w = o.wither.getWorldPosition(new THREE.Vector3()), n = o.neck.getWorldPosition(new THREE.Vector3()); const q = w.clone().lerp(n, 0.5); q.y = w.y + YOKE_UP; return q; };
+    const at = (o: Ox) => { const w = o.wither.getWorldPosition(new THREE.Vector3()), n = o.neck.getWorldPosition(new THREE.Vector3()); const q = n.clone().lerp(w, 0.2);
+      if (o.top === undefined) { // the neck's crest under the yoke, measured once at rest by a ray down onto the ox's own skin
+        const rc = new THREE.Raycaster(new THREE.Vector3(q.x, q.y + 3, q.z), new THREE.Vector3(0, -1, 0)); const hits = rc.intersectObject(o.m.root, true);
+        o.top = hits.length ? hits[0].point.y - n.y : YOKE_UP; }
+      q.y = n.y + o.top + 0.05; return q; };
     const a = at(this.oxen[0]), b = at(this.oxen[this.oxen.length - 1]);
     const c = a.clone().lerp(b, 0.5); this.yoke.position.copy(c); this.yoke.rotation.set(0, Math.atan2(h.x, h.y), 0);
     // the pole: from the cart's front (the stand, at hitch height) up to the yoke's middle
@@ -323,11 +327,14 @@ export class LongRoad {
    *  the river road from the land side, cart, oxen, boat and water in one frame */
   get endView(): { pos: THREE.Vector3; look: THREE.Vector3 } | null { if (!this.chosen) return null; const p = this.pivot.position, h = this.heading, T = this.terrain;
     if (this.chosen === 'hill') { const x = p.x - h.x * 9 + h.y * 2.2, z = p.z - h.y * 9 - h.x * 2.2; const lx = p.x + h.x * 8, lz = p.z + h.y * 8; return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 1.0, lz) }; }
-    const b = this.plan.boat; const bx = b.x - p.x, bz = b.z - p.z, bl = Math.hypot(bx, bz) || 1; const ux = bx / bl, uz = bz / bl;   // toward the boat
-    const k = bl < 14 ? 0.5 : 6 / bl; const lx = p.x + bx * k, lz = p.z + bz * k;   // the cart and the boat, or the cart and the way ahead
-    let nx = -uz, nz = ux; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // side view from the land side
-    const x = lx + nx * 10.5 - ux * 3, z = lz + nz * 10.5 - uz * 3;
-    return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.6, lz) }; }
+    // the river road: stand past the boat on its land side, looking back up the road, so the boat and the water are in
+    // front and the oxen and the cart come down toward it
+    const b = this.plan.boat; let ux = b.x - p.x, uz = b.z - p.z; const bl = Math.hypot(ux, uz); if (bl < 1) { ux = h.x; uz = h.y; } else { ux /= bl; uz /= bl; }
+    let nx = -uz, nz = ux; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // n: away from the water
+    let x = b.x + ux * 2.5 + nx * 5, z = b.z + uz * 2.5 + nz * 5;
+    for (let k = 0; k < 12 && T.waterAt(x, z) > T.heightAt(x, z) - 0.3; k++) { x += nx; z += nz; }
+    const lx = b.x + (p.x - b.x) * 0.45, lz = b.z + (p.z - b.z) * 0.45;
+    return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.7, lz) }; }
   /** set by the view: put the walker back at the opening spot facing the cart */
   home: (() => void) | null = null; atHome = false;
   /** the boards' top between the wheels: a high percentile of the body's vertices within 0.7 m of the axle line */
@@ -374,7 +381,7 @@ export class LongRoad {
   private flatBlob(k: number) { contactBlob(this.terrain, 0, 0, 1, 1, 0, k); const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTex!, transparent: true, opacity: k, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false })); m.renderOrder = 1; this.group.add(m); return m; }
   private contact() {
     const bb = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
-    for (const w of this.wheels) this.blobs.push({ m: this.flatBlob(0.6), get: () => { const b = bb(w.o); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0.45, 0.45, 0]; } });
+    for (const w of this.wheels) this.blobs.push({ m: this.flatBlob(0.42), get: () => { const b = bb(w.o); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0.3, 0.3, 0]; } });
     this.layBlobs();
   }
   private layBlobs() { for (const b of this.blobs) { const [x, z, rx, rz] = b.get(); b.m.position.set(x, this.terrain.heightAt(x, z) + 0.03, z); b.m.scale.set(rx, 1, rz); } }
@@ -432,13 +439,13 @@ export class LongRoad {
     // last root re-tied: a white cut back to the ford (the walker is far away), the wheel grows whole in front of them
     if (this.locked && this.done && !this.homing && !this.restored) { this.homing = true;
       setTimeout(() => { dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['Back at the ford.'], ms: 300 } })); setTimeout(() => this.home?.(), 1400); }, Number(new URLSearchParams(location.search).get('e2home') ?? 4000)); }
-    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; this.pushT = 0; this.wheelPulse = 1; kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600); }
+    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; this.pushT = 0; this.wheelPulse = 1; { const cb = this.cart ? new THREE.Box3().setFromObject(this.cart.root).getCenter(new THREE.Vector3()) : this.pivot.position.clone(); cb.y = this.terrain.heightAt(cb.x, cb.z); const bm = new Beam(cb, this.camera); this.beams.push(bm); this.group.add(bm.mesh); } kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600 / Math.max(FXK, 0.1)); }
     if (this.atHome && !this.saidHome) { this.saidHome = true; this.say('THREE ROOTS HELD \u2014 THE WHEEL GROWS BACK', 3.4); }
     // the cart: wheels erode with the cut; with the wheels going the bed slumps about the shafts' stand into the ford
     this.wheelPulse = Math.max(0, this.wheelPulse - dtReal * 0.4 * FXK);
     for (const bm of this.beams) bm.update(dtReal * FXK, this.camera); this.motes?.update(dtReal, this.wheels.map((w) => ({ c: w.u.uC.value, ax: w.u.uAx.value })), this.restored ? 0 : this.cut, this.wheelR);
     const frz = (held && !this.restored) || (this.locked && !this.done) ? 1 : 0;
-    for (const w of this.wheels) { w.u.uCut.value = this.cut; w.u.uFrz.value = frz; w.u.uPulse.value = this.wheelPulse * this.wheelPulse; w.u.uC.value.copy(w.hub).applyMatrix4(w.o.parent!.matrixWorld); w.u.uAx.value.copy(w.ax).transformDirection(w.o.parent!.matrixWorld); }
+    for (const w of this.wheels) { w.u.uCut.value = this.cut; w.u.uFrz.value = frz; w.u.uPulse.value = this.wheelPulse; w.u.uC.value.copy(w.hub).applyMatrix4(w.o.parent!.matrixWorld); w.u.uAx.value.copy(w.ax).transformDirection(w.o.parent!.matrixWorld); }
     const sl = THREE.MathUtils.smoothstep(this.cut, 0.25, 0.75);
     this.slump = Math.asin(Math.min(0.5, this.wheelR * 0.25 * sl / this.armL)); this.tiltG.rotation.z = this.tilt0 + this.slump;
     // the choice made: the ox walks and the cart rolls 20 m down its road (the hill road curves away from the water,
