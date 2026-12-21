@@ -178,5 +178,13 @@
   "file": "ama_era1_lod0.glb",
   "height": 1.65,
   "kind": "woman"
+ },
+ "elder": {
+  "id": "elder_scan",
+  "file": "elder_v51_lod0.glb",
+  "height": 1.67,
+  "kind": "elder",
+  "restFingers": true,
+  "stoop": "spine_02:x:5,spine_03:x:3,neck_01:x:10,Head:x:-20,Head:y:-30"
  }
 }

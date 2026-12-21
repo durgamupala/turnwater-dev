@@ -12,8 +12,8 @@ import type { Terrain } from './terrain';
 // clips, they hunch). public/people/tribe/manifest.json lists the people; this places ~30 of them round CAMP.
 // Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
 
-interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
-interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; length?: number; out?: number; down?: number; mother?: string } }
+interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; restFingers?: boolean; stoop?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
+interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; elder?: PersonEntry; baby?: { file: string; bone: string; length?: number; out?: number; down?: number; mother?: string } }
 export type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
@@ -36,7 +36,7 @@ function capSpec(root: THREE.Object3D) {
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)).then((g) => { capSpec(g.scene); return g; }); glbs.set(f, p); } return p; };
 
-interface Member { k?: number; act?: THREE.AnimationAction; walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
+interface Member { k?: number; act?: THREE.AnimationAction; walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D; rf?: boolean; stoop?: { b: THREE.Bone; q: THREE.Quaternion }[] }
 
 export class Tribe {
   // game build: start only after window.__ready (first scene load is capped ~30-50 MB; people stream in behind it)
@@ -100,6 +100,10 @@ export class Tribe {
     // Ama (era I v4, people threads): fetches water, camp <-> river bank, on the far (west) side from the player's start
     const amaAt = slots.length;
     if (man.ama) slots.push({ who: man.ama, role: 'walk', pos: at(Math.PI - 0.35, 4.5), face: 0, path: loop(at(Math.PI - 0.35, 4.5), river.clone().add(new THREE.Vector3(0, 0, -7)), 2.5) });
+    // scan-route elder (21 Dec, people supervisor passed him at 6 m+ only): always comes like Ama, stands talking on the far
+    // (east) side of the hearth, 8.5 m out at angle 0.45 = clear of the windbreaks and >= 6 m from every chapter's opening camera
+    const elderAt = slots.length;
+    if (man.elder) slots.push({ who: man.elder, role: 'talk', pos: at(0.45, 8.5), face: hearth });
     // game build: everyone >= 3 m from the ch2 knapping spot (5 m from CAMP at angle pi+0.55, tinder within 1.3 m of it)
     // + clear of the windbreaks (10.5 m east, angles 0.15/0.75) and the drying rack (angle 1.55, 9 m);
     // nobody within 4 m of the player's start (CAMP+(16,9)), Ama never within 6 m of it
@@ -116,6 +120,7 @@ export class Tribe {
     }
     const n = Math.min(opts.count ?? 31, slots.length);
     const use = slots.slice(0, n).filter((s) => s.who); if (man.ama && amaAt >= n && slots[amaAt]?.who) use.push(slots[amaAt]);   // Ama always comes
+    if (man.elder && elderAt >= n && slots[elderAt]?.who) use.push(slots[elderAt]);   // the passed elder always comes
     // fetch every distinct file at once, then build in one synchronous pass (an await per person costs a frame each)
     const files = [...new Set(use.flatMap((s) => [s.who.file, s.who.lod1, s.who.hair, s.who.hair_lod1].filter((f): f is string => !!f)))];
     const got = new Map<string, GLTF | null>(await Promise.all(files.map(async (f) => [f, await load(f).catch((e) => { console.warn('tribe: skip', f, e?.message); return null; })] as const)));
@@ -155,11 +160,18 @@ export class Tribe {
       const mixer = new THREE.AnimationMixer(root);
       const clip = motion.animations.find((c) => CLIP[s.role].test(c.name)) ?? motion.animations.find((c) => CLIP.talk.test(c.name)) ?? motion.animations[0];
       const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
-      const k = Math.round((pz / mz) * 100) / 100, act = mixer.clipAction(fitClip(clip, k)); act.time = Math.random() * clip.duration; act.play();
+      const k = Math.round((pz / mz) * 100) / 100, act = mixer.clipAction(fitClip(clip, k, !!s.who.restFingers)); act.time = Math.random() * clip.duration; act.play();
       root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
       if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
       root.rotation.y += (Math.random() - 0.5) * 0.25;
       const m: Member = { k, act, root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), walker: walkers.has(s), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
+      m.rf = !!s.who.restFingers;
+      // stoop (scan-route elder 21 Dec): constant post-mixer bone offsets "bone:axis:deg,..." in bone-local axes (same as
+      // tribe/far.py STOOP the supervisor judged): old-age posture + his scan head sits ~40 deg turned on its own bone
+      if (s.who.stoop) m.stoop = s.who.stoop.split(',').map((it) => { const [bn, ax, dg] = it.split(':'); const b = bones.get(bn);
+        const v = new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0);
+        return b ? { b, q: new THREE.Quaternion().setFromAxisAngle(v, THREE.MathUtils.degToRad(+dg)) } : null; })
+        .filter((x): x is { b: THREE.Bone; q: THREE.Quaternion } => !!x);
       t.members.push(m); t.group.add(root);
     }
     // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
@@ -190,7 +202,7 @@ export class Tribe {
   /** change what a person is doing (cross-fade to the role's clip); chapters drive the root themselves (path cleared) */
   setRole(m: Member, role: Role, fade = 0.45) {
     const clip = this.motion?.animations.find((c) => CLIP[role].test(c.name)); if (!clip || m.k === undefined) return;
-    const a = m.mixer.clipAction(fitClip(clip, m.k)); if (a === m.act) return; a.reset().play(); if (m.act) m.act.crossFadeTo(a, fade, false); m.act = a; }
+    const a = m.mixer.clipAction(fitClip(clip, m.k, m.rf)); if (a === m.act) return; a.reset().play(); if (m.act) m.act.crossFadeTo(a, fade, false); m.act = a; }
   update(dt: number, cam: THREE.Camera, terrain: Terrain) {
     for (const m of this.members) {
       const d = m.root.position.distanceTo(cam.position);
@@ -198,7 +210,7 @@ export class Tribe {
       if (m.lod1.length) { const far = d > LOD1_AT; for (const o of m.lod0) o.visible = !far; for (const o of m.lod1) o.visible = far; }
       m.acc += dt;
       const step = d > SLOW_AT ? 1 / 12 : 0;   // far people animate at 12 fps
-      if (m.acc >= step) { m.mixer.update(m.acc); m.acc = 0; }
+      if (m.acc >= step) { m.mixer.update(m.acc); m.acc = 0; if (m.stoop) for (const o of m.stoop) o.b.quaternion.multiply(o.q); }
       if (m.path) {
         const tgt = m.path[(m.seg + 1) % m.path.length]; const p = m.root.position;
         this.tmp.set(tgt.x - p.x, 0, tgt.z - p.z); const L = this.tmp.length();
@@ -218,9 +230,12 @@ export class Tribe {
 // clip keeps the pelvis over its feet (ground-plane drift out, height kept so sits and crouches still go down).
 // k = this body's rest pelvis height over the motion skeleton's: children get the hip heights of their own legs.
 const stripped = new Map<string, THREE.AnimationClip>();
-function fitClip(clip: THREE.AnimationClip, k: number) {
-  const key = clip.name + '@' + k; const c0 = stripped.get(key); if (c0) return c0;
+function fitClip(clip: THREE.AnimationClip, k: number, restFingers = false) {
+  const key = clip.name + '@' + k + (restFingers ? 'f' : ''); const c0 = stripped.get(key); if (c0) return c0;
   const c = clip.clone();
+  // restFingers (scan-route band 21 Dec): CMU finger keys splay the fingers flat; these bodies carry a relaxed curl in
+  // their REST pose, so the clip's finger tracks are dropped
+  if (restFingers) c.tracks = c.tracks.filter((t) => !/(^|[./])(index|middle|ring|pinky|thumb)_0\d/.test(t.name));
   // rotations only (Ama face thread 20 Dec): the clip's per-bone translation tracks carry ANOTHER body's bone lengths;
   // on Ama they pulled the head into the shoulders (collar over the mouth, torn cheek). Pelvis/root keep translation.
   c.tracks = c.tracks.filter((t) => !/\.(position|scale)$/.test(t.name) || /(pelvis|root)\.position$/.test(t.name));
