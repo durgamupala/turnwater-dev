@@ -11,7 +11,7 @@ import type { Terrain } from './terrain';
 // clips, they hunch). public/people/tribe/manifest.json lists the people; this places ~30 of them round CAMP.
 // Phones: one mixer per person, far people tick at a lower rate, people past HIDE_AT are hidden.
 
-interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
+interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; restFingers?: boolean; stoop?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
 interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; length?: number; out?: number; down?: number; mother?: string } }
 type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
@@ -35,7 +35,7 @@ function capSpec(root: THREE.Object3D) {
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)).then((g) => { capSpec(g.scene); return g; }); glbs.set(f, p); } return p; };
 
-interface Member { walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
+interface Member { walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D; stoop?: { b: THREE.Bone; q: THREE.Quaternion }[] }
 
 export class Tribe {
   // game build: start only after window.__ready (first scene load is capped ~30-50 MB; people stream in behind it)
@@ -154,11 +154,17 @@ export class Tribe {
       const mixer = new THREE.AnimationMixer(root);
       const clip = motion.animations.find((c) => CLIP[s.role].test(c.name)) ?? motion.animations.find((c) => CLIP.talk.test(c.name)) ?? motion.animations[0];
       const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
-      const act = mixer.clipAction(fitClip(clip, Math.round((pz / mz) * 100) / 100)); act.time = Math.random() * clip.duration; act.play();
+      const act = mixer.clipAction(fitClip(clip, Math.round((pz / mz) * 100) / 100, !!s.who.restFingers)); act.time = Math.random() * clip.duration; act.play();
       root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
       if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
       root.rotation.y += (Math.random() - 0.5) * 0.25;
       const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), walker: walkers.has(s), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
+      // stoop (scan-route elder 21 Dec): constant post-mixer bone offsets "bone:axis:deg,..." (bone-local axes, same as
+      // tribe/far.py STOOP): old-age posture + a scan head that sits turned on its own bone
+      if (s.who.stoop) m.stoop = s.who.stoop.split(',').map((it) => { const [bn, ax, dg] = it.split(':'); const b = bones.get(bn);
+        const v = new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0);
+        return b ? { b, q: new THREE.Quaternion().setFromAxisAngle(v, THREE.MathUtils.degToRad(+dg)) } : null; }).filter((x): x is { b: THREE.Bone; q: THREE.Quaternion } => !!x);
+      if (m.stoop) for (const o of m.stoop) o.b.quaternion.multiply(o.q);
       t.members.push(m); t.group.add(root);
     }
     // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
@@ -191,7 +197,7 @@ export class Tribe {
       if (m.lod1.length) { const far = d > LOD1_AT; for (const o of m.lod0) o.visible = !far; for (const o of m.lod1) o.visible = far; }
       m.acc += dt;
       const step = d > SLOW_AT ? 1 / 12 : 0;   // far people animate at 12 fps
-      if (m.acc >= step) { m.mixer.update(m.acc); m.acc = 0; }
+      if (m.acc >= step) { m.mixer.update(m.acc); m.acc = 0; if (m.stoop) for (const o of m.stoop) o.b.quaternion.multiply(o.q); }
       if (m.path) {
         const tgt = m.path[(m.seg + 1) % m.path.length]; const p = m.root.position;
         this.tmp.set(tgt.x - p.x, 0, tgt.z - p.z); const L = this.tmp.length();
@@ -211,12 +217,15 @@ export class Tribe {
 // clip keeps the pelvis over its feet (ground-plane drift out, height kept so sits and crouches still go down).
 // k = this body's rest pelvis height over the motion skeleton's: children get the hip heights of their own legs.
 const stripped = new Map<string, THREE.AnimationClip>();
-function fitClip(clip: THREE.AnimationClip, k: number) {
-  const key = clip.name + '@' + k; const c0 = stripped.get(key); if (c0) return c0;
+function fitClip(clip: THREE.AnimationClip, k: number, restFingers = false) {
+  const key = clip.name + '@' + k + (restFingers ? 'f' : ''); const c0 = stripped.get(key); if (c0) return c0;
   const c = clip.clone();
   // rotations only (Ama face thread 20 Dec): the clip's per-bone translation tracks carry ANOTHER body's bone lengths;
   // on Ama they pulled the head into the shoulders (collar over the mouth, torn cheek). Pelvis/root keep translation.
   c.tracks = c.tracks.filter((t) => !/\.(position|scale)$/.test(t.name) || /(pelvis|root)\.position$/.test(t.name));
+  // restFingers (scan-route band 21 Dec): CMU finger keys splay the fingers flat; these bodies carry a relaxed curl in
+  // their rest pose, so their finger tracks go
+  if (restFingers) c.tracks = c.tracks.filter((t) => !/(^|[./])(index|middle|ring|pinky|thumb)_0\d/.test(t.name));
   // CMU takes turn the whole body (Idle_Talk faces ~180 deg off the root): take the clip's mean pelvis yaw about the
   // pelvis parent's up axis (local z under 'root') back out of pelvis rotation + position, so every clip faces forward
   const qt = c.tracks.find((t) => /pelvis\.quaternion$/.test(t.name));

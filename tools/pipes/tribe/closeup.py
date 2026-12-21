@@ -9,6 +9,12 @@ SRC, OUT = A[0], A[1]; CLIP = A[2] if len(A) > 2 else ''; FRAC = float(A[3]) if 
 RES = int(A[4]) if len(A) > 4 else 320
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=SRC)
+for _o in [o for o in bpy.data.objects if o.name.split(".")[0] in ("Icosphere", "Cube")]: bpy.data.objects.remove(_o)   # importer bone-shape helpers
+import re as _re
+if os.environ.get("CU_HIDE"):
+  for _o in [o for o in bpy.data.objects if _re.search(os.environ["CU_HIDE"], o.name)]: bpy.data.objects.remove(_o)
+for _o in bpy.data.objects:
+  if "hair" in _o.name.lower() and _o.type == "MESH": _o.visible_shadow = False   # hair cards cast no shadow (hair thread 21 Dec: card shadows read as black flakes)
 arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
 MOT = os.environ.get('MOTION')
 if MOT:
@@ -17,11 +23,26 @@ if MOT:
 arm.animation_data_create()
 act = ([a for a in bpy.data.actions if a.name.startswith(CLIP)] or [None])[-1] if CLIP else None
 if act:
+  if os.environ.get('NOFINGERS'):   # game drops clip finger tracks (CMU fingers splay); the rest pose carries a relaxed curl
+    for fc in [fc for fc in act.fcurves if any(('"%s_' % f) in fc.data_path for f in ('index','middle','ring','pinky','thumb'))]: act.fcurves.remove(fc)
   arm.animation_data.action = act
   try:
     if act.slots: arm.animation_data.action_slot = act.slots[0]
   except Exception: pass
   f0, f1 = act.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC))
+  # STOOP="bone:ax:deg,..." (21 Dec elder): post-clip bone offsets, the same ones tribe.ts adds after the mixer (old-age
+  # stoop / head facing forward). The clip pose is frozen into the bones, then the offsets are applied on top.
+  if os.environ.get('STOOP'):
+    import math as _m
+    from mathutils import Quaternion as _Q
+    bpy.context.view_layer.update(); keep = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
+    arm.animation_data.action = None
+    for pb in arm.pose.bones: pb.matrix_basis = keep[pb.name]
+    for it in os.environ['STOOP'].split(','):
+      bn, ax, dg = it.split(':'); pb = arm.pose.bones.get(bn)
+      if pb is None: continue
+      v = {'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[ax]; pb.rotation_mode = 'QUATERNION'
+      pb.rotation_quaternion = pb.rotation_quaternion @ _Q(v, _m.radians(float(dg)))
 bpy.context.view_layer.update()
 J = lambda n: arm.matrix_world @ arm.pose.bones[n].head
 fw = Vector((0, 0, 0))
