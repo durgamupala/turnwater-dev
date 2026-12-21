@@ -86,6 +86,8 @@ shellf |= head & np.isfinite(_dd) & (lum < 0.4) & ~_skin_hue & (sat < 0.35) & ~_
 if opt('--scalp', ''):   # short hair (scan elder 21 Dec): bare-scalp/blown-out patches in the crown and back read as pink holes -> all shell
   _sz, _sb = [float(x) for x in opt('--scalp', '').split(',')]; _hh = C[:, :2] - ax; _cc = (_hh @ fr) / np.maximum(np.linalg.norm(_hh, axis=1), 1e-6)
   _sc = head & ~in_face(C) & ~((_cc > 0.45) & ~hairf) & (((C[:, 2] > top - _sz)) | ((_cc < float(opt('--scalp-back', '-0.3'))) & (C[:, 2] > top - _sb))); shellf |= _sc; rep['scalp_faces'] = int(_sc.sum())
+  if opt('--nape', ''):   # elder 21 Dec: dark dirty nape texels under the hair edge -> clipped-hair grey shell down to the collar (no roots: clean short-back edge)
+    _nz, _nc = [float(x) for x in opt('--nape', '').split(',')]; _np = head & (_cc < _nc) & (C[:, 2] > top - _nz) & ~_sc; shellf |= _np; rep['nape_faces'] = int(_np.sum())
   if opt('--scalp-roots', '0') == '1': hairf |= _sc   # elder nape: dark scan hair below the grey mask grows hair too
 bandf = head & (C[:, 2] > top - 0.12) & (sat > 0.35) & (lum > 0.2); rep['band_faces'] = int(bandf.sum())
 P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
