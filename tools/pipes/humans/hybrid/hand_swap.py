@@ -35,15 +35,35 @@ bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(so.data); bm.free()
 nd = 0
 for o in [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('dress_body') and o not in new]:
   bm = bmesh.new(); bm.from_mesh(o.data); w = famw(o, bm)
-  g = [f for f in bm.faces if np.mean([w[v.index] for v in f.verts]) > float(E('HS_KEEP_W', '.3')) * .8]; nd += len(g)
+  g = [f for f in bm.faces if np.mean([w[v.index] for v in f.verts]) > float(E('HS_KEEP_W', '.02')) * .8]; nd += len(g)
   bmesh.ops.delete(bm, geom=g, context='FACES'); bm.to_mesh(o.data); bm.free()
 print('HS_DBODY_WRIST_CUT', nd)
 # D hand: keep only hand faces, smooth-subdivide, bind to the figure armature
 hb = db.copy(); hb.data = db.data.copy(); sc.collection.objects.link(hb); hb.name = 'ama_hands'
 bm = bmesh.new(); bm.from_mesh(hb.data); w = famw(hb, bm)
-bmesh.ops.delete(bm, geom=[f for f in bm.faces if np.mean([w[v.index] for v in f.verts]) <= float(E('HS_KEEP_W', '.3'))], context='FACES')
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if np.mean([w[v.index] for v in f.verts]) <= float(E('HS_KEEP_W', '.02'))], context='FACES')
+bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=float(E('HS_WELD_MM', '3')) / 1000)  # glTF split the D hand at UV seams: a dark crack across the wrist, flaps at the tips
+# small loose islands (nail shells): one stood off the curled pinky as a flat flap
+seen = set(); isl = []
+for f0 in bm.faces:
+  if f0 in seen: continue
+  st = [f0]; comp = []; seen.add(f0)
+  while st:
+    f = st.pop(); comp.append(f)
+    for e in f.edges:
+      for g in e.link_faces:
+        if g not in seen: seen.add(g); st.append(g)
+  isl.append(comp)
+small = [f for c in isl if len(c) < int(E('HS_ISLAND_MIN', '300')) for f in c]
+bmesh.ops.delete(bm, geom=small, context='FACES'); print('HS_ISLANDS', len(isl), 'dropped_faces', len(small))
 for _ in range(int(E('HS_SUB', '1'))):
   bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, smooth=1.0, use_grid_fill=True, smooth_falloff='LINEAR')
+# fingertip nail edges stand off as thin flaps: smooth the verts on the distal finger bones (welded mesh, so it holds)
+gd = {g.index for g in hb.vertex_groups if g.name.startswith(FAM[1:]) and '_03' in g.name}; dl = bm.verts.layers.deform.active
+tip = [v for v in bm.verts if dl and sum(x for k, x in v[dl].items() if k in gd) > .5]
+for _ in range(int(E('HS_TIP_SMOOTH', '8'))):
+  bmesh.ops.smooth_vert(bm, verts=tip, factor=float(E('HS_TIP_F', '.5')), use_axis_x=True, use_axis_y=True, use_axis_z=True)
+print('HS_TIP verts', len(tip))
 for f in bm.faces: f.smooth = True
 bm.to_mesh(hb.data); bm.free()
 mw = hb.matrix_world.copy(); hb.parent = arm; hb.matrix_world = mw
@@ -60,8 +80,26 @@ if tex is not None and ref:
   r = np.median(np.array(ref), 0); h = np.median(hs, 0); gain = r / np.maximum(h, 1e-3) * float(E('HS_TONE', '1.0'))
   print('HS_TONE ref', np.round(r * 255).astype(int), 'hand', np.round(h * 255).astype(int), 'gain', np.round(gain, 3))
   # glTF exports a factor on baseColor only as one RGBA multiply: bake the gain into a copy of the image instead
-  img = tex.image.copy(); img.name = 'ama_hand_tex'; p = dp.copy(); p[..., :3] = np.clip(p[..., :3] * gain, 0, 1)
-  img.pixels[:] = p.ravel(); img.pack(); tex.image = img
+  p = dp.copy(); p[..., :3] = np.clip(p[..., :3] * gain, 0, 1)
+  # pad the UV islands outward (black gutter bled into a dark line across the wrist seam and dark rims at the fingertips)
+  c = p[..., :3]; m = c.sum(-1) > float(E('HS_PAD_T', '.06'))
+  for _ in range(int(E('HS_PAD', '12'))):
+    acc = np.zeros_like(c); n = np.zeros(m.shape, np.float32)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+      acc += np.roll(c * m[..., None], (dy, dx), (0, 1)); n += np.roll(m, (dy, dx), (0, 1))
+    grow = ~m & (n > 0); c[grow] = acc[grow] / n[grow][:, None]; m = m | grow
+  # dark rims inside the islands (ragged photo-projection edges): a thin dark line across the wrist, dark fingertip rims.
+  # Texels much darker than their neighbourhood take the neighbourhood mean (mild creases stay).
+  def box(a, r):
+    k = 2 * r + 1; q = np.cumsum(np.cumsum(np.pad(a, ((r + 1, r), (r + 1, r)) + ((0, 0),) * (a.ndim - 2), mode='edge'), 0), 1)
+    return (q[k:, k:] - q[:-k, k:] - q[k:, :-k] + q[:-k, :-k]) / (k * k)
+  RR = int(E('HS_RIM_R', '8')); bl = box(c, RR); lum = c.mean(-1); bll = bl.mean(-1)
+  dark = lum < bll * float(E('HS_RIM_K', '.7')); c[dark] = bl[dark]; print('HS_RIM texels', int(dark.sum()))
+  p[..., :3] = c
+  # edited pixels must go through a file: the glTF exporter writes a packed copy's ORIGINAL bytes
+  import tempfile; fn = os.path.join(tempfile.mkdtemp(), 'ama_hand_tex.png')
+  ni = bpy.data.images.new('ama_hand_tex', dw, dh, alpha=False); ni.pixels[:] = p.ravel(); ni.filepath_raw = fn; ni.file_format = 'PNG'; ni.save()
+  img = bpy.data.images.load(fn); img.name = 'ama_hand_tex'; img.pack(); tex.image = img
   for l in list(bsdf.inputs['Base Color'].links): nt.links.remove(l)
   nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
 bsdf.inputs['Roughness'].default_value = float(E('HS_ROUGH', '.55'))
