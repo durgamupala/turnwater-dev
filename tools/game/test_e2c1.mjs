@@ -39,7 +39,7 @@ for (const [i, name] of [[0, 'quern'], [1, 'dugout'], [2, 'hull']]) {
 await p.waitForFunction(() => window.__e2.atHome && window.__e2.cut > 0.15 && window.__e2.cut < 0.4, null, { timeout: 300000, polling: 50 }); await shot('5a_reforming');
 await p.waitForFunction(() => window.__e2.restored, null, { timeout: 300000, polling: 50 }); await shot('5_restored');
 await p.waitForSelector('button:has-text("OVER THE HILL")', { timeout: 120000 }); await shot('6_choice');
-await p.click(`button:has-text("${pick === 'hill' ? 'OVER THE HILL' : 'DOWN TO THE RIVER'}")`);
+await p.click(`button:has-text("${pick === 'hill' ? 'OVER THE HILL' : 'DOWN TO THE RIVER'}")`, { noWaitAfter: true, timeout: 120000 });
 await p.waitForFunction(() => window.__e2.rollT > 12, null, { timeout: 300000 }); await frames(6); await shot('7_roll');
 await p.waitForFunction(() => window.__e2.endT < 0, null, { timeout: 300000, polling: 50 }); await shot(pick === 'river' ? '7b_at_boat' : '7b_climb');   // the road's end: the camera has caught up   // the cart arrived at the boat
 await p.waitForSelector('#flEnd', { timeout: 300000 }); await p.waitForTimeout(1200); await shot('8_end');

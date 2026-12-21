@@ -47,8 +47,9 @@ function erodable(root: THREE.Object3D, radius: number): ErodeU {
             erF = an - uCut + (erN(vErW * 9.0) - 0.5) * 0.012;
           } else { float erR = length(erV) / uR; erF = 1.08 - erR + (erN(vErW * 2.2 / uR) - 0.5) * 0.14 - uCut * 1.12; }
           if (uCut > 0.001 && erF < 0.0) discard;
-          float erEdge = (1.0 - smoothstep(0.0, 0.022, erF)) * step(0.001, uCut);`)
+          float erEdge = (1.0 - smoothstep(0.0, 0.014, erF)) * step(0.001, uCut);`)
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          diffuseColor.rgb *= mix(1.0, 0.18, (1.0 - smoothstep(0.0, 0.09, erF)) * step(0.001, uCut));
           float erFr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
           totalEmissiveRadiance += mix(vec3(1.5, 0.5, 0.08), vec3(1.2, 0.55, 0.12), uFrz) * uGlow * erEdge * erEdge * 0.5
             + diffuseColor.rgb * vec3(1.7, 1.15, 0.6) * uGlow * uPulse * (erFr * 2.2 + 0.28);   // the re-tie glow lights the item's own grain`);
@@ -224,7 +225,7 @@ export class LongRoad {
     // load: two baskets and a fired bowl on the boards between the wheels (household/props pipeline)
     try { const top = c.bedTop(cart, mid, front); const side = axle;
       for (const [id, u, v, ry] of [['reed_basket', -0.25, -0.3, 0.3], ['reed_basket', 0.25, 0.25, 1.9], ['clay_bowl_fired', 0.45, -0.25, 0]] as [string, number, number, number][]) {
-        const m = await loadModel(id); m.root.rotation.y = ry; const p = mid.clone().addScaledVector(front, u).addScaledVector(side, v); m.root.position.set(p.x, top - m.box.min.y, p.z); cart.root.add(m.root); } } catch { /* an empty cart still reads */ }
+        const m = await loadModel(id); const sc = id === 'reed_basket' ? 0.72 : 1; m.root.scale.setScalar(sc); m.root.rotation.y = ry; const p = mid.clone().addScaledVector(front, u).addScaledVector(side, v); m.root.position.set(p.x, top - m.box.min.y * sc, p.z); cart.root.add(m.root); } } catch { /* an empty cart still reads */ }
     // the wheel nodes' origins are the cart's origin, not their hubs: turn them about the hub (parent space)
     for (const [k, o] of wheelObjs.entries()) { const pw = new THREE.Matrix4().copy(o.parent!.matrixWorld).invert(); const ax = axle.clone().transformDirection(pw);
       const wb0 = new THREE.Box3().setFromObject(o), hub = (hubs[k] ?? wb0.getCenter(new THREE.Vector3())).clone().applyMatrix4(pw);
@@ -429,7 +430,7 @@ export class LongRoad {
     // the cut: starts 2.6 s in, eats the wheels in world time (Hold stops it); a second of Hold pins it where it is
     if (!this.locked) {
       const was = this.cutT; this.cutT += dt;
-      if (was < 0 && this.cutT >= 0) { kick(0.7, '#ffd9a0'); this.say('THE WHEEL IS BEING CUT \u2014 HOLD', 4); const p = this.plan.ford; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y + 0.6, z: p.z } })); }
+      if (was < 0 && this.cutT >= 0) { kick(0.7, '#ffd9a0'); this.say('THE UNTURNER IS UNMAKING IT \u2014 HOLD', 4); const p = this.plan.ford; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y + 0.6, z: p.z } })); }
       if (this.cutT > 0) { this.cut = Math.min(0.5, this.cut + dt * 0.2); if (this.cut >= 0.5 && this.msgT < 0) this.say('HOLD TIME', 2); }
       if (this.cutT > 0 && held) { this.heldFor += dtReal; if (this.heldFor > 0.9) { this.locked = true; this.lockCut = this.target = Math.max(0.3, this.cut); kick(0.5); this.say('THE CUT IS HELD. FIND THE WHEEL\u2019S ROOTS', 4); } }
     } else if (!this.restored) { const tgt = this.done && !this.atHome ? Math.max(this.target, 0.55) : this.target; this.cut += (tgt - this.cut) * Math.min(1, dtReal * (this.done ? (this.atHome ? 0.55 : 3) : 1.6)); }
