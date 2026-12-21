@@ -6,6 +6,7 @@ import { makeHall } from './views/hall';
 import { makeHighward } from './views/highward';
 import { makeWorld } from './views/world';
 import { makeUnmake } from './views/unmake';
+// later eras' opening chapters (thread "Build eras VI to VIII opening chapters"): each view lives in its own folder
 import { ui } from './ui/shell';
 
 // Turnwater (fresh game build from 19 Dec: owner lifted the step-1 gate; the game is built from frozen pipeline output).
@@ -37,6 +38,9 @@ async function boot() {
   else if (view === 'unmake') ({ scene, camera, update } = await makeUnmake(renderer, look));
   else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer, look));
   else if (view === 'highward') ({ scene, camera, update } = await makeHighward(renderer, look));
+  else if (view === 'jetfall') ({ scene, camera, update } = await (await import('./era6/jetfall')).makeJetfall(renderer, look));
+  else if (view === 'signal') ({ scene, camera, update } = await (await import('./era7/signal')).makeSignal(renderer, look));
+  else if (view === 'returns') ({ scene, camera, update } = await (await import('./era8/returns')).makeReturns(renderer, look));
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); o.update(dt, true); };
     (window as any).__ready = 'orbit';
