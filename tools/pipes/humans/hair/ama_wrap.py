@@ -40,9 +40,14 @@ for k,t in enumerate(TH):
   if abs(np.angle(np.exp(1j*(t-FD))))<np.radians(E('FSPAN','80')):
     s=np.abs(np.angle(np.exp(1j*(sth-t))))<np.pi/NT*1.5
     if s.sum()>2: lowf[k]=min(lowf[k],np.percentile(sel_[s],1))
+BZ=E('BACKZ','1.53'); eb=np.arcsin(np.clip((BZ-C[2])/RS,-1,1))
+for k,t in enumerate(TH):
+  bd=abs(np.angle(np.exp(1j*(t-FD))))
+  if bd>np.radians(95): lowf[k]=min(lowf[k] if not np.isnan(lowf[k]) else 9, eb) if bd>np.radians(110) else min(lowf[k],eb+(lowf[k]-eb)*(np.radians(110)-bd)/np.radians(15)) if not np.isnan(lowf[k]) else eb
 lowf=ndimage.grey_erosion(lowf,size=5,mode='wrap')
 lowf=ndimage.gaussian_filter1d(lowf,E('LSIG','4'),mode='wrap')-E('DROP','0.012')/RS   # front edge down 1.2 cm
 WID=int(E('WIDEN','6')); on=ndimage.binary_dilation(np.r_[on,on,on],iterations=WID)[NT:2*NT]
+if E('FULL','1')>0: on[:]=True
 # radius field over (th,el) from all scan verts (outer surface), smoothed
 vth,vel,vr=sph(Xw); up=Xw[:,2]>C[2]-0.06
 NE=40; ELs=np.linspace(lowf[on].min()-0.05,np.pi/2,NE)
@@ -75,19 +80,21 @@ for j in range(len(order)):
     st=C+d*0.30; hit=bvh.ray_cast(Vector(st),Vector(-d),0.30)
     RAW[j,i]=(0.30-hit[3]) if hit[0] is not None else np.nan
 RAW=np.where(np.isnan(RAW),np.nanmedian(RAW),RAW)
-RS_=np.maximum(ndimage.gaussian_filter(RAW,E('RSIG','1.5'),mode='nearest'),ndimage.grey_dilation(RAW,size=(3,3)))
-RS_=ndimage.gaussian_filter(RS_,0.8,mode='nearest')
+RS_=ndimage.gaussian_filter(ndimage.grey_dilation(RAW,size=(3,3),mode='nearest'),E('RSIG','2.0'),mode='nearest')
+RS_=np.maximum(RS_,RAW+0.0005)
 for j in range(len(order)):
   for i in range(NR):
     s=SS[j,i]; t=TH_[j]; e=0
     r=RS_[j,i]+thick; d=DIRS[j,i]
     # soft folds: diagonal ripples, fading at the crown and toward the hem roll
-    r+=fold*np.sin(9*t+14*np.arcsin(d[2]))*np.sin(np.pi*min(1,s*1.4))*(1-s)**0.5
+    el_=np.arcsin(d[2]); r+=fold*(0.6*np.sin(10*t+16*el_)+0.4*np.sin(-7*t+19*el_+1.3))*np.sin(np.pi*min(1,s*1.6))*(1-s)**0.8
     V.append(C+r*d)
     UV.append((t*RS*4, s*0.5))
-for j in range(len(order)-1):
+NJ=len(order); CLOSED=NJ==NT
+for j in range(NJ if CLOSED else NJ-1):
+  jn=(j+1)%NJ
   for i in range(NR-1):
-    a0=j*NR+i; F.append((a0,a0+NR,a0+NR+1,a0+1))
+    F.append((j*NR+i,jn*NR+i,jn*NR+i+1,j*NR+i+1))
 # hem roll: tube along the lower edge
 NTU=10; rr=E('HEM','0.0055'); hb=len(V)
 for j in range(len(order)):
@@ -95,9 +102,30 @@ for j in range(len(order)):
   cen=p0+out*rr*float(os.environ.get('HEMOUT','0.1'))
   for q in range(NTU):
     ang=2*np.pi*q/NTU; V.append(cen+rr*(np.cos(ang)*out+np.sin(ang)*up_)); UV.append((TH_[j]*RS*4, 0.55+q/NTU*0.1))
-for j in range(len(order)-1):
+for j in range(NJ if CLOSED else NJ-1):
+  jn=(j+1)%NJ
   for q in range(NTU):
-    a0=hb+j*NTU+q; a1=hb+j*NTU+(q+1)%NTU; F.append((a0,a1,a1+NTU,a0+NTU))
+    F.append((hb+j*NTU+q,hb+j*NTU+(q+1)%NTU,hb+jn*NTU+(q+1)%NTU,hb+jn*NTU+q))
+# knot + two tails at the back, on the band line
+KB=len(V); tb=FD+np.radians(E('KNOTTH','20')); jb=int(np.argmin([abs(np.angle(np.exp(1j*(TH_[j]-tb)))) for j in range(NJ)]))
+kc=V[jb*NR+int(E('KNOTROW','12'))].copy(); outk=kc-C; outk/=np.linalg.norm(outk)
+upk=np.array([0,0,1.0]); upk=upk-outk*(upk@outk); upk/=np.linalg.norm(upk); sidek=np.cross(upk,outk); sidek/=np.linalg.norm(sidek)
+kr=E('KNOT','0.013'); NKU,NKV=12,8; kc=kc+outk*kr*0.55
+for u in range(NKU):
+  for v_ in range(NKV+1):
+    ph=np.pi*v_/NKV; la=2*np.pi*u/NKU
+    V.append(kc+kr*(np.sin(ph)*np.cos(la)*sidek*1.25+np.sin(ph)*np.sin(la)*outk*0.6+np.cos(ph)*upk*0.85)); UV.append((u/NKU,0.7+0.1*v_/NKV))
+for u in range(NKU):
+  for v_ in range(NKV):
+    a0=KB+u*(NKV+1)+v_; a1=KB+((u+1)%NKU)*(NKV+1)+v_; F.append((a0,a1,a1+1,a0+1))
+TL=E('TAIL','0.045'); TW=E('TAILW','0.024'); NS=14
+for sgn,spread in (((1,0.35),(-1,-0.25)) if TL>0 else ()):
+  base=len(V)
+  for k in range(NS+1):
+    f=k/NS; c_=kc+(upk*0.8+sidek*sgn*0.6)*TL*f+outk*(0.004-0.006*f)   # hang down, slight spread, stand off the coils
+    tw=0.5*np.sin(np.pi*f*1.2)*sgn; sd=np.cos(tw)*sidek+np.sin(tw)*outk; w=TW*(1-0.35*f)
+    V.append(c_-sd*w/2); V.append(c_+sd*w/2); UV.append((0,f)); UV.append((0.2,f))
+  for k in range(NS): a0=base+2*k; F.append((a0,a0+1,a0+3,a0+2))
 V=np.array(V); Vl=(np.c_[V,np.ones(len(V))]@Mi.T)[:,:3]
 wm=bpy.data.meshes.new('ama_wrap'); wm.from_pydata([tuple(v) for v in Vl],[],F); wm.update()
 for p in wm.polygons: p.use_smooth=True
@@ -126,6 +154,12 @@ for f in bm.faces:
     c=M[:3,:3]@np.array(f.calc_center_median())+M[:3,3]
     if c[2]<ZF: kill.add(f)
     if os.environ.get('JAWBOX') and -0.115<c[0]<-0.085 and -0.115<c[1]<-0.085 and c[2]<1.435: kill.add(f)
+from scipy.interpolate import interp1d
+LOWI=interp1d(np.r_[TH-2*np.pi,TH,TH+2*np.pi],np.r_[lowf,lowf,lowf])
+for f in bm.faces:
+  if f.material_index==mi['hair_shell'] and f not in kill:
+    c=M[:3,:3]@np.array(f.calc_center_median())+M[:3,3]; t_,e_,_=sph(c)
+    if e_>LOWI(t_)+E('UNDERM','0.03'): kill.add(f)
 bmesh.ops.delete(bm,geom=list(kill),context='FACES')
 # islands of shell/lock < 60 faces (welded by position)
 hs=[f for f in bm.faces if f.material_index in (mi['hair_shell'],mi['hair_lock'])]
@@ -146,4 +180,5 @@ for f in hs:
   if len(comp)<int(E('ISL','60')): small+=comp
 bmesh.ops.delete(bm,geom=small,context='FACES')
 bm.to_mesh(me); bm.free(); me.update(); print('SHELL cut floor/jaw',len(kill),'islands',len(small))
+np.savez(OUT.replace('.glb','_wrapline.npz'),C=C,RS=RS,TH=TH,lowf=lowf,FD=FD)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True)
