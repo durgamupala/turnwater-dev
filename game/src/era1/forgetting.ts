@@ -172,7 +172,7 @@ export class ForgettingChapter {
       if (it.state === 'fading') { const before = it.u.cut.value; it.u.cut.value = Math.min(1, before + it.speed * slow * dtReal);
         // dust from the edge the shader is eating right now (same noise): one point per crossing vertex, at most 40 a frame
         let n = 0; for (let k = 0; k < it.th.length && n < 90; k++) { const th = it.th[k]; if (th >= before * 1.06 - 0.02 && th < it.u.cut.value * 1.06 - 0.02) { this.dust.emit(new THREE.Vector3(it.pts[k * 3], it.pts[k * 3 + 1], it.pts[k * 3 + 2]), DUST); n++; } }
-        if (it.u.cut.value >= 1) { it.state = 'lost'; it.m.root.visible = false; kick(0.15); this.say(`${it.name}: FORGOTTEN`, 2); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'memory_lost' } })); } }
+        if (it.u.cut.value >= 1) { it.state = 'lost'; it.m.root.visible = false; kick(0.4, 'rgba(90,120,200,.35)'); this.say(`${it.name}: FORGOTTEN`, 2); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'memory_lost' } })); } }
       else if (it.state === 'kept' && it.restore > 0) {   // the kept thing grows back from where the cut had reached, warm edge
         it.restore = Math.max(0, it.restore - dtReal / RESTORE_S); it.u.cut.value = it.restore;
         if (Math.random() < 0.6) for (let j = 0; j < 6; j++) { const k = Math.floor(Math.random() * (it.th.length)); this.dust.emit(new THREE.Vector3(it.pts[k * 3], it.pts[k * 3 + 1], it.pts[k * 3 + 2]), GOLD, 0.5); }

@@ -20,7 +20,7 @@ export class SparkChapter {
   aim: Target = 'old_tree'; struck: Target | null = null; private bolt: Flipbook | null = null; private bolt3: BoltMesh | null = null; private boltLight = new THREE.Color();
   private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   private hud = document.createElement('div'); private hudKey = ''; private pins: HTMLDivElement[] = []; camera: THREE.Camera | null = null; private sheet = new THREE.HemisphereLight(0xc8d4ff, 0x30302a, 0); private sheetT = 2; private sheetK = 0;
-  private label = document.createElement('div'); private wasHeld = false; private t = 0; private gap = 0; private lowX = 0;
+  private label = document.createElement('div'); private wasHeld = false; private t = 0; gap = 0; private lowX = 0;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number) {}
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number) {
@@ -50,7 +50,7 @@ export class SparkChapter {
       d.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); if (c.powers.scale <= 0.3 && !c.struck) c.setAim(t.kind); });   // tap the name to aim, even off screen
       document.body.appendChild(d); c.pins.push(d); }
     c.group.add(c.sheet);
-    c.setAim('old_tree'); c.bolt.play(); c.bolt.t = 0.12;   // the strike is already falling when the chapter opens: hold to catch it
+    c.setAim('old_tree'); c.bolt.t = 1e3; c.gap = 2.0;   // first strike ~1.5 s after the card (gap timer fires at 3.5 s): hold to catch it
     return c;
   }
   private target() { return this.targets.find((t) => t.kind === this.aim)!; }
@@ -67,7 +67,7 @@ export class SparkChapter {
   fired = false; birch: FallingTree | null = null; private endT = 0;
   update(dt: number, dtReal: number) {
     if (!this.bolt) return; const held = this.powers.scale < 0.3; this.t += dtReal;
-    this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt);
+    this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(this.struck ? dt : dt * 0.3);   // uncaught bolts fall in slow motion (~1.3 s) so Hold can catch them
     const live = !this.bolt.done; this.bolt.mesh.visible = live;
     if (this.bolt3) { this.bolt3.visible = live; this.bolt3.radiance = 8 * Math.pow(2, -this.ev()); }
     this.flash.intensity = live ? 2e4 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;

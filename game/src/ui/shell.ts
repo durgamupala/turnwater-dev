@@ -225,6 +225,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 // ---------- story flow: the game fires tw:complete / tw:fade (src/ui/flow.ts) ----------
 addEventListener('tw:complete', (e) => { if (shot || failed) return; const d = (e as CustomEvent).detail ?? {};
   ui.paused = true; pauseBtn.classList.remove('on'); closeSheets(); document.getElementById('hints')?.remove();
+  void audio.sfx('boom', { bus: 'power', gain: 0.5 }); try { navigator.vibrate?.([30, 60, 90]); } catch { /* not on iPhone */ }   // the chapter's payoff
   flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); dispatchEvent(new Event('tw:stay')); }); });   // tw:stay: the scene hands control back (Ripple)
 addEventListener('tw:fade', (e) => { if (shot) return; const d = (e as CustomEvent).detail ?? {}; void flow.fade(d.lines ?? [], d.ms).then(() => dispatchEvent(new Event('tw:faded'))); });
 
@@ -242,7 +243,7 @@ function showHints() {
   if (kinds.includes('look')) html += tip('look', 'hint_look', '<i class="swipe"></i>');
   if (kinds.includes('hold')) html += tip('hold', 'hint_hold', '<i class="arrow"></i>');
   if (kinds.includes('echo')) html += tip('echo', 'hint_echo', '<i class="arrow"></i>');
-  if (kinds.includes('drag')) html += tip('mid', 'hint_drag');
+  if (kinds.includes('drag')) html += `<div class="hint mid"><span>${SCENES[sceneId].drag ?? t('hint_drag')}</span></div>`;
   if (kinds.includes('tap')) html += `<div class="hint mid"><span>${SCENES[sceneId].tap ?? t('hint_tap')}</span></div>`;
   if (!touch) html = html.replace(t('hint_move'), 'W A S D to walk').replace(t('hint_look'), 'Drag to look around').replace(t('hint_hold'), 'Hold Space to stop time').replace(t('hint_echo'), 'E for Echo');
   o.innerHTML = html + `<button class="ok">${t('hint_ok')}</button>`;

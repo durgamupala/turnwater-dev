@@ -161,6 +161,12 @@ class Engine {
     }
     if (e.id === 'ripple_stone') { void this.sfx('boom', { bus: 'power', gain: 0.45 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.6, delay: 0.4 }); return; }   // Ripple: the stone is set, fifty years begin
     if (e.id === 'ripple_rewind') { void this.sfx('power_echo', { bus: 'power', gain: 0.7 }); return; }
+    // The Forgetting (ch5) and First Fires (ch6) beats
+    const beat: Record<string, () => void> = {
+      memory_kept: () => void this.sfx('power_echo', { bus: 'power', gain: 0.7 }), memory_lost: () => void this.sfx('unmake', { gain: 0.6 }),
+      forget_wave: () => void this.sfx('gust', { gain: 0.6 }), need_marked: () => this.ui('click'),
+      built: () => void this.sfx('fire_ignite', { bus: 'power', gain: 0.4 }), first_snow: () => void this.sfx('thunder_far', { gain: 0.7 }) };
+    if (beat[e.id]) { beat[e.id](); return; }
     if (e.id === 'unmake' && this.unmakes++ === 0) this.drop(1.1);   // the first cut: silence, then the score lands with it
     if (e.id === 'lightning_strike') {
       const d = Math.hypot(e.x - this.listener.x, e.z - this.listener.z);

@@ -94,7 +94,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const ch6q = q.get('ch') === '6';   // chapter 6 is a strategy view: no Hold, no Echo, no walking
   if (!q.has('shot') && !r3 && !ch6q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
   // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
-  let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; });
+  let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; try { navigator.vibrate?.(12); } catch { /* */ } });
   const letGo = (e: PointerEvent) => { if (holdId === -1 || e.pointerId === holdId) { powers.holding = false; holdId = -1; } };
   addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });

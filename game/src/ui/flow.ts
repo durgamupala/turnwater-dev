@@ -81,7 +81,7 @@ export const STORY: Record<string, Story> = {
       body: 'This is the future you kept. Fifty years of fire, and a band that remembers a walker who came out of the storm.' }),
   },
 };
-const LAUNCH_END = 'The Night of Torches comes next. The Unturner is coming for the future you kept.';
+const LAUNCH_END = 'The Night of Torches is coming. The Unturner wants the future you kept. Add Turnwater to your Home Screen to be first in.';
 const LAST = 'ch3';   // the last story chapter in this build (Ripple): its end card offers the valley walk
 
 const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean));
@@ -125,7 +125,7 @@ export function intro(id: string, then: () => void) {
   const o = overlay(); const sc = SCENES[id];
   o.innerHTML = `<div class="k">${esc(sc.kicker)}</div>` + st.intro.map((l, i) => `<div class="l${i === 0 ? ' first' : ''}">${esc(l)}</div>`).join('') + '<div class="tap">Tap to begin</div>';
   const ls = [...Array.from(o.querySelectorAll<HTMLElement>('.l')), o.querySelector<HTMLElement>('.tap')!]; let i = 0, timer = 0;
-  const step = () => { if (i < ls.length) { ls[i++].classList.add('on'); timer = window.setTimeout(step, i === 1 ? 1500 : 2300); } };
+  const step = () => { if (i < ls.length) { ls[i++].classList.add('on'); timer = window.setTimeout(step, i === 1 ? 900 : 1500); } };
   timer = window.setTimeout(step, 350);
   o.addEventListener('pointerup', () => { if (i < ls.length) { clearTimeout(timer); while (i < ls.length) ls[i++].classList.add('on'); return; }
     local.set('story_' + id, '1'); close(o); then(); });
@@ -134,8 +134,8 @@ export function intro(id: string, then: () => void) {
 /** white-out with lines (the fall from Highward); resolves when it has played */
 export function fade(lines: string[], ms = 2600) {
   return new Promise<void>((res) => { const o = overlay('white'); o.innerHTML = lines.map((l, i) => `<div class="l${i === 0 ? ' first' : ''}">${esc(l)}</div>`).join('');
-    const ls = o.querySelectorAll<HTMLElement>('.l'); ls.forEach((l, i) => setTimeout(() => l.classList.add('on'), 900 + i * 1100));
-    setTimeout(() => { res(); setTimeout(() => close(o), 400); }, 900 + lines.length * 1100 + ms); });
+    const ls = o.querySelectorAll<HTMLElement>('.l'); ls.forEach((l, i) => setTimeout(() => l.classList.add('on'), 900 + i * 800));
+    setTimeout(() => { res(); setTimeout(() => close(o), 400); }, 900 + lines.length * 800 + ms); });
 }
 
 /** completion card: what happened, then one tap into what comes next */
@@ -146,7 +146,8 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
   const last = id === LAST;
-  o.innerHTML = `<div class="k">${esc(st.done)}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
+  const chs = Object.keys(STORY).filter((k) => k !== 'highward'), nDone = chs.filter((k) => d.has(k)).length;
+  o.innerHTML = `<div class="k">${esc(st.done)}${id === 'highward' ? '' : ` \u00b7 ${nDone} of ${chs.length} chapters`}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
     <div class="b">${nx ? `<a class="pri" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
     ${id === 'highward' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
   o.querySelector('[data-a=stay]')?.addEventListener('click', () => { close(o); onStay(); });

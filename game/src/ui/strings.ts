@@ -17,7 +17,7 @@ const en = {
   err_boot: 'The scene couldn\u2019t start. Trying again usually fixes it.',
   off_title: 'You\u2019re offline', off_body: 'Turnwater needs a connection the first time each scene loads. Reconnect and try again.',
   hint_move: 'Drag here to walk', hint_look: 'Drag here to look around', hint_hold: 'Press and hold to stop time',
-  hint_echo: 'Echo: see what this place becomes', hint_drag: 'Drag things while time is held', hint_tap: 'Tap where it should land',
+  hint_echo: 'Echo: see what this place becomes', hint_drag: 'Keep HOLD pressed. Drag with your other thumb', hint_tap: 'Tap where it should land',
   hint_ok: 'Got it',
   ios_title: 'Play full screen on iPhone', ios_1: 'Tap the Share button', ios_2: 'Choose \u201cAdd to Home Screen\u201d', ios_3: 'Open Turnwater from your Home Screen',
   early: 'Early access', privacy: 'Privacy', licences: 'Licences',

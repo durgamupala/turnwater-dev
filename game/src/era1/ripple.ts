@@ -14,7 +14,7 @@ import { CAMP } from '../world/camp';
 export type Site = 'river' | 'plain' | 'high';
 export type Storm = 'wood_store' | 'clay_pit' | 'old_tree';
 const NAMES: Record<Site, string> = { river: 'RIVER BEND', plain: 'OPEN PLAIN', high: 'HIGH GROUND' };
-const YEARS = 50, SECS = 54;   // fifty years in under a minute (FAST = x4)
+const YEARS = 50, SECS = 36;   // fifty years in about half a minute (FAST = x4)
 // goats are PRELAUNCH (mid/far only, launch calls 20 Dec): they graze 30 m+ out, beyond the 19 m camera orbit
 
 /** what the storm in chapter 4 left the band with (saved by the story flow); ?storm= overrides for tests */
