@@ -43,7 +43,7 @@ export const STORY: Record<string, Story> = {
       : { title: 'The oars are enough', body: 'They kept the boat as it was. The ship that isn\u2019t yet still waits in the Echo. Someone will build it, in this age or the next.' },
   },
   e2c1: {
-    intro: ['Era II. Four hundred years after the first fire.', 'The band has stopped moving. They grind grain on stone, fire their pots, and today the valley\u2019s first cart stands in the ford.',
+    intro: ['Era II. Four hundred years after the first fire.', 'The band has stopped moving. They grind grain on stone, fire their pots, and today the valley\u2019s first cart stands on the river road.',
       'The Unturner has found it. He is cutting the wheel.'],
     next: null, done: 'Era II \u00b7 Chapter 1 complete',
     end: (o) => o === 'river' ? { title: 'The road to the river', body: 'The cart went down to the boats, and wheel and hull began to work together. The village grows along the water now, and the water will carry it further than any road.' }

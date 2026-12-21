@@ -212,7 +212,7 @@ export class LongRoad {
     const village: [string, number, number, number][] = [['hide_tent', Math.PI + 0.3 - 0.72, 7.5, 0], ['hide_tent', Math.PI + 0.3, 8.5, 0], ['hide_tent', Math.PI + 0.3 + 0.72, 7.5, 0],
       ['stone_fire_pit', 0, 0, 0.3], ['reed_basket', 1.1, 3.0, 0.8], ['clay_bowl_fired', 1.35, 2.7, 0], ['clay_bowl_fired', 1.5, 3.1, 1], ['plank_chest', -0.6, 3.2, 0], ['water_skin', -1.0, 2.4, 0.4], ['carved_ladle', 0.9, 2.2, 2.0]];
     for (const [id, a, d, ry] of village) { const x = CAMP.x + Math.cos(a) * d, z = CAMP.z + Math.sin(a) * d;
-      try { const m = await loadModel(id); settle(terrain, m, x, z, id === 'hide_tent' ? Math.atan2(CAMP.x - x, CAMP.z - z) : ry, id === 'hide_tent' ? 0.05 : 0.02); c.group.add(m.root); c.group.add(blobUnder(terrain, m.root, id === 'hide_tent' ? 0.35 : 0.6, id === 'hide_tent' ? 1.05 : 1.35)); } catch (e) { console.warn('e2: skip', id); } }
+      try { const m = await loadModel(id); settle(terrain, m, x, z, id === 'hide_tent' ? Math.atan2(CAMP.x - x, CAMP.z - z) : ry, id === 'hide_tent' ? 0.05 : 0.02); c.group.add(m.root); c.group.add(blobUnder(terrain, m.root, id === 'hide_tent' ? 0.22 : 0.34, id === 'hide_tent' ? 0.95 : 1.08)); } catch (e) { console.warn('e2: skip', id); } }
     // the roots
     for (const r of plan.roots) c.roots.push({ ...r, model: null, u: null, tie: 0, tied: false, seen: false });
     const placeRoot = async (r: Root) => { const id = r.kind === 'quern' ? 'quern' : r.kind === 'dugout' ? 'era1_dugout_oak' : 'era2_plankboat';
@@ -222,7 +222,7 @@ export class LongRoad {
           if (Math.hypot(ox, oz) > 0.05) settle(terrain, m, r.pos.x + ox, r.pos.z + oz, r.yaw, r.kind === 'quern' ? 0.02 : r.kind === 'dugout' ? 0.16 : 0.08); } if (r.kind === 'quern') m.root.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) for (const mt of (Array.isArray(k.material) ? k.material : [k.material]) as THREE.MeshStandardMaterial[]) if (mt.color) mt.color.multiplyScalar(0.7); });
         // the oak dugout came out near-black in the valley's sun (studio-metered bake): lift it to read as dark, oiled oak
         if (r.kind === 'dugout') m.root.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) for (const mt of (Array.isArray(k.material) ? k.material : [k.material]) as THREE.MeshStandardMaterial[]) if (mt.color) { mt.color.multiplyScalar(1.25); mt.roughness = Math.max(mt.roughness ?? 0.8, 0.82); } });   // a used stone: the studio-lit pale grit read as plaster in a sunlit meadow
-        m.root.updateMatrixWorld(true); { const rb = new THREE.Box3().setFromObject(m.root); r.u = erodable(m.root, Math.max(0.3, rb.getSize(new THREE.Vector3()).length() / 2)); r.u.uC.value.copy(rb.getCenter(new THREE.Vector3())); } r.model = m; c.group.add(m.root); c.group.add(blobUnder(terrain, m.root, 0.6, r.kind === 'quern' ? 1.4 : 1.15)); } catch { console.warn('e2: skip root', id); } };
+        m.root.updateMatrixWorld(true); { const rb = new THREE.Box3().setFromObject(m.root); r.u = erodable(m.root, Math.max(0.3, rb.getSize(new THREE.Vector3()).length() / 2)); r.u.uC.value.copy(rb.getCenter(new THREE.Vector3())); } r.model = m; c.group.add(m.root); c.group.add(blobUnder(terrain, m.root, 0.4, r.kind === 'quern' ? 1.12 : 1.05)); } catch { console.warn('e2: skip root', id); } };
     await placeRoot(c.roots[0]);
     // far things stream in once the scene is on screen (first load stays small on phones)
     c.far.push(() => placeRoot(c.roots[1]), () => placeRoot(c.roots[2]));

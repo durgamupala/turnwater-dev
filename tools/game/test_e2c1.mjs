@@ -11,7 +11,7 @@ const errs = []; p.on('pageerror', (e) => errs.push('ERR ' + e.message)); p.on('
 const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.png`, timeout: 240000 }); console.log('shot', n, ((Date.now() - T0) / 1000).toFixed(0) + 's'); };
 const frames = async (n) => { const f0 = await p.evaluate(() => window.__frames ?? 0); await p.waitForFunction((f) => (window.__frames ?? 0) >= f, f0 + n, { timeout: 300000 }); };
 const T0 = Date.now();
-await p.goto(base + '?s=e2c1&q=0.35&e2home=30000', { waitUntil: 'load' });
+await p.goto(base + '?s=e2c1&q=0.35&e2home=30000&e2speed=3', { waitUntil: 'load' });
 // the story card: tap through it (lines, then begin)
 await p.waitForSelector('.fl', { timeout: 120000 }); await p.waitForTimeout(1500); await shot('0_story');
 for (let i = 0; i < 4 && await p.$('.fl:not(#flEnd)'); i++) { await p.mouse.click(195, 420); await p.waitForTimeout(900); }
@@ -22,14 +22,17 @@ await p.waitForFunction(() => window.__e2.cut > 0.25, null, { timeout: 300000 })
 // Hold (the on-screen button) until the cut is held
 const hold = await p.$('button:text-is("Hold")'); const hb = await hold.boundingBox();
 await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down();
-await p.waitForFunction(() => window.__e2.locked, null, { timeout: 300000 }); await p.mouse.up(); await frames(2); await shot('3_held');
+await p.waitForFunction(() => window.__e2.locked, null, { timeout: 300000 }); await frames(1); await shot('3_held'); await p.mouse.up();   // still holding: the frozen look
 // each root: stand 3 m from it facing it, Hold until re-tied
 for (const [i, name] of [[0, 'quern'], [1, 'dugout'], [2, 'hull']]) {
   await p.waitForFunction((i) => !!window.__e2.roots[i].model, i, { timeout: 300000 });
   await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; const f = i === 0 ? { x: r.pos.x + (r.pos.x - window.__camp0.x), z: r.pos.z + (r.pos.z - window.__camp0.z) } : window.__e2.plan.ford, dx = r.pos.x - f.x, dz = r.pos.z - f.z, dl = Math.hypot(dx, dz) || 1, D = i === 0 ? 3.4 : 5.5; P.x = r.pos.x - dx / dl * D; P.z = r.pos.z - dz / dl * D;   /* the quern from outside the village (hearth behind it), the boats arriving from the ford */ C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); C.pitch = i === 0 ? -0.34 : -0.2; }, i);
   await frames(3); await shot(`4_${i}_${name}_near`);
   await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down();
-  await p.waitForFunction((i) => window.__e2.roots[i].tied, i, { timeout: 300000 }); await p.mouse.up(); await p.waitForTimeout(400); await shot(`4_${i}_${name}_tied`);
+  await p.waitForFunction((i) => window.__e2.roots[i].tied, i, { timeout: 300000 }); await p.mouse.up();
+  // the tied beat from a step closer and a little round (the near/tied pair read as one frame)
+  await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; const dx = P.x - r.pos.x, dz = P.z - r.pos.z, a = Math.atan2(dz, dx) + 0.35, d = Math.hypot(dx, dz) * 0.82; P.x = r.pos.x + Math.cos(a) * d; P.z = r.pos.z + Math.sin(a) * d; C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); }, i);
+  await frames(2); await shot(`4_${i}_${name}_tied`);
 }
 // back at the ford: the wheel holds, the choice comes up
 // the chapter fades back to the ford by itself
@@ -37,7 +40,7 @@ await p.waitForFunction(() => window.__e2.atHome && window.__e2.cut > 0.15 && wi
 await p.waitForFunction(() => window.__e2.restored, null, { timeout: 300000 }); await frames(1); await shot('5_restored');
 await p.waitForSelector('button:has-text("OVER THE HILL")', { timeout: 120000 }); await shot('6_choice');
 await p.click(`button:has-text("${pick === 'hill' ? 'OVER THE HILL' : 'DOWN TO THE RIVER'}")`);
-await p.waitForFunction(() => window.__e2.rollT > 1.2, null, { timeout: 300000 }); await shot('7_roll');
+await p.waitForFunction(() => window.__e2.rollT > 9, null, { timeout: 300000 }); await shot('7_roll');
 await p.waitForSelector('#flEnd', { timeout: 300000 }); await p.waitForTimeout(1200); await shot('8_end');
 const tw = await p.evaluate(() => ({ twErrors: window.__twErrors ?? [], choices: localStorage.getItem('tw.choices'), done: localStorage.getItem('tw.done') }));
 errs.push(...tw.twErrors.map((e) => 'tw ' + e));

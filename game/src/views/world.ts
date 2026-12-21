@@ -62,6 +62,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
   const reeds = q.get('reeds') === '0' || !water || (terrain.info as any).sea ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   // e2: the reeds stay along the bank (they hide the river sheet's straight cell edges behind the cart)
+  if (reeds && e2plan) for (const r of e2plan.roots) reeds.clear.push({ x: r.pos.x, z: r.pos.z, r: 10 });   // but not over the boats drawn up on the bank
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
@@ -150,7 +151,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
     sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
     if (e2) { const k = e2.fovPush(dtReal); if (k) { camera.fov -= k; camera.updateProjectionMatrix(); } holdBtn.style.display = e2.restored ? 'none' : '';
-      const fc = e2.focus; if (fc) { const ty = Math.atan2(-(fc.x - pos.x), -(fc.z - pos.z)); let dy = ty - ctl.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl.yaw += dy * Math.min(1, dtReal * 3); const tp = -Math.atan2(pos.y - fc.y, Math.hypot(fc.x - pos.x, fc.z - pos.z)) - 0.05; ctl.pitch += (tp - ctl.pitch) * Math.min(1, dtReal * 3); } }
+      const fc = e2.focus; if (fc) { const dd = Math.hypot(fc.x - pos.x, fc.z - pos.z); if (dd > 8.5) { const k = (dd - 8.5) * Math.min(1, dtReal * 2) / dd; pos.x += (fc.x - pos.x) * k; pos.z += (fc.z - pos.z) * k; pos.y = terrain.heightAt(pos.x, pos.z) + eye; }   // follow the cart down its road
+       const ty = Math.atan2(-(fc.x - pos.x), -(fc.z - pos.z)); let dy = ty - ctl.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl.yaw += dy * Math.min(1, dtReal * 3); const tp = -Math.atan2(pos.y - fc.y, Math.hypot(fc.x - pos.x, fc.z - pos.z)) - 0.05; ctl.pitch += (tp - ctl.pitch) * Math.min(1, dtReal * 3); } }
     const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     // wading: water slows you; past chest depth (1.1 m) the river stops you (no swimming yet)
