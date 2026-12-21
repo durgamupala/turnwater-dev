@@ -18,13 +18,13 @@ import type { TimePowers } from '../opening/uninvent';
 const TIDE = 110, FIND = 6;
 export const COAST = {
   start: { x: 509, z: -136 }, look: [-12, -4] as [number, number],
-  drift0: { x: 531, z: -176 }, rocks: { x: 457, z: -312 }, beach: { x: 521, z: -150 },
+  drift0: { x: 527, z: -166 }, rocks: { x: 457, z: -312 }, beach: { x: 521, z: -150 },
   sites: [
     { key: 'trunk', name: 'A STRAIGHT TRUNK', part: 'mast', x: 470, z: -176 },
     { key: 'hides', name: 'THE DRYING HIDES', part: 'sail', x: 484, z: -92 },
     { key: 'bronze', name: 'THE BRONZE', part: 'pins', x: 452, z: -128 },
   ],
-  sail: [[538, -168], [556, -240], [560, -330], [520, -480], [430, -640], [300, -860], [150, -1100]] as [number, number][],
+  sail: [[523, -156], [538, -178], [556, -240], [560, -330], [520, -480], [430, -640], [300, -860], [150, -1100]] as [number, number][],
 };
 export const COAST_CLEAR = [...COAST.sites.map((s) => ({ x: s.x, z: s.z, r: 7 })), { x: COAST.start.x, z: COAST.start.z, r: 9 }];
 type Phase = 'drift' | 'turn' | 'choice' | 'sail' | 'keep' | 'end';
@@ -82,22 +82,22 @@ export class CoastChapter {
     const sx = boat.size.x, sz = boat.size.z; c.hull = boat.root; if (sx > sz) boat.root.rotation.y = Math.PI / 2; c.L = Math.max(sx, sz);
     const inner = new THREE.Group(); inner.add(boat.root); boat.root.position.y = -boat.box.min.y - boat.size.y * 0.42;   // ~40% of the hull's depth under water, loaded
     boat.root.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    { inner.updateMatrixWorld(true); const bc = new THREE.Box3().setFromObject(boat.root).getCenter(new THREE.Vector3()); boat.root.position.x -= bc.x; boat.root.position.z -= bc.z; }
     c.boat.add(inner); c.group.add(c.boat);
     const wood = (findMat(rack.root, /peeled/) ?? new THREE.MeshStandardMaterial({ color: 0x8a6a48 })) as THREE.Material;
     const hideM = (findMat(wind.root, /hide_flesh/) ?? new THREE.MeshStandardMaterial({ color: 0xb89a74 })) as THREE.MeshStandardMaterial;
-    const hide = hideM.clone(); hide.side = THREE.DoubleSide;
+    c.ghostSolid.map = hideM.map ?? null; const hide = hideM.clone(); hide.side = THREE.DoubleSide; hide.emissive = new THREE.Color(0.3, 0.25, 0.18); if (hide.map) hide.emissiveMap = hide.map; c.sailMat = hide;
     const cord = (findMat(rack.root, /rawhide/) ?? new THREE.MeshStandardMaterial({ color: 0x6b5236 })) as THREE.Material;
     c.rig = shipRig(c.L, wood, hide, cord); c.rig.visible = false; c.rig.position.y = boat.size.y * 0.1; inner.add(c.rig);
     // the ghost: the same hull and rig, 1.35x, light-only (Echo)
     const gh = boat.root.clone(true); gh.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = c.ghostMat; });
     c.ghostRig = shipRig(c.L, c.ghostMat, c.ghostMat, c.ghostMat); c.ghostRig.position.y = boat.size.y * 0.1;
-    c.ghost.add(gh, c.ghostRig); c.ghost.scale.setScalar(1.35); c.ghost.visible = false; c.group.add(c.ghost);
+    c.ghost.add(gh, c.ghostRig); c.ghost.traverse((o) => { o.renderOrder = 3; });   /* after the sea (renderOrder 2) */ c.ghost.scale.setScalar(1.35); c.ghost.visible = false; c.group.add(c.ghost);
     // the shore places
     const S = COAST.sites;
     // the straight trunk: a tall pine standing alone on the slope (scatter scan), and a felled one already trimmed beside it
-    try { const [fir, log] = await Promise.all([glb(url('scatter/fir_tree_01.glb')), glb(url('scatter/dead_tree_trunk.glb'))]);
-      for (const m of [fir, log]) m.traverse((o) => { if (/LOD[12]$/.test(o.name)) o.visible = false; });
-      fir.scale.setScalar(1.25); c.sitesG[0] = place(fir, S[0].x, S[0].z, 0.7, 0.1); place(log, S[0].x + 2.6, S[0].z + 1.8, 2.1, 0.05); } catch { c.sitesG[0] = new THREE.Group(); }
+    try { const log = await glb(url('scatter/dead_tree_trunk.glb')); log.traverse((o) => { if (/LOD[12]$/.test(o.name)) o.visible = false; });
+      c.sitesG[0] = place(log, S[0].x, S[0].z, 2.1, 0.05); } catch { c.sitesG[0] = new THREE.Group(); }
     { const gr = new THREE.Group(); gr.position.set(S[1].x, 0, S[1].z); c.sitesG[1] = gr;
       place(rack.root, S[1].x, S[1].z, 0.4); place(wind.root, S[1].x + 3.2, S[1].z + 2.1, 0.4 + Math.PI * 0.85);
       place(basket.root.clone(true), S[1].x - 1.4, S[1].z + 1.6, 1.1); }
@@ -139,7 +139,7 @@ export class CoastChapter {
       `<div style="margin-top:6px;width:150px;height:5px;background:rgba(255,255,255,.18);border-radius:3px"><div id="tw-tide" style="height:100%;width:${Math.round((1 - this.p) * 100)}%;background:#9fd0ff;border-radius:3px"></div></div><span style="font-size:11px;opacity:.75">TIDE TO THE ROCKS</span>`;
   }
   toggleEcho() { if (this.phase === 'end') return; this.echoOn = !this.echoOn;
-    if (this.echoOn && !this.echoed) { this.echoed = true; this.ghostT = 0; this.say('A SHIP THAT ISN\u2019T YET', 4.5); kick(0.35, '#ffe2a8'); setTimeout(() => { if (this.phase === 'drift') this.say('FIND WHAT IT NEEDS ON THE SHORE', 4); }, 4800); this.drawHud(); }
+    if (this.echoOn && !this.echoed) { this.echoed = true; this.lookT0 = performance.now(); this.ghostT = 0; this.say('A SHIP THAT ISN\u2019T YET', 4.5); kick(0.35, '#ffe2a8'); setTimeout(() => { if (this.phase === 'drift') this.say('FIND WHAT IT NEEDS ON THE SHORE', 4); }, 4800); this.drawHud(); }
     this.echoBtn.style.borderColor = this.echoOn ? '#ffd27a' : 'rgba(255,220,150,0.8)'; this.echoBtn.style.background = this.echoOn ? 'rgba(120,80,20,0.55)' : 'rgba(40,30,10,0.35)'; }
   choose(id: string) { if (this.phase !== 'choice') return; this.outcome = id; this.panel.style.display = 'none'; this.endT = 0;
     if (id === 'strip') { this.phase = 'sail'; this.rig.visible = true; this.rig.scale.set(1, 0.01, 1); kick(0.6, '#ffe2a8'); this.say('THE FIRST SAIL ON VEYRA', 5); this.sailS = 0; }
@@ -155,7 +155,7 @@ export class CoastChapter {
       if (!this.shot) document.body.appendChild(d); this.pins.push(d); }
     const placed: [number, number][] = [];
     COAST.sites.forEach((s, i) => { const pin = this.pins[i], dist = Math.hypot(pos.x - s.x, pos.z - s.z);
-      if (!show || this.found[i] || dist < FIND + 3) { pin.style.display = 'none'; return; }
+      if (!show || this.msgT > 0 || this.found[i] || dist < FIND + 3) { pin.style.display = 'none'; return; }
       const p = new THREE.Vector3(s.x, this.terrain.heightAt(s.x, s.z) + 4, s.z).project(cam);
       const behind = p.z > 1, sx = behind ? -Math.sign(p.x || 1) : p.x, edge = behind || Math.abs(sx) > 0.6, cx = THREE.MathUtils.clamp(sx, -0.6, 0.6);
       let y = (-THREE.MathUtils.clamp(behind ? 0.2 : p.y, -0.5, 0.6) * 0.5 + 0.5) * innerHeight; const x = (cx * 0.5 + 0.5) * innerWidth;
@@ -165,9 +165,16 @@ export class CoastChapter {
   }
 
   update(pos: THREE.Vector3, dt: number, dtReal: number) {
+    if (document.getElementById('hints')) { dt = 0; this.placeBoat(this.p); }   // the first-play hints are up: the tide waits for the player
     this.t += dt; const held = this.powers.scale < 0.3; const tr = performance.now() / 1000;
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
-    this.drawPins(pos); this.rings.forEach((r, i) => { r.visible = this.echoed && !this.found[i] && this.phase === 'drift'; r.scale.setScalar(1 + 0.08 * Math.sin(tr * 2 + i)); }); this.ringMat.color.setRGB(1.4, 1.0, 0.45).multiplyScalar(Math.pow(2, -this.ev()) * 0.6);
+    if (this.ctl && !this.aimed) { this.aimed = true; const b = this.boat.position; this.ctl.yaw = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)) + 0.12; this.ctl.pitch = -0.06; }
+    if (this.ctl && this.phase === 'drift' && this.echoed && performance.now() - this.lookT0 < 3500) { const b = this.ghost.position, want = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)); let d = want - this.ctl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.ctl.yaw += d * Math.min(1, dtReal * 2); }
+    if (this.ctl && this.phase !== 'drift') { const b = this.boat.position, want = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)); let d = want - this.ctl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.ctl.yaw += d * Math.min(1, dtReal * 1.5); this.ctl.pitch += (-0.05 - this.ctl.pitch) * Math.min(1, dtReal * 1.5); }
+    const busy = this.phase !== 'drift'; if (this.holdBtn) this.holdBtn.style.display = busy ? 'none' : ''; if (busy) this.echoBtn.style.display = 'none';
+    this.drawPins(pos); this.rings.forEach((r, i) => { r.visible = this.echoed && !this.found[i] && this.phase === 'drift'; r.scale.setScalar(1 + 0.08 * Math.sin(tr * 2 + i)); }); this.ringMat.color.setRGB(0.55, 0.34, 0.1).multiplyScalar(Math.pow(2, -this.ev())); if (this.sailMat) this.sailMat.emissiveIntensity = Math.pow(2, -this.ev());
     if (this.phase === 'drift') {
       if (held) { this.held += dtReal; if (this.held > 0.8 && this.echoBtn.style.display === 'none') { this.echoBtn.style.display = 'block'; this.say('HELD. NOW ECHO: SEE WHAT IT COULD BE', 4.5); } }
       else if (!this.held && !this.hinted && this.t > 3.5) { this.hinted = true; this.say('HOLD TIME', 4); }
@@ -196,8 +203,8 @@ export class CoastChapter {
     if (this.rig.visible) billow(this.rig, this.t, this.phase === 'sail' ? 1 : 0.2);
     // the ghost: Echo shows it running out of the loch on the wind, again and again; found parts burn brighter
     this.ghostK += ((this.echoOn || this.phase === 'choice' ? 1 : 0) - this.ghostK) * Math.min(1, dtReal * 2.5);
-    this.ghost.visible = this.ghostK > 0.01 && this.phase !== 'sail' && this.phase !== 'end'; const ek = Math.pow(2, -this.ev()); this.ghostMat.color.setRGB(1.0, 0.62, 0.22).multiplyScalar(ek * 0.9); this.ghostSolid.color.setRGB(1.0, 0.78, 0.4).multiplyScalar(ek * 1.6); this.ghostMat.opacity = 0.5 * this.ghostK; this.ghostSolid.opacity = 0.85 * this.ghostK;
-    if (this.ghost.visible) { this.ghostT = this.phase === 'choice' ? 0.04 : (this.ghostT + dtReal / 26) % 1; const [gp, gy] = this.along(this.ghostT); this.ghost.position.set(gp.x, this.seaY, gp.z); this.ghost.rotation.y = gy;
+    this.ghost.visible = this.ghostK > 0.01 && this.phase !== 'sail' && this.phase !== 'end'; const ek = Math.pow(2, -this.ev()); this.ghostMat.color.setRGB(0.42, 0.24, 0.06).multiplyScalar(ek); this.ghostSolid.color.setRGB(1.1, 0.7, 0.25).multiplyScalar(ek); this.ghostMat.opacity = 0.62 * this.ghostK; this.ghostSolid.opacity = 0.7 * this.ghostK;
+    if (this.ghost.visible) { this.ghostT = this.phase === 'choice' ? 0.04 : (this.ghostT + dtReal / 40) % 1; const [gp, gy] = this.along(this.ghostT); this.ghost.position.set(gp.x, this.seaY + 0.35, gp.z); this.ghost.rotation.y = gy;
       this.ghost.rotation.z = Math.sin(tr * 0.9) * 0.08; billow(this.ghostRig, tr, 1);
       this.ghostRig.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const i = COAST.sites.findIndex((s) => s.part === m.name); m.material = i >= 0 && this.found[i] ? this.ghostSolid : this.ghostMat; }); }
   }
@@ -206,7 +213,7 @@ export class CoastChapter {
     const P = COAST.sail, f = s * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), u = f - i;
     const a = P[i], b = P[i + 1]; return [new THREE.Vector3(a[0] + (b[0] - a[0]) * u, 0, a[1] + (b[1] - a[1]) * u), Math.atan2(b[0] - a[0], b[1] - a[1])];
   }
-  private completed = false; private hinted = false; private opened = false;
+  sailMat: THREE.MeshStandardMaterial | null = null; private completed = false; private hinted = false; private opened = false; private aimed = false; private lookT0 = 0;
   private complete() { if (this.completed) return; this.completed = true; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e3c1', outcome: this.outcome ?? undefined } })); }
   private finish(lines: string[]) { this.phase = 'end'; this.echoBtn.style.display = 'none'; this.hud.innerHTML = '';
     dispatchEvent(new CustomEvent('tw:fade', { detail: { lines, ms: 2200 } }));

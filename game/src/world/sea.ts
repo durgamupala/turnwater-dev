@@ -12,7 +12,7 @@ export function makeSea(t: Terrain, water: Water, opts: { seg?: number; far?: nu
   const pos: number[] = [], col: number[] = [], flow: number[] = [], idx: number[] = [];
   const v = (x: number, z: number, a: number) => { pos.push(x, y, z); col.push(1, 1, 1, a); flow.push(0.8, 0.6); return pos.length / 3 - 1; };
   const A = (x: number, z: number) => { const d = y - t.heightAt(THREE.MathUtils.clamp(x, -t.half, t.half), THREE.MathUtils.clamp(z, -t.half, t.half));
-    return THREE.MathUtils.clamp(0.55 + d * 0.11, 0.55, 0.97); };   // sea water is clearer than peat river water: the bed shows to ~3 m
+    return Number.isFinite(d) ? 0.93 : 0.93; };   // one alpha: a per-vertex shallows fade on this coarse grid drew the coast as 22 m stair-steps; the shore line is where the plane meets the land   // sea water is clearer than peat river water: the bed shows to ~3 m
   for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) { const x = -H + 2 * H * i / seg, z = -H + 2 * H * j / seg; v(x, z, A(x, z)); }
   for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i; idx.push(a, a + seg + 1, a + 1, a + 1, a + seg + 1, a + seg + 2); }
   // the frame: 4 trapezoids from the grid's edge to `far` (all at one height, so T-junctions leave no cracks)

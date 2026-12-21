@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 src, dst = sys.argv[1], sys.argv[2]
-SEA_CUT, MAX_DEPTH = 0.6, 14.0
+SEA_CUT, MAX_DEPTH, SMOOTH_M = 0.6, 14.0, 14.0
 reg = json.load(open(os.path.join(dst, 'region.json'))); N = reg['res']; cell = reg['cell_m']; lo, hi = reg['height_min_m'], reg['height_max_m']
 h = np.fromfile(os.path.join(dst, 'height.bin'), '<u2').reshape(N, N).astype(np.float64) / 65535 * (hi - lo) + lo   # absolute metres
 W0 = np.fromfile(os.path.join(dst, 'water.bin'), '<u2').reshape(N, N)
@@ -22,15 +22,19 @@ low = ndimage.binary_opening(h <= SEA_CUT, iterations=2)
 lab, n = ndimage.label(low); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 sea = np.isin(lab, list(edge)) | (low & (ndimage.sum(np.ones_like(h), lab, range(n + 1))[lab] * cell * cell > 40000))
 sea = ndimage.binary_closing(sea, iterations=3) & (h <= SEA_CUT + 0.8)
+# GLO-30 is 30 m pixels: the mask above follows them, and the coast came out as 30 m stair-steps. Smooth the outline.
+sea = ndimage.gaussian_filter(sea.astype(np.float32), SMOOTH_M / cell) > 0.5
 # distance from the shore into the sea (m), and from the sea onto the land
 dsea = ndimage.distance_transform_edt(sea) * cell; dland = ndimage.distance_transform_edt(~sea) * cell
 rng = np.random.default_rng(56); nz = ndimage.gaussian_filter(rng.standard_normal((N, N)), 6); nz /= np.abs(nz).max()
-bed = -(np.minimum(1.2 + dsea * 0.18, 4.5) + np.clip(dsea - 25, 0, None) * 0.035)   # shelf to ~4.5 m in 18 m, then 3.5 m per 100 m
+# a gentle shore both ways (6 cm per m): the terrain's far LOD (31 m triangles) cuts a sharp 1.2 m shore step into a zig-zag
+# coastline where it meets the flat sea; a smooth ramp keeps the crossing where it really is
+bed = -(np.minimum(0.05 + dsea * 0.06, 4.5) + np.clip(dsea - 75, 0, None) * 0.035)   # 4.5 m at 75 m out, then 3.5 m per 100 m
 bed = np.maximum(bed, -MAX_DEPTH) + nz * 0.8 * np.clip(dsea / 30, 0, 1)
 hn = np.where(sea, np.minimum(h, bed), h)
 # land right at the waterline rises out of the sea: the 0.6 m DEM shelf would leave flat wet plates at sea level
-shore = (~sea) & (dland < 6)
-hn = np.where(shore, np.maximum(hn, 0.15 + dland * 0.12 + nz * 0.15), hn)
+shore = (~sea) & (dland < 30)
+hn = np.where(shore, np.maximum(hn, 0.05 + dland * 0.06 + nz * 0.1 * np.clip(dland / 10, 0, 1)), hn)
 lo2 = min(lo, float(hn.min()) - 0.5)
 H = np.clip(np.round((hn - lo2) / (hi - lo2) * 65535), 0, 65535).astype('<u2'); H.tofile(os.path.join(dst, 'height.bin'))
 lvl = np.where(sea, 0.0, rivlvl); wet = sea | riv

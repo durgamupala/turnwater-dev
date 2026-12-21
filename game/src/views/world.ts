@@ -49,7 +49,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
   }
   // a coastal region (era III): the open sea as one plane out to the horizon, and the region's own land mirrored past its edges
-  const sea = water && (terrain.info as any).sea ? makeSea(terrain, water) : null; if (sea) scene.add(farLand(terrain));
+  const sea = water && (terrain.info as any).sea ? makeSea(terrain, water) : null; if (sea && q.get('farland') !== '0') scene.add(farLand(terrain));
   const phone = matchMedia('(pointer: coarse)').matches; const lowQ = Number(q.get('q') ?? (phone ? 0.35 : 1)) < 0.5;
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); if (q.get('ch') === 'e3') scatter.clear.push(...COAST_CLEAR); scene.add(scatter.group); }
