@@ -59,7 +59,9 @@ for loc, e in (((0.3, -1.0, 0.6), 22), ((-0.5, -0.6, 0.3), 8)) + ((((0.0, 0.8, 0
   if loc[1] > 0: l.data.color = (1.0, 0.72, 0.5)   # rim warm: a cool/white rim read as silver springs up close (launch lead 20 Dec)
   from mathutils import Vector; l.rotation_euler = (Vector((0, 0, Lc / 2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
-ATL = os.path.join(OUTD, 'ama_coils_atlas.png'); sc.render.filepath = ATL; bpy.ops.render.render(write_still=True)
+ATL = os.path.join(OUTD, 'ama_coils_atlas.png'); sc.render.filepath = ATL
+if opt('--atlas-from', ''): import shutil; shutil.copy(opt('--atlas-from', ''), ATL)   # reuse a baked atlas (same style/colour/recipe): skips the Cycles bake
+else: bpy.ops.render.render(write_still=True)
 # bleed colour into the transparent texels (mip levels averaged hair with black/white there = pale card fringes on the phone)
 from scipy import ndimage
 ai = bpy.data.images.load(ATL); px = np.array(ai.pixels[:], np.float32).reshape(AT, AT, 4); op = px[..., 3] > 0.05
@@ -130,6 +132,10 @@ if SFL:
   S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['side_floor_cut'] = int((_first < S.shape[1]).sum()); rep['side_floor_dropped'] = int((~_ok).sum())
   tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
   out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+RFL = opt('--root-floor', '')   # elder 21 Dec: no cards rooted below this z (clean short-back edge; the shell carries the nape)
+if RFL:
+  _ok = S[:, 0, 2] > float(RFL); S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['root_floor_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
 WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
@@ -138,6 +144,8 @@ cr = np.random.default_rng(5).integers(0, COLS, Mr); tone = np.random.default_rn
 CROSS = np.radians(float(opt('--cross', '50'))); NC = 2 if CROSS > 0 else 1
 sides = [np.cos(CROSS) * side + np.sin(CROSS) * nrm, np.cos(CROSS) * side - np.sin(CROSS) * nrm] if NC == 2 else [side]
 verts, uvs, faces, cols, nrms = [], [], [], [], []
+FACE_OUT = opt('--face-out', '1') == '1'; UNDER_LIFT = float(opt('--under-lift', '0'))   # under-lift: tilt normals of low curls up (lit like the hair mass above)
+hc_z = float(np.asarray(hc).reshape(-1, 3)[0][2]) if np.ndim(hc) else 0.0
 for i in range(Mr):
  for ci in range(NC):
   sd = sides[ci]; cc = (cr[i] + 3 * ci) % COLS
@@ -145,9 +153,14 @@ for i in range(Mr):
   for j in range(SEG + 1):
     t = j / SEG; wj = WID[i, 0, 0] * (0.8 + 0.2 * t)
     for sgn in (-1, 1):
-      verts.append(S[i, j] + sd[i, j] * sgn * wj / 2); _n = 0.2 * nrm[i, j] + 0.8 * out[i, j]; nrms.append(_n / np.linalg.norm(_n))
+      verts.append(S[i, j] + sd[i, j] * sgn * wj / 2); _n = 0.2 * nrm[i, j] + 0.8 * out[i, j] + UNDER_LIFT * max(0.0, min(1.0, (hc_z - S[i, j][2]) / 0.08)) * np.array([0, 0, 1.0]); nrms.append(_n / np.linalg.norm(_n))
       uvs.append(((cc + (sgn + 1) / 2) / COLS, 1 - t * vfrac)); cols.append((tone[i], tone[i], tone[i], t))   # alpha channel of COLOR_0 = sway weight
-  for j in range(SEG): a = b + 2 * j; faces.append((a, a + 1, a + 3, a + 2))
+  for j in range(SEG):
+    a = b + 2 * j; q = (a, a + 1, a + 3, a + 2)
+    if FACE_OUT:   # wind each quad so its FRONT faces away from the head: double-sided shading flips normals on back faces (three + Cycles) -> underside read dark
+      gn = np.cross(np.subtract(verts[a + 1], verts[a]), np.subtract(verts[a + 2], verts[a]))
+      if np.dot(gn, out[i, j]) < 0: q = (a, a + 2, a + 3, a + 1)
+    faces.append(q)
 me = bpy.data.meshes.new('ama_coils'); me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
 ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array([uvs[li] for p in me.polygons for li in p.vertices]).ravel())
 ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.array(cols).ravel())
