@@ -19,7 +19,7 @@ export const SCENES: Record<string, Scene> = {
     tips: ['HOLD the bolt, tap where it should land, then let go.', 'The wood store, the clay pit or the old tree: each strike teaches the valley something different.', 'Storms on Veyra come in green before they break.'],
     hints: ['hold', 'tap'] },
   // era IV opening chapter (not in ORDER yet: integration decides when it shows on the title)
-  e4: { q: 'view=world&ch=e4&time=late_afternoon&camp=0&tribe=0&echo=0&at=575,-306&look=-100,-6', kicker: 'Era IV', name: 'The Hidden Idea',
+  e4: { q: 'view=world&ch=e4&time=late_afternoon&camp=0&tribe=0&echo=0&at=575,-306&look=-107,-20', kicker: 'Era IV', name: 'The Hidden Idea',
     line: 'The first train is running. The Unturner is cutting the line. Hide the idea that made it.',
     tips: ['HOLD to stop the cut. With time held, tap HER IDEA by the line, then PAST or FUTURE, and let go.', 'Hidden in the past, an idea can change everything after it. Hidden in the future, it may be lost.', 'Thousands of years after Ama, the valley has kingdoms, clocks and its first steam.'],
     hints: ['hold', 'tap'] },

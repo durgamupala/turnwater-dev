@@ -1,4 +1,5 @@
 import { kick } from '../juice';
+import { audio } from '../audio/audio';
 import * as THREE from 'three';
 import { loadModel, type Model } from '../assets';
 import { groundMaterial } from '../ground';
@@ -23,7 +24,9 @@ const GAUGE = 1.49, RAIL_H = 0.14, SLEEPER_TOP = 0.06;   // rail head centres = 
 // meadow, then curving north up the valley floor
 const PTS: [number, number][] = [[446, -299], [480, -300.5], [530, -301.5], [600, -301], [680, -300], [760, -298], [830, -294], [880, -284], [920, -264], [952, -232], [972, -190], [987, -130], [998, -60], [1006, 20]];
 const RAIL0 = 120;   // arc length (from the ford) where the cut starts when the chapter opens: the rails west of it are already gone
-export const E4_VIEW = { at: [575, -306] as [number, number] };   // the scene's ?at= (scenes.ts); the line runs 8 m to the right
+export const E4_VIEW = { at: [575, -306] as [number, number] };   // the scene's ?at= (scenes.ts); the line runs ~5 m to the right
+// the loco comes to rest (cut, braking) with its smokebox STOP m up the line from the player, ~11 m away: it fills the frame
+const STOP = 8, DECEL = 6, V0 = 8, RUN = 4.5;   // RUN: seconds from the opening to the cut biting the loco
 
 type Path = { s: Float32Array; p: THREE.Vector3[]; t: THREE.Vector3[]; step: number; len: number };
 function buildPath(terrain: Terrain): Path {
@@ -41,7 +44,7 @@ function tanAt(P: Path, s: number, out = new THREE.Vector3()) { const f = THREE.
 
 // the cut along the line: everything with arc length below uFront is gone; a thin, noise-broken hot edge at the front.
 // Same patch for the lit materials and the shadow depth material, so an unmade rail casts no shadow either.
-const cutU = { uFront: { value: -1e3 }, uHot: { value: 0 }, uGlow: unmakeGlow };
+const cutU = { uFront: { value: -1e3 }, uHot: { value: 0 }, uGlow: { value: 1 } };
 function cuttable<T extends THREE.Material>(m: T, lit: boolean): T {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, cutU);
@@ -58,10 +61,13 @@ function cuttable<T extends THREE.Material>(m: T, lit: boolean): T {
           vec4 a = fract(sin(vec4(n, n+1.0, n+57.0, n+58.0)) * 43758.5453), b = fract(sin(vec4(n+113.0, n+114.0, n+170.0, n+171.0)) * 43758.5453);
           vec4 m = mix(a, b, f.z); vec2 k = mix(m.xy, m.zw, f.y); return mix(k.x, k.y, f.x); }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        float cutF = vCutS - uFront + (cutN(vCutW * 2.3) - 0.5) * 1.1;
+        float cutF = vCutS - uFront + (cutN(vCutW * 2.3) - 0.5) * 0.9 + (cutN(vCutW * 9.0) - 0.5) * 0.28;
         if (cutF < 0.0) discard;`);
     if (lit) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(2.2, 1.05, 0.38) * 2.5 * uGlow * uHot * (1.0 - smoothstep(0.0, 0.55, cutF));`);
+        // a thin ragged orange edge (never white: deep orange, display-relative), charred just behind it
+        float cutE = (1.0 - smoothstep(0.0, 0.13, cutF)) * (0.45 + 0.9 * cutN(vCutW * 14.0 + vec3(0.0, 0.0, uFront * 0.7)));
+        diffuseColor.rgb *= mix(1.0, mix(0.32, 1.0, smoothstep(0.0, 0.7, cutF)), uHot);
+        totalEmissiveRadiance += mix(vec3(0.9, 0.16, 0.02), vec3(1.0, 0.42, 0.08), 1.0 - smoothstep(0.0, 0.05, cutF)) * 1.3 * uGlow * uHot * cutE;`);
   };
   m.customProgramCacheKey = () => 'e4cut' + (lit ? 1 : 0); return m;
 }
@@ -116,15 +122,48 @@ async function trackMeshes(P: Path, terrain: Terrain) {
   return g;
 }
 
+// glowing points (embers off the cut, the idea's trail): additive, radiance in display units (times 2^-ev), world time
+// so Hold freezes them in the air
+class Glints {
+  points: THREE.Points; private pos: Float32Array; private vel: Float32Array; private life: Float32Array; private max: Float32Array; private a: Float32Array; private k = 0;
+  private u = { uE: { value: 1 }, uPx: { value: 400 }, uCol: { value: new THREE.Color() }, uSize: { value: 0.05 } };
+  constructor(public n: number, col: [number, number, number], size: number, public drag = 0.6, public lift = 0) {
+    this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.a = new Float32Array(n);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.a, 1));
+    this.u.uCol.value.setRGB(...col); this.u.uSize.value = size;
+    const m = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: `attribute float aA; varying float vA; uniform float uPx, uSize; void main() { vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uSize * projectionMatrix[1][1] * uPx / -mv.z, 1.5, 28.0); if (aA <= 0.0) gl_PointSize = 0.0; }`,
+      fragmentShader: `varying float vA; uniform vec3 uCol; uniform float uE; void main() { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard;
+        float k = (1.0 - r); k *= k; gl_FragColor = vec4(uCol * uE * vA * k, 1.0); }` });
+    this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.renderOrder = 3;
+  }
+  emit(p: THREE.Vector3, v: THREE.Vector3, life: number) { const i = this.k++ % this.n; this.pos.set([p.x, p.y, p.z], i * 3); this.vel.set([v.x, v.y, v.z], i * 3); this.life[i] = this.max[i] = life; }
+  update(dt: number, e: number, t: number) { this.u.uE.value = e; this.u.uPx.value = innerHeight * Math.min(2, devicePixelRatio || 1) / 2;
+    const dk = Math.exp(-this.drag * dt);
+    for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.a[i] = 0; continue; } this.life[i] -= dt; const j = i * 3;
+      this.vel[j] *= dk; this.vel[j + 2] *= dk; this.vel[j + 1] = this.vel[j + 1] * dk + this.lift * dt;
+      this.pos[j] += this.vel[j] * dt; this.pos[j + 1] += this.vel[j + 1] * dt; this.pos[j + 2] += this.vel[j + 2] * dt;
+      const f = Math.max(0, this.life[i] / this.max[i]); this.a[i] = f * (0.65 + 0.35 * Math.sin(t * 23 + i * 7.1)); }
+    (this.points.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true; (this.points.geometry.attributes.aA as THREE.BufferAttribute).needsUpdate = true; }
+}
+// a soft warm disc texture for the idea's halo and the ground ripple
+function haloTex(ring = false) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  if (ring) { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.78, 'rgba(255,255,255,0)'); g.addColorStop(0.9, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+  else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t; }
 
 export class HiddenIdea {
   group = new THREE.Group(); camera: THREE.Camera | null = null; P!: Path;
   // state
   front = RAIL0; trainS = 0; sCam = 0; trainV = 8; contact = false; found = false; aim: Hide | null = null; hidden: Hide | null = null; t = 0; endT = 0; doneSent = false;
   private un!: Unmaking; private loco!: Model; private holder = new THREE.Group(); private wagons: { g: THREE.Group; m: Model }[] = []; private dist = 0;
-  private wheels: { o: THREE.Object3D; r: number; c: THREE.Vector3; p0: THREE.Vector3; q0: THREE.Quaternion }[] = []; private chest = new THREE.Vector3(); private idea: THREE.Group | null = null; private ideaMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, fog: false });
+  private wheels: { o: THREE.Object3D; r: number; c: THREE.Vector3; p0: THREE.Vector3; q0: THREE.Quaternion }[] = []; private chest = new THREE.Vector3(); private idea: THREE.Group | null = null; private ideaSpin = new THREE.Group(); private ideaU = { uIdea: { value: 0 } }; private ideaMats: THREE.Material[] = [];
+  private halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  private embers = new Glints(140, [1.0, 0.3, 0.04], 0.085, 0.8, 0.6); private trail = new Glints(380, [1.0, 0.38, 0.07], 0.06, 1.6, -0.2); private ripples: THREE.Mesh[] = []; private landT = -1; private emitAcc = 0; private trailAcc = 0; private snake = new THREE.Vector3(); private snakeDir = new THREE.Vector3(); private rumble = 0; private passed = false;
   private hull: THREE.Object3D | null = null; private hullMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, fog: false }); /* a translucent silhouette: additive light vanishes on a bright sky */ private sky = new THREE.Vector3(); private pastAt = new THREE.Vector3();
-  private frontLight = new THREE.PointLight(0xff9a50, 0, 18, 2); private hud = document.createElement('div'); private hudKey = ''; private label = document.createElement('div'); private voice = document.createElement('div');
+  private frontLight = new THREE.PointLight(0xff6a1e, 0, 7, 2); private hud = document.createElement('div'); private hudKey = ''; private label = document.createElement('div'); private voice = document.createElement('div');
   private pins: { kind: 'idea' | Hide; el: HTMLDivElement }[] = []; private wasHeld = false; private heal = 0; private ideaFly = 0; private flyFrom = new THREE.Vector3(); private ideaK = 0;
   private voiceKey = ''; private shot = new URLSearchParams(location.search).has('shot');
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number) {}
@@ -153,18 +192,35 @@ export class HiddenIdea {
     for (const m of [w1, w2]) { const g = new THREE.Group(); m.root.scale.setScalar(1.2); m.root.position.set(-cc.x, SLEEPER_TOP + 0.012 + RAIL_H - m.box.min.y * 1.2, 0.96); g.add(m.root); c.group.add(g); c.wagons.push({ g, m }); }
     // the inventor's chest by the line, her tools on the lid
     const [vx, vz] = E4_VIEW.at; let sCam = 0, bd = 1e9; for (let k = 0; k < P.p.length; k++) { const d = Math.hypot(P.p[k].x - vx, P.p[k].z - vz); if (d < bd) { bd = d; sCam = P.s[k]; } }
-    c.sCam = sCam; const cp = at(P, sCam + 5.5), rt = new THREE.Vector3().crossVectors(tanAt(P, sCam + 5.5), new THREE.Vector3(0, 1, 0)).normalize();
-    const cx = cp.x - rt.x * 3.4, cz = cp.z - rt.z * 3.4; c.chest.set(cx, terrain.heightAt(cx, cz), cz);
+    c.sCam = sCam; const cp = at(P, sCam + 5), rt = new THREE.Vector3().crossVectors(tanAt(P, sCam + 5), new THREE.Vector3(0, 1, 0)).normalize();
+    const cx = cp.x - rt.x * 2.9, cz = cp.z - rt.z * 2.9; c.chest.set(cx, terrain.heightAt(cx, cz), cz);
     chest.root.position.copy(c.chest).add(new THREE.Vector3(0, -chest.box.min.y - 0.03, 0)); chest.root.rotation.y = 0.35; c.group.add(chest.root);
     const lid = c.chest.y + chest.box.max.y - 0.03;
     const put = (m: Model, dx: number, dz: number, yaw: number) => { const o = m.root; o.position.set(cx + dx, lid - m.box.min.y, cz + dz); o.rotation.y = yaw; c.group.add(o); return o; };
     put(watch, -0.12, 0.04, 0.6); put(spanner, 0.1, -0.08, -0.3); put(plane, -0.32, -0.1, 1.2); put(tape, 0.24, 0.1, 2.2);
     // the idea: her watch-gear as an Echo of light, hidden until found
-    const ig = watch.root.clone(true); ig.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = c.ideaMat; m.castShadow = m.receiveShadow = false; } });
-    const wc = watch.box.getCenter(new THREE.Vector3()); ig.position.set(-wc.x, -wc.y, -wc.z); ig.rotation.set(0, 0, 0); c.idea = new THREE.Group(); c.idea.add(ig); c.idea.scale.setScalar(12); c.idea.visible = false;
-    ig.position.set(-wc.x, -wc.y, -wc.z); c.group.add(c.idea);
+    // her actual watch, lifted out of the chest as an Echo: its own scanned materials plus a warm rim and inner glow, so it
+    // still reads as a watch (case, face, crown) when Hold drains the colour
+    const ig = watch.root.clone(true), drop: THREE.Object3D[] = []; ig.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = false;
+      if (/chain|crystal/.test(m.name)) { drop.push(m); return; }   // the case, dial, hands, crown and bow: a clean watch silhouette (LOD levels toggle visible, so remove)
+      const rimK = /case|bow|crown|pendant/.test(m.name) ? 1 : 0.35;
+      const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mm) => { const n = mm.clone() as THREE.MeshStandardMaterial; if (rimK === 1) n.roughness = 0.45; else if (/dial/.test(m.name)) n.color.setRGB(0.62, 0.56, 0.46);
+        n.onBeforeCompile = (sh) => { sh.uniforms.uIdea = c.ideaU.uIdea; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIdea;')
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+            float ideaFr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
+            totalEmissiveRadiance += vec3(1.0, 0.5, 0.14) * uIdea * (${rimK === 1 ? '0.7 + 2.0 * ideaFr' : '0.05 + 0.2 * ideaFr'});`); };
+        n.customProgramCacheKey = () => 'e4idea' + rimK; c.ideaMats.push(n); return n; });
+      m.material = Array.isArray(m.material) ? mats : mats[0]; });
+    for (const o of drop) { const L = o.parent as THREE.LOD; if (L && (L as any).isLOD) { const i = L.levels.findIndex((l) => l.object === o); if (i >= 0) L.levels.splice(i, 1); } o.removeFromParent(); }
+    // the scan lies flat, dial up (+y), case 50 mm across centred on the origin: stand the dial toward the viewer
+    ig.position.set(0, -0.008, 0); const flat = new THREE.Group(); flat.add(ig); flat.rotation.x = Math.PI / 2;
+    c.ideaSpin.add(flat); c.idea = new THREE.Group(); c.idea.add(c.ideaSpin); c.idea.userData.k = 0.34 / 0.05;   // ~34 cm across: reads from the player's spot c.idea.scale.setScalar(c.idea.userData.k); c.idea.visible = false;
+    c.halo.scale.setScalar(1.6); c.halo.renderOrder = 2; c.group.add(c.idea, c.halo); c.halo.visible = false;
+    c.group.add(c.embers.points, c.trail.points);
+    for (let k = 0; k < 2; k++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: haloTex(true), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+      r.rotation.x = -Math.PI / 2; r.visible = false; r.renderOrder = 2; c.ripples.push(r); c.group.add(r); }
     // PAST: the ground by the line, where the idea sinks into the valley's roots (toward Ama's time); FUTURE: Highward's ghost
-    c.pastAt.set(vx + 9, 0, vz - 0.6); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
+    c.pastAt.set(vx + 7.5, 0, vz - 0.3); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
     const camY = terrain.heightAt(vx, vz); c.sky.set(vx + 700, camY + 200, vz - 20);
     // light under the hot front
     c.group.add(c.frontLight);
@@ -178,8 +234,9 @@ export class HiddenIdea {
       const dot = document.createElement('i'); Object.assign(dot.style, { position: 'absolute', left: '50%', bottom: '0', width: '1px', height: '12px', background: 'rgba(255,233,200,.85)' }); d.appendChild(dot);
       d.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); if (kind === 'idea') c.find(); else c.choose(kind); });
       if (!c.shot) document.body.appendChild(d); c.pins.push({ kind, el: d }); }
-    // the train: loco front 96 m up the line from the camera, coming west at 9 m/s on its first run
-    c.trainS = sCam + 42; c.front = sCam - 4; c.place();
+    // the train comes west on its first run; the cut races east from behind the player and bites it at sHit, it brakes
+    // to a stop at STOP (the freeze moment, close)
+    const sHit = sCam + STOP + V0 * V0 / (2 * DECEL); c.trainS = sHit + V0 * RUN; c.front = sHit - 0.6 - 10 * RUN; c.place();
     // Highward's ghost (7 MB) streams in after the valley is up: it is only needed at the choice
     void loadModel('hw_lift_hull').then((h) => { const g = h.root; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = c.hullMat; m.castShadow = m.receiveShadow = false; } });
       const hc = h.box.getCenter(new THREE.Vector3()); g.position.set(-hc.x, -hc.y, -hc.z); const w = new THREE.Group(); w.add(g); w.scale.setScalar(2.2); w.position.copy(c.sky); w.rotation.y = -0.5; c.group.add(w); c.hull = w; }).catch(() => { /* the pin still reads */ });
@@ -212,12 +269,12 @@ export class HiddenIdea {
   private get unT() { return (this.un as any).anim?.t ?? (this.un.step > 0 ? 1 : 0); }
 
   update(dt: number, dtReal: number) {
-    const held = this.powers.scale < 0.3, e = Math.pow(2, -this.ev()); this.t += dtReal; unmakeGlow.value = e;
+    const held = this.powers.scale < 0.3, e = Math.pow(2, -this.ev()); this.t += dtReal; unmakeGlow.value = e * 0.42; cutU.uGlow.value = e;   // the loco's unmaking edge: orange-hot, not white
     // --- the cut and the train (world time: Hold stops all of it)
     if (!this.hidden || this.hidden === 'future') {
       if (!this.contact) { this.front += 10 * dt; if (this.front >= this.trainS - 0.6) { this.contact = true; this.front = this.trainS - 0.6; this.un.unmake(); kick(0.6, 'rgba(255,170,90,.45)'); } }
-      if (this.contact) { this.trainV = Math.max(0, this.trainV - 6 * dt);
-        const t = this.unT; if (this.un.busy) this.setUn(this.hidden === 'future' ? Math.min(1, t + dt / 2) : Math.min(0.6, t + dt / 2 * (t < 0.38 ? 1 : 0.03)));
+      if (this.contact) { this.trainV = Math.max(0, this.trainV - DECEL * dt);
+        const t = this.unT; if (this.un.busy) this.setUn(this.hidden === 'future' ? Math.min(1, t + dt / 2) : Math.min(0.6, t + dt / 2 * (t < 0.24 ? 1 : 0.03)));
         if (this.unT >= 1 && this.un.busy) { this.un.update(1); }
         if (this.hidden === 'future') { this.front += 26 * dt; } else this.front = Math.min(this.front, this.trainS - 0.6); }
     } else {   // PAST: the idea was always here; the line was never cut. The front runs back west, rails re-forming behind it
@@ -230,18 +287,48 @@ export class HiddenIdea {
     this.dist += this.trainV * dt; { const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -this.dist / 0.625);
       for (const w of this.wheels) { w.o.position.copy(w.p0).sub(w.c).applyQuaternion(R).add(w.c); w.o.quaternion.copy(R).multiply(w.q0); } }
     this.place();
+    // the train's rumble (CC0 rolling/machine loop already in the game), by speed and distance; Hold's world duck mutes it
+    if (this.camera) { const d = this.holder.position.distanceTo(this.camera.position), g = this.doneSent ? 0 : Math.min(1, this.trainV / V0) * 1.1 * Math.min(1, 14 / Math.max(14, d));
+      if (Math.abs(g - this.rumble) > 0.02 || (g === 0 && this.rumble !== 0)) { this.rumble = g; audio.bed('tram_loop', g, 0.4); }
+      if (!this.passed && this.hidden === 'past' && this.trainS < this.sCam + 6 && this.trainV > 2) { this.passed = true; audio.at('tram_pass', this.holder.position.x, this.holder.position.y, this.holder.position.z, { gain: 0.9, ref: 10 }); } }
     // the cut's glow and light
     const live = this.front > -2 && this.front < this.P.len; cutU.uFront.value = this.front; cutU.uHot.value = live ? 1 : 0;
     if (live) { at(this.P, Math.max(this.front, 0), this.frontLight.position); this.frontLight.position.y += 0.6; }
-    this.frontLight.intensity = live ? 60 * e * (0.8 + 0.2 * Math.sin(this.t * 40)) : 0;
+    this.frontLight.intensity = live ? 7 * e * (0.8 + 0.2 * Math.sin(this.t * 40)) : 0;
+    // embers off the hot edge (world time: Hold leaves them hanging)
+    if (live && dt > 0) { this.emitAcc += dt * 70; const c = new THREE.Vector3(), tg = new THREE.Vector3(), rt = new THREE.Vector3(), v = new THREE.Vector3();
+      while (this.emitAcc >= 1) { this.emitAcc -= 1; const s = Math.max(0, this.front) + Math.random() * 0.4; at(this.P, s, c); tanAt(this.P, s, tg); rt.set(-tg.z, 0, tg.x);
+        c.addScaledVector(rt, (Math.random() * 2 - 1) * 1.7); c.y += 0.08 + Math.random() * 0.15;
+        v.set((Math.random() - 0.5) * 0.8, 0.5 + Math.random() * 1.4, (Math.random() - 0.5) * 0.8).addScaledVector(tg, 0.6); this.embers.emit(c, v, 0.5 + Math.random() * 1.1); } }
+    this.embers.update(dt, e, this.t);
     // --- the idea and where it goes
-    if (this.idea) { this.idea.visible = this.found && this.ideaFly < 1;
-      if (this.found) { this.ideaK = Math.min(1, this.ideaK + dtReal * 1.5); const home = this.chest.clone().add(new THREE.Vector3(0, 0.9 + 0.9 * this.ideaK, 0));
-        if (!this.hidden) { this.idea.position.copy(home); if (this.aim) { const to = (this.aim === 'future' ? this.sky : this.pastAt).clone().sub(home).normalize(); this.idea.position.addScaledVector(to, 0.35 * (0.6 + 0.4 * Math.sin(this.t * 3))); } }
-        else { this.ideaFly = Math.min(1, this.ideaFly + dtReal / (this.hidden === 'future' ? 2.6 : 1.1)); const u = this.ideaFly * this.ideaFly; const to = this.hidden === 'future' ? this.sky : this.pastAt.clone().add(new THREE.Vector3(0, -1.5, 0));
-          this.idea.position.lerpVectors(this.flyFrom, to, u); this.idea.scale.setScalar(12 * (this.hidden === 'future' ? 1 + u * 30 : 1 - u * 0.7)); }
-        this.idea.rotation.y += dtReal * 0.8; this.idea.rotation.x = 1.1 + Math.sin(this.t * 0.7) * 0.15; }
-      this.ideaMat.color.setRGB(1.25, 0.78, 0.26).multiplyScalar(e); this.ideaMat.opacity = this.ideaK * (0.72 + 0.18 * Math.sin(this.t * 4)); }
+    if (this.idea) { this.idea.visible = this.halo.visible = this.found && this.ideaFly < 1; const K = this.idea.userData.k as number;
+      if (this.found) { this.ideaK = Math.min(1, this.ideaK + dtReal * 1.5);
+        // it rises out of the chest and drifts a little toward the player, turning slowly in the light
+        const home = this.chest.clone().add(new THREE.Vector3(0, 0.5 + 0.85 * this.ideaK + 0.06 * Math.sin(this.t * 1.7), 0)); if (this.camera) home.lerp(new THREE.Vector3(this.camera.position.x, home.y, this.camera.position.z), 0.28 * this.ideaK);
+        if (!this.hidden) { this.idea.position.copy(home); const g = 1 - Math.pow(1 - this.ideaK, 3); this.idea.scale.setScalar(K * Math.max(0.01, g)); if (this.aim) { const to = (this.aim === 'future' ? this.sky : this.pastAt).clone().sub(home).normalize(); this.idea.position.addScaledVector(to, 0.3 * (0.6 + 0.4 * Math.sin(this.t * 3))); } }
+        else { const dur = this.hidden === 'future' ? 2.6 : 1.5; this.ideaFly = Math.min(1, this.ideaFly + dtReal / dur); const u = this.ideaFly * this.ideaFly;
+          if (this.hidden === 'future') { this.idea.position.lerpVectors(this.flyFrom, this.sky, u); this.idea.scale.setScalar(K * (1 + u * 30)); }
+          else { // PAST: an arc down into the ground, shrinking as it goes under
+            const to = this.pastAt.clone().add(new THREE.Vector3(0, -0.6, 0)); this.idea.position.lerpVectors(this.flyFrom, to, u); this.idea.position.y += Math.sin(this.ideaFly * Math.PI) * 0.6; this.idea.scale.setScalar(K * (1 - u * 0.6));
+            if (this.ideaFly >= 1 && this.landT < 0) { this.landT = 0; this.snake.copy(this.pastAt); const camp = new THREE.Vector3(277, 0, -440); this.snakeDir.subVectors(camp, this.pastAt).setY(0).normalize(); kick(0.45, 'rgba(255,170,80,.4)'); } }
+          this.trailAcc += dtReal * 150; while (this.trailAcc >= 1) { this.trailAcc -= 1; const j = new THREE.Vector3((Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.12);
+            this.trail.emit(this.idea.position.clone().add(j), j.multiplyScalar(2), 1.4 + Math.random() * 1.2); } }
+        if (this.camera) { this.idea.lookAt(this.camera.position); }
+        this.ideaSpin.rotation.set(0.25 * Math.sin(this.t * 0.6), 0.55 * Math.sin(this.t * 0.45), this.t * 0.35);
+        this.halo.position.copy(this.idea.position); if (this.camera) this.halo.position.lerp(this.camera.position, -0.02); this.halo.scale.setScalar(1.3 * this.idea.scale.x / K * (0.92 + 0.08 * Math.sin(this.t * 3.1))); }
+      this.ideaU.uIdea.value = e * this.ideaK * (0.85 + 0.15 * Math.sin(this.t * 4)); 
+      (this.halo.material as THREE.SpriteMaterial).color.setRGB(0.55, 0.26, 0.07).multiplyScalar(e * this.ideaK * (this.hidden === 'past' ? 1 - this.ideaFly : 1)); }
+    // PAST: where it went under, the ground ripples and a vein of warm light runs off under the turf toward the river and
+    // Ama's camp, sinking as it goes
+    if (this.landT >= 0) { this.landT += dtReal;
+      this.ripples.forEach((r, k) => { const u = (this.landT - k * 0.45) / 1.9; r.visible = u > 0 && u < 1; if (!r.visible) return; const R = 0.6 + 7 * Math.sqrt(u);
+        r.position.set(this.pastAt.x, this.terrain.heightAt(this.pastAt.x, this.pastAt.z) + 0.06, this.pastAt.z); r.scale.setScalar(R * 2);
+        (r.material as THREE.MeshBasicMaterial).color.setRGB(1.0, 0.45, 0.12).multiplyScalar(e * 0.9 * (1 - u) * (1 - u)); });
+      if (this.landT < 3.2) { const sp = 9; const step = sp * dtReal; this.snake.addScaledVector(this.snakeDir, step); this.snakeDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(this.landT * 5) * 0.06);
+        const g = this.terrain.heightAt(this.snake.x, this.snake.z) + 0.07 - Math.max(0, this.landT - 1.4) * 0.12;
+        for (let k = 0; k < 4; k++) this.trail.emit(new THREE.Vector3(this.snake.x + (Math.random() - 0.5) * 0.35, g, this.snake.z + (Math.random() - 0.5) * 0.35), new THREE.Vector3(0, -0.05, 0), 1.0 + Math.random() * 1.2); } }
+    this.trail.update(dtReal, e * 0.8, this.t);
     // Highward's ghost: faint until the idea is found, bright once the idea lives there
     const hk = this.hidden === 'future' ? 0.4 + 0.3 * this.ideaFly : this.found ? (this.aim === 'future' ? 0.55 : 0.4) : 0.18;
     this.hullMat.opacity += (hk - this.hullMat.opacity) * Math.min(1, dtReal * 2); this.hullMat.color.setRGB(0.2, 0.3, 0.55).multiplyScalar(e * 0.6);
@@ -265,7 +352,7 @@ export class HiddenIdea {
     }
     this.label.textContent = this.aim ? LABEL[this.aim] : ''; this.label.style.opacity = held && this.aim && !this.hidden ? '1' : '0';
     // the inventor's voice, as lines on screen
-    const stall = this.contact && !held && !this.hidden && this.unT >= 0.37;
+    const stall = this.contact && !held && !this.hidden && this.unT >= 0.23;
     const vk = this.hidden ? 'end' + this.hidden : held && this.found ? 'found' : held ? 'held' : stall ? 'stall' : this.t < 6 ? 'open' : '';
     if (vk !== this.voiceKey) { this.voiceKey = vk;
       const L: Record<string, string> = { open: '\u201cFirst run. No horse, no sail. Only her gears, counting the miles.\u201d', held: '\u201cIf they come for the engine, they are after the idea. It is in my chest.\u201d',
