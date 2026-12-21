@@ -250,13 +250,20 @@ if LMF and opt('--island-cut', '1') == '1':   # thin dark slivers floating on th
     _, _wid = np.unique(np.round(V / 0.0005).astype(np.int64), axis=0, return_inverse=True); _tv = _wid.ravel()[T[_fi]]
     _A = coo_matrix((np.ones(_tv.size), (np.repeat(np.arange(len(_fi)), 3), _tv.ravel())), shape=(len(_fi), int(_wid.max()) + 1)).tocsr()
     _nc, _lb = connected_components(_A @ _A.T, directed=False); _sz = np.bincount(_lb)
-    _isl = (_sz[_lb] < int(opt('--island-faces', '40'))) & (C[_fi, 2] < chin[2]); tuft[_fi[_isl]] = True; rep['shell_islands_cut'] = int(_isl.sum())
+    _isl = (_sz[_lb] < int(opt('--island-faces', '40'))) & ((C[_fi, 2] < chin[2]) | (opt('--island-all', '0') == '1'));   # round 8: dark specks beside the hair against the sky
+    tuft[_fi[_isl]] = True; rep['shell_islands_cut'] = int(_isl.sum())
 SCOL = opt('--collide', '')   # round 7: shell/lock faces on the shoulders poked through the tunic once the arms are down (posecoat.py npz)
 if SCOL and LMF:
   _z = np.load(SCOL); _CP = np.r_[_z['P0'], _z['P1']]; _CN = np.r_[_z['N0'], _z['N1']]; _fi = np.nonzero((shellf | lockf) & (C[:, 2] < chin[2]))[0]
   if len(_fi):
     _d, _ix = cKDTree(_CP).query(C[_fi], k=6); _sd = ((C[_fi] - _CP[_ix].mean(1)) * _CN[_ix].mean(1)).sum(1)
     _hit = (_d[:, 0] < 0.05) & (_sd < float(opt('--collide-gap', '0.012'))); tuft[_fi[_hit]] = True; rep['shell_collide_cut'] = int(_hit.sum())
+if LMF and opt('--shell-floor', ''):   # round 8: solid black shell sheet hanging below the cards onto shoulders/back; below this the cards alone carry the hair
+  _sf = (shellf | lockf) & (C[:, 2] < chin[2] + float(opt('--shell-floor', '0'))); tuft |= _sf; rep['shell_floor_cut'] = int(_sf.sum())
+if LMF and BAND and opt('--band-skin', ''):   # round 8: rainbow/white strips at the band edge are skin_scan faces: fold them into the band
+  _bs = ~(shellf | lockf | bandv | oval | tuft) & head & (C[:, 2] > brow_z + 0.015) & ~((C[:, 1] < fh[1] + 0.06) & (C[:, 2] < _blo + 0.012))
+  _bd2, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=float(opt('--band-skin', '0.01'))); _bs &= np.isfinite(_bd2)
+  mi[fpoly[_bs]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_skin_faces'] = int(_bs.sum())
 if LMF and '--jaw-z' in A:   # round 7: dark lock clump under the jaw in front of the ear (chin_1/neck_7)
   _ey2 = float(np.nanmax(L3[[234, 454], 1])); _jf = (shellf | lockf) & (C[:, 2] < chin[2] + float(opt('--jaw-z', '0')) + 0.01) & (C[:, 1] < _ey2 + float(opt('--jaw-y', '0')))
   tuft |= _jf; rep['jaw_lock_faces_cut'] = int(_jf.sum())
