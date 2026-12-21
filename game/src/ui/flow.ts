@@ -30,19 +30,30 @@ export const STORY: Record<string, Story> = {
   ch4: {
     intro: ['The green storm.', 'Lightning has only ever taken from the band. Tonight you choose where it lands.',
       'Each choice teaches the valley something different. There is no right answer, and the valley will remember.'],
-    next: 'valley', done: 'Chapter 4 complete',
+    next: 'ch5', done: 'Chapter 4 complete',
     end: (o) => o === 'wood_store' ? { title: 'Fire that lasts', body: 'The wood store caught and burned all night. The band has its first lasting fire, and no winter fuel left. They will have to go out and find more.' }
       : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
+  ch5: {
+    intro: ['The first frost.', 'The band has fire now, and its first tools. Tonight they begin to vanish. Not stolen: forgotten. The Unturner is cutting what they have learned.',
+      'He stands outside time, so Hold only slows him. While time is held, tap what is fading to keep it.'],
+    next: 'valley', done: 'Chapter 5 complete',
+    end: (o) => { const [c, n] = (o ?? 'none-0').split('-'), kept = `You kept ${n} of the 6 things he cut first. `,
+      glass = ' By the cold hearth he left something behind: a sliver of glass, still warm, with a child\u2019s handprint in it. Nobody on Veyra will make glass for thousands of years.';
+      return c === 'blades' ? { title: 'The songs are gone', body: kept + 'The band can still make blades, but nobody remembers the old songs. The flute lies by the fire and nobody knows what it is for.' + glass }
+        : c === 'songs' ? { title: 'The blades are gone', body: kept + 'The flute still plays and the band still sings, but nobody remembers how to knap a blade. They will have to learn it again, the slow way.' + glass }
+        : { title: 'Both forgotten', body: kept + 'The last cut took the knapping stones and the flute together. The band is quieter now, and its hands are empty.' + glass }; },
+  },
 };
-const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
+const LAUNCH_END = 'More of era I comes next, and the Night of Torches. The choices you made carry into them.';
+const LAST = 'ch5';   // the last story chapter in this build: its end card offers the valley walk
 
 const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean));
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));
@@ -99,7 +110,7 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   if (outcome) { const c = choices(); c[id] = outcome; local.set('choices', JSON.stringify(c)); }
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
-  const last = id === 'ch4';
+  const last = id === LAST;
   o.innerHTML = `<div class="k">${esc(st.done)}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
     <div class="b">${nx ? `<a class="pri" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
     ${id === 'highward' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
