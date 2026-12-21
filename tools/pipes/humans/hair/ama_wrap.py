@@ -80,8 +80,13 @@ for j in range(len(order)):
     st=C+d*0.30; hit=bvh.ray_cast(Vector(st),Vector(-d),0.30)
     RAW[j,i]=(0.30-hit[3]) if hit[0] is not None else np.nan
 RAW=np.where(np.isnan(RAW),np.nanmedian(RAW),RAW)
-RS_=ndimage.gaussian_filter(ndimage.grey_dilation(RAW,size=(3,3),mode='nearest'),E('RSIG','2.0'),mode='nearest')
+_md=('wrap','nearest') if len(order)==NT else 'nearest'
+RS_=ndimage.gaussian_filter(ndimage.grey_dilation(RAW,size=(3,3),mode=_md),E('RSIG','2.0'),mode=_md)
 RS_=np.maximum(RS_,RAW+0.0005)
+# near the crown the columns converge: blend every column toward the ring mean (no jagged crown silhouette)
+for i in range(NR):
+  s_=i/(NR-1); wgt=np.clip((s_-0.6)/0.4,0,1)**1.5; RS_[:,i]=(1-wgt)*RS_[:,i]+wgt*max(RS_[:,i].mean(),np.percentile(RS_[:,i],80))
+RS_=ndimage.gaussian_filter(RS_,(1.0,0.7),mode=_md)
 for j in range(len(order)):
   for i in range(NR):
     s=SS[j,i]; t=TH_[j]; e=0
@@ -95,6 +100,9 @@ for j in range(NJ if CLOSED else NJ-1):
   jn=(j+1)%NJ
   for i in range(NR-1):
     F.append((j*NR+i,jn*NR+i,jn*NR+i+1,j*NR+i+1))
+if len(order)==NT:
+  PI=len(V); tops=[V[j*NR+NR-1] for j in range(NJ)]; V.append(np.mean(tops,0)+np.array([0,0,0.001])); UV.append((0,0.5))
+  for j in range(NJ): F.append((j*NR+NR-1,((j+1)%NJ)*NR+NR-1,PI))
 # hem roll: tube along the lower edge
 NTU=10; rr=E('HEM','0.0055'); hb=len(V)
 for j in range(len(order)):
@@ -110,7 +118,7 @@ for j in range(NJ if CLOSED else NJ-1):
 KB=len(V); tb=FD+np.radians(E('KNOTTH','20')); jb=int(np.argmin([abs(np.angle(np.exp(1j*(TH_[j]-tb)))) for j in range(NJ)]))
 kc=V[jb*NR+int(E('KNOTROW','12'))].copy(); outk=kc-C; outk/=np.linalg.norm(outk)
 upk=np.array([0,0,1.0]); upk=upk-outk*(upk@outk); upk/=np.linalg.norm(upk); sidek=np.cross(upk,outk); sidek/=np.linalg.norm(sidek)
-kr=E('KNOT','0.013'); NKU,NKV=12,8; kc=kc+outk*kr*0.55
+kr=E('KNOT','0.013'); NKU,NKV=(12,8) if kr>0 else (0,0); kc=kc+outk*kr*0.55
 for u in range(NKU):
   for v_ in range(NKV+1):
     ph=np.pi*v_/NKV; la=2*np.pi*u/NKU
@@ -155,11 +163,22 @@ for f in bm.faces:
     if c[2]<ZF: kill.add(f)
     if os.environ.get('JAWBOX') and -0.115<c[0]<-0.085 and -0.115<c[1]<-0.085 and c[2]<1.435: kill.add(f)
 from scipy.interpolate import interp1d
+_WV=np.array(V[:NJ*NR]); _wt,_we,_wr=sph(_WV); _kd=cKDTree(np.c_[np.cos(_we)*np.cos(_wt),np.cos(_we)*np.sin(_wt),np.sin(_we)])
+def RWI(t_,e_): return float(_wr[_kd.query([np.cos(e_)*np.cos(t_),np.cos(e_)*np.sin(t_),np.sin(e_)])[1]])
 LOWI=interp1d(np.r_[TH-2*np.pi,TH,TH+2*np.pi],np.r_[lowf,lowf,lowf])
 for f in bm.faces:
   if f.material_index==mi['hair_shell'] and f not in kill:
     c=M[:3,:3]@np.array(f.calc_center_median())+M[:3,3]; t_,e_,_=sph(c)
-    if e_>LOWI(t_)+E('UNDERM','0.03'): kill.add(f)
+    if e_>LOWI(t_)+E('UNDERM','0.15'): kill.add(f)
+# shell under the wrap near its edge: pull 6 mm toward the head centre instead of deleting (no holes at the temples, no poke-through)
+pull=set()
+for f in bm.faces:
+  if f not in kill:
+    for v in f.verts: pull.add(v)
+for v in pull:
+  c=M[:3,:3]@np.array(v.co)+M[:3,3]; t_,e_,r_=sph(c); lo=float(LOWI(t_))
+  if e_>lo+0.005:
+    k_=min(1.0,(e_-lo-0.005)/0.04); c2=C+(c-C)*(min(1-E('PULL','0.006')*k_/max(r_,1e-6), (RWI(t_,e_)-0.003)/max(r_,1e-6)) if k_>0.3 else 1-E('PULL','0.006')*k_/max(r_,1e-6)); v.co=Mi[:3,:3]@c2+Mi[:3,3]
 bmesh.ops.delete(bm,geom=list(kill),context='FACES')
 # islands of shell/lock < 60 faces (welded by position)
 hs=[f for f in bm.faces if f.material_index in (mi['hair_shell'],mi['hair_lock'])]

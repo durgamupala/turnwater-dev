@@ -15,9 +15,9 @@ for f in bm.faces:
     for e in g.edges:
       for h in e.link_faces:
         if h not in seen: seen.add(h); comp.append(h); st.append(h)
-  P=np.array([M[:3,:3]@np.array(v.co)+M[:3,3] for g in comp for v in g.verts]); d=P-C; r=np.linalg.norm(d,axis=1); p=d[np.argmin(r)]
-  t=np.arctan2(p[0],-p[1]); e=np.arcsin(p[2]/np.linalg.norm(p)); lo=np.interp(t,np.r_[TH-2*np.pi,TH,TH+2*np.pi],np.r_[lowf,lowf,lowf])
+  P=np.array([M[:3,:3]@np.array(v.co)+M[:3,3] for g in comp for v in g.verts]); d=P-C; r=np.linalg.norm(d,axis=1)
+  t=np.arctan2(d[:,0],-d[:,1]); e=np.arcsin(d[:,2]/r); lo=np.interp(t,np.r_[TH-2*np.pi,TH,TH+2*np.pi],np.r_[lowf,lowf,lowf])
   n+=1
-  if e>lo+M_: kill+=comp
+  if (e>lo+M_).any(): kill+=comp   # any vertex above the wrap line = under or through the wrap
 bmesh.ops.delete(bm,geom=kill,context='FACES'); bm.to_mesh(me); bm.free(); print('CARDS',n,'killed faces',len(kill))
 bpy.ops.export_scene.gltf(filepath=a[2], export_format='GLB', export_yup=True)
