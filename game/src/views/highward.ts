@@ -150,6 +150,17 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const pin = document.createElement('div'); Object.assign(pin.style, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#ffe9c0', font: '600 12px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000', pointerEvents: 'none', zIndex: '5', whiteSpace: 'nowrap', textAlign: 'center', display: 'none' });
   if (!q.has('shot')) document.body.append(line, pin);
   const beat = (t: string) => { if (!t) return; line.textContent = t; line.style.opacity = '1'; lineT = 4; };
+  // the Unturner, glimpsed (no asset): at the first cut a cold figure-tall shimmer stands past the far end of the station; 1.5 s, never blocks Hold
+  const calm = () => document.documentElement.classList.contains('calm');
+  const gl = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d')!;
+    const h = g.createLinearGradient(0, 0, 32, 0); h.addColorStop(0, 'rgba(190,220,255,0)'); h.addColorStop(0.5, 'rgba(235,245,255,1)'); h.addColorStop(1, 'rgba(190,220,255,0)'); g.fillStyle = h; g.fillRect(0, 0, 32, 128);
+    g.globalCompositeOperation = 'destination-in'; const v = g.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.18, '#000'); v.addColorStop(0.9, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, 32, 128);
+    const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0xbfdcff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const sp = new THREE.Sprite(m); sp.scale.set(0.9, 2.4, 1); sp.visible = false; sp.renderOrder = 5; return sp; })(); city.add(gl);
+  let glT = -1, glSaid = false; (window as any).__glimpse = () => glT;
+  const glimpse = (un: Unmaking) => { if (calm()) return; const b = new THREE.Box3().setFromObject(un.group), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+    const away = c.clone().sub(camera.position).setY(0).normalize(); const p = c.addScaledVector(away, Math.max(sz.x, sz.z) / 2 + 2.5);
+    const l = city.worldToLocal(p.clone()); l.y = deckAt(l.x, l.z) + 1.2; gl.position.copy(l); gl.visible = true; glT = 0; kick(0.3, 'rgba(200,225,255,.35)'); };
   // walking: a downward ray against the decks and bridge (BVH); no ground under the next step = the rail holds you
   const ctl = new Controls(renderer.domElement); const fly = q.has('fly'); const eye = Number(q.get('h') ?? 1.65);
   const at = (q.get('at') ?? `${C.x + 15},${C.z - 31}`).split(',').map(Number);   // island A deck south of the towers, the locomotive ahead
@@ -173,7 +184,9 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale; t += dt;
     for (const st of stations) st.un.update(dt);
-    if (every > 0 && stations.length && (cutT += dt) > Math.max(2.4, every - 0.7 * lost)) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; lost++; kick(0.35); beat(lost === 1 ? 'The locomotive is turning back into what came before it.' : lost === 2 ? 'Faster now. Something is cutting the city\u2019s threads.' : !heldOnce ? 'HOLD. Stop the cut before it takes everything.' : ''); break; } } } fitFieldCamera(camera);
+    if (every > 0 && stations.length && (cutT += dt) > Math.max(2.4, every - 0.7 * lost)) { cutT = 0; for (let k = 0; k < stations.length; k++) { const st = stations[(cutI + k) % stations.length]; if (st.un.unmake()) { cutI = (cutI + k + 1) % stations.length; lost++; if (lost === 1) glimpse(st.un); kick(0.35); beat(lost === 1 ? 'The locomotive is turning back into what came before it.' : lost === 2 ? 'Faster now. Something is cutting the city\u2019s threads.' : !heldOnce ? 'HOLD. Stop the cut before it takes everything.' : ''); break; } } } fitFieldCamera(camera);
+    if (glT >= 0) { glT += dtReal; const a = glT < 0.25 ? glT / 0.25 : Math.max(0, 1 - (glT - 0.25) / 1.25); (gl.material as THREE.SpriteMaterial).opacity = a * (0.75 + 0.25 * Math.sin(glT * 47)) * 2.4 * unmakeGlow.value;
+      gl.scale.set(0.9 * (1 + 0.15 * Math.sin(glT * 31)), 2.4, 1); if (glT > 1.5) { glT = -1; gl.visible = false; if (!glSaid && !powers.holding && fallT < 0) { glSaid = true; beat('Someone is standing outside time.'); } } }
     const mv = ctl.move(dtReal, fly ? 40 : 1.4 * (ctl.run ? 2.6 : 1));
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const nx = pos.x + f.x * mv.y + r.x * mv.x, nz = pos.z + f.z * mv.y + r.z * mv.x;
