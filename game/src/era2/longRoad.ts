@@ -206,7 +206,7 @@ export class LongRoad {
       c.oxBox = ox.box.clone();
       if (ox.gltf.animations.length) { c.oxMix = new THREE.AnimationMixer(ox.root); const A = (re: RegExp) => ox.gltf.animations.find((x) => re.test(x.name));
         const idle = A(/ruminate|idle/); c.oxWalk = A(/^walk/) ? c.oxMix.clipAction(A(/^walk/)!) : null; if (idle) { c.oxIdle = c.oxMix.clipAction(idle); c.oxIdle.play(); } }
-      c.group.add(ox.root); c.placeOx(); c.blobs.push({ m: c.flatBlob(0.45), get: () => { const b = new THREE.Box3().setFromObject(ox.root); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 * 0.8, (b.max.z - b.min.z) / 2 * 0.8, 0]; } });
+      c.group.add(ox.root); c.placeOx(); c.blobs.push({ m: c.flatBlob(0.3), get: () => { const b = new THREE.Box3().setFromObject(ox.root); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 * 0.8, (b.max.z - b.min.z) / 2 * 0.8, 0]; } });
     } catch { console.warn('e2: no ox'); }
     // the village (the old camp ground, four centuries on): tents, the cold hearth, the quern, pots, the wood store
     const village: [string, number, number, number][] = [['hide_tent', Math.PI + 0.3 - 0.72, 7.5, 0], ['hide_tent', Math.PI + 0.3, 8.5, 0], ['hide_tent', Math.PI + 0.3 + 0.72, 7.5, 0],
@@ -298,7 +298,7 @@ export class LongRoad {
   private contact() {
     const bb = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
     for (const w of this.wheels) this.blobs.push({ m: this.flatBlob(0.6), get: () => { const b = bb(w.o); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0.45, 0.45, 0]; } });
-    if (this.cart) { const cr = this.cart.root; this.blobs.push({ m: this.flatBlob(0.38), get: () => { const b = bb(cr); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 * 0.95, (b.max.z - b.min.z) / 2 * 0.95, 0]; } }); }
+    if (this.cart) { const cr = this.cart.root; this.blobs.push({ m: this.flatBlob(0.2), get: () => { const b = bb(cr); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 * 0.72, (b.max.z - b.min.z) / 2 * 0.72, 0]; } }); }
     this.layBlobs();
   }
   private layBlobs() { for (const b of this.blobs) { const [x, z, rx, rz] = b.get(); b.m.position.set(x, this.terrain.heightAt(x, z) + 0.03, z); b.m.scale.set(rx, 1, rz); } }
