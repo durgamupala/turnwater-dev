@@ -180,17 +180,17 @@ export class GreenFireChapter {
     if (this.stoneIn) { const bowl = this.levers.find((l) => l.id === 'bowl'); this.stone.position.copy(h.bowl && bowl ? bowl.m.root.position.clone().add(new THREE.Vector3(0, 0.07, 0)) : HEARTH.clone().add(new THREE.Vector3(0, 0.1, 0)));
       (this.stone.material as THREE.MeshStandardMaterial).emissive.copy(glow(this.heat)).multiplyScalar(e * Math.max(0, (this.heat - 650) / 600)); this.stone.visible = !this.bead.visible; }
     if (this.bead.visible) { const k = Math.max(0, 1 - (this.endT) / 3.5); (this.bead.material as THREE.MeshStandardMaterial).emissive.copy(glow(1150)).multiplyScalar(e * 3 * k); }
-    // pins on the things while time is held (that is when the walker can move them)
-    if (this.camera) for (const l of this.levers) { const pin = l.pin; if (!this.held || l.state !== 'idle' || this.done) { pin.style.display = 'none'; continue; }
+    // pins on the things (bright while time is held: that is when the walker can move them)
+    if (this.camera) for (const l of this.levers) { const pin = l.pin; if (l.state !== 'idle' || this.done || !this.stoneIn) { pin.style.display = 'none'; continue; } pin.style.opacity = this.held ? '1' : '0.6';
       const p = l.m.root.position.clone().add(new THREE.Vector3(0, l.size * 0.9 + 0.2, 0)).project(this.camera); if (p.z > 1) { pin.style.display = 'none'; continue; }
       pin.style.display = 'block'; pin.style.left = `${THREE.MathUtils.clamp((p.x * 0.5 + 0.5) * innerWidth, 60, innerWidth - 60)}px`; pin.style.top = `${(-p.y * 0.5 + 0.5) * innerHeight}px`; }
     if (this.endT >= 0 && this.endT < 1e8 && (this.endT += dtReal) > 5) { this.endT = 1e9; const used = this.levers.filter((l) => l.state === 'used').length;
       dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch8', outcome: `${this.result}-${used}-${this.good}` } })); }
     // HUD + heat bar
-    const step = this.done ? 3 : this.levers.some((l) => l.state === 'used') ? 2 : this.stoneIn ? 1 : 0, T = Math.round(this.heat / 5) * 5, key = `${step}${T}${Math.ceil(this.clock / 5)}`;
+    const step = this.done ? 3 : this.levers.some((l) => l.state === 'used') ? 2 : this.stoneIn ? 1 : 0, T = Math.round(this.heat / 5) * 5, key = `${step}${T}${Math.ceil(this.clock / 5)}${this.pumping}`;
     if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, s: string) => `${step > i ? '\u25c6' : '\u25c7'} ${s}`;
       this.hud.innerHTML = 'GREEN FIRE<br>' + [mk(0, 'the green stone'), mk(1, 'a fire hotter than any before'), mk(2, 'copper')].join('<br>')
-        + `<br><span style="opacity:.75;font-weight:500">the coals die in ${Math.max(0, Math.ceil(this.clock))} s</span>`;
+        + (this.stoneIn && step < 2 ? '<br><span style="color:#ffd89a">Hold, then tap a thing to give it to Ama</span>' : this.pumping ? '<br><span style="color:#ffd89a">Tap as the ring closes on the fire</span>' : '') + `<br><span style="opacity:.92;font-weight:500">the coals die in ${Math.max(0, Math.ceil(this.clock))} s</span>`;
       const f = (v: number) => `${THREE.MathUtils.clamp((v - 500) / 900, 0, 1) * 100}%`, c = glow(this.heat);
       this.bar.innerHTML = `<div style="display:flex;justify-content:space-between"><span>HEAT ${T} \u00b0C</span><span style="opacity:.8">copper runs ${CU_MELT}</span></div>`
         + `<div style="position:relative;height:6px;margin-top:4px;border-radius:3px;background:rgba(255,255,255,.18)"><div style="position:absolute;left:0;top:0;bottom:0;width:${f(this.heat)};border-radius:3px;background:rgb(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0})"></div>`

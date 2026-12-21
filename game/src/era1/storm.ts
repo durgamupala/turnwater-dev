@@ -17,7 +17,7 @@ type Thing = { id: string; m: Model; name: string; home: THREE.Vector3; homeQ: T
   t: number; v: THREE.Vector3; w: THREE.Vector3; size: number; pin: HTMLDivElement; from?: THREE.Vector3; fromQ?: THREE.Quaternion };
 const NAMES: Record<string, string> = { windbreak_hide: 'WINDBREAK', windbreak_brush: 'BRUSH SCREEN', drying_rack: 'MEAT RACK', drying_rack_fish: 'FISH RACK', reed_basket: 'BASKET', hide_tent: 'TENT', water_skin: 'WATER SKIN', knapping_kit: 'KNAPPING STONES' };
 const GUSTS: string[][] = [['windbreak_hide'], ['reed_basket', 'water_skin'], ['drying_rack_fish', 'windbreak_brush', 'reed_basket'], ['hide_tent']];   // the tent only if you stay
-const WALL_S = 9;   // s for the storm to build from first drops to full rain
+const WALL_S = 7;   // s for the storm to build from first drops to full rain
 
 class Rain {
   mesh: THREE.Mesh; u = { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uBox: { value: new THREE.Vector3(44, 26, 44) }, uWind: { value: new THREE.Vector3(3.5, -9.5, 1.2) }, uLen: { value: 1 }, uE: { value: 1 }, uK: { value: 0 } };
@@ -44,7 +44,7 @@ class Rain {
 export class StormChapter {
   group = new THREE.Group(); things: Thing[] = []; gust = -1; choice: 'move' | 'stay' | null = null; camera: THREE.Camera | null = null; done = false;
   wind = new THREE.Vector3(1, 0, 0.3).normalize(); lookAt: THREE.Vector3 | null = null; lookT = 0;
-  private rain = new Rain(14000); private wallT = 0; private dust = new Dust(); private t = 0; private gap = 3; private endT = -1; private gustT = 0;
+  private rain = new Rain(14000); private wallT = 0; private dust = new Dust(); private t = 0; private gap = 1.5; private endT = -1; private gustT = 0;
   private sheet = new THREE.HemisphereLight(0xc8d4ff, 0x30302a, 0); private sheetT = 3; private sheetK = 0;
   private hud = document.createElement('div'); private hudKey = ''; private msg = document.createElement('div'); private msgT = 0; private asked = false;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number, private fog: THREE.FogExp2 | null) {}
@@ -80,7 +80,7 @@ export class StormChapter {
     if (best) this.grab(best); return !!best; }
   /** pull a loose thing home and peg it down */
   grab(th: Thing) { if (th.state !== 'shake' && th.state !== 'fly') return; th.state = 'back'; th.t = 0; th.from = th.m.root.position.clone(); th.fromQ = th.m.root.quaternion.clone();
-    kick(0.3, 'rgba(255,214,140,.4)'); this.say(`${th.name}: PEGGED DOWN`, 1.6); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'thing_caught', what: th.id } })); }
+    kick(0.3, 'rgba(255,214,140,.4)'); this.say(`${th.name}: SAVED`, 1.6); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'thing_caught', what: th.id } })); }
   private startGust() {
     this.gust++; const ids = GUSTS[this.gust]; let first: Thing | null = null;
     for (const id of ids) { const th = this.things.find((t) => t.id === id && t.state === 'home'); if (!th) continue; th.state = 'shake'; th.t = 0; first ??= th; }
@@ -152,7 +152,7 @@ export class StormChapter {
     const step = this.done ? 3 : this.asked ? 2 : this.gust >= 0 ? 1 : 0, key = `${step}${this.pegged}${this.lost}`;
     if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, s: string) => `${step > i ? '◆' : '◇'} ${s}`;
       this.hud.innerHTML = 'WEATHER OF AGES<br>' + [mk(0, 'the storm reaches the camp'), mk(1, 'catch what the wind throws'), mk(2, 'the storm turns: ridge or stores')].join('<br>')
-        + `<br><span style="opacity:.75;font-weight:500">pegged ${this.pegged} \u00b7 lost ${this.lost}</span>`; }
+        + `<br><span style="opacity:.92;font-weight:500">saved ${this.pegged} \u00b7 lost ${this.lost}</span>`; }
   }
   private fog0 = -1;
   /** where to stand: beside the camp's loose things, across the wind, so what it throws crosses the screen (not over your

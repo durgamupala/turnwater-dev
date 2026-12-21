@@ -195,7 +195,7 @@ export class ForgettingChapter {
     const step = this.done ? 3 : this.final ? 2 : this.wave >= 0 ? 1 : 0, key = `${step}${this.held ? 'h' : ''}${this.kept}${this.lost}${this.choice}`;
     if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, s: string) => `${step > i ? '◆' : '◇'} ${s}`;
       this.hud.innerHTML = 'THE FORGETTING<br>' + [mk(0, 'hold time when something fades'), mk(1, 'tap it to keep it'), mk(2, 'the last cut: keep blades or songs')].join('<br>')
-        + `<br><span style="opacity:.75;font-weight:500">kept ${this.kept} \u00b7 forgotten ${this.lost}</span>`; }
+        + `<br><span style="opacity:.92;font-weight:500">kept ${this.kept} \u00b7 forgotten ${this.lost}</span>`; }
   }
   /** where to stand: inside the camp ring, the first fading thing ahead */
   static start(terrain: Terrain): { pos: THREE.Vector3; yaw: number; pitch: number } {

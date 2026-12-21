@@ -152,7 +152,7 @@ function openSettings(onClose?: () => void) {
     if (r.dataset.k === 'reduceMotion') document.documentElement.classList.toggle('calm', r.checked);
   }));
   c.querySelector<HTMLSelectElement>('select')!.addEventListener('change', (e) => saveSettings({ lang: (e.target as HTMLSelectElement).value }));
-  c.querySelector('[data-a=reset]')!.addEventListener('click', (e) => { ORDER.forEach((id) => local.set('hint_' + id, '')); saveSettings({ hints: true }); (c.querySelector('[data-k=hints]') as HTMLInputElement).checked = true; (e.target as HTMLElement).textContent = '\u2713'; });
+  c.querySelector('[data-a=reset]')!.addEventListener('click', (e) => { ORDER.forEach((id) => local.set('hint_' + id, '')); ['move', 'look', 'hold', 'echo'].forEach((k) => local.set('hint_k_' + k, '')); saveSettings({ hints: true }); (c.querySelector('[data-k=hints]') as HTMLInputElement).checked = true; (e.target as HTMLElement).textContent = '\u2713'; });
 }
 
 function openCredits() {
@@ -231,7 +231,9 @@ addEventListener('tw:fade', (e) => { if (shot) return; const d = (e as CustomEve
 // ---------- first-play hints (once per scene, Settings can bring them back) ----------
 function showHints() {
   if (!sceneId || !settings().hints || local.get('hint_' + sceneId) === '1') return;
-  const kinds = SCENES[sceneId].hints; if (!kinds.length || !matchMedia('(pointer: coarse)').matches && !kinds.some((k) => k === 'drag' || k === 'tap')) return;
+  // move/look/hold/echo are taught once in the whole game (first scene that uses them); tap/drag differ per scene
+  const seen = (k: string) => k !== 'tap' && k !== 'drag' && local.get('hint_k_' + k) === '1';
+  const kinds = SCENES[sceneId].hints.filter((k) => !seen(k)); if (!kinds.length || !matchMedia('(pointer: coarse)').matches && !kinds.some((k) => k === 'drag' || k === 'tap')) return;
   const o = h('div', 'hints'); o.id = 'hints';
   const touch = matchMedia('(pointer: coarse)').matches;
   const tip = (cls: string, key: Key, extra = '') => `<div class="hint ${cls}">${extra}<span>${t(key)}</span></div>`;
@@ -241,11 +243,11 @@ function showHints() {
   if (kinds.includes('hold')) html += tip('hold', 'hint_hold', '<i class="arrow"></i>');
   if (kinds.includes('echo')) html += tip('echo', 'hint_echo', '<i class="arrow"></i>');
   if (kinds.includes('drag')) html += tip('mid', 'hint_drag');
-  if (kinds.includes('tap')) html += tip('mid', 'hint_tap');
+  if (kinds.includes('tap')) html += `<div class="hint mid"><span>${SCENES[sceneId].tap ?? t('hint_tap')}</span></div>`;
   if (!touch) html = html.replace(t('hint_move'), 'W A S D to walk').replace(t('hint_look'), 'Drag to look around').replace(t('hint_hold'), 'Hold Space to stop time').replace(t('hint_echo'), 'E for Echo');
   o.innerHTML = html + `<button class="ok">${t('hint_ok')}</button>`;
   document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
-  const done = () => { if (!o.isConnected) return; local.set('hint_' + sceneId, '1'); o.classList.remove('on'); setTimeout(() => o.remove(), 400); };
+  const done = () => { if (!o.isConnected) return; local.set('hint_' + sceneId, '1'); kinds.forEach((k) => local.set('hint_k_' + k, '1')); o.classList.remove('on'); setTimeout(() => o.remove(), 400); };
   o.addEventListener('pointerdown', (e) => { e.stopPropagation(); done(); }); setTimeout(done, 12000);
 }
 
