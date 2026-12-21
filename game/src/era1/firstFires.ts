@@ -186,12 +186,12 @@ export class FirstFiresChapter {
     if (this.endT >= 0 && this.endT < 1e8 && (this.endT += dtReal) > 7) { this.endT = 1e9; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch6', outcome: this.outcome } })); }
   }
   private startSnow() {
-    const N = 6000, P = new Float32Array(N * 3); for (let i = 0; i < N; i++) P.set([(Math.random() - 0.5) * 160, Math.random() * 70, (Math.random() - 0.5) * 160], i * 3);
+    const N = 9000, P = new Float32Array(N * 3); for (let i = 0; i < N; i++) P.set([(Math.random() - 0.5) * 90, Math.random() * 50, (Math.random() - 0.5) * 90], i * 3);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { e: { value: 1 }, k: { value: 0 }, t: { value: 0 }, c: { value: new THREE.Vector3() }, px: { value: 800 } },
-      vertexShader: `uniform float t, px; uniform vec3 c; varying float vA; void main(){ vec3 p = position; p.y = mod(p.y - t * 1.6, 70.0); p.x += sin(t * 0.7 + position.z) * 1.5;
-        p.xz = mod(p.xz - c.xz + 80.0, 160.0) - 80.0 + c.xz; p.y += c.y - 20.0; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(px * 0.05 / -mv.z, 1.0, 9.0); vA = 1.0; }`,
-      fragmentShader: `uniform float e, k; void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * e * 0.55, (1.0 - r) * k * 0.9); }` });
+      vertexShader: `uniform float t, px; uniform vec3 c; varying float vA; void main(){ vec3 p = position; p.y = mod(p.y - t * 1.6, 50.0); p.x += sin(t * 0.7 + position.z) * 1.5;
+        p.xz = mod(p.xz - c.xz + 45.0, 90.0) - 45.0 + c.xz; p.y += c.y - 35.0; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(px * 0.09 / -mv.z, 1.5, 12.0); vA = 1.0; }`,
+      fragmentShader: `uniform float e, k; void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * e * 1.1, (1.0 - r) * k); }` });
     this.snow = new THREE.Points(geo, mat); this.snow.frustumCulled = false; this.snow.renderOrder = 4; this.group.add(this.snow);
     // the test: what the band built against what it needs
     const T = this.target, short = (['warmth', 'shelter', 'food'] as Need[]).filter((n) => this.count(n) < T[n]);
@@ -200,8 +200,10 @@ export class FirstFiresChapter {
     kick(0.2); this.endT = 0; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'first_snow' } }));
   }
   private updateSnow(dtReal: number, e: number) { if (!this.snow) return; this.snowK = Math.min(1, this.snowK + dtReal / 3); const u = (this.snow.material as THREE.ShaderMaterial).uniforms;
-    u.k.value = this.snowK; u.e.value = e; u.t.value += dtReal; u.c.value.copy(this.F).setY(this.F.y + 20); u.px.value = innerHeight * (window.devicePixelRatio || 1);
-    if (this.fog) this.fog.density = THREE.MathUtils.lerp(1 / 9000, 1 / 700, this.snowK); }
+    u.k.value = this.snowK; u.e.value = e; u.t.value += dtReal; u.c.value.copy(this.camera?.position ?? this.F); u.px.value = innerHeight * (window.devicePixelRatio || 1);
+    if (this.fog) { this.fog.density = THREE.MathUtils.lerp(1 / 9000, 1 / 260, this.snowK);
+      if (!this.fog0) this.fog0 = this.fog.color.clone(); const g = (this.fog0.r + this.fog0.g + this.fog0.b) / 3 * 1.25; this.fog.color.copy(this.fog0).lerp(new THREE.Color(g * 0.97, g, g * 1.04), this.snowK); } }
+  private fog0: THREE.Color | null = null;
 
   /** camera for this frame: the crane shot, then the strategy view */
   frame(camera: THREE.PerspectiveCamera) {
