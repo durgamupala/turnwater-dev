@@ -190,7 +190,8 @@ export class LongRoad {
       try { const m = await loadModel(id); settle(terrain, m, r.pos.x, r.pos.z, r.yaw, r.kind === 'quern' ? 0.02 : 0.08);
         // the models' origins are not their centres: put the middle of the footprint on the root's spot, then settle again
         { m.root.updateMatrixWorld(true); const cb = new THREE.Box3().setFromObject(m.root).getCenter(new THREE.Vector3()); const ox = r.pos.x - cb.x, oz = r.pos.z - cb.z;
-          if (Math.hypot(ox, oz) > 0.05) settle(terrain, m, r.pos.x + ox, r.pos.z + oz, r.yaw, r.kind === 'quern' ? 0.02 : 0.08); } r.u = erodable(m.root, r.kind === 'quern' ? 9 : 2.2); r.model = m; c.group.add(m.root); } catch { console.warn('e2: skip root', id); } };
+          if (Math.hypot(ox, oz) > 0.05) settle(terrain, m, r.pos.x + ox, r.pos.z + oz, r.yaw, r.kind === 'quern' ? 0.02 : 0.08); } if (r.kind === 'quern') m.root.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) for (const mt of (Array.isArray(k.material) ? k.material : [k.material]) as THREE.MeshStandardMaterial[]) if (mt.color) mt.color.multiplyScalar(0.62); });   // a used stone: the studio-lit pale grit read as plaster in a sunlit meadow
+        r.u = erodable(m.root, r.kind === 'quern' ? 9 : 2.2); r.model = m; c.group.add(m.root); } catch { console.warn('e2: skip root', id); } };
     await placeRoot(c.roots[0]);
     // far things stream in once the scene is on screen (first load stays small on phones)
     c.far.push(() => placeRoot(c.roots[1]), () => placeRoot(c.roots[2]));
@@ -206,7 +207,7 @@ export class LongRoad {
     if (q.has('e2cut')) { c.cutT = 99; c.cut = Number(q.get('e2cut')); c.locked = true; }
     if (q.has('e2tied')) { c.locked = true; c.cutT = 99; for (let i = 0; i < Number(q.get('e2tied')); i++) c.tieNow(c.roots[i], true); }
     Object.assign(c.hud.style, { position: 'fixed', left: 'calc(16px + env(safe-area-inset-left))', top: 'calc(14px + env(safe-area-inset-top))', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6', maxWidth: '62vw' });
-    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '58%', padding: '0 18px', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #c80, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '71%', padding: '0 96px 0 18px', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #c80, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     if (!q.has('shot') || q.has('hud')) document.body.append(c.hud, c.msg);
     c.drawHud(); return c;
   }
@@ -241,7 +242,10 @@ export class LongRoad {
   // a thread of light from the re-tied root back to the cart, arcing over the valley (2.5 s)
   private arc(from: THREE.Vector3) {
     const to = this.plan.ford.clone().add(new THREE.Vector3(0, 1.2, 0)), a = from.clone().add(new THREE.Vector3(0, 1.4, 0)), mid = a.clone().lerp(to, 0.5); mid.y += Math.max(12, a.distanceTo(to) * 0.22);
-    const curve = new THREE.QuadraticBezierCurve3(a, mid, to); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.035, 6), this.arcMat.clone());
+    const full = new THREE.QuadraticBezierCurve3(a, mid, to);
+    // drawn from a third of the way up: close to the root a near-vertical tube read as a white pole, not a thread of light
+    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, k) => full.getPoint(0.3 + 0.7 * k / 23)));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.035, 6), this.arcMat.clone());
     this.group.add(m); this.arcs.push({ line: m, t: 0 });
   }
   private drawPins(pos: THREE.Vector3) {
