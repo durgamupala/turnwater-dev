@@ -242,8 +242,8 @@ def m_peeled():
   # dark ring, roughness 0.75-0.95. Tube UVs are 0.5 m round x 2 m along per tile: features are drawn 4x short in v.
   n = 512; y, x = np.mgrid[0:n, 0:n] / n; c4 = lambda a: np.tile(a[::4], (4, 1))
   f = c4(fbm(n, 321, 5, 4)); gr = streaks(n, 322, 0.02, 96); g2 = c4(fbm(n, 323, 4, 3))
-  col = np.array((0.15, 0.118, 0.082))[None, None] * (0.75 + 0.3 * f[..., None] + 0.22 * gr[..., None] + 0.1 * g2[..., None])
-  bark = np.clip(c4(fbm(n, 324, 4, 3)) * 3.2 - 1.0, 0, 1)   # bark patches left on: long strips along the pole
+  col = np.array((0.115, 0.09, 0.064))[None, None] * (0.75 + 0.3 * f[..., None] + 0.22 * gr[..., None] + 0.1 * g2[..., None])
+  bark = np.clip(c4(fbm(n, 324, 4, 3)) * 3.2 - 0.7, 0, 1)   # bark patches left on: long strips along the pole
   bk = np.array((0.055, 0.042, 0.032))[None, None] * (0.8 + 0.4 * c4(fbm(n, 325, 3, 24))[..., None])
   col = col * (1 - bark[..., None]) + bk * bark[..., None]
   kn = np.zeros((n, n), np.float32); g_ = np.random.default_rng(326)
@@ -255,7 +255,10 @@ def m_peeled():
   kn = np.clip(kn, 0, 1)
   col = col * (1 - 0.65 * kn[..., None])
   rough = np.clip(0.82 + 0.06 * f + 0.08 * bark + 0.05 * kn, 0.75, 0.97)
-  return img_mat('peeled pole', col, rough, h=0.3 * gr + 0.4 * f + 0.5 * bark + 0.6 * kn, bump=2.5)
+  m = img_mat('peeled pole', col, rough, h=0.3 * gr + 0.4 * f + 0.5 * bark + 0.6 * kn, bump=2.5)
+  try: m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.1   # dry wood: no sheen stripe along the top
+  except Exception: pass
+  return m
 
 M = {'bark': K.tint(K.mat('bark', 'bark_brown_01'), (0.36, 0.34, 0.32)), 'willow': K.mat('willow', 'bark_willow'),
      'stone': K.tint(K.mat('stone', 'rock_05'), (0.9, 0.88, 0.85)),
@@ -509,7 +512,7 @@ if KIND.startswith('windbreak'):
   def lit_w(t, side): return HW[side] * (1 + 0.16 * noise.noise(Vector((t * 3, side * 2.0, SEED + 5))) + 0.12 * noise.noise(Vector((t * 11, side * 2.0, SEED + 8))))   # ragged: tongues of leaves, not a mat edge
   def lit_z(t, o):
     e = min(o + lit_w(t, -1), lit_w(t, 1) - o, (T0 - abs(t)) * LEN / 2)
-    s_ = max(0.0, min(1.0, e / 0.34)); s_ = s_ * s_ * (3 - 2 * s_)   # a long low bank: a steep one read as a mat
+    s_ = max(0.0, min(1.0, e / 0.5)); s_ = s_ * s_ * (3 - 2 * s_)   # a long low bank (round 2: 0.34 m still read as a mat edge in the hall)
     top = 0.008 + 0.008 * noise.noise(Vector((t * 5, o * 5, SEED + 6))) + 0.022 * math.exp(-(o / 0.25) ** 2) * (0.7 + 0.3 * noise.noise(Vector((t * 2, 0, SEED + 7))))
     return top * s_ - GD * (1 - s_)
   def gz(x, y):
@@ -570,7 +573,7 @@ if KIND.startswith('windbreak'):
     st, tp_ = LV.bm.verts.new(p - d1 * L_ / 2), LV.bm.verts.new(p + d1 * L_ / 2 + nrm * rnd.uniform(-0.15, 0.25) * L_)
     lf = LV.bm.verts.new(p - d2 * W_ / 2 * 0.9 + nrm * fo); rt = LV.bm.verts.new(p + d2 * W_ / 2 * 0.9 + nrm * fo * rnd.uniform(0.6, 1.2))
     k_ = rnd.uniform(0.6, 1.1); g_ = rnd.random()   # g_: 0 orange-brown .. 1 grey-brown
-    cc_ = (k_ * (1 - 0.25 * g_), k_ * (0.92 - 0.1 * g_ + 0.12 * g_), k_ * (0.78 + 0.15 * g_), 1.0)
+    cc_ = (k_ * (1 - 0.22 * g_), k_ * (0.9 - 0.12 * g_), k_ * (0.8 + 0.02 * g_), 1.0)   # less red toward grey-brown, never greener
     if ground:   # lying on the litter: settle the folded leaf so its lowest corner touches the surface (qa/grounded)
       dz_ = min(v.co.z - gz(v.co.x, v.co.y) for v in (st, tp_, lf, rt)) - 0.003
       for v in (st, tp_, lf, rt): v.co.z -= dz_
@@ -805,7 +808,7 @@ if KIND.startswith('drying_rack'):
   if not FISH:
     # a hide folded over the top pole, hair side out on the front fall
     inside = hide_outline(SEED * 7); w = 1.25; x0 = -0.95 + rnd.uniform(-0.05, 0.05)
-    bo, bi = drape(x0, w, zt, RP, 0.85, 0.75, inside, 22, 60, SEED + 1, lean=0.03, fold=0.045, mottle=0.35)   # finer: 16 x 44 showed faceted folds
+    bo, bi = drape(x0, w, zt, RP, 0.85, 0.75, inside, 16, 44, SEED + 1, lean=0.03, fold=0.045, mottle=0.35)   # (22 x 60 folded the sheet over itself: pale squares)
     obj('hide_hair', bo, FM.vc_mat(m_hide_hair())); obj('hide_flesh', bi, FM.vc_mat(m_hide_flesh()))   # baked, seamless (the tinted scan with breakup showed pale seam triangles)
     strips(x0 + w + 0.08, SPAN / 2 - 0.08, 4, zt, RP, 0.0, 'meat_strips_top', meat)
     strips(-SPAN / 2 + 0.1, SPAN / 2 - 0.1, 11, zl, 0.022, yl, 'meat_strips', meat)
