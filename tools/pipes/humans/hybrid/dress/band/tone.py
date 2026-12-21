@@ -14,6 +14,11 @@ me = body.data; uv = np.empty(len(me.loops) * 2); me.uv_layers.active.data.forea
 q = px.reshape(h, w, 4)[np.clip((uv[:, 1] % 1 * h).astype(int), 0, h - 1), np.clip((uv[:, 0] % 1 * w).astype(int), 0, w - 1), :3]
 q = q[(q.mean(1) > 0.06) & (q[:, 0] > q[:, 2] * 1.15)]; md = np.median(q, 0)
 r = ms / md; print('TONE scan', ms.round(3), 'D', md.round(3), 'ratio', r.round(3))
-px[:, :3] = np.clip(px[:, :3] * r[None], 0, 1); im.pixels.foreach_set(px.ravel()); im.pack()
+import os
+y = px[:, :3] * r[None]
+if os.environ.get('TONE_KNEE'):   # hue-preserving soft knee: a hard clip at ratio ~2.7 turned bright hand texels white/pale blue (Jade j15)
+  k = float(os.environ['TONE_KNEE']); mx = y.max(1, keepdims=True)
+  tgt = np.where(mx > k, k + (1 - k) * np.tanh((mx - k) / (1 - k)), mx); y = y * (tgt / np.maximum(mx, 1e-6))
+px[:, :3] = np.clip(y, 0, 1); im.pixels.foreach_set(px.ravel()); im.pack()
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_skins=True, export_animations=False)
 print('TONE_DONE', OUT)
