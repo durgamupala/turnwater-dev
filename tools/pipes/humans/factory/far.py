@@ -38,6 +38,15 @@ if act:
     if act.slots: arm.animation_data.action_slot = act.slots[0]
   except Exception: pass
   f0, f1 = act.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC))
+  if os.environ.get('STOOP'):   # game per-person bone offsets on top of the clip, e.g. spine_02:x:5,Head:x:-10 (degrees, local axis)
+    import mathutils
+    keep = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
+    arm.animation_data.action = None
+    for pb in arm.pose.bones: pb.matrix_basis = keep[pb.name]
+    for it in os.environ['STOOP'].split(','):
+      b, ax, dg = it.split(':'); pb = arm.pose.bones[b]
+      pb.matrix_basis = pb.matrix_basis @ mathutils.Matrix.Rotation(math.radians(float(dg)), 4, ax.upper())
+    act = type('A', (), {'name': act.name + '+stoop'})()
 else:
   for pb in arm.pose.bones: pb.matrix_basis.identity()
 bpy.context.view_layer.update()

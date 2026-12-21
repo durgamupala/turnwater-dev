@@ -18,7 +18,9 @@
 #   HL_EDGE   hem/edge band darkening                  default 0.28
 #   HL_SEAM   seam line darkening                      default 0.32
 #   HL_KNEE   worn knee lightening                     default 0.15
-#   HL_TIES   1 = paint thong ties on leggings         default 1
+#   HL_TIES   1 = paint thong ties on leggings         default 0 (v12 review: bands = quilted)
+#   HL_RING   knee/ankle wrinkle ring strength          default 0.35
+#   HL_CALFSEAM 1 = horizontal mid-calf piece seam       default 0
 #   HL_NSTR   normal map strength multiplier           default 1.0
 #   HL_ROUGH  base roughness                           default 0.86
 #   HL_SEED   random seed                              default from IN file name
@@ -39,7 +41,7 @@ RE_LEG = re.compile(E('HL_LEGS', 'legg|trouser|pants'), re.I)
 RE_SKIP = re.compile(E('HL_SKIP', 'shoe|boot|belt|pouch'), re.I)
 RES = int(E('HL_RES', '2048'))
 K_MOT = float(E('HL_MOTTLE', '0.15')); K_EDGE = float(E('HL_EDGE', '0.28')); K_SEAM = float(E('HL_SEAM', '0.32'))
-K_KNEE = float(E('HL_KNEE', '0.15')); TIES = E('HL_TIES', '1') == '1'; NSTR = float(E('HL_NSTR', '1.0'))
+K_KNEE = float(E('HL_KNEE', '0.15')); TIES = E('HL_TIES', '0') == '1'; RING = float(E('HL_RING', '0.35')); CALFSEAM = E('HL_CALFSEAM', '0') == '1'; NSTR = float(E('HL_NSTR', '1.0'))
 ROUGH = float(E('HL_ROUGH', '0.86')); FMT = E('HL_FMT', 'WEBP'); DUMP = E('HL_DUMP', '')
 SEED = int(E('HL_SEED', str(zlib.crc32(os.path.basename(SRC).encode()) % 100000)))
 
@@ -354,6 +356,7 @@ def bake(o, kind):
         d1 = rad * np.abs(wrapang(ang - math.radians(65)))
         d2 = rad * np.abs(wrapang(ang - math.radians(-150)))
         d3 = np.abs(z - jz)
+        if not CALFSEAM: d3 = d3 + 1e3   # v12 review: horizontal bands read as quilted trousers
         seamd = np.minimum(np.minimum(d1, d2), d3)
         along = np.where(d3 < np.minimum(d1, d2), rad * ang, z)
         # wrinkle rings at knee (front + back) and bunching above the ankle
@@ -362,8 +365,8 @@ def bake(o, kind):
         env *= 0.6 + 0.5 * sstep(-0.5, 0.5, fbm(P, 0.08, 1, s + 63))
         rings = np.sin(2 * np.pi * z / 0.032 + wrp + 0.8 * np.sin(ang * 2))
         valley = np.clip(-rings, 0, 1) ** 1.5 * env
-        H += 0.0016 * rings * env
-        V *= 1 - 0.16 * valley
+        H += 0.0016 * RING * rings * env
+        V *= 1 - 0.16 * RING * valley
         # sag folds down the shin/thigh (long soft vertical folds instead of skin-tight)
         sag = np.sin(ang * 5 + 3 * fbm(P, 0.15, 2, s + 65))
         H += 0.0012 * sag; V *= 1 - 0.05 * np.clip(-sag, 0, 1)
