@@ -36,7 +36,7 @@ export const STORY: Record<string, Story> = {
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
   e5: {
-    intro: ['Era V. The age of bright wire.', 'The same valley, thousands of years on. Wires hum in the towns; on the east crest stands a machine nobody has flown.',
+    intro: ['The age of bright wire.', 'The same valley, thousands of years on. Wires hum in the towns; on the east crest stands a machine nobody has flown.',
       'The Unturner is cutting the threads of this age. Fly her before her thread is cut.'],
     next: null, done: 'Era V \u00b7 The Unbuilt Machine',
     end: (o) => o === 'daring' ? { title: 'She rode the wind', body: 'The long wings flew, and the valley saw a person ride the air on purpose. The daring design is the one they will copy. It will break bones before it teaches them.' }

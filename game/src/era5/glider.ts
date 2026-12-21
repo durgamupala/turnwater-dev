@@ -36,7 +36,7 @@ export class GliderChapter {
   p = new THREE.Vector3(); v = new THREE.Vector3(); th = 0; ph = 0; alpha = 0; stalled = false; cut = 0; cutOn = false; t = 0; ft = 0;
   hold = HOLD_MAX; stick = new THREE.Vector2(); auto = false; rewinds = 0; crashes = 0; why = '';
   L = new THREE.Vector3(); M = new THREE.Vector3(); C = new THREE.Vector3(); private wdir = new THREE.Vector3(); private yaw0 = 0;
-  private glider = new THREE.Group(); private body = new THREE.Group(); private model: Model | null = null; private paper: THREE.Object3D | null = null;
+  private glider = new THREE.Group(); private body = new THREE.Group(); private level = new THREE.Group(); private levelAng = 0; private lv = 0; private underRest = 1.2; private underFly = 1; private model: Model | null = null; private paper: THREE.Object3D | null = null;
   private halfSpan = 4.8; private under = 1.2; private cutU = { uCut: { value: 0 }, uC: { value: new THREE.Vector3() }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uHalf: { value: 4.8 }, uGlow: unmakeGlow };
   private snaps: Snap[] = []; private snapT = 0; private rw: { from: number; to: number; k: number } | null = null; private crashT = 0;
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camInit = false; private head = 0; private roll = 0;
@@ -59,8 +59,10 @@ export class GliderChapter {
     c.model = gl;
     // the pipeline model: span along z, nose along +x (checked against its photo sheet); centre it, nose to -z, span to x
     const ctr = gl.box.getCenter(new THREE.Vector3()); gl.root.position.copy(ctr).negate(); const inner = new THREE.Group(); inner.add(gl.root); inner.rotation.y = Math.PI / 2;
-    c.body.add(inner); c.glider.add(c.body); c.group.add(c.glider);
-    c.halfSpan = gl.size.z / 2; c.under = ctr.y - gl.box.min.y;
+    c.level.add(inner); c.body.add(c.level); c.glider.add(c.body); c.group.add(c.glider);
+    // the model rests on one wingtip, as these machines are left on the ground (wing rolled 17 deg): level it to fly
+    c.levelAng = Math.atan2(gl.size.y * 0.97, gl.size.z); c.halfSpan = gl.size.z / 2; c.underRest = ctr.y - gl.box.min.y;
+    c.level.rotation.z = c.levelAng; c.level.updateMatrixWorld(true); c.underFly = -new THREE.Box3().setFromObject(c.level).min.y; c.level.rotation.z = 0; c.under = c.underRest;
     c.makeDissolve(gl.root);
     // the inventor's things, on the flat of the crest behind the launch
     const right = new THREE.Vector3(Math.cos(c.yaw0), 0, -Math.sin(c.yaw0)), back = new THREE.Vector3(Math.sin(c.yaw0), 0, Math.cos(c.yaw0));
@@ -80,7 +82,7 @@ export class GliderChapter {
     const N = 90, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     c.emberAge = new Float32Array(N).fill(9); c.emberVel = Array.from({ length: N }, () => new THREE.Vector3());
     const dot = document.createElement('canvas'); dot.width = dot.height = 32; { const g = dot.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
-    c.embers = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), color: new THREE.Color(1.6, 0.55, 0.14), size: 0.22, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    c.embers = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), color: new THREE.Color(1.6, 0.55, 0.14), size: 0.36, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
     c.embers.frustumCulled = false; c.group.add(c.embers);
     c.resetToLaunch(); c.ui(canvas);
     void loadModel('paper_glider').catch(() => null);   // the unmade form, ready before it is needed
@@ -188,7 +190,7 @@ export class GliderChapter {
   }
 
   // ------------------------------------------------------------------ story beats
-  say(text: string, ms = 3800, once?: string) { if (once) { if (this.said.has(once)) return; this.said.add(once); } this.capQ.push({ text, ms }); }
+  say(text: string, ms = 3800, once?: string) { if (once) { if (this.said.has(once)) return; this.said.add(once); } if (this.phase !== 'intro' && this.phase !== 'choose') { this.capQ = []; this.capUntil = 0; } this.capQ.push({ text, ms }); }   // in flight the newest line matters
   choose(d: Design) {
     if (this.phase !== 'choose' && this.phase !== 'intro') return; this.design = d; this.spec = SPEC[d];
     this.pick.style.opacity = '0'; setTimeout(() => { this.pick.style.display = 'none'; }, 500);
@@ -333,7 +335,7 @@ export class GliderChapter {
       const inner = new THREE.Group(); inner.add(m.root); inner.rotation.y = Math.PI / 2; g.add(inner); g.scale.setScalar(30); g.position.copy(this.p); g.quaternion.copy(this.glider.quaternion);
       this.group.add(g); this.paper = g; this.glider.visible = false; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: this.p.x, y: this.p.y, z: this.p.z } })); }).catch(() => {});
   }
-  private fallPaper(dt: number) { const g = this.paper!; g.position.y = Math.max(this.ground(g.position.x, g.position.z) + 0.6, g.position.y - dt * 4); g.rotation.z += dt * 1.3; g.rotation.x += dt * 0.6; }
+  private fallPaper(dt: number) { const g = this.paper!; g.position.y = Math.max(this.ground(g.position.x, g.position.z) + 0.6, g.position.y - dt * 4); this.p.y = g.position.y; g.rotation.z += dt * 1.3; g.rotation.x += dt * 0.6; }
   private startRewind() {
     // the last good moment: 3 s or more before the fall, flying clean, well above ground
     const end = this.snaps.length - 1; let to = 0;
@@ -354,6 +356,9 @@ export class GliderChapter {
   }
 
   private pose() {
+    // resting on a tip until the run starts, then level
+    const lvT = this.phase === 'intro' || this.phase === 'choose' ? 0 : 1; this.lv += (lvT - this.lv) * Math.min(1, 0.05 + (this.phase === 'launch' ? 0.08 : 1));
+    this.level.rotation.z = this.lv * this.levelAng; this.under = this.underRest + (this.underFly - this.underRest) * this.lv;
     const va = this.v.lengthSq() > 0.01 ? this.v : new THREE.Vector3(-Math.sin(this.yaw0), 0, -Math.cos(this.yaw0));
     const yaw = Math.atan2(-va.x, -va.z); this.glider.position.copy(this.p); this.glider.rotation.set(this.th, yaw, -this.ph, 'YXZ');
     this.glider.updateMatrixWorld(true);
@@ -364,7 +369,7 @@ export class GliderChapter {
 
   private embersUpdate(dt: number) {
     if (!this.embers) return; const pos = this.embers.geometry.attributes.position as THREE.BufferAttribute; const k = this.cutU.uCut.value;
-    if (k > 0.001 && this.phase === 'fly' && dt > 0) { const ax = this.cutU.uAx.value; for (let s = 0; s < 3; s++) { const i = this.emberI++ % this.emberAge.length; const side = s % 2 ? 1 : -1;
+    if (k > 0.001 && this.phase === 'fly' && dt > 0) { const ax = this.cutU.uAx.value; for (let s = 0; s < 4; s++) { const i = this.emberI++ % this.emberAge.length; const side = s % 2 ? 1 : -1;
       const at = this.p.clone().addScaledVector(ax, side * this.halfSpan * (1 - k) * (0.96 + Math.random() * 0.05)).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.6));
       pos.setXYZ(i, at.x, at.y, at.z); this.emberAge[i] = 0; this.emberVel[i].copy(this.v).multiplyScalar(0.88).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.5, (Math.random() - 0.5) * 0.8)); } }
     for (let i = 0; i < this.emberAge.length; i++) { this.emberAge[i] += dt; if (this.emberAge[i] > 0.9) { pos.setXYZ(i, 0, -1e4, 0); continue; } pos.setXYZ(i, pos.getX(i) + this.emberVel[i].x * dt, pos.getY(i) + this.emberVel[i].y * dt, pos.getZ(i) + this.emberVel[i].z * dt); }
@@ -384,14 +389,16 @@ export class GliderChapter {
       want = this.p.clone().addScaledVector(dir, r); want.y = Math.max(this.p.y + 5.5, this.ground(want.x, want.z) + 2.5);
       at = this.p.clone().addScaledVector(f0, 3.5); at.y -= 1.6; k = this.camInit ? 2 : 1e3;
     } else if (this.phase === 'landed' || this.phase === 'done') {
-      const an = 0.9 + (this.t - this.landedAt) * 0.12; const dir = new THREE.Vector3(Math.sin(an), 0, Math.cos(an)); const r = portrait ? 14 : 12;
-      want = this.p.clone().addScaledVector(dir, r); want.y = Math.max(this.p.y + 2.5, this.ground(want.x, want.z) + 1.6); at = this.p.clone(); k = 1.2;
+      // she has stopped: swing round to her side, low, the valley and the crest she came from behind her
+      const back = Math.atan2(this.C.x - this.p.x, this.C.z - this.p.z), an = back + 1.1 - Math.min(1, (this.t - this.landedAt) / 6) * 0.45;
+      const dir = new THREE.Vector3(Math.sin(an), 0, Math.cos(an)); const r = portrait ? 15 : 12;
+      want = this.p.clone().addScaledVector(dir, r); want.y = Math.max(this.p.y + 2.2, this.ground(want.x, want.z) + 1.7); at = this.p.clone().add(new THREE.Vector3(0, 1.2, 0)); k = 0.9;
     } else {
       // chase: behind and a little above, on the line of flight, leaning into her bank
       const hv = new THREE.Vector3(this.v.x, 0, this.v.z); if (hv.lengthSq() > 0.5) { const hd = Math.atan2(-hv.x, -hv.z); let d = hd - this.head; d = Math.atan2(Math.sin(d), Math.cos(d)); this.head += d * Math.min(1, dtR * 2.5); }
       else this.head = this.yaw0;
       if (!this.camInit || this.phase === 'launch' && this.t < 0.05) this.head = this.yaw0;
-      const fw = new THREE.Vector3(-Math.sin(this.head), 0, -Math.cos(this.head)); const D = portrait ? 16 : 13.5, H = 5.6 + (this.phase === 'crash' ? 4 : 0);
+      const fw = new THREE.Vector3(-Math.sin(this.head), 0, -Math.cos(this.head)); const D = (portrait ? 16 : 13.5) - (this.cutOn ? 2 : 0), H = 5.6 + (this.phase === 'crash' ? 4 : 0);
       want = this.p.clone().addScaledVector(fw, -D); want.y += H; want.y = Math.max(want.y, this.ground(want.x, want.z) + 1.8);
       at = this.p.clone().addScaledVector(fw, 9); at.y += 0.6 + Math.min(0, this.v.y) * 0.4; k = this.phase === 'rewind' ? 8 : 3.5; rollT = this.ph * 0.35;
     }
@@ -422,11 +429,11 @@ export class GliderChapter {
     this.bar.style.display = this.cutOn && flying && !this.shot ? 'block' : 'none'; this.barFill.style.width = `${Math.round((1 - this.cut) * 100)}%`;
     if (this.cutOn && flying) { this.bar.title = 'wing'; }
     // stall / hold coaching
-    let w = ''; if (this.phase === 'fly') { if (this.stalled && held) w = 'PUSH THE NOSE DOWN\nthen let go'; else if (this.stalled) w = this.design === 'daring' ? 'STALL\nhold time \u00b7 push the nose down' : 'STALL\npush the nose down';
-      else if (held) w = 'TIME HELD'; else if (this.agl() < 9 && this.v.y < -2.6) w = 'PULL UP GENTLY'; else if (this.agl() < 12 && Math.abs(this.ph) > 0.2) w = 'LEVEL THE WINGS'; }
+    let w = ''; if (this.phase === 'fly') { if (this.stalled && held) w = 'PUSH THE NOSE DOWN\nthen let go'; else if (this.stalled) w = this.design === 'daring' ? 'STALL\nhold time \u00b7 nose down' : 'STALL\nnose down';
+      else if (held) w = 'TIME HELD\nlet go to fly'; else if (this.agl() < 9 && this.v.y < -2.6) w = 'PULL UP GENTLY'; else if (this.agl() < 12 && Math.abs(this.ph) > 0.2) w = 'LEVEL THE WINGS'; }
     else if (this.phase === 'rewind') w = 'REWIND';
     this.warn.textContent = w; this.warn.style.opacity = w && !this.shot ? '1' : '0';
-    this.warn.style.color = w === 'REWIND' || w === 'TIME HELD' ? '#cfe6ff' : '#ffd2a0'; this.warn.style.textShadow = w === 'REWIND' || w === 'TIME HELD' ? '0 0 14px #38f, 0 1px 3px #000' : '0 0 14px #c40, 0 1px 3px #000';
+    this.warn.style.color = w === 'REWIND' || w.startsWith('TIME') ? '#cfe6ff' : '#ffd2a0'; this.warn.style.textShadow = w === 'REWIND' || w.startsWith('TIME') ? '0 0 14px #38f, 0 1px 3px #000' : '0 0 14px #c40, 0 1px 3px #000';
     this.ring.style.display = this.phase === 'fly' && !this.shot ? 'block' : 'none';
     this.arc.setAttribute('stroke-dashoffset', String(2 * Math.PI * 40 * (1 - this.hold / HOLD_MAX))); this.arc.setAttribute('stroke', this.hold < 1.5 ? '#ff9a6a' : '#9fd3ff');
     const coach = this.phase === 'fly' && this.ft < 7 ? (matchMedia('(pointer: coarse)').matches ? 'Drag to steer \u00b7 drag down to lift her nose' : 'Arrows / WASD: \u2190 \u2192 bank, \u2193 nose up, \u2191 nose down \u00b7 Space holds time') : '';
