@@ -43,6 +43,14 @@ export function widenRiver(t: Terrain, wid = 4, ramp = 5) {
     if (d <= w) { W[n] = W[a]; F[n * 2] = F[a * 2]; F[n * 2 + 1] = F[a * 2 + 1]; H[n] = Math.min(H[n], lvl - 0.25 - 0.45 * (1 - d / (w + 1))); }
     else if (d <= w + ramp) H[n] = Math.min(H[n], lvl + 0.12 + (d - w) * 0.38);
   }
+  // the region's own (up-sampled) channel leaves every other bed cell standing ~0.2 m proud of its water, and water.ts
+  // smooths the surface over 5x5 cells: from the air those cells showed as long dark ribs through the river (and, near the
+  // camera, as a dark striped band). Cut every wet cell's bed under the smoothed surface it will carry.
+  const lv = new Float32Array(R * R);
+  for (let n = 0; n < R * R; n++) { if (!W[n]) continue; const i = n % R, j = (n - i) / R; let ls = 0, ln = 0;
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= R || jj >= R) continue; const q = W[jj * R + ii]; if (q) { const g = 1 / (1 + di * di + dj * dj); ls += (q - 1) * k * g; ln += g; } }
+    lv[n] = Math.min((W[n] - 1) * k, ls / ln); }
+  for (let n = 0; n < R * R; n++) if (W[n]) H[n] = Math.min(H[n], lv[n] - 0.35);
 }
 
 /** distance (m) from (x, z) to the nearest water, up to 48 m (a 4 m grid stamped once) */

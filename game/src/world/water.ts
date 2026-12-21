@@ -38,15 +38,19 @@ export class Water {
     m.userData.ripple = ripple;
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = w.uTime; sh.uniforms.tRipple = { value: ripple }; sh.uniforms.uBank = w.bank; sh.uniforms.tRefl = w.refl.tex; sh.uniforms.uReflMat = w.refl.mat; sh.uniforms.uReflH = w.refl.h; sh.uniforms.uReflOn = w.refl.on;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 flow; varying vec2 vFlow; varying vec3 vWPos;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFlow = flow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uBank; uniform sampler2D tRipple; varying vec2 vFlow; varying vec3 vWPos; uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float uReflH; uniform float uReflOn; vec2 twRip;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 flow; varying vec2 vFlow; varying vec3 vWPos;' + (opts.aerial ? '\nattribute float shore; varying float vShore;' : ''))
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFlow = flow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (opts.aerial ? ' vShore = shore;' : ''));
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uBank; uniform sampler2D tRipple; varying vec2 vFlow; varying vec3 vWPos; uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float uReflH; uniform float uReflOn; vec2 twRip;' + (opts.aerial ? '\nvarying float vShore; float twSpk;' : ''))
+        .replace('#include <color_fragment>', opts.aerial ? `#include <color_fragment>
+          // seen from the air (e5): the shallows at the banks show their silty bed (warm olive), the deep middle is dark
+          // peat-green water; the band between is where the eye reads "river", not "road"
+          diffuseColor.rgb = mix(vec3(0.07, 0.068, 0.042), vec3(0.016, 0.032, 0.036), smoothstep(0.0, 0.8, vShore));` : '#include <color_fragment>')
         .replace('#include <normal_fragment_maps>', `{
           vec2 f = length(vFlow) > 0.01 ? normalize(vFlow) : vec2(1.0, 0.0); mat2 rot = mat2(f.x, f.y, -f.y, f.x);
           vec2 p = rot * vWPos.xz;   // along-flow / across-flow coordinates: ripples stretched across the current, carried by it
           vec3 a = texture2D(tRipple, vec2(p.x * 0.11 - uTime * 0.09, p.y * 0.16)).xyz * 2.0 - 1.0;
           vec3 b = texture2D(tRipple, vec2(p.x * 0.37 - uTime * 0.21, p.y * 0.45 + 0.3)).xyz * 2.0 - 1.0;
-          vec2 s = (a.xy * 0.6 + b.xy * 0.4) * 0.3;   // a lowland river's surface is nearly flat: strong ripple slopes mirrored the bright zenith everywhere (white sheet)
+          vec2 s = (a.xy * 0.6 + b.xy * 0.4) * ${opts.aerial ? '(0.42 - 0.2 * smoothstep(250.0, 900.0, length(vWPos - cameraPosition)))' : '0.3'};   // a lowland river's surface is nearly flat: strong ripple slopes mirrored the bright zenith everywhere (white sheet)
           vec2 sw = transpose(rot) * s;   // back to world xz
           vec3 wn = normalize(vec3(sw.x, 1.0, sw.y)); twRip = sw;
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
@@ -60,11 +64,23 @@ export class Water {
           float dyR = vWPos.y - uReflH; vec4 rc = uReflMat * vec4(vWPos.x, vWPos.y - 2.0 * dyR, vWPos.z, 1.0); vec2 ruv = rc.xy / rc.w + twRip * 0.06;
           float rw = uReflOn * (1.0 - smoothstep(6.0, 14.0, abs(dyR))) * step(0.001, ruv.x) * step(ruv.x, 0.999) * step(0.001, ruv.y) * step(ruv.y, 0.999);
           if (rw > 0.0) iblRadiance = mix(iblRadiance, texture2D(tRefl, ruv).rgb, rw);
-          radiance += iblRadiance;`));
+          radiance += iblRadiance;`)
+          + (opts.aerial ? `
+          // e5 (from the air): the deep middle takes more of the sky (a little more Fresnel than the flat polar gives at
+          // these angles), and sparse sun glints wink off the ripple facets on the sun's side (scene-referred, from the
+          // sun's own colour, capped so they never blow out)
+          #if NUM_DIR_LIGHTS > 0
+          { vec3 twR = reflect(-geometryViewDir, normal); float twL = max(dot(twR, directionalLights[0].direction), 0.0);
+            vec2 twC = floor(vWPos.xz * 1.7 + vec2(uTime * 0.6, -uTime * 0.45)); float twH = fract(sin(dot(twC, vec2(127.1, 311.7))) * 43758.5453);
+            float twTw = 0.5 + 0.5 * sin(uTime * 9.0 + twH * 40.0);
+            twSpk = step(0.93, twH) * twTw * pow(twL, 6.0) * (0.35 + 0.65 * vShore);
+            radiance += iblRadiance * 0.5 * vShore;
+            reflectedLight.directSpecular += min(directionalLights[0].color * twSpk * 0.5, vec3(1.6)); }
+          #endif` : ''));
     };
     w.material = m;
     for (let cz = 0; cz < (R - 1) / CHUNK; cz++) for (let cx = 0; cx < (R - 1) / CHUNK; cx++) {
-      const pos: number[] = [], col: number[] = [], flow: number[] = [], idx: number[] = []; const map = new Map<number, number>();
+      const pos: number[] = [], col: number[] = [], flow: number[] = [], idx: number[] = [], shore: number[] = []; const map = new Map<number, number>();
       const vtx = (i: number, j: number) => {
         const key = j * R + i; let v = map.get(key); if (v !== undefined) return v;
         const x = i * c - t.half, z = j * c - t.half, gnd = t.heightAt(x, z);
@@ -76,7 +92,10 @@ export class Water {
         // soft shore (opt-in, era V's flight): a vertex shared with dry cells fades out, so the cell-by-cell outline seen from
         // the air blurs into a smooth edge instead of stair steps
         let soft = 1; if (opts.softEdge) { let n = 0; for (const [a0, b0] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a0 < 0 || b0 < 0 || a0 >= R - 1 || b0 >= R - 1) continue; const q0 = b0 * R + a0; if (L[q0] && L[q0 + 1] && L[q0 + R] && L[q0 + R + 1]) n++; } soft = Math.pow(n / 4, 1.6); }
-        col.push(1, 1, 1, a * soft); map.set(key, v); return v;
+        col.push(1, 1, 1, a * soft); map.set(key, v);
+        // aerial: how far into the water this vertex lies (0 at the bank .. 1 from ~4 cells in), for the shallows' tint
+        if (opts.aerial) { let dmin = 5; for (let dj = -5; dj <= 5; dj++) for (let di = -5; di <= 5; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= R || jj >= R) continue; if (!L[jj * R + ii]) dmin = Math.min(dmin, Math.hypot(di, dj)); } shore.push(Math.min(1, Math.max(0, (dmin - 1) / 3.5))); }
+        return v;
       };
       for (let j = cz * CHUNK; j < Math.min((cz + 1) * CHUNK, R - 1); j++) for (let i = cx * CHUNK; i < Math.min((cx + 1) * CHUNK, R - 1); i++) {
         const a = j * R + i; if (!L[a] || !L[a + 1] || !L[a + R] || !L[a + R + 1]) continue;
@@ -84,7 +103,7 @@ export class Water {
       }
       if (!idx.length) continue;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-      g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+      g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2)); if (opts.aerial) g.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, new URLSearchParams(location.search).has('waterdbg') ? new THREE.MeshBasicMaterial({ color: 0xff0000 }) : m); mesh.receiveShadow = !new URLSearchParams(location.search).has("wnoshadow"); mesh.renderOrder = 2; w.group.add(mesh);
     }
     return w;

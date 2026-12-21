@@ -53,7 +53,7 @@ export class GliderChapter {
   private halfSpan = 4.8; private under = 1.2; private cutU = { uCut: { value: 0 }, uC: { value: new THREE.Vector3() }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uHalf: { value: 4.8 }, uGlow: unmakeGlow, uT: { value: 0 } };
   private snaps: Snap[] = []; private snapT = 0; private rw: { from: number; to: number; k: number } | null = null; private crashT = 0;
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camInit = false; private head = 0; private roll = 0;
-  private embers: THREE.Points | null = null; private emberAge: Float32Array = new Float32Array(0); private emberVel: THREE.Vector3[] = []; private emberI = 0;
+  private embers: THREE.Points | null = null; private trails: THREE.LineSegments | null = null; private emberAge: Float32Array = new Float32Array(0); private emberVel: THREE.Vector3[] = []; private emberI = 0;
   // HUD
   private hud = document.createElement('div'); private cap = document.createElement('div'); private capK = document.createElement('div'); private capT = document.createElement('div');
   private warn = document.createElement('div'); private pin = document.createElement('div'); private bar = document.createElement('div'); private barFill = document.createElement('i');
@@ -96,9 +96,14 @@ export class GliderChapter {
     // embers shed from the unmaking front (additive points, display-relative colour)
     const N = 260, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     c.emberAge = new Float32Array(N).fill(9); c.emberVel = Array.from({ length: N }, () => new THREE.Vector3());
-    const dot = document.createElement('canvas'); dot.width = dot.height = 32; { const g = dot.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
-    c.embers = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), vertexColors: true, size: 0.62, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // sparks, not smoke: a hard bright core a few pixels across (the old soft 0.6 m sprite read as cotton puffs), each
+    // with a short streak behind it (its motion against the camera, ~1/12 s) drawn as an additive line
+    const dot = document.createElement('canvas'); dot.width = dot.height = 16; { const g = dot.getContext('2d')!, gr = g.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, '#fff'); gr.addColorStop(0.22, 'rgba(255,255,255,.95)'); gr.addColorStop(0.4, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 16); }
+    c.embers = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), vertexColors: true, size: 0.34, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     c.embers.frustumCulled = false; c.group.add(c.embers);
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+    c.trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    c.trails.frustumCulled = false; c.group.add(c.trails);
     c.resetToLaunch(); c.ui(canvas);
     void loadModel('paper_glider').catch(() => null);   // the unmade form, ready before it is needed
     audio.preload(['amb/highward_wind', 'sfx/gust', 'sfx/unmake', 'sfx/boom']);
@@ -396,12 +401,16 @@ export class GliderChapter {
     if (k > 0.001 && this.phase === 'fly' && dt > 0) { const ax = this.cutU.uAx.value; const n = Math.min(14, Math.ceil(dt * 150)); for (let s = 0; s < n; s++) { const i = this.emberI++ % this.emberAge.length; const side = s % 2 ? 1 : -1;
       const at = this.p.clone().addScaledVector(ax, side * this.halfSpan * (1 - k) * (0.93 + Math.random() * 0.09)).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.9)).addScaledVector(this.v, -Math.random() * dt);
       pos.setXYZ(i, at.x, at.y, at.z); this.emberAge[i] = Math.random() * 0.2; this.emberVel[i].copy(this.v).multiplyScalar(0.45 + Math.random() * 0.3).addScaledVector(ax, side * Math.random() * 1.2).add(new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 1.2, (Math.random() - 0.5) * 1.4)); } }
-    const e = Math.pow(2, -this.ev());
-    for (let i = 0; i < this.emberAge.length; i++) { this.emberAge[i] += dt; const u = this.emberAge[i] / LIFE; if (u >= 1) { pos.setXYZ(i, 0, -1e4, 0); continue; }
+    const e = Math.pow(2, -this.ev()); const tp = this.trails!.geometry.attributes.position as THREE.BufferAttribute, tc = this.trails!.geometry.attributes.color as THREE.BufferAttribute;
+    for (let i = 0; i < this.emberAge.length; i++) { this.emberAge[i] += dt; const u = this.emberAge[i] / LIFE; if (u >= 1) { pos.setXYZ(i, 0, -1e4, 0); tp.setXYZ(i * 2, 0, -1e4, 0); tp.setXYZ(i * 2 + 1, 0, -1e4, 0); continue; }
       const vl = this.emberVel[i]; vl.y += dt * 0.6; vl.multiplyScalar(1 - dt * 0.5);
-      pos.setXYZ(i, pos.getX(i) + vl.x * dt, pos.getY(i) + vl.y * dt, pos.getZ(i) + vl.z * dt);
-      const b = (1 - u) ** 1.6 * e * (0.85 + Math.random() * 0.3); col.setXYZ(i, 1.25 * b, (0.5 - 0.36 * u) * b, (0.1 - 0.09 * u) * b); }
-    pos.needsUpdate = true; col.needsUpdate = true;
+      const x = pos.getX(i) + vl.x * dt, y = pos.getY(i) + vl.y * dt, z = pos.getZ(i) + vl.z * dt; pos.setXYZ(i, x, y, z);
+      // cooling: hot amber-orange at birth, through orange to a dull red; display-relative, red channel kept under ~0.9
+      // (no white at any exposure), a fast flicker; the streak runs back along its motion against the glider
+      const b = (1 - u) ** 1.3 * e * (0.7 + Math.random() * 0.45); const r = 0.85 * b, g = (0.4 * (1 - u) ** 1.5 + 0.04) * b, bl = 0.03 * (1 - u) * b;   // dimmer than one spark could be: they pile up at the front (additive), and a pile must stay orange
+      col.setXYZ(i, r, g, bl); const L = 0.09; tp.setXYZ(i * 2, x, y, z); tp.setXYZ(i * 2 + 1, x - (vl.x - this.v.x) * L, y - (vl.y - this.v.y) * L, z - (vl.z - this.v.z) * L);
+      tc.setXYZ(i * 2, r * 0.8, g * 0.8, bl * 0.8); tc.setXYZ(i * 2 + 1, 0, 0, 0); }
+    pos.needsUpdate = true; col.needsUpdate = true; tp.needsUpdate = true; tc.needsUpdate = true;
   }
 
   // ------------------------------------------------------------------ the camera (world.ts hands the view over to it)

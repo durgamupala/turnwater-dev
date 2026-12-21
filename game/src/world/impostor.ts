@@ -10,11 +10,13 @@ export interface ImpPart { geo: THREE.BufferGeometry; mat: THREE.Material; local
 const N = 8, TILE = 256;
 
 export class Impostor {
+  /** a chapter's tone match of the cards to its full trees (1 = unchanged; e5's aerial view sets its own, world.ts) */
+  static lift = { value: 1 };
   mesh: THREE.InstancedMesh; private u: Record<string, THREE.IUniform>; rtA?: THREE.WebGLRenderTarget; rtN?: THREE.WebGLRenderTarget;
   constructor(albedo: THREE.Texture, normal: THREE.Texture, size: THREE.Vector2, centre: THREE.Vector2, cap: number) {
     const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
     this.u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tA: { value: null }, tN: { value: null }, uSize: { value: new THREE.Vector2() }, uCentre: { value: new THREE.Vector2() },
-      uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunE: { value: new THREE.Color() }, uSkyE: { value: new THREE.Color() } }]);
+      uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunE: { value: new THREE.Color() }, uSkyE: { value: new THREE.Color() }, uLift: Impostor.lift }]);
     this.u.tA.value = albedo; this.u.tN.value = normal; this.u.uSize.value.copy(size); this.u.uCentre.value.copy(centre);
     const m = new THREE.ShaderMaterial({ uniforms: this.u, fog: true, alphaToCoverage: true,   // MSAA scene target (look.ts samples 4): soft crown edges against the sky, not stair-steps
      
@@ -34,7 +36,7 @@ export class Impostor {
           vUv = uv; vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D tA, tN; uniform vec3 uSunDir, uSunE, uSkyE; varying vec2 vUv; varying float vA; varying float vYaw; varying float vDown;
+      fragmentShader: `uniform sampler2D tA, tN; uniform vec3 uSunDir, uSunE, uSkyE; uniform float uLift; varying vec2 vUv; varying float vA; varying float vYaw; varying float vDown;
         #include <common>
         #include <fog_pars_fragment>
         vec4 view(sampler2D t, float k) { k = mod(k, ${N}.0); return texture2D(t, vec2((k + vUv.x) / ${N}.0, vUv.y)); }
@@ -50,10 +52,10 @@ export class Impostor {
           float ndl = max(0.0, dot(n, uSunDir) * 0.7 + 0.3);   // wrapped: leaves pass light
           // 0.5: a crown shades its own inside (the real tree gets that from its shadow maps and AO, the card cannot); seen from above
           // the camera sees the lit outer leaves instead (aerial views read as black blobs at 0.5). Eye level: unchanged
-          gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * mix(0.5, 0.8, up) / PI, cov);
+          gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * mix(0.5, 0.8, up) * uLift / PI, cov);
           #include <fog_fragment>
         }` });
-    this.u = m.uniforms; this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
+    this.u = m.uniforms; this.u.uLift = Impostor.lift; this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.name = 'impostor';
   }
   light(sky: Sky) { this.u.uSunDir.value.copy(sky.sunDir); this.u.uSunE.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity); const e = sky.data.sky_irradiance_rgb; this.u.uSkyE.value.setRGB(e[0], e[1], e[2]); }

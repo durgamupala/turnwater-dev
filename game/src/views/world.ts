@@ -12,6 +12,7 @@ import { Tribe } from '../world/tribe';
 import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
+import { Impostor } from '../world/impostor';
 import { DayCycle } from '../world/daycycle';
 import { TimePowers } from '../opening/uninvent';
 import { ValleyEcho } from '../era1/valleyEcho';
@@ -53,6 +54,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const e5v = q.get('ch') === 'e5' && q.get('e5v') !== '0';
   const terrain = await Terrain.load(q.get('region') ?? 'valley', { fields: e5v });
   if (e5v) widenRiver(terrain, Number(q.get('rivw') ?? 4));
+  if (e5v) Impostor.lift.value = Number(q.get('implift') ?? 1.4);   // e5: far woods were dark lumps beside the sunlit full trees
   scene.add(terrain.group);
   const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`), { softEdge: q.get('ch') === 'e5' && q.get('softw') !== '0', aerial: q.get('ch') === 'e5' }); if (water) {
     scene.add(water.group);
