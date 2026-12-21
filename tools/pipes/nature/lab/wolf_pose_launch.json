@@ -1,0 +1,1 @@
+{"fwd": [0, -1, 0], "eye": null, "ground_fix": {"tol_m": 0.01, "pose_offset": {"idle": {"tail_0": ["X", -20], "head": ["Z", -12]}, "alert": {"tail_0": ["X", -20], "head": ["Z", -12]}, "walk": {"tail_0": ["X", -15], "head": ["Z", -25]}, "trot": {"tail_0": ["X", -5], "neck": ["X", -12], "head": ["Z", -25]}}}}

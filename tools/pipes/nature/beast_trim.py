@@ -29,7 +29,19 @@ for k, S in enumerate(SPEC.get('smooth', [])):
     s = np.zeros((nw, 3)); np.add.at(s, ev[:, 0], P[ev[:, 1]]); np.add.at(s, ev[:, 1], P[ev[:, 0]])
     P = P + lam[:, None] * (s / deg[:, None] - P)
   rep['smooth%d' % k] = int((ww > 0.5).sum())
-me.vertices.foreach_set('co', P[wid].ravel()); me.update()
+Wn = P[wid] @ mw[:3, :3].T + mw[:3, 3]
+for wd in SPEC.get('widen', []):   # bushier tail from behind: lateral offset from the part's centreline x factor (per slice along the body)
+  gi = {g.index: g.name for g in body.vertex_groups}
+  dom = np.array([gi.get(max(v.groups, key=lambda g: g.weight).group, '') if v.groups else '' for v in me.vertices])
+  sel = np.array([any(d.startswith(b) for b in wd['bones']) for d in dom])
+  lat = np.cross(F, [0, 0, 1.0]); lat /= np.linalg.norm(lat); axv = Wn @ F
+  bins = np.round(axv / 0.02).astype(int); f_ = wd.get('factor', 1.35); nsel = 0
+  for b in np.unique(bins[sel]):
+    m_ = sel & (bins == b); cl = np.median(Wn[m_] @ lat); off = Wn[m_] @ lat - cl
+    Wn[m_] += np.outer(off * (f_ - 1), lat); nsel += int(m_.sum())
+  rep['widen_' + wd['bones'][0]] = nsel
+P2 = (Wn - mw[:3, 3]) @ np.linalg.inv(mw[:3, :3]).T
+me.vertices.foreach_set('co', P2.ravel()); me.update()
 keep = SPEC.get('keep_clips')
 if keep:
   for act in list(bpy.data.actions):

@@ -47,7 +47,12 @@ for R in SPEC['regions']:
   m = np.asarray(mask.filter(ImageFilter.GaussianBlur(R.get('feather_px', 3))), np.float32) / 255 * R.get('k', 1.0)
   if R.get('max_l') is not None: m *= np.clip((Ls / 255 - R['max_l']) / 0.06 + 0.5, 0, 1)   # only the too-bright texels
   Lb = gaussian_filter(Ls, R.get('blur_px', 6)) + 1; det = np.clip(Ls / Lb, 0.3, 2.5) ** R.get('detail', 0.8)
-  tgt = np.array(R['srgb'], np.float32)[None, None, :] * det[..., None]
+  if R.get('mode') == 'deblotch':   # dark flecks (read as mange/leopard spots at range) lifted toward the local tone; hue kept
+    cur = out.copy(); Lc = cur.mean(2) + 1; Lb2 = gaussian_filter(Lc, R.get('blur_px', 14))
+    lift = np.where(Lc < Lb2, Lb2 + (Lc - Lb2) * (1 - R.get('amount', 0.6)), Lc) / Lc
+    tgt = np.clip(cur * lift[..., None], 0, 255)
+  else:
+    tgt = np.array(R['srgb'], np.float32)[None, None, :] * det[..., None]
   out = out * (1 - m[..., None]) + np.clip(tgt, 0, 255) * m[..., None]
   rep[R['name']] = dict(verts=int(vm.sum()), faces=nf, texels=int((m > 0.2).sum()))
 Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(OUT)
