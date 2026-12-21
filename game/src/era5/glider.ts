@@ -427,7 +427,7 @@ export class GliderChapter {
       // near wing larger, the far one receding), her below the middle so the land she flies into fills the frame above
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * a, span = this.halfSpan * 2;
       const D = portrait ? THREE.MathUtils.clamp(span / (0.72 * 2 * tanH), 12, 30) * (this.cutOn ? 0.92 : 1) : 13.5 - (this.cutOn ? 2 : 0);
-      const H = portrait ? D * 0.22 : 5.6, side = portrait ? D * 0.1 : 0;
+      const H = portrait ? D * (0.22 + THREE.MathUtils.clamp(-this.th, 0, 0.35) * 0.6) : 5.6, side = portrait ? D * 0.1 : 0;   // diving: the camera rises with her pitch so the wing shows its face, not its edge
       want = this.p.clone().addScaledVector(fw, -D).addScaledVector(rt, side); want.y += H + (this.phase === 'crash' ? 4 : 0); want.y = Math.max(want.y, this.ground(want.x, want.z) + 1.8);
       at = portrait ? this.p.clone().addScaledVector(fw, D * 0.9).addScaledVector(rt, -side * 0.3) : this.p.clone().addScaledVector(fw, 9);
       at.y += (portrait ? D * 0.16 : 0.6) + Math.min(0, this.v.y) * 0.4; k = this.phase === 'rewind' ? 8 : 3.5; rollT = this.ph * 0.35;
