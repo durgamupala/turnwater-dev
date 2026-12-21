@@ -42,6 +42,13 @@ export const STORY: Record<string, Story> = {
     end: (o) => o === 'strip' ? { title: 'The first sail', body: 'They broke up the old boat to build the new one. A hide sail on a straight pine: the wind does the rowing now, and the far islands are a day away. Every coast on Veyra is closer tonight.' }
       : { title: 'The oars are enough', body: 'They kept the boat as it was. The ship that isn\u2019t yet still waits in the Echo. Someone will build it, in this age or the next.' },
   },
+  e2c1: {
+    intro: ['Era II. Four hundred years after the first fire.', 'The band has stopped moving. They grind grain on stone, fire their pots, and today the valley\u2019s first cart stands in the ford.',
+      'The Unturner has found it. He is cutting the wheel.'],
+    next: null, done: 'Era II \u00b7 Chapter 1 complete',
+    end: (o) => o === 'river' ? { title: 'The road to the river', body: 'The cart went down to the boats, and wheel and hull began to work together. The village grows along the water now, and the water will carry it further than any road.' }
+      : { title: 'The road over the hill', body: 'The cart climbed out of the valley, and on the far side there were other people. Trade will come along this road, and so will strangers.' },
+  },
 };
 const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
 
