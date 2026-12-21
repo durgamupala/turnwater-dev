@@ -27,6 +27,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           cp $BT/lib/apksigner.jar android/out/ || true
           cp $BT/zipalign android/out/ || true
+          curl -sL -o android/out/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar || true
           echo "$BT ${GITHUB_SHA}" > android/out/info.txt
           ls -la android/out
       - name: Commit outputs back

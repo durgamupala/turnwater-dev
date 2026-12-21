@@ -20,7 +20,7 @@
         android:appCategory="game"
         android:isGame="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Turnwater"
+        android:theme="@style/Theme.Turnwater">
 
         <meta-data android:name="asset_statements" android:resource="@string/assetStatements" />
         <meta-data android:name="web_manifest_url" android:value="https://${hostName}/play/manifest.webmanifest" />
