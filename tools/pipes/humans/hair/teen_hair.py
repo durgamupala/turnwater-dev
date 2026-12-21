@@ -42,6 +42,8 @@ for p in me.polygons:
   hair[p.index]=True
 print('HAIR faces',hair.sum(),'of',len(hair))
 # hair object = copy of the rig scan with only hair faces
+for o_old in [o for o in dr_objs if o.name.startswith('teen_hair')]: bpy.data.objects.remove(o_old,do_unlink=True)   # re-run on a figure that already holds a teen_hair
+dr_objs={o for o in bpy.data.objects if o not in rig_objs}
 ho=src.copy(); ho.data=src.data.copy(); ho.name='teen_hair'; ho.data.name='teen_hair'; bpy.context.scene.collection.objects.link(ho)
 bm=bmesh.new(); bm.from_mesh(ho.data); bm.faces.ensure_lookup_table()
 bmesh.ops.delete(bm,geom=[f for f in bm.faces if not hair[f.index]],context='FACES')
@@ -131,11 +133,12 @@ for k in range(len(Yn)):
   if r<1e-4: continue
   dv/=r; far=0.0
   for Mc,Mci,bvh in bvhs:
-    ol=Mci[:3,:3]@(o_+dv*0.4)+Mci[:3,3]; dl=Mci[:3,:3]@(-dv); dl/=np.linalg.norm(dl)
-    hit=bvh.ray_cast(Vector(ol),Vector(dl),0.4)
+    ol=Mci[:3,:3]@(o_+dv*(r+E('MAXPUSH','0.03')))+Mci[:3,3]; dl=Mci[:3,:3]@(-dv); dl/=np.linalg.norm(dl)
+    hit=bvh.ray_cast(Vector(ol),Vector(dl),r+E('MAXPUSH','0.03'))
     if hit[0] is not None:
       hw=Mc[:3,:3]@np.array(hit[0])+Mc[:3,3]; far=max(far,float((hw-o_)@dv))
-  if far>0 and r<far+gap: Yn[k]=o_+dv*(far+gap)+np.array([0,0,Yn[k,2]-o_[2]])*0; Yn[k,2]=o_[2]; pushed+=1
+  if far>0 and r<far+gap and far+gap-r<E('MAXPUSH','0.03'):   # T-pose sleeves: the outermost hit sideways is the arm, not the coat under the hair (bar past the shoulders)
+    Yn[k]=o_+dv*(far+gap)+np.array([0,0,Yn[k,2]-o_[2]])*0; Yn[k,2]=o_[2]; pushed+=1
 print('pushed',pushed)
 Yl=(np.c_[Yn,np.ones(len(Yn))]@Mhi.T)[:,:3]; hm.vertices.foreach_set('co',Yl.ravel()); hm.update()
 # parent to the dressed armature (vertex groups match by bone name)
