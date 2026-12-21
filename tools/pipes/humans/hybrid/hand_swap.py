@@ -69,7 +69,7 @@ for _ in range(int(E('HS_TIP_SMOOTH', '8'))):
   bmesh.ops.smooth_vert(bm, verts=tip, factor=float(E('HS_TIP_F', '.5')), use_axis_x=True, use_axis_y=True, use_axis_z=True)
 print('HS_TIP verts', len(tip))
 # the D fingers are long and taper to thorn-like tips (claws in close-ups): shorten the distal segment along its bone
-K = float(E('HS_TIP_SHORT', '.8'))
+K = float(E('HS_TIP_SHORT', '.65'))
 if K < 1:
   Mh = hb.matrix_world; Mi = Mh.inverted(); ns = 0
   for b in arm.data.bones:

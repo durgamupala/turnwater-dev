@@ -7,6 +7,13 @@ A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT, R = A[0], A[1], float(A[2]); E
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Icosphere')]: bpy.data.objects.remove(o, do_unlink=True)
 so = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_scan'))
+if E('BAND_TO_HAIR', '0') == '1':  # the scan headband reads as a ragged brown patch on the hair at range: give it the hair matte
+  hi = next((i for i, m in enumerate(so.data.materials) if m and m.name.split('.')[0] == 'hair_shell'), None)
+  bi = {i for i, m in enumerate(so.data.materials) if m and m.name.split('.')[0] == 'era_band'}
+  nb = 0
+  for p in so.data.polygons:
+    if p.material_index in bi and hi is not None: p.material_index = hi; nb += 1
+  print('BAND_TO_HAIR', nb)
 mats = {i for i, m in enumerate(so.data.materials) if m and m.name.split('.')[0] in E('SHELL_MATS', 'hair_shell').split(',')}
 vs = {v for p in so.data.polygons if p.material_index in mats for v in p.vertices}
 g = so.vertex_groups.new(name='_shell_dec'); g.add(list(vs), 1.0, 'REPLACE')
