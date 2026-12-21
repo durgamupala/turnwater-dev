@@ -7,6 +7,7 @@ import { makeHighward } from './views/highward';
 import { makeWorld } from './views/world';
 import { makeUnmake } from './views/unmake';
 import { ui } from './ui/shell';
+import { ultra, ultraDpr } from './tier';
 
 // Turnwater (fresh game build from 19 Dec: owner lifted the step-1 gate; the game is built from frozen pipeline output).
 //   ?view=orbit           Veyra from orbit (?pshot=full|crescent|limb = the planet pipeline's own cameras)
@@ -21,10 +22,10 @@ const q = new URLSearchParams(location.search);
 const titleOnly = !q.get('view');   // the title screen: nothing heavy loads until a scene is chosen
 let renderer: THREE.WebGLRenderer;
 function makeCanvas() {
-  renderer = makeRenderer(); ui.applyGraphics(renderer);
+  renderer = makeRenderer(); ui.applyGraphics(renderer); (window as any).__tier = () => ({ ultra: ultra(), dpr: renderer.getPixelRatio(), buffer: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray() });
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.fail('gpu', 'WebGL context lost'); });
   document.body.prepend(renderer.domElement);
-  const fit = () => renderer.setSize(innerWidth, innerHeight);
+  const fit = () => { if (ultra()) renderer.setPixelRatio(ultraDpr()); renderer.setSize(innerWidth, innerHeight); };   // 4K tier: density follows the window size
   fit(); addEventListener('resize', fit);
 }
 

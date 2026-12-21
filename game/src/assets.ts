@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { lodScale } from './tier';
 // qa/prop_shot.py GLOSSY_OK (same list as qa/low_spec.py)
 const GLOSSY = /flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair/i;
 
@@ -46,7 +47,7 @@ function joinLods(root: THREE.Object3D) {
     const l0 = lods[0]; if (!l0) continue;
     const lod = new THREE.LOD(); lod.name = name;
     // each level keeps its own node transform (LOD1/2 of a part can carry a different one: the toaster's bread slices)
-    lods.forEach((o, i) => { if (!o) return; parent.remove(o); lod.addLevel(o, [0, R * 12, R * 40][i]); });
+    lods.forEach((o, i) => { if (!o) return; parent.remove(o); lod.addLevel(o, [0, R * 12, R * 40][i] * lodScale()); });   // lodScale: desktop 4K tier x2
     parent.add(lod);
   }
 }

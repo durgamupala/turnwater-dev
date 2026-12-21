@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { ultra, ultraDpr } from './tier';
 
 // The game draws the way the asset pipelines render (owner 10 Dec: in-game rendering must match pipeline renders).
 // Numbers from tools/pipes/GAME_FREEZE.json "render" + qa/light.py, the light every judged sheet used:
@@ -48,6 +49,8 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 export class Look {
   // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern
   exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  // SSAO: half resolution, 12 samples; desktop 4K tier full resolution, 20 samples (same strength and radius)
+  private aoDiv = ultra() ? 1 : 2; private aoN = ultra() ? 20 : 12;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
@@ -76,14 +79,14 @@ export class Look {
           if (rs < uTexel.y * 1.5) { gl_FragColor = vec4(1.0); return; }
           rs = min(rs, 0.25);
           float a0 = hash(gl_FragCoord.xy) * 6.2831853, occ = 0.0;
-          for (int i = 0; i < 12; i++) {
-            float t = (float(i) + 0.5) / 12.0; float a = a0 + float(i) * 2.399963;
+          for (int i = 0; i < ${this.aoN}; i++) {
+            float t = (float(i) + 0.5) / ${this.aoN}.0; float a = a0 + float(i) * 2.399963;
             vec2 o = vec2(cos(a), sin(a)) * rs * t * t * vec2(uProj[0][0] / uProj[1][1], 1.0);
             vec3 v = vpos(vUv + o) - P; float L = length(v);
             float f = clamp(1.0 - L * L / (uRadius * uRadius), 0.0, 1.0);
             occ += max(dot(N, v) / max(L, 1e-4) - 0.12, 0.0) * f;
           }
-          gl_FragColor = vec4(vec3(clamp(1.0 - occ / 12.0 * 1.6, 0.0, 1.0)), 1.0); }` }));
+          gl_FragColor = vec4(vec3(clamp(1.0 - occ / ${this.aoN}.0 * 1.6, 0.0, 1.0)), 1.0); }` }));
     this.sa.add(this.qa);
     this.q1 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 }, tAO: { value: this.aoRT.texture }, uAOk: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uHold: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
@@ -127,13 +130,13 @@ export class Look {
   }
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
-    if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); this.aoRT.setSize(Math.ceil(s.x / 2), Math.ceil(s.y / 2)); }
+    if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); this.aoRT.setSize(Math.ceil(s.x / this.aoDiv), Math.ceil(s.y / this.aoDiv)); }
     r.setRenderTarget(this.rt); r.render(scene, camera);
     const u1 = (this.q1.material as THREE.ShaderMaterial).uniforms; u1.uAOk.value = this.ao; u1.uHold.value = this.hold;
     if (this.ao > 0 && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
       const ua = (this.qa.material as THREE.ShaderMaterial).uniforms; const pc = camera as THREE.PerspectiveCamera;
-      ua.uProj.value.copy(pc.projectionMatrix); ua.uProjInv.value.copy(pc.projectionMatrixInverse); ua.uTexel.value.set(2 / s.x, 2 / s.y); ua.uRadius.value = this.aoRadius;
-      u1.uAOTexel.value.set(2 / s.x, 2 / s.y);
+      ua.uProj.value.copy(pc.projectionMatrix); ua.uProjInv.value.copy(pc.projectionMatrixInverse); ua.uTexel.value.set(this.aoDiv / s.x, this.aoDiv / s.y); ua.uRadius.value = this.aoRadius;
+      u1.uAOTexel.value.set(this.aoDiv / s.x, this.aoDiv / s.y);
       r.setRenderTarget(this.aoRT); r.render(this.sa, this.cam);
     } else u1.uAOk.value = 0;
     (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
@@ -148,7 +151,8 @@ export class Look {
 
 export function makeRenderer(canvas?: HTMLCanvasElement) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  r.setPixelRatio(ultra() ? ultraDpr() : Math.min(devicePixelRatio, 2));   // desktop 4K tier: native up to a 3840x2160 frame
+  if (ultra()) THREE.Texture.DEFAULT_ANISOTROPY = r.capabilities.getMaxAnisotropy();
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.NoToneMapping; // the view transform is applied by Look (Blender's own, baked)
   r.shadowMap.enabled = true;
@@ -194,7 +198,7 @@ export async function loadSky(renderer: THREE.WebGLRenderer, base: string, time 
   const az = THREE.MathUtils.degToRad(data.sun_azimuth_deg), el = THREE.MathUtils.degToRad(Math.max(4, data.sun_elevation_deg));
   const sunDir = new THREE.Vector3(-Math.cos(az) * Math.cos(el), Math.sin(el), -Math.sin(az) * Math.cos(el)); // = Blender's own sun formula with yaw 0, mapped to y-up
   const sun = new THREE.DirectionalLight(new THREE.Color(rgb[0] / mx, rgb[1] / mx, rgb[2] / mx), E);
-  sun.castShadow = E > 0; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02;
+  sun.castShadow = E > 0; sun.shadow.mapSize.setScalar(ultra() ? 4096 : 2048); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02;
   const skyE = data.sky_irradiance_rgb.reduce((a, b) => a + b, 0) / 3;
   const ev = Math.log2(Math.PI / Math.max(E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(data.sun_elevation_deg))) + skyE, 1e-4));
   return { time, data, env, backdrop, sun, sunDir, ev, horizon };

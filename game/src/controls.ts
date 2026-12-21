@@ -13,7 +13,7 @@ export class Controls {
     addEventListener('keydown', (e) => { this.keys.add(e.code); this.run = e.shiftKey; });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); this.run = e.shiftKey; });
     el.addEventListener('pointerdown', (e) => {
-      el.setPointerCapture(e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already-ended pointer */ }
       if (e.pointerType === 'touch' && e.clientX < innerWidth / 2 && !this.stick) this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       else this.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
@@ -39,7 +39,7 @@ export class Controls {
       const ox = this.stick.x - this.stick.x0, oy = this.stick.y - this.stick.y0, ol = Math.max(1, Math.hypot(ox, oy) / 60);
       Object.assign(this.ring.style, { left: `${this.stick.x0}px`, top: `${this.stick.y0}px` }); Object.assign(this.knob.style, { left: `${this.stick.x0 + ox / ol}px`, top: `${this.stick.y0 + oy / ol}px` });
       const dx = (this.stick.x - this.stick.x0) / 60, dy = (this.stick.y - this.stick.y0) / 60; const m = Math.min(1, Math.hypot(dx, dy));
-      if (m > 0.08) { const a = Math.atan2(dx, -dy); x += Math.sin(a) * m; y += Math.cos(a) * m; this.run = m > 0.95; }
+      if (m > 0.08) { const a = Math.atan2(dx, -dy); x += Math.sin(a) * m; y += Math.cos(a) * m; this.run = m > 0.75; }
     }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     return { x: x * speed * dt, y: y * speed * dt, z: z * speed * dt };

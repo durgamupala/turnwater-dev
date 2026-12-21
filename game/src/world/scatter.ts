@@ -175,7 +175,7 @@ export class Scatter {
     all.forEach((r, i) => {   // pushed in rule order so every layer keeps the same hash seed on every load
       const vs = loaded[i]; if (!vs.length) return; const carpet = (r as any).carpet;
       const R = carpet ? 12 * (0.6 + 0.4 * q) : radiusOf(r); const cap = Math.ceil(Math.PI * R * R * r.density * q * 1.3 / vs.length) + 16;
-      s.layers.push({ L: new Layer(r.a + (carpet ? '_carpet' : ''), vs, cap, R, carpet ? 5 : r.density >= 1 ? 10 : 25, s.group, r.density < 0.3), rule: r });
+      s.layers.push({ L: new Layer(r.a + (carpet ? '_carpet' : ''), vs, cap, R, (carpet ? 5 : r.density >= 1 ? 10 : 25) * (q > 1 ? 2 : 1), s.group, r.density < 0.3), rule: r });   // q > 1 (desktop 4K tier): LOD0 cover twice as far
     });
     // trees: woods (broadleaf) and scrub (saplings), from the cover map
     for (const [names, key] of [[['oak_tree', 'birch_tree', 'alder_tree'], 'woods'], [['hazel_bush', 'fir_sapling_medium', 'pine_sapling_medium', 'shrub_03'], 'scrub']] as const) {
@@ -184,12 +184,13 @@ export class Scatter {
         // far trees: impostors baked from the LOD0 tree (impostor.ts) past 120 m (phones 90 m), so woods reach 500 m
         // (phones 320 m) for less than the old 260 m of LOD1 trees; phones: far LOD1 casts no shadow. Without a
         // renderer: LOD1 to 260 m (phones 180 m), as before (2,400 LOD1 trees in three cascades were ~100 M tris/frame)
-        const low = q < 0.5, imp = !!opts.renderer; const TO = opts.trees; const R = imp ? (TO ? TO.reach : low ? 320 : 500) : low ? 180 : 260;
-        const impD = Number(new URLSearchParams(location.search).get('impd') ?? (low ? 90 : TO ? 80 : 120));   // wide reaches (e5's flight, 1.6x trees): full trees nearer, or a laptop drew ~27 M triangles over the woods
+        // desktop 4K tier (q > 1): woods to 700 m, full trees (LOD0) to 120 m, impostors from 200 m
+        const low = q < 0.5, hi = q > 1, imp = !!opts.renderer; const TO = opts.trees; const R = imp ? (TO ? TO.reach : low ? 320 : hi ? 700 : 500) : low ? 180 : 260;
+        const impD = Number(new URLSearchParams(location.search).get('impd') ?? (low ? 90 : TO ? 80 : hi ? 200 : 120));   // wide reaches (e5's flight, 1.6x trees): full trees nearer, or a laptop drew ~27 M triangles over the woods
         // instance cap: every tree inside the impostor distance at full woods cover (one per ~180 m2 per kind), else
         // trees past the cap dropped out at random (the list is in tile order, not by distance)
         // phones: full trees only within 22 m (in woods ~110 trees stood inside the old 40 m, each drawn again in 3 shadow cascades: ~10 M triangles)
-        const L = new Layer(n, vs, imp ? Math.ceil(Math.PI * impD * impD / 180 * 1.3 * (TO ? TO.k : 1)) + 16 : low ? 480 : 900, R, low ? 22 : 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
+        const L = new Layer(n, vs, imp ? Math.ceil(Math.PI * impD * impD / 180 * 1.3 * (TO ? TO.k : 1)) + 16 : low ? 480 : 900, R, low ? 22 : hi ? 120 : 70, s.group, true); (L as any).coverKey = key; s.layers.push({ L, rule: null, tree: true });
         if (low) for (const e of L.meshes) if (e.lod === 1) e.im.castShadow = false;
         if (TO) L.tile = TO.tile;
         // impostor cap: one tree per 180 m2 everywhere (woods cover ~1/4 of the region); wide reaches: ~45% cover at the

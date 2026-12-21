@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Terrain } from './terrain';
 import { wind } from './scatter';
 import { url } from '../assets';
+import { aniso, ULTRA_Q } from '../tier';
 
 // Close meadow sward: what a walker sees at their feet in an unmanaged river-valley meadow is a near-closed carpet of
 // thousands of fine blades (0.15-0.6 m, green mixed with last year's straw), not separate clumps on bare ground. The scan
@@ -17,8 +18,10 @@ export class Grass {
   mesh: THREE.Mesh; private geo: THREE.InstancedBufferGeometry; private aPos: THREE.InstancedBufferAttribute; private aShape: THREE.InstancedBufferAttribute;
   private last = new THREE.Vector3(1e9, 0, 0); private cap: number; private R: number; private dens: number;
   clear: { x: number; z: number; r: number }[] = [];
+  /** no blades at all inside these (the fire pit: stems poking up through a burning fire read as broken) */
+  holes: { x: number; z: number; r: number }[] = [];
   constructor(private terrain: Terrain, quality = 1) {
-    this.R = 8 + 6 * Math.min(1, quality); this.dens = 40 + 60 * Math.min(1, quality);
+    this.R = 8 + 6 * Math.min(ULTRA_Q, quality); this.dens = 40 + 60 * Math.min(ULTRA_Q, quality);   // q > 1 only on the desktop 4K tier
     this.cap = Math.ceil(Math.PI * this.R * this.R * this.dens * 0.9);
     // one blade: 5 rows of 2 verts (x = -0.5..0.5 across, y = 0..1 along), tapering to a point
     const S = 5, pos: number[] = [], idx: number[] = [];
@@ -77,6 +80,7 @@ export class Grass {
       const tall = 0.6 + 0.8 * hash(cx >> 3, cz >> 3, 9);   // sward height varies in patches
       for (let i = 0; i < k && n < this.cap; i++) {
         const x = cx + hash(cx, cz, i * 3 + 11), z = cz + hash(cx, cz, i * 3 + 12); const d = Math.hypot(x - cam.x, z - cam.z); if (d > R) continue;
+        if (this.holes.length && this.holes.some((h) => Math.hypot(x - h.x, z - h.z) < h.r)) continue;
         const fade = Math.min(1, (R - d) / (R * 0.35)); const r = hash(cx, cz, i * 3 + 13);
         let H = (0.16 + 0.38 * r * r) * tall * fade; if (r > 0.985) H *= 1.8;   // a few stems stand above the sward
         if (H < 0.03) continue;
@@ -94,10 +98,11 @@ export class Grass {
 // Within ~12 m (phones ~8 m), one instanced draw; farther out the scan ground reads as the floor. Per 1 m world cell
 // from a hash, like the blades.
 export class Litter {
+  holes: { x: number; z: number; r: number }[] = [];
   mesh: THREE.Mesh; private geo: THREE.InstancedBufferGeometry; private aPos: THREE.InstancedBufferAttribute; private aLeaf: THREE.InstancedBufferAttribute;
   private last = new THREE.Vector3(1e9, 0, 0); private cap: number; private R: number; private dens: number;
   constructor(private terrain: Terrain, quality: number, tex: THREE.Texture) {
-    this.R = 6 + 6 * Math.min(1, quality); this.dens = 110 + 150 * Math.min(1, quality); this.cap = Math.ceil(Math.PI * this.R * this.R * this.dens * 0.8);
+    this.R = 6 + 6 * Math.min(ULTRA_Q, quality); this.dens = 110 + 150 * Math.min(ULTRA_Q, quality); this.cap = Math.ceil(Math.PI * this.R * this.R * this.dens * 0.8);
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
     this.aPos = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); this.aLeaf = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
@@ -117,7 +122,7 @@ export class Litter {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'leaf_litter';
   }
   static async load(terrain: Terrain, quality = 1) {
-    const tex = await new THREE.TextureLoader().loadAsync(url('scatter/litter_atlas.webp')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const tex = await new THREE.TextureLoader().loadAsync(url('scatter/litter_atlas.webp')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso(8);
     return new Litter(terrain, quality, tex);
   }
   update(cam: THREE.Vector3) {
@@ -130,6 +135,7 @@ export class Litter {
       const k = Math.floor(this.dens * w * w + hash(cx, cz, 41));
       for (let i = 0; i < k && n < this.cap; i++) {
         const x = cx + hash(cx, cz, i * 3 + 51), z = cz + hash(cx, cz, i * 3 + 52); const d = Math.hypot(x - cam.x, z - cam.z); if (d > R) continue;
+        if (this.holes.some((h) => Math.hypot(x - h.x, z - h.z) < h.r)) continue;   // nothing lying in the fire pit
         const r = hash(cx, cz, i * 5 + 53);
         P[n * 4] = x; P[n * 4 + 1] = T.heightAt(x, z) + 0.012 + 0.006 * (i % 3); P[n * 4 + 2] = z; P[n * 4 + 3] = r * 6.2831;
         S[n * 4] = Math.floor(hash(cx, cz, i * 5 + 54) * 16); S[n * 4 + 1] = 0.08 + 0.08 * hash(cx, cz, i * 5 + 55); S[n * 4 + 2] = (hash(cx, cz, i * 5 + 56) - 0.5) * 0.5; S[n * 4 + 3] = (hash(cx, cz, i * 5 + 57) - 0.5) * 0.5;

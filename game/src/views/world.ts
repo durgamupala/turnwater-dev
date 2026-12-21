@@ -1,6 +1,7 @@
 import { shake } from '../juice';
 import * as THREE from 'three';
 import { url } from '../assets';
+import { Campfire } from '../world/campfire';
 import { loadSky, applySky, aimSun, Meter, Look , fitFieldCamera } from '../look';
 import { Terrain } from '../world/terrain';
 import { Scatter } from '../world/scatter';
@@ -17,10 +18,16 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
+import { RippleChapter, rippleSites } from '../era1/ripple';
+import { ForgettingChapter } from '../era1/forgetting';
+import { FirstFiresChapter } from '../era1/firstFires';
+import { StormChapter } from '../era1/storm';
+import { GreenFireChapter } from '../era1/greenFire';
 import { GliderChapter, e5Sun, E5_SUN, E5_SITE } from '../era5/glider';
 import { widenRiver, RiverDist, e5Cover, e5TreeAt } from '../era5/valley';
-import { valleySound } from '../audio/scene';
 import { HiddenIdea } from '../era4/hidden';
+import { valleySound } from '../audio/scene';
+import { ultra, ULTRA_Q } from '../tier';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -29,7 +36,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 30000);
   // the valley floor below the light probe: meadow (leafy + sparse grass, ground.ts GROUND_ALBEDO mean)
-  const storm = q.get('ch') === '4';   // ch4 plays in the green-black storm (sky pipeline storm_green), no day cycle
+  const storm = q.get('ch') === '4' || q.get('ch') === '7';   // ch4 plays in the green-black storm (sky pipeline storm_green), no day cycle
   const sky = await loadSky(renderer, url(''), q.get('time') ?? (storm ? 'storm_green' : 'late_afternoon'), q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
   // ?ch=e5: the low sun swung round to the side of the flight line (sky, probe and sun turned together) so the hills get long shadows
@@ -53,15 +60,26 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const d = sky.data, sinEl = Math.sin(THREE.MathUtils.degToRad(Math.max(0, d.sun_elevation_deg)));
     water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
   }
-  const phone = matchMedia('(pointer: coarse)').matches; const lowQ = Number(q.get('q') ?? (phone ? 0.35 : 1)) < 0.5;
+  // ?ch=3 (Ripple): its three places are kept clear like the camp, so the camps it grows there stand on open ground
+  const r3 = q.get('ch') === '3' ? rippleSites(terrain) : null; const r3clear = r3 ? [r3.river, r3.plain, r3.high].map((p) => ({ x: p.x, z: p.z, r: 9 })) : [];
+  const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
   const trees = e5v ? { reach: Number(q.get('reach') ?? (lowQ ? 1400 : 2000)), k: 1.6, tile: 32, cover: e5Cover(terrain, new RiverDist(terrain), E5_SITE.C, E5_SITE.M) } : undefined;
-  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer, trees });
-  if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
-  const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
-  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
-  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
+  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer, trees });
+  if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); scene.add(scatter.group); }
+  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); grass.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); /* the fire pit and its trodden, scorched ring */ scene.add(grass.mesh); }
+  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) { litter.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); scene.add(litter.mesh); }
+  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, vq); if (reeds) scene.add(reeds.group);
   if (q.get('ch') === 'e4') for (const c of HiddenIdea.clears(terrain)) { scatter?.clear.push(c); grass?.clear.push(c); }   // era IV: the rail line's trampled verge
-  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
+  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain);
+  // the camp fire (world/campfire.ts): lit in the free valley walk; cold in ch1/ch4 (fire is what was cut from their past);
+  // in ch2 it is lit from the caught ember. Captures leave it out unless asked (&fire=1 lit; in ch2 &fire=catch waits for the catch).
+  const fireCh = q.get('ch') ?? '', pit = camp?.models.find((m) => m.id === 'stone_fire_pit');
+  /* CAMPFIRE_SHIPS: true once the lit fire passes its fresh close-up review; until then only ?fire=1 (or &fire=catch) shows it */
+  const CAMPFIRE_SHIPS = false;
+  const fireWanted = q.has('fire') ? q.get('fire') !== '0' : CAMPFIRE_SHIPS && !q.has('shot') && (fireCh === '' || fireCh === '2');
+  const fire = pit && fireWanted ? Campfire.inPit(pit, [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].reduce((m, [dx, dz]) => m + terrain.heightAt(CAMP.x + dx, CAMP.z + dz) / 4, 0), Math.max(...[...Array(25)].map((_, k) => terrain.heightAt(CAMP.x + ((k % 5) - 2) * 0.28, CAMP.z + (Math.floor(k / 5) - 2) * 0.28))), (x, z) => terrain.heightAt(x, z)) : null;   // the ash must cover the highest ground inside the ring
+  if (fire) { fire.set(fireCh === '2' && q.get('fire') !== '1' ? 0 : 1); scene.add(fire.group); (window as any).__fire = fire; }
+  if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
   const ctl = new Controls(renderer.domElement);
@@ -74,7 +92,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (/storm/.test(sky.time)) meter.target = 0.3;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
-  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
+  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : ultra() ? 640 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : ultra() ? 4096 : 2048 });
   shadows?.register(scene); let reg = 0;
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
   syncSky();
@@ -83,8 +101,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-  if (!q.has('shot')) document.body.append(holdBtn);
-  holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
+  const ch6q = q.get('ch') === '6';   // chapter 6 is a strategy view: no Hold, no Echo, no walking
+  if (!q.has('shot') && !r3 && !ch6q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
+  // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
+  let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; try { navigator.vibrate?.(12); } catch { /* */ } });
+  const letGo = (e: PointerEvent) => { if (holdId === -1 || e.pointerId === holdId) { powers.holding = false; holdId = -1; } };
+  addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
   // ?ch=1: chapter 1 "Root" (the three fire sites, their hazards, Hold to pass)
@@ -118,6 +140,32 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y - 6, Math.hypot(C.x - pos.x, C.z - pos.z)); }
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
+  // ?ch=5: chapter 5 "The Forgetting" (things fade from the camp; Hold slows the cut, tap to keep; last cut = keep blades or songs)
+  const ch5 = q.get('ch') === '5' && camp ? await ForgettingChapter.load(terrain, powers, () => sky.ev, camp) : null;
+  if (ch5 && !q.has('look') && !q.has('at')) { const st = ForgettingChapter.start(terrain); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  if (ch5) { scene.add(ch5.group); (window as any).__ch5 = ch5; ch5.camera = camera; const rc = new THREE.Raycaster();
+    renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch5.pick(rc.ray); }); }
+  // ?ch=3: chapter "Ripple" (after the storm: set the stone at a place, watch fifty years, keep or rewind)
+  const ch3 = r3 ? await RippleChapter.load(terrain, day, () => sky.ev) : null; let ch3Drive = !!ch3; const still = new THREE.Vector3(CAMP.x, 0, CAMP.z);
+  if (ch3) { scene.add(ch3.group); (window as any).__ch3 = ch3; ch3.camera = camera; }
+  // ?ch=6: chapter 6 "First Fires" (crane up to a strategy view; mark needs, the band builds; first snow tests the camp)
+  const ch6 = ch6q ? await FirstFiresChapter.load(terrain, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
+  if (ch6) { scene.add(ch6.group); (window as any).__ch6 = ch6; ch6.camera = camera; const rc = new THREE.Raycaster(); const el = renderer.domElement;
+    const ray = (x: number, y: number) => { rc.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); return rc.ray; };
+    el.addEventListener('pointerdown', (e) => ch6.down(e)); el.addEventListener('pointermove', (e) => ch6.move(e));
+    el.addEventListener('pointerup', (e) => ch6.up(e, ray)); el.addEventListener('pointercancel', (e) => ch6.up(e, () => new THREE.Ray()));
+    el.addEventListener('wheel', (e) => { e.preventDefault(); ch6.wheel(e.deltaY); }, { passive: false }); }
+  // ?ch=7: chapter 7 "Weather of Ages" (storm wall; gusts throw camp things; Hold freezes rain and flight; tap to peg down)
+  const ch7 = q.get('ch') === '7' && camp ? await StormChapter.load(terrain, powers, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
+  if (ch7 && !q.has('look') && !q.has('at')) { const st = ch7.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  // ?ch=8: chapter "Green Fire" (Ama brings malachite to the hearth; Hold + tap sets charcoal, a clay bowl, a skin bellows where she finds them)
+  const ch8 = q.get('ch') === '8' && camp ? await GreenFireChapter.load(terrain, powers, () => sky.ev, camp, tribeH) : null;
+  if (ch8 && !q.has('look') && !q.has('at')) { const st = ch8.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  if (ch8) meter.target = /night/.test(sky.time) ? 0.17 : 0.26;   // the fire is the light: metering night to field grey made it day
+  if (ch8) { scene.add(ch8.group); (window as any).__ch8 = ch8; ch8.camera = camera; const rc = new THREE.Raycaster();
+    renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch8.tap(rc.ray); }); }
+  if (ch7) { scene.add(ch7.group); (window as any).__ch7 = ch7; ch7.camera = camera; const rc = new THREE.Raycaster();
+    renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch7.pick(rc.ray); }); }
   // ?ch=e4: era IV "The Hidden Idea" (the cut runs down the new rail line; Hold, find the idea, hide it past or future)
   const e4 = q.get('ch') === 'e4' ? await HiddenIdea.load(terrain, powers, () => look.exposureEv) : null;
   if (e4) { scene.add(e4.group); (window as any).__e4 = e4; e4.camera = camera; const rc = new THREE.Raycaster();
@@ -132,39 +180,61 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('echo')) await startEcho();
   if (q.get('echo') !== '0') {
     const eb = document.createElement('button'); eb.textContent = 'ECHO'; Object.assign(eb.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-    if (!q.has('shot')) document.body.appendChild(eb);
+    if (!q.has('shot') && !r3 && !ch6q) document.body.appendChild(eb);
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
-  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? (ch8 ? Math.min(1, Math.max(0.3, (ch8.heat - 500) / 600)) : 0), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  let fireFilm = false;
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
-    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
+    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); if (ch8) { camera.fov *= 0.6; camera.updateProjectionMatrix(); }   // watching from the dark: a long lens keeps Ama at 14 m and still fills the frame
+    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     // sprint: full stick (or Shift) held past 1 s ramps from a run (3.6 m/s) to a hard run (6.5 m/s) over 1.5 s, so the
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
     sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
-    const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
+    const mv = ch6 ? { x: 0, y: 0, z: 0 } : ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     // wading: water slows you; past chest depth (1.1 m) the river stops you (no swimming yet)
     const wet = (x: number, z: number) => Math.max(0, terrain.waterAt(x, z) - terrain.heightAt(x, z));
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); e4?.update(dt, dtReal); if (e5) { e5.update(dt, dtReal); pos.x = e5.eye.x; pos.z = e5.eye.z; } (window as any).__frames = ((window as any).__frames ?? 0) + 1;
+    if (ch8) ch8.clamp(pos);
+    if (fire) { if (!fireFilm && (window as any).__ready) { fireFilm = true; fire.loadFilm(url('fx/')); }
+      if (ch2 && ch2.state === 'caught' && fire.level === 0) fire.set(1, 2.5);   // the caught ember lights the hearth
+      fire.update(dt, look.exposureEv, camera, renderer.domElement.height * camera.projectionMatrix.elements[5] / 2, sky.ev); }
+    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal); ch3?.update(dt, dtReal); e4?.update(dt, dtReal); if (e5) { e5.update(dt, dtReal); pos.x = e5.eye.x; pos.z = e5.eye.z; }
+    ch8?.update(dt, dtReal); ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
+    if (ch5 && ch5.lookT > 0 && ch5.lookAt) { const L = ch5.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw));
+      ctl.yaw += d * Math.min(1, dtReal * 3.2); ctl.pitch += (-Math.atan2(pos.y - L.y, Math.hypot(L.x - pos.x, L.z - pos.z)) * 0.7 - ctl.pitch) * Math.min(1, dtReal * 3); }   // turn toward the new cut
+    (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
-    camera.position.copy(pos);
-    camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); e5?.place(camera); shake(camera, dtReal);
-    if (!fly) sound.update(dtReal, camera, e5 ? e5.still : pos, day ? day.hour : null, powers.holding, echoOn);
+    if (ch6) { ch6.update(dt, dtReal); pos.copy(ch6.frame(camera)); } else { camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); }   // First Fires flies its own strategy camera
+    // Ripple flies its own camera; the world streams (terrain LOD, grass, trees) around it. Once a future is kept the
+    // player stands in that new camp, facing its fire
+    if (ch3 && ch3Drive) { if (ch3.drive(camera, dtReal)) { pos.x = camera.position.x; pos.z = camera.position.z; }
+      else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], st = ch3.standPoint(new THREE.Vector2(camera.position.x, camera.position.z));
+        pos.set(st.x, 0, st.y); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
+        ctl.yaw = Math.atan2(-(S.x - pos.x), -(S.z - pos.z)); ctl.pitch = -0.12; camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); } }
+    e5?.place(camera); shake(camera, dtReal);
+    if (!fly) sound.update(dtReal, camera, ch3Drive ? still : e5 ? e5.still : pos, day ? day.hour : null, powers.holding, echoOn);   // no footsteps while Ripple flies the camera
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
     else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
     // river mirror: trees, reeds and banks reflected (ground cover hidden in the mirror pass: it costs most and barely shows)
-    if (water && !q.has('norefl')) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, litter?.mesh, ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? []),
+    // phones: the mirror pass only runs when river water lies ahead within ~100 m (it re-draws the world: ~5 M triangles
+    // a frame at the camp, 45 m from a river you face away from), and leaves the camp out of the mirror
+    const fwdW = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw));
+    const wetAhead = !lowQ || [6, 14, 24, 36, 50, 66, 84, 100].some((d) => [-0.45, 0, 0.45].some((a) => { const c = Math.cos(a), s = Math.sin(a);
+      const x = pos.x + (fwdW.x * c - fwdW.z * s) * d, z = pos.z + (fwdW.x * s + fwdW.z * c) * d; return terrain.waterAt(x, z) - terrain.heightAt(x, z) > 0.02; }));
+    if (water && !wetAhead) water.refl.on.value = 0;   // no stale mirror on water that comes into view before the next pass
+    if (water && !q.has('norefl') && wetAhead) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, litter?.mesh, ...(lowQ ? [camp?.group] : []), ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? []),
       // phones: near full-detail trees are left out of the river mirror (they were ~4 M triangles a frame in woods by the river)
       ...(lowQ ? scatter?.layers.filter((e) => e.tree).flatMap((e) => e.L.meshes.filter((m) => m.lod === 0).map((m) => m.im)) ?? [] : [])], phone ? 0.3 : 0.5); }
     meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;

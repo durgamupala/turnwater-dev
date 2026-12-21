@@ -14,7 +14,7 @@ const HERDS = [
 // each chapter's own cue; free roam gets the valley piece
 const CUE: Record<string, { id: string; gain: number; at: number; rest: number }> = {
   '1': { id: 'root', gain: 0.55, at: 6, rest: 120 }, '2': { id: 'lesson', gain: 0.5, at: 4, rest: 90 },
-  '4': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '': { id: 'valley', gain: 0.5, at: 25, rest: 150 },
+  '4': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '7': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '8': { id: 'lesson', gain: 0.45, at: 6, rest: 0 }, '3': { id: 'valley', gain: 0.55, at: 2, rest: 0 }, '': { id: 'valley', gain: 0.5, at: 25, rest: 150 },
 };
 
 /** footsteps from distance walked: a step every stride metres (longer when running), surface chosen by the scene */
@@ -35,7 +35,7 @@ const listen = (cam: THREE.Camera) => { const p = cam.position; const e = new TH
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** era I valley: day/night beds by the clock (or the storm), river by distance to water, camp fire, score now and then */
-export function valleySound(o: { ch?: string; storm: boolean; night: boolean; waterAt: (x: number, z: number) => number; fire: THREE.Vector2; woods: (x: number, z: number) => number }) {
+export function valleySound(o: { ch?: string; storm: boolean; night: boolean; waterAt: (x: number, z: number) => number; fire: THREE.Vector2; fireLevel?: () => number; woods: (x: number, z: number) => number }) {
   const steps = new Steps(); let riverT = 0, riverD = 999, t = 0, held = false, echo = false;
   audio.preload(o.storm ? ['amb/storm', 'sfx/thunder_close', 'sfx/lightning_crack', 'sfx/power_hold', 'sfx/power_release', 'sfx/power_hold_loop'] : ['amb/valley_day', 'amb/river', 'sfx/power_hold', ...[1, 2, 3, 4, 5, 6].flatMap((i) => [`sfx/fs_grass_${i}`, `sfx/fs_dirt_${i}`])]);
   const cue = CUE[o.ch ?? ''] ?? CUE['']; audio.preload(['music/' + cue.id, 'amb/herd', ...HERDS.map((h) => `sfx/${h.kind}_1`)]);
@@ -56,7 +56,7 @@ export function valleySound(o: { ch?: string; storm: boolean; night: boolean; wa
         for (const r of [0, 6, 14, 28, 50, 80]) { for (let k = 0; k < (r ? 10 : 1); k++) { const a = (k / 10) * Math.PI * 2; if (o.waterAt(pos.x + Math.cos(a) * r, pos.z + Math.sin(a) * r) > 0.05) { riverD = r; break; } } if (riverD < 999) break; } }
       audio.bed('river', riverD > 90 ? 0 : 0.9 * Math.pow(1 - riverD / 90, 1.6) + (o.storm ? 0 : 0.0001), 1.2);
       const df = Math.hypot(pos.x - o.fire.x, pos.z - o.fire.y);
-      audio.bed('campfire', df > 60 ? 0 : 1.9 * Math.min(1, 5 / Math.max(5, df)) ** 1.2, 0.8);
+      audio.bed('campfire', df > 60 ? 0 : 1.9 * Math.min(1, 5 / Math.max(5, df)) ** 1.2 * (o.fireLevel ? o.fireLevel() : 1), 0.8);   // only while the pit burns (world/campfire.ts)
       // footsteps: in water you wade; at camp and under trees, bare earth; the storm soaks it all; else meadow grass
       const wet = o.waterAt(pos.x, pos.z); const camp = df < 16;
       steps.update(pos, dt, wet > 0.08 ? 'wade' : o.storm || camp || o.woods(pos.x, pos.z) > 0.5 ? 'dirt' : 'grass');

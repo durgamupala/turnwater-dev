@@ -53,7 +53,7 @@ export class LessonChapter {
     Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '16%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.appendChild(c.msg);
     // objective, same place and style as chapters 1 and 4
-    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     document.body.appendChild(c.hud);
     const q = new URLSearchParams(location.search);
     if (q.has('fly')) c.flyT = Number(q.get('fly'));      // shots/tests: the long spark already in the air
@@ -107,12 +107,12 @@ export class LessonChapter {
     // one breath: the ember glow swells and dies
     if (this.emberT >= 0) { this.emberT += dt; const k = this.emberT < 0.6 ? this.emberT / 0.6 : Math.max(0, 1 - (this.emberT - 0.6) / 1.6);
       this.ember.intensity = 0.5 * e * k; (this.glow.material as THREE.MeshBasicMaterial).opacity = 0.8 * k;
-      if (this.emberT > 2.2) { this.emberT = -1; this.say('SO CLOSE'); const on = this.caughtOn ?? undefined; setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch2', outcome: on } })), 3200); } }
+      if (this.emberT > 2.2) { this.emberT = -1; this.say('IT CAUGHT. SOMEONE SAW.'); const on = this.caughtOn ?? undefined; setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch2', outcome: on } })), 3200); } }
   }
   private land() {
     if (this.state === 'watch') return;   // never frozen: just another spark dying on cold ground
     const near = this.tinder.filter((t) => Math.hypot(t.m.root.position.x - this.L.x, t.m.root.position.z - this.L.z) < Math.max(0.12, Math.max(t.m.size.x, t.m.size.z) * 0.45));
-    if (near.length) { const best = near.sort((a, b) => b.dry - a.dry)[0]; this.state = 'caught'; this.emberT = 0; kick(0.3, '#ff9a40'); this.caughtOn = best.id;
+    if (near.length) { const best = near.sort((a, b) => b.dry - a.dry)[0]; this.state = 'caught'; this.emberT = 0; kick(0.7, '#ff9a40'); this.caughtOn = best.id;
       const p = best.m.root.position.clone(); p.y += best.m.size.y * 0.6; this.ember.position.copy(p); this.glow.position.copy(p); }
     else { this.state = 'watch'; this.say('IT DIES ON COLD GROUND. HOLD THE NEXT ONE'); }
   }
