@@ -22,7 +22,7 @@ export const SCENES: Record<string, Scene> = {
     line: 'Walk era I at any hour. Echo shows Highward\u2019s roots in the sky.',
     tips: ['Left thumb walks, right thumb looks. ECHO shows the roots of what this place becomes.', 'The day turns on its own. Come back at dusk.', 'The river is real water: wading slows you, deep water stops you.'],
     hints: ['move', 'look', 'echo'] },
-  e3c1: { q: 'view=world&region=coast&ch=e3&camp=0&tribe=0&echo=0&time=late_afternoon&at=462,-122&look=8,-3', kicker: 'Era III', name: 'The Coast That Isn\u2019t Yet',
+  e3c1: { q: 'view=world&region=coast&ch=e3&camp=0&tribe=0&echo=0&time=late_afternoon&at=509,-136&look=-12,-4', kicker: 'Era III', name: 'The Coast That Isn\u2019t Yet',
     line: 'The tide has the boat. Hold it, and see the ship it could become.',
     tips: ['HOLD stops the tide. While it is held, tap ECHO to see the ship that isn\u2019t yet.', 'Three places on the shore give what the new ship needs. The tide bar shows how long the boat has.', 'If the boat reaches the rocks, time rewinds. Nothing is lost but a little tide.'],
     hints: ['move', 'look', 'hold', 'echo'] },

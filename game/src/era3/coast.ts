@@ -17,14 +17,14 @@ import type { TimePowers } from '../opening/uninvent';
 // The tide runs out over TIDE s of world time; reaching the rocks rewinds it (no fail state, the floor fallback).
 const TIDE = 110, FIND = 6;
 export const COAST = {
-  start: { x: 462, z: -122 }, look: [8, -3] as [number, number],
-  drift0: { x: 505, z: -205 }, rocks: { x: 392, z: -418 }, beach: { x: 479, z: -160 },
+  start: { x: 509, z: -136 }, look: [-12, -4] as [number, number],
+  drift0: { x: 531, z: -176 }, rocks: { x: 457, z: -312 }, beach: { x: 521, z: -150 },
   sites: [
-    { key: 'trunk', name: 'A STRAIGHT TRUNK', part: 'mast', x: 412, z: -172 },
-    { key: 'hides', name: 'THE DRYING HIDES', part: 'sail', x: 432, z: -62 },
-    { key: 'bronze', name: 'THE BRONZE', part: 'pins', x: 392, z: -108 },
+    { key: 'trunk', name: 'A STRAIGHT TRUNK', part: 'mast', x: 470, z: -176 },
+    { key: 'hides', name: 'THE DRYING HIDES', part: 'sail', x: 484, z: -92 },
+    { key: 'bronze', name: 'THE BRONZE', part: 'pins', x: 452, z: -128 },
   ],
-  sail: [[520, -250], [470, -380], [380, -560], [260, -760], [120, -980]] as [number, number][],
+  sail: [[538, -168], [556, -240], [560, -330], [520, -480], [430, -640], [300, -860], [150, -1100]] as [number, number][],
 };
 export const COAST_CLEAR = [...COAST.sites.map((s) => ({ x: s.x, z: s.z, r: 7 })), { x: COAST.start.x, z: COAST.start.z, r: 9 }];
 type Phase = 'drift' | 'turn' | 'choice' | 'sail' | 'keep' | 'end';
@@ -65,17 +65,18 @@ export class CoastChapter {
   phase: Phase = 'drift'; p = 0; found = [false, false, false]; t = 0; outcome: string | null = null;
   private seaY = 0; private boat = new THREE.Group(); private hull!: THREE.Object3D; private L = 7; private rig!: THREE.Group;
   private ghost = new THREE.Group(); private ghostRig!: THREE.Group; private ghostT = 0; private ghostK = 0; echoOn = false; held = 0; echoed = false; private rewindT = -1; private rewindFrom = 0;
-  private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.75, 0.45), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  private ghostSolid = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.05, 0.5), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  private ghostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.75, 0.45), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  private ghostSolid = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.05, 0.5), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   private hud = document.createElement('div'); private msg = document.createElement('div'); private msgT = 0; private pins: HTMLDivElement[] = []; private echoBtn = document.createElement('button');
   private panel = document.createElement('div'); private turnT = 0; private turnFrom = new THREE.Vector3(); private endT = 0; private sailS = 0; private shot = new URLSearchParams(location.search).has('shot');
-  private sitesG: THREE.Object3D[] = []; private holdBtn: HTMLElement | null = null;
-  constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number, private camera: THREE.Camera) {}
+  private sitesG: THREE.Object3D[] = []; private rings: THREE.Mesh[] = []; private ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.0, 0.45), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); private holdBtn: HTMLElement | null = null;
+  constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number, private camera: THREE.Camera) {}
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number, camera: THREE.Camera, _dom: HTMLElement) {
     const c = new CoastChapter(terrain, powers, ev, camera); c.seaY = (terrain.info as any).sea?.level_m ?? 0;
     const g = (x: number, z: number) => terrain.heightAt(x, z);
-    const place = (o: THREE.Object3D, x: number, z: number, yaw = 0, sink = 0) => { o.position.set(x, g(x, z) - sink, z); o.rotation.y = yaw; o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true; } }); c.group.add(o); return o; };
+    const place = (o: THREE.Object3D, x: number, z: number, yaw = 0, sink = 0) => { o.updateMatrixWorld(true); const lift = -new THREE.Box3().setFromObject(o).min.y + o.position.y;
+      o.position.set(x, g(x, z) - sink + (Number.isFinite(lift) ? lift : 0), z); o.rotation.y = yaw; o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true; } }); c.group.add(o); return o; };
     const [boat, rack, wind, pit, knife, bowl, quern, basket] = await Promise.all(['era2_plankboat', 'drying_rack', 'windbreak_hide', 'stone_fire_pit', 'bronze_knife', 'clay_bowl_fired', 'quern', 'reed_basket'].map((id) => loadModel(id)));
     // the hull: long axis on local z
     const sx = boat.size.x, sz = boat.size.z; c.hull = boat.root; if (sx > sz) boat.root.rotation.y = Math.PI / 2; c.L = Math.max(sx, sz);
@@ -93,13 +94,18 @@ export class CoastChapter {
     c.ghost.add(gh, c.ghostRig); c.ghost.scale.setScalar(1.35); c.ghost.visible = false; c.group.add(c.ghost);
     // the shore places
     const S = COAST.sites;
-    try { const tr = await glb(url('scatter/dead_tree_trunk.glb')); tr.traverse((o) => { if (/LOD[12]$/.test(o.name)) o.visible = false; }); c.sitesG[0] = place(tr, S[0].x, S[0].z, 0.7, 0.05); } catch { c.sitesG[0] = new THREE.Group(); }
+    // the straight trunk: a tall pine standing alone on the slope (scatter scan), and a felled one already trimmed beside it
+    try { const [fir, log] = await Promise.all([glb(url('scatter/fir_tree_01.glb')), glb(url('scatter/dead_tree_trunk.glb'))]);
+      for (const m of [fir, log]) m.traverse((o) => { if (/LOD[12]$/.test(o.name)) o.visible = false; });
+      fir.scale.setScalar(1.25); c.sitesG[0] = place(fir, S[0].x, S[0].z, 0.7, 0.1); place(log, S[0].x + 2.6, S[0].z + 1.8, 2.1, 0.05); } catch { c.sitesG[0] = new THREE.Group(); }
     { const gr = new THREE.Group(); gr.position.set(S[1].x, 0, S[1].z); c.sitesG[1] = gr;
       place(rack.root, S[1].x, S[1].z, 0.4); place(wind.root, S[1].x + 3.2, S[1].z + 2.1, 0.4 + Math.PI * 0.85);
       place(basket.root.clone(true), S[1].x - 1.4, S[1].z + 1.6, 1.1); }
     { place(pit.root, S[2].x, S[2].z, 0.3, 0.02); const k = knife.root; k.rotation.set(0, 0, 0); place(k, S[2].x + 1.1, S[2].z + 0.9, 2.2); k.position.y += 0.005;
       place(bowl.root, S[2].x - 1.0, S[2].z + 1.0, 0); place(bowl.root.clone(true), S[2].x - 1.35, S[2].z + 0.75, 1); place(quern.root, S[2].x + 0.6, S[2].z - 1.6, 0.5);
       c.sitesG[2] = new THREE.Object3D(); c.sitesG[2].position.set(S[2].x, 0, S[2].z); }
+    // each place wears a faint ring of Echo light once the ship has been seen (they read from the start)
+    for (const st of S) { const r = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.6, 48), c.ringMat); r.rotation.x = -Math.PI / 2; r.position.set(st.x, g(st.x, st.z) + 0.15, st.z); r.visible = false; c.group.add(r); c.rings.push(r); }
     // the rocks the tide drives at: mossy scanned boulders breaking the surface off the point
     try { const rk = await glb(url('scatter/rock_moss_set_01.glb')); rk.traverse((o) => { if (/LOD[12]$/.test(o.name)) o.visible = false; });
       const R = COAST.rocks; [[0, 0, 3.2, 0], [5, 4, 2.4, 1.2], [-4, 6, 2.0, 2.3], [7, -3, 1.6, 0.6]].forEach(([dx, dz, s, yaw]) => { const r = rk.clone(true); r.scale.setScalar(s); place(r, R.x + dx, R.z + dz, yaw); r.position.y = Math.max(r.position.y, c.seaY - 1.6 * s * 0.5); }); } catch { /* the rocks read from the shore without them */ }
@@ -116,7 +122,7 @@ export class CoastChapter {
     c.panel.append(btn('STRIP THE OLD BOAT', 'Build the ship that isn\u2019t yet. If it fails, there is no boat.', 'strip'), btn('KEEP IT SAFE', 'Pull the boat high. The sail waits for another age.', 'keep'));
     if (!c.shot) document.body.append(c.hud, c.echoBtn); document.body.append(c.msg, c.panel);
     c.holdBtn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Hold') as HTMLElement ?? null;
-    c.p = 0.06; c.placeBoat(c.p); c.drawHud();
+    c.p = 0.06; c.placeBoat(c.p); c.drawHud(); (window as any).__COAST = COAST;
     if (!c.shot) setTimeout(() => c.say('THE TIDE HAS TAKEN THE BOAT'), 900);
     return c;
   }
@@ -162,7 +168,7 @@ export class CoastChapter {
   update(pos: THREE.Vector3, dt: number, dtReal: number) {
     this.t += dt; const held = this.powers.scale < 0.3; const tr = performance.now() / 1000;
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
-    this.drawPins(pos);
+    this.drawPins(pos); this.rings.forEach((r, i) => { r.visible = this.echoed && !this.found[i] && this.phase === 'drift'; r.scale.setScalar(1 + 0.08 * Math.sin(tr * 2 + i)); }); this.ringMat.color.setRGB(1.4, 1.0, 0.45).multiplyScalar(Math.pow(2, -this.ev()) * 0.6);
     if (this.phase === 'drift') {
       if (held) { this.held += dtReal; if (this.held > 0.8 && this.echoBtn.style.display === 'none') { this.echoBtn.style.display = 'block'; this.say('HELD. NOW ECHO: SEE WHAT IT COULD BE', 4.5); } }
       else if (!this.held && !this.hinted && this.t > 3.5) { this.hinted = true; this.say('HOLD TIME', 4); }
@@ -190,7 +196,7 @@ export class CoastChapter {
     if (this.rig.visible) billow(this.rig, this.t, this.phase === 'sail' ? 1 : 0.2);
     // the ghost: Echo shows it running out of the loch on the wind, again and again; found parts burn brighter
     this.ghostK += ((this.echoOn || this.phase === 'choice' ? 1 : 0) - this.ghostK) * Math.min(1, dtReal * 2.5);
-    this.ghost.visible = this.ghostK > 0.01 && this.phase !== 'sail' && this.phase !== 'end'; this.ghostMat.opacity = 0.42 * this.ghostK; this.ghostSolid.opacity = 0.75 * this.ghostK;
+    this.ghost.visible = this.ghostK > 0.01 && this.phase !== 'sail' && this.phase !== 'end'; const ek = Math.pow(2, -this.ev()); this.ghostMat.color.setRGB(1.0, 0.62, 0.22).multiplyScalar(ek * 0.9); this.ghostSolid.color.setRGB(1.0, 0.78, 0.4).multiplyScalar(ek * 1.6); this.ghostMat.opacity = 0.5 * this.ghostK; this.ghostSolid.opacity = 0.85 * this.ghostK;
     if (this.ghost.visible) { this.ghostT = this.phase === 'choice' ? 0.04 : (this.ghostT + dtReal / 26) % 1; const [gp, gy] = this.along(this.ghostT); this.ghost.position.set(gp.x, this.seaY, gp.z); this.ghost.rotation.y = gy;
       this.ghost.rotation.z = Math.sin(tr * 0.9) * 0.08; billow(this.ghostRig, tr, 1);
       this.ghostRig.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const i = COAST.sites.findIndex((s) => s.part === m.name); m.material = i >= 0 && this.found[i] ? this.ghostSolid : this.ghostMat; }); }
