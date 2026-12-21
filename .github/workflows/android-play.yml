@@ -1,0 +1,38 @@
+name: Turnwater Android (unsigned AAB + APK)
+on:
+  push:
+    branches: [claude/project-thread-z9n4mw]
+    paths: ['android/**', '.github/workflows/android-play.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Build release bundle and APK (unsigned)
+        working-directory: android
+        run: gradle --no-daemon :app:bundleRelease :app:assembleRelease 2>&1 | tee build.log
+      - name: Collect outputs
+        if: always()
+        run: |
+          mkdir -p android/out
+          cp android/build.log android/out/ || true
+          cp android/app/build/outputs/bundle/release/*.aab android/out/turnwater-unsigned.aab || true
+          cp android/app/build/outputs/apk/release/*.apk android/out/turnwater-unsigned.apk || true
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp $BT/lib/apksigner.jar android/out/ || true
+          cp $BT/zipalign android/out/ || true
+          echo "$BT ${GITHUB_SHA}" > android/out/info.txt
+          ls -la android/out
+      - name: Commit outputs back
+        if: always()
+        run: |
+          git config user.name "turnwater-ci"; git config user.email "ci@turnwater.app"
+          git add -f android/out
+          git commit -m "android: build outputs for ${GITHUB_SHA::8} [skip ci]" || exit 0
+          git push

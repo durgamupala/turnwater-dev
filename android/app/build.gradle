@@ -1,0 +1,37 @@
+// Turnwater for Google Play: a Trusted Web Activity that opens https://turnwater.app/play/
+// full screen in the player's Chrome (WebGL2, WebAudio, GPU), so phones get the same
+// build as the web launch and every web update reaches the app with no store update.
+plugins { id 'com.android.application' }
+
+def twaHost = 'turnwater.app'
+def twaStart = 'https://turnwater.app/play/?src=android'
+
+android {
+    namespace 'com.wavecairn.turnwater'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.wavecairn.turnwater'
+        minSdk 24
+        targetSdk 36
+        // Never use 13 in a version code or name (owner rule).
+        versionCode 1
+        versionName '1.0.0'
+        manifestPlaceholders = [hostName: twaHost, defaultUrl: twaStart]
+        resValue 'string', 'appName', 'Turnwater'
+        resValue 'string', 'launcherName', 'Turnwater'
+        resValue 'string', 'providerAuthority', 'com.wavecairn.turnwater.fileprovider'
+        resValue 'string', 'assetStatements', '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "web", "site": "https://' + twaHost + '"}}]'
+    }
+    // Release outputs are left UNSIGNED here on purpose: the upload key never leaves
+    // the owner's private project files; tools/sign.sh signs them.
+    buildTypes {
+        release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    bundle { language { enableSplit = false } }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}
