@@ -69,6 +69,12 @@ hairf = (lum < float(opt('--luma', '0.3'))) & (sat < 0.35) & (wH[T].min(1) > flo
 Fr = to_rest(V[T].mean(1)); hcx = np.median(fh[:, :2], 0); SR = float(opt('--shoulder-r', '0.2'))
 sh_hair = (lum < float(opt('--sh-luma', '0.26'))) & (sat < 0.3) & ~hairf & (np.linalg.norm(Fr[:, :2] - hcx, axis=1) < SR) & (Fr[:, 2] > zc - 0.3) & ~in_face(V[T].mean(1))
 hairf |= sh_hair; rep['shoulder_hair_faces'] = int(sh_hair.sum())
+# --crown-z D: every Head-led face above the 72nd-pct head height + D (m), not face, is hair whatever its luma: the scan's
+# captured highlights on a dark crown failed the luma test and stayed as grey-white flakes between the fibres (band man, 21 Dec)
+CZ = opt('--crown-z', '')
+if CZ:
+  cr = (wH[T].min(1) > 0.5) & (Fr[:, 2] > zb + float(CZ)) & ~in_face(V[T].mean(1)) & (sat < 0.5) & ~hairf
+  hairf |= cr; rep['crown_faces'] = int(cr.sum())
 P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; fn = np.cross(P1 - P0, P2 - P0); area = np.linalg.norm(fn, axis=1) / 2; fn = fn / np.maximum(2 * area[:, None], 1e-12)
 hc = V[T[hairf]].mean(1).mean(0); fn = np.where(((V[T].mean(1) - hc) * fn).sum(1)[:, None] < 0, -fn, fn)   # face out of the head
 idx = np.nonzero(hairf)[0]; rep['hair_faces'] = int(len(idx)); rep['hair_area_m2'] = round(float(area[idx].sum()), 4)
@@ -107,7 +113,16 @@ if SIN > 0 and not ev.modifiers:
 hv_ = np.unique(T[hairf]); vn = np.zeros_like(V); np.add.at(vn, T[hairf].ravel(), np.repeat(fn[hairf], 3, 0)); vn = vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
 co = np.empty(len(so.data.vertices) * 3); so.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
 fd = np.clip((np.abs(Vr[hv_, 0] - xc) - xw) / 0.03 + (Vr[hv_, 1] - (earY - 0.02)) / 0.03, 0, 1)   # 0 at the face edge -> no pull at the hairline
-Mi = np.linalg.inv(M[:3, :3]); co[hv_] -= (vn[hv_] * SIN * fd[:, None]) @ Mi.T; so.data.vertices.foreach_set('co', co.ravel()); so.data.update()
+Mi = np.linalg.inv(M[:3, :3])
+SSM = int(opt('--shell-smooth', '0'))   # the scan's hair shell is jagged thin shards (band man): Laplacian-smooth hair verts (local coords) before the pull
+if SSM > 0:
+  E_ = np.concatenate([T[hairf][:, [0, 1]], T[hairf][:, [1, 2]], T[hairf][:, [2, 0]]]); E_ = np.concatenate([E_, E_[:, ::-1]])
+  mov = np.zeros(len(co), bool); mov[hv_] = True; mov[hv_[fd < 0.99]] = False   # hairline stays
+  for _ in range(SSM):
+    acc = np.zeros_like(co); cnt = np.zeros(len(co)); np.add.at(acc, E_[:, 0], co[E_[:, 1]]); np.add.at(cnt, E_[:, 0], 1)
+    av = acc / np.maximum(cnt, 1)[:, None]; co[mov] = co[mov] * 0.5 + av[mov] * 0.5
+  rep['shell_smooth'] = SSM
+co[hv_] -= (vn[hv_] * SIN * fd[:, None]) @ Mi.T; so.data.vertices.foreach_set('co', co.ravel()); so.data.update()
 src = so.data.materials[0]; sh = src.copy(); sh.name = 'hair_shell'; so.data.materials.append(sh); si = len(so.data.materials) - 1
 bs = next(n for n in sh.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); tex = next(n for n in sh.node_tree.nodes if n.type == 'TEX_IMAGE')
 mul = sh.node_tree.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1.0

@@ -67,6 +67,13 @@ else:
         for pb in o.pose.bones:
           if any(k in pb.name for k in ('thumb', 'index', 'middle', 'ring', 'pinky')):
             pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+            # POSE_FINGERS_CURL deg (21 Dec band man, D hands): rest D fingers are straight and splayed (claw-like read);
+            # a gentle relaxed curl about the bone's local X (sign from POSE_FINGERS_CURL), more on the middle segment
+            cu = float(os.environ.get('POSE_FINGERS_CURL', '0'))
+            if cu:
+              seg = 1.0 if '01' in pb.name else (1.4 if '02' in pb.name else 1.1)
+              if 'thumb' in pb.name: seg *= 0.35
+              pb.rotation_quaternion = _M.Rotation(_m.radians(cu * seg), 4, 'X').to_quaternion()
       ao = float(os.environ.get('POSE_ARM_OUT_DEG', '0'))
       if ao:
         bpy.context.view_layer.update()

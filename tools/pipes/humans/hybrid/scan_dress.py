@@ -236,6 +236,9 @@ if BT0:
   BT0 = float(BT0); BT1 = float(E('DRESS_BAND_T1', '1.0')); BG = float(E('DRESS_BAND_GAP_MM', '3')) / 1000; BOV = float(E('DRESS_BAND_OVER', '0.07'))
   _t = so.data.copy(); _t.transform(so.matrix_world); _sb = bmesh.new(); _sb.from_mesh(_t); bpy.data.meshes.remove(_t); sbv = _BV.FromBMesh(_sb); _sb.free()
   SV = np.array([so.matrix_world @ v.co for v in so.data.vertices]); skd = _KD(SV); AM = arm.matrix_world
+  _do = next((o for o in bpy.data.objects if o.name == 'dress_body'), None); dbv = None
+  if _do is not None:
+    _t = _do.data.copy(); _t.transform(_do.matrix_world); _db = bmesh.new(); _db.from_mesh(_t); bpy.data.meshes.remove(_t); dbv = _BV.FromBMesh(_db); _db.free()
   coat = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_coat_ama_long') and 'sewn' not in o.name)
   M = np.array(coat.matrix_world); co = np.empty(len(coat.data.vertices) * 3); coat.data.vertices.foreach_get('co', co); P = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
   dv = np.zeros(len(P), bool); segs = []
@@ -268,7 +271,9 @@ if BT0:
     for j, tt in enumerate(ts):
       org = h + ax * tt * L
       for k in range(NA):
-        dirv = DV[k]; hs = sbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.12); RS[j, k] = (hs[0] - _V(org.tolist())).length if hs[0] is not None else np.nan
+        dirv = DV[k]; hs = sbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.12)
+        if hs[0] is None and dbv is not None: hs = dbv.ray_cast(_V(org.tolist()), _V(dirv.tolist()), 0.12)   # scan wrist cut away (clasped hands): the D wrist
+        RS[j, k] = (hs[0] - _V(org.tolist())).length if hs[0] is not None else np.nan
         hc = cbv.ray_cast(_V((org + dirv * ((RS[j, k] if RS[j, k] == RS[j, k] else 0.03) + 0.0005)).tolist()), _V(dirv.tolist()), 0.06)
         RC[j, k] = (hc[0] - _V(org.tolist())).length - 0.001 if hc[0] is not None else np.nan
     # rays that missed or caught a stray scan flap made spikes (v7v): fill misses from the ring, median + smooth
@@ -452,6 +457,278 @@ if SO:
       vs_ = [v for v in _b.verts if (Mw @ v.co).z > zf and not v.is_boundary]
       for _ in range(SSM): bmesh.ops.smooth_vert(_b, verts=vs_, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
       _b.to_mesh(o.data); _b.free(); o.data.update(); print('DRESS shoe smooth', len(vs_), flush=True)
+# NECK WRAP (21 Dec, band man: the scan throat is torn where the black sweater collar met the jaw and the D neck under it
+# shows a jagged seam). A soft hide wrap round the neck, from inside the tunic collar to just under the jaw, over the
+# outermost body surface (scan or D) + DRESS_NECKWRAP_GAP_MM, rolled top edge, weights from the D body (it rides the neck).
+if E('DRESS_NECKWRAP', '0') == '1':
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  from scipy.spatial import cKDTree as _KD
+  from scipy.ndimage import median_filter as _mf, uniform_filter1d as _u1
+  AM = arm.matrix_world; bb = arm.data.bones['neck_01']; h = np.array(AM @ bb.head_local); tl = np.array(AM @ arm.data.bones['Head'].head_local)
+  d = tl - h; L = np.linalg.norm(d); ax = d / L; u = np.cross(ax, [0, 1.0, 0]); u /= np.linalg.norm(u); w = np.cross(ax, u)
+  bms = bmesh.new()
+  for o in bpy.data.objects:
+    if o.type == 'MESH' and (o.name == 'dress_body' or o.name.endswith('_scan')):   # dress_body has no neck (Head/neck_01 dropped): the scan throat, before its cut, is the neck surface
+      t_ = o.data.copy(); t_.transform(o.matrix_world); bms.from_mesh(t_); bpy.data.meshes.remove(t_)
+  bv = _BV.FromBMesh(bms); bms.free()
+  T0 = float(E('DRESS_NECKWRAP_T0', '-0.25')); T1 = float(E('DRESS_NECKWRAP_T1', '0.8')); NA = 72; RW = 14; G = float(E('DRESS_NECKWRAP_GAP_MM', '3')) / 1000
+  # scan throat faces in the wrap zone that are not face/jaw (Head weight under DRESS_NECKWRAP_HEADW) go
+  so_ = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_scan')); Ms_ = np.array(so_.matrix_world)
+  sc_ = np.empty(len(so_.data.vertices) * 3); so_.data.vertices.foreach_get('co', sc_); sc_ = sc_.reshape(-1, 3) @ Ms_[:3, :3].T + Ms_[:3, 3]
+  hgi = {g.index for g in so_.vertex_groups if g.name == 'Head'}; hw = np.zeros(len(sc_))
+  for v in so_.data.vertices: hw[v.index] = sum(g.weight for g in v.groups if g.group in hgi)
+  t_s = (sc_ - h) @ ax / L; r_s = np.linalg.norm(sc_ - (h + np.outer(t_s * L, ax)), axis=1)
+  gone = (t_s > T0) & (t_s < float(E('DRESS_NECKWRAP_T1F', '1.05')) + 0.02) & (r_s < 0.12) & (hw < float(E('DRESS_NECKWRAP_HEADW', '0.6')))
+  _b = bmesh.new(); _b.from_mesh(so_.data); _b.verts.ensure_lookup_table()
+  _b.faces.ensure_lookup_table(); dfs = [f for f in _b.faces if all(gone[v.index] for v in f.verts)]
+  _gone = np.zeros(len(_b.faces), bool); _gone[[f.index for f in dfs]] = True
+  if 'UA_left' in globals() and len(UA_left) == len(_gone): UA_left = UA_left[~_gone]
+  bmesh.ops.delete(_b, geom=dfs, context='FACES'); _b.to_mesh(so_.data); _b.free(); so_.data.update()
+  print('DRESS neck wrap: scan throat faces cut', len(dfs), flush=True)
+  for bo_ in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_back')]:   # the rig's ragged neck backing flaps stood out through the wrap
+    Mb = np.array(bo_.matrix_world); bc_ = np.empty(len(bo_.data.vertices) * 3); bo_.data.vertices.foreach_get('co', bc_); bc_ = bc_.reshape(-1, 3) @ Mb[:3, :3].T + Mb[:3, 3]
+    tb = (bc_ - h) @ ax / L; rb = np.linalg.norm(bc_ - (h + np.outer(tb * L, ax)), axis=1); gb_ = (tb > T0) & (tb < float(E('DRESS_NECKWRAP_T1F', '1.05')) + 0.02) & (rb < 0.12)
+    _b = bmesh.new(); _b.from_mesh(bo_.data); _b.verts.ensure_lookup_table(); dfb = [f for f in _b.faces if all(gb_[v.index] for v in f.verts)]
+    bmesh.ops.delete(_b, geom=dfb, context='FACES'); _b.to_mesh(bo_.data); _b.free(); bo_.data.update(); print('DRESS neck wrap: backing faces cut', bo_.name, len(dfb), flush=True)
+  # JAW BRIDGE (DRESS_JAW_BRIDGE_MM, band man 21 Dec): the scan face ends in a cut rim along the jaw that floats over the D
+  # neck (a dark slot + bright rim line). D neck verts near that rim are pushed out along their normal up to the rim
+  # (max BRIDGE mm, faded over DRESS_JAW_BRIDGE_CM), so the neck skin rises to meet the jaw like a real under-jaw.
+  JB = float(E('DRESS_JAW_BRIDGE_MM', '0')) / 1000
+  if JB > 0:
+    _b = bmesh.new(); _b.from_mesh(so_.data); _b.verts.ensure_lookup_table()
+    bi = np.array([v.index for v in _b.verts if v.is_boundary], int); _b.free()
+    sc2 = np.empty(len(so_.data.vertices) * 3); so_.data.vertices.foreach_get('co', sc2); sc2 = sc2.reshape(-1, 3) @ Ms_[:3, :3].T + Ms_[:3, 3]
+    hw2 = np.zeros(len(sc2))
+    for v in so_.data.vertices: hw2[v.index] = sum(g.weight for g in v.groups if g.group in hgi)
+    tb_ = (sc2[bi] - h) @ ax / L; rb_ = np.linalg.norm(sc2[bi] - (h + np.outer(tb_ * L, ax)), axis=1)
+    bi = bi[(tb_ > T0) & (tb_ < 1.3) & (rb_ < 0.13) & (hw2[bi] > 0.3)]
+    if len(bi):   # the scan is unwelded: UV-seam copies are 'boundary' too; a true rim vertex has no coincident twin
+      _kt = _KD(sc2); _cnt = np.array([len(x) for x in _kt.query_ball_point(sc2[bi], 1e-4)]); bi = bi[_cnt <= 1]
+    db_ = next(o for o in bpy.data.objects if o.name == 'dress_body'); Md = np.array(db_.matrix_world)
+    dc = np.empty(len(db_.data.vertices) * 3); db_.data.vertices.foreach_get('co', dc); dc = dc.reshape(-1, 3); dw = dc @ Md[:3, :3].T + Md[:3, 3]
+    dn = np.empty(len(db_.data.vertices) * 3); db_.data.vertices.foreach_get('normal', dn); dn = dn.reshape(-1, 3) @ Md[:3, :3].T; dn /= np.maximum(np.linalg.norm(dn, axis=1, keepdims=True), 1e-9)
+    FC = float(E('DRESS_JAW_BRIDGE_CM', '2.5')) / 100; nmv = 0
+    if len(bi):
+      kb = _KD(sc2[bi]); dd_, ii_ = kb.query(dw, k=1)
+      sel = dd_ < FC
+      need = ((sc2[bi][ii_] - dw) * dn).sum(1)
+      push = np.clip(need, 0, JB) * np.clip(1 - dd_ / FC, 0, 1) ** 1.5 * sel
+      dw2 = dw + dn * push[:, None]; nmv = int((push > 0.0005).sum())
+      dl = (dw2 - Md[:3, 3]) @ np.linalg.inv(Md[:3, :3]).T; db_.data.vertices.foreach_set('co', dl.ravel()); db_.data.update()
+    print('DRESS jaw bridge rim verts', len(bi), 'D verts pushed', nmv, flush=True)
+  if E('DRESS_NECKWRAP_CUTONLY', '0') != '1':   # CUTONLY: the wear pipeline's hide_necktube (cut from the D neck envelope) covers the throat instead
+    # rings in world z planes (the neck tilts forward, axis-normal rings ran under the throat): per angle the top follows
+    # the underside of the face/skull (lowest Head-led scan point in that sector) + DRESS_NECKWRAP_TUCK_MM
+    hsel = hw >= 0.6; HP = sc_[hsel]; zb0 = float(h[2]) + T0 * L
+    def axc(z):   # neck axis point at height z
+      z = np.asarray(z, float); f_ = (z - h[2]) / max(1e-6, ax[2]); return h + np.multiply.outer(f_, ax)
+    # the neck_01 axis runs down the spine, far behind the throat: centre the rings on the neck cross-section instead
+    # (mid of the +-x and +-y surface hits per height), else a sector spike cap pulled the throat front back inside the neck
+    _zs = np.linspace(zb0, zb0 + 0.13, 14); _cs = []
+    for z_ in _zs:
+      o_ = axc(z_); c_ = o_.copy()
+      for ci, dv_ in ((0, np.array([1.0, 0, 0])), (1, np.array([0, 1.0, 0]))):
+        hp = bv.ray_cast(_V((o_ + dv_ * 0.15).tolist()), _V((-dv_).tolist()), 0.3); hm = bv.ray_cast(_V((o_ - dv_ * 0.15).tolist()), _V(dv_.tolist()), 0.3)
+        if hp[0] is not None and hm[0] is not None: c_[ci] = 0.5 * (hp[0][ci] + hm[0][ci])
+      _cs.append(c_)
+    _cs = np.array(_cs); _cs[:, 0] = _u1(_cs[:, 0], 5, mode='nearest'); _cs[:, 1] = _u1(_cs[:, 1], 5, mode='nearest')
+    print('DRESS neck wrap centre shift mm', np.round((_cs - np.array([axc(z_) for z_ in _zs]))[:, :2] * 1000).astype(int)[::3].tolist(), flush=True)
+    def axc(z):
+      z = np.asarray(z, float); out = np.stack([np.interp(z, _zs, _cs[:, 0]), np.interp(z, _zs, _cs[:, 1]), z], -1); return out
+    ang_h = np.arctan2(HP[:, 1] - axc(HP[:, 2])[:, 1] if HP.ndim == 2 else 0, HP[:, 0] - axc(HP[:, 2])[:, 0]) if len(HP) else np.zeros(0)
+    rad_h = np.hypot(HP[:, 1] - axc(HP[:, 2])[:, 1], HP[:, 0] - axc(HP[:, 2])[:, 0]) if len(HP) else np.zeros(0)
+    ZT = np.zeros(NA)
+    for k in range(NA):
+      a = 2 * np.pi * k / NA - np.pi; dd = np.abs((ang_h - a + np.pi) % (2 * np.pi) - np.pi)
+      m_ = (dd < np.pi / 18) & (rad_h < 0.12) & (HP[:, 2] > zb0) if len(HP) else np.zeros(0, bool)
+      ZT[k] = float(np.percentile(HP[m_, 2], 2)) if m_.sum() > 3 else np.nan
+    okz = ZT == ZT; ZT[~okz] = np.median(ZT[okz]); ZT = np.minimum(ZT, np.median(ZT) + float(E('DRESS_NECKWRAP_ZCAP_MM', '30')) / 1000)   # the cut under-jaw left the front sectors reading the face (spike)
+    ZT = _u1(_mf(ZT, size=7, mode='wrap'), 5, mode='wrap') + float(E('DRESS_NECKWRAP_TUCK_MM', '4')) / 1000
+    print('DRESS neck wrap zb0', round(zb0,3), 'ZT-zb0 mm by 45deg', [int((ZT[k]-zb0)*1000) for k in range(0, NA, 9)], 'h', np.round(h,3), 'ax', np.round(ax,2), flush=True)
+    R = np.zeros((RW, NA)); ZZ = np.zeros((RW, NA))
+    for j in range(RW):
+      for k in range(NA):
+        a = 2 * np.pi * k / NA - np.pi; dv = np.array([np.cos(a), np.sin(a), 0.0]); z = zb0 + (j / (RW - 1)) * (ZT[k] - zb0); ZZ[j, k] = z; org = axc(z)
+        hit = bv.ray_cast(_V((org + dv * 0.15).tolist()), _V((-dv).tolist()), 0.15); R[j, k] = (hit[0] - _V(org.tolist())).length if hit[0] is not None else np.nan
+    for j in range(RW):
+      ok = R[j] == R[j]; R[j][~ok] = np.median(R[j][ok]) if ok.any() else 0.07
+    R = np.minimum(R, _mf(R, size=(1, 11), mode='wrap') * 1.12)   # spike cap per angle window (a row-median cap pulled the throat front inside the neck: the neck_01 axis runs down the spine, the throat is far from it)
+    R = _u1(_mf(R, size=(3, 9), mode='nearest'), 7, axis=1, mode='wrap'); R = np.maximum.accumulate(R[::-1], axis=0)[::-1] * 0 + _u1(R, 3, axis=0, mode='nearest')
+    V = []; F = []
+    for j in range(RW):
+      s_ = j / (RW - 1); roll = 0.003 * np.exp(-((1 - s_) / 0.12) ** 2)
+      for k in range(NA):
+        a = 2 * np.pi * k / NA - np.pi; dv = np.array([np.cos(a), np.sin(a), 0.0])
+        V.append(axc(ZZ[j, k]) + dv * (R[j, k] + G + roll + 0.0015 * np.sin(a * 5 + j * 0.9)))
+    for j in range(RW - 1):
+      for k in range(NA): F.append((j * NA + k, j * NA + (k + 1) % NA, (j + 1) * NA + (k + 1) % NA, (j + 1) * NA + k))
+    me = bpy.data.meshes.new('hide_neckwrap'); me.from_pydata([tuple(v) for v in V], [], F); me.update()
+    uvl = me.uv_layers.new(name='UVMap')
+    for p_ in me.polygons:
+      p_.use_smooth = True
+      for li, vi in zip(p_.loop_indices, p_.vertices): uvl.data[li].uv = ((vi % NA) / NA, ((vi // NA) / RW) * 0.25)
+    coat = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_coat_ama_long') and 'cuff' not in o.name)
+    me.materials.append(coat.data.materials[0])
+    ob = bpy.data.objects.new('hide_neckwrap', me); bpy.context.scene.collection.objects.link(ob)
+    db = next(o for o in bpy.data.objects if o.name == 'dress_body'); DV_ = np.array([db.matrix_world @ v.co for v in db.data.vertices]); kd = _KD(DV_)
+    gn = {g.index: g.name for g in db.vertex_groups}; _, nn = kd.query(np.array(V), k=6); acc = {}
+    for vi, row in enumerate(nn):
+      wd = {}
+      for si in row:
+        for g in db.data.vertices[int(si)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 6
+      for nm_, wv in wd.items():
+        if wv > 0.01: acc.setdefault(nm_, []).append((vi, wv))
+    for nm_, lst in acc.items():
+      vg = ob.vertex_groups.new(name=nm_)
+      for vi, wv in lst: vg.add([vi], wv, 'REPLACE')
+    sdm = ob.modifiers.new('sd', 'SOLIDIFY'); sdm.thickness = 0.0025; sdm.offset = 1.0; sdm.use_rim = True
+    bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='sd')
+    ob.modifiers.new('arm', 'ARMATURE').object = arm; _mw = ob.matrix_world.copy(); ob.parent = arm; ob.matrix_world = _mw
+    print('DRESS neck wrap front R mm', [int(R[j, NA // 4] * 1000) for j in range(RW)], flush=True); print('DRESS neck wrap', len(V), 'R mm', np.round(np.median(R, axis=1) * 1000).astype(int).tolist(), flush=True)
+# MOCCASIN (21 Dec, face thread rounds 8-9 + my reviewer: the shoe-last moccasin read as a felt bootie - straight tube
+# shaft, featureless vamp). Real one-piece moccasin cues built on the shoe: a raised U vamp seam over the toe with
+# thong stitches across it, a fold-down ankle flap with an uneven cut edge, and a thong tie round the ankle over the
+# flap (knot + two short tails on the outer side). All joined into the shoe; weights from the nearest shoe vertices.
+if E('DRESS_MOC', '0') == '1':
+  from mathutils.bvhtree import BVHTree as _BV
+  from mathutils import Vector as _V
+  from scipy.spatial import cKDTree as _KD
+  sh = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_shoes') and 'wrap' not in o.name), None)
+  thong = next((m_ for m_ in bpy.data.materials if 'boot_leather' in m_.name or 'thong' in m_.name), None)
+  if sh is not None:
+    AM = arm.matrix_world; M = np.array(sh.matrix_world)
+    co = np.empty(len(sh.data.vertices) * 3); sh.data.vertices.foreach_get('co', co); SP = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    _cx = float((AM @ arm.data.bones['pelvis'].head_local).x)
+    gn = {g.index: g.name for g in sh.vertex_groups}; skd = _KD(SP)
+    def wts(pts):
+      _, nn = skd.query(np.asarray(pts), k=4); out = []
+      for row in nn:
+        wd = {}
+        for si in row:
+          for g in sh.data.vertices[int(si)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 4
+        out.append(wd)
+      return out
+    def tube(path, rad, flat=None, nseg=8, closed=False):
+      """tube verts/faces along a polyline; flat: per-point normal to squash the section along (strap)"""
+      V = []; F = []; n = len(path)
+      for i in range(n):
+        t = path[(i + 1) % n] - path[i - 1] if closed else path[min(i + 1, n - 1)] - path[max(i - 1, 0)]
+        t = t / (np.linalg.norm(t) + 1e-9); a = flat[i] if flat is not None else np.cross(t, [0, 0, 1.0])
+        a = a - t * (a @ t); a /= np.linalg.norm(a) + 1e-9; b = np.cross(t, a)
+        r_ = rad[i] if np.ndim(rad) else rad
+        for k in range(nseg):
+          th = 2 * np.pi * k / nseg; V.append(path[i] + (a * np.cos(th) * (0.45 if flat is not None else 1.0) + b * np.sin(th)) * r_)
+      for i in range(n if closed else n - 1):
+        for k in range(nseg): F.append((i * nseg + k, i * nseg + (k + 1) % nseg, ((i + 1) % n) * nseg + (k + 1) % nseg, ((i + 1) % n) * nseg + k))
+      if not closed:
+        F.append(tuple(range(nseg))[::-1]); F.append(tuple((n - 1) * nseg + k for k in range(nseg)))
+      return V, F
+    parts = []   # (verts, faces, material)
+    for sd in ('l', 'r'):
+      sg = 1 if sd == 'l' else -1
+      side = (SP[:, 0] - _cx) * sg > 0
+      if (AM @ arm.data.bones['foot_' + sd].head_local).x < _cx: side = ~side if sd == 'l' else side
+      S_ = SP[side]
+      if len(S_) < 50: continue
+      _b = bmesh.new(); _t = sh.data.copy(); _t.transform(sh.matrix_world); _b.from_mesh(_t); bpy.data.meshes.remove(_t)
+      fx = float((AM @ arm.data.bones['foot_' + sd].head_local).x)
+      bmesh.ops.delete(_b, geom=[v for v in _b.verts if abs(v.co.x - fx) > 0.09], context='VERTS'); bv = _BV.FromBMesh(_b); _b.free()
+      H = np.array(AM @ arm.data.bones['foot_' + sd].head_local); B = np.array(AM @ arm.data.bones['ball_' + sd].head_local)
+      f = B - H; f[2] = 0; f /= np.linalg.norm(f); s = np.cross([0, 0, 1.0], f)
+      T = S_[np.argmax((S_ - H) @ f)]; Lt = float((T - B) @ f)
+      nearB = np.abs((S_ - B) @ f) < 0.01; hw = float(np.abs((S_[nearB] - B) @ s).max()) if nearB.any() else 0.045
+      zt = float(S_[:, 2].max())
+      # 1) U vamp seam: oval over the toe box, legs running back past the ball
+      a_ = max(0.02, Lt - float(E('DRESS_MOC_TIP_CM', '1.4')) / 100); w_ = hw * float(E('DRESS_MOC_W', '0.55'))
+      plan = []
+      for u in np.linspace(-0.035, 0, 6)[:-1]: plan.append(B + f * u - s * w_)
+      for th in np.linspace(-np.pi / 2, np.pi / 2, 25): plan.append(B + f * (a_ * np.cos(th)) + s * (w_ * np.sin(th)))
+      for u in np.linspace(0, -0.035, 6)[1:]: plan.append(B + f * u + s * w_)
+      path = []; nrm = []
+      for p in plan:
+        hit = bv.ray_cast(_V((p[0], p[1], zt + 0.05)), _V((0, 0, -1)), 0.2)
+        if hit[0] is None: continue
+        path.append(np.array(hit[0]) + np.array(hit[1]) * 0.0009); nrm.append(np.array(hit[1]))
+      if len(path) > 8:
+        path = np.array(path); nrm = np.array(nrm)
+        from scipy.ndimage import uniform_filter1d as _u1
+        path = _u1(path, 3, axis=0, mode='nearest'); nrm = _u1(nrm, 3, axis=0, mode='nearest')
+        V, F = tube(path, 0.0019, flat=nrm, nseg=10); parts.append((V, F, 'shoe'))
+        # thong stitches across the seam every DRESS_MOC_PITCH mm
+        cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); pitch = float(E('DRESS_MOC_PITCH', '6')) / 1000
+        for d_ in np.arange(pitch / 2, cum[-1], pitch):
+          i = int(np.searchsorted(cum, d_)) - 1; i = max(0, min(i, len(path) - 2)); q = path[i]; t = path[i + 1] - path[i]; t /= np.linalg.norm(t) + 1e-9
+          n_ = nrm[i] / (np.linalg.norm(nrm[i]) + 1e-9); x = np.cross(n_, t); x /= np.linalg.norm(x) + 1e-9
+          seg = [q + n_ * 0.0012 + x * u for u in np.linspace(-0.0032, 0.0032, 4)]
+          V, F = tube(np.array(seg), 0.0008, nseg=6); parts.append((V, F, 'thong'))
+      # 2) fold-down ankle flap round the collar + 3) thong tie over it
+      ca = np.array(AM @ arm.data.bones['calf_' + sd].tail_local)   # ankle point on the calf axis
+      top = S_[S_[:, 2] > zt - 0.006]; cen = np.array([top[:, 0].mean(), top[:, 1].mean()])
+      NA = 72; FL = float(E('DRESS_MOC_FLAP_CM', '2.4')) / 100; rows = 7; rng_ = np.random.default_rng(3 if sd == 'l' else 5)
+      cut = 1 + 0.18 * np.sin(np.arange(NA) * 2 * np.pi / NA * 3 + rng_.uniform(0, 6)) + 0.08 * rng_.standard_normal(NA); cut = _u1(cut, 5, mode='wrap')
+      RR = np.zeros(NA)
+      for k in range(NA):
+        th = 2 * np.pi * k / NA; d = np.array([np.cos(th), np.sin(th), 0.0]); o_ = np.array([cen[0], cen[1], zt - 0.004])
+        hit = bv.ray_cast(_V((o_ + d * 0.12).tolist()), _V((-d).tolist()), 0.12); RR[k] = (hit[0] - _V(o_.tolist())).length if hit[0] is not None else np.nan
+      ok = RR == RR; RR[~ok] = np.median(RR[ok]) if ok.any() else 0.05; RR = _u1(RR, 5, mode='wrap')
+      FV = []; FF = []
+      for j in range(rows):
+        tj = j / (rows - 1)
+        for k in range(NA):
+          th = 2 * np.pi * k / NA; d = np.array([np.cos(th), np.sin(th), 0.0])
+          z = zt + 0.0015 - FL * cut[k] * tj; o_ = np.array([cen[0], cen[1], min(z, zt - 0.003)])
+          hit = bv.ray_cast(_V((o_ + d * 0.12).tolist()), _V((-d).tolist()), 0.12)   # the wall flares lower down: measure per row
+          rw = (hit[0] - _V(o_.tolist())).length if hit[0] is not None else RR[k]
+          r = max(RR[k], rw) + 0.0022 + 0.0035 * tj ** 1.3
+          FV.append(np.array([cen[0], cen[1], z]) + d * r)
+      for j in range(rows - 1):
+        for k in range(NA): FF.append((j * NA + k, j * NA + (k + 1) % NA, (j + 1) * NA + (k + 1) % NA, (j + 1) * NA + k))
+      parts.append((FV, FF, 'flap'))
+      zr = zt - FL * 0.45; ring = []
+      for k in range(NA):
+        th = 2 * np.pi * k / NA; d = np.array([np.cos(th), np.sin(th), 0.0])
+        ring.append(np.array([cen[0], cen[1], zr]) + d * (np.linalg.norm((FV[3 * NA + k] - np.array([cen[0], cen[1], FV[3 * NA + k][2]]))[:2]) + 0.0035))
+      V, F = tube(np.array(ring), 0.0014, nseg=6, closed=True); parts.append((V, F, 'thong'))
+      # knot + tails on the outer side
+      ko = np.array([cen[0], cen[1], zr]) + np.array([sg, 0, 0]) * (float(np.interp(0 if sg > 0 else np.pi, np.arange(NA) * 2 * np.pi / NA, RR)) + 0.006)
+      kb = bmesh.new(); bmesh.ops.create_uvsphere(kb, u_segments=10, v_segments=7, radius=0.0042)
+      KV = [ko + np.array(v.co) * np.array([0.8, 1.2, 1.0]) for v in kb.verts]; KF = [tuple(v.index for v in fc.verts) for fc in kb.faces]; kb.free(); parts.append((KV, KF, 'thong'))
+      for dy, ln in ((-0.004, 0.035), (0.005, 0.028)):
+        tl = [ko + np.array([sg * 0.002 * (1 - u), dy + 0.003 * np.sin(u * 2.5), -ln * u]) for u in np.linspace(0, 1, 8)]
+        V, F = tube(np.array(tl), np.linspace(0.0014, 0.0009, 8), nseg=6); parts.append((V, F, 'thong'))
+    # one mesh per material class, weights from the shoe, joined into the shoe
+    made = []
+    for cls in ('shoe', 'flap', 'thong'):
+      AV = []; AF = []
+      for V, F, c in parts:
+        if c != cls: continue
+        b0 = len(AV); AV += [tuple(v) for v in V]; AF += [tuple(b0 + i for i in fc) for fc in F]
+      if not AV: continue
+      me = bpy.data.meshes.new('moc_' + cls); me.from_pydata(AV, [], AF); me.update()
+      uvl = me.uv_layers.new(name='UVMap')
+      for li, lp in enumerate(me.loops): v_ = AV[lp.vertex_index]; uvl.data[li].uv = ((v_[0] + v_[1]) * 3 % 1, v_[2] * 3 % 1)
+      for p_ in me.polygons: p_.use_smooth = True
+      me.materials.append(thong if (cls == 'thong' and thong is not None) else sh.data.materials[0])
+      ob = bpy.data.objects.new('moc_' + cls, me); bpy.context.scene.collection.objects.link(ob)
+      if cls == 'flap':
+        sdm = ob.modifiers.new('sd', 'SOLIDIFY'); sdm.thickness = 0.0018; sdm.offset = 1.0; sdm.use_rim = True
+        bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='sd')
+      PW = np.array([tuple(v.co) for v in ob.data.vertices]); WW = wts(PW); acc = {}
+      for vi, wd in enumerate(WW):
+        for nm_, wv in wd.items():
+          if wv > 0.01: acc.setdefault(nm_, []).append((vi, wv))
+      for nm_, lst in acc.items():
+        vg = ob.vertex_groups.get(nm_) or ob.vertex_groups.new(name=nm_)
+        for vi, wv in lst: vg.add([vi], wv, 'REPLACE')
+      made.append(ob)
+    if made:
+      Mi = sh.matrix_world.inverted()
+      for ob in made: ob.data.transform(Mi); ob.matrix_world = sh.matrix_world   # into the shoe's space before join
+      bpy.ops.object.select_all(action='DESELECT')
+      for ob in made + [sh]: ob.select_set(True)
+      bpy.context.view_layer.objects.active = sh; bpy.ops.object.join()
+    print('DRESS moccasin parts', len(parts), 'meshes', len(made), flush=True)
 # ANKLE WRAP (20 Dec v8d review: saw-tooth boot tops with a dark gap where the legging goes in): a hide thong wrap
 # round each moccasin collar, from DRESS_ANKLE_LO cm below the collar top to DRESS_ANKLE_HI above, over the outer of
 # shoe/legging + 2 mm (rays from the calf axis), weights from the shoe.
