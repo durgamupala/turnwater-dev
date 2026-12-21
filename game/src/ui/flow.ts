@@ -59,16 +59,24 @@ export const STORY: Record<string, Story> = {
   ch7: {
     intro: ['The end of the first winter.', 'A storm is coming up the valley, the kind the band has no word for yet. It will tear the camp apart.',
       'Hold stops the world, and the rain with it. Catch what the wind takes.'],
-    next: 'ch3', done: 'Chapter 6 complete',
+    next: 'ch8', done: 'Chapter 6 complete',
     end: (o) => { const [c, kept, lost] = (o ?? 'stay-0-0').split('-'), tally = `${kept} things pegged down, ${lost} lost to the wind. `,
       seam = ' In the morning, where the storm tore the riverbank open, a seam of green stone shows through. Nobody knows yet what it is.';
       return c === 'move' ? { title: 'The camp on the ridge', body: tally + 'They carried everything up to the ridge in the dark. By dawn the meadow where the tents had stood was flattened, and the band was dry.' + seam }
         : { title: 'They held the camp', body: tally + 'The band stayed and fought the wind for every pole and hide. The stores came through the night, and so did they.' + seam }; },
   },
+  ch8: {
+    intro: ['The night after the storm.', 'Ama found a green stone where the storm tore the riverbank open. She thinks it is only pretty. It is copper ore.',
+      'Copper runs at 1085 degrees, and a wood fire never gets that hot. You can\u2019t tell her. Hold time, and put things where she will find them.'],
+    next: 'ch3', done: 'Chapter 7 complete',
+    end: (o) => { const [r] = (o ?? 'cold').split('-');
+      return r === 'bead' ? { title: 'The first metal', body: 'Ama tipped a bead of copper out of the bowl, no bigger than a seed, and wore it on a cord for the rest of her life. Nobody on Veyra had made metal before. It will be a hundred years before anyone makes a knife of it, but the band will never forget how green fire looks.' }
+        : { title: 'Only a stone', body: 'The coals went grey before the stone gave anything up. Ama kept it anyway, because it was pretty. Years later her children went looking for the seam it came from.' }; },
+  },
   ch3: {
     intro: ['Winter has passed. The band kept its fire, and some of what it nearly forgot.', 'Where they carry that fire now decides who they become.',
       'You hold a Ripple stone. Set it down, and watch fifty years happen.'],
-    next: 'valley', done: 'Chapter 7 complete',
+    next: 'valley', done: 'Chapter 8 complete',
     end: (o) => ({ title: o === 'river' ? 'The people of the bend' : o === 'high' ? 'The watchers on the high ground' : 'The herders of the plain',
       body: 'This is the future you kept. Fifty years of fire, and a band that remembers a walker who came out of the storm.' }),
   },
@@ -80,7 +88,7 @@ const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean))
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));

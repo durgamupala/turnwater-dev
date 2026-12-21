@@ -14,7 +14,7 @@ import type { Terrain } from './terrain';
 
 interface PersonEntry { id: string; file: string; lod1?: string; hair?: string; hair_lod1?: string; height: number; kind: 'elder' | 'man' | 'woman' | 'teen' | 'child' | 'baby' }
 interface TribeManifest { motion: string; people: PersonEntry[]; ama?: PersonEntry; baby?: { file: string; bone: string; length?: number; out?: number; down?: number; mother?: string } }
-type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
+export type Role = 'sit' | 'sitwork' | 'eat' | 'stir' | 'talk' | 'walk' | 'carry' | 'play';
 const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
   talk: /^Idle_Talk/, walk: /^Walk_Loop_cmu02_01/, carry: /^Carry_Loop/, play: /^Walk_Loop_cmu02_01/,   // Gesture/Wave takes turn round mid-clip: kids walk small loops instead
@@ -36,7 +36,7 @@ function capSpec(root: THREE.Object3D) {
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/tribe/' + f)).then((g) => { capSpec(g.scene); return g; }); glbs.set(f, p); } return p; };
 
-interface Member { walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
+interface Member { k?: number; act?: THREE.AnimationAction; walker?: boolean; root: THREE.Object3D; mixer: THREE.AnimationMixer; lod0: THREE.Object3D[]; lod1: THREE.Object3D[]; path?: THREE.Vector3[]; seg: number; speed: number; acc: number; carry?: THREE.Object3D }
 
 export class Tribe {
   // game build: start only after window.__ready (first scene load is capped ~30-50 MB; people stream in behind it)
@@ -47,14 +47,14 @@ export class Tribe {
     return holder;
   }
 
-  group = new THREE.Group(); members: Member[] = [];
+  group = new THREE.Group(); members: Member[] = []; motion: GLTF | null = null;
   private tmp = new THREE.Vector3();
 
   static async load(terrain: Terrain, opts: { count?: number } = {}) {
     const t = new Tribe();
     let man: TribeManifest;
     try { man = await (await fetch(url('people/tribe/manifest.json'))).json(); } catch { console.warn('tribe: no manifest'); return t; }
-    const motion = await load(man.motion);
+    const motion = await load(man.motion); t.motion = motion;
     const byKind = (k: PersonEntry['kind']) => man.people.filter((p) => p.kind === k);
     const pick = (k: PersonEntry['kind'], i: number) => { const l = byKind(k); return l.length ? l[i % l.length] : man.people[i % man.people.length]; };
     const ground = (x: number, z: number) => terrain.heightAt(x, z);
@@ -155,11 +155,11 @@ export class Tribe {
       const mixer = new THREE.AnimationMixer(root);
       const clip = motion.animations.find((c) => CLIP[s.role].test(c.name)) ?? motion.animations.find((c) => CLIP.talk.test(c.name)) ?? motion.animations[0];
       const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
-      const act = mixer.clipAction(fitClip(clip, Math.round((pz / mz) * 100) / 100)); act.time = Math.random() * clip.duration; act.play();
+      const k = Math.round((pz / mz) * 100) / 100, act = mixer.clipAction(fitClip(clip, k)); act.time = Math.random() * clip.duration; act.play();
       root.position.set(s.pos.x, ground(s.pos.x, s.pos.z), s.pos.z);
       if (typeof s.face === 'number') root.rotation.y = s.face; else root.rotation.y = Math.atan2(s.face.x - s.pos.x, s.face.z - s.pos.z);
       root.rotation.y += (Math.random() - 0.5) * 0.25;
-      const m: Member = { root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), walker: walkers.has(s), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
+      const m: Member = { k, act, root, mixer, lod0, lod1, path: s.path?.map((p) => new THREE.Vector3(p.x, ground(p.x, p.z), p.z)), walker: walkers.has(s), seg: 0, speed: s.role === 'carry' ? 1.0 : s.role === 'play' ? 0.9 : 1.25, acc: 0 };
       t.members.push(m); t.group.add(root);
     }
     // the baby rides in a hide sling on a mother's back (era I carrying; frees her hands for work)
@@ -185,6 +185,12 @@ export class Tribe {
     return t;
   }
 
+  /** Ama (chapters that script her): null until she has streamed in */
+  ama() { return this.members.find((m) => /^tribe_ama/.test(m.root.name)) ?? null; }
+  /** change what a person is doing (cross-fade to the role's clip); chapters drive the root themselves (path cleared) */
+  setRole(m: Member, role: Role, fade = 0.45) {
+    const clip = this.motion?.animations.find((c) => CLIP[role].test(c.name)); if (!clip || m.k === undefined) return;
+    const a = m.mixer.clipAction(fitClip(clip, m.k)); if (a === m.act) return; a.reset().play(); if (m.act) m.act.crossFadeTo(a, fade, false); m.act = a; }
   update(dt: number, cam: THREE.Camera, terrain: Terrain) {
     for (const m of this.members) {
       const d = m.root.position.distanceTo(cam.position);
