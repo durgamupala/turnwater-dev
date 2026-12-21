@@ -225,7 +225,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 // ---------- story flow: the game fires tw:complete / tw:fade (src/ui/flow.ts) ----------
 addEventListener('tw:complete', (e) => { if (shot || failed) return; const d = (e as CustomEvent).detail ?? {};
   ui.paused = true; pauseBtn.classList.remove('on'); closeSheets(); document.getElementById('hints')?.remove();
-  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); }); });
+  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); dispatchEvent(new Event('tw:stay')); }); });   // tw:stay: the scene hands control back (Ripple)
 addEventListener('tw:fade', (e) => { if (shot) return; const d = (e as CustomEvent).detail ?? {}; void flow.fade(d.lines ?? [], d.ms).then(() => dispatchEvent(new Event('tw:faded'))); });
 
 // ---------- first-play hints (once per scene, Settings can bring them back) ----------

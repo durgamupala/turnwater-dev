@@ -159,6 +159,8 @@ class Engine {
       this.drop(2.2); if (e.kind !== 'clay_pit') setTimeout(() => this.at('fire_ignite', e.x, e.y, e.z, { gain: 1, ref: 40 }), 900);
       return;
     }
+    if (e.id === 'ripple_stone') { void this.sfx('boom', { bus: 'power', gain: 0.45 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.6, delay: 0.4 }); return; }   // Ripple: the stone is set, fifty years begin
+    if (e.id === 'ripple_rewind') { void this.sfx('power_echo', { bus: 'power', gain: 0.7 }); return; }
     if (e.id === 'unmake' && this.unmakes++ === 0) this.drop(1.1);   // the first cut: silence, then the score lands with it
     if (e.id === 'lightning_strike') {
       const d = Math.hypot(e.x - this.listener.x, e.z - this.listener.z);
