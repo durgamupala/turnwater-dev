@@ -18,7 +18,7 @@ import { Dust } from './forgetting';
 // Camp things are frozen pipeline models; the fire is glow, light and embers only (no flame sheet: campfire is held).
 type LeverId = 'charcoal' | 'bowl' | 'skin';
 type Lever = { id: LeverId; name: string; m: Model; size: number; state: 'idle' | 'gliding' | 'set' | 'used'; t: number; from: THREE.Vector3; to: THREE.Vector3; use: THREE.Vector3; pin: HTMLDivElement };
-const CU_MELT = 1085, CLOCK = 150, WIN_S = 6, BEAT = 1.1;
+const CU_MELT = 1085, CLOCK = 100, WIN_S = 6, BEAT = 1.1;
 const HEARTH = new THREE.Vector3(CAMP.x, 0, CAMP.z);
 const at = (a: number, d: number) => new THREE.Vector3(CAMP.x + Math.cos(a) * d, 0, CAMP.z + Math.sin(a) * d);
 const AMA_FROM = at(Math.PI - 0.8, 6.5), SPOT_A = Math.PI - 0.5, PLAYER_A = -0.5;
@@ -87,8 +87,8 @@ export class GreenFireChapter {
     await mk('bowl', 'CLAY BOWL', bowl, lieAt(2.6, 0.5), HEARTH.clone().add(new THREE.Vector3(0, 0.08, 0)), 0.32);
     const skin = camp.models.find((m) => m.id === 'water_skin');
     if (skin) await mk('skin', 'WATER SKIN', skin, lieAt(3.4, 0.25), near(0.85), skin.size ? Math.max(skin.size.x, skin.size.y, skin.size.z) : 0.5);
-    css(c.hud, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
-    css(c.bar, { position: 'fixed', left: '16px', top: '132px', width: '190px', height: '30px', pointerEvents: 'none', zIndex: '5', font: '600 11px system-ui', color: '#f4ecd8', textShadow: '0 1px 3px #000' });
+    css(c.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    css(c.bar, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 160px)', width: '190px', height: '30px', pointerEvents: 'none', zIndex: '5', font: '600 11px system-ui', color: '#f4ecd8', textShadow: '0 1px 3px #000' });
     css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '22%', textAlign: 'center', color: '#fbeed8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     css(c.ring, { position: 'fixed', left: '0', top: '0', width: '60px', height: '60px', marginLeft: '-30px', marginTop: '-30px', borderRadius: '50%', border: '2px solid rgba(255,214,150,.9)', boxShadow: '0 0 12px rgba(255,170,80,.7)', pointerEvents: 'none', zIndex: '5', display: 'none' });
     document.body.append(c.hud, c.bar, c.msg, c.ring);
@@ -114,12 +114,12 @@ export class GreenFireChapter {
   take(l: Lever) {
     if (l.state !== 'idle' || this.done) return; if (!this.held) { this.say('HOLD TIME FIRST. SHE MUST NOT SEE YOU', 2); return; }
     l.state = 'gliding'; l.t = 0; l.from.copy(l.m.root.position); const tgt = l.id === 'bowl' ? this.spot.clone().lerp(HEARTH, -0.9) : l.use.clone(); tgt.y = this.terrain.heightAt(tgt.x, tgt.z); l.to.copy(tgt);
-    kick(0.25, 'rgba(255,214,140,.35)'); this.idleT = 0; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'thing_caught', what: l.id } }));
+    kick(0.35, 'rgba(255,214,140,.35)'); this.idleT = 0; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'thing_caught', what: l.id } }));
     this.say(`${l.name}: SET DOWN WHERE SHE WILL FIND IT`, 2.2);
   }
   private breathe() {
     const ph = this.beatT / BEAT, off = Math.min(ph, 1 - ph) * BEAT; if (this.tapped) return; this.tapped = true;
-    const good = off < 0.24; this.heat += good ? 70 : 12; if (good) { this.good++; kick(0.12, 'rgba(255,170,80,.25)'); for (let i = 0; i < 18; i++) this.dust.emit(HEARTH.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.2, (Math.random() - 0.5) * 0.6)), glow(this.heat + 150), 2.2); }
+    const good = (1 - ph) * BEAT < 0.24 || ph * BEAT < 0.06; void off; this.heat += good ? 70 : 12; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'breath', good } })); if (good) { try { navigator.vibrate?.(15); } catch { /* */ } } if (good) { this.good++; kick(0.12, 'rgba(255,170,80,.25)'); for (let i = 0; i < 18; i++) this.dust.emit(HEARTH.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.2, (Math.random() - 0.5) * 0.6)), glow(this.heat + 150), 2.2); }
     this.ring.style.borderColor = good ? 'rgba(255,240,190,1)' : 'rgba(255,255,255,.35)';
   }
 
@@ -141,7 +141,7 @@ export class GreenFireChapter {
       case 'arrive': this.stone.position.copy(hand()); if (goTo(this.spot)) { this.amaState = 'drop'; this.amaK = 0; if (tr && ama) tr.setRole(ama, 'stir'); } break;
       case 'drop': face(HEARTH); this.amaK += dt; this.stone.visible = true;
         this.stone.position.copy(hand().lerp(HEARTH.clone().add(new THREE.Vector3(0, 0.12, 0)), THREE.MathUtils.smoothstep(this.amaK, 0.6, 1.4)));
-        if (this.amaK > 1.4) { this.stoneIn = true; this.amaState = 'tend'; this.greenT = 4.5; kick(0.2, 'rgba(90,255,150,.25)');
+        if (this.amaK > 1.4) { this.stoneIn = true; this.amaState = 'tend'; this.greenT = 4.5; kick(0.35, 'rgba(90,255,150,.25)'); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'fire_ignite', x: HEARTH.x, y: HEARTH.y, z: HEARTH.z } }));
           this.say('COPPER BURNS GREEN. SHE HAS NEVER SEEN THAT', 3); setTimeout(() => { if (!this.done && this.levers.every((l) => l.state === 'idle')) this.say('A WOOD FIRE CAN\u2019T MELT IT. HOLD TIME, AND PUT SOMETHING WHERE SHE WILL FIND IT', 4.5); }, 3400); } break;
       case 'tend': face(HEARTH); { const next = this.levers.find((l) => l.state === 'set'); if (next) { this.job = next; this.amaState = 'fetch'; if (tr && ama) tr.setRole(ama, 'walk'); } } break;
       case 'fetch': { const l = this.job!; const p = l.m.root.position.clone(); const dir = this.spot.clone().sub(p).setY(0).normalize(); if (goTo(p.clone().addScaledVector(dir, 0.55))) { this.amaState = 'use'; this.amaK = 0; if (tr && ama) tr.setRole(ama, 'stir'); } } break;
@@ -158,7 +158,7 @@ export class GreenFireChapter {
     const skin = this.levers.find((l) => l.id === 'skin');
     // the fire: coals settle toward what the fuel and the bowl allow; breaths push past it and fall back
     const h = this.has, base = (h.charcoal ? 900 : 700) + (h.bowl ? 40 : 0), cap = h.charcoal ? 1320 : 960;
-    if (!this.done) { this.heat += (base - this.heat) * Math.min(1, dt * 0.35); this.heat = Math.min(this.heat, cap); this.clock -= dt; }
+    if (!this.done) { this.heat += (base - this.heat) * Math.min(1, dt * 0.35); this.heat = Math.min(this.heat, cap); if (this.stoneIn) this.clock -= dt; }   // the clock runs once the stone is in
     // the bellows: Ama squeezes every BEAT s; her own squeezes are weak, a tap in time with one is a real breath
     if (this.pumping) { this.beatT += dt; if (this.beatT >= BEAT) { this.beatT -= BEAT; if (!this.tapped) this.heat += 8; this.tapped = false; this.ring.style.borderColor = 'rgba(255,214,150,.9)'; }
       if (skin) { const sq = Math.max(0, 1 - Math.abs(this.beatT / BEAT - 0.5) * 2); skin.m.root.scale.y = (skin.m.root.userData.sy ??= skin.m.root.scale.y) * (1 - 0.22 * Math.pow(Math.max(0, Math.cos((this.beatT / BEAT) * Math.PI * 2)), 4)); void sq; }
@@ -169,7 +169,7 @@ export class GreenFireChapter {
     if (!this.done && this.stoneIn && this.heat >= CU_MELT) { this.hot += dt; if (this.hot >= WIN_S && h.bowl) this.finish('bead'); }
     if (!this.done && this.clock <= 0) this.finish('cold');
     // nudges when nothing happens for a while
-    if (!this.done && this.stoneIn && !this.held) { this.idleT += dt; if (this.idleT > 22) { this.idleT = 0; this.hint(); } }
+    if (!this.done && this.stoneIn && !this.held) { this.idleT += dt; if (this.idleT > 12) { this.idleT = 0; this.hint(); } }
     // look: coal glow, light, embers, the green flare
     const col = glow(this.heat), cu = this.coal.material as THREE.ShaderMaterial; this.greenT = Math.max(0, this.greenT - dt);
     cu.uniforms.uC.value.copy(col).multiplyScalar(e * (1.2 + Math.max(0, this.heat - 700) / 260)); cu.uniforms.uT.value += dt; cu.uniforms.uK.value = 0.55 + 0.45 * Math.min(1, (this.heat - 600) / 600); cu.uniforms.uG.value = Math.min(1, this.greenT / 1.5);

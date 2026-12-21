@@ -41,7 +41,7 @@ export class SparkChapter {
     Object.assign(c.label.style, { position: 'fixed', left: '0', right: '0', bottom: '16%', textAlign: 'center', color: '#e8f0ff', font: '600 17px system-ui', letterSpacing: '.08em', textShadow: '0 0 12px #48f', pointerEvents: 'none', opacity: '0', transition: 'opacity .3s', zIndex: '5' });
     document.body.appendChild(c.label);
     // objective, same place and style as chapter 1's
-    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     document.body.appendChild(c.hud);
     // each target wears a faint ring so the three choices read from the opening view; sheet lightning lights the field
     for (const t of c.targets) { const d = document.createElement('div'); d.append(document.createTextNode(NAMES[t.kind]));

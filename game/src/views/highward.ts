@@ -137,7 +137,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   city.updateMatrixWorld(true); const cuts = q.get('cuts'); if (cuts) for (let k = 0; k < Number(cuts); k++) { const st = stations[k % stations.length]; st.un.unmake(); st.un.update(2.01); }
   // objective (same place and style as the valley chapters): watch the cut, Hold it, then cross the glass bridge
   const hud = document.createElement('div'); let hudKey = '', heldOnce = q.has('hold'), crossed = false, onBr = 0, fallT = -1, fallV = 0, faded = false;
-  Object.assign(hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+  Object.assign(hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
   document.body.appendChild(hud);
   const drawHud = () => { const step = crossed ? 3 : heldOnce ? 2 : cutI > 0 || stations.some((st) => st.un.busy) ? 1 : 0, key = `${step}${lost}`; if (key === hudKey) return; hudKey = key;
     const mk = (i: number, t: string) => `${step > i ? '◆' : '◇'} ${t}`;

@@ -53,7 +53,7 @@ export class LessonChapter {
     Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '16%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.appendChild(c.msg);
     // objective, same place and style as chapters 1 and 4
-    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     document.body.appendChild(c.hud);
     const q = new URLSearchParams(location.search);
     if (q.has('fly')) c.flyT = Number(q.get('fly'));      // shots/tests: the long spark already in the air

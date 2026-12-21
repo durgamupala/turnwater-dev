@@ -168,7 +168,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
-  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? 0, waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? (ch8 ? Math.min(1, Math.max(0.3, (ch8.heat - 500) / 600)) : 0), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   let fireFilm = false;
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;

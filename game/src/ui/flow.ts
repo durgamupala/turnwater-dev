@@ -60,13 +60,13 @@ export const STORY: Record<string, Story> = {
     intro: ['The end of the first winter.', 'A storm is coming up the valley, the kind the band has no word for yet. It will tear the camp apart.',
       'Hold stops the world, and the rain with it. Catch what the wind takes.'],
     next: 'ch8', done: 'Chapter 6 complete',
-    end: (o) => { const [c, kept, lost] = (o ?? 'stay-0-0').split('-'), tally = `${kept} things pegged down, ${lost} lost to the wind. `,
+    end: (o) => { const [c, kept, lost] = (o ?? 'stay-0-0').split('-'), tally = `${kept} ${kept === '1' ? 'thing' : 'things'} pegged down, ${lost} lost to the wind. `,
       seam = ' In the morning, where the storm tore the riverbank open, a seam of green stone shows through. Nobody knows yet what it is.';
       return c === 'move' ? { title: 'The camp on the ridge', body: tally + 'They carried everything up to the ridge in the dark. By dawn the meadow where the tents had stood was flattened, and the band was dry.' + seam }
-        : { title: 'They held the camp', body: tally + 'The band stayed and fought the wind for every pole and hide. The stores came through the night, and so did they.' + seam }; },
+        : { title: Number(lost) > Number(kept) ? 'The storm took its share' : 'They held the camp', body: tally + 'The band stayed and fought the wind for every pole and hide. The stores came through the night, and so did they.' + seam }; },
   },
   ch8: {
-    intro: ['The night after the storm.', 'Ama found a green stone where the storm tore the riverbank open. She thinks it is only pretty. It is copper ore.',
+    intro: ['The night after the storm.', 'Ama, who keeps the band\u2019s fire, found a green stone where the storm tore the riverbank open. She thinks it is only pretty. It is copper ore.',
       'Copper runs at 1085 degrees, and a wood fire never gets that hot. You can\u2019t tell her. Hold time, and put things where she will find them.'],
     next: 'ch3', done: 'Chapter 7 complete',
     end: (o) => { const [r] = (o ?? 'cold').split('-');

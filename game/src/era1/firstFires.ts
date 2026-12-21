@@ -65,7 +65,7 @@ export class FirstFiresChapter {
   }
   private buildUi() {
     const css = (el: HTMLElement, s: Partial<CSSStyleDeclaration>) => Object.assign(el.style, s);
-    css(this.hud, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    css(this.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     css(this.msg, { position: 'fixed', left: '6%', right: '6%', top: '24%', textAlign: 'center', color: '#fff2d8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     css(this.first, { position: 'fixed', left: '50%', top: '15%', transform: 'translate(-50%,-20px)', padding: '10px 18px 12px', borderRadius: '14px', background: 'rgba(14,12,9,.72)', border: '1px solid rgba(255,214,140,.55)',
       color: '#fff3dc', font: '500 13px system-ui', textAlign: 'center', pointerEvents: 'none', opacity: '0', transition: 'opacity .4s, transform .4s', zIndex: '6', width: 'min(80vw, 330px)', boxShadow: '0 6px 30px rgba(0,0,0,.5)' });
