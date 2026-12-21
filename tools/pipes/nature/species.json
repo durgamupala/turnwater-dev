@@ -3571,6 +3571,7 @@
      "closed or hidden eyes",
      "shaggy carved fur relief",
      "clumped wet-looking fur",
+     "winter coat", "fluffy or shaggy fur", "a mane or ragged crest", "head turned to the camera",
      "thick stubby antlers",
      "a reindeer",
      "an elk"
@@ -3768,6 +3769,7 @@
      "closed or hidden eyes",
      "shaggy carved fur relief",
      "clumped wet-looking fur",
+     "winter coat", "fluffy or shaggy fur", "a mane or ragged crest", "head turned to the camera",
      "a reindeer",
      "an elk",
      "antlers",
@@ -4462,7 +4464,7 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a Eurasian grey wolf standing side-on: grizzled grey-brown coat with buff legs and pale cheeks and throat, bushy tail hanging low, long legs, narrow chest, upright pointed ears, amber eyes, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
+    "prompt": "a lean Eurasian grey wolf in short summer coat, standing side-on with the head also in profile: sleek short grey-tan fur lying tight and smooth to the body like a short-haired dog, buff legs, pale cheeks and throat, slim tail hanging low, long legs, narrow chest, upright pointed ears, open amber eye with a dark pupil, body outline clean and smooth with no tufts",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
@@ -4471,6 +4473,7 @@
      "closed or hidden eyes",
      "shaggy carved fur relief",
      "clumped wet-looking fur",
+     "winter coat", "fluffy or shaggy fur", "a mane or ragged crest", "head turned to the camera",
      "a husky",
      "a dog with a collar",
      "a snarling mouth"
@@ -4635,7 +4638,7 @@
    "kind": "animal",
    "src": {
     "gen": "image",
-    "prompt": "a Eurasian wild boar standing side-on: dark grey-brown bristly coat, high shoulders with a low bristle crest, long straight snout with a flat disc nose, short upward tusks, small dark eyes, thin legs with dark hooves, clear open dark eyes with a visible wet eyeball, smooth short coat lying flat with no carved hair relief (hair added later)",
+    "prompt": "a Eurasian wild boar in sleek summer coat, standing side-on with the head in profile: short dark grey-brown hair lying flat and tight to the skin so the body outline is smooth and clean, only a slight crest on the shoulders, long straight snout with a flat disc nose, short upward tusks, small open dark eye, thin legs with dark hooves, thin tail with a small tassel",
     "avoid": [
      "a cartoon or toy animal",
      "a skeleton",
@@ -4644,6 +4647,7 @@
      "closed or hidden eyes",
      "shaggy carved fur relief",
      "clumped wet-looking fur",
+     "winter coat", "fluffy or shaggy fur", "a mane or ragged crest", "head turned to the camera",
      "a pink farm pig",
      "a warthog"
     ]
