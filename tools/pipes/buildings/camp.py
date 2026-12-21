@@ -591,7 +591,8 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
     return max(0.004 - 0.012 * t ** 3 - (HD - 0.008) * max(0.0, (t - DIP0) / (1 - DIP0)) ** 1.5, -HD)
   def m_ash():
     n = 512; f = fbm(n, 61); g = fbm(n, 62, 4, 16)
-    fleck = np.clip(fbm(n, 63, 3, 40) * 4 - 2.3, 0, 1)                      # charcoal crumbs through the ash
+    fleck = np.clip(fbm(n, 63, 3, 40) * 4 - (2.0 if SFP else 2.3), 0, 1)   # charcoal crumbs through the ash
+    if SFP: fleck = np.maximum(fleck, 0.7 * np.clip(fbm(n, 64, 3, 5) * 3 - 1.4, 0, 1))   # burnt-out patches: one even grey read as a plate
     col = np.array((0.072, 0.068, 0.063))[None, None] * (0.65 + 0.45 * f[..., None] + 0.25 * g[..., None])   # wood ash: mid grey (very dark read as a tyre, pale grey as snow)
     col = col * (1 - 0.55 * fleck[..., None])
     return img_mat('wood ash', col, 0.92 - 0.05 * fleck, h=g * 0.5 + f * 0.5 - fleck * 0.3, bump=1.5)
@@ -602,7 +603,7 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
     return img_mat('charcoal', col, 0.75 + 0.1 * f, h=-np.clip(crack, 0, 1) + 0.3 * f, bump=2.5)
   ash, char = m_ash(), m_char()
   scorch = FM.vc_mat(K.mat('scorched_ground', 'burned_ground_01'))
-  if KIND == 'stone_fire_pit': scorch = FM.vc_mat(K.tint(K.mat('trodden_soil', 'forest_ground_04'), (0.8, 0.74, 0.68)))   # trodden soil, darkened toward the ring by vertex colour (the burned_ground scan read as a pale plate)
+  if KIND == 'stone_fire_pit': scorch = FM.vc_mat(K.tint(K.mat('trodden_soil', 'forest_ground_04'), (0.6, 0.55, 0.5)))   # trodden soil, darkened toward the ring by vertex colour (the burned_ground scan read as a pale plate)
   RA, RR = 0.38, 0.56
   # scorched earth: a disc out to ~0.9 m, darkest at the ring, its rim dipping under the terrain on a ragged line
   bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); cl = bm.loops.layers.color.new('Col'); NA, NRr = (64, 12) if SFP else (48, 8); V = {}
@@ -620,7 +621,7 @@ if KIND in ('hearth_cold', 'stone_fire_pit'):
       for l in f.loops:
         co = l.vert.co; r = co.xy.length; l[uv].uv = (co.x / 1.5, co.y / 1.5)
         k = 0.32 + 0.4 * min(1, max(0, (r - RR) / 0.25)) + 0.1 * noise.noise(co * 4); k = min(0.55 if SFP else 0.8, max(0.25, k))
-        if SFP: k = min(1.0, max(0.3, 0.3 + 0.75 * min(1, max(0, (r - RR + 0.05) / 0.45)) + 0.08 * noise.noise(co * 4)))   # sooty at the ring, plain soil by the rim
+        if SFP: k = min(0.78, max(0.3, 0.3 + 0.6 * min(1, max(0, (r - RR + 0.05) / 0.45)) + 0.08 * noise.noise(co * 4)))   # sooty at the ring, plain soil by the rim
         l[cl] = (k, k * 0.97, k * 0.94, 1.0)   # no pale band at the rim
   bm.normal_update()
   if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
