@@ -4,7 +4,6 @@ import { loadModel, type Model } from '../assets';
 import { groundMaterial } from '../ground';
 import type { Terrain } from '../world/terrain';
 import { Unmaking, CHAINS, unmakeGlow, type TimePowers } from '../opening/uninvent';
-import { CAMP } from '../world/camp';
 
 // Era IV "Gearwork", opening chapter "The Hidden Idea". The same valley thousands of years after Ama: a new rail line
 // runs down the valley floor and the locomotive is on its first run, pulling the old carts it grew from. The Unturner's
@@ -117,18 +116,14 @@ async function trackMeshes(P: Path, terrain: Terrain) {
   return g;
 }
 
-/** an Echo-style glowing thread (additive, display-relative colour set per frame) */
-function thread(pts: THREE.Vector3[], r: number, mat: THREE.Material) { return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, r, 8), mat); }
-const glowMat = (c: THREE.Color) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 
 export class HiddenIdea {
   group = new THREE.Group(); camera: THREE.Camera | null = null; P!: Path;
   // state
   front = RAIL0; trainS = 0; sCam = 0; trainV = 8; contact = false; found = false; aim: Hide | null = null; hidden: Hide | null = null; t = 0; endT = 0; doneSent = false;
   private un!: Unmaking; private loco!: Model; private holder = new THREE.Group(); private wagons: { g: THREE.Group; m: Model }[] = []; private dist = 0;
-  private wheels: { o: THREE.Object3D; r: number; c: THREE.Vector3; p0: THREE.Vector3; q0: THREE.Quaternion }[] = []; private chest = new THREE.Vector3(); private idea: THREE.Group | null = null; private ideaMat = glowMat(new THREE.Color());
-  private hull: THREE.Object3D | null = null; private hullMat = glowMat(new THREE.Color()); private sky = new THREE.Vector3(); private pastAt = new THREE.Vector3();
-  private root: THREE.Mesh | null = null; private rootMat = glowMat(new THREE.Color()); private rootK = 0;
+  private wheels: { o: THREE.Object3D; r: number; c: THREE.Vector3; p0: THREE.Vector3; q0: THREE.Quaternion }[] = []; private chest = new THREE.Vector3(); private idea: THREE.Group | null = null; private ideaMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, fog: false });
+  private hull: THREE.Object3D | null = null; private hullMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, fog: false }); /* a translucent silhouette: additive light vanishes on a bright sky */ private sky = new THREE.Vector3(); private pastAt = new THREE.Vector3();
   private frontLight = new THREE.PointLight(0xff9a50, 0, 18, 2); private hud = document.createElement('div'); private hudKey = ''; private label = document.createElement('div'); private voice = document.createElement('div');
   private pins: { kind: 'idea' | Hide; el: HTMLDivElement }[] = []; private wasHeld = false; private heal = 0; private ideaFly = 0; private flyFrom = new THREE.Vector3(); private ideaK = 0;
   private voiceKey = ''; private shot = new URLSearchParams(location.search).has('shot');
@@ -166,15 +161,11 @@ export class HiddenIdea {
     put(watch, -0.12, 0.04, 0.6); put(spanner, 0.1, -0.08, -0.3); put(plane, -0.32, -0.1, 1.2); put(tape, 0.24, 0.1, 2.2);
     // the idea: her watch-gear as an Echo of light, hidden until found
     const ig = watch.root.clone(true); ig.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = c.ideaMat; m.castShadow = m.receiveShadow = false; } });
-    const wc = watch.box.getCenter(new THREE.Vector3()); ig.position.set(-wc.x, -wc.y, -wc.z); ig.rotation.set(0, 0, 0); c.idea = new THREE.Group(); c.idea.add(ig); c.idea.scale.setScalar(9); c.idea.visible = false;
+    const wc = watch.box.getCenter(new THREE.Vector3()); ig.position.set(-wc.x, -wc.y, -wc.z); ig.rotation.set(0, 0, 0); c.idea = new THREE.Group(); c.idea.add(ig); c.idea.scale.setScalar(12); c.idea.visible = false;
     ig.position.set(-wc.x, -wc.y, -wc.z); c.group.add(c.idea);
-    // PAST: the valley's roots, a thread down into the ground running back toward Ama's camp; FUTURE: Highward's ghost
-    const toCamp = new THREE.Vector3(CAMP.x - cx, 0, CAMP.z - cz).normalize();
-    c.pastAt.set(vx + 8, 0, vz - 2.2); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
-    const camY = terrain.heightAt(vx, vz); c.sky.set(vx + 640, camY + 330, vz - 30);
-    { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 24; k++) { const u = k / 24, d = u * Math.hypot(CAMP.x - c.pastAt.x, CAMP.z - c.pastAt.z);
-        const x = c.pastAt.x + toCamp.x * d + Math.sin(u * 17) * 3, z = c.pastAt.z + toCamp.z * d + Math.cos(u * 13) * 3; pts.push(new THREE.Vector3(x, terrain.heightAt(x, z) + 0.12 - 0.5 * Math.sin(u * Math.PI) * 0, z)); }
-      c.root = thread(pts, 0.09, c.rootMat); c.group.add(c.root); }
+    // PAST: the ground by the line, where the idea sinks into the valley's roots (toward Ama's time); FUTURE: Highward's ghost
+    c.pastAt.set(vx + 9, 0, vz - 0.6); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
+    const camY = terrain.heightAt(vx, vz); c.sky.set(vx + 700, camY + 200, vz - 20);
     // light under the hot front
     c.group.add(c.frontLight);
     // UI: objective (ch4 style), choice label, the inventor's voice
@@ -245,18 +236,15 @@ export class HiddenIdea {
     this.frontLight.intensity = live ? 60 * e * (0.8 + 0.2 * Math.sin(this.t * 40)) : 0;
     // --- the idea and where it goes
     if (this.idea) { this.idea.visible = this.found && this.ideaFly < 1;
-      if (this.found) { this.ideaK = Math.min(1, this.ideaK + dtReal * 1.5); const home = this.chest.clone().add(new THREE.Vector3(0, 1.0 + 1.0 * this.ideaK, 0));
+      if (this.found) { this.ideaK = Math.min(1, this.ideaK + dtReal * 1.5); const home = this.chest.clone().add(new THREE.Vector3(0, 0.9 + 0.9 * this.ideaK, 0));
         if (!this.hidden) { this.idea.position.copy(home); if (this.aim) { const to = (this.aim === 'future' ? this.sky : this.pastAt).clone().sub(home).normalize(); this.idea.position.addScaledVector(to, 0.35 * (0.6 + 0.4 * Math.sin(this.t * 3))); } }
         else { this.ideaFly = Math.min(1, this.ideaFly + dtReal / (this.hidden === 'future' ? 2.6 : 1.1)); const u = this.ideaFly * this.ideaFly; const to = this.hidden === 'future' ? this.sky : this.pastAt.clone().add(new THREE.Vector3(0, -1.5, 0));
-          this.idea.position.lerpVectors(this.flyFrom, to, u); this.idea.scale.setScalar(9 * (this.hidden === 'future' ? 1 + u * 30 : 1 - u * 0.7)); }
+          this.idea.position.lerpVectors(this.flyFrom, to, u); this.idea.scale.setScalar(12 * (this.hidden === 'future' ? 1 + u * 30 : 1 - u * 0.7)); }
         this.idea.rotation.y += dtReal * 0.8; this.idea.rotation.x = 1.1 + Math.sin(this.t * 0.7) * 0.15; }
-      this.ideaMat.color.setRGB(2.4, 1.5, 0.5).multiplyScalar(e * 1.4); this.ideaMat.opacity = this.ideaK * (0.75 + 0.25 * Math.sin(this.t * 4)); }
+      this.ideaMat.color.setRGB(1.25, 0.78, 0.26).multiplyScalar(e); this.ideaMat.opacity = this.ideaK * (0.72 + 0.18 * Math.sin(this.t * 4)); }
     // Highward's ghost: faint until the idea is found, bright once the idea lives there
-    const hk = this.hidden === 'future' ? 0.25 + 0.5 * this.ideaFly : this.found ? (this.aim === 'future' ? 0.32 : 0.2) : 0.1;
-    this.hullMat.opacity += (hk - this.hullMat.opacity) * Math.min(1, dtReal * 2); this.hullMat.color.setRGB(0.35, 0.55, 1.0).multiplyScalar(e * 2.5);
-    // the root into the past: glows when chosen, runs bright toward the camp once the idea sinks
-    this.rootK += ((this.hidden === 'past' ? 1 : this.aim === 'past' && !this.hidden ? 0.45 : this.found && !this.hidden ? 0.15 : 0) - this.rootK) * Math.min(1, dtReal * 2.5);
-    this.rootMat.opacity = this.rootK; this.rootMat.color.setRGB(2.0, 1.1, 0.4).multiplyScalar(e * 1.4);
+    const hk = this.hidden === 'future' ? 0.4 + 0.3 * this.ideaFly : this.found ? (this.aim === 'future' ? 0.55 : 0.4) : 0.18;
+    this.hullMat.opacity += (hk - this.hullMat.opacity) * Math.min(1, dtReal * 2); this.hullMat.color.setRGB(0.2, 0.3, 0.55).multiplyScalar(e * 0.6);
     // --- release with a hiding place chosen: commit
     if (this.wasHeld && !held && this.found && this.aim && !this.hidden) { this.hidden = this.aim; this.flyFrom.copy(this.idea!.position);
       kick(this.hidden === 'past' ? 0.7 : 0.5, this.hidden === 'past' ? 'rgba(255,190,110,.55)' : 'rgba(160,200,255,.5)');
@@ -271,7 +259,7 @@ export class HiddenIdea {
         const p = wp.project(this.camera), behind = p.z > 1, sx = behind ? -Math.sign(p.x || 1) : p.x, edge = behind || Math.abs(sx) > 0.7, cx = THREE.MathUtils.clamp(sx, -0.7, 0.7);
         const name = kind === 'idea' ? 'HER IDEA' : NAMES[kind]; const on = kind !== 'idea' && this.aim === kind;
         el.firstChild!.textContent = (edge && sx < 0 ? '\u2039 ' : '') + name + (kind === 'past' && !edge ? ' \u2193' : kind === 'future' && !edge ? ' \u2191' : '') + (edge && sx > 0 ? ' \u203a' : '');
-        let x = (cx * 0.5 + 0.5) * innerWidth, y = (-THREE.MathUtils.clamp(behind ? 0.1 : p.y, -0.62, 0.75) * 0.5 + 0.5) * innerHeight;
+        let x = (cx * 0.5 + 0.5) * innerWidth, y = (-THREE.MathUtils.clamp(behind ? 0.1 : p.y, -0.62, 0.55) * 0.5 + 0.5) * innerHeight;
         for (let k = 0; k < 4 && placed.some(([px, py]) => Math.abs(px - x) < 110 && Math.abs(py - y) < 30); k++) y -= 32; placed.push([x, y]);
         el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.color = on ? '#ffd890' : '#ffe9c8'; el.style.fontSize = on || kind === 'idea' ? '15px' : '13px'; }
     }
