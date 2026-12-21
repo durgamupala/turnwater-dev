@@ -6,5 +6,5 @@ set -e; H=$(dirname $(readlink -f $0)); B=${BLENDER:-/tmp/blw}; FIG=$1; LM=$2; T
 $B -b -P $H/shell_dec.py -- $FIG $O/s4.glb .4 > /dev/null; $B -b -P $H/shell_dec.py -- $FIG $O/s25.glb .25 > /dev/null
 C="BLENDER=$B GT=${GT:-/tmp/gt/node_modules/.bin/gltf-transform} GT_MODULES=${GT_MODULES:-/tmp/gt/node_modules} SWAP=${SWAP:-/tmp/hide/swap_tex.py} PAD=0 LOCKW=0 SEL=^ama_(hands|back|wrap) R0=.26 H1=.3 G0=.13 G1=.035"
 env $C R1=.3 THIN_MIN='skirt:.13' bash $H/build_phone2.sh $O/s4.glb $LM $TX $CM $C0 $C1 $O/a | grep -E "GAME_PACK" | cut -c1-80
-env $C R1=.06 THIN_MIN='skirt:.06,neck_skin:.7,coat_ama_long:.12' bash $H/build_phone2.sh $O/s25.glb $LM $TX $CM $C0 $C1 $O/b | grep -E "GAME_PACK" | cut -c1-80
+env $C R1=.06 THIN_MIN='skirt:.05,neck_skin:.7,coat_ama_long:.105,ama_long_cuffband:.035' bash $H/build_phone2.sh $O/s25.glb $LM $TX $CM $C0 $C1 $O/b | grep -E "GAME_PACK" | cut -c1-80
 cp $O/a/ama_phone_lod0.glb $O/ama_phone_lod0.glb; cp $O/b/ama_phone_lod1.glb $O/ama_phone_lod1.glb; echo AMA_PACK $O

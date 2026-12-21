@@ -17,7 +17,8 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startsw
     rep[o.name] = 0; bpy.data.objects.remove(o); continue
   if os.environ.get('THIN_DROP_SEWN') == '1' and ('sewn' in o.name or o.name.startswith('tie')):
     rep[o.name] = 0; bpy.data.objects.remove(o); continue
-  rr = max([r] + [float(v) for k, v in (x.split(':') for x in os.environ.get('THIN_MIN', 'skirt:.45').split(',') if x) if k in o.name])
+  hits = sorted([(len(k), float(v)) for k, v in (x.split(':') for x in os.environ.get('THIN_MIN', 'skirt:.45').split(',') if x) if k in o.name])
+  rr = max(r, hits[-1][1]) if hits else r  # longest matching key wins (coat_ama_long_cuffband vs coat_ama_long)
   if len(o.data.polygons) < 1000 or rr >= 1: continue
   bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002); bm.to_mesh(o.data); bm.free()
   clear_custom(o)
