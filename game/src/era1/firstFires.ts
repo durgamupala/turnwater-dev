@@ -181,6 +181,7 @@ export class FirstFiresChapter {
     // HUD: the winter clock and each need against what the band needs to get through
     const T = this.target, mm = Math.floor(this.clock / 60), ss = Math.floor(this.clock % 60);
     const key = `${this.phase}${mm}${ss}${this.count('warmth')}${this.count('shelter')}${this.count('food')}${this.family}`;
+    this.hud.style.opacity = this.phase === 'crane' ? '0' : '1';
     if (key !== this.hudKey) { this.hudKey = key; const row = (n: Need) => { const c = this.count(n), ok = c >= T[n]; return `<span style="color:${CSS[n]}">${ok ? '◆' : '◇'} ${LABEL[n].toLowerCase()}</span> ${Math.min(c, T[n])}/${T[n]}`; };
       this.hud.innerHTML = `FIRST FIRES<br><span style="font-size:17px;letter-spacing:.04em">${this.phase === 'snow' || this.phase === 'done' ? 'FIRST SNOW' : `FIRST SNOW IN ${mm}:${String(ss).padStart(2, '0')}`}</span><br>` + (['warmth', 'shelter', 'food'] as Need[]).map(row).join('<br>'); }
     if (this.endT >= 0 && this.endT < 1e8 && (this.endT += dtReal) > 7) { this.endT = 1e9; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch6', outcome: this.outcome } })); }
@@ -201,6 +202,7 @@ export class FirstFiresChapter {
   }
   private updateSnow(dtReal: number, e: number) { if (!this.snow) return; this.snowK = Math.min(1, this.snowK + dtReal / 3); const u = (this.snow.material as THREE.ShaderMaterial).uniforms;
     u.k.value = this.snowK; u.e.value = e; u.t.value += dtReal; u.c.value.copy(this.camera?.position ?? this.F); u.px.value = innerHeight * (window.devicePixelRatio || 1);
+    { const U = (this.terrain.material.userData as any).U; if (U?.uSnow) U.uSnow.value = 0.8 * this.snowK; }   // snow settles on the open ground
     if (this.fog) { this.fog.density = THREE.MathUtils.lerp(1 / 9000, 1 / 260, this.snowK);
       if (!this.fog0) this.fog0 = this.fog.color.clone(); const g = (this.fog0.r + this.fog0.g + this.fog0.b) / 3 * 1.25; this.fog.color.copy(this.fog0).lerp(new THREE.Color(g * 0.97, g, g * 1.04), this.snowK); } }
   private fog0: THREE.Color | null = null;

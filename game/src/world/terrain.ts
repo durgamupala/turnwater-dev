@@ -147,7 +147,7 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
   const layers = await new THREE.TextureLoader().loadAsync(base + 'layers.webp'); layers.colorSpace = THREE.NoColorSpace;
   const rockT = await new THREE.TextureLoader().loadAsync(base + 'rock.webp'); rockT.colorSpace = THREE.NoColorSpace;
   const m = new THREE.MeshPhysicalMaterial({ map: mats[0].map, normalMap: mats[0].normalMap, roughnessMap: mats[0].roughnessMap, roughness: 1, metalness: 0, specularIntensity: 0.3 }); // dry ground: KHR_materials_specular 0.3 as the pipelines export it (GAME_FREEZE render.materials). A scan is a flat photo of a ground that grass blades really shade and mask: at 1.0 (the hall plane match, steep view) a meadow seen at a walker's grazing angle turns into a white sky-sheen
-  const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, tRock: { value: rockT }, uTile: { value: 3.0 } };
+  const U: Record<string, THREE.IUniform> = { tLayers: { value: layers }, tRock: { value: rockT }, uTile: { value: 3.0 }, uSnow: { value: 0 } };   // uSnow: ch6's first snow settling (0 = none)
   names.forEach((_, i) => { U['tD' + i] = { value: mats[i].map }; U['tN' + i] = { value: mats[i].normalMap }; U['tA' + i] = { value: mats[i].roughnessMap }; });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -155,7 +155,7 @@ async function makeGroundMaterial(base: string, info: RegionInfo) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldN = normalize(mat3(modelMatrix) * objectNormal); vWet = wet; vWood = wood;');
     const decl = names.map((_, i) => `uniform sampler2D tD${i}, tN${i}, tA${i};`).join('\n');
     sh.fragmentShader = sh.fragmentShader.replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
-varying vec3 vWorldP; varying vec3 vWorldN; varying float vWet; varying float vWood; uniform sampler2D tLayers, tRock; uniform float uTile;
+varying vec3 vWorldP; varying vec3 vWorldN; varying float vWet; varying float vWood; uniform sampler2D tLayers, tRock; uniform float uTile, uSnow;
 ${decl}
 float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), u.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), u.x), u.y); }
@@ -173,12 +173,12 @@ void groundMix() {
   ${names.map((_, i) => `{ vec3 c = mix(texture2D(tD${i}, p1).rgb, texture2D(tD${i}, p2).rgb, mixS); vec3 nn = mix(texture2D(tN${i}, p1).xyz, texture2D(tN${i}, p2).xyz, mixS); float r = mix(texture2D(tA${i}, p1).g, texture2D(tA${i}, p2).g, mixS);
     float wi = w[${i}]; gC += c * wi; gN += nn * wi; gR += r * wi; }`).join('\n  ')}
 }`)
-      .replace('#include <map_fragment>', 'groundMix(); { float lk = smoothstep(0.15, 0.7, vWood) * (0.55 + 0.45 * smoothstep(0.25, 0.7, gn(vWorldP.xz * 0.12))) * (0.75 + 0.25 * gn(vWorldP.xz * 1.3)); vec3 lit = vec3(0.115, 0.075, 0.042) * (0.7 + 0.6 * gn(vWorldP.xz * 6.0 + 3.1)); gC = mix(gC, lit, lk * 0.8); }   /* woodland floor: leaf litter browns the ground under a closed canopy */ float wetK = vWet * vWet * (0.75 + 0.25 * gn(vWorldP.xz * 0.7)); diffuseColor.rgb *= gC * mix(1.0, 0.45, wetK);')
+      .replace('#include <map_fragment>', 'groundMix(); { float lk = smoothstep(0.15, 0.7, vWood) * (0.55 + 0.45 * smoothstep(0.25, 0.7, gn(vWorldP.xz * 0.12))) * (0.75 + 0.25 * gn(vWorldP.xz * 1.3)); vec3 lit = vec3(0.115, 0.075, 0.042) * (0.7 + 0.6 * gn(vWorldP.xz * 6.0 + 3.1)); gC = mix(gC, lit, lk * 0.8); }   /* woodland floor: leaf litter browns the ground under a closed canopy */ float wetK = vWet * vWet * (0.75 + 0.25 * gn(vWorldP.xz * 0.7)); diffuseColor.rgb *= gC * mix(1.0, 0.45, wetK); if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.7, 0.74), uSnow * smoothstep(0.35, 0.75, gn(vWorldP.xz * 0.45) * 0.5 + gn(vWorldP.xz * 3.1) * 0.5 + uSnow * 0.5) * clamp(vWorldN.y * 2.0 - 1.0, 0.0, 1.0));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gR * mix(1.0, 0.6, wetK);')
       .replace('#include <normal_fragment_maps>', `vec3 mapN = gN * 2.0 - 1.0; mapN.xy *= normalScale; normal = normalize( tbn * mapN );`);
   };
   // the map/normal/roughness on the base material only switch on the right shader paths (uv, tangent frame)
   m.map!.colorSpace = THREE.SRGBColorSpace;
-  m.userData.attribution = info.attribution;
+  m.userData.attribution = info.attribution; m.userData.U = U;
   return m;
 }
