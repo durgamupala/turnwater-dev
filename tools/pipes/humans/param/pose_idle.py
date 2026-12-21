@@ -93,6 +93,27 @@ else:
           if pb is None: continue
           piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(-hl * share), 4, side) @ _M.Translation(-piv)
           pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+      # band man 21 Dec (reviewer: head sunk into the collar, face turned up/aside): yaw/roll the head straight and lift it
+      # HEAD_UP_CM along world up (scan neck verts blend neck_01 -> Head, so the neck lengthens instead of tearing)
+      hy = float(os.environ.get('HEAD_YAW_DEG', '0')); hr = float(os.environ.get('HEAD_ROLL_DEG', '0')); hu = float(os.environ.get('HEAD_UP_CM', '0'))
+      if hy or hr or hu:
+        bpy.context.view_layer.update(); _V = __import__('mathutils').Vector
+        up = (o.matrix_world.inverted().to_3x3() @ _V((0, 0, 1))).normalized(); fw = (o.matrix_world.inverted().to_3x3() @ _V((0, -1, 0))).normalized()
+        pb = o.pose.bones.get('Head')
+        if pb is not None:
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(hy), 4, up) @ _M.Rotation(_m.radians(hr), 4, fw) @ _M.Translation(-piv)
+          sc_ = 1.0 / max(1e-6, o.matrix_world.to_scale()[2])
+          pb.matrix = _M.Translation(up * hu / 100 * sc_) @ M @ pb.matrix; bpy.context.view_layer.update()
+      cd_ = float(os.environ.get('CLAV_DOWN_DEG', '0'))   # band man: shoulders rode up round the jaw (no neck at 6 m)
+      if cd_:
+        bpy.context.view_layer.update(); _V = __import__('mathutils').Vector
+        fw = (o.matrix_world.inverted().to_3x3() @ _V((0, -1, 0))).normalized()
+        for bn in ('clavicle_l', 'clavicle_r'):
+          pb = o.pose.bones.get(bn)
+          if pb is None: continue
+          sx = 1 if (o.matrix_world @ pb.head).x > 0 else -1
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(cd_) * -sx, 4, fw) @ _M.Translation(-piv)
+          pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
     print('POSE_FINGERS/ARM', os.environ.get('POSE_FINGERS_REST'), os.environ.get('POSE_ARM_OUT_DEG'), flush=True)
   if os.environ.get('POSE_WEIGHT'):   # Duet 15 Dec, people realism A/B: weight on one leg, feet planted (param/weight_shift.py)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import weight_shift
