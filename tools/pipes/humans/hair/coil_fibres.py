@@ -263,6 +263,7 @@ if LMF and opt('--shell-floor', ''):   # round 8: solid black shell sheet hangin
 if LMF and BAND and opt('--band-skin', ''):   # round 8: rainbow/white strips at the band edge are skin_scan faces: fold them into the band
   _bs = ~(shellf | lockf | bandv | oval | tuft) & head & (C[:, 2] > brow_z + 0.015) & ~((C[:, 1] < fh[1] + 0.06) & (C[:, 2] < _blo + 0.012))
   _bd2, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=float(opt('--band-skin', '0.01'))); _bs &= np.isfinite(_bd2)
+  _bd3, _ = cKDTree(C[bandv]).query(C, distance_upper_bound=0.02); _bs |= hl & np.isfinite(_bd3) & ~bandv & ~tuft & (((sat > 0.3) & (lum > 0.08)) | (lum > 0.3))   # round 9: multicolour print speck at the temple (hairline faces keep scan texels)
   mi[fpoly[_bs]] = bi_; me.polygons.foreach_set('material_index', mi); me.update(); rep['band_skin_faces'] = int(_bs.sum())
 if LMF and '--jaw-z' in A:   # round 7: dark lock clump under the jaw in front of the ear (chin_1/neck_7)
   _ey2 = float(np.nanmax(L3[[234, 454], 1])); _jf = (shellf | lockf) & (C[:, 2] < chin[2] + float(opt('--jaw-z', '0')) + 0.01) & (C[:, 1] < _ey2 + float(opt('--jaw-y', '0')))
