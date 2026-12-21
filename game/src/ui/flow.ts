@@ -35,6 +35,13 @@ export const STORY: Record<string, Story> = {
       : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
+  e4: {
+    intro: ['Thousands of years after Ama.', 'The same valley. Kingdoms, clocks, and today the first steam train, built on one woman\u2019s gears: an idea no history ever had.',
+      'The Unturner is cutting the line. You cannot save both the train and the idea. Choose where the idea hides.'],
+    next: null, done: 'Era IV \u00b7 The Hidden Idea',
+    end: (o) => o === 'past' ? { title: 'Hidden in the past', body: 'The idea sank into the valley\u2019s oldest ground, back toward Ama\u2019s fire. The line was never cut: the train ran on. But the gears are no longer hers. Every age after Ama grew up with them, and nobody remembers who first thought of them.' }
+      : { title: 'Hidden in the future', body: 'The idea rose to Highward, thousands of years ahead, where the Unturner was not looking. The line came apart into the old cart road, and the train stood still as three carts. The idea survives, but this age will wait a long time for steam.' },
+  },
 };
 const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
 
