@@ -1,0 +1,23 @@
+{
+ "id": "campfire",
+ "kind": "fire",
+ "atlas": "campfire_atlas.webp",
+ "cols": 8,
+ "rows": 6,
+ "frames": 48,
+ "fps": 24.0,
+ "cell_px": [
+  240,
+  256
+ ],
+ "size_m": [
+  0.69,
+  0.74
+ ],
+ "pivot": "bottom_centre",
+ "blend": "additive",
+ "loop": true,
+ "loop_how": "crossfade 12",
+ "premultiplied": true,
+ "source": "Feuer.webm t0=1.0 roi=660,0,1260,640 (night footage, Wikimedia Commons; see credits)"
+}
