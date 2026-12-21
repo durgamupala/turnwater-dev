@@ -29,7 +29,7 @@ export class Water {
   // water level nearest the walker, at reduced resolution; water far from that level falls back to the sky probe/bank
   refl = { rt: null as THREE.WebGLRenderTarget | null, mat: { value: new THREE.Matrix4() }, h: { value: -1e9 }, on: { value: 0 }, tex: { value: null as THREE.Texture | null } };
   private mirror = new THREE.PerspectiveCamera(); private terrain!: Terrain; private lvlAt = new THREE.Vector3(1e9, 0, 0); private lvl = -1e9; private passes = 0; bank = { value: new THREE.Color(0.1, 0.1, 0.06) };
-  static async load(t: Terrain, base: string, opts: { softEdge?: boolean } = {}) {
+  static async load(t: Terrain, base: string, opts: { softEdge?: boolean; aerial?: boolean } = {}) {
     const w = new Water(); w.terrain = t; const info = t.info as any; if (!info.water) return w;
     void base; if (!t.water || !t.flow) return w;
     const L = t.water, F = t.flow; const CHUNK = t.CHUNK; const R = info.res, c = info.cell_m, k = (info.height_max_m - info.height_min_m) / 65534;
@@ -54,7 +54,7 @@ export class Water {
         // a low reflected ray in a channel meets the far bank, its plants and trees, not open sky (no screen-space
         // reflections here): below ~12 deg the sky probe gives way to the lit bank's radiance (set by the world)
         .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('radiance += iblRadiance;',
-          `vec3 rvw = (vec4(reflect(-geometryViewDir, geometryNormal), 0.0) * viewMatrix).xyz; iblRadiance = mix(uBank, iblRadiance, smoothstep(0.02, 0.45, rvw.y));
+          `vec3 rvw = (vec4(reflect(-geometryViewDir, geometryNormal), 0.0) * viewMatrix).xyz; iblRadiance = mix(uBank, iblRadiance, smoothstep(0.02, ${opts.aerial ? '0.1' : '0.45'}, rvw.y));
           // water at another level than the mirror plane (up/downstream): the world mirrored in ITS level is the plane's
           // mirror shifted by 2 dy, so look the mirror up at the point shifted down by 2 dy (parallax error small at range)
           float dyR = vWPos.y - uReflH; vec4 rc = uReflMat * vec4(vWPos.x, vWPos.y - 2.0 * dyR, vWPos.z, 1.0); vec2 ruv = rc.xy / rc.w + twRip * 0.06;
@@ -72,7 +72,7 @@ export class Water {
         let ls = 0, ln = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= R || jj >= R) continue; const q = L[jj * R + ii]; if (q) { const wgt = 1 / (1 + di * di + dj * dj); ls += (q - 1) * k * wgt; ln += wgt; } }
         const lvl = ln ? ls / ln : (L[key] - 1) * k, y = gnd > lvl ? lvl - 0.4 : lvl; const depth = y - gnd; // a vertex on the dry bank dips under it, so the bank cuts the shoreline
         v = pos.length / 3; pos.push(x, y, z); flow.push(F[key * 2] / 127, F[key * 2 + 1] / 127);
-        const a = THREE.MathUtils.clamp(1 - Math.exp(-Math.max(depth, 0) / 0.12), 0.88, 0.98);   // peat-stained river water hides its bed within ~0.3 m (at 0.25 the carved bed terraces showed through as pale blocks)
+        const a = THREE.MathUtils.clamp(1 - Math.exp(-Math.max(depth, 0) / 0.12), opts.aerial ? 0.97 : 0.88, opts.aerial ? 0.99 : 0.98);   // aerial (e5): the widened bed's steps must not streak the surface   // peat-stained river water hides its bed within ~0.3 m (at 0.25 the carved bed terraces showed through as pale blocks)
         // soft shore (opt-in, era V's flight): a vertex shared with dry cells fades out, so the cell-by-cell outline seen from
         // the air blurs into a smooth edge instead of stair steps
         let soft = 1; if (opts.softEdge) { let n = 0; for (const [a0, b0] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a0 < 0 || b0 < 0 || a0 >= R - 1 || b0 >= R - 1) continue; const q0 = b0 * R + a0; if (L[q0] && L[q0 + 1] && L[q0 + R] && L[q0 + R + 1]) n++; } soft = Math.pow(n / 4, 1.6); }

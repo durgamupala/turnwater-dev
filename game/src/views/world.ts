@@ -17,7 +17,8 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
-import { GliderChapter, e5Sun, E5_SUN } from '../era5/glider';
+import { GliderChapter, e5Sun, E5_SUN, E5_SITE } from '../era5/glider';
+import { widenRiver, RiverDist, e5Cover, e5TreeAt } from '../era5/valley';
 import { valleySound } from '../audio/scene';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -40,16 +41,20 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; scene.backgroundIntensity = skyK; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon).multiplyScalar(q.has('fogk') ? Number(q.get('fogk')) : skyK); };
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / (q.get('ch') === 'e5' ? Number(q.get('fogd') ?? 5500) : 9000));   // e5 is seen from the air: thicker air gives the ridges depth
-  const terrain = await Terrain.load(q.get('region') ?? 'valley');
+  // ?ch=e5 is seen from the air: a farmed floor (field tones, hedges), a river widened by time, far more trees (valley.ts)
+  const e5v = q.get('ch') === 'e5' && q.get('e5v') !== '0';
+  const terrain = await Terrain.load(q.get('region') ?? 'valley', { fields: e5v });
+  if (e5v) widenRiver(terrain, Number(q.get('rivw') ?? 4));
   scene.add(terrain.group);
-  const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`), { softEdge: q.get('ch') === 'e5' && q.get('softw') !== '0' }); if (water) {
+  const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`), { softEdge: q.get('ch') === 'e5' && q.get('softw') !== '0', aerial: q.get('ch') === 'e5' }); if (water) {
     scene.add(water.group);
     // bank radiance: meadow/woods albedo lit by sun + sky, half of it in its own shade
     const d = sky.data, sinEl = Math.sin(THREE.MathUtils.degToRad(Math.max(0, d.sun_elevation_deg)));
     water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
   }
   const phone = matchMedia('(pointer: coarse)').matches; const lowQ = Number(q.get('q') ?? (phone ? 0.35 : 1)) < 0.5;
-  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
+  const trees = e5v ? { reach: Number(q.get('reach') ?? (lowQ ? 1400 : 2000)), k: 1.6, tile: 32, cover: e5Cover(terrain, new RiverDist(terrain), E5_SITE.C, E5_SITE.M) } : undefined;
+  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer, trees });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
   const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
@@ -112,7 +117,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   // ?ch=e5: Era V "The Unbuilt Machine" (fly the inventor's glider; while it runs, src/era5/glider.ts owns the camera)
-  const e5 = q.get('ch') === 'e5' ? await GliderChapter.load(terrain, powers, () => sky.ev, look, renderer.domElement) : null; if (e5) { scene.add(e5.group); (window as any).__e5 = e5; }
+  const e5 = q.get('ch') === 'e5' ? await GliderChapter.load(terrain, powers, () => sky.ev, look, renderer.domElement) : null; if (e5) { scene.add(e5.group); (window as any).__e5 = e5; if (trees?.cover) e5.treeAt = e5TreeAt(trees.cover); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');

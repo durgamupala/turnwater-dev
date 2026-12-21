@@ -16,6 +16,8 @@ import { audio } from '../audio/audio';
 // A crash (or the wing unmade to its paper ancestor) rewinds to the last good moment.
 //   ?view=world&ch=e5   test hook window.__e5   tw:complete {id:'e5', outcome:'daring'|'safe'}
 export type Design = 'daring' | 'safe';
+/** the launch crest C and the landing meadow M (x, z) */
+export const E5_SITE = { C: [-601, -648], M: [10, -870] } as const;
 /** e5's sun, in degrees from the line of flight (crest to meadow), clockwise seen from above: side light from ahead-right */
 export const E5_SUN = 70;
 /** turn the sky, its light probe and the sun together about the vertical so the low sun stands at `rel` degrees from the
@@ -60,6 +62,8 @@ export class GliderChapter {
   private capQ: { text: string; ms: number }[] = []; private capUntil = 0; private hudKey = ''; private said = new Set<string>(); private shot = new URLSearchParams(location.search).has('shot');
   private touch: { id: number; x0: number; y0: number; x: number; y: number } | null = null; private keys = new Set<string>(); private endT = 0; private landedAt = 0;
   camera: THREE.PerspectiveCamera | null = null;
+  /** extra trees planted for the view (world.ts, src/era5/valley.ts): an obstacle like the region's own woods */
+  treeAt: ((x: number, z: number) => number) | null = null;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number, private look: Look) {}
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number, look: Look, canvas: HTMLElement) {
@@ -103,7 +107,7 @@ export class GliderChapter {
 
   /** the launch: an open crest 150 m above the river meadow, 650 m off, the slope falling away in front (terrain search, 21 Dec) */
   private site() {
-    const T = this.terrain; this.C.set(-601, 0, -648); this.M.set(10, 0, -870);
+    const T = this.terrain; this.C.set(E5_SITE.C[0], 0, E5_SITE.C[1]); this.M.set(E5_SITE.M[0], 0, E5_SITE.M[1]);
     const d = new THREE.Vector3().subVectors(this.M, this.C).setY(0).normalize();
     this.yaw0 = Math.atan2(-d.x, -d.z); this.wdir.copy(d).negate();   // the valley breeze blows up the slope, into her face
     // the lip: walk forward from the crest to where the slope steepens
@@ -320,7 +324,7 @@ export class GliderChapter {
   private contact() {
     const gy = this.ground(this.p.x, this.p.z), agl = this.p.y - this.under - gy;
     const tipLow = this.p.y - Math.abs(Math.sin(this.ph)) * this.halfSpan - 0.2 - gy;
-    const T = this.terrain; const wood = T.coverAt(this.p.x, this.p.z).woods;
+    const T = this.terrain; const wood = Math.max(T.coverAt(this.p.x, this.p.z).woods, this.treeAt ? this.treeAt(this.p.x, this.p.z) : 0);
     if (wood > 0.4 && agl < 12 && this.ft > 2) { this.crash('Into the trees.'); return true; }
     if (agl > 0.05 && tipLow > 0) return false;
     if (this.ft < 2.5 && Math.hypot(this.p.x - this.C.x, this.p.z - this.C.z) < 80) { this.p.y = gy + this.under; this.v.y = Math.max(this.v.y, -1); this.ph *= 0.5; return false; }   // still running off the lip
