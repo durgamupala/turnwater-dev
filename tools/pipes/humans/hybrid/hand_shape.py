@@ -4,7 +4,7 @@
 #   blender -b -P hand_shape.py -- IN.glb OUT.glb
 #   env HSH_FAT 1.25 (radial scale of finger flesh about its bone), HSH_LEN .88 (proximal+middle segment length),
 #       HSH_CURL 8,10,6 (a strong end-joint curl read as hooked tips) (deg at the knuckle, middle joint, end joint; thumb gets HSH_TCURL), HSH_SIGN 1,
-#       HSH_SPREAD .6 (fraction of each finger's fan angle away from the middle finger that is closed)
+#       HSH_TIPFAT 1.3 (extra girth at the fingertip, rising along the end segment), HSH_SPREAD .6 (fraction of each finger's fan angle away from the middle finger that is closed)
 import bpy, bmesh, sys, os, math, numpy as np
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
@@ -13,7 +13,7 @@ for o in [o for o in sc.objects if o.name.startswith('Icosphere')]: bpy.data.obj
 arm = next(o for o in sc.objects if o.type == 'ARMATURE'); hb = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith('ama_hands'))
 FING = ('index', 'middle', 'ring', 'pinky'); FAT = float(E('HSH_FAT', '1.25')); LEN = float(E('HSH_LEN', '.88'))
 CURL = [float(x) for x in E('HSH_CURL', '8,10,6').split(',')]; TC = [float(x) for x in E('HSH_TCURL', '0,4,6').split(',')]
-SIGN = float(E('HSH_SIGN', '1')); SPREAD = float(E('HSH_SPREAD', '.6'))
+SIGN = float(E('HSH_SIGN', '1')); SPREAD = float(E('HSH_SPREAD', '.6')); TIPFAT = float(E('HSH_TIPFAT', '1.3'))
 Mw = arm.matrix_world; B = {b.name: (Mw @ b.head_local, Mw @ b.tail_local) for b in arm.data.bones}
 def bn(f, k, s): return f'{f}_0{k}_{s}'
 bm = bmesh.new(); bm.from_mesh(hb.data); dl = bm.verts.layers.deform.active
@@ -57,7 +57,10 @@ for s in ('l', 'r'):
       w = wsum([nm] + ([names[3]] if k == 2 else []))
       if not w.any(): continue
       q = P - np.array(h); tt = np.clip(q @ a, 0, L); rad = q - tt[:, None] * a[None]
-      dP += rad * ((FAT - 1) * w)[:, None]
+      fk = (FAT - 1) * w
+      if k == 2:  # end segment tapers to a point (read as claws): extra girth rising toward the tip, rounds it off
+        fk = fk + (TIPFAT - 1) * w * np.clip(tt / L, 0, 1)
+      dP += rad * fk[:, None]
     P += dP
     # 2) shorten proximal + middle segments (everything distal slides back along the finger)
     for k in (1, 2):
