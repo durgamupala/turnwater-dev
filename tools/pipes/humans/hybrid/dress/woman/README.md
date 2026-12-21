@@ -12,3 +12,7 @@ Lessons:
 - jawlock.py (lips fully on the Head bone) pulled the throat up into the head in the idle pose. Do not use it.
 - The neck scoop `local` cut edge at r .17 left a hole at the shoulder on her body. Use .15.
 - convex .35 shows the build body's nipple through the tunic. Soften the build body (nipsmooth.py).
+
+## Game pose (supervisor j16 -> j21b)
+- Supervisor judges in the game idle (Idle_Talk 0.3, ROTONLY, NOFINGERS) + per-person STOOP offsets. Bake finger curl into rest: `SGL=1.4 ADD=-36 blender -b -P curl2.py -- IN.glb OUT.glb X 8,12,8 6` (ADD closes index/ring/pinky toward middle on _01 Z; curl 20,28,18 read as claws, no ADD = spread rake).
+- Jade STOOP: Head:y:-12,Head:x:-2,upperarm_l:y:42,upperarm_r:y:-42,lowerarm_l:x:-12,lowerarm_r:x:-12,upperarm_r:z:-5,upperarm_l:z:3 (Head:y:-35 over-turned her; upperarm roll turns palms to thighs; upperarm_r:z:-5 pulls the right hand out of the tunic).
