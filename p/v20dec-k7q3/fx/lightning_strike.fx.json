@@ -1,0 +1,26 @@
+{
+ "id": "lightning_strike",
+ "kind": "lightning",
+ "atlas": "lightning_strike_atlas.webp",
+ "cols": 8,
+ "rows": 2,
+ "frames": 10,
+ "fps": 25,
+ "cell_px": [
+  380,
+  768
+ ],
+ "size_m": [
+  445.312,
+  900.0
+ ],
+ "pivot": "bottom_centre",
+ "blend": "additive",
+ "loop": false,
+ "loop_how": null,
+ "tile_x": false,
+ "premultiplied": true,
+ "light": null,
+ "smoke_albedo": null,
+ "source": "tools/pipes/effects (own solver, real-light render)"
+}

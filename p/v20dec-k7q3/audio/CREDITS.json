@@ -1,0 +1,671 @@
+{
+ "own": [
+  {
+   "file": "music/theme.mp3",
+   "title": "Turnwater - Main Theme (Lead the Current)",
+   "author": "Wavecairn Games (original composition)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "Composed for Turnwater; rendered with the FluidR3_GM SoundFont (Frank Wen, MIT licence) plus own synthesis and reverb; chapter cues root/lesson/spark likewise"
+  },
+  {
+   "file": "music/valley.mp3",
+   "title": "Turnwater - The Valley",
+   "author": "Wavecairn Games (original composition)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "Same as above"
+  },
+  {
+   "file": "sfx/power_hold.mp3, power_hold_loop.mp3, power_release.mp3, power_echo.mp3, unmake.mp3, lightning_crack.mp3, ui_click.mp3, ui_confirm.mp3, ui_back.mp3",
+   "title": "Time powers, the Unmaking, UI",
+   "author": "Wavecairn Games (own synthesis)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "Synthesised from scratch, no samples"
+  },
+  {
+   "file": "music/root.mp3, music/lesson.mp3, music/spark.mp3",
+   "title": "Turnwater - Root / The Silent Lesson / The Spark",
+   "author": "Wavecairn Games (original composition)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "FluidR3_GM SoundFont (MIT) + own synthesis"
+  },
+  {
+   "file": "sfx/boom.mp3",
+   "title": "Low hit",
+   "author": "Wavecairn Games (own synthesis)",
+   "licence": "Owned by Wavecairn Games"
+  },
+  {
+   "file": "sfx/ox_1-4.mp3 (and the distant lows in amb/herd.mp3)",
+   "title": "Ox lows",
+   "author": "Wavecairn Games (own synthesis)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "Source-filter synthesis, no samples"
+  }
+ ],
+ "third_party": [
+  {
+   "file": "amb/valley_day.mp3",
+   "source_url": "https://opengameart.org/content/park-ambiences",
+   "title": "Park ambiences",
+   "author": "Thimras",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "park_ambience_birds.wav",
+    "park_ambience_river.wav"
+   ],
+   "edits": "birds high-passed 280 Hz, morning birds HP 250 Hz, river low-passed 1.8 kHz (distant), storm wind LP 700 Hz quiet; mixed, -20 LUFS, 2 s fades"
+  },
+  {
+   "file": "amb/valley_day.mp3",
+   "source_url": "https://opengameart.org/content/amb-morning-sounds-perfect-loop",
+   "title": "AMB Morning Sounds (Perfect Loop)",
+   "author": "Kresiek The Furry",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "amb_morning.wav"
+   ],
+   "edits": "birds high-passed 280 Hz, morning birds HP 250 Hz, river low-passed 1.8 kHz (distant), storm wind LP 700 Hz quiet; mixed, -20 LUFS, 2 s fades"
+  },
+  {
+   "file": "amb/valley_day.mp3",
+   "source_url": "https://opengameart.org/content/storm-arwen-2022",
+   "title": "Storm Arwen 2022",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "storm_arwen_2022.flac"
+   ],
+   "edits": "birds high-passed 280 Hz, morning birds HP 250 Hz, river low-passed 1.8 kHz (distant), storm wind LP 700 Hz quiet; mixed, -20 LUFS, 2 s fades"
+  },
+  {
+   "file": "amb/valley_night.mp3",
+   "source_url": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+   "title": "Crickets Ambient Noise - loopable",
+   "author": "Wolfgang_",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "crickets-oneloop.mp3"
+   ],
+   "edits": "crickets looped with crossfades, soft LP wind and faint river; -20 LUFS, fades"
+  },
+  {
+   "file": "amb/valley_night.mp3",
+   "source_url": "https://opengameart.org/content/storm-arwen-2022",
+   "title": "Storm Arwen 2022",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "storm_arwen_2022.flac"
+   ],
+   "edits": "crickets looped with crossfades, soft LP wind and faint river; -20 LUFS, fades"
+  },
+  {
+   "file": "amb/valley_night.mp3",
+   "source_url": "https://opengameart.org/content/park-ambiences",
+   "title": "Park ambiences",
+   "author": "Thimras",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "park_ambience_river.wav"
+   ],
+   "edits": "crickets looped with crossfades, soft LP wind and faint river; -20 LUFS, fades"
+  },
+  {
+   "file": "amb/river.mp3",
+   "source_url": "https://opengameart.org/content/park-ambiences",
+   "title": "Park ambiences",
+   "author": "Thimras",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "park_ambience_river.wav"
+   ],
+   "edits": "80 s excerpt, HP 70 Hz, -20 LUFS, fades"
+  },
+  {
+   "file": "amb/highward_wind.mp3",
+   "source_url": "https://opengameart.org/content/storm-arwen-2022",
+   "title": "Storm Arwen 2022",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "storm_arwen_2022.flac"
+   ],
+   "edits": "80 s excerpt, HP 70 Hz, -20 LUFS, fades"
+  },
+  {
+   "file": "amb/campfire.mp3",
+   "source_url": "https://opengameart.org/content/fireplace-sound-loop",
+   "title": "Fireplace Sound loop",
+   "author": "PagDev",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "fire.wav"
+   ],
+   "edits": "fireplace loop extended with crossfades, random crackle/pop layer; -20 LUFS"
+  },
+  {
+   "file": "amb/campfire.mp3",
+   "source_url": "https://opengameart.org/content/fire-crackling",
+   "title": "Fire Crackling",
+   "author": "AntumDeluge",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "fire-1.wav"
+   ],
+   "edits": "fireplace loop extended with crossfades, random crackle/pop layer; -20 LUFS"
+  },
+  {
+   "file": "amb/storm.mp3",
+   "source_url": "https://opengameart.org/content/amb-rain-loop-1",
+   "title": "AMB Rain Loop 1",
+   "author": "Kresiek The Furry",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "amb_rain_loop_1.wav"
+   ],
+   "edits": "rain bed + low wind, two distant thunders placed at 18 s and 46 s; -20 LUFS"
+  },
+  {
+   "file": "amb/storm.mp3",
+   "source_url": "https://opengameart.org/content/rain-long-thunder",
+   "title": "Rain + Long Thunder",
+   "author": "WuxiaScrub",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "rain-thunder.ogg"
+   ],
+   "edits": "rain bed + low wind, two distant thunders placed at 18 s and 46 s; -20 LUFS"
+  },
+  {
+   "file": "amb/storm.mp3",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
+   "title": "100 CC0 SFX #2",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "sfx100v2_thunder_01.ogg"
+   ],
+   "edits": "rain bed + low wind, two distant thunders placed at 18 s and 46 s; -20 LUFS"
+  },
+  {
+   "file": "amb/storm.mp3",
+   "source_url": "https://opengameart.org/content/storm-arwen-2022",
+   "title": "Storm Arwen 2022",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "storm_arwen_2022.flac"
+   ],
+   "edits": "rain bed + low wind, two distant thunders placed at 18 s and 46 s; -20 LUFS"
+  },
+  {
+   "file": "amb/highward_city.mp3",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
+   "title": "100 CC0 SFX #2",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "sfx100v2_loop_highway.ogg"
+   ],
+   "edits": "traffic hum LP 900 Hz, crowd LP 380 Hz (no intelligible words), low rumble, thin high wind; -20 LUFS"
+  },
+  {
+   "file": "amb/highward_city.mp3",
+   "source_url": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+   "title": "Crowd Shouting/Speaking Ambience",
+   "author": "StarNinjas",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "crowd_shouting.ogg"
+   ],
+   "edits": "traffic hum LP 900 Hz, crowd LP 380 Hz (no intelligible words), low rumble, thin high wind; -20 LUFS"
+  },
+  {
+   "file": "amb/highward_city.mp3",
+   "source_url": "https://opengameart.org/content/low-rumbling",
+   "title": "Low Rumbling",
+   "author": "Musheran",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "low-rumbling-176033.mp3"
+   ],
+   "edits": "traffic hum LP 900 Hz, crowd LP 380 Hz (no intelligible words), low rumble, thin high wind; -20 LUFS"
+  },
+  {
+   "file": "amb/highward_city.mp3",
+   "source_url": "https://opengameart.org/content/storm-arwen-2022",
+   "title": "Storm Arwen 2022",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "storm_arwen_2022.flac"
+   ],
+   "edits": "traffic hum LP 900 Hz, crowd LP 380 Hz (no intelligible words), low rumble, thin high wind; -20 LUFS"
+  },
+  {
+   "file": "sfx/fs_stone_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+   "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "Fantozzi-Stone*.flac"
+   ],
+   "edits": "trimmed at onset/decay, HP 50 Hz, peak -1 dBFS"
+  },
+  {
+   "file": "sfx/fs_dirt_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+   "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "Fantozzi-Sand*.flac"
+   ],
+   "edits": "trimmed, LP 6 kHz, peak -1 dBFS"
+  },
+  {
+   "file": "sfx/fs_grass_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+   "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "Fantozzi-Sand*.flac"
+   ],
+   "edits": "sand step LP 3.5 kHz + leaf rustle layer, pitch/EQ variations"
+  },
+  {
+   "file": "sfx/fs_grass_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+   "title": "Different steps on wood, stone, leaves, gravel and mud",
+   "author": "TinyWorlds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "leaves01.ogg",
+    "leaves02.ogg"
+   ],
+   "edits": "sand step LP 3.5 kHz + leaf rustle layer, pitch/EQ variations"
+  },
+  {
+   "file": "sfx/fs_wood_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+   "title": "Different steps on wood, stone, leaves, gravel and mud",
+   "author": "TinyWorlds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "wood01-03.ogg"
+   ],
+   "edits": "3 originals + pitch/EQ variations"
+  },
+  {
+   "file": "sfx/fs_snow_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+   "title": "42 Snow and Gravel Footsteps",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "Corsica_S-Walking_on_snow_covered_gravel_*.flac"
+   ],
+   "edits": "recorded by Corsica_S, extracted by Iwan Gabovitch (qubodup), released CC0 with permission; trimmed"
+  },
+  {
+   "file": "sfx/fs_gravel_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+   "title": "Different steps on wood, stone, leaves, gravel and mud",
+   "author": "TinyWorlds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "gravel.ogg"
+   ],
+   "edits": "trimmed"
+  },
+  {
+   "file": "sfx/fs_gravel_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+   "title": "42 Snow and Gravel Footsteps",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "Corsica_S-..._gravel_and_ice_*.flac"
+   ],
+   "edits": "trimmed"
+  },
+  {
+   "file": "sfx/fs_metal_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/metal-footsteps-on-concrete",
+   "title": "Metal footsteps on concrete",
+   "author": "Thimras",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "metal_steps.ogg"
+   ],
+   "edits": "boot steps cut from sequence + low-passed metal plate thud layer"
+  },
+  {
+   "file": "sfx/fs_metal_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/metal-impact-sounds",
+   "title": "Metal Impact Sounds",
+   "author": "BMacZero",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "thud2.wav",
+    "thud3.wav",
+    "bong1.wav"
+   ],
+   "edits": "boot steps cut from sequence + low-passed metal plate thud layer"
+  },
+  {
+   "file": "sfx/fs_glass_[1-6].mp3",
+   "source_url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+   "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "Fantozzi-Stone*.flac"
+   ],
+   "edits": "stone steps HP 180 Hz, brightened above 3 kHz, slight pitch up (hard glass deck)"
+  },
+  {
+   "file": "sfx/thunder_close.mp3",
+   "source_url": "https://opengameart.org/content/rain-long-thunder",
+   "title": "Rain + Long Thunder",
+   "author": "WuxiaScrub",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "rain-thunder.ogg"
+   ],
+   "edits": "strike at 21.5 s excerpt, 8 s, crack band emphasised"
+  },
+  {
+   "file": "sfx/thunder_far.mp3",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
+   "title": "100 CC0 SFX #2",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "sfx100v2_thunder_01.ogg"
+   ],
+   "edits": "LP 700 Hz + synthetic reverb tail"
+  },
+  {
+   "file": "sfx/flint_[1-3].mp3",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
+   "title": "100 CC0 SFX #2",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "sfx100v2_stones_01-03.ogg"
+   ],
+   "edits": "first knock only, HP 400 Hz, rock-hit layer"
+  },
+  {
+   "file": "sfx/flint_[1-3].mp3",
+   "source_url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+   "title": "75 CC0 breaking / falling / hit sfx",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "bfh1_rock_hit_01.ogg"
+   ],
+   "edits": "first knock only, HP 400 Hz, rock-hit layer"
+  },
+  {
+   "file": "sfx/fire_ignite.mp3",
+   "source_url": "https://opengameart.org/content/flare-ignition",
+   "title": "Flare ignition",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "ignition.flac"
+   ],
+   "edits": "ignition + flame whoosh + fire bed swell"
+  },
+  {
+   "file": "sfx/fire_ignite.mp3",
+   "source_url": "https://opengameart.org/content/catching-fire",
+   "title": "Catching fire",
+   "author": "themightyglider",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "flame.ogg"
+   ],
+   "edits": "ignition + flame whoosh + fire bed swell"
+  },
+  {
+   "file": "sfx/fire_ignite.mp3",
+   "source_url": "https://opengameart.org/content/fireplace-sound-loop",
+   "title": "Fireplace Sound loop",
+   "author": "PagDev",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "fire.wav"
+   ],
+   "edits": "ignition + flame whoosh + fire bed swell"
+  },
+  {
+   "file": "sfx/tram_loop.mp3",
+   "source_url": "https://opengameart.org/content/30-cc0-sfx-loops",
+   "title": "30 CC0 SFX loops",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "rolling.ogg",
+    "machine_03.ogg"
+   ],
+   "edits": "wheel roll + motor hum + band-passed whine, 10 s"
+  },
+  {
+   "file": "sfx/tram_loop.mp3",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
+   "title": "100 CC0 SFX #2",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "sfx100v2_loop_machine_01.ogg"
+   ],
+   "edits": "wheel roll + motor hum + band-passed whine, 10 s"
+  },
+  {
+   "file": "sfx/tram_pass.mp3",
+   "source_url": "https://opengameart.org/content/30-cc0-sfx-loops",
+   "title": "30 CC0 SFX loops",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "rolling.ogg",
+    "machine_03.ogg"
+   ],
+   "edits": "same layers with distance envelope, Doppler pitch shift and L->R pan (designed, not a real tram recording)"
+  },
+  {
+   "file": "sfx/tram_pass.mp3",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
+   "title": "100 CC0 SFX #2",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "sfx100v2_loop_machine_01.ogg"
+   ],
+   "edits": "same layers with distance envelope, Doppler pitch shift and L->R pan (designed, not a real tram recording)"
+  },
+  {
+   "file": "sfx/splash.mp3",
+   "source_url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+   "title": "40 CC0 water / splash / slime SFX",
+   "author": "rubberduck",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "splash_01.ogg"
+   ],
+   "edits": "trimmed, peak -1 dBFS"
+  },
+  {
+   "file": "sfx/gust.mp3",
+   "source_url": "https://opengameart.org/content/storm-arwen-2022",
+   "title": "Storm Arwen 2022",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "storm_arwen_2022.flac"
+   ],
+   "edits": "loudest 4 s gust with sine envelope"
+  },
+  {
+   "file": "sfx/goat_[1-4].mp3, amb/herd.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3AHerd_of_goats_bleating.ogg",
+   "title": "Herd of goats bleating.ogg",
+   "author": "stephan",
+   "licence": "Public domain",
+   "licence_url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+   "edits": "isolated bleats, high-pass, trimmed; distant layer in herd bed"
+  },
+  {
+   "file": "sfx/horse_1.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3AMares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s003.oga",
+   "title": "Mares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s003.oga",
+   "author": "Lemasson A, Remeuf K, Trabalon M, Cuir F, Hausberger M",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "edits": "trimmed, high-pass"
+  },
+  {
+   "file": "sfx/horse_3.mp3, amb/herd.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3AMares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s004.oga",
+   "title": "Mares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s004.oga",
+   "author": "Lemasson A, Remeuf K, Trabalon M, Cuir F, Hausberger M",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "edits": "trimmed, high-pass"
+  },
+  {
+   "file": "sfx/horse_2.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3ASegregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+   "title": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+   "author": "Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "edits": "trimmed, high-pass"
+  },
+  {
+   "file": "sfx/horse_4.mp3, amb/herd.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3AWiehern.ogg",
+   "title": "Wiehern.ogg",
+   "author": "H\u00fc (Wikimedia Commons user)",
+   "licence": "Public domain",
+   "licence_url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+   "edits": "trimmed, high-pass"
+  },
+  {
+   "file": "amb/herd.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3ACorner_of_a_sheep_field_in_summer.ogg",
+   "title": "Corner of a sheep field in summer.ogg",
+   "author": "earthcalling",
+   "licence": "Public domain",
+   "licence_url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+   "edits": "looped base layer of the herd bed"
+  },
+  {
+   "file": "sfx/laugh_1.mp3, amb/tribe_murmur.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3A72842_lonemonk_approx-800-laugh-1.wav",
+   "title": "72842 lonemonk approx-800-laugh-1.wav",
+   "author": "lonemonk (Freesound)",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "edits": "trimmed, light outdoor reverb"
+  },
+  {
+   "file": "sfx/laugh_2.mp3, amb/tribe_murmur.mp3",
+   "source_url": "https://commons.wikimedia.org/wiki/File%3AShort_clip_of_girl_laughing.wav",
+   "title": "Short clip of girl laughing.wav",
+   "author": "lmbubec",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "edits": "trimmed, light outdoor reverb"
+  },
+  {
+   "file": "sfx/herd_hooves.mp3, amb/herd.mp3",
+   "source_url": "https://opengameart.org/content/horse-trotting",
+   "title": "Horse Trotting",
+   "author": "EZduzziteh",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "edits": "6 layers time-stretched/detuned, low-passed for turf"
+  },
+  {
+   "file": "sfx/call_man_[1-3].mp3, sfx/call_woman_[1-3].mp3, amb/tribe_murmur.mp3",
+   "source_url": "https://opengameart.org/content/greeting-sounds-by-emopreben",
+   "title": "Greeting sounds - By EmoPreben",
+   "author": "EmoPreben",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "edits": "only voiced vowel frames kept (no consonants, so no words), stretched, pitch-shifted (women +8-10 semitones, formants kept), two-note call shape, outdoor reverb"
+  },
+  {
+   "file": "amb/tribe_murmur.mp3",
+   "source_url": "https://opengameart.org/content/group-giggling",
+   "title": "Group giggling",
+   "author": "Nocturnal_Vanguard",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "edits": "laughs and pitched-up distant children layer"
+  },
+  {
+   "file": "amb/tribe_murmur.mp3",
+   "source_url": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+   "title": "Crowd Shouting/Speaking Ambience",
+   "author": "StarNinjas",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "edits": "cut into 80-250 ms grains, shuffled, 35% reversed, 7 pitch-shifted overlapping layers, low-passed 1.8 kHz: no intelligible words"
+  }
+ ],
+ "soundfont": {
+  "name": "FluidR3_GM.sf2",
+  "author": "Frank Wen",
+  "licence": "MIT",
+  "url": "https://packages.debian.org/fluid-soundfont-gm"
+ }
+}
