@@ -146,7 +146,7 @@ class Layer {
 export interface ScatterOpts { quality: number; renderer?: THREE.WebGLRenderer } // 1 = desktop, 0.35 = phone; renderer = bake far-tree impostors
 
 export class Scatter {
-  clear: { x: number; z: number; r: number }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay
+  clear: { x: number; z: number; r: number; bare?: boolean }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay (bare: nothing at all, e.g. where a model lies)
   group = new THREE.Group(); imps: Impostor[] = []; layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = [];
   light(sky: Sky) { for (const p of this.imps) p.light(sky); } private last = new THREE.Vector3(1e9, 0, 0);
   constructor(private terrain: Terrain, private opts: ScatterOpts) {}
@@ -206,6 +206,7 @@ export class Scatter {
         if (hash(x, z, li + 3) > on) continue;
         const nrm = T.normalAt(x, z); if (Math.acos(nrm.y) > THREE.MathUtils.degToRad(r.slope)) continue;
         if (!/moss|stone|branch|root/.test(r.a) && this.trampled(x, z, li)) continue;
+        if (this.clear.some((c) => c.bare && Math.hypot(x - c.x, z - c.z) < c.r)) continue;
         if (T.waterAt(x, z) > T.heightAt(x, z) - 0.05) continue;   // nothing grows under the river
         out.push(this.place(ent.L, x, z, nrm, r.scale, r.tilt, li));
       }

@@ -52,7 +52,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
   // ?e2: era II chapter 1 "The Long Road" (src/era2/longRoad.ts); the ford and the root sites are kept clear of scatter
   const e2plan = q.has('e2') ? planRoad(terrain) : null;
-  if (e2plan) for (const p of [e2plan.ford, ...e2plan.roots.map((r) => r.pos)]) { scatter?.clear.push({ x: p.x, z: p.z, r: 9 }); grass?.clear.push({ x: p.x, z: p.z, r: 5 }); }
+  if (e2plan) for (const p of [e2plan.ford, ...e2plan.roots.map((r) => r.pos)]) { scatter?.clear.push({ x: p.x, z: p.z, r: 9 }, { x: p.x, z: p.z, r: 7, bare: true }); grass?.clear.push({ x: p.x, z: p.z, r: 5 }); }
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
   if (reeds && e2plan) { const f = e2plan.ford, s = e2plan.start; reeds.clear.push({ x: f.x, z: f.z, r: 7 }, { x: (f.x + s.x) / 2, z: (f.z + s.z) / 2, r: 4.5 }); }
@@ -115,9 +115,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   const e2 = e2plan ? await LongRoad.load(terrain, powers, () => sky.ev, e2plan) : null;
   if (e2) { scene.add(e2.group); (window as any).__e2 = e2; (window as any).__pos = pos; (window as any).__ctl = ctl; e2.camera = camera;
-    e2.home = () => { const st = e2plan!.start, f = e2plan!.ford; pos.set(st.x, terrain.heightAt(st.x, st.z) + eye, st.z); ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6, Math.hypot(f.x - pos.x, f.z - pos.z)); e2.atHome = true; };
+    e2.home = () => { const st = e2plan!.start, f = e2plan!.ford; pos.set(st.x, terrain.heightAt(st.x, st.z) + eye, st.z); ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6 - 0.03 * Math.hypot(f.x - pos.x, f.z - pos.z), Math.hypot(f.x - pos.x, f.z - pos.z)); /* the cart a little under mid-frame */ e2.atHome = true; };
     if (!q.has('at')) { pos.set(e2plan!.start.x, terrain.heightAt(e2plan!.start.x, e2plan!.start.z) + eye, e2plan!.start.z); }
-    if (!q.has('look')) { const f = e2plan!.ford; ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6, Math.hypot(f.x - pos.x, f.z - pos.z)); } }
+    if (!q.has('look')) { const f = e2plan!.ford; ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6 - 0.03 * Math.hypot(f.x - pos.x, f.z - pos.z), Math.hypot(f.x - pos.x, f.z - pos.z)); /* the cart a little under mid-frame */ } }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');

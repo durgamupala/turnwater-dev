@@ -78,13 +78,18 @@ export function planRoad(t: Terrain): RoadPlan {
   const ford = new THREE.Vector3(f.x, t.waterAt(f.x, f.z), f.z);
   // the player opens on the village bank 7-10 m from the cart, three-quarter on (the wheels read), with as little open
   // water as possible between (the near water's edge is the weakest thing in the frame) and on dry, open ground
+  // the player opens on either bank 6-12 m from the cart, three-quarter on (the wheels read). The river sheet is the
+  // weakest thing in a frame (a flat grey plane with a straight cell-edge shoreline), so the sight line should cross as
+  // little water as possible: the cart stands by the far bank, so look from there, on dry open ground
   let start = new THREE.Vector3(f.x - ax * 7, 0, f.z - az * 7), ss = 1e9;
-  for (let k = -8; k <= 8; k++) for (const dd of [6, 7, 8]) {
-    const an = Math.atan2(-az, -ax) + k * 0.1, x = f.x + Math.cos(an) * dd, z = f.z + Math.sin(an) * dd;
-    if (D(x, z) > -0.25 || t.coverAt(x, z).woods > 0.1) continue;
-    let wetn = 0; for (let u = 0.25; u < 0.8; u += 0.05) if (wet(x + (f.x - x) * u, z + (f.z - z) * u)) wetn++;
-    const off = Math.abs(Math.abs(k * 0.1) - 0.7);   // ~40 deg off the cart's axis
-    const sc = wetn * 1 + off * 4 + Math.abs(dd - 7) * 0.1; if (sc < ss) { ss = sc; start = new THREE.Vector3(x, 0, z); } }
+  for (let k = 0; k < 72; k++) for (const dd of [4.5, 5, 5.5, 6, 7]) {
+    const an = k / 72 * 6.2832, x = f.x + Math.cos(an) * dd, z = f.z + Math.sin(an) * dd;
+    if (D(x, z) > -0.3 || t.coverAt(x, z).woods > 0.1) continue;
+    let wetn = 0; for (let u = 0.0; u < 0.92; u += 0.04) { const sx = x + (f.x - x) * u, sz = z + (f.z - z) * u; if (wet(sx, sz)) wetn++; }
+    // and the wider foreground (a 50 deg cone out to the cart's distance)
+    let cone = 0; for (const v of [-0.4, -0.2, 0.2, 0.4]) for (const u of [0.3, 0.6, 0.9]) { const a2 = Math.atan2(f.z - z, f.x - x) + v; if (wet(x + Math.cos(a2) * dd * u, z + Math.sin(a2) * dd * u)) cone++; }
+    const side = Math.abs(((x - f.x) * ax + (z - f.z) * az) / dd); const off = Math.abs(side - Math.cos(0.7));   // ~45 deg off the cart's axis
+    const sc = wetn * 0.5 + cone * 0.6 + off * 9 + Math.abs(dd - 5) * 0.15; if (sc < ss) { ss = sc; start = new THREE.Vector3(x, 0, z); } }
   start.y = t.heightAt(start.x, start.z);
   // the roots: the quern in the village; the old dugout and the new hull drawn up on dry banks up and down the stream
   const bank = (dmin: number, dmax: number, side: number) => {
@@ -233,7 +238,7 @@ export class LongRoad {
   // a thread of light from the re-tied root back to the cart, arcing over the valley (2.5 s)
   private arc(from: THREE.Vector3) {
     const to = this.plan.ford.clone().add(new THREE.Vector3(0, 1.2, 0)), a = from.clone().add(new THREE.Vector3(0, 1.4, 0)), mid = a.clone().lerp(to, 0.5); mid.y += Math.max(12, a.distanceTo(to) * 0.22);
-    const curve = new THREE.QuadraticBezierCurve3(a, mid, to); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.06, 6), this.arcMat.clone());
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, to); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.035, 6), this.arcMat.clone());
     this.group.add(m); this.arcs.push({ line: m, t: 0 });
   }
   private drawPins(pos: THREE.Vector3) {
@@ -260,7 +265,7 @@ export class LongRoad {
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', () => this.choose(o)); return b; };
     const head = document.createElement('div'); head.textContent = 'Where does the first road go?'; Object.assign(head.style, { color: '#ffe9c0', font: '600 16px system-ui', textShadow: '0 1px 6px #000', marginBottom: '4px' });
     this.choiceEl.replaceChildren(head, btn('OVER THE HILL', 'Find the next valley and its people', 'hill'), btn('DOWN TO THE RIVER', 'Wheel and hull, working together', 'river'));
-    document.body.append(this.choiceEl);
+    this.msg.style.opacity = '0'; this.msgT = 0; document.body.append(this.choiceEl);
   }
   choose(o: 'hill' | 'river') { if (this.chosen) return; this.chosen = o; this.choiceEl.remove(); kick(0.4); this.say(o === 'hill' ? 'THE ROAD OVER THE HILL' : 'THE ROAD TO THE RIVER', 4); this.endT = 0; }
 
@@ -299,7 +304,7 @@ export class LongRoad {
       const wx = p.x - this.plan.across.x * this.armL, wz = p.z - this.plan.across.y * this.armL; this.tilt0 = Math.asin(THREE.MathUtils.clamp((p.y - this.terrain.heightAt(wx, wz) - this.wheelR * 0) / this.armL, -0.35, 0.35));
       for (const w of this.wheels) w.o.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(w.ax, -this.rollT / this.wheelR)).multiply(w.q0);
       if (this.endT > 5.2) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e2c1', outcome: this.chosen } })); } }
-    for (const a of this.arcs) { a.t += dtReal; { const mt = a.line.material as THREE.MeshBasicMaterial; mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 1.6); } (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.9; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
+    for (const a of this.arcs) { a.t += dtReal; { const mt = a.line.material as THREE.MeshBasicMaterial; mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 0.9); } (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.7; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
     this.arcs = this.arcs.filter((a) => a.t <= 2.6);
     this.drawHud();
   }

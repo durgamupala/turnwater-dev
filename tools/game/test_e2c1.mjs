@@ -26,7 +26,7 @@ await p.waitForFunction(() => window.__e2.locked, null, { timeout: 300000 }); aw
 // each root: stand 3 m from it facing it, Hold until re-tied
 for (const [i, name] of [[0, 'quern'], [1, 'dugout'], [2, 'hull']]) {
   await p.waitForFunction((i) => !!window.__e2.roots[i].model, i, { timeout: 300000 });
-  await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; P.x = r.pos.x + 4.5; P.z = r.pos.z + 4.5; C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); C.pitch = -0.22; }, i);
+  await p.evaluate((i) => { const r = window.__e2.roots[i], P = window.__pos, C = window.__ctl; const f = window.__e2.plan.ford, dx = r.pos.x - f.x, dz = r.pos.z - f.z, dl = Math.hypot(dx, dz) || 1; P.x = r.pos.x - dx / dl * 5.5; P.z = r.pos.z - dz / dl * 5.5;   /* arriving from the ford */ C.yaw = Math.atan2(-(r.pos.x - P.x), -(r.pos.z - P.z)); C.pitch = -0.2; }, i);
   await frames(3); await shot(`4_${i}_${name}_near`);
   await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down();
   await p.waitForFunction((i) => window.__e2.roots[i].tied, i, { timeout: 300000 }); await p.mouse.up(); await frames(1); await shot(`4_${i}_${name}_tied`);
