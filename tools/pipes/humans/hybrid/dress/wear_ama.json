@@ -3758,14 +3758,14 @@
     "w": 0.62,
     "back": 0.36,
     "len": 0.28,
-    "pitch": 0.012,
-    "amp": 0.0018,
+    "pitch": 0.006,
+    "amp": 0.0012,
     "welt": 0.002
    },
    "tris": 80000,
    "build_pose": "rest",
    "shoe": {
-    "ease": 0.001,
+    "ease": 0.003,
     "ease_shaft": 0.012,
     "shaft_from": 0.7,
     "bottom_ease": 0.001,
@@ -3774,9 +3774,9 @@
     "ring": 64,
     "corner": 0.012,
     "toe": {
-     "allow": 0.005,
-     "shape": "foot",
-     "height": 0.02,
+     "allow": 0.012,
+     "shape": "round",
+     "height": 0.024,
      "spring": 0.003,
      "pull": 0.7
     },
@@ -3804,8 +3804,14 @@
       "to": 0.12,
       "depth": 0.0007,
       "width": 0.0014,
-      "lift": 0.0002,
-      "stitch": 0.0025
+      "lift": 0.0002
+     },
+     {
+      "kind": "line",
+      "h": 0.007,
+      "depth": 0.0012,
+      "width": 0.0014,
+      "lift": 0.0008
      }
     ],
     "heel_round": 0.025

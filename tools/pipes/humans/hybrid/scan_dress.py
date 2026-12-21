@@ -681,6 +681,7 @@ def _thong_grain(rgb):
     im = bpy.data.images.new(nm, N, N, alpha=False); px = np.ones((N, N, 4), np.float32); px[..., :3] = arr
     im.pixels.foreach_set(px.ravel()); im.filepath_raw = '/tmp/' + nm + '.png'; im.file_format = 'PNG'; im.save(); im.pack(); out.append(im)
   _TG[key] = tuple(out); return _TG[key]
+SHOE_MATS = {m_.name for o_ in bpy.data.objects if o_.type == 'MESH' and o_.name.startswith('hide_shoes') for m_ in o_.data.materials if m_}
 SH = float(E('DRESS_SHEEN', '0.12')); TI = [float(x) for x in E('DRESS_TINT', '1.25,1.0,0.78').split(',')]
 for m in bpy.data.materials:
   if not m.name.startswith('wear_') or not m.node_tree: continue
@@ -709,6 +710,8 @@ for m in bpy.data.materials:
     continue
   if PL and ('buckskin' in m.name or 'hide' in m.name):
     rgb = [(float(x) / 255) ** 2.2 for x in PL.split(',')]
+    SHOE_M = m.name in SHOE_MATS and E('DRESS_SHOE_RGB', '')   # 21 Dec round 9: tunic-coloured felt-like moccasins -> own smoked shade, stronger grain
+    if SHOE_M: rgb = [(float(x) / 255) ** 2.2 for x in E('DRESS_SHOE_RGB', '').split(',')]
     if 'hide' in m.name: rgb = [x * float(E('DRESS_HIDE_DARK', '0.62')) for x in rgb]
     if 'hide' in m.name and E('DRESS_HIDE_RGB', ''): rgb = [(float(x) / 255) ** 2.2 for x in E('DRESS_HIDE_RGB', '').split(',')]   # own colour for leggings/belt   # leggings a smoked shade darker than the coat
     # glTF keeps only Principled factor + one image: tint the garment's own colour image (grain kept), link it straight
@@ -727,7 +730,7 @@ for m in bpy.data.materials:
     if tn is not None:
       im = tn.image; w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)
       g = px[:, :3].mean(1); g = g / max(float(np.median(g)), 1e-4)
-      g = 1 + (g - 1) * float(E('DRESS_GRAIN', '0.6'))   # soft grain around the plain colour
+      g = 1 + (g - 1) * float(E('DRESS_SHOE_GRAIN' if SHOE_M else 'DRESS_GRAIN', E('DRESS_GRAIN', '0.6')))   # soft grain around the plain colour
       gc = float(E('DRESS_GRAIN_CLIP', '0'))   # clip dark/bright blotches of the source image (a dark oval showed on the skirt hem)
       if gc > 0: g = np.clip(g, 1 - gc, 1 + gc)
       MO = float(E('DRESS_MOTTLE', '0.18'))   # low-frequency smoke/wear mottle in texture space (vertex weathering does not export)
@@ -744,7 +747,8 @@ for m in bpy.data.materials:
     for l in list(rl.links): nt.links.remove(l)
     rl.default_value = 0.62
     for nd in nt.nodes:
-      if nd.type == 'NORMAL_MAP': nd.inputs['Strength'].default_value = float(E('DRESS_NMAP', '0.3'))
+      if nd.type == 'NORMAL_MAP': nd.inputs['Strength'].default_value = float(E('DRESS_SHOE_NMAP' if SHOE_M else 'DRESS_NMAP', E('DRESS_NMAP', '0.3')))
+    if SHOE_M: rl.default_value = float(E('DRESS_SHOE_ROUGH', '0.62'))
     continue
   if bc.is_linked:
     src = bc.links[0].from_socket; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
