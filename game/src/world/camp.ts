@@ -17,7 +17,7 @@ function layout(): Placed[] {
   const small: [string, number, number][] = [['quern', 0.4, 2.4], ['reed_basket', 1.2, 2.8], ['reed_basket', 1.5, 3.4], ['water_skin', -0.6, 2.2], ['hand_axe', 2.4, 1.6], ['carved_ladle', -1.3, 1.9], ['bone_flute', 2.9, 2.6], ['era1_pump_drill', -2.2, 3.1]];
   small.forEach(([id, a, d], i) => { const [x, z] = r(a, d); P.push({ id, x, z, yaw: i * 1.7 }); });
   // the offering stone at the edge, toward the woods
-  { const [x, z] = r(0.2, 13); P.push({ id: 'offering_stone', x, z, yaw: 0.4 }); }
+  { const [x, z] = r(0.2 + Math.PI, 13); P.push({ id: 'offering_stone', x, z, yaw: 0.4 }); }   // far side of the camp: up close in the ch1 opening it read as a plain grey box
   // the dugout drawn up on the bank, bow to the water
   P.push({ id: 'era1_dugout_oak', x: CAMP.river.x + 6, z: CAMP.river.z + 2, yaw: Math.PI / 2 + 0.15 });
   // horses and goats grazing out on the meadow

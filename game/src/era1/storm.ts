@@ -59,7 +59,7 @@ export class StormChapter {
     c.group.add(c.rain.mesh, c.dust.points, c.sheet);
     const css = (el: HTMLElement, s: Partial<CSSStyleDeclaration>) => Object.assign(el.style, s);
     css(c.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
-    css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '19%', textAlign: 'center', color: '#e6eefc', font: '600 19px system-ui', letterSpacing: '.09em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: 'max(19%, calc(env(safe-area-inset-top) + 128px))', textAlign: 'center', color: '#e6eefc', font: '600 19px system-ui', letterSpacing: '.09em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.append(c.hud, c.msg);
     const q = new URLSearchParams(location.search); if (q.has('rain')) { c.wallT = WALL_S; } if (q.has('gust')) { c.wallT = WALL_S; c.gust = Number(q.get('gust')) - 1; c.gap = 0.3; }
     return c;

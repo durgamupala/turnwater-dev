@@ -95,7 +95,7 @@ export class GreenFireChapter {
     if (skin) await mk('skin', 'WATER SKIN', skin, lieAt(3.4, 0.25), near(0.85), skin.size ? Math.max(skin.size.x, skin.size.y, skin.size.z) : 0.5);
     css(c.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     css(c.bar, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 160px)', width: '190px', height: '30px', pointerEvents: 'none', zIndex: '5', font: '600 11px system-ui', color: '#f4ecd8', textShadow: '0 1px 3px #000' });
-    css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '27%', textAlign: 'center', color: '#fbeed8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: 'max(27%, calc(env(safe-area-inset-top) + 200px))', textAlign: 'center', color: '#fbeed8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     css(c.ring, { position: 'fixed', left: '0', top: '0', width: '60px', height: '60px', marginLeft: '-30px', marginTop: '-30px', borderRadius: '50%', border: '2px solid rgba(255,214,150,.9)', boxShadow: '0 0 12px rgba(255,170,80,.7)', pointerEvents: 'none', zIndex: '5', display: 'none' });
     document.body.append(c.hud, c.bar, c.msg, c.ring);
     return c;
