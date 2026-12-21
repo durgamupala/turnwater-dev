@@ -13,6 +13,8 @@ const hash = (a: number, b: number, c: number) => {
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 export class Reeds {
+  /** circles kept free of reeds (a trampled ford) */
+  clear: { x: number; z: number; r: number }[] = [];
   group = new THREE.Group(); private meshes: THREE.InstancedMesh[] = []; private last = new THREE.Vector3(1e9, 0, 0); private R: number;
   private constructor(private terrain: Terrain, quality: number, tex: THREE.Texture) {
     this.R = 40 + 20 * Math.min(1, quality);
@@ -49,6 +51,7 @@ export class Reeds {
     for (let cz = Math.floor(cam.z - R); cz < cam.z + R; cz++) for (let cx = Math.floor(cam.x - R); cx < cam.x + R; cx++) {
       if ((cx + 0.5 - cam.x) ** 2 + (cz + 0.5 - cam.z) ** 2 > R * R) continue;
       const w = this.nearWater(cx + 0.5, cz + 0.5); if (w === -Infinity) continue;
+      if (this.clear.length && this.clear.some((c) => Math.hypot(cx + 0.5 - c.x, cz + 0.5 - c.z) < c.r)) continue;
       const d = w - T.heightAt(cx + 0.5, cz + 0.5); if (d > 0.4 || d < -0.6) continue;
       const bed = hash(cx >> 4, cz >> 4, 77); if (bed < 0.25) continue;   // reeds grow in beds, with open margins between
       const k = Math.floor(9 * bed * bed + hash(cx, cz, 3));

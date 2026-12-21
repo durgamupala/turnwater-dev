@@ -17,6 +17,7 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
+import { LongRoad, planRoad } from '../era2/longRoad';
 import { valleySound } from '../audio/scene';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -49,8 +50,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
   const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
+  // ?e2: era II chapter 1 "The Long Road" (src/era2/longRoad.ts); the ford and the root sites are kept clear of scatter
+  const e2plan = q.has('e2') ? planRoad(terrain) : null;
+  if (e2plan) for (const p of [e2plan.ford, ...e2plan.roots.map((r) => r.pos)]) { scatter?.clear.push({ x: p.x, z: p.z, r: 9 }); grass?.clear.push({ x: p.x, z: p.z, r: 5 }); }
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
+  if (reeds && e2plan) { const f = e2plan.ford, s = e2plan.start; reeds.clear.push({ x: f.x, z: f.z, r: 7 }, { x: (f.x + s.x) / 2, z: (f.z + s.z) / 2, r: 4.5 }); }
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
@@ -108,6 +113,10 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y - 6, Math.hypot(C.x - pos.x, C.z - pos.z)); }
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
+  const e2 = e2plan ? await LongRoad.load(terrain, powers, () => sky.ev, e2plan) : null;
+  if (e2) { scene.add(e2.group); (window as any).__e2 = e2; e2.camera = camera;
+    if (!q.has('at')) { pos.set(e2plan!.start.x, terrain.heightAt(e2plan!.start.x, e2plan!.start.z) + eye, e2plan!.start.z); }
+    if (!q.has('look')) { const f = e2plan!.ford; ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6, Math.hypot(f.x - pos.x, f.z - pos.z)); } }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
@@ -137,7 +146,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
+    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); e2?.update(pos, dt, dtReal); (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
     camera.position.copy(pos);

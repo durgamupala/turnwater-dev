@@ -35,6 +35,13 @@ export const STORY: Record<string, Story> = {
       : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
+  e2c1: {
+    intro: ['Era II. Four hundred years after the first fire.', 'The band has stopped moving. They grind grain on stone, fire their pots, and today the valley\u2019s first cart stands in the ford.',
+      'The Unturner has found it. He is cutting the wheel.'],
+    next: null, done: 'Era II \u00b7 Chapter 1 complete',
+    end: (o) => o === 'river' ? { title: 'The road to the river', body: 'The cart went down to the boats, and wheel and hull began to work together. The village grows along the water now, and the water will carry it further than any road.' }
+      : { title: 'The road over the hill', body: 'The cart climbed out of the valley, and on the far side there were other people. Trade will come along this road, and so will strangers.' },
+  },
 };
 const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
 
