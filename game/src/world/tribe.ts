@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { lodScale } from '../tier';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../assets';
@@ -18,7 +19,7 @@ const CLIP: Record<Role, RegExp> = {
   sit: /^Sitting_Ground_Idle/, sitwork: /^Sitting_Ground_Work/, eat: /^Sitting_Eat/, stir: /^Crouch_Stir/,
   talk: /^Idle_Talk/, walk: /^Walk_Loop_cmu02_01/, carry: /^Carry_Loop/, play: /^Walk_Loop_cmu02_01/,   // Gesture/Wave takes turn round mid-clip: kids walk small loops instead
 };
-const HIDE_AT = 140, SLOW_AT = 30, LOD1_AT = 8;   // game build: portrait phones see the camp at 10-30 m, LOD1 past 8 m
+const HIDE_AT = 140, SLOW_AT = 30, LOD1_AT = 8 * lodScale();   // desktop 4K tier: LOD1 past 16 m   // game build: portrait phones see the camp at 10-30 m, LOD1 past 8 m
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 // same specular cap as assets.ts (prop_shot.py SPEC_MAX 0.2 on non-glossy dielectrics): the judged sheets carry it

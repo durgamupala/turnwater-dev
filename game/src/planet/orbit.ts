@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { url as asset } from '../assets';
+import { aniso } from '../tier';
 
 // Veyra from orbit, drawn the way tools/pipes/planet/render.py renders it (ported from fresh-build aee462e, which
 // matched the Cycles render within 2% mean colour in all three views). Also the opening timelapse: the lights of its
@@ -27,7 +28,7 @@ export function makeOrbit() {
   // Veyra itself: the land, sea and ice maps of the planet (the same maps the game's world is cut from), with relief,
   // ocean glint, real cloud cover that casts shadows, scattering in the air, and the lights of its peoples at night.
   const tl = new THREE.TextureLoader();
-  const T = (n: string, srgb = false) => { const t = tl.load(asset(`tex/planet/${n}.webp`)); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const T = (n: string, srgb = false) => { const t = tl.load(asset(`tex/planet/${n}.webp`)); t.wrapS = THREE.RepeatWrapping; t.anisotropy = aniso(8); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   Object.assign(u, { tAlb: { value: T('albedo', true) }, tNor: { value: T('normal') }, tCl: { value: T('clouds') }, tLi: { value: T('lights') }, tMask: { value: T('mask') }, uSpin: { value: 0 }, uRotP: { value: 0 }, uRotC: { value: 0 } });
   const LATLON = /* glsl */ `
 vec3 toObj(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c); }

@@ -17,7 +17,7 @@ const KEYS: [string, number][] = [
 interface Key { name: string; hour: number; tex: THREE.DataTexture; data: SkyTime; az: number; el: number; ground: THREE.Color }
 
 export class DayCycle {
-  hour: number; speed: number; meterTarget = 0.44; private keys: Key[] = []; private rt: THREE.WebGLRenderTarget; private q: THREE.Mesh; private qs = new THREE.Scene();
+  hour: number; speed: number; /** sky probe re-filters per key transition (fewer when time races) */ quant = 48; meterTarget = 0.44; private keys: Key[] = []; private rt: THREE.WebGLRenderTarget; private q: THREE.Mesh; private qs = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private pm: THREE.PMREMGenerator; private lastBlend = '';
   private envRT: THREE.WebGLRenderTarget | null = null;
   constructor(private renderer: THREE.WebGLRenderer, private sky: Sky, private groundAlbedo: THREE.Color) {
@@ -75,8 +75,8 @@ export class DayCycle {
     s.ev = Math.log2(Math.PI / Math.max(E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(elDeg))) + skyE, 1e-4));
     s.data = { ...da, sun_azimuth_deg: THREE.MathUtils.radToDeg(az), sun_elevation_deg: elDeg, sun_irradiance_rgb: rgb, sky_irradiance_rgb: skyRgb };
     // probe + backdrop: re-filter when the blend moved by 1/48 (a few times per transition)
-    const key = `${a.name}${b.name}${Math.round(t * 48)}`; if (key === this.lastBlend && !force) return; this.lastBlend = key;
-    const u = (this.q.material as THREE.ShaderMaterial).uniforms; u.tA.value = a.tex; u.tB.value = b.tex; u.uT.value = Math.round(t * 48) / 48;
+    const key = `${a.name}${b.name}${Math.round(t * this.quant)}`; if (key === this.lastBlend && !force) return; this.lastBlend = key;
+    const u = (this.q.material as THREE.ShaderMaterial).uniforms; u.tA.value = a.tex; u.tB.value = b.tex; u.uT.value = Math.round(t * this.quant) / this.quant;
     u.uYawA.value = ((a.data as any).yaw_deg ?? 0) / 360; u.uYawB.value = ((b.data as any).yaw_deg ?? 0) / 360; u.uGround.value.copy(a.ground).lerp(b.ground, t);
     const r = this.renderer, prev = r.getRenderTarget(); r.setRenderTarget(this.rt); r.render(this.qs, this.cam); r.setRenderTarget(prev);
     const old = this.envRT; this.envRT = this.pm.fromEquirectangular(this.rt.texture); s.env = this.envRT.texture; s.backdrop = this.rt.texture;

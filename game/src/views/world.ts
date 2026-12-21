@@ -17,10 +17,12 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
+import { RippleChapter, rippleSites } from '../era1/ripple';
 import { ForgettingChapter } from '../era1/forgetting';
 import { FirstFiresChapter } from '../era1/firstFires';
 import { StormChapter } from '../era1/storm';
 import { valleySound } from '../audio/scene';
+import { ultra, ULTRA_Q } from '../tier';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -48,12 +50,14 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const d = sky.data, sinEl = Math.sin(THREE.MathUtils.degToRad(Math.max(0, d.sun_elevation_deg)));
     water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
   }
-  const phone = matchMedia('(pointer: coarse)').matches; const lowQ = Number(q.get('q') ?? (phone ? 0.35 : 1)) < 0.5;
-  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
-  if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
-  const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
-  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
-  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
+  // ?ch=3 (Ripple): its three places are kept clear like the camp, so the camps it grows there stand on open ground
+  const r3 = q.get('ch') === '3' ? rippleSites(terrain) : null; const r3clear = r3 ? [r3.river, r3.plain, r3.high].map((p) => ({ x: p.x, z: p.z, r: 9 })) : [];
+  const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
+  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer });
+  if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); scene.add(scatter.group); }
+  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); scene.add(grass.mesh); }
+  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) scene.add(litter.mesh);
+  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, vq); if (reeds) scene.add(reeds.group);
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
@@ -67,7 +71,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (/storm/.test(sky.time)) meter.target = 0.3;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
-  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
+  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : ultra() ? 640 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : ultra() ? 4096 : 2048 });
   shadows?.register(scene); let reg = 0;
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
   syncSky();
@@ -77,7 +81,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
   const ch6q = q.get('ch') === '6';   // chapter 6 is a strategy view: no Hold, no Echo, no walking
-  if (!q.has('shot') && !ch6q) document.body.append(holdBtn);
+  if (!q.has('shot') && !r3 && !ch6q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
   // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
   let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; });
   const letGo = (e: PointerEvent) => { if (holdId === -1 || e.pointerId === holdId) { powers.holding = false; holdId = -1; } };
@@ -120,6 +124,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (ch5 && !q.has('look') && !q.has('at')) { const st = ForgettingChapter.start(terrain); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
   if (ch5) { scene.add(ch5.group); (window as any).__ch5 = ch5; ch5.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch5.pick(rc.ray); }); }
+  // ?ch=3: chapter "Ripple" (after the storm: set the stone at a place, watch fifty years, keep or rewind)
+  const ch3 = r3 ? await RippleChapter.load(terrain, day, () => sky.ev) : null; let ch3Drive = !!ch3; const still = new THREE.Vector3(CAMP.x, 0, CAMP.z);
+  if (ch3) { scene.add(ch3.group); (window as any).__ch3 = ch3; ch3.camera = camera; }
   // ?ch=6: chapter 6 "First Fires" (crane up to a strategy view; mark needs, the band builds; first snow tests the camp)
   const ch6 = ch6q ? await FirstFiresChapter.load(terrain, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
   if (ch6) { scene.add(ch6.group); (window as any).__ch6 = ch6; ch6.camera = camera; const rc = new THREE.Raycaster(); const el = renderer.domElement;
@@ -140,7 +147,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('echo')) await startEcho();
   if (q.get('echo') !== '0') {
     const eb = document.createElement('button'); eb.textContent = 'ECHO'; Object.assign(eb.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-    if (!q.has('shot') && !ch6q) document.body.appendChild(eb);
+    if (!q.has('shot') && !r3 && !ch6q) document.body.appendChild(eb);
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
@@ -161,16 +168,22 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
-    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal);
+    ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal); ch3?.update(dt, dtReal);
     ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
     if (ch5 && ch5.lookT > 0 && ch5.lookAt) { const L = ch5.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw));
       ctl.yaw += d * Math.min(1, dtReal * 3.2); ctl.pitch += (-Math.atan2(pos.y - L.y, Math.hypot(L.x - pos.x, L.z - pos.z)) * 0.7 - ctl.pitch) * Math.min(1, dtReal * 3); }   // turn toward the new cut
     (window as any).__frames = ((window as any).__frames ?? 0) + 1;
     const lim = terrain.half - 30; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     const g = terrain.heightAt(pos.x, pos.z) + eye; pos.y = fly ? Math.max(g, pos.y + mv.z) : g;
-    if (ch6) { ch6.update(dt, dtReal); pos.copy(ch6.frame(camera)); } else { camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); }
+    if (ch6) { ch6.update(dt, dtReal); pos.copy(ch6.frame(camera)); } else { camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); }   // First Fires flies its own strategy camera
+    // Ripple flies its own camera; the world streams (terrain LOD, grass, trees) around it. Once a future is kept the
+    // player stands in that new camp, facing its fire
+    if (ch3 && ch3Drive) { if (ch3.drive(camera, dtReal)) { pos.x = camera.position.x; pos.z = camera.position.z; }
+      else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], st = ch3.standPoint(new THREE.Vector2(camera.position.x, camera.position.z));
+        pos.set(st.x, 0, st.y); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
+        ctl.yaw = Math.atan2(-(S.x - pos.x), -(S.z - pos.z)); ctl.pitch = -0.12; camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); } }
     shake(camera, dtReal);
-    if (!fly) sound.update(dtReal, camera, pos, day ? day.hour : null, powers.holding, echoOn);
+    if (!fly) sound.update(dtReal, camera, ch3Drive ? still : pos, day ? day.hour : null, powers.holding, echoOn);   // no footsteps while Ripple flies the camera
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }

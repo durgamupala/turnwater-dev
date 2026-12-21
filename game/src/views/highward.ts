@@ -11,6 +11,7 @@ import { CAMP } from '../world/camp';
 import { farLand } from '../world/farland';
 import { Unmaking, CHAINS, TimePowers, unmakeGlow } from '../opening/uninvent';
 import { highwardSound } from '../audio/scene';
+import { ultra, aniso } from '../tier';
 
 (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -55,7 +56,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   // baked atlas, upward faces at deck height get a world-planar real paving scan (Poly Haven concrete_pavement_02, 1.8 m
   // tile; slab joints, stains) where the bake is pale, and an asphalt scan (asphalt_02) where it is the dark track band.
   // Pale deck goes to linear albedo ~0.30 (was near-white); the band keeps its own brightness, gains texture. ?pave=0 off
-  const texL = new THREE.TextureLoader(); const tex = (f: string) => { const t = texL.load(url('tex/pbr/' + f)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  const texL = new THREE.TextureLoader(); const tex = (f: string) => { const t = texL.load(url('tex/pbr/' + f)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso(8); return t; };
   const pave = q.get('pave') === '0' ? null : { tPave: { value: tex('hw_pave_d.webp') }, tAsph: { value: tex('hw_asph_d.webp') } };
   let nDeck = 0; const deckDetail = (m: Model) => { if (!pave) return; m.root.traverse((o) => { const mm = o as THREE.Mesh; if (!mm.isMesh) return;
     const mats = Array.isArray(mm.material) ? mm.material : [mm.material];
@@ -157,7 +158,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const groundAt = (x: number, z: number, fromY: number) => { rc.set(new THREE.Vector3(x, fromY + 1.2, z), new THREE.Vector3(0, -1, 0)); rc.far = 6; const h = rc.intersectObjects(walkables, false)[0]; return h ? h.point.y : null; };
   const pos = new THREE.Vector3(at[0], 0, at[1]).add(city.position);
   { rc.set(new THREE.Vector3(pos.x, city.position.y + 500, pos.z), new THREE.Vector3(0, -1, 0)); rc.far = 1000; const h = rc.intersectObjects(walkables, false)[0]; pos.y = (h ? h.point.y : city.position.y + midW.y) + eye; }
-  const shadows = new SunShadows(scene, camera, sky, { far: 420, cascades: 4, size: 2048 }); shadows.register(scene);
+  const shadows = new SunShadows(scene, camera, sky, { far: ultra() ? 640 : 420, cascades: 4, size: ultra() ? 4096 : 2048 }); shadows.register(scene);
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36); let first = true, t = 0;   // mt: pale concrete under a high sun, 0.44 burnt the deck white
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
