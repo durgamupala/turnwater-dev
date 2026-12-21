@@ -35,6 +35,22 @@ export const STORY: Record<string, Story> = {
       : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
+  // later eras' opening chapters (21 Dec): reachable by ?s=e6|e7|e8 only, not in chapter select until they pass the phone gate
+  e6: { intro: ['Veyra. The age of the megacities.', 'Your people drew a jet no one on Earth ever flew. Today is its first flight.', 'Lean, and it turns. Over the city, nothing should go wrong.'],
+    next: 'e7', done: 'Era VI complete',
+    end: (o) => o === 'push'
+      ? { title: 'The flight nobody flew', body: 'You drove the prototype under the hull and carried it back over the river. It came down whole on the far bank, its crew alive. The only jet of its kind burned in the reeds. Your people will have to draw it again.' }
+      : { title: 'Brought home', body: 'The hull went into the river, short of the towers, and its crew swam out. Its cargo was lost. The prototype landed whole, and every jet on Veyra will fly the way yours did.' } },
+  e7: { intro: ['Veyra is wired from coast to coast.', 'Tonight three of your people ride the first crewed rocket toward orbit.', 'Watch from the blockhouse. If it goes wrong, hold time and choose.'],
+    next: 'e8', done: 'Era VII complete',
+    end: (o) => o === 'orbit'
+      ? { title: 'First orbit', body: 'Four engines carried what five were built for. Three of your people circled Veyra, and every light below them was one your people made.' }
+      : { title: 'Three came home', body: 'The escape tower tore the capsule free a heartbeat before the booster broke apart. The crew came down alive under one canopy. Engine three will be rebuilt, and they will fly again.' } },
+  e8: { intro: ['Highward. The day it fell, again.', 'Every root of this city is one your people planted.', 'The cut is coming. This time you can remake what it takes, but not all of it.'],
+    next: null, done: 'Era VIII complete',
+    end: (o) => o === 'undo'
+      ? { title: 'Highward holds', body: 'You remade the bridge and the city held. The price was one of your people\u2019s roots: it is gone from their history, and something else will grow where it stood.' }
+      : { title: 'Some things fall', body: 'You let Highward fall and kept everything your people made. Some things have to fall to be remade.' } },
 };
 const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
 

@@ -27,7 +27,7 @@ export const SCENES: Record<string, Scene> = {
   e6: { q: 'view=jetfall', kicker: 'Era VI \u00b7 Jetfall', name: 'The Flight Nobody Flew',
     line: 'Fly the jet your people invented. Its handling is their design.',
     tips: ['Left thumb steers the jet. HOLD stops time for everything but you.', 'Nobody on Earth ever flew this shape. Feel how it wants to fly.', 'Pushing past the limits may save the city. It may cost you the jet.'],
-    hints: ['move', 'hold'] },
+    hints: ['hold'] },
   e7: { q: 'view=signal', kicker: 'Era VII \u00b7 Signal', name: 'First Orbit',
     line: 'Your people\u2019s first crewed launch. Something will go wrong.',
     tips: ['HOLD stops the launch mid-moment. Look closely before you let go.', 'Every part of this rocket comes from your people\u2019s own physics.', 'Abort saves the crew. Flying on may reach orbit.'],
