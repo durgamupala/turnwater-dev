@@ -19,14 +19,17 @@ Each defect below was found by the owner or a reviewer on a real build. Add new 
 - Hair passing through the tunic or shoulders; a black sheet over the shoulders; hair clumps floating off the head.
 - Headband/headwrap: hard edge, gap to the scalp, floating, or a ridge through the forehead.
 - Nape bare or torn under the hair (visible from the back).
+- Scan hair shell crown as a smooth lighter cap with a hard edge (skullcap/wig cap) or a white highlight reading as a bald spot (Jade j15). Review the glb as shipped: no review-only fibres.
 ## Hands and wrists
 - Claw fingers, splayed stiff fingers, crumpled fingers, pointed or hooked fingertips, too-long fingers.
-- Pale or wrongly-coloured hands vs the arm; dark grainy decals on the back of the hand.
+- Pale or wrongly-coloured hands vs the arm; dark grainy decals or white/blue blotches on the back of the hand (Jade j15).
+- Nipple or body detail showing through the tunic (convex .35 coats, people thread).
 - Doubled fingers or a second hand; knuckle holes; cracks or a ring line at the wrist.
 - Torn wrist shreds, shards or spikes at the cuff; skin showing between cuff and hand; hand sinking into cloth.
 ## Garments (tunic, coat, skirt, leggings, belt)
 - Foam/felt/rubber look instead of hide; garment reads as skin (nude) or as modern cloth (T-shirt, jeans, onesie, tights).
-- Shoulder pads / mascot bulk; skin-tight bodysuit; lumps of the body poking through.
+- Shoulder pads / mascot bulk (squared caps past the arm line, sleeves as thick as the torso, barrel back); skin-tight bodysuit; lumps of the body poking through.
+- Headwrap as a smooth dome with a brim: reads as a beret or newsboy cap (Ama v11).
 - Saw-tooth hems or rims, dark notches, slits or a stepped panel ("cut in the leg"); ragged cut edges.
 - Seat ridges, crease under the bust, hem notch between the legs.
 - Belt floating off the body or sunk into it; tails or knots floating.
@@ -34,6 +37,7 @@ Each defect below was found by the owner or a reviewer on a real build. Add new 
 - Specks: orange dots (importer helpers), stray cubes/spheres.
 ## Legs and feet
 - Leggings reading as tights or as bare skin; knee shards; faceting.
+- Leggings too loose: thick barrel legs; regular horizontal bands (ties, rings, calf seams) reading as quilted snow trousers (Ama v12).
 - Moccasins: puffy bootie/sock-bag look, saw-tooth sole, sole flange, heel crease, slivers, ties as sticks.
 - Feet not planted (floating or sunk); feet splayed or crossed.
 ## Whole body (8 sides)
