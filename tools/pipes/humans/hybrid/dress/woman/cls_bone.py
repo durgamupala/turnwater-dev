@@ -26,12 +26,18 @@ if os.environ.get("CB_HAIR_COL"):
   zl = top - float(os.environ.get("CB_HAIR_DROP_CM", "60")) / 100
   hc = (C3[:, 2] > zl) & (lum < float(os.environ.get("CB_HAIR_COL"))) & (col[:, 0] > col[:, 2] * 1.15) & (hn < 0.5)
   hc &= ~((hd > 0.5) & (lum > float(os.environ.get("CB_SKIN_LUM", "0.3"))))
+  if os.environ.get("CB_HC_HEADFREE"): hc &= ~((hd > 0.5) & (C3[:, 2] < top - float(os.environ.get("CB_HAIR_CM", "13")) / 100))   # mouth corner / nostril / ear shadows were classed hair and dropped (Jade j9)
   cls[hc] = 2
 if os.environ.get("CB_SKINCOL"):   # V-neck blouse: neck + upper chest are scan skin even off neck_01 weights (Jade j2 torn chin)
   zs = top - float(os.environ.get("CB_SKIN_DROP_CM", "38")) / 100
   r_, g_, b_ = col[:, 0], col[:, 1], col[:, 2]
   sk = (C3[:, 2] > zs) & (lum > float(os.environ.get("CB_SKINCOL"))) & ((r_ - b_) / np.maximum(lum, 1e-3) > float(os.environ.get("CB_SKIN_WARM", "0.18"))) & (r_ >= g_) & (hn < 0.5) & (cls != 2) & (C3[:, 1] < np.median(C3[hd > 0.5, 1]) - float(os.environ.get('CB_SKIN_FRONT_CM', '1')) / 100)
   cls[sk] = 1; print('CB_SKINCOL', int(sk.sum()), np.percentile(lum[sk], [5, 50, 95]).round(2), np.percentile(lum[(hd > 0.5) & (cls == 1)], [5, 50, 95]).round(2))
+if os.environ.get("CB_NECKSKIN"):   # shadowed throat under the chin (neck_01 weighted) read as cloth -> hole under the jaw when posed (Jade j11)
+  nk = vw(lambda n: n == 'neck_01')[TV].mean(1)
+  r_, g_, b_ = col[:, 0], col[:, 1], col[:, 2]
+  ns = (nk > 0.3) & (lum > float(os.environ.get("CB_NECKSKIN"))) & ((r_ - b_) / np.maximum(lum, 1e-3) > 0.15) & (r_ >= g_) & (cls == 3)
+  cls[ns] = 1; print('CB_NECKSKIN', int(ns.sum()))
 print('CLS_BONE', {n: int((cls == i).sum()) for i, n in enumerate(['other', 'skin', 'hair', 'top', 'bottom', 'shoe'])})
 np.savez_compressed(OUT, uv=UV.astype(np.float32), cls=cls, z=C3[:, 2].astype(np.float32), c3=C3.astype(np.float32), names=np.array(['other', 'skin', 'hair', 'top', 'bottom', 'shoe', 'band', 'armskin']))
 os._exit(0)
