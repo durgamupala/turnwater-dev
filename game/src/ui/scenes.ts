@@ -14,12 +14,16 @@ export const SCENES: Record<string, Scene> = {
     line: 'Freeze a spark in mid-air. Choose what it falls on.',
     tips: ['When the long spark flies, HOLD. Drag moss, nest or shavings under where it will land, then let go.', 'Dry tinder glows. Damp tinder wastes the spark.', 'Nobody on Veyra has made fire on purpose yet. You are about to teach them.'],
     hints: ['hold', 'drag'] },
-  // display order follows play order: the storm (id ch4) is shown as Chapter 3 and Ripple (id ch3, which reads the storm's choice) as Chapter 4
+  // display order follows play order: the storm (id ch4) is Chapter 3, The Forgetting (ch5) Chapter 4, Ripple (id ch3, reads the storm's choice, jumps fifty years) Chapter 5
   ch4: { q: 'view=world&ch=4', kicker: 'Chapter 3', name: 'The Spark',
     line: 'A storm. Hold the bolt and choose where it lands.',
     tips: ['HOLD the bolt, tap where it should land, then let go.', 'The wood store, the clay pit or the old tree: each strike teaches the valley something different.', 'Storms on Veyra come in green before they break.'],
     hints: ['hold', 'tap'] },
-  ch3: { q: 'view=world&ch=3', kicker: 'Chapter 4', name: 'Ripple',
+  ch5: { q: 'view=world&ch=5&time=dusk', kicker: 'Chapter 4', name: 'The Forgetting',
+    line: 'The band\u2019s things are fading from the camp. Hold time and keep what you can.',
+    tips: ['When something fades, press HOLD. While time is held, tap it (or its name) to keep it.', 'Hold only slows the Unturner. Look around: he cuts more than one thing at once.', 'At the last cut you can keep only one: how to make blades, or the band\u2019s songs.'],
+    hints: ['hold', 'tap', 'look'] },
+  ch3: { q: 'view=world&ch=3', kicker: 'Chapter 5', name: 'Ripple',
     line: 'Choose where the band carries its first fire. Watch fifty years happen.',
     tips: ['Tap a place to set the Ripple stone there. Fifty years pass in under a minute.', 'Keep the future you like, or rewind and try another place. You have three stones.', 'What you did in the storm changes every future.'],
     hints: ['tap'] },
@@ -31,4 +35,4 @@ export const SCENES: Record<string, Scene> = {
     line: 'The whole world, from orbit.',
     tips: ['Veyra turns once a day. Its night side shows where people have learned to make light.'], hints: [] },
 };
-export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch3', 'valley', 'orbit'];
+export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch3', 'valley', 'orbit'];

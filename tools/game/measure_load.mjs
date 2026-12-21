@@ -3,7 +3,7 @@
 import { createRequire } from 'module'; import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] ?? 'http://localhost:5173/';
-const scenes = (process.argv[3] ?? 'highward,ch1,ch2,ch4,ch3,valley,orbit').split(','); const out = {};
+const scenes = (process.argv[3] ?? 'highward,ch1,ch2,ch4,ch5,ch3,valley,orbit').split(','); const out = {};
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const s of scenes) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
