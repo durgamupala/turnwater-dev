@@ -36,7 +36,9 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
   let cur: Model | null = null; let idx = Math.max(0, ids.indexOf(q.get('id') ?? ids[0]));
   const hud = document.getElementById('hud')!;
   let yaw = THREE.MathUtils.degToRad(Number(q.get('yaw') ?? 35)); const elev = THREE.MathUtils.degToRad(Number(q.get('elev') ?? 12));
-  let dist = 3, target = new THREE.Vector3();
+  let dist = 3, target = new THREE.Vector3(); let elevV = elev, zoom = 1; const aim = new THREE.Vector3();
+  // factory audit hook: __factoryView(yawDeg, elevDeg, zoom, [dx,dy,dz] offset from the model centre in m)
+  (window as any).__factoryView = (y: number, e: number, z = 1, o: number[] = [0, 0, 0]) => { yaw = THREE.MathUtils.degToRad(y); elevV = THREE.MathUtils.degToRad(e); zoom = z; aim.fromArray(o); };
   const mixer = { m: null as THREE.AnimationMixer | null };
   async function show(i: number) {
     idx = (i + ids.length) % ids.length; const id = ids[idx];
@@ -62,6 +64,8 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
     (window as any).__model = m; (window as any).__ready = id;
   }
   await show(idx);
+  (window as any).__factoryShow = async (id: string) => { (window as any).__ready = null; await show(ids.indexOf(id)); first = true; return { size: m3(cur!.size), status: cur!.item.status }; };
+  const m3 = (v: THREE.Vector3) => [v.x, v.y, v.z];
   addEventListener('pointerdown', (e) => { if (e.clientX < innerWidth * 0.25) show(idx - 1); else if (e.clientX > innerWidth * 0.75) show(idx + 1); });
   let drag: number | null = null;
   addEventListener('pointerdown', (e) => { drag = e.clientX; }); addEventListener('pointerup', () => { drag = null; });
@@ -79,8 +83,10 @@ export async function makeHall(renderer: THREE.WebGLRenderer, look: Look) {
       camera.updateProjectionMatrix(); look.exposureEv = M.exposure; return;
     }
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    camera.position.set(target.x + Math.sin(yaw) * Math.cos(elev) * dist, target.y + Math.sin(elev) * dist, target.z + Math.cos(yaw) * Math.cos(elev) * dist);
-    camera.lookAt(target);
+    const T = target.clone().add(aim), D = dist / zoom;
+    if (camera.far < D * 3) { camera.far = D * 3; camera.updateProjectionMatrix(); } // big items (Highward island 375 m) fell past the far plane
+    camera.position.set(T.x + Math.sin(yaw) * Math.cos(elevV) * D, T.y + Math.sin(elevV) * D, T.z + Math.cos(yaw) * Math.cos(elevV) * D);
+    camera.lookAt(T);
     meter.update(renderer, look, scene, camera, sky.ev, dt, first); first = false;
   }
   return { scene, camera, update };
