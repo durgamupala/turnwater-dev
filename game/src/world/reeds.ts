@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Terrain } from './terrain';
 import { windMaterial } from './scatter';
 import { url } from '../assets';
+import { aniso, ULTRA_Q } from '../tier';
 
 // Common reed (Phragmites) along the river margins: stands in shallow water (<0.4 m) and on the bank lip up to ~0.6 m
 // above the water, in patchy beds, 1.6-2.4 m tall, purple-brown plumes. Each stem clump is two crossed cards from the
@@ -15,7 +16,7 @@ const hash = (a: number, b: number, c: number) => {
 export class Reeds {
   group = new THREE.Group(); private meshes: THREE.InstancedMesh[] = []; private last = new THREE.Vector3(1e9, 0, 0); private R: number;
   private constructor(private terrain: Terrain, quality: number, tex: THREE.Texture) {
-    this.R = 40 + 20 * Math.min(1, quality);
+    this.R = 40 + 20 * Math.min(ULTRA_Q, quality);
     const base = new THREE.MeshStandardMaterial({ map: tex, color: new THREE.Color(0.62, 0.66, 0.5), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 })   // flat-lay photos are lit flat and bright; a standing bed shades itself and its plumes read brown, not lilac;
     const mat = windMaterial(base, true, { h: 2.0, amp: 0.16, flutter: 0.02 });
     const cap = Math.ceil(Math.PI * this.R * this.R * 0.6);
@@ -34,7 +35,7 @@ export class Reeds {
     }
   }
   static async load(terrain: Terrain, quality = 1) {
-    const tex = await new THREE.TextureLoader().loadAsync(url('scatter/reed_atlas.webp')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const tex = await new THREE.TextureLoader().loadAsync(url('scatter/reed_atlas.webp')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso(4);
     return new Reeds(terrain, quality, tex);
   }
   private nearWater(x: number, z: number) {

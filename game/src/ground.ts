@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { url } from './assets';
+import { aniso } from './tier';
 
 // Scanned ground from the pipelines' material set (public/tex/pbr, Poly Haven CC0, the same maps the passing field
 // shots stand things on). A scan covers about 3 m (prop_shot.py tile_ default); _d sRGB colour, _n normal (GL),
@@ -10,7 +11,7 @@ const cache = new Map<string, THREE.MeshPhysicalMaterial>();
 export async function groundMaterial(name: string, tile = 3): Promise<THREE.MeshPhysicalMaterial> {
   const key = name + tile; const hit = cache.get(key); if (hit) return hit;
   const load = async (s: string, srgb = false) => {
-    const t = await tl.loadAsync(url(`tex/pbr/${name}_${s}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    const t = await tl.loadAsync(url(`tex/pbr/${name}_${s}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso(8);
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
   };
   const [d, n, arm] = await Promise.all([load('d', true), load('n'), load('arm')]);

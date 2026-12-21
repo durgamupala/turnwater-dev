@@ -3,6 +3,7 @@
 // so the title is interactive while the game code is still arriving. main.ts talks to it through `ui`.
 import { SCENES, ORDER } from './scenes';
 import { settings, saveSettings, graphicsParams, local, Settings } from './settings';
+import { ultra } from '../tier';
 import { t, LANGS, Key } from './strings';
 import { audio } from '../audio/audio';
 import * as flow from './flow';
@@ -71,7 +72,8 @@ function paint() {
   else if (expect && el > 3 && loaded > 2e6) { const left = (expect - loaded) / (loaded / el); sub += ` \u00b7 ${left < 60 ? `about ${Math.max(5, Math.round(left / 5) * 5)} s` : `about ${Math.round(left / 60)} min`} ${t('left')}`; }
   $('ldSub').textContent = sub;
   // a stall with nothing arriving: say so instead of sitting on a frozen bar
-  if (performance.now() - lastByte > 60000 && el > 60) fail(navigator.onLine ? 'load' : 'offline', 'no data for 60 s');
+  // (desktop 4K tier: once every byte is in, a long first build is the GPU compiling/drawing the bigger frame, not a stall)
+  if (performance.now() - lastByte > 60000 && el > 60 && !(expect && loaded >= expect * 0.985 && ultra())) fail(navigator.onLine ? 'load' : 'offline', 'no data for 60 s');
 }
 addEventListener('offline', () => { if (playing && !isReady) fail('offline', 'went offline while loading'); });
 addEventListener('error', (e) => { record(String(e.message)); });
@@ -127,7 +129,7 @@ function openSettings(onClose?: () => void) {
   const rng = (k: keyof Settings, min: number, max: number, step: number) => `<input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}">`;
   const tog = (k: keyof Settings) => `<label class="tog"><input type="checkbox" data-k="${k}"${s[k] ? ' checked' : ''}><i></i></label>`;
   const c = sheet('settings', `<h2>${t('settings')}</h2>
-    <section><h3>${t('graphics')}</h3>${seg('graphics', [['auto', t('g_auto')], ['low', t('g_low')], ['medium', t('g_medium')], ['high', t('g_high')]])}<p class="note">${t('g_note')}</p></section>
+    <section><h3>${t('graphics')}</h3>${seg('graphics', [['auto', t('g_auto')], ['low', t('g_low')], ['medium', t('g_medium')], ['high', t('g_high')], ...(matchMedia('(pointer: coarse)').matches ? [] : [['ultra', t('g_ultra')] as [string, string]])])}<p class="note">${t('g_note')}</p></section>
     <section><h3>${t('audio')}</h3>
       <div class="row"><span>${t('master')}</span>${rng('master', 0, 1, 0.05)}</div>
       <div class="row"><span>${t('music')}</span>${rng('music', 0, 1, 0.05)}</div>
