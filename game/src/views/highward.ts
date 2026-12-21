@@ -146,7 +146,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   // engagement review (20 Dec): the cut speeds up with every thing lost, a line of story lands on each beat, the camera
   // kicks when a thing unmakes, and once Hold is learned the bridge wears a pin with its distance
   let lost = 0, heldSaid = false, bridgeSaid = false; const line = document.createElement('div'); let lineT = 0;
-  Object.assign(line.style, { position: 'fixed', left: '8%', right: '8%', top: '24%', textAlign: 'center', color: '#ffe9c0', font: '600 18px system-ui', lineHeight: '1.35', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+  Object.assign(line.style, { position: 'fixed', left: '8%', right: '8%', top: 'max(24%, calc(env(safe-area-inset-top) + 128px))', textAlign: 'center', color: '#ffe9c0', font: '600 18px system-ui', lineHeight: '1.35', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
   const pin = document.createElement('div'); Object.assign(pin.style, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#ffe9c0', font: '600 12px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000', pointerEvents: 'none', zIndex: '5', whiteSpace: 'nowrap', textAlign: 'center', display: 'none' });
   if (!q.has('shot')) document.body.append(line, pin);
   const beat = (t: string) => { if (!t) return; line.textContent = t; line.style.opacity = '1'; lineT = 4; };

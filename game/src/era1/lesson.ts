@@ -50,7 +50,7 @@ export class LessonChapter {
     }
     c.halo = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.6, 0.15), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); c.spark.add(c.halo);
     c.group.add(c.spark, c.sparkL, c.ember, c.glow, c.mark); c.spark.visible = false;
-    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '16%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: 'max(16%, calc(env(safe-area-inset-top) + 128px))', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.appendChild(c.msg);
     // objective, same place and style as chapters 1 and 4
     Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });

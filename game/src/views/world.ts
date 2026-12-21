@@ -54,7 +54,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const e5v = q.get('ch') === 'e5' && q.get('e5v') !== '0';
   const terrain = await Terrain.load(q.get('region') ?? 'valley', { fields: e5v });
   if (e5v) widenRiver(terrain, Number(q.get('rivw') ?? 4));
-  if (e5v) Impostor.lift.value = Number(q.get('implift') ?? 1.4);   // e5: far woods were dark lumps beside the sunlit full trees
+  if (e5v) Impostor.lift.value = Number(q.get('implift') ?? 1.12);   // e5: far woods were dark lumps beside the sunlit full trees
   scene.add(terrain.group);
   const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`), { softEdge: q.get('ch') === 'e5' && q.get('softw') !== '0', aerial: q.get('ch') === 'e5' }); if (water) {
     scene.add(water.group);
@@ -119,7 +119,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const pts = [(ch2 as any).S as THREE.Vector3, ...ch2.tinder.map((t) => t.home)], C = pts.reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
     let best = 0, bs = 1e9; for (let k = 0; k < 32; k++) { const an = k / 32 * Math.PI * 2, x = C.x + Math.cos(an) * 2.6, z = C.z + Math.sin(an) * 2.6;
       const ax = Math.atan2(C.z - z, C.x - x); let off = 0; for (const p of pts) { const d = Math.atan2(p.z - z, p.x - x) - ax; off = Math.max(off, Math.abs(Math.atan2(Math.sin(d), Math.cos(d)))); }
-      const sc = off + (Math.hypot(x - CAMP.x, z - CAMP.z) > 6 ? 1 : 0); if (sc < bs) { bs = sc; best = an; } }   // all tinder inside the narrow upright view, standing inside the tent ring
+      const near = camp?.models.some((m) => { const mx = m.root.position.x - x, mz = m.root.position.z - z, d = Math.hypot(mx, mz) - Math.max(m.size.x, m.size.z) / 2;
+        const da = Math.atan2(mz, mx) - ax; return d < (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < 1.15 ? 3.2 : 1.0); }) ? 2 : 0;   // nothing (a tent's poles) poking into the lens at the screen edge
+      const sc = off + near + (Math.hypot(x - CAMP.x, z - CAMP.z) > 6 ? 1 : 0); if (sc < bs) { bs = sc; best = an; } }   // all tinder inside the narrow upright view, standing inside the tent ring
     pos.set(C.x + Math.cos(best) * 2.6, 0, C.z + Math.sin(best) * 2.6); if (!q.has('h')) eye = 1.15; pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // crouched at the work
     ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y, 2.6); }
   if (ch2) { scene.add(ch2.group); (window as any).__ch2 = ch2; const rc = new THREE.Raycaster();
@@ -191,7 +193,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); if (ch8) { camera.fov *= 0.6; camera.updateProjectionMatrix(); }   // watching from the dark: a long lens keeps Ama at 14 m and still fills the frame
-    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
+    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); if (water) water.air.value = THREE.MathUtils.smoothstep(camera.position.y - terrain.heightAt(camera.position.x, camera.position.z), 18, 70);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     // sprint: full stick (or Shift) held past 1 s ramps from a run (3.6 m/s) to a hard run (6.5 m/s) over 1.5 s, so the
