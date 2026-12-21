@@ -209,10 +209,11 @@ export class GliderChapter {
     this.holdBtn ??= Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Hold') ?? null;
     if (this.holdBtn) this.holdBtn.style.visibility = this.phase === 'fly' || this.phase === 'launch' || this.phase === 'crash' || this.phase === 'rewind' ? 'visible' : 'hidden';
     // Hold: a limited charge (6 s), refilling slowly; only flight can spend it
+    if (this.phase === 'fly' && this.powers.holding && !this.wasHolding && this.hold < 0.5) this.powers.holding = false;   // an empty charge needs a moment to refill
     if (this.phase === 'fly' && this.powers.holding) { this.hold = Math.max(0, this.hold - dtReal); if (this.hold <= 0) { this.powers.holding = false; this.say('No more time to hold. Fly her.', 2400, 'empty'); } }
     else this.hold = Math.min(HOLD_MAX, this.hold + dtReal * (this.phase === 'fly' ? 0.12 : 1));
     if (this.phase !== 'fly' && this.phase !== 'launch' && this.powers.holding && this.phase !== 'intro' && this.phase !== 'choose') this.powers.holding = false;
-    this.readStick();
+    this.wasHolding = this.powers.holding; this.readStick();
     if (this.phase === 'intro') { if (this.t > 0.4) this.say('Twelve years of drawings. Nobody has flown her. Today she leaves the paper.', 4200, 'i1');
       if (this.t > 0.4) this.say('Long wings ride the ridge wind and bite if you pull too hard. Short wings come down safe. Which do I build?', 5200, 'i2');
       if (this.t > 5.2) { this.phase = 'choose'; if (!this.shot) { this.pick.style.display = 'flex'; requestAnimationFrame(() => { this.pick.style.opacity = '1'; }); } } }
@@ -407,7 +408,7 @@ export class GliderChapter {
     camera.position.copy(this.camPos); camera.up.set(0, 1, 0); camera.lookAt(this.camLook); camera.rotateZ(-this.roll);
     this.eye.copy(this.camPos);
   }
-  private lastNow = 0; private holdBtn: HTMLButtonElement | null | undefined;
+  private lastNow = 0; private wasHolding = false; private holdBtn: HTMLButtonElement | null | undefined;
 
   // ------------------------------------------------------------------ HUD
   private hudUpdate(e: number, held: boolean, dtReal: number) {
