@@ -17,7 +17,7 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
-import { GliderChapter } from '../era5/glider';
+import { GliderChapter, e5Sun, E5_SUN } from '../era5/glider';
 import { valleySound } from '../audio/scene';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -30,6 +30,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const storm = q.get('ch') === '4';   // ch4 plays in the green-black storm (sky pipeline storm_green), no day cycle
   const sky = await loadSky(renderer, url(''), q.get('time') ?? (storm ? 'storm_green' : 'late_afternoon'), q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
+  // ?ch=e5: the low sun swung round to the side of the flight line (sky, probe and sun turned together) so the hills get long shadows
+  if (q.get('ch') === 'e5' && q.get('sunrot') !== 'off') e5Sun(sky, scene, Number(q.get('sunrot') ?? E5_SUN));
   // the day goes round unless a fixed ?time= is asked for
   const day = q.has('time') || storm ? null : await DayCycle.load(renderer, url(''), sky, new THREE.Color(0.11, 0.108, 0.057));
   // sky as seen (not as light): a camera exposed for sunlit grass burns a clear sky to white, so the backdrop is drawn
@@ -37,10 +39,10 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const skyK = Number(q.get('skyk') ?? 1);
   const syncSky = () => { scene.environment = sky.env; scene.background = sky.backdrop; scene.backgroundIntensity = skyK; (scene.fog as THREE.FogExp2 | null)?.color.copy(sky.horizon).multiplyScalar(q.has('fogk') ? Number(q.get('fogk')) : skyK); };
   // aerial perspective: distant land fades into the sky's own horizon radiance (clear temperate air)
-  scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 9000);
+  scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / (q.get('ch') === 'e5' ? Number(q.get('fogd') ?? 5500) : 9000));   // e5 is seen from the air: thicker air gives the ridges depth
   const terrain = await Terrain.load(q.get('region') ?? 'valley');
   scene.add(terrain.group);
-  const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`)); if (water) {
+  const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`), { softEdge: q.get('ch') === 'e5' && q.get('softw') !== '0' }); if (water) {
     scene.add(water.group);
     // bank radiance: meadow/woods albedo lit by sun + sky, half of it in its own shade
     const d = sky.data, sinEl = Math.sin(THREE.MathUtils.degToRad(Math.max(0, d.sun_elevation_deg)));

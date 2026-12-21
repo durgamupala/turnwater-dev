@@ -3,7 +3,7 @@ import { loadModel, type Model } from '../assets';
 import { kick } from '../juice';
 import { unmakeGlow, type TimePowers } from '../opening/uninvent';
 import type { Terrain } from '../world/terrain';
-import type { Look } from '../look';
+import type { Look, Sky } from '../look';
 import { audio } from '../audio/audio';
 
 // Era V "Bright Wire", opening chapter "The Unbuilt Machine". The inventor's glider (frozen era5_glider) stands on the
@@ -16,6 +16,17 @@ import { audio } from '../audio/audio';
 // A crash (or the wing unmade to its paper ancestor) rewinds to the last good moment.
 //   ?view=world&ch=e5   test hook window.__e5   tw:complete {id:'e5', outcome:'daring'|'safe'}
 export type Design = 'daring' | 'safe';
+/** e5's sun, in degrees from the line of flight (crest to meadow), clockwise seen from above: side light from ahead-right */
+export const E5_SUN = 70;
+/** turn the sky, its light probe and the sun together about the vertical so the low sun stands at `rel` degrees from the
+ *  line of flight (the valley's real bearing is free: the flight would otherwise run down-sun and flatten every hill) */
+export function e5Sun(sky: Sky, scene: THREE.Scene, rel: number) {
+  const f = new THREE.Vector2(10 - -601, -870 - -648).normalize(), r = new THREE.Vector2(-f.y, f.x), a = THREE.MathUtils.degToRad(rel);
+  const h = f.clone().multiplyScalar(Math.cos(a)).addScaledVector(r, Math.sin(a)); const el = Math.asin(THREE.MathUtils.clamp(sky.sunDir.y, -1, 1));
+  sky.sunDir.set(h.x * Math.cos(el), Math.sin(el), h.y * Math.cos(el));
+  const az = THREE.MathUtils.degToRad(sky.data.sun_azimuth_deg); const rot = Math.atan2(-Math.sin(az), -Math.cos(az)) - Math.atan2(h.y, h.x);   // as hall.ts: the glow sits on the sun
+  scene.environmentRotation.y = scene.backgroundRotation.y = rot;
+}
 interface Spec { span: number; S: number; CD0: number; k: number; CLa: number; aStall: number; aTrim: number; aMin: number; aMax: number; kStab: number; kStall: number; kRoll: number; vLaunch: number; cutTime: number }
 const SPEC: Record<Design, Spec> = {
   // long wings: aspect ratio ~9, L/D ~12; stalls at 12 deg, and the stick reaches past it
@@ -37,7 +48,7 @@ export class GliderChapter {
   hold = HOLD_MAX; stick = new THREE.Vector2(); auto = false; rewinds = 0; crashes = 0; why = '';
   L = new THREE.Vector3(); M = new THREE.Vector3(); C = new THREE.Vector3(); private wdir = new THREE.Vector3(); private yaw0 = 0;
   private glider = new THREE.Group(); private body = new THREE.Group(); private level = new THREE.Group(); private levelAng = 0; private lv = 0; private underRest = 1.2; private underFly = 1; private model: Model | null = null; private paper: THREE.Object3D | null = null;
-  private halfSpan = 4.8; private under = 1.2; private cutU = { uCut: { value: 0 }, uC: { value: new THREE.Vector3() }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uHalf: { value: 4.8 }, uGlow: unmakeGlow };
+  private halfSpan = 4.8; private under = 1.2; private cutU = { uCut: { value: 0 }, uC: { value: new THREE.Vector3() }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uHalf: { value: 4.8 }, uGlow: unmakeGlow, uT: { value: 0 } };
   private snaps: Snap[] = []; private snapT = 0; private rw: { from: number; to: number; k: number } | null = null; private crashT = 0;
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camInit = false; private head = 0; private roll = 0;
   private embers: THREE.Points | null = null; private emberAge: Float32Array = new Float32Array(0); private emberVel: THREE.Vector3[] = []; private emberI = 0;
@@ -79,10 +90,10 @@ export class GliderChapter {
     // the bicycle lies on its side in the grass (no stand on these machines)
     if (bike) { const g = put(bike, 6.5, 6.5, -0.9); if (g) { g.children[0].rotation.x = Math.PI / 2 - 0.05; g.children[0].position.y = 0.01; } }
     // embers shed from the unmaking front (additive points, display-relative colour)
-    const N = 90, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const N = 260, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     c.emberAge = new Float32Array(N).fill(9); c.emberVel = Array.from({ length: N }, () => new THREE.Vector3());
     const dot = document.createElement('canvas'); dot.width = dot.height = 32; { const g = dot.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
-    c.embers = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), color: new THREE.Color(1.6, 0.55, 0.14), size: 0.36, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    c.embers = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), vertexColors: true, size: 0.62, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
     c.embers.frustumCulled = false; c.group.add(c.embers);
     c.resetToLaunch(); c.ui(canvas);
     void loadModel('paper_glider').catch(() => null);   // the unmade form, ready before it is needed
@@ -115,18 +126,24 @@ export class GliderChapter {
         c.onBeforeCompile = (sh, r) => { prev?.call(c, sh, r); Object.assign(sh.uniforms, u);
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSpW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-            varying vec3 vSpW; uniform float uCut, uHalf, uGlow; uniform vec3 uC, uAx;
+            varying vec3 vSpW; uniform float uCut, uHalf, uGlow, uT; uniform vec3 uC, uAx;
             float spN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float n = dot(i, vec3(1.0, 57.0, 113.0));
               vec4 a = fract(sin(vec4(n, n+1.0, n+57.0, n+58.0)) * 43758.5453), b = fract(sin(vec4(n+113.0, n+114.0, n+170.0, n+171.0)) * 43758.5453);
               vec4 m = mix(a, b, f.z); vec2 k = mix(m.xy, m.zw, f.y); return mix(k.x, k.y, f.x); }`)
             .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             // the cut eats the wing from both tips toward the middle, a ragged burning front
             float spS = abs(dot(vSpW - uC, uAx)) / max(uHalf, 0.01);
-            float spF = (1.0 - uCut) - spS + (spN(vSpW * 3.1) - 0.5) * 0.09;
+            // ragged: two octaves of noise drawn along the span, the coarse one slowly crawling so the front flickers
+            float spF = (1.0 - uCut) - spS + (spN(vSpW * 2.3 + vec3(0.0, uT * 0.7, 0.0)) - 0.5) * 0.17 + (spN(vSpW * 9.0 - vec3(uT * 2.1)) - 0.5) * 0.07;
             if (uCut > 0.0005 && spF < 0.0) discard;
-            float spE = (1.0 - smoothstep(0.0, 0.06, spF)) * step(0.0005, uCut);`)
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.4, 0.9, 0.22) * uGlow * spE * 1.3;'); };
-        c.customProgramCacheKey = () => 'e5span'; return c; });
+            float spOn = step(0.0005, uCut), spE = (1.0 - smoothstep(0.0, 0.045, spF)) * spOn, spC = (1.0 - smoothstep(0.02, 0.2, spF)) * spOn;`)
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+            // behind the hot rim the fabric chars (dark), at the rim it burns orange to amber; display-relative (uGlow), red channel kept
+            // under ~2.6 so the view transform never takes it to white
+            diffuseColor.rgb *= 1.0 - 0.85 * spC;
+            float spFl = 0.8 + 0.2 * spN(vSpW * 5.0 + vec3(uT * 6.0));
+            totalEmissiveRadiance += mix(vec3(1.0, 0.24, 0.03), vec3(1.0, 0.52, 0.12), spE * spE) * uGlow * (2.5 * spE * spFl + 0.35 * spC);`); };
+        c.customProgramCacheKey = () => 'e5span2'; return c; });
       m.material = Array.isArray(m.material) ? mats : mats[0]; });
   }
   private setCut(k: number) { this.cutU.uCut.value = k <= 0 ? 0 : 0.04 + k * 0.96 * 0.8; }   // k 1 = the front reaches the struts (0.2 of the half span left)
@@ -203,7 +220,7 @@ export class GliderChapter {
   /** tests only: run the simulation faster than the frame clock */
   warp = 1;
   update(dt: number, dtReal: number) {
-    if (!this.model) return; dt *= this.warp; dtReal *= this.warp; this.t += dtReal; const e = Math.pow(2, -this.ev()); unmakeGlow.value = e;
+    if (!this.model) return; dt *= this.warp; dtReal *= this.warp; this.t += dtReal; const e = Math.pow(2, -this.ev()); unmakeGlow.value = e; this.cutU.uT.value = this.t;
     const held = this.powers.scale < 0.5;
     // world.ts's Hold button only shows while she flies (the choice cards sit where it is)
     this.holdBtn ??= Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Hold') ?? null;
@@ -369,18 +386,24 @@ export class GliderChapter {
   }
 
   private embersUpdate(dt: number) {
-    if (!this.embers) return; const pos = this.embers.geometry.attributes.position as THREE.BufferAttribute; const k = this.cutU.uCut.value;
-    if (k > 0.001 && this.phase === 'fly' && dt > 0) { const ax = this.cutU.uAx.value; for (let s = 0; s < 4; s++) { const i = this.emberI++ % this.emberAge.length; const side = s % 2 ? 1 : -1;
-      const at = this.p.clone().addScaledVector(ax, side * this.halfSpan * (1 - k) * (0.96 + Math.random() * 0.05)).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.6));
-      pos.setXYZ(i, at.x, at.y, at.z); this.emberAge[i] = 0; this.emberVel[i].copy(this.v).multiplyScalar(0.88).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.5, (Math.random() - 0.5) * 0.8)); } }
-    for (let i = 0; i < this.emberAge.length; i++) { this.emberAge[i] += dt; if (this.emberAge[i] > 0.9) { pos.setXYZ(i, 0, -1e4, 0); continue; } pos.setXYZ(i, pos.getX(i) + this.emberVel[i].x * dt, pos.getY(i) + this.emberVel[i].y * dt, pos.getZ(i) + this.emberVel[i].z * dt); }
-    pos.needsUpdate = true; (this.embers.material as THREE.PointsMaterial).color.setRGB(1.6, 0.55, 0.14).multiplyScalar(Math.pow(2, -this.ev()));
+    // a trail of embers streaming off the burning front: born hot amber at the wing's ragged edge, left behind in the
+    // airflow (they keep less of her speed), cooling to red and fading; colours display-relative, never past orange
+    if (!this.embers) return; const geo = this.embers.geometry, pos = geo.attributes.position as THREE.BufferAttribute, col = geo.attributes.color as THREE.BufferAttribute; const k = this.cutU.uCut.value, LIFE = 1.5;
+    if (k > 0.001 && this.phase === 'fly' && dt > 0) { const ax = this.cutU.uAx.value; const n = Math.min(14, Math.ceil(dt * 150)); for (let s = 0; s < n; s++) { const i = this.emberI++ % this.emberAge.length; const side = s % 2 ? 1 : -1;
+      const at = this.p.clone().addScaledVector(ax, side * this.halfSpan * (1 - k) * (0.93 + Math.random() * 0.09)).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.9)).addScaledVector(this.v, -Math.random() * dt);
+      pos.setXYZ(i, at.x, at.y, at.z); this.emberAge[i] = Math.random() * 0.2; this.emberVel[i].copy(this.v).multiplyScalar(0.45 + Math.random() * 0.3).addScaledVector(ax, side * Math.random() * 1.2).add(new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 1.2, (Math.random() - 0.5) * 1.4)); } }
+    const e = Math.pow(2, -this.ev());
+    for (let i = 0; i < this.emberAge.length; i++) { this.emberAge[i] += dt; const u = this.emberAge[i] / LIFE; if (u >= 1) { pos.setXYZ(i, 0, -1e4, 0); continue; }
+      const vl = this.emberVel[i]; vl.y += dt * 0.6; vl.multiplyScalar(1 - dt * 0.5);
+      pos.setXYZ(i, pos.getX(i) + vl.x * dt, pos.getY(i) + vl.y * dt, pos.getZ(i) + vl.z * dt);
+      const b = (1 - u) ** 1.6 * e * (0.85 + Math.random() * 0.3); col.setXYZ(i, 1.25 * b, (0.5 - 0.36 * u) * b, (0.1 - 0.09 * u) * b); }
+    pos.needsUpdate = true; col.needsUpdate = true;
   }
 
   // ------------------------------------------------------------------ the camera (world.ts hands the view over to it)
   place(camera: THREE.PerspectiveCamera) {
     this.camera = camera; const a = innerWidth / innerHeight, portrait = a < 0.8;
-    camera.fov = portrait ? 66 : 52; camera.aspect = a; camera.near = 0.3; camera.updateProjectionMatrix();
+    const fovT = portrait ? (this.phase === 'intro' || this.phase === 'choose' || this.phase === 'landed' || this.phase === 'done' ? 66 : 58) : 52; this.fovS = this.fovS ? this.fovS + (fovT - this.fovS) * Math.min(1, Math.min(0.1, (performance.now() - (this.lastNow || performance.now())) / 1000) * 1.5) : fovT; camera.fov = this.fovS; camera.aspect = a; camera.near = 0.3; camera.updateProjectionMatrix();
     const dtR = Math.min(0.1, (performance.now() - (this.lastNow || performance.now())) / 1000); this.lastNow = performance.now();
     const f0 = new THREE.Vector3(-Math.sin(this.yaw0), 0, -Math.cos(this.yaw0)); let want: THREE.Vector3, at: THREE.Vector3, k = 3.2, rollT = 0;
     if (this.phase === 'intro' || this.phase === 'choose') {
@@ -399,16 +422,22 @@ export class GliderChapter {
       const hv = new THREE.Vector3(this.v.x, 0, this.v.z); if (hv.lengthSq() > 0.5) { const hd = Math.atan2(-hv.x, -hv.z); let d = hd - this.head; d = Math.atan2(Math.sin(d), Math.cos(d)); this.head += d * Math.min(1, dtR * 2.5); }
       else this.head = this.yaw0;
       if (!this.camInit || this.phase === 'launch' && this.t < 0.05) this.head = this.yaw0;
-      const fw = new THREE.Vector3(-Math.sin(this.head), 0, -Math.cos(this.head)); const D = (portrait ? 16 : 13.5) - (this.cutOn ? 2 : 0), H = 5.6 + (this.phase === 'crash' ? 4 : 0);
-      want = this.p.clone().addScaledVector(fw, -D); want.y += H; want.y = Math.max(want.y, this.ground(want.x, want.z) + 1.8);
-      at = this.p.clone().addScaledVector(fw, 9); at.y += 0.6 + Math.min(0, this.v.y) * 0.4; k = this.phase === 'rewind' ? 8 : 3.5; rollT = this.ph * 0.35;
+      const fw = new THREE.Vector3(-Math.sin(this.head), 0, -Math.cos(this.head)), rt = new THREE.Vector3(-fw.z, 0, fw.x);
+      // portrait: a low three-quarter chase, far enough back that her wingspan fills about two thirds of the width (the
+      // near wing larger, the far one receding), her below the middle so the land she flies into fills the frame above
+      const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * a, span = this.halfSpan * 2;
+      const D = portrait ? THREE.MathUtils.clamp(span / (0.72 * 2 * tanH), 12, 30) * (this.cutOn ? 0.92 : 1) : 13.5 - (this.cutOn ? 2 : 0);
+      const H = portrait ? D * 0.22 : 5.6, side = portrait ? D * 0.1 : 0;
+      want = this.p.clone().addScaledVector(fw, -D).addScaledVector(rt, side); want.y += H + (this.phase === 'crash' ? 4 : 0); want.y = Math.max(want.y, this.ground(want.x, want.z) + 1.8);
+      at = portrait ? this.p.clone().addScaledVector(fw, D * 0.9).addScaledVector(rt, -side * 0.3) : this.p.clone().addScaledVector(fw, 9);
+      at.y += (portrait ? D * 0.16 : 0.6) + Math.min(0, this.v.y) * 0.4; k = this.phase === 'rewind' ? 8 : 3.5; rollT = this.ph * 0.35;
     }
     if (!this.camInit) { this.camPos.copy(want); this.camLook.copy(at); this.camInit = true; }
     const s = 1 - Math.exp(-dtR * k); this.camPos.lerp(want, s); this.camLook.lerp(at, Math.min(1, s * 1.5)); this.roll += (rollT - this.roll) * Math.min(1, dtR * 3);
     camera.position.copy(this.camPos); camera.up.set(0, 1, 0); camera.lookAt(this.camLook); camera.rotateZ(-this.roll);
     this.eye.copy(this.camPos);
   }
-  private lastNow = 0; private wasHolding = false; private holdBtn: HTMLButtonElement | null | undefined;
+  private lastNow = 0; private fovS = 0; private wasHolding = false; private holdBtn: HTMLButtonElement | null | undefined;
 
   // ------------------------------------------------------------------ HUD
   private hudUpdate(e: number, held: boolean, dtReal: number) {
