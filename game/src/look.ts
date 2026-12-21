@@ -48,7 +48,7 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 // Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
 export class Look {
   // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern
-  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  exposureEv = 0; flash = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
   // SSAO: half resolution, 12 samples; desktop 4K tier full resolution, 20 samples (same strength and radius)
   private aoDiv = ultra() ? 1 : 2; private aoN = ultra() ? 20 : 12;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
@@ -142,7 +142,7 @@ export class Look {
       u1.uAOTexel.value.set(this.aoDiv / s.x, this.aoDiv / s.y);
       r.setRenderTarget(this.aoRT); r.render(this.sa, this.cam);
     } else u1.uAOk.value = 0;
-    (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
+    (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv + this.flash);   // flash: a lightning return stroke lights the whole scene, sky included (EV)
     if (this.post <= 0) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
     r.setRenderTarget(this.disp); r.render(this.s1, this.cam); r.setRenderTarget(null);
     const u = (this.q2.material as THREE.ShaderMaterial).uniforms;

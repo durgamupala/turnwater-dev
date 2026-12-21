@@ -2,7 +2,7 @@ import { kick } from '../juice';
 import * as THREE from 'three';
 import { loadModel, url } from '../assets';
 import { FallingTree } from './fallTree';
-import { Flipbook, BoltMesh } from '../fx';
+import { Flipbook, BoltMesh, strikeEnvelope, FLASH_EV } from '../fx';
 import type { Terrain } from '../world/terrain';
 import type { TimePowers } from '../opening/uninvent';
 import { CAMP } from '../world/camp';
@@ -12,6 +12,8 @@ import { CAMP } from '../world/camp';
 // that lasts: winter fuel burns) or Ama's clay pit (the fire won't last, but the bowls will bake). Release and it strikes.
 // Frozen models: wood_store, clay_pit (with its raw bowls); the bolt is the effects pipeline's lightning_strike.
 export type Target = 'old_tree' | 'wood_store' | 'clay_pit';
+// one flash: ~0.9 s of strokes (a long multi-stroke flash: long enough to see and catch on a phone)
+const DUR = 0.9;
 const NAMES: Record<Target, string> = { old_tree: 'OLD TREE', wood_store: 'WOOD STORE', clay_pit: 'CLAY PIT' };
 const LABEL: Record<Target, string> = { old_tree: 'THE OLD TREE', wood_store: 'THE WOOD STORE: FIRE THAT LASTS, WINTER FUEL LOST', clay_pit: 'THE CLAY PIT: THE FIRE DIES, THE BOWLS BAKE' };
 
@@ -20,7 +22,8 @@ export class SparkChapter {
   aim: Target = 'old_tree'; struck: Target | null = null; private bolt: Flipbook | null = null; private bolt3: BoltMesh | null = null; private boltLight = new THREE.Color();
   private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   private hud = document.createElement('div'); private hudKey = ''; private pins: HTMLDivElement[] = []; camera: THREE.Camera | null = null; private sheet = new THREE.HemisphereLight(0xc8d4ff, 0x30302a, 0); private sheetT = 2; private sheetK = 0;
-  private label = document.createElement('div'); private wasHeld = false; private t = 0; private gap = 0; private lowX = 0;
+  private label = document.createElement('div'); private wasHeld = false; private t = 0; private gap = 0; private nextGap = 1.6; private lowX = 0; private tops = new Map<Target, number>();
+  /** the return stroke's scene flash 0-1 (views/world.ts lifts the frame's exposure by it) */ flash01 = 0;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number) {}
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number) {
@@ -32,6 +35,8 @@ export class SparkChapter {
     const dh = new THREE.Vector2(terrain.heightAt(tree.x - 10, tree.z) - terrain.heightAt(tree.x + 10, tree.z), terrain.heightAt(tree.x, tree.z - 10) - terrain.heightAt(tree.x, tree.z + 10));
     try { c.birch = await FallingTree.load(terrain, tree, Math.atan2(-dh.y, dh.x)); c.group.add(c.birch.root); if (new URLSearchParams(location.search).has('fell')) c.birch.skip(); } catch { c.birch = null; }
     c.targets = [{ kind: 'old_tree', pos: tree, root: c.birch?.root ?? null }, { kind: 'wood_store', pos: ws, root: await place('wood_store', ws, 1.1) }, { kind: 'clay_pit', pos: cp, root: await place('clay_pit', cp, -0.4) }];
+    // the channel lands on the top of what it strikes (the tree's crown, the stack's top), not on the ground beside it
+    for (const t of c.targets) { const top = t.root ? new THREE.Box3().setFromObject(t.root).max.y - t.pos.y : 0; c.tops.set(t.kind, THREE.MathUtils.clamp(Number.isFinite(top) ? top : 0, 0, t.kind === 'old_tree' ? 30 : 6)); }
     const path = await (await fetch(url('fx/lightning_strike_bolt.json'))).json();
     c.lowX = path.segments.filter((g: any) => g.main).reduce((m: any, g: any) => (g.b[2] < m.b[2] ? g : m)).b[0];
     c.bolt = await Flipbook.load(url('fx/'), 'lightning_strike', c.boltLight, c.lowX); c.bolt.t = 1e9; c.group.add(c.bolt.mesh, c.flash);
@@ -54,7 +59,7 @@ export class SparkChapter {
     return c;
   }
   private target() { return this.targets.find((t) => t.kind === this.aim)!; }
-  setAim(k: Target) { this.aim = k; const p = this.target().pos; this.bolt?.mesh.position.copy(p); this.bolt3?.group.position.copy(p); this.flash.position.copy(p).add(new THREE.Vector3(0, 40, 0)); this.ring.position.copy(p).add(new THREE.Vector3(0, 0.15, 0)); this.label.textContent = LABEL[k]; }
+  setAim(k: Target) { this.aim = k; const p = this.target().pos; this.bolt?.mesh.position.copy(p); this.bolt3?.group.position.copy(p).add(new THREE.Vector3(0, this.tops.get(k) ?? 0, 0)); this.flash.position.copy(p).add(new THREE.Vector3(0, 40, 0)); this.ring.position.copy(p).add(new THREE.Vector3(0, 0.15, 0)); this.label.textContent = LABEL[k]; }
   /** while time is held, a tap near a target (screen ray) re-aims the frozen bolt there */
   pick(ray: THREE.Ray) { if (this.powers.scale > 0.3 || this.struck) return false;
     let best: Target | null = null, bd = 1e9; for (const t of this.targets) { const d = ray.distanceToPoint(t.pos); if (d < Math.max(6, t.pos.distanceTo(ray.origin) * 0.08) && d < bd) { bd = d; best = t.kind; } }
@@ -68,15 +73,15 @@ export class SparkChapter {
   update(dt: number, dtReal: number) {
     if (!this.bolt) return; const held = this.powers.scale < 0.3; this.t += dtReal;
     this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt);
-    const live = !this.bolt.done; this.bolt.mesh.visible = live;
-    if (this.bolt3) { this.bolt3.visible = live; this.bolt3.radiance = 8 * Math.pow(2, -this.ev()); }
-    this.flash.intensity = live ? 2e4 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;
+    const env = strikeEnvelope(this.bolt.t, DUR), live = this.bolt.t < DUR; this.bolt.mesh.visible = false; this.flash01 = env.flash;
+    if (this.bolt3) { this.bolt3.visible = env.channel > 0; this.bolt3.radiance = 10 * Math.pow(2, -this.ev() - FLASH_EV * env.flash) * env.channel; if (this.camera) this.bolt3.face(this.camera.position, 0.25); }
+    this.flash.intensity = 2e4 * Math.pow(2, -this.ev()) * env.flash;
     (this.ring.material as THREE.MeshBasicMaterial).opacity = held && live ? 0.6 + 0.3 * Math.sin(this.t * 6) : 0;
     this.label.style.opacity = held && live && !this.struck ? '1' : '0';
     if (this.wasHeld && !held && live && !this.struck) { this.struck = this.aim; kick(1, '#e8eeff'); { const p = this.target().pos; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'bolt_lands', kind: this.aim, x: p.x, y: p.y, z: p.z } })); }   // sound (src/audio)
       if (this.aim === 'clay_pit') void this.bake(); if (this.aim === 'old_tree') this.birch?.fall(); }   // released: it lands where you aimed
     if (this.struck && this.endT >= 0 && (this.endT += dtReal) > 6.5) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch4', outcome: this.struck } })); }   // story flow (src/ui/flow.ts)
-    if (this.bolt.done && !this.struck && (this.gap += dt) > 3.5) { this.gap = 0; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again
+    if (!live && !this.struck && (this.gap += dt) > this.nextGap) { this.gap = 0; this.nextGap = 1.4 + Math.random() * 1.2; this.setAim('old_tree'); this.bolt.play(); }   // not caught: the storm strikes again within 1.4-2.6 s
     const e = Math.pow(2, -this.ev());
     if (this.camera) for (let i = 0; i < this.pins.length; i++) { const t = this.targets[i], top = t.kind === 'old_tree' ? 9 : 2.2;
       const p = t.pos.clone().add(new THREE.Vector3(0, top, 0)).project(this.camera); const pin = this.pins[i], on = t.kind === this.aim && held && live;

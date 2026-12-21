@@ -19,6 +19,7 @@ import { ValleyEcho } from '../era1/valleyEcho';
 import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
+import { FLASH_EV } from '../fx';
 import { RippleChapter, rippleSites } from '../era1/ripple';
 import { ForgettingChapter } from '../era1/forgetting';
 import { FirstFiresChapter } from '../era1/firstFires';
@@ -132,12 +133,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ch4 opens with all three targets (old tree, wood store, clay pit) inside the upright view, standing on open ground
   if (ch4 && !q.has('look') && !q.has('at')) { const T = ch4.targets.map((t) => t.pos), C = T.reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / T.length);
     let best: [number, number] | null = null, bs = 1e9;
-    for (let a = 0; a < 48; a++) for (let d = 20; d <= 44; d += 4) { const x = C.x + Math.cos(a / 48 * 6.283) * d, z = C.z + Math.sin(a / 48 * 6.283) * d;
+    for (let a = 0; a < 48; a++) for (let d = 20; d <= 56; d += 4) { const x = C.x + Math.cos(a / 48 * 6.283) * d, z = C.z + Math.sin(a / 48 * 6.283) * d;
       if (terrain.waterAt(x, z) > terrain.heightAt(x, z) - 0.05 || terrain.coverAt(x, z).woods > 0.1) continue;
       const ax = Math.atan2(C.z - z, C.x - x); let off = 0, w = 0;
       for (const p of T) { const dd = Math.atan2(p.z - z, p.x - x) - ax; off = Math.max(off, Math.abs(Math.atan2(Math.sin(dd), Math.cos(dd))));
         for (let k = 1; k < 10; k++) { const u = k / 10; w += terrain.coverAt(x + (p.x - x) * u, z + (p.z - z) * u).woods; } }
-      const sc = Math.max(0, off - 0.36) * 6 + w * 2 + d * 0.02; if (sc < bs) { bs = sc; best = [x, z]; } }
+      const sc = Math.max(0, off - 0.26) * 6 + w * 2 + d * 0.02; if (sc < bs) { bs = sc; best = [x, z]; } }
     if (best) pos.set(best[0], terrain.heightAt(best[0], best[1]) + eye, best[1]);
     ctl.yaw = Math.atan2(-(C.x - pos.x), -(C.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - C.y - 6, Math.hypot(C.x - pos.x, C.z - pos.z)); }
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
@@ -176,7 +177,20 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
   const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? 0, waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   let fireFilm = false;
+  // lightning weather (era1/root.ts, era1/spark.ts): the chapters give a storm cell's darkness over the strike (0-1) and
+  // the return stroke's scene flash (0-1). The cell dims the sun, sky light, backdrop and fog and meters darker; the flash
+  // lifts the whole frame's exposure (the stroke lights ground and sky alike). The meter never sees that lift (it meters
+  // the scene at its own exposure), so a held flash is not metered out.
+  // Restore-then-apply each frame, so the day cycle's (or the fixed sky's) own values stay the base.
+  const wx = { on: false, sun: 0, env: 1, bg: 1, fog: new THREE.Color(), target: 0 };
+  const weather = () => {
+    const cell = ch1?.cell ?? 0, fl = Math.max(ch1?.flash01 ?? 0, ch4?.flash01 ?? 0), fog = scene.fog as THREE.FogExp2 | null;
+    if (cell > 0.002) { wx.on = true; wx.sun = sky.sun.intensity; wx.env = scene.environmentIntensity; wx.bg = scene.backgroundIntensity; wx.target = meter.target; if (fog) wx.fog.copy(fog.color);
+      sky.sun.intensity *= 1 - 0.93 * cell; scene.environmentIntensity *= 1 - 0.55 * cell; scene.backgroundIntensity *= 1 - 0.6 * cell; fog?.color.multiplyScalar(1 - 0.6 * cell); meter.target *= 1 - 0.35 * cell; }
+    look.flash = FLASH_EV * fl; };
+  const unweather = () => { if (!wx.on) return; wx.on = false; sky.sun.intensity = wx.sun; scene.environmentIntensity = wx.env; scene.backgroundIntensity = wx.bg; meter.target = wx.target; (scene.fog as THREE.FogExp2 | null)?.color.copy(wx.fog); };
   function update(dtReal: number) {
+    unweather();
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); windTick(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
@@ -197,6 +211,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
       if (ch2 && ch2.state === 'caught' && fire.level === 0) fire.set(1, 2.5);   // the caught ember lights the hearth
       fire.update(dt, look.exposureEv, camera, renderer.domElement.height * camera.projectionMatrix.elements[5] / 2, sky.ev); }
     ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal); ch3?.update(dt, dtReal);
+    weather();
     ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
     if (ch5 && ch5.lookT > 0 && ch5.lookAt) { const L = ch5.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw));
       ctl.yaw += d * Math.min(1, dtReal * 3.2); ctl.pitch += (-Math.atan2(pos.y - L.y, Math.hypot(L.x - pos.x, L.z - pos.z)) * 0.7 - ctl.pitch) * Math.min(1, dtReal * 3); }   // turn toward the new cut
