@@ -79,12 +79,12 @@ export function planRoad(t: Terrain): RoadPlan {
   // the player opens on the village bank 7-10 m from the cart, three-quarter on (the wheels read), with as little open
   // water as possible between (the near water's edge is the weakest thing in the frame) and on dry, open ground
   let start = new THREE.Vector3(f.x - ax * 7, 0, f.z - az * 7), ss = 1e9;
-  for (let k = -8; k <= 8; k++) for (const dd of [7, 8.5, 10]) {
+  for (let k = -8; k <= 8; k++) for (const dd of [6, 7, 8]) {
     const an = Math.atan2(-az, -ax) + k * 0.1, x = f.x + Math.cos(an) * dd, z = f.z + Math.sin(an) * dd;
     if (D(x, z) > -0.25 || t.coverAt(x, z).woods > 0.1) continue;
     let wetn = 0; for (let u = 0.25; u < 0.8; u += 0.05) if (wet(x + (f.x - x) * u, z + (f.z - z) * u)) wetn++;
     const off = Math.abs(Math.abs(k * 0.1) - 0.7);   // ~40 deg off the cart's axis
-    const sc = wetn * 1 + off * 4 + Math.abs(dd - 8.5) * 0.1; if (sc < ss) { ss = sc; start = new THREE.Vector3(x, 0, z); } }
+    const sc = wetn * 1 + off * 4 + Math.abs(dd - 7) * 0.1; if (sc < ss) { ss = sc; start = new THREE.Vector3(x, 0, z); } }
   start.y = t.heightAt(start.x, start.z);
   // the roots: the quern in the village; the old dugout and the new hull drawn up on dry banks up and down the stream
   const bank = (dmin: number, dmax: number, side: number) => {
@@ -198,11 +198,13 @@ export class LongRoad {
     if (q.has('e2cut')) { c.cutT = 99; c.cut = Number(q.get('e2cut')); c.locked = true; }
     if (q.has('e2tied')) { c.locked = true; c.cutT = 99; for (let i = 0; i < Number(q.get('e2tied')); i++) c.tieNow(c.roots[i], true); }
     Object.assign(c.hud.style, { position: 'fixed', left: 'calc(16px + env(safe-area-inset-left))', top: 'calc(14px + env(safe-area-inset-top))', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6', maxWidth: '62vw' });
-    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '34%', padding: '0 18px', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #c80, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '58%', padding: '0 18px', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #c80, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     if (!q.has('shot') || q.has('hud')) document.body.append(c.hud, c.msg);
     c.drawHud(); return c;
   }
-  private mixers: THREE.AnimationMixer[] = [];
+  private mixers: THREE.AnimationMixer[] = []; private homing = false;
+  /** set by the view: put the walker back at the opening spot facing the cart */
+  home: (() => void) | null = null; atHome = false;
   /** the boards' top between the wheels: a high percentile of the body's vertices within 0.7 m of the axle line */
   private bedTop(cart: Model, mid: THREE.Vector3, front: THREE.Vector3) {
     const ys: number[] = []; const v = new THREE.Vector3(); const wheels = new Set<THREE.Object3D>(); for (const [n, o] of Object.entries(cart.movers)) if (/wheel/.test(n)) o.traverse((k) => wheels.add(k));
@@ -231,7 +233,7 @@ export class LongRoad {
   // a thread of light from the re-tied root back to the cart, arcing over the valley (2.5 s)
   private arc(from: THREE.Vector3) {
     const to = this.plan.ford.clone().add(new THREE.Vector3(0, 1.2, 0)), a = from.clone().add(new THREE.Vector3(0, 1.4, 0)), mid = a.clone().lerp(to, 0.5); mid.y += Math.max(12, a.distanceTo(to) * 0.22);
-    const curve = new THREE.QuadraticBezierCurve3(a, mid, to); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.09, 6), this.arcMat.clone());
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, to); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.06, 6), this.arcMat.clone());
     this.group.add(m); this.arcs.push({ line: m, t: 0 });
   }
   private drawPins(pos: THREE.Vector3) {
@@ -252,7 +254,7 @@ export class LongRoad {
   /** the closing choice: two big buttons over the lower screen */
   private ask() {
     const q = new URLSearchParams(location.search); if (q.has('shot') && !q.has('hud')) return;
-    Object.assign(this.choiceEl.style, { position: 'fixed', left: '0', right: '0', bottom: 'calc(32px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', zIndex: '7', padding: '0 20px' });
+    Object.assign(this.choiceEl.style, { position: 'fixed', left: '0', right: '0', bottom: 'calc(124px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', zIndex: '7', padding: '0 20px' });
     const btn = (label: string, sub: string, o: 'hill' | 'river') => { const b = document.createElement('button'); b.innerHTML = `<b style="letter-spacing:.12em">${label}</b><br><span style="font-size:12px;opacity:.75;font-weight:500">${sub}</span>`;
       Object.assign(b.style, { width: 'min(86vw, 360px)', minHeight: '58px', borderRadius: '16px', border: '1px solid rgba(255,230,180,.55)', background: 'rgba(28,20,8,.62)', color: '#fff3dc', font: '600 15px system-ui', backdropFilter: 'blur(6px)', touchAction: 'manipulation' });
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', () => this.choose(o)); return b; };
@@ -274,7 +276,7 @@ export class LongRoad {
       if (was < 0 && this.cutT >= 0) { kick(0.7, '#ffd9a0'); this.say('THE WHEEL IS BEING CUT \u2014 HOLD', 4); const p = this.plan.ford; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y + 0.6, z: p.z } })); }
       if (this.cutT > 0) { this.cut = Math.min(0.8, this.cut + dt * 0.16); if (this.cut >= 0.8 && this.msgT < 0) this.say('HOLD TIME', 2); }
       if (this.cutT > 0 && held) { this.heldFor += dtReal; if (this.heldFor > 0.9) { this.locked = true; this.lockCut = this.target = Math.max(0.12, this.cut); kick(0.5); this.say('THE CUT IS HELD. FIND THE WHEEL\u2019S ROOTS', 4); } }
-    } else if (!this.restored) { this.cut += (this.target - this.cut) * Math.min(1, dtReal * 1.6); }
+    } else if (!this.restored) { const tgt = this.done && !this.atHome ? Math.max(this.target, 0.1) : this.target; this.cut += (tgt - this.cut) * Math.min(1, dtReal * (this.done ? 0.7 : 1.6)); }
     // re-tying: stand by a root and Hold; it unmakes while you are near and not holding
     for (const r of this.roots) {
       if (r.tied) { if (r.u) r.u.uCut.value = Math.max(0, r.u.uCut.value - dtReal * 0.8); continue; }
@@ -283,7 +285,10 @@ export class LongRoad {
       if (held) { r.tie += dtReal; if (r.u) r.u.uCut.value = Math.max(0.08, 0.4 * (1 - r.tie / TIE)); if (r.tie >= TIE) this.tieNow(r); }
       else if (r.u) r.u.uCut.value = Math.min(0.4, r.u.uCut.value + dt * 0.12);
     }
-    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2200); }
+    // last root re-tied: a white cut back to the ford (the walker is far away), the wheel grows whole in front of them
+    if (this.locked && this.done && !this.homing && !this.restored) { this.homing = true;
+      setTimeout(() => { dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['Back at the ford.'], ms: 300 } })); setTimeout(() => this.home?.(), 1400); }, 2600); }
+    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600); }
     // the cart: wheels erode with the cut; with the wheels going the bed slumps about the shafts' stand into the ford
     for (const w of this.wheels) w.u.uCut.value = this.cut;
     const sl = THREE.MathUtils.smoothstep(this.cut, 0.25, 0.75);
@@ -294,7 +299,7 @@ export class LongRoad {
       const wx = p.x - this.plan.across.x * this.armL, wz = p.z - this.plan.across.y * this.armL; this.tilt0 = Math.asin(THREE.MathUtils.clamp((p.y - this.terrain.heightAt(wx, wz) - this.wheelR * 0) / this.armL, -0.35, 0.35));
       for (const w of this.wheels) w.o.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(w.ax, -this.rollT / this.wheelR)).multiply(w.q0);
       if (this.endT > 5.2) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e2c1', outcome: this.chosen } })); } }
-    for (const a of this.arcs) { a.t += dtReal; (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.9; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
+    for (const a of this.arcs) { a.t += dtReal; { const mt = a.line.material as THREE.MeshBasicMaterial; mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 1.6); } (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.9; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
     this.arcs = this.arcs.filter((a) => a.t <= 2.6);
     this.drawHud();
   }

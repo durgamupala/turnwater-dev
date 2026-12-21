@@ -114,7 +114,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (ch4) { scene.add(ch4.group); (window as any).__ch4 = ch4; ch4.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch4.pick(rc.ray); }); }
   const e2 = e2plan ? await LongRoad.load(terrain, powers, () => sky.ev, e2plan) : null;
-  if (e2) { scene.add(e2.group); (window as any).__e2 = e2; e2.camera = camera;
+  if (e2) { scene.add(e2.group); (window as any).__e2 = e2; (window as any).__pos = pos; (window as any).__ctl = ctl; e2.camera = camera;
+    e2.home = () => { const st = e2plan!.start, f = e2plan!.ford; pos.set(st.x, terrain.heightAt(st.x, st.z) + eye, st.z); ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6, Math.hypot(f.x - pos.x, f.z - pos.z)); e2.atHome = true; };
     if (!q.has('at')) { pos.set(e2plan!.start.x, terrain.heightAt(e2plan!.start.x, e2plan!.start.z) + eye, e2plan!.start.z); }
     if (!q.has('look')) { const f = e2plan!.ford; ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6, Math.hypot(f.x - pos.x, f.z - pos.z)); } }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
