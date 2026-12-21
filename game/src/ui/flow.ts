@@ -108,7 +108,7 @@ const css = `
 .fl .b a.pri{color:#1b1307;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0}
 .fl .b a.pri b{font-size:16px;letter-spacing:.12em;text-transform:uppercase}.fl .b a.pri span{font-size:12px;opacity:.72;margin-top:2px}
 .fl.white{background:#fff;transition:opacity 1.2s}.fl.white .l{color:#1d1a14;text-shadow:none}
-#flShade{position:fixed;left:0;right:0;top:0;height:150px;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,0))}
+#flShade{position:fixed;left:0;right:0;top:0;height:calc(var(--sa-t) + 190px);z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.42) 55%,rgba(0,0,0,0))}
 `;
 let styled = false;
 function style() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }

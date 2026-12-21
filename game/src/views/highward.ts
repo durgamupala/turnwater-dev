@@ -167,7 +167,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   (window as any).__intro = () => intro;
   let intro = q.has('shot') || q.has('at') || q.has('look') || q.has('nointro') ? 1 : 0;
   addEventListener('pointerdown', () => { intro = 1; }, { once: true });
-  const wideFrom = new THREE.Vector3(C.x - 260, 0, C.z + 210).add(city.position); wideFrom.y = pos.y + 140;
+  const wideFrom = new THREE.Vector3(C.x - 120, 0, C.z + 95).add(city.position); wideFrom.y = pos.y + 45;   // a hero shot on the deck and the locomotive, not the hull
   const lookAtC = new THREE.Vector3(C.x - 6, 0, C.z - 36).add(city.position); lookAtC.y = pos.y - eye;   // aim first at the locomotive's station
   let introT0 = 0, lastU = 0;
   function update(dtReal: number) {

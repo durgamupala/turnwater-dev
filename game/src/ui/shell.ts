@@ -244,7 +244,7 @@ function showHints() {
   if (kinds.includes('hold')) html += tip('hold', 'hint_hold', '<i class="arrow"></i>');
   if (kinds.includes('echo')) html += tip('echo', 'hint_echo', '<i class="arrow"></i>');
   if (kinds.includes('drag')) html += `<div class="hint mid"><span>${SCENES[sceneId].drag ?? t('hint_drag')}</span></div>`;
-  if (kinds.includes('tap')) html += `<div class="hint mid"><span>${SCENES[sceneId].tap ?? t('hint_tap')}</span></div>`;
+  if (kinds.includes('tap')) html += `<div class="hint mid tap${sceneId === 'ch3' ? ' low' : ''}"><span>${SCENES[sceneId].tap ?? t('hint_tap')}</span></div>`;
   if (!touch) html = html.replace(t('hint_move'), 'W A S D to walk').replace(t('hint_look'), 'Drag to look around').replace(t('hint_hold'), 'Hold Space to stop time').replace(t('hint_echo'), 'E for Echo');
   o.innerHTML = html + `<button class="ok">${t('hint_ok')}</button>`;
   document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
