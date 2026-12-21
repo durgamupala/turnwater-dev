@@ -17,10 +17,13 @@ const NAMES: Record<Kind, string> = { quern: 'THE TURNING STONE', dugout: 'THE R
 const LINES: Record<Kind, string> = { quern: 'A stone that turns on a peg', dugout: 'A log that rolls under a load', hull: 'Planks that carry a weight' };
 const HEART = 7, TIE = 1.3;   // metres from a root to start re-tying it; seconds of Hold to re-tie it
 
-// unmaking without a height front: the form erodes in noisy patches with a hot edge (cut 0 = whole, 1 = gone)
+// unmaking as a clean front: the form burns away from its outer edge toward its centre (a wheel from the rim to the hub),
+// a soft low-frequency wobble on the front and a wide hot gold edge; the whole part glows faintly while it is cut and
+// flares (uPulse) when it is re-tied. No high-frequency noise: the old speckled erosion read as a texture glitch.
 export const e2Glow = { value: 1 };
-function erodable(root: THREE.Object3D, scale: number) {
-  const u = { uCut: { value: 0 }, uScale: { value: scale }, uGlow: e2Glow };
+export type ErodeU = { uCut: { value: number }; uPulse: { value: number }; uC: { value: THREE.Vector3 }; uR: { value: number } };
+function erodable(root: THREE.Object3D, radius: number): ErodeU {
+  const u: ErodeU & { uGlow: { value: number } } = { uCut: { value: 0 }, uPulse: { value: 0 }, uC: { value: new THREE.Vector3() }, uR: { value: radius }, uGlow: e2Glow };
   root.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
     const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mt) => {
@@ -29,17 +32,18 @@ function erodable(root: THREE.Object3D, scale: number) {
         prev?.call(c, sh, r); Object.assign(sh.uniforms, u);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vErW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvErW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vErW; uniform float uCut, uScale, uGlow;
+          varying vec3 vErW; uniform float uCut, uGlow, uPulse, uR; uniform vec3 uC;
           float erN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float n = dot(i, vec3(1.0, 57.0, 113.0));
             vec4 a = fract(sin(vec4(n, n+1.0, n+57.0, n+58.0)) * 43758.5453), b = fract(sin(vec4(n+113.0, n+114.0, n+170.0, n+171.0)) * 43758.5453);
             vec4 m = mix(a, b, f.z); vec2 k = mix(m.xy, m.zw, f.y); return mix(k.x, k.y, f.x); }`)
           .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          float erF = erN(vErW * uScale) * 0.65 + erN(vErW * uScale * 3.1) * 0.35 - uCut * 1.08 + 0.02;
+          float erR = length(vErW - uC) / uR;
+          float erF = 1.08 - erR + (erN(vErW * 2.2 / uR) - 0.5) * 0.14 - uCut * 1.12;
           if (uCut > 0.001 && erF < 0.0) discard;
-          float erEdge = (1.0 - smoothstep(0.0, 0.05, erF)) * step(0.001, uCut);`)
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.2, 1.05, 0.38) * uGlow * erEdge;');
+          float erEdge = (1.0 - smoothstep(0.0, 0.07, erF)) * step(0.001, uCut);`)
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.6, 0.72, 0.22) * uGlow * (erEdge * 0.5 + uPulse * 0.2 + step(0.001, uCut) * 0.03);');
       };
-      c.customProgramCacheKey = () => 'erode'; return c;
+      c.customProgramCacheKey = () => 'erode2'; return c;
     });
     m.material = Array.isArray(m.material) ? mats : mats[0];
   });
@@ -122,7 +126,7 @@ export function planRoad(t: Terrain): RoadPlan {
     roots: [{ kind: 'quern', pos: v({ x: qx, z: qz }), yaw: 0.4 }, { kind: 'dugout', pos: v(up), yaw: up.yaw }, { kind: 'hull', pos: v(down), yaw: down.yaw }] };
 }
 
-interface Root { kind: Kind; pos: THREE.Vector3; yaw: number; model: Model | null; u: { uCut: { value: number } } | null; tie: number; tied: boolean; seen: boolean }
+interface Root { pulse?: number; kind: Kind; pos: THREE.Vector3; yaw: number; model: Model | null; u: ErodeU | null; tie: number; tied: boolean; seen: boolean }
 
 /** set a model on the ground: tilted to the ground plane under its footprint, lowest corner a little into the soil */
 function settle(t: Terrain, m: Model, x: number, z: number, yaw: number, sink = 0.03) {
@@ -139,10 +143,10 @@ function settle(t: Terrain, m: Model, x: number, z: number, yaw: number, sink = 
 
 export class LongRoad {
   group = new THREE.Group(); plan!: RoadPlan; roots: Root[] = []; camera: THREE.Camera | null = null;
-  cart: Model | null = null; private pivot = new THREE.Group(); private wheels: { o: THREE.Object3D; u: { uCut: { value: number } }; q0: THREE.Quaternion; ax: THREE.Vector3 }[] = []; private tiltG = new THREE.Group();
+  cart: Model | null = null; private pivot = new THREE.Group(); private wheels: { o: THREE.Object3D; u: ErodeU; q0: THREE.Quaternion; p0: THREE.Vector3; hub: THREE.Vector3; ax: THREE.Vector3 }[] = []; private tiltG = new THREE.Group();
   private cutT = -2.6; cut = 0; locked = false; private heldFor = 0; restored = false; chosen: 'hill' | 'river' | null = null;
   private hud = document.createElement('div'); private msg = document.createElement('div'); private msgT = 0; private pins: HTMLDivElement[] = [];
-  private choiceEl = document.createElement('div'); private arcs: { line: THREE.Mesh; t: number }[] = [];
+  private choiceEl = document.createElement('div'); private arcs: { line: THREE.Mesh; t: number; size: number }[] = [];
   private arcMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.75, 0.3), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   private far: (() => Promise<void>)[] = []; private started = false; private rollT = 0; private endT = -1; private wheelR = 0.44; private stand = 0; private armL = 2; private tilt0 = 0; private slump = 0;
   constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number) {}
@@ -172,8 +176,10 @@ export class LongRoad {
     try { const top = c.bedTop(cart, mid, front); const side = axle;
       for (const [id, u, v, ry] of [['reed_basket', -0.25, -0.3, 0.3], ['reed_basket', 0.25, 0.25, 1.9], ['clay_bowl_fired', 0.45, -0.25, 0]] as [string, number, number, number][]) {
         const m = await loadModel(id); m.root.rotation.y = ry; const p = mid.clone().addScaledVector(front, u).addScaledVector(side, v); m.root.position.set(p.x, top - m.box.min.y, p.z); cart.root.add(m.root); } } catch { /* an empty cart still reads */ }
-    for (const o of wheelObjs) { const pw = new THREE.Matrix4().copy(o.parent!.matrixWorld).invert(); const ax = axle.clone().transformDirection(pw);
-      c.wheels.push({ o, u: erodable(o, 5.5), q0: o.quaternion.clone(), ax }); }
+    // the wheel nodes' origins are the cart's origin, not their hubs: turn them about the hub (parent space)
+    for (const [k, o] of wheelObjs.entries()) { const pw = new THREE.Matrix4().copy(o.parent!.matrixWorld).invert(); const ax = axle.clone().transformDirection(pw);
+      const wb0 = new THREE.Box3().setFromObject(o), hub = (hubs[k] ?? wb0.getCenter(new THREE.Vector3())).clone().applyMatrix4(pw);
+      c.wheels.push({ o, u: erodable(o, Math.max(0.3, (wb0.max.y - wb0.min.y) / 2) * 1.02), q0: o.quaternion.clone(), p0: o.position.clone(), hub, ax }); }
     { c.pivot.updateMatrixWorld(true); const wb = new THREE.Box3(); for (const w of c.wheels) wb.expandByObject(w.o); if (wb.isEmpty()) wb.setFromObject(cart.root);
       c.wheelR = Math.max(0.3, (wb.max.y - wb.min.y) / 2);
       // rest the wheels on the stream bed: tilt the whole cart about the stand until the rims touch the ground under them
@@ -187,11 +193,13 @@ export class LongRoad {
     // the roots
     for (const r of plan.roots) c.roots.push({ ...r, model: null, u: null, tie: 0, tied: false, seen: false });
     const placeRoot = async (r: Root) => { const id = r.kind === 'quern' ? 'quern' : r.kind === 'dugout' ? 'era1_dugout_oak' : 'era2_plankboat';
-      try { const m = await loadModel(id); settle(terrain, m, r.pos.x, r.pos.z, r.yaw, r.kind === 'quern' ? 0.02 : 0.08);
+      try { const m = await loadModel(id); settle(terrain, m, r.pos.x, r.pos.z, r.yaw, r.kind === 'quern' ? 0.02 : r.kind === 'dugout' ? 0.16 : 0.08);
         // the models' origins are not their centres: put the middle of the footprint on the root's spot, then settle again
         { m.root.updateMatrixWorld(true); const cb = new THREE.Box3().setFromObject(m.root).getCenter(new THREE.Vector3()); const ox = r.pos.x - cb.x, oz = r.pos.z - cb.z;
-          if (Math.hypot(ox, oz) > 0.05) settle(terrain, m, r.pos.x + ox, r.pos.z + oz, r.yaw, r.kind === 'quern' ? 0.02 : 0.08); } if (r.kind === 'quern') m.root.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) for (const mt of (Array.isArray(k.material) ? k.material : [k.material]) as THREE.MeshStandardMaterial[]) if (mt.color) mt.color.multiplyScalar(0.62); });   // a used stone: the studio-lit pale grit read as plaster in a sunlit meadow
-        r.u = erodable(m.root, r.kind === 'quern' ? 9 : 2.2); r.model = m; c.group.add(m.root); } catch { console.warn('e2: skip root', id); } };
+          if (Math.hypot(ox, oz) > 0.05) settle(terrain, m, r.pos.x + ox, r.pos.z + oz, r.yaw, r.kind === 'quern' ? 0.02 : r.kind === 'dugout' ? 0.16 : 0.08); } if (r.kind === 'quern') m.root.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) for (const mt of (Array.isArray(k.material) ? k.material : [k.material]) as THREE.MeshStandardMaterial[]) if (mt.color) mt.color.multiplyScalar(0.8); });
+        // the oak dugout came out near-black in the valley's sun (studio-metered bake): lift it to read as dark, oiled oak
+        if (r.kind === 'dugout') m.root.traverse((o) => { const k = o as THREE.Mesh; if (k.isMesh) for (const mt of (Array.isArray(k.material) ? k.material : [k.material]) as THREE.MeshStandardMaterial[]) if (mt.color) { mt.color.multiplyScalar(1.25); mt.roughness = Math.max(mt.roughness ?? 0.8, 0.82); } });   // a used stone: the studio-lit pale grit read as plaster in a sunlit meadow
+        m.root.updateMatrixWorld(true); { const rb = new THREE.Box3().setFromObject(m.root); r.u = erodable(m.root, Math.max(0.3, rb.getSize(new THREE.Vector3()).length() / 2)); r.u.uC.value.copy(rb.getCenter(new THREE.Vector3())); } r.model = m; c.group.add(m.root); } catch { console.warn('e2: skip root', id); } };
     await placeRoot(c.roots[0]);
     // far things stream in once the scene is on screen (first load stays small on phones)
     c.far.push(() => placeRoot(c.roots[1]), () => placeRoot(c.roots[2]));
@@ -202,12 +210,13 @@ export class LongRoad {
       try { const m = await loadModel('aurochs_ox'); m.root.rotation.y = s * 1.7 + 0.4; m.root.position.set(x, terrain.heightAt(x, z) - m.box.min.y - 0.03, z);
         if (m.gltf.animations.length) { const mx = new THREE.AnimationMixer(m.root); const clip = m.gltf.animations.find((a) => /graze/i.test(a.name)) ?? m.gltf.animations[0]; const act = mx.clipAction(clip); act.time = Math.random() * clip.duration; act.play(); c.mixers.push(mx); }
         c.group.add(m.root); } catch { /* */ } } });
+    c.pivot.updateMatrixWorld(true); c.contact();
     if (q.has('shot')) await c.startRest();
     // shots / tests: ?e2cut=<0..1> sets the cut and locks it; ?e2tied=n ties the first n roots
     if (q.has('e2cut')) { c.cutT = 99; c.cut = Number(q.get('e2cut')); c.locked = true; }
     if (q.has('e2tied')) { c.locked = true; c.cutT = 99; for (let i = 0; i < Number(q.get('e2tied')); i++) c.tieNow(c.roots[i], true); }
     Object.assign(c.hud.style, { position: 'fixed', left: 'calc(16px + env(safe-area-inset-left))', top: 'calc(14px + env(safe-area-inset-top))', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6', maxWidth: '62vw' });
-    Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '71%', padding: '0 96px 0 18px', textAlign: 'center', color: '#ffe9c0', font: '600 20px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #c80, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
+    Object.assign(c.msg.style, { position: 'fixed', left: '50%', transform: 'translateX(-50%)', top: '70%', width: 'max-content', maxWidth: 'min(74vw, 340px)', padding: '8px 14px', borderRadius: '12px', background: 'rgba(14,10,4,.5)', backdropFilter: 'blur(4px)', textAlign: 'center', color: '#ffe9c0', font: '600 17px system-ui', letterSpacing: '.07em', textShadow: '0 0 14px #c80, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     if (!q.has('shot') || q.has('hud')) document.body.append(c.hud, c.msg);
     c.drawHud(); return c;
   }
@@ -234,19 +243,32 @@ export class LongRoad {
   }
   private tieNow(r: Root, quiet = false) {
     r.tied = true; r.tie = TIE; const k = this.roots.filter((x) => x.tied).length;
-    if (!quiet) { kick(0.55, '#ffd9a0'); this.say(`${NAMES[r.kind]} \u2014 ${LINES[r.kind].toLowerCase()}`, 3.6); this.arc(r.pos); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: r.pos.x, y: r.pos.y + 1, z: r.pos.z } })); }
+    if (!quiet) { kick(0.55, '#ffd9a0'); this.say(`${NAMES[r.kind]} \u2014 ${LINES[r.kind].toLowerCase()}`, 3.6); this.ring(r.pos, 7); r.pulse = 1; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: r.pos.x, y: r.pos.y + 1, z: r.pos.z } })); }
     this.target = this.lockCut * (1 - k / this.roots.length);
     if (quiet) this.cut = this.target;
   }
-  private lockCut = 0.62; private target = 0.62;
-  // a thread of light from the re-tied root back to the cart, arcing over the valley (2.5 s)
-  private arc(from: THREE.Vector3) {
-    const to = this.plan.ford.clone().add(new THREE.Vector3(0, 1.2, 0)), a = from.clone().add(new THREE.Vector3(0, 1.4, 0)), mid = a.clone().lerp(to, 0.5); mid.y += Math.max(12, a.distanceTo(to) * 0.22);
-    const full = new THREE.QuadraticBezierCurve3(a, mid, to);
-    // drawn from a third of the way up: close to the root a near-vertical tube read as a white pole, not a thread of light
-    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, k) => full.getPoint(0.3 + 0.7 * k / 23)));
-    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.035, 6), this.arcMat.clone());
-    this.group.add(m); this.arcs.push({ line: m, t: 0 });
+  private wheelPulse = 0; private lockCut = 0.62; private target = 0.62;
+  // a gold ripple that runs out over the ground from a re-tied root (or from the cart when the wheel holds): the
+  // thread-of-light arcs read as a stray straight line from the ford, so the moment stays where the player stands
+  private ring(at: THREE.Vector3, size: number) {
+    for (const [k, d] of [[1, 0], [0.7, 0.35]] as [number, number][]) {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 96), this.arcMat.clone()); m.rotation.x = -Math.PI / 2;
+      m.position.set(at.x, Math.max(this.terrain.heightAt(at.x, at.z), this.terrain.waterAt(at.x, at.z)) + 0.12, at.z); m.renderOrder = 3;
+      this.group.add(m); this.arcs.push({ line: m, t: -d, size: size * k }); }
+  }
+  /** a short camera push when the wheel holds (degrees taken off the view; world.ts applies it) */
+  fovPush(dtReal: number) { if (this.pushT < 0) return 0; this.pushT += dtReal; const u = this.pushT / 1.6; if (u > 1) { this.pushT = -1; return 0; } return 7 * Math.sin(Math.PI * Math.min(1, u * 1.4)) * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3); }
+  private pushT = -1;
+  // ripples where the wheels stand in the water (the cart read as dropped onto a flat sheet)
+  private ripples: THREE.Mesh[] = [];
+  private contact() {
+    for (const w of this.wheels) { const bb = new THREE.Box3().setFromObject(w.o), cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, wy = this.terrain.waterAt(cx, cz);
+      if (wy < this.terrain.heightAt(cx, cz) + 0.03) continue;
+      for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        m.rotation.x = -Math.PI / 2; m.scale.set(0.5, 0.5, 0.5); m.position.set(cx, wy + 0.015, cz); m.userData.ph = k / 3; m.userData.sx = Math.max(0.15, bb.max.x - bb.min.x) / 2; m.userData.sz = Math.max(0.15, bb.max.z - bb.min.z) / 2; this.group.add(m); this.ripples.push(m); }
+      // a dark wet band on the water around the rim (the wheel parts the surface)
+      const band = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false, fog: false }));
+      band.rotation.x = -Math.PI / 2; band.position.set(cx, wy + 0.01, cz); band.scale.set(Math.max(0.12, (bb.max.x - bb.min.x) / 2 + 0.06), Math.max(0.12, (bb.max.z - bb.min.z) / 2 + 0.06), 1); band.renderOrder = 2; this.group.add(band); this.ripples.push(band); band.userData.band = true; }
   }
   private drawPins(pos: THREE.Vector3) {
     if (!this.camera) return; const show = this.locked && !this.restored;
@@ -270,7 +292,7 @@ export class LongRoad {
     const btn = (label: string, sub: string, o: 'hill' | 'river') => { const b = document.createElement('button'); b.innerHTML = `<b style="letter-spacing:.12em">${label}</b><br><span style="font-size:12px;opacity:.75;font-weight:500">${sub}</span>`;
       Object.assign(b.style, { width: 'min(86vw, 360px)', minHeight: '58px', borderRadius: '16px', border: '1px solid rgba(255,230,180,.55)', background: 'rgba(28,20,8,.62)', color: '#fff3dc', font: '600 15px system-ui', backdropFilter: 'blur(6px)', touchAction: 'manipulation' });
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', () => this.choose(o)); return b; };
-    const head = document.createElement('div'); head.textContent = 'Where does the first road go?'; Object.assign(head.style, { color: '#ffe9c0', font: '600 16px system-ui', textShadow: '0 1px 6px #000', marginBottom: '4px' });
+    const head = document.createElement('div'); head.textContent = 'Where does the first road go?'; Object.assign(head.style, { color: '#ffe9c0', font: '600 16px system-ui', textShadow: '0 1px 6px #000', marginBottom: '4px', padding: '6px 14px', borderRadius: '12px', background: 'rgba(14,10,4,.5)' });
     this.choiceEl.replaceChildren(head, btn('OVER THE HILL', 'Find the next valley and its people', 'hill'), btn('DOWN TO THE RIVER', 'Wheel and hull, working together', 'river'));
     this.msg.style.opacity = '0'; this.msgT = 0; document.body.append(this.choiceEl);
   }
@@ -288,9 +310,10 @@ export class LongRoad {
       if (was < 0 && this.cutT >= 0) { kick(0.7, '#ffd9a0'); this.say('THE WHEEL IS BEING CUT \u2014 HOLD', 4); const p = this.plan.ford; dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: p.x, y: p.y + 0.6, z: p.z } })); }
       if (this.cutT > 0) { this.cut = Math.min(0.8, this.cut + dt * 0.16); if (this.cut >= 0.8 && this.msgT < 0) this.say('HOLD TIME', 2); }
       if (this.cutT > 0 && held) { this.heldFor += dtReal; if (this.heldFor > 0.9) { this.locked = true; this.lockCut = this.target = Math.max(0.12, this.cut); kick(0.5); this.say('THE CUT IS HELD. FIND THE WHEEL\u2019S ROOTS', 4); } }
-    } else if (!this.restored) { const tgt = this.done && !this.atHome ? Math.max(this.target, 0.1) : this.target; this.cut += (tgt - this.cut) * Math.min(1, dtReal * (this.done ? 0.7 : 1.6)); }
+    } else if (!this.restored) { const tgt = this.done && !this.atHome ? Math.max(this.target, 0.55) : this.target; this.cut += (tgt - this.cut) * Math.min(1, dtReal * (this.done ? (this.atHome ? 0.55 : 3) : 1.6)); }
     // re-tying: stand by a root and Hold; it unmakes while you are near and not holding
     for (const r of this.roots) {
+      if (r.u) { r.pulse = Math.max(0, (r.pulse ?? 0) - dtReal * 0.6); r.u.uPulse.value = (r.pulse ?? 0) * (r.pulse ?? 0); }
       if (r.tied) { if (r.u) r.u.uCut.value = Math.max(0, r.u.uCut.value - dtReal * 0.8); continue; }
       const d = Math.hypot(pos.x - r.pos.x, pos.z - r.pos.z); if (!this.locked || d > HEART + 6) { if (r.u) r.u.uCut.value = Math.max(0, r.u.uCut.value - dtReal * 0.5); r.tie = Math.max(0, r.tie - dtReal); continue; }
       if (!r.seen) { r.seen = true; this.say(`${NAMES[r.kind]} \u2014 HOLD TO RE-TIE IT`, 3.6); }
@@ -299,20 +322,26 @@ export class LongRoad {
     }
     // last root re-tied: a white cut back to the ford (the walker is far away), the wheel grows whole in front of them
     if (this.locked && this.done && !this.homing && !this.restored) { this.homing = true;
-      setTimeout(() => { dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['Back at the ford.'], ms: 300 } })); setTimeout(() => this.home?.(), 1400); }, 2600); }
-    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600); }
+      setTimeout(() => { dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: ['Back at the ford.'], ms: 300 } })); setTimeout(() => this.home?.(), 1400); }, Number(new URLSearchParams(location.search).get('e2home') ?? 4000)); }
+    if (this.locked && this.done && !this.restored && this.cut < 0.02) { this.restored = true; this.cut = 0; this.pushT = 0; this.wheelPulse = 1; this.ring(this.plan.ford, 9); kick(0.8, '#fff0c8'); this.say('THE WHEEL HOLDS', 3.5); setTimeout(() => this.ask(), 2600); }
     // the cart: wheels erode with the cut; with the wheels going the bed slumps about the shafts' stand into the ford
-    for (const w of this.wheels) w.u.uCut.value = this.cut;
+    this.wheelPulse = Math.max(0, this.wheelPulse - dtReal * 0.45);
+    for (const w of this.wheels) { w.u.uCut.value = this.cut; w.u.uPulse.value = this.wheelPulse * this.wheelPulse + (this.cut > 0.001 ? 0.12 : 0); w.u.uC.value.copy(w.hub).applyMatrix4(w.o.parent!.matrixWorld); }
+    for (const m of this.ripples) { if (m.userData.band) { m.visible = this.endT < 0; continue; } const u = ((performance.now() / 1000) * 0.45 + m.userData.ph) % 1; const s = 1 + u * 1.6;
+      m.scale.set(m.userData.sx * s, m.userData.sz * s, 1); (m.material as THREE.MeshBasicMaterial).color.setScalar(e2Glow.value * 0.16 * (1 - u) * Math.min(1, u * 6)); (m.material as THREE.MeshBasicMaterial).opacity = 1; m.visible = this.endT < 0; }
     const sl = THREE.MathUtils.smoothstep(this.cut, 0.25, 0.75);
     this.slump = Math.asin(Math.min(0.5, this.wheelR * 0.6 * sl / this.armL)); this.tiltG.rotation.z = this.tilt0 + this.slump;
     // the choice made: the cart rolls up out of the ford (wheels turning), then the chapter ends
     if (this.endT >= 0) { this.endT += dtReal; const v = Math.min(1, this.endT * 0.8) * 1.1 * (this.endT < 5 ? 1 : 0); this.rollT += v * dtReal;
       const p = this.pivot.position; p.x += this.plan.across.x * v * dtReal; p.z += this.plan.across.y * v * dtReal; p.y = this.terrain.heightAt(p.x, p.z) - 0.03;
       const wx = p.x - this.plan.across.x * this.armL, wz = p.z - this.plan.across.y * this.armL; this.tilt0 = Math.asin(THREE.MathUtils.clamp((p.y - this.terrain.heightAt(wx, wz) - this.wheelR * 0) / this.armL, -0.35, 0.35));
-      for (const w of this.wheels) w.o.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(w.ax, -this.rollT / this.wheelR)).multiply(w.q0);
+      for (const w of this.wheels) { const R = new THREE.Quaternion().setFromAxisAngle(w.ax, -this.rollT / this.wheelR); w.o.quaternion.copy(R).multiply(w.q0); w.o.position.copy(w.p0).sub(w.hub).applyQuaternion(R).add(w.hub); }
       if (this.endT > 5.2) { this.endT = -1; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e2c1', outcome: this.chosen } })); } }
-    for (const a of this.arcs) { a.t += dtReal; { const mt = a.line.material as THREE.MeshBasicMaterial; mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 0.35); } (a.line.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(1, a.t * 3) * (1 - a.t / 2.6)) * 0.7; if (a.t > 2.6) { this.group.remove(a.line); a.line.geometry.dispose(); } }
-    this.arcs = this.arcs.filter((a) => a.t <= 2.6);
+    for (const a of this.arcs) { a.t += dtReal; const u = Math.max(0, a.t) / 1.8, mt = a.line.material as THREE.MeshBasicMaterial;
+      a.line.visible = a.t > 0; a.line.scale.setScalar(0.6 + a.size * (1 - Math.pow(1 - Math.min(1, u), 2.2)));
+      mt.color.setRGB(1.3, 0.75, 0.3).multiplyScalar(e2Glow.value * 0.28 * Math.max(0, 1 - u)); mt.opacity = 1;
+      if (a.t > 1.8) { this.group.remove(a.line); a.line.geometry.dispose(); } }
+    this.arcs = this.arcs.filter((a) => a.t <= 1.8);
     this.drawHud();
   }
 }

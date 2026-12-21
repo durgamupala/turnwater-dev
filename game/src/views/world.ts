@@ -121,7 +121,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ?ch=e3: era III opening "The Coast That Isn't Yet" (src/era3/coast.ts; coastal region, own Echo of the ship to come)
   const e3 = q.get('ch') === 'e3' ? await CoastChapter.load(terrain, powers, () => sky.ev, camera, renderer.domElement) : null; if (e3) { scene.add(e3.group); (window as any).__e3 = e3; e3.walker = pos; e3.ctl = ctl; }
   const e2 = e2plan ? await LongRoad.load(terrain, powers, () => sky.ev, e2plan) : null;
-  if (e2) { scene.add(e2.group); (window as any).__e2 = e2; (window as any).__pos = pos; (window as any).__ctl = ctl; e2.camera = camera;
+  if (e2) { scene.add(e2.group); (window as any).__e2 = e2; (window as any).__camp0 = CAMP; (window as any).__pos = pos; (window as any).__ctl = ctl; e2.camera = camera;
     e2.home = () => { const st = e2plan!.start, f = e2plan!.ford; pos.set(st.x, terrain.heightAt(st.x, st.z) + eye, st.z); ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6 - 0.03 * Math.hypot(f.x - pos.x, f.z - pos.z), Math.hypot(f.x - pos.x, f.z - pos.z)); /* the cart a little under mid-frame */ e2.atHome = true; };
     if (!q.has('at')) { pos.set(e2plan!.start.x, terrain.heightAt(e2plan!.start.x, e2plan!.start.z) + eye, e2plan!.start.z); }
     if (!q.has('look')) { const f = e2plan!.ford; ctl.yaw = Math.atan2(-(f.x - pos.x), -(f.z - pos.z)); ctl.pitch = -Math.atan2(pos.y - f.y - 0.6 - 0.03 * Math.hypot(f.x - pos.x, f.z - pos.z), Math.hypot(f.x - pos.x, f.z - pos.z)); /* the cart a little under mid-frame */ } }
@@ -148,6 +148,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg
     sprintT = ctl.run && !fly ? sprintT + dtReal : 0; const sprint = Math.min(1, Math.max(0, (sprintT - 1) / 1.5));
     sprintK += (sprint - sprintK) * Math.min(1, dtReal * 4); if (sprintK > 0.002) { camera.fov += 4 * sprintK; camera.updateProjectionMatrix(); }   // fitFieldCamera reset fov this frame
+    if (e2) { const k = e2.fovPush(dtReal); if (k) { camera.fov -= k; camera.updateProjectionMatrix(); } holdBtn.style.display = e2.restored ? 'none' : ''; }
     const mv = ctl.move(dtReal, fly ? 40 : ctl.run ? 3.64 + 2.86 * sprint : 1.4); if (Math.abs(mv.x) + Math.abs(mv.y) < 1e-5) sprintT = 0;   // standing still ends the sprint
     const f = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     // wading: water slows you; past chest depth (1.1 m) the river stops you (no swimming yet)
