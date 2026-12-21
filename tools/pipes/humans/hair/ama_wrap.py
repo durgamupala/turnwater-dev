@@ -165,7 +165,9 @@ for f in bm.faces:
 from scipy.interpolate import interp1d
 _WV=np.array(V[:NJ*NR]); _wt,_we,_wr=sph(_WV); _kd=cKDTree(np.c_[np.cos(_we)*np.cos(_wt),np.cos(_we)*np.sin(_wt),np.sin(_we)])
 def RWI(t_,e_): return float(_wr[_kd.query([np.cos(e_)*np.cos(t_),np.cos(e_)*np.sin(t_),np.sin(e_)])[1]])
-LOWI=interp1d(np.r_[TH-2*np.pi,TH,TH+2*np.pi],np.r_[lowf,lowf,lowf])
+_lowm=np.where(on,lowf,9.0)   # outside the wrap's span nothing is 'under the wrap'
+_lowm=ndimage.grey_dilation(_lowm,size=3,mode='wrap')
+LOWI=interp1d(np.r_[TH-2*np.pi,TH,TH+2*np.pi],np.r_[_lowm,_lowm,_lowm],kind='nearest')
 for f in bm.faces:
   if f.material_index==mi['hair_shell'] and f not in kill:
     c=M[:3,:3]@np.array(f.calc_center_median())+M[:3,3]; t_,e_,_=sph(c)
@@ -199,5 +201,5 @@ for f in hs:
   if len(comp)<int(E('ISL','60')): small+=comp
 bmesh.ops.delete(bm,geom=small,context='FACES')
 bm.to_mesh(me); bm.free(); me.update(); print('SHELL cut floor/jaw',len(kill),'islands',len(small))
-np.savez(OUT.replace('.glb','_wrapline.npz'),C=C,RS=RS,TH=TH,lowf=lowf,FD=FD)
+np.savez(OUT.replace('.glb','_wrapline.npz'),C=C,RS=RS,TH=TH,lowf=np.where(on,lowf,9.0),FD=FD)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True)
