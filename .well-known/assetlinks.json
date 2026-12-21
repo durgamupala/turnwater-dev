@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wavecairn.turnwater",
+      "sha256_cert_fingerprints": [
+        "E2:0E:69:5D:8C:22:AC:31:92:DD:84:D5:0A:B1:CC:7B:50:43:0F:24:2E:BA:BE:7D:D3:4B:2F:23:95:C5:5E:A2"
+      ]
+    }
+  }
+]
