@@ -29,6 +29,8 @@ export class Water {
   // water level nearest the walker, at reduced resolution; water far from that level falls back to the sky probe/bank
   refl = { rt: null as THREE.WebGLRenderTarget | null, mat: { value: new THREE.Matrix4() }, h: { value: -1e9 }, on: { value: 0 }, tex: { value: null as THREE.Texture | null } };
   private mirror = new THREE.PerspectiveCamera(); private terrain!: Terrain; private lvlAt = new THREE.Vector3(1e9, 0, 0); private lvl = -1e9; private passes = 0; bank = { value: new THREE.Color(0.1, 0.1, 0.06) };
+  /** 0 on foot .. 1 from the air (set by the view from camera height): the river then shows the sky it faces, not a dark trench */
+  air = { value: 0 };
   static async load(t: Terrain, base: string) {
     const w = new Water(); w.terrain = t; const info = t.info as any; if (!info.water) return w;
     void base; if (!t.water || !t.flow) return w;
@@ -37,10 +39,10 @@ export class Water {
     const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.035, 0.032, 0.022), roughness: 0.04, metalness: 0, ior: 1.33, specularIntensity: 1, transparent: true, vertexColors: true, depthWrite: true });   // depth: SSAO and fog read the depth buffer; without it they saw the carved bed under the water (dark terrace bands across the river)
     m.userData.ripple = ripple;
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = w.uTime; sh.uniforms.tRipple = { value: ripple }; sh.uniforms.uBank = w.bank; sh.uniforms.tRefl = w.refl.tex; sh.uniforms.uReflMat = w.refl.mat; sh.uniforms.uReflH = w.refl.h; sh.uniforms.uReflOn = w.refl.on;
+      sh.uniforms.uTime = w.uTime; sh.uniforms.tRipple = { value: ripple }; sh.uniforms.uBank = w.bank; sh.uniforms.tRefl = w.refl.tex; sh.uniforms.uReflMat = w.refl.mat; sh.uniforms.uReflH = w.refl.h; sh.uniforms.uReflOn = w.refl.on; sh.uniforms.uAir = w.air;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 flow; varying vec2 vFlow; varying vec3 vWPos;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFlow = flow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uBank; uniform sampler2D tRipple; varying vec2 vFlow; varying vec3 vWPos; uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float uReflH; uniform float uReflOn; vec2 twRip;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uBank; uniform sampler2D tRipple; varying vec2 vFlow; varying vec3 vWPos; uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float uReflH; uniform float uReflOn; uniform float uAir; vec2 twRip;')
         .replace('#include <normal_fragment_maps>', `{
           vec2 f = length(vFlow) > 0.01 ? normalize(vFlow) : vec2(1.0, 0.0); mat2 rot = mat2(f.x, f.y, -f.y, f.x);
           vec2 p = rot * vWPos.xz;   // along-flow / across-flow coordinates: ripples stretched across the current, carried by it
@@ -60,6 +62,9 @@ export class Water {
           float dyR = vWPos.y - uReflH; vec4 rc = uReflMat * vec4(vWPos.x, vWPos.y - 2.0 * dyR, vWPos.z, 1.0); vec2 ruv = rc.xy / rc.w + twRip * 0.06;
           float rw = uReflOn * (1.0 - smoothstep(6.0, 14.0, abs(dyR))) * step(0.001, ruv.x) * step(ruv.x, 0.999) * step(0.001, ruv.y) * step(ruv.y, 0.999);
           if (rw > 0.0) iblRadiance = mix(iblRadiance, texture2D(tRefl, ruv).rgb, rw);
+          // from the air the wind-roughened surface sends a lot more sky back than a flat 2% Fresnel at this angle (aerial photos: rivers read pale, sky-tinted)
+          vec3 vwd = (vec4(geometryViewDir, 0.0) * viewMatrix).xyz;   // steep views only: at grazing range Fresnel already gives the sky (boosting it there burned white)
+          iblRadiance *= 1.0 + uAir * 7.0 * smoothstep(0.12, 0.5, vwd.y);
           radiance += iblRadiance;`));
     };
     w.material = m;

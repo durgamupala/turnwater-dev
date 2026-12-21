@@ -173,7 +173,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); if (ch8) { camera.fov *= 0.6; camera.updateProjectionMatrix(); }   // watching from the dark: a long lens keeps Ama at 14 m and still fills the frame
-    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
+    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); if (water) water.air.value = THREE.MathUtils.smoothstep(camera.position.y - terrain.heightAt(camera.position.x, camera.position.z), 18, 70);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     // sprint: full stick (or Shift) held past 1 s ramps from a run (3.6 m/s) to a hard run (6.5 m/s) over 1.5 s, so the
