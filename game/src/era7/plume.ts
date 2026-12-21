@@ -12,20 +12,23 @@ import * as THREE from 'three';
 function puffAtlas(): THREE.DataTexture {
   const S = 128, N = 256, data = new Uint8Array(N * N * 4);
   let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const G = 16, grads: number[][] = [];
+  const G = 16;
   const vn = (gx: number[], x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j; const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
     const h = (a: number, b: number) => gx[((a & (G - 1)) * G + (b & (G - 1)))]; return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
-  for (let k = 0; k < 4; k++) { const g: number[] = []; for (let i = 0; i < G * G; i++) g.push(rnd()); grads.push(g); }
+  const fbm = (g: number[], x: number, y: number, oct: number) => { let n = 0, a = 0.5, f = 1, w = 0; for (let o = 0; o < oct; o++) { n += a * vn(g, x * f, y * f); w += a; a *= 0.5; f *= 2.03; } return n / w; };
   for (let cell = 0; cell < 4; cell++) {
-    const ox = (cell % 2) * S, oy = Math.floor(cell / 2) * S, g = grads[cell];
-    // several overlapping blobs per puff: a cauliflower outline, not a disc
-    const blobs: number[][] = [[0, 0, 0.62]]; for (let b = 0; b < 6; b++) { const a = rnd() * 6.283, r = 0.25 + rnd() * 0.18; blobs.push([Math.cos(a) * r, Math.sin(a) * r, 0.26 + rnd() * 0.16]); }
+    const ox = (cell % 2) * S, oy = Math.floor(cell / 2) * S; const g: number[] = []; for (let i = 0; i < G * G; i++) g.push(rnd());
+    // one soft, domain-warped volume per card (not a cluster of blobs): a smooth radial density whose outline is pushed
+    // about by low-frequency noise and whose interior is eroded by billowy fbm, so overlapping cards merge into one cloud
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1; let d = 0;
-      for (const [bx, by, br] of blobs) { const q = ((u - bx) ** 2 + (v - by) ** 2) / (br * br); d = Math.max(d, Math.max(0, 1 - q) ** 1.6); }
-      let n = 0, a = 0.5, f = 3; for (let o = 0; o < 5; o++) { n += a * vn(g, u * f + 7 * cell, v * f + 3 * cell); a *= 0.5; f *= 2.03; }
-      const edge = Math.max(0, 1 - Math.hypot(u, v) * 1.02);
-      let dens = d * (0.35 + 1.1 * n) - 0.05; dens = Math.pow(Math.max(0, Math.min(1, dens * 1.25)), 1.35) * Math.min(1, edge * 3);
+      const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1;
+      const wx = fbm(g, u * 1.6 + 3.1 * cell, v * 1.6 + 1.7, 3) - 0.5, wy = fbm(g, u * 1.6 + 9.4, v * 1.6 + 5.2 * cell, 3) - 0.5;
+      const r = Math.hypot(u + wx * 0.42, v + wy * 0.42) / 0.86;
+      const fall = Math.pow(Math.max(0, 1 - r * r), 1.7);
+      const n = fbm(g, u * 2.6 + 7 * cell + wx, v * 2.6 + 3 * cell + wy, 5);
+      const bill = 1 - Math.abs(n * 2 - 1);   // ridged-inverse: soft rounded billows inside the volume
+      let dens = fall * (0.42 + 0.95 * n * (0.6 + 0.4 * bill)) - 0.06 * (1 - fall);
+      dens = Math.max(0, Math.min(1, dens * 1.15)); dens *= Math.min(1, Math.max(0, 1 - Math.hypot(u, v)) * 4);
       const i = ((oy + y) * N + ox + x) * 4; data[i] = Math.round(dens * 255); data[i + 1] = Math.round(n * 255); data[i + 2] = 0; data[i + 3] = 255;
     }
   }
@@ -64,7 +67,8 @@ export class Smoke {
           float alb = vB.x, heat = vB.y;
           vec3 E = uAmb * (0.75 + 0.25 * n.y) + uLC * uLI / max(vD2, 25.0) * wrap * wrap + vec3(1.0, 0.95, 0.85) * vFl * (0.5 + 0.5 * n.z);
           vec3 col = alb / 3.14159 * E * (0.82 + 0.36 * t.g);
-          col += vec3(1.0, 0.38, 0.08) * heat * heat * uEmit * (0.4 + 0.6 * d) * (0.6 + 0.8 * t.g);
+          vec3 hc = mix(vec3(1.0, 0.34, 0.07), vec3(1.0, 0.72, 0.32), smoothstep(1.1, 2.3, heat));
+          col += hc * heat * heat * uEmit * (0.25 + 0.75 * d) * (0.3 + 1.5 * t.g * t.g);
           float f = 1.0 - exp(-uFogD * vDist); col = mix(col, uFogC, f);
           float a = clamp(d * vA.z, 0.0, 1.0); gl_FragColor = vec4(col * a, a); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
@@ -99,36 +103,45 @@ export class Smoke {
   get count() { return this.order.length; }
 }
 
-/** the engines' flame: nested additive cones hanging from the nozzle plane (local y = 0, pointing -y) plus glow cards */
+/** the engines' flame: nested additive cones hanging from the nozzle plane (local y = 0, pointing -y) plus glow cards.
+ *  Reads like dusk launch footage: a short, narrow, blinding core with shock diamonds at the nozzles, a yellow-orange
+ *  body, and a long orange sheath that reddens and frays as it cools. Each layer runs hot -> cool along its length; the
+ *  gains sit in the view transform's mid range so only the core and the diamonds burn out to white. */
 export class Flame {
   group = new THREE.Group(); u = { uT: { value: 0 }, uK: { value: 0 }, uLen: { value: 1 }, uFlick: { value: 0 }, uSick: { value: 0 } };
   private cards: THREE.Mesh[] = []; private cardMat: THREE.ShaderMaterial[] = [];
   constructor(r0 = 1.6) {
-    const layer = (rTop: number, rBot: number, len: number, col: THREE.Color, fall: number, core: number, noise: number, gain: number) => {
-      const g = new THREE.CylinderGeometry(rTop, rBot, len, 32, 24, true); g.translate(0, -len / 2, 0);
-      const m = new THREE.ShaderMaterial({ uniforms: { ...this.u, uC: { value: col.clone().multiplyScalar(gain) }, uFall: { value: fall }, uCore: { value: core }, uNoise: { value: noise }, uL: { value: len } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-        vertexShader: /* glsl */ `uniform float uLen, uT, uNoise; varying float vV; varying vec3 vN, vP; varying vec2 vQ;
+    const layer = (rTop: number, rBot: number, len: number, c0: THREE.Color, c1: THREE.Color, fall: number, core: number, noise: number, gain: number, dia = 0) => {
+      const g = new THREE.CylinderGeometry(rTop, rBot, len, 32, 48, true); g.translate(0, -len / 2, 0);
+      const m = new THREE.ShaderMaterial({ uniforms: { ...this.u, uC: { value: c0.clone().multiplyScalar(gain) }, uC1: { value: c1.clone().multiplyScalar(gain) }, uFall: { value: fall }, uCore: { value: core }, uNoise: { value: noise }, uDia: { value: dia } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+        vertexShader: /* glsl */ `uniform float uLen, uT, uNoise, uDia; varying float vV; varying vec3 vN, vP; varying vec2 vQ;
           void main(){ vec3 p = position; float v = clamp(-p.y / ${len.toFixed(2)}, 0.0, 1.0); vV = v;
-            float w = 1.0 + 0.08 * sin(v * 25.0 - uT * 40.0) * v + uNoise * 0.12 * sin(atan(p.x, p.z) * 3.0 + uT * 13.0 + v * 9.0) * v; p.xz *= w; p.y *= uLen;
+            float w = 1.0 + 0.06 * sin(v * 25.0 - uT * 40.0) * v + uNoise * 0.14 * sin(atan(p.x, p.z) * 3.0 + uT * 13.0 + v * 9.0) * v;
+            // shock cells: the jet necks in between the diamonds (expansion / compression), fading out down the core
+            w *= 1.0 - uDia * 0.32 * (1.0 - abs(cos(3.14159 * v * 4.5))) * (1.0 - v);
+            p.xz *= w; p.y *= uLen;
             vec4 mv = modelViewMatrix * vec4(p, 1.0); vP = mv.xyz; vN = normalize(normalMatrix * normal); vQ = vec2(atan(p.x, p.z), v); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: /* glsl */ `uniform vec3 uC; uniform float uK, uFall, uCore, uT, uNoise, uFlick, uSick; varying float vV; varying vec3 vN, vP; varying vec2 vQ;
+        fragmentShader: /* glsl */ `uniform vec3 uC, uC1; uniform float uK, uFall, uCore, uT, uNoise, uFlick, uSick, uDia; varying float vV; varying vec3 vN, vP; varying vec2 vQ;
           float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
           void main(){ float f = abs(dot(normalize(vN), normalize(-vP))); float body = pow(f, uCore);
             float tu = n2(vec2(vQ.x * 2.0, vQ.y * 9.0 - uT * 22.0)) * 0.6 + n2(vec2(vQ.x * 5.0, vQ.y * 23.0 - uT * 41.0)) * 0.4;
-            float a = body * exp(-vV * uFall) * smoothstep(0.0, 0.04, vV) * mix(1.0, 0.15 + 1.9 * tu * tu, uNoise) * (1.0 - smoothstep(0.75, 1.0, vV));
-            vec3 c = uC * mix(1.0, 0.7 + 0.6 * h(vec2(floor(uT * 30.0), 1.0)), uFlick); c = mix(c, c * vec3(0.55, 1.15, 0.7), uSick);
+            float a = body * exp(-vV * uFall) * smoothstep(0.0, 0.03, vV) * mix(1.0, 0.1 + 2.0 * tu * tu, uNoise) * (1.0 - smoothstep(0.6, 1.0, vV));
+            float dd = pow(abs(cos(3.14159 * vV * 4.5)), 10.0) * (1.0 - smoothstep(0.35, 0.95, vV));
+            a *= mix(1.0, 0.35 + 2.6 * dd * pow(f, 2.0), uDia);
+            vec3 c = mix(uC, uC1, pow(vV, 0.7)) * mix(1.0, 0.7 + 0.6 * h(vec2(floor(uT * 30.0), 1.0)), uFlick); c = mix(c, c * vec3(0.55, 1.15, 0.7), uSick);
             gl_FragColor = vec4(c * a * uK, 1.0); }` });
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; this.group.add(mesh); return mesh; };
-    layer(r0 * 1.15, r0 * 2.5, 50, new THREE.Color(1.0, 0.36, 0.08), 2.0, 0.8, 1.0, 0.075);   // orange sheath
-    layer(r0 * 0.95, r0 * 1.5, 28, new THREE.Color(1.0, 0.6, 0.2), 2.2, 1.3, 0.85, 0.2);   // yellow body
-    layer(r0 * 0.8, r0 * 0.55, 11, new THREE.Color(1.0, 0.9, 0.72), 1.8, 2.0, 0.3, 0.9);  // white-hot core
-    // glow cards: a tight hot halo at the nozzle and a wide soft one (the camera's own flare)
-    for (const [s, k, c] of [[16, 0.8, new THREE.Color(1, 0.85, 0.6)], [120, 0.045, new THREE.Color(1, 0.6, 0.3)]] as [number, number, THREE.Color][]) {
+    const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
+    layer(r0 * 1.05, r0 * 3.6, 64, C(1.0, 0.34, 0.05), C(0.75, 0.13, 0.03), 2.0, 0.9, 1.0, 0.11);   // orange sheath, cooling to red
+    layer(r0 * 0.9, r0 * 1.7, 30, C(1.0, 0.6, 0.16), C(1.0, 0.3, 0.05), 2.2, 1.4, 0.8, 0.26);   // yellow-orange body
+    layer(r0 * 0.62, r0 * 0.42, 13, C(1.0, 0.9, 0.7), C(1.0, 0.66, 0.3), 1.5, 2.4, 0.12, 2.2, 1);   // white-hot core with shock diamonds
+    // glow cards: a small hot halo at the nozzles and a wide soft one (the lens's own veiling glare)
+    for (const [s, k, c, y] of [[7, 0.28, C(1, 0.74, 0.46), -3], [95, 0.02, C(1, 0.5, 0.2), -10]] as [number, number, THREE.Color, number][]) {
       const m = new THREE.ShaderMaterial({ uniforms: { uC: { value: c }, uK: { value: 0 }, uA: { value: k } }, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false,
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * length(modelMatrix[0].xyz); mv.z += 6.0; gl_Position = projectionMatrix * mv; }',
         fragmentShader: 'uniform vec3 uC; uniform float uK, uA; varying vec2 vUv; void main(){ float r2 = dot(vUv, vUv); if (r2 > 1.0) discard; gl_FragColor = vec4(uC * uK * uA * (exp(-r2 * 9.0) + 0.12 * exp(-r2 * 3.0) * (1.0 - r2) * (1.0 - r2)), 1.0); }' });
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); card.scale.setScalar(s); card.position.y = -6; card.frustumCulled = false; card.renderOrder = 5; this.group.add(card); this.cards.push(card); this.cardMat.push(m);
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); card.scale.setScalar(s); card.position.y = y; card.frustumCulled = false; card.renderOrder = 5; this.group.add(card); this.cards.push(card); this.cardMat.push(m);
     }
   }
   /** k: radiance scale (scene units), len: plume length factor, t: time */

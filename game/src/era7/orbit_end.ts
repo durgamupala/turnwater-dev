@@ -37,7 +37,7 @@ export function makeOrbitEnd(capsule: THREE.Object3D | null) {
     const L = fwd0.clone().multiplyScalar(Math.cos(e)).addScaledVector(d0, Math.sin(e)).addScaledVector(new THREE.Vector3().crossVectors(fwd0, d0), innerWidth >= innerHeight ? 0.25 : 0.1).normalize();
     if (U) { U.uSun.value.copy(L); U.uCiv.value = 1; U.uOut.value = 0; U.uTime.value += dt; U.uRotP.value = 0; U.uRotC.value = 0; }
     camera.near = 2e-5; camera.far = 300; const a = innerWidth / innerHeight; camera.aspect = a; camera.fov = a >= 1 ? 44 : 68; camera.updateProjectionMatrix();
-    const yaw = -0.16 + t * 0.004, pitch = -dip * (a >= 1 ? 0.8 : 0.7);
+    const yaw = -0.16 + t * 0.004, pitch = -dip * (a >= 1 ? 0.8 : 0.57);   // portrait: less of the near night side, whose lights map texels would show as soft blocks
     const right0 = new THREE.Vector3().crossVectors(fwd0, d0).normalize();
     const fh = fwd0.clone().multiplyScalar(Math.cos(yaw)).addScaledVector(right0, Math.sin(yaw));
     const fwd = fh.multiplyScalar(Math.cos(pitch)).addScaledVector(d0, Math.sin(pitch)).normalize();

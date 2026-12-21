@@ -40,6 +40,7 @@ export async function makeSignal(renderer: THREE.WebGLRenderer, look: Look) {
   const sky = await loadSky(renderer, url(''), q.get('time') ?? 'dusk', new THREE.Color(0.045, 0.045, 0.04));
   applySky(scene, sky);
   scene.fog = new THREE.FogExp2(sky.horizon.clone().multiplyScalar(0.8), 1 / 7000);
+  const fogLow = sky.horizon.clone().multiplyScalar(0.8), fogHigh = sky.horizon.clone().multiplyScalar(0.8).multiply(new THREE.Color(0.42, 0.48, 0.66));
   const terrain = await Terrain.load('valley');
   // the pad stands on the flat valley floor; the region is levelled under the apron and the blockhouse
   const padY = terrain.heightAt(PAD.x, PAD.z) - 0.35; PAD.y = padY;
@@ -61,6 +62,35 @@ export async function makeSignal(renderer: THREE.WebGLRenderer, look: Look) {
     for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } base.setAttribute(k, new THREE.BufferAttribute(f, 3)); }
   base.deleteAttribute('tangent'); base.applyMatrix4(srcMesh.matrixWorld); base.translate(-3.99, 0, 3.99);
   const mat = srcMesh.material as THREE.MeshStandardMaterial;
+  // wear for the close shots (vehicle frame, metres up from the base plate): panel-to-panel tint and roughness scatter,
+  // a frost band on the cold oxidiser tank, soot streaks up from the engine bay, and the plume's own warm rim light
+  // raking the lower body. uRim is driven per frame from the engine level.
+  const rimU = { value: 0 }, frostU = { value: 1 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uRim = rimU; sh.uniforms.uFrost = frostU;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vOP; uniform float uRim, uFrost;
+float e7h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      float az = atan(vOP.x, vOP.z), yb = vOP.y;
+      float seg = e7h(vec2(floor(yb / 2.4), floor(az * 1.2732)));                 // panel ring x quarter
+      diffuseColor.rgb *= 0.9 + 0.13 * seg;
+      float st = e7h(vec2(floor(az * 26.0), 3.0)), st2 = e7h(vec2(floor(az * 61.0), 7.0));
+      float soot = 1.0 - smoothstep(0.5, 5.0 + 9.0 * st * st, yb);               // engine-bay soot, streaking up unevenly
+      float grime = (1.0 - smoothstep(2.0, 24.0, yb)) * (0.5 + 0.5 * st2) * 0.18; // fainter grime runs higher
+      diffuseColor.rgb *= (1.0 - 0.78 * soot) * (1.0 - grime);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.93, 0.8), soot * 0.6);
+      float fr = smoothstep(14.0, 15.5, yb) * (1.0 - smoothstep(25.5, 27.5, yb)) * uFrost;   // frost on the LOX tank
+      float fn = e7h(floor(vOP.xy * 9.0 + vOP.zz * 5.0));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.95), fr * (0.45 + 0.25 * fn));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor * (0.8 + 0.4 * seg) + 0.35 * soot + 0.3 * fr, 0.04, 1.0);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 V = normalize(vViewPosition); float fres = pow(1.0 - abs(dot(normalize(vNormal), V)), 3.0);
+        totalEmissiveRadiance += vec3(1.0, 0.5, 0.2) * uRim * fres * (1.0 - smoothstep(0.0, 34.0, yb)) * (0.4 + 0.6 * (1.0 - soot)); }`);
+  };
+  mat.customProgramCacheKey = () => 'e7launcher';
   // cut it by triangle height: base plate (stays on the table), booster, capsule, escape tower
   const part = (lo: number, hi: number) => { const ix = base.index!, P = base.attributes.position; const out: number[] = [];
     for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); const y = (P.getY(a) + P.getY(b) + P.getY(c)) / 3; if (y >= lo && y < hi) out.push(a, b, c); }
@@ -74,9 +104,9 @@ export async function makeSignal(renderer: THREE.WebGLRenderer, look: Look) {
   const base0 = PAD.clone().add(new THREE.Vector3(0, TABLE_TOP, 0));
   // flame and light at the nozzle plane (local y ~1.1)
   const flame = new Flame(1.7); flame.group.position.y = 1.15; rocket.add(flame.group);
-  const plumeL = new THREE.PointLight(0xffa35c, 0, 0, 2); plumeL.position.y = -8; rocket.add(plumeL);
+  const plumeL = new THREE.PointLight(0xffa35c, 0, 0, 2); plumeL.position.y = -24; rocket.add(plumeL);
   const sideFire = new Flame(0.32); sideFire.group.position.set(2.0, 6, 0.6); sideFire.group.rotation.z = 1.9; rocket.add(sideFire.group); sideFire.group.scale.setScalar(0.35);
-  const escFire = new Flame(0.22); escFire.group.position.set(0, 48.3, 0); escFire.group.scale.set(0.22, 0.12, 0.22); towG.add(escFire.group);
+  const escFire = new Flame(0.22); escFire.group.position.set(0, 48.3, 0); escFire.group.scale.set(0.55, 0.4, 0.55); towG.add(escFire.group);
   const smoke = new Smoke(Number(q.get('puffs') ?? 640)); scene.add(smoke.mesh);
   // sparks + debris for the failure and the break-up
   const sparkN = 90, sparkG = new THREE.BufferGeometry(), sparkP = new Float32Array(sparkN * 3), sparkV: THREE.Vector3[] = [], sparkL = new Float32Array(sparkN);
@@ -111,10 +141,10 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
 .e7clock span{font-size:10.5px;letter-spacing:.28em;opacity:.75}
 .e7clock i{display:block;font:500 11.5px ui-monospace,Menlo,monospace;font-style:normal;margin-top:6px;opacity:.85;letter-spacing:.06em}
 .e7hud{left:calc(var(--sa-l,0px) + 16px);top:calc(var(--sa-t,0px) + 14px);line-height:1.6;max-width:62vw}
-.e7line{left:8%;right:8%;top:max(24%,calc(var(--sa-t,0px) + 122px));text-align:center;color:#ffe9c0;font:600 18px system-ui;line-height:1.35;text-shadow:0 0 14px #000,0 1px 4px #000;opacity:0;transition:opacity .5s}
+.e7line{left:6%;right:6%;top:calc(var(--sa-t,0px) + 108px);text-align:center;color:#ffe9c0;font:600 17px system-ui;line-height:1.35;text-shadow:0 0 14px #000,0 1px 4px #000;opacity:0;transition:opacity .5s}
 .e7pin{left:0;top:0;transform:translate(-50%,-100%);color:#ffd2a0;font:650 11.5px system-ui;letter-spacing:.14em;text-align:center;white-space:nowrap;display:none}
 .e7pin:after{content:'';display:block;margin:5px auto 0;width:2px;height:22px;background:linear-gradient(#ffd2a0,rgba(255,210,160,0))}
-.e7frame{inset:calc(var(--sa-t,0px) + 132px) calc(var(--sa-r,0px) + 14px) calc(var(--sa-b,0px) + 156px) calc(var(--sa-l,0px) + 14px);display:none;
+.e7frame{inset:calc(var(--sa-t,0px) + 166px) calc(var(--sa-r,0px) + 14px) calc(var(--sa-b,0px) + 156px) calc(var(--sa-l,0px) + 14px);display:none;
   background:linear-gradient(#fff8,#fff8) 0 0/22px 2px no-repeat,linear-gradient(#fff8,#fff8) 0 0/2px 22px no-repeat,linear-gradient(#fff8,#fff8) 100% 0/22px 2px no-repeat,linear-gradient(#fff8,#fff8) 100% 0/2px 22px no-repeat,
   linear-gradient(#fff8,#fff8) 0 100%/22px 2px no-repeat,linear-gradient(#fff8,#fff8) 0 100%/2px 22px no-repeat,linear-gradient(#fff8,#fff8) 100% 100%/22px 2px no-repeat,linear-gradient(#fff8,#fff8) 100% 100%/2px 22px no-repeat}
 .e7clock .cam{color:#ffd9b0}
@@ -125,8 +155,9 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
 .e7ch{left:calc(var(--sa-l,0px) + 16px);right:calc(var(--sa-r,0px) + 16px);bottom:calc(var(--sa-b,0px) + 22px);display:none;gap:10px;justify-content:center;pointer-events:auto}
 .e7ch button{flex:1;max-width:330px;min-height:64px;border-radius:16px;border:1px solid rgba(255,236,200,.22);background:rgba(12,16,22,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f6eedf;text-align:left;padding:10px 16px;font:500 12.5px system-ui;line-height:1.35}
 .e7ch button b{display:block;font:700 15px system-ui;letter-spacing:.14em;margin-bottom:2px;color:#ffd9a6}
-@media (orientation:landscape){.e7frame{display:none!important}}
+@media (orientation:landscape){.e7frame{display:none!important}.e7line{left:27%;right:27%;top:calc(var(--sa-t,0px) + 18px);font-size:16.5px}}
 @media (orientation:portrait){.e7ch{flex-direction:column;align-items:stretch}.e7ch button{max-width:none}}
+@media (orientation:landscape){.e7ch{justify-content:space-between}.e7ch button{max-width:280px}}
 `; document.head.append(css);
   const el = (cls: string, tag = 'div') => { const e = document.createElement(tag); e.className = 'e7 ' + cls; if (!shot) document.body.append(e); return e; };
   const clock = el('e7clock'), hud = el('e7hud'), line = el('e7line'), pin = el('e7pin'), frame = el('e7frame'), holdBtn = el('e7hold', 'button'), choice = el('e7ch');
@@ -183,12 +214,12 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
         smoke.emit({ p: lp.localToWorld(lpos), v: lv.applyQuaternion(lp.quaternion), s0: 9, s1: 40 + Math.random() * 26, life: 11 + Math.random() * 6, a: 0.62, alb: 0.5, heat: 1.0, cool: 0.9, drag: 0.42, rise: 0.9 + Math.random() * 0.6 }); } }
     // the trail: puffs along the path behind the flame, spaced by distance climbed
     if (h > 4 && !(phase === 'abort' && localT > 0.6)) { const nz = nozzle(new THREE.Vector3()); if (!haveNoz) { lastNoz.copy(nz); haveNoz = true; }
-      const step = THREE.MathUtils.clamp(2.5 + h * 0.008, 2.5, 16); trailAcc += nz.distanceTo(lastNoz);
+      const step = THREE.MathUtils.clamp(1.6 + h * 0.003, 1.6, 7);   // dense: the cards overlap into one column, never a string of beads trailAcc += nz.distanceTo(lastNoz);
       while (trailAcc > step) { trailAcc -= step; const k = trailAcc / Math.max(1e-3, nz.distanceTo(lastNoz)); const p = nz.clone().lerp(lastNoz, Math.min(1, k)).addScaledVector(dirV, -(30 + Math.min(40, h * 0.01))).add(new THREE.Vector3().randomDirection().multiplyScalar(3.5));
-        smoke.emit({ p, v: dirV.clone().multiplyScalar(-14).add(new THREE.Vector3().randomDirection().multiplyScalar(4.5)), s0: 9 + Math.min(14, h * 0.006), s1: Math.min(70, 30 + h * 0.016), life: 16, a: 0.55, alb: 0.5, heat: 1.0, cool: 1.0, drag: 0.8, rise: 0.25 }); }
+        smoke.emit({ p, v: dirV.clone().multiplyScalar(-14).add(new THREE.Vector3().randomDirection().multiplyScalar(4.5)), s0: 13 + Math.min(18, h * 0.008), s1: Math.min(80, 36 + h * 0.016), life: 14, a: 0.45, alb: 0.6, heat: 0.9, cool: 1.3, drag: 0.8, rise: 0.25 }); }
       lastNoz.copy(nz); }
     // the failing engine: dark smoke off the side
-    if (anomK > 0.05 && Math.random() < dt * 14 * anomK) { const e = engineAt(new THREE.Vector3()); smoke.emit({ p: e, v: SIDE.clone().multiplyScalar(6).add(dirV.clone().multiplyScalar(-10)).add(new THREE.Vector3().randomDirection().multiplyScalar(3)), s0: 1.5, s1: 9, life: 6, a: 0.8, alb: 0.14, heat: 0.6, cool: 2.5, drag: 0.7, rise: 0.1 }); }
+    if (anomK > 0.05 && Math.random() < dt * 14 * anomK) { const e = engineAt(new THREE.Vector3()); smoke.emit({ p: e, v: SIDE.clone().multiplyScalar(6).add(dirV.clone().multiplyScalar(-10)).add(new THREE.Vector3().randomDirection().multiplyScalar(3)), s0: 2.5, s1: 16, life: 6, a: 0.32, alb: 0.42, heat: 0.6, cool: 2.5, drag: 0.7, rise: 0.1 }); }
   }
   function burst(at: THREE.Vector3, n: number, speed: number, debN0 = 0) {
     for (let i = 0, k = 0; i < sparkN && k < n; i++) if (sparkL[i] <= 0) { sparkP.set([at.x, at.y, at.z], i * 3); sparkV[i].randomDirection().multiplyScalar(speed * (0.4 + Math.random())).addScaledVector(vel, 0.6); sparkL[i] = 1; k++; }
@@ -220,7 +251,7 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
       tmp.copy(camAim).sub(camera.position); const yaw = Math.atan2(-tmp.x, -tmp.z) + dragO.yaw, pitch = Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)) + dragO.pitch;
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else if (phase === 'track' || phase === 'anomaly' || phase === 'flyon' || (phase === 'abort' && localT < 2.2)) {
-      const ab = phase === 'abort'; camera.fov = vfov(ab ? 30 + 10 * THREE.MathUtils.smoothstep(localT, 0, 1.2) : (latched ? 30 : 24) + (a >= 1 ? 4 : 0));
+      const ab = phase === 'abort'; camera.fov = vfov(ab ? (a >= 1 ? 36 : 30) + (a >= 1 ? 18 : 10) * THREE.MathUtils.smoothstep(localT, 0, 1.2) : (latched ? 30 : 24) + (a >= 1 ? 4 : 0));
       if (ab) { if (localT < 0.05 || !trackHold) trackHold = camera.position.clone(); camera.position.copy(trackHold); camera.up.copy(UP);
         camera.lookAt(tmp2.copy(pos).addScaledVector(UP, (a >= 1 ? 18 : 30) + (a >= 1 ? 40 : 50) * THREE.MathUtils.smoothstep(localT, 0.2, 2.0))); }
       else { const r = latched ? 150 : 210; const ang = dragO.yaw; const off = tmp.copy(DIR).multiplyScalar(Math.cos(ang) * r).addScaledVector(SIDE, Math.sin(ang) * r + 40 * Math.cos(ang)).add(new THREE.Vector3(0, (latched ? -40 : -95) + dragO.pitch * 120, 0));
@@ -275,12 +306,13 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
     const emitS = Math.pow(2, -ev0);   // scene radiance per display unit at the scene's own base exposure
     const emitD = Math.pow(2, -look.exposureEv);
     flame.set(engOn * 15 * emitS * (1 - 0.35 * flick * Math.random()), (0.7 + 0.3 * ign) * (1 + Math.min(0.8, h / 3000)), t, flick, sick);
-    sideFire.set(anomK * 8 * emitS, 1, t, 1, 0.3); sideFire.group.visible = anomK > 0.02;
-    const escOn = phase === 'abort' && localT > 0 && localT < 3.0 ? 1 : 0; escFire.set(escOn * 9 * emitS, 1, t, 0.4, 0); escFire.group.visible = escOn > 0;
+    sideFire.set(anomK * 8 * emitS, 1, t, 1, 0.3); sideFire.group.visible = anomK > 0.02 && booster.visible;
+    const escOn = phase === 'abort' && localT > 0 && localT < 3.0 ? 1 : 0; escFire.set(escOn * 22 * emitS, 1, t, 0.4, 0); escFire.group.visible = escOn > 0;
     const Ipl = engOn * 9e5 * (1 + 0.12 * Math.sin(t * 53) + 0.08 * Math.sin(t * 31)) * (1 - 0.4 * flick * Math.random());
-    plumeL.intensity = Ipl;
+    plumeL.intensity = Ipl; rimU.value = engOn * 0.35 * emitS * (1 + 0.1 * Math.sin(t * 47)); frostU.value = 1 - THREE.MathUtils.smoothstep(t, T_LIFT, T_ANOM);
     // floods: on through the climb, then they no longer matter (and cost nothing off)
     const floodOn = phase === 'count' || phase === 'climb' ? 1 : 0; pad.setLights(emitD, floodOn, t);
+    { const hi = THREE.MathUtils.smoothstep(camera.position.y - base0.y, 250, 2500); const fg = scene.fog as THREE.FogExp2; fg.color.copy(fogLow).lerp(fogHigh, hi); fg.density = THREE.MathUtils.lerp(1 / 7000, 1 / 4200, hi); }
     // smoke light
     const U = smoke.u; nozzle(U.uLP.value).addScaledVector(dirV, -9); U.uLI.value = Ipl * 0.11 + boomL.intensity * 0.04;
     if (boomL.intensity > 0) U.uLP.value.lerp(boomL.position, Math.min(1, boomL.intensity / Math.max(1, Ipl + boomL.intensity)));
@@ -295,12 +327,22 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
       else capVel.multiplyScalar(Math.exp(-dt * 0.15));
       capPos.addScaledVector(capVel, dt); capG.position.copy(capPos);
       capG.quaternion.slerp(new THREE.Quaternion(), 1 - Math.exp(-dt * 0.8));
+      // the escape motor's exhaust trail: a bright streak of smoke that draws the capsule's path away from the break-up
+      if (dt > 0 && localT > 0.02 && localT < 3.0) { const n = Math.floor(dt * 130 + Math.random()); const tp = towG.localToWorld(new THREE.Vector3(0, 47.6, 0));
+        for (let i = 0; i < n; i++) smoke.emit({ p: tp.clone().addScaledVector(capVel, -Math.random() * dt).add(new THREE.Vector3().randomDirection().multiplyScalar(0.8)), v: capVel.clone().multiplyScalar(0.15).add(new THREE.Vector3().randomDirection().multiplyScalar(2)), s0: 5, s1: 16 + Math.random() * 8, life: 7, a: 0.32, alb: 0.7, heat: 1.2, cool: 2.2, drag: 0.8, rise: 0.2 }); }
       if (localT > 3.4 && !towFree) { towFree = true; scene.attach(towG); towVel.copy(capVel).add(new THREE.Vector3(6, 14, -4)); }
       if (towFree) { towVel.y -= 9.8 * dt; towG.position.addScaledVector(towVel, dt); towG.rotation.z += dt * 0.6; }
       if (localT > 5.0 && !chute.visible) { chute.visible = true; chute.scale.setScalar(0.08); }
       if (localT > 0.55 && boomT < 0) { boomT = 0; const c = rocket.localToWorld(new THREE.Vector3(0, 22, 0)); boomL.position.copy(c); kick(1, '#ffd9a0'); burst(c, 90, 45, 18);
         void audio.sfx('boom', { gain: 1 }); void audio.sfx('thunder_close', { gain: 0.9 }); booster.visible = false; flame.group.visible = false;
-        for (let i = 0; i < 70; i++) { const d = new THREE.Vector3().randomDirection(); const along = (Math.random() - 0.5) * 40; smoke.emit({ p: c.clone().addScaledVector(dirV, along).addScaledVector(d, 3), v: d.multiplyScalar(10 + Math.random() * 24).addScaledVector(vel, 0.5), s0: 20, s1: 50 + Math.random() * 30, life: 9 + Math.random() * 5, a: 0.92, alb: 0.2, heat: 1.45, cool: 0.55 + Math.random() * 0.4, drag: 1.1, rise: 0.6 }); } }
+        // one rolling volume, not a cluster: many big overlapping cards packed tight, slow spread, the hottest at the heart
+        for (let i = 0; i < 120; i++) { const d = new THREE.Vector3().randomDirection(); const rr = Math.cbrt(Math.random()); const along = (Math.random() - 0.5) * 34;
+          smoke.emit({ p: c.clone().addScaledVector(dirV, along).addScaledVector(d, 7 * rr), v: d.multiplyScalar(4 + 15 * rr * rr).addScaledVector(vel, 0.5), s0: 18 + Math.random() * 12, s1: 60 + Math.random() * 40, life: 10 + Math.random() * 5,
+            a: 0.5, alb: 0.22, heat: 2.5 * (1 - 0.5 * rr) * (1 - 0.3 * Math.abs(along) / 17), cool: 0.45 + Math.random() * 0.35, drag: 0.9, rise: 0.5 }); }
+        // sooty propellant smoke rolling round the outside: dark, slower, it gives the fire its depth and edge
+        for (let i = 0; i < 45; i++) { const d = new THREE.Vector3().randomDirection(); const along = (Math.random() - 0.5) * 40;
+          smoke.emit({ p: c.clone().addScaledVector(dirV, along).addScaledVector(d, 9 + Math.random() * 5), v: d.multiplyScalar(6 + Math.random() * 8).addScaledVector(vel, 0.5), s0: 22 + Math.random() * 10, s1: 70 + Math.random() * 40, life: 12 + Math.random() * 4,
+            a: 0.3, alb: 0.13, heat: 0.5, cool: 1.2, drag: 0.9, rise: 0.4 }); } }
       if (boomT >= 0) { boomT += dt; boomL.intensity = 4e6 * Math.exp(-boomT * 1.6); }
       if (localT > 5.4) once('chute', 'Main canopy open. All three are alive.', 4);
       if (localT > 9.5 && !faded) { faded = true; finish('abort', ['The tower pulled them clear.', 'Three of your people came down alive.', 'Orbit will have to wait.']); }
@@ -334,8 +376,8 @@ totalEmissiveRadiance += diffuseColor.rgb * ${(skyE / Math.PI * 0.55).toFixed(3)
     terrain.update(new THREE.Vector3(camera.position.x, terrain.heightAt(camera.position.x, camera.position.z), camera.position.z));
     smoke.update(dt, camera, padY + 0.5);
     camera.updateMatrixWorld();
-    if (phase === 'count' || phase === 'climb') { meter.target = phase === 'count' ? 0.24 : 0.2; meter.update(renderer, look, scene, camera, ev0, dtReal, first); }
-    else { meter.offset += (Number(q.get('trackev') ?? -1.3) - meter.offset) * Math.min(1, dtReal * 1.5); look.exposureEv = ev0 + meter.offset; }   // the tracking camera's fixed exposure: the flame holds its colour against the dusk
+    if (phase === 'count' || phase === 'climb') { meter.target = phase === 'count' ? 0.24 : 0.1; meter.update(renderer, look, scene, camera, ev0, dtReal, first); }
+    else { meter.offset += ((phase === 'abort' ? -1.4 : Number(q.get('trackev') ?? -2.9)) - meter.offset) * Math.min(1, dtReal * 1.5); look.exposureEv = ev0 + meter.offset; }   // the tracking camera's fixed exposure: the flame holds its colour against the dusk
     first = false;
   }
   function pinPlace() {
