@@ -509,4 +509,4 @@ planet2106: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src
 planet2107: python3 -m pip install -q scipy >/dev/null 2>&1; bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planet2107 2107 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planet2107/maps /workspace/results/planet2107/game 4096
 # 21 Dec 25yz0c (owner tap 01:41 UTC, ONE pod ~2 h): launch wolf + boar, new summer-coat (sleek, flat) concepts, profile heads.
 wolfgen1: PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/wolfgen1 grey_wolf
-boargen1: PHOTO=0 CANDS=4 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/boargen1 wild_boar
+boargen1: PHOTO=0 CANDS=3 bash /workspace/src/tools/pipes/nature/run.sh /workspace/results/boargen1 wild_boar
