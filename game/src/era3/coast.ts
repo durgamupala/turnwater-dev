@@ -115,11 +115,11 @@ export class CoastChapter {
     c.echoBtn.textContent = 'ECHO'; Object.assign(c.echoBtn.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none', display: 'none' });
     c.echoBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); c.toggleEcho(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE') c.toggleEcho(); });
-    Object.assign(c.panel.style, { position: 'fixed', left: '0', right: '0', bottom: 'calc(150px + env(safe-area-inset-bottom))', display: 'none', flexDirection: 'column', alignItems: 'center', gap: '12px', zIndex: '7' });
+    Object.assign(c.panel.style, { position: 'fixed', left: '0', right: '0', bottom: 'calc(36px + env(safe-area-inset-bottom))', display: 'none', flexDirection: 'column', alignItems: 'center', gap: '12px', zIndex: '7' });
     const btn = (label: string, sub: string, id: string) => { const b = document.createElement('button'); b.innerHTML = `${label}<br><span style="font:500 12px system-ui;opacity:.8;letter-spacing:.02em">${sub}</span>`;
       Object.assign(b.style, { width: 'min(330px, 86vw)', padding: '13px 14px', borderRadius: '12px', border: '1px solid rgba(255,220,150,0.7)', background: 'rgba(20,16,8,0.62)', color: '#ffe9c0', font: '600 15px system-ui', letterSpacing: '.08em', touchAction: 'manipulation' });
       b.addEventListener('click', (e) => { e.stopPropagation(); c.choose(id); }); return b; };
-    c.panel.append(btn('STRIP THE OLD BOAT', 'Build the ship that isn\u2019t yet. If it fails, there is no boat.', 'strip'), btn('KEEP IT SAFE', 'Pull the boat high. The sail waits for another age.', 'keep'));
+    c.panel.append(btn('STRIP THE OLD BOAT', 'Build the ship that isn\u2019t yet. If it fails, there is no boat.', 'strip'), btn('KEEP IT SAFE', 'Keep the boat as it is. The sail waits for another age.', 'keep'));
     if (!c.shot) document.body.append(c.hud, c.echoBtn); document.body.append(c.msg, c.panel);
     c.holdBtn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Hold') as HTMLElement ?? null;
     c.p = 0.06; c.placeBoat(c.p); c.drawHud(); (window as any).__COAST = COAST;
@@ -169,8 +169,9 @@ export class CoastChapter {
     this.t += dt; const held = this.powers.scale < 0.3; const tr = performance.now() / 1000;
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
     if (this.ctl && !this.aimed) { this.aimed = true; const b = this.boat.position; this.ctl.yaw = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)) + 0.12; this.ctl.pitch = -0.06; }
-    if (this.ctl && this.phase === 'drift' && this.echoed && performance.now() - this.lookT0 < 3500) { const b = this.ghost.position, want = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)); let d = want - this.ctl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.ctl.yaw += d * Math.min(1, dtReal * 2); }
+    if (this.ctl && this.phase === 'drift' && this.echoed && performance.now() - this.lookT0 < 3500) {   // by the clock, not per frame: a slow phone still gets the whole turn
+      const b = this.ghost.position, want = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)); if (this.lookY0 === null) this.lookY0 = this.ctl.yaw;
+      const y0 = this.lookY0 ?? 0; let d = want - y0; d = Math.atan2(Math.sin(d), Math.cos(d)); const k = Math.min(1, (performance.now() - this.lookT0) / 1400); this.ctl.yaw = y0 + d * k * k * (3 - 2 * k); }
     if (this.ctl && this.phase !== 'drift') { const b = this.boat.position, want = Math.atan2(-(b.x - pos.x), -(b.z - pos.z)); let d = want - this.ctl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       this.ctl.yaw += d * Math.min(1, dtReal * 1.5); this.ctl.pitch += (-0.05 - this.ctl.pitch) * Math.min(1, dtReal * 1.5); }
     const busy = this.phase !== 'drift'; if (this.holdBtn) this.holdBtn.style.display = busy ? 'none' : ''; if (busy) this.echoBtn.style.display = 'none';
@@ -213,7 +214,7 @@ export class CoastChapter {
     const P = COAST.sail, f = s * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), u = f - i;
     const a = P[i], b = P[i + 1]; return [new THREE.Vector3(a[0] + (b[0] - a[0]) * u, 0, a[1] + (b[1] - a[1]) * u), Math.atan2(b[0] - a[0], b[1] - a[1])];
   }
-  sailMat: THREE.MeshStandardMaterial | null = null; private completed = false; private hinted = false; private opened = false; private aimed = false; private lookT0 = 0;
+  sailMat: THREE.MeshStandardMaterial | null = null; private completed = false; private hinted = false; private opened = false; private aimed = false; private lookT0 = 0; private lookY0: number | null = null;
   private complete() { if (this.completed) return; this.completed = true; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e3c1', outcome: this.outcome ?? undefined } })); }
   private finish(lines: string[]) { this.phase = 'end'; this.echoBtn.style.display = 'none'; this.hud.innerHTML = '';
     dispatchEvent(new CustomEvent('tw:fade', { detail: { lines, ms: 2200 } }));

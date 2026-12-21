@@ -158,7 +158,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     // river mirror: trees, reeds and banks reflected (ground cover hidden in the mirror pass: it costs most and barely shows)
     if (water && !q.has('norefl')) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, litter?.mesh, ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? []),
       // phones: near full-detail trees are left out of the river mirror (they were ~4 M triangles a frame in woods by the river)
-      ...(lowQ ? scatter?.layers.filter((e) => e.tree).flatMap((e) => e.L.meshes.filter((m) => m.lod === 0).map((m) => m.im)) ?? [] : [])], phone ? 0.3 : 0.5); }
+      ...(lowQ ? scatter?.layers.filter((e) => e.tree).flatMap((e) => e.L.meshes.filter((m) => m.lod === 0).map((m) => m.im)) ?? [] : [])], phone ? (sea ? 0.5 : 0.3) : 0.5); }   // the open sea fills half the frame: at 0.3 its mirrored shore drew as pixel stairs
     meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;
   }
   return { scene, camera, update };
