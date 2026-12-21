@@ -19,6 +19,15 @@ if E('ACTION_GLB'):  # pose from a clip (e.g. game tribe_motion.glb, meshopt-dec
   sc.frame_set(int(float(E('FRAME', '0')))); bpy.context.view_layer.update(); print('ACTION', act.name, E('FRAME', '0'))
 if E('FRAME') and not E('ACTION_GLB'):  # glb carries its own clip (tools: addclip.mjs)
   sc.frame_set(int(float(E('FRAME')))); bpy.context.view_layer.update(); print('FRAME', E('FRAME'), arm.animation_data and arm.animation_data.action)
+if E('BONE_OFS'):  # game-side bend added after the clip, 'spine_02:5,neck_01:10,Head:-10' (deg about local x); freezes the pose
+  keep = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
+  if arm.animation_data: arm.animation_data.action = None
+  for pb in arm.pose.bones: pb.matrix_basis = keep[pb.name]
+  from mathutils import Matrix
+  for kv in E('BONE_OFS').split(','):
+    b, d = kv.split(':'); pb = arm.pose.bones.get(b)
+    if pb: pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(math.radians(float(d)), 4, 'X')
+  bpy.context.view_layer.update(); print('BONE_OFS', E('BONE_OFS'))
 if E('HAIR_SOFT', '1') == '1':  # glTF alpha MASK imports as a hard round/compare on alpha; the game uses alphaToCoverage
   for m in bpy.data.materials:
     if not m.use_nodes: continue
