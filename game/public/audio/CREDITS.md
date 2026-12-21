@@ -3,7 +3,7 @@
 ## Original
 
 - Music: "Main Theme (Lead the Current)" and "The Valley", original compositions by Wavecairn Games, with the chapter cues "Root", "The Silent Lesson" and "The Spark". Performed with the VSCO 2 Community Edition orchestral samples by Versilian Studios (CC0 1.0); harp, celesta and flute from the FluidR3_GM SoundFont by Frank Wen (MIT licence).
-- Time-power sounds (Hold, release, Echo), the Unmaking, lightning crack, ox lows and menu sounds: own synthesis by Wavecairn Games, no samples.
+- Time-power sounds (Hold, release, Echo), the Unmaking, ox lows, the low hit (sfx/boom) and menu sounds: own synthesis by Wavecairn Games, no samples. Lightning crack: own synthesis over the low onset of "Rain + Long Thunder" (below).
 
 ## Field recordings and effects (CC0)
 
@@ -28,12 +28,12 @@ All sources below are CC0 1.0 (public domain dedication) from OpenGameArt.org. A
 - **Metal Impact Sounds** by BMacZero (https://opengameart.org/content/metal-impact-sounds), CC0 1.0. Used in: sfx/fs_metal_[1-6].mp3
 - **Metal footsteps on concrete** by Thimras (https://opengameart.org/content/metal-footsteps-on-concrete), CC0 1.0. Used in: sfx/fs_metal_[1-6].mp3
 - **Park ambiences** by Thimras (https://opengameart.org/content/park-ambiences), CC0 1.0. Used in: amb/river.mp3, amb/valley_day.mp3, amb/valley_night.mp3
-- **Rain + Long Thunder** by WuxiaScrub (https://opengameart.org/content/rain-long-thunder), CC0 1.0. Used in: amb/storm.mp3, sfx/thunder_close.mp3
+- **Rain + Long Thunder** by WuxiaScrub (https://opengameart.org/content/rain-long-thunder), CC0 1.0. Used in: amb/storm.mp3, sfx/thunder_close.mp3, sfx/lightning_crack.mp3 (low body under the synthesised crack)
 - **Storm Arwen 2022** by Tsorthan Grove (https://opengameart.org/content/storm-arwen-2022), CC0 1.0. Used in: amb/highward_city.mp3, amb/highward_wind.mp3, amb/storm.mp3, amb/valley_day.mp3, amb/valley_night.mp3, sfx/gust.mp3
 
 Snow/gravel steps: recorded by Corsica_S (freesound), extracted by Iwan Gabovitch, released CC0 with the recordist's permission.
 
-Edits for each file are listed in LICENCES.json.
+Edits for each file are listed in CREDITS.json.
 
 
 ## Animals and voices (CC0, public domain and CC BY: credit required where marked)
@@ -47,8 +47,8 @@ Licences: CC0 1.0, public domain, or CC BY 3.0/4.0. CC BY sources NEED attributi
 - **Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga** by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E (https://commons.wikimedia.org/wiki/File%3ASegregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga), CC BY 4.0 (ATTRIBUTION REQUIRED). Used in: sfx/horse_2.mp3. Edits: trimmed, high-pass.
 - **Wiehern.ogg** by Hü (Wikimedia Commons user) (https://commons.wikimedia.org/wiki/File%3AWiehern.ogg), Public domain. Used in: sfx/horse_4.mp3, amb/herd.mp3. Edits: trimmed, high-pass.
 - **Corner of a sheep field in summer.ogg** by earthcalling (https://commons.wikimedia.org/wiki/File%3ACorner_of_a_sheep_field_in_summer.ogg), Public domain. Used in: amb/herd.mp3. Edits: looped base layer of the herd bed.
-- **72842 lonemonk approx-800-laugh-1.mp3** by lonemonk (Freesound) (https://commons.wikimedia.org/wiki/File%3A72842_lonemonk_approx-800-laugh-1.mp3), CC BY 3.0 (ATTRIBUTION REQUIRED). Used in: sfx/laugh_1.mp3, amb/tribe_murmur.mp3. Edits: trimmed, light outdoor reverb.
-- **Short clip of girl laughing.mp3** by lmbubec (https://commons.wikimedia.org/wiki/File%3AShort_clip_of_girl_laughing.mp3), CC0. Used in: sfx/laugh_2.mp3, amb/tribe_murmur.mp3. Edits: trimmed, light outdoor reverb.
+- **72842 lonemonk approx-800-laugh-1.wav** by lonemonk (Freesound) (https://commons.wikimedia.org/wiki/File%3A72842_lonemonk_approx-800-laugh-1.wav), CC BY 3.0 (ATTRIBUTION REQUIRED). Used in: sfx/laugh_1.mp3, amb/tribe_murmur.mp3. Edits: trimmed, light outdoor reverb.
+- **Short clip of girl laughing.wav** by lmbubec (https://commons.wikimedia.org/wiki/File%3AShort_clip_of_girl_laughing.wav), CC0. Used in: sfx/laugh_2.mp3, amb/tribe_murmur.mp3. Edits: trimmed, light outdoor reverb.
 - **Horse Trotting** by EZduzziteh (https://opengameart.org/content/horse-trotting), CC0 1.0. Used in: sfx/herd_hooves.mp3, amb/herd.mp3. Edits: 6 layers time-stretched/detuned, low-passed for turf.
 - **Greeting sounds - By EmoPreben** by EmoPreben (https://opengameart.org/content/greeting-sounds-by-emopreben), CC0 1.0. Used in: sfx/call_man_[1-3].mp3, sfx/call_woman_[1-3].mp3, amb/tribe_murmur.mp3. Edits: only voiced vowel frames kept (no consonants, so no words), stretched, pitch-shifted (women +8-10 semitones, formants kept), two-note call shape, outdoor reverb.
 - **Group giggling** by Nocturnal_Vanguard (https://opengameart.org/content/group-giggling), CC0 1.0. Used in: amb/tribe_murmur.mp3. Edits: laughs and pitched-up distant children layer.

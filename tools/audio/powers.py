@@ -29,7 +29,8 @@ sub=np.sin(2*np.pi*np.cumsum(90*np.exp(-t*4)+38)/SR)*np.exp(-np.clip(t-.42,0,Non
 ring=shimmer(t,1318,1300)*np.clip((t-.42)/.05,0,1)*np.exp(-np.clip(t-.45,0,None)*1.3)*.22
 ring2=shimmer(t,1975,1960)*np.clip((t-.48)/.05,0,1)*np.exp(-np.clip(t-.5,0,None)*1.6)*.12
 hold=whoosh+np.stack([sub*.9+ring,sub*.9+ring2],1); save('power_hold',verb(hold,.45))
-# HOLD LOOP: frozen-time bed while held (low stretched drone, slow beating, airy ice texture) ~8 s, loops via engine crossfade
+# HOLD LOOP: frozen-time bed while held (low stretched drone, slow beating, airy ice texture). SUPERSEDED: the shipped
+# power_hold_loop is the 20 s periodic version from tools/audio/fix_sound.py hold() (this 8 s one repeated every 6.5 s)
 t=t_(8.0); d=sum(np.sin(2*np.pi*f*t+p)*a for f,p,a in ((55,0,1),(55.4,1,1),(82.5,2,.5),(110.3,0,.25)))
 ice=hp(R.standard_normal((len(t),2)),5000)*.03*(1+.5*np.sin(2*np.pi*.25*t))[:,None]
 tones=np.stack([shimmer(t,1318,1318,.06),shimmer(t,1319.5,1319.5,.06)],1)*(0.6+0.4*np.sin(2*np.pi*.17*t))[:,None]
@@ -41,7 +42,10 @@ kick=np.sin(2*np.pi*np.cumsum(140*np.exp(-np.clip(t-.6,0,None)*18)+45)/SR)*np.ex
 rel=burst+np.stack([kick,kick],1); rel[:len(rr)]+=rr[:,None]; save('power_release',verb(rel,.35))
 # REWIND/ECHO: tape-like pull back: descending gliss with comb flutter
 t=t_(1.6); f=880*2**(-3*t/t[-1]); ph=2*np.pi*np.cumsum(f)/SR; s=sum(np.sin(k*ph)/k for k in range(1,8))*(1+.3*np.sin(2*np.pi*14*t))*np.exp(-t*1.2)
-save('power_echo',verb(np.stack([s,np.roll(s,240)],1)*.5,.5))
+# (fixed 21 Dec: the dry voice is faded out instead of cut at 1.6 s (click), and delayed by padding, not np.roll (which put
+#  the end on sample 0); shipped file from tools/audio/fix_sound.py echo())
+a=int(.004*SR); s[:a]*=np.linspace(0,1,a)**2; r=int(.25*SR); s[-r:]*=np.cos(np.pi/2*np.arange(r)/r)**2; s=np.concatenate([s,np.zeros(int(1.7*SR))])
+save('power_echo',verb(np.stack([s,np.concatenate([np.zeros(240),s[:-240]])],1)*.5,.5))
 # UNMAKING: object dissolves: rising reversed swell, crumbling grains (granular), glass tone falling into sub, air puff
 t=t_(3.6); n=len(t); out=np.zeros((n,2))
 sw=lp(R.standard_normal((n,2)),3000)*(np.clip(t/1.2,0,1)**3*(t<1.2))[:,None]*.6; out+=sw
