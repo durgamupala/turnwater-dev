@@ -2,7 +2,7 @@ name: Turnwater Android (unsigned AAB + APK)
 on:
   push:
     branches: [claude/project-thread-z9n4mw]
-    paths: ['android/**', '.github/workflows/android-play.yml']
+    paths: ['android/app/**', 'android/*.gradle', '.github/workflows/android-play.yml']
 permissions:
   contents: write
 jobs:
@@ -36,4 +36,5 @@ jobs:
           git config user.name "turnwater-ci"; git config user.email "ci@turnwater.app"
           git add -f android/out
           git commit -m "android: build outputs for ${GITHUB_SHA::8} [skip ci]" || exit 0
+          git pull --rebase -q || true
           git push
