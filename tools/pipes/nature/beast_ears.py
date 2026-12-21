@@ -57,10 +57,11 @@ def swatch():   # flattest coat-tone window of the body texture -> its own small
       if best is None or sc < best[0]: best = (sc, x, y)
   _, x, y = best; crop = PX[y:y + k, x:x + k].copy()
   if E.get('flat_srgb'):   # one coat tone + fine grain (the best window still carried a pale band)
-    tgt = (np.array(E['flat_srgb'], np.float32) / 255) ** 2.2; g = np.random.default_rng(3).normal(1, 0.08, (k, k, 1)).astype(np.float32)
+    tgt = np.array(E['flat_srgb'], np.float32) / 255;   # byte-image pixels are sRGB-encoded: no linearising (2.2 drew near-black ears)
+    g = np.random.default_rng(3).normal(1, 0.08, (k, k, 1)).astype(np.float32)
     crop[..., :3] = tgt[None, None] * g
   from scipy.ndimage import uniform_filter   # streaky flake texels -> soft fur tone (an ear reads as one tone at range)
-  for ch in range(3): crop[..., ch] = uniform_filter(crop[..., ch], E.get('swatch_blur', 9), mode='wrap') * E.get('swatch_gain', 0.85)
+  for ch in range(3): crop[..., ch] = uniform_filter(crop[..., ch], E.get('swatch_blur', 9), mode='wrap') * (1.0 if E.get('flat_srgb') else E.get('swatch_gain', 0.85))
   im = bpy.data.images.new('ear_fur', k, k); im.pixels.foreach_set(crop.ravel()); im.pack()
   m = bpy.data.materials.new('ear_fur'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
   tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = im; nt.links.new(tx.outputs['Color'], b.inputs['Base Color'])

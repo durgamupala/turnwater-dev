@@ -6,7 +6,7 @@ from PIL import Image
 src, new, dst = sys.argv[1:4]; q = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 d = open(src, 'rb').read(); nj = struct.unpack('<I', d[12:16])[0]; J = json.loads(d[20:20 + nj])
 o = 20 + nj; nb = struct.unpack('<I', d[o:o + 4])[0]; B = d[o + 8:o + 8 + nb]
-ti = J['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']; ii = J['textures'][ti]['source']
+ti = J['materials'][int(__import__('os').environ.get('MAT', 0))]['pbrMetallicRoughness']['baseColorTexture']['index']; ii = J['textures'][ti]['source']
 im = J['images'][ii]; bv = J['bufferViews'][im['bufferView']]
 buf = io.BytesIO(); pic = Image.open(new).convert('RGB')
 if q: pic.save(buf, 'JPEG', quality=q); im['mimeType'] = 'image/jpeg'
