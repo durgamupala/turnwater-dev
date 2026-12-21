@@ -41,7 +41,7 @@ float twN(vec3 x){ vec3 i = floor(x), f = fract(x), s = f * f * (3.0 - 2.0 * f);
 const keep = (lx: number, ly: number, lz: number, h: number, f: number) => 1 - (0.5 * vnoise(lx * f, ly * f, lz * f) + 0.5 * Math.min(1, Math.max(0, ly / h)));
 
 /** dust: soft points that drift up and fade (display-relative colour) */
-class Dust {
+export class Dust {
   N = 2400; pos = new Float32Array(this.N * 3); vel = new Float32Array(this.N * 3); life = new Float32Array(this.N); col = new Float32Array(this.N * 3); next = 0;
   geo = new THREE.BufferGeometry(); mat: THREE.ShaderMaterial; points: THREE.Points;
   constructor() {
@@ -63,6 +63,35 @@ class Dust {
       this.vel[k] += (Math.sin(t * 1.3 + i) * 0.25 - 0.08) * dt; this.vel[k + 2] += Math.cos(t * 1.1 + i * 0.7) * 0.25 * dt;
       this.pos[k] += this.vel[k] * dt; this.pos[k + 1] += this.vel[k + 1] * dt; this.pos[k + 2] += this.vel[k + 2] * dt; }
     (this.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true; (this.geo.attributes.life as THREE.BufferAttribute).needsUpdate = true; (this.geo.attributes.tint as THREE.BufferAttribute).needsUpdate = true; }
+}
+
+/** Make a frozen model fadeable: its own materials (cloned) discard below the cut, grey toward it and glow on the edge (edge
+ *  colour display-relative x twE = 2^-ev, set each frame through root.userData.twE). Also returns surface points + the cut value
+ *  each goes at, so dust can leave from the edge the shader is eating. Used by ch5 (forgetting) and ch6 (building in). */
+export function makeFade(m: Model, edge: THREE.Color) {
+    const u = { cut: { value: 0 }, edge: { value: edge.clone() } };
+    const box = new THREE.Box3().setFromObject(m.root), centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const h = Math.max(0.05, size.y), f = 6 / Math.max(0.3, Math.max(size.x, size.y, size.z)) * 1.5, base = new THREE.Vector3(centre.x, box.min.y, centre.z);
+    const ub = { twCut: u.cut, twEdge: u.edge, twBase: { value: base }, twH: { value: h }, twF: { value: f }, twE: { value: 1 } };
+    const swap = (mt: THREE.Material) => { const n = mt.clone() as THREE.MeshStandardMaterial;
+      n.onBeforeCompile = (s) => { Object.assign(s.uniforms, ub);
+        s.vertexShader = 'varying vec3 twW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n twW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        s.fragmentShader = 'varying vec3 twW; uniform float twCut, twH, twF, twE; uniform vec3 twEdge, twBase;\n' + GLSL_NOISE + '\n' + s.fragmentShader
+          .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+            vec3 twL = twW - twBase; float twK = 1.0 - (0.5 * twN(twL * twF) + 0.5 * clamp(twL.y / twH, 0.0, 1.0));
+            float twC = twCut * 1.06 - 0.02; if (twK < twC) discard; float twEd = twCut > 0.0 ? 1.0 - smoothstep(0.0, 0.03, twK - twC) : 0.0;`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            float twG = twCut > 0.0 ? 1.0 - smoothstep(0.0, 0.2, twK - twC) : 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.75, 0.85, 1.1), twG * 0.85);`)
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twEdge * twE * twEd * twEd * 0.3;'); };
+      n.customProgramCacheKey = () => 'twForget' + mt.uuid; return n; };
+    m.root.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; me.material = Array.isArray(me.material) ? me.material.map(swap) : swap(me.material); });
+    (m.root.userData as any).twE = ub.twE;
+    // points on the surface (vertices, world space) with the cut value each one goes at, for the dust
+    const P: number[] = [], T: number[] = [], v = new THREE.Vector3(); m.root.updateMatrixWorld(true);
+    m.root.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh || (o.parent as THREE.LOD)?.isLOD && (o.parent as THREE.LOD).levels[0]?.object !== o) return;
+      const pa = me.geometry.attributes.position; const step = Math.max(1, Math.floor(pa.count / 900));
+      for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i).applyMatrix4(me.matrixWorld); P.push(v.x, v.y, v.z); T.push(keep(v.x - base.x, v.y - base.y, v.z - base.z, h, f)); } });
+    return { u, pts: new Float32Array(P), th: new Float32Array(T), top: box.max.y + 0.25, centre, E: ub.twE };
 }
 
 const COLD = new THREE.Color(0.08, 0.35, 1.8), WARM = new THREE.Color(1.8, 0.75, 0.12), DUST = new THREE.Color(0.06, 0.13, 0.42), GOLD = new THREE.Color(0.22, 0.14, 0.05);
@@ -91,32 +120,11 @@ export class ForgettingChapter {
   }
   /** the fade lives in the thing's own materials (cloned, so the camp's other copies stay whole) */
   private prep(m: Model): Item {
-    const u = { cut: { value: 0 }, edge: { value: COLD.clone() } };
-    const box = new THREE.Box3().setFromObject(m.root), centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const h = Math.max(0.05, size.y), f = 6 / Math.max(0.3, Math.max(size.x, size.y, size.z)) * 1.5, base = new THREE.Vector3(centre.x, box.min.y, centre.z);
-    const ub = { twCut: u.cut, twEdge: u.edge, twBase: { value: base }, twH: { value: h }, twF: { value: f }, twE: { value: 1 } };
-    const swap = (mt: THREE.Material) => { const n = mt.clone() as THREE.MeshStandardMaterial;
-      n.onBeforeCompile = (s) => { Object.assign(s.uniforms, ub);
-        s.vertexShader = 'varying vec3 twW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n twW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        s.fragmentShader = 'varying vec3 twW; uniform float twCut, twH, twF, twE; uniform vec3 twEdge, twBase;\n' + GLSL_NOISE + '\n' + s.fragmentShader
-          .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-            vec3 twL = twW - twBase; float twK = 1.0 - (0.5 * twN(twL * twF) + 0.5 * clamp(twL.y / twH, 0.0, 1.0));
-            float twC = twCut * 1.06 - 0.02; if (twK < twC) discard; float twEd = twCut > 0.0 ? 1.0 - smoothstep(0.0, 0.03, twK - twC) : 0.0;`)
-          .replace('#include <color_fragment>', `#include <color_fragment>
-            float twG = twCut > 0.0 ? 1.0 - smoothstep(0.0, 0.2, twK - twC) : 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.75, 0.85, 1.1), twG * 0.85);`)
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twEdge * twE * twEd * twEd * 0.3;'); };
-      n.customProgramCacheKey = () => 'twForget' + mt.uuid; return n; };
-    m.root.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; me.material = Array.isArray(me.material) ? me.material.map(swap) : swap(me.material); });
-    (m.root.userData as any).twE = ub.twE;
-    // points on the surface (vertices, world space) with the cut value each one goes at, for the dust
-    const P: number[] = [], T: number[] = [], v = new THREE.Vector3(); m.root.updateMatrixWorld(true);
-    m.root.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh || (o.parent as THREE.LOD)?.isLOD && (o.parent as THREE.LOD).levels[0]?.object !== o) return;
-      const pa = me.geometry.attributes.position; const step = Math.max(1, Math.floor(pa.count / 900));
-      for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i).applyMatrix4(me.matrixWorld); P.push(v.x, v.y, v.z); T.push(keep(v.x - base.x, v.y - base.y, v.z - base.z, h, f)); } });
+    const { u, pts: P, th: T, top, centre } = makeFade(m, COLD);
     const pin = document.createElement('div'); pin.textContent = NAMES[m.id] ?? m.id.toUpperCase();
     Object.assign(pin.style, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-100%)', color: '#dce8ff', font: '600 13px system-ui', letterSpacing: '.12em', textShadow: '0 0 8px #000, 0 0 12px #48f',
       zIndex: '5', whiteSpace: 'nowrap', touchAction: 'none', padding: '10px 10px 16px', display: 'none' });
-    const it: Item = { id: m.id, m, name: NAMES[m.id] ?? m.id, u, state: 'idle', speed: 0, restore: 0, pts: new Float32Array(P), th: new Float32Array(T), pin, top: box.max.y + 0.25, centre };
+    const it: Item = { id: m.id, m, name: NAMES[m.id] ?? m.id, u, state: 'idle', speed: 0, restore: 0, pts: P, th: T, pin, top, centre };
     pin.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.tryKeep(it); });
     document.body.appendChild(pin); return it;
   }

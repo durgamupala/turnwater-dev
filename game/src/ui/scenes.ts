@@ -22,6 +22,10 @@ export const SCENES: Record<string, Scene> = {
     line: 'The band\u2019s things are fading from the camp. Hold time and keep what you can.',
     tips: ['When something fades, press HOLD. While time is held, tap it (or its name) to keep it.', 'Hold only slows the Unturner. Look around: he cuts more than one thing at once.', 'At the last cut you can keep only one: how to make blades, or the band\u2019s songs.'],
     hints: ['hold', 'tap', 'look'] },
+  ch6: { q: 'view=world&ch=6&time=partly_cloudy', kicker: 'Chapter 6', name: 'First Fires',
+    line: 'See the band from above for the first time. Grow the camp before the first snow.',
+    tips: ['Pick a need (warmth, shelter, food), then tap the ground where it is needed. The band works out what to build.', 'Drag to look around, pinch to zoom. Open ground gets tents, the wood edge gets windbreaks, the river gets fish racks.', 'Two groups work at once. Mark the most urgent needs first: the snow will not wait.'],
+    hints: ['drag', 'tap'] },
   valley: { q: 'view=world', kicker: 'Free roam', name: 'The Valley',
     line: 'Walk era I at any hour. Echo shows Highward\u2019s roots in the sky.',
     tips: ['Left thumb walks, right thumb looks. ECHO shows the roots of what this place becomes.', 'The day turns on its own. Come back at dusk.', 'The river is real water: wading slows you, deep water stops you.'],
@@ -30,4 +34,4 @@ export const SCENES: Record<string, Scene> = {
     line: 'The whole world, from orbit.',
     tips: ['Veyra turns once a day. Its night side shows where people have learned to make light.'], hints: [] },
 };
-export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'valley', 'orbit'];
+export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'valley', 'orbit'];
