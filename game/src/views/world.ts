@@ -4,7 +4,7 @@ import { url } from '../assets';
 import { Campfire } from '../world/campfire';
 import { loadSky, applySky, aimSun, Meter, Look , fitFieldCamera } from '../look';
 import { Terrain } from '../world/terrain';
-import { Scatter } from '../world/scatter';
+import { Scatter, windTick } from '../world/scatter';
 import { Grass, Litter } from '../world/grass';
 import { Reeds } from '../world/reeds';
 import { Camp, CAMP } from '../world/camp';
@@ -178,7 +178,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   let fireFilm = false;
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
-    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
+    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); windTick(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     else if (dome) { dome.u.uGain.value = fixedLook.gain * skyK; dome.u.uDeck.value = fixedLook.deck; }
