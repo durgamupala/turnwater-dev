@@ -11,5 +11,6 @@ if [ "${HAND_SWAP:-1}" = 1 ]; then HS_DROP_W=${HS_DROP_W:-.01} HS_KEEP_W=${HS_KE
 else HM_W=${HM_W:-.85} HM_DROP_W=${HM_DROP_W:-.05} $B -b -P $H/hand_mirror.py -- $W/b.glb $W/c.glb | grep HAND_MIRROR; fi
 WRAP_TUBE=${WRAP_TUBE:-0} WRAP_MAT_FROM=${WRAP_MAT_FROM:-hide_coat_ama_long} WRAP_TINT=${WRAP_TINT:-.48,.36,.27} WRAP_CUT_UP=${WRAP_CUT_UP:-.04} WRAP_CUT_IN=${WRAP_CUT_IN:-.014} WRAP_OFS=${WRAP_OFS:-.004} HOLE_SIDES=12 WRAP_TEX=$TX WRAP_START=${WRAP_START:--.067} WRAP_LEN=${WRAP_LEN:-.072} $B -b -P $H/wrist_wrap.py -- $W/c.glb $W/d.glb | grep -E "WRAP |BLUE|HOLE"
 UVS_DARK=.7 UVS_TEX=$TX $B -b -P $H/uv_shards.py -- $W/d.glb $W/e.glb | grep UV_SHARDS
-$B -b -P $H/neck_resurf.py -- $W/e.glb $LM $OUT | grep -E "NR_(SCAN|GAIN|BAKE)"
+LOCK_ZMAX_CM=${LOCK_ZMAX_CM:-100} $B -b -P $H/lock_weights.py -- $W/e.glb $LM $W/e2.glb | grep LOCK_WEIGHTS  # hair shell skinned to the shoulder swung onto the tunic as a black sheet (arms down)
+$B -b -P $H/neck_resurf.py -- $W/e2.glb $LM $OUT | grep -E "NR_(SCAN|GAIN|BAKE)"
 [ -n "$KEEP" ] && cp $W/e.glb $KEEP; rm -rf $W; echo AMA_FULL $OUT

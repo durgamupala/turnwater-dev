@@ -115,6 +115,18 @@ if E('NR_BISECT', '1') == '1':  # clip the scan skin exactly on the plane: a fac
   gz = list({e for f in zone for e in f.edges}) + zone + list({v for f in zone for v in f.verts})
   bmesh.ops.bisect_plane(bm, geom=gz, dist=1e-5, plane_co=p0, plane_no=pn, clear_inner=False, clear_outer=False)
 cut = [f for f in bm.faces if f.material_index in skinmat and front(f.calc_center_median()) and H(f.calc_center_median()) < 0]
+# behind the neck the scan 'skin' below the chin is hair hanging on the back at capture (black texels): in the arms-down
+# pose it lies over the tunic as a flat black sheet. Drop dark scan faces behind the neck axis below the chin.
+if E('NR_BACKHAIR', '1') == '1':
+  sul_ = bm.loops.layers.uv.active; nb_ = 0
+  for f in bm.faces:
+    if f.material_index not in skinmat or f in cut: continue
+    c = f.calc_center_median()
+    if c.z < L[152][2] + float(E('NR_BH_UP_CM', '0')) / 100 and c.y > ax.y - .01 and c.z > 1.0:
+      u = sum((l[sul_].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+      t = T[min(TH - 1, max(0, int((1 - u[1]) * TH))), min(TW - 1, max(0, int(u[0] * TW)))]
+      if t.sum() < float(E('NR_BH_DARK', '.33')) or t[0] - t[2] < HUE: cut.append(f); nb_ += 1
+  print('NR_BACKHAIR cut', nb_)
 bmesh.ops.delete(bm, geom=cut, context='FACES')
 # the scan's ragged cut edge stood proud of the patch (stepped ledge + jagged silhouette under the jaw): sink the scan
 # just above the plane toward the neck axis (radial, so the unwelded duplicate verts move together), fading over NR_EDGE_CM

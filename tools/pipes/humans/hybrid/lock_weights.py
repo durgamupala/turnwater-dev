@@ -17,7 +17,7 @@ for nm in ('Head', 'spine_03'):
 gH, gS = so.vertex_groups['Head'], so.vertex_groups['spine_03']; F = float(E('LOCK_FADE_CM', '14')) / 100; n = 0
 for vi in vs:
   v = so.data.vertices[vi]; z = (Mw[:3, :3] @ np.array(v.co) + Mw[:3, 3])[2]
-  if z > chin[2] + 0.03: continue
+  if z > chin[2] + float(E('LOCK_ZMAX_CM', '3')) / 100: continue  # LOCK_ZMAX_CM 100: every hair vertex (shell faces by the ears were skinned to the shoulder)
   t = float(np.clip((z - (chin[2] - F)) / F, 0, 1)); t = t * t * (3 - 2 * t)
   for g in list(v.groups): so.vertex_groups[g.group].remove([vi])
   if t > 0: gH.add([vi], t, 'REPLACE')
