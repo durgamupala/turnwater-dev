@@ -221,7 +221,7 @@ export class HiddenIdea {
       r.rotation.x = -Math.PI / 2; r.visible = false; r.renderOrder = 2; c.ripples.push(r); c.group.add(r); }
     // PAST: the ground by the line, where the idea sinks into the valley's roots (toward Ama's time); FUTURE: Highward's ghost
     c.pastAt.set(vx + 11, 0, vz + 0.8); c.pastAt.y = terrain.heightAt(c.pastAt.x, c.pastAt.z);
-    const camY = terrain.heightAt(vx, vz); c.sky.set(vx + 700, camY + 200, vz - 20);
+    const camY = terrain.heightAt(vx, vz); c.sky.set(vx + 700, camY + 200, vz + 80);   // up the valley, inside the portrait frame
     // light under the hot front
     c.group.add(c.frontLight);
     // UI: objective (ch4 style), choice label, the inventor's voice
