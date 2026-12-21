@@ -1,6 +1,6 @@
 # Drop whole coil curls (connected islands of the hair thread's ama_coils glb) that enter the throat box in front of and
 # under the jaw (they read as glossy shards on the throat in close-ups).
-#   blender -b -P coil_cut.py -- COILS.glb LM3D.json OUT.glb   env CC_X .10, CC_BACK .07 (m behind the chin), CC_UP .015
+#   blender -b -P coil_cut.py -- COILS.glb LM3D.json OUT.glb   env CC_KEEP 1 (fraction of curls kept, even spread), CC_X .10, CC_BACK .07 (m behind the chin), CC_UP .015
 import bpy, bmesh, sys, os, json, numpy as np
 A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A[0])
@@ -35,6 +35,8 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and 'coil' in o.name]:
       for q in P[(P[:, 2] < chin[2] + float(E('CC_CLOTH_DZ', '0'))) & (P[:, 1] > chin[1] + float(E('CC_CLOTH_DY', '.2')))][::2]:  # behind the neck, below chin height
         loc, nrm, i_, d = cloth.find_nearest(Vector(q), .03)
         if loc is not None and ((Vector(q) - loc).dot(nrm) < -.001 or d < float(E('CC_CLOTH_MM', '3')) / 1000): hit = np.array([True]); nclo += 1; break
+    nk_ = globals().setdefault('nk_', [0]); nk_[0] += 1
+    if not hit.any() and (nk_[0] * 0.6180339887) % 1 > float(E('CC_KEEP', '1')): hit = np.array([True])  # CC_KEEP: thin a LOD's curls evenly to a tri budget
     if hit.any(): isl[len(isl)] = comp
   dv = [v for c in isl.values() for v in c]
   bmesh.ops.delete(bm, geom=dv, context='VERTS'); bm.to_mesh(o.data); bm.free(); tot += len(isl)
