@@ -31,7 +31,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 30000);
   // the valley floor below the light probe: meadow (leafy + sparse grass, ground.ts GROUND_ALBEDO mean)
-  const storm = q.get('ch') === '4';   // ch4 plays in the green-black storm (sky pipeline storm_green), no day cycle
+  const storm = q.get('ch') === '4' || q.get('ch') === '7';   // ch4 plays in the green-black storm (sky pipeline storm_green), no day cycle
   const sky = await loadSky(renderer, url(''), q.get('time') ?? (storm ? 'storm_green' : 'late_afternoon'), q.has('nobounce') ? undefined : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
   // the day goes round unless a fixed ?time= is asked for
@@ -136,7 +136,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     el.addEventListener('wheel', (e) => { e.preventDefault(); ch6.wheel(e.deltaY); }, { passive: false }); }
   // ?ch=7: chapter 7 "Weather of Ages" (storm wall; gusts throw camp things; Hold freezes rain and flight; tap to peg down)
   const ch7 = q.get('ch') === '7' && camp ? await StormChapter.load(terrain, powers, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
-  if (ch7 && !q.has('look') && !q.has('at')) { const st = StormChapter.start(terrain, ch7.wind); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  if (ch7 && !q.has('look') && !q.has('at')) { const st = ch7.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
   if (ch7) { scene.add(ch7.group); (window as any).__ch7 = ch7; ch7.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch7.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo

@@ -155,8 +155,16 @@ export class StormChapter {
         + `<br><span style="opacity:.75;font-weight:500">pegged ${this.pegged} \u00b7 lost ${this.lost}</span>`; }
   }
   private fog0 = -1;
-  /** where to stand: at the camp's upwind edge, facing the storm coming down the valley */
-  static start(terrain: Terrain, wind: THREE.Vector3): { pos: THREE.Vector3; yaw: number; pitch: number } {
-    const x = CAMP.x + wind.x * 6, z = CAMP.z + wind.z * 6; return { pos: new THREE.Vector3(x, terrain.heightAt(x, z), z), yaw: Math.atan2(wind.x, wind.z), pitch: 0.06 };
+  /** where to stand: beside the camp's loose things, across the wind, so what it throws crosses the screen (not over your
+   *  head); of the two sides take the one with nothing standing between you and them (a tent edge filled the frame) */
+  start(): { pos: THREE.Vector3; yaw: number; pitch: number } {
+    const c = new THREE.Vector3(); for (const t of this.things) c.add(t.home); if (this.things.length) c.divideScalar(this.things.length); else c.set(CAMP.x, 0, CAMP.z);
+    const w = this.wind; let best = -1, out = { pos: new THREE.Vector3(), yaw: 0, pitch: 0.12 };
+    for (const sd of [1, -1]) { const px = w.z * sd, pz = -w.x * sd, x = c.x + px * 11, z = c.z + pz * 11;
+      const P = new THREE.Vector2(x, z); let clear = 1e9;
+      for (const t of this.things) { const H = new THREE.Vector2(t.home.x, t.home.z), d = P.distanceTo(H); if (d < 9) clear = Math.min(clear, d); }
+      if (this.terrain.coverAt(x, z).woods > 0.35) clear -= 5;
+      if (clear > best) { best = clear; out = { pos: new THREE.Vector3(x, this.terrain.heightAt(x, z), z), yaw: Math.atan2(px, pz), pitch: 0.12 }; } }
+    return out;
   }
 }

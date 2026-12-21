@@ -48,7 +48,7 @@ export const STORY: Record<string, Story> = {
   ch6: {
     intro: ['The first snow is coming.', 'For the first time, see the band from above. They need warmth, shelter and food to get through the winter.',
       'You never tell them what to build. Mark what they need, and watch them work out how.'],
-    next: 'ch3', done: 'Chapter 5 complete',
+    next: 'ch7', done: 'Chapter 5 complete',
     end: (o) => { const [short, fam] = (o ?? 'held-alone').split('-'), joined = fam === 'joined';
       const famLine = joined ? ' Two families wintered as one band, the biggest the valley has ever seen.' : ' The family you turned away was never seen again.';
       const orbit = ' From orbit tonight, Veyra is dark except for one small light: yours.';
@@ -56,10 +56,19 @@ export const STORY: Record<string, Story> = {
       const lack = short.split('+').map((n) => ({ warmth: 'warmth', shelter: 'shelter', food: 'food' } as Record<string, string>)[n] ?? n).join(' and ');
       return { title: 'A hard winter', body: `The camp ran short of ${lack}. Some of the band will not see the spring, and the ones who do will build differently next time.` + famLine + orbit }; },
   },
+  ch7: {
+    intro: ['The end of the first winter.', 'A storm is coming up the valley, the kind the band has no word for yet. It will tear the camp apart.',
+      'Hold stops the world, and the rain with it. Catch what the wind takes.'],
+    next: 'ch3', done: 'Chapter 6 complete',
+    end: (o) => { const [c, kept, lost] = (o ?? 'stay-0-0').split('-'), tally = `${kept} things pegged down, ${lost} lost to the wind. `,
+      seam = ' In the morning, where the storm tore the riverbank open, a seam of green stone shows through. Nobody knows yet what it is.';
+      return c === 'move' ? { title: 'The camp on the ridge', body: tally + 'They carried everything up to the ridge in the dark. By dawn the meadow where the tents had stood was flattened, and the band was dry.' + seam }
+        : { title: 'They held the camp', body: tally + 'The band stayed and fought the wind for every pole and hide. The stores came through the night, and so did they.' + seam }; },
+  },
   ch3: {
     intro: ['Winter has passed. The band kept its fire, and some of what it nearly forgot.', 'Where they carry that fire now decides who they become.',
       'You hold a Ripple stone. Set it down, and watch fifty years happen.'],
-    next: 'valley', done: 'Chapter 6 complete',
+    next: 'valley', done: 'Chapter 7 complete',
     end: (o) => ({ title: o === 'river' ? 'The people of the bend' : o === 'high' ? 'The watchers on the high ground' : 'The herders of the plain',
       body: 'This is the future you kept. Fifty years of fire, and a band that remembers a walker who came out of the storm.' }),
   },
@@ -71,7 +80,7 @@ const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean))
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));

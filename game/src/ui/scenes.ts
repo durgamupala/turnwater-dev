@@ -27,7 +27,11 @@ export const SCENES: Record<string, Scene> = {
     line: 'See the band from above for the first time. Grow the camp before the first snow.',
     tips: ['Pick a need (warmth, shelter, food), then tap the ground where it is needed. The band works out what to build.', 'Drag to look around, pinch to zoom. Open ground gets tents, the wood edge gets windbreaks, the river gets fish racks.', 'Two groups work at once. Mark the most urgent needs first: the snow will not wait.'],
     hints: ['drag', 'tap'] },
-  ch3: { q: 'view=world&ch=3', kicker: 'Chapter 6', name: 'Ripple',
+  ch7: { q: 'view=world&ch=7&time=storm', kicker: 'Chapter 6', name: 'Weather of Ages',
+    line: 'A storm tears the camp apart. Hold the rain in the air and catch what the wind throws.',
+    tips: ['When the wind throws something, tap it (or its name) to pull it home. HOLD stops it in mid-air.', 'Held time stops the rain too. Look around: the drops hang in the air.', 'When the storm turns, choose: carry the camp up to the ridge, or stay and guard the stores.'],
+    hints: ['hold', 'tap', 'look'] },
+  ch3: { q: 'view=world&ch=3', kicker: 'Chapter 7', name: 'Ripple',
     line: 'Choose where the band carries its first fire. Watch fifty years happen.',
     tips: ['Tap a place to set the Ripple stone there. Fifty years pass in under a minute.', 'Keep the future you like, or rewind and try another place. You have three stones.', 'What you did in the storm changes every future.'],
     hints: ['tap'] },
@@ -39,4 +43,4 @@ export const SCENES: Record<string, Scene> = {
     line: 'The whole world, from orbit.',
     tips: ['Veyra turns once a day. Its night side shows where people have learned to make light.'], hints: [] },
 };
-export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch3', 'valley', 'orbit'];
+export const ORDER = ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch3', 'valley', 'orbit'];
