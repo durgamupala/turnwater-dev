@@ -151,7 +151,7 @@ export class RippleChapter {
   /** set the Ripple stone on a place and run its fifty years */
   choose(k: Site) {
     if (this.phase !== 'choose' || this.stones <= 0) return; this.site = k; this.stones--; this.tried.push(k);
-    this.phase = 'lapse'; this.year = 0; this.beatI = 0; this.t = 0; this.orbit = 0; kick(0.35, 'rgba(255,225,170,.5)');
+    this.gen++; this.phase = 'lapse'; this.year = 0; this.beatI = 0; this.t = 0; this.orbit = 0; kick(0.35, 'rgba(255,225,170,.5)');
     dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'ripple_stone', kind: k, x: this.sites[k].x, y: this.sites[k].y, z: this.sites[k].z } }));
     if (this.day) { this.day.speed = 24 / 5.4; this.day.quant = 8; }   // a day every 5.4 s, light re-filtered 8x per sky key
     this.fastBtn.style.display = 'block';
@@ -159,7 +159,9 @@ export class RippleChapter {
   private async put(id: string, a: number, d: number, yaw?: number) {
     const S = this.sites[this.site!]; let x = S.x + Math.cos(a) * d, z = S.z + Math.sin(a) * d;
     if (d < 0) { const n = new THREE.Vector2(this.edge.x - S.x, this.edge.z - S.z).normalize(); x = this.edge.x - n.y * a - n.x * 0.6; z = this.edge.z + n.x * a - n.y * 0.6; }   // negative distance: on the water's edge, a = metres along the bank (traps, dugout)
-    const m = await loadModel(id).catch((e) => { console.warn('ripple: skip', id, e.message); return null; }); if (!m || this.phase === 'choose') return;
+    const gen = this.gen; this.pending++;
+    const m = await loadModel(id).catch((e) => { console.warn('ripple: skip', id, e.message); return null; }); this.pending--;
+    if (!m || this.phase === 'choose' || gen !== this.gen) return;   // a model from a future that was rewound in the meantime stays out
     const g = (m.root.clone(true) as THREE.Object3D); g.rotation.y = yaw ?? (d < 0 ? Math.atan2(S.x - x, S.z - z) + Math.PI / 2 : Math.atan2(S.x - x, S.z - z));
     const hw = Math.max(m.size.x, m.size.z) / 2; let gy = -Infinity;
     for (const [dx, dz] of [[0, 0], [hw, 0], [-hw, 0], [0, hw], [0, -hw]]) gy = Math.max(gy, this.terrain.heightAt(x + dx * 0.7, z + dz * 0.7));
@@ -198,6 +200,8 @@ export class RippleChapter {
     setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch3', outcome: this.site } })), 1600); }   // story flow (src/ui/flow.ts)
   /** after Keep the orbit holds behind the end card; Stay here (shell fires tw:stay) hands the player back on foot */
   released = false;
+  /** model loads in flight, and which future they belong to (tests wait for pending = 0) */
+  pending = 0; private gen = 0;
   /** where to stand after Stay here: 14 m out from the fire, on the bearing nearest 'from' whose sight line to the fire is clear */
   standPoint(from: THREE.Vector2) {
     const S = this.sites[this.site ?? 'plain'], a0 = Math.atan2(from.y - S.z, from.x - S.x); let best = new THREE.Vector2(S.x + Math.cos(a0) * 14, S.z + Math.sin(a0) * 14);
