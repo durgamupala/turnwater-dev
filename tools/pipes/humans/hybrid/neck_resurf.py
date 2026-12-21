@@ -3,7 +3,7 @@
 # projected onto the intact scan skin, with the scan's own skin texels baked onto it (holes inpainted). The scan is
 # cut along a plane 1.2 cm under the jaw line (chin + both jaw angles), so the face and under-chin stay the raw scan.
 #   blender -b -P neck_resurf.py -- IN.glb LM3D OUT.glb
-#   env NR_DROP_CM 1.2 (plane under the jaw), NR_OVER_CM .6 (patch reaches above the plane, hidden inside the scan),
+#   env NR_DROP_CM .4 (plane under the jaw), NR_BACK_ZCUT_CM 3 (back skin above chin-3 cm goes), NR_OVER_CM .6 (patch reaches above the plane, hidden inside the scan),
 #       NR_RES 1024, NR_HUE 14 (texels with r-b below this are hair, not skin), NR_REACH_CM 2.5, NR_BACK .03
 import bpy, bmesh, sys, os, json, numpy as np
 from mathutils import Vector
@@ -14,7 +14,7 @@ so = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_
 db = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('dress_body'))
 assert so.matrix_world.is_identity and db.matrix_world.is_identity
 L = json.load(open(A[1])); L = L['lm'] if isinstance(L, dict) else L
-dz = Vector((0, 0, float(E('NR_DROP_CM', '1.2')) / 100))
+dz = Vector((0, 0, float(E('NR_DROP_CM', '.4')) / 100))  # .4 (was 1.2): the patch also covers the ragged low-poly jaw underside
 # face landmarks were ray-cast from the front (all sit on the face surface), so they give the jaw's roll but not its
 # depth: the plane goes through the chin, rises toward the ears by NR_TILT deg, and rolls with the jaw corners
 import math
@@ -72,7 +72,7 @@ for ob, keep in ((pa, True), (db, False)):
   bm.to_mesh(ob.data); bm.free()
 bk = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name == 'ama_back'), None)
 if bk:
-  bm = bmesh.new(); bm.from_mesh(bk.data); dd = [f for f in bm.faces if (front(bk.matrix_world @ f.calc_center_median()) and H(bk.matrix_world @ f.calc_center_median()) > -.02) or inhead(bk.matrix_world @ f.calc_center_median())]  # also at the jaw angle (red slivers under the ear)
+  bm = bmesh.new(); bm.from_mesh(bk.data); dd = [f for f in bm.faces if (front(bk.matrix_world @ f.calc_center_median()) and H(bk.matrix_world @ f.calc_center_median()) > -.02) or inhead(bk.matrix_world @ f.calc_center_median()) or (bk.matrix_world @ f.calc_center_median()).z > L[152][2] - float(E('NR_BACK_ZCUT_CM', '3')) / 100]  # back skin above the chin line only ever shows as specks through the neck  # also at the jaw angle (red slivers under the ear)
   bmesh.ops.delete(bm, geom=dd, context='FACES'); bm.to_mesh(bk.data); bm.free(); print('NR_BACK_CUT', len(dd))
 bm = bmesh.new(); bm.from_mesh(pa.data)
 for _ in range(int(E('NR_SUB', '1'))):

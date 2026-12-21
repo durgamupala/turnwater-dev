@@ -40,13 +40,25 @@ if ad:
           z = (arm.matrix_world @ arm.pose.bones['hand_' + s].head).z
           if best is None or z < best[0]: best = (z, list(r))
       pb.rotation_euler = best[1]; bpy.context.view_layer.update()
-if E('IDPASS'):
+if E('IDPASS') == 'mat':  # flat colour per material slot of the scan (hair shell vs skin vs band)
+  import colorsys
+  for o in [o for o in sc.objects if o.type == 'MESH' and o.name.endswith('_scan')]:
+    for k in range(len(o.data.materials)):
+      rgb = colorsys.hsv_to_rgb((k * 0.618) % 1, 0.9, 1); print('IDMAT', k, o.data.materials[k] and o.data.materials[k].name, [int(255 * x) for x in rgb])
+      m = bpy.data.materials.new('idm%d' % k); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+      em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (*rgb, 1); out = nt.nodes.new('ShaderNodeOutputMaterial')
+      nt.links.new(em.outputs[0], out.inputs[0]); o.data.materials[k] = m
+elif E('IDPASS'):
   import colorsys; ms = [o for o in sc.objects if o.type == 'MESH']
   for k, o in enumerate(ms):
     rgb = colorsys.hsv_to_rgb((k * 0.618) % 1, 0.9, 1); print('IDCOL', o.name, [int(255 * x) for x in rgb])
     m = bpy.data.materials.new('id_' + o.name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (*rgb, 1); out = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(em.outputs[0], out.inputs[0]); o.data.materials.clear(); o.data.materials.append(m)
+if E('FLAT'):  # debug: plain grey diffuse on the named meshes (geometry vs texture: facets show, texels don't)
+  m = bpy.data.materials.new('flat'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.35, .3, .27, 1)
+  for o in [o for o in sc.objects if o.type == 'MESH' and any(h in o.name for h in E('FLAT').split(','))]:
+    for i in range(len(o.data.materials)): o.data.materials[i] = m
 if E('BACKFACE'):  # debug: front faces grey, back faces red (inverted shells / holes seen from inside)
   m = bpy.data.materials.new('bf'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
   g = nt.nodes.new('ShaderNodeNewGeometry'); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
@@ -65,7 +77,7 @@ T = {'neck': lambda: (P('neck_01') * 0.8 + P('Head') * 0.2 + Vector((0, -0.02, -
      'wrist_l': lambda: (P('hand_l') * 0.7 + P('lowerarm_l') * 0.3, 0.3), 'wrist_r': lambda: (P('hand_r') * 0.7 + P('lowerarm_r') * 0.3, 0.3),
      'legs': lambda: ((P('calf_l') + P('calf_r')) / 2 + Vector((0, 0, 0.1)), 1.3), 'feet': lambda: ((P('foot_l') + P('foot_r')) / 2, 0.6),
      'full': lambda: (P('spine_01'), 2.6)}[R]
-c, d = T(); d = float(E('DIST', d))
+c, d = T(); d = float(E('DIST', d)); c = c + Vector((0, 0, float(E('CZ', '0'))))  # CZ: lift/drop the target (m)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; t = nt.nodes.new('ShaderNodeTexEnvironment')
 t.image = bpy.data.images.load('/home/user/tw/public/sky/env_late_afternoon.hdr'); nt.links.new(t.outputs['Color'], nt.nodes['Background'].inputs[0])
 mp = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], t.inputs['Vector']); mp.inputs['Rotation'].default_value[2] = math.radians(120)
