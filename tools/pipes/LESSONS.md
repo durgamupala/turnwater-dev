@@ -1317,3 +1317,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: quantized positions/UVs snap faces kept 2-8 mm apart onto one plane, and tiny UV islands to a point. --quantize-position 16 still left 2 pairs.
 - Fix: freeze/deliver webp-only glbs (gates run on what ships); apply meshopt in the game's ship step, after gates, if size matters.
 - Gate: run world_rules + glb_audit on the exact file you deliver, never on a pre-meshopt copy.
+
+## Two-wheel cart parked on its yoke bows, pole level in the air (batch4 Unmaking review, 21 Dec, era2_cart BLOCK)
+- Problem: the shipped cart held its 3.4 m pole level at hub height; the only front contact was the yoke's U-bows hanging 0.35 m under the beam, so it read as floating / could not stand. world_rules stable PASSED it (the bow tips touched z=0).
+- Cause: rest_pose.py 'axle' pitched the cart until the lowest tip point met the ground; the bows already did at 0 deg, so it turned 0.05 deg.
+- Fix: rest_pose.py finds the yoke bows (mesh islands in the front 6 % that do not touch the pole), leaves them out of the pitch, pitches the pole tip to the ground (4.95 deg), then swings the bows forward about the beam until they lie on the ground; tw.use_pose keeps the axle turn.
+- Gate: rest_pose prints/asserts the bow drop and exits 1 if the bows never clear the ground; qa/grounded.py 'point' no longer fails a part fixed into a held part at one end and tipping onto the ground at the other (COM inside the hull of ground contact + joint, e.g. a bow through the yoke beam); it is a warning. Re-checked: hide_bed, stone_fire_pit etc. results unchanged.

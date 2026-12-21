@@ -101,6 +101,30 @@ def check(parts):
     msg = 'float: %s piece %d (%.0f mm across) hangs %.0f mm above the ground touching nothing that reaches it' % (pieces[i][0], pieces[i][1], size[i] * 1000, (lo[i] - zg) * 1000)
     (issues if size[i] > SPECK else warns).append(msg)
   if len(loose) > 12: (issues if any(size[i] > SPECK for i in loose) else warns).append('float: %d loose pieces in all' % len(loose))
+  # a part fixed into another held part (a yoke bow through its beam, cart batch4 21 Dec) that tips onto the ground at
+  # its far end is carried at two ends, not balanced on a point: its centre of mass (xy) lies inside the hull of its
+  # ground contact and its joint with the held part
+  def hull(P):
+    P = sorted(set(map(tuple, np.round(P, 4))))
+    if len(P) < 3: return P
+    def half(Q):
+      h = []
+      for q in Q:
+        while len(h) >= 2 and (h[-1][0] - h[-2][0]) * (q[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (q[0] - h[-2][0]) <= 0: h.pop()
+        h.append(q)
+      return h
+    return half(P)[:-1] + half(P[::-1])[:-1]
+  def spans(i, S):
+    own = set(map(tuple, np.floor(S / VOX).astype(np.int64))); others = set()
+    for j in adj[i]:
+      if j != i and held[j]: others |= {k for k in map(tuple, np.floor(pieces[j][3] / VOX).astype(np.int64))}
+    jt = np.array([np.array(k) * VOX for k in own if any((k[0] + o[0], k[1] + o[1], k[2] + o[2]) in others for o in offs)])
+    gp = S[S[:, 2] <= zg + 0.01]
+    if not len(jt) or not len(gp): return False
+    H = hull(np.concatenate([gp[:, :2], jt[:, :2] + VOX / 2]))
+    if len(H) < 3: return False
+    c = S[:, :2].mean(0)
+    return all((H[(k + 1) % len(H)][0] - H[k][0]) * (c[1] - H[k][1]) - (H[(k + 1) % len(H)][1] - H[k][1]) * (c[0] - H[k][0]) >= 0 for k in range(len(H)))
   # point rest + rim gap: each grounded piece wider than 15 cm both ways (posts, stakes, branches are held by the ground
   # they go into and are left out; so is the whole of a planted rack)
   for i in np.nonzero(grounded & (size > 0.15))[0]:
@@ -108,7 +132,9 @@ def check(parts):
     ev = np.sort(np.linalg.eigvalsh(np.cov((V[:, :2] - V[:, :2].mean(0)).T)))
     if float(ext.min()) < 0.15 or float(np.ptp(V[:, 2])) > max(0.25, float(ext.min())) or ev[0] < 0.1 * ev[1]: continue   # posts, leant branches, a stick or log lying along the ground: judged where they touch, not as a seat   # long or tall pieces (leant branches) are held where they go in
     r = settle(V - [0, 0, zg - V[:, 2].min()], cap=CAP)
-    if r['verdict'] == 'FAIL': issues.append('point: %s piece %d %s' % (pieces[i][0], pieces[i][1], r['issues'][0]))
+    if r['verdict'] == 'FAIL' and spans(i, V):
+      warns.append('point: %s piece %d tips onto the ground at one end but is fixed to a held part at the other (centre of mass between): carried, not balanced' % (pieces[i][0], pieces[i][1]))
+    elif r['verdict'] == 'FAIL': issues.append('point: %s piece %d %s' % (pieces[i][0], pieces[i][1], r['issues'][0]))
     if float(ext.min()) >= 0.4:   # a broad base (hearth, platform, litter bed): its outline must come down to the ground
       g = float(ext.max()) / 60; lo_ = V[:, :2].min(0); ij = ((V[:, :2] - lo_) / g).astype(int); nx, ny = ij.max(0) + 1
       und = np.full((nx + 2, ny + 2), np.inf); np.minimum.at(und, (ij[:, 0] + 1, ij[:, 1] + 1), V[:, 2] - zg); have = np.isfinite(und)
