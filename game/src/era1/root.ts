@@ -1,7 +1,7 @@
 import { kick } from '../juice';
 import * as THREE from 'three';
 import { loadModel, url } from '../assets';
-import { Flipbook } from '../fx';
+import { Flipbook, BoltMesh, strikeEnvelope, FLASH_EV } from '../fx';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Terrain } from '../world/terrain';
@@ -18,6 +18,10 @@ import { CAMP } from '../world/camp';
 // The ghost moments use frozen models: the stream's struck stone = hand_axe, the vent's drill = era1_pump_drill.
 type SiteState = { site: RootSite; found: boolean; ghost: THREE.Object3D | null; t: number };
 const RADIUS = 60, HEART = 7;
+// the struck tree's flash: ~0.6 s of return strokes; the storm cell that makes it sits over the crest (full within
+// CELL_IN m of the tree, gone past CELL_OUT): the sun goes in and the sky closes to a dark cloud base as you near it.
+// Once the tree has been struck the cell spreads (to ~2x the reach) and stays: the strikes repeat while you are near
+const DUR = 0.62, CELL_IN = 300, CELL_OUT = 520;
 const NAMES: Record<RootSite['kind'], string> = { lightning_tree: 'THE STRUCK TREE', flint_stream: 'THE SPARKING STREAM', steam_vent: 'THE WARM VENT' };
 
 export class RootChapter {
@@ -26,8 +30,26 @@ export class RootChapter {
   private jets: THREE.Mesh[] = []; private jetMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
   // the struck tree's moment: the effects pipeline's lightning (passes its footage bar), struck point on the tree
   private sparks: Flipbook | null = null; private sparkLight = new THREE.Color(); private sparkT = 0;
-  private bolt: Flipbook | null = null; private boltLight = new THREE.Color(); private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private boltT = 0;
-  constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number) {}
+  private bolt: Flipbook | null = null; private boltLight = new THREE.Color(); private flash = new THREE.PointLight(0xd8dcff, 0, 0, 2); private boltT = 0; private bolt3: BoltMesh | null = null;
+  /** storm cell over the struck tree 0-1 and the return stroke's scene flash 0-1 (views/world.ts dims sun + sky by the
+   *  one and lifts the frame's exposure by the other) */
+  cell = 0; flash01 = 0; private cellInit = false; private dome: THREE.Mesh;
+  constructor(private terrain: Terrain, private powers: TimePowers, private ev: () => number) {
+    // the cell's cloud base: a dome round the camera, dark grey-blue, lumpy (projected onto a flat base), lighter at the
+    // horizon where the sky beyond the cell still shows
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(20000, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, premultipliedAlpha: true,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 } },
+      vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uCol; uniform float uK; varying vec3 vD;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main() { vec3 d = normalize(vD); vec2 p = d.xz / max(d.y, 0.05) * 1.6; float n = 0.0, a = 0.5;
+          for (int i = 0; i < 5; i++) { n += vn(p) * a; p = p * 2.03 + 3.1; a *= 0.5; }
+          float k = uK * smoothstep(-0.02, 0.16, d.y) * (0.86 + 0.14 * n);
+          vec3 c = uCol * (0.45 + 1.1 * n) * mix(1.5, 0.75, smoothstep(0.0, 0.5, d.y));
+          gl_FragColor = vec4(c * k, k); }` }));
+    this.dome.renderOrder = -10; this.dome.frustumCulled = false; this.dome.visible = false; this.group.add(this.dome);
+  }
 
   static async load(terrain: Terrain, powers: TimePowers, ev: () => number) {
     const c = new RootChapter(terrain, powers, ev);
@@ -39,13 +61,18 @@ export class RootChapter {
         const a = k / 5 * Math.PI * 2, p = site.pos.clone().add(new THREE.Vector3(Math.cos(a) * 16, 0, Math.sin(a) * 16)); p.y = terrain.heightAt(p.x, p.z);
         const j = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.6, 9, 12, 1, true), c.jetMat); j.position.copy(p).add(new THREE.Vector3(0, 4.5, 0)); j.userData.phase = k * 1.3; c.group.add(j); c.jets.push(j); }
     }
-    const tree = c.states.find((s) => s.site.kind === 'lightning_tree')!.site.pos;
+    const tree = c.states.find((s) => s.site.kind === 'lightning_tree')!.site.pos; let treeTop = tree.y + 10;
     // the lone tree on the crest (scatter pipeline scan), the one the storm will strike
     try { const g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('scatter/island_tree_01.glb'))).scene;
-      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/LOD[12]$/.test(m.name)) m.visible = false; } }); g.position.copy(tree).add(new THREE.Vector3(0, -0.15, 0)); c.group.add(g); } catch { /* the strike still reads without it */ }
+      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (/LOD[12]$/.test(m.name)) m.visible = false; } }); g.position.copy(tree).add(new THREE.Vector3(0, -0.15, 0)); c.group.add(g); g.updateMatrixWorld(true);
+      const top = new THREE.Box3().setFromObject(g).max.y; if (Number.isFinite(top) && top > tree.y + 2 && top < tree.y + 40) treeTop = top; } catch { /* the strike still reads without it */ }
     try { const path = await (await fetch(url('fx/lightning_strike_bolt.json'))).json(); // the main channel's lowest point = where it strikes
       const low = path.segments.filter((g: any) => g.main).reduce((m: any, g: any) => (g.b[2] < m.b[2] ? g : m)); c.bolt = await Flipbook.load(url('fx/'), 'lightning_strike', c.boltLight, low.b[0]);
-      c.bolt.mesh.position.copy(tree); c.bolt.t = 1e9; c.group.add(c.bolt.mesh); c.flash.position.copy(tree).add(new THREE.Vector3(0, 60, 0)); c.group.add(c.flash); } catch { c.bolt = null; }
+      c.bolt.mesh.position.copy(tree); c.bolt.t = 1e9; c.group.add(c.bolt.mesh); (c.bolt.mesh.material as THREE.Material).visible = false;
+      // drawn as the pipeline's 3D channel (the card blurs into a column up close, where the player stands when it strikes),
+      // its strike point on the crown's top; the card keeps the timing and the sound
+      c.bolt3 = new BoltMesh(path, 11); c.bolt3.group.position.set(tree.x, treeTop, tree.z); c.group.add(c.bolt3.group);
+      c.flash.position.set(tree.x, treeTop + 25, tree.z); c.group.add(c.flash); } catch { c.bolt = null; }
     // the sparking stream's moment: flint struck on the ghost stone, the effects pipeline's flint_sparks (strike point
     // 0.9 m left of the card's pivot, 0.4 m up: fx note from the effects thread)
     const st = c.states.find((s) => s.site.kind === 'flint_stream')!;
@@ -100,13 +127,18 @@ export class RootChapter {
   /** pos: the walker (eye) position, moved here by hazards; dt in world time (0 while held), dtReal for the HUD */
   update(pos: THREE.Vector3, dt: number, dtReal: number) {
     const held = this.powers.scale < 0.3; const t = performance.now() / 1000; this.drawPins(pos);
+    { const ts = this.states[0].site.pos, d = Math.hypot(pos.x - ts.x, pos.z - ts.z), want = 1 - THREE.MathUtils.smoothstep(d, this.states[0].found ? CELL_IN * 2.2 : CELL_IN, this.states[0].found ? CELL_OUT * 1.8 : CELL_OUT);
+      this.cell = this.cellInit ? this.cell + (want - this.cell) * Math.min(1, dtReal * 0.6) : want; this.cellInit = true;
+      this.dome.visible = this.cell > 0.002; if (this.camera) this.dome.position.copy(this.camera.position);
+      const m = this.dome.material as THREE.ShaderMaterial; m.uniforms.uK.value = 0.93 * this.cell; m.uniforms.uCol.value.setRGB(0.085, 0.09, 0.1).multiplyScalar(Math.pow(2, -this.ev())); }
     if ((this.msgT -= dtReal) < 0) this.msg.style.opacity = '0';
     for (const j of this.jets) { const live = Math.sin(t * 1.6 + j.userData.phase) > 0.2; j.userData.live = live && !held; this.jetMat.opacity = held ? 0.25 : 0.4; j.visible = live; j.scale.y = held ? 1 : 0.8 + 0.2 * Math.sin(t * 9 + j.userData.phase); }
     if (this.sparks) { const st = this.states[1]; this.sparkLight.setScalar(2 * Math.pow(2, -this.ev())); this.sparks.update(dt); this.sparks.mesh.visible = !this.sparks.done;
       if (st.found && Math.hypot(pos.x - st.site.pos.x, pos.z - st.site.pos.z) < 60 && (this.sparkT += dt) > 2.4) { this.sparkT = 0; this.sparks.play(); } }
     if (this.bolt) { // additive radiance: display value x3 at the frame's exposure (pi/E = 2^EV)
-      this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt); const live = !this.bolt.done; this.bolt.mesh.visible = live;
-      this.flash.intensity = live ? 3e5 * Math.pow(2, -this.ev()) * (1 - Math.min(1, this.bolt.t * 2.5)) : 0;
+      this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt); const env = strikeEnvelope(this.bolt.t, DUR); this.bolt.mesh.visible = false; this.flash01 = env.flash;
+      if (this.bolt3) { this.bolt3.visible = env.channel > 0; this.bolt3.radiance = 10 * Math.pow(2, -this.ev() - FLASH_EV * env.flash) * env.channel; if (this.camera) this.bolt3.face(this.camera.position, 1.4); }
+      this.flash.intensity = 5e4 * Math.pow(2, -this.ev()) * env.flash;
       const tree = this.states[0]; if (tree.found && Math.hypot(pos.x - tree.site.pos.x, pos.z - tree.site.pos.z) < 400 && (this.boltT += dt) > 9) { this.boltT = 0; this.bolt.play(); } }
     for (const s of this.states) {
       const d = Math.hypot(pos.x - s.site.pos.x, pos.z - s.site.pos.z);
