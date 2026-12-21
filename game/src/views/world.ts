@@ -24,6 +24,7 @@ import { RippleChapter, rippleSites } from '../era1/ripple';
 import { ForgettingChapter } from '../era1/forgetting';
 import { FirstFiresChapter } from '../era1/firstFires';
 import { StormChapter } from '../era1/storm';
+import { GreenFireChapter } from '../era1/greenFire';
 import { valleySound } from '../audio/scene';
 import { ultra, ULTRA_Q } from '../tier';
 
@@ -107,7 +108,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const ch6q = q.get('ch') === '6';   // chapter 6 is a strategy view: no Hold, no Echo, no walking
   if (!q.has('shot') && !r3 && !ch6q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
   // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
-  let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; });
+  let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; try { navigator.vibrate?.(12); } catch { /* */ } });
   const letGo = (e: PointerEvent) => { if (holdId === -1 || e.pointerId === holdId) { powers.holding = false; holdId = -1; } };
   addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
@@ -161,6 +162,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ?ch=7: chapter 7 "Weather of Ages" (storm wall; gusts throw camp things; Hold freezes rain and flight; tap to peg down)
   const ch7 = q.get('ch') === '7' && camp ? await StormChapter.load(terrain, powers, () => sky.ev, camp, scene.fog as THREE.FogExp2) : null;
   if (ch7 && !q.has('look') && !q.has('at')) { const st = ch7.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  // ?ch=8: chapter "Green Fire" (Ama brings malachite to the hearth; Hold + tap sets charcoal, a clay bowl, a skin bellows where she finds them)
+  const ch8 = q.get('ch') === '8' && camp ? await GreenFireChapter.load(terrain, powers, () => sky.ev, camp, tribeH) : null;
+  if (ch8 && !q.has('look') && !q.has('at')) { const st = ch8.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
+  if (ch8) meter.target = /night/.test(sky.time) ? 0.17 : 0.26;   // the fire is the light: metering night to field grey made it day
+  if (ch8) { scene.add(ch8.group); (window as any).__ch8 = ch8; ch8.camera = camera; const rc = new THREE.Raycaster();
+    renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch8.tap(rc.ray); }); }
   if (ch7) { scene.add(ch7.group); (window as any).__ch7 = ch7; ch7.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch7.pick(rc.ray); }); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
@@ -175,7 +182,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
-  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? 0, waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? (ch8 ? Math.min(1, Math.max(0.3, (ch8.heat - 500) / 600)) : 0), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   let fireFilm = false;
   // lightning weather (era1/root.ts, era1/spark.ts): the chapters give a storm cell's darkness over the strike (0-1) and
   // the return stroke's scene flash (0-1). The cell dims the sun, sky light, backdrop and fog and meters darker; the flash
@@ -192,7 +199,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   function update(dtReal: number) {
     unweather();
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
-    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); windTick(dt);
+    if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); if (ch8) { camera.fov *= 0.6; camera.updateProjectionMatrix(); }   // watching from the dark: a long lens keeps Ama at 14 m and still fills the frame
+    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); windTick(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
     if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     else if (dome) { dome.u.uGain.value = fixedLook.gain * skyK; dome.u.uDeck.value = fixedLook.deck; }
@@ -207,12 +215,13 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
+    if (ch8) ch8.clamp(pos);
     if (fire) { if (!fireFilm && (window as any).__ready) { fireFilm = true; fire.loadFilm(url('fx/')); }
       if (ch2 && ch2.state === 'caught' && fire.level === 0) fire.set(1, 2.5);   // the caught ember lights the hearth
       fire.update(dt, look.exposureEv, camera, renderer.domElement.height * camera.projectionMatrix.elements[5] / 2, sky.ev); }
     ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal); ch3?.update(dt, dtReal);
     weather();
-    ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
+    ch8?.update(dt, dtReal); ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
     if (ch5 && ch5.lookT > 0 && ch5.lookAt) { const L = ch5.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw));
       ctl.yaw += d * Math.min(1, dtReal * 3.2); ctl.pitch += (-Math.atan2(pos.y - L.y, Math.hypot(L.x - pos.x, L.z - pos.z)) * 0.7 - ctl.pitch) * Math.min(1, dtReal * 3); }   // turn toward the new cut
     (window as any).__frames = ((window as any).__frames ?? 0) + 1;

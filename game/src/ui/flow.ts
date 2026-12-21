@@ -59,28 +59,36 @@ export const STORY: Record<string, Story> = {
   ch7: {
     intro: ['The end of the first winter.', 'A storm is coming up the valley, the kind the band has no word for yet. It will tear the camp apart.',
       'Hold stops the world, and the rain with it. Catch what the wind takes.'],
-    next: 'ch3', done: 'Chapter 6 complete',
-    end: (o) => { const [c, kept, lost] = (o ?? 'stay-0-0').split('-'), tally = `${kept} things pegged down, ${lost} lost to the wind. `,
+    next: 'ch8', done: 'Chapter 6 complete',
+    end: (o) => { const [c, kept, lost] = (o ?? 'stay-0-0').split('-'), tally = `${kept} ${kept === '1' ? 'thing' : 'things'} pegged down, ${lost} lost to the wind. `,
       seam = ' In the morning, where the storm tore the riverbank open, a seam of green stone shows through. Nobody knows yet what it is.';
       return c === 'move' ? { title: 'The camp on the ridge', body: tally + 'They carried everything up to the ridge in the dark. By dawn the meadow where the tents had stood was flattened, and the band was dry.' + seam }
-        : { title: 'They held the camp', body: tally + 'The band stayed and fought the wind for every pole and hide. The stores came through the night, and so did they.' + seam }; },
+        : { title: Number(lost) > Number(kept) ? 'The storm took its share' : 'They held the camp', body: tally + 'The band stayed and fought the wind for every pole and hide. The stores came through the night, and so did they.' + seam }; },
+  },
+  ch8: {
+    intro: ['The night after the storm.', 'Ama, who keeps the band\u2019s fire, found a green stone where the storm tore the riverbank open. She thinks it is only pretty. It is copper ore.',
+      'Copper runs at 1085 degrees, and a wood fire never gets that hot. You can\u2019t tell her. Hold time, and put things where she will find them.'],
+    next: 'ch3', done: 'Chapter 7 complete',
+    end: (o) => { const [r] = (o ?? 'cold').split('-');
+      return r === 'bead' ? { title: 'The first metal', body: 'Ama tipped a bead of copper out of the bowl, no bigger than a seed, and wore it on a cord for the rest of her life. Nobody on Veyra had made metal before. It will be a hundred years before anyone makes a knife of it, but the band will never forget how green fire looks.' }
+        : { title: 'Only a stone', body: 'The coals went grey before the stone gave anything up. Ama kept it anyway, because it was pretty. Years later her children went looking for the seam it came from.' }; },
   },
   ch3: {
     intro: ['Winter has passed. The band kept its fire, and some of what it nearly forgot.', 'Where they carry that fire now decides who they become.',
       'You hold a Ripple stone. Set it down, and watch fifty years happen.'],
-    next: 'valley', done: 'Chapter 7 complete',
+    next: 'valley', done: 'Chapter 8 complete',
     end: (o) => ({ title: o === 'river' ? 'The people of the bend' : o === 'high' ? 'The watchers on the high ground' : 'The herders of the plain',
       body: 'This is the future you kept. Fifty years of fire, and a band that remembers a walker who came out of the storm.' }),
   },
 };
-const LAUNCH_END = 'The Night of Torches comes next. The Unturner is coming for the future you kept.';
+const LAUNCH_END = 'The Night of Torches is coming. The Unturner wants the future you kept. Add Turnwater to your Home Screen to be first in.';
 const LAST = 'ch3';   // the last story chapter in this build (Ripple): its end card offers the valley walk
 
 const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean));
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));
@@ -100,7 +108,7 @@ const css = `
 .fl .b a.pri{color:#1b1307;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0}
 .fl .b a.pri b{font-size:16px;letter-spacing:.12em;text-transform:uppercase}.fl .b a.pri span{font-size:12px;opacity:.72;margin-top:2px}
 .fl.white{background:#fff;transition:opacity 1.2s}.fl.white .l{color:#1d1a14;text-shadow:none}
-#flShade{position:fixed;left:0;right:0;top:0;height:150px;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,0))}
+#flShade{position:fixed;left:0;right:0;top:0;height:calc(var(--sa-t) + 190px);z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.42) 55%,rgba(0,0,0,0))}
 `;
 let styled = false;
 function style() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
@@ -117,7 +125,7 @@ export function intro(id: string, then: () => void) {
   const o = overlay(); const sc = SCENES[id];
   o.innerHTML = `<div class="k">${esc(sc.kicker)}</div>` + st.intro.map((l, i) => `<div class="l${i === 0 ? ' first' : ''}">${esc(l)}</div>`).join('') + '<div class="tap">Tap to begin</div>';
   const ls = [...Array.from(o.querySelectorAll<HTMLElement>('.l')), o.querySelector<HTMLElement>('.tap')!]; let i = 0, timer = 0;
-  const step = () => { if (i < ls.length) { ls[i++].classList.add('on'); timer = window.setTimeout(step, i === 1 ? 1500 : 2300); } };
+  const step = () => { if (i < ls.length) { ls[i++].classList.add('on'); timer = window.setTimeout(step, i === 1 ? 900 : 1500); } };
   timer = window.setTimeout(step, 350);
   o.addEventListener('pointerup', () => { if (i < ls.length) { clearTimeout(timer); while (i < ls.length) ls[i++].classList.add('on'); return; }
     local.set('story_' + id, '1'); close(o); then(); });
@@ -126,8 +134,8 @@ export function intro(id: string, then: () => void) {
 /** white-out with lines (the fall from Highward); resolves when it has played */
 export function fade(lines: string[], ms = 2600) {
   return new Promise<void>((res) => { const o = overlay('white'); o.innerHTML = lines.map((l, i) => `<div class="l${i === 0 ? ' first' : ''}">${esc(l)}</div>`).join('');
-    const ls = o.querySelectorAll<HTMLElement>('.l'); ls.forEach((l, i) => setTimeout(() => l.classList.add('on'), 900 + i * 1100));
-    setTimeout(() => { res(); setTimeout(() => close(o), 400); }, 900 + lines.length * 1100 + ms); });
+    const ls = o.querySelectorAll<HTMLElement>('.l'); ls.forEach((l, i) => setTimeout(() => l.classList.add('on'), 900 + i * 800));
+    setTimeout(() => { res(); setTimeout(() => close(o), 400); }, 900 + lines.length * 800 + ms); });
 }
 
 /** completion card: what happened, then one tap into what comes next */
@@ -138,7 +146,8 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
   const last = id === LAST;
-  o.innerHTML = `<div class="k">${esc(st.done)}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
+  const chs = Object.keys(STORY).filter((k) => k !== 'highward'), nDone = chs.filter((k) => d.has(k)).length;
+  o.innerHTML = `<div class="k">${esc(st.done)}${id === 'highward' ? '' : ` \u00b7 ${nDone} of ${chs.length} chapters`}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
     <div class="b">${nx ? `<a class="pri" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
     ${id === 'highward' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
   o.querySelector('[data-a=stay]')?.addEventListener('click', () => { close(o); onStay(); });

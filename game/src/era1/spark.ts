@@ -22,7 +22,7 @@ export class SparkChapter {
   aim: Target = 'old_tree'; struck: Target | null = null; private bolt: Flipbook | null = null; private bolt3: BoltMesh | null = null; private boltLight = new THREE.Color();
   private flash = new THREE.PointLight(0xcfd8ff, 0, 0, 2); private ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   private hud = document.createElement('div'); private hudKey = ''; private pins: HTMLDivElement[] = []; camera: THREE.Camera | null = null; private sheet = new THREE.HemisphereLight(0xc8d4ff, 0x30302a, 0); private sheetT = 2; private sheetK = 0;
-  private label = document.createElement('div'); private wasHeld = false; private t = 0; private gap = 0; private nextGap = 1.6; private lowX = 0; private tops = new Map<Target, number>();
+  private label = document.createElement('div'); private wasHeld = false; private t = 0; gap = 0; private nextGap = 1.6; private lowX = 0; private tops = new Map<Target, number>();
   /** the return stroke's scene flash 0-1 (views/world.ts lifts the frame's exposure by it) */ flash01 = 0;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number) {}
 
@@ -46,7 +46,7 @@ export class SparkChapter {
     Object.assign(c.label.style, { position: 'fixed', left: '0', right: '0', bottom: '16%', textAlign: 'center', color: '#e8f0ff', font: '600 17px system-ui', letterSpacing: '.08em', textShadow: '0 0 12px #48f', pointerEvents: 'none', opacity: '0', transition: 'opacity .3s', zIndex: '5' });
     document.body.appendChild(c.label);
     // objective, same place and style as chapter 1's
-    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     document.body.appendChild(c.hud);
     // each target wears a faint ring so the three choices read from the opening view; sheet lightning lights the field
     for (const t of c.targets) { const d = document.createElement('div'); d.append(document.createTextNode(NAMES[t.kind]));
@@ -55,7 +55,7 @@ export class SparkChapter {
       d.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); if (c.powers.scale <= 0.3 && !c.struck) c.setAim(t.kind); });   // tap the name to aim, even off screen
       document.body.appendChild(d); c.pins.push(d); }
     c.group.add(c.sheet);
-    c.setAim('old_tree'); c.bolt.play(); c.bolt.t = 0.12;   // the strike is already falling when the chapter opens: hold to catch it
+    c.setAim('old_tree'); c.bolt.t = 1e3; c.gap = 2.0;   // first strike ~1.5 s after the card (gap timer fires at 3.5 s): hold to catch it
     return c;
   }
   private target() { return this.targets.find((t) => t.kind === this.aim)!; }
@@ -72,7 +72,7 @@ export class SparkChapter {
   fired = false; birch: FallingTree | null = null; private endT = 0;
   update(dt: number, dtReal: number) {
     if (!this.bolt) return; const held = this.powers.scale < 0.3; this.t += dtReal;
-    this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(dt);
+    this.boltLight.setScalar(3 * Math.pow(2, -this.ev())); this.bolt.update(this.struck ? dt : dt * 0.3);   // uncaught bolts fall in slow motion (~1.3 s) so Hold can catch them
     const env = strikeEnvelope(this.bolt.t, DUR), live = this.bolt.t < DUR; this.bolt.mesh.visible = false; this.flash01 = env.flash;
     if (this.bolt3) { this.bolt3.visible = env.channel > 0; this.bolt3.radiance = 10 * Math.pow(2, -this.ev() - FLASH_EV * env.flash) * env.channel; if (this.camera) this.bolt3.face(this.camera.position, 0.25); }
     this.flash.intensity = 2e4 * Math.pow(2, -this.ev()) * env.flash;

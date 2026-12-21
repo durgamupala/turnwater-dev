@@ -14,8 +14,8 @@ const HERDS = [
 // each chapter's own cue; free roam gets the valley piece
 // mix: music files -18 LUFS, beds -24 LUFS (tools/audio/fix_sound.py); cue gains keep the score ~4-6 LU above the beds
 const CUE: Record<string, { id: string; gain: number; at: number; rest: number }> = {
-  '1': { id: 'root', gain: 0.8, at: 6, rest: 120 }, '2': { id: 'lesson', gain: 0.75, at: 4, rest: 90 },
-  '4': { id: 'spark', gain: 0.75, at: 1, rest: 0 }, '3': { id: 'valley', gain: 0.8, at: 2, rest: 0 }, '': { id: 'valley', gain: 0.75, at: 25, rest: 150 },
+  '1': { id: 'root', gain: 0.55, at: 6, rest: 120 }, '2': { id: 'lesson', gain: 0.5, at: 4, rest: 90 },
+  '4': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '7': { id: 'spark', gain: 0.5, at: 1, rest: 0 }, '8': { id: 'lesson', gain: 0.45, at: 6, rest: 0 }, '3': { id: 'valley', gain: 0.55, at: 2, rest: 0 }, '': { id: 'valley', gain: 0.5, at: 25, rest: 150 },
 };
 // footstep level by surface (files normalised per family; metal decks were ~8 LU under the Highward beds)
 const STEP_GAIN: Record<string, number> = { metal: 1.7, glass: 1 };

@@ -17,10 +17,10 @@ type Thing = { id: string; m: Model; name: string; home: THREE.Vector3; homeQ: T
   t: number; v: THREE.Vector3; w: THREE.Vector3; size: number; pin: HTMLDivElement; from?: THREE.Vector3; fromQ?: THREE.Quaternion };
 const NAMES: Record<string, string> = { windbreak_hide: 'WINDBREAK', windbreak_brush: 'BRUSH SCREEN', drying_rack: 'MEAT RACK', drying_rack_fish: 'FISH RACK', reed_basket: 'BASKET', hide_tent: 'TENT', water_skin: 'WATER SKIN', knapping_kit: 'KNAPPING STONES' };
 const GUSTS: string[][] = [['windbreak_hide'], ['reed_basket', 'water_skin'], ['drying_rack_fish', 'windbreak_brush', 'reed_basket'], ['hide_tent']];   // the tent only if you stay
-const WALL_S = 9;   // s for the storm to build from first drops to full rain
+const WALL_S = 5;   // s for the storm to build from first drops to full rain
 
 class Rain {
-  mesh: THREE.Mesh; u = { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uBox: { value: new THREE.Vector3(44, 26, 44) }, uWind: { value: new THREE.Vector3(3.5, -9.5, 1.2) }, uLen: { value: 1 }, uE: { value: 1 }, uK: { value: 0 } };
+  mesh: THREE.Mesh; u = { uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uBox: { value: new THREE.Vector3(34, 22, 34) }, uWind: { value: new THREE.Vector3(3.5, -9.5, 1.2) }, uLen: { value: 1 }, uE: { value: 1 }, uK: { value: 0 } };
   constructor(n: number) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const seed = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) seed[i] = Math.random(); g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
@@ -44,7 +44,7 @@ class Rain {
 export class StormChapter {
   group = new THREE.Group(); things: Thing[] = []; gust = -1; choice: 'move' | 'stay' | null = null; camera: THREE.Camera | null = null; done = false;
   wind = new THREE.Vector3(1, 0, 0.3).normalize(); lookAt: THREE.Vector3 | null = null; lookT = 0;
-  private rain = new Rain(14000); private wallT = 0; private dust = new Dust(); private t = 0; private gap = 3; private endT = -1; private gustT = 0;
+  private rain = new Rain(24000); private wallT = 0; private dust = new Dust(); private t = 0; private gap = 1.5; private endT = -1; private gustT = 0;
   private sheet = new THREE.HemisphereLight(0xc8d4ff, 0x30302a, 0); private sheetT = 3; private sheetK = 0;
   private hud = document.createElement('div'); private hudKey = ''; private msg = document.createElement('div'); private msgT = 0; private asked = false;
   constructor(private terrain: Terrain, public powers: TimePowers, private ev: () => number, private fog: THREE.FogExp2 | null) {}
@@ -58,7 +58,7 @@ export class StormChapter {
     for (const m of camp.models) { if (!want.has(m.id)) continue; const n = taken.get(m.id) ?? 0; if (n >= (m.id === 'reed_basket' ? 2 : 1)) continue; taken.set(m.id, n + 1); c.things.push(c.prep(m)); }
     c.group.add(c.rain.mesh, c.dust.points, c.sheet);
     const css = (el: HTMLElement, s: Partial<CSSStyleDeclaration>) => Object.assign(el.style, s);
-    css(c.hud, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    css(c.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '19%', textAlign: 'center', color: '#e6eefc', font: '600 19px system-ui', letterSpacing: '.09em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.append(c.hud, c.msg);
     const q = new URLSearchParams(location.search); if (q.has('rain')) { c.wallT = WALL_S; } if (q.has('gust')) { c.wallT = WALL_S; c.gust = Number(q.get('gust')) - 1; c.gap = 0.3; }
@@ -80,7 +80,7 @@ export class StormChapter {
     if (best) this.grab(best); return !!best; }
   /** pull a loose thing home and peg it down */
   grab(th: Thing) { if (th.state !== 'shake' && th.state !== 'fly') return; th.state = 'back'; th.t = 0; th.from = th.m.root.position.clone(); th.fromQ = th.m.root.quaternion.clone();
-    kick(0.3, 'rgba(255,214,140,.4)'); this.say(`${th.name}: PEGGED DOWN`, 1.6); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'thing_caught', what: th.id } })); }
+    kick(0.4, 'rgba(255,214,140,.4)'); this.say(`${th.name}: SAVED`, 1.6); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'thing_caught', what: th.id } })); }
   private startGust() {
     this.gust++; const ids = GUSTS[this.gust]; let first: Thing | null = null;
     for (const id of ids) { const th = this.things.find((t) => t.id === id && t.state === 'home'); if (!th) continue; th.state = 'shake'; th.t = 0; first ??= th; }
@@ -113,12 +113,12 @@ export class StormChapter {
     const rk = 0.08 + 0.92 * THREE.MathUtils.smoothstep(wk, 0.1, 1.0);
     const r = this.rain.u; r.uK.value = rk; r.uT.value += dt; r.uE.value = e; r.uLen.value = this.powers.scale; r.uWind.value.set(this.wind.x * 4, -9.5, this.wind.z * 4);
     if (this.camera) r.uCam.value.copy(this.camera.position);
-    if (this.fog) { if (this.fog0 < 0) this.fog0 = this.fog.density; this.fog.density = this.fog0 + rk * 1 / 900; }
+    if (this.fog) { if (this.fog0 < 0) this.fog0 = this.fog.density; this.fog.density = this.fog0 + rk * 1 / 520; }
     if (wk >= 1 && !this.done && !this.paused) {
       const busy = this.things.some((t) => t.state === 'shake' || t.state === 'fly' || t.state === 'back');
       if (!busy) { if (this.gust === 2 && !this.asked) { if ((this.gap -= dt) <= 0) this.ask(); }
         else if (this.gust === 3 || (this.gust === 2 && this.choice === 'move')) { if (!this.done) { this.done = true; this.endT = 0; } }
-        else if ((this.gap -= dt) <= 0) { this.gap = 2.4; this.startGust(); } } }
+        else if ((this.gap -= dt) <= 0) { this.gap = 1.8; this.startGust(); } } }
     // gusts: loose things rock, tear free and tumble downwind; world time, so Hold stops them mid-air
     const g = this.gustT > 0 ? 1 : 0.3; this.gustT -= dt;
     for (const th of this.things) {
@@ -129,7 +129,7 @@ export class StormChapter {
           th.w.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(5 * s); R0.traverse((o) => { o.castShadow = false; }); } }
       else if (th.state === 'fly') { th.t += dt; th.v.y -= 9.8 * 0.55 * dt; th.v.addScaledVector(this.wind, 6 * g * dt);   // drag-heavy: hides and brush sail
         R0.position.addScaledVector(th.v, dt); const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(th.w.x * dt, th.w.y * dt, th.w.z * dt)); R0.quaternion.premultiply(dq);
-        const gy = this.terrain.heightAt(R0.position.x, R0.position.z); if (R0.position.y < gy && th.v.y < 0) { R0.position.y = gy; th.state = 'lost'; R0.traverse((o) => { o.castShadow = true; }); kick(0.12); this.say(`${th.name}: LOST TO THE STORM`, 1.8); } }
+        const gy = this.terrain.heightAt(R0.position.x, R0.position.z); if (R0.position.y < gy && th.v.y < 0) { R0.position.y = gy; th.state = 'lost'; R0.traverse((o) => { o.castShadow = true; }); kick(0.4); this.say(`${th.name}: LOST TO THE STORM`, 1.8); } }
       else if (th.state === 'back') { th.t += dtReal / 1.1; const u = Math.min(1, th.t), s = u * u * (3 - 2 * u);
         const p = th.from!.clone().lerp(th.home, s); p.y += Math.sin(s * Math.PI) * 1.2; R0.position.copy(p); R0.quaternion.copy(th.fromQ!).slerp(th.homeQ, s);
         if (Math.random() < 0.7) this.dust.emit(p.clone().add(new THREE.Vector3(0, th.size * 0.3, 0)), new THREE.Color(0.22, 0.14, 0.05), 0.3);
@@ -152,7 +152,7 @@ export class StormChapter {
     const step = this.done ? 3 : this.asked ? 2 : this.gust >= 0 ? 1 : 0, key = `${step}${this.pegged}${this.lost}`;
     if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, s: string) => `${step > i ? '◆' : '◇'} ${s}`;
       this.hud.innerHTML = 'WEATHER OF AGES<br>' + [mk(0, 'the storm reaches the camp'), mk(1, 'catch what the wind throws'), mk(2, 'the storm turns: ridge or stores')].join('<br>')
-        + `<br><span style="opacity:.75;font-weight:500">pegged ${this.pegged} \u00b7 lost ${this.lost}</span>`; }
+        + `<br><span style="opacity:.92;font-weight:500">saved ${this.pegged} \u00b7 lost ${this.lost}</span>`; }
   }
   private fog0 = -1;
   /** where to stand: beside the camp's loose things, across the wind, so what it throws crosses the screen (not over your
@@ -160,11 +160,11 @@ export class StormChapter {
   start(): { pos: THREE.Vector3; yaw: number; pitch: number } {
     const c = new THREE.Vector3(); for (const t of this.things) c.add(t.home); if (this.things.length) c.divideScalar(this.things.length); else c.set(CAMP.x, 0, CAMP.z);
     const w = this.wind; let best = -1, out = { pos: new THREE.Vector3(), yaw: 0, pitch: 0.12 };
-    for (const sd of [1, -1]) { const px = w.z * sd, pz = -w.x * sd, x = c.x + px * 11, z = c.z + pz * 11;
+    for (const sd of [1, -1]) { const px = w.z * sd, pz = -w.x * sd, x = c.x + px * 7.5, z = c.z + pz * 7.5;
       const P = new THREE.Vector2(x, z); let clear = 1e9;
-      for (const t of this.things) { const H = new THREE.Vector2(t.home.x, t.home.z), d = P.distanceTo(H); if (d < 9) clear = Math.min(clear, d); }
+      for (const t of this.things) { const H = new THREE.Vector2(t.home.x, t.home.z), d = P.distanceTo(H); if (d < 6) clear = Math.min(clear, d); }
       if (this.terrain.coverAt(x, z).woods > 0.35) clear -= 5;
-      if (clear > best) { best = clear; out = { pos: new THREE.Vector3(x, this.terrain.heightAt(x, z), z), yaw: Math.atan2(px, pz), pitch: 0.12 }; } }
+      if (clear > best) { best = clear; out = { pos: new THREE.Vector3(x, this.terrain.heightAt(x, z), z), yaw: Math.atan2(px, pz), pitch: 0.0 }; } }
     return out;
   }
 }

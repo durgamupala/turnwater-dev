@@ -127,17 +127,17 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
 
   })();
   if (now) await streamIn;
-  const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5); cutT = every - 3;   // first cut 3 s in
+  const powers = new TimePowers(); let cutT = 0, cutI = 0; const every = Number(q.get('every') ?? 5); cutT = every - 1;   // first cut ~1 s after the fly-in
   const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
   if (!q.has('shot')) document.body.append(holdBtn);
-  holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; }); addEventListener('pointerup', () => { powers.holding = false; });
+  holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; try { navigator.vibrate?.(12); } catch { /* */ } }); addEventListener('pointerup', () => { powers.holding = false; });
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = true; }); addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyH') powers.holding = false; });
   if (q.has('hold')) powers.holding = true;
   city.updateMatrixWorld(true); const cuts = q.get('cuts'); if (cuts) for (let k = 0; k < Number(cuts); k++) { const st = stations[k % stations.length]; st.un.unmake(); st.un.update(2.01); }
   // objective (same place and style as the valley chapters): watch the cut, Hold it, then cross the glass bridge
   const hud = document.createElement('div'); let hudKey = '', heldOnce = q.has('hold'), crossed = false, onBr = 0, fallT = -1, fallV = 0, faded = false;
-  Object.assign(hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+  Object.assign(hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
   document.body.appendChild(hud);
   const drawHud = () => { const step = crossed ? 3 : heldOnce ? 2 : cutI > 0 || stations.some((st) => st.un.busy) ? 1 : 0, key = `${step}${lost}`; if (key === hudKey) return; hudKey = key;
     const mk = (i: number, t: string) => `${step > i ? '◆' : '◇'} ${t}`;
@@ -167,7 +167,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   (window as any).__intro = () => intro;
   let intro = q.has('shot') || q.has('at') || q.has('look') || q.has('nointro') ? 1 : 0;
   addEventListener('pointerdown', () => { intro = 1; }, { once: true });
-  const wideFrom = new THREE.Vector3(C.x - 260, 0, C.z + 210).add(city.position); wideFrom.y = pos.y + 140;
+  const wideFrom = new THREE.Vector3(C.x - 120, 0, C.z + 95).add(city.position); wideFrom.y = pos.y + 45;   // a hero shot on the deck and the locomotive, not the hull
   const lookAtC = new THREE.Vector3(C.x - 6, 0, C.z - 36).add(city.position); lookAtC.y = pos.y - eye;   // aim first at the locomotive's station
   let introT0 = 0, lastU = 0;
   function update(dtReal: number) {
@@ -180,10 +180,10 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (fly) { pos.x = nx; pos.z = nz; pos.y += mv.z; }
     else if (fallT < 0 && (mv.x || mv.y)) { const g = groundAt(nx, nz, pos.y - eye); if (g !== null && g < pos.y - eye + 0.45) { pos.x = nx; pos.z = nz; pos.y = g + eye; } }
     camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); shake(camera, dtReal);
-    if (intro < 1) {   // wall-clock timed (a slow phone still lands in 6 s); the aim point slides from the plaza onto the view ahead
-      { const nowT = performance.now(); if (!introT0) introT0 = nowT; else if (nowT - lastU > 400) introT0 += nowT - lastU; lastU = nowT; } intro = Math.min(1, (performance.now() - introT0) / 6000); const u = intro * intro * (3 - 2 * intro);
+    if (intro < 1) {   // wall-clock timed (a slow phone still lands in 3.5 s); the aim point slides from the plaza onto the view ahead
+      { const nowT = performance.now(); if (!introT0) introT0 = nowT; else if (nowT - lastU > 400) introT0 += nowT - lastU; lastU = nowT; } intro = Math.min(1, (performance.now() - introT0) / 3500); const u = intro * intro * (3 - 2 * intro);
       const ahead = pos.clone().add(new THREE.Vector3(0, 0, -30).applyQuaternion(camera.quaternion));
-      camera.position.lerpVectors(wideFrom, pos, u); camera.lookAt(lookAtC.clone().lerp(ahead, u)); if (intro < 1) cutT = Math.min(cutT, every - 3); }
+      camera.position.lerpVectors(wideFrom, pos, u); camera.lookAt(lookAtC.clone().lerp(ahead, u)); if (intro < 1) cutT = Math.min(cutT, every - 1); }
     if ((lineT -= dtReal) < 0 || fallT >= 0) line.style.opacity = '0';   // the fall clears the story line (it showed through the end card)
     if (powers.holding && !heldSaid && fallT < 0) { heldSaid = true; beat(stations.some((st) => st.un.busy) ? 'Held. While you hold, nothing more is lost.' : 'Time stops for everyone but you.'); }
     if (heldSaid && !powers.holding && !bridgeSaid && lineT < 1) { bridgeSaid = true; beat('Cross the glass bridge to the other district before the city comes apart.'); }

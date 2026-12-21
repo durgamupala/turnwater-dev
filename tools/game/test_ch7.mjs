@@ -5,7 +5,7 @@ import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-await p.goto('http://localhost:5173/?view=world&ch=7&time=storm&q=0.2&scatter=0&nostory');
+await p.goto('http://localhost:5173/?view=world&ch=7&time=storm_green&q=0.2&scatter=0&nostory');
 await p.waitForFunction(() => window.__ready, null, { timeout: 240000 });
 await p.waitForFunction(() => !document.querySelector('#ld.on'), null, { timeout: 60000 });
 await p.evaluate(() => { window.__done = null; addEventListener('tw:complete', (e) => { window.__done = e.detail; }); });

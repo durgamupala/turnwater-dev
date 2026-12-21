@@ -112,7 +112,7 @@ export class ForgettingChapter {
     if (tents.length) c.items.push(c.prep(tents[Math.min(1, tents.length - 1)]));
     c.group.add(c.dust.points, c.cold);
     const css = (el: HTMLElement, s: Partial<CSSStyleDeclaration>) => Object.assign(el.style, s);
-    css(c.hud, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    css(c.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     css(c.msg, { position: 'fixed', left: '6%', right: '6%', top: '19%', textAlign: 'center', color: '#dce8ff', font: '600 19px system-ui', letterSpacing: '.09em', textShadow: '0 0 14px #36a, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.append(c.hud, c.msg);
     const q = new URLSearchParams(location.search); if (q.has('wave')) { c.wave = Number(q.get('wave')) - 1; c.gap = 0.2; }
@@ -172,7 +172,7 @@ export class ForgettingChapter {
       if (it.state === 'fading') { const before = it.u.cut.value; it.u.cut.value = Math.min(1, before + it.speed * slow * dtReal);
         // dust from the edge the shader is eating right now (same noise): one point per crossing vertex, at most 40 a frame
         let n = 0; for (let k = 0; k < it.th.length && n < 90; k++) { const th = it.th[k]; if (th >= before * 1.06 - 0.02 && th < it.u.cut.value * 1.06 - 0.02) { this.dust.emit(new THREE.Vector3(it.pts[k * 3], it.pts[k * 3 + 1], it.pts[k * 3 + 2]), DUST); n++; } }
-        if (it.u.cut.value >= 1) { it.state = 'lost'; it.m.root.visible = false; kick(0.15); this.say(`${it.name}: FORGOTTEN`, 2); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'memory_lost' } })); } }
+        if (it.u.cut.value >= 1) { it.state = 'lost'; it.m.root.visible = false; kick(0.4, 'rgba(90,120,200,.35)'); this.say(`${it.name}: FORGOTTEN`, 2); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'memory_lost' } })); } }
       else if (it.state === 'kept' && it.restore > 0) {   // the kept thing grows back from where the cut had reached, warm edge
         it.restore = Math.max(0, it.restore - dtReal / RESTORE_S); it.u.cut.value = it.restore;
         if (Math.random() < 0.6) for (let j = 0; j < 6; j++) { const k = Math.floor(Math.random() * (it.th.length)); this.dust.emit(new THREE.Vector3(it.pts[k * 3], it.pts[k * 3 + 1], it.pts[k * 3 + 2]), GOLD, 0.5); }
@@ -195,7 +195,7 @@ export class ForgettingChapter {
     const step = this.done ? 3 : this.final ? 2 : this.wave >= 0 ? 1 : 0, key = `${step}${this.held ? 'h' : ''}${this.kept}${this.lost}${this.choice}`;
     if (key !== this.hudKey) { this.hudKey = key; const mk = (i: number, s: string) => `${step > i ? '◆' : '◇'} ${s}`;
       this.hud.innerHTML = 'THE FORGETTING<br>' + [mk(0, 'hold time when something fades'), mk(1, 'tap it to keep it'), mk(2, 'the last cut: keep blades or songs')].join('<br>')
-        + `<br><span style="opacity:.75;font-weight:500">kept ${this.kept} \u00b7 forgotten ${this.lost}</span>`; }
+        + `<br><span style="opacity:.92;font-weight:500">kept ${this.kept} \u00b7 forgotten ${this.lost}</span>`; }
   }
   /** where to stand: inside the camp ring, the first fading thing ahead */
   static start(terrain: Terrain): { pos: THREE.Vector3; yaw: number; pitch: number } {

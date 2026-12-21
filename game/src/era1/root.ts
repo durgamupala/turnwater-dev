@@ -97,7 +97,7 @@ export class RootChapter {
         c.group.add(ice.root); (c as any).ice = { ...best.p, yaw: best.yaw }; } } catch { /* the walk reads without it */ }
     const bq = new URLSearchParams(location.search).get('bolt'); if (bq && c.bolt) { c.states[0].found = true; c.bolt.t = Number(bq); }
     const sq = new URLSearchParams(location.search).get('spark'); if (sq && c.sparks) { c.states[1].found = true; c.sparks.t = Number(sq); }   // shots: ?bolt=<s>&hold
-    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    Object.assign(c.hud.style, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     Object.assign(c.msg.style, { position: 'fixed', left: '0', right: '0', top: '38%', textAlign: 'center', color: '#ffe9c0', font: '600 22px system-ui', letterSpacing: '.1em', textShadow: '0 0 14px #c80', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     document.body.append(c.hud, c.msg); c.drawHud(); return c;
   }

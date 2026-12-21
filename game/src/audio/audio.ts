@@ -176,6 +176,17 @@ class Engine {
     if (e.id === 'gust') {   // the storm tears the windbreak loose: a hard gust and the storm bed swells with it
       void this.sfx('gust', { gain: 0.9, pan: Math.random() * 0.6 - 0.3, rate: 0.92 + Math.random() * 0.08 }); this.swell('storm', 1.5, 2.5); return;
     }
+    // The Forgetting (ch5) and First Fires (ch6) beats
+    const beat: Record<string, () => void> = {
+      memory_kept: () => void this.sfx('power_echo', { bus: 'power', gain: 0.7 }), memory_lost: () => void this.sfx('unmake', { gain: 0.6 }),
+      forget_wave: () => void this.sfx('gust', { gain: 0.6 }), need_marked: () => this.ui('click'),
+      built: () => void this.sfx('fire_ignite', { bus: 'power', gain: 0.4 }), first_snow: () => void this.sfx('thunder_far', { gain: 0.7 }) };
+    if (beat[e.id]) { beat[e.id](); return; }
+    // Weather of Ages (ch7) and Green Fire (ch8)
+    if (e.id === 'thing_caught') { void this.sfx('power_echo', { bus: 'power', gain: 0.5 }); return; }
+    if (e.id === 'copper') { void this.sfx('boom', { bus: 'power', gain: 0.55 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.7, delay: 0.3 }); return; }
+    if (e.id === 'breath') { void this.sfx('gust', { gain: (e as { good?: boolean }).good ? 0.5 : 0.2 }); return; }
+    if (e.id === 'fire_ignite') { void this.sfx('fire_ignite', { bus: 'power', gain: 0.7 }); return; }
     if (e.id === 'unmake' && this.unmakes++ === 0) this.drop(1.1);   // the first cut: silence, then the score lands with it
     if (e.id === 'lightning_strike') {
       const d = Math.hypot(e.x - this.listener.x, e.z - this.listener.z);

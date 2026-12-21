@@ -27,8 +27,8 @@ const FIRST: Record<string, [string, string]> = {
   drying_rack_fish: ['FISH RACK', 'Fish split and hung in the air keep through winter.'],
   drying_rack: ['MEAT RACK', 'Meat cut thin and hung dries hard and keeps.'],
 };
-const CLOCK = 150;     // s of world time to the first snow
-const BUILD_S = 11;    // s per thing per work group
+const CLOCK = 105;     // s of world time to the first snow
+const BUILD_S = 13;    // s per thing per work group
 const WARM = new THREE.Color(1.8, 0.75, 0.12), GOLD = new THREE.Color(0.22, 0.14, 0.05);
 
 export class FirstFiresChapter {
@@ -65,7 +65,7 @@ export class FirstFiresChapter {
   }
   private buildUi() {
     const css = (el: HTMLElement, s: Partial<CSSStyleDeclaration>) => Object.assign(el.style, s);
-    css(this.hud, { position: 'fixed', left: '16px', top: '14px', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
+    css(this.hud, { position: 'fixed', left: '16px', top: 'calc(env(safe-area-inset-top) + 14px)', color: '#f4ecd8', font: '600 14px system-ui', textShadow: '0 1px 4px #000', pointerEvents: 'none', zIndex: '5', lineHeight: '1.6' });
     css(this.msg, { position: 'fixed', left: '6%', right: '6%', top: '24%', textAlign: 'center', color: '#fff2d8', font: '600 18px system-ui', letterSpacing: '.08em', textShadow: '0 0 14px #000, 0 1px 4px #000', pointerEvents: 'none', opacity: '0', transition: 'opacity .5s', zIndex: '5' });
     css(this.first, { position: 'fixed', left: '50%', top: '15%', transform: 'translate(-50%,-20px)', padding: '10px 18px 12px', borderRadius: '14px', background: 'rgba(14,12,9,.72)', border: '1px solid rgba(255,214,140,.55)',
       color: '#fff3dc', font: '500 13px system-ui', textAlign: 'center', pointerEvents: 'none', opacity: '0', transition: 'opacity .4s, transform .4s', zIndex: '6', width: 'min(80vw, 330px)', boxShadow: '0 6px 30px rgba(0,0,0,.5)' });
@@ -183,7 +183,7 @@ export class FirstFiresChapter {
     const key = `${this.phase}${mm}${ss}${this.count('warmth')}${this.count('shelter')}${this.count('food')}${this.family}`;
     this.hud.style.opacity = this.phase === 'crane' ? '0' : '1';
     if (key !== this.hudKey) { this.hudKey = key; const row = (n: Need) => { const c = this.count(n), ok = c >= T[n]; return `<span style="color:${CSS[n]}">${ok ? '◆' : '◇'} ${LABEL[n].toLowerCase()}</span> ${Math.min(c, T[n])}/${T[n]}`; };
-      this.hud.innerHTML = `FIRST FIRES<br><span style="font-size:17px;letter-spacing:.04em">${this.phase === 'snow' || this.phase === 'done' ? 'FIRST SNOW' : `FIRST SNOW IN ${mm}:${String(ss).padStart(2, '0')}`}</span><br>` + (['warmth', 'shelter', 'food'] as Need[]).map(row).join('<br>'); }
+      this.hud.innerHTML = `FIRST FIRES<br><span style="font-size:17px;letter-spacing:.04em">${this.phase === 'snow' || this.phase === 'done' ? 'FIRST SNOW' : `<span style="color:${this.clock < 30 ? '#ff6a50' : 'inherit'}">FIRST SNOW IN ${mm}:${String(ss).padStart(2, '0')}</span>`}</span><br>` + (['warmth', 'shelter', 'food'] as Need[]).map(row).join('<br>'); }
     if (this.endT >= 0 && this.endT < 1e8 && (this.endT += dtReal) > 7) { this.endT = 1e9; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'ch6', outcome: this.outcome } })); }
   }
   private startSnow() {

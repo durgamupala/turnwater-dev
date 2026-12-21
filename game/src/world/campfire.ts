@@ -57,7 +57,7 @@ function bedTextures(n = 384) {
     const g = Math.min(1, Math.max(0, (0.45 - rr) / 0.2)) * patch * vein * vein * (0.6 + 0.4 * grain);   // coals glow in clustered patches under the logs, brightest along their cracks   // coals glow in grains between black charcoal
     const rim = Math.min(1, Math.max(0, (r - 0.78) / 0.22)); c *= 1 - rim * 0.45;   // soot where the bed meets the stones
     const a = r > 1 ? 0 : 255 * Math.min(1, (1 - r) / 0.08);
-    col[o] = Math.min(255, c * 255); col[o + 1] = c * 255 * 0.92; col[o + 2] = c * 255 * 0.76; col[o + 3] = a;   // wood ash: neutral-warm grey (the grade pulls greys toward lilac)
+    col[o] = Math.min(255, c * 255); col[o + 1] = Math.min(255, c * 255 * 1.02); col[o + 2] = c * 255 * 0.84; col[o + 3] = a;   // wood ash: neutral-warm grey (the grade pulls greys toward lilac)
     glow[o] = glow[o + 1] = glow[o + 2] = Math.min(255, g * 255); glow[o + 3] = 255;
   }
   const t = (a: Uint8Array, srgb: boolean) => { const x = new THREE.DataTexture(a, n, n); x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; return x; };
@@ -72,7 +72,7 @@ function scorchTexture(n = 256) {
     const edge = 0.72 + 0.5 * (A(u * 4, v * 4) - 0.5) * 2 + 0.15 * (A(u * 13 + 2, v * 13, 3) - 0.5); const k = Math.max(0, Math.min(1, (edge - r) / 0.3));
     const c = 0.16 + 0.1 * B(u * 60, v * 60, 3) + 0.25 * Math.max(0, A(u * 14 + 3, v * 14, 3) - 0.5);   // dark soil with a little grey ash
     const hole = Math.max(0, Math.min(1, (r - 0.44) / 0.06));   // open over the pit itself (the ash bed is inside it)
-    col[o] = c * 255 * 1.05; col[o + 1] = c * 255 * 0.92; col[o + 2] = c * 255 * 0.8; col[o + 3] = Math.min(1, k * 1.4) * hole * (150 + 90 * B(u * 9 + 5, v * 9, 3));   // patchy: trodden ash and bare soil with grass showing through
+    col[o] = c * 255 * 1.05; col[o + 1] = c * 255 * 0.92; col[o + 2] = c * 255 * 0.8; col[o + 3] = Math.min(1, k * 1.4) * hole * Math.max(0, Math.min(1, (B(u * 7 + 5, v * 7, 3) - 0.3) * 2.2)) * 190;   // patchy: trodden ash and bare soil with grass showing through
   }
   const t = new THREE.DataTexture(col, n, n); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
@@ -129,9 +129,9 @@ export class Campfire {
     const bt = bedTextures(); const bedR = inner * 1.12; const bed = new THREE.RingGeometry(0.002, bedR, 64, 22); bed.rotateX(-Math.PI / 2);   // runs in under the stones: no gap
     { const p = bed.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)) / bedR; const L = lumpN(p.getX(i) * 9, p.getZ(i) * 9, 3); p.setY(i, 0.07 * Math.pow(Math.max(0, (r - 0.55) / 0.45), 1.6) + 0.03 * (L - 0.5) * Math.min(1, r * 2.5)); } bed.computeVertexNormals(); }
     this.bedMat = new THREE.MeshStandardMaterial({ map: bt.map, roughness: 1, transparent: true, alphaTest: 0.02, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, emissive: 0xffffff, emissiveMap: bt.glow });
-    this.glowing(this.bedMat, new THREE.Color(1.0, 0.28, 0.04), 1.1);
+    this.glowing(this.bedMat, new THREE.Color(1.0, 0.28, 0.04), 0.6);
     const bedM = new THREE.Mesh(bed, this.bedMat); bedM.receiveShadow = true; g.add(bedM);
-    { const R = inner * 2.6, geo = new THREE.RingGeometry(inner * 0.9, R, 64, 10).rotateX(-Math.PI / 2); const P = geo.attributes.position as THREE.BufferAttribute;
+    { const R = inner * 2.2, geo = new THREE.RingGeometry(inner * 0.9, R, 64, 10).rotateX(-Math.PI / 2); const P = geo.attributes.position as THREE.BufferAttribute;
       // draped on the real ground (the meadow is not flat: a flat disc hung in the air on the low side)
       for (let i = 0; i < P.count; i++) P.setY(i, (groundAt ? groundAt(base.x + P.getX(i), base.z + P.getZ(i)) : groundY) - base.y + 0.012);
       geo.computeVertexNormals();
@@ -140,21 +140,21 @@ export class Campfire {
     // four logs leaning in to a point a little off-centre, ends buried in the coals
     const ct = charTextures();
     // loose charcoal and coals: small broken lumps on the bed, the ones near the middle glowing
-    { const N = 64, geo = new THREE.DodecahedronGeometry(1, 0); const mat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.9, emissive: 0xffffff });
-      mat.onBeforeCompile = (sh) => { sh.uniforms.uGlow = this.glowU; sh.vertexShader = 'attribute float heat; varying float vHeat;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHeat = heat;');
-        sh.fragmentShader = 'uniform float uGlow; varying float vHeat;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance = vec3(.9, .2, .03) * 1.1 * vHeat * vHeat * uGlow * (0.6 + 0.4 * normal.y);'); };
+    { const N = 90, geo = new THREE.DodecahedronGeometry(1, 0); const mat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.9, emissive: 0xffffff });
+      mat.onBeforeCompile = (sh) => { sh.uniforms.uGlow = this.glowU; sh.vertexShader = 'attribute float heat; varying float vHeat; varying vec3 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHeat = heat; vP = position * 3.7 + vec3(heat * 31.);');
+        sh.fragmentShader = 'uniform float uGlow; varying float vHeat; varying vec3 vP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float cr = sin(vP.x * 2.1 + sin(vP.y * 3.3)) * sin(vP.y * 2.7 + sin(vP.z * 2.9)) * sin(vP.z * 2.3 + sin(vP.x * 3.1)); float ck = pow(max(0., 1. - abs(cr) * 4.), 2.);\n totalEmissiveRadiance = vec3(.9, .2, .03) * 1.4 * vHeat * vHeat * uGlow * (0.08 + 0.92 * ck);'); };   /* dark charcoal with glowing cracks, not orange pebbles */
       const im = new THREE.InstancedMesh(geo, mat, N); const heat = new Float32Array(N); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = Math.pow(rnd(), 1.7) * inner * 0.55, s = 0.01 + rnd() * rnd() * 0.035;
-        q.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)); M.compose(new THREE.Vector3(Math.cos(a) * r, 0.005 + s * 0.25, Math.sin(a) * r), q, new THREE.Vector3(s * (1.1 + rnd() * 1.2), s * (0.5 + rnd() * 0.4), s * (0.8 + rnd())));
-        im.setMatrixAt(i, M); heat[i] = r < inner * 0.35 && rnd() < 0.7 ? 0.3 + rnd() * 0.7 : 0; }
+      for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = Math.pow(rnd(), 1.5) * inner * 0.5, s = 0.01 + rnd() * rnd() * 0.026;
+        q.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)); M.compose(new THREE.Vector3(Math.cos(a) * r, 0.004 + s * (0.5 + rnd() * 0.6) * (1 - r / inner), Math.sin(a) * r), q, new THREE.Vector3(s * (1.1 + rnd() * 1.2), s * (0.35 + rnd() * 0.3), s * (0.8 + rnd())));
+        im.setMatrixAt(i, M); heat[i] = r < inner * 0.35 && rnd() < 0.6 ? 0.4 + rnd() * 0.6 : 0; }
       geo.setAttribute('heat', new THREE.InstancedBufferAttribute(heat, 1)); im.castShadow = true; im.receiveShadow = true; g.add(im); }
     // a "star" fire: six logs laid radially, burnt ends pushed together under the flame (that part is in the filmed
     // flame's own wood), cooler outer ends lying out on the ash toward the stones, each a different girth and bend
     const n = 8;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.283 + 0.3 + (rnd() - 0.5) * 1.0, r0 = 0.02 + rnd() * rnd() * 0.075;
-      const O = new THREE.Vector3(Math.cos(a) * inner * (0.62 + rnd() * 0.2), 0.035 + r0 * 0.8, Math.sin(a) * inner * (0.62 + rnd() * 0.2));   // outer end on the ash
-      const ia = a + 2.2 + rnd() * 2, ir = 0.04 + rnd() * 0.12; const I = new THREE.Vector3(Math.cos(ia) * ir, 0.04 + r0 + rnd() * 0.09, Math.sin(ia) * ir);   // ends cross and overlap, not one hub                           // burnt end under the flame
+      const a = (i / n) * 6.283 + (rnd() - 0.5) * 1.6, r0 = 0.022 + rnd() * rnd() * 0.055;
+      const O = new THREE.Vector3(Math.cos(a) * inner * (0.45 + rnd() * 0.37), 0.035 + r0 * 0.8, Math.sin(a) * inner * (0.62 + rnd() * 0.2));   // outer end on the ash
+      const ia = a + 2.2 + rnd() * 2, ir = 0.04 + rnd() * 0.12; const I = new THREE.Vector3(Math.cos(ia) * ir, 0.04 + r0 + rnd() * rnd() * 0.24, Math.sin(ia) * ir);   // ends cross and overlap, not one hub                           // burnt end under the flame
       const len = O.distanceTo(I), geo = logGeometry(len, r0, r0 * 0.75), dir = I.clone().sub(O).normalize();
       const m = new THREE.MeshStandardMaterial({ map: ct.map.clone(), normalMap: ct.normal, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.72, metalness: 0, emissive: 0xffffff, emissiveMap: ct.glow });
       m.map!.offset.set(rnd(), 0); m.map!.needsUpdate = true; this.glowing(m, new THREE.Color(1.0, 0.3, 0.05), 2.2); this.logMats.push(m);
@@ -175,11 +175,11 @@ export class Campfire {
           float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
           float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
           float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return s; }
-          void main(){ float y = vUv.y; float lean = .18*y*y + (fbm(vec2(y*2. - uT*.25, 3.))-.5)*.25*y;
-            float x = (vUv.x - .5 - lean) / (.07 + .33*y);
-            float d = fbm(vec2(x*1.6 + 7., y*5. - uT*.9)); float col = exp(-x*x*2.5) * smoothstep(.0,.12,y) * (1.-smoothstep(.45,1.,y));
-            float a = clamp(col * (d*1.9-.55), 0., 1.) * uA; gl_FragColor = vec4(uCol * (.85 + .3*d), a); }` });
-      const g2 = new THREE.PlaneGeometry(1.6, 3.2); g2.translate(0, 1.75, 0); const m = new THREE.Mesh(g2, sm); m.renderOrder = 3; this.facing(m); g.add(m); }
+          void main(){ float y = vUv.y; float lean = .12*y*y + (fbm(vec2(y*1.6 - uT*.3, 3.))-.5)*.5*y + sin(uT*.4 + y*3.)*.04*y;
+            float x = (vUv.x - .5 - lean) / (.03 + .32*y);
+            float d = fbm(vec2(x*1.3 + 7., y*3.2 - uT*.55)) * fbm(vec2(x*2.7 - 3., y*6.5 - uT*1.1)) * 1.9; float col = exp(-x*x*2.5) * smoothstep(.0,.12,y) * (1.-smoothstep(.2,.85,y));
+            float a = clamp(col * (d*2.2-.75), 0., 1.) * uA; gl_FragColor = vec4(uCol * (.85 + .3*d), a); }` });
+      const g2 = new THREE.PlaneGeometry(2.4, 3.0); g2.translate(0, 1.6, 0); const m = new THREE.Mesh(g2, sm); m.renderOrder = 3; this.facing(m); g.add(m); }
     // sparks
     const N = 40; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute('heat', new THREE.BufferAttribute(new Float32Array(N), 1));
     for (let i = 0; i < N; i++) this.sp.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, age: 9 });
@@ -239,7 +239,7 @@ export class Campfire {
     // light: the flame centre wanders a few cm with the flicker (moving shadows are most of what sells a fire)
     // fire light only matters once the sky dims: off at noon (no orange cast on the stones by day), full by night
     this.dark = Math.pow(Math.min(1, Math.max(0, (skyEv + 0.6) / 2.0)), 0.7); this.occ.value = 0.35 * (1 - this.dark);
-    this.smokeU.uT.value = t; this.smokeU.uA.value = (0.1 + 0.32 * (1 - this.dark)) * Math.min(1, lv * 1.5); this.smokeU.uCol.value.setScalar(0.5 * Math.pow(2, -ev) * (0.25 + 0.75 * (1 - this.dark)));
+    this.smokeU.uT.value = t; this.smokeU.uA.value = (0.12 + 0.28 * (1 - this.dark)) * Math.min(1, lv * 1.5); this.smokeU.uCol.value.setScalar(0.5 * Math.pow(2, -ev) * (0.25 + 0.75 * (1 - this.dark)));
     this.light.intensity = 30 * rel * (0.01 + 0.99 * this.dark) * fl * lv;   // one light only: every lit material in view pays per light on a phone
     this.light.position.set(Math.sin(t * 3.3) * 0.04, 1.6 + Math.sin(t * 5.1) * 0.05, Math.cos(t * 2.7) * 0.04);
     // sparks: a few at a time, lofted by the plume, cooling as they climb
