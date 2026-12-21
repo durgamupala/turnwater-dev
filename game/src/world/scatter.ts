@@ -185,7 +185,7 @@ export class Scatter {
         // (phones 320 m) for less than the old 260 m of LOD1 trees; phones: far LOD1 casts no shadow. Without a
         // renderer: LOD1 to 260 m (phones 180 m), as before (2,400 LOD1 trees in three cascades were ~100 M tris/frame)
         const low = q < 0.5, imp = !!opts.renderer; const TO = opts.trees; const R = imp ? (TO ? TO.reach : low ? 320 : 500) : low ? 180 : 260;
-        const impD = Number(new URLSearchParams(location.search).get('impd') ?? (low ? 90 : 120));
+        const impD = Number(new URLSearchParams(location.search).get('impd') ?? (low ? 90 : TO ? 80 : 120));   // wide reaches (e5's flight, 1.6x trees): full trees nearer, or a laptop drew ~27 M triangles over the woods
         // instance cap: every tree inside the impostor distance at full woods cover (one per ~180 m2 per kind), else
         // trees past the cap dropped out at random (the list is in tile order, not by distance)
         // phones: full trees only within 22 m (in woods ~110 trees stood inside the old 40 m, each drawn again in 3 shadow cascades: ~10 M triangles)
