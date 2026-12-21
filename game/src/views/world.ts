@@ -148,7 +148,13 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     if (shadows) { if ((reg += dt) > 1) { reg = 0; shadows.register(scene); } camera.updateMatrixWorld(); shadows.update(); }
     else aimSun(sky, pos.clone().addScaledVector(fwd, 25), 45);
     // river mirror: trees, reeds and banks reflected (ground cover hidden in the mirror pass: it costs most and barely shows)
-    if (water && !q.has('norefl')) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, litter?.mesh, ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? []),
+    // phones: the mirror pass only runs when river water lies ahead within ~100 m (it re-draws the world: ~5 M triangles
+    // a frame at the camp, 45 m from a river you face away from), and leaves the camp out of the mirror
+    const fwdW = new THREE.Vector3(-Math.sin(ctl.yaw), 0, -Math.cos(ctl.yaw));
+    const wetAhead = !lowQ || [6, 14, 24, 36, 50, 66, 84, 100].some((d) => [-0.45, 0, 0.45].some((a) => { const c = Math.cos(a), s = Math.sin(a);
+      const x = pos.x + (fwdW.x * c - fwdW.z * s) * d, z = pos.z + (fwdW.x * s + fwdW.z * c) * d; return terrain.waterAt(x, z) - terrain.heightAt(x, z) > 0.02; }));
+    if (water && !wetAhead) water.refl.on.value = 0;   // no stale mirror on water that comes into view before the next pass
+    if (water && !q.has('norefl') && wetAhead) { camera.updateMatrixWorld(); water.reflect(renderer, scene, camera, [grass?.mesh, litter?.mesh, ...(lowQ ? [camp?.group] : []), ...(scatter?.layers.filter((e) => !e.tree && !/shrub|fern|nettle/.test(e.L.name)).flatMap((e) => e.L.meshes.map((m) => m.im)) ?? []),
       // phones: near full-detail trees are left out of the river mirror (they were ~4 M triangles a frame in woods by the river)
       ...(lowQ ? scatter?.layers.filter((e) => e.tree).flatMap((e) => e.L.meshes.filter((m) => m.lod === 0).map((m) => m.im)) ?? [] : [])], phone ? 0.3 : 0.5); }
     meter.update(renderer, look, scene, camera, sky.ev, dtReal, first); first = false;

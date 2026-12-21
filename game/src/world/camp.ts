@@ -50,6 +50,8 @@ export class Camp {
       const mx = new THREE.AnimationMixer(g); const clip = m.gltf.animations.find((a) => p.anim?.test(a.name)) ?? m.gltf.animations[0];
       const act = mx.clipAction(clip); act.time = Math.random() * clip.duration; act.play(); this.mixers.push(mx);
     }
+    // phones: things out on the meadow (>30 m from the hearth) cast no sun shadow: each cascade drew every herd animal again
+    if (matchMedia('(pointer: coarse)').matches && Math.hypot(p.x - CAMP.x, p.z - CAMP.z) > 30) g.traverse((o) => { o.castShadow = false; });
     this.group.add(g); this.models.push(m);
   }
   static async load(terrain: Terrain) {
