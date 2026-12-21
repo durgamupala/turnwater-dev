@@ -21,6 +21,17 @@ for fi in np.where(band)[0]:
   for li in me.polygons[fi].loop_indices:
     u=uvd[li].uv; smp.append(PX[min(H-1,int(u.y*H)),min(W-1,int(u.x*W)),:3])
 tint=np.median(np.array(smp),0)*E('TONE','0.92')
+if os.environ.get('NAPESKIN'):
+  # short-crop nape = skin with grey stubble: face skin sample (darkened) mixed with the hair tone
+  fs=[]; 
+  for p in me.polygons:
+    w=fc[p.index]
+    if w[2]>top-0.25 and w[2]<top-0.15 and (-(w[1]-c[1]))/max(np.hypot(w[0]-c[0],w[1]-c[1]),1e-6)>0.85:
+      for li in p.loop_indices:
+        u=uvd[li].uv; fs.append(PX[min(H-1,int(u.y*H)),min(W-1,int(u.x*W)),:3])
+  sk=np.median(np.array(fs),0); hm=tint/E('TONE','0.92'); g=sk.mean()
+  sk=sk*0.75+0.25*g   # desaturate (no pink 'wound')
+  tint=(E('SKW','0.6')*sk*E('SKD','0.72')+(1-E('SKW','0.6'))*hm*0.8); print('NAPESKIN skin',sk.round(3),'tint',tint.round(3))
 if os.environ.get('RED'): tint=np.array([0.9,0.05,0.05]); print('faces low',int(low.sum()),'tint srgb',tint.round(3))
 # streak texture 512^2 (vertical short-crop streaks + fine grain), tileable
 rng=np.random.default_rng(4); N=512
@@ -59,10 +70,13 @@ for ca in me.color_attributes:
       t=float(th_(w[None])[0]); 
       if abs(t)>SPAN: return 1.0
       d=(w[2]-zcut(t))/GR; d=min(max(d,0),1); d=d*d*(3-2*d); return K+(1-K)*d
+    CT=np.array([E('CROWNR','0.9'),E('CROWNG','0.97'),1.0])
+    def g_(w):
+      v_=np.ones(3)*f_(w); k=np.clip((w[2]-(top-0.06))/0.03,0,1); return v_*(1-k+k*CT)
     if ca.domain=='CORNER':
-      for li,l in enumerate(me.loops): col[li,:3]=f_(Xw[l.vertex_index])
+      for li,l in enumerate(me.loops): col[li,:3]=g_(Xw[l.vertex_index])
     else:
-      for vi in range(len(me.vertices)): col[vi,:3]=f_(Xw[vi])
+      for vi in range(len(me.vertices)): col[vi,:3]=g_(Xw[vi])
     ca.data.foreach_set('color',col.ravel())
 # cap must sit OUTSIDE the backing body's neck (dress_body showed through as a dark lobed blob)
 from mathutils.bvhtree import BVHTree
