@@ -45,7 +45,16 @@ for k,t in enumerate(TH):
   bd=abs(np.angle(np.exp(1j*(t-FD))))
   if bd>np.radians(95): lowf[k]=min(lowf[k] if not np.isnan(lowf[k]) else 9, eb) if bd>np.radians(110) else min(lowf[k],eb+(lowf[k]-eb)*(np.radians(110)-bd)/np.radians(15)) if not np.isnan(lowf[k]) else eb
 lowf=ndimage.grey_erosion(lowf,size=5,mode='wrap')
-lowf=ndimage.gaussian_filter1d(lowf,E('LSIG','4'),mode='wrap')-E('DROP','0.012')/RS   # front edge down 1.2 cm
+lowf=ndimage.gaussian_filter1d(lowf,E('LSIG','4'),mode='wrap')-E('DROP','0.012')/RS
+# CROWN mode: wrap covers the front + top; its back edge is a clean curve over the crown
+#   covered where cos(e)cos(dth) > -K - B sin(e)  -> per column lower limit e*
+if E('CROWN','0')>0:
+  K=E('CK','0.25'); B=E('CB','0.15'); es=np.linspace(-0.6,np.pi/2-0.03,400)
+  for k_,t in enumerate(TH):
+    dth=np.angle(np.exp(1j*(t-FD))); ok_=np.cos(es)*np.cos(dth)>-K-B*np.sin(es)
+    estar=es[np.argmax(ok_)] if ok_.any() else np.pi/2-0.03
+    lowf[k_]=max(lowf[k_],estar)
+  lowf=ndimage.gaussian_filter1d(lowf,2,mode='wrap')   # front edge down 1.2 cm
 WID=int(E('WIDEN','6')); on=ndimage.binary_dilation(np.r_[on,on,on],iterations=WID)[NT:2*NT]
 if E('FULL','1')>0: on[:]=True
 # radius field over (th,el) from all scan verts (outer surface), smoothed
