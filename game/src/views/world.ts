@@ -1,6 +1,7 @@
 import { shake } from '../juice';
 import * as THREE from 'three';
 import { url } from '../assets';
+import { Campfire } from '../world/campfire';
 import { loadSky, applySky, aimSun, Meter, Look , fitFieldCamera } from '../look';
 import { Terrain } from '../world/terrain';
 import { Scatter } from '../world/scatter';
@@ -55,10 +56,19 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); scene.add(scatter.group); }
-  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); scene.add(grass.mesh); }
-  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) scene.add(litter.mesh);
+  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); grass.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); /* the fire pit and its trodden, scorched ring */ scene.add(grass.mesh); }
+  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) { litter.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); scene.add(litter.mesh); }
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, vq); if (reeds) scene.add(reeds.group);
-  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
+  const camp = q.get('camp') === '0' ? null : await Camp.load(terrain);
+  // the camp fire (world/campfire.ts): lit in the free valley walk; cold in ch1/ch4 (fire is what was cut from their past);
+  // in ch2 it is lit from the caught ember. Captures leave it out unless asked (&fire=1 lit; in ch2 &fire=catch waits for the catch).
+  const fireCh = q.get('ch') ?? '', pit = camp?.models.find((m) => m.id === 'stone_fire_pit');
+  /* CAMPFIRE_SHIPS: true once the lit fire passes its fresh close-up review; until then only ?fire=1 (or &fire=catch) shows it */
+  const CAMPFIRE_SHIPS = false;
+  const fireWanted = q.has('fire') ? q.get('fire') !== '0' : CAMPFIRE_SHIPS && !q.has('shot') && (fireCh === '' || fireCh === '2');
+  const fire = pit && fireWanted ? Campfire.inPit(pit, [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].reduce((m, [dx, dz]) => m + terrain.heightAt(CAMP.x + dx, CAMP.z + dz) / 4, 0), Math.max(...[...Array(25)].map((_, k) => terrain.heightAt(CAMP.x + ((k % 5) - 2) * 0.28, CAMP.z + (Math.floor(k / 5) - 2) * 0.28))), (x, z) => terrain.heightAt(x, z)) : null;   // the ash must cover the highest ground inside the ring
+  if (fire) { fire.set(fireCh === '2' && q.get('fire') !== '1' ? 0 : 1); scene.add(fire.group); (window as any).__fire = fire; }
+  if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
   const ctl = new Controls(renderer.domElement);
@@ -151,7 +161,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
-  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? 0, waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  let fireFilm = false;
   function update(dtReal: number) {
     powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt);
@@ -168,6 +179,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const dep0 = fly ? 0 : wet(pos.x, pos.z), slow = 1 / (1 + dep0 * 2.5);
     const nx = pos.x + (f.x * mv.y + r.x * mv.x) * slow, nz = pos.z + (f.z * mv.y + r.z * mv.x) * slow;
     if (fly || wet(nx, nz) < 1.1 || wet(nx, nz) < dep0) { pos.x = nx; pos.z = nz; }
+    if (fire) { if (!fireFilm && (window as any).__ready) { fireFilm = true; fire.loadFilm(url('fx/')); }
+      if (ch2 && ch2.state === 'caught' && fire.level === 0) fire.set(1, 2.5);   // the caught ember lights the hearth
+      fire.update(dt, look.exposureEv, camera, renderer.domElement.height * camera.projectionMatrix.elements[5] / 2, sky.ev); }
     ch1?.update(pos, dt, dtReal); ch2?.update(dt, dtReal); ch4?.update(dt, dtReal); ch5?.update(dt, dtReal); ch3?.update(dt, dtReal);
     ch7?.update(dt, dtReal); if (ch7 && ch7.lookT > 0 && ch7.lookAt) { const L = ch7.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)); ctl.yaw += d * Math.min(1, dtReal * 3.2); }
     if (ch5 && ch5.lookT > 0 && ch5.lookAt) { const L = ch5.lookAt, want = Math.atan2(-(L.x - pos.x), -(L.z - pos.z)), d = Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw));
