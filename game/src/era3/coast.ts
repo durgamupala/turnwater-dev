@@ -123,7 +123,6 @@ export class CoastChapter {
     if (!c.shot) document.body.append(c.hud, c.echoBtn); document.body.append(c.msg, c.panel);
     c.holdBtn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Hold') as HTMLElement ?? null;
     c.p = 0.06; c.placeBoat(c.p); c.drawHud(); (window as any).__COAST = COAST;
-    if (!c.shot) setTimeout(() => c.say('THE TIDE HAS TAKEN THE BOAT'), 900);
     return c;
   }
   get allFound() { return this.found.every(Boolean); }
@@ -172,6 +171,7 @@ export class CoastChapter {
     if (this.phase === 'drift') {
       if (held) { this.held += dtReal; if (this.held > 0.8 && this.echoBtn.style.display === 'none') { this.echoBtn.style.display = 'block'; this.say('HELD. NOW ECHO: SEE WHAT IT COULD BE', 4.5); } }
       else if (!this.held && !this.hinted && this.t > 3.5) { this.hinted = true; this.say('HOLD TIME', 4); }
+      if (!this.opened && this.t > 0.6) { this.opened = true; if (!this.shot) this.say('THE TIDE HAS TAKEN THE BOAT', 3); }
       if (this.holdBtn) this.holdBtn.style.boxShadow = !this.held && this.t > 3.5 ? `0 0 ${12 + 10 * Math.sin(tr * 5)}px #ffd27a` : '';
       if (this.echoBtn.style.display !== 'none') this.echoBtn.style.boxShadow = !this.echoed ? `0 0 ${12 + 10 * Math.sin(tr * 5)}px #ffd27a` : '';
       if (this.rewindT >= 0) { this.rewindT += dtReal; const k = Math.min(1, this.rewindT / 2.2); this.p = this.rewindFrom + (0.3 - this.rewindFrom) * (k * k * (3 - 2 * k)); if (k >= 1) this.rewindT = -1; }
@@ -206,7 +206,7 @@ export class CoastChapter {
     const P = COAST.sail, f = s * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), u = f - i;
     const a = P[i], b = P[i + 1]; return [new THREE.Vector3(a[0] + (b[0] - a[0]) * u, 0, a[1] + (b[1] - a[1]) * u), Math.atan2(b[0] - a[0], b[1] - a[1])];
   }
-  private completed = false; private hinted = false;
+  private completed = false; private hinted = false; private opened = false;
   private complete() { if (this.completed) return; this.completed = true; dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e3c1', outcome: this.outcome ?? undefined } })); }
   private finish(lines: string[]) { this.phase = 'end'; this.echoBtn.style.display = 'none'; this.hud.innerHTML = '';
     dispatchEvent(new CustomEvent('tw:fade', { detail: { lines, ms: 2200 } }));
