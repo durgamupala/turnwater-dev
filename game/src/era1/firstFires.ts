@@ -35,7 +35,7 @@ export class FirstFiresChapter {
   group = new THREE.Group(); jobs: Job[] = []; need: Need = 'shelter'; clock = CLOCK; phase: 'crane' | 'build' | 'card' | 'snow' | 'done' = 'crane';
   family: boolean | null = null; lastDay: 'shelter' | 'food' | null = null; foodBonus = 0; outcome = '';
   /** strategy camera: focus point on the ground, distance, yaw; the crane shot blends from the camp to it */
-  F = new THREE.Vector3(CAMP.x, 0, CAMP.z); D = 48; yaw = 0.6; private pitch = 0.62; private crane = 0; private craneFrom = { eye: new THREE.Vector3(), at: new THREE.Vector3() };
+  F = new THREE.Vector3(CAMP.x, 0, CAMP.z); D = 48; yaw = 0.6; private pitch = 0.62; private crane = 0; private craneT0 = 0; private craneFrom = { eye: new THREE.Vector3(), at: new THREE.Vector3() };
   camera: THREE.PerspectiveCamera | null = null; private dust = new Dust(); private t = 0; private occupied: THREE.Vector3[] = []; private seen = new Set<string>();
   private ui = document.createElement('div'); private hud = document.createElement('div'); private hudKey = ''; private first = document.createElement('div'); private firstT = 0;
   private msg = document.createElement('div'); private msgT = 0; private chips: Record<Need, HTMLButtonElement> = {} as any; private snow: THREE.Points | null = null; private snowK = 0; private endT = -1;
@@ -150,7 +150,7 @@ export class FirstFiresChapter {
     this.t += dtReal; const e = Math.pow(2, -this.ev());
     if (this.msgT > 0 && (this.msgT -= dtReal) <= 0) this.msg.style.opacity = '0';
     if (this.firstT > 0 && (this.firstT -= dtReal) <= 0) { this.first.style.opacity = '0'; this.first.style.transform = 'translate(-50%,-20px)'; }
-    if (this.phase === 'crane') { this.crane = Math.min(1, this.crane + dtReal / 5.5); if (this.crane >= 1) { this.phase = 'build'; this.say('MARK WHAT THE BAND NEEDS. THEY WILL WORK OUT HOW', 3.4); } }
+    if (this.phase === 'crane') { const now = performance.now(); this.craneT0 ||= now; this.crane = Math.min(1, Math.max(this.crane + dtReal / 5.5, (now - this.craneT0) / 5500));   /* wall-clock: a slow device still gets its HUD 5.5 s in */ if (this.crane >= 1) { this.phase = 'build'; this.say('MARK WHAT THE BAND NEEDS. THEY WILL WORK OUT HOW', 3.4); } }
     this.ui.style.opacity = this.phase === 'build' || this.phase === 'card' ? '1' : '0'; this.ui.style.pointerEvents = this.phase === 'build' ? 'auto' : 'none';
     if (this.phase === 'build') {
       this.clock = Math.max(0, this.clock - dt);
