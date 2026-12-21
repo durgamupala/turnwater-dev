@@ -18,6 +18,7 @@ import { RootChapter } from '../era1/root';
 import { LessonChapter } from '../era1/lesson';
 import { SparkChapter } from '../era1/spark';
 import { valleySound } from '../audio/scene';
+import { ultra, ULTRA_Q } from '../tier';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -45,12 +46,12 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     const d = sky.data, sinEl = Math.sin(THREE.MathUtils.degToRad(Math.max(0, d.sun_elevation_deg)));
     water.bank.value.setRGB(...([0, 1, 2].map((c) => [0.07, 0.085, 0.04][c] * (d.sun_irradiance_rgb[c] * sinEl * 0.5 + d.sky_irradiance_rgb[c]) / Math.PI) as [number, number, number]));
   }
-  const phone = matchMedia('(pointer: coarse)').matches; const lowQ = Number(q.get('q') ?? (phone ? 0.35 : 1)) < 0.5;
-  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: Number(q.get('q') ?? (phone ? 0.35 : 1)), renderer: q.get('imp') === '0' ? undefined : renderer });
+  const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
+  const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer });
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(scatter.group); }
-  const grass = q.get('blades') === '0' ? null : new Grass(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
-  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (litter) scene.add(litter.mesh);
-  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, Number(q.get('q') ?? (phone ? 0.35 : 1))); if (reeds) scene.add(reeds.group);
+  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }); scene.add(grass.mesh); }
+  const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) scene.add(litter.mesh);
+  const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, vq); if (reeds) scene.add(reeds.group);
   const camp = q.get('camp') === '0' ? null : await Camp.load(terrain); if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
@@ -64,7 +65,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (/storm/.test(sky.time)) meter.target = 0.3;   // a storm reads dark: metering it to field grey made it an overcast noon
   terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos);
   // cascaded sun shadows (?csm=0 = the old single fitted map)
-  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : 2048 });
+  const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : ultra() ? 640 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : ultra() ? 4096 : 2048 });
   shadows?.register(scene); let reg = 0;
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
   syncSky();

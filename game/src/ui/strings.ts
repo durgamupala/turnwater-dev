@@ -5,7 +5,7 @@ const en = {
   play: 'Play', continue: 'Continue', chapters: 'Chapters', settings: 'Settings', credits: 'Credits', install: 'Add to Home Screen',
   back: 'Back', close: 'Close', resume: 'Resume', restart: 'Restart chapter', quit: 'Quit to title', paused: 'Paused',
   loading: 'Loading', building: 'Building the world', cancel: 'Cancel', left: 'left',
-  graphics: 'Graphics', g_auto: 'Auto', g_low: 'Low', g_medium: 'Medium', g_high: 'High',
+  graphics: 'Graphics', g_auto: 'Auto', g_low: 'Low', g_medium: 'Medium', g_high: 'High', g_ultra: 'Ultra (4K)',
   g_note: 'Lower settings load faster and keep phones cool. Applies from the next scene start.',
   audio: 'Audio', master: 'Master', music: 'Music', effects: 'Effects',
   controls: 'Controls', lookSpeed: 'Look speed', invertY: 'Invert look up/down', hints: 'Show tips on first play', resetHints: 'Show all tips again',

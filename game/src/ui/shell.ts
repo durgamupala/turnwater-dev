@@ -127,7 +127,7 @@ function openSettings(onClose?: () => void) {
   const rng = (k: keyof Settings, min: number, max: number, step: number) => `<input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}">`;
   const tog = (k: keyof Settings) => `<label class="tog"><input type="checkbox" data-k="${k}"${s[k] ? ' checked' : ''}><i></i></label>`;
   const c = sheet('settings', `<h2>${t('settings')}</h2>
-    <section><h3>${t('graphics')}</h3>${seg('graphics', [['auto', t('g_auto')], ['low', t('g_low')], ['medium', t('g_medium')], ['high', t('g_high')]])}<p class="note">${t('g_note')}</p></section>
+    <section><h3>${t('graphics')}</h3>${seg('graphics', [['auto', t('g_auto')], ['low', t('g_low')], ['medium', t('g_medium')], ['high', t('g_high')], ...(matchMedia('(pointer: coarse)').matches ? [] : [['ultra', t('g_ultra')] as [string, string]])])}<p class="note">${t('g_note')}</p></section>
     <section><h3>${t('audio')}</h3>
       <div class="row"><span>${t('master')}</span>${rng('master', 0, 1, 0.05)}</div>
       <div class="row"><span>${t('music')}</span>${rng('music', 0, 1, 0.05)}</div>
