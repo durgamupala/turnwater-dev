@@ -35,6 +35,13 @@ export const STORY: Record<string, Story> = {
       : o === 'clay_pit' ? { title: 'The bowls came out hard', body: 'The fire in the clay pit was dead by morning, but the bowls had baked hard as stone. The band can carry water now.' }
       : { title: 'The old tree burned', body: 'The old tree went up like a torch and lit the whole valley. Everyone saw what fire can do. Now they are afraid of it, and they want it.' },
   },
+  e3c1: {
+    intro: ['Era III, the Bronze Tide. Five thousand years before Highward.', 'Ama\u2019s people live by the sea now. They cast bronze, and they row.',
+      'Tonight the ebb has torn their only boat off the shingle. Hold the tide. Then look at what the boat could become.'],
+    next: null, done: 'Era III opening complete',
+    end: (o) => o === 'strip' ? { title: 'The first sail', body: 'They broke up the old boat to build the new one. A hide sail on a straight pine: the wind does the rowing now, and the far islands are a day away. Every coast on Veyra is closer tonight.' }
+      : { title: 'The oars are enough', body: 'They kept the boat and pulled it high. The ship that isn\u2019t yet still waits in the Echo. Someone will build it, in this age or the next.' },
+  },
 };
 const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
 

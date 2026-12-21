@@ -1,0 +1,42 @@
+{
+ "res": 2049,
+ "size_m": 4000.0,
+ "cell_m": 1.953125,
+ "height_min_m": -15.03893480494158,
+ "height_max_m": 237.60546843178463,
+ "layers": "R meadow (leafy_grass) G dry (sparse_grass) B mud/riverbank (brown_mud_02) A rock (rocky_terrain_02)",
+ "source": {
+  "lat": 56.085,
+  "lon": -5.555
+ },
+ "attribution": "produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+ "terrain_gate": {
+  "slope_p50": 3.0,
+  "slope_p90": 18.7,
+  "channel_share": 0.0019,
+  "holes": 0.0,
+  "wood_share": 0.291,
+  "issues": [
+   "drainage not channelised (channel share 0.002)"
+  ],
+  "verdict": "FIX"
+ },
+ "up": 2,
+ "water": {
+  "channels": "rivers >= 0.5",
+  "width_m": [
+   3,
+   7
+  ],
+  "trunk_width_m": 26.0,
+  "trunk_cells": 0,
+  "wet_share": 0.3536,
+  "files": "water.bin uint16 (0 dry, else level*65534/(max-min)+1), flow.bin int8 xz*127"
+ },
+ "sea": {
+  "level_m": 15.03893480494158,
+  "cells": 1482355,
+  "share": 0.353,
+  "max_depth_m": 14.0
+ }
+}

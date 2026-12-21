@@ -33,7 +33,7 @@ export class Water {
     const w = new Water(); w.terrain = t; const info = t.info as any; if (!info.water) return w;
     void base; if (!t.water || !t.flow) return w;
     const L = t.water, F = t.flow; const CHUNK = t.CHUNK; const R = info.res, c = info.cell_m, k = (info.height_max_m - info.height_min_m) / 65534;
-    const ripple = rippleTexture();
+    const ripple = rippleTexture(); const seaQ = info.sea ? Math.round(info.sea.level_m / (info.height_max_m - info.height_min_m) * 65534) + 1 : 0;
     const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.035, 0.032, 0.022), roughness: 0.04, metalness: 0, ior: 1.33, specularIntensity: 1, transparent: true, vertexColors: true, depthWrite: true });   // depth: SSAO and fog read the depth buffer; without it they saw the carved bed under the water (dark terrace bands across the river)
     m.userData.ripple = ripple;
     m.onBeforeCompile = (sh) => {
@@ -77,6 +77,7 @@ export class Water {
       };
       for (let j = cz * CHUNK; j < Math.min((cz + 1) * CHUNK, R - 1); j++) for (let i = cx * CHUNK; i < Math.min((cx + 1) * CHUNK, R - 1); i++) {
         const a = j * R + i; if (!L[a] || !L[a + 1] || !L[a + R] || !L[a + R + 1]) continue;
+        if (seaQ && (L[a] === seaQ || L[a + 1] === seaQ || L[a + R] === seaQ || L[a + R + 1] === seaQ)) continue;   // open sea: one coarse plane (src/world/sea.ts)
         const v0 = vtx(i, j), v1 = vtx(i + 1, j), v2 = vtx(i, j + 1), v3 = vtx(i + 1, j + 1); idx.push(v0, v2, v1, v1, v2, v3);
       }
       if (!idx.length) continue;
