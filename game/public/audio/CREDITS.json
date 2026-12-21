@@ -15,7 +15,7 @@
    "notes": "Original composition; performed with VSCO 2 Community Edition orchestral samples (Versilian Studios, CC0 1.0) and the FluidR3_GM SoundFont (Frank Wen, MIT) for harp/celesta/flute; own mixing and reverb"
   },
   {
-   "file": "sfx/power_hold.mp3, power_hold_loop.mp3, power_release.mp3, power_echo.mp3, unmake.mp3, lightning_crack.mp3, ui_click.mp3, ui_confirm.mp3, ui_back.mp3",
+   "file": "sfx/power_hold.mp3, power_hold_loop.mp3, power_release.mp3, power_echo.mp3, unmake.mp3, ui_click.mp3, ui_confirm.mp3, ui_back.mp3",
    "title": "Time powers, the Unmaking, UI",
    "author": "Wavecairn Games (own synthesis)",
    "licence": "Owned by Wavecairn Games",
@@ -32,7 +32,8 @@
    "file": "sfx/boom.mp3",
    "title": "Low hit",
    "author": "Wavecairn Games (own synthesis)",
-   "licence": "Owned by Wavecairn Games"
+   "licence": "Owned by Wavecairn Games",
+   "notes": "36 Hz sine hit with saturated 150-900 Hz harmonics and a short band-passed knock (audible on phone speakers)"
   },
   {
    "file": "sfx/ox_1-4.mp3 (and the distant lows in amb/herd.mp3)",
@@ -40,6 +41,13 @@
    "author": "Wavecairn Games (own synthesis)",
    "licence": "Owned by Wavecairn Games",
    "notes": "Source-filter synthesis, no samples"
+  },
+  {
+   "file": "sfx/lightning_crack.mp3",
+   "title": "Lightning crack",
+   "author": "Wavecairn Games (own synthesis)",
+   "licence": "Owned by Wavecairn Games",
+   "notes": "Synthesised stepped-leader ticks and tearing crack (tools/audio/fix_sound.py crack); low body = first 1.2 s of sfx/thunder_close.mp3 (Rain + Long Thunder by WuxiaScrub, CC0 1.0), low-passed 900 Hz"
   }
  ],
  "third_party": [
@@ -408,6 +416,18 @@
    "edits": "strike at 21.5 s excerpt, 8 s, crack band emphasised"
   },
   {
+   "file": "sfx/lightning_crack.mp3",
+   "source_url": "https://opengameart.org/content/rain-long-thunder",
+   "title": "Rain + Long Thunder",
+   "author": "WuxiaScrub",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_files": [
+    "rain-thunder.ogg"
+   ],
+   "edits": "first 1.2 s of the thunder onset, low-passed 900 Hz, under a synthesised crack"
+  },
+  {
    "file": "sfx/thunder_far.mp3",
    "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
    "title": "100 CC0 SFX #2",
@@ -480,7 +500,7 @@
    "edits": "ignition + flame whoosh + fire bed swell"
   },
   {
-   "file": "sfx/tram_loop.mp3",
+   "file": "amb/tram_loop.mp3",
    "source_url": "https://opengameart.org/content/30-cc0-sfx-loops",
    "title": "30 CC0 SFX loops",
    "author": "rubberduck",
@@ -493,7 +513,7 @@
    "edits": "wheel roll + motor hum + band-passed whine, 10 s"
   },
   {
-   "file": "sfx/tram_loop.mp3",
+   "file": "amb/tram_loop.mp3",
    "source_url": "https://opengameart.org/content/100-cc0-sfx-2",
    "title": "100 CC0 SFX #2",
    "author": "rubberduck",
@@ -593,7 +613,7 @@
    "file": "sfx/horse_4.mp3, amb/herd.mp3",
    "source_url": "https://commons.wikimedia.org/wiki/File%3AWiehern.ogg",
    "title": "Wiehern.ogg",
-   "author": "H\u00fc (Wikimedia Commons user)",
+   "author": "Hü (Wikimedia Commons user)",
    "licence": "Public domain",
    "licence_url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
    "edits": "trimmed, high-pass"
