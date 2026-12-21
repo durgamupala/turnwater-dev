@@ -56,7 +56,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // the camp fire (world/campfire.ts): lit in the free valley walk; cold in ch1/ch4 (fire is what was cut from their past);
   // in ch2 it is lit from the caught ember. Captures leave it out unless asked (&fire=1 lit; in ch2 &fire=catch waits for the catch).
   const fireCh = q.get('ch') ?? '', pit = camp?.models.find((m) => m.id === 'stone_fire_pit');
-  const fireWanted = q.has('fire') ? q.get('fire') !== '0' : !q.has('shot') && (fireCh === '' || fireCh === '2');
+  /* CAMPFIRE_SHIPS: true once the lit fire passes its fresh close-up review; until then only ?fire=1 (or &fire=catch) shows it */
+  const CAMPFIRE_SHIPS = false;
+  const fireWanted = q.has('fire') ? q.get('fire') !== '0' : CAMPFIRE_SHIPS && !q.has('shot') && (fireCh === '' || fireCh === '2');
   const fire = pit && fireWanted ? Campfire.inPit(pit, [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].reduce((m, [dx, dz]) => m + terrain.heightAt(CAMP.x + dx, CAMP.z + dz) / 4, 0), Math.max(...[...Array(25)].map((_, k) => terrain.heightAt(CAMP.x + ((k % 5) - 2) * 0.28, CAMP.z + (Math.floor(k / 5) - 2) * 0.28))), (x, z) => terrain.heightAt(x, z)) : null;   // the ash must cover the highest ground inside the ring
   if (fire) { fire.set(fireCh === '2' && q.get('fire') !== '1' ? 0 : 1); scene.add(fire.group); (window as any).__fire = fire; }
   if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
