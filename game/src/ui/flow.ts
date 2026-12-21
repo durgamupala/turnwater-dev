@@ -42,6 +42,13 @@ export const STORY: Record<string, Story> = {
     end: (o) => o === 'past' ? { title: 'Hidden in the past', body: 'The idea sank into the valley\u2019s oldest ground, back toward Ama\u2019s fire. The line was never cut: the train ran on. But the gears are no longer hers. Every age after Ama grew up with them, and nobody remembers who first thought of them.' }
       : { title: 'Hidden in the future', body: 'The idea rose to Highward, thousands of years ahead, where the Unturner was not looking. The line came apart into the old cart road, and the train stood still as three carts. The idea survives, but this age will wait a long time for steam.' },
   },
+  e5: {
+    intro: ['The age of bright wire.', 'The same valley, thousands of years on. Wires hum in the towns; on the east crest stands a machine nobody has flown.',
+      'The Unturner is cutting the threads of this age. Fly her before her thread is cut.'],
+    next: null, done: 'Era V \u00b7 The Unbuilt Machine',
+    end: (o) => o === 'daring' ? { title: 'She rode the wind', body: 'The long wings flew, and the valley saw a person ride the air on purpose. The daring design is the one they will copy. It will break bones before it teaches them.' }
+      : { title: 'A short, safe hop', body: 'The short wings came down gently in the meadow. Nobody was hurt, and nobody was amazed. The machine will be improved slowly and carefully, and flight will take a generation longer to come.' },
+  },
 };
 const LAUNCH_END = 'Chapter 3 and the Night of Torches come next. The choice you made in the storm carries into them.';
 

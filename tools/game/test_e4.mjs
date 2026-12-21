@@ -1,4 +1,4 @@
-// e4 play-through at phone size (390x844 touch): node tools/game/test_e4.mjs past|future [outprefix] [extraQuery] [w h]; vite on :5174 (edit the port). Taps the real pins, prints state per beat, counts page+console errors.
+// e4 play-through at phone size (390x844 touch): node tools/game/test_e4.mjs past|future [outprefix] [extraQuery] [w h]; vite on :5173 (PORT env to change). Taps the real pins, prints state per beat, counts page+console errors.
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [choice = 'past', out = '/tmp/e4/p', extra = '', W = '390', H = '844'] = process.argv.slice(2); const mob = +W < +H;
@@ -6,7 +6,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const ctx = await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: 1, isMobile: mob, hasTouch: mob });
 const p = await ctx.newPage(); const errs = [];
 p.on('pageerror', (e) => errs.push('PAGE ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-await p.goto('http://localhost:5174/?s=e4&nostory' + extra);
+await p.goto('http://localhost:' + (process.env.PORT ?? '5173') + '/?s=e4&nostory' + extra);
 await p.waitForFunction(() => window.__ready && window.__e4, null, { timeout: 400000 });
 console.log('loadedMB', await p.evaluate(() => ((window.__loadedAtReady ?? 0) / 1e6).toFixed(1))); await p.evaluate(() => { window.__done = null; addEventListener('tw:complete', (e) => { window.__done = e.detail; }); });
 const snap = async (n) => { await p.screenshot({ path: `${out}_${n}.png`, timeout: 300000 }); const st = await p.evaluate(() => { const e = window.__e4; return { t: +e.t.toFixed(1), front: +e.front.toFixed(1), train: +e.trainS.toFixed(1), contact: e.contact, unT: +(e.unT ?? 0).toFixed(2), found: e.found, aim: e.aim, hidden: e.hidden }; }); console.log(n, JSON.stringify(st)); };
