@@ -130,6 +130,10 @@ if SFL:
   S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['side_floor_cut'] = int((_first < S.shape[1]).sum()); rep['side_floor_dropped'] = int((~_ok).sum())
   tg = np.gradient(S, axis=1); tg /= np.maximum(np.linalg.norm(tg, axis=2, keepdims=True), 1e-9)
   out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+RFL = opt('--root-floor', '')   # elder 21 Dec: no cards rooted below this z (clean short-back edge; the shell carries the nape)
+if RFL:
+  _ok = S[:, 0, 2] > float(RFL); S, H, tg = S[_ok], H[_ok], tg[_ok]; Mr = len(S); rep['root_floor_dropped'] = int((~_ok).sum())
+  out = S - hc; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
 side = np.cross(tg, out); side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9); nrm = np.cross(side, tg)
 WID = float(opt('--width', str(CW if '--style' in A else 0.0165))) * float(opt('--wmul', '1')) * np.random.default_rng(3).uniform(0.85, 1.2, (Mr, 1, 1))
 L = np.linalg.norm(np.diff(S, axis=1), axis=2).sum(1); rep['rings'] = Mr; rep['len_mm_p50'] = round(float(np.median(L)) * 1000, 1)
