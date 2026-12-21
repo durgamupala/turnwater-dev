@@ -341,11 +341,16 @@ if BT0:
   for p_ in bme.polygons: p_.use_smooth = True   # flat faces read as faceted paper cards (v7s review)
   cb = bpy.data.objects.new('hide_coat_ama_long_cuffband', bme); bpy.context.scene.collection.objects.link(cb); bme.materials.append(coat.data.materials[0])
   # weights: average of the 6 nearest scan vertices
-  gn = {g.index: g.name for g in so.vertex_groups}; _, nn = skd.query(np.array(Vs), k=6); acc = {}
+  # DRESS_BAND_WSRC=dress_body: take weights from the D body (a scan whose arms were classed as cloth has no wrist
+  # verts left; nearest scan verts were then torso verts and the band floated off the posed wrist - Jade j1)
+  wso, wkd = so, skd
+  if E('DRESS_BAND_WSRC', '') == 'dress_body' and _do is not None:
+    wso = _do; wkd = _KD(np.array([_do.matrix_world @ v.co for v in _do.data.vertices]))
+  gn = {g.index: g.name for g in wso.vertex_groups}; _, nn = wkd.query(np.array(Vs), k=6); acc = {}
   for vi, row in enumerate(nn):
     wd = {}
     for si in row:
-      for g in so.data.vertices[int(si)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 6
+      for g in wso.data.vertices[int(si)].groups: wd[gn[g.group]] = wd.get(gn[g.group], 0) + g.weight / 6
     HT_ = ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')   # band ends at the hand head: hand weights twisted/folded it
     hw = sum(v_ for n_, v_ in wd.items() if any(t in n_ for t in HT_)); tot = sum(wd.values())
     if 0 < hw < tot: wd = {n_: v_ * tot / (tot - hw) for n_, v_ in wd.items() if not any(t in n_ for t in HT_)}

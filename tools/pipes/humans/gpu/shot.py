@@ -30,4 +30,13 @@ cam.rotation_euler = (f - c).to_track_quat('-Z', 'Y').to_euler(); sc.cycles.samp
 for loc, e in (((-1.0, -1.5, 2.2), 150), ((1.2, -1.0, 1.8), 60), ((0.3, 1.5, 2.0), 80)):
   l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = 1.5; l.location = Vector(loc) + Vector((f.x, f.y, 0)); sc.collection.objects.link(l)
   l.rotation_euler = (f - l.location).to_track_quat('-Z', 'Y').to_euler()
+if os.environ.get('SHOT_PROBE'):   # SHOT_PROBE="px,py;px,py": raycast render pixels, print the mesh + world point hit (no render)
+  bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); R = sc.render; RW, RH = R.resolution_x, R.resolution_y
+  fr = [cam.matrix_world @ v for v in cam.data.view_frame(scene=sc)]   # tr, br, bl, tl
+  for pp in os.environ['SHOT_PROBE'].split(';'):
+    px, py = [float(t) for t in pp.split(',')]; u, v = px / RW, py / RH
+    top_ = fr[3] + (fr[0] - fr[3]) * u; bot_ = fr[2] + (fr[1] - fr[2]) * u; tgt = top_ + (bot_ - top_) * v
+    hit, loc, nor, fi, ob, _ = sc.ray_cast(dg, cam.location, (tgt - cam.location).normalized())
+    print('PROBE', pp, ob.name if hit else None, [round(x, 3) for x in loc] if hit else None, fi)
+  os._exit(0)
 sc.render.filepath = out; bpy.ops.render.render(write_still=True); os._exit(0)
