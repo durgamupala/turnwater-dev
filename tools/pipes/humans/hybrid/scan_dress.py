@@ -1090,7 +1090,8 @@ for m in bpy.data.materials:
       bc.default_value = (*rgb, 1)
     rl = bs.inputs['Roughness']
     for l in list(rl.links): nt.links.remove(l)
-    rl.default_value = 0.62
+    rl.default_value = float(E('DRESS_HIDE_ROUGH', E('DRESS_ROUGH', '0.62')) if 'hide' in m.name else E('DRESS_ROUGH', '0.62'))   # factory 21 Dec: leggings sheen read as tights
+    if 'Sheen Weight' in bs.inputs and E('DRESS_HIDE_ROUGH', '') and 'hide' in m.name: bs.inputs['Sheen Weight'].default_value = 0.0
     for nd in nt.nodes:
       if nd.type == 'NORMAL_MAP': nd.inputs['Strength'].default_value = float(E('DRESS_SHOE_NMAP' if SHOE_M else 'DRESS_NMAP', E('DRESS_NMAP', '0.3')))
     if SHOE_M: rl.default_value = float(E('DRESS_SHOE_ROUGH', '0.62'))
