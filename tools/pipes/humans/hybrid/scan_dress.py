@@ -479,7 +479,7 @@ if E('DRESS_NECKWRAP', '0') == '1':
   hgi = {g.index for g in so_.vertex_groups if g.name == 'Head'}; hw = np.zeros(len(sc_))
   for v in so_.data.vertices: hw[v.index] = sum(g.weight for g in v.groups if g.group in hgi)
   t_s = (sc_ - h) @ ax / L; r_s = np.linalg.norm(sc_ - (h + np.outer(t_s * L, ax)), axis=1)
-  gone = (t_s > T0) & (t_s < float(E('DRESS_NECKWRAP_T1F', '1.05')) + 0.02) & (r_s < 0.12) & (hw < float(E('DRESS_NECKWRAP_HEADW', '0.6')))
+  gone = (t_s > T0) & (t_s < float(E('DRESS_NECKWRAP_T1F', '1.05')) + 0.02) & (r_s < float(E('DRESS_NECKWRAP_RMAX', '0.12'))) & (hw < float(E('DRESS_NECKWRAP_HEADW', '0.6')))
   _b = bmesh.new(); _b.from_mesh(so_.data); _b.verts.ensure_lookup_table()
   _b.faces.ensure_lookup_table(); dfs = [f for f in _b.faces if all(gone[v.index] for v in f.verts)]
   _gone = np.zeros(len(_b.faces), bool); _gone[[f.index for f in dfs]] = True
@@ -488,7 +488,7 @@ if E('DRESS_NECKWRAP', '0') == '1':
   print('DRESS neck wrap: scan throat faces cut', len(dfs), flush=True)
   for bo_ in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith('_back')]:   # the rig's ragged neck backing flaps stood out through the wrap
     Mb = np.array(bo_.matrix_world); bc_ = np.empty(len(bo_.data.vertices) * 3); bo_.data.vertices.foreach_get('co', bc_); bc_ = bc_.reshape(-1, 3) @ Mb[:3, :3].T + Mb[:3, 3]
-    tb = (bc_ - h) @ ax / L; rb = np.linalg.norm(bc_ - (h + np.outer(tb * L, ax)), axis=1); gb_ = (tb > T0) & (tb < float(E('DRESS_NECKWRAP_T1F', '1.05')) + 0.02) & (rb < 0.12)
+    tb = (bc_ - h) @ ax / L; rb = np.linalg.norm(bc_ - (h + np.outer(tb * L, ax)), axis=1); gb_ = (tb > T0) & (tb < float(E('DRESS_NECKWRAP_T1F', '1.05')) + 0.02) & (rb < float(E('DRESS_NECKWRAP_RMAX', '0.12')))
     _b = bmesh.new(); _b.from_mesh(bo_.data); _b.verts.ensure_lookup_table(); dfb = [f for f in _b.faces if all(gb_[v.index] for v in f.verts)]
     bmesh.ops.delete(_b, geom=dfb, context='FACES'); _b.to_mesh(bo_.data); _b.free(); bo_.data.update(); print('DRESS neck wrap: backing faces cut', bo_.name, len(dfb), flush=True)
   # JAW BRIDGE (DRESS_JAW_BRIDGE_MM, band man 21 Dec): the scan face ends in a cut rim along the jaw that floats over the D
@@ -599,6 +599,71 @@ if E('DRESS_MOC', '0') == '1':
   if sh is not None:
     AM = arm.matrix_world; M = np.array(sh.matrix_world)
     co = np.empty(len(sh.data.vertices) * 3); sh.data.vertices.foreach_get('co', co); SP = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    # flat tread (reviewer v9k: 'lumpy rounded sole, rocks on one point'): per foot, squash the bottom DRESS_MOC_FLAT_MM band
+    # toward the lowest point, smoothly (continuous value and slope at FB)
+    FB = float(E('DRESS_MOC_FLAT_MM', '0')) / 1000
+    if FB > 0:
+      _cx0 = float((AM @ arm.data.bones['pelvis'].head_local).x)
+      for sgn in (1, -1):
+        sm_ = (SP[:, 0] - _cx0) * sgn > 0
+        if sm_.sum() < 50: continue
+        z0 = float(SP[sm_, 2].min()); dz_ = SP[:, 2] - z0; low = sm_ & (dz_ < FB)
+        x_ = dz_[low] / FB; SP[low, 2] = z0 + dz_[low] * (0.15 + 0.85 * x_ * x_ * (3 - 2 * x_))   # z' = z*(.15+.85 smoothstep): flat near 0, meets z with slope 1 at FB
+    # snug shaft (reviewer v9k: 'wide straight tube, much wider than the ankle' = bootie): pull the shaft in radially toward
+    # the calf axis by DRESS_MOC_SHAFT_K, fading in from DRESS_MOC_SHAFT_Z0 to Z1 cm above the sole
+    SK = float(E('DRESS_MOC_SHAFT_K', '1'))
+    if SK < 1:
+      _cx1 = float((AM @ arm.data.bones['pelvis'].head_local).x); z0s = float(E('DRESS_MOC_SHAFT_Z0', '3')) / 100; z1s = float(E('DRESS_MOC_SHAFT_Z1', '5.5')) / 100
+      for sd_ in ('l', 'r'):
+        ca_ = np.array(AM @ arm.data.bones['calf_' + sd_].tail_local); fx_ = float((AM @ arm.data.bones['foot_' + sd_].head_local).x)
+        sm_ = np.abs(SP[:, 0] - fx_) < 0.09
+        if sm_.sum() < 50: continue
+        zb_ = float(SP[sm_, 2].min()); h_ = SP[:, 2] - zb_; t_ = np.clip((h_ - z0s) / max(1e-4, z1s - z0s), 0, 1); t_ = t_ * t_ * (3 - 2 * t_)
+        k_ = 1 - (1 - SK) * t_
+        SP[sm_, 0] = ca_[0] + (SP[sm_, 0] - ca_[0]) * k_[sm_]; SP[sm_, 1] = ca_[1] + (SP[sm_, 1] - ca_[1]) * k_[sm_]
+        # the leggings' bottom (under the shaft) follows the same pull, else it stood out as a dark lip under the flap
+        for lo_ in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('hide_leggings')]:
+          Ml = np.array(lo_.matrix_world); lc = np.empty(len(lo_.data.vertices) * 3); lo_.data.vertices.foreach_get('co', lc); LP = lc.reshape(-1, 3) @ Ml[:3, :3].T + Ml[:3, 3]
+          lm_ = np.abs(LP[:, 0] - fx_) < 0.09; hl_ = LP[:, 2] - zb_
+          tl_ = np.clip((hl_ - z0s) / max(1e-4, z1s - z0s), 0, 1); tl_ = tl_ * tl_ * (3 - 2 * tl_)
+          # back to full size above the shoe top, measured at the leg vert's own angle round the calf axis (the top is not level:
+          # one max-z top left the pulled step bare above the lower back of the shaft = dark notch); a long fade pulled the legging inside the leg skin
+          an_s = np.arctan2(SP[sm_, 1] - ca_[1], SP[sm_, 0] - ca_[0]); bs_ = ((an_s + np.pi) / (2 * np.pi) * 36).astype(int) % 36
+          tb_ = np.full(36, float(SP[sm_, 2].max()) - zb_); hz_s = SP[sm_, 2] - zb_
+          for b_ in range(36):
+            q_ = bs_ == b_
+            if q_.any(): tb_[b_] = hz_s[q_].max()
+          tb_ = np.minimum(tb_, np.maximum(np.roll(tb_, 1), np.roll(tb_, -1)))   # one stray high vert (tie end) never sets a bin
+          an_l = np.arctan2(LP[:, 1] - ca_[1], LP[:, 0] - ca_[0]); top_ = tb_[((an_l + np.pi) / (2 * np.pi) * 36).astype(int) % 36] - float(E('DRESS_MOC_LEG_DROP_CM', '0')) / 100
+          fo_ = np.clip(1 - (hl_ - top_) / float(E('DRESS_MOC_LEG_FADE_CM', '3')) * 100, 0, 1); fo_ = fo_ * fo_ * (3 - 2 * fo_)
+          kl_ = 1 - (1 - SK) * tl_ * fo_
+          # never pull the legging into the leg (a long fade put D skin through it = dark patches; a short one left a
+          # kink = dark wedges above the shoe). One scale per (angle, height) cell keeps both solidify shells in order.
+          LGAP = float(E('DRESS_MOC_LEG_GAP_MM', '0')) / 1000
+          if LGAP > 0:
+            if globals().get('_dbv') is None:
+              _dbo = next(o for o in bpy.data.objects if o.name == 'dress_body'); _t = _dbo.data.copy(); _t.transform(_dbo.matrix_world)
+              _db = bmesh.new(); _db.from_mesh(_t); bpy.data.meshes.remove(_t); _dbv = _BT.FromBMesh(_db)
+            q_ = np.nonzero(lm_ & (kl_ < 0.9999))[0]
+            if len(q_):
+              from mathutils import Vector as _Vq
+              d2 = LP[q_, :2] - ca_[:2]; rr_ = np.linalg.norm(d2, axis=1) + 1e-9; d2 = d2 / rr_[:, None]
+              need_ = np.zeros(len(q_))
+              for j_, i_ in enumerate(q_):
+                h_ = _dbv.ray_cast(_Vq((ca_[0], ca_[1], LP[i_, 2])), _Vq((d2[j_, 0], d2[j_, 1], 0.0)), 0.2)
+                if h_[0] is not None: need_[j_] = (h_[3] + LGAP) / rr_[j_]
+              ab_ = ((np.arctan2(d2[:, 1], d2[:, 0]) + np.pi) / (2 * np.pi) * 48).astype(int) % 48; zb2 = np.clip(((LP[q_, 2] - zb_) / 0.005).astype(int), 0, 59)
+              Gk = np.zeros((60, 48)); np.maximum.at(Gk, (zb2, ab_), need_)
+              from scipy.ndimage import maximum_filter as _mf, uniform_filter as _uf
+              Gk = _uf(_mf(Gk, size=(3, 5), mode=('nearest', 'wrap')), size=(3, 5), mode=('nearest', 'wrap'))
+              kl_[q_] = np.minimum(1.0, np.maximum(kl_[q_], Gk[zb2, ab_]))
+              print('DRESS moc legging held outside leg', int((Gk[zb2, ab_] > (1 - (1 - SK) * tl_[q_] * fo_[q_])).sum()), 'verts', flush=True)
+          LP[lm_, 0] = ca_[0] + (LP[lm_, 0] - ca_[0]) * kl_[lm_]; LP[lm_, 1] = ca_[1] + (LP[lm_, 1] - ca_[1]) * kl_[lm_]
+          Mli = np.linalg.inv(Ml); lo_.data.vertices.foreach_set('co', (LP @ Mli[:3, :3].T + Mli[:3, 3]).ravel()); lo_.data.update()
+      print('DRESS moc shaft k', SK, flush=True)
+    if FB > 0 or SK < 1:
+        Mi_ = np.linalg.inv(M); sh.data.vertices.foreach_set('co', (SP @ Mi_[:3, :3].T + Mi_[:3, 3]).ravel()); sh.data.update()
+        print('DRESS moc flat sole', FB, flush=True)
     _cx = float((AM @ arm.data.bones['pelvis'].head_local).x)
     gn = {g.index: g.name for g in sh.vertex_groups}; skd = _KD(SP)
     def wts(pts):
@@ -648,12 +713,15 @@ if E('DRESS_MOC', '0') == '1':
       path = []; nrm = []
       for p in plan:
         hit = bv.ray_cast(_V((p[0], p[1], zt + 0.05)), _V((0, 0, -1)), 0.2)
-        if hit[0] is None: continue
+        if hit[0] is None or hit[1][2] < float(E('DRESS_MOC_NZ', '0')): continue   # side-wall hits bent the U into a J
         path.append(np.array(hit[0]) + np.array(hit[1]) * 0.0009); nrm.append(np.array(hit[1]))
       if len(path) > 8:
         path = np.array(path); nrm = np.array(nrm)
         from scipy.ndimage import uniform_filter1d as _u1
         path = _u1(path, 3, axis=0, mode='nearest'); nrm = _u1(nrm, 3, axis=0, mode='nearest')
+        if E('DRESS_MOC_RESAMPLE', '0') == '1':   # even spacing along the seam (stitches bunched where plan points crowded)
+          cu_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); us_ = np.linspace(0, cu_[-1], max(24, int(cu_[-1] / 0.003)))
+          path = np.stack([np.interp(us_, cu_, path[:, i]) for i in range(3)], 1); nrm = np.stack([np.interp(us_, cu_, nrm[:, i]) for i in range(3)], 1)
         V, F = tube(path, 0.0019, flat=nrm, nseg=10); parts.append((V, F, 'shoe'))
         # thong stitches across the seam every DRESS_MOC_PITCH mm
         cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); pitch = float(E('DRESS_MOC_PITCH', '6')) / 1000

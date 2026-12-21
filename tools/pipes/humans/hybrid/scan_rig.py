@@ -241,7 +241,7 @@ if E('RIG_GROW', '1') == '1':
   contact = (armf & lowv[ST].any(1)) | ((lf == 1).any(1) & (lf == 2).any(1))
   # hair (on the head) lying on the shoulders/back is contact too: cut where Head meets the torso/arm bones
   hb_ = np.array([n == 'Head' for n in names])[idx4[:, 0]]; tb_ = np.array([n in ('spine_03', 'spine_02', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r') for n in names])[idx4[:, 0]]
-  contact |= hb_[ST].any(1) & tb_[ST].any(1)
+  if E('RIG_HEAD_CONTACT', '1') == '1': contact |= hb_[ST].any(1) & tb_[ST].any(1)   # 0: short hair, nothing on the shoulders (band man 21 Dec: this cut his under-chin skin into a flap)
   limbf = armf | contact | hb_[ST].any(1)   # chin fused to the collar/neck when the scan's head was turned
   # inner thighs that touched in the scan (walking stride) fuse into a web that tears open between the knees in every
   # stride: faces joining left and right leg labels well below the crotch are contact (RIG_CROTCH_CM under the hip joints)

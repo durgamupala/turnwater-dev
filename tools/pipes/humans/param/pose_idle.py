@@ -84,6 +84,15 @@ else:
           side_x = 1 if pb.head.x > 0 else -1
           piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(ao) * side_x, 4, fwd) @ _M.Translation(-piv)
           pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+      hl = float(os.environ.get('HEAD_LIFT_DEG', '0'))   # band man 21 Dec: scan head carried chin-down, chin sank into the collar
+      if hl:
+        bpy.context.view_layer.update()
+        side = (o.pose.bones['clavicle_l'].head - o.pose.bones['clavicle_r'].head).normalized()
+        for bn, share in (('neck_01', 0.4), ('Head', 0.6)):
+          pb = o.pose.bones.get(bn)
+          if pb is None: continue
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(-hl * share), 4, side) @ _M.Translation(-piv)
+          pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
     print('POSE_FINGERS/ARM', os.environ.get('POSE_FINGERS_REST'), os.environ.get('POSE_ARM_OUT_DEG'), flush=True)
   if os.environ.get('POSE_WEIGHT'):   # Duet 15 Dec, people realism A/B: weight on one leg, feet planted (param/weight_shift.py)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import weight_shift
