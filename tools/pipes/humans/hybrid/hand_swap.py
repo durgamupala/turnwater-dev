@@ -42,7 +42,7 @@ print('HS_DBODY_WRIST_CUT', nd)
 hb = db.copy(); hb.data = db.data.copy(); sc.collection.objects.link(hb); hb.name = 'ama_hands'
 bm = bmesh.new(); bm.from_mesh(hb.data); w = famw(hb, bm)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if np.mean([w[v.index] for v in f.verts]) <= float(E('HS_KEEP_W', '.02'))], context='FACES')
-bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=float(E('HS_WELD_MM', '3')) / 1000)  # glTF split the D hand at UV seams: a dark crack across the wrist, flaps at the tips
+bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=float(E('HS_WELD_MM', '1')) / 1000)  # glTF split the D hand at UV seams: a dark crack across the wrist, flaps at the tips
 # small loose islands (nail shells): one stood off the curled pinky as a flat flap
 seen = set(); isl = []
 for f0 in bm.faces:

@@ -110,6 +110,10 @@ bm.to_mesh(pa.data); bm.free()
 print('NR_PATCH verts', len(pa.data.vertices), 'hit', int(hit.sum()))
 # 3) cut the scan skin below the plane in front (the patch replaces it)
 bm = bmesh.new(); bm.from_mesh(so.data)
+if E('NR_BISECT', '1') == '1':  # clip the scan skin exactly on the plane: a face-centre cut left a sawtooth jaw silhouette
+  zone = [f for f in bm.faces if f.material_index in skinmat and front(f.calc_center_median()) and abs(H(f.calc_center_median())) < .03]
+  gz = list({e for f in zone for e in f.edges}) + zone + list({v for f in zone for v in f.verts})
+  bmesh.ops.bisect_plane(bm, geom=gz, dist=1e-5, plane_co=p0, plane_no=pn, clear_inner=False, clear_outer=False)
 cut = [f for f in bm.faces if f.material_index in skinmat and front(f.calc_center_median()) and H(f.calc_center_median()) < 0]
 bmesh.ops.delete(bm, geom=cut, context='FACES')
 # the scan's ragged cut edge stood proud of the patch (stepped ledge + jagged silhouette under the jaw): sink the scan
