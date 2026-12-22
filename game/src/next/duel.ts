@@ -25,16 +25,16 @@ export class Duel {
   clear() { this.close(); }
   private close() { this.box?.remove(); this.box = null; this.open = false; }
   /** his name over the battlefield as the round begins. It never blocks a touch */
-  card({ rival: r, plan }: { rival: { name: string }; plan: Plan }, kick = 'ATTACKS YOU') {
+  card({ rival: r, plan }: { rival: { name: string }; plan: Plan }, kick = 'ATTACKS YOU', /** his army is the one you sent him */ army?: Partial<Record<Sent, number>>) {
     this.close(); const b = this.box = el('position:fixed;left:0;right:0;top:13vh;z-index:20;pointer-events:none;text-align:center;padding:26px 16px;background:linear-gradient(transparent,rgba(6,10,16,.8) 25%,rgba(6,10,16,.8) 75%,transparent);transition:opacity .4s,transform .4s;opacity:0;transform:translateX(-30px)',
-      `<div style="${small};color:#ff9a80">${kick}</div><div style="${big}">${r.name.toUpperCase()}</div><div style="${small}">${plan.name}</div>`);
-    document.body.append(b); requestAnimationFrame(() => { b.style.opacity = '1'; b.style.transform = 'none'; setTimeout(() => { b.style.opacity = '0'; }, 2300); setTimeout(() => b.remove(), 2800); });   // counted from the first picture, however long loading took
+      `<div style="${small};color:#ff9a80">${kick}</div><div style="${big}">${r.name.toUpperCase()}</div><div style="${small}">${plan.name}</div>${army ? `<div style="display:flex;gap:16px;justify-content:center;margin-top:12px">${(Object.keys(army) as Sent[]).map((k) => `<span style="display:flex;align-items:center;gap:5px;font:800 24px/1 ${FACE};color:#fff"><svg viewBox="0 0 48 34" width="42" height="30" fill="#ff9a80">${ICON[k]}</svg>${army[k]}</span>`).join('')}</div>` : ''}`);
+    document.body.append(b); requestAnimationFrame(() => { b.style.opacity = '1'; b.style.transform = 'none'; const more = army ? 900 : 0; setTimeout(() => { b.style.opacity = '0'; }, 2300 + more); setTimeout(() => b.remove(), 2800 + more); });   // counted from the first picture, however long loading took
   }
   /** what you sent him, coming back: each sign counts down as it comes */
   tally(n: Partial<Record<Sent, number>> | null) {
     if (!n) { this.sum?.remove(); this.sum = null; this.was = ''; return; }
     const key = JSON.stringify(n); if (key === this.was) return; this.was = key; if (!this.sum) { this.sum = el('position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 90px);z-index:19;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px'); document.body.append(this.sum); }
-    const K = Object.keys(n) as Sent[], any = K.some((k) => n[k]); this.sum.innerHTML = `<div style="font:800 15px/1 ${FACE};letter-spacing:1px;color:#ff9a80;text-shadow:0 1px 6px #000">${any ? 'YOU SENT THESE. NOW THEY ARE HIS' : 'NOW HE SENDS IT ALL AGAIN'}</div>${any ? `<div style="display:flex;gap:16px;padding:6px 14px;background:rgba(6,10,16,.6)">${K.map((k) => `<span style="display:flex;align-items:center;gap:5px;font:800 21px/1 ${FACE};color:#fff;opacity:${n[k] ? 1 : 0.3}"><svg viewBox="0 0 48 34" width="34" height="24" fill="#ff9a80">${ICON[k]}</svg>${n[k]}</span>`).join('')}</div>` : ''}`;
+    const K = Object.keys(n) as Sent[], any = K.some((k) => n[k]); this.sum.innerHTML = `<div style="font:800 17px/1 ${FACE};letter-spacing:1px;color:#fff;background:rgba(6,10,16,.6);padding:5px 10px">${any ? 'YOU SENT THESE. NOW THEY ARE HIS' : 'NOW HE SENDS IT ALL AGAIN'}</div>${any ? `<div style="display:flex;gap:16px;padding:6px 14px;background:rgba(6,10,16,.6)">${K.map((k) => `<span style="display:flex;align-items:center;gap:5px;font:800 21px/1 ${FACE};color:#fff;opacity:${n[k] ? 1 : 0.3}"><svg viewBox="0 0 48 34" width="34" height="24" fill="#ff9a80">${ICON[k]}</svg>${n[k]}</span>`).join('')}</div>` : ''}`;
   }
   private sum: HTMLElement | null = null; private was = '';
   /** the four things you can send, along the bottom, and the strength you spend on them */

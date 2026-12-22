@@ -14,10 +14,15 @@ export const settle = (id: string) => put(all().filter((o) => o.id !== id));
 export const ripe = (at: number, now = Date.now()) => now - at > 5 * HOUR && new Date(now - 5 * HOUR).toDateString() !== new Date(at - 5 * HOUR).toDateString();
 export const due = (now = Date.now()): Debt | null => all().filter((d) => ripe(d.at, now)).sort((a, b) => a.at - b.at)[0] ?? null;
 const AS: Record<Sent, Card> = { jet: 'jet', charge: 'charge', train: 'train', volley: 'volley', tower: 'tower' };
+/** a quiet look at his army before the first thing comes */ const FIRST = 5;
+/** what each does to his own gate when you throw it back: the more you sent, the thicker the gate he comes with */ const WORTH: Record<Sent, number> = { jet: 0.06, charge: 0.09, train: 0.11, volley: 0.05, tower: 1 };
+/** when the last of it is on its way */ export const spent = (p: Plan) => p.beats[p.beats.length - 1][0] + 0.5;
 /** what you sent, coming the other way. A short attack comes round again, as every plan does */
 export const plan = (d: Debt): Plan => {
-  const beats: Plan['beats'] = []; let last = 0; for (const [t, k] of d.sent) { last = Math.max(last + 0.45, 3 + t * 0.55); beats.push([last, AS[k] ?? 'jet']); }
-  if (!beats.length) beats.push([3, 'jet']); return { name: 'With everything you sent', gate: 1.2, ramp: 0.8, beats };
+  const beats: Plan['beats'] = [], sent = d.sent.length ? d.sent : [[0, 'jet'] as [number, Sent]], T = sent.filter(([, k]) => k === 'tower').length; let last = 0, prev = 0;
+  for (const [t, k] of sent.filter(([, k]) => k !== 'tower')) { last = beats.length ? last + Math.min(2.6, Math.max(0.7, (t - prev) * 0.85)) : FIRST; prev = t; beats.push([last, AS[k] ?? 'jet']); }
+  for (let i = 0; i < T; i++) { last = beats.length ? last + (i ? 7 : 3) : FIRST; beats.push([last, 'tower']); }   // the biggest thing you sent comes last
+  return { name: 'With everything you sent', gate: Math.max(0.35, sent.reduce((a, [, k]) => a + (WORTH[k] ?? 0.06), 0) * 0.62), ramp: 0.8, beats };
 };
 /** what is still to come at t seconds into his attack */
 export const left = (p: Plan, t: number) => { const o: Partial<Record<Sent, number>> = {}; for (const [at, c] of p.beats) o[c as Sent] = (o[c as Sent] ?? 0) + (at > t ? 1 : 0); return o; };
