@@ -60,6 +60,8 @@ function combatClip(clip: THREE.AnimationClip, k: number) {
 }
 /** mocap Chop (v7 passed review 22 Dec); false = the old procedural arm swing */
 const CHOP_CLIP = true;
+/** David's own clips (arms eased clear of his clothes) + solved grip and finger pose (people factory v8): on once the supervisor passes them */
+const DAVID_V8 = false;
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glbs = new Map<string, Promise<GLTF>>();
@@ -124,7 +126,7 @@ export class FightChapter {
   private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; private lastDt = 1 / 60; finale = 0; dust = new Dust(); private motion!: GLTF;
   el: Record<string, HTMLElement> = {};
   pos!: THREE.Vector3; ctl!: Controls;
-  private combat: GLTF | null = null;  private chopping = false;
+  private combat: GLTF | null = null; private meCombat: GLTF | null = null; private grip: { position: number[]; quaternion: number[]; scale: number; fingers: Record<string, number[]> } | null = null;  private chopping = false;
 
   static async load(arena: Arena, ev: () => number) {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
@@ -132,6 +134,8 @@ export class FightChapter {
     // a private scan player body can be missing from a build (fetch_people.sh): play the arena's fallback body instead
     if (arena.player.fallback) { const g = await load(arena.player.file).catch(() => null); if (g) f.cache[arena.player.file] = g; else { console.warn('fight: player', arena.player.file, 'missing, using', arena.player.fallback); arena.player.file = arena.player.fallback; } }
     for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) if (!f.cache[fl]) f.cache[fl] = await load(fl);
+    if (DAVID_V8 && /^david_/.test(arena.player.file)) { f.meCombat = await load('tribe_combat_v8_david.glb').catch(() => null);
+      f.grip = await fetch(url('people/tribe/grip_david_d16i.json')).then((r) => r.json()).catch(() => null); }
     for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; }).catch(() => { /* the arena plays on without it */ });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
     // the ember: the band's only fire, a glowing coal bed in the stone pit
@@ -157,7 +161,8 @@ export class FightChapter {
     this.me = this.spawn('runner', new THREE.Vector3(pos.x, 0, pos.z), null, 0, this.A.player.file); this.me.state = 'chase'; this.A.player.dress?.(this.me.root);
     const hand = this.me.root.getObjectByName('hand_r'); if (this.axe && hand) { hand.add(this.axe);
       // t_man4: the people factory's solved grip for the Chop clip (22 Dec); other bodies keep the hand-set grip
-      if (this.A.player.file === 't_man4.glb' || /^david_/.test(this.A.player.file)) {   /* David: t_man4's grip until the clips thread re-solves it */ this.axe.position.set(-0.0729, 0.2416, 0.0458); this.axe.quaternion.set(0.6482, -0.2927, 0.6437, 0.2825); }
+      if (this.grip) { const g = this.grip; this.axe.position.fromArray(g.position); this.axe.quaternion.fromArray(g.quaternion); this.axe.scale.multiplyScalar(g.scale); }
+      else if (this.A.player.file === 't_man4.glb' || /^david_/.test(this.A.player.file)) {   /* David: t_man4's grip until the clips thread re-solves it */ this.axe.position.set(-0.0729, 0.2416, 0.0458); this.axe.quaternion.set(0.6482, -0.2927, 0.6437, 0.2825); }
       else if (this.A.player.hold) this.A.player.hold(this.me.root, this.axe);
       else { this.axe.position.set(0.02, 0.08, 0.02); this.axe.rotation.set(0, 0, Math.PI / 2); } }
     this.between = 2.4;   // the opening line waits for the first unpaused frame (the story card pauses the loop)
@@ -201,7 +206,8 @@ export class FightChapter {
     if (!rim) root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     const mixer = new THREE.AnimationMixer(root); const clip = this.motion.animations.find((c) => /^Walk_Loop/.test(c.name)) ?? this.motion.animations[0];
     const pz = root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = this.motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
-    const walk = mixer.clipAction(fitClip(clip, Math.round((pz / mz) * 100) / 100, false)); walk.play(); walk.time = Math.random();
+    const gripped = !!this.grip && file === this.A.player.file;   /* David v8: his walk drops finger tracks so the solved fist holds */
+    const walk = mixer.clipAction(fitClip(clip, Math.round((pz / mz) * 100) / 100, gripped)); walk.play(); walk.time = Math.random();
     root.position.set(at.x, this.A.ground(at.x, at.z), at.z);
     const unit: Unit = { kind: k, root, mixer, walk, u, hp: KIND[k].hp, state: 'spawn', st: 0, frozen: 0, hitT: 9, vel: new THREE.Vector2(), arm: { up: root.getObjectByName('upperarm_r') as THREE.Bone, lo: root.getObjectByName('lowerarm_r') as THREE.Bone },
       spine: root.getObjectByName('spine_02') as THREE.Bone, home: at.clone(), carrying: false, shatter: false };
@@ -209,6 +215,7 @@ export class FightChapter {
     const head = root.getObjectByName('Head'); if (head && rim !== GOLD && rim) { root.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3());
       for (const sx of [-0.034, 0.034]) { const e = new THREE.Mesh(EYE_GEO, EYE_MAT); const w = hp.clone().add(new THREE.Vector3(sx, 0.075, 0.1).multiplyScalar(root.scale.x)); head.add(e); e.position.copy(head.worldToLocal(w)); e.scale.setScalar(1 / root.scale.x); } }
     if (k === 'alpha' && rim) u.uRim.value.copy(HOT);
+    if (gripped && this.grip) { root.userData.player = true; for (const [n, q] of Object.entries(this.grip.fingers)) root.getObjectByName(n)?.quaternion.fromArray(q); }
     unit.slot = this.slotN++; this.group.add(root); return unit;
   }
   has(file: string) { return !!this.cache[file]; }
@@ -476,7 +483,7 @@ export class FightChapter {
   /** a one-shot combat clip (tribe_combat.glb v2) over the walk loop; false when the clip is missing. Fall holds its
    *  last frame; the rest blend back to the walk as they end (back()) */
   private oneShot(u: Unit, name: string, speed = 1) {
-    const src = this.combat;   // tribe_combat v7: all 13 clips passed the people factory's review (22 Dec)
+    const src = (u === this.me || u.root.userData.player) && this.meCombat ? this.meCombat : this.combat;   // tribe_combat v7: all 13 clips passed the people factory's review (22 Dec)
     const clip = src?.animations.find((c) => c.name === name || c.name.startsWith(name + '_') || c.name.startsWith(name + '|')); if (!clip) return false;
     const acts = u.acts ?? (u.acts = {}); let a = acts[name];
     if (!a) { const pz = u.root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = this.motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
