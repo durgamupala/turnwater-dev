@@ -12,9 +12,9 @@ import { world } from './world';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
 const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam), snd = new Sound(), figure = new Figure(), opening = new Opening(), W = world(cam), rnd = (a: number, b: number) => a + Math.random() * (b - a);
 let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, tries = 0, idle = 0, quiet = 0; st.scene.add(figure.group); const up = new Uint8Array(FOES);
-const won = () => { try { return localStorage.getItem('deadstill.won') !== null; } catch { return false; } };
-const wins = () => { try { return Number(localStorage.getItem('deadstill.won') ?? 0) || 0; } catch { return 0; } };
-const start = () => { view.reset(); up.fill(1); { const n = q.has('hard') ? 9 : wins(), first = tries++ === 0; sim = new Sim(W, n < 3 ? n === 0 : first, n === 0, q.has('stacks') || n >= 1, n < 3); } call = ''; endAt = 0; runP = 0; idle = 0; if (tries === 1) opening.begin(sim); else view.intro(0.9); };
+const won = () => { try { return localStorage.getItem('deadstill.wins2') !== null; } catch { return false; } };
+const wins = () => { try { return Number(localStorage.getItem('deadstill.wins2') ?? 0) || 0; } catch { return 0; } };
+const start = () => { view.reset(); up.fill(1); { const n = q.has('hard') ? 9 : wins(), first = tries++ === 0; sim = new Sim(W, n < 9 ? n === 0 : first, n === 0, q.has('stacks') || n >= 1, !q.has('hard')); } call = ''; endAt = 0; runP = 0; idle = 0; if (tries === 1) opening.begin(sim); else view.intro(0.9); };
 /** the kind of thing last thrown */ let flung = ''; const flungAt = V();
 const hear = () => {
   for (const e of sim.events.splice(0)) switch (e.k) {
@@ -30,7 +30,7 @@ const hear = () => {
     case 'clang': view.clang(e.p); snd.clang(); break;
     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
     case 'call': call = e.text; callN++; break;
-    case 'end': endAt = sim.real; snd.end(e.won); if (e.won) try { localStorage.setItem('deadstill.won', String(wins() + 1)); } catch { /* private window: it stays easy */ } if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
+    case 'end': endAt = sim.real; snd.end(e.won); if (e.won) try { localStorage.setItem('deadstill.wins2', String(wins() + 1)); } catch { /* private window: it stays easy */ } if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
   }
 };
 const people = (dt: number) => {
