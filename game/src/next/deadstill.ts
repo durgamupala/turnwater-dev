@@ -51,7 +51,7 @@ const spot = (p: THREE.Vector3) => { const s = W.project(p); return { x: s.x, y:
 const over = (b: Body) => top(b).add(V(0, 2.2, 0));   // the stroke passes above what it lights, so you still see the thing itself
 const top = (b: Body) => b.p.clone().add(V(0, b.kind === 'train' ? 3 : 0.9, b.kind === 'train' ? 6 : 0));
 const frame = (dtReal: number) => {
-  sim.pace = view.riding ? (sim.simple && (sim.threats()[0]?.eta ?? 9) < 2.6 ? 0.18 : 0.62) : 1; view.choosing = !sim.simple && !!sim.stroke?.src && !sim.stroke.moved; view.tall = sim.bodies.some((b) => b.kind === 'tower' && b.enemy && b.p.z < -70); view.aimCamera(dtReal); opening.camera(cam, dtReal, sim.bodies[0]); cam.updateMatrixWorld(); const dt = sim.step(dtReal); hear(); people(dt);
+  sim.pace = view.riding ? (sim.simple && (sim.threats()[0]?.eta ?? 9) < 2.6 ? 0.18 : 0.62) : 1; view.choosing = !sim.simple && !!sim.stroke?.src && !sim.stroke.moved; view.quiet = sim.simple && sim.latched; view.tall = sim.bodies.some((b) => b.kind === 'tower' && b.enemy && b.p.z < -70); view.aimCamera(dtReal); opening.camera(cam, dtReal, sim.bodies[0]); cam.updateMatrixWorld(); const dt = sim.step(dtReal); hear(); people(dt);
   if (sim.simple && !sim.over && !opening.on && view.away && (sim.waiting || (sim.threats()[0]?.eta ?? 9) < 1.5)) view.home();
   { const q = sim.threats()[0], T = sim.stroke?.src ? sim.stroke.aim : q ? q.b.p : null; figure.frame(Math.max(dt, dtReal * 0.35), sim.over === 'lost' ? 0 : opening.raise, opening.raise * (sim.stroke?.src ? 1.6 : 0.8), T, cam.position); idle = sim.stroke && !sim.latched ? 0 : sim.waiting || sim.latched ? idle + dtReal : 0; }
   // the stroke: speed runs out of the thing you stopped, through the thing you chose, to where you point
