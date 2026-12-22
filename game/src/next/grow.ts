@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { airOn, hookAir, Cine, Puffs, seeded } from './cine';
 import { wagonGeo } from './geo';
 import { Crowd } from './crowd';
-import { country, dawn } from './fields';
+import { country, dawn, night, streetLamps } from './fields';
 import { COMING, North } from './north';
 import { Stage } from './stage';
 
@@ -18,9 +18,10 @@ import { build, ground, hC, LOOK, on, STEELM, V, WIDE } from './town';
 // ---------- the page ----------
 const cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6))), st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, s = st.scene;
 cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoader()));
-dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on); s.add(land.group);
-/* in the day the town is the valley you see from your window: no fortress, no bridge, and their camp on the north hills */ const DAY = q.has('day'); if (DAY) st.bare();
-const puffs = new Puffs(1500, 1500); s.add(puffs.group); const north = DAY ? new North(puffs) : null, foe = gathering(); if (north) { north.bring(foe.kind, foe.day); s.add(north.root); }
+dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on, undefined, !q.has('day')); s.add(land.group);
+/* in the day the town is the valley you see from your window: no fortress, no bridge, and their camp on the north hills */ const DAY = q.has('day'); if (DAY) { st.bare(); night(st); }
+const puffs = DAY ? new Puffs(1500, 1500, new THREE.Color(0.12, 0.15, 0.24)) : new Puffs(1500, 1500); s.add(puffs.group);
+if (DAY) { /* smoke is dark at night; only fire shines */ const add = puffs.add.bind(puffs); puffs.add = (o) => add(o.kind ? o : { ...o, col: o.col!.clone().multiplyScalar(0.22) }); s.add(streetLamps(on)); } const north = DAY ? new North(puffs) : null, foe = gathering(); if (north) { north.bring(foe.kind, foe.day); s.add(north.root); }
 const FROM_SET = new Set<Site>(Object.values(FROM)), S = load(), fresh = caught().map((c) => FROM[c]).filter(Boolean); const queue: Site[] = []; const sites = new Map<Site, THREE.Object3D>();
 for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town' && !q.has('day') /* you woke up in it this morning */) queue.push(k); else S.built.push(k); }
 overnight(S); for (const k of S.fresh ?? []) if (!queue.includes(k)) queue.push(k); S.fresh = [];
@@ -54,7 +55,7 @@ const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
   air: DAY ? '<path d="M3 9h42v3H3zM3 22h42v3H3zM10 12h1.6v10H10zM36.4 12H38v10h-1.6zM18 12h1.4v10H18zM28.6 12H30v10h-1.4z" fill="#fff"/><circle cx="24" cy="18" r="6" fill="#fff"/><path d="M23.2 4h1.6v28h-1.6z" fill="#f2b84b"/><path d="M19 24l-3 8M29 24l3 8" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="33" r="3" fill="#fff"/><circle cx="32" cy="33" r="3" fill="#fff"/>' : '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
-const DAYLINE: Record<Road, string> = { rail: 'A plated train for your station.', powder: 'Four guns that fire over your men at dawn.', air: 'Two flyers that dive on their line at dawn.' };
+const DAYLINE: Record<Road, string> = { rail: 'An armoured train that rakes the end of their line at dawn.', powder: 'Four guns that fire over your men at dawn.', air: 'Two flyers that dive on their line at dawn.' };
 const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, q.has('day') ? 'GOOD MORNING' : 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = q.has('day') ? 'day.html' : 'deadstill.html'; }); box2.append(go); };
 /** a touch moves on to the next thing that rises */
 addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
