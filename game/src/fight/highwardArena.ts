@@ -57,9 +57,9 @@ export class DeckArena implements Arena {
   files = [...CITIZENS.map((c) => c[0]), FOE_FILE];
   start: THREE.Vector3; face: THREE.Vector3; spawns: THREE.Vector3[];
   private base = [
-    wave('r:0:0.6 r:0:1.1 r:1:4 r:2:4.6 r:0:7.5'),
-    wave('r:1:0.5 r:2:0.9 t:3:2 b:0:4 r:1:7 r:2:7.5 t:0:9'),
-    wave('r:0:4 r:1:4.6 r:2:8 r:1:11 b:0:14 b:2:14.6 r:3:15 r:0:16 r:1:16.5'),
+    wave('r:0:0.6 r:0:1.1 r:1:4 r:2:4.6 r:0:7.5 r:3:8'),
+    wave('r:1:0.5 r:2:0.9 t:3:2 b:0:4 r:1:7 r:2:7.5 t:0:9 r:3:11'),
+    wave('r:0:4 r:1:4.6 r:2:8 r:1:11 b:0:14 r:3:15 r:0:17 b:2:20 r:1:21'),
     [],
   ];
   waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0; private lull = -9;
@@ -67,7 +67,7 @@ export class DeckArena implements Arena {
     open: 'THEY ARE COMING OUT OF THE THINGS HE UNMAKES',
     wave: (n: number) => ['STRIKE THEM DOWN', 'HE IS CUTTING FASTER. FREEZE ONE, THEN HIT IT', 'THE TRAM', 'THE UNTURNER'][n - 1],
     held: (n: number) => ['THEY SHATTER. MORE ARE COMING', 'LOOK UP', 'THEY ARE SAFE. NOW HE COMES HIMSELF'][n - 1] ?? '',
-    spawned: (k: Kind, w: number): [string, number] | null => k === 'brute' && w === 2 ? ['A BRUTE. FREEZE IT, THEN HIT IT', 2.4] : k === 'thrower' && w === 2 ? ['A THROWER. DODGE THE SHARDS', 2] : null,
+    spawned: (k: Kind, w: number): [string, number] | null => k === 'brute' && w === 2 ? ['A BRUTE. AXES BOUNCE OFF IT: FREEZE IT FIRST', 2.4] : k === 'thrower' && w === 2 ? ['A THROWER. DODGE THE SHARDS', 2] : null,
     won: [], lost: [],
   };
 
@@ -114,9 +114,10 @@ export class DeckArena implements Arena {
 
   // ---------- waves ----------
   waveStart(f: FightChapter, n: number) {
-    // mercy: from the third try at a wave, two fewer runners each time (this is the first ten minutes of the game)
-    this.falls = n === this.at ? this.falls + 1 : 0; this.at = n; let cut = Math.max(0, this.falls - 1) * 2;
-    this.waves[n - 1] = this.base[n - 1].slice().reverse().filter((s) => !(s.k === 'runner' && cut > 0 && cut--)).reverse();
+    // mercy: from the third try at a wave, two fewer runners each time, and from the fourth one brute fewer too: axes bounce off
+    // a brute, so without that a player who hasn't found Freeze could be stuck here for good (this is the first ten minutes of the game)
+    this.falls = n === this.at ? this.falls + 1 : 0; this.at = n; let cut = Math.max(0, this.falls - 1) * 2, brutes = Math.max(0, this.falls - 2);
+    this.waves[n - 1] = this.base[n - 1].slice().reverse().filter((s) => !(s.k === 'runner' && cut > 0 && cut--) && !(s.k === 'brute' && brutes > 0 && brutes--)).reverse();
     if (n === 1 && !f.loops) this.o.cut?.('rail'); if (n === 2 && !f.loops) this.o.cut?.('flight');
     if (n < 3) this.setCrowd(f); if (n === 3) { this.tram = 'ride'; this.tramY = TRAM_H; this.tv = 0; this.hold = 0; this.runT = 0; this.emptyT = 0; this.setCrowd(f); f.el.freeze.textContent = 'FREEZE';
       f.pos.x = this.W(19, 0).x; f.pos.z = this.W(0, -38).z; f.ctl.yaw = Math.atan2(-(this.tramAt.x - f.pos.x), -(this.tramAt.z - f.pos.z)); f.ctl.pitch = 0.06; this.look = 0; }   // you start facing the crowd and the tram above them
@@ -270,6 +271,10 @@ export class DeckArena implements Arena {
   }
   /** a tag on the falling tram (or its edge of the screen): what it needs and how long you have */
   private drawChip(f: FightChapter) {
+    // the FREEZE button beats when it is the answer: the tram needs it, or an armoured brute is close and unfrozen
+    const brute = f.freezeCd <= 0 && f.units.some((u) => u.kind === 'brute' && u.state !== 'dead' && u.state !== 'dying' && u.frozen <= 0 && Math.hypot(u.root.position.x - f.pos.x, u.root.position.z - f.pos.z) < 9);
+    const need = !this.onBridge && f.wave === 3 && (this.tram === 'fall' || this.tram === 'clear' || (this.tram === 'held' && this.hold < 2.5));
+    f.el.freeze.style.transform = need || brute ? `scale(${1.12 + 0.1 * Math.sin(f.t * 14)})` : '';
     const c = f.camera, on = !this.onBridge && f.wave === 3 && this.tram !== 'down' && this.tram !== 'ride' && !!c; this.chip.style.display = on ? 'block' : 'none'; if (!on || !c) return;
     const v = this.tramAt.clone(); v.y += this.tramY + 1.5; v.project(c); const behind = v.z > 1; const x = THREE.MathUtils.clamp(behind ? -Math.sign(v.x || 1) : v.x, -0.72, 0.72), y = THREE.MathUtils.clamp(behind ? 0.2 : v.y, -0.2, 0.62);
     this.chip.style.left = `${THREE.MathUtils.clamp((x * 0.5 + 0.5) * innerWidth, 84, innerWidth - 84)}px`; this.chip.style.top = `${(-y * 0.5 + 0.5) * innerHeight}px`;
@@ -277,7 +282,6 @@ export class DeckArena implements Arena {
     const urgent = this.tram === 'fall' || (this.tram === 'held' && this.hold < 2.5), k = Math.max(0, this.hold / TRAM_HOLD) * 100; this.chip.style.color = urgent ? '#ffb090' : '#cfe4ff';
     const arrow = behind || Math.abs(v.x) > 0.72 ? (x < 0 ? '\u2039 ' : ' \u203a') : ''; const t = this.tram === 'fall' ? 'FREEZE IT' : this.tram === 'clear' ? 'DROP IT' : urgent ? 'SLIPPING' : `${this.crowd.filter((q) => !q.out).length} STILL UNDER IT`;
     this.chip.innerHTML = `${x < 0 ? arrow : ''}${t}${x >= 0 ? arrow : ''}` + (this.tram === 'held' ? `<div style="height:5px;width:96px;margin:5px auto 0;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden"><div style="height:100%;width:${k}%;background:${urgent ? '#ff7a4a' : '#9cc8ff'}"></div></div>` : '');
-    f.el.freeze.style.transform = urgent || this.tram === 'clear' ? `scale(${1.12 + 0.1 * Math.sin(f.t * 14)})` : '';
   }
 
   /** the play-test bot (tools/game/sim_fight.mjs) */
