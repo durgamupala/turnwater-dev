@@ -127,7 +127,9 @@ export class FightChapter {
   static async load(arena: Arena, ev: () => number) {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
     f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
-    for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) f.cache[fl] = await load(fl);
+    // a private scan player body can be missing from a build (fetch_people.sh): play the arena's fallback body instead
+    if (arena.player.fallback) { const g = await load(arena.player.file).catch(() => null); if (g) f.cache[arena.player.file] = g; else { console.warn('fight: player', arena.player.file, 'missing, using', arena.player.fallback); arena.player.file = arena.player.fallback; } }
+    for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) if (!f.cache[fl]) f.cache[fl] = await load(fl);
     for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; }).catch(() => { /* the arena plays on without it */ });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
     // the ember: the band's only fire, a glowing coal bed in the stone pit
@@ -153,7 +155,7 @@ export class FightChapter {
     this.me = this.spawn('runner', new THREE.Vector3(pos.x, 0, pos.z), null, 0, this.A.player.file); this.me.state = 'chase'; this.A.player.dress?.(this.me.root);
     const hand = this.me.root.getObjectByName('hand_r'); if (this.axe && hand) { hand.add(this.axe);
       // t_man4: the people factory's solved grip for the Chop clip (22 Dec); other bodies keep the hand-set grip
-      if (this.A.player.file === 't_man4.glb') { this.axe.position.set(-0.0729, 0.2416, 0.0458); this.axe.quaternion.set(0.6482, -0.2927, 0.6437, 0.2825); }
+      if (this.A.player.file === 't_man4.glb' || /^david_/.test(this.A.player.file)) {   /* David: t_man4's grip until the clips thread re-solves it */ this.axe.position.set(-0.0729, 0.2416, 0.0458); this.axe.quaternion.set(0.6482, -0.2927, 0.6437, 0.2825); }
       else if (this.A.player.hold) this.A.player.hold(this.me.root, this.axe);
       else { this.axe.position.set(0.02, 0.08, 0.02); this.axe.rotation.set(0, 0, Math.PI / 2); } }
     this.between = 2.4;   // the opening line waits for the first unpaused frame (the story card pauses the loop)
@@ -480,6 +482,13 @@ export class FightChapter {
     const again = u.cur === a, from = u.cur ?? u.walk;   // a finished clip still holds its last frame, so it is what we fade from
     a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); if (!again) a.crossFadeFrom(from, 0.08, false); u.cur = a; if (name === 'Fall') u.fall = a; return true;
   }
+  /** the people factory's per-body posture offsets ("bone:axis:deg,..." in bone-local axes, as tribe.ts), after the mixer */
+  private stoopQ: { n: string; q: THREE.Quaternion }[] | null = null;
+  private stoop(u: Unit) {
+    const st = this.A.player.stoop; if (!st) return;
+    this.stoopQ ??= st.split(',').map((it) => { const [n, ax, dg] = it.split(':'); return { n, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0), THREE.MathUtils.degToRad(+dg)) }; });
+    for (const { n, q } of this.stoopQ) u.root.getObjectByName(n)?.quaternion.multiply(q);
+  }
   private fallOn(u: Unit, speed = 1) { return this.oneShot(u, 'Fall', speed); }
   /** back to the walk loop from whatever one-shot is playing */
   private standUp(u: Unit) { const c = u.cur; if (!c) return; u.cur = undefined; u.walk.reset().play(); u.walk.crossFadeFrom(c, 0.12, false); }
@@ -493,7 +502,7 @@ export class FightChapter {
     const want = fighting || sp < 0.3 ? this.ctl.yaw + Math.PI : Math.atan2(this.pos.x - this.last.x, this.pos.z - this.last.y);
     const d = Math.atan2(Math.sin(want - u.root.rotation.y), Math.cos(want - u.root.rotation.y)); if (this.dodgeT < 0) u.root.rotation.y += d * Math.min(1, dtReal * 12);   /* the dodge clips step sideways/forward/back: keep the body's facing through the dash */
     this.last.set(this.pos.x, this.pos.z);
-    u.walk.timeScale = sp > 0.3 ? Math.min(2.4, sp / 1.5) : 0.15; if (this.dying < 0) this.back(u); u.mixer.update(dtReal);
+    u.walk.timeScale = sp > 0.3 ? Math.min(2.4, sp / 1.5) : 0.15; if (this.dying < 0) this.back(u); u.mixer.update(dtReal); this.stoop(u);
     u.root.updateMatrixWorld(true); const right = new THREE.Vector3(Math.cos(u.root.rotation.y), 0, -Math.sin(u.root.rotation.y));
     if (this.strikeT >= 0 && !this.chopping) { const s = this.strikeT / 0.38, a = s < 0.35 ? -2.2 * s / 0.35 : -2.2 + 3.2 * Math.min(1, (s - 0.35) / 0.25);
       turnBone(u.arm.up, right, a * (s > 0.7 ? 1 - (s - 0.7) / 0.3 : 1)); turnBone(u.arm.lo, right, -0.6 * Math.sin(s * Math.PI)); turnBone(u.spine, right, 0.3 * Math.sin(s * Math.PI)); }
@@ -517,7 +526,7 @@ export class FightChapter {
     const a = P[ec.i], b = P[ec.i + 1], k = (this.waveT - a.t) / Math.max(1e-4, b.t - a.t); const x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k;
     const sp = Math.hypot(b.x - a.x, b.z - a.z) / Math.max(1e-4, b.t - a.t);
     u.root.position.set(x, this.A.ground(x, z), z); u.root.rotation.y = a.yaw + Math.PI;   // the camera looks down -z, bodies face +z
-    u.walk.timeScale = sp > 0.3 ? Math.min(2.2, sp / 1.6) : 0.2; u.mixer.update(1 / 60);
+    u.walk.timeScale = sp > 0.3 ? Math.min(2.2, sp / 1.6) : 0.2; u.mixer.update(1 / 60); this.stoop(u);
     if (a.strike && ec.lastStrike !== ec.i) { ec.lastStrike = ec.i; u.st = 0;
       // an Echo's swing finds the nearest Hollow within reach, wherever its old target was
       let yaw = a.yaw, bd = 2.5; for (const o of this.units) { if (o.state === 'dead' || o.state === 'dying' || o.state === 'spawn') continue; const d = Math.hypot(o.root.position.x - x, o.root.position.z - z); if (d < bd) { bd = d; yaw = Math.atan2(-(o.root.position.x - x), -(o.root.position.z - z)); } }

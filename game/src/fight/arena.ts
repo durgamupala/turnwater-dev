@@ -18,7 +18,7 @@ export interface Arena {
   clamp?(p: THREE.Vector3, from?: THREE.Vector2): void;
   spawns: THREE.Vector3[]; waves: Spawn[][];
   ember: THREE.Vector3 | null; escape: number; // what Snatchers want (null = nothing to steal) and how far they must carry it
-  player: { file: string; weapon: string; weaponSize: number; dress?(root: THREE.Object3D): void; hold?(root: THREE.Object3D, weapon: THREE.Object3D): void };
+  player: { file: string; fallback?: string; stoop?: string; weapon: string; weaponSize: number; dress?(root: THREE.Object3D): void; hold?(root: THREE.Object3D, weapon: THREE.Object3D): void };
   pulse?(f: FightChapter): boolean;            // FREEZE is the answer right now: its button beats
   leash?: { c: THREE.Vector3; r: number };     // the player stays within r of c (lifted while a Snatcher carries the ember)
   forgiving?: boolean;                         // true = falling always loops (never a lost fight)
@@ -60,7 +60,7 @@ export function valleyArena(terrain: Terrain): Arena {
       wave('b:3:0.5 r:1:1 r:2:1.5 t:2:3 s:1:5 r:0:7 r:2:9 t:0:12 s:2:14 a:4:17'),  // armoured brutes (Freeze, then hit), then the Unturner's champion
     ],
     ember: new THREE.Vector3(CAMP.x, terrain.heightAt(CAMP.x, CAMP.z) + 0.22, CAMP.z), escape: 34, leash: { c: new THREE.Vector3(CAMP.x, 0, CAMP.z), r: 14 },
-    player: { file: 't_man4.glb', weapon: 'hand_axe', weaponSize: 0.2 },
+    player: { file: 'david_d16i_lod0.glb', fallback: 't_man4.glb', stoop: 'Head:x:-8', weapon: 'hand_axe', weaponSize: 0.2 },   // David d16i (people factory 22 Dec); t_man4 if the private scan file is missing
     lines: {
       open: 'THE HOLLOW ARE COMING FOR THE FIRE', wave: (n) => (n === 1 ? 'WAVE 1. STRIKE THEM DOWN' : `WAVE ${n}`), held: (n) => `WAVE ${n} HELD`,
       spawned: (k, w, nth) => k === 'alpha' ? ['THE UNTURNER SENT HIS CHAMPION. FREEZE IT. HIT IT.', 3] : k === 'snatcher' ? ['A SNATCHER IS GOING FOR THE FIRE', 2.4] : k === 'brute' && w === 3 && nth === 1 ? ['A BRUTE. AXES BOUNCE OFF IT: FREEZE IT FIRST', 2.8]
