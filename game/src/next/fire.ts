@@ -9,6 +9,8 @@ export type Ev = { k: 'fire'; v: Volley; x: number; z: number } | { k: 'stop'; v
 export interface Line { total: number; alive(): number; aim(R: () => number, nearX: number): { x: number; z: number } | null; hit(x: number, z: number, n: number): number }
 export const OUR_Z = 300, FOE_Z0 = 420, FOE_STOP = 352, SPEED = 62, SECS = 60;
 export class Fire {
+  /** veteran levels won from earlier battles: each makes a sent curtain 10% deadlier */
+  vet = 0;
   t = 0; ours: Man[] = []; foes: Man[] = []; volleys: Volley[] = []; events: Ev[] = []; over: '' | 'won' | 'lost' = ''; held = false; nextV = 2.6; nextOurs = 3; foeZ = FOE_Z0; private id = 0; stops = 0; perfects = 0;
   /** 1 = everything runs; while a curtain hangs the rest of the battle crawls */ get pace() { return this.volleys.some((v) => v.frozen && !v.thrown) ? 0.12 : 1; }
   constructor(public R: () => number = Math.random, public easy = false, nOurs = 120, nFoes = 160, public line: Line | null = null) {
@@ -37,7 +39,7 @@ export class Fire {
       if (!v.frozen) { v.t += dt; for (const b of v.bullets) { b.x += b.vx * dt; b.z += b.vz * dt; } if (v.t >= v.dur) { v.done = true; let n = 0; if (this.line) { const L = this.line; for (const b of v.bullets) n += L.hit(b.x, b.z, this.R() < (this.easy ? 0.3 : 0.5) ? 1 : 0); } else for (const b of v.bullets) { const m = b.to.up ? b.to : this.ours.find((o) => o.up && Math.hypot(o.x - b.x, o.z - b.z) < 3); if (m && this.R() < (this.easy ? 0.3 : 0.5)) { m.up = false; m.fell = this.t; n++; } } this.events.push({ k: 'landed', v, n }); } }
       else if (!v.thrown) { v.flyT += real; if (v.flyT > (v.power < 0.6 ? 1.2 : 3.2)) { v.frozen = false; v.shook = (v.shook ?? 0) + 1; for (const b of v.bullets) { b.vx *= 0.6; b.vz *= 0.6; } v.dur = v.t + (v.dur - v.t) / 0.6; this.events.push({ k: 'drop', v }); } }
       else { v.flyT += dt; const T = 0.55; const k = Math.min(1, v.flyT / T); for (const b of v.bullets) { b.x += (v.at!.x - b.x) * Math.min(1, k * 0.35 + 0.12); b.z += (v.at!.z - b.z) * Math.min(1, k * 0.35 + 0.12); }
-        if (v.flyT >= T) { v.done = true; const r = 7 + v.power * 3; let n = 0; const want = v.power < 0.6 ? 0 : Math.round(v.bullets.length * v.power * 0.55); for (const m of this.foes) if (m.up && n < want && Math.hypot(m.x - v.at!.x, m.z - v.at!.z) < r) { m.up = false; m.fell = this.t; n++; } this.events.push({ k: 'hit', x: v.at!.x, z: v.at!.z, n, power: v.power }); } } }
+        if (v.flyT >= T) { v.done = true; const r = 7 + v.power * 3; let n = 0; const want = v.power < 0.6 ? 0 : Math.round(v.bullets.length * v.power * 0.55 * (1 + 0.1 * this.vet)); for (const m of this.foes) if (m.up && n < want && Math.hypot(m.x - v.at!.x, m.z - v.at!.z) < r) { m.up = false; m.fell = this.t; n++; } this.events.push({ k: 'hit', x: v.at!.x, z: v.at!.z, n, power: v.power }); } } }
     this.volleys = this.volleys.filter((v) => !v.done || this.t - 0 < 0 );
     const fa = this.alive(this.foes) / this.foes.length, oa = this.alive(this.ours) / (this.line ? this.line.total : this.ours.length);
     if (fa < 0.22) this.end(true, false); else if (oa < 0.25) this.end(false, false); else if (this.t >= SECS) this.end(fa < oa, true);
