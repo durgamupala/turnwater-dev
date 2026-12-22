@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, type Puffs } from './cine';
-import { join, solid, gunGeo, sandbagGeo } from './geo';
+import { box, join, part, solid, gunGeo, sandbagGeo, wagonGeo } from './geo';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const WARM = new THREE.Color(12, 6, 2), SMOKE = new THREE.Color(0.55, 0.52, 0.48), EARTH = new THREE.Color(0.25, 0.19, 0.13);
@@ -39,7 +39,45 @@ export class Allies {
     for (const [lag, side] of [[0, 0], [0.5, -8]]) { const o = new THREE.Group(), turn = new THREE.Group(), c = lag ? g.clone() : g; turn.rotation.y = -Math.PI / 2; turn.add(c); o.add(turn); o.visible = false; airOn(o); this.group.add(o); this.planes.push({ o, prop: c.getObjectByName('propeller'), lag, side }); }
   }
 
-  get busy() { return this.shells.length > 0 || this.run.t >= 0; }
+  get busy() { return this.shells.length > 0 || this.run.t >= 0 || this.rail.t >= 0; }
+  /** your shells are in the air: hold the view that shows both your guns and where they land */
+  get firing() { return this.shells.length > 0; }
+
+  private train?: THREE.Group; private rail = { t: -1, side: 1, x0: 0, fired: 0, hit: () => {} };
+  /** a branch line laid between the two armies, and the armoured train your station sends down it */
+  async station(z: number) {
+    if (this.train) return; this.train = new THREE.Group(); this.train.visible = false; this.group.add(this.train);
+    const g: THREE.BufferGeometry[] = []; const y = (x: number) => this.on(x, z);
+    for (let x = -100; x < 100; x += 4) { const a = y(x), b = y(x + 4), tilt = Math.atan2(b - a, 4); for (const d of [-1.45, 1.45]) g.push(part(box(4.06, 0.2, 0.17), 0xb4b8bb, { p: [x + 2, (a + b) / 2 + 0.42, z + d], r: [0, 0, tilt] })); for (let i = 0; i < 3; i++) g.push(part(box(0.42, 0.22, 3.9), 0x2b221b, { p: [x + i * 1.33, a + (b - a) * i / 3 + 0.22, z] })); }
+    const steel = solid({ rough: 0.5, metal: 0.6, wear: 0.5 }), line = new THREE.Mesh(join(g), steel); line.receiveShadow = true; airOn(line); this.group.add(line);
+    const lo = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('next/loco.glb')).scene; lo.scale.setScalar(1.55); lo.position.set(-5.9, 0, 2.25); const cars = [new THREE.Group()]; cars[0].add(lo);
+    const wag = wagonGeo(true); for (let i = 1; i < 4; i++) { const c = new THREE.Group(), w = new THREE.Mesh(wag, steel); w.rotation.y = Math.PI / 2; c.add(w); cars.push(c); }
+    for (const c of cars) { c.traverse((o) => { o.castShadow = (o as THREE.Mesh).isMesh; }); this.train.add(c); } airOn(this.train); this.train.userData.z = z;
+  }
+
+  /** it comes through from the far side and fires a broadside as it goes; `hit` runs with the first gun. side = the end of their line it rakes */
+  steam(x: number, side: number, hit: () => void) { if (!this.train?.children.length) return false; this.rail = { t: 0, side, x0: x - side * 34, fired: 0, hit }; return true; }
+  get steaming() { return this.rail.t >= 0 ? this.rail.side : 0; }
+  private roll(dt: number) {
+    const r = this.rail, T = this.train!, z = T.userData.z as number; r.t += dt; const head = r.x0 + r.side * r.t * 21; T.visible = true;
+    T.children.forEach((c, i) => { const x = head - r.side * (i ? 7.2 + i * 10 : 0), y = (q: number) => this.on(q, z); c.position.set(x, (y(x - 4) + y(x + 4)) / 2 + 0.5, z); c.rotation.set(0, r.side > 0 ? 0 : Math.PI, Math.atan2(y(x + 4) - y(x - 4), 8) * r.side); });
+    if (Math.random() < dt * 45) this.puffs.add({ p: V(head + r.side * 3.4, this.on(head, z) + 6.6, z), v: V(-r.side * 3, 5, 1), life: 3, size: 1.3, grow: 2.4, drag: 0.9, col: new THREE.Color(0.2, 0.18, 0.17), a: 0.6 });
+    while (r.fired < 6 && r.t > 1.7 + r.fired * 0.13) { const c = T.children[1 + r.fired % 3], a = c.position.clone().add(V(rnd(5), 3, 2.4)); this.puffs.add({ p: a, life: 0.16, size: 5.5, col: WARM, kind: 1 }); for (let k = 0; k < 7; k++) this.puffs.add({ p: a.clone(), v: V(rnd(2) + r.side * 6, 0.8, 5 + k), life: 2, size: 1, grow: 2.2, drag: 1.8, col: SMOKE, a: 0.5 }); if (!r.fired) r.hit(); r.fired++; }
+    if (r.t > 5.6) { r.t = -1; T.visible = false; }
+  }
+
+  private bits: { p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; ax: THREE.Vector3; w: number; s: THREE.Vector3; t: number }[] = []; private bitMesh?: THREE.InstancedMesh;
+  /** clods, planks and broken rifles thrown up where something lands */
+  debris(at: THREE.Vector3, n: number, wide = 9) {
+    if (!this.bitMesh) { this.bitMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 0), solid({ rough: 0.9, metal: 0, vertex: false }), 120); this.bitMesh.castShadow = true; this.bitMesh.frustumCulled = false; airOn(this.bitMesh); this.group.add(this.bitMesh); for (let i = 0; i < 120; i++) this.bitMesh.setColorAt(i, new THREE.Color([0x3a2a1c, 0x4a3422, 0x2a2420, 0x5c4630][i % 4])); }
+    for (let i = 0; i < n; i++) { const stick = i % 3 === 0; this.bits.push({ p: at.clone().add(V(rnd(wide), 0.4, rnd(4))), v: V(rnd(13), 7 + Math.random() * 11, rnd(9) - 2), q: new THREE.Quaternion(), ax: V(rnd(1), rnd(1), rnd(1)).normalize(), w: 4 + Math.random() * 9, s: stick ? V(0.09, 0.09, 1.3) : V(0.2 + Math.random() * 0.14, 0.13, 0.24).multiplyScalar(0.5 + Math.random() * 1.1), t: 0 }); }
+    if (this.bits.length > 120) this.bits.splice(0, this.bits.length - 120);
+  }
+  private scatter(dt: number) {
+    if (!this.bitMesh) return; const q = new THREE.Quaternion(); this.bits = this.bits.filter((b) => (b.t += dt) < 7);
+    this.bits.forEach((b, i) => { const g = this.on(b.p.x, b.p.z) + 0.08; if (b.p.y > g || b.v.y > 0) { b.v.y -= 15 * dt; b.p.addScaledVector(b.v, dt); b.q.premultiply(q.setFromAxisAngle(b.ax, b.w * dt)); if (b.p.y < g) { b.p.y = g; if (b.v.y < -5) { b.v.multiplyScalar(0.35); b.v.y *= -0.7; } else b.v.set(0, 0, 0); } } this.bitMesh!.setMatrixAt(i, this.m.compose(b.p, b.q, b.s)); });
+    this.bitMesh.count = this.bits.length; this.bitMesh.instanceMatrix.needsUpdate = true;
+  }
 
   /** the battery fires over your men; `landed` runs when the shells come down round `at` */
   fire(at: THREE.Vector3, landed: () => void) {
@@ -60,19 +98,19 @@ export class Allies {
     let n = 0; const fly = 1.15;
     this.shells = this.shells.filter((s, i) => {
       const was = s.t; s.t += dt;
-      if (was <= 0 && s.t > 0) { const g = this.guns.findIndex((p) => p.x === s.from.x); this.recoil[g] = 0.9; this.puffs.add({ p: s.from.clone(), life: 0.16, size: 5, col: WARM, kind: 1 }); for (let k = 0; k < 9; k++) this.puffs.add({ p: s.from.clone().add(V(rnd(1.2), rnd(0.8), k * 0.35)), v: V(rnd(2), 0.6 + Math.random(), 2 + k * 0.9), life: 2 + Math.random(), size: 0.9, grow: 1.7, drag: 1.5, col: SMOKE, a: 0.42 }); }
+      if (was <= 0 && s.t > 0) { const g = this.guns.findIndex((p) => p.x === s.from.x); this.recoil[g] = 1.5; this.puffs.add({ p: s.from.clone(), life: 0.2, size: 3.4, col: WARM, kind: 1 }); for (let k = 0; k < 9; k++) this.puffs.add({ p: s.from.clone().add(V(rnd(1.2), rnd(0.8), k * 0.35)), v: V(rnd(2), 0.6 + Math.random(), 2 + k * 0.9), life: 2 + Math.random(), size: 0.9, grow: 1.7, drag: 1.5, col: SMOKE, a: 0.42 }); }
       if (s.t <= 0) return true;
       const k = s.t / fly; if (k >= 1) { this.burst(s.to); if (i === 0) { this.landed?.(); this.landed = undefined; } return false; }
       const p = this.arc(s, k), d = this.arc(s, Math.min(1, k + 0.02)).sub(p).normalize(); this.q.setFromUnitVectors(V(0, 0, 1), d); this.shellMesh.setMatrixAt(n++, this.m.compose(p, this.q, V(1, 1, 1))); return true;
     });
     this.shellMesh.count = n; this.shellMesh.instanceMatrix.needsUpdate = true;
-    if (this.run.t >= 0) this.pass(dt);
+    if (this.run.t >= 0) this.pass(dt); if (this.rail.t >= 0) this.roll(dt); this.scatter(dt);
   }
 
   private arc(s: { from: THREE.Vector3; to: THREE.Vector3 }, k: number) { const p = s.from.clone().lerp(s.to, k); p.y += Math.sin(k * Math.PI) * 13; return p; }
 
   private burst(at: THREE.Vector3) {
-    this.puffs.add({ p: at.clone().setY(at.y + 1.5), life: 0.2, size: 8, col: WARM, kind: 1 });
+    this.puffs.add({ p: at.clone().setY(at.y + 1.5), life: 0.26, size: 11, col: WARM, kind: 1 }); this.debris(at, 9, 3);
     for (let i = 0; i < 12; i++) this.puffs.add({ p: at.clone().add(V(rnd(3), 0.5, rnd(3))), v: V(rnd(6), 6 + Math.random() * 9, rnd(5)), life: 1.8 + Math.random(), size: 1.2, grow: 2.4, drag: 1.3, col: EARTH, a: 0.75 });
   }
 
