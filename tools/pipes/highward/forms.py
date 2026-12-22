@@ -486,7 +486,19 @@ def skytram():
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
   # roof: cover panel, equipment fairing, walkways inside a guard rail, hanger portal down to the carriage
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
-  panel(V3((0, 0, zr + 0.15)), (3.4, 1.7, 0.34), roofp, bevel=0.45)   # equipment fairing round the hanger foot (radio, brake accumulators)
+  # equipment fairing round the hanger foot (radio, brake accumulators). 23 Dec review (c_top: 'a soft red mattress'): the
+  # 15 cm bevel was a cushion. Pressed-steel housing: 2 cm broken edges, three bolted access hatches split by raised seam
+  # straps over the top and down the sides, a fastener row along each seam, a louvre grille in each side hatch
+  panel(V3((0, 0, zr + 0.15)), (3.4, 1.7, 0.34), roofp, bevel=0.06)
+  for xs_ in (-0.57, 0.57):
+    panel(V3((xs_, 0, zr + 0.322)), (0.05, 1.66, 0.008), carr, bevel=0.3)   # seam strap across the top
+    for sy in (-1, 1):
+      panel(V3((xs_, sy * 0.852, zr + 0.16)), (0.05, 0.008, 0.3), carr, bevel=0.3)   # and down each side
+      _bolts([V3((xs_ + dx_, sy * 0.856, zr + 0.04 + 0.06 * k_)) for dx_ in (-0.016, 0.016) for k_ in range(5)][::2], V3((0, sy, 0)), 0.006, steel, h=0.004)
+    _bolts([V3((xs_, -0.75 + 0.15 * k_, zr + 0.326)) for k_ in range(11)], V3((0, 0, 1)), 0.006, steel, h=0.004)
+  for sy in (-1, 1):
+    for xs_ in (-1.15, 1.15):
+      for k_ in range(6): panel(V3((xs_, sy * 0.851, zr + 0.08 + 0.032 * k_)), (0.5, 0.006, 0.012), dark, bevel=0.3)   # louvre slats (side hatches)
   for sy in (-1, 1):   # roof walkway grating strips with toe rails, for line staff
     # 22 Dec (round 2): the walkway was a stainless plate at roughness 0.25, a sky mirror on the roof (c_mid); now a
     # painted bar grating: a thin base tray and cross bars on it, dull grey
@@ -574,10 +586,14 @@ def skytram():
         a_, b_ = V3((sx_ * 1.5, sy * 0.16, zc - 0.08)), V3((sx_ * 0.495, sy * 0.16, zh_ + (zf_ - zh_) * 0.3))   # beam underside to the hanger leg
         m_ = a_ + (b_ - a_) * 0.55; bar(a_, m_, 0.032, carr, sides=16); bar(m_, b_, 0.014, steel, sides=12)   # damper body and rod
         for e_ in (a_, b_): turned(e_, V3((0, 1, 0)), [(0.022, -0.02), (0.03, -0.02), (0.03, 0.02), (0.022, 0.02)], steel, seg=12)   # eyes
-    bar(V3((0.17, 0.26, zc - 0.1)), V3((0.45, 0.26, zc + 0.08)), 0.018, steel, sides=12)   # grip lever
+    bar(V3((0.12, 0.3, zw_ - Rw_ - rw_ - 0.025 - 0.14)), V3((0.36, 0.3, zc - 0.06)), 0.018, steel, sides=12)   # grip lever, hanging from under the grip box
   for x_ in (-2.1, -0.3, 0.3, 2.1):
     for sy in (-1, 1): bar(V3((x_, sy * 0.3, zc + 0.5)), V3((x_, sy * 0.3, zc + 0.765)), 0.015, steel, sides=6)   # cover posts on the bogie plate tops
-  panel(V3((0, 0.26, zc + 0.02)), (0.6, 0.18, 0.26), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
+  # 23 Dec review (c_top): the haul rope ran 0.24 m below the track rope, so from above the two read at different angles
+  # and the haul rope crossed the hanger legs' outline. Now it runs in the track rope's own plane (same height, 0.42 m
+  # outboard) and the grip box rises on the beam's side to clamp it there (shortened to 0.4 m: clear of the bogie plates)
+  zg_ = zw_ - Rw_ - rw_ - 0.025
+  panel(V3((0, 0.26, zg_ - 0.03)), (0.4, 0.18, 0.26), carr, bevel=0.3)   # haul-rope grip box on the side of the beam
   # 22 Dec (factory round 2, review batch2 D8 'the carriage sheaves are empty: nothing holds the cabin'): the ropes are
   # part of the item. Track rope (full-locked coil, 50 mm) under the wheel grooves, its top on the liners' lowest point,
   # through the brake shoes; haul rope (36 mm, stranded) beside the beam, clamped by the grip jaws on the grip box's
@@ -585,7 +601,7 @@ def skytram():
   if F.get('ropes', True):
     zrp_ = zw_ - Rw_ - rw_ - 0.025; rtr_ = 0.0245; xr0_ = L_ / 2 - 0.03
     bar(V3((-xr0_, 0, zrp_)), V3((xr0_, 0, zrp_)), rtr_, rope_m, sides=20)   # track rope
-    yh_, zh2_, rh_ = 0.42, zc + 0.02, 0.018
+    yh_, zh2_, rh_ = 0.42, zrp_, 0.018   # 23 Dec: in the track rope's plane (was zc + 0.02, 0.24 m under it)
     bar(V3((-xr0_, yh_, zh2_)), V3((xr0_, yh_, zh2_)), rh_, rope_m, sides=14)   # haul rope
     for sx_ in (-1, 1):
       for (yy_, zz_, rr2_) in ((0, zrp_, rtr_), (yh_, zh2_, rh_)):   # served ends: black tape over the last 8 cm
@@ -597,6 +613,7 @@ def skytram():
     # every wheel; the haul rope passes between the grip jaws, clear of the pin nuts and bolts
     wx_ = [bx + d1 + d2 for bx in (-1.2, 1.2) for d1 in (-0.5, 0.5) for d2 in (-0.25, 0.25)]
     gap_ = (zw_ - Rw_ - rw_) - (zrp_ + rtr_)
+    if abs(zh2_ - zrp_) > 1e-6: raise SystemExit('TRAM_ROPE FAIL haul rope %.3f m off the track rope plane' % (zh2_ - zrp_))
     if not (0.0 <= gap_ <= 0.002 and max(abs(x_) for x_ in wx_) + Rw_ < xr0_ - 0.1 and yh_ - rh_ > 0.33 + 0.045):
       raise SystemExit('TRAM_ROPE FAIL gap %.4f wheels to %.2f rope to %.2f' % (gap_, max(abs(x_) for x_ in wx_), xr0_))
     print('TRAM_ROPE PASS liner-rope gap %.1f mm, rope %.2f m, %d wheels on it' % (gap_ * 1000, 2 * xr0_, len(wx_)))
