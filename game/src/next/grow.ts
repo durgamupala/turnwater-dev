@@ -20,7 +20,7 @@ cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoad
 dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on); s.add(land.group);
 const puffs = new Puffs(1500, 1500); s.add(puffs.group);
 const FROM_SET = new Set<Site>(Object.values(FROM)), S = load(), fresh = caught().map((c) => FROM[c]).filter(Boolean); const queue: Site[] = []; const sites = new Map<Site, THREE.Object3D>();
-for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town') queue.push(k); else S.built.push(k); }
+for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town' && !q.has('day') /* you woke up in it this morning */) queue.push(k); else S.built.push(k); }
 overnight(S); for (const k of S.fresh ?? []) if (!queue.includes(k)) queue.push(k); S.fresh = [];
 for (const k of fresh) if (!S.built.includes(k) && !queue.includes(k)) queue.push(k);
 if (!fresh.length && !S.built.some((b) => FROM_SET.has(b)) && !queue.some((b) => FROM_SET.has(b))) queue.push('rail');
@@ -45,20 +45,24 @@ const el = (css: string, html = '', tag = 'div') => { const e = document.createE
 const ui = el(`position:fixed;inset:0;pointer-events:none;font-family:${FACE};color:#fff;text-shadow:0 2px 12px #000`); document.body.append(ui);
 const top = el('position:absolute;left:18px;top:calc(14px + env(safe-area-inset-top));font:800 22px/1 inherit;letter-spacing:1px'); ui.append(top);
 const cap = el('position:absolute;left:0;right:0;top:22%;text-align:center;transition:opacity .35s;opacity:0'); ui.append(cap);
-const setTop = () => { top.innerHTML = `<span style="font:800 24px/1 ${FACE}">YOUR CITY</span><br><span style="font:600 15px/1.6 ${FACE};color:#cfe3f2">DAY ${S.day} · ${S.built.length + queue.length - 1} BUILT</span>`; };
+const setTop = () => { top.innerHTML = `<span style="font:800 24px/1 ${FACE}">YOUR TOWN</span><br><span style="font:600 15px/1.6 ${FACE};color:#cfe3f2">DAY ${S.day} · ${S.built.length + queue.length - 1} BUILT</span>`; };
 const say = (a: string, b: string) => { cap.innerHTML = a ? `<div style="font:600 18px/1.2 ${FACE};letter-spacing:.6px;color:#cfe3f2">${a}</div><div style="font:800 36px/1.05 ${FACE};letter-spacing:1px;margin-top:4px">${b}</div>` : ''; cap.style.opacity = a ? '1' : '0'; };
 const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   rail: '<path d="M8 30h32M12 24h24v-10h-6l-2-4h-12v14zM14 30v4M34 30v4" stroke="#fff" stroke-width="2.6" fill="none"/>',
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
   air: '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
+const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, q.has('day') ? 'GOOD MORNING' : 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = q.has('day') ? 'day.html' : 'deadstill.html'; }); box2.append(go); };
+/** a touch moves on to the next thing that rises */
+addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
 function choose() {
+  const left = ROADS.filter((r) => !S.built.includes(r.gives));
   say('', ''); const box2 = el(`position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 14px;pointer-events:auto;transition:opacity .4s`);
-  box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, 'They invent overnight. It comes back to the bridge as a card.'));
+  if (!left.length) { back(box2); ui.append(box2); return; }   // every road is walked: just the way back
+  box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, q.has('day') ? 'They work on it all day. You will see it tomorrow at dawn.' : 'They invent overnight. You get it when you next strike back.'));
   const row = el('display:flex;gap:8px'); box2.append(row); ui.append(box2);
-  for (const r of ROADS) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${r.line}</div>`, 'button');
-    c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, `Win your next battle and see what they made.`));
-      const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = 'deadstill.html'; }); box2.append(go); });
+  for (const r of left) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${r.line}</div>`, 'button');
+    c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, q.has('day') ? 'THEY START TODAY' : 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, q.has('day') ? 'Look for it from your window tomorrow.' : 'It will be ready when you next strike back.')); back(box2); });
     row.append(c); }
 }
 
@@ -70,7 +74,7 @@ function step(dt: number) {
   // which site is rising now
   const i = Math.floor((t - START) / PER); const want = t < START ? null : queue[i] ?? null;
   if (want !== cur) { if (cur && sites.get(cur)) sites.get(cur)!.scale.y = 1; cur = want; rise = 0; if (cur) { const o = build(cur); airOn(o); sites.set(cur, o); s.add(o); o.scale.y = 0.001; if (!S.built.includes(cur)) S.built.push(cur); if (cur === 'rail' && loco) loco.visible = true; if (cur === 'airfield' && jet) jet.visible = true; const [a, b] = SAY[cur]; say(a, b); setTop(); } else if (t >= START && !phase) { phase = 1; at = t; say('', ''); save(S); setTimeout(choose, q.has('shot') ? 0 : 900); } }
-  if (cur) { rise = Math.min(1, rise + dt / 2.4); const o = sites.get(cur)!, e = 1 - Math.pow(1 - rise, 3); o.scale.y = Math.max(0.001, e); const c = cx(cur); if (rise < 1) for (let n = 0; n < 3; n++) puffs.add({ p: c.clone().add(V((Math.random() - 0.5) * 50, 0.5, (Math.random() - 0.5) * 36)).setY(on(c.x, c.z) + 0.5), v: V((Math.random() - 0.5) * 2, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 2), life: 3 + Math.random() * 2, size: 5 + Math.random() * 6, grow: 2.5, col: new THREE.Color(0.32, 0.28, 0.24), a: 0.32 }); }
+  if (cur) { rise = Math.min(1, rise + dt / 2.4); const o = sites.get(cur)!, e = 1 - Math.pow(1 - rise, 3); o.scale.y = Math.max(0.001, e); const c = cx(cur); if (rise < 0.8) for (let n = 0; n < 2; n++) puffs.add({ p: c.clone().add(V((Math.random() - 0.5) * 50, 0.5, (Math.random() - 0.5) * 36)).setY(on(c.x, c.z) + 0.5), v: V((Math.random() - 0.5) * 2, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 2), life: 1.6 + Math.random() * 1.6, size: 2.5 + Math.random() * 4, grow: 2, col: new THREE.Color(0.24, 0.185, 0.135), a: 0.24 }); }
   // the camera: to each new site, then wide and slowly round
   if (cur) { tgP.copy(LOOK[cur][0]); tgL.copy(LOOK[cur][1]); } else { orbit += dt * 0.025; tgP.copy(WIDE[0]).sub(WIDE[1]).applyAxisAngle(V(0, 1, 0), Math.sin(orbit) * 0.25).add(WIDE[1]); tgL.copy(WIDE[1]); }
   const k = 1 - Math.exp(-dt * (cur ? 1.6 : 0.8)); camP.lerp(tgP, k); camL.lerp(tgL, k); cam.position.copy(camP); cam.lookAt(camL);

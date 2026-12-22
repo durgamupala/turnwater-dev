@@ -6,14 +6,14 @@ export type Road = 'rail' | 'powder' | 'air';
 export interface Save { built: Site[]; road: Road | null; day: number; cards: string[]; /** date of the last dawn attack you held, and how many days running */ dawn?: string; streak?: number; /** invented overnight, not yet seen rising */ fresh?: Site[] }
 export const FROM: Record<string, Site> = { train: 'rail', ball: 'foundry', cannon: 'battery', volley: 'foundry', bombs: 'foundry', jet: 'airfield', charge: 'barracks', airship: 'mast', tower: 'watch' };
 export const SAY: Record<Site, [string, string]> = {
-  town: ['YOUR PEOPLE', 'BEHIND THE GLASS'], wall: ['', ''], rail: ['THE TRAIN YOU STOPPED', 'BECAME A RAIL LINE'], foundry: ['THE SHELLS YOU STOPPED', 'BECAME A FOUNDRY'],
+  town: ['YOUR PEOPLE', 'YOUR TOWN'], wall: ['', ''], rail: ['THE TRAIN YOU STOPPED', 'BECAME A RAIL LINE'], foundry: ['THE SHELLS YOU STOPPED', 'BECAME A FOUNDRY'],
   airfield: ['THE JET YOU STOPPED', 'BECAME AN AIRFIELD'], barracks: ['THE CHARGE YOU STOPPED', 'BECAME YOUR BARRACKS'], mast: ['THE AIRSHIP YOU DROPPED', 'BECAME A MOORING MAST'],
   watch: ['THE TOWER YOU THREW', 'BECAME A WATCHTOWER'], armoured: ['YOUR PEOPLE INVENTED', 'THE ARMOURED TRAIN'], battery: ['YOUR PEOPLE INVENTED', 'THE RIFLE BATTERY'], jets2: ['YOUR PEOPLE INVENTED', 'THEIR OWN JETS'],
 };
 export const ROADS: { k: Road; name: string; gives: Site; card: string; line: string }[] = [
-  { k: 'rail', name: 'RAIL', gives: 'armoured', card: 'ARMOURED TRAIN', line: 'Heavier trains to send. Harder for him to catch.' },
-  { k: 'powder', name: 'POWDER', gives: 'battery', card: 'RIFLE BATTERY', line: 'Volleys of your own, fired from your wall.' },
-  { k: 'air', name: 'AIR', gives: 'jets2', card: 'JETS', line: 'Fast jets from your airfield. He has to look up.' },
+  { k: 'rail', name: 'RAIL', gives: 'armoured', card: 'ARMOURED TRAIN', line: 'A plated train. His first grab slips off it.' },
+  { k: 'powder', name: 'POWDER', gives: 'battery', card: 'RIFLE BATTERY', line: 'A new card: a volley from your own guns.' },
+  { k: 'air', name: 'AIR', gives: 'jets2', card: 'JETS', line: 'Your jets fly in pairs. He has two to catch.' },
 ];
 export const load = (): Save => { if (q.has('reset')) try { localStorage.removeItem(KEY); } catch { /* private */ } try { const s = JSON.parse(localStorage.getItem(KEY) ?? ''); if (s && Array.isArray(s.built)) return s; } catch { /* first time */ } return { built: [], road: null, day: 1, cards: [] }; };
 export const save = (s: Save) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window */ } };
