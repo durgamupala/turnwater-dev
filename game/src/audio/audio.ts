@@ -12,14 +12,16 @@ type Bus = 'music' | 'world' | 'power';
 const MUSIC_LEN: Record<string, number> = { theme: 106.6667, valley: 123.8710, root: 116.3636, lesson: 132.4138, spark: 91.4286 };   // s, loop length of each piece
 // phone speakers lose the lows (measured with a 550 Hz high-pass speaker model): these sounds get lifted on touch devices
 const PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const PHONE_TRIM: Record<string, number> = { thunder_close: 1.9, thunder_far: 1.7, highward_wind: 1.45, campfire: 1.45, highward_city: 1.3, boom: 1.5, theme: 1.15, valley: 1.2, spark: 1.15 };
+const PHONE_TRIM: Record<string, number> = { thunder_close: 1.9, thunder_far: 1.7, highward_wind: 1.45, campfire: 1.45, highward_city: 1.3, boom: 1.5, theme: 1.15, valley: 1.2, spark: 1.15, f_heart: 1.6, f_freeze: 1.15 };
 const trim = (id: string) => (PHONE ? PHONE_TRIM[id] ?? 1 : 1);
-const VARIANTS: Record<string, number> = { flint: 3, goat: 4, ox: 4, horse: 4, call_man: 3, call_woman: 3, laugh: 2 };                            // fs_<surface> have 6
+const VARIANTS: Record<string, number> = { flint: 3, goat: 4, ox: 4, horse: 4, call_man: 3, call_woman: 3, laugh: 2,
+  // The Hollow Night (f1) combat set, tools/audio/fight_sfx.py
+  f_swing: 5, f_swingh: 4, f_hit: 6, f_fin: 3, f_kill: 4, f_shatter: 4, f_freeze: 3, f_thaw: 3, f_rewind: 3, f_loop: 3, f_hurt: 5, f_hiss: 4, f_shriek: 5, f_death: 4, f_wave: 3, f_snatch: 3, f_heart: 3 };                            // fs_<surface> have 6
 const XF = 2;   // s, ambience overlap (= the fades baked into the files)
 
 class Engine {
   ctx: AudioContext | null = null;
-  private master!: GainNode; private bus = {} as Record<Bus, GainNode>; private holdLP!: BiquadFilterNode; private musicLP!: BiquadFilterNode;
+  private master!: GainNode; private bus = {} as Record<Bus, GainNode>; private duckM!: GainNode; private duckW!: GainNode; private lastVar = new Map<string, number>(); private holdLP!: BiquadFilterNode; private musicLP!: BiquadFilterNode;
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
   private beds = new Map<string, Bed>(); private musicNow: { id: string; src: AudioBufferSourceNode; g: GainNode } | null = null;
   private wantMusic: { id: string; gain: number } | null = null;
@@ -58,7 +60,8 @@ class Engine {
     this.holdLP = c.createBiquadFilter(); this.holdLP.type = 'lowpass'; this.holdLP.frequency.value = 20000; this.holdLP.Q.value = 0.5; this.holdLP.connect(into);
     this.musicLP = c.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 20000; this.musicLP.connect(into);
     for (const b of ['music', 'world', 'power'] as Bus[]) { this.bus[b] = c.createGain(); }
-    this.bus.music.connect(this.musicLP); this.bus.world.connect(this.holdLP); this.bus.power.connect(into);
+    this.duckM = c.createGain(); this.duckW = c.createGain();   // combat ducking (hits dip the score and ambience), after the user's levels
+    this.bus.music.connect(this.duckM).connect(this.musicLP); this.bus.world.connect(this.duckW).connect(this.holdLP); this.bus.power.connect(into);
     this.levels(settings(), 0);
   }
   private levels(s: Settings, ramp = 0.15) {
@@ -112,10 +115,13 @@ class Engine {
   get ready() { return !!this.ctx && this.unlocked; }
 
   /** one-shot; name may be a family ('fs_grass', 'flint') picked at random; pan -1..1 */
-  async sfx(name: string, o: { gain?: number; rate?: number; pan?: number; bus?: Bus; delay?: number; vary?: boolean } = {}) {
+  async sfx(name: string, o: { gain?: number; rate?: number; pan?: number; bus?: Bus; delay?: number; vary?: boolean } = {}): Promise<GainNode | void> {
     if (!this.ctx || !this.unlocked || this.paused) return;
     const n = VARIANTS[name] ?? (name.startsWith('fs_') ? 6 : 0);
-    const file = n ? `${name}_${1 + Math.floor(Math.random() * n)}` : name;
+    let k = n ? 1 + Math.floor(Math.random() * n) : 0;
+    if (n > 2 && k === this.lastVar.get(name)) k = 1 + (k % n);   // never the same take twice in a row
+    if (n) this.lastVar.set(name, k);
+    const file = n ? `${name}_${k}` : name;
     const b = await this.load('sfx/' + file); if (!b || !this.ctx) return;
     const c = this.ctx, s = c.createBufferSource(); s.buffer = b;
     const vary = o.vary ?? n > 0; s.playbackRate.value = (o.rate ?? 1) * (vary ? 0.94 + Math.random() * 0.12 : 1);
@@ -123,6 +129,7 @@ class Engine {
     let node: AudioNode = s.connect(g);
     if (o.pan && (c as any).createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node = node.connect(p); }
     node.connect(this.bus[o.bus ?? 'world']); s.start(c.currentTime + (o.delay ?? 0));
+    return g;
   }
   /** one-shot at a world point: distance fall-off, pan from the listener's yaw, sound travel delay for far sources */
   at(name: string, x: number, y: number, z: number, o: { gain?: number; ref?: number; delay?: boolean } = {}) {
@@ -149,6 +156,27 @@ class Engine {
     if (!this.ctx) return; this.dropped = true; this.levels(settings(), 0.05); clearTimeout(this.dropT);
     this.dropT = setTimeout(() => { this.dropped = false; this.levels(settings(), 0.25); if (hit) void this.sfx('boom', { bus: 'power', gain: 0.7 }); }, sec * 1000) as any;
   }
+  /** fight: duck the score and ambience by `dB` for `hold` s (hits, rewinds); the combat itself is on the power bus */
+  private duck(dB: number, hold: number) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, g = Math.pow(10, -dB / 20);
+    for (const n of [this.duckM, this.duckW]) { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(Math.min(g, n.gain.value), t, 0.006); n.gain.setTargetAtTime(1, t + hold, 0.15); }
+  }
+  /** fight: a one-shot at a Hollow, placed against the player (third-person: the fighter, not the camera, is the ear) */
+  private fat(name: string, p: { x: number; z: number }, gain: number, ref: number, delay = 0) {
+    const f1 = (window as any).__f1 as { pos?: { x: number; z: number }; ctl?: { yaw: number } } | undefined;
+    if (!f1?.pos || !f1.ctl) { this.at(name, p.x, 0, p.z, { gain }); return; }
+    const dx = p.x - f1.pos.x, dz = p.z - f1.pos.z, d = Math.hypot(dx, dz), ang = Math.atan2(dx, -dz) + f1.ctl.yaw;
+    void this.sfx(name, { bus: 'power', gain: gain * Math.min(1, ref / Math.max(ref, d)), pan: Math.sin(ang) * Math.min(1, d / 4) * 0.7, delay });
+  }
+  /** fight: low health (< 35) beats a heart, faster as it falls; stops itself when health is back or the fight is over */
+  private heart() {
+    if (this.heartT) return;
+    const beat = () => { const f1 = (window as any).__f1 as { hp?: number; done?: boolean } | undefined, hp = f1?.hp ?? 100;
+      if (!f1 || f1.done || hp >= 35 || hp <= 0) { this.heartT = 0; return; }
+      const k = 1 - hp / 35; void this.sfx('f_heart', { bus: 'power', gain: 0.45 + 0.35 * k, vary: false }); this.heartT = setTimeout(beat, (0.95 - 0.4 * k) * 1000) as any; };
+    this.heartT = setTimeout(beat, 350) as any;
+  }
+  private swingG: Promise<GainNode | void> | null = null; private thaws: { x: number; z: number; id: number }[] = []; private heartT = 0;
   ui(kind: 'click' | 'confirm' | 'back' = 'click') { void this.sfx('ui_' + kind, { bus: 'power', gain: 0.35 }); }
   /** world events raised by game code as window 'tw:fx' {id, x, y, z} (flipbooks, the Unmaking) */
   private unmakes = 0;
@@ -173,17 +201,31 @@ class Engine {
     if (e.id === 'thing_caught') { void this.sfx('power_echo', { bus: 'power', gain: 0.5 }); return; }
     if (e.id === 'copper') { void this.sfx('boom', { bus: 'power', gain: 0.55 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.7, delay: 0.3 }); return; }
     if (e.id === 'breath') { void this.sfx('gust', { gain: (e as { good?: boolean }).good ? 0.5 : 0.2 }); return; }
-    // The Hollow Night (fight/fight.ts)
+    // The Hollow Night (fight/fight.ts): own combat set (f_*_N.mp3), read-only peeks at the fight (window.__f1) for dodge/combo/health
+    const f1 = (window as any).__f1 as { dodgeT?: number; combo?: number; comboT?: number; hp?: number; done?: boolean } | undefined, x = e as typeof e & { n?: number; echo?: boolean };
     const f: Record<string, () => void> = {
-      f_swing: () => void this.sfx('gust', { gain: 0.35, rate: 2.4, vary: true }),
-      f_hit: () => { void this.sfx('boom', { bus: 'power', gain: (e as { echo?: boolean }).echo ? 0.25 : 0.5, rate: 1.7, vary: true }); void this.sfx('flint_' + (1 + Math.floor(Math.random() * 3)), { gain: 0.7, rate: 0.6 }); },
-      f_kill: () => void this.sfx('unmake', { gain: 0.7, rate: 1.2 }), f_shatter: () => { void this.sfx('unmake', { gain: 0.9, rate: 1.6 }); void this.sfx('power_release', { bus: 'power', gain: 0.6 }); },
-      f_freeze: () => void this.sfx('power_hold', { bus: 'power', gain: 0.8 }), f_rewind: () => void this.sfx('power_echo', { bus: 'power', gain: 0.9 }),
-      f_hurt: () => void this.sfx('boom', { gain: 0.55, rate: 0.8 }), f_blow: () => void this.sfx('gust', { gain: 0.3, rate: 1.4 }),
-      f_windup: () => this.at('gust', e.x, e.y, e.z, { gain: 0.25, ref: 6 }),
-      f_loop: () => { void this.sfx('boom', { bus: 'power', gain: 0.8, rate: 0.7 }); void this.sfx('power_echo', { bus: 'power', gain: 0.9, delay: 0.3 }); },
-      f_wave: () => void this.sfx('thunder_far', { gain: 0.7 }), f_held: () => void this.sfx('fire_ignite', { bus: 'power', gain: 0.6 }),
-      f_snatch: () => void this.sfx('ui_back', { bus: 'power', gain: 0.6 }) };
+      f_swing: () => {
+        if (f1?.dodgeT === 0) { void this.sfx('f_swing', { bus: 'power', gain: 0.45, rate: 0.7 }); void this.sfx('fs_dirt', { bus: 'power', gain: 0.5 }); return; }   // dodge: a low body whoosh and a scuff
+        const heavy = (f1?.combo ?? 0) >= 2 && (f1?.comboT ?? 9) < 2.2;   // mid-combo swings are the heavy ones
+        this.swingG = this.sfx(heavy ? 'f_swingh' : 'f_swing', { bus: 'power', gain: heavy ? 0.8 : 0.7 }); },
+      f_hit: () => {
+        if (x.echo) { void this.sfx('f_hit', { bus: 'power', gain: 0.35, rate: 0.88 }); return; }   // an Echo's blow: farther, duller
+        const fin = (x.n ?? 1) >= 2 || ((f1?.combo ?? 0) >= 3 && (f1?.combo ?? 0) % 3 === 0);
+        void this.swingG?.then((g) => { if (g && this.ctx) g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.004); });   // hit-stop: the whoosh stops dead...
+        this.duck(fin ? 4.5 : 3, fin ? 0.35 : 0.2);
+        void this.sfx(fin ? 'f_fin' : 'f_hit', { bus: 'power', gain: fin ? 0.95 : 0.85, delay: 0.025 }); },   // ...a beat of silence, then the impact
+      f_kill: () => { this.fat('f_kill', e, 0.85, 12); this.fat('f_death', e, 0.7, 10, 0.06); },
+      f_shatter: () => { this.thaws = this.thaws.filter((t) => Math.hypot(t.x - e.x, t.z - e.z) > 1.5 || (clearTimeout(t.id), false)); this.duck(4, 0.3); this.fat('f_shatter', e, 0.95, 14); },
+      f_freeze: () => { this.fat('f_freeze', e, 0.9, 20); const t = { x: e.x, z: e.z, id: 0 };   // the Hollow thaws when its 3 s are up, unless it shattered first
+        t.id = setTimeout(() => { this.thaws = this.thaws.filter((q) => q !== t); this.fat('f_thaw', e, 0.8, 12); }, 3000) as any; this.thaws.push(t); },
+      f_rewind: () => { this.duck(5, 0.6); void this.sfx('f_rewind', { bus: 'power', gain: 0.9, vary: false }); },
+      f_loop: () => { this.duck(8, 1.6); void this.sfx('f_loop', { bus: 'power', gain: 1, vary: false }); },
+      f_hurt: () => { this.duck(3, 0.25); void this.sfx('f_hurt', { bus: 'power', gain: 0.9 }); this.heart(); },
+      f_windup: () => this.fat('f_hiss', e, 0.9, 7), f_blow: () => this.fat('f_shriek', e, 0.85, 8),
+      f_wave: () => { this.preload(Object.keys(VARIANTS).filter((k) => k.startsWith('f_')).flatMap((k) => Array.from({ length: VARIANTS[k] }, (_, i) => `sfx/${k}_${i + 1}`)));
+        void this.sfx('f_wave', { bus: 'power', gain: 0.8, delay: 0.1 }); },
+      f_held: () => void this.sfx('fire_ignite', { bus: 'power', gain: 0.6 }),
+      f_snatch: () => this.fat('f_snatch', e, 0.9, 12) };
     if (f[e.id]) { f[e.id](); return; }
     if (e.id === 'fire_ignite') { void this.sfx('fire_ignite', { bus: 'power', gain: 0.7 }); return; }
     if (e.id === 'unmake' && this.unmakes++ === 0) this.drop(1.1);   // the first cut: silence, then the score lands with it
