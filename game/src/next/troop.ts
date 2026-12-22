@@ -18,5 +18,8 @@ export class Troop {
   }
   /** fallen or in the air */
   gone(i: number) { return this.fly.has(i); }
+  x(i: number) { return this.at[i * 3]; }
+  y(i: number) { return this.at[i * 3 + 1]; }
+  z(i: number) { return this.at[i * 3 + 2]; }
   reset() { this.fly.clear(); }
 }

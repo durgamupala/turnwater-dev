@@ -58,7 +58,7 @@ function paneMat(uSun: THREE.Vector3) {
 
 export class Stage {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 1, 0.5, 2400); sunDir = new THREE.Vector3(-0.2, 0.155, -0.97).normalize(); lightDir = new THREE.Vector3(-0.5, 0.42, -0.76).normalize();
-  panes: THREE.Mesh[] = []; sun = new THREE.DirectionalLight(0xffd6ac, 6.4); tower = new THREE.Group(); gate = new THREE.Group(); home = new THREE.Vector3(0, 31, 50); at = new THREE.Vector3(0, 13.5, -50); fovBase = 57; fovNow = 57; private mist: THREE.Mesh[] = []; private t = 0;
+  panes: THREE.Mesh[] = []; sun = new THREE.DirectionalLight(0xffd6ac, 6.4); tower = new THREE.Group(); gate = new THREE.Group(); home = new THREE.Vector3(0, 31, 50); at = new THREE.Vector3(0, 15.2, -50); fovBase = 57; fovNow = 57; private mist: THREE.Mesh[] = []; private t = 0;
   constructor(public cine: Cine, public q = 1) {
     installAir(); const s = this.scene, tl = new THREE.TextureLoader(), R = seeded(21); s.fog = new THREE.FogExp2(0xffffff, 0.001);
     AIR.uAirSun.value.copy(this.sunDir); AIR.uAirCool.value.setRGB(0.125, 0.172, 0.225); AIR.uAirWarm.value.setRGB(0.40, 0.275, 0.185); AIR.uAirD.value.set(0.0026, 0.024, 0, 16);

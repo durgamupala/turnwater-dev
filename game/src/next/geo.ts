@@ -35,6 +35,7 @@ export function solid(o: { rough?: number; metal?: number; panel?: number; wear?
         totalEmissiveRadiance += uEm * max(vEm, 0.0); if (uCut.y != 0.0) totalEmissiveRadiance += vec3(9.0, 3.0, 0.6) * uCut.z * (1.0 - smoothstep(0.0, 1.3, cutD)) + (gl_FrontFacing ? vec3(0.0) : vec3(2.6, 0.75, 0.12) * uCut.z * n3(vOp * 0.6 + vec3(0.0, uT * 2.0, 0.0)) * (1.0 - smoothstep(0.0, 22.0, cutD)));
         { float fr = pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.0); vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float lead = max(dot(wn, uDir), 0.0);
           float fl = n3(vOp * vec3(2.6, 2.6, 0.5) + vec3(0.0, 0.0, uT * 9.0)); totalEmissiveRadiance += uHeat * (vec3(4.6, 2.7, 1.1) * (lead * lead * 0.05 * smoothstep(0.55, 0.9, fl) + fr * fr * fr * 1.1));   // the faster, the hotter: leading faces and edges
+          totalEmissiveRadiance += diffuseColor.rgb * uHeat * 0.75;   // it lights itself
           totalEmissiveRadiance += uDead * vec3(0.07, 0.11, 0.16) * (0.08 + fr * 1.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.8, 0.95, 1.15), uDead * 0.55); }`); };
   m.customProgramCacheKey = () => 'solid' + (v ? 1 : 0); return m;
 }
@@ -60,6 +61,12 @@ export function wagonGeo(gun = false) {
   return join(g);
 }
 /** the war airship: a ribbed hull 1 unit = 1 m, nose along +x, 96 m long */
+/** an engine car: ribbed cowl, open intake, exhaust stubs, a four-bladed propeller pushing from behind */
+function nacelle(x: number, y: number, z: number): G[] {
+  const g: G[] = [], P = (dx: number, dy = 0, dz = 0): [number, number, number] => [x + dx, y + dy, z + dz], R: [number, number, number] = [0, 0, Math.PI / 2]; const prof = [[0.05, -3.3], [0.7, -2.9], [1.15, -1.6], [1.4, 0.2], [1.36, 1.9], [1.12, 2.7], [0.8, 2.75], [0.7, 1.9]].map(([r, h]) => new THREE.Vector2(r, -h));
+  g.push(part(new THREE.LatheGeometry(prof, 14), 0x3c3a34, { p: P(0), r: R })); for (const dx of [-1.5, -0.4, 0.7, 1.7]) g.push(part(new THREE.TorusGeometry(1.42 - Math.abs(dx - 0.4) * 0.09, 0.07, 4, 16), 0x17191b, { p: P(dx), r: [0, Math.PI / 2, 0] }));
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) g.push(part(cyl(0.11, 0.13, 0.7, 5), 0x54301c, { p: P(-1.2 + i * 0.5, 1.15, s * 0.75), r: [s * 0.6, 0, 0.5] })); g.push(part(new THREE.ConeGeometry(0.42, 1.1, 9), 0x6b1a13, { p: P(-3.7), r: R })); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; g.push(part(box(0.12, 2.9, 0.42), 0x2a1c12, { p: P(-3.5, Math.cos(a) * 1.75, Math.sin(a) * 1.75), r: [a, 0.45, 0] })); } return g;
+}
 export function airshipGeo() {
   const L = 96, R = 11.5, g: G[] = [], prof: THREE.Vector2[] = []; for (let i = 0; i <= 26; i++) { const t = i / 26; prof.push(new THREE.Vector2(Math.max(0.05, R * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.82)), 0.62)), (t - 0.5) * L)); }
   const facet = new THREE.LatheGeometry(prof, 40); g.push(part(facet, 0x5a5f64, { r: [0, 0, -Math.PI / 2] }));
@@ -68,7 +75,7 @@ export function airshipGeo() {
   g.push(part(box(34, 4.2, 5.4), 0x2b2f33, { p: [2, -R - 1.4, 0] }), part(box(38, 0.7, 6.6), 0x1b1e21, { p: [2, -R - 3.6, 0] }), part(box(6, 3, 5), 0x3a3f44, { p: [21, -R - 1.2, 0], r: [0, 0, 0.18] }));
   for (const s of [-1, 1]) { for (let i = 0; i < 11; i++) g.push(part(box(1.5, 0.8, 0.1), LAMP, { p: [-12 + i * 2.7, -R - 0.9, s * 2.75], emit: i % 4 === 2 ? 0.2 : 2.2 }));
     for (const x of [-14, -3, 8, 18]) g.push(part(cyl(1.0, 1.2, 1.2, 10), 0x24272a, { p: [x, -R - 4.2, s * 2] }), part(cyl(0.18, 0.24, 6, 7), 0x101214, { p: [x + 1.2, -R - 4.8, s * 4.4], r: [Math.PI / 2 * s, 0, 0.35] }));
-    for (const x of [-26, 16]) { g.push(beam(new THREE.Vector3(x, -5, s * 9), new THREE.Vector3(x, -7, s * 16), 0.5, DARK), part(new THREE.CapsuleGeometry(1.3, 4.6, 4, 10), 0x2d3135, { p: [x, -7, s * 16.4], r: [0, 0, Math.PI / 2] }), part(cyl(3.3, 3.3, 0.08, 20), 0x3a3d40, { p: [x - 4.1, -7, s * 16.4], r: [0, 0, Math.PI / 2] })); } }
+    for (const x of [-26, 16]) { g.push(beam(new THREE.Vector3(x, -5, s * 9), new THREE.Vector3(x, -7, s * 16), 0.5, DARK), ...nacelle(x, -7, s * 16.4), beam(new THREE.Vector3(x + 2, -4, s * 8.5), new THREE.Vector3(x + 1.6, -7, s * 15.4), 0.3, DARK), beam(new THREE.Vector3(x - 2, -4, s * 8.5), new THREE.Vector3(x - 1, -7, s * 15.4), 0.3, DARK)); } }
   // the frame inside, seen only once the skin is torn
   const rad = (x: number) => R * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(x / L + 0.5, 0.82))), 0.62) - 0.7; for (let x = -26; x <= 34; x += 5) g.push(part(new THREE.TorusGeometry(rad(x), 0.28, 4, 16), 0x17191b, { p: [x, 0, 0], r: [0, Math.PI / 2, 0], emit: -1 })); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; for (let x = -26; x < 34; x += 15) g.push(beam(new THREE.Vector3(x, Math.cos(a) * rad(x), Math.sin(a) * rad(x)), new THREE.Vector3(x + 15, Math.cos(a) * rad(x + 15), Math.sin(a) * rad(x + 15)), 0.3, 0x17191b, false, -1)); }
   // livery: a red band and a broken-wheel mark on each flank, turrets along the spine, a chin gun
@@ -97,7 +104,7 @@ export function fortressGeo() {
   wall(-52, 70, 34); wall(52, 70, 34); wall(-120, 80, 28, -8); wall(120, 80, 28, -8); tower(-88, 9, 48); tower(88, 9, 48); tower(-17, 8.5, 56, 6); tower(17, 8.5, 56, 6); wall(0, 26, 40);
   // the gate: a pointed arch of light behind iron
   g.push(part(box(18, 26, 1), 0x0c0b0b, { p: [0, 13, 6.6] })); for (let i = -4; i <= 4; i++) g.push(part(box(0.7, 25 - Math.abs(i) * 1.6, 0.8), 0x2d2a28, { p: [i * 2, 12.5 - Math.abs(i) * 0.8, 7.6] })); for (let i = 0; i < 5; i++) g.push(part(box(17.4, 0.8, 0.9), 0x2d2a28, { p: [0, 2.5 + i * 5, 7.7] })); g.push(part(box(16, 23, 0.1), 0xff9a4a, { p: [0, 12, 7.15], emit: 0.55 }));
-  for (const x of [-34, 34, -66, 66]) g.push(part(box(5, 20, 0.2), 0x6a1410, { p: [x, 19, 7.4] }), part(cyl(1.3, 1.3, 0.25, 6), 0xb09a6a, { p: [x, 21, 7.55], r: [Math.PI / 2, 0, 0] }));
+  for (const x of [-26, -42, -58, -74, 26, 42, 58, 74]) g.push(part(box(3.6, 30, 5), 0x4c4844, { p: [x, 15, 7], r: [0.07, 0, 0] }), part(box(4.4, 1.2, 6), 0x3e3b38, { p: [x, 30.4, 6] })); for (const x of [-34, 34, -66, 66]) g.push(part(box(7, 23, 0.2), 0x94211a, { p: [x, 19, 7.4] }), part(cyl(1.3, 1.3, 0.25, 6), 0xb09a6a, { p: [x, 21, 7.55], r: [Math.PI / 2, 0, 0] }));
   return join(g);
 }
 /** a 40-storey tower: setbacks, piers, lit floors; centred on its foot */
