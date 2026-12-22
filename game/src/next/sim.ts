@@ -95,7 +95,7 @@ export class Sim {
   /** what a caught thing can be thrown at: their gate, whatever else is coming, the thick of their army */
   choices(): { at: Body | null; p: THREE.Vector3; name: string; gain: string }[] {
     const seen = (p: THREE.Vector3) => { const s = this.w.project(p); return !s.back && s.x > 8 && s.x < innerW() - 8 && s.y > 60; }, g = this.stroke?.src ? this.bite(this.stroke.src) : 0, o: { at: Body | null; p: THREE.Vector3; name: string; gain: string }[] = [{ at: null, p: GATE, name: 'GATE', gain: `-${Math.max(1, Math.round(Math.min(this.gate, g) / this.gate0 * 100))}%` }]; if (this.stroke?.src?.kind === 'tower' || this.stroke?.src?.kind === 'charge') return o;   // a tower has one place to go
-    for (const b of this.targets()) if (b.kind !== 'cart' && b.kind !== 'gun' && b.how !== 'hang' && b.how !== 'still' && seen(this.centre(b))) o.push({ at: b, p: this.centre(b), name: b.kind.toUpperCase(), gain: b.kind === 'airship' ? 'bring it down' : 'stops both' });
+    for (const b of this.targets()) if (b.kind !== 'cart' && b.kind !== 'gun' && b.how !== 'hang' && b.how !== 'still' && seen(this.centre(b))) o.push({ at: b, p: this.centre(b), name: b.kind.toUpperCase(), gain: b.kind === 'airship' && !b.open ? 'bring it down' : 'stops both' });
     if (this.mob) o.push({ at: null, p: this.mob, name: 'ARMY', gain: 'clear them' });
     const kept: typeof o = [], pts: { x: number; y: number }[] = []; for (const c of o) { const s = this.w.project(c.p); if (pts.some((q) => Math.abs(q.x - s.x) < 76 && Math.abs(q.y - s.y) < 74)) continue; pts.push(s); kept.push(c); } return kept;   // never one mark on top of another
   }
