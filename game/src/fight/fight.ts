@@ -146,7 +146,7 @@ export class FightChapter {
     f.buildHud(); (window as any).__f1 = f;
     return f;
   }
-  A!: Arena; private ev!: () => number;
+  A!: Arena; ev!: () => number;
 
   /** world.ts hands over the player: position (eye height included) and the look controls */
   bind(pos: THREE.Vector3, ctl: Controls, camera: THREE.PerspectiveCamera, scene: THREE.Scene) {
@@ -240,6 +240,7 @@ export class FightChapter {
     if (this.freezes === 1) this.say('FROZEN. HIT IT NOW: IT SHATTERS', 2.2);
   }
   rewind() {
+    if (!this.done && this.dying < 0 && this.rewinding < 0 && this.A.onRewind?.(this)) { fx('f_rewind'); timeFx.rewindStart(); setTimeout(() => timeFx.rewindEnd(), 900); return; }
     if (this.done || this.rewindCharge < 1 || this.rewinding >= 0 || this.hist.length < 3) return;
     const target = this.hist.find((h) => h.t >= this.t - REWIND_S) ?? this.hist[0];
     this.rewindCharge = 0; this.rewinds++; this.dying = -1; if (this.me) this.standUp(this.me); this.rewinding = 0; this.rwFrom = { x: this.pos.x, z: this.pos.z, yaw: this.ctl.yaw, pitch: this.ctl.pitch }; this.rwTo = { ...target, hp: Math.max(target.hp, 40) };
@@ -285,10 +286,12 @@ export class FightChapter {
     if (byEcho && u.state === 'windup' && u.aimP && this.t - this.savedT > 4) { this.savedT = this.t; this.say('YOUR PAST LIFE SAVED YOU', 1.8); kick(0.5, 'rgba(255,210,140,.3)'); }
     u.state = 'dying'; u.st = 0; u.shatter = shatter; if (!shatter) this.fallOn(u, 1.5); this.kills++; if (!byEcho && this.hp > 0) this.hp = Math.min(PLAYER_HP, this.hp + (shatter ? 10 : 4));   // aggression heals a little
     // the last Hollow of a wave falls in slow motion
-    const W = this.A.waves[this.wave - 1]; if (W && this.spawned === W.length && this.units.every((x) => x === u || x.state === 'dead' || x.state === 'dying')) { this.finale = 0.9; kick(0.7); } fx(shatter ? 'f_shatter' : 'f_kill', u.root.position);
+    const W = this.A.waves[this.wave - 1]; if (W?.length && this.spawned === W.length && this.units.every((x) => x === u || x.state === 'dead' || x.state === 'dying')) { this.finale = 0.9; kick(0.7); } fx(shatter ? 'f_shatter' : 'f_kill', u.root.position);
     if (shatter) { kick(0.65, 'rgba(170,210,255,.3)'); this.say(byEcho ? 'YOUR ECHO SHATTERED ONE' : 'SHATTERED', 0.9); }
     if (u.carrying) { u.carrying = false; this.emberBy = null; this.emberBack = 0; this.say('THE FIRE IS FREE', 1.2); }
   }
+  /** seconds since the last frame */
+  get dt() { return this.lastDt; }
   get dodging() { return this.dodgeT >= 0; }
   get isRewinding() { return this.rewinding >= 0; }
   hurt(dmg: number, from: THREE.Vector3) {
@@ -406,7 +409,7 @@ export class FightChapter {
   private nextWave() {
     const rec = this.rec.slice(); this.startWave(this.wave + 1, false);
     // the twist for everyone: the last wave opens with the life you just fought beside you, replaying every swing
-    if (this.wave === this.A.waves.length && this.wave > 1 && rec.length > 30) { this.echoes.push({ poses: rec, unit: null as unknown as Unit, i: 0, lastStrike: -1 }); this.startWave(this.wave, true);
+    if (!this.A.noFold && this.wave === this.A.waves.length && this.wave > 1 && rec.length > 30) { this.echoes.push({ poses: rec, unit: null as unknown as Unit, i: 0, lastStrike: -1 }); this.startWave(this.wave, true);
       this.say('THE LAST WAVE. TIME FOLDS:\nYOUR LAST FIGHT FIGHTS BESIDE YOU', 3); this.el.msg.style.whiteSpace = 'pre-line'; fx('f_loop'); kick(0.6, 'rgba(255,230,190,.5)'); }
     else this.say(this.A.lines.wave(this.wave), 1.6);
   }
@@ -475,7 +478,7 @@ export class FightChapter {
 
   /** a one-shot combat clip (tribe_combat.glb v2) over the walk loop; false when the clip is missing. Fall holds its
    *  last frame; the rest blend back to the walk as they end (back()) */
-  private oneShot(u: Unit, name: string, speed = 1) {
+  oneShot(u: Unit, name: string, speed = 1) {
     const src = this.combat;   // tribe_combat v7: all 13 clips passed the people factory's review (22 Dec)
     const clip = src?.animations.find((c) => c.name === name || c.name.startsWith(name + '_') || c.name.startsWith(name + '|')); if (!clip) return false;
     const acts = u.acts ?? (u.acts = {}); let a = acts[name];
@@ -492,11 +495,11 @@ export class FightChapter {
     this.stoopQ ??= st.split(',').map((it) => { const [n, ax, dg] = it.split(':'); return { n, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0), THREE.MathUtils.degToRad(+dg)) }; });
     for (const { n, q } of this.stoopQ) u.root.getObjectByName(n)?.quaternion.multiply(q);
   }
-  private fallOn(u: Unit, speed = 1) { return this.oneShot(u, 'Fall', speed); }
+  fallOn(u: Unit, speed = 1) { return this.oneShot(u, 'Fall', speed); }
   /** back to the walk loop from whatever one-shot is playing */
-  private standUp(u: Unit) { const c = u.cur; if (!c) return; u.cur = undefined; u.walk.reset().play(); u.walk.crossFadeFrom(c, 0.12, false); }
+  standUp(u: Unit) { const c = u.cur; if (!c) return; u.cur = undefined; u.walk.reset().play(); u.walk.crossFadeFrom(c, 0.12, false); }
   /** a finished swing or dodge hands back to the walk (Fall stays down until standUp) */
-  private back(u: Unit) { const c = u.cur; if (c && c !== u.fall && c.time >= c.getClip().duration - 0.1) this.standUp(u); }
+  back(u: Unit) { const c = u.cur; if (c && c !== u.fall && c.time >= c.getClip().duration - 0.1) this.standUp(u); }
   /** your body: walks with the stick, faces the aim while fighting, swings the axe (raised back, then thrown through) */
   private tickMe(dtReal: number) {
     const u = this.me; if (!u) return; const p = u.root.position, sp = Math.hypot(this.pos.x - this.last.x, this.pos.z - this.last.y) / Math.max(dtReal, 1e-3);
@@ -520,7 +523,7 @@ export class FightChapter {
     const yaw = this.ctl.yaw, pitch = Math.max(-0.6, Math.min(0.5, this.ctl.pitch)), { back, right } = this.A.view?.() ?? { back: 3.6, right: 0.55 }, f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const want = this.camPos.clone().addScaledVector(f, -back * Math.cos(pitch)).addScaledVector(r, right); want.y += -back * Math.sin(pitch) * 0.9;
     want.y = Math.max(want.y, this.A.ground(want.x, want.z) + 0.5);
-    this.A.lens?.(want); camera.position.copy(want); camera.rotation.set(pitch - 0.08, yaw, 0, 'YXZ');
+    this.A.lens?.(want); camera.position.copy(want); camera.rotation.set(pitch - 0.08, yaw, 0, 'YXZ'); this.A.shot?.(this, camera);
   }
   private tickEcho(ec: Echo, e: number) {
     const u = ec.unit; if (!u) return; u.u.uT.value = this.t; u.u.uGlow.value = e; u.u.uRim.value.copy(GOLD);

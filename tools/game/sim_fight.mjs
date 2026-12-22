@@ -1,5 +1,5 @@
 // Play a fight without drawing it: a seeded bot of a given skill at 60 steps a second, as fast as the CPU goes.
-//   node tools/game/sim_fight.mjs BASE_URL arena(f1|highward|daily[:day]) "seed:skill seed:skill ..."
+//   node tools/game/sim_fight.mjs BASE_URL arena(f1|highward|daily[:day]|b1[:echoes]) "seed:skill seed:skill ..."
 // skill -1 = only ever walks at the nearest and mashes STRIKE. skill 0..1 = how often the bot reacts to a wind-up, how quickly it strikes, whether it uses its powers.
 // Prints one line per run: outcome, loops, seconds, plus a hash of the whole run (same code + same seed = same hash).
 import { createRequire } from 'module';
@@ -18,6 +18,7 @@ await Promise.all(runs.split(' ').map(async (r) => {
     let a, t; const ar = await import('/src/fight/arena.ts').catch(() => null);
     if (arena === 'f1') { t = await Terrain.load('valley'); a = ar ? ar.valleyArena(t) : t; }
     else if (arena.startsWith('daily')) { t = await Terrain.load('valley'); const D = await import('/src/fight/daily.ts'); a = (await import('/src/fight/dailyArena.ts')).dailyArena(t, Number(arena.split(':')[1] ?? D.runDay)); }
+    else if (arena.startsWith('b1')) { t = await Terrain.load('valley'); const B = await import('/src/fight/battleArena.ts'), R = await import('/src/fight/raids.ts'); a = new B.BattleArena(t, (await import('/src/fight/crowdStandin.ts')).noCrowd(), R.PRACTICE.flatMap((c) => c.guards.map((g) => g.life)).slice(0, Number(arena.split(':')[1] ?? 3)), { cap: 60 }); }
     else a = (await import('/src/fight/highwardArena.ts')).testArena();
     const f = await FightChapter.load(a, () => 0); 
     // the crowd and the boss stream in while the fight runs; this clock runs far faster than the network, so wait for them or a wave stands still for minutes that no player would see
@@ -38,6 +39,7 @@ await Promise.all(runs.split(' ').map(async (r) => {
       if (goal?.dodge && !goal.key.rolled) { goal.key.rolled = true; if (!mash && br() < 0.25 + skill * 0.7) f.dodge(); }
       if (f.freezeCd <= 0 && br() < (goal?.now ? 0.004 : 0) + skill * 0.04 && (goal?.freeze ?? (live.length > 1 || live.some((u) => u.kind === 'brute' || u.kind === 'alpha')))) f.freeze();
       if (f.hp <= 0 && f.rewindCharge && br() < 0.02 + skill * 0.1) f.rewind();
+      if (!mash) a.bot?.(f, skill, br);
       f.update(dt); h = (Math.imul(h, 31) + Math.round(pos.x * 1000) + Math.round(pos.z * 1000) * 7 + Math.round(f.hp * 10) + f.units.length) | 0;
       if (f.wave !== lw || f.loops !== ll) { log.push(`${(n / 60).toFixed(0)}s w${f.wave} loops${f.loops}${f.A?.foeHp !== undefined && f.wave === 4 ? ' foe' + f.A.foeHp : ''}`); lw = f.wave; ll = f.loops; }
       if (n % 1200 === 0) await new Promise((r) => setTimeout(r));

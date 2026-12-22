@@ -26,6 +26,16 @@ export const STORY: Record<string, Story> = {
       return r === 'kept' ? { title: 'The fire held', body: how + (n ? 'Your past lives fought beside you, and the Hollow broke on all of you at once. ' : 'You held them alone. ') + 'The band never saw you, but tonight they sleep warm, and tomorrow they will try to make fire of their own.' }
         : { title: 'The Hollow took the fire', body: how + 'The ember went out in the dark between moments. This valley faces its first winter cold. Time can still be turned: try again.' }; },
   },
+  b1: {
+    intro: ['The band has fire now. All of Veyra can see it.', 'The Unturner has stopped sending hunters. Tonight he has sent a host.',
+      'Light the torches. Stand in the line. Every life you ever lost is standing with you.'],
+    next: 'timeline', done: 'Era I complete',
+    end: (o) => { const [r, loops, secs, stars, standing, army, echoes, right, asked] = (o ?? 'lost-0-0-0-1-20-0-0-0').split('-'), n = Number(loops), e = Number(echoes);
+      const how = `${'\u2605'.repeat(Number(stars))}${'\u2606'.repeat(3 - Number(stars))}  ${Math.floor(Number(secs) / 60)}:${String(Number(secs) % 60).padStart(2, '0')}, ${n === 0 ? 'time never looped' : `time looped ${n === 1 ? 'once' : `${n} times`}`}. `;
+      const led = e ? `${e} of your past lives stood in this battle. ` : 'None of your past lives stood with you yet: win fights to leave Echoes, and they will join this line. ';
+      return r === 'kept' ? { title: 'The torches held', body: how + `${led}${standing} of ${army} still stand. You read ${right} of his ${asked} attacks right.` }
+        : { title: 'The torches went out', body: how + led + 'Watch what they are about to do: hold against a charge, charge the throwers, fall back from a slam.' }; },
+  },
   ch1: {
     intro: ['Nine thousand years before Highward.', 'The same valley. No city, no roads, no fire. Winter is coming and the band sleeps cold.',
       'Highward\u2019s roots still reach down here. Find where fire can begin before the Unturner does.'],
@@ -174,7 +184,7 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   if (outcome) { const c = choices(); c[id] = outcome; local.set('choices', JSON.stringify(c)); }
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
-  const last = id === LAST, retry = /^lost/.test(outcome ?? ''), fight = /^f\d|^daily/.test(id), parts = (outcome ?? '').split('-');   // a lost fight offers the fight again first
+  const last = id === LAST, retry = /^lost/.test(outcome ?? ''), fight = /^[fb]\d|^daily/.test(id), parts = (outcome ?? '').split('-');   // a lost fight offers the fight again first
   const again = fight && !retry && Number(parts[3]) < 3;   // won without 3 stars: offer a run at them
   const chs = Object.keys(STORY).filter((k) => k !== 'highward'), nDone = chs.filter((k) => d.has(k)).length;
   o.innerHTML = `<div class="k">${esc(st.done)}${id === 'highward' || fight ? '' : ` \u00b7 ${nDone} of ${chs.length} chapters`}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}

@@ -36,7 +36,16 @@ import { dailyArena } from '../fight/dailyArena';
 import { RaidArena } from '../fight/raidArena';
 import { target as raidTarget } from '../fight/raids';
 import { recorded } from '../fight/learn';
+import { FIELD, type BattleArena } from '../fight/battleArena';
 import { ultra, ULTRA_Q } from '../tier';
+
+/** ?ch=b1: "The Night of Torches". The army is the band plus every Echo you have saved (&echoes=N tries it with N of ours) */
+async function loadBattle(terrain: Terrain, phone: boolean): Promise<BattleArena> {
+  const [B, C, R] = await Promise.all([import('../fight/battleArena'), import('../fight/crowdStandin'), import('../fight/raids')]); const q = new URLSearchParams(location.search);
+  const lives = q.has('echoes') ? R.PRACTICE.flatMap((c) => c.guards.map((g) => g.life)).slice(0, Number(q.get('echoes'))) : R.raids().roster.map((e) => e.life);
+  const V = 'david_d16i_lod0.glb', crowd = await C.StandInCrowd.load(B.crowdFiles(V), (x, z) => terrain.heightAt(x, z)).catch(() => C.StandInCrowd.load(B.crowdFiles('t_man4.glb'), (x, z) => terrain.heightAt(x, z)));
+  return new B.BattleArena(terrain, crowd, lives, { cap: phone ? 60 : 90, opening: !q.has('noopen') });
+}
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -86,9 +95,10 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
   const trees = e5v ? { reach: Number(q.get('reach') ?? (lowQ ? 1400 : 2000)), k: 1.6, tile: 32, cover: e5Cover(terrain, new RiverDist(terrain), E5_SITE.C, E5_SITE.M) } : undefined;
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer, trees });
-  const f1clear = q.get('ch') === 'f1' ? [{ x: CAMP.x, z: CAMP.z, r: 17 }] : [];   // the Hollow Night is fought in a trodden firelit clearing: no tall grass or trunks in the over-the-shoulder camera
+  const b1q = q.get('ch') === 'b1';   // the battalion battle: open meadow, trodden where the lines meet
+  const f1clear = b1q ? [{ x: FIELD.x, z: FIELD.z, r: FIELD.r }] : q.get('ch') === 'f1' ? [{ x: CAMP.x, z: CAMP.z, r: 17 }] : [];   // the Hollow Night is fought in a trodden firelit clearing: no tall grass or trunks in the over-the-shoulder camera
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear, ...f1clear); scene.add(scatter.group); }
-  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear, ...f1clear.map((c) => ({ ...c, r: 15 }))); grass.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); /* the fire pit and its trodden, scorched ring */ scene.add(grass.mesh); }
+  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear, ...f1clear.map((c) => ({ ...c, r: b1q ? c.r - 6 : 15 }))); grass.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); /* the fire pit and its trodden, scorched ring */ scene.add(grass.mesh); }
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) { litter.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); scene.add(litter.mesh); }
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, vq); if (reeds) scene.add(reeds.group);
   if (q.get('ch') === 'e4') for (const c of HiddenIdea.clears(terrain)) { scatter?.clear.push(c); grass?.clear.push(c); }   // era IV: the rail line's trampled verge
@@ -124,7 +134,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-  const ch6q = q.get('ch') === '6'; const f1q = q.get('ch') === 'f1';   // the Hollow Night fight has its own buttons (fight/fight.ts)   // chapter 6 is a strategy view: no Hold, no Echo, no walking
+  const ch6q = q.get('ch') === '6'; const f1q = q.get('ch') === 'f1' || b1q;   // the Hollow Night fight has its own buttons (fight/fight.ts)   // chapter 6 is a strategy view: no Hold, no Echo, no walking
   if (!q.has('shot') && !r3 && !ch6q && !f1q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
   // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
   let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; try { navigator.vibrate?.(12); } catch { /* */ } });
@@ -187,6 +197,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const ch8 = q.get('ch') === '8' && camp ? await GreenFireChapter.load(terrain, powers, () => sky.ev, camp, tribeH) : null;
   if (ch8 && !q.has('look') && !q.has('at')) { const st = ch8.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
   if (ch8) meter.target = /night/.test(sky.time) ? 0.17 : 0.26;   // the fire is the light: metering night to field grey made it day
+  if (b1q) meter.target = 0.2;   // the sun is down: torches and cold rims must still be the brightest things
   if (q.get('ch') === 'f1' && /night/.test(sky.time)) meter.target = 0.13;   // the Hollow Night: moonlight, the ember and their rims carry the fight
   if (ch8) { scene.add(ch8.group); (window as any).__ch8 = ch8; ch8.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch8.tap(rc.ray); }); }
@@ -201,7 +212,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ?ch=f1: Season 0 rift "The Hollow Night" (fight the Hollow for the band's fire: STRIKE, FREEZE, REWIND, time loops)
   // &raid: an Echo Raid on the camp named in the address (fight/raids.ts)
   const raidT = q.has('raid') ? raidTarget(q) : null; if (q.has('raid') && !raidT) throw new Error('This raid link is broken or incomplete. Ask for it again.');
-  const f1 = f1q ? await FightChapter.load(raidT ? new RaidArena(terrain, raidT.camp, camp?.models.map((m) => ({ x: m.root.position.x, z: m.root.position.z, r: Math.max(m.size.x, m.size.z) / 2 })), raidT.sentries) : recorded(q.has('daily') ? dailyArena(terrain) : valleyArena(terrain)), () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
+  const f1 = f1q ? await FightChapter.load(b1q ? recorded(await loadBattle(terrain, phone)) : raidT ? new RaidArena(terrain, raidT.camp, camp?.models.map((m) => ({ x: m.root.position.x, z: m.root.position.z, r: Math.max(m.size.x, m.size.z) / 2 })), raidT.sentries) : recorded(q.has('daily') ? dailyArena(terrain) : valleyArena(terrain)), () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
   if (f1) void import('../fight/fightfx').then((m) => m.attachFightFx(f1, scene));   // hit feel: impacts, ash, ice, hurt, snatch (fight/fightfx.ts)
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)

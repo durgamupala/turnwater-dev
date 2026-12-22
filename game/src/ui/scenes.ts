@@ -13,6 +13,11 @@ export const SCENES: Record<string, Scene> = {
     line: 'The Unturner\u2019s Hollow are coming for the band\u2019s only fire. Fight them with time.',
     tips: ['STRIKE with the axe. FREEZE stops one Hollow for 3 seconds: hit it then and it shatters.', 'REWIND pulls you back 4 seconds, once per life. If you fall, time loops and your last life fights beside you.', 'Snatchers ignore you and run for the fire. Stop them before they reach the trees.'],
     hints: ['move', 'look'] },
+  // the era I finale, the first battalion battle (fight/battleArena.ts). Not in ORDER until the lead ships it
+  b1: { q: 'view=world&ch=b1&time=dusk&camp=0&tribe=0&echo=0', kicker: 'Rift 2', name: 'The Night of Torches',
+    line: 'The Unturner has brought an army. So have you: every life you ever lost.',
+    tips: ['They charge: HOLD. They throw: CHARGE. They slam: FALL BACK.', 'FREEZE a charge and the whole rank stops. Then CHARGE into the ice.', 'Every Echo you have saved stands in your army, and the two best lead the flanks.'],
+    hints: ['move', 'look'] },
   // the day's raid (fight/daily.ts): the Hollow Night fight with waves, sides and sky from the date
   daily: { q: `view=world&ch=f1&time=${tonight.sky}&echo=0&daily=1`, kicker: 'Daily Rift', name: tonight.name, line: tonight.line,
     tips: ['Kills close together build a chain, up to 5 times the score. A blow breaks it.', 'FREEZE one, then hit it: a shattered Hollow scores more than twice as much.', 'Everyone on Veyra fights this same raid.'], hints: [] },

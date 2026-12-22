@@ -35,6 +35,10 @@ export interface Arena {
   aim?(f: FightChapter): THREE.Vector3 | null; // something to strike at when no Hollow is near
   struck?(f: FightChapter, x: number, z: number, yaw: number, byEcho: boolean): number;   // a swing landed on arena things: hits
   lives?: number;                              // falls allowed before the fight is lost (3 if not said)
+  noFold?: boolean;                            // true = the last wave does not bring your last fight back as an Echo
+  onRewind?(f: FightChapter): boolean;         // REWIND pressed while you stand: true = the arena took it (a battle line)
+  shot?(f: FightChapter, camera: THREE.PerspectiveCamera): boolean;   // a camera of its own (an opening), after yours is placed
+  bot?(f: FightChapter, skill: number, rnd: () => number): void;      // the test bot's extra decisions
   onStrike?(f: FightChapter): void;            // you began a swing
   onDodge?(f: FightChapter): void;             // you began a dash
   lethal?(f: FightChapter, u: Unit): boolean;  // a killing blow landed on u; true = it lives on
