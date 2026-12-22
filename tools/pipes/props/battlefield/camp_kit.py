@@ -82,12 +82,12 @@ def build(AT, out):
     rifle(mb, AT, b, m + (m - b).normalized() * 0.0, r, (math.cos(a + math.pi / 2), math.sin(a + math.pi / 2), 0))
   # --- crates: two on the ground, one across the top
   def crate(c, s, yaw):
-    R = Matrix.Rotation(yaw, 3, 'Z'); blk(mb, AT, 'crate', c, s, R, (0.95, 0.9, 0.82), r, skip=(0,) if c[2] > s[2] else ())
+    R = Matrix.Rotation(yaw, 3, 'Z'); blk(mb, AT, 'crate', c, s, R, (0.62, 0.58, 0.52), r, skip=(0,) if c[2] > s[2] else ())
     for sx in (-1, 1):   # iron corner straps (vertical bands near each end), rope becket handles
       for sy in (-1, 1):
         blk(mb, AT, 'iron', Vector(c) + R @ Vector((sx * (s[0] / 2 - 0.04), sy * (s[1] / 2 + 0.004), 0)), (0.035, 0.008, s[2] + 0.006), R, rnd=r)
       kit.tube(mb, AT, 'rope', [Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.012), -0.07, 0.05)), Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.04), 0, 0.0)), Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.012), 0.07, 0.05))], 0.01, n=4, caps=False)
-    blk(mb, AT, 'crate', Vector(c) + Vector((0, 0, s[2] / 2 + 0.006)), (s[0] - 0.02, s[1] - 0.02, 0.012), R, (0.85, 0.8, 0.72), r, skip=(0,))   # lid
+    blk(mb, AT, 'crate', Vector(c) + Vector((0, 0, s[2] / 2 + 0.006)), (s[0] - 0.02, s[1] - 0.02, 0.012), R, (0.56, 0.53, 0.48), r, skip=(0,))   # lid
   crate((-0.95, -0.95, 0.18), (0.72, 0.42, 0.36), 0.25)
   crate((-1.78, -0.62, 0.18), (0.72, 0.42, 0.36), 0.05)
   crate((-1.36, -0.78, 0.36 + 0.012 + 0.17), (0.62, 0.38, 0.34), 1.25)
@@ -116,13 +116,13 @@ def build(AT, out):
   lathe(mb, AT, 'soot', F + Vector((0, 0, pz)), [(0.12, 0.20), (0.0, 0.17)], n=12)   # the stew surface inside the rim
   kit.tube(mb, AT, 'iron', [F + Vector((-0.145, 0, pz + 0.22)), F + Vector((-0.08, 0, pz + 0.31)), F + Vector((0, 0, pz + 0.335)), F + Vector((0.08, 0, pz + 0.31)), F + Vector((0.145, 0, pz + 0.22))], 0.006, n=4, caps=False)
   # --- bedrolls: three rolled blankets with straps, one blanket spread
-  for k, (c, yaw, cell) in enumerate((((1.35, -1.0), 0.3, 'blanket'), ((1.55, -0.55), 0.15, 'wool'), ((1.25, -1.45), 0.45, 'wool'))):
+  for k, (c, yaw, cell) in enumerate((((1.35, -1.0), 0.3, 'wool'), ((1.55, -0.55), 0.15, 'khaki'), ((1.25, -1.45), 0.45, 'wool'))):
     c = Vector((c[0], c[1], 0.0)); d = Vector((math.cos(yaw), math.sin(yaw), 0)); rr = 0.11
     rings = [c - d * 0.36 + Vector((0, 0, rr)), c + d * 0.36 + Vector((0, 0, rr))]
-    kit.tube(mb, AT, cell, rings, rr, n=10, col=(0.95, 0.95, 0.95))
+    kit.tube(mb, AT, cell, rings, rr, n=10, col=(0.8, 0.78, 0.74) if cell == 'wool' else (0.75, 0.72, 0.66))
     for t in (-0.22, 0.22): kit.tube(mb, AT, 'leather', [c + d * t + Vector((0, 0, rr))], rr + 0.006, n=10) if False else kit.tube(mb, AT, 'leather', [c + d * (t - 0.02) + Vector((0, 0, rr)), c + d * (t + 0.02) + Vector((0, 0, rr))], rr + 0.007, n=10, caps=False)
   bl = Vector((0.15, -1.25, 0.004)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0))
-  kit.quad_grid(mb, AT, 'blanket', [bl, bl + dx, bl + dx + dy, bl + dy], Vector((0, 0, 1)), (0.95, 0.95, 0.95), r, step=0.5)
+  kit.quad_grid(mb, AT, 'wool', [bl, bl + dx, bl + dx + dy, bl + dy], Vector((0, 0, 1)), (0.85, 0.82, 0.78), r, step=0.5)   # grey army blanket (the striped cell tiled into a red/white checker)
   ob = kit.to_blender(mb, mat, root, sharp_deg=45)
   kit.empty('fire', root, tuple(F)); kit.empty('use_cook', root, tuple(F + Vector((0.0, -0.85, 0))), (0, 0, 0))
   kit.empty('use_sit', root, (-0.95, -0.95, 0.37)); kit.empty('use_take_rifle', root, tuple(sc + Vector((0.0, -0.75, 0))))

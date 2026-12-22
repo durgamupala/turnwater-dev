@@ -104,7 +104,22 @@ def main():
       g = [w for w in walk(J) if w[0] == 'gate']
       ok = bool(g) and 'mesh' not in g[0][2] and any('mesh' in J['nodes'][c] for c in g[0][2].get('children', [])) and 'gate' in tw
       piv = g[0][1][:3, 3] if g else np.zeros(3)
-      chk('gate', ok and abs(piv[0] - tw.get('gate', {}).get('pivot_m', [9])[0]) < 1e-3, 'gate pivot empty at %s, swing %s' % (np.round(piv, 3).tolist(), tw.get('gate', {}).get('swing_deg')))
+      # swing clearance: the leaf turned about the pivot (0, +-45, +-95 deg) stays out of the hanging post's box
+      clear = True
+      if ok:
+        Vl = verts(J, B, skip=()) ; Vg = []
+        for nm, M, n, path in walk(J):
+          if 'mesh' in n and 'gate' in path:
+            for pr in J['meshes'][n['mesh']]['primitives']: Vg.append(GA.acc(J, B, pr['attributes']['POSITION']).astype(np.float64) @ M[:3, :3].T + M[:3, 3])
+        Vp = verts(J, B, skip=('gate', 'end_post')); Vp = Vp[Vp[:, 1] > 0.1]   # post body above its earth collar
+        Vp = Vp[Vp[:, 0] < piv[0] - 0.06]   # the post itself (its hinge pins reach the pivot by design)
+        lo, hi = Vp.min(0), Vp.max(0); Vg = np.concatenate(Vg)
+        for ang in (0, 45, -45, 95, -95):
+          a_ = np.radians(ang); R = np.array([[np.cos(a_), 0, np.sin(a_)], [0, 1, 0], [-np.sin(a_), 0, np.cos(a_)]])
+          W = (Vg - piv) @ R.T + piv
+          inside = ((W > lo + 1e-3) & (W < hi - 1e-3)).all(1) & (W[:, 0] < 0.2)
+          if inside.any(): clear = False; r['gate_clip_deg'] = ang
+      chk('gate', ok and clear and abs(piv[0] - tw.get('gate', {}).get('pivot_m', [9])[0]) < 1e-3, 'gate pivot empty at %s, swing %s, leaf clears the hanging post at 0/+-45/+-95 deg: %s' % (np.round(piv, 3).tolist(), tw.get('gate', {}).get('swing_deg'), clear))
     rep[id_] = r
     print('BF_GATE', id_, ' '.join('%s=%s' % (k, v['verdict']) for k, v in r['checks'].items()))
     for k, v in r['checks'].items(): print('   ', k, v['msg'])

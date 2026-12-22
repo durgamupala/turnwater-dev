@@ -136,7 +136,7 @@ def build(which, AT, out):
   else:
     HW = 0.20; post(posts, AT, 0.0, rnd, w=HW, d=HW, h=1.45, name_rnd=random.Random(3))   # hanging post
     post(endp, AT, L, rnd, name_rnd=random.Random(1))
-    hx = HW / 2 + 0.03   # hinge pins just off the hanging post face
+    hx = HW / 2 + 0.075   # hinge pins off the post face: the heel stile (0.085) clears the post closed and swung 95 deg
     # pins (in the post) for the leaf's strap eyes
     for z in (0.185, 1.145):
       kit.tube(posts, AT, 'iron', [Vector((HW / 2 - 0.05, 0, z)), Vector((hx, 0, z))], 0.012, n=6, col=(1, 1, 1))
@@ -149,7 +149,7 @@ def build(which, AT, out):
           'snap_length_m': L, 'tile_axis': [1, 0, 0], 'post_half_m': round(ph, 3), 'height_m': 1.45,
           'gate': {'node': 'gate', 'pivot_m': [round(hx, 4), 0.0, 0.0], 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 95, 'swing_deg': [-95, 95],
                    'leaf_m': [round(L - PW / 2 - 0.075 - hx, 3), 1.2], 'note': 'rotate the gate node about +Y (glTF); swings either way, opens 95 deg into the field',
-                   'latch': 'head stile at x = 3.92, shuts on the next post (end_post or the following section\'s first post)'},
+                   'latch': 'head stile at x = %.3f, shuts on the next post (end_post or the following section\'s first post) with a %.0f mm gap' % (L - PW / 2 - 0.075, 1000 * (0.075 - 0.035 - PW / 2 * 0.06))},
           'end_post': 'node end_post: the shutting post when the gate ends a run; hide it when a fence section follows',
           'uses': [{'use': 'open', 'from': 'gate'}], 'movers': [{'name': 'gate', 'kind': 'hinge', 'pivot_m': [round(hx, 4), 0.0, 0.0], 'axis': [0, 1, 0], 'open_deg': 95}],
           'tiling': 'a 4.000 m section like town_fence_post_rail: put it anywhere in a run'}

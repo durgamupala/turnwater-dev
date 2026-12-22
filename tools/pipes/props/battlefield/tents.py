@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kit
 from kit import vn, fbm, sstep, lerp3, mul3, clamp3
 
-MUD = (0.55, 0.45, 0.33); IN = (0.55, 0.52, 0.47)
+MUD = (0.55, 0.45, 0.33); IN = (0.55, 0.52, 0.47); WARM = (1.0, 0.95, 0.86)
 
 def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   """weathered duck: mottling, darker seams, rain streaks from above, a grey water line + mud splash at the hem"""
@@ -33,6 +33,7 @@ def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   c = mul3(c, (1 - 0.18 * seam,) * 3)
   m = sstep(0.32, 0.0, z) * (0.55 + 0.45 * vn(x * 2, y * 2 + z, 0.12, 7))
   c = lerp3(c, mul3(c, MUD), min(1.0, m * 1.2))
+  c = mul3(c, WARM)
   if kind == 'in': c = mul3(c, IN)
   return clamp3(c)
 
@@ -103,7 +104,7 @@ def bell(AT, root, mat):
     d = math.atan2(math.sin(a - door[0]), math.cos(a - door[0])); return abs(d) < door[1]
   # roof: rings from eave to apex, sag between seams (every 2nd vertex is a seam: 16 cloths)
   roof = []
-  NR = 6
+  NR = 9
   for i in range(NR + 1):
     t = i / NR; rad = Re + (rc - Re) * t; z = Ze + (zc - Ze) * (t ** 0.92) + 0.10 * math.sin(math.pi * t) * 0.5
     ring = []
@@ -184,11 +185,10 @@ def marquee(AT, root, mat):
     sag = 0.06 * math.sin(math.pi * v) * abs(math.sin(math.pi * (u / 1.2)))
     return p - Vector((0, 0, sag))
   for face in range(4):
-    nu = 13 if face < 2 else 5; nv = 4
+    nu = 17 if face < 2 else 7; nv = 6
     us = [(-X + 2 * X * i / (nu - 1)) if face < 2 else (-Y + 2 * Y * i / (nu - 1)) for i in range(nu)]
     rings = [[roof_pt(u, j / nv, face) for u in us] for j in range(nv + 1)]
-    flip = face in (1, 2)
-    rings = [ring[::-1] for ring in rings] if not flip else rings
+    rings = [ring[::-1] for ring in rings] if face in (2, 3) else rings   # outside out (0/2 were inside out: dark slopes)
     shell(mb, AT, rings, closed=False, seam_every=2)
   # valance: a 0.28 m strip hanging from the eave all round, scalloped lower edge (darker trim band)
   corners = [Vector((-X, -Y, 0)), Vector((X, -Y, 0)), Vector((X, Y, 0)), Vector((-X, Y, 0))]

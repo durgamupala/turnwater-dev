@@ -92,18 +92,18 @@ def build(out, src):
         g += amp * np.asarray(Image.fromarray((n_ * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255.0
       g /= 1.23; fine = fbm(h, w, 5, 3, 8)
       checks = np.zeros((h, w), np.float32)
-      for _ in range(9):   # weather checks: thin dark splits along the grain
+      for _ in range(5):   # weather checks: thin dark splits along the grain
         y0 = r.integers(4, h - 4); x0 = r.integers(0, w - 60); L = r.integers(40, 140)
         checks[y0:y0 + 1, x0:x0 + L] = 1.0
       checks = np.asarray(Image.fromarray((checks * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))).astype(np.float32) / 255
-      L_ = 0.22 * (1 + 0.55 * (g - 0.5) + 0.25 * (fine - 0.5)) * (1 - 0.75 * checks)
+      L_ = 0.22 * (1 + 0.55 * (g - 0.5) + 0.25 * (fine - 0.5)) * (1 - 0.35 * checks)   # 0.75 read as black dashes on gate bars at 2.6 m
       col = np.clip(L_[..., None] * np.array((1.0, 0.96, 0.90), np.float32), 0, 1)
       hgt = g * 0.6 - checks * 1.5; gy, gx = np.gradient(hgt * 6)
       nrm = np.dstack([0.5 - gx * 0.5, 0.5 + gy * 0.5, np.ones_like(gx)]); nrm[..., :2] = np.clip(nrm[..., :2], 0, 1)
     elif kind == 'canvas':   # weathered cotton duck: off-white, broad mottling + faint weave from the linen scan
       s = fetch(src, SCANS[name]); wv = rs(s['Diffuse'], w, h).mean(-1); wv = (wv - wv.mean()) / (wv.std() + 1e-4)
       m = fbm(h, w, 11, 5, 3); st = fbm(h, w, 12, 4, 6)
-      L = 0.265 * (1 + 0.10 * (m - 0.5) * 2 + 0.025 * wv - 0.10 * np.clip(st - 0.62, 0, 1) * 4)
+      L = 0.27 * (1 + 0.025 * (m - 0.5) * 2 + 0.03 * wv - 0.03 * np.clip(st - 0.62, 0, 1) * 4)   # near-flat: quads map their own windows, so mottling here showed as a patchwork; tone lives in COLOR_0
       col = np.clip(L[..., None] * np.array((1.0, 0.95, 0.84), np.float32), 0, 1)
       nrm = rs(s['nor_gl'], w, h); nrm = 0.5 + (nrm - 0.5) * 0.35; nrm[..., 2] = np.sqrt(np.clip(1 - ((nrm[..., 0] - .5) * 2) ** 2 - ((nrm[..., 1] - .5) * 2) ** 2, 0, 1)) * 0.5 + 0.5
     else:
