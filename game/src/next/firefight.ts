@@ -17,7 +17,7 @@ const q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dp
 cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoader()));
 for (const k of ['town', 'wall'] as const) s.add(build(k));
 dawn(st); const land = country(on); s.add(land.group);
-airOn(s); const puffs = new Puffs(1800, 2400); s.add(puffs.group);
+airOn(s); if (q.has('photo')) void import('./photoground').then((m) => m.photoGround(st, land.group, on, WALLS)); const puffs = new Puffs(1800, 2400); s.add(puffs.group);
 
 // bullets: thin hot streaks in flight; cold and still when you hold them
 const MAXB = 700, streak = new THREE.BoxGeometry(0.16, 0.16, 3.2), hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 3.2, 0.9), toneMapped: false }), cold = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 4.6, 9), toneMapped: false });
