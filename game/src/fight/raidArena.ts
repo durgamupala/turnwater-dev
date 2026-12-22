@@ -82,9 +82,14 @@ export class RaidArena implements Arena {
   awake = false; carrying = false; parries = 0; home: THREE.Vector3[] = []; clock = RAID_SECS; result: RaidResult | null = null;
   private minds = new Map<Unit, GuardMind>(); private taking = 0; private rootT = 0; private rootAt = new THREE.Vector2(); private hp = 0; private hinted = false; private last = new THREE.Vector2(); private dropped: THREE.Vector3 | null = null; private warned = 0; private told = false; private met = false;
 
-  constructor(terrain: Terrain, private camp: Camp) {
+  /** props = the camp's tents and racks (centre, half width): you come in where none stands between you and the fire */
+  constructor(terrain: Terrain, private camp: Camp, props: { x: number; z: number; r: number }[] = []) {
     const V = valleyArena(terrain), c = V.ember!; this.ground = V.ground; this.player = V.player; this.ember = c; this.face = c;
-    const s = V.spawns[3], a0 = Math.atan2(s.x - c.x, s.z - c.z), at = (a: number, r: number) => { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; return new THREE.Vector3(x, terrain.heightAt(x, z), z); };
+    const s = V.spawns[3], side = Math.atan2(s.x - c.x, s.z - c.z), at = (a: number, r: number) => { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; return new THREE.Vector3(x, terrain.heightAt(x, z), z); };
+    const room = (a: number) => { let m = 3; const ux = Math.sin(a), uz = Math.cos(a);
+      for (const o of props) { const dx = o.x - c.x, dz = o.z - c.z, along = Math.max(2.5, Math.min(19, dx * ux + dz * uz)); if (Math.hypot(dx, dz) > 1.5) m = Math.min(m, Math.hypot(dx - ux * along, dz - uz * along) - o.r); }
+      for (let r = 4; r <= OUT; r += 2) { const p = at(a, r); if (terrain.waterAt(p.x, p.z) > p.y - 0.05) m = -9; } return m; };
+    let a0 = side, best = props.length ? room(side) : 99; for (let k = 1; k < 36; k++) { const a = side + k / 36 * Math.PI * 2, m = room(a); if (m > best + 0.05) { best = m; a0 = a; } }
     this.start = at(a0, 15.5);
     // the first Echo stands between you and the fire; the others flank it. A camp short of Echoes has Hollow lurking behind it
     this.home = [at(a0, 3.2), at(a0 + 1.9, 3.6), at(a0 - 1.9, 3.6)];

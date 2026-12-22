@@ -118,5 +118,6 @@ export function unpack(text: string): Camp | null {
     for (let m = next(3, MAX_MOVES); m > 0 && !bad; m--) { const combo = next(1, 3), path: number[] = []; for (let k = 0; k < PTS; k++) path.push(next(12, 200), next(2, 254) - 128); moves.push({ combo, path }); }
     guards.push({ level, life: { moves, rest, dodge, freeze: flags & 3, rewind: ((flags >> 2) & 1) as 0 | 1, rating, src: flags >> 3 } });
   }
-  return bad || i !== b.length ? null : { name, trophies, guards };
+  if (bad || i !== b.length) return null;
+  const camp = { name, trophies, guards }; return pack(camp) === text ? camp : null;   // one camp, one spelling
 }
