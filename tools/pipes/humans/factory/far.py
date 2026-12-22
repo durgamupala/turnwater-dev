@@ -98,6 +98,9 @@ for y in [int(v) for v in os.environ.get('VIEWS','0 45 90 135 180 225 270 315').
   side = Vector((-d.y, d.x, 0)) * float(os.environ.get('CAM_SIDE', '0'))
   cam.location = Vector((c.x, c.y, lo.z + CH)) + d * DIST + side; cam.data.lens = float(os.environ.get('LENS', '35'))
   cam.rotation_euler = (Vector((c.x, c.y, lo.z + TH)) + side * 0.5 - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  if os.environ.get('OTS_PITCH'):   # game FightChapter.place(): look straight along the yaw (toward the player), pitched down
+    pt = float(os.environ['OTS_PITCH']); fwd = Vector((-d.x * math.cos(pt), -d.y * math.cos(pt), -math.sin(pt)))
+    cam.rotation_euler = fwd.to_track_quat('-Z', 'Y').to_euler()
   p = os.path.join(tmp, 'far%03d.png' % y); sc.render.filepath = p; bpy.ops.render.render(write_still=True); tiles.append(p)
 from PIL import Image
 ims = [Image.open(p).convert('RGB') for p in tiles]
