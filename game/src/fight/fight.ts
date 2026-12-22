@@ -61,7 +61,8 @@ function combatClip(clip: THREE.AnimationClip, k: number) {
 /** mocap Chop (v7 passed review 22 Dec); false = the old procedural arm swing */
 const CHOP_CLIP = true;
 /** David's own clips (arms eased clear of his clothes) + solved grip and finger pose (people factory v8): on once the supervisor passes them */
-const DAVID_V8 = false;
+/* David's own clips v10 + grip v10 (passed the people factory's review 22 Dec, 0 majors); the two files go together */
+const DAVID_CLIPS = true;
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glbs = new Map<string, Promise<GLTF>>();
@@ -101,8 +102,8 @@ export class FightChapter {
     // a private scan player body can be missing from a build (fetch_people.sh): play the arena's fallback body instead
     if (arena.player.fallback) { const g = await load(arena.player.file).catch(() => null); if (g) f.cache[arena.player.file] = g; else { console.warn('fight: player', arena.player.file, 'missing, using', arena.player.fallback); arena.player.file = arena.player.fallback; } }
     for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) if (!f.cache[fl]) f.cache[fl] = await load(fl);
-    if (DAVID_V8 && /^david_/.test(arena.player.file)) { f.meCombat = await load('tribe_combat_v8_david.glb').catch(() => null);
-      f.grip = await fetch(url('people/tribe/grip_david_d16i.json')).then((r) => r.json()).catch(() => null); }
+    if (DAVID_CLIPS && /^david_/.test(arena.player.file)) { f.meCombat = await load('tribe_combat_v10_david.glb').catch(() => null);
+      f.grip = f.meCombat ? await fetch(url('people/tribe/grip_david_v10.json')).then((r) => r.json()).catch(() => null) : null; if (!f.grip) f.meCombat = null; }
     for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; }).catch(() => { /* the arena plays on without it */ });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
     // the ember: the band's only fire, a glowing coal bed in the stone pit
