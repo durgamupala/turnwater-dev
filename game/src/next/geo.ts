@@ -34,8 +34,8 @@ export function solid(o: { rough?: number; metal?: number; panel?: number; wear?
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uEm * vEm; if (uCut.y != 0.0) totalEmissiveRadiance += vec3(9.0, 3.0, 0.6) * uCut.z * (1.0 - smoothstep(0.0, 1.3, cutD)) + (gl_FrontFacing ? vec3(0.0) : vec3(2.6, 0.75, 0.12) * uCut.z * n3(vOp * 0.6 + vec3(0.0, uT * 2.0, 0.0)) * (1.0 - smoothstep(0.0, 22.0, cutD)));
         { float fr = pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.0); vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float lead = max(dot(wn, uDir), 0.0);
-          float fl = n3(vec3(vWp * 1.4 - uDir * uT * 22.0)); totalEmissiveRadiance += uHeat * (vec3(4.2, 2.3, 0.9) * (lead * lead * 0.55 * (0.4 + fl) + fr * 0.8) );   // the faster, the hotter: leading faces and edges
-          totalEmissiveRadiance += uDead * vec3(0.10, 0.17, 0.26) * (0.25 + fr * 2.2); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.8, 0.95, 1.15), uDead * 0.7); }`); };
+          float fl = n3(vOp * vec3(2.6, 2.6, 0.5) + vec3(0.0, 0.0, uT * 9.0)); totalEmissiveRadiance += uHeat * (vec3(4.6, 2.7, 1.1) * (lead * lead * 0.07 * (0.4 + fl) + fr * fr * 0.75 + lead * 0.02));   // the faster, the hotter: leading faces and edges
+          totalEmissiveRadiance += uDead * vec3(0.07, 0.11, 0.16) * (0.08 + fr * 1.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.8, 0.95, 1.15), uDead * 0.55); }`); };
   m.customProgramCacheKey = () => 'solid' + (v ? 1 : 0); return m;
 }
 export const hotOf = (o: THREE.Object3D) => { const r: Hot[] = []; o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.Material; if (m?.userData?.hot && !r.includes(m.userData.hot)) r.push(m.userData.hot); }); return r; };

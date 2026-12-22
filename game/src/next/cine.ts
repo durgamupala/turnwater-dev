@@ -31,7 +31,7 @@ export class Cine {
       c += 2.0 * (texture2D(t, vUv + vec2(-1.0, 1.0) * px).rgb + texture2D(t, vUv + vec2(1.0, 1.0) * px).rgb + texture2D(t, vUv + vec2(1.0, -1.0) * px).rgb + texture2D(t, vUv + vec2(-1.0, -1.0) * px).rgb);
       gl_FragColor = vec4(texture2D(b, vUv).rgb + c / 12.0 * k, 1.0); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } });
     this.mShaft = pass(`uniform sampler2D t; uniform vec2 s; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      void main(){ vec2 d = (s - vUv) * 0.85 / 20.0; vec2 u = vUv + d * h(gl_FragCoord.xy); vec3 c = vec3(0.0); float w = 1.0, W = 0.0; for (int i = 0; i < 20; i++) { c += texture2D(t, u).rgb * w; W += w; w *= 0.94; u += d; } gl_FragColor = vec4(c / W, 1.0); }`, { t: { value: null }, s: { value: new THREE.Vector2() } });
+      void main(){ vec2 d = (s - vUv) * 0.85 / 20.0; vec2 u = vUv + d * h(gl_FragCoord.xy); vec3 c = vec3(0.0); float w = 1.0, W = 0.0; for (int i = 0; i < 20; i++) { vec2 e = (u - s) * vec2(1.0, 1.6); c += texture2D(t, u).rgb * w * exp(-dot(e, e) * 14.0); W += w; w *= 0.94; u += d; } gl_FragColor = vec4(c / W, 1.0); }`, { t: { value: null }, s: { value: new THREE.Vector2() } });
     this.mOut = pass(`uniform sampler2D t, b, sh; uniform float ex, bl, sk, sat, con, vig, gr, tm; uniform vec3 lift, gain, cS, cL; uniform vec4 hit; uniform vec2 foc, res; varying vec2 vUv;
       float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
       vec3 film(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
@@ -124,7 +124,7 @@ export class Puffs {
   constructor(n = 1200, nl = 1600, sunCol = new THREE.Color(1, 0.7, 0.4)) {
     for (const [k, N] of [[0, n], [1, nl]] as const) { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.instanceCount = N;
       const a = ['aP', 'aV', 'aS', 'aC'].map((nm) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(nm, at); return at; }); for (let i = 0; i < N; i++) a[0].array[i * 4 + 3] = -1e6; const aK = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aK', aK); a.push(aK);
-      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: k ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...AIR, uT: { value: 0 }, uSunC: { value: sunCol } },
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: k ? THREE.CustomBlending : THREE.NormalBlending, ...(k ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}), uniforms: { ...AIR, uT: { value: 0 }, uSunC: { value: sunCol } },
         vertexShader: `attribute vec4 aP, aV, aS, aC, aK; uniform float uT; varying vec2 vUv; varying vec4 vC; varying vec4 vK; varying vec3 vW; varying float vX;
           void main(){ float age = uT - aP.w, life = aV.w; if (age < 0.0 || age > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } float x = age / life, k = max(aS.z, 1e-3), ek = (1.0 - exp(-k * age)) / k;
             vec3 g = vec3(0.0, aS.w, 0.0) / k, p = aP.xyz + (aV.xyz - g) * ek + g * age, v = (aV.xyz - g) * exp(-k * age) + g; float size = aS.x * (1.0 + aS.y * (1.0 - exp(-3.0 * x)));
@@ -132,14 +132,14 @@ export class Puffs {
             else { float a = aK.z * 6.28 + age * (aK.z - 0.5) * 0.7, cs = cos(a), sn = sin(a); mv.xy += mat2(cs, sn, -sn, cs) * c * size; }
             vUv = position.xy + 0.5; vC = aC; vK = aK; vX = x; vW = p; gl_Position = projectionMatrix * mv; }`,
         fragmentShader: `varying vec2 vUv; varying vec4 vC, vK; varying vec3 vW; varying float vX; uniform float uT; uniform vec3 uSunC; ${airGLSL} ${NOISE}
-          void main(){ vec2 q = vUv * 2.0 - 1.0; float r = length(q); vec3 c = vC.rgb; float a = vC.a;
+          void main(){ vec2 q = vUv * 2.0 - 1.0; float r = length(q); vec3 c = vC.rgb; float a = vC.a, oc = 0.0;
             if (vK.x < 0.5) { float n = n3(vec3(q * 1.6 + vK.z * 40.0, vX * 1.8)) * 0.65 + n3(vec3(q * 4.2 + vK.z * 90.0, vX * 2.6)) * 0.35; float b = 1.0 - smoothstep(0.35, 1.0, r + (n - 0.5) * 0.9); a *= b * smoothstep(0.0, 0.08, vX) * pow(1.0 - vX, 1.3); if (a < 0.004) discard;
               vec3 V = normalize(vW - cameraPosition); float m = max(dot(V, uAirSun), 0.0); float e = (1.0 - b) ; c = c * (0.55 + 0.75 * n + 0.35 * q.y) + uSunC * (0.10 + pow(m, 6.0) * 1.1 * e) * (0.4 + n * 0.6); c = air(c, vW); }
-            else if (vK.x < 1.5) { float n = n3(vec3(q * 2.2 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.7 + n3(vec3(q * 5.5 + vK.z * 90.0, vX * 5.0)) * 0.3; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.1); a *= b * pow(1.0 - vX, 1.5); float h = clamp(b * 1.5 - vX * 0.9, 0.0, 1.0); c = c * mix(vec3(0.5, 0.08, 0.01), vec3(1.0, 0.75, 0.35), h) * (1.0 + 3.0 * h * h); }
+            else if (vK.x < 1.5) { float n = n3(vec3(q * 2.2 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.7 + n3(vec3(q * 5.5 + vK.z * 90.0, vX * 5.0)) * 0.3; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.1); a *= smoothstep(0.0, 0.35, b) * smoothstep(1.0, 0.55, vX); float h = clamp(b * 1.15 + (n - 0.5) * 1.3 - vX * 1.25, 0.0, 1.0); c = c * (vec3(0.22, 0.03, 0.004) * smoothstep(0.0, 0.25, h) + vec3(0.62, 0.20, 0.035) * smoothstep(0.15, 0.6, h) + vec3(0.9, 0.62, 0.30) * smoothstep(0.55, 1.0, h)) + vec3(0.028, 0.024, 0.024) * (1.0 - h); oc = a * 0.88; }
             else if (vK.x < 2.5) { float b = pow(max(0.0, 1.0 - abs(q.y)), 2.0) * smoothstep(1.0, 0.5, abs(q.x)); a *= b * (1.0 - vX * vX); }
             else { a *= pow(max(0.0, 1.0 - r), 3.0) * (1.0 - vX); }
-            gl_FragColor = vec4(c${k ? ' * a * (1.0 - airAmt(vW) * 0.7), 1.0' : ', a'}); }` });
-      const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 10 + k; this.group.add(mesh); this.pools.push({ n: N, next: 0, a, m, lo: N, hi: -1 }); }
+            gl_FragColor = vec4(c${k ? ' * a * (1.0 - airAmt(vW) * 0.45), oc' : ', a'}); }` });
+      const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 10 + k; this.group.add(mesh); const P = { n: N, next: 0, a, m, lo: N, hi: -1 }; this.pools.push(P); mesh.onAfterRender = () => { P.lo = P.n; P.hi = -1; }; /* new particles stay queued until a frame is really drawn */ }
   }
   add(o: Puff) {
     const k = o.kind ?? 0, P = this.pools[k ? 1 : 0], i = P.next; P.next = (i + 1) % P.n; const v = o.v, A = P.a;
@@ -147,7 +147,7 @@ export class Puffs {
     P.lo = Math.min(P.lo, i); P.hi = Math.max(P.hi, i);
   }
   update(dt: number) {
-    this.t += dt; for (const P of this.pools) { P.m.uniforms.uT.value = this.t; if (P.hi < 0) continue; for (const a of P.a) { a.clearUpdateRanges(); a.addUpdateRange(P.lo * 4, (P.hi - P.lo + 1) * 4); a.needsUpdate = true; } P.lo = P.n; P.hi = -1; }
+    this.t += dt; for (const P of this.pools) { P.m.uniforms.uT.value = this.t; if (P.hi < 0) continue; for (const a of P.a) { a.clearUpdateRanges(); a.addUpdateRange(P.lo * 4, (P.hi - P.lo + 1) * 4); a.needsUpdate = true; } }
   }
 }
 export const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
