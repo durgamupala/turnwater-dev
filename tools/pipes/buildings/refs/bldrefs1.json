@@ -1,0 +1,282 @@
+[
+ {
+  "id": "room_era2_farm",
+  "query": "open-air museum farmhouse interior | reconstructed medieval farmhouse interior | historic farmhouse kitchen hearth | oil:Room",
+  "n": 30,
+  "not": [
+   "the outside of a house",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a museum display case",
+   "an architectural 3D visualization",
+   "a close-up of one object"
+  ],
+  "not_title": [
+   "exterior",
+   "facade",
+   "plan",
+   "modell",
+   "drawing",
+   ".png"
+  ],
+  "renders": []
+ },
+ {
+  "id": "room_era2_store",
+  "query": "historic farmhouse storeroom | open-air museum storage room grain | medieval cellar storeroom",
+  "n": 30,
+  "not": [
+   "the outside of a house",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "a museum display case",
+   "an architectural 3D visualization",
+   "a close-up of one object"
+  ],
+  "not_title": [
+   "exterior",
+   "facade",
+   "plan",
+   "modell",
+   "drawing",
+   ".png"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era1_hut",
+  "query": "reconstructed iron age roundhouse | reconstructed prehistoric hut | oil:Hut",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era1_longhouse",
+  "query": "reconstructed neolithic longhouse | reconstructed viking longhouse exterior",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era2_farmhouse",
+  "query": "open-air museum farmhouse exterior | thatched timber farmhouse | medieval farmhouse exterior",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era3_stone_house",
+  "query": "medieval stone house exterior | old stone town house | half-timbered house street",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era4_terrace",
+  "query": "victorian terraced houses | red brick terraced house street",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era4_townhouse",
+  "query": "georgian townhouse facade | georgian terrace house",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era5_house",
+  "query": "1930s detached house | suburban detached house exterior | oil:House",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era6_apartment",
+  "query": "1960s apartment block exterior | modernist housing estate block",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ },
+ {
+  "id": "ext_era7_modern",
+  "query": "modern detached house exterior | contemporary house architecture",
+  "n": 30,
+  "not": [
+   "the inside of a room",
+   "a scale model",
+   "a drawing or plan",
+   "a painting",
+   "an aerial view",
+   "a 3D render",
+   "a ruin",
+   "a street map"
+  ],
+  "not_title": [
+   "interior",
+   "plan",
+   "modell",
+   "model",
+   "drawing",
+   ".png",
+   "aerial",
+   "map"
+  ],
+  "renders": []
+ }
+]

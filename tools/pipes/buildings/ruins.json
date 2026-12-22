@@ -1,0 +1,8 @@
+{"note": "Catalog ruins_wonders. Each ruin = a plan-built house (buildings.json id) run through ruin.py. ruin = roof fallen, walls broken, rubble; abandoned = decades empty (roof holed, glass out). Era = the era it is SEEN in (an era II farmstead lies ruined in era III).",
+ "ruins": [
+  {"id": "r3_stone_cottage_ruin", "base": "e2_stone_cottage", "mode": "ruin", "seed": 1, "era": "III", "photo": {"out": "ruined stone cottage | stone house ruin | roofless stone cottage | oil:Ruins | oil:Archaeological site", "backplate": "hausdorf_meadow"}},
+  {"id": "r3_farmhouse_ruin", "base": "e2_farmhouse", "mode": "ruin", "seed": 2, "era": "III", "photo": {"out": "farmhouse ruin | ruined stone farmstead | roofless farmhouse | oil:Ruins", "backplate": "hausdorf_meadow"}},
+  {"id": "r4_stone_house_ruin", "base": "e3_stone_house", "mode": "ruin", "seed": 1, "era": "IV", "photo": {"out": "medieval stone house ruin | ruined town house walls | oil:Ruins | oil:Ancient history", "backplate": "cobblestone_parish_road"}},
+  {"id": "r6_factory_abandoned", "base": "e5_factory", "mode": "abandoned", "seed": 1, "era": "VI", "photo": {"out": "abandoned factory | derelict brick factory | disused industrial building | oil:Ruins | oi:Building", "backplate": "suburban_parking_area"}},
+  {"id": "r6_station_abandoned", "base": "e5_station", "mode": "abandoned", "seed": 3, "era": "VI", "photo": {"out": "abandoned railway station | derelict station building | oil:Ruins | oi:Building", "backplate": "suburban_parking_area"}}
+ ]}

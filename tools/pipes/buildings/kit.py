@@ -1,6 +1,7 @@
 # Shared parts kit for the buildings pipeline (Poly Haven CC0 scan materials, mesh helpers, poles, use markers).
 # Use: import kit; K = kit.Kit(TEX, SEED) ; K.mat(...), K.obj(...), K.pole(...), K.marker(...), K.door(...)
 import bpy, bmesh, os, math, json, random, urllib.request
+import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import uvfix
 from mathutils import Vector, Matrix, noise
 class Kit:
   def __init__(self, TEX, SEED):
@@ -41,12 +42,15 @@ class Kit:
       else: nt.links.new(out, bs.inputs[sock])
     return m
   def tint(self, m, rgb):
+    import tintbake; return tintbake.bake(m, rgb)
+  def tint_node(self, m, rgb):
     nt = m.node_tree; bs = nt.nodes['Principled BSDF']; l = bs.inputs['Base Color'].links
     if not l: return m
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
     nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
     return m
   def obj(self, name, bm, material, parent=None):
+    uvfix.fix_collapsed(bm)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(material)
     o = bpy.data.objects.new(name, me); self.sc.collection.objects.link(o)
     if parent: o.parent = parent
@@ -64,7 +68,8 @@ class Kit:
     for k in range(seg):
       f = bm.faces.new((rows_[0][k], rows_[0][(k + 1) % seg], rows_[1][(k + 1) % seg], rows_[1][k]))
       for l, (a, b) in zip(f.loops, ((k, 0), (k + 1, 0), (k + 1, L), (k, L))): l[uv].uv = (a / seg * 2 * math.pi * r * 2, b / 2)
-    bm.faces.new(rows_[1]); bm.faces.new(rows_[0][::-1])
+    for cap in (bm.faces.new(rows_[1]), bm.faces.new(rows_[0][::-1])):   # end grain: planar UV at the same scale (unset caps sat at uv 0 = glb_audit uvstretch)
+      for l in cap.loops: lc = q.inverted() @ (l.vert.co - p0); l[uv].uv = (lc.x * 2, lc.y * 2)
     return self.obj(name, bm, material, self.root)
   def marker(self, name, p, use, extra=None):
     e = bpy.data.objects.new(name, None); self.sc.collection.objects.link(e); e.parent = self.root; e.location = p
@@ -81,7 +86,7 @@ class Kit:
   def door(self, hinge, across, DW, DH, material, extra=None):
     """woven hurdle on its own node: origin ON the hinge line, local +X across the opening, opens inward"""
     door = bpy.data.objects.new('door', None); self.sc.collection.objects.link(door); door.parent = self.root; door.location = hinge
-    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.02; H_ = DH - 0.05; t_ = 0.05
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.05; H_ = DH - 0.05; t_ = 0.05   # leaf 30 mm narrower: longhouse hinge moved 25 mm clear of the post
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts: v.co = Vector(((v.co.x + 0.5) * W_, v.co.y * t_, (v.co.z + 0.5) * H_ + 0.02))
     for f in bm.faces:

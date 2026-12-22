@@ -20,6 +20,43 @@ if len(a) > 2 and a[2] == 'axle' and WH:
   vs = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]; lo = min(v.z for v in vs)
   far = max(vs, key=lambda v: abs(v.x - ax_c.x)); sgn_ = 1 if far.x > ax_c.x else -1   # the shaft end, farthest from the axle
   tip = [v for v in vs if (v.x - ax_c.x) * sgn_ > 0.6 * abs(far.x - ax_c.x)]
+  # yoke bows (review batch4 21 Dec, era2_cart BLOCK: parked "on" its bows, the pole hung level in the air and read as
+  # floating): a yoke on the pole tip has U-bows hanging ~0.4 m under it. Parked, the pole tip lies on the ground, so
+  # the bows swing forward about the yoke beam and lie flat in front of it. Bows = mesh islands wholly inside the
+  # front 6 % of the length whose bbox does not touch the pole (lashings at the pole/yoke join stay with the pole).
+  import bmesh
+  L_len = abs(far.x - ax_c.x) + 1e-6; xcut = far.x - sgn_ * 0.06 * (max(v.x for v in vs) - min(v.x for v in vs))
+  def islands(o):
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); seen = set(); out = []
+    for v0 in bm.verts:
+      if v0.index in seen: continue
+      st = [v0]; seen.add(v0.index); comp = []
+      while st:
+        u = st.pop(); comp.append(u.index)
+        for e in u.link_edges:
+          w = e.other_vert(u)
+          if w.index not in seen: seen.add(w.index); st.append(w)
+      out.append(comp)
+    bm.free(); return out
+  def bbox(P): return [min(p[k] for p in P) for k in range(3)], [max(p[k] for p in P) for k in range(3)]
+  def touch(b1, b2, m=0.005): return all(b1[0][k] - m <= b2[1][k] and b2[0][k] - m <= b1[1][k] for k in range(3))
+  yoke = {}   # obj -> [vertex indices]
+  beams = []
+  for o in obs:
+    if o in WH or o.get('tw_hinge'): continue
+    Mw = o.matrix_world; isl = [(c, bbox([Mw @ o.data.vertices[i].co for i in c])) for c in islands(o)]
+    front = [(c, b) for c, b in isl if (b[0][0] - xcut) * sgn_ >= 0 and (b[1][0] - xcut) * sgn_ >= 0]
+    cross = [b for c, b in isl if (b[0][0] - xcut) * (b[1][0] - xcut) < 0]   # pole: crosses the cut
+    keep = [(c, b) for c, b in front if not any(touch(b, cb) for cb in cross)]
+    yoke[o] = [i for c, b in keep for i in c]
+    beams += [b for c, b in front if b[1][1] - b[0][1] > 0.25 and b[1][2] - b[0][2] < 0.15]   # yoke beam segments: long across the cart, flat
+  hang = [o.matrix_world @ o.data.vertices[i].co for o, ix in yoke.items() for i in ix]
+  bow_drop = (min(b[0][2] for b in beams) - min(v.z for v in hang)) if (beams and hang) else 0
+  if bow_drop > 0.1:
+    yset = {(o.name, i) for o, ix in yoke.items() for i in ix}
+    tip = [o.matrix_world @ v.co for o in obs for v in o.data.vertices if (o.name, v.index) not in yset and ((o.matrix_world @ v.co).x - ax_c.x) * sgn_ > 0.6 * L_len]
+    print('REST_POSE yoke bows hang', round(bow_drop, 3), 'm under the beam: swung forward to lie flat')
+  else: yoke = {}
   best = None
   for k in range(1, 900):   # pitch the shaft end down in 0.05 deg steps until it first touches the ground
     t_ = math.radians(0.05 * k) * sgn_
@@ -30,6 +67,26 @@ if len(a) > 2 and a[2] == 'axle' and WH:
   roots = [o for o in bpy.context.scene.objects if o.parent is None]
   for o in roots: o.matrix_world = R @ o.matrix_world
   bpy.context.view_layer.update()
+  swing = 0.0
+  if yoke:
+    bc = mathutils.Vector(((min(b[0][0] for b in beams) + max(b[1][0] for b in beams)) / 2, 0, (min(b[0][2] for b in beams) + max(b[1][2] for b in beams)) / 2))
+    bc = R @ bc   # beam axis (along y) after the pitch
+    lo_now = min((o.matrix_world @ v.co).z for o in obs for v in o.data.vertices if o not in yoke or v.index not in set(yoke[o]))
+    # swing the bows forward about the beam until they lie flat (their far end level with the beam axis: a bow is rigid
+    # in the beam, so it lies parallel to the ground a rod-radius above it), or until they first touch the ground
+    YP = [o.matrix_world @ o.data.vertices[i].co for o, ix in yoke.items() for i in ix]
+    tipv = max(YP, key=lambda v: (v.x - bc.x) ** 2 + (v.z - bc.z) ** 2)
+    for k in range(1, 1800):
+      sw = -math.radians(0.1 * k) * sgn_
+      Rs = mathutils.Matrix.Translation(bc) @ mathutils.Matrix.Rotation(sw, 4, 'Y') @ mathutils.Matrix.Translation(-bc)
+      if (Rs @ tipv).z >= bc.z - 0.003 or min((Rs @ v).z for v in YP) >= lo_now - 0.002: swing = sw; break
+    if not swing: print('REST_POSE yoke: bows never clear the ground'); sys.exit(1)
+    Rs = mathutils.Matrix.Translation(bc) @ mathutils.Matrix.Rotation(swing, 4, 'Y') @ mathutils.Matrix.Translation(-bc)
+    for o, ix in yoke.items():
+      Ml = o.matrix_world.inverted() @ Rs @ o.matrix_world
+      for i in ix: o.data.vertices[i].co = Ml @ o.data.vertices[i].co
+      o.data.update()
+    print('REST_POSE yoke swing deg', round(math.degrees(swing), 1))
   for o in roots:
     if 'tw' in o.keys():
       tw = json.loads(o['tw']); tw['use_pose'] = {'pivot_m': [round(x, 4) for x in ax_c], 'axis': [0, 1, 0], 'deg': round(-math.degrees(best), 2),

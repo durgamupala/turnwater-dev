@@ -1,0 +1,3165 @@
+{
+ "note": "Enterable buildings, every era. plan = plan.py layout (row | hall | core). kit = materials and joinery per era (Poly Haven CC0 scans). rooms = what each room type holds (plan.py ITEM sizes; furnish.py swaps in the household pipeline's glbs). photo = real-photo bar queries for outside and inside. Everything original: no real brands, no copies of famous buildings. Avoid the number 13 (storeys, ids, counts).",
+ "defaults": {
+  "storey_h": 3.0,
+  "slab": 0.2,
+  "door": [
+   0.9,
+   2.05
+  ],
+  "window": [
+   1.0,
+   1.3,
+   0.9
+  ],
+  "headroom": 2.1
+ },
+ "kits": {
+  "stone_thatch": {
+   "ext": "white_stucco",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "slate_floor",
+   "floor_wet": "slate_floor",
+   "ceiling": "old_planks_02",
+   "roof": "thatch_roof_angled",
+   "roof_kind": "gable",
+   "pitch": 50,
+   "roof_t": 0.45,
+   "eave": 0.55,
+   "joinery": "old_planks_02",
+   "door_panel": "rough_pine_door",
+   "glass": false,
+   "window_kind": "shutter",
+   "light": "none",
+   "plinth": null,
+   "chimney": "stone_wall_04",
+   "tints": {
+    "roof": [
+     0.86,
+     0.8,
+     0.7
+    ],
+    "ext": [
+     0.97,
+     0.96,
+     0.93
+    ],
+    "int": [
+     1.0,
+     0.95,
+     0.84
+    ],
+    "ext_in": [
+     1.0,
+     0.95,
+     0.84
+    ]
+   },
+   "variants": [
+    {
+     "ext": "white_stucco"
+    },
+    {
+     "ext": "whitewashed_brick",
+     "int": "white_rough_plaster"
+    },
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "roof": [
+       0.86,
+       0.8,
+       0.7
+      ],
+      "ext": [
+       0.95,
+       0.92,
+       0.84
+      ]
+     }
+    },
+    {
+     "ext": "stone_wall_04"
+    }
+   ]
+  },
+  "timber_frame": {
+   "ext": "white_stucco",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "old_planks_02",
+   "floor_wet": "slate_floor",
+   "ceiling": "old_planks_02",
+   "roof": "clay_roof_tiles_02",
+   "roof_kind": "gable",
+   "pitch": 50,
+   "roof_t": 0.25,
+   "eave": 0.35,
+   "joinery": "dark_wood",
+   "door_panel": "rough_pine_door",
+   "glass": true,
+   "panes": [
+    3,
+    4
+   ],
+   "window_kind": "casement",
+   "frame_paint": null,
+   "light": "candle",
+   "half_timber": "dark_wood",
+   "jetty": 0.35,
+   "plinth": "stone_wall_04",
+   "chimney": "brick_wall_10",
+   "tints": {
+    "beam": [
+     0.42,
+     0.38,
+     0.36
+    ],
+    "roof": [
+     0.6,
+     0.5,
+     0.46
+    ],
+    "ext": [
+     1.0,
+     0.97,
+     0.9
+    ],
+    "int": [
+     1.0,
+     0.95,
+     0.84
+    ],
+    "ext_in": [
+     1.0,
+     0.95,
+     0.84
+    ]
+   },
+   "course": 0.28,
+   "course_t": 0.03,
+   "variants": [
+    {},
+    {
+     "ext": "white_rough_plaster"
+    },
+    {
+     "ext": "clay_plaster",
+     "tints": {
+      "beam": [
+       0.42,
+       0.38,
+       0.36
+      ],
+      "roof": [
+       0.72,
+       0.6,
+       0.56
+      ],
+      "ext": [
+       1.0,
+       0.92,
+       0.78
+      ]
+     }
+    }
+   ]
+  },
+  "brick_slate": {
+   "ext": "brick_wall_10",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "wall_paint": [
+    0.72,
+    0.65,
+    0.52
+   ],
+   "floor": "plank_flooring",
+   "floor_wet": "floor_tiles_06",
+   "ceiling": "white_plaster_02",
+   "roof": "roof_slates_02",
+   "roof_kind": "gable",
+   "pitch": 38,
+   "roof_t": 0.2,
+   "eave": 0.25,
+   "joinery": "white_planks_clean",
+   "door_panel": "dark_wood",
+   "glass": true,
+   "panes": [
+    2,
+    3
+   ],
+   "window_kind": "sash",
+   "frame_paint": [
+    0.82,
+    0.8,
+    0.76
+   ],
+   "light": "gas",
+   "plinth": "dark_brick_wall",
+   "chimney": "brick_wall_10",
+   "ceiling_paint": [
+    0.8,
+    0.79,
+    0.76
+   ],
+   "lintel": "white_sandstone_blocks_02",
+   "tints": {
+    "roof": [
+     0.42,
+     0.44,
+     0.47
+    ]
+   },
+   "course": 0.23,
+   "course_t": 0.018,
+   "variants": [
+    {
+     "ext": "brick_wall_10"
+    },
+    {
+     "ext": "brick_wall_08"
+    },
+    {
+     "ext": "brick_wall_12"
+    },
+    {
+     "ext": "painted_brick",
+     "tints": {
+      "roof": [
+       0.55,
+       0.57,
+       0.6
+      ]
+     }
+    }
+   ]
+  },
+  "render_tile": {
+   "ext": "white_stucco",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "laminate_floor_02",
+   "floor_wet": "floor_tiles_08",
+   "ceiling": "white_plaster_02",
+   "roof": "grey_roof_tiles_02",
+   "roof_kind": "gable",
+   "pitch": 35,
+   "roof_t": 0.22,
+   "eave": 0.4,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "casement",
+   "frame_paint": [
+    0.86,
+    0.86,
+    0.85
+   ],
+   "light": "electric",
+   "plinth": "brick_wall_02",
+   "chimney": "brick_wall_02",
+   "ceiling_paint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "tints": {
+    "plinth": [
+     0.78,
+     0.72,
+     0.7
+    ],
+    "ext": [
+     0.8,
+     0.74,
+     0.64
+    ],
+    "roof": [
+     0.62,
+     0.6,
+     0.58
+    ]
+   },
+   "course": 0.3,
+   "course_t": 0.03,
+   "wall_paint": [
+    0.74,
+    0.72,
+    0.68
+   ],
+   "variants": [
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "ext": [
+       0.84,
+       0.8,
+       0.72
+      ],
+      "plinth": [
+       0.78,
+       0.72,
+       0.7
+      ],
+      "roof": [
+       0.62,
+       0.6,
+       0.58
+      ]
+     }
+    },
+    {
+     "ext": "white_stucco_02",
+     "tints": {
+      "ext": [
+       0.82,
+       0.76,
+       0.64
+      ],
+      "plinth": [
+       0.78,
+       0.72,
+       0.7
+      ],
+      "roof": [
+       0.62,
+       0.6,
+       0.58
+      ]
+     }
+    },
+    {
+     "ext": "brick_wall_02",
+     "plinth": "dark_brick_wall",
+     "tints": {}
+    },
+    {
+     "ext": "white_stucco",
+     "roof": "clay_roof_tiles",
+     "tints": {
+      "ext": [
+       0.86,
+       0.88,
+       0.9
+      ],
+      "roof": [
+       0.8,
+       0.72,
+       0.68
+      ]
+     }
+    }
+   ],
+   "canopy": false,
+   "garden": true,
+   "note_tints": "owner gap sheet 12 Dec: render read as a clean white box; real render is cream/beige, weathered"
+  },
+  "concrete_flat": {
+   "ext": "concrete_wall_007",
+   "ext_alt": [
+    "painted_concrete",
+    "concrete_panels"
+   ],
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "laminate_floor_03",
+   "floor_wet": "floor_tiles_08",
+   "floor_core": "terrazzo_tiles",
+   "ceiling": "white_plaster_02",
+   "roof": "tarred_gravel",
+   "roof_kind": "flat",
+   "parapet": 1.05,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "casement",
+   "frame_paint": [
+    0.2,
+    0.21,
+    0.22
+   ],
+   "light": "electric",
+   "balcony": true,
+   "plinth": null,
+   "chimney": null,
+   "ceiling_paint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "wall_paint": [
+    0.76,
+    0.75,
+    0.72
+   ],
+   "variants": [
+    {
+     "ext": "concrete_wall_007"
+    },
+    {
+     "ext": "brick_wall_11"
+    },
+    {
+     "ext": "painted_concrete"
+    },
+    {
+     "ext": "concrete_panels"
+    }
+   ],
+   "canopy": true
+  },
+  "glass_tower": {
+   "ext": "concrete_wall_007",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "large_grey_tiles",
+   "floor_wet": "floor_tiles_08",
+   "floor_core": "terrazzo_tiles",
+   "ceiling": "white_plaster_02",
+   "roof": "tarred_gravel",
+   "roof_kind": "flat",
+   "parapet": 1.1,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "curtain",
+   "frame_paint": [
+    0.12,
+    0.13,
+    0.14
+   ],
+   "light": "electric",
+   "plinth": null,
+   "chimney": null,
+   "ceiling_paint": [
+    0.8,
+    0.8,
+    0.79
+   ],
+   "wall_paint": [
+    0.75,
+    0.75,
+    0.74
+   ],
+   "skin": "curtain",
+   "ext_ground": "granite_tile"
+  },
+  "stone_slate": {
+   "ext": "stone_wall_04",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "plank_flooring",
+   "floor_wet": "floor_tiles_06",
+   "ceiling": "white_plaster_02",
+   "roof": "roof_slates_02",
+   "roof_kind": "gable",
+   "pitch": 38,
+   "roof_t": 0.2,
+   "eave": 0.25,
+   "joinery": "white_planks_clean",
+   "door_panel": "dark_wood",
+   "glass": true,
+   "panes": [
+    2,
+    3
+   ],
+   "window_kind": "sash",
+   "frame_paint": [
+    0.9,
+    0.89,
+    0.86
+   ],
+   "light": "electric",
+   "plinth": null,
+   "chimney": "stone_wall_04",
+   "ceiling_paint": [
+    0.8,
+    0.79,
+    0.76
+   ],
+   "lintel": "white_sandstone_blocks_02",
+   "tints": {
+    "roof": [
+     0.42,
+     0.44,
+     0.47
+    ]
+   },
+   "course": 0.23,
+   "course_t": 0.018,
+   "variants": [
+    {
+     "ext": "stone_wall_04"
+    },
+    {
+     "ext": "stacked_stone_wall"
+    },
+    {
+     "ext": "old_stone_wall"
+    },
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "roof": [
+       0.55,
+       0.57,
+       0.6
+      ],
+      "ext": [
+       0.95,
+       0.93,
+       0.88
+      ]
+     }
+    }
+   ]
+  },
+  "modern_flat": {
+   "ext": "white_stucco",
+   "ext_alt": [
+    "painted_concrete",
+    "concrete_panels"
+   ],
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "laminate_floor_03",
+   "floor_wet": "floor_tiles_08",
+   "floor_core": "terrazzo_tiles",
+   "ceiling": "white_plaster_02",
+   "roof": "tarred_gravel",
+   "roof_kind": "flat",
+   "parapet": 0.5,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "casement",
+   "frame_paint": [
+    0.16,
+    0.17,
+    0.18
+   ],
+   "light": "electric",
+   "balcony": false,
+   "plinth": null,
+   "chimney": null,
+   "ceiling_paint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "wall_paint": [
+    0.76,
+    0.75,
+    0.72
+   ],
+   "variants": [
+    {
+     "ext": "white_stucco"
+    },
+    {
+     "ext": "white_stucco",
+     "ext_upper": "black_painted_planks"
+    },
+    {
+     "ext": "concrete_wall_007",
+     "ext_upper": "japanese_cedar_planks"
+    },
+    {
+     "ext": "white_stucco",
+     "ext_upper": null
+    }
+   ],
+   "tints": {
+    "ext": [
+     0.95,
+     0.95,
+     0.94
+    ],
+    "ext_upper": [
+     0.78,
+     0.68,
+     0.6
+    ]
+   },
+   "ext_upper": "japanese_cedar_planks",
+   "canopy": true
+  },
+  "highward": {
+   "ext": "concrete_panels",
+   "ext_alt": [
+    "painted_concrete",
+    "concrete_panels"
+   ],
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "laminate_floor_03",
+   "floor_wet": "floor_tiles_08",
+   "floor_core": "terrazzo_tiles",
+   "ceiling": "white_plaster_02",
+   "roof": "tarred_gravel",
+   "roof_kind": "flat",
+   "parapet": 0.5,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "casement",
+   "frame_paint": [
+    0.16,
+    0.16,
+    0.17
+   ],
+   "light": "electric",
+   "balcony": false,
+   "plinth": null,
+   "chimney": null,
+   "ceiling_paint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "wall_paint": [
+    0.76,
+    0.75,
+    0.72
+   ],
+   "tints": {},
+   "ext_upper": null,
+   "canopy": false,
+   "path": "terrazzo_tiles",
+   "path_len": 3.0,
+   "balcony_depth": 1.3,
+   "balcony_w": 2.8,
+   "rail_rgb": [
+    0.55,
+    0.55,
+    0.56
+   ]
+  },
+  "stone_slate_e3": {
+   "ext": "old_stone_wall",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "old_planks_02",
+   "floor_wet": "floor_tiles_06",
+   "ceiling": "white_plaster_02",
+   "roof": "roof_slates_02",
+   "roof_kind": "gable",
+   "pitch": 38,
+   "roof_t": 0.2,
+   "eave": 0.25,
+   "joinery": "dark_wood",
+   "door_panel": "rough_pine_door",
+   "glass": true,
+   "panes": [
+    3,
+    4
+   ],
+   "window_kind": "casement",
+   "frame_paint": null,
+   "light": "candle",
+   "plinth": null,
+   "chimney": "stone_wall_04",
+   "ceiling_paint": [
+    0.8,
+    0.79,
+    0.76
+   ],
+   "lintel": "white_sandstone_blocks_02",
+   "tints": {
+    "roof": [
+     0.42,
+     0.44,
+     0.47
+    ]
+   },
+   "course": 0.23,
+   "course_t": 0.018,
+   "variants": [
+    {
+     "ext": "old_stone_wall"
+    },
+    {
+     "ext": "stacked_stone_wall"
+    },
+    {
+     "ext": "stone_wall_04"
+    },
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "roof": [
+       0.55,
+       0.57,
+       0.6
+      ],
+      "ext": [
+       0.95,
+       0.93,
+       0.88
+      ]
+     }
+    }
+   ]
+  },
+  "daub_thatch": {
+   "daub": true,
+   "note": "era II wattle-and-daub on an oak post frame (Neolithic long house: oak posts, wattle and daub walls, thatched roof; walls on a stone sill against damp). Scans as the era I longhouse found real (LESSONS: rough_plaster_03 daub, clay_plaster reads modern): beaten-earth floor, no chimney (smoke leaves through the thatch).",
+   "ext": "rough_plaster_03",
+   "ext_in": "rough_plaster_03",
+   "int": "rough_plaster_03",
+   "floor": "brown_mud_dry",
+   "floor_wet": "brown_mud_dry",
+   "ceiling": "weathered_planks",
+   "roof": "thatch_roof_angled",
+   "roof_kind": "gable",
+   "pitch": 50,
+   "roof_t": 0.45,
+   "eave": 0.6,
+   "joinery": "rough_wood",
+   "door_panel": "rough_pine_door",
+   "glass": false,
+   "window_kind": "shutter",
+   "light": "none",
+   "plinth": "stone_wall_04",
+   "half_timber": "rough_wood",
+   "chimney": null,
+   "tints": {
+    "roof": [
+     0.86,
+     0.8,
+     0.7
+    ],
+    "ext": [
+     0.9,
+     0.78,
+     0.62
+    ],
+    "ext_in": [
+     1.0,
+     0.94,
+     0.84
+    ],
+    "int": [
+     1.0,
+     0.94,
+     0.84
+    ],
+    "beam": [
+     0.62,
+     0.54,
+     0.46
+    ],
+    "plinth": [
+     0.9,
+     0.88,
+     0.84
+    ]
+   },
+   "variants": [
+    {},
+    {
+     "tints": {
+      "roof": [
+       0.8,
+       0.74,
+       0.64
+      ],
+      "ext": [
+       0.97,
+       0.9,
+       0.78
+      ],
+      "ext_in": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "int": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "beam": [
+       0.5,
+       0.43,
+       0.37
+      ],
+      "plinth": [
+       0.9,
+       0.88,
+       0.84
+      ]
+     }
+    },
+    {
+     "half_timber": null,
+     "tints": {
+      "roof": [
+       0.86,
+       0.8,
+       0.7
+      ],
+      "ext": [
+       0.84,
+       0.72,
+       0.58
+      ],
+      "ext_in": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "int": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "plinth": [
+       0.9,
+       0.88,
+       0.84
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "room_kits": {
+  "era2": {
+   "main": [
+    "hearth",
+    "trestle_table",
+    "bench",
+    "log_stool*2",
+    "water_jar",
+    "plank_chest",
+    "hide_rug?",
+    "bread_oven?",
+    "clay_store_pot?",
+    "woven_basket?",
+    "herb_bunch?",
+    "clay_jug?",
+    "pottage_pot?",
+    "bread_board?",
+    "carved_bowl?",
+    "carved_ladle?",
+    "oil_lamp?",
+    "herb_bunch*2?",
+    "clay_store_pot?",
+    "woven_basket?"
+   ],
+   "sleep": [
+    "straw_bed",
+    "plank_chest",
+    "loom?",
+    "hide_rug",
+    "cradle?",
+    "oil_lamp?",
+    "clay_jug?",
+    "woven_basket?",
+    "herb_bunch?"
+   ],
+   "byre": [
+    "water_jar"
+   ],
+   "store": [
+    "crock_shelf",
+    "crock_shelf?",
+    "grain_bin?",
+    "clay_store_pot*2",
+    "woven_basket?",
+    "water_jar"
+   ],
+   "granary": [
+    "grain_bin*2",
+    "plank_chest",
+    "water_jar*2",
+    "shelves?"
+   ],
+   "shrine": [
+    "offering_stone",
+    "hearth",
+    "bench*2",
+    "water_jar*2",
+    "hide_rug?"
+   ],
+   "forge_room": [
+    "forge",
+    "workbench_hewn",
+    "water_jar",
+    "log_stool",
+    "shelves?"
+   ],
+   "metal_store": [
+    "plank_chest*2",
+    "shelves",
+    "water_jar?"
+   ],
+   "potter_room": [
+    "potters_wheel",
+    "workbench_hewn",
+    "water_jar*2",
+    "clay_store_pot*3?",
+    "woven_basket?",
+    "log_stool?",
+    "carved_bowl?",
+    "oil_lamp?"
+   ],
+   "weave_room": [
+    "loom*2",
+    "plank_chest",
+    "log_stool*2",
+    "shelves?",
+    "water_jar?"
+   ],
+   "trade_room": [
+    "trestle_table",
+    "bench",
+    "plank_chest",
+    "water_jar*2",
+    "shelves?",
+    "woven_basket?",
+    "clay_store_pot?"
+   ],
+   "warehouse": [
+    "grain_bin*2",
+    "plank_chest*2",
+    "water_jar*3",
+    "shelves?"
+   ],
+   "meeting_hall": [
+    "hearth",
+    "trestle_table*2",
+    "bench*4",
+    "log_stool*4",
+    "water_jar*2",
+    "hide_rug*2",
+    "offering_stone?"
+   ],
+   "bake_room": [
+    "bread_oven*2",
+    "trestle_table",
+    "grain_bin",
+    "water_jar*2",
+    "shelves?",
+    "woven_basket?"
+   ],
+   "guard": [
+    "hearth?",
+    "bench",
+    "plank_chest",
+    "water_jar"
+   ],
+   "watch": [
+    "bench*2",
+    "water_jar",
+    "plank_chest?"
+   ],
+   "stall_byre": [
+    "water_jar*2",
+    "grain_bin?"
+   ]
+  },
+  "era3": {
+   "shop": [
+    "shop_counter",
+    "amphora_rack",
+    "grain_bin",
+    "plank_chest",
+    "water_jar?",
+    "clay_store_pot*2?",
+    "mortar_pestle?",
+    "tally_sticks?",
+    "woven_basket?",
+    "clay_jug?",
+    "carved_bowl?",
+    "oil_lamp?",
+    "herb_bunch*3?",
+    "bench?",
+    "woven_basket?"
+   ],
+   "workshop": [
+    "workbench",
+    "plank_chest",
+    "log_stool",
+    "carved_ladle?",
+    "oil_lamp?",
+    "woven_basket?",
+    "water_jar?",
+    "mortar_pestle?",
+    "herb_bunch?"
+   ],
+   "kitchen": [
+    "range_hearth",
+    "trestle_table",
+    "bench",
+    "water_jar",
+    "cupboard",
+    "clay_store_pot?",
+    "herb_bunch?",
+    "clay_jug?",
+    "woven_basket?",
+    "pottage_pot?",
+    "butter_churn?",
+    "mortar_pestle?",
+    "log_stool*2?",
+    "bread_board?",
+    "carved_bowl?",
+    "carved_ladle?",
+    "oil_lamp?",
+    "herb_bunch*2?",
+    "clay_store_pot?"
+   ],
+   "living": [
+    "fireplace",
+    "bench",
+    "plank_chest",
+    "low_table",
+    "hide_rug",
+    "spinning_wheel?",
+    "woven_basket?",
+    "log_stool?",
+    "clay_jug?",
+    "oil_lamp?",
+    "herb_bunch*2?",
+    "water_jar?"
+   ],
+   "bed": [
+    "straw_bed",
+    "plank_chest",
+    "hide_rug",
+    "oil_lamp?",
+    "clay_jug?",
+    "woven_basket?",
+    "herb_bunch?",
+    "cradle?"
+   ],
+   "forge_room": [
+    "forge",
+    "workbench",
+    "water_jar"
+   ],
+   "store": [
+    "crock_shelf",
+    "crock_shelf?",
+    "amphora_rack?",
+    "plank_chest*2",
+    "water_jar",
+    "grain_bin?",
+    "clay_store_pot?",
+    "clay_store_pot*2?",
+    "woven_basket*2?",
+    "tally_sticks?",
+    "herb_bunch*2?",
+    "oil_lamp?"
+   ],
+   "keeper": [
+    "straw_bed",
+    "plank_chest",
+    "water_jar",
+    "bench?",
+    "trestle_table?",
+    "hide_rug?"
+   ],
+   "lamp_watch": [
+    "bench",
+    "plank_chest",
+    "shelves?"
+   ],
+   "temple_hall": [
+    "offering_stone",
+    "oil_lamp",
+    "bench*4",
+    "water_jar*2",
+    "wall_picture?"
+   ]
+  },
+  "era4": {
+   "kitchen": [
+    "range_hearth",
+    "sink_unit",
+    "dining_table",
+    "dining_chair*4",
+    "cupboard",
+    "counter?",
+    "dish_rack?",
+    "chopping_board?",
+    "tea_towel?",
+    "storage_jars?",
+    "wall_picture?",
+    "fruit_bowl?",
+    "wall_clock?",
+    "herb_bunch?"
+   ],
+   "living": [
+    "fireplace",
+    "sofa",
+    "armchair",
+    "coffee_table",
+    "rug",
+    "side_table",
+    "shelves",
+    "floor_lamp",
+    "wall_mirror",
+    "wall_picture",
+    "book_stack?",
+    "potted_plant?",
+    "vase_flowers?",
+    "magazine_pile?"
+   ],
+   "bed": [
+    "bed_double",
+    "wardrobe",
+    "wall_picture"
+   ],
+   "bath": [
+    "bath_tub",
+    "washbasin",
+    "toilet",
+    "wall_mirror"
+   ],
+   "wc": [
+    "toilet",
+    "washbasin"
+   ],
+   "press_room": [
+    "printing_press",
+    "workbench",
+    "ink_brayer",
+    "shelves*2",
+    "plank_chest"
+   ],
+   "office": [
+    "desk",
+    "office_chair",
+    "shelves",
+    "filing_cabinet?"
+   ],
+   "store": [
+    "shelves*2",
+    "plank_chest*2"
+   ],
+   "keep_hall": [
+    "fireplace",
+    "trestle_table",
+    "bench*2",
+    "plank_chest",
+    "hide_rug?"
+   ],
+   "clock_room": [
+    "workbench",
+    "shelves"
+   ]
+  },
+  "era5": {
+   "kitchen": [
+    "stove",
+    "sink_unit",
+    "fridge",
+    "counter",
+    "coffee_machine",
+    "dining_table",
+    "dining_chair*4",
+    "wall_picture",
+    "fruit_bowl?",
+    "wall_clock?",
+    "dish_rack?",
+    "storage_jars?",
+    "chopping_board?",
+    "tea_towel?"
+   ],
+   "living": [
+    "sofa",
+    "tv_unit?",
+    "tv",
+    "coffee_table",
+    "rug",
+    "armchair",
+    "side_table",
+    "table_lamp",
+    "shelves",
+    "floor_lamp",
+    "wall_picture",
+    "book_stack?",
+    "potted_plant?",
+    "vase_flowers?",
+    "magazine_pile?"
+   ],
+   "bed": [
+    "bed_double",
+    "wardrobe",
+    "side_table",
+    "table_lamp",
+    "rug",
+    "wall_picture"
+   ],
+   "bath": [
+    "bath_tub",
+    "washbasin",
+    "toilet",
+    "washing_machine",
+    "wall_mirror"
+   ],
+   "wc": [
+    "toilet",
+    "washbasin",
+    "wall_mirror"
+   ],
+   "study": [
+    "desk",
+    "office_chair",
+    "shelves"
+   ],
+   "workshop": [
+    "workbench*2",
+    "shelves*2",
+    "office_chair?"
+   ],
+   "shop": [
+    "shop_counter",
+    "shelves*2"
+   ],
+   "works_floor": [
+    "workbench*4",
+    "shelves*3",
+    "filing_cabinet?"
+   ],
+   "office": [
+    "desk*2",
+    "office_chair*2",
+    "filing_cabinet",
+    "shelves"
+   ],
+   "store": [
+    "shelves*2"
+   ],
+   "waiting_hall": [
+    "bench*4",
+    "wall_picture?"
+   ],
+   "ticket_office": [
+    "shop_counter",
+    "desk",
+    "office_chair",
+    "filing_cabinet?"
+   ]
+  },
+  "flat": {
+   "living": [
+    "sofa",
+    "tv_unit?",
+    "tv",
+    "dining_table",
+    "dining_chair*2",
+    "stove",
+    "sink_unit",
+    "fridge",
+    "counter",
+    "coffee_machine",
+    "side_table",
+    "table_lamp",
+    "coffee_table?",
+    "rug?",
+    "wall_picture",
+    "vase_flowers?",
+    "book_stack?",
+    "potted_plant?",
+    "wall_clock?",
+    "dish_rack?",
+    "storage_jars?",
+    "magazine_pile?"
+   ],
+   "bed": [
+    "bed_double/bed_single",
+    "wardrobe",
+    "side_table",
+    "wall_picture"
+   ],
+   "bath": [
+    "washbasin",
+    "toilet",
+    "shower",
+    "washing_machine",
+    "wall_mirror"
+   ],
+   "office": [
+    "desk*2",
+    "office_chair*2",
+    "filing_cabinet",
+    "shelves"
+   ],
+   "meeting": [
+    "meeting_table",
+    "office_chair*6"
+   ],
+   "shop": [
+    "shop_counter",
+    "shelves*2"
+   ],
+   "classroom": [
+    "desk*4",
+    "office_chair*4",
+    "shelves*2"
+   ],
+   "ward": [
+    "hospital_bed*4",
+    "patient_monitor*2",
+    "side_table*4",
+    "washbasin",
+    "wall_picture?"
+   ],
+   "check_in_hall": [
+    "shop_counter*3",
+    "desktop_computer*3",
+    "beam_seating*3",
+    "departures_board",
+    "wall_picture?"
+   ],
+   "departure_lounge": [
+    "beam_seating*5",
+    "shop_counter",
+    "departures_board",
+    "side_table*2",
+    "wall_picture?"
+   ],
+   "control_room": [
+    "launch_console*4",
+    "office_chair*4",
+    "filing_cabinet",
+    "meeting_table?"
+   ],
+   "store": [
+    "shelves*2",
+    "filing_cabinet?"
+   ]
+  }
+ },
+ "buildings": [
+  {
+   "id": "e2_stone_cottage",
+   "era": "II",
+   "type": "stone cottage",
+   "plan": "row",
+   "W": 9.0,
+   "D": 5.6,
+   "storeys": 1,
+   "storey_h": 2.6,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    0.85,
+    1.85
+   ],
+   "window": [
+    0.55,
+    0.6,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "floors": [
+    [
+     "main:1.6",
+     "sleep:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "photo": {
+    "out": "stone cottage thatched roof | thatched stone cottage | old stone croft house",
+    "in": "cottage interior hearth | croft house interior | blackhouse interior",
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
+   }
+  },
+  {
+   "id": "e3_timber_shophouse",
+   "era": "III",
+   "type": "timber-framed shop house",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 9.0,
+   "storeys": 2,
+   "storey_h": 2.8,
+   "wall_ext": 0.3,
+   "wall_int": 0.15,
+   "hall_side": "right",
+   "hall_w": 2.0,
+   "kit": "timber_frame",
+   "room_kit": "era3",
+   "back_door": true,
+   "floors": [
+    [
+     "L/shop:1.2",
+     "L/workshop:1.0"
+    ],
+    [
+     "L/kitchen:1.0",
+     "L/bed:1.0",
+     "R/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "timber framed house | half-timbered house | medieval timber framed building",
+    "in": "timber framed house interior | medieval house interior | tudor house interior",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_brick_terrace",
+   "era": "IV",
+   "type": "brick terraced house",
+   "plan": "hall",
+   "W": 6.0,
+   "D": 10.0,
+   "storeys": 2,
+   "storey_h": 3.0,
+   "wall_ext": 0.35,
+   "wall_int": 0.12,
+   "hall_side": "right",
+   "hall_w": 2.0,
+   "kit": "brick_slate",
+   "room_kit": "era4",
+   "window": [
+    1.2,
+    2.0,
+    0.6
+   ],
+   "party_walls": true,
+   "floors": [
+    [
+     "L/living:1.0",
+     "L/kitchen:1.0"
+    ],
+    [
+     "L/bed:1.1",
+     "L/bath:0.6",
+     "R/wc:0.3",
+     "R/bed:0.7"
+    ]
+   ],
+   "photo": {
+    "out": "brick terraced house | victorian terraced house | brick row house",
+    "in": "victorian house interior | terraced house living room | period house interior",
+    "backplate": "german_town_street",
+    "row": 7,
+    "out_ref": "ext_era4_terrace"
+   },
+   "ridge": "x"
+  },
+  {
+   "id": "e5_family_house",
+   "era": "V",
+   "type": "detached family house",
+   "plan": "hall",
+   "W": 10.0,
+   "D": 9.0,
+   "storeys": 2,
+   "storey_h": 2.9,
+   "wall_ext": 0.35,
+   "wall_int": 0.12,
+   "hall_side": "mid",
+   "hall_at": 0.55,
+   "hall_w": 2.1,
+   "kit": "render_tile",
+   "room_kit": "era5",
+   "window": [
+    1.2,
+    1.3,
+    0.9
+   ],
+   "floors": [
+    [
+     "L/living:1.3",
+     "L/kitchen:1.0",
+     "R/study:1.0",
+     "R/wc:0.5"
+    ],
+    [
+     "L/bed:1.2",
+     "L/bath:0.7",
+     "R/bed:1.0",
+     "R/bed:0.9"
+    ]
+   ],
+   "photo": {
+    "out": "detached house | suburban house | family house rendered walls",
+    "in": "house interior living room | modern kitchen interior | bedroom interior",
+    "backplate": "german_town_street",
+    "out_ref": "ext_era5_house"
+   }
+  },
+  {
+   "id": "e6_apartment_block",
+   "era": "VI",
+   "type": "apartment block",
+   "plan": "core",
+   "W": 22.0,
+   "D": 13.0,
+   "storeys": 5,
+   "storey_h": 3.0,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "kit_over": {
+    "plinth": "granite_tile"
+   },
+   "room_kit": "flat",
+   "window": [
+    1.5,
+    1.5,
+    0.9
+   ],
+   "floors": [
+    [
+     "shop",
+     "shop",
+     "shop",
+     "shop"
+    ],
+    [
+     "flat",
+     "flat",
+     "flat",
+     "flat"
+    ]
+   ],
+   "photo": {
+    "out": "apartment block | residential apartment building | block of flats",
+    "in": "apartment interior | flat living room | apartment kitchen",
+    "backplate": "suburban_parking_area",
+    "out_ref": "ext_era6_apartment"
+   },
+   "units": {
+    "flat": [
+     "living:1.7",
+     "bed:1.1",
+     "bath:0.75"
+    ]
+   },
+   "storeys_range": [
+    3,
+    8
+   ],
+   "balconies": true
+  },
+  {
+   "id": "e7_office_tower",
+   "era": "VII",
+   "type": "office tower",
+   "plan": "core",
+   "W": 26.0,
+   "D": 18.0,
+   "storeys": 12,
+   "storey_h": 3.6,
+   "wall_ext": 0.3,
+   "wall_int": 0.15,
+   "kit": "glass_tower",
+   "room_kit": "flat",
+   "window": [
+    2.4,
+    2.1,
+    0.75
+   ],
+   "corridor_w": 2.0,
+   "core_w": 4.0,
+   "floors": [
+    [
+     "office",
+     "office",
+     "meeting",
+     "office"
+    ]
+   ],
+   "photo": {
+    "out": "office tower | glass office building | high-rise office",
+    "in": "open plan office | office interior | modern office",
+    "backplate": "konigsallee"
+   },
+   "storeys_range": [
+    8,
+    24
+   ],
+   "ribbon": true
+  },
+  {
+   "id": "e3_smithy",
+   "era": "III",
+   "type": "village smithy",
+   "plan": "row",
+   "W": 10.0,
+   "D": 6.4,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.45,
+   "wall_int": 0.18,
+   "door": [
+    1.2,
+    2.1
+   ],
+   "window": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "kit": "timber_frame",
+   "room_kit": "era3",
+   "entry_types": [
+    "forge_room"
+   ],
+   "floors": [
+    [
+     "forge_room:1.4",
+     "workshop:1.0",
+     "store:0.6"
+    ]
+   ],
+   "photo": {
+    "out": "old smithy building | blacksmith forge building | village forge",
+    "in": "blacksmith forge interior | old smithy interior | blacksmith workshop",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_village_shop",
+   "era": "IV",
+   "type": "village shop",
+   "plan": "row",
+   "W": 8.0,
+   "D": 7.0,
+   "storeys": 1,
+   "storey_h": 3.2,
+   "wall_ext": 0.35,
+   "wall_int": 0.12,
+   "kit": "brick_slate",
+   "room_kit": "era3",
+   "shopfront": true,
+   "entry_types": [
+    "shop"
+   ],
+   "window": [
+    1.2,
+    1.8,
+    0.7
+   ],
+   "floors": [
+    [
+     "shop:1.6",
+     "store:0.7"
+    ]
+   ],
+   "photo": {
+    "out": "village shop front | old shop front brick | victorian shopfront",
+    "in": "old village shop interior | general store interior | traditional shop interior",
+    "backplate": "german_town_street"
+   }
+  },
+  {
+   "id": "e4_stone_farmhouse",
+   "era": "IV",
+   "type": "stone farmhouse",
+   "plan": "hall",
+   "W": 10.5,
+   "D": 8.6,
+   "storeys": 2,
+   "storey_h": 2.8,
+   "wall_ext": 0.55,
+   "wall_int": 0.15,
+   "hall_side": "mid",
+   "hall_at": 0.5,
+   "hall_w": 2.0,
+   "kit": "stone_slate",
+   "kit_over": {
+    "plinth": "white_sandstone_blocks_02"
+   },
+   "room_kit": "era4",
+   "window": [
+    1.0,
+    1.4,
+    0.8
+   ],
+   "back_door": true,
+   "floors": [
+    [
+     "L/kitchen:1.0",
+     "R/living:1.0"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bath:0.55",
+     "R/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "stone farmhouse | old stone farm house | stone house slate roof",
+    "in": "farmhouse kitchen interior | stone farmhouse interior | country house interior",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e5_bungalow",
+   "era": "V",
+   "type": "bungalow",
+   "plan": "hall",
+   "W": 12.0,
+   "D": 8.5,
+   "storeys": 1,
+   "storey_h": 2.7,
+   "wall_ext": 0.35,
+   "wall_int": 0.12,
+   "hall_side": "mid",
+   "hall_at": 0.45,
+   "hall_w": 1.4,
+   "kit": "render_tile",
+   "room_kit": "era5",
+   "window": [
+    1.4,
+    1.3,
+    0.9
+   ],
+   "floors": [
+    [
+     "L/living:1.2",
+     "L/kitchen:1.0",
+     "R/bed:1.0",
+     "R/bath:0.6",
+     "R/bed:0.8"
+    ]
+   ],
+   "photo": {
+    "out": "bungalow house | single storey house | suburban bungalow",
+    "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
+    "backplate": "german_town_street",
+    "out_ref": "ext_era5_house"
+   }
+  },
+  {
+   "id": "e7_modern_house",
+   "era": "VII",
+   "type": "modern house",
+   "plan": "hall",
+   "W": 12.0,
+   "D": 9.5,
+   "storeys": 2,
+   "storey_h": 3.0,
+   "wall_ext": 0.4,
+   "wall_int": 0.12,
+   "hall_side": "mid",
+   "hall_at": 0.5,
+   "hall_w": 2.1,
+   "kit": "modern_flat",
+   "kit_over": {
+    "plinth": "granite_tile"
+   },
+   "room_kit": "era5",
+   "window": [
+    2.2,
+    2.0,
+    0.5
+   ],
+   "back_door": true,
+   "floors": [
+    [
+     "L/living:1.3",
+     "L/kitchen:1.1",
+     "R/study:1.0",
+     "R/wc:0.45"
+    ],
+    [
+     "L/bed:1.2",
+     "L/bath:0.7",
+     "R/bed:1.0",
+     "R/bed:0.9"
+    ]
+   ],
+   "photo": {
+    "out": "modern house flat roof | contemporary white house | modern villa",
+    "in": "modern house living room | contemporary kitchen interior | modern bedroom",
+    "backplate": "rural_asphalt_road",
+    "out_ref": "ext_era7_modern"
+   }
+  },
+  {
+   "id": "e6_school",
+   "era": "VI",
+   "type": "school",
+   "plan": "core",
+   "W": 28.0,
+   "D": 14.0,
+   "storeys": 2,
+   "storey_h": 3.4,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "window": [
+    2.4,
+    1.8,
+    0.8
+   ],
+   "corridor_w": 2.4,
+   "floors": [
+    [
+     "classroom",
+     "classroom",
+     "classroom",
+     "classroom"
+    ]
+   ],
+   "photo": {
+    "out": "school building | primary school building | secondary school exterior",
+    "in": "classroom interior | school classroom | empty classroom",
+    "backplate": "suburban_parking_area"
+   },
+   "storeys_range": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "e7_apartment_tower",
+   "era": "VII",
+   "type": "apartment tower",
+   "plan": "core",
+   "W": 24.0,
+   "D": 16.0,
+   "storeys": 14,
+   "storey_h": 3.0,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "modern_flat",
+   "kit_over": {
+    "plinth": "granite_tile"
+   },
+   "room_kit": "flat",
+   "window": [
+    1.8,
+    1.6,
+    0.6
+   ],
+   "balconies": true,
+   "floors": [
+    [
+     "shop",
+     "shop",
+     "shop",
+     "shop"
+    ],
+    [
+     "flat",
+     "flat",
+     "flat",
+     "flat"
+    ]
+   ],
+   "units": {
+    "flat": [
+     "living:1.7",
+     "bed:1.1",
+     "bath:0.75"
+    ]
+   },
+   "photo": {
+    "out": "residential tower | high rise apartment building | modern apartment tower",
+    "in": "modern apartment living room | apartment kitchen interior | high rise apartment interior",
+    "backplate": "suburban_parking_area"
+   },
+   "storeys_range": [
+    10,
+    20
+   ]
+  },
+  {
+   "id": "e8_highward_flat",
+   "era": "VIII",
+   "type": "Highward sky flat",
+   "plan": "row",
+   "W": 12.5,
+   "D": 7.6,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.3,
+   "wall_int": 0.12,
+   "kit": "highward",
+   "room_kit": "flat",
+   "window": [
+    1.4,
+    1.6,
+    0.8
+   ],
+   "glazed_back": true,
+   "balcony_rooms": [
+    "living"
+   ],
+   "entry_types": [
+    "living"
+   ],
+   "front_door_w": 1.0,
+   "floors": [
+    [
+     "living:1.7",
+     "bed:1.0",
+     "bath:0.7"
+    ]
+   ],
+   "photo": {
+    "out": "modern apartment glass wall | penthouse exterior glass | modern flat floor to ceiling windows",
+    "in": "penthouse living room floor to ceiling windows | modern apartment living room view | luxury apartment interior",
+    "backplate": "konigsallee"
+   },
+   "note": "Ira's home (opening mission): sky-facing glass wall + balcony on the back (y+) face, front door onto the sky plaza deck (y-)."
+  },
+  {
+   "id": "e4_townhouse",
+   "era": "IV",
+   "type": "town house",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 11.0,
+   "storeys": 3,
+   "storey_h": 3.0,
+   "wall_ext": 0.4,
+   "wall_int": 0.12,
+   "hall_side": "right",
+   "hall_w": 2.2,
+   "kit": "brick_slate",
+   "room_kit": "era4",
+   "window": [
+    1.2,
+    2.1,
+    0.6
+   ],
+   "party_walls": true,
+   "ridge": "x",
+   "floors": [
+    [
+     "L/living:1.0",
+     "L/kitchen:1.0"
+    ],
+    [
+     "L/bed:1.1",
+     "L/bath:0.6",
+     "R/wc:0.3",
+     "R/bed:0.7"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "georgian town house | brick town house | three storey terraced house",
+    "in": "georgian house interior | town house living room | period house bedroom",
+    "backplate": "german_town_street",
+    "row": 7,
+    "out_ref": "ext_era4_townhouse"
+   }
+  },
+  {
+   "id": "e2_farmhouse",
+   "era": "II",
+   "type": "farmhouse with byre",
+   "plan": "row",
+   "W": 14.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 2.6,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.55,
+    0.6,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "floors": [
+    [
+     "byre:1.3",
+     "main:1.6",
+     "sleep:1.0",
+     "store:0.7"
+    ]
+   ],
+   "room_kit": "era2",
+   "photo": {
+    "out": "longhouse farm byre | old farmhouse with byre | traditional thatched farmhouse",
+    "in": "farmhouse hearth interior | old farmhouse interior | longhouse interior hearth",
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
+   }
+  },
+  {
+   "id": "e2_granary",
+   "era": "II",
+   "type": "granary",
+   "plan": "row",
+   "W": 5.0,
+   "D": 4.2,
+   "storeys": 1,
+   "storey_h": 2.6,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    0.8,
+    1.8
+   ],
+   "window": [
+    0.4,
+    0.4,
+    1.4
+   ],
+   "headroom": 1.9,
+   "daylight": 0.0,
+   "kit": "stone_thatch",
+   "floors": [
+    [
+     "granary:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "photo": {
+    "out": "old stone granary | traditional granary building | thatched granary",
+    "in": "old granary interior | grain store interior",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_shrine",
+   "era": "II",
+   "type": "village shrine",
+   "plan": "row",
+   "W": 6.4,
+   "D": 4.8,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.0,
+    2.0
+   ],
+   "window": [
+    0.4,
+    0.5,
+    1.5
+   ],
+   "headroom": 1.9,
+   "daylight": 0.02,
+   "kit": "stone_thatch",
+   "floors": [
+    [
+     "shrine:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "photo": {
+    "out": "small ancient stone shrine | thatched village shrine | old stone chapel small",
+    "in": "ancient shrine interior | small stone shrine interior | old chapel interior simple",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e3_stone_house",
+   "era": "III",
+   "type": "stone town house",
+   "plan": "hall",
+   "W": 8.0,
+   "D": 9.0,
+   "storeys": 2,
+   "storey_h": 2.9,
+   "wall_ext": 0.45,
+   "wall_int": 0.15,
+   "hall_side": "right",
+   "hall_w": 2.3,
+   "kit": "stone_slate_e3",
+   "room_kit": "era3",
+   "window": [
+    0.8,
+    1.1,
+    0.9
+   ],
+   "back_door": true,
+   "floors": [
+    [
+     "L/kitchen:1.0",
+     "L/living:1.2"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "medieval stone house | old stone town house | historic stone house slate roof",
+    "in": "medieval house interior hearth | old stone house interior | historic cottage interior",
+    "backplate": "cobblestone_parish_road",
+    "out_ref": "ext_era3_stone_house"
+   }
+  },
+  {
+   "id": "e3_harbour_warehouse",
+   "era": "III",
+   "type": "harbour warehouse",
+   "plan": "row",
+   "W": 14.0,
+   "D": 8.0,
+   "storeys": 1,
+   "storey_h": 3.6,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.4,
+    2.3
+   ],
+   "window": [
+    0.7,
+    0.8,
+    1.6
+   ],
+   "daylight": 0.01,
+   "kit": "stone_slate_e3",
+   "room_kit": "era3",
+   "floors": [
+    [
+     "store:2.0",
+     "store:1.2",
+     "store:0.9"
+    ]
+   ],
+   "photo": {
+    "out": "old harbour warehouse stone | historic stone warehouse quay | old granary warehouse harbour",
+    "in": "old warehouse interior timber | historic warehouse interior beams",
+    "backplate": "cobblestone_parish_road"
+   },
+   "entry_types": [
+    "store"
+   ]
+  },
+  {
+   "id": "e2_copper_workshop",
+   "era": "II",
+   "type": "copper smith's workshop",
+   "plan": "row",
+   "W": 9.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.1,
+    2.0
+   ],
+   "window": [
+    0.55,
+    0.6,
+    1.1
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "kit_over": {
+    "ext": "stone_wall_04",
+    "variants": [
+     {
+      "ext": "stone_wall_04"
+     },
+     {
+      "ext": "stone_wall_04",
+      "tints": {
+       "roof": [
+        0.8,
+        0.74,
+        0.64
+       ],
+       "ext": [
+        0.95,
+        0.92,
+        0.86
+       ]
+      }
+     }
+    ]
+   },
+   "entry_types": [
+    "forge_room"
+   ],
+   "floors": [
+    [
+     "forge_room:1.4",
+     "metal_store:0.6"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Story: the town's first smelted metal (chapter two heist) and the forge that appears in Your People. Stone walls round the fire, the smoke stack the stone kit carries, a wide door for charcoal and ore loads.",
+   "sources": [
+    "Copper workshop at Neveh Noy, Beer Sheva, about 6,500 years old: clay furnaces in a metalworkers' quarter (Tel Aviv University, english.tau.ac.il/node/2677)",
+    "Bir Abu Matar / Beersheba culture: Chalcolithic copper working in village houses (en.wikipedia.org/wiki/Bir_Abu_Matar)"
+   ],
+   "estimates": "9 x 6 m footprint and 3.0 m storey are our estimate for a one-hearth workshop; the furnace sits in the forge slot (forge size from plan.py ITEM)",
+   "photo": {
+    "out": "old stone smithy thatched | stone forge building thatched roof | old stone workshop thatched",
+    "in": "blacksmith forge interior old | ancient forge reconstruction interior | old smithy interior hearth",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_potters_house",
+   "era": "II",
+   "type": "potter's house",
+   "plan": "row",
+   "W": 12.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 2.7,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.85,
+    0.75,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "potter_room"
+   ],
+   "floors": [
+    [
+     "potter_room:1.3",
+     "main:1.2",
+     "sleep:0.9"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Industry era II: kick wheel and kiln. The workshop is the lit room by the door; the kiln stands outside in the yard (a live fire under thatch is how real workshops burned).",
+   "sources": [
+    "Neolithic pottery production workshop at Ulucak Hoyuk: full production sequence inside a building, firing outside (antiquity.ac.uk/projgall/cevik350)",
+    "Potter's wheel history (en.wikipedia.org/wiki/Pottery_wheel); kick wheel size from works spec era2_kick_wheel (bbox 1.33 x 0.75 x 0.77 m)",
+    "Neolithic long house: oak posts, wattle and daub, thatch, work at the lit door end (en.wikipedia.org/wiki/Neolithic_long_house)"
+   ],
+   "estimates": "room split 1.3:1.2:0.9 and the 12 x 6 m footprint are our estimate within the 5.5-7 m long-house widths",
+   "photo": {
+    "out": "wattle and daub house thatched reconstruction | neolithic house reconstruction | thatched daub cottage",
+    "in": "pottery workshop old interior | potter's workshop traditional | neolithic house interior reconstruction",
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
+   }
+  },
+  {
+   "id": "e2_weavers_house",
+   "era": "II",
+   "type": "weaver's house",
+   "plan": "row",
+   "W": 11.0,
+   "D": 6.2,
+   "storeys": 1,
+   "storey_h": 2.8,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.6,
+    0.7,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.06,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "weave_room"
+   ],
+   "floors": [
+    [
+     "weave_room:1.3",
+     "main:1.1",
+     "sleep:0.8"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Era II woven cloth and wool. Two upright looms stand against the long wall under the shutters, as loom-weight rows are found along house walls.",
+   "sources": [
+    "Warp-weighted loom: upright loom leaning on a wall, weights in a row on the floor (en.wikipedia.org/wiki/Warp-weighted_loom)",
+    "Bronze Age loom found in place inside a house (smithsonianmag.com, a-bronze-age-loom-sheds-new-light-on-mediterranean-textile-practices)"
+   ],
+   "estimates": "loom size from the household loom (1.42 x 1.33 x 1.71 m); footprint and higher 2.8 m storey (looms are 1.71 m tall plus working room) are our estimate",
+   "photo": {
+    "out": "wattle and daub house thatched reconstruction | neolithic house reconstruction | thatched daub cottage",
+    "in": "weaving loom old house interior | warp weighted loom reconstruction | old weaver's cottage interior",
+    "backplate": "hausdorf_meadow",
+    "out_ref": "ext_era2_farmhouse"
+   },
+   "rooms": {
+    "sleep": [
+     "straw_bed",
+     "plank_chest",
+     "hide_rug",
+     "cradle?"
+    ]
+   }
+  },
+  {
+   "id": "e2_storehouse",
+   "era": "II",
+   "type": "trader's storehouse",
+   "plan": "row",
+   "W": 10.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 2.6,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    1.1,
+    1.9
+   ],
+   "window": [
+    0.5,
+    0.5,
+    1.2
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "trade_room"
+   ],
+   "floors": [
+    [
+     "trade_room:1.0",
+     "warehouse:1.4"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "River-trade town (chapter two branch): goods come off the boats into the store; the front room is where a trader weighs and bargains. The dark back store has only a vent.",
+   "sources": [
+    "Neolithic long house: grain storage at the far end, work at the lit door end (en.wikipedia.org/wiki/Neolithic_long_house)",
+    "Beersheba culture: copper refined far from the mines, so goods moved between villages by trade (english.tau.ac.il/node/2677)"
+   ],
+   "estimates": "sizes our estimate; jar and bin sizes from household items",
+   "photo": {
+    "out": "thatched barn wattle daub | old thatched storehouse | neolithic house reconstruction",
+    "in": "old storeroom interior jars | old barn interior storage | granary interior old",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_village_hall",
+   "era": "II",
+   "type": "village meeting hall",
+   "plan": "row",
+   "W": 16.0,
+   "D": 8.4,
+   "storeys": 1,
+   "storey_h": 3.2,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    1.2,
+    2.1
+   ],
+   "window": [
+    0.9,
+    0.8,
+    1.2
+   ],
+   "headroom": 2.1,
+   "daylight": 0.032,
+   "kit": "daub_thatch",
+   "kit_over": {
+    "pitch": 48
+   },
+   "entry_types": [
+    "meeting_hall"
+   ],
+   "floors": [
+    [
+     "meeting_hall:3.2",
+     "store:0.8"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Timber halls (pipelines README, era II). Where the village meets, feasts and settles disputes round one long hearth; the place a frozen-time crowd puzzle can stand.",
+   "sources": [
+    "Balbridie timber hall, Scotland, about 4000-3400 BC: 26 x 13 m, large timber posts (en.wikipedia.org/wiki/Balbridie; canmore.org.uk/site/36669)",
+    "Early Neolithic timber halls in Scotland (Proceedings of the Prehistoric Society, cambridge.org 'From big houses to cult houses')"
+   ],
+   "estimates": "16 x 8.4 m is a smaller hall than Balbridie, sized for a game village (our estimate); 3.2 m walls under a 48 degree thatch; few wide shutters (daylight just over the 3% era I and II gate floor): a hall lit mostly by its central hearth and open door, our design call",
+   "photo": {
+    "out": "neolithic timber hall reconstruction | large thatched hall reconstruction | thatched longhouse reconstruction",
+    "in": "neolithic hall interior reconstruction | longhouse interior hearth | thatched hall interior",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_bakehouse",
+   "era": "II",
+   "type": "village bakehouse",
+   "plan": "row",
+   "W": 7.0,
+   "D": 5.4,
+   "storeys": 1,
+   "storey_h": 2.7,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.0,
+    1.9
+   ],
+   "window": [
+    0.55,
+    0.6,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "entry_types": [
+    "bake_room"
+   ],
+   "floors": [
+    [
+     "bake_room:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Era II bread and porridge: one shared oven house so no thatched home keeps a big fire; two domed ovens let one heat while one bakes.",
+   "sources": [
+    "Domed clay bread ovens in early villages (household bread_oven size 1.13 x 1.285 x 1.08 m, household.json)",
+    "Communal bakehouses and shared ovens kept fire away from thatch (village bakehouse tradition; our reading, mark as estimate)"
+   ],
+   "estimates": "a shared oven house is our design reading of the period, not a single excavated site; sizes our estimate",
+   "photo": {
+    "out": "old stone bakehouse thatched | old village bakehouse | stone outbuilding thatched roof",
+    "in": "old bakehouse interior oven | traditional bread oven interior | old bakery interior stone",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_watchtower",
+   "era": "II",
+   "type": "ridge watch tower",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 8.0,
+   "storeys": 2,
+   "storey_h": 2.8,
+   "wall_ext": 0.7,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.5,
+    0.6,
+    1.1
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "kit_over": {
+    "ext": "stone_wall_04",
+    "chimney": null,
+    "pitch": 45,
+    "variants": [
+     {
+      "ext": "stone_wall_04"
+     },
+     {
+      "ext": "stone_wall_04",
+      "tints": {
+       "roof": [
+        0.8,
+        0.74,
+        0.64
+       ],
+       "ext": [
+        0.93,
+        0.9,
+        0.84
+       ]
+      }
+     }
+    ],
+    "eave": 0.4
+   },
+   "entry_types": [
+    "guard"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "guard:1.0"
+    ],
+    [
+     "watch:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Watch-fort future of chapter one (the tower choice): a thick-walled stone tower on the ridge, guard room with its hearth below, look-out room above with a shuttered opening in every outside wall, a straight inside stair as at Jericho.",
+   "sources": [
+    "Tower of Jericho, about 8000 BC: stone, 8.5 m high, about 9 m across, an inside stair of 22 steps (en.wikipedia.org/wiki/Tower_of_Jericho)"
+   ],
+   "estimates": "square, two storeys and 6.4 x 7.2 m are our design (Jericho is round and solid with a stair passage); stair sizes come from the building gate's rules",
+   "photo": {
+    "out": "old stone watch tower thatched | medieval stone tower small | old stone tower ruin restored",
+    "in": "old stone tower interior wooden stair | stone tower interior | old tower room interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "window_every_side": [
+    "watch"
+   ]
+  },
+  {
+   "id": "e2_ox_stable",
+   "era": "II",
+   "type": "ox stable and cart shed",
+   "plan": "row",
+   "W": 10.0,
+   "D": 6.4,
+   "storeys": 1,
+   "storey_h": 2.8,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    1.0,
+    2.0
+   ],
+   "front_door_w": 2.2,
+   "front_door_h": 2.3,
+   "window": [
+    0.5,
+    0.5,
+    1.3
+   ],
+   "headroom": 1.9,
+   "daylight": 0.0,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "cart_bay"
+   ],
+   "floors": [
+    [
+     "cart_bay:1.0",
+     "stall_byre:1.3",
+     "store:0.5"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Hauling-town future (the roller choice): a wide double-height door for a loaded cart, stalls for the draught oxen beside it, a fodder store at the end.",
+   "sources": [
+    "Neolithic long house: animal byre at one end under the same roof (en.wikipedia.org/wiki/Neolithic_long_house)",
+    "Wheeled carts with draught oxen from about 3500 BC (Bronocice pot, en.wikipedia.org/wiki/Wheel; our citation, not fetched)"
+   ],
+   "estimates": "cart bay width from a 1.6 m track cart plus clearance (our estimate); all sizes our estimate",
+   "photo": {
+    "out": "thatched barn wattle daub | old barn large door thatched | thatched cart shed",
+    "in": "old barn interior stalls | old stable interior | barn interior wooden",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e3_lighthouse",
+   "era": "III",
+   "type": "harbour lighthouse",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 7.6,
+   "storeys": 4,
+   "storey_h": 2.9,
+   "wall_ext": 0.6,
+   "wall_int": 0.18,
+   "door": [
+    0.9,
+    2.0
+   ],
+   "window": [
+    0.8,
+    1.1,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_slate_e3",
+   "kit_over": {
+    "chimney": null,
+    "pitch": 40
+   },
+   "entry_types": [
+    "store"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "store:1.0"
+    ],
+    [
+     "keeper:1.0"
+    ],
+    [
+     "keeper:1.0"
+    ],
+    [
+     "lamp_watch:1.0"
+    ]
+   ],
+   "room_kit": "era3",
+   "window_every_side": [
+    "lamp_watch"
+   ],
+   "why": "Era III coast: a square stone light tower, store at the foot, keeper rooms above, a watch room with a window in every wall where the fire basket is tended.",
+   "photo": {
+    "out": "old stone lighthouse | square stone lighthouse | historic lighthouse tower",
+    "in": "lighthouse interior stairs | old lighthouse room | lighthouse keeper room",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e4_printing_house",
+   "era": "IV",
+   "type": "printing house",
+   "plan": "row",
+   "W": 13.0,
+   "D": 7.6,
+   "storeys": 1,
+   "storey_h": 3.4,
+   "wall_ext": 0.36,
+   "wall_int": 0.15,
+   "door": [
+    1.1,
+    2.2
+   ],
+   "window": [
+    1.2,
+    1.6,
+    0.9
+   ],
+   "kit": "brick_slate",
+   "room_kit": "era4",
+   "entry_types": [
+    "press_room"
+   ],
+   "floors": [
+    [
+     "press_room:1.6",
+     "office:0.8",
+     "store:0.7"
+    ]
+   ],
+   "why": "Era IV town: a brick printing works, presses in a tall bright room, a clerk office and a paper store.",
+   "photo": {
+    "out": "old printing house building | victorian brick workshop | old print works building",
+    "in": "old printing workshop interior | letterpress workshop | old print shop interior",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_clock_tower",
+   "era": "IV",
+   "type": "town clock tower",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 8.0,
+   "storeys": 3,
+   "storey_h": 3.0,
+   "wall_ext": 0.5,
+   "wall_int": 0.15,
+   "door": [
+    1.0,
+    2.2
+   ],
+   "window": [
+    0.8,
+    1.3,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "brick_slate",
+   "kit_over": {
+    "chimney": null,
+    "pitch": 45
+   },
+   "entry_types": [
+    "store"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "store:1.0"
+    ],
+    [
+     "office:1.0"
+    ],
+    [
+     "clock_room:1.0"
+    ]
+   ],
+   "room_kit": "era4",
+   "window_every_side": [
+    "clock_room",
+    "office"
+   ],
+   "why": "Era IV town square: a brick clock tower, keeper store below, town office, clock works room at the top.",
+   "photo": {
+    "out": "brick clock tower | town clock tower victorian | small clock tower building",
+    "in": "clock tower interior | clock mechanism room | tower stair interior",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_castle_keep",
+   "era": "IV",
+   "type": "castle keep",
+   "plan": "hall",
+   "W": 12.0,
+   "D": 12.0,
+   "storeys": 3,
+   "storey_h": 3.2,
+   "wall_ext": 0.8,
+   "wall_int": 0.3,
+   "door": [
+    1.2,
+    2.2
+   ],
+   "window": [
+    1.0,
+    1.5,
+    0.9
+   ],
+   "headroom": 1.9,
+   "kit": "stone_slate",
+   "kit_over": {
+    "pitch": 40
+   },
+   "entry_types": [
+    "store"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "L/store:1.0",
+     "R/store:1.0"
+    ],
+    [
+     "L/keep_hall:1.0",
+     "R/keep_hall:1.0"
+    ],
+    [
+     "L/bed:1.0",
+     "R/bed:1.0"
+    ]
+   ],
+   "room_kit": "era4",
+   "why": "Era IV hill fort: a square stone keep, stores at the foot, a great hall with its fire above, sleeping rooms at the top.",
+   "photo": {
+    "out": "stone castle keep | medieval keep tower | norman keep",
+    "in": "castle great hall interior | castle keep interior | medieval hall interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "hall_w": 2.4,
+   "window_every_side": [
+    "keep_hall",
+    "bed"
+   ]
+  },
+  {
+   "id": "e5_garage_shop",
+   "era": "V",
+   "type": "garage and shop",
+   "plan": "row",
+   "W": 12.0,
+   "D": 8.0,
+   "storeys": 1,
+   "storey_h": 3.4,
+   "wall_ext": 0.3,
+   "wall_int": 0.12,
+   "door": [
+    1.0,
+    2.1
+   ],
+   "window": [
+    1.6,
+    1.4,
+    0.9
+   ],
+   "kit": "render_tile",
+   "kit_over": {
+    "garden": false
+   },
+   "room_kit": "era5",
+   "entry_types": [
+    "shop",
+    "workshop"
+   ],
+   "floors": [
+    [
+     "workshop:1.5",
+     "shop:1.0",
+     "store:0.5"
+    ]
+   ],
+   "why": "Era V street: a repair garage with a counter shop at the front.",
+   "photo": {
+    "out": "small garage workshop building | village garage building | repair garage exterior",
+    "in": "garage workshop interior | small repair garage interior | workshop interior tools",
+    "backplate": "rural_asphalt_road"
+   }
+  },
+  {
+   "id": "e5_factory",
+   "era": "V",
+   "type": "small factory",
+   "plan": "row",
+   "W": 24.0,
+   "D": 12.0,
+   "storeys": 1,
+   "storey_h": 5.0,
+   "wall_ext": 0.36,
+   "wall_int": 0.15,
+   "door": [
+    1.4,
+    2.4
+   ],
+   "window": [
+    2.0,
+    2.4,
+    1.2
+   ],
+   "kit": "brick_slate",
+   "room_kit": "era5",
+   "entry_types": [
+    "works_floor",
+    "office"
+   ],
+   "floors": [
+    [
+     "works_floor:3.0",
+     "office:0.8",
+     "store:1.0"
+    ]
+   ],
+   "why": "Era V edge of town: a brick works shed with tall windows, an office and a store.",
+   "photo": {
+    "out": "old brick factory building | small factory building | industrial brick building",
+    "in": "old factory interior | factory workshop interior | industrial building interior",
+    "backplate": "suburban_parking_area"
+   }
+  },
+  {
+   "id": "e5_station",
+   "era": "V",
+   "type": "railway station",
+   "plan": "row",
+   "W": 16.0,
+   "D": 7.6,
+   "storeys": 1,
+   "storey_h": 3.8,
+   "wall_ext": 0.36,
+   "wall_int": 0.15,
+   "door": [
+    1.4,
+    2.3
+   ],
+   "window": [
+    1.4,
+    1.8,
+    0.9
+   ],
+   "kit": "brick_slate",
+   "room_kit": "era5",
+   "entry_types": [
+    "waiting_hall",
+    "ticket_office"
+   ],
+   "floors": [
+    [
+     "waiting_hall:1.6",
+     "ticket_office:0.8",
+     "store:0.6"
+    ]
+   ],
+   "why": "Era V rail line: a small brick station, waiting hall, ticket office, parcels store.",
+   "photo": {
+    "out": "small railway station building | country railway station | old station building brick",
+    "in": "railway station waiting room | old station waiting room | ticket office interior",
+    "backplate": "rural_asphalt_road"
+   }
+  },
+  {
+   "id": "e6_hospital",
+   "era": "VI",
+   "type": "hospital",
+   "plan": "core",
+   "W": 30.0,
+   "D": 15.0,
+   "storeys": 3,
+   "storey_h": 3.4,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "window": [
+    2.0,
+    1.6,
+    0.9
+   ],
+   "corridor_w": 2.6,
+   "floors": [
+    [
+     "ward",
+     "ward",
+     "office",
+     "ward"
+    ]
+   ],
+   "why": "Era VI town: a three-storey hospital block with wards along a central corridor.",
+   "photo": {
+    "out": "hospital building | small hospital exterior | modern hospital block",
+    "in": "hospital ward interior | hospital room beds | hospital corridor",
+    "backplate": "suburban_parking_area"
+   }
+  },
+  {
+   "id": "e6_airport_terminal",
+   "era": "VI",
+   "type": "airport terminal",
+   "plan": "row",
+   "W": 40.0,
+   "D": 18.0,
+   "storeys": 1,
+   "storey_h": 6.0,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "door": [
+    2.0,
+    2.6
+   ],
+   "window": [
+    3.2,
+    3.6,
+    0.4
+   ],
+   "kit": "glass_tower",
+   "room_kit": "flat",
+   "entry_types": [
+    "check_in_hall",
+    "departure_lounge"
+   ],
+   "floors": [
+    [
+     "check_in_hall:2.2",
+     "departure_lounge:2.4",
+     "office:0.6",
+     "store:0.5"
+    ]
+   ],
+   "why": "Era VI jet age: a single-storey terminal hall, tall glass, check-in counters, a departure lounge facing the apron, offices and a store.",
+   "photo": {
+    "out": "small airport terminal building | regional airport terminal exterior | airport terminal glass facade",
+    "in": "airport departure lounge | airport check in hall | small airport terminal interior",
+    "backplate": "suburban_parking_area"
+   }
+  },
+  {
+   "id": "e7_launch_control",
+   "era": "VII",
+   "type": "launch control blockhouse",
+   "plan": "row",
+   "W": 20.0,
+   "D": 12.0,
+   "storeys": 1,
+   "storey_h": 3.4,
+   "wall_ext": 1.0,
+   "wall_int": 0.15,
+   "door": [
+    1.2,
+    2.2
+   ],
+   "window": [
+    0.9,
+    0.5,
+    1.3
+   ],
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "entry_types": [
+    "control_room",
+    "office"
+   ],
+   "floors": [
+    [
+     "control_room:2.0",
+     "office:1.0",
+     "store:0.6"
+    ]
+   ],
+   "why": "Era VII launch site: a hardened concrete blockhouse 260 m+ from the pad (space thread numbers), thick walls, small armoured windows facing the pad, consoles in rows, offices, a store. Artificially lit like real blockhouses.",
+   "photo": {
+    "out": "launch blockhouse concrete | rocket launch blockhouse | concrete bunker building",
+    "in": "launch control room consoles | mission control room | control room desks screens",
+    "backplate": "rural_asphalt_road"
+   },
+   "daylight_min": 0.005,
+   "site": {
+    "pad_distance_min_m": 260,
+    "faces": "pad at -Y",
+    "rule": "quantity-distance D = K W^(1/3), K 7.1 hardened (DoD 6055.09); crew launcher ~500 t kerosene/oxygen, W = 10% -> 260 m; ordinary staffed buildings 590 m"
+   },
+   "daylight": 0.01
+  },
+  {
+   "id": "e3_temple",
+   "era": "III",
+   "type": "temple",
+   "plan": "row",
+   "W": 9.0,
+   "D": 13.0,
+   "storeys": 1,
+   "storey_h": 5.0,
+   "wall_ext": 0.7,
+   "wall_int": 0.2,
+   "door": [
+    1.6,
+    2.8
+   ],
+   "window": [
+    0.6,
+    1.0,
+    2.4
+   ],
+   "daylight": 0.03,
+   "kit": "stone_slate_e3",
+   "room_kit": "era3",
+   "floors": [
+    [
+     "temple_hall:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "ancient stone temple | bronze age temple reconstruction | old stone temple building",
+    "in": "ancient temple interior | stone temple hall interior | old temple sanctuary interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "daylight_min": 0.02,
+   "note": "temple cella: real ones were lit by the door and lamps, not windows (daylight_min 0.02)"
+  },
+  {
+   "id": "e6_office_block",
+   "era": "VI",
+   "type": "office block",
+   "plan": "core",
+   "W": 24.0,
+   "D": 15.0,
+   "storeys": 6,
+   "storey_h": 3.4,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "window": [
+    2.0,
+    1.6,
+    0.85
+   ],
+   "corridor_w": 1.8,
+   "core_w": 4.0,
+   "floors": [
+    [
+     "office",
+     "office",
+     "meeting",
+     "office"
+    ]
+   ],
+   "ribbon": true,
+   "photo": {
+    "out": "1960s office block | concrete office building | mid-century office building",
+    "in": "office interior | open plan office | office desks room",
+    "backplate": "suburban_parking_area"
+   },
+   "storeys_range": [
+    4,
+    10
+   ]
+  },
+  {
+   "id": "e6_skyscraper",
+   "era": "VI",
+   "type": "skyscraper",
+   "plan": "core",
+   "W": 30.0,
+   "D": 30.0,
+   "storeys": 20,
+   "storey_h": 3.6,
+   "wall_ext": 0.3,
+   "wall_int": 0.15,
+   "kit": "glass_tower",
+   "room_kit": "flat",
+   "window": [
+    2.4,
+    2.1,
+    0.75
+   ],
+   "corridor_w": 2.0,
+   "core_w": 6.0,
+   "floors": [
+    [
+     "office",
+     "office",
+     "meeting",
+     "office",
+     "office",
+     "office"
+    ]
+   ],
+   "ribbon": true,
+   "photo": {
+    "out": "skyscraper | high-rise tower | glass skyscraper",
+    "in": "office interior high rise | open plan office | modern office",
+    "backplate": "konigsallee"
+   },
+   "storeys_range": [
+    16,
+    40
+   ]
+  }
+ ]
+}

@@ -38,7 +38,11 @@
   "wheel_r": 0.6,
   "wheelbase_m": 2.3,
   "gauge_m": 1.435,
-  "paint": [0.1, 0.17, 0.11],
+  "paint": [
+   0.03,
+   0.066,
+   0.038
+  ],
   "wood": "oak",
   "density": 2400,
   "mass_kg": 30000.0,
@@ -91,9 +95,23 @@
     "id": "tea_can",
     "kind": "drink",
     "name": "enamel tea can",
-    "uses": ["hold", "open", "pour", "drink"]
+    "uses": [
+     "hold",
+     "open",
+     "pour",
+     "drink"
+    ]
    }
-  ]
+  ],
+  "paint_note": "21 Dec factory fix: deep Brunswick-type green (was 0.1, 0.17, 0.11: read pale mint, a toy, at 8-10 m on a phone); the form tints the green paint scan to it and adds lining, rivets, soot and grime",
+  "grime": 0.3,
+  "grime_colour": [
+   0.05,
+   0.043,
+   0.035
+  ],
+  "grime_h": 0.9,
+  "rough_min": 0.55
  },
  "engine": {
   "need": "travel",
@@ -110,5 +128,5 @@
    }
   }
  },
- "weather": "metal"
+ "weather": "metal edge=0.12 etint=1.15,1.12,1.08 grime=0.5"
 }
