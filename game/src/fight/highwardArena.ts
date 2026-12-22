@@ -96,10 +96,12 @@ export class DeckArena implements Arena {
   ];
   waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0;
   private taughtFreeze = true; private slowT = 0; private lessonOn: Unit | null = null; private stiffened = new Set<Unit>();
+  // the Unturner speaks in curly quotes. His words sit where nothing urgent talks over them: the last wave's opening line is the Echo's (fight.ts nextWave),
+  // and a thrower's warning cuts wave 2's line short, so those two taunts come in the breath before
   lines = {
     open: 'THEY ARE COMING OUT OF THE THINGS HE UNMAKES',
-    wave: (n: number) => ['STRIKE THEM DOWN', 'HE IS CUTTING FASTER. FREEZE ONE, THEN HIT IT', 'THE TRAM', 'THE UNTURNER'][n - 1],
-    held: (n: number) => ['THEY SHATTER. MORE ARE COMING', 'LOOK UP', 'THEY ARE SAFE. NOW HE COMES HIMSELF'][n - 1] ?? '',
+    wave: (n: number) => ['STRIKE THEM DOWN\n\u201cTHIS CITY SHOULD NEVER HAVE BEEN.\u201d', 'HE IS CUTTING FASTER. FREEZE ONE, THEN HIT IT', 'THE TRAM\n\u201cYOU CANNOT HOLD EVERYTHING.\u201d', 'THE UNTURNER'][n - 1],
+    held: (n: number) => ['MORE ARE COMING\n\u201cI ONLY HAVE TO WIN ONCE.\u201d', 'LOOK UP\n\u201cYOU CANNOT HOLD EVERYTHING.\u201d', 'THEY ARE SAFE. NOW HE COMES HIMSELF'][n - 1] ?? '',
     spawned: (k: Kind, w: number, nth: number): [string, number] | null => w === 2 && k === 'runner' && nth === 5 ? ['BEHIND YOU', 1.3] : k === 'brute' && w === 2 ? ['A BRUTE. AXES BOUNCE OFF IT: FREEZE IT FIRST', 2.4] : k === 'thrower' && w === 2 ? ['A THROWER. DODGE THE SHARDS', 2] : null,
     won: [], lost: [],
   };
@@ -287,7 +289,7 @@ export class DeckArena implements Arena {
     for (let i = 0; i < 16; i++) f.dust.emit(new THREE.Vector3(u.root.position.x, u.root.position.y + 0.8 + Math.random() * 0.9, u.root.position.z), new THREE.Color(1.3, 1.1, 0.7), 2.2);
     if (byEcho && !this.echoSaid) { this.echoSaid = true; f.say('YOUR PAST LIFE HIT HIM. HE NEVER SAW IT', 2.4); }
     if (this.foeHp <= 0) { this.set('dead'); f.finale = 1.2; f.units.forEach((x) => { if (x.state !== 'dead' && x.state !== 'dying') f.kill(x, true, false); }); f.finish(true); return; }
-    if (this.phase === 1 && this.foeHp <= FOE_P2) { this.phase = 2; this.o.cut?.('tower1'); f.say('HE IS UNMAKING THE CITY BEHIND HIM', 2); kick(0.8); this.blink(f, true); for (const s of [-1, 1]) f.units.push(f.spawn('runner', new THREE.Vector3(f.pos.x + s * 11, 0, this.bz))); return; }
+    if (this.phase === 1 && this.foeHp <= FOE_P2) { this.phase = 2; this.o.cut?.('tower1'); f.say('HE IS UNMAKING THE CITY\n\u201cALREADY NO ONE REMEMBERS IT.\u201d', 3); kick(0.8); this.blink(f, true); for (const s of [-1, 1]) f.units.push(f.spawn('runner', new THREE.Vector3(f.pos.x + s * 11, 0, this.bz))); return; }
     if (this.phase === 2 && this.foeHp <= FOE_P3) { this.phase = 3; this.longN = 0; this.o.cut?.('tower2'); kick(0.8);
       if (!f.echoes.length) { this.set('doom'); f.say('HE HAS SEEN ENOUGH OF YOU', 1.2); return; } this.blink(f, true); return; }
     if (this.hitsOpen >= 2) this.blink(f);
