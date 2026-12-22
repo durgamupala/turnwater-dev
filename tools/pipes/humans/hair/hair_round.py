@@ -37,6 +37,7 @@ for j,nb in zip(idx,kv.query_ball_point(u[idx],E('ANG2','0.15'))): e2[j]=env[idx
 lift=E('LIFT','0.0')*np.clip((u[:,2]-E('LIFTZ','0.6'))/(1-E('LIFTZ','0.6')),0,1)
 mo=E('MAXOUT','0.012')*np.clip(u[:,2]/E('SIDEZ','0.5'),E('SIDEF','1.0'),1.0)   # sides taper: less outward push low on the head (helmet look)
 dr=np.clip(e2+lift-r,-E('MAXIN','0.008'),mo)*E('K','0.85')*w
+dr=dr-E('SHRINK','0')*w   # h7: pull the opaque scan surface in so the outer mm are fibres only (see-through fringe)
 dr=weld(dr)
 Xn=Xw+u*dr[:,None]
 me.vertices.foreach_set('co',((np.c_[Xn,np.ones(len(Xn))]@Mi.T)[:,:3]).ravel()); me.update()
