@@ -46,6 +46,89 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 // the corners), the in-camera tanh S-curve about the frame's mean luma (TONE 1.7) and luminance-dependent sensor noise.
 // Pass 1: scene HDR -> exposure -> view LUT -> display sRGB into a mipmapped target (its top mip = the frame mean).
 // Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
+// Time powers (fight/timefx.ts drives these): one display-referred block inside the camera-post pass (no extra full
+// pass), plus at most one half-resolution pass a frame (the ghost-trail history, or a one-off snapshot). All zero = off:
+// the shader branch is skipped and the frame is exactly the camera post.
+// the time powers' block of the camera-post shader (uniforms set by TimeGrade; see fight/timefx.ts for the timing)
+const TIME_GLSL = /* glsl */ `
+  uniform float uTOn, uTG; uniform vec4 uTR, uTD, uTL, uTF; uniform sampler2D tHist, tSnap;
+  vec2 twA(){ return vec2(uRes.x / uRes.y, 1.0); }
+  vec2 twRot(vec2 d, float a){ float c = cos(a), s = sin(a); return vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
+  vec3 twSep(vec3 c){ float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return vec3(l * 1.12 + 0.02, l * 0.93 + 0.01, l * 0.70); }
+  vec2 twWarp(vec2 uv){
+    vec2 A = twA(); float z = 0.0;
+    // freeze: one cold shock ring out from the frozen Hollow (a refraction, 0.35 s)
+    if (uTF.z > 0.0) { vec2 d = (uv - uTF.xy) * A; float r = length(d); float g = exp(-pow((r - uTF.w) / 0.035, 2.0)); uv -= d / max(r, 1e-4) / A * g * 0.012 * uTF.z; }
+    // rewind start: a ripple that runs inward, the wave of a moment going backwards
+    if (uTR.z > 0.0) { vec2 d = (uv - 0.5) * A; float r = length(d); float g = exp(-pow((r - uTR.y) / 0.07, 2.0)); uv += d / max(r, 1e-4) / A * g * 0.03 * uTR.z; }
+    // the snap at the rewind's end and the heartbeat: a small zoom punch about the centre
+    z += 0.05 * uTR.w + 0.016 * uTD.x * uTD.y;
+    // time loop: the live frame unwinds out of a vortex about the fallen body and eases to rest
+    if (uTL.x >= 0.0) { float q = 1.0 - smoothstep(0.3, 1.0, uTL.x); vec2 d = (uv - uTL.yz) * A; float r = length(d);
+      uv = uTL.yz + twRot(d, q * q * 0.55 * exp(-r * 2.5)) / A; z += 0.06 * q * q; }
+    return 0.5 + (uv - 0.5) * (1.0 - z);
+  }
+  float twCA(){ return 0.007 * uTR.w + 0.0035 * uTR.x + 0.004 * uTD.x * uTD.y + (uTL.x >= 0.0 ? 0.012 * (1.0 - smoothstep(0.3, 1.0, uTL.x)) : 0.0); }
+  vec3 twGrade(vec3 o, vec2 U){
+    vec2 A = twA(); float r0 = length((U - 0.5) * A); float l0 = dot(o, vec3(0.2126, 0.7152, 0.0722));
+    // freeze onset: inside the shock ring the frame drains cold for an instant; the ring's edge is a thin ice line
+    if (uTF.z > 0.0) { vec2 d = (U - uTF.xy) * A; float r = length(d); float inside = 1.0 - smoothstep(uTF.w - 0.04, uTF.w + 0.04, r);
+      o = mix(o, l0 * vec3(0.8, 0.95, 1.18), 0.55 * uTF.z * inside); o += vec3(0.6, 0.85, 1.0) * exp(-pow((r - uTF.w) / 0.01, 2.0)) * 0.14 * uTF.z; }
+    // rewind
+    float k = uTR.x, sk = max(k, 0.35 * uTD.x * (0.4 + uTD.y));
+    if (sk > 0.0) {
+      // radial time-smear toward the centre: 8 taps on the line to the centre, the edges streak inward, the middle stays sharp
+      vec3 sm = o; float ws = 1.0; vec2 dir = (vec2(0.5) - U) * (0.04 + 0.26 * r0) * sk;
+      for (int i = 1; i <= 8; i++) { float t = float(i) / 8.0, w = 1.0 - t * 0.6; sm += D(U + dir * t) * w; ws += w; }
+      o = mix(o, sm / ws, smoothstep(0.05, 0.45, r0));
+    }
+    if (k > 0.0) {
+      // ghost trails: the last frames linger (half-res history)
+      if (uTG > 0.0) { vec3 h = texture2D(tHist, U).rgb; o = mix(o, max(o, h), 0.55 * uTG); }
+      o = mix(o, twSep(o), 0.62 * k) * (1.0 + 0.12 * k);
+      o *= 1.0 - 0.5 * k * smoothstep(0.3, 0.85, r0);
+    }
+    if (uTR.z > 0.0) o += vec3(1.0, 0.8, 0.5) * exp(-pow((r0 - uTR.y) / 0.015, 2.0)) * 0.12 * uTR.z;
+    if (uTR.w > 0.0) o = mix(o, vec3(1.0, 0.95, 0.85), 0.22 * uTR.w * uTR.w);
+    // dying: colour drains, the edges close in time with a quickening heartbeat, and only the Rewind button keeps its warmth
+    float dk = uTD.x;
+    if (dk > 0.0) {
+      float l = dot(o, vec3(0.2126, 0.7152, 0.0722)); float bR = length((U - uTD.zw) * A); float nr = exp(-bR * bR / 0.035);
+      o = mix(o, vec3(l * 0.9, l * 0.9, l * 0.97), 0.88 * dk * (1.0 - nr * 0.7));
+      float v = smoothstep(0.42 - 0.2 * dk - 0.12 * uTD.y, 0.85 - 0.2 * dk, r0); o *= (1.0 - v * (0.6 + 0.38 * dk)) * (1.0 - 0.22 * dk * (1.0 - nr));
+      o += vec3(0.32, 0.03, 0.0) * v * uTD.y * dk * 0.7;
+      o += vec3(1.0, 0.7, 0.26) * nr * dk * (0.12 + 0.30 * uTD.y);
+    }
+    // time loop
+    if (uTL.x >= 0.0) {
+      float t = uTL.x; vec2 C = uTL.yz; float r = length((U - C) * A); float q = 1.0 - smoothstep(0.3, 1.0, t);
+      if (uTG > 0.0) o = mix(o, texture2D(tHist, U).rgb, 0.5 * uTG);
+      o = mix(o, twSep(o), 0.85 * q);
+      // the fallen moment (a snapshot of the last frame) winds back into the fallen body and is gone by 0.5 s
+      float e = smoothstep(0.0, 0.5, t), s = 1.0 - e * 0.97;
+      vec2 su = C + twRot((U - C) * A / s, -(e * e * 3.0 + e * 1.5 * exp(-r * 3.0))) / A;
+      float bd = min(min(su.x, 1.0 - su.x), min(su.y, 1.0 - su.y)); float inb = step(0.0, bd);
+      vec3 S = texture2D(tSnap, su).rgb; S = mix(S, twSep(S), 0.35 + 0.65 * e) * (1.0 + 0.5 * e);
+      float a = inb * (1.0 - smoothstep(0.34, 0.5, t));
+      o = mix(o, S, a) + vec3(1.0, 0.85, 0.6) * inb * (1.0 - smoothstep(0.0, 0.004 / s, bd)) * (1.0 - smoothstep(0.3, 0.5, t)) * 0.9;
+      o += vec3(1.0, 0.86, 0.62) * uTL.w * (0.18 + 0.8 * exp(-r * r / 0.015));
+    }
+    return o;
+  }`;
+export class TimeGrade {
+  on = 0;                                    // gate: 0 = the time block is skipped entirely
+  rw = new THREE.Vector4();                  // rewind: x amount 0..1, y reversed-ripple radius (0 off), z ripple strength, w end snap 0..1
+  die = new THREE.Vector4();                 // dying: x amount 0..1, y heartbeat pulse 0..1, zw the Rewind button (uv)
+  loop = new THREE.Vector4(-1, 0.5, 0.5, 0); // time loop: x progress 0..1 (<0 off), yz the fallen life's screen point (uv), w flash
+  frz = new THREE.Vector4();                 // freeze onset: xy target (uv), z strength, w shock radius
+  ghost = 0;                                 // ghost trails: 0..1 (the half-res history pass runs only while > 0)
+  ghostDecay = 0.8;                          // history kept per frame
+  snap = false;                              // set: copy this frame into the loop snapshot (once)
+  bypass = false;                            // gate/bench: render as if no time power were active
+  pre: ((scene: THREE.Scene, camera: THREE.Camera) => void) | null = null;   // called first thing in every Look.render
+}
+export let currentLook: Look | null = null;
+
 export class Look {
   // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern
   exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
@@ -53,7 +136,9 @@ export class Look {
   private aoDiv = ultra() ? 1 : 2; private aoN = ultra() ? 20 : 12;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
+  time = new TimeGrade(); private tHist: THREE.WebGLRenderTarget[] = []; private tSnap: THREE.WebGLRenderTarget | null = null; private tq: THREE.Mesh | null = null; private ts = new THREE.Scene(); private tBlank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
+    currentLook = this; this.tBlank.needsUpdate = true;
     const ps = new URLSearchParams(location.search).get('post'); if (ps !== null) this.post = Number(ps);
     const pa = new URLSearchParams(location.search).get('ao'); if (pa !== null) this.ao = Number(pa);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
@@ -100,17 +185,20 @@ export class Look {
           vec3 t = clamp((log2(c) - ${LOG_MIN.toFixed(1)}) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_N - 1) / LUT_N).toFixed(6)} + ${(0.5 / LUT_N).toFixed(6)};
           gl_FragColor = vec4(enc(clamp(texture(tLut, t.bgr).rgb, 0.0, 1.0)), 1.0); }` }));
     this.q2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tDisp: { value: this.disp.texture }, uTexel: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uMaxLod: { value: 0 }, uK: { value: 1 }, uTone: { value: 1.7 }, uSeed: { value: 0 }, uM: { value: Number(new URLSearchParams(location.search).get('postm') ?? -1) } },
+      uniforms: { tDisp: { value: this.disp.texture }, uTexel: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uMaxLod: { value: 0 }, uK: { value: 1 }, uTone: { value: 1.7 }, uSeed: { value: 0 }, uM: { value: Number(new URLSearchParams(location.search).get('postm') ?? -1) },
+        uTOn: { value: 0 }, uTR: { value: this.time.rw }, uTD: { value: this.time.die }, uTL: { value: this.time.loop }, uTF: { value: this.time.frz }, uTG: { value: 0 }, tHist: { value: this.tBlank }, tSnap: { value: this.tBlank } },
       depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
       fragmentShader: /* glsl */ `uniform sampler2D tDisp; uniform vec2 uTexel, uRes; uniform float uMaxLod, uK, uTone, uSeed, uM; varying vec2 vUv;
         vec3 D(vec2 uv){ return textureLod(tDisp, uv, 0.0).rgb; }
+        ${TIME_GLSL}
         float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423) + uSeed); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
         float gauss(vec2 p){ float u = max(hash(p), 1e-6), v = hash(p + 17.3); return sqrt(-2.0 * log(u)) * cos(6.2831853 * v); }
         void main(){
-          vec2 c = vec2(0.5); float k = uK;
+          vec2 c = vec2(0.5); float k = uK; vec2 U = vUv; float ca = 0.0012 * k;
+          if (uTOn > 0.0) { U = twWarp(vUv); ca += twCA(); }
           // lateral CA: red magnified, blue shrunk about the centre
-          vec3 o = vec3(D(c + (vUv - c) / (1.0 + 0.0012 * k)).r, D(vUv).g, D(c + (vUv - c) / (1.0 - 0.0012 * k)).b);
-          vec3 bl = vec3(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) bl += D(vUv + vec2(x, y) * uTexel); bl /= 9.0;
+          vec3 o = vec3(D(c + (U - c) / (1.0 + ca)).r, D(U).g, D(c + (U - c) / (1.0 - ca)).b);
+          vec3 bl = vec3(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) bl += D(U + vec2(x, y) * uTexel); bl /= 9.0;
           o = o * (1.0 - 0.35 * k) + bl * 0.35 * k;
           vec2 r = (vUv - c) * uRes / (0.5 * length(uRes)); o *= 1.0 - 0.25 * k * dot(r, r);
           float g = 1.0 + (uTone - 1.0) * k;
@@ -122,6 +210,7 @@ export class Look {
             vec3 z = clamp((o - m) / max(A, vec3(1e-3)) * g, -15.0, 15.0); vec3 e2 = exp(2.0 * z);
             o = m + A * (e2 - 1.0) / (e2 + 1.0);
           }
+          if (uTOn > 0.0) o = twGrade(o, U);
           float sig = (0.012 * sqrt(clamp((o.r + o.g + o.b) / 3.0, 0.0, 1.0)) + 0.004) * k;
           vec2 px = floor(vUv * uRes);
           o += gauss(px) * sig + vec3(gauss(px + 3.1), gauss(px + 5.7), gauss(px + 9.3)) * sig * 0.35;
@@ -131,6 +220,8 @@ export class Look {
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
     if (this.rt.width !== s.x || this.rt.height !== s.y) { this.rt.setSize(s.x, s.y); this.disp.setSize(s.x, s.y); this.aoRT.setSize(Math.ceil(s.x / this.aoDiv), Math.ceil(s.y / this.aoDiv)); }
+    const T = this.time; T.pre?.(scene, camera); const tOn = T.on > 0 && !T.bypass;
+    if (T.snap) { T.snap = false; this.timeSnap(s); }   // the time loop's snapshot: the last frame, before this one replaces it
     r.setRenderTarget(this.rt); r.render(scene, camera);
     const u1 = (this.q1.material as THREE.ShaderMaterial).uniforms; u1.uAOk.value = this.ao; u1.uHold.value = this.hold;
     if (this.ao > 0 && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
@@ -140,13 +231,41 @@ export class Look {
       r.setRenderTarget(this.aoRT); r.render(this.sa, this.cam);
     } else u1.uAOk.value = 0;
     (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
-    if (this.post <= 0) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
-    r.setRenderTarget(this.disp); r.render(this.s1, this.cam); r.setRenderTarget(null);
+    if (this.post <= 0 && !tOn) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
+    r.setRenderTarget(this.disp); r.render(this.s1, this.cam);
     const u = (this.q2.material as THREE.ShaderMaterial).uniforms;
+    u.uTOn.value = tOn ? 1 : 0; u.uTG.value = 0;
+    if (tOn) this.timePass(s, u);
+    r.setRenderTarget(null);
     u.uTexel.value.set(1 / s.x, 1 / s.y); u.uRes.value.set(s.x, s.y); u.uMaxLod.value = Math.floor(Math.log2(Math.max(s.x, s.y)));
-    u.uK.value = this.post; u.uSeed.value = (this.frame++ % 64) * 0.137;
+    u.uK.value = Math.max(0, this.post); u.uSeed.value = (this.frame++ % 64) * 0.137;
     r.render(this.s2, this.cam);
   }
+  /** the time powers' half-res pass: the ghost-trail history (feedback), or a one-off snapshot for the time loop */
+  private timePass(s: THREE.Vector2, u: Record<string, THREE.IUniform>) {
+    const r = this.renderer, T = this.time, w = Math.max(1, Math.ceil(s.x / 2)), h = Math.max(1, Math.ceil(s.y / 2)), mk = () => this.timeRT(w, h);
+    const tq = this.timeQuad();
+    const qu = (tq.material as THREE.ShaderMaterial).uniforms;
+    if (T.ghost > 0) {
+      if (!this.tHist.length || this.tHist[0].width !== w || this.tHist[0].height !== h) { for (const t of this.tHist) t.dispose(); this.tHist = [mk(), mk()]; T.ghostDecay = 0; }
+      qu.tA.value = this.disp.texture; qu.tB.value = this.tHist[0].texture; qu.uK.value = T.ghostDecay; r.setRenderTarget(this.tHist[1]); r.render(this.ts, this.cam);
+      this.tHist.reverse(); u.tHist.value = this.tHist[0].texture; u.uTG.value = T.ghost; }
+    u.tSnap.value = this.tSnap ? this.tSnap.texture : this.tBlank;
+  }
+  private timeRT(w: number, h: number) { return new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
+  private timeQuad() {
+    if (!this.tq) { this.tq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tA: { value: null }, tB: { value: null }, uK: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tA, tB; uniform float uK; varying vec2 vUv; void main(){ vec3 a = textureLod(tA, vUv, 0.0).rgb; vec3 b = texture2D(tB, vUv).rgb; gl_FragColor = vec4(mix(a, b, uK), 1.0); }' })); this.ts.add(this.tq); }
+    return this.tq;
+  }
+  private timeSnap(s: THREE.Vector2) {
+    const r = this.renderer, w = Math.max(1, Math.ceil(s.x / 2)), h = Math.max(1, Math.ceil(s.y / 2)), tq = this.timeQuad(), qu = (tq.material as THREE.ShaderMaterial).uniforms;
+    if (!this.tSnap || this.tSnap.width !== w || this.tSnap.height !== h) { this.tSnap?.dispose(); this.tSnap = this.timeRT(w, h); }
+    qu.tA.value = this.disp.texture; qu.tB.value = this.disp.texture; qu.uK.value = 0; r.setRenderTarget(this.tSnap); r.render(this.ts, this.cam);
+  }
+  /** let go of the time powers' buffers (after the fight) */
+  releaseTime() { for (const t of this.tHist) t.dispose(); this.tHist = []; this.tSnap?.dispose(); this.tSnap = null; }
 }
 
 export function makeRenderer(canvas?: HTMLCanvasElement) {
