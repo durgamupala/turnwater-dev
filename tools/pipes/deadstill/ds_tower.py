@@ -570,7 +570,7 @@ def core_and_tear(lod):
         P_ = [fp(s, hu + hr * .92 * math.cos(a) * k, hy + hq * .8 * math.sin(a) * k, 12.55) for a, k in ((0, 1), (.8, .85), (1.7, 1.), (2.5, .8), (3.3, 1.), (4.1, .9), (4.8, .75), (5.6, 1.))]
         for i in range(1, 7): G.tri([P_[0], P_[i], P_[i + 1]], [(1, 1), (2, 1), (2, 2)], 'rub', .10)
         return
-    x0, x1, z0, z1, d0, d1 = hu - 6.6, hu + 5.2, -60.9, -48.4, 5.6, 11.9; W_ = x1 - x0; H_ = z1 - z0     # the dark behind: a closed room so no sky shows through
+    x0, x1, z0, z1, d0, d1 = hu - 6.6, hu + 5.2, -60.9, -46.9, 5.6, 11.9; W_ = x1 - x0; H_ = z1 - z0     # the dark behind: a closed room so no sky shows through
     panel(fp(s, x0, z0, d0), r_ * W_, V(0, H_, 0), 'room', .5); panel(fp(s, x0, z0, d1), -o_ * (d1 - d0), V(0, H_, 0), 'room', .6); panel(fp(s, x1, z0, d0), o_ * (d1 - d0), V(0, H_, 0), 'room', .6); panel(fp(s, x0, z0, d1), r_ * W_, -o_ * (d1 - d0), 'con', .5, bands=1); panel(fp(s, x0, z1, d0), r_ * W_, o_ * (d1 - d0), 'con', .4, bands=1)
     for y, u0, u1 in ((-60.2, hu - 6, hu + 6), (-56.5, hu - 5.2, hu + 4.4), (-52.8, hu - 5.6, hu + 5.4), (-49.1, hu - 6, hu + 6)):
         for a in np.arange(u0, u1 - .1, 2.): b = min(u1, a + 2.); e0, e1 = (11.6 - R2[int(a * 7) % 80 + 200] * 2.8, 11.6 - R2[int(b * 7) % 80 + 200] * 2.8); q = ro('sla', 3); G.quad([fp(s, a, y - .5, e0), fp(s, b, y - .5, e1), fp(s, b, y, e1), fp(s, a, y, e0)], [(q, 0), (q + 2, 0), (q + 2, .8), (q, .8)], 'sla'); G.quad([fp(s, a, y, e0), fp(s, b, y, e1), fp(s, b, y, 6.), fp(s, a, y, 6.)], [(q, 0), (q + 2, 0), (q + 2, 3.7), (q, 3.7)], 'con', .8); G.quad([fp(s, a, y - .5, 6.), fp(s, b, y - .5, 6.), fp(s, b, y - .5, e1), fp(s, a, y - .5, e0)], [(q, 0), (q + 2, 0), (q + 2, 3.7), (q, 3.7)], 'con', .6)
