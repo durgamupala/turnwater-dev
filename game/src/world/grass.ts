@@ -3,6 +3,7 @@ import type { Terrain } from './terrain';
 import { wind } from './scatter';
 import { url } from '../assets';
 import { aniso, ULTRA_Q } from '../tier';
+import { REAL, part, MEADOW_GLSL } from '../realframe';
 
 // Close meadow sward: what a walker sees at their feet in an unmanaged river-valley meadow is a near-closed carpet of
 // thousands of fine blades (0.15-0.6 m, green mixed with last year's straw), not separate clumps on bare ground. The scan
@@ -33,6 +34,7 @@ export class Grass {
     this.aPos.setUsage(THREE.DynamicDrawUsage); this.aShape.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aPos', this.aPos); g.setAttribute('aShape', this.aShape); g.instanceCount = 0; this.geo = g;
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, side: THREE.DoubleSide });
+    if (REAL) m.defines = { ...(m.defines ?? {}), REAL_LEAF: 1 };
     const W = wind.dir;
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uWindT = wind.t; sh.uniforms.uWindS = wind.strength;
@@ -64,6 +66,9 @@ export class Grass {
           diffuseColor.rgb *= c;`)
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;'));
     };
+    if (part('m')) { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r);   // ?real: the meadow's own patches
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vReal;' + MEADOW_GLSL).replace('vT = t;', 'vT = t; vReal = realTint(realMeadow(aPos.xz));');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vReal;').replace('diffuseColor.rgb *= c;', 'diffuseColor.rgb *= c * vReal * 1.25;'); }; }
     m.customProgramCacheKey = () => 'grass-blades';
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'grass_blades';
   }

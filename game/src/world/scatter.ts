@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../assets';
 import type { Terrain } from './terrain';
+import { part, MEADOW_GLSL } from '../realframe';
 
 // Ground cover and trees from the scatter pipeline (tools/pipes/scatter: Poly Haven CC0 scans, delit, LOD0/LOD1 per
 // variant), placed with the pipeline's own biome rules (public/scatter/biomes.json: density per m2, patch noise
@@ -81,6 +82,11 @@ export function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
         transformed.y -= 0.5 * b * b / max(${sw.h.toFixed(3)}, 0.01) * h;   // keep length: tips dip as they bend
         ${sw.flutter > 0 ? `transformed += normalize(vec3(sin(transformed.y * 3.1 + ph), 0.6, cos(transformed.x * 2.7 + ph))) * ${sw.flutter.toFixed(3)} * h * uWindS * gust * sin(uWindT * 7.0 + dot(transformed, vec3(2.3, 1.7, 3.1)));` : ''}
       }`);
+    if (part('m')) {   // ?real: grass and herbs take the meadow's own patch colour, each tree and bush its own green
+      const low = sw.h < 1.2; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vReal;' + (low ? MEADOW_GLSL : ''))
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ vec2 rp = instanceMatrix[3].xz; ${low ? 'vReal = realTint(realMeadow(rp)) * mix(1.15, 1.6, fract(sin(dot(rp, vec2(39.3, 11.1))) * 4758.5));' : 'vReal = mix(vec3(0.85, 0.88, 0.9), vec3(1.3, 1.1, 0.85), fract(sin(dot(rp, vec2(12.9898, 78.233))) * 43758.5453));'} }\n#else\nvReal = vec3(1.0);\n#endif`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vReal;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vReal;');
+    }
     if (upNormals) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;'));
   };
   f.customProgramCacheKey = () => 'wind' + key; swayMats.set(key, f); return f;

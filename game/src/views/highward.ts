@@ -12,6 +12,7 @@ import { farLand } from '../world/farland';
 import { Unmaking, CHAINS, TimePowers, unmakeGlow, dissolvable } from '../opening/uninvent';
 import { highwardSound } from '../audio/scene';
 import { ultra, aniso } from '../tier';
+import { part, MEADOW_GLSL } from '../realframe';
 import { FightChapter } from '../fight/fight';
 import { recorded } from '../fight/learn';
 import { DeckArena } from '../fight/highwardArena';
@@ -36,7 +37,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   const fightOn = q.has('fight') || !['walk', 'hold', 'shot', 'fly', 'cuts', 'at'].some((k) => q.has(k));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54.4, innerWidth / innerHeight, 0.1, 40000);
-  const sky = await loadSky(renderer, url(''), q.get('time') ?? (fightOn ? 'late_afternoon' : 'partly_cloudy'), new THREE.Color(0.11, 0.108, 0.057));
+  const sky = await loadSky(renderer, url(''), q.get('time') ?? (fightOn ? 'late_afternoon' : 'partly_cloudy'), part('d') ? new THREE.Color(0.21, 0.2, 0.185) : new THREE.Color(0.11, 0.108, 0.057));
   applySky(scene, sky);
   scene.fog = new THREE.FogExp2(sky.horizon.clone(), 1 / 14000);   // thinner air up here: the valley stays legible 2 km down
   const terrain = await Terrain.load('valley'); scene.add(terrain.group, farLand(terrain));   // the region folded out to the horizon
@@ -67,18 +68,23 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   let nDeck = 0; const deckDetail = (m: Model) => { if (!pave) return; m.root.traverse((o) => { const mm = o as THREE.Mesh; if (!mm.isMesh) return;
     const mats = Array.isArray(mm.material) ? mm.material : [mm.material];
     for (const mt of mats) { if (!/^baked_lacquer/.test(mt.name) || mt.userData.deck) continue; mt.userData.deck = true;
-      mt.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, pave);
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDk; varying float vDkUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDk = position; vDkUp = normal.y;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDk; varying float vDkUp; uniform sampler2D tPave, tAsph;')
+      mt.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, pave, part('m') ? { uCityP: { value: city.position } } : {});
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDk; varying float vDkUp;' + (part('m') ? 'uniform vec3 uCityP;' : '')).replace('#include <begin_vertex>', part('m') ? '#include <begin_vertex>\nvDk = (modelMatrix * vec4(position, 1.0)).xyz - uCityP; vDkUp = normalize(mat3(modelMatrix) * normal).y;' : '#include <begin_vertex>\nvDk = position; vDkUp = normal.y;')   /* ?real: city metres. The shipped mesh is quantised, so `position` is not in metres and the paving never matched its deck height */;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDk; varying float vDkUp; uniform sampler2D tPave, tAsph;' + (part('m') ? MEADOW_GLSL : ''))
           .replace('#include <map_fragment>', `#include <map_fragment>
           { float dk = (1.0 - smoothstep(0.08, 0.14, abs(vDk.y - 370.0))) * smoothstep(0.86, 0.97, vDkUp);
             if (dk > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
               vec3 pv = texture2D(tPave, vDk.xz / 1.8).rgb; float pl = dot(pv, vec3(0.2126, 0.7152, 0.0722)); pv = mix(vec3(pl), pv, 0.45) * (0.21 / 0.208);
               vec3 as = texture2D(tAsph, vDk.xz / 3.0).rgb * (lum / 0.11);
               diffuseColor.rgb = mix(diffuseColor.rgb, pv, smoothstep(0.16, 0.23, lum) * dk);
-              diffuseColor.rgb = mix(diffuseColor.rgb, as, (1.0 - smoothstep(0.1, 0.15, lum)) * dk); }
+              diffuseColor.rgb = mix(diffuseColor.rgb, as, (1.0 - smoothstep(0.1, 0.15, lum)) * dk);
+              ${part('m') ? `{ // ?real: a deck people walk on: cast slabs of slightly different batches, dark joints, worn and stained patches, grit
+                vec2 dp = vDk.xz; float fp = fwidth(dp.x) + fwidth(dp.y), slab = smoothstep(0.16, 0.23, lum); vec2 sl = vec2(2.4, 1.6), id = floor(dp / sl), fr = (fract(dp / sl) - 0.5) * sl;
+                vec2 e = sl * 0.5 - abs(fr); float jw = 0.012 + fp * 0.7; float j = (1.0 - smoothstep(0.0, jw, min(e.x, e.y))) * min(1.0, 0.03 / jw);
+                float st = rmN(dp * 0.35) * 0.5 + rmN(dp * 1.3 + 5.0) * 0.3 + rmN(dp * 5.1) * 0.2, gr = (rmN(dp * 45.0) - 0.5) * (1.0 - smoothstep(0.004, 0.03, fp)) + (rmN(dp * 13.0) - 0.5) * (1.0 - smoothstep(0.02, 0.1, fp));
+                float tone = mix(1.0, 0.95 + 0.1 * rmH(id + 3.0), slab) * (0.9 + 0.44 * st) * (1.0 + 0.4 * gr) * (1.0 - 0.25 * j * slab); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.98, 0.94) * tone, dk); }` : ''} }
              }`); };
-      mt.customProgramCacheKey = () => 'hwdeck'; mt.needsUpdate = true; nDeck++; } }); if (q.has('dbg')) console.log('deck mats', nDeck); };
+      mt.customProgramCacheKey = () => part('m') ? 'hwdeckReal' : 'hwdeck'; mt.needsUpdate = true; nDeck++; } }); if (q.has('dbg')) console.log('deck mats', nDeck); };
   const isl = toUseFrame(await loadModel('hw_district_island')); deckDetail(isl);
   const A = isl.root; city.add(A); addWalk(isl);
   const islB = toUseFrame(await loadModel('hw_district_island')); deckDetail(islB); islB.root.position.copy(islandB); islB.root.rotation.y = Math.PI; city.add(islB.root); addWalk(islB);
@@ -213,7 +219,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     fight = await FightChapter.load(recorded(arena), () => look.exposureEv); scene.add(fight.group); fight.bind(pos, ctl, camera, scene); pos.y = arena.ground() + eye; fight.showHud(false); (window as any).__deck = arena;
   }
   const shadows = new SunShadows(scene, camera, sky, { far: ultra() ? 640 : 420, cascades: 4, size: ultra() ? 4096 : 2048 }); shadows.register(scene);
-  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36); let first = true, t = 0;   // mt: pale concrete under a high sun, 0.44 burnt the deck white
+  const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? (part('l') ? 0.43 : 0.36)); let first = true, t = 0;   // mt: pale concrete under a high sun, 0.44 burnt the deck white
   terrain.update(pos);
   (window as any).__viewReady = 'highward'; (window as any).__city = city;
   const sound = highwardSound({ tram: () => tram, onBridge: (p) => brBox.containsPoint(new THREE.Vector3(p.x, p.y - eye + 0.3, p.z)) });
