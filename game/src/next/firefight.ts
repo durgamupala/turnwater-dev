@@ -43,6 +43,7 @@ const rid = { on: false, t: 0, x: 0, z: 0, /** where they were stopped */ hx: 0,
   army = create(crowd, on, 120, { x: 0, z: OUR_Z + 3, yaw: 0, dress: [{ coat: 0x3a5a86, gear: 0x3a342b }, { coat: 0x33507a, gear: 0x2c2822 }, { coat: 0x466894, gear: 0x443c30 }] });
   riders = new Troop(crowd, 'soldier', 28, [{ coat: 0x3a1010, gear: 0x0e0b0a }, { coat: 0x5a1414, gear: 0x14100f }]);
   foes = new Troop(crowd, 'soldier', 250, [{ coat: 0x8a1c1c, gear: 0x1a1614 }, { coat: 0x701616, gear: 0x14100f }, { coat: 0x96281f, gear: 0x231a16 }]);
+  if (q.has('film')) { await (await import('./litarmy')).filmArmy(crowd, s, { ground: on, sun: st.lightDir, renderer: cine.renderer, skip: riders.ids }); if (q.get('film') !== 'army') await (await import('./littrees')).filmTrees(land.group, s, st.lightDir, cine.renderer); feet.mesh.visible = false; }   // lab: soldiers path-traced offline, one quad each
 })();
 const mark = new THREE.Mesh(new THREE.RingGeometry(9, 11, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.35, 0.15), transparent: true, depthWrite: false, toneMapped: false })); mark.userData.r = 11; mark.visible = false; s.add(mark);
 // cover: stone walls a short dash ahead of your line; a farmhouse burning on the left
