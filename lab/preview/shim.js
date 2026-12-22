@@ -1,4 +1,4 @@
-// Shared by every test on the private preview page: loading picture, frame rate, a way back, and a readable message if a test stops.
+// For the game on the private preview page: loading picture, frame rate, a way back, and a readable message if a test stops.
 window.createImageBitmap = undefined;   // makes three.js read model textures through <img>, which the preview page's rules allow
 const realFetch = window.fetch.bind(window);   // the page host refuses .bin, .glb and .lod files, so they arrive as text (see build.sh)
 window.fetch = async (u, o) => {
@@ -10,8 +10,8 @@ window.fetch = async (u, o) => {
   const F = 'font:600 12px/1 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;', low = 'bottom:max(10px,env(safe-area-inset-bottom));z-index:50;';
   const wait = mk(`position:fixed;inset:0;z-index:40;background:#14141a url(../art/${me.dataset.art}) center/cover;transition:opacity .5s;display:grid;place-items:end center;${F}`, `<p style="font-size:16px;margin:0 0 18vh;background:rgba(0,0,0,.6);padding:12px 18px;border-radius:4px">Loading ${name}</p>`);
   const fps = mk(`position:fixed;right:12px;${low}pointer-events:none;${F}opacity:.8;font-variant-numeric:tabular-nums`, '');
-  const back = document.createElement('a'); back.href = '../index.html'; back.textContent = 'All tests'; back.style.cssText = `position:fixed;left:0;${low}padding:14px 12px;margin-bottom:-14px;opacity:.8;text-decoration:none;${F}`; document.body.append(back);
-  back.addEventListener('click', (e) => { if (back.dataset.sure) return; e.preventDefault(); back.dataset.sure = 1; back.textContent = 'Leave? Tap again'; setTimeout(() => { delete back.dataset.sure; back.textContent = 'All tests'; }, 2500); });   // one stray tap in play must not quit
+  const back = document.createElement('a'); back.href = '../index.html'; back.textContent = 'Leave'; back.style.cssText = `position:fixed;left:0;${low}padding:14px 12px;margin-bottom:-14px;opacity:.8;text-decoration:none;${F}`; document.body.append(back);
+  back.addEventListener('click', (e) => { if (back.dataset.sure) return; e.preventDefault(); back.dataset.sure = 1; back.textContent = 'Leave? Tap again'; setTimeout(() => { delete back.dataset.sure; back.textContent = 'Leave'; }, 2500); });   // one stray tap in play must not quit
   let last = 0, buf = [], since = 0, gone = false;
   const tick = (t) => {
     requestAnimationFrame(tick);

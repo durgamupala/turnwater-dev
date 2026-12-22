@@ -79,14 +79,24 @@ export class Sim {
     for (const b of all) { if (b === m || all.length < 4) this.say({ k: 'stopped', m: b, v0: b.v.clone() }); if (S.power < HOTENOUGH && (b.kind === 'jet' || b.kind === 'ball') && b.how === 'air') { b.loose = b.v.clone().multiplyScalar(0.6); b.hang = 1.6; } else { b.loose = undefined; b.hang = 4; } b.v.set(0, 0, 0); b.heat = 0; b.dead = 1; if (b.how === 'rail') { b.how = 'still'; b.enemy = false; } else b.how = 'hang'; b.goal = null; }
     if (m.kind === 'charge') { for (let i = 0; i < 300; i++) if (!this.fdead[i]) this.fv[i] = 0; }
     // the thing best placed to be thrown lights up by itself. A volley is its own best answer, a charge belongs to our line
-    if (this.simple) { for (const b of all) if (b.how === 'hang') b.hang = 30; S.to = m; S.at = this.guess(); S.aim.copy(S.at ? this.centre(S.at) : GATE); return; }
+    if (this.simple) { for (const b of all) if (b.how === 'hang') b.hang = 30; S.to = m; this.mob = this.thick(); S.at = this.guess(); S.aim.copy(S.at ? this.centre(S.at) : GATE); return; }
     S.to = m.kind === 'ball' && all.length > 2 ? m : m.kind === 'charge' ? null : this.best(m); const g = this.guess(); S.at = g; if (g) S.aim.copy(this.centre(g)); else S.aim.set(0, 12, -300);
   }
   /** any touch will do: what is under the finger, or else what will hit us first */
-  private nearest(x: number, y: number) { return (this.taughtNow ? null : this.near(this.sources().filter((b) => b.enemy), x, y, 80)) ?? this.threats()[0]?.b ?? null; }
+  private nearest(x: number, y: number) { return (this.taughtNow ? null : this.near(this.sources().filter((b) => b.enemy), x, y, 80)) ?? (this.easy || this.taughtNow ? this.threats()[0]?.b : null) ?? null; }
   /** where a caught thing goes: whatever is near the finger. The first ones cannot miss */
+  /** what a caught thing can be thrown at: their gate, whatever else is coming, the thick of their army */
+  choices(): { at: Body | null; p: THREE.Vector3; name: string }[] {
+    const seen = (p: THREE.Vector3) => { const s = this.w.project(p); return !s.back && s.x > 8 && s.x < innerW() - 8 && s.y > 60; }, o: { at: Body | null; p: THREE.Vector3; name: string }[] = [{ at: null, p: GATE, name: 'GATE' }];
+    for (const b of this.targets()) if (b.kind !== 'cart' && b.kind !== 'gun' && b.how !== 'hang' && b.how !== 'still' && seen(this.centre(b))) o.push({ at: b, p: this.centre(b), name: b.kind.toUpperCase() });
+    if (this.mob) o.push({ at: null, p: this.mob, name: 'ARMY' }); return o;
+  }
+  /** has thrown one danger into another */ doubled = false;
+  /** the thickest of the men now nearest the bridge */ private mob: THREE.Vector3 | null = null;
+  private thick() { let best = 14, at: THREE.Vector3 | null = null; for (const x of [-22, -11, 11, 22]) for (let z = -130; z <= -50; z += 10) { let n = 0; for (let i = 0; i < FOES; i++) if (!this.fdead[i] && Math.hypot(this.fx[i] - x, this.fz[i] - z) < 16) n++; n *= 1 + (z + 130) / 160; if (n > best) { best = n; at = V(x, this.w.ground(x, z) + 1, z); } } return at; }
   private point(x: number, y: number) {
     const S = this.stroke; if (!S?.src) return; S.ax = x; S.ay = y; const g = this.taughtNow ? this.guess() : null; if (this.taughtNow) { S.at = g; S.aim.copy(g ? this.centre(g) : GATE); return; }
+    if (this.simple) { let d0 = 1e9; for (const c of this.choices()) { const s = this.w.project(c.p), d = Math.hypot(s.x - x, s.y - y); if (d < d0) { d0 = d; S.at = c.at; S.aim.copy(c.p); } } if (!this.easy && !this.taughtNow && d0 > 80) { S.at = null; S.aim.copy(this.w.ray(x, y)); } return; }   /* after the first battle you can miss */
     const gate = this.w.project(GATE), gd = Math.hypot(gate.x - x, gate.y - y), at = this.near(this.targets().filter((b) => b.kind !== 'cart'), x, y, 62, 0); if (gd < 78 && !(at && at.kind !== 'gun')) { S.at = null; S.aim.copy(GATE); } else if (at) { S.at = at; S.aim.copy(this.centre(at)); } else { S.at = null; S.aim.copy(this.w.ray(x, y)); }
   }
   /** seconds until it lands on the bridge */
@@ -98,7 +108,7 @@ export class Sim {
   private best(src: Body) { const s = this.w.project(src.p); let b: Body | null = null, d0 = 1e9; for (const r of this.receivers(src)) { const q = this.w.project(r.p); if (q.back || q.x < 14 || q.x > innerW() - 14) continue; const d = Math.hypot(q.x - Math.min(330, Math.max(60, s.x)), (q.y - 560) * 0.6) * (r.kind === 'car' ? (this.steals < 2 ? 0.1 : 0.55) : r.kind === 'train' ? 5 : 1); if (d < d0) { d0 = d; b = r; } } return b; }
   /** what can be hit */
   targets() { const T = this.bodies.filter((b) => b.enemy && b.how !== 'dead' && b.how !== 'thrown' && b.kind !== 'wagon' && b.kind !== 'gunwagon' && b.kind !== 'ball' && b.kind !== 'charge' && !(this.stroke?.srcs.includes(b))); return T; }
-  private guess() { if (this.simple && (this.lesson || !this.teach)) return null; const s = this.ship(); if (s && !s.open && !this.stroke?.srcs.includes(s)) return s; const j = this.bodies.find((b) => (b.kind === 'jet' || b.kind === 'train') && b.enemy && (b.how === 'air' || b.how === 'rail') && !this.stroke?.srcs.includes(b)); return j ?? this.guns.find((g) => g.how === 'still') ?? null; }
+  private guess() { if (this.simple && !this.taughtNow) return this.threats().find((q) => q.eta < 3.4 && (q.b.kind === 'jet' || q.b.kind === 'train') && !this.stroke?.srcs.includes(q.b))?.b ?? null; if (this.simple && this.lesson) return null; const s = this.ship(); if (s && !s.open && !this.stroke?.srcs.includes(s)) return s; const j = this.bodies.find((b) => (b.kind === 'jet' || b.kind === 'train') && b.enemy && (b.how === 'air' || b.how === 'rail') && !this.stroke?.srcs.includes(b)); return j ?? this.guns.find((g) => g.how === 'still') ?? null; }
   centre(b: Body) { return b.p.clone().setY(b.p.y + (b.kind === 'train' ? 2.5 : b.kind === 'gun' ? 1 : 0)); }
   aim(x: number, y: number) {
     const S = this.stroke; if (!S) return; if (Math.hypot(x - S.x, y - S.y) > (this.simple ? 24 : 9)) S.moved = true; if (this.simple) { if (!S.src) this.take(x, y); else if (S.moved) this.point(x, y); return; } if (!S.src) { S.x = x; S.y = y; this.take(x, y); if (!S.src) return; } S.ax = x; S.ay = y - LIFT; if (!S.moved) return;
@@ -168,9 +178,9 @@ export class Sim {
     if (A && A.how !== 'dead') {
       if (A.kind === 'airship') { if (!A.open) { A.open = true; this.say({ k: 'opened', m: A, x: 3 }); this.chip(0.12); this.say({ k: 'call', text: `AIRSHIP DOWN|${label}` }); const s = 5.6; A.how = 'air'; A.g = 2.2; A.goal = null; A.v.copy(V(6, 6, 0)).sub(A.p).divideScalar(s); A.v.y += 1.1 * s; A.heat = 0; } else { this.kill(A); this.say({ k: 'blast', p: A.p.clone(), size: 5 }); } }
       else if (A.kind === 'gun') { let n = 0; for (const g of this.guns) if (g.how === 'still' && g.p.distanceTo(p) < 9 + size * 5) { n++; this.say({ k: 'blast', p: g.p.clone(), size: 1.6 }); this.kill(g); } if (n > 2) this.say({ k: 'call', text: `${n} GUNS GONE|${label}` }); }
-      else { this.say({ k: 'blast', p: A.p.clone(), size: 3.2 }); this.chip(0.04); this.say({ k: 'call', text: `${A.name.toUpperCase()} DOWN|${label}` }); this.kill(A); } }
+      else { this.say({ k: 'blast', p: A.p.clone(), size: 3.2 }); this.chip(0.04); this.say({ k: 'call', text: this.simple ? ((this.doubled = true), 'TWO IN ONE') + `|${label}` : `${A.name.toUpperCase()} DOWN|${label}` }); this.kill(A); } }
     else for (const g of this.guns) if (g.how === 'still' && g.p.distanceTo(p) < 6 + size * 4) { this.kill(g); this.say({ k: 'blast', p: g.p.clone(), size: 1.6 }); }
-    this.toss(p, 4 + size * 3.2, 9 + size * 2); if (b.mass < 5 && b.kind !== 'ball' && A && A.kind !== 'gun') { b.goal = p.clone().addScaledVector(dir, 260); (b as Body & { at?: Body | null }).at = null; b.energy *= 0.3; if (b.goal.y < 5) this.kill(b); } else this.kill(b);
+    if (this.simple && !A && p.y < 16) { const n = this.toss(p, b.mass > 5 ? 19 : 11, 16); this.say({ k: 'blast', p: p.clone().setY(2), size: 5 }); if (n > 5) this.say({ k: 'call', text: `${n} SOLDIERS DOWN|${label}` }); } else this.toss(p, 4 + size * 3.2, 9 + size * 2); if (b.mass < 5 && b.kind !== 'ball' && A && A.kind !== 'gun') { b.goal = p.clone().addScaledVector(dir, 260); (b as Body & { at?: Body | null }).at = null; b.energy *= 0.3; if (b.goal.y < 5) this.kill(b); } else this.kill(b);
   }
   private toss(p: THREE.Vector3, r: number, power: number) { let n = 0; if (p.y > 16) return 0; for (let i = 0; i < FOES; i++) if (!this.fdead[i] && Math.hypot(this.fx[i] - p.x, this.fz[i] - p.z) < r) { this.fdead[i] = 0.001; this.say({ k: 'hurl', i, p: p.clone(), power }); n++; } return n; }
   /** the bridge is hit at x: n panes each side of it lose `d` */

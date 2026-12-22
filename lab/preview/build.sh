@@ -19,7 +19,8 @@ for f in glob.glob(sys.argv[1] + '/*.bin') + glob.glob(sys.argv[1] + '/*.glb') +
 P
 rm "$OUT/deadstill/next/font/OFL.txt"
 cp "$L"/preview/art/* "$OUT/art/"; cp "$L/preview/index.html" "$L/preview/shim.js" "$OUT/"
-for g in "deadstill Deadstill" "shearline Shearline" "noonfall Noonfall"; do set -- $g; python3 - "$OUT/$1/index.html" "$1" "$2" <<'P'
+rm -rf "$OUT"/{shearline,noonfall,assets,sky,m} "$OUT"/art/{shearline,noonfall}*   # the owner chose Deadstill; the other two stay in lab/ but not on the page
+for g in "deadstill Deadstill"; do set -- $g; python3 - "$OUT/$1/index.html" "$1" "$2" <<'P'
 import sys, re
 f, g, n = sys.argv[1:]; s = open(f).read()
 tag = f'<script src="../shim.js" data-name="{n}" data-art="{g}_tile.jpg"></script>'

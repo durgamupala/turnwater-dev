@@ -44,7 +44,7 @@ export function playSimple(skill: number, seed: number, o: { mash?: boolean; tea
   while (!S.over && el < 240) {
     el += dt; S.step(dt); for (const e of S.events.splice(0)) { if (e.k === 'pane' && first < 0) first = S.t; if (e.k === 'call') log.push(`${S.t.toFixed(1)} ${e.text}`); if (e.k === 'gate') log.push(`${S.t.toFixed(1)} gate ${e.hp.toFixed(2)}`); }
     if ((wait -= dt) > 0) continue; if (o.mash) { wait = 0.12 + R() * 0.25; if (S.down(R() * 390, 100 + R() * 700)) S.up(); continue; }
-    if (S.latched) { const g = w.project(S.ship() && !S.ship()!.open && R() < 0.5 ? S.ship()!.p : GATE); if (S.down(g.x + N(), g.y + N())) S.up(); wait = lag(); continue; }
+    if (S.latched) { const C = S.choices(), c = C[C.length > 1 && R() < 0.45 ? 1 + Math.floor(R() * (C.length - 1)) : 0], g = w.project(c.p); if (S.down(g.x + N(), g.y + N())) S.up(); wait = lag(); continue; }
     const q = S.threats()[0]; if (!q || q.eta > 3.2) continue; const p = w.project(q.b.p); if (S.down(p.x + N(), p.y + N())) S.up(); wait = lag();
   }
   return { won: S.over === 'won', lost: S.over === 'lost', secs: +S.t.toFixed(1), steals: S.steals, panes: S.panes.reduce((a, q) => a + (q < 1 ? 1 : 0), 0), gate: +S.gate.toFixed(2), firstHurt: +first.toFixed(1), held: S.held, stars: S.stars, log } as Result;
