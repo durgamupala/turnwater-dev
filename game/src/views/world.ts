@@ -31,6 +31,7 @@ import { widenRiver, RiverDist, e5Cover, e5TreeAt } from '../era5/valley';
 import { HiddenIdea } from '../era4/hidden';
 import { valleySound } from '../audio/scene';
 import { FightChapter } from '../fight/fight';
+import { valleyArena } from '../fight/arena';
 import { ultra, ULTRA_Q } from '../tier';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -181,7 +182,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const ch8 = q.get('ch') === '8' && camp ? await GreenFireChapter.load(terrain, powers, () => sky.ev, camp, tribeH) : null;
   if (ch8 && !q.has('look') && !q.has('at')) { const st = ch8.start(); pos.set(st.pos.x, st.pos.y + eye, st.pos.z); ctl.yaw = st.yaw; ctl.pitch = st.pitch; }
   if (ch8) meter.target = /night/.test(sky.time) ? 0.17 : 0.26;   // the fire is the light: metering night to field grey made it day
-  if (q.get('ch') === 'f1' && /night/.test(sky.time)) meter.target = 0.2;   // the Hollow Night: moonlight, the ember and their rims carry the fight
+  if (q.get('ch') === 'f1' && /night/.test(sky.time)) meter.target = 0.13;   // the Hollow Night: moonlight, the ember and their rims carry the fight
   if (ch8) { scene.add(ch8.group); (window as any).__ch8 = ch8; ch8.camera = camera; const rc = new THREE.Raycaster();
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ch8.tap(rc.ray); }); }
   if (ch7) { scene.add(ch7.group); (window as any).__ch7 = ch7; ch7.camera = camera; const rc = new THREE.Raycaster();
@@ -193,7 +194,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // ?ch=e5: Era V "The Unbuilt Machine" (fly the inventor's glider; while it runs, src/era5/glider.ts owns the camera)
   const e5 = q.get('ch') === 'e5' ? await GliderChapter.load(terrain, powers, () => sky.ev, look, renderer.domElement) : null; if (e5) { scene.add(e5.group); (window as any).__e5 = e5; if (trees?.cover) e5.treeAt = e5TreeAt(trees.cover); }
   // ?ch=f1: Season 0 rift "The Hollow Night" (fight the Hollow for the band's fire: STRIKE, FREEZE, REWIND, time loops)
-  const f1 = f1q ? await FightChapter.load(terrain, () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
+  const f1 = f1q ? await FightChapter.load(valleyArena(terrain), () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
