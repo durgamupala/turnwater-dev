@@ -50,7 +50,9 @@ def st(s): return 2 ** (s / 12)
 
 
 def place(out, x, t, g=1.0):
-    i = n_(t); x = x[: max(0, len(out) - i)]; out[i:i + len(x)] += x * g; return out
+    i = n_(t); x = x[: max(0, len(out) - i)].copy(); k = min(len(x), n_(0.004))
+    if k: x[-k:] *= np.linspace(1, 0, k)
+    out[i:i + len(x)] += x * g; return out
 
 
 def env_fade(x, fi=0.002, fo=0.02):
@@ -111,9 +113,14 @@ def sine_sweep(t, f0, f1, tau, rng=None, curve='exp'):
     ph = 2 * np.pi * np.cumsum(f) / SR; return np.sin(ph)
 
 
+def endfade(x, frac=0.45):
+    """a generated layer never stops on a step: cosine fade over its last `frac`"""
+    k = max(1, int(len(x) * frac)); x = x.copy(); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2; return x
+
+
 def sub_thump(t, f0, f1, tau_f, tau_a, drive=1.6):
     """a body kick: pitch-falling sine, saturated so phones hear its harmonics"""
-    x = sine_sweep(t, f0, f1, tau_f) * adsr(n_(t), 0.002, tau_a); return tanh_sat(x, drive)
+    x = sine_sweep(t, f0, f1, tau_f) * adsr(n_(t), 0.002, tau_a); return endfade(tanh_sat(x, drive))
 
 
 def verb_ir(t, rt, rng, lp_f=5000, pre=0.012, er=()):
@@ -227,7 +234,7 @@ def whoosh_core(dur, f_lo, f_hi, peak, rng, q=1.6):
 
 def swing(i, heavy):
     rng = RNG(100 + i + 50 * heavy); dur = (0.42 if heavy else 0.26) * rng.uniform(0.9, 1.12); nn = n_(dur); out = np.zeros(nn + n_(0.2))
-    pk = (0.16 if heavy else 0.095) * rng.uniform(0.85, 1.2)
+    pk = (0.115 if heavy else 0.09) * rng.uniform(0.88, 1.12)   # the blade connects at 0.14 s: the whoosh peaks just before
     # the tear: two real swishes (different takes, slowed for the axe's weight) carry the sound
     for k in range(3 if heavy else 2):
         s = ld(SWISH[(i * 5 + k * 7 + 3 * heavy) % 13]); s = speed(onset(s), rng.uniform(0.5, 0.62) if heavy else rng.uniform(0.68, 0.92))
@@ -253,18 +260,20 @@ SNAP = ['75-cc0-breakin__bfh1_wood_hit_01.wav', '75-cc0-breakin__bfh1_wood_hit_0
 
 def impact(i, fin=False, rng=None):
     rng = rng or RNG(200 + i + 40 * fin); dur = 1.3 if fin else 0.8; out = np.zeros(n_(dur))
-    body = gate_tail(onset(ld(IMPACT_BODY[i % len(IMPACT_BODY)])), -36); body = lp(speed(body, rng.uniform(0.78, 0.9) if not fin else 0.7), 3200)
-    place(out, tight(norm(body), 0.03, 0.09 if fin else 0.06) * 0.9, 0.0)
-    sn = gate_tail(onset(ld(SNAP[(i * 2) % len(SNAP)])), -34); sn = hp(speed(sn, rng.uniform(0.9, 1.1)), 1500)[: n_(0.05)]
-    place(out, env_fade(norm(sn), 0.0003, 0.02) * 0.55, 0.0)
-    for k in range(2 if fin else 1):   # ash/char crunch: dry crackle, no squish
-        cr = gate_tail(onset(ld(CRUNCH[(i * 3 + k * 4) % len(CRUNCH)])), -36); cr = bp(speed(cr, rng.uniform(1.0, 1.25)), 700, 7000)[: n_(0.28)]
-        place(out, tight(norm(cr), 0.02, 0.07) * (0.5 - 0.15 * k), 0.006 + 0.03 * k)
-    out += np.pad(sub_thump(0.32 if fin else 0.18, rng.uniform(105, 125), 44 if not fin else 34, 0.04, 0.09 if not fin else 0.2, 2.2), (0, n_(dur) - n_(0.32 if fin else 0.18))) * (0.95 if fin else 0.75)
-    puff = hp(lp(noise(0.5, rng), 5500), 900) * adsr(n_(0.5), 0.008, 0.09); place(out, puff * 0.11, 0.012)   # ash puff
+    body = gate_tail(onset(ld(IMPACT_BODY[i % len(IMPACT_BODY)])), -36); body = lp(speed(body, rng.uniform(0.72, 0.95) if not fin else 0.7), 3200)
+    body = tight(norm(body), 0.03, 0.09 if fin else 0.06); place(out, body * 0.8, 0.0)
+    place(out, norm(bp(body, 220, 900)) * 0.35, 0.0)   # the chest/torso knock: what a phone speaker carries
+    sn = gate_tail(onset(ld(SNAP[rng.integers(len(SNAP))])), -34); sn = hp(speed(sn, rng.uniform(0.85, 1.2)), 1500)[: n_(0.05)]
+    place(out, env_fade(norm(sn), 0.0003, 0.02) * 0.8, 0.0)
+    ci = rng.permutation(len(CRUNCH))
+    for k in range(2 if fin else 1 + (i % 2)):   # ash/char crunch: dry crackle, no squish
+        cr = gate_tail(onset(ld(CRUNCH[ci[k]])), -36); cr = bp(speed(cr, rng.uniform(0.9, 1.4)), 600, 7000)[: n_(0.28)]
+        place(out, tight(norm(cr), 0.02, rng.uniform(0.05, 0.09)) * (0.75 - 0.25 * k), rng.uniform(0.003, 0.012) + 0.025 * k)
+    out += np.pad(sub_thump(0.32 if fin else 0.18, rng.uniform(90, 140), rng.uniform(38, 55) if not fin else 34, 0.04, 0.09 if not fin else 0.2, 2.6), (0, n_(dur) - n_(0.32 if fin else 0.18))) * (0.8 if fin else 0.6)
+    puff = endfade(hp(lp(noise(0.5, rng), 5500), 900) * adsr(n_(0.5), 0.008, 0.09)); place(out, puff * 0.11, 0.012)   # ash puff
     if fin:   # finisher: a deeper second body + valley slap + long ash cloud
         b2 = lp(speed(gate_tail(onset(ld(IMPACT_BODY[(i + 4) % len(IMPACT_BODY)])), -36), 0.55), 900); place(out, tight(norm(b2), 0.04, 0.12) * 0.6, 0.012)
-        cloud = bp(noise(1.1, rng), 1200, 7000) * adsr(n_(1.1), 0.05, 0.35) * (1 + 0.6 * rng.standard_normal(n_(1.1)).clip(-1, 1)); place(out, lp(cloud, 6000) * 0.05, 0.03)
+        cloud = endfade(bp(noise(1.1, rng), 1200, 7000) * adsr(n_(1.1), 0.05, 0.35)) * (1 + 0.6 * rng.standard_normal(n_(1.1)).clip(-1, 1)); place(out, lp(cloud, 6000) * 0.05, 0.03)
     out = reverb(out, verb_ir(1.2, 0.75, rng, 3000, 0.02, ((0.011, 0.2), (0.137, 0.08))), 0.07 if fin else 0.035)[: n_(dur)]
     return stereo(out, 0.18)
 
@@ -308,7 +317,7 @@ def shatter(i):
 def freeze(i):
     rng = RNG(500 + i); dur = 1.8; out = np.zeros(n_(dur))
     cs = gate_tail(onset(ld('ice-spells__coldsnap.wav')), -45)[: n_(1.2)]; cs = hp(speed(cs, [1.0, 0.85, 1.15][i % 3]), 500)
-    place(out, env_fade(norm(cs), 0.0005, 0.3) * 0.6, 0.0)
+    place(out, env_fade(norm(cs), 0.0005, 0.3) * 0.85, 0.0)
     ic = gate_tail(onset(ld(['ice-spells__ice.wav', 'ice-breakingsh__LedasLuzta2.wav', 'ice-breakingsh__LedasLuzta33.wav'][i % 3])), -40)
     place(out, norm(hp(speed(ic, 1.35), 1800)) * 0.25, 0.03)   # frost crackling over the body
     # glassy time-stop 'shing': bright partials that freeze in pitch (no decay of pitch), quick swell then a held shimmer
@@ -316,12 +325,12 @@ def freeze(i):
     for k, r in enumerate([1, 2.01, 2.76, 4.07, 5.43]):   # each partial a detuned pair (beating shimmer, not a test tone), shorter up high
         for dt in (-1, 1):
             sh += np.sin(2 * np.pi * (f0 * r + dt * rng.uniform(1.5, 4)) * t + rng.uniform(0, 6.3)) * (0.6 ** k) * np.exp(-t / (0.5 / (1 + k * 0.6)))
-    sh *= adsr(nn, 0.003, 10.0); sh = sh * (1 + 0.5 * bp(rng.standard_normal(nn), 20, 80) / 0.05).clip(0, 2); place(out, sh * 0.05, 0.0)
+    sh *= adsr(nn, 0.003, 10.0); sh = sh * (1 + 0.5 * bp(rng.standard_normal(nn), 20, 80) / 0.05).clip(0, 2); place(out, sh * 0.09, 0.0)
     # the world stops: a noise bed tape-stopped (pitch falls to nothing) + a sub drop
     w = bp(noise(0.7, rng), 300, 5000); w = speed(w, 1.0); ts = np.zeros(n_(0.7)); r = np.linspace(1.0, 0.05, n_(0.7)) ** 1.5
     pos = np.cumsum(r); pos = pos[pos < len(w) - 1]; ts[:len(pos)] = np.interp(pos, np.arange(len(w)), w) * np.linspace(1, 0, len(pos)) ** 1.2
     place(out, lp(ts, 4000) * 0.12, 0.0)
-    sd = sine_sweep(1.0, 150, 28, 0.22) * adsr(n_(1.0), 0.003, 0.35); place(out, tanh_sat(sd, 2.0) * 0.8, 0.0)
+    sd = sine_sweep(1.0, 150, 28, 0.22) * adsr(n_(1.0), 0.003, 0.35); place(out, endfade(tanh_sat(sd, 3.0)) * 0.6, 0.0)
     out = reverb(out, verb_ir(2.0, 1.6, rng, 7000, 0.015, ((0.05, 0.2),)), 0.25)[: n_(dur)]
     return stereo(out, 0.5)
 
@@ -352,7 +361,7 @@ def rewind(i):
     # the snap: wood crack + sub tick, then a tiny shimmer tail
     sn = gate_tail(onset(ld(SNAP[i % len(SNAP)])), -36)[: n_(0.12)]; place(out, env_fade(norm(hp(sn, 800)), 0.0003, 0.05) * 0.8, T)
     place(out, sub_thump(0.14, 160, 60, 0.02, 0.04, 2.0) * 0.6, T)
-    tl = bp(noise(0.4, rng), 2500, 9000) * adsr(n_(0.4), 0.002, 0.08); place(out, tl * 0.06, T)
+    tl = endfade(bp(noise(0.4, rng), 2500, 9000) * adsr(n_(0.4), 0.002, 0.08)); place(out, tl * 0.06, T)
     out = reverb(out, IR_VALLEY(rng), 0.12)[: n_(dur)]
     return stereo(out, 0.5)
 
@@ -361,7 +370,7 @@ def loop_(i):
     """the time loop: a huge hit as the world snaps back, then a reversed swell pulling into a second, softer landing"""
     rng = RNG(700 + i); dur = 2.6; out = np.zeros(n_(dur))
     hit = impact(i + 3, True, rng)[:, 0]; place(out, hit * 0.9, 0.0)
-    out += np.pad(tanh_sat(sine_sweep(1.0, 70, 25, 0.3) * adsr(n_(1.0), 0.003, 0.4), 2.0), (0, n_(dur) - n_(1.0))) * 0.7
+    out += np.pad(endfade(tanh_sat(sine_sweep(1.0, 70, 25, 0.3) * adsr(n_(1.0), 0.003, 0.4), 2.0)), (0, n_(dur) - n_(1.0))) * 0.7
     # reversed swell: a reverberant boom reversed (the past rushing back)
     b = gate_tail(onset(ld('cave-in__cave_in_-_starninjas.wav')), -45)[: n_(1.4)]; b = reverb(lp(b, 3000), verb_ir(2.5, 2.0, rng, 3000), 0.6)[: n_(1.4)]
     b = b[::-1] * np.linspace(0, 1, len(b)) ** 1.5; place(out, norm(b) * 0.55, 0.4)
@@ -377,11 +386,11 @@ GRUNTS = ['sls_00.wav', 'sls_02.wav', 'sls_03.wav', 'sls_06.wav', 'sls_07.wav', 
 
 def hurt(i):
     rng = RNG(800 + i); dur = 1.0; out = np.zeros(n_(dur))
-    body = lp(speed(gate_tail(onset(ld(IMPACT_BODY[(i * 3 + 2) % len(IMPACT_BODY)])), -36), 0.72), 2200); place(out, tight(norm(body), 0.03, 0.07) * 0.85, 0.0)
+    body = tight(norm(lp(speed(gate_tail(onset(ld(IMPACT_BODY[(i * 3 + 2) % len(IMPACT_BODY)])), -36), 0.72), 2200)), 0.03, 0.07); place(out, body * 0.8, 0.0); place(out, norm(bp(body, 220, 900)) * 0.35, 0.0)
     out += np.pad(sub_thump(0.2, 95, 45, 0.04, 0.08, 2.0), (0, n_(dur) - n_(0.2))) * 0.6
     sn = gate_tail(onset(ld(SNAP[(i + 1) % len(SNAP)])), -34)[: n_(0.04)]; place(out, env_fade(norm(hp(sn, 2000)), 0.0003, 0.015) * 0.3, 0.0)
     g = gate_tail(onset(ld(GRUNTS[i % len(GRUNTS)])), -38)[: n_(0.7)]; g = speed(g, rng.uniform(0.94, 1.03))
-    g = hp(lp(g, 7000), 120); place(out, env_fade(norm(g), 0.004, 0.1) * 0.62, 0.035)
+    g = hp(lp(g, 7000), 120); place(out, env_fade(norm(g), 0.004, 0.1) * 0.8, 0.035)
     out = reverb(out, IR_VALLEY(rng), 0.08)[: n_(dur)]
     return stereo(out, 0.15)
 
@@ -437,10 +446,10 @@ def wave(i):
     rng = RNG(1200 + i); dur = 3.6; out = np.zeros(n_(dur))
     h = ld('their-coming-g__theircoming.wav'); calls = [(0.0, 2.9), (3.45, 6.4), (6.95, 9.9)]; a, b = calls[i % 3]
     hc = gate_tail(sec(h, a, b), -40); hc = speed(hc, [0.94, 0.89, 1.0][i % 3]); hc = lp(hc, 6000)
-    place(out, env_fade(norm(hc), 0.01, 0.5) * 0.65, 0.18)
+    place(out, env_fade(norm(hp(hc, 180)), 0.01, 0.5) * 0.95, 0.18)
     dr = ld('horde-war-drum__horde_war_drums_by_william_hector.wav'); hits = [0.0, 0.47, 0.94, 1.88]
     for k, t in enumerate([0.0, 0.55]):
-        d = gate_tail(onset(sec(dr, hits[(i + k) % 4], hits[(i + k) % 4] + 0.45)), -36); place(out, norm(lp(d, 5000)) * (0.8 - 0.2 * k), t)
+        d = gate_tail(onset(sec(dr, hits[(i + k) % 4], hits[(i + k) % 4] + 0.45)), -36); d = norm(lp(d, 5000)); place(out, (d + norm(bp(tanh_sat(d, 4), 250, 1500)) * 0.4) * (0.8 - 0.2 * k), t)
         place(out, sub_thump(0.4, 70, 40, 0.08, 0.18, 1.6) * 0.45, t)
     out = reverb(out, verb_ir(3.0, 2.2, rng, 3000, 0.03, ((0.18, 0.2), (0.41, 0.12))), 0.3)[: n_(dur)]
     return stereo(out, 0.4)
@@ -461,7 +470,8 @@ def heart(i):
     """one lub-dub (the low-health loop plays them at a rate set by health); saturated so a phone speaker hears it"""
     rng = RNG(1400 + i); h = ld('heartbeat-sing__heartbeat.mp3_.wav'); h = onset(h)[: n_(0.75)]
     h = speed(h, [1.0, 0.95, 1.05][i % 3]); h = gate_tail(h, -40); y = tanh_sat(norm(lp(h, 900)) * 1.0, 2.5)
-    y = y + bp(y, 120, 400) * 0.6; y = env_fade(y, 0.001, 0.08); return stereo(y, 0.0)
+    knock = bp(tanh_sat(y, 8.0), 250, 900); y = y * 0.6 + norm(knock) * 0.55   # the chest knock a phone speaker can play
+    y = env_fade(y, 0.001, 0.08); return stereo(y, 0.0)
 
 
 FAM = {   # name: (builder, variants, LUFS target)
