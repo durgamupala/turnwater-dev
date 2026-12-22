@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { handle } from '../handler.ts';
 import { caller } from '../local/pg.ts';
+import { bonus, dailyWaves, raidDay } from '../../game/src/fight/daily.ts';
 import { pack, unpack } from '../../game/src/fight/echoes.ts';
 const db = new PGlite(); await db.exec(readFileSync('schema.sql', 'utf8'));
 await db.exec(readFileSync('schema.sql', 'utf8'));   // running it twice must be safe
@@ -41,7 +42,10 @@ ok('a camp changed since you saw it is not raided', (await post({ do: 'start', .
   ok('walking out of a raid loses it', (await post({ do: 'inbox', ...g })).trophies === 42 && (await end(g, s.raid)).error === 'raid' && (await post({ do: 'inbox', ...h })).raids[0].delta === 6); await post({ do: 'forget', ...g }); await post({ do: 'forget', ...h }); }
 const t = await post({ do: 'top', ...c }); ok('the board is in order and shows where you are', t.top[0].trophies >= t.top[1].trophies && t.top.at(-1).me === true && !JSON.stringify(t).includes(a.id));
 await sql(`insert into tw.raids (raider, target, camp, guards, ended) select $1, $2, 'x', 1, now() from generate_series(1, 8)`, [c.id, b.id]); const d = await join(4); ok('a camp raided eight times today rests', (await post({ do: 'start', ...d, target: b.id, camp: camp(3) })).error === 'shield');
-await post({ do: 'forget', ...a }); ok('forget removes the player and their raids', (await sql('select count(*)::int n from tw.raids where raider = $1 or target = $1', [a.id]))[0].n === 0);
+{ const d = raidDay(), at = dailyWaves(d).reduce((n, x) => n + x[x.length - 1].at, 0), secs = Math.ceil(at) + 30, sc = (p: typeof a, fought: number, o: object = {}) => post({ do: 'score', ...p, day: d, score: fought + bonus(true, 1, secs), kept: true, loops: 1, secs, ...o });
+  const s1 = await sc(a, 3000), s2 = await sc(b, 4000), s3 = await sc(a, 2000); ok('the daily board ranks scores and keeps your best', s1.day[0].me && s2.day[0].me && s2.day[1].rank === 2 && s3.day[1].me && s3.day[1].score === 3000 + bonus(true, 1, secs) && Number(s3.day[0].of) === 2);
+  ok('scores this night cannot give are refused', (await sc(b, 999950)).error && (await sc(b, 1010)).error === 'result' && (await sc(b, 3000, { secs: 5 })).error === 'result' && (await post({ do: 'score', ...b, day: d + 1, score: 0, kept: false, loops: 0, secs: 9 })).s === 400 && (await post({ do: 'score', ...b, day: d - 1, score: 0, kept: false, loops: 0, secs: 9 })).s === (raidDay(Date.now() - 9e5) === d ? 400 : 200)); }
+await post({ do: 'forget', ...a }); ok('forget removes the player and their raids', (await sql('select count(*)::int n from tw.raids where raider = $1 or target = $1', [a.id]))[0].n === 0 && (await sql('select count(*)::int n from tw.scores where player = $1', [a.id]))[0].n === 0);
 ok('junk is refused', (await post({ do: 'x', ...b })).s === 400 && (await post('hi')).s === 400 && (await post({ do: 'start', ...b, target: "' or 1=1", camp: camp(1) })).s === 400);
 await db.exec('create role anon; create role authenticated; create role service_role'); await db.exec(readFileSync('schema.sql', 'utf8'));
 ok('the public roles can call nothing', (await sql(`select bool_or(has_function_privilege('anon', p.oid, 'execute')) x, bool_and(has_function_privilege('service_role', p.oid, 'execute')) y from pg_proc p where proname like 'tw\\_%'`)).every((r: any) => !r.x && r.y));

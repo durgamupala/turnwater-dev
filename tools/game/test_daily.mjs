@@ -11,7 +11,8 @@ await c.addInitScript(() => { const iv = setInterval(() => { if (window.__ready 
 const p = await c.newPage(); p.on('pageerror', (e) => ok('no page errors', false, e.message));
 const LITE = '&nostory&scatter=0&blades=0&litter=0&reeds=0&csm=0&water=0&tribe=0';
 const ready = () => p.waitForFunction(() => window.__ready, null, { timeout: 90000, polling: 100 });
-const win = () => p.evaluate(async () => { const f = window.__f1; for (let n = 0; n < 60 * 200 && !f.done; n++) { if (n % 30 === 0) for (const u of f.units) if (u.state === 'chase') { f.kill(u, n % 60 === 0, false); break; } f.update(1 / 30); if (n % 200 === 0) await new Promise((r) => setTimeout(r)); } return f.outcome; });
+const win = () => p.evaluate(async () => { const f = window.__f1, clear = async () => { for (let k = 0; k < 50 && document.querySelector('#hints, .fl:not(.white)'); k++) { document.getElementById('hints')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise((r) => setTimeout(r, 100)); } };   // the fight holds under a card
+  for (let n = 0; n < 60 * 200 && !f.done; n++) { if (n % 30 === 0) for (const u of f.units) if (u.state === 'chase') { f.kill(u, n % 60 === 0, false); break; } f.update(1 / 30); if (n % 200 === 0) { await new Promise((r) => setTimeout(r)); if (!f.done) await clear(); } } return f.outcome; });
 const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('tw.rift')));
 
 const T = await p.goto(BASE + '/?blank').then(() => p.evaluate(async () => { const D = await import('/src/fight/daily.ts'); let bad = 0, prev = '';

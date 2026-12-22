@@ -105,6 +105,20 @@ declare p tw.players := public.tw_who(p_id, p_key); begin
     union all select (select count(*) + 1 from tw.players y where y.trophies > p.trophies), p.name_a, p.name_b, p.trophies, true
       where p.id not in (select z.id from tw.players z where z.trophies > 0 order by z.trophies desc, z.made_at limit 50); end $$;
 
+-- the Daily Rift's board: a player's best score of the day. The edge function has already checked that this day's fight can give it
+create table if not exists tw.scores (day int not null, player uuid not null references tw.players on delete cascade, score int not null, at timestamptz not null default now(), primary key (day, player));
+create index if not exists scores_day on tw.scores (day, score desc, at);
+create index if not exists scores_player on tw.scores (player);
+alter table tw.scores enable row level security;
+create or replace function public.tw_score(p_id uuid, p_key text, p_day int, p_score int) returns void language plpgsql security definer set search_path = '' as $$
+declare p tw.players := public.tw_who(p_id, p_key); begin
+  insert into tw.scores as s (day, player, score) values (p_day, p.id, p_score) on conflict (day, player) do update set score = excluded.score, at = now() where excluded.score > s.score;
+  delete from tw.scores s where s.day < p_day - 30; end $$;
+create or replace function public.tw_day(p_id uuid, p_key text, p_day int) returns table (rank bigint, of bigint, name_a smallint, name_b smallint, score int, me boolean) language plpgsql security definer set search_path = '' as $$
+declare p tw.players := public.tw_who(p_id, p_key); begin
+  return query with r as (select row_number() over (order by s.score desc, s.at, s.player) n, count(*) over () c, s.player, s.score from tw.scores s where s.day = p_day)
+    select r.n, r.c, x.name_a, x.name_b, r.score, x.id = p.id from r join tw.players x on x.id = r.player where r.n <= 50 or r.player = p.id order by r.n; end $$;
+
 create or replace function public.tw_forget(p_id uuid, p_key text) returns void language plpgsql security definer set search_path = '' as $$
 declare p tw.players := public.tw_who(p_id, p_key); begin delete from tw.players where id = p.id; end $$;
 

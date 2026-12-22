@@ -111,7 +111,7 @@ export function mountRaids(on: (i: TimelineInfo) => void) {
       <div class="hd"><h3>Practice camps</h3><span>${won} of ${X.PRACTICE.length * 3} stars</span></div><p class="ex">Built by us from recorded fights, not by other players. Every new star is worth 15 embers.</p>
       <div class="cs">${X.PRACTICE.map((c, k) => { const s = r.stars[k] ?? 0, open = k === 0 || (r.stars[k - 1] ?? 0) > 0 || s > 0; return open ? `<a class="c" href="?s=raid&p=${k}">${mark(c.guards[0].life, 42)}<div><b>${esc(X.campName(c.name))}</b><small>${many(c.guards.length, 'Echo', 'Echoes')}, level ${c.guards[0].level}</small></div><i>${'\u2605'.repeat(s)}${'\u2606'.repeat(3 - s)}</i></a>` : `<div class="c lk">${mark(c.guards[0].life, 42)}<div><b>${esc(X.campName(c.name))}</b><small>Take the fire before this one first</small></div></div>`; }).join('')}</div>
       ${r.roster.length > 1 ? `<div class="hd"><h3>Your Echoes</h3><span>${r.roster.length} of ${X.KEEP}</span></div><p class="ex">Tap one to put it on guard or stand it down. A better fight replaces your weakest spare.</p>
-      <div class="cs">${[...r.roster].sort((a, b) => X.strength(b) - X.strength(a)).map((e) => `<button class="c${r.guard.includes(e.id) ? ' on' : ''}" data-guard="${e.id}">${mark(e.life, 42, true)}<div><b>${styleOf(e.life).name}</b><small>${esc(styleOf(e.life).line)}</small></div><i>${r.guard.includes(e.id) ? 'On guard' : ''}</i></button>`).join('')}</div>` : ''}${live ? '<button class="lv" data-a="leave">Stop raiding with other players</button>' : ''}</div>`;
+      <div class="cs">${[...r.roster].sort((a, b) => X.strength(b) - X.strength(a)).map((e) => `<button class="c${r.guard.includes(e.id) ? ' on' : ''}" data-guard="${e.id}">${mark(e.life, 42, true)}<div><b>${styleOf(e.life).name}</b><small>${esc(styleOf(e.life).line)}</small></div><i>${r.guard.includes(e.id) ? 'On guard' : ''}</i></button>`).join('')}</div>` : ''}${N.known() ? `<button class="lv" data-a="leave">${live ? 'Stop raiding with other players' : 'Delete my scores from the board'}</button>` : ''}</div>`;
     const pan = root.querySelector<HTMLElement>('.pan')!; pan.scrollTop = keep;
     pan.onclick = (e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('[data-tend],[data-guard],[data-rev],[data-a]'); if (!t) return;
       if (t.dataset.tend) { if (X.tend(+t.dataset.tend)) { news = null; draw(pan.scrollTop); later(); } }
@@ -151,11 +151,18 @@ function askOpen(then: () => void) {
     { yes: () => { void N.join().then(then, (e) => { then(); notice('Your fire is not open yet', N.why(e)); }); } });
 }
 function askLeave(then: () => void) {
-  sheet(`<h2>Stop raiding with other players?</h2><p>Your camp and your trophies are deleted from the game\u2019s server, and nobody can raid you. Your Echoes and embers stay on this device.</p><div class="b"><button class="pri" data-b="no">Keep my fire open</button><button data-b="yes">Stop and delete</button></div>`,
+  const live = N.joined();
+  sheet(`<h2>${live ? 'Stop raiding with other players?' : 'Delete your scores?'}</h2><p>${live ? 'Your camp, your trophies and your Daily Rift scores are deleted from the game\u2019s server, and nobody can raid you.' : 'Your Daily Rift scores are deleted from the board.'} Your Echoes and embers stay on this device.</p><div class="b"><button class="pri" data-b="no">${live ? 'Keep my fire open' : 'Keep them'}</button><button data-b="yes">Stop and delete</button></div>`,
     { yes: () => { void N.leave().then(then, (e) => notice('That did not work', N.why(e))); } });
 }
+const places = (k: string, t: N.Place[]) => sheet(`<div class="k">${esc(k)}</div><h2>The board</h2><div class="ls">${t.map((x) => `<div class="pl${x.me ? ' me' : ''}"><span>${x.rank}</span>${esc(X.campName(x.name))}${x.me ? ' (you)' : ''}<i>${D.n0(x.n)}</i></div>`).join('')}</div><div class="b"><button class="pri" data-b="ok">Close</button></div>`);
+/** the Daily Rift's board of the day (rift.ts) */
+export const dayBoard = (night: string, t: N.Place[]) => { places(`Daily Rift \u00b7 ${night}`, t); };
+export function askBoard(yes: () => void) {
+  sheet(`<h2>Join today\u2019s board</h2><p>Your best score each day goes on a board that every player can see, as ${esc(X.campName(X.raids().name))}.</p><div class="n">They see that name and your score, nothing else about you. You can delete it all from the Echo Raids screen.</div><div class="b"><button class="pri" data-b="yes">Put my score up</button><button data-b="no">Not now</button></div>`, { yes });
+}
 async function board() {
-  try { const t = await N.top(); sheet(`<div class="k">Echo Raids</div><h2>The board</h2><div class="ls">${t.map((x) => `<div class="pl${x.me ? ' me' : ''}"><span>${x.rank}</span>${esc(X.campName(x.name))}${x.me ? ' (you)' : ''}<i>${D.n0(x.trophies)}</i></div>`).join('')}</div><div class="b"><button class="pri" data-b="ok">Close</button></div>`); }
+  try { places('Echo Raids', await N.top()); }
   catch (e) { notice('The board is out of reach', N.why(e)); }
 }
 

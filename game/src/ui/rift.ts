@@ -3,6 +3,9 @@
 //   score  a Hollow down +100, shattered +250, times the chain (kills within 4 s of each other, up to x5); a blow on you
 //          breaks the chain. A fall takes the score back to the wave's start, less 500. Holding the fire: +2,000, plus
 //          speed and lives.
+import * as Net from '../net/raids';
+import type { Place } from '../net/raids';
+import { askBoard, dayBoard } from './raids';
 import { overlay, close, esc } from './flow';
 import { local } from './settings';
 import * as D from '../fight/daily';
@@ -28,6 +31,7 @@ const css = `
 .rfhud em{display:block;font-style:normal;font-size:12px;font-weight:700;color:#c9d6e6;margin-top:3px}
 .rfhud b.up{animation:rfup .22s ease-out}@keyframes rfup{40%{transform:scale(1.18);color:#ffd98a}}.calm .rfhud b.up{animation:none}
 @media (orientation:landscape) and (max-height:500px){.rf .sc{font-size:54px}.rf .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:center;width:min(92vw,780px)}.rf .cols .pz,.rf .cols .b{width:100%}.rf .cols .pz{margin-top:0}.rf .cols .n{margin-top:0}.rf .cols .b{margin-top:12px}}
+.rf .bd{min-height:44px;max-width:min(88vw,340px);margin-top:12px;padding:8px 18px;border-radius:14px;border:1px solid rgba(255,200,120,.45);background:rgba(58,38,14,.72);color:#ffe3b8;font:inherit;font-size:14px;font-weight:650}
 `;
 let styled = false;
 function style() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
@@ -77,8 +81,7 @@ export class RiftScore {
   /** the run is over: add what holding, speed and spare lives are worth */
   end(outcome: string) {
     this.ended = true; this.el.remove(); const [r, loops, secs] = outcome.split('-'); const kept = r === 'kept';
-    const speed = kept ? Math.max(0, 300 - Number(secs)) * 10 : 0, lives = kept ? Math.max(0, 3 - Number(loops)) * 500 : 0;
-    return { kept, total: this.score + (kept ? 2000 + speed + lives : 0), secs: Number(secs) };
+    return { kept, total: this.score + D.bonus(kept, Number(loops), Number(secs)), secs: Number(secs), loops: Number(loops) };
   }
 }
 
@@ -115,12 +118,18 @@ export function finish(rs: RiftScore, outcome: string) {
   const open = D.raidDay() === D.runDay;
   o.innerHTML = `<div class="cols"><div><div class="k">Daily Rift \u00b7 ${esc(N.name)}</div><h2>${e.kept ? 'The fire held' : 'He took the fire'}</h2>
     <div class="sc">0</div><div class="nb${(D.beat ? e.total > D.beat : res.newBest) ? ' hot' : ''}">${beatMsg}</div>
-    <div class="ws">${[0, 1, 2].map((k) => `<div>Wave ${k + 1}<b>${waveWord(rs, k, e.kept)}</b></div>`).join('')}</div></div>
+    <div class="ws">${[0, 1, 2].map((k) => `<div>Wave ${k + 1}<b>${waveWord(rs, k, e.kept)}</b></div>`).join('')}</div>${Net.on ? '<button class="bd" type="button">Put your score on today\u2019s board</button>' : ''}</div>
     <div>${res.prize ? `<div class="pz"><img src="ui/relic_${res.prize.id}.webp" alt=""><div><small>Won back for your Archive</small><b>${esc(res.prize.name)}</b><span><i>${flame}</i>${streakText(res.streak)}</span></div></div>`
       : res.firstHold ? `<div class="chip">${flame}${streakText(res.streak)}</div>`
       : !e.kept && open && !D.isHeld(D.rift()) ? `<div class="n">The raid is still open for <b class="tm">${D.until(D.raidEnds(D.runDay))}</b>. Hold the fire before then, or he takes something from your Archive.</div>` : ''}
     <div class="b"><button class="pri" data-a="${e.kept ? 'share' : 'again'}">${e.kept ? 'Share your score' : 'Try again'}</button>
       <div class="two"><button data-a="${e.kept ? 'again' : 'share'}">${e.kept ? 'Fight again' : 'Share'}</button><a href="?s=timeline">Your timeline</a></div></div></div></div>`;
+  // the day's board (net/raids.ts): your first score goes up only when you say so, later ones by themselves
+  const bd = o.querySelector<HTMLButtonElement>('.bd');
+  if (bd) { let day: Place[] | null = null; const send = async () => { bd.textContent = 'Finding your place\u2026'; bd.disabled = true;
+      try { day = await Net.score(D.runDay, e); const me = day.find((x) => x.me)!; bd.textContent = `Number ${D.n0(me.rank)} of ${D.n0(me.of)} today. See the board`; } catch (err) { bd.textContent = `${Net.why(err)} Tap to try again`; } bd.disabled = false; };
+    if (Net.known()) void send();
+    bd.addEventListener('click', () => { if (day) dayBoard(N.name, day); else if (Net.known()) void send(); else askBoard(() => void send()); }); }
   const sc = o.querySelector<HTMLElement>('.sc')!; const t0 = performance.now();
   const count = (t: number) => { const k = Math.min(1, (t - t0) / 1100), s = 1 - (1 - k) ** 3; sc.textContent = D.n0(e.total * s); if (k < 1) requestAnimationFrame(count); }; requestAnimationFrame(count);
   const tm = o.querySelector<HTMLElement>('.tm'); if (tm) setInterval(() => { tm.textContent = D.until(D.raidEnds(D.runDay)); }, 1000);
