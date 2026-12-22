@@ -261,10 +261,10 @@ def r_hw_cover_rail_broken():
   # gone; jagged remnants still in its lower clamps, shards on the deck both sides. The right post is bent over toward
   # the drop above 0.42 m and the handrail kinks down to it.
   g_ = random.Random(SEED + 31); parts = []
-  ss = brushed_mat('railing brushed stainless steel metal', (0.62, 0.62, 0.61))
-  glass = flat_mat('railing laminated glass', (0.80, 0.88, 0.86), rough=0.04, spec=0.5, transmission=1.0)
-  pvb = flat_mat('railing glass interlayer pvb', (0.86, 0.90, 0.89), rough=0.25, spec=0.5, transmission=0.85)
-  pad = flat_mat('railing clamp rubber pad', (0.03, 0.03, 0.03), rough=0.8, spec=0.35)
+  ss = brushed_mat('deck guard brushed stainless steel metal', (0.62, 0.62, 0.61))
+  glass = flat_mat('deck guard laminated glass', (0.80, 0.88, 0.86), rough=0.04, spec=0.5, transmission=1.0)
+  pvb = flat_mat('deck guard glass interlayer pvb', (0.86, 0.90, 0.89), rough=0.25, spec=0.5, transmission=0.85)
+  pad = flat_mat('deck guard clamp rubber pad', (0.03, 0.03, 0.03), rough=0.8, spec=0.35)
   H = 1.05; rp = 0.024; rh = 0.021; zb = 0.012; gt = 0.0088; zg0, zg1 = 0.12, 0.96   # post / handrail radius, base plate, half glass, pane span
   xs = (-1.2, 0.0, 1.2)
   # base plates + bolts
