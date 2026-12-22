@@ -50,6 +50,27 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and re.search(r'coat|s
             cap = side * np.exp(-((np.abs(x) - abs(a[0]) - 0.02) / 0.035) ** 2) * np.exp(-((z - a[2] - 0.03) / 0.06) ** 2)
             fc = np.sin(2 * np.pi * (np.abs(x) + 0.5 * z) / 0.035 + 2.0 * vn(X, 0.1, 10))
             D[:, 2] += K * 0.0025 * fc * cap
+        # BIG folds readable at the 3.6 m game camera (GF_BIG mm): diagonal pulls from each shoulder blade down to
+        # the belt centre (a soft V on the back), slack drape below the armpits, a buckle where the back meets the belt
+        BIG = E('GF_BIG', '0') / 1000
+        if BIG > 0:
+            bk = np.clip(rd[:, 1], 0, 1) ** 0.7 * torso
+            for s in 'lr':
+                a = ua[s]; p0 = np.array([a[0] * 0.55, a[2] - 0.10]); p1 = np.array([0.0, bt + 0.02])
+                dvec = p1 - p0; L = np.linalg.norm(dvec); dvec /= L; nvec = np.array([-dvec[1], dvec[0]])
+                q = np.stack([x, z], 1) - p0; t = q @ dvec / L; u = q @ nvec
+                env = bk * (np.sign(x) == np.sign(a[0])) * np.exp(-((t - 0.5) / 0.38) ** 2) * np.clip((t + 0.1) / 0.2, 0, 1) * np.clip((1.0 - t) / 0.25, 0, 1) * np.clip((np.abs(x) - 0.015) / 0.05, 0, 1)
+                f = np.sin(2 * np.pi * u / 0.10 + 1.6 * vn(X, 0.3, 21)) * np.exp(-(u / 0.11) ** 2)
+                D[:, :2] += rd * (BIG * f * env)[:, None]
+                # armpit slack: one hanging bulge + a fold below it on the torso side
+                sd = (np.sign(x) == np.sign(a[0])) & torso
+                env2 = sd * np.exp(-((z - (a[2] - 0.16)) / 0.09) ** 2) * np.exp(-((np.abs(x) - (abs(a[0]) - 0.05)) / 0.06) ** 2)
+                f2 = 0.6 + 0.4 * np.sin(2 * np.pi * (z - y * 0.5) / 0.11 + 1.2 * vn(X, 0.2, 22))
+                D[:, :2] += rd * (0.8 * BIG * f2 * env2)[:, None]
+            # back buckle just above the belt: two or three broad horizontal waves fading up the back
+            envb = bk * np.exp(-((z - bt - 0.05) / 0.06) ** 2) * (z > bt)
+            fb = np.sin(2 * np.pi * (z - bt) / 0.07 + 2.0 * vn(X, 0.25, 23) + 0.8 * np.sin(ang * 2))
+            D[:, :2] += rd * (E('GF_BUCKLE', '0.7') * BIG * np.clip(fb, -0.5, 1) * envb)[:, None]
         # sleeves: elbow crook rings (stronger on the inner/front side) and bunching above the cuff
         for s in 'lr':
             sx = np.sign(la[s][0]); sl = (np.sign(x) == sx) & (np.abs(x) > abs(ua[s][0]) + 0.02)

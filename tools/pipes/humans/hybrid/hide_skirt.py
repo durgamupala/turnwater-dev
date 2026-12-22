@@ -61,10 +61,15 @@ for i, z in enumerate(zs):
 # side slits: columns nearest +x / -x get no faces in the bottom SKIRT_SLIT_CM
 slit_rows = int(round(E('SKIRT_SLIT_CM', '14') / 100 / ((zt - zb) / rows)))
 side = {int(np.argmin(np.abs(ang - 0))), int(np.argmin(np.abs(ang - math.pi)))}
+# extra slits (panel skirt): SKIRT_SLITS='deg:cm,deg:cm' at angles of this ring (same frame as the side slits)
+extra = {}
+for it in [t for t in os.environ.get('SKIRT_SLITS', '').split(',') if t]:
+  a_, c_ = it.split(':'); k_ = int(np.argmin(np.abs(np.angle(np.exp(1j * (ang - math.radians(float(a_)))))))); extra[k_] = int(round(float(c_) / 100 / ((zt - zb) / rows)))
 F = []
 for i in range(rows):
   for k in range(N):
     if k in side and i >= rows - slit_rows: continue
+    if k in extra and i >= rows - extra[k]: continue
     k2 = (k + 1) % N; F.append((i * N + k, i * N + k2, (i + 1) * N + k2, (i + 1) * N + k))
 me = bpy.data.meshes.new('hide_coat_skirt'); me.from_pydata(V, [], F); me.update()
 uvl = me.uv_layers.new(name='UVMap')

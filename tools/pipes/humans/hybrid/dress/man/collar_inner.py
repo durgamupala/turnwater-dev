@@ -14,6 +14,6 @@ for p in co.data.polygons:
   c = np.array(M @ p.center)
   if c[2] < Z: continue
   nn = np.array(R @ p.normal); d = nk[:2] - c[:2]
-  if np.dot(nn[:2], d) > 0 and np.linalg.norm(d) < 0.12: p.material_index = mi; n += 1
+  if np.dot(nn[:2], d) > 0 and np.linalg.norm(d) < 0.12 and c[1] > nk[1] - float(os.environ.get('CI_FRONT', '0.0')): p.material_index = mi; n += 1
 print('COLLAR_INNER faces', n)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=False, export_skins=True)

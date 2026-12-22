@@ -118,6 +118,7 @@ print('HL landmarks', {k: (None if v is None else np.round(v, 3).tolist()) for k
 
 # ---------------------------------------------------------------- scanned leather (hide_real)
 SCAN = E('HR_SCAN', '')
+C4 = E('HR_C4', '0') == '1'
 def _ld(p, mode):
     a = np.asarray(Image.open(p).convert(mode), dtype=np.float32)
     return a / (65535.0 if a.max() > 255 else 255.0)
@@ -131,6 +132,7 @@ if SCAN:
     _Dh = _hp(_D, 30); _Dh /= (np.percentile(np.abs(_Dh), 99) + 1e-6)
     _Cl = _C / (ndimage.gaussian_filter(_C, 40) + 1e-4)
     _Rh = _hp(_R, 30)
+    _Cb = ndimage.gaussian_filter(_C, 70); _Clo = _Cb / _Cb.mean()   # the hide's own large-scale tone variation
     X0 = 560                                       # plain hide region (no seam) for grain
     GD, GC, GR = _Dh[:, X0:], _Cl[:, X0:], _Rh[:, X0:]
 def _mirror(u, n):
@@ -140,6 +142,13 @@ def _samp(img, u, v):   # bilinear, mirrored repeat, u = column px, v = row px
     u0 = np.floor(u); v0 = np.floor(v); fu = (u - u0).astype(np.float32); fv = (v - v0).astype(np.float32)
     a = lambda uu, vv: img[_mirror(vv, h).astype(np.int64), _mirror(uu, w).astype(np.int64)]
     return (a(u0, v0) * (1 - fu) + a(u0 + 1, v0) * fu) * (1 - fv) + (a(u0, v0 + 1) * (1 - fu) + a(u0 + 1, v0 + 1) * fu) * fv
+def scan_low(P, N, s):
+    # large-scale tone from the scan itself (no noise): triplanar at 1.6x, one rotated layer per axis
+    W = np.abs(N) ** 4; W /= W.sum(1, keepdims=True); out = np.zeros(len(P), np.float32); rng = np.random.default_rng(s + 307)
+    for ax, (i, j) in enumerate(((1, 2), (0, 2), (0, 1))):
+        th = rng.uniform(0, np.pi); c, si = math.cos(th), math.sin(th); a, b = P[:, i] / (TPX * 1.6), P[:, j] / (TPX * 1.6)
+        out += W[:, ax] * _samp(_Clo, c * a - si * b + rng.uniform(0, 3000), si * a + c * b + rng.uniform(0, 3000))
+    return out
 def scan_grain(P, N, s):
     # triplanar, 2 layers (different scale/rotation/offset) blended by low-freq noise: no visible repeat
     W = np.abs(N) ** 4; W /= W.sum(1, keepdims=True)
@@ -324,6 +333,7 @@ def bake(o, kind):
         gh, gl, gr = scan_grain(P, N, s)
         H += float(E('HR_H', '0.00045')) * gh
         V *= 1 + float(E('HR_L', '0.8')) * (gl - 1)
+        lo = scan_low(P, N, s); V *= 1 + float(E('HR_LOW', '1.6')) * (lo - 1)
         Rg += 0.6 * gr
         # broad soft wrinkles (hide drapes in a few big soft folds, not a crease net)
         wr = fbm(P, 0.09, 2, s + 311); H += 0.0010 * wr
@@ -354,6 +364,14 @@ def bake(o, kind):
         db = np.minimum(db, dneck)
         seamd = np.minimum(np.minimum(db, dunder), darm)
         along = np.where(darm < np.minimum(db, dunder), P[:, 1] + P[:, 2], np.where(sleeve, P[:, 0], P[:, 2]))
+        if SCAN and E('HR_YOKE', '0') == '1':
+            # back yoke: a curved seam across the shoulder blades (a separate hide piece over the shoulders)
+            bk = np.abs(wrapang(ang - np.pi)); zy = ua_z - float(E('HR_YOKE_DZ', '0.07')) + 0.035 * np.cos(np.clip(bk, 0, 1.6) * 1.9)
+            dy = np.where(~sleeve & (bk < 1.45), np.abs(P[:, 2] - zy), 9.0)
+            along = np.where(dy < seamd, rad * ang, along); seamd = np.minimum(seamd, dy)
+            # shoulder tops: rubbed lighter and smoother (pack straps, sun), grime toward the collar
+            top = np.clip((N[:, 2] - 0.35) / 0.4, 0, 1) * sstep(ua_z - 0.06, ua_z + 0.02, P[:, 2]) * (0.6 + 0.6 * sstep(-0.3, 0.4, fbm(P, 0.04, 2, s + 371)))
+            V *= 1 + float(E('HR_SHWEAR', '0.14')) * top; Rg -= 0.07 * top; warm -= 0.5 * top
         if SCAN:
             KE = float(E('HR_ELBOW', '0.0012')); KW = float(E('HR_WAIST', '0.0006'))
             for sd in ('l', 'r'):
@@ -424,6 +442,106 @@ def bake(o, kind):
             V *= 1 - KR * rub; Rg -= 0.10 * rub; warm += 0.3 * rub
 
 
+    # ---------------------------------------------------------------- c4 (gate r9 tells): broken-up leather,
+    # sharp joint creases, lapped stitched seams readable at 3.6 m
+    if C4 and kind == 'tunic':
+        ang, rad = body_axis_angle(P)
+        ua = LM['uarm_l']; xs = (ua[0] if ua is not None else 0.16) + 0.03
+        ua_z = ua[2] if ua is not None else 1.32
+        sleeve = np.abs(P[:, 0]) > xs
+        panel = np.where(sleeve, np.where(P[:, 0] > 0, 2, 3), np.where(np.abs(ang) < np.pi / 2, 0, 1))
+        rng = np.random.default_rng(s + 901)
+        V *= (1 + rng.uniform(-0.08, 0.08, 4).astype(np.float32))[panel]          # hides from different animals
+        warm += rng.uniform(-0.9, 0.9, 4).astype(np.float32)[panel]
+        if SCAN: H += float(E('HR_H', '0.00045')) * (rng.uniform(-0.4, 0.5, 4).astype(np.float32)[panel]) * gh
+        live = np.flatnonzero(cov.reshape(-1)); tree = cKDTree(P[live])
+        def marks(n, rmin, rmax, seed):
+            r_ = np.random.default_rng(seed); out = np.zeros(n_, np.float32)
+            for c0 in r_.choice(live, n, replace=False):
+                rr = r_.uniform(rmin, rmax); ix = live[tree.query_ball_point(P[c0], rr * 1.6)]
+                if not len(ix): continue
+                ok = (N[ix] @ N[c0]) > 0.4; ix = ix[ok]
+                d = np.linalg.norm(P[ix] - P[c0], axis=1) / rr + 0.8 * fbm(P[ix], rr * 0.3, 3, seed + 7)
+                out[ix] = np.maximum(out[ix], r_.uniform(0.4, 1.0) * sstep(1.0, 0.35, d))
+            return out
+        def scratches(n, seed):
+            r_ = np.random.default_rng(seed); out = np.zeros(n_, np.float32)
+            for c0 in r_.choice(live, n, replace=False):
+                L = r_.uniform(0.012, 0.06); t0 = r_.normal(size=3); t0 -= N[c0] * (t0 @ N[c0]); t0 /= np.linalg.norm(t0) + 1e-9
+                w = r_.uniform(0.0004, 0.0011); ix = live[tree.query_ball_point(P[c0], L / 2 + 0.004)]
+                if not len(ix): continue
+                ix = ix[(N[ix] @ N[c0]) > 0.4]; q = P[ix] - P[c0]; a = q @ t0
+                d = np.linalg.norm(q - np.outer(a, t0), axis=1)
+                tap = np.clip(1 - (2 * np.abs(a) / L) ** 2, 0, 1)
+                out[ix] = np.maximum(out[ix], np.exp(-(d / w) ** 2) * tap)
+            return out
+        K = float(E('HR_C4K', '1'))
+        sc = scratches(int(240 * K), s + 911)                  # light abraded scratches
+        V *= 1 + 0.30 * sc; Rg += 0.10 * sc; warm -= 0.6 * sc; H -= 0.0003 * sc
+        sf = marks(int(22 * K), 0.015, 0.05, s + 913)          # scuffed / napped patches: lighter, rough, grain worn
+        V *= 1 + 0.08 * sf; Rg += 0.06 * sf; warm -= 0.3 * sf
+        if SCAN: H -= 0.6 * float(E('HR_H', '0.00045')) * gh * sf
+        dk = marks(int(12 * K), 0.03, 0.09, s + 917)            # grease / water stains with a tide-mark rim
+        rim = np.clip(dk * (1 - dk) * 4, 0, 1)
+        V *= (1 - 0.11 * dk) * (1 - 0.05 * rim); Rg -= 0.10 * dk; warm -= 0.2 * dk
+        # sharp leather creases: fans across the inner elbow, radiating from the armpit front and back
+        CK = float(E('HR_CREASE', '1'))
+        def crease(dist, env):
+            nonlocal V, H
+            g = np.exp(-(dist / 0.0007) ** 2) * env
+            V *= 1 - 0.40 * CK * g; H -= 0.0013 * CK * g
+            H += 0.0005 * CK * np.exp(-((dist - 0.0028) / 0.0018) ** 2) * env
+        for sd, sx in (('l', 1), ('r', -1)):
+            fa, uu = LM['farm_' + sd], LM['uarm_' + sd]
+            if fa is None or uu is None: continue
+            ax = fa - uu; ax /= np.linalg.norm(ax); u_in = np.array([0, -1.0, 0]); u_in -= ax * (u_in @ ax); u_in /= np.linalg.norm(u_in)
+            bt = np.cross(u_in, ax); on = sleeve & (np.sign(P[:, 0]) == sx)
+            q = P - fa; qa, qb = q @ ax, q @ bt
+            face = np.clip((N @ u_in - 0.1) / 0.4, 0, 1) * on
+            r_ = np.random.default_rng(s + 921 + sx)
+            for k in range(7):
+                th = r_.uniform(-0.5, 0.5); off = r_.uniform(-0.035, 0.03); hl = r_.uniform(0.018, 0.04)
+                nk = math.cos(th) * ax + math.sin(th) * bt
+                crease(np.abs(q @ nk - off), face * np.clip(1 - (qb / hl) ** 2, 0, 1) * (np.abs(qa) < 0.07))
+            A = np.array([sx * xs, uu[1], ua_z - 0.10])
+            q = P - A
+            for side_n in (-1, 1):          # front (-y) and back (+y)
+                face = np.clip((N[:, 1] * side_n - 0.2) / 0.4, 0, 1) * (np.sign(P[:, 0]) == sx)
+                for k in range(5):
+                    th = r_.uniform(-0.9, 0.35); L = r_.uniform(0.05, 0.11)
+                    d2 = np.array([-sx * math.cos(th), 0, math.sin(th)]) * (1 if k % 2 == 0 else 1)
+                    if k >= 3: d2 = np.array([sx * math.cos(th * 0.4), 0, -abs(math.sin(th * 0.4))])   # onto the sleeve
+                    al = q @ d2; perp = np.abs(q[:, 0] * d2[2] - q[:, 2] * d2[0])
+                    crease(perp, face * np.clip(al / 0.01, 0, 1) * np.clip(1 - al / L, 0, 1))
+        # lapped seams: side seams, armholes, shoulder tops. t > 0 = the overlapping panel
+        wob = 0.003 * fbm(P, 0.05, 1, s + 931)
+        sL = rad * wrapang(ang - np.pi / 2); sR = rad * wrapang(ang + np.pi / 2)
+        tside = np.where(np.abs(sL) < np.abs(sR), sL, -sR); tside = np.where(sleeve | (P[:, 2] > ua_z - 0.06), 9.0, tside)
+        tarm = np.where(P[:, 2] > ua_z - 0.13, np.abs(P[:, 0]) - xs, 9.0)
+        ysh = (LM['spine'][1] if LM['spine'] is not None else 0.0) + 0.01
+        tsh = np.where(~sleeve & (P[:, 2] > ua_z - 0.05) & (N[:, 2] > 0.15), ysh - P[:, 1], 9.0)
+        cand = np.stack([tside, tarm, tsh]); which = np.argmin(np.abs(cand), 0); t = cand[which, np.arange(n_)] + wob
+        alongL = np.choose(which, [P[:, 2], P[:, 1] + P[:, 2], P[:, 0]])
+        m = np.abs(t) < 0.03
+        LAP = float(E('HR_LAP', '1'))
+        H += LAP * 0.0014 * sstep(-0.0005, 0.0005, t) * np.exp(-np.clip(t, 0, None) / 0.015) * m
+        V *= 1 - LAP * 0.50 * np.exp(-((t + 0.0013) / 0.0016) ** 2) * m      # shadow under the lap edge
+        V *= 1 + LAP * 0.14 * np.exp(-((t - 0.0008) / 0.0009) ** 2) * m      # worn top of the edge
+        st = (np.mod(alongL / 0.008, 1.0) < 0.55) & (np.abs(t - 0.0065) < 0.0008) & m
+        hole = (np.abs(np.mod(alongL / 0.008, 1.0) - 0.6) < 0.06) & (np.abs(t - 0.0065) < 0.0010) & m
+        V = np.where(st, V * (1 + 0.45 * LAP), V); warm = np.where(st, warm - 0.8, warm); H += 0.0004 * st
+        V = np.where(hole, V * (1 - 0.4 * LAP), V)
+    if C4 and kind == 'belt':
+        # rawhide thong-belt: own tone, translucent blotches, grime, pale cut raw edges, fine scratches
+        b = np.array([float(x) for x in E('HR_BELT_RGB', '.50,.39,.25').split(',')], np.float32)
+        alb[:] = b
+        V *= 1 + 0.14 * fbm(P, 0.03, 3, s + 941) + 0.06 * fbm(P, 0.006, 2, s + 943)
+        bl = sstep(0.1, 0.5, fbm(P, 0.025, 2, s + 945)); V *= 1 - 0.18 * bl; warm += 0.8 * bl; Rg -= 0.12 * bl
+        edge = sstep(0.45, 0.75, np.abs(N[:, 2])) * (0.75 + 0.5 * fbm(P, 0.004, 2, s + 947))
+        V *= 1 + 0.22 * edge; warm -= 0.5 * edge; Rg += 0.1 * edge; H += 0.0002 * fbm(P, 0.0015, 1, s + 949) * edge
+        sc = np.exp(-(np.abs(fbm(P, 0.02, 2, s + 951)) / 0.02) ** 2); V *= 1 + 0.12 * sc
+        H += 0.00025 * fbm(P, 0.002, 2, s + 953)
+
     if kind == 'shoe':
         # moccasin: soft smoked hide, flex creases across the instep, scuffed toe, ground dirt at the sole, darker
         # sweat-dark collar; the old albedo's blotch pattern read as camouflage, so flatten it harder
@@ -491,8 +609,10 @@ def bake(o, kind):
                 H -= 0.0008 * np.exp(-((z - zz) / 0.016) ** 2) * (1 - tb)  # hide pinched in around the thong
 
     # --- seams with stitches (sinew): dark line + dirt halo + raised flap, light stitch dashes
+    if C4 and kind == 'tunic':
+        seamd = np.where(P[:, 2] > 0, np.minimum(dneck, dunder), 9.0)
     if (seamd < 1).any():
-        wob = 0.002 * fbm(P, 0.04, 1, s + 71)
+        wob = (0.005 if SCAN else 0.002) * fbm(P, 0.04, 1, s + 71) + (0.002 * fbm(P, 0.012, 1, s + 73) if SCAN else 0)
         dd = np.abs(seamd + wob)
         core = np.exp(-(dd / 0.0028) ** 2); halo = np.exp(-(dd / 0.014) ** 2)
         V *= (1 - K_SEAM * core) * (1 - 0.10 * halo)
@@ -513,11 +633,12 @@ def bake(o, kind):
     V = np.clip(V, 0.45, 1.5)
     col = alb.astype(np.float32)
     mean = col.mean(0)  # flatten most of the old tiled pattern, keep 35% of its detail
-    col = mean + (0.12 if kind == 'shoe' else 0.35) * (col - mean)
+    col = mean + (0.12 if kind == 'shoe' else (0.0 if kind == 'belt' else 0.35)) * (col - mean)
     col = col * V[:, None]
     hue = np.stack([1 + 0.04 * warm, 1 + 0.005 * warm, 1 - 0.05 * warm], -1)
     col = np.clip(col * hue, 0, 1)
-    Rg = np.clip(Rg + (float(E('HR_RBLOT', '0')) * fbm(P, 0.07, 3, s + 361) if SCAN else 0), 0.62 if SCAN else 0.75, 0.95 if SCAN else 0.92)
+    lo_, hi_ = (0.42, 0.8) if kind == 'belt' else ((0.62 if SCAN else 0.75), (0.95 if SCAN else 0.92))
+    Rg = np.clip(Rg + (float(E('HR_RBLOT', '0')) * fbm(P, 0.07, 3, s + 361) if SCAN else 0), lo_, hi_)
     Hi = H.reshape(R, R)
     gy, gx = np.gradient(Hi.astype(np.float64))
     k = NSTR / texel
@@ -569,7 +690,10 @@ def bake(o, kind):
 
 done = []
 for o in list(bpy.data.objects):
-    if o.type != 'MESH' or RE_SKIP.search(o.name): continue
+    if o.type != 'MESH': continue
+    if C4 and re.search(E('HR_BELT', 'belt_strap'), o.name):
+        bake(o, 'belt'); done.append((o.name, 'belt')); continue
+    if RE_SKIP.search(o.name): continue
     kind = 'legs' if RE_LEG.search(o.name) else ('tunic' if RE_TUN.search(o.name) else ('shoe' if SCAN and re.search(E('HR_SHOE', 'shoe|moc'), o.name, re.I) else None))
     if kind is None: continue
     bake(o, kind); done.append((o.name, kind))
