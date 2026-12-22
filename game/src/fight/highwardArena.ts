@@ -350,12 +350,14 @@ export class DeckArena implements Arena {
     const on = this.tram === 'held' || this.tram === 'clear', flick = this.tram === 'held' && this.hold < 2.5 ? 0.55 + 0.45 * Math.sin(this.hold * 22) : 1; this.ice += ((on ? 1 : 0) - this.ice) * Math.min(1, dt * 9);
     const k = this.ice * flick * Math.pow(2, -(this.o.ev?.() ?? 0)); for (const m of this.iceMats) m.emissive.setRGB(0.035 * k, 0.08 * k, 0.18 * k);
   }
-  /** a tag on the falling tram (or its edge of the screen): what it needs and how long you have */
-  private drawChip(f: FightChapter) {
+  pulse(f: FightChapter) {
     // the FREEZE button beats when it is the answer: the tram needs it, or an armoured brute is close and unfrozen
     const brute = f.freezeCd <= 0 && f.units.some((u) => u.kind === 'brute' && u.state !== 'dead' && u.state !== 'dying' && u.frozen <= 0 && Math.hypot(u.root.position.x - f.pos.x, u.root.position.z - f.pos.z) < 9);
     const need = !this.onBridge && f.wave === 3 && (this.tram === 'fall' || this.tram === 'clear' || (this.tram === 'held' && this.hold < 2.5));
-    f.el.freeze.style.transform = need || brute ? `scale(${1.12 + 0.1 * Math.sin(f.t * 14)})` : '';
+    return need || brute;
+  }
+  /** a tag on the falling tram (or its edge of the screen): what it needs and how long you have */
+  private drawChip(f: FightChapter) {
     const c = f.camera, on = !this.onBridge && f.wave === 3 && this.tram !== 'down' && this.tram !== 'ride' && !!c; this.chip.style.display = on ? 'block' : 'none'; if (!on || !c) return;
     const v = this.tramAt.clone(); v.y += this.tramY + 1.5; v.project(c); const behind = v.z > 1; const x = THREE.MathUtils.clamp(behind ? -Math.sign(v.x || 1) : v.x, -0.72, 0.72), y = THREE.MathUtils.clamp(behind ? 0.2 : v.y, -0.2, 0.62);
     this.chip.style.left = `${THREE.MathUtils.clamp((x * 0.5 + 0.5) * innerWidth, 84, innerWidth - 84)}px`; this.chip.style.top = `${(-y * 0.5 + 0.5) * innerHeight}px`;

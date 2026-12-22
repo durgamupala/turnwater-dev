@@ -507,7 +507,7 @@ export class FightChapter {
     this.el.wave.textContent = this.started && !this.done ? this.A.hud?.(this) ?? `WAVE ${this.wave} OF ${this.A.waves.length}  \u00b7  ${left} HOLLOW` : '';
     this.el.hp.style.width = `${this.hp / PLAYER_HP * 100}%`; this.el.vig.style.opacity = String(Math.max(this.hurtT < 0.5 ? 1 - this.hurtT * 2 : 0, this.hp < 35 ? 0.5 : 0, this.dying >= 0 ? 0.9 : 0));
     this.el.loops.textContent = this.echoes.length ? `${this.echoes.length} PAST ${this.echoes.length === 1 ? 'LIFE' : 'LIVES'} FIGHTING WITH YOU` : '';
-    this.el.freeze.style.transform = (this.hintT > 0 && this.freezeCd <= 0) || this.slowT > 0 ? `scale(${1.12 + 0.1 * Math.sin(this.t * 16)})` : '';
+    this.el.freeze.style.transform = (this.hintT > 0 && this.freezeCd <= 0) || this.slowT > 0 || this.A.pulse?.(this) ? `scale(${1.12 + 0.1 * Math.sin(this.t * 16)})` : '';
     const cd = this.freezeCd / FREEZE_CD; this.el.freeze.style.background = cd > 0 ? `conic-gradient(rgba(10,20,28,.75) ${cd * 360}deg, rgba(60,110,170,.55) 0)` : 'rgba(60,110,170,.55)';
     this.el.freeze.style.opacity = cd > 0 ? '0.6' : '1';
     this.el.rewind.style.opacity = this.rewindCharge ? '1' : '0.3';
