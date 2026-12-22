@@ -1,20 +1,62 @@
 import * as THREE from 'three';
 import { Cine } from './cine';
-import { Stage } from './stage';
-import { View } from './view';
 import { Hud } from './hud';
-import { Demo, DRAG, FIRE, TOUCH } from './demo';
+import { FOES, GATE, kmh, L_BR, OURS, PANES, Sim, tons, type Body } from './sim';
+import { groundY, railX, Stage } from './stage';
+import { View } from './view';
+import { world } from './world';
 
-const q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
-const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam); let demo: Demo;
-const frame = (dtReal: number) => {
-  view.aimCamera(dtReal); if (dtReal > 0) demo.step(dtReal);
-  // the stroke: speed runs out of the train, through the car, up to the ship
-  const s = demo.stroke, L = view.line; if (s > 0 && s < 2) { const a = demo.train.p.clone().add(new THREE.Vector3(0, 3, 6)), c = demo.car.p.clone().add(new THREE.Vector3(0, 0.9, 0)), e = demo.ship.p.clone(); L.set([a, a.clone().lerp(c, 0.5).add(new THREE.Vector3(0, 2.6, 2)), c.clone().setY(c.y + 1.2), c.clone().lerp(e, 0.33).add(new THREE.Vector3(-3, 7, 0)), c.clone().lerp(e, 0.7).add(new THREE.Vector3(-2, 6, 0)), e]); L.u.uK.value = Math.min(1, s * 1.15); L.u.uA.value = 1; L.u.uW.value = 1.5; } else { L.u.uA.value *= Math.exp(-dtReal * 16); if (L.u.uA.value < 0.02) L.mesh.visible = false; }
-  view.frame(dtReal * demo.slow, dtReal, demo.m); cam.updateMatrixWorld();
-  const T = demo.train.p.clone().add(new THREE.Vector3(0, 3, 6)), k = Math.min(1, s), aim = hud.at(demo.ship.p.clone().add(new THREE.Vector3(2, -1, 0))), m = new THREE.Vector2(200 + (aim.x - 200) * Math.min(1, k * 1.6), 470 + (aim.y - 470) * Math.min(1, k * 1.6));
-  hud.draw({ t: demo.real, panes: view.panes, gate: 1, threats: demo.t < TOUCH ? [{ p: T, eta: TOUCH - demo.t, size: 30 }] : [], refill: s === 2 ? Math.min(1, (demo.t - FIRE) / 2) : 1, hint: demo.t > TOUCH - 1.1 && demo.t < TOUCH ? { p: T, text: 'TOUCH THE TRAIN' } : null, call: demo.t > FIRE + 1.5 ? 'AIRSHIP DOWN|1.1 t car at 648 km/h' : '',
-    stroke: s > 0 && s < 2 ? { thumb: new THREE.Vector2(m.x + 6, m.y + 88), charge: 1 - k * 0.8, aim: m, src: { p: T, label: '101 km/h|90 t taken' }, to: s > 0.25 ? { p: demo.car.p.clone().setY(demo.car.p.y + 1), label: '648 km/h|1.1 t car' } : null, hot: s > 0.7 } : null });
+// The Deadstill page: the rules (sim.ts) drive the picture (view.ts, hud.ts). Nothing here decides anything.
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
+const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam), W = world(cam), rnd = (a: number, b: number) => a + Math.random() * (b - a);
+let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, tries = 0; const up = new Uint8Array(FOES);
+const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0); call = ''; endAt = 0; runP = 0; };
+const hear = () => {
+  for (const e of sim.events.splice(0)) switch (e.k) {
+    case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); break;
+    case 'launched': { view.launched(e.m); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !(soon && soon.eta < 1.6)) view.follow(e.m.p, e.m.v, Math.max(0.35, e.secs / 0.62 - 0.4), e.secs / 0.62 + 0.9); break; }
+    case 'blast': view.blast(e.p, e.size, e.dir); break;
+    case 'opened': view.opened(e.m, e.x); break;
+    case 'pane': view.pane(e.i, e.dmg); break;
+    case 'hurl': view.foes.toss(e.i, e.p, e.power); up[e.i] = 0; break;
+    case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); break;
+    case 'gate': if (e.hp <= 0) view.gateGone(); break;
+    case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
+    case 'call': call = e.text; callN++; break;
+    case 'end': endAt = sim.real; if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
+  }
 };
-void view.load().then(() => { demo = new Demo(view); (window as any).__d.demo = demo; (window as any).__ready = 1; if (!q.has('manual')) { let l = performance.now(); cine.renderer.setAnimationLoop((n) => { const dt = Math.min(0.05, (n - l) / 1000); l = n; frame(dt); if (demo.t > FIRE + 6) { for (const m of demo.m) m.id = -1; view.frame(0, 0, []); demo = new Demo(view); } cine.render(st.scene, cam); }); } });
-(window as any).__d = { st, cine, cam, view, THREE, TOUCH, DRAG, FIRE, to: (t: number) => { while (demo.t < t) frame(1 / 30); }, draw: () => { cine.render(st.scene, cam); return cine.renderer.info.render; } };
+const people = (dt: number) => {
+  const T = (crowdT += dt), S = view.crowd.stride, runs = sim.runV > 0; runP += sim.runV * dt;
+  for (let i = 0; i < OURS; i++) { const row = i % 3, x = -21 + (i / OURS) * 42 + Math.sin(i * 7.7) * 0.4, xx = Math.abs(x - railX(-28)) < 3.6 ? x + Math.sign(x || 1) * 3.6 : x, z = -23.6 + row * 1.5 + Math.sin(i * 3.1) * 0.6 - Math.max(0, sim.run - (i % 7) * 0.8), busy = Math.sin(i * 12.9 + Math.floor(T * 0.7 + i * 0.37)) > 0.1;
+    if (runs) view.ours.set(i, xx, groundY(xx, z), z, Math.PI, 'Charge', runP / (S.Charge || 3) * 0.6 + i * 0.4); else view.ours.set(i, xx, groundY(xx, z), z, (sim.run > 1 ? 0 : Math.PI) + Math.sin(i) * 0.14, sim.run > 1 ? 'Charge' : busy ? 'Fire' : 'Aim', T + i * 0.77);
+    if (!runs && Math.random() < dt * 0.45) view.tracer(V(xx, groundY(xx, z) + 1.4, z - 0.8), V(xx * 1.4 + rnd(-9, 9), rnd(0.5, 4), z - 70 + rnd(-30, 20))); }
+  for (let i = 0; i < FOES; i++) { if (sim.fdead[i]) continue; if (!up[i]) { up[i] = 1; view.foes.rise(i); } const v = sim.fv[i], c = v > 4 ? 'Charge' : v > 0.1 ? 'March' : 'Ready'; view.foes.set(i, sim.fx[i], groundY(sim.fx[i], sim.fz[i]), sim.fz[i], Math.sin(i * 2.1) * 0.12, c, c === 'Ready' ? T + i : (sim.fz[i] + 400) / (S[c] || 1.4) + i * 0.61); }
+  const w = L_BR / PANES; for (let i = 0; i < view.folk.n; i++) { const run = i % 5 !== 0, s = run ? 2.6 + (i * 0.37) % 1.1 : 1.5; let x = ((i / view.folk.n * L_BR + T * s) % L_BR) - L_BR / 2, stop = false; const z = -3.4 + ((i * 2.618) % 1) * 6.8; let k = Math.min(PANES - 1, Math.floor((x + L_BR / 2) / w));
+    if (sim.panes[k] >= 1) { while (k >= 0 && sim.panes[k] >= 1) k--; x = -L_BR / 2 + (k + 1) * w - 0.5 - (i % 6) * 0.7; stop = true; }   // nobody walks into a hole: they stop at its edge
+    const t0 = sim.threats()[0], scared = stop || (t0 && t0.eta < 1.6 && i % 3 === 0); view.folk.set(i, x, 0.02, z, scared ? Math.PI : Math.PI / 2 + Math.sin(i * 1.3 + T) * 0.16, scared ? 'Cower' : run ? 'Run' : 'Walk', scared ? T + i : T * (s / (S[run ? 'Run' : 'Walk'] || 1.4)) + i * 0.7); }
+};
+const top = (b: Body) => b.p.clone().add(V(0, b.kind === 'train' ? 3 : 0.9, b.kind === 'train' ? 6 : 0));
+const frame = (dtReal: number) => {
+  sim.pace = view.riding ? 0.62 : 1; view.aimCamera(dtReal); cam.updateMatrixWorld(); const dt = sim.step(dtReal); hear(); people(dt);
+  // the stroke: speed runs out of the thing you stopped, through the thing you chose, to where you point
+  const S = sim.stroke, L = view.line; for (const b of sim.bodies) b.mark = 0;
+  if (S?.src) { const a = top(S.src), c = S.to && S.to !== S.src ? top(S.to) : null, e = S.aim, pts = c ? [a, a.clone().lerp(c, 0.5).add(V(0, 2.6, 2)), c, c.clone().lerp(e, 0.33).add(V(0, 7, 0)), c.clone().lerp(e, 0.7).add(V(0, 6, 0)), e] : [a, a.clone().lerp(e, 0.4).add(V(0, 8, 0)), e]; L.set(pts); L.u.uK.value = Math.min(1, S.t * 3.2); L.u.uA.value = 1; L.u.uW.value = S.srcs.length > 3 ? 2.6 : 1.5;
+    if (S.to && S.to !== S.src && S.to.how === 'still') { const b = S.to, u = Math.min(1, S.t * 3), kk = Math.min(1, dtReal * 9); b.mark = 1; b.heat = 0.45 * u; b.p.y += (groundY(b.p.x, b.p.z) + (b.kind === 'train' ? 0.8 : 2.2) - b.p.y) * kk; if (b.kind !== 'train') { b.roll = Math.sin(sim.real * 31) * 0.03; const y = Math.atan2(e.x - b.p.x, e.z - b.p.z); b.yaw += Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)) * kk; } } }
+  else { L.u.uA.value *= Math.exp(-dtReal * 16); if (L.u.uA.value < 0.02) L.mesh.visible = false; }
+  for (const b of sim.bodies) if (b.how === 'still' && !b.enemy && !b.mark && !b.slot && !b.pull && b.kind !== 'train') { b.heat = 0; const g = groundY(b.p.x, b.p.z) + (b.kind === 'boulder' ? 0.9 : 0.05); b.p.y += (g - b.p.y) * Math.min(1, dt * 8); }
+  view.frame(dt, dtReal, sim.bodies);
+  const v = sim.speed(), first = sim.steals === 0 && sim.bodies[0]?.kind === 'train', near = first && sim.bodies[0].p.z > -52;
+  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), threats: sim.threats().slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 44 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
+    tip: S?.src && sim.steals === 1 ? (S.moved ? 'LET GO' : 'DRAG TO THE AIRSHIP') : undefined, end: endAt ? { won: sim.over === 'won', k: sim.real - endAt - 1.6, lines: sim.over === 'won' ? [`${sim.steals} steals in ${Math.round(sim.t)} seconds`, `${[...sim.panes].filter((p) => p < 1).length} of ${PANES} panes still standing`] : [`You held for ${Math.round(sim.t)} seconds`] } : null,
+    stroke: S?.src ? { thumb: new THREE.Vector2(S.ax, S.ay + 70), charge: sim.charge, aim: new THREE.Vector2(S.ax, S.ay), src: { p: top(S.src), label: `${kmh(S.v0)}|${tons(S.mass)} taken` }, to: S.to ? { p: S.to === S.src ? S.src.p : top(S.to), label: `${kmh(v)}|${S.to === S.src ? 'send it back' : tons(S.to.mass) + ' ' + S.to.name}` } : S.src.kind === 'charge' ? { p: V(0, 2, -27), label: `${kmh(v)}|our line` } : null, hot: !!S.at || S.aim.distanceTo(GATE) < 1 } : null });
+};
+// ---------- touch ----------
+const el = cine.renderer.domElement; let finger = -1;
+el.addEventListener('pointerdown', (e) => { if (!sim) return; if (sim.over) { if (sim.real - endAt > 2.2) start(); return; } if (finger >= 0) return; finger = e.pointerId; el.setPointerCapture(finger); view.home(); sim.down(e.clientX, e.clientY); });
+el.addEventListener('pointermove', (e) => { if (e.pointerId === finger) sim.aim(e.clientX, e.clientY); });
+for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, (e) => { if ((e as PointerEvent).pointerId === finger) { finger = -1; sim.up(); } });
+void view.load().then(() => { start(); Object.assign(window as any, { __ready: 1 }); if (!q.has('manual')) { let l = performance.now(); cine.renderer.setAnimationLoop((n) => { const dt = Math.min(0.05, (n - l) / 1000); l = n; frame(dt); cine.render(st.scene, cam); }); } });
+Object.assign(window as any, { __d: { st, cine, cam, view, hud, THREE, GATE, start, get sim() { return sim; }, frame, draw: () => { cine.render(st.scene, cam); return cine.renderer.info.render; },
+  /** for photographs: run until f() is true, or for n seconds */ run: (f: number | (() => boolean), max = 60) => { let t = 0; while (typeof f === 'number' ? t < f : !f() && t < max) { frame(1 / 30); t += 1 / 30; } return t; },
+  /** one whole stroke: from a body to a screen point, taking `secs`, let go or not */ stroke: (b: Body, x: number, y: number, secs = 1, go = true) => { const p = W.project(top(b)); sim.down(p.x, p.y); const n = Math.round(secs * 30); for (let i = 1; i <= n; i++) { const k = i / n, e = k * (2 - k); sim.aim(p.x + (x - p.x) * e, p.y + (y - p.y) * e); frame(1 / 30); } if (go) sim.up(); return !!sim.stroke?.src || go; }, at: (p: THREE.Vector3) => W.project(p) } });

@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, hookAir, AIR, airGLSL, Cine, NOISE, Puffs, rnd } from './cine';
-import { airshipGeo, box, cratesGeo, gunGeo, hotOf, part, ramGeo, join, solid, wagonGeo, type Hot } from './geo';
+import { airshipGeo, box, cratesGeo, gunGeo, hotOf, part, ramGeo, join, solid, towerGeo, wagonGeo, type Hot } from './geo';
 import { Crowd } from './crowd';
 import { Troop } from './troop';
+import type { Kind } from './sim';
 import { groundY, L_BR, PANES, railX, Stage } from './stage';
 
 // Everything that moves in Deadstill, drawn from a plain list of movers. The rules live elsewhere; this file only shows them.
-export type Kind = 'train' | 'wagon' | 'gunwagon' | 'car' | 'crates' | 'boulder' | 'gun' | 'airship' | 'jet' | 'ball';
-export interface Mover { id: number; kind: Kind; p: THREE.Vector3; v: THREE.Vector3; yaw: number; pitch: number; roll: number; heat: number; dead: number; mark?: number }
+export interface Mover { id: number; kind: Kind; p: THREE.Vector3; v: THREE.Vector3; yaw: number; pitch: number; roll: number; heat: number; dead: number; mark?: number; hidden?: boolean }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const HOT = C(6.5, 3.9, 1.7), SMOKE = C(0.05, 0.052, 0.058), DUST = C(0.30, 0.235, 0.18), STEAM = C(0.42, 0.43, 0.45), FIRE = C(9, 5, 2), SPARK = C(9, 5.2, 1.8);
 
@@ -58,6 +58,7 @@ export class View {
     this.protos = { car: mk(car.g, () => { const m = tex(car, { wear: 0.05 }); m.metalness = 0.3; m.envMapIntensity = 0.55; return m; }), jet: mk(jet.g, () => { const m = tex(jet); m.color.setRGB(0.34, 0.36, 0.4); return m; }), crates: mk(crate, () => solid({ rough: 0.85, metal: 0, wear: 0.6 })), gun: mk(gun, () => solid({ rough: 0.5, metal: 0.5, wear: 0.6 })), wagon: mk(wagon, steel), gunwagon: mk(gw, steel),
       train: () => { const h = new THREE.Group(), m = tex(loco, { wear: 0.5 }); m.color.setRGB(0.55, 0.52, 0.52); const e = new THREE.Mesh(loco.g, m), r = new THREE.Mesh(ram, steel()); r.position.set(0, 0.25, 6.2); e.castShadow = r.castShadow = true; e.receiveShadow = true; h.add(e, r); airOn(h); return h; },
       boulder: () => { const g = new THREE.IcosahedronGeometry(1.7, 2), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), k = 0.86 + 0.22 * Math.sin(v.x * 3.1 + 1) * Math.sin(v.y * 2.7) + 0.1 * Math.sin(v.z * 5 + v.x * 4); p.setXYZ(i, v.x * k, v.y * k, v.z * k); } g.computeVertexNormals(); const c = part(g, 0x6a645e); c.computeVertexNormals(); return mk(c, () => solid({ rough: 0.95, metal: 0, wear: 0.9 }))(); },
+      tower: () => { const g = towerGeo(150, 24, 1); g.translate(0, -75, 0); return mk(g, () => solid({ rough: 0.55, metal: 0.3, wear: 0.5, emit: C(0.85, 0.72, 0.55) }))(); },
       ball: () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: C(6, 2.4, 0.7) })); const h = new THREE.Group(); h.add(m); airOn(h); return h; },
       airship: () => { const h = new THREE.Group(); for (const side of [1, -1]) { const m = solid({ rough: 0.55, metal: 0.45, panel: 3.4, wear: 0.75, emit: C(4.5, 2.5, 1.1) }); m.side = THREE.DoubleSide; const x = new THREE.Mesh(ship, m); x.userData.side = side; x.visible = side > 0; h.add(x); } airOn(h); return h; } };
     void join;
@@ -82,7 +83,7 @@ export class View {
   launched(m: Mover) { const d = m.v.clone().normalize(); for (const [k, s] of [[0, 7], [5, 10], [11, 14]]) this.rings.add(m.p.clone().addScaledVector(d, k), s, 0.4 + k * 0.03, C(1.5, 1.05, 0.6), d); this.rings.add(m.p.clone().setY(groundY(m.p.x, m.p.z) + 0.5), 20, 0.7, C(0.5, 0.36, 0.22)); this.puffs.add({ kind: 3, p: m.p.clone(), life: 0.2, size: 17, col: C(7, 5, 3) }); this.cine.hit.y = 1; this.cine.hit.w = 0.12; this.shake = Math.max(this.shake, 0.8); this.flash(m.p, 900);
     for (let i = 0; i < 60; i++) { const a = rnd(0, 6.28), r = rnd(6, 22); this.puffs.add({ p: m.p.clone().add(V(Math.cos(a) * 1.5, -0.4, Math.sin(a) * 1.5)), v: V(Math.cos(a) * r, rnd(0.5, 5), Math.sin(a) * r), life: rnd(1.2, 3), size: rnd(1.8, 4), grow: 1.8, drag: 2.2, up: 0.3, col: DUST, a: 0.5 }); } for (let i = 0; i < 45; i++) this.puffs.add({ kind: 2, p: m.p.clone(), v: d.clone().multiplyScalar(rnd(10, 70)).add(V(rnd(-14, 14), rnd(-4, 14), rnd(-14, 14))), life: rnd(0.2, 0.7), size: rnd(0.05, 0.14), stretch: rnd(0.03, 0.08), up: -9, col: SPARK }); }
   /** size 1 = a shell, 3 = a train, 5 = an airship coming apart */
-  blast(p: THREE.Vector3, size: number, dir = V(0, 1, 0), smoke = true) { const k = size; if (p.y < 12) this.foes.hurl(p, 4.5 * k, 8 + 2.5 * k); this.puffs.add({ kind: 3, p: p.clone(), life: 0.22, size: 7 * k, col: C(5, 3, 1.4) }); this.rings.add(p, 8 * k, 0.45, k > 2 ? C(0.8, 0.55, 0.34) : C(1.6, 1, 0.55), dir); this.flash(p, 500 * k * k); this.shake = Math.max(this.shake, Math.min(1.4, 0.22 * k)); if (k > 2) this.cine.hit.w = Math.max(this.cine.hit.w, 0.07);
+  blast(p: THREE.Vector3, size: number, dir = V(0, 1, 0), smoke = true) { const k = size;  this.puffs.add({ kind: 3, p: p.clone(), life: 0.22, size: 7 * k, col: C(5, 3, 1.4) }); this.rings.add(p, 8 * k, 0.45, k > 2 ? C(0.8, 0.55, 0.34) : C(1.6, 1, 0.55), dir); this.flash(p, 500 * k * k); this.shake = Math.max(this.shake, Math.min(1.4, 0.22 * k)); if (k > 2) this.cine.hit.w = Math.max(this.cine.hit.w, 0.07);
     for (let i = 0; i < 13 * k; i++) this.puffs.add({ kind: 1, stretch: i % 3 ? 0 : 0.05, p: p.clone().add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(k * 0.8)), v: V(rnd(-1, 1), rnd(-0.4, 1.2), rnd(-1, 1)).multiplyScalar(rnd(2, 7.5) * k).addScaledVector(dir, rnd(0, 7) * k), life: rnd(0.6, 1.5) * (0.8 + k * 0.3), size: rnd(1.5, 3.4) * k * 0.9, grow: 1.1, drag: 2.6, up: 1.5, col: C(3.0, 2.4, 1.8) });
     if (smoke) for (let i = 0; i < 15 * k; i++) this.puffs.add({ p: p.clone().add(V(rnd(-1, 1), rnd(-0.5, 1), rnd(-1, 1)).multiplyScalar(k)), v: V(rnd(-1, 1), rnd(0, 1.4), rnd(-1, 1)).multiplyScalar(4 * k).addScaledVector(dir, rnd(0, 6) * k), life: rnd(2, 4.5), size: rnd(2, 4) * k * 0.95, grow: 2, drag: 1.8, up: 1.4, col: SMOKE, a: 0.85 });
     for (let i = 0; i < 26 * k; i++) this.puffs.add({ kind: 2, p: p.clone(), v: V(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).multiplyScalar(rnd(12, 24) * Math.sqrt(k)).addScaledVector(dir, rnd(0, 20)), life: rnd(0.5, 1.5), size: rnd(0.07, 0.15 + 0.03 * k), stretch: rnd(0.03, 0.09), up: -11, drag: 0.5, col: SPARK }); for (let i = 0; i < 7 * k; i++) this.bits.add(p, V(rnd(-1, 1), rnd(0.1, 1.2), rnd(-1, 1)).multiplyScalar(rnd(8, 17) * Math.sqrt(k)).addScaledVector(dir, rnd(0, 10)), rnd(0.3, 0.8) * Math.sqrt(k), rnd(1, 3)); }
@@ -96,7 +97,7 @@ export class View {
   private rate(k: string, r: number, dt: number) { const x = (this.carry.get(k) ?? 0) + r * dt, n = Math.floor(x); this.carry.set(k, x - n); return n; }
   frame(dt: number, dtReal: number, movers: Mover[]) {
     this.t += dt; const seen = new Set<number>();
-    for (const m of movers) { seen.add(m.id); const a = this.act(m), o = a.o, sp = m.v.length(), key = m.id + ''; o.position.copy(m.p); o.rotation.set(m.pitch, m.yaw, m.roll, 'YXZ'); const dir = sp > 0.1 ? m.v.clone().divideScalar(sp) : V(0, 0, 1);
+    for (const m of movers) { if (m.hidden) continue; seen.add(m.id); const a = this.act(m), o = a.o, sp = m.v.length(), key = m.id + ''; o.position.copy(m.p); o.rotation.set(m.pitch, m.yaw, m.roll, 'YXZ'); const dir = sp > 0.1 ? m.v.clone().divideScalar(sp) : V(0, 0, 1);
       for (const h of a.hots) { h.uHeat.value += (m.heat - h.uHeat.value) * Math.min(1, dtReal * 30); h.uDead.value += (m.dead - h.uDead.value) * Math.min(1, dtReal * 14); h.uDir.value.copy(dir); h.uT.value = this.t; }
       if (a.glow) { const u = (a.glow.material as THREE.ShaderMaterial).uniforms, R = m.kind === 'train' ? 7 : m.kind === 'airship' ? 26 : m.kind === 'ball' ? 1.5 : 5.5; a.glow.position.copy(m.p).add(V(0, m.kind === 'airship' ? 0 : 1.4, 0)); a.glow.scale.setScalar(R); u.uA.value = m.kind === 'airship' ? 0 : m.heat * (m.kind === 'train' ? 0.45 : 0.9) * (m.mark ? 0.3 : 1) + (m.mark ?? 0) * 0.16; u.uR.value = 0; u.uT.value = this.t * 3 + this.st.camera.position.x; if (this.ride && m.heat > 1) u.uA.value *= 0.3; a.glow.visible = u.uA.value + u.uR.value > 0.01; }
       if (a.halves && a.hole) { a.hit += dt; const k = Math.min(1, a.hit / 3.6), e = k * (2 - k) * 0.35 + k * k * 0.65, x0 = a.hole.x; a.halves.forEach((h, j) => { const s = j ? -1 : 1; h.rotation.z = -s * e * 0.62; h.position.set(x0 - x0 * Math.cos(h.rotation.z) + s * (0.6 + e * 7), -x0 * Math.sin(h.rotation.z) - e * 6, 0); hotOf(h)[0].uCut.value.x = x0 + s * Math.min(5, a.hit * 9); }); }
@@ -116,6 +117,15 @@ export class View {
   private ride: { p: THREE.Vector3; d: THREE.Vector3; t: number; leave: number; hold: number } | null = null; private look = V(); private eye = V(); private push = 0;
   /** follow a thrown thing with the eye for a moment, then come home */
   follow(p: THREE.Vector3, d: THREE.Vector3, leave: number, hold: number) { this.ride = { p, d: d.clone().normalize(), t: 0, leave, hold }; }
+  home() { this.ride = null; }
+  /** a fresh battle on the same field */
+  reset() { this.fires = []; this.ride = null; for (const a of this.acts.values()) { this.st.scene.remove(a.o); if (a.glow) this.st.scene.remove(a.glow); if (a.trail) this.st.scene.remove(a.trail.mesh); } this.acts.clear(); this.paneDmg.fill(0); for (const p of this.st.panes) { p.visible = true; (p.material as THREE.ShaderMaterial).uniforms.uDmg.value = 0; } for (const t of [this.ours, this.foes, this.folk]) t.reset(); this.st.tower.visible = true; if (this.breach) this.breach.visible = false; }
+  private breach: THREE.Mesh | null = null;
+  /** the gate goes: a hole full of daylight, and everything round it burning */
+  gateGone() {
+    if (!this.breach) { this.breach = new THREE.Mesh(new THREE.PlaneGeometry(34, 38), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 u; ${NOISE} void main(){ float r = length(u) + (n3(vec3(u * 3.0, 1.0)) - 0.5) * 0.5 + (n3(vec3(u * 11.0, 4.0)) - 0.5) * 0.18; float e = smoothstep(0.72, 0.62, r); float rim = exp(-pow((r - 0.70) / 0.045, 2.0)); gl_FragColor = vec4(vec3(2.6, 2.0, 1.4) * e + vec3(6.0, 2.0, 0.4) * rim, max(e, rim * 0.9)); }` })); this.breach.position.set(0, 15, -389); this.breach.renderOrder = 3; this.st.scene.add(this.breach); } this.breach.visible = true;
+    for (const [x, y, s] of [[0, 14, 5], [-16, 30, 4], [15, 26, 4], [-6, 40, 3.4]]) this.blast(V(x, y, -386), s, V(0, 0.4, 1)); for (const x of [-15, 14, -4]) this.fire(V(x, 24 + x, -388), 3.6, 60);
+  }
   get riding() { return !!this.ride && this.ride.t < this.ride.leave; }
   aimCamera(dtReal: number, calm = false) {
     const c = this.st.camera, R = this.ride; let k = 0; if (R && !calm) { R.t += dtReal; k = R.t < R.hold ? 1 : 0; if (R.t > R.hold + 2) this.ride = null; } this.push += (k - this.push) * (1 - Math.exp(-dtReal * (k ? 9 : 3.2))); const e = this.push * this.push * (3 - 2 * this.push);

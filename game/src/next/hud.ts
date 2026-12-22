@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // One 2D canvas, redrawn each frame from a plain state object. Sizes are in CSS pixels.
 export interface Threat { p: THREE.Vector3; eta: number; size: number }
 export interface Stroke { thumb: THREE.Vector2; charge: number; aim: THREE.Vector2 | null; src: { p: THREE.Vector3; label: string }; to: { p: THREE.Vector3; label: string } | null; hot: boolean }
-export interface HudState { panes: ArrayLike<number>; gate: number; threats: Threat[]; stroke: Stroke | null; refill: number; hint: { p: THREE.Vector3; text: string } | null; call: string; t: number }
+export interface HudState { panes: ArrayLike<number>; gate: number; threats: Threat[]; stroke: Stroke | null; refill: number; hint: { p: THREE.Vector3; text: string } | null; call: string; tip?: string; end?: { won: boolean; lines: string[]; k: number } | null; t: number }
 const GOLD = '#ffd9a0', WHITE = '#f3f6f8', RED = '#ff5a3c', DIM = 'rgba(200,216,228,0.28)', FONT = 'Deadstill,"Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif';
 const ease = (k: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
@@ -46,7 +46,11 @@ export class Hud {
     else if (s.refill < 0.995) { const w = 120; g.fillStyle = 'rgba(8,13,20,0.55)'; g.fillRect(W / 2 - 74, H - 58, 148, 34); this.text('POWER RETURNING', W / 2, H - 46, 13, 'rgba(226,242,255,0.95)', { sp: 1.4 }); g.fillStyle = 'rgba(8,13,20,0.55)'; g.fillRect(W / 2 - w / 2, H - 35, w, 6); g.fillStyle = '#d8efff'; g.fillRect(W / 2 - w / 2, H - 35, w * s.refill, 6); }
     if (s.hint && !S) { const p = this.at(s.hint.p), k = (t * 1.1) % 1; this.arc(p.x, p.y, 16 + k * 30, 0, 6.283, `rgba(255,255,255,${(1 - k) * 0.9})`, 3); this.arc(p.x, p.y, 15, 0, 6.283, 'rgba(255,255,255,0.95)', 2.5); this.text(s.hint.text, W / 2, H - 66, 28, WHITE, { w: 800, sp: 1 }); }
     // ---- one short line when something big lands ----
-    if (s.call !== this.call) { this.call = s.call; this.callAt = t; } const ca = t - this.callAt; if (this.call && ca < 2) { const k = ease(ca / 0.18), o = Math.min(1, (2 - ca) * 3); g.globalAlpha = o; const [a, b] = this.call.split('|'); this.text(a, W / 2, H * 0.80, 46 + (1 - k) * 26, WHITE, { w: 800, sp: 1.5 }); if (b) g.font = `600 19px ${FONT}`; if (b) { const w = g.measureText(b).width + 22; g.fillStyle = 'rgba(8,13,20,0.6)'; g.fillRect(W / 2 - w / 2, H * 0.80 + 18, w, 25); } if (b) this.text(b, W / 2, H * 0.80 + 30, 19, WHITE, { w: 600, sp: 0.6 }); g.globalAlpha = 1; }
+    if (s.call !== this.call) { this.call = s.call; this.callAt = t; } const ca = t - this.callAt; if (this.call && ca < 2 && !s.end) { const k = ease(ca / 0.18), o = Math.min(1, (2 - ca) * 3); g.globalAlpha = o; const [a, b] = this.call.split('|'); this.text(a, W / 2, H * 0.80, 46 + (1 - k) * 26, WHITE, { w: 800, sp: 1.5 }); if (b) g.font = `600 19px ${FONT}`; if (b) { const w = g.measureText(b).width + 22; g.fillStyle = 'rgba(8,13,20,0.6)'; g.fillRect(W / 2 - w / 2, H * 0.80 + 18, w, 25); } if (b) this.text(b, W / 2, H * 0.80 + 30, 19, WHITE, { w: 600, sp: 0.6 }); g.globalAlpha = 1; }
+    if (s.tip) this.text(s.tip, W / 2, H - 66, 28, WHITE, { w: 800, sp: 1 });
+    // ---- how it ended ----
+    if (s.end) { const e = s.end, k = ease(e.k / 0.5); g.globalAlpha = k; const sh2 = g.createLinearGradient(0, H * 0.42, 0, H); sh2.addColorStop(0, 'rgba(6,10,16,0)'); sh2.addColorStop(0.4, 'rgba(6,10,16,0.82)'); sh2.addColorStop(1, 'rgba(6,10,16,0.92)'); g.fillStyle = sh2; g.fillRect(0, H * 0.42, W, H * 0.58); const y0 = H * 0.66 + (1 - k) * 30; this.text(e.won ? 'THE GATE IS OPEN' : 'THE BRIDGE IS GONE', W / 2, y0, 44, e.won ? GOLD : WHITE, { w: 800, sp: 1 }); e.lines.forEach((l, i) => this.text(l, W / 2, y0 + 38 + i * 24, 19, 'rgba(225,234,241,0.92)', { sp: 0.4 }));
+      const by = H - 92; g.fillStyle = e.won ? GOLD : '#d8efff'; g.beginPath(); g.moveTo(W / 2 - 96, by - 26); g.lineTo(W / 2 + 104, by - 26); g.lineTo(W / 2 + 96, by + 26); g.lineTo(W / 2 - 104, by + 26); g.fill(); g.font = `800 28px ${FONT}`; g.fillStyle = '#0b0f15'; g.fillText('AGAIN', W / 2, by + 1); g.globalAlpha = 1; }
     void DIM;
   }
 }

@@ -9,6 +9,10 @@ export class Troop {
   ids: number[] = []; private at: Float32Array; private fly = new Map<number, Fly>();
   constructor(private crowd: Crowd, folk: Folk, public n: number, dress: Dress[]) { this.at = new Float32Array(n * 3); for (let i = 0; i < n; i++) this.ids.push(crowd.add(folk, dress.length ? dress[i % dress.length] : {})); }
   set(i: number, x: number, y: number, z: number, yaw: number, clip: Clip, time: number) { this.at[i * 3] = x; this.at[i * 3 + 1] = y; this.at[i * 3 + 2] = z; if (!this.fly.has(i)) this.crowd.set(this.ids[i], x, y, z, yaw, clip, time); }
+  /** one person is thrown away from p */
+  toss(i: number, p: THREE.Vector3, power: number) { if (this.fly.has(i)) return; const dx = this.at[i * 3] - p.x, dz = this.at[i * 3 + 2] - p.z, f = power * (0.55 + Math.random() * 0.6), a = Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.8; this.fly.set(i, { p: new THREE.Vector3(this.at[i * 3], this.at[i * 3 + 1] + 1, this.at[i * 3 + 2]), v: new THREE.Vector3(Math.cos(a) * f * 0.55, f, Math.sin(a) * f * 0.55), ax: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), w: 3 + Math.random() * 6, a: 0, t: 0, down: 0 }); }
+  /** back on their feet (someone new has taken the place) */
+  rise(i: number) { this.fly.delete(i); }
   /** everyone within r of p is thrown outward; returns how many */
   hurl(p: THREE.Vector3, r: number, power: number) {
     let k = 0; for (let i = 0; i < this.n; i++) { if (this.fly.has(i)) continue; const dx = this.at[i * 3] - p.x, dz = this.at[i * 3 + 2] - p.z, d = Math.hypot(dx, dz); if (d > r) continue; k++; const f = power * (1 - 0.6 * d / r) * (0.7 + Math.random() * 0.6), a = Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.8;
