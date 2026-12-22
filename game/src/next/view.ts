@@ -118,6 +118,8 @@ export class View {
   /** follow a thrown thing with the eye for a moment, then come home */
   follow(p: THREE.Vector3, d: THREE.Vector3, leave: number, hold: number) { this.ride = { p, d: d.clone().normalize(), t: 0, leave, hold }; }
   home() { this.ride = null; }
+  /** stay and look at one place from the front of it (the way a battle ends) */
+  hold(p: THREE.Vector3, back: THREE.Vector3) { this.ride = { p, d: V(0, 0, -1), t: 0, leave: 0, hold: 1e9 }; this.eye.copy(p).add(back); this.look.copy(p); }
   /** a fresh battle on the same field */
   reset() { this.fires = []; this.ride = null; for (const a of this.acts.values()) { this.st.scene.remove(a.o); if (a.glow) this.st.scene.remove(a.glow); if (a.trail) this.st.scene.remove(a.trail.mesh); } this.acts.clear(); this.paneDmg.fill(0); for (const p of this.st.panes) { p.visible = true; (p.material as THREE.ShaderMaterial).uniforms.uDmg.value = 0; } for (const t of [this.ours, this.foes, this.folk]) t.reset(); this.st.tower.visible = true; if (this.breach) this.breach.visible = false; }
   private breach: THREE.Mesh | null = null;

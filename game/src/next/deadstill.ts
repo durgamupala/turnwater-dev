@@ -20,7 +20,7 @@ const hear = () => {
     case 'pane': view.pane(e.i, e.dmg); break;
     case 'hurl': view.foes.toss(e.i, e.p, e.power); up[e.i] = 0; break;
     case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); break;
-    case 'gate': if (e.hp <= 0) view.gateGone(); break;
+    case 'gate': if (e.hp <= 0) { view.gateGone(); view.hold(V(0, 4, -398), V(10, 22, 150)); } break;
     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
     case 'call': call = e.text; callN++; break;
     case 'end': endAt = sim.real; if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
@@ -47,7 +47,7 @@ const frame = (dtReal: number) => {
   for (const b of sim.bodies) if (b.how === 'still' && !b.enemy && !b.mark && !b.slot && !b.pull && b.kind !== 'train') { b.heat = 0; const g = groundY(b.p.x, b.p.z) + (b.kind === 'boulder' ? 0.9 : 0.05); b.p.y += (g - b.p.y) * Math.min(1, dt * 8); }
   view.frame(dt, dtReal, sim.bodies);
   const v = sim.speed(), first = sim.steals === 0 && sim.bodies[0]?.kind === 'train', near = first && sim.bodies[0].p.z > -52;
-  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), threats: sim.threats().slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 44 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
+  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), threats: sim.threats().slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 34 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
     tip: S?.src && sim.steals === 1 ? (S.moved ? 'LET GO' : 'DRAG TO THE AIRSHIP') : undefined, end: endAt ? { won: sim.over === 'won', k: sim.real - endAt - 1.6, lines: sim.over === 'won' ? [`${sim.steals} steals in ${Math.round(sim.t)} seconds`, `${[...sim.panes].filter((p) => p < 1).length} of ${PANES} panes still standing`] : [`You held for ${Math.round(sim.t)} seconds`] } : null,
     stroke: S?.src ? { thumb: new THREE.Vector2(S.ax, S.ay + 70), charge: sim.charge, aim: new THREE.Vector2(S.ax, S.ay), src: { p: top(S.src), label: `${kmh(S.v0)}|${tons(S.mass)} taken` }, to: S.to ? { p: S.to === S.src ? S.src.p : top(S.to), label: `${kmh(v)}|${S.to === S.src ? 'send it back' : tons(S.to.mass) + ' ' + S.to.name}` } : S.src.kind === 'charge' ? { p: V(0, 2, -27), label: `${kmh(v)}|our line` } : null, hot: !!S.at || S.aim.distanceTo(GATE) < 1 } : null });
 };
