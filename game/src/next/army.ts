@@ -5,7 +5,8 @@ import { Troop } from './troop';
 // One-thumb army (from the Bannerfall test: 3 of 3 fresh judges read it in 5 s).
 //   Drag that starts on or near your own army: the banner marches the way the thumb moves (a floating stick), and the men follow.
 //   Let go: they halt and close into a spear square, which takes half damage.   Tap the banner: hold / march toggles.
-//   Anything else is not ours: input() returns false and the event goes on to whoever owns taps (Deadstill's stop and throw).
+//   The press is always passed on (input() returns false on pointerdown), so a tap on a bullet over our men still stops it; only the drag that follows,
+//   and a tap on the banner, are ours. Anything else: input() returns false and the event goes on to whoever owns taps (Deadstill's stop and throw).
 // The owner of the rules calls hit() for volleys and blasts, meet() for army against army, and reads targets() to aim.
 
 export type Ground = (x: number, z: number) => number;
@@ -43,12 +44,14 @@ export class Army {
     if (e.type === 'pointerdown') {
       if (this.down.id >= 0) return false;
       const near = this.near(px, py, camera, el.width, el.height); if (!near) return false;
-      this.down = { id: e.pointerId, x: px, y: py, t: performance.now(), moved: false, banner: near === 'banner' }; this.held = true; return true;
+      this.down = { id: e.pointerId, x: px, y: py, t: performance.now(), moved: false, banner: near === 'banner' }; this.held = true;
+      // the press itself is never ours: a tap on a bullet passing over our men must still reach stop-and-throw. Only the drag that follows is.
+      return false;
     }
     if (e.pointerId !== this.down.id) return false;
     const dx = px - this.down.x, dy = py - this.down.y, L = Math.hypot(dx, dy);
     if (e.type === 'pointermove') {
-      if (L > TAP_PX) this.down.moved = true; if (!this.down.moved) return true;
+      if (L > TAP_PX) this.down.moved = true; if (!this.down.moved) return false;
       // screen drag -> ground direction, in the camera's own frame
       camera.getWorldDirection(F); F.y = 0; F.normalize(); R.crossVectors(F, UP).normalize();
       V.copy(R).multiplyScalar(dx).addScaledVector(F, -dy); this.dir.set(V.x, V.z).normalize(); this.push = Math.min(1, L / STICK_PX);
@@ -56,6 +59,7 @@ export class Army {
     }
     if (e.type === 'pointerup' || e.type === 'pointercancel') {
       const tap = !this.down.moved && performance.now() - this.down.t < TAP_MS; this.down.id = -1; this.held = false; this.push = 0;
+      if (!this.down.moved && !this.down.banner) return false;   // a plain tap near our men: not ours
       if (tap && this.down.banner && this.mode === 'square') { this.mode = 'march'; this.onSquare?.(false); return true; }   // tap the banner: march on the way we face
       if (this.mode !== 'square') { this.mode = 'square'; this.onSquare?.(true); } return true;
     }
