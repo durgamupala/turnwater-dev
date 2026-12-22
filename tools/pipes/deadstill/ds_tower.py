@@ -314,7 +314,7 @@ def panel(o, eu, ev, ch, t=1., bands=None, turn=None, dbl=False):
         for i in range(nu):
             a = o + eu * i / nu + ev * j / nb; W = min(w / nu, C['mw']); u = ro(ch, W); H = C['m'] if h / nb > C['m'] * .5 else h / nb; tt = jit(t, .035)
             q = [a, a + eu / nu, a + eu / nu + ev / nb, a + ev / nb]; uv = [(u, 0), (u + W, 0), (u + W, H), (u, H)]; G.quad(q, uv, ch, tt)
-            if dbl: G.quad(q[::-1], uv[::-1], ch, tt * .8)
+            if dbl: k = unit(np.cross(eu, ev)) * .25; G.quad([p_ - k for p_ in q[::-1]], uv[::-1], ch, tt * .8)
 def box(c, size, ch='gir', t=1., rot=None, top=None, skip='', bot=None):
     """size along local x, y, z; faces named +x -x +y -y +z -z"""
     c = A(c, float); e = A(size, float) / 2; M = np.eye(3) if rot is None else rot; X, Y, Z = M[:, 0] * e[0], M[:, 1] * e[1], M[:, 2] * e[2]; t = jit(t)
@@ -394,6 +394,7 @@ def stump(p, eu, eo, y, ch, t, sd, dp=1.):          # the last courses of a pier
     for i in range(n):
         l = .4625 * (1 + int(R2[(sd * 37 + i * 13) % 500] * (5 if n > 1 else 2))); a, b = p + eu * i / n, p + eu * (i + 1) / n; dn = V(0, -l, 0); x0, x1 = u + w * i / n, u + w * (i + 1) / n
         G.quad([a + dn, b + dn, b, a], [(x0, C['m'] - l), (x1, C['m'] - l), (x1, C['m']), (x0, C['m'])], ch, t); G.quad([a + dn - e * dp, b + dn - e * dp, b + dn, a + dn], [(x0 % 20, 0), (x0 % 20 + 1, 0), (x0 % 20 + 1, 1.2), (x0 % 20, 1.2)], 'rub', .9)
+        if not LOD: G.quad([b + dn - e * dp, a + dn - e * dp, a - e * dp, b - e * dp], [(x0 % 20, 0), (x0 % 20 + 1, 0), (x0 % 20 + 1, l), (x0 % 20, l)], 'rub', .7)
         if not LOD: G.quad([a + dn, a, a - e * dp, a + dn - e * dp], [(x0 % 20, 0), (x0 % 20, l), (x0 % 20 + 1, l), (x0 % 20 + 1, 0)], 'rub', .8); G.quad([b + dn - e * dp, b - e * dp, b, b + dn], [(x0 % 20, 0), (x0 % 20, l), (x0 % 20 + 1, l), (x0 % 20 + 1, 0)], 'rub', .8)
 def ragged(s, us, ys, d, th, up=False, inner=0., ch='rub'):
     """the broken thickness of a wall along a cut line, and a strip of its inside face"""
@@ -409,7 +410,7 @@ def shield(s, u, y, d, w=2.3, h=1.9, dp=1.5):       # sloped armour housing roun
     G.quad(P1, [(q, .3), (q + 1.7, .3), (q + 1.7, 1.6), (q, 1.6)], 'pla', .95)
     for i in range(4): j = (i + 1) % 4; G.quad([P0[i], P0[j], P1[j], P1[i]], [(q, 0), (q + 2.2, 0), (q + 1.9, 1.5), (q + .3, 1.5)], 'pla', .9)
 def bar(a, b, r, o, t=.8):                          # flat bar seen from two sides, for rails, posts, rungs
-    e = unit(np.cross(b - a, o)) * r; q = ro('cab', 5); L = np.linalg.norm(b - a); Q = [a - e, b - e, b + e, a + e]; uv = [(q, 0), (q + L, 0), (q + L, .3), (q, .3)]; G.quad(Q, uv, 'cab', t); G.quad(Q[::-1], uv[::-1], 'cab', t * .8)
+    e = unit(np.cross(b - a, o)) * r; q = ro('cab', 5); L = np.linalg.norm(b - a); Q = [a - e, b - e, b + e, a + e]; uv = [(q, 0), (q + L, 0), (q + L, .3), (q, .3)]; G.quad(Q, uv, 'cab', t); k = unit(np.cross(Q[1] - Q[0], Q[2] - Q[0])) * .03; G.quad([p_ - k for p_ in Q[::-1]], uv[::-1], 'cab', t * .8)
 def rail(P, h=1.1, r=.045, t=.8):                   # handrail with posts; thin, so near only
     if LOD: return
     P = [A(p, float) for p in P]
@@ -676,11 +677,11 @@ def outside(lod):
     # red cloth: two on the front, one on each flank
     for s, u, yt, w, L, d in ((0, -1.6, 27.9, 3.1, 19., 10.35), (0, 8.0, 27.9, 3.1, 23., 10.5), (1, -8.1, 27.9, 3.1, 21., 10.5), (3, 8.1, 27.9, 3.1, 23., 10.5)):
         n, m = (3, 1) if lod else (7, 3); q = .1; tl = .5
-        def cl(i, j): v = i / n; x = j / m - .5; return fp(s, u + x * w * (1 - .05 * math.sin(v * 3)), yt - v * L - (R2[j + 500 + s * 5] * 1.5 if i == n and not lod else 0), d + .25 + .28 * math.sin(v * 7 + x * 5 + u) * v + .12 * math.sin(x * 12 + v * 3))
+        def cl(i, j): v = i / n; x = j / m - .5; return fp(s, u + x * w * (1 - .05 * math.sin(v * 3)), yt - v * L * 1. - (R2[j + 500 + s * 5] * 1.5 if i == n and not lod else 0), d + .62 + .26 * (1 + math.sin(v * 7 + x * 5 + u)) * v + .10 * math.sin(x * 12 + v * 3))
         for i in range(n):
             for j in range(m):
-                Q = [cl(i + 1, j), cl(i + 1, j + 1), cl(i, j + 1), cl(i, j)]; uv = [((i + 1) / n * 16, q + j / m * 3.), ((i + 1) / n * 16, q + (j + 1) / m * 3.), (i / n * 16, q + (j + 1) / m * 3.), (i / n * 16, q + j / m * 3.)]; G.quad(Q, uv, 'ban', 1.); G.quad(Q[::-1], uv[::-1], 'ban', .7) if not lod else 0
-        beam(fp(s, u - w / 2 - .3, yt, d + .25), fp(s, u + w / 2 + .3, yt, d + .25), .2, ch='tri')
+                Q = [cl(i + 1, j), cl(i + 1, j + 1), cl(i, j + 1), cl(i, j)]; uv = [((i + 1) / n * 16, q + j / m * 3.), ((i + 1) / n * 16, q + (j + 1) / m * 3.), (i / n * 16, q + (j + 1) / m * 3.), (i / n * 16, q + j / m * 3.)]; G.quad(Q, uv, 'ban', 1.); G.quad([p_ - BASIS[s][1] * .06 for p_ in Q[::-1]], uv[::-1], 'ban', .7) if not lod else 0
+        beam(fp(s, u - w / 2 - .3, yt, d + .62), fp(s, u + w / 2 + .3, yt, d + .62), .2, ch='tri')
 
 def crown(lod):
     n = 6 if lod else 12
@@ -717,6 +718,7 @@ def cull(g, bvh, cap):
     while a < len(sc) - 1:                          # the two halves of a quad live or die together
         if np.allclose(g.p[a][0], g.p[a + 1][0]) and np.allclose(g.p[a][2], g.p[a + 1][1]): sc[a] = sc[a + 1] = (sc[a] + sc[a + 1]) / 2 if min(sc[a], sc[a + 1]) + max(sc[a], sc[a + 1]) > 0 else 0; a += 1
         a += 1
+    ar = A([np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0])) / 2 for p in g.p]); solid = A([c in ('rub', 'room') for c in g.c]) & (ar > .25) | A([c == 'con' and (-62 < p[:, 1].mean() < -47 or p[:, 1].mean() < -75) for c, p in zip(g.c, g.p)]); sc[(solid | A([p[:, 1].max() > 95 for p in g.p])) & (sc > 0)] += 1e3     # broken faces and rooms: a missing one shows the sky
     seen = np.flatnonzero(sc > 0); lim = np.sort(sc[seen])[max(0, len(seen) - cap)] if len(seen) > cap else 0; keep = [a for a in seen if sc[a] > lim or lim == 0]
     print('built', len(g.p), 'visible', len(seen), 'kept', len(keep), 'cut below', round(float(lim), 4), 'm2')
     for l in ('p', 'n', 'uv', 'c', 't'): setattr(g, l, [getattr(g, l)[a] for a in keep])
