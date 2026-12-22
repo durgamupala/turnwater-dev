@@ -257,7 +257,7 @@ export class TimeFx {
     }
     this.motes.update(dt, t);
     // onset shock across the screen (0.35 s)
-    if (this.onsetT < 0.4) { this.onsetT += dt; const k = Math.max(0, 1 - this.onsetT / 0.35); T.frz.set(this.onsetUv.x, this.onsetUv.y, k * k, 0.04 + (1 - k) * 0.45); } else T.frz.set(0, 0, 0, 0);
+    if (this.onsetT < 0.3) { this.onsetT += dt; const k = Math.max(0, 1 - this.onsetT / 0.26); T.frz.set(this.onsetUv.x, this.onsetUv.y, k * k, 0.04 + (1 - k) * 0.32); } else T.frz.set(0, 0, 0, 0);
 
     // ---- rewind ----
     const rewinding = f ? (f.rewinding as number) >= 0 : false;
@@ -285,7 +285,7 @@ export class TimeFx {
     if (this.loopT >= 0) { this.loopT += dt; const lt = this.loopT; ghost = Math.max(ghost, 1 - sm(0.4, 1.0, lt));
       T.loop.set(Math.min(1, lt), this.loopC.x, this.loopC.y, Math.exp(-Math.pow((lt - 0.42) / 0.07, 2)));
       if (this.sil && this.silMat) { const cam = camera; this.sil.matrix.multiplyMatrices(cam.matrixWorld, this.silRel); this.sil.matrixWorldNeedsUpdate = true;
-        const U = this.silMat.uniforms; U.uE.value = E; U.uA.value = sm(0.18, 0.4, lt) * (1 - sm(0.75, 1.1, lt)); U.uFl.value = Math.exp(-Math.pow((lt - 0.45) / 0.08, 2)); U.uCut.value = sm(0.55, 1.1, lt);
+        const U = this.silMat.uniforms; U.uE.value = E; U.uA.value = sm(0.18, 0.4, lt) * (1 - sm(0.75, 1.1, lt)); U.uFl.value = 0.6 * Math.exp(-Math.pow((lt - 0.45) / 0.08, 2)); U.uCut.value = sm(0.55, 1.1, lt);
         if (lt > 0.55 && lt < 1.05) { const p = new THREE.Vector3().setFromMatrixPosition(this.sil.matrix);
           for (let i = 0; i < 3; i++) this.motes.add(p.x + (Math.random() - 0.5) * 0.5, p.y + Math.random() * 1.7, p.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3, 0.4 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 4, 0.6 + Math.random() * 0.4, 0, false); } }
       if (lt >= 1.15) { this.loopT = -1; this.clearSil(); } }

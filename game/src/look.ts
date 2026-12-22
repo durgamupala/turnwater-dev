@@ -54,7 +54,7 @@ const TIME_GLSL = /* glsl */ `
   uniform float uTOn, uTG; uniform vec4 uTR, uTD, uTL, uTF; uniform sampler2D tHist, tSnap;
   vec2 twA(){ return vec2(uRes.x / uRes.y, 1.0); }
   vec2 twRot(vec2 d, float a){ float c = cos(a), s = sin(a); return vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
-  vec3 twSep(vec3 c){ float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return vec3(l * 1.12 + 0.02, l * 0.93 + 0.01, l * 0.70); }
+  vec3 twSep(vec3 c){ float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); l = l * l * (3.0 - 2.0 * clamp(l, 0.0, 1.0)) * 0.6 + l * 0.4; return vec3(l * 1.12 + 0.015, l * 0.93 + 0.008, l * 0.68); }
   vec2 twWarp(vec2 uv){
     vec2 A = twA(); float z = 0.0;
     // freeze: one cold shock ring out from the frozen Hollow (a refraction, 0.35 s)
@@ -62,7 +62,7 @@ const TIME_GLSL = /* glsl */ `
     // rewind start: a ripple that runs inward, the wave of a moment going backwards
     if (uTR.z > 0.0) { vec2 d = (uv - 0.5) * A; float r = length(d); float g = exp(-pow((r - uTR.y) / 0.07, 2.0)); uv += d / max(r, 1e-4) / A * g * 0.03 * uTR.z; }
     // the snap at the rewind's end and the heartbeat: a small zoom punch about the centre
-    z += 0.05 * uTR.w + 0.016 * uTD.x * uTD.y;
+    z += 0.07 * uTR.w + 0.016 * uTD.x * uTD.y;
     // time loop: the live frame unwinds out of a vortex about the fallen body and eases to rest
     if (uTL.x >= 0.0) { float q = 1.0 - smoothstep(0.3, 1.0, uTL.x); vec2 d = (uv - uTL.yz) * A; float r = length(d);
       uv = uTL.yz + twRot(d, q * q * 0.55 * exp(-r * 2.5)) / A; z += 0.06 * q * q; }
@@ -89,7 +89,7 @@ const TIME_GLSL = /* glsl */ `
       o *= 1.0 - 0.5 * k * smoothstep(0.3, 0.85, r0);
     }
     if (uTR.z > 0.0) o += vec3(1.0, 0.8, 0.5) * exp(-pow((r0 - uTR.y) / 0.015, 2.0)) * 0.12 * uTR.z;
-    if (uTR.w > 0.0) o = mix(o, vec3(1.0, 0.95, 0.85), 0.22 * uTR.w * uTR.w);
+    if (uTR.w > 0.0) o = mix(o, vec3(1.0, 0.95, 0.85), 0.35 * uTR.w * uTR.w);
     // dying: colour drains, the edges close in time with a quickening heartbeat, and only the Rewind button keeps its warmth
     float dk = uTD.x;
     if (dk > 0.0) {
@@ -110,8 +110,9 @@ const TIME_GLSL = /* glsl */ `
       float bd = min(min(su.x, 1.0 - su.x), min(su.y, 1.0 - su.y)); float inb = step(0.0, bd);
       vec3 S = texture2D(tSnap, su).rgb; S = mix(S, twSep(S), 0.35 + 0.65 * e) * (1.0 + 0.5 * e);
       float a = inb * (1.0 - smoothstep(0.34, 0.5, t));
-      o = mix(o, S, a) + vec3(1.0, 0.85, 0.6) * inb * (1.0 - smoothstep(0.0, 0.004 / s, bd)) * (1.0 - smoothstep(0.3, 0.5, t)) * 0.9;
-      o += vec3(1.0, 0.86, 0.62) * uTL.w * (0.18 + 0.8 * exp(-r * r / 0.015));
+      S = mix(S, vec3(dot(S, vec3(0.3, 0.5, 0.2))) * vec3(1.0, 0.85, 0.62), 0.25) * mix(1.0, 0.8, smoothstep(0.6, 1.0, dot(S, vec3(0.33))));   // the snapshot's blown sky is held down
+      o = mix(o, S, a) + vec3(1.0, 0.85, 0.6) * inb * (1.0 - smoothstep(0.0, 0.004 / s, bd)) * (1.0 - smoothstep(0.3, 0.5, t)) * 0.7;
+      o += vec3(1.0, 0.86, 0.62) * uTL.w * (0.12 + 0.45 * exp(-r * r / 0.012));
     }
     return o;
   }`;
