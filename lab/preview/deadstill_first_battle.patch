@@ -1,0 +1,73 @@
+diff --git a/game/src/next/deadstill.ts b/game/src/next/deadstill.ts
+index bd8f2a6..7f7dbaf 100644
+--- a/game/src/next/deadstill.ts
++++ b/game/src/next/deadstill.ts
+@@ -10,8 +10,9 @@ import { world } from './world';
+ // The Deadstill page: the rules (sim.ts) drive the picture (view.ts, hud.ts). Nothing here decides anything.
+ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
+ const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam), snd = new Sound(), W = world(cam), rnd = (a: number, b: number) => a + Math.random() * (b - a);
+-let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, tries = 0; const up = new Uint8Array(FOES);
+-const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0); call = ''; endAt = 0; runP = 0; };
++let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, endT = 0, tries = 0; const up = new Uint8Array(FOES);
++let easy = true;   // until the first win
++const start = () => { if (sim?.over === 'won') easy = false; view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0, easy); call = ''; endAt = 0; runP = 0; };
+ const hear = () => {
+   for (const e of sim.events.splice(0)) switch (e.k) {
+     case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); snd.stopped((sim.stroke?.power ?? 0) > 1.2); break;
+@@ -26,7 +27,7 @@ const hear = () => {
+     case 'clang': view.clang(e.p); snd.clang(); break;
+     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
+     case 'call': call = e.text; callN++; break;
+-    case 'end': endAt = sim.real; snd.end(e.won); if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
++    case 'end': endAt = sim.real; endT = sim.t; snd.end(e.won); if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
+   }
+ };
+ const people = (dt: number) => {
+@@ -52,9 +53,9 @@ const frame = (dtReal: number) => {
+   for (const b of sim.bodies) if (b.how === 'still' && !b.enemy && !b.mark && !b.slot && !b.pull && b.kind !== 'train') { b.heat = 0; b.dead = b.p.z > -45 ? 0.45 : 0; const g = groundY(b.p.x, b.p.z) + (b.kind === 'boulder' ? 0.9 : 0.05); b.p.y += (g - b.p.y) * Math.min(1, dt * 8); }
+   view.frame(dt, dtReal, sim.bodies); snd.frame(sim);
+   const v = sim.speed(), first = sim.steals === 0 && sim.bodies[0]?.kind === 'train', near = first && sim.bodies[0].p.z > -52;
+-  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), stars: sim.stars, threats: (view.away && !S ? [] : sim.threats()).slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, ripe: eta < RIPE, hot: sim.hot(b), size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 34 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
++  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), stars: sim.stars, threats: (sim.over || (view.away && !S) ? [] : sim.threats()).slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, ripe: eta < RIPE, hot: sim.hot(b), size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 34 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
+     spot: S?.src ? sim.bodies.find((b) => b.kind === 'cart')?.p : undefined,
+-    tip: S?.src && sim.steals === 1 ? (S.moved ? 'LET GO' : 'DRAG TO THE AIRSHIP') : undefined, end: endAt ? { won: sim.over === 'won', k: sim.real - endAt - (sim.over === 'won' ? 3.2 : 1.6), lines: sim.over === 'won' ? [`${sim.steals} steals, ${sim.perfects} perfect, in ${Math.round(sim.t)} seconds`, `${sim.whole} of ${PANES} panes unbroken`] : [`You held for ${Math.round(sim.t)} seconds`] } : null,
++    tip: S?.src && sim.steals === 1 ? (S.moved ? 'LET GO' : 'DRAG TO THE AIRSHIP') : undefined, end: endAt ? { won: sim.over === 'won', k: sim.real - endAt - (sim.over === 'won' ? 3.2 : 1.6), lines: sim.over === 'won' ? [`${sim.steals} steals, ${sim.perfects} perfect, in ${Math.round(endT)} seconds`, `${sim.whole} of ${PANES} panes unbroken`] : [`You held for ${Math.round(endT)} seconds`] } : null,
+     stroke: S?.src ? { thumb: new THREE.Vector2(S.ax, S.ay + 70), charge: sim.charge, aim: new THREE.Vector2(S.ax, S.ay), src: { p: top(S.src), label: `${kmh(S.v0)}|${tons(S.mass)} taken` }, to: S.to ? { p: S.to === S.src ? S.src.p : top(S.to), label: `${kmh(v)}|${S.to === S.src ? 'send it back' : tons(S.to.mass) + ' ' + S.to.name}` } : S.src.kind === 'charge' ? { p: V(0, 2, -27), label: `${kmh(v)}|our line` } : null, hot: !!S.at || S.aim.distanceTo(GATE) < 1 } : null });
+ };
+ // ---------- touch ----------
+diff --git a/game/src/next/sim.ts b/game/src/next/sim.ts
+index 1d99a93..a438355 100644
+--- a/game/src/next/sim.ts
++++ b/game/src/next/sim.ts
+@@ -29,7 +29,8 @@ export class Sim {
+   /** how far our own line has run forward, and how fast */
+   run = 0; runV = 0; runTo = 0;
+   guns: Body[] = []; private id = 1; private group = 1; private beats: [number, () => void][]; private shot: { at: number; f: () => void } | null = null; private rand: () => number; private wave = 0;
+-  constructor(public w: World, public teach = true) {
++  /** easy: until a player has won once, their gate is softer and the bridge tougher */
++  constructor(public w: World, public teach = true, public easy = false) {
+     this.rand = w.random ?? Math.random; const put = (k: Kind, x: number, z: number, yaw: number, up = 0.05) => { const b = this.add(k, V(x, w.ground(x, z) + up, z)); b.yaw = yaw; b.how = 'still'; return b; };
+     this.train(); put('car', -8.5, -15, 0.75); put('boulder', 14, -17, 0, 0.9); put('crates', 8.5, -14, 0.4); put('gun', -13, -33, Math.PI + 0.3); put('car', 17, -31, -0.7); put('boulder', -16.5, -16, 2, 0.9); put('crates', -17, -40, 1); put('boulder', 11, -41, 1, 0.9); put('gun', 13, -52, Math.PI - 0.2); put('boulder', -11, -50, 1, 0.9);
+     const s = this.add('airship', V(-14, 58, -176)); s.yaw = -0.42; s.enemy = true; s.how = 'air'; s.r = 17;
+@@ -130,8 +131,8 @@ export class Sim {
+   private land(b: Body, p: THREE.Vector3) {
+     const A = (b as Body & { at?: Body | null }).at, E = b.energy, size = Math.min(5, Math.max(0.9, Math.pow(E / 1e6, 0.33))), dir = b.v.clone().normalize(), label = `${b.kind === 'ball' ? 'Their own volley' : tons(b.mass) + ' ' + b.name} at ${kmh(b.v.length())}`;
+     if (b.cold && (A?.kind === 'cart' || p.distanceTo(GATE) < 14)) { this.say({ k: 'clang', p: p.clone() }); if (b.kind === 'ball') { this.kill(b); return; } this.say({ k: 'call', text: 'IT BOUNCED|Wait longer: closer is hotter' }); b.how = 'fall'; b.heat = 0; b.goal = null; b.p.copy(p).addScaledVector(dir, -7); b.v.set((this.rand() - 0.5) * 12, 15, 26); return; }
+-    if (A?.kind === 'cart' && A.how !== 'dead') { const hit = Math.min(1, Math.sqrt(E / GATE_E) * 1.9); this.kill(A); this.cartAt = this.t + 5; this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 6)), size: 4.6 }); if (this.gate <= 0) this.end(true, label); else this.say({ k: 'call', text: `POWDER WAGON!|${label}` }); this.kill(b); return; }
+-    if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = Math.min(1, Math.sqrt(E * n / GATE_E) * 0.8 / n); this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: Math.max(2.5, size) }); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
++    if (A?.kind === 'cart' && A.how !== 'dead') { const hit = Math.min(1, Math.sqrt(E / (GATE_E * (this.easy ? 0.4 : 1))) * 1.9); this.kill(A); this.cartAt = this.t + 5; this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 6)), size: 4.6 }); if (this.gate <= 0) this.end(true, label); else this.say({ k: 'call', text: `POWDER WAGON!|${label}` }); this.kill(b); return; }
++    if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = Math.min(1, Math.sqrt(E * n / (GATE_E * (this.easy ? 0.4 : 1))) * 0.8 / n); this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: Math.max(2.5, size) }); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
+     this.say({ k: 'blast', p: p.clone().addScaledVector(dir, -1), size, dir: V(dir.x * 0.3, 0.6, dir.z * 0.3) });
+     if (A && A.how !== 'dead') {
+       if (A.kind === 'airship') { if (!A.open) { A.open = true; this.say({ k: 'opened', m: A, x: 3 }); this.chip(0.12); this.say({ k: 'call', text: `AIRSHIP DOWN|${label}` }); const s = 5.6; A.how = 'air'; A.g = 2.2; A.goal = null; A.v.copy(V(6, 6, 0)).sub(A.p).divideScalar(s); A.v.y += 1.1 * s; A.heat = 0; } else { this.kill(A); this.say({ k: 'blast', p: A.p.clone(), size: 5 }); } }
+@@ -142,8 +143,8 @@ export class Sim {
+   }
+   private toss(p: THREE.Vector3, r: number, power: number) { let n = 0; if (p.y > 16) return 0; for (let i = 0; i < FOES; i++) if (!this.fdead[i] && Math.hypot(this.fx[i] - p.x, this.fz[i] - p.z) < r) { this.fdead[i] = 0.001; this.say({ k: 'hurl', i, p: p.clone(), power }); n++; } return n; }
+   /** the bridge is hit at x: n panes each side of it lose `d` */
+-  private strike(x: number, n: number, d = 1) {
+-    const w = L_BR / PANES, c = Math.min(PANES - 1, Math.max(0, Math.floor((x + L_BR / 2) / w))), was = this.panes.slice(); let left = n === 0 ? d : n;
++  private strike(x: number, n: number, d = 1) { if (this.over === 'won') return;
++    const w = L_BR / PANES, c = Math.min(PANES - 1, Math.max(0, Math.floor((x + L_BR / 2) / w))), was = this.panes.slice(); let left = (n === 0 ? d : n) * (this.easy ? 0.45 : 1);
+     // the nearest glass still standing takes it, so no hit is ever wasted on a hole
+     for (let a = 0; a < PANES && left > 0.01; a++) for (const i of a ? [c - a, c + a] : [c]) if (i >= 0 && i < PANES && this.panes[i] < 1 && left > 0.01) { const q = Math.min(left, 1 - this.panes[i]); this.panes[i] += q; left -= q; if (this.panes[i] > 0.94) this.panes[i] = 1; if (n === 0) left = 0; }
+     let gone = 0; for (let i = 0; i < PANES; i++) { if (this.panes[i] !== was[i]) this.say({ k: 'pane', i, dmg: this.panes[i] }); if (this.panes[i] >= 1) gone++; } if (gone >= 9) this.end(false, '');

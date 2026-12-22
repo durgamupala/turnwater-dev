@@ -1,8 +1,8 @@
 // Shared by every test on the private preview page: loading picture, frame rate, a way back, and a readable message if a test stops.
 window.createImageBitmap = undefined;   // makes three.js read model textures through <img>, which the preview page's rules allow
-const realFetch = window.fetch.bind(window);   // the page host refuses .bin and .glb files, so they arrive as text (see build.sh)
+const realFetch = window.fetch.bind(window);   // the page host refuses .bin, .glb and .lod files, so they arrive as text (see build.sh)
 window.fetch = async (u, o) => {
-  const at = String(u?.url ?? u); if (!/\.(bin|glb)$/.test(at)) return realFetch(u, o);
+  const at = String(u?.url ?? u); if (!/\.(bin|glb|lod)$/.test(at)) return realFetch(u, o);
   const r = await realFetch(at + '.json'); if (!r.ok) return r; const [{ b64 }] = await r.json(), s = atob(b64); return new Response(Uint8Array.from(s, (c) => c.charCodeAt(0)));
 };
 (() => {

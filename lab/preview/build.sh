@@ -11,10 +11,10 @@ C
 mv "$OUT/deadstill/deadstill.html" "$OUT/deadstill/index.html"; mkdir -p "$OUT/deadstill/tex/pbr" "$OUT/art"
 cp -r "$DS/public/next" "$OUT/deadstill/"; # every ground texture the built game names, by its base name
 for f in "$DS"/public/tex/pbr/*_[dn].webp; do n=$(basename "$f"); if grep -q "${n%_?.webp}" "$OUT"/deadstill/assets/*.js; then cp "$f" "$OUT/deadstill/tex/pbr/"; fi; done
-# the page host refuses .bin and .glb files: they travel as text and shim.js turns them back
+# the page host refuses .bin, .glb and .lod files: they travel as text and shim.js turns them back
 python3 - "$OUT/deadstill/next" <<'P'
 import base64, glob, json, os, sys
-for f in glob.glob(sys.argv[1] + '/*.bin') + glob.glob(sys.argv[1] + '/*.glb'):
+for f in glob.glob(sys.argv[1] + '/*.bin') + glob.glob(sys.argv[1] + '/*.glb') + glob.glob(sys.argv[1] + '/*.lod'):
     json.dump([{'b64': base64.b64encode(open(f, 'rb').read()).decode()}], open(f + '.json', 'w')); os.remove(f)
 P
 rm "$OUT/deadstill/next/font/OFL.txt"
