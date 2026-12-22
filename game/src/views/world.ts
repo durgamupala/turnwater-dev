@@ -179,6 +179,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const e5 = q.get('ch') === 'e5' ? await GliderChapter.load(terrain, powers, () => sky.ev, look, renderer.domElement) : null; if (e5) { scene.add(e5.group); (window as any).__e5 = e5; if (trees?.cover) e5.treeAt = e5TreeAt(trees.cover); }
   // ?ch=f1: Season 0 rift "The Hollow Night" (fight the Hollow for the band's fire: STRIKE, FREEZE, REWIND, time loops)
   const f1 = f1q ? await FightChapter.load(terrain, () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
+  if (f1) void import('../fight/fightfx').then((m) => m.attachFightFx(f1, scene));   // hit feel: impacts, ash, ice, hurt, snatch (fight/fightfx.ts)
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
