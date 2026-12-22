@@ -23,5 +23,10 @@ def maps(objn,mat,nrm,rgh):
   if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value=float(os.environ.get('SPEC','.5'))
   print('MAPS',mat)
 maps('dress_body','skin.001',os.environ.get('BODY_NRM'),os.environ.get('BODY_RGH'))
+maps('david_scan','skin_scan',os.environ.get('SCAN_NRM'),os.environ.get('SCAN_RGH'))
+if os.environ.get('BACK_RGB'):
+  m=bpy.data.materials['back_skin']; nt=m.node_tree; b=[n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+  for l in list(b.inputs['Base Color'].links): nt.links.remove(l)
+  b.inputs['Base Color'].default_value=[float(x) for x in os.environ['BACK_RGB'].split(',')]+[1]; print('BACK set')
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_image_format='AUTO',export_jpeg_quality=92)
 print('WROTE',OUT)

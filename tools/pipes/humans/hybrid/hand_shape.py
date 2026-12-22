@@ -10,7 +10,7 @@ from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; E = os.environ.get
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A[0]); sc = bpy.context.scene
 for o in [o for o in sc.objects if o.name.startswith('Icosphere')]: bpy.data.objects.remove(o)
-arm = next(o for o in sc.objects if o.type == 'ARMATURE'); hb = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith('ama_hands'))
+arm = next(o for o in sc.objects if o.type == 'ARMATURE'); hb = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith(E('HSH_OBJ', 'ama_hands')))
 FING = ('index', 'middle', 'ring', 'pinky'); FAT = float(E('HSH_FAT', '1.25')); LEN = float(E('HSH_LEN', '.88'))
 CURL = [float(x) for x in E('HSH_CURL', '8,10,6').split(',')]; TC = [float(x) for x in E('HSH_TCURL', '0,4,6').split(',')]
 SIGN = float(E('HSH_SIGN', '1')); SPREAD = float(E('HSH_SPREAD', '.6')); TIPFAT = float(E('HSH_TIPFAT', '1.3'))

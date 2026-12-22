@@ -52,8 +52,8 @@ dlab=cv2.cvtColor(dt,cv2.COLOR_BGR2LAB).astype(np.float32)
 hm=np.median(dlab[Mh>0],0); print('hand med LAB',hm,hand.sum())
 tgt=ref.copy(); tgt[0]=ref[0]*E('HL','1.0'); tgt[1]=128+(ref[1]-128)*E('HA','.9'); tgt[2]=128+(ref[2]-128)*E('HB','1.0')
 # shift + local contrast (detail) boost
-lo=cv2.GaussianBlur(dlab,(0,0),6); det=dlab-lo
-newl=lo+(tgt-hm)+det*np.array([E('HDET','1.6'),1.2,1.2])
+lo=cv2.GaussianBlur(dlab,(0,0),6); b1=cv2.GaussianBlur(dlab,(0,0),1.5)
+newl=lo+(tgt-hm)+(b1-lo)*E('MID','.35')+(dlab-b1)*E('HDET','1.0')
 fm=cv2.GaussianBlur(Mh.astype(np.float32)/255,(0,0),2)[...,None]
 o2=np.clip(dlab*(1-fm)+newl*fm,0,255).astype(np.uint8)
 cv2.imwrite('/tmp/dv/body_fix.png',cv2.cvtColor(o2,cv2.COLOR_LAB2BGR))
