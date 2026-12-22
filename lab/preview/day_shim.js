@@ -5,7 +5,7 @@ window.createImageBitmap = undefined;   // makes three.js read model textures th
   const page = location.pathname.split('/').pop() + (/[?&]evening/.test(location.search) ? '?evening' : /[?&]day/.test(location.search) ? '?day' : ''), home = page.startsWith('day');
   let open = 0, seen = 0, done = 0, held = home ? null : []; tell('here');
   window.fetch = async (u, o) => {
-    const url = String(u?.url ?? u); if (!/\.(bin|glb|lod)$/.test(url)) return real(u, o); open++; seen++;
+    const url = String(u?.url ?? u); if (!/\.(bin|glb|lod|ktx2|wasm)$/.test(url)) return real(u, o); open++; seen++;
     try { const r = await real(url + '.json'); if (!r.ok) return r; const [{ b64 }] = await r.json(), s = atob(b64); return new Response(Uint8Array.from(s, (c) => c.charCodeAt(0))); } finally { open--; done++; if (parent !== window) parent.postMessage({ day: 'part', k: done / Math.max(seen, home ? 26 : 2) }, '*'); }
   };
   // the battle and the town do not start their clocks until their people have arrived

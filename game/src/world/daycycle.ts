@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import type { Sky, SkyTime } from '../look';
+import { part } from '../realframe';
 import { loadDomeSky, releaseDomeSky, type DomeSky, type SkyDome } from './skydome';
 
 // How a camera holds each sky (a photographer's exposure, not an auto-exposure that turns every hour into mid grey).
@@ -112,7 +113,7 @@ export class DayCycle {
     this.look = lerpLook(skyLook(a.name), skyLook(b.name), t);
     s.ev = Math.log2(Math.PI / Math.max(E * Math.sin(Math.max(0, THREE.MathUtils.degToRad(elDeg))) + skyE, 1e-4)) + this.look.bias;
     // night: the lamp becomes the moon (cool, low irradiance, soft shadows) so the ground reads by moonlight, not black
-    if (this.look.moon > E) { const m = this.look.moon; s.sun.intensity = m; s.sun.color.setRGB(0.72, 0.84, 1.0); s.sun.castShadow = true; }
+    if (this.look.moon > E) { const m = this.look.moon * (part('n') ? 3 : 1); s.sun.intensity = m; s.sun.color.setRGB(0.72, 0.84, 1.0); s.sun.castShadow = true; }
     s.data = { ...da, sun_azimuth_deg: THREE.MathUtils.radToDeg(az), sun_elevation_deg: elDeg, sun_irradiance_rgb: rgb, sky_irradiance_rgb: skyRgb };
     // probe + backdrop: re-filter when the blend moved by 1/48 (a few times per transition)
     if (this.dome) {

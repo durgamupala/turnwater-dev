@@ -1,0 +1,5 @@
+near.ktx2, wide.ktx2, relief.webp, plants.bin: made from KyFromAbove aerial survey tile N084E313 (2023, 3 inch), with its elevation model and lidar.
+Source: KyFromAbove, Commonwealth of Kentucky. https://registry.opendata.aws/kyfromabove  Licence: Public Domain with Attribution.
+Changes: resampled, recoloured, a few modern objects painted out, heights and plant positions derived from the lidar.
+bare.webp: drawn by our own script (tools/lab_drone/trees.py).
+basis_transcoder.js/.wasm: from three.js / Binomial Basis Universal, Apache 2.0.

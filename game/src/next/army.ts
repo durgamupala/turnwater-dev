@@ -113,6 +113,13 @@ export class Army {
   /** recruits join at p (they walk in from there) */
   join(k: number, p: THREE.Vector3) { let j = 0; for (let i = 0; i < this.troop.n && j < k; i++) if (!this.alive[i]) { this.troop.rise(i); this.alive[i] = true; this.sx[i] = p.x; this.sz[i] = p.z; j++; } return j; }
 
+  /** a new battle: every man back on his feet, in ranks at x, z */
+  reform(x: number, z: number, yaw = 0) {
+    this.pos.set(x, this.ground(x, z), z); this.yaw = yaw; this.mode = 'square'; this.held = false; this.push = 0; this.down.id = -1; this.vel.set(0, 0); this.carry = 0;
+    for (let i = 0; i < this.troop.n; i++) if (!this.alive[i]) { this.troop.rise(i); this.alive[i] = true; }
+    this.slots(); for (let i = 0; i < this.troop.n; i++) { this.sx[i] = this.tx[i]; this.sz[i] = this.tz[i]; this.vx[i] = this.vz[i] = 0; this.fy[i] = yaw; }
+  }
+
   get radius() { return Math.max(1.2, Math.sqrt(this.n) * SPACING * 0.62); }
 
   // --- inside ---

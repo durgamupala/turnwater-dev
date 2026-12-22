@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AIR, airGLSL, GRADE, NOISE, paintSky, seeded } from './cine';
+import { realDawn, realLeaf } from './realair';
 import { beam, box, cyl, join, part, solid } from './geo';
 import { rock, type Stage } from './stage';
 
@@ -77,7 +78,7 @@ function leafTex(kind: 0 | 1) {
 }
 const leafMat = (kind: 0 | 1) => { const m = new THREE.MeshStandardMaterial({ map: leafTex(kind), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9, vertexColors: true });
   // light comes through leaves: against the sun their edges burn gold
-  m.onBeforeCompile = (s) => { s.uniforms.uSunD = AIR.uAirSun; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunD;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 sd = normalize((viewMatrix * vec4(uSunD, 0.0)).xyz); float b = max(dot(normalize(vNormal), sd), 0.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.9, 1.15, 0.5) * b * b * 0.55; }'); }; m.customProgramCacheKey = () => 'leaf'; return m; };
+  m.onBeforeCompile = (s) => { s.uniforms.uSunD = AIR.uAirSun; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunD;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 sd = normalize((viewMatrix * vec4(uSunD, 0.0)).xyz); float b = max(dot(normalize(vNormal), sd), 0.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.9, 1.15, 0.5) * b * b * 0.55; }'); }; m.customProgramCacheKey = () => 'leaf'; realLeaf(m, kind); return m; };
 /** a crown of leaf cards inside an ellipsoid; the shading runs round the crown, not the card */
 function crown(R: () => number, n: number, rx: number, ry: number, rz: number, cy: number, size: number, col: number) {
   const gs: G[] = [], base = new THREE.Color(col), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -173,7 +174,7 @@ export function dawn(st: Stage, at = V(0, 0, 330)) {
   st.scene.background = sky.back; st.scene.environment = sky.env; st.scene.environmentIntensity = 0.8; c.sun.copy(st.sunDir);
   c.grade = GRADE({ exposure: 0.95, bloom: 0.5, threshold: 1.35, shafts: 0.5, shadow: new THREE.Color(0.86, 0.98, 1.14), light: new THREE.Color(1.08, 1.0, 0.88), sat: 1.12, contrast: 1.2, vignette: 0.3, grain: 0.025 });
   const L = st.sun, sc = L.shadow.camera; L.color.set(0xffc38a); L.intensity = 6.2; L.target.position.copy(at); L.position.copy(at).addScaledVector(st.lightDir, 300); sc.left = -120; sc.right = 120; sc.top = 75; sc.bottom = -75; sc.near = 60; sc.far = 560; sc.updateProjectionMatrix();
-  st.fill.color.set(0x9fbce0); st.fill.intensity = 1.15; st.fill.position.set(-30, 60, -60);
+  st.fill.color.set(0x9fbce0); st.fill.intensity = 1.15; st.fill.position.set(-30, 60, -60); realDawn(st, AIR, paintSky);
 }
 
 /** a flag that moves like cloth: seams, a device, a torn or cut edge. side 0 = ours, the bridge in its ring; 1 = theirs, the wheel */
@@ -188,7 +189,12 @@ export function flagCloth(w: number, h: number, side: 0 | 1): THREE.Mesh {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.32 });
   m.onBeforeCompile = (s) => { s.uniforms.uFt = flagT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFt;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; transformed.z += sin(p) * 0.34 * k + sin(p * 1.9 + uv.y * 2.0) * 0.10 * k; transformed.y -= k * k * ${(h * 0.14).toFixed(2)}; }`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; objectNormal = normalize(vec3(-cos(p) * 0.85 * k, 0.12, 1.0)); }'); }; m.customProgramCacheKey = () => 'flag' + h;
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 14, 3).translate(w / 2, 0, 0), m); o.castShadow = true; return o;
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 14, 3).translate(w / 2, 0, 0), m); o.castShadow = true;
+  if (new URLSearchParams(location.search).has('real')) {   // lab: the shadow waves with the cloth and hangs from a pole; the dye does not glow
+    m.emissiveIntensity = 0.12; m.color.setRGB(0.86, 0.82, 0.78); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5, side: THREE.DoubleSide });
+    d.onBeforeCompile = (s) => { s.uniforms.uFt = flagT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFt;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; transformed.x *= 0.72; transformed.z += sin(p) * 0.5 * k + sin(p * 1.9 + uv.y * 2.0) * 0.2 * k; transformed.y += sin(p * 0.8 + 1.0) * 0.22 * k - k * k * ${(h * 0.3).toFixed(2)}; }`); }; d.customProgramCacheKey = () => 'flagshadow' + h; o.customDepthMaterial = d;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 6.6, 5).translate(0, -2.9, 0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); pole.castShadow = true; o.add(pole); }
+  return o;
 }
 /** what a held shot shows: a cold ring turned to you, tight and bright */
 export function haloMat() {

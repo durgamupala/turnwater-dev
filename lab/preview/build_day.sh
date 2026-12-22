@@ -7,6 +7,7 @@ export default { base: './', publicDir: false, build: { target: 'es2022', assets
 C
 (cd "$G" && npx vite build --config .day.config.mjs --logLevel error); rm "$G/.day.config.mjs"
 mkdir -p "$OUT"/{next/font,scatter,tex/pbr,audio/music}; cp -r "$G/public/next/home" "$OUT/next/"; cp "$G"/public/next/{army.bin,loco.glb,jet.glb} "$OUT/next/"; cp "$G"/public/next/font/*.woff2 "$OUT/next/font/"
+mkdir -p "$OUT"/{film,basis}; cp "$G"/public/film/trees* "$OUT/film/"; cp "$G"/public/basis/* "$OUT/basis/"; cp "$G/public/next/kit.glb" "$OUT/next/"   # the painted trees and their unpacker, the wagons and crates
 if grep -q 'next/sfx' "$OUT"/assets/*.js; then cp -r "$G/public/next/sfx" "$OUT/next/"; fi
 for f in tree_small_02 shrub_02 shrub_04; do cp "$G/public/scatter/$f.glb" "$OUT/scatter/"; done; cp "$G/public/audio/music/valley.mp3" "$OUT/audio/music/"
 for f in "$G"/public/tex/pbr/*_[dn].webp; do n=$(basename "$f" .webp); if grep -q "$n" "$OUT"/assets/*.js; then cp "$f" "$OUT/tex/pbr/"; fi; done   # every ground picture the code names
@@ -14,7 +15,7 @@ cp "$R/lab/preview/day_shim.js" "$OUT/shim.js"
 python3 - "$OUT" "$R/lab/preview/day_shell.html" <<'P'
 import base64, glob, json, os, re, sys
 o, shell = sys.argv[1:]
-for f in [*glob.glob(o + '/**/*.glb', recursive=True), *glob.glob(o + '/**/*.bin', recursive=True)]: json.dump([{'b64': base64.b64encode(open(f, 'rb').read()).decode()}], open(f + '.json', 'w')); os.remove(f)
+for f in [*glob.glob(o + '/**/*.glb', recursive=True), *glob.glob(o + '/**/*.bin', recursive=True), *glob.glob(o + '/film/*.ktx2'), *glob.glob(o + '/basis/*.wasm')]: json.dump([{'b64': base64.b64encode(open(f, 'rb').read()).decode()}], open(f + '.json', 'w')); os.remove(f)
 for n in ('day', 'firefight', 'grow'):
     f = f'{o}/{n}.html'; s = open(f).read(); s = re.sub(r'(<title>)', lambda m: '<script src="shim.js"></script>' + m.group(1), s, count=1); assert 'shim.js' in s; open(f, 'w').write(s if s.lower().startswith('<!doctype') else '<!DOCTYPE html>' + s)
 js = lambda n: re.findall(r'assets/[\w.-]+\.js', open(f'{o}/{n}.html').read()); first = set(js('day')); nxt = [f for n in ('firefight', 'grow') for f in js(n) if f not in first] + ['next/army.bin.json']

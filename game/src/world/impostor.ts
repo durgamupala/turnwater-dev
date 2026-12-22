@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Sky } from '../look';
+import { part } from '../realframe';
 
 // Far trees as impostors baked AT LOAD from the scatter pipeline's own LOD0 tree (so they are that tree, seen from far):
 // the tree is drawn from N azimuths into an albedo atlas and a normal atlas (orthographic, alpha-cut leaves); each far
@@ -20,12 +21,12 @@ export class Impostor {
     this.u.tA.value = albedo; this.u.tN.value = normal; this.u.uSize.value.copy(size); this.u.uCentre.value.copy(centre);
     const m = new THREE.ShaderMaterial({ uniforms: this.u, fog: true, alphaToCoverage: true,   // MSAA scene target (look.ts samples 4): soft crown edges against the sky, not stair-steps
      
-      vertexShader: `uniform vec2 uSize, uCentre; varying vec2 vUv; varying float vA; varying float vYaw; varying float vDown;
+      vertexShader: `uniform vec2 uSize, uCentre; varying vec2 vUv; varying float vA; varying float vYaw; varying float vDown; ${part('i') ? 'varying vec4 vR;' : ''}
         #include <common>
         #include <fog_pars_vertex>
         void main() {
           vec3 P = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec3 X = (instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz; float s = length(X);
-          float yaw = atan(-X.z, X.x); vYaw = yaw;
+          float yaw = atan(-X.z, X.x); vYaw = yaw; ${part('i') ? 'vR = vec4(normalize(cameraPosition - P), fract(sin(dot(P.xz, vec2(12.9898, 78.233))) * 43758.5453));' : ''}
           vec3 c = P + s * vec3(cos(yaw) * uCentre.x + sin(yaw) * uCentre.y, 0.0, -sin(yaw) * uCentre.x + cos(yaw) * uCentre.y);   // crown centre (variant space offset, turned)
           vec3 to = cameraPosition - c; to.y = 0.0; to = normalize(to); vec3 right = vec3(to.z, 0.0, -to.x);
           vec3 w = c + right * (position.x * uSize.x * s) + vec3(0.0, position.y * uSize.y * s, 0.0);
@@ -36,7 +37,7 @@ export class Impostor {
           vUv = uv; vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D tA, tN; uniform vec3 uSunDir, uSunE, uSkyE; uniform float uLift; varying vec2 vUv; varying float vA; varying float vYaw; varying float vDown;
+      fragmentShader: `uniform sampler2D tA, tN; uniform vec3 uSunDir, uSunE, uSkyE; uniform float uLift; varying vec2 vUv; varying float vA; varying float vYaw; varying float vDown; ${part('i') ? 'varying vec4 vR;' : ''}
         #include <common>
         #include <fog_pars_fragment>
         vec4 view(sampler2D t, float k) { k = mod(k, ${N}.0); return texture2D(t, vec2((k + vUv.x) / ${N}.0, vUv.y)); }
@@ -53,6 +54,11 @@ export class Impostor {
           // 0.5: a crown shades its own inside (the real tree gets that from its shadow maps and AO, the card cannot); seen from above
           // the camera sees the lit outer leaves instead (aerial views read as black blobs at 0.5). Eye level: unchanged
           gl_FragColor = vec4(a.rgb * (uSunE * ndl + uSkyE) * mix(0.5, 1.0, up) * uLift / PI, cov);
+          ${part('i') ? `{ // ?real: a wood in sun is about a third as bright as the meadow, not a tenth: sun through the leaves, sky from
+            // above, the crown's own shade only low and inside, and every tree its own green
+            float hgt = smoothstep(0.05, 0.75, vUv.y), bk = max(0.0, -dot(vR.xyz, uSunDir)); vec3 alb = max(a.rgb, vec3(0.012, 0.02, 0.006)) * mix(vec3(0.75, 0.85, 0.8), vec3(1.2, 1.05, 0.75), vR.w); alb *= min(1.0, 0.11 / max(alb.g, 1e-4));
+            vec3 thr = alb * sqrt(alb / max(max(alb.r, alb.g), max(alb.b, 1e-4)));
+            gl_FragColor.rgb = (alb * (uSunE * ndl * 1.25 + uSkyE * (0.55 + 0.45 * n.y)) + thr * uSunE * (0.2 + 0.55 * bk * bk)) * mix(0.45, 1.0, hgt) * mix(1.0, 1.15, up) * uLift / PI; }` : ''}
           #include <fog_fragment>
         }` });
     this.u = m.uniforms; this.u.uLift = Impostor.lift; this.mesh = new THREE.InstancedMesh(g, m, cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
