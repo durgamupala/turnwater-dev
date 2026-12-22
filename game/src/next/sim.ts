@@ -73,7 +73,7 @@ export class Sim {
   centre(b: Body) { return b.p.clone().setY(b.p.y + (b.kind === 'train' ? 2.5 : b.kind === 'gun' ? 1 : 0)); }
   aim(x: number, y: number) {
     const S = this.stroke; if (!S) return; if (Math.hypot(x - S.x, y - S.y) > 9) S.moved = true; if (!S.src) { S.x = x; S.y = y; this.take(x, y); if (!S.src) return; } S.ax = x; S.ay = y - LIFT; if (!S.moved) return;
-    S.over = this.near(this.receivers(S.src), x, y, 30); const at = this.near(this.targets(), S.ax, S.ay, 42, 0), gate = this.w.project(GATE), gd = Math.hypot(gate.x - S.ax, gate.y - S.ay), ad = at ? Math.hypot(this.w.project(at.p).x - S.ax, this.w.project(at.p).y - S.ay) : 1e9;
+    S.over = this.near(this.receivers(S.src), x, y, 30); const at = this.near(this.targets(), S.ax, S.ay, this.steals < 2 ? 110 : 42, 0), gate = this.w.project(GATE), gd = Math.hypot(gate.x - S.ax, gate.y - S.ay), ad = at ? Math.hypot(this.w.project(at.p).x - S.ax, this.w.project(at.p).y - S.ay) : 1e9;
     if (gd < 32 && gd < ad) { S.at = null; S.aim.copy(GATE); } else if (at) { S.at = at; S.aim.copy(this.centre(at)); } else { S.at = null; S.aim.copy(this.w.ray(S.ax, S.ay)); }
   }
   speed(S = this.stroke) { if (!S || !S.src) return 0; if (S.to === S.src) return Math.max(70, S.v0); if (!S.to && S.src.kind !== 'charge') return 0; const m = S.to ? S.to.mass : OURS * 0.08; return Math.max(S.to ? 45 : 16, Math.min(S.to ? VMAX : 46, S.v0 * Math.sqrt(S.mass * S.power / m))); }
