@@ -116,7 +116,7 @@ export class FightChapter {
   private rec: Pose[] = []; private hist: { t: number; x: number; z: number; yaw: number; pitch: number; hp: number }[] = [];
   dying = -1; rewinding = -1; private rwFrom: { x: number; z: number; yaw: number; pitch: number } | null = null; private rwTo: typeof this.hist[0] | null = null;
   private hurtT = 9; stop = 0; private msgT = 0; private between = -1; private struckFlag = false;
-  private sides: THREE.Vector3[] = []; private start = new THREE.Vector3();
+  sides: THREE.Vector3[] = []; private start = new THREE.Vector3();
   ember = new THREE.Group(); emberHome = new THREE.Vector3(); emberBy: Unit | null = null; private emberBack = -1; private emberMat!: THREE.MeshBasicMaterial; private emberLight!: THREE.PointLight;
   private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; private lastDt = 1 / 60; finale = 0; dust = new Dust(); private motion!: GLTF;
   el: Record<string, HTMLElement> = {};
@@ -153,6 +153,7 @@ export class FightChapter {
     const hand = this.me.root.getObjectByName('hand_r'); if (this.axe && hand) { hand.add(this.axe);
       // t_man4: the people factory's solved grip for the Chop clip (22 Dec); other bodies keep the hand-set grip
       if (this.A.player.file === 't_man4.glb') { this.axe.position.set(-0.0729, 0.2416, 0.0458); this.axe.quaternion.set(0.6482, -0.2927, 0.6437, 0.2825); }
+      else if (this.A.player.hold) this.A.player.hold(this.me.root, this.axe);
       else { this.axe.position.set(0.02, 0.08, 0.02); this.axe.rotation.set(0, 0, Math.PI / 2); } }
     this.between = 2.4;   // the opening line waits for the first unpaused frame (the story card pauses the loop)
   }
@@ -461,8 +462,9 @@ export class FightChapter {
     const acts = u.acts ?? (u.acts = {}); let a = acts[name];
     if (!a) { const pz = u.root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = this.motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
       a = acts[name] = u.mixer.clipAction(combatClip(clip, pz / mz)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
-    const from = u.cur && u.cur !== a && u.cur.isRunning() ? u.cur : u.walk;
-    a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); a.crossFadeFrom(from, 0.08, false); u.cur = a; if (name === 'Fall') u.fall = a; return true;
+    // the same clip again starts over at full weight: fading it in from a walk already at 0 flashed the arms-out bind pose
+    const again = u.cur === a, from = u.cur ?? u.walk;   // a finished clip still holds its last frame, so it is what we fade from
+    a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); if (!again) a.crossFadeFrom(from, 0.08, false); u.cur = a; if (name === 'Fall') u.fall = a; return true;
   }
   private fallOn(u: Unit, speed = 1) { return this.oneShot(u, 'Fall', speed); }
   /** back to the walk loop from whatever one-shot is playing */
@@ -515,7 +517,7 @@ export class FightChapter {
     this.el.wave.textContent = this.started && !this.done ? this.A.hud?.(this) ?? `WAVE ${this.wave} OF ${this.A.waves.length}  \u00b7  ${left} HOLLOW` : '';
     this.el.hp.style.width = `${this.hp / PLAYER_HP * 100}%`; this.el.vig.style.opacity = String(Math.max(this.hurtT < 0.5 ? 1 - this.hurtT * 2 : 0, this.hp < 35 ? 0.5 : 0, this.dying >= 0 ? 0.9 : 0));
     this.el.loops.textContent = this.echoes.length ? `${this.echoes.length} PAST ${this.echoes.length === 1 ? 'LIFE' : 'LIVES'} FIGHTING WITH YOU` : '';
-    this.el.freeze.style.transform = (this.hintT > 0 && this.freezeCd <= 0) || this.slowT > 0 ? `scale(${1.12 + 0.1 * Math.sin(this.t * 16)})` : '';
+    this.el.freeze.style.transform = (this.hintT > 0 && this.freezeCd <= 0) || this.slowT > 0 || this.A.pulse?.(this) ? `scale(${1.12 + 0.1 * Math.sin(this.t * 16)})` : '';
     const cd = this.freezeCd / FREEZE_CD; this.el.freeze.style.background = cd > 0 ? `conic-gradient(rgba(10,20,28,.75) ${cd * 360}deg, rgba(60,110,170,.55) 0)` : 'rgba(60,110,170,.55)';
     this.el.freeze.style.opacity = cd > 0 ? '0.6' : '1';
     this.el.rewind.style.opacity = this.rewindCharge ? '1' : '0.3';

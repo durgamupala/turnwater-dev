@@ -18,7 +18,8 @@ export interface Arena {
   clamp?(p: THREE.Vector3, from?: THREE.Vector2): void;
   spawns: THREE.Vector3[]; waves: Spawn[][];
   ember: THREE.Vector3 | null; escape: number; // what Snatchers want (null = nothing to steal) and how far they must carry it
-  player: { file: string; weapon: string; weaponSize: number; dress?(root: THREE.Object3D): void };
+  player: { file: string; weapon: string; weaponSize: number; dress?(root: THREE.Object3D): void; hold?(root: THREE.Object3D, weapon: THREE.Object3D): void };
+  pulse?(f: FightChapter): boolean;            // FREEZE is the answer right now: its button beats
   leash?: { c: THREE.Vector3; r: number };     // the player stays within r of c (lifted while a Snatcher carries the ember)
   forgiving?: boolean;                         // true = falling always loops (never a lost fight)
   lines: { open: string; wave(n: number): string; held(n: number): string; spawned?(k: Kind, wave: number, nth: number): [string, number] | null; won: string[]; lost: string[] };
