@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, hookAir, Cine, Puffs, seeded } from './cine';
-import { wagonGeo } from './geo';
+import { loadKit } from './kit';
 import { Crowd } from './crowd';
-import { country, dawn } from './fields';
+import { country, dawn, night, streetLamps } from './fields';
 import { COMING, North } from './north';
 import { Stage } from './stage';
 
@@ -19,9 +19,10 @@ import { build, ground, hC, LOOK, on, STEELM, V, WIDE } from './town';
 // ---------- the page ----------
 const cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6))), st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, s = st.scene;
 cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoader()));
-dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on); s.add(land.group);
-/* in the day the town is the valley you see from your window: no fortress, no bridge, and their camp on the north hills */ const DAY = q.has('day'); if (DAY) st.bare();
-const puffs = new Puffs(1500, 1500); s.add(puffs.group); const north = DAY ? new North(puffs) : null, foe = gathering(); if (north) { north.bring(foe.kind, foe.day); s.add(north.root); }
+dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on, undefined, !q.has('day')); s.add(land.group);
+/* in the day the town is the valley you see from your window: no fortress, no bridge, and their camp on the north hills */ const DAY = q.has('day'); if (DAY) { st.bare(); night(st); }
+const puffs = DAY ? new Puffs(1500, 1500, new THREE.Color(0.12, 0.15, 0.24)) : new Puffs(1500, 1500); s.add(puffs.group);
+if (DAY) { /* smoke is dark at night; only fire shines */ const add = puffs.add.bind(puffs); puffs.add = (o) => add(o.kind ? o : { ...o, col: o.col!.clone().multiplyScalar(0.22) }); s.add(streetLamps(on)); } const north = DAY ? new North(puffs) : null, foe = gathering(); if (north) { north.bring(foe.kind, foe.day); s.add(north.root); }
 const FROM_SET = new Set<Site>(Object.values(FROM)), S = load(), fresh = caught().map((c) => FROM[c]).filter(Boolean); const queue: Site[] = []; const sites = new Map<Site, THREE.Object3D>();
 for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town' && !q.has('day') /* you woke up in it this morning */) queue.push(k); else S.built.push(k); }
 overnight(S); for (const k of S.fresh ?? []) if (!queue.includes(k)) queue.push(k); S.fresh = [];
@@ -38,7 +39,7 @@ let loco: THREE.Object3D | null = null, jet: THREE.Object3D | null = null;
     for (let i = 0; i < 160; i++) drill.push(crowd.add('soldier', { coat: i % 2 ? 0x5b6678 : 0x4b586c, gear: 0x5a4630 }));
   } catch (e) { console.warn(e); }
   try { const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const get = async (f: string, sc: number) => { const g = (await L.loadAsync('next/' + f)).scene; g.scale.setScalar(sc); g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; hookAir((o as THREE.Mesh).material as THREE.Material); } }); return g; };
-    const lo = await get('loco.glb', 1.55); const h = new THREE.Group(); lo.rotation.y = -Math.PI / 2; h.add(lo); for (let i = 1; i <= 4; i++) { const w = new THREE.Mesh(wagonGeo(i === 2 && S.built.includes('armoured')), STEELM); w.position.z = -i * 10.5; w.castShadow = true; h.add(w); } loco = h; s.add(h); h.visible = S.built.includes('rail');
+    const lo = await get('loco.glb', 1.55); const h = new THREE.Group(); lo.rotation.y = -Math.PI / 2; h.add(lo); const kit = await loadKit(); for (let i = 1; i <= 4; i++) { const k = i % 2 === 0 && S.built.includes('armoured') ? kit.gunwagon : kit.wagon, w = new THREE.Mesh(k.lod, k.mat()); w.position.z = -10.8 - (i - 1) * 9.1; w.castShadow = true; h.add(w); } loco = h; s.add(h); h.visible = S.built.includes('rail');
     const j = await get('jet.glb', 1); j.rotation.y = -Math.PI / 2; const jh = new THREE.Group(); jh.add(j); jet = jh; s.add(jh); jh.visible = S.built.includes('airfield'); } catch (e) { console.warn(e); }
 })();
 
@@ -53,9 +54,9 @@ const say = (a: string, b: string) => { cap.innerHTML = a ? `<div style="font:60
 const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   rail: '<path d="M8 30h32M12 24h24v-10h-6l-2-4h-12v14zM14 30v4M34 30v4" stroke="#fff" stroke-width="2.6" fill="none"/>',
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
-  air: '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
+  air: DAY ? '<path d="M3 9h42v3H3zM3 22h42v3H3zM10 12h1.6v10H10zM36.4 12H38v10h-1.6zM18 12h1.4v10H18zM28.6 12H30v10h-1.4z" fill="#fff"/><circle cx="24" cy="18" r="6" fill="#fff"/><path d="M23.2 4h1.6v28h-1.6z" fill="#f2b84b"/><path d="M19 24l-3 8M29 24l3 8" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="33" r="3" fill="#fff"/><circle cx="32" cy="33" r="3" fill="#fff"/>' : '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
-const DAYLINE: Record<Road, string> = { rail: 'Armour for your train. His first grab slips off.', powder: 'Guns on the wall, and a new card to strike with.', air: 'Your own flyers dive on him in battle.' };
+const DAYLINE: Record<Road, string> = { rail: 'Your train rakes their line at dawn, and his first grab slips off.', powder: 'Four guns fire over your men at dawn. A new card at the bridge.', air: 'Two flyers dive on their line, in the fields and at the bridge.' };
 const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, q.has('day') ? 'GOOD MORNING' : 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = q.has('day') ? 'day.html' : 'deadstill.html'; }); box2.append(go); };
 /** a touch moves on to the next thing that rises */
 addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });

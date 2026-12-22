@@ -149,6 +149,23 @@ export function country(y: Y, keep: (x: number, z: number) => boolean = () => fa
 /** the one sunrise: the battle, the town and the kitchen all wake under this sky */
 export const DAWN = { cool: new THREE.Color(0.20, 0.27, 0.38), warm: new THREE.Color(0.66, 0.31, 0.17), sky: { zenith: new THREE.Color(0.10, 0.20, 0.38), mid: new THREE.Color(0.30, 0.38, 0.52), low: new THREE.Color(0.66, 0.50, 0.42), glow: new THREE.Color(1.15, 0.55, 0.20), disc: new THREE.Color(48, 30, 15), cloudLit: new THREE.Color(1.35, 0.72, 0.46), cloudDark: new THREE.Color(0.17, 0.19, 0.28), cover: 0.6, seed: 8.6, scale: 0.8, ground: new THREE.Color(0.13, 0.115, 0.09) } };
 /** sunrise ahead of you as you look north from the town; call it before anything reads st.sunDir */
+/** gas lamps through the streets: a post, a bright glass and the warm pool it throws on the ground. Three draws */
+export function streetLamps(y: Y) {
+  const R = seeded(23), at: [number, number][] = []; for (let i = 0; i < 900 && at.length < 84; i++) { const x = (R() - 0.5) * 170, z = 78 + R() * 190; if (Math.abs(x) < 5 || at.some((p) => Math.hypot(p[0] - x, p[1] - z) < 13)) continue; at.push([x, z]); }
+  const o = new THREE.Group(), n = at.length, post = new THREE.InstancedMesh(cyl(0.07, 0.12, 4.6, 6), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.6 }), n), glass = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 5, 1.9), toneMapped: false }), n);
+  const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60, vertexShader: 'varying vec2 v; void main(){ v = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ float d = dot(v, v); gl_FragColor = vec4(vec3(0.26, 0.125, 0.042) * pow(max(0.0, 1.0 - d), 2.2), 1.0); }' }), n);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 0, 1), one = V(1, 1, 1); at.forEach(([x, z], i) => { const h = y(x, z), e = 2; post.setMatrixAt(i, M.makeTranslation(x, h + 2.3, z)); glass.setMatrixAt(i, M.makeTranslation(x, h + 4.7, z)); q.setFromUnitVectors(up, V(y(x - e, z) - y(x + e, z), 2 * e, y(x, z - e) - y(x, z + e)).normalize()); pool.setMatrixAt(i, M.compose(V(x, h + 0.12, z), q, one.clone().multiplyScalar(19))); });
+  for (const m of [post, glass, pool]) { m.frustumCulled = false; o.add(m); } pool.renderOrder = 3; return o;
+}
+/** the same valley by night: moonlight, and every window lit */
+export function night(st: Stage) {
+  const c = st.cine; st.sunDir.set(-0.42, 0.5, 0.75).normalize(); st.lightDir.set(-0.62, 0.62, -0.25).normalize();
+  AIR.uAirSun.value.copy(st.sunDir); AIR.uAirCool.value.setRGB(0.020, 0.034, 0.066); AIR.uAirWarm.value.setRGB(0.045, 0.062, 0.10);
+  const sky = paintSky(c.renderer, { sun: st.sunDir, zenith: new THREE.Color(0.006, 0.012, 0.032), mid: new THREE.Color(0.016, 0.030, 0.066), low: new THREE.Color(0.040, 0.058, 0.10), glow: new THREE.Color(0.05, 0.07, 0.11), disc: new THREE.Color(5, 5.6, 6.6), cloudLit: new THREE.Color(0.085, 0.11, 0.17), cloudDark: new THREE.Color(0.012, 0.018, 0.034), cover: 0.5, seed: 8.6, scale: 0.8, ground: new THREE.Color(0.012, 0.015, 0.024) });
+  st.scene.background = sky.back; st.scene.environment = sky.env; st.scene.environmentIntensity = 2.4; c.sun.copy(st.sunDir);
+  const L = st.sun; L.color.set(0x9db8e8); L.intensity = 3.4; L.position.copy(L.target.position).addScaledVector(st.lightDir, 300); st.fill.color.set(0x5f7fb8); st.fill.intensity = 0.5;
+  Object.assign(c.grade, { bloom: 0.7, threshold: 1.0, shafts: 0, sat: 1.05 });
+}
 export function dawn(st: Stage, at = V(0, 0, 330)) {
   const c = st.cine; st.sunDir.set(0.30, 0.135, 0.94).normalize(); st.lightDir.set(0.46, 0.36, 0.81).normalize(); st.far.visible = false;
   AIR.uAirSun.value.copy(st.sunDir); AIR.uAirCool.value.copy(DAWN.cool); AIR.uAirWarm.value.copy(DAWN.warm); AIR.uAirD.value.set(0.0015, 0.016, 0, 9);

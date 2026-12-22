@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { NOISE, hookAir } from './cine';
 import { box, cyl, join, part, solid } from './geo';
 import type { Body, Sim } from './sim';
@@ -16,7 +18,7 @@ const FAMILIES = 1.9, FIGURE = 2.1, RISE = 1.2, /** the train starts this far ou
 export class Figure {
   group = new THREE.Group(); private uT = { value: 0 }; private uK = { value: 0 }; private uFar = { value: 0 }; private tone = { value: V(0.05, 0.4, 1) }; private wool: THREE.MeshStandardMaterial[] = []; private rival = false;
   /** the same cloak on the other side: the rival's, blood red with an ember in the hand, and big enough to find from his enemy's gate */
-  foe(on: boolean) { if (on === this.rival) return; this.rival = on; this.wool[0].color.set(on ? 0x5a1a16 : 0x39424c); this.wool[1].color.set(on ? 0x3c100e : 0x2e3640); this.tone.value.set(...(on ? [1, 0.16, 0.07] : [0.05, 0.4, 1]) as [number, number, number]); this.light.color.set(on ? 0xff7a3c : 0x9fe0ff); (this.halo.material as THREE.ShaderMaterial).uniforms.uC.value.set(...(on ? [1.35, 0.5, 0.2] : [0.55, 0.9, 1.25]) as [number, number, number]); } private arm = new THREE.Group(); private palm = new THREE.Object3D(); private halo: THREE.Mesh; private light = new THREE.PointLight(0x9fe0ff, 0, 14, 1.8); private raise = 0;
+  foe(on: boolean) { if (on === this.rival) return; this.rival = on; this.dye(); this.wool[0].color.set(on ? 0x5a1a16 : 0x39424c); this.wool[1].color.set(on ? 0x3c100e : 0x2e3640); this.tone.value.set(...(on ? [1, 0.16, 0.07] : [0.05, 0.4, 1]) as [number, number, number]); this.light.color.set(on ? 0xff7a3c : 0x9fe0ff); (this.halo.material as THREE.ShaderMaterial).uniforms.uC.value.set(...(on ? [1.35, 0.5, 0.2] : [0.55, 0.9, 1.25]) as [number, number, number]); } private arm = new THREE.Group(); private palm = new THREE.Object3D(); private halo: THREE.Mesh; private light = new THREE.PointLight(0x9fe0ff, 0, 14, 1.8); private raise = 0;
   constructor() {
     const nu = 56, nv = 30, P: number[] = [], U: number[] = [], I: number[] = [];
     for (let j = 0; j <= nv; j++) { const v = j / nv, y = 1.52 - 1.36 * v, sh = ease(v / 0.13), fl = Math.pow(v, 1.5); for (let i = 0; i <= nu; i++) { const a = (i / nu) * Math.PI * 1.72 + Math.PI * 0.14, fold = 1 + 0.10 * fl * Math.sin(a * 11 + v * 2) + 0.05 * fl * Math.sin(a * 23), rx = (0.08 + 0.18 * sh + 0.17 * fl) * fold, rz = (0.08 + 0.08 * sh + 0.23 * fl) * fold; P.push(Math.sin(a) * rx, y - 0.05 * sh * Math.abs(Math.sin(a)), -Math.cos(a) * rz); U.push(i / nu, v); } }
@@ -42,6 +44,18 @@ export class Figure {
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: this.uT, uK: this.uK, uS: { value: 1 }, uC: { value: V(0.55, 0.9, 1.25) } }, vertexShader: 'varying vec2 u; uniform float uS; void main(){ u = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * uS; c.xyz *= 1.0 - 0.3 / max(1.0, length(c.xyz)); gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 u; uniform float uT, uK; uniform vec3 uC; void main(){ float r = length(u), a = atan(u.y, u.x); float ray = 0.6 + 0.4 * sin(a * 7.0 + uT * 2.0) * sin(a * 3.0 - uT * 1.3); float g = pow(max(0.0, 1.0 - r), 4.0) * 2.2 * ray + exp(-r * r * 90.0) * 6.0; gl_FragColor = vec4(uC * g * uK, 1.0); }' })); this.halo.renderOrder = 19;
     this.palm.add(this.halo, this.light); this.group.add(this.arm); this.group.position.copy(STAND); this.group.rotation.y = 0;
   }
+  private body: THREE.MeshStandardMaterial[] = [];
+  /** the sculpted hero takes the place of the drawn one, which stays if the file does not arrive */
+  async load() {
+    const gl = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('next/hero.glb'), m = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) { m.clipAction(gl.animations[0]).play(); m.update(0); }
+    let hand: THREE.Object3D | undefined; gl.scene.traverse((o) => { if (o.name === 'hand_r') hand = o; const me = o as THREE.Mesh; if (!me.isMesh) return; me.castShadow = true; me.frustumCulled = false; const mat = me.material as THREE.MeshStandardMaterial; if (mat.name !== 'hero') return;
+      mat.userData.air = true; mat.onBeforeCompile = (s) => { s.uniforms.uT = this.uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <project_vertex>', `{ float w = smoothstep(1.25, 0.15, transformed.y) * smoothstep(0.16, 0.34, length(transformed.xz)); w *= w; float q = transformed.x * 5.0 + transformed.z * 3.0; transformed.x += w * (0.05 * sin(uT * 3.6 + q) + 0.025 * sin(uT * 8.1 + q * 2.0)); transformed.z += w * 0.05 * sin(uT * 2.9 + q * 0.7); }\n#include <project_vertex>`); };
+      mat.customProgramCacheKey = () => 'hero'; hookAir(mat); this.body.push(mat); });
+    for (const c of this.group.children) if (c !== this.arm) c.visible = false; for (const c of this.arm.children) if (c !== this.palm) c.visible = false;
+    if (hand) { hand.add(this.palm); this.palm.position.set(0, 0.09, 0); } gl.scene.rotation.y = Math.PI; this.group.add(gl.scene); this.dye();
+  }
+  /** the bridge's cold grade pushes grey wool to bright blue, so the cloth is warmed to stay charcoal */
+  private dye() { for (const m of this.body) { if (this.rival) m.color.setRGB(2.1, 0.42, 0.34); else m.color.setRGB(1.45, 1.27, 1.08); } }
   /** the light in the hand, in the world */
   hand(to = V()) { return this.palm.getWorldPosition(to); }
   /** up: 0 arm down, 1 held out against what is coming; at: what the hand points to */
@@ -49,7 +63,7 @@ export class Figure {
     this.uT.value += dt; { /* from the far camera the one who matters stands taller than the crowd */ const k = Math.min(1, Math.max(0, (eye.distanceTo(this.group.position) - 7) / 40)); this.group.scale.setScalar(1 + k * (this.rival ? 3.4 : 1.15)); this.group.position.y = STAND.y; this.uFar.value = k; } this.raise += (up - this.raise) * (1 - Math.exp(-dt * 7)); this.uK.value += (power - this.uK.value) * (1 - Math.exp(-dt * 9));
     const s = this.arm.getWorldPosition(V()), d = at ? at.clone().sub(s).normalize() : V(0, 0.1, -1), k = this.raise; d.multiplyScalar(0.75).add(V(0.5, 0.5, 0)).normalize(); d.lerp(V(0.25, -1, 0.05).normalize(), 1 - k).normalize(); this.arm.quaternion.setFromUnitVectors(V(0, 1, 0), d);
     // seen from the far camera the light has to carry, close to it must not blind
-    const far = eye.distanceTo(s); (this.halo.material as THREE.ShaderMaterial).uniforms.uS.value = 0.35 + far * 0.022; this.light.intensity = this.uK.value * 9;
+    const far = eye.distanceTo(s); (this.halo.material as THREE.ShaderMaterial).uniforms.uS.value = 0.35 + far * 0.022; this.light.intensity = this.uK.value * 9; for (const m of this.body) m.emissive.setRGB(0.026, 0.026, 0.028).multiplyScalar(this.uFar.value * (this.rival ? 2 : 1));
   }
 }
 

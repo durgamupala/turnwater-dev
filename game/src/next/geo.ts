@@ -65,13 +65,6 @@ export function ramGeo() {
   for (const s of [-1, 1]) g.push(part(cyl(0.2, 0.2, 0.2, 10), 0x222222, { p: [s * 1.45, 1.75, 1.1], r: [Math.PI / 2, 0, 0] }), part(cyl(0.16, 0.16, 0.06, 10), LAMP, { p: [s * 1.45, 1.75, 1.22], r: [Math.PI / 2, 0, 0], emit: 6 }));
   return join(g);
 }
-/** an armoured wagon 9 m long, along z, on the rail at y = 0 */
-export function wagonGeo(gun = false) {
-  const g: G[] = [part(box(2.9, 0.35, 9), DARK, { p: [0, 0.95, 0] })]; for (const s of [-1, 1]) { g.push(part(box(0.18, 2.3, 8.7), STEEL, { p: [s * 1.42, 2.2, 0], r: [0, 0, s * 0.1] })); for (let i = 0; i < 4; i++) g.push(part(box(0.06, 0.28, 0.9), 0x0a0a0a, { p: [s * 1.53, 2.45, -3.2 + i * 2.15], emit: 0.25 })); g.push(part(box(0.08, 0.35, 8.8), RED, { p: [s * 1.5, 1.3, 0] })); for (const z of [-3.4, -2.2, 2.2, 3.4]) g.push(part(cyl(0.45, 0.45, 0.18, 12), 0x24262a, { p: [s * 0.95, 0.46, z], r: [0, 0, Math.PI / 2] })); }
-  for (const z of [-4.4, 4.4]) g.push(part(box(2.7, 2.3, 0.16), STEEL, { p: [0, 2.2, z] })); g.push(part(cyl(1.62, 1.62, 8.7, 10, true), 0x32363b, { p: [0, 2.7, 0], r: [Math.PI / 2, 0, 0], s: [0.86, 1, 0.48] }));
-  if (gun) { g.push(part(cyl(1.05, 1.25, 0.9, 10), 0x2c3035, { p: [0, 3.95, 0] }), part(cyl(0.16, 0.2, 4.4, 8), DARK, { p: [0, 4.2, 2.6], r: [Math.PI / 2 - 0.16, 0, 0] })); }
-  return join(g);
-}
 /** the war airship: a ribbed hull 1 unit = 1 m, nose along +x, 96 m long */
 /** an engine car: ribbed cowl, open intake, exhaust stubs, a four-bladed propeller pushing from behind */
 function nacelle(x: number, y: number, z: number): G[] {
@@ -103,8 +96,6 @@ export function gunGeo() {
   for (const s of [-1, 1]) g.push(part(new THREE.TorusGeometry(0.72, 0.1, 5, 16), 0x30241a, { p: [s * 0.95, 0.78, 0], r: [0, Math.PI / 2, 0] }), part(box(0.06, 1.3, 0.09), 0x30241a, { p: [s * 0.95, 0.78, 0] }), part(box(0.06, 0.09, 1.3), 0x30241a, { p: [s * 0.95, 0.78, 0] }), beam(new THREE.Vector3(s * 0.3, 0.9, -0.6), new THREE.Vector3(s * 0.95, 0.12, -3.0), 0.16, 0x2e3338)); void BRASS;
   return join(g);
 }
-/** a crate stack / wreck pile / sandbag run */
-export function cratesGeo() { const R = seeded(5), g: G[] = []; for (const [x, y, z, s] of [[-0.8, 0.65, 0, 1.3], [0.7, 0.6, 0.2, 1.2], [-0.1, 1.85, 0.1, 1.15], [0.2, 0.5, 1.4, 1]]) { const r = (R() - 0.5) * 0.5; g.push(part(box(s, s, s), 0x7a6448, { p: [x, y, z], r: [0, r, 0] })); for (const a of [0, 1, 2, 3]) { const t = r + a * Math.PI / 2, c = Math.cos(t), q = Math.sin(t), o = s * 0.5; g.push(part(box(s * 1.18, s * 0.1, 0.07), 0x5a452e, { p: [x + q * o, y, z + c * o], r: [0, t, 0.72] }), part(box(s * 0.12, s, s * 0.12), 0x4a3826, { p: [x + q * o + c * o, y, z + c * o - q * o], r: [0, t, 0] })); } for (const k of [-1, 1]) g.push(part(box(s * 1.04, 0.12, s * 1.04), 0x3d2e1c, { p: [x, y + k * s * 0.42, z], r: [0, r, 0] })); } return join(g); }
 export function sandbagGeo(n = 9) { const R = seeded(9), g: G[] = []; const bag = new THREE.SphereGeometry(0.5, 7, 5); for (let r = 0; r < 3; r++) for (let i = 0; i < n - r; i++) g.push(part(bag, new THREE.Color(0x6f6552).multiplyScalar(0.75 + R() * 0.4), { p: [(i - (n - r) / 2) * 0.86 + 0.43, 0.2 + r * 0.32, (R() - 0.5) * 0.12], s: [0.95, 0.42, 0.62], r: [0, (R() - 0.5) * 0.3, 0] })); return join(g); }
 export function treeGeo(seed: number) { const R = seeded(seed), g: G[] = []; const grow = (a: THREE.Vector3, d: THREE.Vector3, l: number, w: number, n: number) => { const b = a.clone().addScaledVector(d, l); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)), m = a.clone().add(b).multiplyScalar(0.5); g.push(part(cyl(w * 0.6, w, l * 1.05, 5), 0x1a1613, { p: [m.x, m.y, m.z], r: [e.x, e.y, e.z] })); if (n <= 0) return; for (let i = 0; i < (n > 2 ? 3 : 2); i++) grow(b, d.clone().add(new THREE.Vector3(R() - 0.5, R() * 0.35, R() - 0.5).multiplyScalar(1.5)).normalize(), l * (0.55 + R() * 0.25), w * 0.55, n - 1); }; grow(new THREE.Vector3(), new THREE.Vector3((R() - 0.5) * 0.3, 1, (R() - 0.5) * 0.3).normalize(), 3, 0.32, 3); return join(g); }
 

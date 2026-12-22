@@ -14,7 +14,7 @@ const today = mem('day.now');
 if (mode === 'evening' && today) { mem('day.last', today); mem('day.bridges', String(today === 'bridge' ? Number(mem('day.bridges') ?? 0) + 1 : 0)); mem('day.now', ''); }
 const fought = (() => { try { return today === 'bridge' ? JSON.parse(mem('day.bridge') ?? 'null') as { name: string; broke: boolean } | null : null; } catch { return null; } })();
 const foe = next(), first = !mem('day.last'), bridge = q.has('bridge') || bridgeNext(), made = mode === 'morning' ? dawnDone() : null;
-const READY: Record<string, string> = { jets2: 'Your biplanes flew at dawn. They fight beside you today.', battery: 'Your guns stand on the wall. You can strike with them today.', armoured: 'Your train wears steel plates. His first grab will slip off.' };
+const READY: Record<string, string> = { jets2: 'Your biplanes flew at dawn. They fight beside you today.', battery: 'Your guns are ready. You can strike with them today.', armoured: 'Your train wears steel plates. His first grab will slip off.' };
 
 await day.ready;
 if (mode === 'evening') {

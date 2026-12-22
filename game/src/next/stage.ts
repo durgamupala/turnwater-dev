@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AIR, NOISE, Cine, GRADE, airGLSL, airOn, hookAir, installAir, paintSky, seeded } from './cine';
-import { beam, box, bridgeRig, bridgeSteel, cratesGeo, cyl, breachGeo, fortressGeo, join, part, sandbagGeo, solid, towerGeo, treeGeo, airshipGeo, LAND } from './geo';
+import { beam, box, bridgeRig, bridgeSteel, cyl, breachGeo, fortressGeo, join, part, sandbagGeo, solid, towerGeo, treeGeo, airshipGeo, LAND } from './geo';
 
 // The Deadstill gorge: a glass bridge over the drop, the valley floor behind it narrowing to a fortress, a low sun in the dust.
 export const L_BR = 90, W_BR = 9, PANES = 12;
@@ -114,7 +114,7 @@ export class Stage {
       const far = solid({ rough: 0.8, metal: 0.1, wear: 0.4, emit: new THREE.Color(0.7, 0.62, 0.5) }); for (const [x, z, h, w, k] of [[-70, -520, 190, 30, 2], [-20, -600, 120, 26, 3], [176, -640, 210, 32, 4], [140, -500, 120, 28, 5], [-130, -560, 130, 30, 6], /* behind the bridge: the city they are running to */ [-58, 300, 268, 40, 3], [34, 340, 326, 46, 2], [104, 280, 246, 40, 5], [-120, 360, 300, 46, 4]] as const) { const m = new THREE.Mesh(towerGeo(h, w, k), far); m.position.set(x, z > 0 ? -150 : 0, z); (z > 0 ? this.far : this.lines[0]!).add(m); } s.add(this.far, this.lines[0]!); }
     // low dust: soft lit sheets lying in the valley and rising from the gorge
     { const g = new THREE.PlaneGeometry(1, 1); for (const [x, y, z, w, h, a] of [[0, 3, -86, 130, 13, 0.22], [-10, 5, -150, 190, 20, 0.3], [20, 7, -240, 260, 28, 0.4], [0, 10, -340, 320, 40, 0.5], [0, -24, 8, 120, 34, 0.5], [0, -36, 14, 120, 40, 0.75]] as const) { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...AIR, uT: { value: 0 }, uA: { value: a }, uZ: { value: z } }, vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: `varying vec2 vU; varying vec3 vP; uniform float uT, uA, uZ; ${airGLSL} ${NOISE} void main(){ vec2 p = vP.xy; float n = fbm(vec3(p.x * 0.028 + uT * 0.035, p.y * 0.07 - uT * 0.012, uZ + uT * 0.03)); float e = smoothstep(0.0, 0.3, vU.x) * smoothstep(1.0, 0.7, vU.x) * smoothstep(0.0, 0.35, vU.y) * smoothstep(1.0, 0.35, vU.y); vec3 V = normalize(vP - cameraPosition); gl_FragColor = vec4(airCol(V) * (0.8 + n * 0.7), uA * e * smoothstep(0.28, 0.72, n)); }` }); const p = new THREE.Mesh(g, m); p.position.set(x, y, z); p.scale.set(w, h, 1); p.renderOrder = 5; this.mist.push(p); s.add(p); } }
-    airOn(s); s.updateMatrixWorld(true); this.fit(); addEventListener('resize', () => this.fit()); void cyl; void hookAir; void cratesGeo;
+    airOn(s); s.updateMatrixWorld(true); this.fit(); addEventListener('resize', () => this.fit()); void cyl; void hookAir;
   }
   private steel!: THREE.Object3D;
   /** only the land itself: no fortress, bridge or far city, for pages that are about the valley behind it */
