@@ -62,6 +62,50 @@ export const TAP_SEND: Plan[] = [
   { name: 'Tower gamble', gate: 1, beats: [...wing(3, 4, 0.4), [6, 'train'], [8, 'tower'], ...wing(14, 7, 0.3), [18, 'train'], [20, 'tower'], ...wing(25, 8, 0.3)] },
 ];
 
+/* ---- plans 4 to 10 for the tap control: the same ladder, each with ONE new idea a player can see. No gap over ~3 s after the first 5 s; volleys only as extra pressure ---- */
+const pair = (at: number): [number, Card, number?][] => [[at, 'jet', 1], [at, 'jet', -1]];
+/** the same plan, played faster: every card after the first 3 s comes sooner by this factor */
+const tempo = (p: Plan, c: number): Plan => ({ ...p, gate: GATES[p.name] ?? p.gate, beats: p.beats.map(([t, k, x]) => [t < 3 ? t : 3 + (t - 3) * c, k, x] as [number, Card, number?]) });
+/** their gate gets stronger up the ladder, so a round can't be won by throwing everything at it early */
+export const GATES: Record<string, number> = { Pincer: 1.5, 'Iron column': 1.6, 'Falling tower': 1.8, 'Airship siege': 2, 'Human wave': 2.1, Feint: 2.3, 'Last stand': 2.5, Crossfire: 1.6, 'Sky falls': 2, March: 1.3, 'Rail and boot': 1.7, Unstoppable: 2.2 };
+export const TEMPO: Record<string, number> = { Pincer: 0.5, 'Iron column': 0.5, 'Falling tower': 0.48, 'Airship siege': 0.45, 'Human wave': 0.45, Feint: 0.4, 'Last stand': 0.38, Crossfire: 0.55, 'Sky falls': 0.45, March: 0.7, 'Rail and boot': 0.5, Unstoppable: 0.42 };
+const LADDER0: Plan[] = [
+  /* 4: jets come from both sides at once, so you have to choose which to catch first */
+  { name: 'Pincer', gate: 1, beats: [...pair(3), [5, 'charge'], ...pair(7), [9, 'train'], ...pair(11), [13, 'charge'], ...pair(15), [17, 'volley'], ...pair(18), [20, 'train'], ...pair(22), [24, 'charge'], ...pair(26), ...pair(28)] },
+  /* 5: trains nose to tail. Stop the first and the second smashes into it (the dead train is a wall) */
+  { name: 'Iron column', gate: 1, beats: [[3, 'train'], [5.5, 'train'], ...wing(8, 3, 0.6), [11, 'train'], [13.5, 'train'], [15, 'charge'], ...wing(17, 4, 0.5), [20, 'train'], [22.5, 'train'], ...wing(24, 5, 0.45), [27, 'train'], [29.5, 'train']] },
+  /* 6: a tower falls on you, twice. Catch it and it is the biggest thing you will ever throw */
+  { name: 'Falling tower', gate: 1, beats: [...wing(3, 3, 0.6), [6, 'charge'], [8, 'tower'], ...wing(11, 4, 0.5), [14, 'train'], [16, 'charge'], ...wing(18, 5, 0.45), [21, 'tower'], ...wing(24, 6, 0.4), [27, 'train']] },
+  /* 7: his airship hangs over you dropping bombs: bring it down or it keeps coming */
+  { name: 'Airship siege', gate: 1, beats: [[3, 'bombs'], ...wing(4, 3, 0.6), [6, 'bombs'], [8, 'charge'], [9, 'bombs'], ...wing(10, 4, 0.5), [12, 'bombs'], [14, 'train'], [15, 'bombs'], ...wing(17, 5, 0.45), [18, 'bombs'], [21, 'bombs'], [22, 'charge'], ...wing(23, 5, 0.4), [24, 'bombs'], [27, 'bombs']] },
+  /* 8: three battalions at a run, one behind the other; jets cover them */
+  { name: 'Human wave', gate: 1, beats: [[3, 'charge'], ...wing(4, 3, 0.6), [6.5, 'charge'], ...wing(8, 3, 0.5), [10, 'charge'], [12, 'train'], ...wing(13, 4, 0.45), [16, 'charge'], [18.5, 'charge'], ...wing(20, 5, 0.4), [22, 'charge'], [24, 'train'], ...wing(25, 6, 0.36), [28, 'charge']] },
+  /* 9: a decoy. A flight of jets from one side while a train comes on the other */
+  { name: 'Feint', gate: 1, beats: [...wing(3, 2, 0.6), [3.2, 'jet', 1], [3.9, 'jet', 1], [4.6, 'train'], [7, 'charge'], [8, 'jet', -1], [8.6, 'jet', -1], [9.2, 'jet', -1], [10, 'train'], ...pair(13), [14, 'charge'], [16, 'jet', 1], [16.5, 'jet', 1], [17, 'train'], ...wing(19, 6, 0.4), [22, 'charge'], [23, 'train'], ...pair(25), [27, 'tower']] },
+  /* 10: his last stand, everything at once */
+  { name: 'Last stand', gate: 1, beats: [...pair(3), [3.5, 'train'], [4, 'charge'], [6, 'volley'], ...pair(8), [9, 'tower'], [11, 'charge'], [11.5, 'train'], ...pair(13), [15, 'bombs'], ...wing(16, 6, 0.35), [19, 'train'], [19.5, 'charge'], ...pair(21), [22, 'tower'], [24, 'volley'], ...wing(25, 8, 0.3), [28, 'charge'], [28.5, 'train']] },
+];
+export const LADDER: Plan[] = [...TAP, ...LADDER0.map((p) => tempo(p, TEMPO[p.name] ?? 1))];
+
+/* ---- two more rivals, each with a style you can see coming (ours, labelled so) ---- */
+export const RIVALS_TAP: Rival[] = [
+  { id: 'iron_marshal', name: 'The Iron Marshal', ours: true, tag: 'Practice rival, played by the game', motto: 'Every gun I own is pointed at your bridge.', skill: 0.5, late: 0.3, plans: LADDER },
+  { id: 'sky_admiral', name: 'The Sky Admiral', ours: true, tag: 'Practice rival, played by the game', motto: 'Nothing I send touches the ground.', skill: 0.55, late: 0.3,
+    /* air: jets, bombs, towers; no trains */
+    plans: ([
+      { name: 'Contrails', gate: 1, beats: [...wing(3, 4, 0.6), [6, 'bombs'], ...wing(8, 5, 0.5), [11, 'bombs'], ...wing(13, 6, 0.45), [17, 'bombs'], ...wing(19, 6, 0.4), [23, 'bombs'], ...wing(25, 7, 0.38)] },
+      { name: 'Crossfire', gate: 1, beats: [...pair(3), ...pair(5), [6, 'bombs'], ...pair(8), ...pair(10), [11, 'bombs'], ...pair(13), ...pair(15), [16, 'bombs'], ...pair(18), ...pair(20), [21, 'bombs'], ...pair(23), ...pair(25), [26, 'bombs'], ...pair(28)] },
+      { name: 'Sky falls', gate: 1, beats: [...wing(3, 4, 0.5), [6, 'tower'], ...pair(9), [10, 'bombs'], ...wing(12, 5, 0.42), [15, 'tower'], ...pair(18), [19, 'bombs'], ...wing(20, 6, 0.38), [24, 'tower'], ...pair(27)] },
+    ] as Plan[]).map((p) => tempo(p, TEMPO[p.name] ?? 1)) },
+  { id: 'steel_horde', name: 'The Steel Horde', ours: true, tag: 'Practice rival, played by the game', motto: 'We do not stop. We only arrive.', skill: 0.45, late: 0.3,
+    /* ground: battalions and trains; jets only to cover them */
+    plans: ([
+      { name: 'March', gate: 1, beats: [[3, 'charge'], [5, 'train'], [7, 'charge'], [9.5, 'train'], [11, 'charge'], ...wing(12, 2, 0.6), [14, 'train'], [15.5, 'charge'], [18, 'train'], [19.5, 'charge'], ...wing(21, 3, 0.5), [23, 'train'], [24.5, 'charge'], [27, 'train'], [28.5, 'charge']] },
+      { name: 'Rail and boot', gate: 1, beats: [[3, 'train'], [3.6, 'charge'], [6, 'train'], [6.6, 'charge'], ...wing(8, 3, 0.5), [10, 'train'], [10.6, 'charge'], [13, 'train'], [13.6, 'charge'], ...wing(15, 4, 0.45), [18, 'train'], [18.6, 'charge'], [21, 'train'], [21.6, 'charge'], ...wing(23, 5, 0.4), [26, 'train'], [26.6, 'charge']] },
+      { name: 'Unstoppable', gate: 1, beats: [[3, 'charge'], [4, 'charge'], [5, 'train'], [6.5, 'train'], [8, 'charge'], ...wing(9, 3, 0.45), [11, 'train'], [12, 'charge'], [13, 'charge'], [14.5, 'train'], [16, 'train'], ...wing(17, 4, 0.4), [19, 'charge'], [20, 'charge'], [21.5, 'train'], [23, 'tower'], [25, 'charge'], [26, 'train'], [27, 'charge']] },
+    ] as Plan[]).map((p) => tempo(p, TEMPO[p.name] ?? 1)) },
+];
+
 /** load a plan into a battle: its cards replace the fixed script, and nothing more comes once they run out. Returns the time of the last card. */
 export function arm(S: Sim, plan: Plan): number {
   const s = S as unknown as Record<string, (...a: unknown[]) => void> & { beats: [number, () => void][]; gate: number };
@@ -125,3 +169,7 @@ export function nextPlan(rival = RIVALS[0], beaten = 0) { return rival.plans[Mat
 export interface Saved { beaten: Record<string, number>; last?: { got: Report; sent?: Report & { theirs: string } } }
 export function load(): Saved { try { return JSON.parse(localStorage.getItem('tw.rival') ?? '') as Saved; } catch { return { beaten: {} }; } }
 export function save(s: Saved) { try { localStorage.setItem('tw.rival', JSON.stringify(s)); } catch { /* private mode: rounds still play */ } }
+
+/** the campaign: whose attack comes next. Ordered by how often the tapping robot of middling skill wins it, easiest first */
+const ORDER = ['First strike', 'Contrails', 'March', 'Guns and battalions', 'Pincer', 'Crossfire', 'Rail and boot', 'Iron column', 'Falling tower', 'Sky falls', 'Hammer and anvil', 'Airship siege', 'Unstoppable', 'Feint', 'Human wave', 'Last stand'];
+export const ROUNDS: { rival: Rival; plan: Plan }[] = ORDER.map((n) => { for (const rival of RIVALS_TAP) { const plan = rival.plans.find((p) => p.name === n); if (plan) return { rival, plan }; } throw new Error('no plan ' + n); });
