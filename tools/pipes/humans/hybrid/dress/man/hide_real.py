@@ -119,6 +119,7 @@ print('HL landmarks', {k: (None if v is None else np.round(v, 3).tolist()) for k
 # ---------------------------------------------------------------- scanned leather (hide_real)
 SCAN = E('HR_SCAN', '')
 C4 = E('HR_C4', '0') == '1'
+C5 = E('HR_C5', '0') == '1'   # far-distance read: distinct garment materials (wool tunic, linen leggings, leather boots)
 def _ld(p, mode):
     a = np.asarray(Image.open(p).convert(mode), dtype=np.float32)
     return a / (65535.0 if a.max() > 255 else 255.0)
@@ -477,6 +478,7 @@ def bake(o, kind):
             return out
         K = float(E('HR_C4K', '1'))
         sc = scratches(int(240 * K), s + 911)                  # light abraded scratches
+        sc = sc * (0.15 if C5 else 1.0)
         V *= 1 + 0.30 * sc; Rg += 0.10 * sc; warm -= 0.6 * sc; H -= 0.0003 * sc
         sf = marks(int(22 * K), 0.015, 0.05, s + 913)          # scuffed / napped patches: lighter, rough, grain worn
         V *= 1 + 0.08 * sf; Rg += 0.06 * sf; warm -= 0.3 * sf
@@ -531,6 +533,13 @@ def bake(o, kind):
         hole = (np.abs(np.mod(alongL / 0.008, 1.0) - 0.6) < 0.06) & (np.abs(t - 0.0065) < 0.0010) & m
         V = np.where(st, V * (1 + 0.45 * LAP), V); warm = np.where(st, warm - 0.8, warm); H += 0.0004 * st
         V = np.where(hole, V * (1 - 0.4 * LAP), V)
+    if C5 and kind in ('tunic', 'legs', 'shoe'):
+        key = {'tunic': ('HR_WOOL_RGB', '.40,.35,.29'), 'legs': ('HR_LINEN_RGB', '.20,.18,.16'), 'shoe': ('HR_BOOT_RGB', '.15,.10,.07')}[kind]
+        alb[:] = np.array([float(x) for x in E(*key).split(',')], np.float32)
+        if kind == 'tunic':   # felted wool: soft fibre clouds, no leather grain
+            V *= 1 + 0.07 * fbm(P, 0.008, 3, s + 961); Rg += 0.08
+        if kind == 'legs':    # woven: fine twill ribs
+            V *= 1 + 0.05 * np.sin(2 * np.pi * (P[:, 2] + 0.5 * P[:, 0]) / 0.004)
     if C4 and kind == 'belt':
         # rawhide thong-belt: own tone, translucent blotches, grime, pale cut raw edges, fine scratches
         b = np.array([float(x) for x in E('HR_BELT_RGB', '.50,.39,.25').split(',')], np.float32)
@@ -556,7 +565,7 @@ def bake(o, kind):
             ph = 2 * np.pi * fwd / 0.014 + 4.0 * fbm(P, 0.02, 2, s + 341) + 6 * (P[:, 0] - ft[0]) ** 2 / 0.01
             cr_ = np.sin(ph); H += 0.0009 * cr_ * inst; V *= 1 - 0.14 * np.clip(-cr_, 0, 1) * inst
             toe = on * sstep(-0.10, -0.16, fwd) * (0.6 + 0.6 * sstep(-0.3, 0.4, fbm(P, 0.02, 2, s + 343)))
-            V *= 1 + 0.10 * toe; Rg += 0.04 * toe; warm -= 0.4 * toe
+            V *= 1 + 0.10 * toe; Rg += (-0.30 if C5 else 0.04) * toe; warm -= 0.4 * toe
         dirt = sstep(zmin + 0.035, zmin + 0.004, z) * (0.6 + 0.5 * fbm(P, 0.02, 2, s + 345))
         V *= 1 - 0.25 * np.clip(dirt, 0, 1); warm -= 0.5 * dirt
         col_ = sstep(zt - 0.03, zt - 0.005, z); V *= 1 - 0.12 * col_; Rg -= 0.05 * col_
@@ -633,11 +642,12 @@ def bake(o, kind):
     V = np.clip(V, 0.45, 1.5)
     col = alb.astype(np.float32)
     mean = col.mean(0)  # flatten most of the old tiled pattern, keep 35% of its detail
-    col = mean + (0.12 if kind == 'shoe' else (0.0 if kind == 'belt' else 0.35)) * (col - mean)
+    col = mean + (0.0 if kind == 'belt' or (C5 and kind in ('tunic', 'legs', 'shoe')) else (0.12 if kind == 'shoe' else 0.35)) * (col - mean)
     col = col * V[:, None]
     hue = np.stack([1 + 0.04 * warm, 1 + 0.005 * warm, 1 - 0.05 * warm], -1)
     col = np.clip(col * hue, 0, 1)
-    lo_, hi_ = (0.42, 0.8) if kind == 'belt' else ((0.62 if SCAN else 0.75), (0.95 if SCAN else 0.92))
+    lo_, hi_ = (0.42, 0.8) if kind == 'belt' else ((0.86, 0.98) if C5 and kind in ('tunic', 'legs') else ((0.28, 0.75) if C5 and kind == 'shoe' else ((0.62 if SCAN else 0.75), (0.95 if SCAN else 0.92))))
+    if C5 and kind == 'shoe': Rg = Rg - 0.25
     Rg = np.clip(Rg + (float(E('HR_RBLOT', '0')) * fbm(P, 0.07, 3, s + 361) if SCAN else 0), lo_, hi_)
     Hi = H.reshape(R, R)
     gy, gx = np.gradient(Hi.astype(np.float64))
@@ -675,7 +685,8 @@ def bake(o, kind):
         for l in list(bsdf.inputs[nm_].links): nt.links.remove(l)
     bsdf.inputs['Metallic'].default_value = 0.0
     nt.links.new(sep.outputs['Green'], bsdf.inputs['Roughness'])
-    bsdf.inputs['Sheen Weight'].default_value = 0.0      # KHR sheen = velvet/felt read
+    bsdf.inputs['Sheen Weight'].default_value = float(E('HR_WOOL_SHEEN', '0.35')) if C5 and kind == 'tunic' else 0.0      # KHR sheen = felt read (wanted for wool)
+    if C5 and kind == 'tunic': bsdf.inputs['Sheen Roughness'].default_value = 0.6
     bsdf.inputs['Coat Weight'].default_value = 0.0
     bsdf.inputs['Specular IOR Level'].default_value = min(bsdf.inputs['Specular IOR Level'].default_value, 0.3)
     for n in list(nt.nodes):   # drop now-unused texture nodes so they are not exported
