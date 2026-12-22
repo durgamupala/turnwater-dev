@@ -32,9 +32,10 @@ await Promise.all(runs.split(' ').map(async (r) => {
       live.sort((x, y) => d(x.root.position) - d(y.root.position)); const goal = f.A?.botGoal?.(f);
       const u = f.emberBy ?? live[0]; const tgt = goal?.at ?? u?.root.position; wait -= dt;
       if (tgt) { const want = Math.atan2(-(tgt.x - pos.x), -(tgt.z - pos.z)); ctl.yaw += Math.atan2(Math.sin(want - ctl.yaw), Math.cos(want - ctl.yaw)) * (mash ? 0.15 : 0.04 + 0.16 * skill);
-        const L = d(tgt); if (L > 1.8) { pos.x -= Math.sin(ctl.yaw) * 3.6 * dt; pos.z -= Math.cos(ctl.yaw) * 3.6 * dt; }
+        const L = d(tgt); if (L > 1.8 && !goal?.hold) { pos.x -= Math.sin(ctl.yaw) * 3.6 * dt; pos.z -= Math.cos(ctl.yaw) * 3.6 * dt; }
         if (L < 2.4 && wait <= 0 && (mash || !goal?.noStrike)) { f.strike(); wait = mash ? 0.4 : 0.42 + (1 - skill) * 1.1; } }
       for (const w of live) { if (w.state !== 'windup') { seen.delete(w); continue; } if (!seen.has(w)) seen.set(w, br() < skill * 0.85); if (seen.get(w) && w.frozen <= 0 && w.st > 0.25 && d(w.root.position) < 2.6) { f.dodge(); seen.set(w, false); } }
+      if (goal?.move) { goal.key.go ??= !mash && br() < 0.25 + skill * 0.7; if (goal.key.go) pos.x += Math.sign(goal.move) * Math.min(Math.abs(goal.move), 3.6 * dt); }   // step off a lit span
       if (goal?.dodge && !goal.key.rolled) { goal.key.rolled = true; if (!mash && br() < 0.25 + skill * 0.7) f.dodge(); }
       if (f.freezeCd <= 0 && br() < (goal?.now ? 0.004 : 0) + skill * 0.04 && (goal?.freeze ?? (live.length > 1 || live.some((u) => u.kind === 'brute' || u.kind === 'alpha')))) f.freeze();
       if (f.hp <= 0 && f.rewindCharge && br() < 0.02 + skill * 0.1) f.rewind();
