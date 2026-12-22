@@ -10,9 +10,12 @@ export const PAD = { x0: HOME.x - 13, x1: HOME.x + 13, z0: HOME.z - 13, z1: HOME
 const smooth = (P: [number, number][], n = 10) => { const c = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); return c.getSpacedPoints(P.length * n).map((p) => [p.x, p.z] as [number, number]); };
 /** the roads: past your door and down to the clock tower; round the north fields to the station and the airfield; and back along the hills */
 export const LANE_Z = HOME.z - 15;
+/** from your gate through the houses to the square under the clock */
+export const STREET = smooth([[-50.2, 254.6], [-49.6, 249.6], [-52.5, 244.4], [-59, 242.2], [-64, 236], [-65.3, 226], [-65.5, 212], [-61, 197], [-51, 191.8], [-44, 190.6], [-37, 192.6], [-31, 196], [-25.4, 191.5], [-24, 183]]);
 export const ROADS: [number, number][][] = [
   smooth([[-140, 300], [-112, 262], [-92, LANE_Z], [HOME.x, LANE_Z], [-34, 244], [-14, 252], [0, 256], [22, 268], [46, 300], [92, 316], [116, 330]]),
   smooth([[-140, 300], [-150, 345], [-128, 392], [-70, 412], [0, 404], [60, 398], [104, 372], [116, 330]]),
+  STREET,
 ];
 const seg = (x: number, z: number, a: [number, number], b: [number, number]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 export const roadDist = (x: number, z: number) => { let d = 1e9; for (const r of ROADS) for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const e = seg(x, z, a, b); if (e < d) d = e; } return d; };

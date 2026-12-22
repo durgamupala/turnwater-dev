@@ -9,10 +9,10 @@ import { scan } from './place';
 type G = THREE.BufferGeometry; type V3 = [number, number, number];
 export const OUT = { x: 6, z: 4.5 }, H = IN.h, DOOR = { x: -1.2, w: 1.0, h: 2.1 }, ARCH = { z: 0.55, w: 0.95, h: 2.08 };
 interface Hole { c: number; w: number; y0: number; y1: number }
-const WIN = { kitchen: { c: -2.2, w: 1.9, y0: 1.12, y1: 2.32 }, bedN: { c: 3.7, w: 1.3, y0: 1.25, y1: 2.3 }, living: { c: -3.75, w: 1.6, y0: 0.8, y1: 2.3 }, bedS: { c: 3.7, w: 1.7, y0: 0.8, y1: 2.3 }, west: { c: 1.35, w: 1.5, y0: 0.95, y1: 2.3 } } satisfies Record<string, Hole>;
+const WIN = { kitchen: { c: -2.2, w: 1.9, y0: 1.12, y1: 2.32 }, bedN: { c: 3.7, w: 1.3, y0: 1.25, y1: 2.3 }, living: { c: -3.75, w: 1.6, y0: 0.8, y1: 2.3 }, bedS: { c: 3.7, w: 1.7, y0: 0.8, y1: 2.3 }, south: { c: 0.45, w: 1.66, y0: 0.9, y1: 2.42 }, west: { c: 1.35, w: 1.5, y0: 0.95, y1: 2.3 } } satisfies Record<string, Hole>;
 export const PANES: Pane[] = [
   { p: [WIN.kitchen.c, 1.72, IN.z1], n: [0, 0, -1], w: 1.8, h: 1.1 }, { p: [WIN.bedN.c, 1.78, IN.z1], n: [0, 0, -1], w: 1.2, h: 0.95 }, { p: [WIN.living.c, 1.55, IN.z0], n: [0, 0, 1], w: 1.5, h: 1.4 },
-  { p: [WIN.bedS.c, 1.55, IN.z0], n: [0, 0, 1], w: 1.6, h: 1.4 }, { p: [IN.x0, 1.62, WIN.west.c], n: [1, 0, 0], w: 1.4, h: 1.25 }, { p: [DOOR.x, 1.05, IN.z0], n: [0, 0, 1], w: 0.01, h: 0.01 },
+  { p: [WIN.bedS.c, 1.55, IN.z0], n: [0, 0, 1], w: 1.6, h: 1.4 }, { p: [IN.x0, 1.62, WIN.west.c], n: [1, 0, 0], w: 1.4, h: 1.25 }, { p: [DOOR.x, 1.05, IN.z0], n: [0, 0, 1], w: 0.01, h: 0.01 }, { p: [WIN.south.c, 1.66, IN.z0], n: [0, 0, 1], w: 1.56, h: 1.42 },
 ];
 /** a box whose texture runs at true size on every face */
 function bx(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, s = 1): G { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return uv(g, s); }
@@ -28,13 +28,13 @@ export function house(tl: THREE.TextureLoader): House {
   const add = (gs: G[], m: THREE.Material, cast = true) => { const me = new THREE.Mesh(mergeGeometries(gs.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; }))!, m); me.castShadow = cast; me.receiveShadow = true; root.add(me); return me; };
   const D: Hole = { c: DOOR.x, w: DOOR.w, y0: 0, y1: DOOR.h };
   // brick outside
-  const br: G[] = [], S = 1.5; wall(br, 'x', -OUT.x, OUT.x, OUT.z - 0.18, OUT.z, H + 0.25, [WIN.kitchen, WIN.bedN], S, -0.6); wall(br, 'x', -OUT.x, OUT.x, -OUT.z, -OUT.z + 0.18, H + 0.25, [WIN.living, WIN.bedS, { ...D, y0: -0.02 }], S, -0.6);
+  const br: G[] = [], S = 1.5; wall(br, 'x', -OUT.x, OUT.x, OUT.z - 0.18, OUT.z, H + 0.25, [WIN.kitchen, WIN.bedN], S, -0.6); wall(br, 'x', -OUT.x, OUT.x, -OUT.z, -OUT.z + 0.18, H + 0.25, [WIN.living, WIN.south, WIN.bedS, { ...D, y0: -0.02 }], S, -0.6);
   wall(br, 'z', -OUT.z, OUT.z, -OUT.x, -OUT.x + 0.18, H + 0.25, [WIN.west], S, -0.6); wall(br, 'z', -OUT.z, OUT.z, OUT.x - 0.18, OUT.x, H + 0.25, [], S, -0.6);
   const RISE = 2.5, EAVE = H + 0.2; for (const s of [-1, 1]) { const sh = new THREE.Shape([new THREE.Vector2(-OUT.z, EAVE), new THREE.Vector2(OUT.z, EAVE), new THREE.Vector2(0, EAVE + RISE)]), g = new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(s > 0 ? OUT.x : -OUT.x + 0.18, 0, 0); br.push(uv(g, S)); }
   br.push(bx(-OUT.x - 0.28, -OUT.x + 0.29, -0.6, EAVE + RISE + 0.9, -2.85, -1.75, S), bx(-OUT.x + 0.29, -OUT.x + 0.62, 0.98, EAVE + RISE + 0.9, -2.85, -1.75, S), bx(-OUT.x - 0.36, -OUT.x + 0.70, EAVE + RISE + 0.72, EAVE + RISE + 0.9, -2.93, -1.67, S));
   const brick = hookM(grey(std({ map: T('brick_d'), normalMap: T('brick_n', false), roughness: 0.92, color: 0xc4bdb6 }), 0.42)); add(br, brick);
   // plaster inside, with a warmer bedroom
-  const holesN = [WIN.kitchen, WIN.bedN], pl: G[] = [], pb: G[] = [], split = (o: G[], x0: number, x1: number) => { const f = (h: Hole) => h.c > x0 && h.c < x1; wall(o, 'x', x0, x1, IN.z1, OUT.z - 0.17, H, holesN.filter(f), 1.6); wall(o, 'x', x0, x1, -OUT.z + 0.17, IN.z0, H, [WIN.living, WIN.bedS, D].filter(f), 1.6); };
+  const holesN = [WIN.kitchen, WIN.bedN], pl: G[] = [], pb: G[] = [], split = (o: G[], x0: number, x1: number) => { const f = (h: Hole) => h.c > x0 && h.c < x1; wall(o, 'x', x0, x1, IN.z1, OUT.z - 0.17, H, holesN.filter(f), 1.6); wall(o, 'x', x0, x1, -OUT.z + 0.17, IN.z0, H, [WIN.living, WIN.south, WIN.bedS, D].filter(f), 1.6); };
   split(pl, IN.x0, WALL_X); split(pb, WALL_X, IN.x1); wall(pl, 'z', IN.z0, IN.z1, -OUT.x + 0.17, IN.x0, H, [WIN.west], 1.6); wall(pb, 'z', IN.z0, IN.z1, IN.x1, OUT.x - 0.17, H, [], 1.6);
   const arch: Hole = { c: ARCH.z, w: ARCH.w, y0: 0, y1: ARCH.h }; wall(pl, 'z', IN.z0, IN.z1, WALL_X - 0.07, WALL_X, H, [arch], 1.6); wall(pb, 'z', IN.z0, IN.z1, WALL_X, WALL_X + 0.07, H, [arch], 1.6);
   const pd = T('plaster_d'), pn = T('plaster_n', false); add(pl, indoor(std({ map: pd, normalMap: pn, roughness: 0.95, color: 0xf3e2c4 }))); add(pb, indoor(std({ map: pd, normalMap: pn, roughness: 0.95, color: 0xc9d6cf })));
@@ -62,7 +62,7 @@ export function house(tl: THREE.TextureLoader): House {
     if (drape) { const rod = new THREE.CylinderGeometry(0.012, 0.012, h.w + 0.7, 8); rod.rotateZ(Math.PI / 2); rod.translate(0, y1 + 0.16, -0.09); const c: G[] = [uv(rod)]; bm.push(...c.map((q) => q.applyMatrix4(M)));
       for (const s of [-1, 1]) { const W = 0.42, cg = new THREE.PlaneGeometry(W, y1 - y0 + 0.62, 40, 14), pp = cg.getAttribute('position'), u2 = cg.getAttribute('uv'); for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), t = (pp.getY(i) / (y1 - y0 + 0.62)) + 0.5; const fold = Math.sin(x * 62 + Math.sin(t * 2.1 + s) * 0.7) * (0.022 + 0.012 * (1 - t)) + Math.sin(x * 23 + 1) * 0.012; pp.setZ(i, fold); pp.setX(i, x * (1 + 0.12 * (1 - t))); u2.setXY(i, x * 3.2, t * 3); } cg.computeVertexNormals(); const me = new THREE.Mesh(cg, linen); me.position.set(s * (h.w / 2 + 0.13), (y1 + 0.15 + y0 - 0.47) / 2, -0.085); me.applyMatrix4(M); me.castShadow = me.receiveShadow = true; curtains.push(me); root.add(me); } }
   };
-  window(WIN.kitchen, 'x', 1, false); window(WIN.bedN, 'x', 1, false); window(WIN.living, 'x', -1, true); window(WIN.bedS, 'x', -1, true); window(WIN.west, 'z', -1, true);
+  window(WIN.kitchen, 'x', 1, false); window(WIN.bedN, 'x', 1, false); window(WIN.living, 'x', -1, true); window(WIN.bedS, 'x', -1, true); window(WIN.south, 'x', -1, false); window(WIN.west, 'z', -1, true);
   const paint = indoor(std({ color: 0xe9e2d2, roughness: 0.42 })), wt = T('wood_d'), wn = T('wood_n', false); add(w, paint); add(bm, indoor(std({ map: wt, normalMap: wn, roughness: 0.7, color: 0xb08a6a })));
   add(ot, hookM(std({ color: 0xd9d3c4, roughness: 0.45 }))); add(sill, hookM(std({ map: pd, color: 0x8f8a80, roughness: 0.9 })));
   // doors on hinges

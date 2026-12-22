@@ -7,9 +7,9 @@ import { DOOR } from './house';
 import { MeshBVH } from 'three-mesh-bvh';
 import { box, cyl, join, part, solid } from './geo';
 import { country } from './fields';
-import { groundAt, LANE_Z, PAD, railDist, roadDist, scan, track, TRACK_L } from './place';
-import { load as saved, type Site } from './worldsave';
+import { groundAt, LANE_Z, PAD, railDist, roadDist, scan, STREET, track, TRACK_L } from './place';
 import { build, HOME } from './town';
+import { load as saved } from './worldsave';
 
 /* Outside your door: the path to the lane, a fence, trees and shrubs, a lamp, and the town beyond. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -28,10 +28,11 @@ export class Garden {
   root = new THREE.Group(); private land?: ReturnType<typeof country>; private bvh: MeshBVH[] = [];
   /** the town and the hangars stop you: rays against the very walls that are drawn */
   private solids(nav: Nav) { this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && o.parent?.parent === this.root && m.geometry.getAttribute('position').count < 400000 && !/ballast/.test(m.name)) { const g = m.geometry; this.bvh.push(new MeshBVH(g)); } }); void nav; }
+  /** whatever your people have built so far stands outside. The railway and the airfield are always here, so the town's own rail line is left out */
+  private stands = new Set<string>(['town', 'wall', 'airfield', 'rail']); grow() { for (const k of saved().built) if (!this.stands.has(k)) { this.stands.add(k); const o = build(k); this.root.add(o); o.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) this.bvh.push(new MeshBVH(m.geometry)); }); } }
   hit(a: THREE.Vector3, dx: number, dz: number, r: number) { const L = Math.hypot(dx, dz); if (L < 1e-6) return false; const ray = new THREE.Ray(a.clone(), V(dx / L, 0, dz / L)); for (const b of this.bvh) { const h = b.raycastFirst(ray, THREE.DoubleSide); if (h && h.distance < r) return true; } return false; }
   async load(tl: THREE.TextureLoader, nav: Nav) {
-    const r = this.root, R = seeded(5); /* what stands in your town is what you have won and built: the same save the town page and the battle read. The railway here is the real one, so the plain one is left out */
-    for (const k of new Set<Site>(['town', 'wall', 'airfield', ...saved().built])) if (k !== 'rail') r.add(build(k)); r.add(railway()); this.solids(nav);
+    const r = this.root, R = seeded(5); for (const k of ['town', 'wall', 'airfield'] as const) r.add(build(k)); r.add(railway()); this.solids(nav); this.grow();
     this.land = country(groundAt, (x, z) => roadDist(x, z) < 6 || railDist(x, z) < 6 || (x > PAD.x0 - 3 && x < PAD.x1 + 3 && z > PAD.z0 - 3 && z < PAD.z1 + 3), false); r.add(this.land.group);
     // stone flags from the step to the lane
     { const g: THREE.BufferGeometry[] = []; void g; const m = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/cobble_d'), normalMap: scan(tl, 'next/home/cobble_n', false), roughness: 0.92, color: 0xa29c92 }); hookAir(m); const x0 = HOME.x + DOOR.x, z0 = HOME.z - 5.6, z1 = LANE_Z + 3.4, n = 24, P: number[] = [], U: number[] = [], I: number[] = []; for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; for (const s of [-0.75, -0.25, 0.25, 0.75]) { P.push(x0 + s + Math.sin(z * 0.9) * 0.05, groundAt(x0 + s, z) + 0.035, z); U.push(s / 1.6, z / 1.6); } } for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const me = new THREE.Mesh(q, m); me.receiveShadow = true; r.add(me); m.side = THREE.DoubleSide; }
@@ -43,7 +44,7 @@ export class Garden {
     const tree = async (f: string, spots: [number, number, number][], solid = 0.5) => { const g = (await loader.loadAsync('scatter/' + f + '.glb')).scene; g.updateMatrixWorld(true); const mats: THREE.Matrix4[] = spots.map(([x, z, s]) => new THREE.Matrix4().makeRotationY(R() * 6.28).scale(V(s, s, s)).setPosition(x, groundAt(x, z) - 0.05, z)); let first: THREE.Object3D = g; { const lods = g.children.length > 1 ? g.children : g.children[0]?.children ?? []; const l = lods.find((c) => /LOD0/i.test(c.name)); if (l) first = l; } first.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const ma = m.material as THREE.MeshStandardMaterial; hookAir(ma); if (ma.transparent) { ma.transparent = false; ma.alphaTest = 0.4; } const im = new THREE.InstancedMesh(m.geometry, ma, mats.length); mats.forEach((q, i) => im.setMatrixAt(i, q.clone().multiply(m.matrixWorld))); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; r.add(im); }); if (solid) for (const [x, z, s] of spots) nav.rect(x, z, solid * s, solid * s, 0, 0.15); };
     const x = HOME.x, z = HOME.z; await Promise.all([
       tree('tree_small_02', [[x + 11.4, z + 3.2, 1.0], [x - 10.5, z + 7.6, 1.1], [x + 33, z - 24, 1.2], [x - 34, z - 25, 1.15]]).catch(() => { /* no tree */ }), tree('shrub_02', [[x - 5.0, z - 5.35, 0.9], [x - 3.0, z - 5.2, 0.75], [x + 1.6, z - 5.25, 0.85], [x + 4.9, z - 5.3, 0.9], [x - 6.9, z + 2.2, 0.9], [x - 9, z - 10.6, 1.0]], 0.7).catch(() => { /* none */ }), tree('shrub_04', [[x + 3.2, z - 5.3, 0.9], [x - 7.4, z - 5.2, 1.0], [x + 7.0, z + 1.0, 1.0], [x + 10.5, z + 9.5, 1.2], [x - 2, z + 10.8, 1.1], [x + 4.5, z + 10.6, 1.0]], 0.6).catch(() => { /* none */ }), 
-      glb('street_lamp_01').then((g) => { for (const [a, b] of [[x + 2.4, LANE_Z + 2.9], [x + 30, LANE_Z + 0.2]]) { const o = g.scene.clone(); o.position.set(a, groundAt(a, b) - 0.02, b); o.rotation.y = Math.PI / 2; o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.Material; if (m) hookAir(m); }); r.add(o); nav.rect(a, b, 0.3, 0.3, 0, 0.15); } }) ]); void FLOOR;
+      glb('street_lamp_01').then((g) => { for (const [a, b] of [[x + 2.4, LANE_Z + 2.9], [x + 30, LANE_Z + 0.2], ...[34, 48, 60, 72, 84, 97].map((i, j): [number, number] => { const a = STREET[i], b = STREET[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), s = j % 2 ? 2.7 : -2.7; return [a[0] + (b[1] - a[1]) / L * s, a[1] - (b[0] - a[0]) / L * s]; })]) { const o = g.scene.clone(); o.position.set(a, groundAt(a, b) - 0.02, b); o.rotation.y = Math.PI / 2; o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.Material; if (m) hookAir(m); }); r.add(o); nav.rect(a, b, 0.3, 0.3, 0, 0.15); } }) ]); void FLOOR;
   }
   uses(_me: Body, _home: Home, _snd: HouseSound): Use[] { return []; }
   next(_h: Home): string | null { return null; }
