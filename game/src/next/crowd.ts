@@ -58,7 +58,7 @@ export class Crowd {
   px: [number, number] = [84, 36];
   /** brightness of the muzzle flash, in the scene's light units */
   glow = { value: 1 };
-  private max: number; private shadowFar: number; private budget: number; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
+  private max: number; private shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
   private P: Float32Array; private Q: Float32Array; private look: Float32Array; private row: Float32Array; private from: Float32Array; private fade: Float32Array; private kit: Float32Array; private size: Float32Array; private fxv: Float32Array; private kind: Uint8Array; private clip: Uint8Array; private col: Float32Array;
   private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
 
