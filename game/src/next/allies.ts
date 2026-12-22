@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, type Puffs } from './cine';
-import { box, join, part, solid, gunGeo, sandbagGeo, wagonGeo } from './geo';
+import { loadKit } from './kit';
+import { box, join, part, solid, gunGeo, sandbagGeo } from './geo';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const WARM = new THREE.Color(12, 6, 2), SMOKE = new THREE.Color(0.55, 0.52, 0.48), EARTH = new THREE.Color(0.25, 0.19, 0.13);
@@ -51,7 +52,7 @@ export class Allies {
     for (let x = -100; x < 100; x += 4) { const a = y(x), b = y(x + 4), tilt = Math.atan2(b - a, 4); for (const d of [-1.45, 1.45]) g.push(part(box(4.06, 0.2, 0.17), 0xb4b8bb, { p: [x + 2, (a + b) / 2 + 0.42, z + d], r: [0, 0, tilt] })); for (let i = 0; i < 3; i++) g.push(part(box(0.42, 0.22, 3.9), 0x2b221b, { p: [x + i * 1.33, a + (b - a) * i / 3 + 0.22, z] })); }
     const steel = solid({ rough: 0.5, metal: 0.6, wear: 0.5 }), line = new THREE.Mesh(join(g), steel); line.receiveShadow = true; airOn(line); this.group.add(line);
     const lo = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('next/loco.glb')).scene; lo.scale.setScalar(1.55); lo.position.set(-5.9, 0, 2.25); const cars = [new THREE.Group()]; cars[0].add(lo);
-    const wag = wagonGeo(true); for (let i = 1; i < 4; i++) { const c = new THREE.Group(), w = new THREE.Mesh(wag, steel); w.rotation.y = Math.PI / 2; c.add(w); cars.push(c); }
+    const kit = await loadKit(); for (let i = 1; i < 4; i++) { const k = i === 3 ? kit.wagon : kit.gunwagon, c = new THREE.Group(), w = new THREE.Mesh(k.g, k.mat()); w.rotation.y = Math.PI / 2; c.add(w); cars.push(c); }
     for (const c of cars) { c.traverse((o) => { o.castShadow = (o as THREE.Mesh).isMesh; }); this.train.add(c); } airOn(this.train); this.train.userData.z = z;
   }
 
@@ -60,7 +61,7 @@ export class Allies {
   get steaming() { return this.rail.t >= 0 ? this.rail.side : 0; }
   private roll(dt: number) {
     const r = this.rail, T = this.train!, z = T.userData.z as number; r.t += dt; const head = r.x0 + r.side * r.t * 21; T.visible = true;
-    T.children.forEach((c, i) => { const x = head - r.side * (i ? 7.2 + i * 10 : 0), y = (q: number) => this.on(q, z); c.position.set(x, (y(x - 4) + y(x + 4)) / 2 + 0.5, z); c.rotation.set(0, r.side > 0 ? 0 : Math.PI, Math.atan2(y(x + 4) - y(x - 4), 8) * r.side); });
+    T.children.forEach((c, i) => { const x = head - r.side * (i ? 9.6 + (i - 1) * 9.1 : 0), y = (q: number) => this.on(q, z); c.position.set(x, (y(x - 4) + y(x + 4)) / 2 + 0.5, z); c.rotation.set(0, r.side > 0 ? 0 : Math.PI, Math.atan2(y(x + 4) - y(x - 4), 8) * r.side); });
     if (Math.random() < dt * 45) this.puffs.add({ p: V(head + r.side * 3.4, this.on(head, z) + 6.6, z), v: V(-r.side * 3, 5, 1), life: 3, size: 1.3, grow: 2.4, drag: 0.9, col: new THREE.Color(0.2, 0.18, 0.17), a: 0.6 });
     while (r.fired < 6 && r.t > 1.7 + r.fired * 0.13) { const c = T.children[1 + r.fired % 3], a = c.position.clone().add(V(rnd(5), 3, 2.4)); this.puffs.add({ p: a, life: 0.16, size: 5.5, col: WARM, kind: 1 }); for (let k = 0; k < 7; k++) this.puffs.add({ p: a.clone(), v: V(rnd(2) + r.side * 6, 0.8, 5 + k), life: 2, size: 1, grow: 2.2, drag: 1.8, col: SMOKE, a: 0.5 }); if (!r.fired) r.hit(); r.fired++; }
     if (r.t > 5.6) { r.t = -1; T.visible = false; }

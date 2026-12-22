@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, hookAir, Cine, Puffs, seeded } from './cine';
-import { wagonGeo } from './geo';
+import { loadKit } from './kit';
 import { Crowd } from './crowd';
 import { country, dawn, night, streetLamps } from './fields';
 import { COMING, North } from './north';
@@ -38,7 +38,7 @@ let loco: THREE.Object3D | null = null, jet: THREE.Object3D | null = null;
     for (let i = 0; i < 160; i++) drill.push(crowd.add('soldier', { coat: i % 2 ? 0x5b6678 : 0x4b586c, gear: 0x5a4630 }));
   } catch (e) { console.warn(e); }
   try { const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const get = async (f: string, sc: number) => { const g = (await L.loadAsync('next/' + f)).scene; g.scale.setScalar(sc); g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; hookAir((o as THREE.Mesh).material as THREE.Material); } }); return g; };
-    const lo = await get('loco.glb', 1.55); const h = new THREE.Group(); lo.rotation.y = -Math.PI / 2; h.add(lo); for (let i = 1; i <= 4; i++) { const w = new THREE.Mesh(wagonGeo(i === 2 && S.built.includes('armoured')), STEELM); w.position.z = -i * 10.5; w.castShadow = true; h.add(w); } loco = h; s.add(h); h.visible = S.built.includes('rail');
+    const lo = await get('loco.glb', 1.55); const h = new THREE.Group(); lo.rotation.y = -Math.PI / 2; h.add(lo); const kit = await loadKit(); for (let i = 1; i <= 4; i++) { const k = i % 2 === 0 && S.built.includes('armoured') ? kit.gunwagon : kit.wagon, w = new THREE.Mesh(k.lod, k.mat()); w.position.z = -10.8 - (i - 1) * 9.1; w.castShadow = true; h.add(w); } loco = h; s.add(h); h.visible = S.built.includes('rail');
     const j = await get('jet.glb', 1); j.rotation.y = -Math.PI / 2; const jh = new THREE.Group(); jh.add(j); jet = jh; s.add(jh); jh.visible = S.built.includes('airfield'); } catch (e) { console.warn(e); }
 })();
 
