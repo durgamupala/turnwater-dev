@@ -11,5 +11,8 @@ a::before{content:"";position:absolute;inset:0;background:linear-gradient(transp
 a:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 h2,p{position:relative;margin:0;max-width:34em}h2{font:700 40px/1 "Barlow Condensed",system-ui,sans-serif}p{margin-top:6px}
 </style></head><body><main>
-<a href="deadstill/index.html" style="background-image:url(art/deadstill_tile.jpg);background-position:50% 48%"><h2>Deadstill</h2><p>Tap to play</p></a>
-</main></body></html>
+<a href="deadstill/index.html" style="background-image:url(art/deadstill_tile.jpg);background-position:50% 48%"><p id="foe" hidden style="font:700 24px/1.1 'Barlow Condensed',system-ui,sans-serif;color:#ff9a80;margin:0 0 8px"></p><h2>Deadstill</h2><p>Tap to play</p></a>
+</main><script>
+try { const H = 3.6e6, l = JSON.parse(localStorage.getItem('deadstill.revenge') || '[]').sort((a, b) => a.at - b.at), back = l.find((d) => Date.now() - d.at > 5 * H && new Date(Date.now() - 5 * H).toDateString() !== new Date(d.at - 5 * H).toDateString()), d = back || l[0], e = document.getElementById('foe');
+  if (d) { e.textContent = back ? d.name + ' is back for revenge' : d.name + ' attacks tomorrow'; e.hidden = false; } } catch (e) { /* first visit, or a private window */ }
+</script></body></html>

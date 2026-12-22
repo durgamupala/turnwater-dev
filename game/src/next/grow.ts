@@ -52,13 +52,17 @@ const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
   air: '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
+const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = 'deadstill.html'; }); box2.append(go); };
+/** a touch moves on to the next thing that rises */
+addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
 function choose() {
+  const left = ROADS.filter((r) => !S.built.includes(r.gives));
   say('', ''); const box2 = el(`position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 14px;pointer-events:auto;transition:opacity .4s`);
-  box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, 'They invent overnight. It comes back to the bridge as a card.'));
+  if (!left.length) { back(box2); ui.append(box2); return; }   // every road is walked: just the way back
+  box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, 'They invent overnight. You get it when you next strike back.'));
   const row = el('display:flex;gap:8px'); box2.append(row); ui.append(box2);
-  for (const r of ROADS) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${r.line}</div>`, 'button');
-    c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, `Win your next battle and see what they made.`));
-      const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = 'deadstill.html'; }); box2.append(go); });
+  for (const r of left) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${r.line}</div>`, 'button');
+    c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, `It will be ready when you next strike back.`)); back(box2); });
     row.append(c); }
 }
 
