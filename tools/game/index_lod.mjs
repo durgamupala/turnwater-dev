@@ -1,0 +1,6 @@
+// a coarser triangle list over the SAME vertices as a one-mesh glb: node index_lod.mjs in.glb out.bin TRIANGLES (little-endian uint32)
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'; import { writeFileSync } from 'fs';
+const [src, out, tris] = process.argv.slice(2); await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
+const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }).read(src), p = d.getRoot().listMeshes()[0].listPrimitives()[0], a = p.getAttribute('POSITION'), P = new Float32Array(a.getCount() * 3), v = [0, 0, 0];
+for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); P.set(v, i * 3); } const I = new Uint32Array(p.getIndices().getArray()); let [r, e] = MeshoptSimplifier.simplify(I, P, 3, tris * 3, 0.08); if (r.length > tris * 4) [r, e] = MeshoptSimplifier.simplifySloppy(I, P, 3, null, tris * 3, 0.08);
+writeFileSync(out, Buffer.from(new Uint32Array(r).buffer)); console.log(out, I.length / 3, '->', r.length / 3, 'error', e.toFixed(4));
