@@ -751,12 +751,12 @@ def main():
     for a, k in zip(im, ('col', 'nor', 'orm', 'emi')): a.save(f'{OUT}/{k}.png')
     for g, nm in ((False, 'ds_wagon'), (True, 'ds_gunwagon')): glb(f'{OUT}/{nm}_src.glb', [(nm, M[0, g]), (nm + '_lod', M[1, g])], im); glb(f'{OUT}/{nm}_near.glb', [(nm, M[0, g])], im)     # near only, for photo_scene.py
 PACK = """import { createRequire } from 'module'; const q = createRequire('/tmp/gt/node_modules/x.js');
-const { NodeIO } = q('@gltf-transform/core'), { ALL_EXTENSIONS, EXTMeshoptCompression } = q('@gltf-transform/extensions'), F = q('@gltf-transform/functions'), M = q('meshoptimizer');
+const { NodeIO } = q('@gltf-transform/core'), { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } = q('@gltf-transform/extensions'), F = q('@gltf-transform/functions'), M = q('meshoptimizer');
 await M.MeshoptEncoder.ready; await M.MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': M.MeshoptEncoder, 'meshopt.decoder': M.MeshoptDecoder });
 const d = await io.read(process.argv[2]);
 await d.transform(F.reorder({ encoder: M.MeshoptEncoder }), F.quantize({ pattern: /^(NORMAL|TEXCOORD_0)$/, quantizeNormal: 10, quantizeTexcoord: 14 }));
-d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+d.createExtension(KHRMeshQuantization).setRequired(true); d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(process.argv[3], d);"""
 def packed(n):
     """WebP textures (normals near-lossless) and meshopt; positions stay unquantised so both nodes keep identity transforms"""
