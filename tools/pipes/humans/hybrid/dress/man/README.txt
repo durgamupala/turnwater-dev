@@ -14,3 +14,9 @@ Open: d1 had dark navy polo-collar shards at the back of the neck + hair-edge fl
 - cls_bone CB_HZ_WHITE=0.72 + head zone skips b>=r texels (polo collar scraps below the ears); collar_up CU_B0=-0.025 CU_PULL=0.12 wraps the neck sides.
 - Hair: hair thread jade_scanhair.py after PR 370 (fan fill had unweighted centre verts = neck spikes in idle).
 - Combat clips: tribe_combat_v6_review.glb is meshopt-compressed; decode with unmeshopt.mjs (gltf-transform + meshoptimizer), then run_clip.sh (CLIP, FRAC) on the decoded glb (Blender 4.2 importer can't read meshopt).
+
+## d16j (22 Dec ~16:45 UTC) skirt in wide strides
+- skirt_rw.py on the rig glb: RW_FOL=1.0 RW_PW=0.35 RW_T0=0.3 RW_PUSH_MM=12 RW_SM_CM=6 RW_IT=4 (Dodge_F thigh through the back panel). A lower T0 pulls the skirt over the belt at the front.
+- destain.py: a dark stain in the hide_look skirt colour read as "a thigh through the skirt" in Sprint. Check with the legs hidden (far_local CU_HIDE) and with a flat colour before changing weights.
+- graft.mjs RIG CLIPS OUT: clip glbs with no skin import bones as empties, so copy their rotation tracks onto the rig by node name, then render with no MOTION.
+- GetUp .5: the thighs rise above the belt, so a garment can't cover them; that needs the clip to ease the hips.
