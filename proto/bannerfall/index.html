@@ -12,9 +12,16 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 #top{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) 14px 0}
 .pill{background:rgba(40,28,16,.42);border-radius:14px;padding:5px 11px;font-weight:800}
 #count{font-size:30px;line-height:1;display:flex;align-items:center;gap:6px;background:rgba(40,28,16,.42);border-radius:16px;padding:6px 12px 6px 8px;transition:transform .12s}
-#count i{width:14px;height:22px;background:#ffc21a;border-radius:2px 8px 8px 2px;display:inline-block;box-shadow:inset -3px 0 0 rgba(0,0,0,.15)}
+#count svg{display:block}
 #count.bump{transform:scale(1.18)}
-#rank{font-size:18px;margin-top:6px;text-align:left}
+#rank{font-size:18px;margin-top:6px;text-align:left;transition:background .25s}
+#rank.drop{background:rgba(220,40,40,.85)}
+.lb b{display:inline-block;margin-left:5px;padding:0 5px;border-radius:7px;background:rgba(0,0,0,.25)}
+.lb b.lo{background:#2fb84a}.lb b.hi{background:#e8343a}
+.arw{position:absolute;left:0;top:0;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:26px solid #ff2a2a;margin:-13px 0 0 -13px;filter:drop-shadow(0 0 6px #ff2a2a);animation:ap .6s ease-in-out infinite alternate;display:none}
+@keyframes ap{from{opacity:.45}to{opacity:1}}
+#crown{position:absolute;left:0;top:0;font-size:30px;margin:-34px 0 0 -17px;filter:drop-shadow(0 0 8px #ffd34a);animation:cb 1.6s ease-in-out infinite alternate}
+@keyframes cb{from{margin-top:-34px}to{margin-top:-42px}}
 #timer{font-size:22px;font-variant-numeric:tabular-nums}
 #timer.hot{color:#ffd0d0;background:rgba(120,30,60,.55)}
 #feed{position:fixed;top:calc(96px + env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
@@ -44,10 +51,10 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head>
 <body>
-<div id="labels"></div>
+<div id="labels"><div id="crown">👑</div></div>
 <div id="hud">
   <div id="top">
-    <div><div id="count"><i></i><span id="cn">5</span></div><div id="rank" class="pill">1st / 8</div></div>
+    <div><div id="count"><svg width="22" height="30" viewBox="0 0 22 30"><path d="M17 1v28" stroke="#5a3a22" stroke-width="2.2"/><path d="M17 0l-2.4 5h4.8z" fill="#eee"/><circle cx="9" cy="8" r="4" fill="#ffe2c2"/><path d="M3 27l2.2-13h7.6L15 27z" fill="#ffc21a" stroke="#7a4b00" stroke-width="1.2"/></svg><span id="cn">5</span></div><div id="rank" class="pill">1st / 8</div></div>
     <div id="timer" class="pill">1:30</div>
   </div>
 </div>
