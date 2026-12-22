@@ -19,7 +19,7 @@ bnd=[e for e in bm.edges if e.is_boundary and (o.matrix_world@e.verts[0].co).z>E
 f0=set(bm.faces); bmesh.ops.holes_fill(bm,edges=bnd,sides=int(E('HOLESIDES','24'))); uvl=bm.loops.layers.uv.active
 nf=[f for f in bm.faces if f not in f0]
 # holes_fill skips loops that touch another loop (bowtie verts): fan-fill what is left, wound against the rim face
-_left=[e for e in bm.edges if e.is_boundary and (o.matrix_world@e.verts[0].co).z>E('ZMIN','1.34')]; _seen=set(); _nfan=0
+_dl=bm.verts.layers.deform.active; _left=[e for e in bm.edges if e.is_boundary and (o.matrix_world@e.verts[0].co).z>E('ZMIN','1.34')]; _seen=set(); _nfan=0
 for e0 in _left:
   if e0 in _seen: continue
   comp=[]; st=[e0]
@@ -27,8 +27,13 @@ for e0 in _left:
     x=st.pop()
     if x in _seen: continue
     _seen.add(x); comp.append(x); st+=[y for v in x.verts for y in v.link_edges if y.is_boundary and y not in _seen]
-  if len(comp)>int(E('HOLESIDES','24')) or len(comp)<3: continue
+  if len(comp)>int(E('FANSIDES','30')) or len(comp)<3: continue
   cv=bm.verts.new(sum((v.co for x in comp for v in x.verts),comp[0].verts[0].co*0)/(2*len(comp)))
+  if _dl is not None:   # the centre vertex needs the rim's skin weights, or it stays at rest under animation (= long spike)
+    _w={}; _rv={v for x in comp for v in x.verts}
+    for v in _rv:
+      for k,w in v[_dl].items(): _w[k]=_w.get(k,0)+w/len(_rv)
+    for k,w in _w.items(): cv[_dl][k]=w
   for x in comp:
     l=x.link_loops[0]
     try: nf.append(bm.faces.new((l.link_loop_next.vert,l.vert,cv),l.face)); _nfan+=1
