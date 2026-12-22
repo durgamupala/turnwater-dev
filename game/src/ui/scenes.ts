@@ -1,5 +1,7 @@
 // Scenes the title screen offers. ?s=<id> expands to the view's own parameters before anything loads (main.ts).
 // Order = chapter select order. art_<id>.webp (loading background) and th_<id>.webp (card) live in public/ui/.
+import { nightOf, runDay } from '../fight/daily';
+const tonight = nightOf(runDay);
 export interface Scene { q: string; kicker: string; name: string; line: string; tips: string[]; tap?: string; drag?: string; hints: ('move' | 'look' | 'hold' | 'echo' | 'drag' | 'tap')[] }
 export const SCENES: Record<string, Scene> = {
   highward: { q: 'view=highward', kicker: 'Prologue', name: 'The Unmaking of Highward',
@@ -10,6 +12,11 @@ export const SCENES: Record<string, Scene> = {
     line: 'The Unturner\u2019s Hollow are coming for the band\u2019s only fire. Fight them with time.',
     tips: ['STRIKE with the axe. FREEZE stops one Hollow for 3 seconds: hit it then and it shatters.', 'REWIND pulls you back 4 seconds, once per life. If you fall, time loops and your last life fights beside you.', 'Snatchers ignore you and run for the fire. Stop them before they reach the trees.'],
     hints: ['move', 'look'] },
+  // the day's raid (fight/daily.ts): the Hollow Night fight with waves, sides and sky from the date
+  daily: { q: `view=world&ch=f1&time=${tonight.sky}&echo=0&daily=1`, kicker: 'Daily Rift', name: tonight.name, line: tonight.line,
+    tips: ['Kills close together build a chain, up to 5 times the score. A blow breaks it.', 'FREEZE one, then hit it: a shattered Hollow scores more than twice as much.', 'Everyone on Veyra fights this same raid.'], hints: [] },
+  timeline: { q: 'view=timeline', kicker: 'Your timeline', name: 'Veyra',
+    line: 'Your light on the planet, your Archive, and the next raid.', tips: ['Every raid you hold lights another fire on Veyra.'], hints: [] },
   ch1: { q: 'view=world&ch=1', kicker: 'Chapter 1', name: 'Root',
     line: 'Find the two places fire can still begin.',
     tips: ['Two places can still give fire: the struck tree and the sparking stream.', 'Hold time to pass what stands in your way.', 'Every place you find is a root of something Highward will one day build.'],
