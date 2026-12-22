@@ -94,14 +94,16 @@ sc.render.resolution_x = 585; sc.render.resolution_y = 1266
 tiles = []
 for y in [int(v) for v in os.environ.get('VIEWS','0 45 90 135 180 225 270 315').split()]:
   d = Vector((math.sin(math.radians(Y0 + y)), -math.cos(math.radians(Y0 + y)), 0))
-  cam.location = Vector((c.x, c.y, lo.z + 1.6)) + d * DIST; cam.data.lens = 35
-  cam.rotation_euler = (Vector((c.x, c.y, lo.z + 0.85)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  CH = float(os.environ.get('CAM_H', '1.6')); TH = float(os.environ.get('TGT_H', '0.85'))
+  side = Vector((-d.y, d.x, 0)) * float(os.environ.get('CAM_SIDE', '0'))
+  cam.location = Vector((c.x, c.y, lo.z + CH)) + d * DIST + side; cam.data.lens = float(os.environ.get('LENS', '35'))
+  cam.rotation_euler = (Vector((c.x, c.y, lo.z + TH)) + side * 0.5 - cam.location).to_track_quat('-Z', 'Y').to_euler()
   p = os.path.join(tmp, 'far%03d.png' % y); sc.render.filepath = p; bpy.ops.render.render(write_still=True); tiles.append(p)
 from PIL import Image
 ims = [Image.open(p).convert('RGB') for p in tiles]
 # crop to the figure (+ margin), native pixels: what the phone shows
 bx = (585 // 2 - 110, 1266 // 2 - 260, 585 // 2 + 110, 1266 // 2 + 230)
-ims = [i.crop(bx) for i in ims]
+ims = [i.crop(bx) for i in ims] if os.environ.get('NOCROP') != '1' else ims
 sheet = Image.new('RGB', (sum(i.width for i in ims), ims[0].height)); x = 0
 for i in ims: sheet.paste(i, (x, 0)); x += i.width
 sheet.save(OUT, quality=88); print('FAR', OUT, sheet.size, 'clip', act.name if act else 'rest')

@@ -47,3 +47,13 @@ Each defect below was found by the owner or a reviewer on a real build. Add new 
 - Colour: red/orange cast, ashy grey skin under the game sky.
 ## Phone pack (LOD0/LOD1)
 - Parts vanishing on LOD1 (neck, skirt, hair); speckled/spiky texture at 15 m; LOD1 a different colour from LOD0.
+## Player camera (Season 0, 22 Dec): 3.6 m behind, eye 1.75 m, 0.55 m right, ~60 deg FOV (ots_run.sh)
+- Back of the body is the centre of the screen for hours: cracks, steps, faceted shards, smeared/painted texture on back, shoulders, nape (t_man4).
+- Hair from behind: flecks/dust in the mass, shaggy clumps at the nape, a lumpy cap, no hairline into the neck.
+- Garments as clay/putty (thick rolled waistband, tube fringe), sticks or ties poking out.
+- Legs reading as painted bare skin or tights; grime smears.
+## Combat clips (Chop, Dodge_L/R, HitReact, Fall, GetUp, Throw, Stagger, Run, Sprint) at wind-up / contact / recovery
+- Hands or arms through the body or head; axe leaving the hand or floating off the grip; axe through the body.
+- Elbows/knees bending backwards; broken neck or shoulder (stretched, twisted skin); garments tearing open in extreme poses.
+- Feet sliding or floating in in-place clips; root drifting; pops at the loop point of Run/Sprint.
+- Fall/GetUp: body through the ground, limbs folding into the torso.
