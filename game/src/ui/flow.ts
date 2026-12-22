@@ -113,7 +113,9 @@ const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean))
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'f1', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
+// Season 0 (22 Dec): after the two fights, Continue goes to the timeline, where tonight's Daily Rift and the streak live
+// (the old walking chapters stay reachable from chapter select only)
+export function nextScene(): string { for (const id of ['highward', 'f1']) if (!isDone(id)) return id; return 'timeline'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));

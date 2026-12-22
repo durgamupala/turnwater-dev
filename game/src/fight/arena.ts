@@ -51,7 +51,7 @@ export function valleyArena(terrain: Terrain): Arena {
     waves: [
       wave('r:3:1.2 r:4:1.5 r:0:4 r:1:5.5 r:5:8 r:2:9'),                                       // on you at once: two out of the dark at the firelight's edge
       wave('r:1:0.5 r:2:0.9 t:0:2 s:0:4 r:1:6 r:2:6.5 t:1:9 r:0:11'),                          // a thrower keeps off; a Snatcher runs for the fire
-      wave('b:3:0.5 r:1:1 r:2:1.5 t:2:3 s:1:5 r:0:7 r:2:9 t:0:12 s:2:14 a:0:17'),  // armoured brutes (Freeze, then hit), then the Unturner's champion
+      wave('b:3:0.5 r:1:1 r:2:1.5 t:2:3 s:1:5 r:0:7 r:2:9 t:0:12 s:2:14 a:4:17'),  // armoured brutes (Freeze, then hit), then the Unturner's champion
     ],
     ember: new THREE.Vector3(CAMP.x, terrain.heightAt(CAMP.x, CAMP.z) + 0.22, CAMP.z), escape: 34, leash: { c: new THREE.Vector3(CAMP.x, 0, CAMP.z), r: 14 },
     player: { file: 't_man4.glb', weapon: 'hand_axe', weaponSize: 0.2 },
