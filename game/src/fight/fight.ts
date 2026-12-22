@@ -56,9 +56,9 @@ function combatClip(clip: THREE.AnimationClip, k: number) {
   for (const t of c.tracks) if (/pelvis\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }
   cclips.set(key, c); return c;
 }
-/** Chop v2 failed the people factory's review (strike folds him over, axe at the thigh): procedural chop until v3 passes */
-const CHOP_CLIP = false;
-const V2_CLIPS = new Set(['Chop', 'HitReact', 'Dodge_R']);
+/** mocap Chop (v7 passed review 22 Dec); false = the old procedural arm swing */
+const CHOP_CLIP = true;
+
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/' + (f.includes('/') ? f : 'tribe/' + f))); glbs.set(f, p); } return p; };
@@ -122,11 +122,11 @@ export class FightChapter {
   private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; private lastDt = 1 / 60; finale = 0; dust = new Dust(); private motion!: GLTF;
   el: Record<string, HTMLElement> = {};
   pos!: THREE.Vector3; ctl!: Controls;
-  private combat: GLTF | null = null; private combatOld: GLTF | null = null; private chopping = false;
+  private combat: GLTF | null = null;  private chopping = false;
 
   static async load(arena: Arena, ev: () => number) {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
-    f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null); f.combatOld = await load('tribe_combat_v2.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
+    f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
     for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) f.cache[fl] = await load(fl);
     for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
@@ -185,7 +185,8 @@ export class FightChapter {
   }
   say(s: string, secs = 2) { this.el.msg.textContent = s; this.el.msg.style.opacity = '1'; this.msgT = secs; }
   /** the HUD waits behind an opening shot */
-  showHud(on: boolean) { for (const e of Object.values(this.el)) e.style.visibility = on ? '' : 'hidden'; }
+  private hudOn = true;
+  showHud(on: boolean) { this.hudOn = on; for (const e of Object.values(this.el)) e.style.visibility = on ? '' : 'hidden'; }
   hide() { for (const e of Object.values(this.el)) e.remove(); }
 
   // ---------- units ----------
@@ -315,6 +316,9 @@ export class FightChapter {
 
   // ---------- frame ----------
   update(dtReal: number) {
+    // a story or end card is up (anything but the white-out): the fight holds, and its HUD hides under the card (launch gate 22 Dec)
+    const card = !!document.querySelector('.fl:not(.white)') || !!document.getElementById('hints');   /* the move/look hints hold it too */ for (const e of Object.values(this.el)) if (e) e.style.visibility = card || !this.hudOn ? 'hidden' : '';
+    if (card && !this.done) return;
     if (!this.pos) return;
     // the opening line waits until no story card is up (a frame can run before the card lands, review round 2)
     if (!this.opened && !document.querySelector('.fl')) { this.opened = true; this.say(this.A.lines.open, 2.6); }
@@ -460,8 +464,7 @@ export class FightChapter {
   /** a one-shot combat clip (tribe_combat.glb v2) over the walk loop; false when the clip is missing. Fall holds its
    *  last frame; the rest blend back to the walk as they end (back()) */
   private oneShot(u: Unit, name: string, speed = 1) {
-    // people factory verdict v4_v5 (22 Dec): Chop, HitReact and Dodge_R ship from v2; everything else (incl. Dodge_F/B) from v4
-    const src = V2_CLIPS.has(name) ? this.combatOld : this.combat;
+    const src = this.combat;   // tribe_combat v7: all 13 clips passed the people factory's review (22 Dec)
     const clip = src?.animations.find((c) => c.name === name || c.name.startsWith(name + '_') || c.name.startsWith(name + '|')); if (!clip) return false;
     const acts = u.acts ?? (u.acts = {}); let a = acts[name];
     if (!a) { const pz = u.root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = this.motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;

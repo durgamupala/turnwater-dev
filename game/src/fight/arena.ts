@@ -52,9 +52,10 @@ export function valleyArena(terrain: Terrain): Arena {
   // sides 3-5: the edge of the firelight, 12 m out, so the first Hollow are on you within two seconds (review 22 Dec)
   for (let s = 0; s < 3; s++) { const an = s * 2.1 + 0.6 + 1.05, x = CAMP.x + Math.cos(an) * 12, z = CAMP.z + Math.sin(an) * 12; spawns.push(new THREE.Vector3(x, terrain.heightAt(x, z), z)); }
   return {
-    id: 'f1', start: new THREE.Vector3(CAMP.x + 4, 0, CAMP.z + 3), face: spawns[0], ground: (x, z) => terrain.heightAt(x, z), spawns,
+    // you start 4 m behind the fire, looking over it at the firelight edge the first Hollow step out of (launch gate 22 Dec: fire and attackers in the opening frame)
+    id: 'f1', start: new THREE.Vector3(CAMP.x - (spawns[3].x - CAMP.x) / 3, 0, CAMP.z - (spawns[3].z - CAMP.z) / 3), face: spawns[3], ground: (x, z) => terrain.heightAt(x, z), spawns,
     waves: [
-      wave('r:3:1.2 r:4:1.5 r:0:4 r:1:5.5 r:5:8 r:2:9'),                                       // on you at once: two out of the dark at the firelight's edge
+      wave('r:3:0.3 r:4:0.9 r:0:4 r:1:5.5 r:5:8 r:2:9'),                                       // on you at once: two out of the dark at the firelight's edge
       wave('r:1:0.5 r:2:0.9 t:0:2 s:0:4 r:1:6 r:2:6.5 t:1:9 r:0:11'),                          // a thrower keeps off; a Snatcher runs for the fire
       wave('b:3:0.5 r:1:1 r:2:1.5 t:2:3 s:1:5 r:0:7 r:2:9 t:0:12 s:2:14 a:4:17'),  // armoured brutes (Freeze, then hit), then the Unturner's champion
     ],
