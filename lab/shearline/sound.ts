@@ -1,0 +1,19 @@
+// Everything is synthesised: noise beds for wind, carve and rumble, bursts for cracks and guns.
+export class Sound {
+  c: AudioContext | null = null; out!: GainNode; nb!: AudioBuffer; wind!: GainNode; carve!: GainNode; rum!: GainNode; rumF!: BiquadFilterNode; windF!: BiquadFilterNode; sub!: GainNode; shots = 0;
+  start() {
+    if (this.c) { void this.c.resume(); return; } const c = this.c = new AudioContext(); const comp = c.createDynamicsCompressor(); this.out = c.createGain(); this.out.gain.value = 0.9; this.out.connect(comp).connect(c.destination);
+    this.nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); const d = this.nb.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * 0.985 + w * 0.05; d[i] = w * 0.35 + b * 1.6; }
+    const bed = (type: BiquadFilterType, f: number, q: number) => { const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(F).connect(g).connect(this.out); s.start(); return [g, F] as const; };
+    [this.wind, this.windF] = bed('bandpass', 520, 0.7); [this.carve] = bed('highpass', 2600, 0.5); [this.rum, this.rumF] = bed('lowpass', 120, 0.9);
+    const o = c.createOscillator(); o.frequency.value = 38; this.sub = c.createGain(); this.sub.gain.value = 0; o.connect(this.sub).connect(this.out); o.start();
+  }
+  burst(f: number, q: number, dur: number, g: number, type: BiquadFilterType = 'bandpass', rate = 1, at = 0) { const c = this.c; if (!c) return; const t = c.currentTime + at, s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rate; const F = c.createBiquadFilter(); F.type = type; F.frequency.setValueAtTime(f, t); F.frequency.exponentialRampToValueAtTime(Math.max(30, f * 0.35), t + dur); F.Q.value = q; const G = c.createGain(); G.gain.setValueAtTime(g, t); G.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(F).connect(G).connect(this.out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05); }
+  thump(f: number, dur: number, g: number, at = 0) { const c = this.c; if (!c) return; const t = c.currentTime + at, o = c.createOscillator(), G = c.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + dur); G.gain.setValueAtTime(g, t); G.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(G).connect(this.out); o.start(t); o.stop(t + dur + 0.05); }
+  bite() { this.burst(3200, 1.5, 0.12, 0.6, 'highpass'); this.thump(150, 0.16, 0.5); }
+  crack(big: number) { this.burst(4200, 0.6, 0.09, 1.5, 'highpass'); this.burst(1500, 1, 0.35, 1.1); for (let i = 1; i < 6; i++) this.burst(1800 + Math.random() * 2500, 2, 0.06, 0.6, 'bandpass', 1, i * 0.035 + Math.random() * 0.02); this.thump(92, 0.9, 0.7 + big * 0.5, 0.2); }
+  shot() { const n = this.c?.currentTime ?? 0; if (n - this.shots < 0.05) return; this.shots = n; this.burst(1700, 0.8, 0.09, 0.16 + Math.random() * 0.1); }
+  cannon(big: boolean) { this.thump(big ? 70 : 110, big ? 0.7 : 0.4, big ? 0.9 : 0.4); this.burst(500, 0.7, 0.4, big ? 0.7 : 0.35, 'lowpass'); }
+  boom(n: number) { this.thump(80, 0.6, 0.9 * n); this.burst(900, 0.5, 0.6, 0.9 * n, 'lowpass'); }
+  frame(speed: number, cut: boolean, slide: number) { if (!this.c) return; const t = this.c.currentTime; this.wind.gain.setTargetAtTime(0.03 + speed * 0.0065, t, 0.2); this.windF.frequency.setTargetAtTime(300 + speed * 26, t, 0.2); this.carve.gain.setTargetAtTime(cut ? 0.12 : 0.02, t, 0.04); this.rum.gain.setTargetAtTime(Math.min(1.5, slide * 1.5), t, 0.12); this.rumF.frequency.setTargetAtTime(80 + slide * 260, t, 0.2); this.sub.gain.setTargetAtTime(Math.min(0.32, slide * 0.32), t, 0.15); }
+}

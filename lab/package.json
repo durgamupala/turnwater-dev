@@ -1,0 +1,4 @@
+{ "name":"wavecairn-lab","private":true,"type":"module",
+ "scripts":{"dev":"vite --port 5200 --host 127.0.0.1","build":"tsc --noEmit && vite build","sim":"node --experimental-strip-types"},
+ "dependencies":{"three":"0.187.0"},
+ "devDependencies":{"@types/three":"0.187.0","typescript":"5.9.3","vite":"8.4.4","@gltf-transform/cli":"^4.5.1","sharp":"*"} }

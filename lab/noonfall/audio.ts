@@ -1,0 +1,21 @@
+// All sound is made here; nothing is downloaded.
+export class Snd {
+  ctx: AudioContext | null = null; out!: GainNode; noise!: AudioBuffer; feet!: GainNode; wind!: GainNode; feetF!: BiquadFilterNode; sun!: GainNode; sunO!: OscillatorNode; lastShot = 0;
+  start() {
+    if (this.ctx) { void this.ctx.resume(); return; }
+    const C = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!C) return;
+    const c = this.ctx = new C(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; this.out = c.createGain(); this.out.gain.value = .8; this.out.connect(comp).connect(c.destination);
+    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // four thousand pairs of boots: noise chopped by many slow gates
+    const steps = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), s = steps.getChannelData(0); for (let k = 0; k < 900; k++) { const o = (Math.random() * (s.length - 2400)) | 0, g = .15 + Math.random() * .5; for (let i = 0; i < 2200; i++) s[o + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 380); }
+    this.feetF = c.createBiquadFilter(); this.feetF.type = 'lowpass'; this.feetF.frequency.value = 420; this.feet = this.loop(steps, this.feetF);
+    const wf = c.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 520; wf.Q.value = .6; this.wind = this.loop(this.noise, wf); this.wind.gain.value = .035;
+    this.sun = c.createGain(); this.sun.gain.value = 0; this.sunO = c.createOscillator(); this.sunO.type = 'sawtooth'; this.sunO.frequency.value = 55; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240; this.sunO.connect(f).connect(this.sun).connect(this.out); this.sunO.start();
+  }
+  private loop(b: AudioBuffer, f: BiquadFilterNode) { const c = this.ctx!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(f).connect(g).connect(this.out); s.start(); return g; }
+  frame(moving: number, sunSpeed: number, el: number) { const c = this.ctx; if (!c) return; const t = c.currentTime; this.feet.gain.setTargetAtTime(Math.min(.5, moving * .55), t, .15); this.sun.gain.setTargetAtTime(Math.min(.12, sunSpeed * .16), t, .08); this.sunO.frequency.setTargetAtTime(40 + el * 1.3, t, .1); }
+  burst(vol: number, freq: number, len: number, type: BiquadFilterType = 'lowpass', delay = 0) { const c = this.ctx; if (!c) return; const t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .25), t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 1.2, len + .05); }
+  shots(n: number, ours: boolean) { const c = this.ctx; if (!c || c.currentTime - this.lastShot < .045) return; this.lastShot = c.currentTime; const k = Math.min(3, 1 + n / 4); for (let i = 0; i < k; i++) this.burst(.09 + Math.random() * .09, ours ? 2600 : 1700, .09 + Math.random() * .08, 'bandpass', Math.random() * .05); }
+  boom(v = 1) { this.burst(.9 * v, 260, 1.8); this.burst(.35 * v, 1400, .35); const c = this.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(26, t + .9); g.gain.setValueAtTime(.7 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g).connect(this.out); o.start(t); o.stop(t + 1.3); }
+  horn(f: number[], v = .09, len = 1.6) { const c = this.ctx; if (!c) return; f.forEach((q, i) => { const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(), t = c.currentTime + i * .09; o.type = 'sawtooth'; o.frequency.value = q; l.type = 'lowpass'; l.frequency.setValueAtTime(200, t); l.frequency.linearRampToValueAtTime(1100, t + .25); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .12); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(l).connect(g).connect(this.out); o.start(t); o.stop(t + len + .05); }); }
+}
