@@ -189,7 +189,12 @@ export function flagCloth(w: number, h: number, side: 0 | 1): THREE.Mesh {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.32 });
   m.onBeforeCompile = (s) => { s.uniforms.uFt = flagT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFt;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; transformed.z += sin(p) * 0.34 * k + sin(p * 1.9 + uv.y * 2.0) * 0.10 * k; transformed.y -= k * k * ${(h * 0.14).toFixed(2)}; }`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; objectNormal = normalize(vec3(-cos(p) * 0.85 * k, 0.12, 1.0)); }'); }; m.customProgramCacheKey = () => 'flag' + h;
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 14, 3).translate(w / 2, 0, 0), m); o.castShadow = true; return o;
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 14, 3).translate(w / 2, 0, 0), m); o.castShadow = true;
+  if (new URLSearchParams(location.search).has('real')) {   // lab: the shadow waves with the cloth and hangs from a pole; the dye does not glow
+    m.emissiveIntensity = 0.12; m.color.setRGB(0.86, 0.82, 0.78); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5, side: THREE.DoubleSide });
+    d.onBeforeCompile = (s) => { s.uniforms.uFt = flagT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFt;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; transformed.x *= 0.72; transformed.z += sin(p) * 0.5 * k + sin(p * 1.9 + uv.y * 2.0) * 0.2 * k; transformed.y += sin(p * 0.8 + 1.0) * 0.22 * k - k * k * ${(h * 0.3).toFixed(2)}; }`); }; d.customProgramCacheKey = () => 'flagshadow' + h; o.customDepthMaterial = d;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 6.6, 5).translate(0, -2.9, 0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); pole.castShadow = true; o.add(pole); }
+  return o;
 }
 /** what a held shot shows: a cold ring turned to you, tight and bright */
 export function haloMat() {
