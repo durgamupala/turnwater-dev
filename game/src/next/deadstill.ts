@@ -7,6 +7,7 @@ import { groundY, railX, Stage } from './stage';
 import { Sound } from './sound';
 import { View } from './view';
 import { Duel } from './duel';
+import type { BlastKind } from './fxkit';
 import { Strike } from './strike';
 import { arm, ROUNDS } from './rival';
 import { world } from './world';
@@ -22,19 +23,21 @@ const hitBack = () => { figure.group.visible = true; view.reset(); up.fill(1); c
 /** the round after n wins; past the last one they come round again */ const round = (n: number) => ROUNDS[(Math.max(1, n) - 1) % ROUNDS.length]; let losses = 0;
 const start = () => { strike = null; figure.group.visible = true; view.reset(); up.fill(1); { const n = q.has('hard') ? 9 : wins(), first = tries++ === 0; sim = new Sim(W, n < 9 ? n === 0 : first, n === 0, q.has('stacks') || n >= 1, !q.has('hard')); if (n >= 1 && sim.simple) { const r = round(n), p = r.plan; arm(sim, p); sim.gate = p.gate; sim.hold = 0.1; sim.mercy = Math.max(0.5, 1 - 0.13 * losses); duel.card(r); } else duel.clear(); rival = n >= 1; } call = ''; endAt = 0; runP = 0; idle = 0; if (tries === 1 && !rival) opening.begin(sim); else view.intro(rival ? 1.8 : 0.9); };
 /** the kind of thing last thrown */ let flung = ''; const flungAt = V();
+/** what was hit decides how it bursts */
+const kindAt = (p: THREE.Vector3): BlastKind => { if (p.z < -372) return 'stone'; if (Math.abs(p.z) < 7 && p.y < 9) return 'glass'; const b = sim.bodies.find((x) => x.p.distanceTo(p) < (x.kind === 'airship' ? 46 : x.kind === 'train' ? 14 : 5)); if (b?.kind === 'airship') return 'airship'; if (b?.kind === 'train') return 'steel'; if (b?.kind === 'tower') return 'stone'; return p.y - groundY(p.x, p.z) < 4 ? 'ground' : 'default'; };
 const hear = () => {
   for (const e of sim.events.splice(0)) switch (e.k) {
     case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); snd.stopped((sim.stroke?.power ?? 0) > 1.2); break;
     case 'perfect': view.perfect(e.p); call = 'PERFECT|Slow time refilled'; callN++; break;
     case 'launched': { view.launched(e.m); view.goal = e.to; flung = e.m.kind; flungAt.copy(e.m.p); snd.launched(Math.min(1, e.m.v.length() / 180)); const soon = sim.threats()[0], hull = sim.bodies.find((b) => b.kind === 'airship' && !b.open && b !== e.m && b.p.distanceTo(e.to) > 30), line = new THREE.Line3(e.m.p, e.to); /* the camera never rides through a hull, or inside a tower */ if (strike) break; const mate = (e.m as Body & { at?: Body | null }).at; if (e.big && e.m.kind !== 'tower' && !(mate && mate.kind !== 'airship') && !(hull && line.closestPointToPoint(hull.p, true, V()).distanceTo(hull.p) < 52) && e.secs > 0.45 && e.to.y > 6 && !sim.bodies.some((b) => b.kind === 'airship' && b.open && b.p.distanceTo(e.m.p) < 60) && !(soon && soon.eta < 1.6)) { const s = e.secs / 0.62, big = e.m.kind === 'train'; view.follow(e.m.p, e.m.v, Math.min(big ? 4 : 1.9, Math.max(0.35, s - (big ? 1.5 : e.to.y > 30 ? 0.8 : 0.4))), Math.min(big ? 5.4 : sim.simple ? 4.6 : 2.4, s + (big ? 1.5 : sim.simple ? 1.1 : 0.9)), e.m.kind === 'airship' ? 5.2 : e.m.kind === 'train' ? 2.7 : e.m.kind === 'boulder' || e.m.kind === 'crates' ? 1.15 : 1); }; break; }
-    case 'blast': view.blast(e.p, e.size, e.dir); snd.blast(e.size, cam.position.distanceTo(e.p)); break;
+    case 'blast': view.blast(e.p, e.size, e.dir, true, kindAt(e.p)); snd.blast(e.size, cam.position.distanceTo(e.p)); break;
     case 'opened': view.opened(e.m, e.x); if (flung === 'train') view.wreck(e.m.p.clone().add(V(e.x, 0, 0)), V(0, 6, -26), e.m.p.clone().add(V(e.x, 0, 0)).sub(flungAt).normalize()); break;
     case 'pane': view.pane(e.i, e.dmg); if (strike && e.dmg >= 1 && !sim.over) { const n = 9 - strike.gone; if (n > 0) { call = `HIT! ${n} TO GO|`; callN++; } } if (strike && e.dmg >= 1) view.fire(V((e.i + 0.5) * L_BR / PANES - L_BR / 2, -1.5, -4), 2.2, 999); snd.pane(e.dmg >= 1); break;
     case 'hurl': view.foes.toss(e.i, e.p, e.power); up[e.i] = 0; break;
     case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); snd.blast(0.8, 240); break;
-    case 'gate': if (strike) { jolt.set(rnd(-1, 1), 1.6, 1); view.blast(V(rnd(-16, 16), 9, -112), 3.4); snd.blast(5, 20); call = 'HE THREW IT BACK|'; callN++; if (e.hp > 0) break; } if (e.hp > 0 && (flung === 'airship' || flung === 'tower') && e.hit > 0.03) for (const [x, y, k] of [[-9, 14, 6], [10, 22, 7]]) view.blast(V(x, y, -384), k, V(0, 0.6, 0.6)); if (e.hp > 0 && e.hit > 0.03) view.gateHit(V(((callN * 7) % 5 - 2) * 7, 9 + (callN * 5) % 4 * 6, -391), 3.4 + (1 - e.hp) * 4); if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(flung === 'train'); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
+    case 'gate': if (strike) { jolt.set(rnd(-1, 1), 1.6, 1); view.blast(V(rnd(-16, 16), 9, -112), 3.4); snd.blast(5, 20); call = 'HE THREW IT BACK|'; callN++; if (e.hp > 0) break; } if (e.hp > 0 && (flung === 'airship' || flung === 'tower') && e.hit > 0.03) { view.blast(V(-5, 13, -380), 7, V(0, 0.8, 0.5)); for (const [x, y, k] of [[-13, 16, 8], [12, 24, 10]]) view.blast(V(x, y, -384), k, V(0, 0.6, 0.6), true, 'stone'); } if (e.hp > 0 && e.hit > 0.03) view.gateHit(V(((callN * 7) % 5 - 2) * 7, 9 + (callN * 5) % 4 * 6, -391), 3.4 + (1 - e.hp) * 4); if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(flung === 'train'); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
     case 'clang': view.clang(e.p); snd.clang(); break;
-    case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
+    case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5), true, 'stone'); break;
     case 'call': if (!strike) { call = e.text; callN++; } break;
     case 'end': endAt = sim.real; snd.end(strike ? !e.won : e.won); if (strike && !e.won) { st.collapse(); figure.group.visible = false; } if (!strike) losses = e.won ? 0 : losses + 1; if (e.won && !strike) try { localStorage.setItem('deadstill.wins2', String(wins() + 1)); } catch { /* private window: it stays easy */ } if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
   }
