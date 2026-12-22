@@ -62,7 +62,7 @@ SPECS = {
     chimneys=[dict(x=-3.25, y=0.0, w=0.62, d=0.95, up=0.95, cell='brick', pots=2), dict(x=2.0, y=0.35, w=0.62, d=0.7, up=0.9, cell='brick', pots=1)],
     dormers=[dict(u=-1.7, w=1.15, h=1.1), dict(u=1.7, w=1.15, h=1.1)],
     frame=(0.854, 0.840, 0.780), door_col=(0.149, 0.223, 0.238), sill='stone', head='architrave', bars='2/2',
-    pipe_x=3.6, shop=dict(u0=-3.25, u1=3.25, door_u=2.15, door_w=1.0, col=(0.149, 0.223, 0.238), awning=(0.52, 0.2, 0.17)),
+    pipe_x=3.6, shop=dict(u0=-3.25, u1=3.25, door_u=2.15, door_w=1.0, col=(0.075, 0.12, 0.105), awning=(0.52, 0.2, 0.17)),
     front=[('win', -2.4, 4.3, 1.0, 1.55), ('win', 0.0, 4.3, 1.0, 1.55), ('win', 2.4, 4.3, 1.0, 1.55)],
     back=[('door2', -1.9, 0.0, 0.95, 2.1), ('win', 0.2, 0.95, 0.9, 1.3), ('win', -1.5, 4.4, 0.9, 1.3)], left=[], right=[],
     curtains={0: (0.75, 0.7, 0.55), 2: (0.75, 0.7, 0.55)}, fan=None),

@@ -109,7 +109,7 @@ def build(out, src):
         Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True); L_ = np.repeat(0.62 + (Y - Y.mean()) * 1.2, 3, 2)
         n = 0.5 + (n - 0.5) * 0.7
       if name == 'slate': L_ = L_ * np.array([0.78, 0.84, 0.92])
-      if name == 'tiles': L_ = grey(L_, 0.35) * np.array([0.82, 0.8, 0.8])             # weathered plain tiles, not new orange
+      if name == 'tiles': L_ = grey(L_, 0.55) * np.array([0.8, 0.8, 0.82])   # weathered plain tiles (the game grade warms them again), not new orange             # weathered plain tiles, not new orange
       if name == 'oak': L_ = L_ * np.array([0.95, 0.82, 0.7]) * 1.05
       if name == 'floor': L_ = L_ * np.array([0.62, 0.5, 0.4])                          # waxed indoor boards
       if name == 'paint':    # painted joinery: smooth light paint (tinted by COLOR_0), faint brush mottle, no pattern
