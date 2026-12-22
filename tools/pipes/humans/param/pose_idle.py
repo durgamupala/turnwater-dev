@@ -55,6 +55,66 @@ else:
     o.animation_data_create(); o.animation_data.action = idle
     if hasattr(idle, 'slots') and len(idle.slots): o.animation_data.action_slot = idle.slots[0]
   f0, f1 = idle.frame_range; sc.frame_set(int(f0 + (f1 - f0) * FRAC))
+  # POSE_FINGERS_REST=1 (20 Dec, scan-first dressed Ama): mocap finger keys bent the scan's real hand into claw-like
+  # fingers; the scan's own rest hand is a natural relaxed hand, so fingers go back to rest
+  # POSE_ARM_OUT_DEG: swing each arm out from the side (hands passed into the tunic skirt at the hips)
+  if os.environ.get('POSE_FINGERS_REST') or os.environ.get('POSE_ARM_OUT_DEG'):
+    from mathutils import Matrix as _M
+    import math as _m
+    for o in [o for o in mine if o.type == 'ARMATURE']:
+      bpy.context.view_layer.update(); o.animation_data.action = None   # pose props keep this frame; no curve overrides our edits
+      if os.environ.get('POSE_FINGERS_REST'):
+        for pb in o.pose.bones:
+          if any(k in pb.name for k in ('thumb', 'index', 'middle', 'ring', 'pinky')):
+            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+            # POSE_FINGERS_CURL deg (21 Dec band man, D hands): rest D fingers are straight and splayed (claw-like read);
+            # a gentle relaxed curl about the bone's local X (sign from POSE_FINGERS_CURL), more on the middle segment
+            cu = float(os.environ.get('POSE_FINGERS_CURL', '0'))
+            if cu:
+              seg = 1.0 if '01' in pb.name else (1.4 if '02' in pb.name else 1.1)
+              if 'thumb' in pb.name: seg *= 0.35
+              pb.rotation_quaternion = _M.Rotation(_m.radians(cu * seg), 4, 'X').to_quaternion()
+      ao = float(os.environ.get('POSE_ARM_OUT_DEG', '0'))
+      if ao:
+        bpy.context.view_layer.update()
+        fwd = (o.matrix_world.inverted().to_3x3() @ __import__('mathutils').Vector((0, -1, 0))).normalized()
+        for bn, sg in (('upperarm_l', 1), ('upperarm_r', -1)):
+          pb = o.pose.bones.get(bn)
+          if pb is None: continue
+          side_x = 1 if pb.head.x > 0 else -1
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(ao) * side_x, 4, fwd) @ _M.Translation(-piv)
+          pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+      hl = float(os.environ.get('HEAD_LIFT_DEG', '0'))   # band man 21 Dec: scan head carried chin-down, chin sank into the collar
+      if hl:
+        bpy.context.view_layer.update()
+        side = (o.pose.bones['clavicle_l'].head - o.pose.bones['clavicle_r'].head).normalized()
+        for bn, share in (('neck_01', 0.4), ('Head', 0.6)):
+          pb = o.pose.bones.get(bn)
+          if pb is None: continue
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(-hl * share), 4, side) @ _M.Translation(-piv)
+          pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+      # band man 21 Dec (reviewer: head sunk into the collar, face turned up/aside): yaw/roll the head straight and lift it
+      # HEAD_UP_CM along world up (scan neck verts blend neck_01 -> Head, so the neck lengthens instead of tearing)
+      hy = float(os.environ.get('HEAD_YAW_DEG', '0')); hr = float(os.environ.get('HEAD_ROLL_DEG', '0')); hu = float(os.environ.get('HEAD_UP_CM', '0'))
+      if hy or hr or hu:
+        bpy.context.view_layer.update(); _V = __import__('mathutils').Vector
+        up = (o.matrix_world.inverted().to_3x3() @ _V((0, 0, 1))).normalized(); fw = (o.matrix_world.inverted().to_3x3() @ _V((0, -1, 0))).normalized()
+        pb = o.pose.bones.get('Head')
+        if pb is not None:
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(hy), 4, up) @ _M.Rotation(_m.radians(hr), 4, fw) @ _M.Translation(-piv)
+          sc_ = 1.0 / max(1e-6, o.matrix_world.to_scale()[2])
+          pb.matrix = _M.Translation(up * hu / 100 * sc_) @ M @ pb.matrix; bpy.context.view_layer.update()
+      cd_ = float(os.environ.get('CLAV_DOWN_DEG', '0'))   # band man: shoulders rode up round the jaw (no neck at 6 m)
+      if cd_:
+        bpy.context.view_layer.update(); _V = __import__('mathutils').Vector
+        fw = (o.matrix_world.inverted().to_3x3() @ _V((0, -1, 0))).normalized()
+        for bn in ('clavicle_l', 'clavicle_r'):
+          pb = o.pose.bones.get(bn)
+          if pb is None: continue
+          sx = 1 if (o.matrix_world @ pb.head).x > 0 else -1
+          piv = pb.head.copy(); M = _M.Translation(piv) @ _M.Rotation(_m.radians(cd_) * -sx, 4, fw) @ _M.Translation(-piv)
+          pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
+    print('POSE_FINGERS/ARM', os.environ.get('POSE_FINGERS_REST'), os.environ.get('POSE_ARM_OUT_DEG'), flush=True)
   if os.environ.get('POSE_WEIGHT'):   # Duet 15 Dec, people realism A/B: weight on one leg, feet planted (param/weight_shift.py)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import weight_shift
     # heading is read off the pelvis below: take it from the clip's pelvis, before the hip drop tips it

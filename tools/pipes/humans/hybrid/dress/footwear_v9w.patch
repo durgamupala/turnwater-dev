@@ -1,0 +1,33 @@
+diff --git a/tools/pipes/wear/footwear.py b/tools/pipes/wear/footwear.py
+index 1df3a1ff..c9f5e789 100644
+--- a/tools/pipes/wear/footwear.py
++++ b/tools/pipes/wear/footwear.py
+@@ -184,11 +184,26 @@ def last_source(spec, R):
+     cents = np.array(cents); cents[:, 0] = _gauss1(cents[:, 0], 3); cents[:, 1] = _gauss1(cents[:, 1], 3)
+     Rr = np.array([_polar(H, c, ang) for H, c in zip(rings, cents)])
+     raw = Rr.copy()
+-    mx = np.maximum.reduce([np.roll(Rr, k, 0) for k in (-1, 0, 1)]); mx[0], mx[-1] = Rr[0], Rr[-1]
++    # max_u: half-width (slices) of the running max before the u smoothing. 1 left single-slice spikes (foot-sole points
++    # in the bottom corner) that the final max(raw) put back = saw-tooth sole edge (21 Dec Ama, hidden by split normals)
++    KU = int(S.get('max_u', 1))
++    mx = np.maximum.reduce([np.roll(Rr, k, 0) for k in range(-KU, KU + 1)]); mx[:KU], mx[-KU:] = Rr[:KU], Rr[-KU:]
+     Rr = _gauss1(mx, S.get('smooth_u', 2.0)); Rr = np.maximum(Rr, raw)
+     Rr = _gauss1(Rr.T, S.get('smooth_a', 1.2), wrap=True).T; Rr = np.maximum(Rr, raw * 0.999)
++    # bottom corner (21 Dec Ama): skin hull points near the floor give some slices a sharp corner and others the designed
++    # round one, and the max(raw) above keeps each = a saw-tooth sole edge. Below the centre, smooth along u without the max.
++    SB = S.get('smooth_bottom', 0.0)
++    if SB > 0:
++      wb_a = np.clip((-np.sin(np.asarray(ang)) - 0.1) / 0.4, 0, 1)[None, :]
++      Rr = Rr * (1 - wb_a) + _gauss1(Rr, SB) * wb_a
+     # ends close round: the first and last ring shrink toward their centre
+-    Rr[0] *= 0.25; Rr[-1] *= 0.2
++    Rr0 = Rr.copy(); Rr[0] *= 0.25; Rr[-1] *= 0.2
++    HR = S.get('heel_round', 0.0)   # 21 Dec (Ama moccasins): one shrunk end ring pinched the heel into an X crease;
++    if HR > 0:                       # round the back over HR metres instead (quarter-ellipse radius profile)
++      for i, u in enumerate(us):
++        x = (u - us[0]) / HR
++        if x >= 1: break
++        Rr[i] = Rr0[i] * max(0.22, math.sqrt(max(0.0, 1 - (1 - x) ** 2)))
+     bm = bmesh.new(); V = []
+     for i, u in enumerate(us):
+       row = []

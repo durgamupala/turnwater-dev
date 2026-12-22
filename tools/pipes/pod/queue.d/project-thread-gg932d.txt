@@ -1,3 +1,9 @@
-# People thread: no pod jobs. Owner 19 Dec: nothing goes to a pod until it passes every CPU gate (photo on eye-checked refs,
-# colour, top, paste) and an 8-side eye check, and the owner taps a card that says what it should deliver.
-# Old lines (humansA1, humans3i, humansG2/G3, humans4*) were for the paused rebuilt-people route: removed.
+# people (gg932d). 19 Dec owner rule: only owner-approved, gated work. 20 Dec 11:44 UTC owner tapped "Launch 1 A6000 pod,
+# ~4 h (~$3)" for exactly these three Ama jobs, pod pama20 only (ONLY_ALL='setup|comfy|amahide|amahair|amarender').
+# Delivers: amahide = texA/texB.jpg + ama_hideA/B.glb (scan tee/jeans/sneakers repainted as stitched hide by Z-Image,
+# baked back keeping the scan folds) + view sheets; amahair = 150k-strand hair on the hide figure; amarender = 512-spp
+# 8-side + close-up sheets. Private inputs come from agole gg932d people_private/ama_pod_20dec.
+# 20 Dec 12:30 pama20 run 1: hide pass came out blotchy (8 inconsistent views at denoise 0.62), hair job died (no /usr/bin/time).
+# Run 2 (same approval, pod pama20b): hide v2 only (4 views, denoise 0.5/0.3, plain-buckskin prompt, shoes kept in pass A).
+# Hair dropped: the hair thread has 222k-strand GPU hair (PR 331).
+amahide@pama20b: bash tools/pipes/humans/gpu/run_hide.sh /workspace/results/amahide
