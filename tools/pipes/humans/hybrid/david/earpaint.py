@@ -16,7 +16,7 @@ for side in (1,-1):
   if not sel.any(): continue
   p=rel[sel]; C=np.median(p[:,1:],0); r=np.linalg.norm(p[:,1:]-C,axis=1); r=r/np.percentile(r,95)
   x=np.abs(p[:,0]); out=(x-np.percentile(x,10))/(np.percentile(x,90)-np.percentile(x,10)+1e-6)
-  rs=np.clip((r-.55)/.4,0,1)*np.clip(.4+out,0,1); bs=np.clip(1-r/.6,0,1)*np.clip(1-out,0,1)
+  rs=np.clip((r-.55)/.4,0,1)*np.clip(.4+out,0,1)*np.clip((p[:,1]+.03)/.015,0,1); bs=np.clip(1-r/.6,0,1)*np.clip(1-out,0,1)
   for t,a,b in zip(uv[sel],rs,bs):
     q=np.round(np.stack([t[:,0]*W,(1-t[:,1])*H],-1)).astype(np.int32)
     cv2.fillPoly(rim,[q],float(a)); cv2.fillPoly(bowl,[q],float(b)); cv2.fillPoly(em,[q],255)
