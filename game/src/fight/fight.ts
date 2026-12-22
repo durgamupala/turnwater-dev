@@ -187,7 +187,7 @@ export class FightChapter {
     on(this.el.strike, () => this.strike()); on(this.el.freeze, () => this.freeze()); on(this.el.rewind, () => this.rewind()); on(this.el.dodge, () => this.dodge());
     addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'KeyF' || e.code === 'KeyJ') this.strike(); if (e.code === 'KeyG' || e.code === 'KeyK') this.freeze(); if (e.code === 'KeyR' || e.code === 'KeyL') this.rewind(); if (e.code === 'KeyC' || e.code === 'ControlLeft') this.dodge(); });
   }
-  say(s: string, secs = 2) { this.el.msg.textContent = s; this.el.msg.style.opacity = '1'; this.msgT = secs; }
+  say(s: string, secs = 2) { this.el.msg.style.whiteSpace = 'pre-line'; if (s.includes('\u201c')) secs = Math.max(secs, 3); this.el.msg.textContent = s; this.el.msg.style.opacity = '1'; this.msgT = secs; }
   /** the HUD waits behind an opening shot */
   private hudOn = true;
   showHud(on: boolean) { this.hudOn = on; for (const e of Object.values(this.el)) e.style.visibility = on ? '' : 'hidden'; }
