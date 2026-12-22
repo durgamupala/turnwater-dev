@@ -32,6 +32,12 @@ N=int(E('N','6000')); pick=rng.choice(len(F),N,p=wgt/wgt.sum())
 bm=bmesh.new(); uvl=bm.loops.layers.uv.new('UVMap'); cl=bm.loops.layers.color.new('Color')
 SEG=int(E('SEG','3')); L0=E('LEN','0.011'); LV=E('LENV','0.4'); WD=E('WID','0.0012'); LIFT=E('LIFT','0.003'); TONE=E('TONE','0.95')
 NCOL=8   # atlas columns
+NS=int(E('NSTRAY','0'))   # strays: longer, thinner, standing off the surface, rooted where the surface faces sideways/up (silhouette)
+if NS>0:
+  ws=ar*np.maximum(up,side)**3*(tc.mean(1)>E('TMIN','0.12')); pick=np.r_[pick,rng.choice(len(F),NS,p=ws/ws.sum())]; N=len(pick)
+# clumps: neighbouring cards share a direction offset and a length factor (uniform noise read as a cap)
+NCL=int(E('NCLUMP','900')); ck=cKDTree(pc[rng.choice(len(F),NCL,p=ar/ar.sum())]); cl_of=ck.query(pc[pick])[1]
+cang=rng.normal(0,E('CLANG','0.4'),NCL); clen=np.exp(rng.normal(0,E('CLLEN','0.35'),NCL))
 roots=[]
 for k,i in enumerate(pick):
   p=F[i]; vs=Xw[list(p.vertices)]; b=rng.dirichlet((1,1,1))[:len(vs)] if len(vs)==3 else np.full(len(vs),1/len(vs))
@@ -39,24 +45,37 @@ for k,i in enumerate(pick):
   dv=r0-whorl; front=r0[1]<hc[1]-E('FRONTY','0.04')
   if front: dv=np.array([0,1.0,0.6])   # front hair swept back/up off the forehead
   t=dv-n*dv.dot(n); t/=max(np.linalg.norm(t),1e-6)
-  ang=rng.normal(0,0.35); bvec=np.cross(n,t); t=t*math.cos(ang)+bvec*math.sin(ang); bvec=np.cross(n,t)
-  L=L0*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*rng.uniform(0.9,1.08),0,1)
-  col=rng.integers(NCOL); lv=[]
+  cid=cl_of[k]; ang=cang[cid]+rng.normal(0,E('CLJIT','0.12')); bvec=np.cross(n,t); t=t*math.cos(ang)+bvec*math.sin(ang); bvec=np.cross(n,t)
+  stray=k>=N-NS
+  L=(E('STRAYLEN','0.024') if stray else L0*clen[cid])*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*rng.uniform(0.9,1.08),0,1)
+  lift=E('STRAYLIFT','0.010') if stray else LIFT
+  col=NCOL if stray else rng.integers(NCOL); lv=[]
   for s in range(SEG+1):
-    f=s/SEG; pnt=r0+t*L*f+n*(0.0006+LIFT*f*f)-n*0.0004
-    w=WD*(1-0.6*f)
-    lv.append((bm.verts.new(Vector(pnt-bvec*w)),bm.verts.new(Vector(pnt+bvec*w)),f))
+    f=s/SEG; pnt=r0+t*L*f+n*(0.0006+lift*f*(f if not stray else 1.0))-n*0.0004
+    w=WD*(1-0.6*f)*(E('STRAYW','0.5') if stray else 1.0)
+    g_=E('ROOTK','0.65')+(E('TIPK','1.2')-E('ROOTK','0.65'))*f
+    lv.append((bm.verts.new(Vector(pnt-bvec*w)),bm.verts.new(Vector(pnt+bvec*w)),f,g_))
   for s in range(SEG):
-    (a0,a1,f0),(b0,b1,f1)=lv[s],lv[s+1]
+    (a0,a1,f0,g0),(b0,b1,f1,g1)=lv[s],lv[s+1]
     fc=bm.faces.new((a0,a1,b1,b0))
-    for l,(uu,vv) in zip(fc.loops,((0,f0),(1,f0),(1,f1),(0,f1))):
-      l[uvl].uv=((col+uu)/NCOL,vv); l[cl]=(c[0],c[1],c[2],1)
+    for l,(uu,vv,gg) in zip(fc.loops,((0,f0,g0),(1,f0,g0),(1,f1,g1),(0,f1,g1))):
+      cc_=np.clip(c*gg,0,1); l[uvl].uv=((col+uu)/(NCOL+1),vv); l[cl]=(cc_[0],cc_[1],cc_[2],1)
   roots.append(r0)
+if E('BASEK','1')<1:
+  col_=me.color_attributes.get('Color'); hvs=set(v for p in F for v in p.vertices)
+  if col_ is not None:
+    dd=col_.data; vi_=np.array([l.vertex_index for l in me.loops]) if col_.domain=='CORNER' else np.arange(len(me.vertices))
+    cc=np.array([x.color[:] for x in dd]).reshape(-1,4); hm=np.isin(vi_,list(hvs))
+    nz=np.sin(Xw[vi_,0]*E('BASEF','90')+1.3)*np.sin(Xw[vi_,1]*E('BASEF','90')*1.1)*np.sin(Xw[vi_,2]*E('BASEF','90')*0.9+0.4)
+    gk=E('BASEK','1')*(1+E('BASEV','0.25')*nz); cc[hm,:3]*=np.clip(gk[hm],0,1)[:,None]; col_.data.foreach_set('color',cc.ravel())
+    print('BASE darkened corners',int(hm.sum()))
 me2=bpy.data.meshes.new('hair_fuzz'); bm.to_mesh(me2); bm.free()
 ob=bpy.data.objects.new('hair_fuzz',me2); bpy.context.scene.collection.objects.link(ob)
 # strand atlas: per column a few fine strands, root opaque, tip fading
-AW,AH=NCOL*32,256; A=np.zeros((AH,AW,4),np.float32); A[...,:3]=1
+AW,AH=(NCOL+1)*32,256; A=np.zeros((AH,AW,4),np.float32); A[...,:3]=1
 yy=np.arange(AH)[:,None]/AH
+# last column = one soft single strand filling the card width (strays: sub-pixel at game distance -> partial coverage = soft broken edge)
+xs_=np.arange(32)[None,:]; A[:,NCOL*32:,3]=np.exp(-((xs_-15.5)/E('STRAYSIG','7'))**2)*(1-yy**1.5)*E('STRAYA','0.9')
 for cI in range(NCOL):
   for s_ in range(3):
     x0=cI*32+rng.uniform(8,24); dx=rng.uniform(-5,5); wid=rng.uniform(1.0,1.8)
@@ -75,7 +94,7 @@ try: m.surface_render_method='DITHERED'
 except Exception: pass
 try: m.blend_method='CLIP'; m.alpha_threshold=0.35
 except Exception: pass
-m.use_backface_culling=False; ob.data.materials.append(m); ob.visible_shadow=False
+m.use_backface_culling=False; ob.data.materials.append(m); ob.visible_shadow=E('SHADOW','0')>0
 # skin: copy groups of the nearest scan vertex (per card root)
 kd=cKDTree(Xw); vg={g.index:g.name for g in o.vertex_groups}
 gw={}
