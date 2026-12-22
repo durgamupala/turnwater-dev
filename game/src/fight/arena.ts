@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { CAMP } from '../world/camp';
 import type { Terrain } from '../world/terrain';
-import type { FightChapter } from './fight';
+import type { FightChapter, Unit } from './fight';
 
 // Where a fight happens and what is at stake. FightChapter owns the rules (strike, dodge, Freeze, Rewind, Hollow,
 // Echoes, HUD); an Arena owns the ground, the waves, the words and any set piece. A seeded run = { ...valleyArena(t), id, waves }.
-export type Kind = 'runner' | 'brute' | 'snatcher' | 'thrower' | 'alpha';
+export type Kind = 'runner' | 'brute' | 'snatcher' | 'thrower' | 'alpha' | 'rival';
 export type Spawn = { k: Kind; side: number; at: number };   // who, from which spawn point, seconds after the wave starts
 /** 'r:0:0.5 b:2:3' = a runner from side 0 at 0.5 s, a brute from side 2 at 3 s (r runner, b brute, s snatcher, t thrower) */
 export const wave = (s: string): Spawn[] => s.split(' ').map((it) => { const [k, side, at] = it.split(':'); return { k: ({ r: 'runner', b: 'brute', s: 'snatcher', t: 'thrower', a: 'alpha' } as Record<string, Kind>)[k], side: +side, at: +at }; });
@@ -33,6 +33,10 @@ export interface Arena {
   freeze?(f: FightChapter): boolean;           // true = the arena took this Freeze (a falling tram, a boss who shrugs it off)
   aim?(f: FightChapter): THREE.Vector3 | null; // something to strike at when no Hollow is near
   struck?(f: FightChapter, x: number, z: number, yaw: number, byEcho: boolean): number;   // a swing landed on arena things: hits
+  lives?: number;                              // falls allowed before the fight is lost (3 if not said)
+  onStrike?(f: FightChapter): void;            // you began a swing
+  onDodge?(f: FightChapter): void;             // you began a dash
+  lethal?(f: FightChapter, u: Unit): boolean;  // a killing blow landed on u; true = it lives on
   ending?(f: FightChapter, won: boolean): boolean;   // true = the arena plays its own ending and fires tw:complete
 }
 

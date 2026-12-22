@@ -27,6 +27,8 @@ const KIND: Record<Kind, { hp: number; speed: number; dmg: number; scale: number
   brute: { hp: 5, speed: 2.3, dmg: 45, scale: 1.2, windup: 0.85, file: 'hollow/t_man3.glb' },
   snatcher: { hp: 2, speed: 4.6, dmg: 0, scale: 0.94, windup: 0, file: 'hollow/t_man5.glb' },
   thrower: { hp: 2, speed: 3.2, dmg: 18, scale: 0.97, windup: 0.9, file: 'hollow/t_man2.glb' },
+  /* another player's Echo guarding their fire (raidArena.ts sets its hp and mind); it wears the arena's player body */
+  rival: { hp: 6, speed: 4.1, dmg: 20, scale: 1, windup: 0.55, file: '' },
   alpha: { hp: 8, speed: 2.7, dmg: 34, scale: 1.45, windup: 1.0, file: 'hollow/t_man3.glb' },   // the finale: armoured like a brute, bigger, hotter   // keeps 9-14 m off and throws shards of unmade stone
 };
 const PLAYER_HP = 100, REACH = 2.5, CONE = 0.9, FREEZE_S = 3, FREEZE_CD = 4, REWIND_S = 4, MAX_ECHOES = 3;
@@ -36,6 +38,10 @@ export type Unit = {
   kind: Kind; root: THREE.Object3D; mixer: THREE.AnimationMixer; walk: THREE.AnimationAction; fall?: THREE.AnimationAction; cur?: THREE.AnimationAction; acts?: Record<string, THREE.AnimationAction>; u: HollowU; hp: number;
   state: 'spawn' | 'chase' | 'windup' | 'recover' | 'grab' | 'flee' | 'dying' | 'dead'; st: number; frozen: number; hitT: number;
   vel: THREE.Vector2; aimP?: boolean; inside?: boolean; slot?: number; arm: Bone2; spine?: THREE.Bone; home: THREE.Vector3; carrying: boolean; shatter: boolean;
+  /** an arena's own mind for this unit: moves it, returns true while it walks. Freeze, death and the telegraph stay here */
+  brain?: (dt: number, tgt: THREE.Vector3) => boolean;
+  /** seconds left in which blows pass through it (a dodge), and its rim colour when calm */
+  safe?: number; tone?: THREE.Color;
 };
 type Bone2 = { up?: THREE.Bone; lo?: THREE.Bone };
 export type HollowU = { uCut: { value: number }; uRim: { value: THREE.Color }; uGlow: { value: number }; uIce: { value: number }; uT: { value: number }; uGhost: { value: number } };
@@ -55,7 +61,7 @@ const CHOP_CLIP = false;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/' + (f.includes('/') ? f : 'tribe/' + f))); glbs.set(f, p); } return p; };
-const ARMOURED = (k: Kind) => k === 'brute' || k === 'alpha', MELEE = (k: Kind) => k === 'runner' || ARMOURED(k);
+const ARMOURED = (k: Kind) => k === 'brute' || k === 'alpha', MELEE = (k: Kind) => k === 'runner' || k === 'rival' || ARMOURED(k);
 const EYE_GEO = new THREE.SphereGeometry(0.014, 8, 6), EYE_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.9, 0.2) });
 const COLD = new THREE.Color(0.35, 0.55, 1.0), HOT = new THREE.Color(2.4, 0.75, 0.18), GOLD = new THREE.Color(1.9, 1.25, 0.5);
 
@@ -120,7 +126,7 @@ export class FightChapter {
   static async load(arena: Arena, ev: () => number) {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
     f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
-    for (const fl of [...Object.values(KIND).map((k) => k.file), arena.player.file]) f.cache[fl] = await load(fl);
+    for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) f.cache[fl] = await load(fl);
     for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
     // the ember: the band's only fire, a glowing coal bed in the stone pit
@@ -181,7 +187,7 @@ export class FightChapter {
   hide() { for (const e of Object.values(this.el)) e.remove(); }
 
   // ---------- units ----------
-  spawn(k: Kind, at: THREE.Vector3, rim: THREE.Color | null = COLD, ghost = 0, file = KIND[k].file): Unit {
+  spawn(k: Kind, at: THREE.Vector3, rim: THREE.Color | null = COLD, ghost = 0, file = KIND[k].file || this.A.player.file): Unit {
     const gl = this.cache[file];
     const root = cloneSkinned(gl.scene); root.scale.setScalar(file === this.A.player.file ? 1 : KIND[k].scale);
     const u = rim ? hollowSkin(root, rim, ghost) : { uCut: { value: 0 }, uRim: { value: new THREE.Color() }, uGlow: { value: 1 }, uIce: { value: 0 }, uT: { value: 0 }, uGhost: { value: 0 } };
@@ -216,7 +222,7 @@ export class FightChapter {
 
   // ---------- player actions ----------
   strike() {
-    if (this.done || this.strikeT >= 0 || this.dying >= 0 || this.rewinding >= 0) return; this.strikeT = 0; this.struckFlag = false; fx('f_swing'); if (this.me && CHOP_CLIP) this.chopping = this.oneShot(this.me, 'Chop');
+    if (this.done || this.strikeT >= 0 || this.dying >= 0 || this.rewinding >= 0) return; this.A.onStrike?.(this); this.strikeT = 0; this.struckFlag = false; fx('f_swing'); if (this.me && CHOP_CLIP) this.chopping = this.oneShot(this.me, 'Chop');
     // aim assist: turn part way toward the nearest Hollow in a wide cone, and lunge a little at it
     const t = this.nearest(4, 1.25)?.root.position ?? this.A.aim?.(this); if (t) { const want = Math.atan2(-(t.x - this.pos.x), -(t.z - this.pos.z)); const d = Math.atan2(Math.sin(want - this.ctl.yaw), Math.cos(want - this.ctl.yaw)); this.ctl.yaw += d * 0.6;
       const L = Math.hypot(t.x - this.pos.x, t.z - this.pos.z); if (L > 1.4) { const k = Math.min(0.7, L - 1.3) / L; this.pos.x += (t.x - this.pos.x) * k; this.pos.z += (t.z - this.pos.z) * k; } }
@@ -236,7 +242,7 @@ export class FightChapter {
   dodge() {
     if (this.done || this.dodgeT >= 0 || this.dying >= 0 || this.rewinding >= 0) return;
     const mv = new THREE.Vector2(this.pos.x - this.last.x, this.pos.z - this.last.y); if (mv.lengthSq() < 1e-6) mv.set(Math.sin(this.ctl.yaw), Math.cos(this.ctl.yaw));
-    this.dodgeDir.copy(mv.normalize()); this.dodgeT = 0; fx('f_swing');
+    this.A.onDodge?.(this); this.dodgeDir.copy(mv.normalize()); this.dodgeT = 0; fx('f_swing');
     if (this.me) { const y = this.me.root.rotation.y, side = this.dodgeDir.x * Math.cos(y) - this.dodgeDir.y * Math.sin(y); if (Math.abs(side) > 0.5) this.oneShot(this.me, side > 0 ? 'Dodge_L' : 'Dodge_R'); }
   }
   /** the Hollow closest to the aim within range and cone (cosine of the half angle as `cos`) */
@@ -252,7 +258,7 @@ export class FightChapter {
   private swingAt(x: number, z: number, yaw: number, byEcho: boolean) {
     const f = new THREE.Vector2(-Math.sin(yaw), -Math.cos(yaw)); let hit = 0;
     for (const u of this.units) { if (u.state === 'dying' || u.state === 'dead' || u.state === 'spawn') continue;
-      const dx = u.root.position.x - x, dz = u.root.position.z - z, L = Math.hypot(dx, dz); if (L > REACH * u.root.scale.x) continue;
+      const dx = u.root.position.x - x, dz = u.root.position.z - z, L = Math.hypot(dx, dz); if (L > REACH * u.root.scale.x || (u.safe ?? 0) > 0) continue;
       if ((dx * f.x + dz * f.y) / Math.max(L, 1e-3) < Math.cos(CONE)) continue;
       const frozen = u.frozen > 0; u.hitT = 0; hit++;
       if (ARMOURED(u.kind) && !frozen) { if (!byEcho) { this.clangs++; if (this.clangs >= 2) this.hintT = 4; } if (!byEcho && this.t - this.clangT > 2) { this.clangT = this.t; this.say('IT SHRUGS OFF THE AXE. FREEZE IT!', 1.4); } fx('f_clang', u.root.position); continue; }   // armour: only a frozen brute can be hurt
@@ -266,6 +272,7 @@ export class FightChapter {
     return hit;
   }
   kill(u: Unit, shatter: boolean, byEcho: boolean) {
+    if (this.A.lethal?.(this, u)) return;
     if (byEcho && u.state === 'windup' && u.aimP && this.t - this.savedT > 4) { this.savedT = this.t; this.say('YOUR PAST LIFE SAVED YOU', 1.8); kick(0.5, 'rgba(255,210,140,.3)'); }
     u.state = 'dying'; u.st = 0; u.shatter = shatter; if (!shatter) this.fallOn(u, 1.5); this.kills++; if (!byEcho && this.hp > 0) this.hp = Math.min(PLAYER_HP, this.hp + (shatter ? 10 : 4));   // aggression heals a little
     // the last Hollow of a wave falls in slow motion
@@ -273,6 +280,8 @@ export class FightChapter {
     if (shatter) { kick(0.65, 'rgba(170,210,255,.3)'); this.say(byEcho ? 'YOUR ECHO SHATTERED ONE' : 'SHATTERED', 0.9); }
     if (u.carrying) { u.carrying = false; this.emberBy = null; this.emberBack = 0; this.say('THE FIRE IS FREE', 1.2); }
   }
+  get dodging() { return this.dodgeT >= 0; }
+  get isRewinding() { return this.rewinding >= 0; }
   hurt(dmg: number, from: THREE.Vector3) {
     if (this.dying >= 0 || this.rewinding >= 0 || this.dodgeT >= 0) { if (this.dodgeT >= 0) this.say('DODGED', 0.6); return; } this.hp -= dmg; this.hurtT = 0; fx('f_hurt'); kick(0.5, 'rgba(160,20,10,.3)');
     const dx = this.pos.x - from.x, dz = this.pos.z - from.z, L = Math.max(0.01, Math.hypot(dx, dz)); this.pos.x += dx / L * 0.7; this.pos.z += dz / L * 0.7;
@@ -284,7 +293,7 @@ export class FightChapter {
   /** the twist: time loops back to the wave's start; the life you just lost fights beside you as an Echo */
   loop(why: string) {
     if (this.me) this.standUp(this.me); this.deathsThisWave++; this.loops++;
-    if (this.deathsThisWave > MAX_ECHOES && !this.A.forgiving) { this.finish(false); return; }
+    if (this.deathsThisWave > (this.A.lives ?? MAX_ECHOES) && !this.A.forgiving) { this.finish(false); return; }
     const poses = this.rec.slice(); fx('f_loop'); kick(0.8, 'rgba(255,240,210,.85)');
     if (poses.length > 4) this.echoes.push({ poses, unit: null as unknown as Unit, i: 0, lastStrike: -1 });
     while (this.echoes.length > MAX_ECHOES) this.echoes.shift();
@@ -390,7 +399,7 @@ export class FightChapter {
   }
 
   private tickUnit(u: Unit, dt: number, dtReal: number, P: THREE.Vector3, e: number) {
-    const K = KIND[u.kind], p = u.root.position; u.st += dt; u.hitT += dt; u.u.uT.value = this.t; u.u.uGlow.value = e;
+    const K = KIND[u.kind], p = u.root.position; u.st += dt; u.hitT += dt; u.safe = Math.max(0, (u.safe ?? 0) - dt); u.u.uT.value = this.t; u.u.uGlow.value = e;
     if (u.frozen > 0) { u.frozen -= dtReal; u.u.uIce.value = Math.min(1, u.u.uIce.value + dtReal * 8); if (u.frozen <= 0) u.u.uIce.value = 0; }
     const live = u.state !== 'dying' && u.state !== 'dead';
     if (u.state === 'spawn') { u.u.uCut.value = Math.max(0, 1 - u.st / 0.8); if (u.st > 0.8) { u.state = u.kind === 'snatcher' ? 'chase' : 'chase'; u.st = 0; } }
@@ -399,7 +408,7 @@ export class FightChapter {
       if (Math.random() < 0.9) for (let i = 0; i < (u.shatter ? 14 : 5); i++) this.dust.emit(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.5, p.y + Math.random() * 1.7 * u.root.scale.y, p.z + (Math.random() - 0.5) * 0.5), u.shatter ? new THREE.Color(0.5, 0.75, 1.2) : new THREE.Color(0.5, 0.6, 1.0), u.shatter ? 2.5 : 1);
       if (u.st > end) { u.state = 'dead'; u.root.visible = false; } }
     // the telegraph: rim cold -> ember-hot through the wind-up; a hit flashes white
-    const heat = u.state === 'windup' ? Math.min(1, u.st / K.windup) : 0; u.u.uRim.value.copy(COLD).lerp(HOT, heat); if (u.hitT < 0.12) u.u.uRim.value.setRGB(4, 4, 4);
+    const heat = u.state === 'windup' ? Math.min(1, u.st / K.windup) : 0; u.u.uRim.value.copy(u.tone ?? COLD).lerp(HOT, heat); if (u.hitT < 0.12) u.u.uRim.value.setRGB(4, 4, 4);
     if (u.frozen > 0 || !live) { if (live && u.frozen <= 0) u.mixer.update(dt); return; }
     // knockback slides
     if (u.vel.lengthSq() > 1e-4) { p.x += u.vel.x * dt; p.z += u.vel.y * dt; u.vel.multiplyScalar(Math.exp(-dt * 7)); }
@@ -410,7 +419,8 @@ export class FightChapter {
     const dx = tgt.x - p.x, dz = tgt.z - p.z, L = Math.hypot(dx, dz);
     const face = (k: number) => { const want = Math.atan2(dx, dz); const d = Math.atan2(Math.sin(want - u.root.rotation.y), Math.cos(want - u.root.rotation.y)); u.root.rotation.y += d * Math.min(1, dt * k); };
     let moving = false;
-    if (u.state === 'chase') { face(7);
+    if (u.brain) moving = u.brain(dt, tgt);
+    else if (u.state === 'chase') { face(7);
       if (u.kind === 'snatcher') { if (L < 0.9 && !this.emberBy) { u.state = 'grab'; u.st = 0; } }
       else if (u.kind === 'thrower') { if (L < 14 && L > 7 && u.st > 1.2) { u.state = 'windup'; u.st = 0; fx('f_windup', p); } }
       else if (L < 1.7 * u.root.scale.x) {
