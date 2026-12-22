@@ -50,6 +50,8 @@ function combatClip(clip: THREE.AnimationClip, k: number) {
   for (const t of c.tracks) if (/pelvis\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }
   cclips.set(key, c); return c;
 }
+/** Chop v2 failed the people factory's review (strike folds him over, axe at the thigh): procedural chop until v3 passes */
+const CHOP_CLIP = false;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/' + (f.includes('/') ? f : 'tribe/' + f))); glbs.set(f, p); } return p; };
@@ -214,14 +216,14 @@ export class FightChapter {
 
   // ---------- player actions ----------
   strike() {
-    if (this.done || this.strikeT >= 0 || this.dying >= 0 || this.rewinding >= 0) return; this.strikeT = 0; this.struckFlag = false; fx('f_swing'); if (this.me) this.chopping = this.oneShot(this.me, 'Chop');
+    if (this.done || this.strikeT >= 0 || this.dying >= 0 || this.rewinding >= 0) return; this.strikeT = 0; this.struckFlag = false; fx('f_swing'); if (this.me && CHOP_CLIP) this.chopping = this.oneShot(this.me, 'Chop');
     // aim assist: turn part way toward the nearest Hollow in a wide cone, and lunge a little at it
     const t = this.nearest(4, 1.25)?.root.position ?? this.A.aim?.(this); if (t) { const want = Math.atan2(-(t.x - this.pos.x), -(t.z - this.pos.z)); const d = Math.atan2(Math.sin(want - this.ctl.yaw), Math.cos(want - this.ctl.yaw)); this.ctl.yaw += d * 0.6;
       const L = Math.hypot(t.x - this.pos.x, t.z - this.pos.z); if (L > 1.4) { const k = Math.min(0.7, L - 1.3) / L; this.pos.x += (t.x - this.pos.x) * k; this.pos.z += (t.z - this.pos.z) * k; } }
   }
   freeze() {
     if (this.done || this.freezeCd > 0 || this.dying >= 0) return; if (this.A.freeze?.(this)) { this.freezeCd = FREEZE_CD; this.freezes++; return; } const t = this.nearest(30, 0.62, true); if (!t) { this.say('NOTHING TO FREEZE', 0.8); return; }
-    t.frozen = FREEZE_S; this.freezeCd = FREEZE_CD; this.freezes++; fx('f_freeze', t.root.position); kick(0.25, 'rgba(150,200,255,.25)');
+    t.frozen = FREEZE_S; this.freezeCd = FREEZE_CD; this.freezes++; if (ARMOURED(t.kind)) { this.clangs = 0; this.hintT = -1; this.slowT = 0; } fx('f_freeze', t.root.position); kick(0.25, 'rgba(150,200,255,.25)');
     if (this.freezes === 1) this.say('FROZEN. HIT IT NOW: IT SHATTERS', 2.2);
   }
   rewind() {
@@ -253,7 +255,7 @@ export class FightChapter {
       const dx = u.root.position.x - x, dz = u.root.position.z - z, L = Math.hypot(dx, dz); if (L > REACH * u.root.scale.x) continue;
       if ((dx * f.x + dz * f.y) / Math.max(L, 1e-3) < Math.cos(CONE)) continue;
       const frozen = u.frozen > 0; u.hitT = 0; hit++;
-      if (ARMOURED(u.kind) && !frozen) { if (!byEcho && this.t - this.clangT > 2) { this.clangT = this.t; this.say('IT SHRUGS OFF THE AXE. FREEZE IT!', 1.4); } fx('f_clang', u.root.position); continue; }   // armour: only a frozen brute can be hurt
+      if (ARMOURED(u.kind) && !frozen) { if (!byEcho) { this.clangs++; if (this.clangs >= 2) this.hintT = 4; } if (!byEcho && this.t - this.clangT > 2) { this.clangT = this.t; this.say('IT SHRUGS OFF THE AXE. FREEZE IT!', 1.4); } fx('f_clang', u.root.position); continue; }   // armour: only a frozen brute can be hurt
       u.hp -= frozen ? 3 : 1;
       if (!frozen && !ARMOURED(u.kind)) u.vel.set(dx / Math.max(L, 1e-3) * 1.8, dz / Math.max(L, 1e-3) * 1.8);   // a shove, not a reset: the wind-up goes on
       if (u.hp <= 0) this.kill(u, frozen, byEcho); }
@@ -302,10 +304,14 @@ export class FightChapter {
   // ---------- frame ----------
   update(dtReal: number) {
     if (!this.pos) return;
-    if (this.t === 0) this.say(this.A.lines.open, 2.6);
+    // the opening line waits until no story card is up (a frame can run before the card lands, review round 2)
+    if (!this.opened && !document.querySelector('.fl')) { this.opened = true; this.say(this.A.lines.open, 2.6); }
     const e = Math.pow(2, -this.ev()); this.t += dtReal; this.lastDt = dtReal;
     // hit-stop and the lethal-blow slow motion bend the whole fight's clock
-    this.stop = Math.max(0, this.stop - dtReal); this.finale = Math.max(0, this.finale - dtReal); this.scale = this.stop > 0 ? 0.06 : this.dying >= 0 ? 0.12 : this.finale > 0 ? 0.25 : 1;
+    this.stop = Math.max(0, this.stop - dtReal); this.finale = Math.max(0, this.finale - dtReal); this.scale = this.stop > 0 ? 0.06 : this.dying >= 0 ? 0.12 : this.finale > 0 ? 0.25 : this.slowT > 0 ? 0.3 : 1;
+    // masher help (review round 2): after a 2nd clang, an armoured Hollow winding up close slows time once so FREEZE can land
+    this.slowT = Math.max(0, this.slowT - dtReal); if (this.hintT > 0) { this.hintT -= dtReal;
+      if (this.freezeCd <= 0 && this.slowT <= 0) for (const u of this.units) if (ARMOURED(u.kind) && u.state === 'windup' && u.frozen <= 0 && !this.hinted.has(u) && Math.hypot(u.root.position.x - this.pos.x, u.root.position.z - this.pos.z) < 4.5) { this.hinted.add(u); this.slowT = 0.8; this.say('FREEZE IT NOW', 0.9); fx('f_windup', u.root.position); break; } }
     this.comboT += dtReal; if (this.comboT > 2.2) this.el.combo.style.opacity = '0';
     if (this.dodgeT >= 0) { this.dodgeT += dtReal; const k = dtReal * 13 * (1 - this.dodgeT / 0.28); this.pos.x += this.dodgeDir.x * Math.max(0, k); this.pos.z += this.dodgeDir.y * Math.max(0, k); if (this.dodgeT > 0.28) this.dodgeT = -1; }
     const dt = dtReal * this.scale;
@@ -326,7 +332,7 @@ export class FightChapter {
     if (this.started && !this.done && this.between < 0) {
       this.waveT += dt; const W = this.A.waves[this.wave - 1];
       // the champion is a duel: it waits until every other Hollow of the wave is down
-      while (this.spawned < W.length && this.waveT >= W[this.spawned].at && !(W[this.spawned].k === 'alpha' && this.units.some((u) => u.state !== 'dead'))) { const s = W[this.spawned++]; const p = this.sides[s.side].clone(); p.x += (this.spawned % 3 - 1) * 2.5; this.units.push(this.spawn(s.k, p)); const l = this.A.lines.spawned?.(s.k, this.wave, this.spawned); if (l) this.say(...l); }
+      while (this.spawned < W.length && this.waveT >= W[this.spawned].at && !(W[this.spawned].k === 'alpha' && this.units.some((u) => u.state !== 'dead'))) { const s = W[this.spawned++]; const p = this.sides[s.side].clone(); p.x += (this.spawned % 3 - 1) * 2.5; this.units.push(this.spawn(s.k, p)); if (s.k === 'alpha') { this.finale = 1.1; kick(0.8); fx('f_wave', p); }   /* the champion's entrance: the world slows as it steps out of the dark */ const l = this.A.lines.spawned?.(s.k, this.wave, this.spawned); if (l) this.say(...l); }
       this.rec.push({ t: this.waveT, x: this.pos.x, z: this.pos.z, yaw: this.ctl.yaw, strike: this.strikeT >= 0 && this.strikeT < dtReal * 1.5 });
       if (this.spawned === W.length && this.units.every((u) => u.state === 'dead') && (this.A.waveOver?.(this) ?? true)) {
         if (this.wave === this.A.waves.length) this.finish(true); else { this.between = 2.2; this.say(this.A.lines.held(this.wave), 2); fx('f_held'); this.deathsThisWave = 0; } }
@@ -357,7 +363,7 @@ export class FightChapter {
 
     this.drawHud();
   }
-  private started = false; private slotN = 0; private clangT = -9; private savedT = -9; private prevRec: Pose[] = []; firstWave = Math.max(1, Number(new URLSearchParams(location.search).get('from') ?? 1) || 1);
+  private started = false; private opened = false; private clangs = 0; private hintT = -1; private hinted = new WeakSet<Unit>(); private slowT = 0; private slotN = 0; private clangT = -9; private savedT = -9; private prevRec: Pose[] = []; firstWave = Math.max(1, Number(new URLSearchParams(location.search).get('from') ?? 1) || 1);
   shots: { m: THREE.Mesh; v: THREE.Vector3; life: number; dmg: number; from: THREE.Vector3 }[] = [];
   private shardGeo = new THREE.OctahedronGeometry(0.09, 0); private shardMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.8, 2) });
   /** a thrown shard: aimed where you will be in its flight time, a little high arc, dodgeable */
@@ -499,6 +505,7 @@ export class FightChapter {
     this.el.wave.textContent = this.started && !this.done ? this.A.hud?.(this) ?? `WAVE ${this.wave} OF ${this.A.waves.length}  \u00b7  ${left} HOLLOW` : '';
     this.el.hp.style.width = `${this.hp / PLAYER_HP * 100}%`; this.el.vig.style.opacity = String(Math.max(this.hurtT < 0.5 ? 1 - this.hurtT * 2 : 0, this.hp < 35 ? 0.5 : 0, this.dying >= 0 ? 0.9 : 0));
     this.el.loops.textContent = this.echoes.length ? `${this.echoes.length} PAST ${this.echoes.length === 1 ? 'LIFE' : 'LIVES'} FIGHTING WITH YOU` : '';
+    this.el.freeze.style.transform = (this.hintT > 0 && this.freezeCd <= 0) || this.slowT > 0 ? `scale(${1.12 + 0.1 * Math.sin(this.t * 16)})` : '';
     const cd = this.freezeCd / FREEZE_CD; this.el.freeze.style.background = cd > 0 ? `conic-gradient(rgba(10,20,28,.75) ${cd * 360}deg, rgba(60,110,170,.55) 0)` : 'rgba(60,110,170,.55)';
     this.el.freeze.style.opacity = cd > 0 ? '0.6' : '1';
     this.el.rewind.style.opacity = this.rewindCharge ? '1' : '0.3';
