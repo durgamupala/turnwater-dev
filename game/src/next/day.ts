@@ -16,7 +16,7 @@ day.show({ mode });
 if (mode === 'morning') {
   // after breakfast the gold dot offers the horse, then leads to where today's battle is
   const bridge = q.has('bridge') || !!due() || mem('day.last') === 'tower';
-  if (bridge) day.goal('Your train', 7, 236, 20); else day.goal('Clock tower', -24, 168);
+  if (bridge) day.goal('Your train', 0, 255, 14); else day.goal('Clock tower', -24, 168);
   // the horse is only offered once breakfast is eaten, so arriving means you ate: the battle line stands stronger
   day.on('arrive', () => { mem('day.now', bridge ? 'bridge' : 'tower'); if (!bridge) mem('day.fed', '1'); go(bridge ? 'deadstill.html?day' : 'firefight.html?day', 400); });
 }
