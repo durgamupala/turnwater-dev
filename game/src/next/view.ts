@@ -124,7 +124,7 @@ export class View {
   private rate(k: string, r: number, dt: number) { const x = (this.carry.get(k) ?? 0) + r * dt, n = Math.floor(x); this.carry.set(k, x - n); return n; }
   /** the player is choosing where to throw: smoke and tracers step back */ quiet = false;
   frame(dt: number, dtReal: number, movers: Mover[]) { this.st.bridge(dt);
-    this.puffs.thin.value += ((this.quiet ? 0.3 : 1) - this.puffs.thin.value) * Math.min(1, dtReal * 6);
+    this.puffs.thin.value += ((this.quiet ? 0.3 : this.puffs.thick) - this.puffs.thin.value) * Math.min(1, dtReal * 6);
     this.t += dt; const seen = new Set<number>(), eye = this.st.camera.position;
     for (const m of movers) { if (m.hidden) continue; seen.add(m.id); const a = this.act(m), o = a.o, sp = m.v.length(), key = m.id + ''; o.position.copy(m.p); { /* what you hold swells with what you gave it */ const w = m.mark ? 1.45 : 1; a.big += (w - a.big) * Math.min(1, dtReal * 10); if (m.kind !== 'airship') o.scale.setScalar(a.big); } o.rotation.set(m.pitch, m.yaw, m.roll, 'YXZ'); if (o.userData.lod) { const n = eye.distanceToSquared(m.p) < (o.userData.near ?? 900); o.userData.lod[0].visible = n; o.userData.lod[1].visible = !n; } const dir = sp > 0.1 ? m.v.clone().divideScalar(sp) : V(0, 0, 1);
       for (const h of a.hots) { h.uHeat.value += (m.heat * (m.kind === 'jet' ? 0.16 : this.ride && m.kind === 'car' ? 0.4 : 1) - h.uHeat.value) * Math.min(1, dtReal * 30); h.uDead.value += (m.dead * (m.kind === 'train' ? 0.3 : 1) - h.uDead.value) * Math.min(1, dtReal * 14); h.uDir.value.copy(dir); h.uT.value = this.t; }

@@ -121,7 +121,7 @@ export function paintSky(renderer: THREE.WebGLRenderer, L: SkyLook, w = 2048) {
 // One pool, two draws: lit smoke / dust (alpha) and light (sparks, fire, additive). Integrated on the GPU from the spawn state.
 export type Puff = { p: THREE.Vector3; v?: THREE.Vector3; life: number; size: number; grow?: number; drag?: number; up?: number; col: THREE.Color; a?: number; kind?: 0 | 1 | 2 | 3; stretch?: number };   // kind 0 smoke, 1 fire, 2 spark, 3 flash
 export class Puffs {
-  group = new THREE.Group(); t = 0; /** 1 = as they are; less while the player has to choose where to throw */ thin = { value: 1 }; private pools: { n: number; next: number; a: THREE.InstancedBufferAttribute[]; m: THREE.ShaderMaterial; lo: number; hi: number }[] = [];
+  group = new THREE.Group(); t = 0; /** 1 = as they are; less while the player has to choose where to throw */ thin = { value: 1 }; /** the most it goes back to */ thick = 1; private pools: { n: number; next: number; a: THREE.InstancedBufferAttribute[]; m: THREE.ShaderMaterial; lo: number; hi: number }[] = [];
   constructor(n = 1200, nl = 1600, sunCol = new THREE.Color(1, 0.7, 0.4)) {
     for (const [k, N] of [[0, n], [1, nl]] as const) { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.instanceCount = N;
       const a = ['aP', 'aV', 'aS', 'aC'].map((nm) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(nm, at); return at; }); for (let i = 0; i < N; i++) a[0].array[i * 4 + 3] = -1e6; const aK = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aK', aK); a.push(aK);
