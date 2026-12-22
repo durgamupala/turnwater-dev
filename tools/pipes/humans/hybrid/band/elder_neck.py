@@ -91,7 +91,7 @@ print('WEIGHT blend verts', nblend)
 img = bpy.data.images.load(A[2]); img.pack()
 mat = bpy.data.materials.new('elder_neck_skin'); mat.use_nodes = True; t = mat.node_tree; pr = t.nodes['Principled BSDF']
 tx = t.nodes.new('ShaderNodeTexImage'); tx.image = img; t.links.new(tx.outputs[0], pr.inputs['Base Color'])
-pr.inputs['Roughness'].default_value = .58
+pr.inputs['Roughness'].default_value = float(E('EN_ROUGH', '.58'))
 nk.data.materials.clear(); nk.data.materials.append(mat)
 for o in bpy.context.selected_objects: o.select_set(False)
 bpy.context.view_layer.objects.active = nk; nk.select_set(True)
@@ -103,6 +103,22 @@ if E('EN_BACK_TRIM', '1') == '1':
    fr = float(E('EN_FRONT', '.02')); zt = float(E('EN_BACK_Z', P1.z - .022))
    dead = [f for f in bm.faces if (lambda c: c.z < zt and c.y < axis(c.z).y + fr)(Mb @ f.calc_center_median())]
    print('TRIM', bn, len(dead), '/', len(bm.faces)); bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(bk.data); bm.free()
+if E('EN_DMATTE'):  # holes in the scan hair at the back show the D body: give those faces a dark hair matte
+  hz = P1.z + float(E('EN_DMATTE')); hm = bpy.data.materials.new('hair_matte_under'); hm.use_nodes = True
+  pr2 = hm.node_tree.nodes['Principled BSDF']; pr2.inputs['Base Color'].default_value = (.008, .006, .005, 1); pr2.inputs['Roughness'].default_value = .9
+  for on in ('dress_body', nk.name):
+    o = bpy.data.objects[on]; o.data.materials.append(hm); k = len(o.data.materials) - 1; Mo = o.matrix_world; n = 0
+    for p in o.data.polygons:
+      c = Mo @ p.center; a = axis(c.z)
+      if c.z > hz and c.y > a.y - .01: p.material_index = k; n += 1
+    print('DMATTE', on, n)
+if E('EN_NAPE_CUT'):  # back of the neck: drop scan hairline shards below Head.z+NAPE_CUT behind the neck axis (neck skin shows)
+  nz = P1.z + float(E('EN_NAPE_CUT')); bm = bmesh.new(); bm.from_mesh(scan.data); Ms = scan.matrix_world
+  dead = []
+  for f in bm.faces:
+    c = Ms @ f.calc_center_median(); a = axis(c.z)
+    if c.z < nz and c.y > a.y + float(E('EN_NAPE_Y', '.01')) and math.hypot(c.x - a.x, c.y - a.y) < float(E('EN_NAPE_R', '.11')): dead.append(f)
+  print('NAPE_CUT', len(dead)); bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(scan.data); bm.free()
 for o in bpy.data.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=A[1], export_format='GLB', use_selection=False, export_apply=False, export_animations=False)
 print('EN wrote', A[1])
