@@ -93,7 +93,7 @@ export function hollowSkin(root: THREE.Object3D, rim: THREE.Color, ghost = 0): H
         vec3 hwV = normalize(vViewPosition); float hwR = pow(1.0 - clamp(abs(dot(normalize(vNormal), hwV)), 0.0, 1.0), 2.2);
         float hwF = 0.82 + 0.18 * sin(uT * 23.0 + vHw.y * 9.0);   // they flicker between moments
         totalEmissiveRadiance += (uRim * hwR * 1.3 * hwF + uRim * hwEdge * step(0.01, uCut) * 3.0) * uGlow
-          + vec3(0.55, 0.8, 1.0) * uIce * (0.35 + hwR * 2.0) * uGlow;`);
+          + vec3(0.55, 0.8, 1.0) * uIce * (0.12 + hwR * 0.8) * uGlow;`);   // dimmer: the frost shell (timefx) carries the frozen look
     };
     c.customProgramCacheKey = () => 'hollow';
     m.material = c;
@@ -251,7 +251,8 @@ export class FightChapter {
     const mv = new THREE.Vector2(this.pos.x - this.last.x, this.pos.z - this.last.y); if (mv.lengthSq() < 1e-6) mv.set(Math.sin(this.ctl.yaw), Math.cos(this.ctl.yaw));
     this.A.onDodge?.(this); this.dodgeDir.copy(mv.normalize()); this.dodgeT = 0; fx('f_swing');
     if (this.me) { const y = this.me.root.rotation.y, side = this.dodgeDir.x * Math.cos(y) - this.dodgeDir.y * Math.sin(y); const fwd = this.dodgeDir.x * Math.sin(y) + this.dodgeDir.y * Math.cos(y);
-      this.oneShot(this.me, Math.abs(side) > Math.abs(fwd) ? (side > 0 ? 'Dodge_L' : 'Dodge_R') : fwd > 0 ? 'Dodge_F' : 'Dodge_B'); }
+      // Dodge_F/B wait for David's d16j skirt fix (thigh pokes through the tunic at 0.1 s); side dodges only until then
+      if (Math.abs(side) > Math.abs(fwd)) this.oneShot(this.me, side > 0 ? 'Dodge_L' : 'Dodge_R'); else if (!/^david_d16i/.test(this.A.player.file)) this.oneShot(this.me, fwd > 0 ? 'Dodge_F' : 'Dodge_B'); }
   }
   /** the Hollow closest to the aim within range and cone (cosine of the half angle as `cos`) */
   private nearest(range: number, halfAng: number, unfrozen = false) {
@@ -291,7 +292,7 @@ export class FightChapter {
   get dodging() { return this.dodgeT >= 0; }
   get isRewinding() { return this.rewinding >= 0; }
   hurt(dmg: number, from: THREE.Vector3) {
-    if (this.dying >= 0 || this.rewinding >= 0 || this.dodgeT >= 0) { if (this.dodgeT >= 0) this.say('DODGED', 0.6); return; } this.hp -= dmg; this.hurtT = 0; fx('f_hurt'); kick(0.5, 'rgba(160,20,10,.3)');
+    if (this.dying >= 0 || this.rewinding >= 0 || this.dodgeT >= 0) { if (this.dodgeT >= 0) this.say('DODGED', 0.6); return; } this.hp -= dmg; this.hurtT = 0; fx('f_hurt'); kick(0.5);   /* the effects thread's hurt edge pulse replaces the full-screen red flash */
     const dx = this.pos.x - from.x, dz = this.pos.z - from.z, L = Math.max(0.01, Math.hypot(dx, dz)); this.pos.x += dx / L * 0.7; this.pos.z += dz / L * 0.7;
     if (this.hp <= 0) { this.hp = 0;
       // slow motion: a lethal blow can still be undone. Without a charge you still see yourself go down, briefly, before time loops
@@ -417,7 +418,7 @@ export class FightChapter {
     if (u.state === 'spawn') { u.u.uCut.value = Math.max(0, 1 - u.st / 0.8); if (u.st > 0.8) { u.state = u.kind === 'snatcher' ? 'chase' : 'chase'; u.st = 0; } }
     if (u.state === 'dying') { const fell = !u.shatter && !!u.fall, end = u.shatter ? 0.35 : fell ? 1.0 : 0.7;
       if (fell) u.mixer.update(dt); u.u.uCut.value = fell ? Math.max(0, Math.min(1, (u.st - 0.35) / 0.65)) : Math.min(1, u.st / end);
-      if (Math.random() < 0.9) for (let i = 0; i < (u.shatter ? 14 : 5); i++) this.dust.emit(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.5, p.y + Math.random() * 1.7 * u.root.scale.y, p.z + (Math.random() - 0.5) * 0.5), u.shatter ? new THREE.Color(0.5, 0.75, 1.2) : new THREE.Color(0.5, 0.6, 1.0), u.shatter ? 2.5 : 1);
+      if (!u.shatter && Math.random() < 0.9) for (let i = 0; i < 5; i++) this.dust.emit(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.5, p.y + Math.random() * 1.7 * u.root.scale.y, p.z + (Math.random() - 0.5) * 0.5), u.shatter ? new THREE.Color(0.5, 0.75, 1.2) : new THREE.Color(0.5, 0.6, 1.0), u.shatter ? 2.5 : 1);
       if (u.st > end) { u.state = 'dead'; u.root.visible = false; } }
     // the telegraph: rim cold -> ember-hot through the wind-up; a hit flashes white
     const heat = u.state === 'windup' ? Math.min(1, u.st / K.windup) : 0; u.u.uRim.value.copy(u.tone ?? COLD).lerp(HOT, heat); if (u.hitT < 0.12) u.u.uRim.value.setRGB(4, 4, 4);
@@ -540,7 +541,7 @@ export class FightChapter {
   private drawHud() {
     const left = this.units.filter((u) => u.state !== 'dead' && u.state !== 'dying').length + (this.started ? (this.A.waves[this.wave - 1]?.length ?? 0) - this.spawned : 0);
     this.el.wave.textContent = this.started && !this.done ? this.A.hud?.(this) ?? `WAVE ${this.wave} OF ${this.A.waves.length}  \u00b7  ${left} HOLLOW` : '';
-    this.el.hp.style.width = `${this.hp / PLAYER_HP * 100}%`; this.el.vig.style.opacity = String(Math.max(this.hurtT < 0.5 ? 1 - this.hurtT * 2 : 0, this.hp < 35 ? 0.5 : 0, this.dying >= 0 ? 0.9 : 0));
+    this.el.hp.style.width = `${this.hp / PLAYER_HP * 100}%`; this.el.vig.style.opacity = String(Math.max(this.hurtT < 0.5 ? 0.35 * (1 - this.hurtT * 2) : 0, this.hp < 35 ? 0.3 : 0, this.dying >= 0 ? 0.3 : 0));   /* low so timefx's dying grade reads */
     this.el.loops.textContent = this.echoes.length ? `${this.echoes.length} PAST ${this.echoes.length === 1 ? 'LIFE' : 'LIVES'} FIGHTING WITH YOU` : '';
     this.el.freeze.style.transform = (this.hintT > 0 && this.freezeCd <= 0) || this.slowT > 0 || this.A.pulse?.(this) ? `scale(${1.12 + 0.1 * Math.sin(this.t * 16)})` : '';
     const cd = this.freezeCd / FREEZE_CD; this.el.freeze.style.background = cd > 0 ? `conic-gradient(rgba(10,20,28,.75) ${cd * 360}deg, rgba(60,110,170,.55) 0)` : 'rgba(60,110,170,.55)';
