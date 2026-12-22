@@ -40,8 +40,9 @@ for p in me.polygons:
   if fr>0.25 and c[2]<hd[2]-0.02: continue   # front neck / chest
   if c[2]<hd[2]-E('SIDEDZ','0.10') and abs(c[0]-hd[0])>E('SIDEX','0.085') and -d[1]<0.02: continue   # t4: side locks lying flat on the shoulders read as a ragged dark sheet
   if c[2]<hd[2]-E('NECKDZ','0.10') and (abs(c[0]-hd[0])>E('XBACK','0.135') or g>r*0.99): continue   # below the neck only the hanging hair (sweater shoulders read green-grey)
+  if c[2]<hd[2]-E('HANGDZ','9')+E('HANGU','0.04')*min(1.0,(abs(c[0]-hd[0])/0.12)**2): continue   # t6: hanging hair lay flat on the tunic as a square dark mat -> shoulder length, U-shaped hem
   hair[p.index]=True
-print('HAIR faces',hair.sum(),'of',len(hair))
+print('HAIR faces',hair.sum(),'of',len(hair),'hd z',round(float(hd[2]),3))
 # hair object = copy of the rig scan with only hair faces
 for o_old in [o for o in dr_objs if o.name.startswith('teen_hair')]: bpy.data.objects.remove(o_old,do_unlink=True)   # re-run on a figure that already holds a teen_hair
 dr_objs={o for o in bpy.data.objects if o not in rig_objs}
