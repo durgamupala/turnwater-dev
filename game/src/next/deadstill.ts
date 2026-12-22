@@ -26,7 +26,7 @@ const hear = () => {
     case 'pane': view.pane(e.i, e.dmg); snd.pane(e.dmg >= 1); break;
     case 'hurl': view.foes.toss(e.i, e.p, e.power); up[e.i] = 0; break;
     case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); snd.blast(0.8, 240); break;
-    case 'gate': if (e.hp > 0 && e.hit > 0.03) view.fire(V(((callN * 7) % 5 - 2) * 7, 9 + (callN * 5) % 4 * 6, -391), 3.4 + (1 - e.hp) * 4, 999); if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(flung === 'train'); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
+    case 'gate': if (e.hp > 0 && e.hit > 0.03) view.gateHit(V(((callN * 7) % 5 - 2) * 7, 9 + (callN * 5) % 4 * 6, -391), 3.4 + (1 - e.hp) * 4); if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(flung === 'train'); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
     case 'clang': view.clang(e.p); snd.clang(); break;
     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
     case 'call': call = e.text; callN++; break;
