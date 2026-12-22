@@ -62,7 +62,7 @@ export class DeckArena implements Arena {
     wave('r:0:4 r:1:4.6 r:2:8 r:1:11 b:0:14 b:2:14.6 r:3:15 r:0:16 r:1:16.5'),
     [],
   ];
-  waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0;
+  waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0; private lull = -9;
   lines = {
     open: 'THEY ARE COMING OUT OF THE THINGS HE UNMAKES',
     wave: (n: number) => ['STRIKE THEM DOWN', 'HE IS CUTTING FASTER. FREEZE ONE, THEN HIT IT', 'THE TRAM', 'THE UNTURNER'][n - 1],
@@ -124,7 +124,8 @@ export class DeckArena implements Arena {
     if (n === 4) this.enterFoe(f);
   }
   waveOver(f: FightChapter) {   // the next set piece must have streamed in before its wave can start
-    if (f.wave === 2 && !(this.crowd.length && (this.o.ready?.('tram') ?? true))) return false; if (f.wave === 3 && !(f.has(FOE_FILE) && (this.o.ready?.('bridge') ?? true))) return false;
+    const wait = f.wave === 2 ? !(this.crowd.length && (this.o.ready?.('tram') ?? true)) : f.wave === 3 && !(f.has(FOE_FILE) && (this.o.ready?.('bridge') ?? true));
+    if (wait) { if (f.t - this.lull > 4) this.lull = f.t + 0.01; else if (f.t - this.lull > 1.5) { this.lull = -9; f.units.push(f.spawn('runner', this.spawns[f.kills % 4])); } return false; }   // a slow connection meets one more Hollow, never an empty deck
     return this.foe === 'off' ? this.tram === 'down' || this.tram === 'ride' : this.foe === 'dead'; }
   hud(f: FightChapter) {
     if (this.foe !== 'off') return `THE UNTURNER  ${'\u25c6'.repeat(Math.ceil(Math.max(0, this.foeHp) / 2))}${'\u25c7'.repeat(FOE_HP / 2 - Math.ceil(Math.max(0, this.foeHp) / 2))}`;
@@ -205,6 +206,8 @@ export class DeckArena implements Arena {
       case 'doom': rim.lerp(FOE_HOT, Math.min(1, this.ft)); face(8); if (this.ft > 1.0) { kick(1, 'rgba(255,255,255,.9)'); this.set('blinkOut'); this.blinkTo.copy(p); f.loop('HE CUT YOUR LIFE SHORT'); f.say('HE CUT YOUR LIFE SHORT. TIME LOOPS.\nHE CANNOT SEE THE LIFE YOU LOST', 3.6); return; } break;
       case 'dead': rim.lerp(FOE_OPEN, 1).multiplyScalar(1.6); break;
     }
+    // when he steps out of time behind you, the view swings round to him: a thumb can't turn that far before the cut lands
+    if (this.foe === 'blinkIn' || this.foe === 'wind') { const d = Math.atan2(-(p.x - f.pos.x), -(p.z - f.pos.z)) - f.ctl.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(a) > 0.35) f.ctl.yaw += a * Math.min(1, dt * 10); }
     if (u.hitT < 0.14) rim.setRGB(6, 6, 6); this.clamp(p); p.y = this.o.origin.y + this.o.bridge.y + 1.6;
     u.walk.timeScale = walk; u.mixer.update(dt); u.root.updateMatrixWorld(true); const r = right(), l = r.clone().negate(); void l;
     if (this.foe === 'wind' || this.foe === 'doom') { const k = Math.min(1, this.ft / (this.foe === 'doom' ? 0.7 : this.windS)); turnBone(u.arm.up, r, -2.5 * k); turnBone(u.arm.lo, r, -0.7 * k); turnBone(u.spine, r, 0.22 * k); }
