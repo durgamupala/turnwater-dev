@@ -1,0 +1,8 @@
+tribe_combat_v7 for the player body david_d16i, 22 Dec.
+tribe_combat_v7_david.glb   the v7 clips with the arms eased clear of his thicker clothes. Same names, lengths, timing and root paths: use tribe_combat_v7.json. Chop, Throw, Fall, GetUp and Ready are identical to v7.
+grip_david_d16i.json        the axe under hand_r (position, quaternion, scale 1.3317, axe centred on its own bounding box first) and "fingers": 15 right-hand finger rotations. Set the finger bones once after loading the body; the clips carry no finger tracks. Without them the hand stays open.
+tribe_combat_v7_david_review.glb   his phone pack with the axe and all clips, plus Idle = the game's Idle_Talk_Loop_cmu18_08 with his STOOP. PRIVATE scan texture, never commit. Idle's first frames are a reference pose, and it faces the other way: judge it from 0.4 s.
+Changed arms, largest swing at the shoulder: Stagger left 12 / right 8 deg, Dodge_L left 24, Dodge_F left 20 / right 12, Dodge_B left 20, HitReact right 4, Dodge_R right 3, Run right 4, Sprint right 4. Eased over neighbouring frames; one-shots still start and end on Ready.
+Depth into his clothes, before -> after (cm): Stagger 8.5 -> 0.7, Dodge_L 8.8 -> 7.4, Dodge_F 8.3 -> 4.4, Dodge_B 7.3 -> 0, Dodge_R 4.2 -> 3.3, Sprint 4.5 -> 0.7, Run 2.3 -> 0, HitReact 1.8 -> 0. What is left in the dodges is short, in the first tenth of a second.
+Grip: deepest point of the hand in the stone 1.7 mm; palm, all fingers and thumb touch it.
+Rebuild: python3 fitgrip.py BODY.glb AXE_PLAIN.glb skin.001 grips.json (writes the best fits in order; the third was chosen by eye); python3 fitbody.py BODY.glb AXE_PLAIN.glb grip_david.json combat.glb combat_david.glb; review.mjs as in README.

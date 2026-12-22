@@ -1,7 +1,7 @@
 // node review.mjs BODY.glb AXE.glb GRIP.json CLIPS.glb CLIPS.json OUT.glb : one skinned body with the axe in hand and every clip on its armature.
 // Clips with a root path (dodges, stagger) carry it on the root node here, so the feet can be judged against the ground.
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, mergeDocuments, unpartition } from '@gltf-transform/functions'; import { MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs'; await MeshoptDecoder.ready;
-const [body, axe, grip, clips, meta, out] = process.argv.slice(2); const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const [body, axe, grip, clips, meta, out, idle, idleClip, stoop] = process.argv.slice(2); const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const d = await io.read(body), c = await io.read(clips), a = await io.read(axe), G = JSON.parse(fs.readFileSync(grip)), M = JSON.parse(fs.readFileSync(meta)); const N = {}, buf = d.getRoot().listBuffers()[0];
 for (const x of d.getRoot().listAnimations()) x.dispose(); for (const n of d.getRoot().listNodes()) N[n.getName()] = n;
 const src = Object.fromEntries(c.getRoot().listNodes().map((n) => [n.getName(), n])), k = N.pelvis.getTranslation()[2] / src.pelvis.getTranslation()[2];
@@ -9,6 +9,14 @@ for (const an of c.getRoot().listAnimations()) {
   const A = d.createAnimation(an.getName()); let ti = null; const add = (node, path, arr, type) => { const s = d.createAnimationSampler().setInput(ti).setOutput(d.createAccessor().setType(type).setArray(arr).setBuffer(buf)); A.addSampler(s).addChannel(d.createAnimationChannel().setSampler(s).setTargetNode(node).setTargetPath(path)); };
   for (const ch of an.listChannels()) { const s = ch.getSampler(); ti ??= d.createAccessor().setType('SCALAR').setArray(s.getInput().getArray().slice()).setBuffer(buf); const p = ch.getTargetPath(), v = s.getOutput().getArray().slice(); if (p === 'translation') for (let i = 0; i < v.length; i++) v[i] *= k; add(N[ch.getTargetNode().getName()], p, v, p === 'rotation' ? 'VEC4' : 'VEC3'); }
   const r = M[an.getName()]?.root; if (r) { const t0 = N.root.getTranslation(); add(N.root, 'translation', new Float32Array(r.flatMap(([x, z]) => [t0[0] + x * k, t0[1], t0[2] + z * k])), 'VEC3'); }
+}
+for (const [b, q] of Object.entries(G.fingers ?? {})) N[b].setRotation(q);      // the grip's own finger pose (clips carry no finger tracks)
+if (idle) {      // optional: IDLE.glb CLIP "bone:axis:deg,..." = the game's own idle with this person's offsets, to judge the grip at rest
+  const i = await io.read(idle), an = i.getRoot().listAnimations().find((x) => x.getName() === idleClip), A = d.createAnimation('Idle'); const add = {};
+  for (const e of (stoop ?? '').split(',').filter(Boolean)) { const [b, x, g] = e.split(':'), r = g * Math.PI / 360; add[b] = { x: [Math.sin(r), 0, 0, Math.cos(r)], y: [0, Math.sin(r), 0, Math.cos(r)], z: [0, 0, Math.sin(r), Math.cos(r)] }[x]; }
+  for (const ch of an.listChannels()) { const n = ch.getTargetNode().getName(); if (ch.getTargetPath() !== 'rotation' || !N[n] || n === 'root' || /^(index|middle|ring|pinky|thumb)_/.test(n)) continue; const v = new Float32Array(ch.getSampler().getOutput().getArray()), q = add[n];
+    if (q) for (let j = 0; j < v.length; j += 4) { const [x, y, z, w] = v.slice(j, j + 4), [a1, b1, c1, d1] = q; v.set([w * a1 + x * d1 + y * c1 - z * b1, w * b1 - x * c1 + y * d1 + z * a1, w * c1 + x * b1 - y * a1 + z * d1, w * d1 - x * a1 - y * b1 - z * c1], j); }
+    const s = d.createAnimationSampler().setInput(d.createAccessor().setType('SCALAR').setArray(new Float32Array(ch.getSampler().getInput().getArray())).setBuffer(buf)).setOutput(d.createAccessor().setType('VEC4').setArray(v).setBuffer(buf)); A.addSampler(s).addChannel(d.createAnimationChannel().setSampler(s).setTargetNode(N[n]).setTargetPath('rotation')); }
 }
 const ax = a.getRoot().listNodes().find((n) => n.getName().endsWith('LOD0')), P = ax.getMesh().listPrimitives()[0].getAttribute('POSITION'), S = ax.getScale(), T = ax.getTranslation(), lo = P.getMin([]), hi = P.getMax([]), mid = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2 * S[i] + T[i]);
 const map = mergeDocuments(d, a), n = map.get(ax); n.getParentNode()?.removeChild(n); const g = d.createNode('axe').setTranslation(G.position).setRotation(G.quaternion).setScale([G.scale, G.scale, G.scale]); n.setTranslation(T.map((v, i) => v - mid[i])); g.addChild(n); N.hand_r.addChild(g);
