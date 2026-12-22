@@ -7,7 +7,8 @@ import type { Stage } from './stage';
    attribution: a 470 m square of farmland photographed under cloud (no sun or shadow baked in), 7.6 cm a pixel, with its
    lidar. The game's sun, shadows and haze light it. Hedges, trees and tufts stand where the photo and the lidar have them.
    Heights are untouched: only shading takes the real slopes. Baked by tools/lab_drone/. */
-const S = 470, X0 = 12, Z0 = 440, NR = 156, NX = -4, NZ = 340, U = './lab/drone/';
+/* DX slides the survey sideways: -52 (default) fights on dry pasture, 34 on green crop; 0 runs the hedge through the ranks. ?dx= to try others */
+const DX = Number(new URLSearchParams(location.search).get('dx') ?? -52), S = 470, X0 = 12 + DX, Z0 = 440, NR = 156, NX = -4 + DX, NZ = 340, U = './lab/drone/';
 
 const BILL = /* glsl */ `#include <begin_vertex>
   { vec3 R = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])); mat4 iv = instanceMatrix; vec3 F = vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]); float dn = clamp(viewMatrix[1][2], 0.0, 0.9); vec3 upc = normalize(vec3(0.0, 1.0, 0.0) - normalize(F + 1e-4) * dn * 0.9); vec3 w = R * position.x * aCell.z + upc * position.y * aCell.w; transformed = w; }`;
@@ -19,9 +20,9 @@ function hookCard(m: THREE.Material, lit: boolean) {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz + vec3(0.0, 0.0, 0.7));');
   }; m.customProgramCacheKey = () => 'card' + lit; }
 
-export async function photoGround(st: Stage, land: THREE.Object3D, y: (x: number, z: number) => number, walls: readonly (readonly [number, number, number])[] = []) {
+export async function photoGround(st: Stage, land: THREE.Object3D, y: (x: number, z: number) => number, walls: readonly (readonly [number, number, number])[] = [], film = false) {
   const ktx = new KTX2Loader().setTranscoderPath(U).detectSupport(st.cine.renderer), tl = new THREE.TextureLoader();
-  const [wide, near, relief, det, bare, raw] = await Promise.all([ktx.loadAsync(U + 'wide.ktx2'), ktx.loadAsync(U + 'near.ktx2'), tl.loadAsync(U + 'relief.webp'), tl.loadAsync('tex/pbr/sparse_grass_d.webp'), tl.loadAsync(U + 'bare.webp'), fetch(U + 'plants.bin').then((r) => r.arrayBuffer())]);
+  const [wide, near, relief, det, bare, raw] = await Promise.all([ktx.loadAsync(U + 'wide.ktx2'), ktx.loadAsync(U + 'near.ktx2'), tl.loadAsync(U + 'relief.webp'), tl.loadAsync('tex/pbr/sparse_grass_d.webp'), tl.loadAsync(U + 'bare.webp'), fetch(U + 'plants.bin').then((r) => r.arrayBuffer())]); const P = new Float32Array(raw); for (let i = 1; i < P.length; i += 7) P[i] += DX;
   for (const t of [wide, relief]) t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; det.wrapS = det.wrapT = THREE.RepeatWrapping; relief.flipY = false; relief.needsUpdate = true;
   wide.anisotropy = near.anisotropy = 8; det.anisotropy = 4; det.colorSpace = bare.colorSpace = THREE.SRGBColorSpace;
   // ---- ground ----
@@ -43,10 +44,10 @@ export async function photoGround(st: Stage, land: THREE.Object3D, y: (x: number
   st.scene.traverse((o) => { const g = o as THREE.Mesh, k = g.material as THREE.Material | undefined; if (g.isMesh && k && !Array.isArray(k) && k.customProgramCacheKey() === 'fields') g.material = m; });
   // ---- what stood on the painted fields goes ----
   const M = new THREE.Matrix4(), O = new THREE.Matrix4().makeScale(0, 0, 0);
-  land.traverse((o) => { const im = o as THREE.InstancedMesh; if (!im.isInstancedMesh) return; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M); const x = M.elements[12], z = M.elements[14]; if (Math.abs(x - X0) < S / 2 && z > 232) im.setMatrixAt(i, O); } im.instanceMatrix.needsUpdate = true; });
+  land.traverse((o) => { const im = o as THREE.InstancedMesh; if (!im.isInstancedMesh) return; const nv = im.geometry.getAttribute('position').count, tree = film && (nv === 256 || nv === 184); /* the painted country's trees stay, as film trees, outside the fight */ for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M); const x = M.elements[12], z = M.elements[14]; if (Math.abs(x - X0) < S / 2 && z > (film ? 200 : 232) && !(tree && (Math.abs(x) > 75 || z > 445))) im.setMatrixAt(i, O); } im.instanceMatrix.needsUpdate = true; });
   // ---- plants: one card each, turned to the camera ----
-  const P = new Float32Array(raw), n = P.length / 7, R = seeded(9), card = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), at: number[][] = [[], []];
-  const inA = (x: number, z: number) => Math.abs(x - NX) < NR / 2 - 4 && Math.abs(z - NZ) < NR / 2 - 4, hedged = (i: number) => P[i * 7] === 1 && inA(P[i * 7 + 1], P[i * 7 + 2]), keep = [0.4, 0.3, 0]; for (let i = 0; i < n; i++) if (R() < keep[P[i * 7]] && !hedged(i)) at[P[i * 7] === 2 ? 1 : 0].push(i);
+  const n = P.length / 7, R = seeded(9), card = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), at: number[][] = [[], []];
+  const inA = (x: number, z: number) => Math.abs(x - NX) < NR / 2 - 4 && Math.abs(z - NZ) < NR / 2 - 4, hedged = (i: number) => P[i * 7] === 1 && inA(P[i * 7 + 1], P[i * 7 + 2]), keep = [0.4, 0.3, 0]; for (let i = 0; i < n; i++) if (!(film && P[i * 7] < 2) && R() < keep[P[i * 7]] && !hedged(i)) at[P[i * 7] === 2 ? 1 : 0].push(i);
   // a tuft of dead grass, painted once in the same 4 x 2 layout
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!; for (let q = 0; q < 8; q++) for (let i = 0; i < 90; i++) { const x = (q % 4) * 128 + 64 + (R() - 0.5) * 50, y0 = (q >> 2) * 128 + 127, h = 40 + R() * 78, d = (R() - 0.5) * 62, l = 90 + R() * 165; g.strokeStyle = `rgb(${l},${l},${l})`; g.lineWidth = 0.8 + R() * 1.4; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + d * 0.2, y0 - h * 0.6, x + d * 0.75, y0 - h); g.stroke(); }
   const grass = new THREE.CanvasTexture(c); grass.colorSpace = THREE.SRGBColorSpace;
@@ -57,6 +58,7 @@ export async function photoGround(st: Stage, land: THREE.Object3D, y: (x: number
     ids.forEach((i, j) => { const [k, x, z, h0, r, gg, b] = P.subarray(i * 7, i * 7 + 7), v = R(), h = h0 * (k === 1 ? 0.55 + 1.25 * v * v : 0.75 + 0.45 * v); M.makeTranslation(x, y(x, z) - 0.08 * h, z); im.setMatrixAt(j, M); const flip = R() < 0.5 ? -1 : 1, wd = k === 0 ? h * 1.0 : k === 1 ? h * 1.25 : h * 1.5; cell.set([Math.floor(R() * 4), k === 1 ? 0 : k === 2 && R() < 0.5 ? 0 : 1, wd * flip, h * 1.08], j * 4); const q = (k === 2 ? 3.4 : 5.0) * (0.8 + 0.4 * R()); im.setColorAt(j, C.setRGB(r * q * 1.2, gg * q, b * q * 0.72)); });
     geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 4)); im.customDepthMaterial = dep; im.castShadow = !t; im.receiveShadow = false; im.frustumCulled = false; st.scene.add(im);
   });
+  if (film) { ktx.dispose(); return standing(P); }   // hedges and trees come from littrees.ts, where the lidar has them
   // ---- the hedge in the battle: stacked layers of the photo itself on the lidar's shape, its bright twigs reaching the top ----
   const ic = relief.image as HTMLImageElement, k2 = document.createElement('canvas'); k2.width = k2.height = 512; const kx = k2.getContext('2d', { willReadFrequently: true })!; kx.drawImage(ic, 0, 0, 512, 512); const px = kx.getImageData(0, 0, 512, 512).data;
   // nothing grows over the battle's own walls
@@ -77,4 +79,7 @@ export async function photoGround(st: Stage, land: THREE.Object3D, y: (x: number
   const hedge = new THREE.Mesh(hg, hm); hedge.frustumCulled = false; st.scene.add(hedge);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos.map((v, i) => (i % 3 === 1 ? v + hh[(i / 3) | 0] * 0.55 - 0.05 : v)), 3)); sg.setIndex(idx); const cast = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); cast.castShadow = true; st.scene.add(cast);
   console.log('LAB hedge cells', idx.length / 6, 'cards', at[0].length); ktx.dispose(); (window as unknown as { __photoReady: boolean }).__photoReady = true; console.log('LAB photo ground', n, 'plants');
+  return null;
 }
+/** what the lidar saw standing, thinned: x, z, height, for the film trees */
+function standing(P: Float32Array) { const R = seeded(23), out: number[] = []; for (let i = 0; i < P.length; i += 7) { const k = P[i], h = P[i + 3]; if (Math.abs(P[i + 1]) < 100 && P[i + 2] > 436 && P[i + 2] < 494) continue; /* their camp */ if (k === 0 ? h > 5 && R() < 0.2 : k === 1 && R() < 0.3) out.push(P[i + 1], P[i + 2], k === 1 ? 1.6 + h * (0.6 + R() * 0.8) : h); } return out; }
