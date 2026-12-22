@@ -60,15 +60,26 @@ def samples(V, T, step=0.012):
     P.append((A + B + C) / 3)
   return np.concatenate(P)
 
-def check(parts):
+def grade_of_scene():
+  """a building whose origin is its floor declares where the street meets it (tw street_z_m, town clock tower 22 Dec:
+  floor at 0, two steps down to the street at -0.34): that is its grade, not z = 0"""
+  import bpy, json as _j
+  for o in bpy.context.scene.objects:
+    t = o.get('tw')
+    try: t = _j.loads(t) if isinstance(t, str) else (dict(t) if t else {})
+    except Exception: t = {}
+    if t.get('street_z_m') is not None: return float(t['street_z_m'])
+  return 0.0
+
+def check(parts, grade=0.0):
   from settle import settle
   DEEP, REST, TOUCH, SPECK, VOX, CAP, GAP = E('GR_DEEP', '0.08'), E('GR_REST', '0.03'), E('GR_TOUCH', '0.03'), E('GR_SPECK', '0.02'), E('GR_VOX', '0.012'), E('GR_SEAT_CAP', '0.03'), E('GR_GAP', '0.04')
   issues, warns = [], []
   allV = np.concatenate([V for _, V, _ in parts]); zg = float(allV[:, 2].min())
   # deep
-  if zg < -DEEP:
-    rest = [(n, float(V[:, 2].min())) for n, V, _ in parts if abs(float(V[:, 2].min())) <= REST]
-    for n, z in rest: issues.append('deep: %s rests at grade (lowest %.0f mm) but the glb reaches %.0f mm below grade: stood on its lowest point it floats %.0f mm' % (n, z * 1000, -zg * 1000, (z - zg) * 1000))
+  if zg < grade - DEEP:
+    rest = [(n, float(V[:, 2].min())) for n, V, _ in parts if abs(float(V[:, 2].min()) - grade) <= REST]
+    for n, z in rest: issues.append('deep: %s rests at grade (lowest %.0f mm) but the glb reaches %.0f mm below grade: stood on its lowest point it floats %.0f mm' % (n, (z - grade) * 1000, (grade - zg) * 1000, (z - zg) * 1000))
   # pieces
   pieces = []   # (name, k, verts, sample points)
   for n, V, T in parts:
@@ -146,7 +157,7 @@ def check(parts):
 
 if __name__ == '__main__':
   a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-  r = check(load_parts(a[0])); r['file'] = a[0]
+  P_ = load_parts(a[0]); r = check(P_, grade_of_scene()); r['file'] = a[0]
   if len(a) > 1: json.dump(r, open(a[1], 'w'), indent=1)
   print('GROUNDED', r['verdict'], json.dumps({k: r[k] for k in ('ground_z', 'pieces', 'grounded', 'loose')}))
   for s in r['issues'][:20]: print('  FAIL', s)
