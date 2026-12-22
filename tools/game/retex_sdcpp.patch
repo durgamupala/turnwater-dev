@@ -1,0 +1,90 @@
+diff --git a/src/denoiser.hpp b/src/denoiser.hpp
+index 40bd7cb..6c24de7 100644
+--- a/src/denoiser.hpp
++++ b/src/denoiser.hpp
+@@ -1,3 +1,7 @@
++#include <unistd.h>
++#include <cstdio>
++#include <cstdlib>
++#include <string>
+ #ifndef __DENOISER_HPP__
+ #define __DENOISER_HPP__
+ 
+@@ -832,7 +836,11 @@ static bool sample_k_diffusion(sample_method_t method,
+         {
+             struct ggml_tensor* d = ggml_dup_tensor(work_ctx, x);
+ 
+-            for (int i = 0; i < steps; i++) {
++            const char* ck = getenv("SDCK"); int i0 = 0; std::string ckf = ck ? std::string(ck) + ".x" : "";
++            if (ck) { if (FILE* f = fopen(ckf.c_str(), "rb")) { if (fread(&i0, 4, 1, f) != 1 || fread(x->data, 1, ggml_nbytes(x), f) != ggml_nbytes(x)) i0 = 0; fclose(f); printf("RESUME step %d\n", i0); } }
++            for (int i = i0; i <= steps; i++) {
++                if (i == steps && (i0 == steps || !ck)) break;
++                if (ck && i > i0) { FILE* f = fopen(ckf.c_str(), "wb"); fwrite(&i, 4, 1, f); fwrite(x->data, 1, ggml_nbytes(x), f); fclose(f); printf("SAVED step %d\n", i); fflush(stdout); _exit(0); }
+                 float sigma = sigmas[i];
+ 
+                 // denoise
+diff --git a/src/ggml_extend.hpp b/src/ggml_extend.hpp
+index 6642cfd..3343755 100644
+--- a/src/ggml_extend.hpp
++++ b/src/ggml_extend.hpp
+@@ -1938,6 +1938,13 @@ public:
+ 
+     bool alloc_params_buffer() {
+         size_t num_tensors = ggml_tensor_num(params_ctx);
++        if (getenv("SDREPACK") && ggml_backend_is_cpu(params_backend)) {  // 2D Q4_0 weights go to the CPU repack buffer (fast gemm)
++            ggml_backend_dev_t dev = ggml_backend_get_device(params_backend);
++            auto fn = (ggml_backend_dev_get_extra_bufts_t)ggml_backend_reg_get_proc_address(ggml_backend_dev_backend_reg(dev), "ggml_backend_dev_get_extra_bufts");
++            ggml_backend_buffer_type_t rb = nullptr; if (fn) for (auto b = fn(dev); b && *b; b++) if (std::string(ggml_backend_buft_name(*b)) == "CPU_REPACK") rb = *b;
++            if (rb) { size_t al = ggml_backend_buft_get_alignment(rb), tot = 0; std::vector<ggml_tensor*> v;
++                for (ggml_tensor* t = ggml_get_first_tensor(params_ctx); t; t = ggml_get_next_tensor(params_ctx, t)) if (t->type == GGML_TYPE_Q4_0 && ggml_n_dims(t) == 2 && t->ne[1] % 8 == 0 && !strstr(t->name, "embed_tokens") && !strstr(t->name, "token_embd") && t->ne[1] < 100000) { v.push_back(t); tot += GGML_PAD(ggml_backend_buft_get_alloc_size(rb, t), al); }
++                if (tot) { ggml_backend_buffer_t bf = ggml_backend_buft_alloc_buffer(rb, tot + al); ggml_backend_buffer_set_usage(bf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS); ggml_tallocr ta = ggml_tallocr_new(bf); for (auto t : v) ggml_tallocr_alloc(&ta, t); printf("REPACK %zu tensors %.0f MB\n", v.size(), tot / 1e6); } } }
+         params_buffer      = ggml_backend_alloc_ctx_tensors(params_ctx, params_backend);
+         if (params_buffer == nullptr) {
+             LOG_ERROR("%s alloc params backend buffer failed, num_tensors = %i",
+diff --git a/src/stable-diffusion.cpp b/src/stable-diffusion.cpp
+index d769d45..58e2aab 100644
+--- a/src/stable-diffusion.cpp
++++ b/src/stable-diffusion.cpp
+@@ -584,8 +584,8 @@ public:
+                 }
+             }
+ 
+-            cond_stage_model->alloc_params_buffer();
+-            cond_stage_model->get_param_tensors(tensors);
++            { std::string pp = std::string(getenv("SDCK") ? getenv("SDCK") : "/none") + ".te"; FILE* f = fopen(pp.c_str(), "rb"); if (f) { fclose(f); printf("TE skipped\n"); } else { cond_stage_model->alloc_params_buffer();
++            cond_stage_model->get_param_tensors(tensors); } }
+ 
+             diffusion_model->alloc_params_buffer();
+             diffusion_model->get_param_tensors(tensors);
+@@ -3231,6 +3231,10 @@ enum scheduler_t sd_get_default_scheduler(const sd_ctx_t* sd_ctx, enum sample_me
+     return DISCRETE_SCHEDULER;
+ }
+ 
++static std::string ckp(const char* e) { const char* c = getenv("SDCK"); return c ? std::string(c) + e : ""; }
++static void cks(ggml_tensor* t, const char* e) { std::string p = ckp(e); if (p.empty() || !t || t->type != GGML_TYPE_F32) return; FILE* f = fopen(p.c_str(), "wb"); fwrite(t->ne, 8, 4, f); fwrite(t->data, 1, ggml_nbytes(t), f); fclose(f); }
++static ggml_tensor* ckl(ggml_context* c, const char* e) { std::string p = ckp(e); FILE* f = p.empty() ? nullptr : fopen(p.c_str(), "rb"); if (!f) return nullptr; int64_t n[4]; ggml_tensor* t = nullptr;
++    if (fread(n, 8, 4, f) == 4) { t = ggml_new_tensor_4d(c, GGML_TYPE_F32, n[0], n[1], n[2], n[3]); if (fread(t->data, 1, ggml_nbytes(t), f) != ggml_nbytes(t)) t = nullptr; } fclose(f); printf("CACHED %s\n", e); return t; }
+ sd_image_t* generate_image_internal(sd_ctx_t* sd_ctx,
+                                     struct ggml_context* work_ctx,
+                                     ggml_tensor* init_latent,
+@@ -3284,9 +3288,9 @@ sd_image_t* generate_image_internal(sd_ctx_t* sd_ctx,
+ 
+     // Get learned condition
+     condition_params.zero_out_masked = false;
+-    SDCondition cond                 = sd_ctx->sd->cond_stage_model->get_learned_condition(work_ctx,
++    SDCondition cond; if (!(cond.c_crossattn = ckl(work_ctx, ".te"))) { cond = sd_ctx->sd->cond_stage_model->get_learned_condition(work_ctx,
+                                                                                            sd_ctx->sd->n_threads,
+-                                                                                           condition_params);
++                                                                                           condition_params); cks(cond.c_crossattn, ".te"); }
+ 
+     SDCondition uncond;
+     if (guidance.txt_cfg != 1.0 ||
+@@ -3760,7 +3764,7 @@ sd_image_t* generate_image(sd_ctx_t* sd_ctx, const sd_img_gen_params_t* sd_img_g
+ 
+         // print_ggml_tensor(img, false, "img");
+ 
+-        ggml_tensor* latent = sd_ctx->sd->encode_first_stage(work_ctx, img);
++        ggml_tensor* latent = ckl(work_ctx, ".ref"); if (!latent) { latent = sd_ctx->sd->encode_first_stage(work_ctx, img); cks(latent, ".ref"); }
+         ref_latents.push_back(latent);
+     }
+ 

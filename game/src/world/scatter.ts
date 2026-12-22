@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { Impostor } from './impostor';
+import { FilmImpostor } from './litimpostor';
 import type { Sky } from '../look';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../assets';
 import type { Terrain } from './terrain';
+import { part, MEADOW_GLSL } from '../realframe';
 
 // Ground cover and trees from the scatter pipeline (tools/pipes/scatter: Poly Haven CC0 scans, delit, LOD0/LOD1 per
 // variant), placed with the pipeline's own biome rules (public/scatter/biomes.json: density per m2, patch noise
@@ -81,6 +83,11 @@ export function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
         transformed.y -= 0.5 * b * b / max(${sw.h.toFixed(3)}, 0.01) * h;   // keep length: tips dip as they bend
         ${sw.flutter > 0 ? `transformed += normalize(vec3(sin(transformed.y * 3.1 + ph), 0.6, cos(transformed.x * 2.7 + ph))) * ${sw.flutter.toFixed(3)} * h * uWindS * gust * sin(uWindT * 7.0 + dot(transformed, vec3(2.3, 1.7, 3.1)));` : ''}
       }`);
+    if (part('m')) {   // ?real: grass and herbs take the meadow's own patch colour, each tree and bush its own green
+      const low = sw.h < 1.2; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vReal;' + (low ? MEADOW_GLSL : ''))
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ vec2 rp = instanceMatrix[3].xz; ${low ? 'vReal = realTint(realMeadow(rp)) * mix(1.15, 1.6, fract(sin(dot(rp, vec2(39.3, 11.1))) * 4758.5));' : 'vReal = mix(vec3(0.85, 0.88, 0.9), vec3(1.3, 1.1, 0.85), fract(sin(dot(rp, vec2(12.9898, 78.233))) * 43758.5453));'} }\n#else\nvReal = vec3(1.0);\n#endif`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vReal;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vReal;');
+    }
     if (upNormals) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;'));
   };
   f.customProgramCacheKey = () => 'wind' + key; swayMats.set(key, f); return f;
@@ -120,7 +127,7 @@ async function loadVariants(name: string, foliage = 0, sw?: Sway): Promise<Varia
 
 class Layer {
   meshes: { im: THREE.InstancedMesh; v: number; lod: number; part: Part }[] = [];
-  imps: Impostor[] = []; impDist = Infinity;   // trees: beyond impDist each variant is its baked impostor
+  imps: (Impostor | FilmImpostor)[] = []; impDist = Infinity;   // trees: beyond impDist each variant is its baked impostor
   tiles = new Map<string, Inst[]>(); tile = TILE; last = new THREE.Vector3(1e9, 0, 0);
   constructor(public name: string, public variants: Variant[], cap: number, public radius: number, public lod0: number, group: THREE.Group, shadow: boolean) {
     variants.forEach((vr, vi) => ([vr.lod0, vr.lod1] as Part[][]).forEach((parts, lod) => parts.forEach((part) => {
@@ -153,7 +160,7 @@ export interface TreeOpts { reach: number; k: number; tile: number; cover?: (x: 
 
 export class Scatter {
   clear: { x: number; z: number; r: number }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay
-  group = new THREE.Group(); imps: Impostor[] = []; layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = [];
+  group = new THREE.Group(); imps: (Impostor | FilmImpostor)[] = []; layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = [];
   light(sky: Sky) { for (const p of this.imps) p.light(sky); } private last = new THREE.Vector3(1e9, 0, 0);
   constructor(private terrain: Terrain, private opts: ScatterOpts) {}
   static async load(terrain: Terrain, opts: ScatterOpts = { quality: 1 }) {
@@ -199,7 +206,7 @@ export class Scatter {
         // impostor cap: one tree per 180 m2 everywhere (woods cover ~1/4 of the region); wide reaches: ~45% cover at the
         // chapter's density (the matrices of a 1.4 km disc at full cover would be ~30 MB)
         const capI = TO ? Math.ceil(Math.PI * R * R * 0.45 / (key === 'woods' ? 45 : 70) * TO.k / names.length / vs.length) + 16 : Math.ceil(Math.PI * R * R / 180 * 1.3 / vs.length) + 16;
-        if (imp) { L.impDist = impD; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, capI); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
+        if (imp) { L.impDist = impD; const film = /tree/.test(new URLSearchParams(location.search).get('film') ?? '') && n.endsWith('_tree'); for (const v of vs) { const p = film ? await FilmImpostor.load(n.replace('_tree', '_v0'), capI, { shadow: false, steps: 0, exactDepth: false }) : Impostor.bake(opts.renderer!, v.lod0, capI); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
       }
     }
     return s;

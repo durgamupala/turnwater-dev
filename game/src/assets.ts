@@ -3,6 +3,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { lodScale } from './tier';
+import { retexOn, applyRetex } from './retex';
+import { surfOn, applySurface } from './surface';
 // qa/prop_shot.py GLOSSY_OK (same list as qa/low_spec.py)
 const GLOSSY = /flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair/i;
 
@@ -85,7 +87,7 @@ export async function loadModel(id: string, light?: string): Promise<Model> {
       // Cycles (the judged sheets) never uses glTF occlusion; three would darken indirect light with it (render-match)
       for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) if (mt.aoMap && new URLSearchParams(location.search).get('mao') === '0') { mt.aoMap = null; mt.needsUpdate = true; } }
   });
-  root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true); if (retexOn) await applyRetex(id, root); if (surfOn) await applySurface(id, root);
   // size from the most detailed level only
   const box = new THREE.Box3();
   root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const lod = o.parent as THREE.LOD; if (lod?.isLOD && lod.levels[0]?.object !== o) return; box.expandByObject(o, true); } });

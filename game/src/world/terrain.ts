@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { url } from '../assets';
 import { groundMaterial } from '../ground';
+import { part, MEADOW_GLSL } from '../realframe';
 
 // A playable region of Veyra: real landform from the terrain pipeline (Copernicus GLO-30, tools/game/region.py), drawn
 // as chunks whose detail follows the camera, and dressed with the pipelines' scanned ground materials mixed by the
@@ -160,7 +161,7 @@ async function makeGroundMaterial(base: string, info: RegionInfo, fields = false
     sh.fragmentShader = sh.fragmentShader.replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
 varying vec3 vWorldP; varying vec3 vWorldN; varying float vWet; varying float vWood; uniform sampler2D tLayers, tRock; uniform float uTile, uSnow;
 ${decl}
-float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${part('m') ? 'vec4 w1;\n' + MEADOW_GLSL : ''}float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), u.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), u.x), u.y); }
 vec4 gW; vec3 gN; float gR; vec3 gC;
 #ifdef E5
@@ -177,12 +178,13 @@ void groundMix() {
 #ifdef E5
   e5Weights(w);
 #endif
+  ${part('m') ? 'w1 = w;' : ''}
   vec2 wp = vec2(vWorldP.x, -vWorldP.z); vec2 p1 = wp / uTile, p2 = wp / (uTile * 3.7) + 0.31; float mixS = smoothstep(0.35, 0.65, gn(vWorldP.xz * 0.05));
   gC = vec3(0.0); gN = vec3(0.0); gR = 0.0;
   ${names.map((_, i) => `{ vec3 c = mix(texture2D(tD${i}, p1).rgb, texture2D(tD${i}, p2).rgb, mixS); vec3 nn = mix(texture2D(tN${i}, p1).xyz, texture2D(tN${i}, p2).xyz, mixS); float r = mix(texture2D(tA${i}, p1).g, texture2D(tA${i}, p2).g, mixS);
     float wi = w[${i}]; gC += c * wi; gN += nn * wi; gR += r * wi; }`).join('\n  ')}
 }`)
-      .replace('#include <map_fragment>', 'groundMix();\n#ifdef E5\ne5Tone();\n#endif\n { float lk = smoothstep(0.15, 0.7, vWood) * (0.55 + 0.45 * smoothstep(0.25, 0.7, gn(vWorldP.xz * 0.12))) * (0.75 + 0.25 * gn(vWorldP.xz * 1.3)); vec3 lit = vec3(0.115, 0.075, 0.042) * (0.7 + 0.6 * gn(vWorldP.xz * 6.0 + 3.1)); gC = mix(gC, lit, lk * 0.8); }   /* woodland floor: leaf litter browns the ground under a closed canopy */ float wetK = vWet * vWet * (0.75 + 0.25 * gn(vWorldP.xz * 0.7)); diffuseColor.rgb *= gC * mix(1.0, 0.45, wetK); if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.7, 0.74), uSnow * smoothstep(0.35, 0.75, gn(vWorldP.xz * 0.45) * 0.5 + gn(vWorldP.xz * 3.1) * 0.5 + uSnow * 0.5) * clamp(vWorldN.y * 2.0 - 1.0, 0.0, 1.0));')
+      .replace('#include <map_fragment>', 'groundMix();\n#ifdef E5\ne5Tone();\n#endif\n { float lk = smoothstep(0.15, 0.7, vWood) * (0.55 + 0.45 * smoothstep(0.25, 0.7, gn(vWorldP.xz * 0.12))) * (0.75 + 0.25 * gn(vWorldP.xz * 1.3)); vec3 lit = vec3(0.115, 0.075, 0.042) * (0.7 + 0.6 * gn(vWorldP.xz * 6.0 + 3.1)); gC = mix(gC, lit, lk * 0.8); }   /* woodland floor: leaf litter browns the ground under a closed canopy */ ' + REAL_SWARD + ' float wetK = vWet * vWet * (0.75 + 0.25 * gn(vWorldP.xz * 0.7)); diffuseColor.rgb *= gC * mix(1.0, 0.45, wetK); if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.7, 0.74), uSnow * smoothstep(0.35, 0.75, gn(vWorldP.xz * 0.45) * 0.5 + gn(vWorldP.xz * 3.1) * 0.5 + uSnow * 0.5) * clamp(vWorldN.y * 2.0 - 1.0, 0.0, 1.0));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gR * mix(1.0, 0.6, wetK);')
       .replace('#include <normal_fragment_maps>', `vec3 mapN = gN * 2.0 - 1.0; mapN.xy *= normalScale; normal = normalize( tbn * mapN );`);
   };
@@ -192,6 +194,17 @@ void groundMix() {
   m.userData.attribution = info.attribution; m.userData.U = U;
   return m;
 }
+
+// ?real: the ground past the drawn blades is still a sward. Patches (dry / lush), tussocks with shade between them, and
+// the deep colour of blades seen edge-on: a scan photographed from above is paler and bluer than grass seen from 1.6 m
+const REAL_SWARD = part('m') ? `{ vec3 rm = realMeadow(vWorldP.xz); float gr = (w1.r + w1.g) * (1.0 - vWood * 0.8);
+  vec3 V3 = cameraPosition - vWorldP; float dist = length(V3), graz = 1.0 - clamp(V3.y / dist * 1.6, 0.0, 1.0);
+  float fp = fwidth(vWorldP.x) + fwidth(vWorldP.z);   // detail finer than a pixel fades out instead of shimmering
+  float t1 = rmN(vWorldP.xz * vec2(3.1, 3.7)), t2 = rmN(vWorldP.xz * 9.0 + 4.0), t3 = rmN(vWorldP.xz * 24.0);
+  float k1 = 1.0 - smoothstep(0.1, 0.5, fp), k2 = 1.0 - smoothstep(0.035, 0.16, fp), k3 = 1.0 - smoothstep(0.012, 0.06, fp);
+  float tus = 1.0 + (rm.z - 0.5) * 0.5 + (t1 - 0.5) * 0.75 * k1 + (t2 - 0.5) * 0.6 * k2 + (t3 - 0.5) * 0.5 * k3;
+  vec3 sward = gC * realTint(rm) * vec3(1.05, 1.06, 0.62) * mix(1.0, max(tus, 0.15), 0.6 + 0.4 * graz);
+  gC = mix(gC, sward, clamp(gr, 0.0, 1.0)); }` : '';
 
 // era V's farmed floor (src/era5/valley.ts fieldAt / fieldHash, the same layout in GLSL): each field its own crop tone
 // (hay meadow, grazed pasture, fresh-mown aftermath), the hedged edges a dark shrub line, the bare-mud layer kept to the

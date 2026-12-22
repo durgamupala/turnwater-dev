@@ -13,6 +13,7 @@ import { Controls } from '../controls';
 import { SunShadows } from '../world/shadows';
 import { Water } from '../world/water';
 import { Impostor } from '../world/impostor';
+import { FilmImpostor } from '../world/litimpostor';
 import { DayCycle, skyLook, SKY_LOOK } from '../world/daycycle';
 import { SkyDome, loadDomeSky } from '../world/skydome';
 import { TimePowers } from '../opening/uninvent';
@@ -37,6 +38,7 @@ import { RaidArena } from '../fight/raidArena';
 import { target as raidTarget } from '../fight/raids';
 import { recorded } from '../fight/learn';
 import { ultra, ULTRA_Q } from '../tier';
+import { part } from '../realframe';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
 //   ?view=world[&time=late_afternoon][&at=x,z][&look=yawDeg,pitchDeg][&h=1.65][&fly]
@@ -63,6 +65,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     if (fixedLook.moon > sky.sun.intensity) { sky.sun.intensity = fixedLook.moon; sky.sun.color.setRGB(0.72, 0.84, 1.0); sky.sun.castShadow = true; }
     if (dome) { const ds = await loadDomeSky(url(''), sky.time, sky.backdrop as THREE.DataTexture); dome.set(ds, ds, 0, fixedLook.yaw ?? 0, fixedLook.yaw ?? 0); }
   } else if (dome) await day.useDome(dome, url(''));
+  // ?real: a moonlit night is lit by the moon, not by the air: the flat sky light drops to a third and the moon carries the rest
+  const realNight = () => { if (!part('n')) return; const k = Math.min(1, skyLookNow().moon / 0.5); if (look.real) look.real.night = k; scene.environmentIntensity = 1 - 0.65 * k; };
+  if (part('n') && !day && fixedLook.moon > 0) sky.sun.intensity *= 3;
   const skyLookNow = () => (day ? day.look : fixedLook);
   const syncSky = () => { scene.environment = sky.env; scene.background = dome ? null : sky.backdrop; scene.backgroundIntensity = skyK;
     if (dome) dome.u.uGain.value = skyLookNow().gain * skyK;
@@ -74,6 +79,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const terrain = await Terrain.load(q.get('region') ?? 'valley', { fields: e5v });
   if (e5v) widenRiver(terrain, Number(q.get('rivw') ?? 4));
   if (e5v) Impostor.lift.value = Number(q.get('implift') ?? 1.12);   // e5: far woods were dark lumps beside the sunlit full trees
+  if (!e5v && q.has('implift')) Impostor.lift.value = Number(q.get('implift'));   // lab
   scene.add(terrain.group);
   const water = q.get('water') === '0' ? null : await Water.load(terrain, url(`regions/${q.get('region') ?? 'valley'}/`), { softEdge: q.get('ch') === 'e5' && q.get('softw') !== '0', aerial: q.get('ch') === 'e5' }); if (water) {
     scene.add(water.group);
@@ -85,6 +91,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const r3 = q.get('ch') === '3' ? rippleSites(terrain) : null; const r3clear = r3 ? [r3.river, r3.plain, r3.high].map((p) => ({ x: p.x, z: p.z, r: 9 })) : [];
   const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
   const trees = e5v ? { reach: Number(q.get('reach') ?? (lowQ ? 1400 : 2000)), k: 1.6, tile: 32, cover: e5Cover(terrain, new RiverDist(terrain), E5_SITE.C, E5_SITE.M) } : undefined;
+  if (q.has('film')) FilmImpostor.useKtx(renderer);   // lab
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer, trees });
   const f1clear = q.get('ch') === 'f1' ? [{ x: CAMP.x, z: CAMP.z, r: 17 }] : [];   // the Hollow Night is fought in a trodden firelit clearing: no tall grass or trunks in the over-the-shoulder camera
   if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear, ...f1clear); scene.add(scatter.group); }
@@ -102,6 +109,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const fire = pit && fireWanted ? Campfire.inPit(pit, [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].reduce((m, [dx, dz]) => m + terrain.heightAt(CAMP.x + dx, CAMP.z + dz) / 4, 0), Math.max(...[...Array(25)].map((_, k) => terrain.heightAt(CAMP.x + ((k % 5) - 2) * 0.28, CAMP.z + (Math.floor(k / 5) - 2) * 0.28))), (x, z) => terrain.heightAt(x, z)) : null;   // the ash must cover the highest ground inside the ring
   if (fire) { fire.set(fireCh === '2' && q.get('fire') !== '1' ? 0 : 1); scene.add(fire.group); (window as any).__fire = fire; }
   if (camp) { scene.add(camp.group); (window as any).__camp = camp; (window as any).__camera = camera; if (q.has('shot')) await camp.startRest(); }
+  const filmTick = q.has('film') && camp ? await (await import('../dev/filmlab')).filmLab(scene, camp, terrain, sky, q) : null;   // lab
   // the band stays out until it passes a phone-size eye check (?band shows it); Ama always comes
   const tribeH = q.get('tribe') === '0' ? null : Tribe.loadAfterReady(terrain, scene, { count: q.has('band') ? Number(q.get('band') || 31) : 0 });
   const ctl = new Controls(renderer.domElement);
@@ -118,7 +126,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const shadows = q.get('csm') === '0' ? null : new SunShadows(scene, camera, sky, { far: phone ? 220 : ultra() ? 640 : 420, cascades: phone ? 3 : 4, size: phone ? 1024 : ultra() ? 4096 : 2048 });
   shadows?.register(scene); let reg = 0;
   const hud = document.getElementById('hud'); const hudClock = (c: string) => { if (hud) hud.textContent = c; };
-  syncSky();
+  syncSky(); realNight();
   (window as any).__viewReady = 'world'; (window as any).__day = day;
   (window as any).__terrain = terrain; (window as any).__scatter = scatter; (window as any).__renderer = renderer; (window as any).__scene = scene;
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
@@ -216,6 +224,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
   const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? (ch8 ? Math.min(1, Math.max(0.3, (ch8.heat - 500) / 600)) : 0), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
+  (window as any).__go = (x: number, z: number, yaw: number, pitch: number, h = 1.65) => { eye = h; pos.set(x, terrain.heightAt(x, z) + h, z); ctl.yaw = yaw; ctl.pitch = pitch; };   // captures: move the eye
   let fireFilm = false;
   // lightning weather (era1/root.ts, era1/spark.ts): the chapters give a storm cell's darkness over the strike (0-1) and
   // the return stroke's scene flash (0-1). The cell dims the sun, sky light, backdrop and fog and meters darker; the flash
@@ -233,9 +242,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     unweather();
     powers.update(dtReal); f1?.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale * (f1 ? f1.scale : 1);
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); if (ch8) { camera.fov *= 0.6; camera.updateProjectionMatrix(); }   // watching from the dark: a long lens keeps Ama at 14 m and still fills the frame
-    camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); if (water) water.air.value = THREE.MathUtils.smoothstep(camera.position.y - terrain.heightAt(camera.position.x, camera.position.z), 18, 70); windTick(dt);
+    camp?.update(dt); filmTick?.(); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); if (water) water.air.value = THREE.MathUtils.smoothstep(camera.position.y - terrain.heightAt(camera.position.x, camera.position.z), 18, 70); windTick(dt);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
-    if (day) { day.update(dt); syncSky(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
+    if (day) { day.update(dt); syncSky(); realNight(); meter.target = day.meterTarget; if (!q.has('shot')) hudClock(day.clock); }
     else if (dome) { dome.u.uGain.value = fixedLook.gain * skyK; dome.u.uDeck.value = fixedLook.deck; }
     // sprint: full stick (or Shift) held past 1 s ramps from a run (3.6 m/s) to a hard run (6.5 m/s) over 1.5 s, so the
     // first ch1 site (~450 m) is about a minute away, not five; the view widens up to 4 deg

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { ultra, ultraDpr } from './tier';
+import { installRealChunks, REAL, part, REAL_TONE_PARS, REAL_TONE, REAL_CONTACT_PARS, REAL_CONTACT, RealCam } from './realframe';
 
 // The game draws the way the asset pipelines render (owner 10 Dec: in-game rendering must match pipeline renders).
 // Numbers from tools/pipes/GAME_FREEZE.json "render" + qa/light.py, the light every judged sheet used:
@@ -26,6 +27,8 @@ export async function loadLut(base: string) {
   const rgba = new Uint16Array(LUT_N ** 3 * 4); for (let i = 0; i < LUT_N ** 3; i++) { rgba[i * 4] = h[i * 3]; rgba[i * 4 + 1] = h[i * 3 + 1]; rgba[i * 4 + 2] = h[i * 3 + 2]; rgba[i * 4 + 3] = 0x3c00; }
   const t = new THREE.Data3DTexture(rgba, LUT_N, LUT_N, LUT_N); t.type = THREE.HalfFloatType; t.format = THREE.RGBAFormat;
   t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace;
+  if (part('g')) { const g = await fetch(base + 'look/real_day.bin'); if (g.ok) {   // ?real: the same LUT with the photo-fitted grade baked in (tools/game/fit_real_lut.py); the meter keeps the old one, so exposure does not move
+    const k = new Uint16Array(await g.arrayBuffer()); for (let i = 0; i < LUT_N ** 3; i++) for (let c = 0; c < 3; c++) rgba[i * 4 + c] = k[i * 3 + c]; } }
   return t;
 }
 // the same transform on the CPU (metering): scene linear in, display-linear out (trilinear in the LUT)
@@ -137,9 +140,10 @@ export class Look {
   private aoDiv = ultra() ? 1 : 2; private aoN = ultra() ? 20 : 12;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private s1 = new THREE.Scene(); private s2 = new THREE.Scene(); private frame = 0;
+  /** ?real: the phone-camera half (realframe.ts); null without the flag */ real: RealCam | null = REAL ? new RealCam() : null;
   time = new TimeGrade(); private tHist: THREE.WebGLRenderTarget[] = []; private tSnap: THREE.WebGLRenderTarget | null = null; private tq: THREE.Mesh | null = null; private ts = new THREE.Scene(); private tBlank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   constructor(private renderer: THREE.WebGLRenderer, lut: THREE.Data3DTexture) {
-    currentLook = this; this.tBlank.needsUpdate = true;
+    currentLook = this; (window as any).__look = this; this.tBlank.needsUpdate = true;
     const ps = new URLSearchParams(location.search).get('post'); if (ps !== null) this.post = Number(ps);
     const pa = new URLSearchParams(location.search).get('ao'); if (pa !== null) this.ao = Number(pa);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
@@ -149,11 +153,11 @@ export class Look {
     // ambient occlusion (screen space, half resolution): Cycles' path tracing darkens what the sky cannot reach (finger
     // holes, a ladle's bowl, the ground under a tent, grass roots); without it every crevice reads flat and lit
     this.qa = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tDepth: { value: this.rt.depthTexture }, uProj: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 0.6 } },
+      uniforms: { tDepth: { value: this.rt.depthTexture }, uProj: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 0.6 }, ...(this.real?.uAO ?? {}) },
       depthTest: false, depthWrite: false, vertexShader: vs,
       fragmentShader: /* glsl */ `uniform sampler2D tDepth; uniform mat4 uProj, uProjInv; uniform vec2 uTexel; uniform float uRadius; varying vec2 vUv;
         vec3 vpos(vec2 uv){ float d = texture2D(tDepth, uv).x; vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
-        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }${part('c') ? REAL_CONTACT_PARS : ''}
         void main(){
           float d0 = texture2D(tDepth, vUv).x; if (d0 >= 0.99999) { gl_FragColor = vec4(1.0); return; }
           vec3 P = vpos(vUv);
@@ -172,14 +176,14 @@ export class Look {
             float f = clamp(1.0 - L * L / (uRadius * uRadius), 0.0, 1.0);
             occ += max(dot(N, v) / max(L, 1e-4) - 0.12, 0.0) * f;
           }
-          gl_FragColor = vec4(vec3(clamp(1.0 - occ / ${this.aoN}.0 * 1.6, 0.0, 1.0)), 1.0); }` }));
+          gl_FragColor = vec4(vec3(clamp(1.0 - occ / ${this.aoN}.0 * 1.6, 0.0, 1.0)), 1.0);${part('c') ? REAL_CONTACT : ''} }` }));
     this.sa.add(this.qa);
     this.q1 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 }, tAO: { value: this.aoRT.texture }, uAOk: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uHold: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
-      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; uniform sampler2D tAO; uniform float uAOk; uniform vec2 uAOTexel; uniform float uHold; varying vec2 vUv;
+      uniforms: { tScene: { value: this.rt.texture }, tLut: { value: lut }, uExp: { value: 1 }, tAO: { value: this.aoRT.texture }, uAOk: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uHold: { value: 0 }, ...(this.real?.uTone ?? {}) }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
+      fragmentShader: /* glsl */ `precision highp sampler3D; uniform sampler2D tScene; uniform sampler3D tLut; uniform float uExp; uniform sampler2D tAO; uniform float uAOk; uniform vec2 uAOTexel; uniform float uHold; varying vec2 vUv;${REAL ? REAL_TONE_PARS : ''}
         vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
         void main(){ vec3 c = texture2D(tScene, vUv).rgb;
-          if (uAOk > 0.0) { float a = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) a += texture2D(tAO, vUv + vec2(x, y) * uAOTexel * 1.5).r; c *= mix(1.0, a / 9.0, uAOk); }
+          ${REAL ? REAL_TONE : ''}if (uAOk > 0.0) { float a = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) a += texture2D(tAO, vUv + vec2(x, y) * uAOTexel * 1.5).r; c *= mix(1.0, a / 9.0, uAOk); }
           // Hold (time stopped): a held breath, not a filter. ~20% desaturation, a slight cool shift (blue up, red down,
           // green kept: no mint) at constant luma, and a gentle extra edge falloff; foliage, skin and fire keep their hue
           if (uHold > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(l), 0.2 * uHold);
@@ -220,6 +224,9 @@ export class Look {
           o += gauss(px) * sig + vec3(gauss(px + 3.1), gauss(px + 5.7), gauss(px + 9.3)) * sig * 0.35;
           gl_FragColor = vec4(clamp(o, 0.0, 1.0), 1.0); }` }));
     this.s1.add(this.q1); this.s2.add(this.q2);
+    if (REAL) { const m = this.q2.material as THREE.ShaderMaterial; m.uniforms.uTone.value = 1;   // the fitted LUT holds the curve: no second S-curve on top of AgX (and no 64-tap frame mean)
+      m.fragmentShader = m.fragmentShader.replace('0.0012 * k', '0.0004 * k').replace(/0\.35 \* k(?=\) \+ bl|;)/g, '0.15 * k').replace('1.0 - 0.25 * k * dot(r, r)', '1.0 - 0.08 * k * dot(r, r)')
+        .replace('(0.012 * sqrt(', '(0.0045 * sqrt(').replace('+ 0.004) * k', '+ 0.0012) * k'); }
   }
   render(scene: THREE.Scene, camera: THREE.Camera) {
     const r = this.renderer, s = r.getDrawingBufferSize(new THREE.Vector2());
@@ -228,12 +235,14 @@ export class Look {
     if (T.snap) { T.snap = false; this.timeSnap(s); }   // the time loop's snapshot: the last frame, before this one replaces it
     r.setRenderTarget(this.rt); r.render(scene, camera);
     const u1 = (this.q1.material as THREE.ShaderMaterial).uniforms; u1.uAOk.value = this.ao; u1.uHold.value = this.hold;
+    this.real?.sun(scene, camera);
     if (this.ao > 0 && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
       const ua = (this.qa.material as THREE.ShaderMaterial).uniforms; const pc = camera as THREE.PerspectiveCamera;
       ua.uProj.value.copy(pc.projectionMatrix); ua.uProjInv.value.copy(pc.projectionMatrixInverse); ua.uTexel.value.set(this.aoDiv / s.x, this.aoDiv / s.y); ua.uRadius.value = this.aoRadius;
       u1.uAOTexel.value.set(this.aoDiv / s.x, this.aoDiv / s.y);
       r.setRenderTarget(this.aoRT); r.render(this.sa, this.cam);
     } else u1.uAOk.value = 0;
+    this.real?.before(r, this.rt.texture, s, scene, camera, Math.pow(2, this.exposureEv + this.flash), this.cam);
     (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv + this.flash);   // flash: a lightning return stroke lights the whole scene, sky included (EV)
     if (this.post <= 0 && !tOn) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
     r.setRenderTarget(this.disp); r.render(this.s1, this.cam);
@@ -273,6 +282,7 @@ export class Look {
 }
 
 export function makeRenderer(canvas?: HTMLCanvasElement) {
+  installRealChunks();   // ?real only; before any material compiles
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
   r.setPixelRatio(ultra() ? ultraDpr() : Math.min(devicePixelRatio, 2));   // desktop 4K tier: native up to a 3840x2160 frame
   if (ultra()) THREE.Texture.DEFAULT_ANISOTROPY = r.capabilities.getMaxAnisotropy();
