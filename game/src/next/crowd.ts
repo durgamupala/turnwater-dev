@@ -58,7 +58,7 @@ export class Crowd {
   px: [number, number] = [84, 36];
   /** brightness of the muzzle flash, in the scene's light units */
   glow = { value: 1 };
-  private max: number; private shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
+  private max: number; private shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; /** full detail inside this many metres, whatever the budget says */ close = 16; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
   private P: Float32Array; private Q: Float32Array; private look: Float32Array; private row: Float32Array; private from: Float32Array; private fade: Float32Array; private kit: Float32Array; private size: Float32Array; private fxv: Float32Array; private kind: Uint8Array; private clip: Uint8Array; private col: Float32Array;
   private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
 
@@ -129,7 +129,7 @@ export class Crowd {
 
   update(camera: THREE.PerspectiveCamera, dt: number, screenHeight = 0) {
     this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = innerHeight * Math.min(devicePixelRatio, 2);
-    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(16, K * this.bias / this.px[0]), d1 = Math.max(48, K * this.bias / this.px[1]), sf = this.shadowFar, S = this.stats, step = dt / FADE;
+    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(this.close, K * this.bias / this.px[0]), d1 = Math.max(this.close * 3, K * this.bias / this.px[1]), sf = this.shadowFar, S = this.stats, step = dt / FADE;
     for (const d of this.draws) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
     const { P, Q } = this;
     for (let i = 0; i < this.top; i++) {
