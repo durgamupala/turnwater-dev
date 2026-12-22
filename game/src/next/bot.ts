@@ -18,12 +18,13 @@ export function play(skill: number, seed: number, mash = false, limit = 150, lat
     }
     if ((wait -= dt) > 0 || S.charge < 0.35) continue;
     if (mash) { const x = 40 + R() * 310, y = 250 + R() * 450; if (S.down(x, y)) act = { t: 0, x, y, tx: x + (R() - 0.5) * 200, ty: y + (R() - 0.5) * 300, dur: 0.12 + R() * 0.3 }; continue; }
-    const th = S.threats().filter((q) => q.eta < 1.2 + late * 4); if (!th.length || (S.charge < 0.9 && th[0].eta > 2)) continue;
-    const b = th[0].b, group = S.bodies.filter((q) => q.group === b.group && !q.pull), m: Body = group[Math.floor(group.length / 2)], p = w.project(m.p.clone().setY(m.p.y + (m.kind === 'train' ? 3 : 0))), miss = (1 - skill) * 46;
-    if (p.back || p.x < 5 || p.x > 385 || p.y < 40 || p.y > 830) continue; const x = p.x + (R() - 0.5) * 2 * miss, y = p.y + (R() - 0.5) * 2 * miss; if (!S.down(x, y)) continue;
+    const lag = (1 - skill) * 0.35 * R(), th = S.threats().filter((q) => q.eta < 0.35 + late * 4 + lag); if (!th.length || (S.charge < 0.9 && th[0].eta > 2)) continue;
+    if (R() < (1 - skill) * 0.4) { wait = 0.5 + R() * 0.6; continue; }   /* eyes somewhere else */
+    const b = th[0].b, group = S.bodies.filter((q) => q.group === b.group && !q.pull), m: Body = group[Math.floor(group.length / 2)], p = w.project(m.p.clone().setY(m.p.y + (m.kind === 'train' ? 3 : 0))), sd = 8 + (1 - skill) * 34, N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()) * sd;
+    if (p.back || p.x < 5 || p.x > 385 || p.y < 40 || p.y > 830) continue; const x = p.x + N(), y = p.y + N(); if (!S.down(x, y)) continue;
     const next = S.threats().map((q) => q.b).find((q) => q.kind === 'jet' || q.kind === 'train'), ship = S.ship(), gun = S.guns.find((g) => g.how === 'still'); let aim = GATE;
     if (R() < 0.25 + skill * 0.75) aim = next ? next.p : ship && !ship.open ? ship.p : gun && R() < 0.4 ? gun.p : GATE; if (b.kind === 'tower') aim = GATE;
-    const g = w.project(aim); act = { t: 0, x, y, tx: g.x + (R() - 0.5) * miss * 1.6, ty: g.y + LIFT + (R() - 0.5) * miss * 1.6, dur: 0.35 + (1 - skill) * 0.7 };
+    const g = w.project(aim); act = { t: 0, x, y, tx: g.x + N() * 0.8, ty: g.y + LIFT + N() * 0.8, dur: 0.35 + (1 - skill) * 0.7 };
   }
   return { won: S.over === 'won', lost: S.over === 'lost', secs: +S.t.toFixed(1), steals: S.steals, panes: S.panes.reduce((a, q) => a + (q < 1 ? 1 : 0), 0), gate: +S.gate.toFixed(2), firstHurt: +first.toFixed(1), log };
 }
@@ -32,5 +33,5 @@ export function row(name: string, n: number, f: (i: number) => Result) {
   return { name, won: r.filter((q) => q.won).length, lost: r.filter((q) => q.lost).length, secs: av('secs'), steals: av('steals'), panes: av('panes'), gate: av('gate'), firstHurt: av('firstHurt') };
 }
 export function table(n = 10) {
-  return [row('idle', 2, (i) => play(0, i, false, 150, -9)), row('mash', n, (i) => play(0, i, true)), ...[0.2, 0.5, 0.8, 1].map((k) => row(`skill ${k}`, n, (i) => play(k, i)))];
+  return [row('idle', 2, (i) => play(0, i, false, 150, -9)), row('mash', n, (i) => play(0, i, true)), ...[0.2, 0.5, 0.8, 1].flatMap((k) => [0.05, 0.3, 0.8].map((l) => row(`skill ${k} ${l < 0.1 ? 'late' : l < 0.5 ? 'middling' : 'early'}`, n, (i) => play(k, i, false, 150, l))))];
 }

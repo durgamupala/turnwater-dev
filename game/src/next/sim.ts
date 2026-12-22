@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // DEADSTILL rules. No drawing in here: a state, step(), three touch calls and a list of what just happened.
 // Motion is a thing you can take. Touch something that moves: it stops dead. Let go: something else leaves with its energy.
-export type Kind = 'train' | 'wagon' | 'gunwagon' | 'car' | 'crates' | 'boulder' | 'gun' | 'airship' | 'jet' | 'ball' | 'tower' | 'charge';
+export type Kind = 'train' | 'wagon' | 'gunwagon' | 'car' | 'crates' | 'boulder' | 'gun' | 'airship' | 'jet' | 'ball' | 'tower' | 'charge' | 'cart';
 export type How = 'still' | 'rail' | 'air' | 'fall' | 'hang' | 'thrown' | 'dead';
 export interface Body {
   id: number; kind: Kind; p: THREE.Vector3; v: THREE.Vector3; yaw: number; pitch: number; roll: number; heat: number; dead: number; mark: number;
@@ -10,18 +10,20 @@ export interface Body {
 }
 export type Happening =
   | { k: 'stopped'; m: Body; v0: THREE.Vector3 } | { k: 'launched'; m: Body; to: THREE.Vector3; secs: number; big: boolean } | { k: 'blast'; p: THREE.Vector3; size: number; dir?: THREE.Vector3 }
-  | { k: 'opened'; m: Body; x: number } | { k: 'pane'; i: number; dmg: number } | { k: 'hurl'; i: number; p: THREE.Vector3; power: number } | { k: 'call'; text: string } | { k: 'gate'; hp: number; hit: number } | { k: 'muzzle'; p: THREE.Vector3 } | { k: 'uproot' } | { k: 'fizzle' } | { k: 'end'; won: boolean };
+  | { k: 'opened'; m: Body; x: number } | { k: 'pane'; i: number; dmg: number } | { k: 'hurl'; i: number; p: THREE.Vector3; power: number } | { k: 'call'; text: string } | { k: 'gate'; hp: number; hit: number } | { k: 'muzzle'; p: THREE.Vector3 } | { k: 'uproot' } | { k: 'perfect'; p: THREE.Vector3 } | { k: 'fizzle' } | { k: 'end'; won: boolean };
 export interface World { ground(x: number, z: number): number; rail(z: number): number; /** to the screen, in pixels; back = behind the eye */ project(p: THREE.Vector3): { x: number; y: number; back: boolean }; /** where a finger's ray meets the ground, or a far point of sky */ ray(x: number, y: number): THREE.Vector3; random?: () => number }
-export interface Stroke { x: number; y: number; ax: number; ay: number; src: Body | null; srcs: Body[]; v0: number; mass: number; to: Body | null; aim: THREE.Vector3; at: Body | null; moved: boolean; t: number; from: THREE.Vector3; over: Body | null; dwell: number }
+export interface Stroke { x: number; y: number; ax: number; ay: number; src: Body | null; srcs: Body[]; v0: number; mass: number; to: Body | null; aim: THREE.Vector3; at: Body | null; moved: boolean; t: number; from: THREE.Vector3; over: Body | null; dwell: number; /** how ripe it was: 0.3 early, 1 late, 1.7 at the very last moment */ power: number }
 
+/** energy that takes four fifths of the gate at one blow */
+export const GATE_E = 1.4e9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = 9.8;
-export const FOES = 600, OURS = 150, SLOW = 0.15, HOLD = 1.4, REFILL = 2, MAGNET = 64, LIFT = 70, VMAX = 180, SILENCE = 0.08, PANES = 12, L_BR = 90, GATE = V(0, 13, -398);
-const MASS: Partial<Record<Kind, number>> = { train: 90, car: 1.1, crates: 2.2, boulder: 9, gun: 1.6, airship: 60, jet: 9, ball: 0.3, tower: 4000 }, NAME: Partial<Record<Kind, string>> = { train: 'train', car: 'car', crates: 'crate stack', boulder: 'boulder', gun: 'cannon', airship: 'airship', jet: 'jet', ball: 'volley', tower: 'tower', charge: 'charge' };
+export const FOES = 600, OURS = 150, SLOW = 0.15, HOLD = 1.4, REFILL = 2.6, MAGNET = 64, /** the last moment before it lands, in seconds */ RIPE = 0.7, LIFT = 70, VMAX = 180, SILENCE = 0.08, PANES = 12, L_BR = 90, GATE = V(0, 13, -398);
+const MASS: Partial<Record<Kind, number>> = { train: 90, car: 1.1, crates: 2.2, boulder: 9, gun: 1.6, airship: 60, jet: 9, ball: 0.3, tower: 4000, cart: 3 }, NAME: Partial<Record<Kind, string>> = { train: 'train', car: 'car', crates: 'crate stack', boulder: 'boulder', gun: 'cannon', airship: 'airship', jet: 'jet', ball: 'volley', tower: 'tower', charge: 'charge', cart: 'powder wagon' };
 export const tons = (m: number) => (m >= 100 ? Math.round(m / 10) * 10 + '' : m >= 10 ? Math.round(m) + '' : m.toFixed(1)) + ' t';
 export const kmh = (v: number) => Math.round(v * 3.6) + ' km/h';
 
 export class Sim {
-  t = 0; real = 0; bodies: Body[] = []; events: Happening[] = []; panes = new Float32Array(PANES); gate = 1; charge = 1; stroke: Stroke | null = null; over: '' | 'won' | 'lost' = ''; slow = 1; /** the picture may ask for a slower world while it flies with something */ pace = 1; strokes = 0; steals = 0; taught = false;
+  t = 0; real = 0; bodies: Body[] = []; events: Happening[] = []; panes = new Float32Array(PANES); gate = 1; charge = 1; stroke: Stroke | null = null; over: '' | 'won' | 'lost' = ''; slow = 1; /** the picture may ask for a slower world while it flies with something */ pace = 1; strokes = 0; steals = 0; perfects = 0; taught = false;
   /** enemy foot soldiers: x, z, forward speed; dead > 0 = seconds since they were thrown */
   fx = new Float32Array(FOES); fz = new Float32Array(FOES); fv = new Float32Array(FOES); fdead = new Float32Array(FOES);
   /** how far our own line has run forward, and how fast */
@@ -33,7 +35,7 @@ export class Sim {
     const s = this.add('airship', V(-14, 58, -176)); s.yaw = -0.42; s.enemy = true; s.how = 'air'; s.r = 17;
     for (let i = 0; i < 12; i++) { const x = -44 + i * 8 + (i > 5 ? 6 : 0), z = -190 - Math.abs(i - 6), g = this.add('gun', V(x, w.ground(x, z), z)); g.enemy = true; g.r = 5; this.guns.push(g); }
     for (let i = 0; i < FOES; i++) { const f = Math.floor(i / 100), c = i % 100, col = c % 20, row = Math.floor(c / 20); this.fz[i] = -112 - Math.floor(f / 3) * 34 - row * 2.1 + Math.sin(i * 1.7) * 0.8 + Math.sin(col * 0.5 + f) * 1.6; this.fx[i] = (f % 3 - 1) * 27 + (col - 9.5) * 1.2 + Math.sin(i * 5.3) * 0.55 + (f % 3 === 1 ? (col < 10 ? -3.4 : 3.4) + w.rail(this.fz[i]) : 0); this.fv[i] = 1.6 + Math.sin(i * 4.1) * 0.1; }
-    this.beats = [[7.5, () => this.bombs()], [12, () => this.volley()], [16.5, () => this.jet(-1)], [22, () => this.charging()], [24.5, () => this.volley()], [29, () => this.jet(1)], [32.5, () => this.train()], [34.5, () => this.volley()], [40, () => this.bombs()], [41, () => this.volley()], [46, () => this.jet(-1)], [47.6, () => this.jet(1)], [51.5, () => this.volley()], [58, () => this.uproot()]];
+    this.beats = [[7.5, () => this.bombs()], [12, () => this.volley()], [13.8, () => this.jet(1)], [17, () => this.jet(-1)], [20, () => this.bombs()], [22, () => this.charging()], [23.5, () => this.jet(1)], [25, () => this.volley()], [27.5, () => this.jet(-1)], [30, () => this.jet(1)], [32.5, () => this.train()], [34.5, () => this.volley()], [37, () => this.jet(-1)], [39, () => this.volley()], [40.5, () => this.bombs()], [43, () => this.jet(1)], [44.5, () => this.train()], [46.5, () => this.jet(-1)], [49, () => this.jet(1)], [51.5, () => this.volley()], [54, () => this.jet(-1)], [58, () => this.uproot()]];
   }
   private add(kind: Kind, p: THREE.Vector3): Body { const b: Body = { id: this.id++, kind, p, v: V(), yaw: 0, pitch: 0, roll: 0, heat: 0, dead: 0, mark: 0, mass: MASS[kind] ?? 1, how: 'still', group: this.group++, r: kind === 'train' ? 5 : 3, age: 0, hang: 0, g: 0, goal: null, energy: 0, pull: null, name: NAME[kind] ?? kind, enemy: false, open: false }; this.bodies.push(b); return b; }
   private say(e: Happening) { this.events.push(e); }
@@ -43,21 +45,27 @@ export class Sim {
   private volley() { const a = this.guns.filter((g) => g.how === 'still').map((g) => g.p.clone().add(V(0, 2.5, 4))); if (a.length) this.balls(a, 3.8, 6); }
   private bombs() { const s = this.ship(); if (s && !s.open) this.balls([-14, -5, 4, 13].map((x) => s.p.clone().add(V(x, -14, 4))), 3.4, 3); }
   private charging() { this.wave++; const c = this.add('charge', V(0, 1.5, 0)); c.enemy = true; c.how = 'air'; c.hidden = true; c.mass = 24; let n = 0, z = 0; for (let i = 0; i < 300; i++) if (!this.fdead[i]) { this.fv[i] = 8.2 + Math.sin(i * 4.1) * 0.7; n++; z += this.fz[i]; } if (!n) { this.kill(c); return; } c.mass = 0.08 * n; c.p.set(0, 1.5, z / n); c.v.set(0, 0, 8.2); c.g = 0; }
-  private jet(side: number) { const j = this.add('jet', V(side * 70, 92, -330)); j.enemy = true; j.how = 'air'; j.r = 5; j.goal = V(side * 13, 0, 0); j.v.copy(j.goal).sub(j.p).setLength(78); }
+  private jet(side: number) { const j = this.add('jet', V(side * 70, 92, -330)); j.enemy = true; j.how = 'air'; j.r = 5; j.goal = V(side * 13, 0, 0); j.v.copy(j.goal).sub(j.p).setLength(66); }
   private uproot() { const T = this.add('tower', V(46, 82, -412)); T.enemy = true; T.how = 'air'; T.r = 22; T.g = 5; const s = 8.2; T.v.set(-46 / s, (-80 + 2.5 * s * s) / s, 412 / s); this.say({ k: 'uproot' }); this.say({ k: 'call', text: 'THEY THREW THE TOWER|Take it' }); }
+  /** let go, not yet left: the short silence */
+  get pending() { return !!this.shot; }
   ship() { return this.bodies.find((b) => b.kind === 'airship' && b.how !== 'dead'); }
   // ---------- the stroke ----------
-  private sources() { return this.bodies.filter((b) => b.v.lengthSq() > 9 && b.kind !== 'wagon' && b.kind !== 'gunwagon' && b.how !== 'dead' && b.how !== 'still' && !(b.how === 'thrown' && b.age < 0.35)); }
+  private sources() { return this.bodies.filter((b) => b.v.lengthSq() > 9 && b.kind !== 'cart' && b.kind !== 'wagon' && b.kind !== 'gunwagon' && b.how !== 'dead' && b.how !== 'still' && !(b.how === 'thrown' && b.age < 0.35)); }
   receivers(src: Body | null) { return this.bodies.filter((b) => b !== src && !b.enemy && b.how === 'still' && b.kind !== 'wagon' && b.kind !== 'gunwagon'); }
   private near(list: Body[], x: number, y: number, px: number, up = 1) { let best: Body | null = null, d0 = px; for (const b of list) { const s = this.w.project(up ? b.p.clone().setY(b.p.y + (b.kind === 'train' ? 3 : 0.8)) : b.p); if (s.back) continue; const d = Math.hypot(s.x - x, s.y - y); if (d < d0) { d0 = d; best = b; } } return best; }
-  down(x: number, y: number) { if (this.over || this.stroke || this.charge < 0.3 || this.shot) return false; this.stroke = { x, y, ax: x, ay: y - LIFT, src: null, srcs: [], v0: 0, mass: 0, to: null, aim: V(), at: null, moved: false, t: 0, from: V(), over: null, dwell: 0 }; this.take(x, y); return true; }
+  down(x: number, y: number) { if (this.over || this.stroke || this.charge < 0.3 || this.shot) return false; this.stroke = { x, y, ax: x, ay: y - LIFT, src: null, srcs: [], v0: 0, mass: 0, to: null, aim: V(), at: null, moved: false, t: 0, from: V(), over: null, dwell: 0, power: 1 }; this.take(x, y); return true; }
   private take(x: number, y: number) {
-    const S = this.stroke!, m = this.near(this.sources(), x, y, this.strokes === 0 && this.t < 5 ? 220 : MAGNET); if (!m) return; const all = m.kind === 'ball' && m.how !== 'thrown' ? this.bodies.filter((b) => b.group === m.group && b.how === 'air') : [m]; S.src = m; S.srcs = all; S.mass = all.reduce((a, b) => a + b.mass, 0); S.v0 = m.v.length(); S.from.copy(m.p); this.strokes++; this.steals++;
+    const S = this.stroke!, m = this.near(this.sources(), x, y, this.strokes === 0 && this.t < 5 ? 220 : this.steals < 3 ? MAGNET : 46); if (!m) return; const all = m.kind === 'ball' && m.how !== 'thrown' ? this.bodies.filter((b) => b.group === m.group && b.how === 'air') : [m]; S.src = m; S.srcs = all; S.mass = all.reduce((a, b) => a + b.mass, 0); S.v0 = m.v.length(); S.power = this.steals && m.enemy ? this.ripe(m) : 1; if (S.power > 1.2) { this.perfects++; this.charge = 1; this.say({ k: 'perfect', p: m.p.clone() }); } S.from.copy(m.p); this.strokes++; this.steals++;
     for (const b of all) { if (b === m || all.length < 4) this.say({ k: 'stopped', m: b, v0: b.v.clone() }); b.v.set(0, 0, 0); b.hang = 4; b.heat = 0; b.dead = 1; if (b.how === 'rail') { b.how = 'still'; b.enemy = false; } else b.how = 'hang'; b.goal = null; }
     if (m.kind === 'charge') { for (let i = 0; i < 300; i++) if (!this.fdead[i]) this.fv[i] = 0; }
     // the thing best placed to be thrown lights up by itself. A volley is its own best answer, a charge belongs to our line
     S.to = m.kind === 'ball' && all.length > 2 ? m : m.kind === 'charge' ? null : this.best(m); const g = this.guess(); S.at = g; if (g) S.aim.copy(this.centre(g)); else S.aim.set(0, 12, -300);
   }
+  /** seconds until it lands on the bridge */
+  eta(b: Body) { return b.kind === 'charge' ? Math.max(0, (-30 - b.p.z) / b.v.z) : b.how === 'rail' ? Math.max(0, (-7 - b.p.z) / b.v.z) : Math.max(0, -b.p.z / Math.max(1, b.v.z)); }
+  /** the longer you dare to wait, the more there is to take */
+  ripe(b: Body) { const e = this.eta(b); return e <= RIPE ? 1.7 : 0.25 + 0.75 * Math.pow(Math.max(0, 1 - (e - RIPE) / 3.6), 1.6); }
   private best(src: Body) { const s = this.w.project(src.p); let b: Body | null = null, d0 = 1e9; for (const r of this.receivers(src)) { const q = this.w.project(r.p); if (q.back || q.x < 14 || q.x > innerW() - 14) continue; const d = Math.hypot(q.x - Math.min(330, Math.max(60, s.x)), (q.y - 560) * 0.6) * (r.kind === 'car' ? 0.55 : r.kind === 'train' ? 5 : 1); if (d < d0) { d0 = d; b = r; } } return b; }
   /** what can be hit */
   targets() { const T = this.bodies.filter((b) => b.enemy && b.how !== 'dead' && b.how !== 'thrown' && b.kind !== 'wagon' && b.kind !== 'gunwagon' && b.kind !== 'ball' && b.kind !== 'charge' && !(this.stroke?.srcs.includes(b))); return T; }
@@ -65,12 +73,12 @@ export class Sim {
   centre(b: Body) { return b.p.clone().setY(b.p.y + (b.kind === 'train' ? 2.5 : b.kind === 'gun' ? 1 : 0)); }
   aim(x: number, y: number) {
     const S = this.stroke; if (!S) return; if (Math.hypot(x - S.x, y - S.y) > 9) S.moved = true; if (!S.src) { S.x = x; S.y = y; this.take(x, y); if (!S.src) return; } S.ax = x; S.ay = y - LIFT; if (!S.moved) return;
-    S.over = this.near(this.receivers(S.src), x, y, 30); const at = this.near(this.targets(), S.ax, S.ay, 58, 0), gate = this.w.project(GATE), gd = Math.hypot(gate.x - S.ax, gate.y - S.ay), ad = at ? Math.hypot(this.w.project(at.p).x - S.ax, this.w.project(at.p).y - S.ay) : 1e9;
-    if (gd < 40 && gd < ad) { S.at = null; S.aim.copy(GATE); } else if (at) { S.at = at; S.aim.copy(this.centre(at)); } else { S.at = null; S.aim.copy(this.w.ray(S.ax, S.ay)); }
+    S.over = this.near(this.receivers(S.src), x, y, 30); const at = this.near(this.targets(), S.ax, S.ay, 42, 0), gate = this.w.project(GATE), gd = Math.hypot(gate.x - S.ax, gate.y - S.ay), ad = at ? Math.hypot(this.w.project(at.p).x - S.ax, this.w.project(at.p).y - S.ay) : 1e9;
+    if (gd < 32 && gd < ad) { S.at = null; S.aim.copy(GATE); } else if (at) { S.at = at; S.aim.copy(this.centre(at)); } else { S.at = null; S.aim.copy(this.w.ray(S.ax, S.ay)); }
   }
-  speed(S = this.stroke) { if (!S || !S.src) return 0; if (S.to === S.src) return Math.max(70, S.v0); if (!S.to && S.src.kind !== 'charge') return 0; const m = S.to ? S.to.mass : OURS * 0.08; return Math.max(S.to ? 45 : 16, Math.min(S.to ? VMAX : 46, S.v0 * Math.sqrt(S.mass / m))); }
+  speed(S = this.stroke) { if (!S || !S.src) return 0; if (S.to === S.src) return Math.max(70, S.v0); if (!S.to && S.src.kind !== 'charge') return 0; const m = S.to ? S.to.mass : OURS * 0.08; return Math.max(S.to ? 45 : 16, Math.min(S.to ? VMAX : 46, S.v0 * Math.sqrt(S.mass * S.power / m))); }
   up() {
-    const S = this.stroke; if (!S) return; this.stroke = null; if (!S.src) return; const v = this.speed(S), E = 0.5 * S.mass * 1000 * S.v0 * S.v0, to = S.to, aim = S.aim.clone(), at = S.at, isCharge = S.src.kind === 'charge';
+    const S = this.stroke; if (!S) return; this.stroke = null; if (!S.src) return; const v = this.speed(S), E = 0.5 * S.mass * 1000 * S.v0 * S.v0 * S.power, to = S.to, aim = S.aim.clone(), at = S.at, isCharge = S.src.kind === 'charge';
     if (to && to !== S.src && to.how !== 'still') { this.say({ k: 'fizzle' }); return; }
     this.shot = { at: this.real + SILENCE, f: () => {
       if (!to) { if (!isCharge) { this.say({ k: 'fizzle' }); return; } this.runV = v; this.runTo = 95; this.say({ k: 'call', text: `CHARGE!|Their run, ${kmh(v)}, given to our line` }); return; }
@@ -83,7 +91,7 @@ export class Sim {
     this.real += dtReal; const S = this.stroke; if (S) { S.t += dtReal; S.dwell = S.over && S.over !== S.to ? S.dwell + dtReal : 0; if (S.dwell > 0.09) S.to = S.over;   // resting on another thing picks it; brushing past does not
       this.charge = Math.max(0, this.charge - dtReal / HOLD); if (this.charge <= 0) this.up(); } else if (!this.over) this.charge = Math.min(1, this.charge + dtReal / REFILL); if (this.shot && this.real >= this.shot.at) { const f = this.shot.f; this.shot = null; f(); }
     let k = this.stroke || this.shot ? SLOW : 1; if (this.teach && !this.steals && !this.taught && !S) { const T = this.bodies[0]; if (T.kind === 'train' && T.p.z > -34) { k = 0.1; if (T.p.z > -12) this.taught = true; } }   // the first train waits for a first touch, once
-    const want = this.over ? 0.35 : k * (this.stroke ? 1 : this.pace); this.slow = want < this.slow ? want : Math.min(want, this.slow + dtReal * 6); const dt = dtReal * this.slow; this.t += dt;
+    const want = this.over ? (this.real - this.endAt < 1.4 ? 0.32 : 1) : k * (this.stroke ? 1 : this.pace); this.slow = want < this.slow ? want : Math.min(want, this.slow + dtReal * 6); const dt = dtReal * this.slow; this.t += dt;
     if (!this.over) while (this.beats.length && this.t >= this.beats[0][0]) this.beats.shift()![1](); if (!this.beats.length && !this.over) { const T = this.t; this.beats.push([T + 11, () => this.volley()], [T + 14, () => this.train()], [T + 20, () => this.jet(this.rand() < 0.5 ? -1 : 1)]); }
     for (const b of [...this.bodies]) this.move(b, dt); this.foot(dt); this.stock(dt); return dt;
   }
@@ -92,7 +100,8 @@ export class Sim {
   private move(b: Body, dt: number) {
     if (b.pull) return; b.age += dt; const sp = b.v.length(); if (b.how !== 'thrown' && b.kind !== 'airship') b.heat = b.how === 'rail' ? 0.9 : b.kind === 'ball' ? (b.how === 'air' ? 1 : 0.15) : b.how === 'air' && sp > 5 ? 0.9 : 0;
     if (b.how === 'hang') { b.hang -= dt; if (b.hang <= 0) { if (b.kind === 'charge') { this.kill(b); for (let i = 0; i < 300; i++) if (!this.fdead[i] && !this.fv[i]) this.fv[i] = 1.6; return; } b.how = 'fall'; b.dead = 0; } return; }
-    if (b.how === 'rail') { b.p.z += b.v.z * dt; b.p.x = this.w.rail(b.p.z); b.yaw = Math.atan2(this.w.rail(b.p.z + 1) - this.w.rail(b.p.z - 1), 2); const wall = this.bodies.find((o) => o !== b && o.kind === 'train' && o.how === 'still' && o.p.z > b.p.z && o.p.z - b.p.z < 58); if (wall) { this.say({ k: 'blast', p: b.p.clone().add(V(0, 3, 6)), size: 3 }); this.say({ k: 'call', text: 'BLOCKED|The dead train was a wall' }); this.toss(b.p, 13, 13); this.kill(b); this.kill(wall); return; } this.string(b); if (b.p.z > -7) { this.strike(b.p.x, 3); this.say({ k: 'blast', p: b.p.clone().add(V(0, 2, 5)), size: 3 }); b.how = 'fall'; b.v.set(0, 3, 13); } return; }
+    if (b.kind === 'cart') { const w = b.age * 0.42; b.p.set(Math.sin(w) * 58, 23, -395); b.yaw = Math.cos(w) > 0 ? Math.PI / 2 : -Math.PI / 2; return; }
+    if (b.how === 'rail') { if (this.steals) b.v.z *= Math.exp(0.22 * dt); b.p.z += b.v.z * dt; b.p.x = this.w.rail(b.p.z); b.yaw = Math.atan2(this.w.rail(b.p.z + 1) - this.w.rail(b.p.z - 1), 2); const wall = this.bodies.find((o) => o !== b && o.kind === 'train' && o.how === 'still' && o.p.z > b.p.z && o.p.z - b.p.z < 58); if (wall) { this.say({ k: 'blast', p: b.p.clone().add(V(0, 3, 6)), size: 3 }); this.say({ k: 'call', text: 'BLOCKED|The dead train was a wall' }); this.toss(b.p, 13, 13); this.kill(b); this.kill(wall); return; } this.string(b); if (b.p.z > -7) { this.strike(b.p.x, 3); this.say({ k: 'blast', p: b.p.clone().add(V(0, 2, 5)), size: 3 }); b.how = 'fall'; b.v.set(0, 3, 13); } return; }
     if (b.how === 'still') { if (b.kind === 'train') this.string(b); return; }
     if (b.kind === 'charge') { b.p.addScaledVector(b.v, dt); if (b.p.z > -34) { this.kill(b); for (let i = 0; i < 300; i++) this.fv[i] = Math.min(this.fv[i], 3); } return; }
     if (b.kind === 'airship' && b.how === 'air' && !b.open) { b.p.x = -14 + Math.sin(this.t * 0.25) * 5; b.p.y = 58 + Math.sin(this.t * 0.4); return; }
@@ -105,14 +114,16 @@ export class Sim {
       if (b.p.y < 7) for (let s = 0; s <= 1; s += 0.5) this.toss(q.clone().lerp(b.p, s), b.mass > 5 ? 6.5 : 3.6, b.mass > 5 ? 13 : 9);
       const go = b.goal.clone().sub(q), hit = go.dot(d) <= sp * dt + 0.5; if (hit) { this.land(b, b.goal.clone()); return; } if (b.age > 7) this.kill(b); return;
     }
+    if (b.kind === 'jet' && b.enemy) b.v.multiplyScalar(Math.exp(0.2 * dt));
     if (b.kind === 'airship') b.roll = Math.sin(this.t) * 0.03;
-    if (b.p.y < (b.kind === 'airship' ? 9 : b.kind === 'tower' ? 8 : 0.6) && b.p.z > -9) { const n = b.kind === 'ball' ? 0 : b.kind === 'jet' ? 1 : b.kind === 'airship' ? 2.4 : 5; this.strike(b.p.x, n, b.kind === 'ball' ? 0.34 : 1); this.say({ k: 'blast', p: b.p.clone(), size: b.kind === 'ball' ? 0.8 : b.kind === 'jet' ? 2.6 : 5 }); this.kill(b); return; }
+    if (b.p.y < (b.kind === 'airship' ? 9 : b.kind === 'tower' ? 8 : 0.6) && b.p.z > -9) { const n = b.kind === 'ball' ? 0 : b.kind === 'jet' ? 1 : b.kind === 'airship' ? 2.4 : 5; this.strike(b.p.x, n, b.kind === 'ball' ? 0.5 : 1); this.say({ k: 'blast', p: b.p.clone(), size: b.kind === 'ball' ? 0.8 : b.kind === 'jet' ? 2.6 : 5 }); this.kill(b); return; }
     if (b.p.y < this.w.ground(b.p.x, b.p.z)) { this.say({ k: 'blast', p: b.p.clone(), size: b.kind === 'ball' ? 0.8 : 2.5 }); this.toss(b.p, 6, 10); this.kill(b); }
   }
   /** a thrown thing arrives */
   private land(b: Body, p: THREE.Vector3) {
     const A = (b as Body & { at?: Body | null }).at, E = b.energy, size = Math.min(5, Math.max(0.9, Math.pow(E / 1e6, 0.33))), dir = b.v.clone().normalize(), label = `${b.kind === 'ball' ? 'Their own volley' : tons(b.mass) + ' ' + b.name} at ${kmh(b.v.length())}`;
-    if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = Math.min(1, Math.sqrt(E * n / 6e8) * 0.8 / n); this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: Math.max(2.5, size) }); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
+    if (A?.kind === 'cart' && A.how !== 'dead') { const hit = Math.min(1, Math.sqrt(E / GATE_E) * 1.9); this.kill(A); this.cartAt = this.t + 5; this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 6)), size: 4.6 }); if (this.gate <= 0) this.end(true, label); else this.say({ k: 'call', text: `POWDER WAGON!|${label}` }); this.kill(b); return; }
+    if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = Math.min(1, Math.sqrt(E * n / GATE_E) * 0.8 / n); this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: Math.max(2.5, size) }); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
     this.say({ k: 'blast', p: p.clone().addScaledVector(dir, -1), size, dir: V(dir.x * 0.3, 0.6, dir.z * 0.3) });
     if (A && A.how !== 'dead') {
       if (A.kind === 'airship') { if (!A.open) { A.open = true; this.say({ k: 'opened', m: A, x: 3 }); this.say({ k: 'call', text: `AIRSHIP DOWN|${label}` }); const s = 5.6; A.how = 'air'; A.g = 2.2; A.goal = null; A.v.copy(V(6, 6, 0)).sub(A.p).divideScalar(s); A.v.y += 1.1 * s; A.heat = 0; } else { this.kill(A); this.say({ k: 'blast', p: A.p.clone(), size: 5 }); } }
@@ -129,7 +140,8 @@ export class Sim {
     for (let a = 0; a < PANES && left > 0.01; a++) for (const i of a ? [c - a, c + a] : [c]) if (i >= 0 && i < PANES && this.panes[i] < 1 && left > 0.01) { const q = Math.min(left, 1 - this.panes[i]); this.panes[i] += q; left -= q; if (this.panes[i] > 0.94) this.panes[i] = 1; if (n === 0) left = 0; }
     let gone = 0; for (let i = 0; i < PANES; i++) { if (this.panes[i] !== was[i]) this.say({ k: 'pane', i, dmg: this.panes[i] }); if (this.panes[i] >= 1) gone++; } if (gone >= 9) this.end(false, '');
   }
-  private end(won: boolean, label: string) { if (this.over) return; this.over = won ? 'won' : 'lost'; this.stroke = null; this.say({ k: 'call', text: won ? `THE GATE IS OPEN|${label}` : 'THE BRIDGE IS GONE|' }); this.say({ k: 'end', won }); }
+  private endAt = 0;
+  private end(won: boolean, label: string) { if (this.over) return; this.endAt = this.real; this.over = won ? 'won' : 'lost'; this.stroke = null; this.say({ k: 'call', text: won ? `THE GATE IS OPEN|${label}` : 'THE BRIDGE IS GONE|' }); this.say({ k: 'end', won }); }
   private foot(dt: number) {
     if (this.runV > 0) { this.run += this.runV * dt; this.runV *= Math.exp(-dt * 0.25); for (let s = -20; s <= 20; s += 8) this.toss(V(s, 1, -24 - this.run), 5, 9); if (this.run > this.runTo) this.runV = 0; } else if (this.run > 0) this.run = Math.max(0, this.run - 9 * dt);
     let at = 0; for (let i = 0; i < FOES; i++) { if (this.fdead[i]) { this.fdead[i] += dt; if (this.fdead[i] > 9 && !this.over) { this.fdead[i] = 0; this.fz[i] = -330 - (i % 40); this.fx[i] = ((i * 7.3) % 90) - 45; if (Math.abs(this.fx[i]) < 5) this.fx[i] += 10; this.fv[i] = 6; } continue; } this.fz[i] += this.fv[i] * dt; const half = 24 - this.fz[i] * 0.12; if (Math.abs(this.fx[i]) > half) this.fx[i] += (Math.sign(this.fx[i]) * half - this.fx[i]) * Math.min(1, dt * 2); if (this.fz[i] > -29 - (i % 5) * 1.6 - this.run) { this.fz[i] = -29 - (i % 5) * 1.6 - this.run; at++; if (this.rand() < dt * 0.16) this.toss(V(this.fx[i], 1, this.fz[i]), 0.6, 5); } }
@@ -137,13 +149,14 @@ export class Sim {
   }
   /** the battlefield keeps shaking loose things to throw: when few are left, one rolls down from the cliffs */
   private stock(dt: number) {
+    if (this.cartAt && this.t > this.cartAt && !this.over) { this.cartAt = 0; const c = this.add('cart', V(0, 23, -395)); c.enemy = true; c.how = 'air'; c.age = this.rand() * 15; c.r = 5; }
     for (const b of this.bodies) if (b.slot) { const k = Math.min(1, dt * 2.6); b.p.x += (b.slot.x - b.p.x) * k; b.p.z += (b.slot.z - b.p.z) * k; b.roll += (b.slot.x - b.p.x) * k * -0.5; b.p.y = this.w.ground(b.p.x, b.p.z) + b.slot.y; if (Math.abs(b.p.x - b.slot.x) < 0.1) b.slot = undefined; }
     if ((this.next -= dt) > 0) return; this.next = 3; const near = this.bodies.filter((b) => !b.enemy && b.how === 'still' && !b.pull && b.p.z > -45); if (near.length >= 6) return;
     const free = SLOTS.filter(([x, z]) => !near.some((b) => Math.hypot(b.p.x - x, b.p.z - z) < 5)); if (!free.length) return; const [x, z] = free[Math.floor(this.rand() * free.length)], k: Kind = (['boulder', 'crates', 'car', 'boulder', 'gun'] as Kind[])[Math.floor(this.rand() * 5)], up = k === 'boulder' ? 0.9 : 0.05, x0 = Math.sign(x) * 27; const b = this.add(k, V(x0, this.w.ground(x0, z) + up, z)); b.how = 'still'; b.yaw = this.rand() * 6; b.slot = V(x, up, z);
   }
-  private next = 6;
+  private next = 6; private cartAt = 9;
   /** what is coming at the bridge, soonest first */
-  threats() { const o: { b: Body; eta: number }[] = []; const seen = new Set<number>(); for (const b of this.bodies) { if (!b.enemy || b.pull || b.how === 'dead' || b.how === 'hang' || b.v.lengthSq() < 9 || seen.has(b.group)) continue; seen.add(b.group); const eta = b.kind === 'charge' ? Math.max(0, (-30 - b.p.z) / b.v.z) : b.how === 'rail' ? (-7 - b.p.z) / b.v.z : Math.max(0, -b.p.z / Math.max(1, b.v.z)); if (eta < 9) o.push({ b, eta }); } return o.sort((a, b) => a.eta - b.eta); }
+  threats() { const o: { b: Body; eta: number }[] = []; const seen = new Set<number>(); for (const b of this.bodies) { if (!b.enemy || b.pull || b.how === 'dead' || b.how === 'hang' || b.v.lengthSq() < 9 || seen.has(b.group)) continue; seen.add(b.group); const eta = this.eta(b); if (eta < 9) o.push({ b, eta }); } return o.sort((a, b) => a.eta - b.eta); }
 }
 const SLOTS = [[-8.5, -15], [8.5, -14], [14, -17], [-16.5, -16], [-13, -33], [17, -31], [-17, -40], [11, -41]];
 const innerW = () => (typeof innerWidth === 'number' ? innerWidth : 390);

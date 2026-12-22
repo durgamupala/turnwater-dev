@@ -135,7 +135,7 @@ export class Puffs {
           void main(){ vec2 q = vUv * 2.0 - 1.0; float r = length(q); vec3 c = vC.rgb; float a = vC.a, oc = 0.0;
             if (vK.x < 0.5) { float n = n3(vec3(q * 1.6 + vK.z * 40.0, vX * 1.8)) * 0.65 + n3(vec3(q * 4.2 + vK.z * 90.0, vX * 2.6)) * 0.35; float b = 1.0 - smoothstep(0.35, 1.0, r + (n - 0.5) * 0.9); a *= b * smoothstep(0.0, 0.08, vX) * pow(1.0 - vX, 1.3); if (a < 0.004) discard;
               vec3 V = normalize(vW - cameraPosition); float m = max(dot(V, uAirSun), 0.0); float e = (1.0 - b) ; c = c * (0.55 + 0.75 * n + 0.35 * q.y) + uSunC * (0.10 + pow(m, 6.0) * 1.1 * e) * (0.4 + n * 0.6); c = air(c, vW); }
-            else if (vK.x < 1.5) { vec2 qq = q + (vec2(n3(vec3(q * 2.6 + vK.z * 31.0, vX * 2.0)), n3(vec3(q * 2.6 + vK.z * 57.0 + 7.0, vX * 2.0))) - 0.5) * 0.7; float n = n3(vec3(qq * 2.4 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.5 + (1.0 - abs(2.0 * n3(vec3(qq * 5.5 + vK.z * 90.0, vX * 4.0)) - 1.0)) * 0.32 + n3(vec3(qq * 13.0 + vK.z * 70.0, vX * 6.0)) * 0.18; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.2); a *= smoothstep(0.0, 0.35, b) * smoothstep(1.0, 0.55, vX); float h = clamp(0.62 * smoothstep(0.0, 0.5, b) + (n - 0.5) * 3.0 - vX * 0.95, 0.0, 1.0); c = c * (vec3(0.22, 0.03, 0.004) * smoothstep(0.0, 0.25, h) + vec3(0.62, 0.20, 0.035) * smoothstep(0.15, 0.6, h) + vec3(0.9, 0.62, 0.30) * smoothstep(0.55, 1.0, h)) + vec3(0.028, 0.024, 0.024) * (1.0 - h); oc = a * 0.88; }
+            else if (vK.x < 1.5) { if (vK.y > 0.0) { q.y *= 1.35 + 0.95 * q.x; q.x *= 0.95; r = length(q); } vec2 qq = q + (vec2(n3(vec3(q * 2.6 + vK.z * 31.0, vX * 2.0)), n3(vec3(q * 2.6 + vK.z * 57.0 + 7.0, vX * 2.0))) - 0.5) * 0.7; float n = n3(vec3(qq * 2.4 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.5 + (1.0 - abs(2.0 * n3(vec3(qq * 5.5 + vK.z * 90.0, vX * 4.0)) - 1.0)) * 0.32 + n3(vec3(qq * 13.0 + vK.z * 70.0, vX * 6.0)) * 0.18; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.2); a *= smoothstep(0.0, 0.35, b) * smoothstep(1.0, 0.55, vX); float h = clamp(0.62 * smoothstep(0.0, 0.5, b) + (n - 0.5) * 3.0 - vX * 0.95, 0.0, 1.0); c = c * (vec3(0.22, 0.03, 0.004) * smoothstep(0.0, 0.25, h) + vec3(0.62, 0.20, 0.035) * smoothstep(0.15, 0.6, h) + vec3(0.9, 0.62, 0.30) * smoothstep(0.55, 1.0, h)) + vec3(0.028, 0.024, 0.024) * (1.0 - h); oc = a * 0.88; }
             else if (vK.x < 2.5) { float b = pow(max(0.0, 1.0 - abs(q.y)), 2.0) * smoothstep(1.0, 0.5, abs(q.x)); a *= b * (1.0 - vX * vX); }
             else { a *= pow(max(0.0, 1.0 - r), 3.0) * (1.0 - vX); }
             gl_FragColor = vec4(c${k ? ' * a * (1.0 - airAmt(vW) * 0.45), oc' : ', a'}); }` });
@@ -146,6 +146,8 @@ export class Puffs {
     A[0].setXYZW(i, o.p.x, o.p.y, o.p.z, this.t); A[1].setXYZW(i, v?.x ?? 0, v?.y ?? 0, v?.z ?? 0, o.life); A[2].setXYZW(i, o.size, o.grow ?? 1, o.drag ?? 1, o.up ?? 0); A[3].setXYZW(i, o.col.r, o.col.g, o.col.b, o.a ?? 1); A[4].setXYZW(i, k, o.stretch ?? 0, Math.random(), 0);
     P.lo = Math.min(P.lo, i); P.hi = Math.max(P.hi, i);
   }
+  /** the air is clean again (a new battle) */
+  clear() { for (const P of this.pools) { for (let i = 0; i < P.n; i++) P.a[0].array[i * 4 + 3] = -1e6; P.lo = 0; P.hi = P.n - 1; } }
   update(dt: number) {
     this.t += dt; for (const P of this.pools) { P.m.uniforms.uT.value = this.t; if (P.hi < 0) continue; for (const a of P.a) { a.clearUpdateRanges(); a.addUpdateRange(P.lo * 4, (P.hi - P.lo + 1) * 4); a.needsUpdate = true; } }
   }

@@ -1,34 +1,37 @@
 import * as THREE from 'three';
 import { Cine } from './cine';
 import { Hud } from './hud';
-import { FOES, GATE, kmh, L_BR, OURS, PANES, Sim, tons, type Body } from './sim';
+import { FOES, GATE, kmh, L_BR, OURS, PANES, RIPE, Sim, tons, type Body } from './sim';
 import { groundY, railX, Stage } from './stage';
+import { Sound } from './sound';
 import { View } from './view';
 import { world } from './world';
 
 // The Deadstill page: the rules (sim.ts) drive the picture (view.ts, hud.ts). Nothing here decides anything.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
-const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam), W = world(cam), rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam), snd = new Sound(), W = world(cam), rnd = (a: number, b: number) => a + Math.random() * (b - a);
 let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, tries = 0; const up = new Uint8Array(FOES);
 const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0); call = ''; endAt = 0; runP = 0; };
 const hear = () => {
   for (const e of sim.events.splice(0)) switch (e.k) {
-    case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); break;
-    case 'launched': { view.launched(e.m); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !(soon && soon.eta < 1.6)) { const s = e.secs / 0.62; view.follow(e.m.p, e.m.v, Math.min(1.9, Math.max(0.35, s - 0.4)), Math.min(2.4, s + 0.9), e.m.kind === 'train' ? 2.7 : e.m.kind === 'boulder' || e.m.kind === 'crates' ? 1.15 : 1); }; break; }
-    case 'blast': view.blast(e.p, e.size, e.dir); break;
+    case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); snd.stopped((sim.stroke?.power ?? 0) > 1.2); break;
+    case 'perfect': view.perfect(e.p); call = 'PERFECT|Slow time refilled'; callN++; break;
+    case 'launched': { view.launched(e.m); snd.launched(Math.min(1, e.m.v.length() / 180)); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !sim.bodies.some((b) => b.kind === 'airship' && b.open && b.p.distanceTo(e.m.p) < 60) && !(soon && soon.eta < 1.6)) { const s = e.secs / 0.62; view.follow(e.m.p, e.m.v, Math.min(1.9, Math.max(0.35, s - 0.4)), Math.min(2.4, s + 0.9), e.m.kind === 'train' ? 2.7 : e.m.kind === 'boulder' || e.m.kind === 'crates' ? 1.15 : 1); }; break; }
+    case 'blast': view.blast(e.p, e.size, e.dir); snd.blast(e.size, cam.position.distanceTo(e.p)); break;
     case 'opened': view.opened(e.m, e.x); break;
-    case 'pane': view.pane(e.i, e.dmg); break;
+    case 'pane': view.pane(e.i, e.dmg); snd.pane(e.dmg >= 1); break;
     case 'hurl': view.foes.toss(e.i, e.p, e.power); up[e.i] = 0; break;
-    case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); break;
-    case 'gate': if (e.hp <= 0) { view.gateGone(); view.hold(V(0, 4, -398), V(10, 22, 150)); } break;
+    case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); snd.blast(0.8, 240); break;
+    case 'gate': if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
     case 'call': call = e.text; callN++; break;
-    case 'end': endAt = sim.real; if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
+    case 'end': endAt = sim.real; snd.end(e.won); if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
   }
 };
 const people = (dt: number) => {
   const T = (crowdT += dt), S = view.crowd.stride, runs = sim.runV > 0; runP += sim.runV * dt;
   for (let i = 0; i < OURS; i++) { const row = i % 3, x = -21 + (i / OURS) * 42 + Math.sin(i * 7.7) * 0.4, xx = Math.abs(x - railX(-28)) < 3.6 ? x + Math.sign(x || 1) * 3.6 : x, z = -23.6 + row * 1.5 + Math.sin(i * 3.1) * 0.6 - Math.max(0, sim.run - (i % 7) * 0.8), busy = Math.sin(i * 12.9 + Math.floor(T * 0.7 + i * 0.37)) > 0.1;
+    if (sim.over === 'won') { const w = sim.real - endAt, h1 = Math.abs(Math.sin(i * 91.7) * 437.5) % 1, h2 = Math.abs(Math.sin(i * 37.3 + 2) * 193.1) % 1, zz = -299 - h1 * 66 - w * (6 + h2 * 1.4), side = (i % 2 ? 1 : -1) * (2.6 + h2 * 13), nr = Math.min(1, Math.max(0, (-350 - zz) / 38)), xw = side * (1 - nr) + Math.max(-7, Math.min(7, side * 0.5)) * nr; view.ours.set(i, xw, groundY(xw, zz) + (zz < -376 && zz > -404 ? 0.9 : 0), Math.max(zz, -440), Math.PI, 'Charge', w * 6.5 / (S.Charge || 3) * 0.75 + i * 0.4); continue; }
     if (runs) view.ours.set(i, xx, groundY(xx, z), z, Math.PI, 'Charge', runP / (S.Charge || 3) * 0.6 + i * 0.4); else view.ours.set(i, xx, groundY(xx, z), z, (sim.run > 1 ? 0 : Math.PI) + Math.sin(i) * 0.14, sim.run > 1 ? 'Charge' : busy ? 'Fire' : 'Aim', T + i * 0.77);
     if (!runs && Math.random() < dt * 0.45) view.tracer(V(xx, groundY(xx, z) + 1.4, z - 0.8), V(xx * 1.4 + rnd(-9, 9), rnd(0.5, 4), z - 70 + rnd(-30, 20))); }
   for (let i = 0; i < FOES; i++) { if (sim.fdead[i]) continue; if (!up[i]) { up[i] = 1; view.foes.rise(i); } const v = sim.fv[i], c = v > 4 ? 'Charge' : v > 0.1 ? 'March' : 'Ready'; view.foes.set(i, sim.fx[i], groundY(sim.fx[i], sim.fz[i]), sim.fz[i], Math.sin(i * 2.1) * 0.12, c, c === 'Ready' ? T + i : (sim.fz[i] + 400) / (S[c] || 1.4) + i * 0.61); }
@@ -41,22 +44,23 @@ const frame = (dtReal: number) => {
   sim.pace = view.riding ? 0.62 : 1; view.aimCamera(dtReal); cam.updateMatrixWorld(); const dt = sim.step(dtReal); hear(); people(dt);
   // the stroke: speed runs out of the thing you stopped, through the thing you chose, to where you point
   const S = sim.stroke, L = view.line; for (const b of sim.bodies) b.mark = 0;
-  if (S?.src) { const a = top(S.src), c = S.to && S.to !== S.src ? top(S.to) : null, e = S.aim, pts = c ? [a, a.clone().lerp(c, 0.5).add(V(0, 2.6, 2)), c, c.clone().lerp(e, 0.33).add(V(0, 7, 0)), c.clone().lerp(e, 0.7).add(V(0, 6, 0)), e] : [a, a.clone().lerp(e, 0.4).add(V(0, 8, 0)), e]; L.set(pts); L.u.uK.value = Math.min(1, S.t * 3.2); L.u.uA.value = 1; L.u.uW.value = S.srcs.length > 3 ? 2.6 : 1.5;
+  if (S?.src) { const a = top(S.src), c = S.to && S.to !== S.src ? top(S.to) : null, e = S.aim, pts = c ? [a, a.clone().lerp(c, 0.5).add(V(0, 2.6, 2)), c, c.clone().lerp(e, 0.33).add(V(0, 7, 0)), c.clone().lerp(e, 0.7).add(V(0, 6, 0)), e] : [a, a.clone().lerp(e, 0.4).add(V(0, 8, 0)), e]; L.set(pts); L.u.uK.value = Math.min(1, S.t * 3.2); L.u.uA.value = 1; L.u.uW.value = (S.srcs.length > 3 ? 2.6 : 1.5) * (0.35 + 0.65 * S.power);
     if (S.to && S.to !== S.src && S.to.how === 'still') { const b = S.to, u = Math.min(1, S.t * 3), kk = Math.min(1, dtReal * 9); b.mark = 1; b.heat = 0.45 * u; b.p.y += (groundY(b.p.x, b.p.z) + (b.kind === 'train' ? 0.8 : 2.2) - b.p.y) * kk; if (b.kind !== 'train') { b.roll = Math.sin(sim.real * 31) * 0.03; const y = Math.atan2(e.x - b.p.x, e.z - b.p.z); b.yaw += Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)) * kk; } } }
   else { L.u.uA.value *= Math.exp(-dtReal * 16); if (L.u.uA.value < 0.02) L.mesh.visible = false; }
   for (const b of sim.bodies) if (b.how === 'still' && !b.enemy && !b.mark && !b.slot && !b.pull && b.kind !== 'train') { b.heat = 0; const g = groundY(b.p.x, b.p.z) + (b.kind === 'boulder' ? 0.9 : 0.05); b.p.y += (g - b.p.y) * Math.min(1, dt * 8); }
-  view.frame(dt, dtReal, sim.bodies);
+  view.frame(dt, dtReal, sim.bodies); snd.frame(sim);
   const v = sim.speed(), first = sim.steals === 0 && sim.bodies[0]?.kind === 'train', near = first && sim.bodies[0].p.z > -52;
-  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), threats: sim.threats().slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 34 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
-    tip: S?.src && sim.steals === 1 ? (S.moved ? 'LET GO' : 'DRAG TO THE AIRSHIP') : undefined, end: endAt ? { won: sim.over === 'won', k: sim.real - endAt - 1.6, lines: sim.over === 'won' ? [`${sim.steals} steals in ${Math.round(sim.t)} seconds`, `${[...sim.panes].filter((p) => p < 1).length} of ${PANES} panes still standing`] : [`You held for ${Math.round(sim.t)} seconds`] } : null,
+  hud.draw({ t: sim.real, panes: sim.panes, gate: sim.gate, refill: sim.charge, call: call && call + '\u200b'.repeat(callN % 2), threats: sim.threats().slice(0, 2).map(({ b, eta }) => ({ p: b.kind === 'train' ? top(b) : b.p, eta, ripe: eta < RIPE, size: b.kind === 'train' ? 30 : b.kind === 'airship' || b.kind === 'tower' ? 34 : 22 })), hint: near ? { p: top(sim.bodies[0]), text: 'TOUCH THE TRAIN' } : null,
+    spot: S?.src ? sim.bodies.find((b) => b.kind === 'cart')?.p : undefined,
+    tip: S?.src && sim.steals === 1 ? (S.moved ? 'LET GO' : 'DRAG TO THE AIRSHIP') : undefined, end: endAt ? { won: sim.over === 'won', k: sim.real - endAt - (sim.over === 'won' ? 3.2 : 1.6), lines: sim.over === 'won' ? [`${sim.steals} steals, ${sim.perfects} perfect, in ${Math.round(sim.t)} seconds`, `${[...sim.panes].filter((p) => p < 1).length} of ${PANES} panes still standing`] : [`You held for ${Math.round(sim.t)} seconds`] } : null,
     stroke: S?.src ? { thumb: new THREE.Vector2(S.ax, S.ay + 70), charge: sim.charge, aim: new THREE.Vector2(S.ax, S.ay), src: { p: top(S.src), label: `${kmh(S.v0)}|${tons(S.mass)} taken` }, to: S.to ? { p: S.to === S.src ? S.src.p : top(S.to), label: `${kmh(v)}|${S.to === S.src ? 'send it back' : tons(S.to.mass) + ' ' + S.to.name}` } : S.src.kind === 'charge' ? { p: V(0, 2, -27), label: `${kmh(v)}|our line` } : null, hot: !!S.at || S.aim.distanceTo(GATE) < 1 } : null });
 };
 // ---------- touch ----------
 const el = cine.renderer.domElement; let finger = -1;
-el.addEventListener('pointerdown', (e) => { if (!sim) return; if (sim.over) { if (sim.real - endAt > 2.2) start(); return; } if (finger >= 0) return; finger = e.pointerId; el.setPointerCapture(finger); view.home(); sim.down(e.clientX, e.clientY); });
+el.addEventListener('pointerdown', (e) => { snd.wake(); if (!sim) return; if (sim.over) { if (sim.real - endAt > 3.6) start(); return; } if (finger >= 0) return; finger = e.pointerId; el.setPointerCapture(finger); view.home(); sim.down(e.clientX, e.clientY); });
 el.addEventListener('pointermove', (e) => { if (e.pointerId === finger) sim.aim(e.clientX, e.clientY); });
 for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, (e) => { if ((e as PointerEvent).pointerId === finger) { finger = -1; sim.up(); } });
 void view.load().then(() => { start(); Object.assign(window as any, { __ready: 1 }); if (!q.has('manual')) { let l = performance.now(); cine.renderer.setAnimationLoop((n) => { const dt = Math.min(0.05, (n - l) / 1000); l = n; frame(dt); cine.render(st.scene, cam); }); } });
-Object.assign(window as any, { __d: { st, cine, cam, view, hud, THREE, GATE, start, get sim() { return sim; }, frame, draw: () => { cine.render(st.scene, cam); return cine.renderer.info.render; },
+Object.assign(window as any, { __d: { snd, st, cine, cam, view, hud, THREE, GATE, start, get sim() { return sim; }, frame, draw: () => { cine.render(st.scene, cam); return cine.renderer.info.render; },
   /** for photographs: run until f() is true, or for n seconds */ run: (f: number | (() => boolean), max = 60) => { let t = 0; while (typeof f === 'number' ? t < f : !f() && t < max) { frame(1 / 30); t += 1 / 30; } return t; },
   /** one whole stroke: from a body to a screen point, taking `secs`, let go or not */ stroke: (b: Body, x: number, y: number, secs = 1, go = true) => { const p = W.project(top(b)); sim.down(p.x, p.y); const n = Math.round(secs * 30); for (let i = 1; i <= n; i++) { const k = i / n, e = k * (2 - k); sim.aim(p.x + (x - p.x) * e, p.y + (y - p.y) * e); frame(1 / 30); } if (go) sim.up(); return !!sim.stroke?.src || go; }, at: (p: THREE.Vector3) => W.project(p) } });
