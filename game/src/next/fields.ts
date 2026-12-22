@@ -19,12 +19,12 @@ export function cellAt(x: number, z: number) {
 export function groundMat(tl: THREE.TextureLoader) {
   const tx = (f: string, srgb = true) => { const t = tl.load('tex/pbr/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95 }); m.userData.air = true;
-  const u = { tGr: { value: tx('leafy_grass_d') }, tSp: { value: tx('sparse_grass_d') }, tMu: { value: tx('brown_mud_02_d') }, tN: { value: tx('brown_mud_02_n', false) } };
+  const u = { tGr: { value: tx('leafy_grass_d') }, tSp: { value: tx('sparse_grass_d') }, tMu: { value: tx('brown_mud_02_d') }, tN: { value: tx('brown_mud_02_n', false) }, tRk: { value: tx('rock_face_03_d') } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, AIR, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWp, vWn; uniform sampler2D tGr, tSp, tMu, tN; ${NOISE} float gWet, gFur; vec2 gDir;
+      varying vec3 vWp, vWn; uniform sampler2D tGr, tSp, tMu, tN, tRk; ${NOISE} float gWet, gFur; vec2 gDir;
       vec3 two(sampler2D t, vec2 p, float w){ return mix(texture2D(t, p / 5.3).rgb, texture2D(t, mat2(0.8, 0.6, -0.6, 0.8) * p / 13.7 + 0.37).rgb, w); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec2 p = vWp.xz; float n1 = n3(vec3(p * 0.045, 1.0)), n2 = n3(vec3(p * 0.19, 4.0)), n4 = n3(vec3(p * 0.9, 7.0)), w = smoothstep(0.3, 0.7, n2), px = max(fwidth(p.x), fwidth(p.y));
@@ -46,13 +46,16 @@ export function groundMat(tl: THREE.TextureLoader) {
         // town: trodden earth between the houses, grass where nobody walks
         float land = smoothstep(${(FIELDS_Z - 16).toFixed(1)}, ${(FIELDS_Z + 6).toFixed(1)}, p.y + (n2 - 0.5) * 14.0), wide = smoothstep(150.0, 185.0, abs(p.x) + (n1 - 0.5) * 30.0);
         float trod = smoothstep(120.0, 60.0, length(vec2(p.x * 0.8, p.y - 170.0)) + (n2 - 0.5) * 50.0); vec3 town = mix(past, earth * (0.95 + 0.4 * n2), trod); f = mix(town, f, land); gFur *= land; f = mix(f, past * 0.8, wide * land); gFur *= 1.0 - wide;
+        // bare rock where the ground is too steep to hold grass: level beds, cracks down the face, grass on the ledges
+        { float bed = vWp.y * 0.55 + (n1 - 0.5) * 5.0 + (n2 - 0.5) * 1.6, ly = n3(vec3(p * 0.02, bed)), crack = n3(vec3(p * 0.55, vWp.y * 0.07)), st = 1.0 - normalize(vWn).y; vec3 an = abs(normalize(vWn)); vec2 fc = vec2(an.x > an.z ? vWp.z : vWp.x, vWp.y); vec3 big = texture2D(tRk, fc / 47.0).rgb, small = texture2D(tRk, fc / 9.0 + 0.3).rgb;
+          big = mix(vec3(dot(big, vec3(0.33))), big, 0.35); small = vec3(dot(small, vec3(0.33))); vec3 rock = big * (0.45 + 1.5 * small) * mix(vec3(0.62, 0.56, 0.54), vec3(1.05, 0.95, 0.86), ly) * (0.5 + 0.5 * smoothstep(0.25, 0.6, crack)); rock *= 0.7 + 0.3 * smoothstep(0.0, 0.18, abs(fract(bed) - 0.5));
+          float hard = smoothstep(0.07, 0.17, st + (n2 - 0.5) * 0.10 + (ly - 0.5) * 0.08); f = mix(f, rock, hard); gFur *= 1.0 - hard; }
         // the track: two wet ruts and a grassy crown
         float tr = p.x - (13.0 + 6.0 * sin(p.y * 0.023) + 2.5 * sin(p.y * 0.061)) + (n2 - 0.5) * 0.8, on = smoothstep(3.0, 1.9, abs(tr) + (n4 - 0.5) * 0.9) * smoothstep(200.0, 215.0, p.y), rut = smoothstep(0.55, 0.2, abs(abs(tr) - 0.95));
         f = mix(f, earth * mix(1.15, 0.45, rut), on); f = mix(f, past * 0.9, on * smoothstep(0.45, 0.15, abs(tr)) * smoothstep(0.35, 0.6, n2)); gFur *= 1.0 - on;
         gWet = on * rut * 0.75 * smoothstep(0.55, 0.85, n3(vec3(p * vec2(0.8, 0.22), 9.0))); f = mix(f, earth * 0.35, gWet);
         // dew and thin frost lie where the sun has not reached
         f = mix(f, vec3(0.42, 0.47, 0.52), 0.16 * smoothstep(0.45, 0.8, n1) * (1.0 - gWet));
-        float steep = smoothstep(0.86, 0.62, normalize(vWn).y); f = mix(f, vec3(0.20, 0.19, 0.17) * (0.5 + 2.0 * ml), steep * 0.8);
         diffuseColor.rgb = f * (0.78 + 0.44 * n1); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.94, 0.42, gWet);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -99,7 +102,7 @@ export function country(y: Y) {
   const o = new THREE.Group(), R = seeded(77), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), wood = solid({ rough: 0.95, metal: 0, wear: 0.5 }), leaf = leafMat(0), blade = leafMat(1), col = new THREE.Color();
   const put = (g: G, m: THREE.Material, at: { x: number; z: number; s: number; h?: number; yaw?: number; c?: THREE.Color; dy?: number }[], shadow = true) => { if (!at.length) return; const im = new THREE.InstancedMesh(g, m, at.length); at.forEach((a, i) => { m4.compose(V(a.x, y(a.x, a.z) + (a.dy ?? 0), a.z), q.setFromEuler(e.set(0, a.yaw ?? R() * 6.283, 0)), V(a.s, a.s * (a.h ?? 1), a.s)); im.setMatrixAt(i, m4); if (a.c) im.setColorAt(i, a.c); }); im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; o.add(im); return im; };
   const arena = (x: number, z: number, pad = 0) => Math.abs(x) < 62 + pad && z > 262 - pad && z < 436 + pad, home = (x: number, z: number) => x > -94 && x < -28 && z > 228 && z < 312, road = (x: number, z: number) => Math.abs(x - trackX(z)) < 4.5, rail = (x: number) => Math.abs(x) < 5, strip = (x: number, z: number) => x > 84 && x < 180 && z > 140 && z < 410;
-  /* ground kept for what gets built later: barracks, train shed, mast */ const plots = (x: number, z: number) => (x > 36 && x < 112 && z > 226 && z < 310) || (x > -28 && x < -4 && z > 272 && z < 328) || Math.hypot(x + 84, z - 330) < 7;
+  /* ground kept for what gets built later: barracks, train shed, mast */ const plots = (x: number, z: number) => (x > 36 && x < 112 && z > 226 && z < 310) || (x > -28 && x < -4 && z > 272 && z < 328) || (x > 0 && x < 28 && z > 186 && z < 274) || Math.hypot(x + 84, z - 330) < 7;
   const clear = (x: number, z: number) => plots(x, z) || home(x, z) || road(x, z) || rail(x) || strip(x, z);
   // hedges walk every field edge
   type At = { x: number; z: number; s: number; h?: number; yaw?: number; c?: THREE.Color; dy?: number }; const hedge: At[] = [], oak: At[][] = [[], []], poplar: At[] = [], posts: At[] = [], tuft: At[] = [], stook: At[] = [];
