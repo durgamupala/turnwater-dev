@@ -129,7 +129,7 @@ export class Crowd {
 
   update(camera: THREE.PerspectiveCamera, dt: number, screenHeight = 0) {
     this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = innerHeight * Math.min(devicePixelRatio, 2);
-    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = K * this.bias / this.px[0], d1 = K * this.bias / this.px[1], sf = this.shadowFar, S = this.stats, step = dt / FADE;
+    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(16, K * this.bias / this.px[0]), d1 = Math.max(48, K * this.bias / this.px[1]), sf = this.shadowFar, S = this.stats, step = dt / FADE;
     for (const d of this.draws) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
     const { P, Q } = this;
     for (let i = 0; i < this.top; i++) {
