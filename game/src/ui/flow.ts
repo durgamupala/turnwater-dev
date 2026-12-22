@@ -11,9 +11,9 @@ type Story = { intro: string[]; next: string | null; done: string; end: (o?: str
 export const STORY: Record<string, Story> = {
   highward: {
     intro: ['Veyra. The year Highward was finished.', 'Everything in this city stands on something older: a train on a cart, a jet on a paper glider.',
-      'Tonight someone is cutting those threads, newest first. Only you can stop time.'],
+      'Tonight someone is cutting those threads. What he cuts comes back hollow, and it is coming for you.'],
     next: 'f1', done: 'Prologue complete',
-    end: () => ({ title: 'The oldest thread', body: 'The Unturner cut the thread all the others grow from: fire. Highward fell out of time, and you fell with it, nine thousand years down to the same valley.' }),
+    end: (o) => ({ title: 'The oldest thread', body: (/^kept/.test(o ?? '') ? 'You hurt him. Nobody ever has. ' : '') + 'The Unturner cut the thread all the others grow from: fire. Highward fell out of time, and you fell with it, nine thousand years down to the same valley.' }),
   },
   f1: {
     intro: ['Nine thousand years before Highward.', 'You landed in the valley where fire began. The band has one ember, and the Unturner\u2019s Hollow want it.',
