@@ -1356,3 +1356,12 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Cause: the shipped tent was one welded, remeshed 12k-tri shell with one atlas (poles, stones, cover fused: one connected component after welding UV seams). Geometry faults in a fused shell cannot be moved or deleted part by part.
 - Fix: buildings/tent_r2.py rebuilds it from parts on CPU: 13 crooked tapered bark poles INSIDE (only tips through the smoke hole, lashed bundle); the cover's radius at every (azimuth, height) is the pole polygon + pole radius x 1.13 (bark rings stand 12 % proud of the nominal radius) + 2 cm, slack between poles, and a final per-vertex pass clears every pole (the door-edge slide had pushed the cover 3-13 mm inside the two door poles); solidify: hide outside, smoked liner inside (albedo factor 0.56: dark but above the bake-void floor of era1_props_gate); cover texture = the cone's development (half disc), sewn hide rows, smoke toward the hole; arched door with its edge slid onto the arch (no grid stair steps), door hide rolled above it; 14 bedded fieldstones on the hem edge (bedded_m 0.05 in tw); floor dips under the hem (no light line at the wall foot).
 - Gate: qa/era1_r2_gate.py 'poles' (pole vertices outside a 'cover' material, ray from the cone axis) FAIL, 'fused' (one material + one welded shell > 5k faces) WARN. The old pinned tent WARNs fused.
+- era1_torch (props/era1_held.py, reusable held-item recipe): first build read as a white tin can with brass bands
+  (smooth cylinder head, clean white birch, neat helix cords at roughness 0.6, smooth sector prongs = a metal cone
+  socket). Fixes: ovoid lumpy head with spiral strip steps + torn flaring top, soot from 22 % up, thin dark matte cords
+  that wander, prongs narrower with the bark scan on them. bark_willow's linear mean is (0.053, 0.034, 0.021): untinted
+  it reads as rust; tint (1.05, 1.3, 1.7) for grey-brown.
+- Swept tubes: keep their own unrolled UVs and shelf-pack them (pack_uvs); smart_project on the joined parts gave ~hundreds
+  of islands and bpy.ops.uv.pack_islands left islands outside 0-1 headless.
+- Dropped long items: pick the stable rest pose with the LOWEST centre of mass (max tip angle stood the bent handle up in
+  an arch).

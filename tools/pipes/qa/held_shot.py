@@ -46,7 +46,7 @@ root = next(o for o in new if o.parent is None)
 Gl = Wi['use_grip']                                                     # use_grip in item space (root = identity)
 Gl_bl = (K @ Gl)[:3, 3].tolist()                                        # grip origin in the imported item's Blender space
 X = Wp['hand_r'] @ HAND_GRIP @ np.linalg.inv(Gl)                         # item root in glTF world (bind pose)
-root.matrix_world = Matrix((K @ X @ np.linalg.inv(K)).tolist())
+root.matrix_world = Matrix((K @ X @ np.linalg.inv(K)).tolist()) @ root.matrix_world   # on top of the root's own transform (X is in the scene frame)
 for o in new:
   if o.name.endswith(('_LOD1', '_LOD2')): o.hide_render = True
 bpy.context.view_layer.update()
