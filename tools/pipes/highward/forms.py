@@ -630,7 +630,7 @@ def skytram():
     paint_wear(paint, chips_z=(zs + 0.05, zs + 0.2), chip_col=(0.3, 0.3, 0.29), rub=0.08, rub_col=(0.2, 0.2, 0.21), recess=0.25, dust=dust_, mottle=0.04, rough_var=0.12)   # rain run from the window sills, chips by the rub strip
     paint_wear(silver, streaks_z=(zw1 + 0.25, zw0 + 0.1), rub=0.2, rub_col=(0.26, 0.26, 0.27), recess=0.4, dust=dust_, mottle=0.1, rough_var=0.3)   # rain run down the pillars from the cant rail
     paint_wear(roofp, recess=0.6, dust=dust_, mottle=0.2, rough_var=0.4, seams=[(0, 1.2, 0.0, zr - 0.06, zr + 1.0, 0.005)])   # roof panel joints, dust lying on the roof
-    paint_wear(carr, rub=0.4, rub_col=(0.3, 0.3, 0.3), recess=0.6, dust=(0.06, 0.055, 0.05), mottle=0.15, rough_var=0.3)   # carriage: worn to bare steel on edges, grease in the corners
+    paint_wear(carr, rub=0.2, rub_col=(0.3, 0.3, 0.3), recess=0.4, dust=(0.06, 0.055, 0.05), mottle=0.04, rough_var=0.12)   # 22 Dec: mottle 0.15 read as pale blotches on the rain cover (c_top)   # carriage: worn to bare steel on edges, grease in the corners
   _true_steel(False)
 
 
