@@ -19,14 +19,15 @@ export function beam(a: THREE.Vector3, b: THREE.Vector3, w: number, col: THREE.C
 }
 /** painted-metal / masonry material for merged parts: vertex colour, world-space wear, panel lines, lit windows, and the motion heat */
 export interface Hot { uHeat: { value: number }; uDead: { value: number }; uDir: { value: THREE.Vector3 }; uT: { value: number }; uCut: { value: THREE.Vector3 } }
-export function solid(o: { rough?: number; metal?: number; panel?: number; wear?: number; emit?: THREE.Color; map?: THREE.Texture | null; mr?: THREE.Texture | null; vertex?: boolean } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 0.6, metalness: o.metal ?? 0.2, vertexColors: o.vertex ?? true, map: o.map ?? null, roughnessMap: o.mr ?? null, metalnessMap: o.mr ?? null }); const hot: Hot = { uHeat: { value: 0 }, uDead: { value: 0 }, uDir: { value: new THREE.Vector3(0, 0, 1) }, uT: { value: 0 }, uCut: { value: new THREE.Vector3() } }; m.userData.hot = hot; m.userData.air = true;
+export function solid(o: { rough?: number; metal?: number; panel?: number; wear?: number; emit?: THREE.Color; map?: THREE.Texture | null; mr?: THREE.Texture | null; nm?: THREE.Texture | null; vertex?: boolean } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 0.6, metalness: o.metal ?? 0.2, vertexColors: o.vertex ?? true, map: o.map ?? null, roughnessMap: o.mr ?? null, metalnessMap: o.mr ?? null, normalMap: o.nm ?? null }); const hot: Hot = { uHeat: { value: 0 }, uDead: { value: 0 }, uDir: { value: new THREE.Vector3(0, 0, 1) }, uT: { value: 0 }, uCut: { value: new THREE.Vector3() } }; m.userData.hot = hot; m.userData.air = true;
   const em = o.emit ?? new THREE.Color(3.2, 1.7, 0.7), v = o.vertex ?? true;
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, AIR, hot, { uEm: { value: em }, uPn: { value: o.panel ?? 0 }, uWr: { value: o.wear ?? 0.5 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vOp, vOn; ${v ? 'attribute float aEmit; varying float vEm;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvOp = position; vOn = normal; ${v ? 'vEm = aEmit;' : ''}`).replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 q = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvWp = (modelMatrix * q).xyz; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vOp, vOn; ${v ? 'varying float vEm;' : 'float vEm = 0.0;'} uniform vec3 uEm, uDir, uCut; uniform float uPn, uWr, uHeat, uDead, uT; ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         float cutD = 9.0; if (uCut.y == 0.0 && vEm < -0.5) discard; if (uCut.y != 0.0) { cutD = (vEm < -0.5 ? 9.0 : 0.0) + (vOp.x - uCut.x) * uCut.y + (n3(vOp * 0.42) - 0.5) * 9.0 + (n3(vOp * 1.7) - 0.5) * 2.5; if (cutD < 0.0) discard; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.27);')
       .replace('#include <map_fragment>', `#include <map_fragment>
         if (uCut.y != 0.0) diffuseColor.rgb *= smoothstep(-1.0, 14.0, cutD) * 0.9 + 0.1; { vec3 an = abs(vOn); vec2 pu = an.y > 0.6 ? vOp.xz : an.x > an.z ? vOp.zy : vOp.xy; float w = n3(vOp * 0.35) * 0.6 + n3(vOp * 2.3) * 0.4;
           float streak = n3(vec3(pu.x * 1.7, pu.y * 0.12, 3.0)); diffuseColor.rgb *= 1.0 - uWr * 0.55 * smoothstep(0.35, 0.75, w * 0.6 + streak * 0.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.085, 0.045), uWr * 0.35 * smoothstep(0.62, 0.8, w) * step(0.01, uPn));
@@ -126,7 +127,7 @@ export function bridgeSteel(L: number, W: number) {
 }
 /** pylons + main cables + hangers, pylons at x = +-px */
 export function bridgeRig(L: number, W: number, px: number, h: number) {
-  const g: G[] = [], S = 0xb0b7ba, K = 0x4a5257, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z); const y = (x: number) => { const a = Math.abs(x); return a < px ? 3 + (h - 3) * Math.pow(a / px, 2) : h - (h - 1) * Math.pow((a - px) / (L / 2 - px), 0.8); };
+  const g: G[] = [], S = 0xb0b7ba, K = 0x4a5257, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z); const y = (x: number) => { const a = Math.abs(x); return a < px ? 1.5 + (h - 1.5) * Math.pow(a / px, 2) : h - (h - 1) * Math.pow((a - px) / (L / 2 - px), 0.8); };
   for (const sx of [-1, 1]) { for (const s of [-1, 1]) { g.push(beam(V(sx * px, -34, s * (W / 2 + 1.7)), V(sx * px, h + 1.5, s * (W / 2 + 0.55)), 1.15, S), part(box(1.7, 1.0, 1.7), K, { p: [sx * px, h + 1.6, s * (W / 2 + 0.55)] }), part(new THREE.SphereGeometry(0.24, 8, 6), 0xff5030, { p: [sx * px, h + 2.4, s * (W / 2 + 0.55)], emit: 3 })); } for (const yy of [h - 1.2, h * 0.62, -4.2]) g.push(part(box(0.9, 1.0, W + 2.2), S, { p: [sx * px, yy, 0] })); }
   for (const s of [-1, 1]) { const z = s * (W / 2 + 0.4), N = 60; for (let i = 0; i < N; i++) { const a = -L / 2 + i * L / N, b = a + L / N; g.push(beam(V(a, y(a), z), V(b, y(b), z), 0.3, 0xc4c9ca, true)); } for (let x = -L / 2 + 2.5; x < L / 2; x += 2.5) if (y(x) > 1.8) g.push(beam(V(x, 0, z), V(x, y(x), z), 0.06, 0xaeb4b6, true)); }
   return join(g);
