@@ -1,7 +1,9 @@
 // The fight HUD (scrim, wave line, health, message, markers, buttons). Owned by the art director thread; fight.ts reads
 // and writes f.el.* by these names every frame, so keep the names and the button actions.
 import type { FightChapter } from './fight';
-export function hud(css: Partial<CSSStyleDeclaration>, html = '', tag = 'div') { const d = document.createElement(tag); Object.assign(d.style, css); d.innerHTML = html; document.body.append(d); return d; }
+export function hud(css: Partial<CSSStyleDeclaration>, html = '', tag = 'div') { const d = document.createElement(tag); Object.assign(d.style, css); d.classList.add('fhud');
+  /* the fight's HUD never shows through a card, even while the fight is paused under it (launch gate 22 Dec: the raid card) */
+  if (!document.getElementById('fhud-css')) { const st = document.createElement('style'); st.id = 'fhud-css'; st.textContent = 'body:has(.fl:not(.white)) .fhud{visibility:hidden!important}'; document.head.append(st); } d.innerHTML = html; document.body.append(d); return d; }
 export function buildHud(f: FightChapter) {
     const top = 'calc(env(safe-area-inset-top, 0px) + 14px)';
     f.el.scrim = hud({ position: 'fixed', left: '0', right: '0', top: '0', height: 'calc(env(safe-area-inset-top, 0px) + 130px)', background: 'linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))', pointerEvents: 'none', zIndex: '4' });
