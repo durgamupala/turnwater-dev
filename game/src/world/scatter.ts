@@ -49,7 +49,10 @@ function foliageMaterial(m: THREE.Material) {
   f = m.clone(); f.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/, 'float faceDirection = 1.0;')); };
   f.customProgramCacheKey = () => 'foliage'; foliageMats.set(m, f); return f;
 }
+// wind.t is WORLD time: views advance it with the Hold-scaled dt (windTick), so a held world stops swaying with
+// everything else. Never drive it from the wall clock.
 export const wind = { t: { value: 0 }, dir: new THREE.Vector3(0.94, 0, 0.34).normalize(), strength: { value: 1 } };
+export function windTick(dt: number) { wind.t.value += dt; }
 export interface Sway { h: number; amp: number; flutter: number }   // h = typical plant height (m), amp = bend at h (m)
 const swayMats = new Map<string, THREE.Material>();
 export function windMaterial(m: THREE.Material, upNormals: boolean, sw: Sway) {
@@ -247,7 +250,6 @@ export class Scatter {
   }
 
   update(cam: THREE.Vector3) {
-    wind.t.value = performance.now() / 1000;
     if (cam.distanceTo(this.last) < 2.5) return; this.last.copy(cam);
     this.layers.forEach((ent, li) => {
       const L = ent.L, R = L.radius, TILE = L.tile;

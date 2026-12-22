@@ -3,8 +3,9 @@
 // - Buses: music, world (ambience + world sounds, muffled while time is held), power (time powers + UI, never muffled).
 //   Levels follow settings().master/.music/.effects live ('tw:settings'); 'tw:pause' fades out and suspends, 'tw:resume' back.
 // - Files are lazy: each scene loads only what it asks for (public/audio/{music,amb,sfx}/*.mp3).
-// - Loops: ambience files carry 2 s fades at both ends and are chained with a 2 s overlap (no seam, any decoder padding);
-//   music loops sample-exact between its first sound and its nominal length (MP3 decoder delay measured, not assumed).
+// - Loops: ambience files carry 2 s equal-power (sin/cos) fades at both ends and are chained with a 2 s overlap (no seam, any decoder padding);
+//   music (and the Hold bed) loops sample-exact: the files carry LOOP_PRE s of pre-roll (= the loop's end) and post-roll (= its start), so
+//   the loop runs off+LOOP_PRE .. +MUSIC_LEN and stays seamless even if the MP3 decoder delay (measured, not assumed) is read a little off.
 const url = (p: string) => import.meta.env.BASE_URL + p;   // not from assets.ts: that pulls three into the title page
 import { settings, Settings } from '../ui/settings';
 
@@ -15,7 +16,13 @@ const PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)
 const PHONE_TRIM: Record<string, number> = { thunder_close: 1.9, thunder_far: 1.7, highward_wind: 1.45, campfire: 1.45, highward_city: 1.3, boom: 1.5, theme: 1.15, valley: 1.2, spark: 1.15 };
 const trim = (id: string) => (PHONE ? PHONE_TRIM[id] ?? 1 : 1);
 const VARIANTS: Record<string, number> = { flint: 3, goat: 4, ox: 4, horse: 4, call_man: 3, call_woman: 3, laugh: 2 };                            // fs_<surface> have 6
-const XF = 2;   // s, ambience overlap (= the fades baked into the files)
+const XF = 2;   // s, ambience overlap (= the equal-power fades baked into the files)
+const LOOP_PRE = 0.5;   // s, pre/post-roll in sample-exact loop files (tools/audio/fix_sound.py rolls())
+/** loop points of a periodic file: first sound (decoder delay) + pre-roll .. + len */
+function loopAt(b: AudioBuffer, len: number) {
+  const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 1e-4) i++;
+  const start = Math.min(i / b.sampleRate + LOOP_PRE, Math.max(0, b.duration - len)); return { start, end: Math.min(b.duration, start + len) };
+}
 
 class Engine {
   ctx: AudioContext | null = null;
@@ -98,9 +105,8 @@ class Engine {
     if (!id) return;
     const b = await this.load('music/' + id); if (!b || !this.ctx) return;
     const src = c.createBufferSource(); src.buffer = b; const g = c.createGain(); g.gain.value = 0; src.connect(g).connect(this.bus.music);
-    const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 1e-4) i++;   // decoder delay
-    const off = i / b.sampleRate, len = MUSIC_LEN[id] ?? b.duration - off; src.loop = true; src.loopStart = off; src.loopEnd = Math.min(b.duration, off + len);
-    src.start(c.currentTime + 0.02, off); g.gain.setTargetAtTime(gain, c.currentTime, fade / 3); this.musicNow = { id, src, g };
+    const lp = loopAt(b, MUSIC_LEN[id] ?? b.duration - 2 * LOOP_PRE); src.loop = true; src.loopStart = lp.start; src.loopEnd = lp.end;
+    src.start(c.currentTime + 0.02, lp.start); g.gain.setTargetAtTime(gain, c.currentTime, fade / 3); this.musicNow = { id, src, g };
   }
   /** ambience bed: keeps looping; gain 0 fades it out (and stops it after a while) */
   bed(id: string, gain: number, fade = 1.5) {
@@ -108,6 +114,8 @@ class Engine {
     b.set(gain, fade);
   }
   stopBeds(fade = 1.5) { this.beds.forEach((b) => b.set(0, fade)); }
+  /** a bed rises by factor k for sec seconds (a gust through the storm), then settles */
+  swell(id: string, k: number, sec: number) { const b = this.beds.get(id); if (!b) return; b.boost = k; b.set(b.target, 0.4); setTimeout(() => { b.boost = 1; b.set(b.target, 2.5); }, sec * 1000); }
   out(bus: Bus) { return this.bus[bus]; }
   get ready() { return !!this.ctx && this.unlocked; }
 
@@ -141,8 +149,8 @@ class Engine {
     this.musicLP.frequency.exponentialRampToValueAtTime(on ? 900 : 20000, t + (on ? 0.35 : 0.6));
     this.levels(settings(), 0.12);
     void this.sfx(on ? 'power_hold' : 'power_release', { bus: 'power', gain: on ? 0.75 : 0.6 });
-    const b = this.beds.get('hold') ?? (this.beds.set('hold', new Bed(this, 'hold', 'sfx/power_hold_loop', 'power', 1.5)), this.beds.get('hold')!);
-    b.set(on ? 0.45 : 0, on ? 0.6 : 0.3);
+    const b = this.beds.get('hold') ?? (this.beds.set('hold', new Bed(this, 'hold', 'sfx/power_hold_loop', 'power', 0, 20)), this.beds.get('hold')!);
+    b.set(on ? 0.5 : 0, on ? 0.6 : 0.3);
   }
   /** silence before a big beat: the score drops out now and returns (with a low hit) after `sec` */
   drop(sec: number, hit = true) {
@@ -161,6 +169,13 @@ class Engine {
     }
     if (e.id === 'ripple_stone') { void this.sfx('boom', { bus: 'power', gain: 0.45 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.6, delay: 0.4 }); return; }   // Ripple: the stone is set, fifty years begin
     if (e.id === 'ripple_rewind') { void this.sfx('power_echo', { bus: 'power', gain: 0.7 }); return; }
+    if (e.id === 'thunder_far') {   // storm sheet lightning: far thunder 0.6-3.5 s after the flash (farther = later, quieter, darker), from one side
+      const dl = 0.6 + Math.random() * 2.9; void this.sfx('thunder_far', { gain: 0.95 - dl * 0.12, delay: dl, rate: 1.04 - dl * 0.03 + Math.random() * 0.04, pan: Math.random() * 1.2 - 0.6, vary: false });
+      return;
+    }
+    if (e.id === 'gust') {   // the storm tears the windbreak loose: a hard gust and the storm bed swells with it
+      void this.sfx('gust', { gain: 0.9, pan: Math.random() * 0.6 - 0.3, rate: 0.92 + Math.random() * 0.08 }); this.swell('storm', 1.5, 2.5); return;
+    }
     // The Forgetting (ch5) and First Fires (ch6) beats
     const beat: Record<string, () => void> = {
       memory_kept: () => void this.sfx('power_echo', { bus: 'power', gain: 0.7 }), memory_lost: () => void this.sfx('unmake', { gain: 0.6 }),
@@ -168,8 +183,6 @@ class Engine {
       built: () => void this.sfx('fire_ignite', { bus: 'power', gain: 0.4 }), first_snow: () => void this.sfx('thunder_far', { gain: 0.7 }) };
     if (beat[e.id]) { beat[e.id](); return; }
     // Weather of Ages (ch7) and Green Fire (ch8)
-    if (e.id === 'gust') { void this.sfx('gust', { gain: 0.9 }); return; }
-    if (e.id === 'thunder_far') { void this.sfx('thunder_far', { gain: 0.8 }); return; }
     if (e.id === 'thing_caught') { void this.sfx('power_echo', { bus: 'power', gain: 0.5 }); return; }
     if (e.id === 'copper') { void this.sfx('boom', { bus: 'power', gain: 0.55 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.7, delay: 0.3 }); return; }
     if (e.id === 'breath') { void this.sfx('gust', { gain: (e as { good?: boolean }).good ? 0.5 : 0.2 }); return; }
@@ -199,12 +212,13 @@ class Engine {
 
 /** a looping bed, chained copies overlapping by XF (files carry XF fades at both ends) */
 class Bed {
-  private g: GainNode | null = null; private target = 0; private next = 0; private timer = 0; private live: AudioBufferSourceNode[] = []; private off = 0;
-  constructor(private e: Engine, private id: string, private path = 'amb/' + id, private bus: Bus = 'world', private xf = XF) {}
+  private g: GainNode | null = null; target = 0; boost = 1; private next = 0; private timer = 0; private live: AudioBufferSourceNode[] = []; private off = 0;
+  /** xf = 0: one sample-exact looping source over a periodic file of loop length len (pre/post-roll, see loopAt) */
+  constructor(private e: Engine, private id: string, private path = 'amb/' + id, private bus: Bus = 'world', private xf = XF, private len = 0) {}
   set(gain: number, fade: number) {
     this.target = gain; const c = this.e.ctx; if (!c) return;
     if (!this.g) { this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(this.e.out(this.bus)); }
-    this.g.gain.setTargetAtTime(gain * trim(this.id), c.currentTime, Math.max(0.01, fade / 3));
+    this.g.gain.setTargetAtTime(gain * trim(this.id) * this.boost, c.currentTime, Math.max(0.01, fade / 3));
     if (gain > 0.0005) this.kick(); else { clearTimeout(this.off); this.off = setTimeout(() => { if (this.target <= 0.0005) this.stop(); }, fade * 3000 + 500) as any; }
   }
   async kick() {
@@ -215,6 +229,11 @@ class Bed {
   }
   private chain(b: AudioBuffer) {
     const c = this.e.ctx!; if (this.target <= 0.0005 && !this.live.length) return;
+    if (!this.xf) {   // sample-exact loop: one source, nothing to chain
+      if (this.live.length) return;
+      const s = c.createBufferSource(); s.buffer = b; const lp = loopAt(b, this.len || b.duration - 2 * LOOP_PRE);
+      s.loop = true; s.loopStart = lp.start; s.loopEnd = lp.end; s.connect(this.g!); s.start(this.next, lp.start); this.live.push(s); this.timer = -2; return;   // timer -2: running, kick() is a no-op
+    }
     while (this.next < c.currentTime + 4) {   // keep ~4 s scheduled ahead
       const s = c.createBufferSource(); s.buffer = b; s.connect(this.g!); s.start(this.next);
       s.onended = () => { this.live = this.live.filter((x) => x !== s); }; this.live.push(s);

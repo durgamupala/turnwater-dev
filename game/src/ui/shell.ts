@@ -7,6 +7,7 @@ import { ultra } from '../tier';
 import { t, LANGS, Key } from './strings';
 import { audio } from '../audio/audio';
 import * as flow from './flow';
+import { AUDIO_CREDITS_HTML } from './credits_audio';   // generated from public/audio/CREDITS.json (tools/audio/gen_credits.py)
 
 const svg = (d: string, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -166,8 +167,7 @@ function openCredits() {
         <li><b>Skies, ground textures, plants and rocks</b>: Poly Haven (polyhaven.com), CC0.</li>
         <li><b>three.js</b> \u00a9 three.js authors, MIT licence.</li>
         <li><b>three-mesh-bvh</b> \u00a9 Garrett Johnson, MIT licence.</li>
-        <li><b>Music</b>: original compositions by Wavecairn Games, played on the FluidR3_GM SoundFont by Frank Wen, MIT licence.</li>
-        <li><b>Sound effects and field recordings</b>: OpenGameArt.org, CC0, with thanks to rubberduck, qubodup, Kresiek The Furry, themightyglider, Wolfgang_, StarNinjas, TinyWorlds, AntumDeluge, PagDev, Musheran, BMacZero, Thimras, WuxiaScrub, Tsorthan Grove, Corsica_S and Iwan Gabovitch. Time-power and menu sounds are our own synthesis.</li>
+        ${AUDIO_CREDITS_HTML}
       </ul>
       <p class="small">All names, places and designs in Turnwater are original. Any resemblance to real products is unintended.</p>
       <p class="small"><a href="https://turnwater.app/privacy" target="_blank" rel="noopener">${t('privacy')}</a> \u00b7 v${__TW_VERSION__}</p>

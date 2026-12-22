@@ -48,7 +48,7 @@ const toSrgb = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 
 // Pass 2: the camera post, display-referred, exactly as the numpy code. ?post=0 turns pass 2 off (strength 0).
 export class Look {
   // ao 0.5: SSAO darkens sun light too; half strength matched Cycles on tent, ladle, flute, quern
-  exposureEv = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
+  exposureEv = 0; flash = 0; post = 1; ao = 0.5; aoRadius = 0.6; hold = 0; private rt: THREE.WebGLRenderTarget; private disp: THREE.WebGLRenderTarget; private q1: THREE.Mesh; private q2: THREE.Mesh;
   // SSAO: half resolution, 12 samples; desktop 4K tier full resolution, 20 samples (same strength and radius)
   private aoDiv = ultra() ? 1 : 2; private aoN = ultra() ? 20 : 12;
   private aoRT: THREE.WebGLRenderTarget; private qa: THREE.Mesh; private sa = new THREE.Scene();
@@ -94,8 +94,11 @@ export class Look {
         vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
         void main(){ vec3 c = texture2D(tScene, vUv).rgb;
           if (uAOk > 0.0) { float a = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) a += texture2D(tAO, vUv + vec2(x, y) * uAOTexel * 1.5).r; c *= mix(1.0, a / 9.0, uAOk); }
-          // Hold (time stopped): colour drains toward a cool grey, the world is a held breath
-          if (uHold > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, l * vec3(0.86, 0.97, 1.18), 0.55 * uHold); }
+          // Hold (time stopped): a held breath, not a filter. ~20% desaturation, a slight cool shift (blue up, red down,
+          // green kept: no mint) at constant luma, and a gentle extra edge falloff; foliage, skin and fire keep their hue
+          if (uHold > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(l), 0.2 * uHold);
+            c *= mix(vec3(1.0), vec3(0.95, 1.0, 1.1) / 0.9965, uHold);
+            vec2 v = (vUv - 0.5) * 1.4142; c *= 1.0 - 0.14 * uHold * smoothstep(0.45, 1.0, dot(v, v)); }
           c = max(c * uExp, vec3(${(2 ** LOG_MIN).toExponential()}));
           vec3 t = clamp((log2(c) - ${LOG_MIN.toFixed(1)}) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_N - 1) / LUT_N).toFixed(6)} + ${(0.5 / LUT_N).toFixed(6)};
           gl_FragColor = vec4(enc(clamp(texture(tLut, t.bgr).rgb, 0.0, 1.0)), 1.0); }` }));
@@ -139,7 +142,7 @@ export class Look {
       u1.uAOTexel.value.set(this.aoDiv / s.x, this.aoDiv / s.y);
       r.setRenderTarget(this.aoRT); r.render(this.sa, this.cam);
     } else u1.uAOk.value = 0;
-    (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv);
+    (this.q1.material as THREE.ShaderMaterial).uniforms.uExp.value = Math.pow(2, this.exposureEv + this.flash);   // flash: a lightning return stroke lights the whole scene, sky included (EV)
     if (this.post <= 0) { r.setRenderTarget(null); r.render(this.s1, this.cam); return; }
     r.setRenderTarget(this.disp); r.render(this.s1, this.cam); r.setRenderTarget(null);
     const u = (this.q2.material as THREE.ShaderMaterial).uniforms;
@@ -222,7 +225,7 @@ export function aimSun(s: Sky, centre: THREE.Vector3, radius: number) {
 // curve, and eases toward the target (an eye adapts in about a second). Limits +-2 EV like the pipeline.
 export class Meter {
   // cap: per-pixel luma ceiling for the average (field views 0.7: a white sky no longer pushes the ground to black)
-  target = 0.44; offset = 0; cap = 1; private rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }); private buf = new Uint16Array(32 * 32 * 4); private n = 0;
+  target = 0.44; offset = 0; cap = 1; /** most stops the meter may lift (a night or dusk camera is held, not auto-exposed up) */ up = 2; private rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType }); private buf = new Uint16Array(32 * 32 * 4); private n = 0;
   update(renderer: THREE.WebGLRenderer, look: Look, scene: THREE.Scene, camera: THREE.Camera, baseEv: number, dt: number, instant = false) {
     if (this.target > 0 && (instant || this.n++ % 6 === 0)) {
       const prev = renderer.getRenderTarget(); renderer.setRenderTarget(this.rt); renderer.render(scene, camera);
@@ -233,7 +236,7 @@ export class Meter {
         s += Math.min(this.cap, 0.2126 * toSrgb(c[0]) + 0.7152 * toSrgb(c[1]) + 0.0722 * toSrgb(c[2]));
       }
       const step = 1.6 * Math.log2(this.target / Math.max(s / 1024, 1e-3));
-      this.offset = Math.max(-2, Math.min(2, this.offset + Math.max(-2, Math.min(2, step)) * (instant ? 1 : Math.min(1, dt * 6))));
+      this.offset = Math.max(-2, Math.min(this.up, this.offset + Math.max(-2, Math.min(2, step)) * (instant ? 1 : Math.min(1, dt * 6))));
     }
     look.exposureEv = baseEv + this.offset;
   }
