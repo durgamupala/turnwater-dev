@@ -33,7 +33,7 @@ await Promise.all(runs.split(' ').map(async (r) => {
         if (L < 2.4 && wait <= 0 && (mash || !goal?.noStrike)) { f.strike(); wait = mash ? 0.4 : 0.42 + (1 - skill) * 1.1; } }
       for (const w of live) { if (w.state !== 'windup') { seen.delete(w); continue; } if (!seen.has(w)) seen.set(w, br() < skill * 0.85); if (seen.get(w) && w.frozen <= 0 && w.st > 0.25 && d(w.root.position) < 2.6) { f.dodge(); seen.set(w, false); } }
       if (goal?.dodge && !goal.key.rolled) { goal.key.rolled = true; if (!mash && br() < 0.25 + skill * 0.7) f.dodge(); }
-      if (f.freezeCd <= 0 && br() < (goal?.now ? 0.004 : 0) + skill * 0.04 && (goal?.freeze ?? live.length > 1)) f.freeze();
+      if (f.freezeCd <= 0 && br() < (goal?.now ? 0.004 : 0) + skill * 0.04 && (goal?.freeze ?? (live.length > 1 || live.some((u) => u.kind === 'brute' || u.kind === 'alpha')))) f.freeze();
       if (f.hp <= 0 && f.rewindCharge && br() < 0.02 + skill * 0.1) f.rewind();
       f.update(dt); h = (Math.imul(h, 31) + Math.round(pos.x * 1000) + Math.round(pos.z * 1000) * 7 + Math.round(f.hp * 10) + f.units.length) | 0;
       if (f.wave !== lw || f.loops !== ll) { log.push(`${(n / 60).toFixed(0)}s w${f.wave} loops${f.loops}${f.A?.foeHp !== undefined && f.wave === 4 ? ' foe' + f.A.foeHp : ''}`); lw = f.wave; ll = f.loops; }

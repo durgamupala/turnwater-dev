@@ -27,7 +27,7 @@ const KIND: Record<Kind, { hp: number; speed: number; dmg: number; scale: number
   brute: { hp: 5, speed: 2.3, dmg: 45, scale: 1.2, windup: 0.85, file: 't_man3.glb' },
   snatcher: { hp: 2, speed: 4.6, dmg: 0, scale: 0.94, windup: 0, file: 't_man2.glb' },
   thrower: { hp: 2, speed: 3.2, dmg: 18, scale: 0.97, windup: 0.9, file: 't_man5.glb' },
-  alpha: { hp: 8, speed: 2.7, dmg: 40, scale: 1.45, windup: 1.0, file: 't_man3.glb' },   // the finale: armoured like a brute, bigger, hotter   // keeps 9-14 m off and throws shards of unmade stone
+  alpha: { hp: 8, speed: 2.7, dmg: 34, scale: 1.45, windup: 1.0, file: 't_man3.glb' },   // the finale: armoured like a brute, bigger, hotter   // keeps 9-14 m off and throws shards of unmade stone
 };
 const PLAYER_HP = 100, REACH = 2.5, CONE = 0.9, FREEZE_S = 3, FREEZE_CD = 4, REWIND_S = 4, MAX_ECHOES = 3;
 
@@ -309,7 +309,8 @@ export class FightChapter {
     if (this.between >= 0) { this.between -= dtReal; if (this.between < 0) { if (this.wave === 0 && this.units.length === 0 && !this.started) { this.started = true; const w0 = Math.min(this.firstWave, this.A.waves.length); this.startWave(w0, false); this.say(this.A.lines.wave(w0), 2); } else this.nextWave(); } }
     if (this.started && !this.done && this.between < 0) {
       this.waveT += dt; const W = this.A.waves[this.wave - 1];
-      while (this.spawned < W.length && this.waveT >= W[this.spawned].at) { const s = W[this.spawned++]; const p = this.sides[s.side].clone(); p.x += (this.spawned % 3 - 1) * 2.5; this.units.push(this.spawn(s.k, p)); const l = this.A.lines.spawned?.(s.k, this.wave, this.spawned); if (l) this.say(...l); }
+      // the champion is a duel: it waits until every other Hollow of the wave is down
+      while (this.spawned < W.length && this.waveT >= W[this.spawned].at && !(W[this.spawned].k === 'alpha' && this.units.some((u) => u.state !== 'dead'))) { const s = W[this.spawned++]; const p = this.sides[s.side].clone(); p.x += (this.spawned % 3 - 1) * 2.5; this.units.push(this.spawn(s.k, p)); const l = this.A.lines.spawned?.(s.k, this.wave, this.spawned); if (l) this.say(...l); }
       this.rec.push({ t: this.waveT, x: this.pos.x, z: this.pos.z, yaw: this.ctl.yaw, strike: this.strikeT >= 0 && this.strikeT < dtReal * 1.5 });
       if (this.spawned === W.length && this.units.every((u) => u.state === 'dead') && (this.A.waveOver?.(this) ?? true)) {
         if (this.wave === this.A.waves.length) this.finish(true); else { this.between = 2.2; this.say(this.A.lines.held(this.wave), 2); fx('f_held'); this.deathsThisWave = 0; } }
