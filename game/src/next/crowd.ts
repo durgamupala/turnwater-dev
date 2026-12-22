@@ -18,17 +18,19 @@ export interface Options {
   /** most bodies alive at once */ max: number;
   /** cast shadows (default true), and how far from the camera, in metres (default 120) */ shadows?: boolean; shadowFar?: number;
   /** triangles a frame to stay under; detail drops sooner when a view would pass it (default 900,000) */ budget?: number;
+  /** the detailed soldier for whoever is close (tools/game/soldier/fit.py): his meshes and his picture */ near?: { url: string; map: string };
 }
 interface ClipInfo { at: number; n: number; dur: number; loop: boolean; stride: number }
 interface LodInfo { verts: number; index: number; P: number; N: number; B: number; S: number; F: number }
 interface Header { bones: number; rows: number; pose: number; clips: Record<string, ClipInfo>; kits: Record<string, number>; folk: Record<Folk, LodInfo[]> }
+interface NearLod extends LodInfo { U: number }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; n: number; tris: number }
 
 const STRIDE = 16, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
 const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6d5a, 0x54424c, 0x8a7a63, 0x39443f], CLOTH = [0x8b7355, 0x5a5146, 0x9a8a6c, 0x4c4a55, 0x77604a, 0x6a6f5c, 0xa39478];
 
 const HEAD = /* glsl */ `
-  attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl;
+  attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
   vec3 crowdP, crowdN;
   vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
   float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -45,8 +47,8 @@ const HEAD = /* glsl */ `
   }`;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
-    vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
-    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; }`;
+    vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? mix(coat, gear, 0.75) : s == 10 ? mix(coat, gear, 0.35) * 0.85 : s == 11 ? vec3(0.13) : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
+    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }`;
 
 // what only shows close to: folds, belt, straps, buttons, a split at the back, a worn hem. Fades out before it can shimmer
 const CLOSE = /* glsl */ `
@@ -61,6 +63,9 @@ const CLOSE = /* glsl */ `
     else if (nr > 0.0 && vSl > 1.5 && vSl < 2.5) { float bt = smoothstep(0.30, 0.27, p.y); k = mix(k * 2.0 * (0.8 + 0.4 * sin(p.y * 50.0 + p.x * 30.0)), vec3(0.05, 0.03, 0.02), bt); k += bt * 0.05 * smoothstep(0.012, 0.0, abs(p.y - 0.275)) + bt * 0.06 * step(0.55, fract(p.y * 34.0)) * step(0.05, p.z) * step(ax, 0.13) * step(0.07, ax); }
     diffuseColor.rgb = mix(diffuseColor.rgb, k, nr); }`;
 
+// the detailed soldier's picture is neutral grey wherever a dye goes; skin, leather and wood keep their own colour
+const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(k.r, max(k.g, k.b)), mn = min(k.r, min(k.g, k.b)), grey = vSl > 10.5 ? 0.0 : 1.0 - smoothstep(0.36, 0.50, (mx - mn) / max(mx, 0.02)), sh = vSl > 10.5 ? 1.0 : vShade; diffuseColor.rgb = mix(mix(k * sh, vCol * mx / 0.127, grey), vCol, vIce); }`;
+
 export class Crowd {
   group = new THREE.Group();
   /** the last update(): bodies in view, per detail level, triangles and draw calls (shadow passes not counted) */
@@ -68,17 +73,21 @@ export class Crowd {
   /** metres a second each clip covers at time rate 1: advance time by speed / stride and the feet hold the ground */
   stride: Record<string, number> = {};
   /** body heights in screen pixels above which detail level 0 and 1 are used */
-  px: [number, number] = [84, 36];
+  px: [number, number] = [40, 24];
   /** brightness of the muzzle flash, in the scene's light units */
   glow = { value: 1 };
   /** towards the sun, for the lit edge */ rim = { value: new THREE.Vector3(0, 0.3, -1) };
   private max: number; private shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; /** full detail inside this many metres, whatever the budget says */ close = 16; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
   private P: Float32Array; private Q: Float32Array; private look: Float32Array; private row: Float32Array; private from: Float32Array; private fade: Float32Array; private kit: Float32Array; private size: Float32Array; private fxv: Float32Array; private kind: Uint8Array; private clip: Uint8Array; private col: Float32Array;
-  private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
+  private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; /** the detailed soldier: closest, then close */ private hero: Draw[] = []; /** pixels tall at which he gets all his detail, and how many may have it at once */ heroPx = 170; heroes = 14; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
 
-  static async load(url: string, opt: Options) { const r = await fetch(url); if (!r.ok) throw new Error(`crowd: ${url} ${r.status}`); return new Crowd(await r.arrayBuffer(), opt); }
+  static async load(url: string, opt: Options) {
+    const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(`crowd: ${u} ${r.status}`); return r.arrayBuffer(); };
+    // without the detailed soldier the plain ones still march
+    const [a, near] = await Promise.all([get(url), opt.near ? Promise.all([get(opt.near.url), new THREE.TextureLoader().loadAsync(opt.near.map)]).catch((e) => { console.warn('crowd: no detailed soldier', e); return null; }) : null]); return new Crowd(a, opt, near);
+  }
 
-  constructor(data: ArrayBuffer, opt: Options) {
+  constructor(data: ArrayBuffer, opt: Options, near: [ArrayBuffer, THREE.Texture] | null = null) {
     const m = this.max = opt.max; this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
     const pose = new THREE.DataTexture(new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8)), w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
@@ -89,6 +98,9 @@ export class Crowd {
         g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
         g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); return g; });
       for (const g of lods) this.draws.push(this.draw(g, mat)); if (this.shadowFar) this.casts.push(this.draw(lods[2], none, depth)); }
+    if (near) { const [d, map] = near, k = new DataView(d).getUint32(0, true), a = 4 + k, at = (T: any, off: number, len: number) => new T(d, a + off, len); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; const skin = this.material({ ...u, uSkin: { value: map } }, true);
+      for (const L of JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, k))) as NearLod[]) { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
+        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } }
   }
 
   private draw(src: THREE.BufferGeometry, mat: THREE.Material, depth?: THREE.Material): Draw {
@@ -98,16 +110,16 @@ export class Crowd {
     if (depth) { mesh.customDepthMaterial = depth; mesh.onBeforeShadow = () => { geo.instanceCount = d.n; }; mesh.onAfterShadow = () => { geo.instanceCount = 0; }; }   // in the shadow maps only
     this.group.add(mesh); return d;
   }
-  private material(u: Record<string, THREE.IUniform>) {
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+  private material(u: Record<string, THREE.IUniform>, skin = false) {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide }); if (skin) m.defines = { ...m.defines, SKIN: 1 };
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + HEAD).replace('#include <beginnormal_vertex>', 'crowdPose(); vec3 objectNormal = crowdN;').replace('#include <begin_vertex>', 'vec3 transformed = crowdP;' + DRESS);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl; uniform float uGlow; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
-        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; diffuseColor.rgb *= vCol;' + CLOSE).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(clamp(1.0 - abs(dot(rn, rv)), 0.0, 1.0), 2.5) * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += vec3(1.5, 0.82, 0.4) * rf * (0.25 + diffuseColor.rgb) * 1.6; }'); };
-    m.customProgramCacheKey = () => 'army'; return m;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nattribute vec2 aUv; varying vec2 vSkin;\n#endif\n' + HEAD).replace('#include <beginnormal_vertex>', 'crowdPose(); vec3 objectNormal = crowdN;').replace('#include <begin_vertex>', 'vec3 transformed = crowdP;' + DRESS + '\n#ifdef SKIN\nvSkin = aUv;\n#endif\n');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nuniform sampler2D uSkin; varying vec2 vSkin;\n#endif\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce; uniform float uGlow; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
+        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; \n#ifdef SKIN\n' + WORN + '\n#else\ndiffuseColor.rgb *= vCol;' + CLOSE + '\n#endif\n').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(clamp(1.0 - abs(dot(rn, rv)), 0.0, 1.0), 2.5) * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += vec3(1.5, 0.82, 0.4) * rf * (0.25 + diffuseColor.rgb) * 1.6; }'); };
+    m.customProgramCacheKey = () => 'army' + skin; return m;
   }
   private depth(u: Record<string, THREE.IUniform>) {
-    const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + HEAD.replace('varying vec3 vCol, vGlow, vAt; varying float vCut, vSl;', '')).replace('#include <begin_vertex>', 'crowdPose(); vec3 transformed = crowdP;'); };
+    const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + HEAD.replace('varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;', '')).replace('#include <begin_vertex>', 'crowdPose(); vec3 transformed = crowdP;'); };
     m.customProgramCacheKey = () => 'army-depth'; return m;
   }
 
@@ -143,17 +155,17 @@ export class Crowd {
 
   update(camera: THREE.PerspectiveCamera, dt: number, screenHeight = 0) {
     this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = innerHeight * Math.min(devicePixelRatio, 2);
-    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(this.close, K * this.bias / this.px[0]), d1 = Math.max(this.close * 3, K * this.bias / this.px[1]), sf = this.shadowFar, S = this.stats, step = dt / FADE;
-    for (const d of this.draws) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
+    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(this.close, K * this.bias / this.px[0]), d1 = Math.max(this.close * 3, K * this.bias / this.px[1]), dh = K / this.heroPx, sf = this.shadowFar, S = this.stats, step = dt / FADE;
+    for (const d of [...this.draws, ...this.hero]) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
     const { P, Q } = this;
     for (let i = 0; i < this.top; i++) {
       const k = this.kind[i]; if (k === 255 || this.fxv[i] >= 254 * 65536) continue; if (this.fade[i] < 1) this.fade[i] = Math.min(1, this.fade[i] + step);
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], z0 = this.size[i], dist = Math.hypot(x - cx, y + 0.9 - cy, z - cz) / z0; this.ball.center.set(x, y + 0.9 * z0, z); this.ball.radius = 1.5 * z0;
       const seen = this.frustum.intersectsSphere(this.ball);
-      if (seen) { const L = dist < d0 ? 0 : dist < d1 ? 1 : 2, d = this.draws[k * 3 + L]; this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
+      if (seen) { const L = dist < d0 ? 0 : dist < d1 ? 1 : 2, d = L === 0 && k === 0 && this.hero.length ? this.hero[dist < dh && this.hero[0].n < this.heroes ? 0 : 1] : this.draws[k * 3 + L]; this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
     }
-    for (const d of this.draws) { d.mesh.visible = d.n > 0; d.geo.instanceCount = d.n; if (d.n) S.calls++; this.send(d); } for (const d of this.casts) { d.mesh.visible = d.n > 0; this.send(d); }
+    for (const d of [...this.draws, ...this.hero]) { d.mesh.visible = d.n > 0; d.geo.instanceCount = d.n; if (d.n) S.calls++; this.send(d); } for (const d of this.casts) { d.mesh.visible = d.n > 0; this.send(d); }
     if (S.tris > this.budget) this.bias = Math.max(0.12, this.bias * 0.9); else if (S.tris < this.budget * 0.8 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.02);
   }
   private put(d: Draw, i: number) {
@@ -162,5 +174,5 @@ export class Crowd {
     a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i]; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o] = this.fxv[i];
   }
   private send(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true; }
-  dispose() { for (const d of [...this.draws, ...this.casts]) { d.geo.dispose(); (d.mesh.material as THREE.Material).dispose(); d.mesh.customDepthMaterial?.dispose(); } this.group.removeFromParent(); }
+  dispose() { for (const d of [...this.draws, ...this.hero, ...this.casts]) { d.geo.dispose(); (d.mesh.material as THREE.Material).dispose(); d.mesh.customDepthMaterial?.dispose(); } this.group.removeFromParent(); }
 }

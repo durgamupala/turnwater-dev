@@ -51,8 +51,8 @@ const fed = () => { try { const f = q.has('day') && localStorage.getItem('day.fe
 const roundNow = () => { try { return Number(localStorage.getItem('ff.round') ?? 1) || 1; } catch { return 1; } };
 const rid = { on: false, t: 0, x: 0, z: 0, /** where they were stopped */ hx: 0, hz: 0, frozen: false, thrown: false, to: V(), ft: 0, next: 12, ht: 0, /** they lie where they came down */ wreck: false }, FLY = 1.0; /** teaching, one verb a beat: 0 tap the shot, 1 tap their line, 2 move away from the shell, 3 free */ let lesson = q.has('noteach') ? 3 : 0, follow = 0; const shell = { on: false, at: V(), t: 0, x: 0 };
 (async () => {
-  crowd = await Crowd.load('next/army.bin', { max: 600, shadowFar: 200, budget: 3e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
-  army = create(crowd, on, 120, { x: 0, z: OUR_Z + 3, yaw: 0, dress: [{ coat: 0x3a5a86, gear: 0x3a342b }, { coat: 0x33507a, gear: 0x2c2822 }, { coat: 0x466894, gear: 0x443c30 }] });
+  crowd = await Crowd.load('next/army.bin', { near: { url: 'next/soldier.bin', map: 'next/soldier.webp' }, max: 600, shadowFar: 200, budget: 3e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
+  army = create(crowd, on, 120, { x: 0, z: OUR_Z + 3, yaw: 0, dress: [{ coat: 0x3a5a86, gear: 0x3a342b }, { coat: 0x33507a, gear: 0x2c2822 }, { coat: 0x466894, gear: 0x443c30 }] }); army.front = true;
   riders = new Troop(crowd, 'soldier', 28, [{ coat: 0x3a1010, gear: 0x0e0b0a }, { coat: 0x5a1414, gear: 0x14100f }]);
   foes = new Troop(crowd, 'soldier', 250, [{ coat: 0x8a1c1c, gear: 0x1a1614 }, { coat: 0x701616, gear: 0x14100f }, { coat: 0x96281f, gear: 0x231a16 }]);
   // the trees are painted from ray-traced ones, a quad each; if they cannot load, the simple trees stay. ?film adds the painted soldiers (lab), ?film=0 turns all of it off
@@ -234,5 +234,5 @@ function step(dt: number) {
 }
 let last = performance.now(), warm = Number(q.get('t') ?? 0);
 const frame = () => { const now = performance.now(), raw = Math.min(0.05, (now - last) / 1000); slow = Math.max(0, slow - raw); const dt = raw * (slow > 0 ? 0.28 : 1); last = now; if (warm > 0) { for (let i = 0; i < warm / 0.05; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
-(window as unknown as { __ff: unknown }).__ff = { step, render: () => cine.render(s, cam), get F() { return F; }, get rid() { return rid; }, allies, ball, guns, cine, cam, st, camP, camL };
+(window as unknown as { __ff: unknown }).__ff = { step, get crowd() { return crowd; }, render: () => cine.render(s, cam), get F() { return F; }, get rid() { return rid; }, allies, ball, guns, cine, cam, st, camP, camL };
 requestAnimationFrame(frame);
