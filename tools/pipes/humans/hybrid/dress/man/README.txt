@@ -1,3 +1,10 @@
 Adult man WIP (stopped 21 Dec 08:50 UTC on owner's stop). Scan HSR0040-Body-074 (age 50, grey hair, straight stance, open hands). PRIVATE scan textures: never commit.
 Done: cast.json entry 'david' -> /tmp/hs/don2.sh david davidK (fit, D body); fit_nohead.json; scan_rig RIG_NECK_SMOOTH=60 RIG_CUT=3 RIG_HEAD_CONTACT=0 -> r1_bl.glb; garments = Jade v10c json on the D body (garm.sh; wd/); cls_bone (woman/) CB_HC_HEADFREE=1 CB_HAIR_COL=0.2 CB_SKIN_LUM=0.2 CB_COOLCLOTH=0.85 CB_COOL_DROP_CM=20 CB_DARK_DROP_CM=14 CB_DARKCLOTH=0.22 -> cls2.npz, rast2 -> clsmap.png; tone.py TONE_KNEE=0.7 (ratio .75/.83/.87) -> D_toned_bl.glb; dchain.sh d2 (scan_dress + hide_look + pose) then curl2.py SGL=1.4 ADD=-36 X 8,12,8 6 -> d2c.glb.
 Open: d1 had dark navy polo-collar shards at the back of the neck + hair-edge flakes at the nape (CB_ rules above aim at the collar; d2 not yet checked: m2_head.jpg). Head looks slightly down at Idle_Talk 0.3: needs a STOOP (start from Jade's). Then fresh reviewer at 6 m -> factory inbox adult_man/ -> pack like Jade (gltf-transform prune, resize 1024, webp 84, meshopt medium).
+
+## 22 Dec: player-man candidate d13h (supervisor inbox man/) - fresh reviewer PASS at 3.6 m OTS + 6 m
+- scan_rig RIG_HAIR_LUMA=0 (grey hair: the hair-luma test forced only shadow texels to Head -> holes all over the back of the head).
+- cls_bone (woman/): CB_NOTWARM=0.12 CB_HEADZONE_CM=19 CB_HC_HEADFREE=1 CB_HAIR_COL=0.2 CB_SKIN_LUM=0.2 CB_COOLCLOTH=0.85 CB_COOL_DROP_CM=20 CB_DARK_DROP_CM=14 CB_DARKCLOTH=0.22 (polo collar out, low back hair kept).
+- Tunic: wear_man_v10c_hi.json (neck_01 in shell bones, neck cut offset .025, front scoop offset .008); skirt SKIRT_EASE_CM 3.2 FLARE 1.2 (2.2 let the legging top poke through = hem notch).
+- dchain7.sh (WD=, RIG=, DDB=), then curl2.py, dneck_in.py DN_MM=8 (D neck behind the scan neck; dropping neck_01 left a hole), hair thread jade_scanhair.py, collar_up.py CU_B0=0.01 CU_PULL=0.1 (back collar +2.5 cm to the hairline: wear cuts can't go above 1.60).
+- STOOP: Head:x:-8,upperarm_l:y:42,upperarm_r:y:-42,lowerarm_l:x:-12,lowerarm_r:x:-12

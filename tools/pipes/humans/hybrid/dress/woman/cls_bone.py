@@ -45,6 +45,12 @@ if os.environ.get("CB_COOLCLOTH"):   # navy polo collar on neck_01 weights staye
   cls[cc] = 3; print('CB_COOLCLOTH', int(cc.sum()))
   if os.environ.get("CB_DARKCLOTH"):   # shadowed collar texels below the chin
     zd = top - float(os.environ.get("CB_DARK_DROP_CM", "20")) / 100; dc = (cls == 1) & (C3[:, 2] < zd) & (lum < float(os.environ["CB_DARKCLOTH"])) & (C3[:, 1] > np.median(C3[hd > 0.5, 1])); cls[dc] = 3; print('CB_DARKCLOTH', int(dc.sum()))
+if os.environ.get("CB_NOTWARM"):   # polo collar with white dots: any not-warm texel low on the neck is cloth (skin has r well above b)
+  zc2 = top - float(os.environ.get("CB_COOL_DROP_CM", "20")) / 100; zb2 = top - float(os.environ.get("CB_BACK_DROP_CM", "14")) / 100
+  wr = (col[:, 0] - col[:, 2]) / np.maximum(lum, 1e-3); bk = C3[:, 1] > np.median(C3[hd > 0.5, 1])
+  nw = (cls == 1) & (wr < float(os.environ["CB_NOTWARM"])) & ((C3[:, 2] < zc2) | ((C3[:, 2] < zb2) & bk)); cls[nw] = 3; print('CB_NOTWARM', int(nw.sum()))
+if os.environ.get("CB_HEADZONE_CM"):   # short grey hair low on the back of the head rides neck_01/spine weights (hair-luma test off): keep it
+  hz = (C3[:, 2] > top - float(os.environ["CB_HEADZONE_CM"]) / 100) & (cls == 3) & (hn < 0.5) & (lum > float(os.environ.get("CB_DARKCLOTH", "0"))); cls[hz] = 1; print('CB_HEADZONE', int(hz.sum()))
 print('CLS_BONE', {n: int((cls == i).sum()) for i, n in enumerate(['other', 'skin', 'hair', 'top', 'bottom', 'shoe'])})
 np.savez_compressed(OUT, uv=UV.astype(np.float32), cls=cls, z=C3[:, 2].astype(np.float32), c3=C3.astype(np.float32), names=np.array(['other', 'skin', 'hair', 'top', 'bottom', 'shoe', 'band', 'armskin']))
 os._exit(0)
