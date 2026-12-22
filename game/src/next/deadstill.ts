@@ -14,7 +14,7 @@ const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0);
 const hear = () => {
   for (const e of sim.events.splice(0)) switch (e.k) {
     case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); break;
-    case 'launched': { view.launched(e.m); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !(soon && soon.eta < 1.6)) view.follow(e.m.p, e.m.v, Math.max(0.35, e.secs / 0.62 - 0.4), e.secs / 0.62 + 0.9); break; }
+    case 'launched': { view.launched(e.m); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !(soon && soon.eta < 1.6)) { const s = e.secs / 0.62; view.follow(e.m.p, e.m.v, Math.min(1.9, Math.max(0.35, s - 0.4)), Math.min(2.4, s + 0.9), e.m.kind === 'train' ? 2.7 : e.m.kind === 'boulder' || e.m.kind === 'crates' ? 1.15 : 1); }; break; }
     case 'blast': view.blast(e.p, e.size, e.dir); break;
     case 'opened': view.opened(e.m, e.x); break;
     case 'pane': view.pane(e.i, e.dmg); break;

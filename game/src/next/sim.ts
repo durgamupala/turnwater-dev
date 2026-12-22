@@ -58,7 +58,7 @@ export class Sim {
     // the thing best placed to be thrown lights up by itself. A volley is its own best answer, a charge belongs to our line
     S.to = m.kind === 'ball' && all.length > 2 ? m : m.kind === 'charge' ? null : this.best(m); const g = this.guess(); S.at = g; if (g) S.aim.copy(this.centre(g)); else S.aim.set(0, 12, -300);
   }
-  private best(src: Body) { const s = this.w.project(src.p); let b: Body | null = null, d0 = 1e9; for (const r of this.receivers(src)) { const q = this.w.project(r.p); if (q.back || q.x < 14 || q.x > innerW() - 14) continue; const d = Math.hypot(q.x - Math.min(330, Math.max(60, s.x)), (q.y - 560) * 0.6) * (r.kind === 'car' ? 0.55 : r.kind === 'train' ? 1.6 : 1); if (d < d0) { d0 = d; b = r; } } return b; }
+  private best(src: Body) { const s = this.w.project(src.p); let b: Body | null = null, d0 = 1e9; for (const r of this.receivers(src)) { const q = this.w.project(r.p); if (q.back || q.x < 14 || q.x > innerW() - 14) continue; const d = Math.hypot(q.x - Math.min(330, Math.max(60, s.x)), (q.y - 560) * 0.6) * (r.kind === 'car' ? 0.55 : r.kind === 'train' ? 5 : 1); if (d < d0) { d0 = d; b = r; } } return b; }
   /** what can be hit */
   targets() { const T = this.bodies.filter((b) => b.enemy && b.how !== 'dead' && b.how !== 'thrown' && b.kind !== 'wagon' && b.kind !== 'gunwagon' && b.kind !== 'ball' && b.kind !== 'charge' && !(this.stroke?.srcs.includes(b))); return T; }
   private guess() { const s = this.ship(); if (s && !s.open && !this.stroke?.srcs.includes(s)) return s; const j = this.bodies.find((b) => (b.kind === 'jet' || b.kind === 'train') && b.enemy && (b.how === 'air' || b.how === 'rail') && !this.stroke?.srcs.includes(b)); return j ?? this.guns.find((g) => g.how === 'still') ?? null; }
@@ -68,7 +68,7 @@ export class Sim {
     S.over = this.near(this.receivers(S.src), x, y, 30); const at = this.near(this.targets(), S.ax, S.ay, 58, 0), gate = this.w.project(GATE), gd = Math.hypot(gate.x - S.ax, gate.y - S.ay), ad = at ? Math.hypot(this.w.project(at.p).x - S.ax, this.w.project(at.p).y - S.ay) : 1e9;
     if (gd < 40 && gd < ad) { S.at = null; S.aim.copy(GATE); } else if (at) { S.at = at; S.aim.copy(this.centre(at)); } else { S.at = null; S.aim.copy(this.w.ray(S.ax, S.ay)); }
   }
-  speed(S = this.stroke) { if (!S || !S.src) return 0; if (S.to === S.src) return Math.max(70, S.v0); if (!S.to && S.src.kind !== 'charge') return 0; const m = S.to ? S.to.mass : OURS * 0.08; return Math.max(S.to ? 30 : 16, Math.min(S.to ? VMAX : 46, S.v0 * Math.sqrt(S.mass / m))); }
+  speed(S = this.stroke) { if (!S || !S.src) return 0; if (S.to === S.src) return Math.max(70, S.v0); if (!S.to && S.src.kind !== 'charge') return 0; const m = S.to ? S.to.mass : OURS * 0.08; return Math.max(S.to ? 45 : 16, Math.min(S.to ? VMAX : 46, S.v0 * Math.sqrt(S.mass / m))); }
   up() {
     const S = this.stroke; if (!S) return; this.stroke = null; if (!S.src) return; const v = this.speed(S), E = 0.5 * S.mass * 1000 * S.v0 * S.v0, to = S.to, aim = S.aim.clone(), at = S.at, isCharge = S.src.kind === 'charge';
     if (to && to !== S.src && to.how !== 'still') { this.say({ k: 'fizzle' }); return; }
