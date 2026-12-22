@@ -148,3 +148,22 @@ export function dawn(st: Stage, at = V(0, 0, 330)) {
   const L = st.sun, sc = L.shadow.camera; L.color.set(0xffc38a); L.intensity = 6.2; L.target.position.copy(at); L.position.copy(at).addScaledVector(st.lightDir, 300); sc.left = -120; sc.right = 120; sc.top = 75; sc.bottom = -75; sc.near = 60; sc.far = 560; sc.updateProjectionMatrix();
   st.fill.color.set(0x9fbce0); st.fill.intensity = 1.15; st.fill.position.set(-30, 60, -60);
 }
+
+/** a flag that moves like cloth: seams, a device, a torn or cut edge. side 0 = ours, the bridge in its ring; 1 = theirs, the wheel */
+const flagT = { value: 0 }; export const wave = (t: number) => { flagT.value = t; };
+export function flagCloth(w: number, h: number, side: 0 | 1): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 170; const g = c.getContext('2d')!, R = seeded(3 + side), ink = side ? '#1a0d0b' : '#e9d9a8';
+  g.fillStyle = side ? '#96201a' : '#2a5ea8'; g.fillRect(0, 0, 256, 170); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${R() * 0.07})`; g.fillRect(R() * 256, R() * 170, 1 + R() * 7, 1); }
+  g.strokeStyle = ink; g.lineWidth = 7; g.strokeRect(10, 10, 236, 150); g.lineWidth = 8; g.beginPath(); g.arc(116, 85, 46, 0, 6.283); g.stroke();
+  if (side) { g.lineWidth = 7; for (let i = 0; i < 4; i++) { const a = i * 0.785; g.beginPath(); g.moveTo(116 - Math.cos(a) * 44, 85 - Math.sin(a) * 44); g.lineTo(116 + Math.cos(a) * 44, 85 + Math.sin(a) * 44); g.stroke(); } } else { g.lineWidth = 7; g.beginPath(); g.moveTo(74, 100); g.lineTo(158, 100); g.moveTo(96, 62); g.lineTo(96, 116); g.moveTo(136, 62); g.lineTo(136, 116); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(76, 86); g.quadraticCurveTo(86, 84, 96, 64); g.quadraticCurveTo(116, 108, 136, 64); g.quadraticCurveTo(146, 84, 156, 86); g.stroke(); }
+  // swallow tail, and a few holes where shots went through
+  g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(257, 28); g.lineTo(206, 85); g.lineTo(257, 142); g.fill(); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(40 + R() * 160, 20 + R() * 130, 1.5 + R() * 3, 0, 6.283); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.32 });
+  m.onBeforeCompile = (s) => { s.uniforms.uFt = flagT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFt;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; transformed.z += sin(p) * 0.34 * k + sin(p * 1.9 + uv.y * 2.0) * 0.10 * k; transformed.y -= k * k * ${(h * 0.14).toFixed(2)}; }`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ float k = uv.x, p = k * 7.5 - uFt * 5.2 + modelMatrix[3].x; objectNormal = normalize(vec3(-cos(p) * 0.85 * k, 0.12, 1.0)); }'); }; m.customProgramCacheKey = () => 'flag' + h;
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 14, 3).translate(w / 2, 0, 0), m); o.castShadow = true; return o;
+}
+/** what a held shot shows: a cold ring turned to you, tight and bright */
+export function haloMat() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } }, vertexShader: 'varying vec2 vU; varying float vI; void main(){ vU = position.xy * 2.0; vI = instanceMatrix[3].x; vec4 c = viewMatrix * vec4(instanceMatrix[3].xyz, 1.0); float s = 0.42 + 0.006 * -c.z; c.xy += position.xy * s * 1.5; gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 vU; varying float vI; uniform float uT; void main(){ float r = length(vU); float q = fract(uT * 0.7 + vI * 0.37); float ring = smoothstep(0.10, 0.0, abs(r - 0.25 - 0.65 * q)) * (1.0 - q); float a = exp(-r * r * 9.0) * 0.8 + ring * 0.22; gl_FragColor = vec4(vec3(0.55, 1.5, 3.0) * a * smoothstep(1.0, 0.8, r), 1.0); }' });
+}
