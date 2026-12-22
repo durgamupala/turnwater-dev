@@ -25,7 +25,7 @@ export class Duel {
   private close() { this.box?.remove(); this.box = null; this.open = false; }
   /** his name over the battlefield as the round begins. It never blocks a touch */
   card({ rival: r, plan }: { rival: Rival; plan: Plan }) {
-    this.close(); const b = this.box = el('position:fixed;left:0;right:0;bottom:16vh;z-index:20;pointer-events:none;text-align:center;padding:26px 16px;background:linear-gradient(transparent,rgba(6,10,16,.8) 25%,rgba(6,10,16,.8) 75%,transparent);transition:opacity .4s,transform .4s;opacity:0;transform:translateX(-30px)',
+    this.close(); const b = this.box = el('position:fixed;left:0;right:0;top:13vh;z-index:20;pointer-events:none;text-align:center;padding:26px 16px;background:linear-gradient(transparent,rgba(6,10,16,.8) 25%,rgba(6,10,16,.8) 75%,transparent);transition:opacity .4s,transform .4s;opacity:0;transform:translateX(-30px)',
       `<div style="${small};color:#ff9a80">ATTACKS YOU</div><div style="${big}">${r.name.toUpperCase()}</div><div style="${small}">${plan.name}</div>`);
     document.body.append(b); requestAnimationFrame(() => { b.style.opacity = '1'; b.style.transform = 'none'; }); setTimeout(() => { b.style.opacity = '0'; }, 2300); setTimeout(() => b.remove(), 2800);
   }
