@@ -17,7 +17,6 @@
   "body_5",
   "body_6",
   "body_7",
-  "body_8",
   "crack_1",
   "crack_2",
   "crack_3",
@@ -81,11 +80,6 @@
      "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 0.84 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     },
     {
-     "file": "body_2.mp3",
-     "source_file": "bang_04.ogg",
-     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.00 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    },
-    {
      "file": "body_3.mp3",
      "source_file": "bang_06.ogg",
      "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.06 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
@@ -109,6 +103,20 @@
      "file": "big_9.mp3",
      "source_file": "bang_09.ogg",
      "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.11 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Mechanical Explosion",
+   "author": "Spring Spring",
+   "source_url": "https://opengameart.org/content/mechanical-explosion",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "body_2.mp3",
+     "source_file": "mechanical_explosion.wav",
+     "edits": "mono, HP 60 Hz, LP 12000 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.36 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
    ]
   },
@@ -166,20 +174,6 @@
      "file": "body_7.mp3",
      "source_file": "explosion_1.wav",
      "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 0.73 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    }
-   ]
-  },
-  {
-   "title": "Mechanical Explosion",
-   "author": "Spring Spring",
-   "source_url": "https://opengameart.org/content/mechanical-explosion",
-   "licence": "CC0 1.0",
-   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "files": [
-    {
-     "file": "body_8.mp3",
-     "source_file": "mechanical_explosion.wav",
-     "edits": "mono, HP 60 Hz, LP 12000 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.36 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
    ]
   },

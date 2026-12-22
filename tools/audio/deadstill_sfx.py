@@ -34,9 +34,9 @@ PACK = {
 SRC = {
     'crack_1': ('bang', 'shot_01.ogg', 450, 0, 0.35, 0), 'crack_2': ('bang', 'shot_03.ogg', 450, 0, 0.3, 0),
     'crack_3': ('bang', 'cannon_05.ogg', 400, 0, 0.45, 0), 'crack_4': ('bang', 'bang_05.ogg', 400, 0, 0.45, 0),
-    'body_1': ('bang', 'bang_01.ogg', 60, 0, 1.0, 0), 'body_2': ('bang', 'bang_04.ogg', 60, 0, 1.0, 0), 'body_3': ('bang', 'bang_06.ogg', 60, 0, 1.3, 0),
+    'body_1': ('bang', 'bang_01.ogg', 60, 0, 1.0, 0), 'body_2': ('mech', 'mechanical_explosion.wav', 60, 12000, 1.36, 0), 'body_3': ('bang', 'bang_06.ogg', 60, 0, 1.3, 0),
     'body_4': ('bang', 'cannon_02.ogg', 60, 0, 1.6, 0), 'body_5': ('exp0', 'explosion.wav', 60, 0, 1.0, 0), 'body_6': ('exp4', 'explosions4.ogg', 60, 0, 0.6, 0),
-    'body_7': ('exp8', 'explosion_1.wav', 60, 0, 0.75, 0), 'body_8': ('mech', 'mechanical_explosion.wav', 60, 12000, 1.36, 0),
+    'body_7': ('exp8', 'explosion_1.wav', 60, 0, 0.75, 0),
     # big takes: every one a distinct attached original file (no page previews, no take used twice); re-shaped by shape() below
     'big_1': ('exp4', 'explosion1_0.ogg', 40, 0, 1.6, 0), 'big_2': ('exp4', 'explosion3.ogg', 40, 0, 1.6, 0), 'big_3': ('sea', 'cannon_hit_wall_1.ogg', 40, 0, 1.0, 0),
     'big_4': ('exp4', 'explosion2.ogg', 40, 0, 1.6, 0), 'big_5': ('sea', 'cannon_hit_cannon_1.ogg', 40, 0, 1.6, 0),
@@ -58,7 +58,8 @@ SR = 44100
 SAT = {'body': 1.2, 'big': 1.0, 'crack': 2.2, 'debris': 1.8, 'gl': 1.3}
 
 
-TARGET = {'whoosh': -18.0, 'body': -14.5, 'big': -14.5, 'crack': -20.5, 'debris': -20.0, 'gl_hit': -18.5, 'gl_brk': -19.0, 'metal': -18.5}
+TARGET = {'whoosh': -18.0, 'body': -19.0, 'big': -20.5,   # big/body: set so no take meets the -1 dBFS peak cap, which kept the pools 5-8 dB apart (review 3); sound.ts TRIM brings the level back
+          'crack': -20.5, 'debris': -20.0, 'gl_hit': -18.5, 'gl_brk': -19.0, 'metal': -18.5}
 
 
 def phone_loud(x, first=False):

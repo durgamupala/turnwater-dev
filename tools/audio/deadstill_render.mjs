@@ -4,7 +4,7 @@
 //   NAME.wav       a scripted 60 s battle (train steal, perfect jet steal, guns, volleys on the glass, crates, clang, tower, gate, win)
 //   NAME_cues.wav  every cue alone, 3.5 s apart, beds left silent (frame is never called), for per-cue phone-band measurement
 //   NAME_cues.json the cue sheet: name, kind, start, window length
-// Math.random is seeded (SEED=n to change) so before/after renders are reproducible. NOSFX=1 blocks the recordings. 48 kHz stereo float WAV.
+// Math.random is seeded (SEED=n to change) so before/after renders are reproducible. NOSFX=1 blocks the recordings; NOFLAG=1 drops the hero flags from blast() (the timing fallback decides). 48 kHz stereo float WAV.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire(new URL('../../game/x.js', import.meta.url))('playwright');
 const [out = '/tmp/ds_render', name = 'after', mod = '/src/next/sound.ts', base = 'http://localhost:5186'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
@@ -18,6 +18,7 @@ await p.goto(base + '/manifest.webmanifest');
 
 const render = (script) => p.evaluate(async ({ mod, SR, script }) => {
   const { Sound } = await import(mod); const T = script.len, c = new OfflineAudioContext(2, Math.ceil(T * SR), SR), s = new Sound(); s.build(c, c.destination); if (s.ready) await s.ready;
+  if (!script.frames && s.world) s.world.gain.value = 0;   // the cue sheet: every cue alone, the wind bed (which never stops in the game) muted so it does not floor the quiet cues
   // a stand-in for Sim, with only what Sound.frame reads
   const body = (kind, z, v) => ({ kind, p: { z }, v: { lengthSq: () => v * v } }), lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
   const sim = { stroke: null, pending: false, charge: 1, bodies: [] };
@@ -36,23 +37,24 @@ const wav = (file, [l, r]) => { const L = new Float32Array(Buffer.from(l, 'base6
 
 // ---- the battle: what a good first minute sounds like, with the game's real timings (hold <= 1.4 s, 0.08 s silence before the throw) ----
 const E = [], H = [], TH = [], throwAt = (t, hold) => t + hold + 0.08, steal = (t, hold, k, perfect = false) => { H.push([t, t + hold]); E.push([t, 'hold'], [t, 'stopped', perfect], [t + hold, 'let'], [t + hold + 0.08, 'go'], [t + hold + 0.08, 'launched', k]); };
-steal(5.8, 1.1, 0.95); TH.push([throwAt(5.8, 1.1), 8.6, 'train into the airship']); E.push([8.6, 'blast', 4, 320], [10.4, 'blast', 5, 300]);                       // the train into the airship, the airship comes down
-steal(14.6, 0.9, 1, true); TH.push([throwAt(14.6, 0.9), 16.9, 'jet']); E.push([16.9, 'blast', 2.6, 180]);                                             // a perfect jet steal
-for (let t = 18.3, k = 0; t < 31; k++) { E.push([t, 'blast', 0.8, 240]); t += 0.45 + ((k * 0.618) % 1) * 1.4; }   // their guns
-E.push([21.0, 'blast', 0.8, 40], [21.02, 'pane', false], [23.5, 'blast', 0.8, 35], [23.52, 'pane', true], [24.0, 'pane', false], [24.03, 'pane', false], [24.4, 'pane', false]);   // volleys on the glass
-steal(26, 1.0, 0.5); TH.push([throwAt(26, 1.0), 28.4, 'crates into three guns']); E.push([28.4, 'blast', 1.6, 150], [28.45, 'blast', 1.6, 160], [28.5, 'blast', 1.6, 140]);   // crates into three guns
+steal(5.8, 1.1, 0.95); TH.push([throwAt(5.8, 1.1), 8.6, 'train into the airship', 5.8]); E.push([8.6, 'blast', 4, 320, true], [10.4, 'blast', 5, 300, true]);                       // the train into the airship, the airship comes down
+steal(14.6, 0.9, 1, true); TH.push([throwAt(14.6, 0.9), 16.9, 'jet', 14.6]); E.push([16.9, 'blast', 2.6, 180, true]);                                             // a perfect jet steal
+for (let t = 18.3, k = 0; t < 31; k++) { E.push([t, 'blast', 0.8, 240, false]); t += 0.45 + ((k * 0.618) % 1) * 1.4; }   // their guns
+E.push([21.0, 'blast', 0.8, 40, false], [21.02, 'pane', false], [23.5, 'blast', 0.8, 35, false], [23.52, 'pane', true], [24.0, 'pane', false], [24.03, 'pane', false], [24.4, 'pane', false]);   // volleys on the glass
+steal(26, 1.0, 0.5); TH.push([throwAt(26, 1.0), 28.4, 'crates into three guns', 26]); E.push([28.4, 'blast', 1.6, 150, true], [28.45, 'blast', 1.6, 160, true], [28.5, 'blast', 1.6, 140, true]);   // crates into three guns
 steal(30.2, 0.6, 0.3); E.push([31.0, 'clang']);                                                          // thrown too cold: it rings off the gate
-steal(33, 1.2, 0.7); TH.push([throwAt(33, 1.2), 35.6, 'boulder']); E.push([35.6, 'blast', 3.2, 220]);                                                   // the boulder
-E.push([41.0, 'blast', 4, 30], [41.02, 'blast', 4, 32], [41.04, 'blast', 4, 34], [41.06, 'pane', true], [41.3, 'pane', true]);   // the tower lands on the bridge
-E.push([44, 'blast', 2.5, 90]);
-steal(48, 1.3, 1, true); TH.push([throwAt(48, 1.3), 50.6, 'powder wagon']); E.push([50.6, 'blast', 4.6, 410], [52.5, 'blast', 5, 20], [52.5, 'blast', 4.6, 400], [52.55, 'end', true]);   // the powder wagon, the gate goes, won
+steal(33, 1.2, 0.7); TH.push([throwAt(33, 1.2), 35.6, 'boulder', 33]); E.push([35.6, 'blast', 3.2, 220, true]);                                                   // the boulder
+E.push([41.0, 'blast', 4, 30, false], [41.02, 'blast', 4, 32, false], [41.04, 'blast', 4, 34, false], [41.06, 'pane', true], [41.3, 'pane', true]);   // the tower lands on the bridge
+E.push([44, 'blast', 2.5, 90, false]);
+steal(48, 1.3, 1, true); TH.push([throwAt(48, 1.3), 50.6, 'powder wagon', 48]); E.push([50.6, 'blast', 4.6, 410, true], [52.5, 'blast', 5, 20, false], [52.5, 'blast', 4.6, 400, false], [52.55, 'end', true]);   // the powder wagon, the gate goes, won
+if (process.env.NOFLAG) for (const e of E) if (e[1] === 'blast' && e.length > 4) e.length = 4;
 const battle = { len: 60, frames: true, events: E,
   bodies: [['train', 0, 5.8, -260, -45, 34], ['train', 6.98, 8.6, -45, -320, 120], ['jet', 11, 14.6, -420, -70, 90], ['jet', 15.58, 16.9, -70, -250, 150], ['ball', 18, 31, -300, -60, 60], ['boulder', 34.2, 35.6, -40, -220, 90], ['tower', 37, 41, -300, -60, 20], ['train', 44, 48, -260, -50, 40], ['train', 49.4, 50.6, -50, -400, 160]] };
 
 // ---- every cue alone ----
 const C = [['stopped', 'stop', [false]], ['stopped perfect', 'stop', [true]], ['launched 0.4', 'launch', [0.4]], ['launched 1', 'launch', [1]], ['muzzle 0.8 @240', 'blast', [0.8, 240]], ['blast 0.8 @40', 'blast', [0.8, 40]],
   ['blast 1.6 @60', 'blast', [1.6, 60]], ['blast 1.6 @150', 'blast', [1.6, 150]], ['blast 2.6 @60', 'blast', [2.6, 60]], ['blast 2.6 @180', 'blast', [2.6, 180]], ['blast 3.2 @60', 'blast', [3.2, 60]], ['blast 4 @20', 'blast', [4, 20]], ['blast 4 @30', 'blast', [4, 30]],
-  ['blast 4 @400', 'blast', [4, 400]], ['blast 5 @300', 'blast', [5, 300]], ['blast 4.6 @410', 'blast', [4.6, 410]], ['gate falls', 'blast', [5, 20]], ['clang', 'clang', []], ['pane crack', 'pane', [false]], ['pane break', 'pane', [true]]];
+  ['hit 4 @300 (own)', 'blast', [4, 300, true]], ['blast 4 @400', 'blast', [4, 400]], ['blast 5 @300', 'blast', [5, 300]], ['blast 4.6 @410', 'blast', [4.6, 410]], ['gate falls', 'blast', [5, 20]], ['clang', 'clang', []], ['pane crack', 'pane', [false]], ['pane break', 'pane', [true]]];
 const cues = [], ce = []; let t = 0.5; const API = { stop: 'stopped', launch: 'launched', blast: 'blast', clang: 'clang', pane: 'pane' };
 for (const [n, k, a] of C) { cues.push({ name: n, kind: n === 'gate falls' ? 'gate' : k, size: k === 'blast' ? a[0] : 0, far: k === 'blast' ? a[1] : 0, t, len: 3.0 }); ce.push([t, API[k], ...a]); t += 3.5; }
 for (const [n, k, a, len] of [['end won', 'end', [true], 8], ['end lost', 'end', [false], 8]]) { cues.push({ name: n, kind: k, t, len }); ce.push([t, 'end', ...a]); t += len + 0.5; }

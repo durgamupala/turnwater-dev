@@ -15,6 +15,9 @@ high-pass 350 Hz 24 dB/oct + low-pass 9 kHz 24 dB/oct + a 6 dB bell at 2.8 kHz (
   9. the player's hit is at least as loud as its throw (max momentary in the 0.6 s after each, phone); the battle sits at -17 to -14 LUFS
      integrated on the phone; the gate falling is 3 dB over every other cue and every earlier battle event; no duplicate takes (md5, or
      big/body takes correlating > 0.95)
+  10. (round 4) every hit is >= 4 dB over its time-stop cue; big and body take loudness spread <= 3 dB per pool (max momentary, phone);
+     the gate's first blow is the loudest 50 ms of its 1.5 s (alone, and in the battle up to the win stab) with the collapse from
+     0.35 s on >= 3 dB under it; the ladder under the gate: own hit > tower landing (4 @30) > clang > stop > crates (1.6 @60) and guns, by >= 2 dB
   8. a loudness ladder on the phone: gate falls > blast 4 @20 > blast 2.6 @60 > blast 1.6 @60 (each by > 1 dB), and blast 4 @400 >= 6 dB under 4 @20
 --phone also writes DIR/NAME_phone.wav and DIR/NAME_cues_phone.wav. Exit 0 only when every rule passes.
 """
@@ -23,7 +26,7 @@ import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy import signal
 
 TP_MAX, BAND_DB, CORR_MAX = -1.0, 4.0, 0.9
-CREST = 13.0   # round 2 asked 15 dB; round 3 raised the master +4 dB (review 2: -20.9 LUFS was too quiet for mobile), which costs ~2 dB of crest on the biggest hits
+CREST, CREST_GATE = 13.0, 10.0   # the gate: round 4 asks its first blow to be the loudest 50 ms of its fall, so that blow is dense (two takes) and its crest is lower; round 2 asked 15 dB; round 3 raised the master +4 dB (review 2: -20.9 LUFS was too quiet for mobile), which costs ~2 dB of crest on the biggest hits
 
 
 def phone(x, sr):
@@ -70,7 +73,7 @@ def measure(d, name='after', write_phone=False, sfx=None):
     sheet = json.load(open(os.path.join(d, name + '_cues.json')))
     xp, cp = phone(x, sr), phone(c, sr)
     if write_phone:
-        sf.write(os.path.join(d, name + '_phone.wav'), xp.astype(np.float32), sr, subtype='FLOAT'); sf.write(os.path.join(d, name + '_cues_phone.wav'), cp.astype(np.float32), sr, subtype='FLOAT')
+        for y, n in ((xp, '_phone.wav'), (cp, '_cues_phone.wav')): sf.write(os.path.join(d, name + n), (y * min(1.0, 10 ** (-1 / 20) / np.max(np.abs(y)))).astype(np.float32), sr, subtype='FLOAT')   # audition files: peak -1 dBFS
     r = {'battle': {'lufs': lufs(x, sr), 'lufs_phone': lufs(xp, sr), 'true_peak': true_peak(x), 'true_peak_phone': true_peak(xp)},
          'cues_true_peak': true_peak(c), 'cues': [], 'repeats': [], 'battle_events': []}
     for q in sheet['cues']:
@@ -84,7 +87,13 @@ def measure(d, name='after', write_phone=False, sfx=None):
         r['repeats'].append({'name': g['name'], 'corr': [round(v, 3) for v in cs]})
     r['holds'] = holds(x, sr, sheet.get('holds', [])); r['takes'] = takes(sfx) if sfx else []; r['dupes'] = dupes(sfx) if sfx else []
     win = lambda y, a, n=0.6: momentary_max(None, y[int(a * sr):int((a + n) * sr)], sr)
-    r['throws'] = [{'what': w, 'throw': round(win(xp, a), 1), 'hit': round(win(xp, b), 1)} for a, b, w in sheet.get('throws', [])]
+    r['throws'] = [{'what': k[2], 'throw': round(win(xp, k[0]), 1), 'hit': round(win(xp, k[1]), 1), 'stop': round(win(xp, k[3]), 1) if len(k) > 3 else None} for k in sheet.get('throws', [])]
+    r['spread'] = spread(sfx) if sfx else {}
+    r['first_blow'] = []
+    for q in sheet['cues']:
+        if q['kind'] == 'gate': r['first_blow'].append(('alone',) + blow(cp, sr, q['t'], q['t'] + 1.5))
+    ends = [e['t'] for e in sheet['battle'] if e['f'] == 'end']; gs = [e['t'] for e in sheet['battle'] if e['f'] == 'blast' and e['a'][0] >= 5 and e['a'][1] <= 25]
+    if gs: r['first_blow'].append(('battle',) + blow(xp, sr, gs[0], min(gs[0] + 1.5, ends[0] + 1.15) if ends else gs[0] + 1.5))
     ends = [e['t'] for e in sheet['battle'] if e['f'] == 'end']; g = ends[0] - 0.05 if ends else None
     if g is not None:
         r['gate_battle'] = round(win(xp, g, 1.5), 1); r['loudest_before_gate'] = round(max(win(xp, e['t'], 1.5) for e in sheet['battle'] if e['t'] < g - 1.5), 1)   # 1.5 s windows: the gate comes down over a second
@@ -92,6 +101,31 @@ def measure(d, name='after', write_phone=False, sfx=None):
         a, b = int(e['t'] * sr), int((e['t'] + 0.6) * sr)
         r['battle_events'].append({'t': e['t'], 'call': e['f'] + ('(' + ','.join(str(v) for v in e['a']) + ')'), 'full': round(momentary_max(None, x[a:b], sr), 2), 'phone': round(momentary_max(None, xp[a:b], sr), 2)})
     return r
+
+
+def env50(y, sr, a, b):
+    h = int(0.05 * sr); z = (y[int(a * sr):int(b * sr)] ** 2).mean(axis=1); n = len(z) // (h // 5) - 5
+    return np.array([10 * np.log10(z[i * h // 5:i * h // 5 + h].mean() + 1e-20) for i in range(max(1, n))])   # 50 ms RMS, 10 ms hop, dB
+
+
+def blow(y, sr, a, b):
+    """the gate: loudest 50 ms in its first 0.2 s, the loudest from 0.35 s on, the loudest after 0.2 s; times from its onset
+    (the first 10 ms step within 10 dB of its peak: battle calls land on 1/30 s frames)"""
+    e = env50(y, sr, a, b); o = int(np.argmax(e[:30] > e[:30].max() - 10))
+    return (round(float(e[o:o + 20].max()), 1), round(float(e[o + 35:].max()), 1), round(float(e[o + 20:].max()), 1))
+
+
+def spread(sfx):
+    """max momentary phone loudness of every big and body take, per pool"""
+    import glob, subprocess, tempfile
+    out = {}
+    for pool in ('big', 'body'):
+        L = []
+        for f in sorted(glob.glob(os.path.join(sfx, pool + '_*.mp3'))):
+            t = tempfile.mktemp(suffix='.wav'); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, t], check=True); x, sr = sf.read(t, always_2d=True); os.remove(t)
+            L.append(momentary_max(None, phone(np.repeat(x[:, :1], 2, 1), sr), sr) - 3.01)
+        if L: out[pool] = [round(float(v), 1) for v in L]
+    return out
 
 
 def takes(sfx):
@@ -151,7 +185,7 @@ def gate(r):
         if max(g['corr']) >= CORR_MAX: fails.append(f"{g['name']} repeats too alike (corr {max(g['corr']):.2f})")
     c = {q['name']: q for q in r['cues']}
     for q in r['cues']:
-        if q['kind'] in ('blast', 'gate') and q.get('size', 0) >= 3 and q.get('far', 0) <= 100 and q['crest300'] < CREST: fails.append(f"{q['name']}: first 300 ms crest {q['crest300']:.1f} dB < {CREST}")
+        if q['kind'] in ('blast', 'gate') and q.get('size', 0) >= 3 and q.get('far', 0) <= 100 and q['crest300'] < (CREST_GATE if q['kind'] == 'gate' else CREST): fails.append(f"{q['name']}: first 300 ms crest {q['crest300']:.1f} dB < {CREST_GATE if q['kind'] == 'gate' else CREST}")
     for h in r['holds']:
         if h['before'] - h['held'] < 15: fails.append(f"hold at {h['t']} s: held {h['held']:.1f} vs {h['before']:.1f} LUFS before (only {h['before'] - h['held']:.1f} dB down, want 15)")
     for k in r['takes']:
@@ -159,6 +193,19 @@ def gate(r):
     for k in r.get('dupes', []): fails.append('duplicate take: ' + k)
     for k in r.get('throws', []):
         if k['hit'] < k['throw']: fails.append(f"{k['what']}: the hit ({k['hit']:.1f}) is quieter than the throw ({k['throw']:.1f}) on the phone")
+    for k in r.get('throws', []):
+        if k.get('stop') is not None and k['hit'] < k['stop'] + 4: fails.append(f"{k['what']}: the hit ({k['hit']:.1f}) is not 4 dB over its stop ({k['stop']:.1f}) on the phone")
+    for p, L in r.get('spread', {}).items():
+        if max(L) - min(L) > 3: fails.append(f"{p} takes spread {max(L) - min(L):.1f} dB on the phone (want <= 3)")
+    for w, first, later, rest in r.get('first_blow', []):
+        if rest > first: fails.append(f"gate ({w}): its first blow ({first:.1f} dB, 50 ms) is not the loudest of its 1.5 s ({rest:.1f})")
+        if later > first - 3: fails.append(f"gate ({w}): the collapse from 0.35 s ({later:.1f}) is not 3 dB under the first blow ({first:.1f})")
+    lad = ['hit 4 @300 (own)', 'blast 4 @30', 'clang', 'stop', 'small']
+    cc = dict(c); stops = [c[n]['phone'] for n in ('stopped', 'stopped perfect') if n in c]; sm = [c[n]['phone'] for n in ('blast 1.6 @60', 'muzzle 0.8 @240') if n in c]
+    if stops: cc['stop'] = {'phone': max(stops)}
+    if sm: cc['small'] = {'phone': max(sm)}
+    for a, b in zip(lad, lad[1:]):
+        if a in cc and b in cc and cc[a]['phone'] < cc[b]['phone'] + 2: fails.append(f"ladder: {a} ({cc[a]['phone']:.1f}) not 2 dB over {b} ({cc[b]['phone']:.1f}) on the phone")
     if not -17 <= r['battle']['lufs_phone'] <= -14: fails.append(f"battle {r['battle']['lufs_phone']:.1f} LUFS on the phone, want -17 to -14")
     if 'gate falls' in c:
         o = max(q['phone'] for q in r['cues'] if q['name'] != 'gate falls')
@@ -182,7 +229,9 @@ if __name__ == '__main__':
     print(f"{'cue':18s} {'full':>7s} {'phone':>7s} {'delta':>6s} {'crest300':>8s}")
     for q in r['cues']: print(f"{q['name']:18s} {q['full']:7.1f} {q['phone']:7.1f} {q['delta']:+6.1f} {q['crest300']:8.1f}")
     for h in r['holds']: print(f"hold {h['t']:5.1f} s ({h['len']} s): {h['before']:.1f} LUFS before -> {h['held']:.1f} held ({h['before'] - h['held']:.1f} dB down)")
-    for k in r['throws']: print(f"throw {k['what']:24s} throw {k['throw']:6.1f}  hit {k['hit']:6.1f} LUFS phone")
+    for k in r['throws']: print(f"throw {k['what']:24s} stop {k['stop'] if k['stop'] is not None else float('nan'):6.1f}  throw {k['throw']:6.1f}  hit {k['hit']:6.1f} LUFS phone")
+    for p, L in r.get('spread', {}).items(): print(f"takes {p}: {L} (spread {max(L) - min(L):.1f} dB)")
+    for w, first, later, rest in r.get('first_blow', []): print(f"gate {w}: first blow {first:.1f}, collapse from 0.35 s {later:.1f}, after 0.2 s {rest:.1f} dB (50 ms RMS, phone)")
     if 'gate_battle' in r: print(f"battle: gate falls {r['gate_battle']:.1f}, loudest earlier event {r['loudest_before_gate']:.1f} LUFS phone")
     print('duplicates: ' + (', '.join(r['dupes']) or 'none'))
     for k in r['takes']: print(f"take {k['file']:11s} peak at {k['peak_ms']:6.1f} ms, after 0.8 s {k['second_db']:+.1f} dB")
