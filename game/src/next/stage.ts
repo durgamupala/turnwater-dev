@@ -66,6 +66,7 @@ export class Stage {
   /** a length of the bridge lets go */
   drop(i: number) { if (this.broke[i]) return; this.broke[i] = 1; this.fell[i] = 0.001; this.falls[i].visible = true; }
   /** all of it */
+  raise(i: number) { this.broke[i] = 0; this.fell[i] = 0; const f = this.falls[i]; f.visible = false; f.position.y = 0; f.rotation.set(0, 0, 0); }
   collapse() { this.sink = 0; }
   mend() { this.broke.fill(0); this.fell.fill(0); this.sink = -1; for (const f of this.falls) { f.visible = false; f.position.y = 0; f.rotation.set(0, 0, 0); } this.rig.position.y = 0; this.rig.rotation.set(0, 0, 0); this.rig.visible = true; }
   bridge(dt: number) {

@@ -10,7 +10,9 @@ export interface Body {
 }
 export type Happening =
   | { k: 'stopped'; m: Body; v0: THREE.Vector3 } | { k: 'launched'; m: Body; to: THREE.Vector3; secs: number; big: boolean } | { k: 'blast'; p: THREE.Vector3; size: number; dir?: THREE.Vector3 }
-  | { k: 'opened'; m: Body; x: number } | { k: 'pane'; i: number; dmg: number } | { k: 'hurl'; i: number; p: THREE.Vector3; power: number } | { k: 'call'; text: string } | { k: 'gate'; hp: number; hit: number } | { k: 'muzzle'; p: THREE.Vector3 } | { k: 'uproot' } | { k: 'clang'; p: THREE.Vector3 } | { k: 'perfect'; p: THREE.Vector3 } | { k: 'fizzle' } | { k: 'end'; won: boolean };
+  | { k: 'opened'; m: Body; x: number } | { k: 'pane'; i: number; dmg: number } | { k: 'hurl'; i: number; p: THREE.Vector3; power: number } | { k: 'call'; text: string } | { k: 'gate'; hp: number; hit: number } | { k: 'muzzle'; p: THREE.Vector3 } | { k: 'uproot' } | { k: 'clang'; p: THREE.Vector3 } | { k: 'perfect'; p: THREE.Vector3 } | { k: 'fizzle' } | { k: 'shield'; p: THREE.Vector3; left: number } | { k: 'end'; won: boolean };
+/** what the player has won: level 0 to 3 of each */
+export interface Perks { twin?: number; heavy?: number; quake?: number; shield?: number; mend?: number; cold?: number }
 export interface World { ground(x: number, z: number): number; rail(z: number): number; /** to the screen, in pixels; back = behind the eye */ project(p: THREE.Vector3): { x: number; y: number; back: boolean }; /** where a finger's ray meets the ground, or a far point of sky */ ray(x: number, y: number): THREE.Vector3; random?: () => number }
 export interface Stroke { x: number; y: number; ax: number; ay: number; src: Body | null; srcs: Body[]; v0: number; mass: number; to: Body | null; aim: THREE.Vector3; at: Body | null; moved: boolean; t: number; from: THREE.Vector3; over: Body | null; dwell: number; /** how ripe it was: 0.3 early, 1 late, 1.7 at the very last moment */ power: number }
 
@@ -37,6 +39,8 @@ export class Sim {
   /** in a first battle: 0 catch the train, 1 catch what falls, 2 once more; then the player has it */ lesson = 0;
   /** the thing is caught and the finger is off the glass: the next touch says where it goes */ latched = false;
   /** after a loss the same attack hits softer, a little each time */ mercy = 1; /** what their gate began with */ get gate0() { return Math.max(1, this.top0 = Math.max(this.top0, this.gate)); } private top0 = 1;
+  /** powers the player has won */ perks: Perks = {}; private shut = 0; private throws = 0; private gateHits = 0;
+  /** true once every (4 - level) times */ private nth(level: number, n: number) { return level > 0 && n % (4 - level) === 0; }
   /** how fast time runs while something is held (tap control) */ hold = 0.02;
   /** the world waits for the player's move */ waiting = false;
   /** the tower is out of the ground: only then can the first gate fall */ private thrown = false;
@@ -127,6 +131,7 @@ export class Sim {
       if (!to) { if (!isCharge) { this.say({ k: 'fizzle' }); return; } this.runV = v; this.runTo = 95; this.say({ k: 'call', text: `CHARGE!|Their run, ${kmh(v)}, given to our line` }); return; }
       const L = to === S.src ? S.srcs.filter((b) => b.how === 'hang' || (this.simple && b.how === 'still')) : [to]; L.forEach((b, i) => { const goal = aim.clone().add(L.length > 1 ? V((i - (L.length - 1) / 2) * 5, 0, (this.rand() - 0.5) * 8) : V()); if (L.length > 1) goal.y = Math.max(this.w.ground(goal.x, goal.z), aim.y - 1); b.goal = goal; b.how = 'thrown'; b.enemy = false; b.open = false; b.dead = 0; b.hang = 0; b.age = 0; b.g = 0; b.energy = E / L.length; b.share = L.length; b.cold = cold; b.heat = 0.35 + v / 320; (b as Body & { at?: Body | null }).at = at; b.v.copy(goal).sub(b.p).setLength(v); });
       if (this.simple && isCharge) { let n = 0; for (let i = 0; i < 300; i++) if (!this.fdead[i]) { this.fdead[i] = 0.001; n++; this.say({ k: 'hurl', i, p: V(this.fx[i] * 1.03, 1, this.fz[i] + 7), power: 38 }); } this.say({ k: 'blast', p: V(0, 1, to.p.z + 6), size: 3 }); this.say({ k: 'call', text: `${n} SOLDIERS THROWN BACK|` }); }
+      if (this.simple && !isCharge) this.drag(L, at ? GATE.clone() : aim, v);
       this.say({ k: 'launched', m: to, to: aim, secs: aim.distanceTo(to.p) / v, big: E > 8e6 && L.length === 1 });
     } };
   }
@@ -135,7 +140,7 @@ export class Sim {
     this.seen = this.real; this.real += dtReal; const S = this.stroke; if (S) { S.t += dtReal; S.dwell = S.over && S.over !== S.to ? S.dwell + dtReal : 0; if (S.dwell > 0.09) S.to = S.over;   // resting on another thing picks it; brushing past does not
       this.charge = this.taughtNow ? 1 : Math.max(0, this.charge - dtReal / (this.simple ? 5 : HOLD)); if (this.charge <= 0) this.go(); } else if (!this.over) this.charge = Math.min(1, this.charge + dtReal / (this.simple ? 1 : REFILL)); if (this.shot && this.real >= this.shot.at) { const f = this.shot.f; this.shot = null; f(); }
     let k = this.stroke || this.shot ? (this.simple && this.stroke ? this.hold : SLOW) : 1; this.waiting = false;
-    if (this.simple) { const q = this.threats()[0]; if (!S && !this.shot && !this.over && q) { if (this.taughtNow ? (this.lesson ? q.eta < (this.lesson < 2 ? 1.9 : 1.15) && this.charge > 0.5 : q.b.p.z > -62) : false) { k = 0; this.waiting = true; } else if (!this.taughtNow && q.eta < 1.3) k = this.easy ? 0.3 : 0.5; } }
+    if (this.simple) { const q = this.threats()[0]; if (!S && !this.shot && !this.over && q) { if (this.taughtNow ? (this.lesson ? q.eta < (this.lesson < 2 ? 1.9 : 1.15) && this.charge > 0.5 : q.b.p.z > -62) : false) { k = 0; this.waiting = true; } else if (!this.taughtNow && q.eta < 1.3) k = this.easy ? 0.3 : [0.5, 0.36, 0.25, 0.15][this.perks.cold ?? 0]; } }
     if (!this.simple && this.teach && !this.steals && !this.taught && !S) { const T = this.bodies[0]; if (T.kind === 'train' && T.p.z > -34) { k = 0.1; if (T.p.z > -12) this.taught = true; } }   // the first train waits for a first touch, once
     /* the world leans into slow motion as a blow is about to land: less once you have won */ if (!this.simple && !this.stroke && !this.shot && this.steals && this.charge > 0.5 && this.threats().some((q) => q.eta < RIPE + 0.4 && (q.b.freed ?? 0) < 2)) k = Math.min(k, this.easy ? 0.4 : 0.75);
     const want = this.over ? (this.real - this.endAt < 1.4 ? 0.32 : 1) : k * (this.stroke ? 1 : this.pace); this.slow = want < this.slow ? want : Math.min(want, this.slow + dtReal * 6); const dt = dtReal * this.slow; this.t += dt; if (!this.over && this.t >= ACROSS) { this.held = true; for (const b of [...this.bodies]) if (b.enemy && b.how === 'air' && b.kind !== 'airship' && b.kind !== 'cart') this.kill(b); this.end(true, ''); }
@@ -173,13 +178,13 @@ export class Sim {
   get stars() { return this.held ? 1 : this.over === 'won' ? 1 + (this.whole >= 8 ? 1 : 0) + ((this.simple ? this.whole === PANES : this.perfects >= 3) ? 1 : 0) : 0; }
   get whole() { let n = 0; for (const p of this.panes) if (p <= 0) n++; return n; }
   /** what each thing takes off their gate, in the tap battles */
-  private bite(b: Body) { return (({ train: 0.3, airship: 0.34, jet: 0.17, charge: 0.26, ball: 0.14, tower: 1 } as Partial<Record<Kind, number>>)[b.kind] ?? 0.15) * (b.kind === 'tower' ? (this.hold === 1 ? 0.35 : 1) : this.easy ? 0.65 : 0.24); }
+  private bite(b: Body) { return (({ train: 0.3, airship: 0.34, jet: 0.17, charge: 0.26, ball: 0.14, tower: 1 } as Partial<Record<Kind, number>>)[b.kind] ?? 0.15) * (b.kind === 'tower' ? (this.hold === 1 ? 0.35 : 1) : this.easy ? 0.65 : 0.24 * (1 + 0.25 * (this.perks.heavy ?? 0))); }
   /** a thrown thing arrives */
   private land(b: Body, p: THREE.Vector3) {
     const A = (b as Body & { at?: Body | null }).at, E = b.energy, size = Math.min(5, Math.max(0.9, Math.pow(E / 1e6, 0.33))), dir = b.v.clone().normalize(), label = `${b.kind === 'ball' ? 'Their own volley' : tons(b.mass) + ' ' + b.name} at ${kmh(b.v.length())}`;
     if (b.cold && (A?.kind === 'cart' || p.distanceTo(GATE) < 14)) { this.say({ k: 'clang', p: p.clone() }); if (b.kind === 'ball') { if (this.t - this.rang > 1) { this.rang = this.t; this.say({ k: 'call', text: 'THEY BOUNCED|Wait longer: closer is hotter' }); } this.kill(b); return; } this.say({ k: 'call', text: 'IT BOUNCED|Wait longer: closer is hotter' }); b.how = 'fall'; b.heat = 0; b.goal = null; b.p.copy(p).addScaledVector(dir, -7); b.v.set((this.rand() - 0.5) * 12, 15, 26); return; }
     if (A?.kind === 'cart' && A.how !== 'dead') { const hit = Math.min(1, Math.sqrt(E / this.wall) * 1.9); this.kill(A); this.cartAt = this.t + 5; this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 6)), size: 4.6 }); if (this.gate <= 0) this.end(true, label); else this.say({ k: 'call', text: `POWDER WAGON!|${label}` }); this.kill(b); return; }
-    if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = this.simple ? this.bite(b) / n : Math.min(1, Math.sqrt(E * n / this.wall) * 0.8 / n); this.gate = Math.max(this.simple && this.easy && !this.thrown ? 0.12 : 0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: this.simple && b.kind !== 'ball' ? 5 : Math.max(2.5, size) }); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball' && b.kind !== 'charge') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
+    if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = this.simple ? this.bite(b) / n : Math.min(1, Math.sqrt(E * n / this.wall) * 0.8 / n); this.gate = Math.max(this.simple && this.easy && !this.thrown ? 0.12 : 0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: this.simple && b.kind !== 'ball' ? 5 : Math.max(2.5, size) }); if (this.simple && !(b as Body & { twin?: boolean }).twin && b.kind !== 'ball') this.reward(); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball' && b.kind !== 'charge') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
     this.say({ k: 'blast', p: p.clone().addScaledVector(dir, -1), size, dir: V(dir.x * 0.3, 0.6, dir.z * 0.3) });
     if (A && A.how !== 'dead') {
       if (A.kind === 'airship') { if (!A.open) { A.open = true; this.say({ k: 'opened', m: A, x: 3 }); this.chip(0.12); this.say({ k: 'call', text: `AIRSHIP DOWN|${label}` }); const s = 5.6; A.how = 'air'; A.g = 2.2; A.goal = null; A.v.copy(V(6, 6, 0)).sub(A.p).divideScalar(s); A.v.y += 1.1 * s; A.heat = 0; } else { this.kill(A); this.say({ k: 'blast', p: A.p.clone(), size: 5 }); } }
@@ -188,10 +193,21 @@ export class Sim {
     else for (const g of this.guns) if (g.how === 'still' && g.p.distanceTo(p) < 6 + size * 4) { this.kill(g); this.say({ k: 'blast', p: g.p.clone(), size: 1.6 }); }
     if (this.simple && !A && p.y < 16) { const n = this.toss(p, b.mass > 5 ? 19 : 11, 16); this.say({ k: 'blast', p: p.clone().setY(2), size: 5 }); if (n > 5) this.say({ k: 'call', text: `${n} SOLDIERS DOWN|${label}` }); } else this.toss(p, 4 + size * 3.2, 9 + size * 2); if (b.mass < 5 && b.kind !== 'ball' && A && A.kind !== 'gun') { b.goal = p.clone().addScaledVector(dir, 260); (b as Body & { at?: Body | null }).at = null; b.energy *= 0.3; if (b.goal.y < 5) this.kill(b); } else this.kill(b);
   }
+  /** a good hit on the gate pays out in what you have won */
+  private reward() {
+    this.gateHits++; const P = this.perks;
+    if (P.quake) { const L = Array.from({ length: FOES }, (_, i) => i).filter((i) => !this.fdead[i]).sort((a, b) => this.fz[b] - this.fz[a]).slice(0, [0, 40, 90, 160][P.quake]); for (const i of L) { this.fdead[i] = 0.001; this.say({ k: 'hurl', i, p: V(this.fx[i] * 0.94, 1, this.fz[i] + 6), power: 24 }); } if (L.length) for (const x of [-18, 0, 18]) this.say({ k: 'blast', p: V(x, 1, this.fz[L[0]] - 4), size: 1.6 }); }
+    if (this.nth(P.mend ?? 0, this.gateHits)) { let w = -1; for (let i = 0; i < PANES; i++) if (this.panes[i] > 0 && (w < 0 || this.panes[i] > this.panes[w])) w = i; if (w >= 0) { this.panes[w] = 0; this.say({ k: 'pane', i: w, dmg: 0 }); } }
+  }
+  /** the next danger is dragged along behind a throw */
+  private drag(L: Body[], aim: THREE.Vector3, v: number) {
+    if (!this.nth(this.perks.twin ?? 0, ++this.throws)) return; const b = this.threats().find((q) => (q.b.kind === 'jet' || q.b.kind === 'train') && q.eta < 6 && !L.includes(q.b))?.b; if (!b) return;
+    this.say({ k: 'stopped', m: b, v0: b.v.clone() }); b.goal = aim.clone(); b.how = 'thrown'; b.enemy = false; b.age = 0; b.g = 0; b.dead = 0; b.hang = 0; b.heat = 0.8; (b as Body & { twin?: boolean }).twin = true; b.v.copy(aim).sub(b.p).setLength(v); this.say({ k: 'call', text: 'TWIN THROW|' });
+  }
   private toss(p: THREE.Vector3, r: number, power: number) { let n = 0; if (p.y > 16) return 0; for (let i = 0; i < FOES; i++) if (!this.fdead[i] && Math.hypot(this.fx[i] - p.x, this.fz[i] - p.z) < r) { this.fdead[i] = 0.001; this.say({ k: 'hurl', i, p: p.clone(), power }); n++; } return n; }
   /** the bridge is hit at x: n panes each side of it lose `d` */
   private strike(x: number, n: number, d = 1) {
-    if (this.over) return; if (n) n *= this.mercy; else d *= this.mercy; if (this.easy) { if (n) n *= 0.45; else d *= 0.45; }
+    if (this.over) return; if (n && this.shut < (this.perks.shield ?? 0)) { this.shut++; this.say({ k: 'shield', p: V(x, 5, 0), left: (this.perks.shield ?? 0) - this.shut }); return; } if (n) n *= this.mercy; else d *= this.mercy; if (this.easy) { if (n) n *= 0.45; else d *= 0.45; }
     const w = L_BR / PANES, c = Math.min(PANES - 1, Math.max(0, Math.floor((x + L_BR / 2) / w))), was = this.panes.slice(); let left = n === 0 ? d : n;
     // the nearest glass still standing takes it, so no hit is ever wasted on a hole
     for (let a = 0; a < PANES && left > 0.01; a++) for (const i of a ? [c - a, c + a] : [c]) if (i >= 0 && i < PANES && this.panes[i] < 1 && left > 0.01) { const q = Math.min(left, 1 - this.panes[i]); this.panes[i] += q; left -= q; if (this.panes[i] > 0.94) this.panes[i] = 1; if (n === 0) left = 0; }
