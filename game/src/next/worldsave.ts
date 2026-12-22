@@ -6,7 +6,7 @@ export type Road = 'rail' | 'powder' | 'air';
 export interface Save { built: Site[]; road: Road | null; day: number; cards: string[]; /** date of the last dawn attack you held, and how many days running */ dawn?: string; streak?: number; /** invented overnight, not yet seen rising */ fresh?: Site[] }
 export const FROM: Record<string, Site> = { train: 'rail', ball: 'foundry', cannon: 'battery', volley: 'foundry', bombs: 'foundry', jet: 'airfield', charge: 'barracks', airship: 'mast', tower: 'watch' };
 export const SAY: Record<Site, [string, string]> = {
-  town: ['YOUR PEOPLE', 'BEHIND THE GLASS'], wall: ['', ''], rail: ['THE TRAIN YOU STOPPED', 'BECAME A RAIL LINE'], foundry: ['THE SHELLS YOU STOPPED', 'BECAME A FOUNDRY'],
+  town: ['YOUR PEOPLE', 'YOUR TOWN'], wall: ['', ''], rail: ['THE TRAIN YOU STOPPED', 'BECAME A RAIL LINE'], foundry: ['THE SHELLS YOU STOPPED', 'BECAME A FOUNDRY'],
   airfield: ['THE JET YOU STOPPED', 'BECAME AN AIRFIELD'], barracks: ['THE CHARGE YOU STOPPED', 'BECAME YOUR BARRACKS'], mast: ['THE AIRSHIP YOU DROPPED', 'BECAME A MOORING MAST'],
   watch: ['THE TOWER YOU THREW', 'BECAME A WATCHTOWER'], armoured: ['YOUR PEOPLE INVENTED', 'THE ARMOURED TRAIN'], battery: ['YOUR PEOPLE INVENTED', 'THE RIFLE BATTERY'], jets2: ['YOUR PEOPLE INVENTED', 'THEIR OWN JETS'],
 };
