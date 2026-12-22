@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Impostor } from './impostor';
+import { FilmImpostor } from './litimpostor';
 import type { Sky } from '../look';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -120,7 +121,7 @@ async function loadVariants(name: string, foliage = 0, sw?: Sway): Promise<Varia
 
 class Layer {
   meshes: { im: THREE.InstancedMesh; v: number; lod: number; part: Part }[] = [];
-  imps: Impostor[] = []; impDist = Infinity;   // trees: beyond impDist each variant is its baked impostor
+  imps: (Impostor | FilmImpostor)[] = []; impDist = Infinity;   // trees: beyond impDist each variant is its baked impostor
   tiles = new Map<string, Inst[]>(); tile = TILE; last = new THREE.Vector3(1e9, 0, 0);
   constructor(public name: string, public variants: Variant[], cap: number, public radius: number, public lod0: number, group: THREE.Group, shadow: boolean) {
     variants.forEach((vr, vi) => ([vr.lod0, vr.lod1] as Part[][]).forEach((parts, lod) => parts.forEach((part) => {
@@ -153,7 +154,7 @@ export interface TreeOpts { reach: number; k: number; tile: number; cover?: (x: 
 
 export class Scatter {
   clear: { x: number; z: number; r: number }[] = []; // trampled ground (camps, paths): only moss, stones and debris stay
-  group = new THREE.Group(); imps: Impostor[] = []; layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = [];
+  group = new THREE.Group(); imps: (Impostor | FilmImpostor)[] = []; layers: { L: Layer; rule: Rule | null; tree?: boolean }[] = [];
   light(sky: Sky) { for (const p of this.imps) p.light(sky); } private last = new THREE.Vector3(1e9, 0, 0);
   constructor(private terrain: Terrain, private opts: ScatterOpts) {}
   static async load(terrain: Terrain, opts: ScatterOpts = { quality: 1 }) {
@@ -199,7 +200,7 @@ export class Scatter {
         // impostor cap: one tree per 180 m2 everywhere (woods cover ~1/4 of the region); wide reaches: ~45% cover at the
         // chapter's density (the matrices of a 1.4 km disc at full cover would be ~30 MB)
         const capI = TO ? Math.ceil(Math.PI * R * R * 0.45 / (key === 'woods' ? 45 : 70) * TO.k / names.length / vs.length) + 16 : Math.ceil(Math.PI * R * R / 180 * 1.3 / vs.length) + 16;
-        if (imp) { L.impDist = impD; for (const v of vs) { const p = Impostor.bake(opts.renderer!, v.lod0, capI); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
+        if (imp) { L.impDist = impD; const film = /tree/.test(new URLSearchParams(location.search).get('film') ?? '') && n.endsWith('_tree'); for (const v of vs) { const p = film ? await FilmImpostor.load(n.replace('_tree', '_v0'), capI, { shadow: false, steps: 0, exactDepth: false }) : Impostor.bake(opts.renderer!, v.lod0, capI); L.imps.push(p); s.group.add(p.mesh); s.imps.push(p); } }
       }
     }
     return s;
