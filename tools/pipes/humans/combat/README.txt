@@ -1,5 +1,5 @@
-tribe_combat v4, 22 Dec. Shared UE-named skeleton, faces +Z, 60 fps, no finger tracks. Every one-shot starts and ends in the same stance (Ready); GetUp starts on Fall's last frame.
-Files: tribe_combat_v4.glb = clips for the game, root still. tribe_combat_v4.json = timing, sources and root paths. tribe_combat_v4_review.glb = t_man4 skinned, axe in hand, all clips on his armature, WITH root travel on the root node for the dodges and Stagger.
+tribe_combat v5, 22 Dec. Shared UE-named skeleton, faces +Z, 60 fps, no finger tracks. Every one-shot starts and ends in the same stance (Ready); GetUp starts on Fall's last frame.
+Files: tribe_combat_v5.glb = clips for the game, root still. tribe_combat_v5.json = timing, sources and root paths. tribe_combat_v5_review.glb = t_man4 skinned, axe in hand, all clips on his armature, WITH root travel on the root node for the dodges and Stagger.
 
 Sources: Chop, Dodge_L, Dodge_R, Dodge_F, Dodge_B, HitReact, Throw, Stagger and Ready are keyed by hand, our own work. Fall, GetUp and the legs and trunk of Run and Sprint are CMU motion capture.
 CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (BVH conversion from github.com/una-dinosauria/cmu-mocap): free for all uses including commercial products; the raw data may not be resold.
@@ -20,7 +20,7 @@ Sprint        37  0.608  127_08    run, one stride cycle; arms keyed  {'loop': T
 Ready          7    0.1  none      keyed by hand on the skeleton, no motion capture  
 
 Self-check on t_man4, not a fresh review. hit = deepest contact in cm @ second; slide = cm of planted-foot drift, with the root moving on its path:
-Chop      {"hinge": 0.0, "hit": {"l": [1.1, 0.18], "r": [4.8, 0.03]}, "floor": -0.5, "root": 0.13, "step": [130.8, "upperarm_r", 0.03], "slide": 1.0}
+Chop      {"hinge": 0.0, "hit": {"l": [1.5, 0.17], "r": [1.6, 0.03]}, "floor": -0.5, "root": 0.06, "step": [118.3, "upperarm_r", 0.02], "slide": 1.1}
 HitReact  {"hinge": 0.0, "hit": {"l": [1.1, 0.18], "r": [2.4, 0.05]}, "floor": -0.8, "root": 0.23, "step": [30.4, "upperarm_l", 0.02], "slide": 0.6}
 Stagger   {"hinge": 0.0, "hit": {"l": [3.3, 0.1], "r": [1.5, 0.23], "stone": [0.1, 0.48]}, "floor": -2.8, "root": 0.14, "step": [18.4, "upperarm_l", 0.03], "slide": 2.2}
 Throw     {"hinge": 0.0, "hit": {"l": [1.4, 1.17], "r": [3.2, 0.38]}, "floor": 0.0, "root": 0.11, "step": [20.7, "upperarm_r", 0.87], "slide": 0.0}
@@ -45,10 +45,10 @@ Playing them in the game:
 - Chop lands at 0.14 s, active to 0.38, recovered by 0.60. Dodge active to 0.28, recovered by 0.467. Throw lets go at 0.90, recovered by 1.30.
 - Run timeScale = speed / 3.59, Sprint = speed / 4.58. Crossfade about 0.05 s into Chop and the dodges, 0.1 s elsewhere.
 
-Changed from v3: Dodge_F and Dodge_B are new, keyed to the same dash. HitReact is shorter (0.40 s) and bigger: shoulder knocked back, trunk whips and tips, arms fly out. Everything else is the same as v3.
+Changed from v4: Chop raises over the right shoulder and comes down the same side, at waist height in front by 0.133 s; left arm guards low
 Throw: the axe is only in the hand of the review copy. In the fight this clip belongs to the Hollow thrower, whose stone shard the game spawns at the 0.90 s release.
 
-Known: Chop raises the axe in 3 frames to land by 0.14 s, and the upper arm brushes the chest for one or two of them (4.8 cm at 0.03 s). Fall's feet drift 25 cm as they kick out, GetUp's 25 cm as he gathers them.
+Known: Chop raises the axe in 3 frames to land by 0.14 s, and the upper arm brushes the chest for one or two of them (1.6 cm at 0.03 s). Fall's feet drift 25 cm as they kick out, GetUp's 25 cm as he gathers them.
 
 Rebuild: mkdir cmu; bash get.sh 90_18 111_07 09_02 127_08
 python3 build.py cmu SKELETON.glb BODY_PLAIN.glb AXE_PLAIN.glb grip_man4.json combat.glb   (plain = without meshopt; keys.py holds the hand-keyed moves)
