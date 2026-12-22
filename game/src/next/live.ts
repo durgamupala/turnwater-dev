@@ -48,7 +48,10 @@ function next(): string | null { if (home.dusk > 0.5 && !rides.cur && !(home.day
 // ---------- joining it to the rest of the day (day.html): events out, one goal in ----------
 export type DayEvent = 'out' | 'in' | 'arrive' | 'sleep' | 'wake'; const ears = new Map<DayEvent, Set<(x?: unknown) => void>>(); const tell = (e: DayEvent, x?: unknown) => ears.get(e)?.forEach((f) => f(x));
 /** said once the first pictures are up, however long the phone took to get there */ const hello = (w: string, sec: number) => { let n = 3; const f = () => { if (n-- > 0) requestAnimationFrame(f); else hud.say(w, sec); }; f(); };
-const flock: THREE.Object3D[] = []; let flockT = 0; let quick = false, told: { news: string } | null = null; let goal: { say: string; p: THREE.Vector3; r: number; way: [number, number][] } | null = null, wasIn = true, on = true;
+const flock: THREE.Object3D[] = []; let flockT = 0, wing = false;
+/** the train and the plane arrive after the house does: whatever today asks of them is done when they are here */
+function waiting() { const T = rides.all.find((r) => r.k.id === 'train'); if (T && goal) T.take(goal.way === TO_TRAIN); const P = rides.all.find((r) => r.k.id === 'plane')?.o; if (wing && P && !flock.length) { for (let i = 0; i < 2; i++) { const o = P.clone(); o.visible = false; scene.add(o); flock.push(o); } flockT = 0; } }
+ let quick = false, told: { news: string } | null = null; let goal: { say: string; p: THREE.Vector3; r: number; way: [number, number][] } | null = null, wasIn = true, on = true;
 const goalUse: Use = { id: 'goal', say: () => goal!.say, p: () => goal!.p, near: 0, far: 600, on: () => !!goal && !!rides.cur, run: async () => { /* it only points the way */ } };
 function joined() { const inn = Home.inside(me.feet.x, me.feet.z); if (inn !== wasIn && !acting) { wasIn = inn; tell(inn ? 'in' : 'out'); } if (goal) { const p = rides.cur ? rides.cur.o.position : me.feet; if (Math.hypot(p.x - goal.p.x, p.z - goal.p.z) < goal.r) { const by = rides.cur?.k.id ?? 'foot'; goal = null; tell('arrive', by); } } }
 // ---------- the evening: the radio says what comes at dawn, and the window shows it ----------
@@ -75,7 +78,7 @@ async function start() {
   home.sleep = async () => { await me.tw(1.6, (k) => hud.fade(k)); home.on.radio = false; snd.loop('radio', 0); const made = overnight(); tell('sleep', made); garden.grow(); heard = looked = false; home.morning(); home.on.fire = true; home.clock = 6 * 3600 + 42 * 60; home.day.slept++; rides.reset(); for (const r of rides.all) r.far = 0; tried.clear(); lateK = 0; setMood(MOOD.morning, home); await me.wait(1.2); snd.play('chime'); await me.tw(2.2, (k) => hud.fade(1 - k)); hud.say(made ? 'Overnight, your people built something new.' : 'Good morning.', 4); tell('wake', made); };
   tick(0.016); hud.load(1); (window as unknown as { __ready?: () => void }).__ready?.(); (window as unknown as { __ok: boolean }).__ok = true; if (!q.has('manual')) raf = requestAnimationFrame(loop);
   // the car, the train and the plane wait outside: they arrive while you make breakfast
-  void rides.load(['car', 'train', 'plane']).then(() => { uses.push(...rides.uses().filter((u) => !uses.some((x) => x.id === u.id))); (window as unknown as { __all: boolean }).__all = true; }).catch((e) => console.warn(e));
+  void rides.load(['car', 'train', 'plane']).then(() => { uses.push(...rides.uses().filter((u) => !uses.some((x) => x.id === u.id))); waiting(); (window as unknown as { __all: boolean }).__all = true; }).catch((e) => console.warn(e));
   if (!q.has('shot')) hud.say('Good morning. Breakfast?', 4); tufting = tufts;
 }
 let tufting: Tufts | null = null, last = 0; let slow = 0, fast = 0; /** a phone that cannot keep up gets fewer pixels, never fewer frames */
@@ -122,11 +125,11 @@ export const day = {
   },
   hide() { on = false; cancelAnimationFrame(raf); hud.pad = { l: false, r: false, go: false, no: false, up: false, dn: false }; hud.root.style.display = cv.style.display = 'none'; snd.hold(true); },
   /** the biplanes your people made pass the clock tower, in sight of the window you wake at */
-  flyers() { const src = rides.all.find((r) => r.k.id === 'plane')?.o; if (!src || flock.length) return; for (let i = 0; i < 2; i++) { const o = src.clone(); o.visible = false; scene.add(o); flock.push(o); } flockT = 0; },
+  flyers() { wing = true; waiting(); },
   /** breakfast was eaten this morning */
   get ate() { return home.day.eggs === 6; },
   /** a gold dot to ride to; 'arrive' is told once, with the ride's name, inside r metres */
-  goal(say: string, x: number, z: number, r = 24, road: 'tower' | 'train' = 'tower') { goal = { say, p: V(x, groundAt(x, z) + (road === 'train' ? 4 : 9), z), r, way: road === 'train' ? TO_TRAIN : STREET }; const T = rides.all.find((q) => q.k.id === 'train'); if (T) { T.take(road === 'train'); } },
+  goal(say: string, x: number, z: number, r = 24, road: 'tower' | 'train' = 'tower') { goal = { say, p: V(x, groundAt(x, z) + (road === 'train' ? 4 : 9), z), r, way: road === 'train' ? TO_TRAIN : STREET }; waiting(); },
   on(e: DayEvent, f: (x?: unknown) => void) { if (!ears.has(e)) ears.set(e, new Set()); ears.get(e)!.add(f); return () => ears.get(e)!.delete(f); },
 };
 (window as unknown as { __live: Record<string, unknown> }).__live.day = day; day.ready = start(); day.ready.catch((e) => { console.error(e); hud.fail('The house did not load. Check your connection and try again.'); });
