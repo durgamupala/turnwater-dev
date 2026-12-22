@@ -11,7 +11,7 @@ soil stand only near the places where the item touches the ground; each blade ta
 
 Keys on top of photo_scene's: place (PLACES below), view (panorama column in the middle of the picture, 0-360 degrees from its
 left edge; default is the place's first), sky_rot (used instead of view when given), hdri (any Poly Haven panorama with a flat
-near ground, when no place is given), grass / litter / stones (multipliers of the place's amounts, 0 is none), blade (m, blade
+near ground, when no place is given; on bare earth or gravel also set "grass":0.05, or blades of earth colour appear), grass / litter / stones (multipliers of the place's amounts, 0 is none), blade (m, blade
 length), rim (m, height of the pushed-up soil), spread (m, how far the 3D growth reaches from the contact), sink (m),
 blade_gain (brightness of the blades against the photo's grass), hide (list of name parts: leaves out the model's own patch of ground, such as ["ground_bank","foot_grass"], where the photo's takes over).
 """
