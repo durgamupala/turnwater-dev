@@ -24,7 +24,7 @@ _P=np.array(_img.pixels[:],np.float32).reshape(_H,_W,4)[...,:3]@np.array([.2126,
 best=None
 for f in bm.faces:
   c_=o.matrix_world@f.calc_center_median()
-  if 1.42<c_.z<1.50 and c_.y>0.0:
+  if E('FZLO','1.42')<c_.z<E('FZHI','1.50') and c_.y>0.0:
     u_=f.loops[0][uvl].uv; x_=min(_W-1,int(u_.x*_W)); y_=min(_H-1,int(u_.y*_H)); w_=_P[max(0,y_-6):y_+6,max(0,x_-6):x_+6]
     sc_=abs(float(w_.mean())-E('FILLLUM','0.10'))+float(w_.std())
     if best is None or sc_<best[0]: best=(sc_,u_.copy())
@@ -43,13 +43,20 @@ lv=np.zeros(len(X)); c=np.zeros(len(X)); np.add.at(lv,vi,L[yi,xi]); np.add.at(c,
 hc=Xw[Xw[:,2]>Xw[:,2].max()-0.17].mean(0)
 d=Xw-hc; fr=-d[:,1]/np.maximum(np.hypot(d[:,0],d[:,1]),1e-6)
 face=(fr>E('FACEF','0.55'))&(Xw[:,2]<Xw[:,2].max()-E('FACETOP','0.05'))
-hair=(lv<E('LTH','0.32'))&(Xw[:,2]>E('ZMIN','1.34'))&~face
+if E('GREY','0')>0:
+  # grey/white hair (player man HSR0040-074): hair = low-saturation texels (skin sat ~0.3+), not too dark (collar/shadow)
+  Pc=ndimage.uniform_filter(P,(int(E('BLUR','9')),int(E('BLUR','9')),1)); mx=Pc.max(2); sat=(mx-Pc.min(2))/np.maximum(mx,1e-4)
+  sv=np.zeros(len(X)); np.add.at(sv,vi,sat[yi,xi]); sv/=np.maximum(c,1)
+  hair=(sv<E('SATH','0.2'))&(lv>E('LMIN','0.10'))&(Xw[:,2]>E('ZMIN','1.34'))&~face
+else:
+  hair=(lv<E('LTH','0.32'))&(Xw[:,2]>E('ZMIN','1.34'))&~face
 # welded position keys (glTF splits verts on UV seams)
 key=np.unique(np.round(Xw/0.0004).astype(np.int64),axis=0,return_inverse=True)[1].ravel()
 def weld(v):
   s=np.zeros(key.max()+1); n=np.zeros(key.max()+1); np.add.at(s,key,v); np.add.at(n,key,1); return (s/np.maximum(n,1))[key]
 hw=weld(hair.astype(float))
-T=E('T','0.14'); g=np.where(hw>0.5,np.clip((T/np.maximum(lv,1e-3))**2.2,E('GMIN','0.15'),1.0),1.0)   # texture lum is sRGB, the COLOR_0 multiply is linear; g=weld(g)
+T=E('T','0.14'); g=np.where(hw>0.5,np.clip((T/np.maximum(lv,1e-3))**2.2,E('GMIN','0.15'),1.0),1.0)   # texture lum is sRGB, the COLOR_0 multiply is linear
+g=weld(g)
 ed=np.array([e.vertices[:] for e in me.edges])
 for _ in range(int(E('FEATHER','4'))):
   acc=g.copy(); n=np.ones_like(g); np.add.at(acc,ed[:,0],g[ed[:,1]]); np.add.at(acc,ed[:,1],g[ed[:,0]]); np.add.at(n,ed[:,0],1); np.add.at(n,ed[:,1],1); g=weld(acc/n)
@@ -75,6 +82,21 @@ if E('HMAT','1')>0:
   fh=np.array([hw[list(p.vertices)].mean()>0.5 for p in me.polygons])
   mi=np.array([p.material_index for p in me.polygons]); mi[fh]=hi; me.polygons.foreach_set('material_index',mi)
 bpy.context.view_layer.objects.active=o; o.select_set(True)
+if E('DENT','0')>0:
+  # crown pits (scan dents that self-shadow black at 3.6 m): hair verts pushed out radially to a heavily smoothed envelope
+  Mn=np.array(o.matrix_world); Mni=np.linalg.inv(Mn); Xc=np.array([v.co for v in me.vertices]); Xcw=(np.c_[Xc,np.ones(len(Xc))]@Mn.T)[:,:3]
+  ed_=np.array([e.vertices[:] for e in me.edges]); Ys=Xcw.copy()
+  for _ in range(int(E('DENTIT','40'))):
+    a_=Ys.copy(); n_=np.ones(len(Ys)); np.add.at(a_,ed_[:,0],Ys[ed_[:,1]]); np.add.at(a_,ed_[:,1],Ys[ed_[:,0]]); np.add.at(n_,ed_[:,0],1); np.add.at(n_,ed_[:,1],1); Ys=a_/n_[:,None]
+  d0=Xcw-hc; r0=np.linalg.norm(d0,axis=1)
+  if E('DENTENV','1')>0:   # envelope = high percentile of radius among hair verts in a small cone (Laplacian shrink hid the pits)
+    from scipy.spatial import cKDTree as _K2
+    hm_=hw>0.5; u_=d0/np.maximum(r0,1e-6)[:,None]; kd2=_K2(u_[hm_]); rh=r0[hm_]
+    rs=np.array([np.percentile(rh[kd2.query_ball_point(u_[i],E('DENTANG','0.12'))],E('DENTPCT','80')) if hm_[i] else r0[i] for i in range(len(r0))])
+  else: rs=np.linalg.norm(Ys-hc,axis=1)
+  dep=np.clip(rs-r0-E('DENTTOL','0.002'),0,E('DENTMAX','0.02'))*(hw>0.5)
+  Xn=Xcw+d0/np.maximum(r0,1e-6)[:,None]*dep[:,None]; me.vertices.foreach_set('co',((np.c_[Xn,np.ones(len(Xn))]@Mni.T)[:,:3]).ravel()); me.update()
+  print('DENT verts pushed',int((dep>0.001).sum()),'max mm',round(float(dep.max()*1000),1))
 if E('NSM','10')>0:
   vg=o.vertex_groups.new(name='hs'); w=hw.copy()
   for _ in range(2):
@@ -87,5 +109,19 @@ except Exception as ex: print('CLR',ex)
 for p in me.polygons: p.use_smooth=True
 for z0 in np.arange(1.50,1.64,0.02):
   m_=(Xw[:,2]>=z0)&(Xw[:,2]<z0+0.02)&(d[:,1]>0.02); print('Z',round(z0,2),'lv',np.median(lv[m_]).round(3) if m_.any() else '-','g',np.median(g[m_]).round(2) if m_.any() else '-','hair',hw[m_].mean().round(2) if m_.any() else '-')
+if E('DARKFIX','0')>0:
+  # dark baked-shadow texels in the hair pits / ragged nape: those faces take the UVs of the nearest good hair face (geometry kept)
+  from scipy.spatial import cKDTree as _KD
+  Mn=np.array(o.matrix_world); uvd=me.uv_layers.active.data
+  pc=np.array([(Mn@np.r_[p_.center,1])[:3] for p_ in me.polygons])
+  pl=np.array([L[min(H-1,int(np.mean([uvd[li].uv[1] for li in p_.loop_indices])*H)),min(W-1,int(np.mean([uvd[li].uv[0] for li in p_.loop_indices])*W))] for p_ in me.polygons])
+  hv_=np.array([hw[list(p_.vertices)].mean()>0.5 for p_ in me.polygons]) if len(hw)==len(me.vertices) else np.zeros(len(pc),bool)
+  dd=pc-hc; napez=(dd[:,1]>0.0)&(pc[:,2]>E('ZNAPE','1.52'))&(pc[:,2]<E('ZMIN','1.34'))
+  med=np.median(pl[hv_]); good=hv_&(pl>E('DFGOOD','0.8')*med); bad=(hv_|napez)&(pl<E('DFK','0.6')*med)
+  kd_=_KD(pc[good]); gi_=np.nonzero(good)[0]
+  for i in np.nonzero(bad)[0]:
+    j=gi_[kd_.query(pc[i],k=3)[1]]; srcuv=[np.mean([uvd[li].uv[:] for li in me.polygons[jj].loop_indices],0) for jj in j]
+    for k_,li in enumerate(me.polygons[i].loop_indices): uvd[li].uv=srcuv[k_%3]
+  print('DARKFIX faces',int(bad.sum()),'median',round(float(med),3))
 print('JADEHAIR hair verts',int((hw>0.5).sum()),'gain p10/50/90',np.percentile(g[hw>0.5],[10,50,90]).round(2),'hair faces',int(fh.sum()))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True)
