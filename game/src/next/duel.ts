@@ -33,7 +33,7 @@ export class Duel {
       c.addEventListener('pointerdown', (e) => { e.preventDefault(); if (strike.send(k)) { c.style.transform = 'scale(.92)'; setTimeout(() => { c.style.transform = ''; }, 120); say.style.opacity = '0'; } else c.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 160); }); row.append(c); return { k, c };
     });
     b.append(say, pips, row); document.body.append(b);
-    this.tick = () => { const e = strike.energy; P.forEach((q, i) => { q.style.width = `${Math.max(0, Math.min(1, e - i)) * 100}%`; }); const pulse = first && !strike.sent ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0; for (const { k, c } of C) { const on = strike.can(k), w = strike.busy(k) ? 'ON THE WAY' : WORD[k], t = c.querySelector('.w') as HTMLElement; if (t.textContent !== w) { t.textContent = w; t.style.fontSize = w === WORD[k] ? '17px' : '13px'; } c.style.opacity = on ? '1' : '0.45'; c.style.boxShadow = on ? `0 0 0 ${2 + (k === 'jet' ? pulse * 4 : 0)}px ${GOLD}` : 'none'; } };
+    this.tick = () => { const e = strike.energy; P.forEach((q, i) => { q.style.width = `${Math.max(0, Math.min(1, e - i)) * 100}%`; }); const pulse = first && !strike.sent ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0; for (const { k, c } of C) { const on = strike.can(k), w = strike.busy(k) ? k === 'charge' ? 'RUNNING' : 'FALLING' : WORD[k], t = c.querySelector('.w') as HTMLElement; if (t.textContent !== w) { t.textContent = w; t.style.fontSize = w === WORD[k] ? '17px' : '13px'; } c.style.opacity = on ? '1' : '0.45'; c.style.boxShadow = on ? `0 0 0 ${2 + (k === 'jet' ? pulse * 4 : 0)}px ${GOLD}` : 'none'; } };
   }
   /** called every frame while the deck is out */ tick: () => void = () => {};
   /** how it went */
