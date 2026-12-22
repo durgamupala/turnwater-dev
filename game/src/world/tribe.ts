@@ -230,7 +230,7 @@ export class Tribe {
 // clip keeps the pelvis over its feet (ground-plane drift out, height kept so sits and crouches still go down).
 // k = this body's rest pelvis height over the motion skeleton's: children get the hip heights of their own legs.
 const stripped = new Map<string, THREE.AnimationClip>();
-function fitClip(clip: THREE.AnimationClip, k: number, restFingers = false) {
+export function fitClip(clip: THREE.AnimationClip, k: number, restFingers = false) {
   const key = clip.name + '@' + k + (restFingers ? 'f' : ''); const c0 = stripped.get(key); if (c0) return c0;
   const c = clip.clone();
   // restFingers (scan-route band 21 Dec): CMU finger keys splay the fingers flat; these bodies carry a relaxed curl in

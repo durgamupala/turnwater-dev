@@ -28,6 +28,7 @@ import { GliderChapter, e5Sun, E5_SUN, E5_SITE } from '../era5/glider';
 import { widenRiver, RiverDist, e5Cover, e5TreeAt } from '../era5/valley';
 import { HiddenIdea } from '../era4/hidden';
 import { valleySound } from '../audio/scene';
+import { FightChapter } from '../fight/fight';
 import { ultra, ULTRA_Q } from '../tier';
 
 // The era I valley: real landform, the pipeline's sky and sun, scanned ground. Walk it (stick / WASD) or fly (?fly).
@@ -103,8 +104,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // Hold (time power 1): world time stops while you still move. Space / H, or press the Hold button (touch)
   const powers = new TimePowers(); const holdBtn = document.createElement('button'); holdBtn.textContent = 'Hold';
   Object.assign(holdBtn.style, { position: 'fixed', right: '28px', bottom: '28px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.7)', background: 'rgba(20,30,40,0.35)', color: '#fff', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-  const ch6q = q.get('ch') === '6';   // chapter 6 is a strategy view: no Hold, no Echo, no walking
-  if (!q.has('shot') && !r3 && !ch6q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
+  const ch6q = q.get('ch') === '6'; const f1q = q.get('ch') === 'f1';   // the Hollow Night fight has its own buttons (fight/fight.ts)   // chapter 6 is a strategy view: no Hold, no Echo, no walking
+  if (!q.has('shot') && !r3 && !ch6q && !f1q) document.body.append(holdBtn);   // Ripple and First Fires have no Hold
   // only the finger that pressed Hold lets it go: a second finger tapping a pin or a target keeps time held
   let holdId = -1; holdBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); powers.holding = true; holdId = e.pointerId; try { navigator.vibrate?.(12); } catch { /* */ } });
   const letGo = (e: PointerEvent) => { if (holdId === -1 || e.pointerId === holdId) { powers.holding = false; holdId = -1; } };
@@ -176,6 +177,8 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
     renderer.domElement.addEventListener('pointerdown', (e) => { rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); e4.pick(rc.ray); }); }
   // ?ch=e5: Era V "The Unbuilt Machine" (fly the inventor's glider; while it runs, src/era5/glider.ts owns the camera)
   const e5 = q.get('ch') === 'e5' ? await GliderChapter.load(terrain, powers, () => sky.ev, look, renderer.domElement) : null; if (e5) { scene.add(e5.group); (window as any).__e5 = e5; if (trees?.cover) e5.treeAt = e5TreeAt(trees.cover); }
+  // ?ch=f1: Season 0 rift "The Hollow Night" (fight the Hollow for the band's fire: STRIKE, FREEZE, REWIND, time loops)
+  const f1 = f1q ? await FightChapter.load(terrain, () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
@@ -184,14 +187,14 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   if (q.has('echo')) await startEcho();
   if (q.get('echo') !== '0') {
     const eb = document.createElement('button'); eb.textContent = 'ECHO'; Object.assign(eb.style, { position: 'fixed', right: '28px', bottom: '120px', width: '76px', height: '76px', borderRadius: '50%', border: '2px solid rgba(255,220,150,0.8)', background: 'rgba(40,30,10,0.35)', color: '#ffe9c0', font: '600 15px system-ui', zIndex: '5', touchAction: 'none' });
-    if (!q.has('shot') && !r3 && !ch6q) document.body.appendChild(eb);
+    if (!q.has('shot') && !r3 && !ch6q && !f1q) document.body.appendChild(eb);
     const toggle = () => { echoOn = !echoOn; if (echoOn && !echo) { eb.textContent = '…'; startEcho().then(() => { eb.textContent = 'ECHO'; }); } };
     eb.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggle(); });
     addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !fly) toggle(); }); }
   const sound = valleySound({ ch: q.get('ch') ?? '', storm, night: /night/.test(sky.time), fire: new THREE.Vector2(CAMP.x, CAMP.z), fireLevel: () => fire?.level ?? (ch8 ? Math.min(1, Math.max(0.3, (ch8.heat - 500) / 600)) : 0), waterAt: (x, z) => terrain.waterAt(x, z) - terrain.heightAt(x, z), woods: (x, z) => terrain.coverAt(x, z).woods });
   let fireFilm = false;
   function update(dtReal: number) {
-    powers.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale;
+    powers.update(dtReal); f1?.update(dtReal); look.hold = 1 - powers.scale; const dt = dtReal * powers.scale * (f1 ? f1.scale : 1);
     if ((window as any).__ready) camp?.startRest(); fitFieldCamera(camera); if (ch8) { camera.fov *= 0.6; camera.updateProjectionMatrix(); }   // watching from the dark: a long lens keeps Ama at 14 m and still fills the frame
     camp?.update(dt); tribeH?.tribe?.update(dt, camera, terrain); water?.update(dt); if (water) water.air.value = THREE.MathUtils.smoothstep(camera.position.y - terrain.heightAt(camera.position.x, camera.position.z), 18, 70);
     if (echo) { echoK += ((echoOn ? 1 : 0) - echoK) * Math.min(1, dtReal * 2.5); echo.strength = echoK; echo.update(dt); }
@@ -225,7 +228,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
       else { ch3Drive = false; const S = ch3.sites[ch3.site ?? 'plain'], st = ch3.standPoint(new THREE.Vector2(camera.position.x, camera.position.z));
         pos.set(st.x, 0, st.y); pos.y = terrain.heightAt(pos.x, pos.z) + eye;   // on foot where the orbit was, 14 m out, facing the fire
         ctl.yaw = Math.atan2(-(S.x - pos.x), -(S.z - pos.z)); ctl.pitch = -0.12; camera.position.copy(pos); camera.rotation.set(ctl.pitch, ctl.yaw, 0, 'YXZ'); } }
-    e5?.place(camera); shake(camera, dtReal);
+    e5?.place(camera); f1?.place(camera); shake(camera, dtReal);
     if (!fly) sound.update(dtReal, camera, ch3Drive ? still : e5 ? e5.still : pos, day ? day.hour : null, powers.holding, echoOn);   // no footsteps while Ripple flies the camera
     terrain.update(pos); scatter?.update(pos); grass?.update(pos); litter?.update(pos); reeds?.update(pos); scatter?.light(sky);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);

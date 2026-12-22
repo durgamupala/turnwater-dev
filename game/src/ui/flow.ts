@@ -12,8 +12,17 @@ export const STORY: Record<string, Story> = {
   highward: {
     intro: ['Veyra. The year Highward was finished.', 'Everything in this city stands on something older: a train on a cart, a jet on a paper glider.',
       'Tonight someone is cutting those threads, newest first. Only you can stop time.'],
-    next: 'ch1', done: 'Prologue complete',
+    next: 'f1', done: 'Prologue complete',
     end: () => ({ title: 'The oldest thread', body: 'The Unturner cut the thread all the others grow from: fire. Highward fell out of time, and you fell with it, nine thousand years down to the same valley.' }),
+  },
+  f1: {
+    intro: ['Nine thousand years before Highward.', 'You landed in the valley where fire began. The band has one ember, and the Unturner\u2019s Hollow want it.',
+      'They are people unmade from history. Time is your weapon.'],
+    next: 'ch1', done: 'Rift 1 complete',
+    end: (o) => { const [r, loops, secs, stars] = (o ?? 'lost-0-0-0').split('-'), n = Number(loops), grade = '\u2605'.repeat(Number(stars)) + '\u2606'.repeat(3 - Number(stars));
+      const how = `${grade}  ${Math.floor(Number(secs) / 60)}:${String(Number(secs) % 60).padStart(2, '0')}, ${n === 0 ? 'no lives lost' : `${n} ${n === 1 ? 'life' : 'lives'} looped`}. `;
+      return r === 'kept' ? { title: 'The fire held', body: how + (n ? 'Your past lives fought beside you, and the Hollow broke on all of you at once. ' : 'You held them alone. ') + 'The band never saw you, but tonight they sleep warm, and tomorrow they will try to make fire of their own.' }
+        : { title: 'The Hollow took the fire', body: how + 'The ember went out in the dark between moments. This valley faces its first winter cold. Time can still be turned: try again.' }; },
   },
   ch1: {
     intro: ['Nine thousand years before Highward.', 'The same valley. No city, no roads, no fire. Winter is coming and the band sleeps cold.',

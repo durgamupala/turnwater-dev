@@ -173,6 +173,18 @@ class Engine {
     if (e.id === 'thing_caught') { void this.sfx('power_echo', { bus: 'power', gain: 0.5 }); return; }
     if (e.id === 'copper') { void this.sfx('boom', { bus: 'power', gain: 0.55 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.7, delay: 0.3 }); return; }
     if (e.id === 'breath') { void this.sfx('gust', { gain: (e as { good?: boolean }).good ? 0.5 : 0.2 }); return; }
+    // The Hollow Night (fight/fight.ts)
+    const f: Record<string, () => void> = {
+      f_swing: () => void this.sfx('gust', { gain: 0.35, rate: 2.4, vary: true }),
+      f_hit: () => { void this.sfx('boom', { bus: 'power', gain: (e as { echo?: boolean }).echo ? 0.25 : 0.5, rate: 1.7, vary: true }); void this.sfx('flint_' + (1 + Math.floor(Math.random() * 3)), { gain: 0.7, rate: 0.6 }); },
+      f_kill: () => void this.sfx('unmake', { gain: 0.7, rate: 1.2 }), f_shatter: () => { void this.sfx('unmake', { gain: 0.9, rate: 1.6 }); void this.sfx('power_release', { bus: 'power', gain: 0.6 }); },
+      f_freeze: () => void this.sfx('power_hold', { bus: 'power', gain: 0.8 }), f_rewind: () => void this.sfx('power_echo', { bus: 'power', gain: 0.9 }),
+      f_hurt: () => void this.sfx('boom', { gain: 0.55, rate: 0.8 }), f_blow: () => void this.sfx('gust', { gain: 0.3, rate: 1.4 }),
+      f_windup: () => this.at('gust', e.x, e.y, e.z, { gain: 0.25, ref: 6 }),
+      f_loop: () => { void this.sfx('boom', { bus: 'power', gain: 0.8, rate: 0.7 }); void this.sfx('power_echo', { bus: 'power', gain: 0.9, delay: 0.3 }); },
+      f_wave: () => void this.sfx('thunder_far', { gain: 0.7 }), f_held: () => void this.sfx('fire_ignite', { bus: 'power', gain: 0.6 }),
+      f_snatch: () => void this.sfx('ui_back', { bus: 'power', gain: 0.6 }) };
+    if (f[e.id]) { f[e.id](); return; }
     if (e.id === 'fire_ignite') { void this.sfx('fire_ignite', { bus: 'power', gain: 0.7 }); return; }
     if (e.id === 'unmake' && this.unmakes++ === 0) this.drop(1.1);   // the first cut: silence, then the score lands with it
     if (e.id === 'lightning_strike') {
