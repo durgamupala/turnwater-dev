@@ -4,7 +4,7 @@ const q = new URLSearchParams(location.search), KEY = 'deadstill.world';
 export type Site = 'town' | 'wall' | 'rail' | 'foundry' | 'airfield' | 'barracks' | 'mast' | 'watch' | 'armoured' | 'battery' | 'jets2';
 export type Road = 'rail' | 'powder' | 'air';
 export interface Save { built: Site[]; road: Road | null; day: number; cards: string[]; /** invented overnight, not yet seen rising */ fresh?: Site[] }
-export const FROM: Record<string, Site> = { train: 'rail', ball: 'foundry', volley: 'foundry', bombs: 'foundry', jet: 'airfield', charge: 'barracks', airship: 'mast', tower: 'watch' };
+export const FROM: Record<string, Site> = { train: 'rail', ball: 'foundry', cannon: 'battery', volley: 'foundry', bombs: 'foundry', jet: 'airfield', charge: 'barracks', airship: 'mast', tower: 'watch' };
 export const SAY: Record<Site, [string, string]> = {
   town: ['YOUR PEOPLE', 'BEHIND THE GLASS'], wall: ['', ''], rail: ['THE TRAIN YOU STOPPED', 'BECAME A RAIL LINE'], foundry: ['THE SHELLS YOU STOPPED', 'BECAME A FOUNDRY'],
   airfield: ['THE JET YOU STOPPED', 'BECAME AN AIRFIELD'], barracks: ['THE CHARGE YOU STOPPED', 'BECAME YOUR BARRACKS'], mast: ['THE AIRSHIP YOU DROPPED', 'BECAME A MOORING MAST'],

@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { airOn, hookAir, Cine, Puffs, seeded } from './cine';
 import { wagonGeo } from './geo';
 import { Crowd } from './crowd';
+import { country, dawn } from './fields';
 import { Stage } from './stage';
 
 /* YOUR WORLD BEHIND THE GLASS (test 1: catch it, keep it, it grows).
@@ -15,8 +16,8 @@ const q = new URLSearchParams(location.search);
 import { build, ground, hC, LOOK, on, STEELM, V, WIDE } from './town';
 // ---------- the page ----------
 const cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6))), st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, s = st.scene;
-st.skyline.visible = false; cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoader()));
-{ const L = st.sun, sc = L.shadow.camera; L.target.position.set(0, 0, 220); L.position.copy(st.lightDir).multiplyScalar(-1).setY(0).normalize().multiplyScalar(-200).add(V(0, 160, 220)); sc.left = -230; sc.right = 230; sc.top = 230; sc.bottom = -230; sc.near = 10; sc.far = 700; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; }
+cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoader()));
+dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on); s.add(land.group);
 const puffs = new Puffs(1500, 1500); s.add(puffs.group);
 const FROM_SET = new Set<Site>(Object.values(FROM)), S = load(), fresh = caught().map((c) => FROM[c]).filter(Boolean); const queue: Site[] = []; const sites = new Map<Site, THREE.Object3D>();
 for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town') queue.push(k); else S.built.push(k); }
@@ -52,6 +53,8 @@ const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   air: '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
 const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = 'deadstill.html'; }); box2.append(go); };
+/** a touch moves on to the next thing that rises */
+addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
 function choose() {
   const left = ROADS.filter((r) => !S.built.includes(r.gives));
   say('', ''); const box2 = el(`position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 14px;pointer-events:auto;transition:opacity .4s`);
@@ -67,7 +70,7 @@ function choose() {
 let t = Number(q.get('t') ?? 0), phase = 0, at = 0, cur: Site | null = null, rise = 0; const camP = WIDE[0].clone(), camL = WIDE[1].clone(), tgP = V(), tgL = V(); let orbit = 0;
 const PER = 4.6, START = 1.4, cx = (k: Site) => LOOK[k][1];
 function step(dt: number) {
-  t += dt; puffs.update(dt);
+  t += dt; land.update(dt); puffs.update(dt);
   // which site is rising now
   const i = Math.floor((t - START) / PER); const want = t < START ? null : queue[i] ?? null;
   if (want !== cur) { if (cur && sites.get(cur)) sites.get(cur)!.scale.y = 1; cur = want; rise = 0; if (cur) { const o = build(cur); airOn(o); sites.set(cur, o); s.add(o); o.scale.y = 0.001; if (!S.built.includes(cur)) S.built.push(cur); if (cur === 'rail' && loco) loco.visible = true; if (cur === 'airfield' && jet) jet.visible = true; const [a, b] = SAY[cur]; say(a, b); setTop(); } else if (t >= START && !phase) { phase = 1; at = t; say('', ''); save(S); setTimeout(choose, q.has('shot') ? 0 : 900); } }
