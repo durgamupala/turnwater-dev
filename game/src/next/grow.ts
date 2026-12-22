@@ -5,20 +5,22 @@ import { airOn, hookAir, Cine, Puffs, seeded } from './cine';
 import { wagonGeo } from './geo';
 import { Crowd } from './crowd';
 import { country, dawn } from './fields';
+import { COMING, North } from './north';
 import { Stage } from './stage';
 
 /* YOUR WORLD BEHIND THE GLASS (test 1: catch it, keep it, it grows).
    What you stopped on the bridge goes home with your people and becomes part of your city. You pick the road they push next;
    overnight they invent from it, and the invention comes back to the bridge as a new card.
    Page: grow.html  ?caught=train,volley,jet  (else localStorage deadstill.caught)  ?reset  ?shot  ?t=<seconds> */
-import { caught, FROM, load, overnight, ROADS, save, SAY, type Road, type Site } from './worldsave';
+import { caught, FROM, gathering, load, overnight, ROADS, save, SAY, type Road, type Site } from './worldsave';
 const q = new URLSearchParams(location.search);
 import { build, ground, hC, LOOK, on, STEELM, V, WIDE } from './town';
 // ---------- the page ----------
 const cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6))), st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, s = st.scene;
 cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoader()));
 dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on); s.add(land.group);
-const puffs = new Puffs(1500, 1500); s.add(puffs.group);
+/* in the day the town is the valley you see from your window: no fortress, no bridge, and their camp on the north hills */ const DAY = q.has('day'); if (DAY) st.bare();
+const puffs = new Puffs(1500, 1500); s.add(puffs.group); const north = DAY ? new North(puffs) : null, foe = gathering(); if (north) { north.bring(foe.kind, foe.day); s.add(north.root); }
 const FROM_SET = new Set<Site>(Object.values(FROM)), S = load(), fresh = caught().map((c) => FROM[c]).filter(Boolean); const queue: Site[] = []; const sites = new Map<Site, THREE.Object3D>();
 for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town' && !q.has('day') /* you woke up in it this morning */) queue.push(k); else S.built.push(k); }
 overnight(S); for (const k of S.fresh ?? []) if (!queue.includes(k)) queue.push(k); S.fresh = [];
@@ -52,6 +54,7 @@ const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
   air: '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
+const DAYLINE: Record<Road, string> = { rail: 'A plated train for your station.', powder: 'Guns on the town wall.', air: 'Your own flyers over the fields.' };
 const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, q.has('day') ? 'GOOD MORNING' : 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = q.has('day') ? 'day.html' : 'deadstill.html'; }); box2.append(go); };
 /** a touch moves on to the next thing that rises */
 addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
@@ -61,22 +64,24 @@ function choose() {
   if (!left.length) { back(box2); ui.append(box2); return; }   // every road is walked: just the way back
   box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, q.has('day') ? 'They work on it all day. You will see it tomorrow at dawn.' : 'They invent overnight. You get it when you next strike back.'));
   const row = el('display:flex;gap:8px'); box2.append(row); ui.append(box2);
-  for (const r of left) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${r.line}</div>`, 'button');
+  for (const r of left) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${DAY && r.k === 'air' ? 'BIPLANES' : r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${DAY ? DAYLINE[r.k] : r.line}</div>`, 'button');
     c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, q.has('day') ? 'THEY START TODAY' : 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, q.has('day') ? 'Look for it from your window tomorrow.' : 'It will be ready when you next strike back.')); back(box2); });
     row.append(c); }
 }
 
 // ---------- the time-lapse ----------
-let t = Number(q.get('t') ?? 0), phase = 0, at = 0, cur: Site | null = null, rise = 0; const camP = WIDE[0].clone(), camL = WIDE[1].clone(), tgP = V(), tgL = V(); let orbit = 0;
+/** by day every site is watched from the town's side, with the fields and the hills behind it */
+const view = (k: Site): [THREE.Vector3, THREE.Vector3] => { const [p, l] = LOOK[k]; return DAY ? [V(l.x + (p.x - l.x) * 0.8, p.y * 0.9, Math.max(48, l.z - (p.z - l.z) * 0.75)), l] : [p, l]; }, HOMEWARD: [THREE.Vector3, THREE.Vector3] = DAY ? [V(52, 78, 62), V(-42, 0, 300)] : WIDE;
+let t = Number(q.get('t') ?? 0), phase = 0, at = 0, cur: Site | null = null, rise = 0; const camP = HOMEWARD[0].clone(), camL = HOMEWARD[1].clone(), tgP = V(), tgL = V(); let orbit = 0;
 const PER = 4.6, START = 1.4, cx = (k: Site) => LOOK[k][1];
 function step(dt: number) {
-  t += dt; land.update(dt); puffs.update(dt);
+  t += dt; land.update(dt); north?.update(dt, 0, innerHeight * 0.9); puffs.update(dt);
   // which site is rising now
   const i = Math.floor((t - START) / PER); const want = t < START ? null : queue[i] ?? null;
-  if (want !== cur) { if (cur && sites.get(cur)) sites.get(cur)!.scale.y = 1; cur = want; rise = 0; if (cur) { const o = build(cur); airOn(o); sites.set(cur, o); s.add(o); o.scale.y = 0.001; if (!S.built.includes(cur)) S.built.push(cur); if (cur === 'rail' && loco) loco.visible = true; if (cur === 'airfield' && jet) jet.visible = true; const [a, b] = SAY[cur]; say(a, b); setTop(); } else if (t >= START && !phase) { phase = 1; at = t; say('', ''); save(S); setTimeout(choose, q.has('shot') ? 0 : 900); } }
+  if (want !== cur) { if (cur && sites.get(cur)) sites.get(cur)!.scale.y = 1; cur = want; rise = 0; if (cur) { const o = build(cur); airOn(o); sites.set(cur, o); s.add(o); o.scale.y = 0.001; if (!S.built.includes(cur)) S.built.push(cur); if (cur === 'rail' && loco) loco.visible = true; if (cur === 'airfield' && jet) jet.visible = true; const [a, b] = DAY && cur === 'jets2' ? ['YOUR PEOPLE INVENTED', 'THEIR OWN FLYERS'] : SAY[cur]; say(a, b); setTop(); } else if (t >= START && !phase) { phase = 1; at = t; if (DAY) say(COMING[foe.kind].short.replace(' at dawn', '') + ' on the north hills', 'THEIR CAMP HAS GROWN'); else say('', ''); save(S); setTimeout(choose, q.has('shot') ? 0 : DAY ? 3200 : 900); } }
   if (cur) { rise = Math.min(1, rise + dt / 2.4); const o = sites.get(cur)!, e = 1 - Math.pow(1 - rise, 3); o.scale.y = Math.max(0.001, e); const c = cx(cur); if (rise < 0.8) for (let n = 0; n < 2; n++) puffs.add({ p: c.clone().add(V((Math.random() - 0.5) * 50, 0.5, (Math.random() - 0.5) * 36)).setY(on(c.x, c.z) + 0.5), v: V((Math.random() - 0.5) * 2, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 2), life: 1.6 + Math.random() * 1.6, size: 2.5 + Math.random() * 4, grow: 2, col: new THREE.Color(0.24, 0.185, 0.135), a: 0.24 }); }
   // the camera: to each new site, then wide and slowly round
-  if (cur) { tgP.copy(LOOK[cur][0]); tgL.copy(LOOK[cur][1]); } else { orbit += dt * 0.025; tgP.copy(WIDE[0]).sub(WIDE[1]).applyAxisAngle(V(0, 1, 0), Math.sin(orbit) * 0.25).add(WIDE[1]); tgL.copy(WIDE[1]); }
+  if (cur) { tgP.copy(view(cur)[0]); tgL.copy(view(cur)[1]); } else { orbit += dt * 0.025; tgP.copy(HOMEWARD[0]).sub(HOMEWARD[1]).applyAxisAngle(V(0, 1, 0), Math.sin(orbit) * (DAY ? 0.1 : 0.25)).add(HOMEWARD[1]); tgL.copy(HOMEWARD[1]); }
   const k = 1 - Math.exp(-dt * (cur ? 1.6 : 0.8)); camP.lerp(tgP, k); camL.lerp(tgL, k); cam.position.copy(camP); cam.lookAt(camL);
   // smoke from the foundry
   if (S.built.includes('foundry') && Math.random() < dt * 30) { const i2 = Math.floor(Math.random() * 3), x = -128 + i2 * 16, y = on(-112, 150) + 39 * (sites.get('foundry')?.scale.y ?? 1); puffs.add({ p: V(x, y, 142), v: V(1.5 + Math.random(), 3 + Math.random() * 2, -0.5), life: 9, size: 4, grow: 5, col: new THREE.Color(0.07, 0.065, 0.06), a: 0.55, up: 0.4 }); if (Math.random() < 0.3) puffs.add({ p: V(x, y + 0.5, 142), v: V(0, 4, 0), life: 0.6, size: 1.6, col: new THREE.Color(5, 2, 0.6), kind: 1 }); }

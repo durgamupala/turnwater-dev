@@ -11,7 +11,7 @@ import { Rides } from './rides';
 import { groundAt, land, STREET, Tufts } from './place';
 import { COMING, North } from './north';
 import { HOME } from './town';
-import { dawnToday, overnight } from './worldsave';
+import { dawnToday, gathering, overnight } from './worldsave';
 
 /* A day at home, in first person: tap the floor to walk, tap a dot to use the thing, drag to look round.
    ?shot keeps the picture for photographs, ?manual lets a test drive the clock (window.__live). */
@@ -31,7 +31,7 @@ let mood = MOOD.morning, skyTex: THREE.Texture | null = null; const lit = V();
 function setMood(m: Mood, home: Home) {
   mood = m; const old = scene.environment, s = paintSky(cine.renderer, { sun: m.dir, ...m.sky }); scene.background = s.back; scene.environment = s.env; scene.environmentIntensity = m.env; skyTex?.dispose(); old?.dispose(); skyTex = s.back; cine.sun.copy(m.dir);
   AIR.uAirSun.value.copy(m.dir); AIR.uAirCool.value.copy(m.cool); AIR.uAirWarm.value.copy(m.warm); AIR.uAirD.value.set(m.haze, 0.02, 0, 9); sun.color.copy(m.sunC); sun.intensity = m.sunK; lit.copy(m.dir);
-  home.dusk = m.dusk; north.bring(m.dusk ? dawnToday().tomorrow : dawnToday().kind); home.light((n) => { const up = m.sky.low.clone().lerp(m.sky.mid, 0.55), g = m.sky.ground!.clone().multiplyScalar(1.6), f = Math.max(0, n.dot(m.dir)); return up.multiplyScalar(0.62).add(g.multiplyScalar(0.38)).add(m.sky.glow.clone().multiplyScalar(f * 0.55)).multiplyScalar(m.inK * 1.5); }, 1, m.amb);
+  home.dusk = m.dusk; { const g = gathering(); north.bring(m.dusk ? dawnToday().tomorrow : g.kind, g.day); } home.light((n) => { const up = m.sky.low.clone().lerp(m.sky.mid, 0.55), g = m.sky.ground!.clone().multiplyScalar(1.6), f = Math.max(0, n.dot(m.dir)); return up.multiplyScalar(0.62).add(g.multiplyScalar(0.38)).add(m.sky.glow.clone().multiplyScalar(f * 0.55)).multiplyScalar(m.inK * 1.5); }, 1, m.amb);
   cine.grade = GRADE({ exposure: 1, bloom: 0.42, threshold: 1.5, shafts: 0.25, shadow: C(0.95, 0.99, 1.05), light: C(1.03, 1.0, 0.96), sat: 1.08, contrast: 1.06, vignette: 0.22, grain: 0.02 });
 }
 // near you the shadows are fine; outside and riding they reach further
