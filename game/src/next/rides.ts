@@ -36,7 +36,7 @@ export class Ride {
   }
   inner: THREE.Object3D; model: THREE.Object3D;
   /** back to where it is kept */
-  home() { this.v = this.steer = this.roll = this.pitch = this.air = this.vy = this.bank = 0; if (this.k.kind === 'rails') { this.s = 42; } else { this.o.position.set(this.k.spot[0], 0, this.k.spot[1]); this.yaw = this.k.spot[2]; } this.settle(1); }
+  home() { this.v = this.steer = this.roll = this.pitch = this.air = this.vy = this.bank = 0; if (this.k.kind === 'rails') { this.s = this.k.spot[0] || 42; } else { this.o.position.set(this.k.spot[0], 0, this.k.spot[1]); this.yaw = this.k.spot[2]; } this.settle(1); }
   eye(out = V()) { return this.inner.localToWorld(out.set(...this.k.eye).sub(V(...this.k.origin))); }
   /** a point beside it, on the ground */
   beside(r = this.k.step[0], f = this.k.step[1]): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.o.position.x - c * r + s * f, this.o.position.z + s * r + c * f]; }

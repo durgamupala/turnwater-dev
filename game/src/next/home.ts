@@ -1,3 +1,4 @@
+import { Cosy } from './cosy';
 import { clear, fuse, period } from './period';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -54,6 +55,7 @@ function forkGeo() {   // handle along +z, tines at the origin
 
 type Was = { o: THREE.Object3D; par: THREE.Object3D; p: V3; q: THREE.Quaternion; s: V3; v: boolean };
 export class Home {
+  private cosy!: Cosy;
   root = new THREE.Group(); h!: House; I: Record<string, THREE.Object3D> = {}; N: Record<string, THREE.Object3D> = {}; uses: Use[] = []; tufts = 0;
   /** what has happened today */
   day = { eggs: 0 as 0 | 1 | 2 | 3 | 4 | 5 | 6, bites: 0, toast: 0 as 0 | 1 | 2 | 3 | 4, toastBites: 0, kettle: 0 as 0 | 1 | 2 | 3, tea: 0 as 0 | 1 | 2, water: 1, juice: 0 as 0 | 1 | 2, apple: 0 as 0 | 1 | 2, slept: 0 };   // eggs: in the box, in hand, in the pan, cooked, carried, on the plate, eaten
@@ -77,8 +79,8 @@ export class Home {
     // small things stand on what is really under them
     const ray = new THREE.Raycaster(), on = (o: THREE.Object3D, x: number, z: number) => { ray.set(at(x, 1.6, z), V(0, -1, 0)); const h = ray.intersectObject(o, true)[0]; return h ? h.point.y - FLOOR : 0.9; };
     put('toaster', 'toaster', -3.40, on(this.I.counter, -3.40, 3.86), 3.86, Math.PI + 0.12); put('lamp', 'table_lamp', 5.42, on(this.I.bedTable, 5.42, 0.52), 0.52, 0.4); put('radio', 'valve_radio', -5.33, on(this.I.radioTable, -5.33, -0.62), -0.62, Math.PI / 2);
-    put('plant', 'potted_plant_04', -2.93, 1.125, 4.30, 0.4); this.I.plant.scale.setScalar(0.72); put('plant2', 'potted_plant_04', 3.35, 1.25, 4.30, 1.4);
-    r.updateMatrixWorld(true); period(tl, this.I, this.N); for (const k of ['fireplace', 'dresser', 'drawers', 'radio', 'radioTable', 'table']) fuse(this.I[k], /stream|scale|door|drawer\d|lever|_c_(plate|glass|mug|cutlery|clothes)/); indoorAll(r); for (const n of ['stove_zone0', 'stove_zone1', 'stove_zone2', 'stove_zone3', 'toaster_elements', 'fridge_lamp', 'table_lamp_bulb', 'table_lamp_shade', 'stove_ovenlamp']) if (this.N[n]) own(this.N[n]);
+    put('plant', 'potted_plant_04', -2.93, 1.125, 4.30, 0.4); this.I.plant.scale.setScalar(0.72); put('plant2', 'potted_plant_04', 3.35, 1.25, 4.30, 1.4); put('plant3', 'potted_plant_04', 1.12, 0.905, -4.27, 0.9); this.I.plant3.scale.setScalar(0.62); put('plant4', 'potted_plant_04', -0.22, 0.905, -4.27, 2.2); this.I.plant4.scale.setScalar(0.5);
+    r.updateMatrixWorld(true); period(tl, this.I, this.N); this.cosy = new Cosy(r, this.I, this.N); for (const k of ['fireplace', 'dresser', 'drawers', 'radio', 'radioTable', 'table']) fuse(this.I[k], /stream|scale|door|drawer\d|lever|_c_(plate|glass|mug|cutlery|clothes)/); indoorAll(r); for (const n of ['stove_zone0', 'stove_zone1', 'stove_zone2', 'stove_zone3', 'toaster_elements', 'fridge_lamp', 'table_lamp_bulb', 'table_lamp_shade', 'stove_ovenlamp']) if (this.N[n]) own(this.N[n]);
     if (this.N.sink_unit_water_stream) this.N.sink_unit_water_stream.visible = false; if (this.N.fireplace_fire_stream) this.N.fireplace_fire_stream.visible = false; for (const n of ['stove_zone0', 'stove_zone1', 'stove_zone2', 'stove_zone3', 'toaster_elements', 'fridge_lamp', 'stove_ovenlamp', 'table_lamp_bulb']) glow(this.N[n], 0, 0);
     // rugs, a loaf's worth of small life
     const rug = (x: number, z: number, w: number, d: number, a: number, col: [number, number, number][], s: number) => { const m = new THREE.MeshStandardMaterial({ roughness: 1, map: scan(tl, 'next/home/linen_d'), normalMap: scan(tl, 'next/home/linen_n', false) }); m.onBeforeCompile = (q) => { q.uniforms.uA = { value: new THREE.Vector4(w, d, s, 0) }; q.uniforms.uCo = { value: col.map((c) => new THREE.Color(...c)) }; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = uv;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vR; uniform vec4 uA; uniform vec3 uCo[3]; ${NOISE}`).replace('#include <map_fragment>', `{ vec2 p = (vR - 0.5) * uA.xy, e = uA.xy * 0.5 - abs(p); float b = min(e.x, e.y); vec3 t = texture2D(map, p * 2.4).rgb; float g = dot(t, vec3(0.33)) * 1.9; vec2 q = p / uA.z; float dm = abs(fract(q.x + q.y) - 0.5) + abs(fract(q.x - q.y) - 0.5); float yarn = n3(vec3(p * 260.0, 1.0)); vec3 c = mix(uCo[0], uCo[1], smoothstep(0.52, 0.50, dm) * 0.8); c = mix(c, uCo[2], smoothstep(0.105, 0.10, b) * smoothstep(0.055, 0.06, b)); c = mix(c, uCo[1], smoothstep(0.03, 0.028, b)); c *= (0.75 + 0.5 * n3(vec3(p * 3.0, 2.0))) * (0.72 + 0.5 * yarn) * g; diffuseColor.rgb = c; }`); }; m.customProgramCacheKey = () => 'rug' + x; const g = new THREE.BoxGeometry(w, 0.012, d, 1, 1, 1); const o = new THREE.Mesh(g, indoor(m)); o.position.set(x, 0.006, z); o.rotation.y = a; o.receiveShadow = true; r.add(o); this.small.push(o); };
@@ -204,6 +206,7 @@ export class Home {
     const order = ['eggs', 'cook', null, 'serve', 'plate', 'sit']; if (d.eggs === 2) return d.toast === 0 ? 'toast' : null; if (d.eggs === 5 && d.toast === 2) return 'taketoast'; if (d.eggs === 5 && d.kettle === 2) return 'kettle'; if (d.eggs < 6) return order[d.eggs]; return this.dusk > 0.5 ? 'bed' : null; }
 
   update(dt: number, sunOn: number) {
+    this.cosy.update(this.t, this.dusk);
     if ((this.bitT -= dt) < 0) { this.bitT = 0.2; this.skim(); } this.t += dt; const f = this.me.eye, lx = f.x - HOME.x, lz = f.z - HOME.z, d = this.day;
     // doors open for you and close behind you
     const to = this.me.dest, tl = to ? [to[0] - HOME.x, to[1] - HOME.z] : null, near = (x: number, z: number, r: number) => Math.hypot(lx - x, lz - z) < r; const thro = (a: number, b: number) => (a - b) !== 0 && Math.sign(a) !== Math.sign(b); void thro;
