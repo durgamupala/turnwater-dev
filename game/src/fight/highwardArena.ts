@@ -80,7 +80,7 @@ export interface DeckOptions {
   ev?(): number;
   /** planters, benches, lamps: the nearest free spot when (x, z) is inside one (city-local), else null */
   free?(x: number, z: number): P2 | null;
-  ready?(what: 'tram' | 'bridge'): boolean;   // streamed in yet?
+  need?(what: 'tram' | 'bridge'): void;       // its wave starts now: show it, or a stand-in until it has streamed in
 }
 
 export class DeckArena implements Arena {
@@ -94,7 +94,7 @@ export class DeckArena implements Arena {
     wave('r:0:4 r:1:4.6 t:2:6 r:2:8 t:3:9 r:1:11 b:0:14 r:3:15 r:0:17 b:2:20 r:1:21'),
     [],
   ];
-  waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0; private lull = -9; private fill = 0;
+  waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0;
   private taughtFreeze = true; private slowT = 0; private lessonOn: Unit | null = null; private stiffened = new Set<Unit>();
   lines = {
     open: 'THEY ARE COMING OUT OF THE THINGS HE UNMAKES',
@@ -151,28 +151,25 @@ export class DeckArena implements Arena {
     // a brute winds up and FREEZE beats; from the fourth each brute stiffens by itself once as it reaches you; two fewer runners a try from
     // the third; and from the sixth one brute fewer a try, so nobody is stuck here for good
     this.falls = n === this.at ? this.falls + 1 : 0; this.at = n; let cut = Math.max(0, this.falls - 1) * 2, brutes = Math.max(0, this.falls - 4);
-    this.taughtFreeze = this.falls < 2; this.slowT = 0; this.stiffened.clear(); this.fill = 0; this.lull = -9;
+    this.taughtFreeze = this.falls < 2; this.slowT = 0; this.stiffened.clear();
     this.waves[n - 1] = this.base[n - 1].slice().reverse().filter((s) => !(s.k === 'runner' && cut > 0 && cut--) && !(s.k === 'brute' && brutes > 0 && brutes--)).reverse();
     if (n === 1 && !f.loops) this.o.cut?.('rail'); if (n === 2 && !f.loops) this.o.cut?.('flight');
-    if (n < 3) this.setCrowd(f); if (n === 3) { this.tram = 'ride'; this.tramY = TRAM_H; this.tv = 0; this.hold = 0; this.runT = 0; this.emptyT = 0; this.setCrowd(f); f.el.freeze.textContent = 'FREEZE';
+    if (n === 3 || n === 4) this.o.need?.(n === 3 ? 'tram' : 'bridge'); if (n < 3) this.setCrowd(f); if (n === 3) { this.tram = 'ride'; this.tramY = TRAM_H; this.tv = 0; this.hold = 0; this.runT = 0; this.emptyT = 0; this.setCrowd(f, true); f.el.freeze.textContent = 'FREEZE';
       f.pos.x = this.W(25, 0).x; f.pos.z = this.W(0, -30).z; f.ctl.yaw = Math.atan2(-(this.tramAt.x - f.pos.x), -(this.tramAt.z - f.pos.z)); f.ctl.pitch = 0.06; this.look = 0; }   // you start 10 m from the crowd, near enough to see their faces, the tram above them
     f.el.msg.style.top = n === 3 ? '40%' : '30%';   // under the tram, not over it
     if (n === 4) this.enterFoe(f);
   }
-  waveOver(f: FightChapter) {   // the next set piece must have streamed in before its wave can start
-    const wait = f.wave === 2 ? !(this.crowd.length && (this.o.ready?.('tram') ?? true)) : f.wave === 3 && !(f.has(FOE_FILE) && (this.o.ready?.('bridge') ?? true));
-    if (wait) {   // a slow connection meets three more Hollow, then a held breath: never an endless trickle
-      if (this.lull < 0) this.lull = f.t + 1.5; else if (f.t > this.lull) { this.lull = f.t + 7; if (this.fill++ < 3) f.units.push(f.spawn('runner', this.spawns[f.kills % 4])); f.say(this.fill > 3 ? 'HOLD THE DECK. SOMETHING IS COMING' : 'HOLD THE DECK', 1.8); }
-      return false; }
-    return this.foe === 'off' ? this.tram === 'down' || this.tram === 'ride' : this.foe === 'dead'; }
+  waveOver() { return this.foe === 'off' ? this.tram === 'down' || this.tram === 'ride' : this.foe === 'dead'; }   // never waits for a file: see need() and setCrowd()
   hud(f: FightChapter) {
     if (this.foe !== 'off') return `THE UNTURNER  ${'\u25c6'.repeat(Math.ceil(Math.max(0, this.foeHp) / 2))}${'\u25c7'.repeat(FOE_HP / 2 - Math.ceil(Math.max(0, this.foeHp) / 2))}`;
     const left = f.units.filter((u) => u.state !== 'dead' && u.state !== 'dying').length + this.waves[f.wave - 1].length - f.spawned; return `HIGHWARD  \u00b7  ${left} HOLLOW`;
   }
 
   // ---------- 3 the tram ----------
-  private setCrowd(f: FightChapter) {
-    if (!CITIZENS.every((c) => f.has(c[0]))) return; if (!this.crowd.length) CITIZENS.forEach(([file, r, g, b], i) => { const a = i * 2.4, d = 0.7 + (i % 3) * 0.85; const from = this.tramAt.clone().add(new THREE.Vector3(Math.cos(a) * d * 1.3, 0, Math.sin(a) * d));
+  private setCrowd(f: FightChapter, now = false) {
+    // `now`: the tram wave starts, so anyone who has not streamed in is played by someone who has
+    const here = CITIZENS.map((c) => c[0]).filter((x) => f.has(x)); if (here.length < CITIZENS.length && !now) return;
+    if (!this.crowd.length) CITIZENS.forEach(([want, r, g, b], i) => { const file = f.has(want) ? want : here.length ? here[i % here.length] : this.player.file; const a = i * 2.4, d = 0.7 + (i % 3) * 0.85; const from = this.tramAt.clone().add(new THREE.Vector3(Math.cos(a) * d * 1.3, 0, Math.sin(a) * d));
       const u = f.spawn('runner', from, null, 0, file); u.root.scale.setScalar(0.94 + (i % 4) * 0.03); dye(u.root, new THREE.Color(r, g, b)); this.crowd.push({ u, from, out: false }); });
     this.crowd.forEach((c, i) => { c.out = false; c.u.root.visible = true; c.u.root.position.copy(c.from).setY(this.ground()); c.u.root.rotation.y = i * 2.4 + Math.PI; });
   }
@@ -215,7 +212,7 @@ export class DeckArena implements Arena {
     if (first) { this.crowd.forEach((c) => { f.group.remove(c.u.root); }); f.group.add(this.wedge); kick(0.9, 'rgba(235,245,255,.95)'); }
     f.pos.set(this.bx(56), this.ground(), this.bz); f.ctl.yaw = -Math.PI / 2; f.ctl.pitch = -0.04;
     if (this.foeUnit) f.group.remove(this.foeUnit.root);
-    const u = this.foeUnit = f.spawn('brute', new THREE.Vector3(this.bx(66), 0, this.bz), FOE_RIM, 0, FOE_FILE); u.state = 'chase'; u.u.uCut.value = 1; u.root.scale.setScalar(1.35); u.root.rotation.y = -Math.PI / 2;
+    const u = this.foeUnit = f.spawn('brute', new THREE.Vector3(this.bx(66), 0, this.bz), FOE_RIM, 0, f.has(FOE_FILE) ? FOE_FILE : undefined); u.state = 'chase'; u.u.uCut.value = 1; u.root.scale.setScalar(1.35); u.root.rotation.y = -Math.PI / 2;
     // everything the Hollow are not: pale, solid, unhurried, and a cut of light in his hand
     u.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const s = m.material as THREE.MeshStandardMaterial; s.color.setRGB(0.5, 0.53, 0.58); s.roughness = 0.42; } });
     const hand = u.root.getObjectByName('hand_r'); if (hand) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.3, 0.085), this.blade); b.position.set(0, 0.66, 0.02); hand.add(b);
@@ -343,9 +340,9 @@ export class DeckArena implements Arena {
     this.frost(dtReal); this.drawChip(f);
   }
   /** the held tram wears the same cold light as a frozen Hollow */
-  private ice = 0; private iceMats: THREE.MeshStandardMaterial[] | null = null;
+  private ice = 0; private iceMats: THREE.MeshStandardMaterial[] | null = null; private iced: THREE.Object3D | null = null;
   private frost(dt: number) {
-    const n = this.tramNode; if (!n?.children.length) return;
+    const n = this.tramNode; if (!n?.children.length) return; if (this.iced !== n.children[0]) { this.iced = n.children[0]; this.iceMats = null; }   // the real cabin can replace its stand-in at any time
     if (!this.iceMats) { this.iceMats = []; n.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of (Array.isArray(m) ? m : m ? [m] : []) as THREE.MeshStandardMaterial[]) if (x.isMeshStandardMaterial && !x.emissiveMap && !this.iceMats!.includes(x)) this.iceMats!.push(x); }); }
     const on = this.tram === 'held' || this.tram === 'clear', flick = this.tram === 'held' && this.hold < 2.5 ? 0.55 + 0.45 * Math.sin(this.hold * 22) : 1; this.ice += ((on ? 1 : 0) - this.ice) * Math.min(1, dt * 9);
     const k = this.ice * flick * Math.pow(2, -(this.o.ev?.() ?? 0)); for (const m of this.iceMats) m.emissive.setRGB(0.035 * k, 0.08 * k, 0.18 * k);

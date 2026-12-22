@@ -52,12 +52,13 @@ function joinLods(root: THREE.Object3D) {
   }
 }
 
-export async function loadModel(id: string): Promise<Model> {
+/** `light`: a small copy of the same item under public/ (tools/game/lite_glb.mjs) for scenes that cannot wait for the full file */
+export async function loadModel(id: string, light?: string): Promise<Model> {
   const man = await getManifest();
   const item = man.items[id];
   if (!item) throw new Error(`"${id}" is not in the frozen pipeline set (tools/game/freeze.py)`);
-  let p = cache.get(id);
-  if (!p) { p = loader.loadAsync(url('freeze/' + item.file)); cache.set(id, p); }
+  const key = light ?? id; let p = cache.get(key);
+  if (!p) { p = loader.loadAsync(url(light ?? 'freeze/' + item.file)); cache.set(key, p); }
   const gltf = await p;
   // SkeletonUtils.clone: a plain clone leaves skinned meshes bound to the cached scene's bones (every rigged animal then
   // drew at the world origin, whatever its root's position)

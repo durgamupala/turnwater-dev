@@ -18,7 +18,7 @@ await p.evaluate(() => { document.getElementById('hints')?.remove(); window.__lo
         for (const w of live) if (w.state === 'windup' && w.frozen <= 0 && w.st > 0.3 && d(w.root.position) < 2.6 && Math.random() < 0.3) f.dodge();
         if (g?.dodge) f.dodge(); if (f.freezeCd <= 0 && (g?.freeze ? a.tramY < 13 || a.tram === 'held' : live.length > 1 && Math.random() < 0.05 && a.tram !== 'held')) f.freeze(); if (f.hp <= 0 && f.rewindCharge) f.rewind(); }
       f.update(dt); } for (let k = 0; k < 3; k++) window.__frame.update(1 / 30); }; window.__jump = null; });
-await p.waitForFunction(() => window.__f1.has('t_man6.glb') && window.__f1.has('t_woman4.glb') && window.__deck.o.ready('tram') && window.__deck.o.ready('bridge'), null, { timeout: 60000 });
+await p.waitForFunction(() => window.__f1.has('t_man6.glb') && window.__f1.has('t_woman4.glb') && window.__streamed(), null, { timeout: 60000 });
 for (const bt of beats.split(',')) { const [w, s] = bt.split(':');
   // jump straight to the wave (everything streamed in first), then play into it
   const ok = await p.evaluate(async ([w, s]) => { const f = window.__f1, a = window.__deck; const n = w === 'end' ? 4 : +w; if (!f.started) { for (let k = 0; k < 90; k++) f.update(1 / 30); }
