@@ -82,8 +82,9 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   const phone = matchMedia('(pointer: coarse)').matches; const vq = Number(q.get('q') ?? (phone ? 0.35 : ultra() ? ULTRA_Q : 1)); const lowQ = vq < 0.5;   // vegetation: phones 0.35, desktop 1, desktop 4K tier 1.5
   const trees = e5v ? { reach: Number(q.get('reach') ?? (lowQ ? 1400 : 2000)), k: 1.6, tile: 32, cover: e5Cover(terrain, new RiverDist(terrain), E5_SITE.C, E5_SITE.M) } : undefined;
   const scatter = q.get('scatter') === '0' ? null : await Scatter.load(terrain, { quality: vq, renderer: q.get('imp') === '0' ? undefined : renderer, trees });
-  if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); scene.add(scatter.group); }
-  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear); grass.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); /* the fire pit and its trodden, scorched ring */ scene.add(grass.mesh); }
+  const f1clear = q.get('ch') === 'f1' ? [{ x: CAMP.x, z: CAMP.z, r: 17 }] : [];   // the Hollow Night is fought in a trodden firelit clearing: no tall grass or trunks in the over-the-shoulder camera
+  if (scatter) { scatter.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear, ...f1clear); scene.add(scatter.group); }
+  const grass = q.get('blades') === '0' ? null : new Grass(terrain, vq); if (grass) { grass.clear.push({ x: CAMP.x, z: CAMP.z, r: CAMP.clear }, ...r3clear, ...f1clear.map((c) => ({ ...c, r: 15 }))); grass.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); /* the fire pit and its trodden, scorched ring */ scene.add(grass.mesh); }
   const litter = q.get('litter') === '0' ? null : await Litter.load(terrain, vq); if (litter) { litter.holes.push({ x: CAMP.x, z: CAMP.z, r: 1.0 }); scene.add(litter.mesh); }
   const reeds = q.get('reeds') === '0' || !water ? null : await Reeds.load(terrain, vq); if (reeds) scene.add(reeds.group);
   if (q.get('ch') === 'e4') for (const c of HiddenIdea.clears(terrain)) { scatter?.clear.push(c); grass?.clear.push(c); }   // era IV: the rail line's trampled verge

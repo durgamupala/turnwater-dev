@@ -18,9 +18,11 @@ export const STORY: Record<string, Story> = {
   f1: {
     intro: ['Nine thousand years before Highward.', 'You landed in the valley where fire began. The band has one ember, and the Unturner\u2019s Hollow want it.',
       'They are people unmade from history. Time is your weapon.'],
-    next: 'ch1', done: 'Rift 1 complete',
+    next: null, done: 'Rift 1 complete',   // Season 0: the timeline screen follows (its own thread); the old chapters are off the path
     end: (o) => { const [r, loops, secs, stars] = (o ?? 'lost-0-0-0').split('-'), n = Number(loops), grade = '\u2605'.repeat(Number(stars)) + '\u2606'.repeat(3 - Number(stars));
-      const how = `${grade}  ${Math.floor(Number(secs) / 60)}:${String(Number(secs) % 60).padStart(2, '0')}, ${n === 0 ? 'no lives lost' : `${n} ${n === 1 ? 'life' : 'lives'} looped`}. `;
+      const clock = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+      let best = Number(local.get('f1_best') ?? 0); if (r === 'kept' && (!best || Number(secs) < best)) { best = Number(secs); local.set('f1_best', String(best)); }
+      const how = `${grade}  ${clock(Number(secs))}${best && r === 'kept' ? ` (best ${clock(best)})` : ''}, ${n === 0 ? 'no lives lost' : `${n} ${n === 1 ? 'life' : 'lives'} looped`}. `;
       return r === 'kept' ? { title: 'The fire held', body: how + (n ? 'Your past lives fought beside you, and the Hollow broke on all of you at once. ' : 'You held them alone. ') + 'The band never saw you, but tonight they sleep warm, and tomorrow they will try to make fire of their own.' }
         : { title: 'The Hollow took the fire', body: how + 'The ember went out in the dark between moments. This valley faces its first winter cold. Time can still be turned: try again.' }; },
   },
@@ -168,10 +170,11 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   if (outcome) { const c = choices(); c[id] = outcome; local.set('choices', JSON.stringify(c)); }
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
-  const last = id === LAST, retry = /^lost/.test(outcome ?? '');   // a lost fight offers the fight again first
+  const last = id === LAST, retry = /^lost/.test(outcome ?? ''), fight = /^f\d|^daily/.test(id), parts = (outcome ?? '').split('-');   // a lost fight offers the fight again first
+  const again = fight && !retry && Number(parts[3]) < 3;   // won without 3 stars: offer a run at them
   const chs = Object.keys(STORY).filter((k) => k !== 'highward'), nDone = chs.filter((k) => d.has(k)).length;
-  o.innerHTML = `<div class="k">${esc(st.done)}${id === 'highward' ? '' : ` \u00b7 ${nDone} of ${chs.length} chapters`}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
-    <div class="b">${retry ? `<a class="pri" href="?s=${id}&nostory"><b>Try again</b><span>${esc(SCENES[id]?.name ?? '')}</span></a>` : ''}${nx ? `<a class="${retry ? '' : 'pri'}" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
+  o.innerHTML = `<div class="k">${esc(st.done)}${id === 'highward' || fight ? '' : ` \u00b7 ${nDone} of ${chs.length} chapters`}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
+    <div class="b">${retry ? `<a class="pri" href="?s=${id}&nostory${fight && parts[4] ? `&from=${esc(parts[4])}` : ''}"><b>Try again</b><span>${fight && parts[4] ? `From wave ${esc(parts[4])}` : esc(SCENES[id]?.name ?? '')}</span></a>` : ''}${again ? `<a class="${nx ? '' : 'pri'}" href="?s=${id}&nostory"><b>Go for 3 stars</b><span>${esc(SCENES[id]?.name ?? '')}</span></a>` : ''}${nx ? `<a class="${retry ? '' : 'pri'}" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
     ${id === 'highward' || id === 'f1' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
   o.querySelector('[data-a=stay]')?.addEventListener('click', () => { close(o); onStay(); });
 }

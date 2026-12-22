@@ -190,6 +190,7 @@ class Engine {
     const f: Record<string, () => void> = {
       f_swing: () => void this.sfx('gust', { gain: 0.35, rate: 2.4, vary: true }),
       f_hit: () => { void this.sfx('boom', { bus: 'power', gain: (e as { echo?: boolean }).echo ? 0.25 : 0.5, rate: 1.7, vary: true }); void this.sfx('flint_' + (1 + Math.floor(Math.random() * 3)), { gain: 0.7, rate: 0.6 }); },
+      f_clang: () => { void this.sfx('flint_' + (1 + Math.floor(Math.random() * 3)), { gain: 0.9, rate: 1.4 }); void this.sfx('ui_back', { bus: 'power', gain: 0.35, rate: 0.7 }); },
       f_kill: () => void this.sfx('unmake', { gain: 0.7, rate: 1.2 }), f_shatter: () => { void this.sfx('unmake', { gain: 0.9, rate: 1.6 }); void this.sfx('power_release', { bus: 'power', gain: 0.6 }); },
       f_freeze: () => void this.sfx('power_hold', { bus: 'power', gain: 0.8 }), f_rewind: () => void this.sfx('power_echo', { bus: 'power', gain: 0.9 }),
       f_hurt: () => void this.sfx('boom', { gain: 0.55, rate: 0.8 }), f_blow: () => void this.sfx('gust', { gain: 0.3, rate: 1.4 }),
