@@ -412,7 +412,7 @@ export class FightChapter {
     const yaw = this.ctl.yaw, pitch = Math.max(-0.6, Math.min(0.5, this.ctl.pitch)), { back, right } = this.A.view?.() ?? { back: 3.6, right: 0.55 }, f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     const want = this.camPos.clone().addScaledVector(f, -back * Math.cos(pitch)).addScaledVector(r, right); want.y += -back * Math.sin(pitch) * 0.9;
     want.y = Math.max(want.y, this.A.ground(want.x, want.z) + 0.5);
-    camera.position.copy(want); camera.rotation.set(pitch - 0.08, yaw, 0, 'YXZ');
+    this.A.lens?.(want); camera.position.copy(want); camera.rotation.set(pitch - 0.08, yaw, 0, 'YXZ');
   }
   private tickEcho(ec: Echo, e: number) {
     const u = ec.unit; if (!u) return; u.u.uT.value = this.t; u.u.uGlow.value = e; u.u.uRim.value.copy(GOLD);

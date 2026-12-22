@@ -108,7 +108,9 @@ export class DeckArena implements Arena {
     const q = this.o.free?.(p.x - this.o.origin.x, p.z - this.o.origin.z); if (q) { p.x = this.o.origin.x + q.x; p.z = this.o.origin.z + q.z; }
   }
 
-  view() { return this.onBridge ? { back: 4.1, right: 0.95 } : { back: 3.6, right: 0.55 }; }   // on the narrow bridge he would stand right behind your back
+  view() { return this.onBridge ? { back: 4.1, right: 0.95 } : { back: 3.9, right: 0.85 }; }   // far enough aside that you don't hide the one you are fighting
+
+  lens(p: THREE.Vector3) { if (this.onBridge) p.z = THREE.MathUtils.clamp(p.z, this.bz - 1.35, this.bz + 1.35); }   // inside the bridge's rails
 
   // ---------- waves ----------
   waveStart(f: FightChapter, n: number) {

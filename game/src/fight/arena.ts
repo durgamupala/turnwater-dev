@@ -22,6 +22,7 @@ export interface Arena {
   forgiving?: boolean;                         // true = falling always loops (never a lost fight)
   lines: { open: string; wave(n: number): string; held(n: number): string; spawned?(k: Kind, wave: number, nth: number): [string, number] | null; won: string[]; lost: string[] };
   view?(): { back: number; right: number };    // the camera's place behind you (3.6 m back, 0.55 m right)
+  lens?(p: THREE.Vector3): void;               // keep the camera out of walls and rails: move p in place
   // set pieces (all optional)
   files?: string[];                            // more people glbs to load (a crowd, a boss)
   hud?(f: FightChapter): string | null;        // the top line, instead of 'WAVE n OF m'
