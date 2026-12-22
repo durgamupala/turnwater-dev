@@ -2,8 +2,6 @@
  "note": "Deadstill sound layers. All recordings are CC0 1.0 (no attribution required; credited anyway). Made by tools/audio/deadstill_sfx.py; layered, pitched and placed at run time by game/src/next/sound.ts, which also synthesises every cue so nothing is silent before these load.",
  "files": [
   "big_1",
-  "big_10",
-  "big_11",
   "big_2",
   "big_3",
   "big_4",
@@ -96,6 +94,21 @@
      "file": "body_4.mp3",
      "source_file": "cannon_02.ogg",
      "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.52 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_7.mp3",
+     "source_file": "cannon_01.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.02 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_8.mp3",
+     "source_file": "cannon_04.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.85 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_9.mp3",
+     "source_file": "bang_09.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.11 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
    ]
   },
@@ -137,28 +150,8 @@
     },
     {
      "file": "big_4.mp3",
-     "source_file": "explosions.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, cut from 8.55 s, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.60 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    },
-    {
-     "file": "big_5.mp3",
-     "source_file": "explosions.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, cut from 13.9 s, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.60 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    },
-    {
-     "file": "big_6.mp3",
-     "source_file": "explosions.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, cut from 15.65 s, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.43 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    },
-    {
-     "file": "big_7.mp3",
-     "source_file": "explosions.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, cut from 17.62 s, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.54 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    },
-    {
-     "file": "big_8.mp3",
-     "source_file": "explosions.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, cut from 20.05 s, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.60 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "source_file": "explosion2.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.59 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
    ]
   },
@@ -200,38 +193,24 @@
     {
      "file": "big_3.mp3",
      "source_file": "cannon_hit_wall_1.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.16 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.91 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     },
     {
-     "file": "big_9.mp3",
+     "file": "big_5.mp3",
      "source_file": "cannon_hit_cannon_1.ogg",
      "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.54 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
    ]
   },
   {
-   "title": "War on Water: SNDFX",
-   "author": "yd",
-   "source_url": "https://opengameart.org/content/war-on-water-sndfx",
-   "licence": "CC0 1.0",
-   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "files": [
-    {
-     "file": "big_10.mp3",
-     "source_file": "boatexplode.ogg",
-     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.09 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
-    }
-   ]
-  },
-  {
-   "title": "150 Combat Sound Effects (CoMiGo's Bleeps and Bloops, CC0, compiled by untamedpixels)",
-   "author": "untamedpixels / Cosmo Myzrail Gorynych",
+   "title": "Sci-fi Sounds (Kenney, CC0), via the 150 Combat Sound Effects compilation by untamedpixels (source id s04)",
+   "author": "Kenney (kenney.nl)",
    "source_url": "https://opengameart.org/content/150-combat-sound-effects",
    "licence": "CC0 1.0",
    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "files": [
     {
-     "file": "big_11.mp3",
+     "file": "big_6.mp3",
      "source_file": "explosion_crunch_002_48kHz_16bit_1.26s_e0852ce0_s04.wav",
      "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.97 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
@@ -247,27 +226,27 @@
     {
      "file": "whoosh_1.mp3",
      "source_file": "whoosh2_0.wav",
-     "edits": "mono, HP 150 Hz, cut from 0.0 s, 0.75 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "edits": "mono, HP 150 Hz, cut from 0.0 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     },
     {
      "file": "whoosh_2.mp3",
      "source_file": "whoosh2_0.wav",
-     "edits": "mono, HP 150 Hz, cut from 0.75 s, 1.00 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "edits": "mono, HP 150 Hz, cut from 0.75 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     },
     {
      "file": "whoosh_3.mp3",
      "source_file": "whoosh2_0.wav",
-     "edits": "mono, HP 150 Hz, cut from 1.8 s, 1.05 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "edits": "mono, HP 150 Hz, cut from 1.8 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     },
     {
      "file": "whoosh_4.mp3",
      "source_file": "whoosh2_0.wav",
-     "edits": "mono, HP 150 Hz, cut from 2.85 s, 1.00 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "edits": "mono, HP 150 Hz, cut from 2.85 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     },
     {
      "file": "whoosh_5.mp3",
      "source_file": "whoosh2_0.wav",
-     "edits": "mono, HP 150 Hz, cut from 3.85 s, 1.00 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+     "edits": "mono, HP 150 Hz, cut from 3.85 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
     }
    ]
   },

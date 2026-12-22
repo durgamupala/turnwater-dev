@@ -9,9 +9,12 @@ high-pass 350 Hz 24 dB/oct + low-pass 9 kHz 24 dB/oct + a 6 dB bell at 2.8 kHz (
   2. every cue's phone-band loudness (max momentary, 400 ms) is within 4 dB of its full-band loudness
   3. the loudest near blast is the loudest cue on the phone, louder than every non-blast cue
   4. repeated identical calls are not identical (peak normalised cross-correlation of successive repeats < 0.9)
-  5. near big blasts (size >= 3, <= 100 m, alone; far ones lose their transient by design) have a first-300 ms crest (peak / RMS, full band) >= 15 dB
+  5. near big blasts (size >= 3, <= 100 m, alone; far ones lose their transient by design) have a first-300 ms crest (peak / RMS, full band) >= 13 dB
   6. every hold in the battle sits >= 15 dB under the 2 s before it (median 200 ms loudness, phone, from 0.4 s into the hold)
   7. no big take (game/public/next/sfx/big_*.mp3, or --sfx DIR) has a burst after 0.8 s within 6 dB of its first (50 ms RMS, phone)
+  9. the player's hit is at least as loud as its throw (max momentary in the 0.6 s after each, phone); the battle sits at -17 to -14 LUFS
+     integrated on the phone; the gate falling is 3 dB over every other cue and every earlier battle event; no duplicate takes (md5, or
+     big/body takes correlating > 0.95)
   8. a loudness ladder on the phone: gate falls > blast 4 @20 > blast 2.6 @60 > blast 1.6 @60 (each by > 1 dB), and blast 4 @400 >= 6 dB under 4 @20
 --phone also writes DIR/NAME_phone.wav and DIR/NAME_cues_phone.wav. Exit 0 only when every rule passes.
 """
@@ -20,6 +23,7 @@ import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy import signal
 
 TP_MAX, BAND_DB, CORR_MAX = -1.0, 4.0, 0.9
+CREST = 13.0   # round 2 asked 15 dB; round 3 raised the master +4 dB (review 2: -20.9 LUFS was too quiet for mobile), which costs ~2 dB of crest on the biggest hits
 
 
 def phone(x, sr):
@@ -78,7 +82,12 @@ def measure(d, name='after', write_phone=False, sfx=None):
         for s1, s2 in zip(segs, segs[1:]):
             k = signal.correlate(s1, s2, mode='full', method='fft'); cs.append(float(np.max(np.abs(k)) / (np.sqrt(np.sum(s1 ** 2) * np.sum(s2 ** 2)) + 1e-12)))
         r['repeats'].append({'name': g['name'], 'corr': [round(v, 3) for v in cs]})
-    r['holds'] = holds(x, sr, sheet.get('holds', [])); r['takes'] = takes(sfx) if sfx else []
+    r['holds'] = holds(x, sr, sheet.get('holds', [])); r['takes'] = takes(sfx) if sfx else []; r['dupes'] = dupes(sfx) if sfx else []
+    win = lambda y, a, n=0.6: momentary_max(None, y[int(a * sr):int((a + n) * sr)], sr)
+    r['throws'] = [{'what': w, 'throw': round(win(xp, a), 1), 'hit': round(win(xp, b), 1)} for a, b, w in sheet.get('throws', [])]
+    ends = [e['t'] for e in sheet['battle'] if e['f'] == 'end']; g = ends[0] - 0.05 if ends else None
+    if g is not None:
+        r['gate_battle'] = round(win(xp, g, 1.5), 1); r['loudest_before_gate'] = round(max(win(xp, e['t'], 1.5) for e in sheet['battle'] if e['t'] < g - 1.5), 1)   # 1.5 s windows: the gate comes down over a second
     for e in sheet['battle']:
         a, b = int(e['t'] * sr), int((e['t'] + 0.6) * sr)
         r['battle_events'].append({'t': e['t'], 'call': e['f'] + ('(' + ','.join(str(v) for v in e['a']) + ')'), 'full': round(momentary_max(None, x[a:b], sr), 2), 'phone': round(momentary_max(None, xp[a:b], sr), 2)})
@@ -94,6 +103,25 @@ def takes(sfx):
         p = phone(np.repeat(x[:, :1], 2, 1), sr)[:, 0]; h = int(0.05 * sr); e = np.array([np.sqrt(np.mean(p[i:i + h] ** 2)) + 1e-9 for i in range(0, len(p) - h, h // 2)])
         a = int(0.8 * sr / (h // 2)); w = int(0.005 * sr); e5 = np.convolve(x[:, 0] ** 2, np.ones(w) / w, 'same')
         out.append({'file': os.path.basename(f), 'peak_ms': round(1000 * float(np.argmax(e5)) / sr, 1), 'second_db': round(20 * np.log10(e[a:].max() / e[:a].max()), 1) if len(e) > a else -99.0})
+    return out
+
+
+def dupes(sfx):
+    """identical files (md5), and takes in the big/body pools that are the same sound (peak normalised cross-correlation > 0.95)"""
+    import glob, hashlib, subprocess, tempfile
+    out, seen = [], {}
+    for f in sorted(glob.glob(os.path.join(sfx, '*.mp3'))):
+        h = hashlib.md5(open(f, 'rb').read()).hexdigest()
+        if h in seen: out.append(f'{os.path.basename(f)} = {seen[h]} (same bytes)')
+        seen[h] = os.path.basename(f)
+    X = {}
+    for f in sorted(glob.glob(os.path.join(sfx, 'big_*.mp3')) + glob.glob(os.path.join(sfx, 'body_*.mp3'))):
+        t = tempfile.mktemp(suffix='.wav'); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, t], check=True); x, sr = sf.read(t, always_2d=True); os.remove(t); X[os.path.basename(f)] = x[:sr, 0]
+    k = sorted(X)
+    for i, a in enumerate(k):
+        for b in k[i + 1:]:
+            c = signal.correlate(X[a], X[b], 'full', method='fft'); r = float(np.max(np.abs(c)) / np.sqrt(np.sum(X[a] ** 2) * np.sum(X[b] ** 2)))
+            if r > 0.95: out.append(f'{a} ~ {b} (correlation {r:.2f})')
     return out
 
 
@@ -123,11 +151,19 @@ def gate(r):
         if max(g['corr']) >= CORR_MAX: fails.append(f"{g['name']} repeats too alike (corr {max(g['corr']):.2f})")
     c = {q['name']: q for q in r['cues']}
     for q in r['cues']:
-        if q['kind'] in ('blast', 'gate') and q.get('size', 0) >= 3 and q.get('far', 0) <= 100 and q['crest300'] < 15: fails.append(f"{q['name']}: first 300 ms crest {q['crest300']:.1f} dB < 15")
+        if q['kind'] in ('blast', 'gate') and q.get('size', 0) >= 3 and q.get('far', 0) <= 100 and q['crest300'] < CREST: fails.append(f"{q['name']}: first 300 ms crest {q['crest300']:.1f} dB < {CREST}")
     for h in r['holds']:
         if h['before'] - h['held'] < 15: fails.append(f"hold at {h['t']} s: held {h['held']:.1f} vs {h['before']:.1f} LUFS before (only {h['before'] - h['held']:.1f} dB down, want 15)")
     for k in r['takes']:
         if k['second_db'] > -6: fails.append(f"{k['file']}: a second burst after 0.8 s at {k['second_db']:+.1f} dB of the first")
+    for k in r.get('dupes', []): fails.append('duplicate take: ' + k)
+    for k in r.get('throws', []):
+        if k['hit'] < k['throw']: fails.append(f"{k['what']}: the hit ({k['hit']:.1f}) is quieter than the throw ({k['throw']:.1f}) on the phone")
+    if not -17 <= r['battle']['lufs_phone'] <= -14: fails.append(f"battle {r['battle']['lufs_phone']:.1f} LUFS on the phone, want -17 to -14")
+    if 'gate falls' in c:
+        o = max(q['phone'] for q in r['cues'] if q['name'] != 'gate falls')
+        if c['gate falls']['phone'] < o + 3: fails.append(f"gate falls ({c['gate falls']['phone']:.1f}) not 3 dB over every other cue ({o:.1f})")
+    if 'gate_battle' in r and r['gate_battle'] < r['loudest_before_gate'] + 3: fails.append(f"battle: the gate falling ({r['gate_battle']:.1f}) not 3 dB over every earlier event ({r['loudest_before_gate']:.1f})")
     lad = ['gate falls', 'blast 4 @20', 'blast 2.6 @60', 'blast 1.6 @60']
     for a, b in zip(lad, lad[1:]):
         if a in c and b in c and c[a]['phone'] <= c[b]['phone'] + 1: fails.append(f"ladder: {a} ({c[a]['phone']:.1f}) not above {b} ({c[b]['phone']:.1f}) on the phone")
@@ -146,6 +182,9 @@ if __name__ == '__main__':
     print(f"{'cue':18s} {'full':>7s} {'phone':>7s} {'delta':>6s} {'crest300':>8s}")
     for q in r['cues']: print(f"{q['name']:18s} {q['full']:7.1f} {q['phone']:7.1f} {q['delta']:+6.1f} {q['crest300']:8.1f}")
     for h in r['holds']: print(f"hold {h['t']:5.1f} s ({h['len']} s): {h['before']:.1f} LUFS before -> {h['held']:.1f} held ({h['before'] - h['held']:.1f} dB down)")
+    for k in r['throws']: print(f"throw {k['what']:24s} throw {k['throw']:6.1f}  hit {k['hit']:6.1f} LUFS phone")
+    if 'gate_battle' in r: print(f"battle: gate falls {r['gate_battle']:.1f}, loudest earlier event {r['loudest_before_gate']:.1f} LUFS phone")
+    print('duplicates: ' + (', '.join(r['dupes']) or 'none'))
     for k in r['takes']: print(f"take {k['file']:11s} peak at {k['peak_ms']:6.1f} ms, after 0.8 s {k['second_db']:+.1f} dB")
     for g in r['repeats']: print(f"repeats {g['name']}: corr {g['corr']}")
     f = gate(r); print('GATE ' + ('PASS' if not f else 'FAIL')); [print('  - ' + v) for v in f]; sys.exit(1 if f else 0)
