@@ -7,6 +7,8 @@ import { kick } from '../juice';
 import { fitClip } from '../world/tribe';
 import { Dust } from '../era1/forgetting';
 import type { Arena, Kind } from './arena';
+import { timeFx } from './timefx';
+import type { Terrain } from '../world/terrain';
 import type { Controls } from '../controls';
 
 // Season 0 rift "The Hollow Night" (new game plan 21-22 Dec: time powers are the weapons). The Unturner's Hollow,
@@ -241,7 +243,7 @@ export class FightChapter {
     if (this.done || this.rewindCharge < 1 || this.rewinding >= 0 || this.hist.length < 3) return;
     const target = this.hist.find((h) => h.t >= this.t - REWIND_S) ?? this.hist[0];
     this.rewindCharge = 0; this.rewinds++; this.dying = -1; if (this.me) this.standUp(this.me); this.rewinding = 0; this.rwFrom = { x: this.pos.x, z: this.pos.z, yaw: this.ctl.yaw, pitch: this.ctl.pitch }; this.rwTo = { ...target, hp: Math.max(target.hp, 40) };
-    fx('f_rewind'); this.el.tint.style.opacity = '1'; this.say('REWIND', 0.9);
+    fx('f_rewind'); timeFx.rewindStart(); this.say('REWIND', 0.9);
   }
   /** a quick dash (0.28 s, untouchable): the way you moved last, or straight back if standing */
   dodge() {
@@ -340,7 +342,7 @@ export class FightChapter {
     if (this.rewinding >= 0 && this.rwFrom && this.rwTo) { this.rewinding += dtReal; const k = Math.min(1, this.rewinding / 0.6), s = k * k * (3 - 2 * k);
       this.pos.x = THREE.MathUtils.lerp(this.rwFrom.x, this.rwTo.x, s); this.pos.z = THREE.MathUtils.lerp(this.rwFrom.z, this.rwTo.z, s);
       this.ctl.yaw = this.rwFrom.yaw + Math.atan2(Math.sin(this.rwTo.yaw - this.rwFrom.yaw), Math.cos(this.rwTo.yaw - this.rwFrom.yaw)) * s; this.ctl.pitch = THREE.MathUtils.lerp(this.rwFrom.pitch, this.rwTo.pitch, s);
-      if (k >= 1) { this.hp = this.rwTo.hp; this.rewinding = -1; this.el.tint.style.opacity = '0'; this.hist = []; } }
+      if (k >= 1) { this.hp = this.rwTo.hp; this.rewinding = -1; timeFx.rewindEnd(); this.hist = []; } }
     else if (!this.done) this.hist.push({ t: this.t, x: this.pos.x, z: this.pos.z, yaw: this.ctl.yaw, pitch: this.ctl.pitch, hp: this.hp });
     while (this.hist.length && this.hist[0].t < this.t - REWIND_S - 0.5) this.hist.shift();
 
