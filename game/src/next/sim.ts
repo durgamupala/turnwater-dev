@@ -34,13 +34,15 @@ export class Sim {
   /** seconds the battle lasted */ get secs() { return this.over ? this.endT : this.t; }
   private endT = 0;
   /** easy: a newcomer's battle, until they have won one */
-  constructor(public w: World, public teach = true, public easy = false) {
+  constructor(public w: World, public teach = true, public easy = false, /** from the third battle: blows that land together */ public stacks = false) {
     this.rand = w.random ?? Math.random; const put = (k: Kind, x: number, z: number, yaw: number, up = 0.05) => { const b = this.add(k, V(x, w.ground(x, z) + up, z)); b.yaw = yaw; b.how = 'still'; return b; };
     this.train(); put('car', -8.5, -15, 0.75); put('boulder', 14, -17, 0, 0.9); put('crates', 8.5, -14, 0.4); put('gun', -13, -33, Math.PI + 0.3); put('car', 17, -31, -0.7); put('boulder', -16.5, -16, 2, 0.9); put('crates', -17, -40, 1); put('boulder', 11, -41, 1, 0.9); put('gun', 13, -52, Math.PI - 0.2); put('boulder', -11, -50, 1, 0.9);
     const s = this.add('airship', V(-14, 58, -176)); s.yaw = -0.42; s.enemy = true; s.how = 'air'; s.r = 17;
     for (let i = 0; i < 12; i++) { const x = -44 + i * 8 + (i > 5 ? 6 : 0), z = -190 - Math.abs(i - 6), g = this.add('gun', V(x, w.ground(x, z), z)); g.enemy = true; g.r = 5; this.guns.push(g); }
     for (let i = 0; i < FOES; i++) { const f = Math.floor(i / 100), c = i % 100, col = c % 20, row = Math.floor(c / 20); this.fz[i] = -112 - Math.floor(f / 3) * 34 - row * 2.1 + Math.sin(i * 1.7) * 0.8 + Math.sin(col * 0.5 + f) * 1.6; this.fx[i] = (f % 3 - 1) * 27 + (col - 9.5) * 1.2 + Math.sin(i * 5.3) * 0.55 + (f % 3 === 1 ? (col < 10 ? -3.4 : 3.4) + w.rail(this.fz[i]) : 0); this.fv[i] = 1.6 + Math.sin(i * 4.1) * 0.1; }
+    const twin = (side: number) => () => { this.volley(); this.jet(side); };
     this.beats = [[7.5, () => this.bombs()], [12, () => this.volley()], [13.8, () => this.jet(1)], [17, () => this.jet(-1)], [20, () => this.bombs()], [22, () => this.charging()], [23.5, () => this.jet(1)], [25, () => this.volley()], [27.5, () => this.jet(-1)], [30, () => this.jet(1)], [32.5, () => this.train()], [34.5, () => this.volley()], [37, () => this.jet(-1)], [39, () => this.volley()], [40.5, () => this.bombs()], [43, () => this.jet(1)], [44.5, () => this.train()], [46.5, () => this.jet(-1)], [49, () => this.jet(1)], [51.5, () => this.volley()], [54, () => this.jet(-1)], [58, () => this.uproot()]];
+    if (stacks) this.beats = [...this.beats, [28.5, twin(1)], [43, twin(-1)], [56, twin(1)], [72, () => { twin(-1)(); this.jet(1); }]].sort((a, b) => (a[0] as number) - (b[0] as number)) as typeof this.beats;
   }
   private add(kind: Kind, p: THREE.Vector3): Body { const b: Body = { id: this.id++, kind, p, v: V(), yaw: 0, pitch: 0, roll: 0, heat: 0, dead: 0, mark: 0, mass: MASS[kind] ?? 1, how: 'still', group: this.group++, r: kind === 'train' ? 5 : 3, age: 0, hang: 0, g: 0, goal: null, energy: 0, pull: null, name: NAME[kind] ?? kind, enemy: false, open: false }; this.bodies.push(b); return b; }
   private say(e: Happening) { this.events.push(e); }

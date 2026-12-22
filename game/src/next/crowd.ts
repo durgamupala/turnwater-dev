@@ -28,7 +28,7 @@ const STRIDE = 16, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilia
 const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6d5a, 0x54424c, 0x8a7a63, 0x39443f], CLOTH = [0x8b7355, 0x5a5146, 0x9a8a6c, 0x4c4a55, 0x77604a, 0x6a6f5c, 0xa39478];
 
 const HEAD = /* glsl */ `
-  attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut;
+  attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl;
   vec3 crowdP, crowdN;
   vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
   float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -41,12 +41,23 @@ const HEAD = /* glsl */ `
     vec4 a = vec4(0.0), b = a, c = a; float w = aBone.z / 255.0, k = i2.z;
     row(aBone.x, i2.x, w * k, a, b, c); if (w < 0.996) row(aBone.y, i2.x, (1.0 - w) * k, a, b, c);
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
-    vec4 q = vec4(position, 1.0); crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+    vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
   }`;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
     vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
-    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; }`;
+    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; }`;
+
+// what only shows close to: folds, belt, straps, buttons, a split at the back, a worn hem. Fades out before it can shimmer
+const CLOSE = /* glsl */ `
+  { float nr = smoothstep(0.022, 0.006, max(fwidth(vAt.x), max(fwidth(vAt.y), fwidth(vAt.z)))); vec3 p = vAt; float ang = atan(p.x, p.z), ax = abs(p.x); vec3 k = diffuseColor.rgb;
+    if (nr > 0.0 && vSl < 0.5) {
+      if (ax < 0.27) { float sk = smoothstep(0.92, 0.7, p.y), f = 0.5 + 0.5 * sin(ang * 11.0 + sin(p.y * 7.0) * 0.8 + vCol.r * 90.0), w = 0.5 + 0.5 * sin(p.y * 34.0 + p.x * 21.0 + sin(p.x * 30.0)); k *= mix(0.86 + 0.2 * w, 0.6 + 0.62 * f, sk);
+        if (p.z < 0.0 && ax < 0.011 && p.y < 0.82) k *= 0.2; k *= 0.55 + 0.45 * smoothstep(0.38, 0.62, p.y); if (p.y < 0.455) k = mix(k, vec3(0.13, 0.10, 0.075), 0.6);
+        if (abs(p.y - 0.945) < 0.026) k = p.z > 0.0 && ax < 0.03 ? vec3(0.55, 0.36, 0.12) : vec3(0.045, 0.028, 0.018); else if (p.y > 0.97 && abs(ax - 0.105 - (1.45 - p.y) * 0.06) < 0.019) k = vec3(0.22, 0.17, 0.11); else if (p.z > 0.0 && ax < 0.012 && fract(p.y * 9.0) < 0.17 && p.y > 0.97) k = vec3(0.6, 0.42, 0.16); }
+      else if (ax > 0.52) k *= abs(ax - 0.53) < 0.012 ? 1.9 : 0.6; else k *= 0.8 + 0.3 * sin(ax * 60.0 + p.y * 40.0); }
+    else if (nr > 0.0 && vSl < 1.5) { float st = abs(ax - 0.095) < 0.016 ? 1.0 : 0.0, lid = abs(p.y - 1.27) < 0.012 ? 1.0 : 0.0; k *= 0.75 + 0.35 * sin(p.x * 47.0 + 1.3) * sin(p.y * 39.0) + 0.15 * smoothstep(1.0, 1.4, p.y); k = mix(k, vec3(0.05, 0.03, 0.018), max(st, lid * 0.8)); if (st > 0.0 && abs(p.y - 1.17) < 0.02) k = vec3(0.6, 0.45, 0.2); }
+    diffuseColor.rgb = mix(diffuseColor.rgb, k, nr); }`;
 
 export class Crowd {
   group = new THREE.Group();
@@ -58,6 +69,7 @@ export class Crowd {
   px: [number, number] = [84, 36];
   /** brightness of the muzzle flash, in the scene's light units */
   glow = { value: 1 };
+  /** towards the sun, for the lit edge */ rim = { value: new THREE.Vector3(0, 0.3, -1) };
   private max: number; private shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; /** full detail inside this many metres, whatever the budget says */ close = 16; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
   private P: Float32Array; private Q: Float32Array; private look: Float32Array; private row: Float32Array; private from: Float32Array; private fade: Float32Array; private kit: Float32Array; private size: Float32Array; private fxv: Float32Array; private kind: Uint8Array; private clip: Uint8Array; private col: Float32Array;
   private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
@@ -70,7 +82,7 @@ export class Crowd {
     const pose = new THREE.DataTexture(new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8)), w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
     for (const [k, c] of Object.entries(h.clips)) { this.ids[k] = this.infos.length; this.infos.push(c); this.stride[k] = c.stride; }
     const f = (k: number) => new Float32Array(m * k); this.P = f(3); this.Q = f(4); this.look = f(1); this.row = f(1); this.from = f(1); this.fade = f(1); this.kit = f(1); this.size = f(1); this.fxv = f(1); this.col = f(2); this.kind = new Uint8Array(m).fill(255); this.clip = new Uint8Array(m);
-    const u = { uPose: { value: pose }, uSize: { value: new THREE.Vector2(1 / w, 1 / h.rows) }, uGlow: this.glow }, mat = this.material(u), depth = this.depth(u), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const u = { uPose: { value: pose }, uSize: { value: new THREE.Vector2(1 / w, 1 / h.rows) }, uGlow: this.glow, uRim: this.rim }, mat = this.material(u), depth = this.depth(u), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     for (const k of KINDS) { const lods = h.folk[k].map((L) => { const g = new THREE.BufferGeometry(), at = (T: any, off: number, len: number) => new T(data.slice(o + off, o + off + len * T.BYTES_PER_ELEMENT));
         g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
         g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); return g; });
@@ -88,12 +100,12 @@ export class Crowd {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + HEAD).replace('#include <beginnormal_vertex>', 'crowdPose(); vec3 objectNormal = crowdN;').replace('#include <begin_vertex>', 'vec3 transformed = crowdP;' + DRESS);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol, vGlow, vAt; varying float vCut; uniform float uGlow; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
-        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; diffuseColor.rgb *= vCol;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow;'); };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl; uniform float uGlow; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
+        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; diffuseColor.rgb *= vCol;' + CLOSE).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(clamp(1.0 - abs(dot(rn, rv)), 0.0, 1.0), 2.5) * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += vec3(1.5, 0.82, 0.4) * rf * (0.25 + diffuseColor.rgb) * 1.6; }'); };
     m.customProgramCacheKey = () => 'army'; return m;
   }
   private depth(u: Record<string, THREE.IUniform>) {
-    const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + HEAD.replace('varying vec3 vCol, vGlow, vAt; varying float vCut;', '')).replace('#include <begin_vertex>', 'crowdPose(); vec3 transformed = crowdP;'); };
+    const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + HEAD.replace('varying vec3 vCol, vGlow, vAt; varying float vCut, vSl;', '')).replace('#include <begin_vertex>', 'crowdPose(); vec3 transformed = crowdP;'); };
     m.customProgramCacheKey = () => 'army-depth'; return m;
   }
 

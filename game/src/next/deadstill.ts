@@ -11,8 +11,9 @@ import { world } from './world';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q = new URLSearchParams(location.search), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
 const st = new Stage(cine, Number(q.get('q') ?? 1)), cam = st.camera, view = new View(st, cine), hud = new Hud(cam), snd = new Sound(), W = world(cam), rnd = (a: number, b: number) => a + Math.random() * (b - a);
 let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, tries = 0; const up = new Uint8Array(FOES);
-const won = () => { try { return localStorage.getItem('deadstill.won') === '1'; } catch { return false; } };
-const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0, !q.has('hard') && !won()); call = ''; endAt = 0; runP = 0; view.intro(tries === 1 ? 2.1 : 0.9); };
+const won = () => { try { return localStorage.getItem('deadstill.won') !== null; } catch { return false; } };
+const wins = () => { try { return Number(localStorage.getItem('deadstill.won') ?? 0) || 0; } catch { return 0; } };
+const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0, !q.has('hard') && !won(), q.has('stacks') || wins() >= 2); call = ''; endAt = 0; runP = 0; view.intro(tries === 1 ? 2.1 : 0.9); };
 const hear = () => {
   for (const e of sim.events.splice(0)) switch (e.k) {
     case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); snd.stopped((sim.stroke?.power ?? 0) > 1.2); break;
@@ -27,14 +28,14 @@ const hear = () => {
     case 'clang': view.clang(e.p); snd.clang(); break;
     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
     case 'call': call = e.text; callN++; break;
-    case 'end': endAt = sim.real; snd.end(e.won); if (e.won) try { localStorage.setItem('deadstill.won', '1'); } catch { /* private window: it stays easy */ } if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
+    case 'end': endAt = sim.real; snd.end(e.won); if (e.won) try { localStorage.setItem('deadstill.won', String(wins() + 1)); } catch { /* private window: it stays easy */ } if (!e.won) for (const x of [-20, 0, 20]) view.blast(V(x, 0, 0), 2.6); break;
   }
 };
 const people = (dt: number) => {
   const T = (crowdT += dt), S = view.crowd.stride, runs = sim.runV > 0; runP += sim.runV * dt;
   for (let i = 0; i < OURS; i++) { const row = i % 3, x = -21 + (i / OURS) * 42 + Math.sin(i * 7.7) * 0.4, xx = Math.abs(x - railX(-28)) < 3.6 ? x + Math.sign(x || 1) * 3.6 : x, z = -23.6 + row * 1.5 + Math.sin(i * 3.1) * 0.6 - Math.max(0, sim.run - (i % 7) * 0.8), busy = Math.sin(i * 12.9 + Math.floor(T * 0.7 + i * 0.37)) > 0.1;
     if (sim.over === 'won' && !sim.held) { const w = sim.real - endAt, h1 = Math.abs(Math.sin(i * 91.7) * 437.5) % 1, h2 = Math.abs(Math.sin(i * 37.3 + 2) * 193.1) % 1, sq = i % 9, zz = -309 - ((sq * 0.37) % 1) * 52 - h1 * 11 - w * (6.6 + h2 * 1.2), side = (sq % 2 ? 1 : -1) * (4.5 + ((sq * 0.618) % 1) * 9 + (h2 - 0.5) * 6), nr = Math.min(1, Math.max(0, (-350 - zz) / 38)), xw = side * (1 - nr) + Math.max(-7, Math.min(7, side * 0.5)) * nr; view.ours.set(i, xw, groundY(xw, zz) + (zz < -376 && zz > -404 ? 0.9 : 0), Math.max(zz, -440), Math.PI, 'Charge', w * 6.5 / (S.Charge || 3) * 0.75 + i * 0.4); continue; }
-    if (runs) view.ours.set(i, xx, groundY(xx, z), z, Math.PI, 'Charge', runP / (S.Charge || 3) * 0.6 + i * 0.4); else view.ours.set(i, xx, groundY(xx, z), z, (sim.run > 1 ? 0 : Math.PI) + Math.sin(i) * 0.14, sim.run > 1 ? 'Charge' : busy ? 'Fire' : 'Aim', T + i * 0.77);
+    if (runs) view.ours.set(i, xx, groundY(xx, z), z, Math.PI, 'Charge', runP / (S.Charge || 3) * 0.6 + i * 0.4); else view.ours.set(i, xx, groundY(xx, z), z, (sim.run > 1 ? 0 : Math.PI) + Math.sin(i * 2.3) * (i % 5 === 2 ? 0.6 : 0.16), sim.run > 1 ? 'Charge' : i % 5 === 2 ? 'Ready' : busy ? 'Fire' : 'Aim', T + i * 0.77);
     if (!runs && Math.random() < dt * 0.45) view.tracer(V(xx, groundY(xx, z) + 1.4, z - 0.8), V(xx * 1.4 + rnd(-9, 9), rnd(0.5, 4), z - 70 + rnd(-30, 20))); }
   for (let i = 0; i < FOES; i++) { if (sim.fdead[i]) continue; if (!up[i]) { up[i] = 1; view.foes.rise(i); } const v = sim.fv[i], c = v > 4 ? 'Charge' : v > 0.1 ? 'March' : 'Ready'; view.foes.set(i, sim.fx[i], groundY(sim.fx[i], sim.fz[i]), sim.fz[i], Math.sin(i * 2.1) * 0.12, c, c === 'Ready' ? T + i : (sim.fz[i] + 400) / (S[c] || 1.4) + i * 0.61); }
   const w = L_BR / PANES; for (let i = 0; i < view.folk.n; i++) { const run = i % 5 !== 0, s = run ? 2.6 + (i * 0.37) % 1.1 : 1.5; let x = ((i / view.folk.n * L_BR + T * s) % L_BR) - L_BR / 2, stop = false; const z = -3.4 + ((i * 2.618) % 1) * 6.8; let k = Math.min(PANES - 1, Math.floor((x + L_BR / 2) / w));
@@ -61,7 +62,7 @@ const frame = (dtReal: number) => {
 };
 // ---------- touch ----------
 const el = cine.renderer.domElement; let finger = -1;
-el.addEventListener('pointerdown', (e) => { snd.wake(); if (!sim) return; if (sim.over) { if (sim.real - endAt > 3.6) start(); return; } if (finger >= 0) return; finger = e.pointerId; el.setPointerCapture(finger); view.home(); sim.down(e.clientX, e.clientY); });
+el.addEventListener('pointerdown', (e) => { snd.wake(); if (!sim) return; if (sim.over) { if (sim.real - endAt > (sim.over === 'won' && !sim.held ? 3.2 : 1.6) + 0.8) start(); return; } if (finger >= 0) return; finger = e.pointerId; el.setPointerCapture(finger); view.home(); sim.down(e.clientX, e.clientY); });
 el.addEventListener('pointermove', (e) => { if (e.pointerId === finger) sim.aim(e.clientX, e.clientY); });
 for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, (e) => { if ((e as PointerEvent).pointerId === finger) { finger = -1; sim.up(); } });
 void view.load().then(() => { start(); Object.assign(window as any, { __ready: 1 }); if (!q.has('manual')) { let l = performance.now(); let slow = 0; cine.renderer.setAnimationLoop((n) => { const ms = n - l, dt = Math.max(0, Math.min(0.05, ms / 1000)); l = n;

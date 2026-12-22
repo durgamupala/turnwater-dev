@@ -11,7 +11,7 @@ const pass = (fs: string, uniforms: Record<string, THREE.IUniform>, o: THREE.Sha
 export class Cine {
   renderer: THREE.WebGLRenderer; grade = GRADE(); sun = new THREE.Vector3(0, 0.2, -1);
   /** screen-space moments the game can push: x aberration, y radial smear, z desaturate-to-cold, w white flash */
-  hit = new THREE.Vector4(0, 0, 0, 0); focus = new THREE.Vector2(0.5, 0.5);
+  hit = new THREE.Vector4(0, 0, 0, 0); focus = new THREE.Vector2(0.5, 0.5); /** streak: direction, strength; and what stays sharp */ mv = new THREE.Vector3(); at = new THREE.Vector2(0.5, 0.5);
   private rt: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private ups: THREE.WebGLRenderTarget[] = []; private shaft: THREE.WebGLRenderTarget;
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0;
@@ -32,11 +32,12 @@ export class Cine {
       gl_FragColor = vec4(texture2D(b, vUv).rgb + c / 12.0 * k, 1.0); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } });
     this.mShaft = pass(`uniform sampler2D t; uniform vec2 s; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){ vec2 d = (s - vUv) * 0.85 / 20.0; vec2 u = vUv + d * h(gl_FragCoord.xy); vec3 c = vec3(0.0); float w = 1.0, W = 0.0; for (int i = 0; i < 20; i++) { vec2 e = (u - s) * vec2(1.0, 1.6); c += texture2D(t, u).rgb * w * exp(-dot(e, e) * 14.0); W += w; w *= 0.94; u += d; } gl_FragColor = vec4(c / W, 1.0); }`, { t: { value: null }, s: { value: new THREE.Vector2() } });
-    this.mOut = pass(`uniform sampler2D t, b, sh; uniform float ex, bl, sk, sat, con, vig, gr, tm; uniform vec3 lift, gain, cS, cL; uniform vec4 hit; uniform vec2 foc, res; varying vec2 vUv;
+    this.mOut = pass(`uniform sampler2D t, b, sh; uniform float ex, bl, sk, sat, con, vig, gr, tm; uniform vec3 lift, gain, cS, cL; uniform vec4 hit; uniform vec2 foc, res, at; uniform vec3 mv; varying vec2 vUv;
       float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
       vec3 film(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       void main(){ vec2 d = vUv - foc; float ca = 0.0012 + hit.x * 0.012; vec3 c;
-        if (hit.y > 0.001) { c = vec3(0.0); for (int i = 0; i < 9; i++) { float k = 1.0 - hit.y * 0.16 * float(i) / 8.0 * smoothstep(0.08, 0.6, length(d)); c += texture2D(t, foc + d * k).rgb; } c /= 9.0; }
+        if (hit.y > 0.001 && (mv.z < 0.02 || hit.y > 0.3)) { c = vec3(0.0); for (int i = 0; i < 9; i++) { float k = 1.0 - hit.y * 0.16 * float(i) / 8.0 * smoothstep(0.08, 0.6, length(d)); c += texture2D(t, foc + d * k).rgb; } c /= 9.0; }
+        else if (mv.z > 0.003) { vec2 q = (vUv - at) * vec2(res.x / res.y, 1.0); float w = smoothstep(0.13, 0.42, length(q)) * mv.z; vec2 s = vec2(mv.x, mv.y * res.x / res.y) * w; c = vec3(0.0); float j = h(gl_FragCoord.xy / res + tm) - 0.5; for (int i = 0; i < 9; i++) c += texture2D(t, vUv + s * ((float(i) + j) / 4.0 - 1.0)).rgb; c /= 9.0; }
         else c = vec3(texture2D(t, foc + d * (1.0 + ca)).r, texture2D(t, vUv).g, texture2D(t, foc + d * (1.0 - ca)).b);
         c = c * ex + texture2D(b, vUv).rgb * bl + texture2D(sh, vUv).rgb * sk;
         c = c * gain + lift; float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(l0) * vec3(0.72, 0.95, 1.3), hit.z * 0.8); c += hit.w * vec3(1.0, 0.97, 0.9);
@@ -44,7 +45,7 @@ export class Cine {
         c = pow(max(c, 0.0), vec3(1.0 / 2.2)); c = mix(vec3(0.5), c, con) ; c = clamp(c, 0.0, 1.0);
         vec2 v = (vUv - 0.5) * vec2(0.8, 1.0); c *= 1.0 - vig * smoothstep(0.15, 0.85, dot(v, v) * 2.4);
         c += (h(floor(vUv * res) + tm) - 0.5) * gr; gl_FragColor = vec4(c, 1.0); }`,
-      { t: { value: null }, b: { value: null }, sh: { value: null }, ex: { value: 1 }, bl: { value: 0 }, sk: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, gr: { value: 0 }, tm: { value: 0 }, lift: { value: null }, gain: { value: null }, cS: { value: null }, cL: { value: null }, hit: { value: this.hit }, foc: { value: this.focus }, res: { value: new THREE.Vector2() } });
+      { t: { value: null }, b: { value: null }, sh: { value: null }, ex: { value: 1 }, bl: { value: 0 }, sk: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, gr: { value: 0 }, tm: { value: 0 }, lift: { value: null }, gain: { value: null }, cS: { value: null }, cL: { value: null }, hit: { value: this.hit }, foc: { value: this.focus }, at: { value: this.at }, mv: { value: this.mv }, res: { value: new THREE.Vector2() } });
     document.body.prepend(r.domElement); this.fit(); addEventListener('resize', () => this.fit());
   }
   fit() {
@@ -134,7 +135,7 @@ export class Puffs {
         fragmentShader: `varying vec2 vUv; varying vec4 vC, vK; varying vec3 vW; varying float vX; uniform float uT; uniform vec3 uSunC; ${airGLSL} ${NOISE}
           void main(){ vec2 q = vUv * 2.0 - 1.0; float r = length(q); vec3 c = vC.rgb; float a = vC.a, oc = 0.0;
             if (vK.x < 0.5) { float n = n3(vec3(q * 1.6 + vK.z * 40.0, vX * 1.8)) * 0.65 + n3(vec3(q * 4.2 + vK.z * 90.0, vX * 2.6)) * 0.35; float b = 1.0 - smoothstep(0.35, 1.0, r + (n - 0.5) * 0.9); a *= b * smoothstep(0.0, 0.08, vX) * pow(1.0 - vX, 1.3); if (a < 0.004) discard;
-              vec3 V = normalize(vW - cameraPosition); float m = max(dot(V, uAirSun), 0.0); float e = (1.0 - b) ; c = c * (0.55 + 0.75 * n + 0.35 * q.y) + uSunC * (0.10 + pow(m, 6.0) * 1.1 * e) * (0.4 + n * 0.6); c = air(c, vW); }
+              vec3 V = normalize(vW - cameraPosition); float m = max(dot(V, uAirSun), 0.0); float e = (1.0 - b), so = smoothstep(0.06, 0.03, dot(vC.rgb, vec3(0.33))); /* soot stays black: little sun gets into it, less haze over it */ c = c * (0.55 + 0.75 * n + 0.35 * q.y) + uSunC * (0.10 + pow(m, 6.0) * 1.1 * e) * (0.4 + n * 0.6) * (1.0 - 0.72 * so); c = mix(c, air(c, vW), 1.0 - 0.55 * so); }
             else if (vK.x < 1.5) { if (vK.y > 0.0) { q.y *= 1.35 + 0.95 * q.x; q.x *= 0.95; r = length(q); } vec2 qq = q + (vec2(n3(vec3(q * 2.6 + vK.z * 31.0, vX * 2.0)), n3(vec3(q * 2.6 + vK.z * 57.0 + 7.0, vX * 2.0))) - 0.5) * 0.7; float n = n3(vec3(qq * 2.4 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.5 + (1.0 - abs(2.0 * n3(vec3(qq * 5.5 + vK.z * 90.0, vX * 4.0)) - 1.0)) * 0.32 + n3(vec3(qq * 13.0 + vK.z * 70.0, vX * 6.0)) * 0.18; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.2); a *= smoothstep(0.0, 0.6, b) * smoothstep(1.0, 0.45, vX); float h = clamp(0.62 * smoothstep(0.0, 0.5, b) + (n - 0.5) * 3.8 - 0.07 - vX * 0.95, 0.0, 1.0); c = c * (vec3(0.22, 0.03, 0.004) * smoothstep(0.0, 0.25, h) + vec3(0.62, 0.165, 0.022) * smoothstep(0.15, 0.62, h) + vec3(0.86, 0.42, 0.34) * smoothstep(0.66, 1.0, h)) + vec3(0.05, 0.036, 0.03) * (1.0 - h) * uSunC; oc = a * mix(0.22, 0.82, smoothstep(0.0, 0.42, h)) * smoothstep(0.0, 0.5, a); }
             else if (vK.x < 2.5) { float b = pow(max(0.0, 1.0 - abs(q.y)), 2.0) * smoothstep(1.0, 0.5, abs(q.x)); a *= b * (1.0 - vX * vX); }
             else { a *= pow(max(0.0, 1.0 - r), 3.0) * (1.0 - vX); }
