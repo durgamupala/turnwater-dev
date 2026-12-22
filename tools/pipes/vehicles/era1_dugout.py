@@ -127,7 +127,7 @@ def hull_mat():
   Ln.new(gr.outputs['Fac'], mixg.inputs['A']); Ln.new(fib.outputs['Fac'], mixg.inputs['B']); Ln.new(mixg.outputs['Result'], wood_ramp.inputs['Fac'])
   # inside fresher, warmer worked wood
   inner_ramp = nt.nodes.new('ShaderNodeValToRGB'); cr = inner_ramp.color_ramp
-  cr.elements[0].position = 0.25; cr.elements[0].color = (0.10, 0.075, 0.052, 1); cr.elements[1].position = 0.8; cr.elements[1].color = (0.23, 0.175, 0.12, 1)
+  cr.elements[0].position = 0.25; cr.elements[0].color = (0.14, 0.11, 0.08, 1); cr.elements[1].position = 0.8; cr.elements[1].color = (0.27, 0.21, 0.15, 1)
   Ln.new(mixg.outputs['Result'], inner_ramp.inputs['Fac'])
   wood = n('ShaderNodeMix'); wood.data_type = 'RGBA'; Ln.new(sp2.outputs['Green'], wood.inputs['Factor']); Ln.new(wood_ramp.outputs['Color'], wood.inputs['A']); Ln.new(inner_ramp.outputs['Color'], wood.inputs['B'])
   # bark: furrowed oak bark (voronoi elongated along x), dark grey-brown with lighter ridges
@@ -146,8 +146,8 @@ def hull_mat():
   mp4 = n('ShaderNodeMapping'); mp4.inputs['Scale'].default_value = (48, 34, 34); Ln.new(tc.outputs['Object'], mp4.inputs['Vector'])
   vc = nt.nodes.new('ShaderNodeTexVoronoi'); vc.feature = 'DISTANCE_TO_EDGE'; vc.inputs['Scale'].default_value = 1.0; vc.inputs['Randomness'].default_value = 0.8; Ln.new(mp4.outputs['Vector'], vc.inputs['Vector'])
   char_ramp = nt.nodes.new('ShaderNodeValToRGB'); cr = char_ramp.color_ramp
-  cr.elements[0].position = 0.0; cr.elements[0].color = (0.02, 0.017, 0.015, 1); cr.elements[1].position = 0.05; cr.elements[1].color = (0.03, 0.026, 0.022, 1)
-  e3 = cr.elements.new(0.3); e3.color = (0.042, 0.036, 0.031, 1)       # blocks: dark grey-brown, a little raised
+  cr.elements[0].position = 0.0; cr.elements[0].color = (0.024, 0.021, 0.018, 1); cr.elements[1].position = 0.05; cr.elements[1].color = (0.042, 0.036, 0.03, 1)
+  e3 = cr.elements.new(0.3); e3.color = (0.06, 0.052, 0.045, 1)       # blocks: dark grey-brown, a little raised
   Ln.new(vc.outputs['Distance'], char_ramp.inputs['Fac'])
   ashn0 = n('ShaderNodeTexNoise', Scale=18.0, Detail=3.0); Ln.new(tc.outputs['Object'], ashn0.inputs['Vector'])
   ashn = n('ShaderNodeMapRange'); ashn.inputs['From Min'].default_value = 0.55; ashn.inputs['From Max'].default_value = 0.7; Ln.new(ashn0.outputs['Fac'], ashn.inputs['Value']); ashn.outputs['Result'].name
@@ -223,7 +223,7 @@ print('PADDLE lift', round(float(need), 4), flush=True)
 lo_h = make_low(hull, 21000, 'hull_low'); lo_p = make_low(pad, 1200, 'pad_low')
 activate(lo_h); lo_p.select_set(True); bpy.ops.object.join(); lo = bpy.context.view_layer.objects.active; uv_unwrap(lo, 0.002)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin=0.003); bpy.ops.object.mode_set(mode='OBJECT')   # smart_project left 30 % of the atlas empty
-col, rough, nrm = bake([hull, pad], lo, 2048, 0.012, 'era1_dugout_oak', ao_mix=0.22)   # the game shades the hollow itself; a strong baked AO made it a black void again
+col, rough, nrm = bake([hull, pad], lo, 2048, 0.012, 'era1_dugout_oak', ao_mix=0.12)   # the game shades the hollow itself; a strong baked AO made it a black void again
 col = np.maximum(col, 0.012)                                               # (linear) no black bake texels: char floor >= ~0.1 sRGB
 m = game_mat('dugout oak char bark matte', OUT, col, rough, nrm); lo.data.materials.clear(); lo.data.materials.append(m)
 bpy.data.objects.remove(hull); bpy.data.objects.remove(pad)
