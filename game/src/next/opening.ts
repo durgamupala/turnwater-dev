@@ -8,6 +8,8 @@ import type { Body, Sim } from './sim';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 /** where the figure stands: over the rails, at the edge the train is coming for */
 export const STAND = V(0.4, 0.03, -3.95);
+/** how near the hero is ever seen: a small figure holding out a light against something huge, not a portrait */
+const BACK = 7.6;
 const FAMILIES = 1.9, FIGURE = 2.1, RISE = 1.2, /** the train starts this far out, so it arrives as the player takes over */ FAR = -176;
 
 /** a hooded cloak in the wind, boots, and one arm with light in the hand */
@@ -60,12 +62,14 @@ export class Opening {
   skip(sim: Sim) { if (!this.on || this.t > FAMILIES + FIGURE) return; const left = FAMILIES + FIGURE - this.t, e = sim.bodies[0]; sim.t += left; e.p.z = Math.min(-78, e.p.z + left * e.v.z); this.t = FAMILIES + FIGURE; }
   /** marks over the picture come in with the player's turn */
   get hud() { return this.on ? ease((this.t - FAMILIES - FIGURE - RISE * 0.5) / (RISE * 0.5)) : 1; }
+  /** whoever would run past right in front of the lens stays out of the shot of the hero */
+  blocks(x: number, z: number) { return this.on && this.t >= FAMILIES - 0.04 && Math.hypot(x - STAND.x + 1.05, z - STAND.z - BACK) < 6.2; }
   get raise() { return !this.on || this.t > FAMILIES + 0.7 ? 1 : 0; }
   camera(cam: THREE.PerspectiveCamera, dt: number, train: Body | undefined) {
     if (!this.on) return; this.t += dt; const t = this.t, home = cam.position.clone(), hq = cam.quaternion.clone(), hf = cam.fov, T = train ? train.p.clone().add(V(0, 3, 6)) : V(0, 3, -60);
     if (t < FAMILIES) { const k = t / FAMILIES; this.from.set(-19.5 + k * 3.4, 6.4 - k * 0.6, 15.5 - k * 1.2); this.look.set(-7.2 + k * 2, 5.2, -30); this.put(cam, this.from, this.look, 44); }
-    else if (t < FAMILIES + FIGURE) { const k = (t - FAMILIES) / FIGURE; this.from.set(STAND.x - 0.62 + k * 0.12, 1.5 - k * 0.2, STAND.z + 3.7 - k * 0.7); this.look.set(STAND.x - 0.18, 1.32 + k * 0.1, STAND.z); this.look.sub(this.from).normalize().multiplyScalar(10).add(this.from); this.put(cam, this.from, this.look, 46); }
-    else { const k = ease((t - FAMILIES - FIGURE) / RISE); if (k >= 1) { this.on = false; return; } const q0 = cam.quaternion.clone(), a = V(STAND.x - 0.5, 1.3, STAND.z + 3); this.put(cam, a, this.look, 46); const qa = cam.quaternion.clone(); cam.position.copy(a).lerp(home, k); cam.position.y += Math.sin(k * Math.PI) * 3; cam.quaternion.copy(qa).slerp(q0, k); cam.fov = 46 + (hf - 46) * k; cam.updateProjectionMatrix(); void hq; }
+    else if (t < FAMILIES + FIGURE) { const k = (t - FAMILIES) / FIGURE; this.from.set(STAND.x - 1.3 + k * 0.25, 2.1 - k * 0.3, STAND.z + BACK + 1.4 - k * 1.4); this.look.set(STAND.x - 0.35, 2.0 + k * 0.15, STAND.z); this.look.sub(this.from).normalize().multiplyScalar(10).add(this.from); this.put(cam, this.from, this.look, 46); }
+    else { const k = ease((t - FAMILIES - FIGURE) / RISE); if (k >= 1) { this.on = false; return; } const q0 = cam.quaternion.clone(), a = V(STAND.x - 1.05, 1.8, STAND.z + BACK); this.put(cam, a, this.look, 46); const qa = cam.quaternion.clone(); cam.position.copy(a).lerp(home, k); cam.position.y += Math.sin(k * Math.PI) * 3; cam.quaternion.copy(qa).slerp(q0, k); cam.fov = 46 + (hf - 46) * k; cam.updateProjectionMatrix(); void hq; }
     cam.updateMatrixWorld();
   }
   private put(cam: THREE.PerspectiveCamera, p: THREE.Vector3, at: THREE.Vector3, fov: number) { cam.position.copy(p); cam.lookAt(at); cam.fov = fov; cam.updateProjectionMatrix(); }

@@ -66,7 +66,7 @@ export class Home {
     const list: [string, string, number, number, number, number?][] = [   // name, model, x, z, turn, height
       ['fridge', 'fridge', -4.15, 3.85, Math.PI], ['counter', 'counter', -3.22, 3.88, Math.PI], ['sink', 'sink_unit', -2.2, 3.88, Math.PI], ['stove', 'stove', -1.48, 3.89, Math.PI], ['dresser', 'kitchen_dresser', -0.36, 3.93, Math.PI],
       ['table', 'dining_table', -2.2, 0.95, Math.PI], ['chairA', 'dining_chair', -1.75, 0.40, 0], ['chairB', 'dining_chair', -2.65, 0.42, 0.06], ['chairC', 'dining_chair', -1.75, 1.52, Math.PI - 0.05], ['chairD', 'dining_chair', -2.65, 1.50, Math.PI],
-      ['fireplace', 'fireplace', -5.48, -2.3, Math.PI / 2], ['sofa', 'sofa', -2.75, -2.35, -Math.PI / 2], ['armchair', 'armchair', -4.35, -0.72, Math.PI - 0.35], ['radioTable', 'side_table', -5.28, -0.62, Math.PI / 2], ['coat', 'coat_stand', 1.15, -3.72, 0.5],
+      ['fireplace', 'fireplace', -5.48, -2.3, Math.PI / 2], ['sofa', 'sofa', -2.75, -2.35, -Math.PI / 2], ['armchair', 'armchair', -4.35, -0.72, Math.PI - 0.35], ['radioTable', 'side_table', -5.28, -0.62, Math.PI / 2], ['coat', 'coat_stand', 1.30, -1.15, 0.5],
       ['bed', 'bed_double', 4.55, -0.75, -Math.PI / 2], ['bedTable', 'side_table', 5.4, 0.52, -Math.PI / 2], ['drawers', 'chest_of_drawers', 2.02, 2.55, Math.PI / 2],
       ['clock', 'wall_clock', WALL_X - 0.075, 2.0, -Math.PI / 2, 2.1], ['pic1', 'hanging_picture_frame_01', -5.695, -0.62, Math.PI / 2, 1.62], ['pic2', 'hanging_picture_frame_01', 3.7, -4.19, 0, -9],
     ];
@@ -116,7 +116,7 @@ export class Home {
   morning() { for (const w of this.was) { w.par.add(w.o); w.o.position.copy(w.p); w.o.quaternion.copy(w.q); w.o.scale.copy(w.s); w.o.visible = w.v; } this.eggs.reset(); this.eggs.o.visible = false; this.root.add(this.eggs.o); for (const n of ['toaster_elements', 'stove_zone0', 'stove_zone1', 'stove_zone2', 'stove_zone3']) glow(this.N[n], 0, 0); this.on.tap = this.on.fridge = this.on.lamp = false; this.setLamp(); this.setTap(); this.op.clear(); this.closed(); this.cookT = this.boil = 0; this.day = { ...this.day, eggs: 0, bites: 0, toast: 0, toastBites: 0, kettle: 0, tea: 0, water: 1, juice: 0, apple: 0 }; }
 
   // ---------- what you can do ----------
-  private stand = (x: number, z: number): [number, number] => [HOME.x + x, HOME.z + z];
+  stand = (x: number, z: number): [number, number] => [HOME.x + x, HOME.z + z];
   private hinge(n: string, k: number, d = 0.7) { const o = this.N[n], t = TW(o), w = this.was.find((q) => q.o === o); if (!t || !w) return Promise.resolve(); const ax = V(t.axis[0], t.axis[2], -t.axis[1]); if (t.joint === 'slide') { const a = o.position.clone(), b = w.p.clone().addScaledVector(ax, t.travel_m * k); return this.me.tw(d, (q) => o.position.lerpVectors(a, b, q)); } const a = o.quaternion.clone(), b = w.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ax, THREE.MathUtils.degToRad(t.open_deg) * k)); return this.me.tw(d, (q) => o.quaternion.slerpQuaternions(a, b, q)); }
   private async fridge(open: boolean) { if (this.on.fridge === open) return; this.on.fridge = open; if (open) this.shut('fridge', true); this.snd.play(open ? 'door' : 'shut', 0.6); glow(this.N.fridge_lamp, 0xfff1dc, open ? 2.2 : 0); this.lampSet(2, open ? this.pt('fridge', 0, 1.35, 0.1) : null, [1.0, 0.95, 0.85], 0.35); await this.hinge('fridge_door_fridge', open ? 0.92 : 0, 0.75); if (!open) { this.snd.play('shut', 0.5); this.shut('fridge', false); } }
   /** things behind a closed door are not drawn; what you carry always is */

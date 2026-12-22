@@ -36,14 +36,16 @@ export class Ride {
   }
   inner: THREE.Object3D; model: THREE.Object3D;
   /** back to where it is kept */
-  home() { this.v = this.steer = this.roll = this.pitch = this.air = this.vy = this.bank = 0; if (this.k.kind === 'rails') { this.s = 42; } else { this.o.position.set(this.k.spot[0], 0, this.k.spot[1]); this.yaw = this.k.spot[2]; } this.settle(1); }
+  /** the armoured train your people took: grey, at the crossing by the lane, its nose towards the bridge */
+  taken = false; take(on: boolean) { if (on === this.taken) return; this.taken = on; this.o.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) for (const q of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) if (/lacquer/.test(q.name)) { q.userData.was ??= q.color.clone(); if (on) q.color.setRGB(0.50, 0.30, 0.36); else q.color.copy(q.userData.was); } }); this.home(); }
+  home() { this.v = this.steer = this.roll = this.pitch = this.air = this.vy = this.bank = 0; if (this.k.kind === 'rails') { this.s = this.taken ? 69 : 42; } else { this.o.position.set(this.k.spot[0], 0, this.k.spot[1]); this.yaw = this.k.spot[2]; } this.settle(1); }
   eye(out = V()) { return this.inner.localToWorld(out.set(...this.k.eye).sub(V(...this.k.origin))); }
   /** a point beside it, on the ground */
   beside(r = this.k.step[0], f = this.k.step[1]): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.o.position.x - c * r + s * f, this.o.position.z + s * r + c * f]; }
   floor(x: number, z: number) { return groundAt(x, z) + (this.k.kind === 'wings' && Math.abs(x - 128) < 10 && z > 145 && z < 400 ? 0.36 : 0); }
   /** lie on the ground as it slopes */
   private settle(k: number) {
-    const p = this.o.position, K = this.k; if (K.kind === 'rails') { const a = track(this.s), b = track(this.s + 1.2), c = track(this.s - 1.2); p.set(a.x, a.y, a.z); this.yaw = Math.atan2(b.x - c.x, b.z - c.z); this.pitch = -Math.atan2(b.y - c.y, 2.4); this.o.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); this.o.updateMatrixWorld(true); return; }
+    const p = this.o.position, K = this.k; if (K.kind === 'rails') { const a = track(this.s), b = track(this.s + 1.2), c = track(this.s - 1.2); p.set(a.x, a.y, a.z); this.yaw = Math.atan2(b.x - c.x, b.z - c.z) + (this.taken ? Math.PI : 0); this.pitch = -Math.atan2(b.y - c.y, 2.4) * (this.taken ? -1 : 1); this.o.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); this.o.updateMatrixWorld(true); return; }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), L = K.kind === 'legs' ? 0.75 : K.base, w = K.box[0] > 2 ? 0.86 : K.box[0] * 0.85, back = K.kind === 'legs' ? 0.75 : K.kind === 'wings' ? 4 : 0, F = this.floor(p.x + s * L, p.z + c * L), B = this.floor(p.x - s * back, p.z - c * back), l = this.floor(p.x + c * w, p.z - s * w), r = this.floor(p.x - c * w, p.z + s * w), g = this.floor(p.x, p.z);
     if (this.air > 0.02) { this.o.rotation.set(this.pitch, this.yaw, this.bank, 'YXZ'); } else { p.y += (g - p.y) * (k >= 1 ? 1 : Math.min(1, k * 1.4)); const pt = K.kind === 'wings' ? 0.0 : -Math.atan2(F - B, L + back), rl = K.kind === 'legs' ? 0 : Math.atan2(l - r, w * 2); this.pitch += (pt - this.pitch) * k; this.roll += (rl - this.roll) * k; this.o.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); } this.o.updateMatrixWorld(true);
   }
@@ -101,9 +103,19 @@ export class Rides {
   turn(dx: number, dy: number) { this.look.y = Math.max(-2.7, Math.min(2.7, this.look.y + dx)); this.look.p = Math.max(-0.9, Math.min(0.8, this.look.p + dy)); this.look.t = 0; }
   update(dt: number, st: number, go: boolean, no: boolean, touching: boolean) {
     for (const r of this.all) { const d = Math.hypot(r.o.position.x - this.me.eye.x, r.o.position.z - this.me.eye.z); r.o.visible = r === this.cur || d < 320; const sh = d < 45 && !this.me.indoors(this.me.eye.x, this.me.eye.z); if (r.shade !== sh) { r.shade = sh; r.model.traverse((x) => { x.castShadow = sh; }); } }
-    for (const r of this.all) r.update(dt, r === this.cur ? st : 0, r === this.cur && go, r === this.cur && no, this.hits, this.puffs, this.snd, this.me, this.wall); const r = this.cur; if (!r) return; const me = this.me, L = this.look; if (!touching) L.t += dt; if (L.t > 1.2 && (Math.abs(r.v) > 0.8 || L.t > 8)) { const k = Math.exp(-dt * 2.2); L.y *= k; L.p *= k; }
+    if (this.way && this.cur?.k.kind === 'legs') [st, go, no] = this.knows(dt, this.cur, st, go, no); else { this.at = this.side = 0; this.halt = false; }
+    for (const r of this.all) r.update(dt, r === this.cur ? st : 0, r === this.cur && go, r === this.cur && no, this.hits, this.puffs, this.snd, this.me, this.wall); const r = this.cur; if (!r) return; const me = this.me, L = this.look; if (!touching) L.t += dt; if (L.t > 1.2 && (Math.abs(r.v) > 0.8 || L.t > 8)) { const k = Math.exp(-dt * 2.2); let gy = 0, gp = 0; if (this.gaze) { const g = this.gaze, d = Math.hypot(g.x - me.eye.x, g.z - me.eye.z), n = Math.min(1, Math.max(0, (75 - d) / 30)), a = wrap(Math.atan2(g.x - me.eye.x, g.z - me.eye.z) - r.yaw); if (Math.abs(a) < 1.6) { gy = Math.max(-0.75, Math.min(0.75, a)) * n; gp = Math.min(0.42, Math.atan2(g.y - me.eye.y, d)) * n; } } L.y = gy + (L.y - gy) * k; L.p = gp + (L.p - gp) * k; }
     r.eye(me.eye); if (r.k.kind === 'legs') { const v = Math.abs(r.v), t = performance.now(); void t; me.eye.y += Math.sin(this.gait += dt * (v < 1.6 ? 7 * v : v < 5.5 ? 15 : 13.5)) * Math.min(0.055, 0.008 * v); }
     const e = new THREE.Euler().setFromQuaternion(r.body.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); me.yaw = wrap(r.yaw + L.y - r.steer * 0.10 * Math.min(1, Math.abs(r.v) / 5)); me.pitch = r.k.pitch - e.x * 0.85 + L.p; me.roll = -e.z * (r.k.kind === 'wings' ? 0.92 : 0.6); const w = Math.min(1, Math.abs(r.v) / r.k.top); me.fov += (w * 9 - me.fov) * Math.min(1, dt * 2);
     this.hud.speed(Math.abs(r.v) * 3.6); this.hud.off(Math.abs(r.v) < 1 && r.air < 0.05); }
+  /** a road the horse knows: it sets off and keeps to it by itself. Your left and right still move it across the road, GO gallops, WHOA stops */
+  /** what you ride to: your head turns to it as it comes near */ gaze: V3 | null = null;
+  way: [number, number][] | null = null; private halt = false; private at = 0; private side = 0; private still = 0;
+  private knows(dt: number, r: Ride, st: number, go: boolean, no: boolean): [number, boolean, boolean] {
+    const W = this.way!, p = r.o.position; if (no) this.halt = true; else if (go) this.halt = false; let b = this.at, bd = 1e9; for (let i = Math.max(0, this.at - 4); i < Math.min(W.length, this.at + 14); i++) { const d = Math.hypot(W[i][0] - p.x, W[i][1] - p.z); if (d < bd) { bd = d; b = i; } } this.at = b;
+    // up against something all the same: two steps back, to the middle of the road, and on
+    this.still = this.still < 0 ? Math.min(0, this.still + dt) : !this.halt && Math.abs(r.v) < 0.3 ? this.still + dt : 0; if (this.still > 0.8) { this.still = -2.4; this.side = 0; } if (this.still < 0) return [0, false, true];
+    const need = 3.2 + Math.abs(r.v) * 0.55; let i = b, L = 0; while (i < W.length - 1 && L < need) { L += Math.hypot(W[i + 1][0] - W[i][0], W[i + 1][1] - W[i][1]); i++; } this.side = Math.max(-1.3, Math.min(1.3, this.side + st * dt * 2.4)); const j = Math.max(1, i), dx = W[j][0] - W[j - 1][0], dz = W[j][1] - W[j - 1][1], l = Math.hypot(dx, dz) || 1, tight = Math.min(1, b / 14), tx = W[i][0] - dz / l * this.side * tight, tz = W[i][1] + dx / l * this.side * tight, e = wrap(Math.atan2(tx - p.x, tz - p.z) - r.yaw), s = Math.max(-1, Math.min(1, -e * 2.2));
+    const left = Math.hypot(W[W.length - 1][0] - p.x, W[W.length - 1][1] - p.z), top = left < 5 ? 0 : Math.abs(e) > 0.7 ? 2.4 : 6.6; return [s, !this.halt && (go && Math.abs(e) < 0.7 && left > 12 || r.v < top), no || !go && r.v > top + 1.2 || left < 5]; }
   private gait = 0;
 }

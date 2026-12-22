@@ -25,7 +25,7 @@ export function ground(tl: THREE.TextureLoader) {
 }
 
 // ---------- what gets built ----------
-export const BRICK = solid({ rough: 0.9, metal: 0, brick: 0.42, wear: 0.7, emit: new THREE.Color(3.4, 1.9, 0.8) }), STEELM = solid({ rough: 0.45, metal: 0.7, wear: 0.4, panel: 1.6, emit: new THREE.Color(4, 2.1, 0.8) }), STONE = solid({ rough: 0.95, metal: 0, brick: 2.6, wear: 0.9 });
+export const BRICK = solid({ rough: 0.9, metal: 0, brick: 0.22, wear: 0.7, emit: new THREE.Color(3.4, 1.9, 0.8) }), STEELM = solid({ rough: 0.45, metal: 0.7, wear: 0.4, panel: 1.6, emit: new THREE.Color(4, 2.1, 0.8) }), STONE = solid({ rough: 0.95, metal: 0, brick: 2.6, wear: 0.9 });
 type G = THREE.BufferGeometry;
 export const on = (x: number, z: number) => hC(x, z);
 /** a town house: plaster or brick, a pitched roof with eaves, sills, a door, sometimes a wing and a timber frame */

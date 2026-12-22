@@ -35,5 +35,7 @@ export const dawnKind = (key: string) => 1 + (hash(key) % 3);
 export const dawnRand = (key: string) => { let a = hash(key + '#'); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const yesterday = () => dayKey(new Date(Date.now() - 864e5));
 export function dawnToday(S: Save = load()) { const key = dayKey(), done = S.dawn === key, alive = done || S.dawn === yesterday(); return { key, kind: dawnKind(key), done, streak: alive ? S.streak ?? 0 : 0, tomorrow: dawnKind(dayKey(new Date(Date.now() + 864e5))) }; }
+/** what is gathering on the north hills now, as in ROUNDS of firefight.ts: today's attack until you have held it, then tomorrow's */
+export const gathering = (S: Save = load()) => { const d = dawnToday(S); return { kind: d.done ? d.tomorrow : d.kind, day: S.day + d.streak }; };
 /** you held today's dawn: the streak grows if you held yesterday's too. Returns the streak */
 export function dawnHeld(S: Save = load()): number { const key = dayKey(); if (S.dawn === key) return S.streak ?? 1; S.streak = S.dawn === yesterday() ? (S.streak ?? 0) + 1 : 1; S.dawn = key; save(S); return S.streak; }

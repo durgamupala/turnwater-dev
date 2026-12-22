@@ -12,6 +12,10 @@ export const owe = (d: Debt) => put([...all().filter((o) => o.id !== d.id), d]);
 export const settle = (id: string) => put(all().filter((o) => o.id !== id));
 /** ready once a night has passed: at least five hours, and another day. A day turns at five in the morning, so a game after midnight still belongs to the evening */
 export const ripe = (at: number, now = Date.now()) => now - at > 5 * HOUR && new Date(now - 5 * HOUR).toDateString() !== new Date(at - 5 * HOUR).toDateString();
+/** a night slept in the game is a night: whoever you owe is ready in the morning */
+export const sleptOn = () => put(all().map((d) => ({ ...d, at: 0 })));
+/** who is coming, ready or not */
+export const next = (): Debt | null => all().sort((a, b) => a.at - b.at)[0] ?? null;
 export const due = (now = Date.now()): Debt | null => all().filter((d) => ripe(d.at, now)).sort((a, b) => a.at - b.at)[0] ?? null;
 const AS: Record<Sent, Card> = { jet: 'jet', charge: 'charge', train: 'train', volley: 'volley', tower: 'tower' };
 /** a quiet look at his army before the first thing comes */ const FIRST = 5;

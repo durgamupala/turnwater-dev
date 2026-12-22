@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AIR, hookAir, NOISE } from './cine';
+import { FIELD, FIELDS_Z, ROCK } from './fields';
 import { hC, HOME, ss } from './town';
 
 /* The ground you live on: the same basin as town.ts (hC), but fine enough to stand on. One grid holds the height and what is
@@ -9,9 +10,14 @@ export const PAD = { x0: HOME.x - 13, x1: HOME.x + 13, z0: HOME.z - 13, z1: HOME
 const smooth = (P: [number, number][], n = 10) => { const c = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); return c.getSpacedPoints(P.length * n).map((p) => [p.x, p.z] as [number, number]); };
 /** the roads: past your door and down to the clock tower; round the north fields to the station and the airfield; and back along the hills */
 export const LANE_Z = HOME.z - 15;
+/** from your gate through the houses to the square under the clock */
+export const STREET = smooth([[-50.2, 254.6], [-49.6, 249.6], [-52.5, 244.4], [-59, 242.2], [-64, 236], [-65.3, 226], [-65.5, 212], [-61, 197], [-51, 191.8], [-44, 190.6], [-37, 192.6], [-31, 196], [-25.4, 191.5], [-24, 183]]);
+/** from your gate along the lane to the railway, where a train of yours can stand */
+export const TO_TRAIN = smooth([[-50.2, 254.6], [-49.4, 250], [-44, 246.4], [-34, 244.8], [-24, 248], [-14, 252], [-4, 255]]);
 export const ROADS: [number, number][][] = [
   smooth([[-140, 300], [-112, 262], [-92, LANE_Z], [HOME.x, LANE_Z], [-34, 244], [-14, 252], [0, 256], [22, 268], [46, 300], [92, 316], [116, 330]]),
   smooth([[-140, 300], [-150, 345], [-128, 392], [-70, 412], [0, 404], [60, 398], [104, 372], [116, 330]]),
+  STREET,
 ];
 const seg = (x: number, z: number, a: [number, number], b: [number, number]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 export const roadDist = (x: number, z: number) => { let d = 1e9; for (const r of ROADS) for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const e = seg(x, z, a, b); if (e < d) d = e; } return d; };
@@ -24,6 +30,7 @@ export const TRACK_L = LOOP.getLength(); const TN = Math.round(TRACK_L), TP = LO
 export function track(s: number, out = new THREE.Vector3()) { const u = ((s / TRACK_L * TN) % TN + TN) % TN, i = Math.floor(u), f = u - i, a = TP[i], b = TP[(i + 1) % TN]; return out.set(a.x + (b.x - a.x) * f, TY[i] + (TY[(i + 1) % TN] - TY[i]) * f + 0.52, a.z + (b.z - a.z) * f); }
 const railNear = (x: number, z: number): [number, number] => { let d = 1e9, k = 0; for (let i = 0; i < TN; i += 2) { const e = (TP[i].x - x) ** 2 + (TP[i].z - z) ** 2; if (e < d) { d = e; k = i; } } return [Math.sqrt(d), TY[k]]; };
 
+export const railDist = (x: number, z: number) => railNear(x, z)[0];
 export const H = new Float32Array(NX * NZ), MASK = new Uint8Array(NX * NZ * 4);
 export let padY = 0;
 (() => {
@@ -56,19 +63,25 @@ export function land(tl: THREE.TextureLoader) {
   let k = 0; for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; I[k++] = a; I[k++] = c; I[k++] = b; I[k++] = b; I[k++] = c; I[k++] = d; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ roughness: 0.96 }); m.userData.air = true;
-  const u = { tG: { value: scan(tl, 'tex/pbr/leafy_grass_d') }, tS: { value: scan(tl, 'tex/pbr/sparse_grass_d') }, tP: { value: scan(tl, 'next/home/path_d') }, tPn: { value: scan(tl, 'next/home/path_n', false) }, tGn: { value: scan(tl, 'tex/pbr/leafy_grass_n', false) }, tM: { value: dataTex()[1] }, uGr: { value: new THREE.Vector4(X0 - STEP / 2, Z0 - STEP / 2, 1 / (NX * STEP), 1 / (NZ * STEP)) } };
+  const u = { tG: { value: scan(tl, 'tex/pbr/leafy_grass_d') }, tS: { value: scan(tl, 'tex/pbr/sparse_grass_d') }, tP: { value: scan(tl, 'next/home/path_d') }, tPn: { value: scan(tl, 'next/home/path_n', false) }, tGn: { value: scan(tl, 'tex/pbr/leafy_grass_n', false) }, tRk: { value: scan(tl, 'tex/pbr/rock_face_03_d') }, tM: { value: dataTex()[1] }, uGr: { value: new THREE.Vector4(X0 - STEP / 2, Z0 - STEP / 2, 1 / (NX * STEP), 1 / (NZ * STEP)) } };
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, AIR, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn; uniform sampler2D tG, tS, tP, tPn, tGn, tM; uniform vec4 uGr; ${NOISE} float gRoad;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn; uniform sampler2D tG, tS, tP, tPn, tGn, tM, tRk; uniform vec4 uGr; ${NOISE} float gRoad, gFur; vec2 gDir;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 q = vWp.xz; vec4 M = texture2D(tM, (q - uGr.xy) * uGr.zw); float k = n3(vec3(q * 0.035, 1.0)), k2 = n3(vec3(q * 0.23, 4.0)), k3 = n3(vec3(q * 1.3, 7.0)); mat2 ro = mat2(0.8, 0.6, -0.6, 0.8);
           vec3 a = mix(texture2D(tG, q / 2.6).rgb, texture2D(tG, ro * q / 7.3).rgb, 0.45), b = mix(texture2D(tS, q / 3.1).rgb, texture2D(tS, ro * q / 8.7).rgb, 0.4), p = mix(texture2D(tP, q / 2.4).rgb, texture2D(tP, ro * q / 6.1).rgb, 0.35);
           vec3 gr = mix(a, b, smoothstep(0.35, 0.65, k * 0.6 + k2 * 0.4)); gr = mix(gr, vec3(dot(gr, vec3(0.3, 0.6, 0.1))), 0.42) * vec3(1.02, 0.98, 0.72) * (0.75 + 0.5 * k); gr = mix(gr, gr * vec3(1.35, 1.12, 0.7), smoothstep(0.5, 0.8, k));
-          float d = M.r * 16.0 + (k2 - 0.5) * 1.5 + (k3 - 0.5) * 0.7; gRoad = 1.0 - smoothstep(2.6, 3.7, d); float worn = smoothstep(0.35, 0.75, M.g + (k2 - 0.5) * 0.7) * 0.85;
+          float d = M.r * 16.0 + (k2 - 0.5) * 1.5 + (k3 - 0.5) * 0.7; gRoad = 1.0 - smoothstep(2.6, 3.7, d); gFur = 0.0;
+          { /* the same fields the battle is fought over, up to the verge of the lane */ float n1 = n3(vec3(q * 0.045, 1.0)), n2 = n3(vec3(q * 0.19, 4.0)), n4 = n3(vec3(q * 0.9, 7.0)), px = max(fwidth(q.x), fwidth(q.y)), gl = dot(a, vec3(0.33)); vec3 past = gr, earth = p * vec3(0.52, 0.43, 0.36);
+            vec2 p = q; ${FIELD}
+            float on = smoothstep(${(FIELDS_Z - 16).toFixed(1)}, ${(FIELDS_Z + 6).toFixed(1)}, q.y + (n2 - 0.5) * 14.0) * smoothstep(4.6, 7.0, d) * (1.0 - smoothstep(0.0, 0.3, M.b)) * (1.0 - smoothstep(150.0, 185.0, abs(q.x) + (n1 - 0.5) * 30.0)) * step(q.y, 640.0); gFur *= on; f = mix(gr, f, on); float ml = 0.2;
+${ROCK}
+            gr = f; }
+          float worn = smoothstep(0.35, 0.75, M.g + (k2 - 0.5) * 0.7) * 0.85;
           float rut = smoothstep(0.55, 0.15, abs(d - 0.95)); vec3 rd = p * mix(vec3(0.80, 0.76, 0.70), vec3(0.62, 0.57, 0.50), rut); float mid = smoothstep(0.55, 0.1, d) * smoothstep(0.35, 0.7, k3); rd = mix(rd, gr, mid * 0.6);
           vec3 c = mix(gr, p * vec3(0.66, 0.62, 0.55), worn); c = mix(c, rd, gRoad); gRoad = max(gRoad, worn); diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 a = mix(texture2D(tGn, vWp.xz / 2.6).xyz, texture2D(tPn, vWp.xz / 2.4).xyz, gRoad) * 2.0 - 1.0; vec3 wn = normalize(normalize(vWn) + vec3(a.x, 0.0, -a.y) * 0.8); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`); };
+        { vec3 a = mix(texture2D(tGn, vWp.xz / 2.6).xyz, texture2D(tPn, vWp.xz / 2.4).xyz, gRoad) * 2.0 - 1.0; vec3 wn = normalize(normalize(vWn) + vec3(a.x, 0.0, -a.y) * 0.8 + vec3(gDir.x, 0.0, gDir.y) * gFur * 0.26 * (1.0 - gRoad)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`); };
   m.customProgramCacheKey = () => 'land'; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true;
   // the country beyond, coarse, for the train and the plane to look at
   { const S = 26, n = 120, p2: number[] = [], i2: number[] = [], cx = -n * S / 2, cz = 260 - n * S / 2, far = (x: number, z: number) => { const e = Math.max(X0 - x, x + X0, Z0 - z, z - (Z0 + (NZ - 1) * STEP)); return e < 0 ? groundAt(x, z) - 1.2 : hC(Math.max(-900, Math.min(900, x)), z) - (e < S ? 0.8 : 0); }; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = cx + i * S, z = cz + j * S; p2.push(x, far(x, z), z); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + i * S, z = cz + j * S; if (x > X0 + S && x + S < -X0 - S && z > Z0 + S && z + S < Z0 + (NZ - 1) * STEP - S) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; i2.push(a, c, b, b, c, c + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); q.setIndex(i2); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); mesh.add(o); }

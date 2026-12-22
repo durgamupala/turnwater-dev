@@ -3,22 +3,26 @@
    The battle is at the clock tower one day (firefight.html) and at the bridge the next (deadstill.html), by the train your people took.
    A rival with a score to settle comes to the bridge whatever day it is. */
 import { day } from './live';
-import { due } from './revenge';
+import { due, next, sleptOn } from './revenge';
 
 const q = new URLSearchParams(location.search), mode = q.has('evening') ? 'evening' : 'morning';
 const go = (url: string, wait = 0) => setTimeout(() => { location.href = url; }, wait);
 const mem = (k: string, v?: string) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 /** the battle you rode out to is behind you once you are home for the evening */
-if (mode === 'evening') { const now = mem('day.now'); if (now) mem('day.last', now); }
+const today = mem('day.now');
+if (mode === 'evening' && today) mem('day.last', today);
+const fought = (() => { try { return today === 'bridge' ? JSON.parse(mem('day.bridge') ?? 'null') as { name: string; broke: boolean } | null : null; } catch { return null; } })();
+const foe = next(), first = !mem('day.last'), bridge = q.has('bridge') || !!due() || mem('day.last') === 'tower';
 
 await day.ready;
-day.show({ mode });
-if (mode === 'morning') {
-  // after breakfast the gold dot offers the horse, then leads to where today's battle is
-  const bridge = q.has('bridge') || !!due() || mem('day.last') === 'tower';
-  if (bridge) day.goal('Your train', 0, 255, 14); else day.goal('Clock tower', -24, 168);
-  // the horse is only offered once breakfast is eaten, so arriving means you ate: the battle line stands stronger
-  day.on('arrive', () => { mem('day.now', bridge ? 'bridge' : 'tower'); if (!bridge) mem('day.fed', '1'); go(bridge ? 'deadstill.html?day' : 'firefight.html?day', 400); });
+if (mode === 'evening') {
+  day.show({ mode, say: fought ? (fought.broke ? `Home. ${fought.name}'s bridge is down.` : `Home. ${fought.name}'s gate is broken.`) : undefined, news: foe ? `${foe.name} has gathered everything you sent. He brings it to your bridge tomorrow.` : undefined });
+} else {
+  // the first morning is for breakfast; after that it is on the table, but the gold dot goes straight to the horse
+  day.show({ mode, quick: !first });
+  if (bridge) day.goal('Your train', 0, 255, 8, 'train'); else day.goal('Clock tower', -24, 168);
+  // eating is still worth it: the battle line stands stronger
+  day.on('arrive', () => { mem('day.now', bridge ? 'bridge' : 'tower'); if (!bridge && day.fed) mem('day.fed', '1'); go(bridge ? 'deadstill.html?day' : 'firefight.html?day', 400); });
 }
 // sleep: overnight() has run and the screen is black; the town shows what they built
-day.on('sleep', () => go('grow.html?day', 700));
+day.on('sleep', () => { sleptOn(); go('grow.html?day', 700); });
