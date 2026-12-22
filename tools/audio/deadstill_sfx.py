@@ -59,7 +59,7 @@ SAT = {'body': 1.2, 'big': 1.0, 'crack': 2.2, 'debris': 1.8, 'gl': 1.3}
 
 
 TARGET = {'whoosh': -18.0, 'body': -19.0, 'big': -20.5,   # big/body: set so no take meets the -1 dBFS peak cap, which kept the pools 5-8 dB apart (review 3); sound.ts TRIM brings the level back
-          'crack': -20.5, 'debris': -20.0, 'gl_hit': -18.5, 'gl_brk': -19.0, 'metal': -18.5}
+          'crack': -23.5, 'debris': -20.0, 'gl_hit': -18.5, 'gl_brk': -19.0, 'metal': -18.5}
 
 
 def phone_loud(x, first=False):
@@ -114,8 +114,7 @@ def bake(name, pack, f, hp, lp, secs, gain, o=None):
     sat = SAT.get(name.split('_')[0], 0)
     if sat: x = np.tanh(sat * x / np.max(np.abs(x))) / np.tanh(sat)   # denser: a few dB less crest, harmonics a phone can play
     # takes in a pool must be interchangeable: match their loudness as a phone plays it (max momentary, K-weighted, phone-band), peak <= -1 dBFS
-    if name.startswith('crack'): x *= 10 ** (-4 / 20) / np.max(np.abs(x))   # cracks set the peak a limiter sees: match them on peak, -4 dBFS
-    else: x *= 10 ** ((TARGET[name.rsplit('_', 1)[0]] - phone_loud(x) + gain) / 20)
+    x *= 10 ** ((TARGET[name.rsplit('_', 1)[0]] - phone_loud(x) + gain) / 20)   # round 6: cracks too are loudness-matched (they were peak-matched, 2.8 dB apart)
     pk = np.max(np.abs(x))
     if pk > 10 ** (-1 / 20): x *= 10 ** (-1 / 20) / pk
     t = tempfile.mktemp(suffix='.wav'); sf.write(t, x.astype(np.float32), SR, subtype='PCM_16')

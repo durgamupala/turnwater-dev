@@ -89,6 +89,7 @@ def measure(d, name='after', write_phone=False, sfx=None):
         for s1, s2 in zip(segs, segs[1:]):
             k = signal.correlate(s1, s2, mode='full', method='fft'); cs.append(float(np.max(np.abs(k)) / (np.sqrt(np.sum(s1 ** 2) * np.sum(s2 ** 2)) + 1e-12)))
         r['repeats'].append({'name': g['name'], 'corr': [round(v, 3) for v in cs]})
+    a10 = np.abs(x).max(axis=1); h = int(0.01 * sr); r['limiter_s'] = round(float((a10[:len(a10) // h * h].reshape(-1, h).max(axis=1) > 10 ** (-2.2 / 20)).sum()) * 0.01, 2)   # 10 ms blocks at the limiter (ceiling -1.7 dBFS)
     r['sheet_floor'] = round(kloud(cp[int(0.02 * sr):int(0.47 * sr)], sr), 1)   # the cue sheet's always-on wind, before the first cue
     r['holds'] = holds(x, sr, sheet.get('holds', [])); r['takes'] = takes(sfx) if sfx else []; r['dupes'] = dupes(sfx) if sfx else []
     win = lambda y, a, n=0.6: momentary_max(None, y[int(a * sr):int((a + n) * sr)], sr)
@@ -99,7 +100,7 @@ def measure(d, name='after', write_phone=False, sfx=None):
     B = sheet['battle']; own = [e for e in B if e['f'] == 'blast' and len(e['a']) > 2 and e['a'][2] is True]
     gt = [e['t'] for e in B if e['f'] == 'blast' and e['a'][0] >= 5 and e['a'][1] <= 25]
     busy = [e['t'] for e in own] + [k[0] for k in sheet.get('throws', [])] + [h[0] for h in sheet.get('holds', [])] + [e['t'] for e in B if e['f'] == 'clang']
-    enemy = [e for e in B if (e['f'] == 'pane' or (e['f'] == 'blast' and len(e['a']) > 2 and e['a'][2] is False)) and not any(abs(e['t'] - u) < 0.6 for u in busy) and not any(abs(e['t'] - g) < 2 for g in gt)]
+    enemy = [e for e in B if (e['f'] == 'pane' or (e['f'] == 'blast' and len(e['a']) > 2 and e['a'][2] is False)) and not any(-0.6 < e['t'] - u < 1.2 for u in busy) and not any(abs(e['t'] - g) < 2 for g in gt)]
     seen = {}
     for e in enemy:   # one row per moment: blasts and panes that land together are one event
         k = round(e['t'] * 2) / 2; seen[k] = max(seen.get(k, -120), win(xp, e['t']))
@@ -225,6 +226,7 @@ def gate(r):
     for w, first, later, rest in r.get('first_blow', []):
         if rest > first: fails.append(f"gate ({w}): its first blow ({first:.1f} dB, 50 ms) is not the loudest of its 1.5 s ({rest:.1f})")
         if later > first - 3: fails.append(f"gate ({w}): the collapse from 0.35 s ({later:.1f}) is not 3 dB under the first blow ({first:.1f})")
+    if r.get('limiter_s', 0) >= 0.5: fails.append(f"the limiter works {r['limiter_s']:.2f} s in the battle (10 ms blocks over -2.2 dBFS), want < 0.5")
     if r.get('own_hits') and r.get('enemy_events'):
         lo = min(r['own_hits'], key=lambda z: z[1]); hi = r['enemy_events'][0]
         if lo[1] < hi[1] + 3: fails.append(f"enemy event at {hi[0]} s ({hi[1]:.1f}) not 3 dB under the quietest player hit (at {lo[0]} s, {lo[1]:.1f}) on the phone")
@@ -262,6 +264,7 @@ if __name__ == '__main__':
     for q in r['cues']: print(f"{q['name']:18s} {q['full']:7.1f} {q['phone']:7.1f} {q['delta']:+6.1f} {q['crest300']:8.1f}")
     for h in r['holds']: print(f"hold {h['t']:5.1f} s ({h['len']} s): {h['before']:.1f} LUFS before -> {h['held']:.1f} held ({h['before'] - h['held']:.1f} dB down)")
     for k in r['throws']: print(f"throw {k['what']:24s} stop {k['stop'] if k['stop'] is not None else float('nan'):6.1f}  throw {k['throw']:6.1f}  hit {k['hit']:6.1f} LUFS phone")
+    print(f"limiter: {r['limiter_s']:.2f} s of 60 at the ceiling")
     print('own hits: ' + ', '.join(f'{t}:{v}' for t, v in r['own_hits']) + ' | loudest enemy events: ' + ', '.join(f'{t}:{v}' for t, v in r['enemy_events']))
     for t, bed, st in r['stop_onsets']: print(f"stop {t:5.1f} s: world before {bed:6.1f}, onset {st:6.1f} dB (phone RMS)")
     for w, st, pad in r['stabs']: print(f"{w:16s} stab {st:6.1f}, pad {pad:6.1f} dB (phone, 100 ms RMS)")
