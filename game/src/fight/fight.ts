@@ -140,7 +140,7 @@ export class FightChapter {
     // third person (every benchmark action game plays over the shoulder): you are a band man in hides, the axe in his right hand
     this.me = this.spawn('runner', new THREE.Vector3(pos.x, 0, pos.z), null, 0, PLAYER_FILE); this.me.state = 'chase';
     const hand = this.me.root.getObjectByName('hand_r'); if (this.axe && hand) { hand.add(this.axe); this.axe.position.set(0.02, 0.08, 0.02); this.axe.rotation.set(0, 0, Math.PI / 2); }
-    this.say('THE HOLLOW ARE COMING FOR THE FIRE', 3); this.between = 2.4;
+    this.between = 2.4;   // the opening line waits for the first unpaused frame (the story card pauses the loop)
   }
 
   // ---------- HUD ----------
@@ -280,6 +280,7 @@ export class FightChapter {
   // ---------- frame ----------
   update(dtReal: number) {
     if (!this.pos) return;
+    if (this.t === 0) this.say('THE HOLLOW ARE COMING FOR THE FIRE', 2.6);
     const e = Math.pow(2, -this.ev()); this.t += dtReal;
     // hit-stop and the lethal-blow slow motion bend the whole fight's clock
     this.stop = Math.max(0, this.stop - dtReal); this.finale = Math.max(0, this.finale - dtReal); this.scale = this.stop > 0 ? 0.06 : this.dying >= 0 ? 0.12 : this.finale > 0 ? 0.25 : 1;
