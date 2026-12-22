@@ -38,6 +38,8 @@ if NS>0:
 # clumps: neighbouring cards share a direction offset and a length factor (uniform noise read as a cap)
 NCL=int(E('NCLUMP','900')); ck=cKDTree(pc[rng.choice(len(F),NCL,p=ar/ar.sum())]); cl_of=ck.query(pc[pick])[1]
 cang=rng.normal(0,E('CLANG','0.4'),NCL); clen=np.exp(rng.normal(0,E('CLLEN','0.35'),NCL))
+ctone=np.exp(rng.normal(0,E('CLTONE','0.0'),NCL))   # h6: light vs dark locks (per-clump tone, log-normal)
+sil=np.maximum(up,side)**2   # silhouette weight per face
 roots=[]
 for k,i in enumerate(pick):
   p=F[i]; vs=Xw[list(p.vertices)]; b=rng.dirichlet((1,1,1))[:len(vs)] if len(vs)==3 else np.full(len(vs),1/len(vs))
@@ -47,8 +49,8 @@ for k,i in enumerate(pick):
   t=dv-n*dv.dot(n); t/=max(np.linalg.norm(t),1e-6)
   cid=cl_of[k]; ang=cang[cid]+rng.normal(0,E('CLJIT','0.12')); bvec=np.cross(n,t); t=t*math.cos(ang)+bvec*math.sin(ang); bvec=np.cross(n,t)
   stray=k>=N-NS
-  L=(E('STRAYLEN','0.024') if stray else L0*clen[cid])*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*rng.uniform(0.9,1.08),0,1)
-  lift=E('STRAYLIFT','0.010') if stray else LIFT
+  L=(E('STRAYLEN','0.024') if stray else L0*clen[cid]*(1+E('SILK','0')*sil[i]))*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*ctone[cid]*rng.uniform(0.9,1.08),0,1)
+  lift=E('STRAYLIFT','0.010') if stray else LIFT*(1+E('SILLIFT','0')*sil[i])
   col=NCOL if stray else rng.integers(NCOL); lv=[]
   for s in range(SEG+1):
     f=s/SEG; pnt=r0+t*L*f+n*(0.0006+lift*f*(f if not stray else 1.0))-n*0.0004
