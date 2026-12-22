@@ -239,6 +239,13 @@ export function fitClip(clip: THREE.AnimationClip, k: number, restFingers = fals
   // rotations only (Ama face thread 20 Dec): the clip's per-bone translation tracks carry ANOTHER body's bone lengths;
   // on Ama they pulled the head into the shoulders (collar over the mouth, torn cheek). Pelvis/root keep translation.
   c.tracks = c.tracks.filter((t) => !/\.(position|scale)$/.test(t.name) || /(pelvis|root)\.position$/.test(t.name));
+  // some takes open with the arms still swinging in from the arms-out bind pose, so every loop flashed it (walk: once
+  // per 2.8 s). Those opening arm keys are replaced by a blend from the loop's last key to the first settled one
+  for (const t of c.tracks) if (/(clavicle|upperarm|lowerarm|hand)_[lr]\.quaternion$/.test(t.name)) {
+    const v = t.values = t.values.slice(), n = v.length / 4, at = (i: number) => new THREE.Quaternion(v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]);
+    let N = 0; for (let i = 1; i < Math.min(12, n - 1); i++) if (at(i - 1).angleTo(at(i)) > 0.14) N = i;
+    if (N) { const from = at(n - 1), to = at(N); for (let i = 0; i < N; i++) from.clone().slerp(to, (i + 1) / (N + 1)).toArray(v, i * 4); }
+  }
   // CMU takes turn the whole body (Idle_Talk faces ~180 deg off the root): take the clip's mean pelvis yaw about the
   // pelvis parent's up axis (local z under 'root') back out of pelvis rotation + position, so every clip faces forward
   const qt = c.tracks.find((t) => /pelvis\.quaternion$/.test(t.name));
