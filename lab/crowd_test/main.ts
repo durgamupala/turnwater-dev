@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Crowd, type Clip, type Folk } from '../shared/crowd';
 // Crowd test bench (not a game). ?m=bridge | noon | snow | charge | parade | thrown   &n= bodies   &still = draw only when asked
-//   parade: &folk=soldier|civilian &d= metres &turn= degrees &t= seconds : every clip in a row
+//   parade: &folk=soldier|civilian &d= metres &turn= degrees &t= seconds &kit= what they wear and carry, as bits : every clip in a row
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => Number(q.get(k) ?? d), mode = q.get('m') ?? 'bridge', shot = q.has('still');
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: shot, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight); R.shadowMap.enabled = q.get('shadows') !== '0'; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; document.body.prepend(R.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(num('fov', 50), innerWidth / innerHeight, 0.5, 1500), snow = mode === 'snow'; scene.background = new THREE.Color(0x9fb6cc); scene.fog = new THREE.Fog(0x9fb6cc, 150, 900);
@@ -16,7 +16,7 @@ if (mode === 'noon') { const n = num('n', 4000) / 4; for (const [cx, cz] of [[-3
 if (snow) { block(num('n', 1000), 50, 2, 3, 0, -40, -1, THEIRS, 'Climb'); cam.position.set(0, 60, 90); cam.lookAt(0, 30, -90); }
 if (mode === 'charge') { block(num('n', 1000), 50, 1.5, 2, 0, -12, 1, THEIRS, 'Charge'); cam.position.set(0, 3.2, 26); cam.lookAt(0, 2, -20); }
 if (mode === 'parade') { const f = (q.get('folk') ?? 'soldier') as Folk, list = (q.get('clips')?.split(',') ?? (f === 'soldier' ? ['Ready', 'March', 'Charge', 'Aim', 'Fire', 'Climb', 'Fall', 'Tumble'] : ['Stand', 'Walk', 'Run', 'Cower', 'Fall', 'Tumble', 'Walk', 'Stand'])) as Clip[], gap = num('gap', 1.5); crowd.px = q.has('lod') ? ([[0, 0], [1e9, 0], [1e9, 1e9]][num('lod', 0)] as [number, number]) : crowd.px;
-  list.forEach((c, i) => { const id = crowd.add(f, f === 'soldier' ? (i % 2 ? THEIRS : OURS)[0] : {}); step.push(() => crowd.set(id, (i - (list.length - 1) / 2) * gap, 0, 0, THREE.MathUtils.degToRad(num('turn', 25)), c, num('t', 0.02) + t)); }); cam.position.set(0, num('y', 1.7), num('d', 9)); cam.lookAt(0, 0.85, 0); }
+  list.forEach((c, i) => { const id = crowd.add(f, f === 'soldier' ? (i % 2 ? THEIRS : OURS)[0] : {}); step.push(() => crowd.set(id, (i - (list.length - 1) / 2) * gap, 0, 0, THREE.MathUtils.degToRad(num('turn', 25)), c, num('t', 0.02) + t)); }); if (q.has('kit')) (crowd as unknown as { kit: Float32Array }).kit.fill(num('kit', 0)); cam.position.set(0, num('y', 1.7), num('d', 9)); cam.lookAt(0, 0.85, 0); }
 if (mode === 'thrown') for (let i = 0; i < num('n', 200); i++) { const id = crowd.add('soldier', THEIRS[i % 2]), a = rnd() * 7, r = rnd() * 10, up = 9 + rnd() * 9, ax = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), w = 2 + rnd() * 5, Q = new THREE.Quaternion(); step.push(() => { Q.setFromAxisAngle(ax, w * t); crowd.setFree(id, Math.cos(a) * (r + 5 * t), Math.max(0.3, 1 + up * t - 4.9 * t * t), Math.sin(a) * (r + 5 * t), Q.x, Q.y, Q.z, Q.w); }); cam.position.set(0, 6, 36); cam.lookAt(0, 6, 0); }
 const frame = (dt: number) => { t += dt; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); for (const s of step) s(); crowd.update(cam, dt); };
 const draw = () => R.render(scene, cam), label = document.getElementById('s')!; let ms = 16;

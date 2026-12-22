@@ -113,12 +113,12 @@ export class Crowd {
     const p = id * 3, q = id * 4; this.P[p] = x; this.P[p + 1] = y; this.P[p + 2] = z; this.Q[q] = 0; this.Q[q + 1] = Math.sin(yaw / 2); this.Q[q + 2] = 0; this.Q[q + 3] = Math.cos(yaw / 2); this.play(id, clip, time);
   }
   /** a thrown body: x, y, z is its middle and the quaternion turns it about that point; time only drives the flail */
-  setFree(id: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, clip: Clip = 'Tumble', time = this.t + (id % 14) * 0.1) {
+  setFree(id: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, clip: Clip = 'Tumble', time = this.t + ((id * 0.618) % 1) * 6) {
     const h = HIP * this.size[id], p = id * 3, q = id * 4; this.P[p] = x - 2 * (qx * qy - qw * qz) * h; this.P[p + 1] = y - (1 - 2 * (qx * qx + qz * qz)) * h; this.P[p + 2] = z - 2 * (qy * qz + qw * qx) * h;
     this.Q[q] = qx; this.Q[q + 1] = qy; this.Q[q + 2] = qz; this.Q[q + 3] = qw; this.play(id, clip, time);
   }
   private play(id: number, clip: Clip, time: number) {
-    const k = this.ids[clip]; if (k === undefined) throw new Error(`crowd: no clip ${clip}`); const c = this.infos[k], n = c.n - 1; let s = (time / c.dur) * n; if (c.loop) { s %= n; if (s < 0) s += n; } else s = s < 0 ? 0 : s > n ? n : s;
+    const k = this.ids[clip === 'Fall' && this.kind[id] === 1 ? 'Drop' : clip]; if (k === undefined) throw new Error(`crowd: no clip ${clip}`); const c = this.infos[k], n = c.n - 1; let s = (time / c.dur) * n; if (c.loop) { s %= n; if (s < 0) s += n; } else s = s < 0 ? 0 : s > n ? n : s;
     if (this.clip[id] !== k) { if (this.clip[id] !== 255) { this.from[id] = this.row[id]; this.fade[id] = 0; } this.clip[id] = k; } this.row[id] = c.at + s;
   }
   /** 0 to 1: cut dissolves a body, flash whitens it, ice frosts it. Sticky */

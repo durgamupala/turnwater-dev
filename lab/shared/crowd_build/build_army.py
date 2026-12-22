@@ -33,10 +33,10 @@ def ell(p, y0, y1, c0, c1, r0, r1):   # a flared tube from (y0, half sizes r0) t
     d = (ln(q / r) - 1) * r.min(-1); return np.maximum(d, np.abs(p[..., 1] - (y0 + y1) / 2) - abs(y1 - y0) / 2)
 
 def coat(p, woman=False, slit=True):
-    x, y, z = p[..., 0], p[..., 1], p[..., 2]; hem = 0.40 if not woman else 0.22
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; hem = 0.40
     d = join(ell(p, 0.98, 1.36, (0, -0.02), (0, -0.015), (0.165, 0.125), (0.205, 0.13)), ball(p, v(0, 1.36, -0.02), (0.2, 0.12, 0.13)), 0.08)
     wave = 0.012 * np.sin(np.arctan2(z, x) * 7) * np.clip((0.9 - y) / 0.4, 0, 1)
-    sk = ell(p, 1.04, hem, (0, -0.02), (0, -0.03), (0.165, 0.13), (0.30, 0.27)) - wave
+    sk = ell(p, 1.04, hem, (0, -0.02), (0, -0.03), (0.165, 0.13), (0.26, 0.235) if woman else (0.30, 0.27)) - wave
     if not woman and slit: sk = np.maximum(sk, -box(p, v(0, 0.42, -0.36), (0.022, 0.3, 0.2), 0.01))   # the riding slit at the back
     d = join(d, sk, 0.05)
     for s in 'lr':
@@ -48,14 +48,14 @@ def legs(p):
     for s in 'lr':
         t, k, f, b = J['thigh_' + s], J['calf_' + s], J['foot_' + s], J['ball_' + s]
         l = join(cone(p, t, k, 0.088, 0.062), cone(p, k, f, 0.066, 0.052), 0.03); l = join(l, cone(p, f + v(0, -0.02, -0.02), b + v(0, 0.035, 0.05), 0.05, 0.042, (1, 1, 1)), 0.03); d = np.minimum(d, np.maximum(l, 0.0 - p[..., 1]))
-    return d
+    return np.maximum(d, p[..., 1] - 0.76)   # nothing above the middle of the thigh: it only ever showed through the coat
 def head(p): c = v(0, 1.645, 0.02); return join(join(ball(p, c, (0.078, 0.112, 0.098)), cone(p, v(0, 1.5, -0.03), v(0, 1.6, 0), 0.055, 0.055), 0.03), ball(p, v(0, 1.635, 0.115), (0.016, 0.026, 0.022)), 0.02)
 def helmet(p):
     c = v(0, 1.68, 0.008); y = p[..., 1]; dome = np.maximum(ball(p, c, (0.122, 0.135, 0.142)), 1.672 - y)
     q = np.stack([p[..., 0] / 0.94, p[..., 2] - 0.0], -1); rim = np.maximum(ln(q) - (0.162 + 0.02 * np.clip(-p[..., 2] / 0.16, 0, 1)), np.abs(y - (1.676 - 0.35 * np.clip(ln(q) - 0.11, 0, 1))) - 0.012)
     return join(dome, rim, 0.03)
 def pack(p):
-    d = box(p, v(0, 1.235, -0.245), (0.155, 0.19, 0.085), 0.035); d = np.minimum(d, box(p, v(0, 1.17, -0.335), (0.105, 0.09, 0.035), 0.025))
+    d = box(p, v(0, 1.235, -0.215), (0.155, 0.19, 0.115), 0.035); d = np.minimum(d, box(p, v(0, 1.17, -0.335), (0.105, 0.09, 0.035), 0.025))
     return np.minimum(d, cone(p, v(-0.19, 1.465, -0.225), v(0.19, 1.465, -0.225), 0.07, 0.07))   # bedroll
 def belt(p):
     d = np.maximum(np.abs(ell(p, 0.985, 1.045, (0, -0.02), (0, -0.02), (0.178, 0.143), (0.176, 0.141))) - 0.012, np.abs(p[..., 1] - 1.015) - 0.03)
@@ -68,8 +68,6 @@ cap = lambda p: np.minimum(np.maximum(ball(p, v(0, 1.69, 0.005), (0.108, 0.09, 0
 scarf = lambda p: join(np.maximum(ball(p, v(0, 1.655, -0.005), (0.1, 0.132, 0.118)), -ball(p, v(0, 1.63, 0.15), (0.066, 0.1, 0.09))), cone(p, v(0, 1.52, -0.03), v(0, 1.45, -0.05), 0.09, 0.12), 0.05)
 hair = lambda p: np.maximum(ball(p, v(0, 1.665, -0.004), (0.093, 0.118, 0.112)), -ball(p, v(0, 1.62, 0.14), (0.085, 0.095, 0.1)))
 sack = lambda p: join(ball(p, v(0.02, 1.27, -0.3), (0.21, 0.24, 0.19)), ball(p, v(0.05, 1.52, -0.22), (0.08, 0.07, 0.07)), 0.08)
-case = lambda p: np.minimum(box(p, J['hand_r'] + v(-0.33, 0, 0.0), (0.17, 0.09, 0.25), 0.02), cone(p, J['hand_r'] + v(-0.11, 0, -0.06), J['hand_r'] + v(-0.11, 0, 0.06), 0.015, 0.015))
-shawl = lambda p: np.maximum(join(cone(p, v(-0.17, 1.39, -0.03), v(0.17, 1.39, -0.03), 0.105, 0.105, (1, 1, 1.15)), ell(p, 1.0, 1.38, (0, -0.06), (0, -0.03), (0.13, 0.11), (0.2, 0.15)), 0.08), -(p[..., 1] - 1.05 + 0.8 * np.abs(p[..., 0])))
 
 def solid(f, lo, hi, h=0.0085):
     ax = [np.arange(l, u, h) for l, u in zip(lo, hi)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1); V, F, _, _ = marching_cubes(f(g), 0, spacing=(h, h, h)); V += v(*lo); t = trimesh.Trimesh(V, F, process=True)
@@ -111,21 +109,32 @@ def stilts(_):   # legs for the lightest detail: four-sided, with a wedge of boo
 def dome(_):   # the lightest helmet: a six-sided brim, a crown and a point
     V = [v(0.165 * np.cos(a), 1.655, 0.165 * np.sin(a)) for a in np.arange(6) * np.pi / 3] + [v(0.105 * np.cos(a), 1.745, 0.115 * np.sin(a)) for a in np.arange(6) * np.pi / 3] + [v(0, 1.815, 0)]
     return np.array(V), np.array([t for i in range(6) for t in ([i, i + 6, (i + 1) % 6 + 6], [i, (i + 1) % 6 + 6, (i + 1) % 6], [i + 6, 12, (i + 1) % 6 + 6])])
-def slab(_): t = trimesh.creation.box(extents=(0.33, 0.46, 0.2)); t.apply_translation((0, 1.28, -0.24)); return np.array(t.vertices), np.array(t.faces)
+def case(L):   # hanging from the fist, in its own space: civilians have no rifle, so it rides on that bone
+    ms = [((-0.03, -0.2, 0), (0.07, 0.14, 0.2))] + ([((-0.03, -0.04, z), (0.01, 0.03, 0.012)) for z in (-0.07, 0.07)] + [((-0.03, -0.01, 0), (0.014, 0.012, 0.08))] if L == 0 else [])
+    ts = [trimesh.creation.box(extents=2 * v(*h)) for _, h in ms]; [m.apply_translation(c) for m, (c, _) in zip(ts, ms)]; t = trimesh.util.concatenate(ts); return np.array(t.vertices), np.array(t.faces)
+def shawl(L):   # a short cape over the shoulders
+    n = (14, 8, 6)[L]; rings = [(1.515, 0.1, 0.1), (1.445, 0.19, 0.14), (1.33, 0.262, 0.182), (1.17, 0.292, 0.212)]; rings = rings if L == 0 else rings[1 if L == 2 else 0::2] if L == 2 else [rings[0], rings[1], rings[3]]; V, F = [], []
+    for y, a, b in rings: V += [v(a * np.cos(q), y + (0.03 * np.sin(5 * q) if y < 1.2 else 0), b * np.sin(q) - 0.03) for q in np.arange(n) * 2 * np.pi / n]
+    for k in range(len(rings) - 1):
+        for i in range(n): a, b = k * n + i, k * n + (i + 1) % n; F += [[a, b, b + n], [a, b + n, a + n]]
+    return np.array(V), np.array(F)
+def slab(L):   # pack, and at the middle detail its bedroll; deep into the back so no sky shows between them
+    ms = [((0, 1.24, -0.2), (0.15, 0.2, 0.13)), ((0, 1.46, -0.215), (0.22, 0.06, 0.06))] if L == 1 else [((0, 1.28, -0.2), (0.165, 0.23, 0.14))]
+    ts = [trimesh.creation.box(extents=2 * v(*h)) for _, h in ms]; [m.apply_translation(c) for m, (c, _) in zip(ts, ms)]; t = trimesh.util.concatenate(ts); return np.array(t.vertices), np.array(t.faces)
 def spark(L):
     n = 4 if L < 2 else 3; V, F = [], []
     for i in range(n): a = np.pi * i / n; d = v(np.cos(a), np.sin(a), 0) * 0.13; k = len(V); V += [v(0, 0, -0.03), d + v(0, 0, 0.1), v(0, 0, 0.42), -d + v(0, 0, 0.1)]; F += [[k, k + 1, k + 2], [k, k + 2, k + 3]]
     return np.array(V), np.array(F)
 
 BOX = dict(coat=((-0.76, 0.18, -0.42), (0.76, 1.6, 0.34)), legs=((-0.26, -0.02, -0.2), (0.26, 1.08, 0.2)), head=((-0.13, 1.42, -0.13), (0.13, 1.8, 0.17)), helmet=((-0.21, 1.6, -0.23), (0.21, 1.86, 0.21)), pack=((-0.3, 0.98, -0.42), (0.3, 1.58, -0.12)),
-           belt=((-0.24, 0.82, -0.2), (0.28, 1.46, 0.2)), hands=((-0.82, 1.34, -0.13), (0.82, 1.5, 0.04)), sack=((-0.24, 0.98, -0.54), (0.28, 1.64, -0.06)), case=((-1.18, 1.28, -0.34), (-0.68, 1.56, 0.24)), shawl=((-0.36, 0.9, -0.28), (0.36, 1.56, 0.18)))
+           belt=((-0.24, 0.82, -0.2), (0.28, 1.46, 0.2)), hands=((-0.82, 1.34, -0.13), (0.82, 1.5, 0.04)), sack=((-0.24, 0.98, -0.54), (0.28, 1.64, -0.06)))
 #        shape   slot     weights             kit     triangles at detail 0, 1, 2
 FOLK = {
   'soldier': [('coat', coat, 'coat', w_coat, 'all', (560, 190, 88)), ('legs', legs, 'boot', w_legs, 'all', (300, 96, 48)), ('head', head, 'skin', rigid('Head'), 'all', (110, 24, 12)), ('helmet', helmet, 'helmet', rigid('Head'), 'all', (170, 52, 18)),
               ('pack', pack, 'gear', rigid('spine_03'), 'all', (180, 54, 20)), ('belt', belt, 'gear', w_belt, 'all', (200, 34, 0)), ('hands', hands, 'boot', w_hands, 'all', (72, 24, 0)), ('rifle', None, 'rifle', rigid('rifle'), 'all', None), ('spark', None, 'spark', rigid('spark'), 'all', None)],
   'civilian': [('coat', lambda p: coat(p, True), 'coat', w_coat, 'all', (560, 190, 88)), ('legs', legs, 'boot', w_legs, 'all', (240, 80, 48)), ('head', head, 'skin', rigid('Head'), 'all', (140, 40, 14)), ('hands', hands, 'skin', w_hands, 'all', (72, 24, 0)),
                ('helmet', cap, 'gear', rigid('Head'), 'cap', (90, 30, 10)), ('head', scarf, 'gear', w_scarf, 'scarf', (120, 40, 12)), ('head', hair, 'hair', rigid('Head'), 'hair', (100, 32, 10)),
-               ('sack', sack, 'gear', rigid('spine_03'), 'sack', (120, 44, 14)), ('case', case, 'gear', rigid('hand_r'), 'case', (60, 24, 12)), ('shawl', shawl, 'gear', w_coat, 'shawl', (160, 54, 18))]}
+               ('sack', sack, 'gear', rigid('spine_03'), 'sack', (120, 44, 14)), ('case', case, 'gear', rigid('rifle'), 'case', (99, 99, 99)), ('shawl', shawl, 'gear', rigid('spine_03'), 'shawl', (99, 99, 99))]}
 
 def occlusion(P, N, V, F, rays=96):
     """how much open sky a point sees: folds, under the helmet and pack, and between the legs go darker"""
@@ -135,7 +144,7 @@ def occlusion(P, N, V, F, rays=96):
 
 def model(kind):
     fine = {}
-    for i, (name, f, *_ ) in enumerate(FOLK[kind]): fine[i] = solid(f, *BOX[name]) if f else None
+    for i, (name, f, *_ ) in enumerate(FOLK[kind]): fine[i] = solid(f, *BOX[name]) if f and f not in (case, shawl) else None
     plain = solid(lambda p: coat(p, False, False), *BOX['coat'])   # the riding slit only at full detail: it will not reduce
     rough = solid(lambda p: coat(p, kind == 'civilian', False), *BOX['coat'], 0.022); out = []
     for L in range(3):
@@ -143,8 +152,9 @@ def model(kind):
         for i, (name, f, slot, wt, kit, tris) in enumerate(FOLK[kind]):
             if f:
                 if not tris[L]: continue
-                V, F = rough if L == 2 and name == 'coat' else {'pack': slab, 'legs': stilts, 'helmet': dome}[name](L) if L == 2 and f in (pack, legs, helmet) else plain if L and f is coat else fine[i]
+                V, F = f(L) if f in (case, shawl) else slab(L) if L and f is pack else rough if L == 2 and name == 'coat' else {'legs': stilts, 'helmet': dome}[name](L) if L == 2 and f in (legs, helmet) else plain if L and f is coat else fine[i]
                 if len(F) > tris[L]: V, F = fast_simplification.simplify(V.astype(np.float32), F.astype(np.int32), target_count=tris[L], agg=9); V = np.asarray(V, float); F = np.asarray(F)
+                if f is case or L and f is pack: V, F = V[F].reshape(-1, 3), np.arange(F.size).reshape(-1, 3)   # hard edges
                 N = np.array(trimesh.Trimesh(V, F, process=False).vertex_normals)
             else:
                 V, F = bars(L) if name == 'rifle' else spark(L); V, F = V[F].reshape(-1, 3), np.arange(F.size).reshape(-1, 3); N = np.repeat(np.cross(V[1::3] - V[::3], V[2::3] - V[::3]), 3, 0); N /= np.maximum(ln(N), 1e-9)[:, None]   # hard edges
@@ -204,13 +214,25 @@ for i, w in enumerate(cp(fall)):   # the rifle leaves the hands and comes to res
     fs.append(full(w, Y))
 clip('Fall', src['clips']['Fall']['dur'], False, fs)
 fs = []
-for i in range(37):   # thrown: arms and legs flung, a slow flail; its middle stays put, the caller turns the whole body
-    k = 2 * np.pi * i / 36; w = REST[:23].copy(); turn(w, 'spine_01', rot((1, 0, 0), -0.22 + 0.08 * np.sin(k))); turn(w, 'Head', rot((1, 0, 0), -0.25))
-    turn(w, 'upperarm_l', rot((0, 0, 1), 0.65 + 0.3 * np.sin(k)) @ rot((0, 1, 0), 0.3 * np.cos(k))); turn(w, 'upperarm_r', rot((0, 0, 1), -0.35 + 0.35 * np.sin(k + 1)) @ rot((0, 1, 0), -0.3)); turn(w, 'lowerarm_l', rot((0, 1, 0), -0.5)); turn(w, 'lowerarm_r', rot((0, 1, 0), 0.7))
-    turn(w, 'thigh_l', rot((1, 0, 0), -0.7 + 0.25 * np.sin(k + 2)) @ rot((0, 0, 1), 0.28)); turn(w, 'thigh_r', rot((1, 0, 0), 0.35 + 0.25 * np.sin(k)) @ rot((0, 0, 1), -0.25)); turn(w, 'calf_l', rot((1, 0, 0), 0.8)); turn(w, 'calf_r', rot((1, 0, 0), 0.55 + 0.2 * np.sin(k + 1))); fs.append(full(w))
-clip('Tumble', 1.4, True, fs)
+# thrown: five flung shapes melting into each other, so no two bodies in the air look the same; the middle stays put, the caller turns the body
+FLUNG = [   # back bend, head, arm raise l r, arm swing l r, elbow l r, thigh lift l r, thigh spread l r, knee l r
+    (-0.25, -0.25, 0.9, -0.3, 0.3, -0.3, -0.5, 0.7, -0.7, 0.35, 0.28, -0.25, 0.8, 0.55), (0.75, 0.45, -0.75, -0.9, -0.9, 0.8, -0.9, 0.6, -1.35, -1.0, 0.1, -0.1, 1.5, 1.2),
+    (-0.55, -0.4, 1.15, 1.0, 0.5, 0.2, -0.2, 0.3, 0.45, 0.25, 0.2, -0.3, 0.7, 1.1), (0.3, -0.1, -0.5, 1.1, -0.6, 0.4, -1.1, 0.2, 0.3, -1.1, 0.35, -0.05, 0.4, 1.3), (0.05, 0.3, 0.2, 0.15, -0.8, -0.6, -0.3, 1.2, -0.35, -0.75, 0.4, -0.4, 0.15, 0.5)]
+for i in range(121):
+    k = i / 24; a, b = np.array(FLUNG[int(k) % 5]), np.array(FLUNG[(int(k) + 1) % 5]); u = k % 1; u = u * u * (3 - 2 * u); back, nod, rl, rr, sl, sr, el, er, tl, tr, pl, pr, kl, kr = a * (1 - u) + b * u; w = REST[:23].copy()
+    turn(w, 'spine_01', rot((1, 0, 0), back * 0.92)); turn(w, 'spine_03', rot((1, 0, 0), back * 0.08)); turn(w, 'Head', rot((1, 0, 0), nod))
+    for s, m, up, sw, bend, lift, out, knee in (('l', 1, rl, sl, el, tl, pl, kl), ('r', -1, rr, sr, er, tr, pr, kr)):
+        turn(w, 'upperarm_' + s, rot((0, 0, 1), m * up) @ rot((0, 1, 0), sw)); turn(w, 'lowerarm_' + s, rot((0, 1, 0), bend)); turn(w, 'thigh_' + s, rot((1, 0, 0), lift) @ rot((0, 0, 1), out)); turn(w, 'calf_' + s, rot((1, 0, 0), knee))
+    fs.append(full(w))
+clip('Tumble', 6.0, True, fs)
 # civilians
-clip('Walk', wd, True, [full(w) for w in walk], pace(walk, wd)); clip('Run', sd, True, [full(w) for w in sprint], pace(sprint, sd))
+def carry(w, lean=0.35):   # the case hangs from the right fist and swings a little with it
+    h = w[B['hand_r']]; c = h[:3, :3] @ REST[B['hand_r']][:3, :3].T; g = h[:3, 3] + c @ v(-0.07, 0, 0.01); X = np.eye(4); X[:3, :3] = rot((1, 0, 0), -lean * np.clip(g[2] - w[B['pelvis'], 2, 3], -0.6, 0.6)); X[:3, 3] = g; return X
+clip('Walk', wd, True, [full(w, carry(w)) for w in walk], pace(walk, wd)); clip('Run', sd, True, [full(w, carry(w)) for w in sprint], pace(sprint, sd))
+fs = []
+for i, w in enumerate(cp(fall)):   # a civilian's fall: the case drops and tips over beside them
+    k = min(1, 2.2 * i / (len(fall) - 1)); X = carry(fall[0].copy()); Y = np.eye(4); Y[:3, :3] = rot((0, 0, 1), np.pi / 2 * k * k) @ rot((0, 1, 0), 0.5 * k); Y[:3, 3] = X[:3, 3] * (1 - k) + v(-0.95, 0, 0.35) * k; Y[1, 3] = X[1, 3] * (1 - k * k) + 0.1 * k * k; fs.append(full(w, Y))
+clip('Drop', src['clips']['Fall']['dur'], False, fs)
 def seam(fs, n):   # a stretch of a longer take whose end melts back into its start
     m = 12; out = [w.copy() for w in fs[:n + 1]]
     for i in range(m + 1):
@@ -218,7 +240,16 @@ def seam(fs, n):   # a stretch of a longer take whose end melts back into its st
         for j in range(len(X)): u, _, vt = np.linalg.svd(X[j, :3, :3]); X[j, :3, :3] = u @ vt
         out[n - m + i] = X
     return out
-clip('Stand', 6.0, True, [full(w) for w in seam(frames('Talk'), 90)]); clip('Cower', 4.0, True, [full(w) for w in seam(frames('Crouch'), 61)])
+clip('Stand', 6.0, True, [full(w, carry(w, 0)) for w in seam(frames('Talk'), 90)])
+fs = []
+for i in range(49):   # ducking on bent knees, arms over the head, shaking a little
+    k = 2 * np.pi * i / 48; w = stand(0.07); f0 = w[B['ball_l'], 1, 3]
+    for s, lift in (('l', -0.85), ('r', -0.45)): dip = 0.05 * np.sin(2 * k); turn(w, 'thigh_' + s, rot((1, 0, 0), lift - dip)); turn(w, 'calf_' + s, rot((1, 0, 0), 1.3 + 2 * dip)); turn(w, 'foot_' + s, rot((1, 0, 0), -1.3 - lift - dip))   # one foot ahead, both flat
+    turn(w, 'spine_01', rot((1, 0, 0), 0.5 + 0.07 * np.sin(k)) @ rot((0, 1, 0), 0.1 * np.sin(k + 1))); turn(w, 'spine_03', rot((1, 0, 0), 0.35 + 0.02 * np.sin(2 * k))); turn(w, 'Head', rot((1, 0, 0), 0.15) @ rot((0, 1, 0), 0.2 * np.sin(k)))
+    H = w[B['Head']]; R = H[:3, :3] @ REST[B['Head']][:3, :3].T
+    for s, m in (('l', 1), ('r', -1)): reach(w, s, H[:3, 3] + R @ v(0.1 * m, 0.17, -0.02 + 0.05 * m), (m, 0.1, 0.6))
+    w[:, 1, 3] -= min(w[B['ball_l'], 1, 3], w[B['ball_r'], 1, 3]) - f0; X = np.eye(4); X[:3, 3] = v(-0.34, 0.36, 0.1); fs.append(full(w, X))   # the case set down beside them
+clip('Cower', 2.4, True, fs)
 
 # ---------- write ----------
 INV = np.concatenate([np.linalg.inv(REST), np.eye(4)[None].repeat(2, 0)]); rows, head_ = [], {}; at = 0
