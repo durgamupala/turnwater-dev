@@ -19,7 +19,10 @@ export class Strike {
   }
   get left() { return Math.max(0, SECS - this.sim.t); }
   get gone() { let n = 0; for (const p of this.sim.panes) if (p >= 1) n++; return n; }
-  can(k: Sent) { return !this.sim.over && this.left > 0 && this.energy >= COST[k] && !(k === 'charge' && this.sim.bodies.some((b) => b.kind === 'charge')) && !(k === 'tower' && this.sim.bodies.some((b) => b.kind === 'tower')); }
+  /** the nine lengths that must fall, worst first from the right, as his bar shows them */
+  get toGo() { const d = Array.from(this.sim.panes).sort((a, b) => a - b); return d.slice(3); }
+  /** his men are already running: one battalion at a time */ busy(k: Sent) { return (k === 'charge' || k === 'tower') && this.sim.bodies.some((b) => b.kind === k); }
+  can(k: Sent) { return !this.sim.over && this.left > 0 && this.energy >= COST[k] && !this.busy(k); }
   send(k: Sent) {
     if (!this.can(k)) return false; this.energy -= COST[k]; this.sent++; const S = this.sim, I = S as unknown as Inner, had = new Set<Body>(S.bodies), fresh = () => S.bodies.find((b) => !had.has(b) && b.kind === k);
     if (k === 'jet') { I.jet((this.side = -this.side)); const j = fresh(); if (j?.goal) { j.p.lerp(j.goal, 0.47); } }   // it comes in over your own shoulder

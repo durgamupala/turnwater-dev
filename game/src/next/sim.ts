@@ -173,7 +173,7 @@ export class Sim {
   get stars() { return this.held ? 1 : this.over === 'won' ? 1 + (this.whole >= 8 ? 1 : 0) + ((this.simple ? this.whole === PANES : this.perfects >= 3) ? 1 : 0) : 0; }
   get whole() { let n = 0; for (const p of this.panes) if (p <= 0) n++; return n; }
   /** what each thing takes off their gate, in the tap battles */
-  private bite(b: Body) { return (({ train: 0.3, airship: 0.34, jet: 0.17, charge: 0.26, ball: 0.14, tower: 1 } as Partial<Record<Kind, number>>)[b.kind] ?? 0.15) * (b.kind === 'tower' ? (this.hold === 1 ? 0.55 : 1) : this.easy ? 0.65 : 0.24); }
+  private bite(b: Body) { return (({ train: 0.3, airship: 0.34, jet: 0.17, charge: 0.26, ball: 0.14, tower: 1 } as Partial<Record<Kind, number>>)[b.kind] ?? 0.15) * (b.kind === 'tower' ? (this.hold === 1 ? 0.35 : 1) : this.easy ? 0.65 : 0.24); }
   /** a thrown thing arrives */
   private land(b: Body, p: THREE.Vector3) {
     const A = (b as Body & { at?: Body | null }).at, E = b.energy, size = Math.min(5, Math.max(0.9, Math.pow(E / 1e6, 0.33))), dir = b.v.clone().normalize(), label = `${b.kind === 'ball' ? 'Their own volley' : tons(b.mass) + ' ' + b.name} at ${kmh(b.v.length())}`;
