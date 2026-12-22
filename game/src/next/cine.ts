@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { installReal, REAL, realAirMix, RealCam, realPuff } from './realair';
 
 // The film look shared by the new playable tests: scene in linear HDR -> soft bloom -> sun shafts -> filmic curve, split-tone
 // grade, vignette, grain. Phone budget: one full-size MSAA pass, five small bloom passes, one composite.
@@ -14,7 +15,7 @@ export class Cine {
   hit = new THREE.Vector4(0, 0, 0, 0); focus = new THREE.Vector2(0.5, 0.5); /** streak: direction, strength; and what stays sharp */ mv = new THREE.Vector3(); at = new THREE.Vector2(0.5, 0.5); at2 = new THREE.Vector2(9, 9);
   private rt: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private ups: THREE.WebGLRenderTarget[] = []; private shaft: THREE.WebGLRenderTarget;
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0;
+  private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0; private real?: RealCam;
   constructor(public dpr = Math.min(devicePixelRatio, 1.6)) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
     const r = this.renderer; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
@@ -46,6 +47,7 @@ export class Cine {
         vec2 v = (vUv - 0.5) * vec2(0.8, 1.0); c *= 1.0 - vig * smoothstep(0.15, 0.85, dot(v, v) * 2.4);
         c += (h(floor(vUv * res) + tm) - 0.5) * gr; gl_FragColor = vec4(c, 1.0); }`,
       { t: { value: null }, b: { value: null }, sh: { value: null }, ex: { value: 1 }, bl: { value: 0 }, sk: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, gr: { value: 0 }, tm: { value: 0 }, lift: { value: null }, gain: { value: null }, cS: { value: null }, cL: { value: null }, hit: { value: this.hit }, foc: { value: this.focus }, at: { value: this.at }, at2: { value: this.at2 }, mv: { value: this.mv }, res: { value: new THREE.Vector2() } });
+    if (REAL) this.real = new RealCam(this.rt, this.mOut, pass);
     document.body.prepend(r.domElement); this.fit(); addEventListener('resize', () => this.fit());
   }
   fit() {
@@ -54,14 +56,14 @@ export class Cine {
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    const r = this.renderer, g = this.grade; r.info.reset(); r.setRenderTarget(this.rt); r.render(scene, camera);
+    const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
     const b = this.mBright.uniforms; b.t.value = this.rt.texture; b.px.value.set(1 / this.rt.width, 1 / this.rt.height); b.th.value = g.threshold; b.ex.value = g.exposure; this.run(this.mBright, this.mips[0]);
     for (let i = 1; i < 5; i++) { const u = this.mDown.uniforms, s = this.mips[i - 1]; u.t.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); this.run(this.mDown, this.mips[i]); }
     let low = this.mips[4]; for (let i = 3; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = low.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / low.width, 1 / low.height); this.run(this.mUp, this.ups[i]); low = this.ups[i]; }
     // sun shafts: only when the sun is ahead of the camera
     const p = this.sun.clone().multiplyScalar(1e4).add(camera.position).project(camera), f = camera.getWorldDirection(new THREE.Vector3()).dot(this.sun); const k = f > 0 ? THREE.MathUtils.smoothstep(f, 0.3, 0.8) * g.shafts : 0;
     if (k > 0) { this.mShaft.uniforms.t.value = this.mips[1].texture; this.mShaft.uniforms.s.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); this.run(this.mShaft, this.shaft); }
-    const o = this.mOut.uniforms; o.t.value = this.rt.texture; o.b.value = this.ups[0].texture; o.sh.value = this.shaft.texture; o.ex.value = g.exposure; o.bl.value = g.bloom * 0.35; o.sk.value = k; o.sat.value = g.sat; o.con.value = g.contrast; o.vig.value = g.vignette; o.gr.value = g.grain; o.tm.value = (this.t = (this.t + 0.137) % 7); o.lift.value = g.lift; o.gain.value = g.gain; o.cS.value = g.shadow; o.cL.value = g.light;
+    const o = this.mOut.uniforms; o.t.value = this.rt.texture; o.b.value = this.ups[0].texture; o.sh.value = this.shaft.texture; o.ex.value = g.exposure; o.bl.value = g.bloom * 0.35; o.sk.value = k; o.sat.value = g.sat; o.con.value = g.contrast; o.vig.value = g.vignette; o.gr.value = g.grain; o.tm.value = (this.t = (this.t + 0.137) % 7); o.lift.value = g.lift; o.gain.value = g.gain; o.cS.value = g.shadow; o.cL.value = g.light; this.real?.grade(o);
     this.run(this.mOut, null);
   }
 }
@@ -70,11 +72,12 @@ export class Cine {
 // One haze for everything: exponential in distance, thicker low down, and it glows toward the sun. Replaces three's fog
 // chunks, so every built-in material with fog picks it up. Custom shaders call airGLSL + air(col, worldPos).
 export const AIR = { uAirSun: { value: new THREE.Vector3(0, 0.2, -1) }, uAirCool: { value: new THREE.Color(0.2, 0.3, 0.4) }, uAirWarm: { value: new THREE.Color(1.5, 0.8, 0.4) }, uAirD: { value: new THREE.Vector4(0.002, 0.02, 0, 8) } };   // density, fall-off with height, base height, glow tightness
-export const airGLSL = /* glsl */ `uniform vec3 uAirSun, uAirCool, uAirWarm; uniform vec4 uAirD;
+export const airGLSL = realAirMix(/* glsl */ `uniform vec3 uAirSun, uAirCool, uAirWarm; uniform vec4 uAirD;
   vec3 airCol(vec3 V){ float m = max(dot(V, uAirSun), 0.0); return uAirCool * (0.75 + 0.25 * V.y) + uAirWarm * (pow(m, uAirD.w) * 0.75 + 0.12 * m); }
   float airAmt(vec3 p){ vec3 d = p - cameraPosition; float L = length(d), h0 = cameraPosition.y - uAirD.z, dy = d.y; float k = uAirD.y * dy; float I = exp(-uAirD.y * h0) * (abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0); return 1.0 - exp(-uAirD.x * L * min(I, 40.0)); }
-  vec3 air(vec3 c, vec3 p){ return mix(c, airCol(normalize(p - cameraPosition)), airAmt(p)); }`;
+  vec3 air(vec3 c, vec3 p){ return mix(c, airCol(normalize(p - cameraPosition)), airAmt(p)); }`);
 export function installAir() {
+  installReal(AIR);
   const C = THREE.ShaderChunk as Record<string, string>;
   C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAirP;\n#endif';
   C.fog_vertex = '#ifdef USE_FOG\n{ vec4 aw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\naw = instanceMatrix * aw;\n#endif\nvAirP = (modelMatrix * aw).xyz; }\n#endif';
@@ -111,7 +114,7 @@ export function paintSky(renderer: THREE.WebGLRenderer, L: SkyLook, w = 2048) {
         float t = max(0.0, dens(q + sd) - d + 0.12) * 3.2; float lt = exp(-t * 2.2) ; float thick = smoothstep(0.0, 0.5, d - (1.0 - cover));
         vec3 k = mix(lit * (0.35 + 1.6 * pow(m, 3.0) + 2.6 * pow(m, 24.0) * (1.0 - thick)), dark, clamp(1.0 - lt * (1.0 - thick * 0.75), 0.0, 1.0));
         c = mix(c, k, a * smoothstep(0.005, 0.1, V.y) * 0.96); }
-      if (V.y < 0.0) c = mix(low + glow * pow(m, 8.0) * 0.4, gnd, smoothstep(0.0, -0.18, V.y));
+      if (V.y < 0.0) c = mix(${REAL ? 'c' : 'low + glow * pow(m, 8.0) * 0.4'}, gnd, smoothstep(0.0, -0.18, V.y));
       gl_FragColor = vec4(c, 1.0); }`, { sun: { value: L.sun }, zen: { value: L.zenith }, mid: { value: L.mid }, low: { value: L.low }, glow: { value: L.glow }, disc: { value: L.disc }, lit: { value: L.cloudLit }, dark: { value: L.cloudDark }, gnd: { value: L.ground ?? L.low }, cover: { value: L.cover }, seed: { value: L.seed }, sc: { value: L.scale ?? 1 } });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; const s = new THREE.Scene(); s.add(q); renderer.setRenderTarget(rt); renderer.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(null);
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(rt.texture).texture; pm.dispose(); m.dispose(); return { back: rt.texture, env };
@@ -139,7 +142,7 @@ export class Puffs {
             else if (vK.x < 1.5) { if (vK.y > 0.0) { q.y *= 1.35 + 0.95 * q.x; q.x *= 0.95; r = length(q); } vec2 qq = q + (vec2(n3(vec3(q * 2.6 + vK.z * 31.0, vX * 2.0)), n3(vec3(q * 2.6 + vK.z * 57.0 + 7.0, vX * 2.0))) - 0.5) * 0.7; float n = n3(vec3(qq * 2.4 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.5 + (1.0 - abs(2.0 * n3(vec3(qq * 5.5 + vK.z * 90.0, vX * 4.0)) - 1.0)) * 0.32 + n3(vec3(qq * 13.0 + vK.z * 70.0, vX * 6.0)) * 0.18; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.2); a *= smoothstep(0.0, 0.6, b) * smoothstep(1.0, 0.45, vX); float h = clamp(0.62 * smoothstep(0.0, 0.5, b) + (n - 0.5) * 4.2 - 0.17 - vX * 1.05, 0.0, 1.0); c = c * (vec3(0.22, 0.03, 0.004) * smoothstep(0.0, 0.25, h) + vec3(0.62, 0.165, 0.022) * smoothstep(0.15, 0.62, h) + vec3(0.86, 0.42, 0.34) * smoothstep(0.66, 1.0, h)) + vec3(0.05, 0.036, 0.03) * (1.0 - h) * uSunC; oc = a * mix(0.22, 0.82, smoothstep(0.0, 0.42, h)) * smoothstep(0.0, 0.5, a); }
             else if (vK.x < 2.5) { float b = pow(max(0.0, 1.0 - abs(q.y)), 2.0) * smoothstep(1.0, 0.5, abs(q.x)); a *= b * (1.0 - vX * vX); }
             else { a *= pow(max(0.0, 1.0 - r), 3.0) * (1.0 - vX); }
-            gl_FragColor = vec4(c${k ? ' * a * (1.0 - airAmt(vW) * 0.45), oc' : ', a'}); }` });
+            gl_FragColor = vec4(c${k ? ' * a * (1.0 - airAmt(vW) * 0.45), oc' : ', a'}); }` }); if (!k) realPuff(m);
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 10 + k; this.group.add(mesh); const P = { n: N, next: 0, a, m, lo: N, hi: -1 }; this.pools.push(P); mesh.onAfterRender = () => { P.lo = P.n; P.hi = -1; }; /* new particles stay queued until a frame is really drawn */ }
   }
   add(o: Puff) {
