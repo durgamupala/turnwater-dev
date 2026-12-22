@@ -8,17 +8,17 @@ import type { Sim } from './sim';
 // is held, then a look-ahead limiter (AudioWorklet) that keeps true peaks under -1 dBFS without pumping.
 // Offline check: tools/audio/deadstill_render.mjs renders a scripted battle, tools/audio/gate_deadstill.py measures it.
 
-const POOLS = { crack: 4, body: 8, big: 4, debris: 6, gl_hit: 4, gl_brk: 4, metal: 5 } as const;
+const POOLS = { crack: 4, body: 8, big: 11, debris: 6, gl_hit: 4, gl_brk: 4, metal: 5, whoosh: 5 } as const;
 type Pool = keyof typeof POOLS;
 /** the files are baked to equal phone loudness inside each pool (tools/audio/deadstill_sfx.py); these put the pools back in proportion */
-const TRIM: Record<Pool, number> = { crack: 2.4, body: 1.6, big: 1.6, debris: 2, gl_hit: 1.7, gl_brk: 1.7, metal: 2.2 };
+const TRIM: Record<Pool, number> = { crack: 2.4, body: 1.6, big: 1.6, debris: 2, gl_hit: 1.7, gl_brk: 1.7, metal: 2.2, whoosh: 1.4 };
 type Clip = { b: AudioBuffer; on: number };
 type Opt = { vol: number; rate?: number; to?: AudioNode; wet?: number; pan?: number; lp?: number; hp?: number; bend?: number; dur?: number };
 
-/** look-ahead peak limiter: 4 ms look-ahead, inter-sample peaks estimated at 4x (Catmull-Rom), ceiling -1.7 dBFS, 120 ms release, last-resort clamp at -1.4 dBFS */
+/** look-ahead peak limiter: 4 ms look-ahead, inter-sample peaks estimated at 4x (Catmull-Rom), ceiling -1.7 dBFS, 50 ms release, last-resort clamp at -1.4 dBFS */
 const LIMITER = `registerProcessor('ds-limiter', class extends AudioWorkletProcessor {
   constructor() { super(); this.n = Math.round(sampleRate * 0.004); this.d = [new Float32Array(this.n), new Float32Array(this.n)]; this.i = 0; this.g = 1; this.hold = 1; this.hc = 0;
-    this.h = [new Float32Array(3), new Float32Array(3)]; this.ceil = 0.822; this.clamp = 0.85; this.att = Math.exp(-5 / this.n); this.rel = Math.exp(-1 / (sampleRate * 0.12)); }
+    this.h = [new Float32Array(3), new Float32Array(3)]; this.ceil = 0.822; this.clamp = 0.85; this.att = Math.exp(-5 / this.n); this.rel = Math.exp(-1 / (sampleRate * 0.05)); }
   process(ins, outs) { const I = ins[0] || [], O = outs[0]; if (!O || !O.length) return true; const a = I[0], b = I[1] || I[0], L = O[0], R = O[1] || O[0], n = L.length;
     for (let k = 0; k < n; k++) { const x = [a ? a[k] : 0, b ? b[k] : 0]; let pk = 0;
       for (let c = 0; c < 2; c++) { const h = this.h[c], p0 = h[0], p1 = h[1], p2 = h[2], p3 = x[c], A = -p0 + p2, B = 2 * p0 - 5 * p1 + 4 * p2 - p3, C = -p0 + 3 * p1 - 3 * p2 + p3; pk = Math.max(pk, Math.abs(p3));
@@ -34,11 +34,13 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export class Sound {
   private c: AudioContext | null = null; muted = false; /** resolves when the limiter and the recordings are in (the game never waits for it) */ ready: Promise<void> = Promise.resolve();
   private master!: GainNode; private glue!: DynamicsCompressorNode;
-  /** buses: big impacts, small/far things, beds (held + ducked + muffled), the hum, music, clean sub, the valley's reverb */
-  private fx!: GainNode; private small!: GainNode; private smallDuck!: GainNode; private world!: GainNode; private worldDuck!: GainNode; private worldLp!: BiquadFilterNode; private humBus!: GainNode; private mus!: GainNode; private sub!: GainNode; private room!: GainNode;
+  /** buses. The scene (impacts, small/far things, glass, beds, clean sub, the valley's reverb) is what time holding stops: it drops 20 dB
+   *  behind a 500 Hz low-pass. The player's own cues (the stop, the throw, the hum) and the music are outside it */
+  private scene!: GainNode; private sceneLp!: BiquadFilterNode; private me!: GainNode; private fx!: GainNode; private small!: GainNode; private smallDuck!: GainNode; private glass!: GainNode; private world!: GainNode; private worldDuck!: GainNode; private humBus!: GainNode; private mus!: GainNode; private sub!: GainNode; private room!: GainNode;
+  private prevBlast: GainNode | null = null; private prevBlastT = -1;
   private noise!: AudioBuffer; private drive!: Float32Array<ArrayBuffer>; private spike!: Float32Array<ArrayBuffer>;
   private clips: Partial<Record<Pool, (Clip | undefined)[]>> = {}; private last: Partial<Record<Pool, number>> = {};
-  private train!: { g: GainNode; f: BiquadFilterNode; clack: GainNode; lfo: OscillatorNode }; private jet!: { g: GainNode; f: BiquadFilterNode; whine: OscillatorNode }; private hum!: { g: GainNode; o: OscillatorNode; o2: OscillatorNode; f: BiquadFilterNode; trem: OscillatorNode; sub: GainNode };
+  private train!: { g: GainNode; f: BiquadFilterNode; clack: GainNode; lfo: OscillatorNode }; private jet!: { g: GainNode; f: BiquadFilterNode; whine: OscillatorNode }; private hum!: { g: GainNode; o: OscillatorNode; air: BiquadFilterNode };
   private shut = false; private lastPane = -1; private lastShot = -1; private lastBig = -1; private duckUntil = 0;
 
   /** call from inside a touch */
@@ -50,26 +52,27 @@ export class Sound {
     this.spike = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 255; this.spike[i] = Math.pow(x, 10); }
     // the end of the chain: glue -> master -> limiter -> out. Until the worklet is in, a hard compressor and a soft clipper hold the line
     this.glue = c.createDynamicsCompressor(); this.glue.threshold.value = -20; this.glue.knee.value = 12; this.glue.ratio.value = 2; this.glue.attack.value = 0.012; this.glue.release.value = 0.3;
-    this.master = this.gain(0.9); { const air = this.filter('lowpass', 15000, 0.6, this.master); this.glue.connect(air); }   // nothing a phone plays lives above 15 kHz; what does there only makes inter-sample peaks
+    this.master = this.gain(1.27); { const air = this.filter('lowpass', 15000, 0.6, this.master); this.glue.connect(air); }   // nothing a phone plays lives above 15 kHz; what does there only makes inter-sample peaks
     const safe = c.createDynamicsCompressor(); safe.threshold.value = -4; safe.knee.value = 0; safe.ratio.value = 20; safe.attack.value = 0.001; safe.release.value = 0.12; const clip = c.createWaveShaper(); const cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = 0.84 * Math.tanh(x * 1.2) / Math.tanh(1.2); } clip.curve = cv; safe.connect(clip); clip.connect(dest); this.master.connect(safe);
     const worklet = c.audioWorklet && typeof AudioWorkletNode !== 'undefined' ? c.audioWorklet.addModule(URL.createObjectURL(new Blob([LIMITER], { type: 'application/javascript' }))).then(() => { const l = new AudioWorkletNode(c, 'ds-limiter', { outputChannelCount: [2] }); l.connect(dest); this.master.disconnect(); this.master.connect(l); }).catch(() => undefined) : Promise.resolve();
     // buses
     // parallel drive: impacts get denser in the band a phone plays, not louder at the peak
-    this.fx = this.gain(1, this.glue); { const ws = c.createWaveShaper(), pre = this.gain(1), hp = this.filter('highpass', 280, 0.7), lp = this.filter('lowpass', 5200, 0.7); const soft = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5 - 1) * 2; soft[i] = Math.tanh(1.6 * x) / 1.6; } ws.curve = soft; this.fx.connect(pre); pre.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(this.gain(0.45, this.glue)); }
-    this.smallDuck = this.gain(1, this.glue); this.small = this.gain(0.8, this.smallDuck); this.mus = this.gain(0.8, this.glue); this.humBus = this.gain(1, this.glue);
-    this.worldLp = this.filter('lowpass', 16000, 0.5, this.glue); this.worldDuck = this.gain(1, this.worldLp); this.world = this.gain(1, this.worldDuck);
-    this.sub = this.gain(0.3, this.filter('lowpass', 140, 0.7, this.glue));
+    this.sceneLp = this.filter('lowpass', 16000, 0.5, this.glue); this.scene = this.gain(1, this.sceneLp); this.me = this.gain(1, this.glue);
+    this.fx = this.gain(0.6, this.scene); { const ws = c.createWaveShaper(), pre = this.gain(1), hp = this.filter('highpass', 280, 0.7), lp = this.filter('lowpass', 5200, 0.7); const soft = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5 - 1) * 2; soft[i] = Math.tanh(1.6 * x) / 1.6; } ws.curve = soft; this.fx.connect(pre); pre.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(this.gain(0.2, this.scene)); }
+    this.smallDuck = this.gain(1, this.scene); this.small = this.gain(0.8, this.smallDuck); this.glass = this.gain(0.45, this.scene); this.mus = this.gain(0.65, this.glue); this.humBus = this.gain(1, this.glue);
+    this.worldDuck = this.gain(1, this.scene); this.world = this.gain(1, this.worldDuck);
+    this.sub = this.gain(0.3, this.filter('lowpass', 140, 0.7, this.scene));
     // the valley answers: a short noise tail, kept out of the mud
     const ir = c.createBuffer(2, sr * 2.6, sr); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); let lp = 0; for (let i = 0; i < x.length; i++) { const t = i / sr; lp += (Math.random() * 2 - 1 - lp) * (0.5 * Math.exp(-t * 1.6) + 0.04); x[i] = lp * Math.exp(-t * 2.1) * (t < 0.05 ? 0 : 1); } }
-    const conv = c.createConvolver(); conv.buffer = ir; const rr = this.filter('highpass', 220, 0.7, this.glue); const rg = this.gain(0.9, rr); conv.connect(rg); this.room = this.gain(0.5, conv);
+    const conv = c.createConvolver(); conv.buffer = ir; const rr = this.filter('highpass', 220, 0.7, this.scene); const rg = this.gain(0.9, rr); conv.connect(rg); this.room = this.gain(0.5, conv);
     // beds that never stop: wind, wheels, engines
-    { const w = this.loop(0.6), f = this.filter('bandpass', 520, 0.7, this.gain(0.07, this.world)); w.connect(f); const l = c.createOscillator(), lg = this.gain(260); l.frequency.value = 0.11; l.connect(lg); lg.connect(f.frequency); l.start(); const hi = this.filter('bandpass', 2600, 1.5, this.gain(0.012, this.world)); this.loop(1.3).connect(hi); }
+    { const w = this.loop(0.6), f = this.filter('bandpass', 520, 0.7, this.gain(0.045, this.world)); w.connect(f); const l = c.createOscillator(), lg = this.gain(260); l.frequency.value = 0.11; l.connect(lg); lg.connect(f.frequency); l.start(); const hi = this.filter('bandpass', 2600, 1.5, this.gain(0.008, this.world)); this.loop(1.3).connect(hi); }
     { const g = this.gain(0, this.world), f = this.filter('lowpass', 400, 0.9, g); this.loop(0.5).connect(this.gain(0.5, f)); const ws = c.createWaveShaper(); ws.curve = this.drive; ws.connect(this.gain(0.22, f));
       for (const hz of [41, 61.7]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.connect(ws); o.start(); }
       const cg = this.gain(0, g), cf = this.filter('bandpass', 1900, 2.2, cg); this.loop(1.1).connect(cf); const lfo = c.createOscillator(); lfo.type = 'sawtooth'; lfo.frequency.value = 5.2; const sp = c.createWaveShaper(); sp.curve = this.spike; lfo.connect(sp); sp.connect(cg.gain); lfo.start(); this.train = { g, f, clack: cg, lfo }; }
     { const g = this.gain(0, this.world), f = this.filter('bandpass', 900, 0.8, g); this.loop(1.4).connect(f); const wf = this.filter('bandpass', 1800, 5, this.gain(0.05, g)), whine = c.createOscillator(); whine.type = 'sawtooth'; whine.frequency.value = 1400; whine.connect(wf); whine.start(); this.jet = { g, f, whine }; }
-    { const g = this.gain(0, this.humBus), f = this.filter('lowpass', 900, 0.9, g), tg = this.gain(0.7, f), o = c.createOscillator(), o2 = c.createOscillator(), trem = c.createOscillator(), td = this.gain(0.3); o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = 110; o2.frequency.value = 165.4; o.connect(tg); o2.connect(tg); trem.frequency.value = 6; trem.connect(td); td.connect(tg.gain); o.start(); o2.start(); trem.start();
-      const sub = this.gain(0, this.sub), so = c.createOscillator(); so.frequency.value = 55; so.connect(sub); so.start(); this.hum = { g, o, o2, f, trem, sub }; }
+    // the held hum: a soft sine and a breath of air, near silence, that only rises in the last 40% of the hold
+    { const g = this.gain(0, this.humBus), o = c.createOscillator(), og = this.gain(0.5, g), air = this.filter('bandpass', 3200, 4, this.gain(0.6, g)); o.frequency.value = 392; o.connect(og); o.start(); this.loop(0.9).connect(air); this.hum = { g, o, air }; }
     this.ready = Promise.all([worklet, this.load(c)]).then(() => undefined);
   }
 
@@ -111,67 +114,74 @@ export class Sound {
   // ---------- the cues ----------
   /** the world stops: a crack, everything pulled down like a tape stopping, a cold shimmer; perfect rings three bells */
   stopped(perfect = false) {
-    if (!this.c) return; const t = this.now;
-    if (!this.play('crack', t, { vol: 0.28, rate: rnd(1.2, 1.5), hp: 1200, wet: 0.1 })) this.burst(t, 0.5, 0.05, 'highpass', 3200, 2000, 0.7, 1.4, 0);
-    if (!this.play('body', t, { vol: 0.38, rate: rnd(0.95, 1.1), bend: 0.22, dur: 0.38, lp: 3600, wet: 0.2, pan: 0 })) { this.tone(t, 0.3, 0.35, 330, 70, 'sawtooth', 0.1); this.burst(t, 0.5, 0.3, 'bandpass', 2400, 260, 1.1, 1, 0.1); }
-    this.thump(t, 0.35, 160, 30, 0.3, this.fx, 1.3); this.burst(t + 0.02, 0.1, 0.55, 'bandpass', 5200, 6800, 6, 1, 0.6);
-    if (perfect) for (const [f, dl] of [[1174.7, 0], [1760, 0.05], [2349, 0.1], [3520, 0.15]]) this.tone(t + dl, f > 2000 ? 0.03 : 0.05, 1.3, f, f * 0.999, 'sine', 0.8, this.fx, 0.003);
+    if (!this.c) return; const t = this.now, me = this.me;
+    if (!this.play('crack', t, { vol: 0.2, rate: rnd(1.2, 1.5), hp: 1200, to: me })) this.burst(t, 0.36, 0.05, 'highpass', 3200, 2000, 0.7, 1.4, 0, me);
+    if (!this.play('body', t, { vol: 0.27, rate: rnd(0.95, 1.1), bend: 0.22, dur: 0.38, lp: 3600, pan: 0, to: me })) { this.tone(t, 0.22, 0.35, 330, 70, 'sawtooth', 0, me); this.burst(t, 0.36, 0.3, 'bandpass', 2400, 260, 1.1, 1, 0, me); }
+    this.thump(t, 0.25, 160, 30, 0.3, me, 0); this.burst(t + 0.02, 0.07, 0.35, 'bandpass', 5200, 6800, 6, 1, 0, me);
+    if (perfect) for (const [f, dl] of [[1174.7, 0], [1760, 0.05], [2349, 0.1], [3520, 0.15]]) this.tone(t + dl, f > 2000 ? 0.03 : 0.05, 0.6, f, f * 0.999, 'sine', 0, me, 0.003);
   }
   /** out it goes: whip crack, a thump you hear as a punch, the air torn after it */
   launched(k: number) {
-    if (!this.c) return; const t = this.now, v = 0.5 + 0.6 * Math.max(0, Math.min(1, k)), p = rnd(-0.3, 0.3);
-    if (!this.play('crack', t, { vol: 0.75 * v, rate: rnd(0.85, 1.15), hp: 500, wet: 0.25, pan: p })) this.burst(t, 0.9 * v, 0.08, 'highpass', 1800, 900, 0.7, 1.6, 0.4);
-    this.thump(t, 0.8 * v, rnd(110, 135), 30, 0.45 + rnd(0, 0.1));
-    const d = 0.55 + 0.25 * v + rnd(-0.06, 0.06), c = this.c, s = c.createBufferSource(), g = c.createGain(), f = this.filter('bandpass', 700, 1.3); s.buffer = this.noise; s.playbackRate.value = rnd(0.9, 1.2); f.frequency.setValueAtTime(rnd(600, 800), t); f.frequency.exponentialRampToValueAtTime(rnd(2400, 3200), t + 0.12); f.frequency.exponentialRampToValueAtTime(rnd(380, 520), t + d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55 * v, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(f); f.connect(g); const pn = c.createStereoPanner ? c.createStereoPanner() : null; if (pn) { pn.pan.setValueAtTime(p, t); pn.pan.linearRampToValueAtTime(-p * 1.5, t + d); g.connect(pn); pn.connect(this.fx); } else g.connect(this.fx); g.connect(this.gain(0.4, this.room)); s.start(t, Math.random()); s.stop(t + d + 0.05);
-    this.burst(t + 0.03, 0.22 * v, 0.5, 'highpass', 3600, 2200, 0.7, 1, 0.5);
-    if (v > 1.1) this.play('debris', t + rnd(0.04, 0.1), { vol: 0.18, rate: rnd(1.1, 1.4), hp: 900, wet: 0.3 });
+    if (!this.c) return; const t = this.now, v = 0.18 + 0.22 * Math.max(0, Math.min(1, k)), p = rnd(-0.3, 0.3), me = this.me, tilt = rnd(0.7, 1.4);   // tilt: each throw a little brighter or darker
+    if (!this.play('crack', t, { vol: 0.75 * v, rate: rnd(0.8, 1.2), hp: 500 * tilt, wet: 0.25, pan: p, to: me })) this.burst(t, 0.9 * v, 0.08, 'highpass', 1800, 900, 0.7, 1.6, 0.4, me);
+    this.thump(t, 0.8 * v, rnd(100, 140), rnd(26, 34), 0.35 + rnd(0, 0.12), me);
+    const got = this.play('whoosh', t + rnd(0, 0.03), { vol: v * rnd(0.8, 1.1), rate: rnd(0.8, 1.3), lp: 5000 * tilt, hp: 250, wet: 0.35, pan: -p, to: me });
+    const d = 0.45 + 0.25 * v + rnd(-0.06, 0.06), c = this.c, s = c.createBufferSource(), g = c.createGain(), f = this.filter('bandpass', 700, 1.3); s.buffer = this.noise; s.playbackRate.value = rnd(0.9, 1.2); f.frequency.setValueAtTime(rnd(600, 800), t); f.frequency.exponentialRampToValueAtTime(rnd(2000, 3400) * tilt, t + rnd(0.08, 0.16)); f.frequency.exponentialRampToValueAtTime(rnd(380, 520), t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((got ? 0.25 : 0.55) * v, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(f); f.connect(g); const pn = c.createStereoPanner ? c.createStereoPanner() : null; if (pn) { pn.pan.setValueAtTime(p, t); pn.pan.linearRampToValueAtTime(-p * 1.5, t + d); g.connect(pn); pn.connect(me); } else g.connect(me); g.connect(this.gain(0.4, this.room)); s.start(t, Math.random()); s.stop(t + d + 0.05);
+    this.burst(t + 0.03, 0.18 * v, 0.4, 'highpass', 3600 * tilt, 2200, 0.7, 1, 0.5, me);
+    if (k > 0.8 && Math.random() < 0.6) this.play('debris', t + rnd(0.04, 0.1), { vol: 0.14, rate: rnd(1.1, 1.4), hp: 900, wet: 0.3, to: me });
   }
   /** size 0.8 (a gun, a volley) to 6 (the tower), far in metres from the camera */
   blast(size: number, far: number) {
     if (!this.c) return; const t0 = this.now; if (size < 1 && t0 - this.lastShot < 0.07) return; if (size < 1) this.lastShot = t0;
     const stack = size >= 2 && t0 - this.lastBig < 0.08; if (size >= 2) this.lastBig = t0;   // three blows in one frame: one big hit and two smaller ones
-    const near = 1 / (1 + far / 160), t = t0 + Math.min(0.3, far / 1400), v = Math.min(1.25, 0.2 + size * 0.22) * (0.4 + 0.6 * near) * (stack ? 0.5 : 1) * (size < 1.2 ? 0.9 : 1), lp = 1600 + 15000 * Math.pow(near, 1.4), wet = 0.15 + 0.55 * (1 - near), to = size < 1.2 ? this.small : this.fx, p = rnd(-0.35, 0.35);
-    const r = (a: number, b: number) => Math.max(0.6, Math.min(1.35, rnd(a, b) * (1.1 - size * 0.035)));
+    const gate = size >= 5 && far <= 25;   // the gate itself coming down: the one blast that gets everything
+    const near = 1 / (1 + far / 160), t = t0 + Math.min(0.12, far / 1400), v = Math.min(gate ? 0.9 : 1.25, 0.9 * Math.pow(size / 4, 1.3)) * (0.04 + 0.96 * Math.pow(near, 1.6)) * (stack ? 0.5 : 1) * (size < 1.2 ? 2.2 : 1), lp = 1400 + 15000 * Math.pow(near, 1.6), wet = 0.12 + 0.5 * (1 - near), p = rnd(-0.35, 0.35);
+    // each blast has its own fader: when the next big one lands, the last one's tail steps back so two never merge into one roar
+    const bus = this.gain(1, size < 1.2 ? this.small : this.fx), to = bus; if (size >= 2 && !stack) { if (this.prevBlast && t - this.prevBlastT > 0.15) { this.prevBlast.gain.cancelScheduledValues(t); this.prevBlast.gain.setTargetAtTime(0.25, t, 0.04); } this.prevBlast = bus; this.prevBlastT = t; }
+    const r = (a: number, b: number) => Math.max(0.6, Math.min(1.35, rnd(a, b) * (1.1 - Math.min(size, 4) * 0.035)));
     let got = true;
-    if (size >= 1.4 || near > 0.6) got = this.play('crack', t, { vol: v * 0.8 * Math.pow(near, 1.2), rate: r(0.9, 1.15), hp: 500, lp, wet: wet * 0.5, pan: p, to }) && got;
-    got = this.play('body', t + rnd(0, 0.008), { vol: v * (size < 1.2 ? 0.75 : 1), rate: size < 1.2 ? rnd(1.1, 1.45) : r(0.9, 1.1), lp, wet, pan: p, to }) && got;
-    if (size >= 3 && !stack) got = this.play('big', t + rnd(0.005, 0.02), { vol: v * 0.85, rate: r(0.92, 1.08), lp, wet, pan: -p * 0.5 }) && got;
-    if (size >= 4 && !stack) this.play('body', t + 0.03, { vol: v * 0.45, rate: rnd(0.78, 0.88), lp: lp * 0.7, wet, pan: -p });
-    if (size >= 1.4) this.burst(t + 0.005, v * 0.32 * Math.pow(near, 0.7), 0.18 + size * 0.07, 'bandpass', rnd(3000, 4200), rnd(1300, 1800), 0.9, rnd(0.9, 1.2), wet * 0.6, to, p);   // the air tearing: 1.5-5 kHz, what a phone speaker shouts best
-    if (size >= 1.5) for (let i = 0; i < (size >= 3 ? 2 : 1); i++) this.play('debris', t + rnd(0.1, 0.35) + i * rnd(0.15, 0.4), { vol: v * 0.3 * (0.5 + 0.5 * near), rate: rnd(0.8, 1.2), hp: 300, lp, wet: wet + 0.1, pan: rnd(-0.6, 0.6), to });
-    if (!got) { this.burst(t, v * 0.8, 0.3 + size * 0.3, 'lowpass', Math.min(lp, 900 + 3200 * near), 160, 0.7, 0.8, wet, to, p); this.burst(t, v * 0.5 * near, 0.12, 'bandpass', 2400, 900, 0.8, 1.3, wet * 0.5, to, p); if (size > 2) this.burst(t + 0.25, v * 0.35, size * 0.6, 'bandpass', 700, 220, 0.6, 0.5, 0.8, to); }
-    if (!stack) this.thump(t, v * (size < 1.2 ? 0.5 : 0.9), 70 + 30 / Math.max(0.8, size) + rnd(-5, 5), 24, 0.35 + size * 0.3, to, near);
-    if (size >= 2.5 && near > 0.25) this.duck(t, 0.3, 0.35 + size * 0.1);
+    if (size >= 1.4 || near > 0.6) got = this.play('crack', t, { vol: v * (gate ? 1.5 : size >= 3 ? 1.1 : 0.9) * Math.pow(near, size >= 3 ? 0.8 : 1.4), rate: r(0.85, 1.2), hp: 500, lp, wet: wet * 0.4, pan: p, to }) && got;
+    got = this.play('body', t + (size >= 3 ? 0 : rnd(0, 0.008)), { vol: v * (size < 1.2 ? 0.75 : size >= 3 ? 0.4 : 0.75), rate: size < 1.2 ? rnd(1.1, 1.45) : r(0.88, 1.12), lp, wet, pan: p, to }) && got;
+    if (size >= 3 && !stack) got = this.play('big', t, { vol: v * 0.9, rate: r(0.88, 1.1), lp, wet, pan: -p * 0.5, to }) && got;
+    if (gate) { this.play('big', t + 0.32, { vol: 1.2, rate: rnd(0.78, 0.86), lp: lp * 0.7, wet: 0.6, pan: p, to }); this.thump(t + 0.3, 0.6, 80, 20, 1.4, to, 1.4); }   // and then it collapses
+    if (size >= 1.4) this.burst(t + 0.002, v * 0.2 * Math.pow(near, 1.5), 0.1 + size * 0.03, 'bandpass', rnd(3000, 4200), rnd(1300, 1800), 0.9, rnd(0.9, 1.2), wet * 0.6, to, p);   // the air tearing: 1.5-5 kHz, what a phone speaker shouts best
+    if (size >= 1.5) for (let i = 0; i < (gate ? 4 : size >= 3 ? 2 : 1); i++) this.play('debris', t + (gate ? 0.35 : 0) + rnd(0.18, 0.4) + i * rnd(0.15, 0.4), { vol: v * 0.22 * (0.5 + 0.5 * near), rate: rnd(0.8, 1.2), hp: 300, lp, wet: wet + 0.1, pan: rnd(-0.6, 0.6), to });
+    if (!got) { if (gate) this.burst(t + 0.32, 0.9, 1.4, 'lowpass', 2400, 150, 0.7, 0.7, 0.6, to, p); this.burst(t, v * 0.35, 0.05, 'bandpass', 2600, 1200, 0.7, 1.3, wet * 0.3, to, p); this.thump(t, v * 0.5, 110, 40, 0.3, to, 0); this.burst(t, v * 0.9, 0.2 + size * 0.12, 'lowpass', Math.min(lp, 900 + 3200 * near), 160, 0.7, 0.8, wet, to, p); if (size > 2) this.burst(t + 0.25, v * 0.2, size * 0.3, 'bandpass', 700, 220, 0.6, 0.5, 0.8, to); }
+    if (!stack) this.thump(t, v * (size < 1.2 ? 0.4 : size >= 3 ? 0.3 : 0.7), 70 + 30 / Math.max(0.8, size) + rnd(-5, 5), 24, 0.2 + size * 0.08, to, near);
+    if (size >= 2.5 && near > 0.25) this.duck(t, gate ? 0.2 : 0.35, 0.3 + size * 0.06);
   }
   /** iron that did not give */
   clang() {
     if (!this.c) return; const t = this.now + 0.25, r = rnd(0.9, 1.1), p = rnd(-0.2, 0.2);
-    const got = this.play('metal', t, { vol: 0.45, rate: r, wet: 0.7, pan: p }); this.play('metal', t + rnd(0, 0.01), { vol: 0.35, rate: r * rnd(0.85, 1), wet: 0.5, pan: -p });
-    for (const [f, vv, d] of [[311, 0.14, 1.7], [467, 0.12, 1.3], [743, 0.1, 0.9], [1190, 0.08, 0.6], [1870, 0.05, 0.4]]) this.tone(t, got ? vv * 0.5 : vv * 1.6, d, f * r, f * r * 0.995, 'triangle', 0.8);
-    this.burst(t, 0.3, 0.05, 'highpass', 2600, 1600, 0.8, 1.4, 0.4); this.thump(t, 0.25, 140, 60, 0.25);
+    const got = this.play('metal', t, { vol: 0.32, rate: r, wet: 0.7, pan: p }); this.play('metal', t + rnd(0, 0.01), { vol: 0.25, rate: r * rnd(0.85, 1), wet: 0.5, pan: -p });
+    for (const [f, vv, d] of [[467, 0.12, 0.8], [743, 0.1, 0.7], [1190, 0.08, 0.5], [1870, 0.05, 0.35]]) this.tone(t, got ? vv * 0.2 : vv * 1.6, d * rnd(0.8, 1.1), f * r * rnd(0.98, 1.02), f * r * 0.995, 'triangle', 0.6);
+    this.burst(t, 0.12, 0.05, 'highpass', 2600, 1600, 0.8, 1.4, 0.4); this.thump(t, 0.45, 150, 70, 0.3);
   }
   pane(broke: boolean) {
-    if (!this.c) return; const t = this.now; if (t - this.lastPane < 0.06) return; this.lastPane = t; const p = rnd(-0.4, 0.4);
-    const got = this.play(broke ? 'gl_brk' : 'gl_hit', t, { vol: broke ? 0.8 : 0.55, rate: rnd(0.88, 1.15), wet: 0.4, pan: p, to: this.small });
-    if (broke) { this.play('gl_brk', t + rnd(0.12, 0.3), { vol: 0.35, rate: rnd(0.9, 1.2), wet: 0.5, pan: rnd(-0.6, 0.6), to: this.small }); this.play('gl_hit', t, { vol: 0.4, rate: rnd(0.8, 1), pan: p, to: this.small }); this.play('debris', t + 0.01, { vol: 0.25, rate: rnd(1.3, 1.6), hp: 600, pan: p, to: this.small }); }
-    for (let i = 0; i < (got ? (broke ? 4 : 1) : broke ? 12 : 3); i++) { const f = 2100 + Math.random() * 4200; this.tone(t + Math.random() * (broke ? 0.35 : 0.05), got ? 0.04 : 0.09, 0.09 + Math.random() * 0.3, f, f * 0.97, 'sine', 0.5, this.small); }
-    if (!got) this.burst(t, broke ? 0.45 : 0.16, broke ? 0.4 : 0.09, 'highpass', 3600, 2600, 0.6, 1.8, 0.5, this.small);
+    if (!this.c) return; const t0 = this.now; if (t0 - this.lastPane < 0.06) return; this.lastPane = t0; const p = rnd(-0.4, 0.4), t = t0 + (t0 - this.lastBig < 0.06 ? rnd(0.02, 0.04) : 0);   // glass lands just after a blast's crack, not under it
+    const got = this.play(broke ? 'gl_brk' : 'gl_hit', t, { vol: broke ? 0.8 : 0.55, rate: rnd(0.88, 1.15), wet: 0.4, pan: p, to: this.glass });
+    if (broke) { this.play('gl_brk', t + rnd(0.12, 0.3), { vol: 0.35, rate: rnd(0.9, 1.2), wet: 0.5, pan: rnd(-0.6, 0.6), to: this.glass }); this.play('gl_hit', t, { vol: 0.4, rate: rnd(0.8, 1), pan: p, to: this.glass }); this.play('debris', t + 0.01, { vol: 0.25, rate: rnd(1.3, 1.6), hp: 600, pan: p, to: this.glass }); }
+    for (let i = 0; i < (got ? (broke ? 4 : 1) : broke ? 12 : 3); i++) { const f = 2100 + Math.random() * 4200; this.tone(t + Math.random() * (broke ? 0.35 : 0.05), got ? 0.04 : 0.06, 0.09 + Math.random() * 0.3, f, f * 0.97, 'sine', 0.5, this.glass); }
+    if (!got) this.burst(t, broke ? 0.45 : 0.16, broke ? 0.4 : 0.09, 'highpass', 3600, 2600, 0.6, 1.8, 0.5, this.glass);
   }
   end(won: boolean) {
     if (!this.c) return; const t = this.now + (won ? 1.2 : 0.5), ch = won ? [73.4, 110, 146.8, 185, 220, 293.7, 370] : [73.4, 110, 146.8, 174.6, 220];
-    ch.forEach((f, i) => { const c = this.c!, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 300, 0.7, g); o.type = o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.004; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + (won ? 0.25 : 1)); g.gain.setTargetAtTime(0, t + 2.6, 1.0); lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(won ? 2800 : 1500, t + 0.9 + i * 0.06); lp.frequency.exponentialRampToValueAtTime(won ? 700 : 500, t + 5); o.connect(lp); o2.connect(lp); g.connect(this.mus); g.connect(this.gain(0.6, this.room)); o.start(t); o2.start(t); o.stop(t + 7); o2.stop(t + 7); });
+    ch.forEach((f, i) => { const c = this.c!, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 900, 0.7, g); o.type = o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.004; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + (won ? 0.25 : 1)); g.gain.setTargetAtTime(0, t + 2.6, 1.0); lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(won ? 2800 : 1500, t + 0.9 + i * 0.06); lp.frequency.exponentialRampToValueAtTime(won ? 700 : 500, t + 5); o.connect(lp); o2.connect(lp); g.connect(this.mus); g.connect(this.gain(0.6, this.room)); o.start(t); o2.start(t); o.stop(t + 7); o2.stop(t + 7); });
+    // the stab that speaks at once on a phone: brassy saws an octave up, the filter snapping open then closing, and a struck tone
+    for (const f of (won ? [146.8, 220, 293.7, 370] : [146.8, 174.6, 220])) { const c = this.c, o = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 3200, 1.2, g); o.type = 'sawtooth'; o.frequency.value = f * rnd(0.998, 1.002); lp.frequency.setValueAtTime(won ? 3400 : 2400, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.6); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.015); g.gain.exponentialRampToValueAtTime(0.02, t + 0.5); g.gain.setTargetAtTime(0, t + 1.2, 0.4); o.connect(lp); g.connect(this.mus); g.connect(this.gain(0.4, this.room)); o.start(t); o.stop(t + 3);
+      this.tone(t, 0.05, 1.1, f * 4, f * 4 * 0.999, 'triangle', 0.4, this.mus, 0.002); }
+    this.play('metal', t, { vol: 0.25, rate: won ? 1.1 : 0.8, wet: 0.6, to: this.mus });
     this.thump(t, won ? 0.5 : 0.6, won ? 90 : 70, 36, 1.2, this.mus); if (!won) this.play('big', t, { vol: 0.35, rate: 0.7, lp: 1800, wet: 0.8, to: this.mus });
   }
   /** follow the state: what is near is loud, and while time is held the world is muffled under your own hum */
   frame(s: Sim) {
     const c = this.c; if (!c) return; const t = c.currentTime, held = !!s.stroke?.src || s.pending;
-    this.master.gain.setTargetAtTime(this.muted ? 0 : 0.9, t, 0.05);
-    if (held !== this.shut) { this.shut = held; this.world.gain.cancelScheduledValues(t); this.world.gain.setTargetAtTime(held ? 0.12 : 1, t, held ? 0.01 : 0.12); this.worldLp.frequency.cancelScheduledValues(t); this.worldLp.frequency.setTargetAtTime(held ? 380 : 16000, t, held ? 0.01 : 0.15); }
+    this.master.gain.setTargetAtTime(this.muted ? 0 : 1.27, t, 0.05);
+    if (held !== this.shut) { this.shut = held; this.scene.gain.cancelScheduledValues(t); this.scene.gain.setTargetAtTime(held ? 0.1 : 1, t, held ? 0.012 : 0.08); this.sceneLp.frequency.cancelScheduledValues(t); this.sceneLp.frequency.setTargetAtTime(held ? 500 : 16000, t, held ? 0.012 : 0.1); }
     let tr = 0, je = 0; for (const b of s.bodies) { if (b.v.lengthSq() < 9) continue; const d = 1 / (1 + Math.pow(Math.max(0, -b.p.z) / 70, 2)); if (b.kind === 'train') tr = Math.max(tr, d); if (b.kind === 'jet' || b.kind === 'tower' || b.kind === 'ball') je = Math.max(je, d * (b.kind === 'ball' ? 0.35 : 1)); }
-    this.train.g.gain.setTargetAtTime(tr * 0.6, t, 0.08); this.train.f.frequency.setTargetAtTime(300 + tr * 1500, t, 0.1); this.train.lfo.frequency.setTargetAtTime(3 + tr * 5, t, 0.2);
-    this.jet.g.gain.setTargetAtTime(je * 0.36, t, 0.05); this.jet.f.frequency.setTargetAtTime(600 + je * 1900, t, 0.05); this.jet.whine.frequency.setTargetAtTime(1100 + je * 900, t, 0.08);
-    const q = s.stroke?.src ? s.charge : 0; this.hum.g.gain.setTargetAtTime(q ? 0.07 + (1 - q) * 0.1 : 0, t, q ? 0.06 : 0.015); this.hum.sub.gain.setTargetAtTime(q ? 0.25 : 0, t, 0.05);
-    this.hum.o.frequency.setTargetAtTime(110 + (1 - q) * 70, t, 0.04); this.hum.o2.frequency.setTargetAtTime(165.4 + (1 - q) * 105, t, 0.04); this.hum.f.frequency.setTargetAtTime(700 + (1 - q) * 1800, t, 0.05); this.hum.trem.frequency.setTargetAtTime(5 + (1 - q) * 9, t, 0.05);
+    this.train.g.gain.setTargetAtTime(tr * 0.3, t, 0.08); this.train.f.frequency.setTargetAtTime(300 + tr * 1500, t, 0.1); this.train.lfo.frequency.setTargetAtTime(3 + tr * 5, t, 0.2);
+    this.jet.g.gain.setTargetAtTime(je * 0.2, t, 0.05); this.jet.f.frequency.setTargetAtTime(600 + je * 1900, t, 0.05); this.jet.whine.frequency.setTargetAtTime(1100 + je * 900, t, 0.08);
+    const q = s.stroke?.src ? s.charge : 0, late = q ? Math.max(0, (0.6 - q) / 0.6) : 0; this.hum.g.gain.setTargetAtTime(late * 0.012, t, 0.08); this.hum.o.frequency.setTargetAtTime(392 + late * 60, t, 0.1); this.hum.air.frequency.setTargetAtTime(3200 + late * 1600, t, 0.1);
   }
 }

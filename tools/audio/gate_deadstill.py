@@ -9,6 +9,10 @@ high-pass 350 Hz 24 dB/oct + low-pass 9 kHz 24 dB/oct + a 6 dB bell at 2.8 kHz (
   2. every cue's phone-band loudness (max momentary, 400 ms) is within 4 dB of its full-band loudness
   3. the loudest near blast is the loudest cue on the phone, louder than every non-blast cue
   4. repeated identical calls are not identical (peak normalised cross-correlation of successive repeats < 0.9)
+  5. near big blasts (size >= 3, <= 100 m, alone; far ones lose their transient by design) have a first-300 ms crest (peak / RMS, full band) >= 15 dB
+  6. every hold in the battle sits >= 15 dB under the 2 s before it (median 200 ms loudness, phone, from 0.4 s into the hold)
+  7. no big take (game/public/next/sfx/big_*.mp3, or --sfx DIR) has a burst after 0.8 s within 6 dB of its first (50 ms RMS, phone)
+  8. a loudness ladder on the phone: gate falls > blast 4 @20 > blast 2.6 @60 > blast 1.6 @60 (each by > 1 dB), and blast 4 @400 >= 6 dB under 4 @20
 --phone also writes DIR/NAME_phone.wav and DIR/NAME_cues_phone.wav. Exit 0 only when every rule passes.
 """
 import json, sys, os
@@ -57,7 +61,7 @@ def lufs(x, sr):
     except Exception: return float('nan')
 
 
-def measure(d, name='after', write_phone=False):
+def measure(d, name='after', write_phone=False, sfx=None):
     x, sr = sf.read(os.path.join(d, name + '.wav'), always_2d=True); c, _ = sf.read(os.path.join(d, name + '_cues.wav'), always_2d=True)
     sheet = json.load(open(os.path.join(d, name + '_cues.json')))
     xp, cp = phone(x, sr), phone(c, sr)
@@ -68,16 +72,42 @@ def measure(d, name='after', write_phone=False):
     for q in sheet['cues']:
         a, b = int(q['t'] * sr), int((q['t'] + q['len']) * sr)
         f, p = momentary_max(None, c[a:b], sr), momentary_max(None, cp[a:b], sr)
-        r['cues'].append({'name': q['name'], 'kind': q['kind'], 'full': round(f, 2), 'phone': round(p, 2), 'delta': round(p - f, 2), 'peak': round(true_peak(c[a:b]), 2)})
+        r['cues'].append({'name': q['name'], 'kind': q['kind'], 'size': q.get('size', 0), 'far': q.get('far', 0), 'full': round(f, 2), 'phone': round(p, 2), 'delta': round(p - f, 2), 'peak': round(true_peak(c[a:b]), 2), 'crest300': round(crest300(c, sr, q['t']), 1)})
     for g in sheet['repeats']:
         segs = [c[int(t * sr):int((t + 1.2) * sr)].mean(axis=1) for t in g['ts']]; cs = []
         for s1, s2 in zip(segs, segs[1:]):
             k = signal.correlate(s1, s2, mode='full', method='fft'); cs.append(float(np.max(np.abs(k)) / (np.sqrt(np.sum(s1 ** 2) * np.sum(s2 ** 2)) + 1e-12)))
         r['repeats'].append({'name': g['name'], 'corr': [round(v, 3) for v in cs]})
+    r['holds'] = holds(x, sr, sheet.get('holds', [])); r['takes'] = takes(sfx) if sfx else []
     for e in sheet['battle']:
         a, b = int(e['t'] * sr), int((e['t'] + 0.6) * sr)
         r['battle_events'].append({'t': e['t'], 'call': e['f'] + ('(' + ','.join(str(v) for v in e['a']) + ')'), 'full': round(momentary_max(None, x[a:b], sr), 2), 'phone': round(momentary_max(None, xp[a:b], sr), 2)})
     return r
+
+
+def takes(sfx):
+    """every big take: when its 5 ms envelope peaks, and the loudest 50 ms (phone model) after 0.8 s relative to the loudest before"""
+    import glob, subprocess, tempfile
+    out = []
+    for f in sorted(glob.glob(os.path.join(sfx, 'big_*.mp3'))):
+        t = tempfile.mktemp(suffix='.wav'); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, t], check=True); x, sr = sf.read(t, always_2d=True); os.remove(t)
+        p = phone(np.repeat(x[:, :1], 2, 1), sr)[:, 0]; h = int(0.05 * sr); e = np.array([np.sqrt(np.mean(p[i:i + h] ** 2)) + 1e-9 for i in range(0, len(p) - h, h // 2)])
+        a = int(0.8 * sr / (h // 2)); w = int(0.005 * sr); e5 = np.convolve(x[:, 0] ** 2, np.ones(w) / w, 'same')
+        out.append({'file': os.path.basename(f), 'peak_ms': round(1000 * float(np.argmax(e5)) / sr, 1), 'second_db': round(20 * np.log10(e[a:].max() / e[:a].max()), 1) if len(e) > a else -99.0})
+    return out
+
+
+def crest300(x, sr, t):
+    """peak to RMS of the first 300 ms after a cue starts (full band), dB"""
+    seg = x[int(t * sr):int((t + 0.3) * sr)]; return float(20 * np.log10(np.max(np.abs(seg)) / (np.sqrt(np.mean(seg ** 2)) + 1e-12)))
+
+
+def holds(x, sr, hs):
+    """for each hold: median 200 ms loudness (phone) of the 2 s before it, and of the hold from 0.4 s in (after the stop cue)"""
+    p = phone(x, sr); w, h = int(0.2 * sr), int(0.05 * sr); out = []
+    med = lambda a, b: float(np.median([kloud(p[i:i + w], sr) for i in range(int(a * sr), int(b * sr) - w, h)]))
+    for a, b in hs: out.append({'t': a, 'len': round(b - a, 2), 'before': round(med(a - 2, a), 1), 'held': round(med(min(a + 0.4, b - 0.25), b), 1)})
+    return out
 
 
 def gate(r):
@@ -86,21 +116,36 @@ def gate(r):
         if v > TP_MAX: fails.append(f'true peak {k} {v:.2f} dBTP > {TP_MAX}')
     for q in r['cues']:
         if abs(q['delta']) > BAND_DB: fails.append(f"{q['name']}: phone {q['phone']:.1f} vs full {q['full']:.1f} LUFS (delta {q['delta']:+.1f} dB > {BAND_DB})")
-    blasts = [q for q in r['cues'] if q['kind'] == 'blast']; others = [q for q in r['cues'] if q['kind'] != 'blast']
+    blasts = [q for q in r['cues'] if q['kind'] in ('blast', 'gate')]; others = [q for q in r['cues'] if q['kind'] not in ('blast', 'gate')]
     top = max(blasts, key=lambda q: q['phone']); loud = max(others, key=lambda q: q['phone'])
     if top['phone'] <= loud['phone']: fails.append(f"loudest blast on the phone ({top['name']} {top['phone']:.1f}) is not above {loud['name']} ({loud['phone']:.1f})")
     for g in r['repeats']:
         if max(g['corr']) >= CORR_MAX: fails.append(f"{g['name']} repeats too alike (corr {max(g['corr']):.2f})")
+    c = {q['name']: q for q in r['cues']}
+    for q in r['cues']:
+        if q['kind'] in ('blast', 'gate') and q.get('size', 0) >= 3 and q.get('far', 0) <= 100 and q['crest300'] < 15: fails.append(f"{q['name']}: first 300 ms crest {q['crest300']:.1f} dB < 15")
+    for h in r['holds']:
+        if h['before'] - h['held'] < 15: fails.append(f"hold at {h['t']} s: held {h['held']:.1f} vs {h['before']:.1f} LUFS before (only {h['before'] - h['held']:.1f} dB down, want 15)")
+    for k in r['takes']:
+        if k['second_db'] > -6: fails.append(f"{k['file']}: a second burst after 0.8 s at {k['second_db']:+.1f} dB of the first")
+    lad = ['gate falls', 'blast 4 @20', 'blast 2.6 @60', 'blast 1.6 @60']
+    for a, b in zip(lad, lad[1:]):
+        if a in c and b in c and c[a]['phone'] <= c[b]['phone'] + 1: fails.append(f"ladder: {a} ({c[a]['phone']:.1f}) not above {b} ({c[b]['phone']:.1f}) on the phone")
+    if 'blast 4 @20' in c and 'blast 4 @400' in c and c['blast 4 @20']['phone'] - c['blast 4 @400']['phone'] < 6: fails.append(f"distance: 4 @400 only {c['blast 4 @20']['phone'] - c['blast 4 @400']['phone']:.1f} dB under 4 @20 (want 6-10)")
     return fails
 
 
 if __name__ == '__main__':
-    argv = sys.argv[1:]; skip = argv.index('--json') + 1 if '--json' in argv else -1
-    a = [v for i, v in enumerate(argv) if not v.startswith('--') and i != skip]; d, name = a[0], (a[1] if len(a) > 1 else 'after')
-    r = measure(d, name, '--phone' in sys.argv)
+    argv = sys.argv[1:]; skip = {argv.index(k) + 1 for k in ('--json', '--sfx') if k in argv}
+    a = [v for i, v in enumerate(argv) if not v.startswith('--') and i not in skip]; d, name = a[0], (a[1] if len(a) > 1 else 'after')
+    sfx = argv[argv.index('--sfx') + 1] if '--sfx' in argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/public/next/sfx')
+    if '--no-takes' in argv: sfx = None
+    r = measure(d, name, '--phone' in sys.argv, sfx)
     if '--json' in sys.argv: json.dump(r, open(sys.argv[sys.argv.index('--json') + 1], 'w'), indent=1)
     b = r['battle']; print(f"battle: {b['lufs']:.1f} LUFS full, {b['lufs_phone']:.1f} LUFS phone, true peak {b['true_peak']:.2f} dBTP; cue sheet true peak {r['cues_true_peak']:.2f} dBTP")
-    print(f"{'cue':18s} {'full':>7s} {'phone':>7s} {'delta':>6s}")
-    for q in r['cues']: print(f"{q['name']:18s} {q['full']:7.1f} {q['phone']:7.1f} {q['delta']:+6.1f}")
+    print(f"{'cue':18s} {'full':>7s} {'phone':>7s} {'delta':>6s} {'crest300':>8s}")
+    for q in r['cues']: print(f"{q['name']:18s} {q['full']:7.1f} {q['phone']:7.1f} {q['delta']:+6.1f} {q['crest300']:8.1f}")
+    for h in r['holds']: print(f"hold {h['t']:5.1f} s ({h['len']} s): {h['before']:.1f} LUFS before -> {h['held']:.1f} held ({h['before'] - h['held']:.1f} dB down)")
+    for k in r['takes']: print(f"take {k['file']:11s} peak at {k['peak_ms']:6.1f} ms, after 0.8 s {k['second_db']:+.1f} dB")
     for g in r['repeats']: print(f"repeats {g['name']}: corr {g['corr']}")
     f = gate(r); print('GATE ' + ('PASS' if not f else 'FAIL')); [print('  - ' + v) for v in f]; sys.exit(1 if f else 0)

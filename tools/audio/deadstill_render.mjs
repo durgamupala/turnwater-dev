@@ -35,7 +35,7 @@ const wav = (file, [l, r]) => { const L = new Float32Array(Buffer.from(l, 'base6
   for (let k = 0; k < n; k++) { d.writeFloatLE(L[k], k * 8); d.writeFloatLE(R[k], k * 8 + 4); } fs.writeFileSync(file, Buffer.concat([h, d])); };
 
 // ---- the battle: what a good first minute sounds like, with the game's real timings (hold <= 1.4 s, 0.08 s silence before the throw) ----
-const E = [], steal = (t, hold, k, perfect = false) => { E.push([t, 'hold'], [t, 'stopped', perfect], [t + hold, 'let'], [t + hold + 0.08, 'go'], [t + hold + 0.08, 'launched', k]); };
+const E = [], H = [], steal = (t, hold, k, perfect = false) => { H.push([t, t + hold]); E.push([t, 'hold'], [t, 'stopped', perfect], [t + hold, 'let'], [t + hold + 0.08, 'go'], [t + hold + 0.08, 'launched', k]); };
 steal(5.8, 1.1, 0.95); E.push([8.6, 'blast', 4, 320], [10.4, 'blast', 5, 300]);                       // the train into the airship, the airship comes down
 steal(14.6, 0.9, 1, true); E.push([16.9, 'blast', 2.6, 180]);                                             // a perfect jet steal
 for (let t = 18.3, k = 0; t < 31; k++) { E.push([t, 'blast', 0.8, 240]); t += 0.45 + ((k * 0.618) % 1) * 1.4; }   // their guns
@@ -50,13 +50,15 @@ const battle = { len: 60, frames: true, events: E,
   bodies: [['train', 0, 5.8, -260, -45, 34], ['train', 6.98, 8.6, -45, -320, 120], ['jet', 11, 14.6, -420, -70, 90], ['jet', 15.58, 16.9, -70, -250, 150], ['ball', 18, 31, -300, -60, 60], ['boulder', 34.2, 35.6, -40, -220, 90], ['tower', 37, 41, -300, -60, 20], ['train', 44, 48, -260, -50, 40], ['train', 49.4, 50.6, -50, -400, 160]] };
 
 // ---- every cue alone ----
-const C = [['stopped', 'stop', [false]], ['stopped perfect', 'stop', [true]], ['launched 0.4', 'launch', [0.4]], ['launched 1', 'launch', [1]], ['muzzle 0.8 @240', 'blast', [0.8, 240]], ['blast 0.8 @40', 'blast', [0.8, 40]], ['blast 1.6 @150', 'blast', [1.6, 150]], ['blast 2.6 @180', 'blast', [2.6, 180]], ['blast 3.2 @60', 'blast', [3.2, 60]], ['blast 4 @30', 'blast', [4, 30]], ['blast 5 @20', 'blast', [5, 20]], ['blast 4.6 @410', 'blast', [4.6, 410]], ['clang', 'clang', []], ['pane crack', 'pane', [false]], ['pane break', 'pane', [true]]];
+const C = [['stopped', 'stop', [false]], ['stopped perfect', 'stop', [true]], ['launched 0.4', 'launch', [0.4]], ['launched 1', 'launch', [1]], ['muzzle 0.8 @240', 'blast', [0.8, 240]], ['blast 0.8 @40', 'blast', [0.8, 40]],
+  ['blast 1.6 @60', 'blast', [1.6, 60]], ['blast 1.6 @150', 'blast', [1.6, 150]], ['blast 2.6 @60', 'blast', [2.6, 60]], ['blast 2.6 @180', 'blast', [2.6, 180]], ['blast 3.2 @60', 'blast', [3.2, 60]], ['blast 4 @20', 'blast', [4, 20]], ['blast 4 @30', 'blast', [4, 30]],
+  ['blast 4 @400', 'blast', [4, 400]], ['blast 5 @300', 'blast', [5, 300]], ['blast 4.6 @410', 'blast', [4.6, 410]], ['gate falls', 'blast', [5, 20]], ['clang', 'clang', []], ['pane crack', 'pane', [false]], ['pane break', 'pane', [true]]];
 const cues = [], ce = []; let t = 0.5; const API = { stop: 'stopped', launch: 'launched', blast: 'blast', clang: 'clang', pane: 'pane' };
-for (const [n, k, a] of C) { cues.push({ name: n, kind: k, t, len: 3.0 }); ce.push([t, API[k], ...a]); t += 3.5; }
+for (const [n, k, a] of C) { cues.push({ name: n, kind: n === 'gate falls' ? 'gate' : k, size: k === 'blast' ? a[0] : 0, far: k === 'blast' ? a[1] : 0, t, len: 3.0 }); ce.push([t, API[k], ...a]); t += 3.5; }
 for (const [n, k, a, len] of [['end won', 'end', [true], 8], ['end lost', 'end', [false], 8]]) { cues.push({ name: n, kind: k, t, len }); ce.push([t, 'end', ...a]); t += len + 0.5; }
 const reps = []; for (const [n, k, a] of [['blast 2.6 @60', 'blast', [2.6, 60]], ['launched 0.8', 'launch', [0.8]], ['pane break', 'pane', [true]]]) { const g = { name: n, ts: [] }; for (let j = 0; j < 4; j++) { g.ts.push(t); ce.push([t, API[k], ...a]); t += 1.6; } reps.push(g); t += 0.5; }
 const sheet = { len: Math.ceil(t + 1), frames: false, events: ce, bodies: [] };
 
 wav(path.join(out, name + '.wav'), await render(battle)); wav(path.join(out, name + '_cues.wav'), await render(sheet));
-fs.writeFileSync(path.join(out, name + '_cues.json'), JSON.stringify({ sr: SR, cues, repeats: reps, battle: E.filter((e) => !['hold', 'let', 'go'].includes(e[1])).map(([t, f, ...a]) => ({ t, f, a })) }, null, 1));
+fs.writeFileSync(path.join(out, name + '_cues.json'), JSON.stringify({ sr: SR, cues, repeats: reps, holds: H, battle: E.filter((e) => !['hold', 'let', 'go'].includes(e[1])).map(([t, f, ...a]) => ({ t, f, a })) }, null, 1));
 console.log(JSON.stringify({ out, name, errs })); await b.close(); process.exit(errs.length ? 1 : 0);
