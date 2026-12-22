@@ -11,7 +11,7 @@ const errs = []; p.on('pageerror', (e) => errs.push('ERR ' + e.message)); p.on('
 const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.png`, timeout: 240000 }); console.log('shot', n, ((Date.now() - T0) / 1000).toFixed(0) + 's'); };
 const frames = async (n) => { const f0 = await p.evaluate(() => window.__frames ?? 0); await p.waitForFunction((f) => (window.__frames ?? 0) >= f, f0 + n, { timeout: 300000 }); };
 const T0 = Date.now();
-await p.goto(base + '?s=e2c1&q=0.35&e2home=30000&e2speed=3&e2fxslow', { waitUntil: 'load' });
+await p.goto(base + '?s=e2c1&q=0.35&e2home=30000&e2speed=3&e2fxslow&e2snap', { waitUntil: 'load' });
 // the story card: tap through it (lines, then begin)
 await p.waitForSelector('.fl', { timeout: 120000 }); await p.waitForTimeout(1500); await shot('0_story');
 for (let i = 0; i < 4 && await p.$('.fl:not(#flEnd)'); i++) { await p.mouse.click(195, 420); await p.waitForTimeout(900); }

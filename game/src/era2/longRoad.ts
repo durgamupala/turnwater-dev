@@ -134,15 +134,19 @@ export function planRoad(t: Terrain, sun?: THREE.Vector3): RoadPlan {
   const qx = CAMP.x + 1.6, qz = CAMP.z + 2.2;
   // the hill road: the highest open ground 150-400 m out on the far side
   let hb = { h: -1e9, x: f.x + ax * 200, z: f.z + az * 200 };
-  for (let a = -6; a <= 6; a++) for (let d = 150; d <= 400; d += 25) { const an = Math.atan2(az, ax) + a * 0.1, x = f.x + Math.cos(an) * d, z = f.z + Math.sin(an) * d;
-    if (Math.abs(x) > t.half - 80 || Math.abs(z) > t.half - 80) continue; const h = t.heightAt(x, z); if (h > hb.h && D(x, z) < -1) hb = { h, x, z }; }
+  // over the land side (away from the water), rising ground the road can reach dry: the steepest open climb 40-160 m out
+  { const a0 = Math.atan2(az, ax), lw = Math.atan2(-f.wz, -f.wx); let bs2 = -1e9; const h0 = t.heightAt(f.x, f.z);
+    for (let a = -8; a <= 8; a++) { const an = lw + a * 0.2; let dd = Math.atan2(Math.sin(an - a0), Math.cos(an - a0)); if (Math.abs(dd) > 2.0) continue;
+      for (let d = 40; d <= 160; d += 10) { const x = f.x + Math.cos(an) * d, z = f.z + Math.sin(an) * d; if (Math.abs(x) > t.half - 80 || Math.abs(z) > t.half - 80) break;
+        let ok = true; for (let s3 = 4; s3 < d && ok; s3 += 4) { const px = f.x + Math.cos(an) * s3, pz = f.z + Math.sin(an) * s3; if (D(px, pz) > -0.4 || t.coverAt(px, pz).woods > 0.15) ok = false; }
+        if (!ok) break; const sc = (t.heightAt(x, z) - h0) / Math.sqrt(d) - Math.abs(dd) * 0.05; if (sc > bs2) { bs2 = sc; hb = { h: t.heightAt(x, z), x, z }; } } } }
   // the two roads as 1 m polylines from the ford: over the hill = turns toward the highest open ground and climbs;
   // to the river = bends down to the water's edge, where a boat waits (the cart's stand runs along them)
   const across = new THREE.Vector2(ax, az), hillB = new THREE.Vector2(hb.x - f.x, hb.z - f.z).normalize();
   const trace = (river: boolean) => { const pts = [new THREE.Vector3(f.x, t.heightAt(f.x, f.z), f.z)]; const p = new THREE.Vector2(f.x, f.z), h = across.clone();
     for (let s2 = 1; s2 <= (river ? 34 : 46); s2++) {
-      const want = river ? new THREE.Vector2(f.wx, f.wz).multiplyScalar(s2 > 3 ? 0.55 : 0).add(across).normalize() : (s2 > 4 ? hillB : across);
-      const da = Math.atan2(h.x * want.y - h.y * want.x, h.dot(want)), turn = THREE.MathUtils.clamp(da, -0.07, 0.07); h.rotateAround(new THREE.Vector2(), turn);
+      const want = river ? new THREE.Vector2(f.wx, f.wz).multiplyScalar(s2 > 3 ? 0.55 : 0).add(across).normalize() : (s2 > 2 ? hillB : across);
+      const da = Math.atan2(h.x * want.y - h.y * want.x, h.dot(want)), turn = THREE.MathUtils.clamp(da, -(river ? 0.07 : 0.11), river ? 0.07 : 0.11); h.rotateAround(new THREE.Vector2(), turn);
       const nx = p.x + h.x, nz = p.y + h.y; if (!river && (wet(nx, nz) || D(nx, nz) > -0.4)) break;
       if (river) { let nearWet = false; for (let k = 0; k < 12 && !nearWet; k++) { const an = k / 12 * 6.2832; if (wet(nx + Math.cos(an) * 3.2, nz + Math.sin(an) * 3.2)) nearWet = true; } if (nearWet || wet(nx, nz)) break; }
       if (Math.abs(nx) > t.half - 60 || Math.abs(nz) > t.half - 60) break;
@@ -334,13 +338,13 @@ export class LongRoad {
   get endView(): { pos: THREE.Vector3; look: THREE.Vector3 } | null { if (!this.chosen) return null; const p = this.pivot.position, h = this.heading, T = this.terrain;
     let nx = -h.y, nz = h.x; if (nx * this.plan.water.x + nz * this.plan.water.y > 0) { nx = -nx; nz = -nz; }   // n: the land side
     if (this.chosen === 'hill') {   // low, close behind and to the land side: oxen and cart big in frame, the road climbing ahead of them
-      const x = p.x - h.x * 6.5 + nx * 2.8, z = p.z - h.y * 6.5 + nz * 2.8; const lx = p.x + h.x * 5, lz = p.z + h.y * 5;
-      return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 1.1, lz) }; }
+      const x = p.x - h.x * 9.5 + nx * 4.5, z = p.z - h.y * 9.5 + nz * 4.5; const lx = p.x + h.x * 9, lz = p.z + h.y * 9;
+      return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 1.6, lz) }; }
     // the river road: three-quarter from behind on the land side, looking down the road over the cart and the oxen to
     // the boat and the water (the cart in front, never hidden behind oxen walking at the camera)
-    const b = this.plan.boat; let x = p.x - h.x * 6 + nx * 4.2, z = p.z - h.y * 6 + nz * 4.2;
+    const b = this.plan.boat; let x = p.x - h.x * 7 + nx * 8, z = p.z - h.y * 7 + nz * 8;
     for (let k = 0; k < 12 && T.waterAt(x, z) > T.heightAt(x, z) - 0.3; k++) { x += nx; z += nz; }
-    const lx = p.x + (b.x - p.x) * 0.6, lz = p.z + (b.z - p.z) * 0.6;
+    const lx = p.x + (b.x - p.x) * 0.55, lz = p.z + (b.z - p.z) * 0.55;
     return { pos: new THREE.Vector3(x, T.heightAt(x, z), z), look: new THREE.Vector3(lx, T.heightAt(lx, lz) + 0.6, lz) }; }
   /** set by the view: put the walker back at the opening spot facing the cart */
   home: (() => void) | null = null; atHome = false;
@@ -467,7 +471,8 @@ export class LongRoad {
       for (const o of this.oxen) if (o.walk && !o.walk.isRunning()) { o.walk.reset().play(); o.walk.time = o.side > 0 ? 0 : 0.37; if (o.idle) o.walk.crossFadeFrom(o.idle, 0.6, false); }
       v = THREE.MathUtils.smoothstep(this.endT, 0.6, 2.2) * 1.25 * (this.rollT < endS ? 1 : 0); this.rollT += v * dtReal * spd;
       for (const o of this.oxen) if (o.walk) o.walk.timeScale = 0.2 + v / 1.25 * spd;
-      if (this.rollT >= endS || this.endT > 40) { this.endT = -1; this.rollT = Math.max(this.rollT, endS); dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e2c1', outcome: this.chosen } })); } }
+      if (this.rollT >= endS || this.endT > 40) { this.endT = -1; this.rollT = Math.max(this.rollT, endS); const o = this.chosen;   // the arrival holds on screen a moment before the card
+        setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'e2c1', outcome: o } })), 2600); } }
     { const a = along(path, Math.min(this.stand + this.rollT, path.length - 1.001)); this.heading.copy(a.h); this.pivot.rotation.y = Math.atan2(-a.h.y, a.h.x);
       const p = this.pivot.position; p.x = a.p.x; p.z = a.p.y; p.y = this.terrain.heightAt(p.x, p.z) - 0.03 + HITCH;
       const wx = p.x - a.h.x * this.armL, wz = p.z - a.h.y * this.armL; this.tilt0 = Math.asin(THREE.MathUtils.clamp((p.y - this.terrain.heightAt(wx, wz)) / this.armL, -0.5, 0.5));
