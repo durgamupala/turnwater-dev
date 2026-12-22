@@ -3,7 +3,8 @@
 export type Loop = 'sizzle' | 'kettle' | 'water' | 'fire' | 'wind' | 'birds' | 'engine' | 'steam' | 'aero' | 'radio' | 'gravel';
 export class HouseSound {
   private c: AudioContext | null = null; private out!: GainNode; private n!: AudioBuffer; private L: Partial<Record<Loop, { g: GainNode; set?: (k: number) => void }>> = {}; private want: Partial<Record<Loop, [number, number]>> = {}; muted = false;
-  wake() { if (this.c) { if (this.c.state !== 'running') void this.c.resume(); return; } const A = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!A) return; const c = (this.c = new A());
+  private held = false; /** silent while another part of the day is on screen */ hold(h: boolean) { this.held = h; if (this.c) void (h ? this.c.suspend() : this.c.resume()); }
+  wake() { if (this.held) return; if (this.c) { if (this.c.state !== 'running') void this.c.resume(); return; } const A = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!A) return; const c = (this.c = new A());
     const n = (this.n = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(c.destination); this.out = this.gain(this.muted ? 0 : 0.9, lim); for (const k of Object.keys(this.want) as Loop[]) this.loop(k, ...this.want[k]!); }
   mute(on: boolean) { this.muted = on; if (this.c) this.out.gain.setTargetAtTime(on ? 0 : 0.9, this.c.currentTime, 0.05); }
