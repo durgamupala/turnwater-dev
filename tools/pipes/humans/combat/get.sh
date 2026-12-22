@@ -1,0 +1,1 @@
+for c in "$@"; do s=$(printf %03d $((10#${c%%_*}))); [ -s cmu/$c.bvh ] || echo "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/$s/$c.bvh cmu/$c.bvh"; done | xargs -P8 -n2 sh -c 'curl -sf "$0" -o "$1" || echo FAIL $0'
