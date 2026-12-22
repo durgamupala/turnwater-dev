@@ -29,7 +29,8 @@
   a { color: inherit; }
   .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;
           padding: 0 6vw calc(56px + env(safe-area-inset-bottom)); overflow: hidden; }
-  .hero::before { content: ""; position: absolute; inset: 0; background: url(/hero.webp) center 40%/cover no-repeat; transform: scale(1.06); animation: drift 24s ease-in-out infinite alternate; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: url(/hero.webp) center top/cover no-repeat; transform: scale(1.06); animation: drift 24s ease-in-out infinite alternate; }
+  @media (min-aspect-ratio: 4/5) { .hero::before { background-image: url(/hero_wide.webp); background-position: center top; } }
   .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,11,20,.15) 0%, rgba(7,11,20,.05) 35%, rgba(7,11,20,.78) 72%, var(--night) 100%); }
   .hero > * { position: relative; z-index: 1; }
   .ea { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: var(--night); background: var(--amber); padding: 5px 10px 4px; border-radius: 4px; margin-bottom: 18px; }
