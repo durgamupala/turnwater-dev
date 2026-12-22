@@ -383,7 +383,7 @@ def skytram():
   for i in range(ncx):
     for j in range(4):
       x = xb + 1.1 + (i + 0.5) * (xn - xb - 2.2) / ncx; y = (-1.5 + j) * 0.62 + (0.31 if i % 2 else 0) * 0.5
-      if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.1)), 0.31, 0.14, cell)   # inside the skin, under the floor (11 Dec: hung below the belly they read as loose lumps from below)
+      if abs(y) < W2 - 0.4 and abs(y) + 0.31 < side_y(x, zs + 0.03) - 0.06: hex_prism(V3((x, y, zs + 0.1)), 0.31, 0.14, cell)   # 22 Dec: with belly_taper the outer cells poked through the narrowed floor pan (pale blocks under the skirt, c_base_b)   # inside the skin, under the floor (11 Dec: hung below the belly they read as loose lumps from below)
   # dock skids: two painted steel runners the length of the flat belly, rubber shoes under them, let 3 cm into the skin
   # (15 Dec: four rubber blocks hung 4 cm under the belly with nothing holding them and read as loose lumps from below)
   for sy in (-1, 1):
