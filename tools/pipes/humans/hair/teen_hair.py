@@ -38,6 +38,7 @@ for p in me.polygons:
   if not warm or c[2]<E('ZLOW','1.18') or abs(c[0]-hd[0])>E('XMAX','0.24'): continue
   if fr>0.5 and abs(c[0]-hd[0])<E('FACEW','0.062') and c[2]>hd[2]-0.10: continue   # face oval
   if fr>0.25 and c[2]<hd[2]-0.02: continue   # front neck / chest
+  if c[2]<hd[2]-E('SIDEDZ','0.10') and abs(c[0]-hd[0])>E('SIDEX','0.085') and -d[1]<0.02: continue   # t4: side locks lying flat on the shoulders read as a ragged dark sheet
   if c[2]<hd[2]-E('NECKDZ','0.10') and (abs(c[0]-hd[0])>E('XBACK','0.135') or g>r*0.99): continue   # below the neck only the hanging hair (sweater shoulders read green-grey)
   hair[p.index]=True
 print('HAIR faces',hair.sum(),'of',len(hair))
@@ -81,15 +82,41 @@ if E('CAPIN','0.008')>0:
   ret=bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=32,radius=1.0); cv=ret['verts']
   dl=bm.verts.layers.deform.verify(); hgi_=src.vertex_groups['Head'].index; kill=[]
   for v in cv:
-    q=np.array(v.co)*ax_+cc; dq=q-hd; frq=-dq[1]/max(np.hypot(dq[0],dq[1]),1e-6)
+    yw=hd[1]-E('CAPWALL','0.055'); u0=np.array(v.co); af=np.array(ax_)
+    if u0[1]<0: af[1]=max(ax_[1],cc[1]-yw)   # front half reaches forward to the wall just behind the face skin (no empty gap behind the face)
+    q=u0*af+cc; dq=q-hd; frq=-dq[1]/max(np.hypot(dq[0],dq[1]),1e-6)
+    # in front: flatten onto a wall CAPWALL behind the head bone (behind the face skin) instead of cutting it -
+    # a cut cap let views from behind/side through the scan's side holes land on the BACK of the face shell (pink/white fleck)
+    if q[1]<yw: q[1]=yw
     v.co=Vector(Mwi[:3,:3]@q+Mwi[:3,3]); v[dl].clear(); v[dl][hgi_]=1.0
-    if q[2]<hd[2]-E('CAPDZ','0.03') or (frq>0.35 and abs(dq[0])<E('CAPFW','0.058') and q[2]<hd[2]+E('CAPFRONT','0.075')): kill.append(v)   # temples stay covered (sky showed through there)
+    if q[2]<hd[2]-E('CAPDZ','0.03'): kill.append(v)   # temples stay covered (sky showed through there)
   capfaces=set(f for v in cv for f in v.link_faces)
   bmesh.ops.delete(bm,geom=kill,context='VERTS')
+  hl=[(Mw[:3,:3]@np.array(l.vert.co)+Mw[:3,3],l[uvl].uv.copy()) for f in bm.faces if f not in capfaces for l in f.loops]
+  hkd=cKDTree(np.array([h[0] for h in hl]))
   for f in bm.faces:
     if f in capfaces and f.is_valid:
-      for l in f.loops: l[uvl].uv=best[1]
+      for l in f.loops:
+        q=Mw[:3,:3]@np.array(l.vert.co)+Mw[:3,3]; l[uvl].uv=hl[hkd.query(q)[1]][1] if E('CAPTEX','0')>0 else (best[1]+Vector(((q[2]-hd[2])*E('CAPUVH','0.03'),np.arctan2(q[1]-hd[1],q[0]-hd[0])/6.2832*E('CAPUVW','0.006'))))   # small window of hair texture around the best texel: streaks, not a flat dome
   print('CAP ellipsoid axes mm',(ax_*1000).round(1))
+# inner plug (rig frame, Head-only, goes through the same head transform as the hair): sphere shrink-wrapped from inside to just under
+# the scan face + hair. The scan face is a thin shell: through the hair's scan holes the camera saw its BACK (pink/white temple fleck)
+if E('PLUG','1')>0:
+  Mw=np.array(src.matrix_world); Mwi=np.linalg.inv(Mw); dgp=bpy.context.evaluated_depsgraph_get()
+  pc_=hd+np.array([0,-E('PLUGY','0.03'),E('PLUGZ','0.05')]); tb=[BVHTree.FromBMesh(bm),BVHTree.FromObject(src,dgp)]
+  dl=bm.verts.layers.deform.verify(); hgi_=src.vertex_groups['Head'].index; rmax=E('PLUGMAX','0.072')
+  ret=bmesh.ops.create_uvsphere(bm,u_segments=64,v_segments=44,radius=1.0); pv=ret['verts']; pf=set(f for v in pv for f in v.link_faces)
+  pcl=Vector(Mwi[:3,:3]@pc_+Mwi[:3,3])
+  for v in pv:
+    u=np.array(v.co); u/=np.linalg.norm(u); rr=rmax+0.05; ul=Vector(Mwi[:3,:3]@u).normalized()
+    for t_ in tb:
+      hit=t_.ray_cast(pcl,ul,rmax+0.05)
+      if hit[0] is not None: rr=min(rr,float(np.linalg.norm(Mw[:3,:3]@np.array(hit[0]-pcl))))
+    inset=E('PLUGINF','0.015') if u[1]<-0.3 else E('PLUGIN','0.004')
+    w_=pc_+u*max(min(rr-inset,rmax),0.01); v.co=Vector(Mwi[:3,:3]@w_+Mwi[:3,3]); v[dl].clear(); v[dl][hgi_]=1.0
+  for f in pf:
+    for l in f.loops: l[uvl].uv=best[1]
+  print('PLUG verts',len(pv))
 bm.to_mesh(ho.data); bm.free(); hm=ho.data
 # hair-only material
 mat=hm.materials[0].copy(); mat.name='teen_hair'; bs=mat.node_tree.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value=E('ROUGH','0.75')
@@ -161,7 +188,13 @@ for f in db.faces:
   if c[2]<hdd[2]-E('WHDZ','0.04') or (frd>E('WHFR','0.45') and abs(d_[0])<E('WHX','0.055')): continue   # temples count, the face oval doesn't
   r,g,b=texel(np.mean([l[uvb].uv[:] for l in f.loops],0)); mx=max(r,g,b); sat=(mx-min(r,g,b))/max(mx,1e-4)
   if (r+g+b)/3>E('WHL','0.42') and sat<E('WHS','0.25'): kill.append(f); nwhite+=1
-print('pale head faces removed',nwhite)
+nea=0
+if E('EARCUT','1')>0:
+  for f in db.faces:
+    if f in kill: continue
+    c=Md[:3,:3]@np.array(f.calc_center_median())+Md[:3,3]; d_=c-hdd; frd=-d_[1]/max(np.hypot(d_[0],d_[1]),1e-6)
+    if abs(d_[0])>E('EARX','0.058') and frd<E('EARFR','0.55') and hdd[2]-E('EARLO','0.06')<c[2]<hdd[2]+E('EARHI','0.06'): kill.append(f); nea+=1
+print('pale head faces removed',nwhite,'ear faces',nea)
 bmesh.ops.delete(db,geom=kill,context='FACES'); db.to_mesh(dme); db.free(); print('dressed scan hair faces removed',len(kill))
 for o in rig_objs: bpy.data.objects.remove(o,do_unlink=True)
 print('TEEN_HAIR verts',len(hm.vertices),'faces',len(hm.polygons))
