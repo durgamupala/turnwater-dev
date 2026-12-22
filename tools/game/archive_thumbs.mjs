@@ -3,7 +3,7 @@
 import { createRequire } from 'module';
 import { writeFileSync } from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const VIEW = { bone_flute: [20, 40], hand_axe: [0, 20], flint_sickle: [0, 55], bronze_knife: [20, 50], iron_hatchet: [0, 45], carved_ladle: [30, 35], smartphone: [25, 50], flashlight: [50, 25], pocket_watch: [10, 60], era4_locomotive: [50, 12], era5_bicycle: [70, 8], quern: [30, 30], reed_basket: [30, 25], clay_bowl_fired: [30, 28] };
+const VIEW = { bone_flute: [20, 40], hand_axe: [0, 78], flint_sickle: [0, 55], bronze_knife: [20, 50], iron_hatchet: [0, 45], carved_ladle: [30, 35], smartphone: [25, 50], flashlight: [50, 25], pocket_watch: [10, 60], era4_locomotive: [50, 12], era5_bicycle: [70, 8], quern: [30, 30], reed_basket: [30, 25], clay_bowl_fired: [30, 28] };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
 await p.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' });

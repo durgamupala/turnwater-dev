@@ -1,5 +1,5 @@
 // Play a fight without drawing it: a seeded bot of a given skill at 60 steps a second, as fast as the CPU goes.
-//   node tools/game/sim_fight.mjs BASE_URL arena(f1|highward) "seed:skill seed:skill ..."
+//   node tools/game/sim_fight.mjs BASE_URL arena(f1|highward|daily[:day]) "seed:skill seed:skill ..."
 // skill 0..1 = how often the bot reacts to a wind-up, how quickly it strikes, whether it uses its powers.
 // Prints one line per run: outcome, loops, seconds, plus a hash of the whole run (same code + same seed = same hash).
 import { createRequire } from 'module';
@@ -17,6 +17,7 @@ await Promise.all(runs.split(' ').map(async (r) => {
     const three = await import('/node_modules/.vite/deps/three.js').catch(() => null); if (!three) return { err: 'three' };
     let a, t; const ar = await import('/src/fight/arena.ts').catch(() => null);
     if (arena === 'f1') { t = await Terrain.load('valley'); a = ar ? ar.valleyArena(t) : t; }
+    else if (arena.startsWith('daily')) { t = await Terrain.load('valley'); const D = await import('/src/fight/daily.ts'); a = (await import('/src/fight/dailyArena.ts')).dailyArena(t, Number(arena.split(':')[1] ?? D.runDay)); }
     else a = (await import('/src/fight/highwardArena.ts')).testArena();
     const f = await FightChapter.load(a, () => 0); let done = null; addEventListener('tw:complete', (e) => { done = e.detail; });
     const pos = new three.Vector3(), ctl = { yaw: 0, pitch: 0 }, cam = new three.PerspectiveCamera(); let bot = seed; const br = () => { bot = (bot * 16807 + 11) % 2147483647; return bot / 2147483647; };

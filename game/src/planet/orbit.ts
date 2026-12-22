@@ -68,6 +68,7 @@ uniform float uTime, uCiv, uOut, uSpin, uRotP, uRotC, uMoon, uSeaEdge; uniform v
 varying vec3 vN; varying vec3 vW;
 ${LATLON}
 ${ATMO}
+${NOISE}
 float ggx(float nh, float nv, float nl, float r) { float a = r * r, a2 = a * a; float dd = nh * nh * (a2 - 1.0) + 1.0; float D = a2 / (3.14159 * dd * dd);
   float k = a / 2.0; float G = nv / (nv * (1.0 - k) + k) * nl / (nl * (1.0 - k) + k); return D * G / max(4.0 * nv * nl, 1e-3); }
 void main() {
@@ -95,7 +96,12 @@ void main() {
   float edge = exp(-pow((a - uOut * 3.3) * 18.0, 2.0)) * step(0.001, uOut) * (1.0 - step(0.999, uOut));
   float night = clamp((0.05 - ndl0) / 0.2, 0.0, 1.0);
   col += vec3(1.0, 0.62, 0.3) * li.r * on * dark * night * 1.3 * (1.0 - clS * 0.7);
-  col += vec3(0.55, 0.35, 1.0) * edge * (1.0 - sea * (1.0 - uSeaEdge)) * 0.9;
+  if (uSeaEdge > 0.0) {   // the raid on the timeline screen: a ragged burning front with a cold wake behind it (what he has already unmade)
+    vec3 q = d * 13.0 + vec3(0.0, uTime * 0.05, 0.0); float rag = n3(q) + 0.6 * n3(q * 2.3 - uTime * 0.09) + 0.35 * n3(q * 5.1);
+    float x = a - uOut * 3.3 + rag * 0.11; float front = exp(-x * x * 5200.0) + 0.35 * exp(-x * x * 500.0), wake = step(0.0, x) * exp(-x * 5.0);
+    col *= 1.0 - 0.55 * smoothstep(-0.02, 0.05, x) * uSeaEdge;
+    col += (vec3(0.62, 0.34, 1.0) * front * 1.5 + vec3(0.16, 0.06, 0.42) * wake * (0.35 + 0.9 * max(rag + 0.3, 0.0))) * uSeaEdge;
+  } else col += vec3(0.55, 0.35, 1.0) * edge * (1.0 - sea) * 0.9;
   col += alb * vec3(0.5, 0.7, 1.0) * uMoon * night * (0.35 + 0.65 * nv);              // the wave of unmaking, violet
   // the air between the eye and the ground
   vec3 vv = normalize(d - O); vec2 ta = hitS(O, vv, RA); float tg = length(d - O);

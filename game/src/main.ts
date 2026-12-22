@@ -50,6 +50,7 @@ async function boot() {
   let frames = 0;
   const stats = q.has('stats') ? document.createElement('div') : null; let ft = 1 / 60;
   if (stats) { Object.assign(stats.style, { position: 'fixed', right: '8px', top: '8px', color: '#0f0', font: '12px monospace', background: 'rgba(0,0,0,.5)', padding: '4px', zIndex: '9' }); document.body.appendChild(stats); renderer.info.autoReset = false; }
+  (window as any).__step = (dt: number, n = 1) => { for (let i = 0; i < n; i++) update(dt); look.render(scene, camera); };   // tests: pause (__ui.paused), then move time on by hand and draw one frame
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.1); if (ui.paused) return;   // pause menu: the last frame stays on screen
     ft += (dt - ft) * 0.05; if (stats) renderer.info.reset();

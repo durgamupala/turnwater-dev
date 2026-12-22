@@ -138,7 +138,9 @@ function style() { if (styled) return; styled = true; const s = document.createE
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** the shell pauses the game loop while a card is up (ui.paused) */
-export function overlay(cls = '') { style(); const o = document.createElement('div'); o.className = 'fl ' + cls; document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
+export function overlay(cls = '') { style();
+  if (!cls.includes('white')) document.querySelectorAll<HTMLElement>('.fl.white').forEach((w) => { w.style.transition = 'opacity .35s'; close(w); });   // the next card never lies over the white-out's words
+  const o = document.createElement('div'); o.className = 'fl ' + cls; document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
   o.addEventListener('pointerdown', (e) => e.stopPropagation()); return o; }
 export function close(o: HTMLElement) { o.classList.remove('on'); setTimeout(() => o.remove(), 650); }
 

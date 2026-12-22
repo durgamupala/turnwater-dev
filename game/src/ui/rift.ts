@@ -13,10 +13,12 @@ const css = `
 .rf.fl{overflow:auto;justify-content:safe center}
 .rf .sc{margin-top:10px;font-size:clamp(46px,14vw,68px);line-height:1;font-weight:800;letter-spacing:-.01em;color:#fff6e4;font-variant-numeric:tabular-nums;text-shadow:0 4px 30px rgba(233,150,60,.45)}
 .rf .nb{margin-top:8px;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--dim)}.rf .nb.hot{color:#ffb45e}
+.rf .cols>div{display:flex;flex-direction:column;align-items:center}
 .rf .ws{display:flex;gap:8px;margin-top:16px;justify-content:center}
 .rf .ws div{min-width:84px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px;color:#d8ccb4;line-height:1.4}.rf .ws b{display:block;font-size:14px;color:#fff6e4}
 .rf .pz{display:flex;align-items:center;gap:14px;width:min(88vw,380px);margin-top:16px;padding:10px 14px 10px 10px;border-radius:18px;text-align:left;background:radial-gradient(circle at 48px 50%,rgba(233,160,80,.34),rgba(20,20,24,.72) 62%);border:1px solid rgba(255,220,160,.26)}
 .rf .pz img{width:76px;height:76px;object-fit:contain;flex:none}.rf .pz small{display:block;font-size:11px;font-weight:700;color:var(--gold)}.rf .pz b{display:block;font-size:18px;color:#fff6e4;margin-top:1px}.rf .pz span{display:block;font-size:12.5px;line-height:1.35;color:#d8ccb4;margin-top:2px}
+.rf .pz i{display:inline-flex;vertical-align:-3px;margin-right:6px;color:#ffb45e}.rf .pz i svg{width:11px;height:15px}
 .rf.pop .pz img{animation:rfpop .7s .5s cubic-bezier(.2,1.6,.4,1) both}@keyframes rfpop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}.calm .rf.pop .pz img{animation:none}
 .rf .b{margin-top:18px}.rf .b button.pri{color:#1b1307;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0;font-size:16px;font-weight:700}
 .rf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -25,11 +27,11 @@ const css = `
 .rfhud u{display:block;height:3px;margin:3px 0 0 auto;border-radius:3px;background:#ffb45e;width:0}
 .rfhud em{display:block;font-style:normal;font-size:12px;font-weight:700;color:#c9d6e6;margin-top:3px}
 .rfhud b.up{animation:rfup .22s ease-out}@keyframes rfup{40%{transform:scale(1.18);color:#ffd98a}}.calm .rfhud b.up{animation:none}
-@media (orientation:landscape) and (max-height:500px){.rf.fl{justify-content:safe center;padding-top:calc(var(--sa-t) + 12px);padding-bottom:calc(var(--sa-b) + 12px)}.rf .sc{font-size:42px}.rf h2{font-size:22px;margin-top:4px}.rf p{margin-top:6px;font-size:14px}.rf .ws{margin-top:8px}.rf .pz{margin-top:8px;width:min(88vw,460px)}.rf .pz img{width:52px;height:52px}.rf .b{width:min(88vw,460px);margin-top:10px}.rf .b a,.rf .b button{min-height:46px}}
+@media (orientation:landscape) and (max-height:500px){.rf .sc{font-size:54px}.rf .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:center;width:min(92vw,780px)}.rf .cols .pz,.rf .cols .b{width:100%}.rf .cols .pz{margin-top:0}.rf .cols .n{margin-top:0}.rf .cols .b{margin-top:12px}}
 `;
 let styled = false;
 function style() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
-const flame = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12.6 2c.5 3.6-1.3 5-3 7C8 11 6.500 12.700 6.500 15.500A5.600 5.600 0 0 0 12 21.500a5.600 5.600 0 0 0 5.500-6c0-2.600-1.300-4.300-2.200-5.500-.3 1.400-.9 2.200-1.800 2.800.5-3.800-.100-7.800-.9-10.800z"/></svg>';
+const flame = '<svg viewBox="4 1 16 22" width="13" height="18" fill="currentColor" aria-hidden="true"><path d="M13 1.500c.6 4-1.500 5.800-3.600 8.100C7.300 11.800 5 14 5 17c0 3.400 3 5.800 7 5.800s7-2.500 7-6.200c0-3-1.600-4.900-2.700-6.600-.3 1.600-1 2.600-2.100 3.200.7-4.200.2-8.200-1.200-11.700z"/></svg>';
 export const streakText = (n: number) => `${n} ${n === 1 ? 'raid' : 'raids'} held in a row`;
 export { flame };
 
@@ -39,9 +41,9 @@ export function rules(then: () => void) {
   const stake = held ? 'You have held this raid. Fight it again for a better score.' : p ? `${r.taken.includes(p.id) ? 'He took your' : 'Hold the fire and win the'} ${esc(p.name.toLowerCase())}${r.taken.includes(p.id) ? '. Win it back' : ''}.` : 'Your Archive is whole. Keep it that way.';
   o.innerHTML = `<div class="k">Daily Rift \u00b7 ${esc(D.dayLabel(D.runDay))}</div><h2>${esc(N.name)}</h2><p>${esc(N.line)}</p>
     ${D.beat ? `<div class="chip">Score to beat: ${D.n0(D.beat)}</div>` : r.dayBest ? `<div class="chip">Your best in this raid: ${D.n0(r.dayBest)}</div>` : ''}
-    <div class="n">${stake}</div>${local.get('rift_rules') === '1' ? '' : '<div class="n">Kills close together build a chain, up to 5 times the score. A blow breaks it. Shattering a frozen Hollow scores most.</div>'}<div class="tap on">Tap to fight</div>`;
+    <div class="n">${stake}</div>${r.first === null ? '<div class="n">Strike with the axe and dodge the blows. Freeze one, then hit it: it shatters. Rewind undoes your last 4 seconds. If you fall, your past life fights beside you.</div>' : local.get('rift_rules') === '1' ? '' : '<div class="n">Kills close together build a chain, up to 5 times the score. A blow breaks it. Shattering a frozen Hollow scores most.</div>'}<div class="tap on">Tap to fight</div>`;
   let gone = false; const t0 = performance.now();
-  o.addEventListener('pointerup', () => { if (gone || performance.now() - t0 < 350) return; gone = true; local.set('rift_rules', '1'); close(o); then(); });
+  o.addEventListener('pointerup', () => { if (gone || performance.now() - t0 < 350) return; gone = true; if (r.first !== null) local.set('rift_rules', '1'); close(o); then(); });
 }
 
 export class RiftScore {
@@ -85,9 +87,9 @@ const img = (src: string) => new Promise<HTMLImageElement | null>((ok) => { cons
 async function shareCard(res: D.Result, rs: RiftScore, secs: number): Promise<Blob | null> {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
   const [bg, mark, pz] = await Promise.all([img('ui/art_daily.webp').then((i) => i ?? img('ui/keyart_portrait.webp')), img('ui/wordmark.webp'), res.prize ? img(`ui/relic_${res.prize.id}.webp`) : null]);
-  g.fillStyle = '#06080b'; g.fillRect(0, 0, W, H);
-  if (bg) { const k = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * k) / 2, (H - bg.height * k) / 2, bg.width * k, bg.height * k); }
-  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(6,8,11,.72)'); sh.addColorStop(0.3, 'rgba(6,8,11,.18)'); sh.addColorStop(0.55, 'rgba(6,8,11,.62)'); sh.addColorStop(1, 'rgba(6,8,11,.95)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  if (bg) { const k = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * k) / 2, (H - bg.height * k) / 2 + 96, bg.width * k, bg.height * k); }
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(6,8,11,.5)'); sh.addColorStop(0.2, 'rgba(6,8,11,0)'); sh.addColorStop(0.42, 'rgba(6,8,11,.2)'); sh.addColorStop(0.58, 'rgba(6,8,11,.75)'); sh.addColorStop(1, 'rgba(6,8,11,.95)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
   const F = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif';
   const T = (s: string, y: number, px: number, w: number, col: string, x = W / 2, al: CanvasTextAlign = 'center') => { g.font = `${w} ${px}px ${F}`; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
   g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 24;
@@ -111,14 +113,14 @@ export function finish(rs: RiftScore, outcome: string) {
   style(); const e = rs.end(outcome), res = D.record(D.runDay, e.total, e.kept), N = D.nightOf(D.runDay), o = overlay('rf pop'); o.id = 'flEnd';
   const beatMsg = D.beat ? (e.total > D.beat ? `You beat ${D.n0(D.beat)}` : `${D.n0(D.beat - e.total)} short of ${D.n0(D.beat)}`) : res.newBest ? 'New best score' : `Your best: ${D.n0(D.rift().best)}`;
   const open = D.raidDay() === D.runDay;
-  o.innerHTML = `<div class="k">Daily Rift \u00b7 ${esc(N.name)}</div><h2>${e.kept ? 'The fire held' : 'He took the fire'}</h2>
+  o.innerHTML = `<div class="cols"><div><div class="k">Daily Rift \u00b7 ${esc(N.name)}</div><h2>${e.kept ? 'The fire held' : 'He took the fire'}</h2>
     <div class="sc">0</div><div class="nb${(D.beat ? e.total > D.beat : res.newBest) ? ' hot' : ''}">${beatMsg}</div>
-    <div class="ws">${[0, 1, 2].map((k) => `<div>Wave ${k + 1}<b>${waveWord(rs, k, e.kept)}</b></div>`).join('')}</div>
-    ${res.prize ? `<div class="pz"><img src="ui/relic_${res.prize.id}.webp" alt=""><div><small>Won back for your Archive</small><b>${esc(res.prize.name)}</b><span>${flame.replace('16', '13').replace('16', '13')} ${streakText(res.streak)}</span></div></div>`
+    <div class="ws">${[0, 1, 2].map((k) => `<div>Wave ${k + 1}<b>${waveWord(rs, k, e.kept)}</b></div>`).join('')}</div></div>
+    <div>${res.prize ? `<div class="pz"><img src="ui/relic_${res.prize.id}.webp" alt=""><div><small>Won back for your Archive</small><b>${esc(res.prize.name)}</b><span><i>${flame}</i>${streakText(res.streak)}</span></div></div>`
       : res.firstHold ? `<div class="chip">${flame}${streakText(res.streak)}</div>`
       : !e.kept && open && !D.isHeld(D.rift()) ? `<div class="n">The raid is still open for <b class="tm">${D.until(D.raidEnds(D.runDay))}</b>. Hold the fire before then, or he takes something from your Archive.</div>` : ''}
     <div class="b"><button class="pri" data-a="${e.kept ? 'share' : 'again'}">${e.kept ? 'Share your score' : 'Try again'}</button>
-      <div class="two"><button data-a="${e.kept ? 'again' : 'share'}">${e.kept ? 'Fight again' : 'Share'}</button><a href="?s=timeline">Your timeline</a></div></div>`;
+      <div class="two"><button data-a="${e.kept ? 'again' : 'share'}">${e.kept ? 'Fight again' : 'Share'}</button><a href="?s=timeline">Your timeline</a></div></div></div></div>`;
   const sc = o.querySelector<HTMLElement>('.sc')!; const t0 = performance.now();
   const count = (t: number) => { const k = Math.min(1, (t - t0) / 1100), s = 1 - (1 - k) ** 3; sc.textContent = D.n0(e.total * s); if (k < 1) requestAnimationFrame(count); }; requestAnimationFrame(count);
   const tm = o.querySelector<HTMLElement>('.tm'); if (tm) setInterval(() => { tm.textContent = D.until(D.raidEnds(D.runDay)); }, 1000);

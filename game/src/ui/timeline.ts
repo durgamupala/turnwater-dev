@@ -76,7 +76,8 @@ export function mountTimeline(on: (i: TimelineInfo) => void) {
       dt.innerHTML = `<img src="ui/relic_${x.id}.webp" alt=""><div><small>${x.era}</small><b>${has || tk || nxt ? esc(x.name) : 'Still cut from history'}</b><p>${has ? esc(x.line) : tk ? 'The Unturner has it. Hold a raid to win it back.' : nxt ? 'Hold the next raid and it is yours.' : 'Win back what came before it first.'}</p></div>`; e.stopPropagation(); });
     root.onclick = (e) => { if (!(e.target as HTMLElement).closest('.dt')) dt.classList.remove('on'); }; dt.onclick = () => dt.classList.remove('on');
   }
-  function tick() { if (D.raidDay() !== day) { news = null; draw(); return; } const t = root.querySelector('.tm'); if (t) t.textContent = D.until(D.raidEnds(day)); }
+  function tick() { if (document.hidden) return;   // a background tab must not use up the news nobody saw
+    if (D.raidDay() !== day) { news = null; draw(); return; } const t = root.querySelector('.tm'); if (t) t.textContent = D.until(D.raidEnds(day)); }
   draw(); setInterval(tick, 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   return { info };
 }

@@ -6,9 +6,8 @@
 //   never came  -> the streak ends and he takes one thing out of the Archive (won back by holding the next raid)
 // No three.js and no DOM here: the title screen reads it too. Everything is kept on this device ('tw.rift').
 import { local } from '../ui/settings';
+import type { Kind, Spawn } from './arena';
 
-export type Kind = 'runner' | 'brute' | 'snatcher' | 'thrower';
-export type Spawn = { k: Kind; side: number; at: number };
 export const RAID_HOUR = 18, DAY_MS = 86400000;
 const OFF = RAID_HOUR * 3600000;
 /** which raid is open now (days since 1970, turning over at RAID_HOUR UTC) */
@@ -24,12 +23,12 @@ function rng(seed: number) { let a = Math.imul(seed ^ 0x5eab1e, 0x9e3779b1) >>> 
 /** what each wave is made of (r runner, b brute, s snatcher, t thrower), the pace, and how sides are picked */
 export interface Night { id: string; name: string; line: string; sky: string; waves: [string, string, string]; pace: number; sides: 'any' | 'one' | 'all' }
 export const NIGHTS: Night[] = [
-  { id: 'pack', name: 'The Pack', line: 'Runners, and nothing but runners. They never come alone.', sky: 'dusk', waves: ['rrrrr', 'rrrrrrrr', 'rrrrrrrrrrrr'], pace: 0.8, sides: 'any' },
-  { id: 'shards', name: 'Shard Storm', line: 'Throwers at every wood edge. Stand still and you are finished.', sky: 'dusk', waves: ['rrtr', 'rtrtrr', 'rtrtbrtrtr'], pace: 1, sides: 'all' },
-  { id: 'thieves', name: 'Two Thieves', line: 'They are not here for you. Watch the fire.', sky: 'dusk', waves: ['rrrr', 'rrsrrtr', 'rrtrsrrbrr'], pace: 0.95, sides: 'all' },
-  { id: 'giants', name: 'The Broken Giants', line: 'Two of the big ones tonight. Freeze first, then hit.', sky: 'dusk', waves: ['rrrr', 'brrrtr', 'rbrrtrsrr'], pace: 1, sides: 'any' },
-  { id: 'oneroad', name: 'One Road In', line: 'Every one of them comes from the same dark. Hold the line.', sky: 'dusk', waves: ['rrrrr', 'rrtrrrt', 'rrbrrtrrbrr'], pace: 0.75, sides: 'one' },
-  { id: 'surround', name: 'From Every Side', line: 'Three wood edges, all at once. Never stop turning.', sky: 'dusk', waves: ['rrr', 'rrrtrrs', 'rrrtbrrrtsr'], pace: 0.7, sides: 'all' },
+  { id: 'pack', name: 'The Pack', line: 'Runners, and nothing but runners. They never come alone.', sky: 'night', waves: ['rrrrrr', 'rrrrrrrrrr', 'rrrrrrrrrrrr'], pace: 0.7, sides: 'any' },
+  { id: 'shards', name: 'Shard Storm', line: 'Throwers at every wood edge. Stand still and you are finished.', sky: 'night', waves: ['rrtrr', 'rtrtrrtr', 'rtrtbrtrtrrr'], pace: 0.9, sides: 'all' },
+  { id: 'thieves', name: 'Two Thieves', line: 'They are not here for you. Watch the fire.', sky: 'night', waves: ['rrrrr', 'rrsrrtrr', 'rrtrsrrbrrtr'], pace: 0.9, sides: 'all' },
+  { id: 'giants', name: 'The Broken Giants', line: 'Two of the big ones tonight. Freeze first, then hit.', sky: 'night', waves: ['rrrrr', 'brrrtrrr', 'rbrrtrsrrrtr'], pace: 0.9, sides: 'any' },
+  { id: 'oneroad', name: 'One Road In', line: 'Every one of them comes from the same dark. Hold the line.', sky: 'night', waves: ['rrrrrr', 'rrtrrrtrr', 'rrbrrtrrbrrr'], pace: 0.75, sides: 'one' },
+  { id: 'surround', name: 'From Every Side', line: 'Three wood edges, all at once. Never stop turning.', sky: 'night', waves: ['rrrr', 'rrrtrrsr', 'rrrtbrrrtsrr'], pace: 0.75, sides: 'all' },
 ];
 /** one night per raid; every night comes up once before any repeats */
 export function nightOf(d: number): Night {
@@ -48,7 +47,7 @@ export function dailyWaves(d: number): Spawn[][] {
     return order.map((c, k) => {
       if (N.sides === 'one') side = road; else if (N.sides === 'all') side = (side + 1 + Math.floor(r() * 2)) % 3; else if (k % 2 === 0) side = Math.floor(r() * 3);
       const s = { k: KINDS[c], side, at: Math.round(at * 10) / 10 };
-      at += (k % 2 === 0 ? 0.5 + r() * 0.4 : 1.8 + r() * 1.6) * N.pace;   // they come in pairs, with a breath between
+      at += (k % 2 === 0 ? 0.5 + r() * 0.4 : 1.7 + r() * 1.5) * N.pace;   // they come in pairs, with a breath between
       return s;
     });
   });
