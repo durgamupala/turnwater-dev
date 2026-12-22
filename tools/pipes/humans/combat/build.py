@@ -104,16 +104,15 @@ def getup():
         u = ss(.30, .85, t); yaw = y0 + ((y1 - y0 + 180) % 360 - 180) * u
         a = tk.pose(w(min(t, .62)), yaw); b = tk.pose(w2(max(t, .45)), yaw); p = lerp(a, b, ss(.42, .66, t)); h = p.p('pelvis'); p.pelvis([0, h[1], hz0 * (1 - ss(.2, 1.1, t))]); PS.append(p)
     PS = [lerp(lie, p, ss(0, .22, t)) for t, p in zip(T, PS)]; PS = [lerp(p, R0, ss(1.12, 1.5, t)) for t, p in zip(T, PS)]; ground(PS)
-    from scipy.interpolate import PchipInterpolator      # his hips come up sooner than in the take, feet staying put: knees above the belt tear out of the tunic
-    up = PchipInterpolator([0, .42, .52, .62, .72, .80, .90, 1.0, 1.1, 1.24, 1.5], [0, 0, .06, .16, .22, .20, .16, .12, .06, 0, 0])
+    KU = K.play(sk, K.kneel_up(), 1.5)[1]; PS = [lerp(p, q, ss(.30, .52, t)) for t, p, q in zip(T, PS, KU)]; GR = [Pose(sk, p.q, p.t) for p in PS]; ground(GR)
+    for t, p, q in zip(T, PS, GR):      # sitting: rests on the ground; on his feet: as keyed
+        h = p.p('pelvis'); p.pelvis(h + [0, (q.p('pelvis')[1] - h[1]) * (1 - ss(.42, .60, t)), 0])
+    fl = np.array([.50, .11, -.20])      # left hand: pushes up off the ground, then off his front knee, then back on guard
     for t, p in zip(T, PS):
-        if up(t) > .001:
-            F = {x: p.p('foot_' + x).copy() for x in 'lr'}; h = p.p('pelvis'); p.pelvis(h + [0, float(up(t)), 0])
-            for x, sg in (('l', 1), ('r', -1)):      # and his knees point ahead rather than out to the sides
-                k = p.p('calf_' + x) - p.p('thigh_' + x); k = k / np.linalg.norm(k); w = .85 * ss(.42, .58, t) * (1 - ss(.92, 1.2, t)); p.ik('thigh_' + x, 'calf_' + x, 'foot_' + x, F[x], k * (1 - w) + np.array([sg * .55, .25, .85]) * w)
-    i = int(.42 * FPS); H = Pose(sk, PS[i].q, PS[i].t); h = H.p('pelvis'); tg = np.array([h[0] + .50, .13, h[2] - .26])      # he pushes himself up off his left hand
-    H.ik('upperarm_l', 'lowerarm_l', 'hand_l', tg, [.5, .1, -1.], keep=False).square('upperarm_l', 'lowerarm_l', 'hand_l'); aim_hand(H, 'l', [.5, -.2, -.6], [0, -1, 0])
-    PS = [lerp(p, H, ss(.0, .20, t) * (1 - ss(.60, .95, t)), [b for b in ARMS if b.endswith('_l')]) for t, p in zip(T, PS)]
+        w = ss(.12, .34, t) * (1 - ss(.92, 1.10, t))
+        if w < .001: continue
+        kn = p.p('calf_l') + [.02, .13, -.16]; tg = fl * (1 - ss(.58, .80, t)) + kn * ss(.58, .80, t) + [0, .10 * np.sin(np.pi * ss(.58, .80, t)), 0]; H = Pose(sk, p.q, p.t)
+        H.ik('upperarm_l', 'lowerarm_l', 'hand_l', tg, [.8, .1, -.7], keep=False).square('upperarm_l', 'lowerarm_l', 'hand_l'); aim_hand(H, 'l', [.3, -.35, .9], [0, -1, -.2]); q = lerp(p, H, w, [n for n in ARMS if n.endswith('_l')]); p.q[:] = q.q; p.t[:] = q.t; p.up()
     return T, PS
 def lying_yaw(tk, f):
     v = tk.P[f, tk.n['LeftFoot']] + tk.P[f, tk.n['RightFoot']] - 2 * tk.P[f, tk.n['Hips']]; return np.degrees(-np.arctan2(v[0], v[2]))
@@ -196,6 +195,12 @@ def main():
     with Pool() as pool: done = dict(zip(CL, pool.map(tidy, list(CL.items()), chunksize=1)))
     for k in CL: CL[k] = CL[k][0], done[k]
     lie = CL['Fall'][1][-1]; CL['Fall'] = CL['Fall'][0], [lerp(R0, p, ss(-.03, .08, t)) for t, p in zip(*CL['Fall'])]; CL['Fall'][1][0] = R0          # clips chain without a pop
+    from scipy.ndimage import gaussian_filter1d
+    for n in ARMS + ['thigh_r', 'foot_r']:      # get-up: the hand changes from ground to knee to guard without a snap
+        i = sk.ix[n]; q = np.array([p.q[i] for p in CL['GetUp'][1]]); q[1:] *= np.sign(np.cumprod(np.sign((q[1:] * q[:-1]).sum(1))))[:, None]; m = gaussian_filter1d(q, 2.6 if n in ARMS else 1.5, axis=0, mode='nearest'); m /= np.linalg.norm(m, axis=1, keepdims=True)
+        for f, (p, v) in enumerate(zip(CL['GetUp'][1], m)):
+            w = 1 if n in ARMS else ss(.38, .44, f / FPS) * (1 - ss(.56, .62, f / FPS)); v = p.q[i] * (1 - w) + v * w * np.sign(p.q[i] @ v); p.q[i] = v / np.linalg.norm(v)
+    for p in CL['GetUp'][1]: p.up()
     CL['GetUp'] = CL['GetUp'][0], [lerp(lerp(lie, p, ss(0, .16, t)), R0, ss(1.3, 1.5, t)) for t, p in zip(*CL['GetUp'])]
     for k in KEYED: T, PS = CL[k]; CL[k] = T, [lerp(lerp(p, R0, 1 - ss(0, .05, t), ARMS), R0, ss(T[-1] - .08, T[-1], t), ARMS) for t, p in zip(T, PS)]      # every move starts and ends in the same stance
     CL['Ready'] = (times(.1), [R0] * 7)

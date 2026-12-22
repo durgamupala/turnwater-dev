@@ -53,7 +53,13 @@ def depth(o, pv):
         D_ = d[q][:, None]; s_ = pv[q][:, None] - v0; det = -(D_ * nr).sum(-1); det = np.where(abs(det) < 1e-12, 1e-12, det); t = (s_ * nr).sum(-1) / det; cr = np.cross(s_, D_); u = (e2 * cr).sum(-1) / det; w = -(e1 * cr).sum(-1) / det
         hit = (u >= 0) & (w >= 0) & (u + w <= 1) & (t > 0) & (t < REACH); tt = np.where(hit, t, -1); j_ = tt.argmax(1); z = np.arange(len(q)); ok = (tt[z, j_] > 0) & (det[z, j_] < 0); out[q] = np.where(ok, tt[z, j_], 0)
     return float(np.sort(out)[-3])
-def arm(G, T, s): x = skin(G, T, LIMB[s]); h = sk.ix['hand_r']; return np.concatenate([x, STONE @ G[h].T + T[h]]) if s == 'r' else x
+GAP = .02      # the stone keeps this much clear air to his clothes, so it reads as in front of the leg and not in it
+def arm(G, T, s):
+    x = skin(G, T, LIMB[s]); h = sk.ix['hand_r']
+    if s == 'l': return x
+    st = STONE @ G[h].T + T[h]; best = np.full(len(st), 9.); to = np.zeros_like(st)
+    for _, a, c in SEGS: a, c = T[sk.ix[a]], T[sk.ix[c]]; u = c - a; k = np.clip((st - a) @ u / (u @ u), 0, 1); r = a + k[:, None] * u - st; l = np.linalg.norm(r, axis=1); m = l < best; best[m] = l[m]; to[m] = r[m] / np.maximum(l[m], 1e-6)[:, None]
+    return np.concatenate([x, st, st + GAP * to])
 def need(cf):
     """for one frame: least swing that clears each arm, per direction"""
     c, f = cf; q, t = frame(c, f); G, T = sk.fk(q, t); tree = shell(skin(G, T, IT), T); o = {}
