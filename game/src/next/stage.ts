@@ -117,6 +117,8 @@ export class Stage {
   }
   private steel!: THREE.Object3D;
   /** only the land itself: no fortress, bridge or far city, for pages that are about the valley behind it */
+  /** the finished watchtower takes the plain one's place */
+  watchtower(g: THREE.BufferGeometry, m: THREE.Material) { const t = this.tower.children[0] as THREE.Mesh; t.geometry = g; t.material = m; t.position.y = 75; airOn(t); }
   bare() { this.lines.forEach((l) => { if (l) l.visible = false; }); for (const o of [this.gate, this.tower, this.far, this.steel, this.rig, ...this.panes, ...this.falls, ...this.mist]) o.visible = false; }
   /** last resort on a slow phone */
   cheapShadows() { const S = this.sun.shadow; S.mapSize.setScalar(1024); S.map?.dispose(); S.map = null; }
