@@ -58,7 +58,7 @@ def code_loops():
     a = open(os.path.join(SRC, 'audio/audio.ts'), encoding='utf-8').read()
     s = open(os.path.join(SRC, 'audio/scene.ts'), encoding='utf-8').read()
     ml = dict((k, float(v)) for k, v in re.findall(r'(\w+):\s*([\d.]+)', re.search(r'const MUSIC_LEN[^{]*\{([^}]*)\}', a).group(1)))
-    pre = float(re.search(r'const LOOP_PRE = ([\d.]+)', a).group(1))
+    m = re.search(r'const LOOP_PRE = ([\d.]+)', a); pre = float(m.group(1)) if m else 0.0   # branches without LOOP_PRE loop from the first sound
     xf = float(re.search(r'const XF = ([\d.]+)', a).group(1))
     exact = {'music/' + k: v for k, v in ml.items()}
     chain = {}
@@ -102,6 +102,14 @@ def seam_chain(x, sr, xf):
 
 def credits():
     d = json.load(open(os.path.join(AUD, 'CREDITS.json'), encoding='utf-8'))
+    if not os.path.exists(os.path.join(SRC, 'ui/credits_audio.ts')):   # branch before the generated in-game credits: check CREDITS.md only
+        print('credits: NOTE src/ui/credits_audio.ts not on this branch; CC BY entries checked against CREDITS.md only')
+        md = open(os.path.join(AUD, 'CREDITS.md'), encoding='utf-8').read()
+        for x in d['third_party']:
+            if 'CC BY' in x['licence'].upper().replace('-', ' '):
+                for key in ('author', 'title', 'source_url', 'licence'):
+                    if x[key] not in md: fail(f'credits: CC BY {key} "{x[key]}" not in CREDITS.md')
+        return
     ts = open(os.path.join(SRC, 'ui/credits_audio.ts'), encoding='utf-8').read()
     sh = open(os.path.join(SRC, 'ui/shell.ts'), encoding='utf-8').read()
     md = open(os.path.join(AUD, 'CREDITS.md'), encoding='utf-8').read()
