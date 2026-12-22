@@ -10,6 +10,8 @@ export const SAY: Record<Site, [string, string]> = {
   airfield: ['THE JET YOU STOPPED', 'BECAME AN AIRFIELD'], barracks: ['THE CHARGE YOU STOPPED', 'BECAME YOUR BARRACKS'], mast: ['THE AIRSHIP YOU DROPPED', 'BECAME A MOORING MAST'],
   watch: ['THE TOWER YOU THREW', 'BECAME A WATCHTOWER'], armoured: ['YOUR PEOPLE INVENTED', 'THE ARMOURED TRAIN'], battery: ['YOUR PEOPLE INVENTED', 'THE RIFLE BATTERY'], jets2: ['YOUR PEOPLE INVENTED', 'THEIR OWN JETS'],
 };
+/** what you picked last night is finished this morning: it stands, and nobody need show it rising again */
+export function dawnDone(S: Save = load()): Site | null { const o = overnight(S); if (!o) return null; if (!S.built.includes(o.site)) S.built.push(o.site); S.fresh = (S.fresh ?? []).filter((k) => k !== o.site); save(S); return o.site; }
 export const ROADS: { k: Road; name: string; gives: Site; card: string; line: string }[] = [
   { k: 'rail', name: 'RAIL', gives: 'armoured', card: 'ARMOURED TRAIN', line: 'A plated train. His first grab slips off it.' },
   { k: 'powder', name: 'POWDER', gives: 'battery', card: 'RIFLE BATTERY', line: 'A new card: a volley from your own guns.' },

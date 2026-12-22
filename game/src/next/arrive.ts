@@ -16,6 +16,7 @@ const EYE = V(2.55, 2.98, 0.16), ORIGIN = V(3.95, 0, -1.45), /** at the platform
 const soft = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 export class Arrival {
   on = false; /** it stands at the platform until the throttle is touched */ waiting = true; t = 0; private z = FROM; private v = 0; private up = 0; private chuff = 0; private root = new THREE.Group(); private train = new THREE.Group(); private folk: { id: number; x: number; z: number; a: number; walk: boolean }[] = []; private loco = new THREE.Group(); private lamp = 0;
+  /** who waits at the bridge, once you know the train is yours */ news: [string, string] | null = null;
   constructor(private st: Stage, private crowd: Crowd, private puffs: Puffs, private built: Site[]) {}
   async load() {
     const s = this.root, tl = new THREE.TextureLoader(); s.add(ground(tl)); for (const k of new Set<Site>(['town', 'wall', 'rail', ...this.built])) s.add(build(k)); for (const x of [-8, 8]) { const f = flagCloth(5.4, 3.6, 0); f.position.set(x + 2.7, on(x, 64) + 18.5, 64); s.add(f); }
@@ -30,7 +31,7 @@ export class Arrival {
   /** the shadows travel with the train, then go back to the battlefield */
   private sun(here: boolean) { const L = this.st.sun, z = here ? this.z - 42 : -40; L.target.position.set(0, 0, z); L.position.copy(this.st.lightDir).multiplyScalar(160).add(V(0, 0, z)); L.target.updateMatrixWorld(); }
   /** words over the picture */
-  get say(): [string, string] | null { return this.waiting ? ['YOUR PEOPLE TOOK THEIR ARMOURED TRAIN', 'Tap to take it to the bridge'] : null; }
+  get say(): [string, string] | null { return this.waiting ? this.news ?? ['YOUR PEOPLE TOOK THEIR ARMOURED TRAIN', 'Tap to take it to the bridge'] : null; }
   get speed() { return this.v / TOP; }
   frame(dt: number, cam: THREE.PerspectiveCamera, home: THREE.Vector3, at: THREE.Vector3) {
     if (!this.on) return; this.t += dt; const S = this.crowd.stride; wave(this.t + this.lamp);

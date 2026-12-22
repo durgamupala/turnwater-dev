@@ -196,7 +196,7 @@ export class Sound {
     this.thump(t, won ? 0.35 : 0.18, won ? 90 : 70, 36, 1.2, this.mus);   // bass a phone cannot play: kept small
   }
   /** you are in the cab: the engine under you, 0 to 1 */
-  ride(k: number) { const c = this.c; if (!c) return; const t = c.currentTime; this.train.g.gain.setTargetAtTime(k * 1.1, t, 0.15); this.train.f.frequency.setTargetAtTime(110 + k * 380, t, 0.15); }
+  ride(k: number) { const c = this.c; if (!c) return; const t = c.currentTime; this.train.g.gain.setTargetAtTime(k * 0.1, t, 0.15); this.train.f.frequency.setTargetAtTime(300 + k * 1500, t, 0.15); }
   /** follow the state: what is near is loud, and while time is held the world is muffled under your own hum */
   frame(s: Sim) {
     const c = this.c; if (!c) return; const t = c.currentTime, held = !!s.stroke?.src || s.pending;
