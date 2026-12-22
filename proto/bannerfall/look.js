@@ -192,11 +192,11 @@ export function makeFort(scene) {
   x.fillStyle = '#fff6c8'; for (const [cx, cy] of [[8, 26], [64, 12], [120, 26]]) { x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill(); }
   const crownTex = new THREE.CanvasTexture(cv); crownTex.colorSpace = THREE.SRGBColorSpace;
   const crown = new THREE.Sprite(new THREE.SpriteMaterial({ map: crownTex, depthWrite: false, fog: false }));
-  crown.scale.set(4.2, 3.15, 1); crown.position.set(0, base + 13, 0);
+  crown.scale.set(2.8, 2.1, 1); crown.position.set(0, base + 14, 0);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xffc040, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.6, fog: false }));
-  glow.scale.set(11, 11, 1); glow.position.copy(crown.position);
+  glow.scale.set(7, 7, 1); glow.position.copy(crown.position);
   scene.add(glow, crown);
-  return { crown, glow, y: base + 13 };
+  return { crown, glow, y: base + 14 };
 }
 
 // ---------- soft sprite textures ----------

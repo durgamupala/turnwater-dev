@@ -4,7 +4,6 @@ import { Crowd } from './crowd.js';
 import { hgt, rand, fadeU, makeWorld, makeGround, makeScenery, makeFort, Particles, Storm, Cloth, bannerTexture, Sound } from './look.js';
 
 const Q = new URLSearchParams(location.search);
-const NORENDER = Q.has('norender'); // debug: sim only, for balance runs
 const STEP = Q.has('step') ? Math.max(1, +Q.get('step') || 1) : 0; // debug: fixed 1/60 substeps per frame
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -100,7 +99,7 @@ for (let a = 0; a < NA; a++) {
 const ux3 = new THREE.Vector3(), up3 = new THREE.Vector3(0, 1, 0);
 
 // ---------- state ----------
-const G = { t: 0, started: false, over: false, paused: false, choice: 0, fogR: 999, place: 0, frames: 0, fps: 60, armies, camps, clashT: -9, log: [] };
+const G = { norender: Q.has('norender'), t: 0, started: false, over: false, paused: false, choice: 0, fogR: 999, place: 0, frames: 0, fps: 60, armies, camps, clashT: -9, log: [] };
 window.G = G;
 G.nearVill = (x, z) => { let bi = -1, bd = 1e9; for (let i = 0; i < hiN; i++) if (ua[i] === VILL) { const d = (ux[i] - x) ** 2 + (uz[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi < 0 ? [0, 0] : [ux[bi], uz[bi]]; }; // test hook
 let tickAcc = 0, tickT = 0, shake = 0;
@@ -532,7 +531,7 @@ function render(dt) {
   camera.position.set(camT.x + sx, camY + Math.sin(pitch) * camD + sy, camT.z + Math.cos(pitch) * camD);
   camera.lookAt(camT.x + sx * 0.5, camY + 1, camT.z - camD * 0.16);
   W.aimSun(camT.x, camT.z - camD * 0.35, 18 + camD * 0.75);
-  fadeU.uCam.value.copy(camera.position); fadeU.uFoc.value.set(F.x, hgt(F.x, F.z) + 1.5, F.z); fadeU.uR.value = 5 + camD * 0.14;
+  fadeU.uCam.value.copy(camera.position); fadeU.uFoc.value.set(F.x, hgt(F.x, F.z) + 1.5, F.z); fadeU.uR.value = 3.5 + camD * 0.09;
   crowd.update(camera, dt);
   // HUD
   sound.n = P.alive ? P.n : 0;
@@ -560,7 +559,7 @@ function frame(now) {
   if (frozen) {} else if (STEP) { for (let s = 0; s < STEP; s++) { if (G.snapAt > 0 && G.t >= G.snapAt) { G.freeze = true; G.snapAt = 0; break; } step(1 / 60); } }
   else step(Math.min(real, 1 / 30));
   G.simMs = performance.now() - t0;
-  if (!NORENDER || G.frames % 30 === 0) render(frozen ? 0 : STEP ? STEP / 60 : Math.min(real, 1 / 30));
+  if (!G.norender || G.frames % 30 === 0) render((frozen ? 0 : STEP ? STEP / 60 : Math.min(real, 1 / 30)) * (G.norender ? 30 : 1)); // ?norender: sim only, for balance runs
   G.units = crowd.stats.drawn; G.frames++;
   requestAnimationFrame(frame);
 }

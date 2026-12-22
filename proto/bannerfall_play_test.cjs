@@ -20,7 +20,7 @@ const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
   const X0 = 195, Y0 = 640;
   await touch('touchStart', X0, Y0); let down = true;
   const marks = [[3, '01_t03.jpg'], [30, '04_t30.jpg'], [75, '05_t75_fog.jpg']];
-  let lx = 9, lz = 9, mi = 0, lastLog = 0, clashShot = false, choiceShot = false;
+  let lastR = true, lx = 9, lz = 9, mi = 0, lastLog = 0, clashShot = false, choiceShot = false;
   await p.evaluate((m) => { G.snapAt = m; G.snapClash = true; }, marks[0][0]);
   for (let it = 0; it < 8000; it++) {
     const s = await p.evaluate(() => {
@@ -38,14 +38,16 @@ const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
       return { t: G.t, dx: dx / l, dz: dz / l, hold: hold || l < 0.8, why, n: P.n, freeze: G.freeze, choice, clashT: G.clashT };
     });
     if (s.over) break;
-    if (s.choice && !choiceShot) { choiceShot = true; if (down) { await touch('touchEnd'); down = false; } await p.waitForTimeout(700); await shot('03_t20_choice.jpg');
+    if (s.choice && !choiceShot) { choiceShot = true; if (down) { await touch('touchEnd'); down = false; } await p.evaluate(() => { G.norender = false; }); lastR = true; await p.waitForTimeout(1500); await shot('03_t20_choice.jpg');
       await p.tap(process.env.PICK === 'pike' ? '#cPike' : '#cMusket'); await p.waitForTimeout(200); continue; }
     if (s.freeze) {
-      if (!clashShot && s.clashT > 4 && s.t - s.clashT < 0.5) { clashShot = true; await shot('02_clash.jpg'); }
+      if (!clashShot && s.t < 15 && s.t - s.clashT < 0.5) { clashShot = true; await shot('02_clash.jpg'); }
       else if (mi < marks.length) { await shot(marks[mi][1]); mi++; }
       await p.evaluate((m) => { G.freeze = false; if (m) G.snapAt = m; }, mi < marks.length ? marks[mi][0] : 0);
       continue;
     }
+    { const wantR = s.t < 6 || (s.t > 18.5 && s.t < 21) || (s.t > 28.5 && s.t < 31) || (s.t > 73 && s.t < 76) || s.t > 87.5; // draw only around the shots
+      if (wantR !== lastR) { lastR = wantR; await p.evaluate((r) => { G.norender = !r; }, wantR); } }
     if (s.t - lastLog > 5) { lastLog = s.t; console.log(s.t.toFixed(1), s.why, s.n); }
     if (s.hold) { if (down) { await touch('touchEnd'); down = false; } }
     else {
