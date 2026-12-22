@@ -1,0 +1,120 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { AIR, NOISE, seeded } from './cine';
+
+type G = THREE.BufferGeometry;
+/** a part with one flat colour, ready to merge */
+export function part(g: G, col: THREE.ColorRepresentation, o: { p?: [number, number, number]; r?: [number, number, number]; s?: [number, number, number]; emit?: number; id?: number } = {}): G {
+  const n = g.index ? g.toNonIndexed() : g.clone(); n.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...(o.p ?? [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.r ?? [0, 0, 0]))), new THREE.Vector3(...(o.s ?? [1, 1, 1]))));
+  const c = new THREE.Color(col), N = n.getAttribute('position').count, a = new Float32Array(N * 3), e = new Float32Array(N), d = new Float32Array(N); for (let i = 0; i < N; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; e[i] = o.emit ?? 0; d[i] = o.id ?? 0; }
+  n.setAttribute('color', new THREE.BufferAttribute(a, 3)); n.setAttribute('aEmit', new THREE.BufferAttribute(e, 1)); n.setAttribute('aId', new THREE.BufferAttribute(d, 1)); n.deleteAttribute('uv'); return n;
+}
+export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+export const cyl = (a: number, b: number, h: number, n = 8, open = false) => new THREE.CylinderGeometry(a, b, h, n, 1, open);
+export const join = (ps: G[]) => mergeGeometries(ps)!;
+/** a beam between two points */
+export function beam(a: THREE.Vector3, b: THREE.Vector3, w: number, col: THREE.ColorRepresentation, round = false, emit = 0): G {
+  const d = b.clone().sub(a), g = round ? cyl(w / 2, w / 2, d.length(), 6) : box(w, d.length(), w), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), e = new THREE.Euler().setFromQuaternion(q), m = a.clone().add(b).multiplyScalar(0.5);
+  return part(g, col, { p: [m.x, m.y, m.z], r: [e.x, e.y, e.z], emit });
+}
+/** painted-metal / masonry material for merged parts: vertex colour, world-space wear, panel lines, lit windows, and the motion heat */
+export interface Hot { uHeat: { value: number }; uDead: { value: number }; uDir: { value: THREE.Vector3 }; uT: { value: number }; uCut: { value: THREE.Vector3 } }
+export function solid(o: { rough?: number; metal?: number; panel?: number; wear?: number; emit?: THREE.Color; map?: THREE.Texture | null; mr?: THREE.Texture | null; vertex?: boolean } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 0.6, metalness: o.metal ?? 0.2, vertexColors: o.vertex ?? true, map: o.map ?? null, roughnessMap: o.mr ?? null, metalnessMap: o.mr ?? null }); const hot: Hot = { uHeat: { value: 0 }, uDead: { value: 0 }, uDir: { value: new THREE.Vector3(0, 0, 1) }, uT: { value: 0 }, uCut: { value: new THREE.Vector3() } }; m.userData.hot = hot; m.userData.air = true;
+  const em = o.emit ?? new THREE.Color(3.2, 1.7, 0.7), v = o.vertex ?? true;
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, AIR, hot, { uEm: { value: em }, uPn: { value: o.panel ?? 0 }, uWr: { value: o.wear ?? 0.5 } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vOp, vOn; ${v ? 'attribute float aEmit; varying float vEm;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvOp = position; vOn = normal; ${v ? 'vEm = aEmit;' : ''}`).replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 q = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvWp = (modelMatrix * q).xyz; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vOp, vOn; ${v ? 'varying float vEm;' : 'float vEm = 0.0;'} uniform vec3 uEm, uDir, uCut; uniform float uPn, uWr, uHeat, uDead, uT; ${NOISE}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        float cutD = 9.0; if (uCut.y != 0.0) { cutD = (vOp.x - uCut.x) * uCut.y + (n3(vOp * 0.42) - 0.5) * 9.0 + (n3(vOp * 1.7) - 0.5) * 2.5; if (cutD < 0.0) discard; }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        if (uCut.y != 0.0) diffuseColor.rgb *= smoothstep(-1.0, 14.0, cutD) * 0.9 + 0.1; { vec3 an = abs(vOn); vec2 pu = an.y > 0.6 ? vOp.xz : an.x > an.z ? vOp.zy : vOp.xy; float w = n3(vOp * 0.35) * 0.6 + n3(vOp * 2.3) * 0.4;
+          float streak = n3(vec3(pu.x * 1.7, pu.y * 0.12, 3.0)); diffuseColor.rgb *= 1.0 - uWr * 0.55 * smoothstep(0.35, 0.75, w * 0.6 + streak * 0.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.085, 0.045), uWr * 0.35 * smoothstep(0.62, 0.8, w) * step(0.01, uPn));
+          if (uPn > 0.0) { vec2 g = abs(fract(pu / uPn + 0.5) - 0.5) * uPn, fw = max(fwidth(pu), vec2(1e-4)); float l = 1.0 - min(smoothstep(0.0, 1.5, (g.x - 0.02) / fw.x), smoothstep(0.0, 1.5, (g.y - 0.02) / fw.y)); float tone = h31(vec3(floor(pu / uPn + 0.5), 1.0)); diffuseColor.rgb *= (0.86 + 0.28 * tone) * (1.0 - 0.45 * l * smoothstep(uPn * 0.5, uPn * 0.1, max(fw.x, fw.y))); } }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uEm * vEm; if (uCut.y != 0.0) totalEmissiveRadiance += vec3(9.0, 3.0, 0.6) * uCut.z * (1.0 - smoothstep(0.0, 1.3, cutD)) + (gl_FrontFacing ? vec3(0.0) : vec3(2.6, 0.75, 0.12) * uCut.z * n3(vOp * 0.6 + vec3(0.0, uT * 2.0, 0.0)) * (1.0 - smoothstep(0.0, 22.0, cutD)));
+        { float fr = pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.0); vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float lead = max(dot(wn, uDir), 0.0);
+          float fl = n3(vec3(vWp * 1.4 - uDir * uT * 22.0)); totalEmissiveRadiance += uHeat * (vec3(4.2, 2.3, 0.9) * (lead * lead * 0.55 * (0.4 + fl) + fr * 0.8) );   // the faster, the hotter: leading faces and edges
+          totalEmissiveRadiance += uDead * vec3(0.10, 0.17, 0.26) * (0.25 + fr * 2.2); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.8, 0.95, 1.15), uDead * 0.7); }`); };
+  m.customProgramCacheKey = () => 'solid' + (v ? 1 : 0); return m;
+}
+export const hotOf = (o: THREE.Object3D) => { const r: Hot[] = []; o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.Material; if (m?.userData?.hot && !r.includes(m.userData.hot)) r.push(m.userData.hot); }); return r; };
+
+// ---------- the machines ----------
+const STEEL = 0x3b4046, DARK = 0x15181b, RED = 0x5a1511, BRASS = 0x7a5a2a, LAMP = 0xffd9a0;
+/** the ram: an armoured wedge and lamps for the engine's face. The engine itself is the frozen locomotive */
+export function ramGeo() {
+  const g: G[] = []; const wedge = new THREE.BufferGeometry(); const W = 2.5, H = 2.9, D = 2.6;   // points along +z
+  const v = [[-W, 0, 0], [W, 0, 0], [0, 0.1, D], [-W * 0.72, H, 0], [W * 0.72, H, 0], [0, H * 0.55, D * 0.75]].map((a) => a as number[]); const f = [[0, 2, 5], [0, 5, 3], [2, 1, 5], [1, 4, 5], [3, 5, 4]]; const p: number[] = []; for (const t of f) for (const i of t) p.push(...v[i]);
+  wedge.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); wedge.computeVertexNormals(); wedge.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.push(part(wedge, 0x2a2d31));
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const t = i / 3; g.push(beam(new THREE.Vector3(s * W * (1 - t * 0.28) * 1.01, t * H * 0.96 + 0.1, 0.05), new THREE.Vector3(0, 0.15 + t * H * 0.53, D * (1 - t * 0.24) + 0.03), 0.13, RED)); }
+  g.push(part(cyl(0.42, 0.42, 0.3, 14), 0x222222, { p: [0, H + 0.55, 0.25], r: [Math.PI / 2, 0, 0] }), part(cyl(0.36, 0.36, 0.08, 14), LAMP, { p: [0, H + 0.55, 0.42], r: [Math.PI / 2, 0, 0], emit: 9 }));
+  for (const s of [-1, 1]) g.push(part(cyl(0.2, 0.2, 0.2, 10), 0x222222, { p: [s * 1.45, 1.75, 1.1], r: [Math.PI / 2, 0, 0] }), part(cyl(0.16, 0.16, 0.06, 10), LAMP, { p: [s * 1.45, 1.75, 1.22], r: [Math.PI / 2, 0, 0], emit: 6 }));
+  return join(g);
+}
+/** an armoured wagon 9 m long, along z, on the rail at y = 0 */
+export function wagonGeo(gun = false) {
+  const g: G[] = [part(box(2.9, 0.35, 9), DARK, { p: [0, 0.95, 0] })]; for (const s of [-1, 1]) { g.push(part(box(0.18, 2.3, 8.7), STEEL, { p: [s * 1.42, 2.2, 0], r: [0, 0, s * 0.1] })); for (let i = 0; i < 4; i++) g.push(part(box(0.06, 0.28, 0.9), 0x0a0a0a, { p: [s * 1.53, 2.45, -3.2 + i * 2.15], emit: 0.25 })); g.push(part(box(0.08, 0.35, 8.8), RED, { p: [s * 1.5, 1.3, 0] })); for (const z of [-3.4, -2.2, 2.2, 3.4]) g.push(part(cyl(0.45, 0.45, 0.18, 12), 0x24262a, { p: [s * 0.95, 0.46, z], r: [0, 0, Math.PI / 2] })); }
+  for (const z of [-4.4, 4.4]) g.push(part(box(2.7, 2.3, 0.16), STEEL, { p: [0, 2.2, z] })); g.push(part(cyl(1.62, 1.62, 8.7, 10, true), 0x32363b, { p: [0, 2.7, 0], r: [Math.PI / 2, 0, 0], s: [0.86, 1, 0.48] }));
+  if (gun) { g.push(part(cyl(1.05, 1.25, 0.9, 10), 0x2c3035, { p: [0, 3.95, 0] }), part(cyl(0.16, 0.2, 4.4, 8), DARK, { p: [0, 4.2, 2.6], r: [Math.PI / 2 - 0.16, 0, 0] })); }
+  return join(g);
+}
+/** the war airship: a ribbed hull 1 unit = 1 m, nose along +x, 96 m long */
+export function airshipGeo() {
+  const L = 96, R = 11.5, g: G[] = [], prof: THREE.Vector2[] = []; for (let i = 0; i <= 26; i++) { const t = i / 26; prof.push(new THREE.Vector2(Math.max(0.05, R * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.82)), 0.62)), (t - 0.5) * L)); }
+  const facet = new THREE.LatheGeometry(prof, 18); const nf = facet.toNonIndexed(); nf.computeVertexNormals(); g.push(part(nf, 0x4a4e52, { r: [0, 0, -Math.PI / 2] }));
+  for (let i = 3; i < 24; i += 3) { const t = i / 26, r = R * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.82)), 0.62) + 0.12; g.push(part(new THREE.TorusGeometry(r, 0.22, 4, 24), 0x23262a, { p: [(t - 0.5) * L, 0, 0], r: [0, Math.PI / 2, 0] })); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(15, 0); fin.lineTo(4, 11); fin.lineTo(-3, 11); fin.closePath(); const e = new THREE.ExtrudeGeometry(fin, { depth: 0.5, bevelEnabled: false }); e.translate(-47, 4, -0.25); e.rotateX(a); g.push(part(e, k % 2 ? 0x4b1512 : 0x33373b)); }
+  g.push(part(box(34, 4.2, 5.4), 0x2b2f33, { p: [2, -R - 1.4, 0] }), part(box(38, 0.7, 6.6), 0x1b1e21, { p: [2, -R - 3.6, 0] }), part(box(6, 3, 5), 0x3a3f44, { p: [21, -R - 1.2, 0], r: [0, 0, 0.18] }));
+  for (const s of [-1, 1]) { for (let i = 0; i < 11; i++) g.push(part(box(1.5, 0.8, 0.1), LAMP, { p: [-12 + i * 2.7, -R - 0.9, s * 2.75], emit: i % 4 === 2 ? 0.2 : 2.2 }));
+    for (const x of [-14, -3, 8, 18]) g.push(part(cyl(1.0, 1.2, 1.2, 10), 0x24272a, { p: [x, -R - 4.2, s * 2] }), part(cyl(0.18, 0.24, 6, 7), 0x101214, { p: [x + 1.2, -R - 4.8, s * 4.4], r: [Math.PI / 2 * s, 0, 0.35] }));
+    for (const x of [-26, 16]) { g.push(beam(new THREE.Vector3(x, -5, s * 9), new THREE.Vector3(x, -7, s * 16), 0.5, DARK), part(new THREE.CapsuleGeometry(1.3, 4.6, 4, 10), 0x2d3135, { p: [x, -7, s * 16.4], r: [0, 0, Math.PI / 2] }), part(cyl(3.3, 3.3, 0.08, 20), 0x3a3d40, { p: [x - 4.1, -7, s * 16.4], r: [0, 0, Math.PI / 2] })); } }
+  for (const x of [-46, -20, 10, 40]) g.push(part(new THREE.SphereGeometry(0.55, 8, 6), 0xff2a10, { p: [x, -R * (Math.abs(x) > 39 ? 0.62 : 1.0) - 0.2, 0], emit: 4 }));
+  return join(g);
+}
+/** a field gun, barrel along +z */
+export function gunGeo() {
+  const g: G[] = [part(cyl(0.13, 0.2, 3.4, 9), 0x23262a, { p: [0, 1.25, 1.1], r: [Math.PI / 2 - 0.2, 0, 0] }), part(box(0.7, 0.45, 1.5), 0x2e3338, { p: [0, 1.05, -0.2], r: [-0.2, 0, 0] }), part(box(2.0, 1.25, 0.09), 0x3c4247, { p: [0, 1.25, 0.5], r: [-0.25, 0, 0] })];
+  for (const s of [-1, 1]) g.push(part(new THREE.TorusGeometry(0.72, 0.1, 5, 16), 0x30241a, { p: [s * 0.95, 0.78, 0], r: [0, Math.PI / 2, 0] }), part(box(0.06, 1.3, 0.09), 0x30241a, { p: [s * 0.95, 0.78, 0] }), part(box(0.06, 0.09, 1.3), 0x30241a, { p: [s * 0.95, 0.78, 0] }), beam(new THREE.Vector3(s * 0.3, 0.9, -0.6), new THREE.Vector3(s * 0.95, 0.12, -3.0), 0.16, 0x2e3338)); void BRASS;
+  return join(g);
+}
+/** a crate stack / wreck pile / sandbag run */
+export function cratesGeo() { const R = seeded(5), g: G[] = []; for (const [x, y, z, s] of [[-0.8, 0.65, 0, 1.3], [0.7, 0.6, 0.2, 1.2], [-0.1, 1.85, 0.1, 1.15], [0.2, 0.5, 1.4, 1]]) { const r = (R() - 0.5) * 0.5; g.push(part(box(s, s, s), 0x6b5335, { p: [x, y, z], r: [0, r, 0] })); for (const k of [-1, 1]) g.push(part(box(s * 1.04, 0.12, s * 1.04), 0x3d2e1c, { p: [x, y + k * s * 0.42, z], r: [0, r, 0] })); } return join(g); }
+export function sandbagGeo(n = 9) { const R = seeded(9), g: G[] = []; const bag = new THREE.SphereGeometry(0.5, 7, 5); for (let r = 0; r < 3; r++) for (let i = 0; i < n - r; i++) g.push(part(bag, new THREE.Color(0x6f6552).multiplyScalar(0.75 + R() * 0.4), { p: [(i - (n - r) / 2) * 0.86 + 0.43, 0.2 + r * 0.32, (R() - 0.5) * 0.12], s: [0.95, 0.42, 0.62], r: [0, (R() - 0.5) * 0.3, 0] })); return join(g); }
+export function treeGeo(seed: number) { const R = seeded(seed), g: G[] = []; const grow = (a: THREE.Vector3, d: THREE.Vector3, l: number, w: number, n: number) => { const b = a.clone().addScaledVector(d, l); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)), m = a.clone().add(b).multiplyScalar(0.5); g.push(part(cyl(w * 0.6, w, l * 1.05, 5), 0x1a1613, { p: [m.x, m.y, m.z], r: [e.x, e.y, e.z] })); if (n <= 0) return; for (let i = 0; i < (n > 2 ? 3 : 2); i++) grow(b, d.clone().add(new THREE.Vector3(R() - 0.5, R() * 0.35, R() - 0.5).multiplyScalar(1.5)).normalize(), l * (0.55 + R() * 0.25), w * 0.55, n - 1); }; grow(new THREE.Vector3(), new THREE.Vector3((R() - 0.5) * 0.3, 1, (R() - 0.5) * 0.3).normalize(), 3, 0.32, 3); return join(g); }
+
+// ---------- buildings ----------
+export function fortressGeo() {
+  const g: G[] = [], R = seeded(3), stone = 0x5a5650, dk = 0x3e3b38; const wall = (x: number, w: number, h: number, z = 0) => { g.push(part(box(w, h, 12), stone, { p: [x, h / 2, z] }), part(box(w, 1.4, 13.4), dk, { p: [x, h * 0.62, z] }), part(box(w, 1.8, 14), dk, { p: [x, h - 2.2, z] })); for (let i = 0; i < w / 4 - 0.5; i++) g.push(part(box(2.2, 2.4, 1.4), stone, { p: [x - w / 2 + 2 + i * 4, h + 1, z + 6] })); for (let i = 0; i < w / 7; i++) if (R() < 0.75) g.push(part(box(0.9, 2.2, 0.2), LAMP, { p: [x - w / 2 + 4 + i * 7, h * (0.36 + 0.36 * Math.round(R())), z + 6.1], emit: 1.6 })); };
+  const tower = (x: number, r: number, h: number, z = 4) => { g.push(part(cyl(r * 0.92, r * 1.12, h, 8), stone, { p: [x, h / 2, z], r: [0, Math.PI / 8, 0] }), part(cyl(r * 1.22, r * 0.98, 5, 8), dk, { p: [x, h + 1.4, z], r: [0, Math.PI / 8, 0] }), part(cyl(r * 0.62, r * 0.86, 7, 8), 0x2b2e31, { p: [x, h + 7, z], r: [0, Math.PI / 8, 0] }), part(cyl(r * 0.5, r * 0.5, 1.6, 8), LAMP, { p: [x, h + 11, z], emit: 1.4 }), part(cyl(r * 0.7, r * 0.55, 1.6, 8), 0x23262a, { p: [x, h + 12.6, z], r: [0, Math.PI / 8, 0] }), part(cyl(0.12, 0.5, 14, 5), 0x23262a, { p: [x, h + 20, z] }));
+    for (let i = 0; i < 4; i++) g.push(part(box(1.1, 2.4, 0.3), LAMP, { p: [x + (R() - 0.5) * r, h * (0.3 + i * 0.17), z + r * 0.98], emit: 1.8 })); };
+  wall(-52, 70, 34); wall(52, 70, 34); wall(-120, 80, 28, -8); wall(120, 80, 28, -8); tower(-88, 9, 48); tower(88, 9, 48); tower(-17, 8.5, 56, 6); tower(17, 8.5, 56, 6); wall(0, 26, 40);
+  // the gate: a pointed arch of light behind iron
+  g.push(part(box(18, 26, 1), 0x0c0b0b, { p: [0, 13, 6.6] })); for (let i = -4; i <= 4; i++) g.push(part(box(0.7, 25 - Math.abs(i) * 1.6, 0.8), 0x2d2a28, { p: [i * 2, 12.5 - Math.abs(i) * 0.8, 7.6] })); for (let i = 0; i < 5; i++) g.push(part(box(17.4, 0.8, 0.9), 0x2d2a28, { p: [0, 2.5 + i * 5, 7.7] })); g.push(part(box(16, 23, 0.1), 0xff9a4a, { p: [0, 12, 7.15], emit: 0.55 }));
+  for (const x of [-34, 34, -66, 66]) g.push(part(box(5, 20, 0.2), 0x6a1410, { p: [x, 19, 7.4] }), part(cyl(1.3, 1.3, 0.25, 6), 0xb09a6a, { p: [x, 21, 7.55], r: [Math.PI / 2, 0, 0] }));
+  return join(g);
+}
+/** a 40-storey tower: setbacks, piers, lit floors; centred on its foot */
+export function towerGeo(h = 150, w = 22, seed = 1) {
+  const g: G[] = [], R = seeded(seed * 77 + 5); let y = 0, ww = w; for (const [f, k] of [[0.42, 1], [0.3, 0.8], [0.2, 0.6], [0.08, 0.36]]) { const hh = h * f; ww = w * k; g.push(part(box(ww, hh, ww), 0x44494e, { p: [0, y + hh / 2, 0] })); const n = Math.max(3, Math.round(ww / 3)); for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2, c = Math.cos(a), t = Math.sin(a); for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * ww; g.push(part(box(0.7, hh + 1.2, 0.7), 0x5c6167, { p: [u * c + t * ww / 2, y + hh / 2, -u * t + c * ww / 2] })); }
+      if (s !== 2) for (let q = 0; q < hh / 3.7 - 1; q++) for (let i = 0; i < n; i++) if (R() < 0.2) { const u = ((i + 0.5) / n - 0.5) * ww; g.push(part(new THREE.PlaneGeometry(ww / n - 1.1, 1.9), LAMP, { p: [u * c + t * (ww / 2 + 0.06), y + 2.2 + q * 3.7, -u * t + c * (ww / 2 + 0.06)], r: [0, a, 0], emit: 0.5 + R() * 1.6 })); } } g.push(part(box(ww + 1.6, 1.2, ww + 1.6), 0x2c3034, { p: [0, y + hh, 0] })); y += hh; }
+  g.push(part(cyl(0.15, 0.9, h * 0.16, 6), 0x2c3034, { p: [0, y + h * 0.08, 0] })); return join(g);
+}
+
+// ---------- the glass bridge ----------
+/** steelwork of a bridge along x (length L), deck top at y = 0, width W; the 12 glass panes are separate meshes */
+export function bridgeSteel(L: number, W: number) {
+  const g: G[] = [], V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), S = 0x9aa3a8, K = 0x3a4247; const n = 12, p = L / n;
+  for (const s of [-1, 1]) { const z = s * W / 2; g.push(part(box(L, 0.55, 0.4), S, { p: [0, -0.3, z] }), part(box(L, 0.4, 0.34), K, { p: [0, -3.1, z * 0.7] }), part(box(L, 0.1, 0.16), S, { p: [0, 1.15, z] }));
+    for (let i = 0; i < n * 2; i++) { const x0 = -L / 2 + i * p / 2, x1 = x0 + p / 2; g.push(i % 2 ? beam(V(x0, -3.1, z * 0.7), V(x1, -0.4, z), 0.2, K) : beam(V(x0, -0.4, z), V(x1, -3.1, z * 0.7), 0.2, K)); }
+    for (let i = 0; i <= n * 3; i++) g.push(part(box(0.07, 1.15, 0.07), S, { p: [-L / 2 + i * p / 3, 0.57, z] })); }
+  for (let i = 0; i <= n; i++) g.push(part(box(0.32, 0.4, W), S, { p: [-L / 2 + i * p, -0.25, 0] }), part(box(0.2, 0.2, W * 0.7), K, { p: [-L / 2 + i * p, -3.1, 0] }));
+  return join(g);
+}
+/** pylons + main cables + hangers, pylons at x = +-px */
+export function bridgeRig(L: number, W: number, px: number, h: number) {
+  const g: G[] = [], S = 0xb0b7ba, K = 0x4a5257, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z); const y = (x: number) => { const a = Math.abs(x); return a < px ? 3 + (h - 3) * Math.pow(a / px, 2) : h - (h - 1) * Math.pow((a - px) / (L / 2 - px), 0.8); };
+  for (const sx of [-1, 1]) { for (const s of [-1, 1]) { g.push(beam(V(sx * px, -34, s * (W / 2 + 1.7)), V(sx * px, h + 1.5, s * (W / 2 + 0.55)), 1.15, S), part(box(1.7, 1.0, 1.7), K, { p: [sx * px, h + 1.6, s * (W / 2 + 0.55)] }), part(new THREE.SphereGeometry(0.24, 8, 6), 0xff5030, { p: [sx * px, h + 2.4, s * (W / 2 + 0.55)], emit: 3 })); } for (const yy of [h - 1.2, h * 0.62, -4.2]) g.push(part(box(0.9, 1.0, W + 2.2), S, { p: [sx * px, yy, 0] })); }
+  for (const s of [-1, 1]) { const z = s * (W / 2 + 0.4), N = 60; for (let i = 0; i < N; i++) { const a = -L / 2 + i * L / N, b = a + L / N; g.push(beam(V(a, y(a), z), V(b, y(b), z), 0.3, 0xc4c9ca, true)); } for (let x = -L / 2 + 2.5; x < L / 2; x += 2.5) if (y(x) > 1.8) g.push(beam(V(x, 0, z), V(x, y(x), z), 0.06, 0xaeb4b6, true)); }
+  return join(g);
+}
