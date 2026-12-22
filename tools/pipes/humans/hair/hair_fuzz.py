@@ -1,0 +1,90 @@
+# Sparse short strand cards over scan hair (player David close-up: the scan surface has a hard outline, no loose fibres).
+# Each card = one thin ribbon (SEG segments) rooted on a hair face, combed along the surface away from a crown whorl,
+# tip lifted a little off the surface. Texture = procedural strand atlas (alpha), colour = scan texel under the root
+# in COLOR_0 (so tone follows the scan). Skin weights = nearest scan vertex. Cast shadows OFF (card shadows = black flakes).
+#   blender -b -P hair_fuzz.py -- IN.glb OUT.glb [MESH]
+# env: N cards, LEN/LENV m, WID m, LIFT tip lift m, SEG, EDGEB weight toward the silhouette from behind/above (0..1),
+#      TONE colour factor, ZMIN, WHORL "dy,dz" from head centre, SEED
+import bpy,sys,os,math,numpy as np,bmesh
+from mathutils import Vector
+from scipy.spatial import cKDTree
+a=sys.argv[sys.argv.index('--')+1:]; IN,OUT=a[0],a[1]; MESH=a[2] if len(a)>2 else 'david_scan'
+E=lambda k,d: float(os.environ.get(k,d)); rng=np.random.default_rng(int(E('SEED','5')))
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
+o=bpy.data.objects[MESH]; me=o.data; M=np.array(o.matrix_world); arm=o.find_armature()
+for old in [x for x in bpy.data.objects if x.name.startswith('hair_fuzz')]: bpy.data.objects.remove(old,do_unlink=True)
+X=np.array([v.co for v in me.vertices]); Xw=(np.c_[X,np.ones(len(X))]@M.T)[:,:3]
+hmi={i for i,m in enumerate(me.materials) if m and m.name.endswith('_hair')}
+F=[p for p in me.polygons if p.material_index in hmi and Xw[list(p.vertices)][:,2].mean()>E('ZMIN','1.585')]
+pc=np.array([Xw[list(p.vertices)].mean(0) for p in F]); ar=np.array([p.area for p in F])
+nr=np.array([(M[:3,:3]@np.array(p.normal)) for p in F]); nr/=np.linalg.norm(nr,axis=1)[:,None]
+H=Xw[[v for p in F for v in p.vertices]]; hc=np.array([H[:,0].mean(),H[:,1].mean(),np.percentile(H[:,2],5)])
+wy,wz=[float(x) for x in os.environ.get('WHORL','0.05,0.12').split(',')]; whorl=hc+np.array([0,wy,wz])
+# texture colour under each face
+mat=me.materials[next(iter(hmi))]; img=next(n for n in mat.node_tree.nodes if n.type=='TEX_IMAGE').image; W_,H_=img.size
+P=np.array(img.pixels[:],np.float32).reshape(H_,W_,4)[...,:3]; uvd=me.uv_layers.active.data
+uvc=np.array([np.mean([uvd[li].uv[:] for li in p.loop_indices],0) for p in F])
+tc=P[np.clip((uvc[:,1]*H_).astype(int),0,H_-1),np.clip((uvc[:,0]*W_).astype(int),0,W_-1)]
+# sampling: area-weighted, more where the surface faces sideways/up (silhouette from the game camera)
+up=np.clip(nr[:,2],0,1); side=1-np.abs(nr[:,2]); wgt=ar*(1+E('EDGEB','1.5')*np.maximum(up,side))
+wgt*= (tc.mean(1)>E('TMIN','0.12'))   # no fibres on dark holes/shadow texels
+N=int(E('N','6000')); pick=rng.choice(len(F),N,p=wgt/wgt.sum())
+bm=bmesh.new(); uvl=bm.loops.layers.uv.new('UVMap'); cl=bm.loops.layers.color.new('Color')
+SEG=int(E('SEG','3')); L0=E('LEN','0.011'); LV=E('LENV','0.4'); WD=E('WID','0.0012'); LIFT=E('LIFT','0.003'); TONE=E('TONE','0.95')
+NCOL=8   # atlas columns
+roots=[]
+for k,i in enumerate(pick):
+  p=F[i]; vs=Xw[list(p.vertices)]; b=rng.dirichlet((1,1,1))[:len(vs)] if len(vs)==3 else np.full(len(vs),1/len(vs))
+  r0=(vs*b[:,None]).sum(0); n=nr[i]
+  dv=r0-whorl; front=r0[1]<hc[1]-E('FRONTY','0.04')
+  if front: dv=np.array([0,1.0,0.6])   # front hair swept back/up off the forehead
+  t=dv-n*dv.dot(n); t/=max(np.linalg.norm(t),1e-6)
+  ang=rng.normal(0,0.35); bvec=np.cross(n,t); t=t*math.cos(ang)+bvec*math.sin(ang); bvec=np.cross(n,t)
+  L=L0*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*rng.uniform(0.9,1.08),0,1)
+  col=rng.integers(NCOL); lv=[]
+  for s in range(SEG+1):
+    f=s/SEG; pnt=r0+t*L*f+n*(0.0006+LIFT*f*f)-n*0.0004
+    w=WD*(1-0.6*f)
+    lv.append((bm.verts.new(Vector(pnt-bvec*w)),bm.verts.new(Vector(pnt+bvec*w)),f))
+  for s in range(SEG):
+    (a0,a1,f0),(b0,b1,f1)=lv[s],lv[s+1]
+    fc=bm.faces.new((a0,a1,b1,b0))
+    for l,(uu,vv) in zip(fc.loops,((0,f0),(1,f0),(1,f1),(0,f1))):
+      l[uvl].uv=((col+uu)/NCOL,vv); l[cl]=(c[0],c[1],c[2],1)
+  roots.append(r0)
+me2=bpy.data.meshes.new('hair_fuzz'); bm.to_mesh(me2); bm.free()
+ob=bpy.data.objects.new('hair_fuzz',me2); bpy.context.scene.collection.objects.link(ob)
+# strand atlas: per column a few fine strands, root opaque, tip fading
+AW,AH=NCOL*32,256; A=np.zeros((AH,AW,4),np.float32); A[...,:3]=1
+yy=np.arange(AH)[:,None]/AH
+for cI in range(NCOL):
+  for s_ in range(3):
+    x0=cI*32+rng.uniform(8,24); dx=rng.uniform(-5,5); wid=rng.uniform(1.0,1.8)
+    xs=x0+dx*yy[:,0]**1.5; xx=np.arange(AW)[None,:]
+    al=np.clip(1-np.abs(xx-xs[:,None])/wid,0,1)*(1-yy**2)[:,0][:,None]
+    A[...,3]=np.maximum(A[...,3],al)
+im=bpy.data.images.new('hair_fuzz_atlas',AW,AH,alpha=True); im.pixels[:]=A.ravel(); im.filepath_raw='/tmp/hair_fuzz_atlas.png'; im.file_format='PNG'; im.save(); im.pack()
+m=bpy.data.materials.new('hair_fuzz'); m.use_nodes=True; nt=m.node_tree; bs=nt.nodes['Principled BSDF']
+tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=im; vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Color'
+mu=nt.nodes.new('ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs['Factor'].default_value=1.0
+nt.links.new(tx.outputs['Color'],mu.inputs['A']); nt.links.new(vc.outputs['Color'],mu.inputs['B']); nt.links.new(mu.outputs['Result'],bs.inputs['Base Color'])
+nt.links.new(tx.outputs['Alpha'],bs.inputs['Alpha']); bs.inputs['Roughness'].default_value=E('ROUGH','0.6')
+for k_ in ('Specular IOR Level','Specular'):
+  if k_ in bs.inputs: bs.inputs[k_].default_value=E('SPEC','0.3')
+try: m.surface_render_method='DITHERED'
+except Exception: pass
+try: m.blend_method='CLIP'; m.alpha_threshold=0.35
+except Exception: pass
+m.use_backface_culling=False; ob.data.materials.append(m); ob.visible_shadow=False
+# skin: copy groups of the nearest scan vertex (per card root)
+kd=cKDTree(Xw); vg={g.index:g.name for g in o.vertex_groups}
+gw={}
+for v in me.vertices:
+  gw[v.index]=[(vg[g.group],g.weight) for g in v.groups]
+ve=np.array([v.co for v in me2.vertices]); _,nn=kd.query(ve)
+for vi,j in enumerate(nn):
+  for nm,w in gw[int(j)]:
+    g=ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm); g.add([vi],w,'REPLACE')
+ob.parent=arm; md=ob.modifiers.new('arm','ARMATURE'); md.object=arm
+print('FUZZ cards',N,'tris',len(me2.polygons)*2)
+bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_yup=True)
