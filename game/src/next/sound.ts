@@ -12,9 +12,9 @@ const POOLS = { crack: 4, body: 7, big: 9, debris: 6, gl_hit: 4, gl_brk: 4, meta
 type Pool = keyof typeof POOLS;
 /** the files are baked to equal phone loudness inside each pool (tools/audio/deadstill_sfx.py); these put the pools back in proportion */
 /** master gain with the look-ahead limiter in */
-const MASTER = 3.6;
+const MASTER = 5.5;
 /** the gate falling: its first blow, and the collapse that follows (the roar stays >= 3 dB under the blow) */
-const GATE_HIT = 0.9, GATE_ROAR = 0.15, GATE_RUMBLE = 0.07;
+const GATE_HIT = 0.7, GATE_ROAR = 0.11, GATE_RUMBLE = 0.05;
 const TRIM: Record<Pool, number> = { crack: 2.4, body: 2.2, big: 2.4, debris: 2, gl_hit: 1.7, gl_brk: 1.7, metal: 2.2, whoosh: 1.4 };
 type Clip = { b: AudioBuffer; on: number };
 type Opt = { vol: number; rate?: number; to?: AudioNode; wet?: number; pan?: number; lp?: number; hp?: number; bend?: number; dur?: number; att?: number };
@@ -63,8 +63,8 @@ export class Sound {
     // parallel drive: impacts get denser in the band a phone plays, not louder at the peak
     this.sceneLp = this.filter('lowpass', 16000, 0.5, this.glue); this.scene = this.gain(1, this.sceneLp); this.me = this.gain(1, this.glue);
     this.fx = this.gain(0.6, this.scene); { const ws = c.createWaveShaper(), pre = this.gain(1), hp = this.filter('highpass', 280, 0.7), lp = this.filter('lowpass', 5200, 0.7); const soft = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5 - 1) * 2; soft[i] = Math.tanh(1.6 * x) / 1.6; } ws.curve = soft; this.fx.connect(pre); pre.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(this.gain(0.2, this.scene)); }
-    this.smallDuck = this.gain(1, this.scene); this.small = this.gain(1, this.smallDuck); this.glass = this.gain(0.22, this.scene); this.mus = this.gain(0.28, this.glue); this.humBus = this.gain(1, this.glue);
-    this.worldDuck = this.gain(1, this.scene); this.world = this.gain(1.35, this.worldDuck);
+    this.smallDuck = this.gain(1, this.scene); this.small = this.gain(1, this.smallDuck); this.glass = this.gain(0.08, this.scene); this.mus = this.gain(0.28, this.glue); this.humBus = this.gain(1, this.glue);
+    this.worldDuck = this.gain(1, this.scene); this.world = this.gain(1.1, this.worldDuck);
     this.sub = this.gain(0.3, this.filter('lowpass', 140, 0.7, this.scene));
     // the valley answers: a short noise tail, kept out of the mud
     const ir = c.createBuffer(2, sr * 2.6, sr); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); let lp = 0; for (let i = 0; i < x.length; i++) { const t = i / sr; lp += (Math.random() * 2 - 1 - lp) * (0.5 * Math.exp(-t * 1.6) + 0.04); x[i] = lp * Math.exp(-t * 2.1) * (t < 0.05 ? 0 : 1); } }
@@ -122,10 +122,11 @@ export class Sound {
   // ---------- the cues ----------
   /** the world stops: a crack, everything pulled down like a tape stopping, a cold shimmer; perfect rings three bells */
   stopped(perfect = false) {
-    if (!this.c) return; const t = this.now, me = this.me, b = 0.42 * (perfect ? 0.6 : 1);   // a cue, not an event: 6 dB under round 3, well under the limiter, so it keeps its snap
-    if (!this.play('crack', t, { vol: 0.07 * b, rate: rnd(1.2, 1.5), hp: 1200, to: me })) this.burst(t, 0.18 * b, 0.05, 'highpass', 3200, 2000, 0.7, 1.4, 0, me);
+    if (!this.c) return; this.scene.gain.cancelScheduledValues(this.c.currentTime); this.scene.gain.setTargetAtTime(0.1, this.c.currentTime, 0.008); this.sceneLp.frequency.setTargetAtTime(500, this.c.currentTime, 0.008); this.shut = true;
+    const t = this.now, me = this.me, b = 0.15, a = 0.42 * 4;   // a: the attack (crack, thump, air), the same for a perfect stop; b: the body   // a cue, not an event: 6 dB under round 3, well under the limiter, so it keeps its snap
+    if (!this.play('crack', t, { vol: 0.07 * a * 0.6, rate: rnd(1.2, 1.5), hp: 1200, to: me })) this.burst(t, 0.18 * a, 0.05, 'highpass', 3200, 2000, 0.7, 1.4, 0, me);
     if (!this.play('body', t, { vol: 0.13 * b, rate: rnd(0.95, 1.1), bend: 0.22, dur: 0.38, lp: 3600, pan: 0, to: me })) { this.tone(t, 0.11 * b, 0.35, 330, 70, 'sawtooth', 0, me); this.burst(t, 0.18 * b, 0.3, 'bandpass', 2400, 260, 1.1, 1, 0, me); }
-    this.thump(t, 0.12 * b, 160, 30, 0.3, me, 0); this.burst(t + 0.02, 0.06 * b, 0.35, 'bandpass', 5200, 6800, 6, 1, 0, me);
+    this.thump(t, 0.12 * a, 160, 30, 0.3, me, 0); this.burst(t + 0.002, 0.6, 0.07, 'bandpass', 2600, 1800, 0.9, 0.7, 0, me); this.tone(t, 0.12, 0.08, 620, 240, 'square', 0, me, 0.002);   // a dense 70 ms thud in the band a phone plays (a square: weight without peak) this.burst(t + 0.02, 0.06 * b, 0.35, 'bandpass', 5200, 6800, 6, 1, 0, me);
     if (perfect) for (const [f, dl] of [[1174.7, 0.03], [1760, 0.09], [2349, 0.15], [3520, 0.21]]) this.tone(t + dl, f > 2000 ? 0.01 : 0.015, 0.45, f, f * 0.999, 'sine', 0, me, 0.003);   // three bells after the crack, not under it
   }
   /** out it goes: whip crack, a thump you hear as a punch, the air torn after it */
@@ -148,16 +149,17 @@ export class Sound {
     // so it gets a hero law: near counted as at least 0.75, almost no delay, the crack kept. Enemy and background blasts keep the full law
     const own = hero === undefined ? !gate && size >= 1.4 && t0 < this.heroUntil && far > 50 : hero && !gate; if (own) { if (hero === undefined) this.heroUntil = t0 + 0.4; this.bedHold = t0 + 0.15; }
     const stack = (size >= 2 || own) && t0 - this.lastBig < 0.08; if (size >= 2 || own) this.lastBig = t0;   // three blows in one frame (or crates landing together): one big hit and two smaller ones
-    const near = own ? Math.max(0.85, 1 / (1 + far / 160)) : 1 / (1 + far / 160), t = t0 + (own ? 0.02 : Math.min(0.12, far / 1400)), v = (own ? Math.min(0.37, 0.55 * Math.pow(size / 4, 0.6)) : Math.min(gate ? GATE_HIT : 0.28, Math.pow(size / 4, gate ? 1.5 : 2) * (gate ? 0.9 : 0.65))) * (0.04 + 0.96 * Math.pow(near, 1.6)) * (stack ? 0.25 : 1) * (size < 1.2 ? 8 : !own && !gate && size < 2 ? 0.7 : 1), lp = 1400 + 15000 * Math.pow(near, 1.6), wet = 0.12 + 0.5 * (1 - near), p = rnd(-0.35, 0.35);
+    const near = own ? Math.max(0.85, 1 / (1 + far / 160)) : 1 / (1 + far / 160), t = t0 + (own ? 0.02 : Math.min(0.12, far / 1400)), v = (own ? Math.min(size > 4.2 ? 0.22 : 0.31, 0.55 * Math.pow(size / 4, 0.6)) : Math.min(gate ? GATE_HIT : 0.06, Math.pow(size / 4, gate ? 1.5 : 2) * (gate ? 0.9 : 0.65))) * (0.04 + 0.96 * Math.pow(near, 1.6)) * (stack ? 0.25 : 1) * (size < 1.2 ? Math.min(8, 0.025 / Math.max(1e-4, Math.pow(size / 4, 2) * 0.65 * (0.04 + 0.96 * Math.pow(near, 1.6)))) : !own && !gate && size < 2 ? 0.7 : 1), lp = 1400 + 15000 * Math.pow(near, 1.6), wet = 0.12 + 0.5 * (1 - near), p = rnd(-0.35, 0.35);
     // each blast has its own fader: when the next big one lands, the last one's tail steps back so two never merge into one roar
     const bus = this.gain(1, size < 1.2 ? this.small : gate ? this.gateDrive() : this.fx), to = bus; if (size >= 2 && !stack) { if (this.prevBlast && t - this.prevBlastT > 0.15) { this.prevBlast.gain.cancelScheduledValues(t); this.prevBlast.gain.setTargetAtTime(0.25, t, 0.04); } this.prevBlast = bus; this.prevBlastT = t; }
     const r = (a: number, b: number) => Math.max(0.6, Math.min(1.35, rnd(a, b) * (1.1 - Math.min(size, 4) * 0.035)));
     let got = true;
     if (size >= 1.4 || near > 0.6) got = this.play('crack', t, { vol: v * (stack ? 0.5 : 1) * (gate ? 1.5 : size >= 3 ? 1.1 : 0.9) * Math.pow(near, size >= 3 ? 0.8 : 1.4), rate: r(0.85, 1.2), hp: 500, lp, wet: wet * 0.4, pan: p, to }) && got;
     if (!stack) got = this.play('body', t + (size >= 3 ? 0 : rnd(0, 0.008)), { vol: v * (size < 1.2 ? 0.75 : size >= 3 ? 0.4 : 0.75), rate: size < 1.2 ? rnd(1.1, 1.45) : r(0.88, 1.12), lp, wet, pan: p, to }) && got;
-    if (size >= 3 && !stack) got = this.play('big', t, { vol: v * 0.9, rate: r(0.88, 1.1), lp, wet, dur: gate ? 0.4 : undefined, pan: -p * 0.5, to }) && got;
+    if ((size >= 3 || (own && size >= 2.4)) && !stack) got = this.play('big', t, { vol: v * (size < 3 ? 0.5 : 0.9), rate: r(0.88, 1.1), lp, wet, dur: gate ? 0.3 : own ? 0.45 : undefined, pan: -p * 0.5, to }) && got;
     if (gate) { const cb = this.gain(1, this.fx); this.gateBus = cb; this.gateT = t; const k = GATE_ROAR;   // the collapse on its own clean bus: only the first blow is driven
-      this.play('big', t + 0.004, { vol: v * 0.7, rate: rnd(0.8, 0.9), lp, wet, dur: 0.35, pan: p, to });   // the blow ends by 0.4 s: the collapse (its own layers) is the tail   // a second take under the first blow: denser, not higher
+      this.play('big', t + 0.004, { vol: v * 0.7, rate: rnd(0.8, 0.9), lp, wet, dur: 0.28, pan: p, to });   // the blow ends by 0.4 s: the collapse (its own layers) is the tail   // a second take under the first blow: denser, not higher
+      this.burst(t + 0.03, 1.8, 0.24, 'bandpass', 1800, 700, 0.6, 0.8, 0.15, to, p);   // the blow holds for a third of a second: no hole before the collapse
       this.play('big', t + 0.33, { vol: 1.0 * k, att: 0.12, rate: rnd(0.9, 0.96), wet: 0.7, pan: p, to: cb }); this.play('body', t + 0.36, { vol: 1.2 * k, att: 0.1, rate: rnd(0.85, 0.95), wet: 0.6, pan: -p, to: cb }); this.play('big', t + 0.6, { vol: 0.6 * k, att: 0.2, rate: rnd(0.8, 0.86), lp: lp * 0.7, wet: 0.8, pan: -p, to: cb }); this.thump(t + 0.33, 0.7 * k, 80, 20, 2.2, cb, 1.4); this.burst(t + 0.33, 0.5 * k, 2.4, 'bandpass', 1600, 300, 0.6, 0.6, 0.8, cb);
       { const c = this.c, n = c.createBufferSource(), f = this.filter('bandpass', 1400, 0.5), g = c.createGain(); n.buffer = this.noise; n.playbackRate.value = 0.7; g.gain.setValueAtTime(0, t + 0.1); g.gain.linearRampToValueAtTime(GATE_RUMBLE, t + 0.45); g.gain.setTargetAtTime(0, t + 1.4, 0.5); /* a sustained roar, flat and under the blow */ f.frequency.setValueAtTime(2200, t + 0.1); f.frequency.exponentialRampToValueAtTime(500, t + 2.6); n.connect(f); f.connect(g); g.connect(cb); g.connect(this.gain(0.5, this.room)); n.start(t + 0.1, Math.random()); n.stop(t + 3.2); } }   // the wall's roar: dense, in the band a phone plays, swelling in   // and then it comes down: a roar that swells in (no second crack) and a long rumble
     if (size >= 1.4) this.burst(t + 0.002, v * 0.2 * Math.pow(near, 1.5), 0.1 + size * 0.03, 'bandpass', rnd(3000, 4200), rnd(1300, 1800), 0.9, rnd(0.9, 1.2), wet * 0.6, to, p);   // the air tearing: 1.5-5 kHz, what a phone speaker shouts best
@@ -170,26 +172,26 @@ export class Sound {
   /** iron that did not give */
   clang() {
     if (!this.c) return; const t = this.now + 0.25, r = rnd(0.9, 1.1), p = rnd(-0.2, 0.2);
-    const got = this.play('metal', t, { vol: 0.075, rate: r, wet: 0.7, pan: p }); this.play('metal', t + rnd(0, 0.01), { vol: 0.065, rate: r * rnd(0.85, 1), wet: 0.5, pan: -p });
-    for (const [f, vv, d] of [[467, 0.12, 0.8], [743, 0.1, 0.7], [1190, 0.08, 0.5], [1870, 0.05, 0.35]]) this.tone(t, got ? vv * 0.06 : vv * 0.42, d * rnd(0.8, 1.1), f * r * rnd(0.98, 1.02), f * r * 0.995, 'triangle', 0.6);
-    this.burst(t, 0.04, 0.05, 'highpass', 2600, 1600, 0.8, 1.4, 0.4); this.thump(t, 0.14, 150, 70, 0.3);
+    const got = this.play('metal', t, { vol: 0.03, rate: r, wet: 0.7, pan: p }); this.play('metal', t + rnd(0, 0.01), { vol: 0.025, rate: r * rnd(0.85, 1), wet: 0.5, pan: -p });
+    for (const [f, vv, d] of [[467, 0.12, 0.8], [743, 0.1, 0.7], [1190, 0.08, 0.5], [1870, 0.05, 0.35]]) this.tone(t, got ? vv * 0.03 : vv * 0.21, d * rnd(0.8, 1.1), f * r * rnd(0.98, 1.02), f * r * 0.995, 'triangle', 0.6);
+    this.burst(t, 0.02, 0.05, 'highpass', 2600, 1600, 0.8, 1.4, 0.4); this.thump(t, 0.07, 150, 70, 0.3);
   }
   pane(broke: boolean) {
     if (!this.c) return; const t0 = this.now; if (t0 - this.lastPane < 0.06) return; this.lastPane = t0; const p = rnd(-0.4, 0.4), t = t0 + (t0 - this.lastBig < 0.06 ? rnd(0.02, 0.04) : 0);   // glass lands just after a blast's crack, not under it
-    const under = t0 - this.lastBig < 0.5 ? 0.6 : 1;   // under a big blast the glass steps back a little, never more
+    const under = t0 - this.lastBig < 0.5 || t0 - this.lastShot < 0.5 ? 0.25 : 1;   // under a big blast the glass steps back a little, never more
     const got = this.play(broke ? 'gl_brk' : 'gl_hit', t, { vol: (broke ? 0.8 : 0.55) * under, rate: rnd(0.88, 1.15), wet: 0.4, pan: p, to: this.glass });
-    if (broke) { this.play('gl_brk', t + rnd(0.12, 0.3), { vol: 0.35, rate: rnd(0.9, 1.2), wet: 0.5, pan: rnd(-0.6, 0.6), to: this.glass }); this.play('gl_hit', t, { vol: 0.4, rate: rnd(0.8, 1), pan: p, to: this.glass }); this.play('debris', t + 0.01, { vol: 0.25, rate: rnd(1.3, 1.6), hp: 600, pan: p, to: this.glass }); }
+    if (broke) { this.play('gl_brk', t + rnd(0.12, 0.3), { vol: 0.35 * under, rate: rnd(0.9, 1.2), wet: 0.5, pan: rnd(-0.6, 0.6), to: this.glass }); this.play('gl_hit', t, { vol: 0.4 * under, rate: rnd(0.8, 1), pan: p, to: this.glass }); this.play('debris', t + 0.01, { vol: 0.25 * under, rate: rnd(1.3, 1.6), hp: 600, pan: p, to: this.glass }); }
     for (let i = 0; i < (got ? (broke ? 4 : 1) : broke ? 12 : 3); i++) { const f = 2100 + Math.random() * 4200; this.tone(t + Math.random() * (broke ? 0.35 : 0.05), got ? 0.04 : 0.06, 0.09 + Math.random() * 0.3, f, f * 0.97, 'sine', 0.5, this.glass); }
     if (!got) this.burst(t, broke ? 0.45 : 0.16, broke ? 0.4 : 0.09, 'highpass', 3600, 2600, 0.6, 1.8, 0.5, this.glass);
   }
   end(won: boolean) {
     if (!this.c) return; const t = this.now + (won ? 1.2 : 0.5);
-    if (this.gateBus && t - this.gateT < 4) { this.gateBus.gain.cancelScheduledValues(t - 0.04); this.gateBus.gain.setTargetAtTime(0.5, t - 0.04, 0.02); }   // the gate's roar steps aside for the stab
+    if (this.gateBus && t - this.gateT < 4) { this.gateBus.gain.cancelScheduledValues(t - 0.04); this.gateBus.gain.setTargetAtTime(0.25, t - 0.04, 0.02); }   // the gate's roar steps aside for the stab
     const ch = won ? [73.4, 110, 146.8, 185, 220, 293.7, 370] : [146.8, 174.6, 220, 293.7];
-    ch.forEach((f, i) => { const c = this.c!, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 900, 0.7, g); o.type = o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.004; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + (won ? 0.25 : 1)); g.gain.setTargetAtTime(0, t + 2.6, 1.0); lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(won ? 2800 : 1500, t + 0.9 + i * 0.06); lp.frequency.exponentialRampToValueAtTime(won ? 700 : 500, t + 5); o.connect(lp); o2.connect(lp); g.connect(this.mus); g.connect(this.gain(0.6, this.room)); o.start(t); o2.start(t); o.stop(t + 7); o2.stop(t + 7); });
+    ch.forEach((f, i) => { const c = this.c!, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 900, 0.7, g); o.type = o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.004; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.025, t + (won ? 0.25 : 1)); g.gain.setValueAtTime(0.025, t + 2.4); g.gain.linearRampToValueAtTime(0.06, t + 3.6); g.gain.setTargetAtTime(0, t + 4.2, 1.0);   /* the pad stays under the stab, then swells */ lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(won ? 2800 : 1500, t + 0.9 + i * 0.06); lp.frequency.exponentialRampToValueAtTime(won ? 700 : 500, t + 5); o.connect(lp); o2.connect(lp); g.connect(this.mus); g.connect(this.gain(0.6, this.room)); o.start(t); o2.start(t); o.stop(t + 7); o2.stop(t + 7); });
     // the stab that speaks at once on a phone: brassy saws an octave up, the filter snapping open then closing, and a struck tone
-    for (const f of (won ? [146.8, 220, 293.7, 370] : [293.7, 349.2, 440])) { const c = this.c, o = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 3200, 1.2, g); o.type = 'sawtooth'; o.frequency.value = f * rnd(0.998, 1.002); lp.frequency.setValueAtTime(won ? 3400 : 2400, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.6); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.015); g.gain.exponentialRampToValueAtTime(0.028, t + 0.5); g.gain.setTargetAtTime(0, t + 1.2, 0.4); o.connect(lp); g.connect(this.mus); g.connect(this.gain(0.4, this.room)); o.start(t); o.stop(t + 3);
-      this.tone(t, 0.05, 1.1, f * 4, f * 4 * 0.999, 'triangle', 0.4, this.mus, 0.002); }
+    for (const f of (won ? [293.7, 440, 587.3, 740] : [293.7, 349.2, 440])) { const c = this.c, o = c.createOscillator(), g = c.createGain(), lp = this.filter('lowpass', 3200, 1.2, g); o.type = 'sawtooth'; o.frequency.value = f * rnd(0.998, 1.002); lp.frequency.setValueAtTime(won ? 3400 : 2400, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.6); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.02, t + 0.4); g.gain.setTargetAtTime(0, t + 0.5, 0.15); o.connect(lp); g.connect(this.mus); g.connect(this.gain(0.4, this.room)); o.start(t); o.stop(t + 3);
+      this.tone(t, 0.05, 0.5, f * 4, f * 4 * 0.999, 'triangle', 0.4, this.mus, 0.002); }
     this.play('metal', t, { vol: won ? 0.25 : 0.18, rate: won ? 1.1 : 0.8, hp: won ? 0 : 350, wet: 0.6, to: this.mus });
     this.thump(t, won ? 0.35 : 0.18, won ? 90 : 70, 36, 1.2, this.mus);   // bass a phone cannot play: kept small
   }
@@ -198,10 +200,10 @@ export class Sound {
     const c = this.c; if (!c) return; const t = c.currentTime, held = !!s.stroke?.src || s.pending;
     this.master.gain.setTargetAtTime(this.muted ? 0 : this.lim ? MASTER : 1.4, t, 0.05);   // the fallback chain (no worklet) squashes: it runs 5 dB lower
     if (held !== this.shut) { this.shut = held; this.scene.gain.cancelScheduledValues(t); this.scene.gain.setTargetAtTime(held ? 0.1 : 1, t, held ? 0.012 : 0.08); this.sceneLp.frequency.cancelScheduledValues(t); this.sceneLp.frequency.setTargetAtTime(held ? 500 : 16000, t, held ? 0.012 : 0.1); }
-    let tr = 0, je = 0; for (const b of s.bodies) { if (b.v.lengthSq() < 9) continue; const d = 1 / (1 + Math.pow(Math.max(0, -b.p.z) / 70, 2)); if (b.kind === 'train') tr = Math.max(tr, d); if (b.kind === 'jet' || b.kind === 'tower' || b.kind === 'ball') je = Math.max(je, d * (b.kind === 'ball' ? 0.35 : b.kind === 'tower' ? 0.45 : 1)); }
+    let tr = 0, je = 0; for (const b of s.bodies) { if (b.v.lengthSq() < 9) continue; const d = 1 / (1 + Math.pow(Math.max(0, -b.p.z) / 70, 2)); if (b.kind === 'train') tr = Math.max(tr, d); if (b.kind === 'jet' || b.kind === 'tower' || b.kind === 'ball') je = Math.max(je, d * (b.kind === 'ball' ? 0.35 : b.kind === 'tower' ? 0.15 : 1)); }
     if (t < this.bedHold) { tr = Math.max(tr, this.lastTr); je = Math.max(je, this.lastJe); } else { this.lastTr = tr; this.lastJe = je; }   // a thing that hits keeps its sound 150 ms into the blast, then fades
-    this.train.g.gain.setTargetAtTime(tr * 0.24, t, 0.08); this.train.f.frequency.setTargetAtTime(300 + tr * 1500, t, 0.1); this.train.lfo.frequency.setTargetAtTime(3 + tr * 5, t, 0.2);
-    this.jet.g.gain.setTargetAtTime(je * 0.18, t, 0.05); this.jet.f.frequency.setTargetAtTime(600 + je * 1900, t, 0.05); this.jet.whine.frequency.setTargetAtTime(1100 + je * 900, t, 0.08);
+    this.train.g.gain.setTargetAtTime(tr * 0.13, t, 0.08); this.train.f.frequency.setTargetAtTime(300 + tr * 1500, t, 0.1); this.train.lfo.frequency.setTargetAtTime(3 + tr * 5, t, 0.2);
+    this.jet.g.gain.setTargetAtTime(je * 0.14, t, 0.05); this.jet.f.frequency.setTargetAtTime(600 + je * 1900, t, 0.05); this.jet.whine.frequency.setTargetAtTime(1100 + je * 900, t, 0.08);
     const q = s.stroke?.src ? s.charge : 0, late = q ? Math.max(0, (0.6 - q) / 0.6) : 0, run = q ? Math.max(0, (0.57 - q) / 0.57) : 0; this.tick.gain.setTargetAtTime(q ? 0.005 + run * 0.025 : 0, t, 0.05); this.tickLfo.frequency.setTargetAtTime(q ? 6 + run * 10 : 6, t, 0.05); this.hum.g.gain.setTargetAtTime(late * 0.012, t, 0.08); this.hum.o.frequency.setTargetAtTime(392 + late * 60, t, 0.1); this.hum.air.frequency.setTargetAtTime(3200 + late * 1600, t, 0.1);
   }
 }

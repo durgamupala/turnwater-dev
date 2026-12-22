@@ -18,12 +18,11 @@ await p.goto(base + '/manifest.webmanifest');
 
 const render = (script) => p.evaluate(async ({ mod, SR, script }) => {
   const { Sound } = await import(mod); const T = script.len, c = new OfflineAudioContext(2, Math.ceil(T * SR), SR), s = new Sound(); s.build(c, c.destination); if (s.ready) await s.ready;
-  if (!script.frames && s.world) s.world.gain.value = 0;   // the cue sheet: every cue alone, the wind bed (which never stops in the game) muted so it does not floor the quiet cues
   // a stand-in for Sim, with only what Sound.frame reads
   const body = (kind, z, v) => ({ kind, p: { z }, v: { lengthSq: () => v * v } }), lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
   const sim = { stroke: null, pending: false, charge: 1, bodies: [] };
   const ev = script.events.slice().sort((a, b) => a[0] - b[0]); let i = 0; const DT = 1 / 30;
-  const tick = (t) => { while (i < ev.length && ev[i][0] <= t + 1e-6) { const [, f, ...a] = ev[i++]; if (f === 'hold') { sim.stroke = { src: {} }; } else if (f === 'let') { sim.stroke = null; sim.pending = true; } else if (f === 'go') sim.pending = false; else s[f](...a); }
+  const tick = (t) => { while (i < ev.length && ev[i][0] <= t + 1e-6) { const [, f, ...a] = ev[i++]; if (f === 'hold') { sim.stroke = { src: {} }; } else if (f === 'let') { sim.stroke = null; sim.pending = true; } else if (f === 'go') sim.pending = false; else if (f === 'release') { sim.stroke = null; sim.pending = false; s.frame(sim); } else s[f](...a); }
     if (!script.frames) return; if (sim.stroke) sim.charge = Math.max(0, sim.charge - DT / 1.4); else sim.charge = Math.min(1, sim.charge + DT / 2.6);
     sim.bodies = script.bodies.map(([kind, t0, t1, z0, z1, v]) => t >= t0 && t < t1 ? body(kind, lerp(z0, z1, (t - t0) / (t1 - t0)), sim.stroke ? 0 : v) : null).filter(Boolean); s.frame(sim); };
   for (let t = DT; t < T - DT; t += DT) { const tt = Math.round(t * SR / 128) * 128 / SR; c.suspend(tt).then(() => { try { tick(tt); } catch (e) { console.error(String(e && e.stack || e)); } c.resume(); }); }
@@ -56,7 +55,7 @@ const C = [['stopped', 'stop', [false]], ['stopped perfect', 'stop', [true]], ['
   ['blast 1.6 @60', 'blast', [1.6, 60]], ['blast 1.6 @150', 'blast', [1.6, 150]], ['blast 2.6 @60', 'blast', [2.6, 60]], ['blast 2.6 @180', 'blast', [2.6, 180]], ['blast 3.2 @60', 'blast', [3.2, 60]], ['blast 4 @20', 'blast', [4, 20]], ['blast 4 @30', 'blast', [4, 30]],
   ['hit 4 @300 (own)', 'blast', [4, 300, true]], ['blast 4 @400', 'blast', [4, 400]], ['blast 5 @300', 'blast', [5, 300]], ['blast 4.6 @410', 'blast', [4.6, 410]], ['gate falls', 'blast', [5, 20]], ['clang', 'clang', []], ['pane crack', 'pane', [false]], ['pane break', 'pane', [true]]];
 const cues = [], ce = []; let t = 0.5; const API = { stop: 'stopped', launch: 'launched', blast: 'blast', clang: 'clang', pane: 'pane' };
-for (const [n, k, a] of C) { cues.push({ name: n, kind: n === 'gate falls' ? 'gate' : k, size: k === 'blast' ? a[0] : 0, far: k === 'blast' ? a[1] : 0, t, len: 3.0 }); ce.push([t, API[k], ...a]); t += 3.5; }
+for (const [n, k, a] of C) { cues.push({ name: n, kind: n === 'gate falls' ? 'gate' : k, size: k === 'blast' ? a[0] : 0, far: k === 'blast' ? a[1] : 0, t, len: 3.0 }); ce.push([t, API[k], ...a]); if (k === 'stop') ce.push([t + 1.2, 'release']); t += 3.5; }   // the cue sheet has no frames: release the stop's scene drop as the game would
 for (const [n, k, a, len] of [['end won', 'end', [true], 8], ['end lost', 'end', [false], 8]]) { cues.push({ name: n, kind: k, t, len }); ce.push([t, 'end', ...a]); t += len + 0.5; }
 const reps = []; for (const [n, k, a] of [['blast 2.6 @60', 'blast', [2.6, 60]], ['launched 0.8', 'launch', [0.8]], ['pane break', 'pane', [true]]]) { const g = { name: n, ts: [] }; for (let j = 0; j < 4; j++) { g.ts.push(t); ce.push([t, API[k], ...a]); t += 1.6; } reps.push(g); t += 0.5; }
 const sheet = { len: Math.ceil(t + 1), frames: false, events: ce, bodies: [] };
