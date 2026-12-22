@@ -309,6 +309,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modern.py'))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'camp.py')).read())   # CAMP_RECIPES: the era I camp family (hearth, food, flint, beads)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rooms.py')).read())   # ROOM_RECIPES: items the buildings' room kits ask for (workbench, ward bed, waiting seats)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'decor.py')).read())   # decor (13 Dec, buildings: rooms read empty): plants, vases, books, fruit bowl, cushions, clocks
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cover.py')).read())   # COVER_RECIPES: Highward sky-deck fight cover (22 Dec)
 
 if RECIPE in MODERN_RECIPES:
   MODERN_RECIPES[RECIPE]()
@@ -316,6 +317,8 @@ elif RECIPE in CAMP_RECIPES:
   CAMP_RECIPES[RECIPE]()
 elif RECIPE in ROOM_RECIPES:
   ROOM_RECIPES[RECIPE]()
+elif RECIPE in COVER_RECIPES:
+  COVER_RECIPES[RECIPE]()
 
 elif RECIPE == 'log_stool':
   # era I seat (13 Dec owner "Rethink fully": the old chopped-top round read as a tree stump in the ground). A log
