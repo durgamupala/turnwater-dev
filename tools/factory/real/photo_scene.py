@@ -6,6 +6,9 @@ stones, a sky photo for light, then a real camera (lens, focus, exposure, film c
 Keys (all optional): hdri, sky_rot, ground, ground_m (tile size), ground_disp (m), az, dist, eye, look [x,y,z] in subject space,
 lens, fstop, ev, w, h, spp, threads, seed, sink (m), cover [[asset, plants per m2, scale, 1 for the dry colour], ...], reach (m of 3D ground behind the subject before the sky photo's own land takes over), lush (0 patchy .. .6 full cover), clear (m kept free round
 the subject), wear_path (bare strip in front of the subject, m wide), tilt, raw (skip the camera finish), blend (save .blend).
+
+photo_ground (true, or just give "place":"orchard"): the sky photo's own ground is the ground. See photo_ground.py for the
+PLACES table and the extra keys (view, grass, litter, soil, ...). `photo_scene.py list` prints the table.
 """
 import json, math, os, random, sys
 import bpy
@@ -21,7 +24,7 @@ DEF = dict(hdri='dry_orchard_meadow', sky_rot=0, sky_res='8k', ground='forrest_g
            cover=[['grass_bermuda_01', 120., 1.3], ['grass_medium_01', 14., .8], ['grass_medium_01', 14., .9, 1], ['grass_medium_02', 6., .8],
                   ['weed_plant_02', 1., 1.], ['dandelion_01', .5, 1.]],
            reach=9.,
-           lush=.3, clear=.05, wear_path=0., tilt=0., raw=False, blend=None)
+           lush=.3, clear=.05, wear_path=0., tilt=0., raw=False, blend=None, photo_ground=False, place=None)
 
 
 def load(path):
@@ -223,6 +226,9 @@ def scatter(c, g, low, cam, look, half, rng):
 
 def main(glb, out, over):
     c = {**DEF, **over}
+    if c['photo_ground'] or c['place']:
+        import photo_ground
+        return photo_ground.shoot(glb, out, over, DEF, load, drop_lods, world_points)
     rng = random.Random(c['seed'])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
@@ -294,4 +300,7 @@ def main(glb, out, over):
 
 
 if __name__ == '__main__':
+    if 'list' in sys.argv[1:2]:
+        import photo_ground
+        sys.exit(photo_ground.show_places())
     main(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else {})
