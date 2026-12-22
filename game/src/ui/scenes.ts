@@ -3,9 +3,9 @@
 export interface Scene { q: string; kicker: string; name: string; line: string; tips: string[]; tap?: string; drag?: string; hints: ('move' | 'look' | 'hold' | 'echo' | 'drag' | 'tap')[] }
 export const SCENES: Record<string, Scene> = {
   highward: { q: 'view=highward', kicker: 'Prologue', name: 'The Unmaking of Highward',
-    line: 'A sky-city two kilometres up is coming apart, newest things first. Hold time to stop the cut.',
-    tips: ['Walk the glass bridge. When things start to unmake, press and hold HOLD to stop the cut.', 'Highward was built on everything Veyra ever invented. Watch what goes first.', 'Holding time costs nothing. Letting go is the hard part.'],
-    hints: ['move', 'look', 'hold'] },
+    line: 'A sky-city two kilometres up is coming apart, and the people he unmade are coming for you.',
+    tips: ['DODGE as an enemy turns orange, then STRIKE. FREEZE one and your next hit shatters it.', 'FREEZE stops more than the Hollow. Look up.', 'If you fall, time loops back and your last life fights beside you.'],
+    hints: ['move', 'look'] },
   f1: { q: 'view=world&ch=f1&time=night&echo=0', kicker: 'Rift 1', name: 'The Hollow Night',
     line: 'The Unturner\u2019s Hollow are coming for the band\u2019s only fire. Fight them with time.',
     tips: ['STRIKE with the axe. FREEZE stops one Hollow for 3 seconds: hit it then and it shatters.', 'REWIND pulls you back 4 seconds, once per life. If you fall, time loops and your last life fights beside you.', 'Snatchers ignore you and run for the fire. Stop them before they reach the trees.'],

@@ -84,8 +84,9 @@ export class DeckArena implements Arena {
     this.spawns = [this.W(6, -36.5), this.W(35, -31), this.W(16, -45.5), this.W(33, -15)];
     this.tramAt = this.W(31, -22);
     // where his cut will land: a wedge of hot light on the glass, filling as he winds up
-    this.wedgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.wedge = new THREE.Mesh(new THREE.RingGeometry(0.5, FOE_REACH, 24, 1, -0.75, 1.5).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), this.wedgeMat); this.wedge.visible = false;
+    this.wedgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    this.wedge = new THREE.Mesh(new THREE.RingGeometry(0.5, FOE_REACH, 24, 10, -0.75, 1.5).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), this.wedgeMat); this.wedge.visible = false;
+    { const g = this.wedge.geometry, p = g.getAttribute('position'), c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.fill(0.08 + 0.92 * Math.pow(Math.hypot(p.getX(i), p.getZ(i)) / FOE_REACH, 5), i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }   // bright at the edge of his reach
     Object.assign(this.chip.style, { position: 'fixed', left: '0', top: '0', transform: 'translate(-50%,-50%)', color: '#fff', font: '800 13px system-ui', letterSpacing: '.06em', textAlign: 'center', textShadow: '0 1px 5px #000, 0 0 12px #000', pointerEvents: 'none', zIndex: '5', display: 'none', whiteSpace: 'nowrap' });
     document.body.append(this.chip);
   }
@@ -260,7 +261,7 @@ export class DeckArena implements Arena {
     const n = this.tramNode; if (!n?.children.length) return;
     if (!this.iceMats) { this.iceMats = []; n.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of (Array.isArray(m) ? m : m ? [m] : []) as THREE.MeshStandardMaterial[]) if (x.isMeshStandardMaterial && !x.emissiveMap && !this.iceMats!.includes(x)) this.iceMats!.push(x); }); }
     const on = this.tram === 'held' || this.tram === 'clear', flick = this.tram === 'held' && this.hold < 2.5 ? 0.55 + 0.45 * Math.sin(this.hold * 22) : 1; this.ice += ((on ? 1 : 0) - this.ice) * Math.min(1, dt * 9);
-    const k = this.ice * flick * Math.pow(2, -(this.o.ev?.() ?? 0)); for (const m of this.iceMats) m.emissive.setRGB(0.07 * k, 0.16 * k, 0.34 * k);
+    const k = this.ice * flick * Math.pow(2, -(this.o.ev?.() ?? 0)); for (const m of this.iceMats) m.emissive.setRGB(0.035 * k, 0.08 * k, 0.18 * k);
   }
   /** a tag on the falling tram (or its edge of the screen): what it needs and how long you have */
   private drawChip(f: FightChapter) {
