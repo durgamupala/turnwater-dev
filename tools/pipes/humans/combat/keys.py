@@ -1,0 +1,108 @@
+"""Hand-keyed fight moves: a few body channels, keyed over time and solved with two-bone IK, feet pinned in the world.
+Body frame: +Z forward, +X the fighter's left. The root's own path is kept apart, so the clip plays in place and the game (or a curve) moves him."""
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from rig import *; from hand import aim_hand
+FPS = 60; X, Y, Z = np.eye(3)
+READY = dict(pel=(0, .845, -.02), pyaw=-12, ppitch=5, proll=0, pitch=12, yaw=-8, roll=0, look=(0, -.05, 1),
+             bl=(.165, 0, .24), br=(-.19, 0, -.10), yl=6, yr=-30, hl_l=0, hl_r=6,           # balls of the feet, toe yaw, heel lift
+             hr=(-.12, -.34, .19), er=(-.7, -.5, -1.), nr=(.85, -.5, -.1), sw=0, cock=12,         # weapon hand from the shoulder, elbow pole, palm, swing palm weight, wrist
+             hl=(-.08, -.22, .29), el=(1., -.6, -.5), nl=(-.75, -.45, -.3), shr=0, shl=0)
+def tracks(keys):
+    """{channel: {time: value}} -> channel functions; a channel without keys holds its Ready value"""
+    F = {}
+    for c, v0 in READY.items():
+        k = keys.get(c)
+        if not k: F[c] = lambda t, v=np.asarray(v0, float): v
+        else:
+            ts = sorted(k); V = np.array([np.asarray(READY[c] if k[t] is None else k[t], float) for t in ts]); F[c] = PchipInterpolator(ts, V) if len(ts) > 1 else (lambda t, v=V[0]: v)
+            if len(ts) > 1: F[c] = (lambda f, a, b: lambda t: f(np.clip(t, a, b)))(F[c], ts[0], ts[-1])
+    return F
+def build(sk, F, t, root=(0, 0)):
+    v = {c: f(t) for c, f in F.items()}; p = Pose(sk); r = np.array([root[0], 0, root[1]]); p.pelvis(v['pel'] - r)
+    p.turn('pelvis', X, v['ppitch']); p.turn('pelvis', Z, v['proll']); p.turn('pelvis', Y, v['pyaw'])
+    for b, w in (('spine_01', .28), ('spine_02', .36), ('spine_03', .36)):
+        f = p.g(b) @ sk.G0[sk.ix[b]].T; p.turn(b, f @ X, v['pitch'] * w); p.turn(b, f @ Z, v['roll'] * w); p.turn(b, Y, v['yaw'] * w)
+    for s, sg in (('l', 1), ('r', -1)):
+        y, a = np.radians(v['y' + s]), np.radians(v['hl_' + s]); R = (Rot.from_euler('y', y) * Rot.from_euler('x', a)).as_matrix(); i, j = sk.ix['foot_' + s], sk.ix['ball_' + s]
+        ball = v['b' + s] - r + [0, sk.P0[j, 1], 0]; ank = ball + R @ (sk.P0[i] - sk.P0[j]); h = p.p('thigh_' + s); d = ank - h; L = .868
+        if np.linalg.norm(d) > L: ank = h + d / np.linalg.norm(d) * L
+        tf = Rot.from_euler('y', y * .8 + np.radians(v['pyaw']) * .2).as_matrix(); p.ik('thigh_' + s, 'calf_' + s, 'foot_' + s, ank, tf @ np.array([sg * .10, 0, 1.]), keep=False).square('thigh_' + s, 'calf_' + s, 'foot_' + s)
+        p.set_g('foot_' + s, R @ sk.G0[i]); p.set_g('ball_' + s, Rot.from_euler('y', y).as_matrix() @ Rot.from_euler('x', a * .25).as_matrix() @ sk.G0[j])
+    C = p.g('spine_03') @ sk.G0[sk.ix['spine_03']].T
+    for s, sg in (('r', -1), ('l', 1)):
+        p.turn('clavicle_' + s, C @ Z, sg * (-7 + v['sh' + s])); p.ik('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, p.p('upperarm_' + s) + C @ v['h' + s], C @ v['e' + s], keep=False).square('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s)
+        e = p.p('hand_' + s) - p.p('lowerarm_' + s); e /= np.linalg.norm(e); n = C @ v['n' + s]
+        if s == 'r':
+            n = n / np.linalg.norm(n) * (1 - v['sw']) + np.cross(C @ X, e) * v['sw']; n = n - n @ e * e; ax = np.cross(e, n); e = Rot.from_rotvec(ax / np.linalg.norm(ax) * np.radians(v['cock'])).apply(e)
+        aim_hand(p, s, e, n)
+    d = v['look'] / np.linalg.norm(v['look'])
+    for b, w in (('neck_01', .5), ('Head', 1.)): f = p.g(b) @ sk.G0[sk.ix[b]].T @ Z; p.rot(b, between(f, d), w)
+    return p
+def swing_foot(a, b, t0, t1, h, n=5):
+    """keys for a foot that leaves a at t0 and lands on b at t1"""
+    a, b = np.asarray(a, float), np.asarray(b, float); o = {}
+    for i in range(n + 1): u = i / n; o[round(t0 + (t1 - t0) * u, 4)] = a + (b - a) * (u * u * (3 - 2 * u)) + [0, h * np.sin(np.pi * u) ** 1.2, 0]
+    return o
+def play(sk, keys, dur, root=None):
+    T = np.arange(int(round(dur * FPS)) + 1) / FPS; F = tracks(keys); P = np.array([root(t) for t in T]) if root else np.zeros((len(T), 2)); return T, [build(sk, F, t, r) for t, r in zip(T, P)], P
+BL, BR = np.array(READY['bl']), np.array(READY['br'])
+
+def chop():
+    """raise behind the head, straight down to the waist at 0.14 s, short recovery; the lead foot stamps half a step"""
+    st = BL + [0, 0, .15]
+    return dict(
+        hr={0: None, .03: (-.13, -.03, .27), .06: (.03, .25, -.01), .085: (.04, .37, .13), .11: (.05, .26, .36), .14: (.08, -.14, .44), .18: (.03, -.19, .43), .26: (.01, -.20, .42), .42: (-.04, -.28, .28), .60: None},
+        er={0: None, .06: (-.40, .4, 1.), .11: (-.8, .2, .1), .14: (-.9, -.5, -.3), .26: (-1., -.2, -.6), .60: None}, sw={0: 0, .06: 1, .26: 1, .55: 0}, cock={0: 12, .06: -34, .10: -28, .14: 12, .18: 20, .60: 12}, shr={0: 0, .07: -22, .14: 0},
+        hl={0: None, .06: (.0, -.16, .34), .14: (.17, -.28, .20), .20: (.24, -.31, .12), .38: (.12, -.30, .20), .60: None}, el={0: None, .14: (.9, -.3, -1.), .38: (.9, -.4, -1.), .60: None},
+        pitch={0: 12, .06: -10, .10: 4, .14: 28, .20: 38, .28: 36, .60: 12}, yaw={0: -8, .06: -24, .14: 8, .20: 16, .60: -8}, pyaw={0: -12, .06: -18, .14: 6, .20: 8, .60: -12}, ppitch={0: 5, .06: 0, .14: 14, .20: 17, .60: 5},
+        pel={0: None, .06: (0, .87, .02), .14: (.01, .79, .13), .20: (.01, .765, .15), .32: (.01, .775, .13), .60: None}, look={0: None, .14: (0, -.25, 1), .24: (0, -.2, 1), .60: None},
+        bl={**swing_foot(BL, st, .03, .12, .06), .36: st, **swing_foot(st, BL, .38, .56, .04)}, hl_r={0: 6, .14: 34, .26: 36, .56: 6}, hl_l={0: 0, .06: -8, .12: 0, .38: 0, .46: 12, .56: 0})
+
+DASH, DASH_T = 13., .28
+def dash(t): t = min(t, DASH_T); return DASH * (t - t * t / (2 * DASH_T))       # fight.ts dodge(): how far the game has moved him at time t
+D = dash(1)
+def dodge(d):
+    """one push, one landing, one gather. d = direction on the ground (x left, z forward); the root follows the game's own dash"""
+    d = np.array([d[0], 0, d[1]], float); side, fw = d[0], d[2]; lead = 'l' if side > .5 or fw > .5 else 'r'; tr = 'r' if lead == 'l' else 'l'; B = dict(l=BL, r=BR); end = d * D
+    k = {'b' + lead: swing_foot(B[lead], B[lead] + end, .0, .165, .10), 'b' + tr: {0: B[tr], .06: B[tr], **swing_foot(B[tr], B[tr] + end, .062, .33, .16)}}
+    pel = {}; h = {0: .845, .05: .74, .11: .765, .18: .69, .26: .72, .36: .80, .46: .845}; hh = PchipInterpolator(list(h), list(h.values())); lag = PchipInterpolator([0, .06, .15, .24, .33, .46], [0, .20, .10, -.02, -.03, 0])
+    for t in np.arange(0, .4601, 1 / 60): pel[round(t, 4)] = np.array([0, 0, -.02]) + d * (dash(t) - lag(t)) + [0, hh(t), 0]
+    lean = {0: 0, .05: 1, .13: .85, .20: .35, .28: -.15, .46: 0}
+    k.update(pel=pel, proll={t: -side * 15 * v for t, v in lean.items()}, roll={t: -side * 26 * v for t, v in lean.items()}, ppitch={t: 5 + (12 * fw if fw > 0 else 2 * fw) * v + 5 * abs(side) * abs(v) for t, v in lean.items()},
+             pitch={0: 12, .05: 22 + 14 * fw, .14: 28 + 12 * fw, .22: 34, .32: 22, .46: 12}, look={0: None, .08: (side * .25, -.05, 1), .46: None},
+             hr={0: None, .07: (-.06, -.32, .20), .16: (-.13, -.27, .22), .24: (-.12, -.24, .25), .46: None}, hl={0: None, .07: (-.10, -.22, .25), .16: (.12, -.26, .23), .24: (.10, -.23, .26), .46: None},
+             pyaw={0: -12, .08: -12 + 10 * side, .46: -12}, yaw={0: -8, .08: -8 - 12 * side, .20: 0, .46: -8})
+    k['hl_' + tr] = {0: 6 if tr == 'r' else 0, .06: 48, .14: 40, .27: 10, .33: 14, .46: 6 if tr == 'r' else 0}; k['hl_' + lead] = {0: 6 if lead == 'r' else 0, .06: 14, .14: -6, .175: 0, .46: 6 if lead == 'r' else 0}
+    return k
+def dodge_root(d): return lambda t: np.array(d, float) * dash(t)
+
+def hitreact():
+    """struck in the chest and face: head and trunk go first, the hips fold back, one catching step, arms clutch in"""
+    st = BR + [0, 0, -.20]
+    return dict(pitch={0: 12, .035: -10, .08: -25, .17: 14, .27: 26, .50: 12}, ppitch={0: 5, .08: -9, .20: 4, .50: 5}, yaw={0: -8, .06: 24, .18: 8, .50: -8}, roll={0: 0, .07: 14, .2: 3, .50: 0}, pyaw={0: -12, .10: 2, .50: -12},
+        look={0: None, .035: (.25, .50, 1), .075: (.48, .62, 1), .17: (.25, -.30, 1), .28: (.05, -.28, 1), .50: None},
+        pel={0: None, .05: (0, .83, -.10), .12: (0, .79, -.19), .20: (0, .76, -.19), .32: (0, .79, -.12), .50: None},
+        hr={0: None, .05: (-.26, -.34, .04), .09: (-.26, -.34, .02), .19: (.08, -.26, .29), .29: (.08, -.26, .29), .50: None}, er={0: None, .06: (-.8, .1, -1.), .19: (-1., -.4, -.4), .29: (-1., -.4, -.4), .50: None}, hl={0: None, .05: (.23, -.35, .04), .09: (.23, -.35, .02), .19: (-.14, -.18, .29), .29: (-.14, -.19, .29), .50: None}, el={0: None, .06: (.8, .1, -1.), .19: None, .50: None}, shr={0: 0, .10: -12, .3: 0}, shl={0: 0, .10: -14, .3: 0},
+        br={**swing_foot(BR, st, .03, .14, .05), .30: st, **swing_foot(st, BR, .31, .46, .04)}, hl_r={0: 6, .08: 22, .16: 4, .30: 10, .38: 20, .46: 6}, hl_l={0: 0, .10: -7, .20: 0})
+
+SHOVE = 1.8 / 7
+def stagger():
+    """rocked on his heels: two catching steps back, folds over his knees, shakes it off"""
+    k = -SHOVE; e = np.array([0, 0, k]); a, b = BR + e, BL + e
+    return dict(pitch={0: 12, .05: -8, .12: -18, .30: 0, .48: 34, .66: 38, 1.0: 12}, ppitch={0: 5, .12: -10, .32: -2, .55: 14, 1.0: 5}, roll={0: 0, .12: 8, .34: -11, .56: 7, .76: -3, 1.0: 0}, proll={0: 0, .2: 5, .42: -5, .65: 2, 1.0: 0}, yaw={0: -8, .10: 16, .36: -16, .60: 2, 1.0: -8},
+        look={0: None, .05: (.2, .35, 1), .12: (.3, .4, 1), .34: (-.2, -.15, 1), .56: (.1, -.55, 1), .74: (-.08, -.3, 1), 1.0: None},
+        pel={0: None, .10: (0, .82, -.15), .24: (-.03, .77, -.31), .42: (.03, .77, -.38), .58: (.01, .74, -.33), .74: (0, .78, -.30), 1.0: np.array(READY['pel']) + e},
+        br={0: BR, **swing_foot(BR, a, .04, .23, .07)}, bl={0: BL, .24: BL, **swing_foot(BL, b, .25, .46, .07)}, hl_r={0: 6, .12: 26, .23: 6}, hl_l={0: 0, .12: -10, .24: -6, .32: 18, .46: 0},
+        hr={0: None, .09: (-.23, -.37, -.03), .17: (-.25, -.34, -.03), .32: (-.21, -.31, .15), .56: (-.15, -.27, .34), .76: (-.10, -.27, .31), 1.0: None}, hl={0: None, .09: (.20, -.38, -.02), .17: (.24, -.35, -.02), .32: (.22, -.29, .17), .56: (.12, -.28, .33), .76: (.06, -.25, .31), 1.0: None}, er={0: (-.8, -.5, -1.)}, el={0: (.8, -.5, -1.)})
+def stagger_root(t): return np.array([0, SHOVE * (np.exp(-7 * t) - 1)])       # fight.ts: a 1.8 m/s shove that dies away at 7/s
+
+def throw():
+    """standing overarm stone throw: weight back, elbow up behind the ear, hips lead, lets go at 0.90 s (the thrower's wind-up in the fight)"""
+    slow = lambda t: round(t * .78 / .43 if t < .43 else t + .35, 4)
+    return {c: {slow(t): v for t, v in k.items()} for c, k in dict(pyaw={0: -12, .30: -42, .42: -38, .52: 0, .62: 12, .95: -12}, yaw={0: -8, .32: -34, .46: -28, .55: 14, .64: 26, .95: -8}, pitch={0: 12, .32: -8, .46: -8, .55: 16, .66: 34, .95: 12}, ppitch={0: 5, .32: -2, .55: 9, .66: 12, .95: 5}, roll={0: 0, .34: 8, .55: -9, .66: -6, .95: 0},
+        pel={0: None, .32: (-.02, .82, -.09), .44: (-.01, .81, -.03), .55: (0, .82, .09), .66: (0, .79, .11), .95: None}, look={0: None, .95: None},
+        hr={0: None, .16: (-.22, -.10, .17), .32: (-.17, .20, -.08), .43: (-.17, .24, -.13), .50: (-.08, .33, .10), .55: (.02, .24, .38), .60: (.05, -.05, .45), .68: (.03, -.19, .43), .95: None},
+        er={0: None, .16: (-1, -.4, -.3), .32: (-1., -.2, .1), .50: (-1, .3, .5), .60: (-1, -.2, .0), .72: (-.7, -.5, -.9), .95: None}, sw={0: 0, .30: 1, .68: 1, .90: 0}, cock={0: 12, .34: -30, .50: -30, .56: 18, .95: 12}, shr={0: 0, .40: -16, .60: 0},
+        hl={0: None, .30: (-.02, -.08, .43), .43: (.02, -.08, .42), .55: (.13, -.26, .22), .66: (.17, -.32, .14), .95: None}, el={0: None, .55: (.6, -.4, -1.), .66: (.6, -.4, -1.), .95: None},
+        hl_r={0: 6, .32: 0, .44: 14, .55: 40, .66: 42, .92: 6}, yr={0: -32, .30: -48, .44: -44, .56: -14, .70: -14, .92: -32}, hl_l={0: 0, .26: 14, .40: 8, .48: 0}).items()}

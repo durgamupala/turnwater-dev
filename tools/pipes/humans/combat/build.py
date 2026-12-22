@@ -5,7 +5,7 @@ Timing follows src/fight/fight.ts: Chop lands at 0.14 s of 0.38 s, dodges cover 
 import sys, json, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rig import *; from hand import *; from body import Body
+from rig import *; from hand import *; from body import Body; import keys as K
 CMU, SKEL, BODY, AXE, GRIP, OUT = sys.argv[1:7]; FPS = 60; sk = Skel(SKEL); X, Y_, Z = np.eye(3)
 _t = {}
 def take(c):
@@ -63,10 +63,6 @@ def plant(p, s, xz, w):
     """foot s flat on the ground at xz, by weight w"""
     flat(p, s, w); t = p.p('foot_' + s) * (1 - w) + np.array([xz[0], FOOT_H, xz[1]]) * w; return p.ik('thigh_' + s, 'calf_' + s, 'foot_' + s, t)
 
-def facing_yaw(tk, f0, f1, b='RightHand'):
-    """yaw that makes the hand's travel between two frames point along +Z (the way the player faces)"""
-    v = tk.P[f1, tk.n[b]] - tk.P[f0, tk.n[b]]; return np.degrees(-np.arctan2(v[0], v[2]))
-READY = take('77_18'); RY = READY.yaw_at(640)
 def hands(p, fr=None, nr=None, w=1.):
     """default hands: right palm in and down so the stone's tip leads forward, left hand follows its forearm"""
     e = p.p('hand_r') - p.p('lowerarm_r'); aim_hand(p, 'r', e if fr is None else fr, np.array([.55, -.8, -.1]) if nr is None else nr, w)
@@ -77,63 +73,9 @@ def look(p, d=(0, -.04, 1), w=.8):
     if a > np.radians(48): d = Rot.from_rotvec(r * np.radians(48) / a).apply(chest)       # a neck only turns so far
     fwd = p.g('Head') @ sk.G0[sk.ix['Head']].T @ Z; r = between(fwd, d); p.rot('neck_01', r, w * .4)
     fwd = p.g('Head') @ sk.G0[sk.ix['Head']].T @ Z; return p.rot('Head', between(fwd, d), w)
-def ready(t=0.):
-    p = READY.pose(640 + t * 40, RY); h = p.p('pelvis'); p.pelvis([0, h[1], 0])
-    F = {s: p.p('foot_' + s).copy() for s in 'lr'}; p.pelvis([0, h[1], .0])
-    # weapon hand up in front of the hip, off hand guarding
-    p.ik('upperarm_r', 'lowerarm_r', 'hand_r', p.p('spine_02') + [-.30, -.06, .30], [-.6, -.8, -.5]); p.ik('upperarm_l', 'lowerarm_l', 'hand_l', p.p('spine_03') + [.26, -.10, .34], [.7, -.8, -.3])
-    look(p, w=.9); return hands(p)
 LEGS = [n + s for n in ('thigh_', 'calf_', 'foot_', 'ball_') for s in 'lr']; ARMS = [n + s for n in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_') for s in 'lr']
-R0 = clear(ground([ready()]))[0]
+R0 = K.build(sk, K.tracks({}), 0)
 CL, META = {}, {}
-
-def swing_hand(p, t, hit, cock=0., w=1.):
-    """the palm leads the swing: overhead it faces forward, level it faces down, across the body it stays down; cock = wrist bend, back < 0 < through"""
-    e = p.p('hand_r') - p.p('lowerarm_r'); e /= np.linalg.norm(e); k = ss(hit, hit + .12, t) * np.pi / 2; side = X * np.cos(k) - Z * np.sin(k)
-    n = np.cross(side, e); n /= np.linalg.norm(n); ax = np.cross(e, n); return aim_hand(p, 'r', Rot.from_rotvec(ax / np.linalg.norm(ax) * np.radians(cock)).apply(e), n, w) if w > 0 else p
-def chop():
-    tk = take('124_01'); yaw = tk.yaw_at(120) - 90; w = Warp((0, 415), (.05, 427), (.14, 449), (.20, 461), (.38, 474), (.60, 486)); T = times(.60); PS = []
-    ref = tk.pose(449, yaw).p('pelvis').copy(); foot = None
-    for t in T:
-        f = w(t); p = tk.pose(f, yaw); h = p.p('pelvis') - ref; p.pelvis([0, p.p('pelvis')[1], np.clip(h[2] * .45, -.22, .10)])
-        PS.append(p)
-    PS = [lerp(p, R0, .55 * ss(.15, .30, t), LEGS) for t, p in zip(T, PS)]     # the pitcher's back leg flies up; a fighter keeps it low
-    ground(PS); hit = PS[int(round(.14 * FPS))]; L = hit.p('foot_l').copy()
-    for t, p in zip(T, PS):
-        # the lead foot lands at 0.08 s and then stays put; it is drawn back into the stance after the blow
-        plant(p, 'l', L[[0, 2]], ss(.02, .09, t))
-        # wrist: cocked back overhead, snapped through at the hit; the palm leads, so the stone's tip bites forward and down
-        swing_hand(p, t, .14, np.interp(t, [0, .08, .14, .2, .38], [-18, -20, 14, 16, 5]))
-        look(p, (0, -.12, 1), .75)
-    return T, PS
-def back_to_ready(T, PS, a, b, bones=None): return [lerp(p, R0, ss(a, b, t), bones) for t, p in zip(T, PS)]
-
-def dodge(side):
-    tk = take('83_13'); yaw = tk.yaw_at(60); w = Warp((0, 150), (.07, 178), (.17, 212), (.28, 246), (.46, 285)); T = times(.46); PS = []
-    for t in T:
-        p = tk.pose(w(t), yaw); k = ss(0, .10, t) * (1 - ss(.30, .46, t)); p.pelvis([0, p.p('pelvis')[1] - .10 * k, 0])
-        # slip: the trunk whips over the push and tucks, so the head leaves the line of the blow first
-        p.turn('spine_01', Z, 13 * k); p.turn('spine_02', X, 9 * k); p.turn('spine_03', Z, 9 * k)
-        p.ik('upperarm_r', 'lowerarm_r', 'hand_r', p.p('spine_03') + [-.34, -.20 + .06 * k, .24 + .06 * k], [-.7, -.7, -.5]); p.ik('upperarm_l', 'lowerarm_l', 'hand_l', p.p('spine_03') + [.22 + .16 * k, -.06, .30 - .05 * k], [.8, -.7, -.3])
-        look(p, (0, -.05, 1), .85); PS.append(p)
-    if side == 'l': PS = [mirror(p) for p in PS]
-    PS = [hands(p) for p in PS]; PS = [lerp(p, R0, ss(.30, .46, t)) for t, p in zip(T, PS)]; return T, ground(PS)
-
-def hitreact():
-    T = times(.50); PS = []
-    for t in T:
-        p = lerp(R0, ready(t), .5); F = {s: p.p('foot_' + s).copy() for s in 'lr'}; h = p.p('pelvis').copy()
-        k = bump(t, .07, .50); lag = bump(t - .025, .08, .46); wob = np.exp(-7 * t) * np.sin(t * 26)      # blow lands on the first frame, body peaks 0.07 s in
-        p.pelvis(h + [.02 * k, -.07 * k, -.13 * k]); p.turn('pelvis', Y_, -9 * k); p.turn('spine_01', X, -9 * k); p.turn('spine_02', X, -14 * k); p.turn('spine_03', X, -11 * k); p.turn('spine_02', Y_, -16 * k); p.turn('spine_03', Z, -5 * k)
-        p.turn('neck_01', X, 16 * k - 12 * lag); p.turn('Head', X, 12 * k - 20 * lag + 4 * wob); p.turn('Head', Y_, 12 * lag)
-        c = p.p('spine_03'); hr, hl = p.p('hand_r').copy(), p.p('hand_l').copy()
-        p.ik('upperarm_r', 'lowerarm_r', 'hand_r', hr + np.array([-.16, .02, .06]) * lag, [-.8, -.6, -.4]); p.ik('upperarm_l', 'lowerarm_l', 'hand_l', hl + np.array([.24, .05, .02]) * lag, [.8, -.6, -.3])
-        # back foot catches the weight: one short step back, then in again
-        st = ss(.03, .15, t) * (1 - ss(.30, .48, t)); lift = .05 * (np.sin(np.pi * np.clip((t - .03) / .12, 0, 1)) + np.sin(np.pi * np.clip((t - .30) / .18, 0, 1)))
-        back = 'r' if F['r'][2] < F['l'][2] else 'l'
-        for s in 'lr': p.ik('thigh_' + s, 'calf_' + s, 'foot_' + s, F[s] + (np.array([0, lift, -.20 * st]) if s == back else 0))
-        PS.append(hands(p))
-    return T, ground(PS, pin=False)
 
 def fall():
     tk = take('90_18'); yaw = tk.yaw_at(20); w = Warp((0, 82), (.10, 92), (.45, 129), (.60, 147), (.85, 185), (1.2, 215)); T = times(1.2); PS = []
@@ -164,24 +106,10 @@ def getup():
     PS = [lerp(lie, p, ss(0, .22, t)) for t, p in zip(T, PS)]; PS = [lerp(p, R0, ss(1.12, 1.5, t)) for t, p in zip(T, PS)]; ground(PS)
     i = int(.42 * FPS); H = Pose(sk, PS[i].q, PS[i].t); h = H.p('pelvis'); tg = np.array([h[0] + .50, .13, h[2] - .26])      # he pushes himself up off his left hand
     H.ik('upperarm_l', 'lowerarm_l', 'hand_l', tg, [.5, .1, -1.], keep=False).square('upperarm_l', 'lowerarm_l', 'hand_l'); aim_hand(H, 'l', [.5, -.2, -.6], [0, -1, 0])
-    PS = [lerp(p, H, ss(.10, .30, t) * (1 - ss(.45, .72, t)), [b for b in ARMS if b.endswith('_l')]) for t, p in zip(T, PS)]
+    PS = [lerp(p, H, ss(.0, .20, t) * (1 - ss(.60, .95, t)), [b for b in ARMS if b.endswith('_l')]) for t, p in zip(T, PS)]
     return T, PS
 def lying_yaw(tk, f):
     v = tk.P[f, tk.n['LeftFoot']] + tk.P[f, tk.n['RightFoot']] - 2 * tk.P[f, tk.n['Hips']]; return np.degrees(-np.arctan2(v[0], v[2]))
-
-def throw():
-    tk = take('124_02'); yaw = take('124_02').yaw_at(800) - 90; w = Warp((0, 912), (.35, 965), (.62, 1012), (.80, 1046), (.90, 1066), (1.0, 1084), (1.4, 1112)); T = times(1.4); PS = []; o = tk.pose(1066, yaw).p('pelvis').copy()
-    for t in T:
-        p = tk.pose(w(t), yaw); h = p.p('pelvis') - o; p.pelvis([0, p.p('pelvis')[1], np.clip(h[2] * .4, -.3, .12)]); PS.append(p)
-    PS = [lerp(p, R0, .55 * ss(.92, 1.1, t), LEGS) for t, p in zip(T, PS)]; ground(PS); L = PS[int(round(.9 * FPS))].p('foot_l').copy(); S = PS[int(round(.55 * FPS))].p('foot_r')[[0, 2]].copy()
-    for t, p in zip(T, PS): plant(p, 'l', L[[0, 2]], ss(.74, .84, t)); plant(p, 'r', S, ss(.20, .30, t) * (1 - ss(.72, .84, t))); look(p, (0, -.03, 1), .3 + .45 * ss(.5, .8, t)); swing_hand(p, t, .90, np.interp(t, [0, .8, .9, 1.4], [-10, -18, 12, 0]), ss(.58, .74, t))
-    PS = [lerp(R0, p, ss(0, .22, t)) for t, p in zip(T, PS)]; return T, [lerp(p, R0, ss(1.08, 1.4, t)) for t, p in zip(T, PS)]
-
-def stagger():
-    tk = take('104_13'); yaw = tk.yaw_at(10); w = Warp((0, 62), (1.3, 232)); T = times(1.3); PS = []
-    for t in T:
-        p = tk.pose(w(t), yaw); p.pelvis([0, p.p('pelvis')[1], 0]); look(p, (0, -.35, 1), .4); PS.append(lerp(p, R0, .35, ARMS))
-    PS = [lerp(R0, p, ss(0, .16, t) * (1 - ss(1.0, 1.3, t))) for t, p in zip(T, PS)]; return T, ground(PS)
 
 def loop(c, a, b, yf, lean=0., arms=None):
     """one stride cycle: the best matching pair of frames, the seam blended over the last quarter; returns its own ground speed"""
@@ -200,10 +128,9 @@ def loop(c, a, b, yf, lean=0., arms=None):
     PS[-1] = Pose(sk, PS[0].q, PS[0].t); ground(PS, pin=False, win=1)
     print('loop', c, 'frames', f0, f0 + n, 'match', round(e * tk.k, 3), 'speed', round(np.hypot(v[0], v[2]) * tk.k / dur, 2)); return T, PS, float(np.hypot(v[0], v[2]) * tk.k / dur)
 
-SRC = {'Chop': ('124_01', 'baseball pitch, frames 415-486'), 'Dodge_R': ('83_13', 'large sidestep right, frames 150-285'), 'Dodge_L': ('83_13', 'the same take mirrored'),
-       'HitReact': ('77_18', 'ready stance from the get-up take; the blow itself is keyed by hand on top')}
-SRC.update({'Fall': ('90_18', 'rug-pull fall, frames 82-215'), 'GetUp': ('111_07', 'get up from floor, frames 905-1760, the long sit in the middle cut'), 'Throw': ('124_02', 'baseball pitch, frames 912-1112'),
-            'Stagger': ('104_13', 'stumble walk, frames 62-232'), 'Run': ('09_02', 'run, one stride cycle'), 'Sprint': ('127_08', 'run, one stride cycle'), 'Ready': ('77_18', 'careful ready pose, frame 640')})
+HAND = ('none', 'keyed by hand on the skeleton, no motion capture')
+SRC = {**{k: HAND for k in ('Chop', 'Dodge_L', 'Dodge_R', 'HitReact', 'Throw', 'Stagger', 'Ready')}, 'Fall': ('90_18', 'rug-pull fall, frames 82-215'),
+       'GetUp': ('111_07', 'get up from floor, frames 905-1760, the long sit in the middle cut'), 'Run': ('09_02', 'run, one stride cycle; arms keyed'), 'Sprint': ('127_08', 'run, one stride cycle; arms keyed')}
 CMU_LICENCE = 'CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu): free for all uses including commercial products; the raw data may not be resold'
 def hinge(p, lo=2.):
     """knees and elbows never go past straight (mocap marker noise does)"""
@@ -230,31 +157,43 @@ def finish(PS, **k):
         p.up()
     return clear(feet_up(PS), **k)
 def run_arms(p, amp):
-    """arms pump against the legs, elbows bent and clear of the ribs (the takes' own arms ride high and cross in front of the chest)"""
-    u = np.tanh((p.p('foot_l') - p.p('foot_r'))[2] / .45); F = p.g('spine_03') @ sk.G0[sk.ix['spine_03']].T; F = Rot.from_rotvec(Rot.from_matrix(F).as_rotvec() * [.35, 1, 1]).as_matrix()
-    for s, sg, v in (('r', -1, u), ('l', 1, -u)):
-        a = np.array([sg * (.13 - .07 * v), -.27 + .09 * v, .14 + .17 * v * amp]); p.ik('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, p.p('upperarm_' + s) + F @ a, F @ np.array([sg * .55, -.45, -1.]))
-    return hands(p, nr=[.75, -.6, -.1])
+    """arms swing from the shoulder against the legs, elbows near a right angle, shoulders down (the takes' own arms ride high in front of the chest)"""
+    u = np.tanh((p.p('foot_l') - p.p('foot_r'))[2] / .40); F = p.g('spine_03') @ sk.G0[sk.ix['spine_03']].T; F = Rot.from_rotvec(Rot.from_matrix(F).as_rotvec() * [.5, 1, .5]).as_matrix()
+    for s, sg, v in (('r', -1, u), ('l', 1, -u)):          # v = +1: this arm is forward
+        a = np.radians(-14 + 34 * amp * v); e = a + np.radians(78 + 6 * v); out = np.radians(13 - 5 * v)
+        p.set_g('clavicle_' + s, F @ Rot.from_rotvec([0, 0, sg * np.radians(-8)]).as_matrix() @ sk.G0[sk.ix['clavicle_' + s]])
+        ua = np.array([sg * np.sin(out), -np.cos(out) * np.cos(a), np.cos(out) * np.sin(a)]); fa = np.array([-sg * (.10 + .14 * v), -np.cos(e), np.sin(e)]); fa /= np.linalg.norm(fa)
+        p.ik('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, p.p('upperarm_' + s) + F @ (ua * .24 + fa * .249), F @ ua, keep=False).square('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s)
+    return hands(p, nr=[.95, -.25, -.1])
 def tidy(item):
     k, (T, PS) = item
+    if k in KEYED: return clear([hinge(p) for p in PS], passes=4, tol=.014)
     if k == 'Fall': return PS          # already done: GetUp starts from its last frame
     lp = META.get(k, {}).get('loop')
     if lp: n = len(PS) - 1; Q = finish([Pose(sk, p.q, p.t) for p in PS[:n] * 3], passes=2, sideways=True); PS = Q[n:2 * n]; PS.append(Pose(sk, PS[0].q, PS[0].t)); return PS
-    return finish(PS)
+    return finish(PS, passes=16)
 RUN = ('09_02', 6, 131, 0, 3); SPRINT = ('127_08', 2, 140, 0, -4)
+KEYED = {'Chop': (K.chop, .60, None), 'HitReact': (K.hitreact, .50, None), 'Stagger': (K.stagger, 1.0, K.stagger_root), 'Throw': (K.throw, 1.30, None),
+         **{'Dodge_' + n: ((lambda d=d: K.dodge(d)), .46, K.dodge_root(d)) for n, d in dict(L=(1, 0), R=(-1, 0)).items()}}
 def main():
-    T, P = chop(); CL['Chop'] = T, back_to_ready(T, P, .38, .60); META['Chop'] = dict(hit=.14, active=.38)
-    CL['Dodge_R'] = dodge('r'); CL['Dodge_L'] = dodge('l'); META['Dodge_R'] = META['Dodge_L'] = dict(active=.28); CL['HitReact'] = hitreact(); META['HitReact'] = dict(peak=.07)
-    CL['Fall'] = fall(); CL['Fall'] = CL['Fall'][0], finish(CL['Fall'][1]); CL['GetUp'] = getup(); CL['Throw'] = throw(); CL['Stagger'] = stagger(); META['Throw'] = dict(release=.90)
+    for k, (f, d, r) in KEYED.items():
+        T, PS, P = K.play(sk, f(), d, r); CL[k] = T, PS
+        if r: META[k] = dict(root=[[round(float(x), 3), round(float(z), 3)] for x, z in P])
+    META.setdefault('Chop', {}).update(hit=.14, active=.38); META['HitReact'] = dict(peak=.08); META['Throw'] = dict(release=.90)
+    for k in ('Dodge_L', 'Dodge_R'): META[k]['active'] = .28
+    CL['Fall'] = fall(); CL['Fall'] = CL['Fall'][0], finish(CL['Fall'][1]); CL['GetUp'] = getup()
     for nm, a in (('Run', RUN), ('Sprint', SPRINT)): t, p, v = loop(*a); CL[nm] = t, p; META[nm] = dict(loop=True, speed=round(v, 2))
     for nm in ('Run', 'Sprint'):
         for p in CL[nm][1]: run_arms(p, 1.25 if nm == 'Sprint' else 1.)
     from multiprocessing import Pool
     with Pool() as pool: done = dict(zip(CL, pool.map(tidy, list(CL.items()), chunksize=1)))
     for k in CL: CL[k] = CL[k][0], done[k]
+    lie = CL['Fall'][1][-1]; CL['Fall'] = CL['Fall'][0], [lerp(R0, p, ss(-.03, .08, t)) for t, p in zip(*CL['Fall'])]; CL['Fall'][1][0] = R0          # clips chain without a pop
+    CL['GetUp'] = CL['GetUp'][0], [lerp(lerp(lie, p, ss(0, .16, t)), R0, ss(1.3, 1.5, t)) for t, p in zip(*CL['GetUp'])]
+    for k in KEYED: T, PS = CL[k]; CL[k] = T, [lerp(lerp(p, R0, 1 - ss(0, .05, t), ARMS), R0, ss(T[-1] - .08, T[-1], t), ARMS) for t, p in zip(T, PS)]      # every move starts and ends in the same stance
     CL['Ready'] = (times(.1), [R0] * 7)
     nof = [b for b in sk.name if not b.startswith(FING + ('thumb',))]
     write_glb(OUT, SKEL, {k: (t, p, nof) for k, (t, p) in CL.items()})
-    json.dump({k: dict(duration=round(float(t[-1]), 3), frames=len(t), fps=FPS, source=SRC[k][0], take=SRC[k][1], licence=CMU_LICENCE, **META.get(k, {})) for k, (t, _) in CL.items() if k in SRC}, open(os.path.splitext(OUT)[0] + '.json', 'w'), indent=1); return CL
+    json.dump({k: dict(duration=round(float(t[-1]), 3), frames=len(t), fps=FPS, source=SRC[k][0], take=SRC[k][1], licence='our own work' if SRC[k][0] == 'none' else CMU_LICENCE, **META.get(k, {})) for k, (t, _) in CL.items() if k in SRC}, open(os.path.splitext(OUT)[0] + '.json', 'w'), indent=1); return CL
 if __name__ == '__main__':
     main(); print('clips', {k: round(float(t[-1]), 3) for k, (t, _) in CL.items()})

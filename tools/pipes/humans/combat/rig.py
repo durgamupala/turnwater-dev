@@ -81,6 +81,7 @@ class Pose:
         if L < .15 * np.linalg.norm(a) * np.linalg.norm(b): return s
         n /= L
         for bone, d in ((up, a), (lo, b)):
+            if bone == lo: s.aim(lo, end, b)          # rolling the upper bone swung the lower one round with it
             d = d / np.linalg.norm(d); x = s.g(bone)[:, 0]; x = x - x @ d * d; s.turn(bone, d, np.degrees(np.arctan2(np.cross(x, n) @ d, x @ n)))
         return s.set_g(end, Ge)
 
