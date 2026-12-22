@@ -30,6 +30,9 @@ export class Duel {
       `<div style="${small};color:#ff9a80">${kick}</div><div style="${big}">${r.name.toUpperCase()}</div><div style="${small}">${plan.name}</div>${army ? `<div style="display:flex;gap:16px;justify-content:center;margin-top:12px">${(Object.keys(army) as Sent[]).map((k) => `<span style="display:flex;align-items:center;gap:5px;font:800 24px/1 ${FACE};color:#fff"><svg viewBox="0 0 48 34" width="42" height="30" fill="#ff9a80">${ICON[k]}</svg>${army[k]}</span>`).join('')}</div>` : ''}`);
     document.body.append(b); requestAnimationFrame(() => { b.style.opacity = '1'; b.style.transform = 'none'; const more = army ? 900 : 0; setTimeout(() => { b.style.opacity = '0'; }, 2300 + more); setTimeout(() => b.remove(), 2800 + more); });   // counted from the first picture, however long loading took
   }
+  /** a line of words over the ride to the bridge */
+  word(w: [string, string] | null) { const key = w ? w.join('|') : ''; if (key === this.said) return; this.said = key; this.line?.remove(); this.line = null; if (!w) return; this.line = el('position:fixed;left:0;right:0;bottom:max(40px,env(safe-area-inset-bottom));z-index:19;pointer-events:none;text-align:center;padding:40px 20px 0;', `<div style="${big};font-size:32px">${w[0]}</div><div style="${small};margin-top:10px;color:${GOLD}">${w[1]}</div>`); document.body.append(this.line); }
+  private line: HTMLElement | null = null; private said = '';
   /** what you sent him, coming back: each sign counts down as it comes */
   tally(n: Partial<Record<Sent, number>> | null) {
     if (!n) { this.sum?.remove(); this.sum = null; this.was = ''; return; }
