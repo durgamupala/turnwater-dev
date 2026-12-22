@@ -39,6 +39,7 @@ async function boot() {
   else if (view === 'unmake') ({ scene, camera, update } = await makeUnmake(renderer, look));
   else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer, look));
   else if (view === 'highward') ({ scene, camera, update } = await makeHighward(renderer, look));
+  else if (view === 'crowd') ({ scene, camera, update } = await (await import('./dev/crowdyard')).makeCrowdYard(renderer, look));   // dev: the crowd tech on its own (fight/crowd.ts)
   else if (view === 'timeline') { ({ scene, camera, update } = makeTimeline(renderer, look)); (window as any).__viewReady = 'timeline'; }
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); o.update(dt, true); };

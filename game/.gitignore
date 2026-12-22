@@ -6,3 +6,7 @@ public/freeze/.src.json
 public/people/tribe/ama_*.glb
 public/people/tribe/elder_v*.glb
 public/people/tribe/david_*.glb
+public/people/crowd/david_*.glb
+public/people/crowd/elder_*.glb
+public/people/crowd/woman_*.glb
+public/people/tribe/woman_*.glb
