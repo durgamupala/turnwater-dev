@@ -1365,3 +1365,8 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   of islands and bpy.ops.uv.pack_islands left islands outside 0-1 headless.
 - Dropped long items: pick the stable rest pose with the LOWEST centre of mass (max tip angle stood the bent handle up in
   an arch).
+## offering_stone round 2 (factory, 22 Dec): a box primitive is not a ritual stone
+- Problem: review BLOCK: a squared rectangular box (quarried block), a wheel-perfect terracotta flowerpot with a flat white milk disc, a blurred mosaic close-up, a flat leaf sticker.
+- Cause: household/make.py built it as an 'altar' from a box with per-face box projection and a stock pot mesh.
+- Fix: props/era1_offering.py (era1_stone.py helpers): deformed-ellipsoid field boulder with a few split faces, bedded low so it sits on a broad base, flattened tilted top with a pecked cupmark holding a heap of barley, one continuous tri-planar scan material (rock_surface + rock_boulder_dry) baked to 2k, lichen, earth at the foot, faded red-ochre finger strokes and dots on the front; hand-pinched cup (wobbly rim, thumb dents, dark fire-clouded clay, milk recessed 1.6 cm at linear 0.23, not blown); a bound bundle of three barred feathers draped on the stone. Node layout/tw kept (content nodes offering_grain, offering_milk, use markers).
+- Gate: qa/era1_r2_gate.py 'boxy' (share of the stone surface in large planar patches <= 35 %: the old block 88 %, the boulder 15 %).
