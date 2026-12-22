@@ -14,17 +14,18 @@ let sim: Sim, call = '', callN = 0, crowdT = 0, runP = 0, endAt = 0, tries = 0; 
 const won = () => { try { return localStorage.getItem('deadstill.won') !== null; } catch { return false; } };
 const wins = () => { try { return Number(localStorage.getItem('deadstill.won') ?? 0) || 0; } catch { return 0; } };
 const start = () => { view.reset(); up.fill(1); sim = new Sim(W, tries++ === 0, !q.has('hard') && !won(), q.has('stacks') || wins() >= 2); call = ''; endAt = 0; runP = 0; view.intro(tries === 1 ? 2.1 : 0.9); };
+/** the kind of thing last thrown */ let flung = '';
 const hear = () => {
   for (const e of sim.events.splice(0)) switch (e.k) {
     case 'stopped': if (!e.m.hidden) view.stopped(e.m, e.v0); snd.stopped((sim.stroke?.power ?? 0) > 1.2); break;
     case 'perfect': view.perfect(e.p); call = 'PERFECT|Slow time refilled'; callN++; break;
-    case 'launched': { view.launched(e.m); view.goal = e.to; snd.launched(Math.min(1, e.m.v.length() / 180)); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !sim.bodies.some((b) => b.kind === 'airship' && b.open && b.p.distanceTo(e.m.p) < 60) && !(soon && soon.eta < 1.6)) { const s = e.secs / 0.62; view.follow(e.m.p, e.m.v, Math.min(1.9, Math.max(0.35, s - (e.to.y > 30 ? 0.8 : 0.4))), Math.min(2.4, s + 0.9), e.m.kind === 'train' ? 2.7 : e.m.kind === 'boulder' || e.m.kind === 'crates' ? 1.15 : 1); }; break; }
+    case 'launched': { view.launched(e.m); view.goal = e.to; flung = e.m.kind; snd.launched(Math.min(1, e.m.v.length() / 180)); const soon = sim.threats()[0]; if (e.big && e.secs > 0.45 && e.to.y > 6 && !sim.bodies.some((b) => b.kind === 'airship' && b.open && b.p.distanceTo(e.m.p) < 60) && !(soon && soon.eta < 1.6)) { const s = e.secs / 0.62, big = e.m.kind === 'train'; view.follow(e.m.p, e.m.v, Math.min(big ? 4 : 1.9, Math.max(0.35, s - (big ? 1.5 : e.to.y > 30 ? 0.8 : 0.4))), Math.min(big ? 5.4 : 2.4, s + (big ? 1.5 : 0.9)), e.m.kind === 'train' ? 2.7 : e.m.kind === 'boulder' || e.m.kind === 'crates' ? 1.15 : 1); }; break; }
     case 'blast': view.blast(e.p, e.size, e.dir); snd.blast(e.size, cam.position.distanceTo(e.p)); break;
-    case 'opened': view.opened(e.m, e.x); break;
+    case 'opened': view.opened(e.m, e.x); if (flung === 'train') view.wreck(e.m.p.clone().add(V(e.x, 0, 0)), V(0, 6, -26)); break;
     case 'pane': view.pane(e.i, e.dmg); snd.pane(e.dmg >= 1); break;
     case 'hurl': view.foes.toss(e.i, e.p, e.power); up[e.i] = 0; break;
     case 'muzzle': view.blast(e.p, 0.8, V(0, 0.2, 1)); snd.blast(0.8, 240); break;
-    case 'gate': if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
+    case 'gate': if (e.hp <= 0) { snd.blast(5, 20); view.gateGone(flung === 'train'); view.hold(V(0, 19, -398), V(8, -11, 104)); } break;
     case 'clang': view.clang(e.p); snd.clang(); break;
     case 'uproot': st.tower.visible = false; for (const x of [34, 46, 58]) view.blast(V(x, 6, -396), 4, V(0, 1, 0.5)); break;
     case 'call': call = e.text; callN++; break;
