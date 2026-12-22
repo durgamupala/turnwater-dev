@@ -25,7 +25,7 @@ if (mode === 'evening') {
   if (load().built.includes('jets2')) day.flyers();
   if (bridge) day.goal('Your train', 0, 255, 8, 'train'); else day.goal('Clock tower', -24, 168);
   // eating is still worth it: the battle line stands stronger
-  day.on('arrive', () => { mem('day.now', bridge ? 'bridge' : 'tower'); if (!bridge && day.fed) mem('day.fed', '1'); go(bridge ? 'deadstill.html?day' : 'firefight.html?day', 400); });
+  day.on('arrive', () => { mem('day.now', bridge ? 'bridge' : 'tower'); if (!bridge && day.ate) mem('day.fed', '1'); go(bridge ? 'deadstill.html?day' : first ? 'firefight.html?day&easy' : 'firefight.html?day', 400); });
 }
 // sleep: overnight() has run and the screen is black; the town shows what they built
 day.on('sleep', () => { sleptOn(); go('grow.html?day', 700); });
