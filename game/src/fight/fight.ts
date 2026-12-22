@@ -153,6 +153,7 @@ export class FightChapter {
     this.el.loops = hud({ position: 'fixed', left: '18px', top: 'calc(env(safe-area-inset-top, 0px) + 56px)', color: '#ffd98a', font: '600 13px system-ui', zIndex: '5', pointerEvents: 'none', textShadow: '0 1px 4px #000' });
     this.el.msg = hud({ position: 'fixed', left: '0', right: '0', top: '30%', textAlign: 'center', color: '#fff', font: '800 22px system-ui', letterSpacing: '.03em', zIndex: '5', pointerEvents: 'none', textShadow: '0 0 18px rgba(0,0,0,.9), 0 2px 4px #000', opacity: '0', transition: 'opacity .25s', padding: '0 18px' });
     this.el.arrow = hud({ position: 'fixed', left: '50%', top: '50%', width: '0', height: '0', borderLeft: '14px solid transparent', borderRight: '14px solid transparent', borderBottom: '26px solid #ff5a36', zIndex: '5', pointerEvents: 'none', display: 'none', filter: 'drop-shadow(0 0 6px #000)' });
+    this.el.mark = hud({ position: 'fixed', left: '0', top: '0', width: '34px', height: '34px', marginLeft: '-17px', marginTop: '-17px', borderRadius: '50%', border: '2px solid rgba(150,200,255,.9)', boxShadow: '0 0 10px rgba(120,180,255,.8)', zIndex: '5', pointerEvents: 'none', display: 'none' });
     this.el.vig = hud({ position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '4', opacity: '0', background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(150,10,0,.75) 100%)' });
     this.el.tint = hud({ position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '4', opacity: '0', background: 'rgba(120,170,255,.28)', mixBlendMode: 'screen' });
     const btn = (label: string, size: number, right: number, bottom: number, col: string) => { const b = hud({ position: 'fixed', right: `calc(env(safe-area-inset-right, 0px) + ${right}px)`, bottom: `calc(env(safe-area-inset-bottom, 0px) + ${bottom}px)`, width: `${size}px`, height: `${size}px`, borderRadius: '50%',
@@ -438,6 +439,11 @@ export class FightChapter {
     this.el.rewind.style.opacity = this.rewindCharge ? '1' : '0.3';
     this.el.rewind.style.transform = this.dying >= 0 ? `scale(${1.15 + 0.12 * Math.sin(this.t * 18)})` : '';
     this.el.rewind.style.background = this.dying >= 0 ? 'rgba(200,150,40,.75)' : 'rgba(10,20,28,.45)';
+    // who FREEZE will take: a cold ring over that Hollow's head (only while Freeze is ready)
+    const ft = this.freezeCd <= 0 && !this.done ? this.nearest(30, 0.62, true) : null;
+    if (ft && this.camera) { const v = ft.root.position.clone(); v.y += 2.05 * ft.root.scale.y; v.project(this.camera);
+      if (v.z < 1) { this.el.mark.style.display = 'block'; this.el.mark.style.left = `${(v.x + 1) / 2 * innerWidth}px`; this.el.mark.style.top = `${(1 - v.y) / 2 * innerHeight}px`; } else this.el.mark.style.display = 'none'; }
+    else this.el.mark.style.display = 'none';
     // where the fire is, when a Snatcher has it and it is off screen
     if (this.emberBy && this.camera) { const v = this.ember.position.clone().project(this.camera); const off = v.z > 1 || Math.abs(v.x) > 0.9 || Math.abs(v.y) > 0.9;
       this.el.arrow.style.display = off ? 'block' : 'none';
