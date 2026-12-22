@@ -52,6 +52,9 @@ def soldier(f):
         q = P[comp == c]; lo, hi = q.min(0), q.max(0)
         if hi[2] < -0.09 and lo[1] > 0.95 and hi[1] < 1.45: slot[comp == c] = 9
         elif lo[1] > 1.62 and hi[1] > 1.8: slot[comp == c] = 10
+        elif lo[1] > 1.05 and hi[0] - lo[0] < 0.08: slot[comp == c] = 12   # the straps over the shoulders
+        elif hi[1] < 1.0 and lo[1] < 0.16 and hi[1] > 0.8: slot[comp == c] = 13   # trousers
+    P = P + N / np.linalg.norm(N, axis=1, keepdims=True) * np.where(slot == 8, 0.013, np.where(slot == 12, 0.02, 0))[:, None] * np.clip((np.where(np.abs(P[:, 0]) > 0.55, 0, 1.53) - P[:, 1]) / 0.05, 0, 1)[:, None]   # a thicker coat: he looked thin from thirty metres
     G = f['rifle']; Q = g('P', 3, G); GK = np.array(G['jw'][G['names'].index('hand_r')]).reshape(4, 4).T @ np.array(G['ib'][G['names'].index('hand_r')]).reshape(4, 4).T
     X = (np.c_[Q, np.ones(len(Q))] @ GK.T)[:, :3]; n1 = g('N', 3, G) @ np.linalg.inv(GK[:3, :3]); X = X - X.mean(0); vt = np.linalg.svd(X, full_matrices=False)[2]; z = vt[0] * np.sign(vt[0][2]); t = X @ z; y = vt[1]; butt = t < t.min() + 0.25; y = y * -np.sign((X[butt] @ y).mean() - (X[t > 0] @ y).mean()); R = np.stack([np.cross(y, z), y, z])
     X = X @ R.T; X[:, 2] += 0.86 - X[:, 2].max(); X[:, 1] += 0.018 - X[X[:, 2] > 0.6][:, 1].mean(); X[:, 0] -= X[:, 0].mean(); k = len(P)

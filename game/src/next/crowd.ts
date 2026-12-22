@@ -47,7 +47,7 @@ const HEAD = /* glsl */ `
   }`;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
-    vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? mix(coat, gear, 0.75) : s == 10 ? mix(coat, gear, 0.35) * 0.85 : s == 11 ? vec3(0.13) : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
+    vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? gear : s == 10 ? mix(coat, vec3(0.17, 0.18, 0.19), 0.72) : s == 12 ? vec3(0.62, 0.57, 0.46) : s == 13 ? mix(coat, vec3(0.34, 0.32, 0.28), 0.8) : s == 11 ? vec3(0.13) : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
     vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }`;
 
 // what only shows close to: folds, belt, straps, buttons, a split at the back, a worn hem. Fades out before it can shimmer
@@ -64,7 +64,7 @@ const CLOSE = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, k, nr); }`;
 
 // the detailed soldier's picture is neutral grey wherever a dye goes; skin, leather and wood keep their own colour
-const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(k.r, max(k.g, k.b)), mn = min(k.r, min(k.g, k.b)), grey = vSl > 10.5 ? 0.0 : 1.0 - smoothstep(0.36, 0.50, (mx - mn) / max(mx, 0.02)), sh = vSl > 10.5 ? 1.0 : vShade; diffuseColor.rgb = mix(mix(k * sh, vCol * mx / 0.127, grey), vCol, vIce); }`;
+const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(k.r, max(k.g, k.b)), mn = min(k.r, min(k.g, k.b)), grey = vSl > 10.5 ? 0.0 : 1.0 - smoothstep(0.36, 0.50, (mx - mn) / max(mx, 0.02)), sh = vSl > 10.5 ? 1.0 : vShade; if (vSl > 11.5 && vSl < 12.5) { grey = 1.0; mx = 0.127; } /* faces and hands must read from thirty metres */ float skin = (1.0 - grey) * step(0.22, k.r) * step(vSl, 10.5); diffuseColor.rgb = mix(mix(k * sh * (1.0 + 0.55 * skin), vCol * mx / 0.127, grey), vCol, vIce); }`;
 
 export class Crowd {
   group = new THREE.Group();
