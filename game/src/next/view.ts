@@ -153,7 +153,7 @@ export class View {
   private breach: THREE.Mesh | null = null; private blocks!: Bits; private leaves!: Bits; private bars!: Bits; private banners: THREE.Mesh[] = []; private wonAt = 0;
   /** the gate goes: one great burst, the leaves and the wall thrown out of it, then daylight lying across the field */
   /** less haze for the last picture */ private set clear(k: number) { AIR.uAirD.value.x = (this.haze ||= AIR.uAirD.value.x) * k; } private haze = 0;
-  gateGone(train = false) {
+  gateGone(train = false) { this.fires = this.fires.filter((f) => f.till - this.t < 300);   /* the scars go with the gate */
     if (train) this.wreck(V(0, 12, -384), V(0, 4, 10));
     if (!this.breach) {
       const flat = 'varying vec2 u; void main(){ u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', mk = (w: number, h: number, frag: string) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: flat, fragmentShader: `varying vec2 u; ${NOISE} void main(){ ${frag} }` }));

@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shearline</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#8b93ad;overscroll-behavior:none;touch-action:none;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fx{position:fixed;inset:0;pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(130% 78% at 50% 46%,transparent 52%,rgba(14,20,46,.42) 100%)}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(105% 72% at 50% 50%,transparent 45%,rgba(150,12,8,.85) 100%)}
+.n{position:absolute;text-shadow:0 1px 3px rgba(14,20,46,.75),0 1px 14px rgba(14,20,46,.6)}
+#k{left:22px;top:calc(18px + env(safe-area-inset-top));font-size:46px;font-weight:200;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+#k small,#p small{display:block;font-size:12px;font-weight:700;letter-spacing:.09em;margin-top:5px}
+#p{right:22px;top:calc(26px + env(safe-area-inset-top));text-align:right;width:104px}
+#p i,#f i{display:block;height:4px;border-radius:2px;background:rgba(14,20,46,.45);overflow:hidden}
+#p b,#f b{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+#f{left:50%;top:calc(98px + env(safe-area-inset-top));width:210px;margin-left:-105px;text-align:center;opacity:0;transition:opacity .5s}
+#f b{background:#ff7a3c;width:100%;transition:width .35s}
+#m{left:0;right:0;top:15.5%;text-align:center;font-weight:200;font-size:46px;letter-spacing:-.03em;opacity:0;line-height:1}
+#m small{display:block;font-size:14px;font-weight:600;letter-spacing:.01em;margin-top:8px}
+#e{inset:0;padding-top:30vh;text-align:center;opacity:0;transition:opacity .7s .5s;background:linear-gradient(rgba(16,20,42,.18),rgba(16,20,42,.72) 30%,rgba(16,20,42,.72) 62%,rgba(16,20,42,.3))}
+#e h1{font-weight:600;font-size:44px;letter-spacing:-.035em;line-height:1.02;padding:0 26px}
+#e p{margin-top:14px;font-size:16px;font-weight:500;opacity:.92}
+#e u{display:inline-block;margin-top:34px;text-decoration:none;font-size:18px;font-weight:700}
+#h{left:50%;bottom:calc(74px + env(safe-area-inset-bottom));width:300px;margin-left:-150px;text-align:center;transition:opacity .35s;font-size:16px;line-height:1.35;font-weight:700}
+#h s{display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);background:radial-gradient(circle,rgba(255,255,255,.5),rgba(255,255,255,.08) 70%);animation:sl 2.2s ease-in-out infinite}
+@keyframes sl{0%,12%{transform:translateX(0) scale(1.25)}22%{transform:translateX(0) scale(1)}70%,85%{transform:translateX(var(--d,78px)) scale(1)}100%{transform:translateX(var(--d,78px)) scale(1.3);opacity:0}}
+</style></head><body><canvas id="c"></canvas>
+<div id="fx"><div id="vig"></div><div id="hurt"></div>
+<div class="n" id="k"><span>0</span><small>BURIED</small></div>
+<div class="n" id="p"><i><b></b></i><small>GOT PAST</small></div>
+<div class="n" id="f"><i><b></b></i></div>
+<div class="n" id="m"></div>
+<div class="n" id="h"><s></s>Hold to cut. Slide to the next rock.</div>
+<div class="n" id="e"><h1></h1><p></p><u>Tap to ride again</u></div></div>
+<script type="module" src="./main.ts"></script></body></html>
