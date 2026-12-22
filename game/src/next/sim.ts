@@ -6,18 +6,18 @@ export type Kind = 'train' | 'wagon' | 'gunwagon' | 'car' | 'crates' | 'boulder'
 export type How = 'still' | 'rail' | 'air' | 'fall' | 'hang' | 'thrown' | 'dead';
 export interface Body {
   id: number; kind: Kind; p: THREE.Vector3; v: THREE.Vector3; yaw: number; pitch: number; roll: number; heat: number; dead: number; mark: number;
-  mass: number; how: How; group: number; r: number; age: number; hang: number; g: number; goal: THREE.Vector3 | null; energy: number; pull: Body | null; name: string; enemy: boolean; open: boolean; share?: number; slot?: THREE.Vector3; hidden?: boolean;
+  mass: number; how: How; group: number; r: number; age: number; hang: number; g: number; goal: THREE.Vector3 | null; energy: number; pull: Body | null; name: string; enemy: boolean; open: boolean; share?: number; cold?: boolean; slot?: THREE.Vector3; hidden?: boolean;
 }
 export type Happening =
   | { k: 'stopped'; m: Body; v0: THREE.Vector3 } | { k: 'launched'; m: Body; to: THREE.Vector3; secs: number; big: boolean } | { k: 'blast'; p: THREE.Vector3; size: number; dir?: THREE.Vector3 }
-  | { k: 'opened'; m: Body; x: number } | { k: 'pane'; i: number; dmg: number } | { k: 'hurl'; i: number; p: THREE.Vector3; power: number } | { k: 'call'; text: string } | { k: 'gate'; hp: number; hit: number } | { k: 'muzzle'; p: THREE.Vector3 } | { k: 'uproot' } | { k: 'perfect'; p: THREE.Vector3 } | { k: 'fizzle' } | { k: 'end'; won: boolean };
+  | { k: 'opened'; m: Body; x: number } | { k: 'pane'; i: number; dmg: number } | { k: 'hurl'; i: number; p: THREE.Vector3; power: number } | { k: 'call'; text: string } | { k: 'gate'; hp: number; hit: number } | { k: 'muzzle'; p: THREE.Vector3 } | { k: 'uproot' } | { k: 'clang'; p: THREE.Vector3 } | { k: 'perfect'; p: THREE.Vector3 } | { k: 'fizzle' } | { k: 'end'; won: boolean };
 export interface World { ground(x: number, z: number): number; rail(z: number): number; /** to the screen, in pixels; back = behind the eye */ project(p: THREE.Vector3): { x: number; y: number; back: boolean }; /** where a finger's ray meets the ground, or a far point of sky */ ray(x: number, y: number): THREE.Vector3; random?: () => number }
 export interface Stroke { x: number; y: number; ax: number; ay: number; src: Body | null; srcs: Body[]; v0: number; mass: number; to: Body | null; aim: THREE.Vector3; at: Body | null; moved: boolean; t: number; from: THREE.Vector3; over: Body | null; dwell: number; /** how ripe it was: 0.3 early, 1 late, 1.7 at the very last moment */ power: number }
 
 /** energy that takes four fifths of the gate at one blow */
-export const GATE_E = 1.4e9;
+export const GATE_E = 2e9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = 9.8;
-export const FOES = 600, OURS = 150, SLOW = 0.15, HOLD = 1.4, REFILL = 2.6, MAGNET = 64, /** the last moment before it lands, in seconds */ RIPE = 0.7, LIFT = 70, VMAX = 180, SILENCE = 0.08, PANES = 12, L_BR = 90, GATE = V(0, 13, -398);
+export const FOES = 600, OURS = 150, SLOW = 0.15, HOLD = 1.4, REFILL = 2.6, MAGNET = 64, /** the last moment before it lands, in seconds */ RIPE = 0.7, /** taken earlier than this it only bounces off their wall */ HOTENOUGH = 0.6, LIFT = 70, VMAX = 180, SILENCE = 0.08, PANES = 12, L_BR = 90, GATE = V(0, 13, -398);
 const MASS: Partial<Record<Kind, number>> = { train: 90, car: 1.1, crates: 2.2, boulder: 9, gun: 1.6, airship: 60, jet: 9, ball: 0.3, tower: 4000, cart: 3 }, NAME: Partial<Record<Kind, string>> = { train: 'train', car: 'car', crates: 'crate stack', boulder: 'boulder', gun: 'cannon', airship: 'airship', jet: 'jet', ball: 'volley', tower: 'tower', charge: 'charge', cart: 'powder wagon' };
 export const tons = (m: number) => (m >= 100 ? Math.round(m / 10) * 10 + '' : m >= 10 ? Math.round(m) + '' : m.toFixed(1)) + ' t';
 export const kmh = (v: number) => Math.round(v * 3.6) + ' km/h';
@@ -64,6 +64,8 @@ export class Sim {
   }
   /** seconds until it lands on the bridge */
   eta(b: Body) { return b.kind === 'charge' ? Math.max(0, (-30 - b.p.z) / b.v.z) : b.how === 'rail' ? Math.max(0, (-7 - b.p.z) / b.v.z) : Math.max(0, -b.p.z / Math.max(1, b.v.z)); }
+  /** is it worth throwing at their gate yet? */
+  hot(b: Body) { return this.ripe(b) >= HOTENOUGH; }
   /** the longer you dare to wait, the more there is to take */
   ripe(b: Body) { const e = this.eta(b); return e <= RIPE ? 1.7 : 0.25 + 0.75 * Math.pow(Math.max(0, 1 - (e - RIPE) / 3.6), 1.6); }
   private best(src: Body) { const s = this.w.project(src.p); let b: Body | null = null, d0 = 1e9; for (const r of this.receivers(src)) { const q = this.w.project(r.p); if (q.back || q.x < 14 || q.x > innerW() - 14) continue; const d = Math.hypot(q.x - Math.min(330, Math.max(60, s.x)), (q.y - 560) * 0.6) * (r.kind === 'car' ? 0.55 : r.kind === 'train' ? 5 : 1); if (d < d0) { d0 = d; b = r; } } return b; }
@@ -78,16 +80,16 @@ export class Sim {
   }
   speed(S = this.stroke) { if (!S || !S.src) return 0; if (S.to === S.src) return Math.max(70, S.v0); if (!S.to && S.src.kind !== 'charge') return 0; const m = S.to ? S.to.mass : OURS * 0.08; return Math.max(S.to ? 45 : 16, Math.min(S.to ? VMAX : 46, S.v0 * Math.sqrt(S.mass * S.power / m))); }
   up() {
-    const S = this.stroke; if (!S) return; this.stroke = null; if (!S.src) return; const v = this.speed(S), E = 0.5 * S.mass * 1000 * S.v0 * S.v0 * S.power, to = S.to, aim = S.aim.clone(), at = S.at, isCharge = S.src.kind === 'charge';
+    const S = this.stroke; if (!S) return; this.stroke = null; if (!S.src) return; const v = this.speed(S), E = 0.5 * S.mass * 1000 * S.v0 * S.v0 * S.power, cold = S.power < HOTENOUGH, to = S.to, aim = S.aim.clone(), at = S.at, isCharge = S.src.kind === 'charge';
     if (to && to !== S.src && to.how !== 'still') { this.say({ k: 'fizzle' }); return; }
     this.shot = { at: this.real + SILENCE, f: () => {
       if (!to) { if (!isCharge) { this.say({ k: 'fizzle' }); return; } this.runV = v; this.runTo = 95; this.say({ k: 'call', text: `CHARGE!|Their run, ${kmh(v)}, given to our line` }); return; }
-      const L = to === S.src ? S.srcs.filter((b) => b.how === 'hang') : [to]; L.forEach((b, i) => { const goal = aim.clone().add(L.length > 1 ? V((i - (L.length - 1) / 2) * 5, 0, (this.rand() - 0.5) * 8) : V()); if (L.length > 1) goal.y = Math.max(this.w.ground(goal.x, goal.z), aim.y - 1); b.goal = goal; b.how = 'thrown'; b.enemy = false; b.dead = 0; b.hang = 0; b.age = 0; b.g = 0; b.energy = E / L.length; b.share = L.length; b.heat = 0.5 + v / 180; (b as Body & { at?: Body | null }).at = at; b.v.copy(goal).sub(b.p).setLength(v); });
+      const L = to === S.src ? S.srcs.filter((b) => b.how === 'hang') : [to]; L.forEach((b, i) => { const goal = aim.clone().add(L.length > 1 ? V((i - (L.length - 1) / 2) * 5, 0, (this.rand() - 0.5) * 8) : V()); if (L.length > 1) goal.y = Math.max(this.w.ground(goal.x, goal.z), aim.y - 1); b.goal = goal; b.how = 'thrown'; b.enemy = false; b.dead = 0; b.hang = 0; b.age = 0; b.g = 0; b.energy = E / L.length; b.share = L.length; b.cold = cold; b.heat = 0.35 + v / 320; (b as Body & { at?: Body | null }).at = at; b.v.copy(goal).sub(b.p).setLength(v); });
       this.say({ k: 'launched', m: to, to: aim, secs: aim.distanceTo(to.p) / v, big: E > 8e6 && L.length === 1 });
     } };
   }
   // ---------- time ----------
-  step(dtReal: number) {
+  step(dtReal: number) { dtReal = Math.max(0, dtReal);
     this.real += dtReal; const S = this.stroke; if (S) { S.t += dtReal; S.dwell = S.over && S.over !== S.to ? S.dwell + dtReal : 0; if (S.dwell > 0.09) S.to = S.over;   // resting on another thing picks it; brushing past does not
       this.charge = Math.max(0, this.charge - dtReal / HOLD); if (this.charge <= 0) this.up(); } else if (!this.over) this.charge = Math.min(1, this.charge + dtReal / REFILL); if (this.shot && this.real >= this.shot.at) { const f = this.shot.f; this.shot = null; f(); }
     let k = this.stroke || this.shot ? SLOW : 1; if (this.teach && !this.steals && !this.taught && !S) { const T = this.bodies[0]; if (T.kind === 'train' && T.p.z > -34) { k = 0.1; if (T.p.z > -12) this.taught = true; } }   // the first train waits for a first touch, once
@@ -122,6 +124,7 @@ export class Sim {
   /** a thrown thing arrives */
   private land(b: Body, p: THREE.Vector3) {
     const A = (b as Body & { at?: Body | null }).at, E = b.energy, size = Math.min(5, Math.max(0.9, Math.pow(E / 1e6, 0.33))), dir = b.v.clone().normalize(), label = `${b.kind === 'ball' ? 'Their own volley' : tons(b.mass) + ' ' + b.name} at ${kmh(b.v.length())}`;
+    if (b.cold && (A?.kind === 'cart' || p.distanceTo(GATE) < 14)) { this.say({ k: 'clang', p: p.clone() }); if (b.kind === 'ball') { this.kill(b); return; } this.say({ k: 'call', text: 'IT BOUNCED|Wait longer: closer is hotter' }); b.how = 'fall'; b.heat = 0; b.goal = null; b.p.copy(p).addScaledVector(dir, -7); b.v.set((this.rand() - 0.5) * 12, 15, 26); return; }
     if (A?.kind === 'cart' && A.how !== 'dead') { const hit = Math.min(1, Math.sqrt(E / GATE_E) * 1.9); this.kill(A); this.cartAt = this.t + 5; this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 6)), size: 4.6 }); if (this.gate <= 0) this.end(true, label); else this.say({ k: 'call', text: `POWDER WAGON!|${label}` }); this.kill(b); return; }
     if (p.distanceTo(GATE) < 14) { const n = b.share ?? 1, hit = Math.min(1, Math.sqrt(E * n / GATE_E) * 0.8 / n); this.gate = Math.max(0, this.gate - hit); if (this.gate < 0.04) this.gate = 0; this.say({ k: 'gate', hp: this.gate, hit }); this.say({ k: 'blast', p: p.clone().add(V(0, 0, 8)), size: Math.max(2.5, size) }); if (this.gate <= 0) this.end(true, label); else if (b.kind !== 'ball') this.say({ k: 'call', text: `GATE HIT|${label}` }); this.kill(b); return; }
     this.say({ k: 'blast', p: p.clone().addScaledVector(dir, -1), size, dir: V(dir.x * 0.3, 0.6, dir.z * 0.3) });

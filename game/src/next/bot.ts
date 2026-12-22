@@ -33,5 +33,5 @@ export function row(name: string, n: number, f: (i: number) => Result) {
   return { name, won: r.filter((q) => q.won).length, lost: r.filter((q) => q.lost).length, secs: av('secs'), steals: av('steals'), panes: av('panes'), gate: av('gate'), firstHurt: av('firstHurt') };
 }
 export function table(n = 10) {
-  return [row('idle', 2, (i) => play(0, i, false, 150, -9)), row('mash', n, (i) => play(0, i, true)), ...[0.2, 0.5, 0.8, 1].flatMap((k) => [0.05, 0.3, 0.8].map((l) => row(`skill ${k} ${l < 0.1 ? 'late' : l < 0.5 ? 'middling' : 'early'}`, n, (i) => play(k, i, false, 150, l))))];
+  return [row('idle', 2, (i) => play(0, i, false, 150, -9)), row('mash', n, (i) => play(0, i, true)), ...[0.2, 0.5, 0.8, 1].flatMap((k) => [0.1, 0.8].map((l) => row(`skill ${k} ${l < 0.1 ? 'late' : l < 0.5 ? 'middling' : 'early'}`, n, (i) => play(k, i, false, 150, l))))];
 }

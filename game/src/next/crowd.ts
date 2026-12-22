@@ -129,7 +129,7 @@ export class Crowd {
 
   update(camera: THREE.PerspectiveCamera, dt: number, screenHeight = 0) {
     this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = innerHeight * Math.min(devicePixelRatio, 2);
-    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = K / (this.px[0] * this.bias), d1 = K / (this.px[1] * this.bias), sf = this.shadowFar, S = this.stats, step = dt / FADE;
+    const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = K * this.bias / this.px[0], d1 = K * this.bias / this.px[1], sf = this.shadowFar, S = this.stats, step = dt / FADE;
     for (const d of this.draws) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
     const { P, Q } = this;
     for (let i = 0; i < this.top; i++) {
@@ -140,7 +140,7 @@ export class Crowd {
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
     }
     for (const d of this.draws) { d.mesh.visible = d.n > 0; d.geo.instanceCount = d.n; if (d.n) S.calls++; this.send(d); } for (const d of this.casts) { d.mesh.visible = d.n > 0; this.send(d); }
-    if (S.tris > this.budget) this.bias = Math.max(0.2, this.bias * 0.94); else if (S.tris < this.budget * 0.8 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.02);
+    if (S.tris > this.budget) this.bias = Math.max(0.12, this.bias * 0.9); else if (S.tris < this.budget * 0.8 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.02);
   }
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];
