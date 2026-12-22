@@ -168,11 +168,11 @@ export function complete(id: string, outcome: string | undefined, onStay: () => 
   if (outcome) { const c = choices(); c[id] = outcome; local.set('choices', JSON.stringify(c)); }
   const nx = st.next && SCENES[st.next] ? st.next : null; if (nx) local.set('last', nx);
   const e = st.end(outcome); const o = overlay(); o.id = 'flEnd';
-  const last = id === LAST;
+  const last = id === LAST, retry = /^lost/.test(outcome ?? '');   // a lost fight offers the fight again first
   const chs = Object.keys(STORY).filter((k) => k !== 'highward'), nDone = chs.filter((k) => d.has(k)).length;
   o.innerHTML = `<div class="k">${esc(st.done)}${id === 'highward' ? '' : ` \u00b7 ${nDone} of ${chs.length} chapters`}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${last ? `<div class="n">${esc(LAUNCH_END)}</div>` : ''}
-    <div class="b">${nx ? `<a class="pri" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
-    ${id === 'highward' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
+    <div class="b">${retry ? `<a class="pri" href="?s=${id}&nostory"><b>Try again</b><span>${esc(SCENES[id]?.name ?? '')}</span></a>` : ''}${nx ? `<a class="${retry ? '' : 'pri'}" href="?s=${nx}"><b>${last ? 'Walk the valley' : 'Next'}</b><span>${esc(SCENES[nx].kicker)} \u00b7 ${esc(SCENES[nx].name)}</span></a>` : ''}
+    ${id === 'highward' || id === 'f1' ? '' : '<button data-a="stay">Stay here</button>'}<a href="${location.pathname}">Title</a></div>`;
   o.querySelector('[data-a=stay]')?.addEventListener('click', () => { close(o); onStay(); });
 }
 
