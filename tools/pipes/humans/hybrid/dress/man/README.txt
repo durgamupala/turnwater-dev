@@ -8,3 +8,15 @@ Open: d1 had dark navy polo-collar shards at the back of the neck + hair-edge fl
 - Tunic: wear_man_v10c_hi.json (neck_01 in shell bones, neck cut offset .025, front scoop offset .008); skirt SKIRT_EASE_CM 3.2 FLARE 1.2 (2.2 let the legging top poke through = hem notch).
 - dchain7.sh (WD=, RIG=, DDB=), then curl2.py, dneck_in.py DN_MM=8 (D neck behind the scan neck; dropping neck_01 left a hole), hair thread jade_scanhair.py, collar_up.py CU_B0=0.01 CU_PULL=0.1 (back collar +2.5 cm to the hairline: wear cuts can't go above 1.60).
 - STOOP: Head:x:-8,upperarm_l:y:42,upperarm_r:y:-42,lowerarm_l:x:-12,lowerarm_r:x:-12
+
+## d16i (combat hem fix, 22 Dec ~15:45 UTC) - fresh reviewer PASS at the player camera in Dodge_L/Chop/Dodge_F/HitReact/Run + idle
+- underhide.py: D-body faces z .5-1.12 (no hand/forearm) -> plain hide-brown material: hip splits in wide-leg poses read as leggings, never pink.
+- cls_bone CB_HZ_WHITE=0.72 + head zone skips b>=r texels (polo collar scraps below the ears); collar_up CU_B0=-0.025 CU_PULL=0.12 wraps the neck sides.
+- Hair: hair thread jade_scanhair.py after PR 370 (fan fill had unweighted centre verts = neck spikes in idle).
+- Combat clips: tribe_combat_v6_review.glb is meshopt-compressed; decode with unmeshopt.mjs (gltf-transform + meshoptimizer), then run_clip.sh (CLIP, FRAC) on the decoded glb (Blender 4.2 importer can't read meshopt).
+
+## d16j (22 Dec ~16:45 UTC) skirt in wide strides
+- skirt_rw.py on the rig glb: RW_FOL=1.0 RW_PW=0.35 RW_T0=0.3 RW_PUSH_MM=12 RW_SM_CM=6 RW_IT=4 (Dodge_F thigh through the back panel). A lower T0 pulls the skirt over the belt at the front.
+- destain.py: a dark stain in the hide_look skirt colour read as "a thigh through the skirt" in Sprint. Check with the legs hidden (far_local CU_HIDE) and with a flat colour before changing weights.
+- graft.mjs RIG CLIPS OUT: clip glbs with no skin import bones as empties, so copy their rotation tracks onto the rig by node name, then render with no MOTION.
+- GetUp .5: the thighs rise above the belt, so a garment can't cover them; that needs the clip to ease the hips.
