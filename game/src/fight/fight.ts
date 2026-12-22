@@ -326,6 +326,7 @@ export class FightChapter {
     // hit-stop and the lethal-blow slow motion bend the whole fight's clock
     this.stop = Math.max(0, this.stop - dtReal); this.finale = Math.max(0, this.finale - dtReal); this.scale = this.stop > 0 ? 0.06 : this.dying >= 0 ? 0.12 : this.finale > 0 ? 0.25 : this.slowT > 0 ? 0.3 : 1;
     // masher help (review round 2): after a 2nd clang, an armoured Hollow winding up close slows time once so FREEZE can land
+    if (Math.hypot(this.pos.x - this.stillAt.x, this.pos.z - this.stillAt.z) > 0.6 || Math.abs(this.ctl.yaw - this.stillYaw) > 0.6 || this.dodgeT >= 0) { this.stillAt.copy(this.pos); this.stillYaw = this.ctl.yaw; this.stillT = 0; } else this.stillT += dtReal;
     this.slowT = Math.max(0, this.slowT - dtReal); if (this.hintT > 0) { this.hintT -= dtReal;
       if (this.freezeCd <= 0 && this.slowT <= 0) for (const u of this.units) if (ARMOURED(u.kind) && u.state === 'windup' && u.frozen <= 0 && !this.hinted.has(u) && Math.hypot(u.root.position.x - this.pos.x, u.root.position.z - this.pos.z) < 4.5) { this.hinted.add(u); this.slowT = 0.8; this.say('FREEZE IT NOW', 0.9); fx('f_windup', u.root.position); break; } }
     this.comboT += dtReal; if (this.comboT > 2.2) this.el.combo.style.opacity = '0';
@@ -379,7 +380,7 @@ export class FightChapter {
 
     this.drawHud();
   }
-  private started = false; private opened = false; private clangs = 0; private hintT = -1; private hinted = new WeakSet<Unit>(); private slowT = 0; private slotN = 0; private clangT = -9; private savedT = -9; private prevRec: Pose[] = []; firstWave = Math.max(1, Number(new URLSearchParams(location.search).get('from') ?? 1) || 1);
+  private started = false; private opened = false; private clangs = 0; private hintT = -1; private hinted = new WeakSet<Unit>(); private slowT = 0; private stillT = 0; private stillAt = new THREE.Vector3(9e9, 0, 0); private stillYaw = 0; private slotN = 0; private clangT = -9; private savedT = -9; private prevRec: Pose[] = []; firstWave = Math.max(1, Number(new URLSearchParams(location.search).get('from') ?? 1) || 1);
   shots: { m: THREE.Mesh; v: THREE.Vector3; life: number; dmg: number; from: THREE.Vector3 }[] = [];
   private shardGeo = new THREE.OctahedronGeometry(0.09, 0); private shardMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.8, 2) });
   /** a thrown shard: aimed where you will be in its flight time, a little high arc, dodgeable */
@@ -434,11 +435,17 @@ export class FightChapter {
         // attack tokens: at most two blows wind up at once; the rest circle to a slot round you (behind included) and wait
         const busy = this.units.filter((o) => o !== u && o.state === 'windup' && MELEE(o.kind)).length;
         if (busy < 2 && u.st > 0.25) { u.state = 'windup'; u.st = 0; fx('f_windup', p); } }
-      const wait = MELEE(u.kind) && L < 3.4 && this.units.filter((o) => o !== u && o.state === 'windup' && MELEE(o.kind)).length >= 2;
+      // standing still and mashing (review 22 Dec): after 4 s planted, melee Hollow in front of you work round behind,
+      // outside the aim assist's cone, before they strike
+      let flank = false;
+      if (MELEE(u.kind) && u.aimP && this.stillT > 4 && L < 5 && u.state === 'chase') { const fx_ = -Math.sin(this.ctl.yaw), fz_ = -Math.cos(this.ctl.yaw);
+        if ((-dx * fx_ + -dz * fz_) / Math.max(L, 1e-3) > 0.2) { const side = (u.slot ?? 0) % 2 ? 1 : -1, gx = tgt.x - fx_ * 1.6 + fz_ * side * 0.9, gz = tgt.z - fz_ * 1.6 - fx_ * side * 0.9, mx = gx - p.x, mz = gz - p.z, ml = Math.hypot(mx, mz);
+          if (ml > 0.3) { flank = true; const sp = K.speed * 1.1 * dt / ml; p.x += mx * sp; p.z += mz * sp; moving = true; if (u.state === 'chase' && L < 1.7) u.st = 0; } } }
+      const wait = !flank && MELEE(u.kind) && L < 3.4 && this.units.filter((o) => o !== u && o.state === 'windup' && MELEE(o.kind)).length >= 2;
       if (wait) { const a = (u.slot ?? 0) * 2.4 + this.t * 0.25, gx = tgt.x + Math.sin(a) * 2.8, gz = tgt.z + Math.cos(a) * 2.8, mx = gx - p.x, mz = gz - p.z, ml = Math.hypot(mx, mz);
         if (ml > 0.2) { const sp = K.speed * 0.6 * dt / ml; p.x += mx * sp; p.z += mz * sp; moving = true; } }
       // throwers stand off, but within reach of the firelight
-      else if (u.state === 'chase' && !(u.kind === 'thrower' && L < 10 && (!this.A.leash || Math.hypot(p.x - this.A.leash.c.x, p.z - this.A.leash.c.z) < this.A.leash.r - 1))) { const sp = K.speed * (L > 12 ? 1.15 : 1); p.x += Math.sin(u.root.rotation.y) * sp * dt; p.z += Math.cos(u.root.rotation.y) * sp * dt; moving = true; } }
+      else if (!flank && u.state === 'chase' && !(u.kind === 'thrower' && L < 10 && (!this.A.leash || Math.hypot(p.x - this.A.leash.c.x, p.z - this.A.leash.c.z) < this.A.leash.r - 1))) { const sp = K.speed * (L > 12 ? 1.15 : 1); p.x += Math.sin(u.root.rotation.y) * sp * dt; p.z += Math.cos(u.root.rotation.y) * sp * dt; moving = true; } }
     else if (u.state === 'windup' && u.kind === 'thrower') { face(6); if (u.st >= K.windup) { u.state = 'recover'; u.st = 0; this.throwShard(u, P); } }
     else if (u.state === 'windup') { face(3); if (u.st >= K.windup) { u.state = 'recover'; u.st = 0; fx('f_blow', p);
         const f = new THREE.Vector2(Math.sin(u.root.rotation.y), Math.cos(u.root.rotation.y)); const px = P.x - p.x, pz = P.z - p.z, pl = Math.hypot(px, pz);
