@@ -19,7 +19,10 @@ await Promise.all(runs.split(' ').map(async (r) => {
     if (arena === 'f1') { t = await Terrain.load('valley'); a = ar ? ar.valleyArena(t) : t; }
     else if (arena.startsWith('daily')) { t = await Terrain.load('valley'); const D = await import('/src/fight/daily.ts'); a = (await import('/src/fight/dailyArena.ts')).dailyArena(t, Number(arena.split(':')[1] ?? D.runDay)); }
     else a = (await import('/src/fight/highwardArena.ts')).testArena();
-    const f = await FightChapter.load(a, () => 0); let done = null; addEventListener('tw:complete', (e) => { done = e.detail; });
+    const f = await FightChapter.load(a, () => 0); 
+    // the crowd and the boss stream in while the fight runs; this clock runs far faster than the network, so wait for them or a wave stands still for minutes that no player would see
+    for (let k = 0; k < 600 && !(a.files ?? []).every((x) => f.has(x)); k++) await new Promise((r) => setTimeout(r, 100));
+    let done = null; addEventListener('tw:complete', (e) => { done = e.detail; });
     const pos = new three.Vector3(), ctl = { yaw: 0, pitch: 0 }, cam = new three.PerspectiveCamera(); let bot = seed; const br = () => { bot = (bot * 16807 + 11) % 2147483647; return bot / 2147483647; };
     f.bind(pos, ctl, cam, new three.Scene()); Math.random = rnd;
     let h = 0, wait = 0, n = 0; const log = []; const seen = new Map(); let lw = 0, ll = 0; const dt = 1 / 60;

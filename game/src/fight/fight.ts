@@ -145,6 +145,7 @@ export class FightChapter {
     const hand = this.me.root.getObjectByName('hand_r'); if (this.axe && hand) { hand.add(this.axe);
       // t_man4: the people factory's solved grip for the Chop clip (22 Dec); other bodies keep the hand-set grip
       if (this.A.player.file === 't_man4.glb') { this.axe.position.set(-0.0729, 0.2416, 0.0458); this.axe.quaternion.set(0.6482, -0.2927, 0.6437, 0.2825); }
+      else if (this.A.player.hold) this.A.player.hold(this.me.root, this.axe);
       else { this.axe.position.set(0.02, 0.08, 0.02); this.axe.rotation.set(0, 0, Math.PI / 2); } }
     this.between = 2.4;   // the opening line waits for the first unpaused frame (the story card pauses the loop)
   }
@@ -445,8 +446,9 @@ export class FightChapter {
     const acts = u.acts ?? (u.acts = {}); let a = acts[name];
     if (!a) { const pz = u.root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = this.motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
       a = acts[name] = u.mixer.clipAction(combatClip(clip, pz / mz)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
-    const from = u.cur && u.cur !== a && u.cur.isRunning() ? u.cur : u.walk;
-    a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); a.crossFadeFrom(from, 0.08, false); u.cur = a; if (name === 'Fall') u.fall = a; return true;
+    // the same clip again starts over at full weight: fading it in from a walk already at 0 flashed the arms-out bind pose
+    const again = u.cur === a, from = u.cur ?? u.walk;   // a finished clip still holds its last frame, so it is what we fade from
+    a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); if (!again) a.crossFadeFrom(from, 0.08, false); u.cur = a; if (name === 'Fall') u.fall = a; return true;
   }
   private fallOn(u: Unit, speed = 1) { return this.oneShot(u, 'Fall', speed); }
   /** back to the walk loop from whatever one-shot is playing */

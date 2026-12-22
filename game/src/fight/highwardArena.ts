@@ -41,6 +41,38 @@ export function dye(root: THREE.Object3D, coat: THREE.Color) {
   });
 }
 
+/** close t_man2's right hand round the hatchet's haft. His scan carries an open hand riding on index_03_r (no finger bones move it), so
+ * the fingers are bent once, in that bone's bind frame, round the haft's axis, and the thumb folded over them. The forearm then turns
+ * 80 degrees from elbow to wrist: the Chop clip left his palm facing back, so the hatchet ended behind his knee; now the thumb and
+ * the head lead. The numbers are fitted to this body and this hatchet only: X = to the fingertips, Y = across to the thumb, Z = out of the back of the hand. */
+function grip(root: THREE.Object3D, axe: THREE.Object3D) {
+  const S0 = 0.03, R = 0.023, TH = 0.043, PY = 0.036, PZ = -0.008, bend = (s: number) => 0.02688 - 0.15389 * s - 2.48695 * s * s;   // knuckles, haft to finger middle, where the thumb starts, its hinge; the open fingers' own curve
+  const F = new THREE.Matrix4().makeBasis(new THREE.Vector3(0.15112, 0.91513, 0.37377), new THREE.Vector3(0.94906, -0.24008, 0.20408), new THREE.Vector3(0.27649, 0.32389, -0.90479)).setPosition(0.09852, 0.10642, 0.06523);
+  const bone = root.getObjectByName('index_03_r'); if (!bone) return;
+  const wrist = new THREE.Vector3(-0.06, -0.01, 0.005), elbow = new THREE.Vector3(-0.0515, -0.3412, -0.0043).applyMatrix4(F.clone().invert()), arm = wrist.clone().sub(elbow), len = arm.length(); arm.divideScalar(len);
+  const turn = (p: THREE.Vector3) => 1.4 * THREE.MathUtils.smoothstep(p.clone().sub(elbow).dot(arm) / len, 0.08, 0.95);
+  root.traverse((o) => {
+    const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const b = m.skeleton.bones.findIndex((x) => x.name === 'index_03_r'), lower = m.skeleton.bones.map((x) => /^(lowerarm|hand|index|middle|ring|pinky|thumb).*_r$/.test(x.name)), si = m.geometry.getAttribute('skinIndex'), sw = m.geometry.getAttribute('skinWeight'); if (b < 0) return;
+    const to = F.clone().invert().multiply(m.skeleton.boneInverses[b]).multiply(m.bindMatrix), back = to.clone().invert(), nTo = new THREE.Matrix3().getNormalMatrix(to), nBack = new THREE.Matrix3().getNormalMatrix(back);
+    const P = m.geometry.getAttribute('position'), N = m.geometry.getAttribute('normal'), v = new THREE.Vector3(), n = new THREE.Vector3(); let p2: Float32Array | null = null, n2: Float32Array | null = null;
+    for (let i = 0; i < P.count; i++) {
+      let w = 0, low = 0; for (let j = 0; j < 4; j++) { const k = si.getComponent(i, j), q = sw.getComponent(i, j); if (k === b) w += q; if (lower[k]) low += q; } if (low < 0.02) continue;
+      v.fromBufferAttribute(P, i).applyMatrix4(to); n.fromBufferAttribute(N, i).applyMatrix3(nTo).normalize();
+      if (w >= 0.2 && v.x > S0 && v.y < TH) { const a = (v.x - S0) / R * 0.98, h = v.z - bend(v.x) + R, c = Math.cos(a), s = Math.sin(a); v.x = S0 + s * h; v.z = bend(S0) - R + c * h; n.set(n.x * c + n.z * s, n.y, n.z * c - n.x * s); }
+      else if (w >= 0.2 && v.y >= PY && v.x > -0.01) { const a = Math.min(1, (v.x + 0.01) / 0.04) * 1.22, c = Math.cos(a), s = Math.sin(a), y = v.y - PY, z = v.z - PZ; v.y = PY + y * c + z * s; v.z = PZ + z * c - y * s; n.set(n.x, n.y * c + n.z * s, n.z * c - n.y * s); }
+      { const a = turn(v); v.sub(wrist).applyAxisAngle(arm, a).add(wrist); n.applyAxisAngle(arm, a); }
+      if (!p2 || !n2) { p2 = new Float32Array(P.count * 3); n2 = new Float32Array(P.count * 3); for (let k = 0; k < P.count; k++) for (let j = 0; j < 3; j++) { p2[k * 3 + j] = P.getComponent(k, j); n2[k * 3 + j] = N.getComponent(k, j); } }
+      v.applyMatrix4(back).toArray(p2, i * 3); n.applyMatrix3(nBack).normalize().toArray(n2, i * 3);
+    }
+    if (p2 && n2) { m.geometry = m.geometry.clone(); m.geometry.setAttribute('position', new THREE.BufferAttribute(p2, 3)); m.geometry.setAttribute('normal', new THREE.BufferAttribute(n2, 3)); }   // the body is shared: only this one closes its hand
+  });
+  // the haft (its own x, head at +x, edge at +z) lies across the palm: head past the thumb, edge the way the knuckles point
+  const at = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)).setPosition(S0 + 0.061, -0.005 + 0.13, bend(S0) - R);
+  axe.traverse((o) => { if (/whetstone/.test(o.name)) o.visible = false; });   // the model comes with its whetstone, which hung in the air by his arm
+  const roll = new THREE.Matrix4().makeTranslation(wrist).multiply(new THREE.Matrix4().makeRotationAxis(arm, 1.4)).multiply(new THREE.Matrix4().makeTranslation(wrist.clone().negate()));
+  bone.add(axe); F.clone().multiply(roll).multiply(at).decompose(axe.position, axe.quaternion, axe.scale);
+}
+
 export interface DeckOptions {
   origin: THREE.Vector3;                 // the city frame's world position (no rotation)
   plaza: P2; bridge: THREE.Vector3;      // island A's deck centre; the glass bridge's own origin
@@ -53,7 +85,7 @@ export interface DeckOptions {
 
 export class DeckArena implements Arena {
   id = 'highward'; ember = null; escape = 1e9; forgiving = true;
-  player = { file: 't_man2.glb', weapon: 'iron_hatchet', weaponSize: 0.42, dress: (r: THREE.Object3D) => dye(r, new THREE.Color(0.2, 0.022, 0.018)) };
+  player = { file: 't_man2.glb', weapon: 'iron_hatchet', weaponSize: 0.42, dress: (r: THREE.Object3D) => dye(r, new THREE.Color(0.2, 0.022, 0.018)), hold: grip };
   files = [...CITIZENS.map((c) => c[0]), FOE_FILE];
   start: THREE.Vector3; face: THREE.Vector3; spawns: THREE.Vector3[];
   private base = [
