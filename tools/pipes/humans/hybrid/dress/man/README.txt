@@ -20,3 +20,8 @@ Open: d1 had dark navy polo-collar shards at the back of the neck + hair-edge fl
 - destain.py: a dark stain in the hide_look skirt colour read as "a thigh through the skirt" in Sprint. Check with the legs hidden (far_local CU_HIDE) and with a flat colour before changing weights.
 - graft.mjs RIG CLIPS OUT: clip glbs with no skin import bones as empties, so copy their rotation tracks onto the rig by node name, then render with no MOTION.
 - GetUp .5: the thighs rise above the belt, so a garment can't cover them; that needs the clip to ease the hips.
+
+## david_cloth_c1 (22 Dec ~18:00 UTC) clothing realism round 1
+Chain: dchain7 with HL=0 -> HR_NOBACK=1 HR_RBLOT=0.10 HR_SCAN=<dir with Poly Haven CC0 fabric_leather_01 2k Diffuse/Displacement/Rough png> hide_real.py -> shoe_squash.py -> curl2 -> dneck_in -> collar_up -> hair -> underhide -> skirt_rw (RW_BACK_SM_CM 10) -> GF_K=1.2 garment_folds.py -> belt_shape.py -> collar_inner.py.
+Scan maps are downloaded at build time (api.polyhaven.com/files/fabric_leather_01), not committed.
+Reviewer: all earlier tells improved or fixed; still open: the skirt balloons in wide stances (it needs cloth-like hang), hem edge thickness, leggings look like knit, round moccasin heel.

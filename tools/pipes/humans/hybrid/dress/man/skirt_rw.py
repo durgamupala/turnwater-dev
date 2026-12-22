@@ -27,6 +27,10 @@ for i in range(len(X)):
     for n, w in Wd[li[j]].items(): W[i, ix[n]] += f * w / len(nn[i])
 skd = cKDTree(X); nb = skd.query_ball_point(X, SM)
 for _ in range(IT): W = np.array([W[b].mean(0) for b in nb])
+BS = E('RW_BACK_SM_CM', '0') / 100
+if BS > 0:   # back panel: smooth across the two thighs so the seat hangs as one panel instead of two lobes
+  cy = X[:, 1].mean(); bk = np.clip((X[:, 1] - cy) / 0.04, 0, 1); nb2 = skd.query_ball_point(X, BS)
+  Wb = np.array([W[b].mean(0) for b in nb2]); W = W * (1 - bk[:, None]) + Wb * bk[:, None]
 W /= W.sum(1, keepdims=True)
 for g in list(sk.vertex_groups): sk.vertex_groups.remove(g)
 for n in names:
