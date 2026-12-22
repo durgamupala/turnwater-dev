@@ -44,6 +44,8 @@ const css = `
 .rd .ck{display:flex;flex-direction:column;gap:6px;margin-top:14px;width:min(84vw,320px)}.rd .ck div{display:flex;justify-content:space-between;font-size:15px;color:#cbbfa8}.rd .ck div.y{color:#fff6e4}.rd .ck div.y b{color:#ffcf7a}
 .rd .cost{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:16px;font-weight:750;color:#ffb45e}
 .rd .b{margin-top:20px}.rd .b button.pri{color:#1b1307;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0;font-size:16px;font-weight:700}
+.fl .b .dr{border-color:rgba(190,130,255,.5);background:rgba(58,34,96,.72)}.fl .b .dr b{font-size:15px;font-weight:700}.fl .b .dr span{margin-top:2px;font-size:12px;font-weight:500;color:#d3bdf5}
+@media (orientation:landscape) and (max-height:500px){#flEnd .cols .ec{margin-top:8px;padding:5px 12px 5px 6px;width:100%}#flEnd .cols .ec .gl{width:40px;height:40px}#flEnd .cols .ec span{display:none}#flEnd .cols .pz{padding-block:6px}}
 .ec{display:flex;align-items:center;gap:12px;width:min(88vw,380px);margin-top:16px;padding:9px 14px 9px 9px;border-radius:16px;border:1px solid rgba(255,200,120,.35);background:rgba(40,28,14,.66);text-align:left;text-decoration:none;color:var(--ink)}
 .ec small{display:block;font-size:12px;font-weight:650;color:var(--gold)}.ec b{display:block;font-size:16px;color:#fff6e4}.ec span{display:block;font-size:12.5px;line-height:1.35;color:#d8ccb4}
 @media (orientation:landscape) and (max-height:620px){.er .pan{left:auto;top:0;max-height:none;width:min(56vw,480px);padding-top:16px;padding-left:44px;background:linear-gradient(90deg,rgba(5,7,10,0),rgba(5,7,10,.88) 40px,rgba(5,7,10,.96))}.er .top{right:auto;gap:12px}.rd{overflow:auto;justify-content:safe center}.rd .eg,.rd .stz{margin-top:8px}.rd .ck{margin-top:6px}.rd .b{margin-top:12px}}
@@ -184,8 +186,10 @@ export function finish(outcome: string) {
   o.querySelector<HTMLElement>('[data-a=back]')?.addEventListener('click', (e) => void share(e.currentTarget as HTMLElement, res.won ? `I took your fire in Turnwater, ${many(res.stars, 'star')}. Come and take mine.` : 'Your Echoes held me off in Turnwater. See if you can get past mine.', X.raidLink(mine!)));
 }
 
-/** a won fight's end card gains a line: the Echo it left behind */
-export function learned(e: X.Echo | null) {
-  const b = document.querySelector('#flEnd .b'); if (!e || !b) return; style(); const s = styleOf(e.life), on = X.raids().guard.includes(e.id), a = document.createElement('a'); a.className = 'ec'; a.href = '?s=raids';
+/** a won fight's end card gains the Echo it left behind, and a dare to a friend: the camp goes in the link */
+export function learned(e: X.Echo | null, won: boolean) {
+  const b = document.querySelector('#flEnd .b'); if (!won || !b) return; style();
+  if (X.myCamp()) { const d = document.createElement('button'); d.className = 'dr'; d.innerHTML = '<b>Dare a friend to raid your camp</b><span>Sends them a link to it</span>'; d.onclick = () => dare(d); b.firstElementChild!.after(d); }
+  if (!e) return; const s = styleOf(e.life), on = X.raids().guard.includes(e.id), a = document.createElement('a'); a.className = 'ec'; a.href = '?s=raids';
   a.innerHTML = `${mark(e.life, 54, true)}<div><small>${on ? 'This fight left an Echo. It guards your fire' : 'This fight left an Echo'}</small><b>${s.name}</b><span>${esc(s.line)}</span></div>`; b.before(a);
 }

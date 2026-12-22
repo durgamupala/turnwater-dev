@@ -120,6 +120,7 @@ export function nextScene(): string { for (const id of ['highward', 'f1']) if (!
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));
   background:radial-gradient(ellipse at 50% 55%,rgba(6,8,11,.72),rgba(6,8,11,.93));opacity:0;transition:opacity .6s;text-align:center;pointer-events:auto}
+@media (orientation:landscape) and (max-height:500px){.fl{overflow-y:auto;justify-content:safe center;touch-action:pan-y;scrollbar-width:none}#flEnd>p{margin-top:8px;max-width:44em}#flEnd>.b{display:grid;grid-template-columns:1fr 1fr;width:min(88vw,620px);margin-top:14px}#flEnd>.b>:first-child{grid-column:1/-1}}
 .fl.on{opacity:1}
 .fl .k{font-size:11.5px;font-weight:650;letter-spacing:.42em;text-indent:.42em;text-transform:uppercase;color:var(--gold)}
 .fl .l{max-width:30em;margin:14px 0 0;font-size:clamp(17px,4.6vw,22px);line-height:1.45;font-weight:560;color:#f6eedf;text-shadow:0 2px 16px #000;opacity:0;transform:translateY(8px);transition:opacity .9s,transform .9s}
