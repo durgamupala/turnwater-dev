@@ -19,4 +19,6 @@ export const plan = (d: Debt): Plan => {
   const beats: Plan['beats'] = []; let last = 0; for (const [t, k] of d.sent) { last = Math.max(last + 0.45, 3 + t * 0.55); beats.push([last, AS[k] ?? 'jet']); }
   if (!beats.length) beats.push([3, 'jet']); return { name: 'With everything you sent', gate: 1.2, ramp: 0.8, beats };
 };
+/** what is still to come at t seconds into his attack */
+export const left = (p: Plan, t: number) => { const o: Partial<Record<Sent, number>> = {}; for (const [at, c] of p.beats) o[c as Sent] = (o[c as Sent] ?? 0) + (at > t ? 1 : 0); return o; };
 export const count = (sent: [number, Sent][]) => { const o: Partial<Record<Sent, number>> = {}; for (const [, k] of sent) o[k] = (o[k] ?? 0) + 1; return o; };
