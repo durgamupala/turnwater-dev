@@ -77,8 +77,8 @@ yy=np.arange(AH)[:,None]/AH
 # last column = one soft single strand filling the card width (strays: sub-pixel at game distance -> partial coverage = soft broken edge)
 xs_=np.arange(32)[None,:]; A[:,NCOL*32:,3]=np.exp(-((xs_-15.5)/E('STRAYSIG','7'))**2)*(1-yy**1.5)*E('STRAYA','0.9')
 for cI in range(NCOL):
-  for s_ in range(3):
-    x0=cI*32+rng.uniform(8,24); dx=rng.uniform(-5,5); wid=rng.uniform(1.0,1.8)
+  for s_ in range(int(E('APER','3'))):
+    x0=cI*32+rng.uniform(4,28); dx=rng.uniform(-5,5); wid=rng.uniform(1.0,1.8)
     xs=x0+dx*yy[:,0]**1.5; xx=np.arange(AW)[None,:]
     al=np.clip(1-np.abs(xx-xs[:,None])/wid,0,1)*(1-yy**2)[:,0][:,None]
     A[...,3]=np.maximum(A[...,3],al)
@@ -88,6 +88,12 @@ tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=im; vc=nt.nodes.new('ShaderNodeV
 mu=nt.nodes.new('ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs['Factor'].default_value=1.0
 nt.links.new(tx.outputs['Color'],mu.inputs['A']); nt.links.new(vc.outputs['Color'],mu.inputs['B']); nt.links.new(mu.outputs['Result'],bs.inputs['Base Color'])
 nt.links.new(tx.outputs['Alpha'],bs.inputs['Alpha']); bs.inputs['Roughness'].default_value=E('ROUGH','0.6')
+if E('ANISO','0')>0:   # strand-scale highlight lines along the comb direction: tangent = card UV v axis (root->tip)
+  for k_ in ('Anisotropic','Anisotropy'):
+    if k_ in bs.inputs: bs.inputs[k_].default_value=E('ANISO','0')
+  tg=nt.nodes.new('ShaderNodeTangent'); tg.direction_type='UV_MAP'; tg.uv_map='UVMap'
+  tin=next((k_ for k_ in ('Tangent',) if k_ in bs.inputs),None)
+  if tin: nt.links.new(tg.outputs['Tangent'],bs.inputs[tin])
 for k_ in ('Specular IOR Level','Specular'):
   if k_ in bs.inputs: bs.inputs[k_].default_value=E('SPEC','0.3')
 try: m.surface_render_method='DITHERED'
