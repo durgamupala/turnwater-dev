@@ -188,7 +188,9 @@ function hud() {
   const a = Math.round(alShown).toLocaleString('en-GB'), b = Math.round(inShown).toLocaleString('en-GB'); if (a !== lastAl) $('al').textContent = lastAl = a; if (b !== lastIn) $('in').textContent = lastIn = b;
   const q = Math.max(0, Math.ceil(DAY - S.t + S.overT)); if (q !== hudT) { hudT = q; $('d').textContent = String(q); $('d').style.color = q <= 15 ? '#ff9a5c' : ''; }
   $('t').style.opacity = S.touched || S.t > 3.5 ? '0' : '1';
-  if (S.over && !ended && S.overT > .5) { ended = true; $('eb').textContent = (S.over === 'win' ? S.alive : S.inside).toLocaleString('en-GB'); $('ei').textContent = S.over === 'win' ? 'came through the light' : S.t >= DAY ? 'got inside before the sun went down' : 'got inside. The rest are on the sand'; $('e').style.opacity = '1'; }
+  $('g').textContent = !S.touched ? 'Drag to move the sun' : 'Sunlight kills. Stay in the shade';   // two lines, gone once the crossing is under way
+  $('g').style.opacity = S.over || (S.touched && S.t > 14) ? '0' : '1';
+  if (S.over && !ended && S.overT > .5) { ended = true; $('eb').textContent = S.alive.toLocaleString('en-GB'); $('ei').textContent = S.over === 'win' ? 'came through the light' : S.t >= DAY ? `left, and the sun went down with ${S.inside.toLocaleString('en-GB')} inside` : 'left. You needed 2,000 to take the fortress'; $('e').style.opacity = '1'; }
 }
 function restart(next: boolean) { if (next) seed++; sim = new Sim(seed); bot = null; ended = false; $('e').style.opacity = '0'; camY = -78; camX = 9 * sim.flip; shake = 0; hint = 1; alShown = ARMY; inShown = 0; moving = 0; acc = 0; dust.clear(); glow.clear(); (tP.array as Float32Array).fill(-99); tP.needsUpdate = true; buildWorld(); scatter(); shown.fill(0); }
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; const fit = Math.max(1, .462 / cam.aspect); cam.fov = 2 * Math.atan(Math.tan(28 * Math.PI / 180) * Math.min(1.25, fit)) * 180 / Math.PI; cam.updateProjectionMatrix(); }

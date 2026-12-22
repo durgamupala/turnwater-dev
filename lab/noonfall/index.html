@@ -5,12 +5,13 @@ html,body{margin:0;height:100%;background:#1b1a24;overflow:hidden;touch-action:n
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #v{position:fixed;inset:0;pointer-events:none;background:radial-gradient(130% 95% at 50% 36%,transparent 58%,rgba(16,10,26,.5) 100%)}
 #h{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));padding:0 18px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 1px 3px rgba(40,14,8,.7),0 1px 14px rgba(40,14,8,.75)}
-.n{font-size:26px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}.l{font-size:10.5px;letter-spacing:.09em;opacity:.85;margin-top:5px;font-weight:550}
+.n{font-size:26px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}.l{font-size:12px;letter-spacing:.02em;margin-top:5px;font-weight:550}
 #h>div{width:33%}.r{text-align:right}.m{text-align:center}#d{font-size:20px;padding-top:4px;font-weight:550}
 #t{position:fixed;left:0;right:0;top:17%;text-align:center;pointer-events:none;font-weight:250;font-size:35px;letter-spacing:.3em;text-indent:.3em;text-shadow:0 2px 26px rgba(30,10,10,.8);transition:opacity 1.1s}
-#e{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;transition:opacity .7s;text-shadow:0 2px 30px rgba(20,6,10,.95),0 0 3px rgba(20,6,10,.5)}
-#e b{display:block;font-size:80px;font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}#e i{display:block;font-style:normal;font-size:17px;font-weight:500;margin-top:8px}#e u{display:block;text-decoration:none;font-size:14px;margin-top:26px;opacity:.85}
+#g{position:fixed;left:0;right:0;bottom:max(64px,calc(env(safe-area-inset-bottom) + 54px));text-align:center;pointer-events:none;font-size:21px;font-weight:700;line-height:1.3;text-shadow:0 1px 3px rgba(40,14,8,.9),0 1px 18px rgba(40,14,8,.9);transition:opacity .5s}
+#e{position:fixed;inset:0;padding-top:26vh;background:linear-gradient(rgba(30,14,22,.1),rgba(30,14,22,.66) 26%,rgba(30,14,22,.66) 56%,rgba(30,14,22,.1));text-align:center;pointer-events:none;opacity:0;transition:opacity .7s;text-shadow:0 2px 30px rgba(20,6,10,.95),0 0 3px rgba(20,6,10,.5)}
+#e b{display:block;font-size:80px;font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}#e i{display:block;font-style:normal;font-size:17px;font-weight:500;margin-top:8px}#e u{display:block;text-decoration:none;font-size:18px;font-weight:700;margin-top:26px}
 </style></head><body><canvas id="c"></canvas><div id="v"></div>
 <div id="h"><div><div class="n" id="al">3,600</div><div class="l">standing</div></div><div class="m"><div class="n" id="d">90</div><div class="l">to sunset</div></div><div class="r"><div class="n" id="in">0</div><div class="l" id="nd">of 2,000 inside</div></div></div>
-<div id="t">NOONFALL</div><div id="e"><b id="eb"></b><i id="ei"></i><u>Tap to go again</u></div>
+<div id="t">NOONFALL</div><div id="g">Drag to move the sun</div><div id="e"><b id="eb"></b><i id="ei"></i><u>Tap to go again</u></div>
 <script type="module" src="./main.ts"></script></body></html>

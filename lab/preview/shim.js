@@ -6,6 +6,7 @@ window.createImageBitmap = undefined;   // makes three.js read model textures th
   const wait = mk(`position:fixed;inset:0;z-index:40;background:#14141a url(../art/${me.dataset.art}) center/cover;transition:opacity .5s;display:grid;place-items:end center;${F}`, `<p style="font-size:16px;margin:0 0 18vh;background:rgba(0,0,0,.6);padding:12px 18px;border-radius:4px">Loading ${name}</p>`);
   const fps = mk(`position:fixed;right:12px;${low}pointer-events:none;${F}opacity:.8;font-variant-numeric:tabular-nums`, '');
   const back = document.createElement('a'); back.href = '../index.html'; back.textContent = 'All tests'; back.style.cssText = `position:fixed;left:0;${low}padding:14px 12px;margin-bottom:-14px;opacity:.8;text-decoration:none;${F}`; document.body.append(back);
+  back.addEventListener('click', (e) => { if (back.dataset.sure) return; e.preventDefault(); back.dataset.sure = 1; back.textContent = 'Leave? Tap again'; setTimeout(() => { delete back.dataset.sure; back.textContent = 'All tests'; }, 2500); });   // one stray tap in play must not quit
   let last = 0, buf = [], since = 0, gone = false;
   const tick = (t) => {
     requestAnimationFrame(tick);

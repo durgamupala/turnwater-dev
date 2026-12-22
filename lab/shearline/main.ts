@@ -162,6 +162,7 @@ function finish(w: boolean) {
 // ---------- picture-side per-step work: spray, powder, trail. Runs with sim steps so hand-stepped tests match.
 let acc2 = 0;
 function visualStep(dt: number) {
+  if (sim.kills > 0 || sim.t > 16) $('#h').style.opacity = '0';
   const sp = sim.v, c = Math.cos(sim.dir), s = Math.sin(sim.dir), down = sim.touch && sim.press === 1 && !sim.over; acc2 += dt; hurtV *= Math.exp(-dt * 2.6);
   const n = trail.length; if (!n || Math.hypot(trail[n - 2] - sim.px, trail[n - 1] - sim.ps) > 1.1) { trail.push(sim.px, sim.ps); if (trail.length > 180) trail.splice(0, 2); }
   if (sim.hp > 0) for (const sd of [-1, 1]) { if (Math.random() > (down ? 0.5 : 0.12)) continue; const bx = sim.px + c * sd * (down ? 1.6 : 0.4) - s * 1.0, bz = -sim.ps + s * sd * (down ? 1.6 : 0.4) + c * 1.0; const side = -lean * 3; puff(bx, ry + 0.15, bz, s * sp * 0.45 + c * (sd * 2.2 + side) + (Math.random() - .5), 1.6 + Math.random() * (down ? 3.4 : 1.4), -c * sp * 0.45 + s * (sd * 2.2 + side), 0.55 + Math.random() * .3, 0.22, down ? 1.2 : 0.8, down ? 0.45 : 0.3); }
@@ -258,7 +259,7 @@ function render(_dt = 0) {
 // push the thumb up the screen to lift them (faster, still steering), pull back to dig in again
 let id = -1, ax = 0, ay = 0, blades = true; const SPAN = 82;
 const move = (x: number, y: number) => { if (x - ax > SPAN) ax = x - SPAN; if (x - ax < -SPAN) ax = x + SPAN; if (y - ay > 14) ay = y - 14; if (ay - y > 74) ay = y + 74; const up = ay - y; if (blades && up > 48) { blades = false; vib(6); } else if (!blades && up < 26) { blades = true; vib(6); } const v = (x - ax) / SPAN; sim.input(Math.sign(v) * Math.pow(Math.abs(v), 1.15), blades); };
-addEventListener('pointerdown', e => { e.preventDefault(); snd.start(); if (sim.over) { if (sim.overT > 1.0) { loadLevel(seed + 1); started = true; } return; } if (id >= 0) return; id = e.pointerId; ax = e.clientX; ay = e.clientY; blades = true; started = true; $('#h').style.opacity = '0'; sim.input(0, true); }, { passive: false });
+addEventListener('pointerdown', e => { e.preventDefault(); snd.start(); if (sim.over) { if (sim.overT > 1.0) { loadLevel(seed + 1); started = true; } return; } if (id >= 0) return; id = e.pointerId; ax = e.clientX; ay = e.clientY; blades = true; if (!started) { $('#h s').style.display = 'none'; $('#h').lastChild!.textContent = 'Cut the snow above the soldiers'; } started = true; sim.input(0, true); }, { passive: false });
 addEventListener('pointermove', e => { if (e.pointerId === id) move(e.clientX, e.clientY); }, { passive: false }); const upF = (e: PointerEvent) => { snd.start(); /* phones only allow sound after a finger lifts */ if (e.pointerId === id) { id = -1; sim.input(0, false, false); } }; addEventListener('pointerup', upF); addEventListener('pointercancel', upF); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 const keys = new Set<string>(); const kb = () => sim.input((keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0), !keys.has('Shift') && !keys.has('ArrowUp'), keys.size > 0); addEventListener('keydown', e => { keys.add(e.key); started = true; $('#h').style.opacity = '0'; if (sim.over && sim.overT > 1) loadLevel(seed + 1); kb(); }); addEventListener('keyup', e => { keys.delete(e.key); kb(); });
 
