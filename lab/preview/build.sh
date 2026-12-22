@@ -9,7 +9,15 @@ export default { base: './', publicDir: false, build: { target: 'es2022', assets
 C
 (cd "$DS" && npx vite build --config .preview.config.mjs --logLevel warn); rm "$DS/.preview.config.mjs"
 mv "$OUT/deadstill/deadstill.html" "$OUT/deadstill/index.html"; mkdir -p "$OUT/deadstill/tex/pbr" "$OUT/art"
-cp -r "$DS/public/next" "$OUT/deadstill/"; for t in dry_riverbed_rock_d dry_riverbed_rock_n burned_ground_01_d rock_face_03_d rock_face_03_n; do cp "$DS/public/tex/pbr/$t.webp" "$OUT/deadstill/tex/pbr/"; done
+cp -r "$DS/public/next" "$OUT/deadstill/"; # every ground texture the built game names, by its base name
+for f in "$DS"/public/tex/pbr/*_[dn].webp; do n=$(basename "$f"); if grep -q "${n%_?.webp}" "$OUT"/deadstill/assets/*.js; then cp "$f" "$OUT/deadstill/tex/pbr/"; fi; done
+# the page host refuses .bin and .glb files: they travel as text and shim.js turns them back
+python3 - "$OUT/deadstill/next" <<'P'
+import base64, glob, json, os, sys
+for f in glob.glob(sys.argv[1] + '/*.bin') + glob.glob(sys.argv[1] + '/*.glb'):
+    json.dump([{'b64': base64.b64encode(open(f, 'rb').read()).decode()}], open(f + '.json', 'w')); os.remove(f)
+P
+rm "$OUT/deadstill/next/font/OFL.txt"
 cp "$L"/preview/art/* "$OUT/art/"; cp "$L/preview/index.html" "$L/preview/shim.js" "$OUT/"
 for g in "deadstill Deadstill" "shearline Shearline" "noonfall Noonfall"; do set -- $g; python3 - "$OUT/$1/index.html" "$1" "$2" <<'P'
 import sys, re
