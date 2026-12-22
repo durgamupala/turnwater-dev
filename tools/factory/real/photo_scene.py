@@ -10,7 +10,7 @@ the subject), wear_path (bare strip in front of the subject, m wide), tilt, raw 
 photo_ground (true, or just give "place":"orchard"): the sky photo's own ground is the ground. See photo_ground.py for the
 PLACES table and the extra keys (view, grass, litter, soil, ...). `photo_scene.py list` prints the table.
 """
-import json, math, os, random, sys
+import json, math, os, random, re, sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -41,7 +41,7 @@ def drop_lods(objs):
         while p:
             n += ' ' + p.name.lower()
             p = p.parent
-        if any(f'lod{k}' in n for k in range(1, 6)):
+        if any(f'lod{k}' in n for k in range(1, 6)) or re.search(r'_lod(\.\d+)?( |$)', n):
             bpy.data.objects.remove(o)
         else:
             keep.append(o)
