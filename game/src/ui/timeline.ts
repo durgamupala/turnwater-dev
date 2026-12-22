@@ -4,6 +4,7 @@ import * as D from '../fight/daily';
 import { esc, nextScene } from './flow';
 import { flame, streakText } from './rift';
 import { SCENES } from './scenes';
+import * as X from '../fight/raids';
 
 const css = `
 .tl{position:fixed;inset:0;z-index:12;pointer-events:none;color:var(--ink);--pad:18px}
@@ -42,6 +43,9 @@ const css = `
 @media (max-height:700px) and (orientation:portrait){.tl .wh{min-height:0;font-size:14px;margin-top:5px}.tl .go{min-height:60px;margin-top:8px}.tl .go i{width:46px;height:46px}.tl .go img{width:40px;height:40px}.tl .ah{margin-top:10px}.tl .it{width:58px;height:58px}.tl .cont{min-height:44px;margin-top:9px}}
 `;
 
+/** why to open the raids screen now */
+function raidLine() { const r = X.raids(), g = X.guards(r).length; return r.news ? 'News from last night' : g ? `${g} on guard, ${X.starsWon(r)} \u2605` : 'Take other fires'; }
+
 export type RaidState = 'here' | 'held' | 'none';
 export interface TimelineInfo { state: RaidState; lights: number; left: number; news: D.News | null }
 
@@ -66,6 +70,7 @@ export function mountTimeline(on: (i: TimelineInfo) => void) {
         <a class="go${i.state === 'held' ? ' sec' : ''}" href="${goto.href}">${goto.id ? `<i><img src="ui/relic_${goto.id}.webp" alt=""></i>` : ''}<div${goto.id ? '' : ' style="padding-left:8px"'}><b>${goto.b}</b><span>${esc(goto.s)}</span></div></a>
         <div class="ah">Archive<span>${r.archive.length} of ${D.RELICS.length}</span></div>
         <div class="sh">${D.RELICS.map((x) => { const has = r.archive.includes(x.id), tk = r.taken.includes(x.id); return `<button class="it ${has ? '' : tk ? 'tk' : x.id === p?.id ? 'nx' : 'no'}${news?.kind === 'won' && news.id === x.id ? ' new' : ''}" data-id="${x.id}" aria-label="${has || tk || x.id === p?.id ? esc(x.name) : 'Not won yet'}"><img src="ui/relic_${x.id}.webp" alt=""></button>`; }).join('')}</div>
+        <a class="cont" href="?s=raids">Echo Raids<span>${raidLine()}</span></a>
         <a class="cont" href="?s=${nx}">Continue the story<span>${esc(S.kicker)}</span></a></div>
       <div class="dt"></div>`;
     tick(); on(i);

@@ -39,7 +39,7 @@ const one = async (r) => {
     }
     const o = { outcome: f.outcome || 'timeout', t: +(n / 60).toFixed(1), hits, freezes: f.freezes, rewinds: f.rewinds };
     if (camp) return { ...o, took, drops };
-    const life = rec.life(f); return { ...o, style: life && E.style(life).name, life };
+    const life = rec.life(); return { ...o, style: life && E.style(life).name, life };
   }, { seed: +seed, sk: +sk, extra: x, camp });
   console.log(r, JSON.stringify(out)); await p.close();
 };

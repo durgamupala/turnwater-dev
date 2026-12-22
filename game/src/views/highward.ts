@@ -13,6 +13,7 @@ import { Unmaking, CHAINS, TimePowers, unmakeGlow, dissolvable } from '../openin
 import { highwardSound } from '../audio/scene';
 import { ultra, aniso } from '../tier';
 import { FightChapter } from '../fight/fight';
+import { recorded } from '../fight/learn';
 import { DeckArena } from '../fight/highwardArena';
 import { audio } from '../audio/audio';
 
@@ -195,7 +196,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     arena = new DeckArena({ origin: city.position, plaza: { x: C.x, z: C.z }, bridge: bridgePos, ev: () => look.exposureEv, free, ready: (w) => (w === 'tram' ? !!tramG : brG.children.length > 0),
       cut: (w) => { if (w === 'rail' || w === 'flight') { const st = stations[w === 'rail' ? 0 : 1]; if (st?.un.unmake()) { kick(0.4); if (w === 'rail') glimpse(st.un); } return; }
         const o = islandTowers[w === 'tower1' ? 0 : 1]; if (!o) return; o.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(o); dying.push({ u: dissolvable(o, bx, 1), o, t: 0 }); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: bx.min.x, y: bx.min.y, z: bx.min.z } })); } });
-    fight = await FightChapter.load(arena, () => look.exposureEv); scene.add(fight.group); fight.bind(pos, ctl, camera, scene); pos.y = arena.ground() + eye; fight.showHud(false); (window as any).__deck = arena;
+    fight = await FightChapter.load(recorded(arena), () => look.exposureEv); scene.add(fight.group); fight.bind(pos, ctl, camera, scene); pos.y = arena.ground() + eye; fight.showHud(false); (window as any).__deck = arena;
   }
   const shadows = new SunShadows(scene, camera, sky, { far: ultra() ? 640 : 420, cascades: 4, size: ultra() ? 4096 : 2048 }); shadows.register(scene);
   const meter = new Meter(); meter.cap = Number(q.get('mcap') ?? 0.5); meter.target = Number(q.get('mt') ?? 0.36); let first = true, t = 0;   // mt: pale concrete under a high sun, 0.44 burnt the deck white

@@ -9,6 +9,9 @@ import { audio } from '../audio/audio';
 import * as flow from './flow';
 import * as rift from './rift';
 import * as daily from '../fight/daily';
+import * as raids from './raids';
+import { learn, target as raidTarget } from '../fight/raids';
+import { current as recording } from '../fight/learn';
 import { AUDIO_CREDITS_HTML } from './credits_audio';   // generated from public/audio/CREDITS.json (tools/audio/gen_credits.py)
 
 const svg = (d: string, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -32,6 +35,7 @@ function record(m: string) { errs.push(m); console.error('[turnwater]', m); }
 
 // ---------- ?s=<scene> expands to the view's parameters (and the graphics setting's scatter density) ----------
 export const sceneId = (() => { const s = q0.get('s'); return s && SCENES[s] ? s : null; })();
+if (sceneId === 'raid' && !raidTarget()) location.replace('?s=raids&bad=1');   // a link cut short on its way
 if (sceneId) {
   const m = new URLSearchParams(location.search); new URLSearchParams(SCENES[sceneId].q).forEach((v, k) => { if (!m.has(k)) m.set(k, v); });
   const g = graphicsParams(); if (g.q !== null && !m.has('q')) m.set('q', String(g.q));
@@ -58,7 +62,7 @@ window.fetch = async (...a: Parameters<typeof fetch>) => {
 let tipI = 0, tipTimer = 0, paintTimer = 0;
 function startLoading() {
   const sc = sceneId ? SCENES[sceneId] : null; const ld = $('ld'); ld.classList.add('on');
-  if (sc) { $('ldKick').textContent = sc.kicker; $('ldName').textContent = sc.name; $('ldTip').textContent = sc.tips[0]; if (sceneId !== 'timeline' && sceneId !== 'daily') local.set('last', sceneId!); }
+  if (sc) { $('ldKick').textContent = sc.kicker; $('ldName').textContent = sc.name; $('ldTip').textContent = sc.tips[0]; if (!['timeline', 'daily', 'raid', 'raids'].includes(sceneId!)) local.set('last', sceneId!); }
   $('ldCancel').textContent = t('cancel'); $('ldCancel').onclick = () => { location.href = location.pathname; };
   if (sc && sc.tips.length > 1) tipTimer = window.setInterval(() => { const e = $('ldTip'); e.style.opacity = '0'; setTimeout(() => { e.textContent = sc.tips[++tipI % sc.tips.length]; e.style.opacity = '1'; }, 350); }, 6500);
   fetch('ui/loadsize.json', { cache: 'no-cache' }).then((r) => r.json()).then((m) => { expect = m[sceneId ?? ''] ?? 0; }).catch(() => {});
@@ -211,7 +215,7 @@ document.addEventListener('click', (e) => { const b = (e.target as HTMLElement)?
 const pauseBtn = h('button', '', ICON.pause); pauseBtn.id = 'pauseBtn'; pauseBtn.setAttribute('aria-label', t('paused'));
 pauseBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); pause(); });
 function pause() {
-  if (ui.paused || !isReady || failed || sceneId === 'timeline') return; ui.paused = true; pauseBtn.classList.remove('on'); dispatchEvent(new Event('tw:pause'));
+  if (ui.paused || !isReady || failed || (sceneId === 'timeline' || sceneId === 'raids')) return; ui.paused = true; pauseBtn.classList.remove('on'); dispatchEvent(new Event('tw:pause'));
   const s = sceneId ? SCENES[sceneId] : null;
   const c = sheet('pause', `<small>${s ? esc(s.kicker) : ''}</small><h2>${s ? esc(s.name) : t('paused')}</h2><div class="btns col">
     <button class="pri" data-a="resume">${t('resume')}</button><button data-a="settings">${t('settings')}</button>
@@ -231,9 +235,12 @@ let riftScore: rift.RiftScore | null = null;
 addEventListener('tw:complete', (e) => { if (shot || failed) return; const d = (e as CustomEvent).detail ?? {};
   ui.paused = true; pauseBtn.classList.remove('on'); closeSheets(); document.getElementById('hints')?.remove();
   void audio.sfx('boom', { bus: 'power', gain: 0.5 }); try { navigator.vibrate?.([30, 60, 90]); } catch { /* not on iPhone */ }   // the chapter's payoff
-  if (d.id === 'daily') { rift.finish(riftScore ?? new rift.RiftScore(), String(d.outcome ?? '')); return; }
+  if (d.id === 'raid') { raids.finish(String(d.outcome ?? '')); return; }
+  // a won fight leaves an Echo behind (fight/raids.ts); its end card says so
+  const echo = /^kept/.test(d.outcome ?? '') ? learn(recording.rec?.life()) : null; recording.rec = null;
+  if (d.id === 'daily') { rift.finish(riftScore ?? new rift.RiftScore(), String(d.outcome ?? '')); raids.learned(echo); return; }
   if (d.id === 'f1' && /^kept/.test(d.outcome ?? '')) daily.openArchive();   // the first fire held: raids begin
-  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); dispatchEvent(new Event('tw:stay')); }); });   // tw:stay: the scene hands control back (Ripple)
+  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); dispatchEvent(new Event('tw:stay')); }); raids.learned(echo); });   // tw:stay: the scene hands control back (Ripple)
 addEventListener('tw:fade', (e) => { if (shot) return; const d = (e as CustomEvent).detail ?? {}; void flow.fade(d.lines ?? [], d.ms).then(() => dispatchEvent(new Event('tw:faded'))); });
 
 // ---------- first-play hints (once per scene, Settings can bring them back) ----------
@@ -267,8 +274,9 @@ export const ui = {
   ready() {
     if (isReady || failed) return; isReady = true; clearInterval(paintTimer); clearInterval(tipTimer);
     $('ldFill').style.width = '100%'; $('ldPct').textContent = '100%';
-    setTimeout(() => { $('ld').classList.add('out'); setTimeout(() => { $('ld').classList.remove('on', 'out'); }, 600); if (!shot && sceneId !== 'timeline') { document.body.append(pauseBtn); pauseBtn.classList.add('on'); flow.shadeTop();
-      if (sceneId === 'daily' && !q0.has('nostory')) { ui.paused = true; rift.rules(() => { ui.paused = false; riftScore = new rift.RiftScore(); }); }
+    setTimeout(() => { $('ld').classList.add('out'); setTimeout(() => { $('ld').classList.remove('on', 'out'); }, 600); if (!shot && sceneId !== 'timeline' && sceneId !== 'raids') { document.body.append(pauseBtn); pauseBtn.classList.add('on'); flow.shadeTop();
+      if (sceneId === 'raid' && !q0.has('nostory')) { ui.paused = true; raids.rules(() => { ui.paused = false; showHints(); }); }
+      else if (sceneId === 'daily' && !q0.has('nostory')) { ui.paused = true; rift.rules(() => { ui.paused = false; riftScore = new rift.RiftScore(); }); }
       else if (sceneId === 'daily') riftScore = new rift.RiftScore();
       else if (sceneId && flow.STORY[sceneId] && !q0.has('nostory')) { ui.paused = true; flow.intro(sceneId, () => { ui.paused = false; showHints(); }); } else showHints(); } }, 250);
   },

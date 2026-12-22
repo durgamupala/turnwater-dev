@@ -30,9 +30,9 @@ export function style(l: Life): { name: string; line: string } {
   const chain = l.moves.reduce((s, m) => s + m.combo, 0) / Math.max(1, l.moves.length);
   if (l.dodge >= 55) return { name: 'Slippery', line: 'Dodges more than half the blows aimed at it.' };
   if (chain >= 2.2) return { name: 'Relentless', line: 'One blow is never the last. Expect three.' };
-  if (l.freeze >= 2) return { name: 'Cold-handed', line: 'Freezes your feet, then comes in.' };
-  if (l.rest <= 90) return { name: 'Restless', line: 'Barely breathes between attacks.' };
+  if (l.rest <= 80) return { name: 'Restless', line: 'Barely breathes between attacks.' };
   if (l.dodge >= 30) return { name: 'Watchful', line: 'Waits for your swing, then slips it.' };
+  if (l.freeze >= 2) return { name: 'Cold-handed', line: 'Freezes your feet, then comes in.' };
   return { name: 'Steady', line: 'Comes straight at you and hits hard.' };
 }
 export const hpOf = (g: Guard) => 8 + Math.floor(g.life.rating / 20) + (g.level - 1) * 2;
@@ -42,7 +42,7 @@ export class Recorder {
   private trail: { t: number; x: number; z: number }[] = [];
   private moves: (Move & { at: number })[] = [];
   private lastStrike = -9; private lastTarget: Unit | null = null; private gaps: number[] = [];
-  private threats = 0; private dodges = 0; private seen = new WeakSet<Unit>(); private dodged = new WeakSet<Unit>(); private loops = 0;
+  private threats = 0; private dodges = 0; private seen = new WeakSet<Unit>(); private dodged = new WeakSet<Unit>(); private loops = 0; private f: FightChapter | null = null;
 
   /** listen in on a fight: every hook the arena already has still runs */
   watch(arena: Arena) {
@@ -54,6 +54,7 @@ export class Recorder {
   }
   private dist(f: FightChapter, u: Unit) { return Math.hypot(u.root.position.x - f.pos.x, u.root.position.z - f.pos.z); }
   private tick(f: FightChapter) {
+    this.f = f;
     if (f.loops !== this.loops) { this.loops = f.loops; this.trail = []; }
     this.trail.push({ t: f.t, x: f.pos.x, z: f.pos.z });
     while (this.trail.length && this.trail[0].t < f.t - SPAN - 0.1) this.trail.shift();
@@ -79,8 +80,8 @@ export class Recorder {
     this.moves.push({ combo: 1, path, at: this.moves.length });
   }
   /** the life this fight leaves behind, or null if there was too little fighting in it to learn from */
-  life(f: FightChapter): Life | null {
-    if (this.moves.length < 3) return null;
+  life(): Life | null {
+    const f = this.f; if (!f || this.moves.length < 3) return null;
     // the most telling approaches: chains, and paths that swing round the target; kept in the order they happened
     const turn = (m: Move) => Math.max(...m.path.filter((_, i) => i % 2)) - Math.min(...m.path.filter((_, i) => i % 2));
     const moves = [...this.moves].sort((a, b) => b.combo * 30 + turn(b) - a.combo * 30 - turn(a)).slice(0, MAX_MOVES).sort((a, b) => a.at - b.at).map(({ combo, path }) => ({ combo, path }));

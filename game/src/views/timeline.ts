@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeOrbit } from '../planet/orbit';
+import { mountRaids } from '../ui/raids';
 import { mountTimeline, type TimelineInfo } from '../ui/timeline';
 import { audio } from '../audio/audio';
 import type { Look } from '../look';
@@ -29,7 +30,7 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vec3 N = normalize(w.xy
   float core = exp(-r * r * 90.0), halo = exp(-r * r * 9.0) * k; gl_FragColor = vec4((vec3(5.0, 3.2, 1.5) * core + vec3(1.0, 0.42, 0.12) * halo * 0.75) * vA, 1.0); }` }));
   fires.frustumCulled = false; planet.add(fires);
   let info: TimelineInfo | null = null, t = 0, ring = 1.6, burst = -1, lit = -1, sfxDone = false, yaw = 0, pitch = 0, vYaw = 0, drag: { x: number; y: number; id: number } | null = null;
-  mountTimeline((i) => { info = i; lit = -1; sfxDone = false;
+  (new URLSearchParams(location.search).has('raids') ? mountRaids : mountTimeline)((i) => { info = i; lit = -1; sfxDone = false;
     for (let k = 0; k < n; k++) on[k] = k < i.lights ? 1 : 0;
     if (i.news?.kind === 'won') { lit = i.lights - 1; if (lit > 0) on[lit] = 0; ring = 0.16; burst = -1; }   // the fire just won lights up after a breath, and the ring is thrown back
     if (i.news?.kind === 'taken' && i.lights < n) { lit = i.lights; on[lit] = 1; }                              // the stolen one gutters out
