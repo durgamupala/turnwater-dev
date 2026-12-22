@@ -61,23 +61,23 @@ def hull():
   # frame ribs over the bay joints and the ring girders: rebuilt too (their baked atlas read black at the joints and the
   # far LODs had lost rib segments, so every joint drew as a black or sky-white slit, and the girder at the band seam
   # left a black notch: D3). Box sections in one painted-steel colour a shade under the cladding.
-  sk = F.get('skin', (0.215, 0.215, 0.21)); frame = C.pbr('hw_keel_frame_paint', col=tuple(c * 0.82 for c in sk), rough=0.6, spec=0.15)
+  sk = F.get('skin', (0.215, 0.215, 0.21)); frame = C.pbr('hw_keel_frame_paint', col=tuple(c * 0.74 for c in sk), rough=0.78, spec=0.1)
   bf = bmesh.new()
   rz = sorted(set([Dt * (q / 20) ** 2 for q in range(2, 21)] + [z for z in zs if z > Dt] + [D - 0.5]))
   for k in range(NB):
     a = 2 * math.pi * k / NB; c_ = V3((math.cos(a), math.sin(a), 0)); t_ = V3((-math.sin(a), math.cos(a), 0))
-    prof = [(-0.2, OFF - 0.02), (-0.2, 0.36), (0.2, 0.36), (0.2, OFF - 0.02)]   # (tangential, radial out of kr)
+    prof = [(-0.3, OFF - 0.02), (-0.12, 0.17), (0.12, 0.17), (0.3, OFF - 0.02)]   # (tangential, radial out of kr): trapezoid; square 0.4 x 0.3 sides lit as white hairlines on the shadow side (round 3 D10)
     ringv = [[bf.verts.new((c_ * (kr(z, a) + dr) + t_ * dt + V3((0, 0, z))) * S) for dt, dr in prof] for z in rz]
     for j in range(len(rz) - 1):
-      for q in range(3): bf.faces.new((ringv[j][q], ringv[j][q + 1], ringv[j + 1][q + 1], ringv[j + 1][q]))
+      for q in range(3): bf.faces.new((ringv[j][q], ringv[j][q + 1], ringv[j + 1][q + 1], ringv[j + 1][q])).smooth = True   # smooth: flat sides drew white hairlines
     bf.faces.new(ringv[-1][::-1])
   rm = float(F.get('keel_ring_m', 60.0)); zr_ = [Dt + rm * k for k in range(int((D - Dt) / rm) + 1)] + [t + 0.36 for t in tiers]
   NG = NB * NS
   for zr in zr_:
-    prof = [(OFF - 0.02, -0.35), (0.32, -0.35), (0.32, 0.35), (OFF - 0.02, 0.35)]   # (radial out of kr, dz)
+    prof = [(OFF - 0.02, -0.4), (0.145, -0.18), (0.145, 0.18), (OFF - 0.02, 0.4)]   # top under the ribs (0.17): equal tops z-fought at every crossing   # (radial out of kr, dz): trapezoid like the ribs
     rv = [[bf.verts.new(V3(((kr(zr + dz, a) + dr) * math.cos(a), (kr(zr + dz, a) + dr) * math.sin(a), zr + dz)) * S) for dr, dz in prof] for a in [2 * math.pi * i / NG for i in range(NG)]]
     for i in range(NG):
-      for q in range(3): bf.faces.new((rv[i][q], rv[(i + 1) % NG][q], rv[(i + 1) % NG][q + 1], rv[i][q + 1]))
+      for q in range(3): bf.faces.new((rv[i][q], rv[(i + 1) % NG][q], rv[(i + 1) % NG][q + 1], rv[i][q + 1])).smooth = True
   bmesh.ops.recalc_face_normals(bf, faces=bf.faces)
   uvf = bf.loops.layers.uv.new('UVMap')
   ntri_f = sum(len(f.verts) - 2 for f in bf.faces)
@@ -89,7 +89,7 @@ def hull():
     a = math.atan2(c.y, c.x); kk = round(a / (2 * math.pi / NB)); da = abs(a - kk * 2 * math.pi / NB) * r
     if kk % 4 == 0 and abs(z - (D - 3.0)) < 0.5: return False   # obstruction light housings
     kz = kr(z, a)
-    if da < 0.32 and kz - 0.12 < r < kz + 0.42: return True
+    if da < 0.32 and kz - 0.12 < r < kz + 0.85: return True   # old rib caps stood to +0.5-0.8 in the tiers: left at +0.42 they drew a black slit (round 3 D3)
     return any(abs(z - zr) < 0.42 for zr in zr_) and kz - 0.05 < r < kz + 0.4
   # the old inner shell (outward faces 0.04-0.45 m inside the skin, most of the bowl): hidden, but within the depth
   # precision of a camera ~1 km off (0.3-0.4 m a step) it z-fought through the skin as a dark pixel mosaic (hall s000)
@@ -100,10 +100,35 @@ def hull():
     loc, n, i, d = SKB.find_nearest(c)
     if loc is None or d > 0.46: return False
     return (c - loc).dot(n) < 0.03 and nrm.dot(n) > 0.8
+  # the four cable risers (forms.py: a 0.16 m pipe 0.62 m off the skin on clamps every 16 m) drew as a black slit with
+  # a bright edge seen near edge-on (round 3 D3, c_mid). Rebuilt: a 0.22 m smooth pipe 0.5 m off on deep stand-off
+  # brackets every 8 m, so it reads as a pipe on the hull; the old one goes.
+  RIS = [2 * math.pi * (8 * k + 4) / NB + 0.75 / max(kr(D - 10.0), 1.0) for k in range(4)]
+  def _riser_old(c, nrm, mat, vs):
+    if not mat.startswith('baked_lacquer') or not (Dt - 1.0 < c.z / S < D - 0.2): return False
+    a = math.atan2(c.y, c.x); r = c.xy.length / S
+    return any(abs(math.atan2(math.sin(a - ar), math.cos(a - ar))) * r < 0.75 for ar in RIS) and kr(c.z / S, a) + 0.25 < r < kr(c.z / S, a) + 1.0
+  for ar in RIS:
+    c_ = V3((math.cos(ar), math.sin(ar), 0)); t_ = V3((-math.sin(ar), math.cos(ar), 0))
+    zz_ = [D - 0.4 - 4.0 * q for q in range(int((D - 0.4 - Dt) / 4.0) + 1)]
+    ring = []
+    for z_ in zz_:
+      pc = c_ * (kr(z_, ar) + OFF + 0.5) + V3((0, 0, z_)); ring.append([bf.verts.new((pc + (c_ * math.cos(2 * math.pi * k / 12) + t_ * math.sin(2 * math.pi * k / 12)) * 0.22) * S) for k in range(12)])
+    for j in range(len(ring) - 1):
+      for k in range(12):
+        f = bf.faces.new((ring[j][k], ring[j][(k + 1) % 12], ring[j + 1][(k + 1) % 12], ring[j + 1][k])); f.smooth = True
+    for z_ in zz_[::2]:
+      for (w_, d0, d1, zh) in ((0.16, OFF + 0.041, 0.5, 0.35), (0.6, OFF - 0.02, 0.06, 0.6)):   # stand-off web (from the plate face: a shared base was coplanar) + base plate on the skin
+        r0_ = kr(z_, ar) + d0; r1_ = kr(z_, ar) + (d1 if d1 > 0.1 else d0 + d1)
+        cc = c_ * ((r0_ + r1_) / 2) + V3((0, 0, z_))
+        vs = [bf.verts.new((cc + c_ * (sx * (r1_ - r0_) / 2) + t_ * (sy * w_ / 2) + V3((0, 0, sz * zh / 2))) * S) for sz in (-1, 1) for sy in (-1, 1) for sx in (-1, 1)]
+        for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)): bf.faces.new([vs[i] for i in q])
+  bmesh.ops.recalc_face_normals(bf, faces=bf.faces)
   skins = []
   for k, L in enumerate(LODS):
     n = C.delete_faces(L, lambda c, nrm, mat, vs: 'cellskin' in mat and c.z < (D - 0.6) * S)
     nf = C.delete_faces(L, _frame_old)
+    nr_ = C.delete_faces(L, _riser_old); print('HULL LOD%d: %d old riser faces out' % (k, nr_))
     nu = C.delete_faces(L, _under_skin); print('HULL LOD%d: %d inner-shell faces under the skin out' % (k, nu))
     # the cell roof slab used the same cladding scan (its 0.4 m outer edge shows): repaint it in the hull paint
     me = L.data

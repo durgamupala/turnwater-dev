@@ -50,6 +50,12 @@ def join_into(target, objs):
   """join objs (each with its own materials) into target, keeping target's name, transform and parent"""
   objs = [o for o in objs if o is not None and len(o.data.polygons)]
   if not objs: return
+  # UV layers join by NAME: a part built with 'UVMap' joined into an imported mesh whose layer is 'TEXCOORD_0' (or
+  # another name) lost its UVs (all on one texel: the bridge anchorages read as flat blocks, glb_audit uvstretch)
+  tl = target.data.uv_layers
+  if len(tl):
+    for o in objs:
+      if len(o.data.uv_layers) and o.data.uv_layers[0].name != tl[0].name: o.data.uv_layers[0].name = tl[0].name
   for o in bpy.context.scene.objects: o.select_set(False)
   for o in objs:
     if o.name not in bpy.context.scene.collection.objects and not any(o.name in c.objects for c in bpy.data.collections):

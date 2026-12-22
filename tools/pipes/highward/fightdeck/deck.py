@@ -238,9 +238,38 @@ for k in range(8):
 # ------------------------------------------------------------------ the rim: base shoe, glass edge, LED handrail
 RG = R - 0.12   # glass line (forms.py)
 arc_strip(M_ALU, RG + 0.02, 0.24, 0.0, TWO, Z0 + 0.24, 0.26, seg_m=1.0)   # to r 48.02: covers the slab edge (its top is gone)
-arc_strip(M_GEDGE, RG, 0.028, 0.0, TWO, Z0 + 1.045, 0.02, seg_m=1.0)        # the laminated glass top edge reads green (2 mm proud each side: flush it z-fought the old pane faces)
-arc_strip(M_ALU, RG - 0.06, 0.03, 0.0, TWO, Z0 + 1.07, 0.03, seg_m=1.0)     # LED channel under the handrail
-arc_strip(M_LED, RG - 0.06, 0.018, 0.0, TWO, Z0 + 1.041, 0.004, seg_m=1.0, sides=False)
+# safety balustrade at the 2 km drop (round 3 review D8: the old 1 m panes did not read; matches hw_cover_rail_broken):
+# brushed stainless round posts on base plates every ~1.3 m, laminated glass panes clamped between them (green edge),
+# a 54 mm round handrail at 1.10 m with an LED line in its underside
+M_BGLASS = mat('hw_rim_safety_glass_pane', col=(0.9, 0.96, 0.94), rough=0.04, transmission=1.0, ior=1.52, spec=0.5)
+def ring_tube(bm, rc, zc, rad, sides=8, n=480):
+  rings = []
+  for j in range(n):
+    a = TWO * j / n; c_ = V3((math.cos(a), math.sin(a), 0))
+    rings.append([bm.verts.new(c_ * (rc + rad * math.cos(TWO * k / sides)) + V3((0, 0, zc + rad * math.sin(TWO * k / sides)))) for k in range(sides)])
+  uvl = bm.loops.layers.uv.verify()
+  for j in range(n):
+    for k in range(sides):
+      f = bm.faces.new((rings[j][k], rings[(j + 1) % n][k], rings[(j + 1) % n][(k + 1) % sides], rings[j][(k + 1) % sides])); f.smooth = True
+      for l, (u, v) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))): l[uvl].uv = (u * TWO * rc / n, v * TWO * rad / sides)
+NPOST = 188; RP_ = RG - 0.07; ZR = Z0 + 1.10
+for k in range(NPOST):
+  a = TWO * k / NPOST; c_ = V3((math.cos(a), math.sin(a), 0)); t_ = V3((-math.sin(a), math.cos(a), 0))
+  p0 = c_ * RP_ + V3((0, 0, Z0 + 0.24)); fs = C.cyl(B(M_STEEL), p0 + V3((0, 0, 0.012)), p0 + V3((0, 0, ZR - 0.03 - (Z0 + 0.24))), 0.024, sides=8, cap=False)   # stands on its plate (a bottom cap there was coplanar)
+  for f in fs: f.smooth = True
+  C.box(B(M_STEEL), tuple(p0 + V3((0, 0, 0.006))), (0.14, 0.14, 0.012), yaw=a)                     # base plate on the shoe
+  for zc in (Z0 + 0.62,):                                                                             # one clamp each side, glass edge in it
+    for sd in (-1, 1):
+      q = c_ * (RG - 0.02) + t_ * (sd * 0.05) + V3((0, 0, zc))
+      C.box(B(M_STEEL), (q.x, q.y, q.z), (0.08, 0.05, 0.12), yaw=a)
+  # pane between this post and the next (12 mm gaps), set 0.1 m into the shoe channel
+  a1 = TWO * (k + 1) / NPOST; am = (a + a1) / 2; w = (a1 - a) * RG - 0.13 - 0.024
+  cm = V3((math.cos(am), math.sin(am), 0)) * RG
+  C.box(B(M_BGLASS), (cm.x, cm.y, (Z0 + 0.14 + Z0 + 1.02) / 2), (0.0215, w, 0.88), yaw=am)
+  ce = V3((math.cos(am), math.sin(am), 0)) * RG
+  C.box(B(M_GEDGE), (ce.x, ce.y, Z0 + 1.0235), (0.0235, w, 0.003), yaw=am)                          # its laminated top edge reads green
+ring_tube(B(M_STEEL), RP_ + 0.03, ZR, 0.027, sides=8, n=360)
+arc_strip(M_LED, RP_ + 0.03, 0.012, 0.0, TWO, ZR - 0.0265, 0.003, seg_m=0.8, sides=False)
 
 # ------------------------------------------------------------------ furniture and planting
 def bench(c, yaw, L=2.0):
@@ -368,6 +397,61 @@ a_ = math.radians(135); shelter((32.2 * math.cos(a_), 32.2 * math.sin(a_)), a_ -
 pylon((32.0 * math.cos(a_ + 0.12), 32.0 * math.sin(a_ + 0.12)), a_ + math.pi / 2)
 bin_((32.0 * math.cos(a_ - 0.11), 32.0 * math.sin(a_ - 0.11)))
 
+# built fabric (round 3 D12: 'a flat lawn ring, not a city'): a glazed cafe pavilion pair on the west plaza with
+# cantilever canopies, two kiosks on the inner ring, timber-slat pergolas over the north/south walks, lamp columns
+# round the outer walk. All outside FIGHT, none on the deck line.
+M_MULL = mat('hw_pavilion_mullion_aluminium_metal', col=(0.2, 0.21, 0.22), rough=0.4, metal=1.0)
+M_ROOFP = mat('hw_pavilion_roof_dark_grey_paint', col=(0.22, 0.23, 0.24), rough=0.6, spec=0.2)
+M_LAMP = mat('hw_lamp_lens_warm', col=(0.9, 0.85, 0.75), rough=0.3, emit=(1.0, 0.84, 0.62), emit_str=2.0, spec=0.2)
+def pavilion(c, yaw, L=6.0, Dp=4.0, H=3.2, canopy=2.2):
+  o = V3((c[0], c[1], Z0)); t_ = V3((math.cos(yaw), math.sin(yaw), 0)); n_ = V3((-t_.y, t_.x, 0))
+  P = lambda u, v, z: o + t_ * u + n_ * v + V3((0, 0, z))
+  C.box(B(M_CAST), tuple(P(0, 0, 0.075)), (L + 0.3, Dp + 0.3, 0.15), yaw=yaw)                        # plinth
+  for (w_, lw, dv) in ((L, L, Dp / 2), (L, L, -Dp / 2)):
+    C.box(B(M_GLASS), tuple(P(0, dv, 0.157 + (H - 0.36) / 2)), (lw - 0.1, 0.024, H - 0.36), yaw=yaw)
+  for du in (L / 2, -L / 2):
+    C.box(B(M_GLASS), tuple(P(du, 0, 0.157 + (H - 0.36) / 2)), (0.024, Dp - 0.1, H - 0.36), yaw=yaw)
+  nm = int(L / 1.2)
+  for k in range(nm + 1):                                                                              # mullions
+    for dv in (Dp / 2, -Dp / 2): C.box(B(M_MULL), tuple(P(-L / 2 + L * k / nm, dv, 0.15 + (H - 0.35) / 2)), (0.06, 0.08, H - 0.35), yaw=yaw)
+  for k in range(1, 3):
+    for du in (L / 2, -L / 2): C.box(B(M_MULL), tuple(P(du, -Dp / 2 + Dp * k / 3, 0.15 + (H - 0.35) / 2)), (0.08, 0.06, H - 0.35), yaw=yaw)
+  C.box(B(M_MULL), tuple(P(0, 0, 0.204)), (L + 0.02, Dp + 0.02, 0.1), yaw=yaw)                                       # sill frame
+  C.box(B(M_ROOFP), tuple(P(0, canopy / 2, H - 0.1)), (L + 1.0, Dp + canopy + 0.6, 0.22), yaw=yaw)   # roof slab, cantilevered over the terrace
+  C.box(B(M_LED), tuple(P(0, Dp / 2 + canopy + 0.25, H - 0.215)), (L + 0.8, 0.04, 0.01), yaw=yaw)
+  for du in (-L / 2 - 0.3, L / 2 + 0.3): C.cyl(B(M_STEEL), P(du, Dp / 2 + canopy, 0.0), P(du, Dp / 2 + canopy, H - 0.21), 0.06, sides=12)
+  for k in range(3):                                                                                   # terrace tables
+    q = P(-L / 3 + L / 3 * k, Dp / 2 + canopy / 2 + 0.2, 0.0)
+    C.cyl(B(M_STEEL), q, q + V3((0, 0, 0.72)), 0.03, sides=8); C.cyl(B(M_STEEL), q + V3((0, 0, 0.72)), q + V3((0, 0, 0.75)), 0.38, sides=16)
+    C.cyl(B(M_STEEL), q, q + V3((0, 0, 0.015)), 0.22, sides=12)
+def kiosk(c, yaw):
+  o = V3((c[0], c[1], Z0)); t_ = V3((math.cos(yaw), math.sin(yaw), 0)); n_ = V3((-t_.y, t_.x, 0))
+  C.box(B(M_DPAINT), tuple(o + V3((0, 0, 1.1))), (2.4, 1.8, 2.2), yaw=yaw)
+  C.box(B(M_GLASS), tuple(o + n_ * 0.91 + V3((0, 0, 1.45))), (2.0, 0.02, 1.0), yaw=yaw)              # serving window
+  C.box(B(M_ALU), tuple(o + n_ * 1.05 + V3((0, 0, 0.95))), (2.2, 0.35, 0.05), yaw=yaw)               # counter
+  C.box(B(M_ROOFP), tuple(o + n_ * 0.3 + V3((0, 0, 2.35))), (3.0, 2.6, 0.12), yaw=yaw)
+  C.box(B(M_SIGN), tuple(o - n_ * 0.905 + V3((0, 0, 1.5))), (1.6, 0.02, 0.9), yaw=yaw)              # back: textless screen
+def pergola(c, yaw, L=7.0, Wd=3.0, H=2.7):
+  o = V3((c[0], c[1], Z0)); t_ = V3((math.cos(yaw), math.sin(yaw), 0)); n_ = V3((-t_.y, t_.x, 0))
+  for du in (-L / 2 + 0.2, 0.0, L / 2 - 0.2):
+    for dv in (-Wd / 2 + 0.1, Wd / 2 - 0.1):
+      q = o + t_ * du + n_ * dv; C.box(B(M_DPAINT), tuple(q + V3((0, 0, H / 2))), (0.12, 0.12, H), yaw=yaw)
+  for dv in (-Wd / 2 + 0.1, Wd / 2 - 0.1): C.box(B(M_DPAINT), tuple(o + n_ * dv + V3((0, 0, H + 0.08))), (L, 0.1, 0.16), yaw=yaw)
+  for k in range(int(L / 0.3)):
+    q = o + t_ * (-L / 2 + 0.15 + 0.3 * k); C.box(B(M_TIMBER), tuple(q + V3((0, 0, H + 0.21))), (0.06, Wd + 0.3, 0.1), yaw=yaw)
+  bench((o.x, o.y), yaw, L=3.0)
+def lamp(c):
+  o = V3((c[0], c[1], Z0)); C.cyl(B(M_DPAINT), o, o + V3((0, 0, 0.02)), 0.18, sides=12)
+  C.cyl(B(M_DPAINT), o, o + V3((0, 0, 4.2)), 0.07, sides=10); C.cyl(B(M_DPAINT), o + V3((0, 0, 4.2)), o + V3((0, 0, 4.32)), 0.24, sides=16)
+  C.cyl(B(M_LAMP), o + V3((0, 0, 4.17)), o + V3((0, 0, 4.2)), 0.2, sides=16)
+def _free(x, y, m=1.0): return not (FIGHT[0] - m < x < FIGHT[1] + m and FIGHT[2] - m < y < FIGHT[3] + m)
+pavilion((-22.75, 9.2), math.pi); pavilion((-22.75, -9.2), 0.0)
+kiosk((-21.5, -22.5), math.radians(225) + math.pi / 2); kiosk((22.5, 23.5), math.radians(45) + math.pi / 2)
+pergola((0.0, 30.6), 0.0); pergola((0.0, -30.6), math.pi)
+for k in range(16):
+  a_ = TWO * (k + 0.5) / 16; x_, y_ = 45.3 * math.cos(a_), 45.3 * math.sin(a_)
+  if _free(x_, y_, 1.5) and all(abs(((math.degrees(a_) - d + 180) % 360) - 180) > 4 for d in (0, 40, 140, 180, 220, 320)): lamp((x_, y_))
+
 # fight space stays clear: nothing raised in FIGHT (flush surfaces <= 25 mm proud only)
 def _raised(bm_name):
   return bm_name in (M_CAST.name, M_SOIL.name, M_ALU.name, M_SIGN.name, M_GLASS.name, M_RED.name, M_WHITE.name, M_TIMBER.name)
@@ -444,9 +528,44 @@ def _old(c, nrm, mat, vs):
 def _slab_top(c, nrm, mat, vs):
   return mat.startswith('baked_lacquer') and nrm.z > 0.9 and all(369.85 < v.z < 369.895 for v in vs) and \
          max(math.hypot(v.x, v.y) for v in vs) / S < R + 0.01   # the whole disc top (48 pie faces to r 48): the base shoe + parapet cover its last 2-20 cm
+M_PADG = C.pbr('hw_tower_pad_dark_granite', col=(0.42, 0.42, 0.44), rough=0.7, d=T('granite_tile_04_d.png'), n=T('granite_tile_04_n.png'), scale=(0.5, 0.5), spec=0.15)   # flamed dark granite: lin ~0.1, the promenade grey read blown white over 520 m2
+def _pad_regrade(L):
+  # the tower pads (370.25, 26 x 20 m) were blown-white baked slabs in every view without the towers (round 3 D5):
+  # granite slabs in metre UVs, like the promenade
+  me = L.data
+  if M_PADG.name not in [m.name for m in me.materials if m]: me.materials.append(M_PADG)
+  names = [m.name if m else '' for m in me.materials]; pi = names.index(M_PADG.name)
+  bm = bmesh.new(); bm.from_mesh(me); uvl = bm.loops.layers.uv.active or bm.loops.layers.uv.new(); n = 0
+  for f in bm.faces:
+    if not names[f.material_index].startswith('baked_lacquer') or f.normal.z < 0.9: continue
+    if not all(370.2 < v.co.z / S < 370.3 and abs(v.co.x / S) < 13.2 and 4.9 < abs(v.co.y / S) < 25.2 for v in f.verts): continue
+    f.material_index = pi; n += 1
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / S, l.vert.co.y / S)
+  bm.to_mesh(me); bm.free(); me.update(); return n
+def _old_pane(c, nrm, mat, vs):   # forms.py's rim panes (hw_glass, r 47.8-47.9, 370-371): the new balustrade replaces them
+  return mat.startswith('hw_glass') and all(47.6 < math.hypot(v.x, v.y) / S < 48.1 and 369.8 < v.z / S < 371.3 for v in vs)
 for k, L in enumerate(LODS):
-  n = C.delete_faces(L, _old); n2 = C.delete_faces(L, _slab_top)
+  n = C.delete_faces(L, _old); n2 = C.delete_faces(L, _slab_top); n3 = C.delete_faces(L, _old_pane); n4 = _pad_regrade(L); print('DECK LOD%d: %d old rim pane faces out, %d pad faces regraded' % (k, n3, n4))
   print('DECK LOD%d: %d old paving/street faces out, %d slab-top faces out' % (k, n, n2))
+# use points into the root extras (round 3): use_points [{kind, pos_m}] and tw.uses [{use, pos_m, from}] in the
+# corner frame (x, y offset by the half size, z up, shipped scale); the old rim 'hold' moves to the new handrail
+def _plain(v):
+  if hasattr(v, 'to_dict'): return {k: _plain(x) for k, x in v.to_dict().items()}
+  if hasattr(v, 'to_list'): return [_plain(x) for x in v.to_list()]
+  if isinstance(v, dict): return {k: _plain(x) for k, x in v.items()}
+  if isinstance(v, (list, tuple)): return [_plain(x) for x in v]
+  return v
+HALF = 97.295; up = _plain(root['use_points']) if 'use_points' in root.keys() else []
+tw = _plain(root['tw']) if 'tw' in root.keys() else {}
+def _pos(x, y, z): return [round(HALF + x * S, 3), round(HALF + y * S, 3), round(z * S, 3)]
+for lst, key in ((up, 'kind'), (tw.get('uses', []), 'use')):
+  for p_ in lst:
+    if p_.get(key) == 'hold' and abs(p_['pos_m'][2] - 370.99) < 0.05: p_['pos_m'] = _pos(-(RP_ + 0.03), 0.0, ZR + 0.027)
+new_pts = [{'kind': k, 'pos_m': _pos(x, y, z)} for k, x, y, z in USE_PTS]
+up += new_pts
+if isinstance(tw.get('uses'), list): tw['uses'] += [{'use': p_['kind'], 'pos_m': p_['pos_m'], 'from': p_['kind']} for p_ in new_pts]
+root['use_points'] = up
+if tw: root['tw'] = tw
 REPORT['deck'] = {'tris_lod0': tris0, 'materials': sorted(BMS.keys()), 'plants': len(PLANTS), 'use_points_added': USE_PTS,
                   'fight_space_m': [FIGHT[1] - FIGHT[0], FIGHT[3] - FIGHT[2]]}
 print('DECK', REPORT['deck']['tris_lod0'], 'tris LOD0,', len(PLANTS), 'plants')

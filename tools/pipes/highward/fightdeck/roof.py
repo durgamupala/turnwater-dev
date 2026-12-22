@@ -99,7 +99,22 @@ for k in range(16):   # maintenance hatches into the cell bays beside the ring p
 for k in range(8):    # lightning-rod masts on the roof (a 2 km high steel island is a lightning target)
   a = 2 * math.pi * (k + 0.5) / 8 + 0.05; r_ = krd(a) - 1.0; c_ = V3((r_ * math.cos(a), r_ * math.sin(a), ZS))
   C.cyl(bmF, c_ + V3((0, 0, 0.01)), c_ + V3((0, 0, 6.0)), 0.05, sides=8); C.cyl(bmF, c_, c_ + V3((0, 0, 0.3)), 0.16, sides=10)
-ob = [C.new_obj('roof_sedum', bmS, [sed]), C.new_obj('roof_pv', bmP, [pv_m]), C.new_obj('roof_pv_frames', bmF, [frame_m]), C.new_obj('roof_hatches', bmH, [hatch_m])]
+# roof lanterns over the cell bays (round 3 D12: the roof ring read as an empty lawn): hipped glazed lanterns on
+# cast-stone kerbs between the PV arrays. Reflective tinted glass, NOT transmissive: there is no modelled interior.
+lant_g = C.pbr('hw_roof_lantern_tinted_glass', col=(0.05, 0.07, 0.08), rough=0.06, spec=0.5)
+bmL_ = bmesh.new(); bmL_.loops.layers.uv.new('UVMap'); bmK = bmesh.new(); bmK.loops.layers.uv.new('UVMap')
+def lantern(a, r_, L=7.0, Wd=4.0, H=1.6):
+  c_ = V3((r_ * math.cos(a), r_ * math.sin(a), ZS)); t_ = V3((-math.sin(a), math.cos(a), 0)); n_ = V3((math.cos(a), math.sin(a), 0))
+  C.box(bmK, tuple(c_ + V3((0, 0, 0.3))), (Wd + 0.4, L + 0.4, 0.6), yaw=a)                 # kerb (radial x tangential)
+  z0 = ZS + 0.6; c2 = V3((c_.x, c_.y, 0)); P = lambda u, v, z: c2 + t_ * u + n_ * v + V3((0, 0, z0 + z))
+  b = [P(-L / 2, -Wd / 2, 0), P(L / 2, -Wd / 2, 0), P(L / 2, Wd / 2, 0), P(-L / 2, Wd / 2, 0)]; rd = [P(-L / 2 + Wd / 2, 0, H), P(L / 2 - Wd / 2, 0, H)]
+  vb = [bmL_.verts.new(q) for q in b]; vr = [bmL_.verts.new(q) for q in rd]
+  for f in ((vb[0], vb[1], vr[1], vr[0]), (vb[2], vb[3], vr[0], vr[1]), (vb[1], vb[2], vr[1]), (vb[3], vb[0], vr[0])): bmL_.faces.new(f)
+  C.cyl(bmF, rd[0] + V3((0, 0, 0.03)), rd[1] + V3((0, 0, 0.03)), 0.05, sides=8)          # ridge
+for k in range(12): lantern(math.radians(30 * k), 82.0)
+for k in range(6): lantern(math.radians(15 + 60 * k), 60.0, L=5.0, Wd=3.2)
+bmesh.ops.recalc_face_normals(bmL_, faces=bmL_.faces)
+ob = [C.new_obj('roof_lanterns', bmL_, [lant_g]), C.new_obj('roof_lantern_kerbs', bmK, [cast_m or hatch_m]), C.new_obj('roof_sedum', bmS, [sed]), C.new_obj('roof_pv', bmP, [pv_m]), C.new_obj('roof_pv_frames', bmF, [frame_m]), C.new_obj('roof_hatches', bmH, [hatch_m])]
 ntr = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in ob)
 ROOF_OBJS = ob   # joined into the hw_deck_LOD* nodes by deck.py (they carry COLOR_0; the baked LOD meshes must not)
 REPORT['roof'] = {'tris': ntr, 'pv_modules': NPV}

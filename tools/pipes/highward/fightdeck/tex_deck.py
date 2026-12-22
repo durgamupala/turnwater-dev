@@ -18,10 +18,10 @@ def scan(k, size, sat=1.0, gain=1.0, warm=(1, 1, 1)):
     im = Image.open(os.path.join(PH, '%s_%s_2k.jpg' % (k, m))).convert('RGB').resize((size, size), Image.LANCZOS)
     im.save(os.path.join(OUT, '%s_%s.png' % (k, 'n' if m == 'nor_gl' else 'arm')))
   print('SCAN', k, size, 'mean lin %.3f' % L.mean())
-scan('large_floor_tiles_02', 2048, sat=0.45, gain=1.3, warm=(1.05, 1.0, 0.93))
+scan('large_floor_tiles_02', 2048, sat=0.45, gain=1.0, warm=(1.05, 1.0, 0.93))   # round 3: at 1.3 the plaza read blown white from the hall
 scan('granite_tile_04', 1024, sat=0.2, gain=1.9, warm=(1.05, 1.0, 0.92))   # pale silver-grey granite (was a dark blue slab in the fight plaza)
 scan('rectangular_paving', 1024, sat=0.55, gain=0.95)
-scan('wood_floor_deck', 1024, sat=0.3, gain=0.85, warm=(1.0, 0.97, 0.92))   # weathered hardwood decking, not fresh orange teak
+scan('wood_floor_deck', 1024, sat=0.12, gain=1.7, warm=(1.0, 0.98, 0.95))   # silver-weathered hardwood: the red-brown grade read as a rust mosaic from range (round 3 D4)
 scan('worn_asphalt', 1024, sat=0.3, gain=1.1)
 
 # steel bar grating: 30 mm bar pitch, 100 mm cross-bar pitch, bars 5 mm thick seen from above; dark void under it
