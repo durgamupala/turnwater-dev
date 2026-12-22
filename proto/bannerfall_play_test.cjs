@@ -1,0 +1,59 @@
+// Drives BANNERFALL with real touch input; a simple "thumb" policy chooses drag directions.
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const OUT = process.argv[2] || '/tmp/bft/shots/';
+const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('console', m => { if (m.type() === 'error') { errs.push(m.text()); console.log('CONSOLE', m.text()); } });
+  p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERR', e.message); });
+  await p.goto('http://localhost:4190/?step=' + (process.env.STEP || 3));
+  await p.waitForTimeout(2500);
+  const cdp = await ctx.newCDPSession(p);
+  const shot = async (name) => { await p.screenshot({ path: OUT + name, type: 'jpeg', quality: 82 }); console.log('shot', name, await p.evaluate(() => `t=${G.t.toFixed(1)} n=${G.armies[0].n} units=${G.units} fps=${G.fps.toFixed(1)}`)); };
+  await shot('00_start.jpg');
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  const X0 = 195, Y0 = 640;
+  await touch('touchStart', X0, Y0);
+  let down = true;
+  const marks = [[3, '01_t03.jpg'], [10, '02_t10_clash.jpg'], [30, '03_t30.jpg'], [75, '04_t75_fog.jpg']];
+  let mi = 0, lastLog = 0;
+  for (let it = 0; it < 6000; it++) {
+    const s = await p.evaluate(() => {
+      const P = G.armies[0]; if (G.over || !P.alive) return { over: true, t: G.t };
+      let tx = 0, tz = 0, best = 1e9, hold = false, why = 'vill';
+      if (G.fogR < 200 && Math.hypot(P.x, P.z) > G.fogR * 0.6) { const l = Math.hypot(P.x, P.z) || 1; return { t: G.t, dx: -P.x / l, dz: -P.z / l, hold: l < 3, why: 'fog', n: P.n }; }
+      for (const A of G.armies) { if (A === P || !A.alive) continue; const d = Math.hypot(A.x - P.x, A.z - P.z);
+        if (A.n > P.n * 1.2 + 3 && d < 22) { tx = P.x + (P.x - A.x) - P.x * 0.3; tz = P.z + (P.z - A.z) - P.z * 0.3; best = -1; why = 'flee ' + A.name; break; }
+        if (A.n * 1.3 + 2 < P.n && d < 35 && d < best) { best = d; tx = A.x; tz = A.z; why = 'chase ' + A.name; } }
+      if (best === 1e9 && G.fogR < 200 && Math.hypot(P.x, P.z) > G.fogR * 0.5) { tx = 0; tz = 0; best = 0; why = 'fog'; }
+      if (best === 1e9 && P.n >= 18) for (const c of G.camps) { if (c.owner === 0) continue; const d = Math.hypot(c.x - P.x, c.z - P.z);
+        if (d < 55 && d < best) { best = d; tx = c.x; tz = c.z; why = 'camp'; if (d < 3) hold = true; } }
+      if (best === 1e9) { const v = G.nearVill(P.x, P.z); tx = v[0]; tz = v[1]; }
+      const dx = tx - P.x, dz = tz - P.z, l = Math.hypot(dx, dz) || 1;
+      return { t: G.t, dx: dx / l, dz: dz / l, hold: hold || l < 0.8, why, n: P.n };
+    });
+    if (s.over) break;
+    if (mi === 1 && s.t > 4 && await p.evaluate(() => { const P = G.armies[0], B = G.armies[1]; return B.alive && Math.hypot(P.x - B.x, P.z - B.z) < 4; })) { await shot(marks[1][1]); mi++; }
+    while (mi < marks.length && s.t >= marks[mi][0]) { await shot(marks[mi][1]); mi++; }
+    if (s.t - lastLog > 5) { lastLog = s.t; console.log(s.t.toFixed(1), s.why, s.n); }
+    if (s.hold) { if (down) { await touch('touchEnd'); down = false; } }
+    else {
+      if (!down) { await touch('touchStart', X0, Y0); down = true; }
+      await touch('touchMove', X0 + s.dx * 50, Y0 + s.dz * 50);
+    }
+    await p.waitForTimeout(60);
+  }
+  while (mi < marks.length - 1) mi++;
+  await p.waitForTimeout(1500);
+  await shot('05_end.jpg');
+  const res = await p.evaluate(() => ({ log: G.log.join(' | '), place: G.place, t: G.t, text: document.getElementById('miss').textContent, armies: G.armies.map(a => a.name + ':' + a.n + (a.alive ? '' : 'x')).join(' ') }));
+  console.log('RESULT', JSON.stringify(res));
+  // instant restart check
+  await p.tap('#again'); await p.waitForTimeout(800);
+  console.log('after restart', await p.evaluate(() => `over=${G.over} t=${G.t} n=${G.armies[0].n}`));
+  console.log('errors', errs.length);
+  await b.close();
+})();
