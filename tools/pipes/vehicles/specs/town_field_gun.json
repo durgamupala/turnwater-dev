@@ -1,0 +1,34 @@
+{
+  "_note": "Town round (Deadstill battle in the fields): late-19th-century breech-loading field gun + its ammunition limber. Original design. Built by vehicles/field_gun.py. Blender frame: Z up, muzzle toward -Y (glTF +Z), origin on the ground under the axle centre. All metres.",
+  "gun_id": "town_field_gun",
+  "limber_id": "town_gun_limber",
+  "atlas_px": 512,
+  "bake_samples": 24,
+  "wheel": {"radius": 0.70, "spokes": 12, "segs": 32, "tyre_w": 0.075, "tyre_t": 0.022, "felloe_d": 0.075, "felloe_w": 0.064,
+            "hub_r": 0.11, "hub_in": 0.16, "hub_out": 0.12, "spoke_hub": [0.06, 0.034], "spoke_rim": [0.046, 0.028], "dish": 0.03},
+  "track": 1.52,
+  "gun": {
+    "trunnion": [0.05, 1.06],
+    "barrel_profile": [[-0.78, 0.0], [-0.78, 0.112], [-0.765, 0.13], [-0.74, 0.136], [-0.26, 0.136], [-0.24, 0.127],
+                       [0.30, 0.118], [0.30, 0.108], [1.30, 0.088], [1.40, 0.088], [1.43, 0.101], [1.50, 0.101], [1.52, 0.093]],
+    "bore_r": 0.040, "bore_depth": 0.30,
+    "cheek_x": [0.215, 0.105], "cheek_w": 0.05,
+    "cheek_profile": [[-0.30, 0.74], [-0.30, 0.96], [-0.02, 1.02], [0.14, 1.02], [0.46, 0.97], [2.0, 0.47], [2.78, 0.27],
+                      [2.78, 0.15], [2.0, 0.29], [0.55, 0.62], [-0.18, 0.62]],
+    "trail_eye": [2.93, 0.205],
+    "spade": {"y": 2.66, "w": 0.44, "top_z": 0.20, "tip_back": -0.10},
+    "shield": {"y": -0.36, "half_w": 0.63, "z": [0.50, 1.56], "slot_half_w": 0.17, "slot_z": [0.86, 1.34], "tilt_deg": 9},
+    "recoil_m": 0.30, "elev_deg": [-5, 12],
+    "crew": [
+      {"name": "crew_1", "role": "loader", "pos": [-0.62, 1.02], "face_to": [-0.05, 0.72], "note": "right of the breech, hands the round in"},
+      {"name": "crew_2", "role": "layer", "pos": [0.52, 1.06], "face": [0, -1], "note": "left of the trail at the sight, lays the gun"},
+      {"name": "crew_3", "role": "rammer", "pos": [-0.44, 1.74], "face_to": [0.0, 0.9], "note": "behind the breech, right of the trail, seats the round with the staff"},
+      {"name": "crew_4", "role": "ammo", "pos": [-1.45, 2.55], "face_to": [-0.62, 1.02], "note": "ammunition number, carries rounds up from the limber"}
+    ]
+  },
+  "limber": {
+    "chest": {"y": -0.16, "w": 1.10, "d": 0.66, "z": [0.86, 1.40], "lid_t": 0.045},
+    "pole": {"from": [-0.55, 0.80], "tip": [-3.55, 0.035], "r": [0.055, 0.035]},
+    "hitch": [0.66, 0.72]
+  }
+}
