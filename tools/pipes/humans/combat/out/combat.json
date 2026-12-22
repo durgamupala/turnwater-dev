@@ -281,6 +281,15 @@
   "licence": "our own work",
   "release": 0.9
  },
+ "Idle": {
+  "duration": 3.2,
+  "frames": 193,
+  "fps": 60,
+  "source": "none",
+  "take": "keyed by hand on the skeleton, no motion capture",
+  "licence": "our own work",
+  "loop": true
+ },
  "Dodge_L": {
   "duration": 0.467,
   "frames": 29,

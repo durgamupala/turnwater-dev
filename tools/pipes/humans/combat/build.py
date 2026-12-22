@@ -129,7 +129,7 @@ def loop(c, a, b, yf, lean=0., arms=None):
     print('loop', c, 'frames', f0, f0 + n, 'match', round(e * tk.k, 3), 'speed', round(np.hypot(v[0], v[2]) * tk.k / dur, 2)); return T, PS, float(np.hypot(v[0], v[2]) * tk.k / dur)
 
 HAND = ('none', 'keyed by hand on the skeleton, no motion capture')
-SRC = {**{k: HAND for k in ('Chop', 'Dodge_L', 'Dodge_R', 'Dodge_F', 'Dodge_B', 'HitReact', 'Throw', 'Stagger', 'Ready')}, 'Fall': ('90_18', 'rug-pull fall, frames 82-215'),
+SRC = {**{k: HAND for k in ('Chop', 'Dodge_L', 'Dodge_R', 'Dodge_F', 'Dodge_B', 'HitReact', 'Throw', 'Stagger', 'Ready', 'Idle')}, 'Fall': ('90_18', 'rug-pull fall, frames 82-215'),
        'GetUp': ('111_07', 'get up from floor, frames 905-1760, the long sit in the middle cut'), 'Run': ('09_02', 'run, one stride cycle; arms keyed'), 'Sprint': ('127_08', 'run, one stride cycle; arms keyed')}
 CMU_LICENCE = 'CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu): free for all uses including commercial products; the raw data may not be resold'
 def hinge(p, lo=2.):
@@ -173,13 +173,13 @@ def tidy(item):
     if lp: n = len(PS) - 1; Q = finish([Pose(sk, p.q, p.t) for p in PS[:n] * 3], passes=2, sideways=True); PS = Q[n:2 * n]; PS.append(Pose(sk, PS[0].q, PS[0].t)); return PS
     return finish(PS, passes=16)
 RUN = ('09_02', 6, 131, 0, 3); SPRINT = ('127_08', 2, 140, 0, -4)
-KEYED = {'Chop': (K.chop, .60, None), 'HitReact': (K.hitreact, .40, None), 'Stagger': (K.stagger, 1.0, K.stagger_root), 'Throw': (K.throw, 1.30, None),
+KEYED = {'Chop': (K.chop, .60, None), 'HitReact': (K.hitreact, .40, None), 'Stagger': (K.stagger, 1.0, K.stagger_root), 'Throw': (K.throw, 1.30, None), 'Idle': (K.idle, 3.2, None),
          **{'Dodge_' + n: ((lambda d=d: K.dodge(d)), .46, K.dodge_root(d)) for n, d in dict(L=(1, 0), R=(-1, 0), F=(0, 1), B=(0, -1)).items()}}
 def main():
     for k, (f, d, r) in KEYED.items():
         T, PS, P = K.play(sk, f(), d, r); CL[k] = T, PS
         if r: META[k] = dict(root=[[round(float(x), 3), round(float(z), 3)] for x, z in P])
-    META.setdefault('Chop', {}).update(hit=.14, active=.38); META['HitReact'] = dict(peak=.08); META['Throw'] = dict(release=.90)
+    META.setdefault('Chop', {}).update(hit=.14, active=.38); META['HitReact'] = dict(peak=.08); META['Idle'] = dict(loop=True); META['Throw'] = dict(release=.90)
     for k in ('Dodge_L', 'Dodge_R', 'Dodge_F', 'Dodge_B'): META[k]['active'] = .28
     CL['Fall'] = fall(); CL['Fall'] = CL['Fall'][0], finish(CL['Fall'][1]); CL['GetUp'] = getup()
     for nm, a in (('Run', RUN), ('Sprint', SPRINT)): t, p, v = loop(*a); CL[nm] = t, p; META[nm] = dict(loop=True, speed=round(v, 2))
