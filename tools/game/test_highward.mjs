@@ -19,7 +19,7 @@ const tap = async (label) => { const x = await p.locator('button', { hasText: la
 await tap('STRIKE'); must(await p.evaluate(() => window.__f1.strikeT >= 0 || window.__f1.struckFlag), 'STRIKE answers a touch');
 await p.evaluate(() => { const f = window.__f1; f.strikeT = -1; f.dodgeT = -1; f.freezeCd = 0; window.__d = 0; const o = f.dodge.bind(f); f.dodge = () => { window.__d++; o(); }; const g = f.freeze.bind(f); f.freeze = () => { window.__d += 10; g(); }; });
 await tap('DODGE'); await tap('FREEZE'); must(await p.evaluate(() => window.__d) === 11, 'DODGE and FREEZE answer a touch');
-await p.waitForFunction(() => window.__f1.has('t_man6.glb') && window.__deck.o.ready('bridge'), null, { timeout: 60000 });
+await p.waitForFunction(() => window.__f1.has('t_man6.glb') && window.__streamed(), null, { timeout: 60000 });
 await p.evaluate(() => { const f = window.__f1, a = window.__deck; f.between = -1; f.startWave(4, false); for (let k = 0; k < 90; k++) f.update(1 / 30); a.foeHp = 1; a.phase = 3; a.foe = 'open'; a.ft = 0; a.wound(f, false); });
 await p.waitForFunction(() => window.__done, null, { timeout: 60000 }).catch(() => {});
 const d = await p.evaluate(() => window.__done); must(d?.id === 'highward' && /^kept/.test(d?.outcome ?? ''), 'the fall ends in tw:complete ' + JSON.stringify(d)); must(!!(await p.$('#flEnd')), 'the end card is up');

@@ -108,13 +108,27 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   // the fight's tram hangs over the plaza: rope from the near tower's roof, through the cabin's hanger, out to a moored lift hull
   const a0 = 17;   // = TRAM_H
   let arena: DeckArena | null = null, fight: FightChapter | null = null; const ropes: THREE.Object3D[] = []; let tramG: THREE.Group | null = null;
-  const rigTram = (t: Model) => { const g = new THREE.Group(), c = t.box.getCenter(new THREE.Vector3()); t.root.position.set(-c.x, -t.box.min.y, -c.z); g.add(t.root); city.add(g); tramG = g; tram = g;
+  // the fight never waits for a download: a light copy of each set piece starts loading with the scene, and if it is late or
+  // missing when its wave begins, a plain stand-in takes its place until it lands
+  const rigTram = (t: Pick<Model, 'root' | 'box' | 'size'>) => { const c = t.box.getCenter(new THREE.Vector3()); t.root.position.set(-c.x, -t.box.min.y, -c.z); if (tramG) { tramG.clear(); tramG.add(t.root); return; }
+    const g = new THREE.Group(); g.add(t.root); city.add(g); tramG = g; tram = g;
     const top = new THREE.Vector3(C.x + 31, 370 + a0 + t.size.y - 0.1, C.z - 22), a = new THREE.Vector3(C.x + 10, 370 + 28.4, C.z - 17), b = top.clone().add(new THREE.Vector3(420, 46, -120));
     for (const [p, r] of [[a, top], [top, b]]) { const d = r.clone().sub(p), m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, d.length(), 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.4 })); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); city.add(m); ropes.push(m); } };
-  const rigTram0 = () => { tramG = new THREE.Group(); };
+  const plain = (color: number, metalness = 0.3, opacity = 1) => new THREE.MeshStandardMaterial({ color, metalness, roughness: 0.45, transparent: opacity < 1, opacity });
+  const block = (g: THREE.Object3D, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); };
+  const standInTram = () => { const root = new THREE.Group(), red = plain(0x9a1c16), blue = plain(0x1d3f86), glass = plain(0x10181f, 0.6), steel = plain(0x3a3d40, 0.8);
+    block(root, blue, 9.0, 1.0, 2.9, 0, 0.6, 0); block(root, red, 9.3, 0.35, 3.05, 0, 1.25, 0); block(root, glass, 8.9, 1.05, 2.8, 0, 1.95, 0); for (let i = -4; i <= 4; i++) block(root, blue, 0.14, 1.05, 2.9, i * 1.08, 1.95, 0);
+    block(root, red, 9.2, 0.4, 3.0, 0, 2.65, 0); block(root, steel, 0.3, 4.2, 0.3, 0, 4.9, 0); block(root, steel, 3.2, 0.45, 0.5, 0, 7.2, 0);
+    const box = new THREE.Box3().setFromObject(root); return { root, box, size: box.getSize(new THREE.Vector3()) }; };
+  const standInBridge = () => { const root = new THREE.Group(), steel = plain(0xb9bcbd, 0.6), glass = plain(0x51707c, 0.2, 0.55);
+    block(root, plain(0x2b3a42, 0.5), 164, 0.2, 3.2, 82, 1.5, -5.8); for (const z of [-1.62, 1.62]) { block(root, glass, 164, 1.0, 0.03, 82, 2.15, -5.8 + z); block(root, steel, 164, 0.08, 0.1, 82, 2.7, -5.8 + z); for (let x = 0; x <= 164; x += 4) block(root, steel, 0.08, 1.15, 0.08, x, 2.15, -5.8 + z); }
+    return root; };
+  let bridgeIn = false, tramIn = false; (window as any).__streamed = () => tramIn && bridgeIn; const spare = new THREE.Group();   // `spare` = the stand-in bridge
+  /** a wave is starting: whatever it needs must be on screen now */
+  const need = (what: 'tram' | 'bridge') => { if (what === 'tram' ? tramG : bridgeIn || spare.children.length) return; console.warn('highward: stand-in', what); if (what === 'tram') rigTram(standInTram()); else { spare.add(standInBridge()); brG.add(spare); } };
+  if (fightOn) void loadModel('hw_skytram_cabin', 'fight/skytram_lite.glb').then((m) => { rigTram(m); tramIn = true; }).catch(() => { /* the stand-in plays the scene */ });
   const streamIn = (async () => { if (!now) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
-    if (fightOn) try { rigTram(await loadModel('hw_skytram_cabin')); } catch { /* the wave runs without its cabin */ rigTram0(); }   // the tram comes first: wave 3 waits for it, the bridge is wave 4's
-    try { const br = toUseFrame(await loadModel('hw_glass_bridge')); brG.add(br.root); addWalk(br); brG.updateMatrixWorld(true); brBox.setFromObject(br.root).expandByScalar(0.5); } catch { /* bridge missing: no crossing */ }
+    try { const br = toUseFrame(await loadModel('hw_glass_bridge', fightOn ? 'fight/bridge_lite.glb' : undefined)); brG.remove(spare); brG.add(br.root); bridgeIn = true; addWalk(br); brG.updateMatrixWorld(true); brBox.setFromObject(br.root).expandByScalar(0.5); } catch { /* bridge missing: no crossing */ }
     for (const st of LATER) await addStation(st);
     // plaza life by the spawn (frozen items only): a pavement cafe between you and the deck line, bikes in a rack
     if (q.get('dress') !== '0' && !fightOn) {
@@ -193,7 +207,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { rc.set(new THREE.Vector3(x0 + i * S, 372.2, z0 + j * S).add(city.position), new THREE.Vector3(0, -1, 0)); rc.far = 1.8; if (rc.intersectObjects(isl0, false)[0]) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const k = (j + b) * N + i + a; if (k >= 0 && k < N * N) solid[k] = 1; } }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (!solid[j * N + i]) continue; let bd = 1e9; for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) { const y = j + b, x = i + a; if (y < 0 || x < 0 || y >= N || x >= N || solid[y * N + x]) continue; const d = a * a + b * b; if (d < bd) { bd = d; out[j * N + i] = y * N + x; } } }
     const free = (x: number, z: number) => { const i = Math.round((x - x0) / S), j = Math.round((z - z0) / S); if (i < 0 || j < 0 || i >= N || j >= N || !solid[j * N + i]) return null; const k = out[j * N + i]; return k < 0 ? null : { x: x0 + (k % N) * S, z: z0 + Math.floor(k / N) * S }; };
-    arena = new DeckArena({ origin: city.position, plaza: { x: C.x, z: C.z }, bridge: bridgePos, ev: () => look.exposureEv, free, ready: (w) => (w === 'tram' ? !!tramG : brG.children.length > 0),
+    arena = new DeckArena({ origin: city.position, plaza: { x: C.x, z: C.z }, bridge: bridgePos, ev: () => look.exposureEv, free, need,
       cut: (w) => { if (w === 'rail' || w === 'flight') { const st = stations[w === 'rail' ? 0 : 1]; if (st?.un.unmake()) { kick(0.4); if (w === 'rail') glimpse(st.un); } return; }
         const o = islandTowers[w === 'tower1' ? 0 : 1]; if (!o) return; o.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(o); dying.push({ u: dissolvable(o, bx, 1), o, t: 0 }); dispatchEvent(new CustomEvent('tw:fx', { detail: { id: 'unmake', x: bx.min.x, y: bx.min.y, z: bx.min.z } })); } });
     fight = await FightChapter.load(recorded(arena), () => look.exposureEv); scene.add(fight.group); fight.bind(pos, ctl, camera, scene); pos.y = arena.ground() + eye; fight.showHud(false); (window as any).__deck = arena;
@@ -217,7 +231,7 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     if (!waiting && !begun) { begun = true; f.showHud(true); void audio.music('spark', 0.55, 1.5); }
     if (!waiting) { const live = !a.over && f.dying < 0 && f.rewinding < 0, mv = live ? ctl.move(dtReal, 1.4 * (ctl.run ? 2.6 : 1)) : { x: 0, y: 0 }, s = Math.sin(ctl.yaw), c = Math.cos(ctl.yaw);
       pos.x += -s * mv.y + c * mv.x; pos.z += -c * mv.y - s * mv.x; f.update(dtReal); pos.y = a.ground() + eye; }
-    a.tramNode ??= tramG;
+    a.tramNode = tramG;
     if (a.tram !== 'ride') for (const m of ropes) m.visible = false; else for (const m of ropes) m.visible = true;
     for (const d of dying) { d.t += dtReal / 5; d.u.uCut.value = Math.min(1, d.t); if (d.t >= 1) d.o.visible = false; }
     if (endT < 1.9) f.place(camera);

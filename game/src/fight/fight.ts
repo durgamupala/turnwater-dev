@@ -128,7 +128,7 @@ export class FightChapter {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
     f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
     for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) f.cache[fl] = await load(fl);
-    for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; });   // a crowd or a boss streams in while the first waves run (has())
+    for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; }).catch(() => { /* the arena plays on without it */ });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
     // the ember: the band's only fire, a glowing coal bed in the stone pit
     f.emberHome.copy(arena.ember ?? arena.start); f.ember.visible = !!arena.ember;
