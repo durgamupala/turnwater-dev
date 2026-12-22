@@ -265,6 +265,7 @@ def use_point(name, loc, use, **kw):
   d = {'use': use}; d.update(kw); USES.append(dict(name='use_' + name, **d)); return empty('use_' + name, loc, ROOT, d)
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'contents.py')).read())   # CONTENTS + c_* builders
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'period1905.py')).read())   # 1905 home (22 Dec): period tableware, pan, icebox food, board-atlas oak
 
 # ---------------------------------------------------------------- procedural textures that have no scan
 def end_grain(n=1024, rings=38, heart=(0.50, 0.36, 0.24), sap=(0.66, 0.55, 0.40), bark=(0.20, 0.15, 0.11), bark_w=0.05, checks=5, grey=0.42):   # owner preview 11 Dec: a dark sharp heartwood read as a HOLE in the stool top; sat-on tops weather grey-tan
@@ -311,7 +312,9 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rooms.py')).
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'decor.py')).read())   # decor (13 Dec, buildings: rooms read empty): plants, vases, books, fruit bowl, cushions, clocks
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cover.py')).read())   # COVER_RECIPES: Highward sky-deck fight cover (22 Dec)
 
-if RECIPE in MODERN_RECIPES:
+if RECIPE in PERIOD_RECIPES:
+  PERIOD_RECIPES[RECIPE]()
+elif RECIPE in MODERN_RECIPES:
   MODERN_RECIPES[RECIPE]()
 elif RECIPE in CAMP_RECIPES:
   CAMP_RECIPES[RECIPE]()
@@ -1446,30 +1449,38 @@ elif RECIPE == 'washing_machine':
   for k in range(3): mesh_obj(n.name + '_t%d' % k, bm_box(0.28, 0.22, 0.035, (rnd.uniform(-0.01, 0.01), 0, 0.0175 + k * 0.036), bevel=0.012, seg=3), scan_mat('laundry %d' % k, ('cotton_jersey', 'terry_cloth', 'denim_fabric')[k], '1k', rough_min=0.8, sat=0.7, target=((0.85, 0.85, 0.83), (0.55, 0.62, 0.68), (0.28, 0.35, 0.48))[k]), parent=n)
   META.update(era='VI', type='washing_machine', mass_kg=68, power_w=2100, front=[0, -1])
 
-elif RECIPE in ('bed_double', 'bed_single'):
+elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   # modern bed, original design: oak frame on legs, channel-tufted upholstered headboard, sprung mattress under a
   # fitted sheet, lofty linen duvet that rounds the mattress edges and hangs in folds (sides + foot), white top sheet
   # turned down over it, pillows stacked two deep, a knitted throw across the foot. REDO 13 Dec (owner: bedding flat
   # and plain). Double 1.60 x 2.10, single 0.95 x 2.05; mattress top 0.50 m. Head at +y (against the wall), foot -y.
-  W_ = 1.6 if RECIPE == 'bed_double' else 0.95; L_ = 2.1 if RECIPE == 'bed_double' else 2.05; parts = []
+  # bed_double_1905 (22 Dec, the 1905 home): same bedding (drape), on a black-enamelled iron bedstead with brass
+  # finials and spindled head and foot ends, angle-iron side rails; a cream cotton counterpane and a red wool blanket.
+  B1905 = RECIPE == 'bed_double_1905'
+  W_ = 1.6 if RECIPE in ('bed_double', 'bed_double_1905') else 0.95; L_ = 2.1 if RECIPE in ('bed_double', 'bed_double_1905') else 2.05; parts = []
   oak = scan_mat('bed oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35)
   fab = scan_mat('headboard fabric', 'poly_wool_herringbone', '1k', rough_min=0.75, sat=0.5, target=(0.42, 0.42, 0.40))
   sheet = scan_mat('fitted sheet cotton', 'stretch_poplin', '1k', rough_min=0.75, sat=0.2, target=(0.86, 0.86, 0.84))
   duv = scan_mat('duvet cover linen', 'rough_linen', '1k', rough_min=0.8, sat=0.6, target=(0.62, 0.57, 0.49))
   thr = scan_mat('knitted throw wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.75, target=(0.46, 0.24, 0.15))
   fz = 0.28   # frame rail top
-  for sx in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sx, bm_box(0.04, L_ - 0.06, 0.16, (sx * (W_ / 2 - 0.02), -0.01, fz - 0.08), bevel=0.004), oak, grain=1))
-  parts.append(mesh_obj(ID + '_footrail', bm_box(W_, 0.04, 0.16, (0, -L_ / 2 + 0.02, fz - 0.08), bevel=0.004), oak, grain=0))
-  for sx in (-1, 1):
+  if B1905:
+    duv = scan_mat('counterpane cotton', 'rough_linen', '1k', rough_min=0.8, sat=0.5, target=(0.76, 0.72, 0.63))
+    thr = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.8, target=(0.45, 0.14, 0.10))
+    parts += bedstead_1905(W_, L_, fz)
+  for sx in ((-1, 1) if not B1905 else ()): parts.append(mesh_obj(ID + '_rail%d' % sx, bm_box(0.04, L_ - 0.06, 0.16, (sx * (W_ / 2 - 0.02), -0.01, fz - 0.08), bevel=0.004), oak, grain=1))
+  if not B1905: parts.append(mesh_obj(ID + '_footrail', bm_box(W_, 0.04, 0.16, (0, -L_ / 2 + 0.02, fz - 0.08), bevel=0.004), oak, grain=0))
+  for sx in ((-1, 1) if not B1905 else ()):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.04), sy * (L_ / 2 - 0.05), fz - 0.12), (sx * (W_ / 2 - 0.045), sy * (L_ / 2 - 0.055), 0), 0.05, 0.035, bevel=0.003), oak, grain=2))
-  parts.append(mesh_obj(ID + '_slats', bm_box(W_ - 0.08, L_ - 0.1, 0.02, (0, -0.01, fz - 0.03)), oak, grain=1))
+  parts.append(mesh_obj(ID + '_slats', bm_box(W_ - 0.08, L_ - 0.1, 0.02, (0, -0.01, fz - 0.03)), oak, grain=1)) if not B1905 else None
   # headboard: oak back board + base, vertical upholstered channels
   hy = L_ / 2 - 0.02; HT = 1.12
-  parts.append(mesh_obj(ID + '_headback', bm_box(W_ + 0.04, 0.03, HT - 0.02, (0, hy + 0.025, (HT - 0.02) / 2), bevel=0.004), oak, grain=0))
-  NC = 9 if W_ > 1 else 5; cw = (W_ + 0.04) / NC
-  for k in range(NC):
-    cxk = -(W_ + 0.04) / 2 + cw * (k + 0.5)
-    parts.append(mesh_obj(ID + '_chan%d' % k, bm_round_box(cw - 0.003, 0.06, HT - 0.3, (cxk, hy - 0.02, 0.3 + (HT - 0.3) / 2), r=0.024, n=6), fab))
+  if not B1905:
+    parts.append(mesh_obj(ID + '_headback', bm_box(W_ + 0.04, 0.03, HT - 0.02, (0, hy + 0.025, (HT - 0.02) / 2), bevel=0.004), oak, grain=0))
+    NC = 9 if W_ > 1 else 5; cw = (W_ + 0.04) / NC
+    for k in range(NC):
+      cxk = -(W_ + 0.04) / 2 + cw * (k + 0.5)
+      parts.append(mesh_obj(ID + '_chan%d' % k, bm_round_box(cw - 0.003, 0.06, HT - 0.3, (cxk, hy - 0.02, 0.3 + (HT - 0.3) / 2), r=0.024, n=6), fab))
   mt = 0.22; mz = fz - 0.01
   m = bm_box(W_ - 0.06, L_ - 0.12, mt, (0, -0.03, mz + mt / 2), bevel=0.04, seg=4)
   for v in m.verts:
@@ -1527,12 +1538,12 @@ elif RECIPE in ('bed_double', 'bed_single'):
   drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.16, fold=0.01, seed=2.1, under=DUV)
   # sleeping pillows flat; a second pair stands leaning on the headboard behind them (70 deg)
   PA = math.radians(70); PD = 0.44
-  for k, x in enumerate((-W_ / 4, W_ / 4) if RECIPE == 'bed_double' else (0,)):
+  for k, x in enumerate((-W_ / 4, W_ / 4) if W_ > 1 else (0,)):
     c_pillow('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001))
     c_pillow('pillowback%d' % k, ROOT, (x, hy - 0.05 - PD / 2 * math.cos(PA) - 0.004, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN), rot=(PA, 0, 0.02 * (1 if k else -1)))
   use_point('lie', (0, -0.05, mtop + 0.03), 'lie', head=[0, L_ / 2 - 0.3], length=round(L_ - 0.12, 2))
   use_point('sit_edge', (0, -L_ / 2 + 0.08, top), 'sit', seat_h=round(top, 3), facing=[0, -1], low=False)
-  META.update(era='VI', type='bed', mass_kg=70 if W_ > 1 else 42, front=[0, -1], sleeps=2 if W_ > 1 else 1)
+  META.update(era='1905' if B1905 else 'VI', type='bed', mass_kg=70 if W_ > 1 else 42, front=[0, -1], sleeps=2 if W_ > 1 else 1)
 
 elif RECIPE == 'bath_tub':
   # 13 Dec owner "Rethink fully" (the panel bath read as a concrete box): freestanding double-ended roll-top bath in
@@ -3047,6 +3058,7 @@ def _states():
     for o in ms:
       V = np.array([v.co[:] for v in o.data.vertices]); lo_, hi_ = V.min(0), V.max(0)
       o.shape_key_add(name='Basis', from_mix=False); sk = o.shape_key_add(name=key, from_mix=False)
+      sk.value = 0.0   # 22 Dec (1905 home): bpy 5.x exported a new key at weight 1, so food shipped already 'eaten' (flat apple, flat eggs); the whole state is the default
       if kind == 'food' and not any(m and SPOON.search(m.name) for m in o.data.materials):
         ax = 0 if hi_[0] - lo_[0] >= hi_[1] - lo_[1] else 1
         for i, v in enumerate(V): q = list(v); q[ax] = lo_[ax] + (v[ax] - lo_[ax]) * 0.06; sk.data[i].co = q
