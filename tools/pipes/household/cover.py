@@ -130,12 +130,14 @@ def r_hw_cover_planter():
   r_ = bmesh.ops.inset_individual(bm, faces=[top], thickness=0.1, depth=0.0)
   for v in top.verts: v.co.z = zs
   bm.normal_update()
-  bmesh.ops.bevel(bm, geom=[e for e in bm.edges if all(abs(v.co.z - zc) > 1e-4 or True for v in e.verts) and e.calc_face_angle(0) > 1.2], offset=0.008, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
-  parts.append(mesh_obj(ID + '_body', bm, body_m))
+  bmesh.ops.bevel(bm, geom=[e for e in bm.edges if all(abs(v.co.z - zc) > 1e-4 or True for v in e.verts) and e.calc_face_angle(0) > 1.2], offset=0.016, segments=1, affect='EDGES', clamp_overlap=True)
+  # 23 Dec review: 8 mm arrises read dead-sharp at 1.5 m; precast is cast with 15-20 mm chamfer strips. Flat shaded: a
+  # smooth-shaded single-quad face interpolates the corner normals (tilted toward the bevel) across the whole face
+  parts.append(mesh_obj(ID + '_body', bm, body_m, smooth=False))
   # coping: a ring 6 cm thick, 2.5 cm overhang outside, flush with the pocket inside; drip groove line under the overhang
   bm = _ring_prism(Lx + 0.05, Ly + 0.05, Lx - 0.2, Ly - 0.2, zc, H)
-  bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > 1.2], offset=0.006, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
-  parts.append(mesh_obj(ID + '_coping', bm, cope_m))
+  bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > 1.2], offset=0.014, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)   # 23 Dec: 6 mm read unbevelled
+  parts.append(mesh_obj(ID + '_coping', bm, cope_m, smooth=False))
   # mulch bed: a gently domed, lumpy 3 cm layer on the pocket floor, tucked to the pocket walls
   ix, iy = Lx - 0.2 - 0.004, Ly - 0.2 - 0.004; nx, ny = 36, 16
   bm = bmesh.new(); G = []
@@ -186,12 +188,16 @@ def r_hw_cover_crates():
   parts = []
   comp_lo = flat_mat('crate composite panel slate blue paint', (0.09, 0.135, 0.16), rough=0.6, spec=0.4, bump=0.6)
   comp_hi = flat_mat('crate composite panel warm grey paint', (0.25, 0.245, 0.225), rough=0.6, spec=0.4, bump=0.6)
-  alu = brushed_mat('crate frame anodised aluminium metal', (0.52, 0.52, 0.51))
+  # 23 Dec review: brushed_mat streaks + metal grime on 40 mm rails read as brown wood grain. Anodised extrusions are an
+  # even satin: flat metal, faint micro, neutral tint
+  alu = flat_mat('crate frame anodised aluminium metal', (0.62, 0.625, 0.63), rough=0.62, metal=1.0, spec=0.5, bump=0.0)   # look check: at 0.32 the rails mirrored the orange deck and read brown again; at 0.52 + micro bump the blue crate and the casting still mirrored in blotches
   cast = flat_mat('crate corner casting painted steel', (0.05, 0.05, 0.055), rough=0.55, spec=0.4)
   slot = flat_mat('crate casting slot shadow paint', (0.012, 0.012, 0.012), rough=0.9, spec=0.2, micro=False)
   skid_m = flat_mat('crate skid black composite rubber', (0.03, 0.03, 0.03), rough=0.75, spec=0.35)
   strap = flat_mat('crate strap polyester webbing cloth', (0.40, 0.22, 0.035), rough=0.8, spec=0.25, bump=1.5)
-  buck = flat_mat('crate ratchet buckle zinc steel metal', (0.55, 0.55, 0.53), rough=0.45, metal=1.0)
+  buck = flat_mat('crate ratchet buckle zinc plated steel metal', (0.48, 0.49, 0.5), rough=0.28, metal=1.0, bump=0.2)   # 23 Dec review: 0.55/0.45 + grime read chalky white
+  buck_d = flat_mat('crate ratchet handle black steel metal', (0.06, 0.06, 0.065), rough=0.4, metal=1.0, bump=0.2)
+  guard = flat_mat('crate strap edge guard black plastic', (0.035, 0.035, 0.038), rough=0.55, spec=0.4, bump=0.3)
   fb, cs = 0.04, 0.075   # frame bar section, corner casting size
   def crate(nm, c, sx, sy, sz, panel_m, ribs_x):
     x0, y0, z0 = c[0] - sx / 2, c[1] - sy / 2, c[2]; x1, y1, z1 = c[0] + sx / 2, c[1] + sy / 2, c[2] + sz
@@ -205,7 +211,7 @@ def r_hw_cover_crates():
     for xx in (x0 + fb / 2, x1 - fb / 2):
       for zz in (z0 + fb / 2, z1 - fb / 2): bm_merge(bm, bm_box(fb, sy - 2 * cs + 0.004, fb, (xx, c[1], zz), bevel=0.004))
       for yy in (y0 + fb / 2, y1 - fb / 2): bm_merge(bm, bm_box(fb, fb, sz - 2 * cs + 0.004, (xx, yy, z0 + sz / 2), bevel=0.004))
-    out.append(mesh_obj(ID + '_' + nm + '_frame', bm, alu, grain=0))
+    out.append(mesh_obj(ID + '_' + nm + '_frame', bm, alu, grain=0, smooth=False))   # 23 Dec: smooth-shaded 40 mm bars interpolate the bevel normals across each long face: the reflections warped into blotches
     # stiffening ribs pressed into the long faces (proud 6 mm) and the end faces
     bm = bmesh.new()
     for xr in ribs_x:
@@ -243,11 +249,27 @@ def r_hw_cover_crates():
       cy, cz = (ya + yb) / 2, (za + zb) / 2; ly_, lz_ = abs(yb - ya), abs(zb - za)
       bm_merge(bm, bm_box(w_, max(ly_, t_) + (t_ if ly_ > t_ else 0), max(lz_, t_) + (t_ if lz_ > t_ else 0), (xs_, cy, cz), bevel=0.0))
     parts.append(mesh_obj(ID + '_strap%d' % (0 if xs_ < toff[0] else 1), bm, strap, grain=1, smooth=False))   # flat webbing: smooth shading made the band read as a round tube
-    # ratchet buckle on the front run of the lower crate, mid-height, on the strap
-    bm = bm_box(w_ + 0.02, 0.03, 0.12, (xs_, yl0 - t_ / 2 - 0.015, hs + Hl * 0.5), bevel=0.004)
-    bm_merge(bm, bm_box(0.012, 0.022, 0.1, (xs_ - w_ / 2 - 0.004, yl0 - t_ / 2 - 0.04, hs + Hl * 0.5 + 0.02), bevel=0.003))   # handle side plate
-    bm_merge(bm, bm_box(0.012, 0.022, 0.1, (xs_ + w_ / 2 + 0.004, yl0 - t_ / 2 - 0.04, hs + Hl * 0.5 + 0.02), bevel=0.003))
+    # 23 Dec review: the top run seemed to end in the air past the edge. Real lashings ride L-section edge guards where they
+    # turn over a frame edge: one at each of the four turns (upper crate top edges, lower crate top edges), 3 mm proud of the strap
+    bg = bmesh.new(); g_ = 0.003; lg = 0.055; wg = w_ + 0.016
+    for (ye, ze, sy_) in ((yu0, Htop, -1), (yu1, Htop, 1), (yl0, zt0, -1), (yl1, zt0, 1)):
+      ys = ye + sy_ * t_ / 2   # outer face of the strap's vertical run
+      bm_merge(bg, bm_box(wg, lg, g_, (xs_, ys - sy_ * lg / 2 + sy_ * g_, ze + o_ + t_ / 2 + g_ / 2), bevel=0.001))   # top leg
+      bm_merge(bg, bm_box(wg, g_, lg, (xs_, ys + sy_ * g_ / 2, ze + o_ + t_ / 2 + g_ - lg / 2), bevel=0.001))   # side leg
+    parts.append(mesh_obj(ID + '_guards%d' % (0 if xs_ < toff[0] else 1), bg, guard, smooth=False))
+    # ratchet buckle on the front run of the lower crate: a zinc base frame the strap passes under, a slotted spindle
+    # across it with webbing wound on, two side plates and a black release handle folded down over the strap
+    yb_ = yl0 - t_ / 2; zb_ = hs + Hl * 0.5
+    bm = bm_box(w_ + 0.014, 0.004, 0.13, (xs_, yb_ - 0.002, zb_), bevel=0.0015)   # base plate on the strap
+    for sx_ in (-1, 1):
+      bm_merge(bm, bm_box(0.004, 0.03, 0.11, (xs_ + sx_ * (w_ / 2 + 0.005), yb_ - 0.019, zb_ + 0.005), bevel=0.0012))   # side cheeks
+    bm_merge(bm, bm_turned((xs_ - w_ / 2 - 0.009, yb_ - 0.022, zb_ + 0.03), (xs_ + w_ / 2 + 0.009, yb_ - 0.022, zb_ + 0.03), [(0, 0.016), (1, 0.016)], seg=14))   # spindle (diameters)
+    bm_merge(bm, bm_turned((xs_ - w_ / 2 + 0.002, yb_ - 0.022, zb_ + 0.03), (xs_ + w_ / 2 - 0.002, yb_ - 0.022, zb_ + 0.03), [(0, 0.027), (1, 0.027)], seg=16))   # webbing wound on it
     parts.append(mesh_obj(ID + '_buckle%d' % (0 if xs_ < toff[0] else 1), bm, buck))
+    bh = bmesh.new()
+    for sx_ in (-1, 1): bm_merge(bh, bm_box(0.004, 0.012, 0.1, (xs_ + sx_ * (w_ / 2 + 0.002), yb_ - 0.036, zb_ - 0.02), bevel=0.0012))
+    bm_merge(bh, bm_box(w_ + 0.008, 0.014, 0.022, (xs_, yb_ - 0.038, zb_ - 0.075), bevel=0.003))   # grip bar
+    parts.append(mesh_obj(ID + '_handle%d' % (0 if xs_ < toff[0] else 1), bh, buck_d))
   finish_static(parts)
   _cover_points((-0.4, 0.4), Ly, Htop)
   META.update(era='VIII', type='cover_crates', mass_kg=420, front=[0, -1], cover_h=round(Htop, 3), material='composite crates')
@@ -257,7 +279,7 @@ def r_hw_cover_crates():
 def r_hw_cover_rail_broken():
   # One 2.4 m bay of the deck-edge glass balustrade after a hit: three stainless posts on bolted base plates, glass
   # panes held in point clamps, a 42 mm handrail at 1.05 m. Left pane: laminated glass crazed in place from an impact
-  # (radial + ring cracks, glass cells on both sides of an intact PVB interlayer, a torn hole at the impact). Right pane:
+  # (one flat pane in its clamps, a torn hole at the impact, the crack web in its normal/roughness maps). Right pane:
   # gone; jagged remnants still in its lower clamps, shards on the deck both sides. The right post is bent over toward
   # the drop above 0.42 m and the handrail kinks down to it.
   g_ = random.Random(SEED + 31); parts = []
@@ -303,62 +325,92 @@ def r_hw_cover_rail_broken():
       bm_merge(bp, bm_box(0.044, 0.002, 0.054, (xc, y + sy * (gt + 0.001), z), bevel=0.0))            # rubber pad on the glass
   for z in (0.22, 0.86):
     clamp(-1.2, 1, z); clamp(0.0, -1, z)
-  clamp(0.0, 1, 0.22); clamp(1.2, -1, 0.22)   # right bay: only the lower clamps still hold glass (upper ones bent away / empty)
+  clamp(0.0, 1, 0.22); clamp(1.2, -1, 0.22)   # right bay: lower clamps (the middle one still holds a remnant, the bent post's is empty)
   clamp(0.0, 1, 0.86)
   parts.append(mesh_obj(ID + '_clamps', bm, ss)); parts.append(mesh_obj(ID + '_clamp_pads', bp, pad))
-  # left pane, crazed: cells between jittered radial cracks and rings from the impact, clipped to the pane, 1 mm gaps,
-  # glass on both sides of a continuous interlayer (torn at the impact); it stays flat (the laminate held it in its clamps)
-  px0, px1 = -1.2 + rp + 0.012, 0.0 - rp - 0.012; ic = (-0.48, 0.63)
-  nr = 11; rays = sorted(2 * math.pi * (k + g_.uniform(-0.3, 0.3)) / nr for k in range(nr)); rings = [0.045, 0.11, 0.24, 0.45, 3.0]
-  rr = [[r * g_.uniform(0.85, 1.15) if r < 2 else r for r in rings] for _ in rays]
-  cells = []
-  for i in range(nr):
-    a0, a1 = rays[i], rays[(i + 1) % nr] + (2 * math.pi if i == nr - 1 else 0)
-    for j in range(len(rings) - 1):
-      if j == 0: continue   # the hole at the impact
-      arc = 4 if j < 3 else 8
-      outer = [(ic[0] + math.cos(a0 + (a1 - a0) * q / arc) * (rr[i][j + 1] + (rr[(i + 1) % nr][j + 1] - rr[i][j + 1]) * q / arc), ic[1] + math.sin(a0 + (a1 - a0) * q / arc) * (rr[i][j + 1] + (rr[(i + 1) % nr][j + 1] - rr[i][j + 1]) * q / arc)) for q in range(arc + 1)]
-      inner = [(ic[0] + math.cos(a0 + (a1 - a0) * q / arc) * (rr[i][j] + (rr[(i + 1) % nr][j] - rr[i][j]) * q / arc), ic[1] + math.sin(a0 + (a1 - a0) * q / arc) * (rr[i][j] + (rr[(i + 1) % nr][j] - rr[i][j]) * q / arc)) for q in range(arc + 1)][::-1]
-      P = _clip_rect(outer + inner, px0, px1, zg0, zg1)
-      if len(P) >= 3 and _area(P) > 2e-4: cells.append(_shrink(P, 0.0007))
+  # left pane, crazed (round 3, 23 Dec review BLOCK: separate smooth-shaded glass cells read as crumpled olive
+  # cellophane at fight distance): ONE flat laminated pane, flat-shaded, in its clamps, with a torn hole at the impact;
+  # the crack web (jittered radial cracks, concentric ring cracks, a crushed zone of short cracks round the hole) is a
+  # texture: sharp grooves in the normal map, rough frosted lines in the roughness map, a touch paler in the colour.
+  # Clear glass with an edge-green tint (base colour), transmission 1, IOR 1.52: it refracts and reflects.
+  px0, px1 = -1.2 + rp + 0.012, 0.0 - rp - 0.012; ic = (-0.48, 0.63); Wp, Hp = px1 - px0, zg1 - zg0
+  TW = 1024; TH = int(TW * Hp / Wp)
+  mask = np.zeros((TH, TW), np.float32)
+  def to_px(x, z): return ((x - px0) / Wp * (TW - 1), (zg1 - z) / Hp * (TH - 1))
+  def stroke(pts, w=1.0):
+    for (xa, za), (xb, zb) in zip(pts[:-1], pts[1:]):
+      (ua, va), (ub, vb) = to_px(xa, za), to_px(xb, zb); n_ = int(max(abs(ub - ua), abs(vb - va)) * 2) + 2
+      uu = np.linspace(ua, ub, n_); vv = np.linspace(va, vb, n_)
+      for du in range(-int(w), int(w) + 1):
+        for dv in range(-int(w), int(w) + 1):
+          if du * du + dv * dv > w * w + 0.5: continue
+          iu = np.clip(np.round(uu + du).astype(int), 0, TW - 1); iv = np.clip(np.round(vv + dv).astype(int), 0, TH - 1)
+          np.maximum.at(mask, (iv, iu), 1.0 - 0.35 * (du * du + dv * dv) / max(1.0, w * w))
+  nr = 16; rays = sorted(2 * math.pi * (k + g_.uniform(-0.35, 0.35)) / nr for k in range(nr)); rh_ = 0.055   # hole radius
+  ring_r = [0.09, 0.16, 0.26, 0.4, 0.58]
+  ray_pts = []
+  for a0 in rays:   # radial cracks wander a little and run to the pane edge
+    pts = []; r_ = rh_; a_ = a0
+    while r_ < 1.6:
+      pts.append((ic[0] + math.cos(a_) * r_, ic[1] + math.sin(a_) * r_)); r_ += g_.uniform(0.02, 0.05); a_ += g_.uniform(-0.05, 0.05)
+    ray_pts.append(pts); stroke(pts, 1.8)
+    if g_.random() < 0.6:   # a branch
+      k0 = g_.randrange(2, max(3, len(pts) // 2)); ab = a0 + g_.choice((-1, 1)) * g_.uniform(0.25, 0.5); bp = [pts[k0]]; r2 = math.hypot(pts[k0][0] - ic[0], pts[k0][1] - ic[1])
+      for _ in range(g_.randrange(4, 12)): r2 += g_.uniform(0.02, 0.05); bp.append((ic[0] + math.cos(ab) * r2, ic[1] + math.sin(ab) * r2))
+      stroke(bp, 1.0)
+  for rr0 in ring_r:   # ring cracks: chords between neighbouring rays, a few left out
+    for i in range(nr):
+      if g_.random() < 0.18 * (1 + rr0): continue
+      a0, a1 = rays[i], rays[(i + 1) % nr] + (2 * math.pi if i == nr - 1 else 0); r0 = rr0 * g_.uniform(0.9, 1.1); r1 = rr0 * g_.uniform(0.9, 1.1)
+      m_ = (a0 + a1) / 2; rm = (r0 + r1) / 2 * g_.uniform(1.0, 1.08)
+      stroke([(ic[0] + math.cos(a0) * r0, ic[1] + math.sin(a0) * r0), (ic[0] + math.cos(m_) * rm, ic[1] + math.sin(m_) * rm), (ic[0] + math.cos(a1) * r1, ic[1] + math.sin(a1) * r1)], 1.0)
+  for _ in range(140):   # crushed zone: short criss-cross cracks just round the hole
+    r_ = rh_ + abs(g_.gauss(0, 0.035)); a_ = g_.uniform(0, 2 * math.pi); L_ = g_.uniform(0.008, 0.03); t_ = a_ + g_.uniform(-1.4, 1.4)
+    p0 = (ic[0] + math.cos(a_) * r_, ic[1] + math.sin(a_) * r_); stroke([p0, (p0[0] + math.cos(t_) * L_, p0[1] + math.sin(t_) * L_)], 0.7)
+  edge = np.zeros_like(mask)   # 8 mm edge band reads greener (the iron tint seen through the pane's thickness)
+  ev = int(TH * 0.008 / Hp) + 1; eu = int(TW * 0.008 / Wp) + 1; edge[:ev] = edge[-ev:] = 1; edge[:, :eu] = edge[:, -eu:] = 1
+  base = np.array((0.88, 0.935, 0.915), np.float32); crack_c = np.array((0.93, 0.96, 0.95), np.float32); edge_c = np.array((0.55, 0.72, 0.64), np.float32)
+  col = base[None, None] * (1 - mask[..., None]) + crack_c[None, None] * mask[..., None]; col = col * (1 - edge[..., None]) + edge_c[None, None] * edge[..., None]
+  rgba = np.dstack([col, np.ones_like(mask)]).astype(np.float32)
+  rough = (0.03 + 0.7 * mask).astype(np.float32)
+  nrm = height_to_normal(-mask * 1.0, 3.0).astype(np.float32)
+  cglass = image_mat('deck guard crazed laminated glass', rgba, rough, metal=0.0, spec=0.5, nrm=nrm)
+  bsdf_ = cglass.node_tree.nodes['Principled BSDF']; bsdf_.inputs['Transmission Weight'].default_value = 1.0; bsdf_.inputs['IOR'].default_value = 1.52
   bm = bmesh.new()
-  for P in cells:
-    for y0, y1 in ((0.0008, gt), (-gt, -0.0008)):
-      bm_merge(bm, _prism(P, y0, y1))
-  parts.append(mesh_obj(ID + '_pane_crazed', bm, glass))
-  # interlayer: the pane outline minus the torn hole, 1.6 mm thick
-  bm = bmesh.new()
-  hole = [bm.verts.new((ic[0] + math.cos(2 * math.pi * k / 14) * 0.05 * g_.uniform(0.8, 1.2), 0, ic[1] + math.sin(2 * math.pi * k / 14) * 0.05 * g_.uniform(0.8, 1.2))) for k in range(14)]
-  ol = [bm.verts.new((x, 0, z)) for x, z in ((px0, zg0), (px1, zg0), (px1, zg1), (px0, zg1))]
+  hole = []
+  for k in range(18):
+    a_ = 2 * math.pi * k / 18; r_ = rh_ * g_.uniform(0.75, 1.15)
+    hole.append(bm.verts.new((ic[0] + math.cos(a_) * r_, -gt, ic[1] + math.sin(a_) * r_)))
+  ol = [bm.verts.new((x, -gt, z)) for x, z in ((px0, zg0), (px1, zg0), (px1, zg1), (px0, zg1))]
   es = [bm.edges.new((L_[k], L_[(k + 1) % len(L_)])) for L_ in (hole, ol) for k in range(len(L_))]
   bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=es)
-  ex = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:]); ev = [g for g in ex['geom'] if isinstance(g, bmesh.types.BMVert)]
-  for v in bm.verts: v.co.y = -0.0008
-  for v in ev: v.co.y = 0.0008
+  ex = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:]); ev_ = [g for g in ex['geom'] if isinstance(g, bmesh.types.BMVert)]
+  for v in ev_: v.co.y = gt
   bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-  parts.append(mesh_obj(ID + '_pane_interlayer', bm, pvb))
-  # right bay: jagged remnants held in the two lower clamps (toughened glass breaks to small dice, laminated hangs
-  # on in the clamps: a remnant each)
-  rx0, rx1 = 0.0 + rp + 0.012, 1.2 - rp - 0.012
-  rem = [[(rx0, zg0), (rx0 + 0.21, zg0), (rx0 + 0.13, 0.19), (rx0 + 0.17, 0.26), (rx0 + 0.07, 0.31), (rx0 + 0.05, 0.42), (rx0, 0.47)],
-         [(rx1 - 0.18, zg0), (rx1, zg0), (rx1, 0.39), (rx1 - 0.06, 0.3), (rx1 - 0.04, 0.24), (rx1 - 0.12, 0.2)]]
-  bm = bmesh.new()
-  for P in rem:
-    for y0, y1 in ((0.0008, gt), (-gt, -0.0008)): bm_merge(bm, _prism(P, y0, y1))
-    bm_merge(bm, _prism(P, -0.0008, 0.0008))
-  parts.append(mesh_obj(ID + '_pane_remnants', bm, glass))
-  # shards on the deck: flat irregular pieces, 1.5-9 cm, mostly on the drop side of the missing pane, a few behind it
+  uvl = bm.loops.layers.uv.new('UVMap')
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = ((l.vert.co.x - px0) / Wp, (l.vert.co.z - zg0) / Hp)
+  parts.append(mesh_obj(ID + '_pane_crazed', bm, cglass, smooth=False, uv=False))
+  # right bay: one jagged remnant still in the middle post's lower clamp (the far post bent away and let its glass go)
+  glass_f = flat_mat('deck guard broken glass', (0.78, 0.88, 0.85), rough=0.05, spec=0.5, transmission=1.0)
+  rx0 = 0.0 + rp + 0.012
+  P = [(rx0, zg0), (rx0 + 0.19, zg0), (rx0 + 0.12, 0.18), (rx0 + 0.16, 0.25), (rx0 + 0.08, 0.3), (rx0 + 0.06, 0.38), (rx0 + 0.02, 0.36), (rx0, 0.42)]
+  parts.append(mesh_obj(ID + '_pane_remnant', _prism(P, -gt, gt), glass_f, smooth=False))
+  # shards on the deck: 90 flat irregular pieces, 2-14 cm, a spray on the drop side of the missing pane and a scatter on
+  # the deck side, a few bigger plates among them; slightly frosted edges so they catch the light at 3.6 m
+  shard_m = flat_mat('deck guard glass shards', (0.80, 0.87, 0.85), rough=0.1, spec=0.5, transmission=0.82)
   bm = bmesh.new(); placed = []
-  for k in range(34):
-    for _try in range(40):
-      x = g_.uniform(0.1, 1.15); y = min(0.22, g_.gauss(-0.25, 0.28)); s = g_.uniform(0.015, 0.09) * (1.0 if g_.random() < 0.7 else 0.5)   # hit from the deck side: most fell outward (-y), a few back onto the deck
-      if abs(y) < 0.1 and any(abs(x - xp) < 0.12 for xp in xs): continue
-      if any(math.hypot(x - a, y - b) < (s + c) * 0.7 for a, b, c in placed): continue
+  for k in range(90):
+    for _try in range(60):
+      x = g_.uniform(0.05, 1.3); y = min(0.3, g_.gauss(-0.3, 0.32)) if g_.random() < 0.75 else g_.uniform(0.05, 0.3)
+      s = g_.uniform(0.02, 0.06) if g_.random() < 0.8 else g_.uniform(0.07, 0.14)
+      if abs(y) < 0.11 and any(abs(x - xp) < 0.12 for xp in xs): continue
+      if any(math.hypot(x - a, y - b) < (s + c) * 0.75 for a, b, c in placed): continue
       break
-    placed.append((x, y, s)); n_ = g_.choice((3, 4, 4, 5)); a0 = g_.uniform(0, 6.28)
-    P = [(x + math.cos(a0 + 2 * math.pi * q / n_ + g_.uniform(-0.4, 0.4)) * s * g_.uniform(0.4, 1.0), y + math.sin(a0 + 2 * math.pi * q / n_ + g_.uniform(-0.4, 0.4)) * s * g_.uniform(0.4, 1.0)) for q in range(n_)]
-    bm_merge(bm, _flat_prism(P, 0.0, 0.0088 if s > 0.04 else 0.006))
-  parts.append(mesh_obj(ID + '_shards', bm, glass))
+    placed.append((x, y, s)); n_ = g_.choice((3, 3, 4, 4, 5)); a0 = g_.uniform(0, 6.28)
+    Pq = [(x + math.cos(a0 + 2 * math.pi * q / n_ + g_.uniform(-0.45, 0.45)) * s * g_.uniform(0.45, 1.0), y + math.sin(a0 + 2 * math.pi * q / n_ + g_.uniform(-0.45, 0.45)) * s * g_.uniform(0.45, 1.0)) for q in range(n_)]
+    bm_merge(bm, _flat_prism(Pq, 0.0, 0.0088 if s > 0.05 else 0.006))
+  parts.append(mesh_obj(ID + '_shards', bm, shard_m, smooth=False))
   finish_static(parts)
   _cover_points((-0.6, 0.6), 0.16, H)
   META.update(era='VIII', type='cover_rail_broken', mass_kg=95, front=[0, -1], cover_h=H, material='stainless + laminated glass', damage='crazed pane, missing pane, bent post')
@@ -369,8 +421,11 @@ def r_hw_cover_bench():
   # City bench 1.86 m: three powder-coated steel frames (front leg, raked back post, seat rail, armrests at the ends),
   # five hardwood seat slats at 0.455 m, four back slats on the raked posts up to 0.92 m (it shields a crouching player).
   parts = []
-  wood = scan_mat('bench slat hardwood oiled teak wood', 'fine_grained_wood', '2k', rough_min=0.68, sat=0.6, target=(0.36, 0.29, 0.22), spec=0.25)   # 22 Dec look check: orange varnish read; oiled outdoor hardwood is browner and dull
-  steel = flat_mat('bench frame powder coat steel', (0.055, 0.06, 0.065), rough=0.55, spec=0.4, bump=0.5)
+  # 23 Dec review: fine_grained_wood under full grime read as cracked rustic timber; kept city slats are clean oak, light wear
+  wood = scan_mat('bench slat hardwood oiled oak wood', 'oak_veneer_01', '2k', rough_min=0.55, sat=0.8, target=(0.42, 0.32, 0.22), spec=0.3)
+  # one satin coat on legs, rails, arms and back panel. 23 Dec look check: micro bump 1.0 (flat_mat default) on the big
+  # sunlit back sheet read as beige plaster orange-peel; powder coat is near smooth (0.15)
+  steel = flat_mat('bench frame graphite powder coat steel', (0.06, 0.063, 0.068), rough=0.72, spec=0.5, bump=0.15)   # 23 Dec: the leg 'split' (c_base_b) is the cast shadow of the solid back and seat on the rear legs (a capture with slats + panel removed shows uniform legs); matte coat keeps the lit part from a beige sheen
   pad = flat_mat('bench foot rubber pad', (0.03, 0.03, 0.03), rough=0.8, spec=0.35)
   bolt = flat_mat('bench slat bolt stainless steel metal', (0.6, 0.6, 0.59), rough=0.4, metal=1.0)
   L = 1.86; xf = (-0.84, 0.0, 0.84); bw = 0.05; zr = 0.42; Hb = 0.92
@@ -404,6 +459,18 @@ def r_hw_cover_bench():
     _xform(b_, Matrix.Translation(c) @ Matrix.Rotation(-ang, 4, 'X')); bm_merge(bmw, b_)
     for x in xf:
       p0 = Vector((x, c.y, c.z)) + nrm * 0.0175; bm_merge(bmb, bm_turned(p0, p0 + nrm * 0.003, [(0, 0.016), (1, 0.012)], seg=12))
+  # 23 Dec review: open slats gave almost no visual cover. A solid powder-coated steel back sheet on the rear face of the
+  # raked posts, seat rail to the top slat, with a folded top lip: from behind and the side it is a wall a player can hide at
+  bpn = bmesh.new()
+  t0, t1 = 0.04, 0.985; cb = Vector((0, bpost[0][0], bpost[0][1])) + d_ * ((t0 + t1) / 2 * Lb) - nrm * (bw / 2 + 0.002)
+  b_ = bm_box(L - 0.03, 0.004, (t1 - t0) * Lb, (0, 0, 0), bevel=0.0015); _xform(b_, Matrix.Translation(cb) @ Matrix.Rotation(-ang, 4, 'X')); bm_merge(bpn, b_)
+  ct = Vector((0, bpost[0][0], bpost[0][1])) + d_ * (t1 * Lb) - nrm * (bw / 2 + 0.002) + nrm * 0.012
+  b_ = bm_box(L - 0.03, 0.028, 0.004, (0, 0, 0), bevel=0.0015); _xform(b_, Matrix.Translation(ct) @ Matrix.Rotation(-ang, 4, 'X')); bm_merge(bpn, b_)
+  for k in range(3):   # pressed stiffening ribs on the rear face, behind the slat gaps: a flat sheet that size reads as a wall
+    t = 0.2 + (k + 0.5) * 0.255 + 0.04
+    cr = Vector((0, bpost[0][0], bpost[0][1])) + d_ * (t * Lb) - nrm * (bw / 2 + 0.0055)
+    b_ = bm_box(L - 0.16, 0.004, 0.02, (0, 0, 0), bevel=0.0018); _xform(b_, Matrix.Translation(cr) @ Matrix.Rotation(-ang, 4, 'X')); bm_merge(bpn, b_)
+  parts.append(mesh_obj(ID + '_back_panel', bpn, steel, smooth=False))
   parts.append(mesh_obj(ID + '_slats', bmw, wood, grain=0)); parts.append(mesh_obj(ID + '_bolts', bmb, bolt))
   finish_static(parts)
   for k, x in enumerate((-0.5, 0.0, 0.5)): use_point('sit%d' % k, (x, -0.05, zr + bw / 2 + 0.035), 'sit', seat_h=round(zr + bw / 2 + 0.035, 3), facing=[0, -1])

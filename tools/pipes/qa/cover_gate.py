@@ -7,9 +7,12 @@ For an item whose root tw type starts with 'cover_' (or any glb with tw use 'cov
   spots   at least one 'cover' use point; each stands on the deck (|z| <= 2 cm), says crouch, has a facing, lies on the
           far side of the body from its facing (behind it) and 0.25-0.9 m clear of the body's footprint (above 0.1 m: shards on the deck don't count), and the body
           spans at least 0.6 m across the facing at the spot (it hides a crouching body ~0.5 m wide). FAIL otherwise.
+  glass   (23 Dec round 3: a crazed pane built from smooth-shaded cells read as crumpled cellophane at fight distance)
+          every transmissive primitive standing above 0.1 m is a flat sheet: PCA thickness <= 3 cm and every vertex
+          normal within 12 deg of the sheet normal or of its plane (faces or cut edges, no smoothed creases). FAIL.
   python3 qa/cover_gate.py A.glb [B.glb ...] [--json out.json]     exit 1 if any FAIL
 """
-import sys, json, struct
+import sys, json, struct, math
 import numpy as np
 
 def load(p):
@@ -57,6 +60,22 @@ def check(p):
     if 'mesh' in n and ('_LOD' not in n.get('name', '') or '_LOD0' in n['name']) and '_plant_' not in n.get('name', ''):
       V = positions(j, bin_, n['mesh']); body.append((np.c_[V, np.ones(len(V))] @ (Z @ world(i)).T)[:, :3])
   issues = []
+  for i, n in enumerate(nodes):   # glass sheets: flat and flat-shaded
+    if 'mesh' not in n or ('_LOD' in n.get('name', '') and '_LOD0' not in n['name']): continue
+    M = Z @ world(i)
+    for pr in j['meshes'][n['mesh']]['primitives']:
+      mt = j['materials'][pr['material']] if 'material' in pr else {}
+      if 'KHR_materials_transmission' not in (mt.get('extensions') or {}) or 'NORMAL' not in pr['attributes']: continue
+      one = {'meshes': [{'primitives': [pr]}], 'accessors': j['accessors'], 'bufferViews': j['bufferViews']}
+      P = positions(one, bin_, 0); P = (np.c_[P, np.ones(len(P))] @ M.T)[:, :3]
+      if not len(P) or P[:, 2].min() < 0.1: continue
+      pn = dict(pr); pn['attributes'] = {'POSITION': pr['attributes']['NORMAL']}
+      N = positions({'meshes': [{'primitives': [pn]}], 'accessors': j['accessors'], 'bufferViews': j['bufferViews']}, bin_, 0) @ M[:3, :3].T
+      N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+      w, v = np.linalg.eigh(np.cov((P - P.mean(0)).T)); nrm = v[:, 0]; thick = float(np.ptp((P - P.mean(0)) @ nrm))
+      c = np.abs(N @ nrm); bad = float(((c < math.cos(math.radians(12))) & (c > math.sin(math.radians(12)))).mean())
+      if thick > 0.03: issues.append('glass: %s (%s) is %.0f mm thick out of plane: not a flat sheet' % (n.get('name'), mt.get('name'), thick * 1000))
+      if bad > 0.02: issues.append('glass: %s (%s): %.0f%% of normals are smoothed across its faces and edges (reads crumpled)' % (n.get('name'), mt.get('name'), bad * 100))
   if typ and not typ.startswith('cover_') and not spots: return {'file': p, 'verdict': 'SKIP', 'type': typ}
   V = np.concatenate(body); zg = V[:, 2].min(); top = V[:, 2].max() - zg
   if not 0.9 <= top <= 1.15: issues.append('height: shielding body tops out at %.2f m (want 0.9-1.15)' % top)

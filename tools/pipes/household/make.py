@@ -3083,6 +3083,18 @@ def _deoverlap(min_area=0.0004, step=0.002):
       area = (bb[2] - bb[0]) * (bb[3] - bb[1])
       buckets.setdefault((ax, 1 if n[ax] > 0 else -1, math.floor(c * 1000)), []).append((o, p_.index, bb, area, ax, n[ax], c))
   ext = {o.name: [max((o.matrix_world @ v.co)[k] for v in o.data.vertices) - min((o.matrix_world @ v.co)[k] for v in o.data.vertices) for k in range(3)] for o in obs}   # never push through a thin part (cloth, paper, labels)
+  ISL = {}   # per object: polygon index -> connected island id (shared vertices)
+  for o in obs:
+    par_ = list(range(len(o.data.vertices)))
+    def fd(x):
+      while par_[x] != x: par_[x] = par_[par_[x]]; x = par_[x]
+      return x
+    for p_ in o.data.polygons:
+      vs_ = list(p_.vertices)
+      for v_ in vs_[1:]:
+        ra, rb = fd(vs_[0]), fd(v_)
+        if ra != rb: par_[rb] = ra
+    ISL[o.name] = {p_.index: fd(p_.vertices[0]) for p_ in o.data.polygons}
   moved = {}
   pairs = []   # faces under 1 mm apart, also across a mm-bin edge (12 Dec, buildings: cradle planks 0.6 mm apart sat in two
   # bins at the origin and in one bin at room coordinates, so the item passed here and z-fought in the house)
@@ -3091,6 +3103,7 @@ def _deoverlap(min_area=0.0004, step=0.002):
     pairs += [(L[i], L[j]) for i in range(len(L)) for j in range(i + 1, len(L))] + [(a, b) for a in L for b in N if abs(a[6] - b[6]) < 0.001]
   for a, b in pairs:
         if a[0] is b[0] and a[1] == b[1]: continue
+        if a[0] is b[0] and ISL.get(a[0].name, {}).get(a[1], -1) == ISL.get(b[0].name, {}).get(b[1], -2): continue   # 23 Dec: two triangles of ONE connected surface (a triangulated pane with a hole) are that surface, not a buried face: pushing them dented the pane
         ou = min(a[2][2], b[2][2]) - max(a[2][0], b[2][0]); ov = min(a[2][3], b[2][3]) - max(a[2][1], b[2][1])
         if ou > 1e-3 and ov > 1e-3 and ou * ov > min_area:
           for s_ in sorted((a, b), key=lambda t: t[3]):   # the smaller face, unless its part is too thin to take the push
