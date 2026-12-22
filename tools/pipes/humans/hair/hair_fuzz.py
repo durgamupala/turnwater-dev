@@ -32,6 +32,7 @@ N=int(E('N','6000')); pick=rng.choice(len(F),N,p=wgt/wgt.sum())
 bm=bmesh.new(); uvl=bm.loops.layers.uv.new('UVMap'); cl=bm.loops.layers.color.new('Color')
 SEG=int(E('SEG','3')); L0=E('LEN','0.011'); LV=E('LENV','0.4'); WD=E('WID','0.0012'); LIFT=E('LIFT','0.003'); TONE=E('TONE','0.95')
 NCOL=8   # atlas columns
+WARM=np.array([float(x) for x in os.environ.get('WARM','1,1,1').split(',')])   # h7: warm grey/silver (blue cast read as a groom render)
 NS=int(E('NSTRAY','0'))   # strays: longer, thinner, standing off the surface, rooted where the surface faces sideways/up (silhouette)
 if NS>0:
   ws=ar*np.maximum(up,side)**3*(tc.mean(1)>E('TMIN','0.12')); pick=np.r_[pick,rng.choice(len(F),NS,p=ws/ws.sum())]; N=len(pick)
@@ -49,7 +50,7 @@ for k,i in enumerate(pick):
   t=dv-n*dv.dot(n); t/=max(np.linalg.norm(t),1e-6)
   cid=cl_of[k]; ang=cang[cid]+rng.normal(0,E('CLJIT','0.12')); bvec=np.cross(n,t); t=t*math.cos(ang)+bvec*math.sin(ang); bvec=np.cross(n,t)
   stray=k>=N-NS
-  L=(E('STRAYLEN','0.024') if stray else L0*clen[cid]*(1+E('SILK','0')*sil[i]))*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*ctone[cid]*rng.uniform(0.9,1.08),0,1)
+  L=(E('STRAYLEN','0.024') if stray else L0*clen[cid]*(1+E('SILK','0')*sil[i]))*(1+LV*rng.uniform(-1,1)); c=np.clip(tc[i]*TONE*ctone[cid]*rng.uniform(0.9,1.08)*WARM,0,1); c=c*min(1.0,E('CMAX','9')/max(float(c.mean()),1e-3))
   lift=E('STRAYLIFT','0.010') if stray else LIFT*(1+E('SILLIFT','0')*sil[i])
   col=NCOL if stray else rng.integers(NCOL); lv=[]
   for s in range(SEG+1):
@@ -69,8 +70,23 @@ if E('BASEK','1')<1:
     dd=col_.data; vi_=np.array([l.vertex_index for l in me.loops]) if col_.domain=='CORNER' else np.arange(len(me.vertices))
     cc=np.array([x.color[:] for x in dd]).reshape(-1,4); hm=np.isin(vi_,list(hvs))
     nz=np.sin(Xw[vi_,0]*E('BASEF','90')+1.3)*np.sin(Xw[vi_,1]*E('BASEF','90')*1.1)*np.sin(Xw[vi_,2]*E('BASEF','90')*0.9+0.4)
-    gk=E('BASEK','1')*(1+E('BASEV','0.25')*nz); cc[hm,:3]*=np.clip(gk[hm],0,1)[:,None]; col_.data.foreach_set('color',cc.ravel())
+    gk=E('BASEK','1')*(1+E('BASEV','0.25')*nz); cc[hm,:3]*=np.clip(gk[hm],0,1)[:,None]; cc[hm,:3]*=np.minimum(WARM,1)[None,:]; col_.data.foreach_set('color',cc.ravel())
+    bm_=E('BASEMAX','0')   # blown-out crown texels (scanner glare) read as white blobs between fibres: cap their luminance
+    if bm_>0 and col_.domain=='CORNER':
+      lumf=tc.mean(1); nh=0
+      for fi_,p_ in enumerate(F):
+        if lumf[fi_]>bm_:
+          g_=(bm_/lumf[fi_])**2.2; nh+=1
+          for li in p_.loop_indices: cc[li,:3]*=g_
+      col_.data.foreach_set('color',cc.ravel()); print('BASEMAX capped faces',nh)
     print('BASE darkened corners',int(hm.sum()))
+if os.environ.get('BASESPEC'):   # scan hair surface under the fibres: a broad grazing highlight read as a white blob under backlight
+  for mi_ in hmi:
+    b_=me.materials[mi_].node_tree.nodes.get('Principled BSDF')
+    if b_:
+      for k_ in ('Specular IOR Level','Specular'):
+        if k_ in b_.inputs: b_.inputs[k_].default_value=E('BASESPEC','0.05')
+      b_.inputs['Roughness'].default_value=E('BASEROUGH','0.9')
 me2=bpy.data.meshes.new('hair_fuzz'); bm.to_mesh(me2); bm.free()
 ob=bpy.data.objects.new('hair_fuzz',me2); bpy.context.scene.collection.objects.link(ob)
 # strand atlas: per column a few fine strands, root opaque, tip fading
