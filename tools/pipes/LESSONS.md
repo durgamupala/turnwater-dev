@@ -1339,3 +1339,15 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Fix (buildings/camp.py): m_peeled (baked: grey-tan sapwood, bark strips, knots, roughness 0.75-0.97) on nat_pole (taper + out-of-round + knot swellings + snapped ends, 26 rings, bowed/sagging; everything hung on it follows via bend_top); m_thong dark two-ply cord (roughness >= 0.88) in lash_cross coils (wraps round the rail each side of the upright + a turn round the upright above and below; no crossing chevrons), shared by windbreaks and racks; hides cut from a grid by a real hide outline (neck, foreleg/hind-leg lobes, waist, tail; rim snapped to the polygon), hung neck-up on ties with uneven sag, wind belly, 9 mm rim band, flow-field hair texture (LIC of noise, 8 directions); fire pit dished 3 cm inside the ring, ash lying IN it with ragged outline, raked humps and vertex-colour soot toward the edge, logs through gaps in the ring as rigid crooked branches resting on their upper-hull supports, char by vertex colour (no seam), half-burnt twigs; whole gutted fish (body of revolution with a fish profile, slit belly, eye/gill) hung in pairs by the tail; leaves = diamond cards folded on the midrib (same 2 tris), muted brown; litter tile 0.9 m, ragged outline.
 - Gate: qa/camp_gate.py (natural: cord/pole roughness >= 0.7, no pale/gold base; hide: silhouette fill <= 80 %; ash below the median ring-stone top + irregular outline; fish >= 2 cm thick). Drift leaves are settled so their lowest corner touches the litter (folded cards otherwise float: qa/grounded caught 8).
 - Also: preview fast with Cycles 12 spp at 512 px (5 s) before the 3-min hall capture; the hall capture runs ~5 min when 6 workers share 4 cores.
+
+## 22 Dec factory round 2: hand_axe lenticular + held items (props/era1_stone.py, qa/held_gate.py, qa/held_shot.py)
+- A biface built as "edge distance -> height" plus scar PLANES rising from every edge comes out a peaked pyramid side-on
+  (review D6). Build the lens per cross-section (z = H (1 - (x/w)^2), w from the outline's exact row crossings), round the
+  butt end, and cut scars INTO the lens (carve(follow=True): scar = lens + tilt + dish) so both faces stay convex.
+- Row extents taken from the grid mask step one cell per row: invisible in the mesh, fine stripes in a 2K normal bake.
+  Always look at the baked normal map itself, not just the shaded capture.
+- Ripple rings: 0.05 mm, broken, fading within half a scar. At 0.2 mm they bake as zebra contour lines.
+- Held items carry `use_grip` (tw use:'grip', hand:'r'; +Y toward the working end, +Z palm normal, origin fist centre).
+  qa/held_gate.py checks it; qa/held_shot.py renders it on t_man4's hand_r from the 3.6 m game camera. t_man4's palm
+  mesh sits ~4 cm FORWARD (+Z) of the hand_r bone (palm = index_01/02 verts y 0.05-0.12): fist frame in hand_r space is
+  origin (-0.045, 0.10, 0.05), item +Y = hand +Z, palm normal = hand -X. Fingers are rigged as one index_03 chain (open hand).

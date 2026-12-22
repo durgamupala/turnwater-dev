@@ -244,7 +244,7 @@ def reset():
   bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # ================================================================== knapped flint
-def flint_lens(L, W, H, seed, outline=None, Hb=None, res=0.00045, pts=None, ek=(2.9, 2.9), ep=(2.2, 2.2)):
+def flint_lens(L, W, H, seed, outline=None, Hb=None, res=0.00045, pts=None, ek=(2.9, 2.9), ep=(2.2, 2.2), lenticular=0):
   """grid + lens height fields for a teardrop/almond biface. Returns dict with X, Y, poly, dist, inside, lens top/bottom."""
   rnd = np.random.default_rng(seed)
   if outline is None:
@@ -262,12 +262,28 @@ def flint_lens(L, W, H, seed, outline=None, Hb=None, res=0.00045, pts=None, ek=(
   Hs = H(s) if callable(H) else H * np.ones_like(s); Hbs = Hb(s) if callable(Hb) else (Hs * 0.85 if Hb is None else Hb * np.ones_like(s))
   def lens(Hh, k, pw):
     E = k * Hh; u = np.clip(e / E, 0, 1); return Hh * (1 - (1 - u) ** pw)
+  if lenticular:   # biface: each cross-section is a lens of two arcs (z = H (1 - (x/w)^2) across the local width), ends
+    # rounded by the edge distance; no medial-axis crease, both faces convex (the distance-only lens makes a tent/pyramid)
+    # row extents from the outline itself (exact crossings), not from the grid mask: mask extents step by one grid cell
+    # from row to row and the lens then shows as fine stripes in the normal bake (seen 22 Dec)
+    yr = Y[:, 0]; A_ = poly; B_ = np.roll(poly, -1, 0); xl = np.zeros(len(yr)); xr = np.zeros(len(yr))
+    for j_, yy in enumerate(yr):
+      cr_ = (A_[:, 1] - yy) * (B_[:, 1] - yy) <= 0; dy_ = B_[cr_, 1] - A_[cr_, 1]
+      if cr_.any():
+        xs_ = A_[cr_, 0] + (yy - A_[cr_, 1]) * (B_[cr_, 0] - A_[cr_, 0]) / np.where(np.abs(dy_) < 1e-12, 1e-12, dy_); xl[j_], xr[j_] = xs_.min(), xs_.max()
+    c = ((xl + xr) / 2)[:, None]; w = np.maximum((xr - xl) / 2, res)[:, None]; uu = np.clip(1 - ((X - c) / w) ** 2, 0, 1)
+    def lens(Hh, k, pw):
+      ue = np.clip(e / lenticular, 0, 1); bw = np.clip((0.55 - s) / 0.2, 0, 1)   # butt end round (thick butt), tip end thin
+      return np.minimum(Hh * uu, Hh * (bw * np.sqrt(1 - (1 - ue) ** 2) + (1 - bw) * (1 - (1 - ue) ** 2))) * ins
   z0 = np.zeros(X.shape, np.int32)
   return dict(X=X, Y=Y, poly=poly, e=e, ins=ins, s=s, top=lens(Hs, ek[0], ep[0]), bot=lens(Hbs, ek[1], ep[1]), res=res, top_sid=z0, bot_sid=z0.copy())
 
-def carve(G, side, rnd, n_big, n_small, keep=None, beta=(0.12, 0.42), big=(0.022, 0.06), small=(0.006, 0.016), bite=(0.0004, 0.0016), cover_to=0.03):
+def carve(G, side, rnd, n_big, n_small, keep=None, beta=(0.12, 0.42), big=(0.022, 0.06), small=(0.006, 0.016), bite=(0.0004, 0.0016), cover_to=0.03,
+          follow=False, ripple=0.00008, small_beta=(25, 40)):
   """carve conchoidal scars into G[side] ('top'|'bot'); returns scar id map and ripple-free dish depth map.
-  keep(x, y) -> bool mask where no scar may start (cortex kept on purpose)"""
+  keep(x, y) -> bool mask where no scar may start (cortex kept on purpose)
+  follow: each scar is a dish cut INTO the lens (scar = lens + tilt + dish) instead of a plane rising from the edge, so
+    the face keeps its lenticular convexity and scars only meet in shallow aretes (planes from every edge = a pyramid)"""
   X, Y, poly = G['X'], G['Y'], G['poly']; Z = G[side].copy(); lens = Z.copy(); sid = np.zeros(Z.shape, np.int32)
   # edge points + inward normals
   n = len(poly); tang = np.roll(poly, -1, 0) - np.roll(poly, 1, 0); tang /= np.linalg.norm(tang, axis=1, keepdims=True)
@@ -282,7 +298,12 @@ def carve(G, side, rnd, n_big, n_small, keep=None, beta=(0.12, 0.42), big=(0.022
     zq = -rnd.uniform(*bite) * (1 if size > small[1] else 1.4)
     r = np.sqrt(d * d + lat * lat)
     zs = zq + tb * d + kap * ((d - size * 0.45) ** 2 + (lat2 * size / wid) ** 2) - kap * (size * 0.45) ** 2
-    lam = rnd.uniform(0.0025, 0.004); zs = zs + 0.00008 * np.sin(2 * math.pi * (r + 0.0015 * np.sin(lat / 0.004)) / lam + rnd.uniform(0, 6)) * np.exp(-r / size) * (0.5 + 0.5 * np.cos(r / lam * 0.7))   # ripple rings
+    if follow:   # dish cut into the lens; deeper (x1.8) so facets and aretes read at 1-4 m; ripples faint, broken, near the strike
+      zs = zq + tb * d + 1.8 * (kap * ((d - size * 0.45) ** 2 + (lat2 * size / wid) ** 2) - kap * (size * 0.45) ** 2) + lens
+      lam = rnd.uniform(0.0018, 0.0035); ph = rnd.uniform(0, 6.3); brk = np.clip(0.6 + 0.8 * np.sin(lat / (0.3 * size) + ph) * np.sin(r / (0.45 * size) + 2 * ph), 0, 1)
+      zs = zs + ripple * np.sin(2 * math.pi * (r + 0.0012 * np.sin(lat / 0.003 + ph)) / lam) * np.exp(-r / (0.55 * size)) * brk
+    else:
+      lam = rnd.uniform(0.0025, 0.004); zs = zs + ripple * np.sin(2 * math.pi * (r + 0.0015 * np.sin(lat / 0.004)) / lam + rnd.uniform(0, 6)) * np.exp(-r / size) * (0.5 + 0.5 * np.cos(r / lam * 0.7))   # ripple rings
     zs = np.where(d > -0.002, zs, 1.0)
     k[0] += 1; take = zs < Z; Z[take] = zs[take]; sid[take] = k[0]
   ok = np.ones(n, bool)
@@ -300,18 +321,18 @@ def carve(G, side, rnd, n_big, n_small, keep=None, beta=(0.12, 0.42), big=(0.022
     dd = np.linalg.norm(poly[idx] - p, axis=1); i = idx[np.argmin(dd + rnd.uniform(0, 0.01, len(dd)))]
     scar(i, max(big[0], min(big[1] * 1.2, dd.min() * rnd.uniform(1.6, 2.2))), math.tan(math.radians(rnd.uniform(*beta) * 57.3)))
   for j in range(n_small):   # edge retouch: small steep scars all round (the zigzag edge)
-    i = idx[int((j + rnd.uniform(0, 1)) / n_small * len(idx)) % len(idx)]; scar(i, rnd.uniform(*small), math.tan(math.radians(rnd.uniform(25, 40))))
+    i = idx[int((j + rnd.uniform(0, 1)) / n_small * len(idx)) % len(idx)]; scar(i, rnd.uniform(*small), math.tan(math.radians(rnd.uniform(*small_beta))))
   G[side] = Z; G[side + '_sid'] = sid; G[side + '_lens'] = lens
   return sid
 
-def flint_colours(P, thick, sid, cortex, seed, tone=(0.17, 0.152, 0.128)):
+def flint_colours(P, thick, sid, cortex, seed, tone=(0.17, 0.152, 0.128), per_scar=(0.8, 1.2)):
   """flint: grey-brown, cloudy, lighter honey translucency where thin; chalky cortex. Returns col, rough per vertex"""
   cloud = fbm(P, 45, 5, seed, 0.6); band = np.sin(P[:, 0] * 160 + P[:, 1] * 70 + 4 * fbm(P, 20, 3, seed + 3))
   mott = np.clip(fbm(P, 130, 3, seed + 4) * 2.2, -1, 1)                   # small cloudy spots inside the flint
   speck = np.clip(fbm(P, 700, 2, seed + 5) * 3 - 1.8, 0, 1)               # chalky inclusions
   base = np.array(tone)[None] * (0.78 + 0.5 * cloud[:, None] + 0.1 * band[:, None] + 0.14 * mott[:, None])
   base = base * (1 - 0.3 * speck[:, None]) + speck[:, None] * np.array((0.32, 0.29, 0.25))[None] * 0.3
-  per = np.random.default_rng(seed).uniform(0.8, 1.2, sid.max() + 2)[sid][:, None]   # each scar a slightly different tone (light catches it differently)
+  per = np.random.default_rng(seed).uniform(*per_scar, sid.max() + 2)[sid][:, None]   # each scar a slightly different tone (light catches it differently)
   base = base * per
   thin = np.clip(1 - thick / 0.004, 0, 1)[:, None]
   col = base * (1 - 0.6 * thin) + np.array((0.15, 0.115, 0.08))[None] * 0.6 * thin
@@ -322,7 +343,7 @@ def flint_colours(P, thick, sid, cortex, seed, tone=(0.17, 0.152, 0.128)):
   rough = 0.42 + 0.06 * fbm(P, 40, 3, seed + 13) + 0.04 * thin[:, 0]; rough = rough * (1 - cm[:, 0]) + (0.9 + 0.05 * pit) * cm[:, 0]
   return col, rough
 
-def flint_solid(G, name, seed, cortex_fn=None, cortex_bump=0.0006, cortex_bot=False):
+def flint_solid(G, name, seed, cortex_fn=None, cortex_bump=0.0006, cortex_bot=False, per_scar=(0.8, 1.2)):
   """hi-res flint object from carved lens G; cortex = remaining lens surface where cortex_fn says so"""
   ZT, ZB = G['top'], -G['bot']; X, Y = G['X'], G['Y']
   ctop = np.zeros_like(ZT)
@@ -341,37 +362,68 @@ def flint_solid(G, name, seed, cortex_fn=None, cortex_bump=0.0006, cortex_bot=Fa
   thick = np.maximum(ZT - ZB, 0)[jj, ii]; top = V[:, 2] >= (ZT + ZB)[jj, ii] / 2
   sid = np.where(top, G['top_sid'][jj, ii], G['bot_sid'][jj, ii] + 1000); sid = np.unique(sid, return_inverse=True)[1]
   ctx = np.where(top, ctop[jj, ii], 1.0 if cortex_bot else 0.0)
-  col, rough = flint_colours(V.astype(np.float64), thick, sid, ctx, seed)
+  col, rough = flint_colours(V.astype(np.float64), thick, sid, ctx, seed, per_scar=per_scar)
   vattr(ob, 'col', col); vattr(ob, 'rgh', rough)
   for p in ob.data.polygons: p.use_smooth = True
   ob.data.materials.append(hi_mat(name + '_hi'))
   return ob
 
 # ================================================================== items
+GRIP_DOC = ("use_grip: where a right hand closes round the item. Origin = centre of the closed fist (on the grip axis, "
+            "mid-thickness). Local axes (glTF, right-handed): +Y along the item toward its working end (tip / flame head), "
+            "+Z out of the palm (the palm normal, from the palm into the item), +X = Y x Z (toward the wrist for a "
+            "hammer grip). Game: item.matrix = handGrip * inverse(use_grip local matrix), where handGrip is the fist frame "
+            "in hand_r space (t_man4: origin (-0.045, 0.10, 0.05), grip +Y = hand_r +Z, palm normal = hand_r -X).")
+
+def grip_node(root, loc, rot_bl, tw_extra=None, name='use_grip'):
+  """empty for a held item. rot_bl = Blender world 3x3 with columns (tip dir, -palm normal, x) mapped so that after the
+  glTF y-up export the node's local +Y = tip direction and +Z = palm normal (see GRIP_DOC)."""
+  e_ = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(e_); e_.empty_display_size = 0.03
+  e_.matrix_world = Matrix.Translation(Vector(loc)) @ Matrix(rot_bl).to_4x4()
+  tw_ = {"use": "grip", "hand": "r", "axes": "+Y toward tip, +Z out of the palm, origin = fist centre", "doc": GRIP_DOC}
+  tw_.update(tw_extra or {}); e_['tw'] = json.dumps(tw_); e_.parent = root; e_.matrix_parent_inverse = root.matrix_world.inverted()
+  return e_
+
+def grip_rot_bl(tip_bl, palm_bl):
+  """Blender world rotation for a grip empty: glTF local +Y <- Blender local +Z, glTF local +Z <- Blender local -Y.
+  So Blender local Z = tip, local Y = -palm normal, local X = Y x Z."""
+  z = np.asarray(tip_bl, float); z /= np.linalg.norm(z); pn = np.asarray(palm_bl, float); pn = pn - z * (pn @ z); pn /= np.linalg.norm(pn)
+  y = -pn; x = np.cross(y, z); return [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]]
+
 def build_hand_axe(out_dir):
-  """Acheulean-style flint biface: 16 cm teardrop, lenticular, 3.8 cm thick at the butt, cortex patch on the butt,
-  ~45 big thinning scars per face + edge retouch, sinuous edge."""
+  """Acheulean-style flint biface: 16 cm teardrop, LENTICULAR section (round 2, 22 Dec: round 1 was a peaked
+  pyramid side-on): both faces similar convex arcs, width:thickness ~3:1, thicker butt; ~50 shallow scars per face cut
+  into the lens (follow=True) so the faces stay convex and meet the sinuous edge; a cortex patch on the butt; ripple
+  rings strong enough for the normal bake; use_grip node at the butt for the right hand (GRIP_DOC)."""
   reset(); seed = 7; rnd = np.random.default_rng(seed)
   L, W = 0.162, 0.098
-  G = flint_lens(L, W, lambda s: 0.031 * (1 - 0.6 * np.clip((s - 0.25) / 0.75, 0, 1)) * (0.75 + 0.25 * np.clip(s / 0.25, 0, 1)), seed,
-                 Hb=lambda s: 0.0095 * (1 - 0.4 * np.clip((s - 0.25) / 0.75, 0, 1)) * (0.75 + 0.25 * np.clip(s / 0.25, 0, 1)), res=0.0004)
+  prof = lambda s: (1 - 0.68 * np.clip((s - 0.3) / 0.7, 0, 1) ** 1.1) * (0.8 + 0.2 * np.clip(s / 0.2, 0, 1))
+  G = flint_lens(L, W, lambda s: 0.0168 * prof(s), seed, Hb=lambda s: 0.0150 * prof(s), res=0.0003, lenticular=0.012)
   ymin = G['poly'][:, 1].min()
   def cortex(x, y):   # a cortex patch on the butt, top face, slightly off-centre
-    return ((x + 0.008) / 0.03) ** 2 + ((y - ymin - 0.006) / 0.03) ** 2 < 1
-  carve(G, "top", rnd, 55, 90, keep=cortex, big=(0.015, 0.04), beta=(0.34, 0.58))
-  carve(G, "bot", rnd, 55, 90, big=(0.015, 0.04), beta=(0.11, 0.22))
-  hi = flint_solid(G, 'hand_axe_hi', seed, cortex_fn=cortex)
-  # lie on its flatter face: lowest point to 0
+    return ((x + 0.008) / 0.026) ** 2 + ((y - ymin - 0.006) / 0.026) ** 2 < 1
+  kw = dict(follow=True, beta=(-0.02, 0.05), big=(0.016, 0.042), small=(0.004, 0.011), bite=(0.0005, 0.0015), ripple=0.00005, small_beta=(8, 22))
+  carve(G, "top", rnd, 50, 110, keep=cortex, **kw)
+  carve(G, "bot", rnd, 50, 110, **kw)
+  hi = flint_solid(G, 'hand_axe_hi', seed, cortex_fn=cortex, per_scar=(0.93, 1.07))
+  # lie on a face: lowest point to 0
   V = verts_np(hi); V[:, 2] -= V[:, 2].min(); set_verts(hi, V)
   print('HI', len(hi.data.polygons), 'dims', [round(x, 3) for x in hi.dimensions])
-  lo = make_low(hi, 9000, 'hand_axe_low'); uv_unwrap(lo)
-  col, rough, nrm = bake([hi], lo, 1024, 0.002, 'hand_axe')
+  # grip: 4.5 cm up from the butt end (the butt fills the fist, the tip stands out past the thumb), mid-thickness;
+  # palm against the bottom face (+Z Blender = palm normal), tip +Y Blender
+  yb = V[:, 1].min(); band = np.abs(V[:, 1] - (yb + 0.045)) < 0.003; gz = (V[band, 2].max() + V[band, 2].min()) / 2; gx = (V[band, 0].max() + V[band, 0].min()) / 2
+  lo = make_low(hi, 16000, 'hand_axe_low'); uv_unwrap(lo, 0.003)
+  col, rough, nrm = bake([hi], lo, int(os.environ.get('AXE_TEX', 2048)), 0.0015, 'hand_axe')
   m = game_mat('hand_axe flint knapped', out_dir, col, rough, nrm); lo.data.materials.clear(); lo.data.materials.append(m)
   bpy.data.objects.remove(hi)
   lods = lod_chain(lo, 'hand_axe', (0.33, 0.1))
-  tw = {"kind": "item", "era": "I", "type": "hand_axe", "form": "Acheulean flint biface, teardrop, lenticular section, cortex butt",
+  root = bpy.data.objects.new('hand_axe', None); bpy.context.scene.collection.objects.link(root)
+  for o in lods: o.parent = root
+  grip_node(root, (gx, yb + 0.045, gz), grip_rot_bl((0, 1, 0), (0, 0, 1)), {"thickness_m": round(float(np.ptp(V[band, 2])), 4)})
+  tw = {"kind": "item", "era": "I", "type": "hand_axe", "form": "Acheulean flint biface, teardrop, lenticular section (both faces convex, ~3:1), cortex butt",
+        "held": {"node": "use_grip", "hand": "r", "grip": "power grip round the butt, tip out past the thumb"},
         "sources": "procedural knapping (props/era1_stone.py)", "materials": ["flint (baked)"]}
-  export(lods, 'hand_axe', tw, os.path.join(out_dir, 'hand_axe.glb'))
+  export([root], 'hand_axe', None, os.path.join(out_dir, 'hand_axe.glb'), root_obj=(root, tw))
 
 def build_quern(out_dir):
   """Neolithic saddle quern: 56 x 33 x 12 cm oval slab of coarse grey-brown stone with a long worn dish, pecked sides,
