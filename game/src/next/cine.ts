@@ -41,7 +41,7 @@ export class Cine {
         else c = vec3(texture2D(t, foc + d * (1.0 + ca)).r, texture2D(t, vUv).g, texture2D(t, foc + d * (1.0 - ca)).b);
         c = c * ex + texture2D(b, vUv).rgb * bl + texture2D(sh, vUv).rgb * sk;
         c = c * gain + lift; float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(l0) * vec3(0.72, 0.95, 1.3), hit.z * 0.8); c += hit.w * vec3(1.0, 0.97, 0.9);
-        c = film(c); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(cS, cL, smoothstep(0.08, 0.7, l)); c = mix(vec3(l), c, sat);
+        { /* fire keeps its colour on the way to white: orange must not clip to yellow */ float m = max(c.r, max(c.g, c.b)); c = mix(film(c), c / max(m, 1e-4) * film(vec3(m)), 0.5 * smoothstep(1.0, 2.2, m)); } float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(cS, cL, smoothstep(0.08, 0.7, l)); c = mix(vec3(l), c, sat);
         c = pow(max(c, 0.0), vec3(1.0 / 2.2)); c = mix(vec3(0.5), c, con) ; c = clamp(c, 0.0, 1.0);
         vec2 v = (vUv - 0.5) * vec2(0.8, 1.0); c *= 1.0 - vig * smoothstep(0.15, 0.85, dot(v, v) * 2.4);
         c += (h(floor(vUv * res) + tm) - 0.5) * gr; gl_FragColor = vec4(c, 1.0); }`,
