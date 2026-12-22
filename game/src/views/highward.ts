@@ -112,8 +112,8 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
     for (const [p, r] of [[a, top], [top, b]]) { const d = r.clone().sub(p), m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, d.length(), 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.4 })); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); city.add(m); ropes.push(m); } };
   const rigTram0 = () => { tramG = new THREE.Group(); };
   const streamIn = (async () => { if (!now) await new Promise<void>((r) => { const f = () => ((window as any).__ready ? r() : setTimeout(f, 200)); f(); });
+    if (fightOn) try { rigTram(await loadModel('hw_skytram_cabin')); } catch { /* the wave runs without its cabin */ rigTram0(); }   // the tram comes first: wave 3 waits for it, the bridge is wave 4's
     try { const br = toUseFrame(await loadModel('hw_glass_bridge')); brG.add(br.root); addWalk(br); brG.updateMatrixWorld(true); brBox.setFromObject(br.root).expandByScalar(0.5); } catch { /* bridge missing: no crossing */ }
-    if (fightOn) try { rigTram(await loadModel('hw_skytram_cabin')); } catch { /* the wave runs without its cabin */ rigTram0(); }   // wave 3 waits for it
     for (const st of LATER) await addStation(st);
     // plaza life by the spawn (frozen items only): a pavement cafe between you and the deck line, bikes in a rack
     if (q.get('dress') !== '0' && !fightOn) {
@@ -206,7 +206,8 @@ export async function makeHighward(renderer: THREE.WebGLRenderer, look: Look) {
   (window as any).__intro = () => intro;
   let intro = q.has('shot') || q.has('at') || q.has('look') || q.has('nointro') ? 1 : 0;
   addEventListener('pointerdown', () => { intro = 1; }, { once: true });
-  const wideFrom = new THREE.Vector3(C.x - 120, 0, C.z + 95).add(city.position); wideFrom.y = pos.y + 45;   // a hero shot on the deck and the locomotive, not the hull
+  // a hero shot on the deck and the locomotive, not the island's hull: the fight's own opening starts inside the rim, so no phone shape shows the side of the island
+  const wideFrom = (fightOn ? new THREE.Vector3(C.x + 44, 0, C.z - 42) : new THREE.Vector3(C.x - 120, 0, C.z + 95)).add(city.position); wideFrom.y = pos.y + (fightOn ? 15 : 45);
   const lookAtC = new THREE.Vector3(C.x - 6, 0, C.z - 36).add(city.position); lookAtC.y = pos.y - eye;   // aim first at the locomotive's station
   let introT0 = 0, lastU = 0, reg = 0, endT = 0, endV = 0, cutDone = false, begun = false; const endCam = new THREE.Vector3();
   /** the fight's frame: rules, camera, and the end: he cuts the bridge under you, and you watch yourself fall */

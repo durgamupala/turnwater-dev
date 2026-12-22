@@ -108,7 +108,7 @@ export class FightChapter {
   private rec: Pose[] = []; private hist: { t: number; x: number; z: number; yaw: number; pitch: number; hp: number }[] = [];
   dying = -1; rewinding = -1; private rwFrom: { x: number; z: number; yaw: number; pitch: number } | null = null; private rwTo: typeof this.hist[0] | null = null;
   private hurtT = 9; stop = 0; private msgT = 0; private between = -1; private struckFlag = false;
-  private sides: THREE.Vector3[] = []; private start = new THREE.Vector3();
+  sides: THREE.Vector3[] = []; private start = new THREE.Vector3();
   ember = new THREE.Group(); emberHome = new THREE.Vector3(); emberBy: Unit | null = null; private emberBack = -1; private emberMat!: THREE.MeshBasicMaterial; private emberLight!: THREE.PointLight;
   private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; private lastDt = 1 / 60; finale = 0; dust = new Dust(); private motion!: GLTF;
   el: Record<string, HTMLElement> = {};

@@ -15,9 +15,9 @@ import { fx, turnBone, type FightChapter, type Unit } from './fight';
 
 type P2 = { x: number; z: number };
 type Tram = 'ride' | 'fall' | 'held' | 'clear' | 'drop' | 'down';
-type Foe = 'off' | 'enter' | 'stalk' | 'wind' | 'open' | 'blinkOut' | 'blinkIn' | 'doom' | 'dead';
+type Foe = 'off' | 'enter' | 'stalk' | 'wind' | 'long' | 'open' | 'blinkOut' | 'blinkIn' | 'doom' | 'dead';
 const DECK = 370, TRAM_H = 17, TRAM_HOLD = 8, TRAM_R = 5.6, CROWD_CLEAR = 13;
-const FOE_HP = 12, FOE_REACH = 3.2, FOE_FILE = 't_man6.glb', FOE_RIM = new THREE.Color(1.5, 1.75, 2.2), FOE_HOT = new THREE.Color(3.2, 0.7, 0.12), FOE_OPEN = new THREE.Color(2.2, 1.5, 0.5);
+const FOE_HP = 16, FOE_P2 = 11, FOE_P3 = 5, LONG_L = 13, LONG_W = 0.7, FOE_REACH = 3.2, FOE_FILE = 't_man6.glb', FOE_RIM = new THREE.Color(1.5, 1.75, 2.2), FOE_HOT = new THREE.Color(3.2, 0.7, 0.12), FOE_OPEN = new THREE.Color(2.2, 1.5, 0.5);
 const CITIZENS: [string, number, number, number][] = [   // file (the fully dressed ones only), coat colour (linear)
   ['t_woman1.glb', 0.05, 0.13, 0.15], ['t_man6.glb', 0.3, 0.27, 0.21], ['t_woman2.glb', 0.24, 0.12, 0.03], ['t_woman5.glb', 0.12, 0.13, 0.16],
   ['t_man2.glb', 0.04, 0.07, 0.14], ['t_woman4.glb', 0.32, 0.31, 0.29], ['t_woman2.glb', 0.1, 0.13, 0.07]];
@@ -90,16 +90,17 @@ export class DeckArena implements Arena {
   start: THREE.Vector3; face: THREE.Vector3; spawns: THREE.Vector3[];
   private base = [
     wave('r:0:0.6 r:0:1.1 r:1:4 r:2:4.6 r:0:7.5 r:3:8'),
-    wave('r:1:0.5 r:2:0.9 t:3:2 b:0:4 r:1:7 r:2:7.5 t:0:9 r:3:11'),
-    wave('r:0:4 r:1:4.6 r:2:8 r:1:11 b:0:14 r:3:15 r:0:17 b:2:20 r:1:21'),
+    wave('r:1:0.5 r:2:0.9 t:3:2 b:0:4 r:4:7 r:5:7.4 t:0:9 r:3:11'),
+    wave('r:0:4 r:1:4.6 t:2:6 r:2:8 t:3:9 r:1:11 b:0:14 r:3:15 r:0:17 b:2:20 r:1:21'),
     [],
   ];
-  waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0; private lull = -9;
+  waves: Spawn[][] = this.base.slice(); private falls = 0; private at = 0; private lull = -9; private fill = 0;
+  private taughtFreeze = true; private slowT = 0; private lessonOn: Unit | null = null; private stiffened = new Set<Unit>();
   lines = {
     open: 'THEY ARE COMING OUT OF THE THINGS HE UNMAKES',
     wave: (n: number) => ['STRIKE THEM DOWN', 'HE IS CUTTING FASTER. FREEZE ONE, THEN HIT IT', 'THE TRAM', 'THE UNTURNER'][n - 1],
     held: (n: number) => ['THEY SHATTER. MORE ARE COMING', 'LOOK UP', 'THEY ARE SAFE. NOW HE COMES HIMSELF'][n - 1] ?? '',
-    spawned: (k: Kind, w: number): [string, number] | null => k === 'brute' && w === 2 ? ['A BRUTE. AXES BOUNCE OFF IT: FREEZE IT FIRST', 2.4] : k === 'thrower' && w === 2 ? ['A THROWER. DODGE THE SHARDS', 2] : null,
+    spawned: (k: Kind, w: number, nth: number): [string, number] | null => w === 2 && k === 'runner' && nth === 5 ? ['BEHIND YOU', 1.3] : k === 'brute' && w === 2 ? ['A BRUTE. AXES BOUNCE OFF IT: FREEZE IT FIRST', 2.4] : k === 'thrower' && w === 2 ? ['A THROWER. DODGE THE SHARDS', 2] : null,
     won: [], lost: [],
   };
 
@@ -113,7 +114,7 @@ export class DeckArena implements Arena {
   constructor(private o: DeckOptions) {
     const c = o.plaza; this.W = (dx, dz) => new THREE.Vector3(o.origin.x + c.x + dx, o.origin.y + DECK, o.origin.z + c.z + dz);
     this.start = this.W(17, -34); this.face = this.W(-4, -36.5);
-    this.spawns = [this.W(6, -36.5), this.W(35, -31), this.W(16, -45.5), this.W(33, -15)];
+    this.spawns = [this.W(6, -36.5), this.W(35, -31), this.W(16, -45.5), this.W(33, -15), this.W(26, -34), this.W(8, -34)];   // 4 and 5 = behind you, wherever you are (update)
     this.tramAt = this.W(31, -22);
     // where his cut will land: a wedge of hot light on the glass, filling as he winds up
     this.wedgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -146,19 +147,23 @@ export class DeckArena implements Arena {
 
   // ---------- waves ----------
   waveStart(f: FightChapter, n: number) {
-    // mercy: from the third try at a wave, two fewer runners each time, and from the fourth one brute fewer too: axes bounce off
-    // a brute, so without that a player who hasn't found Freeze could be stuck here for good (this is the first ten minutes of the game)
-    this.falls = n === this.at ? this.falls + 1 : 0; this.at = n; let cut = Math.max(0, this.falls - 1) * 2, brutes = Math.max(0, this.falls - 2);
+    // the lesson before the mercy (this is the first ten minutes of the game, and axes bounce off a brute): on the third try time slows as
+    // a brute winds up and FREEZE beats; from the fourth each brute stiffens by itself once as it reaches you; two fewer runners a try from
+    // the third; and from the sixth one brute fewer a try, so nobody is stuck here for good
+    this.falls = n === this.at ? this.falls + 1 : 0; this.at = n; let cut = Math.max(0, this.falls - 1) * 2, brutes = Math.max(0, this.falls - 4);
+    this.taughtFreeze = this.falls < 2; this.slowT = 0; this.stiffened.clear(); this.fill = 0; this.lull = -9;
     this.waves[n - 1] = this.base[n - 1].slice().reverse().filter((s) => !(s.k === 'runner' && cut > 0 && cut--) && !(s.k === 'brute' && brutes > 0 && brutes--)).reverse();
     if (n === 1 && !f.loops) this.o.cut?.('rail'); if (n === 2 && !f.loops) this.o.cut?.('flight');
     if (n < 3) this.setCrowd(f); if (n === 3) { this.tram = 'ride'; this.tramY = TRAM_H; this.tv = 0; this.hold = 0; this.runT = 0; this.emptyT = 0; this.setCrowd(f); f.el.freeze.textContent = 'FREEZE';
-      f.pos.x = this.W(19, 0).x; f.pos.z = this.W(0, -38).z; f.ctl.yaw = Math.atan2(-(this.tramAt.x - f.pos.x), -(this.tramAt.z - f.pos.z)); f.ctl.pitch = 0.06; this.look = 0; }   // you start facing the crowd and the tram above them
+      f.pos.x = this.W(25, 0).x; f.pos.z = this.W(0, -30).z; f.ctl.yaw = Math.atan2(-(this.tramAt.x - f.pos.x), -(this.tramAt.z - f.pos.z)); f.ctl.pitch = 0.06; this.look = 0; }   // you start 10 m from the crowd, near enough to see their faces, the tram above them
     f.el.msg.style.top = n === 3 ? '40%' : '30%';   // under the tram, not over it
     if (n === 4) this.enterFoe(f);
   }
   waveOver(f: FightChapter) {   // the next set piece must have streamed in before its wave can start
     const wait = f.wave === 2 ? !(this.crowd.length && (this.o.ready?.('tram') ?? true)) : f.wave === 3 && !(f.has(FOE_FILE) && (this.o.ready?.('bridge') ?? true));
-    if (wait) { if (f.t - this.lull > 4) this.lull = f.t + 0.01; else if (f.t - this.lull > 1.5) { this.lull = -9; f.units.push(f.spawn('runner', this.spawns[f.kills % 4])); } return false; }   // a slow connection meets one more Hollow, never an empty deck
+    if (wait) {   // a slow connection meets three more Hollow, then a held breath: never an endless trickle
+      if (this.lull < 0) this.lull = f.t + 1.5; else if (f.t > this.lull) { this.lull = f.t + 7; if (this.fill++ < 3) f.units.push(f.spawn('runner', this.spawns[f.kills % 4])); f.say(this.fill > 3 ? 'HOLD THE DECK. SOMETHING IS COMING' : 'HOLD THE DECK', 1.8); }
+      return false; }
     return this.foe === 'off' ? this.tram === 'down' || this.tram === 'ride' : this.foe === 'dead'; }
   hud(f: FightChapter) {
     if (this.foe !== 'off') return `THE UNTURNER  ${'\u25c6'.repeat(Math.ceil(Math.max(0, this.foeHp) / 2))}${'\u25c7'.repeat(FOE_HP / 2 - Math.ceil(Math.max(0, this.foeHp) / 2))}`;
@@ -210,40 +215,54 @@ export class DeckArena implements Arena {
     if (first) { this.crowd.forEach((c) => { f.group.remove(c.u.root); }); f.group.add(this.wedge); kick(0.9, 'rgba(235,245,255,.95)'); }
     f.pos.set(this.bx(56), this.ground(), this.bz); f.ctl.yaw = -Math.PI / 2; f.ctl.pitch = -0.04;
     if (this.foeUnit) f.group.remove(this.foeUnit.root);
-    const u = this.foeUnit = f.spawn('brute', new THREE.Vector3(this.bx(66), 0, this.bz), FOE_RIM, 0, FOE_FILE); u.state = 'chase'; u.u.uCut.value = 1; u.root.scale.setScalar(1.18); u.root.rotation.y = -Math.PI / 2;
+    const u = this.foeUnit = f.spawn('brute', new THREE.Vector3(this.bx(66), 0, this.bz), FOE_RIM, 0, FOE_FILE); u.state = 'chase'; u.u.uCut.value = 1; u.root.scale.setScalar(1.35); u.root.rotation.y = -Math.PI / 2;
     // everything the Hollow are not: pale, solid, unhurried, and a cut of light in his hand
     u.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const s = m.material as THREE.MeshStandardMaterial; s.color.setRGB(0.5, 0.53, 0.58); s.roughness = 0.42; } });
-    const hand = u.root.getObjectByName('hand_r'); if (hand) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.016, 1.25, 0.05), this.blade); b.position.set(0, 0.62, 0.02); hand.add(b); }
+    const hand = u.root.getObjectByName('hand_r'); if (hand) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.3, 0.085), this.blade); b.position.set(0, 0.66, 0.02); hand.add(b);
+      const g = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 1.2, 4, 12), this.bladeGlow); g.position.copy(b.position); hand.add(g); }   // a bright core in a halo: his blade reads at phone size
+    this.longN = 0; this.lane.visible = false; if (first) f.group.add(this.lane);
   }
-  private blade = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  private blade = new THREE.MeshBasicMaterial({ color: 0xffffff }); private bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending });
+  private longN = 0; private lane = new THREE.Mesh(new THREE.PlaneGeometry(LONG_W * 2, LONG_L).rotateX(-Math.PI / 2).translate(0, 0, LONG_L / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  private slammed = false;
+  /** his name lands on a frozen frame, once */
+  private slam(f: FightChapter) {
+    if (this.slammed) return; this.slammed = true; f.stop = 0.9; kick(1, 'rgba(0,0,0,.35)'); fx('unmake', this.foeUnit!.root.position); f.el.msg.style.opacity = '0';
+    const d = document.createElement('div'); d.innerHTML = 'THE<br>UNTURNER'; Object.assign(d.style, { position: 'fixed', left: '0', right: '0', top: '13%', padding: '5vh 0', background: 'linear-gradient(transparent, rgba(4,8,14,.62) 25%, rgba(4,8,14,.62) 75%, transparent)', textAlign: 'center', color: '#fff', font: '900 min(15vw,84px)/0.92 system-ui', letterSpacing: '-.01em', textShadow: '0 2px 18px rgba(0,0,0,.75), 0 0 40px rgba(160,200,255,.6)', pointerEvents: 'none', zIndex: '6' }); document.body.append(d);
+    d.animate([{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.12 }, { transform: 'scale(1.04)', opacity: 1, offset: 0.8 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: 1900, easing: 'ease-out', fill: 'forwards' }).onfinish = () => d.remove();
+  }
   private set(s: Foe) { this.foe = s; this.ft = 0; }
   private blink(f: FightChapter, back = false) {
+    if (this.phase === 3 && this.longN % 2 === 0) back = true;   // he needs room for the long cut
     const u = this.foeUnit!, side = Math.sign(u.root.position.x - f.pos.x) || 1; this.set('blinkOut'); fx('f_rewind', u.root.position);
     const x = back ? f.pos.x + side * 7 : f.pos.x + (Math.random() < 0.6 ? -side : side) * 3.4; this.blinkTo.set(THREE.MathUtils.clamp(x, this.bx(30), this.bx(132)), 0, this.bz + (Math.random() - 0.5));
   }
   private tickFoe(f: FightChapter, dt: number) {
-    const u = this.foeUnit; if (!u) return; const p = u.root.position, e = Math.pow(2, -(this.o.ev?.() ?? 0)); this.ft += dt; this.echoCd -= dt; u.hitT += dt; u.u.uT.value = f.t; u.u.uGlow.value = e; this.blade.color.setRGB(2.4 * e, 2.9 * e, 3.6 * e);
+    const u = this.foeUnit; if (!u) return; const p = u.root.position, e = Math.pow(2, -(this.o.ev?.() ?? 0)); this.ft += dt; this.echoCd -= dt; u.hitT += dt; u.u.uT.value = f.t; u.u.uGlow.value = e; this.blade.color.setRGB(3.2 * e, 3.9 * e, 4.8 * e); this.bladeGlow.color.setRGB(0.9 * e, 1.3 * e, 2.2 * e);
+    if (this.foe !== 'dead' && Math.random() < 0.35) f.dust.emit(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.7, p.y + 0.3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 0.7), new THREE.Color(0.5, 0.7, 1.1), 0.5);   // cold comes off him
     const dx = f.pos.x - p.x, dz = f.pos.z - p.z, L = Math.hypot(dx, dz); const right = () => new THREE.Vector3(Math.cos(u.root.rotation.y), 0, -Math.sin(u.root.rotation.y));
     const face = (k: number) => { const w = Math.atan2(dx, dz) - u.root.rotation.y; u.root.rotation.y += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * k); };
-    const rim = u.u.uRim.value.copy(FOE_RIM); let walk = 0.12; this.wedge.visible = false;
+    const rim = u.u.uRim.value.copy(FOE_RIM); let walk = 0.12; this.wedge.visible = false; this.lane.visible = false;
     const fast = this.phase >= 2;
     switch (this.foe) {
-      case 'enter': u.u.uCut.value = Math.max(0, 1 - this.ft / 1.1); face(4); if (this.ft > 1.2) { p.x += Math.sin(u.root.rotation.y) * 1.3 * dt; walk = 0.9; } if (this.ft > 2.6) { this.set('stalk'); if (!this.taught) f.say('DODGE HIS CUT. THEN STRIKE', 2.2); } break;
+      case 'enter': u.u.uCut.value = Math.max(0, 1 - this.ft / 1.1); face(4); if (this.ft > 1.1) this.slam(f); if (this.ft > 1.2) { p.x += Math.sin(u.root.rotation.y) * 1.3 * dt; walk = 0.9; } if (this.ft > 2.6) { this.set('stalk'); if (!this.taught) f.say('DODGE HIS CUT. THEN STRIKE', 2.2); } break;
       case 'stalk': face(6); p.x += Math.sin(u.root.rotation.y) * 2.7 * dt; p.z += Math.cos(u.root.rotation.y) * 2.7 * dt; walk = 1.8;
         if (L < 2.7) this.wind(fast ? 0.6 : 0.72); else if (this.ft > 1.3) this.blink(f); break;
       case 'wind': { const k = Math.min(1, this.ft / this.windS); if (k < 0.6) face(9); rim.lerp(FOE_HOT, k); this.wedge.visible = true; this.wedge.position.set(p.x, this.ground() + 0.05, p.z); this.wedge.rotation.y = u.root.rotation.y;
         this.wedgeMat.color.setRGB(3 * e, 0.75 * e, 0.15 * e); this.wedgeMat.opacity = 0.12 + 0.6 * k * k; if (this.ft >= this.windS) this.slash(f, L, dx, dz); break; }
+      case 'long': { const k = Math.min(1, this.ft / this.windS); if (k < 0.6) face(18); rim.lerp(FOE_HOT, k); this.lane.visible = true; this.lane.position.set(p.x, this.ground() + 0.05, p.z); this.lane.rotation.y = u.root.rotation.y;
+        const m = this.lane.material as THREE.MeshBasicMaterial; m.color.setRGB(3 * e, 0.75 * e, 0.15 * e); m.opacity = 0.1 + 0.6 * k * k; if (this.ft >= this.windS) this.longCut(f, dx, dz); break; }
       case 'open': rim.lerp(FOE_OPEN, 0.9); if (this.ft > (fast ? 1.15 : 1.45)) this.blink(f); break;
       case 'blinkOut': u.u.uCut.value = Math.min(1, this.ft / 0.22); if (this.ft > 0.42) { p.x = this.blinkTo.x; p.z = this.blinkTo.z; u.root.rotation.y = Math.atan2(f.pos.x - p.x, f.pos.z - p.z); this.set('blinkIn'); } break;
-      case 'blinkIn': u.u.uCut.value = Math.max(0, 1 - this.ft / 0.22); face(12); if (this.ft > 0.3) { if (L < 4.2) this.wind(fast ? 0.62 : 0.78); else this.set('stalk'); } break;
+      case 'blinkIn': u.u.uCut.value = Math.max(0, 1 - this.ft / 0.22); face(12); if (this.ft > 0.3) { if (this.phase === 3 && this.longN++ % 2 === 0) { this.wind(1.05); this.foe = 'long'; f.say('SIDESTEP', 1); } else if (L < 4.2) this.wind(fast ? 0.62 : 0.78); else this.set('stalk'); } break;
       case 'doom': rim.lerp(FOE_HOT, Math.min(1, this.ft)); face(8); if (this.ft > 1.0) { kick(1, 'rgba(255,255,255,.9)'); this.set('blinkOut'); this.blinkTo.copy(p); f.loop('HE CUT YOUR LIFE SHORT'); f.say('HE CUT YOUR LIFE SHORT. TIME LOOPS.\nHE CANNOT SEE THE LIFE YOU LOST', 3.6); return; } break;
       case 'dead': rim.lerp(FOE_OPEN, 1).multiplyScalar(1.6); break;
     }
     // when he steps out of time behind you, the view swings round to him: a thumb can't turn that far before the cut lands
-    if (this.foe === 'blinkIn' || this.foe === 'wind') { const d = Math.atan2(-(p.x - f.pos.x), -(p.z - f.pos.z)) - f.ctl.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(a) > 0.35) f.ctl.yaw += a * Math.min(1, dt * 10); }
+    if (this.foe === 'blinkIn' || this.foe === 'wind' || this.foe === 'long') { const d = Math.atan2(-(p.x - f.pos.x), -(p.z - f.pos.z)) - f.ctl.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(a) > 0.35) f.ctl.yaw += a * Math.min(1, dt * 10); }
     if (u.hitT < 0.14) rim.setRGB(6, 6, 6); this.clamp(p); p.y = this.o.origin.y + this.o.bridge.y + 1.6;
     u.walk.timeScale = walk; u.mixer.update(dt); u.root.updateMatrixWorld(true); const r = right(), l = r.clone().negate(); void l;
-    if (this.foe === 'wind' || this.foe === 'doom') { const k = Math.min(1, this.ft / (this.foe === 'doom' ? 0.7 : this.windS)); turnBone(u.arm.up, r, -2.5 * k); turnBone(u.arm.lo, r, -0.7 * k); turnBone(u.spine, r, 0.22 * k); }
+    if (this.foe === 'wind' || this.foe === 'long' || this.foe === 'doom') { const k = Math.min(1, this.ft / (this.foe === 'doom' ? 0.7 : this.windS)); turnBone(u.arm.up, r, -2.5 * k); turnBone(u.arm.lo, r, -0.7 * k); turnBone(u.spine, r, 0.22 * k); }
     else if (this.foe === 'open') { const k = Math.max(0, 1 - this.ft / 0.3); turnBone(u.arm.up, r, 0.5 + 0.6 * k); turnBone(u.spine, r, -0.55); }   // bent over the spent blow
     else if (this.foe === 'dead') { turnBone(u.spine, r, -0.7); turnBone(u.arm.up, r, 0.4); }
     if (u.hitT < 0.2) turnBone(u.spine, r, 0.6 * (1 - u.hitT / 0.2));
@@ -258,13 +277,21 @@ export class DeckArena implements Arena {
     if (this.phase >= 2 && this.combo === 0 && Math.random() < 0.5) { this.combo = 1; this.wind(0.46); return; }
     this.combo = 0; this.hitsOpen = 0; this.set('open'); if (!this.taught) { this.taught = true; f.say('NOW. STRIKE!', 1); }
   }
+  /** the last phase: a cut down the length of the bridge. Step out of its lane; he follows it in and is left open beside you */
+  private longCut(f: FightChapter, dx: number, dz: number) {
+    if (this.swung) return; this.swung = true; const u = this.foeUnit!, p = u.root.position, sy = Math.sin(u.root.rotation.y), cy = Math.cos(u.root.rotation.y), along = dx * sy + dz * cy, side = Math.abs(dx * cy - dz * sy), hp = f.hp;
+    fx('f_blow', p); kick(0.8, 'rgba(255,190,120,.35)'); for (let i = 0; i < 60; i++) { const a = Math.random() * LONG_L; f.dust.emit(new THREE.Vector3(p.x + sy * a, p.y + 0.2 + Math.random() * 1.2, p.z + cy * a), new THREE.Color(1.6, 0.8, 0.4), 2.4); }
+    if (along > 0 && along < LONG_L && side < LONG_W) f.hurt(38, p); const go = Math.max(0, along - 1.9); p.x += sy * go; p.z += cy * go;
+    if (f.hp < hp && this.falls < 3) { this.blink(f); return; }
+    this.combo = 0; this.hitsOpen = 0; this.set('open');
+  }
   private wound(f: FightChapter, byEcho: boolean) {
     const u = this.foeUnit!; this.foeHp--; u.hitT = 0; this.hitsOpen++; f.stop = 0.09; kick(0.6); fx('f_hit', u.root.position, { n: 1, echo: byEcho });
     for (let i = 0; i < 16; i++) f.dust.emit(new THREE.Vector3(u.root.position.x, u.root.position.y + 0.8 + Math.random() * 0.9, u.root.position.z), new THREE.Color(1.3, 1.1, 0.7), 2.2);
     if (byEcho && !this.echoSaid) { this.echoSaid = true; f.say('YOUR PAST LIFE HIT HIM. HE NEVER SAW IT', 2.4); }
     if (this.foeHp <= 0) { this.set('dead'); f.finale = 1.2; f.units.forEach((x) => { if (x.state !== 'dead' && x.state !== 'dying') f.kill(x, true, false); }); f.finish(true); return; }
-    if (this.phase === 1 && this.foeHp <= 8) { this.phase = 2; this.o.cut?.('tower1'); f.say('HE IS UNMAKING THE CITY BEHIND HIM', 2); kick(0.8); this.blink(f, true); for (const s of [-1, 1]) f.units.push(f.spawn('runner', new THREE.Vector3(f.pos.x + s * 11, 0, this.bz))); return; }
-    if (this.phase === 2 && this.foeHp <= 3) { this.phase = 3; this.o.cut?.('tower2'); kick(0.8);
+    if (this.phase === 1 && this.foeHp <= FOE_P2) { this.phase = 2; this.o.cut?.('tower1'); f.say('HE IS UNMAKING THE CITY BEHIND HIM', 2); kick(0.8); this.blink(f, true); for (const s of [-1, 1]) f.units.push(f.spawn('runner', new THREE.Vector3(f.pos.x + s * 11, 0, this.bz))); return; }
+    if (this.phase === 2 && this.foeHp <= FOE_P3) { this.phase = 3; this.longN = 0; this.o.cut?.('tower2'); kick(0.8);
       if (!f.echoes.length) { this.set('doom'); f.say('HE HAS SEEN ENOUGH OF YOU', 1.2); return; } this.blink(f, true); return; }
     if (this.hitsOpen >= 2) this.blink(f);
   }
@@ -272,6 +299,7 @@ export class DeckArena implements Arena {
   // ---------- hooks ----------
   freeze(f: FightChapter) {
     if (this.foe !== 'off') { if (f.units.some((u) => u.state !== 'dead' && u.state !== 'dying' && u.frozen <= 0)) return false; f.say('HE STANDS OUTSIDE TIME', 1.2); fx('f_freeze', f.pos); return true; }
+    if (this.slowT > 0 && this.lessonOn) { this.chill(f, this.lessonOn); f.say('NOW HIT IT', 1.6); return true; }   // the lesson's Freeze never goes astray to a nearer runner
     if (this.tram === 'fall' || (this.tram === 'held' && this.hold < 2.5)) { const first = this.tram === 'fall' && this.runT === 0; this.tram = 'held'; this.hold = TRAM_HOLD; this.tv = 0; fx('f_freeze', this.tramAt); kick(0.5, 'rgba(150,200,255,.35)'); f.say(first ? 'HELD. KEEP THE HOLLOW OFF THEM' : 'HELD', first ? 2.4 : 0.8); return true; }
     if (this.tram === 'clear') { this.drop(f); return true; }
     return false;
@@ -287,7 +315,28 @@ export class DeckArena implements Arena {
   }
   ending(_f: FightChapter, won: boolean) { this.over = { won }; this.chip.remove(); return true; }
 
+  /** Hollow walk straight at you, so one with the wreck or the locomotive between you would push at it for ever: it slides along to the nearer end */
+  private wayRound(f: FightChapter, dt: number) {
+    const ox = this.W(0, 0).x, oz = this.W(0, 0).z;
+    for (const [cx, cz, hx, hz] of this.tram === 'down' ? [[31, -22, 5.2, 2], [-6, -36, 4.4, 2.1]] : [[-6, -36, 4.4, 2.1]]) for (const u of f.units) {
+      if (u.state !== 'chase' || u.frozen > 0) continue; const p = u.root.position, x = p.x - ox - cx, z = p.z - oz - cz, X = f.pos.x - ox - cx, Z = f.pos.z - oz - cz;
+      if (Math.abs(x) > hx + 0.3 || Math.abs(z) > hz + 0.3) continue;
+      if (Math.abs(z) >= hz - 0.05 && z * Z < 0) p.x += (Math.sign(x + X) || 1) * 3.4 * dt; else if (Math.abs(x) >= hx - 0.05 && x * X < 0) p.z += (Math.sign(z + Z) || 1) * 3.4 * dt; }
+  }
+  /** Freeze, taught by the brute itself when you keep falling to it (see waveStart) */
+  private tickLesson(f: FightChapter, dtReal: number) {
+    if (this.falls < 2) return; const near = (u: Unit) => Math.hypot(u.root.position.x - f.pos.x, u.root.position.z - f.pos.z);
+    for (const u of f.units) { if (u.kind !== 'brute' || u.frozen > 0 || ['spawn', 'dying', 'dead'].includes(u.state)) continue;
+      if (this.falls >= 3 && !this.stiffened.has(u) && near(u) < 2.8) { this.stiffened.add(u); this.chill(f, u); f.say('IT IS STUCK IN TIME. HIT IT NOW', 2); }
+      else if (!this.taughtFreeze && u.state === 'windup' && near(u) < 4) { this.taughtFreeze = true; this.lessonOn = u; this.slowT = 2.4; f.freezeCd = 0; f.say('TAP FREEZE NOW', 2.4); } }
+    if (this.slowT > 0) { this.slowT -= dtReal; if (!this.lessonOn || this.lessonOn.frozen > 0) this.slowT = 0; f.finale = this.slowT > 0 ? 0.1 : 0; }
+  }
+  private chill(f: FightChapter, u: Unit) { u.frozen = 3; fx('f_freeze', u.root.position); kick(0.25, 'rgba(150,200,255,.25)'); void f; }
+
   update(f: FightChapter, dt: number, dtReal: number) {
+    // sides 4 and 5 follow you: 9 m behind, one over each shoulder
+    for (const s of [4, 5]) { const a = f.ctl.yaw + (s === 4 ? 0.5 : -0.5), p = f.sides[s].set(f.pos.x + Math.sin(a) * 9, 0, f.pos.z + Math.cos(a) * 9); if (!this.onBridge) this.clamp(p); }
+    if (!this.onBridge) { this.tickLesson(f, dtReal); this.wayRound(f, dt); }
     if (this.onBridge) this.tickFoe(f, dt); else if (f.wave) { if (!this.crowd.length) this.setCrowd(f); this.tickTram(f, dt); this.tickCrowd(f, dt); }
     if (this.tramNode) { const n = this.tramNode, d = this.tram === 'ride' || this.tram === 'down' ? 0 : Math.sin(f.t * 17) * 0.02; n.visible = !this.onBridge || this.tram === 'down'; n.position.set(this.tramAt.x - this.o.origin.x, DECK + this.tramY, this.tramAt.z - this.o.origin.z);
       n.rotation.set(0, 0, this.tram === 'down' ? 0.09 : this.tram === 'ride' ? Math.sin(f.t * 0.9) * 0.015 : 0.13 + d); }
@@ -318,7 +367,7 @@ export class DeckArena implements Arena {
 
   /** the play-test bot (tools/game/sim_fight.mjs) */
   botGoal() {
-    if (this.onBridge) return { at: this.foeUnit?.root.position, noStrike: this.foe !== 'open', dodge: this.foe === 'wind' && this.ft > this.windS * 0.72, key: this.roll, freeze: false };
+    if (this.onBridge) return { at: this.foeUnit?.root.position, noStrike: this.foe !== 'open', dodge: (this.foe === 'wind' || this.foe === 'long') && this.ft > this.windS - 0.2, key: this.roll, freeze: false };
     return this.tram === 'fall' || (this.tram === 'held' && this.hold < 2.5) ? { freeze: true, now: true } : this.tram === 'held' ? { freeze: false } : null;
   }
 }
