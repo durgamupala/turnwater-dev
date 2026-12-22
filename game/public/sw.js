@@ -3,7 +3,8 @@
 const V = new URL(location.href).searchParams.get('v') || 'dev';
 const CACHE = 'tw-' + V;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'ui/keyart.webp', 'ui/keyart_portrait.webp', 'ui/wordmark.webp', 'ui/icon-192.png',
-  ...['highward', 'f1', 'timeline', 'daily', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3', 'valley', 'orbit'].flatMap((id) => [`ui/art_${id}.webp`, `ui/th_${id}.webp`])];
+  'ui/art_raid.webp',
+  ...['highward', 'f1', 'raids', 'timeline', 'daily', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3', 'valley', 'orbit'].flatMap((id) => [`ui/art_${id}.webp`, `ui/th_${id}.webp`])];
 // the page's own hashed scripts are read out of index.html so the menus open with no connection at all
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(async (c) => {
   await c.addAll(SHELL);

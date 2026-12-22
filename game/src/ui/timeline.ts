@@ -71,7 +71,7 @@ export function mountTimeline(on: (i: TimelineInfo) => void) {
         <div class="ah">Archive<span>${r.archive.length} of ${D.RELICS.length}</span></div>
         <div class="sh">${D.RELICS.map((x) => { const has = r.archive.includes(x.id), tk = r.taken.includes(x.id); return `<button class="it ${has ? '' : tk ? 'tk' : x.id === p?.id ? 'nx' : 'no'}${news?.kind === 'won' && news.id === x.id ? ' new' : ''}" data-id="${x.id}" aria-label="${has || tk || x.id === p?.id ? esc(x.name) : 'Not won yet'}"><img src="ui/relic_${x.id}.webp" alt=""></button>`; }).join('')}</div>
         <a class="cont" href="?s=raids">Echo Raids<span>${raidLine()}</span></a>
-        <a class="cont" href="?s=${nx}">Continue the story<span>${esc(S.kicker)}</span></a></div>
+        ${nx === 'timeline' ? '' : `<a class="cont" href="?s=${nx}">Continue the story<span>${esc(S.kicker)}</span></a>`}</div>
       <div class="dt"></div>`;
     tick(); on(i);
     const sh = root.querySelector<HTMLElement>('.sh')!, focus = root.querySelector<HTMLElement>('.it.new') ?? root.querySelector<HTMLElement>('.it.tk') ?? root.querySelector<HTMLElement>('.it.nx'); if (focus) sh.scrollLeft = focus.offsetLeft - sh.clientWidth / 2 + 35;

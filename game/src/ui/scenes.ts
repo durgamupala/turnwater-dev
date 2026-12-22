@@ -74,4 +74,4 @@ export const SCENES: Record<string, Scene> = {
 };
 // Season 0 launch (22 Dec, Echo Raids rethink): the two fights, then the timeline and tonight's Daily Rift. The old walking
 // chapters stay playable by ?s=<id> but leave the title's chapter list.
-export const ORDER = ['highward', 'f1', 'timeline', 'daily'];
+export const ORDER = ['highward', 'f1', 'timeline', 'daily', 'raids'];

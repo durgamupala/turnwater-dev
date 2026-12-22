@@ -58,6 +58,7 @@ function combatClip(clip: THREE.AnimationClip, k: number) {
 }
 /** Chop v2 failed the people factory's review (strike folds him over, axe at the thigh): procedural chop until v3 passes */
 const CHOP_CLIP = false;
+const V2_CLIPS = new Set(['Chop', 'HitReact', 'Dodge_R']);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glbs = new Map<string, Promise<GLTF>>();
 const load = (f: string) => { let p = glbs.get(f); if (!p) { p = loader.loadAsync(url('people/' + (f.includes('/') ? f : 'tribe/' + f))); glbs.set(f, p); } return p; };
@@ -121,11 +122,11 @@ export class FightChapter {
   private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; private lastDt = 1 / 60; finale = 0; dust = new Dust(); private motion!: GLTF;
   el: Record<string, HTMLElement> = {};
   pos!: THREE.Vector3; ctl!: Controls;
-  private combat: GLTF | null = null; private chopping = false;
+  private combat: GLTF | null = null; private combatOld: GLTF | null = null; private chopping = false;
 
   static async load(arena: Arena, ev: () => number) {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
-    f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
+    f.motion = await load('tribe_motion.glb'); f.combat = await load('tribe_combat.glb').catch(() => null); f.combatOld = await load('tribe_combat_v2.glb').catch(() => null);   // mocap Fall etc. (people factory combat clips v2)
     for (const fl of [...Object.values(KIND).map((k) => k.file).filter(Boolean), arena.player.file]) f.cache[fl] = await load(fl);
     for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
@@ -244,7 +245,8 @@ export class FightChapter {
     if (this.done || this.dodgeT >= 0 || this.dying >= 0 || this.rewinding >= 0) return;
     const mv = new THREE.Vector2(this.pos.x - this.last.x, this.pos.z - this.last.y); if (mv.lengthSq() < 1e-6) mv.set(Math.sin(this.ctl.yaw), Math.cos(this.ctl.yaw));
     this.A.onDodge?.(this); this.dodgeDir.copy(mv.normalize()); this.dodgeT = 0; fx('f_swing');
-    if (this.me) { const y = this.me.root.rotation.y, side = this.dodgeDir.x * Math.cos(y) - this.dodgeDir.y * Math.sin(y); if (Math.abs(side) > 0.5) this.oneShot(this.me, side > 0 ? 'Dodge_L' : 'Dodge_R'); }
+    if (this.me) { const y = this.me.root.rotation.y, side = this.dodgeDir.x * Math.cos(y) - this.dodgeDir.y * Math.sin(y); const fwd = this.dodgeDir.x * Math.sin(y) + this.dodgeDir.y * Math.cos(y);
+      this.oneShot(this.me, Math.abs(side) > Math.abs(fwd) ? (side > 0 ? 'Dodge_L' : 'Dodge_R') : fwd > 0 ? 'Dodge_F' : 'Dodge_B'); }
   }
   /** the Hollow closest to the aim within range and cone (cosine of the half angle as `cos`) */
   private nearest(range: number, halfAng: number, unfrozen = false) {
@@ -458,7 +460,9 @@ export class FightChapter {
   /** a one-shot combat clip (tribe_combat.glb v2) over the walk loop; false when the clip is missing. Fall holds its
    *  last frame; the rest blend back to the walk as they end (back()) */
   private oneShot(u: Unit, name: string, speed = 1) {
-    const clip = this.combat?.animations.find((c) => c.name === name || c.name.startsWith(name + '_') || c.name.startsWith(name + '|')); if (!clip) return false;
+    // people factory verdict v4_v5 (22 Dec): Chop, HitReact and Dodge_R ship from v2; everything else (incl. Dodge_F/B) from v4
+    const src = V2_CLIPS.has(name) ? this.combatOld : this.combat;
+    const clip = src?.animations.find((c) => c.name === name || c.name.startsWith(name + '_') || c.name.startsWith(name + '|')); if (!clip) return false;
     const acts = u.acts ?? (u.acts = {}); let a = acts[name];
     if (!a) { const pz = u.root.getObjectByName('pelvis')?.position.z ?? 0.931, mz = this.motion.scene.getObjectByName('pelvis')?.position.z ?? 0.931;
       a = acts[name] = u.mixer.clipAction(combatClip(clip, pz / mz)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
@@ -477,7 +481,7 @@ export class FightChapter {
     p.set(this.pos.x, this.A.ground(this.pos.x, this.pos.z), this.pos.z);
     const fighting = this.strikeT >= 0 || this.units.some((x) => x.state !== 'dead' && x.state !== 'dying' && x.root.position.distanceTo(p) < 6);
     const want = fighting || sp < 0.3 ? this.ctl.yaw + Math.PI : Math.atan2(this.pos.x - this.last.x, this.pos.z - this.last.y);
-    const d = Math.atan2(Math.sin(want - u.root.rotation.y), Math.cos(want - u.root.rotation.y)); u.root.rotation.y += d * Math.min(1, dtReal * 12);
+    const d = Math.atan2(Math.sin(want - u.root.rotation.y), Math.cos(want - u.root.rotation.y)); if (this.dodgeT < 0) u.root.rotation.y += d * Math.min(1, dtReal * 12);   /* the dodge clips step sideways/forward/back: keep the body's facing through the dash */
     this.last.set(this.pos.x, this.pos.z);
     u.walk.timeScale = sp > 0.3 ? Math.min(2.4, sp / 1.5) : 0.15; if (this.dying < 0) this.back(u); u.mixer.update(dtReal);
     u.root.updateMatrixWorld(true); const right = new THREE.Vector3(Math.cos(u.root.rotation.y), 0, -Math.sin(u.root.rotation.y));
