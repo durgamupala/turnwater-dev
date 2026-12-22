@@ -5,6 +5,7 @@ import { makeOrbit } from './planet/orbit';
 import { makeHall } from './views/hall';
 import { makeHighward } from './views/highward';
 import { makeWorld } from './views/world';
+import { makeTimeline } from './views/timeline';
 import { makeUnmake } from './views/unmake';
 import { ui } from './ui/shell';
 import { ultra, ultraDpr } from './tier';
@@ -38,6 +39,7 @@ async function boot() {
   else if (view === 'unmake') ({ scene, camera, update } = await makeUnmake(renderer, look));
   else if (view === 'world') ({ scene, camera, update } = await makeWorld(renderer, look));
   else if (view === 'highward') ({ scene, camera, update } = await makeHighward(renderer, look));
+  else if (view === 'timeline') { ({ scene, camera, update } = makeTimeline(renderer, look)); (window as any).__viewReady = 'timeline'; }
   else {
     const o = makeOrbit(); scene = o.scene; camera = o.camera; update = (dt) => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); o.update(dt, true); };
     (window as any).__ready = 'orbit';
@@ -49,6 +51,7 @@ async function boot() {
   let frames = 0;
   const stats = q.has('stats') ? document.createElement('div') : null; let ft = 1 / 60;
   if (stats) { Object.assign(stats.style, { position: 'fixed', right: '8px', top: '8px', color: '#0f0', font: '12px monospace', background: 'rgba(0,0,0,.5)', padding: '4px', zIndex: '9' }); document.body.appendChild(stats); renderer.info.autoReset = false; }
+  (window as any).__step = (dt: number, n = 1) => { for (let i = 0; i < n; i++) update(dt); look.render(scene, camera); };   // tests: pause (__ui.paused), then move time on by hand and draw one frame
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.1); if (ui.paused || (window as any).__manual) return;   // pause menu: the last frame stays on screen
     ft += (dt - ft) * 0.05; if (stats) renderer.info.reset();

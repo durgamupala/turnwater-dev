@@ -18,7 +18,7 @@ export const STORY: Record<string, Story> = {
   f1: {
     intro: ['Nine thousand years before Highward.', 'You landed in the valley where fire began. The band has one ember, and the Unturner\u2019s Hollow want it.',
       'They are people unmade from history. Time is your weapon.'],
-    next: null, done: 'Rift 1 complete',   // Season 0: the timeline screen follows (its own thread); the old chapters are off the path
+    next: 'timeline', done: 'Rift 1 complete',
     end: (o) => { const [r, loops, secs, stars] = (o ?? 'lost-0-0-0').split('-'), n = Number(loops), grade = '\u2605'.repeat(Number(stars)) + '\u2606'.repeat(3 - Number(stars));
       const clock = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
       let best = Number(local.get('f1_best') ?? 0); if (r === 'kept' && (!best || Number(secs) < best)) { best = Number(secs); local.set('f1_best', String(best)); }
@@ -113,7 +113,7 @@ const done = () => new Set((local.get('done') ?? '').split(',').filter(Boolean))
 export const isDone = (id: string) => done().has(id);
 export function choices(): Record<string, string> { try { return JSON.parse(local.get('choices') ?? '{}'); } catch { return {}; } }
 /** where Continue goes: the first scene in story order not yet finished (the valley once every chapter is done) */
-export function nextScene(): string { for (const id of ['highward', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
+export function nextScene(): string { for (const id of ['highward', 'f1', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3']) if (!isDone(id)) return id; return 'valley'; }
 
 const css = `
 .fl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--sa-t) + 24px) calc(28px + var(--sa-r)) calc(var(--sa-b) + 24px) calc(28px + var(--sa-l));
@@ -137,12 +137,14 @@ const css = `
 `;
 let styled = false;
 function style() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** the shell pauses the game loop while a card is up (ui.paused) */
-function overlay(cls = '') { style(); const o = document.createElement('div'); o.className = 'fl ' + cls; document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
+export function overlay(cls = '') { style();
+  if (!cls.includes('white')) document.querySelectorAll<HTMLElement>('.fl.white').forEach((w) => { w.style.transition = 'opacity .35s'; close(w); });   // the next card never lies over the white-out's words
+  const o = document.createElement('div'); o.className = 'fl ' + cls; document.body.append(o); requestAnimationFrame(() => o.classList.add('on'));
   o.addEventListener('pointerdown', (e) => e.stopPropagation()); return o; }
-function close(o: HTMLElement) { o.classList.remove('on'); setTimeout(() => o.remove(), 650); }
+export function close(o: HTMLElement) { o.classList.remove('on'); setTimeout(() => o.remove(), 650); }
 
 /** opening story card: lines fade in one by one, tap to hurry or close. Shown every first play of a scene. */
 export function intro(id: string, then: () => void) {

@@ -39,6 +39,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .row3 button{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:14px;font-weight:600;letter-spacing:.04em;transition:transform .12s}
 .row3 button:active{transform:scale(.96);background:rgba(40,32,20,.8)}
+#tRaid{display:none;justify-content:space-between;align-items:center;min-height:58px;padding:8px 18px;border-radius:16px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);text-decoration:none;color:var(--ink)}
+#tRaid.on{display:flex}#tRaid.here{border-color:rgba(176,120,255,.6);background:rgba(44,24,74,.72)}
+#tRaid b{display:block;font-size:15px;font-weight:700}#tRaid span{display:block;font-size:12.5px;color:var(--dim);margin-top:1px}#tRaid.here span{color:#d3bdf5}#tRaid i{font-style:normal;font-size:21px;font-weight:750;font-variant-numeric:tabular-nums}
 #tInstall{display:none;align-self:center;align-items:center;gap:8px;margin-top:2px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(10,12,16,.5);font-size:12.5px;color:var(--dim)}
 #tInstall.on{display:inline-flex}
 .foot{margin-top:12px;font-size:10.5px;color:#8c8577;letter-spacing:.14em;text-transform:uppercase;text-align:center}
@@ -124,6 +127,7 @@ details{margin-top:14px;text-align:left}summary{color:#968e80;font-size:12.5px}p
   <img class="mark" src="ui/wordmark.webp" alt="Turnwater" width="1200" height="178"><div class="tag">Lead the current</div>
   <nav class="menu">
     <a class="play" id="tPlay" href="?s=highward"><b id="tPlayL">Play</b><span id="tPlayS">Prologue · The Unmaking of Highward</span></a>
+    <a id="tRaid" href="?s=timeline"><div><b id="tRaidL"></b><span id="tRaidS"></span></div><i id="tRaidT"></i></a>
     <div class="row3"><button id="tCh">Chapters</button><button id="tSet">Settings</button><button id="tCred">Credits</button></div>
     <button id="tInstall"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>Add to Home Screen for full screen</button>
   </nav>
