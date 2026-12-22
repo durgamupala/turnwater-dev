@@ -10,8 +10,8 @@ const put = (l: Debt[]) => { try { localStorage.setItem(KEY, JSON.stringify(l));
 /** he remembers the last beating only */
 export const owe = (d: Debt) => put([...all().filter((o) => o.id !== d.id), d]);
 export const settle = (id: string) => put(all().filter((o) => o.id !== id));
-/** ready once a night has passed: another day on the clock, and at least five hours */
-export const ripe = (at: number, now = Date.now()) => now - at > 5 * HOUR && new Date(now).toDateString() !== new Date(at).toDateString();
+/** ready once a night has passed: at least five hours, and another day. A day turns at five in the morning, so a game after midnight still belongs to the evening */
+export const ripe = (at: number, now = Date.now()) => now - at > 5 * HOUR && new Date(now - 5 * HOUR).toDateString() !== new Date(at - 5 * HOUR).toDateString();
 export const due = (now = Date.now()): Debt | null => all().filter((d) => ripe(d.at, now)).sort((a, b) => a.at - b.at)[0] ?? null;
 const AS: Record<Sent, Card> = { jet: 'jet', charge: 'charge', train: 'train', volley: 'volley', tower: 'tower' };
 /** what you sent, coming the other way. A short attack comes round again, as every plan does */
