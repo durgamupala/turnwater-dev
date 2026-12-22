@@ -67,4 +67,6 @@ export const SCENES: Record<string, Scene> = {
     line: 'The whole world, from orbit.',
     tips: ['Veyra turns once a day. Its night side shows where people have learned to make light.'], hints: [] },
 };
-export const ORDER = ['highward', 'f1', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch3', 'valley'];
+// Season 0 launch (22 Dec, Echo Raids rethink): the two fights, then the timeline and tonight's Daily Rift. The old walking
+// chapters stay playable by ?s=<id> but leave the title's chapter list.
+export const ORDER = ['highward', 'f1', 'timeline', 'daily'];

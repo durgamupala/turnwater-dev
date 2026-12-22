@@ -64,7 +64,7 @@ def main():
     if fetch:
         def get(kv):
             k, v = kv; dst = os.path.join(OUT, v['file'])
-            if os.path.exists(dst) and os.path.getsize(dst) > 0 and not os.environ.get('REFETCH'): return k, 'cached'
+            if os.path.exists(dst) and os.path.getsize(dst) > 0 and not os.environ.get('REFETCH') and open(dst, 'rb').read(4) == b'glTF': return k, 'cached'   # a cached 404 body is refetched
             m = re.match(r'turnwater-dev branch (\S+) \((\w+)\): (\S+)', v['src'])
             if m:   # a pipeline thread's own game build on its turnwater-dev branch, pinned to a commit
                 subprocess.run(['git', '-C', ROOT, 'fetch', '-q', 'origin', m.group(1)], check=False)
