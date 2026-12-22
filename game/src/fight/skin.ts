@@ -2,7 +2,7 @@
 // fight.ts only drives the uniforms (uCut dissolve, uRim telegraph, uIce frozen, uGlow night level, uGhost echo dither).
 import * as THREE from 'three';
 export type HollowU = { uCut: { value: number }; uRim: { value: THREE.Color }; uGlow: { value: number }; uIce: { value: number }; uT: { value: number }; uGhost: { value: number } };
-export const COLD = new THREE.Color(0.35, 0.55, 1.0), HOT = new THREE.Color(2.4, 0.75, 0.18), GOLD = new THREE.Color(1.9, 1.25, 0.5);
+export const COLD = new THREE.Color(0.35, 0.55, 1.0), HOT = new THREE.Color(1.7, 0.32, 0.04), GOLD = new THREE.Color(1.9, 1.25, 0.5);
 
 /** the Hollow skin: the body's own normals and silhouette, albedo near black, a fresnel rim, noise dissolve, ice tint, ghost dither */
 export function hollowSkin(root: THREE.Object3D, rim: THREE.Color, ghost = 0): HollowU {
@@ -26,7 +26,7 @@ export function hollowSkin(root: THREE.Object3D, rim: THREE.Color, ghost = 0): H
         if (uGhost > 0.0 && hwH(floor(gl_FragCoord.xyz * vec3(1.0, 1.0, 0.0)) + floor(uT * 30.0)) < uGhost) discard;
         float hwEdge = 1.0 - smoothstep(0.0, 0.06, hwn - (uCut * 1.1 - 0.05));`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec3 hwV = normalize(vViewPosition); float hwR = pow(1.0 - clamp(abs(dot(normalize(vNormal), hwV)), 0.0, 1.0), 2.2);
+        vec3 hwV = normalize(vViewPosition); float hwR = pow(1.0 - clamp(abs(dot(normalize(vNormal), hwV)), 0.0, 1.0), 3.2);   // a thin rim: a wide one filled the body and read as bare skin up close (launch gate 22 Dec)
         float hwF = 0.82 + 0.18 * sin(uT * 23.0 + vHw.y * 9.0);   // they flicker between moments
         totalEmissiveRadiance += (uRim * hwR * 1.3 * hwF + uRim * hwEdge * step(0.01, uCut) * 3.0) * uGlow
           + vec3(0.55, 0.8, 1.0) * uIce * (0.12 + hwR * 0.8) * uGlow;`);   // dimmer: the frost shell (timefx) carries the frozen look

@@ -187,8 +187,15 @@ export class FightChapter {
     const t = this.nearest(4, 1.25)?.root.position ?? this.A.aim?.(this); if (t) { const want = Math.atan2(-(t.x - this.pos.x), -(t.z - this.pos.z)); const d = Math.atan2(Math.sin(want - this.ctl.yaw), Math.cos(want - this.ctl.yaw)); this.ctl.yaw += d * 0.6;
       const L = Math.hypot(t.x - this.pos.x, t.z - this.pos.z); if (L > 1.4) { const k = Math.min(0.7, L - 1.3) / L; this.pos.x += (t.x - this.pos.x) * k; this.pos.z += (t.z - this.pos.z) * k; } }
   }
+  /** who FREEZE takes: a Hollow winding up within 6 m first (the one about to hit you), else the nearest in the aim cone */
+  private freezeTarget() {
+    const d = (o: Unit) => Math.hypot(o.root.position.x - this.pos.x, o.root.position.z - this.pos.z);
+    const close = this.units.filter((o) => o.state === 'windup' && o.frozen <= 0 && d(o) < 6).sort((a, b) => d(a) - d(b))[0];
+    return close ?? this.nearest(30, 0.62, true);
+  }
   freeze() {
-    if (this.done || this.freezeCd > 0 || this.dying >= 0) return; if (this.A.freeze?.(this)) { this.freezeCd = FREEZE_CD; this.freezes++; return; } const t = this.nearest(30, 0.62, true); if (!t) { this.say('NOTHING TO FREEZE', 0.8); return; }
+    if (this.done || this.freezeCd > 0 || this.dying >= 0) return; if (this.A.freeze?.(this)) { this.freezeCd = FREEZE_CD; this.freezes++; return; } /* the Hollow about to hit you comes first (launch gate 22 Dec), then the nearest in the aim cone */
+    const t = this.freezeTarget(); if (!t) { this.say('NOTHING TO FREEZE', 0.8); return; }
     t.frozen = FREEZE_S; this.freezeCd = FREEZE_CD; this.freezes++; if (ARMOURED(t.kind)) { this.clangs = 0; this.hintT = -1; this.slowT = 0; } fx('f_freeze', t.root.position); kick(0.25, 'rgba(150,200,255,.25)');
     if (this.freezes === 1) this.say('FROZEN. HIT IT NOW: IT SHATTERS', 2.2);
   }
@@ -374,7 +381,7 @@ export class FightChapter {
       if (!u.shatter && Math.random() < 0.9) for (let i = 0; i < 5; i++) this.dust.emit(new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.5, p.y + Math.random() * 1.7 * u.root.scale.y, p.z + (Math.random() - 0.5) * 0.5), u.shatter ? new THREE.Color(0.5, 0.75, 1.2) : new THREE.Color(0.5, 0.6, 1.0), u.shatter ? 2.5 : 1);
       if (u.st > end) { u.state = 'dead'; u.root.visible = false; } }
     // the telegraph: rim cold -> ember-hot through the wind-up; a hit flashes white
-    const heat = u.state === 'windup' ? Math.min(1, u.st / K.windup) : 0; u.u.uRim.value.copy(u.tone ?? COLD).lerp(HOT, heat); if (u.hitT < 0.12) u.u.uRim.value.setRGB(4, 4, 4);
+    const heat = u.state === 'windup' ? Math.min(1, u.st / K.windup) : 0; u.u.uRim.value.copy(u.tone ?? COLD).lerp(HOT, heat); if (u.hitT < 0.12) u.u.uRim.value.setRGB(1.4, 1.6, 2.0);
     if (u.frozen > 0 || !live) { if (live && u.frozen <= 0) u.mixer.update(dt); return; }
     // knockback slides
     if (u.vel.lengthSq() > 1e-4) { p.x += u.vel.x * dt; p.z += u.vel.y * dt; u.vel.multiplyScalar(Math.exp(-dt * 7)); }
@@ -503,7 +510,7 @@ export class FightChapter {
     this.el.rewind.style.transform = this.dying >= 0 ? `scale(${1.15 + 0.12 * Math.sin(this.t * 18)})` : '';
     this.el.rewind.style.background = this.dying >= 0 ? 'rgba(200,150,40,.75)' : 'rgba(10,20,28,.45)';
     // who FREEZE will take: a cold ring over that Hollow's head (only while Freeze is ready)
-    const ft = this.freezeCd <= 0 && !this.done ? this.nearest(30, 0.62, true) : null;
+    const ft = this.freezeCd <= 0 && !this.done ? this.freezeTarget() : null;
     if (ft && this.camera) { const v = ft.root.position.clone(); v.y += 2.05 * ft.root.scale.y; v.project(this.camera);
       if (v.z < 1) { this.el.mark.style.display = 'block'; this.el.mark.style.left = `${(v.x + 1) / 2 * innerWidth}px`; this.el.mark.style.top = `${(1 - v.y) / 2 * innerHeight}px`; } else this.el.mark.style.display = 'none'; }
     else this.el.mark.style.display = 'none';
