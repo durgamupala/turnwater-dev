@@ -1,0 +1,254 @@
+{
+ "kettle": {
+  "uid": "ef15300da2f0413f97e6fe3acb7ffaea",
+  "name": "Campers Kettle",
+  "by": "NOMADICX",
+  "user": "Astutsman",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_8k/000-010/ef15300da2f0413f97e6fe3acb7ffaea_8192.glb",
+   "glbs/glbs_4k/000-020/ef15300da2f0413f97e6fe3acb7ffaea_4096.glb",
+   "glbs/glbs_1k/000-047/ef15300da2f0413f97e6fe3acb7ffaea_1024.glb"
+  ],
+  "faces": 82575,
+  "desc": "Raw 3D-Scan of used camping kettle. can't get more photoreal than this, with real fire damage. created with polycam"
+ },
+ "kettle_b": {
+  "uid": "5761be95dcfb46bbaf8e7e87988d20e6",
+  "name": "Kettle",
+  "by": "Scarborough Museums and Galleries",
+  "user": "ScarboroughMuseums",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_1k/000-082/5761be95dcfb46bbaf8e7e87988d20e6_1024.glb"
+  ],
+  "faces": 1399950,
+  "desc": "Iron kettle.  \"Holcroft No.2 - 5 pt\"\nThomas Holcroft & Sons were a Wolverhampton based foundry making domestic hollow ware. During the First World War the company made hand grenades and other cast iro"
+ },
+ "stove": {
+  "uid": "b4923b4dedf54f7ea5ccfc47e4398562",
+  "name": "Anchor Stove",
+  "by": "Znyth Technologies",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_8k/000-014/b4923b4dedf54f7ea5ccfc47e4398562_8192.glb",
+   "glbs/glbs_4k/000-032/b4923b4dedf54f7ea5ccfc47e4398562_4096.glb",
+   "glbs/glbs_1k/000-070/b4923b4dedf54f7ea5ccfc47e4398562_1024.glb"
+  ],
+  "faces": 1567368,
+  "desc": "Anchor Stove, is located in the Padgett Museum in New Albany, IN.\n\nThis item was scanned using a Creaform Go Scan 50."
+ },
+ "stove_star": {
+  "uid": "da4bd868e0c04fc59678391b0128ede8",
+  "name": "\"Star 6\" Cast Iron Stove from Sukeek's Cabin",
+  "by": "Jefferson Patterson Park and Museum",
+  "user": "jefpat",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_4k/000-034/da4bd868e0c04fc59678391b0128ede8_4096.glb",
+   "glbs/glbs_1k/000-074/da4bd868e0c04fc59678391b0128ede8_1024.glb"
+  ],
+  "faces": 283207,
+  "desc": "This \"Star 6\" Cast Iron Stove is a reconstruction of a stove found at the Sukeek's Cabin Site, a late 1800s site at Jefferson Patterson Park and Museum that was"
+ },
+ "telephone": {
+  "uid": "23c09cfea7a84bbdb5dfbd91234aeb8d",
+  "name": "Old Vintage Telephone scan",
+  "by": "R.",
+  "user": "mobius_m",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_8k/000-001/23c09cfea7a84bbdb5dfbd91234aeb8d_8192.glb",
+   "glbs/glbs_4k/000-003/23c09cfea7a84bbdb5dfbd91234aeb8d_4096.glb",
+   "glbs/glbs_1k/000-007/23c09cfea7a84bbdb5dfbd91234aeb8d_1024.glb"
+  ],
+  "faces": 60579,
+  "desc": "This is the scan of old telephone prop"
+ },
+ "table": {
+  "uid": "b52991b3927f4aa79b698de0a63cb3cc",
+  "name": "Wooden Table",
+  "by": "nsmith09",
+  "user": "nsmith09",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_8k/000-008/b52991b3927f4aa79b698de0a63cb3cc_8192.glb",
+   "glbs/glbs_4k/000-015/b52991b3927f4aa79b698de0a63cb3cc_4096.glb",
+   "glbs/glbs_1k/000-036/b52991b3927f4aa79b698de0a63cb3cc_1024.glb"
+  ],
+  "faces": 460644,
+  "desc": ""
+ },
+ "table_b": {
+  "uid": "cd507a4db13d464eb8ced954b6411400",
+  "name": "Wooden Table - 3D scan Quixel Megascans",
+  "by": "Guay0",
+  "user": "Guay0",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_2k/000-013/cd507a4db13d464eb8ced954b6411400_2048.glb",
+   "glbs/glbs_1k/000-041/cd507a4db13d464eb8ced954b6411400_1024.glb"
+  ],
+  "faces": 21852,
+  "desc": "# Testing Megascans Wooden Table\n* Title: Wooden Table\n* Author of the asset: Quixel Megascans\n* Type: 3D scan\n* Resolution: 2K\n\nTo download the asset at a higher resolution and see other download opt"
+ },
+ "cart": {
+  "uid": "9d16272fefb74fc8afb20867b020ccd7",
+  "name": "Wagon",
+  "by": "Jefferson Patterson Park and Museum",
+  "user": "jefpat",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_8k/000-006/9d16272fefb74fc8afb20867b020ccd7_8192.glb",
+   "glbs/glbs_4k/000-013/9d16272fefb74fc8afb20867b020ccd7_4096.glb",
+   "glbs/glbs_1k/000-031/9d16272fefb74fc8afb20867b020ccd7_1024.glb"
+  ],
+  "faces": 299999,
+  "desc": "This wagon was onced used on the Patterson Farm, that now makes up part of the Jefferson Patterson Park and Museum. This wagon was likely used for transporting "
+ },
+ "loco": {
+  "uid": "ce9da6585a3d4ae0b4f7f8a827ba87c7",
+  "name": "1922 Steam locomotive with wooden carriage",
+  "by": "laszlog",
+  "user": "seniowa",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_8k/000-009/ce9da6585a3d4ae0b4f7f8a827ba87c7_8192.glb",
+   "glbs/glbs_4k/000-017/ce9da6585a3d4ae0b4f7f8a827ba87c7_4096.glb",
+   "glbs/glbs_1k/000-041/ce9da6585a3d4ae0b4f7f8a827ba87c7_1024.glb"
+  ],
+  "faces": 950224,
+  "desc": "Steam locomotive with wooden carriage. Originally used by the Hungarian State Railways it was later bought by a sugar refinery in \u00c1cs, Hungary and were in use t"
+ },
+ "quern": {
+  "uid": "5dd8cde3ed094770a92f1552a0b5853d",
+  "name": "Saddle Quern - Rothe House",
+  "by": "Kilkenny3D",
+  "user": "Kilkenny3D",
+  "lic": "CC0",
+  "glb": [
+   "glbs/glbs_8k/000-013/5dd8cde3ed094770a92f1552a0b5853d_8192.glb",
+   "glbs/glbs_4k/000-027/5dd8cde3ed094770a92f1552a0b5853d_4096.glb",
+   "glbs/glbs_1k/000-061/5dd8cde3ed094770a92f1552a0b5853d_1024.glb"
+  ],
+  "faces": 400000,
+  "desc": "A saddle quern comprises a flat or dished slab of stone and a hand-held upper stone which is rubbed to and fro across it.  This example is from the Rothe House "
+ },
+ "clay_pot": {
+  "uid": "cb526b7ea56e43e5b93093967726ec7f",
+  "name": "Clay vessel",
+  "by": "Virtual Museums of Ma\u0142opolska",
+  "user": "WirtualneMuzeaMalopolski",
+  "lic": "CC0",
+  "glb": [
+   "glbs/glbs_4k/000-033/cb526b7ea56e43e5b93093967726ec7f_4096.glb",
+   "glbs/glbs_1k/000-072/cb526b7ea56e43e5b93093967726ec7f_1024.glb"
+  ],
+  "faces": 45000,
+  "desc": "ID no.: MAK/832\n\nArchaeological Museum in Krak\u00f3w\n\nhttps://muzea.malopolska.pl/en/objects-list/1477\n\nDigitalisation: RDW MIC, Virtual Ma\u0142opolska project"
+ },
+ "chest": {
+  "uid": "f2207fcadad147b7b9de348f7baa19ef",
+  "name": "Wooden chest with hinged lid",
+  "by": "The Hunt Museum",
+  "user": "TheHuntMuseum",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_4k/000-020/f2207fcadad147b7b9de348f7baa19ef_4096.glb",
+   "glbs/glbs_1k/000-048/f2207fcadad147b7b9de348f7baa19ef_1024.glb"
+  ],
+  "faces": 300000,
+  "desc": "Culture: Possibly American. | Material: Wood; [Leather](https://www.getty.edu/vow/AATFullDisplay?find=leather&logic=AND&note=&english=N&prev_page=1&subjectid=30"
+ },
+ "anvil": {
+  "uid": "709ee604d04545d8ab867c1e3f427bf6",
+  "name": "Old Anvil",
+  "by": "pomiary.inzynierskie",
+  "user": "pomiary.inzynierskie",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_4k/000-009/709ee604d04545d8ab867c1e3f427bf6_4096.glb",
+   "glbs/glbs_1k/000-022/709ee604d04545d8ab867c1e3f427bf6_1024.glb"
+  ],
+  "faces": 199962,
+  "desc": "Created in RealityCapture by Capturing Reality from 141 images in 00h:38m:10s."
+ },
+ "basket": {
+  "uid": "dc3d8c07769e4226833cbd01a2936939",
+  "name": "Basket",
+  "by": "Santa Cruz Museum of Art and History",
+  "user": "santacruzmah",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_4k/000-034/dc3d8c07769e4226833cbd01a2936939_4096.glb",
+   "glbs/glbs_1k/000-074/dc3d8c07769e4226833cbd01a2936939_1024.glb"
+  ],
+  "faces": 500000,
+  "desc": "Basket made by unknown Chinese gardener for Mrs. Eliza Boston, circa 1870."
+ },
+ "sofa": {
+  "uid": "254450da79ef49b99330ba18e95761bb",
+  "name": "Sofa",
+  "by": "armtovmas",
+  "user": "armtovmas",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_8k/000-001/254450da79ef49b99330ba18e95761bb_8192.glb",
+   "glbs/glbs_4k/000-003/254450da79ef49b99330ba18e95761bb_4096.glb",
+   "glbs/glbs_1k/000-007/254450da79ef49b99330ba18e95761bb_1024.glb"
+  ],
+  "faces": 924624,
+  "desc": "Created in RealityCapture by Capturing Reality from 330 images in 00h:55m:05s."
+ },
+ "washer": {
+  "uid": "af28fa9ff98f445f9a43148a054bb960",
+  "name": "RandomLab 021 Abandoned Washing Machine",
+  "by": "rajatonvimma",
+  "user": "randomdoctors",
+  "lic": "CC-BY",
+  "glb": [
+   "glbs/glbs_8k/000-014/af28fa9ff98f445f9a43148a054bb960_8192.glb",
+   "glbs/glbs_4k/000-031/af28fa9ff98f445f9a43148a054bb960_4096.glb",
+   "glbs/glbs_1k/000-069/af28fa9ff98f445f9a43148a054bb960_1024.glb"
+  ],
+  "faces": 229546,
+  "desc": "RandomLab 021 Abandoned Washing Machine /// Kyl\u00e4saari Helsinki\nrandom video: https://www.instagram.com/p/CNVGw3dFdB1/?utm_source=ig_web_button_share_sheet\npax p"
+ },
+ "stove2": {
+  "uid": "d6f71784449f4b1aa871d33842937701",
+  "name": "Workshop Stove",
+  "by": "KarlP",
+  "lic": "CC Attribution",
+  "glb": [
+   "glbs/glbs_4k/000-018/d6f71784449f4b1aa871d33842937701_4096.glb",
+   "glbs/glbs_1k/000-043/d6f71784449f4b1aa871d33842937701_1024.glb"
+  ],
+  "faces": 99986,
+  "desc": "Test auto capture using Reality Scan app on Android phone."
+ },
+ "jug": {
+  "uid": "90c72bb00e0341d4a8e5c2555f77e448",
+  "name": "Pottery Jug",
+  "by": "The Hunt Museum",
+  "lic": "CC0",
+  "glb": [
+   "glbs/glbs_4k/000-030/90c72bb00e0341d4a8e5c2555f77e448_4096.glb",
+   "glbs/glbs_1k/000-066/90c72bb00e0341d4a8e5c2555f77e448_1024.glb"
+  ],
+  "faces": 195556,
+  "desc": "Culture: [Medieval](http://n2t.net/ark:/99152/p0gjgrsxwzx) Material: Ceramic. Accession No: HCM 258. Current Location: [The Hunt Museum](https://www.huntmuseum."
+ },
+ "oldclock": {
+  "uid": "f5f6785f33234709bc297ee27725d5d0",
+  "name": "Pocket watch",
+  "by": "Virtual Museums of Ma\u0142opolska",
+  "lic": "CC0 Public Domain",
+  "glb": [
+   "glbs/glbs_8k/000-016/f5f6785f33234709bc297ee27725d5d0_8192.glb",
+   "glbs/glbs_4k/000-036/f5f6785f33234709bc297ee27725d5d0_4096.glb",
+   "glbs/glbs_1k/000-077/f5f6785f33234709bc297ee27725d5d0_1024.glb"
+  ],
+  "faces": 300612,
+  "desc": "Jean-Antoine L\u00e9pine (1720\u20131814)\n\nearly 19th century, Paris\n\nJagiellonian University Museum Collegium Maius\n\nInventory number: 1726; 1439/V\n\nhttps://muzea.malopolska.pl/en/objects-list/2742"
+ }
+}
