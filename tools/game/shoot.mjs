@@ -1,9 +1,9 @@
 // persistent phone page: node shoot.mjs PORT  ; POST js -> runs in page, returns JSON; GET /shot?path= -> screenshot
 import { createRequire } from 'module'; import http from 'http';
 const { chromium } = createRequire('/home/user/turnwater-dev/game/x.js')('playwright');
-const [port, url, w = '390', h = '844'] = process.argv.slice(2);
+const [port, url, w = '390', h = '844', dsf = '1'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 }); const logs = [];
+const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dsf }); const logs = [];
 p.on('pageerror', (e) => logs.push('ERR ' + e.message)); p.on('console', (m) => { if (/error|warn/.test(m.type())) logs.push(m.type() + ' ' + m.text().slice(0, 300)); });
 const init = async () => { await p.goto(url); };
 http.createServer((q, r) => { let s = ''; q.on('data', (d) => s += d); q.on('end', async () => { const t = Date.now(); try { let o;
