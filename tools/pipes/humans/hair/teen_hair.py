@@ -126,7 +126,19 @@ hm.materials.clear(); hm.materials.append(mat)
 # tone (COLOR_0 multiply, linear): TONE<1 darkens the light-brown scan hair toward dark brown
 col=hm.color_attributes.get('Color')
 if col is not None:
-  cc=np.array([d.color[:] for d in col.data]).reshape(-1,4); cc[:,:3]*=E('TONE','1.0'); col.data.foreach_set('color',cc.ravel())
+  cc=np.array([d.color[:] for d in col.data]).reshape(-1,4); cc[:,:3]*=E('TONE','1.0')
+  if E('LEVEL','0')>0:
+    # t5: hair lighter grey-brown in places with near-black slabs, colour swinging as she turns -> even the texel lum per loop
+    # toward the hair median (linear gain, smoothed over welded positions), the multiply can only darken so TONE is the headroom
+    huv=np.array([d.uv[:] for d in hm.uv_layers.active.data]); hvi=np.array([l.vertex_index for l in hm.loops])
+    ll=Lp[np.clip((huv[:,1]*H).astype(int),0,H-1),np.clip((huv[:,0]*W).astype(int),0,W-1)]
+    lv_=np.zeros(len(hm.vertices)); n_=np.zeros(len(hm.vertices)); np.add.at(lv_,hvi,ll); np.add.at(n_,hvi,1); lv_/=np.maximum(n_,1)
+    hed=np.array([e.vertices[:] for e in hm.edges])
+    for _ in range(int(E('LEVSM','3'))):
+      a_=lv_.copy(); m_=np.ones_like(lv_); np.add.at(a_,hed[:,0],lv_[hed[:,1]]); np.add.at(a_,hed[:,1],lv_[hed[:,0]]); np.add.at(m_,hed[:,0],1); np.add.at(m_,hed[:,1],1); lv_=a_/m_
+    med=np.median(lv_); g_=np.clip((med/np.maximum(lv_,1e-3))**2.2,E('LEVMIN','0.45'),1.0/max(E('TONE','1.0'),1e-3))
+    cc[:,:3]*=g_[hvi][:,None]*E('LEVEL','1'); cc[:,:3]=np.minimum(cc[:,:3],1.0); print('LEVEL median lum',round(float(med),3),'gain p10/50/90',np.percentile(g_,[10,50,90]).round(2))
+  col.data.foreach_set('color',cc.ravel())
 for p in hm.polygons: p.use_smooth=True
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=ho; ho.select_set(True)
 try: bpy.ops.mesh.customdata_custom_splitnormals_clear()
