@@ -20,7 +20,7 @@ cam.far = 3000; cam.updateProjectionMatrix(); s.add(ground(new THREE.TextureLoad
 dawn(st, V(0, 0, 220)); cine.grade.exposure = 1.4; { const L = st.sun, sc = L.shadow.camera; sc.left = -210; sc.right = 210; sc.top = 130; sc.bottom = -130; sc.updateProjectionMatrix(); L.shadow.mapSize.setScalar(2048); L.shadow.bias = -0.0008; } const land = country(on); s.add(land.group);
 const puffs = new Puffs(1500, 1500); s.add(puffs.group);
 const FROM_SET = new Set<Site>(Object.values(FROM)), S = load(), fresh = caught().map((c) => FROM[c]).filter(Boolean); const queue: Site[] = []; const sites = new Map<Site, THREE.Object3D>();
-for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town') queue.push(k); else S.built.push(k); }
+for (const k of ['town', 'wall'] as Site[]) if (!S.built.includes(k)) { if (k === 'town' && !q.has('day') /* you woke up in it this morning */) queue.push(k); else S.built.push(k); }
 overnight(S); for (const k of S.fresh ?? []) if (!queue.includes(k)) queue.push(k); S.fresh = [];
 for (const k of fresh) if (!S.built.includes(k) && !queue.includes(k)) queue.push(k);
 if (!fresh.length && !S.built.some((b) => FROM_SET.has(b)) && !queue.some((b) => FROM_SET.has(b))) queue.push('rail');

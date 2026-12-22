@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Body, Nav } from './body';
 import { AIR, Cine, GRADE, hookAir, installAir, paintSky, Puffs, type SkyLook } from './cine';
+import { DAWN } from './fields';
 import { Garden } from './garden';
 import { at, FLOOR, Home, type Use } from './home';
 import { HouseSound } from './housesound';
@@ -21,7 +22,8 @@ const sun = new THREE.DirectionalLight(0xffffff, 3), fill = new THREE.Hemisphere
 // ---------- the light of the day ----------
 interface Mood { dir: THREE.Vector3; sunC: THREE.Color; sunK: number; sky: Omit<SkyLook, 'sun'>; cool: THREE.Color; warm: THREE.Color; haze: number; env: number; inK: number; amb: THREE.Color; out: number; in: number; dusk: number }
 const MOOD: Record<'morning' | 'evening', Mood> = {
-  morning: { dir: V(-0.50, 0.42, -0.76).normalize(), sunC: C(1.0, 0.80, 0.56), sunK: 6.2, sky: { zenith: C(0.10, 0.23, 0.50), mid: C(0.26, 0.44, 0.68), low: C(0.72, 0.74, 0.72), glow: C(1.1, 0.72, 0.38), disc: C(70, 52, 32), cloudLit: C(1.5, 1.22, 0.95), cloudDark: C(0.34, 0.40, 0.50), cover: 0.50, seed: 7.7, scale: 0.8, ground: C(0.16, 0.17, 0.11) }, cool: C(0.36, 0.47, 0.58), warm: C(0.70, 0.46, 0.25), haze: 0.0016, env: 0.85, inK: 1.9, amb: C(0.20, 0.19, 0.165), out: 0.80, in: 1.5, dusk: 0 },
+  /* the sun comes up over the fields to the north, in at the kitchen window: the same sunrise the battle is fought under */
+  morning: { dir: V(0.38, 0.25, 0.89).normalize(), sunC: C(1.0, 0.66, 0.40), sunK: 6.2, sky: DAWN.sky, cool: DAWN.cool, warm: DAWN.warm, haze: 0.0015, env: 0.85, inK: 2.2, amb: C(0.20, 0.18, 0.15), out: 1.0, in: 1.6, dusk: 0 },
   evening: { dir: V(0.80, 0.115, -0.46).normalize(), sunC: C(1.0, 0.46, 0.18), sunK: 4.2, sky: { zenith: C(0.030, 0.060, 0.17), mid: C(0.11, 0.13, 0.25), low: C(0.62, 0.32, 0.20), glow: C(1.5, 0.52, 0.16), disc: C(60, 24, 8), cloudLit: C(1.5, 0.60, 0.30), cloudDark: C(0.085, 0.085, 0.15), cover: 0.50, seed: 3.1, scale: 0.8, ground: C(0.055, 0.05, 0.045) }, cool: C(0.13, 0.14, 0.22), warm: C(0.75, 0.32, 0.13), haze: 0.0018, env: 0.75, inK: 1.5, amb: C(0.05, 0.042, 0.04), out: 1.6, in: 2.1, dusk: 1 },
 };
 let mood = MOOD.morning, skyTex: THREE.Texture | null = null; const lit = V();

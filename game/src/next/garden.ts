@@ -6,7 +6,9 @@ import type { HouseSound } from './housesound';
 import { DOOR } from './house';
 import { MeshBVH } from 'three-mesh-bvh';
 import { box, cyl, join, part, solid } from './geo';
-import { groundAt, LANE_Z, PAD, scan, track, TRACK_L } from './place';
+import { country } from './fields';
+import { groundAt, LANE_Z, PAD, railDist, roadDist, scan, track, TRACK_L } from './place';
+import { load as saved, type Site } from './worldsave';
 import { build, HOME } from './town';
 
 /* Outside your door: the path to the lane, a fence, trees and shrubs, a lamp, and the town beyond. */
@@ -23,12 +25,14 @@ function railway() {
   for (const s of [-1, 1]) { const z = s < 0 ? z0 - 2.2 : z1 + 2.2, y = groundAt(6.5, z); for (let i = 0; i < 6; i++) g.push(part(box(2.2, 0.2 * (6 - i), 0.42), 0x8d877c, { p: [6.8, y + 0.1 * (6 - i), z + s * (i - 4.5) * 0.4] })); } const me = new THREE.Mesh(join(g), solid({ rough: 0.8, metal: 0.05, wear: 0.4 })); me.castShadow = me.receiveShadow = true; o.add(me); return o;
 }
 export class Garden {
-  root = new THREE.Group(); private bvh: MeshBVH[] = [];
+  root = new THREE.Group(); private land?: ReturnType<typeof country>; private bvh: MeshBVH[] = [];
   /** the town and the hangars stop you: rays against the very walls that are drawn */
   private solids(nav: Nav) { this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && o.parent?.parent === this.root && m.geometry.getAttribute('position').count < 400000 && !/ballast/.test(m.name)) { const g = m.geometry; this.bvh.push(new MeshBVH(g)); } }); void nav; }
   hit(a: THREE.Vector3, dx: number, dz: number, r: number) { const L = Math.hypot(dx, dz); if (L < 1e-6) return false; const ray = new THREE.Ray(a.clone(), V(dx / L, 0, dz / L)); for (const b of this.bvh) { const h = b.raycastFirst(ray, THREE.DoubleSide); if (h && h.distance < r) return true; } return false; }
   async load(tl: THREE.TextureLoader, nav: Nav) {
-    const r = this.root, R = seeded(5); for (const k of ['town', 'airfield'] as const) r.add(build(k)); r.add(railway()); this.solids(nav);
+    const r = this.root, R = seeded(5); /* what stands in your town is what you have won and built: the same save the town page and the battle read. The railway here is the real one, so the plain one is left out */
+    for (const k of new Set<Site>(['town', 'wall', 'airfield', ...saved().built])) if (k !== 'rail') r.add(build(k)); r.add(railway()); this.solids(nav);
+    this.land = country(groundAt, (x, z) => roadDist(x, z) < 6 || railDist(x, z) < 6 || (x > PAD.x0 - 3 && x < PAD.x1 + 3 && z > PAD.z0 - 3 && z < PAD.z1 + 3), false); r.add(this.land.group);
     // stone flags from the step to the lane
     { const g: THREE.BufferGeometry[] = []; void g; const m = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/cobble_d'), normalMap: scan(tl, 'next/home/cobble_n', false), roughness: 0.92, color: 0xa29c92 }); hookAir(m); const x0 = HOME.x + DOOR.x, z0 = HOME.z - 5.6, z1 = LANE_Z + 3.4, n = 24, P: number[] = [], U: number[] = [], I: number[] = []; for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; for (const s of [-0.75, -0.25, 0.25, 0.75]) { P.push(x0 + s + Math.sin(z * 0.9) * 0.05, groundAt(x0 + s, z) + 0.035, z); U.push(s / 1.6, z / 1.6); } } for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const me = new THREE.Mesh(q, m); me.receiveShadow = true; r.add(me); m.side = THREE.DoubleSide; }
     // a weathered paling fence with a gap at the path and one for the car and the horse
@@ -43,5 +47,5 @@ export class Garden {
   }
   uses(_me: Body, _home: Home, _snd: HouseSound): Use[] { return []; }
   next(_h: Home): string | null { return null; }
-  update(_dt: number, _me: Body) { /* wind lives in the grass */ }
+  update(dt: number, _me: Body) { this.land?.update(dt); /* wind lives in the grass */ }
 }
