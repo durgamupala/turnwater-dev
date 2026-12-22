@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { seeded } from './cine';
 import { airshipGeo, box, cyl, gunGeo, join, part, solid, towerGeo } from './geo';
+import { gable, groundMat } from './fields';
 import { groundY } from './stage';
 import type { Site } from './worldsave';
 
@@ -19,21 +20,23 @@ export function ground(tl: THREE.TextureLoader) {
   for (let j = 0; j <= nz; j++) { const t = j / nz, z = 36 + 620 * Math.pow(t, 1.5); for (let i = 0; i <= nx; i++) { const s = i / nx * 2 - 1, x = Math.sign(s) * (Math.abs(s) * 120 + Math.pow(Math.abs(s), 3) * 380); const y = hC(x, z); P.push(x, y, z); U.push(x / 9, z / 9); const town = 1 - ss(60, 200, Math.hypot(x * 0.8, z - 170)); const k = 0.75 + 0.5 * fb(x * 0.05, z * 0.05) - town * 0.25; C.push(k, k * 0.97, k * 0.92); } }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
-  const tx = (f: string, srgb = true) => { const t = tl.load('tex/pbr/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const m = new THREE.MeshStandardMaterial({ map: tx('burned_ground_01_d'), normalMap: tx('burned_ground_01_n', false), vertexColors: true, roughness: 0.95, color: 0x9a948c });
+  const m = groundMat(tl);
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; return mesh;
 }
 
 // ---------- what gets built ----------
-export const BRICK = solid({ rough: 0.9, metal: 0, brick: 1.4, wear: 0.7, emit: new THREE.Color(3.4, 1.9, 0.8) }), STEELM = solid({ rough: 0.45, metal: 0.7, wear: 0.4, panel: 1.6, emit: new THREE.Color(4, 2.1, 0.8) }), STONE = solid({ rough: 0.95, metal: 0, brick: 2.6, wear: 0.9 });
+export const BRICK = solid({ rough: 0.9, metal: 0, brick: 0.42, wear: 0.7, emit: new THREE.Color(3.4, 1.9, 0.8) }), STEELM = solid({ rough: 0.45, metal: 0.7, wear: 0.4, panel: 1.6, emit: new THREE.Color(4, 2.1, 0.8) }), STONE = solid({ rough: 0.95, metal: 0, brick: 2.6, wear: 0.9 });
 type G = THREE.BufferGeometry;
 export const on = (x: number, z: number) => hC(x, z);
+/** a town house: plaster or brick, a pitched roof with eaves, sills, a door, sometimes a wing and a timber frame */
 function house(g: G[], x: number, z: number, w: number, d: number, h: number, yaw: number, R: () => number) {
-  const y = on(x, z) - 0.4, c = R() < 0.5 ? 0x8a6a52 : R() < 0.5 ? 0x9a8d7a : 0x6f5a4a, roof = R() < 0.6 ? 0x3a2a24 : 0x2c3034, cs = Math.cos(yaw), sn = Math.sin(yaw), P = (a: number, b: number, e: number): [number, number, number] => [x + a * cs + e * sn, y + b, z - a * sn + e * cs];
-  g.push(part(box(w, h, d), c, { p: P(0, h / 2, 0), r: [0, yaw, 0] }));
-  const rf = new THREE.CylinderGeometry(0.01, Math.hypot(w, d) / 2 * 1.02, h * 0.5, 4, 1); rf.rotateY(Math.PI / 4); rf.scale(w / Math.hypot(w, d) * 1.41, 1, d / Math.hypot(w, d) * 1.41); g.push(part(rf, roof, { p: P(0, h + h * 0.25, 0), r: [0, yaw, 0] }));
-  for (let f = 0; f < Math.floor(h / 3.2); f++) for (const sd of [-1, 1]) for (let i = 0; i < Math.max(1, Math.floor(w / 3)); i++) { const u = (i + 0.5) / Math.max(1, Math.floor(w / 3)) - 0.5; const lit = R() < 0.45; g.push(part(new THREE.PlaneGeometry(0.9, 1.3), lit ? 0xffc27a : 0x1a1e24, { p: P(u * w, 1.8 + f * 3.2, sd * (d / 2 + 0.05)), r: [0, yaw + (sd < 0 ? Math.PI : 0), 0], emit: lit ? 0.35 + R() * 0.5 : 0 })); }
-  if (R() < 0.4) g.push(part(box(0.7, 2.2, 0.7), 0x2a2522, { p: P(w * 0.25, h + h * 0.35, d * 0.15), r: [0, yaw, 0] }));
+  const y = on(x, z) - 0.4, r = R(), wall = new THREE.Color(r < 0.4 ? 0xb9a88c : r < 0.7 ? 0x8a6a58 : 0x9c9384).multiplyScalar(0.8 + R() * 0.3), roof = new THREE.Color(R() < 0.62 ? 0x6b4536 : 0x4a4d52).multiplyScalar(0.75 + R() * 0.4), wood = 0x3a2a1e, cs = Math.cos(yaw), sn = Math.sin(yaw), P = (a: number, b: number, e: number): [number, number, number] => [x + a * cs + e * sn, y + b, z - a * sn + e * cs], rh = d * (0.42 + R() * 0.18), rot: [number, number, number] = [0, yaw, 0];
+  g.push(part(box(w, h, d), wall, { p: P(0, h / 2, 0), r: rot }), part(gable(w, rh, d), roof, { p: P(0, h, 0), r: rot }), part(box(w + 0.25, 0.7, d + 0.25), 0x5d564c, { p: P(0, 0.35, 0), r: rot }));
+  if (R() < 0.4) { const ww = w * 0.45, wd = d * 0.6, wh = h * 0.7; g.push(part(box(ww, wh, wd), wall, { p: P(w * 0.2, wh / 2, d / 2 + wd / 2 - 0.1), r: rot }), part(gable(wd, wd * 0.3, ww, 0.3), roof, { p: P(w * 0.2, wh, d / 2 + wd / 2 - 0.1), r: [0, yaw + Math.PI / 2, 0] })); }
+  const n = Math.max(1, Math.floor(w / 2.6)), fl = Math.max(1, Math.floor(h / 3)), timber = r < 0.4;
+  for (let f = 0; f < fl; f++) for (const sd of [-1, 1]) { const Z = sd * (d / 2 + 0.05), ry = yaw + (sd < 0 ? Math.PI : 0); if (timber) g.push(part(box(w + 0.1, 0.2, 0.12), wood, { p: P(0, 0.75 + f * 3, Z), r: rot }));
+    for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * w, lit = R() < 0.4; if (f === 0 && sd > 0 && i === (n >> 1)) { g.push(part(box(1.1, 2.1, 0.14), wood, { p: P(a, 1.5, Z), r: rot })); continue; } g.push(part(box(1.15, 1.5, 0.1), timber ? wood : 0xcabfa8, { p: P(a, 2.2 + f * 3, Z), r: rot }), part(new THREE.PlaneGeometry(0.85, 1.2), lit ? 0xffc27a : 0x151a22, { p: P(a, 2.2 + f * 3, Z + sd * 0.07), r: [0, ry, 0], emit: lit ? 0.35 + R() * 0.5 : 0 })); } }
+  const cx = w * (R() < 0.5 ? 0.3 : -0.3); g.push(part(box(0.8, rh * 0.75 + 1.2, 0.8), 0x6a4a3a, { p: P(cx, h + rh * 0.62 + 0.4, d * 0.12), r: rot }), part(box(1.0, 0.2, 1.0), 0x3a322c, { p: P(cx, h + rh + 1.0, d * 0.12), r: rot }));
 }
 export function build(k: Site): THREE.Object3D {
   const o = new THREE.Group(), R = seeded(k.length * 31 + 7), g: G[] = [], st: G[] = [];

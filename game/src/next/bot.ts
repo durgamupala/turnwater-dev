@@ -38,10 +38,10 @@ export function table(n = 10) {
 }
 
 /** the first battles: tap the danger, tap where it goes. skill = how quickly it reacts and how well it hits; mash = taps anywhere */
-export function playSimple(skill: number, seed: number, o: { mash?: boolean; teach?: boolean; easy?: boolean; stacks?: boolean; plan?: Plan } = {}): Result {
+export function playSimple(skill: number, seed: number, o: { mash?: boolean; teach?: boolean; easy?: boolean; stacks?: boolean; plan?: Plan; perks?: Sim['perks']; might?: number } = {}): Result {
   let s = seed * 7919 + 17; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const cam = new THREE.PerspectiveCamera(57, 390 / 844, 0.5, 2400); cam.position.set(0, 31, 50); cam.lookAt(0, 15.2, -50); cam.updateMatrixWorld();
-  const w = world(cam, () => ({ w: 390, h: 844 }), R), S = new Sim(w, o.teach ?? false, o.easy ?? false, o.stacks ?? false, true), dt = 1 / 30, log: string[] = []; if (o.plan) { arm(S, o.plan); S.gate = o.plan.gate; S.hold = 0.1; } let wait = 1, first = -1, el = 0; const sd = 6 + (1 - skill) * 40, N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()) * sd, lag = () => 0.3 + (1 - skill) * 1.5 * (0.5 + R());
+  const w = world(cam, () => ({ w: 390, h: 844 }), R), S = new Sim(w, o.teach ?? false, o.easy ?? false, o.stacks ?? false, true), dt = 1 / 30, log: string[] = []; if (o.plan) { arm(S, o.plan); S.gate = o.plan.gate; S.hold = 0.1; S.perks = o.perks ?? {}; S.mercy = o.might ?? 1; } let wait = 1, first = -1, el = 0; const sd = 6 + (1 - skill) * 40, N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()) * sd, lag = () => 0.3 + (1 - skill) * 1.5 * (0.5 + R());
   while (!S.over && el < 240) {
     el += dt; S.step(dt); for (const e of S.events.splice(0)) { if (e.k === 'pane' && first < 0) first = S.t; if (e.k === 'call') log.push(`${S.t.toFixed(1)} ${e.text}`); if (e.k === 'gate') log.push(`${S.t.toFixed(1)} gate ${e.hp.toFixed(2)}`); }
     if ((wait -= dt) > 0) continue; if (o.mash) { wait = 0.12 + R() * 0.25; if (S.down(R() * 390, 100 + R() * 700)) S.up(); continue; }

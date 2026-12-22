@@ -171,5 +171,5 @@ export function load(): Saved { try { return JSON.parse(localStorage.getItem('tw
 export function save(s: Saved) { try { localStorage.setItem('tw.rival', JSON.stringify(s)); } catch { /* private mode: rounds still play */ } }
 
 /** the campaign: whose attack comes next. Ordered by how often the tapping robot of middling skill wins it, easiest first */
-const ORDER = ['First strike', 'Contrails', 'March', 'Guns and battalions', 'Pincer', 'Crossfire', 'Rail and boot', 'Iron column', 'Falling tower', 'Sky falls', 'Hammer and anvil', 'Airship siege', 'Unstoppable', 'Feint', 'Human wave', 'Last stand'];
+const ORDER = ['First strike', 'Contrails', 'March', 'Guns and battalions', 'Crossfire', 'Rail and boot', 'Iron column', 'Falling tower', 'Unstoppable', 'Hammer and anvil', 'Feint', 'Sky falls', 'Human wave', 'Pincer', 'Airship siege', 'Last stand'];
 export const ROUNDS: { rival: Rival; plan: Plan }[] = ORDER.map((n) => { for (const rival of RIVALS_TAP) { const plan = rival.plans.find((p) => p.name === n); if (plan) return { rival, plan }; } throw new Error('no plan ' + n); });
