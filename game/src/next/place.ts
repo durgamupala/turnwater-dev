@@ -16,6 +16,14 @@ export const ROADS: [number, number][][] = [
 const seg = (x: number, z: number, a: [number, number], b: [number, number]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 export const roadDist = (x: number, z: number) => { let d = 1e9; for (const r of ROADS) for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const e = seg(x, z, a, b); if (e < d) d = e; } return d; };
 
+/** the railway: one loop, up the town's rail corridor, round the north fields, down the west side and back through the pass */
+const LOOP = new THREE.CatmullRomCurve3(([[2, 190], [2, 245], [2, 300], [0, 362], [-14, 420], [-55, 455], [-108, 446], [-150, 405], [-172, 340], [-178, 260], [-170, 175], [-146, 105], [-104, 68], [-56, 59], [-20, 74], [-1, 118]] as [number, number][]).map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+export const TRACK_L = LOOP.getLength(); const TN = Math.round(TRACK_L), TP = LOOP.getSpacedPoints(TN).slice(0, TN), TY = new Float32Array(TN);
+{ const raw = TP.map((p) => hC(p.x, p.z)); let a = raw; for (let r = 0; r < 3; r++) a = a.map((_, i) => { let s = 0; for (let k = -22; k <= 22; k++) s += a[(i + k + TN) % TN]; return s / 45; }); a.forEach((v, i) => { TY[i] = v + 0.15; }); }
+/** a point on the rails, s metres along: y is the top of the rail */
+export function track(s: number, out = new THREE.Vector3()) { const u = ((s / TRACK_L * TN) % TN + TN) % TN, i = Math.floor(u), f = u - i, a = TP[i], b = TP[(i + 1) % TN]; return out.set(a.x + (b.x - a.x) * f, TY[i] + (TY[(i + 1) % TN] - TY[i]) * f + 0.52, a.z + (b.z - a.z) * f); }
+const railNear = (x: number, z: number): [number, number] => { let d = 1e9, k = 0; for (let i = 0; i < TN; i += 2) { const e = (TP[i].x - x) ** 2 + (TP[i].z - z) ** 2; if (e < d) { d = e; k = i; } } return [Math.sqrt(d), TY[k]]; };
+
 export const H = new Float32Array(NX * NZ), MASK = new Uint8Array(NX * NZ * 4);
 export let padY = 0;
 (() => {
@@ -25,11 +33,11 @@ export let padY = 0;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let s = 0, n = 0; for (let k = -R; k <= R; k++) { const q = Math.min(NZ - 1, Math.max(0, j + k)); s += tmp[q * NX + i]; n++; } B[j * NX + i] = s / n; }
   padY = B[Math.round((HOME.z - Z0) / STEP) * NX + Math.round((HOME.x - X0) / STEP)];
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const x = X0 + i * STEP, z = Z0 + j * STEP, o = j * NX + i, d = roadDist(x, z), rl = Math.abs(x);
-    H[o] += (B[o] - H[o]) * Math.max(1 - ss(4, 11, d), 1 - ss(5, 12, rl));
+    const x = X0 + i * STEP, z = Z0 + j * STEP, o = j * NX + i, d = roadDist(x, z), [rl, ry] = railNear(x, z);
+    H[o] += (B[o] - H[o]) * (1 - ss(4, 11, d)); H[o] += (ry - H[o]) * (1 - ss(3.2, 11, rl));
     const px = Math.max(PAD.x0 - x, x - PAD.x1, 0), pz = Math.max(PAD.z0 - z, z - PAD.z1, 0); H[o] += (padY - H[o]) * (1 - ss(0, 14, Math.hypot(px, pz)));
     const town = 1 - ss(80, 104, Math.hypot(x / 1.25, z - 168)), field = Math.hypot(px, pz) < 5 ? 0 : 1;
-    MASK[o * 4] = 255 * Math.min(1, d / 16); MASK[o * 4 + 1] = 255 * Math.max(town * field, 1 - ss(4, 7, rl)); MASK[o * 4 + 2] = 255 * (1 - ss(0, 6, Math.hypot(px, pz))); MASK[o * 4 + 3] = 255;
+    MASK[o * 4] = 255 * Math.min(1, d / 16); MASK[o * 4 + 1] = 255 * Math.max(town * field, 1 - ss(2, 4, rl)); MASK[o * 4 + 2] = 255 * (1 - ss(0, 6, Math.hypot(px, pz))); MASK[o * 4 + 3] = 255;
   }
 })();
 /** height on the very triangles that are drawn */
@@ -61,7 +69,10 @@ export function land(tl: THREE.TextureLoader) {
           vec3 c = mix(gr, p * vec3(0.66, 0.62, 0.55), worn); c = mix(c, rd, gRoad); gRoad = max(gRoad, worn); diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 a = mix(texture2D(tGn, vWp.xz / 2.6).xyz, texture2D(tPn, vWp.xz / 2.4).xyz, gRoad) * 2.0 - 1.0; vec3 wn = normalize(normalize(vWn) + vec3(a.x, 0.0, -a.y) * 0.8); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`); };
-  m.customProgramCacheKey = () => 'land'; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; return mesh;
+  m.customProgramCacheKey = () => 'land'; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true;
+  // the country beyond, coarse, for the train and the plane to look at
+  { const S = 26, n = 120, p2: number[] = [], i2: number[] = [], cx = -n * S / 2, cz = 260 - n * S / 2, far = (x: number, z: number) => { const e = Math.max(X0 - x, x + X0, Z0 - z, z - (Z0 + (NZ - 1) * STEP)); return e < 0 ? groundAt(x, z) - 1.2 : hC(Math.max(-900, Math.min(900, x)), z) - (e < S ? 0.8 : 0); }; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = cx + i * S, z = cz + j * S; p2.push(x, far(x, z), z); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + i * S, z = cz + j * S; if (x > X0 + S && x + S < -X0 - S && z > Z0 + S && z + S < Z0 + (NZ - 1) * STEP - S) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; i2.push(a, c, b, b, c, c + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); q.setIndex(i2); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); mesh.add(o); }
+  return mesh;
 }
 
 /** grass that stands up around you: one patch of tufts that wraps with the camera, rooted in the height grid and thinned by roads, floors and trodden ground */
@@ -83,6 +94,9 @@ export class Tufts {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTc;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTc;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.0;'); };
     m.customProgramCacheKey = () => 'tufts'; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
   }
+  private n = 0;
+  /** fewer when you only see them through a window or from the air */
+  thin(k: number) { const g = this.mesh.geometry as THREE.InstancedBufferGeometry; this.n ||= g.instanceCount; g.instanceCount = Math.round(this.n * k); }
   update(cam: THREE.Vector3, t: number) { this.u.uC.value.copy(cam); this.u.uT.value = t; }
 }
 export { hookAir };
