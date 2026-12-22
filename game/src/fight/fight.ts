@@ -190,8 +190,11 @@ export class FightChapter {
   /** who FREEZE takes: a Hollow winding up within 6 m first (the one about to hit you), else the nearest in the aim cone */
   private freezeTarget() {
     const d = (o: Unit) => Math.hypot(o.root.position.x - this.pos.x, o.root.position.z - this.pos.z);
-    const close = this.units.filter((o) => o.state === 'windup' && o.frozen <= 0 && d(o) < 6).sort((a, b) => d(a) - d(b))[0];
-    return close ?? this.nearest(30, 0.62, true);
+    const w = this.units.filter((o) => o.state === 'windup' && o.frozen <= 0).sort((a, b) => d(a) - d(b));
+    /* armour first (only Freeze breaks it), then any blow about to land, then the aim cone; an armoured Hollow in the cone beats a runner far off */
+    const cone = this.nearest(30, 0.62, true);
+    const thief = this.units.find((o) => o.carrying && o.frozen <= 0 && d(o) < 30);   /* the ember thief beats everything */
+    return thief ?? w.find((o) => ARMOURED(o.kind) && d(o) < 6) ?? w.find((o) => d(o) < 3.5) ?? cone;
   }
   freeze() {
     if (this.done || this.freezeCd > 0 || this.dying >= 0) return; if (this.A.freeze?.(this)) { this.freezeCd = FREEZE_CD; this.freezes++; return; } /* the Hollow about to hit you comes first (launch gate 22 Dec), then the nearest in the aim cone */
