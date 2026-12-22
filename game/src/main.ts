@@ -43,13 +43,14 @@ async function boot() {
     (window as any).__ready = 'orbit';
     void import('./audio/audio').then(({ audio }) => audio.music('theme', 0.7)); (window as any).__viewReady = 'orbit';
   }
+  (window as any).__frame = { update: (dt: number) => update(dt), render: () => look.render(scene, camera) };   // tests set __manual and step the scene themselves
   const clock = new THREE.Clock();
   // ?stats: frame time, draw calls and triangles for the whole frame (all Look passes), for phone budgets
   let frames = 0;
   const stats = q.has('stats') ? document.createElement('div') : null; let ft = 1 / 60;
   if (stats) { Object.assign(stats.style, { position: 'fixed', right: '8px', top: '8px', color: '#0f0', font: '12px monospace', background: 'rgba(0,0,0,.5)', padding: '4px', zIndex: '9' }); document.body.appendChild(stats); renderer.info.autoReset = false; }
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.1); if (ui.paused) return;   // pause menu: the last frame stays on screen
+    const dt = Math.min(clock.getDelta(), 0.1); if (ui.paused || (window as any).__manual) return;   // pause menu: the last frame stays on screen
     ft += (dt - ft) * 0.05; if (stats) renderer.info.reset();
     update(dt); look.render(scene, camera);
     // captures wait for __ready: only once the view's own update loop has run a few frames (world/unmake finish loading

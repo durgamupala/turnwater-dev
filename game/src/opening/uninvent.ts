@@ -15,7 +15,7 @@ export const CHAINS: Record<string, string[]> = {
 // unmakeGlow: display-relative scale for the hot edge (views set it to 2^-exposureEv each frame, like every other glow:
 // a fixed emission blew the edge out to a white noisy fringe under a bright sky)
 export const unmakeGlow = { value: 1 };
-function dissolvable(root: THREE.Object3D, box: THREE.Box3, dir: 1 | -1) {
+export function dissolvable(root: THREE.Object3D, box: THREE.Box3, dir: 1 | -1) {
   const u = { uCut: { value: dir === 1 ? 0 : 1 }, uY0: { value: box.min.y }, uY1: { value: box.max.y }, uDir: { value: dir }, uGlow: unmakeGlow };
   root.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;

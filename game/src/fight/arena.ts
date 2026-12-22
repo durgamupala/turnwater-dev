@@ -21,7 +21,10 @@ export interface Arena {
   player: { file: string; weapon: string; weaponSize: number; dress?(root: THREE.Object3D): void };
   forgiving?: boolean;                         // true = falling always loops (never a lost fight)
   lines: { open: string; wave(n: number): string; held(n: number): string; spawned?(k: Kind, wave: number, nth: number): [string, number] | null; won: string[]; lost: string[] };
+  view?(): { back: number; right: number };    // the camera's place behind you (3.6 m back, 0.55 m right)
   // set pieces (all optional)
+  files?: string[];                            // more people glbs to load (a crowd, a boss)
+  hud?(f: FightChapter): string | null;        // the top line, instead of 'WAVE n OF m'
   waveStart?(f: FightChapter, n: number): void;
   update?(f: FightChapter, dt: number, dtReal: number): void;
   waveOver?(f: FightChapter): boolean;         // asked once every Hollow of the wave is down; false = the wave goes on

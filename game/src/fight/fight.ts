@@ -94,17 +94,18 @@ export class FightChapter {
   wave = 0; loops = 0; deathsThisWave = 0; units: Unit[] = []; echoes: Echo[] = []; done = false; outcome = '';
   hp = PLAYER_HP; rewindCharge = 1; freezeCd = 0; strikeT = -1; t = 0; waveT = 0; spawned = 0; kills = 0; freezes = 0; rewinds = 0;
   private rec: Pose[] = []; private hist: { t: number; x: number; z: number; yaw: number; pitch: number; hp: number }[] = [];
-  private dying = -1; private rewinding = -1; private rwFrom: { x: number; z: number; yaw: number; pitch: number } | null = null; private rwTo: typeof this.hist[0] | null = null;
+  dying = -1; rewinding = -1; private rwFrom: { x: number; z: number; yaw: number; pitch: number } | null = null; private rwTo: typeof this.hist[0] | null = null;
   private hurtT = 9; stop = 0; private msgT = 0; private between = -1; private struckFlag = false;
   private sides: THREE.Vector3[] = []; private start = new THREE.Vector3();
   ember = new THREE.Group(); emberHome = new THREE.Vector3(); emberBy: Unit | null = null; private emberBack = -1; private emberMat!: THREE.MeshBasicMaterial; private emberLight!: THREE.PointLight;
-  private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; finale = 0; dust = new Dust(); private motion!: GLTF;
+  private axe: THREE.Object3D | null = null; me!: Unit; private last = new THREE.Vector2(); private dodgeT = -1; private dodgeDir = new THREE.Vector2(); private combo = 0; private comboT = 9; private camPos = new THREE.Vector3(); private camInit = false; private lastDt = 1 / 60; finale = 0; dust = new Dust(); private motion!: GLTF;
   el: Record<string, HTMLElement> = {};
   pos!: THREE.Vector3; ctl!: Controls;
 
   static async load(arena: Arena, ev: () => number) {
     const f = new FightChapter(); f.A = arena; f.ev = ev;
     f.motion = await load('tribe_motion.glb'); for (const fl of [...Object.values(KIND).map((k) => k.file), arena.player.file]) f.cache[fl] = await load(fl);
+    for (const fl of arena.files ?? []) void load(fl).then((g) => { f.cache[fl] = g; });   // a crowd or a boss streams in while the first waves run (has())
     f.sides = arena.spawns.map((v) => v.clone());
     // the ember: the band's only fire, a glowing coal bed in the stone pit
     f.emberHome.copy(arena.ember ?? arena.start); f.ember.visible = !!arena.ember;
@@ -156,6 +157,8 @@ export class FightChapter {
     addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'KeyF' || e.code === 'KeyJ') this.strike(); if (e.code === 'KeyG' || e.code === 'KeyK') this.freeze(); if (e.code === 'KeyR' || e.code === 'KeyL') this.rewind(); if (e.code === 'KeyC' || e.code === 'ControlLeft') this.dodge(); });
   }
   say(s: string, secs = 2) { this.el.msg.textContent = s; this.el.msg.style.opacity = '1'; this.msgT = secs; }
+  /** the HUD waits behind an opening shot */
+  showHud(on: boolean) { for (const e of Object.values(this.el)) e.style.visibility = on ? '' : 'hidden'; }
   hide() { for (const e of Object.values(this.el)) e.remove(); }
 
   // ---------- units ----------
@@ -172,6 +175,7 @@ export class FightChapter {
       spine: root.getObjectByName('spine_02') as THREE.Bone, home: at.clone(), carrying: false, shatter: false };
     this.group.add(root); return unit;
   }
+  has(file: string) { return !!this.cache[file]; }
   private cache: Record<string, GLTF> = {};
 
   private startWave(n: number, keepEchoes: boolean) {
@@ -184,7 +188,7 @@ export class FightChapter {
     this.wave = n; this.waveT = 0; this.spawned = 0; this.rec = []; this.hist = []; this.hp = PLAYER_HP; this.rewindCharge = 1; this.dying = -1;
     this.emberBy = null; this.ember.position.copy(this.emberHome); this.emberBack = -1;
     this.pos.x = this.start.x; this.pos.z = this.start.z;
-    fx('f_wave', this.emberHome, { wave: n }); this.A.waveStart?.(this, n);
+    this.camInit = false; fx('f_wave', this.emberHome, { wave: n }); this.A.waveStart?.(this, n);
   }
 
   // ---------- player actions ----------
@@ -235,7 +239,7 @@ export class FightChapter {
     else if (hit) fx('f_hit', undefined, { n: hit, echo: true });
     return hit;
   }
-  private kill(u: Unit, shatter: boolean, byEcho: boolean) {
+  kill(u: Unit, shatter: boolean, byEcho: boolean) {
     u.state = 'dying'; u.st = 0; u.shatter = shatter; this.kills++; if (!byEcho && this.hp > 0) this.hp = Math.min(PLAYER_HP, this.hp + (shatter ? 12 : 6));   // aggression heals
     // the last Hollow of a wave falls in slow motion
     const W = this.A.waves[this.wave - 1]; if (W && this.spawned === W.length && this.units.every((x) => x === u || x.state === 'dead' || x.state === 'dying')) { this.finale = 0.9; kick(0.7); } fx(shatter ? 'f_shatter' : 'f_kill', u.root.position);
@@ -273,7 +277,7 @@ export class FightChapter {
   update(dtReal: number) {
     if (!this.pos) return;
     if (this.t === 0) this.say(this.A.lines.open, 2.6);
-    const e = Math.pow(2, -this.ev()); this.t += dtReal;
+    const e = Math.pow(2, -this.ev()); this.t += dtReal; this.lastDt = dtReal;
     // hit-stop and the lethal-blow slow motion bend the whole fight's clock
     this.stop = Math.max(0, this.stop - dtReal); this.finale = Math.max(0, this.finale - dtReal); this.scale = this.stop > 0 ? 0.06 : this.dying >= 0 ? 0.12 : this.finale > 0 ? 0.25 : 1;
     this.comboT += dtReal; if (this.comboT > 2.2) this.el.combo.style.opacity = '0';
@@ -403,11 +407,12 @@ export class FightChapter {
   /** over-the-shoulder camera: 3.6 m behind, a little right, kept above the ground; world.ts calls this after placing the eye */
   place(camera: THREE.PerspectiveCamera) {
     if (!this.pos) return; const g = this.A.ground(this.pos.x, this.pos.z);
-    const yaw = this.ctl.yaw, pitch = Math.max(-0.6, Math.min(0.5, this.ctl.pitch)), back = 3.6, f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
-    const want = new THREE.Vector3(this.pos.x, g + 1.75, this.pos.z).addScaledVector(f, -back * Math.cos(pitch)).addScaledVector(r, 0.55); want.y += -back * Math.sin(pitch) * 0.9;
+    // the point the camera swings round eases after you; the swing itself is rigid, so a fast turn never throws you out of frame
+    const at = new THREE.Vector3(this.pos.x, g + 1.75, this.pos.z); if (!this.camInit || this.camPos.distanceTo(at) > 6) { this.camPos.copy(at); this.camInit = true; } else this.camPos.lerp(at, 1 - Math.exp(-14 * this.lastDt));
+    const yaw = this.ctl.yaw, pitch = Math.max(-0.6, Math.min(0.5, this.ctl.pitch)), { back, right } = this.A.view?.() ?? { back: 3.6, right: 0.55 }, f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
+    const want = this.camPos.clone().addScaledVector(f, -back * Math.cos(pitch)).addScaledVector(r, right); want.y += -back * Math.sin(pitch) * 0.9;
     want.y = Math.max(want.y, this.A.ground(want.x, want.z) + 0.5);
-    if (!this.camInit || this.camPos.distanceTo(want) > 6) { this.camPos.copy(want); this.camInit = true; } else this.camPos.lerp(want, Math.min(1, 1 - Math.exp(-14 / 60)));
-    camera.position.copy(this.camPos); camera.rotation.set(pitch - 0.08, yaw, 0, 'YXZ');
+    camera.position.copy(want); camera.rotation.set(pitch - 0.08, yaw, 0, 'YXZ');
   }
   private tickEcho(ec: Echo, e: number) {
     const u = ec.unit; if (!u) return; u.u.uT.value = this.t; u.u.uGlow.value = e; u.u.uRim.value.copy(GOLD);
@@ -424,7 +429,7 @@ export class FightChapter {
 
   private drawHud() {
     const left = this.units.filter((u) => u.state !== 'dead' && u.state !== 'dying').length + (this.started ? (this.A.waves[this.wave - 1]?.length ?? 0) - this.spawned : 0);
-    this.el.wave.textContent = this.started && !this.done ? `WAVE ${this.wave} OF ${this.A.waves.length}  \u00b7  ${left} HOLLOW` : '';
+    this.el.wave.textContent = this.started && !this.done ? this.A.hud?.(this) ?? `WAVE ${this.wave} OF ${this.A.waves.length}  \u00b7  ${left} HOLLOW` : '';
     this.el.hp.style.width = `${this.hp / PLAYER_HP * 100}%`; this.el.vig.style.opacity = String(Math.max(this.hurtT < 0.5 ? 1 - this.hurtT * 2 : 0, this.hp < 35 ? 0.5 : 0, this.dying >= 0 ? 0.9 : 0));
     this.el.loops.textContent = this.echoes.length ? `${this.echoes.length} PAST ${this.echoes.length === 1 ? 'LIFE' : 'LIVES'} FIGHTING WITH YOU` : '';
     const cd = this.freezeCd / FREEZE_CD; this.el.freeze.style.background = cd > 0 ? `conic-gradient(rgba(10,20,28,.75) ${cd * 360}deg, rgba(60,110,170,.55) 0)` : 'rgba(60,110,170,.55)';
