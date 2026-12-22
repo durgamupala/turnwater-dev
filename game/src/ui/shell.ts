@@ -240,9 +240,9 @@ addEventListener('tw:complete', (e) => { if (shot || failed) return; const d = (
   if (d.id === 'raid') { raids.finish(String(d.outcome ?? '')); return; }
   // a won fight leaves an Echo behind (fight/raids.ts); its end card says so
   const echo = /^kept/.test(d.outcome ?? '') ? learn(recording.rec?.life()) : null; recording.rec = null;
-  if (d.id === 'daily') { rift.finish(riftScore ?? new rift.RiftScore(), String(d.outcome ?? '')); raids.learned(echo); return; }
+  if (d.id === 'daily') { rift.finish(riftScore ?? new rift.RiftScore(), String(d.outcome ?? '')); raids.learned(echo, /^kept/.test(d.outcome ?? '')); return; }
   if (d.id === 'f1' && /^kept/.test(d.outcome ?? '')) daily.openArchive();   // the first fire held: raids begin
-  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); dispatchEvent(new Event('tw:stay')); }); raids.learned(echo); });   // tw:stay: the scene hands control back (Ripple)
+  flow.complete(String(d.id ?? ''), d.outcome, () => { ui.paused = false; pauseBtn.classList.add('on'); dispatchEvent(new Event('tw:stay')); }); raids.learned(echo, /^kept/.test(d.outcome ?? '')); });   // tw:stay: the scene hands control back (Ripple)
 addEventListener('tw:fade', (e) => { if (shot) return; const d = (e as CustomEvent).detail ?? {}; void flow.fade(d.lines ?? [], d.ms).then(() => dispatchEvent(new Event('tw:faded'))); });
 
 // ---------- first-play hints (once per scene, Settings can bring them back) ----------
