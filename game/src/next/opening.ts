@@ -55,6 +55,7 @@ export class Figure {
 export class Opening {
   t = 0; on = false; private from = V(); private look = V();
   begin(sim: Sim) { this.on = true; this.t = 0; const e = sim.bodies[0]; e.p.z = FAR; sim.t = -(FAMILIES + FIGURE + RISE) + 2.2; }
+  /** the camera is already rising to the player's place */ get late() { return this.on && this.t > FAMILIES + FIGURE; }
   /** a tap skips to the player's turn */
   skip(sim: Sim) { if (!this.on || this.t > FAMILIES + FIGURE) return; const left = FAMILIES + FIGURE - this.t, e = sim.bodies[0]; sim.t += left; e.p.z = Math.min(-78, e.p.z + left * e.v.z); this.t = FAMILIES + FIGURE; }
   /** marks over the picture come in with the player's turn */

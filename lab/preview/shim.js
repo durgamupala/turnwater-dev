@@ -9,7 +9,7 @@ window.fetch = async (u, o) => {
   const me = document.currentScript, name = me.dataset.name, mk = (css, html) => { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = html; document.body.append(d); return d; };
   const F = 'font:600 12px/1 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;', low = 'bottom:max(10px,env(safe-area-inset-bottom));z-index:50;';
   const wait = mk(`position:fixed;inset:0;z-index:40;background:#14141a url(../art/${me.dataset.art}) center/cover;transition:opacity .5s;display:grid;place-items:end center;${F}`, `<p style="font-size:16px;margin:0 0 18vh;background:rgba(0,0,0,.6);padding:12px 18px;border-radius:4px">Loading ${name}</p>`);
-  const fps = mk(`position:fixed;right:12px;${low}pointer-events:none;${F}opacity:.8;font-variant-numeric:tabular-nums`, '');
+  const fps = mk(`position:fixed;left:0;right:0;text-align:center;top:max(3px,env(safe-area-inset-top));z-index:50;pointer-events:none;${F}font-size:10px;opacity:.65;font-variant-numeric:tabular-nums`, '');
   let last = 0, buf = [], since = 0, gone = false;
   const tick = (t) => {
     requestAnimationFrame(tick);

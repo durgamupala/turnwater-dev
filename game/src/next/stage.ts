@@ -64,12 +64,20 @@ function paneMat(uSun: THREE.Vector3) {
         { float al3 = max(dot(normalize(R.xz + 1e-4), normalize(uS.xz)), 0.0); float st = pow(al3, 90.0) * (0.45 + 1.1 * n3(vec3(vP.x * 1.6, vP.z * 0.7, 3.0))); c += vec3(1.25, 0.74, 0.36) * st * 0.55; al = min(1.0, al + st * 0.45); } c += sky(R) * F * 2.3 + pow(max(dot(R, uS), 0.0), 220.0) * vec3(9.0, 5.5, 2.6); al = min(1.0, al + F * 0.8); c += uFlash * vec3(3.0, 2.2, 1.4); gl_FragColor = vec4(air(c, vP), al); }` });
 }
 
+type RGB = readonly [number, number, number];
+/** air away from the sun, air towards it, gain, shadow tint, exposure, saturation */
+const MOODS: [RGB, RGB, RGB, RGB, number, number][] = [
+  [[0.082, 0.165, 0.25], [0.47, 0.27, 0.145], [1, 1, 1], [0.86, 0.98, 1.1], 1, 1.12],
+  [[0.16, 0.30, 0.42], [0.40, 0.42, 0.44], [0.80, 1.0, 1.22], [0.78, 1.0, 1.2], 1.12, 0.95],
+  [[0.16, 0.085, 0.085], [0.58, 0.19, 0.09], [1.15, 0.88, 0.79], [1.06, 0.92, 0.96], 0.92, 1.14],
+];
 export class Stage {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 1, 0.5, 2400); sunDir = new THREE.Vector3(-0.2, 0.155, -0.97).normalize(); lightDir = new THREE.Vector3(-0.5, 0.42, -0.76).normalize();
   /** 1 where a length of the bridge is gone, and the lengths themselves on their way down */ broke = new Array<number>(PANES).fill(0); falls: THREE.Group[] = []; private fell = new Float32Array(PANES); rig!: THREE.Mesh; private sink = -1;
   /** a length of the bridge lets go */
   drop(i: number) { if (this.broke[i]) return; this.broke[i] = 1; this.fell[i] = 0.001; this.falls[i].visible = true; }
   /** all of it */
+  raise(i: number) { this.broke[i] = 0; this.fell[i] = 0; const f = this.falls[i]; f.visible = false; f.position.y = 0; f.rotation.set(0, 0, 0); }
   collapse() { this.sink = 0; }
   mend() { this.broke.fill(0); this.fell.fill(0); this.sink = -1; for (const f of this.falls) { f.visible = false; f.position.y = 0; f.rotation.set(0, 0, 0); } this.rig.position.y = 0; this.rig.rotation.set(0, 0, 0); this.rig.visible = true; }
   bridge(dt: number) {
@@ -108,6 +116,10 @@ export class Stage {
   cheapShadows() { const S = this.sun.shadow; S.mapSize.setScalar(1024); S.map?.dispose(); S.map = null; }
   fit() { const c = this.camera, a = innerWidth / innerHeight; c.aspect = a; c.fov = this.fovNow = a < 0.62 ? this.fovBase : Math.max(30, this.fovBase - (a - 0.62) * 16); c.updateProjectionMatrix(); }
   /** looking back from the enemy's side: the evening has to lie behind the bridge too */
-  dusk(on: boolean) { AIR.uAirCool.value.setRGB(...(on ? [0.22, 0.185, 0.21] : [0.082, 0.165, 0.25]) as [number, number, number]); }
+  /** each rival comes in their own weather: 0 smoky gold, 1 cold clear morning, 2 red storm */ mood = 0;
+  dusk(on: boolean) {
+    const [cool, warm, gain, shadow, exposure, sat] = MOODS[this.mood], G = this.cine.grade; AIR.uAirCool.value.setRGB(...(on ? [0.22, 0.185, 0.21] as const : cool)); AIR.uAirWarm.value.setRGB(...(on ? MOODS[0][1] : warm)); const m = on ? MOODS[0] : null;
+    G.gain.setRGB(...(m ? m[2] : gain)); G.shadow.setRGB(...(m ? m[3] : shadow)); G.exposure = m ? m[4] : exposure; G.sat = m ? m[5] : sat;
+  }
   update(dt: number) { this.t += dt; for (const m of this.mist) (m.material as THREE.ShaderMaterial).uniforms.uT.value = this.t; }
 }
